@@ -178,102 +178,6 @@ function boiteAvertissement(a) {
  * (`boiteDepot`) écrit leur DPAE, ou reprend celle qui dit la même chose,
  * à côté du fichier complet du mois, jamais par-dessus. Écrire n'envoie rien ;
  * le dépôt reste le même geste, avec la même relecture et le même mot de passe. */
-/** LES DÉPÔTS D'UNE EMBAUCHE (`dpae-partie`) : chacun en frise, sa pastille, son fichier et ses retours (la pièce de
- *  chacun s'ouvre) ; les gestes que la route rend (redemander le taux), et le retour à la boîte des DPAE. */
-async function boiteDpaePartie(g) {
-  let a;
-  try {
-    a = await api(g.route, g.charge);
-  } catch (e) { dire(e, "erreur"); return; }
-  const t = a.taux;
-  ouvrirBoite(`
-    <h3>${echapper(a.titre)}</h3>
-    ${moisEnGros(a.retour.charge.mois)}
-    ${friseDesDepots(a, `
-      <li>
-        <b>${echapper(t.titre)}</b> <span class="discret">— ${echapper(t.jour)}</span>${t.pastille ? ` ${pastilleDeLEtat(t.pastille)}` : ""}
-        <div class="frise-gestes" id="dp-gestes">${boutonsDesGestes(t.gestes)}</div>
-      </li>`)}
-    <div class="actions">
-      <button class="secondaire" id="dp-retour">${echapper(a.retour.libelle)}</button>
-    </div>`);
-  document.getElementById("dp-retour").onclick = () => boiteDpae(a.retour.charge.mois);
-  brancherLesGestes(document.getElementById("dp-gestes"), t.gestes, { pardessus: true }, (r) => dire(r.phrase, "envoye"));
-  brancherLaFrise(a);
-}
-
-/** LES DOCUMENTS D'UN SALARIÉ PARTIS POUR UN MOIS (`documents-partis`) : chaque envoi en frise, chaque fichier
- *  s'ouvre ; le retour à la boîte des documents. */
-async function boiteDocumentsPartis(g) {
-  let a;
-  try {
-    a = await api(g.route, g.charge);
-  } catch (e) { dire(e, "erreur"); return; }
-  ouvrirBoite(`
-    <h3>${echapper(a.titre)}</h3>
-    ${moisEnGros(a.mois)}
-    ${friseDesDepots(a)}
-    <div class="actions"><button class="secondaire" id="dp-retour">${echapper(a.retour.libelle)}</button></div>`);
-  document.getElementById("dp-retour").onclick = () => boiteEnvoi(a.retour.charge.mois);
-  brancherLaFrise(a);
-}
-
-/** LES DSN PARTIES D'UN MOIS (`dsn-partie`) : son échéance, le jour où elle se dépose si ce n'est pas encore le cas,
- *  et chacun de ses dépôts en frise. */
-async function boiteDsnPartie(g) {
-  let a;
-  try {
-    a = await api(g.route, g.charge);
-  } catch (e) { dire(e, "erreur"); return; }
-  ouvrirBoite(`
-    <h3>${echapper(a.titre)}</h3>
-    ${moisEnGros(a.mois)}
-    <p>${echapper(a.echeance)}${a.a_partir_du ? ` ${echapper(a.a_partir_du)}` : ""}</p>
-    ${friseDesDepots(a)}
-    <div class="actions"><button class="secondaire" onclick="fermerBoite()">${echapper(a.fermer)}</button></div>`);
-  brancherLaFrise(a);
-}
-
-/** La frise des dépôts que rend une route (`depots`, `depots_dit`) : chacun, sa pastille et celles de ses retours, le
- *  bouton de son fichier et de la pièce de chaque retour ; `fin` : une étape de plus, en dernier. */
-function friseDesDepots(a, fin = "") {
-  let v = 0;
-  // Une pièce : ce qu'elle est, son nom (qui l'ouvre, s'il y a de quoi), sa pastille.
-  const piece = (p) => {
-    const nom = p.ouvrir ? `<a href="#" class="lien" data-v="${v++}">${echapper(p.nom)}</a>`
-      : p.chemin ? `<a href="#" class="lien" data-piece="${echapper(p.chemin)}">${echapper(p.nom)}</a>`
-      : echapper(p.nom);
-    return `<div class="frise-papier">${p.dit ? `<span class="discret">${echapper(p.dit)}</span> ` : ""}${nom}${p.pastille ? ` ${pastilleDeLEtat(p.pastille)}` : ""}</div>`;
-  };
-  return `
-    ${a.depots_dit ? `<p class="discret">${echapper(a.depots_dit)}</p>` : ""}
-    <ol class="frise">${a.depots.map((d) => `
-      <li>
-        <b>${echapper(d.titre)}</b> <span class="discret">— ${echapper(d.jour)}</span> ${pastilleDeLEtat(d.pastille)}
-        ${d.pieces.map(piece).join("")}
-      </li>`).join("")}${fin}
-    </ol>`;
-}
-
-/** Branche la frise de `friseDesDepots` : le fichier d'un dépôt, la pièce d'un retour. */
-function brancherLaFrise(a) {
-  // Dans l'ordre où `friseDesDepots` les numérote.
-  const fichiers = a.depots.flatMap((d) => d.pieces).filter((p) => p.ouvrir).map((p) => p.ouvrir);
-  document.querySelectorAll("#boite [data-piece]").forEach((b) => { b.onclick = (ev) => { ev.preventDefault(); ouvrirEtDire(b.dataset.piece); }; });
-  document.querySelectorAll("#boite [data-v]").forEach((b) => {
-    const x = fichiers[+b.dataset.v];
-    b.onclick = async (ev) => {
-      ev.preventDefault();
-      const rendre = occupe(b, "…");
-      try {
-        const r = await api(x.route, x.charge);
-        rendre();
-        if (r.chemin) await ouvrirEtDire(r.chemin);
-      } catch (e) { rendre(); dire(e, "erreur"); }
-    };
-  });
-}
-
 async function boiteDpae(mois) {
   if (!mois) return;
   let r;
@@ -317,7 +221,7 @@ async function boiteDpae(mois) {
     </div>`);
   // CE QUI EST PARTI POUR UNE EMBAUCHE (`parti`, le geste de la route) : la boîte de ses dépôts, par-dessus celle-ci.
   document.querySelectorAll(".d-parti").forEach((b) => {
-    b.onclick = (ev) => { ev.preventDefault(); boiteDpaePartie(lignes[+b.dataset.i].dpae_choix.parti); };
+    b.onclick = (ev) => { ev.preventDefault(); ouvrirLEcranEnBoite(lignes[+b.dataset.i].dpae_choix.parti); };
   });
   if (!g) return;
 

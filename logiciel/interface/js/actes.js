@@ -34,8 +34,6 @@ function ouvrirGeste(action, mois, sur) {
   switch (action.route) {
     case "etat-par-engagement": return boiteDpae(m);
     case "depot-apercu": return boiteDepot(c, { testerDabord: !!action.tester });
-    case "envoi-apercu": return boiteEnvoi(m);
-    case "dsn-partie": return boiteDsnPartie(action);
     case "historique-mois": return ouvrirMoisHistorique(m);
     case "contrat-recu": return noterRecu(m, c);
     // La carte du contrat, sur la première case qui manque (`fin.a_saisir`) ; elle s'écrit par `puis`.
@@ -424,83 +422,6 @@ function encartRepetition(r) {
   if (!r) return "";
   return `<div class="encart ${ENCART_DE_COULEUR[r.couleur]}"><b>${echapper(r.titre)}</b>
     ${echapper(r.phrase)}${r.etat === "testee" ? certificatParPersonne(r.conforme) : ""}</div>`;
-}
-
-/* ------------------------------------------ les documents aux salariés */
-/** LES DOCUMENTS DU MOIS : la liste des messages, et la case `salaries` de leurs départs, en colonne ; on
- *  décoche. Deux gestes : Imprimer (un seul PDF, salarié par salarié : bulletin,
- *  certificat, AER) et Envoyer par courriel quand une boîte est posée. Les deux
- *  sont un départ : le moteur numérote et fige la paie. */
-async function boiteEnvoi(mois) {
-  let a;
-  try {
-    a = await api("envoi-apercu", { mois });
-  } catch (e) { dire(e, "erreur"); return; }
-
-  // LES DÉPARTS QUE LA ROUTE OUVRE (`gestes`, le principal par son rang), chacun un geste dont la case `salaries` (ses
-  // choix, ce qu'elle montre d'abord : `valeurs`) est la colonne cochée de la liste ; celui qui exige le mot de passe
-  // (`demande`) le fait taper. La liste n'a de messages que si un départ est ouvert.
-  const gestes = a.gestes;
-  const coches = (cle) => gestes.some((g) => g.valeurs.salaries.includes(cle));
-  ouvrirBoite(`
-    <h3>${echapper(a.titre)}</h3>
-    ${moisEnGros(mois)}
-    ${a.boite_liee && a.expediteur_dit ? `<p class="discret">${echapper(a.expediteur_dit)}</p>` : ""}
-    ${a.empechements.map((x) =>
-      `<div class="encart attention">${echapper(x)}</div>`).join("")}
-    ${a.avertissements.concat(a.informations).map((x) =>
-      `<div class="encart info">${echapper(x)}</div>`).join("")}
-    ${!a.messages.length ? "" : `<table class="table-envoi">
-      <colgroup><col class="c-coche"><col class="c-salarie">${a.boite_liee ? `<col class="c-adresse">` : ""}<col class="c-pieces"></colgroup>
-      <tr><th></th>${a.colonnes.map((c) => `<th>${echapper(c)}</th>`).join("")}</tr>
-      ${a.messages.map((m) => `
-        <tr>
-          <td><input type="checkbox" class="e-qui" value="${echapper(m.cle)}" ${coches(m.cle) ? "checked" : ""}
-                     aria-label="${echapper(m.nom)}"></td>
-          <td>${echapper(m.nom)}<br>${pastilleDeLEtat(m.pastille)}${m.parti
-            ? ` <a href="#" class="lien e-parti" data-cle="${echapper(m.cle)}">${echapper(m.parti.libelle)}</a>` : ""}</td>
-          ${a.boite_liee ? `<td>${echapper(m.destinataire)}</td>` : ""}
-          <td class="pieces">${m.sortes.map((x) => `<div>${echapper(x)}</div>`).join("")}</td>
-        </tr>
-        ${m.renvoi ? `<tr><td></td><td colspan="${a.colonnes.length}" class="discret">${echapper(a.changements_titre)}
-          <ul>${m.changements.map((c) => `<li>${echapper(c)}</li>`).join("")}</ul></td></tr>` : ""}`).join("")}
-    </table>`}
-    ${gestes.some((g) => g.demande) ? noteFictive() : ""}
-    <div class="actions" id="e-departs">
-      <button class="secondaire" onclick="fermerBoite()">${echapper(a.fermer)}</button>
-      ${boutonsDesGestes(gestes)}
-    </div>`);
-
-  // CE QUI EST PARTI POUR UN SALARIÉ (`parti`, le geste de la route) : sa frise remplace la liste.
-  document.querySelectorAll(".e-parti").forEach((b) => {
-    b.onclick = (ev) => { ev.preventDefault(); boiteDocumentsPartis(a.messages.find((m) => m.cle === b.dataset.cle).parti); };
-  });
-
-  document.querySelectorAll("#e-departs [data-geste]").forEach((b) => {
-    const g = gestes[+b.dataset.geste];
-    b.onclick = async () => {
-      const charge = { ...g.charge, [g.cases[0]]: [...document.querySelectorAll(".e-qui:checked")].map((c) => c.value) };
-      const mdp = g.demande ? await demanderMotDePasse(g.demande, { envoi: true }) : null;
-      if (g.demande && !mdp) return;
-      const rendre = occupe(b);
-      const repere = g.demande ? await repereCourrielsFictifs() : null;
-      try {
-        const r = await api(g.route, mdp ? { ...charge, motdepasse: mdp } : charge);
-        if (partiEnFond(r)) return;
-        fermerBoite();
-        // L'impression rend le PDF, qui s'ouvre ; l'envoi par courriel, ce qui est parti.
-        if (r.chemin) await ouvrirEtDire(r.chemin, r.phrase);
-        else {
-          dire(r.phrase, "envoye");
-          fenetreCourrielsFictifs("documents", repere);
-        }
-        await rafraichirActions();
-      } catch (e) {
-        rendre();
-        dire(e, "erreur");
-      }
-    };
-  });
 }
 
 /** OÙ EN EST LE MOIS, sous lui, tel que `etat-du-mois` le rend : son dernier fait (`ou_en_est.dernier`, un encart dans

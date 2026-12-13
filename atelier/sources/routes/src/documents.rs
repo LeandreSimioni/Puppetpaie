@@ -41,9 +41,6 @@ pub(crate) type Ouvrir<'a> = &'a mut dyn FnMut() -> R<Box<dyn Courriel>>;
 
 const SALARIES: Legende = dit("Salariés", "seulement ceux-ci (les clés de leurs fiches, parmi les choix de envoi-apercu) ; tous sinon").rendue();
 
-/// Ou ces routes se voient a l'ecran (une place par module).
-const ECRAN: Ecran = Ecran::Dessine(Place::Paie);
-
 /// Les routes de ce module, et leurs fiches.
 pub const ROUTES: &[Fiche] = &[
     Fiche {
@@ -51,12 +48,12 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Montrer les documents du mois de chaque salarié, et à qui ils partiraient.",
         charge: &ChargeMois::CHARGE,
         exemple: r#"{"mois":"2026-11"}"#,
-        rend: "titre, colonnes, changements_titre, pret, empechements, informations, avertissements, boite_liee, demande (du mot de passe, avant l'envoi), expediteur, messages, chaque salarié du mois (cle, nom, destinataire, pieces, renvoi, coche, pastille : à envoyer, envoyés le, ou corrigés à renvoyer, parti : ce qui est parti pour lui, changements) ; les départs ouverts, gestes, chacun un geste (route, charge, libellé, rang, la case salaries, plusieurs choix : choix.salaries, la clé et le nom de chaque message, et valeurs.salaries, ceux qui partent si l'on n'en décoche aucun : ceux dont les documents ne sont pas partis ou plus à jour ; demande du mot de passe), le principal par son rang (envoyer par courriel quand la boîte est posée, imprimer sinon) ; aucun tant que rien n'est prêt ; fermer",
+        rend: "un écran qui s'ouvre en boîte : titre (le mois), fermer ; encarts (d'où partent les courriels ; ce qui empêche les documents de partir ; ce qui est mis de côté, l'adresse qui part, qui n'a pas de courriel ; une compagnie fictive ; comment la liste se lit) ; rangs, un par salarié du mois (titre : son nom ; dit : son courriel quand la boîte est posée, ses pièces, et pour des documents corrigés, ce qui a changé ; pastille : à envoyer, envoyés le, ou corrigés à renvoyer ; actions : ce qui est parti pour lui, documents-partis ; coche : sa case, cle, cochee d'avance quand ses documents ne sont pas partis ou plus à jour, part : salaries) ; gestes (les boutons du bas, sur les salariés cochés, leur case salaries remplie de leur part : imprimer, et envoyer par courriel quand la boîte est posée, principal, demande du mot de passe ; aucun tant que rien n'est prêt)",
         refus: &[MANQUE, ILLISIBLE, CASE_EXIGEE],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
         phrase: 0,
-        ecran: ECRAN,
+        ecran: Ecran::Boite(Place::Paie),
     },
     Fiche {
         route: Route::EnvoyerDocuments,
@@ -82,7 +79,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Imprimer les documents du mois, à remettre en main propre ; la paie se fige.",
         charge: &ChargeDocumentsImprimer::CHARGE,
         exemple: r#"{"mois":"2026-11","salaries":["SVOBODA"]}"#,
-        rend: "impression (le PDF, dans sorties/<mois>/) et son chemin, salaries, avertissements",
+        rend: "impression (le PDF, dans sorties/<mois>/) et a_regarder (son chemin, qui s'ouvre), salaries, avertissements",
         refus: &[Refus { classe: Classe::AucunDocument, corriger: "valider un engagement du mois" }, OPERATION, CASE_EXIGEE],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
@@ -160,7 +157,7 @@ pub(crate) struct DocumentsImprimes {
     phrase: Phrase,
     impression: String,
     /// Relatif a la compagnie : il s'ouvre par la porte des sorties du mois.
-    chemin: CheminRelatif,
+    a_regarder: CheminRelatif,
     salaries: Vec<IdSalarie>,
     avertissements: Vec<String>,
     phrases: Vec<String>,
@@ -195,8 +192,7 @@ struct PiecePartie {
 }
 
 /// Un message de l'apercu : a qui, quelles pieces (leur nom de fichier, et leur sorte, ce que l'ecran en dit), et, pour un
-/// renvoi de documents corriges, sa pastille et ce qui a change.
-#[derive(Debug, Serialize)]
+/// renvoi de documents corriges, sa pastille et ce qui a change. Il se montre en rang de la boite (`en_rang`).
 struct MessageVu {
     cle: IdSalarie,
     nom: String,
@@ -210,7 +206,6 @@ struct MessageVu {
     /// Ce qui en est : a envoyer, envoyes le, ou corriges a renvoyer.
     pastille: Pastille,
     /// Ce qui est parti pour lui ce mois-ci (`documents-partis`) ; aucun : rien.
-    #[serde(skip_serializing_if = "Option::is_none")]
     parti: Option<crate::etapes::Action>,
     changements: Vec<String>,
 }
@@ -222,7 +217,7 @@ struct MessageVu {
 type GesteDesDocuments = crate::imprevus::GesteDeRoute<ChargeDocumentsImprimer, ValeursDesDocuments, ChoixDesDocuments>;
 
 /// Ce que la case `salaries` d'un depart des documents montre d'abord : les salaries de tous les messages.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Default, Serialize)]
 struct ValeursDesDocuments {
     salaries: Vec<IdSalarie>,
 }
@@ -236,31 +231,32 @@ struct ChoixDesDocuments {
 const IMPRIMER: crate::catalogue::Affiche = crate::catalogue::Affiche::new("Imprimer");
 const ENVOYER_PAR_COURRIEL: crate::catalogue::Affiche = crate::catalogue::Affiche::new("Envoyer / réenvoyer par courriel");
 
-/// Ce que rend `envoi-apercu`.
+/// Ce que rend `envoi-apercu` : un ecran qui s'ouvre en boite, un rang par salarie du mois, qui se coche ; les departs
+/// ouverts (imprimer, envoyer par courriel) partent sur les rangs coches.
 #[derive(Debug, Serialize)]
 struct ApercuEnvoi {
-    titre: &'static str,
-    /// Les colonnes de la liste des messages : le salarie, son adresse (la boite posee), les pieces.
-    colonnes: Vec<&'static str>,
-    /// Ce que dit un renvoi, au-dessus de ses changements.
-    changements_titre: &'static str,
-    fermer: &'static str,
-    /// Les departs ouverts : aucun tant que rien n'est pret ; imprimer toujours, envoyer par courriel quand la boite est
-    /// posee, et c'est alors lui le principal (son rang).
-    gestes: Vec<GesteDesDocuments>,
     phrase: Phrase,
-    expediteur: String,
-    expediteur_dit: String,
-    avertissements: Vec<String>,
-    messages: Vec<MessageVu>,
-    pret: bool,
-    empechements: Vec<String>,
-    informations: Vec<String>,
-    boite_liee: bool,
-    /// La demande du mot de passe avant l'envoi.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    demande: Option<compagnie::demande::DemandeDuMotDePasse>,
-    phrases: Vec<String>,
+    #[serde(flatten)]
+    boite: crate::ecran::EcranEnBoite<EcranDesDocuments>,
+}
+
+type EcranDesDocuments = crate::ecran::EcranRendu<ChargeDocumentsImprimer, droit::fiche::CaseDeFiche, ValeursDesDocuments, ChoixDesDocuments>;
+type RangDesDocuments = crate::ecran::RangDeLEcran<ChargeDocumentsImprimer, ValeursDesDocuments, ChoixDesDocuments>;
+
+impl MessageVu {
+    /// LE SALARIE, UN RANG DE LA BOITE : son nom ; son courriel quand la boite est posee (`boite_liee`), ses pieces, et
+    /// ce qui a change pour des documents corriges ; sa pastille ; ce qui est parti pour lui ; sa case, cochee d'avance
+    /// quand ses documents ne sont pas partis ou plus a jour, qui donne sa cle aux departs.
+    fn en_rang(self, boite_liee: bool) -> RangDesDocuments {
+        let mut dit: Vec<String> = self.destinataire.iter().filter(|_| boite_liee).map(|d| d.to_string()).collect();
+        dit.push(self.sortes.iter().map(|s| s.libelle()).collect::<Vec<_>>().join(", "));
+        if self.renvoi {
+            dit.push("Ce qui a changé :".to_string());
+            dit.extend(self.changements);
+        }
+        let coche = crate::ecran::CocheDuRang { cle: self.cle.to_string(), cochee: self.coche, part: ValeursDesDocuments { salaries: vec![self.cle] }, question: None };
+        RangDesDocuments { pastille: Some(self.pastille), actions: self.parti.into_iter().collect(), coche: Some(coche), ..RangDesDocuments::dit(self.nom, dit) }
+    }
 }
 
 // ------------------------------------------------------------------ piece-partie
@@ -718,17 +714,6 @@ fn envoi_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, le_mois: Moi
             })
         })
         .collect::<R<_>>()?;
-    let mut phrases: Vec<String> = messages
-        .iter()
-        .map(|x| {
-            let sortes = x.sortes.iter().map(|s| s.libelle()).collect::<Vec<_>>().join(", ");
-            match &x.destinataire {
-                Some(d) => format!("{} ({}) : {}", x.nom, d, sortes),
-                None => format!("{} : {}", x.nom, sortes),
-            }
-        })
-        .collect();
-    phrases.extend(prets.empechements.iter().chain(&avertissements).chain(&prets.informations).cloned());
     let demande = crate::coffre::rendue(&ctx.racine, demande_documents(ctx, mois)?)?;
     // Les departs ouverts : rien ne part tant qu'un empechement reste ou qu'aucun message n'est du.
     let salaries = vec![crate::declaration::cle!(ChargeDocumentsImprimer, salaries)];
@@ -740,27 +725,31 @@ fn envoi_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, le_mois: Moi
     let gestes = match (pret && !messages.is_empty(), prets.boite_liee) {
         (false, _) => Vec::new(),
         (true, false) => vec![depart(Route::DocumentsImprimer, IMPRIMER).principal()],
-        (true, true) => vec![depart(Route::DocumentsImprimer, IMPRIMER), depart(Route::EnvoyerDocuments, ENVOYER_PAR_COURRIEL).principal().exigeant(demande.clone())],
+        (true, true) => vec![
+            depart(Route::DocumentsImprimer, IMPRIMER),
+            depart(Route::EnvoyerDocuments, ENVOYER_PAR_COURRIEL).principal().exigeant(demande).montrant_les_courriels(crate::imprevus::CircuitDesCourriels::Documents),
+        ],
     };
-    let colonnes = if prets.boite_liee { vec!["Salarié", "Adresse", "Pièces"] } else { vec!["Salarié", "Pièces"] };
-    Ok(ApercuEnvoi {
-        titre: "Les documents",
-        colonnes,
-        changements_titre: "Ce qui a changé",
-        fermer: crate::FERMER,
-        gestes,
-        phrase: socle::phrase!("Documents à envoyer par courriel, de {} : {}.", expediteur, socle::ecran::compte(messages.len(), "message", "messages")),
-        expediteur_dit: format!("Courriels depuis {}", expediteur),
-        expediteur,
-        avertissements,
-        messages,
-        pret,
-        empechements: prets.empechements,
-        informations: prets.informations,
-        boite_liee: prets.boite_liee,
-        demande,
-        phrases,
-    })
+    // CE QUE LA BOITE DIT EN TETE : d'ou partent les courriels ; ce qui empeche les documents de partir ; ce qui est mis
+    // de cote, l'adresse qui part, qui n'a pas de courriel ; une compagnie fictive, ou rien ne part ; comment la liste se lit.
+    use socle::ecran::EtatDEcran;
+    let information = |x: String| crate::Encart::de(EtatDEcran::Information, "", x);
+    let mut encarts: Vec<crate::Encart> = Vec::new();
+    if prets.boite_liee && !messages.is_empty() {
+        encarts.push(information(format!("Courriels depuis {}", expediteur)));
+    }
+    encarts.extend(prets.empechements.into_iter().map(|x| crate::Encart::de(EtatDEcran::AFaire, "", x)));
+    encarts.extend(avertissements.into_iter().chain(prets.informations).map(information));
+    if prets.boite_liee && !gestes.is_empty() && compagnie::bridage::branchement(&ctx.racine)?.joue() {
+        encarts.push(crate::Encart::de(EtatDEcran::Information, "Compagnie fictive", "Rien ne part : les courriels se montrent aussitôt."));
+    }
+    if !gestes.is_empty() {
+        encarts.push(information("Cochés d'avance : ce qui reste à envoyer. Les boutons du bas agissent sur ce qui est coché.".to_string()));
+    }
+    let phrase = socle::phrase!("Documents à envoyer par courriel, de {} : {}.", expediteur, socle::ecran::compte(messages.len(), "message", "messages"));
+    let rangs = messages.into_iter().map(|x| x.en_rang(prets.boite_liee)).collect();
+    let titre = format!("Les documents — {}", mois.libelle(Graphie::Accentuee));
+    Ok(ApercuEnvoi { phrase, boite: crate::ecran::EcranEnBoite { titre, fermer: crate::FERMER, se_ferme_apres_un_geste: false, ecran: EcranDesDocuments { encarts, gestes, rangs, ..EcranDesDocuments::vide() } } })
 }
 
 /// LA DEMANDE DU MOT DE PASSE avant d'envoyer les documents de `mois` : l'apercu la rend a la page, l'envoi la pose
@@ -942,7 +931,7 @@ pub(crate) fn documents_imprimer(ctx: &Contexte, compagnie: &VariablesDeLaCompag
     Ok(DocumentsImprimes {
         phrase: socle::phrase!("Documents {} imprimés pour {}, à remettre en main propre.", socle::texte::de(&mois.libelle(Graphie::Accentuee)), qui_les_recoit.join(", ")),
         impression: nom_impression.into(),
-        chemin: documents::sorties_du_mois::SortiesDuMois::rendu(&ctx.racine, &impression)?,
+        a_regarder: documents::sorties_du_mois::SortiesDuMois::rendu(&ctx.racine, &impression)?,
         salaries: cles,
         phrases: avertissements.clone(),
         avertissements,
