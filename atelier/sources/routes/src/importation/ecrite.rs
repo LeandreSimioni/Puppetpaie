@@ -996,7 +996,7 @@ pub(crate) fn importer(ctx: &Contexte, choisie: Option<&crate::import::Entrepris
     }
     imp.reponse.tri = tri;
     imp.reponse.source = dossier.display().to_string();
-    let note = format!("Importe du dossier import/ le {}", aujourdhui.jj_mm_aaaa());
+    let note = format!("Repris par l'import le {}", aujourdhui.jj_mm_aaaa());
     // Ce que l'import fera des matricules se decide sur ce qui s'ecrit : l'apercu relu des copies, pas le dossier depose
     // (une piece que la copie ecarte n'y est plus).
     let matricules = crate::importation::matricules::prevoir(ctx, &imp, &departs)?;

@@ -2058,7 +2058,7 @@ function poserLEcranRendu(cible, r, relire) {
         <div class="rang-actions">${boutonsRanges(g.gestes)}</div>
       </div>`).join("")}</div>`;
   const g = r.enregistrer;
-  const lesCases = () => (r.en_tableau ? listeEnTableau(r.cases, r.en_tableau) : casesDeLaFiche({ cases: r.cases, historique: r.historique || [] }));
+  const lesCases = () => casesDeLaFiche({ cases: r.cases, historique: r.historique || [] }, {}, r.en_tableau);
   const cases = !r.cases ? "" : `<div data-ecran-cases>${lesCases()}</div>
     ${g ? `<div class="actions"><button class="primaire" data-enregistrer>${echapper(g.libelle)}</button></div>` : ""}`;
   // Les gestes de l'écran entier, sous ce qu'il dit en tête : la réponse d'un geste est l'écran, qui se pose.
@@ -2111,8 +2111,9 @@ function poserLEcranRendu(cible, r, relire) {
 /** DES CASES QUI SONT UNE LISTE DE CHOSES PAREILLES (`en_tableau` d'un écran rendu : `nom`, la première colonne ;
  *  `colonnes`, une par partie) : le tableau de la charte, une rangée par case. Chaque case se dessine comme partout
  *  (`caseDeRoute`) et se lit de même ; seules ses cellules se rangent en colonnes (`rangerLesColonnes`), le nom d'une
- *  partie écrit une fois, en tête de sa colonne. Un titre quand le bloc change. */
-function listeEnTableau(cases, t) {
+ *  partie écrit une fois, en tête de sa colonne. Un titre quand le bloc change. `dessin` : ce qui dessine une case, celui
+ *  de la fiche (`casesDeLaFiche`). */
+function listeEnTableau(cases, t, dessin) {
   const tete = `<span class="liste-tete">${echapper(t.nom)}</span>${t.colonnes.map((c) => `<span class="liste-tete">${echapper(c.libelle)}</span>`).join("")}`;
   const blocs = [];
   cases.forEach((c) => {
@@ -2120,7 +2121,7 @@ function listeEnTableau(cases, t) {
     blocs[blocs.length - 1].cases.push(c);
   });
   return blocs.map((b) => `${b.bloc ? `<h3 class="bloc-titre">${echapper(b.bloc)}</h3>` : ""}
-    <div class="liste-cases">${tete}${b.cases.map((c) => caseDeRoute(c)).join("")}</div>`).join("");
+    <div class="liste-cases">${tete}${b.cases.map(dessin).join("")}</div>`).join("");
 }
 
 /** Range chaque partie d'une liste en tableau (`t`) dans sa colonne, et pose une cellule vide là où une rangée n'a pas la
@@ -2167,14 +2168,18 @@ function historiqueDeLaFiche(h) {
 /** LES CASES D'UNE FICHE RENDUE (`f`), dans l'ordre où la route les rend, chacune une case de route d'une chose qui existe
  *  (`caseDeRoute`, `modifiable`) : la grille de base, puis celles qu'elle place sous « Avancé », ouvert quand la route le
  *  dit (`avance_ouvert` : une case s'écarte du cas ordinaire), puis l'historique. */
-function casesDeLaFiche(f, depart = {}) {
-  // Un titre quand le bloc change (`bloc`, rendu par la route ; un bloc sans titre n'en pose pas).
+function casesDeLaFiche(f, depart = {}, enTableau = null) {
+  const dessin = (c) => caseDeRoute(modifiable(c, depart[c.cle]));
+  // Un titre quand le bloc change (`bloc`, rendu par la route ; un bloc sans titre n'en pose pas). Des cases que la
+  // route dit pareilles (`enTableau`) se rangent en tableau (`listeEnTableau`), dessinées de même.
   const de = (place) => {
+    const cases = f.cases.filter((c) => c.place === place);
+    if (enTableau) return cases.length ? listeEnTableau(cases, enTableau, dessin) : "";
     let bloc = null;
-    return f.cases.filter((c) => c.place === place).map((c) => {
+    return cases.map((c) => {
       const titre = c.bloc !== bloc && c.bloc ? `<h3 class="bloc-titre">${echapper(c.bloc)}</h3>` : "";
       bloc = c.bloc;
-      return titre + caseDeRoute(modifiable(c, depart[c.cle]));
+      return titre + dessin(c);
     }).join("");
   };
   return grilleDesCases(de("base"), de("avance"), f.avance_ouvert, "fiche-cases") + historiqueDeLaFiche(f.historique);

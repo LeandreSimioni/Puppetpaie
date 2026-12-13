@@ -419,7 +419,7 @@ async function lancerExportCompta(annee) {
   let r;
   try { r = await api("export-compta", { annee }); }
   catch (e) { dire(e, "erreur"); return; }
-  if (r.fichier_ecrit) proposerLeFichier(r.fichier_ecrit); else dire(r.phrase);
+  proposerLeFichier(r.fichier_ecrit);
   if (document.getElementById("exercices")) dessinerExercices();
 }
 

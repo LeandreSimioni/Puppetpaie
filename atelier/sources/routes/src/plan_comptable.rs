@@ -10,7 +10,7 @@ use crate::catalogue::{Acte, Affiche, Ecran, Fiche, Place, Route, FORME, ILLISIB
 use crate::declaration::{charge, dit};
 use crate::ecran::{ColonneDeLaListe, EcranRendu, EnregistrerLEcran, ListeEnTableau};
 use crate::enveloppe::{en_json, Charge, Dite, Phrase, Porte, Rendu};
-use crate::fiches::{creer_dossier, ecrire, CaseDeLaFiche, PartieDeLaFiche};
+use crate::fiches::{creer_dossier, ecrire, CaseDeLaFiche};
 use crate::imprevus::GesteDeRoute;
 use crate::SansCharge;
 use compagnie::avant::sauver_avant;
@@ -23,12 +23,10 @@ const COMPTES: &str = "comptes";
 
 const ENREGISTRER: Affiche = Affiche::new("Enregistrer");
 const REMETTRE: Affiche = Affiche::new("Remettre les comptes livrés");
-const CHARGE: Affiche = Affiche::new("Compte de charge");
-const TIERS: Affiche = Affiche::new("Compte de tiers");
-const PRODUIT: Affiche = Affiche::new("Compte de produit");
 const POSTE: Affiche = Affiche::new("Poste");
-const DEBITE: Affiche = Affiche::new("Compte débité");
-const CREDITE: Affiche = Affiche::new("Compte crédité");
+/// Les deux colonnes du plan : la partie `charge`, le compte debite ; la partie `tiers`, le compte credite.
+const DEBITE: ColonneDeLaListe = ColonneDeLaListe::de("charge", Affiche::new("Compte débité"));
+const CREDITE: ColonneDeLaListe = ColonneDeLaListe::de("tiers", Affiche::new("Compte crédité"));
 
 const REND: &str = "phrase, encarts, gestes (remettre les comptes livrés, quand un compte en diffère), en_tableau (les postes sont une liste : un tableau, le poste puis le compte débité et le compte crédité), cases (une ligne du plan par case, sa clé : brut, frais, avantages_en_nature, net, pas, retenues.<rubrique>, lignes.<cotisation>, regroupements.<regroupement>, tiers.<compte> d'un organisme, provision_conges.conges ou provision_conges.charges ; son libellé, ce que le compte reçoit ; son bloc, la section ; ses parties, charge et tiers, celles qu'elle porte), enregistrer (la route, la charge, le champ où vont les cases : chacune sous sa clé)";
 
@@ -141,7 +139,7 @@ fn ecrire_le_plan(ctx: &Contexte, p: &PlanDeLaCompagnie) -> R<()> {
 /// LES POSTES DU PLAN SONT UNE LISTE : un tableau, le compte debite (de charge) puis le compte credite (de tiers, ou de
 /// produit pour ce qui se fournit en nature).
 fn en_tableau() -> ListeEnTableau {
-    ListeEnTableau { nom: POSTE.texte(), colonnes: vec![ColonneDeLaListe::de("charge", DEBITE), ColonneDeLaListe::de("tiers", CREDITE)] }
+    ListeEnTableau { nom: POSTE.texte(), colonnes: vec![DEBITE, CREDITE] }
 }
 
 /// L'ECRAN DU PLAN COMPTABLE, la phrase `fait` (ce qu'un geste vient de faire) en tete : une case par ligne du plan, sous
@@ -155,13 +153,13 @@ fn dire(ctx: &Contexte, fait: Option<&str>) -> R<PlanDit> {
         let (avec_charge, avec_tiers) = l.ligne.comptes();
         let mut parties = Vec::new();
         if avec_charge {
-            parties.push(PartieDeLaFiche::texte("charge", CHARGE, "Le compte débité, de la classe 6.".to_string(), None));
+            parties.push(DEBITE.en_texte("Un compte de charge, de la classe 6.".to_string()));
         }
         // La valeur fournie en nature, qui ne se paie pas, est creditee a un produit (`Plan::avantages_en_nature`).
         if avec_tiers && l.ligne == LigneDuPlan::AvantagesEnNature {
-            parties.push(PartieDeLaFiche::texte("tiers", PRODUIT, "Le compte crédité de ce que la compagnie fournit en nature, qui ne se paie pas.".to_string(), None));
+            parties.push(CREDITE.en_texte("Un compte de produit : ce que la compagnie fournit en nature ne se paie pas.".to_string()));
         } else if avec_tiers {
-            parties.push(PartieDeLaFiche::texte("tiers", TIERS, "Le compte crédité : le salarié, l'État ou l'organisme.".to_string(), None));
+            parties.push(CREDITE.en_texte("Un compte de tiers : le salarié, l'État ou l'organisme.".to_string()));
         }
         let valeur = socle::ecriture::ValeurDeCase::de(&l.comptes);
         cases.push(CaseDeLaFiche::de_parties(l.ligne.clone(), l.libelle, valeur, parties, Vec::new(), None).dans_le_bloc(l.ligne.section().titre()));

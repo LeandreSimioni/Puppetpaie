@@ -66,7 +66,8 @@ pub(crate) struct ListeEnTableau {
     pub(crate) colonnes: Vec<ColonneDeLaListe>,
 }
 
-/// UNE COLONNE D'UNE LISTE EN TABLEAU : la cle de la partie qu'elle montre, et son nom.
+/// UNE COLONNE D'UNE LISTE EN TABLEAU : la cle de la partie qu'elle montre, et son nom, qui est celui de la partie
+/// (`en_texte`) : il s'ecrit une fois, en tete de la colonne.
 #[derive(Debug, Serialize)]
 pub(crate) struct ColonneDeLaListe {
     pub(crate) partie: &'static str,
@@ -74,8 +75,13 @@ pub(crate) struct ColonneDeLaListe {
 }
 
 impl ColonneDeLaListe {
-    pub(crate) fn de(partie: &'static str, libelle: Affiche) -> ColonneDeLaListe {
+    pub(crate) const fn de(partie: &'static str, libelle: Affiche) -> ColonneDeLaListe {
         ColonneDeLaListe { partie, libelle: libelle.texte() }
+    }
+
+    /// La partie de texte qu'une rangee porte sous cette colonne, sa cle et son nom les siens, et ce qu'elle dit (`aide`).
+    pub(crate) fn en_texte(&self, aide: String) -> crate::fiches::PartieDeLaFiche {
+        crate::fiches::PartieDeLaFiche::texte(self.partie, Affiche::new(self.libelle), aide, None)
     }
 }
 

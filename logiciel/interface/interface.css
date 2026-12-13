@@ -380,25 +380,29 @@ button.occupe::before { content: ""; display: inline-block; width: .8em; height:
    grille ; ce qu'il dit sous lui prend la ligne. Un groupe d'une seule case n'en est pas un : la case prend son nom. */
 .e-cases > .case:has(> .case-parties > .partie + .partie), .e-cases > .case:has(> .case-parties > .partie + .partie) > .case-parties { display: contents; }
 .e-cases > .case:has(> .case-parties > .partie + .partie) > :not(.case-parties) { grid-column: 1 / -1; }
-.e-cases .case-parties > .partie { min-width: 0; font-size: var(--t-detail); color: var(--discret); }
+.e-cases .case-parties > .partie { min-width: 0; }
 .e-cases .case-parties > .partie:has(input[type=text], input[type=radio], select, textarea) { display: flex; flex-direction: column; align-items: stretch; gap: 3px; }
 .e-cases .case-parties > .partie:has(textarea) { grid-column: 1 / -1; }
-.e-cases .case-parties > .partie > .partie-libelle { padding-left: calc(var(--pas) / 2); }
-.e-cases > .pleine:has(> .case-parties > .partie:only-child) { grid-column: auto; }
+.e-cases .case-parties > .partie > .partie-libelle { padding-left: calc(var(--pas) / 2); font-size: var(--t-detail); color: var(--discret); }
+.e-cases > .pleine:has(> .case-parties > .partie:only-child):not(:has(textarea)) { grid-column: auto; }
+.e-cases > .case > .case-dits:empty { display: none; }
+/* Une case fermée qui se range dans la grille (un groupe, une liste) n’a plus de boîte à elle : ce qu’elle montre pâlit. */
+.e-cases > .case.fermee:has(> .case-parties > .partie + .partie) > *, .liste-cases > .case.fermee > *, .liste-cases > .case.fermee > .case-parties > *, .e-cases > .case.fermee:has(> .case-parties > .partie + .partie) > .case-parties > * { opacity: .55; }
 .e-cases > .case > .case-parties > .partie:only-child > .partie-libelle { display: none; }
 /* LE SOUS-TITRE (Léandre, 13/12/2026 : « il manque un sous-titre ») : le nom d'un groupe de cases, sous le titre de son
    bloc, à la taille et dans la couleur du texte, sans retrait. */
 :not(.liste-cases) > .case:has(> .case-parties > .partie + .partie, > .case-rangees) > .case-libelle { font-size: var(--t-texte); color: var(--texte); padding-left: 0; margin-top: var(--pas); }
 /* LA LISTE EN TABLEAU (Léandre, 13/12/2026 : « des choses différentes, une grille ; des choses pareilles, un tableau ») :
-   des cases que la route dit pareilles (`en_tableau`, `listeEnTableau`) se rangent comme le tableau de la charte, une
+   des cases que la route dit pareilles (`en_tableau`, `listeEnTableau`) se rangent comme le tableau de la charte, aux
+   mêmes valeurs (`table.tableau` : un pas autour d'une cellule, trois entre deux colonnes, l'en-tête en détail gris), une
    rangée par case : son libellé, puis une colonne par partie, nommée une fois en tête ; des traits entre les rangées,
    aucun entre les colonnes ; trois pas entre deux colonnes. */
 .liste-cases { display: grid; grid-template-columns: minmax(0, 1fr) repeat(var(--colonnes, 1), minmax(8em, 13em)); align-items: stretch; margin: var(--pas) 0; }
 .liste-cases > .case, .liste-cases > .case > .case-parties { display: contents; }
 .liste-cases > .liste-tete, .liste-cases > .case > .case-libelle, .liste-cases > .case > .case-parties > * {
-  display: flex; align-items: center; padding: calc(var(--pas) / 2) 0; border-bottom: 1px solid var(--bord); min-width: 0;
+  display: flex; align-items: center; padding: calc(var(--pas) / 2) var(--pas); border-bottom: 1px solid var(--bord); min-width: 0;
 }
-.liste-cases > .liste-tete { font-size: var(--t-detail); color: var(--discret); padding: var(--pas) 0; }
+.liste-cases > .liste-tete { font-size: var(--t-detail); color: var(--discret); padding: var(--pas); align-items: flex-start; }
 .liste-cases > :not(.liste-tete:first-child, .case), .liste-cases > .case > .case-parties > * { padding-left: calc(3 * var(--pas)); }
 .liste-cases > .case > .case-libelle { grid-column: 1; font-size: var(--t-texte); color: var(--texte); }
 .liste-cases .partie-libelle { display: none; }
@@ -407,7 +411,7 @@ button.occupe::before { content: ""; display: inline-block; width: .8em; height:
 .liste-cases > .case > .case-dits:empty { display: none; }
 /* Le dossier d'un salarié : des listes à cocher, hautes ; chaque case part du haut. */
 #d-cases > .e-cases { align-items: start; gap: 14px 28px; margin: 10px 0; }
-.fiche-cases > .pleine, .fiche-cases > .bloc-titre { grid-column: 1 / -1; }
+.fiche-cases > .pleine, .fiche-cases > .bloc-titre, .fiche-cases > .liste-cases { grid-column: 1 / -1; }
 .fiche-cases > .bloc-titre { margin: var(--pas) 0 0; }
 .case-rangees { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
 .case-rangees .rangee { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
@@ -945,7 +949,7 @@ details.envoi > summary .discret { font-size: var(--t-detail); }
   .colonnes { grid-template-columns: 1fr; }
   .col-apercu { position: static; }
   .grille-mois { grid-template-columns: repeat(2, 1fr); }
-  .champs, .e-cases.fiche-cases, .fiche-cases .case-parties { grid-template-columns: 1fr; }
+  .champs, .e-cases.fiche-cases { grid-template-columns: 1fr; }
 }
 @media (max-width: 760px) {
   main { padding: 12px; }

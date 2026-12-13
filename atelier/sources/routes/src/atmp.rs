@@ -354,20 +354,21 @@ fn trois(liste: &[droit::fiche::Datee<TauxAtmp>], aujourdhui: &Jour) -> R<(Optio
     Ok((avant, maintenant, a_venir))
 }
 
-/// La phrase et l'explication du taux de l'annee lu par la paie (`lu` : `bareme::taux_atmp_de_l_annee`).
-fn dire(lu: Option<socle::echec::R<TauxAtmp>>, an: Annee, nom: &Option<String>) -> (Phrase, String) {
+/// La phrase du taux de l'annee lu par la paie (`lu` : `bareme::taux_atmp_de_l_annee`), et, quand il manque, ce qui
+/// manque et ou le lire (aucune explication : la paie le lit).
+fn dire(lu: Option<socle::echec::R<TauxAtmp>>, an: Annee, nom: &Option<String>) -> (Phrase, Option<String>) {
     match lu {
         Some(Ok(t)) => match t.valeur {
-            Some(v) => (socle::phrase!("Taux AT/MP {} : {}{}.", an, pourcent(v), nom.iter().map(|n| format!(", code risque {}", n)).collect::<String>()), String::new()),
+            Some(v) => (socle::phrase!("Taux AT/MP {} : {}{}.", an, pourcent(v), nom.iter().map(|n| format!(", code risque {}", n)).collect::<String>()), None),
             None => (
                 socle::phrase!("Taux AT/MP {} : pas encore de notification (999ZZ).", an),
-                format!("999ZZ : la compagnie n'a pas encore reçu de notification de la CARSAT. La DSN le déclare ainsi, sans taux. Aucun texte ne dit quel taux le bulletin cotise en attendant : le logiciel ne calcule pas la paie de {} tant que le code et le taux notifiés ne sont pas inscrits.", an),
+                Some(format!("999ZZ : la compagnie n'a pas encore reçu de notification de la CARSAT. La DSN le déclare ainsi, sans taux. Aucun texte ne dit quel taux le bulletin cotise en attendant : le logiciel ne calcule pas la paie de {} tant que le code et le taux notifiés ne sont pas inscrits.", an)),
             ),
         },
-        Some(Err(m)) => (socle::phrase!("Taux AT/MP {} : à inscrire.", an), m.phrase),
+        Some(Err(m)) => (socle::phrase!("Taux AT/MP {} : à inscrire.", an), Some(m.phrase)),
         None => (
             socle::phrase!("Taux AT/MP {} : pas encore dit.", an),
-            format!("Le code risque et le taux AT/MP de {} ne sont pas dits : ils sont sur la notification de la CARSAT, et s'inscrivent ici avec la date à partir de laquelle ils valent.", an),
+            Some(format!("Le code risque et le taux AT/MP de {} ne sont pas dits : ils sont sur la notification de la CARSAT, et s'inscrivent ici avec la date à partir de laquelle ils valent.", an)),
         ),
     }
 }
@@ -378,7 +379,8 @@ struct EtablissementDit {
     nic: Option<droit::fiche::Nic>,
     libelle: Option<String>,
     phrase: Phrase,
-    explication: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    explication: Option<String>,
     risque: Option<RisqueDit>,
     avant: Option<LigneDite>,
     maintenant: Option<LigneDite>,
@@ -392,7 +394,8 @@ struct EtablissementDit {
 #[derive(Debug, Serialize)]
 pub(crate) struct TauxAtmpDit {
     phrase: Phrase,
-    explication: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    explication: Option<String>,
     avant: Option<LigneDite>,
     maintenant: Option<LigneDite>,
     a_venir: Option<LigneDite>,
@@ -412,13 +415,13 @@ impl Dite for TauxAtmpDit {
 }
 
 /// CE QUE LA CASE DU TAUX AT/MP DU SIEGE DIT SOUS ELLE, sur la fiche Employeur (route `fiche`) : rien quand la paie lit
-/// le taux de l'annee (les cases le montrent) ; quand il manque, ce qui manque et ou lire la notification. La date
+/// le taux de l'annee (les cases le montrent) ; quand il manque, sa phrase et ce qui manque, qui dit ou le lire. La date
 /// qu'une ligne neuve propose.
 pub(crate) fn dit_sous_la_case(ctx: &Contexte) -> R<(Vec<String>, Jour)> {
     let r = route(ctx)?;
-    let dit = match r.explication.is_empty() {
-        true => Vec::new(),
-        false => vec![r.phrase.to_string(), r.explication, r.ou_le_lire.to_string()],
+    let dit = match r.explication {
+        None => Vec::new(),
+        Some(e) => vec![r.phrase.to_string(), e],
     };
     Ok((dit, r.propose_depuis))
 }
