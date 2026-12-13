@@ -207,6 +207,11 @@ impl EnregistrerLaCase {
     pub(crate) fn de(f: &FicheNommee) -> EnregistrerLaCase {
         EnregistrerLaCase { route: crate::catalogue::Route::EnregistrerFiche, charge: ChargeDUneFiche::de(f) }
     }
+
+    /// Ce qui enregistre une fiche neuve de la sorte `nom` (sa cle se fabrique a l'enregistrement).
+    pub(crate) fn de_la_neuve(nom: NomDeFiche) -> EnregistrerLaCase {
+        EnregistrerLaCase { route: crate::catalogue::Route::EnregistrerFiche, charge: ChargeDUneFiche { nom, cle: None } }
+    }
 }
 
 /// UNE CASE D'UNE FICHE MONTREE HORS DE SA FICHE (sur une carte, sur une ligne de « Pour démarrer », dans la boite

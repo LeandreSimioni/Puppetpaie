@@ -79,12 +79,13 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Dire les conseils qui valent pour un salarié.",
         charge: &ChargeConseilsSalarie::CHARGE,
         exemple: r#"{"salarie":"FULLER"}"#,
-        rend: "conseils",
+        rend: "conseils, phrases, et l'écran que l'en-tête de la fiche du salarié pose dessous : ses droits, un encart par conseil (aucun : rien)",
         refus: &[OPERATION],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
         phrase: 0,
-        ecran: Ecran::Dessine(Place::Fiches),
+        // L'en-tete de la fiche du salarie la pose dessous (`fiches::rendue::entete_du_salarie`).
+        ecran: Ecran::Piece(Place::Fiches),
     },
     Fiche {
         route: Route::ConseilsResume,
@@ -1234,8 +1235,9 @@ charge! {
 
 charge! {
     /// La charge de `conseils-salarie` : la cle du salarie.
-    struct ChargeConseilsSalarie {
-        salarie: droit::contexte::IdSalarie = legendes::SALARIE,
+    #[derive(Debug, Clone, serde::Serialize)]
+    pub(crate) struct ChargeConseilsSalarie {
+        pub(crate) salarie: droit::contexte::IdSalarie = legendes::SALARIE,
     }
 }
 
@@ -1253,6 +1255,22 @@ struct Conseils {
     phrase: Phrase,
     phrases: Vec<Phrase>,
     conseils: Vec<ConseilVu>,
+}
+
+/// CE QUE REND `conseils-salarie` : les conseils du salarie, et l'ecran que l'en-tete de sa fiche pose dessous : ses droits, un
+/// encart par conseil, son texte suivi de sa reference ; aucun conseil (l'option decochee, rien a dire) : rien.
+#[derive(Serialize)]
+struct ConseilsDuSalarie {
+    #[serde(flatten)]
+    conseils: Conseils,
+    #[serde(flatten)]
+    ecran: crate::ecran::EcranRendu<crate::SansCharge>,
+}
+
+impl Dite for ConseilsDuSalarie {
+    fn phrase(&self) -> &Phrase {
+        &self.conseils.phrase
+    }
 }
 
 impl Dite for ConseilDuJour {
@@ -1288,8 +1306,9 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
         }
         Route::ConseilsSalarie => {
             let ChargeConseilsSalarie { salarie } = charge.lire()?;
-            let rendus: Conseils = Conseils::de(du_salarie(ctx, &salarie)?);
-            en_json(rendus)
+            let conseils = Conseils::de(du_salarie(ctx, &salarie)?);
+            let encarts = conseils.conseils.iter().map(|c| crate::Encart::de(socle::ecran::EtatDEcran::Information, "Ses droits", format!("{} ({})", c.texte, c.reference))).collect();
+            en_json(ConseilsDuSalarie { conseils, ecran: crate::ecran::EcranRendu { encarts, ..crate::ecran::EcranRendu::vide() } })
         }
         Route::ConseilsResume => {
             let crate::SansCharge {} = charge.lire()?;

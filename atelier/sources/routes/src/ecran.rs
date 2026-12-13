@@ -75,10 +75,11 @@ pub(crate) struct EcranRendu<C, K = CaseDeFiche, V = SansCharge, X = SansCharge>
     /// dans l'ordre ou il les montre : celles d'un meme bloc se replient sous son titre. Aucune : rien.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub(crate) tuiles: Vec<TuileDeLEcran<C, V, X>>,
-    /// CE QU'IL POSE SOUS LUI, d'emblee : l'ecran que rend une autre lecture (le Drive, sous « D'où vient-elle ? »), lu
-    /// quand celui-ci se pose, et qui se relit seul apres ses gestes. Aucune : rien.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub(crate) dessous: Option<LectureDessous<C>>,
+    /// CE QU'IL POSE SOUS LUI, d'emblee : l'ecran que rend chaque autre lecture (le Drive, sous « D'où vient-elle ? » ; le
+    /// cout de l'annee et les droits, sous l'en-tete d'une fiche), dans l'ordre, lus quand celui-ci se pose, et qui se
+    /// relisent seuls apres leurs gestes. Aucune : rien.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub(crate) dessous: Vec<LectureDessous<C>>,
     /// CE QUE L'ECRAN FAIT EN SE MONTRANT : la route qu'il appelle sans charge quand il se pose (les reponses du
     /// developpeur, lues en ouvrant « Un problème, une idée ? ») ; aucune : rien. En ligne de commande, on l'appelle
     /// apres avoir lu l'ecran.
@@ -129,7 +130,8 @@ impl<C, K, V, X> EcranRendu<C, K, V, X> {
             historique: Vec::new(),
             ouvrir: Vec::new(),
             tuiles: Vec::new(),
-            dessous: None, en_se_montrant: None,
+            dessous: Vec::new(),
+            en_se_montrant: None,
             enregistrer: None,
         }
     }

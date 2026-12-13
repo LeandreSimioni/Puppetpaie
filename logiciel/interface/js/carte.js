@@ -638,9 +638,8 @@ async function apresUneEcriture(mois) {
   calculerApercu();
 }
 
-/** Après une écriture : les coûts et l'historique des mois s'oublient ; ils se relisent quand on les montre. */
+/** Après une écriture : l'historique des mois s'oublie ; il se relit quand on le montre. */
 async function relireLEtat() {
-  oublierCouts();
   oublierLHistorique();
 }
 

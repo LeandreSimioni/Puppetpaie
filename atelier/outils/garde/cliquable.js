@@ -313,7 +313,7 @@ async function principal() {
     await page.waitForSelector(provenance, { state: "visible", timeout: 10000 })
       .catch(() => fautes.push("L'accueil : l'écran du « + » ne se montre pas"));
     await regarde("L'accueil › « + »", "#ajout");
-    await page.click(provenance);
+    await page.click(provenance).catch((e) => fautes.push(`L'accueil › « + » : la liste « D'où vient-elle ? » ne s'ouvre pas (${e.message.split("\n")[0]})`));
     const provenances = await page.$$eval(".liste-ouverte .liste-rang", (r) => r.map((x) => x.textContent.trim()).filter(Boolean)).catch(() => []);
     await page.keyboard.press("Escape");
     if (!provenances.length) fautes.push("L'accueil › « + » : la liste « D'où vient-elle ? » n'offre aucun choix");

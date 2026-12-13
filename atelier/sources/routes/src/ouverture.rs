@@ -107,7 +107,6 @@ const AIDES: &[(&str, &str)] = &[
     ("refus_titre", "Enregistrement refusé"),
     ("refus_corriger", "Corriger"),
     ("refus_forcer", "Enregistrer quand même"),
-    ("cout_attente", "Coût…"),
     ("dater", "Ce que vous changez vaut à partir d'une date : la voici proposée, changez-la si besoin, puis enregistrez."),
     ("dater_avant", "Avant cette date, la fiche garde ce qu'elle disait."),
     ("rien_enregistre", "Rien n'est enregistré : ce que vous avez saisi reste à l'écran, à enregistrer quand vous voulez."),
@@ -1840,8 +1839,6 @@ pub(crate) struct EtatDeLaPage {
     coulisses: Option<Coulisses>,
     note_fictive: Option<super::Encart>,
     envoi_sans_mot_de_passe: bool,
-    supprimable: bool,
-    suppression: &'static str,
     demo: Option<crate::accueil::suppression::MentionDemo>,
     commencer_par_l_import: bool,
     choix: ChoixDesCases,
@@ -1898,10 +1895,6 @@ pub(crate) fn etat(ctx: &Contexte) -> R<EtatDeLaPage> {
         // UN ENVOI N'A RIEN A PROUVER : joue (`preuve::verifier_preuve` ne demande rien a une fictive), ou refuse
         // avant toute preuve (une fictive ajoutee) ; la page ne demande alors pas le mot de passe du logiciel.
         envoi_sans_mot_de_passe: joue || branchement.refus().is_some(),
-        // SUPPRIMER LA COMPAGNIE : la Configuration ne le propose que si elle se supprime -- jamais une
-        // fictive livree, qui se remet a zero (`accueil::suppression::sorte`).
-        supprimable: crate::accueil::suppression::supprimable(&compagnie::installation::IdDeCompagnie::installation_de(&ctx.racine), &ctx.racine)?,
-        suppression: "Tout son dossier est effacé de ce poste : fiches, paies, documents, journaux.",
         // UNE COMPAGNIE CREEE EN DEMO PUIS GARDEE : sa mention, et les mois saisis en demo, ou la page la montre.
         demo: crate::accueil::suppression::mention(&ctx.racine)?,
         // UNE COMPAGNIE VENUE D'UN LOGICIEL PRECEDENT, DONT RIEN N'EST ENCORE REPRIS : la page s'ouvre sur l'import et

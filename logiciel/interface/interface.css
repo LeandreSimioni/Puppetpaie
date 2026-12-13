@@ -688,9 +688,6 @@ table.tableau tr.total-general td.discret, table.tableau tr.sous-total td.discre
 .conseil-pourquoi summary { display: inline; cursor: pointer; font-size: var(--t-detail); text-decoration: underline; }
 .conseil-pourquoi summary::-webkit-details-marker { display: none; }
 .conseil-pourquoi[open] summary { display: block; margin-bottom: 3px; }
-.fiche-conseils:empty { display: none; }
-.fiche-conseils { margin: 6px 0 14px; }
-.fiche-conseils h3 { margin: 0; }
 .encart b { display: block; margin-bottom: 3px; }
 .encart .anomalie b { display: inline; margin: 0; }
 /* L'AVENANT : l'ancien texte du contrat et le nouveau, cites. */
@@ -1466,7 +1463,6 @@ body[data-copie="1"] .bandeau { background: repeating-linear-gradient(135deg,
 button.petit { font-size: var(--t-detail); padding: calc(var(--pas) / 2) var(--pas); }
 /* Le titre d'un message : ses premiers mots, appuyés, à la taille du texte (la charte). */
 .encart h3 { margin: 0 0 calc(var(--pas) / 2); font-size: var(--t-texte); font-weight: bold; }
-.encart.invitation .actions { margin-top: 8px; }
 section.bloc > .encart { margin-bottom: 10px; }
 
 
@@ -1615,7 +1611,6 @@ details.replie > summary { cursor: pointer; color: var(--discret); font-size: va
 /* « Tout cocher », en tête d'une liste de choix. */
 
 /* Le coût de l'année, en tête d'une fiche salarié ou spectacle. */
-.cout-annee { margin: -4px 0 12px; font-size: var(--t-detail); line-height: 1.6; }
 
 /* « Un problème, une idée ? » : sa feuille est `filet.css`, la même sur l'accueil des compagnies. */
 

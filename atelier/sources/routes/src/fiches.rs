@@ -80,9 +80,6 @@ const PREUVE: Refus = Refus { classe: Classe::PreuveInsuffisante, corriger: "le 
 const BOITE: Refus = Refus { classe: Classe::BoiteAbsente, corriger: "poser la boîte courriel (Configuration, Mots de passe)" };
 const ETAT_REND: &str = "etat : ce que la page lit de la compagnie (la route etat), relu après l'écriture";
 
-/// Ou ces routes se voient a l'ecran (une place par module).
-const ECRAN: Ecran = Ecran::Dessine(Place::Fiches);
-
 /// Les routes de ce module, et leurs fiches.
 pub const ROUTES: &[Fiche] = &[
     Fiche {
@@ -90,12 +87,13 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Dire une fiche telle qu'on la saisit : ses cases ouvertes et leurs fautes.",
         charge: &CHARGE_FICHE,
         exemple: r#"{"nom":"spectacle","changements":[{"case":"titre","valeur":"Les Bancs publics"}],"changees":["titre"]}"#,
-        rend: "titre, sous_titre et note de l'en-tête, cout (où lire le coût de l'année dans la route couts : cote, de ; null sans coût) et annuler (« Annuler » ramène à la liste) ; d'un salarié, salarie (sa clé, le geste vers ses documents) ou, neuf, invitation (la demande qui fait remplir sa fiche : son geste fiche-demander, sa case adresse montrant d'abord le courriel de la fiche, absent tant qu'une demande partie de cette fiche est en cours d'envoi ; sans_boite, la boîte à lier ; en_cours, les demandes parties de cette fiche en cours d'envoi, chacune à sa personne) ; erreurs_titre et erreurs_note (l'encart ; erreurs_titre null sans erreur) ; cases (les cases ouvertes, dans l'ordre : cle, bloc, libelle, forme, place, aide, valeur, prerempli, choix, parties, dit, renvoi, temps, anomalie) ; avance_ouvert (une case sous « Avancé » s'écarte du cas ordinaire) ; reecrites (les cases dont la route a récrit la saisie) ; historique (chaque case datée : libelle, valeurs en mots) ; phrase",
+        rend: "titre et sous_titre de l'en-tête, annuler (« Annuler » ramène à la liste), exporter (d'un salarié enregistré : où mènent ses documents), entete (l'écran de l'en-tête : encarts — une note ; d'un salarié neuf, la demande qui fait remplir sa fiche, ou ce qui lui manque, ou les demandes en cours d'envoi —, gestes — supprimer un salarié que rien ne lie, envoyer la demande, sous « Avancé » demander le taux, sauvegarder et supprimer la compagnie —, dessous — le coût de l'année et de la précédente, les droits d'un salarié) ; enregistrer (la route enregistrer-fiche et sa charge) ; erreurs_titre et erreurs_note (l'encart ; erreurs_titre null sans erreur) ; cases (les cases ouvertes, dans l'ordre : cle, bloc, libelle, forme, place, aide, valeur, prerempli, choix, parties, dit, renvoi, temps, anomalie) ; avance_ouvert (une case sous « Avancé » s'écarte du cas ordinaire) ; reecrites (les cases dont la route a récrit la saisie) ; historique (chaque case datée : libelle, valeurs en mots) ; phrase",
         refus: &[MANQUE, FORME],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
         phrase: 0,
-        ecran: ECRAN,
+        // Une liste de fiches l'ouvre a cote d'elle (`liste_des_fiches`, `ouvrir`) ; la page de sa place la pose.
+        ecran: Ecran::Piece(Place::Fiches),
     },
     Fiche {
         route: Route::TaxeSurLesSalairesRegime,
@@ -107,7 +105,8 @@ pub const ROUTES: &[Fiche] = &[
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
         phrase: 0,
-        ecran: ECRAN,
+        // Aucun ecran ne l'appelle : la fiche de l'employeur pose ses cases, la ligne de commande lit le regime.
+        ecran: Ecran::LectureAvancee,
     },
     Fiche {
         route: Route::EnregistrerFiche,
@@ -120,7 +119,8 @@ pub const ROUTES: &[Fiche] = &[
         pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Ecrit,
         phrase: 120,
-        ecran: ECRAN,
+        // La fiche rendue la nomme (`enregistrer`) : son « Enregistrer ».
+        ecran: Ecran::Geste(Place::Fiches),
     },
     Fiche {
         route: Route::ActiverFiche,
@@ -176,7 +176,8 @@ pub const ROUTES: &[Fiche] = &[
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Engage,
         phrase: 0,
-        ecran: ECRAN,
+        // L'en-tete de la fiche d'un salarie neuf la rend en geste (`rendue::entete_du_salarie`).
+        ecran: Ecran::Geste(Place::Fiches),
     },
     Fiche {
         route: Route::FichesRelever,
@@ -214,7 +215,8 @@ pub const ROUTES: &[Fiche] = &[
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
         phrase: 60,
-        ecran: ECRAN,
+        // Aucun ecran ne l'appelle : la fiche de l'employeur dit le taux en une ligne, la ligne de commande lit le detail.
+        ecran: Ecran::LectureAvancee,
     },
     Fiche {
         route: Route::Effectif,
@@ -236,36 +238,39 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Dire le coût de l'année, spectacle par spectacle.",
         charge: &ChargeCouts::CHARGE,
         exemple: r#"{"annee":2026}"#,
-        rend: "le coût de l'année par spectacle",
+        rend: "le coût de l'année, spectacle par spectacle et salarié par salarié, le total en tête ; pour un seul spectacle ou un seul salarié, l'écran que l'en-tête de sa fiche pose dessous : sa ligne de l'année, en encart (aucun : rien à dire)",
         refus: &[MANQUE, OPERATION],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
         phrase: 0,
-        ecran: Ecran::Dessine(Place::Fiches),
+        // L'en-tete d'une fiche la pose dessous, pour sa seule ligne (`rendue::EnteteDeLaFiche`).
+        ecran: Ecran::Piece(Place::Fiches),
     },
     Fiche {
         route: Route::SauvegardeMaintenant,
         geste: "Sauvegarder maintenant le dossier de la compagnie dans le Drive.",
         charge: &super::SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "sauvegarde (la dernière : quand, ce qui est parti), erreur (ce qui l'a empêchée) ; ne refuse jamais",
+        rend: "apres (garder), sauvegarde (la dernière : quand, ce qui est parti), erreur (ce qui l'a empêchée), phrase ; ne refuse jamais",
         refus: &[OPERATION],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
         phrase: 0,
-        ecran: Ecran::DessineAvance(Place::Fiches),
+        // La fiche de l'employeur la rend en geste, sous « Avancé » de son en-tete, quand un Drive est lie.
+        ecran: Ecran::GesteAvance(Place::Fiches),
     },
     Fiche {
         route: Route::CompagnieSupprimer,
         geste: "Supprimer la compagnie de ce poste : avertir, puis effacer tout son dossier.",
         charge: &crate::accueil::suppression::ChargeSupprimer::CHARGE,
         exemple: r#"{"confirme": true}"#,
-        rend: "sans confirme : nom, genre (ajoutee ou reelle), avertissement, conservation et sauvegarde à proposer, ou la phrase qui dit pourquoi elle ne se supprime pas ; avec : supprimee, phrase",
+        rend: "sans confirme : nom, genre (ajoutee ou reelle), avertissement, conservation et sauvegarde à proposer, ou la phrase qui dit pourquoi elle ne se supprime pas ; avec : supprimee, phrase, apres (rouvrir : la fenêtre revient à l'accueil)",
         refus: &[Refus { classe: Classe::Refuse, corriger: "ce que la phrase dit (une fictive livrée se remet à zéro, le mot de passe du logiciel refusé, un dossier tenu ouvert) ; rien n'est effacé" }],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
         phrase: 0,
-        ecran: Ecran::DessineAvance(Place::Fiches),
+        // La fiche de l'employeur la rend en geste, sous « Avancé » de son en-tete, quand la compagnie se supprime.
+        ecran: Ecran::GesteAvance(Place::Fiches),
     },
 ];
 /// Une route de ce module, branchee sur l'enveloppe.
@@ -281,7 +286,13 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
         Route::FicheDemander => en_json(fiche_demander(ctx, charge.lire()?, charge.mot_de_passe())?),
         Route::FicheOublierDemande => en_json(oublier_demande(ctx, charge.lire()?)?),
         Route::Effectif => en_json(effectif(ctx, charge.lire()?)?),
-        Route::Couts => en_json(couts(ctx, charge.lire()?)?),
+        Route::Couts => {
+            let c: ChargeCouts = charge.lire()?;
+            match (&c.spectacle, &c.salarie) {
+                (None, None) => en_json(couts(ctx, c)?),
+                _ => en_json(cout_d_une_fiche(ctx, c)?),
+            }
+        }
         Route::ActiverFiche => en_json(activer_fiche_route(ctx, charge.lire()?)?),
         Route::SupprimerSalarie => en_json(supprimer_salarie(ctx, charge.lire()?)?),
         Route::SauvegardeMaintenant => {
@@ -322,6 +333,8 @@ struct FicheActivee {
 #[derive(Debug, serde::Serialize)]
 struct SauvegardeFaite {
     phrase: Phrase,
+    /// L'ecran ou elle s'est faite reste : sa phrase se dit.
+    apres: crate::ecran::ApresLeGeste,
     sauvegarde: Option<compagnie::sauvegarde::Derniere>,
     erreur: Option<String>,
 }
@@ -370,7 +383,7 @@ fn sauvegarde_maintenant(ctx: &Contexte) -> R<SauvegardeFaite> {
         (true, None) => Phrase::fixe("Aucune sauvegarde faite."),
         (true, Some(d)) => socle::phrase!("Dernière sauvegarde : {}, {} fichiers.", socle::paris::ecrit::saisie::texte(d.quand), d.fichiers),
     };
-    Ok(SauvegardeFaite { phrase, sauvegarde: s, erreur: (!erreurs.is_empty()).then(|| erreurs.join(" ")) })
+    Ok(SauvegardeFaite { phrase, apres: crate::ecran::ApresLeGeste::Garder, sauvegarde: s, erreur: (!erreurs.is_empty()).then(|| erreurs.join(" ")) })
 }
 
 // ------------------------------------------------------------------ l'effectif
@@ -1033,6 +1046,8 @@ pub(crate) const GESTE_DEMANDER_TAUX: &str = "déposer en réel la demande de ta
 #[derive(Debug, serde::Serialize)]
 struct TauxDemande {
     phrase: Phrase,
+    /// La fiche du salarie reste : la phrase dit ce qu'est devenue la demande.
+    apres: crate::ecran::ApresLeGeste,
 }
 
 /// `demander-taux` : LE CHEMIN DE LA DPAE, pour un salarie dont la demande de taux n'est pas partie avec elle (ou dont la
@@ -1079,7 +1094,7 @@ pub(crate) fn demander_taux(escalier: &crate::guichet::Escalier, charge: &Charge
         true => socle::phrase!("Taux de PAS non demandé pour {} : aucune de ses paies n'attend de taux.", qui),
         false => socle::phrase!("{}", dit.join(" ")),
     };
-    en_json(TauxDemande { phrase })
+    en_json(TauxDemande { phrase, apres: crate::ecran::ApresLeGeste::Garder })
 }
 
 // ----------------------------------------------------- fiche-oublier-demande
@@ -1950,10 +1965,12 @@ pub(crate) fn boite_des_fiches(ctx: &Contexte, attendues: &[Attendue], delai: st
 }
 
 charge! {
-    /// La charge de `couts` : l'annee.
-    #[derive(Debug)]
-    struct ChargeCouts {
+    /// La charge de `couts` : l'annee ; et, pour la ligne d'une seule fiche (sous son en-tete), son spectacle ou son salarie.
+    #[derive(Debug, Clone, serde::Serialize)]
+    pub(crate) struct ChargeCouts {
         annee: Annee = dit("Année", "l'année, AAAA"),
+        spectacle: Option<String> = dit("Spectacle", "le titre d'un spectacle : sa seule ligne, comme sa fiche la montre"),
+        salarie: Option<IdSalarie> = dit("Salarié", "la clé d'un salarié : sa seule ligne, comme sa fiche la montre"),
     }
 }
 
@@ -1979,7 +1996,36 @@ struct CoutsDits {
     salaries: Vec<(String, CoutDit)>,
 }
 
+/// CE QUE REND `couts` POUR UNE SEULE FICHE (son spectacle ou son salarie) : la ligne de son annee, telle que l'en-tete de
+/// la fiche la montre (un encart titre de l'annee) ; une fiche dont l'annee n'a rien a dire n'en montre rien.
+#[derive(Debug, serde::Serialize)]
+struct CoutDUneFiche {
+    phrase: Phrase,
+    #[serde(flatten)]
+    ecran: crate::ecran::EcranRendu<super::SansCharge>,
+}
+
 dites!(EffectifDit, CoutsDits, DemandeOubliee);
+dites!(CoutDUneFiche);
+
+/// `couts` d'une seule fiche (`CoutDUneFiche`) : l'annee entiere se compte (`couts`), et seule sa ligne se dit.
+fn cout_d_une_fiche(ctx: &Contexte, c: ChargeCouts) -> R<CoutDUneFiche> {
+    let annee = c.annee;
+    let (cote, de) = match (&c.spectacle, &c.salarie) {
+        (Some(t), _) => (true, t.clone()),
+        (None, Some(s)) => (false, s.to_string()),
+        (None, None) => return Err(socle::echec::erreur(Classe::MalFormee, "Un spectacle ou un salarié : la ligne de quelle fiche ?".to_string())),
+    };
+    let tous = couts(ctx, ChargeCouts { spectacle: None, salarie: None, ..c })?;
+    let lignes = if cote { tous.spectacles } else { tous.salaries };
+    let ligne = lignes.into_iter().find(|(k, _)| *k == de).map(|(_, l)| l.phrase);
+    let phrase = match &ligne {
+        Some(p) => socle::phrase!("{} : {}", annee, p),
+        None => socle::phrase!("{} : rien à dire.", annee),
+    };
+    let encarts = ligne.map(|p| crate::Encart::de(socle::ecran::EtatDEcran::Information, &annee.to_string(), p.to_string())).into_iter().collect();
+    Ok(CoutDUneFiche { phrase, ecran: crate::ecran::EcranRendu { encarts, ..crate::ecran::EcranRendu::vide() } })
+}
 
 /// `couts` : le cout de l'annee, au jour du contexte (`documents::fiche_recapitulative::Recapitulatifs::couts_de_l_annee`).
 fn couts(ctx: &Contexte, c: ChargeCouts) -> R<CoutsDits> {

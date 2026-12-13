@@ -71,17 +71,3 @@ async function dessinerConseils(lus) {
     } catch (e) { dire(e, "erreur"); }
   };
 }
-
-/** La fiche d'un salarié : ce que les contrats de la compagnie ont fait pour ses droits. */
-async function dessinerConseilsDuSalarie(cle) {
-  const cible = document.getElementById("fiche-conseils");
-  if (!cible || !cle) return;
-  let r;
-  try { r = await api("conseils-salarie", { salarie: cle }); }
-  catch (e) { cible.innerHTML = ""; dire(e, "erreur"); return; }
-  if (CLE_ACTIVE !== cle) return;      // une autre fiche s'est ouverte entre-temps
-  const liste = r.conseils;
-  cible.innerHTML = liste.length
-    ? `<h3>Ses droits</h3>${liste.map((x) => conseilHtml(x)).join("")}`
-    : "";
-}

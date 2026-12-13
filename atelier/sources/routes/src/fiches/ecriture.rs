@@ -238,9 +238,9 @@ impl SorteDeFiche for FicheEntrepriseDatee {
     fn brute<'a>(ctx: &'a Contexte, _cle: Option<&()>) -> Option<&'a FicheEntrepriseDatee> {
         Some(ctx.entreprise_brute())
     }
-    /// L'entreprise n'a pas de liste ou revenir : pas d'« Annuler ».
-    fn entete(_ctx: &Contexte, _cle: Option<&()>, _p: &ChampsEntreprise) -> R<super::rendue::EnteteDeLaFiche> {
-        Ok(super::rendue::EnteteDeLaFiche::sans_liste())
+    /// L'entreprise n'a pas de liste ou revenir : pas d'« Annuler » ; ses gestes de la compagnie, sous « Avancé ».
+    fn entete(ctx: &Contexte, _cle: Option<&()>, _p: &ChampsEntreprise) -> R<super::rendue::EnteteDeLaFiche> {
+        super::rendue::entete_de_l_employeur(ctx)
     }
     fn differentes(a: &ChampsEntreprise, b: &ChampsEntreprise) -> Vec<CaseDeFiche> {
         a.cases_differentes(b)
@@ -672,13 +672,14 @@ impl SorteDeFiche for FicheSpectacleDatee {
     /// L'EN-TETE D'UN SPECTACLE : son titre (« Nouveau spectacle » pour une fiche neuve, « Spectacle à nommer » pour un
     /// numero que l'import a lu sans titre, sinon le titre, ou la cle), puis son numero d'objet, ou sa cle ; une fiche
     /// neuve dit d'ou viendra sa cle. Une fiche titree montre son cout de l'annee, que la route `couts` range par titre.
-    fn entete(_ctx: &Contexte, cle: Option<&IdSpectacle>, p: &ChampsSpectacle) -> R<super::rendue::EnteteDeLaFiche> {
+    fn entete(ctx: &Contexte, cle: Option<&IdSpectacle>, p: &ChampsSpectacle) -> R<super::rendue::EnteteDeLaFiche> {
         let titre = p.titre.as_deref().filter(|t| !t.is_empty());
+        // Le cout se lit sous le titre tel que `couts` le range.
+        let cout = titre.map(str::to_string);
         let numero = p.ecrite(droit::fiche::CaseSpectacle::NumeroObjet.into()).mot().map(|t| t.trim().to_string()).filter(|t| !t.is_empty());
-        let cout = titre.map(|t| super::rendue::CoutDeLaFiche::Spectacle { de: t.to_string() });
         let titre = titre.map(str::trim).filter(|t| !t.is_empty());
         Ok(match cle {
-            None => super::rendue::EnteteDeLaFiche::de("Nouveau spectacle".to_string(), None, Some("La clé de la fiche se fabrique à l'enregistrement."), None),
+            None => super::rendue::EnteteDeLaFiche::de("Nouveau spectacle".to_string(), None, Some("La clé de la fiche se fabrique à l'enregistrement.")),
             Some(c) => {
                 let titre = match titre {
                     Some(t) if !crate::ouverture::a_nommer(Some(t)) => t.to_string(),
@@ -689,7 +690,7 @@ impl SorteDeFiche for FicheSpectacleDatee {
                     Some(n) => n,
                     None => Self::cle_dite(c),
                 };
-                super::rendue::EnteteDeLaFiche::de(titre, Some(sous_titre), None, cout)
+                super::rendue::EnteteDeLaFiche::de(titre, Some(sous_titre), None).coutant(ctx, cout, None)
             }
         })
     }

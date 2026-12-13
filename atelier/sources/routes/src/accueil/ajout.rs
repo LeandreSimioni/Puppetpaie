@@ -196,7 +196,7 @@ fn a_ajouter(inst: &Path, provenance: Option<Provenance>) -> R<AAjouter> {
             ecran.cases = vec![crate::fiches::CaseDeLaFiche::de_son_libelle("nom", "Nom de la compagnie".to_string(), crate::catalogue::Forme::Texte, None)];
             ecran.enregistrer = Some(crate::ecran::EnregistrerLEcran::a_plat(Route::CompagnieAjouter, ChargeDeLAccueil::Venue { venue }, CREER_ET_OUVRIR));
         }
-        Some((_, None)) => ecran.dessous = Some(LectureDessous { route: Route::DriveCompagnies, charge: ChargeDeLAccueil::Rien(crate::SansCharge {}) }),
+        Some((_, None)) => ecran.dessous = vec![LectureDessous { route: Route::DriveCompagnies, charge: ChargeDeLAccueil::Rien(crate::SansCharge {}) }],
     }
     let phrase = match provenance {
         None => socle::phrase!("D'où vient la compagnie ?"),

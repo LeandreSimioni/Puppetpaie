@@ -7,12 +7,13 @@ function dessinerFormulaire(fiche) {
   return ouvrirLaFicheRendue(fiche);
 }
 
-/* LA FICHE QUE LA ROUTE REND (`fiche`), dessinée par le dessinateur commun (`js/avance.js`, `poserLaFiche`) : son en-tête,
- * tel que la route le dit (titre, ce qui le suit, sa note, où lire le coût de l'année, si « Annuler » se montre ; pour un
- * salarié, ses documents, ses imprévus et ses droits, ou la demande qui fait remplir une fiche neuve), l'encart de ses
- * erreurs, ses cases ouvertes, « Annuler » et « Enregistrer ». Ce qu'on tape repart à la même route, 400 ms après la
- * dernière frappe ou à chaque changement ; sa réponse dit les cases, leurs fautes, l'encart, et ce qu'elle a récrit.
- * L'écriture est celle de toute fiche (`ecrireFiche`). `fiche` : la fiche de la liste (sa `cle`), ou une neuve. */
+/* LA FICHE QUE LA ROUTE REND (`fiche`), dessinée par le dessinateur commun (`js/avance.js`) : son titre et ce qui le suit,
+ * où mènent ses documents (`exporter`), l'écran de son en-tête (`entete` : ce qu'il dit, ses gestes, ce qui se lit
+ * dessous, posé par `poserLEcranRendu`), l'encart de ses erreurs, ses cases ouvertes (`poserLaFiche`), « Annuler » et
+ * « Enregistrer » (`enregistrer` : la route et sa charge). Ce qu'on tape repart à la même route, 400 ms après la dernière
+ * frappe ou à chaque changement ; sa réponse dit les cases, leurs fautes, l'encart, et ce qu'elle a récrit. L'écriture
+ * est celle de toute fiche (`ecrireFiche`). `fiche` : la fiche de la liste (sa `cle`, la `charge` qui l'ouvre), ou une
+ * neuve. */
 let FICHE_SANS_LISTE = false;        // la fiche ouverte n'a pas de liste où revenir (la route : pas d'« Annuler »)
 let NOTE_APRES_OUVERTURE = null;     // ce que la fiche qui se rouvre dit sous « Enregistrer » (l'heure de l'écriture)
 
@@ -29,29 +30,17 @@ async function ouvrirLaFicheRendue(fiche) {
   // Une autre fiche s'est ouverte pendant que la route répondait : c'est elle qui se dessine.
   if (FICHE_COURANTE !== fiche) return;
   FICHE_SANS_LISTE = !r.annuler;
-  dessinerSuppression();
+  fiche.enregistrer = r.enregistrer;
   const encart = (x) => (x.erreurs_titre ? `<div class="encart erreur"><b>${echapper(x.erreurs_titre)}</b> — ${echapper(x.erreurs_note)}</div>` : "");
-  const s = r.salarie;
-  const inv = r.invitation;
+  const ex = r.exporter;
   form.innerHTML = `
     <div class="carte" style="margin-top:16px">
       <div class="entete-fiche">
         ${r.titre ? `<h2>${echapper(r.titre)}${r.sous_titre ? ` <span class="discret">— ${echapper(r.sous_titre)}</span>` : ""}</h2>` : ""}
-        ${s ? `<button type="button" class="secondaire petit" data-exporter>${echapper(s.exporter)}</button>` : ""}
-        ${s && s.gestes.length ? `<span data-gestes-salarie>${boutonsDesGestes(s.gestes)}</span>` : ""}
+        ${ex ? `<button type="button" class="secondaire petit" data-renvoi="${echapper(JSON.stringify(ex))}">${echapper(ex.libelle)}</button>` : ""}
       </div>
-      ${s && s.taux.length ? `<div data-gestes-taux>${boutonsRanges(s.taux)}</div>` : ""}
-      ${r.cout ? `<div class="cout-annee" data-cote="${echapper(r.cout.cote)}" data-cout-de="${echapper(r.cout.de)}"></div>` : ""}
-      ${s ? `<div class="fiche-imprevus" id="fiche-imprevus"></div><div class="fiche-conseils" id="fiche-conseils"></div>` : ""}
-      ${inv ? `<div class="encart invitation">
-        <h3>${echapper(inv.titre)}</h3>
-        <p class="aide">${echapper(inv.aide)}</p>
-        ${inv.en_cours.map((p) => `<p class="note">${echapper(p)}</p>`).join("")}
-        ${inv.geste ? `<div data-invitation>${casesDuGeste(inv.geste)}</div>
-          <div class="actions"><button type="button" class="primaire" data-inviter>${echapper(inv.geste.libelle)}</button></div>`
-          : inv.sans_boite ? `<p class="note">${echapper(inv.sans_boite)}</p>` : ""}
-      </div>` : ""}
-      ${r.note ? `<p class="note">${echapper(r.note)}</p>` : ""}
+      <div data-fiche-entete></div>
+      ${ex ? `<div class="fiche-imprevus" id="fiche-imprevus"></div>` : ""}
       <div data-fiche-erreurs>${encart(r)}</div>
       <div data-fiche-cases></div>
       <div class="actions">
@@ -61,6 +50,14 @@ async function ouvrirLaFicheRendue(fiche) {
       </div>
     </div>`;
   const cases = form.querySelector("[data-fiche-cases]");
+  // L'EN-TÊTE, tel que la route le rend : un geste qui ne garde pas la fiche (supprimer un salarié, envoyer la demande
+  // de sa fiche) la referme, et la liste se relit.
+  poserLEcranRendu(form.querySelector("[data-fiche-entete]"), r.entete, () => {
+    oublierLEcran(cases);
+    CLE_ACTIVE = null;
+    FICHE_NEUVE = false;
+    dessinerConfig();
+  });
   poserLaFiche(cases, r);
   let tour = 0;
   let minuterie = null;
@@ -88,35 +85,11 @@ async function ouvrirLaFicheRendue(fiche) {
   cases.addEventListener("change", changer);
   document.getElementById("config-enregistrer").onclick = () => enregistrerFiche(fiche);
   document.getElementById("config-annuler").onclick = annulerFiche;
-  if (s) {
-    form.querySelector("[data-exporter]").onclick = () => exporterSalarie(s.cle);
-    dessinerImprevusDuSalarie(s.cle);
-    dessinerConseilsDuSalarie(s.cle);
-    // Ce que la route rend sous « Avancé » (demander le taux de PAS) : la phrase de sa réponse se dit, la fiche reste.
-    const taux = form.querySelector("[data-gestes-taux]");
-    if (taux) brancherLesGestes(taux, s.taux, { titre: r.titre }, async () => {});
-    // Les gestes que la route rend dans l'en-tête (supprimer un salarié que rien ne lie) : leur boîte dit ce qui
-    // s'efface ; fait, la fiche n'est plus, la liste se redessine sans elle.
-    const gestes = form.querySelector("[data-gestes-salarie]");
-    if (gestes) brancherLesGestes(gestes, s.gestes, { titre: r.titre }, async (rep) => {
-      oublierLEcran(cases);
-      poserEtat(rep.etat);
-      CLE_ACTIVE = null;
-      FICHE_NEUVE = false;
-      dessinerConfig();
-    });
-  }
-  if (inv && inv.geste) {
-    const bloc = form.querySelector("[data-invitation]");
-    brancherLesCases(bloc);
-    form.querySelector("[data-inviter]").onclick = (ev) => demanderFiche(ev.currentTarget, inv, bloc);
-  }
-  peindreCoutAnnee();
+  if (ex) dessinerImprevusDuSalarie(ex.salarie);
   // Quitter la fiche avec une saisie non enregistrée se demande (`retenirLEcran`) : jeter la reprend telle qu'elle est
   // enregistrée ; enregistrer peut être annulé dans la boîte de ce qui change, et l'on reste.
   retenirLEcran(cases, { enregistrer: () => enregistrerFiche(fiche), jeter: () => dessinerFormulaire(fiche), quandChange: montrerModifie });
 }
-
 /* CE QUE LA FICHE MONTRE QUAND ON Y TAPE : la mention « modifié », et « Annuler », qu'une fiche sans liste (Employeur)
  * ne montre qu'après un changement ; revenu à ce qui était, elles s'effacent. */
 function montrerModifie(change) {
@@ -131,13 +104,14 @@ function montrerModifie(change) {
   if (annuler) annuler.hidden = false;
 }
 
-/* OÙ UNE CASE RENVOIE (`renvoi` de la case, rendu par la route) : le sous-onglet des métiers, ou la case d'une autre
- * fiche (`allerAuManque`). */
+/* OÙ RENVOIE UN BOUTON (`renvoi`, rendu par la route) : le sous-onglet des métiers, le dossier d'un salarié dans
+ * Exports, ou la case d'une autre fiche (`allerAuManque`). */
 document.addEventListener("click", (e) => {
   const b = e.target.closest && e.target.closest("[data-renvoi]");
   if (!b) return;
   const r = JSON.parse(b.dataset.renvoi);
   if (r.vers === "metiers") document.querySelector('.sous-onglets button[data-fiche="metiers"]').click();
+  else if (r.vers === "exports") exporterSalarie(r.salarie);
   else allerAuManque(r.case, r.fiche);
 });
 
@@ -161,34 +135,6 @@ async function exporterSalarie(cle) {
   DOSSIER_PRECHOIX = cle;
   // L'onglet se dessine a son arrivee, et `dessinerExports` y ouvre ses documents.
   document.querySelector('.onglets button[data-vue="exports"]').click();
-}
-
-/* LA DEMANDE DE LA FICHE À LA PERSONNE (`invitation` de l'en-tête d'un salarié neuf) : le geste que la route rend
- * (`fiche-demander`, ses cases dans `bloc`), après le mot de passe du logiciel que la route dit demander. */
-async function demanderFiche(bouton, inv, bloc) {
-  const charge = chargeDuGeste(bloc, inv.geste) || inv.geste.charge;
-  const mdp = inv.demande ? await demanderMotDePasse(inv.demande, { envoi: true }) : null;
-  if (inv.demande && !mdp) return;
-  const rendre = occupe(bouton, "Envoi…");
-  const repere = await repereCourrielsFictifs();
-  try {
-    // Un prénom non tapé part absent : le courriel dit alors « Bonjour, ».
-    const r = await api(inv.geste.route, { ...charge, ...(mdp ? { motdepasse: mdp } : {}) });
-    // Partie en fond, la demande se dit « en cours d'envoi » dans le bandeau ; au bout, elle n'y est plus et se voit dans
-    // les fiches en attente, que la veille relit quand l'envoi sort du bandeau (`envoisArrives`, `relireFichesAttendues`).
-    const enFond = partiEnFond(r);
-    oublierLEcran(casesDeLaFicheOuverte());
-    CLE_ACTIVE = null;
-    FICHE_NEUVE = false;
-    // La liste se redessine : elle dit la fiche attendue.
-    dessinerConfig();
-    if (enFond) return;
-    dire(r.phrase, "envoye");
-    fenetreCourrielsFictifs("fiche", repere);
-  } catch (e) {
-    rendre();
-    dire(e, "erreur");
-  }
 }
 
 /* Après un passage de la veille (une réponse a pu arriver) : la liste des salariés, qui dit les fiches attendues, se
@@ -362,7 +308,7 @@ async function ecrireFiche(fiche, donnees, daté, forcer = false) {
   try {
     // Ce qui change demande sa date d'effet : le geste d'écrire dans une fiche la demande (`ecrireDansUneFiche`) ; annulé,
     // la fiche garde ce qu'on y a tapé, et la page le dit.
-    const r = await ecrireDansUneFiche({ route: "enregistrer-fiche", charge: { nom: FICHE_ACTIVE, cle: fiche.cle } }, donnees,
+    const r = await ecrireDansUneFiche(fiche.enregistrer, donnees,
       { ...daté, ...(forcer ? { forcer: true } : {}) });
     if (!r) return false;
     // Une fiche neuve : le moteur a fabriqué sa clé, c'est elle qu'on ouvre.

@@ -2612,7 +2612,7 @@ function poserLEcranRendu(cible, r, relire) {
     `<div class="depliant-ligne">${l.titre ? `<b>${echapper(l.titre)}</b>` : ""}${l.dit.map((x) => `<div>${echapper(x)}</div>`).join("")}</div>`).join("")}</details>`).join("");
   // Ses tuiles (`dessinDesTuiles`), sous ce qu.il dit en tête ; ce qu.il pose sous lui (`dessous`), à la fin.
   const tuiles = r.tuiles || [];
-  const dedans = `${encarts(r.encarts || [])}${dessinGestes}${dessinDesTuiles(tuiles)}${dessinRangs}${cases}${dessinTableaux}${dessinReplis}${r.dessous ? `<div class="ecran-dessous" data-dessous></div>` : ""}`;
+  const dedans = `${encarts(r.encarts || [])}${dessinGestes}${dessinDesTuiles(tuiles)}${dessinRangs}${cases}${dessinTableaux}${dessinReplis}${(r.dessous || []).map((_, k) => `<div class="ecran-dessous" data-dessous="${k}"></div>`).join("")}`;
   cible.innerHTML = r.cases ? `<div class="carte">${dedans}</div>` : dedans;
   // Ce que la page fait chaque fois que cet écran se pose (le bouton du bandeau, la boîte du message : `quandPose`).
   if (cible.quandPose) cible.quandPose(r);
@@ -2636,8 +2636,7 @@ function poserLEcranRendu(cible, r, relire) {
   // Un geste quitte d'abord les cases de l'écran : une saisie non enregistrée se demande.
   if (zoneGestes) brancherLesGestes(zoneGestes, gestes, { quitter: cible }, ensuite);
   brancherLesTuiles(cible, tuiles, ensuite, ouvrirACote);
-  const dessous = cible.querySelector(":scope [data-dessous]");
-  if (dessous) poserLEcranDessous(dessous, r.dessous);
+  cible.querySelectorAll(":scope [data-dessous]").forEach((z) => poserLEcranDessous(z, r.dessous[+z.dataset.dessous]));
   // Ce que l'écran fait en se montrant (`en_se_montrant` : lire les réponses du développeur) ; fait, la place le sait
   // (`quandVu`).
   if (r.en_se_montrant) api(r.en_se_montrant).then(() => cible.quandVu && cible.quandVu(), (e) => dire(e, "erreur"));

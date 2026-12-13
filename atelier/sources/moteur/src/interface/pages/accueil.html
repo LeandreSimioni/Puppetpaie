@@ -173,7 +173,8 @@
     tuiles.quandOuvre = async (o) => {
       document.getElementById("ajout-titre").textContent = o.dit;
       ajout.hidden = false;
-      ajoutEcran.lectures = {};
+      // L'écran se lit avec la charge que la tuile lui donne.
+      ajoutEcran.lectures = { [o.route]: o.charge || {} };
       await dessinerLEcranRendu(ajoutEcran, CATALOGUE[o.route]);
       ajout.scrollIntoView({ block: "nearest" });
     };
