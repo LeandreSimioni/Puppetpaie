@@ -332,14 +332,19 @@ impl<K> CaseDeLaFiche<K> {
     /// l'enregistre), son libelle, sa forme, son aide (la bulle au survol, vide : aucune) et sa valeur (ce qui est deja
     /// saisi) ; de base, sur sa demi-largeur, sans bloc.
     pub(crate) fn de_la_boite(cle: K, libelle: crate::catalogue::Affiche, forme: Forme, aide: &str, valeur: Option<ValeurDeCase>) -> CaseDeLaFiche<K> {
+        CaseDeLaFiche::de_ses_mots(cle, libelle.texte().to_string(), forme, aide.to_string(), valeur)
+    }
+
+    /// La meme, son libelle et son aide deja dits (ceux d'une chose de la compagnie, un metier, une rubrique).
+    fn de_ses_mots(cle: K, libelle: String, forme: Forme, aide: String, valeur: Option<ValeurDeCase>) -> CaseDeLaFiche<K> {
         CaseDeLaFiche {
             cle,
             bloc: String::new(),
             largeur: Largeur::Demie,
-            libelle: libelle.texte().to_string(),
+            libelle,
             forme,
             place: PlaceDeLaCase::Base,
-            aide: aide.to_string(),
+            aide,
             valeur,
             exemple: None,
             prerempli: None,
@@ -365,7 +370,7 @@ impl<K> CaseDeLaFiche<K> {
     /// UNE COCHE QU'UN ECRAN REND HORS D'UNE FICHE (un metier propose ou non) : sa cle, son libelle, ce qu'elle dit au
     /// survol (`aide`, vide : rien) et si elle est cochee ; de base, sur sa demi-largeur, sans bloc.
     pub(crate) fn coche(cle: K, libelle: String, aide: String, cochee: bool) -> CaseDeLaFiche<K> {
-        CaseDeLaFiche { libelle, aide, ..CaseDeLaFiche::de_la_boite(cle, crate::catalogue::Affiche::new(""), Forme::OuiNon, "", ValeurDeCase::de(&cochee)) }
+        CaseDeLaFiche::de_ses_mots(cle, libelle, Forme::OuiNon, aide, ValeurDeCase::de(&cochee))
     }
 
     /// La meme case, offrant `choix` (une case qui se choisit).

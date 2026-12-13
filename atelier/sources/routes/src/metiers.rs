@@ -430,7 +430,8 @@ fn ecran_des_metiers(ctx: &Contexte, autres: bool, fait: Option<String>) -> R<Me
             };
             rangs.push(RangDeLEcran { bloc: Some(CREES.to_string()), titre: m.libelle.clone(), dit: Vec::new(), pastille, etat: None, montre: None, dossiers: Vec::new(), gestes: vec![geste_qui_modifie(cree, &classements, idcc)] });
         }
-        let (coches, dans) = par_famille.get(&m.famille).copied().unwrap_or_default();
+        // Chaque famille montree a ses comptes : la boucle d'avant les a faits sur ces memes metiers.
+        let (coches, dans) = par_famille[&m.famille];
         let bloc = format!("{} · {} / {}", m.famille, coches, dans);
         let case = match conv {
             true => CaseDeLaFiche::coche(m.code.clone(), m.libelle, m.code.to_string(), retenu),

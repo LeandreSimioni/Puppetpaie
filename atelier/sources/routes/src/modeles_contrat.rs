@@ -94,7 +94,7 @@ pub const ROUTES: &[Fiche] = &[
     geste(Route::CopierModeleContrat, "Copier en modèle spécial le modèle de base d'une nature, contrat et avenant.", &ChargeCopier::CHARGE, r#"{"nature":"cddu_spectacle","nom":"Tournée"}"#, REND_L_EDITEUR),
     fiche(
         Route::ModeleContrat,
-        "Lire le contrat ou l'avenant d'un modèle, par paragraphe, et ses manques ; un paragraphe d'un spécial s'ouvre pour s'écrire.",
+        "Lire un modèle par paragraphe ; ouvrir un paragraphe d'un spécial pour l'écrire.",
         &ChargeLire::CHARGE,
         r#"{"nature":"cddu_spectacle","id":"m1","partie":"contrat","numero":null}"#,
         "apres (poser_l_ecran), encarts (ce qui lui manque, ce qui a changé dans sa base), gestes (revenir aux modèles ou aux paragraphes, l'autre partie, renommer, ajouter un paragraphe, l'aperçu et l'engagement qu'il remplit), rangs (un par paragraphe : ses alinéas, « Si … : » devant ceux qui ont une condition ; ses gestes : l'écrire, le monter, le descendre, le supprimer) ; le paragraphe ouvert : cases (son titre, ses alinéas en rangées, chacun sa condition et son texte), a_inserer (les données qu'un alinéa insère) et enregistrer",
@@ -1031,7 +1031,6 @@ fn lire(ctx: &Contexte, c: ChargeLire, devant: &str) -> R<ModeleRendu> {
     let ecrite = |numero: Option<usize>, sens: Option<Sens>| s.map(|s| SurLeModele { id: Some(s.id.clone()), partie: Some(c.partie), numero, sens, ..SurLeModele::default() });
     let dernier = lu.articles.len();
     let champs = documents::contrat_ecrit::champs_des_modeles(&nat, c.partie == Partie::Avenant).map_err(|m| m.reclasser(Classe::Illisible))?;
-    let quoi_de = |si: &str| champs.iter().find(|ch| ch.condition == si).map_or(si.to_string(), |ch| ch.quoi.to_string());
     let ouvert = match (s, c.numero) {
         (Some(_), Some(n)) => Some((1..=dernier).contains(&n).then_some(n).ok_or_else(|| refus(format!("Ce modèle n'a pas de paragraphe {} : il en a {}.", n, dernier)))?),
         (None, Some(_)) => return Err(refus("Le modèle de base se lit seulement : copier la base pour l'écrire.")),
@@ -1101,7 +1100,12 @@ fn lire(ctx: &Contexte, c: ChargeLire, devant: &str) -> R<ModeleRendu> {
                         .iter()
                         .map(|a| alinea_lu(a))
                         .filter_map(|a| match (a.si, a.texte) {
-                            (Some(si), Some(t)) => Some(format!("Si {} : {}", quoi_de(&si), t)),
+                            // Une condition se dit par ce que son champ imprime ; une que la nature n'a pas, telle que
+                            // le modele l'ecrit.
+                            (Some(si), Some(t)) => Some(match champs.iter().find(|ch| ch.condition == si) {
+                                Some(ch) => format!("Si {} : {}", ch.quoi, t),
+                                None => format!("[si {}] {}", si, t),
+                            }),
                             (None, t) => t,
                             (Some(_), None) => None,
                         })
