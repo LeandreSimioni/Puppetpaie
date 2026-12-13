@@ -385,73 +385,17 @@ async function provenance(ou) {
 
 /* ------------------------------------------------ la boîte d'un imprévu
    Un arrêt de travail, une absence : la lecture qui rend sa boîte (le code du choix de la porte, `arret-obligations` ou
-   `suspension-saisie`) dit, pour ce qui est déjà saisi, son titre, ses cases ouvertes (leur forme, leur libellé, leurs
-   choix, ce que le moteur propose), ce qu'elle dit dessous et le geste qui l'enregistre. La page la pose par le
-   dessinateur commun (`poserLaFiche`, `js/avance.js`) et, à chaque case changée, la redemande avec ce qui est saisi,
-   puis la redessine : ce qui est tapé reste dans sa case, et le curseur aussi. Elle ne décide rien : une case n'est là
-   que parce que la route la rend (la date de l'accident, la connaissance de l'accident, le contrat à choisir). Quitter
-   la boîte avec une saisie non enregistrée se demande (`retenirLEcran`) ; « Annuler » la ferme sans rien garder.
-   Après l'enregistrement, ce que l'imprévu écrit appelle encore (`etapeSuite`). */
-
-/** Ce que disent les cases de `bloc`, chacune sous sa clé ; une case vide ne dit rien. */
-function saisiDans(bloc) {
-  return Object.fromEntries(Object.entries(lireLesCases(bloc)).filter(([, v]) => v != null));
-}
-
+   `suspension-saisie`) la rend entière, et le dessinateur commun la pose (`ouvrirLEcranEnBoite`) ; elle se relit à
+   chaque case changée, comme sa route le dit. Elle se lit pour le salarié de la carte, et pour son contrat. Après
+   l'enregistrement, ce que l'imprévu écrit appelle encore (`etapeSuite`). */
 async function boiteDUnImprevu(lecture, ou) {
   const p = await provenance(ou);
-  // La boîte se lit pour ce salarié, et depuis cette carte : c'est son contrat que l'imprévu suspend.
-  const base = { salarie: p.salarie };
-  if (p.carte && p.carte.numero) base.carte_numero = p.carte.numero;
-  if (p.carte && p.carte.debut) base.carte_debut = p.carte.debut;
-  let r;
-  try { r = await api(lecture, base); } catch (e) { dire(e, "erreur"); return; }
-  ouvrirBoite(`
-    <h3 data-titre></h3>
-    <div data-cases></div>
-    <div data-dit></div>
-    <div class="actions">
-      <button class="secondaire" data-annuler>${echapper(motDe("fiche_annuler"))}</button>
-      <button class="primaire" data-enregistrer></button>
-    </div>`, () => oublierLEcran(bloc));
-  const boite = document.getElementById("boite");
-  const bloc = boite.querySelector("[data-cases]");
-  let vue = r;
-  // Chaque réponse se pose entière : ses cases se redessinent (ce que le moteur propose peut avoir changé), ce qui est
-  // tapé reste.
-  const poser = (x) => {
-    vue = x;
-    boite.querySelector("[data-titre]").textContent = x.titre;
-    delete bloc.dataset.posee;
-    poserLaFiche(bloc, { cases: x.cases, historique: [], avance_ouvert: false });
-    boite.querySelector("[data-dit]").innerHTML = x.dit.map((l) => `<p class="note">${echapper(l)}</p>`).join("");
-    // Sans geste (`enregistrer` absent : il ne pourrait que refuser, `dit` dit pourquoi), la boîte n'a qu'« Annuler ».
-    const b = boite.querySelector("[data-enregistrer]");
-    b.hidden = !x.enregistrer;
-    if (x.enregistrer) b.textContent = x.enregistrer.libelle;
-  };
-  poser(r);
-  let tour = 0;
-  bloc.addEventListener("change", async () => {
-    const n = ++tour;
-    let x;
-    try { x = await api(lecture, { ...base, ...saisiDans(bloc) }); } catch (e) { dire(e, "erreur"); return; }
-    if (n === tour && bloc.isConnected) poser(x);
+  const charge = { salarie: p.salarie };
+  if (p.carte && p.carte.numero) charge.carte_numero = p.carte.numero;
+  if (p.carte && p.carte.debut) charge.carte_debut = p.carte.debut;
+  await ouvrirLEcranEnBoite({ route: lecture, charge }, {
+    quandEnregistre: async (x) => ((await etapeSuite(x, x.arret || x.suspension, p)) ? ENREGISTRE_PUIS_SUITE : true),
   });
-  const enregistrer = async () => {
-    const g = vue.enregistrer;
-    // Rien ne s'enregistre ici : la boîte dit pourquoi, on y reste.
-    if (!g) { dire(vue.dit.join(" "), "erreur"); return false; }
-    let x;
-    try { x = await api(g.route, { ...g.charge, ...saisiDans(bloc) }); }
-    catch (e) { dire(e, "erreur"); return false; }
-    oublierLEcran(bloc);
-    return (await etapeSuite(x, x.arret || x.suspension, p)) ? ENREGISTRE_PUIS_SUITE : true;
-  };
-  retenirLEcran(bloc, { enregistrer });
-  boite.querySelector("[data-enregistrer]").onclick = enregistrer;
-  boite.querySelector("[data-annuler]").onclick = fermerBoite;
-  CLIC_DEHORS = async () => { if (await quitterLEcran(boite)) fermerBoite(); };
 }
 
 /* ------------------------------------- ce que l'imprévu écrit appelle encore

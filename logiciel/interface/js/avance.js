@@ -2572,7 +2572,7 @@ function poserLEcranDessous(zone, lecture) {
  *  geste (`ouvrirGeste`) ; si sa route écrit (son `acte`), la boîte, restée ouverte, se relit, et sa relecture rend
  *  l'écran relu. Ouverte depuis une autre boîte (les versions d'un contrat, depuis les contrats du mois), elle s'ouvre
  *  par-dessus : la refermer y revient, et celle de dessous se relit si quelque chose s'est écrit entre-temps. */
-async function ouvrirLEcranEnBoite(action, quandEcrit) {
+async function ouvrirLEcranEnBoite(action, { quandEcrit, quandEnregistre } = {}) {
   let r;
   try { r = await api(action.route, action.charge); } catch (e) { dire(e, "erreur"); return; }
   const dessous = mettreDeCote();
@@ -2591,17 +2591,20 @@ async function ouvrirLEcranEnBoite(action, quandEcrit) {
     poserLEcranRendu(cible, x, relire);
   };
   // Une relecture suit une écriture : la boîte de dessous se relira aussi. Une boîte qui se ferme après son geste
-  // (`se_ferme_apres_un_geste` : l'avenant parti) se ferme au lieu de se relire.
-  const relire = async () => {
-    ecrit = true;
-    if (r.se_ferme_apres_un_geste) { if (cible.isConnected) fermerBoite(); return null; }
+  // (`se_ferme_apres_un_geste` : l'avenant parti) se ferme au lieu de se relire. Une relecture d'un écran qui se relit
+  // à chaque case changée (`saisi` : ce que disent ses cases) n'écrit rien.
+  const relire = async (_, saisi, encore) => {
+    if (!saisi) ecrit = true;
+    if (!saisi && r.se_ferme_apres_un_geste) { if (cible.isConnected) fermerBoite(); return null; }
     let x;
-    try { x = await api(action.route, action.charge); } catch (e) { dire(e, "erreur"); return null; }
-    if (!cible.isConnected) return null;
+    try { x = await api(action.route, { ...action.charge, ...saisi }); } catch (e) { dire(e, "erreur"); return null; }
+    if (!cible.isConnected || (encore && !encore())) return null;
     poser(x);
     return x;
   };
   cible.relire = relire;
+  // Ce que la page de la boîte fait de ce qu'elle a enregistré (la suite d'un imprévu) ; sans elle, l'écran se repose.
+  cible.quandEnregistre = quandEnregistre;
   cible.agir = async (a) => {
     await ouvrirGeste(a, action.charge.mois);
     if (cible.isConnected && CATALOGUE[a.route].acte !== "lit") relire();
@@ -2829,6 +2832,16 @@ function poserLEcranRendu(cible, r, relire) {
   chercherDansLesBlocs(bloc);
   brancherLesCases(bloc);
   if (ins) marqueursAInserer(bloc, cible.querySelector("[data-marqueurs-liste]"), ins);
+  // UN ÉCRAN QUI SE RELIT À CHAQUE CASE CHANGÉE (`se_relit_a_chaque_case`) : sa route, avec ce que disent ses cases,
+  // le rend de nouveau ; une réponse dépassée par une case changée depuis ne se pose pas.
+  if (r.se_relit_a_chaque_case) {
+    let tour = 0;
+    bloc.addEventListener("change", () => {
+      const n = ++tour;
+      const saisi = Object.fromEntries(Object.entries(lireLesCases(bloc)).filter(([, v]) => v != null));
+      relire(null, saisi, () => n === tour);
+    });
+  }
   if (!g) return;
   const enregistrer = async () => {
     let x;
@@ -2836,6 +2849,7 @@ function poserLEcranRendu(cible, r, relire) {
     const lues = lireLesCases(bloc);
     try { x = await api(g.route, g.dans ? { ...g.charge, [g.dans]: lues } : { ...g.charge, ...lues }); }
     catch (e) { dire(e, "erreur"); marquerLaCaseRefusee(bloc, e); return false; }
+    if (cible.quandEnregistre) { oublierLEcran(bloc); return cible.quandEnregistre(x); }
     dire(x.phrase);
     if (x.apres === "ouvrir") { await ouvrirLaCompagnie(x); return true; }
     poserLEcranRendu(cible, x, relire);

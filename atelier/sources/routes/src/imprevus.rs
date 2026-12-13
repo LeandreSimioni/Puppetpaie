@@ -100,7 +100,7 @@ pub const ROUTES: &[Fiche] = &[
         r#"{"mois":"2026-11"}"#, "fins : chacune lue (lecture « lue » : le nom de son salarié, qui ; ce qui est fait et ce qui manque) ou sur une carte à corriger (lecture « a_corriger » : quoi corriger, et où) ; dus et dus_titre : celles qui sont dues, dans leur rang (rang), une fin due avec ses gestes (route, charge, libellé, cases)", Acte::Lit, ECRAN),
     fiche(Route::SuspensionSaisie, "Lire la boîte qui saisit une absence, pour ce qui est déjà dit.",
         &ChargeSuspensionSaisie::CHARGE,
-        r#"{"salarie":"FULLER","debut":"2026-11-27"}"#, SAISIE_REND, Acte::Lit, ECRAN),
+        r#"{"salarie":"FULLER","debut":"2026-11-27"}"#, SAISIE_REND, Acte::Lit, Ecran::Boite(Place::Paie)),
     Fiche { phrase: 400, ..fiche(Route::ArretEnregistrer, "Enregistrer un arrêt de travail.",
         &ChargeArretEnregistrer::CHARGE,
         r#"{"salarie":"FULLER","dernier_jour":"2026-11-27","debut":"2026-11-30","fin":"2026-11-30","motif":"01"}"#,
@@ -560,7 +560,7 @@ fn gestes_d_une_fin(f: &FinLue) -> R<Vec<GesteDEcheance>> {
 }
 
 /// Ce que rend une boite de saisie (`suspension-saisie`, `arret-obligations`).
-pub(crate) const SAISIE_REND: &str = "titre, cases (chacune sa clé, celle d'un champ du geste qui enregistre, son libellé, sa forme, ses choix, sa valeur, ce que le moteur propose, prerempli, et ce qu'il dit sous elle), dit (ce que la boîte dit sous ses cases), enregistrer (sa route, sa charge déjà remplie, où chaque case va sous sa clé, et son libellé ; aucun quand il ne pourrait que refuser : aucun contrat ce jour-là, le salarié illisible, et dit dit pourquoi)";
+pub(crate) const SAISIE_REND: &str = "un écran qui s'ouvre en boîte : titre, fermer (annuler), se_relit_a_chaque_case (la route se rappelle avec sa charge et ce que disent les cases, et rend la boîte de nouveau) ; cases (chacune sa clé, celle d'un champ du geste qui enregistre, son libellé, sa forme, ses choix, sa valeur, ce que le moteur propose, prerempli, et ce qu'il dit sous elle) ; encarts (ce que la boîte dit) ; enregistrer (sa route, sa charge déjà remplie, où chaque case va sous sa clé, et son libellé ; aucun quand il ne pourrait que refuser : aucun contrat ce jour-là, le salarié illisible, et un encart dit pourquoi)";
 
 /// LA BOITE QUI SAISIT UN IMPREVU, telle qu'une lecture la rend pour les faits deja dits (`suspension-saisie` pour une
 /// absence, `arret-obligations` pour un arret) : son titre, ses cases ouvertes dans l'ordre ou elle les montre (chacune
@@ -570,13 +570,10 @@ pub(crate) const SAISIE_REND: &str = "titre, cases (chacune sa clé, celle d'un 
 /// La page la redemande a chaque case changee, avec ce qui est saisi, et la redessine (`js/imprevus.js`).
 #[derive(Debug, Serialize)]
 pub(crate) struct SaisieDUnImprevu {
-    titre: String,
-    cases: Vec<CaseDeLaFiche<&'static str>>,
-    dit: Vec<String>,
-    /// Aucun quand il ne pourrait que refuser : aucun contrat ne couvre le jour, ou le salarie ne se lit pas (`dit` dit
-    /// pourquoi, et la boite n'a qu'« Annuler »).
-    #[serde(skip_serializing_if = "Option::is_none")]
-    enregistrer: Option<EnregistrerLEcran<ChargeDeLaSaisie>>,
+    /// Son geste, aucun quand il ne pourrait que refuser : aucun contrat ne couvre le jour, ou le salarie ne se lit pas
+    /// (un encart dit pourquoi, et la boite n'a qu'« Annuler »).
+    #[serde(flatten)]
+    boite: crate::ecran::EcranEnBoite<crate::ecran::EcranRendu<ChargeDeLaSaisie, &'static str>>,
 }
 
 impl SaisieDUnImprevu {
@@ -587,7 +584,9 @@ impl SaisieDUnImprevu {
         let ne_peut_que_refuser = salarie_illisible || matches!(contrat, ContratDeLaSaisie::Aucun(_));
         let charge = ChargeDeLaSaisie { salarie, contrat: contrat.porte() };
         let enregistrer = (!ne_peut_que_refuser).then(|| EnregistrerLEcran::a_plat(route, charge, ENREGISTRER));
-        SaisieDUnImprevu { titre, cases, dit, enregistrer }
+        let encarts = dit.into_iter().map(|x| crate::Encart::de(socle::ecran::EtatDEcran::Information, "", x)).collect();
+        let ecran = crate::ecran::EcranRendu { cases, encarts, enregistrer, se_relit_a_chaque_case: true, ..crate::ecran::EcranRendu::vide() };
+        SaisieDUnImprevu { boite: crate::ecran::EcranEnBoite { titre, fermer: "Annuler", se_ferme_apres_un_geste: false, ecran } }
     }
 }
 

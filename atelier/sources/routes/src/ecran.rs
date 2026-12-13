@@ -107,6 +107,10 @@ pub(crate) struct EcranRendu<C, K = CaseDeFiche, V = SansCharge, X = SansCharge>
     pub(crate) en_se_montrant: Option<Route>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) enregistrer: Option<EnregistrerLEcran<C>>,
+    /// L'ECRAN SE RELIT A CHAQUE CASE CHANGEE (la boite d'un imprevu : ce qui est saisi ouvre d'autres cases) : sa route,
+    /// appelee avec sa charge et ce que disent ses cases, chacune sous sa cle, le rend de nouveau, et la page le repose.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub(crate) se_relit_a_chaque_case: bool,
 }
 
 /// UN ECRAN QUI S'OUVRE EN BOITE (`catalogue::Ecran::Boite` : les pieces d'un carre) : son titre, le mot qui la referme, et
@@ -167,6 +171,7 @@ impl<C, K, V, X> EcranRendu<C, K, V, X> {
             dessous: Vec::new(),
             en_se_montrant: None,
             enregistrer: None,
+            se_relit_a_chaque_case: false,
         }
     }
 }
