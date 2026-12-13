@@ -202,12 +202,14 @@ ni « côté LLM »**, et on ne les distingue jamais, que ce soit dans un ticket
 chose est faite quand la route la fait. La page ne parle au moteur que par `/api/<route>`, qui sert la même chose ; le
 pont de la fenêtre ne fait que ses listes `NOMS_ACCUEIL` et `NOMS_LOGICIEL` (`moteur/src/interface/mod.rs`).
 
-**Rien de visuel sans maquette, et sans le oui de Léandre** (Léandre, 30/11/2026 : « À chaque fois qu'on touche au
-visuel, il faut absolument que j'ai une maquette. Ça, c'est la règle de base. Parce qu'à chaque fois, à la fin, on
-s'est rendu compte qu'on pouvait faire beaucoup plus simple », « je veux absolument pas qu'on change le visuel de la
-carte sans mon consentement »). Une case, un bouton, une phrase qui s'affiche de plus ou de moins : avant d'être écrit,
-il se montre en maquette tirée d'une capture de l'écran réel, et attend son oui. Une consigne ne commande jamais un
-changement visible sans cette maquette validée ; elle dit « rien ne change à l'écran », ou joint la maquette. Une case
+**La charte est la maquette** (Léandre, 13/12/2026 : « On a déjà une maquette pour tout, pour les tableaux, pour les
+boutons, pour tout », « C'est à ça que ça sert, notre charte »). La charte de la fenêtre a été validée pièce par pièce
+(`logiciel/interface/interface.css`, en tête : ses valeurs ; une règle par pièce : la boîte, le tableau, la case, la
+coche, la liste, le bouton, le titre) ; le garde « chaque route se clique » (`atelier/outils/garde/cliquable.js`) tient
+que tout ce qui se voit la suit, une pièce un dessin, et qu'aucun texte n'est coupé. Un écran, une boîte, une case qui
+s'assemblent avec ces pièces se font sans maquette et sans rien demander. Seule une pièce que la charte n'a pas se
+montre d'abord à Léandre, et y entre avec son oui. Une consigne ne demande pas de maquette : elle nomme les pièces de
+la charte qu'elle emploie. Une case
 pour un cas rare n'est pas sur la carte : au plus sous « Avancé », et seulement là où elle sert. **Toutes les
 rubriques restent accessibles sur toutes les cartes** (Léandre, 02/12/2026 : « Toutes les rubriques accessibles, ça doit
 être la règle. Juste pas dans celle avant la barre ») : la liste d'une ligne a une seule barre ; au-dessus, rien que
