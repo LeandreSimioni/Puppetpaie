@@ -133,7 +133,7 @@ pub const ROUTES: &[Fiche] = &[
         acte: Acte::Ecrit,
         phrase: 0,
         // Un geste de la liste des salariés (et des spectacles, pour archiver), que sa route rend.
-        ecran: Ecran::Geste(Place::Salaries),
+        ecran: Ecran::Geste(Place::Fiches),
     },
     Fiche {
         route: Route::SupprimerSalarie,
@@ -189,7 +189,7 @@ pub const ROUTES: &[Fiche] = &[
         acte: Acte::Ecrit,
         phrase: 0,
         // Un geste de la liste des salariés (et des spectacles, pour archiver), que sa route rend.
-        ecran: Ecran::Geste(Place::Salaries),
+        ecran: Ecran::Geste(Place::Fiches),
     },
     Fiche {
         route: Route::FicheOublierDemande,
@@ -202,7 +202,7 @@ pub const ROUTES: &[Fiche] = &[
         acte: Acte::Ecrit,
         phrase: 360,
         // Un geste de la liste des salariés (et des spectacles, pour archiver), que sa route rend.
-        ecran: Ecran::Geste(Place::Salaries),
+        ecran: Ecran::Geste(Place::Fiches),
     },
     Fiche {
         route: Route::TauxAtmp,

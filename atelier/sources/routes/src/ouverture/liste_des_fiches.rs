@@ -43,7 +43,7 @@ pub const ROUTES: &[Fiche] = &[
         route: Route::ListeSpectacles,
         geste: "Dire les spectacles de la compagnie, ou ceux qu'on cherche.",
         charge: &ListeDemandee::CHARGE,
-        exemple: r#"{"archives":true}"#,
+        exemple: r#"{"chercher":"grand","archives":true}"#,
         rend: REND,
         refus: &[OPERATION, FORME],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
@@ -227,7 +227,10 @@ fn date_tapee(t: &str) -> Option<String> {
 fn trouvables(table: &[Champ], montree: &impl droit::fiche::FicheSaisie, historique: &[TempsDeLaCase<ValeurDeCase>]) -> R<Vec<Trouvable>> {
     // Une forme declaree se cite sous le libelle de la forme lisible dont elle se deduit.
     let ou = |c: &Champ| -> Option<String> {
-        let lisible = c.derive_de.and_then(|d| table.iter().find(|x| x.cle == d)).unwrap_or(c);
+        let lisible = match c.derive_de.and_then(|d| table.iter().find(|x| x.cle == d)) {
+            Some(l) => l,
+            None => c,
+        };
         (!lisible.libelle.is_empty()).then(|| lisible.libelle.clone())
     };
     let mut out = Vec::new();
@@ -274,7 +277,10 @@ fn trouvee<'a>(vs: &'a [Trouvable], mots: &[String]) -> Option<&'a Trouvable> {
 
 /// L'ordre de deux textes facultatifs : le vide d'abord, puis a plat.
 fn ordre(a: &Option<String>) -> (bool, String) {
-    (a.is_some(), a.as_deref().map(a_plat).unwrap_or_default())
+    match a {
+        Some(t) => (true, a_plat(t)),
+        None => (false, String::new()),
+    }
 }
 
 /// LA LISTE DES FICHES DE LA SORTE `F` : les actives (les spectacles par titre), chacune sa ligne et ce qu'elle ouvre ;
@@ -329,7 +335,17 @@ fn liste<F: SorteListee>(ctx: &Contexte, c: ListeDemandee) -> R<ListeDesFiches<F
         let activer = geste(Route::ActiverFiche, ChargeDeLaListe::Activer(F::activer(&l.cle, l.ligne.archivee)), if l.ligne.archivee { super::REACTIVER } else { super::ARCHIVER });
         let aussi = (!anciens.is_empty()).then(|| OuvrirAussi {
             dit: "anciens numéros",
-            liens: anciens.iter().map(|a| ouvrir(a, a.numero.clone().unwrap_or_else(|| F::cle_dite(&a.cle)))).collect(),
+            liens: anciens
+                .iter()
+                .map(|a| {
+                    // Un ancien numero se dit par son numero d'objet ; sans numero, par sa cle.
+                    let dit = match &a.numero {
+                        Some(n) => n.clone(),
+                        None => F::cle_dite(&a.cle),
+                    };
+                    ouvrir(a, dit)
+                })
+                .collect(),
         });
         RangDeLEcran {
             bloc: bloc.map(str::to_string),

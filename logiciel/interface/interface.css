@@ -846,6 +846,8 @@ details.rang-deplie > .rang-dedans { margin: 0 0 var(--pas) calc(2 * var(--pas))
 /* Les gestes de l'écran entier, sous ses encarts : espacés comme ceux d'un rang. */
 /* Les gestes de l'écran entier : un bloc (une liste qui fait son geste en est un), espacé comme un paragraphe. */
 [data-gestes-ecran] { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin: 1em 0; }
+/* Une case du geste (la recherche) a son libellé au-dessus : les boutons s'alignent sur la case. */
+[data-gestes-ecran]:has(> .geste-en-liste) { align-items: flex-end; }
 .rang > .encart { flex-basis: 100%; }
 /* Les mois de l'Historique : en grille, pour que leurs états et leurs
    documents tombent en colonne d'un mois à l'autre. */
