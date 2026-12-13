@@ -356,9 +356,14 @@ button.occupe::before { content: ""; display: inline-block; width: .8em; height:
 .e-cases { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: 10px; align-items: end; }
 .case { display: flex; flex-direction: column; gap: 3px; font-size: var(--t-detail); color: var(--discret); min-width: 0; }
 .case > [data-case] { color: var(--texte); }
-/* Un oui-non sous son libellé se tient à la hauteur d'une case (la charte) : sa coche au milieu de cette hauteur. */
-.case > input[type="checkbox"] { align-self: flex-start;
-  margin: calc(var(--pas) / 2 + var(--pas) + 1px + (1.5 * var(--t-texte) - 1cap) / 2) 0 calc(var(--pas) + 1px + (1.5 * var(--t-texte) - 1cap) / 2); }
+/* Un oui-non est une coche de la charte (`label.coche`) : sa coche avant son mot, dans la ligne de son texte, à la
+   hauteur d'une case de la rangée ; ce qu'il dit passe dessous. */
+.case:has(> input[type="checkbox"]) { flex-direction: row; flex-wrap: wrap; align-items: center; align-content: center;
+  gap: 0 var(--pas); min-height: calc(2 * var(--pas) + 2px + 1.5 * var(--t-texte)); font-size: var(--t-texte); }
+.case > input[type="checkbox"] { order: -1; margin: 0; }
+.case:has(> input[type="checkbox"]) > .case-libelle { color: var(--texte); padding-left: 0; }
+.case:has(> input[type="checkbox"]) > .case-dit, .case:has(> input[type="checkbox"]) > .case-dits { flex-basis: 100%; font-size: var(--t-detail); }
+.case:has(> input[type="checkbox"]) > .case-dits:empty { display: none; }
 /* Une case fermée pour l'instant : grisée, et la bulle de la case au survol, même sur le contrôle. */
 .case.fermee { opacity: .55; cursor: not-allowed; }
 .case.fermee > [data-case] { pointer-events: none; }

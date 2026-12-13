@@ -514,7 +514,7 @@ fn etat_propose(e: &'static documents::plan_comptable::EtatLivre, mois: &[Mois])
     use documents::plan_comptable::PeriodeDExport as P;
     use socle::mois::PeriodeDemandee as D;
     let t = tables();
-    // Chaque format se choisit par son nom ; ce qu'il est se dit dessous, sur quelques lignes : une liste ne coupe rien.
+    // Chaque format se choisit par son nom ; ce qu'il est se lit dans le « i » de la case.
     let formats_offerts = t
         .formats
         .iter()
@@ -659,8 +659,8 @@ fn ecran_des_etats(ctx: &Contexte, c: &ChargeDesEtats, saisi: Option<&ChargeExpo
     let choix = ChoixDUnEtat { famille: Some(familles.iter().map(|(f, _)| Choix::de(&f.0, &f.0)).collect()), ..ChoixDUnEtat::default() };
     let mut gestes = vec![GesteDeRoute::avec_cases(Route::ExportsPeriodes, GesteDesEtats::Etats(ChargeDesEtats::default()), QUOI, Vec::new(), ValeursDesEtats::Etat(valeurs.clone()), choix.clone()).en_liste("famille")];
     if let Some((f, etats)) = famille.filter(|(_, etats)| etats.len() > 1) {
-        // Chaque etat sous son nom ; ce qu'il est se dit une fois choisi.
-        let offerts = etats.iter().map(|e| Ok(Choix::de(e.livre.etat, socle::liste::ListeFermee::libelle(&e.livre.etat)?).disant(Some(e.livre.quoi.clone())))).collect::<R<Vec<_>>>()?;
+        // Chaque etat sous son nom : ce qu'il porte, son apercu le montre.
+        let offerts = etats.iter().map(|e| Ok(Choix::de(e.livre.etat, socle::liste::ListeFermee::libelle(&e.livre.etat)?))).collect::<R<Vec<_>>>()?;
         let choix = ChoixDUnEtat { etat: Some(offerts), ..ChoixDUnEtat::default() };
         let charge = ChargeDesEtats { famille: Some(f.clone()), etat: None };
         gestes.push(GesteDeRoute::avec_cases(Route::ExportsPeriodes, GesteDesEtats::Etats(charge), LEQUEL, Vec::new(), ValeursDesEtats::Etat(valeurs.clone()), choix).en_liste("etat"));

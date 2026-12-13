@@ -26,7 +26,7 @@ function optionsDuChoix(v, choix, prerempli) {
   const garde = v != null && v !== "" && !pleins.some((o) => o.code === String(v)) ? [{ code: String(v), libelle: String(v) }] : [];
   const montre = v == null && prerempli != null
     ? (pleins.find((o) => o.code === String(prerempli)) || { libelle: String(prerempli) }).libelle : null;
-  const option = (o) => `<option value="${echapper(o.code)}"${o.code === String(v) ? " selected" : ""}${o.trait_avant ? " data-trait" : ""}>${echapper(o.libelle)}</option>`;
+  const option = (o) => `<option value="${echapper(o.code)}"${o.code === String(v) ? " selected" : ""}${o.trait_avant ? " data-trait" : ""}${o.dit ? ` data-dit="${echapper(o.dit)}"` : ""}>${echapper(o.libelle)}</option>`;
   const groupes = [...new Set(pleins.map((o) => o.groupe))];
   const corps = groupes.map((g) => (g == null ? pleins.filter((o) => o.groupe == null).map(option).join("")
     : `<optgroup label="${echapper(g)}">${pleins.filter((o) => o.groupe === g).map(option).join("")}</optgroup>`)).join("");
@@ -1454,11 +1454,24 @@ function caseDeRoute(c) {
   // UNE CASE FERMÉE POUR L'INSTANT (`fermee` : pourquoi) se montre grisée, ne se coche pas, et dit pourquoi sous elle.
   const bulle = c.aide;
   const dessin = caseDeForme(forme, c.valeur, { cle: c.cle, choix: c.choix, prerempli: c.prerempli, exemple: c.exemple, parties: c.parties, ajouter: c.ajouter, temps: c.temps, admis: c.admis, obligatoire: c.obligatoire });
-  return `<${balise} class="case${c.largeur === "pleine" ? " pleine" : ""}${c.fermee ? " fermee" : ""}" data-cle="${echapper(c.cle)}"${bulle ? ` title="${echapper(bulle)}"` : ""}><span class="case-libelle">${echapper(c.libelle)}</span>
-    ${c.fermee ? dessin.replace("data-case", "data-case disabled") : dessin}${
-    choisi && choisi.dit ? `<small class="case-dit">${echapper(choisi.dit)}</small>` : ""}${c.fermee ? `<small class="case-dit">${echapper(c.fermee)}</small>` : ""}${temps}<span class="case-dits" data-dits>${ditsDe(c)}</span>${
+  return `<${balise} class="case${c.largeur === "pleine" ? " pleine" : ""}${c.fermee ? " fermee" : ""}" data-cle="${echapper(c.cle)}"${bulle ? ` title="${echapper(bulle)}"` : ""}><span class="case-libelle">${echapper(c.libelle)}${
+    choisi && choisi.dit ? ` ${infoDuChamp(choisi.dit)}` : ""}</span>
+    ${c.fermee ? dessin.replace("data-case", "data-case disabled") : dessin}${c.fermee ? `<small class="case-dit">${echapper(c.fermee)}</small>` : ""}${temps}<span class="case-dits" data-dits>${ditsDe(c)}</span>${
     c.renvoi ? `<button type="button" class="lien case-renvoi" data-renvoi="${echapper(JSON.stringify(c.renvoi))}">${echapper(c.renvoi.libelle)}</button>` : ""}</${balise}>`;
 }
+
+/** CE QUE DIT LE CHOIX D'UNE CASE (`dit` d'un choix) : dans le « i » de son libellé (`infoDuChamp`), jamais sous la
+ *  case, qui decalerait les cases de sa rangée ; il suit le choix quand il change. */
+document.addEventListener("change", (ev) => {
+  const x = ev.target;
+  if (!(x instanceof HTMLSelectElement)) return;
+  const lib = x.closest(".case") && x.closest(".case").querySelector(":scope > .case-libelle");
+  if (!lib) return;
+  const o = x.selectedOptions[0];
+  const avant = lib.querySelector(":scope > .info-du-champ");
+  if (avant) avant.remove();
+  if (o && o.dataset.dit) lib.insertAdjacentHTML("beforeend", ` ${infoDuChamp(o.dataset.dit)}`);
+});
 
 /** Ce que le moteur dit sous une case (`dit`), une ligne chacune. */
 const ditsDe = (c) => (c.dit || []).map((l) => `<small class="case-dit">${echapper(l)}</small>`).join("");
