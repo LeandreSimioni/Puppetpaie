@@ -915,7 +915,7 @@ fn etat_importation(ctx: &Contexte) -> R<EtatImportation> {
         en_tableau: None,
         tableaux: Vec::new(),
         replis: vec![depliant_du_guide(&guide)],
-        blocs_replies: false,
+        blocs_replies: false, a_inserer: None,
         historique: Vec::new(),
         enregistrer: None,
     };

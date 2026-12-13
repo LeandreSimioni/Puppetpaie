@@ -1745,27 +1745,6 @@ input[type="datetime-local"]::-webkit-calendar-picker-indicator {
 
 /* UN DÉPLIANT D'UN ÉCRAN RENDU (`replis`) : chaque ligne, son titre appuyé, puis ses phrases ; un pas entre deux lignes. */
 .depliant-ligne { margin: var(--pas) 0; }
-/* Configuration › Modèles de contrat (`modeles-contrat.js`) : un bloc par modèle ; ouvert, ses paragraphes, chacun
-   son titre et ses alinéas (la condition à gauche, le texte à droite). */
-.modele-contrat { margin: 10px 0 14px; padding: 10px 12px; border: 1px solid var(--bord); border-radius: var(--rayon); }
-.modele-entete { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
-.modele-gestes, .modele-gestes [data-gestes] { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
-.modele-gestes { margin: 6px 0; }
-.modele-gestes .liste-tape { display: inline-block; width: auto; }
-.modele-paragraphe { margin: 10px 0; padding: 8px 10px; border-left: 3px solid var(--bord); }
-.modele-titre { flex: 1; font-weight: bold; }
-.modele-alinea { display: flex; gap: 8px; align-items: flex-start; margin: 4px 0; }
-.modele-alinea select { flex: 0 0 180px; max-width: 180px; }
-.modele-alinea textarea { flex: 1; }
-/* Les alinéas d'un paragraphe qui s'écrit : chacun sur toute la largeur. */
-.modele-paragraphe .e-cases { grid-template-columns: 1fr; }
-.modele-paragraphe .case-rangees { align-items: stretch; }
-.modele-paragraphe .case-rangees .rangee { flex-wrap: nowrap; align-items: flex-start; margin: 4px 0; }
-.modele-paragraphe .case-rangees .rangee > .case-parties { flex: 1; display: flex; flex-wrap: nowrap; gap: 8px; align-items: flex-start; }
-.modele-paragraphe .case-parties .partie:has(select) { flex: 0 0 auto; }
-.modele-paragraphe .case-parties .partie select,
-.modele-paragraphe .case-parties .partie .liste-tape { max-width: 220px; }
-.modele-paragraphe .case-parties .partie:has(textarea) { flex: 1 1 auto; }
 
 /* Une compagnie fictive : ce que ses boutons envoient est joué. */
 body.fictive button.envoi::after { content: " — simulé"; }

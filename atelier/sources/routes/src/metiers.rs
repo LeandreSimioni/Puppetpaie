@@ -455,7 +455,7 @@ fn ecran_des_metiers(ctx: &Contexte, autres: bool, fait: Option<String>) -> R<Me
         None => socle::phrase!("{}", compte),
     };
     let enregistrer = Some(EnregistrerLEcran::de(Route::MetiersRetenus, ChargeDesMetiers { code: None, autres_conventions: Some(autres) }, COCHES, ENREGISTRER));
-    let ecran = EcranRendu { encarts, gestes, rangs, cases, en_tableau: None, tableaux: Vec::new(), replis: Vec::new(), blocs_replies: true, historique: Vec::new(), enregistrer };
+    let ecran = EcranRendu { encarts, gestes, rangs, cases, en_tableau: None, tableaux: Vec::new(), replis: Vec::new(), blocs_replies: true, a_inserer: None, historique: Vec::new(), enregistrer };
     Ok(MetiersDuCatalogue { phrase, apres: ApresLeGeste::PoserLEcran, ecran })
 }
 /// LES METIERS QU'ON PEUT COPIER (la liste longue `liste::ListeLongue::MetiersACopier`, lue quand on ouvre la case du

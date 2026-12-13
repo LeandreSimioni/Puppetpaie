@@ -2099,7 +2099,11 @@ function poserLEcranRendu(cible, r, relire) {
   const g = r.enregistrer;
   const lesCases = () => (r.blocs_replies ? blocsReplies(r.cases)
     : casesDeLaFiche({ cases: r.cases, historique: r.historique || [] }, {}, r.en_tableau));
-  const cases = !r.cases ? "" : `<div data-ecran-cases>${lesCases()}</div>
+  // Ce qui s'insère dans le texte qu'on écrit (`a_inserer`) : une liste au-dessus des cases.
+  const ins = r.a_inserer;
+  const dessinInserer = !ins ? "" : `<p>${listeQuiSeCherche("data-inserer", `<option value="">${echapper(ins.libelle)}</option>${ins.choix.map((c) =>
+    `<option value="${echapper(c.code)}">${echapper(c.libelle)}</option>`).join("")}`)}</p>`;
+  const cases = !r.cases ? "" : `${dessinInserer}<div data-ecran-cases>${lesCases()}</div>
     ${g ? `<div class="actions"><button class="primaire" data-enregistrer>${echapper(g.libelle)}</button></div>` : ""}`;
   // Les gestes de l'écran entier, sous ce qu'il dit en tête : la réponse d'un geste est l'écran, qui se pose.
   const gestes = r.gestes || [];
@@ -2116,11 +2120,16 @@ function poserLEcranRendu(cible, r, relire) {
   // les fiches qu'un import crée ; l'accueil n'a pas de compagnie ouverte, ni `relireEtat`) ; un geste de l'écran entier
   // ou d'un rang dont la route dit que sa réponse est l'écran (`apres` : `poser_l_ecran`) le pose ; un autre le relit.
   const apres = (suite) => async (x) => { if (typeof relireEtat === "function") await relireEtat(); return suite(x); };
-  const ensuite = apres((x) => (x.apres === "poser_l_ecran" ? poserLEcranRendu(cible, x, relire) : relire(x)));
-  if (zoneGestes) brancherLesGestes(zoneGestes, gestes, {}, ensuite);
+  // Un geste dont l'écran reste (`garder`) propose le fichier qu'il a écrit, s'il en a écrit un.
+  const ensuite = apres((x) => {
+    if (x.apres === "garder") { if (x.fichier_ecrit) proposerLeFichier(x.fichier_ecrit); return; }
+    return x.apres === "poser_l_ecran" ? poserLEcranRendu(cible, x, relire) : relire(x);
+  });
+  // Un geste quitte d'abord les cases de l'écran : une saisie non enregistrée se demande.
+  if (zoneGestes) brancherLesGestes(zoneGestes, gestes, { quitter: cible }, ensuite);
   cible.querySelectorAll("[data-rang]").forEach((b) => {
     const x = rangs[+b.dataset.rang];
-    brancherLesGestes(b, x.gestes, { titre: x.titre }, ensuite);
+    brancherLesGestes(b, x.gestes, { titre: x.titre, quitter: cible }, ensuite);
     // Un dossier du rang sur ce poste s'ouvre dans l'explorateur, par le geste de la fenêtre `ouvrir` ; celui du Drive
     // est un lien.
     b.querySelectorAll("[data-ouvrir-dossier]").forEach((o) => { o.onclick = async () => {
@@ -2146,10 +2155,29 @@ function poserLEcranRendu(cible, r, relire) {
   rangerLesColonnes(bloc, r.en_tableau);
   chercherDansLesBlocs(bloc);
   brancherLesCases(bloc);
+  const inserer = cible.querySelector("[data-inserer]");
+  if (inserer) {
+    // Le texte où l'on écrit en dernier reçoit ce qu'on choisit, au curseur.
+    let dernier = null;
+    bloc.addEventListener("focusin", (ev) => { if (ev.target.matches("textarea")) dernier = ev.target; });
+    inserer.onchange = () => {
+      if (dernier && dernier.isConnected && inserer.value) {
+        const [a, b] = [dernier.selectionStart, dernier.selectionEnd];
+        dernier.value = dernier.value.slice(0, a) + inserer.value + dernier.value.slice(b);
+        dernier.focus();
+        dernier.selectionStart = dernier.selectionEnd = a + inserer.value.length;
+        dernier.dispatchEvent(new Event("input", { bubbles: true }));
+      }
+      inserer.value = "";
+      accorderLaListe(inserer);
+    };
+  }
   if (!g) return;
   const enregistrer = async () => {
     let x;
-    try { x = await api(g.route, { ...g.charge, [g.dans]: lireLesCases(bloc) }); }
+    // Les cases vont dans le champ `dans` de la charge, ou chacune sous sa clé dans la charge même.
+    const lues = lireLesCases(bloc);
+    try { x = await api(g.route, g.dans ? { ...g.charge, [g.dans]: lues } : { ...g.charge, ...lues }); }
     catch (e) { dire(e, "erreur"); return false; }
     dire(x.phrase);
     poserLEcranRendu(cible, x, relire);

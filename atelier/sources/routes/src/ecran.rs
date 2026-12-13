@@ -27,6 +27,8 @@ pub(crate) enum ApresLeGeste {
     /// La compagnie ouverte s'est fermee le temps du geste et revient changee (« Prendre la main » a recupere le Drive) :
     /// la page la relit entiere.
     Rouvrir,
+    /// L'ecran ou le geste s'est fait reste tel qu'il est (l'apercu d'un modele de contrat : le fichier ecrit se propose).
+    Garder,
 }
 
 /// UN ECRAN QU'UNE ROUTE REND : ce qu'il dit en tete (`encarts`), ses gestes de l'ecran entier, ses rangs dans l'ordre ou il les montre, ses cases
@@ -61,10 +63,22 @@ pub(crate) struct EcranRendu<C, K = CaseDeFiche, V = SansCharge, X = SansCharge>
     /// case a cote de son libelle ; plusieurs blocs se replient sous leur titre, et une recherche les filtre ; faux : en grille.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub(crate) blocs_replies: bool,
+    /// CE QUI S'INSERE DANS LE TEXTE QU'ON ECRIT (les donnees d'un modele de contrat) : choisi, il s'ecrit la ou l'on
+    /// ecrivait en dernier ; aucun : rien ne s'insere.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) a_inserer: Option<AInserer>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub(crate) historique: Vec<HistoireDUneCase>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) enregistrer: Option<EnregistrerLEcran<C>>,
+}
+
+/// CE QUI S'INSERE DANS LE TEXTE QU'ON ECRIT SUR UN ECRAN RENDU : le libelle de la liste (« Insérer une donnée »), et ses
+/// choix, chacun le texte qu'il insere (`code` : `{{contrat.lieu}}`) sous ce qu'il dit.
+#[derive(Debug, Serialize)]
+pub(crate) struct AInserer {
+    pub(crate) libelle: &'static str,
+    pub(crate) choix: Vec<crate::ouverture::Choix>,
 }
 
 /// UN DEPLIANT D'UN ECRAN RENDU : ce qui se lit quand on l'ouvre et qu'on n'a pas besoin de voir d'emblee (« Ce qu'on met
