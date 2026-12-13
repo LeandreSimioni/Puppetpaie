@@ -1158,6 +1158,13 @@ pub enum GesteDeLigne {
     /// LA LIGNE `ligne` PREND LA RUBRIQUE `rubrique` : elle devient la ligne neuve de cette rubrique (`LignesNeuves`), qui
     /// garde d'elle ses jours, son planning et sa quantite quand sa rubrique les a.
     Rubrique { ligne: crate::ligne::RangDeLigne, rubrique: droit::catalogue::CodeDeRubrique },
+    /// LA LIGNE `ligne` PREND LE TAUX `taux` (`null` : sa case se vide) : celui que le montant vise a trouve (la route
+    /// `ajuster` le rend dans les changements qui l'ecrivent).
+    Taux {
+        ligne: crate::ligne::RangDeLigne,
+        #[serde(serialize_with = "socle::grandeurs::ecrit::texte::option::serialize", deserialize_with = "socle::grandeurs::lu::nombre_ou_texte::option::deserialize")]
+        taux: Option<MontantUnitaire>,
+    },
     /// Le jour `jour` quitte la ligne `ligne`, avec tout ce qu'il y dit (sa quantite, ses heures, son lieu).
     RetirerUnJour { ligne: crate::ligne::RangDeLigne, jour: Jour },
     /// La ligne `ligne` passe au rang `vers` (compte sans elle).
@@ -1224,6 +1231,12 @@ impl GesteDeLigne {
                     }
                 }
                 lignes[i] = Some(x);
+            }
+            GesteDeLigne::Taux { ligne, taux } => {
+                let i = rang(ligne, lignes.len())?;
+                if let Some(l) = lignes[i].as_mut() {
+                    l.taux = Some(taux);
+                }
             }
             GesteDeLigne::RetirerUnJour { ligne, jour } => {
                 let i = rang(ligne, lignes.len())?;
@@ -1492,6 +1505,11 @@ impl<'a> MetiersDeLaCompagnie<'a> {
 }
 
 impl Changements {
+    /// Ceux-ci, dans l'ordre (une route qui rend le geste qui les ecrit).
+    pub fn de(changements: Vec<Changement<LigneDonnee, String, String, String, GesteDeLigne>>) -> Changements {
+        Changements(changements)
+    }
+
     /// Aucun changement : une carte telle qu'elle s'ouvre, avant qu'une case change.
     pub fn aucun() -> Changements {
         Changements(Vec::new())

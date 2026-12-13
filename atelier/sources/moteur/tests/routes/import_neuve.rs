@@ -402,9 +402,12 @@ fn le_contrat_d_usage_reimporte_de_puppetpaie_continue_au_mois_suivant() {
     let r = reussi(&route("contrats-en-cours", json!({"mois": "2026-12"}))).clone();
     let c = &r["contrats"][0];
     assert_eq!((c["contrat"]["du"].clone(), c["contrat"]["au"].clone(), c["numero"].clone()), (json!("2026-11-20"), json!("2026-12-03"), json!("FU1.26.01")), "{}", r);
-    let mut e = c["engagement"].clone();
-    e["lignes"] = json!([{"rubrique": "cachet", "quantite": {"cachets": 2}, "taux": 150, "lieu": null, "dates": ["2026-12-02", "2026-12-03"], "planning": []}]);
-    reussi(&crate::outils::valider(&racine, "2026-12", None, &e, jour));
+    // « Reprendre », le geste que la route rend, puis ses cachets du mois.
+    let g = &c["reprendre"];
+    let mut charge = g["charge"].clone();
+    charge["changements"].as_array_mut().unwrap().push(json!({"case": "lignes", "valeur": [{"rubrique": "cachet", "quantite": {"cachets": 2}, "taux": 150, "lieu": null, "dates": ["2026-12-02", "2026-12-03"], "planning": []}]}));
+    let ecrite = reussi(&route(g["route"].as_str().unwrap(), charge)).clone();
+    reussi(&route("valider-engagement", json!({"mois": "2026-12", "engagement": ecrite["engagement"]})));
     // Le contrat a ete signe dans l'ancien logiciel : il ne se refait pas signer ici.
     let signature = reussi(&route("signature-apercu", json!({"mois": "2026-12"}))).clone();
     let a_signer: Vec<&Value> = signature["contrats"].as_array().unwrap().iter().filter(|c| c["salarie"] == "FULLER").collect();

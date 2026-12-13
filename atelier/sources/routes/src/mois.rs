@@ -93,7 +93,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Lire les contrats d'un mois passé qui courent encore ce mois.",
         charge: &crate::etapes::ChargeMois::CHARGE,
         exemple: r#"{"mois":"2026-11"}"#,
-        rend: "contrats : chacun avec l'engagement qui le reprend ; cartes_des_natures : les cases de la carte de la nature de chaque contrat à reprendre",
+        rend: "contrats : chacun avec reprendre, le geste qui le reprend (« Reprendre » : enregistrer-saisie sur une carte neuve, avec les changements qui font son engagement, auxquels s'ajoutent ceux qu'on y fait ; null quand un engagement de l'écran le reprend déjà) ; reprise : ce que l'écran en dit ; cartes_des_natures : les cases de la carte de la nature de chaque contrat à reprendre",
         refus: &[MANQUE, ILLISIBLE],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
@@ -144,7 +144,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Trouver le taux qui donne un net, un brut ou un coût voulu, carte ou ligne.",
         charge: &ChargeAjuster::CHARGE,
         exemple: r#"{"mois":"2026-11","engagement":{"salarie":"FULLER","debut":"2026-11-27","rang":0},"cible":"brut","montant":200}"#,
-        rend: "phrase (sans montant : d'où l'on part, « Coût employeur 428,94 € · net 213,46 € » ; avec : ce qui est atteint, et le taux qu'il faudrait), depart (ce que la carte, ou la ligne, offre de viser, le premier choisi d'avance : cible, libelle, et ce qu'il est aujourd'hui, montant ; pour une ligne, ce qu'elle ajoute à la carte), trouve (avec un montant : cible, vise, atteint, ecart, engagements, les taux qui changent, et paies) ; rien n'est écrit",
+        rend: "phrase (sans montant : d'où l'on part, « Coût employeur 428,94 € · net 213,46 € » ; avec : ce qui est atteint, et le taux qu'il faudrait), depart (ce que la carte, ou la ligne, offre de viser, le premier choisi d'avance : cible, libelle, et ce qu'il est aujourd'hui, montant ; pour une ligne, ce qu'elle ajoute à la carte), trouve (avec un montant : cible, vise, atteint, ecart, changements, ceux qui l'écrivent, à ajouter à enregistrer-saisie sur la carte : le taux de chaque ligne qui change, {\"case\": \"ligne\", \"valeur\": {\"geste\": \"taux\", ligne, taux}}, puis le salaire du mois s'il change ; engagements, les taux qui changent, et paies) ; rien n'est écrit",
         refus: &[OPERATION, FORME, SAISIE_INCOMPLETE],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
@@ -402,32 +402,30 @@ struct EnCours {
     depuis: Option<Mois>,
     #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
     taux_cachet: Option<MontantUnitaire>,
-    deja_repris: bool,
-    engagement: Reprise,
+    /// LE GESTE QUI LE REPREND, « Reprendre » : l'engagement d'une carte neuve, ecrit par `enregistrer-saisie` avec les
+    /// changements qui le font (`reprise`) ; `None` : un engagement de l'ecran le reprend deja.
+    reprendre: Option<crate::etapes::Action>,
 }
 
-/// L'ENGAGEMENT D'UN CONTRAT EN COURS, pour le fichier du mois : le contrat tel qu'il a ete signe, et une ligne de
-/// cachets a dater.
-#[derive(Debug, Serialize)]
-struct Reprise {
-    nature: NatureDeContrat,
-    salarie: IdSalarie,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    spectacle: Option<droit::contexte::IdSpectacle>,
-    debut: Jour,
-    fin: Jour,
-    numero: NumeroContrat,
-    lignes: [LigneAReprendre; 1],
-}
-
-/// La ligne de cachets d'un contrat repris : au taux du contrat ou au dernier saisi, sans quantite (aucun cachet n'est
-/// encore dit : la case est vide, pas zero).
-#[derive(Debug, Serialize)]
-struct LigneAReprendre {
-    rubrique: &'static str,
-    #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
-    taux: Option<MontantUnitaire>,
-    dates: [Jour; 0],
+/// L'ENGAGEMENT D'UN CONTRAT EN COURS, pour le fichier du mois (une carte neuve de CDDU : un contrat qui continue ici est
+/// un contrat d'usage, `importe::Importe::continue_apres` : jamais un permanent), les changements qui le font : le contrat
+/// tel qu'il a ete signe (son salarie, son spectacle, ses bornes, son numero), et une ligne de cachets a dater, au taux
+/// `taux`, sans quantite (aucun cachet n'est encore dit : la case est vide, pas zero).
+fn reprise(ctx: &Contexte, mois: Mois, salarie: &IdSalarie, spectacle: Option<&droit::contexte::IdSpectacle>, contrat: &Periode, numero: &NumeroContrat, taux: Option<MontantUnitaire>) -> R<crate::etapes::Action> {
+    use engagement::carte::Changement;
+    let code = const { droit::catalogue::CodeDeRubrique::du_moteur("cachet") };
+    let mut ligne = engagement::ligne::LigneDonnee::neuve(&ctx.lu.catalogues()?.rubrique_a_saisir(&code, &mois.premier_jour())?)?;
+    ligne.taux = Some(taux);
+    let changements = engagement::carte::Changements::de(vec![
+        Changement::Salarie(Some(salarie.clone().into())),
+        Changement::Spectacle(spectacle.map(|s| s.clone().into())),
+        // La carte du mois les ecrit en deux cases.
+        Changement::Debut(Some(contrat.debut())),
+        Changement::Fin(Some(contrat.fin())),
+        Changement::Numero(Some(numero.clone())),
+        Changement::Lignes(Some(vec![ligne])),
+    ]);
+    Ok(crate::etapes::action(Route::EnregistrerSaisie, ChargeCase { mois, carte: CarteVisee::Neuve(NatureDeContrat::CdduSpectacle), changements }, None, "Reprendre".into()))
 }
 
 #[derive(Debug, Serialize)]
@@ -544,6 +542,9 @@ struct Trouve {
     #[serde(serialize_with = "socle::grandeurs::ecrit::texte::serialize")]
     facteur: Coefficient,
     tours: usize,
+    /// LES CHANGEMENTS QUI L'ECRIVENT, a ajouter a ceux d'`enregistrer-saisie` sur la carte : le taux de chaque ligne
+    /// qui change (`engagement::carte::GesteDeLigne::Taux`), puis le salaire du mois s'il change.
+    changements: Vec<engagement::carte::Changement<engagement::ligne::LigneDonnee, String, String, String, engagement::carte::GesteDeLigne>>,
     engagements: [CeQuiChange; 1],
     paies: [VuePaie; 1],
 }
@@ -871,8 +872,8 @@ pub(crate) fn engagements_du_mois(ctx: &Contexte, mois: Mois) -> R<Vec<(IdSalari
 /// LES CONTRATS D'USAGE REPRIS D'UN AUTRE LOGICIEL QUI COURENT SUR `mois`. Un engagement d'ici commence un mois precedent
 /// est deja a l'ecran de `mois` (un seul objet, lu dans le fichier du mois ou il commence : `engagement::stock`), comme
 /// le contrat repris d'un permanent, qui continue dans son engagement (`engagement::importe`) ; ne restent que les
-/// contrats d'usage que l'historique importe porte. Chacun se dit repris (`deja_repris`) quand un engagement de l'ecran
-/// a son salarie, son debut et son numero. Jamais lu dans la DSN.
+/// contrats d'usage que l'historique importe porte. Le geste qui le reprend (`reprendre`) n'est pas rendu quand un
+/// engagement de l'ecran a son salarie, son debut et son numero. Jamais lu dans la DSN.
 ///
 /// LE CONTRAT D'USAGE COMMENCE DANS L'ANCIEN LOGICIEL ET CONTINUE ICI (`engagement::importe::Importe::continue_apres`) :
 /// ses mois verses sont importes, les suivants se paient ici, sous le numero et les dates que la DSN deposee lui a
@@ -882,6 +883,10 @@ pub(crate) fn engagements_du_mois(ctx: &Contexte, mois: Mois) -> R<Vec<(IdSalari
 /// encore aucun cachet, R12, n'en propose aucun : la ligne reste a completer).
 fn contrats_en_cours(ctx: &Contexte, mois: Mois) -> R<Vec<EnCours>> {
     let mut out: Vec<EnCours> = Vec::new();
+    let mut deja: HashSet<(IdSalarie, Option<Jour>, Option<NumeroContrat>)> = HashSet::new();
+    for (c, e) in engagements_du_mois(ctx, mois)? {
+        deja.insert((c, e.debut_lu(), e.numero.clone()));
+    }
     let mut vus: HashSet<(IdSalarie, Jour, NumeroContrat)> = HashSet::new();
     let regles = ctx.lu.regles()?;
     for i in engagement::importe::qui_continuent(&ctx.lu, mois)? {
@@ -912,35 +917,9 @@ fn contrats_en_cours(ctx: &Contexte, mois: Mois) -> R<Vec<EnCours>> {
             Some(t) => Some(t),
             None => engagement::stock::dernier_taux(ctx)?,
         };
-        let engagement = Reprise {
-            // Un contrat qui continue ici est un contrat d'usage (`importe::Importe::continue_apres` : jamais un permanent).
-            nature: NatureDeContrat::CdduSpectacle,
-            salarie: fiche.id.clone(),
-            spectacle: spectacle.clone(),
-            // La carte du mois les ecrit en deux cases.
-            debut: contrat.debut(),
-            fin: contrat.fin(),
-            numero: numero.clone(),
-            lignes: [LigneAReprendre { rubrique: "cachet", taux, dates: [] }],
-        };
-        out.push(EnCours {
-            nom: ctx.nomme(&salarie),
-            salarie: fiche.id,
-            spectacle,
-            contrat,
-            numero,
-            depuis: i.continue_apres(),
-            taux_cachet,
-            deja_repris: false,
-            engagement,
-        });
-    }
-    let mut deja: HashSet<(IdSalarie, Option<Jour>, Option<NumeroContrat>)> = HashSet::new();
-    for (c, e) in engagements_du_mois(ctx, mois)? {
-        deja.insert((c, e.debut_lu(), e.numero.clone()));
-    }
-    for c in out.iter_mut() {
-        c.deja_repris = deja.contains(&(c.salarie.clone(), Some(c.contrat.debut()), Some(c.numero.clone())));
+        let repris = deja.contains(&(fiche.id.clone(), Some(contrat.debut()), Some(numero.clone())));
+        let reprendre = if repris { None } else { Some(reprise(ctx, mois, &fiche.id, spectacle.as_ref(), &contrat, &numero, taux)?) };
+        out.push(EnCours { nom: ctx.nomme(&salarie), salarie: fiche.id, spectacle, contrat, numero, depuis: i.continue_apres(), taux_cachet, reprendre });
     }
     Ok(out)
 }
@@ -949,13 +928,13 @@ fn contrats_en_cours_route(ctx: &Contexte, mois: Mois) -> R<ContratsEnCours> {
     let contrats = contrats_en_cours(ctx, mois)?;
     // Ce que l'ecran dit en posant les contrats qui ne sont pas encore repris : qui, et que ses jours restent a poser.
     let de_mois = socle::texte::de(&mois.libelle(Graphie::Accentuee));
-    let noms: Vec<&str> = contrats.iter().filter(|c| !c.deja_repris).map(|c| c.nom.as_str()).collect();
+    let noms: Vec<&str> = contrats.iter().filter(|c| c.reprendre.is_some()).map(|c| c.nom.as_str()).collect();
     let reprise = match noms.len() {
         0 => None,
         1 => Some(format!("Contrat en cours repris : {} — poser ses jours {}.", noms[0], de_mois)),
         n => Some(format!("{} contrats en cours repris ({}) — poser leurs jours {}.", n, noms.join(", "), de_mois)),
     };
-    let natures: Vec<NatureDeContrat> = contrats.iter().filter(|c| !c.deja_repris).map(|c| c.engagement.nature).collect();
+    let natures: Vec<NatureDeContrat> = contrats.iter().filter(|c| c.reprendre.is_some()).map(|_| NatureDeContrat::CdduSpectacle).collect();
     let cartes_des_natures = cartes_des_natures(&natures)?;
     Ok(ContratsEnCours { phrase: socle::phrase!("Contrats d'un mois passé qui courent encore ce mois : {}.", contrats.len()), mois, contrats, reprise, cartes_des_natures })
 }
@@ -2075,6 +2054,12 @@ fn ajuster(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeAjuster)
             ecart,
             facteur: v.facteur.a_decimales(6),
             tours: v.tours,
+            changements: change
+                .lignes
+                .iter()
+                .map(|l| engagement::carte::Changement::Ligne(engagement::carte::GesteDeLigne::Taux { ligne: l.rang, taux: l.taux }))
+                .chain(change.salaire_mensuel.map(engagement::carte::Changement::SalaireMensuel))
+                .collect(),
             engagements: [change],
             paies: [vue],
         }),

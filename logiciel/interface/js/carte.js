@@ -845,21 +845,9 @@ async function viserLeMontant(div) {
   }
   fermerLaVisee(div);
   dire(r.phrase);
-  // Les taux trouvés s'écrivent sur leurs lignes (`rang`), et le salaire du mois s'il change : comme si on les tapait.
-  const e = r.trouve.engagements[0];
-  const changements = [];
-  if (e.lignes.length) {
-    const cle = caseDesLignes(div).cle;
-    changements.push({ case: cle, valeur: (div._carte[cle] || []).map((l, i) => {
-      const t = e.lignes.find((x) => x.rang === i);
-      const ligne = t ? { ...l, taux: t.taux } : l;
-      // La ligne s'écrit avec les seules clés de sa rubrique, comme une ligne tapée (`lireLesLignes`) : le brouillon
-      // en porte d'autres, que la route ne lit pas.
-      return rubriqueDe(ligne.rubrique) ? ligneDonnee(ligne, rubriqueDe(ligne.rubrique)) : ligne;
-    }) });
-  }
-  if ("salaire_mensuel" in e) changements.push({ case: "salaire_mensuel", valeur: e.salaire_mensuel });
-  if (changements.length) await changer(div, changements);
+  // Ce qui a été trouvé s'écrit par les changements que la route rend (`trouve.changements` : le taux de chaque ligne,
+  // le salaire du mois).
+  if (r.trouve.changements.length) await changer(div, r.trouve.changements);
 }
 
 /* ------------------------------------------------ l'état de l'engagement et ses gestes */
@@ -1227,21 +1215,17 @@ async function poserContratsEnCours(mois) {
   if (MOIS_AFFICHE !== mois) return;
   connaitreLesNatures(r.cartes_des_natures);
   const cible = document.getElementById("engagements");
-  r.contrats.filter((c) => !c.deja_repris).forEach((c) => {
+  r.contrats.filter((c) => c.reprendre).forEach((c) => {
     const div = document.createElement("div");
     div.className = "a-reprendre";
     div.innerHTML = `<p><b>${echapper(c.nom)}</b> <span class="discret">— ${echapper(r.reprise || "")}</span></p>
-      <p><button class="secondaire">Reprendre</button></p>`;
+      <p><button class="secondaire">${echapper(c.reprendre.libelle)}</button></p>`;
     div.querySelector("button").onclick = async () => {
-      // Ce que la route rend s'écrit case par case : chaque clé qui est une case de sa nature (la nature, elle, est celle
-      // de la carte neuve) ; ses lignes, telles que la route les lit.
-      const e = c.engagement;
-      const neuve = carteDEngagement({ nature: e.nature }, null);
-      const cases = casesDeLaCarte(neuve);
-      const changements = cases.filter((d) => d.cle in e).map((d) => ({ case: d.cle, valeur: d.forme === "lignes"
-        ? e[d.cle].map((l) => (rubriqueDe(l.rubrique) ? ligneDonnee(l, rubriqueDe(l.rubrique)) : l)) : e[d.cle] }));
+      // Le geste que la route rend écrit la carte neuve, ses changements d'abord (`_proposee`, comme une copie).
+      const neuve = carteDEngagement({ nature: c.reprendre.charge.carte.neuve }, null);
+      neuve._proposee = c.reprendre;
       div.replaceWith(neuve);
-      await changer(neuve, changements);
+      await changer(neuve, []);
     };
     cible.appendChild(div);
   });
