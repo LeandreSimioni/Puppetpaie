@@ -43,6 +43,10 @@ pub const VEILLE: std::time::Duration = std::time::Duration::from_secs(20 * 60);
 const MOT_DE_PASSE: &str = include_str!("pages/mot_de_passe.html");
 const CHOIX_MOT_DE_PASSE: &str = include_str!("pages/choix_mot_de_passe.html");
 const ACCUEIL: &str = include_str!("pages/accueil.html");
+/// LE CADRE de l'accueil et des pages du mot de passe, le meme pour les trois (`page`) : en haut, la base, « Un probleme,
+/// une idee ? » et la boite d'un geste ; en bas, sa pastille, et le pied (la mise a jour, l'auteur).
+const CADRE_HAUT: &str = include_str!("pages/cadre_haut.html");
+const CADRE_BAS: &str = include_str!("pages/cadre_bas.html");
 const CRAYON: &str = include_str!("pages/crayon.html");
 const ZERO: &str = include_str!("pages/zero.html");
 const TUILE_AJOUTER: &str = include_str!("pages/tuile_ajouter.html");
@@ -449,6 +453,13 @@ fn page(corps: &str, jeton: &socle::secret::Secret, noms: &[&str]) -> String {
     let noms = socle::ecriture::json_en_ligne(noms);
     // Ce que l'accueil et les pages du mot de passe disent : les phrases de la fenetre (`{{P:...}}`), la page n'en ecrit aucune.
     let corps = PHRASES_DE_L_ACCUEIL.iter().fold(corps.to_string(), |c, (cle, phrase)| c.replace(&format!("{{{{P:{}}}}}", cle), phrase));
+    // Le cadre autour ; ses marques se remplacent en lui seul. La version, sous le nom, dans les trois pages.
+    let corps = format!(
+        "{}{}{}",
+        CADRE_HAUT.replace("{{EMPREINTE}}", &empreinte()),
+        corps.replace("{{VERSION_DITE}}", &format!("version {}", version())),
+        CADRE_BAS.replace("{{EMPREINTE}}", &empreinte()).replace("{{AUTEUR}}", &json_dans_la_page(&compagnie::auteur::auteur()))
+    );
     format!(
         "<!doctype html>\n<html lang=\"fr\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>PuppetPaie</title>\n{}</head><body>\n{}\n</body></html>",
         CALE.replace("{{JETON}}", jeton.devoiler()).replace("{{NOMS}}", &noms).replace("{{EMPREINTE}}", &empreinte()),
@@ -532,8 +543,6 @@ fn page_accueil() -> R<String> {
     // demo) : les tuiles se cliquent sans qu'on le dise. Les tuiles en dernier : un nom de compagnie n'est jamais lu
     // comme une marque a remplacer.
     Ok(ACCUEIL
-        .replace("{{VERSION_DITE}}", &format!("version {}", version()))
-        .replace("{{AUTEUR}}", &json_dans_la_page(&r.auteur))
         .replace("{{EMPREINTE}}", &empreinte())
         .replace(
             "{{SOUS_TITRE}}",
