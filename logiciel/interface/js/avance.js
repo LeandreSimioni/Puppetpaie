@@ -2291,7 +2291,7 @@ function poserLEcranRendu(cible, r, relire) {
     ${g ? `<div class="actions"><button class="primaire" data-enregistrer>${echapper(g.libelle)}</button></div>` : ""}`;
   // Les gestes de l'écran entier, sous ce qu'il dit en tête : la réponse d'un geste est l'écran, qui se pose.
   const gestes = r.gestes || [];
-  const dessinGestes = gestes.length ? `<p data-gestes-ecran>${boutonsRanges(gestes, dansLAvance)}</p>` : "";
+  const dessinGestes = gestes.length ? `<p data-gestes-ecran>${boutonsRanges(gestes, dansLAvance)}${casesDesGestes(gestes)}</p>` : "";
   // Ses tableaux (la pièce de la charte, `dessinerUnTableau`), puis ce qui se lit replié : chaque dépliant, son titre, et
   // ses lignes (un titre appuyé, puis ses phrases).
   const dessinTableaux = (r.tableaux || []).map(dessinerUnTableau).join("");

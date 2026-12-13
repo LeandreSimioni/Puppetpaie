@@ -22,7 +22,7 @@ use droit::emplois::{self, FamilleDeMetier, MetierDuDeroulant};
 use socle::echec::R;
 
 /// Ce que rendent les deux routes de l'ecran des metiers.
-const ECRAN_REND: &str = "phrase, apres (poser_l_ecran), l'écran des métiers : encarts, gestes (créer un métier : le métier à copier se choisit dans une liste longue, route liste ; montrer ou non les autres conventions), rangs (les métiers créés, chacun le geste qui le modifie), cases (une coche par métier, sous son code, rangée sous sa famille : ceux de la convention et ceux qui sont cochés, ou tout le catalogue avec autres_conventions), disposition blocs_replies (le mot de la case qui les filtre), enregistrer (metiers-retenus)";
+const ECRAN_REND: &str = "phrase, apres (poser_l_ecran), l'écran des métiers : encarts, gestes (créer un métier : le métier à copier se choisit dans une liste longue, route liste ; la coche des autres conventions, cochée quand l’écran les montre), rangs (les métiers créés, chacun le geste qui le modifie), cases (une coche par métier, sous son code, rangée sous sa famille : ceux de la convention et ceux qui sont cochés, ou tout le catalogue avec autres_conventions), disposition blocs_replies (le mot de la case qui les filtre), enregistrer (metiers-retenus)";
 
 /// Les routes de ce module, et leurs fiches.
 pub const ROUTES: &[Fiche] = &[
@@ -354,8 +354,7 @@ fn geste_qui_cree(classements: &[crate::ouverture::Choix]) -> R<GesteDuMetier> {
 
 const CREER: Affiche = Affiche::new("Créer un métier");
 const MODIFIER: Affiche = Affiche::new("Modifier");
-const AUTRES: Affiche = Affiche::new("Montrer les autres conventions");
-const LA_SIENNE: Affiche = Affiche::new("Ne montrer que votre convention");
+const AUTRES: Affiche = Affiche::new("Autres conventions");
 const ENREGISTRER: Affiche = Affiche::new("Enregistrer");
 
 /// Le champ de la charge de `metiers-retenus` ou vont les coches de l'ecran, une par metier, sous son code.
@@ -445,11 +444,12 @@ fn ecran_des_metiers(ctx: &Contexte, autres: bool, fait: Option<String>) -> R<Me
     let montrer = GesteDeRoute::avec_cases(
         Route::MetiersCatalogue,
         ChargeDesMetiers { code: None, autres_conventions: Some(!autres) },
-        if autres { LA_SIENNE } else { AUTRES },
+        AUTRES,
         Vec::new(),
         ValeursDuMetier::default(),
         ChoixDuMetier::default(),
-    );
+    )
+    .en_coche(autres);
     let gestes = vec![geste_qui_cree(&classements)?, montrer];
     let compte = format!("Métiers : {}, dont {} créés par la compagnie.", tous, crees.len());
     let phrase = match fait {
