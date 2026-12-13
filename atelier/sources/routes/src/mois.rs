@@ -4953,6 +4953,8 @@ struct PaieFermee {
     numero_contrat: Option<engagement::numeros::NumeroContrat>,
     #[serde(serialize_with = "socle::grandeurs::ecrit::texte::option::serialize")]
     net_paye: Option<Montant>,
+    /// Le nom du net paye, que la ligne montre au survol de son net.
+    net_paye_dit: &'static str,
     contrat: ChevronsDeLaLigne,
 }
 
@@ -4971,6 +4973,7 @@ impl PaieFermee {
             bulletin_dit: p.numero_bulletin.as_ref().map(|n| format!("bulletin {}", n)),
             numero_contrat: e.numero.clone(),
             net_paye: Chiffres::de(p)?.net_paye,
+            net_paye_dit: NET_PAYE,
             contrat: ChevronsDeLaLigne { chevrons: chevrons_dits(e)? },
         })
     }

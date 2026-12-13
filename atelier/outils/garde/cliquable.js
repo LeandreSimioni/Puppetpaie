@@ -262,9 +262,18 @@ async function posee(page) {
   }));
 }
 
+/** Dans la page : chaque ligne visible qui est une erreur du JavaScript de la page, que la page attrape et montre (une
+ *  carte qui ne se dessine pas le dit à sa place, `dessinerCarte`) : la personne la voit, c'est une faute de la page. */
+function erreursDeLaPage(racine) {
+  const r = document.querySelector(racine) || document.body;
+  return r.innerText.split("\n").map((l) => l.trim())
+    .filter((l) => /^(TypeError|ReferenceError|SyntaxError)\b|Cannot read properties of|is not a function|is not defined/.test(l));
+}
+
 async function regarder(page, ou, fautes, boite, charte, formes) {
   await posee(page);
   const racine = boite || (await racineOuverte(page)) || "body";
+  for (const l of await page.evaluate(erreursDeLaPage, racine)) if (!charte.has(ou + l)) { charte.add(ou + l); fautes.push(`${ou} : la page montre une erreur de son JavaScript, « ${l} »`); }
   // Avant `couvertes`, qui fait défiler chaque chose jusqu'au milieu de l'écran.
   // Une ligne par chose qui coupe, à chaque place où elle coupe.
   for (const [cle, f] of await page.evaluate(coupes, racine)) if (!charte.has(ou + cle)) { charte.add(ou + cle); fautes.push(`${ou} : ${f}`); }
