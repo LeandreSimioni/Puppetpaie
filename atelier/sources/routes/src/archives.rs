@@ -1034,8 +1034,8 @@ fn dossier_envoyer(ctx: &Contexte, c: ChargeDossierEnvoyer, motdepasse: Option<&
     let forme = verifier_preuve(ctx, Some(&Preuve::du_mot_de_passe(motdepasse.cloned())), &crate::coffre::demande(&ctx.racine, GESTE_DOSSIER)?)?;
     let d = construire(ctx, &demande(false), RangementDuDossier::UnFichierParSalarie)?;
     let envoi = envoyer_dossier(ctx, &d, &Preuve { donnee: Some(forme), ..Preuve::default() }, INTERFACE, ouvrir)?;
-    let phrase = socle::phrase!("Dossier de {} ({}) : {}.", d.salaries.iter().map(|c| c.as_str()).collect::<Vec<_>>().join(", "), d.periode, socle::ecran::compte(d.fichiers.len(), "fichier joint", "fichiers joints"));
-    Ok(DossierRendu::de(d, phrase, Some(envoi)))
+    let phrase = socle::phrase!("Dossier de {} ({}) : {}.", d.salaries.iter().map(|c| c.as_str()).collect::<Vec<_>>().join(", "), d.periode, socle::ecran::compte(d.ecrit.fichiers().len(), "fichier joint", "fichiers joints"));
+    DossierRendu::de(d, phrase, Some(envoi))
 }
 
 /// Chacun de `cles` a une adresse dans sa fiche ; sinon le refus qui le nomme. Rien n'est parti.
@@ -1054,12 +1054,14 @@ fn adresses_de(ctx: &Contexte, cles: &[droit::contexte::IdSalarie]) -> R<Vec<Str
 /// Envoie a chaque salarie SON dossier, par la boite de la compagnie.
 /// Irreversible : la meme preuve que les pieces du mois, le meme journal.
 fn envoyer_dossier(ctx: &Contexte, d: &crate::dossier_salarie::Dossier, preuve: &Preuve, qui: &str, ouvrir: Ouvrir) -> R<DossierEnvoye> {
-    if d.fichiers.len() != d.salaries.len() {
-        return Err(refus("Le dossier n'a pas été écrit : rien à envoyer."));
-    }
+    let fichiers = match &d.ecrit {
+        crate::dossier_salarie::DossierEcrit::UnFichierParSalarie(l) if l.len() == d.salaries.len() => l,
+        crate::dossier_salarie::DossierEcrit::Rien => return Err(refus("Le dossier n'a pas été écrit : rien à envoyer.")),
+        crate::dossier_salarie::DossierEcrit::UnZip(_) | crate::dossier_salarie::DossierEcrit::UnFichierParSalarie(_) => return Err(socle::echec::erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : le dossier à envoyer n'est pas écrit en un fichier par salarié.")),
+    };
     let mut messages: Vec<Message<droit::contexte::IdSalarie>> = Vec::new();
     let adresses = adresses_de(ctx, &d.salaries)?;
-    for ((cle, f), email) in d.salaries.iter().zip(&d.fichiers).zip(adresses) {
+    for ((cle, f), email) in d.salaries.iter().zip(fichiers).zip(adresses) {
         let s = ctx.salaries.get(cle).ok_or_else(|| socle::fichiers::manque(cle.as_str()))?;
         let prenom = s.prenom_affichage.portee().or(s.prenom.portee()).ok_or_else(|| socle::fichiers::manque("prenom"))?.to_string();
         let signataire = ctx.entreprise.signataire.dite().ok_or_else(|| socle::fichiers::manque("signataire"))?;

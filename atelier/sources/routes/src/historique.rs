@@ -56,7 +56,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Écrire l'export comptable d'une année, du mois du au mois au.",
         charge: &ChargeExportCompta::CHARGE,
         exemple: r#"{"annee":2026,"apercu":true}"#,
-        rend: "les fichiers de l'export, ou ce qu'ils porteraient",
+        rend: "l'année, ses mois, les totaux ; le fichier écrit et sa boîte (fichier_ecrit : ce qu'il faut savoir, le télécharger, ouvrir son dossier) ; en aperçu, avertissements",
         refus: &[MANQUE, OPERATION],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,

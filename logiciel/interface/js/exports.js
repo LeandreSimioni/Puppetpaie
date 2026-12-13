@@ -413,24 +413,15 @@ async function boiteCloture(action) {
   });
 }
 
+/** L'EXPORT COMPTA DE L'ANNÉE : il s'écrit, et sa boîte le propose (le télécharger, ouvrir son dossier) ; ses écritures se
+ *  lisent dans « Un état », « Journal de paie — écritures comptables ». */
 async function lancerExportCompta(annee) {
   let r;
   try { r = await api("export-compta", { annee }); }
   catch (e) { dire(e, "erreur"); return; }
-  const x = r.ecran;
-  ouvrirBoite(`
-    <h3>${echapper(x.titre)}</h3>
-    <p class="discret">${echapper(x.resume)}</p>
-    ${r.avertissements.map((a) => `<div class="encart info">${echapper(a)}</div>`).join("")}
-    <div class="tableau-defile">${dessinerUnTableau(x.tableau)}</div>
-    <div class="actions">
-      ${r.fichier_ecrit ? gestesDuFichier(r.fichier_ecrit) : ""}
-      <button class="secondaire" onclick="fermerBoite()">${echapper(x.fermer)}</button>
-    </div>`);
-  if (r.fichier_ecrit) brancherLeFichier(document.getElementById("boite"), r.fichier_ecrit);
+  if (r.fichier_ecrit) proposerLeFichier(r.fichier_ecrit); else dire(r.phrase);
   if (document.getElementById("exercices")) dessinerExercices();
 }
-
 
 /* ------------------------------- les heures et cachets des intermittents */
 

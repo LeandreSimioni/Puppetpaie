@@ -1917,25 +1917,32 @@ function gestesDuFichier(f) {
     fenetreDuPoste() ? `<button class="secondaire" data-fichier-dossier>${echapper(f.ouvrir)}</button>` : ""}`;
 }
 
+/** Télécharger : la page prend le fichier à son adresse, avec le jeton (la démo ne relaie que ce qui le porte), et le
+ *  donne au navigateur sous son nom ; une adresse qui ne le sert pas dit pourquoi. */
 function brancherLeFichier(bloc, f) {
   const t = bloc.querySelector("[data-fichier-telecharger]");
-  if (t) t.onclick = () => {
+  if (t) t.onclick = async () => {
+    let r;
+    try { r = await fetch(adresseDuDocument(f)); } catch (e) { dire(e, "erreur"); return; }
+    if (!r.ok) { dire(await r.text() || String(r.status), "erreur"); return; }
     const a = document.createElement("a");
-    a.href = f.adresse;
-    a.download = "";
+    a.href = URL.createObjectURL(await r.blob());
+    a.download = f.nom;
     document.body.appendChild(a);
     a.click();
     a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
   };
   const o = bloc.querySelector("[data-fichier-dossier]");
   if (o) o.onclick = () => ouvrirEtDire(f.dossier);
 }
 
 /** UN FICHIER QUE LE LOGICIEL VIENT D'ÉCRIRE, dans sa boîte (Léandre, 13/12/2026 : « un pop-up ou on télécharge le zip
- *  ou on ouvre le dossier ») : ce que la route en dit, et ses deux gestes. */
+ *  ou on ouvre le dossier ») : ce que la route en dit, ce qu'il faut en savoir, et ses deux gestes. */
 function proposerLeFichier(f) {
   ouvrirBoite(`<h3>${echapper(f.titre)}</h3>
     <p>${echapper(f.dit)}</p>
+    ${(f.a_savoir || []).map((a) => `<div class="encart info">${echapper(a)}</div>`).join("")}
     <div class="actions">${gestesDuFichier(f)}</div>`);
   brancherLeFichier(document.getElementById("boite"), f);
 }

@@ -80,35 +80,10 @@ pub(crate) struct ExportCompta {
     pub(crate) avertissements: Vec<String>,
 }
 
-/// Une ecriture de l'export, telle que la route la rend : les montants en texte.
-#[derive(Debug, Serialize)]
-pub(crate) struct EcritureRendue {
-    journal: documents::ecritures_comptables::CodeJournal,
-    date: socle::date::Jour,
-    compte: documents::ecritures_comptables::NumeroDeCompte,
-    libelle: String,
-    #[serde(serialize_with = "socle::grandeurs::ecrit::texte::serialize")]
-    debit: Montant,
-    #[serde(serialize_with = "socle::grandeurs::ecrit::texte::serialize")]
-    credit: Montant,
-    analytique: Option<String>,
-    mois: socle::mois::Mois,
-    auxiliaire: Option<documents::ecritures_comptables::NumeroDeCompte>,
-    auxiliaire_libelle: Option<String>,
-}
-
-/// CE QUE L'ECRAN DIT DE L'EXPORT COMPTA : son titre, ce qu'il resume (ses mois, ses ecritures, l'equilibre du debit et
-/// du credit, le fichier ecrit), le tableau des ecritures et le bouton qui ferme.
-#[derive(Debug, Serialize)]
-pub(crate) struct EcranDeLExportCompta {
-    titre: String,
-    resume: String,
-    tableau: socle::ecran::TableauRendu,
-    fermer: &'static str,
-}
-
-/// Ce que rend `export-compta` : sa phrase, l'annee et ses mois (de `du` a `au`), les ecritures et leurs totaux, le
-/// fichier ecrit et sa boite (le telecharger, ou ouvrir son dossier), le plan comptable pris, et ce qu'il faut savoir.
+/// Ce que rend `export-compta` : sa phrase (l'annee, le nombre d'ecritures), l'annee et ses mois (de `du` a `au`), les
+/// totaux, et le fichier ecrit tel que sa boite le propose (ce qu'il faut savoir, le telecharger, ouvrir son dossier) ;
+/// en apercu, rien n'est ecrit, et ce qu'il faut savoir se dit a part (`avertissements`). Les ecritures elles-memes se
+/// lisent dans l'etat « Journal de paie — écritures comptables » (`exporter`).
 #[derive(Debug, Serialize)]
 pub(crate) struct ExportComptaRendu {
     phrase: socle::texte::Phrase,
@@ -116,7 +91,6 @@ pub(crate) struct ExportComptaRendu {
     du: u32,
     au: u32,
     mois: Vec<Mois>,
-    ecritures: Vec<EcritureRendue>,
     #[serde(serialize_with = "socle::grandeurs::ecrit::texte::serialize")]
     total_debit: Montant,
     #[serde(serialize_with = "socle::grandeurs::ecrit::texte::serialize")]
@@ -124,8 +98,8 @@ pub(crate) struct ExportComptaRendu {
     #[serde(skip_serializing_if = "Option::is_none")]
     fichier_ecrit: Option<socle::ecran::FichierEcrit>,
     plan: String,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
     avertissements: Vec<String>,
-    ecran: EcranDeLExportCompta,
 }
 
 impl crate::enveloppe::Dite for ExportComptaRendu {
@@ -137,31 +111,29 @@ impl crate::enveloppe::Dite for ExportComptaRendu {
 impl ExportCompta {
     /// Ce que la route rend, et le fichier ecrit sous la compagnie `racine`, tel que sa boite le propose.
     pub(crate) fn rendu(self, racine: &Path) -> R<ExportComptaRendu> {
-        let fichier = self.fichier.as_deref().map(NomDeFichier::du).transpose()?;
-        let fichier_ecrit = match (&self.fichier, &fichier) {
-            (Some(p), Some(nom)) => Some(socle::ecran::FichierEcrit::de(racine, p, format!("Export compta — {}", self.annee), format!("{} : les écritures de {}.", nom, self.annee))?),
-            _ => None,
-        };
-        let phrase = match &fichier {
-            Some(f) => socle::phrase!("Export comptable de {} : {} écritures, dans {} (le dossier des exercices).", self.annee, self.ecritures.len(), f),
-            None => socle::phrase!("Export comptable de {} : {} écritures, rien n'est écrit.", self.annee, self.ecritures.len()),
-        };
-        let ecrit_dit = match &fichier {
-            Some(f) => format!(" Écrit : {}.", f),
-            None => String::new(),
-        };
-        let ecran = EcranDeLExportCompta {
-            titre: format!("Export compta — {}", self.annee),
-            resume: format!(
-                "Mois {} — {} écritures, débit {} = crédit {}.{}",
-                self.mois.iter().map(|m| m.mm()).collect::<Vec<_>>().join(", "),
-                self.ecritures.len(),
-                socle::texte::euros(self.total_debit),
-                socle::texte::euros(self.total_credit),
-                ecrit_dit
+        let n = socle::ecran::compte(self.ecritures.len(), "écriture", "écritures");
+        let fichier_ecrit = match &self.fichier {
+            Some(p) => Some(
+                socle::ecran::FichierEcrit::de(
+                    racine,
+                    p,
+                    format!("Export compta — {}", self.annee),
+                    format!(
+                        "{} : {} des mois {}, débit {} = crédit {}.",
+                        NomDeFichier::du(p)?,
+                        n,
+                        self.mois.iter().map(|m| m.mm()).collect::<Vec<_>>().join(", "),
+                        socle::texte::euros(self.total_debit),
+                        socle::texte::euros(self.total_credit)
+                    ),
+                )?
+                .sachant(self.avertissements.clone()),
             ),
-            tableau: tableau_des_ecritures(&self.ecritures),
-            fermer: "Fermer",
+            None => None,
+        };
+        let (phrase, avertissements) = match &fichier_ecrit {
+            Some(_) => (socle::phrase!("Export comptable de {} : {}, écrit.", self.annee, n), Vec::new()),
+            None => (socle::phrase!("Export comptable de {} : {}, rien n'est écrit.", self.annee, n), self.avertissements),
         };
         Ok(ExportComptaRendu {
             phrase,
@@ -169,50 +141,13 @@ impl ExportCompta {
             du: self.du,
             au: self.au,
             mois: self.mois,
-            ecritures: self
-                .ecritures
-                .into_iter()
-                .map(|e| EcritureRendue {
-                    journal: e.journal,
-                    date: e.date,
-                    compte: e.compte,
-                    libelle: e.libelle,
-                    debit: e.debit,
-                    credit: e.credit,
-                    analytique: e.analytique,
-                    mois: e.mois,
-                    auxiliaire: e.auxiliaire,
-                    auxiliaire_libelle: e.auxiliaire_libelle,
-                })
-                .collect(),
             total_debit: self.total_debit,
             total_credit: self.total_credit,
             fichier_ecrit,
             plan: self.plan,
-            avertissements: self.avertissements,
-            ecran,
+            avertissements,
         })
     }
-}
-
-/// LE TABLEAU DES ECRITURES, tel que l'ecran le montre : une ligne par ecriture, le mois de sa date, le compte, le
-/// libelle, le debit et le credit (a droite, sans rien quand ils sont nuls), l'analytique (discrete).
-fn tableau_des_ecritures(ecritures: &[Ecriture]) -> socle::ecran::TableauRendu {
-    use socle::ecran::{ColonneRendue, TableauRendu};
-    // Un montant nul ne se montre pas : sa cellule est vide.
-    let montant_montre = |m: Montant| (m != Montant::ZERO).then(|| socle::grandeurs::ecrit::texte::dit(m));
-    let colonnes = vec![
-        ColonneRendue::de_texte("Mois"),
-        ColonneRendue::de_texte("Compte"),
-        ColonneRendue::de_texte("Libellé"),
-        ColonneRendue::de_nombres("Débit"),
-        ColonneRendue::de_nombres("Crédit"),
-        ColonneRendue::discrete("Analytique"),
-    ];
-    TableauRendu::de_lignes(
-        colonnes,
-        ecritures.iter().map(|e| vec![Some(e.date.mois_civil().mm()), Some(e.compte.to_string()), Some(e.libelle.clone()), montant_montre(e.debit), montant_montre(e.credit), e.analytique.clone()]),
-    )
 }
 
 fn dossier_exercices(ctx: &Contexte) -> PathBuf {

@@ -105,14 +105,17 @@ pub struct TableauRendu {
 pub const ADRESSE_D_UN_FICHIER_ECRIT: &str = "/fichier-ecrit";
 
 /// UN FICHIER QUE LE LOGICIEL VIENT D'ECRIRE, tel que l'ecran le propose (Leandre, 13/12/2026 : « un pop-up ou on
-/// telecharge le zip ou on ouvre le dossier ») : ce que la boite dit (son titre, sa phrase), le fichier sous la
-/// compagnie, l'adresse ou la fenetre le sert et le bouton qui le telecharge, le dossier ou il est range et le bouton qui
-/// l'ouvre.
+/// telecharge le zip ou on ouvre le dossier ») : ce que la boite dit (son titre, sa phrase, ce qu'il faut savoir), le
+/// fichier sous la compagnie et son nom, l'adresse ou la fenetre le sert et le bouton qui le telecharge, le dossier ou il
+/// est range et le bouton qui l'ouvre.
 #[derive(Debug, Clone, serde::Serialize)]
 pub struct FichierEcrit {
     pub titre: String,
     pub dit: String,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub a_savoir: Vec<String>,
     pub chemin: crate::fichiers::CheminRelatif,
+    pub nom: crate::fichiers::NomDeFichier,
     pub adresse: String,
     pub telecharger: &'static str,
     #[serde(serialize_with = "crate::fichiers::ecrire_chemin")]
@@ -129,12 +132,19 @@ impl FichierEcrit {
         Ok(FichierEcrit {
             titre,
             dit,
+            a_savoir: Vec::new(),
+            nom: crate::fichiers::NomDeFichier::du(fichier)?,
             adresse: format!("{}?f={}", ADRESSE_D_UN_FICHIER_ECRIT, crate::html::pourcent(chemin.texte(), "/")),
             chemin,
             telecharger: if zip { "Télécharger le zip" } else { "Télécharger le fichier" },
             dossier,
             ouvrir: "Ouvrir le dossier",
         })
+    }
+
+    /// Le meme, et ce qu'il faut savoir de lui (un message chacun, dans sa boite).
+    pub fn sachant(self, a_savoir: Vec<String>) -> FichierEcrit {
+        FichierEcrit { a_savoir, ..self }
     }
 }
 

@@ -1443,8 +1443,17 @@ impl Fenetre {
             return Reponse::nouvelle(404, "text/plain", Vec::new());
         };
         let fichier = racine.join(chemin.texte());
+        // Le fichier tel qu'il est sur le disque, liens suivis : il doit etre un fichier, sous l'un des dossiers permis
+        // tels qu'ils sont eux aussi (un lien pose dans `exports/` vers un autre dossier ne s'y sert pas).
+        let introuvable = || Reponse::nouvelle(404, "text/plain; charset=utf-8", format!("{} n'est plus là.", chemin.texte()).into_bytes());
+        let vrai = match fichier.canonicalize() {
+            Ok(v) if v.is_file() => v,
+            Ok(_) => return introuvable(),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return introuvable(),
+            Err(e) => return Reponse::nouvelle(500, "text/plain; charset=utf-8", socle::fichiers::panne_fichier(&e, &fichier)),
+        };
         let permis = [documents::DossierDeTravail::Exports.sous(&racine), documents::DossierHorsDuMois::Exercices.sous(&racine)];
-        if !permis.iter().any(|d| fichier.starts_with(d)) {
+        if !permis.iter().filter_map(|d| d.canonicalize().ok()).any(|d| vrai.starts_with(d)) {
             return interdit;
         }
         let nom = chemin.nom();
