@@ -2194,6 +2194,23 @@ async function dessinerLEcranRendu(cible, f) {
   poserLEcranRendu(cible, r, () => dessinerLEcranRendu(cible, f));
 }
 
+/** LE RANG QUI SE DÉPLIE (`deplie` d'un rang) : ouvert, il lit sa route et pose dessous l'écran qu'elle rend, à
+ *  chaque ouverture ; un geste de cet écran le relit. Un clic sur un geste du rang fait le geste, sans déplier. */
+function brancherLeDepliant(rang, lecture) {
+  const d = rang.parentElement;
+  const dedans = d.querySelector(":scope > .rang-dedans");
+  rang.addEventListener("click", (e) => { if (e.target.closest("button, a, input, select, label")) e.preventDefault(); });
+  const lire = async () => {
+    if (!d.open) return;
+    dedans.innerHTML = `<p class="discret">Lecture…</p>`;
+    let r;
+    try { r = await api(lecture.route, lecture.charge); }
+    catch (e) { dedans.innerHTML = `<div class="encart erreur">${htmlDuRefus(e)}</div>`; return; }
+    poserLEcranRendu(dedans, r, lire);
+  };
+  d.addEventListener("toggle", lire);
+}
+
 /** DES BLOCS REPLIÉS (`disposition.blocs_replies` d'un écran rendu, et le mot de sa recherche, `chercher` : beaucoup de cases pareilles, les métiers par famille) : chaque
  *  bloc replié sous son titre, ses cases dessinées comme partout (`caseDeRoute`), une coche sa case à côté de son
  *  libellé. Plusieurs blocs se replient, et une recherche, confort de la main (`chercherDansLesBlocs`), ne montre que les
@@ -2266,8 +2283,10 @@ function poserLEcranRendu(cible, r, relire) {
     ? `<img src="${echapper(adresseDuDocument(g.montre))}" alt="${echapper(g.montre.libelle)}">` : ""}</div>`);
   // Un titre quand le bloc change (`bloc`), comme celui des cases d'une fiche.
   const titreDuBloc = (g, i) => (g.bloc && (i === 0 || rangs[i - 1].bloc !== g.bloc) ? `<h3 class="bloc-titre">${echapper(g.bloc)}</h3>` : "");
+  // UN RANG QUI SE DÉPLIE (`deplie`) : le même rang, dans un dépliant ; dessous, l'écran que rend sa lecture, lue à
+  // l'ouverture (`brancherLeDepliant`).
   const dessinRangs = !rangs.length ? "" : `<div class="rangs">${rangs.map((g, i) => `${titreDuBloc(g, i)}
-      <div class="rang${images ? " rang-image" : ""}" data-rang="${i}">
+      ${g.deplie ? `<details class="rang-deplie">` : ""}<${g.deplie ? "summary" : "div"} class="rang${images ? " rang-image" : ""}" data-rang="${i}">
         ${apercu(g)}
         <div class="rang-infos">
           ${g.titre ? `<b class="rang-nom">${echapper(g.titre)}</b>` : ""}
@@ -2279,7 +2298,7 @@ function poserLEcranRendu(cible, r, relire) {
           ${casesDesGestes(g.gestes)}
         </div>
         <div class="rang-actions">${boutonsRanges(g.gestes, dansLAvance)}</div>
-      </div>`).join("")}</div>`;
+      </${g.deplie ? "summary" : "div"}>${g.deplie ? `<div class="rang-dedans"></div></details>` : ""}`).join("")}</div>`;
   const g = r.enregistrer;
   const lesCases = () => (disposition.blocs_replies ? blocsReplies(r.cases, disposition.blocs_replies.chercher)
     : casesDeLaFiche({ cases: r.cases, historique: r.historique || [] }, {}, disposition.en_tableau));
@@ -2312,6 +2331,7 @@ function poserLEcranRendu(cible, r, relire) {
   cible.querySelectorAll("[data-rang]").forEach((b) => {
     const x = rangs[+b.dataset.rang];
     brancherLesGestes(b, x.gestes, { titre: x.titre, quitter: cible }, ensuite);
+    if (x.deplie) brancherLeDepliant(b, x.deplie);
     // Un dossier du rang sur ce poste s'ouvre dans l'explorateur, par le geste de la fenêtre `ouvrir`, qui le crée s'il
     // n'existe pas encore (la boîte de l'import) ; celui du Drive est un lien.
     b.querySelectorAll("[data-ouvrir-dossier]").forEach((o) => { o.onclick = () => ouvrirEtDire(x.dossiers[+o.dataset.ouvrirDossier].chemin, "", true); });

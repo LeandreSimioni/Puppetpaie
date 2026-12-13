@@ -828,6 +828,12 @@ details.historique-fiche[open] > summary { margin-bottom: 8px; }
   border-radius: var(--rayon); padding: 12px 16px; margin-bottom: 8px;
 }
 .rang-nom { font-weight: bold; min-width: 90px; }
+/* LE RANG QUI SE DÉPLIE : le même rang, le triangle d'un dépliant devant ; dessous, l'écran que sa route rend. */
+details.rang-deplie > summary.rang { cursor: pointer; list-style: none; }
+details.rang-deplie > summary.rang::-webkit-details-marker { display: none; }
+details.rang-deplie > summary.rang::before { content: "\25B8"; color: var(--discret); transition: transform .15s; }
+details.rang-deplie[open] > summary.rang::before { transform: rotate(90deg); }
+details.rang-deplie > .rang-dedans { margin: 0 0 var(--pas) calc(2 * var(--pas)); }
 .rang-infos { flex: 1 1 12rem; min-width: 0; font-size: var(--t-detail); color: var(--discret); }
 .rang-infos > .rang-nom { display: block; font-size: var(--t-texte); color: var(--texte); }
 .rang-etat { font-size: var(--t-detail); }
