@@ -1654,9 +1654,6 @@ details.replie > summary { cursor: pointer; color: var(--discret); font-size: va
 .coches > .case > .case-libelle { color: var(--texte); }
 .coches > .case > .case-dits:empty { display: none; }
 .coches > .case[hidden], .bloc-replie[hidden] { display: none; }
-/* Les rubriques d'un « Pour » (Rubriques), en colonnes. */
-.metiers-colonnes { columns: 3 220px; column-gap: 20px; margin-top: 8px; }
-.metiers-colonnes label.coche { break-inside: avoid; }
 
 /* « Tout cocher », en tête d'une liste de choix. */
 

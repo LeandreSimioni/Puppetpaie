@@ -194,7 +194,7 @@ routes! {
         Rubriques = "rubriques",
         RubriqueCopiee = "rubrique-copiee",
         RubriqueRenommee = "rubrique-renommee",
-        RubriqueProposee = "rubrique-proposee",
+        RubriquesProposees = "rubriques-proposees",
         RubriquesDeLaConvention = "rubriques-de-la-convention",
         PlanComptable = "plan-comptable",
         PlanComptableEnregistrer = "plan-comptable-enregistrer",

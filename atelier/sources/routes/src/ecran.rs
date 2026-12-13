@@ -57,8 +57,8 @@ pub(crate) struct EcranRendu<C, K = CaseDeFiche, V = SansCharge, X = SansCharge>
     /// Ce qui se lit replie, sous ses tableaux : chaque depliant son titre et ses lignes.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub(crate) replis: Vec<Depliant>,
-    /// SES CASES SONT BEAUCOUP DE CASES PAREILLES, RANGEES PAR BLOC (les metiers, par famille) : chaque bloc se replie
-    /// sous son titre, et une recherche les filtre ; faux : ses blocs se montrent ouverts.
+    /// SES CASES SONT DES COCHES PAREILLES, RANGEES PAR BLOC (les metiers par famille, les rubriques citees) : chacune sa
+    /// case a cote de son libelle ; plusieurs blocs se replient sous leur titre, et une recherche les filtre ; faux : en grille.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub(crate) blocs_replies: bool,
     #[serde(skip_serializing_if = "Vec::is_empty")]

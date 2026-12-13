@@ -2017,16 +2017,17 @@ async function dessinerLEcranRendu(cible, f) {
 
 /** DES BLOCS REPLIÉS (`blocs_replies` d'un écran rendu : beaucoup de cases pareilles, les métiers par famille) : chaque
  *  bloc replié sous son titre, ses cases dessinées comme partout (`caseDeRoute`), une coche sa case à côté de son
- *  libellé. Une recherche, confort de la main (`chercherDansLesBlocs`), ne montre que les cases dont le libellé ou la
- *  clé contient ce qu'on tape. */
+ *  libellé. Plusieurs blocs se replient, et une recherche, confort de la main (`chercherDansLesBlocs`), ne montre que les
+ *  cases dont le libellé ou la clé contient ce qu'on tape ; un seul reste ouvert. */
 function blocsReplies(cases) {
   const blocs = [];
   cases.forEach((c) => {
     if (!blocs.length || blocs[blocs.length - 1].bloc !== c.bloc) blocs.push({ bloc: c.bloc, cases: [] });
     blocs[blocs.length - 1].cases.push(c);
   });
-  return `<div class="blocs-replies"><input type="search" data-chercher placeholder="Chercher">${blocs.map((b) =>
-    `<details class="bloc-replie"><summary>${echapper(b.bloc)}</summary><div class="coches">${
+  const plusieurs = blocs.length > 1;
+  return `<div class="blocs-replies">${plusieurs ? `<input type="search" data-chercher placeholder="Chercher">` : ""}${blocs.map((b) =>
+    `<details class="bloc-replie"${plusieurs ? "" : " open"}><summary>${echapper(b.bloc)}</summary><div class="coches">${
       b.cases.map((c) => caseDeRoute(modifiable(c))).join("")}</div></details>`).join("")}</div>`;
 }
 
@@ -2108,17 +2109,18 @@ function poserLEcranRendu(cible, r, relire) {
   const dessinTableaux = (r.tableaux || []).map(dessinerUnTableau).join("");
   const dessinReplis = (r.replis || []).map((d) => `<details class="relire"><summary>${echapper(d.titre)}</summary>${d.lignes.map((l) =>
     `<div class="depliant-ligne">${l.titre ? `<b>${echapper(l.titre)}</b>` : ""}${l.dit.map((x) => `<div>${echapper(x)}</div>`).join("")}</div>`).join("")}</details>`).join("");
-  const dedans = `${encarts(r.encarts || [])}${dessinGestes}${dessinRangs}${dessinTableaux}${dessinReplis}${cases}`;
+  const dedans = `${encarts(r.encarts || [])}${dessinGestes}${dessinRangs}${cases}${dessinTableaux}${dessinReplis}`;
   cible.innerHTML = r.cases ? `<div class="carte">${dedans}</div>` : dedans;
   const zoneGestes = cible.querySelector("[data-gestes-ecran]");
   // Après un geste, l'état de la compagnie ouverte se relit (le bandeau, et la configuration que la page montre ailleurs :
   // les fiches qu'un import crée ; l'accueil n'a pas de compagnie ouverte, ni `relireEtat`) ; un geste de l'écran entier
-  // dont la route dit que sa réponse est l'écran (`apres` : `poser_l_ecran`) le pose ; un autre geste relit l'écran.
+  // ou d'un rang dont la route dit que sa réponse est l'écran (`apres` : `poser_l_ecran`) le pose ; un autre le relit.
   const apres = (suite) => async (x) => { if (typeof relireEtat === "function") await relireEtat(); return suite(x); };
-  if (zoneGestes) brancherLesGestes(zoneGestes, gestes, {}, apres((x) => (x.apres === "poser_l_ecran" ? poserLEcranRendu(cible, x, relire) : relire())));
+  const ensuite = apres((x) => (x.apres === "poser_l_ecran" ? poserLEcranRendu(cible, x, relire) : relire(x)));
+  if (zoneGestes) brancherLesGestes(zoneGestes, gestes, {}, ensuite);
   cible.querySelectorAll("[data-rang]").forEach((b) => {
     const x = rangs[+b.dataset.rang];
-    brancherLesGestes(b, x.gestes, { titre: x.titre }, apres(relire));
+    brancherLesGestes(b, x.gestes, { titre: x.titre }, ensuite);
     // Un dossier du rang sur ce poste s'ouvre dans l'explorateur, par le geste de la fenêtre `ouvrir` ; celui du Drive
     // est un lien.
     b.querySelectorAll("[data-ouvrir-dossier]").forEach((o) => { o.onclick = async () => {
