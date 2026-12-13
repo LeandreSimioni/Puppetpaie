@@ -907,13 +907,6 @@ details.rang-deplie > .rang-dedans { margin: 0 0 var(--pas) calc(2 * var(--pas))
    lui, et aucune colonne ne déborde : les longs noms passent à la ligne, une pièce par ligne. */
 /* Sur un écran étroit, une carte par salarié : la case et son nom, son adresse, ses pièces, l'un sous l'autre. */
 @media (max-width: 640px) {
-  .table-envoi, .table-envoi tbody, .table-envoi tr, .table-envoi td { display: block; width: auto; }
-  .table-envoi tr:has(th), .table-envoi colgroup { display: none; }
-  .table-envoi tr { padding: 8px 0; border-bottom: 1px solid var(--bord); }
-  .table-envoi td { padding: 1px 0; border: 0; }
-  .table-envoi tr { display: grid; grid-template-columns: 28px 1fr; }
-  .table-envoi td:first-child { grid-row: span 3; }
-  .table-envoi td:nth-child(2) { font-weight: 600; }
 }
 /* Le popup du mot de passe passe au-dessus de la boite courante. */
 #voile-mdp { z-index: 55; }
