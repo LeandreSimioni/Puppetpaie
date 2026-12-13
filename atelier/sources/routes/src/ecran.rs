@@ -52,6 +52,31 @@ impl Attente {
     pub(crate) fn dans(relire_ms: u64) -> Attente {
         Attente { apres: Attendre::Attendre, relire_ms }
     }
+
+    /// Dans combien de temps il se refait.
+    pub(crate) fn relire_ms(&self) -> u64 {
+        self.relire_ms
+    }
+}
+
+/// UN REFUS QUI SE CONFIRME (une DSN reelle deja partie pour le mois) : sa boite, son titre, sa phrase (celle du refus),
+/// le choix par defaut (`non`), et celui qui refait le meme geste, la case `cle` de sa charge vraie (`oui`). Il se
+/// porte a part du refus (`confirmer`). En ligne de commande, on rappelle la route avec cette case vraie.
+#[derive(Debug, Serialize)]
+pub(crate) struct ConfirmerLeGeste {
+    pub(crate) titre: &'static str,
+    pub(crate) non: &'static str,
+    pub(crate) oui: &'static str,
+    pub(crate) cle: &'static str,
+}
+
+/// CE QU'UN ECRAN ATTEND (le compte rendu d'un test) : la route qui va le chercher et sa charge, et quand ; la page
+/// l'appelle dans `relire_ms`, puis relit l'ecran, qui dit s'il attend encore. En ligne de commande, on l'appelle de meme.
+#[derive(Debug, Serialize)]
+pub(crate) struct AttenteDeLEcran<C> {
+    pub(crate) route: Route,
+    pub(crate) charge: C,
+    pub(crate) relire_ms: u64,
 }
 
 /// UN ECRAN QU'UNE ROUTE REND : ce qu'il dit en tete (`encarts`), ses gestes de l'ecran entier, ses rangs dans l'ordre ou il les montre, ses cases
@@ -111,6 +136,9 @@ pub(crate) struct EcranRendu<C, K = CaseDeFiche, V = SansCharge, X = SansCharge>
     /// appelee avec sa charge et ce que disent ses cases, chacune sous sa cle, le rend de nouveau, et la page le repose.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub(crate) se_relit_a_chaque_case: bool,
+    /// CE QU'IL ATTEND (`AttenteDeLEcran`) ; rien : il n'attend rien.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) attendre: Option<AttenteDeLEcran<C>>,
 }
 
 /// UN ECRAN QUI S'OUVRE EN BOITE (`catalogue::Ecran::Boite` : les pieces d'un carre) : son titre, le mot qui la referme, et
@@ -172,6 +200,7 @@ impl<C, K, V, X> EcranRendu<C, K, V, X> {
             en_se_montrant: None,
             enregistrer: None,
             se_relit_a_chaque_case: false,
+            attendre: None,
         }
     }
 }

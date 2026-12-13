@@ -407,6 +407,8 @@ pub(crate) struct ApercuDsn {
     #[serde(serialize_with = "socle::fichiers::ecrire_chemin")]
     pub(crate) fichier: std::path::PathBuf,
     pub(crate) nom: String,
+    /// Ce qui se montre (la description, les ordres, le recapitulatif) est dans l'ecran de la boite (`ce_qu_elle_declare`).
+    #[serde(skip)]
     pub(crate) description: String,
     pub(crate) mois: Mois,
     /// Le mode que le fichier dit (S10.G00.00.005).
@@ -427,17 +429,86 @@ pub(crate) struct ApercuDsn {
     pub(crate) lignes: usize,
     pub(crate) pas_versements: usize,
     pub(crate) pas_bareme: usize,
+    #[serde(skip)]
     pub(crate) ordres_phrase: &'static str,
+    #[serde(skip)]
     pub(crate) ordres_titre: String,
     /// Les colonnes du tableau des ordres, un ordre par rangee.
+    #[serde(skip)]
     pub(crate) ordres_colonnes: Vec<socle::ecran::ColonneRendue>,
+    #[serde(skip)]
     pub(crate) ordres: Vec<declarations::ordres_paiement::OrdreEnClair>,
+    #[serde(skip)]
     pub(crate) ordres_erreur: Option<&'static str>,
+    #[serde(skip)]
     pub(crate) couleur_ordres: &'static str,
     pub(crate) deja_depose: Option<envois::ligne::Ligne>,
     pub(crate) remplacement: Option<RemplacementDuFichier>,
+    #[serde(skip)]
     pub(crate) recapitulatif: Option<Recapitulatif>,
     pub(crate) repetition: etats::Repetition,
+}
+
+/// Ce qu'une DSN declare, tel que la boite du depot le montre : ses encarts, ses tableaux, et les contrats de la paie
+/// absents du fichier, chacun un rang.
+pub(crate) struct CeQuElleDeclare<C, V, X> {
+    pub(crate) encarts: Vec<crate::Encart>,
+    pub(crate) tableaux: Vec<socle::ecran::TableauRendu>,
+    pub(crate) rangs: Vec<crate::ecran::RangDeLEcran<C, V, X>>,
+}
+
+impl ApercuDsn {
+    /// CE QU'ELLE DECLARE, A L'ECRAN : sa description ; le recapitulatif, contrat par contrat (un nombre a la francaise,
+    /// une correction signee d'un vrai moins : « −184 h » s'ajoute a ce qui a deja ete declare ; les ecarts d'un contrat a
+    /// la paie, sous lui), compare aux contrats saisis (son encart, et chaque contrat absent du fichier) ; puis ses ordres
+    /// de telepaiement (son encart, et ce que chaque organisme prelevera, son credit sous lui).
+    pub(crate) fn ce_qu_elle_declare<C, V, X>(&self) -> CeQuElleDeclare<C, V, X> {
+        use socle::ecran::{EtatDEcran, RangeeRendue, SorteDeRangee, TableauRendu};
+        let signe = |s: String| match s.strip_prefix('-') {
+            Some(r) => format!("−{}", r),
+            None => s,
+        };
+        let mut encarts = vec![crate::Encart::de(EtatDEcran::Information, "", self.description.clone())];
+        let (mut tableaux, mut rangs) = (Vec::new(), Vec::new());
+        match &self.recapitulatif {
+            Some(Recapitulatif::Lu(r)) => {
+                encarts.push(crate::Encart { couleur: r.couleur, titre: r.titre.clone(), phrase: r.phrase.clone() });
+                let vides = r.colonnes.len().saturating_sub(2);
+                let mut rangees = Vec::new();
+                for s in &r.salaries {
+                    let nom = [s.identite.nom.as_deref(), s.identite.prenoms.as_deref()].into_iter().flatten().collect::<Vec<_>>().join(" ");
+                    for (i, c) in s.contrats.iter().enumerate() {
+                        let brut = match (c.remunere, c.brut) {
+                            (true, Some(b)) => signe(socle::texte::euros(b)),
+                            _ => "—".to_string(),
+                        };
+                        let cellules = vec![(i == 0).then(|| nom.clone()), Some(c.numero.to_string()), Some(c.dates_dit.clone()), c.emploi.clone(), Some(c.activite_dit.clone()), Some(brut), Some(c.fin_dit.clone())];
+                        rangees.push(RangeeRendue::de(SorteDeRangee::Ligne, cellules));
+                        if let Some(p) = c.pastille_ecarts.as_ref().filter(|_| !c.ecarts.is_empty()) {
+                            let dit = format!("{} : {}", p.mots, c.ecarts.join(" ; "));
+                            rangees.push(RangeeRendue::de(SorteDeRangee::Detail, std::iter::once(None).chain(std::iter::once(Some(dit))).chain(std::iter::repeat_n(None, vides)).collect()).en_etat(p));
+                        }
+                    }
+                }
+                tableaux.push(TableauRendu::de(r.colonnes.clone(), rangees));
+                rangs.extend(r.absents.iter().map(|a| crate::ecran::RangDeLEcran { pastille: Some(a.pastille.clone()), ..crate::ecran::RangDeLEcran::dit(a.dit.clone(), Vec::new()) }));
+            }
+            Some(Recapitulatif::Illisible { titre, erreur }) => encarts.push(crate::Encart::de(EtatDEcran::Attention, *titre, erreur.clone())),
+            None => {}
+        }
+        encarts.push(crate::Encart { couleur: self.couleur_ordres, titre: self.ordres_titre.clone(), phrase: self.ordres_erreur.unwrap_or(self.ordres_phrase).to_string() });
+        if !self.ordres.is_empty() {
+            let mut rangees = Vec::new();
+            for o in &self.ordres {
+                rangees.push(RangeeRendue::de(SorteDeRangee::Ligne, vec![Some(o.organisme.clone()), Some(o.objet.clone()), Some(socle::texte::euros(o.montant)), Some(o.quand_dit.clone())]));
+                if let Some(c) = &o.credit {
+                    rangees.push(RangeeRendue::de(SorteDeRangee::Detail, vec![None, Some(format!("{} {}", c.titre, c.que_faire)), None, None]));
+                }
+            }
+            tableaux.push(TableauRendu::de(self.ordres_colonnes.clone(), rangees));
+        }
+        CeQuElleDeclare { encarts, tableaux, rangs }
+    }
 }
 
 /// La description du fichier en une phrase : son nom, son type, son ordre, sa fraction, sa constitution, ses salaries,

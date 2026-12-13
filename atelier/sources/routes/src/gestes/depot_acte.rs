@@ -57,19 +57,18 @@ fn avec_etat<T: serde::Serialize + Clone + Send + Sync + 'static>(classe: Classe
     Echec { a_part: Some(socle::echec::APart::forme(Etat { etat: etat.clone() })), ..erreur(classe, message) }
 }
 
-/// LE REFUS D'UNE DSN REELLE DEJA PARTIE POUR LE MOIS (`DsnDejaDeposee`) : l'etat du mois, et la boite qui le dit (son
+/// LE REFUS D'UNE DSN REELLE DEJA PARTIE POUR LE MOIS (`DsnDejaDeposee`) : l'etat du mois, et ce qui le confirme (son
 /// titre ; ne pas renvoyer, le choix par defaut ; renvoyer quand meme, qui repart avec `forcer`).
 #[track_caller]
 fn dsn_deja_partie(message: impl Into<String>, etat: &compagnie::etat_dsn::EtatDsn) -> Echec {
-    /// Ce que le refus porte a part : l'etat du mois et les mots de sa boite.
+    /// Ce que le refus porte a part : l'etat du mois et ce qui le confirme.
     #[derive(serde::Serialize)]
     struct DsnDejaPartie {
         etat: compagnie::etat_dsn::EtatDsn,
-        titre: &'static str,
-        ne_pas_renvoyer: &'static str,
-        renvoyer: &'static str,
+        confirmer: crate::ecran::ConfirmerLeGeste,
     }
-    let a_part = DsnDejaPartie { etat: etat.clone(), titre: "DSN déjà partie", ne_pas_renvoyer: "Ne pas renvoyer", renvoyer: "Renvoyer quand même" };
+    let confirmer = crate::ecran::ConfirmerLeGeste { titre: "DSN déjà partie", non: "Ne pas renvoyer", oui: "Renvoyer quand même", cle: crate::declaration::cle!(crate::depots::ChargeDeposer, forcer) };
+    let a_part = DsnDejaPartie { etat: etat.clone(), confirmer };
     Echec { a_part: Some(socle::echec::APart::forme(a_part)), ..erreur(Classe::DsnDejaDeposee, message) }
 }
 

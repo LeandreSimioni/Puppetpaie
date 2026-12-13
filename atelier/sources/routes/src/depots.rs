@@ -50,9 +50,6 @@ const SIGNALEMENT: Legende = dit("Signalement", "un signalement écrit, tel que 
 const DPAE_DE_L_EXEMPLE: &str = r#"{"quoi":"dpae","mois":"2026-11"}"#;
 const ILLISIBLE_FICHIER: Refus = Refus { classe: Classe::FichierAbsent, corriger: "le signalement : le fichier que sa route a rendu" };
 
-/// Ou ces routes se voient a l'ecran (une place par module).
-const ECRAN: Ecran = Ecran::Dessine(Place::Paie);
-
 /// Les routes de ce module, et leurs fiches.
 pub const ROUTES: &[Fiche] = &[
     Fiche {
@@ -60,12 +57,12 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Écrire ou reprendre la DSN ou la DPAE du mois ; dire ce qu'elle déclare.",
         charge: &Designation::CHARGE,
         exemple: DPAE_DE_L_EXEMPLE,
-        rend: "ce qu'elle déclare (description, tableau : les embauches d'une DPAE, chacune sa trace d'envoi en pastille ; ou salariés, recapitulatif avec ses colonnes, son titre et sa phrase, ou son titre et son erreur s'il ne se lit pas, ordres avec ordres_colonnes et ordres_phrase), deja_depose, repetition (où en est son test, titre et phrase de l'encart), encarts (titre, phrase, couleur), phrase, avertissements, informations, demande (du mot de passe, avant le dépôt réel) ; les dépôts ouverts maintenant, gestes, chacun un geste de deposer (route, charge, libellé, rang, cases, phrases, demande du mot de passe), le principal par son rang (le test, ou le réel une fois le test conforme), annuler (le mot qui referme la boîte), sans_test (le réel sans test, avec son motif), et reel_ferme (pourquoi le réel n'est pas ouvert)",
+        rend: "le fichier (mode, mois, deja_depose, repetition : où en est son test), phrase, demande (du mot de passe, avant le dépôt réel) ; la boîte : titre (la déclaration et son mois), fermer, encarts (ce qu'elle déclare, ce que l'écriture a dit, ce qui est à savoir avant de la déposer, où en est son test, pourquoi le réel n'est pas ouvert), tableaux (le récapitulatif contrat par contrat et les ordres de télépaiement d'une DSN, les embauches d'une DPAE), rangs (les contrats de la paie absents du fichier ; ce que le certificat dit de chaque personne), gestes (les dépôts ouverts maintenant, chacun un geste de deposer : le principal par son rang, le test, ou le réel une fois le test conforme ; le réel sans test, avec son motif), attendre (un test qui attend son compte rendu : bilan-repetition, sa charge, dans relire_ms ; puis relire)",
         refus: &[ILLISIBLE_FICHIER, MANQUE, OPERATION, CASE_EXIGEE],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
         phrase: 300,
-        ecran: ECRAN,
+        ecran: Ecran::Boite(Place::Paie),
     },
     Fiche {
         route: Route::Deposer,
@@ -76,7 +73,7 @@ pub const ROUTES: &[Fiche] = &[
         refus: &[
             Refus { classe: Classe::PreuveInsuffisante, corriger: "le mot de passe du logiciel, tapé par un humain ; rien n'est parti" },
             Refus { classe: Classe::RepetitionManquante, corriger: "déposer d'abord ce fichier en test" },
-            Refus { classe: Classe::DsnDejaDeposee, corriger: "rien, ou renvoyer avec forcer si l'annule-et-remplace est voulu ; a_part : etat, titre, ne_pas_renvoyer, renvoyer" },
+            Refus { classe: Classe::DsnDejaDeposee, corriger: "rien, ou renvoyer avec forcer si l'annule-et-remplace est voulu ; a_part : etat, confirmer (titre, non, oui, la case cle)" },
             ILLISIBLE_FICHIER,
             OPERATION,
             CASE_EXIGEE,
@@ -97,7 +94,8 @@ pub const ROUTES: &[Fiche] = &[
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
         phrase: 80,
-        ecran: ECRAN,
+        // Le bandeau la suit après un dépôt réel parti en fond (`envois_en_fond::a_suivre`).
+        ecran: Ecran::SansEcran,
     },
     Fiche {
         route: Route::BilanRepetition,
@@ -109,7 +107,8 @@ pub const ROUTES: &[Fiche] = &[
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
         phrase: 500,
-        ecran: ECRAN,
+        // La boîte du dépôt l'appelle quand elle attend le compte rendu du test (`attendre`).
+        ecran: Ecran::SansEcran,
     },
 ];
 
@@ -214,7 +213,7 @@ charge! {
         #[serde(skip_serializing_if = "Option::is_none")]
         mode: Option<Mode> = dit("Test ou réel", "le réel demande le mot de passe du logiciel, tapé par un humain au moment de l'acte"),
         #[serde(skip_serializing_if = "Option::is_none")]
-        forcer: Option<bool> = dit("Annule et remplace", "vrai : l'annule-et-remplace d'une DSN déjà déposée, après l'avertissement").avancee(),
+        pub(crate) forcer: Option<bool> = dit("Annule et remplace", "vrai : l'annule-et-remplace d'une DSN déjà déposée, après l'avertissement").avancee(),
         #[serde(skip_serializing_if = "Option::is_none")]
         contournement: Option<String> = dit("Motif d'un dépôt réel sans test", "le motif écrit d'un dépôt réel sans test").avancee().longue(),
     }
@@ -310,29 +309,75 @@ pub(crate) fn geste_dpae(mois: Option<Mois>) -> String {
 }
 
 /// CE QUE LA BOITE DU DEPOT DIT, autour de ce que le fichier declare (`A`, l'apercu d'une DSN ou d'une DPAE) : sa
-/// phrase, son titre, la demande du mot de passe du depot reel, ses encarts, et les phrases pour `moteur route --texte`.
+/// phrase, la demande du mot de passe du depot reel, les phrases pour `moteur route --texte`, et la boite telle qu'elle
+/// se montre (`boite_du_depot`).
 #[derive(Debug, Serialize)]
 pub(crate) struct Dit<A> {
     phrase: Phrase,
-    titre: &'static str,
-    /// Le bouton qui ferme la boite sans rien deposer.
-    annuler: &'static str,
     #[serde(skip_serializing_if = "Option::is_none")]
     demande: Option<compagnie::demande::DemandeDuMotDePasse>,
-    encarts: Vec<Encart>,
     phrases: Vec<Phrase>,
-    avertissements: Vec<crate::mois::AvisVu>,
-    informations: Vec<crate::mois::AvisVu>,
-    /// Les depots ouverts maintenant (`depots_ouverts`) : les gestes de la boite, le principal par son rang ; le reel
-    /// sans test, a part.
-    gestes: Vec<GesteDuDepot>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    sans_test: Option<GesteDuDepot>,
-    /// Pourquoi le reel n'est pas ouvert, quand il ne l'est pas pour un fichier code reel.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    reel_ferme: Option<Phrase>,
     #[serde(flatten)]
     apercu: A,
+    #[serde(flatten)]
+    boite: crate::ecran::EcranEnBoite<EcranDuDepot>,
+}
+
+/// L'ECRAN DE LA BOITE DU DEPOT : ses gestes sont ceux de `deposer` ; ce qu'il attend (le compte rendu du test) se
+/// cherche par `bilan-repetition`, sur la designation.
+pub(crate) type EcranDuDepot = crate::ecran::EcranRendu<ChargeDuDepot, droit::fiche::CaseDeFiche, crate::imprevus::ValeursDeDepart, crate::imprevus::ChoixDesCases>;
+
+/// La charge d'un geste de la boite du depot, ou de ce qu'elle attend.
+#[derive(Debug, Clone, Serialize)]
+#[serde(untagged)]
+pub(crate) enum ChargeDuDepot {
+    Deposer(ChargeDeposer),
+    Designation(Designation),
+}
+
+/// LA BOITE DU DEPOT, telle qu'elle se montre : son titre (la declaration et son mois), ce que le fichier declare (ses
+/// encarts, ses tableaux, ses rangs), ce que l'ecriture a dit (avertissements, puis informations), les encarts du depot,
+/// ou en est son test (et, revenu conforme d'une DPAE, ce que le certificat dit de chaque personne) ; les depots ouverts
+/// (`depots_ouverts`, le reel sans test en dernier) et pourquoi le reel ne l'est pas. Un test qui attend son compte
+/// rendu le fait chercher (`attendre`, `bilan-repetition`) tant que son suivi n'a pas passe son delai.
+#[allow(clippy::too_many_arguments)]
+fn boite_du_depot(
+    titre: String,
+    declare: crate::apercu_dsn::CeQuElleDeclare<ChargeDuDepot, crate::imprevus::ValeursDeDepart, crate::imprevus::ChoixDesCases>,
+    avis: (&[crate::mois::AvisVu], &[crate::mois::AvisVu]),
+    encarts_du_depot: Vec<Encart>,
+    repetition: &Repetition,
+    depots: (Vec<GesteDuDepot>, Option<GesteDuDepot>, Option<Phrase>),
+    attendre: Option<crate::ecran::AttenteDeLEcran<ChargeDuDepot>>,
+) -> crate::ecran::EcranEnBoite<EcranDuDepot> {
+    use socle::ecran::EtatDEcran;
+    let crate::apercu_dsn::CeQuElleDeclare { mut encarts, tableaux, mut rangs } = declare;
+    encarts.extend(avis.0.iter().map(|a| Encart::de(EtatDEcran::Attention, "", a.texte())));
+    encarts.extend(avis.1.iter().map(|a| Encart::de(EtatDEcran::Information, "", a.texte())));
+    encarts.extend(encarts_du_depot);
+    // Sa couleur, telle que le test la dit (`etats::repetition`).
+    let etat = match repetition.couleur.as_str() {
+        "vert" => EtatDEcran::Fait,
+        "orange" => EtatDEcran::AFaire,
+        "rouge" => EtatDEcran::Refuse,
+        _ => EtatDEcran::Information,
+    };
+    encarts.push(Encart::de(etat, repetition.titre.clone(), repetition.phrase.to_string()));
+    if let Some(l) = repetition.test_conforme() {
+        for x in l.retours_organisme().iter().filter_map(|r| r.dpae.as_ref()).flatten() {
+            let nom = [x.nom.as_deref(), x.prenom.as_deref()].into_iter().flatten().collect::<Vec<_>>().join(" ");
+            rangs.push(crate::ecran::RangDeLEcran { pastille: x.pastille.clone(), ..crate::ecran::RangDeLEcran::dit(nom, Vec::new()) }.dans(&repetition.titre));
+        }
+    }
+    let (gestes, sans_test, reel_ferme) = depots;
+    encarts.extend(reel_ferme.map(|p| Encart::de(EtatDEcran::Information, "", p.to_string())));
+    let gestes = gestes.into_iter().chain(sans_test).map(|g| g.parmi(ChargeDuDepot::Deposer, |v| v, |x| x)).collect();
+    crate::ecran::EcranEnBoite {
+        titre,
+        fermer: "Annuler",
+        se_ferme_apres_un_geste: false,
+        ecran: crate::ecran::EcranRendu { encarts, gestes, rangs, tableaux, attendre, ..crate::ecran::EcranRendu::vide() },
+    }
 }
 
 /// La reponse de `depot-apercu` : ce que la DSN ou la DPAE designee declare.
@@ -396,6 +441,11 @@ enum SuiviDuRetour {
 }
 
 impl AttenteDuRetour {
+    /// Dans combien de temps le retour se cherche encore ; rien : il ne s'attend plus.
+    fn relire_ms(&self) -> Option<u64> {
+        self.attente.map(|a| a.relire_ms())
+    }
+
     fn de(fictive: bool, suivi: SuiviDuRetour, tranche: bool, depuis: Option<socle::paris::InstantOuJour>) -> AttenteDuRetour {
         let Some(socle::paris::InstantOuJour::Instant(depuis)) = depuis.filter(|_| !tranche) else { return AttenteDuRetour::default() };
         let (delai_s, relire_ms, relire_fictive_ms) = match suivi {
@@ -446,13 +496,20 @@ impl Dite for BilanDuTest {
     }
 }
 
+/// L'apercu d'une DSN ou d'une DPAE, lu.
+#[derive(Clone, Copy)]
+enum ApercuLu<'a> {
+    Dsn(&'a ApercuDsn),
+    Dpae(&'a ApercuDpae),
+}
+
 /// CE QUE LA BOITE DU DEPOT DIT DU FICHIER, encart par encart, dans l'ordre ou elle les montre : l'annule-et-remplace
 /// qu'il porte, le prelevement a la source sur la grille par defaut (CGI, art. 204 H), les embauches deja declarees, le
 /// fichier deja depose, le fichier code envoi de test.
-fn encarts_du_depot(apercu: &DepotApercu) -> Vec<Encart> {
+fn encarts_du_depot(apercu: ApercuLu<'_>) -> Vec<Encart> {
     let mut e = Vec::new();
     let (deja_depose, mode) = match apercu {
-        DepotApercu::Dsn(Dit { apercu: a, .. }) => {
+        ApercuLu::Dsn(a) => {
             if let Some(remplace) = &a.remplace {
                 e.push(Encart::de(socle::ecran::EtatDEcran::Information, "Annule et remplace", format!("Ce fichier remplace la déclaration {}.", remplace)));
             }
@@ -479,7 +536,7 @@ fn encarts_du_depot(apercu: &DepotApercu) -> Vec<Encart> {
             }
             (&a.deja_depose, a.mode)
         }
-        DepotApercu::Dpae(Dit { apercu: a, .. }) => {
+        ApercuLu::Dpae(a) => {
             let deja = a.embauches.iter().filter(|x| x.deja_declaree).count();
             if deja > 0 {
                 e.push(Encart::de(
@@ -1250,6 +1307,8 @@ pub(crate) struct EmbaucheDuFichier {
 /// premiere embauche), ses embauches, s'il est deja depose (`deja_depose` : la ligne du journal) et son test.
 #[derive(Debug, Serialize)]
 pub(crate) struct ApercuDpae {
+    /// Dans l'ecran de la boite du depot.
+    #[serde(skip)]
     pub(crate) description: String,
     #[serde(serialize_with = "socle::fichiers::ecrire_chemin")]
     pub(crate) fichier: PathBuf,
@@ -1263,6 +1322,8 @@ pub(crate) struct ApercuDpae {
     #[serde(skip)]
     pub(crate) embauches: Vec<EmbaucheDuFichier>,
     /// Ses embauches telles que la boite les montre : une rangee chacune, et sa trace d'envoi en pastille.
+    /// Dans l'ecran de la boite du depot.
+    #[serde(skip)]
     pub(crate) tableau: socle::ecran::TableauRendu,
     pub(crate) deja_depose: Option<Ligne>,
     pub(crate) repetition: Repetition,
@@ -1432,7 +1493,26 @@ fn depot_apercu(ctx: &Contexte, d: Designation) -> R<DepotApercu> {
     };
     let (avertissements, informations) = (une_fois(dit.avertissements), une_fois(dit.informations));
     let ecrite = dit.phrase;
-    let mut a = match d.quoi {
+    let fictive = compagnie::installation::est_fictive(&ctx.racine)?;
+    // Une compagnie dont rien ne part le dit dans la boite.
+    let joue = compagnie::bridage::branchement(&ctx.racine)?.joue();
+    // UN TEST QUI ATTEND SON COMPTE RENDU le fait chercher (`bilan-repetition`), tant que son suivi n'a pas passe son delai.
+    let attendre = |r: &Repetition| {
+        let en_test = r.etat == etats::EtatDuTest::EnTest;
+        AttenteDuRetour::de(fictive, SuiviDuRetour::DuTest, !en_test, r.conforme.as_ref().map(Ligne::quand))
+            .relire_ms()
+            .map(|relire_ms| crate::ecran::AttenteDeLEcran { route: Route::BilanRepetition, charge: ChargeDuDepot::Designation(d.clone()), relire_ms })
+    };
+    // Les phrases de ses parties (le remplacement, le recapitulatif, le test), a la suite de la sienne, puis ses encarts,
+    // ses avertissements, et pourquoi le reel n'est pas ouvert.
+    let phrases = |parties: Vec<Option<Phrase>>, encarts: &[Encart], reel_ferme: &Option<Phrase>| {
+        let mut lignes: Vec<Phrase> = parties.into_iter().flatten().filter(|p| !p.est_vide()).collect();
+        lignes.extend(encarts.iter().map(|e| socle::phrase!("{}", e.en_ligne())));
+        lignes.extend(avertissements.iter().map(|x| socle::phrase!("{}", x.texte())));
+        lignes.extend(reel_ferme.clone());
+        lignes
+    };
+    Ok(match d.quoi {
         Quoi::Dsn => {
             let mut a = crate::apercu_dsn::apercu_depot_dsn(ctx, compagnie, &fichier)?;
             poser_les_pastilles(&mut a.deja_depose);
@@ -1443,9 +1523,18 @@ fn depot_apercu(ctx: &Contexte, d: Designation) -> R<DepotApercu> {
                 None => socle::phrase!("{} {} : {}.", a.libelle_nature, socle::texte::de(&a.mois.libelle(Graphie::Accentuee)), socle::ecran::compte(a.salaries, "salarié", "salariés")),
             };
             let demande = crate::coffre::demande_d_un_acte(&ctx.racine, &geste_dsn(a.nature_declaration, a.mois, a.evenement))?;
-            let testee = a.repetition.ouvre_le_reel();
-            let (gestes, sans_test, reel_ferme) = depots_ouverts(&d, a.mode, testee, &demande, false);
-            DepotApercu::Dsn(Dit { phrase, titre: "Déposer la DSN", annuler: "Annuler", demande, encarts: Vec::new(), phrases: Vec::new(), avertissements, informations, gestes, sans_test, reel_ferme, apercu: a })
+            let depots = depots_ouverts(&d, a.mode, a.repetition.ouvre_le_reel(), &demande, false);
+            let mut encarts = encarts_du_depot(ApercuLu::Dsn(&a));
+            encarts.extend(joue.then(crate::ouverture::encart_fictive));
+            let recap = match &a.recapitulatif {
+                Some(crate::apercu_dsn::Recapitulatif::Lu(r)) => Some(socle::phrase!("{}", r.phrase)),
+                _ => None,
+            };
+            let remplacement = a.remplacement.as_ref().and_then(|r| r.etat.phrase.as_ref()).map(|p| socle::phrase!("{}", p));
+            let phrases = phrases(vec![remplacement, recap, Some(a.repetition.phrase.clone())], &encarts, &depots.2);
+            let titre = format!("Déposer la DSN — {}", a.mois.libelle(Graphie::Accentuee));
+            let boite = boite_du_depot(titre, a.ce_qu_elle_declare(), (&avertissements, &informations), encarts, &a.repetition, depots, attendre(&a.repetition));
+            DepotApercu::Dsn(Dit { phrase, demande, phrases, apercu: a, boite })
         }
         Quoi::Dpae => {
             let a = apercu_depot_dpae(ctx, &fichier)?;
@@ -1457,42 +1546,23 @@ fn depot_apercu(ctx: &Contexte, d: Designation) -> R<DepotApercu> {
                 (None, None) => socle::phrase!("DPAE : {}.", embauches),
             };
             let demande = crate::coffre::demande_d_un_acte(&ctx.racine, &geste_dpae(a.mois))?;
-            let testee = a.repetition.ouvre_le_reel();
-            let (gestes, sans_test, reel_ferme) = depots_ouverts(&d, a.mode, testee, &demande, a.embauches.iter().any(|e| e.deja_declaree));
-            DepotApercu::Dpae(Dit { phrase, titre: "Déposer la DPAE", annuler: "Annuler", demande, encarts: Vec::new(), phrases: Vec::new(), avertissements, informations, gestes, sans_test, reel_ferme, apercu: a })
-        }
-    };
-    // Les phrases de ses parties (le remplacement, le recapitulatif, le test), a la suite de la sienne. Celles de ses
-    // parties, de ses encarts et ses avertissements sont encore des textes (#419, le dernier chantier) : chacun entre
-    // dans sa phrase ici.
-    let encarts = encarts_du_depot(&a);
-    let mut lignes: Vec<Phrase> = match &a {
-        DepotApercu::Dsn(Dit { apercu: x, .. }) => {
-            let recap = match &x.recapitulatif {
-                Some(crate::apercu_dsn::Recapitulatif::Lu(r)) => Some(socle::phrase!("{}", r.phrase)),
-                _ => None,
+            let depots = depots_ouverts(&d, a.mode, a.repetition.ouvre_le_reel(), &demande, a.embauches.iter().any(|e| e.deja_declaree));
+            let mut encarts = encarts_du_depot(ApercuLu::Dpae(&a));
+            encarts.extend(joue.then(crate::ouverture::encart_fictive));
+            let phrases = phrases(vec![Some(a.repetition.phrase.clone())], &encarts, &depots.2);
+            let titre = match a.mois {
+                Some(m) => format!("Déposer la DPAE — {}", m.libelle(Graphie::Accentuee)),
+                None => "Déposer la DPAE".to_string(),
             };
-            [x.remplacement.as_ref().and_then(|r| r.etat.phrase.as_ref()).map(|p| socle::phrase!("{}", p)), recap, Some(x.repetition.phrase.clone())].into_iter().flatten().collect()
+            let declare = crate::apercu_dsn::CeQuElleDeclare {
+                encarts: vec![Encart::de(socle::ecran::EtatDEcran::Information, "", a.description.clone())],
+                tableaux: vec![a.tableau.clone()],
+                rangs: Vec::new(),
+            };
+            let boite = boite_du_depot(titre, declare, (&avertissements, &informations), encarts, &a.repetition, depots, attendre(&a.repetition));
+            DepotApercu::Dpae(Dit { phrase, demande, phrases, apercu: a, boite })
         }
-        DepotApercu::Dpae(Dit { apercu: x, .. }) => vec![x.repetition.phrase.clone()],
-    };
-    lignes.retain(|p| !p.est_vide());
-    lignes.extend(encarts.iter().map(|e| socle::phrase!("{}", e.en_ligne())));
-    match &mut a {
-        DepotApercu::Dsn(dit) => {
-            lignes.extend(dit.avertissements.iter().map(|x| socle::phrase!("{}", x.texte())));
-            lignes.extend(dit.reel_ferme.clone());
-            dit.encarts = encarts;
-            dit.phrases = lignes;
-        }
-        DepotApercu::Dpae(dit) => {
-            lignes.extend(dit.avertissements.iter().map(|x| socle::phrase!("{}", x.texte())));
-            lignes.extend(dit.reel_ferme.clone());
-            dit.encarts = encarts;
-            dit.phrases = lignes;
-        }
-    }
-    Ok(a)
+    })
 }
 
 /// Le fichier dont on suit le test : ce qui est parti pour la designation (`partie`), ou le signalement nomme, resolu

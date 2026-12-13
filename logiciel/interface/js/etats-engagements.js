@@ -175,7 +175,7 @@ function boiteAvertissement(a) {
  * grisé, avec le mois où elle a été faite.
  *
  * LES EMBAUCHES COCHÉES SE DÉSIGNENT : le récapitulatif de dépôt habituel
- * (`boiteDepot`) écrit leur DPAE, ou reprend celle qui dit la même chose,
+ * (`depot-apercu`) écrit leur DPAE, ou reprend celle qui dit la même chose,
  * à côté du fichier complet du mois, jamais par-dessus. Écrire n'envoie rien ;
  * le dépôt reste le même geste, avec la même relecture et le même mot de passe. */
 async function boiteDpae(mois) {

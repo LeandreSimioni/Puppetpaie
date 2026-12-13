@@ -28,12 +28,12 @@ function ouvrirGeste(action, mois, sur) {
   if (action.chemin) return ouvrirEtDire(action.chemin, action.dit, true);
   // Un écran qui s'ouvre en boîte : la fiche de sa route le dit (`affichage`), la page le pose ; s'il a écrit, le mois se
   // relit quand il se ferme.
-  if (CATALOGUE[action.route].affichage === "boite") return ouvrirLEcranEnBoite(action, { quandEcrit: rafraichirActions });
+  // Le dépôt du mois qu'on vient de fermer part en test tout seul (`tester`, de l'action).
+  if (CATALOGUE[action.route].affichage === "boite") return ouvrirLEcranEnBoite(action, { quandEcrit: rafraichirActions, tester: !!action.tester });
   const c = action.charge;
   const m = c.mois || mois;
   switch (action.route) {
     case "etat-par-engagement": return boiteDpae(m);
-    case "depot-apercu": return boiteDepot(c, { testerDabord: !!action.tester });
     case "historique-mois": return ouvrirMoisHistorique(m);
     case "contrat-recu": return noterRecu(m, c);
     // La carte du contrat, sur la première case qui manque (`fin.a_saisir`) ; elle s'écrit par `puis`.
@@ -176,208 +176,6 @@ async function rafraichirActions() {
   if (mois && toutEstEcrit()) lireLeMois(mois).then((lu) => calculerApercu(lu.lectures.apercu)).catch((e) => dire(e, "erreur"));
 }
 
-/* ---------------------------------------- le récapitulatif d'un dépôt */
-
-/** CE QUE LA DSN DÉCLARE, contrat par contrat, LU DANS LE FICHIER
- *  (ce que l'utilisateur veut voir et vérifier : que tous les contrats sont dans la DSN). Comparé aux contrats
- *  saisis du mois : un contrat absent du fichier, ou que l'engagement dit
- *  autrement, se dit en tête. */
-function recapitulatifDsn(r) {
-  if (!r) return "";
-  if (r.erreur) return `<div class="encart attention"><b>${echapper(r.titre)}</b>
-    ${echapper(r.erreur)}</div>`;
-  // Un nombre du fichier, à la française ; une correction le signe d'un vrai
-  // moins (« −184 h » : ce qui s'ajoute à ce qui a déjà été déclaré).
-  const signe = (x) => String(x).replace(/^-/, "−");
-  const lignes = r.salaries.map((s) => s.contrats.map((c, i) => `
-    <tr class="${c.ecarts.length ? "ecart" : ""}${c.correction ? " correction" : ""}">
-      <td>${i === 0 ? `<b>${echapper(s.nom)}</b> ${echapper(s.prenoms)}` : ""}</td>
-      <td>${echapper(c.numero)}</td>
-      <td class="dates">${echapper(c.dates_dit)}</td>
-      <td>${echapper(c.emploi)}</td>
-      <td class="num">${echapper(c.activite_dit)}</td>
-      <td class="num">${c.remunere && c.brut != null ? echapper(signe(euros(c.brut))) : "—"}</td>
-      <td class="fin">${echapper(c.fin_dit)}</td>
-    </tr>
-    ${c.ecarts.length ? `<tr class="ecart"><td></td><td colspan="6">
-      ${pastilleDeLEtat(c.pastille_ecarts)}</td></tr>` : ""}`).join("")).join("");
-  return `
-    <div class="encart ${ENCART_DE_COULEUR[r.couleur]}">
-      <b>${echapper(r.titre)}</b> ${echapper(r.phrase)}
-    </div>
-    ${r.absents.length ? `<ul class="absents">${r.absents.map((x) =>
-      `<li>${pastilleDeLEtat(x.pastille)} ${echapper(x.dit)}</li>`).join("")}</ul>` : ""}
-    <table class="recap-dsn">
-      <tr>${enTetes(r.colonnes, "num")}</tr>
-      ${lignes}
-    </table>`;
-}
-
-/** Les en-têtes d'un tableau que la route décrit (`colonnes`, ses `ColonneRendue`) ; `droite` : la classe d'une colonne
- *  de nombres dans ce tableau. */
-function enTetes(colonnes, droite) {
-  return colonnes.map((c) => `<th${c.a_droite ? ` class="${droite}"` : ""}>${echapper(c.libelle)}</th>`).join("");
-}
-
-function corpsDsn(a) {
-  const v = a.ordres;
-  return `
-    <p class="discret">${echapper(a.description)}</p>
-    ${recapitulatifDsn(a.recapitulatif)}
-    <details class="replie">
-      <summary>${echapper(a.ordres_titre)}</summary>
-      <div class="encart ${ENCART_DE_COULEUR[a.couleur_ordres]}">
-      ${a.ordres_erreur ? `<p><b>${echapper(a.ordres_erreur)}</b></p>` : ""}
-      ${v.length
-        ? `<table class="ordres">
-             <tr>${enTetes(a.ordres_colonnes, "nombre")}</tr>
-             ${v.map((x) => `<tr>
-               <td><b>${echapper(x.organisme)}</b></td>
-               <td>${echapper(x.objet)}</td>
-               <td class="nombre"><b>${echapper(euros(x.montant))}</b></td>
-               <td title="${echapper(x.source)}">${echapper(x.quand)}</td></tr>
-             ${x.credit ? `<tr class="credit"><td></td><td colspan="3">
-               <div class="encart" title="${echapper(x.credit.source)}">
-               <b>${echapper(x.credit.titre)}</b>
-               ${echapper(x.credit.que_faire)}</div></td></tr>` : ""}`).join("")}
-           </table>` : ""}
-      ${echapper(a.ordres_phrase)}
-      </div>
-    </details>`;
-}
-
-function corpsDpae(a) {
-  return `
-    <p class="discret">${echapper(a.description)}</p>
-    ${dessinerUnTableau(a.tableau)}`;
-}
-
-/** LA DÉCLARATION SE DÉSIGNE, ELLE NE SE NOMME PAS PAR SON FICHIER : `charge`
- *  est ce que le moteur rend pour elle (`{quoi, mois, etablissement?,
- *  engagements?}`, ou le signalement écrit). Le moteur l'écrit ou la reprend
- *  (`depot-apercu`), et ce qu'il en dit se lit sous la barre. */
-async function boiteDepot(charge, { testerDabord = false } = {}) {
-  const quoi = charge.quoi;
-  let a;
-  try {
-    a = await api("depot-apercu", charge);
-  } catch (e) { dire(e, "erreur"); return; }
-  const dit = [a.phrase, ...a.avertissements, ...a.informations].filter(Boolean);
-  if (dit.length) direLesAvis(dit);
-  rafraichirActions();
-
-  ouvrirBoite(`
-    <h3>${echapper(a.titre)}</h3>
-    ${moisEnGros(a.mois)}
-    ${quoi === "dsn" ? corpsDsn(a) : corpsDpae(a)}
-    ${encarts(a.encarts)}
-    <div id="d-bilan">${encartRepetition(a.repetition)}</div>
-    ${noteFictive()}
-    <div id="d-depots"></div>`);
-
-  // LES DÉPÔTS QUE LA ROUTE OUVRE (`gestes`, le principal par son rang ; `sans_test`), et pourquoi le réel ne l'est
-  // pas (`reel_ferme`) : chacun un geste de `deposer`, qui demande lui-même le mot de passe du réel (`faireLeGeste`).
-  // Un geste qui ouvre une boîte (le renvoi, le réel sans test) l'ouvre par-dessus celle-ci.
-  const poserLesDepots = (x) => {
-    const el = document.getElementById("d-depots");
-    if (!el) return;
-    const gestes = [...x.gestes, ...(x.sans_test ? [x.sans_test] : [])];
-    el.innerHTML = `
-      <div class="actions">
-        <button class="secondaire" onclick="fermerBoite()">${echapper(x.annuler)}</button>
-        ${boutonsDesGestes(gestes, (g) => g !== x.sans_test)}
-      </div>
-      ${x.reel_ferme ? `<p class="discret">${echapper(x.reel_ferme)}</p>` : ""}
-      ${x.sans_test ? `<p class="discret">${boutonsDesGestes(gestes, (g) => g === x.sans_test)}</p>` : ""}`;
-    brancherLesGestes(el, gestes, enteteDuDepot, apresLeDepot);
-  };
-  // Le refus d'un réel déjà parti pour ce mois ouvre son avertissement ; le renvoi, voulu, repart avec `forcer` (le
-  // mot de passe se redemande).
-  const enteteDuDepot = {
-    pardessus: true,
-    refus: (e, g) => {
-      if (!e.detail || e.detail.classe !== "DsnDejaDeposee") return false;
-      boiteRenvoiDsn(e.message, e.detail.a_part, () => faireLeGeste({ ...g, charge: { ...g.charge, forcer: true } }, enteteDuDepot, apresLeDepot));
-      return true;
-    },
-  };
-  const apresLeDepot = async (r) => {
-    if (r.mode === "test") {
-      // LE TEST GARDE LA BOÎTE OUVERTE : on attend son compte rendu, et le réel s'ouvre ici même, sans avoir à revenir.
-      dire(r.phrase, "envoye");
-      rafraichirActions();
-      await attendreBilan();
-      return;
-    }
-    fermerBoite();
-    dire(r.phrase, "envoye");
-    await rafraichirActions();
-    suivreDepot(quoi, r.flux, r.mois);
-  };
-  // LE COMPTE RENDU DU TEST, ATTENDU DANS LA BOÎTE, tant que la route le dit (`apres` : attendre, relu dans
-  // `relire_ms`) : elle cesse de le dire quand le délai de son suivi est passé (chaque relecture relève les retours chez
-  // l'organisme : rien ne tourne sans fin), et le relevé ordinaire rangera le compte rendu. Arrivé, la boîte relit les
-  // dépôts que la route ouvre (conforme : le réel ; refusé : toujours le test).
-  // La boîte peut se fermer pendant l'attente : l'écoute continue, et le dit
-  // en bas de page quand le compte rendu arrive (« après un test aussi »).
-  // `el` est CETTE boîte : une autre ouverte entre-temps n'est pas touchée.
-  const attendreBilan = async () => {
-    const el = document.getElementById("d-bilan");
-    const ici = () => el && el.isConnected;
-    const ecrire = (html) => { if (ici()) el.innerHTML = html; };
-    // Seul le bilan du test (le certificat, ou le bilan d'anomalies) ouvre le
-    // réel ou le ferme ; l'accusé d'enregistrement dit « envoi reçu », pas
-    // « conforme » (le moteur refuse le réel sans lui, DSN comme DPAE).
-    suiviRepris("bilan-repetition");
-    for (;;) {
-      let r;
-      try {
-        r = await api("bilan-repetition", charge);
-        suiviRepris("bilan-repetition");
-      } catch (e) { direLeRefusDuSuivi("bilan-repetition", e); return; }
-      if (r.etat === "testee" || r.etat === "test_refuse") {
-        ecrire(encartRepetition(r));
-        if (!ici()) dire(`${r.titre} · ${r.phrase}`, r.couleur);
-        else {
-          try { poserLesDepots(await api("depot-apercu", charge)); } catch (e) { dire(e, "erreur"); }
-        }
-        rafraichirActions();
-        return;
-      }
-      ecrire(encartRepetition(r) + phrasesDuReleve(r.a_dire).map((p) => `<p class="discret">${echapper(p)}</p>`).join(""));
-      if (r.apres !== "attendre") return;
-      await new Promise((ok) => setTimeout(ok, r.relire_ms));
-    }
-  };
-
-  poserLesDepots(a);
-  // Un test déjà fait pour ce contenu qui attend encore son compte rendu : on l'attend ici.
-  const rep = a.repetition;
-  if (rep && rep.etat === "en_test") attendreBilan();
-  // LE MOIS QU'ON VIENT DE FERMER PART EN TEST TOUT SEUL (l'action le dit, `tester`) :
-  // « on produit la DSN de test complète et on attend le retour du test,
-  // ensuite on propose d'envoyer la DSN réelle ». Un test n'engage rien.
-  // Seul un test part ainsi : le principal que la route rend (son rang), quand c'en est un (jamais le réel).
-  else if (testerDabord) {
-    const principal = a.gestes.find((g) => g.rang === "principal");
-    if (principal && principal.charge.mode === "test") await faireLeGeste(principal, enteteDuDepot, apresLeDepot);
-  }
-}
-
-/** UNE DSN RÉELLE DÉJÀ PARTIE POUR CE MOIS (le refus `DsnDejaDeposee` de `deposer`, sa phrase, et sa boîte à part,
- *  `boite` : son titre, ne pas renvoyer, renvoyer quand même) : « on attend le retour, et si vraiment on y tient, après
- *  un avertissement, on peut renvoyer ». Ne pas renvoyer est le choix par défaut. */
-function boiteRenvoiDsn(phrase, boite, renvoyer) {
-  ouvrirBoite(`
-    <h3>${echapper(boite.titre)}</h3>
-    ${encart({ couleur: "orange", phrase })}
-    <div class="actions">
-      <button class="primaire" onclick="fermerBoite()">${echapper(boite.ne_pas_renvoyer)}</button>
-      <button class="secondaire envoi" id="d-renvoyer">${echapper(boite.renvoyer)}</button>
-    </div>`);
-  document.getElementById("d-renvoyer").onclick = () => { fermerBoite(); renvoyer(); };
-}
-
 /** L'ÉCOUTE DES RETOURS, JUSTE APRÈS UN DÉPÔT RÉEL, sans attendre la veille : tant que la route le dit (`apres` :
  *  attendre, relue dans `relire_ms`) ; l'écran se repeint dès que le dépôt est tranché. */
 async function suivreDepot(quoi, flux, mois) {
@@ -404,24 +202,6 @@ async function suivreDepot(quoi, flux, mois) {
 /** Ce que le relevé d'un suivi a à dire (`a_dire` du moteur) : ses incidents, puis ce qu'il reste à faire. */
 function phrasesDuReleve(aDire) {
   return [...aDire.incidents, ...aDire.a_faire, ...aDire.conduites];
-}
-
-/** Ce que le certificat de conformité (nature 41) dit de chaque personne. */
-function certificatParPersonne(ligne) {
-  // Le test conforme (`conforme`, sa ligne du journal) ; seul un certificat de conformité nomme des personnes (`dpae`).
-  if (!ligne) return "";
-  const dpae = ligne.retours.filter((x) => x.dpae).flatMap((x) => x.dpae);
-  if (!dpae.length) return "";
-  return `<ul class="liste-certificat">${dpae.map((x) => `
-    <li>${echapper([x.nom, x.prenom].filter(Boolean).join(" "))} :
-      ${pastilleDeLEtat(x.pastille)}</li>`).join("")}</ul>`;
-}
-
-/** Où en est le test de CE contenu, tel que le moteur le dit (`titre`, `phrase`, `couleur` de la répétition). */
-function encartRepetition(r) {
-  if (!r) return "";
-  return `<div class="encart ${ENCART_DE_COULEUR[r.couleur]}"><b>${echapper(r.titre)}</b>
-    ${echapper(r.phrase)}${r.etat === "testee" ? certificatParPersonne(r.conforme) : ""}</div>`;
 }
 
 /** OÙ EN EST LE MOIS, sous lui, tel que `etat-du-mois` le rend : son dernier fait (`ou_en_est.dernier`, un encart dans

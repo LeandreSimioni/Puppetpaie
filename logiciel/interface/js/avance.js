@@ -1949,6 +1949,26 @@ async function lireLesPieces(lire) {
 /** `bouton` : celui du geste, éteint le temps de la réponse quand le geste part sans boîte. `apres` reçoit la réponse.
  *  Un geste dont la route engage (sa fiche : `acte`) est un envoi pour la boîte du mot de passe (`envoi`) ; le bouton de
  *  sa boîte a la forme que lui donne la route (`classeDuGeste`), en bouton principal. */
+/** LA QUESTION D'UN REFUS QUI SE CONFIRME (`confirmer` : titre, non, oui) : sa phrase, et ses deux réponses ; rend vrai
+ *  pour « oui ». */
+async function confirmerLeRefus(e, confirmer) {
+  const rendre = mettreDeCote();
+  const oui = await new Promise((resoudre) => {
+    let repondu = false;
+    const repondre = (v) => { if (!repondu) { repondu = true; resoudre(v); } };
+    ouvrirBoite(`<h3>${echapper(confirmer.titre)}</h3>
+      <div class="encart attention">${htmlDuRefus(e)}</div>
+      <div class="actions">
+        <button class="secondaire" data-non>${echapper(confirmer.non)}</button>
+        <button class="primaire" data-oui>${echapper(confirmer.oui)}</button>
+      </div>`, () => repondre(false));
+    document.querySelector("#boite [data-non]").onclick = () => { repondre(false); fermerBoite(); };
+    document.querySelector("#boite [data-oui]").onclick = () => { repondre(true); fermerBoite(); };
+  });
+  if (rendre) rendre();
+  return oui;
+}
+
 async function faireLeGeste(g, entete, apres, bouton) {
   if (g.cases_de_fiche && g.cases_de_fiche.length) return corrigerLaFiche(g, entete, apres);
   if (g.lacher) return prendreLesFichiers(g, entete, apres, bouton);
@@ -1995,6 +2015,15 @@ async function faireLeGeste(g, entete, apres, bouton) {
     } catch (e) {
       rallumer();
       if (entete.avance) entete.avance(null);
+      // UN REFUS QUI SE CONFIRME (`a_part.confirmer` : la DSN déjà partie) : sa question, et « oui » refait le geste, la
+      // case que le refus nomme (`cle`) cochée.
+      const confirmer = (refusDe(e).a_part || {}).confirmer;
+      if (confirmer) {
+        if (boite) fermerBoite();
+        const oui = await confirmerLeRefus(e, confirmer);
+        if (oui) return faireLeGeste({ ...g, cases: [], phrases: [], charge: { ...charge, [confirmer.cle]: true } }, entete, apres, bouton);
+        return false;
+      }
       // Un refus que l'écran sait reprendre (`entete.refus` rend vrai) ne se dit pas deux fois.
       if (!(entete.refus && entete.refus(e, g))) dire(e, "erreur");
       if (boite) marquerLaCaseRefusee(document.getElementById("geste-cases"), e);
@@ -2576,7 +2605,7 @@ function poserLEcranDessous(zone, lecture) {
  *  geste (`ouvrirGeste`) ; si sa route écrit (son `acte`), la boîte, restée ouverte, se relit, et sa relecture rend
  *  l'écran relu. Ouverte depuis une autre boîte (les versions d'un contrat, depuis les contrats du mois), elle s'ouvre
  *  par-dessus : la refermer y revient, et celle de dessous se relit si quelque chose s'est écrit entre-temps. */
-async function ouvrirLEcranEnBoite(action, { quandEcrit, quandEnregistre, lu } = {}) {
+async function ouvrirLEcranEnBoite(action, { quandEcrit, quandEnregistre, lu, tester } = {}) {
   // `lu` : sa première lecture, déjà faite (la boîte de l'ouverture, lue avec elle).
   let r = lu;
   if (!r) try { r = await api(action.route, action.charge); } catch (e) { dire(e, "erreur"); return; }
@@ -2618,6 +2647,12 @@ async function ouvrirLEcranEnBoite(action, { quandEcrit, quandEnregistre, lu } =
   };
   boite.querySelector("[data-fermer]").onclick = () => fermerBoite();
   poser(r);
+  // Ouverte pour partir en test (`tester` : le dépôt du mois qu'on vient de fermer), son geste de test part tout seul.
+  if (tester) {
+    const k = (r.gestes || []).findIndex((g) => g.charge && g.charge.mode === "test");
+    const b = k < 0 ? null : cible.querySelector(`[data-gestes-ecran] [data-geste="${k}"]`);
+    if (b) b.click();
+  }
 }
 
 /** UN GESTE SUR LES RANGS COCHÉS (un écran dont des rangs se cochent, `coche` : les contrats à faire signer) : chaque
@@ -2785,6 +2820,16 @@ function poserLEcranRendu(cible, r, relire) {
   // Ce que l'écran fait en se montrant (`en_se_montrant` : lire les réponses du développeur) ; fait, la place le sait
   // (`quandVu`).
   if (r.en_se_montrant) api(r.en_se_montrant).then(() => cible.quandVu && cible.quandVu(), (e) => dire(e, "erreur"));
+  // UN ÉCRAN QUI ATTEND (`attendre` : le bilan d'un dépôt de test) : dans le délai qu'il dit, sa route d'attente se lit,
+  // puis l'écran se relit ; un écran reposé entre-temps ne l'attend plus.
+  if (r.attendre && relire) {
+    const n = cible.lectureDemandee;
+    setTimeout(async () => {
+      if (!cible.isConnected || n !== cible.lectureDemandee) return;
+      try { await api(r.attendre.route, r.attendre.charge); } catch (e) { dire(e, "erreur"); }
+      if (cible.isConnected && n === cible.lectureDemandee) relire();
+    }, r.attendre.relire_ms);
+  }
   cible.querySelectorAll("[data-rang]").forEach((b) => {
     const x = rangs[+b.dataset.rang];
     brancherLesGestes(b, x.gestes, { titre: x.titre, quitter: cible }, ensuite);

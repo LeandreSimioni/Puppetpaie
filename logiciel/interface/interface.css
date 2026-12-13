@@ -1114,15 +1114,6 @@ input.x-court { width: auto; }
   color: var(--action); text-transform: capitalize;
 }
 
-/* Les ordres de télépaiement, en entier et un par ligne : un dépôt réel les
-   déclenche tous. Chacun dit à qui, pour quoi, combien et pour quand :
-   `ordres_paiement.rs` le lit, la page l'affiche. */
-table.ordres { margin: calc(var(--pas) / 2) 0 var(--pas); }
-table.ordres .nombre { white-space: nowrap; }
-table.ordres tr:last-child td { border-bottom: none; }
-/* LE TROP-VERSÉ : sous l'ordre qu'il concerne, sur toute la largeur utile ; `bordereau::credit` le dit. */
-table.ordres tr:has(+ tr.credit) td { border-bottom: none; }
-table.ordres tr.credit .encart { margin: 0 0 6px; }
 
 /* La réponse de l'organisme, telle quelle. */
 pre.reponse {
@@ -1531,17 +1522,6 @@ section.bloc > .encart { margin-bottom: 10px; }
          padding: 8px; border-radius: var(--rayon); margin: 6px 0 0; }
 .detail-saisie { margin: 0 0 10px; line-height: 1.5; }
 
-/* LE RECAPITULATIF DE LA DSN : les contrats lus dans le
-   fichier, en tete de la boite de depot ; les ordres de paiement replies. */
-table.recap-dsn { margin: calc(var(--pas) / 2) 0 var(--pas); }
-table.recap-dsn tr.ecart td { background: var(--fond); }
-/* Un contrat qui n'est dans le fichier que pour sa correction : la ligne le dit elle-même, en italique. */
-table.recap-dsn tr.correction td { font-style: italic; color: var(--discret); }
-table.recap-dsn td.dates { white-space: nowrap; }
-table.recap-dsn td.num, table.recap-dsn td.fin { white-space: nowrap; }
-ul.absents { margin: 4px 0 8px; padding-left: 18px; }
-details.replie { margin: 10px 0; }
-details.replie > summary { cursor: pointer; color: var(--discret); font-size: var(--t-detail); }
 
 /* Deux cases côte à côte dans un encart (le taux AT/MP et son code risque). */
 .ligne-champs { display: flex; gap: 14px; flex-wrap: wrap; }
