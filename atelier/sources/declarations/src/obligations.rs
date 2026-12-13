@@ -137,6 +137,13 @@ pub struct TexteDepose {
     dit: String,
 }
 
+impl TexteDepose {
+    /// Lui, en une ligne : sa reference, puis ce qu'il dit.
+    pub fn en_ligne(&self) -> String {
+        if self.dit.is_empty() { self.reference.clone() } else { format!("{} — {}", self.reference, self.dit) }
+    }
+}
+
 /// Les motifs d'arret que la DSN ne couvre pas, pourquoi, et l'avertissement que le signalement en donne.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]

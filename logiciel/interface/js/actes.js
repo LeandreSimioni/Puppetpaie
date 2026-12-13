@@ -36,11 +36,8 @@ function ouvrirGeste(action, mois, sur) {
     case "etat-par-engagement": return boiteDpae(m);
     case "historique-mois": return ouvrirMoisHistorique(m);
     case "contrat-recu": return noterRecu(m, c);
-    // La carte du contrat, sur la première case qui manque (`fin.a_saisir`) ; elle s'écrit par `puis`.
-    case "saisie": {
-      const f = sur.fin;
-      return f.a_saisir.length ? allerALaCase({ ...f, mois: f.mois || m }, f.a_saisir[0].champ) : null;
-    }
+    // La carte du contrat, sur la case où le geste mène (`case`) ; elle s'écrit par `puis`.
+    case "saisie": return action.case ? allerALaCase(action.case) : null;
     case "etat-du-mois": return null;   // le mois, déjà ouvert
     case "cloture": return boiteCloture(action);
     case "export-compta": return lancerExportCompta(c.annee);

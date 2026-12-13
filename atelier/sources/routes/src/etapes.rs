@@ -195,6 +195,23 @@ pub(crate) struct Action {
     /// Ce que son bouton dit au survol ; aucun : rien.
     #[serde(skip_serializing_if = "Option::is_none")]
     titre: Option<&'static str>,
+    /// La case de la carte ou il mene (`CaseDUneCarte`) ; aucune : il ouvre son ecran.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    case: Option<CaseDUneCarte>,
+}
+
+/// LA CASE OU MENE UN GESTE, dans la carte d'un contrat (la fin a qui il manque une case) : le mois de la carte, son
+/// salarie, son numero et son debut (qui la retrouvent parmi les cartes du mois), la cle de la case, et ce qui se dit
+/// quand la carte ne la montre pas. La page y mene le curseur ; en ligne de commande, la case se dit a
+/// `enregistrer-saisie` sur cette carte.
+#[derive(Debug, Clone, Serialize)]
+pub(crate) struct CaseDUneCarte {
+    pub(crate) mois: Mois,
+    pub(crate) salarie: IdSalarie,
+    pub(crate) numero: Option<NumeroContrat>,
+    pub(crate) debut: Jour,
+    pub(crate) champ: &'static str,
+    pub(crate) dit: String,
 }
 
 /// LA CHARGE D'UN GESTE : celle de la route qu'il ouvre, en sa forme, telle que la route la lit.
@@ -282,10 +299,20 @@ charge_du_geste! {
 
 /// L'`Action` de `route` sur `charge`, la charge de la route en sa forme.
 pub(crate) fn action(route: Route, charge: impl Into<ChargeDuGeste>, puis: Option<Route>, libelle: String) -> Action {
-    Action { route, charge: charge.into(), puis, libelle, rang: RangDuGeste::Second, tester: false, titre: None }
+    Action { route, charge: charge.into(), puis, libelle, rang: RangDuGeste::Second, tester: false, titre: None, case: None }
 }
 
 impl Action {
+    /// La meme, qui mene a la case `case` de la carte d'un contrat.
+    pub(crate) fn vers(self, case: CaseDUneCarte) -> Action {
+        Action { case: Some(case), ..self }
+    }
+
+    /// La meme, dite `libelle`.
+    pub(crate) fn nommee(self, libelle: &str) -> Action {
+        Action { libelle: libelle.to_string(), ..self }
+    }
+
     /// La meme, le geste principal de son ecran (celui d'un rappel).
     pub(crate) fn principale(self) -> Action {
         Action { rang: RangDuGeste::Principal, ..self }

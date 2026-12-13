@@ -39,25 +39,29 @@
    et la page ne montre un bouton ou un champ que parce qu'il le dit. */
 
 let IMPREVUS = null;        // la dernière lecture `imprevus` du mois affiché
-let FINS = null;            // la dernière lecture `fins-de-contrat` du mois affiché
 let NOMENCLATURES_IMPREVUS = null;   // la porte (`porte`) : celle de la dernière lecture
 
 /* ------------------------------------------------------ lire, et peindre */
 
-/** Les imprévus et les fins du mois, lus ensemble : la colonne et les cartes en dépendent. */
+/** Les imprévus du mois (les cartes en dépendent) et ce qui est dû (la colonne, `fins-de-contrat`), lus ensemble. */
 async function dessinerImprevus(mois) {
   if (!mois) return;
-  let imprevus, fins;
+  let imprevus, dus;
   // Une lecture refusée se dit ; ce qu'elle aurait montré ne se montre pas.
   try { imprevus = await api("imprevus", { mois }); }
   catch (e) { imprevus = null; dire(e, "erreur"); }
-  try { fins = await api("fins-de-contrat", { mois }); }
-  catch (e) { fins = null; dire(e, "erreur"); }
+  try { dus = await api("fins-de-contrat", { mois }); }
+  catch (e) { dus = null; dire(e, "erreur"); }
   if (MOIS_AFFICHE && MOIS_AFFICHE !== mois) return;      // on a changé de mois entre-temps
   IMPREVUS = imprevus;
-  FINS = fins;
   if (imprevus) NOMENCLATURES_IMPREVUS = imprevus;
-  peindreDus();
+  // CE QUI EST DÛ, la colonne du mois : l'écran que la route rend, posé par le dessinateur ; un geste fait, tout se relit
+  // (un imprévu change la paie).
+  const cible = document.getElementById("dus");
+  if (cible) {
+    if (dus) poserLEcranRendu(cible, dus, () => rafraichirImprevus());
+    else cible.innerHTML = "";
+  }
   peindreImprevusDesCartes();
 }
 
@@ -72,109 +76,6 @@ async function nomenclaturesImprevus() {
   if (NOMENCLATURES_IMPREVUS) return NOMENCLATURES_IMPREVUS;
   NOMENCLATURES_IMPREVUS = await api("imprevus", MOIS_AFFICHE ? { mois: MOIS_AFFICHE } : {});
   return NOMENCLATURES_IMPREVUS;
-}
-
-/* ------------------------------------------- la colonne : ce qui est dû
-   Une ligne par obligation due. Un arrêt en fait naître une ou plusieurs
-   (le signalement, la déclaration d'accident, le signalement de reprise) ;
-   une fin de contrat qui se signale, une. Ce qui est fait, ou pas encore dû,
-   ne paraît pas : un bloc qui dirait « rien à faire » tous les mois finirait
-   par ne plus se lire. Les deux routes disent ce qui est dû (`dus`), chacune
-   dans son rang (`rang`, un texte qui se range : une carte à corriger, puis le
-   plus pressé) ; la page les met ensemble dans ce rang. Chaque chose due porte
-   ses gestes (signaler, la dire faite, le jour où on l'a su, les papiers de
-   fin) : la route les rend, le dessinateur les dessine. */
-function peindreDus() {
-  const cible = document.getElementById("dus");
-  if (!cible) return;
-  const dus = [...(IMPREVUS ? IMPREVUS.dus : []), ...(FINS ? FINS.dus : [])];
-  if (!dus.length) { cible.innerHTML = ""; return; }
-  dus.sort((x, y) => x.rang.localeCompare(y.rang));
-  const titre = (IMPREVUS && IMPREVUS.dus_titre) || FINS.dus_titre;
-  // Trois formes : une obligation d'un arrêt (`obligation`), une fin lue, une carte à corriger (`lecture`).
-  cible.innerHTML = `<h2>${echapper(titre)}</h2>
-    ${dus.map((x, k) => (x.lecture === "a_corriger" ? rangACorriger(x, k) : x.lecture ? rangFin(x, k) : rangObligation(x, k))).join("")}`;
-  dus.forEach((x, k) => {
-    const r = cible.querySelector(`[data-du="${k}"]`);
-    if (x.lecture === "a_corriger") return;
-    brancherLesGestes(r.querySelector(".du-gestes"), x.gestes, { titre: x.qui }, async (rendu) => {
-      await rafraichirImprevus();
-      // Des papiers écrits se remettent en main propre : leur dossier s'ouvre (`dossier`, que la route rend).
-      if (rendu && rendu.dossier) await ouvrirEtDire(rendu.dossier, rendu.phrase);
-    });
-    if (x.lecture) brancherFin(r, x);
-  });
-}
-
-/** L'état d'une obligation : la pastille et son mot. */
-function pastilleDu(o) {
-  return pastilleDeLEtat(o && o.pastille);
-}
-
-/** Le « pourquoi » d'une obligation, replié, tel que sa ligne le rend : le mot qui le déplie, la phrase, le délai et son
- * point de départ présumé, à qui, les textes. */
-function pourquoiDu(o) {
-  if (!o) return "";
-  const presume = o.presume;
-  return `<details class="pourquoi"><summary>${echapper(o.pourquoi)}</summary>
-      <p>${echapper(o.phrase)}</p>
-      ${o.delai_dit ? `<p>${echapper(o.delai_dit)}</p>` : ""}
-      ${presume ? `<p class="discret"><b>${echapper(presume.titre)}</b> ${echapper(presume.phrase)}</p>` : ""}
-      ${o.destinataire ? `<p class="discret">${echapper(o.destinataire)}</p>` : ""}
-      ${o.textes.length ? `<ul class="discret">${o.textes.map((t) =>
-        `<li>${echapper(t.reference)}${t.dit ? ` — ${echapper(t.dit)}` : ""}</li>`).join("")}</ul>` : ""}
-    </details>`;
-}
-
-/** Une obligation due d'un arrêt : pour qui, et ses gestes. */
-function rangObligation(d, k) {
-  const o = d.obligation;
-  return rangDu(k, pastilleDu(o), o.libelle, d.qui, o.butoir_dit, boutonsDesGestes(d.gestes), "", pourquoiDu(o));
-}
-
-/** Une ligne de ce qui est dû : la pastille, ce qu'il faut faire et pour qui, la date butoir et les gestes ; dessous,
- *  ce qui manque, et le « pourquoi » replié. Pour qui et la date butoir, quand le moteur les dit. */
-function rangDu(k, pastille, quoi, qui, butoir, gestes, manque, pourquoi) {
-  return `<div class="du" data-du="${k}">
-      ${pastille}
-      <div class="du-corps">
-        <div class="du-quoi"><b>${echapper(quoi)}</b> <span class="discret">${qui ? echapper(qui) : ""}</span></div>
-        <div class="du-bas"><span class="du-butoir">${butoir ? echapper(butoir) : ""}</span><span class="du-gestes">${gestes}</span></div>
-        ${manque}${pourquoi}
-      </div>
-    </div>`;
-}
-
-/* LA FIN D'UN CONTRAT QUI SE SIGNALE (nature 07), sous la même
-   forme. C'est le moteur qui tranche si elle se signale
-   (`Nature::signalement_fctu`, route `fins-de-contrat`), et qui ne rend le
-   geste qui la signale que lorsque rien ne lui manque. Ce qui manque se tape
-   dans la carte, dans sa fin : le moteur dit chaque manque par le nom de sa
-   case et ce qu'on y met (`a_saisir`, `avant_signaler`), et « La dire »
-   (`la_dire`) mène à la case. Une fin d'un mois passé dont le signalement
-   est en retard paraît aussi (`mois`) : une échéance manquée ne se tait pas. */
-function rangFin(f, k) {
-  return rangDu(k, pastilleDeLEtat(f.pastille), f.obligation.libelle,
-    f.qui_dit, f.obligation.butoir_dit, boutonsDesGestes(f.gestes),
-    f.avant_signaler ? `<div class="du-manque"><p>${echapper(f.avant_signaler)}</p>
-      ${f.a_saisir.map((m, i) => `<p><b>${echapper(m.case)}</b> : ${echapper(m.dire)}
-        <button class="${classeDuGeste(f.la_dire)}" data-case="${i}">${echapper(f.la_dire.libelle)}</button></p>`).join("")}</div>` : "",
-    pourquoiDu(f.obligation));
-}
-
-/** Une fin sur une carte qui ne se lit plus : ce qu'il faut corriger, et où (`qui_dit`) ; aucun geste ne s'y propose. */
-function rangACorriger(f, k) {
-  const m = f.a_corriger;
-  return rangDu(k, pastilleDeLEtat(f.pastille), f.qui_dit, "", "", "",
-    `<div class="du-manque"><p><b>${echapper(m.case)}</b> : ${echapper(m.dire)}</p>
-      <p class="discret">${echapper(m.pourquoi)}</p></div>`, "");
-}
-
-/** « La dire » : la case du manque, dans la carte (le confort de la main). */
-function brancherFin(r, f) {
-  r.querySelectorAll("[data-case]").forEach((b) => {
-    b.onclick = () => allerALaCase(f, f.a_saisir[Number(b.dataset.case)].champ);
-  });
 }
 
 /* LA CASE D'UN MANQUE, dans la carte de l'engagement : le mois de la fin,
@@ -195,19 +96,18 @@ async function attendre(test, ms) {
 /** La carte (`salarie` : son salarié, absent quand aucun n'est choisi) est-elle à ce salarié ? */
 const memeSalarie = (salarie, autre) => !!salarie && salarie.toUpperCase() === String(autre).toUpperCase();
 
-async function allerALaCase(f, champ) {
-  if (f.mois && f.mois !== MOIS_AFFICHE) allerAuMois(f.mois);
+async function allerALaCase(v) {
+  if (v.mois !== MOIS_AFFICHE) allerAuMois(v.mois);
   const carte = () => {
-    if (f.mois && (MOIS_AFFICHE !== f.mois || document.getElementById("engagements").classList.contains("en-lecture"))) return null;
+    if (MOIS_AFFICHE !== v.mois || document.getElementById("engagements").classList.contains("en-lecture")) return null;
     const siennes = [...document.querySelectorAll("#engagements .engagement")]
-      .filter((d) => memeSalarie(salarieDuBloc(d), f.salarie));
-    return siennes.find((d) => carteDe(d).numero === f.numero || carteDe(d).debut === f.contrat.du) || siennes[0] || null;
+      .filter((d) => memeSalarie(salarieDuBloc(d), v.salarie));
+    return siennes.find((d) => carteDe(d).numero === v.numero || carteDe(d).debut === v.debut) || siennes[0] || null;
   };
   const div = await attendre(carte, 15000);
   if (!div) return;
-  // La carte ne montre pas cette case (sa nature ne l'a pas) : la phrase du manque reste à l'écran, qui dit quoi faire.
-  const m = f.a_saisir.find((x) => x.champ === champ);
-  if (!(await ouvrirLaFin(div, champ)) && m) dire(`${m.case} : ${m.dire}`, "erreur");
+  // La carte ne montre pas cette case (sa nature ne l'a pas) : ce que la route en dit reste à l'écran, qui dit quoi faire.
+  if (!(await ouvrirLaFin(div, v.champ))) dire(v.dit, "erreur");
 }
 
 /* --------------------------------------------------------- LA PORTE

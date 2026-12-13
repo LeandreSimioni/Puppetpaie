@@ -94,10 +94,10 @@ const GESTE_AVANCE: Ecran = Ecran::GesteAvance(Place::Paie);
 pub const ROUTES: &[Fiche] = &[
     fiche(Route::Imprevus, "Lire les imprévus d'un mois ou d'un salarié, et ce qu'on peut en saisir.",
         &ChargeImprevus::CHARGE,
-        r#"{"mois":"2026-11"}"#, "imprevus (chacun résumé avec le nom de son salarié, qui ; un arrêt avec ses obligations), nomenclatures, porte (ce qui s'ouvre pour un salarié : chaque choix, la route qui l'enregistre en code, son libellé et ce qu'il couvre) et porte_dit ; pour un salarié, le plus récent d'abord, sous titre ; pour un mois, chaque imprévu ne dit que les jours payés de ce mois (cachets : chaque jour avec retirer, le geste qui le retire de sa ligne tant que sa carte s'écrit ; une carte validée, valide_dit) ; pour un mois, dus et dus_titre : ce qui est dû de ses arrêts, le plus pressé d'abord (rang), chaque obligation avec qui et ses gestes (route, charge, libellé, cases)", Acte::Lit, ECRAN),
+        r#"{"mois":"2026-11"}"#, "imprevus (chacun résumé avec le nom de son salarié, qui ; un arrêt avec ses obligations), nomenclatures, porte (ce qui s'ouvre pour un salarié : chaque choix, la route qui l'enregistre en code, son libellé et ce qu'il couvre) et porte_dit ; pour un salarié, le plus récent d'abord, sous titre ; pour un mois, chaque imprévu ne dit que les jours payés de ce mois (cachets : chaque jour avec retirer, le geste qui le retire de sa ligne tant que sa carte s'écrit ; une carte validée, valide_dit)", Acte::Lit, ECRAN),
     fiche(Route::Arrets, "Lire tous les arrêts de la compagnie.", &SansCharge::CHARGE, "{}", "phrase, phrases (qui, quand, le motif, ce qui reste à signaler), arrets : chacun résumé", Acte::Lit, Ecran::Auto(Place::Exports, Affiche::new("Lire tous les arrêts"))),
-    fiche(Route::FinsDeContrat, "Lire les fins de contrat dues ce mois, et ce qui manque à chacune.", &ChargeMois::CHARGE,
-        r#"{"mois":"2026-11"}"#, "fins : chacune lue (lecture « lue » : le nom de son salarié, qui ; ce qui est fait et ce qui manque) ou sur une carte à corriger (lecture « a_corriger » : quoi corriger, et où) ; dus et dus_titre : celles qui sont dues, dans leur rang (rang), une fin due avec ses gestes (route, charge, libellé, cases)", Acte::Lit, ECRAN),
+    fiche(Route::FinsDeContrat, "Lire ce qui est dû ce mois : les fins de contrat et les obligations des arrêts, et ce qui manque à chacune.", &ChargeMois::CHARGE,
+        r#"{"mois":"2026-11"}"#, "fins : chacune lue (lecture « lue » : le nom de son salarié, qui ; ce qui est fait et ce qui manque) ou sur une carte à corriger (lecture « a_corriger » : quoi corriger, et où) ; l'écran de ce qui est dû ce mois, sous son titre : rangs, un par chose due, dans son rang (une carte à corriger, puis le plus pressé) : une obligation d'un arrêt, une fin de contrat qui se signale, une carte à corriger, chacune sa pastille, pour qui et sa date butoir, ses gestes (route, charge, libellé, cases), ce qui lui manque et, par case qui manque, l'action qui y mène (case : la carte et sa case) ; replis : le pourquoi de chacune", Acte::Lit, Ecran::Lecture),
     fiche(Route::SuspensionSaisie, "Lire la boîte qui saisit une absence, pour ce qui est déjà dit.",
         &ChargeSuspensionSaisie::CHARGE,
         r#"{"salarie":"FULLER","debut":"2026-11-27"}"#, SAISIE_REND, Acte::Lit, Ecran::Boite(Place::Paie)),
@@ -133,7 +133,7 @@ pub const ROUTES: &[Fiche] = &[
         r#"{"mois":"2026-11","salarie":"FULLER"}"#, "fichier (écrit dans sorties/AAAA-MM/), phrase, type, ordre, preavis, avertissements, suite (le geste qui le dépose)", Acte::Ecrit, GESTE) },
     Fiche { phrase: 160, ..fiche(Route::FinContratDocuments, "Fabriquer le certificat de travail et le reçu pour solde de tout compte.",
         &ChargeFinContratDocuments::CHARGE,
-        r#"{"mois":"2026-11","salarie":"FULLER"}"#, "phrase, certificat et recu (leurs chemins), dossier, avertissements (ce qu'il faut savoir en les remettant)", Acte::Ecrit, GESTE) },
+        r#"{"mois":"2026-11","salarie":"FULLER"}"#, "phrase, certificat et recu (leurs chemins), a_regarder (leur dossier, qui s'ouvre aussitôt), avertissements (ce qu'il faut savoir en les remettant)", Acte::Ecrit, GESTE) },
 ];
 
 // ------------------------------------------------------------------ les charges
@@ -426,14 +426,10 @@ pub(crate) fn route_fin_contrat_signaler(escalier: &Escalier, charge: &Charge) -
 
 // ------------------------------------------------------------------ les reponses
 
-/// `imprevus` : les imprevus resumes, les nomenclatures pour en saisir, et ce que l'ecran lit de chacun ; et CE QUI EST
-/// DU de leurs arrets (`dus`, le plus presse d'abord, chacune ses gestes ; `dus_titre`, quand il y en a).
+/// `imprevus` : les imprevus resumes, les nomenclatures pour en saisir, et ce que l'ecran lit de chacun.
 #[derive(Debug, Serialize)]
 struct ReponseImprevus {
     phrase: Phrase,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    dus_titre: Option<&'static str>,
-    dus: Vec<ObligationDue>,
     imprevus: Vec<Resume>,
     motifs_arret: Vec<CodeDuBloc60<MotifDArret>>,
     motifs_reprise: Vec<CodeDuBloc60<MotifDeReprise>>,
@@ -474,17 +470,22 @@ struct ReponseArrets {
     subrogation: Vec<CodeDuBloc60<SubrogationDeLArret>>,
 }
 
-/// `fins-de-contrat` : les fins, et celles qui sont DUES (`dus` : une carte a corriger d'abord, puis le plus presse ;
-/// `dus_titre`, quand il y en a).
+/// `fins-de-contrat` : les fins du mois, et l'ecran de CE QUI EST DU (`EcranDesDus`).
 #[derive(Debug, Serialize)]
 struct ReponseFins {
     phrase: Phrase,
     mois: Mois,
     fins: Vec<FinASignaler>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    dus_titre: Option<&'static str>,
-    dus: Vec<FinASignaler>,
+    #[serde(flatten)]
+    ecran: EcranDesDus,
 }
+
+/// L'ECRAN DE CE QUI EST DU dans un mois (la colonne du mois) : un rang par chose due, sous son titre, dans son rang (une
+/// carte a corriger, puis le plus presse) ; une obligation d'un arret, une fin de contrat qui se signale, une carte a
+/// corriger, chacune sa pastille, pour qui et sa date butoir, ses gestes, et ce qui lui manque, chaque case qui manque
+/// un geste qui y mene (`CaseDUneCarte`) ; le « pourquoi » de chacune, replie dessous. Rien de du : rien.
+type EcranDesDus = crate::ecran::EcranRendu<crate::etapes::ChargeDuGeste, droit::fiche::CaseDeFiche, ValeursDeLEcheance, ChoixDeLEcheance>;
+type RangDu = crate::ecran::RangDeLEcran<crate::etapes::ChargeDuGeste, ValeursDeLEcheance, ChoixDeLEcheance>;
 
 /// Le titre de ce qui est du, au-dessus des obligations dues des arrets et des fins de contrat.
 const CE_QUI_EST_DU: &str = "Ce qui est dû";
@@ -492,17 +493,6 @@ const CE_QUI_EST_DU: &str = "Ce qui est dû";
 /// Le rang d'une carte a corriger parmi ce qui est du : devant toute obligation (`Obligation::rang`).
 const RANG_D_UNE_CARTE_A_CORRIGER: &str = "0";
 
-/// UNE OBLIGATION DUE D'UN ARRET, telle que la colonne « Ce qui est dû » la montre : pour qui (`qui`), son rang parmi ce
-/// qui est du (`rang`, qui se range en texte avec celui des fins de contrat), l'obligation, et les gestes qui la font
-/// (signaler, la dire faite, dire le jour ou on l'a su).
-#[derive(Debug, Serialize)]
-struct ObligationDue {
-    qui: String,
-    rang: String,
-    #[serde(serialize_with = "crate::obligations::ecrite_en_ligne")]
-    obligation: crate::obligations::Obligation,
-    gestes: Vec<GesteDEcheance>,
-}
 
 /// Les libelles des gestes qui signalent.
 const SIGNALER_L_ARRET: Affiche = Affiche::new("Signaler l'arrêt");
@@ -861,7 +851,8 @@ struct ReponsePapiers {
     /// Les chemins sont relatifs a la compagnie : ils s'ouvrent par la porte des sorties du mois.
     certificat: socle::fichiers::CheminRelatif,
     recu: socle::fichiers::CheminRelatif,
-    dossier: socle::fichiers::CheminRelatif,
+    /// Leur dossier, qui s'ouvre aussitot : ils se remettent en main propre.
+    a_regarder: socle::fichiers::CheminRelatif,
     avertissements: &'static [&'static str],
 }
 
@@ -891,7 +882,7 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
             let SansCharge {} = charge.lire()?;
             en_json(arrets(ctx, compagnie)?)
         }
-        Route::FinsDeContrat => en_json(fins_de_contrat(ctx, charge.lire()?)?),
+        Route::FinsDeContrat => en_json(fins_de_contrat(ctx, compagnie, charge.lire()?)?),
         Route::ArretEnregistrer => {
             let c: ChargeArretEnregistrer = charge.lire()?;
             let mut r = arret_enregistrer(ctx, compagnie, &c)?;
@@ -2185,9 +2176,34 @@ fn motifs_de_suspension() -> R<Vec<MotifSuspension>> {
 /// La route `imprevus` : les imprevus (d'un salarie, qui croisent un mois), resumes -- un arret avec ses `obligations` --,
 /// et les nomenclatures pour en saisir.
 fn imprevus(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeImprevus) -> R<ReponseImprevus> {
+    let n = nomenclatures()?;
+    let mut out = resumes(ctx, compagnie, &n, &c)?;
+    // LES IMPREVUS D'UN SALARIE, son dossier : le plus recent d'abord, sous leur titre.
+    let titre = match &c.salarie {
+        Some(_) => {
+            out.sort_by(|x, y| y.premier_jour().cmp(&x.premier_jour()));
+            (!out.is_empty()).then_some(SES_IMPREVUS)
+        }
+        None => None,
+    };
+    Ok(ReponseImprevus {
+        phrase: socle::phrase!("Imprévus : {}.", out.len()),
+        phrases: out.iter().flat_map(Resume::en_lignes).collect(),
+        imprevus: out,
+        motifs_arret: n.motifs_arret.saisissables(),
+        motifs_reprise: n.motifs_reprise.saisissables(),
+        motifs_suspension: motifs_de_suspension()?,
+        porte: porte(),
+        porte_dit: PORTE_DIT,
+        titre,
+    })
+}
+
+/// LES IMPREVUS RESUMES de la charge `c` (d'un salarie, qui croisent un mois ; tous) : un arret avec ses obligations,
+/// une absence avec ce qui en est parti ; ceux d'un mois ne disent que les jours payes de ce mois.
+fn resumes(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, n: &Bloc60, c: &ChargeImprevus) -> R<Vec<Resume>> {
     let cle = c.salarie.as_ref().map(|s| cle_du_nom(ctx, s)).transpose()?;
     let bornes = c.mois.map(Periode::du_mois);
-    let n = nomenclatures()?;
     let suivi = crate::obligations::Suivi::lire(ctx)?;
     let mut out = Vec::new();
     for lu in magasin(imprevus::tous(&ctx.racine))? {
@@ -2203,9 +2219,9 @@ fn imprevus(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeImprevu
         // colonne du mois, son dossier) lit une seule liste, et chaque arret y porte ses obligations, calculees au meme
         // endroit que pour la route `arrets` (`arret_complet`).
         let mut r = match &lu {
-            Imprevu::Arret(a) => Resume::Arret(Box::new(arret_complet(ctx, compagnie, &n, a, &suivi)?)),
+            Imprevu::Arret(a) => Resume::Arret(Box::new(arret_complet(ctx, compagnie, n, a, &suivi)?)),
             Imprevu::Suspension(_) => {
-                let mut r = resume(ctx, compagnie, &n, &lu)?;
+                let mut r = resume(ctx, compagnie, n, &lu)?;
                 r.dire_ce_qui_est_parti()?;
                 r
             }
@@ -2216,40 +2232,7 @@ fn imprevus(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeImprevu
         }
         out.push(r);
     }
-    // LES IMPREVUS D'UN SALARIE, son dossier : le plus recent d'abord, sous leur titre.
-    let titre = match &c.salarie {
-        Some(_) => {
-            out.sort_by(|x, y| y.premier_jour().cmp(&x.premier_jour()));
-            (!out.is_empty()).then_some(SES_IMPREVUS)
-        }
-        None => None,
-    };
-    // CE QUI EST DU DES ARRETS DU MOIS, le plus presse d'abord (`Obligation::rang`), chaque obligation avec ses gestes.
-    let mut dus = Vec::new();
-    if c.mois.is_some() {
-        for r in &out {
-            let Resume::Arret(a) = r else { continue };
-            for o in a.obligations.iter().filter(|o| o.du) {
-                let mut gestes: Vec<GesteDEcheance> = geste_qui_fait(a, o)?.into_iter().collect();
-                gestes.extend(o.geste_de_la_connaissance(a.salarie(), a.dernier_jour_travaille()));
-                dus.push(ObligationDue { qui: ctx.nomme(a.salarie()), rang: o.rang(), obligation: o.clone(), gestes });
-            }
-        }
-    }
-    dus.sort_by(|x, y| x.rang.cmp(&y.rang));
-    Ok(ReponseImprevus {
-        phrase: socle::phrase!("Imprévus : {}.", out.len()),
-        dus_titre: (!dus.is_empty()).then_some(CE_QUI_EST_DU),
-        dus,
-        phrases: out.iter().flat_map(Resume::en_lignes).collect(),
-        imprevus: out,
-        motifs_arret: n.motifs_arret.saisissables(),
-        motifs_reprise: n.motifs_reprise.saisissables(),
-        motifs_suspension: motifs_de_suspension()?,
-        porte: porte(),
-        porte_dit: PORTE_DIT,
-        titre,
-    })
+    Ok(out)
 }
 
 // ------------------------------------------------------------------ le maintien
@@ -2740,7 +2723,7 @@ fn fin_contrat_documents(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: 
         phrase: socle::phrase!("Écrits pour {} : le certificat de travail et le reçu pour solde de tout compte.", crate::nom_a_l_ecran(&p.salarie, &cle)),
         certificat: rendu(&certificat)?,
         recu: rendu(&recu)?,
-        dossier: rendu(&dossier)?,
+        a_regarder: rendu(&dossier)?,
         avertissements: documents::fin_de_contrat::AVIS,
     })
 }
@@ -3278,7 +3261,7 @@ contredit le signalement.",
 
 /// UNE FIN DE CONTRAT QUI SE SIGNALE, telle que la colonne du mois et les rappels la lisent : l'engagement (`salarie`,
 /// `numero`, `motif_rupture`, `preavis`, tels que la saisie les ecrit, et la periode de son contrat, `contrat_fini`), sa
-/// nature, ce qui manque pour la signaler (`a_saisir`, et ce que l'ecran en dit : `avant_signaler`, `la_dire`), son
+/// nature, ce qui manque pour la signaler (`a_saisir`, et ce que l'ecran en dit : `avant_signaler` ; le geste qui mene a chaque case : `FinLue::la_dire`), son
 /// obligation (`obligations::de_la_fin`), sa pastille, son contrat en clair (`contrat_dit`), son rang parmi ce qui est
 /// du (`rang`) et ses gestes, le nom de son salarie (`qui`, le titre de la boite de ses gestes) ; la route
 /// `fins-de-contrat` y ajoute qui, quoi et quand (`qui_dit`).
@@ -3305,22 +3288,30 @@ pub(crate) struct FinLue {
     contrat_dit: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     avant_signaler: Option<&'static str>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    la_dire: Option<VersLaCase>,
     rang: String,
     gestes: Vec<GesteDEcheance>,
 }
 
-/// LE MOT QUI MENE A LA CASE QUI MANQUE A UNE FIN (`a_saisir`), dans la carte de son contrat : son libelle et son rang
-/// (`RangDuGeste`, la page en tire la forme du bouton).
-#[derive(Debug, Clone, Serialize)]
-struct VersLaCase {
-    libelle: &'static str,
-    rang: RangDuGeste,
-}
+impl FinLue {
+    /// LE GESTE QUI MENE A LA CASE QUI MANQUE `m` (`a_saisir`), dans la carte de son contrat : « La dire », qui ouvre la
+    /// carte, a modifier si elle est validee (`CaseDUneCarte`).
+    fn la_dire(&self, m: &Manque) -> crate::etapes::Action {
+        let case = crate::etapes::CaseDUneCarte {
+            mois: self.mois,
+            salarie: self.salarie.clone(),
+            numero: self.numero.clone(),
+            debut: self.contrat.debut(),
+            champ: m.champ,
+            dit: format!("{} : {}", m.case, m.dire),
+        };
+        crate::etapes::action(Route::Saisie, crate::etapes::ChargeMois { mois: self.mois }, Some(Route::ModifierEngagement), "La dire".into()).vers(case)
+    }
 
-/// Ce que l'ecran dit d'une fin a qui il manque une case, et le mot qui mene a la case, un geste second.
-const LA_DIRE: VersLaCase = VersLaCase { libelle: "La dire", rang: RangDuGeste::Second };
+    /// Le geste qui mene a la premiere case qui lui manque ; aucune : aucun.
+    pub(crate) fn vers_la_premiere_case(&self) -> Option<crate::etapes::Action> {
+        self.a_saisir.first().map(|m| self.la_dire(m))
+    }
+}
 
 /// LA FIN D'UNE CARTE VALIDEE QUI NE SE LIT PLUS (son contrat finit avant de commencer, son salarie n'est plus dit) : on
 /// ne sait ni si elle finit ce mois-ci, ni si elle se signale. Elle ne porte que ce qu'il faut corriger (`a_corriger`)
@@ -3441,7 +3432,7 @@ pub(crate) fn fins_a_signaler(ctx: &Contexte, mois: Mois, aujourdhui: Jour) -> R
         let en_retard = obligation.etat == crate::obligations::EtatDObligation::EnRetard;
         let pastille = if incomplet && !en_retard { Pastille::de(socle::ecran::EtatDEcran::AFaire, "à compléter") } else { obligation.pastille.clone() };
         let contrat_dit = format!("contrat {}, fin le {}", numero_dit(e.numero.as_ref(), "", "", SANS_NUMERO), contrat.fin().jj_mm_aaaa());
-        let (avant_signaler, la_dire) = if incomplet { (Some(crate::ouverture::aide("a_dire_avant_signaler")?), Some(LA_DIRE)) } else { (None, None) };
+        let avant_signaler = if incomplet { Some(crate::ouverture::aide("a_dire_avant_signaler")?) } else { None };
         let mut fin = FinLue {
             qui: ctx.nomme(&salarie),
             salarie,
@@ -3460,7 +3451,6 @@ pub(crate) fn fins_a_signaler(ctx: &Contexte, mois: Mois, aujourdhui: Jour) -> R
             qui_dit: None,
             contrat_dit,
             avant_signaler,
-            la_dire,
             gestes: Vec::new(),
         };
         // Une fin qui n'est pas due n'offre aucun geste.
@@ -3486,7 +3476,7 @@ fn fin_a_corriger(e: &Carte, mois: Mois, a_corriger: Manque) -> FinASignaler {
 }
 
 /// La route `fins-de-contrat`.
-fn fins_de_contrat(ctx: &Contexte, c: ChargeMois) -> R<ReponseFins> {
+fn fins_de_contrat(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeMois) -> R<ReponseFins> {
     let mut fins = fins_en_retard_avant(ctx, c.mois, ctx.aujourdhui)?;
     fins.extend(fins_a_signaler(ctx, c.mois, ctx.aujourdhui)?);
     // Ce que l'ecran lit de chaque fin : qui, quelle nature, quel jour (et le mois d'une fin d'un mois passe), et son
@@ -3518,11 +3508,53 @@ fn fins_de_contrat(ctx: &Contexte, c: ChargeMois) -> R<ReponseFins> {
         0 => socle::phrase!("Fins de contrat du mois : {}.", fins.len()),
         n => socle::phrase!("Fins de contrat du mois : {}, dont {} à corriger.", fins.len(), n),
     };
-    // CE QUI EST DU : une carte a corriger, une fin due ; dans leur rang.
-    let mut dus: Vec<FinASignaler> = fins.iter().filter(|f| f.due()).cloned().collect();
-    dus.sort_by(|x, y| x.rang().cmp(y.rang()));
-    let dus_titre = (!dus.is_empty()).then_some(CE_QUI_EST_DU);
-    Ok(ReponseFins { phrase, mois: c.mois, fins, dus_titre, dus })
+    let ecran = ecran_des_dus(ctx, compagnie, c.mois, &fins)?;
+    Ok(ReponseFins { phrase, mois: c.mois, fins, ecran })
+}
+
+/// L'ECRAN DE CE QUI EST DU dans `mois` (`EcranDesDus`) : les obligations dues des arrets du mois, chacune ses gestes
+/// (signaler, la dire faite, dire le jour ou on l'a su) ; les fins dues de `fins` ; tout dans son rang.
+fn ecran_des_dus(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, fins: &[FinASignaler]) -> R<EcranDesDus> {
+    let mut dus: Vec<(String, RangDu, Option<crate::ecran::Depliant>)> = Vec::new();
+    let n = nomenclatures()?;
+    for r in resumes(ctx, compagnie, &n, &ChargeImprevus { mois: Some(mois), salarie: None })? {
+        let Resume::Arret(a) = &r else { continue };
+        for o in a.obligations.iter().filter(|o| o.du) {
+            let mut gestes: Vec<GesteDEcheance> = geste_qui_fait(a, o)?.into_iter().collect();
+            gestes.extend(o.geste_de_la_connaissance(a.salarie(), a.dernier_jour_travaille()));
+            let qui = ctx.nomme(a.salarie());
+            let pourquoi = o.pourquoi_replie(&format!("{} — {}", o.libelle, qui));
+            let dit = std::iter::once(qui).chain(o.butoir_dit.clone()).collect();
+            let rang = RangDu { pastille: Some(o.pastille.clone()), gestes, ..RangDu::dit(o.libelle.clone(), dit) };
+            dus.push((o.rang(), rang, Some(pourquoi)));
+        }
+    }
+    for f in fins.iter().filter(|f| f.due()) {
+        dus.push(match f {
+            FinASignaler::Lue(f) => {
+                let qui = f.qui_dit.clone().unwrap_or_else(|| f.qui.clone());
+                let o = &f.obligation;
+                let pourquoi = o.pourquoi_replie(&format!("{} — {}", o.libelle, qui));
+                let mut dit: Vec<String> = std::iter::once(qui).chain(o.butoir_dit.clone()).collect();
+                dit.extend(f.avant_signaler.map(str::to_string));
+                dit.extend(f.a_saisir.iter().map(|m| format!("{} : {}", m.case, m.dire)));
+                let actions = f.a_saisir.iter().map(|m| f.la_dire(m)).collect();
+                (f.rang.clone(), RangDu { pastille: Some(f.pastille.clone()), gestes: f.gestes.clone(), actions, ..RangDu::dit(o.libelle.clone(), dit) }, Some(pourquoi))
+            }
+            FinASignaler::ACorriger(f) => {
+                let m = &f.a_corriger;
+                let dit = vec![format!("{} : {}", m.case, m.dire), m.pourquoi.clone()];
+                (f.rang.to_string(), RangDu { pastille: Some(f.pastille.clone()), ..RangDu::dit(f.qui_dit.clone().unwrap_or_default(), dit) }, None)
+            }
+        });
+    }
+    dus.sort_by(|x, y| x.0.cmp(&y.0));
+    let mut ecran = EcranDesDus::vide();
+    for (_, rang, pourquoi) in dus {
+        ecran.rangs.push(rang.dans(CE_QUI_EST_DU));
+        ecran.replis.extend(pourquoi);
+    }
+    Ok(ecran)
 }
 
 /// Combien de mois en arriere un signalement de fin en retard se rappelle : une annee de paies.

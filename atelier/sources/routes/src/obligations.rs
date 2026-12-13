@@ -684,6 +684,24 @@ pub(crate) fn ecrite_en_ligne<S: serde::Serializer>(o: &Obligation, s: S) -> Res
 }
 
 impl Obligation {
+    /// SON « POURQUOI », replie sous ce qui est du (`de` : ce qu'elle est, et pour qui) : sa phrase et son delai, son point
+    /// de depart presume, a qui, les textes qui la fondent.
+    pub(crate) fn pourquoi_replie(&self, de: &str) -> crate::ecran::Depliant {
+        use crate::ecran::{Depliant, LigneDuDepliant};
+        let l = self.en_ligne();
+        let mut lignes = vec![LigneDuDepliant { titre: None, dit: std::iter::once(l.phrase.to_string()).chain(l.delai_dit.map(str::to_string)).collect() }];
+        if let Some(p) = l.presume {
+            lignes.push(LigneDuDepliant { titre: Some(p.titre.to_string()), dit: vec![p.phrase.to_string()] });
+        }
+        if !self.destinataire.is_empty() {
+            lignes.push(LigneDuDepliant { titre: None, dit: vec![self.destinataire.clone()] });
+        }
+        if !self.textes.is_empty() {
+            lignes.push(LigneDuDepliant { titre: None, dit: self.textes.iter().map(|t| t.en_ligne()).collect() });
+        }
+        Depliant { titre: format!("Pourquoi : {}", de), lignes }
+    }
+
     /// Elle, telle que sa ligne la montre.
     fn en_ligne(&self) -> LigneDObligation<'_> {
         LigneDObligation {

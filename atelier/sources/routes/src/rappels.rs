@@ -800,8 +800,14 @@ impl Echeance {
                 use crate::obligations::CleDObligation as C;
                 let (Some(mois), cle) = (self.mois, o.cle) else { return Ok(None) };
                 match cle {
+                    // La fin a qui il manque une case : son geste mene a la premiere (`FinLue::vers_la_premiere_case`).
                     C::SignalementFinContrat if !self.a_saisir.is_empty() => {
-                        action(Route::Saisie, ChargeMois { mois }, Some(Route::ModifierEngagement), "Compléter le contrat".into())
+                        let vers = match &self.objet {
+                            Some(Objet::Fin(f)) => f.vers_la_premiere_case(),
+                            Some(Objet::Arret(_)) | None => None,
+                        };
+                        let Some(vers) = vers else { return Ok(None) };
+                        vers.nommee("Compléter le contrat")
                     }
                     // Un signalement, une obligation hors DSN : un des `gestes` de l'echeance (`Echeance::gestes`).
                     C::SignalementFinContrat | C::SignalementArret | C::SignalementArretRectificatif | C::SignalementReprise => return Ok(None),
