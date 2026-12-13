@@ -43,15 +43,12 @@ use socle::fichiers::{CheminRelatif, NomDeFichier};
 use socle::mois::Mois;
 use socle::paris::Moment;
 
-use crate::catalogue::{Acte, Affiche, Ecran, Fiche, Place, Refus, Route, FORME};
+use crate::catalogue::{Acte, Affiche, Ecran, Fiche, Refus, Route, FORME};
 use crate::enveloppe::{en_json, route_inconnue, Charge, Dite, Phrase, Porte, Rendu};
 use crate::ecran::{DossierDuRang, EcranRendu, RangDeLEcran};
 use crate::etapes::{Action, ChargeDuGeste, ChargeMois};
 use crate::imprevus::GesteDeRoute;
 use crate::SansCharge;
-
-/// Ou ces routes se voient a l'ecran (une place par module).
-const ECRAN: Ecran = Ecran::Dessine(Place::Historique);
 
 /// Les routes de ce module, et leurs fiches.
 pub const ROUTES: &[Fiche] = &[Fiche {
@@ -97,7 +94,8 @@ pub const ROUTES: &[Fiche] = &[Fiche {
     pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
     acte: Acte::Lit,
     phrase: 0,
-    ecran: ECRAN,
+    // Un mois de l'ecran de l'Historique (`historique-ecran`) se deplie sur elle.
+    ecran: Ecran::Lecture,
 }];
 
 /// La route de ce module, branchee sur l'enveloppe.

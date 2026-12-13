@@ -649,6 +649,8 @@ table.tableau { margin: var(--pas) 0; }
 table.tableau caption { text-align: left; font-weight: bold; padding: 0 0 var(--pas); }
 /* Un nombre reste sur sa ligne et se serre (sa colonne ne prend que sa largeur) ; un texte passe à la ligne : aucun ne se coupe. */
 table.tableau .nombre { white-space: nowrap; width: 1%; }
+/* Une pastille d'état reste sur sa ligne, comme partout. */
+table.tableau td:has(> .pastille) { white-space: nowrap; width: 1%; }
 table.tableau th + th, table.tableau td + td { padding-left: calc(3 * var(--pas)); }
 table.tableau td.discret { color: var(--discret); }
 table.tableau tr.sous-total td, table.tableau tr.total-general td { font-weight: bold; }

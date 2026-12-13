@@ -154,7 +154,7 @@ formes! {
         // Le niveau d'un metier dans la grille de fonctions de la convention : la carte rend ceux de sa grille.
         droit::minima::CleDeGrille,
     ],
-    Forme::Objet => [engagement::carte::Changements, compagnie::problemes::CaptureDeLaPage, socle::forme::Liste, droit::organismes::Saisies, documents::plan_comptable::ComptesSaisis],
+    Forme::Objet => [engagement::carte::Changements, socle::forme::Liste, droit::organismes::Saisies, documents::plan_comptable::ComptesSaisis],
 }
 
 /// CE QUE LE TYPE D'UN CHAMP NE PEUT PAS SAVOIR : son libelle (ce que l'ecran montre), son sens (ce que le LLM lit), s'il

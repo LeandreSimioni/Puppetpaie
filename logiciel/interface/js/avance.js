@@ -638,6 +638,15 @@ const CASES = {
   // dit pas si c'est l'actuel ou un neuf : `off`, comme la boîte du mot de passe) ; le journal des gestes de la page ne
   // dit que qu'il a été tapé (`js/tuyau.js`). Il part tel qu'il est tapé, blancs compris.
   mot_de_passe: { html: () => `<input type="password" autocomplete="off" data-case>`, lire: (x) => (x.value === "" ? null : x.value) },
+  // DES CAPTURES QUE LA PERSONNE MONTRE (« Un problème, une idée ? ») : leurs vignettes, choisir des images, prendre
+  // l'écran, et coller (`brancherLesCaptures`, js/filet.js) ; ses limites et ses mots viennent de la route (`o.captures`).
+  // Chacune part avec son type et ses octets ; aucune, la case est vide.
+  captures: {
+    html: (v, o) => `<div class="case-captures" data-case data-captures="${echapper(JSON.stringify(o.captures))}"><div class="sg-vignettes"></div>
+      <p class="sg-ajout"><label class="lien">${echapper(o.captures.choisir)}<input type="file" accept="${echapper(o.captures.types.join(","))}" multiple hidden></label>
+      · <button type="button" class="lien" data-capturer>${echapper(o.captures.capturer)}</button></p></div>`,
+    lire: (x) => (x._captures && x._captures.length ? x._captures.map((c) => ({ type: c.type, donnees: c.donnees })) : null),
+  },
 };
 // UN DOSSIER DU POSTE, dit en entier, se tape comme un texte ; la fenêtre qui a le sélecteur du système le fait choisir
 // avant d'ouvrir la boîte de son geste (`faireLeGeste`).
@@ -807,6 +816,7 @@ function brancherLesCases(bloc, o = {}) {
     };
   });
   bloc.querySelectorAll(".case-html").forEach((x) => { if (x.dataset.rendu == null) x.dataset.rendu = x.innerHTML; });
+  bloc.querySelectorAll('[data-forme="captures"]').forEach((x) => { if (!x._captures) brancherLesCaptures(x); });
   bloc.querySelectorAll("[data-tout]").forEach((m) => suivreLaCaseDeTete(m, casesSousTout(m)));
   // Un fichier choisi se lit en base64 (sans l'en-tête de l'adresse data:) ; le moteur reconnaît son format à ses
   // premiers octets, pas à son extension.
@@ -1450,10 +1460,10 @@ function caseDeRoute(c) {
   // Des choix que la route dit en boutons à cocher (`boutons`) se cochent.
   const forme = c.boutons && c.choix ? "boutons" : c.forme;
   // Une case faite de plusieurs contrôles n'est pas un <label> : un clic n'y vise pas le premier.
-  const balise = ["parties", "rangees", "html", "boutons", "plusieurs_choix", "plusieurs_choix_rendus"].includes(forme) ? "div" : "label";
+  const balise = ["parties", "rangees", "html", "boutons", "plusieurs_choix", "plusieurs_choix_rendus", "captures"].includes(forme) ? "div" : "label";
   // UNE CASE FERMÉE POUR L'INSTANT (`fermee` : pourquoi) se montre grisée, ne se coche pas, et dit pourquoi sous elle.
   const bulle = c.aide;
-  const dessin = caseDeForme(forme, c.valeur, { cle: c.cle, choix: c.choix, prerempli: c.prerempli, exemple: c.exemple, parties: c.parties, ajouter: c.ajouter, temps: c.temps, admis: c.admis, obligatoire: c.obligatoire });
+  const dessin = caseDeForme(forme, c.valeur, { cle: c.cle, choix: c.choix, prerempli: c.prerempli, exemple: c.exemple, parties: c.parties, ajouter: c.ajouter, temps: c.temps, admis: c.admis, obligatoire: c.obligatoire, captures: c.captures });
   return `<${balise} class="case${c.largeur === "pleine" ? " pleine" : ""}${c.fermee ? " fermee" : ""}" data-cle="${echapper(c.cle)}"${bulle ? ` title="${echapper(bulle)}"` : ""}><span class="case-libelle"${c.info ? ` data-info="${echapper(c.info)}"` : ""}>${echapper(c.libelle)}${
     infoDeLaCase(c.info, choisi && choisi.dit)}</span>
     ${c.fermee ? dessin.replace("data-case", "data-case disabled") : dessin}${c.fermee ? `<small class="case-dit">${echapper(c.fermee)}</small>` : ""}${temps}<span class="case-dits" data-dits>${ditsDe(c)}</span>${
@@ -2448,6 +2458,8 @@ function poserLEcranRendu(cible, r, relire) {
     `<div class="depliant-ligne">${l.titre ? `<b>${echapper(l.titre)}</b>` : ""}${l.dit.map((x) => `<div>${echapper(x)}</div>`).join("")}</div>`).join("")}</details>`).join("");
   const dedans = `${encarts(r.encarts || [])}${dessinGestes}${dessinRangs}${cases}${dessinTableaux}${dessinReplis}`;
   cible.innerHTML = r.cases ? `<div class="carte">${dedans}</div>` : dedans;
+  // Ce que la page fait chaque fois que cet écran se pose (le bouton du bandeau, la boîte du message : `quandPose`).
+  if (cible.quandPose) cible.quandPose(r);
   const zoneGestes = cible.querySelector("[data-gestes-ecran]");
   // Un geste de l'écran entier ou d'un rang dont la route dit que sa réponse est l'écran (`apres` : `poser_l_ecran`) le
   // pose ; un autre le relit. L'état de la compagnie, lui, ne se relit qu'à la porte (`appelerMoteur`), après une écriture.

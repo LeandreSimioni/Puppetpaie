@@ -266,6 +266,12 @@ pub(crate) struct CaseDeLaFiche<K = CaseDeFiche> {
     /// dit pourquoi sous elle, cette phrase.
     #[serde(skip_serializing_if = "Option::is_none")]
     fermee: Option<String>,
+    /// CE QUE LA CASE DIT, DANS SON « i » (ce qui part avec un message) : jamais sous elle, qui decalerait sa rangee.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    info: Option<String>,
+    /// CE QUE DIT UNE CASE DE CAPTURES (`catalogue::Forme::Captures`) : ses limites et les mots de ses gestes.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    captures: Option<crate::filet::CaseDesCaptures>,
 }
 
 /// UNE PARTIE D'UNE CASE FAITE DE CASES (le signataire, le compte bancaire, le taux AT/MP, une rangee d'un autre
@@ -318,6 +324,8 @@ impl<K> CaseDeLaFiche<K> {
             temps,
             anomalie: None,
             fermee: None,
+            info: None,
+            captures: None,
         }
     }
 
@@ -358,6 +366,8 @@ impl<K> CaseDeLaFiche<K> {
             temps: None,
             anomalie: None,
             fermee: None,
+            info: None,
+            captures: None,
         }
     }
 
@@ -402,6 +412,16 @@ impl<K> CaseDeLaFiche<K> {
     /// La meme case, le moteur disant `dit` sous elle (une ligne chacune).
     pub(crate) fn disant(self, dit: Vec<String>) -> CaseDeLaFiche<K> {
         CaseDeLaFiche { dit, ..self }
+    }
+
+    /// La meme case, qui dit `info` dans son « i ».
+    pub(crate) fn informant(self, info: String) -> CaseDeLaFiche<K> {
+        CaseDeLaFiche { info: Some(info), ..self }
+    }
+
+    /// La meme case de captures, avec ses limites.
+    pub(crate) fn limitee(self, captures: crate::filet::CaseDesCaptures) -> CaseDeLaFiche<K> {
+        CaseDeLaFiche { captures: Some(captures), ..self }
     }
 
     /// La meme case, fermee pour l'instant (`pourquoi`, qu'elle dit sous elle) : grisee, elle ne se coche pas.
@@ -800,6 +820,8 @@ fn case_du_champ(ctx: &Contexte, nom: NomDeFiche, c: &Champ, valeur: Option<Vale
         temps: None,
         anomalie: None,
         fermee: super::ecriture::fermee(ctx, c)?.map(|f| f.pourquoi().to_string()),
+        info: None,
+        captures: None,
     };
     if let Some(choix) = longue {
         a_la_liste(&mut case, ListeLongue::DeLaFiche { fiche: nom, case: c.cle }, &choix, &|code: &str| Ok(code.to_string()))?;

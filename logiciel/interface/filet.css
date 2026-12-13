@@ -7,9 +7,7 @@ button.signaler { border: none; background: none; color: var(--discret, #74716B)
                   width: auto; margin: 0; padding: 4px 8px; cursor: pointer; text-decoration: underline dotted; }
 button.signaler:hover { color: var(--texte, #1D1D1B); }
 /* La boite a la largeur de celle d'une compagnie (`interface.css`), sur l'accueil aussi. */
-.boite:has(#sg-boite) { width: 560px; }
-#sg-boite .champ-boite { display: block; margin: 10px 0 0; }
-#sg-texte { width: 100%; box-sizing: border-box; font: inherit; }
+.boite:has(#sg-boite) { width: 760px; }
 .sg-vignettes { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 0; }
 .sg-vignettes:empty { display: none; }
 .sg-vignette { position: relative; }
@@ -23,12 +21,10 @@ button.signaler:hover { color: var(--texte, #1D1D1B); }
 button.sg-retirer { position: absolute; top: -7px; right: -7px; width: 20px; height: 20px; margin: 0;
               padding: 0; border: none; border-radius: 50%; line-height: 20px;
               background: var(--texte, #1D1D1B); color: var(--carte, #FFFFFF); cursor: pointer; font-size: var(--t-detail, 12.5px); }
-#sg-ajout { margin: 8px 0 0; font-size: var(--t-detail, 12.5px); }
-#sg-ajout .lien { font-size: inherit; display: inline; width: auto; margin: 0; padding: 0; border: none; background: none;
+.sg-ajout { margin: 4px 0 0; font-size: var(--t-detail, 12.5px); }
+.sg-ajout .lien { font-size: inherit; display: inline; width: auto; margin: 0; padding: 0; border: none; background: none;
                   font-weight: normal; color: var(--action, #2a61ef); text-decoration: underline; cursor: pointer; }
-#sg-ajout input[type="file"] { display: none; }
-button.sg-voir { margin-right: auto; font-size: var(--t-detail, 12.5px); color: var(--discret, #74716B); }
-#sg-pre { margin-top: 12px; max-height: 40vh; overflow: auto; }
+.sg-ajout input[type="file"] { display: none; }
 /* LE BOUTON PAR-DESSUS LE VOILE : celui de la page est sous le
    voile, et le clic qui le visait tombait sur le voile, qui fermait la
    fenêtre ouverte. Celui-ci est DANS le voile : il ne ferme rien. */
@@ -47,17 +43,6 @@ body:has(#voile:not(.cachee) #signaler-voile) #signaler { visibility: hidden; }
                background: var(--action, #2a61ef); color: #fff; font: inherit; font-size: var(--t-detail, 12.5px);
                box-shadow: 0 4px 16px rgba(0,0,0,.25); }
 .sg-nouvelles { font-weight: 600; color: var(--action, #2a61ef); text-decoration: none; }
-.sg-titre-messages { margin: 20px 0 6px; font-size: var(--t-detail, 12.5px); }
-.sg-messages { margin: 0; padding: 0; list-style: none; font-size: var(--t-detail, 12.5px); }
-.sg-messages li { padding: 8px 0; border-top: 1px solid var(--bord, #e3e3e3); }
-.sg-messages li.nouveau { border-left: 3px solid var(--action, #2a61ef); padding-left: 8px; }
-.sg-reponse { margin: 6px 0 0; padding: 8px 10px; border-radius: var(--rayon, 2px); white-space: pre-line;
-              background: var(--action-leger, #f0f4fe); }
-/* Où en est le message qu'on vient d'envoyer. */
-.sg-envoi { font-weight: 600; }
-.sg-envoi.envoye { color: var(--texte, #1D1D1B); }
-.sg-envoi.envoye::before { content: "✓ "; }
-.sg-envoi.alerte { color: var(--texte, #1D1D1B); }
 
 /* CE QUE LA BOITE PREND A LA CHARTE (`interface.css`), pour se dessiner a l'accueil, qui ne la charge pas, comme dans une
    compagnie : les memes valeurs, sous `#sg-boite`, plus fortes que les regles generales de l'accueil (`button`, `p`,
@@ -65,15 +50,6 @@ body:has(#voile:not(.cachee) #signaler-voile) #signaler { visibility: hidden; }
 .boite:has(#sg-boite) { padding: 24px; box-shadow: 0 12px 40px rgba(0,0,0,.25); }
 #sg-boite h3 { margin: 0 0 10px; font-size: var(--t-partie, 16.7px); }
 #sg-boite label { font-size: var(--t-detail, 12.5px); color: var(--discret, #74716B); }
-#sg-texte { display: block; margin-top: 3px; padding: var(--pas, 9px) calc(1.5 * var(--pas, 9px)); font-size: var(--t-texte, 14.5px);
-            line-height: 1.5; color: var(--texte, #1D1D1B);
-            border: 1px solid var(--bord, #E8E6E2); border-radius: var(--rayon, 2px); background: var(--carte, #FFFFFF); }
-#sg-texte:focus { outline: none; border-color: var(--action, #2a61ef); }
-#sg-boite .note { font-size: var(--t-detail, 12.5px); color: var(--discret, #74716B); margin: 10px 0 0; }
-#sg-erreur { padding: 8px 12px; margin: 12px 0; min-height: 0;
-             background: var(--erreur-champ, #fef3f2); font-size: var(--t-detail, 12.5px); color: var(--texte, #1D1D1B); }
-#sg-erreur:empty { display: none; }
-#sg-resultat { margin: 1em 0; }
 #sg-boite .actions { margin-top: 18px; }
 #sg-boite .actions button.primaire, #sg-boite .actions button.secondaire {
   width: auto; margin: 0; padding: var(--pas, 9px) calc(1.5 * var(--pas, 9px)); font: inherit; line-height: 1.5;
@@ -88,12 +64,6 @@ body:has(#voile:not(.cachee) #signaler-voile) #signaler { visibility: hidden; }
                                        color: var(--texte, #1D1D1B); font-weight: normal; }
 #sg-boite .actions button.secondaire:hover { border-color: var(--discret, #74716B); }
 #sg-boite .actions button:disabled { opacity: .45; cursor: default; }
-/* « voir ce qui part » : ce qui part, tel quel (`.d-pre`). */
-#sg-pre { font-family: monospace; font-size: var(--t-detail, 12.5px); color: var(--texte, #1D1D1B); white-space: pre-wrap;
-          word-break: break-word; background: var(--fond, #ffffff); padding: 8px; border-radius: var(--rayon, 2px); }
-/* Vos messages : la date et le texte a la taille du texte ; le nom de la compagnie en gras. */
-#sg-messages .discret, #sg-resultat .discret { font-size: inherit; color: var(--discret, #74716B); }
-.sg-messages b.discret { font-weight: bold; }
 /* « Avancé » : les routes de la place, dessinees par `js/avance.js` (`dessinerAvance`) comme dans une compagnie. */
 #sg-avance .carte { width: auto; max-width: none; padding: 18px; background: var(--carte, #FFFFFF);
                     border: 1px solid var(--bord, #E8E6E2); border-radius: var(--rayon, 2px); }
@@ -110,3 +80,5 @@ body:has(#voile:not(.cachee) #signaler-voile) #signaler { visibility: hidden; }
                                color: var(--texte, #1D1D1B); font-weight: normal; }
 #sg-avance .encart { padding: 8px 12px; margin: 12px 0;
                      background: var(--erreur-champ, #fef3f2); font-size: var(--t-detail, 12.5px); color: var(--texte, #1D1D1B); }
+/* L'écran que la route rend est la boîte même : pas de carte dans la carte. */
+#sg-ecran > .carte { border: 0; padding: 0; background: none; box-shadow: none; }

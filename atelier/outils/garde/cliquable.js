@@ -350,8 +350,13 @@ async function principal() {
         await lecturesDeLaPlace(page, `#vue-${vue}`, p.place, porte, actes, appels, fautes);
         for (const f of plan.filter((f) => f.affichage === "auto" && f.ecran === p.place)) await bouton(page, f, fautes, vues);
       }
-      // Les places qui sont l'onglet lui-même (Historique, Exports) : leur « Avancé » est dans l'onglet.
+      // Les places qui sont l'onglet lui-même (Historique, Exports) : leur « Avancé » est dans l'onglet, et l'écran que
+      // leur route rend s'y pose (`poserLEcranRendu`).
       await page.click(`button[data-vue="${vue}"]`).catch(() => {});
+      const nomDeLOnglet = (await page.textContent(`button[data-vue="${vue}"]`)).trim();
+      const rendues = plan.filter((f) => f.affichage === "rendu" && f.ecran === nomDeLOnglet);
+      if (rendues.length && await page.locator(`#vue-${vue} :is(.rangs, table.tableau, [data-ecran-cases], [data-gestes-ecran])`).first()
+        .waitFor({ state: "visible", timeout: 10000 }).then(() => true, () => false)) rendues.forEach((f) => vues.add(f.nom));
       for (const f of plan.filter((f) => f.affichage === "auto" && !places.some((p) => p.place === f.ecran))) {
         await bouton(page, f, fautes, vues);
       }
@@ -360,6 +365,10 @@ async function principal() {
     await page.click("#signaler").catch((e) => fautes.push(`Un problème, une idée ? : ne se clique pas (${e.message.split("\n")[0]})`));
     await page.waitForSelector("#sg-boite", { state: "visible", timeout: 10000 }).catch(() => fautes.push("Un problème, une idée ? : sa boîte ne s'ouvre pas"));
     await regarde("Un problème, une idée ?", "#sg-boite");
+    // La boîte est l'écran que sa route rend.
+    if (await page.locator("#sg-boite [data-ecran-cases]:visible").count()) {
+      for (const f of plan.filter((f) => f.affichage === "rendu" && f.ecran === "Un problème, une idée ?")) vues.add(f.nom);
+    }
     for (const f of plan.filter((f) => f.affichage === "auto" && f.ecran === "Un problème, une idée ?")) await bouton(page, f, fautes, vues);
     await page.click("#sg-fermer").catch(() => {});
     // Chaque relecture se dit avec ce que la page a demandé juste avant : c'est là qu'est le clic qui l'a faite.

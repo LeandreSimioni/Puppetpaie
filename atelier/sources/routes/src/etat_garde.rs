@@ -242,7 +242,7 @@ struct ACote {
 
 impl ACote {
     fn de(racine: &Path) -> ACote {
-        let signalements = Reponse::de(Route::Signalements, crate::filet::signalements_route(&compagnie::problemes::boite_de(racine), false).and_then(en_json));
+        let signalements = Reponse::de(Route::Signalements, crate::filet::signalements_route(&compagnie::problemes::boite_de(racine), false, None, None).and_then(en_json));
         ACote { maj: compagnie::maj::RECHERCHE.etat(), signalements }
     }
 }
