@@ -92,6 +92,7 @@ async function chargerMois(mois, repeint = false) {
   SAISIE = r.saisie;
   IMPORTES = r.importes;
   NOUVELLE_CARTE = r.nouvelle_carte;
+  document.getElementById("ajouter-engagement").textContent = NOUVELLE_CARTE.libelle;
   CARTES_DES_NATURES = r.cartes_des_natures;
   connaitreLesRubriques(r.rubriques);
   VIDE_DIT = r.vide_dit;

@@ -1482,7 +1482,7 @@ impl Ligne {
 /// La ligne d'un engagement telle que la page la lit : son identite, sa carte fermee (qui, quand, pour quoi, le contrat,
 /// la validation, la frise), ses carres et le choix de sa DPAE, la phrase d'une date d'embauche changee, et
 /// ce que la carte, la boite des DPAE et le detail d'une piece en disent (`periode_dit`, `valide_dit`, `validee_dit`,
-/// `repris_dit`, `embauche_dit`, `numero_dit`). Le reste (echeances, pieces, etablissement, etats des envois) ne sert
+/// `repris_dit`, `embauche_dit`, `numero_dit`), et ce qu'un clic sur sa carte fermee fait (`voir`). Le reste (echeances, pieces, etablissement, etats des envois) ne sert
 /// qu'aux etapes du mois.
 #[derive(Debug, Serialize)]
 struct LigneDePage<'a> {
@@ -1506,6 +1506,8 @@ struct LigneDePage<'a> {
     repris_dit: Option<&'static str>,
     embauche_dit: Option<String>,
     numero_dit: Option<String>,
+    /// Ce que fait un clic sur sa carte fermee : l'ouvrir.
+    voir: &'static str,
     /// Le geste qui copie l'engagement pour un autre salarie (`copier-engagement`, puis `enregistrer-saisie`).
     copier: Action,
     /// Les gestes de sa carte ouverte (`GestesDeLaCarte`) : la page en dessine les boutons, et n'en decide aucun.
@@ -1534,7 +1536,7 @@ impl<'a> LigneDePage<'a> {
         let embauche = debut.map(|d| format!("embauche le {}", d.jj_mm_aaaa()));
         LigneDePage {
             periode_dit: v.bornes.as_ref().map(crate::contrats::periode_dite),
-            valide_dit: valide.as_ref().map(|q| format!("le {}", q)),
+            valide_dit: valide.as_ref().map(|q| format!("Engagement validé le {}", q)),
             validee_dit: valide.as_ref().map(|q| format!("validée le {}", q)),
             repris_dit: matches!(&v.contrat, ContratDit::Complet(c) if c.repris).then_some("contrat repris"),
             embauche_dit: match (&v.spectacle, embauche) {
@@ -1542,6 +1544,7 @@ impl<'a> LigneDePage<'a> {
                 (_, e) => e,
             },
             numero_dit: v.numero.as_ref().map(|n| format!("contrat n° {}", n)),
+            voir: "Voir l'engagement",
             gestes: match &v.contrat {
                 ContratDit::Fini(_) => crate::engagement::GestesDeLaCarte::du_versement(mois, &l.engagement, v.valide.is_some(), l.modifiee),
                 ContratDit::Complet(_) | ContratDit::ACompleter(_) => crate::engagement::GestesDeLaCarte::de(mois, &l.engagement, v.valide.is_some(), l.modifiee),

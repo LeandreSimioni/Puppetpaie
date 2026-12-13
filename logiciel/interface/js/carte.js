@@ -678,19 +678,19 @@ function peindreLesMontants(div) {
   // La paie de la carte dit ce qui lui manque ; une carte sans paie (jamais calculée) garde ce que sa lecture en a dit.
   const manque = p ? p.a_completer : div._aCompleter;
   if (manque) {
-    cible.innerHTML = `<div class="encart attention"><b>À compléter</b> ${erreurEnClair(manque.phrase)}${htmlDeLaCaseARemplir(manque.remplir)}</div>`;
+    cible.innerHTML = `<div class="encart attention"><b>${echapper(manque.titre)}</b> ${erreurEnClair(manque.phrase)}${htmlDeLaCaseARemplir(manque.remplir)}</div>`;
     return;
   }
   if (!p) { cible.innerHTML = ""; return; }
-  // Un montant que la paie dit se viser (`se_visent`, sous son nom) se clique, et porte sa cible.
-  const montant = (cle) => (p.se_visent[cle] && div.dataset.engagement
-    ? `<button type="button" class="lien montant-vise" data-viser-montant="${cle}" data-viser-cible="${echapper(p.se_visent[cle])}"><b>${echapper(euros(p[cle]))}</b></button>`
-    : `<b>${echapper(euros(p[cle]))}</b>`);
+  // Les montants que la paie montre (`montants`, le net en tête) ; celui qui se vise (`se_vise`) se clique, et porte sa
+  // cible.
+  const montant = (m) => (m.se_vise
+    ? `<button type="button" class="lien montant-vise" data-viser-cible="${echapper(m.se_vise)}"><b>${echapper(euros(m.montant))}</b></button>`
+    : `<b>${echapper(euros(m.montant))}</b>`);
+  const [tete, ...autres] = p.montants;
   cible.innerHTML = `
-    <p class="e-net">Net ${montant("net_a_payer")}
-      ${p.net_paye != null ? `<span class="e-cout">Net payé <b>${echapper(euros(p.net_paye))}</b></span>` : ""}
-      <span class="e-cout">Brut ${montant("brut")}</span>
-      <span class="e-cout">Coût employeur ${montant("cout_employeur")}</span></p>
+    <p class="e-net">${echapper(tete.libelle)} ${montant(tete)}
+      ${autres.map((m) => `<span class="e-cout">${echapper(m.libelle)} ${montant(m)}</span>`).join("")}</p>
     ${p.avertissements.map((a) => `<div class="encart attention">${avisAvecLien(a)}</div>`).join("")}
     ${p.informations.map((a) => `<div class="encart info">${avisAvecLien(a)}</div>`).join("")}
     ${(p.a_dire || []).map((m) => `<div class="encart info">${echapper(m.trouver)}
@@ -739,18 +739,17 @@ function contexteDuVise(div, ligne) {
   return ligne == null ? c : { ...c, ligne };
 }
 
-/** Le montant cliqué que la boîte suit : celui de la ligne `ligne`, ou celui du bas qu'on a cliqué (`ancre` : son nom dans
- *  la paie). */
+/** Le montant cliqué que la boîte suit : celui de la ligne `ligne`, ou celui du bas qu'on a cliqué (`ancre` : sa cible). */
 function ancreDeLaVisee(div, v) {
-  return div.querySelector(v.ligne != null ? `.montant-vise[data-viser-ligne="${v.ligne}"]` : `.montant-vise[data-viser-montant="${v.ancre}"]`);
+  return div.querySelector(v.ligne != null ? `.montant-vise[data-viser-ligne="${v.ligne}"]` : `.e-net .montant-vise[data-viser-cible="${v.ancre}"]`);
 }
 
 /** VISER UN MONTANT (`ajuster`) : un montant qui se vise, cliqué, ouvre sous lui une petite boîte, choisie sur la cible
- *  que la route lui donne (`data-viser-cible` : `se_visent` de la paie, `se_vise` de la ligne). La route, appelée sans
+ *  que la route lui donne (`data-viser-cible` : `se_vise` d'un des `montants` de la paie, ou de la ligne). La route, appelée sans
  *  montant, dit d'où l'on part (sa phrase, et `depart` : ce qui s'offre à viser, chacun son libellé et ce qu'il fait ;
  *  elle offre toujours au moins un montant). Un second clic sur le même montant la ferme. */
 async function ouvrirLaVisee(div, b, ligne) {
-  const ancre = b.dataset.viserMontant || null;
+  const ancre = ligne == null ? b.dataset.viserCible : null;
   const v = div._visee;
   if (v && v.ligne === ligne && v.ancre === ancre) { fermerLaVisee(div); return; }
   let r;
@@ -868,13 +867,13 @@ function dessinerLaLigne(div) {
       <div class="carte-qui" title="${echapper(detail)}"><span class="carte-nom"><b>${echapper(ligne.nom)}</b></span>
         <span class="discret">${echapper(pourquoi)}</span></div>
       <div class="carte-actes">${bandeauEtats(ligne, false)}</div>
-      <div class="carte-net" title="net payé">${p ? echapper(netPaye(p.net_paye)) : ""}</div>
+      <div class="carte-net"${p ? ` title="${echapper(p.net_paye_dit)}"` : ""}>${p ? echapper(netPaye(p.net_paye)) : ""}</div>
       <span class="carte-modifier"><button class="lien carte-imprevu" title="${echapper(ligne.copier.libelle)}" aria-label="${echapper(ligne.copier.libelle)}">&hellip;</button></span>
     </div>
     <div class="e-imprevus"></div>`;
   poserLesChevrons(div);
   const resume = div.querySelector(".e-resume");
-  rendreOuvrable(resume, () => ouvrirEnModification(div), "Voir l'engagement");
+  rendreOuvrable(resume, () => ouvrirEnModification(div), ligne.voir);
   const porte = div.querySelector(".carte-imprevu");
   porte.onclick = (ev) => { ev.preventDefault(); ev.stopPropagation(); menuDeLaLigne(porte, ligne.copier); };
   peindreImprevusDesCartes();
@@ -919,7 +918,7 @@ function peindreLesEtats(div) {
   const valide = !!(ligne && ligne.valide);
   // Les pièces parties s'ouvrent par leur carré (`lien`, `bandeauEtats`) : la ligne de la validation ne les redit pas,
   // ni le nom et le spectacle, que les cases de la carte disent.
-  const fait = valide ? [`<b>Engagement validé</b> ${ligne.valide_dit ? echapper(ligne.valide_dit) : ""}`, versionsDe(ligne)]
+  const fait = valide ? [ligne.valide_dit ? `<b>${echapper(ligne.valide_dit)}</b>` : "", versionsDe(ligne)]
     .filter(Boolean).join(" · ") : "";
   cible.innerHTML = `${ligne ? bandeauEtats(ligne, true, valide) : ""}
     <div class="validation${valide ? " faite" : ""}">${fait ? `<span>${fait}</span>` : ""}<span class="boutons">${avance}${imprevu}${gestes}</span></div>`;
