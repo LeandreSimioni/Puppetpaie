@@ -148,6 +148,7 @@ routes! {
         ImportationNature = "importation-nature",
         ImportationIdentite = "importation-identite",
         ImportationBrut = "importation-brut",
+        ImportationDeposer = "importation-deposer",
         DossierFormes = "dossier-formes",
         ExportsPeriodes = "exports-periodes",
         RetenirLogiciel = "retenir-logiciel",
@@ -545,6 +546,11 @@ pub enum Forme {
     /// UN FICHIER QUE LA PERSONNE CHOISIT SUR SON POSTE, d'un des types de media que la fiche admet (`image/png`…) : la
     /// charge porte ses octets en base64 (une adresse data: aussi), ce que la ligne de commande donne pour le meme geste.
     Fichier(&'static [&'static str]),
+    /// DES FICHIERS QUE LA PERSONNE CHOISIT OU GLISSE DEPUIS SON POSTE, chacun son nom et ses octets
+    /// (`crate::import::FichierDuPoste`) : la charge les porte en liste, ce que la ligne de commande donne pour le meme
+    /// geste. Le geste qui la prend seule ouvre le selecteur du poste, et ce qu'on lache sur son ecran le fait partir
+    /// (`GesteDeRoute::prenant_les_fichiers`).
+    Fichiers,
     /// UN DOSSIER DU POSTE, dit en entier (le dossier ou le logiciel va) : il se lit comme un texte, la charge porte son
     /// chemin ; la fenetre qui sait faire choisir un dossier l'ouvre dans le selecteur du systeme, sinon il se tape.
     Dossier,
@@ -657,6 +663,7 @@ impl Forme {
             Forme::Rangees => "rangees",
             Forme::Html => "html",
             Forme::Fichier(_) => "fichier",
+            Forme::Fichiers => "fichiers",
             Forme::Dossier => "dossier",
             Forme::MotDePasse => "mot_de_passe",
         }
@@ -666,7 +673,7 @@ impl Forme {
     fn choix(self) -> R<Option<Vec<Choix>>> {
         match self {
             Forme::Choix(c) | Forme::PlusieursChoix(c) => Ok(Some(c.ecrites()?)),
-            Forme::Texte | Forme::TextePropose | Forme::TexteLong | Forme::OuiNon | Forme::Nombre | Forme::Montant | Forme::Mois | Forme::Periode | Forme::Date | Forme::DateOuJourEtMois | Forme::Jours | Forme::Liste | Forme::Quantite | Forme::Lignes | Forme::Objet | Forme::ChoixRendu | Forme::PlusieursChoixRendus | Forme::Parties(_) | Forme::Rangees | Forme::Html | Forme::Fichier(_) | Forme::Dossier | Forme::MotDePasse => Ok(None),
+            Forme::Texte | Forme::TextePropose | Forme::TexteLong | Forme::OuiNon | Forme::Nombre | Forme::Montant | Forme::Mois | Forme::Periode | Forme::Date | Forme::DateOuJourEtMois | Forme::Jours | Forme::Liste | Forme::Quantite | Forme::Lignes | Forme::Objet | Forme::ChoixRendu | Forme::PlusieursChoixRendus | Forme::Parties(_) | Forme::Rangees | Forme::Html | Forme::Fichier(_) | Forme::Fichiers | Forme::Dossier | Forme::MotDePasse => Ok(None),
         }
     }
 
@@ -674,7 +681,7 @@ impl Forme {
     fn admis(self) -> Option<&'static [&'static str]> {
         match self {
             Forme::Fichier(a) => Some(a),
-            Forme::Texte | Forme::TextePropose | Forme::TexteLong | Forme::OuiNon | Forme::Nombre | Forme::Montant | Forme::Mois | Forme::Periode | Forme::Date | Forme::DateOuJourEtMois | Forme::Jours | Forme::Liste | Forme::Quantite | Forme::Lignes | Forme::Objet | Forme::Choix(_) | Forme::PlusieursChoix(_) | Forme::ChoixRendu | Forme::PlusieursChoixRendus | Forme::Parties(_) | Forme::Rangees | Forme::Html | Forme::Dossier | Forme::MotDePasse => None,
+            Forme::Texte | Forme::TextePropose | Forme::TexteLong | Forme::OuiNon | Forme::Nombre | Forme::Montant | Forme::Mois | Forme::Periode | Forme::Date | Forme::DateOuJourEtMois | Forme::Jours | Forme::Liste | Forme::Quantite | Forme::Lignes | Forme::Objet | Forme::Choix(_) | Forme::PlusieursChoix(_) | Forme::ChoixRendu | Forme::PlusieursChoixRendus | Forme::Parties(_) | Forme::Rangees | Forme::Html | Forme::Fichiers | Forme::Dossier | Forme::MotDePasse => None,
         }
     }
 

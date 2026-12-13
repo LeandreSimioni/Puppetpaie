@@ -628,6 +628,12 @@ const CASES = {
     html: (v, o) => `<input type="file" data-case${o.admis ? ` accept="${echapper(o.admis.join(","))}"` : ""}>`,
     lire: (x) => (x.dataset.contenu == null ? null : x.dataset.contenu),
   },
+  // DES FICHIERS DU POSTE, chacun son nom et ses octets en base64 (`routes::import::FichierDuPoste`), lus dès qu'ils
+  // sont choisis (`brancherLesCases`) ; rien de choisi, la case est vide.
+  fichiers: {
+    html: () => `<input type="file" multiple data-case>`,
+    lire: (x) => (x.dataset.pieces == null ? null : JSON.parse(x.dataset.pieces)),
+  },
   // UN MOT DE PASSE QU'UN HUMAIN TAPE : masqué, jamais pré-rempli, que le navigateur ne propose ni ne génère (la forme ne
   // dit pas si c'est l'actuel ou un neuf : `off`, comme la boîte du mot de passe) ; le journal des gestes de la page ne
   // dit que qu'il a été tapé (`js/tuyau.js`). Il part tel qu'il est tapé, blancs compris.
@@ -699,6 +705,81 @@ function recevoirLeFichier(zone, preneur) {
   });
 }
 
+/** LES FICHIERS `liste` (choisis ou lâchés), chacun son nom et ses octets en base64 : ce que porte une case `fichiers`. */
+function lireLesFichiers(liste) {
+  return Promise.all([...liste].map((f) => new Promise((ok, ko) => {
+    const l = new FileReader();
+    l.onload = () => ok({ nom: f.name, contenu: String(l.result).split(",").pop() });
+    l.onerror = () => ko(l.error);
+    l.readAsDataURL(f);
+  })));
+}
+
+/** Le sélecteur de fichiers du poste, plusieurs à la fois : les fichiers choisis, ou rien s'il est annulé. */
+function choisirDesFichiers() {
+  return new Promise((ok) => {
+    const x = document.createElement("input");
+    x.type = "file";
+    x.multiple = true;
+    x.onchange = () => ok(x.files);
+    x.oncancel = () => ok(null);
+    x.click();
+  });
+}
+
+/** UN GESTE QUI PREND DES FICHIERS DU POSTE (`lacher` ; sa seule case est ces fichiers) : `fichiers`, lâchés sur son
+ *  écran, partent par lui ; sans eux, le sélecteur du poste les fait choisir d'abord. Il part sans boîte. */
+async function prendreLesFichiers(g, entete, apres, bouton, fichiers) {
+  const choisis = fichiers || await choisirDesFichiers();
+  if (!choisis || !choisis.length) return;
+  let pieces;
+  try { pieces = await lireLesFichiers(choisis); } catch (e) { dire(String(e), "erreur"); return; }
+  return faireLeGeste({ ...g, lacher: null, cases: [], charge: { ...g.charge, [g.cases[0]]: pieces } }, entete, apres, bouton);
+}
+
+/** LES ÉCRANS QUI PRENNENT CE QU'ON LÂCHE SUR LA PAGE (`data-lacher`) : pour chacun, son geste qui prend des fichiers
+ *  (`lacher`), l'en-tête et la suite de ce geste. */
+const PRENEURS_DE_LA_PAGE = new WeakMap();
+
+/** Le preneur de ce qu'on lâche sur la page : celui de l'écran qui se voit, quand aucune boîte n'est ouverte. */
+function preneurDeLaPage() {
+  if (document.querySelector(".voile:not(.cachee):not(.voile-lacher)")) return null;
+  for (const c of document.querySelectorAll("[data-lacher]")) {
+    const p = PRENEURS_DE_LA_PAGE.get(c);
+    if (p && c.offsetParent !== null) return p;
+  }
+  return null;
+}
+
+// DES FICHIERS GLISSÉS SUR LA PAGE, quand l'écran qui se voit en prend : le voile des boîtes la couvre, et dit ce que
+// devient ce qu'on lâche (`lacher` du geste) ; lâchés, ils partent par son geste. Ailleurs, rien ne se passe.
+{
+  let voile = null;
+  const porteDesFichiers = (ev) => ev.dataTransfer && [...ev.dataTransfer.types].includes("Files");
+  const cacher = () => { if (voile) voile.classList.add("cachee"); };
+  document.addEventListener("dragover", (ev) => {
+    const p = porteDesFichiers(ev) && preneurDeLaPage();
+    if (!p || ev.defaultPrevented) return;
+    ev.preventDefault();
+    if (!voile) {
+      voile = document.createElement("div");
+      voile.className = "voile voile-lacher";
+      document.body.append(voile);
+    }
+    voile.innerHTML = `<div class="boite">${echapper(p.g.lacher)}</div>`;
+    voile.classList.remove("cachee");
+  });
+  document.addEventListener("dragleave", (ev) => { if (!ev.relatedTarget) cacher(); });
+  document.addEventListener("dragend", cacher);
+  document.addEventListener("drop", (ev) => {
+    cacher();
+    const p = porteDesFichiers(ev) && ev.dataTransfer.files.length && preneurDeLaPage();
+    if (!p || ev.defaultPrevented) return;
+    ev.preventDefault();
+    prendreLesFichiers(p.g, p.entete, p.apres, null, ev.dataTransfer.files);
+  });
+}
+
 /** Ce qui pose un dépôt dans la case fichier `x` (`deposerLeFichier`), si elle est à l'écran. */
 const dansLaCase = (x) => (x && x.isConnected ? (fichiers) => deposerLeFichier(x, fichiers) : null);
 
@@ -729,7 +810,17 @@ function brancherLesCases(bloc, o = {}) {
   bloc.querySelectorAll("[data-tout]").forEach((m) => suivreLaCaseDeTete(m, casesSousTout(m)));
   // Un fichier choisi se lit en base64 (sans l'en-tête de l'adresse data:) ; le moteur reconnaît son format à ses
   // premiers octets, pas à son extension.
-  bloc.querySelectorAll('input[type="file"][data-case]').forEach((x) => {
+  bloc.querySelectorAll('input[type="file"][multiple][data-case]').forEach((x) => {
+    x.onchange = () => {
+      delete x.dataset.pieces;
+      if (!x.files || !x.files.length) return;
+      lireLesFichiers(x.files).then((p) => {
+        x.dataset.pieces = JSON.stringify(p);
+        x.dispatchEvent(new Event("case-lue", { bubbles: true }));
+      }, (e) => dire(String(e), "erreur"));
+    };
+  });
+  bloc.querySelectorAll('input[type="file"]:not([multiple])[data-case]').forEach((x) => {
     x.onchange = () => {
       delete x.dataset.contenu;
       const f = x.files && x.files[0];
@@ -1764,6 +1855,7 @@ async function lireLesPieces(lire) {
  *  sa boîte a la forme que lui donne la route (`classeDuGeste`), en bouton principal. */
 async function faireLeGeste(g, entete, apres, bouton) {
   if (g.cases_de_fiche && g.cases_de_fiche.length) return corrigerLaFiche(g, entete, apres);
+  if (g.lacher) return prendreLesFichiers(g, entete, apres, bouton);
   // UN DOSSIER À CHOISIR (une case de forme `dossier`, et la question que la route rend, `g.dossier`) : quand la fenêtre a
   // le sélecteur de dossier du système (`choisir_dossier`), il s'ouvre d'abord ; annulé, rien ne s'ouvre ; choisi, la
   // boîte le confirme par la question de la route, et la case part remplie. Sans sélecteur, la case se tape.
@@ -2235,6 +2327,17 @@ function poserLEcranRendu(cible, r, relire) {
     const img = b.querySelector(".rang-apercu img");
     if (img) img.onclick = () => montrerEnGrand(img.src, img.alt);
   });
+  // Ce qu'on lâche sur la page part par le geste de l'écran qui prend des fichiers (`lacher`), quand il en a un seul.
+  const preneurs = gestes.map((g) => ({ g, entete: { quitter: cible } }))
+    .concat(rangs.flatMap((x) => x.gestes.map((g) => ({ g, entete: { titre: x.titre, quitter: cible } }))))
+    .filter((p) => p.g.lacher);
+  if (preneurs.length === 1) {
+    cible.dataset.lacher = "1";
+    PRENEURS_DE_LA_PAGE.set(cible, { ...preneurs[0], apres: ensuite });
+  } else {
+    delete cible.dataset.lacher;
+    PRENEURS_DE_LA_PAGE.delete(cible);
+  }
   if (!r.cases) return;
   const bloc = cible.querySelector("[data-ecran-cases]");
   rangerLesColonnes(bloc, r.en_tableau);

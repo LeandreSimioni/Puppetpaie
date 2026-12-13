@@ -1505,6 +1505,11 @@ pub(crate) struct GesteDeRoute<C, V = ValeursDeDepart, X = ChoixDesCases> {
     /// (`crate::import::LectureDesImages`) ; aucune : il part tel quel.
     #[serde(skip_serializing_if = "Option::is_none")]
     lire: Option<crate::import::LectureDesImages>,
+    /// UN GESTE QUI PREND DES FICHIERS DU POSTE (sa seule case : `catalogue::Forme::Fichiers`) : son bouton fait choisir
+    /// les fichiers et le fait partir, sans boite, et ce qu'on lache sur son ecran part par lui ; `lacher` est ce que
+    /// l'ecran dit pendant qu'on y glisse des fichiers. Aucun : un geste comme un autre.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    lacher: Option<&'static str>,
 }
 
 /// UN GESTE DESSINE EN SA CASE, dans son rang, que changer fait partir sans boite : une case a cocher, cochee ou non,
@@ -1545,14 +1550,14 @@ impl<C, V, X> GesteDeRoute<C, V, X> {
     /// Le geste dont la boite fait saisir les cases `cases` de la fiche de sa route, montrant d'abord `valeurs`, et
     /// offrant `choix` aux cases qui se choisissent.
     pub(crate) fn avec_cases(route: Route, charge: C, libelle: Affiche, cases: Vec<&'static str>, valeurs: V, choix: X) -> GesteDeRoute<C, V, X> {
-        GesteDeRoute { route, charge, libelle: libelle.texte(), rang: RangDuGeste::Second, cases, valeurs, choix, phrases: Vec::new(), demande: None, parties: BTreeMap::new(), apercu: None, dossier: None, bouton: None, en_case: None, cases_de_fiche: Vec::new(), lire: None }
+        GesteDeRoute { route, charge, libelle: libelle.texte(), rang: RangDuGeste::Second, cases, valeurs, choix, phrases: Vec::new(), demande: None, parties: BTreeMap::new(), apercu: None, dossier: None, bouton: None, en_case: None, cases_de_fiche: Vec::new(), lire: None, lacher: None }
     }
 
     /// LE MEME GESTE PARMI D'AUTRES SORTES DE GESTES (un ecran rendu dont les rangs ont des gestes de plusieurs routes) :
     /// sa charge, ses valeurs et ses choix rangees dans les sortes de l'ecran (`c`, `v`, `x`), rien d'autre ne change.
     pub(crate) fn parmi<C2, V2, X2>(self, c: impl FnOnce(C) -> C2, v: impl FnOnce(V) -> V2, x: impl FnOnce(X) -> X2) -> GesteDeRoute<C2, V2, X2> {
-        let GesteDeRoute { route, charge, libelle, rang, cases, valeurs, choix, phrases, demande, parties, apercu, dossier, bouton, en_case, cases_de_fiche, lire } = self;
-        GesteDeRoute { route, charge: c(charge), libelle, rang, cases, valeurs: v(valeurs), choix: x(choix), phrases, demande, parties, apercu, dossier, bouton, en_case, cases_de_fiche, lire }
+        let GesteDeRoute { route, charge, libelle, rang, cases, valeurs, choix, phrases, demande, parties, apercu, dossier, bouton, en_case, cases_de_fiche, lire, lacher } = self;
+        GesteDeRoute { route, charge: c(charge), libelle, rang, cases, valeurs: v(valeurs), choix: x(choix), phrases, demande, parties, apercu, dossier, bouton, en_case, cases_de_fiche, lire, lacher }
     }
 
     /// Le meme geste, sa case de dossier choisie d'abord dans la fenetre du systeme, puis confirmee par `question`.
@@ -1563,6 +1568,12 @@ impl<C, V, X> GesteDeRoute<C, V, X> {
     /// Le meme geste, la page lisant d'abord les pieces en image `lecture`, les mots reconnus partant dans sa charge.
     pub(crate) fn lisant(self, lecture: crate::import::LectureDesImages) -> GesteDeRoute<C, V, X> {
         GesteDeRoute { lire: Some(lecture), ..self }
+    }
+
+    /// Le meme geste, qui prend des fichiers du poste choisis ou laches sur son ecran, qui dit `lacher` pendant qu'on les
+    /// y glisse.
+    pub(crate) fn prenant_les_fichiers(self, lacher: &'static str) -> GesteDeRoute<C, V, X> {
+        GesteDeRoute { lacher: Some(lacher), ..self }
     }
 
     /// Le meme geste, dessine en case a cocher, cochee si `cochee`.
@@ -1705,6 +1716,7 @@ impl<C> GesteDeRoute<C> {
             en_case: None,
             cases_de_fiche: Vec::new(),
             lire: None,
+            lacher: None,
         }
     }
 }

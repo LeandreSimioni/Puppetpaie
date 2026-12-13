@@ -44,7 +44,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Dire ce qui est repris d'un ancien logiciel, et la boîte où déposer.",
         charge: &super::SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "phrase ; l'écran : encarts (quoi faire tant que rien n'est repris ; la nature des contrats à dire), gestes (importer, avec la case compagnie et ses choix quand les pièces portent plusieurs entreprises et que rien ne dit laquelle est la compagnie ; importation-apercu, sous « Avancé »), rangs (le dossier d'import et ce qui l'ouvre ; l'historique repris ; par bloc, les personnes à reconnaître et leurs deux gestes importation-identite, la nature des contrats de chaque salarié (importation-nature : la nature à choisir parmi celles proposées, chacune avec les cases qu'elle ouvre) et le brut des paies que les pièces taisent (importation-brut), ce qui attend l'éditeur), replis (ce qu'on met dans le dossier d'import)",
+        rend: "phrase ; l'écran : encarts (la nature des contrats à dire), gestes (importer, avec la case compagnie et ses choix quand les pièces portent plusieurs entreprises et que rien ne dit laquelle est la compagnie ; importation-apercu, sous « Avancé »), rangs (le dossier d'import : tant que rien n'est repris, ce qu'on y met, ensuite ce qu'on fait d'un document oublié ; ce qui l'ouvre, et importation-deposer, qui y met des fichiers du poste, choisis ou lâchés sur l'écran ; l'historique repris ; pour démarrer, une fois l'historique repris, ce qui reste à remplir pour faire des paies, et enregistrer-fiche qui remplit dans sa boîte les cases des fiches ; par bloc, les personnes à reconnaître et leurs deux gestes importation-identite, la nature des contrats de chaque salarié (importation-nature : la nature à choisir parmi celles proposées, chacune avec les cases qu'elle ouvre) et le brut des paies que les pièces taisent (importation-brut), ce qui attend l'éditeur), replis (ce qu'on met dans le dossier d'import)",
         refus: &[OPERATION],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
@@ -72,7 +72,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Reprendre les pièces du dossier d'import : fiches, engagements importés.",
         charge: &ChargeImporter::CHARGE,
         exemple: r#"{}"#,
-        rend: "ce que importation-apercu rend, écrit : les fiches créées ou complétées, les mois importés, dsn_fait_foi (ce que la DSN qui arrive déclare autrement qu'une carte ou une fiche, et son sort), l'écran et son compte rendu (ce qui est repris, les fichiers écrits et ses notes ; avant d'écrire, ce que Reprendre reprendrait et les questions des personnes mises de côté) ; compagnie dite (des pièces de plusieurs entreprises) : l'import la prend pour la compagnie, sa fiche Employeur s'écrit avec le reste, et les pièces des autres sont « autre entreprise »",
+        rend: "ce que importation-apercu rend, écrit : les fiches créées ou complétées, les mois importés, dsn_fait_foi (ce que la DSN qui arrive déclare autrement qu'une carte ou une fiche, et son sort), l'écran et son compte rendu (ce qui est repris, les fichiers écrits et ses notes ; chaque fiche créée avec des valeurs fausses, et enregistrer-fiche qui corrige dans sa boîte ces seules cases ; avant d'écrire, ce que Reprendre reprendrait et les questions des personnes mises de côté) ; compagnie dite (des pièces de plusieurs entreprises) : l'import la prend pour la compagnie, sa fiche Employeur s'écrit avec le reste, et les pièces des autres sont « autre entreprise »",
         refus: &[Refus { classe: Classe::Refuse, corriger: "les pièces que la phrase nomme ; ou la compagnie, à choisir parmi les entreprises des pièces que la phrase nomme quand elles en portent plusieurs et que rien ne dit laquelle elle est ; rien n'est écrit" }, FORME],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
@@ -116,6 +116,20 @@ pub const ROUTES: &[Fiche] = &[
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
         phrase: 0,
+        ecran: Ecran::Geste(Place::Import),
+    },
+    Fiche {
+        route: Route::ImportationDeposer,
+        geste: "Mettre des pièces dans le dossier d'import, sans rien reprendre.",
+        charge: &ChargeDesPieces::CHARGE,
+        exemple: r#"{"pieces":[{"nom":"bulletin-mars.pdf","contenu":"JVBERi0xLjQK"}]}"#,
+        rend: "phrase (les pièces mises, et le nom de celle qui en prend un autre parce que le dossier en a déjà une de ce nom, différente) ; puis ce que importation-apercu rend du dossier, à la place de l'écran de l'import ; un aperçu qui refuse : sa phrase suit, et l'écran de l'import se relit",
+        refus: &[Refus { classe: Classe::Refuse, corriger: "la pièce que la phrase nomme (vide, ou illisible) ; rien n'est écrit" }, FORME],
+        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
+        acte: Acte::Ecrit,
+        phrase: 0,
+        // L'ecran de l'import la rend en geste : son bouton fait choisir les fichiers, et ce qu'on lache sur l'ecran part
+        // par elle.
         ecran: Ecran::Geste(Place::Import),
     },
 ];
@@ -164,6 +178,19 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
         Route::ImportationBrut => en_json(crate::importation::brut::dire(ctx, &charge.lire()?)?),
         // La reponse a une question d'identite (`importation::identite`).
         Route::ImportationIdentite => en_json(crate::importation::identite::repondre(ctx, &charge.lire()?)?),
+        Route::ImportationDeposer => {
+            let mises = deposer(ctx, &charge.lire::<ChargeDesPieces>()?.pieces)?;
+            match crate::importation::bulletins::apercu_dossier(ctx) {
+                Ok((mut lu, a_dire)) => {
+                    let ecran = etat_importation(ctx, Some(&a_dire))?.ecran;
+                    lu.phrase = socle::phrase!("{} {}", mises, lu.phrase);
+                    en_json(CompteRenduDeLImport::de(ecran, lu, &a_dire, None)?)
+                }
+                // Les pieces sont mises : un apercu qui refuse le dit apres elles, et l'ecran de l'import se relit.
+                Err(e) if e.dit_un_manque() => en_json(PiecesMises { phrase: socle::phrase!("{} {}", mises, e.phrase) }),
+                Err(e) => Err(e),
+            }
+        }
         autre => Err(enveloppe::route_inconnue(autre.nom())),
     }
 }
@@ -179,6 +206,119 @@ pub(crate) fn boite_d_import(ctx: &Contexte) -> R<PathBuf> {
         std::fs::create_dir_all(&boite).map_err(|e| socle::echec::du_disque(&boite, &e).reclasser(Classe::Disque))?;
     }
     Ok(boite)
+}
+
+// METTRE DES PIECES DANS LE DOSSIER D'IMPORT (Léandre, 13/12/2026 : « qu'on puisse cliquer déposer sur toute la page […]
+// mettre un truc parcourir […] il n'y a pas besoin de case spéciale ») : la route ne fait que les copier ; reprendre
+// reste le geste d'`importer`. Les pieces sont en lecture seule (`atelier/AGENTS.md`, « L'import ») : une piece du
+// dossier n'est jamais reecrite.
+
+/// UN FICHIER CHOISI OU GLISSE DEPUIS LE POSTE (`catalogue::Forme::Fichiers`) : son nom sur le poste, un nom seul, et
+/// ses octets en base64 (une adresse data: aussi).
+#[derive(Debug, Clone, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct FichierDuPoste {
+    #[serde(deserialize_with = "socle::fichiers::ecrit_ailleurs::nom")]
+    nom: socle::fichiers::NomDeFichier,
+    contenu: String,
+}
+
+impl crate::declaration::ValeurDeLaCharge<crate::declaration::ParSaForme> for Vec<FichierDuPoste> {
+    const FORME: crate::catalogue::Forme = crate::catalogue::Forme::Fichiers;
+}
+
+crate::declaration::charge! {
+    /// La charge d'`importation-deposer` : les pieces a mettre dans le dossier d'import.
+    #[derive(Debug, Clone)]
+    pub(crate) struct ChargeDesPieces {
+        pieces: Vec<FichierDuPoste> = crate::declaration::dit("Pièces", "les fichiers à mettre dans le dossier d'import, chacun son nom et ses octets en base64"),
+    }
+}
+
+/// Ce qu'`importation-deposer` rend quand l'apercu du dossier refuse : la phrase, l'ecran de l'import se relit.
+#[derive(Debug, Serialize)]
+struct PiecesMises {
+    phrase: Phrase,
+}
+
+impl Dite for PiecesMises {
+    fn phrase(&self) -> &Phrase {
+        &self.phrase
+    }
+}
+
+/// LE GESTE QUI MET DES PIECES DANS LE DOSSIER D'IMPORT (`importation-deposer`, sous « Parcourir ») : son bouton fait
+/// choisir les fichiers sur le poste, et ceux qu'on lache sur l'ecran de l'import partent par lui.
+fn geste_deposer() -> GesteDeLEcranDeLImport {
+    crate::imprevus::GesteDeRoute::avec_cases(Route::ImportationDeposer, crate::SansCharge {}, PARCOURIR, vec![crate::declaration::cle!(ChargeDesPieces, pieces)], crate::SansCharge {}, ChoixDeLImport { compagnie: None })
+        .prenant_les_fichiers(LACHER)
+        .parmi(ChargeDUnGesteDeLImport::Sans, ValeursDUnGesteDeLImport::Sans, ChoixDUnGesteDeLImport::Import)
+}
+
+const PARCOURIR: crate::catalogue::Affiche = crate::catalogue::Affiche::new("Parcourir…");
+/// Ce que le dossier d'import dit de la facon d'y mettre des fichiers.
+const GLISSER: &str = "Glissez vos fichiers sur la page, ou choisissez-les sur ce poste.";
+/// Ce que dit l'ecran de l'import pendant qu'on y glisse des fichiers.
+const LACHER: &str = "Lâchez pour les mettre dans le dossier d'import";
+
+/// COPIE `pieces` DANS LE DOSSIER D'IMPORT, et dit ce qui y est mis. Toutes se lisent avant que rien ne s'ecrive : une
+/// piece vide ou illisible refuse, en la nommant. Une piece du meme nom qu'une piece du dossier : les memes octets, elle y
+/// est deja ; d'autres, elle prend le premier nom libre (« bulletin (2).pdf »), et la phrase le dit.
+fn deposer(ctx: &Contexte, pieces: &[FichierDuPoste]) -> R<String> {
+    let refus = |nom: &socle::fichiers::NomDeFichier, quoi: &str| socle::refus!("« {} » {} : rien n'est mis dans le dossier d'import.", nom.texte(), quoi);
+    let lues = pieces
+        .iter()
+        .map(|p| {
+            let utile = p.contenu.rsplit_once(',').map_or(p.contenu.as_str(), |(_, b)| b);
+            match compagnie::problemes::base64_strict(utile) {
+                None => Err(refus(&p.nom, "ne se lit pas (base64 invalide)")),
+                Some(o) if o.is_empty() => Err(refus(&p.nom, "est vide")),
+                Some(o) => Ok((&p.nom, o)),
+            }
+        })
+        .collect::<R<Vec<_>>>()?;
+    if lues.is_empty() {
+        return Err(socle::refus!("Aucune pièce à mettre dans le dossier d'import."));
+    }
+    let boite = boite_d_import(ctx)?;
+    let (mut mises, mut deja, mut renommees) = (0, Vec::new(), Vec::new());
+    for (nom, octets) in lues {
+        let mut ici = nom.clone();
+        let mut rang = 1;
+        loop {
+            let chemin = boite.join(ici.texte());
+            if !socle::fichiers::existe_lu(&chemin)? {
+                socle::ecriture::ecrire_octets_sur_le_disque(&chemin, &octets)?;
+                mises += 1;
+                if rang > 1 {
+                    renommees.push(format!("« {} » s'appelle « {} » (le dossier en a déjà une de ce nom)", nom.texte(), ici.texte()));
+                }
+                break;
+            }
+            if socle::fichiers::octets(&chemin).map_err(|e| socle::echec::du_disque(&chemin, &e).reclasser(Classe::Disque))? == octets {
+                deja.push(format!("« {} »", ici.texte()));
+                break;
+            }
+            rang += 1;
+            let p = Path::new(nom.texte());
+            let suite = match p.extension() {
+                Some(x) => format!("{} ({}).{}", p.file_stem().map_or(std::borrow::Cow::Borrowed(""), |s| s.to_string_lossy()), rang, x.to_string_lossy()),
+                None => format!("{} ({})", nom.texte(), rang),
+            };
+            ici = socle::fichiers::NomDeFichier::lire(&suite)?;
+        }
+    }
+    let mut dit = Vec::new();
+    if mises > 0 {
+        dit.push(format!("{} dans le dossier d'import.", if mises == 1 { "Une pièce mise".to_string() } else { format!("{} pièces mises", mises) }));
+    }
+    if !renommees.is_empty() {
+        dit.push(format!("{}.", renommees.join(" ; ")));
+    }
+    if !deja.is_empty() {
+        dit.push(format!("{} {} déjà.", deja.join(", "), if deja.len() == 1 { "y était" } else { "y étaient" }));
+    }
+    Ok(dit.join(" "))
 }
 
 /// LE LECTEUR DES PIECES EN IMAGE que la fenetre sert (`LECTEUR`, `importation::lecteur`).
@@ -882,18 +1022,22 @@ fn etat_importation(ctx: &Contexte, lues: Option<&BTreeMap<droit::fiche::Siren, 
         .collect();
     let (titre_identites, non_relues, questions) = crate::importation::identite::en_attente(ctx)?.en_parties();
     let mut encarts = Vec::new();
-    if !repris {
-        encarts.push(crate::Encart::de(EtatDEcran::Information, "", phrase.to_string()));
-    }
     if let Some(p) = non_relues {
         encarts.push(crate::Encart::de(EtatDEcran::AFaire, "", p.to_string()));
     }
     if !a_dire.is_empty() {
         encarts.push(crate::Encart::de(EtatDEcran::AFaire, NATURES, crate::ouverture::aide("import_natures")?));
     }
-    // LE DOSSIER D'IMPORT, ce qui l'ouvre, et ce qu'on fait d'un document oublie ; puis l'historique repris.
+    // LE DOSSIER D'IMPORT : tant que rien n'est repris, l'essentiel de ce qu'on y met ; ensuite, ce qu'on fait d'un
+    // document oublie. Les fichiers s'y mettent en les glissant sur l'ecran, ou par « Parcourir » ; le dossier s'ouvre.
+    // Puis l'historique repris.
     let dossier = DossierDuRang { dit: racine.join(import::BOITE_AUX_LETTRES).display().to_string(), ou: OuEstLeDossier::Poste { chemin: racine.join(import::BOITE_AUX_LETTRES) }, ouvrir: guide.ouvrir };
-    let mut rangs = vec![rang(None, "Dossier d'import".to_string(), vec![guide.rejouer.to_string()], Pastille::de(EtatDEcran::Information, "sur ce poste"), Vec::new())];
+    let dit_du_dossier = match repris {
+        false => guide.essentiel.to_vec(),
+        true => vec![guide.rejouer],
+    };
+    let dit_du_dossier = dit_du_dossier.into_iter().chain([GLISSER]).map(String::from).collect();
+    let mut rangs = vec![rang(None, "Dossier d'import".to_string(), dit_du_dossier, Pastille::de(EtatDEcran::Information, "sur ce poste"), vec![geste_deposer()])];
     rangs[0].dossiers = vec![dossier];
     if let Some(dit) = repris_dit {
         rangs.push(rang(None, repris_titre, vec![dit], Pastille::de(EtatDEcran::Fait, "fait"), Vec::new()));
