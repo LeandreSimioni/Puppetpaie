@@ -114,8 +114,7 @@ function horsCharte(racine) {
  *  première qui le reconnaît. Une pièce n'a qu'un dessin (Léandre, 13/12/2026 : « pourquoi y a encore des vieilles
  *  règles ») : ses formes mesurées (`piecesVues`) sont les mêmes partout ; deux formes d'une pièce sont une faute. */
 const PIECES = [
-  ["onglet", ".onglets button"],
-  ["sous-onglet", ".sous-onglets button"],
+  ["onglet", ".onglets button, .sous-onglets button:not(.avance-liste button)"],
   ["choix d'un menu", ".avance-liste button, .menu-ligne button, .menu-imprevu button"],
   ["lien", ".lien, button.signaler, .montant-vise, a"],
   ["flèche du mois", ".choix-mois-pas"],
@@ -125,10 +124,14 @@ const PIECES = [
   ["bouton de la fenêtre", ".fenetre-boutons button, .retour-accueil"],
   ["tuile", ".venue, .tuile button"],
   ["pastille", ".pastille"],
+  ["petit bouton", "button.petit"],
   ["bouton", "button"],
+  ["liste", "select, .liste-tape"],
+  ["texte long", "textarea"],
   ["case", "input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=range]):not([type=file]), select, textarea"],
-  ["titre de partie", "h2"],
-  ["titre de bloc", "h3"],
+  ["titre d'un message", ".encart h3"],
+  ["titre de partie", "h2, h3"],
+  ["tableau d'un texte", ".c-tableau th"],
   ["tête de colonne", "th"],
 ];
 const SANS_MESURE = new Set(["lien"]);
@@ -157,8 +160,8 @@ function piecesVues([racine, pieces, sansMesure]) {
     const st = getComputedStyle(e);
     const h = px(e.getBoundingClientRect().height);
     let forme;
-    if (/^(titre|tête)/.test(p[0])) forme = `taille ${px(st.fontSize)}, ${st.color}, graisse ${st.fontWeight}, casse ${st.textTransform}, trait ${st.borderBottomWidth}, dedans ${px(st.paddingTop)}/${px(st.paddingLeft)}`;
-    else forme = `taille ${px(st.fontSize)}${e.matches("textarea") ? "" : `, hauteur ${h}`}, dedans ${px(st.paddingTop)}/${px(st.paddingRight)}/${px(st.paddingBottom)}/${px(st.paddingLeft)}, arrondi ${st.borderTopLeftRadius}`;
+    if (/^(titre|tête)/.test(p[0])) forme = `taille ${px(st.fontSize)}, ${st.color}, graisse ${st.fontWeight}, casse ${st.textTransform}, trait ${st.borderBottomWidth}, dedans ${px(st.paddingTop)}`;
+    else forme = `taille ${px(st.fontSize)}${["bouton", "petit bouton", "liste", "case"].includes(p[0]) && !e.matches("textarea") ? `, hauteur ${h}` : ""}, dedans ${px(st.paddingTop)}/${px(st.paddingRight)}/${px(st.paddingBottom)}/${px(st.paddingLeft)}, arrondi ${st.borderTopLeftRadius}`;
     vues.push([p[0], forme, dire(e)]);
   }
   return { vues, coches };

@@ -184,7 +184,7 @@ function dessinerConfig() {
       <input type="search" id="config-recherche" class="recherche" autocomplete="off"
         value="${echapper(RECHERCHE[FICHE_ACTIVE])}"
         placeholder="Rechercher">
-      <button class="secondaire" id="config-nouvelle">${echapper(mots.nouvelle)}</button>
+      <button class="secondaire petit" id="config-nouvelle">${echapper(mots.nouvelle)}</button>
     </div>
     <div id="config-rangs"></div>`
     + (salarie ? `<div id="fiches-attendues">${fichesAttenduesHtml()}</div>` : "");
@@ -269,8 +269,7 @@ function dessinerConfig() {
           ? `<div class="rangs">${courantes.map((f) => rangHtml(f)).join("")}</div>`
           : `<p class="discret">${echapper(mots.aucun)}</p>`}
         ${archiveesSeules.length ? `<label class="coche montrer-archives">
-            <input type="checkbox" id="config-archives"${voirArchives ? " checked" : ""}>
-            ${echapper(mots.archives)}
+            <input type="checkbox" id="config-archives"${voirArchives ? " checked" : ""}>${echapper(mots.archives)}
             <span class="discret">(${archiveesSeules.length})</span></label>
           ${voirArchives ? archivesHtml() : ""}` : ""}`;
       const caseArchives = document.getElementById("config-archives");
@@ -765,8 +764,7 @@ async function dessinerMetiers(cible) {
         <summary><b>${echapper(f)}</b> <span class="discret">${n} / ${dedans.length}</span></summary>
         <div class="metiers-colonnes">${dedans.map((m) => `
           <span><label class="coche" title="${echapper(m.code)}${m.de ? " — " + echapper(m.de) : ""}">
-            <input type="checkbox" data-code="${echapper(m.code)}"${m.retenu ? " checked" : ""}>
-            ${echapper(m.libelle)}${m.de ? ` <span class="discret">· autre convention</span>` : ""}
+            <input type="checkbox" data-code="${echapper(m.code)}"${m.retenu ? " checked" : ""}>${echapper(m.libelle)}${m.de ? ` <span class="discret">· autre convention</span>` : ""}
           </label>${m.modifier ? ` <span data-gestes-du="${echapper(m.code)}">${boutonsDesGestes([m.modifier])}</span>` : ""}</span>`).join("")}</div>
       </details>`;
     }).join("") : `<p class="discret">Aucun métier</p>`;
@@ -797,8 +795,7 @@ async function dessinerMetiers(cible) {
       <div class="metiers-outils">
         <input type="search" id="metiers-filtre" placeholder="Chercher"
                value="${echapper(METIERS_FILTRE)}">
-        <label class="coche"><input type="checkbox" id="metiers-tous"${METIERS_TOUS ? " checked" : ""}>
-          autres conventions aussi</label>
+        <label class="coche"><input type="checkbox" id="metiers-tous"${METIERS_TOUS ? " checked" : ""}>autres conventions aussi</label>
         <span id="metiers-compte" class="discret"></span>
       </div>
       <p id="metiers-gestes">${boutonsDesGestes(r.gestes)}</p>
@@ -867,8 +864,7 @@ function poserLesRubriques(cible, r) {
     const zone = document.getElementById("rubriques-citees");
     zone.innerHTML = `<div class="metiers-colonnes">${p.rubriques.map((x, i) => `
         <span><label class="coche">
-          <input type="checkbox" data-citee="${i}"${x.proposee ? " checked" : ""}${x.cocher ? "" : " disabled"}>
-          ${echapper(x.libelle)}</label>${x.dit ? ` <span class="discret">${echapper(x.dit)}</span>` : ""}</span>`).join("")}</div>
+          <input type="checkbox" data-citee="${i}"${x.proposee ? " checked" : ""}${x.cocher ? "" : " disabled"}>${echapper(x.libelle)}</label>${x.dit ? ` <span class="discret">${echapper(x.dit)}</span>` : ""}</span>`).join("")}</div>
       ${p.remettre ? `<p id="rubriques-remettre">${boutonsDesGestes([p.remettre])}</p>` : ""}`;
     zone.querySelectorAll("input[data-citee]").forEach((c) => {
       const x = p.rubriques[+c.dataset.citee];

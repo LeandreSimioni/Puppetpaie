@@ -20,10 +20,10 @@
   h1 svg { display:block; height:48px; width:auto; margin-left:-4px; }
   .sous { color:var(--discret); font-size:var(--t-detail); margin-bottom:18px; }
   p { margin:0 0 12px; }
-  input { width:100%; padding:9px 10px; font:inherit; font-size:var(--t-texte);
+  input { width:100%; padding:var(--pas) calc(1.5 * var(--pas)); font:inherit; font-size:var(--t-texte); line-height:1.5;
           border:1px solid var(--bord); border-radius:var(--rayon); outline:none; }
   input:focus { border-color:var(--accent); }
-  button { margin-top:12px; width:100%; padding:9px; font:inherit;
+  button { margin-top:12px; width:100%; padding:var(--pas) calc(1.5 * var(--pas)); font:inherit; line-height:1.5;
            font-weight:bold; color:var(--blanc); background:var(--accent);
            border:1px solid var(--accent); border-radius:var(--rayon); cursor:pointer; }
   button[disabled] { background:var(--carte); color:var(--discret); border-color:var(--bord); cursor:default; }

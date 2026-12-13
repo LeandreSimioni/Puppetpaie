@@ -90,30 +90,17 @@ body {
 .marque .version { display: block; font-size: var(--t-detail); }
 .logo { height: 44px; width: auto; margin: 0 6px; color: var(--logo); }
 
-.onglets { display: flex; gap: 4px; }
-.onglets button {
-  border: 1px solid transparent; background: none; cursor: pointer;
-  padding: calc(var(--pas) / 2) calc(1.5 * var(--pas)); border-radius: var(--rayon);
-  font: inherit; color: var(--discret);
+/* LES ONGLETS, ceux de la fenêtre comme ceux d'une place (la charte) : du texte gris ; celui qu'on regarde, de la couleur
+   du texte, souligné de 2 px de la couleur qu'on clique. Trois pas entre deux. Le groupe de l'installation, à droite. */
+.onglets, .sous-onglets, .sous-onglets-installation { display: flex; gap: calc(3 * var(--pas)); }
+.sous-onglets { align-items: flex-end; white-space: nowrap; border-bottom: 1px solid var(--bord); margin-bottom: calc(2 * var(--pas)); }
+.sous-onglets-installation { margin-left: auto; }
+/* Le menu de « Avancé ▾ » est une liste de choix, pas une rangée d'onglets. */
+.onglets button, .sous-onglets button:not(.avance-liste button) {
+  border: 0; border-radius: 0; background: none; padding: var(--pas) 0; font: inherit; color: var(--discret); cursor: pointer;
 }
-.onglets button:hover { background: var(--fond); }
-.onglets button.actif {
-  color: var(--texte); border-color: var(--bord); background: var(--fond);
-  font-weight: bold;
-}
-/* LES SOUS-ONGLETS, UN CRAN PLUS LÉGERS : du texte, et un trait sous celui
-   qu'on regarde -- un autre dessin que les onglets, pour qu'on voie lequel est
-   dans l'autre. Le groupe de l'installation, à droite. */
-.sous-onglets { display: flex; align-items: flex-end; gap: 2px; font-size: var(--t-detail); white-space: nowrap;
-  border-bottom: 1px solid var(--bord); margin-bottom: 18px; }
-.sous-onglets button {
-  border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none;
-  padding: 8px 12px 7px; margin-bottom: -1px; font: inherit; color: var(--discret); cursor: pointer;
-}
-.sous-onglets button:hover { color: var(--texte); }
-.sous-onglets button.actif { color: var(--texte); border-bottom-color: var(--action); font-weight: bold; }
-.sous-onglets-installation { display: flex; gap: 2px; margin-left: auto; }
-.sous-onglets-installation button { font-size: var(--t-detail); padding-left: 8px; padding-right: 8px; }
+.onglets button:hover, .sous-onglets button:not(.avance-liste button):hover { color: var(--texte); }
+.onglets button.actif, .sous-onglets button.actif:not(.avance-liste button) { color: var(--texte); box-shadow: inset 0 -2px 0 var(--action); }
 /* « Avancé ▾ » : un mot ; sa liste s'ouvre dessous, par-dessus la page. L'écran regardé qui est dans sa liste se montre
    juste avant lui, sous son nom, en sous-onglet ouvert (`.avance-montree`) ; le mot, lui, ne se souligne pas. */
 .sous-onglets-avance { position: relative; display: flex; }
@@ -216,10 +203,9 @@ main > .vue { max-width: 1400px; margin: 0 auto; }
 
 /* Les titres : celui d'un écran, celui d'une partie ; le reste a la taille du texte (la charte, 13/12/2026). */
 h1 { font-size: var(--t-ecran); }
-h3 { font-size: var(--t-partie); }
 h4, h5, h6 { font-size: var(--t-texte); }
-/* Le titre d'une partie : sa taille, en noir, sans capitales ni trait (la charte). */
-h2 {
+/* Le titre d'une partie, d'une boîte, d'un bloc : sa taille, en noir, sans gras, sans capitales ni trait (la charte). */
+h2, h3 {
   font-size: var(--t-partie); color: var(--texte); font-weight: normal;
   margin: calc(3 * var(--pas)) 0 var(--pas);
 }
@@ -245,7 +231,8 @@ input, select, textarea {
    petit », « comme pour les couleurs, il doit y avoir gradient », « pourquoi pas même taille et même centre ») : petite,
    de la hauteur des majuscules de son texte et posée sur la ligne des lettres, comme une majuscule, à côté d'une
    ligne ; grande, devant une rangée de deux lignes d'une liste où l'on choisit (`.liste-choix`). */
-input[type="checkbox"] { display: inline-block; font-size: inherit; font-family: inherit; width: 1cap; height: 1cap; padding: 0; margin: 0;
+/* Le bouton rond d'un choix court a la taille et la place de la petite coche. */
+input[type="checkbox"], input[type="radio"] { display: inline-block; font-size: inherit; font-family: inherit; width: 1cap; height: 1cap; padding: 0; margin: 0;
   vertical-align: baseline; flex: none; }
 .liste-choix .choix input[type="checkbox"] { width: 1.5em; height: 1.5em; }
 input:focus, select:focus, textarea:focus {
@@ -253,7 +240,6 @@ input:focus, select:focus, textarea:focus {
 }
 input.faute { border-color: var(--erreur); background: var(--erreur-champ); }
 input.suspect { border-color: var(--alerte); }
-textarea { font-family: Consolas, monospace; font-size: var(--t-detail); }
 
 button {
   font: inherit; line-height: 1.5; cursor: pointer; padding: var(--pas) calc(1.5 * var(--pas));
@@ -274,8 +260,9 @@ input:disabled, select:disabled, textarea:disabled { opacity: .55; cursor: not-a
 /* UNE LISTE QUI SE CHERCHE EN TAPANT (`listeQuiSeCherche`, js/avance.js) : la zone où l'on tape a l'air d'une liste
    déroulante ; le <select> qu'elle règle ne se montre pas ; ses choix s'ouvrent dessous. */
 select[data-cherchee] { display: none; }
-.liste-tape { cursor: pointer; padding-right: 22px;
-  background: var(--carte) no-repeat right 8px center / 8px 5px
+/* LA LISTE, qu'elle se choisisse ou se cherche en tapant : la case, et sa flèche à un pas du bord. */
+select, .liste-tape { appearance: none; cursor: pointer; padding-right: calc(2.5 * var(--pas));
+  background: var(--carte) no-repeat right var(--pas) center / 8px 5px
     linear-gradient(135deg, transparent 50%, var(--discret) 50%); }
 .liste-tape:focus { cursor: text; }
 .liste-ouverte { position: fixed; z-index: 70; max-height: 18rem; overflow-y: auto; padding: 4px;
@@ -368,7 +355,9 @@ button.occupe::before { content: ""; display: inline-block; width: .8em; height:
 .e-cases { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: 10px; align-items: end; }
 .case { display: flex; flex-direction: column; gap: 3px; font-size: var(--t-detail); color: var(--discret); min-width: 0; }
 .case > [data-case] { color: var(--texte); }
-.case input[type="checkbox"] { align-self: flex-start; }
+/* Un oui-non sous son libellé se tient à la hauteur d'une case (la charte) : sa coche au milieu de cette hauteur. */
+.case > input[type="checkbox"] { align-self: flex-start;
+  margin: calc(var(--pas) / 2 + var(--pas) + 1px + (1.5 * var(--t-texte) - 1cap) / 2) 0 calc(var(--pas) + 1px + (1.5 * var(--t-texte) - 1cap) / 2); }
 /* Une case fermée pour l'instant : grisée, et la bulle de la case au survol, même sur le contrôle. */
 .case.fermee { opacity: .55; cursor: not-allowed; }
 .case.fermee > [data-case] { pointer-events: none; }
@@ -393,7 +382,7 @@ button.occupe::before { content: ""; display: inline-block; width: .8em; height:
 /* Le dossier d'un salarié : des listes à cocher, hautes ; chaque case part du haut. */
 #d-cases > .e-cases { align-items: start; gap: 14px 28px; margin: 10px 0; }
 .fiche-cases > .pleine, .fiche-cases > .bloc-titre { grid-column: 1 / -1; }
-.fiche-cases > .bloc-titre { margin: 12px 0 0; font-size: var(--t-texte); color: var(--texte); }
+.fiche-cases > .bloc-titre { margin: var(--pas) 0 0; }
 .case-rangees { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
 .case-rangees .rangee { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
 .case-html { min-height: 4em; border: 1px solid var(--bord); border-radius: var(--rayon); padding: 8px; background: var(--fond); color: var(--texte); }
@@ -411,7 +400,7 @@ button.occupe::before { content: ""; display: inline-block; width: .8em; height:
 .e-avance > .e-cases { margin-top: 0; }
 /* UNE BRANCHE : ce qu'un fait a ouvert (le contrat écrit, la fin du contrat), sur un fond à elle. */
 .branche { background: var(--fond); border-left: 3px solid var(--action); border-radius: var(--rayon); padding: 10px 12px; margin-top: 10px; }
-.branche h3 { margin: 0 0 4px; font-size: var(--t-detail); text-transform: uppercase; letter-spacing: .05em; color: var(--discret); }
+.branche h3 { margin: 0 0 calc(var(--pas) / 2); }
 .branche > .discret { margin: 0 0 8px; font-size: var(--t-detail); }
 /* Le bas de la carte : ce que l'aperçu dit du contrat, puis sa paie. */
 .e-bas { margin-top: 10px; }
@@ -606,27 +595,22 @@ button.montant-vise { border: 0; padding: 0; background: transparent; color: inh
 /* LE TABLEAU, la pièce de la charte (`dessinerUnTableau`) : le nom prend la largeur, les nombres se serrent à droite
    sans se couper, leur titre au-dessus d'eux ; des traits entre les lignes, aucun entre les colonnes ; trois pas entre
    deux colonnes ; un sous-total et le total s'appuient. */
-table.tableau { width: 100%; border-collapse: collapse; font-size: var(--t-texte); margin: var(--pas) 0; }
+table { width: 100%; border-collapse: collapse; font-size: var(--t-texte); }
+th, td { padding: var(--pas); text-align: left; vertical-align: top; border-bottom: 1px solid var(--bord); }
+th { font-size: var(--t-detail); font-weight: normal; color: var(--discret); }
+.nombre, .num { text-align: right; font-variant-numeric: tabular-nums; }
+tr.total td { font-weight: bold; border-bottom: none; }
+table.tableau { margin: var(--pas) 0; }
 table.tableau caption { text-align: left; font-weight: bold; padding: 0 0 var(--pas); }
-table.tableau th, table.tableau td { padding: var(--pas); border-bottom: 1px solid var(--bord); white-space: nowrap;
-  text-align: left; text-transform: none; vertical-align: top; }
+table.tableau th, table.tableau td { white-space: nowrap; }
 table.tableau th + th, table.tableau td + td { padding-left: calc(3 * var(--pas)); }
 table.tableau th:first-child, table.tableau td:first-child { width: 100%; white-space: normal; }
-table.tableau th { font-size: var(--t-detail); font-weight: normal; color: var(--discret); }
-table.tableau .nombre { text-align: right; font-variant-numeric: tabular-nums; }
 table.tableau td.discret { color: var(--discret); }
 table.tableau tr.sous-total td, table.tableau tr.total-general td { font-weight: bold; }
 table.tableau tr.total-general td { border-bottom: 0; }
 table.tableau tr.total-general td.discret, table.tableau tr.sous-total td.discret { font-weight: normal; }
 .tableau-defile { max-height: 50vh; overflow: auto; }
 
-/* --------------------------------------------------------------- apercu */
-table { width: 100%; border-collapse: collapse; font-size: var(--t-detail); }
-th, td { padding: 5px 6px; text-align: right; border-bottom: 1px solid var(--bord); }
-th { font-size: var(--t-detail); text-transform: uppercase; color: var(--discret); font-weight: normal; }
-th:first-child, td:first-child { text-align: left; }
-tr.total td { font-weight: bold; border-top: 2px solid var(--texte); border-bottom: none; }
-.num { font-variant-numeric: tabular-nums; }
 
 /* UN MESSAGE : le fond de son état, en grand (le plus pâle), le texte noir, ses premiers mots en gras, sans trait. */
 .encart {
@@ -659,7 +643,7 @@ tr.total td { font-weight: bold; border-top: 2px solid var(--texte); border-bott
 .conseil-pourquoi[open] summary { display: block; margin-bottom: 3px; }
 .fiche-conseils:empty { display: none; }
 .fiche-conseils { margin: 6px 0 14px; }
-.fiche-conseils h3 { margin: 0; font-size: var(--t-texte); }
+.fiche-conseils h3 { margin: 0; }
 .encart b { display: block; margin-bottom: 3px; }
 .encart .anomalie b { display: inline; margin: 0; }
 /* L'AVENANT : l'ancien texte du contrat et le nouveau, cites. */
@@ -723,11 +707,7 @@ details.relire[open] > summary { margin-bottom: 8px; }
    trente cases : des blocs titres, et l'aide repliee derriere un « ? ». */
 .bloc { margin-top: 22px; }
 .bloc:first-of-type { margin-top: 4px; }
-.bloc > h3 {
-  margin: 0 0 12px; font-size: var(--t-detail); text-transform: uppercase;
-  letter-spacing: .6px; color: var(--discret); font-weight: bold;
-  border-bottom: 1px solid var(--bord); padding-bottom: 6px;
-}
+.bloc > h3 { margin: 0 0 var(--pas); }
 .champ .aide p { margin: 0 0 4px; }
 .champ .aide p:last-child { margin-bottom: 0; }
 .champ .aide a { color: var(--action); word-break: break-all; }
@@ -849,8 +829,7 @@ details.mois-hist[open] > summary .rang-nom::before { content: "▾ "; }
 details.mois-hist[open] > summary { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
 .mois-vue { background: var(--carte); border: 1px solid var(--bord); border-top: 0;
   border-radius: 0 0 var(--rayon) var(--rayon); padding: 12px 16px 16px; }
-.mois-vue h3 { font-size: var(--t-detail); text-transform: uppercase; letter-spacing: .04em;
-  color: var(--discret); margin: 14px 0 6px; }
+.mois-vue h3 { margin: calc(2 * var(--pas)) 0 calc(var(--pas) / 2); }
 .mois-vue h3:first-child { margin-top: 0; }
 .docs-sorte { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline;
   font-size: var(--t-detail); margin: 4px 0; }
@@ -864,10 +843,7 @@ details.envoi > summary .discret { font-size: var(--t-detail); }
 .retour > summary { cursor: pointer; }
 .retour-corps { margin: 4px 0 8px 16px; }
 .retour-corps p { margin: 3px 0; }
-.anomalies { border-collapse: collapse; font-size: var(--t-detail); margin: 6px 0; width: 100%; }
-.anomalies th, .anomalies td { text-align: left; padding: 3px 8px 3px 0; vertical-align: top;
-  border-bottom: 1px solid var(--bord); }
-.anomalies th { color: var(--discret); font-weight: normal; }
+.anomalies { margin: calc(var(--pas) / 2) 0; }
 .anomalies code { font-size: var(--t-detail); }
 
 /* ---------------------------------------------------------- dialogue */
@@ -880,7 +856,7 @@ details.envoi > summary .discret { font-size: var(--t-detail); }
   width: 560px; max-width: 92vw; max-height: 86vh; overflow: auto;
   box-shadow: 0 12px 40px rgba(0,0,0,.25);
 }
-.boite h3 { margin: 0 0 10px; font-size: var(--t-partie); }
+.boite h3 { margin: 0 0 var(--pas); }
 /* Annuler les changements : un trait rouge, le fond pâle de l'erreur, le mot noir. */
 .boite #q-jeter { border-color: var(--erreur); background: var(--erreur-champ); color: var(--texte); }
 /* Sur un écran étroit, les boutons d'une boîte passent l'un sous l'autre, le premier geste en haut : chacun garde son
@@ -891,11 +867,10 @@ details.envoi > summary .discret { font-size: var(--t-detail); }
 /* Les documents du mois : une case, le salarié, son adresse (quand une boîte est posée), ses pièces ; la boîte s'élargit pour
    lui, et aucune colonne ne déborde : les longs noms passent à la ligne, une pièce par ligne. */
 .boite:has(.table-envoi) { width: 860px; }
-.table-journal { width: 100%; border-collapse: collapse; font-size: var(--t-detail); margin-bottom: 8px; }
-.table-journal th, .table-journal td { text-align: left; vertical-align: top; padding: 6px 8px; border-bottom: 1px solid var(--bord); }
+.table-journal { margin-bottom: var(--pas); }
 .table-journal td:first-child, .table-journal td:nth-child(2) { white-space: nowrap; }
-.table-envoi { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: var(--t-detail); }
-.table-envoi th, .table-envoi td { overflow-wrap: anywhere; vertical-align: top; text-align: left; padding: 6px 6px; }
+.table-envoi { table-layout: fixed; }
+.table-envoi th, .table-envoi td { overflow-wrap: anywhere; }
 .table-envoi .c-coche { width: 32px; }
 .table-envoi .c-salarie { width: 20%; } .table-envoi .c-adresse { width: 32%; }
 .table-envoi .c-pieces { width: 44%; }
@@ -1120,11 +1095,8 @@ input.x-court { width: auto; }
 /* Les ordres de télépaiement, en entier et un par ligne : un dépôt réel les
    déclenche tous. Chacun dit à qui, pour quoi, combien et pour quand :
    `ordres_paiement.rs` le lit, la page l'affiche. */
-table.ordres { width: 100%; margin: 6px 0 8px; font-size: var(--t-detail); }
-table.ordres th, table.ordres td { padding: 4px 6px; text-align: left; vertical-align: top;
-  border-bottom: 1px solid var(--bord); }
-table.ordres th.nombre, table.ordres td.nombre { text-align: right; white-space: nowrap; }
-table.ordres td.nombre b { font-size: var(--t-texte); }
+table.ordres { margin: calc(var(--pas) / 2) 0 var(--pas); }
+table.ordres .nombre { white-space: nowrap; }
 table.ordres tr:last-child td { border-bottom: none; }
 /* LE TROP-VERSÉ : sous l'ordre qu'il concerne, sur toute la largeur utile ; `bordereau::credit` le dit. */
 table.ordres tr:has(+ tr.credit) td { border-bottom: none; }
@@ -1140,9 +1112,8 @@ pre.reponse {
 
 /* Qui reçoit quoi : une case, un nom, ce qu'il a déjà reçu. */
 .liste-choix { margin: 12px 0; }
-.tableau-detail { width: 100%; border-collapse: collapse; margin: 8px 0 12px; font-size: var(--t-detail); }
-.tableau-detail th, .tableau-detail td { padding: 5px 6px; border-bottom: 1px solid var(--bord); text-align: left; }
-.tableau-detail .nombre { text-align: right; white-space: nowrap; }
+.tableau-detail { margin: var(--pas) 0 calc(1.5 * var(--pas)); }
+.tableau-detail .nombre { white-space: nowrap; }
 .tableau-detail tfoot td { border-bottom: 0; }
 .liste-pieces { list-style: none; margin: 12px 0; padding: 0; }
 .liste-pieces li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--bord); }
@@ -1204,7 +1175,7 @@ button.pastille { border: 0; font-family: inherit; cursor: pointer; text-decorat
 .etat-acte.vert   { color: var(--texte); }
 .etat-acte.cliquable { cursor: pointer; }
 .etat-acte.cliquable:hover { text-decoration: underline dotted; }
-#config-nouvelle { float: right; font-size: var(--t-detail); padding: 4px 10px; }
+#config-nouvelle { float: right; }
 .etat-acte.orange { color: var(--texte); }
 .etat-acte .reste { color: var(--texte); }
 .etat-acte.rouge .reste { color: var(--texte); }
@@ -1473,8 +1444,10 @@ body[data-copie="1"] .bandeau { background: repeating-linear-gradient(135deg,
   gap: 12px; flex-wrap: wrap;
 }
 .entete-fiche h2 { margin-bottom: 4px; }
-button.petit { font-size: var(--t-detail); padding: 4px 10px; }
-.encart.invitation h3 { margin: 0 0 6px; font-size: var(--t-texte); }
+/* Le petit geste (la charte) : le texte en détail, un demi-pas en haut et en bas, un pas sur les côtés. */
+button.petit { font-size: var(--t-detail); padding: calc(var(--pas) / 2) var(--pas); }
+/* Le titre d'un message : ses premiers mots, appuyés, à la taille du texte (la charte). */
+.encart h3 { margin: 0 0 calc(var(--pas) / 2); font-size: var(--t-texte); font-weight: bold; }
 .encart.invitation .actions { margin-top: 8px; }
 .encart.attente-fiches { margin-top: 12px; }
 .encart.attente-fiches ul { margin: 6px 0 0; padding-left: 18px; }
@@ -1623,8 +1596,7 @@ label.coche.montrer-archives { margin-top: 16px; padding-top: 10px; border-top: 
 
 /* LE RECAPITULATIF DE LA DSN : les contrats lus dans le
    fichier, en tete de la boite de depot ; les ordres de paiement replies. */
-table.recap-dsn { font-size: var(--t-detail); margin: 6px 0 10px; }
-table.recap-dsn td, table.recap-dsn th { padding: 3px 6px; }
+table.recap-dsn { margin: calc(var(--pas) / 2) 0 var(--pas); }
 table.recap-dsn tr.ecart td { background: var(--fond); }
 /* Un contrat qui n'est dans le fichier que pour sa correction : la ligne le dit elle-même, en italique. */
 table.recap-dsn tr.correction td { font-style: italic; color: var(--discret); }
@@ -1650,7 +1622,6 @@ details.replie > summary { cursor: pointer; color: var(--discret); font-size: va
 .metiers-colonnes label.coche { break-inside: avoid; }
 
 /* « Tout cocher », en tête d'une liste de choix. */
-.tout-cocher { margin: 10px 0 -4px; padding-left: 13px; }
 
 /* Le coût de l'année, en tête d'une fiche salarié ou spectacle. */
 .cout-annee { margin: -4px 0 12px; font-size: var(--t-detail); line-height: 1.6; }
@@ -1724,7 +1695,7 @@ details.pourquoi p, details.pourquoi ul { margin: 4px 0; }
 .fiche-imprevus:empty { display: none; }
 .fiche-imprevus { margin: 6px 0 14px; }
 .fiche-imprevus-tete { display: flex; align-items: baseline; gap: 14px; }
-.fiche-imprevus-tete h3 { margin: 0; font-size: var(--t-texte); }
+.fiche-imprevus-tete h3 { margin: 0; }
 .fiche-imprevus-tete .lien { font-size: var(--t-detail); color: var(--discret); }
 
 /* UNE DATE SE TAPE OU SE CHOISIT, PARTOUT : un clic à gauche de la case y pose le clavier, un clic sur son tiers droit
@@ -1770,7 +1741,6 @@ input[type="datetime-local"]::-webkit-calendar-picker-indicator {
 .modele-paragraphe .case-parties .partie select,
 .modele-paragraphe .case-parties .partie .liste-tape { max-width: 220px; }
 .modele-paragraphe .case-parties .partie:has(textarea) { flex: 1 1 auto; }
-.modele-paragraphe .case-parties .partie textarea { font: inherit; }
 
 /* Une compagnie fictive : ce que ses boutons envoient est joué. */
 body.fictive button.envoi::after { content: " — simulé"; }
@@ -1809,7 +1779,7 @@ body.fictive button.envoi::after { content: " — simulé"; }
 .convention .c-lecture { max-width: 90ch; min-width: 0; line-height: 1.55; padding: 18px 26px; border: 1px solid var(--bord); border-radius: var(--rayon);
   background: var(--carte); }
 .convention .c-entete { margin-bottom: 14px; padding-bottom: 8px; border-bottom: 1px solid var(--bord); }
-.convention .c-entete h3 { margin: 4px 0; font-size: var(--t-partie); }
+.convention .c-entete h3 { margin: calc(var(--pas) / 2) 0; }
 .convention .c-d-ou, .convention .c-chemin, .convention .c-etat { margin: 2px 0; font-size: var(--t-detail); line-height: 1.4; color: var(--discret); }
 .convention .c-alinea { margin: 0 0 10px; }
 .convention .c-tableau .c-alinea { margin: 0; }

@@ -469,8 +469,8 @@ const montantEcrit = (v) => (v == null || v === "" ? null : enEuros(v));
 
 /** Des cases à cocher, une par choix (`choix` : code, libellé, aide), cochées pour les codes de `v`. */
 function casesACocher(v, choix) {
-  return `<span data-case data-liste="coches">${choix.map((c) => `<label class="coche"${c.aide ? ` title="${echapper(c.aide)}"` : ""}>
-          <input type="checkbox" value="${echapper(c.code)}"${(v || []).includes(c.code) ? " checked" : ""}> ${echapper(c.libelle)}</label>`).join("")}</span>`;
+  return `<span data-case data-liste="coches">${choix.length >= 3 ? cocheTout() : ""}${choix.map((c) => `<label class="coche"${c.aide ? ` title="${echapper(c.aide)}"` : ""}>
+          <input type="checkbox" value="${echapper(c.code)}"${(v || []).includes(c.code) ? " checked" : ""}>${echapper(c.libelle)}</label>`).join("")}</span>`;
 }
 
 /** LA TABLE : à chaque forme, sa case (`html`, ce qu'elle montre de `v` ; `o.choix` : ce qu'un choix offre, `o.unite` :
@@ -531,15 +531,14 @@ const CASES = {
       ? casesACocher(v, o.choix)
       : `<span data-case data-liste="textes">${[...(v || []), ""].map((t) => `<input type="text"${valeurDeDepart(t)}>`).join("")}
           <button type="button" class="lien" data-plus>+</button></span>`),
-    lire: (x) => [...x.querySelectorAll(x.dataset.liste === "coches" ? "input:checked" : "input")]
+    lire: (x) => [...x.querySelectorAll(x.dataset.liste === "coches" ? "input:checked:not([data-tout])" : "input")]
       .map((c) => c.value.trim()).filter(Boolean),
   },
   // Plusieurs valeurs d'une liste fermée : une case à cocher par choix, son libellé à côté ; les codes cochés, dans
   // l'ordre de la liste.
   plusieurs_choix: {
-    html: (v, o) => casesACocher(v, o.choix || []).replace(/<\/span>$/,
-      `<button type="button" class="lien" data-tout-cocher>${aideDe("tout_cocher")}</button></span>`),
-    lire: (x) => [...x.querySelectorAll("input:checked")].map((c) => c.value),
+    html: (v, o) => casesACocher(v, o.choix || []),
+    lire: (x) => [...x.querySelectorAll("input:checked:not([data-tout])")].map((c) => c.value),
   },
   // Plusieurs valeurs d'une liste que la route rend à côté (`choix` du geste, sous la clé de la case) : la même case.
   get plusieurs_choix_rendus() { return CASES.plusieurs_choix; },
@@ -591,7 +590,7 @@ const CASES = {
         echapper(c.exemple.libelle)}</a>` : "");
       return `<span class="boutons-choix" role="radiogroup" data-case${o.booleen ? " data-booleen" : ""}${
         v == null && o.prerempli != null ? ` data-prerempli="${echapper(String(o.prerempli))}"` : ""}>${(o.choix || []).filter((c) => c.code !== "")
-        .map((c) => `<span class="choix-et-exemple"><label class="coche"><input type="radio" name="${nom}" value="${echapper(c.code)}"${coche === c.code ? " checked" : ""}> ${
+        .map((c) => `<span class="choix-et-exemple"><label class="coche"><input type="radio" name="${nom}" value="${echapper(c.code)}"${coche === c.code ? " checked" : ""}>${
           echapper(c.libelle)}</label>${exemple(c)}</span>`).join("")}</span>`;
     },
     lire: (x) => {
@@ -720,15 +719,7 @@ function brancherLesCases(bloc, o = {}) {
     };
   });
   bloc.querySelectorAll(".case-html").forEach((x) => { if (x.dataset.rendu == null) x.dataset.rendu = x.innerHTML; });
-  // Tout cocher d'une case à plusieurs choix, ou tout décocher quand tout l'est déjà.
-  bloc.querySelectorAll("[data-tout-cocher]").forEach((b) => {
-    b.onclick = () => {
-      const cases = [...b.parentElement.querySelectorAll('input[type="checkbox"]')];
-      const cocher = cases.some((c) => !c.checked);
-      cases.forEach((c) => { c.checked = cocher; });
-      b.parentElement.dispatchEvent(new Event("change", { bubbles: true }));
-    };
-  });
+  bloc.querySelectorAll("[data-tout]").forEach((m) => suivreLaCaseDeTete(m, casesSousTout(m)));
   // Un fichier choisi se lit en base64 (sans l'en-tête de l'adresse data:) ; le moteur reconnaît son format à ses
   // premiers octets, pas à son extension.
   bloc.querySelectorAll('input[type="file"][data-case]').forEach((x) => {
@@ -891,6 +882,30 @@ function joursDeLaLigne(p, ouverte, unite, i, pied = "", tete = "") {
       j.cases.map((c, k) => caseDuJour(j, c, k)).join("")}${croix(j)}</div>`).join("")}</div>` : ""}${
       pied ? `<div class="detail-pied">${pied}</div>` : ""}</details>${aides}`;
 }
+
+/** « TOUT » (Léandre, 13/12/2026 : « j'aime bien ton truc, c'est simple ») : en tête d'une liste d'au moins trois coches,
+ *  une coche de plus, dessinée comme elles ; un clic les coche toutes, un second les décoche (`suivreLaCaseDeTete`).
+ *  La même pour une liste d'une page et pour une liste de choix d'une boîte (`ajouterToutCocher`). */
+const cocheTout = () => `<label class="coche"><input type="checkbox" data-tout>${aideDe("tout_cocher")}</label>`;
+
+/** Les coches que tient `maitre` (`data-tout`) : les autres de sa liste, hors les grisées. */
+const casesSousTout = (maitre) => [...(maitre.closest("[data-case]") || maitre.parentElement.nextElementSibling || document.createElement("i"))
+  .querySelectorAll('input[type="checkbox"]:not([data-tout]):not(:disabled)')];
+
+// Un clic sur « Tout » coche ou décoche sa liste, et chacune dit son changement ; une coche de la liste le fait suivre.
+document.addEventListener("change", (ev) => {
+  const x = ev.target;
+  if (!(x instanceof HTMLInputElement) || x.type !== "checkbox") return;
+  if (x.dataset.tout != null) {
+    casesSousTout(x).forEach((c) => {
+      if (c.checked !== x.checked) { c.checked = x.checked; c.dispatchEvent(new Event("change", { bubbles: true })); }
+    });
+    return;
+  }
+  const liste = x.closest("[data-case]");
+  const maitre = liste && liste.querySelector(":scope > label > [data-tout]");
+  if (maitre) suivreLaCaseDeTete(maitre, casesSousTout(maitre));
+});
 
 /** UNE CASE EN TÊTE DE CASES À COCHER (`maitre`, `cases` : celles qu'elle tient, hors les grisées) : cochée quand elles
  *  le sont toutes, à moitié quand certaines le sont. La même pour une colonne de jours et pour une liste de choix
@@ -1526,7 +1541,7 @@ function boutonsDesGestes(gestes, garde = () => true) {
  *  fait le geste (`brancherLesGestes`), et c'est sa réponse qui dit ce que la case dit ensuite. */
 function casesDesGestes(gestes) {
   return gestes.map((g, k) => (g.coche == null ? "" : `<label class="coche espace-haut"><input type="checkbox" data-geste="${k}"${
-    g.coche ? " checked" : ""}> ${echapper(g.libelle)}</label>`)).join("");
+    g.coche ? " checked" : ""}>${echapper(g.libelle)}</label>`)).join("");
 }
 
 /** Un geste dont la route est avancée (sa fiche : `avance`) se range sous « Avancé ». */

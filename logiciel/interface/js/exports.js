@@ -173,8 +173,7 @@ function dessinerQuestions(opt) {
       </div>` : ""}
       ${q.has("coordonnees") ? `<div class="champ pleine">
         <label class="coche" title="${echapper(e.coordonnees)}">
-          <input type="checkbox" id="x-coordonnees">
-          ${echapper(e.coordonnees_libelle)}
+          <input type="checkbox" id="x-coordonnees">${echapper(e.coordonnees_libelle)}
         </label>
       </div>` : ""}
     </div>
@@ -331,10 +330,10 @@ function dessinerCasc(r) {
   const cible = document.getElementById("exports-resultat");
   const e = r.ecran.casc;
   const lignes = r.mois.map((m) => `<tr><td>${echapper(m.libelle)}</td>
-      <td class="r">${echapper(m.masse)}</td><td class="r">${echapper(m.taux)}</td>
-      <td class="r">${echapper(m.cotisation)}</td></tr>`).join("");
+      <td class="nombre">${echapper(m.masse)}</td><td class="nombre">${echapper(m.taux)}</td>
+      <td class="nombre">${echapper(m.cotisation)}</td></tr>`).join("");
   const annees = r.annees.map((a) => `<tr class="sous-total"><td><b>${echapper(a.annee)}</b></td>
-      <td class="r">${echapper(a.masse)}</td><td></td><td class="r"><b>${echapper(a.cotisation)}</b></td></tr>`).join("");
+      <td class="nombre">${echapper(a.masse)}</td><td></td><td class="nombre"><b>${echapper(a.cotisation)}</b></td></tr>`).join("");
   const courriel = (c, titre) => `<details><summary>${echapper(titre)} — ${echapper(c.entete_dit)}</summary>
       <pre class="courriel">${echapper(c.corps)}</pre></details>`;
   // Chaque année se note par son geste ; son bouton suit l'année qu'il porte.
@@ -370,7 +369,7 @@ function dessinerCasc(r) {
     </div>
     <details><summary>${echapper(e.detail)}</summary>
       <table class="livre"><thead><tr>${e.colonnes.map((c, i) =>
-        `<th${i ? ' class="r"' : ""}>${echapper(c)}</th>`).join("")}</tr></thead><tbody>${lignes}${annees}</tbody></table>
+        `<th${i ? ' class="nombre"' : ""}>${echapper(c)}</th>`).join("")}</tr></thead><tbody>${lignes}${annees}</tbody></table>
     </details>`;
   if (e.ouvrir) document.getElementById("casc-dossier").onclick = async () => {
     await ouvrirEtDire(r.dossier);
