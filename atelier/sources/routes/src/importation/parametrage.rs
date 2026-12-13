@@ -48,7 +48,8 @@ fn poser_atmp(ctx: &Contexte, lecture: &LectureDsn, faits: &mut Vec<String>) {
             provenance: Some(droit::fiche::ProvenanceAtmp::Import),
             notification: None,
         };
-        let source = format!("Lu dans la DSN de {} reprise par l'import (S21.G00.40.040, S21.G00.40.043).", en_clair);
+        // Le code et le taux sont les rubriques S21.G00.40.040 et S21.G00.40.043 de la DSN ; la note le dit en mots.
+        let source = format!("Lu dans la DSN de {} reprise par l'import.", en_clair);
         let ecrit = match droit::bareme::taux_atmp_refuse(&t) {
             Ok(None) => crate::fiches::inscrire_taux_atmp(ctx, t, &source).map_err(|e| e.phrase),
             Ok(Some(m)) => Err(m),

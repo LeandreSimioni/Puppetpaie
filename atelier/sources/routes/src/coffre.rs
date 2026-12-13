@@ -1530,5 +1530,5 @@ fn ecran_du_coffre(ctx: &Contexte, e: &EtatDuCoffre) -> R<EcranDuCoffre> {
         rangs.push(RangDeLEcran { titre: "Claude".to_string(), dit, pastille, etat: None, montre: None, dossiers: Vec::new(), gestes });
     }
 
-    Ok(EcranRendu { encarts, gestes: Vec::new(), rangs, cases: Vec::new(), historique: Vec::new(), enregistrer: None })
+    Ok(EcranRendu { encarts, gestes: Vec::new(), rangs, cases: Vec::new(), en_tableau: None, historique: Vec::new(), enregistrer: None })
 }

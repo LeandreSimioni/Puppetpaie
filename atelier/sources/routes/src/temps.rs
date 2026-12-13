@@ -94,8 +94,10 @@ pub(crate) fn d_une_case<V: Clone>(champ: CaseDatee, liste: &[droit::fiche::Date
     if temps.toutes.len() < 2 {
         return Ok(None);
     }
-    let avant = temps.avant.map(|a| LigneDuTemps { valeur: Some(a.valeur), depuis: None, jusqu_au: Some(a.jusqu_au), dit: quand_dit(None, Some(a.jusqu_au)), en_vigueur: false, note: a.note });
-    let a_venir = temps.a_venir.map(|a| LigneDuTemps { valeur: a.valeur, depuis: Some(a.depuis), jusqu_au: None, dit: quand_dit(Some(a.depuis), None), en_vigueur: false, note: a.note });
+    // Sous la case, la valeur d'avant et celle à venir, chacune en une ligne : d'où elles viennent (leur note) se lit dans
+    // l'historique replié, avec toutes les autres.
+    let avant = temps.avant.map(|a| LigneDuTemps { valeur: Some(a.valeur), depuis: None, jusqu_au: Some(a.jusqu_au), dit: quand_dit(None, Some(a.jusqu_au)), en_vigueur: false, note: None });
+    let a_venir = temps.a_venir.map(|a| LigneDuTemps { valeur: a.valeur, depuis: Some(a.depuis), jusqu_au: None, dit: quand_dit(Some(a.depuis), None), en_vigueur: false, note: None });
     // Chaque date n'y est qu'une fois : la sienne nomme la valeur en vigueur.
     let en_vigueur = temps.en_vigueur.map(|e| e.depuis);
     let mut valeurs = Vec::new();

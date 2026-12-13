@@ -168,7 +168,9 @@ fn inscrire_selon(ctx: &Contexte, an: Annee, socle: &droit::forme_bareme::Pile) 
         Some(a) => a,
         None => format!("l'arrêté de tarification de {}", an),
     };
-    let note = format!("Taux collectif de {} (annexe 1 ; code de la sécurité sociale, art. D. 242-6-14), atelier/reference/sources/tarification-atmp/.", arrete);
+    // La note dit d'où vient la ligne, en mots ; le texte (annexe 1, code de la sécurité sociale, art. D. 242-6-14) est
+    // dans `atelier/reference/sources/tarification-atmp/`.
+    let note = format!("Taux collectif de {}.", arrete);
     // La ligne de l'arrete pour la derniere ligne `l` d'une case, si elle lui revient.
     // Une ligne de cette annee qui ne dit que le code (la personne l'a inscrit sans taux) se complete a sa propre date.
     let de_l_arrete = |l: &TauxAtmp, alsace: bool, neuf: bool, depuis: Jour| -> Option<TauxAtmp> {
@@ -409,24 +411,13 @@ impl Dite for TauxAtmpDit {
     }
 }
 
-/// CE QUE LA CASE DU TAUX AT/MP DU SIEGE DIT SOUS ELLE, sur la fiche Employeur (route `fiche`) : ce que `taux-atmp` en
-/// sait, en phrases (le taux de l'annee tel que la paie le lit, ce qui manque, la ligne en vigueur et d'ou elle vient, le
-/// risque tel que l'arrete l'ecrit, ou lire la notification), et la date qu'une ligne neuve propose.
+/// CE QUE LA CASE DU TAUX AT/MP DU SIEGE DIT SOUS ELLE, sur la fiche Employeur (route `fiche`) : le taux de l'annee tel
+/// que la paie le lit, en une ligne ; quand il manque, ce qui manque et ou lire la notification. La date qu'une ligne
+/// neuve propose.
 pub(crate) fn dit_sous_la_case(ctx: &Contexte) -> R<(Vec<String>, Jour)> {
     let r = route(ctx)?;
-    let risque = r.risque.map(|x| {
-        let code = match x.code_arrete {
-            Some(a) => a,
-            None => x.code.to_string(),
-        };
-        format!("Risque {} : {}.", code, x.libelle)
-    });
-    let dit = std::iter::once(r.phrase.to_string())
-        .chain(Some(r.explication).filter(|e| !e.is_empty()))
-        .chain(r.maintenant.map(|l| l.dit))
-        .chain(risque)
-        .chain(std::iter::once(r.ou_le_lire.to_string()))
-        .collect();
+    let manque = (!r.explication.is_empty()).then(|| [r.explication, r.ou_le_lire.to_string()]);
+    let dit = std::iter::once(r.phrase.to_string()).chain(manque.into_iter().flatten()).collect();
     Ok((dit, r.propose_depuis))
 }
 

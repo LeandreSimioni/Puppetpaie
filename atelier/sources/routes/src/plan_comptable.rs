@@ -8,7 +8,7 @@ use serde::Serialize;
 
 use crate::catalogue::{Acte, Affiche, Ecran, Fiche, Place, Route, FORME, ILLISIBLE, OPERATION};
 use crate::declaration::{charge, dit};
-use crate::ecran::{EcranRendu, EnregistrerLEcran};
+use crate::ecran::{ColonneDeLaListe, EcranRendu, EnregistrerLEcran, ListeEnTableau};
 use crate::enveloppe::{en_json, Charge, Dite, Phrase, Porte, Rendu};
 use crate::fiches::{creer_dossier, ecrire, CaseDeLaFiche, PartieDeLaFiche};
 use crate::imprevus::GesteDeRoute;
@@ -26,8 +26,11 @@ const REMETTRE: Affiche = Affiche::new("Remettre les comptes livrés");
 const CHARGE: Affiche = Affiche::new("Compte de charge");
 const TIERS: Affiche = Affiche::new("Compte de tiers");
 const PRODUIT: Affiche = Affiche::new("Compte de produit");
+const POSTE: Affiche = Affiche::new("Poste");
+const DEBITE: Affiche = Affiche::new("Compte débité");
+const CREDITE: Affiche = Affiche::new("Compte crédité");
 
-const REND: &str = "phrase, encarts, gestes (remettre les comptes livrés, quand un compte en diffère), cases (une ligne du plan par case, sa clé : brut, frais, avantages_en_nature, net, pas, retenues.<rubrique>, lignes.<cotisation>, regroupements.<regroupement>, tiers.<compte> d'un organisme, provision_conges.conges ou provision_conges.charges ; son libellé, ce que le compte reçoit ; son bloc, la section ; ses parties, charge et tiers, celles qu'elle porte), enregistrer (la route, la charge, le champ où vont les cases : chacune sous sa clé)";
+const REND: &str = "phrase, encarts, gestes (remettre les comptes livrés, quand un compte en diffère), en_tableau (les postes sont une liste : un tableau, le poste puis le compte débité et le compte crédité), cases (une ligne du plan par case, sa clé : brut, frais, avantages_en_nature, net, pas, retenues.<rubrique>, lignes.<cotisation>, regroupements.<regroupement>, tiers.<compte> d'un organisme, provision_conges.conges ou provision_conges.charges ; son libellé, ce que le compte reçoit ; son bloc, la section ; ses parties, charge et tiers, celles qu'elle porte), enregistrer (la route, la charge, le champ où vont les cases : chacune sous sa clé)";
 
 /// Les routes de ce module, et leurs fiches.
 pub const ROUTES: &[Fiche] = &[
@@ -135,6 +138,12 @@ fn ecrire_le_plan(ctx: &Contexte, p: &PlanDeLaCompagnie) -> R<()> {
     ecrire(&chemin, p)
 }
 
+/// LES POSTES DU PLAN SONT UNE LISTE : un tableau, le compte debite (de charge) puis le compte credite (de tiers, ou de
+/// produit pour ce qui se fournit en nature).
+fn en_tableau() -> ListeEnTableau {
+    ListeEnTableau { nom: POSTE.texte(), colonnes: vec![ColonneDeLaListe::de("charge", DEBITE), ColonneDeLaListe::de("tiers", CREDITE)] }
+}
+
 /// L'ECRAN DU PLAN COMPTABLE, la phrase `fait` (ce qu'un geste vient de faire) en tete : une case par ligne du plan, sous
 /// le titre de sa section, ses parties les comptes qu'elle porte ; le geste qui remet les comptes livres quand l'un
 /// d'eux en differe ; et celui qui enregistre.
@@ -165,5 +174,5 @@ fn dire(ctx: &Contexte, fait: Option<&str>) -> R<PlanDit> {
         None => socle::phrase!("Plan comptable : celui livré avec le logiciel."),
     };
     let enregistrer = Some(EnregistrerLEcran::de(Route::PlanComptableEnregistrer, SansCharge {}, COMPTES, ENREGISTRER));
-    Ok(PlanDit { phrase, ecran: EcranRendu { encarts, gestes, rangs: Vec::new(), cases, historique: Vec::new(), enregistrer } })
+    Ok(PlanDit { phrase, ecran: EcranRendu { encarts, gestes, rangs: Vec::new(), cases, en_tableau: Some(en_tableau()), historique: Vec::new(), enregistrer } })
 }

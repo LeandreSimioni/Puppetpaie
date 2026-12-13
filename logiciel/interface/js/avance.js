@@ -439,7 +439,7 @@ function partiesDe(val, o) {
     const v = auChemin(val, p.cle);
     const choix = p.choix || ((p.forme === "choix_rendu" || p.forme === "choix") ? o.choix : undefined);
     const forme = p.boutons && choix ? "boutons" : p.forme === "oui_non" && choix ? "choix_oui_non" : p.forme;
-    return `<label class="partie" data-partie="${echapper(p.cle)}"${p.aide ? ` title="${echapper(p.aide)}"` : ""}>${echapper(p.libelle)} ${
+    return `<label class="partie" data-partie="${echapper(p.cle)}"${p.aide ? ` title="${echapper(p.aide)}"` : ""}><span class="partie-libelle">${echapper(p.libelle)}</span> ${
       caseDeForme(forme, v, { choix, prerempli: p.prerempli, exemple: p.exemple, booleen: p.forme === "oui_non" })}</label>`;
   }).join("");
 }
@@ -1355,7 +1355,7 @@ function caseDeRoute(c) {
   const offerts = estUneListeLongue(c.choix) ? LISTES_LUES.get(JSON.stringify(c.choix.liste)) : c.choix;
   const choisi = Array.isArray(offerts) ? offerts.find((o) => o.code !== "" && o.code === String(c.valeur)) : null;
   const temps = c.temps ? [c.temps.avant, c.temps.a_venir].filter(Boolean).map((l) => `<small class="case-dit">${
-    echapper(l.valeur)} · ${echapper(l.dit)}${l.note ? ` · ${echapper(l.note)}` : ""}</small>`).join("") : "";
+    echapper(l.valeur)} · ${echapper(l.dit)}</small>`).join("") : "";
   // Des choix que la route dit en boutons à cocher (`boutons`) se cochent.
   const forme = c.boutons && c.choix ? "boutons" : c.forme;
   // Une case faite de plusieurs contrôles n'est pas un <label> : un clic n'y vise pas le premier.
@@ -2058,7 +2058,8 @@ function poserLEcranRendu(cible, r, relire) {
         <div class="rang-actions">${boutonsRanges(g.gestes)}</div>
       </div>`).join("")}</div>`;
   const g = r.enregistrer;
-  const cases = !r.cases ? "" : `<div data-ecran-cases>${casesDeLaFiche({ cases: r.cases, historique: r.historique || [] })}</div>
+  const lesCases = r.en_tableau ? listeEnTableau(r.cases, r.en_tableau) : casesDeLaFiche({ cases: r.cases, historique: r.historique || [] });
+  const cases = !r.cases ? "" : `<div data-ecran-cases>${lesCases}</div>
     ${g ? `<div class="actions"><button class="primaire" data-enregistrer>${echapper(g.libelle)}</button></div>` : ""}`;
   // Les gestes de l'écran entier, sous ce qu'il dit en tête : la réponse d'un geste est l'écran, qui se pose.
   const gestes = r.gestes || [];
@@ -2092,6 +2093,7 @@ function poserLEcranRendu(cible, r, relire) {
   });
   if (!r.cases) return;
   const bloc = cible.querySelector("[data-ecran-cases]");
+  rangerLesColonnes(bloc, r.en_tableau);
   brancherLesCases(bloc);
   if (!g) return;
   const enregistrer = async () => {
@@ -2104,6 +2106,44 @@ function poserLEcranRendu(cible, r, relire) {
   };
   cible.querySelector("[data-enregistrer]").onclick = enregistrer;
   retenirLEcran(bloc, { enregistrer });
+}
+
+/** DES CASES QUI SONT UNE LISTE DE CHOSES PAREILLES (`en_tableau` d'un écran rendu : `nom`, la première colonne ;
+ *  `colonnes`, une par partie) : le tableau de la charte, une rangée par case. Chaque case se dessine comme partout
+ *  (`caseDeRoute`) et se lit de même ; seules ses cellules se rangent en colonnes (`rangerLesColonnes`), le nom d'une
+ *  partie écrit une fois, en tête de sa colonne. Un titre quand le bloc change. */
+function listeEnTableau(cases, t) {
+  const tete = `<span class="liste-tete">${echapper(t.nom)}</span>${t.colonnes.map((c) => `<span class="liste-tete">${echapper(c.libelle)}</span>`).join("")}`;
+  const blocs = [];
+  cases.forEach((c) => {
+    if (!blocs.length || blocs[blocs.length - 1].bloc !== c.bloc) blocs.push({ bloc: c.bloc, cases: [] });
+    blocs[blocs.length - 1].cases.push(c);
+  });
+  return blocs.map((b) => `${b.bloc ? `<h3 class="bloc-titre">${echapper(b.bloc)}</h3>` : ""}
+    <div class="liste-cases">${tete}${b.cases.map((c) => caseDeRoute(c)).join("")}</div>`).join("");
+}
+
+/** Range chaque partie d'une liste en tableau (`t`) dans sa colonne, et pose une cellule vide là où une rangée n'a pas la
+ *  partie : les traits entre les rangées vont d'un bord à l'autre. */
+function rangerLesColonnes(bloc, t) {
+  if (!t) return;
+  const cles = t.colonnes.map((c) => c.partie);
+  bloc.querySelectorAll(".liste-cases").forEach((l) => l.style.setProperty("--colonnes", String(cles.length)));
+  bloc.querySelectorAll(".liste-cases > .case").forEach((c) => {
+    const parties = c.querySelector(":scope > .case-parties");
+    if (!parties) return;
+    cles.forEach((k, i) => {
+      const p = parties.querySelector(`:scope > [data-partie="${CSS.escape(k)}"]`);
+      if (p) p.style.gridColumn = String(i + 2);
+      else {
+        const vide = document.createElement("span");
+        vide.className = "liste-vide";
+        vide.style.gridColumn = String(i + 2);
+        const suivante = cles.slice(i + 1).map((x) => parties.querySelector(`:scope > [data-partie="${CSS.escape(x)}"]`)).find(Boolean);
+        parties.insertBefore(vide, suivante || null);
+      }
+    });
+  });
 }
 
 /* ------------------------------------------------ une fiche que la route rend */

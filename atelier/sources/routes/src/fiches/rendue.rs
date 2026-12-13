@@ -1248,7 +1248,7 @@ fn completer_l_entreprise(ctx: &Contexte, e: &ChampsEntreprise, case: &mut CaseD
     } else if est(CaseEntreprise::TauxAtmp) {
         let (dit, propose) = crate::atmp::dit_sous_la_case(ctx)?;
         case.dit = dit;
-        if let Some(p) = case.parties.iter_mut().flatten().find(|p| p.cle == "depuis") {
+        if let Some(p) = case.parties.iter_mut().flatten().find(|p| p.cle == DATE_D_UNE_VALEUR_DATEE) {
             p.prerempli = ValeurDeCase::de(&propose);
         }
     } else if est(CaseEntreprise::TaxeSurLesSalaires) {
@@ -1286,6 +1286,10 @@ fn completer_l_entreprise(ctx: &Contexte, e: &ChampsEntreprise, case: &mut CaseD
     Ok(())
 }
 
+/// La partie qui date une valeur faite de cases (le taux AT/MP : `depuis`) : la ligne de son historique la dit deja (« du
+/// 01/01/2025 au 31/12/2025 »), ses mots la taisent.
+const DATE_D_UNE_VALEUR_DATEE: &str = "depuis";
+
 /// L'HISTORIQUE DE LA FICHE `cle` a `jour` : chaque case datee qui a plus d'une valeur (`ouverture::temps_de`), nommee par
 /// son libelle, chaque valeur en mots (`en_mots`).
 fn historique<F: SorteDeFiche>(ctx: &Contexte, cle: Option<&F::Cle>, table: &[Champ], jour: &socle::date::Jour) -> R<Vec<HistoireDUneCase>> {
@@ -1302,7 +1306,7 @@ fn historique<F: SorteDeFiche>(ctx: &Contexte, cle: Option<&F::Cle>, table: &[Ch
             Some(c) => Some(ALaFrancaise::de(c, sorte_de_la_case(c)?)?),
             None => None,
         };
-        out.push(HistoireDUneCase { libelle, temps: t.dits(&|v| Some(en_mots(champ, francaise.as_ref(), v))) });
+        out.push(HistoireDUneCase { libelle, temps: t.dits(&|v| Some(en_mots(champ, francaise.as_ref(), v, &[DATE_D_UNE_VALEUR_DATEE]))) });
     }
     Ok(out)
 }
@@ -1314,7 +1318,7 @@ pub(super) fn valeur_dite(champ: &Champ, v: Option<ValeurDeCase>) -> R<String> {
         return Ok("vide".to_string());
     }
     let francaise = ALaFrancaise::de(champ, sorte_de_la_case(champ)?)?;
-    Ok(format!("« {} »", en_mots(Some(champ), Some(&francaise), v)))
+    Ok(format!("« {} »", en_mots(Some(champ), Some(&francaise), v, &[])))
 }
 
 /// LA VALEUR `v` DE LA CASE `champ` (aucune : une case hors de la table), en mots (`en_mots`) ; vide, aucune.
@@ -1326,13 +1330,13 @@ pub(super) fn valeur_en_mots(champ: Option<&Champ>, v: Option<ValeurDeCase>) -> 
         Some(c) => Some(ALaFrancaise::de(c, sorte_de_la_case(c)?)?),
         None => None,
     };
-    Ok(Some(en_mots(champ, francaise.as_ref(), v)))
+    Ok(Some(en_mots(champ, francaise.as_ref(), v, &[])))
 }
 
 /// UNE VALEUR D'UNE CASE, EN MOTS : le libelle d'une valeur d'une liste de choix, « oui » ou « non » d'une case a
 /// cocher, une grandeur a la francaise (`francaise`), le texte tel qu'il s'ecrit (`ValeurDeCase::en_mots`) ; une case
 /// vide, un tiret.
-fn en_mots(champ: Option<&Champ>, francaise: Option<&ALaFrancaise>, v: Option<ValeurDeCase>) -> String {
+fn en_mots(champ: Option<&Champ>, francaise: Option<&ALaFrancaise>, v: Option<ValeurDeCase>, taire: &[&str]) -> String {
     let Some(v) = v else { return "—".to_string() };
     let v = match francaise {
         Some(f) => f.dire(v),
@@ -1347,7 +1351,7 @@ fn en_mots(champ: Option<&Champ>, francaise: Option<&ALaFrancaise>, v: Option<Va
     // qu'elle ne montre pas (la provenance d'un taux) ne se disent pas.
     if let (Some(cases), Some(valeurs)) = (champ.and_then(|c| c.champs.as_ref()), v.cases()) {
         let mut dits = Vec::new();
-        for c in cases.iter().filter(|c| c.ecran) {
+        for c in cases.iter().filter(|c| c.ecran && !taire.contains(&c.cle.to_string().as_str())) {
             let cle = c.cle.to_string();
             let Some((_, Some(x))) = valeurs.iter().find(|(k, _)| *k == cle) else { continue };
             let mot = match (c.libelles.as_ref(), x.ecrite()) {

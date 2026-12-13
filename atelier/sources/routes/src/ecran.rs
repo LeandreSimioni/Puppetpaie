@@ -47,10 +47,36 @@ pub(crate) struct EcranRendu<C, K = CaseDeFiche, V = SansCharge, X = SansCharge>
     pub(crate) rangs: Vec<RangDeLEcran<C, V, X>>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub(crate) cases: Vec<CaseDeLaFiche<K>>,
+    /// Ses cases sont une liste de choses pareilles (les postes du plan comptable) : elles se montrent en tableau
+    /// (aucune : en grille, comme une fiche).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) en_tableau: Option<ListeEnTableau>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub(crate) historique: Vec<HistoireDUneCase>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) enregistrer: Option<EnregistrerLEcran<C>>,
+}
+
+/// DES CASES QUI SONT UNE LISTE DE CHOSES PAREILLES (Léandre, 13/12/2026 : « des choses différentes, une grille ; des
+/// choses pareilles, un tableau ») : une rangee par case, son libelle dans la premiere colonne (`nom`) ; une colonne par
+/// partie, nommee une fois (`colonnes`), la case d'une rangee qui n'a pas cette partie vide.
+#[derive(Debug, Serialize)]
+pub(crate) struct ListeEnTableau {
+    pub(crate) nom: &'static str,
+    pub(crate) colonnes: Vec<ColonneDeLaListe>,
+}
+
+/// UNE COLONNE D'UNE LISTE EN TABLEAU : la cle de la partie qu'elle montre, et son nom.
+#[derive(Debug, Serialize)]
+pub(crate) struct ColonneDeLaListe {
+    pub(crate) partie: &'static str,
+    pub(crate) libelle: &'static str,
+}
+
+impl ColonneDeLaListe {
+    pub(crate) fn de(partie: &'static str, libelle: Affiche) -> ColonneDeLaListe {
+        ColonneDeLaListe { partie, libelle: libelle.texte() }
+    }
 }
 
 /// UN RANG D'UN ECRAN RENDU : son titre, ce qu'il dit (une ligne chacune), sa pastille et ce qui la suit (`etat`), le
