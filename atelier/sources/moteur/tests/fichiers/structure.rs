@@ -626,7 +626,7 @@ fn le_catalogue_est_range() {
 /// que pour un des deux, LLM ou écran, de manière structurelle ? ») : un écran dessiné par la page (`Ecran::Dessine…`)
 /// peut encore y décider ce que la route ne dit pas ; un écran rendu par sa route (`Rendu`, `Geste`, `Auto`) ne le peut
 /// pas, et la ligne de commande voit le même. Leur nombre baisse quand un écran passe à sa route ; il ne monte jamais.
-const ECRANS_FAITS_MAIN: usize = 32;
+const ECRANS_FAITS_MAIN: usize = 30;
 
 #[test]
 fn les_ecrans_faits_main_ne_font_que_descendre() {

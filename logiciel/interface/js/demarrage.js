@@ -50,11 +50,6 @@ function peindreEtatGlobal() {
   if (el.dataset.peint !== html) { el.dataset.peint = html; el.innerHTML = html; }
 }
 
-/** Les conseils de l'ouverture, lus : `{jour, resume}` (un refus se dit, et ce conseil ne se montre pas). */
-function conseilsDe(o) {
-  const lu = (r) => { try { return lectureDe(o, r); } catch (e) { dire(e, "erreur"); return null; } };
-  return { jour: lu("conseil-du-jour"), resume: lu("conseils-resume") };
-}
 
 async function demarrer() {
   CATALOGUE = Object.fromEntries((await appelerMoteur("plan-des-routes", {})).routes.map((f) => [f.nom, f]));
@@ -68,7 +63,8 @@ async function demarrer() {
   try { dessinerPastilleReponses(lireReponse(o.signalements)); } catch (e) { dire(e, "erreur"); }
   if (window.miseAJourMontrer) window.miseAJourMontrer(o.maj);
   // Le conseil du jour, quand la compagnie a coché l'option : il ne retient rien.
-  dessinerConseils(conseilsDe(o));
+  // Une lecture refusée se dit, et les conseils ne se montrent pas.
+  try { dessinerConseils(lectureDe(o, "conseil-du-jour")); } catch (e) { dire(e, "erreur"); }
 
   // LE MOIS À OUVRIR, le moteur le dit (`mois-a-ouvrir`, et le mois du jour
   // sans lui) : le mois en cours, sauf un mois passé dont une étape n'est pas

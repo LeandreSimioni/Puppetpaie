@@ -97,9 +97,8 @@ const LECTURES: [Route; 4] = [Route::Saisie, Route::ContratsEnCours, Route::Fins
 /// `rappels` et `pour-demarrer` y sont aussi, faites ensemble : la liste de « Pour démarrer » ne se calcule qu'une fois
 /// (`rappels::rappels_et_pour_demarrer`).
 /// L'échéancier n'y est pas : la boîte de l'ouverture le lit quand elle s'ouvre (`ouvrir_a_l_ouverture` des rappels).
-const LECTURES_OUVERTURE: [(Route, &str); 3] = [
+const LECTURES_OUVERTURE: [(Route, &str); 2] = [
     (Route::Etat, "{}"),
-    (Route::ConseilsResume, "{}"),
     (Route::ConseilDuJour, r#"{"decalage": 0}"#),
 ];
 

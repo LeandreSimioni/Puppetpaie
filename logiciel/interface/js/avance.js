@@ -1111,10 +1111,10 @@ function brancherLesEtoiles(bloc) {
  *  en plus à la ligne `i` ; `o.mois`, `o.salarie` : ceux de ses
  *  jours (la case des jours). `o.bulles` : ce qu'une route dit d'une rubrique (`bulleDeLaLigne`), sous son code ;
  *  `o.aides` : ce qu'une ligne dit d'elle-même (`aides_de_ligne` de sa paie : son rang, son aide). Une ligne qui a l'une
- *  ou l'autre porte un « ? » au bout, qui ouvre sa bulle sous elle (`o.ouvertes` : les rangs des lignes dont la bulle
+ *  ou l'autre porte un « ? » à côté de sa rubrique, qui ouvre sa bulle sous elle (`o.ouvertes` : les rangs des lignes dont la bulle
  *  est ouverte). `o.poignees` : chaque ligne porte devant elle sa poignée (six points), qui la fait glisser ou la copie
- *  (`js/carte.js`, `brancherLesPoignees`). Une ligne qui a un « Détail » (`par_jour`) en porte le bouton dans sa
- *  colonne, entre le montant et la croix. `o.ajout` : le libellé du geste qui ajoute une ligne, au pied du tableau. */
+ *  (`js/carte.js`, `brancherLesPoignees`). Une ligne qui a un « Détail » (`par_jour`) en porte le bouton à côté
+ *  de ses jours. `o.ajout` : le libellé du geste qui ajoute une ligne, au pied du tableau. */
 function lignesDePaie(lignes, choixDe, o) {
   const rendues = o.rendues || [];
   const colonnes = colonnesDesLignes(lignes, o.choix);
@@ -1131,10 +1131,9 @@ function lignesDePaie(lignes, choixDe, o) {
   const avecBulles = lignes.some(bulleDe);
   const avecDetail = rendues.some((x) => x.par_jour);
   const poignee = o.poignees ? ["0.9rem"] : [];
-  const gabarit = poignee.concat(colonnes.map((c) => LARGEUR_DE_COLONNE[c.forme] || "minmax(6rem, 1fr)"), avecDetail ? ["max-content"] : [], "2rem",
-    avecBulles ? ["1.5rem"] : []).join(" ");
+  const gabarit = poignee.concat(colonnes.map((c) => LARGEUR_DE_COLONNE[c.forme] || "minmax(6rem, 1fr)"), "2rem").join(" ");
   const tete = `<div class="ligne-paie tete">${o.poignees ? "<span class=\"place-poignee\"></span>" : ""}${colonnes.map((c) => `<span${
-    c.cle === "montant" ? " class=\"tete-montant\"" : ""}>${titreDeCase(c)}</span>`).join("")}${avecDetail ? "<span></span>" : ""}<span></span>${avecBulles ? "<span></span>" : ""}</div>`;
+    c.cle === "montant" ? " class=\"tete-montant\"" : ""}>${titreDeCase(c)}</span>`).join("")}<span></span></div>`;
   const ajout = o.ajout ? `<div class="ajout"><button type="button" class="lien ajouter-ligne">${echapper(o.ajout)}</button></div>` : "";
   return `<div class="lignes-paie" style="--colonnes: ${gabarit}">${lignes.length ? tete : ""}${lignes.map((l, i) => {
     const r = rubriqueDe(l.rubrique);
@@ -1169,6 +1168,22 @@ function lignesDePaie(lignes, choixDe, o) {
         .replace("data-case", `data-case data-cle="${echapper(m.cle)}" data-cles="${echapper(m.cle)}"`)}</label>` : "";
       return `${maj.mot ? mot(maj.mot) : ""}${choisir}${maj.taux ? `<span class="taux-rendu">${echapper(maj.taux)}</span>` : ""}`;
     };
+    // Le « ? » de la rubrique, à côté de sa case : il ouvre sous la ligne sa bulle. Une ligne sans bulle garde sa place.
+    const bulle = bulleDe(l, i);
+    const ouverte = !!(bulle && o.ouvertes && o.ouvertes.has(i));
+    const titre = bulle ? (bulle.convention && bulle.convention.tete) || (bulle.aide && bulle.aide.aide) || (bulle.fondement && bulle.fondement.d_ou) || "" : "";
+    const porte = !avecBulles ? "" : bulle
+      ? `<button type="button" class="lien bulle-i" data-bulle="${i}" aria-expanded="${ouverte}" title="${echapper(titre)}"${
+        bulle.convention ? ` aria-label="${echapper(bulle.convention.etiquette)}"` : ""}>?</button>`
+      : `<span class="bulle-place"></span>`;
+    // Le bouton du « Détail », à côté de la case des jours, ouvre et ferme les jours sous la rangée, sans bouger lui-même ;
+    // son étoile dit qu'un jour attend une case (`obligatoire`).
+    const pj = rendue && rendue.par_jour;
+    const ouvert = !!(pj && o.parJour && o.parJour.has(i));
+    const detail = !avecDetail ? "" : pj
+      ? `<button type="button" class="lien detail-bouton" aria-expanded="${ouvert}">${ouvert ? "▾" : "▸"} ${echapper(pj.titre)}${
+        pj.obligatoire ? ` <span class="etoile" aria-hidden="true">*</span>` : ""}</button>`
+      : `<span class="detail-place"></span>`;
     // Les clés de la ligne sous une colonne : celles de son rang (une même clé peut se ranger ailleurs sur une autre forme
     // de ligne : la part remboursée d'un abonnement sous la quantité, le pourcentage d'une majoration sous le taux).
     const deLaColonne = (c, col) => col.cles.includes(c.cle) && (col.forme === "jours" || c.colonne === col.colonne);
@@ -1210,8 +1225,12 @@ function lignesDePaie(lignes, choixDe, o) {
     // Chaque colonne sa case, une vide gardant sa place ; les cases sur la ligne prennent les premières colonnes vides qui
     // se suivent.
     const cellules = [];
+    // La case de la rubrique porte son « ? » à côté d'elle, celle des jours son « Détail ».
+    const voisin = (col) => (col.cle === "rubrique" ? porte : col.forme === "jours" ? detail : "");
     colonnes.forEach((col) => {
-      const h = cellule(col);
+      const seule = cellule(col), v = voisin(col);
+      // Une colonne vide n'a de voisin que s'il se clique (le « Détail » d'une ligne qui n'a pas de jours à elle).
+      const h = v && (seule != null || (col.forme === "jours" && pj)) ? `<span class="colonne avec-voisin">${seule || ""}${v}</span>` : seule;
       const derniere = cellules[cellules.length - 1];
       if (h != null) cellules.push({ h });
       else if (surLaLigne.length && derniere && !cellules.some((x) => x.vides)) cellules.push({ vides: 1 });
@@ -1238,27 +1257,10 @@ function lignesDePaie(lignes, choixDe, o) {
         .replace("data-case", `data-case data-cle="${c.cle}"`)}</span>`),
       r && r.dit ? `<span class="discret">${echapper(r.dit)}</span>` : "",
     ].filter(Boolean);
-    const bulle = bulleDe(l, i);
-    const ouverte = !!(bulle && o.ouvertes && o.ouvertes.has(i));
-    const titre = bulle ? (bulle.convention && bulle.convention.tete) || (bulle.aide && bulle.aide.aide) || (bulle.fondement && bulle.fondement.d_ou) || "" : "";
-    const porte = !avecBulles ? "" : bulle
-      ? `<button type="button" class="lien bulle-i" data-bulle="${i}" aria-expanded="${ouverte}" title="${echapper(titre)}"${
-        bulle.convention ? ` aria-label="${echapper(bulle.convention.etiquette)}"` : ""}>?</button>`
-      : "<span></span>";
-    // Le bouton du « Détail » ouvre et ferme les jours sous la rangée, sans bouger lui-même ; son étoile dit qu'un jour
-    // attend une case (`obligatoire`).
-    const pj = rendue && rendue.par_jour;
-    const ouvert = !!(pj && o.parJour && o.parJour.has(i));
-    const detail = !avecDetail ? "" : pj
-      ? `<button type="button" class="lien detail-bouton" aria-expanded="${ouvert}">${ouvert ? "▾" : "▸"} ${echapper(pj.titre)}${
-        pj.obligatoire ? ` <span class="etoile" aria-hidden="true">*</span>` : ""}</button>`
-      : "<span></span>";
     return `<div class="ligne-paie" data-ligne="${i}" data-valeur="${echapper(JSON.stringify(l))}">
       ${o.poignees ? `<span class="poignee" tabindex="0" title="${echapper(POIGNEE_DIT)}" aria-label="${echapper(POIGNEE_DIT)}"></span>` : ""}
       ${rangee}
-      ${detail}
       <button type="button" class="lien retirer-ligne" title="retirer cette ligne" aria-label="retirer cette ligne">&times;</button>
-      ${porte}
       ${aidesSurLaLigne}
       ${pj ? joursDeLaLigne(pj, ouvert, r ? r.quantite : null, i, pied, tete) : ""}
       ${sous.length ? `<div class="ligne-sous">${sous.join("")}</div>` : ""}
@@ -1276,7 +1278,7 @@ function brancherLesJoursDesLignes(bloc, ouverts) {
   bloc.querySelectorAll(".coche-colonne").forEach((m) => suivreLaCaseDeTete(m, casesDeLaColonne(m)));
   bloc.querySelectorAll(".detail-contrat").forEach((d) => {
     const ligne = d.closest(".ligne-paie");
-    const b = ligne.querySelector(":scope > .detail-bouton");
+    const b = ligne.querySelector(":scope > .avec-voisin > .detail-bouton");
     d.ontoggle = () => {
       const i = +ligne.dataset.ligne;
       if (d.open) ouverts.add(i); else ouverts.delete(i);

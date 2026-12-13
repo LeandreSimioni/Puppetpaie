@@ -57,9 +57,6 @@ use crate::catalogue::Route;
 use crate::catalogue::{Ecran, Place};
 use crate::enveloppe::{en_json, route_inconnue, Charge, Dite, Porte, Rendu};
 
-/// Ou ces routes se voient a l'ecran (une place par module).
-const ECRAN: Ecran = Ecran::Dessine(Place::Paie);
-
 /// Les routes de lecture des conseils, et leurs fiches.
 pub const ROUTES: &[Fiche] = &[
     Fiche {
@@ -67,12 +64,13 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Dire le conseil du jour (« Le saviez-vous ? »).",
         charge: &ChargeConseilDuJour::CHARGE,
         exemple: r#"{}"#,
-        rend: "le conseil (titre, texte, ce qu'il ouvre)",
+        rend: "le conseil (texte, reference, detail) ; l'écran des conseils d'Engagements : un encart par conseil de la compagnie, puis celui du jour, et le geste « Un autre » (conseil-du-jour, le cran suivant) ; aucun conseil (l'option décochée) : rien ; apres (poser_l_ecran)",
         refus: &[OPERATION],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
         phrase: 0,
-        ecran: ECRAN,
+        // Engagements la pose en tete (`js/conseils.js`) ; son geste « un autre » la repose.
+        ecran: Ecran::Piece(Place::Paie),
     },
     Fiche {
         route: Route::ConseilsSalarie,
@@ -97,7 +95,8 @@ pub const ROUTES: &[Fiche] = &[
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
         phrase: 0,
-        ecran: ECRAN,
+        // L'ecran des conseils (`conseil-du-jour`) les montre ; la ligne de commande les lit seuls.
+        ecran: Ecran::LectureAvancee,
     },
 ];
 
@@ -1228,6 +1227,7 @@ impl ValeurDeLaCharge<ParSaForme> for DecalageDansUneSuite {
 
 charge! {
     /// La charge de `conseil-du-jour` : le decalage d'« un autre » ; sans lui, le conseil du jour.
+    #[derive(Debug, Clone, serde::Serialize)]
     struct ChargeConseilDuJour {
         decalage: Option<DecalageDansUneSuite> = dit("Autre conseil", "un autre conseil : +1 le suivant, -1 le précédent"),
     }
@@ -1241,12 +1241,25 @@ charge! {
     }
 }
 
-/// Ce que rend `conseil-du-jour` : le conseil, ou rien quand l'option est decochee ; sa phrase est son texte.
+/// Ce que rend `conseil-du-jour` : le conseil, ou rien quand l'option est decochee ; sa phrase est son texte. Et l'ecran
+/// des conseils d'Engagements : un encart par conseil de la compagnie (`resume`), puis celui du jour, et le geste « un
+/// autre », qui rend le meme ecran au cran suivant (`apres` : il se pose a la place).
 #[derive(Serialize)]
 struct ConseilDuJour {
     phrase: Phrase,
     #[serde(skip_serializing_if = "Option::is_none")]
     conseil: Option<ConseilVu>,
+    apres: crate::ecran::ApresLeGeste,
+    #[serde(flatten)]
+    ecran: crate::ecran::EcranRendu<ChargeConseilDuJour, droit::fiche::CaseDeFiche, crate::imprevus::ValeursDeDepart, crate::imprevus::ChoixDesCases>,
+}
+
+/// Le titre de l'encart d'un conseil.
+const LE_SAVIEZ_VOUS: &str = "Le saviez-vous ?";
+
+/// L'encart d'un conseil : son texte, suivi de sa reference.
+fn encart(c: &ConseilVu) -> crate::Encart {
+    crate::Encart::de(socle::ecran::EtatDEcran::Information, LE_SAVIEZ_VOUS, format!("{} ({})", c.texte, c.reference))
 }
 
 /// Ce que rendent `conseils-salarie` et `conseils-resume` : les conseils, et le texte de chacun, une phrase par conseil.
@@ -1302,7 +1315,16 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
                 Some(c) => c.texte.clone(),
                 None => Phrase::fixe("Pas de conseil aujourd'hui."),
             };
-            en_json(ConseilDuJour { phrase, conseil })
+            // Ce que la compagnie a fait pour ses salaries, puis le conseil du jour ; l'option decochee, rien.
+            let mut encarts: Vec<crate::Encart> = resume(ctx)?.iter().map(encart).collect();
+            encarts.extend(conseil.as_ref().map(encart));
+            let gestes = conseil
+                .is_some()
+                .then(|| crate::imprevus::GesteDeRoute::sans_cases(Route::ConseilDuJour, ChargeConseilDuJour { decalage: Some(DecalageDansUneSuite::suivant(decalage)) }, crate::catalogue::Affiche::new("Un autre")).secondaire())
+                .into_iter()
+                .collect();
+            let ecran = crate::ecran::EcranRendu { encarts, gestes, ..crate::ecran::EcranRendu::vide() };
+            en_json(ConseilDuJour { phrase, conseil, apres: crate::ecran::ApresLeGeste::PoserLEcran, ecran })
         }
         Route::ConseilsSalarie => {
             let ChargeConseilsSalarie { salarie } = charge.lire()?;

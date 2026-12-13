@@ -29,8 +29,8 @@ button.sg-retirer { position: absolute; top: -7px; right: -7px; width: 20px; hei
    voile, et le clic qui le visait tombait sur le voile, qui fermait la
    fenêtre ouverte. Celui-ci est DANS le voile : il ne ferme rien. */
 button.signaler.sur-voile { position: absolute; top: 10px; right: 16px;
-                            color: #fff; background: rgba(0,0,0,.35); border-radius: var(--rayon, 2px); }
-button.signaler.sur-voile:hover { color: #fff; background: rgba(0,0,0,.55); }
+                            color: var(--blanc, #fff); background: rgba(29, 29, 27, .35); border-radius: var(--rayon, 2px); }
+button.signaler.sur-voile:hover { color: var(--blanc, #fff); background: rgba(29, 29, 27, .55); }
 .voile:has(#sg-boite) #signaler-voile { display: none; }
 /* UN SEUL « Un problème, une idée ? » A LA FOIS : le voile
    ouvert, celui de la page (sous le voile, inaccessible) se tait ; celui du
@@ -40,8 +40,8 @@ body:has(#voile:not(.cachee) #signaler-voile) #signaler { visibility: hidden; }
    ne doit pas la cacher. */
 .sg-pastille { position: fixed; right: 16px; bottom: 16px; z-index: 54; width: auto; margin: 0;
                padding: 8px 14px; border: none; border-radius: var(--rayon, 2px); cursor: pointer;
-               background: var(--action, #2a61ef); color: #fff; font: inherit; font-size: var(--t-detail, 12.5px);
-               box-shadow: 0 4px 16px rgba(0,0,0,.25); }
+               background: var(--action, #2a61ef); color: var(--blanc, #fff); font: inherit; font-size: var(--t-detail, 12.5px);
+               box-shadow: var(--ombre, 0 6px 20px rgba(29, 29, 27, .15)); }
 .sg-nouvelles { font-weight: 600; color: var(--action, #2a61ef); text-decoration: none; }
 
 /* L'écran que la route rend est la boîte même : pas de carte dans la carte. */

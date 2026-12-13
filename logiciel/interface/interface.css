@@ -53,6 +53,8 @@
   --pas: 9px;
   /* LE VOILE derrière une boîte : l’encre, à demi. */
   --voile: rgba(29, 29, 27, .4);
+  /* L'OMBRE de ce qui flotte au-dessus de la page (une boîte, un menu, une liste ouverte, une ligne qu'on déplace) : l'encre, une seule. */
+  --ombre: 0 6px 20px rgba(29, 29, 27, .15);
 }
 
 * { box-sizing: border-box; }
@@ -108,7 +110,7 @@ body {
 .sous-onglets-avance:has(.avance-liste button.actif) > .avance-ouvrir { color: var(--texte); }
 .sous-onglets-avance > .avance-liste { position: absolute; top: 100%; left: 0; z-index: 30; margin-top: 4px;
   min-width: 13rem; padding: 4px 0; background: var(--carte); border: 1px solid var(--bord); border-radius: var(--rayon);
-  box-shadow: 0 6px 20px rgba(0,0,0,.15); display: flex; flex-direction: column; }
+  box-shadow: var(--ombre); display: flex; flex-direction: column; }
 .sous-onglets-avance > .avance-liste[hidden] { display: none; }
 .sous-onglets-avance > .avance-liste button { margin: 0; border: 0; padding: 7px 16px; text-align: left;
   color: var(--texte); font-size: var(--t-texte); }
@@ -268,7 +270,7 @@ select, .liste-tape { appearance: none; cursor: pointer; padding-right: calc(2.5
 .liste-tape:focus { cursor: text; }
 .liste-ouverte { position: fixed; z-index: 70; max-height: 18rem; overflow-y: auto; padding: 4px;
   background: var(--carte); border: 1px solid var(--bord); border-radius: var(--rayon);
-  box-shadow: 0 6px 20px rgba(0,0,0,.15); font-size: var(--t-detail); color: var(--texte); }
+  box-shadow: var(--ombre); font-size: var(--t-detail); color: var(--texte); }
 .liste-ouverte:empty { display: none; }
 .liste-rang { padding: 5px 10px; border-radius: var(--rayon); cursor: pointer; }
 .liste-rang.choisi { font-weight: bold; }
@@ -324,7 +326,7 @@ button.occupe::before { content: ""; display: inline-block; width: .8em; height:
   position: absolute; z-index: 20; top: 100%; left: 0; margin-top: 4px;
   width: 100%; min-width: 15rem; padding: 8px;
   background: var(--carte); border: 1px solid var(--bord); border-radius: var(--rayon);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, .12);
+  box-shadow: var(--ombre);
 }
 .choix-mois-annee {
   display: flex; align-items: center; justify-content: space-between;
@@ -455,7 +457,7 @@ button.montant-vise { border: 0; padding: 0; background: transparent; color: inh
   text-decoration: none; border-bottom: 1px dashed currentColor; }
 .ligne-paie .colonne > .montant-vise { flex: none; }
 .boite-viser { position: absolute; z-index: 5; background: var(--carte); border: 1px solid var(--action); border-radius: var(--rayon);
-  padding: 8px 10px; font-size: var(--t-detail); box-shadow: 0 2px 8px rgba(0, 0, 0, .15); max-width: 100%; }
+  padding: 8px 10px; font-size: var(--t-detail); box-shadow: var(--ombre); max-width: 100%; }
 .boite-viser p { margin: 0; }
 .boite-viser .visee-depart { color: var(--discret); margin-bottom: 6px; }
 .boite-viser .visee-cases { display: flex; flex-wrap: nowrap; gap: 6px; align-items: center; white-space: nowrap; margin: 0; }
@@ -478,19 +480,22 @@ button.montant-vise { border: 0; padding: 0; background: transparent; color: inh
 .lignes-paie > .ligne-paie { grid-column: 1 / -1; grid-template-columns: subgrid; }
 .ligne-paie { display: grid; grid-template-columns: var(--colonnes); column-gap: 10px; row-gap: 0; align-items: center; padding: 4px 8px; }
 .ligne-paie.tete { line-height: 1.2; padding-top: 4px; padding-bottom: 4px; border-bottom: 1px solid var(--bord);
-  font-size: var(--t-detail); font-weight: 600; color: var(--discret); }
-.ligne-paie.tete > span { white-space: nowrap; }
+  font-size: var(--t-detail); font-weight: normal; color: var(--discret); }
+/* Le titre d'une colonne au-dessus de sa case, décalé d'un demi-pas comme celui de toute case de la charte. */
+.ligne-paie.tete > span { white-space: nowrap; padding-left: calc(var(--pas) / 2); }
 .ligne-paie.tete > .tete-montant { text-align: right; }
-.ligne-paie .jours-coches { min-height: 28px; line-height: 1.35; padding: 3px 8px; }
 /* Dans une ligne, le titre est en tête de colonne : aucune case n'a la marge d'un titre au-dessus d'elle, toutes s'alignent. */
 .ligne-paie input, .ligne-paie select, .ligne-paie .jours-coches { margin-top: 0; }
-.ligne-paie input[type="text"], .ligne-paie .liste-tape { height: 28px; border-radius: var(--rayon); padding: 3px 8px; font-size: var(--t-detail); }
 .ligne-paie .montant-rendu, .ligne-paie .montant-rendu .montant-vise { font-weight: 600; }
 .lignes-paie > .ajout { grid-column: 1 / -1; padding: 6px 8px 6px 18px; border-top: 1px solid var(--bord); }
 .lignes-paie > .ajout > .ajouter-ligne { padding: 0; }
-/* Le « Détail » : un bouton dans sa colonne, qui ne bouge jamais ; ouvert, les jours viennent sous la rangée. */
-.ligne-paie > .detail-bouton { font-size: var(--t-detail); color: var(--action); white-space: nowrap; padding: 0; text-align: left; }
-.ligne-paie > .detail-bouton .etoile { margin-left: 0; }
+/* Le « Détail » à côté des jours, le « ? » à côté de la rubrique : chacun garde sa place, qu'une ligne l'ait ou non,
+   pour que les cases restent alignées ; le « Détail » ne bouge jamais, ouvert les jours viennent sous la rangée. */
+.ligne-paie .avec-voisin > .colonne { flex: 1; min-width: 0; }
+.ligne-paie .avec-voisin > .detail-bouton, .ligne-paie .avec-voisin > .detail-place { flex: none; width: 4.2rem; }
+.ligne-paie .avec-voisin > .bulle-i, .ligne-paie .avec-voisin > .bulle-place { flex: none; width: 1.2rem; }
+.ligne-paie .detail-bouton { font-size: var(--t-detail); color: var(--action); white-space: nowrap; padding: 0; text-align: left; }
+.ligne-paie .detail-bouton .etoile { margin-left: 0; }
 /* L'étoile d'une case vide obligatoire : un astérisque de clavier, dans la case, à la même distance du haut et de la
    droite. */
 .ligne-paie .colonne { position: relative; }
@@ -516,12 +521,12 @@ button.montant-vise { border: 0; padding: 0; background: transparent; color: inh
 .ligne-paie .colonne-majoree > label.colonne:first-child { flex: 0 0 4rem; }
 .ligne-paie .colonne-majoree > label.colonne + .mot + label.colonne { flex: none; }
 .ligne-paie .colonne-majoree > .mot, .ligne-paie .colonne-majoree > .taux-rendu { flex: none; }
-.ligne-paie .retirer-ligne { border: 0; color: var(--erreur); font-size: var(--t-partie); justify-self: center; }
+/* La croix qui retire une ligne ou un jour : rouge. */
+.ligne-paie .retirer-ligne { border: 0; text-decoration: none; color: var(--erreur); font-size: var(--t-partie); justify-self: center; }
 .ligne-sous { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: var(--t-detail); padding: 0 0 4px 8px; }
 .ligne-sous .coche { margin-right: 10px; }
 /* L'avis que la route rend d'une ligne, sous elle : un avis, pas un refus. */
 .ligne-sous .avis-ligne { color: var(--texte); font-size: var(--t-detail); }
-/* Le « ? » au bout d'une ligne ouvre sous elle sa bulle : ce que la convention fixe au métier. */
 /* L'AIDE : un petit rond gris pâle, son « ? » au centre ; ouvert, il prend la couleur de ce qui se clique. */
 .bulle-i { border: 0; border-radius: 50%; width: 1.2rem; height: 1.2rem; padding: 0; display: inline-flex; align-items: center;
   justify-content: center; font: bold var(--t-detail)/1 Arial, sans-serif; background: var(--archive-fond); color: var(--discret);
@@ -590,7 +595,7 @@ button.montant-vise { border: 0; padding: 0; background: transparent; color: inh
 /* Le montant posé tombe sous la colonne du montant, la cinquième des colonnes fixes (après la poignée). */
 .ligne-posee { grid-column: 2 / 7; display: flex; justify-content: space-between; gap: 14px; font-size: var(--t-detail);
   color: var(--discret); padding: 2px 0 4px 8px; }
-.detail-contrat .retirer-jour { border: 0; background: transparent; color: var(--erreur); font-size: var(--t-partie); padding: 0;
+.detail-contrat .retirer-jour { border: 0; background: transparent; text-decoration: none; color: var(--erreur); font-size: var(--t-partie); padding: 0;
   cursor: pointer; justify-self: end; }
 /* Les titres des cases de la carte (Salarié, Spectacle, Métier), à 4 px du bord de leur case, comme ceux des colonnes. */
 .engagement .case > .case-libelle { padding-left: 4px; }
@@ -605,9 +610,10 @@ button.montant-vise { border: 0; padding: 0; background: transparent; color: inh
   .ligne-sous { flex-basis: 100%; }
 }
 .jours-case { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+/* Les jours d'une ligne : un bouton qui a la forme d'une case de la charte (il ouvre le calendrier). */
 .jours-coches {
-  font-variant-numeric: tabular-nums; text-align: left; padding: .3rem .5rem; border: 1px solid var(--bord);
-  background: var(--carte); color: var(--texte); border-radius: var(--rayon); cursor: pointer; font-size: var(--t-detail);
+  font-variant-numeric: tabular-nums; text-align: left; padding: var(--pas) calc(1.5 * var(--pas)); border: 1px solid var(--bord);
+  background: var(--carte); color: var(--texte); border-radius: var(--rayon); cursor: pointer; font-size: var(--t-texte); line-height: 1.5;
   max-width: 100%; white-space: normal;
 }
 .jours-coches:hover { border-color: var(--action); }
@@ -632,7 +638,6 @@ button.montant-vise { border: 0; padding: 0; background: transparent; color: inh
   display: inline-flex; align-items: center; justify-content: center; padding: 0;
 }
 .engagement > .v-reduire:hover { background: var(--fond); color: var(--texte); }
-.supprimer { color: var(--erreur); border: none; background: none; font-size: var(--t-partie); }
 
 .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
 .note { font-size: var(--t-detail); color: var(--discret); margin: 10px 0 0; }
@@ -763,7 +768,8 @@ details.relire[open] > summary { margin-bottom: 8px; }
   border-radius: var(--rayon); background: transparent; color: var(--discret);
   cursor: pointer;
 }
-.retirer-ligne:hover { border-color: var(--erreur); color: var(--erreur); }
+.retirer-ligne:hover { border-color: var(--alerte); color: var(--alerte); }
+.ligne-paie .retirer-ligne:hover, .detail-contrat .retirer-jour:hover { border-color: var(--erreur); color: var(--erreur); }
 .ajouter-ligne { font-size: var(--t-detail); padding: 4px 10px; }
 .champ .declare {
   font-size: var(--t-detail); margin-top: 4px; color: var(--discret);
@@ -891,14 +897,14 @@ details.rang-deplie > .rang-dedans { margin: 0 0 var(--pas) calc(2 * var(--pas))
 .boite {
   background: var(--carte); border-radius: var(--rayon); padding: 24px;
   width: fit-content; min-width: min(360px, 92vw); max-width: min(560px, 92vw); max-height: 86vh; overflow: auto;
-  box-shadow: 0 12px 40px rgba(0,0,0,.25);
+  box-shadow: var(--ombre);
 }
 /* Une boîte prend la largeur de son texte, entre 360 et 560 px ; 860 px quand elle porte un tableau, pour qu'aucune
    colonne ne coupe son texte. */
 .boite:has(table) { max-width: min(860px, 92vw); }
 .boite h3 { margin: 0 0 var(--pas); }
 /* Annuler les changements : un trait rouge, le fond pâle de l'erreur, le mot noir. */
-.boite #q-jeter { border-color: var(--erreur); background: var(--erreur-champ); color: var(--texte); }
+.boite #q-jeter { border-color: var(--alerte); background: var(--alerte-leger); color: var(--texte); }
 /* Sur un écran étroit, les boutons d'une boîte passent l'un sous l'autre, le premier geste en haut : chacun garde son
    libellé sur une ligne. */
 @media (max-width: 480px) {
@@ -932,7 +938,7 @@ details.rang-deplie > .rang-dedans { margin: 0 0 var(--pas) calc(2 * var(--pas))
 .message {
   position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
   background: var(--gris-leger); color: var(--texte); padding: var(--pas) calc(2 * var(--pas));
-  box-shadow: 0 6px 20px rgba(0,0,0,.15);
+  box-shadow: var(--ombre);
   border-radius: var(--rayon); z-index: 60; font-size: var(--t-detail); max-width: 70vw; overflow-wrap: anywhere;
 }
 .message.erreur { background: var(--erreur-champ); }
@@ -989,7 +995,7 @@ input.x-court { width: auto; }
 .cal {
   position: absolute; z-index: 30; width: 272px; max-width: calc(100vw - 16px); box-sizing: border-box;
   background: var(--carte); border: 1px solid var(--bord); border-radius: var(--rayon);
-  box-shadow: 0 6px 20px rgba(0,0,0,.12); padding: 8px 10px 10px; font-size: var(--t-detail);
+  box-shadow: var(--ombre); padding: 8px 10px 10px; font-size: var(--t-detail);
   display: flex; flex-direction: column; gap: 6px; user-select: none; -webkit-user-select: none;
 }
 .cal button { font: inherit; font-size: var(--t-detail); padding: 0; border: 1px solid transparent; border-radius: var(--rayon);
@@ -1261,7 +1267,6 @@ button.pastille { border: 0; font-family: inherit; cursor: pointer; text-decorat
   border-top: 1px solid var(--bord); font-size: var(--t-detail);
 }
 .validation .boutons { margin-left: auto; display: flex; gap: 12px; align-items: center; }
-.validation .retirer-engagement { color: var(--erreur); }
 .validation.faite { border-top-color: var(--succes-trait); color: var(--texte); }
 .validation.faite b { color: var(--texte); }
 
@@ -1634,7 +1639,7 @@ details.replie > summary { cursor: pointer; color: var(--discret); font-size: va
 .carte-imprevu:hover { color: var(--action); }
 .menu-imprevu { position: absolute; z-index: 30; min-width: 16rem; padding: 4px;
                 background: var(--carte); border: 1px solid var(--bord); border-radius: var(--rayon);
-                box-shadow: 0 6px 20px rgba(0,0,0,.15); display: flex; flex-direction: column; }
+                box-shadow: var(--ombre); display: flex; flex-direction: column; }
 .menu-imprevu button { display: flex; flex-direction: column; align-items: flex-start; gap: 1px;
                        padding: 7px 10px; border: 0; border-radius: var(--rayon); background: none;
                        color: var(--texte); font: inherit; font-size: var(--t-detail); text-align: left; cursor: pointer; }
@@ -1776,14 +1781,14 @@ body.fictive button.envoi::after { content: " — simulé"; }
   border-radius: var(--rayon); background: var(--succes-fond); }
 .lignes-paie.flottante { position: fixed; z-index: 60; margin: 0; border: 0; background: none; pointer-events: none;
   transform: rotate(-.6deg); }
-.lignes-paie.flottante > .soulevee { background: var(--carte); box-shadow: 0 8px 20px rgba(0, 0, 0, .22);
+.lignes-paie.flottante > .soulevee { background: var(--carte); box-shadow: var(--ombre);
   outline: 1px solid var(--action); border-radius: var(--rayon); }
 .lignes-paie.flottante .poignee { opacity: 1; }
 body.ligne-portee, body.ligne-portee * { cursor: grabbing !important; user-select: none; }
 .ligne-paie.copiee { background: var(--succes-fond); transition: background .3s; }
 /* Le menu du clic droit sur une carte (js/carte.js, `MENU_DE_LIGNE`) : copier une ligne, coller celle qu'on a copiée. */
 .menu-ligne { position: fixed; z-index: 50; display: flex; flex-direction: column; min-width: 150px; padding: 4px 0;
-  background: var(--carte); border: 1px solid var(--bord); border-radius: var(--rayon); box-shadow: 0 6px 18px rgba(0, 0, 0, .12); }
+  background: var(--carte); border: 1px solid var(--bord); border-radius: var(--rayon); box-shadow: var(--ombre); }
 .menu-ligne button { all: unset; padding: 6px 14px; font-size: var(--t-detail); color: var(--texte); cursor: pointer; }
 .menu-ligne button:hover, .menu-ligne button:focus-visible { background: var(--succes-fond); }
 
