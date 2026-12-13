@@ -100,7 +100,7 @@ body:has(#voile:not(.cachee) #signaler-voile) #signaler { visibility: hidden; }
 #sg-avance .case input, #sg-avance .case select { display: block; width: 100%; margin-top: 3px; padding: 6px 8px; font: inherit;
                     color: var(--texte, #1D1D1B); border: 1px solid var(--bord, #E8E6E2); border-radius: var(--rayon, 2px);
                     background: var(--carte, #FFFFFF); }
-#sg-avance .case input[type="checkbox"] { width: auto; align-self: flex-start; }
+#sg-avance .case input[type="checkbox"] { width: 1em; height: 1em; padding: 0; flex: none; align-self: flex-start; }
 #sg-avance .case > [data-case] { color: var(--texte, #1D1D1B); }
 #sg-avance p { margin: 1em 0; }
 #sg-avance button.secondaire { width: auto; margin: 0; padding: 7px 16px; font: inherit; border-radius: var(--rayon, 2px); cursor: pointer;
