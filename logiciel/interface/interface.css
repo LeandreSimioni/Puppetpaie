@@ -244,7 +244,7 @@ input, select, textarea {
 /* LA COCHE, en deux tailles comme les fonds (Léandre, 13/12/2026 : « juste quand y a qu'une ligne, faut que ça soit plus
    petit », « comme pour les couleurs, il doit y avoir gradient ») : petite, à la hauteur du texte qu'elle accompagne,
    à côté d'une ligne ; grande, devant une rangée de deux lignes d'une liste où l'on choisit (`.liste-choix`). */
-input[type="checkbox"] { width: 1em; height: 1em; padding: 0; flex: none; }
+input[type="checkbox"] { width: .8em; height: .8em; padding: 0; flex: none; }
 .liste-choix .choix input[type="checkbox"] { width: 1.5em; height: 1.5em; }
 input:focus, select:focus, textarea:focus {
   outline: none; border-color: var(--action);
@@ -445,7 +445,9 @@ button.montant-vise { border: 0; padding: 0; background: transparent; color: inh
   font-size: var(--t-detail); font-weight: 600; color: var(--discret); }
 .ligne-paie.tete > span { white-space: nowrap; }
 .ligne-paie.tete > .tete-montant { text-align: right; }
-.ligne-paie .jours-coches { min-height: 28px; line-height: 1.35; }
+.ligne-paie .jours-coches { min-height: 28px; line-height: 1.35; padding: 3px 8px; }
+/* Dans une ligne, le titre est en tête de colonne : aucune case n'a la marge d'un titre au-dessus d'elle, toutes s'alignent. */
+.ligne-paie input, .ligne-paie select, .ligne-paie .jours-coches { margin-top: 0; }
 .ligne-paie input[type="text"], .ligne-paie .liste-tape { height: 28px; border-radius: var(--rayon); padding: 3px 8px; font-size: var(--t-detail); }
 .ligne-paie .montant-rendu, .ligne-paie .montant-rendu .montant-vise { font-weight: 600; }
 .lignes-paie > .ajout { grid-column: 1 / -1; padding: 6px 8px 6px 18px; border-top: 1px solid var(--bord); }
@@ -734,7 +736,7 @@ details.relire[open] > summary { margin-bottom: 8px; }
 .boutons-choix { margin-top: 3px; }
 .boutons-choix label.coche { align-items: flex-start; }
 .choix-et-exemple { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; }
-.boutons-choix label.coche input { margin-top: 3px; }
+.boutons-choix label.coche input { margin-top: calc((1lh - .8em) / 2); }
 .ligne-structure {
   display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
   position: relative;
@@ -772,7 +774,8 @@ label.coche {
   display: flex; align-items: center; gap: 8px; cursor: pointer;
   font-size: var(--t-detail); color: var(--texte); padding: 3px 0;
 }
-label.coche input { margin: 0; }
+/* La coche se centre sur les minuscules de son texte, un peu sous le milieu de la ligne. */
+label.coche input { margin: 0; position: relative; top: .1em; }
 .espace-haut { margin-top: 12px; }
 /* L'aide depliee : un encart qui se lit, pas une note de bas de page. */
 #config-formulaire .champ .aide:not([hidden]) {
