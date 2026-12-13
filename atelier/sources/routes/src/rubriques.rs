@@ -334,7 +334,7 @@ fn onglet(ctx: &Contexte, catalogues: &Catalogues, pour: Option<&CodeEmploi>, fa
     };
     let encarts = vec![Encart::de(EtatDEcran::Information, "", COPIE)];
     let enregistrer = Some(EnregistrerLEcran::de(Route::RubriquesProposees, ChargeDesRubriques::Pour(PourQui { metier }), PROPOSEES, ENREGISTRER));
-    let ecran = EcranRendu { encarts, gestes: vec![copier], rangs, cases, disposition: crate::ecran::DispositionDesCases::BlocsReplies { chercher: crate::ecran::CHERCHER }, tableaux: vec![tableau], replis: Vec::new(), a_inserer: None, historique: Vec::new(), ouvrir: Vec::new(), enregistrer };
+    let ecran = EcranRendu { encarts, gestes: vec![copier], rangs, cases, disposition: crate::ecran::DispositionDesCases::BlocsReplies { chercher: crate::ecran::CHERCHER }, tableaux: vec![tableau], replis: Vec::new(), a_inserer: None, historique: Vec::new(), ouvrir: Vec::new(), tuiles: Vec::new(), dessous: None, enregistrer };
     Ok(OngletDesRubriques { phrase, apres: ApresLeGeste::PoserLEcran, ecran })
 }
 

@@ -1682,7 +1682,9 @@ const boutonDuGeste = (g, k) => `<button class="${classeDuGeste(g)}" data-geste=
 function casesDesGestes(gestes) {
   return gestes.map((g, k) => (!g.en_case ? "" : caseDuGeste(g, k))).join("");
 }
-const caseDuGeste = (g, k) => (g.en_case === "liste" ? `<div class="geste-en-liste" data-geste-liste="${k}">${casesDuGeste(g)}</div>`
+// La couleur qu.on choisit (`couleur`) : son libellé, un lien, ouvre le choix de la couleur ; sa case montre celle d.avant.
+const caseDuGeste = (g, k) => (g.en_case === "couleur" ? `<label class="lien geste-couleur">${echapper(g.libelle)}<input type="color" data-geste-couleur="${k}" value="${echapper(g.valeurs[g.cases[0]] || "")}"></label>`
+  : g.en_case === "liste" ? `<div class="geste-en-liste" data-geste-liste="${k}">${casesDuGeste(g)}</div>`
   : g.en_case === "recherche" ? `<div class="geste-en-liste" data-geste-recherche="${k}">${casesDuGeste(g)}</div>`
   : coche(`<input type="checkbox" data-geste="${k}"${g.en_case.coche ? " checked" : ""}>`, echapper(g.libelle), { classe: "espace-haut" }));
 
@@ -1846,6 +1848,11 @@ function brancherLesGestes(cible, gestes, entete, apres) {
       await faireLeGeste({ ...g, cases: [], phrases: [], charge }, entete, apres, null);
     });
   });
+  // LA COULEUR QU'ON CHOISIT (`couleur`) : choisie, elle part dans la charge, sans boîte.
+  cible.querySelectorAll("[data-geste-couleur]").forEach((c) => {
+    const g = gestes[+c.dataset.gesteCouleur];
+    c.addEventListener("change", () => faireLeGeste({ ...g, cases: [], phrases: [], charge: { ...g.charge, [g.cases[0]]: c.value } }, entete, apres, null));
+  });
   // LA CASE OÙ L'ON CHERCHE (`recherche`) : ce qu'on tape part à sa route un instant après la dernière frappe, sans
   // phrase ; sa réponse est l'écran, qui se pose, et la case garde ce qu'on y a tapé entre-temps, le curseur où il était.
   // Une réponse qu'une recherche plus récente a dépassée ne se pose pas.
@@ -1963,8 +1970,17 @@ async function faireLeGeste(g, entete, apres, bouton) {
       // Des pièces à lire d'abord (`g.lire`) : leurs mots reconnus partent dans la charge.
       if (g.lire) charge = { ...charge, lu_sur_image: await lireLesPieces(g.lire) };
       r = await api(g.route, motdepasse ? { ...charge, motdepasse } : charge);
+      // UNE ROUTE QUI N'A PAS FINI (`fini` faux : une fictive qui se télécharge) se relit dans le délai qu'elle dit
+      // (`relire_ms`), jusqu'à ce qu'elle ait fini ; ce qui suit l'avancement (`entete.avance`) le montre.
+      while (r.fini === false) {
+        if (entete.avance) entete.avance(r);
+        await new Promise((ok) => setTimeout(ok, r.relire_ms));
+        r = await api(g.route, charge);
+      }
+      if (entete.avance && r.fini) await entete.avance(r);
     } catch (e) {
       rallumer();
+      if (entete.avance) entete.avance(null);
       // Un refus que l'écran sait reprendre (`entete.refus` rend vrai) ne se dit pas deux fois.
       if (!(entete.refus && entete.refus(e, g))) dire(e, "erreur");
       if (boite) marquerLaCaseRefusee(document.getElementById("geste-cases"), e);
@@ -2472,6 +2488,65 @@ async function marqueursAInserer(bloc, colonne, ins) {
   });
 }
 
+/** LES TUILES D'UN ÉCRAN RENDU (`tuiles`, l'accueil), la pièce de la charte qui montre une compagnie : sa tête (la
+ *  couleur de la compagnie, rayée si elle est fictive ; dans son médaillon, son logo, sinon son initiale), son nom, ce
+ *  qu'elle dit et ses gestes, en liens ; ou le « + ». Celles d'un même bloc se replient sous son titre. Le logo est le
+ *  fichier que la route nomme, que la fenêtre sert. */
+function dessinDesTuiles(tuiles) {
+  if (!tuiles.length) return "";
+  const tete = (t) => {
+    const c = t.tete.compagnie;
+    if (!c) return `<div class="tuile-tete"><span class="tuile-plus" aria-hidden="true">+</span></div>`;
+    const medaillon = c.logo ? `<img src="/accueil/logo?f=${encodeURIComponent(c.logo)}" alt="">` : `<span class="initiale">${echapper(c.initiale)}</span>`;
+    return `<div class="tuile-tete${c.couleur ? "" : " fictive"}"${c.couleur ? ` style="--cie:${echapper(c.couleur)}"` : ""}><span class="medaillon">${medaillon}</span></div>`;
+  };
+  const gestes = (t) => (!(t.gestes || []).length ? "" : `<span class="tuile-gestes">${t.gestes.map((g, k) => (g.en_case ? caseDuGeste(g, k) : boutonDuGeste(g, k))).join("")}</span>`);
+  const une = (t, i) => `<div class="tuile${t.tete.compagnie ? "" : " ajouter"}" data-tuile="${i}">${tete(t)}<div class="tuile-corps">
+    <b class="tuile-nom">${echapper(t.titre)}</b>${(t.dit || []).map((l) => `<span class="discret">${echapper(l)}</span>`).join("")}${gestes(t)}</div></div>`;
+  const blocs = [];
+  tuiles.forEach((t, i) => {
+    const bloc = t.bloc || "";
+    if (!blocs.length || blocs[blocs.length - 1].bloc !== bloc) blocs.push({ bloc, tuiles: [] });
+    blocs[blocs.length - 1].tuiles.push(une(t, i));
+  });
+  return blocs.map((b) => (!b.bloc ? `<div class="tuiles">${b.tuiles.join("")}</div>`
+    : `<details class="tuiles-bloc"><summary>${echapper(b.bloc)}</summary><div class="tuiles">${b.tuiles.join("")}</div></details>`)).join("");
+}
+
+/** Branche les tuiles de `cible` (`dessinDesTuiles`) : un clic sur une tuile fait son geste, ou ouvre à côté ce qu'elle
+ *  ouvre (`ouvrirACote`) ; ses gestes se branchent comme ceux d'un rang. La couleur qu'on choisit se voit sur sa tête
+ *  le temps de choisir. Ce qui suit l'avancement d'un geste qui n'a pas fini se lit sur l'écran (`quandAvance`). */
+function brancherLesTuiles(cible, tuiles, ensuite, ouvrirACote) {
+  cible.querySelectorAll("[data-tuile]").forEach((b) => {
+    const t = tuiles[+b.dataset.tuile];
+    const entete = { titre: t.titre, quitter: cible, avance: cible.quandAvance };
+    rendreOuvrable(b, () => (t.clic.geste ? faireLeGeste(t.clic.geste, entete, ensuite, null) : ouvrirACote(t.clic.ouvre)), t.titre);
+    brancherLesGestes(b, t.gestes || [], entete, ensuite);
+    const teteDe = b.querySelector(".tuile-tete");
+    b.querySelectorAll("[data-geste-couleur]").forEach((c) => c.addEventListener("input", () => teteDe.style.setProperty("--cie", c.value)));
+  });
+}
+
+/** LA COMPAGNIE QU'UNE RÉPONSE NOMME S'OUVRE (`apres` : `ouvrir`) : la fenêtre la prend (`choisir`, à l'accueil). */
+async function ouvrirLaCompagnie(x) {
+  const o = await window.pywebview.api.choisir(x.ouvrir);
+  if (!o.ok) dire(o.refus, "erreur");
+}
+
+/** CE QUE L'ÉCRAN POSE SOUS LUI (`dessous` : l'écran que rend une autre lecture), lu quand il se pose ; il se relit seul
+ *  après ses gestes. */
+function poserLEcranDessous(zone, lecture) {
+  const lire = async () => {
+    if (!zone.isConnected) return;
+    if (!zone.childNodes.length) zone.innerHTML = `<p class="discret">Lecture…</p>`;
+    let r;
+    try { r = await api(lecture.route, lecture.charge); }
+    catch (e) { zone.innerHTML = `<div class="encart erreur">${htmlDuRefus(e)}</div>`; return; }
+    poserLEcranRendu(zone, r, lire);
+  };
+  lire();
+}
+
 function poserLEcranRendu(cible, r, relire) {
   // Ce qui se pose dépasse les lectures de l'écran parties avant (`dessinerLEcranRendu`).
   cible.lectureDemandee = (cible.lectureDemandee || 0) + 1;
@@ -2527,7 +2602,9 @@ function poserLEcranRendu(cible, r, relire) {
   const dessinTableaux = (r.tableaux || []).map(dessinerUnTableau).join("");
   const dessinReplis = (r.replis || []).map((d) => `<details class="relire"><summary>${echapper(d.titre)}</summary>${d.lignes.map((l) =>
     `<div class="depliant-ligne">${l.titre ? `<b>${echapper(l.titre)}</b>` : ""}${l.dit.map((x) => `<div>${echapper(x)}</div>`).join("")}</div>`).join("")}</details>`).join("");
-  const dedans = `${encarts(r.encarts || [])}${dessinGestes}${dessinRangs}${cases}${dessinTableaux}${dessinReplis}`;
+  // Ses tuiles (`dessinDesTuiles`), sous ce qu.il dit en tête ; ce qu.il pose sous lui (`dessous`), à la fin.
+  const tuiles = r.tuiles || [];
+  const dedans = `${encarts(r.encarts || [])}${dessinGestes}${dessinDesTuiles(tuiles)}${dessinRangs}${cases}${dessinTableaux}${dessinReplis}${r.dessous ? `<div class="ecran-dessous" data-dessous></div>` : ""}`;
   cible.innerHTML = r.cases ? `<div class="carte">${dedans}</div>` : dedans;
   // Ce que la page fait chaque fois que cet écran se pose (le bouton du bandeau, la boîte du message : `quandPose`).
   if (cible.quandPose) cible.quandPose(r);
@@ -2539,16 +2616,20 @@ function poserLEcranRendu(cible, r, relire) {
   const ensuite = (x, lu) => {
     if (x.fichier_ecrit) proposerLeFichier(x.fichier_ecrit);
     if (x.apres === "garder") return;
+    if (x.apres === "ouvrir") return ouvrirLaCompagnie(x);
     if (x.apres === "poser_l_ecran" && lu && cible.lectures && lu.route === cible.routeDeLEcran) cible.lectures[lu.route] = lu.charge;
     return x.apres === "poser_l_ecran" ? poserLEcranRendu(cible, x, relire) : relire(x);
   };
   // CE QUE L'ÉCRAN OUVRE À CÔTÉ, la page de sa place le pose (`quandOuvre`), avec la route et la charge que l'écran
   // rend. Un écran qui ouvre quelque chose sans page pour le poser est un défaut de la page : il se lève.
-  if ((ouvrir.length || rangs.some((x) => x.ouvre)) && !cible.quandOuvre) throw new Error(`poserLEcranRendu : aucune place ne pose ce que ${cible.routeDeLEcran} ouvre`);
+  if ((ouvrir.length || rangs.some((x) => x.ouvre) || tuiles.some((t) => t.clic.ouvre)) && !cible.quandOuvre) throw new Error(`poserLEcranRendu : aucune place ne pose ce que ${cible.routeDeLEcran} ouvre`);
   const ouvrirACote = (o) => cible.quandOuvre(o);
   if (cible.quandOuvre) cible.querySelectorAll("[data-ouvrir-ecran]").forEach((b) => { b.onclick = () => ouvrirACote(ouvrir[+b.dataset.ouvrirEcran]); });
   // Un geste quitte d'abord les cases de l'écran : une saisie non enregistrée se demande.
   if (zoneGestes) brancherLesGestes(zoneGestes, gestes, { quitter: cible }, ensuite);
+  brancherLesTuiles(cible, tuiles, ensuite, ouvrirACote);
+  const dessous = cible.querySelector(":scope [data-dessous]");
+  if (dessous) poserLEcranDessous(dessous, r.dessous);
   cible.querySelectorAll("[data-rang]").forEach((b) => {
     const x = rangs[+b.dataset.rang];
     brancherLesGestes(b, x.gestes, { titre: x.titre, quitter: cible }, ensuite);
@@ -2608,6 +2689,7 @@ function poserLEcranRendu(cible, r, relire) {
     try { x = await api(g.route, g.dans ? { ...g.charge, [g.dans]: lues } : { ...g.charge, ...lues }); }
     catch (e) { dire(e, "erreur"); marquerLaCaseRefusee(bloc, e); return false; }
     dire(x.phrase);
+    if (x.apres === "ouvrir") { await ouvrirLaCompagnie(x); return true; }
     poserLEcranRendu(cible, x, relire);
     return true;
   };

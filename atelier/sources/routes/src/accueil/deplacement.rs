@@ -1,5 +1,5 @@
 //! OU EST LE LOGICIEL, ET LE DEPLACER, A L'ACCUEIL (`compagnie::deplacement`) : l'accueil dit d'emblee ou sont le
-//! logiciel et ses compagnies (`logiciel-ou`, l'ecran rendu de `Place::Accueil`) avec le geste qui les deplace
+//! logiciel et ses compagnies (`logiciel-ou`, l'ecran rendu de `Place::AccueilLogiciel`) avec le geste qui les deplace
 //! (`logiciel-deplacer`, sa charge : le dossier). Rien ne se deplace d'office. Une ancienne installation, cachee dans le
 //! dossier de l'utilisateur, voit en plus ce qu'il en est et le geste « Ranger dans Documents ». Ce que le dernier
 //! deplacement est devenu (ou ce qui l'a empeche) se redit en encart ; illisible, l'encart le dit, et la lecture repond
@@ -57,7 +57,7 @@ pub const ROUTES: &[Fiche] = &[
         pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Lit,
         phrase: 200,
-        ecran: Ecran::Rendu(Place::Accueil),
+        ecran: Ecran::Rendu(Place::AccueilLogiciel),
     },
     Fiche {
         route: Route::LogicielDeplacer,
@@ -72,7 +72,7 @@ pub const ROUTES: &[Fiche] = &[
         pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Engage,
         phrase: 400,
-        ecran: Ecran::Geste(Place::Accueil),
+        ecran: Ecran::Geste(Place::AccueilLogiciel),
     },
     Fiche {
         route: Route::LogicielRendrePortable,
@@ -87,7 +87,7 @@ pub const ROUTES: &[Fiche] = &[
         pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Engage,
         phrase: 400,
-        ecran: Ecran::Geste(Place::Accueil),
+        ecran: Ecran::Geste(Place::AccueilLogiciel),
     },
 ];
 
@@ -404,7 +404,7 @@ fn rendre(inst: &Path, encarts: Vec<Encart>, dit_du_rang: Vec<String>, gestes: V
     let rang = RangDeLEcran { bloc: None, titre: "Le logiciel et ses compagnies".to_string(), dit: dit_du_rang, pastille: Some(Pastille::de(EtatDEcran::Information, "sur ce poste")), etat: None, montre: None, dossiers: vec![dossier], gestes, deplie: None, ouvre: None, actions: Vec::new() };
     OuEstLeLogiciel {
         phrase: Phrase::fixe("Le logiciel et ses compagnies : leur dossier sur ce poste, et le geste qui les déplace."),
-        ecran: EcranRendu { encarts, gestes: Vec::new(), rangs: vec![rang], cases: Vec::new(), disposition: crate::ecran::DispositionDesCases::EnGrille, tableaux: Vec::new(), replis: Vec::new(), a_inserer: None, historique: Vec::new(), ouvrir: Vec::new(), enregistrer: None },
+        ecran: EcranRendu { encarts, gestes: Vec::new(), rangs: vec![rang], cases: Vec::new(), disposition: crate::ecran::DispositionDesCases::EnGrille, tableaux: Vec::new(), replis: Vec::new(), a_inserer: None, historique: Vec::new(), ouvrir: Vec::new(), tuiles: Vec::new(), dessous: None, enregistrer: None },
     }
 }
 

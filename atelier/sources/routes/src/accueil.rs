@@ -32,6 +32,11 @@ use compagnie::installation::{entree, nom_de_dossier, Compagnie, CouleurDeCompag
 use socle::fichiers::NomDeFichier;
 use crate::catalogue::{Acte, Ecran, Fiche, Place, Refus, FORME, ILLISIBLE, MANQUE, OPERATION};
 use crate::catalogue::Route;
+use crate::catalogue::Affiche;
+use crate::ecran::{AOuvrir, ApresLeGeste, ClicDeLaTuile, EcranRendu, LectureDessous, TeteDeLaTuile, TuileDeLEcran};
+use crate::imprevus::GesteDeRoute;
+use crate::Encart;
+use socle::ecran::EtatDEcran;
 use crate::declaration::{charge, dit, Legende};
 use crate::enveloppe::{en_json, Charge, Dite, Options, Phrase, Rendu};
 use socle::echec::{erreur, Classe, Echec, R};
@@ -60,24 +65,36 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Dire les compagnies de cette installation, et où est chacune.",
         charge: &crate::SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "compagnies (id, nom, lieu, chemin — le --racine de ses routes —, reelle, remise_a_zero, a_telecharger — une fictive livrée pas encore là : fictives-telecharger la pose —, couleur), bride, a_garder (au déblocage), phrase, phrases (une par compagnie), auteur (phrase, nom, adresse)",
+        rend: "compagnies (id, nom, lieu, chemin — le --racine de ses routes —, reelle, remise_a_zero, a_telecharger — une fictive livrée pas encore là : fictives-telecharger la pose —, couleur), bride, a_garder (au déblocage), phrase, phrases (une par compagnie), auteur (phrase, nom, adresse), et l'écran : ses tuiles (chacune son nom, son lieu, sa tête, le geste de son clic, ses gestes : couleur, remettre à zéro ; le « + », qui ouvre compagnie-a-ajouter)",
         refus: &[FORME, OPERATION, ILLISIBLE, DISQUE, ABSENT],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Lit,
         phrase: 80,
-        ecran: Ecran::Piece(Place::Accueil),
+        ecran: Ecran::Rendu(Place::Accueil),
+    },
+    Fiche {
+        route: Route::CompagnieAAjouter,
+        geste: "Dire d'où vient la compagnie qu'on ajoute, et ce qui suit : son nom, ou le Drive.",
+        charge: &ChargeAAjouter::CHARGE,
+        exemple: r#"{"provenance":"neuve"}"#,
+        rend: "apres (poser_l_ecran), phrase, et l'écran : la liste « D'où vient-elle ? » ; neuve ou d'un logiciel précédent, la case du nom et le geste compagnie-ajouter ; de son Drive, dessous : l'écran que rend drive-compagnies",
+        refus: &[FORME, OPERATION],
+        pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
+        acte: Acte::Lit,
+        phrase: 80,
+        ecran: Ecran::Rendu(Place::AccueilAjouter),
     },
     Fiche {
         route: Route::CompagnieAjouter,
         geste: "Ajouter une compagnie : neuve, ou venant d'un logiciel précédent.",
         charge: &ChargeAjouter::CHARGE,
         exemple: r#"{"nom":"Les Tréteaux d'essai","venue":"neuve"}"#,
-        rend: "id, nom, chemin (le --racine de ses routes), phrase ; logiciel bridé : une compagnie fictive ajoutée",
+        rend: "apres (ouvrir), ouvrir (la compagnie, que la fenêtre ouvre), id, nom, chemin (le --racine de ses routes), phrase ; logiciel bridé : une compagnie fictive ajoutée",
         refus: &[MANQUE, OPERATION],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Ecrit,
         phrase: 120,
-        ecran: ECRAN,
+        ecran: Ecran::Geste(Place::AccueilAjouter),
     },
     Fiche {
         route: Route::CompagnieCouleur,
@@ -89,7 +106,7 @@ pub const ROUTES: &[Fiche] = &[
         pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Ecrit,
         phrase: 80,
-        ecran: Ecran::DessineAvance(Place::Accueil),
+        ecran: Ecran::Geste(Place::Accueil),
     },
     Fiche {
         route: Route::CompagnieRemettreAZero,
@@ -101,19 +118,19 @@ pub const ROUTES: &[Fiche] = &[
         pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Ecrit,
         phrase: 140,
-        ecran: ECRAN,
+        ecran: Ecran::Geste(Place::Accueil),
     },
     Fiche {
         route: Route::FictivesTelecharger,
         geste: "Télécharger une fictive livrée qui manque, et la poser.",
         charge: &ChargeFictive::CHARGE,
         exemple: r#"{"compagnie":"fictive:fictive-essai"}"#,
-        rend: "phrase, fini (faux : elle se télécharge, relire la route dans relire_ms ; moteur route attend la fin), recus, attendus, progression",
+        rend: "phrase, fini (faux : elle se télécharge, relire la route dans relire_ms ; moteur route attend la fin), recus, attendus, progression ; finie, apres (ouvrir) et ouvrir (la compagnie, que la fenêtre ouvre)",
         refus: DE_LA_FICTIVE,
         pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Ecrit,
         phrase: 140,
-        ecran: ECRAN,
+        ecran: Ecran::Geste(Place::Accueil),
     },
     Fiche {
         route: Route::CompagniesGarder,
@@ -138,7 +155,7 @@ pub const ROUTES: &[Fiche] = &[
         acte: Acte::Ecrit,
         phrase: 140,
         // Un geste de « Où est le logiciel », a cote de « Rendre portable » (`deplacement`, `logiciel-ou`).
-        ecran: Ecran::Geste(Place::Accueil),
+        ecran: Ecran::Geste(Place::AccueilLogiciel),
     },
     Fiche {
         route: Route::PortableRetirer,
@@ -151,7 +168,7 @@ pub const ROUTES: &[Fiche] = &[
         acte: Acte::Ecrit,
         phrase: 140,
         // Un geste de « Où est le logiciel », a la place de « Ajouter les systemes qui manquent » quand aucun ne manque.
-        ecran: Ecran::Geste(Place::Accueil),
+        ecran: Ecran::Geste(Place::AccueilLogiciel),
     },
     Fiche {
         route: Route::Basculer,
@@ -249,6 +266,26 @@ pub struct Liste {
     pub a_garder: Vec<suppression::Gardee>,
     phrases: Vec<Phrase>,
     pub auteur: compagnie::auteur::Auteur,
+    /// L.ecran de l.accueil : ses tuiles.
+    #[serde(flatten)]
+    ecran: EcranDesTuiles,
+}
+
+/// Ce que rend `fictives-telecharger` : ou en est la fictive, et, finie, la compagnie que la fenetre ouvre.
+#[derive(Debug, Serialize)]
+struct Telechargee {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    apres: Option<ApresLeGeste>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    ouvrir: Option<IdDeCompagnie>,
+    #[serde(flatten)]
+    avancement: compagnie::maj::AvancementDesFictives,
+}
+
+impl Dite for Telechargee {
+    fn phrase(&self) -> &Phrase {
+        &self.avancement.phrase
+    }
 }
 
 /// Ce que rend `compagnie-ajouter` : la compagnie, et le chemin que la fenetre ouvre.
@@ -256,6 +293,9 @@ pub struct Liste {
 #[serde(deny_unknown_fields)]
 pub struct Ajoutee {
     phrase: Phrase,
+    apres: ApresLeGeste,
+    /// La compagnie, que la fenetre ouvre.
+    ouvrir: IdDeCompagnie,
     id: IdDeCompagnie,
     nom: String,
     #[serde(serialize_with = "socle::fichiers::ecrire_chemin")]
@@ -355,6 +395,10 @@ pub fn route(o: &Options, nom: Route, charge: &Charge) -> R<Rendu> {
             let compagnies: Liste = liste(&inst)?;
             en_json(compagnies)
         }
+        Route::CompagnieAAjouter => {
+            let c: ChargeAAjouter = charge.lire()?;
+            en_json(a_ajouter(&inst, c.provenance)?)
+        }
         Route::CompagnieAjouter => {
             let a: ChargeAjouter = charge.lire()?;
             let c = ajouter_venant(&inst, &a.nom, a.venue).map_err(|e| e.reclasser(Classe::Refuse))?;
@@ -363,7 +407,7 @@ pub fn route(o: &Options, nom: Route, charge: &Charge) -> R<Rendu> {
             } else {
                 socle::phrase!("{} est ajoutée, en compagnie fictive : rien n'en part.", c.nom)
             };
-            en_json(Ajoutee { phrase, id: c.id, nom: c.nom, chemin: c.racine })
+            en_json(Ajoutee { phrase, apres: ApresLeGeste::Ouvrir, ouvrir: c.id.clone(), id: c.id, nom: c.nom, chemin: c.racine })
         }
         Route::CompagnieCouleur => {
             let c: ChargeCouleur = charge.lire()?;
@@ -381,7 +425,9 @@ pub fn route(o: &Options, nom: Route, charge: &Charge) -> R<Rendu> {
             let c: ChargeFictive = charge.lire()?;
             let (dossier, nom) = fictive_du_catalogue(&inst, &c.compagnie)?;
             let a: compagnie::maj::AvancementDesFictives = compagnie::maj::fictive_au_clic(&inst, compagnie::maj::DemandeDeFictive::Venue(dossier), &nom, compagnie::maj::cles_de_l_editeur(), o.au_terminal)?;
-            en_json(a)
+            // Finie, elle s'ouvre, comme une tuile.
+            let ouvrir = a.fini.then(|| c.compagnie.clone());
+            en_json(Telechargee { apres: ouvrir.is_some().then_some(ApresLeGeste::Ouvrir), ouvrir, avancement: a })
         }
         Route::CompagniesGarder => garder_ou_supprimer(&inst, charge.lire()?, &|_| Ok(())),
         _ if crate::catalogue::dans(drive::ROUTES, nom).is_some() => drive::route(&inst, nom, charge),
@@ -457,7 +503,7 @@ pub fn liste(inst: &std::path::Path) -> R<Liste> {
     }
     let a_garder: Vec<suppression::Gardee> = suppression::a_garder(inst)?.into_iter().map(|c| suppression::Gardee { id: c.id, nom: c.nom }).collect();
     let reelles = cies.iter().filter(|c| c.reelle).count();
-    let phrase = match sans_catalogue {
+    let phrase = match &sans_catalogue {
         Some(quoi_faire) => socle::phrase!("{}", quoi_faire),
         None => socle::phrase!("{} compagnie(s), dont {} fictive(s).", cies.len(), cies.len() - reelles),
     };
@@ -465,7 +511,9 @@ pub fn liste(inst: &std::path::Path) -> R<Liste> {
         .iter()
         .map(|c| socle::phrase!("{}{}", c.nom, if c.reelle { "" } else if c.a_telecharger { ", fictive, à télécharger" } else { ", fictive" }))
         .collect();
-    Ok(Liste { phrase, compagnies: cies, bride: compagnie::bridage::est_bride_de(inst), a_garder, phrases, auteur: compagnie::auteur::auteur() })
+    let bride = compagnie::bridage::est_bride_de(inst);
+    let ecran = ecran_des_tuiles(&cies, bride, sans_catalogue.as_deref());
+    Ok(Liste { phrase, compagnies: cies, bride, a_garder, phrases, auteur: compagnie::auteur::auteur(), ecran })
 }
 
 /// La fictive livree `id` a telecharger : son dossier, et son nom (celui de sa tuile). Deja la, elle est prise telle
@@ -560,4 +608,199 @@ pub fn ajouter_venant(inst: &Path, nom: &str, venue: Venue) -> R<Compagnie> {
     };
     socle::ecriture::ecrire_json(&dossier.join(MARQUEUR), &marqueur, 2)?;
     entree(id, &dossier, false)
+}
+
+// ------------------------------------------------------------------------------------------- les tuiles de l'accueil
+
+/// CE QUE DESIGNE UN GESTE DE L'ACCUEIL : la compagnie d'une tuile, d'ou vient celle qu'on ajoute, ou rien.
+#[derive(Debug, Clone, Serialize)]
+#[serde(untagged)]
+pub(crate) enum ChargeDeLAccueil {
+    Compagnie { compagnie: IdDeCompagnie },
+    Provenance(ProvenanceChoisie),
+    Venue { venue: Venue },
+    Rien(crate::SansCharge),
+}
+
+/// Ce que la couleur d'une tuile montre d'abord : celle de sa compagnie (aucune : un autre geste).
+#[derive(Debug, Clone, Default, Serialize)]
+pub(crate) struct CouleurMontree {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    couleur: Option<CouleurDeCompagnie>,
+}
+
+/// L'ecran des tuiles, tel que `compagnies` le rend.
+type EcranDesTuiles = EcranRendu<ChargeDeLAccueil, droit::fiche::CaseDeFiche, CouleurMontree, crate::SansCharge>;
+type GesteDeLaTuile = GesteDeRoute<ChargeDeLAccueil, CouleurMontree, crate::SansCharge>;
+
+const OUVRIR: Affiche = Affiche::new("Ouvrir");
+const COULEUR: Affiche = Affiche::new("Couleur");
+const REMETTRE_A_ZERO: Affiche = Affiche::new("Remettre à zéro");
+const AJOUTER: Affiche = Affiche::new("Ajouter une compagnie");
+/// Le bloc des compagnies fictives d'un logiciel debloque.
+const FICTIVES: &str = "Compagnies fictives — pour essayer, rien ne part";
+
+/// LA TUILE D'UNE COMPAGNIE `c` : son nom, son lieu, sa tete (sa couleur, ou rayee si elle est fictive ; son logo ou son
+/// initiale), le geste de son clic (l'ouvrir ; une fictive livree pas encore la : la telecharger, puis l'ouvrir), et ce
+/// que le moteur ouvre sur elle (la couleur d'une compagnie reelle ; remettre a zero une fictive livree), dans le bloc
+/// `bloc`.
+fn tuile_de(c: &Tuile, bloc: Option<&str>) -> TuileDeLEcran<ChargeDeLAccueil, CouleurMontree, crate::SansCharge> {
+    let designe = || ChargeDeLAccueil::Compagnie { compagnie: c.id.clone() };
+    let geste = |route: Route, libelle: Affiche| -> GesteDeLaTuile { GesteDeRoute::avec_cases(route, designe(), libelle, Vec::new(), CouleurMontree::default(), crate::SansCharge {}) };
+    let clic = geste(if c.a_telecharger { Route::FictivesTelecharger } else { Route::CompagnieOuvrir }, OUVRIR);
+    let mut gestes = Vec::new();
+    if c.reelle {
+        gestes.push(GesteDeRoute::avec_cases(Route::CompagnieCouleur, designe(), COULEUR, Vec::new(), CouleurMontree { couleur: Some(c.couleur.clone()) }, crate::SansCharge {}).en_couleur("couleur"));
+    }
+    if c.remise_a_zero {
+        gestes.push(geste(Route::CompagnieRemettreAZero, REMETTRE_A_ZERO).disant(vec!["Tout ce qui a été fait dans cette compagnie fictive sera effacé : elle revient telle qu'elle est livrée.".to_string()]));
+    }
+    TuileDeLEcran {
+        bloc: bloc.map(str::to_string),
+        titre: c.nom.clone(),
+        dit: [c.lieu.clone()].into_iter().filter(|l| !l.is_empty()).collect(),
+        tete: TeteDeLaTuile::Compagnie {
+            couleur: c.reelle.then(|| c.couleur.clone()),
+            initiale: c.nom.chars().take(1).collect(),
+            logo: c.logo.as_ref().map(|l| l.to_string_lossy().into_owned()),
+        },
+        clic: ClicDeLaTuile::Geste(clic),
+        gestes,
+    }
+}
+
+/// LA TUILE DU « + » : son clic ouvre « Ajouter une compagnie » (`compagnie-a-ajouter`).
+fn tuile_ajouter() -> TuileDeLEcran<ChargeDeLAccueil, CouleurMontree, crate::SansCharge> {
+    TuileDeLEcran {
+        bloc: None,
+        titre: AJOUTER.texte().to_string(),
+        dit: Vec::new(),
+        tete: TeteDeLaTuile::Ajouter,
+        clic: ClicDeLaTuile::Ouvre(AOuvrir { dit: AJOUTER.texte().to_string(), route: Route::CompagnieAAjouter, charge: ChargeDeLAccueil::Rien(crate::SansCharge {}) }),
+        gestes: Vec::new(),
+    }
+}
+
+/// LES TUILES DE L'ACCUEIL, dans l'ordre ou il les montre : bride, toutes les compagnies, puis le « + » ; debloque, les
+/// compagnies reelles, le « + », puis les fictives, repliees dans leur bloc.
+fn ecran_des_tuiles(cies: &[Tuile], bride: bool, sans_catalogue: Option<&str>) -> EcranDesTuiles {
+    let mut tuiles: Vec<_> = if bride { cies.iter().map(|c| tuile_de(c, None)).collect() } else { cies.iter().filter(|c| c.reelle).map(|c| tuile_de(c, None)).collect() };
+    tuiles.push(tuile_ajouter());
+    if !bride {
+        tuiles.extend(cies.iter().filter(|c| !c.reelle).map(|c| tuile_de(c, Some(FICTIVES))));
+    }
+    // Un catalogue des fictives qui ne se lit pas ne ferme pas l'accueil : il le dit, et ce qu'il faut faire.
+    let encarts = sans_catalogue.map(|p| Encart::de(EtatDEcran::AFaire, "Les compagnies fictives de cette version ne se lisent pas", p.to_string())).into_iter().collect();
+    EcranRendu { encarts, tuiles, ..EcranRendu::vide() }
+}
+
+// ------------------------------------------------------------------------- ajouter une compagnie (le « + »)
+
+/// D'OU VIENT LA COMPAGNIE QU'ON AJOUTE (« D'où vient-elle ? ») : creee ici, neuve ou d'un logiciel precedent (sa
+/// `Venue`, que la compagnie garde), ou reprise de son Drive (`drive`), ou elle a sa venue a elle.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Provenance {
+    Neuve,
+    LogicielPrecedent,
+    Drive,
+}
+
+impl socle::liste::ListeFermee for Provenance {
+    const TOUTES: &'static [Provenance] = &[Provenance::Neuve, Provenance::LogicielPrecedent, Provenance::Drive];
+
+    fn code(&self) -> R<String> {
+        socle::liste::code_ecrit(self)
+    }
+
+    fn libelle(&self) -> R<&'static str> {
+        Ok(match self {
+            Provenance::Neuve => "Une compagnie neuve",
+            Provenance::LogicielPrecedent => "D'un logiciel précédent",
+            Provenance::Drive => "De mon Drive",
+        })
+    }
+}
+
+impl Provenance {
+    /// La venue d'une compagnie creee ici ; reprise de son Drive, aucune : elle a la sienne.
+    fn venue(self) -> Option<Venue> {
+        match self {
+            Provenance::Neuve => Some(Venue::Neuve),
+            Provenance::LogicielPrecedent => Some(Venue::LogicielPrecedent),
+            Provenance::Drive => None,
+        }
+    }
+}
+
+/// Ce que chaque provenance veut dire, dans le « i » de la liste.
+const PROVENANCES_DITES: &str = "Une compagnie neuve : elle commence ses paies ici ; vous la configurez, puis vous engagez vos salariés. D'un logiciel précédent : vous faisiez vos paies ailleurs ; vous mettez dans un dossier ce que votre ancien logiciel vous a laissé (bulletins, déclarations), et PuppetPaie se paramètre avec. De mon Drive : PuppetPaie l'a sauvegardée dans votre Drive ; elle revient sur ce poste, telle qu'elle y est.";
+
+charge! {
+    /// La charge de `compagnie-a-ajouter` : d'ou vient la compagnie, pas encore dit.
+    #[derive(Debug)]
+    struct ChargeAAjouter {
+        provenance: Option<Provenance> = dit("D'où vient-elle ?", "neuve, d'un logiciel précédent, ou de son Drive ; absente : pas encore dite"),
+    }
+}
+
+/// Ce que la liste « D'où vient-elle ? » montre d'abord : la provenance dite (aucune : pas encore).
+#[derive(Debug, Clone, Default, Serialize)]
+pub(crate) struct ProvenanceChoisie {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    provenance: Option<Provenance>,
+}
+
+/// Ce que la liste « D'où vient-elle ? » offre.
+#[derive(Debug, Clone, Serialize)]
+struct ChoixDeLaProvenance {
+    provenance: Vec<crate::ouverture::Choix>,
+}
+
+/// Ce que rend `compagnie-a-ajouter` : l'ecran « Ajouter une compagnie », qui se pose.
+#[derive(Debug, Serialize)]
+struct AAjouter {
+    phrase: Phrase,
+    apres: ApresLeGeste,
+    #[serde(flatten)]
+    ecran: EcranRendu<ChargeDeLAccueil, &'static str, ProvenanceChoisie, ChoixDeLaProvenance>,
+}
+
+impl Dite for AAjouter {
+    fn phrase(&self) -> &Phrase {
+        &self.phrase
+    }
+}
+
+const D_OU_VIENT_ELLE: Affiche = Affiche::new("D'où vient-elle ?");
+const CREER_ET_OUVRIR: Affiche = Affiche::new("Créer et ouvrir");
+
+/// « AJOUTER UNE COMPAGNIE » (`compagnie-a-ajouter`) dans l'installation `inst` : la liste « D'où vient-elle ? », que
+/// choisir relit ; dite neuve ou d'un logiciel precedent, son nom et le geste qui la cree et l'ouvre ; de son Drive,
+/// l'ecran du Drive pose dessous (`drive-compagnies`). Logiciel bride, ce qu'on y ajoute est une compagnie de la demo.
+fn a_ajouter(inst: &Path, provenance: Option<Provenance>) -> R<AAjouter> {
+    use socle::liste::ListeFermee;
+    let choix = Provenance::TOUTES.iter().map(|p| Ok(crate::ouverture::Choix::de(p.code()?, p.libelle()?))).collect::<R<Vec<_>>>()?;
+    let liste = GesteDeRoute::avec_cases(Route::CompagnieAAjouter, ChargeDeLAccueil::Provenance(ProvenanceChoisie::default()), D_OU_VIENT_ELLE, Vec::new(), ProvenanceChoisie { provenance }, ChoixDeLaProvenance { provenance: choix })
+        .en_liste("provenance")
+        .disant_de("provenance", PROVENANCES_DITES.to_string());
+    let mut encarts = Vec::new();
+    if compagnie::bridage::est_bride_de(inst) {
+        encarts.push(Encart::de(EtatDEcran::Information, "Logiciel en démo", "Vous pouvez ajouter votre compagnie et regarder le logiciel avec vos vraies données : c'est la démo, rien ne part vers les organismes."));
+    }
+    let mut ecran = EcranRendu { encarts, gestes: vec![liste], ..EcranRendu::vide() };
+    match provenance.map(|p| (p, p.venue())) {
+        None => {}
+        Some((_, Some(venue))) => {
+            ecran.cases = vec![crate::fiches::CaseDeLaFiche::de_son_libelle("nom", "Nom de la compagnie".to_string(), crate::catalogue::Forme::Texte, None)];
+            ecran.enregistrer = Some(crate::ecran::EnregistrerLEcran::a_plat(Route::CompagnieAjouter, ChargeDeLAccueil::Venue { venue }, CREER_ET_OUVRIR));
+        }
+        Some((_, None)) => ecran.dessous = Some(LectureDessous { route: Route::DriveCompagnies, charge: ChargeDeLAccueil::Rien(crate::SansCharge {}) }),
+    }
+    let phrase = match provenance {
+        None => socle::phrase!("D'où vient la compagnie ?"),
+        Some(Provenance::Drive) => socle::phrase!("Reprendre une compagnie de votre Drive."),
+        Some(_) => socle::phrase!("Son nom, puis « Créer et ouvrir »."),
+    };
+    Ok(AAjouter { phrase, apres: ApresLeGeste::PoserLEcran, ecran })
 }

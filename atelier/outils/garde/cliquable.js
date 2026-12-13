@@ -180,7 +180,7 @@ const PIECES = [
   ["mois de l'année", ".choix-mois-douze button"],
   ["jour du calendrier", ".cal button"],
   ["bouton de la fenêtre", ".fenetre-boutons button, .retour-accueil"],
-  ["tuile", ".venue, .tuile button"],
+  ["tuile", ".tuile[data-tuile]"],
   ["pastille", ".pastille"],
   ["petit bouton", "button.petit"],
   ["bouton", "button"],
@@ -304,14 +304,22 @@ async function principal() {
     const formes = new Map();
     const regarde = (ou, boite) => regarder(page, ou, fautes, boite, charte, formes);
 
-    // L'ACCUEIL, puis les choix du « + ».
-    await page.waitForSelector(".tuile.ajouter .invite");
+    // L'ACCUEIL, puis l'écran du « + », pour chaque provenance de sa liste.
+    await page.waitForSelector(".tuile.ajouter");
     await regarde("L'accueil");
-    await page.click(".tuile.ajouter .invite", { trial: false }).catch((e) => fautes.push(`L'accueil : « + » ne se clique pas (${e.message.split("\n")[0]})`));
-    if (await page.isVisible("#avis-continuer")) await page.click("#avis-continuer");
-    await page.waitForSelector("#choix-venue .venue", { state: "visible", timeout: 10000 })
-      .catch(() => fautes.push("L'accueil : les choix du « + » ne se montrent pas"));
-    await regarde("L'accueil › « + »", "#choix-venue");
+    await page.click(".tuile.ajouter").catch((e) => fautes.push(`L'accueil : « + » ne se clique pas (${e.message.split("\n")[0]})`));
+    const provenance = "#ajout-ecran [data-geste-liste] select";
+    await page.waitForSelector(provenance, { state: "visible", timeout: 10000 })
+      .catch(() => fautes.push("L'accueil : l'écran du « + » ne se montre pas"));
+    await regarde("L'accueil › « + »", "#ajout");
+    const provenances = await page.$$eval(`${provenance} option`, (o) => o.map((x) => x.value).filter(Boolean)).catch(() => []);
+    for (const p of provenances) {
+      await page.selectOption(provenance, p);
+      await page.waitForFunction((v) => document.querySelector("#ajout-ecran [data-geste-liste] select")?.value === v
+        && !document.querySelector("#ajout-ecran .discret")?.textContent.startsWith("Lecture"), p, { timeout: 10000 })
+        .catch(() => fautes.push(`L'accueil › « + » : la provenance ${p} ne se pose pas`));
+      await regarde(`L'accueil › « + » › ${p}`, "#ajout");
+    }
     for (const f of plan.filter((f) => (f.ecran || "").startsWith("L'accueil") && f.affichage === "rendu")) vues.add(f.nom);
 
     // UNE COMPAGNIE FICTIVE, ouverte comme une personne.

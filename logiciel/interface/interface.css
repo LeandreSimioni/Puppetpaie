@@ -832,6 +832,32 @@ details.historique-fiche[open] > summary { margin-bottom: 8px; }
   border-radius: var(--rayon); padding: 12px 16px; margin-bottom: 8px;
 }
 .rang-nom { font-weight: bold; min-width: 90px; }
+/* LA TUILE (l'accueil : une compagnie, `dessinDesTuiles`), validée par Léandre le 13/12/2026 : le rang de la charte (son
+   bord, son arrondi, son fond, le gris qu'il prend au survol), coiffé d'une tête de la couleur de la compagnie, rayée
+   pour une fictive, où un médaillon porte son logo ou son initiale. Le « + » : la même tuile, son bord en pointillé. Les
+   tuiles d'un bloc se replient sous son titre, comme un dépliant. */
+.tuiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: calc(2 * var(--pas)); }
+.tuile { display: flex; flex-direction: column; background: var(--carte); border: 1px solid var(--bord); border-radius: var(--rayon); }
+.tuile.ouvrable:hover { border-color: var(--discret); }
+.tuile-tete { height: 100px; display: grid; place-items: center; background: var(--cie, var(--gris-leger));
+  border-radius: var(--rayon) var(--rayon) 0 0; }
+.tuile-tete.fictive { background: repeating-linear-gradient(135deg, var(--hachure) 0 22px, var(--blanc) 22px 44px); }
+.medaillon { width: 76px; height: 76px; border-radius: 50%; background: var(--carte); display: grid; place-items: center; }
+.medaillon img { width: 53px; height: 53px; object-fit: contain; }  /* le plus grand carré que le cercle contient */
+.medaillon .initiale { font-weight: bold; font-size: var(--t-ecran); color: var(--texte); }
+.tuile-corps { display: flex; flex-direction: column; gap: 2px; padding: 12px 16px; font-size: var(--t-detail); }
+.tuile-nom { font-size: var(--t-texte); color: var(--texte); }
+.tuile-gestes { display: flex; flex-wrap: wrap; gap: 0 14px; margin-top: calc(var(--pas) / 2); }
+.tuile.ajouter { border-style: dashed; }
+.tuile.ajouter .tuile-tete { background: none; }
+.tuile-plus { font-size: var(--t-ecran); color: var(--discret); }
+.tuile.ajouter:hover .tuile-plus { color: var(--texte); }
+details.tuiles-bloc { margin-top: calc(3 * var(--pas)); border-top: 1px solid var(--bord); padding-top: var(--pas); }
+details.tuiles-bloc > summary { cursor: pointer; font-size: var(--t-detail); color: var(--discret); padding: 4px 0; }
+details.tuiles-bloc[open] > summary { margin-bottom: var(--pas); }
+/* La couleur qu'on choisit : un lien ; la case du système, invisible sous lui, s'ouvre quand on le clique. */
+.geste-couleur { position: relative; }
+.geste-couleur input[type="color"] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; padding: 0; border: 0; cursor: pointer; }
 /* LE RANG QUI SE DÉPLIE : le même rang, le triangle d'un dépliant devant ; dessous, l'écran que sa route rend. */
 details.rang-deplie > summary.rang { cursor: pointer; list-style: none; }
 details.rang-deplie > summary.rang::-webkit-details-marker { display: none; }

@@ -1081,6 +1081,8 @@ fn etat_importation(ctx: &Contexte, lues: Option<&BTreeMap<droit::fiche::Siren, 
         a_inserer: None,
         historique: Vec::new(),
         ouvrir: Vec::new(),
+        tuiles: Vec::new(),
+        dessous: None,
         enregistrer: None,
     };
     Ok(EtatImportation { phrase, ecran })
@@ -1099,6 +1101,8 @@ fn ecran_qui_ne_se_relit_pas(e: socle::echec::Echec) -> EcranDeLImport {
         a_inserer: None,
         historique: Vec::new(),
         ouvrir: Vec::new(),
+        tuiles: Vec::new(),
+        dessous: None,
         enregistrer: None,
     }
 }

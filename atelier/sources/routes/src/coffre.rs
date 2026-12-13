@@ -1534,5 +1534,5 @@ fn ecran_du_coffre(ctx: &Contexte, e: &EtatDuCoffre) -> R<EcranDuCoffre> {
         rangs.push(RangDeLEcran { bloc: None, titre: "Claude".to_string(), dit, pastille: Some(pastille), etat: None, montre: None, dossiers: Vec::new(), gestes, deplie: None, ouvre: None, actions: Vec::new() });
     }
 
-    Ok(EcranRendu { encarts, gestes: Vec::new(), rangs, cases: Vec::new(), disposition: crate::ecran::DispositionDesCases::EnGrille, tableaux: Vec::new(), replis: Vec::new(), a_inserer: None, historique: Vec::new(), ouvrir: Vec::new(), enregistrer: None })
+    Ok(EcranRendu { encarts, gestes: Vec::new(), rangs, cases: Vec::new(), disposition: crate::ecran::DispositionDesCases::EnGrille, tableaux: Vec::new(), replis: Vec::new(), a_inserer: None, historique: Vec::new(), ouvrir: Vec::new(), tuiles: Vec::new(), dessous: None, enregistrer: None })
 }

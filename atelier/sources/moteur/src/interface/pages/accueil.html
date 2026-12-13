@@ -1,81 +1,23 @@
-
 <style>
   /* Le corps tient la fenetre, `main` defile, le pied reste en bas (`mise-a-jour.css`, comme dans une compagnie). Ici
-     rien ne se centre : `main` prend toute la largeur, sa barre au bord de la fenetre, et la colonne se centre dedans. */
+     rien ne se centre : `main` prend toute la largeur, sa barre au bord de la fenetre, et la colonne se centre dedans.
+     Les tuiles, l'ecran du « + » et ou est le logiciel sont les pieces de la charte (`interface.css`). */
   .les-compagnies { width:100%; max-width:1000px; margin:0 auto; padding:34px 24px 28px; }
   .les-compagnies h1 svg { height:60px; }
   .les-compagnies .sous { margin-bottom:20px; }
   .les-compagnies .version { color:var(--discret); font-size:var(--t-detail); margin:0 0 2px; }
-  .grille { display:grid; grid-template-columns:repeat(auto-fill, minmax(210px, 1fr)); gap:16px; }
-  .tuile { position:relative; background:var(--carte); border:1px solid var(--bord);
-           border-radius:var(--rayon); display:flex; flex-direction:column;
-           cursor:pointer; transition:box-shadow .15s, transform .15s; }
-  .tuile:hover { box-shadow:0 4px 14px rgba(29,29,27,.14); transform:translateY(-2px); }
-  .tete { position:relative; height:100px; display:grid; place-items:center; background:var(--cie); border-radius:var(--rayon) var(--rayon) 0 0; }
-  .tuile.fictive .tete { background:repeating-linear-gradient(135deg, var(--hachure) 0 22px, var(--blanc) 22px 44px); }
-  .medaillon { width:76px; height:76px; border-radius:50%; background:var(--carte);
-               display:grid; place-items:center; }
-  .medaillon img { width:53px; height:53px; object-fit:contain; }  /* le plus grand carre que le cercle contient */
-  .medaillon .initiale { font:bold var(--t-ecran) Georgia, serif; color:var(--texte); }
-  .corps { padding:11px 14px 13px; }
-  .nom { display:block; font-weight:bold; font-size:var(--t-texte); line-height:1.3; }
-  .lieu { display:block; color:var(--discret); font-size:var(--t-detail); }
-  .crayon { position:absolute; right:8px; top:8px; width:28px; height:28px; margin:0; padding:0;
-            border-radius:50%; background:rgba(255,255,255,.92); border:0;
-            display:grid; place-items:center; box-shadow:0 1px 3px rgba(0,0,0,.18); }
-  .crayon svg { width:15px; height:15px; }
-  .zero { cursor:pointer; }
-  .zero:hover { background:var(--carte); }
-  .crayon input { position:absolute; inset:0; width:100%; height:100%; opacity:0;
-                  cursor:pointer; border:0; padding:0; }
-  .ajouter { border:2px dashed var(--bord); background:transparent; align-items:center;
-             justify-content:center; color:var(--discret); min-height:170px; }
-  .ajouter:hover { border-color:var(--texte); color:var(--texte); }
-  .ajouter .plus { font-size:var(--t-ecran); line-height:1; }
-  .erreur { text-align:center; }
-  .fictives { margin-top:26px; }
+  .les-compagnies .dit { min-height:1.2em; margin:0 0 var(--pas); font-size:var(--t-detail); }
+  .les-compagnies .dit.erreur { color:var(--texte); background:var(--erreur-champ); padding:calc(var(--pas) / 2) var(--pas); border-radius:var(--rayon); }
+  /* Ce qu'une tuile ouvre a cote (« Ajouter une compagnie ») : sous les tuiles, comme la fiche sous sa liste. */
+  .ajout { margin-top:calc(3 * var(--pas)); }
   /* Au-dessus de la bande qui tire la fenetre : sinon elle prend l'appui. */
   #geste { position:relative; z-index:2; }
   #geste::after { content:""; position:absolute; inset:-9px -4px; }
-  .fictives > summary { cursor:pointer; color:var(--discret); font-size:var(--t-detail);
-                        list-style:none; padding:6px 0; margin-bottom:12px;
-                        border-top:1px solid var(--bord); padding-top:14px; }
-  .fictives > summary::-webkit-details-marker { display:none; }
-  .fictives > summary::before { content:"\25B8"; display:inline-block; width:16px;
-                                transition:transform .15s; }
-  .fictives[open] > summary::before { transform:rotate(90deg); }
-  .fictives > summary:hover { color:var(--texte); }
-  /* Le message du « + » d'un logiciel bride, avant le nom. */
-  .avis-ajouter { position:fixed; inset:0; background:var(--voile); display:grid; place-items:center; z-index:5; }
-  .avis-ajouter[hidden] { display:none; }
-  .avis-ajouter .carte-avis { background:var(--carte); padding:22px 26px; border-radius:var(--rayon); width:440px; max-width:calc(100vw - 32px); }
-  .avis-ajouter a { color:var(--action); }
-  .avis-ajouter .barre { display:flex; gap:8px; }
-  .avis-ajouter .barre[hidden] { display:none; }
-  .avis-ajouter .venues { display:flex; flex-direction:column; gap:10px; margin:4px 0 6px; }
-  .avis-ajouter .venue { margin:0; text-align:left; background:var(--carte); color:var(--texte); border:1px solid var(--bord);
-                         font-weight:normal; padding:11px 13px; }
-  .avis-ajouter .venue b { display:block; font-size:var(--t-texte); margin-bottom:2px; }
-  .avis-ajouter .venue span { color:var(--discret); font-size:var(--t-detail); }
-  .avis-ajouter .venue:hover, .avis-ajouter .venue.choisie { border-color:var(--action); }
-  .avis-ajouter .venue.choisie { box-shadow:inset 3px 0 0 var(--action); }
-  .avis-ajouter form label { display:block; margin-top:8px; font-weight:bold; }
-  .avis-ajouter form input { margin-top:4px; font-weight:normal; }
-  /* Reprendre une compagnie de son Drive : l'ecran que la route rend, pose par `js/avance.js` (ses encarts, ses rangs,
-     leurs pastilles et leurs gestes), et la boite d'un geste (`js/boites.js`). Les memes classes que la page d'une
-     compagnie (`interface.css`), a l'echelle de l'accueil. */
-  .reprise-drive[hidden] { display:none; }
-  .reprise-drive .dit { min-height:1.2em; margin:0 0 8px; font-size:var(--t-detail); }
-  .reprise-drive .dit.erreur { color:var(--texte); }
   /* Au deblocage, les compagnies creees en demo a garder. */
-  .a-garder { list-style:none; margin:0 0 12px; padding:0; }
+  .a-garder { list-style:none; margin:0 0 var(--pas); padding:0; }
   .a-garder li { padding:4px 0; }
-  .a-garder label { display:flex; gap:9px; align-items:center; cursor:pointer; }
-  .a-garder input { width:auto; margin:0; }
   /* Ou est le logiciel, sous les tuiles : l'ecran que la route rend. */
-  .logiciel-ou { margin-top:26px; border-top:1px solid var(--bord); padding-top:14px; }
-  .logiciel-ou .dit { min-height:1.2em; margin:0 0 8px; font-size:var(--t-detail); }
-  .logiciel-ou .dit.erreur { color:var(--texte); }
+  .logiciel-ou { margin-top:calc(3 * var(--pas)); border-top:1px solid var(--bord); padding-top:calc(1.5 * var(--pas)); }
 </style>
 <style>
   /* UNE FICTIVE QUI SE TELECHARGE (`fictives-telecharger`, `compagnie-remettre-a-zero`) : l'animation du logo avance
@@ -100,27 +42,55 @@
   <!-- La version, sous le nom, comme dans la page d'une compagnie. -->
   <div class="version">{{VERSION_DITE}}</div>
   <div class="sous">{{SOUS_TITRE}}</div>
-  {{TUILES}}
-  <div class="erreur" id="erreur"></div>
+  <!-- La ligne ou la page dit la phrase d'une route (`dire`). -->
+  <p class="dit" id="accueil-dit"></p>
+  <!-- LES TUILES : l'ecran que rend la route de cette place (sa fiche, `routeQuiRend`), pose par le dessinateur du
+       logiciel (`dessinerLEcranRendu`), leurs gestes compris. -->
+  <div id="les-compagnies" data-place="L'accueil des compagnies"></div>
+  <!-- CE QU'UNE TUILE OUVRE A COTE (le « + » : `compagnie-a-ajouter`), sous les tuiles, comme une fiche sous sa liste. -->
+  <section class="ajout" id="ajout" hidden>
+    <h2 id="ajout-titre"></h2>
+    <div id="ajout-ecran"></div>
+    <div class="actions"><button type="button" class="secondaire" id="ajout-fermer">Fermer</button></div>
+  </section>
+  {{GARDER}}
   <div id="telechargement" hidden>
     <div class="scene" id="telechargement-scene" aria-hidden="true"></div>
     <div class="barre" id="telechargement-barre" role="progressbar" aria-valuemin="0" aria-valuemax="100"><span></span></div>
   </div>
-  <!-- OU EST LE LOGICIEL : l'ecran que rend la route de cette place (sa fiche, `routeQuiRend`), pose par le dessinateur
-       du logiciel (`dessinerLEcranRendu`), ses gestes et leurs boites compris. -->
+  <!-- OU EST LE LOGICIEL : l'ecran que rend la route de cette place, pose de meme. -->
   <section class="logiciel-ou" id="logiciel-ou">
-    <p class="dit" id="logiciel-ou-dit"></p>
-    <div id="logiciel-ou-ecran" data-place="L'accueil des compagnies"></div>
+    <div id="logiciel-ou-ecran" data-place="L'accueil des compagnies › Où est le logiciel"></div>
   </section>
 </div>
 </main>
+<!-- LE MOT DE PASSE DU LOGICIEL (`js/boites.js`, demanderMotDePasse), celui de la page d'une compagnie : un geste rendu
+     qui l'exige (`demande`) le fait taper ici. Ses trois lignes sont la demande que la route rend. -->
+<div class="voile cachee" id="voile-mdp">
+  <form class="boite" id="forme-mdp" autocomplete="off">
+    <h3 id="mdp-titre"></h3>
+    <p id="mdp-de-qui"></p>
+    <p class="note" id="mdp-pour"></p>
+    <input type="password" id="mdp-valeur" autocomplete="off">
+    <div class="actions">
+      <button type="button" class="secondaire" id="mdp-annuler">Annuler</button>
+      <button type="submit" class="primaire" id="mdp-ok">Confirmer</button>
+    </div>
+  </form>
+</div>
 <script>
-  const err = document.getElementById("erreur");
-  // UNE FICTIVE QUI SE TELECHARGE : la route se relit dans le delai qu'elle dit, jusqu'a ce qu'elle soit finie ;
-  // l'animation du logo (`/logo-anime.svg`, posee dans la page pour en tenir les animations) se joue pour de vrai, a sa
-  // vitesse, une fois, une demi-seconde apres le debut, et reste sur sa derniere image (le titre) jusqu'a la fin ; seule
-  // la barre dessous dit l'avancement (Leandre, 05/12/2026 : « c'est une vraie animation, pas un truc saccade ») ; sans
-  // total connu, la barre va et vient.
+  // LA PHRASE D'UNE ROUTE, sur la ligne de l'accueil : une phrase, ou un refus (`refusDe`, js/avance.js), dont la phrase
+  // se dit.
+  function dire(texte, type) {
+    const el = document.getElementById("accueil-dit");
+    el.textContent = (texte !== null && typeof texte === "object" ? refusDe(texte).phrase : texte) || "";
+    el.className = type === "erreur" ? "dit erreur" : "dit";
+  }
+  // UNE FICTIVE QUI SE TELECHARGE (un geste dont la route n'a pas fini, `quandAvance`) : l'animation du logo
+  // (`/logo-anime.svg`, posee dans la page pour en tenir les animations) se joue pour de vrai, a sa vitesse, une fois,
+  // une demi-seconde apres le debut, et reste sur sa derniere image (le titre) jusqu'a la fin ; seule la barre dessous dit
+  // l'avancement (Leandre, 05/12/2026 : « c'est une vraie animation, pas un truc saccade ») ; sans total connu, la barre
+  // va et vient. Fini, le voile s'efface en fondu.
   const telechargement = document.getElementById("telechargement");
   const scene = document.getElementById("telechargement-scene");
   const barre = document.getElementById("telechargement-barre");
@@ -143,7 +113,15 @@
     placerLaScene();
     setTimeout(() => { animationLancee = true; placerLaScene(); }, ATTENTE_DE_L_ANIMATION);
   }
-  function avancer(a) {
+  // `a` : la reponse de la route qui n'a pas fini ; finie, le voile s'efface ; aucune (un refus), il s'en va.
+  async function avancer(a) {
+    if (!a) { telechargement.hidden = true; return; }
+    if (!a.fini && telechargement.hidden) {
+      telechargement.classList.remove("fondu");
+      telechargement.hidden = false;
+      poserLaScene();
+    }
+    if (telechargement.hidden) return;
     barre.setAttribute("aria-label", a.phrase);
     if (!a.fini && a.progression === null) {
       barre.classList.add("sans-total");
@@ -153,23 +131,7 @@
     barre.classList.remove("sans-total");
     barre.firstElementChild.style.width = (100 * p).toFixed(1) + "%";
     barre.setAttribute("aria-valuenow", Math.round(100 * p));
-  }
-  // La route `route` relue jusqu'a `fini`, sous le voile ; rend sa derniere reponse. Finie, le voile s'efface en fondu.
-  async function suivre(route, charge) {
-    telechargement.classList.remove("fondu");
-    telechargement.hidden = false;
-    poserLaScene();
-    let r;
-    for (;;) {
-      r = await appel(route, charge);
-      if (!r.ok) {
-        telechargement.hidden = true;
-        return r;
-      }
-      avancer(r.resultat);
-      if (r.resultat.fini) break;
-      await new Promise((ok) => setTimeout(ok, r.resultat.relire_ms));
-    }
+    if (!a.fini) return;
     const sans = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     await new Promise((ok) => {
       if (sans) return ok();
@@ -177,45 +139,8 @@
       telechargement.classList.add("fondu");
     });
     telechargement.hidden = true;
-    return r;
   }
-  for (const t of document.querySelectorAll(".tuile[data-id]")) {
-    // La reponse se lit : une compagnie qui ne s'ouvre pas le dit, au lieu de ne rien faire.
-    t.addEventListener("click", async () => {
-      if (!telechargement.hidden) return;
-      if (t.hasAttribute("data-telecharger")) {
-        const v = await suivre("fictives-telecharger", { compagnie: t.dataset.id });
-        if (!v.ok) {
-          err.textContent = v.refus.phrase;
-          return;
-        }
-      }
-      const r = await window.pywebview.api.choisir(t.dataset.id);
-      err.textContent = r && r.ok ? "" : (r && r.refus && r.refus.phrase) || "{{P:ouvre_pas}}";
-    });
-  }
-  for (const c of document.querySelectorAll(".crayon input")) {
-    const tuile = c.closest(".tuile");
-    c.addEventListener("click", (e) => e.stopPropagation());
-    c.addEventListener("input", () => tuile.style.setProperty("--cie", c.value));
-    c.addEventListener("change", async () => {
-      const r = await appel("compagnie-couleur", { compagnie: tuile.dataset.id, couleur: c.value });
-      err.textContent = r.ok ? "" : r.refus.phrase;
-    });
-  }
-  for (const z of document.querySelectorAll(".zero")) {
-    const tuile = z.closest(".tuile");
-    z.addEventListener("click", async (e) => {
-      e.stopPropagation();
-      const nom = tuile.querySelector(".nom").textContent;
-      if (!confirm(nom + " — {{P:zero_confirmer}}")) return;
-      if (!venue.hidden) return;
-      const r = await suivre("compagnie-remettre-a-zero", { compagnie: tuile.dataset.id });
-      err.textContent = r.ok ? r.resultat.phrase : r.refus.phrase;
-    });
-  }
-  // LE GESTE : cinq secondes d'appui sur le filet
-  // rouge, au-dessus du nom, brident ou débloquent le logiciel. Rien ne
+  // LE GESTE : cinq secondes d'appui sur le filet rouge, au-dessus du nom, brident ou debloquent le logiciel. Rien ne
   // le montre, et rien ne bouge pendant l'appui.
   const geste = document.getElementById("geste");
   let minuterie = null;
@@ -227,148 +152,47 @@
       minuterie = null;
       const r = await appel("basculer", {});
       if (r.ok) location.replace("/");
-      else err.textContent = r.refus.phrase;
+      else dire(r.refus.phrase, "erreur");
     }, 5000);
   });
   for (const ev of ["pointerup", "pointerleave", "pointercancel"]) geste.addEventListener(ev, lacher);
   // Et l'appui ne tire pas la fenetre (pywebview ecoute le mousedown du corps).
   geste.addEventListener("mousedown", (e) => e.stopPropagation());
-  const ajout = document.querySelector(".ajouter");
-  const choix = document.getElementById("choix-venue");
-  if (ajout && choix) {
-    // LES DEUX CHEMINS DU « + » : une compagnie neuve, ou d'un logiciel précédent (`compagnies::Venue`). Le nom ne se
-    // demande qu'une fois le chemin choisi ; c'est le moteur qui crée la compagnie et ouvre, selon le chemin, sa page.
-    const form = document.getElementById("choix-venue-nom");
-    const nom = form.querySelector("input");
-    const barre = document.getElementById("venue-barre");
-    let venue = "";
-    const montrer = (v) => {
-      venue = v;
-      choix.querySelectorAll(".venue").forEach((b) => {
-        b.classList.toggle("choisie", b.dataset.venue === v);
-        b.hidden = !!v && b.dataset.venue !== v;
-      });
-      form.hidden = !v;
-      barre.hidden = !!v;
-      if (v) nom.focus();
-    };
-    const ouvrirChoix = () => { montrer(""); choix.hidden = false; };
-    choix.addEventListener("mousedown", (e) => e.stopPropagation());
-    choix.querySelectorAll(".venue").forEach((b) => { b.onclick = () => montrer(b.dataset.venue); });
-    document.getElementById("venue-retour").onclick = () => montrer("");
-    document.getElementById("venue-annuler").onclick = () => { choix.hidden = true; };
-    choix.addEventListener("keydown", (e) => { if (e.key === "Escape") choix.hidden = true; });
-    // BRIDE : le message d'abord, les chemins ensuite -- le moteur ne sert le message qu'a un logiciel bride.
-    const avis = document.getElementById("avis-ajouter");
-    ajout.addEventListener("click", () => {
-      if (!avis) { ouvrirChoix(); return; }
-      avis.hidden = false;
-      document.getElementById("avis-continuer").focus();
-    });
-    if (avis) {
-      avis.addEventListener("mousedown", (e) => e.stopPropagation());
-      document.getElementById("avis-annuler").onclick = () => { avis.hidden = true; };
-      document.getElementById("avis-continuer").onclick = () => { avis.hidden = true; ouvrirChoix(); };
-      avis.addEventListener("keydown", (e) => { if (e.key === "Escape") avis.hidden = true; });
-    }
-    form.addEventListener("submit", async (e) => {
-      e.preventDefault(); e.stopPropagation();
-      // La compagnie se crée par sa route ; la fenêtre l'ouvre ensuite, comme une tuile.
-      let r = await appel("compagnie-ajouter", { nom: nom.value, venue });
-      if (r.ok) r = await window.pywebview.api.choisir(r.resultat.id);
-      document.getElementById("venue-erreur").textContent = r.ok ? "" : r.refus.phrase;
-    });
-  }
-</script>
-<!-- LE MOT DE PASSE DU LOGICIEL (`js/boites.js`, demanderMotDePasse), celui de la page d'une compagnie : un geste rendu
-     qui l'exige (`demande`) le fait taper ici. Ses trois lignes sont la demande que la route rend. -->
-<div class="voile cachee" id="voile-mdp">
-  <form class="boite" id="forme-mdp" autocomplete="off">
-    <h3 id="mdp-titre"></h3>
-    <p id="mdp-de-qui"></p>
-    <p class="note" id="mdp-pour"></p>
-    <input type="password" id="mdp-valeur" autocomplete="off">
-    <div class="actions">
-      <button type="button" class="secondaire" id="mdp-annuler">Annuler</button>
-      <button type="submit" class="primaire" id="mdp-ok">Confirmer</button>
-    </div>
-  </form>
-</div>
-<script>
   document.getElementById("voile").addEventListener("mousedown", (e) => e.stopPropagation());
   document.getElementById("voile-mdp").addEventListener("mousedown", (e) => e.stopPropagation());
   const CATALOGUE_LU = appel("plan-des-routes", {}).then((r) => {
     if (!r || !r.ok) return;
     CATALOGUE = Object.fromEntries(r.resultat.routes.map((f) => [f.nom, f]));
   });
-</script>
-<script>
-  /* REPRENDRE UNE COMPAGNIE DE SON DRIVE (« + », « De mon Drive ») : l'écran que rend la route de sa place (sa fiche,
-     `routeQuiRend`), posé par le dessinateur du logiciel (`poserLEcranRendu`), ses gestes et leurs boîtes compris. Après
-     un geste, la page fait ce que sa réponse dit (`apres`) : poser l'écran qu'elle rend (la fin d'une reprise), relire
-     l'écran, ou ouvrir la compagnie qu'elle nomme (le geste « Ouvrir la compagnie »), comme une tuile. `dire` : la
-     ligne où la page montre la phrase d'une route : celle de l'écran où l'on a cliqué en dernier (le Drive, ou où est
-     le logiciel). */
-  let ouDire = "venue-drive-dit";
-  document.addEventListener("click", (e) => {
-    if (e.target.closest("#venue-drive")) ouDire = "venue-drive-dit";
-    else if (e.target.closest("#logiciel-ou")) ouDire = "logiciel-ou-dit";
-  }, true);
-  // `texte` : une phrase, ou le refus d'une route (`refusDe`, js/avance.js), dont la phrase se dit.
-  function dire(texte, type) {
-    const el = document.getElementById(ouDire);
-    if (!el) return;
-    el.textContent = (texte !== null && typeof texte === "object" ? refusDe(texte).phrase : texte) || "";
-    el.className = type === "erreur" ? "dit erreur" : "dit";
-  }
+  /* LES ECRANS DE L'ACCUEIL, chacun celui que rend la route de sa place, pose par le dessinateur du logiciel : les tuiles
+     (ce qu'une tuile ouvre a cote, le « + », se pose dessous, `quandOuvre` ; ce qui suit l'avancement d'un geste,
+     `quandAvance`), et ou est le logiciel (le geste qui deplace ferme la fenetre, qui se rouvre au nouvel endroit). */
   (function () {
-    const bouton = document.getElementById("venue-de-mon-drive");
-    const zone = document.getElementById("venue-drive");
-    if (!bouton || !zone) return;
-    const ecran = document.getElementById("venue-drive-ecran");
-    zone.addEventListener("mousedown", (e) => e.stopPropagation());
-    const choix = document.getElementById("choix-venue");
-    const montrerLesVenues = (oui) => {
-      choix.querySelectorAll(".venue").forEach((b) => { b.hidden = !oui; });
-      document.getElementById("venue-barre").hidden = !oui;
-      zone.hidden = oui;
+    const tuiles = document.getElementById("les-compagnies");
+    const ajout = document.getElementById("ajout");
+    const ajoutEcran = document.getElementById("ajout-ecran");
+    const logiciel = document.getElementById("logiciel-ou-ecran");
+    for (const z of [tuiles, ajout, logiciel]) z.addEventListener("mousedown", (e) => e.stopPropagation());
+    tuiles.quandAvance = avancer;
+    tuiles.quandOuvre = async (o) => {
+      document.getElementById("ajout-titre").textContent = o.dit;
+      ajout.hidden = false;
+      ajoutEcran.lectures = {};
+      await dessinerLEcranRendu(ajoutEcran, CATALOGUE[o.route]);
+      ajout.scrollIntoView({ block: "nearest" });
     };
-    document.getElementById("venue-drive-retour").onclick = () => montrerLesVenues(true);
-    // Ce que la page fait de la réponse d'un geste, la route le dit (`apres`, `routes::ecran::ApresLeGeste`).
-    async function apres(r) {
-      if (r.apres === "ouvrir") {
-        const o = await window.pywebview.api.choisir(r.ouvrir);
-        if (!o.ok) dire(o.refus.phrase, "erreur");
-        return;
-      }
-      // Un écran (la fin d'une reprise) se pose à la place, par le même dessinateur ; ses gestes repassent ici.
-      if (r.apres === "poser_l_ecran") { poserLEcranRendu(ecran, r, apres); return; }
-      dessiner();
-    }
-    async function dessiner() {
-      await CATALOGUE_LU;
-      const f = routeQuiRend(ecran.dataset.place);
-      let r;
-      try { r = await api(f.nom, {}); } catch (e) { ecran.innerHTML = `<div class="encart erreur">${echapper(e.message)}</div>`; return; }
-      poserLEcranRendu(ecran, r, apres);
-    }
-    bouton.onclick = () => { dire(""); montrerLesVenues(false); dessiner(); };
-    // Le « + » rouvre toujours sur les chemins.
-    document.querySelector(".ajouter").addEventListener("click", () => montrerLesVenues(true));
-  })();
-  /* OÙ EST LE LOGICIEL : l'écran que rend la route de sa place, d'emblée ; après un geste, il se relit (le geste qui
-     déplace ferme la fenêtre, qui se rouvre au nouvel endroit). */
-  (function () {
-    const zone = document.getElementById("logiciel-ou");
-    const ecran = document.getElementById("logiciel-ou-ecran");
-    zone.addEventListener("mousedown", (e) => e.stopPropagation());
+    document.getElementById("ajout-fermer").onclick = async () => {
+      if (!(await quitterLEcran(ajoutEcran))) return;
+      ajout.hidden = true;
+      oublierLEcranRendu(ajoutEcran);
+    };
     CATALOGUE_LU.then(() => {
-      const f = routeQuiRend(ecran.dataset.place);
-      if (f) dessinerLEcranRendu(ecran, f);
+      for (const z of [tuiles, logiciel]) {
+        const f = routeQuiRend(z.dataset.place);
+        if (f) dessinerLEcranRendu(z, f);
+      }
     });
   })();
-</script>
-<script>
   // La ligne de commande peut faire prendre une compagnie a la fenetre : la page le suit et revient sur « / ».
   if (window.pywebview.api.ligne_de_commande) setInterval(() => window.pywebview.api.ligne_de_commande(), 2000);
 </script>

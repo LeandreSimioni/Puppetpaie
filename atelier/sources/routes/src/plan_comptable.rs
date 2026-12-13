@@ -172,5 +172,5 @@ fn dire(ctx: &Contexte, fait: Option<&str>) -> R<PlanDit> {
         None => socle::phrase!("Plan comptable : celui livré avec le logiciel."),
     };
     let enregistrer = Some(EnregistrerLEcran::de(Route::PlanComptableEnregistrer, SansCharge {}, COMPTES, ENREGISTRER));
-    Ok(PlanDit { phrase, ecran: EcranRendu { encarts, gestes, rangs: Vec::new(), cases, disposition: crate::ecran::DispositionDesCases::EnTableau(en_tableau()), tableaux: Vec::new(), replis: Vec::new(), a_inserer: None, historique: Vec::new(), ouvrir: Vec::new(), enregistrer } })
+    Ok(PlanDit { phrase, ecran: EcranRendu { encarts, gestes, rangs: Vec::new(), cases, disposition: crate::ecran::DispositionDesCases::EnTableau(en_tableau()), tableaux: Vec::new(), replis: Vec::new(), a_inserer: None, historique: Vec::new(), ouvrir: Vec::new(), tuiles: Vec::new(), dessous: None, enregistrer } })
 }

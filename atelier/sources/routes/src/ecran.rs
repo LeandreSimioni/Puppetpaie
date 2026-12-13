@@ -3,7 +3,7 @@
 //! cases datees et le geste qui les enregistre. La page le pose tel quel (`js/avance.js`, `poserLEcranRendu`) ; qui lit
 //! la reponse en ligne de commande voit la meme chose.
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use crate::catalogue::{Affiche, Route};
 use crate::fiches::{CaseDeLaFiche, HistoireDUneCase};
@@ -15,7 +15,7 @@ use socle::ecran::Pastille;
 
 /// CE QUE LA PAGE FAIT DE LA REPONSE D'UN GESTE, dit par la route (`apres`) : la page ne le devine pas a la forme de la
 /// reponse, elle suit ce mot ; qui lit la reponse en ligne de commande le lit de meme.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub(crate) enum ApresLeGeste {
     /// La reponse porte un ecran (`EcranRendu`) : il se pose a la place de celui ou le geste s'est fait.
@@ -68,6 +68,14 @@ pub(crate) struct EcranRendu<C, K = CaseDeFiche, V = SansCharge, X = SansCharge>
     /// qu'il dit en tete ; aucun : rien.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub(crate) ouvrir: Vec<AOuvrir<C>>,
+    /// SES TUILES (l'accueil : une compagnie de ce poste chacune, et celle qui en ajoute une), sous ce qu'il dit en tete,
+    /// dans l'ordre ou il les montre : celles d'un meme bloc se replient sous son titre. Aucune : rien.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub(crate) tuiles: Vec<TuileDeLEcran<C, V, X>>,
+    /// CE QU'IL POSE SOUS LUI, d'emblee : l'ecran que rend une autre lecture (le Drive, sous « D'où vient-elle ? »), lu
+    /// quand celui-ci se pose, et qui se relit seul apres ses gestes. Aucune : rien.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) dessous: Option<LectureDessous<C>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) enregistrer: Option<EnregistrerLEcran<C>>,
 }
@@ -112,6 +120,8 @@ impl<C, K, V, X> EcranRendu<C, K, V, X> {
             a_inserer: None,
             historique: Vec::new(),
             ouvrir: Vec::new(),
+            tuiles: Vec::new(),
+            dessous: None,
             enregistrer: None,
         }
     }
@@ -318,4 +328,51 @@ impl<C> EnregistrerLEcran<C> {
     pub(crate) fn a_plat(route: Route, charge: C, libelle: Affiche) -> EnregistrerLEcran<C> {
         EnregistrerLEcran { route, charge, dans: None, libelle: libelle.texte() }
     }
+}
+
+/// UNE TUILE D'UN ECRAN RENDU (l'accueil : une compagnie de ce poste, ou celle qui en ajoute une) : le bloc ou elle se
+/// replie (aucun : en tete, hors de tout bloc), son titre (le nom de la compagnie), ce qu'elle dit (son lieu), sa tete,
+/// ce que fait un clic sur elle, et ses gestes, ceux seulement que le moteur ouvre (sa couleur, la remettre a zero).
+#[derive(Debug, Serialize)]
+pub(crate) struct TuileDeLEcran<C, V, X> {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) bloc: Option<String>,
+    pub(crate) titre: String,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub(crate) dit: Vec<String>,
+    pub(crate) tete: TeteDeLaTuile,
+    pub(crate) clic: ClicDeLaTuile<C, V, X>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub(crate) gestes: Vec<GesteDeRoute<C, V, X>>,
+}
+
+/// LA TETE D'UNE TUILE : celle d'une compagnie, de sa couleur (aucune : une compagnie fictive, rayee), son medaillon
+/// portant son logo (le fichier que la route nomme) ou, sans logo, son initiale ; ou le « + » qui en ajoute une.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum TeteDeLaTuile {
+    Compagnie {
+        #[serde(skip_serializing_if = "Option::is_none")]
+        couleur: Option<compagnie::installation::CouleurDeCompagnie>,
+        initiale: String,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        logo: Option<String>,
+    },
+    Ajouter,
+}
+
+/// CE QUE FAIT UN CLIC SUR UNE TUILE : son geste (ouvrir la compagnie ; telecharger une fictive, puis l'ouvrir), ou ce
+/// qu'elle ouvre a cote, dans sa boite (« Ajouter une compagnie »).
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum ClicDeLaTuile<C, V, X> {
+    Geste(GesteDeRoute<C, V, X>),
+    Ouvre(AOuvrir<C>),
+}
+
+/// LA LECTURE DONT L'ECRAN SE POSE SOUS UN AUTRE, d'emblee : sa route et sa charge, sans case.
+#[derive(Debug, Serialize)]
+pub(crate) struct LectureDessous<C> {
+    pub(crate) route: Route,
+    pub(crate) charge: C,
 }

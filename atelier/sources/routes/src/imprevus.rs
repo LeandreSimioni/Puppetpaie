@@ -1539,6 +1539,8 @@ pub(crate) enum GesteEnCase {
     Coche(bool),
     Liste,
     Recherche,
+    /// LA COULEUR QU.ON CHOISIT (celle d.une compagnie, sur sa tuile) : le choix fait partir le geste, sa seule case.
+    Couleur,
 }
 
 /// LA QUESTION QUI CONFIRME UN DOSSIER CHOISI dans la fenetre du systeme : une phrase dont le trou `{}` recoit le chemin
@@ -1608,6 +1610,11 @@ impl<C, V, X> GesteDeRoute<C, V, X> {
     /// Le geste devient la case ou l'on tape ce qu'on cherche, sa seule case `case` : taper fait partir la lecture.
     pub(crate) fn en_recherche(self, case: &'static str) -> GesteDeRoute<C, V, X> {
         GesteDeRoute { cases: vec![case], en_case: Some(GesteEnCase::Recherche), ..self }
+    }
+
+    /// Le geste devient la couleur qu.on choisit, sa seule case `case` : choisir le fait partir.
+    pub(crate) fn en_couleur(self, case: &'static str) -> GesteDeRoute<C, V, X> {
+        GesteDeRoute { cases: vec![case], en_case: Some(GesteEnCase::Couleur), ..self }
     }
 
     /// Le meme geste, sa boite le faisant partir par le bouton `bouton`.

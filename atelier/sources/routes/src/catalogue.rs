@@ -243,6 +243,7 @@ routes! {
         AccidentRecapitulatif = "accident-recapitulatif",
         AttestationDeclare = "attestation-declare",
         Compagnies = "compagnies",
+        CompagnieAAjouter = "compagnie-a-ajouter",
         CompagnieAjouter = "compagnie-ajouter",
         CompagnieCouleur = "compagnie-couleur",
         CompagnieRemettreAZero = "compagnie-remettre-a-zero",
@@ -368,9 +369,12 @@ pub enum Place {
     Exports,
     Signaler,
     Bandeau,
+    /// L'accueil : les tuiles des compagnies de ce poste (`accueil::liste`).
     Accueil,
-    /// Le « + » de l'accueil, « De mon Drive » : reprendre une compagnie de son Drive (`accueil::drive`).
-    AccueilDrive,
+    /// Le « + » de l'accueil : d'où vient la compagnie qu'on ajoute, son nom, ou son Drive (`accueil::ajout`, `accueil::drive`).
+    AccueilAjouter,
+    /// Sous les tuiles : où est le logiciel, le déplacer (`accueil::deplacement`).
+    AccueilLogiciel,
 }
 
 impl Place {
@@ -395,7 +399,8 @@ impl Place {
             Place::Signaler => "Un problème, une idée ?",
             Place::Bandeau => "Le bandeau",
             Place::Accueil => "L'accueil des compagnies",
-            Place::AccueilDrive => "L'accueil des compagnies › De mon Drive",
+            Place::AccueilAjouter => "L'accueil des compagnies › Ajouter une compagnie",
+            Place::AccueilLogiciel => "L'accueil des compagnies › Où est le logiciel",
         }
     }
 }

@@ -47,11 +47,9 @@ const ACCUEIL: &str = include_str!("pages/accueil.html");
 /// une idee ? » et la boite d'un geste ; en bas, sa pastille, et le pied (la mise a jour, l'auteur).
 const CADRE_HAUT: &str = include_str!("pages/cadre_haut.html");
 const CADRE_BAS: &str = include_str!("pages/cadre_bas.html");
-const CRAYON: &str = include_str!("pages/crayon.html");
-const ZERO: &str = include_str!("pages/zero.html");
-const TUILE_AJOUTER: &str = include_str!("pages/tuile_ajouter.html");
-const AVIS_AJOUTER: &str = include_str!("pages/avis_ajouter.html");
 const GARDER: &str = include_str!("pages/garder.html");
+/// Ou la page de l'accueil prend le logo d'une tuile (`logo_d_une_tuile`).
+const LOGO_D_UNE_TUILE: &str = "/accueil/logo";
 
 /// Les appels `window.pywebview.api.<nom>(...)` de l'accueil, postes au serveur. Une reponse qui dit `recharger`
 /// fait revenir la fenetre sur `/` : c'est le serveur qui sait quelle page montrer ensuite.
@@ -467,88 +465,27 @@ fn page(corps: &str, jeton: &socle::secret::Secret, noms: &[&str]) -> String {
     )
 }
 
-/// Le logo d'une tuile, pose dans la page ; un logo qui ne se lit pas laisse l'initiale, et le dit sur la sortie d'erreur.
-fn logo_en_ligne(logo: &Path) -> Option<String> {
-    let mime = if logo.extension().is_some_and(|e| e == "svg") { "image/svg+xml" } else { "image/png" };
-    match socle::fichiers::octets(logo) {
-        Ok(o) => Some(format!("data:{};base64,{}", mime, socle::base64::ecrire(&o))),
-        Err(e) => {
-            eprintln!("Un logo de l'accueil ne se lit pas : {}", socle::echec::du_disque(&logo, &e).en_lignes());
-            None
-        }
-    }
-}
-
-/// L'accueil : les tuiles des compagnies, telles que la route `compagnies` les dit (`routes::accueil::liste`).
+/// L'accueil : son gabarit ; ses tuiles sont l'ecran que rend la route `compagnies`, que la page pose (`js/avance.js`). Au
+/// deblocage, tant qu'il reste des compagnies creees en demo, la question de les garder se pose a chaque accueil.
 fn page_accueil() -> R<String> {
-    let r = routes::accueil::liste(&installation::base())?;
-    let mut tuiles = Vec::new();
-    for c in &r.compagnies {
-        let medaillon = match c.logo.as_deref().and_then(logo_en_ligne) {
-            Some(logo) => format!("<img src=\"{}\" alt=\"\">", logo),
-            None => format!("<span class=\"initiale\">{}</span>", echapper(&c.nom.chars().take(1).collect::<String>())),
-        };
-        let marque = if c.reelle {
-            CRAYON.replace("%s", c.couleur.texte())
-        } else if c.remise_a_zero {
-            ZERO.to_string()
-        } else {
-            String::new()
-        };
-        tuiles.push((
-            c.reelle,
-            format!(
-                "<div class=\"tuile{}\" data-id=\"{}\"{}{}><div class=\"tete\"><div class=\"medaillon\">{}</div>{}</div><div class=\"corps\"><span class=\"nom\">{}</span><span class=\"lieu\">{}</span></div></div>",
-                if c.reelle { "" } else { " fictive" },
-                echapper(&c.id.to_string()),
-                if c.reelle { format!(" style=\"--cie:{}\"", c.couleur) } else { String::new() },
-                // Une fictive livree pas encore la : le clic la telecharge (`fictives-telecharger`) avant de l'ouvrir.
-                if c.a_telecharger { " data-telecharger" } else { "" },
-                medaillon,
-                marque,
-                echapper(&c.nom),
-                echapper(&c.lieu)
-            ),
-        ));
-    }
-    let bride = r.bride;
-    let grille = if bride {
-        // BRIDE, LE « + » AUSSI : il ajoute une fictive (la route `compagnie-ajouter`), apres le message.
-        format!("<div class=\"grille\">{}{}</div>{}", tuiles.iter().map(|(_, t)| t.as_str()).collect::<String>(), TUILE_AJOUTER, AVIS_AJOUTER)
+    let inst = installation::base();
+    let bride = compagnie::bridage::est_bride_de(&inst);
+    let a_garder = suppression::a_garder(&inst)?;
+    let garder = if a_garder.is_empty() {
+        String::new()
     } else {
-        let reelles: String = tuiles.iter().filter(|(r, _)| *r).map(|(_, t)| t.as_str()).collect::<String>() + TUILE_AJOUTER;
-        let fictives: Vec<&str> = tuiles.iter().filter(|(r, _)| !*r).map(|(_, t)| t.as_str()).collect();
-        let mut g = format!("<div class=\"grille\">{}</div>", reelles);
-        if !fictives.is_empty() {
-            g += &format!(
-                "<details class=\"fictives\"><summary>Compagnies fictives ({}) &mdash; pour essayer, rien ne part</summary><div class=\"grille\">{}</div></details>",
-                fictives.len(),
-                fictives.concat()
-            );
-        }
-        g
-    };
-    // AU DEBLOCAGE : tant qu'il reste des compagnies creees en demo, la question se pose a chaque accueil.
-    let grille = if r.a_garder.is_empty() {
-        grille
-    } else {
-        let liste: String = r
-            .a_garder
+        let liste: String = a_garder
             .iter()
-            .map(|c| format!("<li><label><input type=\"checkbox\" value=\"{}\" checked> {}</label></li>", echapper(&c.id.to_string()), echapper(&c.nom)))
+            .map(|c| format!("<label class=\"coche\"><input type=\"checkbox\" value=\"{}\" checked>{}</label>", echapper(&c.id.to_string()), echapper(&c.nom)))
             .collect();
-        format!("{}{}", grille, GARDER.replace("{{LISTE}}", &liste))
+        GARDER.replace("{{LISTE}}", &liste)
     };
     // La version, sous le nom, comme dans la page d'une compagnie ; sous elle, rien qu'un logiciel bride ne dise (la
-    // demo) : les tuiles se cliquent sans qu'on le dise. Les tuiles en dernier : un nom de compagnie n'est jamais lu
-    // comme une marque a remplacer.
+    // demo). Les noms de compagnies en dernier : aucun n'est lu comme une marque a remplacer.
     Ok(ACCUEIL
         .replace("{{EMPREINTE}}", &empreinte())
-        .replace(
-            "{{SOUS_TITRE}}",
-            if bride { "des compagnies fictives, et rien ne part" } else { "" },
-        )
-        .replace("{{TUILES}}", &grille))
+        .replace("{{SOUS_TITRE}}", if bride { "des compagnies fictives, et rien ne part" } else { "" })
+        .replace("{{GARDER}}", &garder))
 }
 
 /// La couleur de la compagnie, posee dans sa page ; la copie de developpement garde celle de la charte.
@@ -1338,6 +1275,7 @@ impl Fenetre {
                 };
                 Reponse::nouvelle(200, "text/html; charset=utf-8", html)
             }
+            LOGO_D_UNE_TUILE => self.logo_d_une_tuile(&r),
             "/fictive/page" => self.piece_fictive(&r),
             "/apercu/bulletin" => self.apercu_bulletin(&r),
             socle::ecran::ADRESSE_D_UN_FICHIER_ECRIT => self.fichier_ecrit(&r),
@@ -1359,6 +1297,26 @@ impl Fenetre {
                     texte(404)
                 }
             },
+        }
+    }
+
+    /// LE LOGO D'UNE TUILE DE L'ACCUEIL, tel quel : le fichier que la route `compagnies` nomme (`f`), s'il est le logo d'une
+    /// compagnie de ce poste (`installation::logo`) ; rien d'autre ne se sert ici.
+    fn logo_d_une_tuile(&self, r: &Requete) -> Reponse {
+        if !self.autorise(r) {
+            return Reponse::nouvelle(403, "text/plain", Vec::new());
+        }
+        let rien = || Reponse::nouvelle(404, "text/plain", Vec::new());
+        let Some(f) = r.param("f") else { return rien() };
+        let logos = match installation::liste_de(&installation::base()) {
+            Ok(l) => l.into_iter().filter_map(|c| installation::logo(&c.racine)).collect::<Vec<_>>(),
+            Err(e) => return Reponse::nouvelle(404, "text/plain; charset=utf-8", e.phrase.into_bytes()),
+        };
+        let Some(logo) = logos.into_iter().find(|l| l.to_string_lossy() == f) else { return rien() };
+        let mime = if logo.extension().is_some_and(|e| e == "svg") { "image/svg+xml" } else { "image/png" };
+        match socle::fichiers::octets(&logo) {
+            Ok(o) => Reponse::nouvelle(200, mime, o),
+            Err(e) => Reponse::nouvelle(404, "text/plain; charset=utf-8", socle::echec::du_disque(&logo, &e).phrase.into_bytes()),
         }
     }
 
@@ -1916,10 +1874,6 @@ const PHRASES_DE_LA_FENETRE: PhrasesDeLaFenetre = PhrasesDeLaFenetre {
 /// CE QUE DISENT L'ACCUEIL DES COMPAGNIES ET LES PAGES DU MOT DE PASSE, que la fenetre sert (`pages/`) : chacune a sa
 /// place dans le gabarit (`{{P:cle}}`), y compris dans ses scripts (sans guillemet droit ni retour a la ligne).
 const PHRASES_DE_L_ACCUEIL: &[(&str, &str)] = &[
-    ("ouvre_pas", "La compagnie ne s'ouvre pas."),
-    ("zero_confirmer", "remettre à zéro ? Tout ce qui a été fait dans cette compagnie fictive sera effacé."),
-    ("rien_change", "Rien n'a changé."),
-    ("avis_ajouter", "Vous pouvez ajouter votre compagnie et regarder le logiciel avec vos vraies données : c'est la démo, rien ne part vers les organismes."),
     ("choisissez", "Choisissez le mot de passe du logiciel"),
     ("demande_ouverture", "Il sera demandé à chaque ouverture et à chaque dépôt réel. Ce n'est pas celui d'un organisme."),
     ("retour_choix", "Revenir au choix de la compagnie"),
@@ -1927,8 +1881,4 @@ const PHRASES_DE_L_ACCUEIL: &[(&str, &str)] = &[
     ("garder_note", "Une compagnie gardée devient une compagnie réelle : son mot de passe du logiciel se choisit à sa première ouverture. Une compagnie décochée est supprimée, avec tout son dossier."),
     ("mdp_logiciel", "Mot de passe du logiciel"),
     ("mdp_redemande", "Celui du logiciel, pas celui d'un organisme."),
-    ("neuve", "Elle commence ses paies ici : vous la configurez, puis vous engagez vos salariés."),
-    ("precedent", "Vous faisiez vos paies ailleurs : vous mettez dans un dossier ce que votre ancien logiciel vous a laissé (bulletins, déclarations), et PuppetPaie se paramètre avec."),
-    ("zero", "Remettre à zéro : tout ce qui a été fait ici s'efface"),
-    ("drive", "PuppetPaie l'a sauvegardée dans votre Drive : elle revient sur ce poste, telle qu'elle y est."),
 ];
