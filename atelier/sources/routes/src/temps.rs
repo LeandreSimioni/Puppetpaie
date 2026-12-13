@@ -71,6 +71,15 @@ impl<V> TempsDeLaCase<V> {
     }
 }
 
+impl<V> TempsDeLaCase<V> {
+    /// Les valeurs qu'elle a eues ou aura, sauf celle du jour, et celles des cases de ses lignes : ce qu'on y retrouve
+    /// encore en cherchant (un courriel change retrouve la personne).
+    pub(crate) fn autres_valeurs(&self) -> Vec<&V> {
+        let siennes = self.valeurs.iter().filter(|l| !l.en_vigueur).filter_map(|l| l.valeur.as_ref());
+        siennes.chain(self.lignes.iter().flat_map(|l| l.cases.iter().flat_map(TempsDeLaCase::autres_valeurs))).collect()
+    }
+}
+
 impl<V> LigneDuTemps<V> {
     fn dite<W>(self, dire: &impl Fn(Option<V>) -> Option<W>) -> LigneDuTemps<W> {
         LigneDuTemps { valeur: dire(self.valeur), depuis: self.depuis, jusqu_au: self.jusqu_au, dit: self.dit, en_vigueur: self.en_vigueur, note: self.note }

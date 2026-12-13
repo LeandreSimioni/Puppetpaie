@@ -1167,15 +1167,18 @@ struct FicheRefusee {
     erreurs_dit: String,
 }
 
-/// La fiche porte au moins une erreur : elle n'est pas ecrite.
+/// La fiche porte au moins une erreur : elle n'est pas ecrite. Chaque anomalie porte le libelle de sa case
+/// (`avec_libelles`), que la boite du refus nomme.
 fn fiche_refusee(nom: NomDeFiche, anomalies: &[Anomalie]) -> R<Echec> {
+    let mut anomalies = anomalies.to_vec();
+    avec_libelles(nom, &mut anomalies)?;
     let mut phrases = Vec::new();
     for a in anomalies.iter().filter(|a| a.gravite == Gravite::Erreur) {
         phrases.push(phrase_d_anomalie(nom, a)?);
     }
     let erreurs_dit = if phrases.len() > 1 { format!("{} erreurs", phrases.len()) } else { "Une erreur".to_string() };
     let message = format!("La fiche n'est pas écrite : {}", phrases.join(" ; "));
-    Ok(Echec { a_part: Some(socle::echec::APart::forme(FicheRefusee { anomalies: anomalies.to_vec(), erreurs_dit })), ..erreur(Classe::FicheRefusee, message) })
+    Ok(Echec { a_part: Some(socle::echec::APart::forme(FicheRefusee { anomalies, erreurs_dit })), ..erreur(Classe::FicheRefusee, message) })
 }
 
 /// Pose sur chaque anomalie le libelle de sa case, celui que la fiche montre.

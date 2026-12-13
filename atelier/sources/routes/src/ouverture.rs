@@ -30,6 +30,8 @@ use crate::catalogue::{Ecran, Place};
 use crate::fiches::{anomalies_enregistrees, comblee, SorteDeFiche};
 use crate::temps::TempsDeLaCase;
 
+pub(crate) mod liste_des_fiches;
+
 /// Ou ces routes se voient a l'ecran (une place par module).
 const ECRAN: Ecran = Ecran::Lecture;
 
@@ -387,8 +389,7 @@ fn temps_des_etablissements(ctx: &Contexte, jour: &socle::date::Jour) -> R<Optio
     Ok(crate::temps::d_une_liste(CaseEntreprise::Etablissements.into(), lignes))
 }
 
-/// La fiche telle que l'ecran la montre. Ses cases sont COMBLEES : une fiche d'avant ne porte que la forme declaree, et
-/// l'ecran doit proposer une forme lisible de depart. Rien n'est ecrit pour autant. `montres` : les cases que la page en
+/// La fiche telle que l'ecran la montre, ses cases comblees (`ligne_de_la_fiche`). `montres` : les cases que la page en
 /// montre (`fiches::montres`, que la fiche de l'employeur `ent` et les permanents du jour `p` commandent).
 fn fiche_verifiee<F: SorteDeFiche>(
     ctx: &Contexte,
@@ -398,12 +399,49 @@ fn fiche_verifiee<F: SorteDeFiche>(
     ent: &droit::fiche::ChampsEntreprise,
     p: &engagement::permanents::Permanents,
 ) -> R<VueFiche<F::Plate, F::Cle>> {
+    let LigneDeLaFiche { montree, anomalies, pastille, sans_titre, quoi_dit, geste_dit, .. } = ligne_de_la_fiche::<F>(plate)?;
+    let declare = champs::apercu_derive(&montree)?;
+    let erreurs = anomalies.iter().filter(|a| a.gravite == champs::Gravite::Erreur).count();
+    // Ce que l'en-tete de la fiche dit : les champs a corriger.
+    let (erreurs_titre, erreurs_note) = erreurs_dites(erreurs);
+    let super::fiches::Montres { cases: montres, .. } = super::fiches::montres(ctx, F::a_juger(&montree), cle.and_then(F::salarie), ent, &|| Ok(!p.dus.is_empty()))?;
+    Ok(VueFiche {
+        quoi_dit,
+        geste_dit,
+        erreurs_titre,
+        erreurs_note,
+        nom: F::NOM,
+        cle: cle.cloned(),
+        donnees: DonneesDeLaFiche { fiche: F::sans_notes(montree), historique },
+        declare,
+        anomalies,
+        pastille,
+        sans_titre,
+        montres,
+    })
+}
+
+/// CE QUE LA LIGNE D'UNE FICHE DIT, dans la liste de sa sorte (`liste_des_fiches`) et en tete de la fiche : la fiche
+/// COMBLEE (`montree` : une fiche d'avant ne porte que la forme declaree, et l'ecran doit proposer une forme lisible de
+/// depart ; rien n'est ecrit pour autant), ses anomalies, sa pastille, si elle est archivee ou a nommer, ce qui
+/// l'identifie (`quoi_dit`) et le geste qui l'archive ou la reactive.
+struct LigneDeLaFiche<P> {
+    montree: P,
+    anomalies: Vec<champs::Anomalie>,
+    pastille: PastilleDeFiche,
+    archivee: bool,
+    sans_titre: bool,
+    quoi_dit: String,
+    geste_dit: &'static str,
+}
+
+/// La ligne de la fiche `plate`.
+fn ligne_de_la_fiche<F: SorteDeFiche>(plate: F::Plate) -> R<LigneDeLaFiche<F::Plate>> {
     let nom = F::NOM;
     let plate = F::retenue(plate);
     // La fiche se verifie telle qu'elle est ; sa forme lisible comblee n'est qu'un depart pour l'ecran.
     let anomalies = anomalies_enregistrees::<F>(&plate)?;
     let montree = comblee::<F>(&plate)?;
-    let declare = champs::apercu_derive(&montree)?;
     // Sa pastille : archivee (une information), ses erreurs (a corriger, la compagnie le peut), ce qui est a verifier,
     // ou complete.
     let grave = |a: &champs::Anomalie| a.gravite == champs::Gravite::Erreur;
@@ -445,8 +483,6 @@ fn fiche_verifiee<F: SorteDeFiche>(
     let lu = |k: NomDeCase| montree.ecrite(k.into()).mot().map(|t| t.trim().to_string()).filter(|t| !t.is_empty());
     // Un spectacle dont l'import n'a lu que le numero d'objet porte le titre « A COMPLETER » : la page le range a part.
     let sans_titre = nom == NomDeFiche::Spectacle && a_nommer(lu(CaseSpectacle::Titre.into()).as_deref());
-    // Ce que l'en-tete de la fiche dit : les champs a corriger.
-    let (erreurs_titre, erreurs_note) = erreurs_dites(erreurs);
     let quoi = match nom {
         NomDeFiche::Salarie => [
             lu(CaseSalarie::EmploiAffichage.into()).or_else(|| lu(CaseSalarie::Emploi.into())),
@@ -455,23 +491,13 @@ fn fiche_verifiee<F: SorteDeFiche>(
         _ => [lu(CaseSpectacle::NumeroObjet.into()), lu(CaseSpectacle::CodeAnalytique.into()).map(|a| format!("analytique {}", a))],
     };
     let quoi_dit = quoi.into_iter().flatten().collect::<Vec<_>>().join(" · ");
-    let geste_dit = if archivee { "Réactiver" } else { "Archiver" };
-    let super::fiches::Montres { cases: montres, .. } = super::fiches::montres(ctx, F::a_juger(&montree), cle.and_then(F::salarie), ent, &|| Ok(!p.dus.is_empty()))?;
-    Ok(VueFiche {
-        quoi_dit,
-        geste_dit,
-        erreurs_titre,
-        erreurs_note,
-        nom,
-        cle: cle.cloned(),
-        donnees: DonneesDeLaFiche { fiche: F::sans_notes(montree), historique },
-        declare,
-        anomalies,
-        pastille,
-        sans_titre,
-        montres,
-    })
+    let geste_dit = if archivee { REACTIVER.texte() } else { ARCHIVER.texte() };
+    Ok(LigneDeLaFiche { montree, anomalies, pastille, archivee, sans_titre, quoi_dit, geste_dit })
 }
+
+/// Le geste qui archive une fiche, et celui qui la reactive.
+pub(crate) const ARCHIVER: Affiche = Affiche::new("Archiver");
+pub(crate) const REACTIVER: Affiche = Affiche::new("Réactiver");
 
 /// UN SPECTACLE A NOMMER : l'import n'a lu que son numero d'objet, son titre est « A COMPLETER »
 /// (`import::proposee::A_COMPLETER`).
@@ -895,35 +921,10 @@ fn configuration(ctx: &Contexte) -> R<ConfigurationDeLaPage> {
     // les memes que la pastille de chaque fiche. Une case vide n'en est jamais une : ce qu'un acte exige, « Pour demarrer » le dit.
     let erreurs: usize = entreprise.erreurs() + salaries.iter().map(VueFiche::erreurs).sum::<usize>() + spectacles.iter().map(VueFiche::erreurs).sum::<usize>();
     let erreurs = (erreurs > 0).then(|| socle::ecran::Pastille::de(socle::ecran::EtatDEcran::AFaire, &format!("{} erreur{} de configuration", erreurs, if erreurs > 1 { "s" } else { "" })));
-    // LES NUMEROS D'OBJET SANS TITRE (importes des DSN, « A COMPLETER »), archives : la liste des spectacles les groupe sous
-    // cette phrase.
-    let sans_titre: Vec<&droit::fiche::ChampsSpectacle> = ctx.spectacles.values().filter(|s| s.archivee() && s.titre.portee().is_some_and(|t| t.trim().eq_ignore_ascii_case("a completer"))).collect();
-    // L'annee ou chaque numero a ete demande (`NumeroObjetSpectacle::annee_de_la_demande`).
-    let ans: Vec<socle::mois::Annee> = sans_titre.iter().filter_map(|s| s.numero_objet.dite().and_then(droit::fiche::NumeroObjetSpectacle::annee_de_la_demande)).collect();
-    let numeros_sans_titre = match (sans_titre.len(), ans.iter().min(), ans.iter().max()) {
-        (0, _, _) => None,
-        (n, de, a) => {
-            let s = if n > 1 { "s" } else { "" };
-            // Aucun numero ne dit l'annee de sa demande : la phrase n'en dit pas.
-            let annees: String = de
-                .map(|de| match a.filter(|a| *a != de) {
-                    Some(a) => format!(" (demandé{} de {} à {})", s, de, a),
-                    None => format!(" (demandé{} en {})", s, de),
-                })
-                .into_iter()
-                .collect();
-            Some(format!("{} numéro{} sans titre, trouvé{} dans les DSN{} : les nommer si vous savez à quel spectacle ils étaient (cliquer sur la ligne).", n, s, s, annees))
-        }
-    };
+    let numeros_sans_titre = numeros_sans_titre(ctx);
     // Les compteurs de la derniere annee, en une ligne : ce que l'en-tete de la Paie montre.
     let compteurs = documents::ecrire_documents::compteurs(&ctx.racine)?;
-    let compteurs_dit = compteurs.iter().next_back().map(|(an, c)| {
-        let n = |x: Option<String>| match x {
-            Some(n) => n,
-            None => "aucun".to_string(),
-        };
-        format!("compteurs {} — bulletin {} · CS {}", an, n(c.bulletin.map(|b| b.to_string())), n(c.certificat_cs.map(|c| c.to_string())))
-    });
+    let compteurs_dit = compteurs_dits(&compteurs);
     let fiches_attendues = fiches_attendues(ctx)?;
     let liste = |un: &str, les: &str| MotsDeLaListe { nouvelle: format!("+ un {}", un), aucun: format!("Aucun {} actif", un), archives: format!("Afficher les {} archivés", les) };
     let versement_mobilite_des_etablissements = versement_mobilite_des_etablissements(ctx);
@@ -950,6 +951,40 @@ fn configuration(ctx: &Contexte) -> R<ConfigurationDeLaPage> {
         identite: identite(ctx, &ctx.gabarits())?,
         fiches_attendues,
     })
+}
+
+/// Les compteurs de la derniere annee, en une ligne.
+fn compteurs_dits(compteurs: &documents::ecrire_documents::Compteurs) -> Option<String> {
+    compteurs.iter().next_back().map(|(an, c)| {
+        let n = |x: Option<String>| match x {
+            Some(n) => n,
+            None => "aucun".to_string(),
+        };
+        format!("compteurs {} — bulletin {} · CS {}", an, n(c.bulletin.map(|b| b.to_string())), n(c.certificat_cs.map(|c| c.to_string())))
+    })
+}
+
+/// LES NUMEROS D'OBJET SANS TITRE (importes des DSN, « A COMPLETER »), archives : la phrase sous laquelle la liste des
+/// spectacles les groupe ; aucun, aucune.
+pub(crate) fn numeros_sans_titre(ctx: &Contexte) -> Option<String> {
+    let sans_titre: Vec<&droit::fiche::ChampsSpectacle> = ctx.spectacles.values().filter(|s| s.archivee() && s.titre.portee().is_some_and(|t| t.trim().eq_ignore_ascii_case("a completer"))).collect();
+    // L'annee ou chaque numero a ete demande (`NumeroObjetSpectacle::annee_de_la_demande`).
+    let ans: Vec<socle::mois::Annee> = sans_titre.iter().filter_map(|s| s.numero_objet.dite().and_then(droit::fiche::NumeroObjetSpectacle::annee_de_la_demande)).collect();
+    match (sans_titre.len(), ans.iter().min(), ans.iter().max()) {
+        (0, _, _) => None,
+        (n, de, a) => {
+            let s = if n > 1 { "s" } else { "" };
+            // Aucun numero ne dit l'annee de sa demande : la phrase n'en dit pas.
+            let annees: String = de
+                .map(|de| match a.filter(|a| *a != de) {
+                    Some(a) => format!(" (demandé{} de {} à {})", s, de, a),
+                    None => format!(" (demandé{} en {})", s, de),
+                })
+                .into_iter()
+                .collect();
+            Some(format!("{} numéro{} sans titre, trouvé{} dans les DSN{} : les nommer si vous savez à quel spectacle ils étaient (cliquer sur la ligne).", n, s, s, annees))
+        }
+    }
 }
 
 /// LA DEDUCTION FORFAITAIRE SPECIFIQUE VUE DE LA FICHE D'UN SALARIE : l'option est celle de l'employeur, dans la fiche de

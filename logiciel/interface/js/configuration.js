@@ -30,25 +30,12 @@ function revenirALEmployeur() {
   FICHE_NEUVE = false;
 }
 
-const ARCHIVES_VISIBLES = { salarie: false, spectacle: false };
-/* Ce qu'on cherche dans chaque liste ; gardé quand la liste se redessine. */
-const RECHERCHE = { salarie: "", spectacle: "" };
-
-function fichesDe(nom) {
-  const c = ETAT.configuration;
-  if (nom === "entreprise") return [c.entreprise];
-  return nom === "salarie" ? c.salaries : c.spectacles;
-}
-
-/* L'ordre de deux cases facultatives : une case vide vient avant une case remplie. */
-function comparerCases(x, y, ...options) {
-  if (x == null || y == null) return (y == null) - (x == null);
-  return String(x).localeCompare(String(y), ...options);
+/* La fiche de l'Employeur, telle que la configuration la dit. */
+function ficheDeLEmployeur() {
+  return ETAT.configuration.entreprise;
 }
 
 function dessinerConfig() {
-  // La configuration se lit quand on l'ouvre, et après une écriture qui l'a périmée : sa lecture redessine.
-  if (!ETAT.configuration || CONFIGURATION_PERIMEE) { relireLaConfiguration(true).catch((e) => dire(e, "erreur")); return; }
   // Une fiche que la route `fiche` n'a pas encore rendue ne se pose plus : c'est ce dessin qui occupe l'écran.
   FICHE_COURANTE = null;
   const liste = document.getElementById("config-liste");
@@ -60,232 +47,54 @@ function dessinerConfig() {
   const avance = document.getElementById("config-avance");
   avance.dataset.auto = document.querySelector(`.sous-onglets button[data-fiche="${FICHE_ACTIVE}"]`).dataset.place;
   dessinerAvance(avance);
-  // Un sous-onglet dont une route rend l'écran (sa fiche : `affichage: "rendu"`, sa place) : le dessinateur le pose.
+  // Un sous-onglet dont une route rend l'écran (sa fiche : `affichage: "rendu"`, sa place) : le dessinateur le pose ; la
+  // liste des salariés ou des spectacles ouvre sa fiche dessous (`quandOuvre`). La fiche ouverte reste.
   const rendu = routeQuiRend(avance.dataset.auto);
   if (rendu) {
-    document.getElementById("config-formulaire").innerHTML = "";
+    if (!CLE_ACTIVE && !FICHE_NEUVE) document.getElementById("config-formulaire").innerHTML = "";
+    liste.quandOuvre = ouvrirDeLaListe;
+    liste.quandPose = () => marquerLaListe(liste);
     dessinerLEcranRendu(liste, rendu);
     return;
   }
-  const fiches = fichesDe(FICHE_ACTIVE);
-  if (FICHE_ACTIVE === "entreprise") {
-    liste.innerHTML = "";
-    peindreDemarrage(liste);
-    CLE_ACTIVE = null;
-    dessinerFormulaire(fiches[0]);
-    return;
-  }
-  // Les archives en dernier, jamais melangees aux courantes. Elles restent
-  // trouvables : une fiche qu'on ne voit plus passe pour perdue, et on la
-  // ressaisit -- avec un deuxieme code salarie, ce qui serait pire.
-  const courantes = fiches.filter((f) => f.donnees.actif === true);
-  // Les spectacles par titre.
-  if (FICHE_ACTIVE === "spectacle") {
-    courantes.sort((a, b) => comparerCases(a.donnees.titre, b.donnees.titre, "fr", { sensitivity: "base" }));
-  }
-  // Les numéros d'objet archivés, du plus récent au plus ancien.
-  const archivees = fiches.filter((f) => f.donnees.actif === false)
-    .sort((a, b) => comparerCases(b.donnees.numero_objet, a.donnees.numero_objet));
-  const rangees = [...courantes, ...archivees];
-  const salarie = FICHE_ACTIVE === "salarie";
-  // Les mots de la liste, tels que le moteur les dit pour cette sorte de fiche (`configuration.ecran`).
-  const ecran = ETAT.configuration.ecran;
-  const mots = ecran[FICHE_ACTIVE];
+  // La configuration se lit quand on l'ouvre, et après une écriture qui l'a périmée : sa lecture redessine.
+  if (!ETAT.configuration || CONFIGURATION_PERIMEE) { relireLaConfiguration(true).catch((e) => dire(e, "erreur")); return; }
+  liste.innerHTML = "";
+  peindreDemarrage(liste);
+  CLE_ACTIVE = null;
+  dessinerFormulaire(ficheDeLEmployeur());
+}
 
-  // UN SPECTACLE, PAS UNE FICHE PAR NUMÉRO. Une fiche archivée du
-  // même titre qu'un spectacle actif (un ancien numéro) se montre sous lui,
-  // pas dans les archives. Sans titre, la fiche n'a pas de titre à rapprocher (`null`).
-  const titreDe = (d) => d.titre == null ? null : d.titre.normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
-  const sansTitre = (f) => !!f.sans_titre;
-  const passees = {};
-  const sousUnActif = new Set();
-  if (!salarie) {
-    const titresActifs = new Set(courantes.map((f) => titreDe(f.donnees)));
-    archivees.forEach((f) => {
-      const t = titreDe(f.donnees);
-      if (sansTitre(f) || !titresActifs.has(t)) return;
-      (passees[t] ||= []).push(f);
-      sousUnActif.add(f.cle);
-    });
-  }
-  // Les archives qui restent : les spectacles qui ne se jouent plus, par
-  // titre ; puis les numéros sans titre, groupés -- à nommer si on le sait.
-  const archiveesSeules = archivees.filter((f) => !sousUnActif.has(f.cle))
-    .sort((a, b) => (sansTitre(a) - sansTitre(b))
-      || comparerCases(titreDe(a.donnees), titreDe(b.donnees))
-      || comparerCases(b.donnees.numero_objet, a.donnees.numero_objet));
+/* CE QUE LA LISTE OUVRE (`ouvre` d'un rang, `ouvrir` de l'écran : la route `fiche` et sa charge) : la fiche, sous la
+ * liste, après avoir demandé de quitter celle qui est ouverte. */
+async function ouvrirDeLaListe(o) {
+  const cle = o.charge.cle || null;
+  if ((cle !== CLE_ACTIVE || !cle) && !(await quitterLEcran())) return;
+  CLE_ACTIVE = cle;
+  FICHE_NEUVE = !cle;
+  marquerLaListe(document.getElementById("config-liste"));
+  dessinerFormulaire({ cle });
+  document.getElementById("config-formulaire").scrollIntoView({ behavior: "smooth" });
+}
 
-  // UNE LIGNE PAR FICHE : le nom, ce qui
-  // l'identifie, son état, puis les gestes -- « Archiver » dit en toutes
-  // lettres, là où le clic sur toute la carte archivait sans prévenir.
-  const rangHtml = (f, trouve) => {
-    const d = f.donnees;
-    const archive = d.actif === false;
-    const nom = d.nom_affichage || d.nom;
-    const titre = (salarie ? [nom == null ? null : nom.toUpperCase(), d.prenom_affichage || d.prenom] : [d.titre])
-      .filter((x) => x != null).join(" ").trim();
-    // Un numéro d'objet importé sans titre : le moteur le dit (`sans_titre`),
-    // la ligne le dit en minuscules.
-    const aCompleter = !salarie && sansTitre(f);
-    const anciens = !salarie && !archive && !trouve ? passees[titreDe(d)] : undefined;
-    const autresNumeros = anciens ? anciens.slice()
-      .sort((a, b) => comparerCases(b.donnees.numero_objet, a.donnees.numero_objet)) : [];
-    const etat = pastilleDeLEtat(f.pastille);
-    return `<div class="rang fiche${archive ? " archivee" : ""}${f.cle === CLE_ACTIVE ? " selectionnee" : ""}"
-        data-cle="${echapper(f.cle)}">
-      <div class="rang-infos">
-        <b class="rang-nom">${aCompleter ? `<span class="a-completer">titre à compléter</span>`
-          : echapper(titre || f.cle)}</b>
-        ${echapper(f.quoi_dit)}
-        ${trouve ? `<span class="trouve">${echapper(trouve.ou)} : ${echapper(trouve.quoi)}${
-          trouve.ancienne ? ` <span class="discret">${echapper(ecran.ancienne)}</span>` : ""}</span>` : ""}
-        ${autresNumeros.length ? `<span class="annees"><span>anciens numéros</span>
-          ${autresNumeros.map((p) => `<button class="lien" data-ouvrir="${echapper(p.cle)}">${
-            echapper(p.donnees.numero_objet || p.cle)}</button>`).join(" · ")}</span>` : ""}
-      </div>
-      <div class="rang-etat">${etat}</div>
-      <div class="rang-actions">
-        <button class="lien" data-activer="${archive ? "oui" : "non"}">${echapper(f.geste_dit)}</button>
-      </div>
-    </div>`;
-  };
+/* La ligne de la liste qui ouvre la fiche `cle` de la sorte ouverte. */
+const ligneDeLaFiche = (liste, cle) => liste.querySelector(`[data-ouvre="${CSS.escape(lectureDuRang({ route: "fiche", charge: { nom: FICHE_ACTIVE, cle } }))}"]`);
 
-  // CACHÉES PAR DÉFAUT : un spectacle archivé ne
-  // se joue plus. Une case les montre ; elle reste
-  // cochée tant qu'on ne la décoche pas, et une fiche archivée ouverte les
-  // montre d'office.
-  const voirArchives = ARCHIVES_VISIBLES[FICHE_ACTIVE]
-    || archivees.some((f) => f.cle === CLE_ACTIVE);
-  // UNE BARRE, DEUX GESTES : chercher, ajouter. Le titre qui répétait le
-  // sous-onglet (« SALARIÉS » sous Salariés) est parti.
-  liste.innerHTML = `<div class="barre-liste">
-      <input type="search" id="config-recherche" class="recherche" autocomplete="off"
-        value="${echapper(RECHERCHE[FICHE_ACTIVE])}"
-        placeholder="Rechercher">
-      <button class="secondaire petit" id="config-nouvelle">${echapper(mots.nouvelle)}</button>
-    </div>
-    <div id="config-rangs"></div>`
-    + (salarie ? `<div id="fiches-attendues">${fichesAttenduesHtml()}</div>` : "");
+/* LA FICHE QU'ON VIENT D'ENREGISTRER, que la liste marque un instant quand elle se repose (`ecrireFiche`). */
+let FICHE_A_MARQUER = null;
 
-  // LA RECHERCHE DANS TOUS LES CHAMPS. Chaque valeur
-  // de la fiche, les anciennes valeurs datées comprises (un courriel changé
-  // retrouve encore la personne), sans accents, sans majuscules, sans
-  // espaces (« 2 93 08 » trouve le NIR) ; une date se cherche aussi comme
-  // on l'écrit (23/07/1990). Plusieurs mots : chacun doit se trouver
-  // quelque part dans la fiche. Elle fouille les archivées aussi -- c'est
-  // souvent là qu'on cherche.
-  const libelles = {};
-  ETAT.configuration.description[FICHE_ACTIVE].forEach((c) => { libelles[c.cle] = c.libelle; });
-  // Les cases du nom que la ligne lit déjà : une trouvaille dedans ne se redit pas.
-  const CASES_DU_NOM = new Set(["nom", "nom_affichage", "prenom", "prenom_affichage", "titre"]);
-  // Une case sans libellé n'a pas d'endroit à dire (`ou` absent) : la ligne ne cite pas où l'on a trouvé.
-  const libelleDe = (cle) => libelles[cle] || libelles[cle.replace(/_affichage$/, "")];
-  const plat = (t) => String(t).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
-  const valeurs = (f) => {
-    const out = [];
-    const ajouter = (ou, v, champ, ancienne = false) => {
-      if (v === null || v === undefined || v === "" || typeof v === "boolean") return;
-      if (typeof v === "object") {
-        Object.entries(v).forEach(([k, x]) => { if (!k.startsWith("_")) ajouter(ou, x, champ, ancienne); });
-        return;
-      }
-      const t = String(v);
-      out.push({ ou, champ, quoi: t, ancienne });
-      if (/^\d{4}-\d{2}-\d{2}$/.test(t)) out.push({ ou, champ, quoi: jjmmaaaa(t), ancienne });
-    };
-    // La forme lisible d'abord (« Avallon »), la forme déclarée ensuite
-    // (« AVALLON ») : c'est la première trouvée que la ligne cite.
-    Object.entries(f.donnees)
-      .sort(([a], [b]) => b.endsWith("_affichage") - a.endsWith("_affichage"))
-      .forEach(([k, v]) => {
-        if (k.startsWith("_") || k === "historique" || k === "actif") return;
-        ajouter(libelleDe(k), v, k);
-      });
-    const autresDates = (h) => h.valeurs.filter((e) => !e.en_vigueur)
-      .forEach((e) => ajouter(libelleDe(h.champ), e.valeur, h.champ, true));
-    f.donnees.historique.forEach((h) => {
-      autresDates(h);
-      h.lignes.forEach((l) => l.cases.forEach((c) => autresDates({ ...c, champ: h.champ })));
-    });
-    return out.map((x) => ({ ...x, cle: plat(x.quoi), serre: plat(x.quoi).replace(/\s+/g, "") }));
-  };
-  const chercher = (f, mots) => {
-    const vs = valeurs(f);
-    let premier = null;
-    for (const m of mots) {
-      const serre = m.replace(/\s+/g, "");
-      const v = vs.find((x) => x.cle.includes(m) || x.serre.includes(serre));
-      if (!v) return null;
-      premier = premier || v;
-    }
-    return premier;
-  };
-
-  // Les numéros sans titre (importés des DSN, « A COMPLETER ») en un groupe,
-  // sous une phrase qui dit d'où ils viennent et ce qu'on peut en faire.
-  const archivesHtml = () => {
-    const nommees = archiveesSeules.filter((f) => salarie || !sansTitre(f));
-    const anonymes = salarie ? [] : archiveesSeules.filter((f) => sansTitre(f));
-    return `${nommees.length ? `<div class="rangs">${nommees.map((f) => rangHtml(f)).join("")}</div>` : ""}
-      ${anonymes.length ? `<p class="note">${echapper(ETAT.configuration.numeros_sans_titre)}</p>
-        <div class="rangs">${anonymes.map((f) => rangHtml(f)).join("")}</div>` : ""}`;
-  };
-
-  const peindre = () => {
-    const q = plat(RECHERCHE[FICHE_ACTIVE]).trim();
-    const cible = document.getElementById("config-rangs");
-    if (q) {
-      const mots = q.split(/\s+/);
-      const trouvees = rangees.map((f) => ({ f, t: chercher(f, mots) })).filter((x) => x.t);
-      // Où l'on a trouvé, sauf si c'est le nom même qu'on lit sur la ligne.
-      cible.innerHTML = trouvees.length
-        ? `<div class="rangs">${trouvees.map(({ f, t }) =>
-            rangHtml(f, t.ou && !CASES_DU_NOM.has(t.champ) ? t : null)).join("")}</div>`
-        : `<p class="discret">Aucune fiche trouvée</p>`;
-    } else {
-      cible.innerHTML = `${courantes.length
-          ? `<div class="rangs">${courantes.map((f) => rangHtml(f)).join("")}</div>`
-          : `<p class="discret">${echapper(mots.aucun)}</p>`}
-        ${archiveesSeules.length ? `${coche(`<input type="checkbox" id="config-archives"${voirArchives ? " checked" : ""}>`,
-            `${echapper(mots.archives)} <span class="discret">(${archiveesSeules.length})</span>`, { classe: "montrer-archives" })}
-          ${voirArchives ? archivesHtml() : ""}` : ""}`;
-      const caseArchives = document.getElementById("config-archives");
-      if (caseArchives) caseArchives.onchange = () => {
-        ARCHIVES_VISIBLES[FICHE_ACTIVE] = caseArchives.checked;
-        dessinerConfig();
-      };
-    }
-    cible.querySelectorAll(".rang.fiche").forEach((r) => {
-      const cle = r.dataset.cle;
-      r.querySelector("[data-activer]").onclick = async (e) => {
-        const activer = e.currentTarget.dataset.activer === "oui";
-        try {
-          const rep = await api("activer-fiche", { nom: FICHE_ACTIVE, cle, actif: activer });
-          poserEtat(rep.etat);
-          dire(rep.phrase);
-          dessinerConfig();
-        } catch (err) { dire(err, "erreur"); }
-      };
-      const ouvrir = async (c) => {
-        if (c !== CLE_ACTIVE && !(await quitterLEcran())) return;
-        CLE_ACTIVE = c;
-        FICHE_NEUVE = false;
-        dessinerConfig();
-        dessinerFormulaire(rangees.find((f) => f.cle === c));
-        document.getElementById("config-formulaire").scrollIntoView({ behavior: "smooth" });
-      };
-      // LA LIGNE S'OUVRE D'UN CLIC SUR ELLE.
-      rendreOuvrable(r, () => ouvrir(cle), "Ouvrir la fiche");
-      r.querySelectorAll("[data-ouvrir]").forEach((b) => { b.onclick = () => ouvrir(b.dataset.ouvrir); });
-    });
-  };
-  peindre();
-  const recherche = document.getElementById("config-recherche");
-  recherche.oninput = () => { RECHERCHE[FICHE_ACTIVE] = recherche.value; peindre(); };
-  document.getElementById("config-nouvelle").onclick = () => nouvelleFiche(FICHE_ACTIVE);
-  brancherFichesAttendues();
-  if (!CLE_ACTIVE && !FICHE_NEUVE) document.getElementById("config-formulaire").innerHTML = "";
+/* La liste marque la fiche ouverte, et celle qu'on vient d'enregistrer, un instant. */
+function marquerLaListe(liste) {
+  liste.querySelectorAll(".rang.selectionnee").forEach((r) => r.classList.remove("selectionnee"));
+  const ouverte = CLE_ACTIVE && ligneDeLaFiche(liste, CLE_ACTIVE);
+  if (ouverte) ouverte.classList.add("selectionnee");
+  const cle = FICHE_A_MARQUER;
+  FICHE_A_MARQUER = null;
+  const rang = cle && ligneDeLaFiche(liste, cle);
+  if (!rang) return;
+  rang.classList.add("vient-d-etre-enregistree");
+  rang.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  setTimeout(() => rang.classList.remove("vient-d-etre-enregistree"), 2500);
 }
 
 /* ---------------------------------------------------- reprendre l'historique
@@ -306,10 +115,7 @@ async function ouvrirFicheImportee(nom, cle) {
   CLE_ACTIVE = nom === "entreprise" ? null : cle;
   FICHE_NEUVE = false;
   dessinerConfig();
-  if (nom !== "entreprise") {
-    const f = fichesDe(nom).find((x) => x.cle === cle);
-    if (f) dessinerFormulaire(f);
-  }
+  if (nom !== "entreprise") dessinerFormulaire({ cle });
   document.getElementById("config-formulaire").scrollIntoView({ behavior: "smooth" });
 }
 

@@ -179,8 +179,8 @@ async function demanderFiche(bouton, inv, bloc) {
     oublierLEcran(casesDeLaFicheOuverte());
     CLE_ACTIVE = null;
     FICHE_NEUVE = false;
-    // La réponse ne porte plus la configuration (ni NIR ni IBAN) : la page la relit, et la liste se redessine.
-    await relireLaConfiguration(true);
+    // La liste se redessine : elle dit la fiche attendue.
+    dessinerConfig();
     if (enFond) return;
     dire(r.phrase, "envoye");
     fenetreCourrielsFictifs("fiche", repere);
@@ -190,53 +190,14 @@ async function demanderFiche(bouton, inv, bloc) {
   }
 }
 
-/* Les demandes parties et pas revenues, sous la liste des salaries. */
-function fichesAttenduesHtml() {
-  const l = ETAT.configuration.fiches_attendues;
-  if (!l.length) return "";
-  return `<div class="encart attente-fiches">
-    <b>${echapper(ETAT.configuration.fiches_attendues_titre)}</b>
-    <button class="lien" id="fiches-relever">relever maintenant</button>
-    <ul>${l.map((a) => `<li>${echapper(a.prenom ? a.prenom + " — " : "")}${
-        echapper(a.adresse)} <span class="discret">${echapper(a.demande_dit)}</span>
-      <button class="lien" data-oublier-fiche="${echapper(a.adresse)}">ne plus attendre</button></li>`).join("")}</ul>
-  </div>`;
-}
-
-function brancherFichesAttendues() {
-  const relever = document.getElementById("fiches-relever");
-  if (relever) relever.onclick = async () => {
-    relever.disabled = true;
-    try {
-      const r = await api("fiches-relever", {});
-      await relireLaConfiguration(true);
-      dire(r.phrase, undefined);
-    } catch (e) { relever.disabled = false; dire(e, "erreur"); }
-  };
-  document.querySelectorAll("[data-oublier-fiche]").forEach((b) => {
-    b.onclick = async () => {
-      b.disabled = true;
-      try {
-        const r = await api("fiche-oublier-demande", { adresse: b.dataset.oublierFiche });
-        // La réponse ne porte plus la configuration (ni NIR ni IBAN) : la page la relit.
-        await relireLaConfiguration(true);
-        dire(r.phrase, undefined);
-      } catch (e) { b.disabled = false; dire(e, "erreur"); }
-    };
-  });
-}
-
-/* Après un passage de la veille (une réponse a pu arriver) : la liste des demandes attendues relue et repeinte en
-   place, sans toucher à la fiche ouverte. */
-async function relireFichesAttendues() {
-  // La configuration qu'on n'a pas ouverte ne se lit pas.
-  if (!ETAT || !ETAT.configuration) return;
-  if (!(await relireLaConfiguration())) return;
-  // Sa place est posée sous la liste des salariés même vide : la première demande partie y apparaît.
-  const place = document.getElementById("fiches-attendues");
-  if (!place) return;
-  place.innerHTML = fichesAttenduesHtml();
-  brancherFichesAttendues();
+/* Après un passage de la veille (une réponse a pu arriver) : la liste des salariés, qui dit les fiches attendues, se
+   relit si elle est à l'écran, sans toucher à la fiche ouverte. */
+function relireFichesAttendues() {
+  const liste = document.getElementById("config-liste");
+  // La liste n'est à l'écran que sous l'onglet Configuration ouvert.
+  if (FICHE_ACTIVE !== "salarie" || !liste.offsetParent) return;
+  const rendu = routeQuiRend(document.getElementById("config-avance").dataset.auto);
+  if (rendu) dessinerLEcranRendu(liste, rendu);
 }
 
 /* LA CONFIGURATION RELUE (`configuration`), et peinte. Plusieurs lectures peuvent se croiser (un geste, le bout d'un
@@ -445,23 +406,15 @@ async function ecrireFiche(fiche, donnees, daté, forcer = false) {
     const resteOuverte = FICHE_SANS_LISTE;
     if (!resteOuverte) { CLE_ACTIVE = null; FICHE_NEUVE = false; }
     NOTE_APRES_OUVERTURE = resteOuverte ? r.enregistre_dit : null;
+    // La liste qui se repose marque la fiche qu'on vient d'enregistrer (`marquerLaListe`).
+    if (!resteOuverte) FICHE_A_MARQUER = enregistree;
     dessinerConfig();
-    if (!resteOuverte && enregistree) {
-      const rang = document.querySelector(`#config-liste .rang.fiche[data-cle="${CSS.escape(enregistree)}"]`);
-      if (rang) {
-        rang.classList.add("vient-d-etre-enregistree");
-        rang.scrollIntoView({ behavior: "smooth", block: "nearest" });
-        setTimeout(() => rang.classList.remove("vient-d-etre-enregistree"), 2500);
-      }
-    }
     return true;
   } catch (e) {
     if (e.detail?.classe === "FicheRefusee") {
       // On propose de forcer, mais on ne force jamais tout seul : une regle
       // peut se tromper, l'utilisateur en sait parfois plus qu'elle.
-      // Le libellé du champ, pas sa clé technique (« numero_objet »).
-      const libelles = {};
-      ETAT.configuration.description[FICHE_ACTIVE].forEach((c) => { libelles[c.cle] = c.libelle; });
+      // Le libellé du champ, que le refus porte (`libelle`), pas sa clé technique (« numero_objet »).
       const erreurs = e.detail.a_part.anomalies.filter((a) => a.gravite === "erreur");
       // LE MOTEUR DIT CE QUI SE FORCE : une erreur de forme (`forcable`), oui ;
       // une case qu'une structure ne décrit pas, non.
@@ -471,7 +424,7 @@ async function ecrireFiche(fiche, donnees, daté, forcer = false) {
       // Le libellé et son message sur une ligne : `.encart b` est un titre.
       ouvrirBoite(`<h3>${aideDe("refus_titre")}</h3>
         <div class="encart erreur">${e.detail.a_part.erreurs_dit ? `<b>${echapper(e.detail.a_part.erreurs_dit)}</b>` : ""}
-          ${erreurs.map((a) => `<div class="anomalie"><b>${echapper(libelles[a.champ] || a.champ)}</b> : ${echapper(a.message)}</div>`).join("")}</div>
+          ${erreurs.map((a) => `<div class="anomalie"><b>${echapper(a.libelle || a.champ)}</b> : ${echapper(a.message)}</div>`).join("")}</div>
         ${pourquoi.map((p) => `<p class="note">${echapper(p)}</p>`).join("")}
         <div class="actions">
           <button class="${forcable ? "secondaire" : "primaire"}" onclick="fermerBoite()">${aideDe("refus_corriger")}</button>

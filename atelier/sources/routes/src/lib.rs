@@ -504,6 +504,7 @@ fn aiguillage(route: Route) -> Option<Service> {
         _ if dans(crate::historique_mois::ROUTES) => M(crate::historique_mois::route),
         _ if dans(dossier_salarie::ROUTES) => M(dossier_salarie::route),
         _ if dans(ouverture::ROUTES) => M(ouverture::route),
+        _ if dans(ouverture::liste_des_fiches::ROUTES) => M(ouverture::liste_des_fiches::route),
         _ if dans(redire::ROUTES) => M(redire::route),
         _ if dans(rappels::ROUTES) => M(rappels::route),
         // Les conseils « Le saviez-vous ? » : le conseil du jour, ceux du dossier d'un salarie, le resume de l'accueil.

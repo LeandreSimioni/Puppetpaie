@@ -856,7 +856,7 @@ fn sans_case(route: Route, sur: SurLeModele, libelle: Affiche) -> GesteDuModele 
 /// Un rang de l'ecran des modeles : son groupe, son titre, ce qu'il dit, sa pastille (aucune : une clause, qui n'a pas
 /// d'etat) et ses gestes.
 fn rang(bloc: Option<String>, titre: String, dit: Vec<String>, pastille: Option<Pastille>, gestes: Vec<GesteDuModele>) -> RangDeLEcran<SurLeModele, ValeursDuModele, ChoixDuModele> {
-    RangDeLEcran { bloc, titre, dit, pastille, etat: None, montre: None, dossiers: Vec::new(), gestes, deplie: None, actions: Vec::new() }
+    RangDeLEcran { bloc, titre, dit, pastille, etat: None, montre: None, dossiers: Vec::new(), gestes, deplie: None, ouvre: None, actions: Vec::new() }
 }
 
 /// Ce que rendent `modeles-contrat`, `modele-contrat` et chaque geste qui change un modele : l'ecran a poser.
@@ -957,6 +957,7 @@ fn modeles(ctx: &Contexte, devant: &str) -> R<Modeles> {
         replis: vec![Depliant { titre: COMMENT.to_string(), lignes: comment }],
         a_inserer: None,
         historique: Vec::new(),
+        ouvrir: Vec::new(),
         enregistrer: None,
     };
     Ok(Modeles { phrase: socle::phrase!("{}Modèles de contrat spéciaux de la compagnie : {}.", devant, m.speciaux.len()), apres: ApresLeGeste::PoserLEcran, ecran })
@@ -1128,7 +1129,7 @@ fn lire(ctx: &Contexte, c: ChargeLire, devant: &str) -> R<Modeles> {
     };
     let quoi = if c.partie == Partie::Avenant { format!("{}, son avenant", nom) } else { nom };
     let phrase = if dits.is_empty() { socle::phrase!("{}{} : complet.", devant, quoi) } else { socle::phrase!("{}{} : {}", devant, quoi, dits.join(" ")) };
-    let ecran = EcranRendu { encarts, gestes, rangs, cases, disposition: crate::ecran::DispositionDesCases::EnGrille, tableaux: Vec::new(), replis: Vec::new(), a_inserer, historique: Vec::new(), enregistrer };
+    let ecran = EcranRendu { encarts, gestes, rangs, cases, disposition: crate::ecran::DispositionDesCases::EnGrille, tableaux: Vec::new(), replis: Vec::new(), a_inserer, historique: Vec::new(), ouvrir: Vec::new(), enregistrer };
     Ok(Modeles { phrase, apres: ApresLeGeste::PoserLEcran, ecran })
 }
 

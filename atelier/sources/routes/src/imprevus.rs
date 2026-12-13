@@ -1531,12 +1531,14 @@ pub(crate) enum CircuitDesCourriels {
 
 /// UN GESTE DESSINE EN SA CASE, dans son rang, que changer fait partir sans boite : une case a cocher, cochee ou non,
 /// son libelle a cote (« Le demander à chaque dépôt réel, envoi ou signature ») ; ou la liste de sa seule case, son
-/// libelle celui de la case (« Pour » : [Tous les salariés ▾]). Ce qu'elle dit ensuite, c'est la reponse du geste.
+/// libelle celui de la case (« Pour » : [Tous les salariés ▾]). Ce qu'elle dit ensuite, c'est la reponse du geste. Ou la
+/// case ou l'on tape ce qu'on cherche : chaque mot tape fait partir la lecture, qui rend l'ecran trouve, sans phrase.
 #[derive(Debug, Clone, Copy, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub(crate) enum GesteEnCase {
     Coche(bool),
     Liste,
+    Recherche,
 }
 
 /// LA QUESTION QUI CONFIRME UN DOSSIER CHOISI dans la fenetre du systeme : une phrase dont le trou `{}` recoit le chemin
@@ -1601,6 +1603,11 @@ impl<C, V, X> GesteDeRoute<C, V, X> {
     /// Le meme geste, dessine en la liste de sa seule case `case` : choisir le fait partir.
     pub(crate) fn en_liste(self, case: &'static str) -> GesteDeRoute<C, V, X> {
         GesteDeRoute { cases: vec![case], en_case: Some(GesteEnCase::Liste), ..self }
+    }
+
+    /// Le geste devient la case ou l'on tape ce qu'on cherche, sa seule case `case` : taper fait partir la lecture.
+    pub(crate) fn en_recherche(self, case: &'static str) -> GesteDeRoute<C, V, X> {
+        GesteDeRoute { cases: vec![case], en_case: Some(GesteEnCase::Recherche), ..self }
     }
 
     /// Le meme geste, sa boite le faisant partir par le bouton `bouton`.

@@ -428,7 +428,7 @@ fn ecran_des_metiers(ctx: &Contexte, autres: bool, fait: Option<String>) -> R<Me
                 true => Pastille::de(EtatDEcran::Fait, "proposé"),
                 false => Pastille::de(EtatDEcran::Information, "pas proposé"),
             };
-            rangs.push(RangDeLEcran { bloc: Some(CREES.to_string()), titre: m.libelle.clone(), dit: Vec::new(), pastille: Some(pastille), etat: None, montre: None, dossiers: Vec::new(), gestes: vec![geste_qui_modifie(cree, &classements, idcc)], deplie: None, actions: Vec::new() });
+            rangs.push(RangDeLEcran { bloc: Some(CREES.to_string()), titre: m.libelle.clone(), dit: Vec::new(), pastille: Some(pastille), etat: None, montre: None, dossiers: Vec::new(), gestes: vec![geste_qui_modifie(cree, &classements, idcc)], deplie: None, ouvre: None, actions: Vec::new() });
         }
         // Chaque famille montree a ses comptes : la boucle d'avant les a faits sur ces memes metiers.
         let (coches, dans) = par_famille[&m.famille];
@@ -457,7 +457,7 @@ fn ecran_des_metiers(ctx: &Contexte, autres: bool, fait: Option<String>) -> R<Me
         None => socle::phrase!("{}", compte),
     };
     let enregistrer = Some(EnregistrerLEcran::de(Route::MetiersRetenus, ChargeDesMetiers { code: None, autres_conventions: Some(autres) }, COCHES, ENREGISTRER));
-    let ecran = EcranRendu { encarts, gestes, rangs, cases, disposition: crate::ecran::DispositionDesCases::BlocsReplies { chercher: crate::ecran::CHERCHER }, tableaux: Vec::new(), replis: Vec::new(), a_inserer: None, historique: Vec::new(), enregistrer };
+    let ecran = EcranRendu { encarts, gestes, rangs, cases, disposition: crate::ecran::DispositionDesCases::BlocsReplies { chercher: crate::ecran::CHERCHER }, tableaux: Vec::new(), replis: Vec::new(), a_inserer: None, historique: Vec::new(), ouvrir: Vec::new(), enregistrer };
     Ok(MetiersDuCatalogue { phrase, apres: ApresLeGeste::PoserLEcran, ecran })
 }
 /// LES METIERS QU'ON PEUT COPIER (la liste longue `liste::ListeLongue::MetiersACopier`, lue quand on ouvre la case du

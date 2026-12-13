@@ -1355,7 +1355,7 @@ pub(super) fn valeur_dite(champ: &Champ, v: Option<ValeurDeCase>) -> R<String> {
 }
 
 /// LA VALEUR `v` DE LA CASE `champ` (aucune : une case hors de la table), en mots (`en_mots`) ; vide, aucune.
-pub(super) fn valeur_en_mots(champ: Option<&Champ>, v: Option<ValeurDeCase>) -> R<Option<String>> {
+pub(crate) fn valeur_en_mots(champ: Option<&Champ>, v: Option<ValeurDeCase>) -> R<Option<String>> {
     if v.is_none() {
         return Ok(None);
     }

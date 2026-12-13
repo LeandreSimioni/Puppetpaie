@@ -64,8 +64,38 @@ pub(crate) struct EcranRendu<C, K = CaseDeFiche, V = SansCharge, X = SansCharge>
     pub(crate) a_inserer: Option<AInserer>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub(crate) historique: Vec<HistoireDUneCase>,
+    /// CE QUE L'ECRAN OUVRE A COTE DE LUI, sans rien ecrire (« + un salarié » : une fiche neuve), chacun son bouton, sous ce
+    /// qu'il dit en tete ; aucun : rien.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub(crate) ouvrir: Vec<AOuvrir<C>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) enregistrer: Option<EnregistrerLEcran<C>>,
+}
+
+/// CE QU'UN ECRAN OUVRE A COTE DE LUI, sans rien ecrire (la fiche d'un salarie, que la page pose sous la liste ; une
+/// fiche neuve) : ce qui le dit, et la lecture qui le rend (sa route et sa charge). La page de cette place le pose ou elle
+/// le montre (`quandOuvre`) ; en ligne de commande, on appelle la route avec la charge.
+#[derive(Debug, Clone, Serialize)]
+pub(crate) struct AOuvrir<C> {
+    pub(crate) dit: String,
+    pub(crate) route: Route,
+    pub(crate) charge: C,
+}
+
+/// CE QU'UN RANG OUVRE A COTE DE L'ECRAN, d'un clic sur lui (`fiche`) ; et ce qu'il ouvre aussi (`aussi` : les anciens
+/// numeros d'un spectacle), chacun son lien sous ce qu'il dit, apres le mot qui les nomme.
+#[derive(Debug, Clone, Serialize)]
+pub(crate) struct CeQueLeRangOuvre<C> {
+    pub(crate) fiche: AOuvrir<C>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) aussi: Option<OuvrirAussi<C>>,
+}
+
+/// Ce qu'un rang ouvre aussi : le mot qui les nomme, et chacun.
+#[derive(Debug, Clone, Serialize)]
+pub(crate) struct OuvrirAussi<C> {
+    pub(crate) dit: &'static str,
+    pub(crate) liens: Vec<AOuvrir<C>>,
 }
 
 impl<C, K, V, X> EcranRendu<C, K, V, X> {
@@ -81,6 +111,7 @@ impl<C, K, V, X> EcranRendu<C, K, V, X> {
             replis: Vec::new(),
             a_inserer: None,
             historique: Vec::new(),
+            ouvrir: Vec::new(),
             enregistrer: None,
         }
     }
@@ -187,6 +218,9 @@ pub(crate) struct RangDeLEcran<C, V, X> {
     /// rang ne se deplie pas.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) deplie: Option<GesteDeRoute<C, V, X>>,
+    /// Ce que le rang ouvre a cote de l'ecran d'un clic sur lui (sa fiche) ; aucun : le clic ne l'ouvre pas.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) ouvre: Option<CeQueLeRangOuvre<C>>,
     /// Les etapes que le rang propose sur son mois (`etapes::Action` : « Reprendre ce mois ») : elles se font dans
     /// Engagements, sur ce mois.
     #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -200,7 +234,7 @@ impl<C, V, X> RangDeLEcran<C, V, X> {
     /// Un rang `titre`, qui dit `dit`, sans pastille, sans rien a regarder ni geste : ce qui lui manque s'y pose par son
     /// nom (`..RangDeLEcran::dit`).
     pub(crate) fn dit(titre: String, dit: Vec<String>) -> Self {
-        RangDeLEcran { bloc: None, titre, dit, pastille: None, etat: None, montre: None, dossiers: Vec::new(), gestes: Vec::new(), deplie: None, actions: Vec::new() }
+        RangDeLEcran { bloc: None, titre, dit, pastille: None, etat: None, montre: None, dossiers: Vec::new(), gestes: Vec::new(), deplie: None, ouvre: None, actions: Vec::new() }
     }
 
     /// Le meme, dans le bloc `bloc`.

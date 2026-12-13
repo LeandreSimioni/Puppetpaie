@@ -706,23 +706,12 @@ table.tableau tr.total-general td.discret, table.tableau tr.sous-total td.discre
 #config-sante .aide { flex-basis: 100%; }
 
 /* -------------------------------------------------------- configuration */
-/* LES FICHES, UNE LIGNE CHACUNE : les `.rang` de tout le
-   logiciel. Celle qu'on a ouverte se marque ; une archivée s'estompe, en
-   pointillé -- présente, lisible, et visiblement hors du courant. Le vert ne
-   dit que « fait ». */
-.rang.fiche.selectionnee { border-color: var(--action); box-shadow: inset 3px 0 0 var(--action); }
-.rang.fiche.archivee { opacity: .62; border-style: dashed; }
-.rang.fiche.vient-d-etre-enregistree { border-color: var(--succes-trait); box-shadow: inset 3px 0 0 var(--succes-trait);
+/* UNE LIGNE QUI OUVRE SA FICHE (`data-ouvre`) : celle qu'on a ouverte se marque, celle qu'on vient d'enregistrer
+   aussi, un instant. Le vert ne dit que « fait ». */
+.rang.selectionnee { border-color: var(--action); box-shadow: inset 3px 0 0 var(--action); }
+.rang.vient-d-etre-enregistree { border-color: var(--succes-trait); box-shadow: inset 3px 0 0 var(--succes-trait);
   background: var(--succes-fond);
   transition: border-color .6s, box-shadow .6s; }
-.rang.fiche .trouve { display: block; margin-top: 2px; color: var(--texte); }
-/* Les années passées d'un spectacle, sous son numéro de l'année. */
-.rang.fiche .annees { display: block; margin-top: 2px; }
-.rang.fiche .annees .lien { font-size: var(--t-detail); }
-.rang-infos .a-completer { font-weight: normal; font-style: italic; color: var(--texte); }
-/* La recherche d'une liste : dans tous les champs de toutes les fiches. */
-.barre-liste { display: flex; gap: 12px; align-items: center; margin-bottom: 12px; }
-.barre-liste input.recherche { max-width: 34rem; margin: 0; }
 /* Relire un dossier d'import, une fois l'historique repris. */
 details.relire { margin-top: 10px; }
 details.relire > summary { cursor: pointer; font-size: var(--t-detail); color: var(--discret); padding: 4px 0; }
@@ -1450,8 +1439,6 @@ button.petit { font-size: var(--t-detail); padding: calc(var(--pas) / 2) var(--p
 /* Le titre d'un message : ses premiers mots, appuyés, à la taille du texte (la charte). */
 .encart h3 { margin: 0 0 calc(var(--pas) / 2); font-size: var(--t-texte); font-weight: bold; }
 .encart.invitation .actions { margin-top: 8px; }
-.encart.attente-fiches { margin-top: 12px; }
-.encart.attente-fiches ul { margin: 6px 0 0; padding-left: 18px; }
 section.bloc > .encart { margin-bottom: 10px; }
 
 
@@ -1539,8 +1526,6 @@ section.bloc > .encart { margin-bottom: 10px; }
 
 /* LES FICHES ARCHIVÉES, CACHÉES : une case sous les fiches
    actives les montre. Voir dessinerConfig(). */
-label.coche.montrer-archives { margin-top: 16px; padding-top: 10px; border-top: 1px solid var(--bord); }
-.montrer-archives + .rangs { margin-top: 10px; }
 
 
 

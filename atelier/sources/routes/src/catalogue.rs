@@ -178,6 +178,8 @@ routes! {
         SupprimerSalarie = "supprimer-salarie",
         DemanderTaux = "demander-taux",
         FicheDemander = "fiche-demander",
+        ListeSalaries = "liste-salaries",
+        ListeSpectacles = "liste-spectacles",
         FichesRelever = "fiches-relever",
         FicheOublierDemande = "fiche-oublier-demande",
         TauxAtmp = "taux-atmp",
@@ -349,6 +351,10 @@ pub enum PendantLaDemande {
 pub enum Place {
     Paie,
     Fiches,
+    /// Configuration › Salariés : la liste que la route rend (`ouverture::liste_des_fiches`).
+    Salaries,
+    /// Configuration › Spectacles : la liste que la route rend.
+    Spectacles,
     Metiers,
     Rubriques,
     PlanComptable,
@@ -373,6 +379,8 @@ impl Place {
         match self {
             Place::Paie => "Engagements",
             Place::Fiches => "Configuration › Employeur, Salariés, Spectacles",
+            Place::Salaries => "Configuration › Salariés",
+            Place::Spectacles => "Configuration › Spectacles",
             Place::Metiers => "Configuration › Métiers",
             Place::Rubriques => "Configuration › Rubriques",
             Place::PlanComptable => "Configuration › Plan comptable",
@@ -1065,7 +1073,7 @@ fn le_catalogue(c: ChargeDuCatalogue) -> R<LeCatalogue> {
 }
 
 /// Les modules dont les routes portent leur fiche, dans l'ordre du catalogue : l'ordre ou leurs exemples se jouent.
-pub const FICHES: [&[Fiche]; 43] = [
+pub const FICHES: [&[Fiche]; 44] = [
     crate::engagement::ROUTES,
     crate::etat_garde::ROUTES,
     crate::mois::ROUTES,
@@ -1097,6 +1105,7 @@ pub const FICHES: [&[Fiche]; 43] = [
     crate::filet::ROUTES,
     crate::historique_mois::ROUTES,
     crate::ouverture::ROUTES,
+    crate::ouverture::liste_des_fiches::ROUTES,
     crate::redire::ROUTES,
     crate::rappels::ROUTES,
     crate::gestes::conseils::ROUTES,

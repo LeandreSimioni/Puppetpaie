@@ -39,7 +39,7 @@ use socle::texte::{capitaliser, strip};
 mod ecriture;
 mod rendue;
 pub(crate) use rendue::{case_a_redire, case_a_remplir, CaseARemplirVue, CaseDeLaFiche, HistoireDUneCase, ListesDuSalarie, PartieDeLaFiche};
-pub(crate) use rendue::{choix_de_la_case, metiers_d_une_fiche, pays_de_naissance, pays_de_nationalite};
+pub(crate) use rendue::{valeur_en_mots, choix_de_la_case, metiers_d_une_fiche, pays_de_naissance, pays_de_nationalite};
 pub(crate) use ecriture::{anomalies_enregistrees, avec_libelles, case_vide, comblee, ecrire_fiche, ecrire_fichier, inscrire_etablissements, inscrire_taux_atmp, lire_fichier, poser, poser_au, preparer, ChangementDit, Forcer, SorteDeFiche};
 
 const NOM_FICHE: Legende = dit("Fiche", "la fiche ; seuls un salarié et un spectacle s'archivent");
@@ -132,7 +132,8 @@ pub const ROUTES: &[Fiche] = &[
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
         phrase: 0,
-        ecran: ECRAN,
+        // Un geste de la liste des salariés (et des spectacles, pour archiver), que sa route rend.
+        ecran: Ecran::Geste(Place::Salaries),
     },
     Fiche {
         route: Route::SupprimerSalarie,
@@ -187,7 +188,8 @@ pub const ROUTES: &[Fiche] = &[
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
         phrase: 0,
-        ecran: ECRAN,
+        // Un geste de la liste des salariés (et des spectacles, pour archiver), que sa route rend.
+        ecran: Ecran::Geste(Place::Salaries),
     },
     Fiche {
         route: Route::FicheOublierDemande,
@@ -199,7 +201,8 @@ pub const ROUTES: &[Fiche] = &[
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
         phrase: 360,
-        ecran: ECRAN,
+        // Un geste de la liste des salariés (et des spectacles, pour archiver), que sa route rend.
+        ecran: Ecran::Geste(Place::Salaries),
     },
     Fiche {
         route: Route::TauxAtmp,
@@ -333,7 +336,7 @@ struct FichesRelevees {
 }
 
 /// La charge de `activer-fiche` : la fiche (`salarie` ou `spectacle`) et sa cle, active ou archivee.
-#[derive(Debug, serde::Deserialize)]
+#[derive(Debug, Clone, serde::Deserialize, serde::Serialize)]
 #[serde(tag = "nom", deny_unknown_fields)]
 pub(crate) enum ChargeActiver {
     #[serde(rename = "salarie")]
