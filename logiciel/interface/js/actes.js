@@ -37,8 +37,6 @@ function ouvrirGeste(action, mois, sur) {
     case "envoi-apercu": return boiteEnvoi(m);
     case "dsn-partie": return boiteDsnPartie(action);
     case "historique-mois": return ouvrirMoisHistorique(m);
-    // Une pièce partie dont le fichier manque : la route la refait et rend son chemin, qui s'ouvre.
-    case "piece-partie": return api(action.route, c).then((r) => ouvrirEtDire(r.chemin), (e) => dire(e, "erreur"));
     case "contrat-recu": return noterRecu(m, c);
     // La carte du contrat, sur la première case qui manque (`fin.a_saisir`) ; elle s'écrit par `puis`.
     case "saisie": {

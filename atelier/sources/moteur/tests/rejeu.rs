@@ -105,7 +105,7 @@ fn les_treteaux_du_banc_se_rejouent_et_rendent_les_memes_sorties() {
     for (p, octets) in pieces.iter().zip(&avant) {
         let nom = p.rsplit('/').next().unwrap();
         let r = outils::route(&racine2, "piece-partie", json!({"mois": "2026-11", "fichier": nom}), &jour);
-        assert_eq!(outils::reussi(&r)["chemin"], json!(format!("sorties/{}", p)), "{}", r);
+        assert_eq!(outils::reussi(&r)["a_regarder"], json!(format!("sorties/{}", p)), "{}", r);
         assert!(std::fs::read(racine2.join("sorties").join(p)).unwrap() == *octets, "{} ne se refait pas a l'identique", p);
     }
 }

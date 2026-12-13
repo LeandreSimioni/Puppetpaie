@@ -95,12 +95,12 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Dire où est une pièce partie d'un mois, refaite à l'identique si elle manque.",
         charge: &ChargePiecePartie::CHARGE,
         exemple: r#"{"mois":"2026-11","fichier":"DPAE_Novembre2026.txt"}"#,
-        rend: "chemin (relatif à la compagnie)",
+        rend: "a_regarder (la pièce, son chemin relatif à la compagnie, qui s'ouvre)",
         refus: &[MANQUE, OPERATION],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
         phrase: 0,
-        ecran: Ecran::DessineAvance(Place::Paie),
+        ecran: Ecran::GesteAvance(Place::Paie),
     },
 ];
 
@@ -187,11 +187,11 @@ charge! {
     }
 }
 
-/// Ce que rend `piece-partie` : le chemin de la piece, relatif a la compagnie.
+/// Ce que rend `piece-partie` : la piece a regarder (`a_regarder`, son chemin relatif a la compagnie : la page l'ouvre).
 #[derive(Debug, Serialize)]
 struct PiecePartie {
     phrase: Phrase,
-    chemin: CheminRelatif,
+    a_regarder: CheminRelatif,
 }
 
 /// Un message de l'apercu : a qui, quelles pieces (leur nom de fichier, et leur sorte, ce que l'ecran en dit), et, pour un
@@ -269,7 +269,7 @@ struct ApercuEnvoi {
 /// compagnie (`sorties/<mois>/[envoi/]<fichier>`).
 fn piece_partie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargePiecePartie) -> R<PiecePartie> {
     let chemin = crate::gestes::depart::piece_partie(ctx, compagnie, c.mois, &c.fichier)?;
-    Ok(PiecePartie { phrase: Phrase::fixe("La pièce partie, telle qu'elle est partie."), chemin })
+    Ok(PiecePartie { phrase: Phrase::fixe("La pièce partie, telle qu'elle est partie."), a_regarder: chemin })
 }
 
 // ------------------------------------------------------------------ les outils
