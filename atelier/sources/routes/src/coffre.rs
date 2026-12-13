@@ -1439,7 +1439,7 @@ fn ecran_du_coffre(ctx: &Contexte, e: &EtatDuCoffre) -> R<EcranDuCoffre> {
             gestes.push(case.en_coche(!sans_aux_actes));
         }
     }
-    rangs.push(RangDeLEcran { bloc: None, titre: "Le mot de passe du logiciel".to_string(), dit: vec![dit], pastille: e.pastille_mot_de_passe.clone(), etat: None, montre: None, dossiers: Vec::new(), gestes, deplie: None });
+    rangs.push(RangDeLEcran { bloc: None, titre: "Le mot de passe du logiciel".to_string(), dit: vec![dit], pastille: e.pastille_mot_de_passe.clone(), etat: None, montre: None, dossiers: Vec::new(), gestes, deplie: None, actions: Vec::new() });
 
     // CHAQUE SERVICE DU COFFRE : a quoi il sert, le compte qu'il ouvre, l'adresse posee ; le verifier (une tentative, une
     // seule), le poser ou le changer (pour l'Urssaf avec le compte des DPAE, pour la boite avec son adresse), l'oublier.
@@ -1480,7 +1480,7 @@ fn ecran_du_coffre(ctx: &Contexte, e: &EtatDuCoffre) -> R<EcranDuCoffre> {
                 gestes.push(geste(Route::CoffreOublier, Some(s.service), OUBLIER, Vec::new()).disant(vec![oublier]).exigeant(exigee(&geste_oublier(s.libelle))?));
             }
         }
-        rangs.push(RangDeLEcran { bloc: None, titre: s.libelle.to_string(), dit, pastille: s.pastille.clone(), etat, montre: None, dossiers: Vec::new(), gestes, deplie: None });
+        rangs.push(RangDeLEcran { bloc: None, titre: s.libelle.to_string(), dit, pastille: s.pastille.clone(), etat, montre: None, dossiers: Vec::new(), gestes, deplie: None, actions: Vec::new() });
     }
 
     // LE COMPTE GOOGLE, dit sans reseau : le lier (le moteur ouvre Google dans le navigateur et attend qu'on y accepte),
@@ -1512,7 +1512,7 @@ fn ecran_du_coffre(ctx: &Contexte, e: &EtatDuCoffre) -> R<EcranDuCoffre> {
             gestes.push(geste(Route::GoogleOublier, None, OUBLIER, Vec::new()).disant(vec![oublier.to_string()]).exigeant(exigee(GESTE_GOOGLE_OUBLIER)?));
         }
     }
-    rangs.push(RangDeLEcran { bloc: None, titre: "Compte Google".to_string(), dit, pastille, etat: lie, montre: None, dossiers: Vec::new(), gestes, deplie: None });
+    rangs.push(RangDeLEcran { bloc: None, titre: "Compte Google".to_string(), dit, pastille, etat: lie, montre: None, dossiers: Vec::new(), gestes, deplie: None, actions: Vec::new() });
 
     // L'APPLI CLAUDE DU POSTE : son agent se sert de cette fenetre (`compagnie::claude`). Des reglages qui ne se lisent
     // pas se disent sur la ligne, et ne ferment pas l'ecran.
@@ -1527,7 +1527,7 @@ fn ecran_du_coffre(ctx: &Contexte, e: &EtatDuCoffre) -> R<EcranDuCoffre> {
             }
         };
         let gestes = vec![geste(Route::ClaudeInstaller, None, INSTALLER_POUR_CLAUDE, Vec::new())];
-        rangs.push(RangDeLEcran { bloc: None, titre: "Claude".to_string(), dit, pastille, etat: None, montre: None, dossiers: Vec::new(), gestes, deplie: None });
+        rangs.push(RangDeLEcran { bloc: None, titre: "Claude".to_string(), dit, pastille, etat: None, montre: None, dossiers: Vec::new(), gestes, deplie: None, actions: Vec::new() });
     }
 
     Ok(EcranRendu { encarts, gestes: Vec::new(), rangs, cases: Vec::new(), disposition: crate::ecran::DispositionDesCases::EnGrille, tableaux: Vec::new(), replis: Vec::new(), a_inserer: None, historique: Vec::new(), enregistrer: None })

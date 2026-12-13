@@ -593,7 +593,7 @@ pub fn refait_ce_qui_l_entoure(route: Route) -> bool {
 
 declaration::charge! {
     /// La charge d'une route qui ne prend rien, ou d'un geste dont les cases font toute la charge : `{}`.
-    #[derive(Debug, Clone, serde::Serialize)]
+    #[derive(Debug, Clone, Default, serde::Serialize)]
     pub(crate) struct SansCharge {}
 }
 

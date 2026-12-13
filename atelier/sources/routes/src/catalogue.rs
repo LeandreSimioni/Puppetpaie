@@ -170,6 +170,7 @@ routes! {
         JournalReprise = "journal-reprise",
         JournalReprendre = "journal-reprendre",
         JournalDesGestes = "journal-des-gestes",
+        HistoriqueEcran = "historique-ecran",
         Fiche = "fiche",
         TaxeSurLesSalairesRegime = "taxe-sur-les-salaires-regime",
         EnregistrerFiche = "enregistrer-fiche",

@@ -539,6 +539,7 @@ fn etat(ctx: &droit::contexte::Contexte, relire: bool) -> R<DriveDit> {
         dossiers: Vec::new(),
         gestes: vec![geste_actualiser()],
         deplie: None,
+        actions: Vec::new(),
     };
     let vus = match vus {
         Ok(v) => v,
@@ -631,7 +632,7 @@ fn etat(ctx: &droit::contexte::Contexte, relire: bool) -> R<DriveDit> {
         if le_sien {
             dossiers.push(DossierDuRang { dit: format!("Sur ce poste : {}.", ctx.racine.display()), ou: OuEstLeDossier::Poste { chemin: ctx.racine.clone() }, ouvrir: "Ouvrir le dossier" });
         }
-        rangs.push(RangDeLEcran { bloc: None, titre: vu.nom.clone(), dit, pastille, etat: None, montre: None, dossiers, gestes, deplie: None });
+        rangs.push(RangDeLEcran { bloc: None, titre: vu.nom.clone(), dit, pastille, etat: None, montre: None, dossiers, gestes, deplie: None, actions: Vec::new() });
     }
     let phrase = socle::phrase!("Le Drive de {} : {} dossier(s). {}", compte, vus.len(), lu);
     Ok(DriveDit { phrase, ecran: EcranRendu { encarts, gestes: Vec::new(), rangs, cases: Vec::new(), disposition: crate::ecran::DispositionDesCases::EnGrille, tableaux: Vec::new(), replis: Vec::new(), a_inserer: None, historique: Vec::new(), enregistrer: None } })

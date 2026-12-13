@@ -2194,6 +2194,18 @@ async function dessinerLEcranRendu(cible, f) {
   poserLEcranRendu(cible, r, () => dessinerLEcranRendu(cible, f));
 }
 
+/** Ce qui désigne un rang qui se déplie : sa lecture, sa route et sa charge. */
+const lectureDuRang = (l) => `${l.route} ${JSON.stringify(l.charge)}`;
+
+/** Ouvre, dans `cible`, le rang qui se déplie sur la lecture `route` `charge`, et l'amène sous les yeux ; rien s'il n'y
+ *  est pas. */
+function ouvrirLeRang(cible, route, charge) {
+  const d = [...cible.querySelectorAll("details.rang-deplie")].find((x) => x.dataset.lecture === lectureDuRang({ route, charge }));
+  if (!d) return;
+  d.open = true;
+  d.scrollIntoView({ block: "start" });
+}
+
 /** LE RANG QUI SE DÉPLIE (`deplie` d'un rang) : ouvert, il lit sa route et pose dessous l'écran qu'elle rend, à
  *  chaque ouverture ; un geste de cet écran le relit. Un clic sur un geste du rang fait le geste, sans déplier. */
 function brancherLeDepliant(rang, lecture) {
@@ -2284,9 +2296,10 @@ function poserLEcranRendu(cible, r, relire) {
   // Un titre quand le bloc change (`bloc`), comme celui des cases d'une fiche.
   const titreDuBloc = (g, i) => (g.bloc && (i === 0 || rangs[i - 1].bloc !== g.bloc) ? `<h3 class="bloc-titre">${echapper(g.bloc)}</h3>` : "");
   // UN RANG QUI SE DÉPLIE (`deplie`) : le même rang, dans un dépliant ; dessous, l'écran que rend sa lecture, lue à
-  // l'ouverture (`brancherLeDepliant`).
+  // l'ouverture (`brancherLeDepliant`). Sa lecture le désigne (`data-lecture` : sa route et sa charge), pour qu'on
+  // l'ouvre d'ailleurs (`ouvrirLeRang`).
   const dessinRangs = !rangs.length ? "" : `<div class="rangs">${rangs.map((g, i) => `${titreDuBloc(g, i)}
-      ${g.deplie ? `<details class="rang-deplie">` : ""}<${g.deplie ? "summary" : "div"} class="rang${images ? " rang-image" : ""}" data-rang="${i}">
+      ${g.deplie ? `<details class="rang-deplie" data-lecture="${echapper(lectureDuRang(g.deplie))}">` : ""}<${g.deplie ? "summary" : "div"} class="rang${images ? " rang-image" : ""}" data-rang="${i}">
         ${apercu(g)}
         <div class="rang-infos">
           ${g.titre ? `<b class="rang-nom">${echapper(g.titre)}</b>` : ""}
@@ -2297,7 +2310,7 @@ function poserLEcranRendu(cible, r, relire) {
           <div>${pastilleDeLEtat(g.pastille)}${g.etat ? ` <span class="discret">${echapper(g.etat)}</span>` : ""}</div>
           ${casesDesGestes(g.gestes)}
         </div>
-        <div class="rang-actions">${boutonsRanges(g.gestes, dansLAvance)}</div>
+        <div class="rang-actions">${(g.actions || []).map((a, k) => `<button class="${classeDuGeste(a)}" data-etape="${k}">${echapper(a.libelle)}</button>`).join("")}${boutonsRanges(g.gestes, dansLAvance)}</div>
       </${g.deplie ? "summary" : "div"}>${g.deplie ? `<div class="rang-dedans"></div></details>` : ""}`).join("")}</div>`;
   const g = r.enregistrer;
   const lesCases = () => (disposition.blocs_replies ? blocsReplies(r.cases, disposition.blocs_replies.chercher)
@@ -2321,9 +2334,10 @@ function poserLEcranRendu(cible, r, relire) {
   const zoneGestes = cible.querySelector("[data-gestes-ecran]");
   // Un geste de l'écran entier ou d'un rang dont la route dit que sa réponse est l'écran (`apres` : `poser_l_ecran`) le
   // pose ; un autre le relit. L'état de la compagnie, lui, ne se relit qu'à la porte (`appelerMoteur`), après une écriture.
-  // Un geste dont l'écran reste (`garder`) propose le fichier qu'il a écrit, s'il en a écrit un.
+  // Un geste qui a écrit un fichier le propose (`fichier_ecrit`) ; si l'écran reste (`garder`), rien d'autre.
   const ensuite = (x) => {
-    if (x.apres === "garder") { if (x.fichier_ecrit) proposerLeFichier(x.fichier_ecrit); return; }
+    if (x.fichier_ecrit) proposerLeFichier(x.fichier_ecrit);
+    if (x.apres === "garder") return;
     return x.apres === "poser_l_ecran" ? poserLEcranRendu(cible, x, relire) : relire(x);
   };
   // Un geste quitte d'abord les cases de l'écran : une saisie non enregistrée se demande.
@@ -2332,9 +2346,16 @@ function poserLEcranRendu(cible, r, relire) {
     const x = rangs[+b.dataset.rang];
     brancherLesGestes(b, x.gestes, { titre: x.titre, quitter: cible }, ensuite);
     if (x.deplie) brancherLeDepliant(b, x.deplie);
+    // Une étape que le rang propose sur son mois (`actions` : « Reprendre ce mois ») se fait dans Engagements, sur ce
+    // mois, comme celle d'un rappel.
+    b.querySelectorAll("[data-etape]").forEach((o) => { o.onclick = () => agirSurRappel({ action: x.actions[+o.dataset.etape] }); });
     // Un dossier du rang sur ce poste s'ouvre dans l'explorateur, par le geste de la fenêtre `ouvrir`, qui le crée s'il
     // n'existe pas encore (la boîte de l'import) ; celui du Drive est un lien.
-    b.querySelectorAll("[data-ouvrir-dossier]").forEach((o) => { o.onclick = () => ouvrirEtDire(x.dossiers[+o.dataset.ouvrirDossier].chemin, "", true); });
+    // Un fichier de la compagnie s'ouvre tel qu'il est.
+    b.querySelectorAll("[data-ouvrir-dossier]").forEach((o) => {
+      const d = x.dossiers[+o.dataset.ouvrirDossier];
+      o.onclick = () => (d.fichier ? ouvrirEtDire(d.fichier) : ouvrirEtDire(d.chemin, "", true));
+    });
     // Un fichier déposé sur le rang ouvre le geste du rang qui prend un fichier (quand il n'y en a qu'un), le fichier
     // déjà choisi dans sa case.
     const prenants = x.gestes.filter((g) => champsDuGeste(g).some((c) => c.forme === "fichier"));

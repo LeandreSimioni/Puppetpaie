@@ -68,6 +68,24 @@ pub(crate) struct EcranRendu<C, K = CaseDeFiche, V = SansCharge, X = SansCharge>
     pub(crate) enregistrer: Option<EnregistrerLEcran<C>>,
 }
 
+impl<C, K, V, X> EcranRendu<C, K, V, X> {
+    /// Un ecran qui ne dit encore rien : ce qu'il montre s'y pose par son nom (`..EcranRendu::vide()`).
+    pub(crate) fn vide() -> Self {
+        EcranRendu {
+            encarts: Vec::new(),
+            gestes: Vec::new(),
+            rangs: Vec::new(),
+            cases: Vec::new(),
+            disposition: DispositionDesCases::EnGrille,
+            tableaux: Vec::new(),
+            replis: Vec::new(),
+            a_inserer: None,
+            historique: Vec::new(),
+            enregistrer: None,
+        }
+    }
+}
+
 /// COMMENT LES CASES D'UN ECRAN RENDU SE MONTRENT, une seule facon a la fois.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "snake_case")]
@@ -167,6 +185,33 @@ pub(crate) struct RangDeLEcran<C, V, X> {
     /// rang ne se deplie pas.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) deplie: Option<GesteDeRoute<C, V, X>>,
+    /// Les etapes que le rang propose sur son mois (`etapes::Action` : « Reprendre ce mois ») : elles se font dans
+    /// Engagements, sur ce mois.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub(crate) actions: Vec<crate::etapes::Action>,
+}
+
+/// Le libelle de la lecture d'un rang qui se deplie : la page ne le montre pas, le rang se deplie d'un clic.
+const DEPLIER: Affiche = Affiche::new("Déplier");
+
+impl<C, V, X> RangDeLEcran<C, V, X> {
+    /// Un rang `titre`, qui dit `dit`, sans pastille, sans rien a regarder ni geste : ce qui lui manque s'y pose par son
+    /// nom (`..RangDeLEcran::dit`).
+    pub(crate) fn dit(titre: String, dit: Vec<String>) -> Self {
+        RangDeLEcran { bloc: None, titre, dit, pastille: Pastille::aucune(), etat: None, montre: None, dossiers: Vec::new(), gestes: Vec::new(), deplie: None, actions: Vec::new() }
+    }
+
+    /// Le meme, dans le bloc `bloc`.
+    pub(crate) fn dans(self, bloc: &str) -> Self {
+        RangDeLEcran { bloc: Some(bloc.to_string()), ..self }
+    }
+}
+
+impl<C, V: Default, X: Default> RangDeLEcran<C, V, X> {
+    /// Le rang `titre`, qui dit `dit`, et se deplie sur l'ecran que la route `route` rend pour `charge`.
+    pub(crate) fn qui_deplie(titre: String, dit: Vec<String>, route: Route, charge: C) -> Self {
+        RangDeLEcran { deplie: Some(GesteDeRoute::avec_cases(route, charge, DEPLIER, Vec::new(), V::default(), X::default())), ..RangDeLEcran::dit(titre, dit) }
+    }
 }
 
 /// UN DOSSIER QU'UN RANG DIT, ET CE QUI L'OUVRE : la ligne qui le dit (`dit`), ou il est (`ou`), et le libelle de ce
@@ -180,7 +225,9 @@ pub(crate) struct DossierDuRang {
     pub(crate) ouvrir: &'static str,
 }
 
-/// OU EST UN DOSSIER QU'UN RANG DIT : sur ce poste (son chemin), ou sur le Drive (l'adresse de sa page Google).
+/// OU EST CE QU'UN RANG DIT : un dossier sur ce poste (son chemin : la page le cree s'il n'existe pas encore), un fichier
+/// de la compagnie (son chemin sous elle : il s'ouvre tel qu'il est), ou une page en ligne (son adresse : le Drive, le
+/// site ou s'acquitte un mandat).
 #[derive(Debug, Clone, Serialize)]
 #[serde(untagged)]
 pub(crate) enum OuEstLeDossier {
@@ -188,13 +235,26 @@ pub(crate) enum OuEstLeDossier {
         #[serde(serialize_with = "socle::fichiers::ecrire_chemin")]
         chemin: std::path::PathBuf,
     },
-    Drive { adresse: String },
+    Fichier { fichier: socle::fichiers::CheminRelatif },
+    EnLigne { adresse: String },
 }
 
 impl OuEstLeDossier {
     /// Le dossier `id` du Drive, a l'adresse ou Google le montre.
     pub(crate) fn sur_le_drive(id: &envois::drive::IdDrive) -> OuEstLeDossier {
-        OuEstLeDossier::Drive { adresse: format!("https://drive.google.com/drive/folders/{}", id) }
+        OuEstLeDossier::EnLigne { adresse: format!("https://drive.google.com/drive/folders/{}", id) }
+    }
+}
+
+impl DossierDuRang {
+    /// Le fichier `fichier` de la compagnie, et ce qui l'ouvre.
+    pub(crate) fn fichier(fichier: socle::fichiers::CheminRelatif, ouvrir: &'static str) -> DossierDuRang {
+        DossierDuRang { dit: String::new(), ou: OuEstLeDossier::Fichier { fichier }, ouvrir }
+    }
+
+    /// La page en ligne `adresse`, et ce qui l'ouvre.
+    pub(crate) fn en_ligne(adresse: String, ouvrir: &'static str) -> DossierDuRang {
+        DossierDuRang { dit: String::new(), ou: OuEstLeDossier::EnLigne { adresse }, ouvrir }
     }
 }
 

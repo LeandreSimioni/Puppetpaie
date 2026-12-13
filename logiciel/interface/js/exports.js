@@ -408,9 +408,7 @@ async function boiteCloture(action) {
   const g = x && x.gestes.find((y) => y.route === action.route);
   // L'année n'est plus à clore (close entre-temps) : ce que l'Historique en dit se dit ici.
   if (!g) { dire(x ? `${x.annee} : ${x.infos_dit}` : r.phrase); return; }
-  await faireLeGeste(g, { titre: String(x.annee) }, async () => {
-    if (document.getElementById("exercices")) await dessinerExercices();
-  });
+  await faireLeGeste(g, { titre: String(x.annee) }, async () => {});
 }
 
 /** L'EXPORT COMPTA DE L'ANNÉE : il s'écrit, et sa boîte le propose (le télécharger, ouvrir son dossier) ; ses écritures se
@@ -420,7 +418,6 @@ async function lancerExportCompta(annee) {
   try { r = await api("export-compta", { annee }); }
   catch (e) { dire(e, "erreur"); return; }
   proposerLeFichier(r.fichier_ecrit);
-  if (document.getElementById("exercices")) dessinerExercices();
 }
 
 /* ------------------------------- les heures et cachets des intermittents */

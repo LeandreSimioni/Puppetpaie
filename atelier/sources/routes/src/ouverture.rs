@@ -1057,7 +1057,7 @@ const RESTE_A_FAIRE: &str = "reste à faire";
 const CLOS: &str = "clos";
 
 /// Ce que l'Historique dit quand aucun mois n'est connu.
-const AUCUN_MOIS: &str = "Aucun mois";
+pub(crate) const AUCUN_MOIS: &str = "Aucun mois";
 
 /// LE GESTE QUI REPREND UN MOIS OU IL RESTE A FAIRE, depuis l'Historique : le mois dans la page Paie (`etat-du-mois`) ;
 /// une DSN en retard, sa boite de depot, dont le test part d'abord (`etapes::deposer_dsn`) : elle se fabrique et part,
@@ -1213,8 +1213,25 @@ fn bilan_du_mois(m: &mut Moteur, ctx: &Contexte, le_mois: Mois, noms: &[NomDeFic
     }
 }
 
+impl MoisDuBilan {
+    /// SON RANG DANS L'HISTORIQUE, dans le bloc `bloc` : son titre, sa pastille et ou en est sa DSN, ses documents et sa
+    /// cloture ; le geste qui le reprend quand il reste a faire (`actions`), et dessous, deplie, ce qu'il a produit,
+    /// envoye et recu (`historique-mois`, sur la charge que `charge` fait du mois).
+    pub(crate) fn en_rang<C, V: Default, X: Default>(self, bloc: &str, charge: impl FnOnce(crate::etapes::ChargeMois) -> C) -> crate::ecran::RangDeLEcran<C, V, X> {
+        let mut dit: Vec<String> = self.documents_dit.into_iter().collect();
+        dit.extend(self.reprendre.is_some().then_some(self.reste_dit).flatten().map(String::from));
+        let etat = [self.depose_dit, self.clos_dit.map(String::from)].into_iter().flatten().collect::<Vec<_>>().join(" · ");
+        crate::ecran::RangDeLEcran {
+            pastille: self.pastille.unwrap_or_else(socle::ecran::Pastille::aucune),
+            etat: (!etat.is_empty()).then_some(etat),
+            actions: self.reprendre.into_iter().collect(),
+            ..crate::ecran::RangDeLEcran::qui_deplie(self.titre, dit, Route::HistoriqueMois, charge(crate::etapes::ChargeMois { mois: self.mois })).dans(bloc)
+        }
+    }
+}
+
 /// Ce que l'Historique montre de chaque mois.
-fn historique(m: &mut Moteur, ctx: &Contexte) -> R<Vec<MoisDuBilan>> {
+pub(crate) fn historique(m: &mut Moteur, ctx: &Contexte) -> R<Vec<MoisDuBilan>> {
     let mut mois = mois_connus(&ctx.lu, Mois::du_jour(&ctx.aujourdhui))?;
     // Les mois tenus avant ce logiciel sont des mois comme les autres : l'Historique les montre aussi.
     for im in import::mois::mois_importes(&ctx.lu)? {

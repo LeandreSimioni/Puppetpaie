@@ -363,6 +363,14 @@ pub(crate) struct Correction {
     portee_par_dit: Option<String>,
 }
 
+impl Correction {
+    /// Ce que l'Historique en dit : le salarie, puis ce qui change, ses dates changees et ou elle est portee.
+    pub(crate) fn dite(&self) -> (String, String) {
+        let dates = self.dates_dites.as_deref().map(|d| format!(" {}", d)).unwrap_or_default();
+        (self.nom.clone(), format!("{}{} · {}", self.infos_dit, dates, self.portee_dit))
+    }
+}
+
 /// Ce que la page montre des corrections de `mois` : celles a porter (la paie presente de chaque contrat dont la DSN
 /// partie ne declare plus la paie, `produire_regularisations::corrections_dues`, comparee a la derniere declaree) et
 /// celles deja portees par la DSN d'un mois suivant (chaque paie declaree par une correction, comparee a celle qu'elle

@@ -460,38 +460,3 @@ async function agirSurRappel(r) {
   }
   return ouvrirGeste(r.action, mois || r.mois, r);
 }
-
-/* ---- L'exercice, dans l'Historique : par année, ce qui est fait, ce qui
- * se fait. Clôturer fige l'année et écrit le zip ; l'export compta écrit le
- * CSV du journal de paie. Les deux sont locaux — rien ne part. */
-async function dessinerExercices() {
-  const cible = document.getElementById("exercices");
-  let r;
-  try { r = await api("exercices"); }
-  catch (e) { cible.innerHTML = `<p class="discret">${htmlDuRefus(e)}</p>`; return; }
-  if (!r.exercices.length) { cible.innerHTML = `<p class="discret">${echapper(r.exercices_dit)}</p>`; return; }
-  // Chaque année, ses actions (la boîte de leur route, `ouvrirGeste`) puis ses gestes (clore, rouvrir : chacun sa boîte,
-  // `brancherLesGestes`), tels que la route les rend.
-  cible.innerHTML = r.exercices.map((x, i) => `
-    <div class="rang exercice" data-exercice="${i}">
-      <span class="rang-nom">${echapper(x.annee)}</span>
-      ${pastilleDeLEtat(x.pastille)}
-      <span class="rang-infos">
-        ${echapper(x.infos_dit)}
-      </span>
-      ${x.actions.map((a, k) => `<button class="${classeDuGeste(a)}" data-action="${k}">${echapper(a.libelle)}</button>`).join("")}
-      ${boutonsRanges(x.gestes)}
-    </div>`).join("") + `<p class="note"><button class="lien" id="ouvrir-exercices">${echapper(r.dossier_dit)}</button></p>`;
-  cible.querySelectorAll("[data-exercice]").forEach((rang) => {
-    const x = r.exercices[+rang.dataset.exercice];
-    rang.querySelectorAll("[data-action]").forEach((b) => {
-      b.onclick = () => ouvrirGeste(x.actions[+b.dataset.action]);
-    });
-    brancherLesGestes(rang, x.gestes, { titre: String(x.annee) }, dessinerExercices);
-  });
-  const o = document.getElementById("ouvrir-exercices");
-  if (o) o.onclick = async () => {
-    await ouvrirEtDire(r.dossier);
-  };
-}
-

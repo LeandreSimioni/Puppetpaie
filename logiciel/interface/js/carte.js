@@ -583,7 +583,7 @@ async function montrerLaRouteServie(x) {
   if (vue === "paie") { await apresUneEcritureDuMois(x); return; }
   if (!(await quitterLEcran())) return;
   if (vue === "configuration") dessinerConfig();
-  if (vue === "historique") { dessinerHistorique(); rafraichirHistorique(); }
+  if (vue === "historique") dessinerHistorique();
   if (vue === "exports") dessinerExports();
 }
 

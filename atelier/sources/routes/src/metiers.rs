@@ -428,7 +428,7 @@ fn ecran_des_metiers(ctx: &Contexte, autres: bool, fait: Option<String>) -> R<Me
                 true => Pastille::de(EtatDEcran::Fait, "proposé"),
                 false => Pastille::de(EtatDEcran::Information, "pas proposé"),
             };
-            rangs.push(RangDeLEcran { bloc: Some(CREES.to_string()), titre: m.libelle.clone(), dit: Vec::new(), pastille, etat: None, montre: None, dossiers: Vec::new(), gestes: vec![geste_qui_modifie(cree, &classements, idcc)], deplie: None });
+            rangs.push(RangDeLEcran { bloc: Some(CREES.to_string()), titre: m.libelle.clone(), dit: Vec::new(), pastille, etat: None, montre: None, dossiers: Vec::new(), gestes: vec![geste_qui_modifie(cree, &classements, idcc)], deplie: None, actions: Vec::new() });
         }
         // Chaque famille montree a ses comptes : la boucle d'avant les a faits sur ces memes metiers.
         let (coches, dans) = par_famille[&m.famille];

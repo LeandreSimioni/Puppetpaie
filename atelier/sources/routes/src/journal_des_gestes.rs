@@ -12,7 +12,7 @@ use crate::catalogue::{Acte, Ecran, Fiche, Route, OPERATION};
 use crate::declaration::{charge, dit};
 use crate::enveloppe::{en_json, Charge, Dite, Phrase, Porte, Rendu};
 use socle::date::Jour;
-use socle::ecran::{EtatDEcran, Pastille};
+use socle::ecran::{ColonneRendue, EtatDEcran, Pastille, RangeeRendue, SorteDeRangee, TableauRendu};
 use socle::echec::R;
 use socle::fichiers::CheminRelatif;
 use socle::paris::Moment;
@@ -26,7 +26,7 @@ pub const ROUTES: &[Fiche] = &[Fiche {
     geste: "Lire ce qui a été fait dans la compagnie, et par qui.",
     charge: &ChargeJournal::CHARGE,
     exemple: r#"{"depuis":"2026-12-01"}"#,
-    rend: "titre, dit, colonnes ; gestes (chacun : quand, route, geste, par : dans la fenêtre ou par l'agent, fait, pastille, phrase ; quoi et sous : la ligne telle qu'elle se montre), du plus récent au plus ancien ; premiers (combien l'Historique en montre d'abord) et plus_ancien (son lien vers les autres) ; illisibles (les lignes qui ne se lisent pas)",
+    rend: "l'écran : un tableau, un geste par rangée (quand, qui : dans la fenêtre ou par l'agent, le geste, le refus, fait ou refusé), du plus récent au plus ancien ; depuis un jour, le rang « Tout le journal » qui se déplie ; illisibles (les lignes qui ne se lisent pas)",
     refus: &[OPERATION],
     pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
     acte: Acte::Lit,
@@ -36,9 +36,10 @@ pub const ROUTES: &[Fiche] = &[Fiche {
 
 charge! {
     /// La charge du journal : le premier jour qu'on lit ; sans lui, tout le journal.
-    #[derive(Debug)]
-    struct ChargeJournal {
-        depuis: Option<Jour> = dit("Depuis le", "le premier jour à lire ; sans lui, tout le journal"),
+    #[derive(Debug, Clone, Serialize)]
+    pub(crate) struct ChargeJournal {
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub(crate) depuis: Option<Jour> = dit("Depuis le", "le premier jour à lire ; sans lui, tout le journal"),
     }
 }
 
@@ -120,40 +121,18 @@ fn ajouter(racine: &Path, ligne: &GesteNote) -> R<()> {
     f.write_all(texte.as_bytes()).map_err(|e| socle::echec::du_disque(&p, &e))
 }
 
-/// Ce que rend le journal.
+/// Ce que rend le journal : sa phrase, son écran (un tableau, et depuis un jour le rang qui déplie tout le journal), et
+/// les lignes qui ne se lisent pas.
 #[derive(Debug, Serialize)]
 struct JournalDesGestes {
     phrase: Phrase,
-    titre: &'static str,
-    dit: &'static str,
-    colonnes: [&'static str; 3],
-    gestes: Vec<GesteVu>,
-    premiers: usize,
-    plus_ancien: &'static str,
+    #[serde(flatten)]
+    ecran: crate::ecran::EcranRendu<ChargeJournal>,
     illisibles: usize,
 }
 
-/// Combien de gestes l'Historique montre d'abord ; « Plus ancien… » déplie les autres.
-const PREMIERS: usize = 10;
-
-/// Un geste tel que le journal le montre.
-#[derive(Debug, Serialize)]
-struct GesteVu {
-    quand: String,
-    route: String,
-    /// Ce que la fiche de la route dit de son geste ; absent, une route que ce logiciel n'a plus.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    geste: Option<&'static str>,
-    par: &'static str,
-    fait: bool,
-    pastille: socle::ecran::Pastille,
-    phrase: String,
-    /// La ligne telle que l'Historique la montre : fait, sa phrase ; refusé, ce qu'on voulait faire, et en dessous
-    /// (`sous`) la phrase du refus.
-    quoi: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    sous: Option<String>,
-}
+/// Le rang qui déplie tout le journal, sous celui d'une période.
+const TOUT_LE_JOURNAL: &str = "Tout le journal";
 
 impl Dite for JournalDesGestes {
     fn phrase(&self) -> &Phrase {
@@ -176,7 +155,7 @@ fn journal(racine: &Path, c: ChargeJournal) -> R<JournalDesGestes> {
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => String::new(),
         Err(e) => return Err(socle::echec::du_disque(&p, &e)),
     };
-    let mut gestes = Vec::new();
+    let mut rangees = Vec::new();
     let mut illisibles = 0;
     for l in texte.lines().filter(|l| !l.trim().is_empty()) {
         // Une ligne coupée (le poste éteint pendant l'écriture) se compte, et le reste se lit.
@@ -190,30 +169,30 @@ fn journal(racine: &Path, c: ChargeJournal) -> R<JournalDesGestes> {
         let geste = crate::catalogue::catalogue().iter().find(|f| f.route.nom() == g.route).map(|f| f.geste);
         let quand = format!("{} à {}", g.quand.jour_de_paris().jj_mm_aaaa(), socle::paris::ecrit::heure_minute(g.quand, ":"));
         let pastille = if g.fait { Pastille::de(EtatDEcran::Fait, "fait") } else { Pastille::de(EtatDEcran::Refuse, "refusé") };
-        let (quoi, sous) = match (g.fait, geste) {
-            (false, Some(x)) => (x.to_string(), Some(g.phrase.clone())),
-            _ => (g.phrase.clone(), None),
+        // Fait, sa phrase ; refusé, ce qu'on voulait faire, et la phrase du refus.
+        let (quoi, refus) = match (g.fait, geste) {
+            (false, Some(x)) => (x.to_string(), Some(g.phrase)),
+            _ => (g.phrase, None),
         };
-        gestes.push(GesteVu { quand, route: g.route, geste, par: g.par.mots(), fait: g.fait, pastille, phrase: g.phrase, quoi, sous });
+        rangees.push(RangeeRendue::de(SorteDeRangee::Ligne, vec![Some(quand), Some(g.par.mots().to_string()), Some(quoi), refus, Some(pastille.mots.clone())]).en_etat(&pastille));
     }
-    gestes.reverse();
+    rangees.reverse();
+    let n = rangees.len();
     let depuis = match c.depuis {
         Some(d) => format!(" depuis le {}", d.jj_mm_aaaa()),
         None => String::new(),
     };
-    let phrase = match gestes.len() {
+    let phrase = match n {
         0 => socle::phrase!("Aucun geste{}.", depuis),
         1 => socle::phrase!("1 geste{}.", depuis),
         n => socle::phrase!("{} gestes{}.", n, depuis),
     };
-    Ok(JournalDesGestes {
-        phrase,
-        titre: "Journal",
-        dit: "Ce qui a été fait dans la compagnie, geste par geste.",
-        colonnes: ["Quand", "Qui", "Geste"],
-        gestes,
-        premiers: PREMIERS,
-        plus_ancien: "Plus ancien…",
-        illisibles,
-    })
+    let colonnes = vec![ColonneRendue::discrete("Quand"), ColonneRendue::de_texte("Qui"), ColonneRendue::de_texte("Geste"), ColonneRendue::discrete("Refus"), ColonneRendue::de_l_etat("État")];
+    let tableaux = if n == 0 { Vec::new() } else { vec![TableauRendu::de(colonnes, rangees)] };
+    // Depuis un jour, le reste du journal se déplie dessous, lu quand on l'ouvre.
+    let rangs = match c.depuis {
+        Some(_) => vec![crate::ecran::RangDeLEcran::qui_deplie(TOUT_LE_JOURNAL.to_string(), Vec::new(), Route::JournalDesGestes, ChargeJournal { depuis: None })],
+        None => Vec::new(),
+    };
+    Ok(JournalDesGestes { phrase, ecran: crate::ecran::EcranRendu { tableaux, rangs, ..crate::ecran::EcranRendu::vide() }, illisibles })
 }

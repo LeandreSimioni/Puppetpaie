@@ -176,27 +176,16 @@ macro_rules! dite {
 
 dite!(FormesDuDossier, ExportsPossibles, LogicielRetenu, CascNotee, EtatExporte, CascEnvoyee, Droits);
 
-/// Une piece du mois dans `sorties/<mois>/envoi/` : son nom, et la cle du salarie qu'elle nomme, si elle en nomme un.
-pub(crate) struct PieceDeLEnvoi {
-    pub(crate) nom: String,
-    pub(crate) salarie: Option<droit::contexte::IdSalarie>,
-}
-
 /// Les pieces du mois a ouvrir ou a remettre a la main : les PDF de `sorties/<mois>/envoi/`, chacune seule (jamais le PDF
 /// a imprimer, qui reunit celles de plusieurs salaries : ce fichier n'est la piece de personne).
-pub(crate) fn pieces_de_l_envoi(ctx: &Contexte, mois: Mois) -> R<Vec<PieceDeLEnvoi>> {
+pub(crate) fn pieces_de_l_envoi(ctx: &Contexte, mois: Mois) -> R<Vec<String>> {
     documents::sorties_du_mois::SortiesDuMois::du_mois(&ctx.racine, mois)?
         .noms(documents::DossierDuMois::Envoi)?
         .into_iter()
         .map(String::from)
         .filter(|nom| nom.ends_with(".pdf"))
         .filter(|nom| !matches!(documents::SorteDePieceProduite::du_nom(nom), Some((documents::SorteDePieceProduite::Impression, _))))
-        .map(|nom| {
-            // `<Piece>_<cle>_<etiquette>.pdf` : la cle du salarie est le deuxieme morceau.
-            let morceaux: Vec<&str> = nom.split('_').collect();
-            let salarie = (morceaux.len() > 2).then(|| droit::contexte::IdSalarie::lire(morceaux[1]).map_err(|_| piece_etrangere(&format!("envoi/{}", nom)))).transpose()?;
-            Ok(PieceDeLEnvoi { nom, salarie })
-        })
+        .map(Ok)
         .collect()
 }
 

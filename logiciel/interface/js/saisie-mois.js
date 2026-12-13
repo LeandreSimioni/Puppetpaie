@@ -259,6 +259,15 @@ function moisVoisin(pas) {
   allerAuMois(moisEnTexte(d.getFullYear(), d.getMonth() + 1));
 }
 
+/** LES MOIS DE LA COMPAGNIE, tels que la route `historique` les rend : lus quand on ouvre la grille des mois, oubliés
+ *  après une écriture (`oublierLHistorique`). */
+let HISTORIQUE = null;
+const oublierLHistorique = () => { HISTORIQUE = null; };
+async function lireLHistorique() {
+  if (!HISTORIQUE) HISTORIQUE = await api("historique");
+  return HISTORIQUE;
+}
+
 function dessinerGrilleMois() {
   const grille = document.getElementById("mois-grille");
   const choisi = document.getElementById("mois").value;
