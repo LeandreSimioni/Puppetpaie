@@ -19,21 +19,17 @@ function lectureDe(o, route) {
 }
 
 /** L'état lu (`etat`), et le bandeau qui le dit : le seul endroit où la page
- *  le pose, pour que le bandeau ne parle jamais d'un état d'avant. La configuration n'en est pas : elle se lit
- *  quand on ouvre son onglet (`relireLaConfiguration`), et reste jusqu'à la lecture suivante. */
+ *  le pose, pour que le bandeau ne parle jamais d'un état d'avant. */
 function poserEtat(etat) {
-  const configuration = ETAT && ETAT.configuration;
   ETAT = etat;
-  if (configuration) ETAT.configuration = configuration;
   // Une compagnie fictive : ses boutons qui envoient disent « simulé » (interface.css, `.envoi`).
   document.body.classList.toggle("fictive", !!(etat && etat.simulation));
   peindreEtatGlobal();
   return ETAT;
 }
-/** APRÈS UNE ÉCRITURE, ET D'ELLE SEULE (`appelerMoteur`, la seule porte qui l'appelle) : l'état relu, une fois ; la
- *  configuration est périmée, et se relit quand un écran la redessine (`dessinerConfig`). Un clic qui lit ne relit rien. */
+/** APRÈS UNE ÉCRITURE, ET D'ELLE SEULE (`appelerMoteur`, la seule porte qui l'appelle) : l'état relu, une fois. Un
+ *  clic qui lit ne relit rien. */
 async function relireEtatApresUneEcriture() {
-  CONFIGURATION_PERIMEE = true;
   poserEtat(await appelerMoteur("etat"));
 }
 

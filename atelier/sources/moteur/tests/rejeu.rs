@@ -619,16 +619,24 @@ fn la_fictive_tient_son_annee_et_se_livre(nom: &str, decembre: usize, dpae: &[&s
 }
 
 /// AUCUNE CASE D'UNE PIECE QU'AUCUN ENGAGEMENT N'OUVRE NE SE MONTRE (la forme, `droit::fiche::Piece` : « c'est
-/// l'engagement qui decide tout ») : sur la configuration du jour `jour`, une case de la piece d'un permanent ne se montre
-/// sur la fiche d'un salarie que si un de ses engagements actifs est paye au mois (sa carte, ou un avenant, le dit), et
-/// sur celle de l'entreprise que si elle dit employer des permanents ou qu'un engagement est paye au mois ; une case
-/// d'une compagnie qui emploie des permanents, que si sa case est cochee. Les engagements se lisent dans leurs fichiers,
-/// leur nature dans `contrats-base.json`, sans la fonction qui ouvre la piece. Rend la configuration et les salaries au
-/// mois.
-fn aucune_piece_fermee_ne_se_montre(racine: &std::path::Path, jour: &str) -> (Value, std::collections::BTreeSet<String>) {
-    let conf = outils::reussi(&outils::route(racine, "configuration", json!({}), jour)).clone();
-    let pieces = |fiche: &str| -> std::collections::BTreeMap<String, String> {
-        conf["description"][fiche].as_array().unwrap().iter().filter_map(|c| Some((c["cle"].as_str()?.to_string(), c["piece"].as_str()?.to_string()))).collect()
+/// l'engagement qui decide tout ») : au jour `jour`, une case de la piece d'un permanent ne se montre sur la fiche d'un
+/// salarie (route `fiche`, ses cases) que si un de ses engagements actifs est paye au mois (sa carte, ou un avenant, le
+/// dit), et sur celle de l'entreprise que si elle dit employer des permanents ou qu'un engagement est paye au mois ; une
+/// case d'une compagnie qui emploie des permanents, que si sa case est cochee. Les engagements se lisent dans leurs
+/// fichiers, leur nature dans `contrats-base.json`, la piece de chaque case dans `champs-base.json`. Rend si l'entreprise
+/// dit employer des permanents, les cases montrees de chaque salarie, et les salaries au mois.
+fn aucune_piece_fermee_ne_se_montre(racine: &std::path::Path, jour: &str) -> (bool, std::collections::BTreeMap<String, Vec<String>>, std::collections::BTreeSet<String>) {
+    use droit::fiche::NomDeFiche;
+    let pieces = |nom: NomDeFiche| -> std::collections::BTreeMap<String, String> {
+        declarations::champs::fiche(nom)
+            .unwrap()
+            .into_iter()
+            .filter_map(|c| Some((json!(c.cle).as_str()?.to_string(), json!(c.piece?).as_str()?.to_string())))
+            .collect()
+    };
+    let cases = |charge: Value| -> Vec<(String, Value)> {
+        let r = outils::reussi(&outils::route(racine, "fiche", charge, jour)).clone();
+        r["cases"].as_array().unwrap().iter().map(|c| (c["cle"].as_str().unwrap().to_string(), c["valeur"].clone())).collect()
     };
     let mut au_mois = std::collections::BTreeSet::new();
     for f in std::fs::read_dir(racine.join("engagements")).unwrap().flatten() {
@@ -641,33 +649,30 @@ fn aucune_piece_fermee_ne_se_montre(racine: &std::path::Path, jour: &str) -> (Va
             }
         }
     }
-    let emploie = conf["entreprise"]["donnees"]["emploie_des_permanents"] == json!(true);
-    let (de_l_entreprise, du_salarie) = (pieces("entreprise"), pieces("salarie"));
-    for case in conf["entreprise"]["montres"].as_array().unwrap().iter().filter_map(Value::as_str) {
+    let (de_l_entreprise, du_salarie) = (pieces(NomDeFiche::Entreprise), pieces(NomDeFiche::Salarie));
+    assert!(du_salarie.values().any(|p| p == "permanent"), "aucune case d'un salarie n'est de la piece d'un permanent : {:?}", du_salarie);
+    let entreprise = cases(json!({"nom": "entreprise"}));
+    let emploie = entreprise.iter().any(|(k, v)| k == "emploie_des_permanents" && v == &json!(true));
+    for (case, _) in &entreprise {
         match de_l_entreprise.get(case).map(String::as_str) {
             Some("permanent") => assert!(emploie || !au_mois.is_empty(), "l'entreprise montre {} sans permanent", case),
             Some("emploie_des_permanents") => assert!(emploie, "l'entreprise montre {} sans employer de permanents", case),
             _ => {}
         }
     }
-    for s in conf["salaries"].as_array().unwrap() {
-        let cle = s["cle"].as_str().unwrap();
-        for case in s["montres"].as_array().unwrap().iter().filter_map(Value::as_str) {
-            assert!(
-                du_salarie.get(case).map(String::as_str) != Some("permanent") || au_mois.contains(cle),
-                "{} voit {} sans engagement payé au mois",
-                cle,
-                case
-            );
+    // Chaque salarie, tel que sa liste l'ouvre.
+    let liste = outils::reussi(&outils::route(racine, "liste-salaries", json!({"archives": true}), jour)).clone();
+    let mut montrees = std::collections::BTreeMap::new();
+    for rang in liste["rangs"].as_array().unwrap().iter().filter(|r| !r["ouvre"].is_null()) {
+        let cle = rang["ouvre"]["fiche"]["charge"]["cle"].as_str().unwrap().to_string();
+        let siennes: Vec<String> = cases(rang["ouvre"]["fiche"]["charge"].clone()).into_iter().map(|(k, _)| k).collect();
+        for case in &siennes {
+            assert!(du_salarie.get(case).map(String::as_str) != Some("permanent") || au_mois.contains(&cle), "{} voit {} sans engagement payé au mois", cle, case);
         }
+        montrees.insert(cle, siennes);
     }
-    (conf, au_mois)
-}
-
-/// Les cases que la configuration `conf` montre sur la fiche du salarie `cle`.
-fn montrees(conf: &Value, cle: &str) -> Vec<String> {
-    let s = conf["salaries"].as_array().unwrap().iter().find(|s| s["cle"] == json!(cle)).unwrap_or_else(|| panic!("{} n'a pas de fiche", cle));
-    s["montres"].as_array().unwrap().iter().filter_map(Value::as_str).map(str::to_string).collect()
+    assert!(!montrees.is_empty(), "aucun salarie dans la liste : {}", liste);
+    (emploie, montrees, au_mois)
 }
 
 /// LE FIL DE FER (`atelier/fictives/fictive-fil-de-fer/`) : une compagnie de marionnettes (convention 3090), ses repas et
@@ -690,8 +695,8 @@ fn la_fictive_du_fil_de_fer_tient_son_annee_et_se_livre() {
     }
     // UNE COMPAGNIE SANS PERMANENT NE VOIT RIEN D'UN PERMANENT : aucun engagement paye au mois, la case des permanents
     // decochee ; aucune fiche ne montre une case de leurs pieces.
-    let (conf, au_mois) = aucune_piece_fermee_ne_se_montre(&racine, jour);
-    assert!(au_mois.is_empty() && conf["entreprise"]["donnees"]["emploie_des_permanents"] != json!(true), "le Fil de fer emploie un permanent : {:?}", au_mois);
+    let (emploie, _, au_mois) = aucune_piece_fermee_ne_se_montre(&racine, jour);
+    assert!(au_mois.is_empty() && !emploie, "le Fil de fer emploie un permanent : {:?}", au_mois);
 }
 
 /// L'HOTEL DE BOURGOGNE (`atelier/fictives/fictive-hotel-de-bourgogne/`) : une compagnie de theatre (convention 1285),
@@ -717,9 +722,9 @@ fn la_fictive_de_l_hotel_de_bourgogne_tient_son_annee_et_se_livre() {
     // UN INTERMITTENT D'UNE COMPAGNIE QUI EMPLOIE DES PERMANENTS NE VOIT RIEN D'UN PERMANENT (le bug : Molière et Talma, en
     // CDDU, voyaient les cases d'un salarie au mois) ; une permanente voit ce que la grille de son metier lit (le bug :
     // Champmesle, CDI, ADM020, groupe 4 de la CCNEAC, ne voyait pas son echelon, que son minimum exige : art. X.4.1).
-    let (conf, au_mois) = aucune_piece_fermee_ne_se_montre(&racine, jour);
+    let (_, montrees, au_mois) = aucune_piece_fermee_ne_se_montre(&racine, jour);
     assert!(!au_mois.contains("MOLIERE") && !au_mois.contains("TALMA") && au_mois.contains("CHAMPMESLE"), "{:?}", au_mois);
-    assert!(montrees(&conf, "CHAMPMESLE").iter().any(|c| c == "echelon_ccneac"), "Champmeslé ne voit pas son échelon : {:?}", montrees(&conf, "CHAMPMESLE"));
+    assert!(montrees["CHAMPMESLE"].iter().any(|c| c == "echelon_ccneac"), "Champmeslé ne voit pas son échelon : {:?}", montrees["CHAMPMESLE"]);
     // LA TAXE SUR LES SALAIRES CHAQUE MOIS (norme 2026.1, chapitre 2, l. 2048-2049 : « Les bases imposables au taux normal
     // sont déclarées mensuellement au niveau de chaque salarié ») : la fiche dit 72 % des recettes soumises a la TVA, la
     // part taxee est donc 28 % (CGI art. 231, 1) d'une assiette qui est celle de la CSG sans son abattement (231, 1) : la

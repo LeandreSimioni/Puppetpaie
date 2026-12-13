@@ -1856,19 +1856,24 @@ function brancherLesGestes(cible, gestes, entete, apres) {
     d.addEventListener("input", () => {
       clearTimeout(attente);
       attente = setTimeout(async () => {
+        // Le bloc a été reposé entre-temps : c'est le neuf qui cherche.
+        if (!d.isConnected) return;
         const n = ++RECHERCHES_DEMANDEES;
+        const envoye = d.querySelector("input").value;
         const charge = chargeDuGeste(d, g) || g.charge;
         let r;
         try { r = await api(g.route, charge); } catch (e) { dire(e, "erreur"); return; }
         const champ = d.querySelector("input");
         if (n !== RECHERCHES_DEMANDEES || !champ || !champ.isConnected) return;
         const tape = champ.value, debut = champ.selectionStart, fin = champ.selectionEnd;
+        const avaitLeCurseur = document.activeElement === champ;
         await apres(r, { route: g.route, charge });
         const neuf = (entete.quitter || document).querySelector(`[data-geste-recherche="${k}"] input`);
         if (!neuf) return;
-        neuf.focus();
-        if (neuf.value !== tape) { neuf.value = tape; neuf.dispatchEvent(new Event("input", { bubbles: true })); }
-        neuf.setSelectionRange(debut, fin);
+        // Ce qu'on a tapé reste tel quel ; ce qu'on a tapé pendant la réponse part à son tour.
+        neuf.value = tape;
+        if (tape !== envoye) neuf.dispatchEvent(new Event("input", { bubbles: true }));
+        if (avaitLeCurseur) { neuf.focus(); neuf.setSelectionRange(debut, fin); }
       }, 300);
     });
   });
@@ -2259,14 +2264,19 @@ async function dessinerLEcranRendu(cible, f) {
     ? { mois: MOIS_AFFICHE } : {};
   // L'ÉCRAN SE RELIT COMME ON L'A LAISSÉ : la charge du dernier geste de sa route qui l'a posé (ce qu'on y cherche, les
   // archivées montrées), le mois affiché par-dessus.
+  // Un autre écran se lit à la place : « Lecture… » le dit ; le même, relu, reste sous les yeux jusqu'à sa réponse.
+  if (cible.routeDeLEcran !== f.nom) cible.innerHTML = `<p class="discret">Lecture…</p>`;
   cible.routeDeLEcran = f.nom;
   cible.lectures ||= {};
   const charge = { ...(cible.lectures[f.nom] || {}), ...mois };
-  cible.innerHTML = `<p class="discret">Lecture…</p>`;
   cible.dataset.avance = f.avance ? "1" : "";
+  // Seule la dernière lecture demandée se pose : une réponse qu'une autre a dépassée (un autre onglet ouvert entre-temps)
+  // ne se pose pas.
+  const n = (cible.lectureDemandee = (cible.lectureDemandee || 0) + 1);
   let r;
   try { r = await api(f.nom, charge); }
-  catch (e) { cible.innerHTML = `<div class="encart erreur">${htmlDuRefus(e)}</div>`; return; }
+  catch (e) { if (n === cible.lectureDemandee) cible.innerHTML = `<div class="encart erreur">${htmlDuRefus(e)}</div>`; return; }
+  if (n !== cible.lectureDemandee) return;
   poserLEcranRendu(cible, r, () => dessinerLEcranRendu(cible, f));
 }
 
@@ -2515,19 +2525,19 @@ function poserLEcranRendu(cible, r, relire) {
     if (x.apres === "poser_l_ecran" && lu && cible.lectures && lu.route === cible.routeDeLEcran) cible.lectures[lu.route] = lu.charge;
     return x.apres === "poser_l_ecran" ? poserLEcranRendu(cible, x, relire) : relire(x);
   };
-  // CE QUE L'ÉCRAN OUVRE À CÔTÉ, la page de sa place le pose (`quandOuvre`) : une place qui n'en a pas n'ouvre rien.
-  const ouvrirACote = (o) => {
-    if (!cible.quandOuvre) { dire(`${o.route} : cette place n'ouvre rien à côté`, "erreur"); return; }
-    cible.quandOuvre(o);
-  };
-  cible.querySelectorAll("[data-ouvrir-ecran]").forEach((b) => { b.onclick = () => ouvrirACote(ouvrir[+b.dataset.ouvrirEcran]); });
+  // CE QUE L'ÉCRAN OUVRE À CÔTÉ, la page de sa place le pose (`quandOuvre`), avec la route et la charge que l'écran
+  // rend.
+  const ouvrirACote = (o) => cible.quandOuvre(o);
+  if (cible.quandOuvre) cible.querySelectorAll("[data-ouvrir-ecran]").forEach((b) => { b.onclick = () => ouvrirACote(ouvrir[+b.dataset.ouvrirEcran]); });
   // Un geste quitte d'abord les cases de l'écran : une saisie non enregistrée se demande.
   if (zoneGestes) brancherLesGestes(zoneGestes, gestes, { quitter: cible }, ensuite);
   cible.querySelectorAll("[data-rang]").forEach((b) => {
     const x = rangs[+b.dataset.rang];
     brancherLesGestes(b, x.gestes, { titre: x.titre, quitter: cible }, ensuite);
     if (x.deplie) brancherLeDepliant(b, x.deplie);
-    if (x.ouvre) {
+    if (x.ouvre && cible.quandOuvre) {
+      // Le rang garde ce qu'il ouvre : la page de sa place le retrouve par là (`marquerLaListe`).
+      b.ouvre = x.ouvre.fiche;
       rendreOuvrable(b, () => ouvrirACote(x.ouvre.fiche), x.ouvre.fiche.dit);
       b.querySelectorAll("[data-ouvrir-aussi]").forEach((o) => { o.onclick = () => ouvrirACote(x.ouvre.aussi.liens[+o.dataset.ouvrirAussi]); });
     }

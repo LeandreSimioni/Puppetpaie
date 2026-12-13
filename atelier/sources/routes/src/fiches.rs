@@ -132,7 +132,7 @@ pub const ROUTES: &[Fiche] = &[
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
         phrase: 0,
-        // Un geste de la liste des salariés (et des spectacles, pour archiver), que sa route rend.
+        // Archiver ou reactiver une fiche : un geste de chaque ligne des listes de fiches (`liste_des_fiches`).
         ecran: Ecran::Geste(Place::Fiches),
     },
     Fiche {
@@ -188,7 +188,7 @@ pub const ROUTES: &[Fiche] = &[
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
         phrase: 0,
-        // Un geste de la liste des salariés (et des spectacles, pour archiver), que sa route rend.
+        // Relever les fiches attendues : un geste de la liste des salaries (`liste_des_fiches`).
         ecran: Ecran::Geste(Place::Fiches),
     },
     Fiche {
@@ -201,7 +201,7 @@ pub const ROUTES: &[Fiche] = &[
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
         phrase: 360,
-        // Un geste de la liste des salariés (et des spectacles, pour archiver), que sa route rend.
+        // Ne plus attendre une fiche demandee : un geste de sa ligne, dans la liste des salaries (`liste_des_fiches`).
         ecran: Ecran::Geste(Place::Fiches),
     },
     Fiche {

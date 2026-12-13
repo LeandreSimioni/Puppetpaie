@@ -21,7 +21,8 @@ async function ouvrirLaFicheRendue(fiche) {
   const note = NOTE_APRES_OUVERTURE;
   NOTE_APRES_OUVERTURE = null;
   const form = document.getElementById("config-formulaire");
-  const charge = fiche.cle ? { nom: FICHE_ACTIVE, cle: fiche.cle } : { nom: FICHE_ACTIVE };
+  // La charge que la liste a rendue pour l'ouvrir ; une fiche ouverte d'ailleurs (l'Employeur, l'import) se nomme.
+  const charge = fiche.charge || (fiche.cle ? { nom: FICHE_ACTIVE, cle: fiche.cle } : { nom: FICHE_ACTIVE });
   let r;
   // Une fiche qui ne s'ouvre pas ne laisse pas celle d'avant à l'écran sous son nom.
   try { r = await api("fiche", charge); } catch (e) { if (FICHE_COURANTE === fiche) form.innerHTML = ""; dire(e, "erreur"); return; }
@@ -200,37 +201,6 @@ function relireFichesAttendues() {
   if (rendu) dessinerLEcranRendu(liste, rendu);
 }
 
-/* LA CONFIGURATION RELUE (`configuration`), et peinte. Plusieurs lectures peuvent se croiser (un geste, le bout d'un
-   envoi que la veille voit, le guet d'une fictive) : seule la dernière demandée se pose, une réponse plus ancienne
-   arrivée après elle ne repeint rien par-dessus. `redessiner` : la liste se redessine (`dessinerConfig`) quand la
-   lecture se pose ; demandé par une lecture dépassée, il passe à celle qui se pose, quel que soit son appelant : la
-   liste finit toujours dessinée depuis la dernière configuration. Rend vrai si cette lecture s'est posée. */
-let CONFIGURATION_DEMANDEE = 0;
-let CONFIGURATION_A_REDESSINER = false;
-/* Vrai après une écriture (`relireEtatApresUneEcriture`) : la configuration gardée date d'avant, le prochain dessin la relit. */
-let CONFIGURATION_PERIMEE = false;
-async function relireLaConfiguration(redessiner = false) {
-  const n = ++CONFIGURATION_DEMANDEE;
-  if (redessiner) CONFIGURATION_A_REDESSINER = true;
-  let c;
-  try {
-    c = await api("configuration", {});
-  } catch (e) {
-    // La dernière lecture a échoué : son redessin ne passe pas à une lecture suivante qui ne l'a pas demandé.
-    if (n === CONFIGURATION_DEMANDEE) CONFIGURATION_A_REDESSINER = false;
-    throw e;
-  }
-  if (n !== CONFIGURATION_DEMANDEE) return false;
-  CONFIGURATION_PERIMEE = false;
-  ETAT.configuration = c;
-  ETAT.bandeau = c.bandeau;
-  peindreEtatGlobal();
-  if (CONFIGURATION_A_REDESSINER) {
-    CONFIGURATION_A_REDESSINER = false;
-    dessinerConfig();
-  }
-  return true;
-}
 
 /* UN MONTANT S'ECRIT D'UNE SEULE FACON : « 1 053,08 € ». Le
    moteur envoie des nombres (« 210.80 ») ; la page en avait trois mises en

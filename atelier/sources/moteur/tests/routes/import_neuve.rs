@@ -133,19 +133,21 @@ fn l_apercu_annonce_ce_que_l_ecriture_trouvera() {
     }
     let r = reussi(&route(&racine, "importer", json!({}))).clone();
     let salaries = salaries_lus(&racine);
-    // Chaque fiche ecrite, telle que la configuration la verifie (la pastille de sa ligne).
-    let conf = reussi(&route(&racine, "configuration", json!({}))).clone();
+    // Chaque fiche ecrite, telle que la route `fiche` la rend (l'anomalie de chaque case), chaque salarie tel que sa liste
+    // l'ouvre.
+    let cases_de = |charge: Value| -> Vec<Value> { reussi(&route(&racine, "fiche", charge)).clone()["cases"].as_array().unwrap().clone() };
+    let liste = reussi(&route(&racine, "liste-salaries", json!({"archives": true}))).clone();
+    let fiches_ecrites: Vec<Vec<Value>> = liste["rangs"].as_array().unwrap().iter().filter(|r| !r["ouvre"].is_null()).map(|r| cases_de(r["ouvre"]["fiche"]["charge"].clone())).collect();
     for (nom, f) in &a_creer {
-        let v = if nom == "entreprise" {
-            conf["entreprise"].clone()
+        let cases = if nom == "entreprise" {
+            cases_de(json!({"nom": "entreprise"}))
         } else {
-            let nir = f["donnees"]["nir"].clone();
-            conf["salaries"].as_array().unwrap().iter().find(|s| s["donnees"]["nir"] == nir).cloned().unwrap_or_else(|| panic!("{} non ecrit : {}", nir, r))
+            let nir = &f["donnees"]["nir"];
+            fiches_ecrites.iter().find(|cs| cs.iter().any(|c| c["cle"] == json!("nir") && &c["valeur"] == nir)).cloned().unwrap_or_else(|| panic!("{} non ecrit : {}", nir, r))
         };
-        let erreurs = |x: &Value| -> BTreeSet<String> {
-            x.as_array().unwrap().iter().filter(|a| a["gravite"] == json!("erreur")).map(|a| a["champ"].as_str().unwrap().to_string()).collect()
-        };
-        assert_eq!(erreurs(&f["anomalies"]), erreurs(&v["anomalies"]), "{} : l'apercu et la fiche ecrite ne disent pas la meme chose", nom);
+        let ecrites: BTreeSet<String> = cases.iter().filter(|c| c["anomalie"]["gravite"] == json!("erreur")).map(|c| c["cle"].as_str().unwrap().to_string()).collect();
+        let annoncees: BTreeSet<String> = f["anomalies"].as_array().unwrap().iter().filter(|a| a["gravite"] == json!("erreur")).map(|a| a["champ"].as_str().unwrap().to_string()).collect();
+        assert_eq!(annoncees, ecrites, "{} : l'apercu et la fiche ecrite ne disent pas la meme chose", nom);
     }
     // L'emploi imprime « ARTISTE DRAMATIQUE » nomme un metier du catalogue : la fiche a son code PCS-ESE.
     let brioche = salaries.as_object().unwrap().values().find(|s| s["nir"] == json!("2881175999001")).unwrap();

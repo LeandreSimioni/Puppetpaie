@@ -1526,9 +1526,6 @@ section.bloc > .encart { margin-bottom: 10px; }
 .etapes .arbre .vert { stroke: var(--succes); }
 .etapes .arbre .orange { stroke: var(--alerte); }
 
-/* LES FICHES ARCHIVÉES, CACHÉES : une case sous les fiches
-   actives les montre. Voir dessinerConfig(). */
-
 
 
 /* LA COMPAGNIE FICTIVE QUI EXPLIQUE : le courriel tel que le

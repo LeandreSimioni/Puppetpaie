@@ -30,11 +30,6 @@ function revenirALEmployeur() {
   FICHE_NEUVE = false;
 }
 
-/* La fiche de l'Employeur, telle que la configuration la dit. */
-function ficheDeLEmployeur() {
-  return ETAT.configuration.entreprise;
-}
-
 function dessinerConfig() {
   // Une fiche que la route `fiche` n'a pas encore rendue ne se pose plus : c'est ce dessin qui occupe l'écran.
   FICHE_COURANTE = null;
@@ -57,28 +52,27 @@ function dessinerConfig() {
     dessinerLEcranRendu(liste, rendu);
     return;
   }
-  // La configuration se lit quand on l'ouvre, et après une écriture qui l'a périmée : sa lecture redessine.
-  if (!ETAT.configuration || CONFIGURATION_PERIMEE) { relireLaConfiguration(true).catch((e) => dire(e, "erreur")); return; }
   liste.innerHTML = "";
   peindreDemarrage(liste);
   CLE_ACTIVE = null;
-  dessinerFormulaire(ficheDeLEmployeur());
+  // La fiche de l'Employeur, telle que la route `fiche` la rend.
+  dessinerFormulaire({});
 }
 
 /* CE QUE LA LISTE OUVRE (`ouvre` d'un rang, `ouvrir` de l'écran : la route `fiche` et sa charge) : la fiche, sous la
- * liste, après avoir demandé de quitter celle qui est ouverte. */
+ * liste, telle que la route la rend sur cette charge, après avoir demandé de quitter celle qui est ouverte. */
 async function ouvrirDeLaListe(o) {
   const cle = o.charge.cle || null;
   if ((cle !== CLE_ACTIVE || !cle) && !(await quitterLEcran())) return;
   CLE_ACTIVE = cle;
   FICHE_NEUVE = !cle;
   marquerLaListe(document.getElementById("config-liste"));
-  dessinerFormulaire({ cle });
+  dessinerFormulaire({ cle, charge: o.charge });
   document.getElementById("config-formulaire").scrollIntoView({ behavior: "smooth" });
 }
 
-/* La ligne de la liste qui ouvre la fiche `cle` de la sorte ouverte. */
-const ligneDeLaFiche = (liste, cle) => liste.querySelector(`[data-ouvre="${CSS.escape(lectureDuRang({ route: "fiche", charge: { nom: FICHE_ACTIVE, cle } }))}"]`);
+/* La ligne de la liste qui ouvre la fiche `cle` (ce que le rang ouvre : `ouvre`, posé par le dessinateur). */
+const ligneDeLaFiche = (liste, cle) => [...liste.querySelectorAll(".rang")].find((r) => r.ouvre && r.ouvre.charge.cle === cle);
 
 /* LA FICHE QU'ON VIENT D'ENREGISTRER, que la liste marque un instant quand elle se repose (`ecrireFiche`). */
 let FICHE_A_MARQUER = null;
@@ -114,6 +108,10 @@ async function ouvrirFicheImportee(nom, cle) {
   FICHE_ACTIVE = nom;
   CLE_ACTIVE = nom === "entreprise" ? null : cle;
   FICHE_NEUVE = false;
+  // Un numéro que l'import a lu peut être archivé : la liste s'ouvre avec les archivées, comme si on avait coché la case.
+  const liste = document.getElementById("config-liste");
+  const rendu = routeQuiRend(document.querySelector(`.sous-onglets button[data-fiche="${nom}"]`).dataset.place);
+  if (rendu) (liste.lectures ||= {})[rendu.nom] = { ...(liste.lectures[rendu.nom] || {}), archives: true };
   dessinerConfig();
   if (nom !== "entreprise") dessinerFormulaire({ cle });
   document.getElementById("config-formulaire").scrollIntoView({ behavior: "smooth" });

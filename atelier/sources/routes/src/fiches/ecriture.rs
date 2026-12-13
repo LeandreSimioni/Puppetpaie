@@ -103,8 +103,6 @@ pub(crate) trait SorteDeFiche: FicheDatee<Plate: FicheSaisie> {
     }
     /// Les cases qui different d'une fiche a l'autre.
     fn differentes(a: &Self::Plate, b: &Self::Plate) -> Vec<CaseDeFiche>;
-    /// Les cases de la fiche, sans ses notes (ce que l'ecran montre).
-    fn sans_notes(p: Self::Plate) -> Self::Plate;
     /// La fiche telle que le moteur la retient, pour ce qu'il lit d'une case qu'elle ne dit pas : « actif » d'un salarie
     /// ou d'un spectacle (`archivee`). L'ecran la montre ainsi, et l'ecriture part de ce qu'il a montre.
     fn retenue(p: Self::Plate) -> Self::Plate {
@@ -246,9 +244,6 @@ impl SorteDeFiche for FicheEntrepriseDatee {
     }
     fn differentes(a: &ChampsEntreprise, b: &ChampsEntreprise) -> Vec<CaseDeFiche> {
         a.cases_differentes(b)
-    }
-    fn sans_notes(p: ChampsEntreprise) -> ChampsEntreprise {
-        p.sans_notes()
     }
     /// LE TAUX AT/MP SAISI (`taux_atmp`, une ligne : `routes::atmp`) : le code risque s'ecrit sans point ni blanc
     /// (S21.G00.40.040, « 923AD » : sa saisie se range a sa lecture, `CodeRisqueAt::rangee`) ; la ligne est celle de la
@@ -554,9 +549,6 @@ impl SorteDeFiche for FicheSalarieDatee {
     fn differentes(a: &ChampsSalarie, b: &ChampsSalarie) -> Vec<CaseDeFiche> {
         a.cases_differentes(b)
     }
-    fn sans_notes(p: ChampsSalarie) -> ChampsSalarie {
-        p.sans_notes()
-    }
     fn retenue(p: ChampsSalarie) -> ChampsSalarie {
         ChampsSalarie { actif: Some(!p.archivee()), ..p }
     }
@@ -703,9 +695,6 @@ impl SorteDeFiche for FicheSpectacleDatee {
     }
     fn differentes(a: &ChampsSpectacle, b: &ChampsSpectacle) -> Vec<CaseDeFiche> {
         a.cases_differentes(b)
-    }
-    fn sans_notes(p: ChampsSpectacle) -> ChampsSpectacle {
-        p.sans_notes()
     }
     fn retenue(p: ChampsSpectacle) -> ChampsSpectacle {
         ChampsSpectacle { actif: Some(!p.archivee()), ..p }

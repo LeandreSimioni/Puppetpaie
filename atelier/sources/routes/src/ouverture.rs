@@ -17,7 +17,7 @@ use crate::enveloppe::{en_json, Charge, Dite, Phrase, Porte, Rendu};
 use crate::etapes::Moteur;
 use compagnie::etat_dsn::Etat;
 use declarations::champs;
-use droit::fiche::{CaseDeFiche, CaseEntreprise, CaseEtablissement, CaseSalarie, CaseSpectacle, FicheSaisie as _, MotEcrit, NomDeCase, NomDeFiche, ValeurDeCase};
+use droit::fiche::{CaseDeFiche, CaseEntreprise, CaseSalarie, CaseSpectacle, FicheSaisie as _, MotEcrit, NomDeCase, NomDeFiche, ValeurDeCase};
 use droit::autre_revenu_brut::AutreElementDeRevenuBrut;
 use droit::catalogue::Rubrique;
 use droit::contexte::{Contexte, IdSalarie};
@@ -159,10 +159,10 @@ pub const ROUTES: &[Fiche] = &[
     },
     Fiche {
         route: Route::Configuration,
-        geste: "Dire les fiches de la compagnie, vérifiées.",
+        geste: "Dire la compagnie, le compte de ses fiches et leurs erreurs.",
         charge: &super::SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "entreprise, salaries, spectacles, leurs anomalies, l'identité, la description des cases, pour_payer (ce qui manque encore pour payer, ou null), bandeau (comme la route etat le rend)",
+        rend: "phrase (la compagnie, le compte de ses fiches, ses erreurs), bandeau (comme la route etat le rend : erreurs, pour_payer, compteurs_dit)",
         refus: &[OPERATION],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Lit,
@@ -244,8 +244,7 @@ pub(crate) struct HistoriqueDeLaCompagnie {
 }
 
 /// CE QUE LE BANDEAU DE LA PAGE MONTRE de la configuration : ses erreurs, toutes fiches comptées, ce qui manque pour payer
-/// aujourd'hui, et les compteurs de la dernière année. Les fiches se lisent quand on ouvre la Configuration (route
-/// `configuration`).
+/// aujourd'hui, et les compteurs de la dernière année. Les fiches se lisent quand on les ouvre (`fiche`, `liste_des_fiches`).
 #[derive(Debug, Clone, serde::Serialize)]
 pub(crate) struct BandeauDeLaPage {
     erreurs: Option<socle::ecran::Pastille>,
@@ -260,50 +259,6 @@ impl BandeauDeLaPage {
 }
 
 // ------------------------------------------------------------ la configuration
-
-/// La pastille d'une fiche, et la raison de ce qui est a corriger ou a verifier, qui se lit au survol.
-#[derive(Debug, Clone, serde::Serialize)]
-struct PastilleDeFiche {
-    #[serde(flatten)]
-    pastille: socle::ecran::Pastille,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    detail: Option<String>,
-}
-
-/// UNE FICHE TELLE QUE L'ECRAN LA MONTRE (entreprise, salarie, spectacle) : ce que sa ligne et son en-tete disent, ses
-/// cases comblees (`donnees`, par le nom que `champs-base.json` leur donne, avec leur `historique`), ce qu'elle declare,
-/// ses anomalies, sa pastille, et les cases que la page en montre (`fiches::montres`).
-#[derive(Debug, Clone, serde::Serialize)]
-pub(crate) struct VueFiche<P, K> {
-    quoi_dit: String,
-    geste_dit: &'static str,
-    erreurs_titre: Option<String>,
-    erreurs_note: &'static str,
-    nom: NomDeFiche,
-    cle: Option<K>,
-    donnees: DonneesDeLaFiche<P>,
-    declare: champs::Apercu,
-    anomalies: Vec<champs::Anomalie>,
-    pastille: PastilleDeFiche,
-    sans_titre: bool,
-    montres: Vec<CaseDeFiche>,
-}
-
-impl<P, K> VueFiche<P, K> {
-    /// Ses erreurs (gravite « erreur »), celles que le bandeau compte.
-    fn erreurs(&self) -> usize {
-        self.anomalies.iter().filter(|a| a.gravite == champs::Gravite::Erreur).count()
-    }
-}
-
-/// LES CASES D'UNE FICHE TELLES QUE L'ECRAN LES MONTRE : la fiche a un jour, sans ses notes, et les temps de chaque case
-/// datee qui a plus d'une valeur.
-#[derive(Debug, Clone, serde::Serialize)]
-struct DonneesDeLaFiche<P> {
-    #[serde(flatten)]
-    fiche: P,
-    historique: Vec<TempsDeLaCase<ValeurDeCase>>,
-}
 
 /// LES TEMPS DE CHAQUE CASE DATEE de la fiche `brute` a `jour` (`droit::fiche::temps_au`), chaque valeur ecrite comme le
 /// fichier l'ecrit (`ValeurDeCase`) ; une case qui n'a qu'une valeur n'en a pas. La page les met en page.
@@ -336,120 +291,56 @@ pub(crate) fn temps_de<F: SorteDeFiche>(brute: Option<&F>, jour: &socle::date::J
     Ok(out)
 }
 
-/// LES TEMPS DES CASES DE CHAQUE AUTRE ETABLISSEMENT a `jour`, rangees par NIC, sous la case `etablissements` : la case de
-/// chacun se lit dans les versions datees de la liste (sa valeur a chaque version ou il figure, une fois tant qu'elle ne
-/// change pas, avec la note de la version qui l'a changee). Son taux AT/MP a sa case a lui, que `taux-atmp` dit
-/// (`atmp::case_d_un_etablissement`).
-fn temps_des_etablissements(ctx: &Contexte, jour: &socle::date::Jour) -> R<Option<TempsDeLaCase<ValeurDeCase>>> {
-    type Cases = Vec<(CaseDeFiche, Vec<droit::fiche::Datee<ValeurDeCase>>)>;
-    let Some(liste) = ctx.entreprise_brute().etablissements.as_deref() else { return Ok(None) };
-    let principal = ctx.entreprise.nic_principal();
-    let declarees = <droit::fiche::Etablissement as droit::fiche::FormeDeCase>::cases();
-    let mut par_nic: Vec<(droit::fiche::Nic, Cases)> = Vec::new();
-    for version in droit::fiche::valeurs_datees(liste) {
-        // Chaque etablissement de la liste, dans son ordre : le NIC se lit dans l'etablissement, ses cases ecrites a cote.
-        for e in version.valeur.iter().flatten() {
-            let Some(nic) = e.nic.dite().filter(|n| Some(*n) != principal).cloned() else { continue };
-            if !par_nic.iter().any(|(n, _)| *n == nic) {
-                par_nic.push((nic.clone(), Vec::new()));
-            }
-            let Some((_, cases)) = par_nic.iter_mut().find(|(n, _)| *n == nic) else { continue };
-            let ecrites = ValeurDeCase::de(e).and_then(|v| v.cases()).into_iter().flatten().filter_map(|(k, v)| v.map(|v| (k, v))).collect::<Vec<_>>();
-            for d in &declarees {
-                let cle: CaseDeFiche = d.cle.into();
-                if cle != CaseEtablissement::TauxAtmp.into() && ecrites.iter().any(|(k, _)| k == d.cle.nom()) && !cases.iter().any(|(k, _)| *k == cle) {
-                    cases.push((cle, Vec::new()));
-                }
-            }
-            for (cle, datees) in cases.iter_mut() {
-                let valeur = ecrites.iter().find(|(k, _)| k == cle.nom()).map(|(_, v)| v.clone());
-                if datees.last().is_some_and(|d| d.valeur == valeur) {
-                    continue;
-                }
-                datees.push(droit::fiche::Datee::dite(version.depuis, valeur, version.note.clone()));
-            }
-        }
-    }
-    let mut lignes = Vec::new();
-    for (nic, cases) in par_nic {
-        // Il se nomme par son dernier libelle, sinon par son NIC.
-        let libelle = cases.iter().find(|(k, _)| *k == CaseEtablissement::Libelle.into()).and_then(|(_, d)| d.last()).and_then(|d| d.valeur.as_ref()).and_then(|v| v.ecrite().mot().map(str::to_string));
-        let dit = match libelle {
-            Some(l) => l,
-            None => nic.to_string(),
-        };
-        let mut temps = Vec::new();
-        for (cle, datees) in cases {
-            if let Some(t) = crate::temps::d_une_case(crate::temps::CaseDatee::Case(cle), &datees, jour, |a, b| a == b)? {
-                temps.push(t);
-            }
-        }
-        lignes.push(crate::temps::TempsDUneLigne { cle: nic, dit, cases: temps });
-    }
-    Ok(crate::temps::d_une_liste(CaseEntreprise::Etablissements.into(), lignes))
-}
-
-/// La fiche telle que l'ecran la montre, ses cases comblees (`ligne_de_la_fiche`). `montres` : les cases que la page en
-/// montre (`fiches::montres`, que la fiche de l'employeur `ent` et les permanents du jour `p` commandent).
-fn fiche_verifiee<F: SorteDeFiche>(
-    ctx: &Contexte,
-    cle: Option<&F::Cle>,
-    plate: F::Plate,
-    historique: Vec<TempsDeLaCase<ValeurDeCase>>,
-    ent: &droit::fiche::ChampsEntreprise,
-    p: &engagement::permanents::Permanents,
-) -> R<VueFiche<F::Plate, F::Cle>> {
-    let LigneDeLaFiche { montree, anomalies, pastille, sans_titre, quoi_dit, geste_dit, .. } = ligne_de_la_fiche::<F>(plate)?;
-    let declare = champs::apercu_derive(&montree)?;
-    let erreurs = anomalies.iter().filter(|a| a.gravite == champs::Gravite::Erreur).count();
-    // Ce que l'en-tete de la fiche dit : les champs a corriger.
-    let (erreurs_titre, erreurs_note) = erreurs_dites(erreurs);
-    let super::fiches::Montres { cases: montres, .. } = super::fiches::montres(ctx, F::a_juger(&montree), cle.and_then(F::salarie), ent, &|| Ok(!p.dus.is_empty()))?;
-    Ok(VueFiche {
-        quoi_dit,
-        geste_dit,
-        erreurs_titre,
-        erreurs_note,
-        nom: F::NOM,
-        cle: cle.cloned(),
-        donnees: DonneesDeLaFiche { fiche: F::sans_notes(montree), historique },
-        declare,
-        anomalies,
-        pastille,
-        sans_titre,
-        montres,
-    })
-}
-
 /// CE QUE LA LIGNE D'UNE FICHE DIT, dans la liste de sa sorte (`liste_des_fiches`) et en tete de la fiche : la fiche
 /// COMBLEE (`montree` : une fiche d'avant ne porte que la forme declaree, et l'ecran doit proposer une forme lisible de
-/// depart ; rien n'est ecrit pour autant), ses anomalies, sa pastille, si elle est archivee ou a nommer, ce qui
-/// l'identifie (`quoi_dit`) et le geste qui l'archive ou la reactive.
+/// depart ; rien n'est ecrit pour autant), si elle est archivee ou a nommer, et ce qui l'identifie (`quoi_dit`) ; sa
+/// pastille, quand elle se montre (`pastille_de_la_fiche`).
 struct LigneDeLaFiche<P> {
     montree: P,
-    anomalies: Vec<champs::Anomalie>,
-    pastille: PastilleDeFiche,
+    /// La fiche telle qu'elle se verifie (`SorteDeFiche::retenue`) : sa pastille ne se juge que si sa ligne se montre.
+    retenue: P,
     archivee: bool,
     sans_titre: bool,
     quoi_dit: String,
-    geste_dit: &'static str,
 }
 
 /// La ligne de la fiche `plate`.
 fn ligne_de_la_fiche<F: SorteDeFiche>(plate: F::Plate) -> R<LigneDeLaFiche<F::Plate>> {
     let nom = F::NOM;
-    let plate = F::retenue(plate);
-    // La fiche se verifie telle qu'elle est ; sa forme lisible comblee n'est qu'un depart pour l'ecran.
-    let anomalies = anomalies_enregistrees::<F>(&plate)?;
-    let montree = comblee::<F>(&plate)?;
-    // Sa pastille : archivee (une information), ses erreurs (a corriger, la compagnie le peut), ce qui est a verifier,
-    // ou complete.
+    let retenue = F::retenue(plate);
+    let montree = comblee::<F>(&retenue)?;
+    let archivee = montree.ecrite(CaseSalarie::Actif.into()) == MotEcrit::OuiNon(false);
+    // Ce que la ligne de la fiche dit, dans la liste : ce qui l'identifie (le metier et le matricule d'un salarie, le
+    // numero d'objet et le code analytique d'un spectacle).
+    let lu = |k: NomDeCase| montree.ecrite(k.into()).mot().map(|t| t.trim().to_string()).filter(|t| !t.is_empty());
+    // Un spectacle dont l'import n'a lu que le numero d'objet porte le titre « A COMPLETER » : la page le range a part.
+    let sans_titre = nom == NomDeFiche::Spectacle && a_nommer(lu(CaseSpectacle::Titre.into()).as_deref());
+    let quoi = match nom {
+        NomDeFiche::Salarie => [
+            lu(CaseSalarie::EmploiAffichage.into()).or_else(|| lu(CaseSalarie::Emploi.into())),
+            lu(CaseSalarie::CodeSalarie.into()).map(|m| format!("matricule {}", m)),
+        ],
+        _ => [lu(CaseSpectacle::NumeroObjet.into()), lu(CaseSpectacle::CodeAnalytique.into()).map(|a| format!("analytique {}", a))],
+    };
+    let quoi_dit = quoi.into_iter().flatten().collect::<Vec<_>>().join(" · ");
+    Ok(LigneDeLaFiche { montree, retenue, archivee, sans_titre, quoi_dit })
+}
+
+/// LA PASTILLE DE LA LIGNE `l`, quand elle se montre : archivee (une information), ses erreurs (a corriger, la compagnie
+/// le peut), ce qui est a verifier, ou complete. La fiche se verifie telle qu'elle est ; sa forme lisible comblee
+/// n'est qu'un depart pour l'ecran.
+fn pastille_de_la_fiche<F: SorteDeFiche>(l: &LigneDeLaFiche<F::Plate>) -> R<socle::ecran::Pastille> {
+    let nom = F::NOM;
+    if l.archivee {
+        return Ok(socle::ecran::Pastille::de(socle::ecran::EtatDEcran::Information, "archivé"));
+    }
+    let anomalies = anomalies_enregistrees::<F>(&l.retenue)?;
     let grave = |a: &champs::Anomalie| a.gravite == champs::Gravite::Erreur;
     let erreurs = anomalies.iter().filter(|a| grave(a)).count();
     let a_verifier = anomalies.len() - erreurs;
     let pluriel = |n: usize| if n > 1 { "s" } else { "" };
-    // Ce qui est a corriger ou a verifier se nomme (le libelle de la case), et sa raison se lit au survol (`detail`).
-    let nommer = |erreur: bool| -> R<(String, String)> {
+    // Ce qui est a corriger ou a verifier se nomme : le libelle de sa case.
+    let nommer = |erreur: bool| -> R<String> {
         let siennes: Vec<&champs::Anomalie> = anomalies.iter().filter(|a| grave(a) == erreur).collect();
         let mut cases: Vec<String> = Vec::new();
         for a in &siennes {
@@ -463,36 +354,15 @@ fn ligne_de_la_fiche<F: SorteDeFiche>(plate: F::Plate) -> R<LigneDeLaFiche<F::Pl
                 cases.push(libelle);
             }
         }
-        let detail = siennes.iter().map(|a| a.message.as_str()).collect::<Vec<_>>().join(" ");
-        Ok((cases.join(", "), detail))
+        Ok(cases.join(", "))
     };
-    let archivee = montree.ecrite(CaseSalarie::Actif.into()) == MotEcrit::OuiNon(false);
-    let pastille = if archivee {
-        PastilleDeFiche { pastille: socle::ecran::Pastille::de(socle::ecran::EtatDEcran::Information, "archivé"), detail: None }
-    } else if erreurs > 0 {
-        let (cases, detail) = nommer(true)?;
-        PastilleDeFiche { pastille: socle::ecran::Pastille::de(socle::ecran::EtatDEcran::AFaire, &format!("{} erreur{} : {}", erreurs, pluriel(erreurs), cases)), detail: Some(detail) }
+    Ok(if erreurs > 0 {
+        socle::ecran::Pastille::de(socle::ecran::EtatDEcran::AFaire, &format!("{} erreur{} : {}", erreurs, pluriel(erreurs), nommer(true)?))
     } else if a_verifier > 0 {
-        let (cases, detail) = nommer(false)?;
-        PastilleDeFiche { pastille: socle::ecran::Pastille::de(socle::ecran::EtatDEcran::AFaire, &format!("à vérifier : {}", cases)), detail: Some(detail) }
+        socle::ecran::Pastille::de(socle::ecran::EtatDEcran::AFaire, &format!("à vérifier : {}", nommer(false)?))
     } else {
-        PastilleDeFiche { pastille: socle::ecran::Pastille::de(socle::ecran::EtatDEcran::Fait, "complet"), detail: None }
-    };
-    // Ce que la ligne de la fiche dit, dans la liste : ce qui l'identifie (le metier et le matricule d'un salarie, le
-    // numero d'objet et le code analytique d'un spectacle), et le geste qui l'archive ou la reactive.
-    let lu = |k: NomDeCase| montree.ecrite(k.into()).mot().map(|t| t.trim().to_string()).filter(|t| !t.is_empty());
-    // Un spectacle dont l'import n'a lu que le numero d'objet porte le titre « A COMPLETER » : la page le range a part.
-    let sans_titre = nom == NomDeFiche::Spectacle && a_nommer(lu(CaseSpectacle::Titre.into()).as_deref());
-    let quoi = match nom {
-        NomDeFiche::Salarie => [
-            lu(CaseSalarie::EmploiAffichage.into()).or_else(|| lu(CaseSalarie::Emploi.into())),
-            lu(CaseSalarie::CodeSalarie.into()).map(|m| format!("matricule {}", m)),
-        ],
-        _ => [lu(CaseSpectacle::NumeroObjet.into()), lu(CaseSpectacle::CodeAnalytique.into()).map(|a| format!("analytique {}", a))],
-    };
-    let quoi_dit = quoi.into_iter().flatten().collect::<Vec<_>>().join(" · ");
-    let geste_dit = if archivee { REACTIVER.texte() } else { ARCHIVER.texte() };
-    Ok(LigneDeLaFiche { montree, anomalies, pastille, archivee, sans_titre, quoi_dit, geste_dit })
+        socle::ecran::Pastille::de(socle::ecran::EtatDEcran::Fait, "complet")
+    })
 }
 
 /// Le geste qui archive une fiche, et celui qui la reactive.
@@ -760,134 +630,38 @@ pub(crate) fn boite_liee(ctx: &Contexte) -> R<bool> {
     coffre.disponible("courriel")
 }
 
-/// Une demande de fiche partie et pas encore revenue : son code, a qui, quand, et ce que la page en dit.
-#[derive(Debug, Clone, serde::Serialize)]
-struct FicheAttendue {
-    code: documents::fiche_questionnaire::CodeDeDemande,
-    adresse: droit::fiche::Courriel,
-    prenom: Option<String>,
-    quand: socle::paris::InstantOuJour,
-    demande_dit: String,
-}
-
-/// Les demandes de fiche parties et pas encore revenues, les plus anciennes d'abord, comme la page les lit.
-fn fiches_attendues(ctx: &Contexte) -> R<Vec<FicheAttendue>> {
-    Ok(crate::fiches::fiches_attendues(&ctx.racine)?
-        .into_iter()
-        .map(|a| {
-            let demande_dit = format!("demandée le {}", a.quand.jour().jj_mm_aaaa());
-            FicheAttendue { code: a.code, adresse: a.adresse, prenom: a.prenom, quand: a.quand, demande_dit }
-        })
-        .collect())
-}
-
-
-/// Les mots de la liste des fiches d'une sorte : le bouton qui en ajoute une, la liste vide, la case des archives.
-#[derive(Debug, Clone, serde::Serialize)]
-struct MotsDeLaListe {
-    nouvelle: String,
-    aucun: String,
-    archives: String,
-}
-
-/// Les mots des listes de fiches, par sorte, et le mot d'une valeur trouvee dans l'historique d'une fiche.
-#[derive(Debug, Clone, serde::Serialize)]
-struct EcranDesFiches {
-    salarie: MotsDeLaListe,
-    spectacle: MotsDeLaListe,
-    ancienne: &'static str,
-}
-
-/// LES NOMS DES CASES DE CHAQUE FICHE (`champs::description`, lue de `champs-base.json`), tels que la page les dit
-/// hors de la fiche que la route `fiche` rend : dans l'historique date d'une case, la recherche, ce qu'un refus nomme.
-#[derive(Debug, Clone, serde::Serialize)]
-struct Descriptions {
-    entreprise: Vec<CaseNommee>,
-    salarie: Vec<CaseNommee>,
-    spectacle: Vec<CaseNommee>,
-}
-
-/// Une case d'une fiche, nommee : sa cle, son libelle et les cases de sa structure (`champs`).
-#[derive(Debug, Clone, serde::Serialize)]
-struct CaseNommee {
-    cle: droit::fiche::CaseDeFiche,
-    libelle: &'static str,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    champs: Option<Vec<CaseDUneStructureNommee>>,
-}
-
-/// Une case d'une structure, nommee : sa cle, son libelle, son aide, son choix et ses libelles, et si elle se montre
-/// (`ecran` : non, elle se deduit d'une autre).
-#[derive(Debug, Clone, serde::Serialize)]
-struct CaseDUneStructureNommee {
-    cle: &'static champs::Chemin,
-    libelle: &'static str,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    aide: Option<&'static str>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    choix: Option<&'static [String]>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    libelles: Option<&'static champs::Libelles>,
-    ecran: bool,
-}
-
-/// Les cases de la fiche `nom`, nommees.
-fn cases_nommees(nom: NomDeFiche) -> R<Vec<CaseNommee>> {
-    Ok(champs::description(nom)?
-        .into_iter()
-        .map(|d| CaseNommee {
-            cle: d.cle,
-            libelle: d.libelle,
-            champs: d.champs.map(|c| c.into_iter().map(|s| CaseDUneStructureNommee { cle: s.cle, libelle: s.libelle, aide: s.aide, choix: s.choix, libelles: s.libelles, ecran: s.ecran }).collect()),
-        })
-        .collect())
-}
-
-/// TOUTE LA CONFIGURATION, VERIFIEE (`configuration`, et `configuration` de `etat`), et ce que la page en tire sans un
-/// appel de plus.
-#[derive(Debug, Clone, serde::Serialize)]
+/// CE QUE LA CONFIGURATION DIT D'ELLE-MEME, dans la phrase et le bandeau de `etat` et de `configuration` : le nom de la
+/// compagnie, le compte de ses fiches, leurs erreurs (toutes fiches comptees), ce qui manque pour payer aujourd'hui, et
+/// les compteurs de la derniere annee. Une fiche ne se lit ici que pour ses erreurs ; ses cases se lisent quand on
+/// l'ouvre (`fiche`), les listes quand on les ouvre (`liste_des_fiches`).
 pub(crate) struct ConfigurationDeLaPage {
-    ecran: EcranDesFiches,
-    fiches_attendues_titre: String,
-    compteurs_dit: Option<String>,
-    numeros_sans_titre: Option<String>,
-    entreprise: VueFiche<droit::fiche::ChampsEntreprise, ()>,
-    salaries: Vec<VueFiche<droit::fiche::ChampsSalarie, droit::contexte::IdSalarie>>,
-    spectacles: Vec<VueFiche<droit::fiche::ChampsSpectacle, droit::contexte::IdSpectacle>>,
-    compteurs: documents::ecrire_documents::Compteurs,
+    nom: Option<String>,
+    salaries: usize,
+    spectacles: usize,
     erreurs: Option<socle::ecran::Pastille>,
-    description: Descriptions,
-    /// Ce que la liste des etablissements commande.
-    etablissements: Option<Vec<ChoixEtablissement>>,
-    versement_mobilite_des_etablissements: bool,
     /// CE QUI MANQUE POUR PAYER AUJOURD'HUI : le refus du bareme du jour, controle (`Contexte::bareme` : l'effectif, le
     /// taux AT/MP...), que le bandeau montre ; « Pour démarrer » demande la case (`declarations::demarrage`). Lire
     /// l'etat de la compagnie n'est pas payer : la paie refuse a son calcul.
     pour_payer: Option<String>,
-    /// CE QUI EST POSE : signature et logo, avec leur date.
-    identite: Identite,
-    fiches_attendues: Vec<FicheAttendue>,
+    compteurs_dit: Option<String>,
 }
 
-/// La route `configuration` : la configuration et sa phrase.
+/// La route `configuration` : sa phrase, et ce que le bandeau en montre.
 #[derive(Debug, Clone, serde::Serialize)]
 pub(crate) struct ConfigurationDite {
     phrase: Phrase,
     /// Ce que le bandeau en montre, comme la route `etat` le rend.
     bandeau: BandeauDeLaPage,
-    #[serde(flatten)]
-    configuration: ConfigurationDeLaPage,
 }
 
 /// La route `configuration`.
 pub(crate) fn configuration_dite(ctx: &Contexte) -> R<ConfigurationDite> {
     let configuration = configuration(ctx)?;
-    Ok(ConfigurationDite { phrase: dire_la_configuration(&configuration), bandeau: BandeauDeLaPage::de(&configuration), configuration })
+    Ok(ConfigurationDite { phrase: dire_la_configuration(&configuration), bandeau: BandeauDeLaPage::de(&configuration) })
 }
 
-/// Toute la configuration, verifiee, et ce que la page en tire sans un appel de plus.
+/// Ce que la configuration dit d'elle-meme, a la date du jour.
 fn configuration(ctx: &Contexte) -> R<ConfigurationDeLaPage> {
-    // LES FICHES SE MONTRENT A LA DATE DU JOUR, chaque case avec sa valeur en vigueur et ses temps a ce jour-la.
     let du_jour;
     let ctx = if ctx.lue_au == ctx.aujourdhui {
         ctx
@@ -896,38 +670,22 @@ fn configuration(ctx: &Contexte) -> R<ConfigurationDeLaPage> {
         &du_jour
     };
     let jour = ctx.aujourdhui;
-    // La fiche de l'employeur : ses autres etablissements sont ceux que la fiche dit en dernier (`etablissements::ecrire`),
-    // ceux qui ouvrent plus tard compris ; les temps de leurs cases se disent ligne par ligne.
-    let ent = ctx.entreprise.clone();
-    let autres = ctx.etablissements_dits();
-    let montree = droit::fiche::ChampsEntreprise { etablissements: (!autres.is_empty()).then_some(autres), ..ctx.entreprise.clone() };
-    let mut temps = temps_de(Some(ctx.entreprise_brute()), &jour)?;
-    temps.extend(temps_des_etablissements(ctx, &jour)?);
-    // LES PERMANENTS DU JOUR DE L'ECRAN : ce qui ne vaut que pour eux se montre s'ils se proposent ce jour-la, ou qu'un
-    // permanent est du (`engagement::permanents`).
-    let p = engagement::permanents::Permanents::de(ctx, &socle::date::Periode::du_jour(jour))?;
-    let entreprise = fiche_verifiee::<droit::fiche::FicheEntrepriseDatee>(ctx, None, montree, temps, &ent, &p)?;
-    let salaries = ctx
-        .salaries
-        .iter()
-        .map(|(k, v)| fiche_verifiee::<droit::fiche::FicheSalarieDatee>(ctx, Some(k), v.champs.clone(), temps_de(ctx.salarie_brut(k), &jour)?, &ent, &p))
-        .collect::<R<Vec<_>>>()?;
-    let spectacles = ctx
-        .spectacles
-        .iter()
-        .map(|(k, v)| fiche_verifiee::<droit::fiche::FicheSpectacleDatee>(ctx, Some(k), v.clone(), temps_de(ctx.spectacle_brut(k.as_str()), &jour)?, &ent, &p))
-        .collect::<R<Vec<_>>>()?;
     // LES ERREURS DE CONFIGURATION, toutes fiches comptees, que le bandeau montre (orange) : une valeur saisie et fausse,
-    // les memes que la pastille de chaque fiche. Une case vide n'en est jamais une : ce qu'un acte exige, « Pour demarrer » le dit.
-    let erreurs: usize = entreprise.erreurs() + salaries.iter().map(VueFiche::erreurs).sum::<usize>() + spectacles.iter().map(VueFiche::erreurs).sum::<usize>();
+    // les memes que la pastille de chaque fiche. Une case vide n'en est jamais une : ce qu'un acte exige, « Pour demarrer »
+    // le dit. La fiche de l'employeur se juge avec ses autres etablissements, tels que la fiche les dit en dernier.
+    fn erreurs_de<F: SorteDeFiche>(plate: F::Plate) -> R<usize> {
+        Ok(anomalies_enregistrees::<F>(&F::retenue(plate))?.iter().filter(|a| a.gravite == champs::Gravite::Erreur).count())
+    }
+    let autres = ctx.etablissements_dits();
+    let employeur = droit::fiche::ChampsEntreprise { etablissements: (!autres.is_empty()).then_some(autres), ..ctx.entreprise.clone() };
+    let mut erreurs = erreurs_de::<droit::fiche::FicheEntrepriseDatee>(employeur)?;
+    for v in ctx.salaries.values() {
+        erreurs += erreurs_de::<droit::fiche::FicheSalarieDatee>(v.champs.clone())?;
+    }
+    for v in ctx.spectacles.values() {
+        erreurs += erreurs_de::<droit::fiche::FicheSpectacleDatee>(v.clone())?;
+    }
     let erreurs = (erreurs > 0).then(|| socle::ecran::Pastille::de(socle::ecran::EtatDEcran::AFaire, &format!("{} erreur{} de configuration", erreurs, if erreurs > 1 { "s" } else { "" })));
-    let numeros_sans_titre = numeros_sans_titre(ctx);
-    // Les compteurs de la derniere annee, en une ligne : ce que l'en-tete de la Paie montre.
-    let compteurs = documents::ecrire_documents::compteurs(&ctx.racine)?;
-    let compteurs_dit = compteurs_dits(&compteurs);
-    let fiches_attendues = fiches_attendues(ctx)?;
-    let liste = |un: &str, les: &str| MotsDeLaListe { nouvelle: format!("+ un {}", un), aucun: format!("Aucun {} actif", un), archives: format!("Afficher les {} archivés", les) };
-    let versement_mobilite_des_etablissements = versement_mobilite_des_etablissements(ctx);
     let pour_payer = match ctx.bareme(&jour) {
         Ok(_) => None,
         Err(e) if e.dit_un_manque() => Some(e.phrase),
@@ -935,21 +693,13 @@ fn configuration(ctx: &Contexte) -> R<ConfigurationDeLaPage> {
         Err(e) => return Err(e),
     };
     Ok(ConfigurationDeLaPage {
-        ecran: EcranDesFiches { salarie: liste("salarié", "salariés"), spectacle: liste("spectacle", "spectacles"), ancienne: "valeur d'une autre date" },
-        fiches_attendues_titre: format!("{} fiche(s) en attente", fiches_attendues.len()),
-        compteurs_dit,
-        numeros_sans_titre,
-        entreprise,
-        salaries,
-        spectacles,
-        compteurs,
+        nom: ctx.entreprise.nommee().map(str::to_string),
+        salaries: ctx.salaries.len(),
+        spectacles: ctx.spectacles.len(),
         erreurs,
-        description: Descriptions { entreprise: cases_nommees(NomDeFiche::Entreprise)?, salarie: cases_nommees(NomDeFiche::Salarie)?, spectacle: cases_nommees(NomDeFiche::Spectacle)? },
-        etablissements: choix_d_etablissement(ctx)?,
-        versement_mobilite_des_etablissements,
         pour_payer,
-        identite: identite(ctx, &ctx.gabarits())?,
-        fiches_attendues,
+        // Les compteurs de la derniere annee, en une ligne : ce que l'en-tete de la Paie montre.
+        compteurs_dit: compteurs_dits(&documents::ecrire_documents::compteurs(&ctx.racine)?),
     })
 }
 
@@ -2164,16 +1914,16 @@ pub(crate) fn version() -> R<Version> {
 
 /// La configuration en une phrase : la compagnie, ses fiches, et ses erreurs s'il y en a.
 fn dire_la_configuration(c: &ConfigurationDeLaPage) -> Phrase {
-    let nom = match c.entreprise.donnees.fiche.nommee() {
-        Some(n) => n.to_string(),
+    let nom = match &c.nom {
+        Some(n) => n.clone(),
         None => "Compagnie sans nom".to_string(),
     };
     let erreurs: String = c.erreurs.iter().map(|p| format!(" ; {}", p.mots)).collect();
     socle::phrase!(
         "{} : {}, {}{}.",
         nom,
-        socle::ecran::compte(c.salaries.len(), "salarié", "salariés"),
-        socle::ecran::compte(c.spectacles.len(), "spectacle", "spectacles"),
+        socle::ecran::compte(c.salaries, "salarié", "salariés"),
+        socle::ecran::compte(c.spectacles, "spectacle", "spectacles"),
         erreurs
     )
 }

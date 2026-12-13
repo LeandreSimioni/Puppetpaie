@@ -3,7 +3,7 @@
 
 use serde::Serialize;
 
-use super::{fiches_attendues, ligne_de_la_fiche, temps_de, LigneDeLaFiche};
+use super::{ligne_de_la_fiche, pastille_de_la_fiche, temps_de, LigneDeLaFiche};
 use crate::catalogue::{Acte, Affiche, Ecran, Fiche, Place, Route, FORME, OPERATION};
 use crate::declaration::{charge, dit};
 use crate::ecran::{AOuvrir, ApresLeGeste, CeQueLeRangOuvre, EcranRendu, OuvrirAussi, RangDeLEcran};
@@ -206,6 +206,7 @@ fn a_plat(t: &str) -> String {
 
 /// UNE VALEUR D'UNE FICHE, telle que la recherche la lit : ou on l'a trouvee (le libelle de sa case ; aucun, rien ne
 /// se dit), sa case, ce qu'elle dit, a plat, et si elle est d'une autre date que celle du jour.
+#[derive(Clone)]
 struct Trouvable {
     ou: Option<String>,
     case: CaseDeFiche,
@@ -221,8 +222,24 @@ fn date_tapee(t: &str) -> Option<String> {
     forme.then(|| format!("{}/{}/{}", &t[8..10], &t[5..7], &t[..4]))
 }
 
+/// LES VALEURS QU'UNE CASE ECRIT, telles qu'elle les ecrit : la sienne, ou chacune de ses parties et de ses elements, a
+/// toute profondeur (le nom d'une partie ne se cherche pas) ; un oui-non ni une partie vide ne se cherchent.
+fn feuilles(v: &ValeurDeCase, out: &mut Vec<String>) {
+    if let Some(parties) = v.cases() {
+        for p in parties.iter().filter_map(|(_, p)| p.as_ref()) {
+            feuilles(p, out);
+        }
+    } else if let Some(elements) = v.elements() {
+        for e in &elements {
+            feuilles(e, out);
+        }
+    } else if !matches!(v.ecrite(), MotEcrit::OuiNon(_) | MotEcrit::Vide) {
+        out.push(v.en_mots());
+    }
+}
+
 /// LES VALEURS D'UNE FICHE QUE LA RECHERCHE FOUILLE : chaque case de la fiche comblee `montree` (une case a cocher ne se
-/// cherche pas), en mots comme la fiche la montre puis telle qu'elle s'ecrit, ses formes lisibles d'abord : c'est la
+/// cherche pas), en mots comme la fiche la montre puis chacune des valeurs qu'elle ecrit (`feuilles`), ses formes lisibles d'abord : c'est la
 /// premiere trouvee que la ligne cite ; puis ses valeurs d'une autre date (`historique`).
 fn trouvables(table: &[Champ], montree: &impl droit::fiche::FicheSaisie, historique: &[TempsDeLaCase<ValeurDeCase>]) -> R<Vec<Trouvable>> {
     // Une forme declaree se cite sous le libelle de la forme lisible dont elle se deduit.
@@ -238,8 +255,10 @@ fn trouvables(table: &[Champ], montree: &impl droit::fiche::FicheSaisie, histori
         if matches!(v.ecrite(), MotEcrit::OuiNon(_)) {
             return Ok(());
         }
-        let brute = v.en_mots();
-        let mots = crate::fiches::valeur_en_mots(Some(c), Some(v.clone()))?.into_iter().chain([brute.clone()]).chain(date_tapee(&brute));
+        let mut brutes = Vec::new();
+        feuilles(v, &mut brutes);
+        let tapees: Vec<String> = brutes.iter().filter_map(|b| date_tapee(b)).collect();
+        let mots = crate::fiches::valeur_en_mots(Some(c), Some(v.clone()))?.into_iter().chain(brutes).chain(tapees);
         for dit in mots {
             if !out.iter().any(|t: &Trouvable| t.case == c.cle && t.dit == dit) {
                 out.push(Trouvable { ou: ou(c), case: c.cle, a_plat: a_plat(&dit), dit, ancienne });
@@ -299,14 +318,16 @@ fn liste<F: SorteListee>(ctx: &Contexte, c: ListeDemandee) -> R<ListeDesFiches<F
         du_jour = ctx.au(&ctx.aujourdhui)?;
         &du_jour
     };
-    let chercher = c.chercher.map(|t| t.trim().to_string()).filter(|t| !t.is_empty());
+    // La case rend ce qu'on y a tape, tel quel ; la recherche le prend sans ses espaces autour.
+    let tapee = c.chercher;
+    let chercher = tapee.as_deref().map(str::trim).filter(|t| !t.is_empty()).map(str::to_string);
     let archives = c.archives == Some(true);
     let du_titre = F::cases_du_titre();
     let mut lues: Vec<LueDansLaListe<F>> = Vec::new();
     for (cle, plate) in F::fiches(ctx) {
         let ligne = ligne_de_la_fiche::<F>(plate)?;
         let titre = F::titre(&ligne.montree);
-        let numero = mot(&ligne.montree, CaseSpectacle::NumeroObjet.into()).filter(|_| F::NOM == NomDeFiche::Spectacle);
+        let numero = if F::NOM == NomDeFiche::Spectacle { mot(&ligne.montree, CaseSpectacle::NumeroObjet.into()) } else { None };
         lues.push(LueDansLaListe { cle, ligne, titre, numero });
     }
     // Les numeros d'objet du plus recent au plus ancien, une fiche sans numero apres.
@@ -320,7 +341,7 @@ fn liste<F: SorteListee>(ctx: &Contexte, c: ListeDemandee) -> R<ListeDesFiches<F
     let ouvrir = |l: &LueDansLaListe<F>, dit: String| AOuvrir { dit, route: Route::Fiche, charge: ChargeDeLaListe::Fiche { nom: F::NOM, cle: Some(l.cle.clone()) } };
     // UNE LIGNE PAR FICHE : son nom, ce qui l'identifie, ou la recherche l'a trouvee, sa pastille, le geste qui
     // l'archive ou la reactive, et ce qu'elle ouvre.
-    let rang = |l: &LueDansLaListe<F>, trouve: Option<&Trouvable>, anciens: &[&LueDansLaListe<F>], bloc: Option<&str>| -> RangDeLaListe<F::Cle> {
+    let rang = |l: &LueDansLaListe<F>, trouve: Option<&Trouvable>, anciens: &[&LueDansLaListe<F>], bloc: Option<&str>| -> R<RangDeLaListe<F::Cle>> {
         let titre = match (&l.titre, l.ligne.sans_titre) {
             (_, true) => "titre à compléter".to_string(),
             (Some(t), false) => t.clone(),
@@ -347,13 +368,13 @@ fn liste<F: SorteListee>(ctx: &Contexte, c: ListeDemandee) -> R<ListeDesFiches<F
                 })
                 .collect(),
         });
-        RangDeLEcran {
+        Ok(RangDeLEcran {
             bloc: bloc.map(str::to_string),
             ouvre: Some(CeQueLeRangOuvre { fiche: ouvrir(l, "Ouvrir la fiche".to_string()), aussi }),
-            pastille: Some(l.ligne.pastille.pastille.clone()),
+            pastille: Some(pastille_de_la_fiche::<F>(&l.ligne)?),
             gestes: vec![activer],
             ..RangDeLEcran::dit(titre, dit)
-        }
+        })
     };
     let mut encarts = Vec::new();
     let mut rangs = Vec::new();
@@ -362,7 +383,7 @@ fn liste<F: SorteListee>(ctx: &Contexte, c: ListeDemandee) -> R<ListeDesFiches<F
         charge_liste(None, archives),
         RECHERCHER,
         Vec::new(),
-        ValeursDeLaListe { chercher: chercher.clone() },
+        ValeursDeLaListe { chercher: tapee },
         SansCharge {},
     )
     .en_recherche("chercher")];
@@ -372,14 +393,19 @@ fn liste<F: SorteListee>(ctx: &Contexte, c: ListeDemandee) -> R<ListeDesFiches<F
         let mots: Vec<String> = a_plat(q).split_whitespace().map(str::to_string).collect();
         let table = champs::fiche(F::NOM)?;
         let jour = ctx.aujourdhui;
-        let mut n = 0;
+        let mut trouvees = Vec::new();
         for l in actives.iter().chain(archivees.iter()) {
             let historique = temps_de(F::brute(ctx, Some(&l.cle)), &jour)?;
             let vs = trouvables(&table, &l.ligne.montree, &historique)?;
             if let Some(t) = trouvee(&vs, &mots) {
-                n += 1;
-                rangs.push(rang(l, Some(t), &[], None));
+                trouvees.push((l, t.clone()));
             }
+        }
+        let n = trouvees.len();
+        // Les archivees trouvees viennent sous leur bloc, comme dans la liste.
+        let bloc = format!("Archivés ({})", trouvees.iter().filter(|(l, _)| l.ligne.archivee).count());
+        for (l, t) in &trouvees {
+            rangs.push(rang(l, Some(t), &[], l.ligne.archivee.then_some(bloc.as_str()))?);
         }
         if n == 0 {
             encarts.push(Encart::de(EtatDEcran::Information, "", "Aucune fiche trouvée."));
@@ -392,7 +418,7 @@ fn liste<F: SorteListee>(ctx: &Contexte, c: ListeDemandee) -> R<ListeDesFiches<F
         let sous_un_actif = |l: &LueDansLaListe<F>| F::NOM == NomDeFiche::Spectacle && !l.ligne.sans_titre && l.titre.is_some() && titres_actifs.contains(&titre_a_plat(l));
         for l in &actives {
             let anciens: Vec<&LueDansLaListe<F>> = archivees.iter().filter(|a| sous_un_actif(a) && titre_a_plat(a) == titre_a_plat(l)).collect();
-            rangs.push(rang(l, None, &anciens, None));
+            rangs.push(rang(l, None, &anciens, None)?);
         }
         if actives.is_empty() {
             encarts.push(Encart::de(EtatDEcran::Information, "", format!("Aucun {} actif.", F::UN)));
@@ -405,7 +431,7 @@ fn liste<F: SorteListee>(ctx: &Contexte, c: ListeDemandee) -> R<ListeDesFiches<F
         if archives {
             let bloc = format!("Archivés ({})", seules.iter().filter(|a| !a.ligne.sans_titre).count());
             for l in seules.iter().filter(|a| !a.ligne.sans_titre) {
-                rangs.push(rang(l, None, &[], Some(&bloc)));
+                rangs.push(rang(l, None, &[], Some(&bloc))?);
             }
             let anonymes: Vec<&&LueDansLaListe<F>> = seules.iter().filter(|a| a.ligne.sans_titre).collect();
             if !anonymes.is_empty() {
@@ -414,7 +440,7 @@ fn liste<F: SorteListee>(ctx: &Contexte, c: ListeDemandee) -> R<ListeDesFiches<F
                     encarts.push(Encart::de(EtatDEcran::Information, "", p));
                 }
                 for l in anonymes {
-                    rangs.push(rang(l, None, &[], Some(&bloc)));
+                    rangs.push(rang(l, None, &[], Some(&bloc))?);
                 }
             }
         }
@@ -423,7 +449,7 @@ fn liste<F: SorteListee>(ctx: &Contexte, c: ListeDemandee) -> R<ListeDesFiches<F
     // LES FICHES DE SALARIE DEMANDEES ET PAS ENCORE REVENUES, sous les salaries : chacune ne s'attend plus d'un geste, et
     // un geste les releve toutes.
     if F::NOM == NomDeFiche::Salarie {
-        let attendues = fiches_attendues(ctx)?;
+        let attendues = crate::fiches::fiches_attendues(&ctx.racine)?;
         if !attendues.is_empty() {
             let bloc = format!("{} fiche{} en attente", attendues.len(), if attendues.len() > 1 { "s" } else { "" });
             for a in attendues {
@@ -432,7 +458,7 @@ fn liste<F: SorteListee>(ctx: &Contexte, c: ListeDemandee) -> R<ListeDesFiches<F
                     None => a.adresse.to_string(),
                 };
                 let oublier = geste(Route::FicheOublierDemande, ChargeDeLaListe::Demande { adresse: a.adresse.clone() }, NE_PLUS_ATTENDRE);
-                rangs.push(RangDeLEcran { bloc: Some(bloc.clone()), gestes: vec![oublier], ..RangDeLEcran::dit(titre, vec![a.demande_dit]) });
+                rangs.push(RangDeLEcran { bloc: Some(bloc.clone()), gestes: vec![oublier], ..RangDeLEcran::dit(titre, vec![format!("demandée le {}", a.quand.jour().jj_mm_aaaa())]) });
             }
             gestes.push(geste(Route::FichesRelever, ChargeDeLaListe::Rien(SansCharge {}), RELEVER));
         }

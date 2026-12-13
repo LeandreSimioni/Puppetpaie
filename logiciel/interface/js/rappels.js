@@ -270,7 +270,7 @@ async function repeindreDemarrage() {
   brancherDemarrage(document);
   if (FICHE_ACTIVE === "entreprise" && !ecranModifie(casesDeLaFicheOuverte())
       && !document.getElementById("vue-configuration").classList.contains("cachee")) {
-    dessinerFormulaire(ficheDeLEmployeur());
+    dessinerFormulaire({});
   }
 }
 

@@ -32,7 +32,8 @@ async function rafraichirApresVeille(v) {
   try {
     await dessinerEtatsDesEngagements(mois);
     await rafraichirActions();
-    await relireFichesAttendues();
+    // La liste des salariés ne se relit que si une fiche est revenue ou qu'une demande est partie au bout.
+    if (envoisAuBout || (passageNeuf && v.dernier.fiches)) await relireFichesAttendues();
   } catch (e) { dire(e, "erreur"); }
 }
 
