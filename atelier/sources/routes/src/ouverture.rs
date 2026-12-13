@@ -36,7 +36,8 @@ pub(crate) mod liste_des_fiches;
 const ECRAN: Ecran = Ecran::Lecture;
 
 /// CE QUE LA CARTE D'UN ENGAGEMENT DIT DE SES CASES (`aides` de la route `etat`) : l'aide de chaque case, qu'elle montre
-/// au survol ou sous la case ; la page n'en ecrit aucune. Les articles cites sont ceux du code du travail, sauf mention.
+/// au survol ou sous la case ; la page n'en ecrit aucune ; et les phrases que des routes rendent par leur cle (`aide`).
+/// Les articles cites sont ceux du code du travail, sauf mention.
 const AIDES: &[(&str, &str)] = &[
     ("heures_par_mois", "La durée du travail du contrat, en heures par mois (S21.G00.40.013)."),
     ("net", "Ce que le salarié touche sur son compte."),
@@ -166,7 +167,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Dire ce que la page montre en s'ouvrant : le bandeau, les listes d'une carte.",
         charge: &super::SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "aides (l'aide de chaque case d'une carte, sous sa clé), bandeau (erreurs : les erreurs de configuration, toutes fiches comptées ; pour_payer : ce qui manque encore pour payer, ou null ; compteurs_dit : les compteurs de la dernière année), choix (les listes fixes d'une carte : transaction, preavis ; celles des fiches viennent avec la route saisie), les référentiels (dont cles_sans_rubrique : chaque clé d'une ligne qui n'a pas encore de rubrique, sa colonne, sa place (base ; rendue : dans le Détail de sa ligne, jour par jour, ou en tête du Détail quand elle vaut pour toute la ligne (les heures d'une semaine, d'un mois, « Heures par semaine ») ; pied_du_detail : au pied du Détail, repliée ; pied_du_detail_visible : au pied du Détail, visible ; sur_la_ligne : sur la ligne, dans les colonnes qu'elle laisse vides, son nom devant), obligatoire (son étoile à côté de sa case tant qu'elle est vide), survol et aide (sous son « i ») ; colonnes_de_ligne : les colonnes fixes des lignes d'une carte, Rubrique, Jours, Quantité, Taux, Montant (le montant que paie la ligne, toujours calculé ; une ligne au montant le saisit sous Taux), chacune son titre et son survol ; aucune ne porte d'étoile : l'étoile est dans la case qui manque), auteur (phrase, nom, adresse)",
+        rend: "aides (l'aide de chaque case d'une carte, et les phrases que des routes rendent, chacune sous sa clé), bandeau (erreurs : les erreurs de configuration, toutes fiches comptées ; pour_payer : ce qui manque encore pour payer, ou null ; compteurs_dit : les compteurs de la dernière année), choix (les listes fixes d'une carte : transaction, preavis ; celles des fiches viennent avec la route saisie), les référentiels (dont cles_sans_rubrique : chaque clé d'une ligne qui n'a pas encore de rubrique, sa colonne, sa place (base ; rendue : dans le Détail de sa ligne, jour par jour, ou en tête du Détail quand elle vaut pour toute la ligne (les heures d'une semaine, d'un mois, « Heures par semaine ») ; pied_du_detail : au pied du Détail, repliée ; pied_du_detail_visible : au pied du Détail, visible ; sur_la_ligne : sur la ligne, dans les colonnes qu'elle laisse vides, son nom devant), obligatoire (son étoile à côté de sa case tant qu'elle est vide), survol et aide (sous son « i ») ; colonnes_de_ligne : les colonnes fixes des lignes d'une carte, Rubrique, Jours, Quantité, Taux, Montant (le montant que paie la ligne, toujours calculé ; une ligne au montant le saisit sous Taux), chacune son titre et son survol ; aucune ne porte d'étoile : l'étoile est dans la case qui manque), auteur (phrase, nom, adresse)",
         refus: &[OPERATION],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Lit,

@@ -195,9 +195,6 @@ pub(crate) struct Action {
     /// Ce que son bouton dit au survol ; aucun : rien.
     #[serde(skip_serializing_if = "Option::is_none")]
     titre: Option<&'static str>,
-    /// Sa route rend un ecran qui s'ouvre en boite (sa fiche : `catalogue::Ecran::Boite`) : la page l'y pose.
-    #[serde(skip_serializing_if = "std::ops::Not::not")]
-    en_boite: bool,
 }
 
 /// LA CHARGE D'UN GESTE : celle de la route qu'il ouvre, en sa forme, telle que la route la lit.
@@ -283,7 +280,7 @@ charge_du_geste! {
 
 /// L'`Action` de `route` sur `charge`, la charge de la route en sa forme.
 pub(crate) fn action(route: Route, charge: impl Into<ChargeDuGeste>, puis: Option<Route>, libelle: String) -> Action {
-    Action { route, charge: charge.into(), puis, libelle, rang: RangDuGeste::Second, tester: false, titre: None, en_boite: crate::catalogue::s_ouvre_en_boite(route) }
+    Action { route, charge: charge.into(), puis, libelle, rang: RangDuGeste::Second, tester: false, titre: None }
 }
 
 impl Action {
@@ -297,9 +294,14 @@ impl Action {
         Action { rang: RangDuGeste::Secondaire, ..self }
     }
 
-    /// La meme, dite `libelle`, au rang `rang` (un geste de la boite d'un carre).
+    /// La meme, au rang `rang` (un geste de la boite d'un carre).
+    fn au_rang(self, rang: RangDuGeste) -> Action {
+        Action { rang, ..self }
+    }
+
+    /// La meme, dite `libelle`, au rang `rang`.
     fn dite(self, libelle: &str, rang: RangDuGeste) -> Action {
-        Action { libelle: libelle.to_string(), rang, ..self }
+        Action { libelle: libelle.to_string(), ..self.au_rang(rang) }
     }
 
     /// La meme, avec ce que son bouton dit au survol.
@@ -1675,22 +1677,12 @@ impl Geste {
     }
 }
 
-/// Le geste d'un carre : une route du catalogue, ou le dossier d'un contrat signe hors du logiciel (`geste_du_dossier`).
+/// Le geste d'un carre : une route du catalogue, ou le dossier d'un contrat signe hors du logiciel (`dossier_du_contrat`).
 #[derive(Debug, Clone, Serialize)]
 #[serde(untagged)]
 enum Geste {
     Route(Action),
-    Dossier(GesteDuDossier),
-}
-
-/// Le dossier d'un contrat signe hors du logiciel : la fenetre l'ouvre et le cree ; `chemin` et `phrase` sont ceux que
-/// `signature::contrat_signe_dit` rend, lus tels qu'ils sont.
-#[derive(Debug, Clone, Serialize)]
-struct GesteDuDossier {
-    libelle: &'static str,
-    #[serde(serialize_with = "socle::fichiers::ecrire_chemin")]
-    chemin: PathBuf,
-    phrase: String,
+    Dossier(crate::ecran::DossierDuRang),
 }
 
 /// LA BOITE D'UN CARRE DE L'ENGAGEMENT DONT ON L'OUVRE (`pieces-parties`, `boite_du_carre`) : son titre
@@ -3247,9 +3239,9 @@ fn pieces_du_contrat(p: &Vue, mois: Mois, s: &Signature, dossier: Option<&Contra
     });
     let mut gestes = Vec::new();
     if ailleurs {
-        let dossier = dossier.map(|d| crate::ecran::DossierDuRang { dit: d.phrase.clone(), ou: crate::ecran::OuEstLeDossier::Poste { chemin: d.chemin.clone() }, ouvrir: "Ranger le contrat signé…" });
+        let dossier = dossier.map(dossier_du_contrat);
         if caduc || fait {
-            gestes.extend(avenant(p, mois).map(|a| a.dite("Avenant…", RangDuGeste::principal_si(caduc)).expliquee("Modifier le contrat signé hors de PuppetPaie : ce qui change, en clair")));
+            gestes.extend(avenant(p, mois).map(|a| a.au_rang(RangDuGeste::principal_si(caduc)).expliquee("Modifier le contrat signé hors de PuppetPaie : ce qui change, en clair")));
         }
         return Pieces { vide, encart, dossier, gestes };
     }
@@ -3259,7 +3251,7 @@ fn pieces_du_contrat(p: &Vue, mois: Mois, s: &Signature, dossier: Option<&Contra
     }
     // Un avenant ne modifie qu'un contrat signe (code civil, art. 1193) ; un contrat parti pas signe se refait.
     if recu && !s.contrat_a_refaire {
-        gestes.extend(avenant(p, mois).map(|a| a.dite("Avenant…", RangDuGeste::principal_si(caduc)).expliquee("Modifier le contrat signé : l'ancien texte et le nouveau, article par article")));
+        gestes.extend(avenant(p, mois).map(|a| a.au_rang(RangDuGeste::principal_si(caduc)).expliquee("Modifier le contrat signé : l'ancien texte et le nouveau, article par article")));
     }
     if !fait || s.contrat_a_refaire {
         // Depuis le detail de l'engagement, seul son contrat se coche d'abord.
@@ -3270,11 +3262,15 @@ fn pieces_du_contrat(p: &Vue, mois: Mois, s: &Signature, dossier: Option<&Contra
     Pieces { vide, encart, dossier: None, gestes }
 }
 
-/// Le geste qui ouvre le dossier d'un contrat signe hors du logiciel (`signature::contrat_signe_dit`) : la fenetre l'ouvre
-/// et le cree ; la phrase dit ce qu'on y depose. Rien pour un autre contrat.
+/// LE DOSSIER D'UN CONTRAT SIGNE HORS DU LOGICIEL (`signature::contrat_signe_dit`, lu tel qu'il est) : ce qu'on y depose,
+/// son chemin, et ce qui l'ouvre ; la fenetre l'ouvre et le cree. Le carre l'ouvre d'un clic, sa boite le dit.
+fn dossier_du_contrat(d: &ContratSigneDit) -> crate::ecran::DossierDuRang {
+    crate::ecran::DossierDuRang { dit: d.phrase.clone(), ou: crate::ecran::OuEstLeDossier::Poste { chemin: d.chemin.clone() }, ouvrir: "Ranger le contrat signé…" }
+}
+
+/// Le geste d'un carre qui ouvre ce dossier ; rien pour un autre contrat.
 fn geste_du_dossier(dossier: Option<&ContratSigneDit>) -> Option<Geste> {
-    let d = dossier?;
-    Some(Geste::Dossier(GesteDuDossier { libelle: "Ranger le contrat signé…", chemin: d.chemin.clone(), phrase: d.phrase.clone() }))
+    dossier.map(|d| Geste::Dossier(dossier_du_contrat(d)))
 }
 
 /// « Un terme… » d'« un terme… ».

@@ -665,7 +665,7 @@ function peindreLeContrat(div) {
   if (p && p.a_completer) { cible.innerHTML = p.contrat_dit ? echapper(p.contrat_dit) : ""; return; }
   if (!p) { cible.innerHTML = ""; return; }
   cible.innerHTML = `<span${p.numero_contrat ? ` title="${echapper(ETAT.aides.numero_contrat)}"` : ""}>${echapper(p.contrat_dit)}</span>${
-    p.contrat.sans_paie ? ` · ${aideDe("sans_cachet")}` : ""}`;
+    p.contrat.sans_paie ? ` · ${echapper(ETAT.aides.sans_cachet)}` : ""}`;
 }
 
 /** Sous les cases : ce que l'aperçu dit du contrat, puis ce qui manque à l'engagement, ou son net, son brut et son coût,

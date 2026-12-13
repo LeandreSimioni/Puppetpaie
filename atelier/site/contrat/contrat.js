@@ -15,6 +15,8 @@
 // montrer). `api` se pose quand le moteur est prêt, avec le bouton.
 var CATALOGUE = {};
 var ETAT = null;
+// Les mots communs de la boîte (« Annuler », « Avancé ») : la route `mots-de-la-page` les dit, quand le moteur est prêt.
+var MOTS = null;
 var api = null;
 var dire = null;
 
@@ -86,7 +88,13 @@ var dire = null;
             return r.resultat;
           });
         };
-        $("signaler").classList.remove("cache");
+        api("mots-de-la-page").then(function (r) {
+          MOTS = r.mots;
+          $("signaler").classList.remove("cache");
+        }, function (e) {
+          $("refus").textContent = e.message;
+          $("refus").classList.remove("cache");
+        });
         calculer();
       } else if (m.quoi === "pose") {
         var f = poses.shift();

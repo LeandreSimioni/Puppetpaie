@@ -257,6 +257,7 @@ routes! {
         Basculer = "basculer",
         Routes = "routes",
         PlanDesRoutes = "plan-des-routes",
+        MotsDeLaPage = "mots-de-la-page",
     }
     atelier {
         HorlogeRattraper = "horloge-rattraper",
@@ -419,8 +420,8 @@ pub enum Ecran {
     /// va dans le groupe « Avancé » de sa barre).
     RenduAvance(Place),
     /// Le chemin simple : la lecture qui rend un ecran (`ecran::EcranEnBoite` : son titre, le mot qui la referme, l'ecran)
-    /// que la page ouvre en boite sur cette place, d'un geste qu'une autre route rend (`etapes::Action`, `en_boite`) ; la
-    /// page le pose avec le meme dessinateur (`ouvrirLEcranEnBoite`, `js/avance.js`), sans la nommer.
+    /// que la page ouvre en boite sur cette place, d'un geste qu'une autre route rend (`etapes::Action`) : la page lit
+    /// cet affichage dans le plan des routes et le pose avec le meme dessinateur (`ouvrirLEcranEnBoite`, `js/avance.js`), sans la nommer.
     Boite(Place),
     /// Le chemin simple : la page de cette place l'appelle (son ecran est dessine), par ce bouton (viser un montant
     /// sur la carte).
@@ -1011,7 +1012,32 @@ pub const ROUTES: &[Fiche] = &[
         ecran: Ecran::LectureAvancee,
         pendant_la_demande: PendantLaDemande::Servie,
     },
+    Fiche {
+        route: Route::MotsDeLaPage,
+        geste: "Dire les mots communs de la page : ses boutons, ses tiroirs, ses boîtes.",
+        charge: &crate::SansCharge::CHARGE,
+        exemple: r#"{}"#,
+        rend: "mots : chacun sous sa clé (« fiche_annuler » : Annuler, « avance » : Avancé…) ; la fenêtre les pose dans ses pages avec sa cale, une page du site les lit ici",
+        refus: &[FORME],
+        acte: Acte::Lit,
+        phrase: 0,
+        ecran: Ecran::Lecture,
+        pendant_la_demande: PendantLaDemande::Servie,
+    },
 ];
+
+/// LES MOTS COMMUNS DE LA PAGE (`mots-de-la-page`) : chacun sous sa cle.
+#[derive(serde::Serialize)]
+struct MotsDeLaPage {
+    phrase: socle::texte::Phrase,
+    mots: std::collections::BTreeMap<&'static str, &'static str>,
+}
+
+impl Dite for MotsDeLaPage {
+    fn phrase(&self) -> &socle::texte::Phrase {
+        &self.phrase
+    }
+}
 
 /// OU CHAQUE ROUTE SE VOIT, ET SON ACTE (`plan-des-routes`) : ce que la page lit en s'ouvrant pour poser ses portes. La
 /// charge d'une route, et le reste de sa fiche, se lisent quand un geste l'appelle (`routes` avec `noms`) : AGENTS,
@@ -1075,6 +1101,11 @@ pub fn route(route: Route, charge: &Charge) -> R<Rendu> {
                 .map(|f| RouteAuPlan { nom: f.nom(), acte: f.acte.mot_ecrit(), avance: f.ecran.avance(), ecran: f.ecran.place().map(Place::nom), affichage: f.ecran.mot(), bouton: f.ecran.bouton() })
                 .collect();
             en_json(LePlan { phrase: socle::phrase!("Routes : {}.", routes.len()), routes })
+        }
+        Route::MotsDeLaPage => {
+            let crate::SansCharge {} = charge.lire()?;
+            let mots = crate::ouverture::mots_de_la_page();
+            en_json(MotsDeLaPage { phrase: socle::phrase!("Mots de la page : {}.", mots.len()), mots })
         }
         autre => Err(super::enveloppe::route_inconnue(autre.nom())),
     }
@@ -1141,11 +1172,6 @@ pub const FICHES: [&[Fiche]; 45] = [
 ];
 
 /// LE CATALOGUE : toutes les routes, d'une compagnie et de l'installation, chacune une fois, dans l'ordre des modules.
-/// La route `route` rend-elle un ecran qui s'ouvre en boite (`Ecran::Boite`) ? Sa fiche le dit.
-pub(crate) fn s_ouvre_en_boite(route: Route) -> bool {
-    FICHES.iter().flat_map(|l| l.iter()).any(|f| f.route == route && matches!(f.ecran, Ecran::Boite(_)))
-}
-
 pub fn catalogue() -> Vec<Fiche> {
     FICHES.iter().flat_map(|l| l.iter().copied()).collect()
 }

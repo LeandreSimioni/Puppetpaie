@@ -442,7 +442,7 @@ fn jeton(local: &Path) -> R<socle::secret::Secret> {
     Ok(socle::secret::Secret::nouveau(j))
 }
 
-/// Un JSON pose dans la page, dans un `<script type="application/json">` : rien ne peut y fermer la balise.
+/// Un JSON posé dans un `<script>` de la page, en donnée ou en littéral JS : rien ne peut y fermer la balise.
 fn json_dans_la_page(v: &impl serde::Serialize) -> String {
     socle::ecriture::json_en_ligne(v).replace('<', "\\u003c").replace('>', "\\u003e").replace('&', "\\u0026")
 }

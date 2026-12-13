@@ -271,8 +271,9 @@ pub(crate) struct RangDeLEcran<C, V, X> {
     /// Ce que le rang ouvre a cote de l'ecran d'un clic sur lui (sa fiche) ; aucun : le clic ne l'ouvre pas.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) ouvre: Option<CeQueLeRangOuvre<C>>,
-    /// Les etapes que le rang propose sur son mois (`etapes::Action` : « Reprendre ce mois ») : elles se font dans
-    /// Engagements, sur ce mois.
+    /// Les etapes que le rang propose (`etapes::Action`) : sur son mois, « Reprendre ce mois », elles se font dans
+    /// Engagements ; dans une boite ouverte depuis le mois (les gestes d'un carre, ouvrir une piece), la page de la boite
+    /// les fait (`agir`, `ouvrirLEcranEnBoite`).
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub(crate) actions: Vec<crate::etapes::Action>,
 }

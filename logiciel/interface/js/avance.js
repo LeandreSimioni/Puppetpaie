@@ -2567,9 +2567,9 @@ function poserLEcranDessous(zone, lecture) {
   lire();
 }
 
-/** UN ÉCRAN QUI S'OUVRE EN BOÎTE (`en_boite` d'un geste : sa route rend son titre, le mot qui la referme et l'écran) : la
- *  boîte, l'écran posé dedans par le même dessinateur. Une étape d'un de ses rangs la referme et se fait sur le mois du
- *  geste (`ouvrirGeste`). */
+/** UN ÉCRAN QUI S'OUVRE EN BOÎTE (la fiche de sa route : `affichage` boite ; elle rend son titre, le mot qui la referme et
+ *  l'écran) : la boîte, l'écran posé dedans par le même dessinateur. Une étape d'un de ses rangs se fait sur le mois du
+ *  geste (`ouvrirGeste`) ; si sa route écrit (son `acte`), la boîte, restée ouverte, se relit. */
 async function ouvrirLEcranEnBoite(action) {
   let r;
   try { r = await api(action.route, action.charge); } catch (e) { dire(e, "erreur"); return; }
@@ -2582,7 +2582,10 @@ async function ouvrirLEcranEnBoite(action) {
     poserLEcranRendu(cible, x, relire);
   };
   const relire = async () => { try { poser(await api(action.route, action.charge)); } catch (e) { dire(e, "erreur"); } };
-  cible.agir = (a) => { fermerBoite(); ouvrirGeste(a, action.charge.mois); };
+  cible.agir = async (a) => {
+    await ouvrirGeste(a, action.charge.mois);
+    if (cible.isConnected && CATALOGUE[a.route].acte !== "lit") relire();
+  };
   boite.querySelector("[data-fermer]").onclick = () => fermerBoite();
   poser(r);
 }

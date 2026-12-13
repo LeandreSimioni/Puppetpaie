@@ -522,7 +522,6 @@ function suiviRepris(suivi) { REFUS_DES_SUIVIS.delete(suivi); }
  * aussi. */
 
 /* L'aide d'une case, telle que le moteur la dit (`aides` de la route `etat`), échappée pour un attribut. */
-const aideDe = (k) => echapper(ETAT.aides[k]);
 
 /* UN AVIS DE LA PAIE que le moteur rend (`AvisVu` : `texte`, et `lire` à part) : la phrase, puis ses textes à lire
  * (`textesALire`, `js/montrer.js`). */

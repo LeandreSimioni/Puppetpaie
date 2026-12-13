@@ -2576,7 +2576,7 @@ fn piece(racine: &Path, quoi: String, quand: InstantOuJour, mois: Option<Mois>, 
     Ok(PiecePartie { quoi, quand, quand_dit: quand.dit(), ouvrir, absente })
 }
 
-/// Le titre de la boite quand le mois ne montre pas l'engagement.
+/// Le titre de la boite quand le mois ne montre pas l'engagement, ou qu'il manque de quoi calculer son etat.
 const PIECES_PARTIES: &str = "Pièces parties";
 
 /// `pieces-parties` : les FICHIERS partis pour le contrat n° `numero` -- la DPAE deposee, le contrat envoye a la

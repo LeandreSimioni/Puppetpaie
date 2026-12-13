@@ -24,9 +24,10 @@
  *  `sur` : le rappel dont vient le geste (la fin de contrat à compléter : sa `fin`). */
 function ouvrirGeste(action, mois, sur) {
   if (!action) return;
-  if (action.chemin) return ouvrirEtDire(action.chemin, action.phrase, true);
-  // Un écran qui s'ouvre en boîte : sa route le dit (`en_boite`), la page le pose.
-  if (action.en_boite) return ouvrirLEcranEnBoite(action);
+  // Le dossier d'un contrat signé ailleurs (`DossierDuRang`) : il s'ouvre, et ce qu'on y dépose se dit.
+  if (action.chemin) return ouvrirEtDire(action.chemin, action.dit, true);
+  // Un écran qui s'ouvre en boîte : la fiche de sa route le dit (`affichage`), la page le pose.
+  if (CATALOGUE[action.route].affichage === "boite") return ouvrirLEcranEnBoite(action);
   const c = action.charge;
   const m = c.mois || mois;
   switch (action.route) {

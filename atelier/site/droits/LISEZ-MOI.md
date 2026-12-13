@@ -127,7 +127,7 @@ recharger la page reprend ce qui est saisi et déposé, fermer l'onglet efface t
   `boites.js`, `dates.js`, `calendrier.js`, `avance.js`), son style (`filet.css`) et son outil de capture
   (`html2canvas.min.js`). Aucune copie dans Git : le déploiement les prend dans `demo.tar.gz` (l'installation que le
   moteur déballe, donc de la même publication que lui) et les pose sous `droits/logiciel/` (la liste ci-dessous). La
-  page donne à la boîte ce que l'accueil lui donne : `CATALOGUE` (vide), `ETAT` (`null`), `api` (la route, par le
+  page donne à la boîte ce que l'accueil lui donne : `CATALOGUE` (vide), `ETAT` (`null`), `MOTS` (les mots communs, que la route `mots-de-la-page` rend), `api` (la route, par le
   port du worker), `dire` (l'avis de la page), le voile et la boîte (`#voile`, `#boite`) et leur style. Les routes
   (`signalements`, `signalement-apercu`, `signalement-envoyer`) sont servies sans compagnie ; dans l'onglet, le
   message part sur place, et la boîte ne promet ni réponse ni renvoi (le paquet soudé : `routes::filet`,
