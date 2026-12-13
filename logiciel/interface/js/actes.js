@@ -179,7 +179,7 @@ async function rafraichirActions() {
  *  autrement, se dit en tête. */
 function recapitulatifDsn(r) {
   if (!r) return "";
-  if (r.erreur) return `<div class="encart attention"><b>Récapitulatif illisible</b>
+  if (r.erreur) return `<div class="encart attention"><b>${echapper(r.titre)}</b>
     ${echapper(r.erreur)}</div>`;
   // Un nombre du fichier, à la française ; une correction le signe d'un vrai
   // moins (« −184 h » : ce qui s'ajoute à ce qui a déjà été déclaré).
@@ -203,10 +203,15 @@ function recapitulatifDsn(r) {
     ${r.absents.length ? `<ul class="absents">${r.absents.map((x) =>
       `<li>${pastilleDeLEtat(x.pastille)} ${echapper(x.dit)}</li>`).join("")}</ul>` : ""}
     <table class="recap-dsn">
-      <tr><th>Salarié</th><th>Contrat</th><th>Dates</th><th>Emploi</th>
-        <th class="num">Activité</th><th class="num">Brut</th><th>Fin</th></tr>
+      <tr>${enTetes(r.colonnes, "num")}</tr>
       ${lignes}
     </table>`;
+}
+
+/** Les en-têtes d'un tableau que la route décrit (`colonnes`, ses `ColonneRendue`) ; `droite` : la classe d'une colonne
+ *  de nombres dans ce tableau. */
+function enTetes(colonnes, droite) {
+  return colonnes.map((c) => `<th${c.a_droite ? ` class="${droite}"` : ""}>${echapper(c.libelle)}</th>`).join("");
 }
 
 function corpsDsn(a) {
@@ -220,7 +225,7 @@ function corpsDsn(a) {
       ${a.ordres_erreur ? `<p><b>${echapper(a.ordres_erreur)}</b></p>` : ""}
       ${v.length
         ? `<table class="ordres">
-             <tr><th>À qui</th><th>Pour quoi</th><th class="nombre">Montant</th><th>Prélevé</th></tr>
+             <tr>${enTetes(a.ordres_colonnes, "nombre")}</tr>
              ${v.map((x) => `<tr>
                <td><b>${echapper(x.organisme)}</b></td>
                <td>${echapper(x.objet)}</td>
@@ -239,19 +244,7 @@ function corpsDsn(a) {
 function corpsDpae(a) {
   return `
     <p class="discret">${echapper(a.description)}</p>
-    <table>
-      <tr><th>Salarié</th><th>Contrat</th><th>Du</th><th>Au</th>
-        <th>Trace d'envoi</th></tr>
-      ${a.embauches.map((x) => `
-        <tr>
-          <td>${echapper(x.nom)}</td>
-          <td>${x.type_contrat ? echapper(x.type_contrat) : ""}</td>
-          <td>${echapper(jjmmaaaa(x.contrat.du))}</td>
-          <td>${x.contrat.au ? echapper(jjmmaaaa(x.contrat.au))
-                      : `<span class="discret">sans terme</span>`}</td>
-          <td>${pastilleDeLEtat(x.pastille)}</td>
-        </tr>`).join("")}
-    </table>`;
+    ${dessinerUnTableau(a.tableau)}`;
 }
 
 /** LA DÉCLARATION SE DÉSIGNE, ELLE NE SE NOMME PAS PAR SON FICHIER : `charge`
@@ -720,12 +713,12 @@ async function boiteAvenant(mois, salarie, debut, numero) {
         <p>${echapper(m.phrase)}</p>
       </div>` : `<div class="modif-avenant">
         <b>${echapper(m.titre_dit)}</b>
-        <div class="discret">Avant</div>${cite(m.avant)}
-        <div class="discret">Désormais</div>${cite(m.apres)}
+        <div class="discret">${echapper(a.avant)}</div>${cite(m.avant)}
+        <div class="discret">${echapper(a.desormais)}</div>${cite(m.apres)}
       </div>`).join("")}` : ""}
     ${a.cases.length ? `<div id="av-cases">${grilleDesCases(a.cases.map(caseDeRoute).join(""), "", false)}</div>` : ""}
     ${a.contrat_signe ? `<div class="encart info">${echapper(a.contrat_signe.phrase)}
-      <button class="lien" id="av-dossier">Ouvrir son dossier</button></div>` : ""}
+      <button class="lien" id="av-dossier">${echapper(a.ouvrir_le_dossier)}</button></div>` : ""}
     <p class="discret">${[a.voir ? `<button class="lien" id="av-voir">${echapper(a.voir.libelle)}</button>` : "", a.parti ? `<button class="lien" id="av-pieces">${echapper(a.parti.libelle)}</button>` : ""].filter(Boolean).join(" · ")}</p>
     <div class="actions" id="av-envois">
       <button class="secondaire" onclick="fermerBoite()">Fermer</button>

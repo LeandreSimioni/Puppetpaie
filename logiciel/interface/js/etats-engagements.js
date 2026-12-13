@@ -341,8 +341,8 @@ async function boiteDpae(mois) {
         const e = l.etats.dpae;
         const c = l.dpae_choix;
         const etat = `<br>${pastilleDeLEtat({ couleur: c.couleur, mots: c.phrase })}`;
-        // Ce qui ne se coche pas n'a pas de case ; grisé, sauf ce qui est parti (il s'ouvre).
-        return `<label class="choix ${c.cochable || c.parti ? "" : "grise"}">
+        // Ce qui ne se coche pas n'a pas de case ; la route dit ce qui se grise.
+        return `<label class="choix ${c.grisee ? "grise" : ""}">
           ${c.cochable ? `<input type="checkbox" class="d-qui" data-i="${i}" ${c.cochee ? "checked" : ""}>` : ""}
           <span><b>${echapper(l.nom)}</b> — ${echapper(l.embauche_dit)}${l.numero_dit
               ? ` <span class="discret">(${echapper(l.numero_dit)})</span>` : ""}

@@ -286,6 +286,15 @@ fn recapitulatif_dsn(ctx: &Contexte, compagnie: &engagement::variables::Variable
         "Aucune paie validée ce mois-ci : le fichier ne se compare à rien.".to_string()
     };
     Ok(RecapDsn {
+        colonnes: vec![
+            socle::ecran::ColonneRendue::de_texte("Salarié"),
+            socle::ecran::ColonneRendue::de_texte("Contrat"),
+            socle::ecran::ColonneRendue::de_texte("Dates"),
+            socle::ecran::ColonneRendue::de_texte("Emploi"),
+            socle::ecran::ColonneRendue::de_nombres("Activité"),
+            socle::ecran::ColonneRendue::de_nombres("Brut"),
+            socle::ecran::ColonneRendue::de_texte("Fin"),
+        ],
         salaries,
         absents,
         titre,
@@ -303,6 +312,8 @@ fn recapitulatif_dsn(ctx: &Contexte, compagnie: &engagement::variables::Variable
 /// contrats de la paie absents du fichier, le titre et la phrase de l'encart, sa couleur.
 #[derive(Debug, Serialize)]
 pub(crate) struct RecapDsn {
+    /// Les colonnes de son tableau, un contrat par rangee.
+    colonnes: Vec<socle::ecran::ColonneRendue>,
     salaries: Vec<SalarieDuFichier>,
     absents: Vec<AbsentDuFichier>,
     titre: String,
@@ -317,7 +328,7 @@ pub(crate) struct RecapDsn {
 #[serde(untagged)]
 pub(crate) enum Recapitulatif {
     Lu(RecapDsn),
-    Illisible { erreur: String },
+    Illisible { titre: &'static str, erreur: String },
 }
 
 /// Un salarie du fichier : son identite, ses contrats, ses versements.
@@ -418,6 +429,8 @@ pub(crate) struct ApercuDsn {
     pub(crate) pas_bareme: usize,
     pub(crate) ordres_phrase: &'static str,
     pub(crate) ordres_titre: String,
+    /// Les colonnes du tableau des ordres, un ordre par rangee.
+    pub(crate) ordres_colonnes: Vec<socle::ecran::ColonneRendue>,
     pub(crate) ordres: Vec<declarations::ordres_paiement::OrdreEnClair>,
     pub(crate) ordres_erreur: Option<&'static str>,
     pub(crate) couleur_ordres: &'static str,
@@ -471,7 +484,7 @@ pub(crate) fn apercu_depot_dsn(ctx: &Contexte, compagnie: &engagement::variables
     } else {
         Some(match recapitulatif_dsn(ctx, compagnie, &a, mois, nic) {
             Ok(v) => Recapitulatif::Lu(v),
-            Err(e) => Recapitulatif::Illisible { erreur: e.phrase },
+            Err(e) => Recapitulatif::Illisible { titre: "Récapitulatif illisible", erreur: e.phrase },
         })
     };
     let repetition = etats::repetition(&lignes, documents::Acte::Dsn, &empreinte, &nom);
@@ -510,6 +523,12 @@ pub(crate) fn apercu_depot_dsn(ctx: &Contexte, compagnie: &engagement::variables
         // Ce que la boite dit sous les ordres.
         ordres_phrase: if ordres.is_empty() { "Aucun ordre de télépaiement dans ce fichier." } else { "Chaque organisme prélèvera ce montant sur le compte de la compagnie ; la date se lit dans la DSN ou dans le texte qui la fixe (au survol)." },
         ordres_titre: format!("Ordres de télépaiement ({})", ordres.len()),
+        ordres_colonnes: vec![
+            socle::ecran::ColonneRendue::de_texte("À qui"),
+            socle::ecran::ColonneRendue::de_texte("Pour quoi"),
+            socle::ecran::ColonneRendue::de_nombres("Montant"),
+            socle::ecran::ColonneRendue::de_texte("Prélevé"),
+        ],
         ordres,
         ordres_erreur,
         // Un depot reel les declenche tous : a regarder (orange) ; joues, rien ne part (une information).

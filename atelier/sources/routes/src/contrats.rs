@@ -125,7 +125,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Montrer l'avenant d'un contrat : ce qui change, par article ou en clair.",
         charge: &ChargeAvenant::CHARGE,
         exemple: r#"{"salarie":"FULLER","debut":"2026-11-27","numero":"FU1.26.01"}"#,
-        rend: "parti (le geste qui ouvre ce qui est parti pour le contrat : pieces-parties ; aucun sans numéro) ; voir (le geste papier-apercu, route, charge et libellé, qui rend le PDF de l'avenant tel qu'il partirait, à sa date d'effet proposée ; aucun quand rien ne change) ; le contrat (contrat, date_contrat, signe ; ailleurs : signé hors du logiciel, et contrat_signe : chemin du dossier de son PDF, deposes, phrase), numero de l'avenant, effet, modifications (numero et article, avant, apres ; phrase en clair sans numero), avenants (et la phrase de chacun), destinataire, titre (le contrat comme l'avenant le nomme), situation, encarts ; les envois ouverts, gestes, chacun un geste (route demander-signature, charge, libellé, rang, cases, demande du mot de passe) : le principal par son rang (envoyer l'avenant, sa case avenants : l'avenant et sa date d'effet, proposée d'abord), aucun quand rien ne change, sans boîte courriel ou sans signature de l'employeur posée (un encart le dit) ; cases (celle de l'envoi de l'avenant, des rangées : chacune sa date d'effet)",
+        rend: "parti (le geste qui ouvre ce qui est parti pour le contrat : pieces-parties ; aucun sans numéro) ; avant et desormais (ce qui nomme l'ancien texte et le nouveau), ouvrir_le_dossier ; voir (le geste papier-apercu, route, charge et libellé, qui rend le PDF de l'avenant tel qu'il partirait, à sa date d'effet proposée ; aucun quand rien ne change) ; le contrat (contrat, date_contrat, signe ; ailleurs : signé hors du logiciel, et contrat_signe : chemin du dossier de son PDF, deposes, phrase), numero de l'avenant, effet, modifications (numero et article, avant, apres ; phrase en clair sans numero), avenants (et la phrase de chacun), destinataire, titre (le contrat comme l'avenant le nomme), situation, encarts ; les envois ouverts, gestes, chacun un geste (route demander-signature, charge, libellé, rang, cases, demande du mot de passe) : le principal par son rang (envoyer l'avenant, sa case avenants : l'avenant et sa date d'effet, proposée d'abord), aucun quand rien ne change, sans boîte courriel ou sans signature de l'employeur posée (un encart le dit) ; cases (celle de l'envoi de l'avenant, des rangées : chacune sa date d'effet)",
         refus: &[Refus { classe: Classe::Refuse, corriger: "le salarié, le début et le numéro d'un contrat signé, ici ou hors du logiciel (un contrat parti pas signé se refait)" }, MANQUE, ILLISIBLE, CASE_EXIGEE],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
@@ -944,6 +944,11 @@ pub(crate) struct ApercuAvenant {
     /// Ce qui est parti pour le contrat (`pieces-parties`, la boite de son carre) ; aucun : le contrat n'a pas de numero.
     #[serde(skip_serializing_if = "Option::is_none")]
     parti: Option<crate::etapes::Action>,
+    /// Ce qui nomme l'ancien texte et le nouveau d'une modification par article, et ce qui ouvre le dossier d'un contrat
+    /// signe hors du logiciel.
+    avant: &'static str,
+    desormais: &'static str,
+    ouvrir_le_dossier: &'static str,
     /// L'avenant tel qu'il partirait, a sa date d'effet proposee (`papier-apercu`) ; aucun quand rien ne change.
     #[serde(skip_serializing_if = "Option::is_none")]
     voir: Option<GesteDuVoir>,
@@ -2274,6 +2279,9 @@ impl AvenantLu {
         ApercuAvenant {
             phrase,
             parti,
+            avant: "Avant",
+            desormais: "Désormais",
+            ouvrir_le_dossier: "Ouvrir son dossier",
             voir,
             salarie: self.salarie,
             bornes: self.bornes,

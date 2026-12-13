@@ -1718,6 +1718,8 @@ struct GesteDePiece {
 struct Choix {
     cochable: bool,
     cochee: bool,
+    /// Grisee dans la boite : elle ne se coche pas, et rien n'en est parti a ouvrir.
+    grisee: bool,
     etat: EtatCase,
     couleur: &'static str,
     phrase: String,
@@ -1743,6 +1745,7 @@ impl Choix {
                 couleur: EtatCase::EnAttente.couleur(),
                 phrase: crate::envois_en_fond::phrase_en_cours(&quoi),
                 part: None,
+                grisee: self.parti.is_none(),
                 parti: self.parti.clone(),
             },
             None => self.clone(),
@@ -3274,7 +3277,7 @@ fn choix_dpae(p: &Vue, mois: Mois) -> R<Choix> {
             (true, Some(salarie), Some(numero)) => Some(EmbaucheDesignee { salarie, numero }),
             (true, _, _) => return Err(erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : une embauche à cocher n'a pas sa fiche ou son contrat.")),
         };
-        Ok(Choix { cochable, cochee, etat, couleur: etat.couleur(), phrase, part, parti: parti.clone() })
+        Ok(Choix { cochable, cochee, grisee: !cochable && parti.is_none(), etat, couleur: etat.couleur(), phrase, part, parti: parti.clone() })
     };
     // Il lui manque un fait : sa DPAE attend qu'il soit complet.
     if let Some(manque) = &p.a_completer {

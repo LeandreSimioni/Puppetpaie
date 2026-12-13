@@ -60,7 +60,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Écrire ou reprendre la DSN ou la DPAE du mois ; dire ce qu'elle déclare.",
         charge: &Designation::CHARGE,
         exemple: DPAE_DE_L_EXEMPLE,
-        rend: "ce qu'elle déclare (description, embauches, ou salariés, recapitulatif avec son titre et sa phrase, ordres et ordres_phrase), deja_depose, repetition (où en est son test, titre et phrase de l'encart), encarts (titre, phrase, couleur), phrase, avertissements, informations, demande (du mot de passe, avant le dépôt réel) ; les dépôts ouverts maintenant, gestes, chacun un geste de deposer (route, charge, libellé, rang, cases, phrases, demande du mot de passe), le principal par son rang (le test, ou le réel une fois le test conforme), sans_test (le réel sans test, avec son motif), et reel_ferme (pourquoi le réel n'est pas ouvert)",
+        rend: "ce qu'elle déclare (description, tableau : les embauches d'une DPAE, chacune sa trace d'envoi en pastille ; ou salariés, recapitulatif avec ses colonnes, son titre et sa phrase, ou son titre et son erreur s'il ne se lit pas, ordres avec ordres_colonnes et ordres_phrase), deja_depose, repetition (où en est son test, titre et phrase de l'encart), encarts (titre, phrase, couleur), phrase, avertissements, informations, demande (du mot de passe, avant le dépôt réel) ; les dépôts ouverts maintenant, gestes, chacun un geste de deposer (route, charge, libellé, rang, cases, phrases, demande du mot de passe), le principal par son rang (le test, ou le réel une fois le test conforme), sans_test (le réel sans test, avec son motif), et reel_ferme (pourquoi le réel n'est pas ouvert)",
         refus: &[ILLISIBLE_FICHIER, MANQUE, OPERATION, CASE_EXIGEE],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
@@ -1260,7 +1260,10 @@ pub(crate) struct ApercuDpae {
     pub(crate) mode: Option<Mode>,
     pub(crate) indicateur: String,
     pub(crate) mois: Option<Mois>,
+    #[serde(skip)]
     pub(crate) embauches: Vec<EmbaucheDuFichier>,
+    /// Ses embauches telles que la boite les montre : une rangee chacune, et sa trace d'envoi en pastille.
+    pub(crate) tableau: socle::ecran::TableauRendu,
     pub(crate) deja_depose: Option<Ligne>,
     pub(crate) repetition: Repetition,
 }
@@ -1364,6 +1367,7 @@ pub(crate) fn apercu_depot_dpae(ctx: &Contexte, fichier: &Path) -> R<ApercuDpae>
     let mut repetition = etats::repetition(&lignes_journal, Quoi::Dpae.acte(), &empreinte, &nom_fichier);
     pastilles_du_test(&mut repetition);
     let octets = socle::grandeurs::Octets::de(&contenu);
+    let tableau = tableau_des_embauches(&lignes);
     Ok(ApercuDpae {
         description: format!("{} — {} enregistrement{}, {}, indicateur {}.", nom_fichier, enrs.len(), if enrs.len() > 1 { "s" } else { "" }, octets, envois::depot::indicateur(&contenu)),
         fichier: PathBuf::from(chemin),
@@ -1374,9 +1378,47 @@ pub(crate) fn apercu_depot_dpae(ctx: &Contexte, fichier: &Path) -> R<ApercuDpae>
         indicateur: envois::depot::indicateur(&contenu),
         mois,
         embauches: lignes,
+        tableau,
         deja_depose,
         repetition,
     })
+}
+
+/// LES EMBAUCHES DU FICHIER EN TABLEAU (`ApercuDpae::tableau`) : le salarie, la nature de son contrat, ses bornes (un
+/// contrat sans terme le dit), et sa trace d'envoi en pastille.
+fn tableau_des_embauches(embauches: &[EmbaucheDuFichier]) -> socle::ecran::TableauRendu {
+    use socle::ecran::{ColonneRendue, RangeeRendue, SorteDeRangee};
+    let rangees = embauches
+        .iter()
+        .map(|e| RangeeRendue {
+            couleur: Some(e.pastille.couleur),
+            ..RangeeRendue::de(
+                SorteDeRangee::Ligne,
+                vec![
+                    Some(e.nom.clone()),
+                    e.type_contrat.clone(),
+                    Some(e.contrat.debut().jj_mm_aaaa()),
+                    Some(match e.contrat.fin() {
+                        Some(f) => f.jj_mm_aaaa(),
+                        None => "sans terme".to_string(),
+                    }),
+                    Some(e.pastille.mots.clone()),
+                ],
+            )
+        })
+        .collect();
+    socle::ecran::TableauRendu {
+        titre: None,
+        colonnes: vec![
+            ColonneRendue::de_texte("Salarié"),
+            ColonneRendue::de_texte("Contrat"),
+            ColonneRendue::de_texte("Du"),
+            ColonneRendue::de_texte("Au"),
+            ColonneRendue::de_l_etat("Trace d'envoi"),
+        ],
+        rangees,
+        saisie: None,
+    }
 }
 
 /// `depot-apercu` : la declaration designee, ecrite ou reprise (`designee`), et ce qu'elle declare, avec ce que son
