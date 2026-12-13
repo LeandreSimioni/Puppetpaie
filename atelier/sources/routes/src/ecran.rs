@@ -109,6 +109,16 @@ pub(crate) struct EcranRendu<C, K = CaseDeFiche, V = SansCharge, X = SansCharge>
     pub(crate) enregistrer: Option<EnregistrerLEcran<C>>,
 }
 
+/// UN ECRAN QUI S'OUVRE EN BOITE (`catalogue::Ecran::Boite` : les pieces d'un carre) : son titre, le mot qui la referme, et
+/// l'ecran, que la page pose dans la boite avec le meme dessinateur (`ouvrirLEcranEnBoite`, `js/avance.js`).
+#[derive(Debug, Serialize)]
+pub(crate) struct EcranEnBoite<E> {
+    pub(crate) titre: String,
+    pub(crate) fermer: &'static str,
+    #[serde(flatten)]
+    pub(crate) ecran: E,
+}
+
 /// CE QU'UN ECRAN OUVRE A COTE DE LUI, sans rien ecrire (la fiche d'un salarie, que la page pose sous la liste ; une
 /// fiche neuve) : ce qui le dit, et la lecture qui le rend (sa route et sa charge). La page de cette place le pose ou elle
 /// le montre (`quandOuvre`) ; en ligne de commande, on appelle la route avec la charge.

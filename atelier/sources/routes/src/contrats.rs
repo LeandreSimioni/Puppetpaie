@@ -113,12 +113,12 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Lister ce qui est parti pour un contrat : DPAE, contrat envoyé, signé, preuve.",
         charge: &ChargePieces::CHARGE,
         exemple: r#"{"mois":"2026-11","salarie":"FULLER","numero":"FU1.26.01","acte":"contrat-signature"}"#,
-        rend: "la boîte du carré de l'acte : phrase (chaque pièce partie et son jour), titre ; quand le mois montre l'engagement, dit (son spectacle ou la nature de son contrat, sa période), etat (la phrase du carré), vide (quand rien n'est parti), encart (un contrat qui n'est plus le bon), gestes (chacun son libellé, son survol, ce qu'il ouvre et son rang) ; quand il manque de quoi calculer l'état du mois, etat dit ce qui manque et les pièces se montrent quand même ; pieces : les fichiers partis, lus au journal, chacun quoi, quand_dit, et ouvrir (le geste qui l'ouvre) ou absente ; fermer",
+        rend: "la boîte du carré de l'acte, un écran qui s'ouvre en boîte : phrase (chaque pièce partie et son jour), titre, fermer ; encarts (un contrat qui n'est plus le bon) ; rangs : d'abord celui du carré, quand le mois montre l'engagement (dit : son spectacle ou la nature de son contrat, sa période, et, quand rien n'est parti, ce qui se dit sans pièce ; etat : la phrase du carré ; dossiers : celui d'un contrat signé ailleurs, ce qu'on y dépose et ce qui l'ouvre ; actions : ses gestes, chacun son libellé, son survol (titre), sa route, sa charge et son rang), ou, quand il manque de quoi calculer l'état du mois, son etat dit ce qui manque et les pièces se montrent quand même ; puis un rang par fichier parti, lu au journal : titre (ce qu'il est), dit (quand, et absente : la phrase d'un fichier qui n'est plus là), actions (Ouvrir, le geste qui l'ouvre)",
         refus: &[MANQUE],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
         phrase: 0,
-        ecran: ECRAN,
+        ecran: Ecran::Boite(Place::Paie),
     },
     Fiche {
         route: Route::AvenantApercu,
@@ -998,42 +998,36 @@ pub(crate) type GesteDeLAvenant = crate::imprevus::GesteDeRoute<ChargeSignature,
 const ENVOYER_L_AVENANT: crate::catalogue::Affiche = crate::catalogue::Affiche::new("Envoyer l'avenant");
 const L_AVENANT: crate::catalogue::Affiche = crate::catalogue::Affiche::new("L'avenant");
 
-/// Une piece partie pour un contrat : ce qu'elle est, quand, le mois et le fichier ou elle se range ; le geste qui
-/// l'ouvre (`piece-partie`) quand son fichier est la, et sinon la phrase qui le dit (`absente`).
-#[derive(Debug, Serialize)]
+/// Une piece partie pour un contrat : ce qu'elle est, quand ; le geste qui l'ouvre (`piece-partie`) quand son fichier
+/// est la, et sinon la phrase qui le dit (`absente`). Elle se montre en rang de la boite (`en_rang`).
 struct PiecePartie {
     quoi: String,
     quand: InstantOuJour,
     quand_dit: String,
-    mois: Option<Mois>,
-    fichier: NomDeFichier,
-    #[serde(skip_serializing_if = "Option::is_none")]
     ouvrir: Option<crate::etapes::Action>,
-    #[serde(skip_serializing_if = "Option::is_none")]
     absente: Option<&'static str>,
 }
 
-/// CE QUE REND `pieces-parties` : la boite d'un carre, telle qu'elle se montre. Son titre ; ce que le carre en dit
-/// quand le mois montre l'engagement (`CarreDeLaBoite`, `etapes::BoiteDUnCarre` : ce qu'il est, l'etat du carre, la phrase d'une boite sans
-/// piece, l'encart d'un contrat qui n'est plus le bon, ses gestes) ; les pieces parties pour cet acte ; le bouton qui la
-/// ferme.
+impl PiecePartie {
+    /// Son rang dans la boite : ce qu'elle est, quand, la phrase d'un fichier qui n'y est plus, et le geste qui l'ouvre.
+    fn en_rang(self) -> RangDeLaBoite {
+        let dit = std::iter::once(self.quand_dit).chain(self.absente.map(String::from)).collect();
+        crate::ecran::RangDeLEcran { actions: self.ouvrir.into_iter().collect(), ..crate::ecran::RangDeLEcran::dit(self.quoi, dit) }
+    }
+}
+
+type RangDeLaBoite = crate::ecran::RangDeLEcran<crate::SansCharge, crate::SansCharge, crate::SansCharge>;
+
+/// CE QUE REND `pieces-parties` : la boite d'un carre, un ecran qui s'ouvre en boite (`ecran::EcranEnBoite`). Sa phrase
+/// (chaque piece partie et son jour) ; son titre ; l'encart d'un contrat qui n'est plus le bon ; le rang du carre, quand le
+/// mois montre l'engagement (`etapes::BoiteDUnCarre` : ce qu'il est, son etat, la phrase d'une boite sans piece, le dossier
+/// d'un contrat signe ailleurs, ses gestes), ou ce qui manque pour calculer son etat (regarder les pieces n'est jamais
+/// refuse) ; un rang par piece partie pour cet acte ; le mot qui la referme.
 #[derive(Debug, Serialize)]
 struct PiecesParties {
     phrase: Phrase,
-    titre: String,
     #[serde(flatten)]
-    carre: Option<CarreDeLaBoite>,
-    pieces: Vec<PiecePartie>,
-    fermer: &'static str,
-}
-
-/// Ce que le carre dit dans sa boite : sa boite, quand l'etat du mois montre l'engagement ; ce qui manque pour calculer
-/// cet etat, a la place de sa phrase (regarder les pieces n'est jamais refuse).
-#[derive(Debug, Serialize)]
-#[serde(untagged)]
-enum CarreDeLaBoite {
-    Vu(crate::etapes::BoiteDUnCarre),
-    NonCalcule { etat: String },
+    boite: crate::ecran::EcranEnBoite<crate::ecran::EcranRendu<crate::SansCharge>>,
 }
 
 // ------------------------------------------------------------------ versions-du-contrat et revenir-a-la-version
@@ -2579,8 +2573,11 @@ fn piece(racine: &Path, quoi: String, quand: InstantOuJour, mois: Option<Mois>, 
         Some(_) => None,
         None => Some(crate::ouverture::aide("piece_absente")?),
     };
-    Ok(PiecePartie { quoi, quand, quand_dit: quand.dit(), mois, fichier: fichier.clone(), ouvrir, absente })
+    Ok(PiecePartie { quoi, quand, quand_dit: quand.dit(), ouvrir, absente })
 }
+
+/// Le titre de la boite quand le mois ne montre pas l'engagement.
+const PIECES_PARTIES: &str = "Pièces parties";
 
 /// `pieces-parties` : les FICHIERS partis pour le contrat n° `numero` -- la DPAE deposee, le contrat envoye a la
 /// signature, le contrat revenu signe et la preuve de la signature. Lu au journal ; rien ne part. La phrase dit chaque
@@ -2657,16 +2654,24 @@ fn pieces_parties(ctx: &Contexte, c: ChargePieces) -> R<PiecesParties> {
     // d'autre. S'il manque de quoi la calculer, ce qui manque se dit a la place de l'etat : les pieces parties se montrent
     // quand meme. Une panne n'est pas un manque : elle remonte.
     let compagnie = variables_de_la_compagnie(&ctx.lu);
-    let carre = match Moteur::nouveau(ctx, &compagnie).ligne_d_un_engagement(c.mois, &numero, le_salarie.as_ref()) {
-        Ok(ligne) => ligne
-            .and_then(|l| crate::etapes::boite_du_carre(&l, &crate::envois_en_fond::EnvoisDuMois::de(&ctx.racine, c.mois), c.acte))
-            .map(|b| CarreDeLaBoite::Vu(if pieces.is_empty() { b } else { b.avec_des_pieces() })),
-        Err(e) if e.dit_un_manque() => Some(CarreDeLaBoite::NonCalcule { etat: e.phrase }),
+    let mut ecran = crate::ecran::EcranRendu::vide();
+    let titre = match Moteur::nouveau(ctx, &compagnie).ligne_d_un_engagement(c.mois, &numero, le_salarie.as_ref()) {
+        Ok(ligne) => match ligne.and_then(|l| crate::etapes::boite_du_carre(&l, &crate::envois_en_fond::EnvoisDuMois::de(&ctx.racine, c.mois), c.acte)) {
+            Some(b) => {
+                let titre = b.titre.clone();
+                let (encart, rang) = b.en_ecran(!pieces.is_empty());
+                ecran.encarts.extend(encart);
+                ecran.rangs.push(rang);
+                titre
+            }
+            None => PIECES_PARTIES.to_string(),
+        },
+        Err(e) if e.dit_un_manque() => {
+            ecran.rangs.push(RangDeLaBoite { etat: Some(e.phrase), ..crate::ecran::RangDeLEcran::dit(String::new(), Vec::new()) });
+            PIECES_PARTIES.to_string()
+        }
         Err(e) => return Err(e),
     };
-    let titre = match &carre {
-        Some(CarreDeLaBoite::Vu(b)) => b.titre.clone(),
-        Some(CarreDeLaBoite::NonCalcule { .. }) | None => "Pièces parties".to_string(),
-    };
-    Ok(PiecesParties { phrase, titre, carre, pieces, fermer: crate::FERMER })
+    ecran.rangs.extend(pieces.into_iter().map(PiecePartie::en_rang));
+    Ok(PiecesParties { phrase, boite: crate::ecran::EcranEnBoite { titre, fermer: crate::FERMER, ecran } })
 }

@@ -2567,6 +2567,26 @@ function poserLEcranDessous(zone, lecture) {
   lire();
 }
 
+/** UN ÉCRAN QUI S'OUVRE EN BOÎTE (`en_boite` d'un geste : sa route rend son titre, le mot qui la referme et l'écran) : la
+ *  boîte, l'écran posé dedans par le même dessinateur. Une étape d'un de ses rangs la referme et se fait sur le mois du
+ *  geste (`ouvrirGeste`). */
+async function ouvrirLEcranEnBoite(action) {
+  let r;
+  try { r = await api(action.route, action.charge); } catch (e) { dire(e, "erreur"); return; }
+  ouvrirBoite(`<h3 data-titre></h3><div data-ecran></div><div class="actions"><button class="secondaire" data-fermer></button></div>`);
+  const boite = document.getElementById("boite");
+  const cible = boite.querySelector("[data-ecran]");
+  const poser = (x) => {
+    boite.querySelector("[data-titre]").textContent = x.titre;
+    boite.querySelector("[data-fermer]").textContent = x.fermer;
+    poserLEcranRendu(cible, x, relire);
+  };
+  const relire = async () => { try { poser(await api(action.route, action.charge)); } catch (e) { dire(e, "erreur"); } };
+  cible.agir = (a) => { fermerBoite(); ouvrirGeste(a, action.charge.mois); };
+  boite.querySelector("[data-fermer]").onclick = () => fermerBoite();
+  poser(r);
+}
+
 function poserLEcranRendu(cible, r, relire) {
   // Ce qui se pose dépasse les lectures de l'écran parties avant (`dessinerLEcranRendu`).
   cible.lectureDemandee = (cible.lectureDemandee || 0) + 1;
@@ -2600,7 +2620,7 @@ function poserLEcranRendu(cible, r, relire) {
           <div>${pastilleDeLEtat(g.pastille)}${g.etat ? ` <span class="discret">${echapper(g.etat)}</span>` : ""}</div>
           ${casesDesGestes(g.gestes)}
         </div>
-        <div class="rang-actions">${(g.actions || []).map((a, k) => `<button class="${classeDuGeste(a)}" data-etape="${k}">${echapper(a.libelle)}</button>`).join("")}${boutonsRanges(g.gestes, dansLAvance)}</div>
+        <div class="rang-actions">${(g.actions || []).map((a, k) => `<button class="${classeDuGeste(a)}" data-etape="${k}"${a.titre ? ` title="${echapper(a.titre)}"` : ""}>${echapper(a.libelle)}</button>`).join("")}${boutonsRanges(g.gestes, dansLAvance)}</div>
       </${g.deplie ? "summary" : "div"}>${g.deplie ? `<div class="rang-dedans"></div></details>` : ""}`).join("")}</div>`;
   const g = r.enregistrer;
   const lesCases = () => (disposition.blocs_replies ? blocsReplies(r.cases, disposition.blocs_replies.chercher)
@@ -2663,8 +2683,11 @@ function poserLEcranRendu(cible, r, relire) {
       b.querySelectorAll("[data-ouvrir-aussi]").forEach((o) => { o.onclick = () => ouvrirACote(x.ouvre.aussi.liens[+o.dataset.ouvrirAussi]); });
     }
     // Une étape que le rang propose sur son mois (`actions` : « Reprendre ce mois ») se fait dans Engagements, sur ce
-    // mois, comme celle d'un rappel.
-    b.querySelectorAll("[data-etape]").forEach((o) => { o.onclick = () => agirSurRappel({ action: x.actions[+o.dataset.etape] }); });
+    // mois, comme celle d'un rappel ; dans une boîte qu'on a ouverte depuis ce mois, la page de la boîte la fait (`agir`).
+    b.querySelectorAll("[data-etape]").forEach((o) => {
+      const a = x.actions[+o.dataset.etape];
+      o.onclick = () => (cible.agir ? cible.agir(a) : agirSurRappel({ action: a }));
+    });
     // Un dossier du rang sur ce poste s'ouvre dans l'explorateur, par le geste de la fenêtre `ouvrir`, qui le crée s'il
     // n'existe pas encore (la boîte de l'import) ; celui du Drive est un lien.
     // Un fichier de la compagnie s'ouvre tel qu'il est.

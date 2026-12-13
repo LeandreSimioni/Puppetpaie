@@ -192,6 +192,12 @@ pub(crate) struct Action {
     rang: RangDuGeste,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     tester: bool,
+    /// Ce que son bouton dit au survol ; aucun : rien.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    titre: Option<&'static str>,
+    /// Sa route rend un ecran qui s'ouvre en boite (sa fiche : `catalogue::Ecran::Boite`) : la page l'y pose.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    en_boite: bool,
 }
 
 /// LA CHARGE D'UN GESTE : celle de la route qu'il ouvre, en sa forme, telle que la route la lit.
@@ -277,7 +283,7 @@ charge_du_geste! {
 
 /// L'`Action` de `route` sur `charge`, la charge de la route en sa forme.
 pub(crate) fn action(route: Route, charge: impl Into<ChargeDuGeste>, puis: Option<Route>, libelle: String) -> Action {
-    Action { route, charge: charge.into(), puis, libelle, rang: RangDuGeste::Second, tester: false }
+    Action { route, charge: charge.into(), puis, libelle, rang: RangDuGeste::Second, tester: false, titre: None, en_boite: crate::catalogue::s_ouvre_en_boite(route) }
 }
 
 impl Action {
@@ -289,6 +295,16 @@ impl Action {
     /// La meme, en bouton secondaire, a cote du geste principal (`RangDuGeste::Secondaire`).
     pub(crate) fn secondaire(self) -> Action {
         Action { rang: RangDuGeste::Secondaire, ..self }
+    }
+
+    /// La meme, dite `libelle`, au rang `rang` (un geste de la boite d'un carre).
+    fn dite(self, libelle: &str, rang: RangDuGeste) -> Action {
+        Action { libelle: libelle.to_string(), rang, ..self }
+    }
+
+    /// La meme, avec ce que son bouton dit au survol.
+    fn expliquee(self, titre: &'static str) -> Action {
+        Action { titre: Some(titre), ..self }
     }
 
     /// Envoie-t-elle quelque chose ? Sa route, ou celle qu'elle ouvre ensuite, engage (`envois_en_fond::part_en_fond`) ;
@@ -1639,7 +1655,7 @@ impl Carre {
                 couleur: EtatCase::EnAttente.couleur(),
                 phrase: crate::envois_en_fond::phrase_en_cours(&quoi),
                 action: None,
-                pieces: self.pieces.clone().map(|p| Pieces { gestes: p.gestes.into_iter().filter(|g| !Geste::envoie(g.action.as_ref())).collect(), ..p }),
+                pieces: self.pieces.clone().map(|p| Pieces { gestes: p.gestes.into_iter().filter(|a| !a.envoie()).collect(), ..p }),
                 coupee: None,
                 reste: None,
                 ..self.clone()
@@ -1680,46 +1696,33 @@ struct GesteDuDossier {
 /// LA BOITE D'UN CARRE DE L'ENGAGEMENT DONT ON L'OUVRE (`pieces-parties`, `boite_du_carre`) : son titre
 /// (le carre, puis le salarie), ce qu'est l'engagement (son spectacle ou la nature de son contrat, sa periode), la phrase
 /// du carre, et ce que montre son detail (`Pieces`).
-#[derive(Debug, Serialize)]
+#[derive(Debug, Clone)]
 pub(crate) struct BoiteDUnCarre {
-    #[serde(skip)]
     pub(crate) titre: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
     dit: Option<String>,
     etat: String,
-    #[serde(flatten)]
     pieces: Pieces,
 }
 
 impl BoiteDUnCarre {
-    /// La meme, quand des pieces sont parties : la phrase d'une boite sans piece ne se dit plus.
-    pub(crate) fn avec_des_pieces(self) -> BoiteDUnCarre {
-        BoiteDUnCarre { pieces: Pieces { vide: None, ..self.pieces }, ..self }
+    /// La boite en ecran : l'encart d'un contrat qui n'est plus le bon, et le rang du carre (ce qu'il est, son etat, la
+    /// phrase d'une boite sans piece quand aucune n'est partie, le dossier d'un contrat signe ailleurs, ses gestes).
+    pub(crate) fn en_ecran<C, V, X>(self, des_pieces: bool) -> (Option<crate::Encart>, crate::ecran::RangDeLEcran<C, V, X>) {
+        let p = self.pieces;
+        let dit = self.dit.into_iter().chain(p.vide.filter(|_| !des_pieces)).collect();
+        let rang = crate::ecran::RangDeLEcran { etat: Some(self.etat), dossiers: p.dossier.into_iter().collect(), actions: p.gestes, ..crate::ecran::RangDeLEcran::dit(String::new(), dit) };
+        (p.encart, rang)
     }
 }
 
-/// Ce que montre le detail d'un carre (`pieces_du_contrat`).
-#[derive(Debug, Clone, Serialize)]
+/// Ce que montre le detail d'un carre (`pieces_du_contrat`) : la phrase quand rien n'est parti, l'encart d'un contrat qui
+/// n'est plus le bon, le dossier d'un contrat signe ailleurs et ses gestes.
+#[derive(Debug, Clone)]
 struct Pieces {
-    #[serde(skip_serializing_if = "Option::is_none")]
     vide: Option<String>,
-    encart: Option<EncartDePiece>,
-    gestes: Vec<GesteDePiece>,
-}
-
-#[derive(Debug, Clone, Serialize)]
-struct EncartDePiece {
-    titre: &'static str,
-    texte: String,
-}
-
-#[derive(Debug, Clone, Serialize)]
-struct GesteDePiece {
-    libelle: &'static str,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    titre: Option<&'static str>,
-    action: Option<Geste>,
-    rang: RangDuGeste,
+    encart: Option<crate::Encart>,
+    dossier: Option<crate::ecran::DossierDuRang>,
+    gestes: Vec<Action>,
 }
 
 /// CE QUE LA BOITE DES DPAE DIT D'UN ENGAGEMENT (`choix_dpae`) ; `part` : l'embauche qu'il ajoute, coche, a la case
@@ -3111,7 +3114,7 @@ fn carres(p: &Vue, mois: Mois, signee: bool) -> R<Vec<Carre>> {
         (PointDpae::Fait | PointDpae::ACompleter | PointDpae::AValider, DebutDansLeMois::CeMois) if d.passee => (EtatCase::Fait, format!("DPAE déposée {}, passée", le_jour_de(d.fait.map(InstantOuJour::jour))?), None),
         (PointDpae::Fait | PointDpae::ACompleter | PointDpae::AValider, DebutDansLeMois::CeMois) => (EtatCase::Fait, format!("DPAE déposée {}, retour pas encore arrivé", le_jour_de(d.fait.map(InstantOuJour::jour))?), None),
     };
-    let pieces = Pieces { vide: Some("Aucune DPAE déposée pour cette embauche.".into()), encart: None, gestes: Vec::new() };
+    let pieces = Pieces { vide: Some("Aucune DPAE déposée pour cette embauche.".into()), encart: None, dossier: None, gestes: Vec::new() };
     let dpae = Carre { pieces: Some(pieces), ..carre(QuelleEtape::Dpae, "DPAE", etat, phrase, geste, None) };
 
     let cdi = &s.cdi_en_cours;
@@ -3225,8 +3228,9 @@ fn pieces_du_contrat(p: &Vue, mois: Mois, s: &Signature, dossier: Option<&Contra
     let ailleurs = dossier.is_some();
     // Un contrat ou un avenant parti (`fait`, imprime ou par courriel) est une piece : le detail la nomme, il n'a pas de
     // phrase « sans piece ».
+    // Un contrat signe ailleurs dit son dossier, et ce qu'on y depose.
     let vide = match (fait, recu) {
-        _ if ailleurs => dossier.map(|d| d.phrase.clone()),
+        _ if ailleurs => None,
         (true, _) => None,
         (false, true) => Some("Le contrat a été noté signé à la main : aucun fichier n'est passé par le logiciel.".into()),
         (false, false) => Some("Aucun contrat n'est parti à la signature pour cet engagement.".into()),
@@ -3239,32 +3243,31 @@ fn pieces_du_contrat(p: &Vue, mois: Mois, s: &Signature, dossier: Option<&Contra
         } else {
             "Il se modifie par un avenant, que le salarié signe à son tour."
         };
-        EncartDePiece { titre: "Ce contrat n'est plus le bon", texte: format!("{} {}", pourquoi, suite) }
+        crate::Encart::de(socle::ecran::EtatDEcran::EnRetard, "Ce contrat n'est plus le bon", format!("{} {}", pourquoi, suite))
     });
-    let route = |a: Action| Some(Geste::Route(a));
     let mut gestes = Vec::new();
     if ailleurs {
-        gestes.push(GesteDePiece { libelle: "Ranger le contrat signé…", titre: None, action: geste_du_dossier(dossier), rang: RangDuGeste::principal_si(!caduc) });
+        let dossier = dossier.map(|d| crate::ecran::DossierDuRang { dit: d.phrase.clone(), ou: crate::ecran::OuEstLeDossier::Poste { chemin: d.chemin.clone() }, ouvrir: "Ranger le contrat signé…" });
         if caduc || fait {
-            gestes.push(GesteDePiece { libelle: "Avenant…", titre: Some("Modifier le contrat signé hors de PuppetPaie : ce qui change, en clair"), action: avenant(p, mois).and_then(&route), rang: RangDuGeste::principal_si(caduc) });
+            gestes.extend(avenant(p, mois).map(|a| a.dite("Avenant…", RangDuGeste::principal_si(caduc)).expliquee("Modifier le contrat signé hors de PuppetPaie : ce qui change, en clair")));
         }
-        return Pieces { vide, encart, gestes };
+        return Pieces { vide, encart, dossier, gestes };
     }
     if fait || recu {
         let libelle = if recu { "Retirer la mention « signé »" } else { "Noter le contrat signé reçu" };
-        gestes.push(GesteDePiece { libelle, titre: None, action: noter_recu(p, mois, libelle, None, !recu).and_then(&route), rang: RangDuGeste::Second });
+        gestes.extend(noter_recu(p, mois, libelle, None, !recu).map(|a| a.dite(libelle, RangDuGeste::Second)));
     }
     // Un avenant ne modifie qu'un contrat signe (code civil, art. 1193) ; un contrat parti pas signe se refait.
     if recu && !s.contrat_a_refaire {
-        gestes.push(GesteDePiece { libelle: "Avenant…", titre: Some("Modifier le contrat signé : l'ancien texte et le nouveau, article par article"), action: avenant(p, mois).and_then(&route), rang: RangDuGeste::principal_si(caduc) });
+        gestes.extend(avenant(p, mois).map(|a| a.dite("Avenant…", RangDuGeste::principal_si(caduc)).expliquee("Modifier le contrat signé : l'ancien texte et le nouveau, article par article")));
     }
     if !fait || s.contrat_a_refaire {
         // Depuis le detail de l'engagement, seul son contrat se coche d'abord.
         let siens = p.salarie.clone().map(|s| vec![s]);
         let libelle = if signee { "Envoyer à la signature…" } else { SIGNATURE_A_POSER };
-        gestes.push(GesteDePiece { libelle, titre: None, action: route(faire_signer(mois, siens, signee)), rang: RangDuGeste::Principal });
+        gestes.push(faire_signer(mois, siens, signee).dite(libelle, RangDuGeste::Principal));
     }
-    Pieces { vide, encart, gestes }
+    Pieces { vide, encart, dossier: None, gestes }
 }
 
 /// Le geste qui ouvre le dossier d'un contrat signe hors du logiciel (`signature::contrat_signe_dit`) : la fenetre l'ouvre

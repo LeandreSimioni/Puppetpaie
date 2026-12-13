@@ -1709,8 +1709,8 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | une fin de la liste des fins à signaler : lue, ou sur une carte à corriger | `routes::imprevus::FinASignaler` (`FinLue`, `FinACorriger`) | `routes/src/imprevus.rs` |
 | début d'un contrat au mois d'une étape | `routes::etapes::DebutDansLeMois` | `routes/src/etapes.rs` |
 | acte d'un carré qui a des pièces, dont s'ouvre la boîte (la DPAE, ou le contrat parti à la signature ; sa clé est celle du carré), une liste fermée de la charge de `pieces-parties` | `routes::etapes::ActeDuCarre` | `routes/src/etapes.rs` |
-| boîte d'un carré de l'engagement dont on l'ouvre, que `pieces-parties` rend avec les pièces parties : son titre, ce qu'est l'engagement, l'état du carré, la phrase sans pièce, l'encart d'un contrat qui n'est plus le bon, ses gestes | `routes::etapes::BoiteDUnCarre` | `routes/src/etapes.rs` |
-| ce que le carré dit dans la boîte de ses pièces : sa boîte quand l'état du mois montre l'engagement, ce qui manque pour calculer cet état, à la place de sa phrase | `routes::contrats::CarreDeLaBoite` | `routes/src/contrats.rs` |
+| boîte d'un carré de l'engagement dont on l'ouvre, que `pieces-parties` rend avec les pièces parties : son titre, ce qu'est l'engagement, l'état du carré, la phrase sans pièce, l'encart d'un contrat qui n'est plus le bon, le dossier d'un contrat signé ailleurs, ses gestes ; elle se pose en encart et en rang de l'écran de la boîte | `routes::etapes::BoiteDUnCarre` | `routes/src/etapes.rs` |
+| écran qui s'ouvre en boîte, d'un geste qui le dit (`en_boite`) : son titre, le mot qui la referme, l'écran rendu (les pièces d'un carré) | `routes::ecran::EcranEnBoite` | `routes/src/ecran.rs` |
 | frise des versions d'une ligne de l'état du mois, telle que sa boîte la montre : la frise et le mot qui la referme | `routes::etapes::VersionsDeLaLigne` | `routes/src/etapes.rs` |
 | refus d'une DSN réelle déjà partie pour le mois : l'état du mois et les mots de sa boîte (son titre, ne pas renvoyer, renvoyer quand même) | `routes::gestes::depot_acte::DsnDejaPartie` | `routes/src/gestes/depot_acte.rs` |
 | boîte qui dit un envoi refusé par la compagnie (la version démo) : son titre et le mot qui la referme, portés à part du refus | `envois::branchement::BoiteDuRefus` | `envois/src/branchement.rs` |
@@ -2741,7 +2741,9 @@ fiche ; la complémentaire santé dans les niveaux du barème du jour (ou dit po
 jours travaillés se cochent dans ceux que leur forme déclare (`Declaree::valeurs`).
 **Un écran se rend comme une fiche** : la lecture qui rend l'écran de sa place le dit dans sa fiche
 (`catalogue::Ecran::Rendu(place)`, affichage `rendu`), et le dessinateur le pose tel qu'elle le rend
-(`poserLEcranRendu`, `js/avance.js`), sans la nommer. L'écran rendu (`routes::ecran::EcranRendu`) a une seule forme,
+(`poserLEcranRendu`, `js/avance.js`), sans la nommer ; un écran qui s'ouvre en boîte d'un geste (`catalogue::Ecran::Boite`,
+affichage `boite`, le geste le dit par `en_boite`) rend en plus son titre et le mot qui la referme
+(`routes::ecran::EcranEnBoite`), et le même dessinateur le pose dans la boîte (`ouvrirLEcranEnBoite`). L'écran rendu (`routes::ecran::EcranRendu`) a une seule forme,
 dont chaque partie ne s'écrit que s'il en a : ce qu'il dit en tête (ses encarts) ; ses rangs
 (`routes::ecran::RangDeLEcran`), chacun son titre, ce qu'il dit, sa pastille et son état, le document qui s'y regarde
 (`routes::ouverture::DocumentMontre`, que la fenêtre sert à son adresse par la même route) et ses gestes

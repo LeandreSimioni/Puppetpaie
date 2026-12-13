@@ -25,6 +25,8 @@
 function ouvrirGeste(action, mois, sur) {
   if (!action) return;
   if (action.chemin) return ouvrirEtDire(action.chemin, action.phrase, true);
+  // Un écran qui s'ouvre en boîte : sa route le dit (`en_boite`), la page le pose.
+  if (action.en_boite) return ouvrirLEcranEnBoite(action);
   const c = action.charge;
   const m = c.mois || mois;
   switch (action.route) {
@@ -750,7 +752,7 @@ async function boiteAvenant(mois, salarie, debut, numero) {
   if (parti) parti.onclick = (ev) => {
     ev.preventDefault();
     fermerBoite();
-    boitePieces(a.parti);
+    ouvrirGeste(a.parti);
   };
   // UN ENVOI : sa charge, que complète ce que disent ses cases (la date d'effet tapée), part sans autre boîte, après le
   // mot de passe (`faireLeGeste`) ; ce qui est parti se dit sous le mois, dans le cadre que rend `etat-du-mois`.

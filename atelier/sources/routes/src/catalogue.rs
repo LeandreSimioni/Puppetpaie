@@ -418,6 +418,10 @@ pub enum Ecran {
     /// Avancee : la lecture qui rend l'ecran de cette place, comme `Rendu`, hors du chemin simple (la porte de sa place
     /// va dans le groupe « Avancé » de sa barre).
     RenduAvance(Place),
+    /// Le chemin simple : la lecture qui rend un ecran (`ecran::EcranEnBoite` : son titre, le mot qui la referme, l'ecran)
+    /// que la page ouvre en boite sur cette place, d'un geste qu'une autre route rend (`etapes::Action`, `en_boite`) ; la
+    /// page le pose avec le meme dessinateur (`ouvrirLEcranEnBoite`, `js/avance.js`), sans la nommer.
+    Boite(Place),
     /// Le chemin simple : la page de cette place l'appelle (son ecran est dessine), par ce bouton (viser un montant
     /// sur la carte).
     DessineAvecBouton(Place, Affiche),
@@ -452,13 +456,13 @@ impl Ecran {
     pub fn bouton(self) -> Option<&'static str> {
         match self {
             Ecran::Auto(_, b) | Ecran::DessineAvecBouton(_, b) => Some(b.texte()),
-            Ecran::Dessine(_) | Ecran::Rendu(_) | Ecran::RenduAvance(_) | Ecran::DessineAvance(_) | Ecran::Geste(_) | Ecran::GesteAvance(_) | Ecran::Piece(_) | Ecran::PieceAvancee(_) | Ecran::Lecture | Ecran::LectureAvancee | Ecran::SansEcran => None,
+            Ecran::Dessine(_) | Ecran::Rendu(_) | Ecran::RenduAvance(_) | Ecran::Boite(_) | Ecran::DessineAvance(_) | Ecran::Geste(_) | Ecran::GesteAvance(_) | Ecran::Piece(_) | Ecran::PieceAvancee(_) | Ecran::Lecture | Ecran::LectureAvancee | Ecran::SansEcran => None,
         }
     }
 
     pub fn place(self) -> Option<Place> {
         match self {
-            Ecran::Dessine(p) | Ecran::Rendu(p) | Ecran::RenduAvance(p) | Ecran::DessineAvecBouton(p, _) | Ecran::DessineAvance(p) | Ecran::Geste(p) | Ecran::GesteAvance(p) | Ecran::Auto(p, _) | Ecran::Piece(p) | Ecran::PieceAvancee(p) => Some(p),
+            Ecran::Dessine(p) | Ecran::Rendu(p) | Ecran::RenduAvance(p) | Ecran::Boite(p) | Ecran::DessineAvecBouton(p, _) | Ecran::DessineAvance(p) | Ecran::Geste(p) | Ecran::GesteAvance(p) | Ecran::Auto(p, _) | Ecran::Piece(p) | Ecran::PieceAvancee(p) => Some(p),
             Ecran::Lecture | Ecran::LectureAvancee | Ecran::SansEcran => None,
         }
     }
@@ -466,7 +470,7 @@ impl Ecran {
     /// La route est-elle « avancee » (hors du chemin simple) ?
     pub fn avance(self) -> bool {
         match self {
-            Ecran::Dessine(_) | Ecran::Rendu(_) | Ecran::DessineAvecBouton(..) | Ecran::Geste(_) | Ecran::Piece(_) | Ecran::Lecture => false,
+            Ecran::Dessine(_) | Ecran::Rendu(_) | Ecran::Boite(_) | Ecran::DessineAvecBouton(..) | Ecran::Geste(_) | Ecran::Piece(_) | Ecran::Lecture => false,
             Ecran::DessineAvance(_) | Ecran::RenduAvance(_) | Ecran::GesteAvance(_) | Ecran::Auto(..) | Ecran::PieceAvancee(_) | Ecran::LectureAvancee | Ecran::SansEcran => true,
         }
     }
@@ -475,6 +479,7 @@ impl Ecran {
         match self {
             Ecran::Dessine(_) | Ecran::DessineAvecBouton(..) | Ecran::DessineAvance(_) => "dessine",
             Ecran::Rendu(_) | Ecran::RenduAvance(_) => "rendu",
+            Ecran::Boite(_) => "boite",
             Ecran::Geste(_) | Ecran::GesteAvance(_) => "geste",
             Ecran::Auto(..) => "auto",
             Ecran::Piece(_) | Ecran::PieceAvancee(_) | Ecran::Lecture | Ecran::LectureAvancee => "lecture",
@@ -486,6 +491,7 @@ impl Ecran {
     pub fn texte(self) -> String {
         match self {
             Ecran::Rendu(p) | Ecran::RenduAvance(p) => format!("{} (l'écran que la route rend)", p.nom()),
+            Ecran::Boite(p) => format!("{} (l'écran que la route rend, en boîte, d'un geste)", p.nom()),
             Ecran::Dessine(p) | Ecran::DessineAvecBouton(p, _) | Ecran::DessineAvance(p) => p.nom().to_string(),
             Ecran::Geste(p) | Ecran::GesteAvance(p) => format!("{} (un geste qu'une route rend)", p.nom()),
             Ecran::Auto(p, _) => format!("{} › Avancé", p.nom()),
@@ -1135,6 +1141,11 @@ pub const FICHES: [&[Fiche]; 45] = [
 ];
 
 /// LE CATALOGUE : toutes les routes, d'une compagnie et de l'installation, chacune une fois, dans l'ordre des modules.
+/// La route `route` rend-elle un ecran qui s'ouvre en boite (`Ecran::Boite`) ? Sa fiche le dit.
+pub(crate) fn s_ouvre_en_boite(route: Route) -> bool {
+    FICHES.iter().flat_map(|l| l.iter()).any(|f| f.route == route && matches!(f.ecran, Ecran::Boite(_)))
+}
+
 pub fn catalogue() -> Vec<Fiche> {
     FICHES.iter().flat_map(|l| l.iter().copied()).collect()
 }

@@ -293,6 +293,8 @@ l'arrivée tient la page, et c'est prouvé en jouant (tout cliquer ; une compagn
 se voit, c'est sa fiche qui le dit** (`Fiche::ecran`, obligatoire, `routes/src/catalogue.rs`) : `Dessine(place)` (un écran
 fait main de cette place l'appelle), `Rendu(place)` (la lecture qui rend l'écran de cette place, ce qu'il dit, ses
 rangs, ses cases et le geste qui les enregistre : `js/avance.js` le pose depuis sa réponse, `poserLEcranRendu`),
+`Boite(place)` (la lecture qui rend un écran qui s'ouvre en boîte, d'un geste de cette place qui le dit, `en_boite` : le même
+dessinateur l'y pose, `ouvrirLEcranEnBoite`),
 `Auto(place, bouton)` (sous « Avancé » de sa place, `js/avance.js` la dessine
 depuis sa fiche : son nom n'est écrit dans aucun JS), `Geste(place)` (une route de cette place la rend en geste : route,
 charge, libellé, cases ; `js/avance.js` en dessine le bouton et la boîte depuis sa fiche), `Lecture` (elle nourrit un
