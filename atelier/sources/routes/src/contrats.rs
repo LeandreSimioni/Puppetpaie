@@ -112,8 +112,8 @@ pub const ROUTES: &[Fiche] = &[
         route: Route::PiecesParties,
         geste: "Lister ce qui est parti pour un contrat : DPAE, contrat envoyé, signé, preuve.",
         charge: &ChargePieces::CHARGE,
-        exemple: r#"{"salarie":"FULLER","numero":"FU1.26.01"}"#,
-        rend: "phrase (chaque pièce partie et son jour), titre, dpae, contrat : les fichiers partis, lus au journal",
+        exemple: r#"{"mois":"2026-11","salarie":"FULLER","numero":"FU1.26.01","acte":"contrat-signature"}"#,
+        rend: "la boîte du carré de l'acte : phrase (chaque pièce partie et son jour), titre ; quand le mois montre l'engagement, dit (son spectacle ou la nature de son contrat, sa période), etat (la phrase du carré), vide (quand rien n'est parti), encart (un contrat qui n'est plus le bon), gestes (chacun son libellé, son survol, ce qu'il ouvre et son rang) ; pieces : les fichiers partis, lus au journal, chacun quoi, quand_dit, et ouvrir (le geste qui l'ouvre) ou absente ; fermer",
         refus: &[MANQUE],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
@@ -125,7 +125,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Montrer l'avenant d'un contrat : ce qui change, par article ou en clair.",
         charge: &ChargeAvenant::CHARGE,
         exemple: r#"{"salarie":"FULLER","debut":"2026-11-27","numero":"FU1.26.01"}"#,
-        rend: "voir (le geste papier-apercu, route, charge et libellé, qui rend le PDF de l'avenant tel qu'il partirait, à sa date d'effet proposée ; aucun quand rien ne change) ; le contrat (contrat, date_contrat, signe ; ailleurs : signé hors du logiciel, et contrat_signe : chemin du dossier de son PDF, deposes, phrase), numero de l'avenant, effet, modifications (numero et article, avant, apres ; phrase en clair sans numero), avenants (et la phrase de chacun), destinataire, titre (le contrat comme l'avenant le nomme), situation, encarts ; les envois ouverts, gestes, chacun un geste (route demander-signature, charge, libellé, rang, cases, demande du mot de passe) : le principal par son rang (envoyer l'avenant, sa case avenants : l'avenant et sa date d'effet, proposée d'abord), aucun quand rien ne change, sans boîte courriel ou sans signature de l'employeur posée (un encart le dit) ; cases (celle de l'envoi de l'avenant, des rangées : chacune sa date d'effet)",
+        rend: "parti (le geste qui ouvre ce qui est parti pour le contrat : pieces-parties ; aucun sans numéro) ; voir (le geste papier-apercu, route, charge et libellé, qui rend le PDF de l'avenant tel qu'il partirait, à sa date d'effet proposée ; aucun quand rien ne change) ; le contrat (contrat, date_contrat, signe ; ailleurs : signé hors du logiciel, et contrat_signe : chemin du dossier de son PDF, deposes, phrase), numero de l'avenant, effet, modifications (numero et article, avant, apres ; phrase en clair sans numero), avenants (et la phrase de chacun), destinataire, titre (le contrat comme l'avenant le nomme), situation, encarts ; les envois ouverts, gestes, chacun un geste (route demander-signature, charge, libellé, rang, cases, demande du mot de passe) : le principal par son rang (envoyer l'avenant, sa case avenants : l'avenant et sa date d'effet, proposée d'abord), aucun quand rien ne change, sans boîte courriel ou sans signature de l'employeur posée (un encart le dit) ; cases (celle de l'envoi de l'avenant, des rangées : chacune sa date d'effet)",
         refus: &[Refus { classe: Classe::Refuse, corriger: "le salarié, le début et le numéro d'un contrat signé, ici ou hors du logiciel (un contrat parti pas signé se refait)" }, MANQUE, ILLISIBLE, CASE_EXIGEE],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
@@ -508,11 +508,21 @@ impl ChargeAvenant {
 }
 
 charge! {
-    /// La charge de `pieces-parties` : le numero du contrat, et son salarie (le numero suffit).
+    /// La charge de `pieces-parties` : le mois de l'ecran, le numero du contrat, son salarie (le numero suffit), et
+    /// l'acte du carre dont s'ouvre la boite.
     #[derive(Debug, Clone, Serialize)]
     pub(crate) struct ChargePieces {
+        mois: Mois = legendes::MOIS,
         numero: Option<NumeroContrat> = dit("Numéro du contrat", "le numéro du contrat, tel que signature-apercu ou etat-par-engagement le rend"),
         salarie: Option<IdSalarie> = dit("Salarié", "la clé de la fiche du salarié ; le numéro suffit").avancee(),
+        acte: crate::etapes::ActeDuCarre = dit("Acte", "le carré dont s'ouvre la boîte : la DPAE, ou le contrat parti à la signature"),
+    }
+}
+
+impl ChargePieces {
+    /// La boite du carre `acte` du contrat `numero` de `salarie`, sur l'ecran de `mois`.
+    pub(crate) fn du_carre(mois: Mois, salarie: IdSalarie, numero: NumeroContrat, acte: crate::etapes::ActeDuCarre) -> ChargePieces {
+        ChargePieces { mois, numero: Some(numero), salarie: Some(salarie), acte }
     }
 }
 
@@ -931,6 +941,9 @@ pub(crate) struct AvenantDit {
 #[derive(Debug, Serialize)]
 pub(crate) struct ApercuAvenant {
     phrase: Phrase,
+    /// Ce qui est parti pour le contrat (`pieces-parties`, la boite de son carre) ; aucun : le contrat n'a pas de numero.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    parti: Option<crate::etapes::Action>,
     /// L'avenant tel qu'il partirait, a sa date d'effet proposee (`papier-apercu`) ; aucun quand rien ne change.
     #[serde(skip_serializing_if = "Option::is_none")]
     voir: Option<GesteDuVoir>,
@@ -993,14 +1006,18 @@ struct PiecePartie {
     absente: Option<&'static str>,
 }
 
-/// Ce que rend `pieces-parties`.
+/// CE QUE REND `pieces-parties` : la boite d'un carre, telle qu'elle se montre. Son titre ; ce que le carre en dit
+/// quand le mois montre l'engagement (`etapes::BoiteDUnCarre` : ce qu'il est, l'etat du carre, la phrase d'une boite sans
+/// piece, l'encart d'un contrat qui n'est plus le bon, ses gestes) ; les pieces parties pour cet acte ; le bouton qui la
+/// ferme.
 #[derive(Debug, Serialize)]
 struct PiecesParties {
     phrase: Phrase,
-    /// Le titre de la boite qui les montre.
-    titre: &'static str,
-    dpae: Vec<PiecePartie>,
-    contrat: Vec<PiecePartie>,
+    titre: String,
+    #[serde(flatten)]
+    carre: Option<crate::etapes::BoiteDUnCarre>,
+    pieces: Vec<PiecePartie>,
+    fermer: &'static str,
 }
 
 // ------------------------------------------------------------------ versions-du-contrat et revenir-a-la-version
@@ -2250,8 +2267,13 @@ impl AvenantLu {
             let voulu = AvenantVoulu { salarie: self.salarie.clone(), debut: self.bornes.debut(), numero: self.contrat.clone(), mois: Some(self.mois), effet: Some(self.effet) };
             geste_du_voir(&ChargeSignature::des_avenants(self.mois, vec![voulu]), !cases.is_empty())
         });
+        let parti = self.contrat.clone().map(|numero| {
+            let charge = ChargePieces::du_carre(self.mois, self.salarie.clone(), numero, crate::etapes::ActeDuCarre::Contrat);
+            crate::etapes::action(Route::PiecesParties, charge, None, "Ce qui est parti".into())
+        });
         ApercuAvenant {
             phrase,
+            parti,
             voir,
             salarie: self.salarie,
             bornes: self.bornes,
@@ -2599,11 +2621,25 @@ fn pieces_parties(ctx: &Contexte, c: ChargePieces) -> R<PiecesParties> {
     contrat.sort_by(|a, b| a.quand.cmp(&b.quand));
     let de: String = qui.as_ref().map(|cle| format!(" de {}", ctx.nomme(cle))).into_iter().collect();
     // La DPAE garde ses capitales ; une piece du contrat se dit en minuscule initiale.
-    let dites: Vec<String> = dpae
-        .iter()
-        .map(|p| format!("{} le {}", p.quoi, p.quand_dit))
-        .chain(contrat.iter().map(|p| format!("{} le {}", p.quoi[..1].to_lowercase() + &p.quoi[1..], p.quand_dit)))
-        .collect();
+    let (pieces, dites): (Vec<PiecePartie>, Vec<String>) = match c.acte {
+        crate::etapes::ActeDuCarre::Dpae => {
+            let dites = dpae.iter().map(|p| format!("{} le {}", p.quoi, p.quand_dit)).collect();
+            (dpae, dites)
+        }
+        crate::etapes::ActeDuCarre::Contrat => {
+            let dites = contrat.iter().map(|p| format!("{} le {}", p.quoi[..1].to_lowercase() + &p.quoi[1..], p.quand_dit)).collect();
+            (contrat, dites)
+        }
+    };
     let phrase = if dites.is_empty() { socle::phrase!("Contrat {}{} : rien n'est parti.", numero, de) } else { socle::phrase!("Contrat {}{} : {}.", numero, de, dites.join(" ; ")) };
-    Ok(PiecesParties { phrase, titre: "Pièces parties", dpae, contrat })
+    // Ce que le carre en dit : l'etat du mois, lu comme l'ecran du mois le lit.
+    let etats = crate::etapes::les_deux_etats(ctx, &variables_de_la_compagnie(&ctx.lu), c.mois)?;
+    let carre = etats
+        .boite_du_carre(&crate::envois_en_fond::EnvoisDuMois::de(&ctx.racine, c.mois), le_salarie.as_ref(), &numero, c.acte)
+        .map(|b| if pieces.is_empty() { b } else { b.avec_des_pieces() });
+    let titre = match &carre {
+        Some(b) => b.titre.clone(),
+        None => "Pièces parties".to_string(),
+    };
+    Ok(PiecesParties { phrase, titre, carre, pieces, fermer: "Fermer" })
 }

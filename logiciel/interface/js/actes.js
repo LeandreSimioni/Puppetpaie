@@ -726,7 +726,7 @@ async function boiteAvenant(mois, salarie, debut, numero) {
     ${a.cases.length ? `<div id="av-cases">${grilleDesCases(a.cases.map(caseDeRoute).join(""), "", false)}</div>` : ""}
     ${a.contrat_signe ? `<div class="encart info">${echapper(a.contrat_signe.phrase)}
       <button class="lien" id="av-dossier">Ouvrir son dossier</button></div>` : ""}
-    <p class="discret">${a.voir ? `<button class="lien" id="av-voir">${echapper(a.voir.libelle)}</button> · ` : ""}<a href="#" id="av-pieces">Ce qui est parti</a></p>
+    <p class="discret">${[a.voir ? `<button class="lien" id="av-voir">${echapper(a.voir.libelle)}</button>` : "", a.parti ? `<button class="lien" id="av-pieces">${echapper(a.parti.libelle)}</button>` : ""].filter(Boolean).join(" · ")}</p>
     <div class="actions" id="av-envois">
       <button class="secondaire" onclick="fermerBoite()">Fermer</button>
       ${boutonsDesGestes(gestes)}
@@ -751,11 +751,12 @@ async function boiteAvenant(mois, salarie, debut, numero) {
   // la case qu'il déclare (la date d'effet tapée) se prend dans celles que la route rend, comme pour un envoi.
   const voir = document.getElementById("av-voir");
   if (voir) voir.onclick = () => faireLeGeste({ ...a.voir, charge: sesCases(a.voir), cases: [] }, {}, (r) => ouvrirEtDire(r.chemin), voir);
-  document.getElementById("av-pieces").onclick = (ev) => {
+  // CE QUI EST PARTI pour le contrat (`parti`, un geste de la route) : la boîte de son carré.
+  const parti = document.getElementById("av-pieces");
+  if (parti) parti.onclick = (ev) => {
     ev.preventDefault();
     fermerBoite();
-    boitePieces({ salarie, numero, nom: a.nom, bornes: a.bornes, spectacle: a.spectacle,
-                }, "contrat-signature");
+    boitePieces(a.parti);
   };
   // UN ENVOI : sa charge, que complète ce que disent ses cases (la date d'effet tapée), part sans autre boîte, après le
   // mot de passe (`faireLeGeste`) ; ce qui est parti se dit sous le mois, dans le cadre que rend `etat-du-mois`.

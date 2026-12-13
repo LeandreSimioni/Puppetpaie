@@ -931,7 +931,7 @@ function peindreLesEtats(div) {
   sur(".e-imprevu-btn", (ev) => { ev.stopPropagation(); menuImprevu(ev.currentTarget, { div }); });
   sur(".e-avance-btn", () => { if (replie) replie.open = !replie.open; });
   sur(".carte-versions", (ev) => { ev.stopPropagation(); boiteFrise(ligne); });
-  cible.querySelectorAll(".v-pieces").forEach((b) => { b.onclick = () => boitePieces(ligne, b.dataset.acte); });
+  cible.querySelectorAll(".v-pieces").forEach((b) => { b.onclick = () => boitePieces(ligne.carres[+b.dataset.carreLien].lien); });
 }
 
 /** Les états des engagements lus (`ETATS_ENGAGEMENTS`), posés sur leurs cartes : une carte qui change d'état (validée,

@@ -16,7 +16,8 @@ let ETATS_REFUS = null;            // son refus (`refusDe`), quand `etat-par-eng
    engagement validé, qui s'ouvre toute entière sur son détail. */
 
 /** Le bandeau d'une ligne : un carré par acte. Sur la carte ouverte (`pieces`), un carré qui a des pièces parties le dit
- *  par son lien (`lien` : « DPAE partie », « Contrat signé »), à la place de son nom, et ce lien ouvre ses pièces ; ce qui
+ *  par son lien (`lien` : « DPAE partie », « Contrat signé »), à la place de son nom, et ce lien ouvre sa boîte (son
+ *  geste, `pieces-parties`) ; ce qui
  *  lui reste (`reste`) ouvre alors son geste. */
 function bandeauEtats(ligne, gestes = true, pieces = false) {
   return `<div class="etats-actes">` + ligne.carres.map((c, i) => {
@@ -26,8 +27,8 @@ function bandeauEtats(ligne, gestes = true, pieces = false) {
     const geste = `data-carre="${i}" tabindex="0" role="button"`;
     if (pieces && c.lien) {
       const reste = c.reste ? ` <span class="reste${clic ? " cliquable" : ""}"${clic ? ` ${geste}` : ""}>${echapper(c.reste)}</span>` : "";
-      return `<span class="etat-acte ${classe}" ${titre}><i class="carre"></i><button type="button" class="lien v-pieces" data-acte="${
-        echapper(c.cle)}">${echapper(c.lien)}</button>${reste}</span>`;
+      return `<span class="etat-acte ${classe}" ${titre}><i class="carre"></i><button type="button" class="lien v-pieces" data-carre-lien="${
+        i}">${echapper(c.lien.libelle)}</button>${reste}</span>`;
     }
     return `<span class="etat-acte ${classe}${clic ? " cliquable" : ""}"
         ${clic ? geste : ""} ${titre}>
@@ -65,60 +66,45 @@ async function noterRecu(mois, charge) {
   dire(r.phrase);
 }
 
-/** LES PIÈCES PARTIES, telles que `pieces-parties` les rend : chacune son geste quand son fichier est là (`ouvrir`), la
- *  phrase qui dit qu'il n'y est plus sinon ; `vide` : ce qui se dit sans pièce. Le seul dessin de ces pièces. */
-function listeDesPieces(pieces, vide) {
-  return pieces.length
-    ? `<ul class="liste-pieces">${pieces.map((p, i) => `<li>
+/** LA BOÎTE D'UN CARRÉ, telle que `pieces-parties` la rend (`geste` : le lien du carré, ou « Ce qui est parti » d'un
+ *  avenant) : son titre, ce qu'est l'engagement, l'état du carré, l'encart d'un contrat qui n'est plus le bon, les pièces
+ *  parties (chacune son geste quand son fichier est là, la phrase qui dit qu'il n'y est plus sinon) ou ce qui se dit sans
+ *  pièce, puis ses gestes. La page n'y écrit aucun mot. */
+async function boitePieces(geste) {
+  const mois = geste.charge.mois;
+  let r;
+  try { r = await api(geste.route, geste.charge); } catch (e) { dire(e, "erreur"); return; }
+  const gestes = r.gestes || [];
+  const liste = r.pieces.length
+    ? `<ul class="liste-pieces">${r.pieces.map((p, i) => `<li>
         <span><b>${echapper(p.quoi)}</b> — ${echapper(p.quand_dit)}
           ${p.absente ? `<br><span class="discret">${echapper(p.absente)}</span>` : ""}</span>
         ${p.ouvrir ? `<button class="${classeDuGeste(p.ouvrir)} p-ouvrir" data-i="${i}">${echapper(p.ouvrir.libelle)}</button>` : ""}
       </li>`).join("")}</ul>`
-    : vide ? `<p class="discret">${echapper(vide)}</p>` : "";
-}
-/** Le geste de chaque pièce dessinée par `listeDesPieces` : le moteur rend son chemin, la fenêtre l'ouvre. */
-function brancherLesPieces(pieces, mois) {
-  document.querySelectorAll(".p-ouvrir").forEach((b) => {
-    b.onclick = () => ouvrirGeste(pieces[+b.dataset.i].ouvrir, mois);
-  });
-}
-
-/** Les pièces parties d'un engagement pour un acte (`dpae`, `contrat-signature` : la clé de son carré). */
-async function boitePieces(ligne, acte) {
-  const mois = document.getElementById("mois").value;
-  let r, lu;
-  try {
-    r = await api("pieces-parties", { salarie: ligne.salarie, numero: ligne.numero });
-    lu = await api("etat-par-engagement", { mois, detail: ligne.engagement });
-  } catch (e) { dire(e, "erreur"); return; }
-  // Le moteur rend, pour l'engagement ouvert (`detail`), ce que la boîte de chaque carré montre : la phrase sans pièce,
-  // l'encart d'un contrat qui n'est plus le bon, et les gestes ; un engagement qui n'est plus dans le mois se refuse.
-  const sienne = lu.engagements.find((l) => JSON.stringify(l.engagement) === JSON.stringify(ligne.engagement));
-  const carre = sienne.carres.find((c) => c.cle === acte);
-  const montre = lu.detail.find((b) => b.cle === acte).pieces;
-  const titre = carre.titre;
-  const pieces = acte === "dpae" ? r.dpae : r.contrat;
-  const liste = listeDesPieces(pieces, montre.vide);
+    : r.vide ? `<p class="discret">${echapper(r.vide)}</p>` : "";
   ouvrirBoite(`
-    <h3>${echapper([titre, ligne.nom].filter(Boolean).join(" — "))}</h3>
-    <p class="discret">${echapper([pourQuoi(ligne), ligne.periode_dit].filter(Boolean).join(", "))}</p>
-    ${carre.phrase ? `<p>${echapper(carre.phrase)}</p>` : ""}
-    ${montre.encart ? `<div class="encart attention"><b>${echapper(montre.encart.titre)}</b>
-      ${echapper(montre.encart.texte)}</div>` : ""}
+    <h3>${echapper(r.titre)}</h3>
+    ${r.dit ? `<p class="discret">${echapper(r.dit)}</p>` : ""}
+    ${r.etat ? `<p>${echapper(r.etat)}</p>` : ""}
+    ${r.encart ? `<div class="encart attention"><b>${echapper(r.encart.titre)}</b>
+      ${echapper(r.encart.texte)}</div>` : ""}
     ${liste}
     <div class="actions">
-      <button class="secondaire" onclick="fermerBoite()">Fermer</button>
-      ${montre.gestes.map((g, i) => `<button class="${classeDuGeste(g)} p-geste" data-i="${i}"
+      <button class="secondaire" id="p-fermer">${echapper(r.fermer)}</button>
+      ${gestes.map((g, i) => `<button class="${classeDuGeste(g)} p-geste" data-i="${i}"
         ${g.titre ? `title="${echapper(g.titre)}"` : ""}>${echapper(g.libelle)}</button>`).join("")}
     </div>`);
+  document.getElementById("p-fermer").onclick = () => fermerBoite();
   document.querySelectorAll(".p-geste").forEach((b) => {
-    const a = montre.gestes[+b.dataset.i].action;
     b.onclick = () => {
       fermerBoite();
-      ouvrirGeste(a, mois);
+      ouvrirGeste(gestes[+b.dataset.i].action, mois);
     };
   });
-  brancherLesPieces(pieces, mois);
+  // Une pièce s'ouvre par son geste : le moteur rend son chemin (la refait d'une année close), la fenêtre l'ouvre.
+  document.querySelectorAll(".p-ouvrir").forEach((b) => {
+    b.onclick = () => ouvrirGeste(r.pieces[+b.dataset.i].ouvrir, mois);
+  });
 }
 
 /** Lit `etat-par-engagement` et le pose sur les cartes (`peindreEtats`, `js/carte.js`). Un refus se dit, et chaque

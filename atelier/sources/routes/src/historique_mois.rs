@@ -1468,7 +1468,7 @@ fn dpae_partie(ctx: &Contexte, c: ChargeDpaePartie) -> R<DpaePartie> {
     Ok(DpaePartie {
         phrase,
         titre,
-        retour: crate::etapes::action(Route::EtatParEngagement, crate::etapes::ChargeEtatParEngagement { mois: c.mois, detail: None }, None, "← Retour aux DPAE".into()),
+        retour: crate::etapes::action(Route::EtatParEngagement, crate::etapes::ChargeMois { mois: c.mois }, None, "← Retour aux DPAE".into()),
         depots_dit: depots.is_empty().then_some("Rien n'est parti."),
         depots,
         taux,
