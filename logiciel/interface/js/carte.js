@@ -485,14 +485,19 @@ function poserLaCarteEcrite(div, r) {
 }
 
 /** UN SEUL LOGICIEL : LES ROUTES QUE LA LIGNE DE COMMANDE FAIT SERVIR PAR LA FENÊTRE (`servies`), qu'elles lisent ou
- *  qu'elles écrivent, se montrent comme après un clic sur ce geste (`montrerLaRouteServie`). */
-let SERVIES_VUES = "";
+ *  qu'elles écrivent, se montrent comme après un clic sur ce geste (`montrerLaRouteServie`). La fenêtre rend celles
+ *  d'après la dernière vue quand il y en a (la première fois, le dernier numéro seul) ; la page les montre, puis attend
+ *  les suivantes. Une page neuve prend la suite (son nom, `page`) : celle d'avant s'arrête, comme sur un refus, dit. */
 async function suivreLesRoutesServies() {
-  let r;
-  try { r = await fenetre("servies", SERVIES_VUES); suiviRepris("servies"); } catch (e) { direLeRefusDuSuivi("servies", e); return; }
-  SERVIES_VUES = String(r.dernier);
-  for (const x of r.servies) {
-    try { await montrerLaRouteServie(x); } catch (e) { dire(e, "erreur"); }
+  const page = `${Date.now()}-${Math.random()}`;
+  let vues = "";
+  for (;;) {
+    let r;
+    try { r = await fenetre("servies", page, vues); } catch (e) { dire(e, "erreur"); return; }
+    vues = String(r.dernier);
+    for (const x of r.servies) {
+      try { await montrerLaRouteServie(x); } catch (e) { dire(e, "erreur"); }
+    }
   }
 }
 

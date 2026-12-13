@@ -229,11 +229,12 @@ struct RouteServie {
 }
 
 /// Les routes que la ligne de commande a fait servir par la fenetre (`RouteServie`), numerotees depuis l'ouverture de la
-/// fenetre ; la page les lit toutes les quelques secondes : les plus vieilles partent.
+/// fenetre : les plus vieilles partent. La page qui les suit (`page`, son nom) attend la suivante (`servies`).
 #[derive(Default)]
 struct Servies {
     dernier: u64,
     liste: std::collections::VecDeque<RouteServie>,
+    page: String,
 }
 
 const SERVIES_GARDEES: usize = 50;
@@ -264,6 +265,7 @@ pub struct Fenetre {
     pub choisir_un_dossier: Mutex<Option<ChoisirUnDossier>>,
     /// Les routes que la ligne de commande a fait servir par cette fenetre, pour la page (`Servies`).
     servies: Mutex<Servies>,
+    servie: Condvar,
     /// L'ecran partage avec l'agent, et ce qui reveille ceux qui l'attendent.
     ecran: Mutex<EcranPartage>,
     ecran_change: Condvar,
@@ -519,6 +521,7 @@ impl Fenetre {
             fermer: Mutex::new(None),
             choisir_un_dossier: Mutex::new(None),
             servies: Mutex::new(Servies::default()),
+            servie: Condvar::new(),
             ecran: Mutex::new(EcranPartage::default()),
             ecran_change: Condvar::new(),
         }))
@@ -937,17 +940,31 @@ impl Fenetre {
             }
             // LA VEILLE DE LA FENETRE : son etat, l'etape du passage en cours, un passage tout de suite (un passage appelle
             // la route `ouverture`, qui releve et sauvegarde).
-            // Rien vu encore (`""`, la page qui s'ouvre) : le dernier numero seul.
+            // LES ROUTES SERVIES APRES CELLE QUE LA PAGE `page` A VUE : la fenetre repond quand il y en a une. Rien vu encore
+            // (`""`, la page qui s'ouvre) : le dernier numero seul, tout de suite. Une page neuve prend la suite, et celle
+            // d'avant cesse d'attendre (comme `ecran_attendre`).
             ("servies", Phase::Ouverte { .. }) => {
-                let vu = texte(args, 0)?;
-                let e = tenu(&self.servies);
-                let servies = if vu.is_empty() {
-                    Vec::new()
-                } else {
-                    let vu: u64 = vu.parse().map_err(|_| socle::refus!("Le numéro vu se lit en chiffres : {}.", vu))?;
-                    e.liste.iter().filter(|x| x.numero > vu).cloned().collect()
-                };
-                Ok(Geste::Servies { ok: true, dernier: e.dernier, servies })
+                let page = texte(args, 0)?;
+                let vu = texte(args, 1)?;
+                let mut e = tenu(&self.servies);
+                if e.page != page {
+                    e.page = page.to_string();
+                    self.servie.notify_all();
+                }
+                if vu.is_empty() {
+                    return Ok(Geste::Servies { ok: true, dernier: e.dernier, servies: Vec::new() });
+                }
+                let vu: u64 = vu.parse().map_err(|_| socle::refus!("Le numéro vu se lit en chiffres : {}.", vu))?;
+                loop {
+                    if e.page != page {
+                        return Err(socle::echec::refus("Une autre page suit les routes servies."));
+                    }
+                    if e.dernier > vu {
+                        let servies = e.liste.iter().filter(|x| x.numero > vu).cloned().collect();
+                        return Ok(Geste::Servies { ok: true, dernier: e.dernier, servies });
+                    }
+                    e = repris(self.servie.wait(e));
+                }
             }
             ("veille", Phase::Ouverte { veille, .. }) => Ok(Geste::Veille { ok: true, etat: Box::new(veille.suivie()) }),
             ("veille_etape", Phase::Ouverte { veille, .. }) => Ok(Geste::Etape { ok: true, etat: veille.etape() }),
@@ -1067,6 +1084,7 @@ impl Fenetre {
             while e.liste.len() > SERVIES_GARDEES {
                 e.liste.pop_front();
             }
+            self.servie.notify_all();
         }
         Reponse::json(200, &rendu)
     }
