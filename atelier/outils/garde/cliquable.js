@@ -10,9 +10,16 @@
  * est trouvée et cliquable. Et tout ce qui s'y voit suit la charte (le plan, étape 2) : chaque couleur,
  * taille de texte et arrondi est une valeur que `:root` déclare (`horsCharte`).
  *
+ * ET UN CLIC QUI LIT N'APPELLE QUE SA ROUTE (Léandre, 13/12/2026 : « si c'est ta tendance naturelle de me faire ça, on
+ * est foutu ») : la page avait repris l'habitude de relire l'état et la configuration après chaque geste, même
+ * « Ouvrir » ou « Modifier ». Le garde compte ce que la page demande au moteur : rien n'étant écrit, l'état de la
+ * compagnie ne se relit jamais une fois ouverte ; et sur chaque place, chaque geste visible dont la route lit
+ * (`acte` : `lit`, un bouton qui ne demande rien) se clique, et n'appelle que sa route (`lecturesDeLaPlace`).
+ *
  *   PUPPETPAIE_ATELIER=<moteur-atelier> node atelier/outils/garde/cliquable.js <dossier de travail neuf>
  *
- * Rien ne s'écrit dans une compagnie : le garde ne clique que les onglets et les places, et regarde le reste. */
+ * Rien ne s'écrit dans une compagnie : le garde ne clique que les onglets, les places et les gestes qui lisent, et
+ * regarde le reste. */
 "use strict";
 const path = require("path");
 const fs = require("fs");
@@ -289,6 +296,10 @@ async function principal() {
   try {
     ({ page, fermer } = await banc.ouvrir(dossier));
     page.on("pageerror", (e) => fautes.push(`erreur de la page : ${e.message}`));
+    // Chaque demande de la page au moteur, par le nom de sa route (`/api/<route>`), dans l'ordre.
+    const appels = [];
+    page.on("request", (r) => { const m = new URL(r.url()).pathname.match(/^\/api\/([^/]+)$/); if (m) appels.push(m[1]); });
+    const actes = new Map(plan.map((f) => [f.nom, f.acte]));
     const charte = new Set();
     const formes = new Map();
     const regarde = (ou, boite) => regarder(page, ou, fautes, boite, charte, formes);
@@ -310,6 +321,8 @@ async function principal() {
     await page.waitForSelector("button[data-vue]", { timeout: 60000 });
     await posee(page);
     for (let i = 0; i < 3 && await page.isVisible("#voile"); i++) await page.click("#voile", { position: { x: 5, y: 5 } });
+    // La compagnie est ouverte : à partir d'ici, le garde n'écrit rien, et l'état ne se relit plus.
+    const ouverte = appels.length;
 
     const onglets = await page.$$eval("button[data-vue]", (b) => b.map((x) => x.dataset.vue));
     for (const vue of onglets) {
@@ -329,6 +342,7 @@ async function principal() {
         // Une route `rendu` n'a pas de porte à son nom : la page la trouve par sa place (`js/avance.js`).
         for (const f of plan.filter((f) => f.affichage === "rendu" && f.ecran === p.place)) vues.add(f.nom);
         await regarde(p.place);
+        await lecturesDeLaPlace(page, `#vue-${vue}`, p.place, porte, actes, appels, fautes);
         for (const f of plan.filter((f) => f.affichage === "auto" && f.ecran === p.place)) await bouton(page, f, fautes, vues);
       }
       // Les places qui sont l'onglet lui-même (Historique, Exports) : leur « Avancé » est dans l'onglet.
@@ -343,6 +357,10 @@ async function principal() {
     await regarde("Un problème, une idée ?", "#sg-boite");
     for (const f of plan.filter((f) => f.affichage === "auto" && f.ecran === "Un problème, une idée ?")) await bouton(page, f, fautes, vues);
     await page.click("#sg-fermer").catch(() => {});
+    // Chaque relecture se dit avec ce que la page a demandé juste avant : c'est là qu'est le clic qui l'a faite.
+    appels.slice(ouverte).forEach((r, i, l) => {
+      if (r === "etat") fautes.push(`l'état de la compagnie s'est relu sans que rien ne soit écrit, après ${l.slice(Math.max(0, i - 3), i).join(", ") || "l'ouverture"}`);
+    });
 
     for (const [piece, f] of formes) if (f.size > 1) {
       fautes.push(`« ${piece} » a ${f.size} dessins :${[...f].map(([forme, ou]) => `\n      ${forme} (${ou})`).join("")}`);
@@ -359,6 +377,31 @@ async function principal() {
     process.exit(1);
   }
   process.stdout.write("Tout ce qui se voit se clique, et suit la charte.\n");
+}
+
+/** LES GESTES QUI LISENT D'UNE PLACE : chaque route d'un geste visible de la place (`data-route`, posé par le dessinateur)
+ *  dont l'acte est `lit`, une fois chacune. Le clic n'appelle que sa route : le catalogue (`routes`) et une liste longue
+ *  (`liste`), qui se lisent quand ce qu'ils servent se montre, ne comptent pas. Un geste qui ouvre sa boîte (il demande
+ *  quelque chose) ne part pas : la boîte se ferme. Après chaque clic, la place se rouvre par sa porte. */
+async function lecturesDeLaPlace(page, vue, place, porte, actes, appels, fautes) {
+  const routes = await page.$$eval(`${vue} button[data-route]`, (b) => b.filter((x) => x.checkVisibility()).map((x) => x.dataset.route));
+  for (const route of [...new Set(routes)].filter((r) => actes.get(r) === "lit")) {
+    const b = page.locator(`${vue} button[data-route="${route}"]:visible`).first();
+    if (!(await b.count())) continue;
+    const libelle = (await b.innerText()).trim();
+    const avant = appels.length;
+    await b.click({ timeout: 3000 }).catch((e) => fautes.push(`${place} › « ${libelle} » : ne se clique pas (${e.message.split("\n")[0]})`));
+    await posee(page);
+    if (await page.isVisible("#geste-ok")) { await page.click("#boite .actions button.secondaire").catch(() => page.keyboard.press("Escape")); continue; }
+    const faits = appels.slice(avant).filter((r) => r !== "routes" && r !== "liste");
+    if (faits.length !== 1 || faits[0] !== route) {
+      fautes.push(`${place} › « ${libelle} » : un clic qui lit appelle ${faits.join(", ") || "rien"} au lieu de ${route} seule`);
+    }
+    // La porte rangée sous « Avancé ▾ » : on rouvre la liste.
+    if (!(await porte.isVisible())) { const g = page.locator(".sous-onglets-avance:visible .avance-ouvrir").first(); if (await g.count()) await g.click(); }
+    await porte.click({ timeout: 2000 }).catch(() => {});
+    await posee(page);
+  }
 }
 
 /** Le bouton d'une route `auto` sous « Avancé » de sa place : on ouvre « Avancé », il doit s'y voir et se cliquer. */

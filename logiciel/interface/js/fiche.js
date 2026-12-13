@@ -246,6 +246,8 @@ async function relireFichesAttendues() {
    liste finit toujours dessinée depuis la dernière configuration. Rend vrai si cette lecture s'est posée. */
 let CONFIGURATION_DEMANDEE = 0;
 let CONFIGURATION_A_REDESSINER = false;
+/* Vrai après une écriture (`relireEtatApresUneEcriture`) : la configuration gardée date d'avant, le prochain dessin la relit. */
+let CONFIGURATION_PERIMEE = false;
 async function relireLaConfiguration(redessiner = false) {
   const n = ++CONFIGURATION_DEMANDEE;
   if (redessiner) CONFIGURATION_A_REDESSINER = true;
@@ -258,6 +260,7 @@ async function relireLaConfiguration(redessiner = false) {
     throw e;
   }
   if (n !== CONFIGURATION_DEMANDEE) return false;
+  CONFIGURATION_PERIMEE = false;
   ETAT.configuration = c;
   ETAT.bandeau = c.bandeau;
   peindreEtatGlobal();
@@ -431,7 +434,6 @@ async function ecrireFiche(fiche, donnees, daté, forcer = false) {
     const r = await ecrireDansUneFiche({ route: "enregistrer-fiche", charge: { nom: FICHE_ACTIVE, cle: fiche.cle } }, donnees,
       { ...daté, ...(forcer ? { forcer: true } : {}) });
     if (!r) return false;
-    await relireEtat();
     // Une fiche neuve : le moteur a fabriqué sa clé, c'est elle qu'on ouvre.
     if (!fiche.cle && r.cle) { CLE_ACTIVE = r.cle; FICHE_NEUVE = false; }
     dire(r.phrase);

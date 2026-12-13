@@ -58,10 +58,11 @@ const BASE_CHANGEE: &str = "Le modèle de base a changé depuis la copie : ouvri
 
 /// Ou se voit la liste des modeles : la lecture qui rend l'ecran de sa place, sous « Avance ».
 const RENDU: Ecran = Ecran::RenduAvance(Place::ModelesContrat);
-/// Ou se voit l'editeur d'un modele : une lecture qui nourrit l'ecran de sa place (un geste de la liste l'ouvre).
-const PIECE: Ecran = Ecran::PieceAvancee(Place::ModelesContrat);
-/// Ou se voient ses gestes : les deux lectures les rendent (`GesteDuModele`), sous « Avance ».
-const GESTE: Ecran = Ecran::GesteAvance(Place::ModelesContrat);
+/// Ou se voit l'editeur d'un modele : une lecture qui nourrit l'ecran de sa place (un geste de la liste l'ouvre) ; la place est
+/// deja sous « Avance », ses gestes se voient sur elle.
+const PIECE: Ecran = Ecran::Piece(Place::ModelesContrat);
+/// Ou se voient ses gestes : les deux lectures les rendent (`GesteDuModele`).
+const GESTE: Ecran = Ecran::Geste(Place::ModelesContrat);
 
 /// Une fiche de ce module.
 const fn fiche(route: Route, geste: &'static str, charge: &'static ChargeDuType, exemple: &'static str, rend: &'static str, refus: &'static [Refus], acte: Acte, ecran: Ecran) -> Fiche {

@@ -1541,7 +1541,7 @@ function classeDuGeste(g) {
 // Un geste qui se dessine en case à cocher (`coche`) n'est pas un bouton : `casesDesGestes` le dessine.
 function boutonsDesGestes(gestes, garde = () => true) {
   return gestes.map((g, k) => (garde(g) && g.coche == null
-    ? `<button class="${classeDuGeste(g)}" data-geste="${k}">${echapper(g.libelle)}</button>` : "")).join("");
+    ? `<button class="${classeDuGeste(g)}" data-geste="${k}" data-route="${echapper(g.route)}">${echapper(g.libelle)}</button>` : "")).join("");
 }
 
 /** LES GESTES QUI SE DESSINENT EN CASE À COCHER (`coche` : cochée ou non), leur libellé à côté : un clic sur la case
@@ -1552,12 +1552,17 @@ function casesDesGestes(gestes) {
 }
 
 /** Un geste dont la route est avancée (sa fiche : `avance`) se range sous « Avancé ». */
+/* « Ouvrir le dossier » n'a de sens que si la page tourne sur le poste, servie par sa fenêtre (Tauri, `cadre.js`) : c'est
+   elle qui ouvre l'explorateur (`ouvrir`, `interface/poste.rs`). Sans elle, le bouton n'apparaît pas. Ici, que
+   l'accueil lit aussi. */
+const fenetreDuPoste = () => !!window.fenetrePuppetPaie;
+
 const gesteAvance = (g) => !!CATALOGUE[g.route].avance;
 
 /** Les boutons des gestes, ceux dont la route est avancée rangés sous « Avancé ». */
 function boutonsRanges(gestes) {
   return `${boutonsDesGestes(gestes, (x) => !gesteAvance(x))}${gestes.some(gesteAvance)
-    ? `<details class="e-avance"><summary>Avancé</summary>${boutonsDesGestes(gestes, gesteAvance)}</details>` : ""}`;
+    ? `<details class="ligne-avance"><summary>Avancé</summary>${boutonsDesGestes(gestes, gesteAvance)}</details>` : ""}`;
 }
 
 /** Les champs de la fiche de la route du geste que sa boîte fait saisir (`cases`), dans l'ordre de la fiche. */
@@ -2116,15 +2121,13 @@ function poserLEcranRendu(cible, r, relire) {
   const dedans = `${encarts(r.encarts || [])}${dessinGestes}${dessinRangs}${cases}${dessinTableaux}${dessinReplis}`;
   cible.innerHTML = r.cases ? `<div class="carte">${dedans}</div>` : dedans;
   const zoneGestes = cible.querySelector("[data-gestes-ecran]");
-  // Après un geste, l'état de la compagnie ouverte se relit (le bandeau, et la configuration que la page montre ailleurs :
-  // les fiches qu'un import crée ; l'accueil n'a pas de compagnie ouverte, ni `relireEtat`) ; un geste de l'écran entier
-  // ou d'un rang dont la route dit que sa réponse est l'écran (`apres` : `poser_l_ecran`) le pose ; un autre le relit.
-  const apres = (suite) => async (x) => { if (typeof relireEtat === "function") await relireEtat(); return suite(x); };
+  // Un geste de l'écran entier ou d'un rang dont la route dit que sa réponse est l'écran (`apres` : `poser_l_ecran`) le
+  // pose ; un autre le relit. L'état de la compagnie, lui, ne se relit qu'à la porte (`appelerMoteur`), après une écriture.
   // Un geste dont l'écran reste (`garder`) propose le fichier qu'il a écrit, s'il en a écrit un.
-  const ensuite = apres((x) => {
+  const ensuite = (x) => {
     if (x.apres === "garder") { if (x.fichier_ecrit) proposerLeFichier(x.fichier_ecrit); return; }
     return x.apres === "poser_l_ecran" ? poserLEcranRendu(cible, x, relire) : relire(x);
-  });
+  };
   // Un geste quitte d'abord les cases de l'écran : une saisie non enregistrée se demande.
   if (zoneGestes) brancherLesGestes(zoneGestes, gestes, { quitter: cible }, ensuite);
   cible.querySelectorAll("[data-rang]").forEach((b) => {

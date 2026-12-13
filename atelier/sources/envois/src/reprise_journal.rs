@@ -1,5 +1,5 @@
-//! `journal-reprise` : remet au journal les depots DSN que
-//! les retours archives (`retours/*.xml`) attestent. `ecrire` absent : elle DIT ce qu'elle ferait. Aucun reseau,
+//! `journal-reprise` (dire) et `journal-reprendre` (ecrire) : remettent au journal les depots DSN que
+//! les retours archives (`retours/*.xml`) attestent. `journal-reprise` DIT ce qu'elle ferait. Aucun reseau,
 //! aucun depot ; pas de mot de passe (rien ne part).
 //!
 //! Idempotente : un flux deja au journal est saute. Une ligne reprise porte la date du depot (lue dans la piece)
@@ -143,7 +143,7 @@ pub struct Reprise {
     pub rattaches: usize,
 }
 
-/// `journal-reprise` : `ecrire` absent, elle dit ce qu'elle ferait ; `qui` signe les lignes reprises. Rend le rapport, et les
+/// `journal-reprise` (`ecrire` faux) dit ce qu'elle ferait, `journal-reprendre` (`ecrire` vrai) l'ecrit ; `qui` signe les lignes reprises. Rend le rapport, et les
 /// incidents que le rattachement des retours a releves (`moteur` les note).
 pub fn reprise(ctx: &Contexte, ecrire: bool, qui: &str) -> AvecIncidents<Reprise> {
     let (mut incidents, mut illisibles) = (Vec::new(), Vec::new());

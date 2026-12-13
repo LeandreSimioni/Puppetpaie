@@ -47,8 +47,8 @@ function comparerCases(x, y, ...options) {
 }
 
 function dessinerConfig() {
-  // La configuration se lit quand on l'ouvre : sa lecture redessine.
-  if (!ETAT.configuration) { relireLaConfiguration(true).catch((e) => dire(e, "erreur")); return; }
+  // La configuration se lit quand on l'ouvre, et après une écriture qui l'a périmée : sa lecture redessine.
+  if (!ETAT.configuration || CONFIGURATION_PERIMEE) { relireLaConfiguration(true).catch((e) => dire(e, "erreur")); return; }
   // Une fiche que la route `fiche` n'a pas encore rendue ne se pose plus : c'est ce dessin qui occupe l'écran.
   FICHE_COURANTE = null;
   const liste = document.getElementById("config-liste");
@@ -297,11 +297,6 @@ function dessinerConfig() {
 
    L'écran se rend par sa route (`importation-etat`), que le dessinateur pose. */
 
-/* « Ouvrir le dossier » n'a de sens que si la page tourne sur le poste,
-   servie par sa fenêtre : c'est elle qui ouvre l'explorateur (`ouvrir`, `interface/poste.rs`). Sans elle, le bouton
-   n'apparaît pas. */
-// Dans la fenêtre PuppetPaie (Tauri, `cadre.js`), et non dans un navigateur : le poste peut ouvrir son dossier.
-const fenetreDuPoste = () => !!window.fenetrePuppetPaie;
 
 /* Ouvrir, dans Configuration, la fiche `nom` (`cle` : laquelle ; l'Employeur n'en a pas). */
 async function ouvrirFicheImportee(nom, cle) {

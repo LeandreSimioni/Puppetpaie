@@ -30,12 +30,11 @@ function poserEtat(etat) {
   peindreEtatGlobal();
   return ETAT;
 }
-/** Après un geste qui écrit : l'état relu, et la configuration quand la page l'a déjà lue (elle la montre). */
-async function relireEtat() {
-  const configuration = ETAT && ETAT.configuration ? relireLaConfiguration() : null;
-  poserEtat(await api("etat"));
-  if (configuration) await configuration;
-  return ETAT;
+/** APRÈS UNE ÉCRITURE, ET D'ELLE SEULE (`appelerMoteur`, la seule porte qui l'appelle) : l'état relu, une fois ; la
+ *  configuration est périmée, et se relit quand un écran la redessine (`dessinerConfig`). Un clic qui lit ne relit rien. */
+async function relireEtatApresUneEcriture() {
+  CONFIGURATION_PERIMEE = true;
+  poserEtat(await appelerMoteur("etat"));
 }
 
 /** Le bandeau : les erreurs de configuration, ce qui manque pour payer aujourd'hui, et les compteurs. */

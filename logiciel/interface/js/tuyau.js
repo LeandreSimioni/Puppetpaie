@@ -294,6 +294,12 @@ async function appelerMoteur(route, charge = {}) {
   // Une route qui a pu écrire (toute route qui écrit, même refusée ; une lecture qui a rangé des retours) : ce qui a été
   // lu part.
   if (d.ecrit) oublierLeMois();
+  // ET L'ÉTAT SE RELIT ICI, ET NULLE PART AILLEURS : après une route qui a écrit dans la compagnie, une fois. Pas après un
+  // brouillon (la touche du piano ne touche rien autour d'elle), ni après une lecture. Le garde « chaque route se
+  // clique » compte les appels de chaque clic.
+  if (d.ecrit && route !== "etat" && acteDe(route) !== "brouillon" && typeof relireEtatApresUneEcriture === "function") {
+    await relireEtatApresUneEcriture();
+  }
   if (!d.ok && d.refus.classe === "EnvoiBride") montrerEnvoiRefuse(d.refus);
   // Une valeur d'une fiche à saisir de nouveau : la route refuse et renvoie à la demande, que la page montre (js/demarrage.js).
   if (!d.ok && d.refus.classe === "ValeurARedire") montrerLaDemande();

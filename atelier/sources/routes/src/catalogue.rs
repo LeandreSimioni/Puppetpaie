@@ -167,6 +167,7 @@ routes! {
         ExportCompta = "export-compta",
         Archiver = "archiver",
         JournalReprise = "journal-reprise",
+        JournalReprendre = "journal-reprendre",
         JournalDesGestes = "journal-des-gestes",
         Fiche = "fiche",
         TaxeSurLesSalairesRegime = "taxe-sur-les-salaires-regime",

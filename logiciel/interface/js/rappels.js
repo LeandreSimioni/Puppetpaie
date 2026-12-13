@@ -242,10 +242,8 @@ async function enregistrerDemarrage(liste) {
     if (anomalies.length) dit.textContent = anomalies.map((a) => `${a.libelle || a.champ} : ${a.message}`).join(" ; ");
     else dit.innerHTML = htmlDuRefus(e);
     dit.hidden = false;
-    await relireEtat();
     return false;
   }
-  await relireEtat();
   if (phrase) dire(phrase);
   await repeindreDemarrage();
   return true;
@@ -401,7 +399,6 @@ function poserLesRappels(liste, ech, fermerDit) {
     </div>`).join("");
   document.getElementById("rappels-fermer").textContent = fermerDit;
   const relire = async () => {
-    await relireEtat();
     let r2, ech2 = null;
     try { r2 = await api("rappels"); } catch (e) { dire(e, "erreur"); return; }
     try { ech2 = await api("echeancier"); } catch (e) { dire(e, "erreur"); }

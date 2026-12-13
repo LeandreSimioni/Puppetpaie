@@ -83,15 +83,28 @@ pub const ROUTES: &[Fiche] = &[
     },
     Fiche {
         route: Route::JournalReprise,
-        geste: "Reprendre le journal des envois d'après les retours relevés.",
-        charge: &ChargeReprise::CHARGE,
+        geste: "Dire ce qui se reprendrait au journal des envois d'après les retours relevés.",
+        charge: &SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "ce qui se reprend, ligne par ligne, et ses pastilles ; ecran (ce que l'Historique en dit ; deplie : un dépôt réel accepté s'y trouve) ; gestes (reprendre ces dépôts : la même route, qui écrit)",
+        rend: "ce qui se reprend, ligne par ligne, et ses pastilles ; ecran (ce que l'Historique en dit ; deplie : un dépôt réel accepté s'y trouve) ; gestes (reprendre ces dépôts : journal-reprendre)",
+        refus: &[OPERATION],
+        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
+        acte: Acte::Lit,
+        phrase: 0,
+        ecran: Ecran::DessineAvance(Place::Historique),
+    },
+    Fiche {
+        route: Route::JournalReprendre,
+        geste: "Reprendre le journal des envois d'après les retours relevés.",
+        charge: &SansCharge::CHARGE,
+        exemple: r#"{}"#,
+        rend: "ce qui a été repris, ligne par ligne (la forme de journal-reprise)",
         refus: &[OPERATION],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
         phrase: 0,
-        ecran: Ecran::DessineAvance(Place::Historique),
+        // `journal-reprise` la rend en geste, tant qu'il reste à reprendre.
+        ecran: Ecran::GesteAvance(Place::Historique),
     },
 ];
 
@@ -110,7 +123,14 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
         Route::Cloture => en_json(cloture(ctx, charge.lire()?)?),
         Route::ExportCompta => en_json(crate::gestes::exercice_ecrit::export_compta_route(ctx, charge.lire()?)?),
         Route::Archiver => en_json(archiver(ctx, charge.lire()?)?),
-        Route::JournalReprise => en_json(reprise(ctx, charge.lire()?)?),
+        Route::JournalReprise => {
+            let SansCharge {} = charge.lire()?;
+            en_json(reprise(ctx, false)?)
+        }
+        Route::JournalReprendre => {
+            let SansCharge {} = charge.lire()?;
+            en_json(reprise(ctx, true)?)
+        }
         autre => Err(crate::enveloppe::route_inconnue(autre.nom())),
     }
 }
@@ -145,17 +165,9 @@ impl Dite for RepriseDite {
     }
 }
 
-charge! {
-    /// La charge de `journal-reprise` : `ecrire` vrai ecrit ce qui se reprend ; absent ou faux, la route le dit seulement.
-    /// La route la rend dans son geste, qui ecrit.
-    #[derive(Debug, Serialize)]
-    struct ChargeReprise {
-        #[serde(skip_serializing_if = "Option::is_none")]
-        ecrire: Option<bool> = dit("Écrire ce qui se reprend", "vrai : écrire ce qui se reprend ; sinon, le dire seulement"),
-    }
-}
 
-/// Ce que rend `journal-reprise` : sa phrase, ce que la reprise a trouve, ajoute (ou ajouterait, chaque depot dit pour
+
+/// Ce que rendent `journal-reprise` et `journal-reprendre` : sa phrase, ce que la reprise a trouve, ajoute (ou ajouterait, chaque depot dit pour
 /// l'ecran), deja connu, sans mois, sans mode (mis de cote, nommes), si elle a ecrit, ce que l'Historique en dit (`ecran`)
 /// et le geste qui ecrit ce qui se reprend (`gestes`, tant qu'il reste a reprendre et que rien n'est ecrit).
 #[derive(Debug, Serialize)]
@@ -169,7 +181,7 @@ struct RepriseDite {
     ecrit: bool,
     rattaches: usize,
     ecran: EcranDeLaReprise,
-    gestes: Vec<GesteDeRoute<ChargeReprise, SansCharge, SansCharge>>,
+    gestes: Vec<GesteDeRoute<SansCharge, SansCharge, SansCharge>>,
 }
 
 const REPRENDRE_CES_DEPOTS: Affiche = Affiche::new("Reprendre ces dépôts");
@@ -200,10 +212,10 @@ struct EcranDeLaReprise {
 
 /// `journal-reprise` : la reprise du journal d'apres les retours (`envois::reprise_journal::reprise`), ses incidents
 /// notes, et ce que l'ecran en dit.
-fn reprise(ctx: &Contexte, c: ChargeReprise) -> R<RepriseDite> {
+fn reprise(ctx: &Contexte, ecrire: bool) -> R<RepriseDite> {
     let r = compagnie::incidents::noter_ceux_des_retours(
         &ctx.racine,
-        envois::reprise_journal::reprise(ctx, c.ecrire == Some(true), compagnie::INTERFACE),
+        envois::reprise_journal::reprise(ctx, ecrire, compagnie::INTERFACE),
     )?;
     let n = r.ajoutes.len();
     let reels = r.ajoutes.iter().filter(|d| d.mode == Mode::Reel && d.accepte).count();
@@ -217,9 +229,9 @@ fn reprise(ctx: &Contexte, c: ChargeReprise) -> R<RepriseDite> {
         logiciel: "Le nom du logiciel n'est pas une annotation : il est lu dans le certificat de conformité. C'est lui qui distingue le dépôt d'un autre logiciel d'un dépôt PuppetPaie.",
         deplie: reels > 0,
     };
-    // Ce qui reste a reprendre s'ecrit par la meme route, `ecrire` vrai.
+    // Ce qui reste a reprendre s'ecrit par `journal-reprendre`.
     let gestes = if n > 0 && !r.ecrit {
-        vec![GesteDeRoute::avec_cases(Route::JournalReprise, ChargeReprise { ecrire: Some(true) }, REPRENDRE_CES_DEPOTS, Vec::new(), SansCharge {}, SansCharge {})]
+        vec![GesteDeRoute::avec_cases(Route::JournalReprendre, SansCharge {}, REPRENDRE_CES_DEPOTS, Vec::new(), SansCharge {}, SansCharge {})]
     } else {
         Vec::new()
     };
