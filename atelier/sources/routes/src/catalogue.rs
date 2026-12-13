@@ -441,6 +441,10 @@ pub enum Ecran {
     Lecture,
     /// Avancee : une lecture qui nourrit plusieurs ecrans, hors du chemin simple.
     LectureAvancee,
+    /// AUCUN ECRAN NE LA MONTRE : la page l'appelle d'elle-meme (ce qui casse en elle), ou d'un geste qui ne se montre
+    /// pas (le geste secret de l'accueil, qui bride ou debloque le logiciel) ; en ligne de commande, on l'appelle par son
+    /// nom. Hors du chemin simple.
+    SansEcran,
 }
 
 impl Ecran {
@@ -448,14 +452,14 @@ impl Ecran {
     pub fn bouton(self) -> Option<&'static str> {
         match self {
             Ecran::Auto(_, b) | Ecran::DessineAvecBouton(_, b) => Some(b.texte()),
-            Ecran::Dessine(_) | Ecran::Rendu(_) | Ecran::RenduAvance(_) | Ecran::DessineAvance(_) | Ecran::Geste(_) | Ecran::GesteAvance(_) | Ecran::Piece(_) | Ecran::PieceAvancee(_) | Ecran::Lecture | Ecran::LectureAvancee => None,
+            Ecran::Dessine(_) | Ecran::Rendu(_) | Ecran::RenduAvance(_) | Ecran::DessineAvance(_) | Ecran::Geste(_) | Ecran::GesteAvance(_) | Ecran::Piece(_) | Ecran::PieceAvancee(_) | Ecran::Lecture | Ecran::LectureAvancee | Ecran::SansEcran => None,
         }
     }
 
     pub fn place(self) -> Option<Place> {
         match self {
             Ecran::Dessine(p) | Ecran::Rendu(p) | Ecran::RenduAvance(p) | Ecran::DessineAvecBouton(p, _) | Ecran::DessineAvance(p) | Ecran::Geste(p) | Ecran::GesteAvance(p) | Ecran::Auto(p, _) | Ecran::Piece(p) | Ecran::PieceAvancee(p) => Some(p),
-            Ecran::Lecture | Ecran::LectureAvancee => None,
+            Ecran::Lecture | Ecran::LectureAvancee | Ecran::SansEcran => None,
         }
     }
 
@@ -463,7 +467,7 @@ impl Ecran {
     pub fn avance(self) -> bool {
         match self {
             Ecran::Dessine(_) | Ecran::Rendu(_) | Ecran::DessineAvecBouton(..) | Ecran::Geste(_) | Ecran::Piece(_) | Ecran::Lecture => false,
-            Ecran::DessineAvance(_) | Ecran::RenduAvance(_) | Ecran::GesteAvance(_) | Ecran::Auto(..) | Ecran::PieceAvancee(_) | Ecran::LectureAvancee => true,
+            Ecran::DessineAvance(_) | Ecran::RenduAvance(_) | Ecran::GesteAvance(_) | Ecran::Auto(..) | Ecran::PieceAvancee(_) | Ecran::LectureAvancee | Ecran::SansEcran => true,
         }
     }
 
@@ -474,6 +478,7 @@ impl Ecran {
             Ecran::Geste(_) | Ecran::GesteAvance(_) => "geste",
             Ecran::Auto(..) => "auto",
             Ecran::Piece(_) | Ecran::PieceAvancee(_) | Ecran::Lecture | Ecran::LectureAvancee => "lecture",
+            Ecran::SansEcran => "sans-ecran",
         }
     }
 
@@ -486,6 +491,7 @@ impl Ecran {
             Ecran::Auto(p, _) => format!("{} › Avancé", p.nom()),
             Ecran::Piece(p) | Ecran::PieceAvancee(p) => format!("{} (une lecture de cet écran)", p.nom()),
             Ecran::Lecture | Ecran::LectureAvancee => "(une lecture de plusieurs écrans)".to_string(),
+            Ecran::SansEcran => "(aucun écran : la page l'appelle d'elle-même, ou d'un geste qui ne se montre pas)".to_string(),
         }
     }
 }
@@ -1116,9 +1122,9 @@ pub const FICHES: [&[Fiche]; 45] = [
     crate::gestes::conseils::ROUTES,
     crate::gestes::ouverture::ROUTES,
     crate::obligations::ROUTES,
+    crate::accueil::ajout::ROUTES,
     // Reprendre une compagnie de son Drive, a l'accueil : avant les autres routes de l'accueil, dont la derniere
     // (`basculer`) debride l'installation des exemples, ou la compagnie reprise est une fictive.
-    crate::accueil::ajout::ROUTES,
     crate::accueil::drive::ROUTES,
     crate::accueil::deplacement::ROUTES,
     crate::accueil::droits_des_pieces::ROUTES,

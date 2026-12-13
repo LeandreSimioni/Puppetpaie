@@ -832,7 +832,7 @@ details.historique-fiche[open] > summary { margin-bottom: 8px; }
   border-radius: var(--rayon); padding: 12px 16px; margin-bottom: 8px;
 }
 .rang-nom { font-weight: bold; min-width: 90px; }
-/* LA TUILE (l'accueil : une compagnie, `dessinDesTuiles`), validée par Léandre le 13/12/2026 : le rang de la charte (son
+/* LA TUILE (l'accueil : une compagnie, `dessinDesTuiles`) (Léandre, 13/12/2026, devant sa maquette : « c'est joli », « on essaye de rendre cohérent avec le reste ») : le rang de la charte (son
    bord, son arrondi, son fond, le gris qu'il prend au survol), coiffé d'une tête de la couleur de la compagnie, rayée
    pour une fictive, où un médaillon porte son logo ou son initiale. Le « + » : la même tuile, son bord en pointillé. Les
    tuiles d'un bloc se replient sous son titre, comme un dépliant. */

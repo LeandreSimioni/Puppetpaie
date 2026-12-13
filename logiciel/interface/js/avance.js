@@ -1683,7 +1683,7 @@ function casesDesGestes(gestes) {
   return gestes.map((g, k) => (!g.en_case ? "" : caseDuGeste(g, k))).join("");
 }
 // La couleur qu.on choisit (`couleur`) : son libellé, un lien, ouvre le choix de la couleur ; sa case montre celle d.avant.
-const caseDuGeste = (g, k) => (g.en_case === "couleur" ? `<label class="lien geste-couleur">${echapper(g.libelle)}<input type="color" data-geste-couleur="${k}" value="${echapper(g.valeurs[g.cases[0]] || "")}"></label>`
+const caseDuGeste = (g, k) => (g.en_case === "couleur" ? `<label class="lien geste-couleur">${echapper(g.libelle)}<input type="color" data-geste-couleur="${k}" ${g.valeurs[g.cases[0]] ? ` value="${echapper(g.valeurs[g.cases[0]])}"` : ""}></label>`
   : g.en_case === "liste" ? `<div class="geste-en-liste" data-geste-liste="${k}">${casesDuGeste(g)}</div>`
   : g.en_case === "recherche" ? `<div class="geste-en-liste" data-geste-recherche="${k}">${casesDuGeste(g)}</div>`
   : coche(`<input type="checkbox" data-geste="${k}"${g.en_case.coche ? " checked" : ""}>`, echapper(g.libelle), { classe: "espace-haut" }));
@@ -1970,14 +1970,16 @@ async function faireLeGeste(g, entete, apres, bouton) {
       // Des pièces à lire d'abord (`g.lire`) : leurs mots reconnus partent dans la charge.
       if (g.lire) charge = { ...charge, lu_sur_image: await lireLesPieces(g.lire) };
       r = await api(g.route, motdepasse ? { ...charge, motdepasse } : charge);
-      // UNE ROUTE QUI N'A PAS FINI (`fini` faux : une fictive qui se télécharge) se relit dans le délai qu'elle dit
-      // (`relire_ms`), jusqu'à ce qu'elle ait fini ; ce qui suit l'avancement (`entete.avance`) le montre.
-      while (r.fini === false) {
+      // UN GESTE QUI N'A PAS FINI (`apres` : « attendre », une fictive qui se télécharge) se refait dans le délai que la
+      // route dit (`relire_ms`), jusqu'à ce qu'il ait fini ; ce qui suit l'avancement (`entete.avance`) le montre.
+      let attendu = false;
+      while (r.apres === "attendre") {
+        attendu = true;
         if (entete.avance) entete.avance(r);
         await new Promise((ok) => setTimeout(ok, r.relire_ms));
         r = await api(g.route, charge);
       }
-      if (entete.avance && r.fini) await entete.avance(r);
+      if (attendu && entete.avance) await entete.avance(r);
     } catch (e) {
       rallumer();
       if (entete.avance) entete.avance(null);
@@ -2522,6 +2524,8 @@ function brancherLesTuiles(cible, tuiles, ensuite, ouvrirACote) {
     const entete = { titre: t.titre, quitter: cible, avance: cible.quandAvance };
     rendreOuvrable(b, () => (t.clic.geste ? faireLeGeste(t.clic.geste, entete, ensuite, null) : ouvrirACote(t.clic.ouvre)), t.titre);
     brancherLesGestes(b, t.gestes || [], entete, ensuite);
+    // Un logo que la fenêtre ne sert pas (un fichier illisible) laisse l'initiale.
+    b.querySelectorAll(".medaillon img").forEach((img) => img.addEventListener("error", () => { img.outerHTML = `<span class="initiale">${echapper(t.tete.compagnie.initiale)}</span>`; }));
     const teteDe = b.querySelector(".tuile-tete");
     b.querySelectorAll("[data-geste-couleur]").forEach((c) => c.addEventListener("input", () => teteDe.style.setProperty("--cie", c.value)));
   });
@@ -2529,8 +2533,12 @@ function brancherLesTuiles(cible, tuiles, ensuite, ouvrirACote) {
 
 /** LA COMPAGNIE QU'UNE RÉPONSE NOMME S'OUVRE (`apres` : `ouvrir`) : la fenêtre la prend (`choisir`, à l'accueil). */
 async function ouvrirLaCompagnie(x) {
-  const o = await window.pywebview.api.choisir(x.ouvrir);
-  if (!o.ok) dire(o.refus, "erreur");
+  try {
+    const o = await window.pywebview.api.choisir(x.ouvrir);
+    if (!o.ok) dire(o.refus, "erreur");
+  } catch (e) {
+    dire(e, "erreur");
+  }
 }
 
 /** CE QUE L'ÉCRAN POSE SOUS LUI (`dessous` : l'écran que rend une autre lecture), lu quand il se pose ; il se relit seul
@@ -2630,6 +2638,9 @@ function poserLEcranRendu(cible, r, relire) {
   brancherLesTuiles(cible, tuiles, ensuite, ouvrirACote);
   const dessous = cible.querySelector(":scope [data-dessous]");
   if (dessous) poserLEcranDessous(dessous, r.dessous);
+  // Ce que l'écran fait en se montrant (`en_se_montrant` : lire les réponses du développeur) ; fait, la place le sait
+  // (`quandVu`).
+  if (r.en_se_montrant) api(r.en_se_montrant).then(() => cible.quandVu && cible.quandVu(), (e) => dire(e, "erreur"));
   cible.querySelectorAll("[data-rang]").forEach((b) => {
     const x = rangs[+b.dataset.rang];
     brancherLesGestes(b, x.gestes, { titre: x.titre, quitter: cible }, ensuite);

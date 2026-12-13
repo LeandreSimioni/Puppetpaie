@@ -47,7 +47,6 @@ const ACCUEIL: &str = include_str!("pages/accueil.html");
 /// une idee ? » et la boite d'un geste ; en bas, sa pastille, et le pied (la mise a jour, l'auteur).
 const CADRE_HAUT: &str = include_str!("pages/cadre_haut.html");
 const CADRE_BAS: &str = include_str!("pages/cadre_bas.html");
-const GARDER: &str = include_str!("pages/garder.html");
 /// Ou la page de l'accueil prend le logo d'une tuile (`logo_d_une_tuile`).
 const LOGO_D_UNE_TUILE: &str = "/accueil/logo";
 
@@ -283,9 +282,6 @@ fn cle_du_dossier(p: &Path) -> PathBuf {
     }
 }
 
-fn echapper(t: &str) -> String {
-    t.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;").replace('\'', "&#x27;")
-}
 
 /// La version telle que la fenetre la montre : `JJ.MM.AAAA` (`VersionDuLogiciel::lue`) ; le fichier garde l'identifiant.
 /// Le binaire de l'atelier n'est pas une version publiee : il dit de quelles sources il est fait (le commit, `build.rs`).
@@ -465,27 +461,12 @@ fn page(corps: &str, jeton: &socle::secret::Secret, noms: &[&str]) -> String {
     )
 }
 
-/// L'accueil : son gabarit ; ses tuiles sont l'ecran que rend la route `compagnies`, que la page pose (`js/avance.js`). Au
-/// deblocage, tant qu'il reste des compagnies creees en demo, la question de les garder se pose a chaque accueil.
-fn page_accueil() -> R<String> {
-    let inst = installation::base();
-    let bride = compagnie::bridage::est_bride_de(&inst);
-    let a_garder = suppression::a_garder(&inst)?;
-    let garder = if a_garder.is_empty() {
-        String::new()
-    } else {
-        let liste: String = a_garder
-            .iter()
-            .map(|c| format!("<label class=\"coche\"><input type=\"checkbox\" value=\"{}\" checked>{}</label>", echapper(&c.id.to_string()), echapper(&c.nom)))
-            .collect();
-        GARDER.replace("{{LISTE}}", &liste)
-    };
-    // La version, sous le nom, comme dans la page d'une compagnie ; sous elle, rien qu'un logiciel bride ne dise (la
-    // demo). Les noms de compagnies en dernier : aucun n'est lu comme une marque a remplacer.
-    Ok(ACCUEIL
-        .replace("{{EMPREINTE}}", &empreinte())
-        .replace("{{SOUS_TITRE}}", if bride { "des compagnies fictives, et rien ne part" } else { "" })
-        .replace("{{GARDER}}", &garder))
+/// L'accueil : son gabarit ; ses tuiles, et au deblocage la question de garder les compagnies creees en demo, sont
+/// l'ecran que rend la route `compagnies`, que la page pose (`js/avance.js`). La version, sous le nom, comme dans la page
+/// d'une compagnie ; sous elle, rien qu'un logiciel bride ne dise (la demo).
+fn page_accueil() -> String {
+    let bride = compagnie::bridage::est_bride_de(&installation::base());
+    ACCUEIL.replace("{{EMPREINTE}}", &empreinte()).replace("{{SOUS_TITRE}}", if bride { "des compagnies fictives, et rien ne part" } else { "" })
 }
 
 /// La couleur de la compagnie, posee dans sa page ; la copie de developpement garde celle de la charte.
@@ -1260,10 +1241,7 @@ impl Fenetre {
                         .avec("Set-Cookie", format!("{}={}; Path=/; HttpOnly; SameSite=Strict", self.nom_du_cookie(), self.jeton.devoiler()));
                 }
                 let html = match self.phase() {
-                    Phase::Accueil => match page_accueil() {
-                        Ok(p) => page(&p, &self.jeton, &self.noms(NOMS_ACCUEIL)),
-                        Err(e) => return Reponse::nouvelle(500, "text/plain; charset=utf-8", e.phrase),
-                    },
+                    Phase::Accueil => page(&page_accueil(), &self.jeton, &self.noms(NOMS_ACCUEIL)),
                     Phase::MotDePasse { premiere, .. } => {
                         let gabarit = if premiere { CHOIX_MOT_DE_PASSE } else { MOT_DE_PASSE };
                         page(gabarit, &self.jeton, &self.noms(NOMS_ACCUEIL))
@@ -1877,8 +1855,6 @@ const PHRASES_DE_L_ACCUEIL: &[(&str, &str)] = &[
     ("choisissez", "Choisissez le mot de passe du logiciel"),
     ("demande_ouverture", "Il sera demandé à chaque ouverture et à chaque dépôt réel. Ce n'est pas celui d'un organisme."),
     ("retour_choix", "Revenir au choix de la compagnie"),
-    ("garder_titre", "Vous venez de débloquer le logiciel. Voulez-vous garder les compagnies créées ?"),
-    ("garder_note", "Une compagnie gardée devient une compagnie réelle : son mot de passe du logiciel se choisit à sa première ouverture. Une compagnie décochée est supprimée, avec tout son dossier."),
     ("mdp_logiciel", "Mot de passe du logiciel"),
     ("mdp_redemande", "Celui du logiciel, pas celui d'un organisme."),
 ];

@@ -296,7 +296,7 @@ rangs, ses cases et le geste qui les enregistre : `js/avance.js` le pose depuis 
 `Auto(place, bouton)` (sous « Avancé » de sa place, `js/avance.js` la dessine
 depuis sa fiche : son nom n'est écrit dans aucun JS), `Geste(place)` (une route de cette place la rend en geste : route,
 charge, libellé, cases ; `js/avance.js` en dessine le bouton et la boîte depuis sa fiche), `Lecture` (elle nourrit un
-écran, n'écrit rien) ; `DessineAvance(place)`, `GesteAvance(place)` et `LectureAvancee` : les mêmes, hors du chemin
+écran, n'écrit rien), `SansEcran` (aucun écran ne la montre : la page l'appelle d'elle-même, ou d'un geste caché) ; `DessineAvance(place)`, `GesteAvance(place)` et `LectureAvancee` : les mêmes, hors du chemin
 simple. L'avancé se calcule depuis l'écran (`Ecran::avance()`), nulle part ailleurs. Les pages sont
 `logiciel/interface/` et `atelier/sources/moteur/src/interface/pages/` (l'accueil). On ne cherche donc jamais une route
 par son nom dans le JS : on lit sa fiche.

@@ -60,9 +60,10 @@ async function boiteSignalement() {
   const relire = async () => {
     try { poserLEcranRendu(cible, await api("signalements", charge), relire); } catch (e) { dire(e.message, "erreur"); }
   };
+  // VOS MESSAGES, et leurs réponses : l'écran les rend lues en se montrant (`en_se_montrant`) ; le bouton du bandeau
+  // le dit ensuite.
+  cible.quandVu = () => dessinerPastilleReponses();
   poserLEcranRendu(cible, r, relire);
-  // VOS MESSAGES, et leurs réponses : ouvrir la boîte rend lues celles que la route dit non lues.
-  if (r.non_lues) api("signalements-lus").then(() => dessinerPastilleReponses(), (e) => dire(e.message, "erreur"));
 
   // RÉDUIRE : la boîte sort de la page, intacte, et une pastille la rappelle. Le bouton « Un problème, une idée ? » du
   // bandeau la rappelle aussi.

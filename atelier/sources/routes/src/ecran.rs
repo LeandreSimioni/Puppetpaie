@@ -27,6 +27,9 @@ pub(crate) enum ApresLeGeste {
     /// La compagnie ouverte s'est fermee le temps du geste et revient changee (« Prendre la main » a recupere le Drive) :
     /// la page la relit entiere.
     Rouvrir,
+    /// Le geste n'a pas fini (une fictive qui se telecharge) : il se refait, avec la meme charge, dans le delai que la
+    /// reponse dit (`relire_ms`) ; ce qui suit l'avancement le montre.
+    Attendre,
     /// L'ecran ou le geste s'est fait reste tel qu'il est (l'apercu d'un modele de contrat : le fichier ecrit se propose).
     Garder,
 }
@@ -76,6 +79,11 @@ pub(crate) struct EcranRendu<C, K = CaseDeFiche, V = SansCharge, X = SansCharge>
     /// quand celui-ci se pose, et qui se relit seul apres ses gestes. Aucune : rien.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) dessous: Option<LectureDessous<C>>,
+    /// CE QUE L'ECRAN FAIT EN SE MONTRANT : la route qu'il appelle sans charge quand il se pose (les reponses du
+    /// developpeur, lues en ouvrant « Un problème, une idée ? ») ; aucune : rien. En ligne de commande, on l'appelle
+    /// apres avoir lu l'ecran.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) en_se_montrant: Option<Route>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) enregistrer: Option<EnregistrerLEcran<C>>,
 }
@@ -121,7 +129,7 @@ impl<C, K, V, X> EcranRendu<C, K, V, X> {
             historique: Vec::new(),
             ouvrir: Vec::new(),
             tuiles: Vec::new(),
-            dessous: None,
+            dessous: None, en_se_montrant: None,
             enregistrer: None,
         }
     }

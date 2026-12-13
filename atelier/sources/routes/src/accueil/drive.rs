@@ -245,17 +245,6 @@ pub(crate) struct Reprise {
     a_retenter: Vec<String>,
 }
 
-/// Ce que rend `compagnie-ouvrir` : la compagnie que la fenetre ouvre, et son dossier (le `--racine` de ses routes).
-#[derive(Debug, Serialize)]
-pub(crate) struct AOuvrir {
-    phrase: Phrase,
-    apres: ApresLeGeste,
-    ouvrir: IdDeCompagnie,
-    nom: String,
-    #[serde(serialize_with = "socle::fichiers::ecrire_chemin")]
-    pub(crate) chemin: PathBuf,
-}
-
 impl Dite for CompagniesDuDrive {
     fn phrase(&self) -> &Phrase {
         &self.phrase
@@ -275,12 +264,6 @@ impl Dite for DriveOublie {
 }
 
 impl Dite for Reprise {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
-    }
-}
-
-impl Dite for AOuvrir {
     fn phrase(&self) -> &Phrase {
         &self.phrase
     }
@@ -620,7 +603,7 @@ pub(crate) fn compagnies(inst: &Path) -> R<CompagniesDuDrive> {
         Ok((c, v)) => socle::phrase!("Le Drive de {} : {} compagnie(s) à reprendre.", c, v.len()),
         Err(p) => p,
     };
-    Ok(CompagniesDuDrive { phrase, ecran: EcranRendu { encarts, gestes: Vec::new(), rangs, cases: Vec::new(), disposition: crate::ecran::DispositionDesCases::EnGrille, tableaux: Vec::new(), replis: Vec::new(), a_inserer: None, historique: Vec::new(), ouvrir: Vec::new(), tuiles: Vec::new(), dessous: None, enregistrer: None }, detail_du_drive })
+    Ok(CompagniesDuDrive { phrase, ecran: EcranRendu { encarts, rangs, ..EcranRendu::vide() }, detail_du_drive })
 }
 
 /// LIER LE COMPTE GOOGLE DE L'ACCUEIL (`drive-lier`) : la meme autorisation que celle d'une compagnie, que le processus
@@ -839,7 +822,7 @@ fn arretee(vu: &DossierVu, id: IdDeCompagnie, pourquoi: &str, dit: &str, reprend
     Reprise {
         phrase: socle::phrase!("La reprise de « {} » ne continue pas : rien n'est écrit.", vu.nom),
         apres: ApresLeGeste::PoserLEcran,
-        ecran: EcranRendu { encarts, gestes: Vec::new(), rangs: vec![rang], cases: Vec::new(), disposition: crate::ecran::DispositionDesCases::EnGrille, tableaux: Vec::new(), replis: Vec::new(), a_inserer: None, historique: Vec::new(), ouvrir: Vec::new(), tuiles: Vec::new(), dessous: None, enregistrer: None },
+        ecran: EcranRendu { encarts, rangs: vec![rang], ..EcranRendu::vide() },
         id,
         nom: vu.nom.clone(),
         chemin: None,
@@ -918,16 +901,16 @@ fn fin_de_reprise(vu: &DossierVu, id: &IdDeCompagnie, nom: &str, au_bout: bool, 
     } else {
         rangs.push(rang_a_abandonner(nom.to_string(), vec!["Reprise pas finie : la compagnie ne s'ouvre pas.".to_string()], id, &vu.nom));
     }
-    EcranRendu { encarts, gestes: Vec::new(), rangs, cases: Vec::new(), disposition: crate::ecran::DispositionDesCases::EnGrille, tableaux: Vec::new(), replis: Vec::new(), a_inserer: None, historique: Vec::new(), ouvrir: Vec::new(), tuiles: Vec::new(), dessous: None, enregistrer: None }
+    EcranRendu { encarts, rangs, ..EcranRendu::vide() }
 }
 
 /// OUVRIR UNE COMPAGNIE DE CE POSTE (`compagnie-ouvrir`) : une tuile de l'accueil seulement (`installation::racine_choisie`
 /// : une reprise pas finie n'en est pas une), que la fenetre ouvre (`ouvrir`) ; en ligne de commande, son `chemin` est le
 /// `--racine` de ses routes. Ne change rien.
-pub(crate) fn ouvrir(inst: &Path, id: IdDeCompagnie) -> R<AOuvrir> {
+pub(crate) fn ouvrir(inst: &Path, id: IdDeCompagnie) -> R<super::ajout::CompagnieQuiSOuvre> {
     let racine = compagnie::installation::racine_choisie(inst, &id).map_err(|e| e.reclasser(Classe::Refuse))?;
     let nom = compagnie::installation::nom_de(&racine)?;
-    Ok(AOuvrir { phrase: socle::phrase!("« {} » s'ouvre.", nom), apres: ApresLeGeste::Ouvrir, ouvrir: id, nom, chemin: racine })
+    Ok(super::ajout::CompagnieQuiSOuvre { phrase: socle::phrase!("« {} » s'ouvre.", nom), apres: ApresLeGeste::Ouvrir, ouvrir: id, nom, chemin: racine })
 }
 
 /// ABANDONNER UNE REPRISE PAS FINIE (`drive-abandonner`) : le dossier qu'elle remplit sur ce poste, et lui seul (une

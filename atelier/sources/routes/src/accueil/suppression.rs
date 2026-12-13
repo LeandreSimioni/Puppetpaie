@@ -368,19 +368,15 @@ fn garder(inst: &Path, racine: &Path) -> R<Compagnie> {
     Err(refus_avec(format!("{} a été gardée, mais l'accueil ne la trouve pas.", nom), a_part()))
 }
 
-/// LA REPONSE A LA QUESTION DU DEBLOCAGE : `garder` et `ne_pas_garder`, des identifiants de tuile (`fictive:<dossier>`)
-/// parmi `a_garder`. Chacune est gardee ou supprimee ; une fictive ajoutee nommee nulle part reste, et la question
-/// reviendra pour elle. `lacher` : ce que la fenetre tient de chacune (sa file sur le fil des calculs), avant qu'elle
+/// LA REPONSE A LA QUESTION DU DEBLOCAGE : `garder`, des identifiants de tuile (`fictive:<dossier>`) parmi `a_garder`.
+/// Chacune de `a_garder` est gardee si elle y est, supprimee sinon. `lacher` : ce que la fenetre tient de chacune (sa file sur le fil des calculs), avant qu'elle
 /// bouge. Rend ce qui est garde, supprime, et chaque echec : un echec sur l'une n'arrete pas les autres.
-pub fn repondre(inst: &Path, garder_ids: &[installation::IdDeCompagnie], ne_pas_garder: &[installation::IdDeCompagnie], poste: &Poste, lacher: &dyn Fn(&Path) -> R<()>) -> R<Reponse> {
+pub fn repondre(inst: &Path, garder_ids: &[installation::IdDeCompagnie], poste: &Poste, lacher: &dyn Fn(&Path) -> R<()>) -> R<Reponse> {
     if compagnie::bridage::est_bride_de(inst) {
         return Err(refus("Le logiciel est bridé : ses compagnies ajoutées restent des compagnies fictives."));
     }
-    if let Some(id) = garder_ids.iter().find(|id| ne_pas_garder.contains(id)) {
-        return Err(socle::refus!("{} est à la fois gardée et supprimée : rien n'a changé.", id));
-    }
     let proposees = a_garder(inst)?;
-    let inconnue = garder_ids.iter().chain(ne_pas_garder).find(|id| !proposees.iter().any(|c| &c.id == *id));
+    let inconnue = garder_ids.iter().find(|id| !proposees.iter().any(|c| &c.id == *id));
     if let Some(id) = inconnue {
         return Err(socle::refus!("{} n'est pas une compagnie créée en démo : rien n'a changé.", id));
     }
@@ -391,7 +387,7 @@ pub fn repondre(inst: &Path, garder_ids: &[installation::IdDeCompagnie], ne_pas_
                 Ok(r) => gardees.push(Gardee { id: r.id, nom: r.nom }),
                 Err(m) => erreurs.push(m.phrase),
             }
-        } else if ne_pas_garder.contains(&c.id) {
+        } else {
             match supprimer(inst, &c.racine, None, poste, lacher) {
                 Ok(nom) => supprimees.push(nom),
                 Err(m) => erreurs.push(m.phrase),

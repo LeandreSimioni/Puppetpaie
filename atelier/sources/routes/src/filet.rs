@@ -47,9 +47,6 @@ const CHARGE_INCIDENT_NAVIGATEUR: ChargeDuType = ChargeDuType {
 };
 const DIAGNOSTIC_REND: &str = "envoi (vrai : actif), total, en_attente, groupes (chacun son resume et son empreinte : ce qui part, mot pour mot, se lit par incident-tel-qu-il-part ; le nombre de paies d'une annee, tel qu'il part), phrases (le signal de vie du poste, en mots), pastille";
 
-/// Ou ces routes se voient a l'ecran (une place par module).
-const ECRAN: Ecran = Ecran::Dessine(Place::Signaler);
-
 /// Les routes de ce module, et leurs fiches.
 pub const ROUTES: &[Fiche] = &[
     Fiche {
@@ -83,7 +80,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "La boîte « Un problème, une idée ? » : le message, ses captures, vos messages.",
         charge: &ChargeDeLaBoite::CHARGE,
         exemple: r#"{"ecran":"Engagements"}"#,
-        rend: "titre, les cases du message et des captures, le geste qui l'envoie (sa charge porte ecran), un rang par message (d'où il est parti, son texte, sa réponse, où en est son départ), non_lues, reponses_dit, en_cours",
+        rend: "titre, les cases du message et des captures, le geste qui l'envoie (sa charge porte ecran), un rang par message (d'où il est parti, son texte, sa réponse, où en est son départ), en_se_montrant (signalements-lus, quand des réponses ne sont pas lues), reponses_dit, en_cours",
         refus: &[OPERATION, FORME],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Lit,
@@ -100,7 +97,8 @@ pub const ROUTES: &[Fiche] = &[
         pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Ecrit,
         phrase: 0,
-        ecran: ECRAN,
+        // L'ecran de la boite l'appelle en se montrant (`en_se_montrant`).
+        ecran: Ecran::Geste(Place::Signaler),
     },
     Fiche {
         route: Route::SignalementsPartir,
@@ -124,7 +122,8 @@ pub const ROUTES: &[Fiche] = &[
         pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Ecrit,
         phrase: 0,
-        ecran: Ecran::DessineAvance(Place::Signaler),
+        // La page l'appelle d'elle-meme, quand quelque chose casse en elle (`js/tuyau.js`).
+        ecran: Ecran::SansEcran,
     },
     Fiche {
         route: Route::DiagnosticEtat,
@@ -375,7 +374,6 @@ pub(crate) struct Signalements {
     #[serde(flatten)]
     ecran: EcranRendu<OuLOnEtait, &'static str>,
     fermer: &'static str,
-    non_lues: usize,
     #[serde(skip_serializing_if = "Option::is_none")]
     reponses_dit: Option<String>,
     /// Un message part encore : la boite ouverte se relit jusqu'a ce qu'il soit parti.
@@ -910,9 +908,10 @@ pub(crate) fn signalements_route(boite: &problemes::BoiteDuPoste, sans_compagnie
             cases,
             tableaux,
             enregistrer: Some(EnregistrerLEcran::a_plat(Route::SignalementEnvoyer, OuLOnEtait { ecran: ou }, ENVOYER)),
+            // Ouvrir la boite rend lues les reponses qui ne l'etaient pas.
+            en_se_montrant: (non_lues > 0).then_some(Route::SignalementsLus),
             ..EcranRendu::vide()
         },
-        non_lues,
         reponses_dit,
         en_cours,
         fermer: FERMER.texte(),

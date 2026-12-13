@@ -13,9 +13,6 @@
   /* Au-dessus de la bande qui tire la fenetre : sinon elle prend l'appui. */
   #geste { position:relative; z-index:2; }
   #geste::after { content:""; position:absolute; inset:-9px -4px; }
-  /* Au deblocage, les compagnies creees en demo a garder. */
-  .a-garder { list-style:none; margin:0 0 var(--pas); padding:0; }
-  .a-garder li { padding:4px 0; }
   /* Ou est le logiciel, sous les tuiles : l'ecran que la route rend. */
   .logiciel-ou { margin-top:calc(3 * var(--pas)); border-top:1px solid var(--bord); padding-top:calc(1.5 * var(--pas)); }
 </style>
@@ -53,7 +50,6 @@
     <div id="ajout-ecran"></div>
     <div class="actions"><button type="button" class="secondaire" id="ajout-fermer">Fermer</button></div>
   </section>
-  {{GARDER}}
   <div id="telechargement" hidden>
     <div class="scene" id="telechargement-scene" aria-hidden="true"></div>
     <div class="barre" id="telechargement-barre" role="progressbar" aria-valuemin="0" aria-valuemax="100"><span></span></div>
@@ -161,7 +157,7 @@
   document.getElementById("voile").addEventListener("mousedown", (e) => e.stopPropagation());
   document.getElementById("voile-mdp").addEventListener("mousedown", (e) => e.stopPropagation());
   const CATALOGUE_LU = appel("plan-des-routes", {}).then((r) => {
-    if (!r || !r.ok) return;
+    if (!r.ok) { dire(r.refus.phrase, "erreur"); return; }
     CATALOGUE = Object.fromEntries(r.resultat.routes.map((f) => [f.nom, f]));
   });
   /* LES ECRANS DE L'ACCUEIL, chacun celui que rend la route de sa place, pose par le dessinateur du logiciel : les tuiles
@@ -186,10 +182,15 @@
       ajout.hidden = true;
       oublierLEcranRendu(ajoutEcran);
     };
+    // Échap ferme le « + » comme « Fermer » (une boîte ouverte dessus se ferme d'abord, elle seule).
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !ajout.hidden && !document.querySelector(".voile:not([hidden]):not(.cachee), .liste-ouverte")) document.getElementById("ajout-fermer").click();
+    });
     CATALOGUE_LU.then(() => {
       for (const z of [tuiles, logiciel]) {
         const f = routeQuiRend(z.dataset.place);
         if (f) dessinerLEcranRendu(z, f);
+        else console.error(`Aucune route ne rend « ${z.dataset.place} ».`);
       }
     });
   })();

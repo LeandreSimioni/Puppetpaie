@@ -38,7 +38,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Ajouter une compagnie : neuve, ou venant d'un logiciel précédent.",
         charge: &ChargeAjouter::CHARGE,
         exemple: r#"{"nom":"Les Tréteaux d'essai","venue":"neuve"}"#,
-        rend: "apres (ouvrir), ouvrir (la compagnie, que la fenêtre ouvre), id, nom, chemin (le --racine de ses routes), phrase ; logiciel bridé : une compagnie fictive ajoutée",
+        rend: "apres (ouvrir), ouvrir (la compagnie, que la fenêtre ouvre), nom, chemin (le --racine de ses routes), phrase ; logiciel bridé : une compagnie fictive ajoutée",
         refus: &[MANQUE, OPERATION],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Ecrit,
@@ -57,21 +57,20 @@ charge! {
 }
 
 
-/// Ce que rend `compagnie-ajouter` : la compagnie, et le chemin que la fenetre ouvre.
+/// LA COMPAGNIE QUI S'OUVRE, que rendent `compagnie-ajouter` et `compagnie-ouvrir` : son identifiant, que la fenetre
+/// ouvre, son nom, et son dossier (le `--racine` de ses routes).
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct Ajoutee {
-    phrase: Phrase,
-    apres: ApresLeGeste,
-    /// La compagnie, que la fenetre ouvre.
-    ouvrir: IdDeCompagnie,
-    id: IdDeCompagnie,
-    nom: String,
+pub struct CompagnieQuiSOuvre {
+    pub(crate) phrase: Phrase,
+    pub(crate) apres: ApresLeGeste,
+    pub(crate) ouvrir: IdDeCompagnie,
+    pub(crate) nom: String,
     #[serde(serialize_with = "socle::fichiers::ecrire_chemin")]
     pub chemin: PathBuf,
 }
 
-impl Dite for Ajoutee {
+impl Dite for CompagnieQuiSOuvre {
     fn phrase(&self) -> &Phrase {
         &self.phrase
     }
@@ -92,7 +91,7 @@ pub(crate) fn route(inst: &Path, nom: Route, charge: &Charge) -> R<Rendu> {
             } else {
                 socle::phrase!("{} est ajoutée, en compagnie fictive : rien n'en part.", c.nom)
             };
-            en_json(Ajoutee { phrase, apres: ApresLeGeste::Ouvrir, ouvrir: c.id.clone(), id: c.id, nom: c.nom, chemin: c.racine })
+            en_json(CompagnieQuiSOuvre { phrase, apres: ApresLeGeste::Ouvrir, ouvrir: c.id, nom: c.nom, chemin: c.racine })
         }
         autre => Err(crate::enveloppe::route_inconnue(autre.nom())),
     }
@@ -115,12 +114,12 @@ impl socle::liste::ListeFermee for Provenance {
         socle::liste::code_ecrit(self)
     }
 
+    /// Creee ici, le libelle de sa venue.
     fn libelle(&self) -> R<&'static str> {
-        Ok(match self {
-            Provenance::Neuve => "Une compagnie neuve",
-            Provenance::LogicielPrecedent => "D'un logiciel précédent",
-            Provenance::Drive => "De mon Drive",
-        })
+        match self.venue() {
+            Some(v) => socle::liste::ListeFermee::libelle(&v),
+            None => Ok("De mon Drive"),
+        }
     }
 }
 

@@ -441,7 +441,7 @@ fn rendre(inst: &Path, encarts: Vec<Encart>, dit_du_rang: Vec<String>, gestes: V
     let rang = RangDeLEcran { bloc: None, titre: "Le logiciel et ses compagnies".to_string(), dit: dit_du_rang, pastille: Some(Pastille::de(EtatDEcran::Information, "sur ce poste")), etat: None, montre: None, dossiers: vec![dossier], gestes, deplie: None, ouvre: None, actions: Vec::new() };
     OuEstLeLogiciel {
         phrase: Phrase::fixe("Le logiciel et ses compagnies : leur dossier sur ce poste, et le geste qui les déplace."),
-        ecran: EcranRendu { encarts, gestes: Vec::new(), rangs: vec![rang], cases: Vec::new(), disposition: crate::ecran::DispositionDesCases::EnGrille, tableaux: Vec::new(), replis: Vec::new(), a_inserer: None, historique: Vec::new(), ouvrir: Vec::new(), tuiles: Vec::new(), dessous: None, enregistrer: None },
+        ecran: EcranRendu { encarts, rangs: vec![rang], ..EcranRendu::vide() },
     }
 }
 

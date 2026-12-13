@@ -40,9 +40,9 @@ await fermer();
 simulé, et, si l'accueil s'affiche, clique la tuile de `compagnie`. Un script court par étape ; la fenêtre, elle, reste
 lancée entre deux scripts. Le modèle complet, du « + » à la DSN : `exemple.js` (à côté).
 
-**3. Créer sa compagnie par « + »**, comme un testeur : la tuile « Ajouter une compagnie » (`.tuile.ajouter .invite`), le
-message (« Continuer », `#avis-continuer`), le chemin (« Une compagnie neuve », `#choix-venue .venue[data-venue=neuve]`, ou
-« D'un logiciel précédent », `[data-venue=logiciel_precedent]`), le nom (`#choix-venue-nom input`), « Créer et ouvrir ». Elle est alors une
+**3. Créer sa compagnie par « + »**, comme un testeur : la tuile « Ajouter une compagnie » (`.tuile.ajouter`), la
+liste « D'où vient-elle ? » (`#ajout-ecran .liste-tape`, puis son choix `.liste-ouverte .liste-rang`, « Une compagnie
+neuve » ou « D'un logiciel précédent »), le nom (`#ajout-ecran .case[data-cle="nom"] [data-case]`), « Créer et ouvrir ». Elle est alors une
 **fictive ajoutée** : tout s'y fait, mais ses envois (DPAE, DSN, contrats) sont refusés.
 
 **4. Rendre ses envois simulés** — le geste d'atelier, une fois, la compagnie ouverte dans la page :

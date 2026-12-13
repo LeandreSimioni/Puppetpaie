@@ -949,18 +949,9 @@ fn modeles(ctx: &Contexte, devant: &str) -> R<Modeles> {
     let comment = COMMENT_FAIRE.iter().chain([&documents::contrat_ecrit::EN_FRANCAIS]).map(|l| LigneDuDepliant { titre: None, dit: vec![l.to_string()] }).collect();
     let ecran = EcranRendu {
         encarts: vec![Encart::de(socle::ecran::EtatDEcran::Information, "", INTRO)],
-        gestes: Vec::new(),
         rangs,
-        cases: Vec::new(),
-        disposition: crate::ecran::DispositionDesCases::EnGrille,
-        tableaux: Vec::new(),
         replis: vec![Depliant { titre: COMMENT.to_string(), lignes: comment }],
-        a_inserer: None,
-        historique: Vec::new(),
-        ouvrir: Vec::new(),
-        tuiles: Vec::new(),
-        dessous: None,
-        enregistrer: None,
+        ..EcranRendu::vide()
     };
     Ok(Modeles { phrase: socle::phrase!("{}Modèles de contrat spéciaux de la compagnie : {}.", devant, m.speciaux.len()), apres: ApresLeGeste::PoserLEcran, ecran })
 }
@@ -1131,7 +1122,7 @@ fn lire(ctx: &Contexte, c: ChargeLire, devant: &str) -> R<Modeles> {
     };
     let quoi = if c.partie == Partie::Avenant { format!("{}, son avenant", nom) } else { nom };
     let phrase = if dits.is_empty() { socle::phrase!("{}{} : complet.", devant, quoi) } else { socle::phrase!("{}{} : {}", devant, quoi, dits.join(" ")) };
-    let ecran = EcranRendu { encarts, gestes, rangs, cases, disposition: crate::ecran::DispositionDesCases::EnGrille, tableaux: Vec::new(), replis: Vec::new(), a_inserer, historique: Vec::new(), ouvrir: Vec::new(), tuiles: Vec::new(), dessous: None, enregistrer };
+    let ecran = EcranRendu { encarts, gestes, rangs, cases, a_inserer, enregistrer, ..EcranRendu::vide() };
     Ok(Modeles { phrase, apres: ApresLeGeste::PoserLEcran, ecran })
 }
 

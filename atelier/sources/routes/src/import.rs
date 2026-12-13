@@ -1074,16 +1074,8 @@ fn etat_importation(ctx: &Contexte, lues: Option<&BTreeMap<droit::fiche::Siren, 
         encarts,
         gestes,
         rangs,
-        cases: Vec::new(),
-        disposition: crate::ecran::DispositionDesCases::EnGrille,
-        tableaux: Vec::new(),
         replis: vec![depliant_du_guide(&guide)],
-        a_inserer: None,
-        historique: Vec::new(),
-        ouvrir: Vec::new(),
-        tuiles: Vec::new(),
-        dessous: None,
-        enregistrer: None,
+        ..EcranRendu::vide()
     };
     Ok(EtatImportation { phrase, ecran })
 }
@@ -1092,18 +1084,7 @@ fn etat_importation(ctx: &Contexte, lues: Option<&BTreeMap<droit::fiche::Siren, 
 fn ecran_qui_ne_se_relit_pas(e: socle::echec::Echec) -> EcranDeLImport {
     EcranRendu {
         encarts: vec![crate::Encart::de(EtatDEcran::AFaire, "", e.phrase)],
-        gestes: Vec::new(),
-        rangs: Vec::new(),
-        cases: Vec::new(),
-        disposition: crate::ecran::DispositionDesCases::EnGrille,
-        tableaux: Vec::new(),
-        replis: Vec::new(),
-        a_inserer: None,
-        historique: Vec::new(),
-        ouvrir: Vec::new(),
-        tuiles: Vec::new(),
-        dessous: None,
-        enregistrer: None,
+        ..EcranRendu::vide()
     }
 }
 

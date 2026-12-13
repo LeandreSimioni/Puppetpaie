@@ -505,7 +505,7 @@ fn geste_actualiser() -> GesteDeRoute<GesteDuDrive, SansCharge, SansCharge> {
 /// qui ne se lit pas, une identite ou un coffre illisibles se disent en encart, et rien ne se refuse.
 fn etat(ctx: &droit::contexte::Contexte, relire: bool) -> R<DriveDit> {
     let mut encarts = vec![Encart::de(EtatDEcran::Information, "", "Ce que votre compte Google porte dans son dossier PuppetPaie : un dossier par compagnie, et ce qu'ont laissé les anciennes versions.")];
-    let fini = |encarts: Vec<Encart>, phrase: Phrase| DriveDit { phrase, ecran: EcranRendu { encarts, gestes: Vec::new(), rangs: Vec::new(), cases: Vec::new(), disposition: crate::ecran::DispositionDesCases::EnGrille, tableaux: Vec::new(), replis: Vec::new(), a_inserer: None, historique: Vec::new(), ouvrir: Vec::new(), tuiles: Vec::new(), dessous: None, enregistrer: None } };
+    let fini = |encarts: Vec<Encart>, phrase: Phrase| DriveDit { phrase, ecran: EcranRendu { encarts, ..EcranRendu::vide() } };
     if compagnie::bridage::branchement(&ctx.racine)?.joue() {
         encarts.push(Encart::de(EtatDEcran::Information, "Compagnie fictive : rien ne part au Drive", "Sa sauvegarde et ses archives sont jouées."));
         return Ok(fini(encarts, Phrase::fixe("Compagnie fictive : rien ne part au Drive.")));
@@ -548,7 +548,7 @@ fn etat(ctx: &droit::contexte::Contexte, relire: bool) -> R<DriveDit> {
             encarts.push(Encart::de(EtatDEcran::Refuse, "Le Drive ne se lit pas", e));
             let phrase = socle::phrase!("Le Drive de {} ne se lit pas. {}", compte, lu);
             let rangs = vec![rang_du_drive(Pastille::de(EtatDEcran::Refuse, "ne se lit pas"))];
-            return Ok(DriveDit { phrase, ecran: EcranRendu { encarts, gestes: Vec::new(), rangs, cases: Vec::new(), disposition: crate::ecran::DispositionDesCases::EnGrille, tableaux: Vec::new(), replis: Vec::new(), a_inserer: None, historique: Vec::new(), ouvrir: Vec::new(), tuiles: Vec::new(), dessous: None, enregistrer: None } });
+            return Ok(DriveDit { phrase, ecran: EcranRendu { encarts, rangs, ..EcranRendu::vide() } });
         }
     };
     // Ce qui ne se lit pas ici se dit en encart ; le reste de l'ecran se montre.
@@ -636,7 +636,7 @@ fn etat(ctx: &droit::contexte::Contexte, relire: bool) -> R<DriveDit> {
         rangs.push(RangDeLEcran { bloc: None, titre: vu.nom.clone(), dit, pastille: Some(pastille), etat: None, montre: None, dossiers, gestes, deplie: None, ouvre: None, actions: Vec::new() });
     }
     let phrase = socle::phrase!("Le Drive de {} : {} dossier(s). {}", compte, vus.len(), lu);
-    Ok(DriveDit { phrase, ecran: EcranRendu { encarts, gestes: Vec::new(), rangs, cases: Vec::new(), disposition: crate::ecran::DispositionDesCases::EnGrille, tableaux: Vec::new(), replis: Vec::new(), a_inserer: None, historique: Vec::new(), ouvrir: Vec::new(), tuiles: Vec::new(), dessous: None, enregistrer: None } })
+    Ok(DriveDit { phrase, ecran: EcranRendu { encarts, rangs, ..EcranRendu::vide() } })
 }
 
 // ------------------------------------------------------------------ drive-supprimer

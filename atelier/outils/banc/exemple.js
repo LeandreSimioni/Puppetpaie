@@ -43,13 +43,12 @@ function etape(t) { console.log(`\n== ${t}`); }
 
   etape("« + » : ajouter la compagnie");
   let { page, fermer } = await banc.ouvrir(B);
-  await page.click(".tuile.ajouter .invite");
-  await page.waitForTimeout(300);
-  await banc.capture(page, C + "p01-avis-ajouter.png");
-  if (await page.isVisible("#avis-continuer")) await page.click("#avis-continuer");
-  await page.click("#choix-venue .venue[data-venue=neuve]");
-  await page.fill("#choix-venue-nom input", NOM);
-  await page.click("#choix-venue-nom button[type=submit]");
+  await page.click(".tuile.ajouter");
+  await page.click("#ajout-ecran .liste-tape");
+  await banc.capture(page, C + "p01-d-ou-vient-elle.png");
+  await page.click(".liste-ouverte .liste-rang >> text=Une compagnie neuve");
+  await page.fill('#ajout-ecran .case[data-cle="nom"] [data-case]', NOM);
+  await page.click("#ajout-ecran button >> text=Créer et ouvrir");
   await page.waitForLoadState("load");
   await page.waitForTimeout(3000);
   await banc.capture(page, C + "p02-compagnie-ajoutee.png");
