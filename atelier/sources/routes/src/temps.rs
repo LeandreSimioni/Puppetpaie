@@ -1,6 +1,6 @@
 //! LES TEMPS D'UNE CASE DATEE, tels qu'une route les rend sous la case : la derniere valeur d'avant et la prochaine a
 //! venir, et toutes ses valeurs pour l'historique replie. Le calcul est `droit::fiche::temps_au`, seul ; ici, il se met
-//! en phrases. Les fiches (`ouverture`), les autres etablissements (`ouverture`) et les contrats de la DSN
+//! en phrases. Les fiches et leurs autres etablissements (`fiches::rendue`) et les contrats de la DSN
 //! (`gestes::organismes`) le rendent ainsi.
 
 use serde::Serialize;
@@ -117,3 +117,9 @@ pub(crate) fn d_une_case<V: Clone>(champ: CaseDatee, liste: &[droit::fiche::Date
     Ok(Some(TempsDeLaCase { champ, avant, a_venir, valeurs, lignes: Vec::new() }))
 }
 
+/// LES TEMPS DES CASES DE CHAQUE LIGNE d'une liste datee (`lignes`, chacune nommee), sous la case `champ` de la liste ;
+/// `None` si aucune case d'aucune ligne n'a plus d'une valeur.
+pub(crate) fn d_une_liste<V>(champ: droit::fiche::CaseDeFiche,lignes: Vec<TempsDUneLigne<V>>) -> Option<TempsDeLaCase<V>> {
+    let lignes: Vec<TempsDUneLigne<V>> = lignes.into_iter().filter(|l| !l.cases.is_empty()).collect();
+    (!lignes.is_empty()).then(|| TempsDeLaCase { champ: CaseDatee::Case(champ), avant: None, a_venir: None, valeurs: Vec::new(), lignes })
+}

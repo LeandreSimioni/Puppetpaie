@@ -17,7 +17,7 @@ use crate::enveloppe::{en_json, Charge, Dite, Phrase, Porte, Rendu};
 use crate::etapes::Moteur;
 use compagnie::etat_dsn::Etat;
 use declarations::champs;
-use droit::fiche::{CaseDeFiche, CaseEntreprise, CaseSalarie, CaseSpectacle, FicheSaisie as _, MotEcrit, NomDeCase, NomDeFiche, ValeurDeCase};
+use droit::fiche::{CaseDeFiche, CaseEntreprise, CaseEtablissement, CaseSalarie, CaseSpectacle, FicheSaisie as _, MotEcrit, NomDeCase, NomDeFiche, ValeurDeCase};
 use droit::autre_revenu_brut::AutreElementDeRevenuBrut;
 use droit::catalogue::Rubrique;
 use droit::contexte::{Contexte, IdSalarie};
@@ -162,12 +162,12 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Dire la compagnie, le compte de ses fiches et leurs erreurs.",
         charge: &super::SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "phrase (la compagnie, le compte de ses fiches, ses erreurs), bandeau (comme la route etat le rend : erreurs, pour_payer, compteurs_dit)",
+        rend: "phrase (la compagnie, le compte de ses fiches, ses erreurs), bandeau (comme la route etat le rend : erreurs, pour_payer, compteurs_dit) ; elle lit tout ce que la compagnie a écrit : la mise à jour la demande au programme neuf",
         refus: &[OPERATION],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Lit,
         phrase: 0,
-        ecran: Ecran::Piece(Place::Fiches),
+        ecran: Ecran::Lecture,
     },
     Fiche {
         route: Route::MajEtat,
@@ -289,6 +289,59 @@ pub(crate) fn temps_de<F: SorteDeFiche>(brute: Option<&F>, jour: &socle::date::J
         }
     }
     Ok(out)
+}
+
+/// LES TEMPS DES CASES DE CHAQUE AUTRE ETABLISSEMENT a `jour`, rangees par NIC, sous la case `etablissements` : la case de
+/// chacun se lit dans les versions datees de la liste (sa valeur a chaque version ou il figure, une fois tant qu'elle ne
+/// change pas, avec la note de la version qui l'a changee). Son taux AT/MP a sa case a lui, que `taux-atmp` dit
+/// (`atmp::case_d_un_etablissement`).
+pub(crate) fn temps_des_etablissements(ctx: &Contexte, jour: &socle::date::Jour) -> R<Option<TempsDeLaCase<ValeurDeCase>>> {
+    type Cases = Vec<(CaseDeFiche, Vec<droit::fiche::Datee<ValeurDeCase>>)>;
+    let Some(liste) = ctx.entreprise_brute().etablissements.as_deref() else { return Ok(None) };
+    let principal = ctx.entreprise.nic_principal();
+    let declarees = <droit::fiche::Etablissement as droit::fiche::FormeDeCase>::cases();
+    let mut par_nic: Vec<(droit::fiche::Nic, Cases)> = Vec::new();
+    for version in droit::fiche::valeurs_datees(liste) {
+        // Chaque etablissement de la liste, dans son ordre : le NIC se lit dans l'etablissement, ses cases ecrites a cote.
+        for e in version.valeur.iter().flatten() {
+            let Some(nic) = e.nic.dite().filter(|n| Some(*n) != principal).cloned() else { continue };
+            if !par_nic.iter().any(|(n, _)| *n == nic) {
+                par_nic.push((nic.clone(), Vec::new()));
+            }
+            let Some((_, cases)) = par_nic.iter_mut().find(|(n, _)| *n == nic) else { continue };
+            let ecrites = ValeurDeCase::de(e).and_then(|v| v.cases()).into_iter().flatten().filter_map(|(k, v)| v.map(|v| (k, v))).collect::<Vec<_>>();
+            for d in &declarees {
+                let cle: CaseDeFiche = d.cle.into();
+                if cle != CaseEtablissement::TauxAtmp.into() && ecrites.iter().any(|(k, _)| k == d.cle.nom()) && !cases.iter().any(|(k, _)| *k == cle) {
+                    cases.push((cle, Vec::new()));
+                }
+            }
+            for (cle, datees) in cases.iter_mut() {
+                let valeur = ecrites.iter().find(|(k, _)| k == cle.nom()).map(|(_, v)| v.clone());
+                if datees.last().is_some_and(|d| d.valeur == valeur) {
+                    continue;
+                }
+                datees.push(droit::fiche::Datee::dite(version.depuis, valeur, version.note.clone()));
+            }
+        }
+    }
+    let mut lignes = Vec::new();
+    for (nic, cases) in par_nic {
+        // Il se nomme par son dernier libelle, sinon par son NIC.
+        let libelle = cases.iter().find(|(k, _)| *k == CaseEtablissement::Libelle.into()).and_then(|(_, d)| d.last()).and_then(|d| d.valeur.as_ref()).and_then(|v| v.ecrite().mot().map(str::to_string));
+        let dit = match libelle {
+            Some(l) => l,
+            None => nic.to_string(),
+        };
+        let mut temps = Vec::new();
+        for (cle, datees) in cases {
+            if let Some(t) = crate::temps::d_une_case(crate::temps::CaseDatee::Case(cle), &datees, jour, |a, b| a == b)? {
+                temps.push(t);
+            }
+        }
+        lignes.push(crate::temps::TempsDUneLigne { cle: nic, dit, cases: temps });
+    }
+    Ok(crate::temps::d_une_liste(CaseEntreprise::Etablissements.into(), lignes))
 }
 
 /// CE QUE LA LIGNE D'UNE FICHE DIT, dans la liste de sa sorte (`liste_des_fiches`) et en tete de la fiche : la fiche
@@ -654,8 +707,13 @@ pub(crate) struct ConfigurationDite {
     bandeau: BandeauDeLaPage,
 }
 
-/// La route `configuration`.
+/// La route `configuration`. ELLE EST AUSSI LA PREUVE D'UNE MISE A JOUR : une installation la demande au programme neuf
+/// avant de le poser (`compagnie::maj::controler` : « lit-il NOS donnees ? ») ; elle lit donc tout ce que la compagnie
+/// a ecrit : ses fiches, ses engagements, les demandes de fiche parties, sa signature et son logo.
 pub(crate) fn configuration_dite(ctx: &Contexte) -> R<ConfigurationDite> {
+    engagement::permanents::Permanents::de(ctx, &socle::date::Periode::du_jour(ctx.aujourdhui))?;
+    crate::fiches::fiches_attendues(&ctx.racine)?;
+    identite(ctx, &ctx.gabarits())?;
     let configuration = configuration(ctx)?;
     Ok(ConfigurationDite { phrase: dire_la_configuration(&configuration), bandeau: BandeauDeLaPage::de(&configuration) })
 }
@@ -678,6 +736,8 @@ fn configuration(ctx: &Contexte) -> R<ConfigurationDeLaPage> {
     }
     let autres = ctx.etablissements_dits();
     let employeur = droit::fiche::ChampsEntreprise { etablissements: (!autres.is_empty()).then_some(autres), ..ctx.entreprise.clone() };
+    // La compagnie se nomme comme sa fiche la montre (comblee : son nom d'affichage se deduit de sa raison sociale).
+    let nom = comblee::<droit::fiche::FicheEntrepriseDatee>(&<droit::fiche::FicheEntrepriseDatee as SorteDeFiche>::retenue(employeur.clone()))?.nommee().map(str::to_string);
     let mut erreurs = erreurs_de::<droit::fiche::FicheEntrepriseDatee>(employeur)?;
     for v in ctx.salaries.values() {
         erreurs += erreurs_de::<droit::fiche::FicheSalarieDatee>(v.champs.clone())?;
@@ -693,7 +753,7 @@ fn configuration(ctx: &Contexte) -> R<ConfigurationDeLaPage> {
         Err(e) => return Err(e),
     };
     Ok(ConfigurationDeLaPage {
-        nom: ctx.entreprise.nommee().map(str::to_string),
+        nom,
         salaries: ctx.salaries.len(),
         spectacles: ctx.spectacles.len(),
         erreurs,

@@ -52,7 +52,7 @@ function dessinerConfig() {
     dessinerLEcranRendu(liste, rendu);
     return;
   }
-  liste.innerHTML = "";
+  oublierLEcranRendu(liste);
   peindreDemarrage(liste);
   CLE_ACTIVE = null;
   // La fiche de l'Employeur, telle que la route `fiche` la rend.
@@ -108,10 +108,8 @@ async function ouvrirFicheImportee(nom, cle) {
   FICHE_ACTIVE = nom;
   CLE_ACTIVE = nom === "entreprise" ? null : cle;
   FICHE_NEUVE = false;
-  // Un numéro que l'import a lu peut être archivé : la liste s'ouvre avec les archivées, comme si on avait coché la case.
-  const liste = document.getElementById("config-liste");
-  const rendu = routeQuiRend(document.querySelector(`.sous-onglets button[data-fiche="${nom}"]`).dataset.place);
-  if (rendu) (liste.lectures ||= {})[rendu.nom] = { ...(liste.lectures[rendu.nom] || {}), archives: true };
+  // Un numéro que l'import a lu peut être archivé : la liste s'ouvre cette fois avec les archivées montrées.
+  document.getElementById("config-liste").lectureUnique = { archives: true };
   dessinerConfig();
   if (nom !== "entreprise") dessinerFormulaire({ cle });
   document.getElementById("config-formulaire").scrollIntoView({ behavior: "smooth" });

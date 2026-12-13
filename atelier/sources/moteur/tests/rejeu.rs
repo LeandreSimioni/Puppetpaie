@@ -623,7 +623,7 @@ fn la_fictive_tient_son_annee_et_se_livre(nom: &str, decembre: usize, dpae: &[&s
 /// salarie (route `fiche`, ses cases) que si un de ses engagements actifs est paye au mois (sa carte, ou un avenant, le
 /// dit), et sur celle de l'entreprise que si elle dit employer des permanents ou qu'un engagement est paye au mois ; une
 /// case d'une compagnie qui emploie des permanents, que si sa case est cochee. Les engagements se lisent dans leurs
-/// fichiers, leur nature dans `contrats-base.json`, la piece de chaque case dans `champs-base.json`. Rend si l'entreprise
+/// fichiers, leur nature dans `contrats-base.json`, la piece de chaque case dans sa forme (`droit::fiche::Piece`). Rend si l'entreprise
 /// dit employer des permanents, les cases montrees de chaque salarie, et les salaries au mois.
 fn aucune_piece_fermee_ne_se_montre(racine: &std::path::Path, jour: &str) -> (bool, std::collections::BTreeMap<String, Vec<String>>, std::collections::BTreeSet<String>) {
     use droit::fiche::NomDeFiche;
@@ -651,6 +651,11 @@ fn aucune_piece_fermee_ne_se_montre(racine: &std::path::Path, jour: &str) -> (bo
     }
     let (de_l_entreprise, du_salarie) = (pieces(NomDeFiche::Entreprise), pieces(NomDeFiche::Salarie));
     assert!(du_salarie.values().any(|p| p == "permanent"), "aucune case d'un salarie n'est de la piece d'un permanent : {:?}", du_salarie);
+    assert!(
+        de_l_entreprise.values().any(|p| p == "permanent") && de_l_entreprise.values().any(|p| p == "emploie_des_permanents"),
+        "l'entreprise n'a pas de case des pieces d'un permanent : {:?}",
+        de_l_entreprise
+    );
     let entreprise = cases(json!({"nom": "entreprise"}));
     let emploie = entreprise.iter().any(|(k, v)| k == "emploie_des_permanents" && v == &json!(true));
     for (case, _) in &entreprise {

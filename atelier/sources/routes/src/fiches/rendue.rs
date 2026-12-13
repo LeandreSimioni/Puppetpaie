@@ -574,6 +574,12 @@ fn rendre<F: SorteDeFiche>(ctx: &Contexte, cle: Option<F::Cle>, changements: Opt
     let super::Montres { cases: montres, .. } = super::montres(ctx, F::a_juger(&plate), cle.as_ref().and_then(F::salarie), entreprise, &dus)?;
     let table = champs::fiche(F::NOM)?;
     let historique = historique::<F>(ctx, cle.as_ref(), &table, &jour)?;
+    // LES TEMPS DES AUTRES ETABLISSEMENTS, rangee par rangee, sous leur case (la page les dit sous chaque rangee) : la
+    // valeur d'avant et celle a venir de chacune de leurs parties, telle qu'elle s'ecrit.
+    let des_etablissements = match F::NOM {
+        NomDeFiche::Entreprise => crate::ouverture::temps_des_etablissements(ctx, &jour)?.map(|t| t.dits(&|v| v.map(|v| v.en_mots()))),
+        NomDeFiche::Salarie | NomDeFiche::Spectacle => None,
+    };
     let mobilite = crate::ouverture::versement_mobilite_des_etablissements(ctx);
     // L'organisme Urssaf que le code postal de la compagnie donne : le cas ordinaire du code Urssaf (`Avance::DuCodePostal`).
     let du_code_postal = match entreprise.code_postal.portee() {
@@ -592,7 +598,10 @@ fn rendre<F: SorteDeFiche>(ctx: &Contexte, cle: Option<F::Cle>, changements: Opt
         }
         avance_ouvert |= case.place == PlaceDeLaCase::Avance && c.ecart(&plate, du_code_postal.as_ref().map(|c| c.as_str()));
         case.anomalie = anomalies.iter().find(|a| a_l_ecran(&table, a.champ) == c.cle).cloned();
-        case.temps = historique.iter().find(|h| h.temps.champ == CaseDatee::Case(c.cle)).map(|h| h.temps.clone());
+        case.temps = match historique.iter().find(|h| h.temps.champ == CaseDatee::Case(c.cle)) {
+            Some(h) => Some(h.temps.clone()),
+            None => des_etablissements.clone().filter(|t| t.champ == CaseDatee::Case(c.cle)),
+        };
         cases.push(case);
     }
     let (erreurs_titre, erreurs_note) = crate::ouverture::erreurs_dites(anomalies.iter().filter(|a| a.gravite == Gravite::Erreur).count());

@@ -258,7 +258,11 @@ fn trouvables(table: &[Champ], montree: &impl droit::fiche::FicheSaisie, histori
         let mut brutes = Vec::new();
         feuilles(v, &mut brutes);
         let tapees: Vec<String> = brutes.iter().filter_map(|b| date_tapee(b)).collect();
-        let mots = crate::fiches::valeur_en_mots(Some(c), Some(v.clone()))?.into_iter().chain(brutes).chain(tapees);
+        // Une valeur faite de parties (la banque, une adresse) ne se cherche que par ses valeurs : ses mots nomment ses
+        // parties (« IBAN : … »).
+        let structure = v.cases().is_some() || v.elements().is_some_and(|l| l.iter().any(|e| e.cases().is_some()));
+        let en_mots = if structure { Vec::new() } else { crate::fiches::valeur_en_mots(Some(c), Some(v.clone()))?.into_iter().collect() };
+        let mots = en_mots.into_iter().chain(brutes).chain(tapees);
         for dit in mots {
             if !out.iter().any(|t: &Trouvable| t.case == c.cle && t.dit == dit) {
                 out.push(Trouvable { ou: ou(c), case: c.cle, a_plat: a_plat(&dit), dit, ancienne });

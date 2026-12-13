@@ -1801,8 +1801,8 @@ pub(crate) fn anomalies_saisies<F: SorteDeFiche>(ctx: &Contexte, t: &Tapee<F::Pl
 }
 
 /// LES ANOMALIES D'UNE FICHE ENREGISTREE `plate` (telle que le moteur la retient, `SorteDeFiche::retenue`), verifiee
-/// telle qu'elle est, par la table : la pastille de sa ligne dans la liste (`configuration`) et la fiche ouverte sans
-/// saisie (`fiches::rendue`) les comptent ensemble.
+/// telle qu'elle est, par la table : la pastille de sa ligne dans la liste (`liste_des_fiches`), les erreurs du bandeau
+/// (`ouverture::configuration`) et la fiche ouverte sans saisie (`fiches::rendue`) les comptent ensemble.
 pub(crate) fn anomalies_enregistrees<F: SorteDeFiche>(plate: &F::Plate) -> R<Vec<Anomalie>> {
     champs::verifier_fiche(F::a_juger(plate))
 }

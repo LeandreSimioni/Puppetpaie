@@ -1856,8 +1856,13 @@ function brancherLesGestes(cible, gestes, entete, apres) {
     d.addEventListener("input", () => {
       clearTimeout(attente);
       attente = setTimeout(async () => {
-        // Le bloc a été reposé entre-temps : c'est le neuf qui cherche.
-        if (!d.isConnected) return;
+        // Le bloc a été reposé entre-temps (une autre lecture de l'écran) : ce qu'on y avait tapé passe au neuf, qui cherche.
+        if (!d.isConnected) {
+          const neuf = (entete.quitter || document).querySelector(`[data-geste-recherche="${k}"] input`);
+          const tape = d.querySelector("input").value;
+          if (neuf && neuf.value !== tape) { neuf.value = tape; neuf.dispatchEvent(new Event("input", { bubbles: true })); }
+          return;
+        }
         const n = ++RECHERCHES_DEMANDEES;
         const envoye = d.querySelector("input").value;
         const charge = chargeDuGeste(d, g) || g.charge;
@@ -2268,7 +2273,9 @@ async function dessinerLEcranRendu(cible, f) {
   if (cible.routeDeLEcran !== f.nom) cible.innerHTML = `<p class="discret">Lecture…</p>`;
   cible.routeDeLEcran = f.nom;
   cible.lectures ||= {};
-  const charge = { ...(cible.lectures[f.nom] || {}), ...mois };
+  // Une lecture d'une fois (`lectureUnique` : la liste ouverte d'ailleurs sur une fiche) s'ajoute, et ne se garde pas.
+  const charge = { ...(cible.lectures[f.nom] || {}), ...(cible.lectureUnique || {}), ...mois };
+  cible.lectureUnique = null;
   cible.dataset.avance = f.avance ? "1" : "";
   // Seule la dernière lecture demandée se pose : une réponse qu'une autre a dépassée (un autre onglet ouvert entre-temps)
   // ne se pose pas.
@@ -2278,6 +2285,14 @@ async function dessinerLEcranRendu(cible, f) {
   catch (e) { if (n === cible.lectureDemandee) cible.innerHTML = `<div class="encart erreur">${htmlDuRefus(e)}</div>`; return; }
   if (n !== cible.lectureDemandee) return;
   poserLEcranRendu(cible, r, () => dessinerLEcranRendu(cible, f));
+}
+
+/** `cible` ne montre plus d'écran rendu (la page de sa place y pose autre chose) : ce qu'une lecture partie avant
+ *  rendrait ne s'y pose pas, et l'écran qui s'y relira dira « Lecture… ». Ce qu'on y cherchait reste. */
+function oublierLEcranRendu(cible) {
+  cible.lectureDemandee = (cible.lectureDemandee || 0) + 1;
+  cible.routeDeLEcran = null;
+  cible.innerHTML = "";
 }
 
 /** Ce qui désigne un rang qui se déplie : sa lecture, sa route et sa charge. */
@@ -2458,6 +2473,8 @@ async function marqueursAInserer(bloc, colonne, ins) {
 }
 
 function poserLEcranRendu(cible, r, relire) {
+  // Ce qui se pose dépasse les lectures de l'écran parties avant (`dessinerLEcranRendu`).
+  cible.lectureDemandee = (cible.lectureDemandee || 0) + 1;
   // Un écran où l'on est arrivé par « Avancé » (sa route est avancée, `dessinerLEcranRendu`) montre tous ses gestes.
   const dansLAvance = cible.dataset.avance === "1";
   const rangs = r.rangs || [];
@@ -2476,7 +2493,7 @@ function poserLEcranRendu(cible, r, relire) {
   // l'ouverture (`brancherLeDepliant`). Sa lecture le désigne (`data-lecture` : sa route et sa charge), pour qu'on
   // l'ouvre d'ailleurs (`ouvrirLeRang`).
   const dessinRangs = !rangs.length ? "" : `<div class="rangs">${rangs.map((g, i) => `${titreDuBloc(g, i)}
-      ${g.deplie ? `<details class="rang-deplie" data-lecture="${echapper(lectureDuRang(g.deplie))}">` : ""}<${g.deplie ? "summary" : "div"} class="rang${images ? " rang-image" : ""}" data-rang="${i}"${g.ouvre ? ` data-ouvre="${echapper(lectureDuRang(g.ouvre.fiche))}"` : ""}>
+      ${g.deplie ? `<details class="rang-deplie" data-lecture="${echapper(lectureDuRang(g.deplie))}">` : ""}<${g.deplie ? "summary" : "div"} class="rang${images ? " rang-image" : ""}" data-rang="${i}"${g.ouvre ? " data-ouvre" : ""}>
         ${apercu(g)}
         <div class="rang-infos">
           ${g.titre ? `<b class="rang-nom">${echapper(g.titre)}</b>` : ""}
@@ -2526,7 +2543,8 @@ function poserLEcranRendu(cible, r, relire) {
     return x.apres === "poser_l_ecran" ? poserLEcranRendu(cible, x, relire) : relire(x);
   };
   // CE QUE L'ÉCRAN OUVRE À CÔTÉ, la page de sa place le pose (`quandOuvre`), avec la route et la charge que l'écran
-  // rend.
+  // rend. Un écran qui ouvre quelque chose sans page pour le poser est un défaut de la page : il se lève.
+  if ((ouvrir.length || rangs.some((x) => x.ouvre)) && !cible.quandOuvre) throw new Error(`poserLEcranRendu : aucune place ne pose ce que ${cible.routeDeLEcran} ouvre`);
   const ouvrirACote = (o) => cible.quandOuvre(o);
   if (cible.quandOuvre) cible.querySelectorAll("[data-ouvrir-ecran]").forEach((b) => { b.onclick = () => ouvrirACote(ouvrir[+b.dataset.ouvrirEcran]); });
   // Un geste quitte d'abord les cases de l'écran : une saisie non enregistrée se demande.
