@@ -154,20 +154,17 @@ function dessinerQuestions(opt) {
       ${q.has("periode") ? `<div class="champ" id="x-periode">${caseDeRoute({ cle: "periode", libelle: e.quand,
         forme: "periode", valeur: forme.periode_proposee, choix: forme.periodes_offertes })}</div>` : ""}
       ${q.has("regroupement") ? `<div class="champ">
-        <label for="x-par">${echapper(e.regroupement_libelle)}</label>
+        <label for="x-par">${echapper(e.regroupement_libelle)} ${aideAuSurvol(forme.regroupement_dit)}</label>
         ${listeQuiSeCherche('id="x-par"', forme.regroupements_offerts.map((r) => opt(r.code, r.libelle, r.code === forme.regroupement_propose)).join(""))}
-        <div class="aide">${echapper(forme.regroupement_dit)}</div>
       </div>` : ""}
       ${q.has("logiciel") ? `<div class="champ pleine">
-        <label for="x-logiciel">${echapper(e.logiciel_libelle)}</label>
+        <label for="x-logiciel">${echapper(e.logiciel_libelle)} ${aideAuSurvol("", "x-logiciel-aide")}</label>
         ${listeQuiSeCherche('id="x-logiciel"', p.compta.logiciels.map((l) => opt(l.logiciel, l.libelle, l.logiciel === p.compta.logiciel)).join("")
           + opt("", e.aucun_logiciel, !p.compta.logiciel))}
-        <div class="aide" id="x-logiciel-aide"></div>
         <label class="choix" id="x-analytique-champ">
           <input type="checkbox" id="x-analytique"${p.compta.analytique ? " checked" : ""}>
-          <span>${echapper(e.analytique_libelle)}</span>
+          <span>${echapper(e.analytique_libelle)} ${aideAuSurvol(e.analytique)}</span>
         </label>
-        <div class="aide">${echapper(e.analytique)}</div>
         <div id="x-controle"></div>
       </div>` : ""}
       ${q.has("format") ? `<div class="champ" id="x-format-champ">
@@ -226,7 +223,8 @@ function montrerLogiciel() {
   const choisi = c.logiciels.find((l) => l.logiciel === document.getElementById("x-logiciel").value);
   const fmt = document.getElementById("x-format-champ");
   if (fmt) fmt.classList.toggle("cachee", !!choisi);
-  document.getElementById("x-logiciel-aide").textContent = choisi ? choisi.dit : EXPORTS.ecran.format_libre;
+  const aide = document.getElementById("x-logiciel-aide");
+  aide.title = aide.ariaLabel = choisi ? choisi.dit : EXPORTS.ecran.format_libre;
   // Sans logiciel, la case suit le format choisi à la main.
   const f = document.getElementById("x-format");
   const porte = choisi ? choisi.analytique
@@ -322,7 +320,6 @@ async function lancerExport(apercu) {
   }
   // Ce que la route dit de l'état (`ecran`) choisit son dessin : la régularisation CASC-SVP, le livre, ou un tableau.
   if (r.ecran.casc) { dessinerCasc(r); return; }
-  if (r.ecran.livre) { dessinerLivre(r, apercu); return; }
   dessinerTableau(r, apercu);
 }
 
@@ -391,69 +388,20 @@ function dessinerCasc(r) {
   };
 }
 
-/** UN ÉTAT DE LA MACHINERIE COMMUNE : ses colonnes, ses
- *  sections et ses totaux viennent du moteur (`tableaux.Tableau`). La page ne
- *  sait rien de chaque état : un état neuf s'affiche sans qu'on touche ici. */
+/** UN ÉTAT EXPORTÉ, le livre de paie ou un tableau, tel que la route le rend : son titre, sa phrase, ce qu'il dit de
+ *  lui-même (sa phrase ne se dit qu'une fois le fichier écrit : l'aperçu n'a rien à dire), puis le tableau (`ecran.tableau`), ses colonnes et ses rangées, chacune ses cellules déjà dites, dessinées
+ *  par le tableau de la charte (`dessinerUnTableau`). La page ne sait rien de chaque état. */
 function dessinerTableau(r, apercu) {
   const cible = document.getElementById("exports-resultat");
-  const droite = (c) => ["montant", "nombre", "taux"].includes(c.type);
-  const cel = (c, v) => {
-    const t = v === null || v === undefined ? "" : String(v);
-    return `<td${droite(c) ? ' class="r"' : ""}>${echapper(droite(c) ? t.replace(".", ",") : t)}</td>`;
-  };
-  const rang = (d, classe) => `<tr${classe ? ` class="${classe}"` : ""}>${
-    r.colonnes.map((c) => cel(c, d[c.cle])).join("")}</tr>`;
-  const plusieurs = r.sections.length > 1;
-  const corps = r.sections.map((s) =>
-    (plusieurs && s.libelle ? `<tr class="sous-total"><td colspan="${r.colonnes.length}"><b>${
-      echapper(s.libelle)}</b></td></tr>` : "")
-    // Une ligne, puis celles qui la détaillent (`detail`), quand elle en porte.
-    + s.lignes.map((l) => rang(l, "") + (l.detail || []).map((d) => rang(d, "")).join("")).join("")
-    + (plusieurs && s.total ? rang(s.total, "sous-total") : "")).join("");
-  const n = r.sections.reduce((a, s) => a + s.lignes.length, 0);
   cible.innerHTML = `
-    <h2>${echapper(r.titre)} — ${echapper(r.periode)}</h2>
-    <p class="discret">${echapper(r.phrase)}</p>
+    <h2>${r.titre ? `${echapper(r.titre)} — ` : ""}${echapper(r.periode)}</h2>
     ${r.ecran.personnelles ? `<div class="encart alerte">${echapper(r.ecran.personnelles)}</div>` : ""}
-    ${r.avertissements.map((a) =>
-        `<div class="encart info">${echapper(a)}</div>`).join("")}
-    <div class="tableau-compta"><table class="compta">
-      <tr>${r.colonnes.map((c) => `<th${droite(c) ? ' class="r"' : ""}>${echapper(c.libelle)}</th>`).join("")}</tr>
-      ${corps}
-      ${r.total ? rang(r.total, "total-general") : ""}
-    </table></div>
-    ${r.sources.length ? `<details><summary>${echapper(r.ecran.sources)}</summary><ul>${
-      r.sources.map((x) => `<li class="discret">${echapper(x)}</li>`).join("")}</ul></details>` : ""}
-    ${r.ecran.ouvrir ? `<div class="actions">
-      <button class="lien" id="x-dossier-2">${echapper(r.ecran.ouvrir)}</button></div>` : ""}`;
-  const o = document.getElementById("x-dossier-2");
-  if (o) o.onclick = async () => {
-    await ouvrirEtDire(EXPORTS.dossier);
-  };
-  if (!apercu) dire(r.phrase);
-}
-
-/** LE LIVRE DE PAIE, tel que la route le rend (`ecran.livre`) : ses colonnes, puis ses rangées, chacune ses cellules
- *  déjà dites ; une rangée de total (`sorte`) se lit en gras, sauf ce qui la précise (une colonne discrète). */
-function dessinerLivre(r, apercu) {
-  const cible = document.getElementById("exports-resultat");
-  const l = r.ecran.livre;
-  const classe = { sous_total: "sous-total", total_general: "total-general" };
-  // Une cellule qui ne dit rien (`null`) reste vide.
-  const cellule = (t, c, gras) => `<td${c.a_droite ? ' class="r"' : c.discrete ? ' class="discret"' : ""}>${
-    t == null ? "" : gras && !c.discrete ? `<b>${echapper(t)}</b>` : echapper(t)}</td>`;
-  const corps = l.rangees.map((x) => `<tr${classe[x.sorte] ? ` class="${classe[x.sorte]}"` : ""}>${
-    x.cellules.map((t, i) => cellule(t, l.colonnes[i], x.sorte !== "ligne")).join("")}</tr>`).join("");
-  cible.innerHTML = `
-    <h2>${echapper(r.periode)}</h2>
-    <p class="discret">${echapper(r.phrase)}</p>
     ${r.ecran.partiels ? `<div class="encart info">${echapper(r.ecran.partiels)}</div>` : ""}
     ${r.avertissements.map((a) =>
         `<div class="encart info">${echapper(a)}</div>`).join("")}
-    <div class="tableau-compta"><table class="compta">
-      <tr>${l.colonnes.map((c) => `<th>${echapper(c.libelle)}</th>`).join("")}</tr>
-      ${corps}
-    </table></div>
+    <div class="tableau-defile">${dessinerUnTableau(r.ecran.tableau)}</div>
+    ${r.sources && r.sources.length ? `<details><summary>${echapper(r.ecran.sources)}</summary><ul>${
+      r.sources.map((x) => `<li class="discret">${echapper(x)}</li>`).join("")}</ul></details>` : ""}
     ${r.ecran.ouvrir ? `<div class="actions">
       <button class="lien" id="x-dossier-2">${echapper(r.ecran.ouvrir)}</button></div>` : ""}`;
   const o = document.getElementById("x-dossier-2");
@@ -483,18 +431,11 @@ async function lancerExportCompta(annee) {
   try { r = await api("export-compta", { annee }); }
   catch (e) { dire(e, "erreur"); return; }
   const x = r.ecran;
-  // Le débit et le crédit s'alignent à droite (les colonnes 3 et 4), l'analytique se lit en retrait.
-  const classe = ["", "", "", "r", "r", "discret"];
-  const lignes = r.ecritures.map((e) => `<tr>${e.cellules.map((c, i) =>
-    `<td${classe[i] ? ` class="${classe[i]}"` : ""}>${echapper(c)}</td>`).join("")}</tr>`).join("");
   ouvrirBoite(`
     <h3>${echapper(x.titre)}</h3>
     <p class="discret">${echapper(x.resume)}</p>
     ${r.avertissements.map((a) => `<div class="encart info">${echapper(a)}</div>`).join("")}
-    <div class="tableau-compta"><table class="compta">
-      <tr>${x.colonnes.map((c) => `<th>${echapper(c)}</th>`).join("")}</tr>
-      ${lignes}
-    </table></div>
+    <div class="tableau-defile">${dessinerUnTableau(x.tableau)}</div>
     <div class="actions">
       ${x.ouvrir ? `<button class="secondaire" id="x-ouvrir">${echapper(x.ouvrir)}</button>` : ""}
       <button class="primaire" onclick="fermerBoite()">${echapper(x.fermer)}</button>

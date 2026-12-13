@@ -87,7 +87,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Exporter un état (livre de paie, charges…) en tableau ou en fichier.",
         charge: &ChargeExporter::CHARGE,
         exemple: r#"{"etat":"livre-de-paie","periode":"2026-11","regroupement":"salarie","format":"csv","apercu":true}"#,
-        rend: "le tableau, ou le fichier écrit (chemin : celui du livre ou du tableau, relatif à la compagnie) ; ecran (le livre de paie tel qu'il se lit : colonnes, rangées et leurs cellules dites ; la régularisation CASC-SVP : ses étapes, ses gestes, dont l'envoi, une date par année)",
+        rend: "le tableau, ou le fichier écrit (chemin : celui du livre ou du tableau, relatif à la compagnie) ; ecran (le livre de paie ou le tableau tel qu'il se lit : colonnes, rangées et leurs cellules dites ; la régularisation CASC-SVP : ses étapes, ses gestes, dont l'envoi, une date par année)",
         refus: &[OPERATION, MANQUE],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
@@ -745,8 +745,9 @@ struct EcranDUnEtat {
     /// Le bouton du dossier, quand le livre ou le tableau est ecrit.
     #[serde(skip_serializing_if = "Option::is_none")]
     ouvrir: Option<&'static str>,
+    /// Le livre de paie ou le tableau, tel qu'il se lit ; aucun pour la CASC-SVP.
     #[serde(skip_serializing_if = "Option::is_none")]
-    livre: Option<TableauRendu>,
+    tableau: Option<TableauRendu>,
     #[serde(skip_serializing_if = "Option::is_none")]
     casc: Option<EcranDeLaCasc>,
 }
@@ -943,9 +944,10 @@ fn exporter(ctx: &Contexte, c: &ChargeExporter) -> R<EtatExporte> {
         partiels: (!partiels.is_empty()).then(|| format!("Totaux partiels : {}.", partiels.join(" ; "))),
         sources: "Sources",
         ouvrir: (casc.is_none() && !ecrits.is_empty()).then_some("Ouvrir le dossier"),
-        livre: match &etat {
+        tableau: match &etat {
             EtatRendu::Livre(l) => Some(ecran_du_livre(l)),
-            _ => None,
+            EtatRendu::Tableau(t) => Some(documents::tableaux_export::ecran(t)),
+            EtatRendu::Casc(_) => None,
         },
         casc,
     };

@@ -51,6 +51,7 @@
   /* UN ARRONDI, UN PAS (les écarts en sont des multiples : ½, 1, 1½, 2, 3, 4). */
   --rayon: 2px;
   --pas: 9px;
+  --retrait-case: 8px;
   /* LE VOILE derrière une boîte : l’encre, à demi. */
   --voile: rgba(29, 29, 27, .4);
 }
@@ -233,10 +234,19 @@ h2 .discret { text-transform: none; letter-spacing: 0; font-weight: normal; }
 
 /* ------------------------------------------------------------ formulaires */
 label { display: block; font-size: var(--t-detail); color: var(--discret); }
+/* LE TITRE AU-DESSUS D'UNE CASE commence où commence le texte dans la case (Léandre, 13/12/2026 : « toujours un petit
+   décalage ») : le même retrait, `--retrait-case`, des deux côtés. */
+.champ > label:not(.coche):not(.choix), .case-libelle { padding-left: var(--retrait-case); }
 input, select, textarea {
   display: block; width: 100%; margin-top: 3px;
-  padding: 6px 8px; font: inherit; color: var(--texte);
+  padding: 6px var(--retrait-case); font: inherit; color: var(--texte);
   border: 1px solid var(--bord); border-radius: var(--rayon); background: var(--carte);
+}
+/* LA CASE A COCHER ET LE BOUTON ROND de la charte : une seule taille partout, celle de la maquette (20 px pour un texte
+   de 14,5 px), quelle que soit la taille du texte autour. */
+input[type="checkbox"], input[type="radio"] {
+  width: calc(var(--t-texte) * 1.375); height: calc(var(--t-texte) * 1.375); padding: 0; flex: none;
+  accent-color: var(--action);
 }
 input:focus, select:focus, textarea:focus {
   outline: none; border-color: var(--action);
@@ -358,7 +368,7 @@ button.occupe::before { content: ""; display: inline-block; width: .8em; height:
 .e-cases { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: 10px; align-items: end; }
 .case { display: flex; flex-direction: column; gap: 3px; font-size: var(--t-detail); color: var(--discret); min-width: 0; }
 .case > [data-case] { color: var(--texte); }
-.case input[type="checkbox"] { width: 1.5em; height: 1.5em; align-self: flex-start; }
+.case input[type="checkbox"] { align-self: flex-start; }
 /* Une case fermée pour l'instant : grisée, et la bulle de la case au survol, même sur le contrôle. */
 .case.fermee { opacity: .55; cursor: not-allowed; }
 .case.fermee > [data-case] { pointer-events: none; }
@@ -473,7 +483,6 @@ button.montant-vise { border: 0; padding: 0; background: transparent; color: inh
 .ligne-paie .retirer-ligne { border: 0; color: var(--erreur); font-size: var(--t-partie); justify-self: center; }
 .ligne-sous { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: var(--t-detail); padding: 0 0 4px 8px; }
 .ligne-sous .coche { display: inline-flex; gap: 4px; align-items: center; margin-right: 10px; color: var(--texte); }
-.ligne-sous input[type="checkbox"] { width: 1.5em; height: 1.5em; }
 /* L'avis que la route rend d'une ligne, sous elle : un avis, pas un refus. */
 .ligne-sous .avis-ligne { color: var(--texte); font-size: var(--t-detail); }
 /* Le « ? » au bout d'une ligne ouvre sous elle sa bulle : ce que la convention fixe au métier. */
@@ -482,6 +491,7 @@ button.montant-vise { border: 0; padding: 0; background: transparent; color: inh
   justify-content: center; font: bold var(--t-detail)/1 Arial, sans-serif; background: var(--archive-fond); color: var(--discret);
   justify-self: center; text-decoration: none; }
 .bulle-i:hover { color: var(--texte); }
+.aide-survol { cursor: help; vertical-align: .1em; margin-left: calc(var(--pas) / 2); }
 .bulle-i[aria-expanded="true"] { background: var(--action); color: var(--blanc); }
 .ligne-bulle { grid-column: 1 / -1; flex-basis: 100%; display: flex; flex-direction: column; gap: 4px; font-size: var(--t-detail);
   background: var(--succes-fond); border-left: 3px solid var(--action); padding: 6px 10px; margin: 0 0 4px 8px; }
@@ -535,7 +545,6 @@ button.montant-vise { border: 0; padding: 0; background: transparent; color: inh
 .detail-contrat .detail-jour input[data-forme="texte_propose"] { width: 100%; min-width: 9rem; }
 /* La quantité d'un jour et ses heures par unité, des nombres courts : étroites (maquette validée le 02/12/2026). */
 .detail-contrat .detail-case > input[data-jour-cle="quantite"], .detail-contrat .detail-case > input[data-jour-cle="heures"] { width: 2.8rem; text-align: center; }
-.detail-contrat .detail-case input[type="checkbox"] { width: 1.5em; height: 1.5em; }
 .detail-contrat .detail-pied { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 4px 18px; margin-top: 8px; }
 .detail-contrat .detail-tete-de-ligne { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 4px 18px; margin: 4px 0 10px; }
 /* L'aide d'une colonne du détail, que son « ? » ouvre sous le détail ; et ce que le moteur pose sous la ligne. */
@@ -592,6 +601,23 @@ button.montant-vise { border: 0; padding: 0; background: transparent; color: inh
 .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
 .note { font-size: var(--t-detail); color: var(--discret); margin: 10px 0 0; }
 
+/* LE TABLEAU, la pièce de la charte (`dessinerUnTableau`) : le nom prend la largeur, les nombres se serrent à droite
+   sans se couper, leur titre au-dessus d'eux ; des traits entre les lignes, aucun entre les colonnes ; trois pas entre
+   deux colonnes ; un sous-total et le total s'appuient. */
+table.tableau { width: 100%; border-collapse: collapse; font-size: var(--t-texte); margin: var(--pas) 0; }
+table.tableau caption { text-align: left; font-weight: bold; padding: 0 0 var(--pas); }
+table.tableau th, table.tableau td { padding: var(--pas); border-bottom: 1px solid var(--bord); white-space: nowrap;
+  text-align: left; text-transform: none; vertical-align: top; }
+table.tableau th + th, table.tableau td + td { padding-left: calc(3 * var(--pas)); }
+table.tableau th:first-child, table.tableau td:first-child { width: 100%; white-space: normal; }
+table.tableau th { font-size: var(--t-detail); font-weight: normal; color: var(--discret); }
+table.tableau .nombre { text-align: right; font-variant-numeric: tabular-nums; }
+table.tableau td.discret { color: var(--discret); }
+table.tableau tr.sous-total td, table.tableau tr.total-general td { font-weight: bold; }
+table.tableau tr.total-general td { border-bottom: 0; }
+table.tableau tr.total-general td.discret, table.tableau tr.sous-total td.discret { font-weight: normal; }
+.tableau-defile { max-height: 50vh; overflow: auto; }
+
 /* --------------------------------------------------------------- apercu */
 table { width: 100%; border-collapse: collapse; font-size: var(--t-detail); }
 th, td { padding: 5px 6px; text-align: right; border-bottom: 1px solid var(--bord); }
@@ -644,7 +670,6 @@ tr.total td { font-weight: bold; border-top: 2px solid var(--texte); border-bott
 #config-sante { display: flex; gap: 16px; align-items: end; flex-wrap: wrap; }
 #config-sante > label:first-child { flex: 1 1 22rem; }
 #config-sante label.coche { display: flex; align-items: center; gap: 6px; height: 30px; }
-#config-sante label.coche input { width: auto; margin: 0; }
 #config-sante-enfants { width: 6rem; }
 #config-sante .aide { flex-basis: 100%; }
 
@@ -742,7 +767,7 @@ label.coche {
   display: flex; align-items: center; gap: 8px; cursor: pointer;
   font-size: var(--t-detail); color: var(--texte); padding: 3px 0;
 }
-label.coche input { width: 1.5em; height: 1.5em; margin: 0; flex: none; }
+label.coche input { margin: 0; }
 .espace-haut { margin-top: 12px; }
 /* L'aide depliee : un encart qui se lit, pas une note de bas de page. */
 #config-formulaire .champ .aide:not([hidden]) {
@@ -991,9 +1016,6 @@ input.x-court { width: auto; }
 .ci-case.vide .ci-valeur { color: var(--discret); border-style: dashed; }
 .ci-case.non-lu .ci-valeur { color: var(--texte); border-color: var(--alerte); }
 .ci-case .ci-source { font-size: var(--t-detail); color: var(--discret); text-transform: uppercase; letter-spacing: .4px; }
-.ci-lignes { margin-top: 10px; font-size: var(--t-detail); border-collapse: collapse; }
-.ci-lignes th, .ci-lignes td { padding: 2px 8px; text-align: left; }
-.ci-lignes .nombre { text-align: right; }
 
 .pastille.archive { background: var(--archive-fond); color: var(--archive-texte); }
 
@@ -1123,7 +1145,7 @@ pre.reponse {
   padding: 8px 10px; margin-bottom: 6px; font-size: var(--t-detail); color: var(--texte);
   border: 1px solid var(--bord); border-radius: var(--rayon); background: var(--fond);
 }
-.choix input { width: auto; margin: 2px 0 0; flex: none; }
+.choix input { margin: 2px 0 0; }
 .choix .pastille { margin-top: 3px; }
 /* Une pastille qui ouvre le papier qu'elle nomme. */
 button.pastille { border: 0; font-family: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
@@ -1328,16 +1350,11 @@ button.pastille { border: 0; font-family: inherit; cursor: pointer; text-decorat
 .accueil-annee summary { cursor: pointer; color: var(--discret); }
 .echeances-annee { margin: 8px 0 0; padding-left: 18px; font-size: var(--t-detail); }
 .echeances-annee ul { margin: 0 0 4px; padding-left: 16px; }
-.tableau-compta { max-height: 50vh; overflow: auto; margin: 10px 0; }
-table.compta { border-collapse: collapse; font-size: var(--t-detail); width: 100%; }
-table.compta th, table.compta td { padding: 3px 6px; border-bottom: 1px solid var(--bord); text-align: left; }
-table.compta td.r, table.compta th.r { text-align: right; font-variant-numeric: tabular-nums; }
 
 /* ---------------------------------- corriger un mois depose
    L'ecran vit dans l'Historique, et emprunte tout ce qui existe deja :
    `.rang` pour un mois et pour une correction, `.encart.attention`
-   pour l'avertissement, `table.compta` pour l'avant / apres. Ne restent que
-   ces quelques poses. */
+   pour l'avertissement. Ne restent que ces quelques poses. */
 .corrections-mois { margin-bottom: 12px; }
 .corrections-mois > b { display: block; margin-bottom: 6px; font-size: var(--t-detail); }
 .corrections-mois .rang-nom { min-width: 56px; }
@@ -1355,15 +1372,12 @@ button.secondaire.alerte { color: var(--texte); border-color: var(--alerte); bac
 
 /* ------------------------------------------------- les exports
    L'onglet n'invente presque rien : le formulaire emprunte `.champs` et
-   `.champ` a la configuration, le tableau `table.compta` a l'export compta.
-   Ne restent que les deux lignes de total, qui doivent se distinguer d'une
-   ligne de donnee sans quoi on lit un sous-total pour un bulletin. */
+   `.champ` a la configuration ; ses tableaux sont celui de la charte
+   (`table.tableau`). */
 #vue-exports .champ select { width: 100%; }
 #vue-exports .champ select + select { margin-top: 6px; }
 #vue-exports .champ select.cachee { display: none; }
 #exports-resultat h2 { margin-top: 26px; }
-table.compta tr.sous-total td { border-top: 1px solid var(--bord); background: var(--fond); }
-table.compta tr.total-general td {
   border-top: 2px solid var(--action); background: var(--fond);
   font-size: var(--t-detail);
 }

@@ -921,6 +921,12 @@ function casesDeLaColonne(maitre) {
   return [...maitre.closest(".detail-grille").querySelectorAll(`.detail-case[data-colonne="${maitre.dataset.colonne}"] input[type="checkbox"]:not(:disabled)`)];
 }
 
+/** L'AIDE D'UN CHAMP, la pièce de la charte (13/12/2026) : le petit rond gris pâle et son « ? », après le libellé ; ce
+ *  qu'elle dit se lit au survol. Un seul dessin pour tout le logiciel. */
+function aideAuSurvol(texte, id) {
+  return `<span class="bulle-i aide-survol"${id ? ` id="${id}"` : ""} tabindex="0" title="${echapper(texte)}" aria-label="${echapper(texte)}">?</span>`;
+}
+
 /** LE « ? » D'UNE CASE QUI A UNE AIDE (`aide` : ce qu'elle demande, sa référence, ses textes à lire) : il ouvre son aide,
  *  posée cachée sous la ligne (`aideSousLaCase`, de même `cle`) ; quand la route dit ce qui la chiffre (`chiffre` : sa
  *  route et la ligne), il l'appelle à chaque ouverture (`brancherLesBulles`). */
@@ -1949,6 +1955,19 @@ async function dessinerLEcranRendu(cible, f) {
   poserLEcranRendu(cible, r, () => dessinerLEcranRendu(cible, f));
 }
 
+/** LE TABLEAU, la pièce de la charte (13/12/2026) : un tableau que la route rend (`TableauRendu`, `socle::ecran`), un
+ *  seul dessin pour tout le logiciel. Le nom prend la largeur ; les nombres se serrent à droite, sans se couper, leur
+ *  titre au-dessus d'eux ; une colonne discrète précise la ligne ; un sous-total et le total général s'appuient ; une
+ *  cellule qui ne dit rien (`null`) reste vide. */
+function dessinerUnTableau(t) {
+  const classe = (c) => (c.a_droite ? ' class="nombre"' : c.discrete ? ' class="discret"' : "");
+  const sorte = { sous_total: "sous-total", total_general: "total-general", detail: "detail" };
+  return `<table class="tableau">${t.titre ? `<caption>${echapper(t.titre)}</caption>` : ""}
+    <thead><tr>${t.colonnes.map((c) => `<th${classe(c)}>${echapper(c.libelle)}</th>`).join("")}</tr></thead>
+    <tbody>${t.rangees.map((x) => `<tr${sorte[x.sorte] ? ` class="${sorte[x.sorte]}"` : ""}>${x.cellules.map((v, k) => `<td${
+      classe(t.colonnes[k])}>${v == null ? "" : echapper(v)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+}
+
 /** POSE DANS `cible` L'ÉCRAN RENDU `r` (`routes::ecran::EcranRendu`) ; ce qu'il n'a pas, la route ne l'écrit pas.
  *  - Ce qu'il dit en tête : ses encarts.
  *  - Ses rangs : chacun ce qui s'y regarde (`montre`, le document que la route nomme : à gauche, la place gardée sur
@@ -2034,8 +2053,7 @@ function poserLEcranRendu(cible, r, relire) {
 function historiqueDeLaFiche(h) {
   if (!h.length) return "";
   return `<details class="champ historique-fiche">
-    <summary>${aideDe("historique_titre")}</summary>
-    <div class="aide">${aideDe("historique_fiche")}</div>
+    <summary>${aideDe("historique_titre")} ${aideAuSurvol(aideDe("historique_fiche"))}</summary>
     <div class="histoire">${h.map((t) => t.valeurs.map((e) => `
       <div class="histoire-ligne${e.en_vigueur ? " en-vigueur" : ""}">
         <span class="histoire-champ">${echapper(t.libelle)}</span>

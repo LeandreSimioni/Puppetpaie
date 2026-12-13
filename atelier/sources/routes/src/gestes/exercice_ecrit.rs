@@ -95,18 +95,15 @@ pub(crate) struct EcritureRendue {
     mois: socle::mois::Mois,
     auxiliaire: Option<documents::ecritures_comptables::NumeroDeCompte>,
     auxiliaire_libelle: Option<String>,
-    /// La ligne telle que le tableau la montre, une cellule par colonne (`EcranDeLExportCompta::colonnes`) : le mois de
-    /// sa date, le compte, le libelle, le debit et le credit (vides quand ils sont nuls), l'analytique.
-    cellules: [String; 6],
 }
 
 /// CE QUE L'ECRAN DIT DE L'EXPORT COMPTA : son titre, ce qu'il resume (ses mois, ses ecritures, l'equilibre du debit et
-/// du credit, le fichier ecrit), les colonnes du tableau, le bouton du dossier (quand il est ecrit) et celui qui ferme.
+/// du credit, le fichier ecrit), le tableau des ecritures, le bouton du dossier (quand il est ecrit) et celui qui ferme.
 #[derive(Debug, Serialize)]
 pub(crate) struct EcranDeLExportCompta {
     titre: String,
     resume: String,
-    colonnes: [&'static str; 6],
+    tableau: socle::ecran::TableauRendu,
     #[serde(skip_serializing_if = "Option::is_none")]
     ouvrir: Option<&'static str>,
     fermer: &'static str,
@@ -149,8 +146,6 @@ impl ExportCompta {
             Some(f) => socle::phrase!("Export comptable de {} : {} écritures, dans {} (le dossier des exercices).", self.annee, self.ecritures.len(), f),
             None => socle::phrase!("Export comptable de {} : {} écritures, rien n'est écrit.", self.annee, self.ecritures.len()),
         };
-        // Un montant nul ne se montre pas : sa cellule est vide.
-        let montant_montre = |m: Montant| if m == Montant::ZERO { String::new() } else { socle::grandeurs::ecrit::texte::dit(m) };
         let ecrit_dit = match &fichier {
             Some(f) => format!(" Écrit : {}.", f),
             None => String::new(),
@@ -165,7 +160,7 @@ impl ExportCompta {
                 socle::texte::euros(self.total_credit),
                 ecrit_dit
             ),
-            colonnes: ["Mois", "Compte", "Libellé", "Débit", "Crédit", "Analytique"],
+            tableau: tableau_des_ecritures(&self.ecritures),
             ouvrir: dossier.as_ref().map(|_| "Ouvrir le dossier"),
             fermer: "Fermer",
         };
@@ -179,17 +174,6 @@ impl ExportCompta {
                 .ecritures
                 .into_iter()
                 .map(|e| EcritureRendue {
-                    cellules: [
-                        e.date.mois_civil().mm(),
-                        e.compte.to_string(),
-                        e.libelle.clone(),
-                        montant_montre(e.debit),
-                        montant_montre(e.credit),
-                        match &e.analytique {
-                            Some(a) => a.clone(),
-                            None => String::new(),
-                        },
-                    ],
                     journal: e.journal,
                     date: e.date,
                     compte: e.compte,
@@ -211,6 +195,26 @@ impl ExportCompta {
             ecran,
         })
     }
+}
+
+/// LE TABLEAU DES ECRITURES, tel que l'ecran le montre : une ligne par ecriture, le mois de sa date, le compte, le
+/// libelle, le debit et le credit (a droite, sans rien quand ils sont nuls), l'analytique (discrete).
+fn tableau_des_ecritures(ecritures: &[Ecriture]) -> socle::ecran::TableauRendu {
+    use socle::ecran::{ColonneRendue, TableauRendu};
+    // Un montant nul ne se montre pas : sa cellule est vide.
+    let montant_montre = |m: Montant| (m != Montant::ZERO).then(|| socle::grandeurs::ecrit::texte::dit(m));
+    let colonnes = vec![
+        ColonneRendue::de_texte("Mois"),
+        ColonneRendue::de_texte("Compte"),
+        ColonneRendue::de_texte("Libellé"),
+        ColonneRendue::de_nombres("Débit"),
+        ColonneRendue::de_nombres("Crédit"),
+        ColonneRendue::discrete("Analytique"),
+    ];
+    TableauRendu::de_lignes(
+        colonnes,
+        ecritures.iter().map(|e| vec![Some(e.date.mois_civil().mm()), Some(e.compte.to_string()), Some(e.libelle.clone()), montant_montre(e.debit), montant_montre(e.credit), e.analytique.clone()]),
+    )
 }
 
 fn dossier_exercices(ctx: &Contexte) -> PathBuf {
