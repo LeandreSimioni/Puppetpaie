@@ -327,6 +327,10 @@ async function principal() {
     const onglets = await page.$$eval("button[data-vue]", (b) => b.map((x) => x.dataset.vue));
     for (const vue of onglets) {
       await page.click(`button[data-vue="${vue}"]`).catch((e) => fautes.push(`Onglet ${vue} : ne se clique pas (${e.message.split("\n")[0]})`));
+      // La ligne du message (`#message`, js/tuyau.js) passe au-dessus de l'écran et s'efface d'elle-même : on attend
+      // qu'elle soit partie, comme la personne qui la lit avant de cliquer dessous.
+      await page.waitForSelector("#message", { state: "hidden", timeout: 8000 })
+        .catch(() => fautes.push(`Onglet ${vue} : la ligne du message reste à l'écran`));
       await regarde(`Onglet ${vue}`);
       const places = await page.$$eval(`#vue-${vue} [data-place]`, (b) => b.map((x) => ({ place: x.dataset.place, fiche: x.dataset.fiche, route: x.dataset.route || null })))
         .catch(() => []);

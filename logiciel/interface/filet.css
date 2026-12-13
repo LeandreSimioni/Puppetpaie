@@ -44,41 +44,5 @@ body:has(#voile:not(.cachee) #signaler-voile) #signaler { visibility: hidden; }
                box-shadow: 0 4px 16px rgba(0,0,0,.25); }
 .sg-nouvelles { font-weight: 600; color: var(--action, #2a61ef); text-decoration: none; }
 
-/* CE QUE LA BOITE PREND A LA CHARTE (`interface.css`), pour se dessiner a l'accueil, qui ne la charge pas, comme dans une
-   compagnie : les memes valeurs, sous `#sg-boite`, plus fortes que les regles generales de l'accueil (`button`, `p`,
-   `.discret`, `.boite`, `pre`) ; dans une compagnie, elles redisent la charte. */
-.boite:has(#sg-boite) { padding: 24px; box-shadow: 0 12px 40px rgba(0,0,0,.25); }
-#sg-boite h3 { margin: 0 0 10px; font-size: var(--t-partie, 16.7px); }
-#sg-boite label { font-size: var(--t-detail, 12.5px); color: var(--discret, #74716B); }
-#sg-boite .actions { margin-top: 18px; }
-#sg-boite .actions button.primaire, #sg-boite .actions button.secondaire {
-  width: auto; margin: 0; padding: var(--pas, 9px) calc(1.5 * var(--pas, 9px)); font: inherit; line-height: 1.5;
-  border-radius: var(--rayon, 2px); cursor: pointer; }
-#sg-boite .actions button.primaire { background: var(--action, #2a61ef); border: 1px solid var(--action, #2a61ef);
-                                     color: #fff; font-weight: bold; }
-#sg-boite .actions button.primaire:hover { background: var(--action-fonce, #1f4cc0); }
-/* Un geste qui ne se fait pas : un trait gris sur du blanc. */
-#sg-boite .actions button.primaire:disabled { opacity: 1; cursor: default; background: var(--carte, #FFFFFF);
-                                            color: var(--discret, #74716B); border-color: var(--bord, #E8E6E2); }
-#sg-boite .actions button.secondaire { background: var(--carte, #FFFFFF); border: 1px solid var(--bord, #E8E6E2);
-                                       color: var(--texte, #1D1D1B); font-weight: normal; }
-#sg-boite .actions button.secondaire:hover { border-color: var(--discret, #74716B); }
-#sg-boite .actions button:disabled { opacity: .45; cursor: default; }
-/* « Avancé » : les routes de la place, dessinees par `js/avance.js` (`dessinerAvance`) comme dans une compagnie. */
-#sg-avance .carte { width: auto; max-width: none; padding: 18px; background: var(--carte, #FFFFFF);
-                    border: 1px solid var(--bord, #E8E6E2); border-radius: var(--rayon, 2px); }
-#sg-avance .e-cases { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: 10px; align-items: end; }
-#sg-avance .case { display: flex; flex-direction: column; gap: 3px; font-size: var(--t-detail, 12.5px); color: var(--discret, #74716B); min-width: 0; }
-#sg-avance .case input, #sg-avance .case select { display: block; width: 100%; margin-top: 3px; padding: 6px 8px; font: inherit;
-                    color: var(--texte, #1D1D1B); border: 1px solid var(--bord, #E8E6E2); border-radius: var(--rayon, 2px);
-                    background: var(--carte, #FFFFFF); }
-#sg-avance .case input[type="checkbox"] { width: 1em; height: 1em; padding: 0; flex: none; align-self: flex-start; }
-#sg-avance .case > [data-case] { color: var(--texte, #1D1D1B); }
-#sg-avance p { margin: 1em 0; }
-#sg-avance button.secondaire { width: auto; margin: 0; padding: 7px 16px; font: inherit; border-radius: var(--rayon, 2px); cursor: pointer;
-                               background: var(--carte, #FFFFFF); border: 1px solid var(--bord, #E8E6E2);
-                               color: var(--texte, #1D1D1B); font-weight: normal; }
-#sg-avance .encart { padding: 8px 12px; margin: 12px 0;
-                     background: var(--erreur-champ, #fef3f2); font-size: var(--t-detail, 12.5px); color: var(--texte, #1D1D1B); }
 /* L'écran que la route rend est la boîte même : pas de carte dans la carte. */
 #sg-ecran > .carte { border: 0; padding: 0; background: none; box-shadow: none; width: auto; max-width: none; }
