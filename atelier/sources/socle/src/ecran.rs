@@ -101,6 +101,43 @@ pub struct TableauRendu {
     pub saisie: Option<SaisieDuTableau>,
 }
 
+/// L'ADRESSE OU LA FENETRE SERT UN FICHIER ECRIT (`FichierEcrit`), le chemin sous la compagnie en parametre `f`.
+pub const ADRESSE_D_UN_FICHIER_ECRIT: &str = "/fichier-ecrit";
+
+/// UN FICHIER QUE LE LOGICIEL VIENT D'ECRIRE, tel que l'ecran le propose (Leandre, 13/12/2026 : « un pop-up ou on
+/// telecharge le zip ou on ouvre le dossier ») : ce que la boite dit (son titre, sa phrase), le fichier sous la
+/// compagnie, l'adresse ou la fenetre le sert et le bouton qui le telecharge, le dossier ou il est range et le bouton qui
+/// l'ouvre.
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct FichierEcrit {
+    pub titre: String,
+    pub dit: String,
+    pub chemin: crate::fichiers::CheminRelatif,
+    pub adresse: String,
+    pub telecharger: &'static str,
+    #[serde(serialize_with = "crate::fichiers::ecrire_chemin")]
+    pub dossier: std::path::PathBuf,
+    pub ouvrir: &'static str,
+}
+
+impl FichierEcrit {
+    /// Le fichier `fichier`, ecrit sous la compagnie `racine`, et ce que sa boite dit (`titre`, `dit`).
+    pub fn de(racine: &std::path::Path, fichier: &std::path::Path, titre: String, dit: String) -> crate::echec::R<FichierEcrit> {
+        let chemin = crate::fichiers::CheminRelatif::sous(racine, fichier)?;
+        let dossier = fichier.parent().ok_or_else(|| crate::refus!("{} n'est dans aucun dossier.", fichier.display()))?.to_path_buf();
+        let zip = fichier.extension().is_some_and(|e| e.eq_ignore_ascii_case("zip"));
+        Ok(FichierEcrit {
+            titre,
+            dit,
+            adresse: format!("{}?f={}", ADRESSE_D_UN_FICHIER_ECRIT, crate::html::pourcent(chemin.texte(), "/")),
+            chemin,
+            telecharger: if zip { "Télécharger le zip" } else { "Télécharger le fichier" },
+            dossier,
+            ouvrir: "Ouvrir le dossier",
+        })
+    }
+}
+
 /// LES RANGEES QUI SE SAISISSENT DANS UN TABLEAU (les lignes prevues dans le tableau des paies de `droits-des-pieces`) :
 /// la case de la charge dont elles sont les rangees, et le bouton qui en retire une ; une rangee vide attend toujours en
 /// bas, et se remplit pour en ajouter une. Chaque colonne dit les parties qu'elle tient (`ColonneRendue::parties`), chaque rangee son rang dans la case

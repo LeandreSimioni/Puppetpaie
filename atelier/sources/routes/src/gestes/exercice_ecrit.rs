@@ -98,19 +98,17 @@ pub(crate) struct EcritureRendue {
 }
 
 /// CE QUE L'ECRAN DIT DE L'EXPORT COMPTA : son titre, ce qu'il resume (ses mois, ses ecritures, l'equilibre du debit et
-/// du credit, le fichier ecrit), le tableau des ecritures, le bouton du dossier (quand il est ecrit) et celui qui ferme.
+/// du credit, le fichier ecrit), le tableau des ecritures et le bouton qui ferme.
 #[derive(Debug, Serialize)]
 pub(crate) struct EcranDeLExportCompta {
     titre: String,
     resume: String,
     tableau: socle::ecran::TableauRendu,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    ouvrir: Option<&'static str>,
     fermer: &'static str,
 }
 
 /// Ce que rend `export-compta` : sa phrase, l'annee et ses mois (de `du` a `au`), les ecritures et leurs totaux, le
-/// fichier ecrit (son nom ; `dossier`, celui ou il est), le plan comptable pris, et ce qu'il faut savoir.
+/// fichier ecrit et sa boite (le telecharger, ou ouvrir son dossier), le plan comptable pris, et ce qu'il faut savoir.
 #[derive(Debug, Serialize)]
 pub(crate) struct ExportComptaRendu {
     phrase: socle::texte::Phrase,
@@ -123,9 +121,8 @@ pub(crate) struct ExportComptaRendu {
     total_debit: Montant,
     #[serde(serialize_with = "socle::grandeurs::ecrit::texte::serialize")]
     total_credit: Montant,
-    #[serde(serialize_with = "socle::fichiers::ecrire_chemin")]
-    dossier: Option<PathBuf>,
-    fichier: Option<NomDeFichier>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    fichier_ecrit: Option<socle::ecran::FichierEcrit>,
     plan: String,
     avertissements: Vec<String>,
     ecran: EcranDeLExportCompta,
@@ -138,10 +135,13 @@ impl crate::enveloppe::Dite for ExportComptaRendu {
 }
 
 impl ExportCompta {
-    /// Ce que la route rend : un chemin ne rend que son nom ; `dossier`, celui ou il est ecrit.
-    pub(crate) fn rendu(self) -> R<ExportComptaRendu> {
-        let dossier = self.fichier.as_ref().and_then(|f| f.parent()).map(Path::to_path_buf);
+    /// Ce que la route rend, et le fichier ecrit sous la compagnie `racine`, tel que sa boite le propose.
+    pub(crate) fn rendu(self, racine: &Path) -> R<ExportComptaRendu> {
         let fichier = self.fichier.as_deref().map(NomDeFichier::du).transpose()?;
+        let fichier_ecrit = match (&self.fichier, &fichier) {
+            (Some(p), Some(nom)) => Some(socle::ecran::FichierEcrit::de(racine, p, format!("Export compta — {}", self.annee), format!("{} : les écritures de {}.", nom, self.annee))?),
+            _ => None,
+        };
         let phrase = match &fichier {
             Some(f) => socle::phrase!("Export comptable de {} : {} écritures, dans {} (le dossier des exercices).", self.annee, self.ecritures.len(), f),
             None => socle::phrase!("Export comptable de {} : {} écritures, rien n'est écrit.", self.annee, self.ecritures.len()),
@@ -161,7 +161,6 @@ impl ExportCompta {
                 ecrit_dit
             ),
             tableau: tableau_des_ecritures(&self.ecritures),
-            ouvrir: dossier.as_ref().map(|_| "Ouvrir le dossier"),
             fermer: "Fermer",
         };
         Ok(ExportComptaRendu {
@@ -188,8 +187,7 @@ impl ExportCompta {
                 .collect(),
             total_debit: self.total_debit,
             total_credit: self.total_credit,
-            dossier,
-            fichier,
+            fichier_ecrit,
             plan: self.plan,
             avertissements: self.avertissements,
             ecran,
@@ -342,7 +340,7 @@ pub(crate) fn export_compta_route(ctx: &Contexte, c: ChargeExportCompta) -> R<Ex
         Some(m) => m,
         None => DECEMBRE,
     };
-    export_compta(ctx, &variables_de_la_compagnie(&ctx.lu), c.annee, du, au, c.apercu != Some(true))?.rendu()
+    export_compta(ctx, &variables_de_la_compagnie(&ctx.lu), c.annee, du, au, c.apercu != Some(true))?.rendu(&ctx.racine)
 }
 
 /// Le premier et le dernier mois d'une annee.

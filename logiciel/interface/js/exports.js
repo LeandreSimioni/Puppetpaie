@@ -90,11 +90,9 @@ async function dessinerDossier() {
     if (g.choix[c.nom]) choix[c.nom] = g.choix[c.nom];
   }
   cible.innerHTML = `
-    ${f.ecran.dit.map((p) => `<p class="note">${echapper(p)}</p>`).join("")}
     <div id="d-cases">${casesDesChamps(champs, valeurs, choix)}</div>
     <div class="actions">
       ${boutonsDesGestes(f.gestes)}
-      <button class="lien" id="d-ouvrir" title="${echapper(f.dossier)}">${echapper(f.ecran.dossier_dit)}</button>
     </div>`;
   const bloc = document.getElementById("d-cases");
   brancherLesCases(bloc);
@@ -105,9 +103,6 @@ async function dessinerDossier() {
     document.getElementById("carte-dossier").open = true;
     cible.scrollIntoView({ behavior: "smooth", block: "start" });
   }
-  document.getElementById("d-ouvrir").onclick = async () => {
-    await ouvrirEtDire(DOSSIER.dossier);
-  };
 }
 
 /** Le geste `g` du dossier, avec ce que ses cases disent dans `bloc` ; un geste qui exige le mot de passe le fait taper
@@ -136,6 +131,7 @@ async function lancerDossier(g, bloc) {
     ${r.lignes.map((l) => `<p>${echapper(l)}</p>`).join("")}
     ${r.ecrit_dit ? `<p class="note">${echapper(r.ecrit_dit)}</p>` : ""}
     ${r.envoi ? `<div class="encart ok">${echapper(r.phrase)}</div>` : ""}`;
+  if (r.fichier_ecrit) proposerLeFichier(r.fichier_ecrit);
 }
 
 /** LES QUESTIONS DE L'ÉTAT CHOISI, et rien d'autre. L'éditeur :
@@ -178,7 +174,6 @@ function dessinerQuestions(opt) {
     <div class="actions">
       ${forme.apercu ? `<button class="secondaire" id="x-apercu">${echapper(e.apercu)}</button>` : ""}
       <button class="primaire" id="x-ecrire">${echapper(forme.bouton)}</button>
-      <button class="lien" id="x-dossier" title="${echapper(e.dossier)}">${echapper(e.dossier_dit)}</button>
     </div>`;
   if (q.has("periode")) {
     const periode = document.getElementById("x-periode");
@@ -205,9 +200,6 @@ function dessinerQuestions(opt) {
   }
   if (forme.apercu) document.getElementById("x-apercu").onclick = () => lancerExport(true);
   document.getElementById("x-ecrire").onclick = () => lancerExport(false);
-  document.getElementById("x-dossier").onclick = async () => {
-    await ouvrirEtDire(EXPORTS.dossier);
-  };
 }
 
 /** LE LOGICIEL DU COMPTABLE. Choisi une fois, retenu par le
@@ -400,13 +392,10 @@ function dessinerTableau(r, apercu) {
     <div class="tableau-defile">${dessinerUnTableau(r.ecran.tableau)}</div>
     ${r.sources && r.sources.length ? `<details><summary>${echapper(r.ecran.sources)}</summary><ul>${
       r.sources.map((x) => `<li class="discret">${echapper(x)}</li>`).join("")}</ul></details>` : ""}
-    ${r.ecran.ouvrir ? `<div class="actions">
-      <button class="lien" id="x-dossier-2">${echapper(r.ecran.ouvrir)}</button></div>` : ""}`;
-  const o = document.getElementById("x-dossier-2");
-  if (o) o.onclick = async () => {
-    await ouvrirEtDire(EXPORTS.dossier);
-  };
-  if (!apercu) dire(r.phrase);
+    `;
+  if (apercu) return;
+  dire(r.phrase);
+  if (r.fichier_ecrit) proposerLeFichier(r.fichier_ecrit);
 }
 
 /** LA CLÔTURE D'UNE ANNÉE, depuis son rappel (`action` : la route et l'année) : le geste que l'Historique rend sur
@@ -435,12 +424,10 @@ async function lancerExportCompta(annee) {
     ${r.avertissements.map((a) => `<div class="encart info">${echapper(a)}</div>`).join("")}
     <div class="tableau-defile">${dessinerUnTableau(x.tableau)}</div>
     <div class="actions">
-      ${x.ouvrir ? `<button class="secondaire" id="x-ouvrir">${echapper(x.ouvrir)}</button>` : ""}
-      <button class="primaire" onclick="fermerBoite()">${echapper(x.fermer)}</button>
+      ${r.fichier_ecrit ? gestesDuFichier(r.fichier_ecrit) : ""}
+      <button class="secondaire" onclick="fermerBoite()">${echapper(x.fermer)}</button>
     </div>`);
-  if (x.ouvrir) document.getElementById("x-ouvrir").onclick = async () => {
-    await ouvrirEtDire(r.dossier);
-  };
+  if (r.fichier_ecrit) brancherLeFichier(document.getElementById("boite"), r.fichier_ecrit);
   if (document.getElementById("exercices")) dessinerExercices();
 }
 

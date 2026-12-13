@@ -1909,6 +1909,37 @@ async function demanderSiEnregistrer() {
   return choix;
 }
 
+/** LES DEUX GESTES D'UN FICHIER ÉCRIT (`socle::ecran::FichierEcrit`), tels que la route les rend : le télécharger (la
+ *  fenêtre le sert à son adresse) et ouvrir son dossier, sur le poste seulement (c'est sa fenêtre qui ouvre
+ *  l'explorateur). Ils se branchent par `brancherLeFichier`. */
+function gestesDuFichier(f) {
+  return `<button class="primaire" data-fichier-telecharger>${echapper(f.telecharger)}</button>${
+    fenetreDuPoste() ? `<button class="secondaire" data-fichier-dossier>${echapper(f.ouvrir)}</button>` : ""}`;
+}
+
+function brancherLeFichier(bloc, f) {
+  const t = bloc.querySelector("[data-fichier-telecharger]");
+  if (t) t.onclick = () => {
+    const a = document.createElement("a");
+    a.href = f.adresse;
+    a.download = "";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  };
+  const o = bloc.querySelector("[data-fichier-dossier]");
+  if (o) o.onclick = () => ouvrirEtDire(f.dossier);
+}
+
+/** UN FICHIER QUE LE LOGICIEL VIENT D'ÉCRIRE, dans sa boîte (Léandre, 13/12/2026 : « un pop-up ou on télécharge le zip
+ *  ou on ouvre le dossier ») : ce que la route en dit, et ses deux gestes. */
+function proposerLeFichier(f) {
+  ouvrirBoite(`<h3>${echapper(f.titre)}</h3>
+    <p>${echapper(f.dit)}</p>
+    <div class="actions">${gestesDuFichier(f)}</div>`);
+  brancherLeFichier(document.getElementById("boite"), f);
+}
+
 /** QUITTER LES ÉCRANS RETENUS (ceux de `dans` : la page entière, ou une boîte qui se ferme) : rien à demander pour un
  *  écran qui n'est plus à l'écran, où l'on n'a rien changé ou où l'on est revenu à ce qui était ; pour chacun des autres,
  *  la boîte des changements non enregistrés (`demanderSiEnregistrer`) : enregistrer, jeter (l'écran se reprend tel

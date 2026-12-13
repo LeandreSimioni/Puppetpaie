@@ -1331,6 +1331,7 @@ impl Fenetre {
             }
             "/fictive/page" => self.piece_fictive(&r),
             "/apercu/bulletin" => self.apercu_bulletin(&r),
+            socle::ecran::ADRESSE_D_UN_FICHIER_ECRIT => self.fichier_ecrit(&r),
             routes::convention::CHEMIN => self.convention(&r),
             routes::import::PIECE_DE_L_IMPORT => self.piece_de_l_import(&r),
             c if c.starts_with(routes::import::DOSSIER_DU_LECTEUR) => self.lecteur(&r, c.trim_start_matches(routes::import::DOSSIER_DU_LECTEUR)),
@@ -1427,6 +1428,37 @@ impl Fenetre {
                 .avec("Content-Security-Policy", "default-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'self'"),
             Ok(_) => Reponse::nouvelle(500, "text/plain; charset=utf-8", "L'aperçu du bulletin n'est pas un PDF."),
             Err(e) => Reponse::nouvelle(500, "text/plain; charset=utf-8", e.phrase),
+        }
+    }
+
+    /// UN FICHIER QUE LE LOGICIEL A ECRIT, a telecharger (`socle::ecran::FichierEcrit`) : son chemin sous la compagnie
+    /// (`f`), pris seulement dans les dossiers ou le logiciel ecrit ce qui se telecharge (les exports, les exercices).
+    fn fichier_ecrit(&self, r: &Requete) -> Reponse {
+        let interdit = Reponse::nouvelle(403, "text/plain", Vec::new());
+        let Phase::Ouverte { racine, .. } = self.phase() else { return interdit };
+        if !self.autorise(r) {
+            return interdit;
+        }
+        let Some(Ok(chemin)) = r.param("f").map(socle::fichiers::CheminRelatif::lire) else {
+            return Reponse::nouvelle(404, "text/plain", Vec::new());
+        };
+        let fichier = racine.join(chemin.texte());
+        let permis = [documents::DossierDeTravail::Exports.sous(&racine), documents::DossierHorsDuMois::Exercices.sous(&racine)];
+        if !permis.iter().any(|d| fichier.starts_with(d)) {
+            return interdit;
+        }
+        let nom = chemin.nom();
+        let sorte = match fichier.extension().and_then(|e| e.to_str()).map(str::to_ascii_lowercase).as_deref() {
+            Some("zip") => "application/zip",
+            Some("csv") => "text/csv; charset=utf-8",
+            Some("pdf") => "application/pdf",
+            _ => "application/octet-stream",
+        };
+        match std::fs::read(&fichier) {
+            Ok(octets) => Reponse::nouvelle(200, sorte, octets)
+                .avec("Content-Disposition", format!("attachment; filename*=UTF-8''{}", socle::html::pourcent(nom.texte(), ""))),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Reponse::nouvelle(404, "text/plain", Vec::new()),
+            Err(e) => Reponse::nouvelle(500, "text/plain; charset=utf-8", socle::fichiers::panne_fichier(&e, &fichier)),
         }
     }
 
