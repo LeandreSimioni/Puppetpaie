@@ -52,7 +52,7 @@ body:has(#voile:not(.cachee) #signaler-voile) #signaler { visibility: hidden; }
 .sg-messages li { padding: 8px 0; border-top: 1px solid var(--bord, #e3e3e3); }
 .sg-messages li.nouveau { border-left: 3px solid var(--action, #2a61ef); padding-left: 8px; }
 .sg-reponse { margin: 6px 0 0; padding: 8px 10px; border-radius: var(--rayon, 2px); white-space: pre-line;
-              background: #f0f4fe; }
+              background: var(--action-leger, #f0f4fe); }
 /* Où en est le message qu'on vient d'envoyer. */
 .sg-envoi { font-weight: 600; }
 .sg-envoi.envoye { color: var(--texte, #1D1D1B); }
@@ -69,8 +69,9 @@ body:has(#voile:not(.cachee) #signaler-voile) #signaler { visibility: hidden; }
             border: 1px solid var(--bord, #E8E6E2); border-radius: var(--rayon, 2px); background: var(--carte, #FFFFFF); }
 #sg-texte:focus { outline: none; border-color: var(--action, #2a61ef); }
 #sg-boite .note { font-size: var(--t-detail, 12.5px); color: var(--discret, #74716B); margin: 10px 0 0; }
-#sg-erreur { border-left: 3px solid var(--erreur, #ec5651); padding: 8px 12px; margin: 12px 0; min-height: 0;
-             background: var(--fond, #ffffff); font-size: var(--t-detail, 12.5px); color: var(--texte, #1D1D1B); }
+#sg-erreur { padding: 8px 12px; margin: 12px 0; min-height: 0;
+             background: var(--erreur-champ, #fef3f2); font-size: var(--t-detail, 12.5px); color: var(--texte, #1D1D1B); }
+#sg-erreur:empty { display: none; }
 #sg-resultat { margin: 1em 0; }
 #sg-boite .actions { margin-top: 18px; }
 #sg-boite .actions button.primaire, #sg-boite .actions button.secondaire {
@@ -78,6 +79,9 @@ body:has(#voile:not(.cachee) #signaler-voile) #signaler { visibility: hidden; }
 #sg-boite .actions button.primaire { background: var(--action, #2a61ef); border: 1px solid var(--action, #2a61ef);
                                      color: #fff; font-weight: bold; }
 #sg-boite .actions button.primaire:hover { background: var(--action-fonce, #1f4cc0); }
+/* Un geste qui ne se fait pas : un trait gris sur du blanc. */
+#sg-boite .actions button.primaire:disabled { opacity: 1; cursor: default; background: var(--carte, #FFFFFF);
+                                            color: var(--discret, #74716B); border-color: var(--bord, #E8E6E2); }
 #sg-boite .actions button.secondaire { background: var(--carte, #FFFFFF); border: 1px solid var(--bord, #E8E6E2);
                                        color: var(--texte, #1D1D1B); font-weight: normal; }
 #sg-boite .actions button.secondaire:hover { border-color: var(--discret, #74716B); }
@@ -102,5 +106,5 @@ body:has(#voile:not(.cachee) #signaler-voile) #signaler { visibility: hidden; }
 #sg-avance button.secondaire { width: auto; margin: 0; padding: 7px 16px; font: inherit; border-radius: var(--rayon, 2px); cursor: pointer;
                                background: var(--carte, #FFFFFF); border: 1px solid var(--bord, #E8E6E2);
                                color: var(--texte, #1D1D1B); font-weight: normal; }
-#sg-avance .encart { border-left: 3px solid var(--erreur, #ec5651); padding: 8px 12px; margin: 12px 0;
-                     background: var(--fond, #ffffff); font-size: var(--t-detail, 12.5px); color: var(--texte, #1D1D1B); }
+#sg-avance .encart { padding: 8px 12px; margin: 12px 0;
+                     background: var(--erreur-champ, #fef3f2); font-size: var(--t-detail, 12.5px); color: var(--texte, #1D1D1B); }

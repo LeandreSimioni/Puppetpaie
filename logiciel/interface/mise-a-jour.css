@@ -55,7 +55,7 @@ html, body, main { overscroll-behavior: none; }
    change d'un calcul de paie (au lancement qui suit son installation), et
    l'exigence d'une version prete (les depots reels l'attendent). */
 .maj-installee { color: var(--texte, #1D1D1B); }
-.maj-exigee { color: var(--alerte, #f58300); }
+.maj-exigee { color: var(--texte, #1D1D1B); }
 .maj-installee[hidden], .maj-exigee[hidden] { display: none; }
 
 /* L'AUTEUR DU LOGICIEL (js/auteur.js), a droite du pied. */

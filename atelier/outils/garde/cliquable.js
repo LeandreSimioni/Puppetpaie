@@ -7,7 +7,7 @@
  * chaque place (`data-place`), son « Avancé ». À chaque arrêt, tout ce qui se clique et se voit (bouton, lien, case,
  * liste) doit recevoir le clic : le point au centre de la chose (`elementFromPoint`) est elle, ou dedans. Et chaque
  * route dont la fiche dit qu'elle se voit à une place (`rendu` : sa porte ; `auto` : son bouton sous « Avancé ») y
- * est trouvée et cliquable. Dans une compagnie, tout ce qui s'y voit suit la charte (le plan, étape 2) : chaque couleur,
+ * est trouvée et cliquable. Et tout ce qui s'y voit suit la charte (le plan, étape 2) : chaque couleur,
  * taille de texte et arrondi est une valeur que `:root` déclare (`horsCharte`).
  *
  *   PUPPETPAIE_ATELIER=<moteur-atelier> node atelier/outils/garde/cliquable.js <dossier de travail neuf>
@@ -54,6 +54,7 @@ function couvertes([racine, sel]) {
  *  (`--rayon`) ; un rond (50 %) et l'angle droit sont des formes, pas des arrondis. Une seule ligne par valeur. */
 function horsCharte(racine) {
   const rac = getComputedStyle(document.documentElement);
+  // L'accueil et une compagnie déclarent chacun leur charte dans `:root` (`pages/accueil.html`, `interface.css`).
   const sonde = document.createElement("span");
   document.body.appendChild(sonde);
   const couleur = (v) => { sonde.style.color = ""; sonde.style.color = v; return sonde.style.color ? getComputedStyle(sonde).color : null; };
@@ -73,17 +74,22 @@ function horsCharte(racine) {
     }
   }
   sonde.remove();
-  // Une couleur de la charte, et la même à demi effacée (un geste qui attend, `opacity`), restent la charte.
   const fautes = new Map();
   const dire = (e) => e.tagName.toLowerCase() + (e.id ? "#" + e.id : "") + (e.classList.length ? "." + [...e.classList].join(".") : "");
   const r = document.querySelector(racine) || document.body;
   for (const e of [r, ...r.querySelectorAll("*")]) {
     if (e.closest("svg") || !e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) continue;
-    const st = getComputedStyle(e);
     const b = e.getBoundingClientRect();
     if (b.width < 1 || b.height < 1) continue;
-    const voir = (quoi, v, ok) => { if (!ok) { const k = quoi + " " + v; if (!fautes.has(k)) fautes.set(k, dire(e)); } };
-    const texte = [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
+    // La chose, puis ce que son `::before` et son `::after` dessinent (une coche, un rond).
+    for (const pseudo of [null, "::before", "::after"]) {
+    const st = getComputedStyle(e, pseudo);
+    if (pseudo && (st.content === "none" || st.content === "normal" || st.display === "none")) continue;
+    const ou = dire(e) + (pseudo || "");
+    const voir = (quoi, v, ok) => { if (!ok) { const k = quoi + " " + v; if (!fautes.has(k)) fautes.set(k, ou); } };
+    // Un texte : celui de la chose, ce qu'une case porte, ou ce qu'un pseudo-élément écrit.
+    const texte = e.matches("input, select, textarea") || (pseudo ? st.content.replace(/"/g, "").trim() !== ""
+      : [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()));
     if (texte) {
       voir("couleur", st.color, couleurs.has(st.color));
       voir("taille", st.fontSize, tailles.has(st.fontSize));
@@ -96,7 +102,9 @@ function horsCharte(racine) {
     }
     for (const c of ["TopLeft", "TopRight", "BottomRight", "BottomLeft"]) {
       const v = st["border" + c + "Radius"];
-      voir("arrondi", v, rayons.has(v) || v.split(" ").every((x) => rayons.has(x)) || parseFloat(v) >= Math.min(b.width, b.height) / 2);
+      // Un rond peut s'écrire en pixels : un arrondi d'au moins la moitié du petit côté.
+      voir("arrondi", v, v.split(" ").every((x) => rayons.has(x) || (x.endsWith("px") && parseFloat(x) >= Math.min(b.width, b.height) / 2)));
+    }
     }
   }
   return [...fautes].map(([k, ou]) => `${k} (${ou})`);
@@ -126,7 +134,7 @@ async function regarder(page, ou, fautes, boite, charte) {
   await posee(page);
   const racine = boite || (await racineOuverte(page)) || "body";
   for (const f of await page.evaluate(couvertes, [racine, CLIQUABLES])) fautes.push(`${ou} : ${f}`);
-  if (charte) for (const f of await page.evaluate(horsCharte, racine)) if (!charte.has(f.split(" (")[0])) { charte.add(f.split(" (")[0]); fautes.push(`${ou} : hors de la charte, ${f}`); }
+  for (const f of await page.evaluate(horsCharte, racine)) if (!charte.has(f.split(" (")[0])) { charte.add(f.split(" (")[0]); fautes.push(`${ou} : hors de la charte, ${f}`); }
 }
 
 async function principal() {
@@ -147,9 +155,8 @@ async function principal() {
   try {
     ({ page, fermer } = await banc.ouvrir(dossier));
     page.on("pageerror", (e) => fautes.push(`erreur de la page : ${e.message}`));
+    const charte = new Set();
     const regarde = (ou, boite) => regarder(page, ou, fautes, boite, charte);
-    // L'accueil n'a pas encore pris la charte : on ne la regarde que dans une compagnie.
-    let charte = null;
 
     // L'ACCUEIL, puis les choix du « + ».
     await page.waitForSelector(".tuile.ajouter .invite");
@@ -167,7 +174,6 @@ async function principal() {
     await page.locator(".tuile", { hasText: "Fil de Fer" }).first().click();
     await page.waitForSelector("button[data-vue]", { timeout: 60000 });
     await posee(page);
-    charte = new Set();
     for (let i = 0; i < 3 && await page.isVisible("#voile"); i++) await page.click("#voile", { position: { x: 5, y: 5 } });
 
     const onglets = await page.$$eval("button[data-vue]", (b) => b.map((x) => x.dataset.vue));

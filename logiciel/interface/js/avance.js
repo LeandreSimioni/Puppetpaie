@@ -829,7 +829,7 @@ function colonnesDesLignes(lignes, communs) {
 }
 
 /** LE TITRE D'UNE CASE TEL QUE LA ROUTE LE REND (`t` : `titre`, `obligatoire`, `survol`, `aide`) : son nom, son étoile
- *  rouge quand elle est obligatoire, son survol sur le nom, et son « i » quand elle a une aide (`porte` : ce qui
+ *  rouge quand elle est obligatoire, son survol sur le nom, et son « ? » quand elle a une aide (`porte` : ce qui
  *  l'ouvre). */
 function titreDeCase(t, porte = "") {
   const survol = t.survol ? ` class="survol" title="${echapper(t.survol)}"` : "";
@@ -847,10 +847,10 @@ const LARGEUR_DE_COLONNE = {
 
 /** LE DÉTAIL DES JOURS D'UNE LIGNE (`p` : `par_jour` de ce que la route rend de la ligne) : replié, son titre (`titre`)
  *  et son étoile (`obligatoire`) ; ouvert, les titres de ses colonnes une fois (`tetes` : autant que la route en rend,
- *  chacun son nom, son étoile, son survol et son « i », `titreDeCase`), puis une rangée par jour : sa date, une case par
+ *  chacun son nom, son étoile, son survol et son « ? », `titreDeCase`), puis une rangée par jour : sa date, une case par
  *  colonne (`cases`, dans l'ordre des titres ; son nom n'est que sur sa colonne), et sa croix (`retirer`, son libellé),
  *  qui le retire de la ligne. Les aides des colonnes (`aide` : ce qu'elle demande, sa référence, ses textes à lire) se
- *  posent sous le détail, cachées, et le « i » de leur titre les ouvre. `ouverte` : on l'avait ouvert (le seul confort de
+ *  posent sous le détail, cachées, et le « ? » de leur titre les ouvre. `ouverte` : on l'avait ouvert (le seul confort de
  *  la page : il ne décide rien) ; la route l'ouvre elle-même (`ouvert`). Une case d'un jour montre ce que la route en
  *  rend (`valeur`, `prerempli`), sous sa clé : celle du jour, celle de la ligne quand la route le dit (`de_la_ligne` :
  *  le lieu du premier jour est celui de la ligne), ou, pour une case qu'il coche, son code dans les cases du jour
@@ -921,7 +921,7 @@ function casesDeLaColonne(maitre) {
   return [...maitre.closest(".detail-grille").querySelectorAll(`.detail-case[data-colonne="${maitre.dataset.colonne}"] input[type="checkbox"]:not(:disabled)`)];
 }
 
-/** LE « i » D'UNE CASE QUI A UNE AIDE (`aide` : ce qu'elle demande, sa référence, ses textes à lire) : il ouvre son aide,
+/** LE « ? » D'UNE CASE QUI A UNE AIDE (`aide` : ce qu'elle demande, sa référence, ses textes à lire) : il ouvre son aide,
  *  posée cachée sous la ligne (`aideSousLaCase`, de même `cle`) ; quand la route dit ce qui la chiffre (`chiffre` : sa
  *  route et la ligne), il l'appelle à chaque ouverture (`brancherLesBulles`). */
 function porteDeLAide(aide, cle, chiffre) {
@@ -930,7 +930,7 @@ function porteDeLAide(aide, cle, chiffre) {
     echapper(aide.aide)}">?</button>`;
 }
 
-/** L'AIDE D'UNE CASE, cachée sous sa ligne jusqu'à ce que son « i » l'ouvre (`porteDeLAide`) : son titre, ce qu'elle
+/** L'AIDE D'UNE CASE, cachée sous sa ligne jusqu'à ce que son « ? » l'ouvre (`porteDeLAide`) : son titre, ce qu'elle
  *  demande, la phrase de ce qui la chiffre quand elle en a (`chiffre`), sa référence et ses textes à lire. */
 function aideSousLaCase(titre, aide, cle, chiffre) {
   return `<div class="aide-case" data-aide="${echapper(cle)}" hidden><b>${echapper(titre)}</b><div>${
@@ -982,7 +982,7 @@ function brancherLesEtoiles(bloc) {
  *  en plus à la ligne `i` ; `o.mois`, `o.salarie` : ceux de ses
  *  jours (la case des jours). `o.bulles` : ce qu'une route dit d'une rubrique (`bulleDeLaLigne`), sous son code ;
  *  `o.aides` : ce qu'une ligne dit d'elle-même (`aides_de_ligne` de sa paie : son rang, son aide). Une ligne qui a l'une
- *  ou l'autre porte un « i » au bout, qui ouvre sa bulle sous elle (`o.ouvertes` : les rangs des lignes dont la bulle
+ *  ou l'autre porte un « ? » au bout, qui ouvre sa bulle sous elle (`o.ouvertes` : les rangs des lignes dont la bulle
  *  est ouverte). `o.poignees` : chaque ligne porte devant elle sa poignée (six points), qui la fait glisser ou la copie
  *  (`js/carte.js`, `brancherLesPoignees`). Une ligne qui a un « Détail » (`par_jour`) en porte le bouton dans sa
  *  colonne, entre le montant et la croix. `o.ajout` : le libellé du geste qui ajoute une ligne, au pied du tableau. */
@@ -992,7 +992,7 @@ function lignesDePaie(lignes, choixDe, o) {
   // L'aide de la ligne `i` (`aides_de_ligne` : son aide, et sa référence quand elle en a une).
   const aideDe = (i) => (o.aides || []).find((x) => x.ligne === i) || null;
   const conventionDe = (l) => (o.bulles && l.rubrique ? o.bulles[l.rubrique] : null);
-  // D'où vient la rubrique, sous le « i » de chaque ligne qui en a une (`a_son_fondement`) : lu quand on ouvre sa bulle
+  // D'où vient la rubrique, sous le « ? » de chaque ligne qui en a une (`a_son_fondement`) : lu quand on ouvre sa bulle
   // (`lireLeFondement`).
   const fondementDe = (l) => {
     const r = l.rubrique ? rubriqueDe(l.rubrique) : null;
@@ -1073,7 +1073,7 @@ function lignesDePaie(lignes, choixDe, o) {
     };
     // Les clés que la route pose sur la ligne (`sur_la_ligne` : le genre d'un avantage en nature), son nom devant, dans
     // les colonnes vides qui suivent la rubrique, comme une seule case.
-    // (Une zone, pas un `label` : le « i » de son nom est un bouton, que le nom ne doit pas actionner.)
+    // (Une zone, pas un `label` : le « ? » de son nom est un bouton, que le nom ne doit pas actionner.)
     const surLaLigne = cles.filter((c) => c.place === "sur_la_ligne").map((c, k) => `<span class="colonne sur-la-ligne${manque(c) ? " requise" : ""}"><span>${
       titreDeCase({ titre: c.libelle, survol: c.survol }, c.aide ? porteDeLAide(c.aide, `${i}-l${k}`) : "")} : </span>${
       caseDeForme(c.forme, l[c.cle], { choix: choix[c.cle] }).replace("data-case", `data-case data-cle="${c.cle}"`)}${etoileDeLaCase(manque(c))}</span>`);
@@ -1237,10 +1237,10 @@ function bulleDeLaLigne(b, ouverte) {
   </div>`;
 }
 
-/** Le « i » d'une ligne ouvre sa bulle, un second clic la ferme ; `ouvertes` garde les rangs des bulles ouvertes, pour
+/** Le « ? » d'une ligne ouvre sa bulle, un second clic la ferme ; `ouvertes` garde les rangs des bulles ouvertes, pour
  *  qu'elles le restent quand les lignes se redessinent. */
 function brancherLesBulles(bloc, ouvertes) {
-  // L'aide d'une colonne du détail : son « i » l'ouvre sous le détail, un second clic la ferme.
+  // L'aide d'une colonne du détail : son « ? » l'ouvre sous le détail, un second clic la ferme.
   bloc.querySelectorAll(".aide-i[data-aide-case]").forEach((b) => {
     b.onclick = (ev) => {
       ev.preventDefault();
