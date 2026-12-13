@@ -956,8 +956,7 @@ const LARGEUR_DE_COLONNE = {
  *  (`code`). `i` : le rang de la ligne. Sous les jours, son pied (`pied` : les cases de la ligne que la route y place,
  *  repliées). */
 function joursDeLaLigne(p, ouverte, unite, i, pied = "", tete = "") {
-  const croix = (j) => `<button type="button" class="lien retirer-jour" data-retirer-jour="${echapper(j.jour)}" title="${
-    echapper(j.retirer)}" aria-label="${echapper(j.retirer)}">&times;</button>`;
+  const croix = (j) => boutonDeLigne("retirer-jour", j.retirer, "&times;");
   const marque = (j, c) => (c.code ? `data-case data-jour="${echapper(j.jour)}" data-jour-coche="${echapper(c.cle)}" data-jour-case="${echapper(c.code)}"`
     : c.de_la_ligne ? `data-case data-cle="${echapper(c.cle)}"`
     : `data-case data-jour="${echapper(j.jour)}" data-jour-cle="${echapper(c.cle)}"`);
@@ -1102,6 +1101,15 @@ function brancherLesEtoiles(bloc) {
   });
 }
 
+/** UN GESTE DE LA CARTE SUR SES LIGNES, tel que la route le rend (`GesteSurLesLignes` : son libellé, et le changement
+ *  qu'il ajoute à ceux d'`enregistrer-saisie`) : un bouton de la classe `classe`, qui porte son changement
+ *  (`data-changement`) ; `marque` : ce qu'il montre à la place de son libellé (la croix), qui le dit alors au survol. */
+function boutonDeLigne(classe, g, marque) {
+  const dit = echapper(g.libelle);
+  return `<button type="button" class="lien ${classe}" data-changement="${echapper(JSON.stringify(g.changement))}"${
+    marque ? ` title="${dit}" aria-label="${dit}">${marque}` : `>${dit}`}</button>`;
+}
+
 /** DES LIGNES DE PAIE, une par rangée, aux colonnes fixes et titrées une fois : chaque clé que sa rubrique dit, chacune
  *  sa case, puis la croix qui retire la ligne, au bout. Sous la ligne : ses cases à cocher (une liste, quand des valeurs
  *  sont offertes : sans elles, rien ne se coche et la valeur reste), ce que sa rubrique dit d'elle-même (`dit`), puis,
@@ -1114,7 +1122,8 @@ function brancherLesEtoiles(bloc) {
  *  ou l'autre porte un « ? » à côté de sa rubrique, qui ouvre sa bulle sous elle (`o.ouvertes` : les rangs des lignes dont la bulle
  *  est ouverte). `o.poignees` : chaque ligne porte devant elle sa poignée (six points), qui la fait glisser ou la copie
  *  (`js/carte.js`, `brancherLesPoignees`). Une ligne qui a un « Détail » (`par_jour`) en porte le bouton à côté
- *  de ses jours. `o.ajout` : le libellé du geste qui ajoute une ligne, au pied du tableau. */
+ *  de ses jours. `o.ajout` : le geste qui ajoute une ligne (`boutonDeLigne`), au pied du tableau ; `o.retirer` : la croix de chaque
+ *  ligne, dans leur ordre. */
 function lignesDePaie(lignes, choixDe, o) {
   const rendues = o.rendues || [];
   const colonnes = colonnesDesLignes(lignes, o.choix);
@@ -1134,7 +1143,7 @@ function lignesDePaie(lignes, choixDe, o) {
   const gabarit = poignee.concat(colonnes.map((c) => LARGEUR_DE_COLONNE[c.forme] || "minmax(6rem, 1fr)"), "2rem").join(" ");
   const tete = `<div class="ligne-paie tete">${o.poignees ? "<span class=\"place-poignee\"></span>" : ""}${colonnes.map((c) => `<span${
     c.cle === "montant" ? " class=\"tete-montant\"" : ""}>${titreDeCase(c)}</span>`).join("")}<span></span></div>`;
-  const ajout = o.ajout ? `<div class="ajout"><button type="button" class="lien ajouter-ligne">${echapper(o.ajout)}</button></div>` : "";
+  const ajout = o.ajout ? `<div class="ajout">${boutonDeLigne("ajouter-ligne", o.ajout)}</div>` : "";
   return `<div class="lignes-paie" style="--colonnes: ${gabarit}">${lignes.length ? tete : ""}${lignes.map((l, i) => {
     const r = rubriqueDe(l.rubrique);
     const cles = clesDeLaLigne(r, o.choix);
@@ -1260,7 +1269,7 @@ function lignesDePaie(lignes, choixDe, o) {
     return `<div class="ligne-paie" data-ligne="${i}" data-valeur="${echapper(JSON.stringify(l))}">
       ${o.poignees ? `<span class="poignee" tabindex="0" title="${echapper(POIGNEE_DIT)}" aria-label="${echapper(POIGNEE_DIT)}"></span>` : ""}
       ${rangee}
-      <button type="button" class="lien retirer-ligne" title="retirer cette ligne" aria-label="retirer cette ligne">&times;</button>
+      ${o.retirer && o.retirer[i] ? boutonDeLigne("retirer-ligne", o.retirer[i], "&times;") : ""}
       ${aidesSurLaLigne}
       ${pj ? joursDeLaLigne(pj, ouvert, r ? r.quantite : null, i, pied, tete) : ""}
       ${sous.length ? `<div class="ligne-sous">${sous.join("")}</div>` : ""}

@@ -1122,6 +1122,11 @@ impl RangDeLigne {
         liste.get(self.0)
     }
 
+    /// Sa place dans une liste de `n` lignes ; `None` : elle n'y est pas.
+    pub fn place_parmi(self, n: usize) -> Option<usize> {
+        (self.0 < n).then_some(self.0)
+    }
+
     /// Celle de ce rang, a changer.
     pub fn dans_mut<T>(self, liste: &mut [T]) -> Option<&mut T> {
         liste.get_mut(self.0)

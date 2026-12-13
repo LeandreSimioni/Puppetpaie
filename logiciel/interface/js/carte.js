@@ -196,11 +196,6 @@ function ceQuiPreremplit(div) {
   return r ? r.prerempli : NOUVELLE_CARTE.prerempli;
 }
 
-/** Ce qu'une ligne neuve de la rubrique `code` prend (`prerempli.lignes` : le taux d'un cachet), sous ses clés. */
-function ligneNeuve(div, code) {
-  return ceQuiPreremplit(div).lignes[code] || {};
-}
-
 /** Une case de la carte, dessinée comme toute case de route (`caseDeRoute`) de ce que la carte en sait : l'aide que la
  *  route etat en donne (`aides`, sous la clé de la case), sa valeur, ses choix, ce que le moteur prend pour elle quand
  *  elle est vide (`prerempli`) et ses parties ; ses lignes, en rangées (`lignesDePaie`). */
@@ -208,15 +203,15 @@ function caseDeLaCarte(div, d, choix) {
   if (d.deFiche) return caseDeRoute(d.deFiche.case);
   const v = div._carte[d.cle];
   if (d.forme === "lignes") {
-    // Des lignes de paie se dessinent en rangées titrées colonne par colonne : leur case n'a pas d'autre titre. Le
-    // geste qui en ajoute une, la route le dit (`ajouter_une_ligne`, seulement quand la carte nomme son salarié).
+    // Des lignes de paie se dessinent en rangées titrées colonne par colonne : leur case n'a pas d'autre titre. Ses
+    // gestes, la route les dit (`gestes_des_lignes` : « + une ligne », la croix de chacune).
     const dite = ceQueDitLaRoute(div);
-    const ajout = dite && dite.ajouter_une_ligne;
+    const gestes = dite ? dite.gestes_des_lignes : null;
     return `<div class="case case-lignes" data-cle="${d.cle}">
       ${lignesDePaie(v || [], lignesChoixDe(div), { poignees: true, choix: choixDesLignes(div), mois: MOIS_AFFICHE, salarie: salarieDuBloc(div) || null,
         bulles: bullesDeLaCarte(div), aides: div._paie && div._paie.aides_de_ligne ? div._paie.aides_de_ligne : [],
         ouvertes: bullesOuvertes(div), rendues: rendueDe(div) ? rendueDe(div).lignes : [],
-        parJour: joursOuverts(div), ajout: ajout || null })}</div>`;
+        parJour: joursOuverts(div), ajout: gestes && gestes.ajouter, retirer: gestes ? gestes.retirer : [] })}</div>`;
   }
   const r = rendueDe(div);
   return caseDeRoute({ cle: d.cle, libelle: d.libelle, forme: d.forme, aide: ETAT.aides[d.cle], valeur: v, choix: choix[d.cle],
@@ -385,71 +380,41 @@ function dessinerLaCarte(div) {
     ev.preventDefault();
     ouvrirLaVisee(div, b, b.dataset.viserLigne != null ? +b.dataset.viserLigne : null);
   };
-  div.querySelectorAll(".ajouter-ligne").forEach((b) => {
-    b.onclick = async () => {
-      const bloc = b.closest(".case-lignes");
-      const p = proposeDe(div);
-      const code = p && p.par_defaut;
-      try { if (code) await lireLesRubriques([code]); } catch (e) { dire(e, "erreur"); return; }
-      const r = rubriqueDe(code);
-      const neuve = r ? ligneDonnee({ ...ligneNeuve(div, r.code), rubrique: r.code }, r) : {};
-      changer(div, [{ case: bloc.dataset.cle, valeur: [...lireLesLignes(bloc), neuve] }]);
-    };
+  // « + une ligne », la croix d'une ligne ou d'un jour : chacun envoie le changement que la route lui a rendu
+  // (`boutonDeLigne`), et le moteur le fait sur les lignes telles qu'elles sont.
+  div.querySelectorAll(".ajouter-ligne, .retirer-jour").forEach((b) => {
+    b.onclick = () => changer(div, [JSON.parse(b.dataset.changement)]);
   });
   div.querySelectorAll(".retirer-ligne").forEach((b) => {
     b.onclick = () => {
-      const bloc = b.closest(".case-lignes");
       const retiree = +b.closest(".ligne-paie").dataset.ligne;
-      const lignes = lireLesLignes(bloc).filter((_, i) => i !== retiree);
       // Une bulle ou « par jour » ouverte reste sur sa ligne : celles d'après remontent d'un rang.
       [bullesOuvertes(div), joursOuverts(div)].forEach((ouvertes) => {
         const restees = [...ouvertes].filter((i) => i !== retiree).map((i) => (i > retiree ? i - 1 : i));
         ouvertes.clear();
         restees.forEach((i) => ouvertes.add(i));
       });
-      changer(div, [{ case: bloc.dataset.cle, valeur: lignes }]);
+      changer(div, [JSON.parse(b.dataset.changement)]);
     };
   });
   brancherLesPoignees(div);
-  // La croix d'un jour sous « par jour » : le jour quitte sa ligne, avec sa quantité et son lieu, et les lignes partent à
-  // la route (`LignePaie::jours_tenus`).
-  div.querySelectorAll(".retirer-jour").forEach((b) => {
-    b.onclick = () => {
-      const bloc = b.closest(".case-lignes");
-      const i = +b.closest(".ligne-paie").dataset.ligne;
-      const iso = b.dataset.retirerJour;
-      const lignes = lireLesLignes(bloc);
-      const l = lignes[i];
-      ["dates", "planning"].forEach((k) => { if (Array.isArray(l[k])) l[k] = l[k].filter((d) => jourDe(d) !== iso); });
-      changer(div, [{ case: bloc.dataset.cle, valeur: lignes }]);
-    };
-  });
   peindreLaPaie(div);
   peindreLesEtats(div);
   peindreImprevusDesCartes();
 }
 
 /** Une case a changé : sa valeur, lue par sa forme, part à la route. Une case des lignes : toutes les lignes, telles que
- *  la route les lit ; une ligne qui change de rubrique devient la ligne neuve que la route rend pour sa rubrique
- *  (`ligneNeuve`, comme « + une ligne »), qui ne garde de l'ancienne que ses jours et sa quantité. Une case qui n'est pas
- *  de la carte (le montant visé) n'écrit rien. */
+ *  la route les lit ; la rubrique d'une ligne, par le geste `rubrique` sur ses lignes, que le moteur fait (la ligne
+ *  devient une ligne neuve de sa rubrique, qui garde ses jours et sa quantité). Une case qui n'est pas de la carte (le
+ *  montant visé) n'écrit rien. */
 async function caseChangee(div, x) {
   const bloc = x.closest(".case-lignes");
   if (bloc) {
     if (x.dataset.cle === "rubrique") {
-      try { await lireLesRubriques([x.value]); } catch (e) { dire(e, "erreur"); return; }
+      changer(div, [{ case: "ligne", valeur: { geste: "rubrique", ligne: +x.closest(".ligne-paie").dataset.ligne, rubrique: x.value } }]);
+      return;
     }
-    const lignes = lireLesLignes(bloc);
-    if (x.dataset.cle === "rubrique") {
-      const i = +x.closest(".ligne-paie").dataset.ligne;
-      const l = lignes[i];
-      const r = rubriqueDe(l.rubrique);
-      if (r) {
-        const tapees = r.cles.filter((c) => (c.forme === "jours" || c.cle === "quantite") && c.cle in l).map((c) => [c.cle, l[c.cle]]);
-        lignes[i] = ligneDonnee({ ...ligneNeuve(div, r.code), ...Object.fromEntries(tapees), rubrique: r.code }, r);
-      }
-    }
-    changer(div, [{ case: bloc.dataset.cle, valeur: lignes }]);
+    changer(div, [{ case: bloc.dataset.cle, valeur: lireLesLignes(bloc) }]);
     return;
   }
   const c = x.closest(".case[data-cle]");
@@ -1383,29 +1348,23 @@ function lacherLaLigne(annuler) {
   p.rangee.classList.remove("portee");
   if (annuler || !p.dans) return;
   const div = p.dans.closest(".engagement");
-  // Dans sa carte, `poserLaLigne` compte les rangs avec la ligne encore à sa place.
-  if (p.dans === p.bloc) poserLaLigne(div, p.ligne, p.rang >= p.depuis ? p.rang + 1 : p.rang, p.depuis);
+  if (p.dans === p.bloc) deplacerLaLigne(div, p.depuis, p.rang);
   else poserLaLigne(div, p.ligne, p.rang);
 }
 
-/** Pose la ligne `ligne` dans la carte `div`, au rang `rang` (au bout sans lui) ; venue de sa propre carte (`depuis`, son
- *  rang), elle y change de place. */
-function poserLaLigne(div, ligne, rang, depuis = null) {
-  if (carteFermee(div)) return;
-  const bloc = div.querySelector(".case-lignes");
-  if (!bloc) return;
-  const lignes = lireLesLignes(bloc);
-  let a = rang == null ? lignes.length : rang;
-  if (depuis != null) {
-    lignes.splice(depuis, 1);
-    if (a > depuis) a -= 1;
-    if (a === depuis) return;
-    // Les bulles et « par jour » ouverts suivaient les rangs : la ligne déplacée les referme.
-    bullesOuvertes(div).clear();
-    joursOuverts(div).clear();
-  }
-  lignes.splice(a, 0, structuredClone(ligne));
-  changer(div, [{ case: bloc.dataset.cle, valeur: lignes }]);
+/** Pose la ligne `ligne` (copiée d'une carte) dans la carte `div`, au rang `rang` (au bout sans lui) : le geste `poser`. */
+function poserLaLigne(div, ligne, rang) {
+  if (carteFermee(div) || !div.querySelector(".case-lignes")) return;
+  changer(div, [{ case: "ligne", valeur: { geste: "poser", ligne, rang } }]);
+}
+
+/** Dans sa carte `div`, la ligne de rang `depuis` passe au rang `vers`, compté sans elle : le geste `deplacer`. */
+function deplacerLaLigne(div, depuis, vers) {
+  if (carteFermee(div) || vers === depuis) return;
+  // Les bulles et « par jour » ouverts suivaient les rangs : la ligne déplacée les referme.
+  bullesOuvertes(div).clear();
+  joursOuverts(div).clear();
+  changer(div, [{ case: "ligne", valeur: { geste: "deplacer", ligne: depuis, vers } }]);
 }
 
 /** Les poignées de la carte `div` : appuyer et tirer soulève la ligne, qui suit la souris ; la lâcher dans sa carte la
