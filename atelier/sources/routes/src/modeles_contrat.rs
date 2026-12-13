@@ -856,7 +856,7 @@ fn sans_case(route: Route, sur: SurLeModele, libelle: Affiche) -> GesteDuModele 
 /// Un rang de l'ecran des modeles : son groupe, son titre, ce qu'il dit, sa pastille (aucune : une clause, qui n'a pas
 /// d'etat) et ses gestes.
 fn rang(bloc: Option<String>, titre: String, dit: Vec<String>, pastille: Option<Pastille>, gestes: Vec<GesteDuModele>) -> RangDeLEcran<SurLeModele, ValeursDuModele, ChoixDuModele> {
-    RangDeLEcran { bloc, titre, dit, pastille, etat: None, montre: None, dossiers: Vec::new(), gestes, deplie: None, ouvre: None, actions: Vec::new() }
+    RangDeLEcran { bloc, titre, dit, pastille, etat: None, montre: None, dossiers: Vec::new(), gestes, deplie: None, ouvre: None, actions: Vec::new(), coche: None }
 }
 
 /// Ce que rendent `modeles-contrat`, `modele-contrat` et chaque geste qui change un modele : l'ecran a poser.

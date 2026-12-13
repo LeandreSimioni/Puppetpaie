@@ -610,7 +610,7 @@ fn le_catalogue_est_range() {
     for f in catalogue() {
         match f.ecran {
             Ecran::Auto(..) => assert!(f.charge.champs.iter().all(|c| c.champ.forme != Forme::Objet), "{} s'affiche sous « Avancé » : aucun champ de sa charge n'est un objet", f.nom()),
-            Ecran::Rendu(_) | Ecran::RenduAvance(_) | Ecran::Boite(_) | Ecran::Piece(_) | Ecran::PieceAvancee(_) | Ecran::Lecture | Ecran::LectureAvancee => assert!(f.acte == Acte::Lit, "{} est une lecture et écrit", f.nom()),
+            Ecran::Rendu(_) | Ecran::RenduAvance(_) | Ecran::Piece(_) | Ecran::PieceAvancee(_) | Ecran::Lecture | Ecran::LectureAvancee => assert!(f.acte == Acte::Lit, "{} est une lecture et écrit", f.nom()),
             _ => {}
         }
     }
@@ -626,7 +626,7 @@ fn le_catalogue_est_range() {
 /// que pour un des deux, LLM ou écran, de manière structurelle ? ») : un écran dessiné par la page (`Ecran::Dessine…`)
 /// peut encore y décider ce que la route ne dit pas ; un écran rendu par sa route (`Rendu`, `Boite`, `Geste`, `Auto`) ne le peut
 /// pas, et la ligne de commande voit le même. Leur nombre baisse quand un écran passe à sa route ; il ne monte jamais.
-const ECRANS_FAITS_MAIN: usize = 29;
+const ECRANS_FAITS_MAIN: usize = 24;
 
 #[test]
 fn les_ecrans_faits_main_ne_font_que_descendre() {

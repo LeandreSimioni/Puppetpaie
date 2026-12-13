@@ -419,7 +419,8 @@ pub enum Ecran {
     /// Avancee : la lecture qui rend l'ecran de cette place, comme `Rendu`, hors du chemin simple (la porte de sa place
     /// va dans le groupe « Avancé » de sa barre).
     RenduAvance(Place),
-    /// Le chemin simple : la lecture qui rend un ecran (`ecran::EcranEnBoite` : son titre, le mot qui la referme, l'ecran)
+    /// Le chemin simple : la route qui rend un ecran (`ecran::EcranEnBoite` : son titre, le mot qui la referme, l'ecran ;
+    /// elle lit, ou fait d'abord ce que s'ouvrir demande : la boite des contrats releve la boite courriel)
     /// que la page ouvre en boite sur cette place, d'un geste qu'une autre route rend (`etapes::Action`) : la page lit
     /// cet affichage dans le plan des routes et le pose avec le meme dessinateur (`ouvrirLEcranEnBoite`, `js/avance.js`), sans la nommer.
     Boite(Place),
@@ -1017,7 +1018,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Dire les mots communs de la page : ses boutons, ses tiroirs, ses boîtes.",
         charge: &crate::SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "mots : chacun sous sa clé (« fiche_annuler » : Annuler, « avance » : Avancé…) ; la fenêtre les pose dans ses pages avec sa cale, une page du site les lit ici",
+        rend: "mots_communs : chacun sous sa clé (« fiche_annuler » : Annuler, « avance » : Avancé…) ; la fenêtre les pose dans ses pages avec sa cale, une page du site les lit ici",
         refus: &[FORME],
         acte: Acte::Lit,
         phrase: 0,
@@ -1030,7 +1031,7 @@ pub const ROUTES: &[Fiche] = &[
 #[derive(serde::Serialize)]
 struct MotsDeLaPage {
     phrase: socle::texte::Phrase,
-    mots: std::collections::BTreeMap<&'static str, &'static str>,
+    mots_communs: std::collections::BTreeMap<&'static str, &'static str>,
 }
 
 impl Dite for MotsDeLaPage {
@@ -1105,7 +1106,7 @@ pub fn route(route: Route, charge: &Charge) -> R<Rendu> {
         Route::MotsDeLaPage => {
             let crate::SansCharge {} = charge.lire()?;
             let mots = crate::ouverture::mots_de_la_page();
-            en_json(MotsDeLaPage { phrase: socle::phrase!("Mots de la page : {}.", mots.len()), mots })
+            en_json(MotsDeLaPage { phrase: socle::phrase!("Mots de la page : {}.", mots.len()), mots_communs: mots })
         }
         autre => Err(super::enveloppe::route_inconnue(autre.nom())),
     }

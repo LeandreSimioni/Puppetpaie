@@ -115,6 +115,10 @@ pub(crate) struct EcranRendu<C, K = CaseDeFiche, V = SansCharge, X = SansCharge>
 pub(crate) struct EcranEnBoite<E> {
     pub(crate) titre: String,
     pub(crate) fermer: &'static str,
+    /// La boite se ferme quand un de ses gestes a ecrit (l'avenant parti : il n'y a plus rien a y faire) ; sinon, elle se
+    /// relit.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub(crate) se_ferme_apres_un_geste: bool,
     #[serde(flatten)]
     pub(crate) ecran: E,
 }
@@ -276,6 +280,52 @@ pub(crate) struct RangDeLEcran<C, V, X> {
     /// les fait (`agir`, `ouvrirLEcranEnBoite`).
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub(crate) actions: Vec<crate::etapes::Action>,
+    /// Sa case a cocher, quand les gestes de l'ecran prennent les rangs coches (`CocheDuRang`) ; aucune : il ne se coche pas.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) coche: Option<CocheDuRang<V>>,
+}
+
+/// UN RANG QUI SE COCHE (les contrats a faire signer) : ce qui le designe d'une lecture de l'ecran a la suivante (`cle`),
+/// coche a l'ouverture ou non, et ce qu'il donne, coche, aux gestes de l'ecran qui ont des cases (`part`, case par case :
+/// la cle d'une case est celle de la charge du geste) ; ces gestes partent sur les rangs coches, sans boite, chacune de
+/// leurs cases remplie de la part de chaque rang coche. Sa question (aucune : rien a demander) se pose avant qu'un geste
+/// dont une reponse remplit une case le fasse partir.
+#[derive(Debug, Clone, Serialize)]
+pub(crate) struct CocheDuRang<V> {
+    pub(crate) cle: String,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub(crate) cochee: bool,
+    pub(crate) part: V,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) question: Option<QuestionDuRang<V>>,
+}
+
+/// LA QUESTION D'UN RANG COCHE, posee par le geste qui le fait partir (un papier imprime qui se refait : a-t-il ete
+/// signe ?) : son titre, ce qui s'est passe, la question, et ses reponses.
+#[derive(Debug, Clone, Serialize)]
+pub(crate) struct QuestionDuRang<V> {
+    pub(crate) titre: String,
+    pub(crate) texte: String,
+    pub(crate) question: String,
+    pub(crate) reponses: Vec<ReponseDuRang<V>>,
+}
+
+/// Une reponse a la question d'un rang : son libelle, et ce qu'elle fait.
+#[derive(Debug, Clone, Serialize)]
+pub(crate) struct ReponseDuRang<V> {
+    pub(crate) libelle: String,
+    #[serde(flatten)]
+    pub(crate) fait: CeQueFaitLaReponse<V>,
+}
+
+/// CE QUE FAIT UNE REPONSE A LA QUESTION D'UN RANG : une etape, faite d'abord (noter le papier signe), apres quoi l'ecran
+/// se relit et le geste part sur ce qu'il dit alors ; ou une part de plus, que le geste prend avec celle du rang (le
+/// papier a refaire).
+#[derive(Debug, Clone, Serialize)]
+#[serde(untagged)]
+pub(crate) enum CeQueFaitLaReponse<V> {
+    Agir(crate::etapes::Action),
+    Ajouter { part: V },
 }
 
 /// Le libelle de la lecture d'un rang qui se deplie : la page ne le montre pas, le rang se deplie d'un clic.
@@ -285,7 +335,7 @@ impl<C, V, X> RangDeLEcran<C, V, X> {
     /// Un rang `titre`, qui dit `dit`, sans pastille, sans rien a regarder ni geste : ce qui lui manque s'y pose par son
     /// nom (`..RangDeLEcran::dit`).
     pub(crate) fn dit(titre: String, dit: Vec<String>) -> Self {
-        RangDeLEcran { bloc: None, titre, dit, pastille: None, etat: None, montre: None, dossiers: Vec::new(), gestes: Vec::new(), deplie: None, ouvre: None, actions: Vec::new() }
+        RangDeLEcran { bloc: None, titre, dit, pastille: None, etat: None, montre: None, dossiers: Vec::new(), gestes: Vec::new(), deplie: None, ouvre: None, actions: Vec::new(), coche: None }
     }
 
     /// Le meme, dans le bloc `bloc`.

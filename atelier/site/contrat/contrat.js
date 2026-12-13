@@ -89,7 +89,7 @@ var dire = null;
           });
         };
         api("mots-de-la-page").then(function (r) {
-          MOTS = r.mots;
+          MOTS = r.mots_communs;
           $("signaler").classList.remove("cache");
         }, function (e) {
           $("refus").textContent = e.message;

@@ -110,7 +110,7 @@ fn la_date_de_debut_changee_se_fait_signer_en_avenant() {
     // L'avenant dit l'ancienne date et la nouvelle ; imprime puis note signe, le contrat est a jour.
     let charge = json!({"salarie": "FULLER", "debut": "2026-11-19", "numero": numero, "mois": "2026-11"});
     let a = reussi(&route(&c, "avenant-apercu", charge.clone(), jour)).clone();
-    let m = a["modifications"].to_string();
+    let m = a["rangs"].to_string();
     assert!(m.contains("20/11/2026") && m.contains("19/11/2026"), "{}", a);
     reussi(&route(&c, "contrats-imprimer", json!({"mois": "2026-11", "avenants": [charge]}), jour));
     let x = contrat(&c);
@@ -174,14 +174,14 @@ fn l_avenant_compare_au_papier_signe_tel_qu_il_est_parti() {
     au_taux(170);
     au_taux(180);
     let a = avenant();
-    let m = a["modifications"].to_string();
+    let m = a["rangs"].to_string();
     assert!(m.contains("150,00") && m.contains("180,00") && !m.contains("170,00") && !m.contains("160,00"), "l'avenant ne part pas du contrat signé : {}", a);
 
     reussi(&route(&c, "contrats-imprimer", json!({"mois": "2026-11", "avenants": [charge.clone()]}), jour));
     assert_eq!(dans_une_liste().expect("l'avenant attend")["avenant_attendu"], json!(true));
     au_taux(200);
     let a = avenant();
-    let m = a["modifications"].to_string();
+    let m = a["rangs"].to_string();
     assert!(a["numero"] == json!(1) && m.contains("150,00") && m.contains("200,00") && !m.contains("180,00"), "l'avenant refait ne part pas du contrat signé : {}", a);
     assert!(a["encarts"].to_string().contains("remplace celui remis le"), "{}", a);
 

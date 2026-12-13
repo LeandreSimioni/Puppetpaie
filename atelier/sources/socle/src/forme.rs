@@ -2006,7 +2006,7 @@ impl<'de> serde::de::Visitor<'de> for Parcours<'_> {
             match cle.as_str() {
                 "phrase" => self.0.phrase.extend(m.next_value::<Option<String>>()?),
                 "phrases" => self.0.autres.extend(m.next_value::<Option<Vec<String>>>()?.into_iter().flatten()),
-                "aides" | "mots" => self.0.autres.extend(m.next_value::<Option<std::collections::BTreeMap<String, String>>>()?.into_iter().flatten().map(|(_, t)| t)),
+                "aides" | "mots_communs" => self.0.autres.extend(m.next_value::<Option<std::collections::BTreeMap<String, String>>>()?.into_iter().flatten().map(|(_, t)| t)),
                 _ => m.next_value_seed(Parcours(&mut *self.0))?,
             }
         }

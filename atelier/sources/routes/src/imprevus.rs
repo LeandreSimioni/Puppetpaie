@@ -1521,10 +1521,11 @@ pub(crate) struct GesteDeRoute<C, V = ValeursDeDepart, X = ChoixDesCases> {
 }
 
 /// LE CIRCUIT DES COURRIELS QU'UN GESTE ENVOIE, tel qu'une compagnie fictive le montre (`courriels-fictifs`,
-/// `circuits`) : les documents de salaries, un courriel a des organismes, la demande de fiche.
+/// `circuits`) : la demande de signature, les documents de salaries, un courriel a des organismes, la demande de fiche.
 #[derive(Debug, Clone, Copy, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub(crate) enum CircuitDesCourriels {
+    Signature,
     Documents,
     Courriel,
     /// La demande de fiche qu'une personne recoit.

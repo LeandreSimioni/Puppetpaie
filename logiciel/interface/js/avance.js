@@ -2569,11 +2569,20 @@ function poserLEcranDessous(zone, lecture) {
 
 /** UN ÉCRAN QUI S'OUVRE EN BOÎTE (la fiche de sa route : `affichage` boite ; elle rend son titre, le mot qui la referme et
  *  l'écran) : la boîte, l'écran posé dedans par le même dessinateur. Une étape d'un de ses rangs se fait sur le mois du
- *  geste (`ouvrirGeste`) ; si sa route écrit (son `acte`), la boîte, restée ouverte, se relit. */
-async function ouvrirLEcranEnBoite(action) {
+ *  geste (`ouvrirGeste`) ; si sa route écrit (son `acte`), la boîte, restée ouverte, se relit, et sa relecture rend
+ *  l'écran relu. Ouverte depuis une autre boîte (les versions d'un contrat, depuis les contrats du mois), elle s'ouvre
+ *  par-dessus : la refermer y revient, et celle de dessous se relit si quelque chose s'est écrit entre-temps. */
+async function ouvrirLEcranEnBoite(action, quandEcrit) {
   let r;
   try { r = await api(action.route, action.charge); } catch (e) { dire(e, "erreur"); return; }
-  ouvrirBoite(`<h3 data-titre></h3><div data-ecran></div><div class="actions"><button class="secondaire" data-fermer></button></div>`);
+  const dessous = mettreDeCote();
+  let ecrit = false;
+  ouvrirBoite(`<h3 data-titre></h3><div data-ecran></div><div class="actions"><button class="secondaire" data-fermer></button></div>`, () => {
+    if (!dessous) { if (ecrit && quandEcrit) quandEcrit(); return; }
+    dessous();
+    const sous = document.querySelector("#boite [data-ecran]");
+    if (ecrit && sous && sous.relire) sous.relire();
+  });
   const boite = document.getElementById("boite");
   const cible = boite.querySelector("[data-ecran]");
   const poser = (x) => {
@@ -2581,13 +2590,83 @@ async function ouvrirLEcranEnBoite(action) {
     boite.querySelector("[data-fermer]").textContent = x.fermer;
     poserLEcranRendu(cible, x, relire);
   };
-  const relire = async () => { try { poser(await api(action.route, action.charge)); } catch (e) { dire(e, "erreur"); } };
+  // Une relecture suit une écriture : la boîte de dessous se relira aussi. Une boîte qui se ferme après son geste
+  // (`se_ferme_apres_un_geste` : l'avenant parti) se ferme au lieu de se relire.
+  const relire = async () => {
+    ecrit = true;
+    if (r.se_ferme_apres_un_geste) { if (cible.isConnected) fermerBoite(); return null; }
+    let x;
+    try { x = await api(action.route, action.charge); } catch (e) { dire(e, "erreur"); return null; }
+    if (!cible.isConnected) return null;
+    poser(x);
+    return x;
+  };
+  cible.relire = relire;
   cible.agir = async (a) => {
     await ouvrirGeste(a, action.charge.mois);
     if (cible.isConnected && CATALOGUE[a.route].acte !== "lit") relire();
   };
   boite.querySelector("[data-fermer]").onclick = () => fermerBoite();
   poser(r);
+}
+
+/** UN GESTE SUR LES RANGS COCHÉS (un écran dont des rangs se cochent, `coche` : les contrats à faire signer) : chaque
+ *  case du geste reçoit la part de chaque rang coché, et il part sans boîte (`faireLeGeste`). Avant, chaque rang coché
+ *  dont la question touche une case du geste la pose (`poserLaQuestionDuRang`) : une réponse qui ajoute une part
+ *  l'ajoute ; une réponse qui fait une étape la fait d'abord (noter un papier signé), puis l'écran se relit (`relire`
+ *  rend l'écran relu) et le geste repart sur ce qu'il dit alors, les mêmes rangs cochés ; s'il n'y est plus, l'écran
+ *  relu dit ce qui reste. */
+async function partirSurLesCoches(cible, rangs, g, b, ensuite, relire) {
+  const coches = () => [...cible.querySelectorAll("[data-coche]:checked")].map((x) => rangs[+x.dataset.coche]);
+  let choisis = coches();
+  const ajouts = [];
+  let etape = false;
+  const touche = (r) => r.part && Object.keys(r.part).some((k) => g.cases.includes(k));
+  for (const x of choisis.filter((y) => y.coche.question && y.coche.question.reponses.some(touche))) {
+    const r = await poserLaQuestionDuRang(x.coche.question);
+    if (!r) return;
+    if (r.part) { ajouts.push(r.part); continue; }
+    try { await api(r.route, r.charge); } catch (e) { dire(e, "erreur"); return; }
+    etape = true;
+  }
+  if (etape) {
+    const garder = new Set(choisis.map((x) => x.coche.cle));
+    const neuf = await relire();
+    const n = neuf && (neuf.gestes || []).find((x) => x.route === g.route);
+    if (!n) return;
+    rangs = neuf.rangs || [];
+    cible.querySelectorAll("[data-coche]").forEach((c) => { c.checked = garder.has(rangs[+c.dataset.coche].coche.cle); });
+    choisis = coches();
+    g = n;
+  }
+  const parts = [...choisis.map((x) => x.coche.part), ...ajouts];
+  const charge = { ...g.charge, ...Object.fromEntries(g.cases.map((k) => [k, parts.flatMap((p) => p[k] || [])])) };
+  await faireLeGeste({ ...g, cases: [], phrases: [], charge }, { quitter: cible }, ensuite, b);
+}
+
+/** LA QUESTION D'UN RANG COCHÉ (`coche.question` : titre, texte, question, réponses), par-dessus la boîte où il est :
+ *  rend la réponse choisie (l'étape qu'elle fait, `route` et `charge` ; ou la part qu'elle ajoute, `part`), ou rien si
+ *  l'on annule. */
+async function poserLaQuestionDuRang(q) {
+  const rendre = mettreDeCote();
+  const choix = await new Promise((resoudre) => {
+    let repondu = false;
+    const repondre = (v) => { if (!repondu) { repondu = true; resoudre(v); } };
+    ouvrirBoite(`<h3>${echapper(q.titre)}</h3>
+      <p>${echapper(q.texte)}</p>
+      <p><b>${echapper(q.question)}</b></p>
+      <div class="actions en-colonne">
+        ${q.reponses.map((r, k) => `<button class="${k ? "secondaire" : "primaire"}" data-reponse="${k}">${echapper(r.libelle)}</button>`).join("")}
+        <button class="secondaire" id="q-annuler">${echapper(motDe("fiche_annuler"))}</button>
+      </div>`, () => repondre(null));
+    // Répondre d'abord, fermer ensuite : dans l'autre ordre, `fermerBoite` appellerait le rappel de fermeture (annuler).
+    document.querySelectorAll("#boite [data-reponse]").forEach((b) => {
+      b.onclick = () => { repondre(q.reponses[+b.dataset.reponse]); fermerBoite(); };
+    });
+    document.getElementById("q-annuler").onclick = () => { repondre(null); fermerBoite(); };
+  });
+  if (rendre) rendre();
+  return choix;
 }
 
 function poserLEcranRendu(cible, r, relire) {
@@ -2610,8 +2689,12 @@ function poserLEcranRendu(cible, r, relire) {
   // UN RANG QUI SE DÉPLIE (`deplie`) : le même rang, dans un dépliant ; dessous, l'écran que rend sa lecture, lue à
   // l'ouverture (`brancherLeDepliant`). Sa lecture le désigne (`data-lecture` : sa route et sa charge), pour qu'on
   // l'ouvre d'ailleurs (`ouvrirLeRang`).
-  const dessinRangs = !rangs.length ? "" : `<div class="rangs">${rangs.map((g, i) => `${titreDuBloc(g, i)}
+  // DES RANGS QUI SE COCHENT (`coche`) : chacun sa case, cochée d'avance quand la route le dit ; « Tout » en tête dès trois
+  // (`ajouterToutCocher`) ; les gestes de l'écran viennent dessous, et partent sur les rangs cochés (`partirSurLesCoches`).
+  const cochables = rangs.some((g) => g.coche);
+  const dessinRangs = !rangs.length ? "" : `<div class="rangs${cochables ? " liste-choix" : ""}">${rangs.map((g, i) => `${titreDuBloc(g, i)}
       ${g.deplie ? `<details class="rang-deplie" data-lecture="${echapper(lectureDuRang(g.deplie))}">` : ""}<${g.deplie ? "summary" : "div"} class="rang${images ? " rang-image" : ""}" data-rang="${i}"${g.ouvre ? " data-ouvre" : ""}>
+        ${g.coche ? `<input type="checkbox" class="coche-du-rang" data-coche="${i}"${g.coche.cochee ? " checked" : ""}>` : ""}
         ${apercu(g)}
         <div class="rang-infos">
           ${g.titre ? `<b class="rang-nom">${echapper(g.titre)}</b>` : ""}
@@ -2636,6 +2719,9 @@ function poserLEcranRendu(cible, r, relire) {
     ${g ? `<div class="actions"><button class="primaire" data-enregistrer>${echapper(g.libelle)}</button></div>` : ""}`;
   // Les gestes de l'écran entier, sous ce qu'il dit en tête : la réponse d'un geste est l'écran, qui se pose.
   const gestes = r.gestes || [];
+  // DES GESTES QUI PRENNENT LES CASES DE L'ÉCRAN (il n'a pas d'« Enregistrer » : l'avenant et sa date d'effet) : ils
+  // viennent sous elles, et chacun part avec ce qu'elles disent sous les clés qu'il déclare, sans autre boîte.
+  const prennent = !!r.cases && !g && gestes.some((x) => x.cases.length);
   // Ce que l'écran ouvre à côté de lui (`ouvrir` : une fiche neuve), chacun son bouton, avec ses gestes.
   const ouvrir = r.ouvrir || [];
   const dessinGestes = gestes.length || ouvrir.length ? `<div data-gestes-ecran>${gestesDansLOrdre(gestes, dansLAvance)}${ouvrir
@@ -2647,7 +2733,7 @@ function poserLEcranRendu(cible, r, relire) {
     `<div class="depliant-ligne">${l.titre ? `<b>${echapper(l.titre)}</b>` : ""}${l.dit.map((x) => `<div>${echapper(x)}</div>`).join("")}</div>`).join("")}</details>`).join("");
   // Ses tuiles (`dessinDesTuiles`), sous ce qu.il dit en tête ; ce qu.il pose sous lui (`dessous`), à la fin.
   const tuiles = r.tuiles || [];
-  const dedans = `${encarts(r.encarts || [])}${dessinGestes}${dessinDesTuiles(tuiles)}${dessinRangs}${cases}${dessinTableaux}${dessinReplis}${(r.dessous || []).map((_, k) => `<div class="ecran-dessous" data-dessous="${k}"></div>`).join("")}`;
+  const dedans = `${encarts(r.encarts || [])}${cochables || prennent ? "" : dessinGestes}${dessinDesTuiles(tuiles)}${dessinRangs}${cochables ? dessinGestes : ""}${cases}${prennent ? dessinGestes : ""}${dessinTableaux}${dessinReplis}${(r.dessous || []).map((_, k) => `<div class="ecran-dessous" data-dessous="${k}"></div>`).join("")}`;
   cible.innerHTML = r.cases ? `<div class="carte">${dedans}</div>` : dedans;
   // Ce que la page fait chaque fois que cet écran se pose (le bouton du bandeau, la boîte du message : `quandPose`).
   if (cible.quandPose) cible.quandPose(r);
@@ -2658,6 +2744,9 @@ function poserLEcranRendu(cible, r, relire) {
   // Un geste de la route même de l'écran (`lu`) dit comment il se relit ensuite (`dessinerLEcranRendu`).
   const ensuite = (x, lu) => {
     if (x.fichier_ecrit) proposerLeFichier(x.fichier_ecrit);
+    // Le document que la réponse fait regarder (`a_regarder` : un papier tel qu'il partirait, des contrats à imprimer)
+    // s'ouvre aussitôt.
+    if (x.a_regarder) ouvrirEtDire(x.a_regarder);
     if (x.apres === "garder") return;
     if (x.apres === "ouvrir") return ouvrirLaCompagnie(x);
     if (x.apres === "poser_l_ecran" && lu && cible.lectures && lu.route === cible.routeDeLEcran) cible.lectures[lu.route] = lu.charge;
@@ -2668,8 +2757,19 @@ function poserLEcranRendu(cible, r, relire) {
   if ((ouvrir.length || rangs.some((x) => x.ouvre) || tuiles.some((t) => t.clic.ouvre)) && !cible.quandOuvre) throw new Error(`poserLEcranRendu : aucune place ne pose ce que ${cible.routeDeLEcran} ouvre`);
   const ouvrirACote = (o) => cible.quandOuvre(o);
   if (cible.quandOuvre) cible.querySelectorAll("[data-ouvrir-ecran]").forEach((b) => { b.onclick = () => ouvrirACote(ouvrir[+b.dataset.ouvrirEcran]); });
-  // Un geste quitte d'abord les cases de l'écran : une saisie non enregistrée se demande.
-  if (zoneGestes) brancherLesGestes(zoneGestes, gestes, { quitter: cible }, ensuite);
+  // Un geste quitte d'abord les cases de l'écran : une saisie non enregistrée se demande. Sur des rangs qui se cochent,
+  // il part sur eux.
+  if (zoneGestes && cochables) zoneGestes.querySelectorAll("[data-geste]").forEach((b) => { b.onclick = () => partirSurLesCoches(cible, rangs, gestes[+b.dataset.geste], b, ensuite, relire); });
+  else if (zoneGestes && prennent) zoneGestes.querySelectorAll("[data-geste]").forEach((b) => {
+    const x = gestes[+b.dataset.geste];
+    b.onclick = () => {
+      const lu = lireLesCases(cible.querySelector("[data-ecran-cases]"));
+      const charge = { ...x.charge, ...Object.fromEntries(champsDuGeste(x).map((c) => [c.nom, lu[c.nom] ?? null])) };
+      return faireLeGeste({ ...x, charge, cases: [], phrases: [] }, {}, ensuite, b);
+    };
+  });
+  else if (zoneGestes) brancherLesGestes(zoneGestes, gestes, { quitter: cible }, ensuite);
+  if (cochables) ajouterToutCocher(cible);
   brancherLesTuiles(cible, tuiles, ensuite, ouvrirACote);
   cible.querySelectorAll(":scope [data-dessous]").forEach((z) => poserLEcranDessous(z, r.dessous[+z.dataset.dessous]));
   // Ce que l'écran fait en se montrant (`en_se_montrant` : lire les réponses du développeur) ; fait, la place le sait
