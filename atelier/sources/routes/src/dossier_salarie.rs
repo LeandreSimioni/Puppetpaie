@@ -48,7 +48,7 @@ const ECRAN: Ecran = Ecran::Dessine(Place::Exports);
 /// La route de ce module, et sa fiche.
 pub const ROUTES: &[Fiche] = &[Fiche {
     route: Route::DossierSalarie,
-    geste: "Assembler les documents de salariés sur une période, en un ZIP : un dossier par salarié.",
+    geste: "Assembler les documents de salariés en un ZIP, un dossier chacun.",
     charge: &DemandeDeDossier::CHARGE,
     exemple: r#"{"salaries":["FULLER"],"periode":"2026-11","apercu":true}"#,
     rend: "les pages, par salarié et par sorte (rien d'écrit en aperçu) ; le ZIP écrit et sa boîte (fichier_ecrit : le télécharger, ou ouvrir son dossier)",
