@@ -38,7 +38,7 @@ async function boiteSignalement() {
     <h3>${echapper(r.titre)}</h3>
     <div id="sg-ecran"></div>
     <div class="actions">
-      <button class="secondaire" id="sg-fermer">Fermer</button>
+      <button class="secondaire" id="sg-fermer">${echapper(r.fermer)}</button>
       <button class="secondaire" id="sg-reduire">${echapper(r.reduire)}</button>
     </div>
     <details class="avance-auto" hidden><summary>Avancé</summary>
@@ -62,14 +62,16 @@ async function boiteSignalement() {
   };
   poserLEcranRendu(cible, r, relire);
   // VOS MESSAGES, et leurs réponses : ouvrir la boîte rend lues celles que la route dit non lues.
-  if (r.non_lues) api("signalements-lus").catch((e) => dire(e.message, "erreur"));
+  if (r.non_lues) api("signalements-lus").then(() => dessinerPastilleReponses(), (e) => dire(e.message, "erreur"));
 
   // RÉDUIRE : la boîte sort de la page, intacte, et une pastille la rappelle. Le bouton « Un problème, une idée ? » du
   // bandeau la rappelle aussi.
   const surCetteBoite = () => {
     FERMETURE_BOITE = rendreDessous;
-    // Un clic à côté range la boîte quand elle porte une saisie ; sinon, il la ferme.
-    CLIC_DEHORS = () => (cases() && ecranModifie(cases()) ? boite.querySelector("#sg-reduire").click() : fermerBoite());
+    // Un clic à côté range la boîte quand une de ses cases dit quelque chose (lue dans les cases mêmes : réduite, la
+    // boîte a quitté la page, et ce que l'écran retenait avec elle) ; sinon, il la ferme.
+    const saisie = () => cases() && lesCasesLues(cases()).some(([, v]) => v != null && v !== "");
+    CLIC_DEHORS = () => (saisie() ? boite.querySelector("#sg-reduire").click() : fermerBoite());
   };
   boite.querySelector("#sg-fermer").onclick = () => fermerBoite();
   boite.querySelector("#sg-reduire").onclick = () => {
@@ -107,7 +109,9 @@ function brancherLesCaptures(x) {
   const captures = [];                      // { type, donnees (data URL) }
   const enCours = new Set();                // les captures d'écran qui se dessinent encore (promesses)
   x._captures = captures;
-  const carte = x.closest(".carte") || x.parentElement;
+  // Le collage se prend dans la carte de la case : l'écran rendu la pose toujours dans une carte.
+  const carte = x.closest(".carte");
+  if (!carte) throw new Error("Défaut de la page : une case de captures hors d'une carte.");
   const vignettes = x.querySelector(".sg-vignettes"), ajout = x.querySelector(".sg-ajout");
   const signaler = (msg) => dire(msg, "erreur");
   const changer = () => x.dispatchEvent(new Event("change", { bubbles: true }));
@@ -123,16 +127,21 @@ function brancherLesCaptures(x) {
     const enregistrer = carte.querySelector("[data-enregistrer]");
     if (enregistrer) enregistrer.disabled = enCours.size > 0;
   };
-  /** Pose une image parmi les captures ; rend une promesse tenue quand elle y est. */
+  /** Pose une image parmi les captures ; rend une promesse tenue quand elle y est, ou dit pourquoi elle n'y est pas
+   *  (ce que le moteur refuserait à l'envoi, dans ses mots). */
   const poser = (fichier) => new Promise((fini) => {
+    if (captures.length >= m.nombre) return fini(signaler(m.trop));
+    if (!m.types.includes(fichier.type)) return fini(signaler(m.format));
+    if (fichier.size > m.poids) return fini(signaler(m.taille));
     const lecteur = new FileReader();
     lecteur.onload = () => {
+      if (captures.length >= m.nombre) return fini(signaler(m.trop));
       captures.push({ type: fichier.type, donnees: lecteur.result });
       dessiner();
       changer();
       fini();
     };
-    lecteur.onerror = () => fini();
+    lecteur.onerror = () => fini(signaler(m.ratee));
     lecteur.readAsDataURL(fichier);
   });
   const fichier = x.querySelector('input[type="file"]');
@@ -155,6 +164,7 @@ function brancherLesCaptures(x) {
   // qu'elle recouvrait (une DPAE, un dépôt), dessinée par html2canvas (`photographierLaPage`) ; ce qui est hors de
   // PuppetPaie n'y est pas. La boîte reste à l'écran : tout se fait dans la copie de la page.
   x.querySelector("[data-capturer]").onclick = () => {
+    if (captures.length + enCours.size >= m.nombre) return signaler(m.trop);
     const boite = x.closest("#boite > *");
     const tour = photographierLaPage(boite && boite._dessous ? boite._dessous() : null, m.poids)
       .then(poser, (e) => signaler(m.ratee + " " + e.message))
@@ -240,7 +250,9 @@ function copieAvecSaisie(noeud, doc) {
 /** Tant qu'un message part et que la boîte est ouverte (ou réduite), « Vos messages » se relit, toutes les trois
  *  secondes, deux minutes au plus ; ce qu'on y tape reste. */
 function suivreLesMessages(boite, cible, charge, depuis) {
-  setTimeout(async () => {
+  // Une seule relecture à la fois : l'écran qui se pose de nouveau ne double pas la précédente.
+  clearTimeout(boite._suivi);
+  boite._suivi = setTimeout(async () => {
     if (!boite.isConnected && !SIGNALEMENT_REDUIT) return;
     if (Date.now() - depuis > 2 * 60 * 1000) return;
     let x;

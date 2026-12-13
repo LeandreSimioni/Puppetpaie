@@ -2527,7 +2527,12 @@ function poserLEcranRendu(cible, r, relire) {
     poserLEcranRendu(cible, x, relire);
     return true;
   };
-  cible.querySelector("[data-enregistrer]").onclick = enregistrer;
+  // Le bouton se tient pendant que la route répond : un second clic ne refait pas le geste.
+  const bouton = cible.querySelector("[data-enregistrer]");
+  bouton.onclick = async () => {
+    bouton.disabled = true;
+    try { await enregistrer(); } finally { bouton.disabled = false; }
+  };
   retenirLEcran(bloc, { enregistrer });
 }
 

@@ -81,4 +81,4 @@ body:has(#voile:not(.cachee) #signaler-voile) #signaler { visibility: hidden; }
 #sg-avance .encart { padding: 8px 12px; margin: 12px 0;
                      background: var(--erreur-champ, #fef3f2); font-size: var(--t-detail, 12.5px); color: var(--texte, #1D1D1B); }
 /* L'écran que la route rend est la boîte même : pas de carte dans la carte. */
-#sg-ecran > .carte { border: 0; padding: 0; background: none; box-shadow: none; }
+#sg-ecran > .carte { border: 0; padding: 0; background: none; box-shadow: none; width: auto; max-width: none; }

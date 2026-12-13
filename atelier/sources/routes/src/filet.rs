@@ -302,9 +302,9 @@ charge! {
     /// La charge d'un message au developpeur : son texte, ou l'on etait, ses captures.
     #[derive(Debug)]
     struct ChargeMessage {
-        texte: String = dit("Message", "le message, en mots"),
+        texte: String = dit("Ce qui ne va pas, ce qui vous manque", "le message, en mots").longue(),
         ecran: Option<String> = OU_L_ON_ETAIT,
-        captures: Option<Vec<CaptureDeLaPage>> = dit("Captures", "les captures que la personne a montrées, chacune {type : image/png ou image/jpeg, donnees : l'image en base64} ; cinq au plus, de 1,5 Mo chacune au plus"),
+        captures: Option<Vec<CaptureDeLaPage>> = dit("Captures d'écran", "les captures que la personne a montrées, chacune {type : image/png ou image/jpeg, donnees : l'image en base64} ; cinq au plus, de 1,5 Mo chacune au plus"),
     }
 }
 
@@ -374,6 +374,7 @@ pub(crate) struct Signalements {
     titre: &'static str,
     #[serde(flatten)]
     ecran: EcranRendu<OuLOnEtait, &'static str>,
+    fermer: &'static str,
     non_lues: usize,
     #[serde(skip_serializing_if = "Option::is_none")]
     reponses_dit: Option<String>,
@@ -409,7 +410,8 @@ pub(crate) struct OuLOnEtait {
 
 /// LA CASE DES CAPTURES D'UN MESSAGE (`catalogue::Forme::Captures`) : combien au plus, leur poids et leurs types (le
 /// refus de `problemes` les redit), et les mots de ses gestes : choisir des images, prendre l'ecran (la page sans la
-/// boite), retirer une capture, celle qui se prend encore, et celle qui a manque.
+/// boite), retirer une capture, celle qui se prend encore, et celle qui a manque ; et ce qu'elle dit d'une image qu'elle
+/// ne prend pas (le moteur la refuserait a l'envoi).
 #[derive(Debug, Clone, Serialize)]
 pub(crate) struct CaseDesCaptures {
     nombre: usize,
@@ -420,6 +422,10 @@ pub(crate) struct CaseDesCaptures {
     retirer: &'static str,
     en_capture: &'static str,
     ratee: &'static str,
+    /// Ce qu'elle dit d'une image qu'elle ne prend pas : une de trop, d'un autre type, trop lourde.
+    trop: String,
+    format: &'static str,
+    taille: &'static str,
 }
 
 impl crate::declaration::ValeurDeLaCharge<crate::declaration::ParSaForme> for Vec<CaptureDeLaPage> {
@@ -787,10 +793,24 @@ fn diagnostic_etat(racine: &Path) -> R<Diagnostic> {
     })
 }
 /// Les cles des cases de la boite, celles de la charge de `signalement-envoyer` (`ChargeMessage`).
-const CASE_TEXTE: &str = "texte";
-const CASE_CAPTURES: &str = "captures";
 const ENVOYER: Affiche = Affiche::new("Envoyer");
-const VOS_MESSAGES: &str = "Vos messages";
+const VOS_MESSAGES: Affiche = Affiche::new("Vos messages");
+const FERMER: Affiche = Affiche::new("Fermer");
+const REDUIRE: Affiche = Affiche::new("Réduire");
+const REPRENDRE: Affiche = Affiche::new("Message en cours — reprendre");
+const CHOISIR: Affiche = Affiche::new("Choisir des images");
+const CAPTURER: Affiche = Affiche::new("Capturer l'écran");
+const RETIRER: Affiche = Affiche::new("Retirer cette capture");
+const EN_CAPTURE: Affiche = Affiche::new("Capture…");
+
+/// LA CASE D'UN CHAMP DE LA CHARGE DU MESSAGE, son libelle et sa forme tels que la charge les declare : qui lit la fiche
+/// de `signalement-envoyer` voit la meme case que la personne.
+fn case_du_message(nom: &'static str) -> R<CaseDeLaFiche<&'static str>> {
+    match ChargeMessage::CHARGE.champs.iter().find(|c| c.champ.nom == nom) {
+        Some(c) => Ok(CaseDeLaFiche::simple(nom, c.champ.libelle, c.champ.forme, None)),
+        None => Err(socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, format!("Défaut du logiciel : la charge du message n'a pas de champ « {} ».", nom))),
+    }
+}
 
 /// La route `signalements` : la boite « Un problème, une idée ? », les messages faits depuis ce poste (la boite `boite`)
 /// et leurs reponses. `sans_compagnie` : lue sans compagnie, rien d'une compagnie ne partirait avec un message. `ou` : ou
@@ -822,9 +842,10 @@ pub(crate) fn signalements_route(boite: &problemes::BoiteDuPoste, sans_compagnie
                 }
             },
         };
-        let texte = match vu.garde.ticket_numero {
-            Some(t) => format!("{} (ticket n° {})", vu.garde.texte, t),
-            None => vu.garde.texte.clone(),
+        let texte = match (&vu.garde.ticket, vu.garde.ticket_numero) {
+            (_, Some(t)) => format!("{} (ticket n° {})", vu.garde.texte, t),
+            (Some(_), None) => format!("{} (ticket)", vu.garde.texte),
+            (None, None) => vu.garde.texte.clone(),
         };
         let pastille = match (&vu.garde.reponse, vu.etat) {
             (Some(_), _) if vu.garde.lu != Some(true) => Pastille::de(socle::ecran::EtatDEcran::Information, "nouvelle réponse"),
@@ -848,19 +869,22 @@ pub(crate) fn signalements_route(boite: &problemes::BoiteDuPoste, sans_compagnie
         Vec::new()
     } else {
         let colonnes = vec![ColonneRendue::de_texte("Message"), ColonneRendue::discrete("Le"), ColonneRendue::discrete("De"), ColonneRendue::de_l_etat("Où il en est")];
-        vec![TableauRendu::de(colonnes, rangees).intitule(VOS_MESSAGES)]
+        vec![TableauRendu::de(colonnes, rangees).intitule(VOS_MESSAGES.texte())]
     };
     let captures = CaseDesCaptures {
         nombre: problemes::CAPTURES_MAX,
         poids: problemes::CAPTURE_MAX,
         types: problemes::TypeDeCapture::TOUS.iter().map(|t| t.texte()).collect(),
-        choisir: "choisir des images",
-        capturer: "capturer l'écran",
-        retirer: "Retirer cette capture",
-        en_capture: "capture…",
+        choisir: CHOISIR.texte(),
+        capturer: CAPTURER.texte(),
+        retirer: RETIRER.texte(),
+        en_capture: EN_CAPTURE.texte(),
         ratee: "La capture n'a pas pu se faire.",
+        trop: format!("{} captures au plus.", problemes::CAPTURES_MAX),
+        format: "Une capture doit être une image PNG ou JPEG.",
+        taille: "Une capture dépasse 1,5 Mo : réduisez-la, ou découpez-la.",
     };
-    let texte = CaseDeLaFiche::simple(CASE_TEXTE, Affiche::new("Ce qui ne va pas, ce qui vous manque"), crate::catalogue::Forme::TexteLong, None);
+    let texte = case_du_message(crate::declaration::cle!(ChargeMessage, texte))?;
     // Ce qui part avec le message se dit dans le « i » de sa case. Rien dans le paquet soudé (la démo, la page des droits) :
     // la page de confidentialité du site le dit (Léandre, 27/11/2026 : « si les gens décident d'envoyer un message ils
     // envoient un message »).
@@ -873,7 +897,7 @@ pub(crate) fn signalements_route(boite: &problemes::BoiteDuPoste, sans_compagnie
     };
     let cases = vec![
         texte,
-        CaseDeLaFiche::simple(CASE_CAPTURES, Affiche::new("Captures d'écran"), crate::catalogue::Forme::Captures, None)
+        case_du_message(crate::declaration::cle!(ChargeMessage, captures))?
             .informant(format!("{} au plus : collez-les (Ctrl+V), choisissez des images ou capturez l'écran.", problemes::CAPTURES_MAX))
             .limitee(captures),
     ];
@@ -891,8 +915,9 @@ pub(crate) fn signalements_route(boite: &problemes::BoiteDuPoste, sans_compagnie
         non_lues,
         reponses_dit,
         en_cours,
-        reduire: "Réduire",
-        reprendre: "Message en cours — reprendre",
+        fermer: FERMER.texte(),
+        reduire: REDUIRE.texte(),
+        reprendre: REPRENDRE.texte(),
     })
 }
 
