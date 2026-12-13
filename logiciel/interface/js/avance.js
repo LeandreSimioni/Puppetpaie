@@ -2015,6 +2015,42 @@ async function dessinerLEcranRendu(cible, f) {
   poserLEcranRendu(cible, r, () => dessinerLEcranRendu(cible, f));
 }
 
+/** DES BLOCS REPLIÉS (`blocs_replies` d'un écran rendu : beaucoup de cases pareilles, les métiers par famille) : chaque
+ *  bloc replié sous son titre, ses cases dessinées comme partout (`caseDeRoute`), une coche sa case à côté de son
+ *  libellé. Une recherche, confort de la main (`chercherDansLesBlocs`), ne montre que les cases dont le libellé ou la
+ *  clé contient ce qu'on tape. */
+function blocsReplies(cases) {
+  const blocs = [];
+  cases.forEach((c) => {
+    if (!blocs.length || blocs[blocs.length - 1].bloc !== c.bloc) blocs.push({ bloc: c.bloc, cases: [] });
+    blocs[blocs.length - 1].cases.push(c);
+  });
+  return `<div class="blocs-replies"><input type="search" data-chercher placeholder="Chercher">${blocs.map((b) =>
+    `<details class="bloc-replie"><summary>${echapper(b.bloc)}</summary><div class="coches">${
+      b.cases.map((c) => caseDeRoute(modifiable(c))).join("")}</div></details>`).join("")}</div>`;
+}
+
+/** La recherche des blocs repliés de `bloc` : une case qui ne contient pas ce qu'on tape se cache, un bloc sans case
+ *  montrée aussi, et ceux qui en montrent s'ouvrent ; rien de tapé, tout se montre, replié. */
+function chercherDansLesBlocs(bloc) {
+  const champ = bloc.querySelector("[data-chercher]");
+  if (!champ) return;
+  const sansAccent = (t) => String(t).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  champ.oninput = () => {
+    const tape = sansAccent(champ.value.trim());
+    bloc.querySelectorAll(".bloc-replie").forEach((d) => {
+      let vues = 0;
+      d.querySelectorAll(".coches > .case").forEach((c) => {
+        const vue = !tape || sansAccent(`${c.textContent} ${c.dataset.cle}`).includes(tape);
+        c.hidden = !vue;
+        vues += vue ? 1 : 0;
+      });
+      d.hidden = !vues;
+      d.open = Boolean(tape) && vues > 0;
+    });
+  };
+}
+
 /** LE TABLEAU, la pièce de la charte (13/12/2026) : un tableau que la route rend (`TableauRendu`, `socle::ecran`), un
  *  seul dessin pour tout le logiciel. Le nom prend la largeur ; les nombres se serrent à droite, sans se couper, leur
  *  titre au-dessus d'eux ; une colonne discrète précise la ligne ; un sous-total et le total général s'appuient ; une
@@ -2060,7 +2096,8 @@ function poserLEcranRendu(cible, r, relire) {
         <div class="rang-actions">${boutonsRanges(g.gestes)}</div>
       </div>`).join("")}</div>`;
   const g = r.enregistrer;
-  const lesCases = () => casesDeLaFiche({ cases: r.cases, historique: r.historique || [] }, {}, r.en_tableau);
+  const lesCases = () => (r.blocs_replies ? blocsReplies(r.cases)
+    : casesDeLaFiche({ cases: r.cases, historique: r.historique || [] }, {}, r.en_tableau));
   const cases = !r.cases ? "" : `<div data-ecran-cases>${lesCases()}</div>
     ${g ? `<div class="actions"><button class="primaire" data-enregistrer>${echapper(g.libelle)}</button></div>` : ""}`;
   // Les gestes de l'écran entier, sous ce qu'il dit en tête : la réponse d'un geste est l'écran, qui se pose.
@@ -2076,9 +2113,9 @@ function poserLEcranRendu(cible, r, relire) {
   const zoneGestes = cible.querySelector("[data-gestes-ecran]");
   // Après un geste, l'état de la compagnie ouverte se relit (le bandeau, et la configuration que la page montre ailleurs :
   // les fiches qu'un import crée ; l'accueil n'a pas de compagnie ouverte, ni `relireEtat`) ; un geste de l'écran entier
-  // rend l'écran, qui se pose ; celui d'un rang le relit.
+  // dont la route dit que sa réponse est l'écran (`apres` : `poser_l_ecran`) le pose ; un autre geste relit l'écran.
   const apres = (suite) => async (x) => { if (typeof relireEtat === "function") await relireEtat(); return suite(x); };
-  if (zoneGestes) brancherLesGestes(zoneGestes, gestes, {}, apres((x) => poserLEcranRendu(cible, x, relire)));
+  if (zoneGestes) brancherLesGestes(zoneGestes, gestes, {}, apres((x) => (x.apres === "poser_l_ecran" ? poserLEcranRendu(cible, x, relire) : relire())));
   cible.querySelectorAll("[data-rang]").forEach((b) => {
     const x = rangs[+b.dataset.rang];
     brancherLesGestes(b, x.gestes, { titre: x.titre }, apres(relire));
@@ -2105,6 +2142,7 @@ function poserLEcranRendu(cible, r, relire) {
   if (!r.cases) return;
   const bloc = cible.querySelector("[data-ecran-cases]");
   rangerLesColonnes(bloc, r.en_tableau);
+  chercherDansLesBlocs(bloc);
   brancherLesCases(bloc);
   if (!g) return;
   const enregistrer = async () => {

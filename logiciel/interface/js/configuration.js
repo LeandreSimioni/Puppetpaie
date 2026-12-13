@@ -67,11 +67,6 @@ function dessinerConfig() {
     dessinerLEcranRendu(liste, rendu);
     return;
   }
-  if (FICHE_ACTIVE === "metiers") {
-    document.getElementById("config-formulaire").innerHTML = "";
-    dessinerMetiers(liste);
-    return;
-  }
   if (FICHE_ACTIVE === "rubriques") {
     document.getElementById("config-formulaire").innerHTML = "";
     dessinerRubriques(liste);
@@ -386,86 +381,6 @@ async function peindreCoutAnnee() {
     return `<div><b>${annee}</b> : <span class="discret">${echapper(l.reason.message)}</span></div>`;
   }).join("");
 }
-
-/* L'ONGLET MÉTIERS. L'éditeur : « les métiers, c'est vraiment
- * un onglet à part : on a les métiers de base de notre convention, on peut
- * en rajouter » — et les cocher ou les décocher. Ce qui est coché se
- * propose dans la fiche d'un salarié et dans un engagement ; rien d'autre
- * ne change, aucun calcul. Par famille, repliée, avec son compte ; la
- * recherche ouvre ce qu'elle trouve. Les métiers des autres conventions, la
- * route ne les rend que si on le demande (`autres_conventions`). Un métier qui manque se crée en en
- * copiant un, et un métier créé se modifie : ce sont les gestes que la
- * route rend (`gestes`, et `modifier` de chaque métier créé), que le
- * dessinateur commun dessine (`js/avance.js`). */
-let METIERS_TOUS = false;
-let METIERS_FILTRE = "";
-
-async function dessinerMetiers(cible) {
-  let r;
-  try { r = await api("metiers-catalogue", { autres_conventions: METIERS_TOUS }); }
-  catch (e) { cible.innerHTML = `<p class="discret">${htmlDuRefus(e)}</p>`; return; }
-  const sansAccent = (t) => String(t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-  const peindre = () => {
-    const filtre = sansAccent(METIERS_FILTRE.trim());
-    const vus = r.metiers.filter((m) => !filtre || sansAccent(m.libelle).includes(filtre) || sansAccent(m.code).includes(filtre));
-    const familles = [...new Set(vus.map((m) => m.famille))];
-    const retenus = r.metiers.filter((m) => m.retenu).length;
-    document.getElementById("metiers-compte").innerHTML =
-      `<span>Métiers cochés</span> <b>${retenus}</b>`;
-    document.getElementById("metiers-liste").innerHTML = familles.length ? familles.map((f) => {
-      const dedans = vus.filter((m) => m.famille === f);
-      const n = dedans.filter((m) => m.retenu).length;
-      return `<details class="metiers-famille" data-famille="${echapper(f)}"${filtre ? " open" : ""}>
-        <summary><b>${echapper(f)}</b> <span class="discret">${n} / ${dedans.length}</span></summary>
-        <div class="metiers-colonnes">${dedans.map((m) => `
-          <span>${coche(`<input type="checkbox" data-code="${echapper(m.code)}"${m.retenu ? " checked" : ""}>`,
-            `${echapper(m.libelle)}${m.de ? ` <span class="discret">· autre convention</span>` : ""}`, { titre: m.code + (m.de ? " — " + m.de : "") })}${m.modifier ? ` <span data-gestes-du="${echapper(m.code)}">${boutonsDesGestes([m.modifier])}</span>` : ""}</span>`).join("")}</div>
-      </details>`;
-    }).join("") : `<p class="discret">Aucun métier</p>`;
-    // Les gestes d'un métier créé : chacun dans sa place, branché seul.
-    r.metiers.filter((m) => m.modifier).forEach((m) => {
-      const place = document.querySelector(`[data-gestes-du="${CSS.escape(m.code)}"]`);
-      if (place) brancherLesGestes(place, [m.modifier], { titre: m.libelle, modifie: true }, apresUnGeste);
-    });
-    document.querySelectorAll("#metiers-liste input[data-code]").forEach((c) => {
-      c.onchange = async () => {
-        try {
-          await api("metier-retenu", { code: c.dataset.code, retenu: c.checked });
-          const m = r.metiers.find((y) => y.code === c.dataset.code);
-          if (m) m.retenu = c.checked;
-          const garde = [...document.querySelectorAll("#metiers-liste details[open]")].map((d) => d.dataset.famille);
-          peindre();
-          document.querySelectorAll("#metiers-liste details").forEach((d) => {
-            if (garde.includes(d.dataset.famille)) d.open = true;
-          });
-        } catch (e) { c.checked = !c.checked; dire(e, "erreur"); }
-      };
-    });
-  };
-  cible.innerHTML = `
-    <div class="carte">
-      <h2>Métiers de la compagnie</h2>
-      <p class="note">${echapper(r.phrase)}</p>
-      <div class="metiers-outils">
-        <input type="search" id="metiers-filtre" placeholder="Chercher"
-               value="${echapper(METIERS_FILTRE)}">
-        ${coche(`<input type="checkbox" id="metiers-tous"${METIERS_TOUS ? " checked" : ""}>`, "autres conventions aussi")}
-        <span id="metiers-compte" class="discret"></span>
-      </div>
-      <p id="metiers-gestes">${boutonsDesGestes(r.gestes)}</p>
-      <div id="metiers-liste"></div>
-    </div>`;
-  // Après un geste, l'état relu (la carte propose les métiers de la route etat), puis l'onglet redessiné.
-  const apresUnGeste = async () => {
-    try { await relireEtat(); } catch (e) { dire(e, "erreur"); }
-    await dessinerMetiers(cible);
-  };
-  brancherLesGestes(document.getElementById("metiers-gestes"), r.gestes, {}, apresUnGeste);
-  document.getElementById("metiers-filtre").oninput = (e) => { METIERS_FILTRE = e.target.value; peindre(); };
-  document.getElementById("metiers-tous").onchange = (e) => { METIERS_TOUS = e.target.checked; dessinerMetiers(cible); };
-  peindre();
-}
-
 
 /* L'ONGLET RUBRIQUES (sous « Avancé »). La route du sous-onglet (`data-route`) rend le tableau des rubriques, le geste
  * qui en copie une et celui qui renomme une rubrique de la compagnie, et « Proposées en tête de liste » : les « Pour »

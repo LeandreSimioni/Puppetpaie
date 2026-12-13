@@ -33,7 +33,7 @@ use droit::fiche::{ChampsEntreprise, ChampsSalarie, FauteDeCase, FicheEntreprise
 use socle::date::Jour;
 use socle::echec::{Classe, R};
 use socle::mois::MoisOuJour;
-use crate::ecran::{Depliant, DossierDuRang, EcranRendu, LigneDuDepliant, OuEstLeDossier, RangDeLEcran};
+use crate::ecran::{ApresLeGeste, Depliant, DossierDuRang, EcranRendu, LigneDuDepliant, OuEstLeDossier, RangDeLEcran};
 use socle::ecran::{EtatDEcran, Pastille};
 
 
@@ -58,7 +58,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Dire ce qu'un import reprendrait (bulletins, DSN, AEM), sans rien écrire.",
         charge: &super::SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "le tri des pièces de la boîte import/ (chacune son sort), entreprise et salaries (les fiches à créer ou compléter, leurs fautes), les écarts, et leurs pastilles ; dsn_fait_foi (ce que l'import ferait des matricules que la DSN qui arrive déclare) ; l'écran de importation-etat, et sous lui le compte rendu : encarts (ce que chaque pièce donne, ce qui le clôt), rangs (ce qui n'est pas repris, les fiches), tableaux (fichier par fichier, les écarts des bulletins), gestes (« Reprendre », tant que rien n'est écrit)",
+        rend: "apres (poser_l_ecran), le tri des pièces de la boîte import/ (chacune son sort), entreprise et salaries (les fiches à créer ou compléter, leurs fautes), les écarts, et leurs pastilles ; dsn_fait_foi (ce que l'import ferait des matricules que la DSN qui arrive déclare) ; l'écran de importation-etat, et sous lui le compte rendu : encarts (ce que chaque pièce donne, ce qui le clôt), rangs (ce qui n'est pas repris, les fiches), tableaux (fichier par fichier, les écarts des bulletins), gestes (« Reprendre », tant que rien n'est écrit)",
         refus: &[Refus { classe: Classe::Refuse, corriger: "les pièces que la phrase nomme" }, FORME],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
@@ -915,6 +915,7 @@ fn etat_importation(ctx: &Contexte) -> R<EtatImportation> {
         en_tableau: None,
         tableaux: Vec::new(),
         replis: vec![depliant_du_guide(&guide)],
+        blocs_replies: false,
         historique: Vec::new(),
         enregistrer: None,
     };
@@ -1249,6 +1250,8 @@ struct CompteRenduDeLImport {
     entreprise: Option<FicheImportee>,
     salaries: Vec<FicheImportee>,
     spectacles: Vec<FicheImportee>,
+    /// Le compte rendu se pose a la place de l'ecran de l'import, ou le geste s'est fait.
+    apres: ApresLeGeste,
     #[serde(flatten)]
     ecran: EcranDeLImport,
 }
@@ -1345,7 +1348,7 @@ impl CompteRenduDeLImport {
         ecran.tableaux = tableaux_du_tri(&lu.tri, &mots, &mut encarts)?;
         encarts.extend(std::mem::take(&mut ecran.encarts));
         ecran.encarts = encarts;
-        Ok(CompteRenduDeLImport { lu, entreprise, salaries, spectacles, ecran })
+        Ok(CompteRenduDeLImport { lu, entreprise, salaries, spectacles, apres: ApresLeGeste::PoserLEcran, ecran })
     }
 }
 

@@ -362,6 +362,12 @@ impl<K> CaseDeLaFiche<K> {
         CaseDeLaFiche { largeur: Largeur::Pleine, ..CaseDeLaFiche::de_la_boite(cle, libelle, forme, "", valeur) }
     }
 
+    /// UNE COCHE QU'UN ECRAN REND HORS D'UNE FICHE (un metier propose ou non) : sa cle, son libelle, ce qu'elle dit au
+    /// survol (`aide`, vide : rien) et si elle est cochee ; de base, sur sa demi-largeur, sans bloc.
+    pub(crate) fn coche(cle: K, libelle: String, aide: String, cochee: bool) -> CaseDeLaFiche<K> {
+        CaseDeLaFiche { libelle, aide, ..CaseDeLaFiche::de_la_boite(cle, crate::catalogue::Affiche::new(""), Forme::OuiNon, "", ValeurDeCase::de(&cochee)) }
+    }
+
     /// La meme case, offrant `choix` (une case qui se choisit).
     pub(crate) fn offrant(self, choix: Vec<Choix>) -> CaseDeLaFiche<K> {
         CaseDeLaFiche { choix: Some(ChoixDeLaCase::Liste(choix)), ..self }

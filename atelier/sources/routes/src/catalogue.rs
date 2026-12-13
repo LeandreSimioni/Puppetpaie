@@ -188,7 +188,7 @@ routes! {
         PoserIdentite = "poser-identite",
         RetirerIdentite = "retirer-identite",
         MetiersCatalogue = "metiers-catalogue",
-        MetierRetenu = "metier-retenu",
+        MetiersRetenus = "metiers-retenus",
         MetierCree = "metier-cree",
         MetierModifie = "metier-modifie",
         Rubriques = "rubriques",
