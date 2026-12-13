@@ -92,7 +92,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Après un dépôt réel, relever les retours et dire s'il est passé ou refusé.",
         charge: &ChargeSuivre::CHARGE,
         exemple: r#"{"quoi":"dpae"}"#,
-        rend: "fini, passe, refuse, a_dire (ce que le relevé a à dire : incidents, a_faire), phrase et couleur",
+        rend: "fini, passe, refuse, a_dire (ce que le relevé a à dire : incidents, a_faire), phrase et couleur ; pas tranché, dans les dix minutes du dépôt : apres (attendre), la relire dans relire_ms",
         refus: &[MANQUE],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
@@ -104,7 +104,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Dire où en est le test de la DSN ou de la DPAE ; chercher son compte rendu.",
         charge: &Designation::CHARGE,
         exemple: DPAE_DE_L_EXEMPLE,
-        rend: "etat (testee : le réel peut partir ; en_test ; test_refuse, et son motif ; ecrite), titre et phrase de l'encart, conforme, a_dire (ce que le relevé a à dire : incidents, a_faire)",
+        rend: "etat (testee : le réel peut partir ; en_test ; test_refuse, et son motif ; ecrite), titre et phrase de l'encart, conforme, a_dire (ce que le relevé a à dire : incidents, a_faire) ; en test, dans les cinq minutes du test : apres (attendre), la relire dans relire_ms",
         refus: &[ILLISIBLE_FICHIER, MANQUE, OPERATION],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
@@ -350,7 +350,7 @@ pub(crate) struct Deposee {
 }
 
 /// La reponse de `suivre-depot` : le depot tranche ou non, passe ou refuse, ce que le releve a a dire, la phrase et sa
-/// couleur.
+/// couleur, et s'il faut le suivre encore (`attente`).
 #[derive(Debug, Serialize)]
 pub(crate) struct Suivi {
     pub(crate) fini: bool,
@@ -359,14 +359,55 @@ pub(crate) struct Suivi {
     a_dire: ADire,
     phrase: Phrase,
     couleur: &'static str,
+    #[serde(flatten)]
+    attente: AttenteDuRetour,
 }
 
-/// La reponse de `bilan-repetition` : ou en est le test (`etats::Repetition`), et ce que son releve a a dire.
+/// La reponse de `bilan-repetition` : ou en est le test (`etats::Repetition`), ce que son releve a a dire, et s'il faut
+/// relire encore son compte rendu (`attente`).
 #[derive(Debug, Serialize)]
 pub(crate) struct BilanDuTest {
     #[serde(flatten)]
     repetition: Repetition,
     a_dire: ADire,
+    #[serde(flatten)]
+    attente: AttenteDuRetour,
+}
+
+/// CE QU'ON ATTEND D'UN DEPOT QUI N'EST PAS TRANCHE : la route se relit (`apres` : attendre) dans `relire_ms`, tant que
+/// le depot (`depuis`, sa ligne du journal) a moins que le delai de son suivi (`SuiviDuRetour`) ; passe ce delai, elle
+/// ne le dit plus (chaque relecture va chercher les retours chez l'organisme : rien ne tourne sans fin) et le releve
+/// ordinaire rangera le retour. Une compagnie fictive se relit plus vite : ses retours sont joues. Rien quand le depot est
+/// tranche, ou quand sa ligne ne dit que son jour.
+#[derive(Debug, Default, Serialize)]
+pub(crate) struct AttenteDuRetour {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    apres: Option<crate::ecran::ApresLeGeste>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    relire_ms: Option<u64>,
+}
+
+/// LE SUIVI D'UN RETOUR : apres un depot reel, son bilan (dix minutes, toutes les quinze secondes) ; apres un test, son
+/// compte rendu (cinq minutes, toutes les dix secondes).
+#[derive(Debug, Clone, Copy)]
+enum SuiviDuRetour {
+    DuDepotReel,
+    DuTest,
+}
+
+impl AttenteDuRetour {
+    fn de(fictive: bool, suivi: SuiviDuRetour, tranche: bool, depuis: Option<socle::paris::InstantOuJour>) -> AttenteDuRetour {
+        let Some(socle::paris::InstantOuJour::Instant(depuis)) = depuis.filter(|_| !tranche) else { return AttenteDuRetour::default() };
+        let (delai_s, relire_ms, relire_fictive_ms) = match suivi {
+            SuiviDuRetour::DuDepotReel => (600, 15_000, 4_000),
+            SuiviDuRetour::DuTest => (300, 10_000, 3_000),
+        };
+        let maintenant = socle::temps::secondes();
+        if maintenant.depuis(depuis).is_some_and(|d| d.as_secs() >= delai_s) {
+            return AttenteDuRetour::default();
+        }
+        AttenteDuRetour { apres: Some(crate::ecran::ApresLeGeste::Attendre), relire_ms: Some(if fictive { relire_fictive_ms } else { relire_ms }) }
+    }
 }
 
 /// Une route de ce module.
@@ -1024,6 +1065,8 @@ fn juger(ctx: &Contexte, c: ChargeSuivre, a_dire: ADire) -> R<Suivi> {
     // La ligne du journal du depot que le flux nomme ; sans flux, aucune.
     let du_flux = |q: documents::Acte| flux.as_ref().and_then(|f| lignes.iter().rev().find(|l| l.acte() == q && l.flux() == Some(f)));
     let (passe, refuse, parti);
+    // L'instant du depot suivi : sa ligne du journal.
+    let depuis;
     // UN ENVOI QUI N'EST PAS LA MENSUELLE (un signalement : arret, fin de contrat, demande de taux) se juge sur sa propre
     // ligne et se nomme par sa nature ; la mensuelle, sur l'etat de la DSN du mois.
     let signalement = if dpae { None } else { du_flux(Quoi::Dsn.acte()).filter(|l| l.signalement()).and_then(|l| l.nature_dsn().map(|n| (l, n))) };
@@ -1031,10 +1074,12 @@ fn juger(ctx: &Contexte, c: ChargeSuivre, a_dire: ADire) -> R<Suivi> {
         refuse = !ligne.accepte() || etats::refuse_par_un_retour(ligne);
         passe = !refuse && etats::bilan_conforme(ligne);
         parti = true;
+        depuis = Some(ligne.quand());
     } else if dpae {
         let etat = etats::etat_des_embauches(&lignes);
         let ligne = du_flux(Quoi::Dpae.acte());
         parti = ligne.is_some();
+        depuis = ligne.map(Ligne::quand);
         // Une embauche que l'etat ne connait pas (une ligne non acceptee) n'est ni passee ni refusee.
         let embauches: Vec<Option<&etats::EtatEmbauche>> = ligne
             .and_then(Ligne::dpae)
@@ -1045,6 +1090,7 @@ fn juger(ctx: &Contexte, c: ChargeSuivre, a_dire: ADire) -> R<Suivi> {
         refuse = embauches.iter().any(|x| x.is_some_and(|x| x.refusee));
     } else {
         let ligne = du_flux(Quoi::Dsn.acte());
+        depuis = ligne.map(Ligne::quand);
         let nic = ligne.and_then(Ligne::etablissement);
         // Sans son mois, rien ne dit ou en est la DSN : elle attend.
         let e = mois.map(|m| compagnie::etat_dsn::du_mois(ctx, m, nic)).transpose()?;
@@ -1074,7 +1120,9 @@ fn juger(ctx: &Contexte, c: ChargeSuivre, a_dire: ADire) -> R<Suivi> {
     } else {
         (socle::phrase!("{} attend le retour de l'organisme.", nom), socle::ecran::EtatDEcran::EnAttente)
     };
-    Ok(Suivi { fini: passe || refuse || !parti, passe, refuse, a_dire, phrase, couleur: socle::ecran::couleur_de_l_etat(etat) })
+    let fini = passe || refuse || !parti;
+    let attente = AttenteDuRetour::de(compagnie::installation::est_fictive(&ctx.racine)?, SuiviDuRetour::DuDepotReel, fini, depuis);
+    Ok(Suivi { fini, passe, refuse, a_dire, phrase, couleur: socle::ecran::couleur_de_l_etat(etat), attente })
 }
 
 // ------------------------------------------------------------------ bilan-repetition
@@ -1086,7 +1134,7 @@ fn juger(ctx: &Contexte, c: ChargeSuivre, a_dire: ADire) -> R<Suivi> {
 pub(crate) fn bilan_repetition_route(escalier: &crate::guichet::Escalier, charge: &Charge) -> R<Rendu> {
     let d: Designation = charge.lire()?;
     let relu = |ctx: &Contexte| -> R<Repetition> { bilan_du_fichier(ctx, d.quoi, &fichier_du_test(ctx, &d)?) };
-    let (mut repetition, a_dire) = escalier.par_la_boite(
+    let (mut repetition, a_dire, fictive) = escalier.par_la_boite(
         |ctx| {
             let repetition = relu(ctx)?;
             let boite = match repetition.etat {
@@ -1095,16 +1143,22 @@ pub(crate) fn bilan_repetition_route(escalier: &crate::guichet::Escalier, charge
             };
             Ok((repetition, boite))
         },
-        |ctx, repetition, range| match repetition.etat {
-            etats::EtatDuTest::EnTest => {
-                let a_dire = a_dire_du_releve(ctx, range, "bilan-repetition");
-                Ok((relu(ctx)?, a_dire))
+        |ctx, repetition, range| {
+            let fictive = compagnie::installation::est_fictive(&ctx.racine)?;
+            match repetition.etat {
+                etats::EtatDuTest::EnTest => {
+                    let a_dire = a_dire_du_releve(ctx, range, "bilan-repetition");
+                    Ok((relu(ctx)?, a_dire, fictive))
+                }
+                _ => Ok((repetition, ADire::default(), fictive)),
             }
-            _ => Ok((repetition, ADire::default())),
         },
     )?;
     pastilles_du_test(&mut repetition);
-    en_json(BilanDuTest { repetition, a_dire })
+    let en_test = repetition.etat == etats::EtatDuTest::EnTest;
+    let depuis = repetition.conforme.as_ref().map(Ligne::quand);
+    let attente = AttenteDuRetour::de(fictive, SuiviDuRetour::DuTest, !en_test, depuis);
+    en_json(BilanDuTest { repetition, a_dire, attente })
 }
 
 // ------------------------------------------------------------------ les chemins

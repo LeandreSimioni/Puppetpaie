@@ -163,74 +163,22 @@ impl EtatCase {
 #[derive(Debug, Clone, Serialize)]
 pub(crate) struct Action {
     route: Route,
-    charge: ChargeDeLAction,
+    charge: ChargeDuGeste,
     puis: Option<Route>,
     libelle: String,
     rang: RangDuGeste,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     tester: bool,
-    /// La vue qu'il ouvre, quand sa route en a deux (`VueDuGeste`) ; aucune pour une route qui n'en a qu'une.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    vue: Option<VueDuGeste>,
 }
 
-/// LA VUE QU'OUVRE UN GESTE DONT LA ROUTE EN A DEUX : l'apercu du depot (`depot-apercu`) se montre pour choisir les
-/// embauches dont la DPAE s'ecrit, ou pour deposer ce qu'il designe ; celui des contrats (`signature-apercu`), la boite
-/// des contrats du mois. Chacune nomme sa route.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "kebab-case")]
-pub(crate) enum VueDuGeste {
-    EmbauchesAChoisir,
-    Depot,
-    ContratsAEnvoyer,
-}
-
-impl VueDuGeste {
-    /// La route dont elle est une vue.
-    fn route(self) -> Route {
-        match self {
-            VueDuGeste::EmbauchesAChoisir | VueDuGeste::Depot => Route::DepotApercu,
-            VueDuGeste::ContratsAEnvoyer => Route::SignatureApercu,
-        }
-    }
-}
-
-/// LA CHARGE D'UNE ACTION : celle d'une route qui n'a qu'une vue, ou celle d'une route a deux vues, que seul `vers` donne.
-#[derive(Debug, Clone, Serialize)]
-#[serde(untagged)]
-enum ChargeDeLAction {
-    Route(ChargeDuGeste),
-    Vue(ChargeDUneVue),
-}
-
-/// LA CHARGE D'UNE ROUTE A DEUX VUES (`VueDuGeste`) : l'apercu du depot, celui des contrats. Elle n'entre dans une
-/// `Action` que par `vers`, qui dit la vue ; `action` ne la prend pas.
-#[derive(Debug, Clone, Serialize)]
-#[serde(untagged)]
-pub(crate) enum ChargeDUneVue {
-    Signature(crate::contrats::ChargeApercuSignature),
-    Depot(Designation),
-}
-
-impl From<crate::contrats::ChargeApercuSignature> for ChargeDUneVue {
-    fn from(c: crate::contrats::ChargeApercuSignature) -> ChargeDUneVue {
-        ChargeDUneVue::Signature(c)
-    }
-}
-
-impl From<Designation> for ChargeDUneVue {
-    fn from(c: Designation) -> ChargeDUneVue {
-        ChargeDUneVue::Depot(c)
-    }
-}
-
-/// LA CHARGE D'UN GESTE : celle de la route qu'il ouvre, en sa forme, telle que la route la lit ; celle d'une route a deux
-/// vues n'en est pas (`ChargeDUneVue`).
+/// LA CHARGE D'UN GESTE : celle de la route qu'il ouvre, en sa forme, telle que la route la lit.
 #[derive(Debug, Clone, Serialize)]
 #[serde(untagged)]
 pub(crate) enum ChargeDuGeste {
     Mois(ChargeMois),
     EtatParEngagement(ChargeEtatParEngagement),
+    Depot(Designation),
+    Signature(crate::contrats::ChargeApercuSignature),
     Recu(crate::contrats::ChargeRecu),
     Avenant(crate::contrats::ChargeAvenant),
     Pieces(crate::contrats::ChargePieces),
@@ -281,6 +229,8 @@ macro_rules! charge_du_geste {
 charge_du_geste! {
     ChargeMois => Mois,
     ChargeEtatParEngagement => EtatParEngagement,
+    Designation => Depot,
+    crate::contrats::ChargeApercuSignature => Signature,
     crate::contrats::ChargeRecu => Recu,
     crate::contrats::ChargeAvenant => Avenant,
     crate::contrats::ChargePieces => Pieces,
@@ -304,10 +254,9 @@ charge_du_geste! {
     crate::engagement::ChargeRetirer => Retirer,
 }
 
-/// L'`Action` de `route` sur `charge`, la charge de la route en sa forme. Une route a deux vues n'a pas sa charge ici
-/// (`ChargeDUneVue`) : son action se fait par `vers`.
+/// L'`Action` de `route` sur `charge`, la charge de la route en sa forme.
 pub(crate) fn action(route: Route, charge: impl Into<ChargeDuGeste>, puis: Option<Route>, libelle: String) -> Action {
-    Action { route, charge: ChargeDeLAction::Route(charge.into()), puis, libelle, rang: RangDuGeste::Second, tester: false, vue: None }
+    Action { route, charge: charge.into(), puis, libelle, rang: RangDuGeste::Second, tester: false }
 }
 
 impl Action {
@@ -328,10 +277,6 @@ impl Action {
     }
 }
 
-/// L'`Action` qui ouvre la vue `vue` de sa route, sur `charge`.
-pub(crate) fn vers(vue: VueDuGeste, charge: impl Into<ChargeDUneVue>, puis: Option<Route>, libelle: String) -> Action {
-    Action { route: vue.route(), charge: ChargeDeLAction::Vue(charge.into()), puis, libelle, rang: RangDuGeste::Second, tester: false, vue: Some(vue) }
-}
 
 /// Le compte d'une case : un nombre, ou ce qui est revenu sur ce qui est parti.
 #[derive(Debug, Clone, Serialize)]
@@ -581,7 +526,7 @@ fn echeance_dsn(limite: Moment, source: &str) -> Echeance {
 /// (`contrats::signature_posee`) ; sans elle, rien ne part se faire signer, et le libelle dit ce qui est a faire.
 fn faire_signer(mois: Mois, salaries: Option<Vec<IdSalarie>>, signee: bool) -> Action {
     let libelle = if signee { "Demander la signature…" } else { SIGNATURE_A_POSER };
-    vers(VueDuGeste::ContratsAEnvoyer, crate::contrats::ChargeApercuSignature { mois, salaries }, Some(Route::DemanderSignature), libelle.into())
+    action(Route::SignatureApercu, crate::contrats::ChargeApercuSignature { mois, salaries }, Some(Route::DemanderSignature), libelle.into())
 }
 
 /// Le geste qui fait signer, sans signature de l'employeur posee : ce qui est a faire d'abord ; sa boite dit ou la poser
@@ -591,7 +536,7 @@ const SIGNATURE_A_POSER: &str = "Signature de l'employeur à poser…";
 /// LES GESTES QUI REFONT UN ENVOI PARTI EN FOND QUI N'EST PAS ALLE AU BOUT (`envois_en_fond::EnvoiQuiPart`) : la boite d'ou
 /// il est parti, rouverte ; ce qui n'est pas parti y est encore a faire partir.
 pub(crate) fn refaire_la_signature(mois: Mois) -> Action {
-    vers(VueDuGeste::ContratsAEnvoyer, crate::contrats::ChargeApercuSignature { mois, salaries: None }, Some(Route::DemanderSignature), REFAIRE_L_ENVOI.into())
+    action(Route::SignatureApercu, crate::contrats::ChargeApercuSignature { mois, salaries: None }, Some(Route::DemanderSignature), REFAIRE_L_ENVOI.into())
 }
 
 /// Les documents du mois, rouverts pour un envoi qui n'est pas alle au bout.
@@ -601,14 +546,14 @@ pub(crate) fn refaire_les_documents(mois: Mois) -> Action {
 
 /// Le depot designe, rouvert pour un depot qui n'est pas alle au bout.
 pub(crate) fn refaire_le_depot(d: Designation) -> Action {
-    vers(VueDuGeste::Depot, d, Some(Route::Deposer), "Refaire le dépôt…".into())
+    action(Route::DepotApercu, d, Some(Route::Deposer), "Refaire le dépôt…".into())
 }
 
 const REFAIRE_L_ENVOI: &str = "Refaire l'envoi…";
 
 /// La boite des contrats du mois, vue depuis une case qui n'a rien a faire partir : ce qui est parti, recu ou a relancer.
 fn contrats_du_mois(mois: Mois, libelle: &str) -> Action {
-    vers(VueDuGeste::ContratsAEnvoyer, crate::contrats::ChargeApercuSignature { mois, salaries: None }, Some(Route::ContratRecu), libelle.into())
+    action(Route::SignatureApercu, crate::contrats::ChargeApercuSignature { mois, salaries: None }, Some(Route::ContratRecu), libelle.into())
 }
 
 /// Les documents du mois : l'apercu, puis l'envoi.
@@ -621,14 +566,21 @@ fn historique(mois: Mois) -> Action {
     action(Route::HistoriqueMois, ChargeMois { mois }, None, "Voir le bilan…".into())
 }
 
-/// Les DPAE du mois a ecrire : l'apercu du depot (qui les ecrit), puis le depot.
+/// LA BOITE DES DPAE DU MOIS (`etat-par-engagement`) : les embauches, chacune ce qui en est parti ou si elle se coche,
+/// et le geste qui ecrit la DPAE des cochees (`dpae_envoyer`), que le depot suit. La meme pour qui la clique et pour qui
+/// lit la route : aucune DPAE ne s'ecrit sans qu'on ait choisi ses embauches.
+pub(crate) fn les_dpae(mois: Mois, libelle: &str) -> Action {
+    action(Route::EtatParEngagement, ChargeEtatParEngagement { mois, detail: None }, Some(Route::Deposer), libelle.into())
+}
+
+/// Les DPAE du mois a ecrire : leur boite, ou l'on choisit les embauches.
 fn declarer_embauches(mois: Mois) -> Action {
-    vers(VueDuGeste::EmbauchesAChoisir, Designation::du_mois(Quoi::Dpae, mois), Some(Route::Deposer), "Envoyer les DPAE…".into())
+    les_dpae(mois, "Envoyer les DPAE…")
 }
 
 /// La boite des DPAE du mois, vue depuis une case qui n'a rien a declarer : ce qui est parti, et ce qui en est revenu.
 fn voir_les_dpae(mois: Mois) -> Action {
-    vers(VueDuGeste::EmbauchesAChoisir, Designation::du_mois(Quoi::Dpae, mois), Some(Route::Deposer), "Voir les DPAE…".into())
+    les_dpae(mois, "Voir les DPAE…")
 }
 
 /// Ce qui est parti pour la DSN du mois, et ce qui en est revenu.
@@ -641,7 +593,7 @@ fn voir_les_dsn(mois: Mois) -> Action {
 pub(crate) fn deposer_dsn(mois: Mois, nic: Option<&Nic>, libelle: String) -> Action {
     let mut charge = Designation::du_mois(Quoi::Dsn, mois);
     charge.etablissement = nic.cloned();
-    Action { tester: true, ..vers(VueDuGeste::Depot, charge, Some(Route::Deposer), libelle) }
+    Action { tester: true, ..action(Route::DepotApercu, charge, Some(Route::Deposer), libelle) }
 }
 
 /// Le geste d'un carre Contrat en attente : noter revenu signe (`recu`) le contrat de l'engagement `p`, ou l'avenant
@@ -2547,7 +2499,7 @@ impl<'a> Moteur<'a> {
             charge.engagements = Some(a.embauches.into_iter().map(designee).collect::<R<Vec<_>>>()?);
         }
         let nom = if quoi == DSN { "la DSN" } else { "la DPAE" };
-        let deposer = |libelle: String| vers(VueDuGeste::Depot, charge.clone(), Some(Route::Deposer), libelle);
+        let deposer = |libelle: String| action(Route::DepotApercu, charge.clone(), Some(Route::Deposer), libelle);
         let action = match etape {
             // Le fichier ecrit ne declare plus la paie : la DSN se refait depuis les engagements valides, et repasse par
             // le test.
@@ -3558,7 +3510,7 @@ impl LesDeuxEtats {
         let dpae_envoyer = engagements.iter().any(|l| l.dpae_choix.cochable).then(|| {
             let mut charge = Designation::du_mois(Quoi::Dpae, self.mois);
             charge.engagements = Some(Vec::new());
-            Action { tester: true, ..vers(VueDuGeste::Depot, charge, Some(Route::Deposer), "Envoyer le test".into()) }
+            Action { tester: true, ..action(Route::DepotApercu, charge, Some(Route::Deposer), "Envoyer le test".into()) }
         });
         // Toutes parties et aucune a cocher d'avance : c'est ce qu'il y a a dire.
         let note = if !engagements.is_empty() && engagements.iter().all(|l| l.dpae_choix.parti.is_some() && !l.dpae_choix.cochee) {

@@ -19,15 +19,8 @@
    seul : un garde-fou posé dans un front se contourne par l'autre.
 */
 
-/** LES VUES D'UNE ROUTE QUI EN A DEUX : la boîte de chacune, que l'action nomme (`vue`, `etapes::VueDuGeste`). */
-const VUES_DU_GESTE = {
-  "embauches-a-choisir": (action) => boiteDpae(action.charge.mois),
-  "depot": (action) => boiteDepot(action.charge, { testerDabord: !!action.tester }),
-  "contrats-a-envoyer": (action) => boiteSignature(action.charge),
-};
-
 /** Le geste d'un groupe ou d'un carré : la boîte de la route que le moteur nomme (`route`, avec sa `charge` ; `puis` :
- *  l'acte qui suit), ou de la vue qu'il nomme quand la route en a deux (`vue`). Un dossier à ouvrir porte son `chemin`.
+ *  l'acte qui suit). Un dossier à ouvrir porte son `chemin`.
  *  `sur` : le rappel dont vient le geste (la fin de contrat à compléter : sa `fin`). */
 function ouvrirGeste(action, mois, sur) {
   if (!action) return;
@@ -35,9 +28,9 @@ function ouvrirGeste(action, mois, sur) {
   const c = action.charge;
   const m = c.mois || mois;
   switch (action.route) {
-    case "depot-apercu":
-    case "signature-apercu":
-      return VUES_DU_GESTE[action.vue](action);
+    case "etat-par-engagement": return boiteDpae(m);
+    case "depot-apercu": return boiteDepot(c, { testerDabord: !!action.tester });
+    case "signature-apercu": return boiteSignature(c);
     case "envoi-apercu": return boiteEnvoi(m);
     case "dsn-partie": return boiteDsnPartie(action);
     case "historique-mois": return ouvrirMoisHistorique(m);
@@ -323,13 +316,10 @@ async function boiteDepot(charge, { testerDabord = false } = {}) {
     await rafraichirActions();
     suivreDepot(quoi, r.flux, r.mois);
   };
-  // LE COMPTE RENDU DU TEST, ATTENDU DANS LA BOÎTE. Toutes les dix secondes,
-  // cinq minutes au plus : il arrive le plus souvent dans la minute. Arrivé,
-  // la boîte relit les dépôts que la route ouvre (conforme : le réel ; refusé :
-  // toujours le test). Passé cinq minutes, on cesse de demander (chaque tour
-  // relève les retours chez l'organisme : rien ne doit tourner sans fin) ; le
-  // relevé ordinaire rangera le compte rendu, et l'étape du mois ouvrira alors
-  // le réel.
+  // LE COMPTE RENDU DU TEST, ATTENDU DANS LA BOÎTE, tant que la route le dit (`apres` : attendre, relu dans
+  // `relire_ms`) : elle cesse de le dire quand le délai de son suivi est passé (chaque relecture relève les retours chez
+  // l'organisme : rien ne tourne sans fin), et le relevé ordinaire rangera le compte rendu. Arrivé, la boîte relit les
+  // dépôts que la route ouvre (conforme : le réel ; refusé : toujours le test).
   // La boîte peut se fermer pendant l'attente : l'écoute continue, et le dit
   // en bas de page quand le compte rendu arrive (« après un test aussi »).
   // `el` est CETTE boîte : une autre ouverte entre-temps n'est pas touchée.
@@ -341,13 +331,13 @@ async function boiteDepot(charge, { testerDabord = false } = {}) {
     // réel ou le ferme ; l'accusé d'enregistrement dit « envoi reçu », pas
     // « conforme » (le moteur refuse le réel sans lui, DSN comme DPAE).
     suiviRepris("bilan-repetition");
-    for (let tour = 0; tour < 30; tour++) {
-      let r = null;
+    for (;;) {
+      let r;
       try {
         r = await api("bilan-repetition", charge);
         suiviRepris("bilan-repetition");
-      } catch (e) { direLeRefusDuSuivi("bilan-repetition", e); }
-      if (r && (r.etat === "testee" || r.etat === "test_refuse")) {
+      } catch (e) { direLeRefusDuSuivi("bilan-repetition", e); return; }
+      if (r.etat === "testee" || r.etat === "test_refuse") {
         ecrire(encartRepetition(r));
         if (!ici()) dire(`${r.titre} · ${r.phrase}`, r.couleur);
         else {
@@ -356,8 +346,9 @@ async function boiteDepot(charge, { testerDabord = false } = {}) {
         rafraichirActions();
         return;
       }
-      if (r) ecrire(encartRepetition(r) + phrasesDuReleve(r.a_dire).map((p) => `<p class="discret">${echapper(p)}</p>`).join(""));
-      await new Promise((ok) => setTimeout(ok, enFictive() ? 3000 : 10000));
+      ecrire(encartRepetition(r) + phrasesDuReleve(r.a_dire).map((p) => `<p class="discret">${echapper(p)}</p>`).join(""));
+      if (r.apres !== "attendre") return;
+      await new Promise((ok) => setTimeout(ok, r.relire_ms));
     }
   };
 
@@ -388,19 +379,17 @@ function boiteRenvoiDsn(phrase, renvoyer) {
   document.getElementById("d-renvoyer").onclick = () => { fermerBoite(); renvoyer(); };
 }
 
-/** L'ÉCOUTE DES RETOURS, JUSTE APRÈS UN DÉPÔT RÉEL. Toutes les quinze secondes,
- *  dix minutes au plus, sans attendre la veille de vingt minutes ; l'écran
- *  se repeint dès que le dépôt est tranché. */
+/** L'ÉCOUTE DES RETOURS, JUSTE APRÈS UN DÉPÔT RÉEL, sans attendre la veille : tant que la route le dit (`apres` :
+ *  attendre, relue dans `relire_ms`) ; l'écran se repeint dès que le dépôt est tranché. */
 async function suivreDepot(quoi, flux, mois) {
   if (!flux) return;
   suiviRepris("suivre-depot");
-  for (let tour = 0; tour < 40; tour++) {
-    await new Promise((ok) => setTimeout(ok, enFictive() ? 4000 : 15000));
-    let r = null;
+  for (;;) {
+    let r;
     try {
       r = await api("suivre-depot", { quoi, flux, mois });
       suiviRepris("suivre-depot");
-    } catch (e) { direLeRefusDuSuivi("suivre-depot", e); continue; }
+    } catch (e) { direLeRefusDuSuivi("suivre-depot", e); return; }
     const phrases = phrasesDuReleve(r.a_dire);
     if (r.fini) {
       dire([r.phrase, ...phrases].join(" "), r.couleur);
@@ -408,6 +397,8 @@ async function suivreDepot(quoi, flux, mois) {
       return;
     }
     if (phrases.length) dire(phrases.join(" "), "orange");
+    if (r.apres !== "attendre") return;
+    await new Promise((ok) => setTimeout(ok, r.relire_ms));
   }
 }
 

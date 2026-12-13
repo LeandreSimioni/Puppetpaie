@@ -837,7 +837,7 @@ pub(crate) struct ReponseSignalement {
 /// la reponse rend en `suite`. Ecrire un fichier n'engage rien ; le deposer engage tout : deux gestes.
 /// Le fichier est relatif a la compagnie : le depot le trouve par la porte des sorties du mois (`depots::resoudre`).
 fn le_depot(fichier: &socle::fichiers::CheminRelatif) -> crate::etapes::Action {
-    crate::etapes::vers(crate::etapes::VueDuGeste::Depot, crate::depots::Designation::du_fichier(std::path::PathBuf::from(fichier.texte())), Some(Route::Deposer), "Déposer".into())
+    crate::etapes::action(Route::DepotApercu, crate::depots::Designation::du_fichier(std::path::PathBuf::from(fichier.texte())), Some(Route::Deposer), "Déposer".into())
 }
 
 /// `fin-contrat-signaler` : le fichier ecrit, et son depot (`suite`).

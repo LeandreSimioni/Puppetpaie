@@ -27,8 +27,8 @@ pub(crate) enum ApresLeGeste {
     /// La compagnie ouverte s'est fermee le temps du geste et revient changee (« Prendre la main » a recupere le Drive) :
     /// la page la relit entiere.
     Rouvrir,
-    /// Le geste n'a pas fini (une fictive qui se telecharge) : il se refait, avec la meme charge, dans le delai que la
-    /// reponse dit (`relire_ms`) ; ce qui suit l'avancement le montre.
+    /// Le geste n'a pas fini (une fictive qui se telecharge, un depot dont le retour est attendu) : il se refait, avec la
+    /// meme charge, dans le delai que la reponse dit (`relire_ms`) ; ce qui suit l'avancement le montre.
     Attendre,
     /// L'ecran ou le geste s'est fait reste tel qu'il est (l'apercu d'un modele de contrat : le fichier ecrit se propose).
     Garder,

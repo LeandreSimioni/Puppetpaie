@@ -726,6 +726,7 @@ un libellé, chacun sa forme.
 | geste de l'écran du Drive d'une compagnie (la charge de sa route : supprimer un dossier, prendre la main) | `GesteDuDrive` | `routes/src/drive.rs` |
 | provenance du coffre d'une compagnie restaurée (descendu du Drive, ou déjà là : seul le premier se met de côté) | `compagnie::restauration::OrigineDuCoffre` | `compagnie/src/restauration.rs` |
 | ce que la page fait de la réponse d'un geste (poser l'écran rendu, relire, ouvrir la compagnie, la relire entière quand elle revient changée, garder l'écran tel qu'il est et proposer le fichier écrit) | `ApresLeGeste` | `routes/src/ecran.rs` |
+| ce qu'on attend d'un dépôt pas encore tranché (relire sa route dans un délai, tant que son suivi n'a pas passé le sien depuis le dépôt : le bilan d'un dépôt réel, le compte rendu d'un test) | `routes::depots::AttenteDuRetour`, `routes::depots::SuiviDuRetour` | `routes/src/depots.rs` |
 | déplacement du logiciel demandé, qui attend de partir (le dossier où il va ; posé en ligne de commande, il part au lancement suivant, et s'annule) | `compagnie::deplacement::Demande` | `compagnie/src/deplacement.rs` |
 | ce que la vérification d'un déplacement conclut (déjà là, ou possible vers ce dossier) | `compagnie::deplacement::Verdict` | `compagnie/src/deplacement.rs` |
 | déplacement du logiciel en cours (d'où, où, l'étape écrite avant d'être faite ; tant qu'il est là, rien ne s'ouvre dans ces deux dossiers ; sa reprise regarde les dossiers, pas seulement l'étape) | `compagnie::deplacement::DeplacementEnCours` | `compagnie/src/deplacement.rs` |
@@ -1703,7 +1704,6 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | ce que la DSN sait d'un contrat (infra DSN mensuelle, ou déjà déclaré) | `droit::natures::ConnuDeLaDsn` | `droit/src/natures.rs` |
 | une fin de la liste des fins à signaler : lue, ou sur une carte à corriger | `routes::imprevus::FinASignaler` (`FinLue`, `FinACorriger`) | `routes/src/imprevus.rs` |
 | début d'un contrat au mois d'une étape | `routes::etapes::DebutDansLeMois` | `routes/src/etapes.rs` |
-| vue qu'ouvre le geste d'un clic quand sa route en a deux (l'aperçu du dépôt : choisir les embauches de la DPAE, ou déposer ; celui des contrats : ceux à envoyer, ou ceux qui attendent leur signature), que l'action nomme (`vue`) et dont la page ouvre la boîte sans rien décider ; la charge d'une telle route n'entre dans une action que par `vers`, qui dit la vue (`ChargeDUneVue`) | `routes::etapes::VueDuGeste`, `routes::etapes::ChargeDUneVue` | `routes/src/etapes.rs` |
 | case | `NomDeCase`, `CaseDePiece`, toutes deux `CaseDeFiche` | `droit/src/fiche.rs` |
 | mémoire d'une fiche datée (ce que le moteur garde d'une fiche pour lui seul, ni case ni note : la section `memoires` de `fiche!` ; le matricule donné d'office, `matricule_d_office`) | un champ facultatif de la fiche datée d'un salarié (celle que range `Salaries`), du type de ce qu'il garde | `droit/src/fiche.rs` |
 | rubrique | `droit::catalogue::Rubrique` | `droit/src/catalogue.rs` |
