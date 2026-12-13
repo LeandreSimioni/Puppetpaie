@@ -133,7 +133,7 @@ fn un_engagement_dont_un_envoi_est_parti_ne_se_supprime_pas() {
     let avant = ecrits();
     let charge = json!({"mois": "2026-11", "engagement": outils::identite_a(&racine, novembre(), 0), "confirme": false});
     let r = outils::route(&racine, "retirer-engagement", charge, "2026-12-16");
-    assert!(outils::reussi(&r)["avertissement"]["phrase"].is_string(), "{}", r);
+    assert!(outils::reussi(&r)["avertissement"]["encarts"][0]["phrase"].is_string(), "{}", r);
     assert!(ecrits() == avant, "l'avertissement a ecrit l'engagement");
     // Sa DPAE, partie en reel, ne repart pas : redeposee en reel, elle se refuse avant le mot de passe, et l'apercu
     // n'offre pas le reel (ticket #905 : un agent l'a redeposee, et l'Urssaf l'a recue deux fois).
@@ -252,7 +252,7 @@ fn un_engagement_ajoute_a_un_mois_declare_a_un_seul_bulletin() {
     assert_eq!((&r["change"], r.get("avertissement")), (&json!(false), None), "{}", r);
     assert!(ecrits() == avant, "une modification sans changement a ecrit");
     let r = outils::reussi(&modifier(lignes(2, &["2026-11-27", "2026-11-28"]), false)).clone();
-    let consequences: Vec<Value> = r["avertissement"]["engagements"].as_array().into_iter().flatten().flat_map(|e| e["consequences"].as_array().cloned().unwrap_or_default()).collect();
+    let consequences: Vec<Value> = r["avertissement"]["encarts"].as_array().into_iter().flatten().map(|e| e["phrase"].clone()).collect();
     assert!(consequences.iter().any(|p| p.as_str().is_some_and(|p| p.contains("bulletin rectificatif"))), "{}", r);
     assert!(ecrits()[1] == avant[1], "une modification non confirmee a ecrit la paie");
     assert_eq!(paie_du_second()["bulletin"], json!("2/2026"), "une modification non confirmee a change l'engagement valide");

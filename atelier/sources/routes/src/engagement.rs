@@ -33,8 +33,10 @@ const OPERATION: RefusDit = RefusDit {
     corriger: "ce que la phrase dit : un mois importé ou clos, une carte que l'écran ne montre pas, un contrat au mois déjà engagé (sa carte le modifie), une saisie hors de ses bornes",
 };
 
-/// Ou ces routes se voient a l'ecran (une place par module).
-const ECRAN: Ecran = Ecran::Dessine(Place::Paie);
+/// Ou ces routes se voient a l'ecran : chacune un geste de la carte, que la ligne de son engagement rend
+/// (`GestesDeLaCarte`, route `etat-par-engagement`) ; ce qu'elle fait confirmer, sa reponse le rend
+/// (`ConfirmerLeGeste`).
+const ECRAN: Ecran = Ecran::Geste(Place::Paie);
 
 /// Les routes de ce module, et leurs fiches. Toutes ecrivent.
 pub const ROUTES: &[Fiche] = &[
@@ -55,7 +57,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Écrire le brouillon d'une carte validée à la place de son engagement, revalidé.",
         charge: &CHARGE_MODIFIER,
         exemple: r#"{"mois":"2026-11","engagement":{"salarie":"FULLER","debut":"2026-11-27","rang":0},"confirme":false,"jour":null}"#,
-        rend: "rien n'a changé (aucun brouillon, ou le même que l'écrit) : change faux, le brouillon s'efface ; ce qui est parti le demande : avertissement (à montrer, puis renvoyer avec confirme : son titre, annuler, confirmer, et la case du jour, jour_libelle et jour_propose, quand un terme vaut d'un autre jour), rien n'est écrit ; écrit : change, phrase (un terme vaut à partir du mois de la carte) ; fait ou non, mois et engagement : l'écran qui le montre (celui où ses dates l'ont fait passer) et son identité dans cet écran",
+        rend: "rien n'a changé (aucun brouillon, ou le même que l'écrit) : change faux, le brouillon s'efface ; ce qui est parti le demande : avertissement (la boîte à confirmer : titre, encarts, chaque engagement touché et ce que le changement entraîne, jour quand un terme vaut d'un autre jour : ce qu'il en dit, sa case, libelle, propose et sa cle, non, oui, et la cle à renvoyer vraie, confirme), rien n'est écrit ; écrit : change, phrase (un terme vaut à partir du mois de la carte) ; fait ou non, mois et engagement : l'écran qui le montre (celui où ses dates l'ont fait passer) et son identité dans cet écran",
         refus: &[
             SAISIE_INCOMPLETE,
             OPERATION,
@@ -85,7 +87,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Retirer l'engagement d'une carte, ou le rendre non actif si un envoi est parti.",
         charge: &ChargeRetirer::CHARGE,
         exemple: r#"{"mois":"2026-11","engagement":{"salarie":"FULLER","debut":"2026-11-27","rang":0},"confirme":true}"#,
-        rend: "phrase : retiré, ou non actif et ce que cela rend à faire ; un envoi est parti : avertissement (sa phrase, son titre, garder, confirmer : à montrer, puis renvoyer avec confirme), rien n'est écrit",
+        rend: "phrase : retiré, ou non actif et ce que cela rend à faire ; un envoi est parti : avertissement (la boîte à confirmer : titre, encarts, ce qui est parti, non, oui, et la cle à renvoyer vraie, confirme), rien n'est écrit",
         refus: &[OPERATION, FORME],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
@@ -261,49 +263,21 @@ enum Modification {
     Avertie { avertissement: Avertissement, phrase: Phrase, phrases: Vec<String> },
 }
 
-/// L'avertissement d'une modification : chaque engagement touche, ce que le changement entraine pour lui, et d'ou vaut
-/// un terme change (`jour`, `null` quand il vaut du debut).
-/// La boite qui le montre : son titre, ses deux boutons (`annuler`, `confirmer` : renvoyer avec `confirme`) ; quand un
-/// terme vaut d'un autre jour que le 1er, la case du jour (`jour_libelle`) et ce qu'elle montre d'abord (`jour_propose`,
-/// le jour d'ou il vaut, `jour_dit`).
-#[derive(Debug, Serialize)]
-struct Avertissement {
-    engagements: Vec<Touche>,
-    /// D'ou vaut ce qui change, en une phrase.
-    #[serde(rename = "jour")]
-    jour_dit: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    jour_libelle: Option<&'static str>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    jour_propose: Option<String>,
-    titre: &'static str,
-    annuler: &'static str,
-    confirmer: &'static str,
-}
+/// L'avertissement d'une modification ou d'un retrait : la boite a confirmer (`ConfirmerLeGeste`).
+type Avertissement = crate::ecran::ConfirmerLeGeste;
 
-impl Avertissement {
-    /// L'avertissement de `engagements`, dont un terme change vaut du jour `depuis`, quand il en a un.
-    fn de(engagements: Vec<Touche>, depuis: Option<socle::date::Jour>) -> Avertissement {
-        Avertissement {
-            engagements,
-            jour_dit: depuis.map(|j| vaut_a_partir_du(&j)),
-            jour_libelle: depuis.map(|_| "le"),
-            jour_propose: depuis.map(|j| j.quantieme_ecrit()),
-            titre: "Modifier l'engagement",
-            annuler: "Annuler",
-            confirmer: "Modifier l'engagement",
-        }
+/// L'AVERTISSEMENT D'UNE MODIFICATION : chaque engagement touche (`engagements`), un encart chacun, ce que le changement
+/// entraine pour lui ; quand un terme change vaut d'un autre jour que le 1er (`depuis`), sa case ; « Modifier
+/// l'engagement » renvoie avec `confirme`.
+fn avertir(engagements: Vec<Touche>, depuis: Option<socle::date::Jour>) -> Avertissement {
+    Avertissement {
+        titre: "Modifier l'engagement",
+        encarts: engagements.into_iter().map(|t| crate::Encart::de(socle::ecran::EtatDEcran::AFaire, t.qui, t.consequences.join(" ; "))).collect(),
+        jour: depuis.map(|j| crate::ecran::JourDEffet { dit: vaut_a_partir_du(&j), libelle: "le", propose: j.quantieme_ecrit(), cle: "jour" }),
+        non: "Annuler",
+        oui: "Modifier l'engagement",
+        cle: crate::declaration::cle!(ChargeModifier, confirme),
     }
-}
-
-/// L'AVERTISSEMENT D'UN RETRAIT (`retirer-engagement`, un envoi parti) : ce qui est parti (`phrase`), et la boite qui le
-/// montre : son titre, garder l'engagement (`garder`), ou le rendre non actif (`confirmer` : renvoyer avec `confirme`).
-#[derive(Debug, Serialize)]
-struct AvertissementDuRetrait {
-    phrase: String,
-    titre: &'static str,
-    garder: &'static str,
-    confirmer: &'static str,
 }
 
 /// Un engagement que la modification touche : nomme (`qui`), une ligne par consequence.
@@ -318,7 +292,7 @@ struct Touche {
 struct Retrait {
     phrase: Phrase,
     #[serde(skip_serializing_if = "Option::is_none")]
-    avertissement: Option<AvertissementDuRetrait>,
+    avertissement: Option<Avertissement>,
 }
 
 // ------------------------------------------------------------------ outils
@@ -525,7 +499,7 @@ fn modifier_le_versement(ctx: &Contexte, compagnie: &engagement::variables::Vari
     if !confirme && engagement::etats::versement_declare(ctx, &v.salarie, &v.numero, mois, &departs)? {
         let mut m = crate::etapes::Moteur::nouveau(ctx, compagnie);
         let touche = Touche { qui, consequences: vec![la_dsn_qui_change(&mut m, ctx, mois)?] };
-        let a = Avertissement::de(vec![touche], None);
+        let a = avertir(vec![touche], None);
         let phrases = avertissement_en_phrases(&a);
         return Ok(Modification::Avertie { avertissement: a, phrase: Phrase::fixe("Ce qui est parti le demande : rien n'est écrit sans confirme."), phrases });
     }
@@ -615,7 +589,7 @@ fn modifier_puis_revalider(ctx: &Contexte, compagnie: &engagement::variables::Va
     let lignes = ce_que_le_changement_entraine(ctx, compagnie, &v, &departs)?;
     if !confirme && !lignes.is_empty() {
         let touche = Touche { qui: engagement::etats::qui_de(ctx, v.objet()), consequences: lignes };
-        return Ok(Issue::Avertir(Avertissement::de(vec![touche], depuis)));
+        return Ok(Issue::Avertir(avertir(vec![touche], depuis)));
     }
     Ok(Issue::Ecrite { depuis, ecran, rang: k, fichier: devenu.fichier })
 }
@@ -623,9 +597,9 @@ fn modifier_puis_revalider(ctx: &Contexte, compagnie: &engagement::variables::Va
 /// L'avertissement d'une modification en phrases : ce que le changement entraine pour chaque engagement touche, puis
 /// d'ou vaut un terme change (`jour`).
 fn avertissement_en_phrases(a: &Avertissement) -> Vec<String> {
-    let mut lignes: Vec<String> = a.engagements.iter().flat_map(|e| e.consequences.iter().map(move |c| format!("{} : {}", e.qui, c))).collect();
-    if let Some(j) = &a.jour_dit {
-        lignes.push(format!("{} (jour : un autre jour du mois)", j));
+    let mut lignes: Vec<String> = a.encarts.iter().map(crate::Encart::en_ligne).collect();
+    if let Some(j) = &a.jour {
+        lignes.push(format!("{} (jour : un autre jour du mois)", j.dit));
     }
     lignes
 }
@@ -718,11 +692,13 @@ fn retirer_engagement(ctx: &Contexte, charge: ChargeRetirer) -> R<Retrait> {
             Ok(()) => Ok(Retrait { phrase: Phrase::fixe("Engagement retiré."), avertissement: None }),
             Err(m) if parti => Ok(Retrait {
                 phrase: socle::phrase!("{}", m.phrase),
-                avertissement: Some(AvertissementDuRetrait {
-                    phrase: m.phrase,
+                avertissement: Some(Avertissement {
                     titre: "Retirer cet engagement ?",
-                    garder: "Garder l'engagement",
-                    confirmer: "Le rendre non actif",
+                    encarts: vec![crate::Encart::de(socle::ecran::EtatDEcran::AFaire, "", m.phrase)],
+                    jour: None,
+                    non: "Garder l'engagement",
+                    oui: "Le rendre non actif",
+                    cle: crate::declaration::cle!(ChargeRetirer, confirme),
                 }),
             }),
             Err(m) => Err(m),

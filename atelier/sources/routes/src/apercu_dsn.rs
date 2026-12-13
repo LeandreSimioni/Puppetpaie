@@ -493,7 +493,7 @@ impl ApercuDsn {
                 tableaux.push(TableauRendu::de(r.colonnes.clone(), rangees));
                 rangs.extend(r.absents.iter().map(|a| crate::ecran::RangDeLEcran { pastille: Some(a.pastille.clone()), ..crate::ecran::RangDeLEcran::dit(a.dit.clone(), Vec::new()) }));
             }
-            Some(Recapitulatif::Illisible { titre, erreur }) => encarts.push(crate::Encart::de(EtatDEcran::Attention, *titre, erreur.clone())),
+            Some(Recapitulatif::Illisible { titre, erreur }) => encarts.push(crate::Encart::de(EtatDEcran::AFaire, *titre, erreur.clone())),
             None => {}
         }
         encarts.push(crate::Encart { couleur: self.couleur_ordres, titre: self.ordres_titre.clone(), phrase: self.ordres_erreur.unwrap_or(self.ordres_phrase).to_string() });

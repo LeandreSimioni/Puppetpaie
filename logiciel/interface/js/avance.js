@@ -1949,21 +1949,29 @@ async function lireLesPieces(lire) {
 /** `bouton` : celui du geste, éteint le temps de la réponse quand le geste part sans boîte. `apres` reçoit la réponse.
  *  Un geste dont la route engage (sa fiche : `acte`) est un envoi pour la boîte du mot de passe (`envoi`) ; le bouton de
  *  sa boîte a la forme que lui donne la route (`classeDuGeste`), en bouton principal. */
-/** LA QUESTION D'UN REFUS QUI SE CONFIRME (`confirmer` : titre, non, oui) : sa phrase, et ses deux réponses ; rend vrai
- *  pour « oui ». */
-async function confirmerLeRefus(e, confirmer) {
+/** UN GESTE QUI SE CONFIRME (`ConfirmerLeGeste` : la DSN déjà partie, refusée ; un engagement dont un envoi est parti,
+ *  qu'on retire ou qu'on modifie) : sa boîte, ce qu'elle dit (un refus, `e`, sa phrase d'abord), la case du jour quand
+ *  un terme vaut d'un autre jour, et ses deux réponses. Rend ce qui s'ajoute à la charge du geste pour « oui » (la case
+ *  `cle` vraie, le jour tapé), `null` pour « non ». */
+async function confirmerLeGeste(c, e) {
   const rendre = mettreDeCote();
   const oui = await new Promise((resoudre) => {
     let repondu = false;
     const repondre = (v) => { if (!repondu) { repondu = true; resoudre(v); } };
-    ouvrirBoite(`<h3>${echapper(confirmer.titre)}</h3>
-      <div class="encart attention">${htmlDuRefus(e)}</div>
+    const j = c.jour;
+    ouvrirBoite(`<h3>${echapper(c.titre)}</h3>
+      ${e ? `<div class="encart attention">${htmlDuRefus(e)}</div>` : ""}${encarts(c.encarts || [])}
+      ${j ? `<p>${echapper(j.dit)}</p><label>${echapper(j.libelle)} <input data-jour class="jour-du-mois" type="text" inputmode="numeric" value="${echapper(j.propose)}"></label>` : ""}
       <div class="actions">
-        <button class="secondaire" data-non>${echapper(confirmer.non)}</button>
-        <button class="primaire" data-oui>${echapper(confirmer.oui)}</button>
-      </div>`, () => repondre(false));
-    document.querySelector("#boite [data-non]").onclick = () => { repondre(false); fermerBoite(); };
-    document.querySelector("#boite [data-oui]").onclick = () => { repondre(true); fermerBoite(); };
+        <button class="secondaire" data-non>${echapper(c.non)}</button>
+        <button class="primaire" data-oui>${echapper(c.oui)}</button>
+      </div>`, () => repondre(null));
+    document.querySelector("#boite [data-non]").onclick = () => { repondre(null); fermerBoite(); };
+    document.querySelector("#boite [data-oui]").onclick = () => {
+      const x = document.querySelector("#boite [data-jour]");
+      repondre({ [c.cle]: true, ...(j ? { [j.cle]: x && x.value.trim() ? x.value.trim() : null } : {}) });
+      fermerBoite();
+    };
   });
   if (rendre) rendre();
   return oui;
@@ -2020,8 +2028,8 @@ async function faireLeGeste(g, entete, apres, bouton) {
       const confirmer = (refusDe(e).a_part || {}).confirmer;
       if (confirmer) {
         if (boite) fermerBoite();
-        const oui = await confirmerLeRefus(e, confirmer);
-        if (oui) return faireLeGeste({ ...g, cases: [], phrases: [], charge: { ...charge, [confirmer.cle]: true } }, entete, apres, bouton);
+        const oui = await confirmerLeGeste(confirmer, e);
+        if (oui) return faireLeGeste({ ...g, cases: [], phrases: [], charge: { ...charge, ...oui } }, entete, apres, bouton);
         return false;
       }
       // Un refus que l'écran sait reprendre (`entete.refus` rend vrai) ne se dit pas deux fois.

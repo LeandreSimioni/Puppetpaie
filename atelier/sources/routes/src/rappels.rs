@@ -446,7 +446,7 @@ fn ecran_pour_demarrer(titre: &str, note: &str, manques: &mut [ManqueVu], dsn: O
         encarts.push(crate::Encart::de(EtatDEcran::Information, titre, note));
     }
     if let Some(d) = dsn {
-        encarts.push(crate::Encart::de(EtatDEcran::Attention, "", d.phrase.clone()));
+        encarts.push(crate::Encart::de(EtatDEcran::AFaire, "", d.phrase.clone()));
     }
     let mut cases = Vec::new();
     let mut rangs: Vec<RangPourDemarrer> = Vec::new();
@@ -1052,7 +1052,7 @@ fn ecran_de_l_ouverture(
     messages_illisibles: Option<&str>,
     demarrage: bool,
 ) -> R<EcranDeLOuverture> {
-    let encarts = messages_illisibles.map(|m| crate::Encart::de(socle::ecran::EtatDEcran::Attention, "", m)).into_iter().collect();
+    let encarts = messages_illisibles.map(|m| crate::Encart::de(socle::ecran::EtatDEcran::AFaire, "", m)).into_iter().collect();
     let mut rangs: Vec<RangDEcheance> = messages.iter().map(crate::messages::MessageDit::en_rang).collect();
     for r in rappels {
         let dit = [&r.quand_dit, &r.question, &r.detail].into_iter().filter(|l| !l.is_empty()).cloned().collect();

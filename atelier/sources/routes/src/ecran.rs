@@ -59,14 +59,29 @@ impl Attente {
     }
 }
 
-/// UN REFUS QUI SE CONFIRME (une DSN reelle deja partie pour le mois) : sa boite, son titre, sa phrase (celle du refus),
-/// le choix par defaut (`non`), et celui qui refait le meme geste, la case `cle` de sa charge vraie (`oui`). Il se
-/// porte a part du refus (`confirmer`). En ligne de commande, on rappelle la route avec cette case vraie.
+/// UN GESTE QUI SE CONFIRME (une DSN reelle deja partie pour le mois, refusee ; un engagement dont un envoi est parti,
+/// qu'on retire ou qu'on modifie) : sa boite, son titre, ce qu'elle dit (`encarts` ; un refus, sa phrase), quand un
+/// terme vaut d'un autre jour, la case de ce jour (`jour`), le choix par defaut (`non`), et celui qui refait le meme
+/// geste, la case `cle` de sa charge vraie (`oui`). En ligne de commande, on rappelle la route avec cette case vraie.
 #[derive(Debug, Serialize)]
 pub(crate) struct ConfirmerLeGeste {
     pub(crate) titre: &'static str,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub(crate) encarts: Vec<Encart>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) jour: Option<JourDEffet>,
     pub(crate) non: &'static str,
     pub(crate) oui: &'static str,
+    pub(crate) cle: &'static str,
+}
+
+/// LE JOUR D'OU VAUT CE QU'ON CONFIRME (un terme qui change en cours de mois) : d'ou il vaut, en une phrase (`dit`), et
+/// sa case : son libelle, ce qu'elle montre d'abord (`propose`), la cle de la charge sous laquelle il part.
+#[derive(Debug, Serialize)]
+pub(crate) struct JourDEffet {
+    pub(crate) dit: String,
+    pub(crate) libelle: &'static str,
+    pub(crate) propose: String,
     pub(crate) cle: &'static str,
 }
 

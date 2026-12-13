@@ -995,8 +995,9 @@ async function retirerLaCarte(div, geste) {
     await enregistrerSaisie(true);
     let r = await api(geste.route, charge);
     if (r.avertissement) {
-      if (!await boiteNonActif(r.avertissement)) return;
-      r = await api(geste.route, { ...charge, confirme: true });
+      const oui = await confirmerLeGeste(r.avertissement);
+      if (!oui) return;
+      r = await api(geste.route, { ...charge, ...oui });
     }
     dire(r.phrase);
     div._ouverte = false;
@@ -1030,9 +1031,9 @@ async function modifierLaCarte(div, geste) {
     const charge = { ...geste.charge, jour: null };
     let r = await api(geste.route, charge);
     while (r && r.avertissement) {
-      const reponse = await boiteAvertissement(r.avertissement);
-      if (!reponse) return false;
-      r = await api(geste.route, { ...charge, confirme: true, jour: reponse.jour });
+      const oui = await confirmerLeGeste(r.avertissement);
+      if (!oui) return false;
+      r = await api(geste.route, { ...charge, ...oui });
     }
     if (r && r.change) dire(r.phrase);
     // Écrite, elle se referme ; les autres cartes modifiées restent ouvertes (leur brouillon).
