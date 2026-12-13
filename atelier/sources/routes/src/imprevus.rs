@@ -94,7 +94,7 @@ const GESTE_AVANCE: Ecran = Ecran::GesteAvance(Place::Paie);
 pub const ROUTES: &[Fiche] = &[
     fiche(Route::Imprevus, "Lire les imprévus d'un mois ou d'un salarié, et ce qu'on peut en saisir.",
         &ChargeImprevus::CHARGE,
-        r#"{"mois":"2026-11"}"#, "imprevus (chacun résumé avec le nom de son salarié, qui ; un arrêt avec ses obligations), nomenclatures, porte (ce qui s'ouvre pour un salarié : chaque choix, la route qui l'enregistre en code, son libellé et ce qu'il couvre) et porte_dit ; pour un salarié, le plus récent d'abord, sous titre ; pour un mois, chaque imprévu ne dit que les jours payés de ce mois (cachets) ; pour un mois, dus et dus_titre : ce qui est dû de ses arrêts, le plus pressé d'abord (rang), chaque obligation avec qui et ses gestes (route, charge, libellé, cases)", Acte::Lit, ECRAN),
+        r#"{"mois":"2026-11"}"#, "imprevus (chacun résumé avec le nom de son salarié, qui ; un arrêt avec ses obligations), nomenclatures, porte (ce qui s'ouvre pour un salarié : chaque choix, la route qui l'enregistre en code, son libellé et ce qu'il couvre) et porte_dit ; pour un salarié, le plus récent d'abord, sous titre ; pour un mois, chaque imprévu ne dit que les jours payés de ce mois (cachets : chaque jour avec retirer, le geste qui le retire de sa ligne tant que sa carte s'écrit ; une carte validée, valide_dit) ; pour un mois, dus et dus_titre : ce qui est dû de ses arrêts, le plus pressé d'abord (rang), chaque obligation avec qui et ses gestes (route, charge, libellé, cases)", Acte::Lit, ECRAN),
     fiche(Route::Arrets, "Lire tous les arrêts de la compagnie.", &SansCharge::CHARGE, "{}", "phrase, phrases (qui, quand, le motif, ce qui reste à signaler), arrets : chacun résumé", Acte::Lit, Ecran::Auto(Place::Exports, Affiche::new("Lire tous les arrêts"))),
     fiche(Route::FinsDeContrat, "Lire les fins de contrat dues ce mois, et ce qui manque à chacune.", &ChargeMois::CHARGE,
         r#"{"mois":"2026-11"}"#, "fins : chacune lue (lecture « lue » : le nom de son salarié, qui ; ce qui est fait et ce qui manque) ou sur une carte à corriger (lecture « a_corriger » : quoi corriger, et où) ; dus et dus_titre : celles qui sont dues, dans leur rang (rang), une fin due avec ses gestes (route, charge, libellé, cases)", Acte::Lit, ECRAN),
@@ -1874,20 +1874,30 @@ fn gestes_d_une_absence(s: &SuspensionSaisie, parti: &CeQuiEnEstParti) -> Vec<Ge
     g
 }
 
-/// Un jour paye pendant l'imprevu (`imprevus::cachets_dans`, tel qu'il le rend), et chacun de ses jours en phrases.
+/// Un jour paye pendant l'imprevu (`imprevus::cachets_dans`, tel qu'il le rend), et chacun de ses jours en phrases ; sa
+/// carte validee, ce qu'il faut faire pour les retirer (`valide_dit`).
 #[derive(Debug, Clone, Serialize)]
 struct Cachet {
     #[serde(flatten)]
     lu: imprevus::CachetPaye,
     jours: Vec<JourPaye>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    valide_dit: Option<&'static str>,
 }
 
+/// Un jour paye pendant l'imprevu, dit, et le geste qui le retire de sa ligne tant que sa carte s'ecrit (`retirer` :
+/// `enregistrer-saisie` sur la carte, `retirer_un_jour`).
 #[derive(Debug, Clone, Serialize)]
 struct JourPaye {
     iso: Jour,
     phrase: String,
     phrase_du_mois: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    retirer: Option<crate::etapes::Action>,
 }
+
+/// Ce qu'une carte validee demande pour retirer un jour paye pendant l'imprevu.
+const VALIDE_DIT: &str = "L'engagement est validé : cliquer sur sa carte pour l'ouvrir, retirer ces jours, puis « Modifier l'engagement ».";
 
 /// CE QUE L'ECRAN LIT D'UN IMPREVU, en phrases que la page ne compose pas : ce qu'il est (`quoi`), sa periode
 /// (`periode` ; un arret sans reprise dit sa fin prescrite), son contrat (`contrat_dit`), sa reprise (`reprise_dit`), ce
@@ -1937,15 +1947,20 @@ impl Dit {
     }
 }
 
-/// Un cachet paye pendant l'imprevu, et chacun de ses jours, dit dans son mois (« de novembre 2026 »).
-fn cachet_dit(c: imprevus::CachetPaye) -> R<Cachet> {
+/// Un cachet paye pendant l'imprevu, et chacun de ses jours, dit dans son mois (« de novembre 2026 ») ; sur la carte
+/// `en_saisie` (`None` : validee), chacun se retire de sa ligne.
+fn cachet_dit((c, en_saisie): (imprevus::CachetPaye, Option<engagement::stock::Identite>)) -> R<Cachet> {
     let mois_dit = crate::regularisation::de_mois_en_clair(c.mois);
     let mut jours = Vec::new();
     for j in &c.dates {
         let le = format!("{} le {}", c.libelle, j.jj_mm_aaaa());
-        jours.push(JourPaye { iso: *j, phrase_du_mois: format!("{}, {}", le, mois_dit), phrase: le });
+        let retirer = en_saisie.as_ref().map(|id| {
+            let changements = engagement::carte::Changements::de(vec![engagement::carte::Changement::Ligne(engagement::carte::GesteDeLigne::RetirerUnJour { ligne: c.ligne, jour: *j })]);
+            crate::etapes::action(Route::EnregistrerSaisie, crate::mois::ChargeCase { mois: c.mois, carte: crate::mois::CarteVisee::Ecrite(id.clone()), changements }, None, "retirer ce jour".into())
+        });
+        jours.push(JourPaye { iso: *j, phrase_du_mois: format!("{}, {}", le, mois_dit), phrase: le, retirer });
     }
-    Ok(Cachet { lu: c, jours })
+    Ok(Cachet { lu: c, jours, valide_dit: en_saisie.is_none().then_some(VALIDE_DIT) })
 }
 
 /// CE QUI EST PARTI D'UN IMPREVU, ET CE QUI EN RESTE DU : une ligne courte par morceau, dans l'ordre ou l'ecran les lit --

@@ -1059,34 +1059,6 @@ async function ouvrirLaFin(div, champ) {
   return true;
 }
 
-/** RETIRER DES JOURS PAYÉS PENDANT UN IMPRÉVU (`jours` : `{rubrique, iso}`, ce que la route `imprevus` nomme) : chaque
- *  jour quitte la ligne de sa rubrique qui le porte, et les lignes partent à la route, comme décochées au calendrier ; la
- *  route tient ensemble la quantité de la ligne et celle de ses jours (`LignePaie::jours_tenus`), et la carte se redessine
- *  de ce qu'elle rend. Rend le nombre de jours retirés : aucun quand la carte est validée et fermée, ou qu'aucune ligne ne
- *  les porte. */
-async function retirerDesJours(div, jours) {
-  if (carteFermee(div)) return 0;
-  // Les lignes telles que la carte les montre, chaque jour avec la quantité que la route lui rend : le jour retiré part
-  // avec la sienne (`lireLesLignes`, comme la croix d'un jour).
-  const bloc = div.querySelector(".case-lignes");
-  if (!bloc) return 0;
-  const lignes = lireLesLignes(bloc);
-  let retires = 0;
-  // Les clés de jours d'une ligne : celles que sa rubrique dit de forme `jours`.
-  const clesDeJours = (l) => (rubriqueDe(l.rubrique) ? rubriqueDe(l.rubrique).cles.filter((c) => c.forme === "jours").map((c) => c.cle) : []);
-  jours.forEach(({ rubrique, iso }) => {
-    for (const l of lignes.filter((x) => x.rubrique === rubrique)) {
-      const k = clesDeJours(l).find((c) => (l[c] || []).some((d) => jourDe(d) === iso));
-      if (!k) continue;
-      l[k] = l[k].filter((d) => jourDe(d) !== iso);
-      retires += 1;
-      return;
-    }
-  });
-  if (retires) await changer(div, [{ case: caseDesLignes(div).cle, valeur: lignes }]);
-  return retires;
-}
-
 /** La case des lignes de paie de la carte : celle que sa nature décrit de forme `lignes`. */
 function caseDesLignes(div) {
   return casesDeLaCarte(div).find((d) => d.forme === "lignes");

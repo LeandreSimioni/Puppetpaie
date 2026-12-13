@@ -1096,9 +1096,9 @@ fn libelle_du_motif(motif: &Option<droit::arrets::CodeDuBloc60<MotifDArret>>) ->
 /// LES CACHETS ET SERVICES DE LA SAISIE QUI TOMBENT DANS UN IMPREVU : pour chaque mois saisi qu'il croise, les lignes des
 /// engagements du MEME salarie (tout contrat : un arret de travail est une suspension « durant laquelle le salarie ne
 /// peut exercer son activite », bloc S21.G00.60 p. 265) dont une date tombe entre son premier et son dernier jour
-/// d'absence. Une ligne par ligne de saisie, avec les seules dates qui tombent dedans, pour qu'on les retire une a une.
-/// Le moteur ne retire rien (regle 1).
-pub fn cachets_dans(ctx: &Contexte, imp: &Imprevu) -> R<Vec<CachetPaye>> {
+/// d'absence. Une ligne par ligne de saisie, avec les seules dates qui tombent dedans, pour qu'on les retire une a une,
+/// et l'identite de sa carte tant qu'elle s'ecrit encore (`None` : validee). Le moteur ne retire rien (regle 1).
+pub fn cachets_dans(ctx: &Contexte, imp: &Imprevu) -> R<Vec<(CachetPaye, Option<crate::stock::Identite>)>> {
     let cle = imp.salarie();
     let mut out = Vec::new();
     let Some(absence) = absence(imp)? else { return Ok(out) };
@@ -1128,13 +1128,15 @@ pub struct CachetPaye {
     pub taux: Option<crate::ligne::TauxDeLigne>,
 }
 
-fn cachets_de_la_saisie(ctx: &Contexte, data: &crate::saisie::VueDuMois, cle: &IdSalarie, absence: &Periode) -> R<Vec<CachetPaye>> {
+fn cachets_de_la_saisie(ctx: &Contexte, data: &crate::saisie::VueDuMois, cle: &IdSalarie, absence: &Periode) -> R<Vec<(CachetPaye, Option<crate::stock::Identite>)>> {
     let mut out = Vec::new();
-    for (i, e) in crate::saisie::RangDansLeMois::de_chacun(&data.engagements) {
+    let identites = crate::stock::identites_des(data.engagements.iter().map(|e| (e.salarie.clone(), e.debut_lu())).collect());
+    for ((i, e), id) in crate::saisie::RangDansLeMois::de_chacun(&data.engagements).zip(identites) {
         if e.salarie.as_ref() != Some(cle) {
             continue;
         }
-        out.extend(cachets_de_l_engagement(ctx, data.mois, i, e, absence)?);
+        let en_saisie = (!e.est_validee()).then_some(id);
+        out.extend(cachets_de_l_engagement(ctx, data.mois, i, e, absence)?.into_iter().map(|c| (c, en_saisie.clone())));
     }
     Ok(out)
 }

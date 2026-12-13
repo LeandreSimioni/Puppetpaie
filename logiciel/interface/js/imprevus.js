@@ -286,9 +286,9 @@ function poserLeMenu(ancre, html) {
 /* -------------------------------------------- sous la carte : ses imprévus
    Une ligne par imprévu qui touche CE contrat ce mois-ci : ce que c'est, sa
    période, ses gestes. Et les jours que la saisie paie pendant l'imprévu —
-   le moteur les nomme (`cachets`), la page propose de les retirer un par
-   un, et c'est la ligne de paie de la carte qui change, comme si on avait
-   décoché le jour au calendrier. Rien ne se retire seul. */
+   le moteur les nomme (`cachets`), chacun avec le geste qui le retire de sa
+   ligne (`retirer`), comme si on avait décoché le jour au calendrier. Rien
+   ne se retire seul. */
 function peindreImprevusDesCartes() {
   const cartes = [...document.querySelectorAll("#engagements .engagement")];
   const parCarte = new Map(cartes.map((d) => [d, []]));
@@ -307,33 +307,52 @@ function peindreImprevusDeLaCarte(div, liste) {
   const cible = div.querySelector(".e-imprevus");
   if (!cible) return;
   if (!liste.length) { cible.innerHTML = ""; return; }
-  const validee = div.classList.contains("validee");
   cible.innerHTML = liste.map((i, k) => {
     // Les jours payés de ce mois : la route ne rend qu'eux (`imprevus`, un mois).
-    const jours = i.cachets;
+    const jours = joursPayes(i);
     return `<div class="imprevu" data-imprevu="${k}">
         <span class="imprevu-quoi"><b>${echapper(i.quoi)}</b>
           <span class="discret">${echapper(i.periode)}</span></span>
         <span class="imprevu-gestes">${gestesImprevu(i)}</span>
         ${jours.length ? `<div class="imprevu-jours">${echapper(i.paye_pendant)}
-          ${jours.map((c) => c.jours.map((j) => `${echapper(j.phrase)}
-            ${validee ? "" : `<button class="lien" data-retirer="${echapper(j.iso)}" data-rubrique="${echapper(c.rubrique)}">retirer ce jour</button>`}`).join(" · ")).join(" · ")}
-          ${validee ? `<span class="discret">— ${aideDe("imprevu_valide")}</span>` : ""}
+          ${jours.map((j, n) => `${echapper(j.phrase)}
+            ${j.retirer ? `<button class="lien" data-retirer="${n}">${echapper(j.retirer.libelle)}</button>` : ""}`).join(" · ")}
+          ${valideDit(i).map((t) => `<span class="discret">— ${echapper(t)}</span>`).join("")}
         </div>` : ""}
       </div>`;
   }).join("");
   liste.forEach((i, k) => {
     const r = cible.querySelector(`[data-imprevu="${k}"]`);
     brancherGestesImprevu(r, i, rafraichirImprevus);
-    // Le jour quitte la ligne de la carte qui le porte (`retirerDesJours`, js/carte.js), qui s'écrit.
+    const jours = joursPayes(i);
     r.querySelectorAll("[data-retirer]").forEach((b) => {
-      b.onclick = async () => {
-        if (!await retirerDesJours(div, [{ rubrique: b.dataset.rubrique, iso: b.dataset.retirer }])) {
-          dire(ETAT.aides.jour_hors_ligne, "erreur");
-        }
-      };
+      b.onclick = async () => { await retirerLesJours([jours[+b.dataset.retirer]]); await dessinerImprevus(MOIS_AFFICHE); };
     });
   });
+}
+
+/** Les jours payés pendant l'imprévu `i`, ligne après ligne, tels que la route les rend (`cachets`). */
+function joursPayes(i) {
+  return i.cachets.flatMap((c) => c.jours);
+}
+
+/** Ce que les cartes validées de ces jours demandent pour les retirer (`valide_dit`), une fois chaque phrase. */
+function valideDit(i) {
+  return [...new Set(i.cachets.map((c) => c.valide_dit).filter(Boolean))];
+}
+
+/** RETIRER DES JOURS PAYÉS PENDANT UN IMPRÉVU : le geste de chacun, tel que la route le rend (`retirer` :
+ *  `enregistrer-saisie` sur sa carte), l'un après l'autre, le plus tardif d'abord (une carte qui ne dit pas son début se
+ *  désigne par son premier jour, qui part donc en dernier) ; chaque carte écrite se repeint. Un refus se dit et arrête
+ *  la suite. */
+async function retirerLesJours(jours) {
+  for (const j of [...jours].sort((a, b) => b.iso.localeCompare(a.iso))) {
+    let r;
+    try { r = await aSonTour(() => api(j.retirer.route, j.retirer.charge)); }
+    catch (e) { dire(e, "erreur"); break; }
+    noteSaisie(r.enregistre_dit);
+    await apresUneEcritureDuMois({ charge: j.retirer.charge, reponse: { resultat: r } });
+  }
 }
 
 /** Les gestes d'un imprévu, les mêmes sur la carte et dans le dossier du salarié : ceux que le moteur rend (`gestes`),
@@ -446,7 +465,7 @@ async function boiteDUnImprevu(lecture, ou) {
 
 /* Rend vrai quand la seconde page est ouverte. */
 async function etapeSuite(r, i, p) {
-  const jours = i.cachets;
+  const jours = joursPayes(i);
   const g = i.a_dire;
   if (!r.appelle_encore) {
     fermerBoite();
@@ -454,18 +473,16 @@ async function etapeSuite(r, i, p) {
     await p.apres();
     return false;
   }
-  const div = p.carte ? p.carte.div : null;
-  const ici = (c) => div && c.mois === MOIS_AFFICHE && !div.classList.contains("validee");
   ouvrirBoite(`
     <p>${echapper(r.phrase)}</p>
     <h3>${echapper(r.appelle_encore)}</h3>
     ${g ? `<div id="su-geste">${casesDuGeste(g)}</div>` : ""}
     ${jours.length ? `<div class="champ-boite">${echapper(r.jours_dit)}
-      <div class="liste-jours">${jours.map((c, k) => c.jours.map((j) => ici(c)
-        ? coche(`<input type="checkbox" data-jour="${k}" value="${echapper(j.iso)}">`, echapper(j.phrase))
-        : `<div class="discret">${echapper(j.phrase_du_mois)}</div>`).join("")).join("")}
+      <div class="liste-jours">${jours.map((j, n) => j.retirer
+        ? coche(`<input type="checkbox" data-jour="${n}">`, echapper(j.phrase))
+        : `<div class="discret">${echapper(j.phrase_du_mois)}</div>`).join("")}
       </div>
-      ${jours.some((c) => !ici(c) && c.mois === MOIS_AFFICHE) ? `<p class="discret">${aideDe("imprevu_valide")}</p>` : ""}</div>` : ""}
+      ${valideDit(i).map((t) => `<p class="discret">${echapper(t)}</p>`).join("")}</div>` : ""}
     <div class="actions">
       <button class="secondaire" id="su-plus-tard">${echapper(r.plus_tard)}</button>
       <button class="primaire" id="su-ok">${echapper(r.enregistrer)}</button>
@@ -478,10 +495,10 @@ async function etapeSuite(r, i, p) {
       try { await api(g.route, charge); }
       catch (e) { dire(e, "erreur"); return; }
     }
-    const retirer = [...document.querySelectorAll("#boite [data-jour]:checked")]
-      .map((x) => ({ rubrique: jours[+x.dataset.jour].rubrique, iso: x.value }));
-    if (retirer.length && !(div && await retirerDesJours(div, retirer))) dire(ETAT.aides.jour_hors_ligne, "erreur");
-    await finir();
+    const retirer = [...document.querySelectorAll("#boite [data-jour]:checked")].map((x) => jours[+x.dataset.jour]);
+    fermerBoite();
+    if (retirer.length) await retirerLesJours(retirer);
+    await p.apres();
   };
   return true;
 }
