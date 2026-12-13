@@ -132,7 +132,7 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
             let (lu, a_dire) = crate::importation::bulletins::apercu_dossier(ctx)?;
             // Les entreprises des pieces viennent d'etre lues : l'ecran ne relit pas les pieces pour les connaitre.
             let ecran = etat_importation(ctx, Some(&a_dire))?.ecran;
-            en_json(CompteRenduDeLImport::de(ecran, lu, &a_dire)?)
+            en_json(CompteRenduDeLImport::de(ecran, lu, &a_dire, None)?)
         }
         Route::ImportationEtat => {
             let _: super::SansCharge = charge.lire()?;
@@ -151,11 +151,12 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
             };
             // L'ECRAN DE L'IMPORT SUR LA COMPAGNIE QUE L'IMPORT A LAISSEE : rouverte, elle porte ce qu'il vient d'ecrire.
             // L'import est ecrit : ce qui ne se relit pas ne le refuse pas, le compte rendu le dit a la place de l'ecran.
-            let ecran = match crate::ouvrir(porte.options, porte.route, None).and_then(|c| etat_importation(&c, None)) {
+            let apres = crate::ouvrir(porte.options, porte.route, None);
+            let ecran = match apres.as_ref().map_err(Clone::clone).and_then(|c| etat_importation(c, None)) {
                 Ok(e) => e.ecran,
                 Err(e) => ecran_qui_ne_se_relit_pas(e),
             };
-            en_json(CompteRenduDeLImport::de(ecran, lu, &BTreeMap::new())?)
+            en_json(CompteRenduDeLImport::de(ecran, lu, &BTreeMap::new(), apres.as_ref().ok())?)
         }
         // La nature des contrats repris qu'aucun bulletin ne dit.
         Route::ImportationNature => en_json(crate::importation::nature::dire(ctx, &charge.lire()?)?),
@@ -913,6 +914,15 @@ fn etat_importation(ctx: &Contexte, lues: Option<&BTreeMap<droit::fiche::Siren, 
         };
         rangs.push(rang(Some(NATURES), nom, dit, a_dire_pastille(), vec![geste]));
     }
+    // POUR DÉMARRER, UNE FOIS L'HISTORIQUE REPRIS : ce qui reste a remplir pour faire des paies. Les cases d'une fiche se
+    // remplissent ici, dans la boite de « Remplir » ; une autre ligne dit ou elle se remplit.
+    if repris {
+        let (ici, dits) = crate::rappels::a_remplir(ctx)?;
+        if !dits.is_empty() {
+            let remplir = (!ici.is_empty()).then(|| crate::imprevus::GesteDeRoute::corrigeant(REMPLIR, ici).parmi(ChargeDUnGesteDeLImport::Sans, ValeursDUnGesteDeLImport::Depart, ChoixDUnGesteDeLImport::Cases));
+            rangs.push(rang(None, POUR_DEMARRER.to_string(), dits, Pastille::de(EtatDEcran::AFaire, "à remplir"), remplir.into_iter().collect()));
+        }
+    }
     for m in editeur {
         rangs.push(rang(Some("Ce qui attend l'éditeur"), m.titre_dit, vec![m.resume], m.pastille, Vec::new()));
     }
@@ -1287,7 +1297,8 @@ impl CompteRenduDeLImport {
     /// `a_dire` : les entreprises des pieces que la compagnie doit departager (`entreprises_a_dire`) ; « Reprendre » le
     /// lui demande.
     /// `ecran` : celui de l'import, sur la compagnie telle que le geste la laisse.
-    fn de(mut ecran: EcranDeLImport, mut lu: Importation, a_dire: &BTreeMap<droit::fiche::Siren, declarations::identite::EmployeurLu>) -> R<CompteRenduDeLImport> {
+    /// `apres` : la compagnie que l'import laisse, quand il a ecrit ; une fiche creee avec des valeurs fausses s'y corrige.
+    fn de(mut ecran: EcranDeLImport, mut lu: Importation, a_dire: &BTreeMap<droit::fiche::Siren, declarations::identite::EmployeurLu>, apres: Option<&Contexte>) -> R<CompteRenduDeLImport> {
         let mots = MOTS_DU_COMPTE_RENDU;
         let a_reprendre = !(lu.ecrit || lu.rien_a_faire);
         let mut gestes: Vec<GesteDeLImport> = match a_reprendre {
@@ -1359,21 +1370,26 @@ impl CompteRenduDeLImport {
             clot("", n);
         }
         // LES FICHES que l'import cree, complete ou laisse, chacune ce qu'il en dit.
-        let mut fiches = |liste: Vec<FicheImportee>, bloc: &str| -> Vec<FicheImportee> {
+        let mut fiches = |liste: Vec<FicheImportee>, bloc: &str| -> R<Vec<FicheImportee>> {
             liste.into_iter().map(|mut f| {
                 f.dire_ce_qui_se_montre();
+                // Creee avec des valeurs fausses : « Corriger » ouvre ses cases fausses dans une boite, l'ecran reste.
+                let gestes = match (apres, f.a_completer) {
+                    (Some(ctx), true) => geste_corriger(ctx, &f)?.into_iter().collect(),
+                    (_, _) => Vec::new(),
+                };
                 let dit = f.lu_dans_dit.iter().cloned()
                     .chain(f.completer.iter().map(|c| format!("{} : {}", c.champ, c.dit)))
                     .chain(f.ecarts.iter().map(|e| format!("{} : {}", e.champ, e.dit)))
                     .chain(f.fautes.iter().cloned())
                     .collect();
-                ecran.rangs.push(rang(Some(bloc), f.libelle.clone(), dit, f.pastille.clone(), Vec::new()));
-                f
+                ecran.rangs.push(rang(Some(bloc), f.libelle.clone(), dit, f.pastille.clone(), gestes));
+                Ok(f)
             }).collect()
         };
-        let entreprise = fiches(lu.entreprise.take().into_iter().collect(), mots.entreprise).pop();
-        let salaries = fiches(std::mem::take(&mut lu.salaries), mots.salaries);
-        let spectacles = fiches(std::mem::take(&mut lu.spectacles), mots.spectacles);
+        let entreprise = fiches(lu.entreprise.take().into_iter().collect(), mots.entreprise)?.pop();
+        let salaries = fiches(std::mem::take(&mut lu.salaries), mots.salaries)?;
+        let spectacles = fiches(std::mem::take(&mut lu.spectacles), mots.spectacles)?;
         // LES TABLEAUX : le tri, fichier par fichier (les pages d'un PDF en detail) ; les ecarts des bulletins.
         ecran.tableaux = tableaux_du_tri(&lu.tri, &mots, &mut encarts)?;
         encarts.extend(std::mem::take(&mut ecran.encarts));
@@ -1381,6 +1397,50 @@ impl CompteRenduDeLImport {
         Ok(CompteRenduDeLImport { lu, entreprise, salaries, spectacles, apres: ApresLeGeste::PoserLEcran, ecran })
     }
 }
+
+/// « CORRIGER » UNE FICHE QUE L'IMPORT A CREEE AVEC DES VALEURS FAUSSES (`FicheImportee::a_completer`) : sa boite montre
+/// ses cases fausses, remplies de ce que l'import a lu, et les enregistre dans la fiche (`GesteDeRoute::corrigeant`).
+/// Aucun geste quand la fiche n'est plus dans la compagnie, ou qu'aucune de ses cases fausses ne se saisit.
+fn geste_corriger(ctx: &Contexte, f: &FicheImportee) -> R<Option<GesteDeLEcranDeLImport>> {
+    use declarations::champs::{CheminDeFiche, FicheAJuger, Gravite};
+    let Some(nommee) = f.fiche.nommee() else { return Ok(None) };
+    let listes = std::cell::OnceCell::new();
+    let mut cases = Vec::new();
+    // Chaque case fausse une fois, quand plusieurs anomalies la visent.
+    let mut fausses: Vec<droit::fiche::CaseDeFiche> = Vec::new();
+    for a in f.anomalies.iter().filter(|a| a.gravite == Gravite::Erreur) {
+        if fausses.contains(&a.champ) {
+            continue;
+        }
+        fausses.push(a.champ);
+        let chemin = CheminDeFiche::de(a.champ);
+        let case = match nommee {
+            FicheNommee::Entreprise => {
+                let e = &ctx.entreprise;
+                crate::fiches::case_a_remplir(ctx, &listes, FicheAJuger::Entreprise(e), &chemin, e.valeur_ecrite(a.champ), &|k, ch| e.ecrite_au_chemin(k, ch))?
+            }
+            FicheNommee::Salarie(k) => match ctx.salaries.get(k) {
+                Some(s) => {
+                    let s = &s.champs;
+                    crate::fiches::case_a_remplir(ctx, &listes, FicheAJuger::Salarie(s), &chemin, s.valeur_ecrite(a.champ), &|k, ch| s.ecrite_au_chemin(k, ch))?
+                }
+                None => None,
+            },
+            FicheNommee::Spectacle(k) => match ctx.spectacles.get(k) {
+                Some(s) => crate::fiches::case_a_remplir(ctx, &listes, FicheAJuger::Spectacle(s), &chemin, s.valeur_ecrite(a.champ), &|k, ch| s.ecrite_au_chemin(k, ch))?,
+                None => None,
+            },
+        };
+        cases.extend(case.map(|c| crate::redire::CaseDUneFiche::de(nommee, c)));
+    }
+    Ok((!cases.is_empty()).then(|| {
+        crate::imprevus::GesteDeRoute::corrigeant(CORRIGER, cases).parmi(ChargeDUnGesteDeLImport::Sans, ValeursDUnGesteDeLImport::Depart, ChoixDUnGesteDeLImport::Cases)
+    }))
+}
+
+const CORRIGER: crate::catalogue::Affiche = crate::catalogue::Affiche::new("Corriger");
+const REMPLIR: crate::catalogue::Affiche = crate::catalogue::Affiche::new("Remplir");
+const POUR_DEMARRER: &str = "Pour démarrer";
 
 /// Le tableau du tri, fichier par fichier, et celui des ecarts entre un bulletin et ce que la DSN ou l'historique disait
 /// de la meme paie (le bulletin fait foi sur les montants : l'ecart est note, et l'encart qui le dit se pose).

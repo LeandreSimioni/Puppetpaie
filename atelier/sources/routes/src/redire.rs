@@ -209,6 +209,22 @@ impl EnregistrerLaCase {
     }
 }
 
+/// UNE CASE D'UNE FICHE MONTREE HORS DE SA FICHE (sur une carte, sur une ligne de « Pour démarrer », dans la boite
+/// d'un geste qui fait corriger une fiche) : la case, dessinee comme dans sa fiche (`fiches::case_a_remplir`), et ce
+/// qui l'enregistre dans sa fiche (`EnregistrerLaCase`). Ce qui la montre n'ecrit qu'elle dans sa fiche.
+#[derive(Debug, Clone, serde::Serialize)]
+pub(crate) struct CaseDUneFiche {
+    case: CaseDeLaFiche,
+    enregistrer: EnregistrerLaCase,
+}
+
+impl CaseDUneFiche {
+    /// La case `case` de la fiche `f`.
+    pub(crate) fn de(f: &FicheNommee, case: CaseDeLaFiche) -> CaseDUneFiche {
+        CaseDUneFiche { case, enregistrer: EnregistrerLaCase::de(f) }
+    }
+}
+
 /// UNE VALEUR A SAISIR DE NOUVEAU, telle que la demande la rend : sa phrase, sa fiche et le libelle de sa case en mots, ce
 /// qui est ecrit, depuis quand (aucun : de tout temps), la case a saisir (aucune : la table ne la decrit pas, elle ne peut
 /// que se dire vide), et la charge de la reponse ; `cle` : la case, telle que les `changements` de la reponse la nomment.

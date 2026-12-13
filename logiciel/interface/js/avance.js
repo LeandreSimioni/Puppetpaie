@@ -1763,6 +1763,7 @@ async function lireLesPieces(lire) {
  *  Un geste dont la route engage (sa fiche : `acte`) est un envoi pour la boîte du mot de passe (`envoi`) ; le bouton de
  *  sa boîte a la forme que lui donne la route (`classeDuGeste`), en bouton principal. */
 async function faireLeGeste(g, entete, apres, bouton) {
+  if (g.cases_de_fiche && g.cases_de_fiche.length) return corrigerLaFiche(g, entete, apres);
   // UN DOSSIER À CHOISIR (une case de forme `dossier`, et la question que la route rend, `g.dossier`) : quand la fenêtre a
   // le sélecteur de dossier du système (`choisir_dossier`), il s'ouvre d'abord ; annulé, rien ne s'ouvre ; choisi, la
   // boîte le confirme par la question de la route, et la case part remplie. Sans sélecteur, la case se tape.
@@ -1845,6 +1846,58 @@ async function faireLeGeste(g, entete, apres, bouton) {
     retenirLEcran(bloc, { enregistrer });
     CLIC_DEHORS = async () => { if (await quitterLEcran(document.getElementById("boite"))) fermerBoite(); };
   }
+}
+
+/** DES CASES DE FICHES À REMPLIR OU CORRIGER SANS QUITTER L'ÉCRAN (`cases_de_fiche` d'un geste :
+ *  `GesteDeRoute::corrigeant`) : sa boîte dessine chaque case comme dans sa fiche (`caseDeRoute`), remplie de ce
+ *  qu'elle écrit, et son bouton écrit chaque fiche, une fois, avec ses cases (`ecrireDansUneFiche`, ce qui enregistre
+ *  chaque case : `enregistrer`). Un refus se dit, et les anomalies que la fiche porte se posent sur leurs cases ; la
+ *  boîte reste. Tout écrit : la boîte se ferme, et `apres` reçoit la dernière réponse. */
+async function corrigerLaFiche(g, entete, apres) {
+  ouvrirBoite(`
+    <h3>${echapper(g.libelle)}${entete.titre ? ` — ${echapper(entete.titre)}` : ""}</h3>
+    <div id="geste-cases">${grilleDesCases(g.cases_de_fiche.map((c, i) => `<div data-de-fiche="${i}">${caseDeRoute(modifiable(c.case))}</div>`).join(""), "", false)}</div>
+    <div class="actions">
+      <button class="secondaire" onclick="fermerBoite()">Annuler</button>
+      <button class="${classeDuGeste({ ...g, rang: "principal" })}" id="geste-ok">${echapper(g.bouton || g.libelle)}</button>
+    </div>`);
+  const bloc = document.getElementById("geste-cases");
+  brancherLesCases(bloc);
+  const enregistrer = async () => {
+    const rallumer = occupe(document.getElementById("geste-ok"), `${g.bouton || g.libelle}…`);
+    let r;
+    // Une écriture par fiche, ses cases ensemble.
+    const parFiche = new Map();
+    bloc.querySelectorAll("[data-de-fiche]").forEach((d) => {
+      const c = g.cases_de_fiche[+d.dataset.deFiche];
+      const cle = JSON.stringify(c.enregistrer);
+      const e = parFiche.get(cle) || { geste: c.enregistrer, donnees: {} };
+      lesCasesLues(d).forEach(([k, v]) => { e.donnees[k] = v; });
+      parFiche.set(cle, e);
+    });
+    try {
+      for (const { geste, donnees } of parFiche.values()) {
+        r = await ecrireDansUneFiche(geste, donnees);
+        if (!r) break;
+      }
+    }
+    catch (e) {
+      rallumer();
+      dire(e, "erreur");
+      const anomalies = (refusDe(e).a_part || {}).anomalies;
+      if (anomalies) fautesDesCases(bloc, anomalies.map((a) => ({ cle: a.champ, anomalie: a })));
+      else marquerLaCaseRefusee(bloc, e);
+      return false;
+    }
+    if (!r) { rallumer(); return false; }
+    fermerBoite();
+    dire(r.phrase);
+    await apres(r);
+    return ENREGISTRE_PUIS_SUITE;
+  };
+  document.getElementById("geste-ok").onclick = enregistrer;
+  retenirLEcran(bloc, { enregistrer });
+  CLIC_DEHORS = async () => { if (await quitterLEcran(document.getElementById("boite"))) fermerBoite(); };
 }
 
 /* ------------------------------------------------ écrire des cases dans une fiche */

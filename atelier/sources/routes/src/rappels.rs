@@ -380,6 +380,26 @@ pub(crate) fn rappels_et_pour_demarrer(ctx: &Contexte, compagnie: &VariablesDeLa
     (rappels, demarrage.and_then(|d| pour_demarrer_vu(ctx, d)).and_then(en_json))
 }
 
+/// CE QUE « POUR DÉMARRER » FAIT REMPLIR, MONTRE PAR UN AUTRE ECRAN (celui de l'import, l'historique repris) : les cases
+/// qui se remplissent la ou l'on est (`redire::CaseDUneFiche`), et chaque ligne en mots, celle qui se remplit ailleurs
+/// avec l'endroit ou (« Effectif moyen 2025 : Configuration › Employeur »).
+pub(crate) fn a_remplir(ctx: &Contexte) -> R<(Vec<crate::redire::CaseDUneFiche>, Vec<String>)> {
+    let (d, _) = pour_demarrer(ctx)?;
+    let listes = std::cell::OnceCell::new();
+    let (mut ici, mut dits) = (Vec::new(), Vec::new());
+    for m in d.manques {
+        let vu = ManqueVu::de(ctx, &listes, m)?;
+        match vu.ici {
+            Some(c) => {
+                dits.push(vu.libelle);
+                ici.push(c);
+            }
+            None => dits.push(format!("{} : {}", vu.libelle, vu.remplir.ou.endroit())),
+        }
+    }
+    Ok((ici, dits))
+}
+
 /// `pour-demarrer` : ce que la compagnie peut remplir d'avance, d'un coup ; ce que le moteur a pose de lui-meme se dit en
 /// information (gris) ; les acces aux organismes et le Drive se proposent (`acces_proposes`).
 fn pour_demarrer_vu(ctx: &Contexte, (d, pastille_simulee): (declarations::demarrage::PourDemarrer, Option<Pastille>)) -> R<PourDemarrerVu> {
@@ -401,7 +421,7 @@ fn pour_demarrer_vu(ctx: &Contexte, (d, pastille_simulee): (declarations::demarr
     let listes = std::cell::OnceCell::new();
     let manques: Vec<ManqueVu> = d.manques.into_iter().map(|m| ManqueVu::de(ctx, &listes, m)).collect::<socle::echec::R<Vec<_>>>()?;
     let poses_titre = (!poses.is_empty()).then_some("Posé pour vous");
-    let enregistrer = manques.iter().any(|m| m.case_rendue.is_some() || !m.a_enregistrer.is_empty()).then_some("Enregistrer");
+    let enregistrer = manques.iter().any(|m| m.ici.is_some() || !m.a_enregistrer.is_empty()).then_some("Enregistrer");
     Ok(PourDemarrerVu {
         phrase: socle::phrase!("{}", d.phrase),
         phrases: d.phrases,
@@ -1816,15 +1836,11 @@ struct ManqueVu {
     trouver: Option<String>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     a_enregistrer: Vec<GesteDEffectif>,
-    /// LA CASE A REMPLIR D'UNE LIGNE QUI NOMME UN SPECTACLE OU UN SALARIE, OU UNE CASE DE L'ENTREPRISE, dessinee comme dans sa fiche
-    /// (`fiches::case_a_remplir`) : sa valeur est celle que le moteur propose (`propose`), sinon celle de la fiche.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    case_rendue: Option<crate::fiches::CaseDeLaFiche>,
-    /// CE QUI ENREGISTRE LA CASE RENDUE : sa route (`enregistrer-fiche`) et la part fixe de sa charge (la fiche et sa
-    /// cle) ; la case part dans ses `changements` (`[{case, valeur}]`, la case sous la cle que la case rendue porte), une
-    /// ecriture par fiche.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    enregistrer: Option<crate::redire::EnregistrerLaCase>,
+    /// LA CASE A REMPLIR ICI D'UNE LIGNE QUI NOMME UN SPECTACLE OU UN SALARIE, OU UNE CASE DE L'ENTREPRISE, et ce qui
+    /// l'enregistre (`redire::CaseDUneFiche` : `case`, `enregistrer`) : sa valeur est celle que le moteur propose
+    /// (`propose`), sinon celle de la fiche ; une ecriture par fiche.
+    #[serde(flatten, skip_serializing_if = "Option::is_none")]
+    ici: Option<crate::redire::CaseDUneFiche>,
 }
 
 /// L'EFFECTIF D'UNE ANNEE, en geste que « Enregistrer » joue, dans la forme que la page dessine (`js/avance.js`) : la
@@ -1908,20 +1924,19 @@ impl ManqueVu {
                 phrases: vec![e.phrase],
             })
             .collect();
-        let enregistrer = match (&case_rendue, fiche) {
-            (Some(_), Some(f)) => Some(crate::redire::EnregistrerLaCase::de(&f)),
+        let ici = match (case_rendue, fiche) {
+            (Some(c), Some(f)) => Some(crate::redire::CaseDUneFiche::de(&f, c)),
             _ => None,
         };
         Ok(ManqueVu {
-            trouver: case_rendue.is_none().then_some(manque.trouver),
+            trouver: ici.is_none().then_some(manque.trouver),
             libelle: manque.libelle,
             remplir: manque.remplir,
             qui: manque.qui,
             pour: manque.pour,
             propose: manque.propose,
             a_enregistrer,
-            case_rendue,
-            enregistrer,
+            ici,
         })
     }
 }

@@ -105,10 +105,10 @@ function htmlPoses() {
 const DEMARRAGE_VIDE = { titre: "", note: "", manques: [], dsn: null, poses_titre: null, trouver_dit: "", enregistrer: null, configuration_dit: "" };
 let DEMARRAGE = DEMARRAGE_VIDE;
 
-/* LA CASE D'UNE LIGNE, la route la rend (`case_rendue`, sa valeur celle que le moteur propose, sinon celle de la fiche)
+/* LA CASE D'UNE LIGNE, la route la rend (`case`, sa valeur celle que le moteur propose, sinon celle de la fiche)
  * avec ce qui l'enregistre (`enregistrer`) : le dessinateur commun la dessine, comme dans sa fiche (`caseDeRoute`,
  * `modifiable`). Sans elle (un organisme, le barème, le taux AT/MP, un accès), la ligne mène à sa place. */
-const seRemplitIci = (m) => !!(m.case_rendue && m.enregistrer);
+const seRemplitIci = (m) => !!(m.case && m.enregistrer);
 
 function htmlDemarrage(manques) {
   if (!manques.length && !DEMARRAGE.dsn) return htmlPoses();
@@ -135,7 +135,7 @@ function htmlDemarrage(manques) {
       </li>`;
     }
     return `<li class="demarrage-ligne" data-demarrage="${i}">
-      <div class="demarrage-case">${caseDeRoute(modifiable(m.case_rendue))}</div>
+      <div class="demarrage-case">${caseDeRoute(modifiable(m.case))}</div>
       ${pour(m)}
       ${aEnregistrer(m, i)}
       <div class="actions">${lien(m)}</div>

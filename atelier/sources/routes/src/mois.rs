@@ -2577,30 +2577,29 @@ pub(crate) struct CarteRendue {
     lignes: Vec<LigneRendue>,
     /// Les cases d'une autre fiche qu'elle montre (`cases_des_fiches`) ; aucune ne s'ecrit vide.
     #[serde(skip_serializing_if = "Vec::is_empty")]
-    d_une_fiche: Vec<CaseDUneFiche>,
+    d_une_fiche: Vec<CaseDUneFicheSurLaCarte>,
     #[serde(skip_serializing_if = "Option::is_none")]
     faute: Option<String>,
 }
 
 /// UNE CASE D'UNE AUTRE FICHE MONTREE SUR UNE CARTE : une carte n'ecrit que l'engagement de son salarie, et une case
-/// qui appartient a une autre fiche (celle du spectacle) s'y montre et s'y saisit, mais s'enregistre dans sa fiche. La
-/// case, dessinee comme dans sa fiche (`fiches::case_a_remplir`), sa valeur celle de la fiche ; sa place sur la carte ;
-/// ce qui l'enregistre (`redire::EnregistrerLaCase` : `enregistrer-fiche`, la fiche et sa cle ; la case part dans ses
-/// `changements`), au meme geste que les cases de la carte. Deux ecritures, deux fichiers : celle de la fiche ne depend
+/// qui appartient a une autre fiche (celle du spectacle) s'y montre et s'y saisit, mais s'enregistre dans sa fiche
+/// (`redire::CaseDUneFiche` : la case, sa valeur celle de la fiche, et ce qui l'enregistre), au meme geste que les
+/// cases de la carte ; sa place sur la carte. Deux ecritures, deux fichiers : celle de la fiche ne depend
 /// pas de celle de l'engagement, et un refus de l'une n'ecrit rien d'elle et laisse l'autre telle qu'elle est.
 #[derive(Debug, Clone, Serialize)]
-pub(crate) struct CaseDUneFiche {
-    case: crate::fiches::CaseDeLaFiche,
+pub(crate) struct CaseDUneFicheSurLaCarte {
+    #[serde(flatten)]
+    la: crate::redire::CaseDUneFiche,
     place: engagement::carte::PlaceDeLaCase,
-    enregistrer: crate::redire::EnregistrerLaCase,
 }
 
-/// LES CASES D'UNE AUTRE FICHE QUE MONTRE LA CARTE `e` (`CaseDUneFiche`) : la premiere representation prevue de son
+/// LES CASES D'UNE AUTRE FICHE QUE MONTRE LA CARTE `e` (`CaseDUneFicheSurLaCarte`) : la premiere representation prevue de son
 /// spectacle, sous « Avancé », quand elle se dit pour elle (`engagement::premiere::se_dit_pour` : la carte n'a que des
 /// repetitions, et le spectacle n'a ete joue avant elle dans aucun engagement de la compagnie), remplie de ce que dit la
 /// fiche du spectacle. Aucune pour une carte qui ne nomme pas son spectacle ou n'a encore aucun jour. Un refus nomme la
 /// case par son libelle (`champs-base.json`).
-fn cases_des_fiches(ctx: &Contexte, e: &SaisieCarte) -> R<Vec<CaseDUneFiche>> {
+fn cases_des_fiches(ctx: &Contexte, e: &SaisieCarte) -> R<Vec<CaseDUneFicheSurLaCarte>> {
     use droit::fiche::FicheSaisie;
     let (Some(s), Some(debut)) = (e.spectacle.as_ref(), e.debut_lu()) else { return Ok(Vec::new()) };
     let Some(f) = ctx.spectacles.get(s) else { return Ok(Vec::new()) };
@@ -2623,8 +2622,8 @@ fn cases_des_fiches(ctx: &Contexte, e: &SaisieCarte) -> R<Vec<CaseDUneFiche>> {
         FicheSaisie::ecrite_au_chemin(f, k, ch)
     })
     .map_err(ne_se_lit_pas)?;
-    let enregistrer = || crate::redire::EnregistrerLaCase::de(&droit::fiche::FicheNommee::Spectacle(s.clone()));
-    Ok(case.into_iter().map(|case| CaseDUneFiche { case, place: engagement::carte::PlaceDeLaCase::Avance, enregistrer: enregistrer() }).collect())
+    let fiche = droit::fiche::FicheNommee::Spectacle(s.clone());
+    Ok(case.into_iter().map(|case| CaseDUneFicheSurLaCarte { la: crate::redire::CaseDUneFiche::de(&fiche, case), place: engagement::carte::PlaceDeLaCase::Avance }).collect())
 }
 
 /// UNE LIGNE DE PAIE DE LA CARTE, TELLE QUE LA ROUTE LA REND sous ses cases (`ligne` : sa place sur la carte) : la
