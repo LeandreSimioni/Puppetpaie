@@ -172,9 +172,7 @@ function dessinerQuestions(opt) {
         ${listeQuiSeCherche('id="x-format"', forme.formats_offerts.map((f) => opt(f.code, f.libelle, f.code === forme.format_propose)).join(""))}
       </div>` : ""}
       ${q.has("coordonnees") ? `<div class="champ pleine">
-        <label class="coche" title="${echapper(e.coordonnees)}">
-          <input type="checkbox" id="x-coordonnees">${echapper(e.coordonnees_libelle)}
-        </label>
+        ${coche(`<input type="checkbox" id="x-coordonnees">`, echapper(e.coordonnees_libelle), { titre: e.coordonnees })}
       </div>` : ""}
     </div>
     <div class="actions">

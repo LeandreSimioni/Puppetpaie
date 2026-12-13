@@ -467,10 +467,17 @@ const attributsDesParties = (v, o) => ` data-valeur="${echapper(JSON.stringify(v
  *  après lui) ; il se tape avec une virgule ou un point, et le moteur le lit. */
 const montantEcrit = (v) => (v == null || v === "" ? null : enEuros(v));
 
+/** UNE COCHE (ou un rond) ET SON TEXTE, le seul dessin de toutes : `champ`, son <input> ; `texte`, ce qu'il dit (du HTML
+ *  déjà échappé) ; `classe` et `titre` (son survol) s'il en a. Rien entre la coche et son texte : sa marge fait l'écart,
+ *  et la deuxième ligne d'un texte long s'aligne sur la première (`label.coche`, interface.css). */
+function coche(champ, texte, { classe, titre } = {}) {
+  return `<label class="coche${classe ? " " + classe : ""}"${titre ? ` title="${echapper(titre)}"` : ""}>${champ.trim()}${texte.trim()}</label>`;
+}
+
 /** Des cases à cocher, une par choix (`choix` : code, libellé, aide), cochées pour les codes de `v`. */
 function casesACocher(v, choix) {
-  return `<span data-case data-liste="coches">${choix.length >= 3 ? cocheTout() : ""}${choix.map((c) => `<label class="coche"${c.aide ? ` title="${echapper(c.aide)}"` : ""}>
-          <input type="checkbox" value="${echapper(c.code)}"${(v || []).includes(c.code) ? " checked" : ""}>${echapper(c.libelle)}</label>`).join("")}</span>`;
+  return `<span data-case data-liste="coches">${choix.length >= 3 ? cocheTout() : ""}${choix.map((c) => coche(`<input type="checkbox" value="${echapper(c.code)}"${(v || []).includes(c.code) ? " checked" : ""}>`,
+    echapper(c.libelle), { titre: c.aide })).join("")}</span>`;
 }
 
 /** LA TABLE : à chaque forme, sa case (`html`, ce qu'elle montre de `v` ; `o.choix` : ce qu'un choix offre, `o.unite` :
@@ -585,13 +592,13 @@ const CASES = {
   boutons: {
     html: (v, o) => {
       const nom = `boutons-${++NUMERO_DES_BOUTONS}`;
-      const coche = v != null ? String(v) : o.prerempli != null ? String(o.prerempli) : null;
+      const choisi = v != null ? String(v) : o.prerempli != null ? String(o.prerempli) : null;
       const exemple = (c) => (c.exemple ? ` <a class="lien" href="${echapper(adresseDuDocument(c.exemple))}" target="_blank" rel="noopener">${
         echapper(c.exemple.libelle)}</a>` : "");
       return `<span class="boutons-choix" role="radiogroup" data-case${o.booleen ? " data-booleen" : ""}${
         v == null && o.prerempli != null ? ` data-prerempli="${echapper(String(o.prerempli))}"` : ""}>${(o.choix || []).filter((c) => c.code !== "")
-        .map((c) => `<span class="choix-et-exemple"><label class="coche"><input type="radio" name="${nom}" value="${echapper(c.code)}"${coche === c.code ? " checked" : ""}>${
-          echapper(c.libelle)}</label>${exemple(c)}</span>`).join("")}</span>`;
+        .map((c) => `<span class="choix-et-exemple">${coche(`<input type="radio" name="${nom}" value="${echapper(c.code)}"${choisi === c.code ? " checked" : ""}>`,
+          echapper(c.libelle))}${exemple(c)}</span>`).join("")}</span>`;
     },
     lire: (x) => {
       const c = x.querySelector("input:checked");
@@ -886,7 +893,7 @@ function joursDeLaLigne(p, ouverte, unite, i, pied = "", tete = "") {
 /** « TOUT » (Léandre, 13/12/2026 : « j'aime bien ton truc, c'est simple ») : en tête d'une liste d'au moins trois coches,
  *  une coche de plus, dessinée comme elles ; un clic les coche toutes, un second les décoche (`suivreLaCaseDeTete`).
  *  La même pour une liste d'une page et pour une liste de choix d'une boîte (`ajouterToutCocher`). */
-const cocheTout = () => `<label class="coche"><input type="checkbox" data-tout>${aideDe("tout_cocher")}</label>`;
+const cocheTout = () => coche(`<input type="checkbox" data-tout>`, aideDe("tout_cocher"));
 
 /** Les coches que tient `maitre` (`data-tout`) : les autres de sa liste, hors les grisées. */
 const casesSousTout = (maitre) => [...(maitre.closest("[data-case]") || maitre.parentElement.nextElementSibling || document.createElement("i"))
@@ -1540,8 +1547,8 @@ function boutonsDesGestes(gestes, garde = () => true) {
 /** LES GESTES QUI SE DESSINENT EN CASE À COCHER (`coche` : cochée ou non), leur libellé à côté : un clic sur la case
  *  fait le geste (`brancherLesGestes`), et c'est sa réponse qui dit ce que la case dit ensuite. */
 function casesDesGestes(gestes) {
-  return gestes.map((g, k) => (g.coche == null ? "" : `<label class="coche espace-haut"><input type="checkbox" data-geste="${k}"${
-    g.coche ? " checked" : ""}>${echapper(g.libelle)}</label>`)).join("");
+  return gestes.map((g, k) => (g.coche == null ? "" : coche(`<input type="checkbox" data-geste="${k}"${
+    g.coche ? " checked" : ""}>`, echapper(g.libelle), { classe: "espace-haut" }))).join("");
 }
 
 /** Un geste dont la route est avancée (sa fiche : `avance`) se range sous « Avancé ». */

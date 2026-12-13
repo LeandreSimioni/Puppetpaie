@@ -146,6 +146,23 @@ function piecesVues([racine, pieces, sansMesure]) {
   const tout = [r, ...r.querySelectorAll("*")].filter((e) => e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })
     && e.getBoundingClientRect().width >= 1);
   for (const e of tout) {
+    // Une coche ou un rond devant son texte est sur la même ligne que lui, pas au-dessus (Léandre, 13/12/2026 : « pourquoi
+    // il serait pas à côté ? À gauche, quoi »).
+    if (e.matches("label input[type=checkbox], label input[type=radio]")) {
+      const t = [...e.closest("label").childNodes].find((n) => n.nodeType === 3 && n.textContent.trim());
+      if (t) {
+        const r = document.createRange(); r.selectNodeContents(t); const l = r.getClientRects()[0]; const b = e.getBoundingClientRect();
+        if (l && (b.bottom <= l.top || b.top >= l.bottom)) coches.push(`${e.type === "radio" ? "rond" : "coche"} pas à côté de son texte (${dire(e)})`);
+      }
+      // Un texte de deux lignes passe à la ligne sous lui, pas sous la coche : chaque ligne commence au même bord.
+      const lignes = new Map();
+      for (const n of [...e.closest("label").querySelectorAll("*"), e.closest("label")].flatMap((x) => [...x.childNodes]).filter((n) => n.nodeType === 3 && n.textContent.trim())) {
+        const r = document.createRange(); r.selectNodeContents(n); r.setStart(n, n.textContent.search(/\S/));
+        for (const q of r.getClientRects()) if (q.width > 1) { const k = Math.round(q.top); lignes.set(k, Math.min(lignes.get(k) ?? Infinity, q.left)); }
+      }
+      const bords = [...lignes.values()];
+      if (e.closest("label.coche") && bords.length > 1 && Math.max(...bords) - Math.min(...bords) > 1) coches.push(`texte d'une coche qui ne s'aligne pas d'une ligne à l'autre (${dire(e)})`);
+    }
     if (e.matches("input[type=checkbox]")) {
       const st = getComputedStyle(e);
       // Petite : la hauteur des majuscules de son texte (`1cap`) ; grande : 1,5 fois son texte.
