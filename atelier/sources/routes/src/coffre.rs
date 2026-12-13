@@ -1436,7 +1436,7 @@ fn ecran_du_coffre(ctx: &Contexte, e: &EtatDuCoffre) -> R<EcranDuCoffre> {
                     ])
                     .parti_par(NE_PLUS_LE_DEMANDER)
             };
-            gestes.push(case.en_case(!sans_aux_actes));
+            gestes.push(case.en_coche(!sans_aux_actes));
         }
     }
     rangs.push(RangDeLEcran { bloc: None, titre: "Le mot de passe du logiciel".to_string(), dit: vec![dit], pastille: e.pastille_mot_de_passe.clone(), etat: None, montre: None, dossiers: Vec::new(), gestes });

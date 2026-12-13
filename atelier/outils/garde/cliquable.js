@@ -332,7 +332,8 @@ async function principal() {
         .catch(() => []);
       for (const p of places) {
         const porte = page.locator(`[data-fiche="${p.fiche}"][data-place="${p.place}"]`).first();
-        if (!(await porte.isVisible())) {
+        const parLAvance = !(await porte.isVisible());
+        if (parLAvance) {
           // Une porte rangée sous « Avancé ▾ » : on ouvre la liste.
           const groupe = page.locator(".sous-onglets-avance:visible .avance-ouvrir").first();
           if (await groupe.count()) await groupe.click();
@@ -342,6 +343,10 @@ async function principal() {
         // Une route `rendu` n'a pas de porte à son nom : la page la trouve par sa place (`js/avance.js`).
         for (const f of plan.filter((f) => f.affichage === "rendu" && f.ecran === p.place)) vues.add(f.nom);
         await regarde(p.place);
+        // Arrivé par « Avancé », on n'y cache rien une seconde fois : chaque geste de l'écran se voit.
+        if (parLAvance && await page.locator(`#vue-${vue} details.ligne-avance:visible`).count()) {
+          fautes.push(`${p.place} : on y arrive par « Avancé », et des gestes s'y cachent encore sous un second « Avancé »`);
+        }
         await lecturesDeLaPlace(page, `#vue-${vue}`, p.place, porte, actes, appels, fautes);
         for (const f of plan.filter((f) => f.affichage === "auto" && f.ecran === p.place)) await bouton(page, f, fautes, vues);
       }

@@ -1385,26 +1385,30 @@ impl CompteRenduDeLImport {
 /// Le tableau du tri, fichier par fichier, et celui des ecarts entre un bulletin et ce que la DSN ou l'historique disait
 /// de la meme paie (le bulletin fait foi sur les montants : l'ecart est note, et l'encart qui le dit se pose).
 fn tableaux_du_tri(tri: &import::reponse::TriVu, mots: &MotsDuCompteRenduDeLImport, encarts: &mut Vec<crate::Encart>) -> R<Vec<socle::ecran::TableauRendu>> {
-    use socle::ecran::{ColonneRendue, RangeeRendue, SorteDeRangee, TableauRendu};
-    let sort = |s: import::reponse::Sort| Some(s.en_mots().1.to_string());
+    use socle::ecran::{ColonneRendue, Pastille, RangeeRendue, SorteDeRangee, TableauRendu};
+    // Le sort d'un fichier ou d'une page : ses mots dans la colonne de l'etat, sa couleur sur la rangee.
+    let rangee = |sorte, quoi: String, s: import::reponse::Sort, raison: &str| {
+        let (etat, mots) = s.en_mots();
+        RangeeRendue::de(sorte, vec![Some(quoi), Some(mots.to_string()), Some(raison.to_string())]).en_etat(&Pastille::de(etat, mots))
+    };
     let mut fichiers = Vec::new();
     let mut ecarts = Vec::new();
     for f in &tri.fichiers {
         let chemin = format!("{}{}", f.chemin, f.de_dit.iter().map(|d| format!(" {}", d)).collect::<String>());
-        fichiers.push(RangeeRendue::de(SorteDeRangee::Ligne, vec![Some(chemin), sort(f.sort), Some(f.raison.clone())]));
+        fichiers.push(rangee(SorteDeRangee::Ligne, chemin, f.sort, &f.raison));
         if f.pages.len() > 1 {
-            fichiers.extend(f.pages.iter().map(|p| RangeeRendue::de(SorteDeRangee::Detail, vec![Some(p.page_dit.clone()), sort(p.sort), Some(p.raison.clone())])));
+            fichiers.extend(f.pages.iter().map(|p| rangee(SorteDeRangee::Detail, p.page_dit.clone(), p.sort, &p.raison)));
         }
         for p in &f.pages {
             for e in &p.infos.ecarts {
                 let mois = p.infos.mois.map(|m| m.libelle(socle::mois::Graphie::Accentuee));
-                ecarts.push(RangeeRendue::de(SorteDeRangee::Ligne, vec![Some(p.ou_dit.clone()), mois, Some(e.champ_dit.to_string()), Some(e.valeur.clone()), Some(e.bulletin.clone()), Some(e.pastille.mots.clone())]));
+                ecarts.push(RangeeRendue::de(SorteDeRangee::Ligne, vec![Some(p.ou_dit.clone()), mois, Some(e.champ_dit.to_string()), Some(e.valeur.clone()), Some(e.bulletin.clone()), Some(e.pastille.mots.clone())]).en_etat(&e.pastille));
             }
         }
     }
     let mut out = vec![TableauRendu {
         titre: Some(mots.fichier_par_fichier),
-        colonnes: vec![ColonneRendue::de_texte(mots.fichier), ColonneRendue::de_texte(mots.sort), ColonneRendue::de_texte(mots.raison)],
+        colonnes: vec![ColonneRendue::de_texte(mots.fichier), ColonneRendue::de_l_etat(mots.sort), ColonneRendue::de_texte(mots.raison)],
         rangees: fichiers,
         saisie: None,
     }];
@@ -1418,7 +1422,7 @@ fn tableaux_du_tri(tri: &import::reponse::TriVu, mots: &MotsDuCompteRenduDeLImpo
                 ColonneRendue::de_texte(mots.ecart_champ),
                 ColonneRendue::de_nombres(mots.ecart_dsn),
                 ColonneRendue::de_nombres(mots.ecart_imprime),
-                ColonneRendue::de_texte(mots.sort),
+                ColonneRendue::de_l_etat(mots.sort),
             ],
             rangees: ecarts,
             saisie: None,

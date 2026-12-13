@@ -58,28 +58,37 @@ pub struct ColonneRendue {
     /// absente : une autre.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub visee: bool,
+    /// La colonne de l'etat de chaque rangee (« repris », « incohérent ») : la page dit sa cellule en pastille, de la
+    /// couleur de la rangee (`RangeeRendue::couleur`) ; absente : une autre.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub pastille: bool,
 }
 
 impl ColonneRendue {
     /// Une colonne de texte.
     pub fn de_texte(libelle: &'static str) -> ColonneRendue {
-        ColonneRendue { libelle: libelle.into(), a_droite: false, discrete: false, parties: &[], visee: false }
+        ColonneRendue { libelle: libelle.into(), a_droite: false, discrete: false, parties: &[], visee: false, pastille: false }
     }
 
     /// Une colonne de nombres, a droite.
     pub fn de_nombres(libelle: &'static str) -> ColonneRendue {
-        ColonneRendue { libelle: libelle.into(), a_droite: true, discrete: false, parties: &[], visee: false }
+        ColonneRendue { libelle: libelle.into(), a_droite: true, discrete: false, parties: &[], visee: false, pastille: false }
     }
 
     /// La colonne de nombres de ce que vise la personne, dont l'en-tete se compose (« Pour 100 € / jour », la valeur que
     /// la charge dit).
     pub fn de_la_visee(libelle: String) -> ColonneRendue {
-        ColonneRendue { libelle: libelle.into(), a_droite: true, discrete: false, parties: &[], visee: true }
+        ColonneRendue { libelle: libelle.into(), a_droite: true, discrete: false, parties: &[], visee: true, pastille: false }
     }
 
     /// Une colonne qui precise la ligne, en retrait.
     pub fn discrete(libelle: &'static str) -> ColonneRendue {
-        ColonneRendue { libelle: libelle.into(), a_droite: false, discrete: true, parties: &[], visee: false }
+        ColonneRendue { libelle: libelle.into(), a_droite: false, discrete: true, parties: &[], visee: false, pastille: false }
+    }
+
+    /// La colonne de l'etat de chaque rangee, en pastille.
+    pub fn de_l_etat(libelle: &'static str) -> ColonneRendue {
+        ColonneRendue { libelle: libelle.into(), a_droite: false, discrete: false, parties: &[], visee: false, pastille: true }
     }
 
     /// La meme, qui tient les parties `parties` d'une rangee qui se saisit.
@@ -235,22 +244,31 @@ pub struct RangeeRendue {
     /// Une rangee deja lue qui se corrige (`RangeeACorriger`) ; aucune : elle ne se corrige pas.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub corrige: Option<RangeeACorriger>,
+    /// La couleur de son etat, que la colonne de l'etat (`ColonneRendue::pastille`) dit en pastille ; aucune : la
+    /// rangee n'a pas d'etat.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub couleur: Option<&'static str>,
 }
 
 impl RangeeRendue {
     /// Une rangee qui ne se saisit pas.
     pub fn de(sorte: SorteDeRangee, cellules: Vec<Option<String>>) -> RangeeRendue {
-        RangeeRendue { sorte, cellules, saisie: None, corrige: None }
+        RangeeRendue { sorte, cellules, saisie: None, corrige: None, couleur: None }
     }
 
     /// Une ligne, la rangee `rang` de la case du tableau.
     pub fn saisie(cellules: Vec<Option<String>>, rang: usize) -> RangeeRendue {
-        RangeeRendue { sorte: SorteDeRangee::Ligne, cellules, saisie: Some(rang), corrige: None }
+        RangeeRendue { sorte: SorteDeRangee::Ligne, cellules, saisie: Some(rang), corrige: None, couleur: None }
     }
 
     /// Une ligne deja lue, qui se corrige (`corrige`).
     pub fn a_corriger(cellules: Vec<Option<String>>, corrige: RangeeACorriger) -> RangeeRendue {
-        RangeeRendue { sorte: SorteDeRangee::Ligne, cellules, saisie: None, corrige: Some(corrige) }
+        RangeeRendue { sorte: SorteDeRangee::Ligne, cellules, saisie: None, corrige: Some(corrige), couleur: None }
+    }
+
+    /// La meme, dans l'etat que dit la pastille `p` : sa couleur ; ses mots sont la cellule de la colonne de l'etat.
+    pub fn en_etat(self, p: &Pastille) -> RangeeRendue {
+        RangeeRendue { couleur: Some(p.couleur), ..self }
     }
 }
 

@@ -310,15 +310,17 @@ fn onglet(ctx: &Contexte, catalogues: &Catalogues, pour: Option<&CodeEmploi>, fa
         // La case dit pour qui ; vide, tous les salaries.
         ChargeDesRubriques::Pour(PourQui { metier: None }),
         CHOISIR,
-        vec!["metier"],
+        Vec::new(),
         ValeursDesRubriques { libelle: None, metier: metier.as_ref().map(ToString::to_string) },
         ChoixDesRubriques { copie_de: None, metier: Some(crate::liste::CaseALaListe { liste: crate::liste::ListeLongue::PoursDesRubriques, choisi: Some(choix_du_pour(metier.as_ref(), &nom)) }) },
-    );
+    )
+    // Choisir dans la liste « Pour » relit l'ecran pour qui l'on a choisi : la case dit pour qui, le rang ne le redit pas.
+    .en_liste("metier");
     let mut gestes_du_pour = vec![choisir];
     if !barre.de(metier.as_ref()).is_empty() {
         gestes_du_pour.push(GesteDeRoute::avec_cases(Route::RubriquesDeLaConvention, ChargeDesRubriques::Pour(PourQui { metier: metier.clone() }), REMETTRE, Vec::new(), Default::default(), Default::default()));
     }
-    rangs.push(RangDeLEcran { bloc: Some(EN_TETE.to_string()), titre: format!("Pour : {}", nom), dit: vec![CE_QUI_EST_EN_TETE.to_string()], pastille: Pastille::de(EtatDEcran::Rien, ""), etat: None, montre: None, dossiers: Vec::new(), gestes: gestes_du_pour });
+    rangs.push(RangDeLEcran { bloc: Some(EN_TETE.to_string()), titre: String::new(), dit: vec![CE_QUI_EST_EN_TETE.to_string()], pastille: Pastille::de(EtatDEcran::Rien, ""), etat: None, montre: None, dossiers: Vec::new(), gestes: gestes_du_pour });
     let tableau = TableauRendu::de_lignes(
         vec![ColonneRendue::de_texte("Rubrique"), ColonneRendue::de_texte("Unité"), ColonneRendue::discrete("Origine")],
         cat.iter().map(|r| vec![Some(r.libelle.clone()), Some(r.unite.cle().to_string()), Some(if r.origine == OrigineDeRubrique::Compagnie { "de la compagnie" } else { "livrée" }.to_string())]),

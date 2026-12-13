@@ -1421,6 +1421,18 @@ function fautesDesCases(cible, cases) {
   });
 }
 
+/** LA CASE QU'UN REFUS NOMME (`a_part.cle` : la case de la charge, `detail` : pourquoi, `socle::forme::refus_a_la_case`),
+ *  quand elle est dans `bloc` : marquée comme une case qui manque, la raison dessous, et le curseur y va. La page ne
+ *  vérifie rien : elle montre la case que le moteur a nommée. */
+function marquerLaCaseRefusee(bloc, e) {
+  const a = refusDe(e).a_part;
+  if (!a || !a.cle || !a.detail) return;
+  const cle = a.cle.split(/[.[]/)[0];
+  fautesDesCases(bloc, [{ cle, anomalie: { gravite: "erreur", message: a.detail } }]);
+  const x = bloc.querySelector(`.case[data-cle="${CSS.escape(cle)}"] [data-case]`);
+  if (x && x.focus) x.focus();
+}
+
 /* ------------------------------------------------ les champs d'une fiche de route */
 
 /** Les cases de `champs` (des champs d'une fiche) : chacune sa case (`caseDeRoute`), ce que `valeurs` en dit d'abord, ses
@@ -1538,17 +1550,19 @@ function classeDuGeste(g) {
 
 /** Les boutons des gestes, chacun son libellé et sa forme (`classeDuGeste`) ; `garde` : ceux-là seulement (chacun garde
  *  son rang dans `gestes`). */
-// Un geste qui se dessine en case à cocher (`coche`) n'est pas un bouton : `casesDesGestes` le dessine.
+// Un geste qui se dessine en sa case (`en_case` : une coche, une liste) n'est pas un bouton : `casesDesGestes` le dessine.
 function boutonsDesGestes(gestes, garde = () => true) {
-  return gestes.map((g, k) => (garde(g) && g.coche == null
+  return gestes.map((g, k) => (garde(g) && !g.en_case
     ? `<button class="${classeDuGeste(g)}" data-geste="${k}" data-route="${echapper(g.route)}">${echapper(g.libelle)}</button>` : "")).join("");
 }
 
-/** LES GESTES QUI SE DESSINENT EN CASE À COCHER (`coche` : cochée ou non), leur libellé à côté : un clic sur la case
- *  fait le geste (`brancherLesGestes`), et c'est sa réponse qui dit ce que la case dit ensuite. */
+/** LES GESTES QUI SE DESSINENT EN LEUR CASE (`en_case`) : une case à cocher (`coche` : cochée ou non), leur libellé à
+ *  côté, ou la liste de leur seule case (`liste`), dessinée comme dans sa boîte. Un clic sur la coche, un choix dans la
+ *  liste fait le geste (`brancherLesGestes`), et c'est sa réponse qui dit ce que la case dit ensuite. */
 function casesDesGestes(gestes) {
-  return gestes.map((g, k) => (g.coche == null ? "" : coche(`<input type="checkbox" data-geste="${k}"${
-    g.coche ? " checked" : ""}>`, echapper(g.libelle), { classe: "espace-haut" }))).join("");
+  return gestes.map((g, k) => (!g.en_case ? ""
+    : g.en_case === "liste" ? `<div class="geste-en-liste" data-geste-liste="${k}">${casesDuGeste(g)}</div>`
+    : coche(`<input type="checkbox" data-geste="${k}"${g.en_case.coche ? " checked" : ""}>`, echapper(g.libelle), { classe: "espace-haut" }))).join("");
 }
 
 /** Un geste dont la route est avancée (sa fiche : `avance`) se range sous « Avancé ». */
@@ -1559,8 +1573,10 @@ const fenetreDuPoste = () => !!window.fenetrePuppetPaie;
 
 const gesteAvance = (g) => !!CATALOGUE[g.route].avance;
 
-/** Les boutons des gestes, ceux dont la route est avancée rangés sous « Avancé ». */
-function boutonsRanges(gestes) {
+/** Les boutons des gestes, ceux dont la route est avancée rangés sous « Avancé » ; tous à la suite dans un écran où l'on
+ *  est déjà arrivé par « Avancé » (`dansLAvance`) : on n'y cache rien une seconde fois. */
+function boutonsRanges(gestes, dansLAvance = false) {
+  if (dansLAvance) return boutonsDesGestes(gestes);
   return `${boutonsDesGestes(gestes, (x) => !gesteAvance(x))}${gestes.some(gesteAvance)
     ? `<details class="ligne-avance"><summary>Avancé</summary>${boutonsDesGestes(gestes, gesteAvance)}</details>` : ""}`;
 }
@@ -1685,10 +1701,21 @@ function brancherLesGestes(cible, gestes, entete, apres) {
     const g = gestes[+b.dataset.geste];
     b.onclick = async () => {
       // Une case à cocher ne change pas d'un clic : elle dit ce que la réponse du geste dira.
-      if (g.coche != null) b.checked = g.coche;
+      if (g.en_case) b.checked = g.en_case.coche;
       if (entete.quitter && !(await quitterLEcran(entete.quitter))) return;
       await faireLeGeste(g, entete, apres, b);
     };
+  });
+  // Une liste qui fait son geste : le choix part dans la charge, sans boîte ; quitter des cases non enregistrées se
+  // demande d'abord, et rester remet la liste sur ce qu'elle disait.
+  cible.querySelectorAll("[data-geste-liste]").forEach((d) => {
+    const g = gestes[+d.dataset.gesteListe];
+    const avant = lireLesCases(d);
+    d.addEventListener("change", async () => {
+      const charge = chargeDuGeste(d, g) || g.charge;
+      if (entete.quitter && !(await quitterLEcran(entete.quitter))) { d.innerHTML = casesDuGeste({ ...g, valeurs: { ...g.valeurs, ...avant } }); return; }
+      await faireLeGeste({ ...g, cases: [], phrases: [], charge }, entete, apres, null);
+    });
   });
 }
 
@@ -1768,6 +1795,7 @@ async function faireLeGeste(g, entete, apres, bouton) {
       rallumer();
       // Un refus que l'écran sait reprendre (`entete.refus` rend vrai) ne se dit pas deux fois.
       if (!(entete.refus && entete.refus(e, g))) dire(e, "erreur");
+      if (boite) marquerLaCaseRefusee(document.getElementById("geste-cases"), e);
       return false;
     }
     // Parti en fond : le bandeau dit la suite (`partiEnFond`).
@@ -2014,6 +2042,7 @@ async function dessinerLEcranRendu(cible, f) {
   const mois = f.charge.some((c) => c.nom === "mois" && c.forme === "mois") && typeof MOIS_AFFICHE === "string" && MOIS_AFFICHE
     ? { mois: MOIS_AFFICHE } : {};
   cible.innerHTML = `<p class="discret">Lecture…</p>`;
+  cible.dataset.avance = f.avance ? "1" : "";
   let r;
   try { r = await api(f.nom, mois); }
   catch (e) { cible.innerHTML = `<div class="encart erreur">${htmlDuRefus(e)}</div>`; return; }
@@ -2059,7 +2088,8 @@ function chercherDansLesBlocs(bloc) {
 
 /** LE TABLEAU, la pièce de la charte (13/12/2026) : un tableau que la route rend (`TableauRendu`, `socle::ecran`), un
  *  seul dessin pour tout le logiciel. Le nom prend la largeur ; les nombres se serrent à droite, sans se couper, leur
- *  titre au-dessus d'eux ; une colonne discrète précise la ligne ; un sous-total et le total général s'appuient ; une
+ *  titre au-dessus d'eux ; une colonne discrète précise la ligne ; la colonne de l'état (`pastille`) dit sa cellule en
+ *  pastille, de la couleur de sa rangée (`couleur`) ; un sous-total et le total général s'appuient ; une
  *  cellule qui ne dit rien (`null`) reste vide. */
 function dessinerUnTableau(t) {
   const classe = (c) => (c.a_droite ? ' class="nombre"' : c.discrete ? ' class="discret"' : "");
@@ -2067,7 +2097,7 @@ function dessinerUnTableau(t) {
   return `<table class="tableau">${t.titre ? `<caption>${echapper(t.titre)}</caption>` : ""}
     <thead><tr>${t.colonnes.map((c) => `<th${classe(c)}>${echapper(c.libelle)}</th>`).join("")}</tr></thead>
     <tbody>${t.rangees.map((x) => `<tr${sorte[x.sorte] ? ` class="${sorte[x.sorte]}"` : ""}>${x.cellules.map((v, k) => `<td${
-      classe(t.colonnes[k])}>${v == null ? "" : echapper(v)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+      classe(t.colonnes[k])}>${v == null ? "" : t.colonnes[k].pastille && x.couleur ? pastilleDeLEtat({ couleur: x.couleur, mots: v }) : echapper(v)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
 }
 
 /** POSE DANS `cible` L'ÉCRAN RENDU `r` (`routes::ecran::EcranRendu`) ; ce qu'il n'a pas, la route ne l'écrit pas.
@@ -2081,6 +2111,8 @@ function dessinerUnTableau(t) {
  *    libellé). Enregistrer envoie ce que les cases disent et pose l'écran que la route rend en réponse ; un refus se
  *    dit, et les saisies restent. Quitter avec une saisie non enregistrée se demande (`retenirLEcran`). */
 function poserLEcranRendu(cible, r, relire) {
+  // Un écran où l'on est arrivé par « Avancé » (sa route est avancée, `dessinerLEcranRendu`) montre tous ses gestes.
+  const dansLAvance = cible.dataset.avance === "1";
   const rangs = r.rangs || [];
   const images = rangs.some((g) => g.montre);
   const apercu = (g) => (!images ? "" : `<div class="rang-apercu">${g.montre
@@ -2091,7 +2123,7 @@ function poserLEcranRendu(cible, r, relire) {
       <div class="rang${images ? " rang-image" : ""}" data-rang="${i}">
         ${apercu(g)}
         <div class="rang-infos">
-          <b class="rang-nom">${echapper(g.titre)}</b>
+          ${g.titre ? `<b class="rang-nom">${echapper(g.titre)}</b>` : ""}
           ${(g.dossiers || []).map((d, j) => `<span class="discret">${echapper(d.dit)} ${d.adresse
             ? `<a class="lien" href="${echapper(d.adresse)}" target="_blank" rel="noopener">${echapper(d.ouvrir)}</a>`
             : fenetreDuPoste() ? `<button class="lien" data-ouvrir-dossier="${j}">${echapper(d.ouvrir)}</button>` : ""}</span>`).join("")}
@@ -2099,7 +2131,7 @@ function poserLEcranRendu(cible, r, relire) {
           <div>${pastilleDeLEtat(g.pastille)}${g.etat ? ` <span class="discret">${echapper(g.etat)}</span>` : ""}</div>
           ${casesDesGestes(g.gestes)}
         </div>
-        <div class="rang-actions">${boutonsRanges(g.gestes)}</div>
+        <div class="rang-actions">${boutonsRanges(g.gestes, dansLAvance)}</div>
       </div>`).join("")}</div>`;
   const g = r.enregistrer;
   const lesCases = () => (r.blocs_replies ? blocsReplies(r.cases)
@@ -2112,7 +2144,7 @@ function poserLEcranRendu(cible, r, relire) {
     ${g ? `<div class="actions"><button class="primaire" data-enregistrer>${echapper(g.libelle)}</button></div>` : ""}`;
   // Les gestes de l'écran entier, sous ce qu'il dit en tête : la réponse d'un geste est l'écran, qui se pose.
   const gestes = r.gestes || [];
-  const dessinGestes = gestes.length ? `<p data-gestes-ecran>${boutonsRanges(gestes)}</p>` : "";
+  const dessinGestes = gestes.length ? `<p data-gestes-ecran>${boutonsRanges(gestes, dansLAvance)}</p>` : "";
   // Ses tableaux (la pièce de la charte, `dessinerUnTableau`), puis ce qui se lit replié : chaque dépliant, son titre, et
   // ses lignes (un titre appuyé, puis ses phrases).
   const dessinTableaux = (r.tableaux || []).map(dessinerUnTableau).join("");
@@ -2178,7 +2210,7 @@ function poserLEcranRendu(cible, r, relire) {
     // Les cases vont dans le champ `dans` de la charge, ou chacune sous sa clé dans la charge même.
     const lues = lireLesCases(bloc);
     try { x = await api(g.route, g.dans ? { ...g.charge, [g.dans]: lues } : { ...g.charge, ...lues }); }
-    catch (e) { dire(e, "erreur"); return false; }
+    catch (e) { dire(e, "erreur"); marquerLaCaseRefusee(bloc, e); return false; }
     dire(x.phrase);
     poserLEcranRendu(cible, x, relire);
     return true;

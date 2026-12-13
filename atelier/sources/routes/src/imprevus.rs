@@ -1493,14 +1493,23 @@ pub(crate) struct GesteDeRoute<C, V = ValeursDeDepart, X = ChoixDesCases> {
     /// LE BOUTON DE SA BOITE qui le fait partir (« Ajouter », « Déplacer ») ; aucun : son libelle.
     #[serde(skip_serializing_if = "Option::is_none")]
     bouton: Option<&'static str>,
-    /// UN GESTE QUI SE DESSINE EN CASE A COCHER, cochee ou non, son libelle a cote (« Le demander à chaque dépôt réel,
-    /// envoi ou signature ») : un clic sur la case fait le geste, qui change ce qu'elle dit ; aucune : un bouton.
+    /// UN GESTE QUI SE DESSINE EN SA CASE (`GesteEnCase`), que changer fait partir ; aucune : un bouton, et sa boite.
     #[serde(skip_serializing_if = "Option::is_none")]
-    coche: Option<bool>,
+    en_case: Option<GesteEnCase>,
     /// LES PIECES EN IMAGE QUE LA PAGE LIT AVANT DE FAIRE PARTIR LE GESTE, une fois sa boite confirmee
     /// (`crate::import::LectureDesImages`) ; aucune : il part tel quel.
     #[serde(skip_serializing_if = "Option::is_none")]
     lire: Option<crate::import::LectureDesImages>,
+}
+
+/// UN GESTE DESSINE EN SA CASE, dans son rang, que changer fait partir sans boite : une case a cocher, cochee ou non,
+/// son libelle a cote (« Le demander à chaque dépôt réel, envoi ou signature ») ; ou la liste de sa seule case, son
+/// libelle celui de la case (« Pour » : [Tous les salariés ▾]). Ce qu'elle dit ensuite, c'est la reponse du geste.
+#[derive(Debug, Clone, Copy, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum GesteEnCase {
+    Coche(bool),
+    Liste,
 }
 
 /// LA QUESTION QUI CONFIRME UN DOSSIER CHOISI dans la fenetre du systeme : une phrase dont le trou `{}` recoit le chemin
@@ -1531,14 +1540,14 @@ impl<C, V, X> GesteDeRoute<C, V, X> {
     /// Le geste dont la boite fait saisir les cases `cases` de la fiche de sa route, montrant d'abord `valeurs`, et
     /// offrant `choix` aux cases qui se choisissent.
     pub(crate) fn avec_cases(route: Route, charge: C, libelle: Affiche, cases: Vec<&'static str>, valeurs: V, choix: X) -> GesteDeRoute<C, V, X> {
-        GesteDeRoute { route, charge, libelle: libelle.texte(), rang: RangDuGeste::Second, cases, valeurs, choix, phrases: Vec::new(), demande: None, parties: BTreeMap::new(), apercu: None, dossier: None, bouton: None, coche: None, lire: None }
+        GesteDeRoute { route, charge, libelle: libelle.texte(), rang: RangDuGeste::Second, cases, valeurs, choix, phrases: Vec::new(), demande: None, parties: BTreeMap::new(), apercu: None, dossier: None, bouton: None, en_case: None, lire: None }
     }
 
     /// LE MEME GESTE PARMI D'AUTRES SORTES DE GESTES (un ecran rendu dont les rangs ont des gestes de plusieurs routes) :
     /// sa charge, ses valeurs et ses choix rangees dans les sortes de l'ecran (`c`, `v`, `x`), rien d'autre ne change.
     pub(crate) fn parmi<C2, V2, X2>(self, c: impl FnOnce(C) -> C2, v: impl FnOnce(V) -> V2, x: impl FnOnce(X) -> X2) -> GesteDeRoute<C2, V2, X2> {
-        let GesteDeRoute { route, charge, libelle, rang, cases, valeurs, choix, phrases, demande, parties, apercu, dossier, bouton, coche, lire } = self;
-        GesteDeRoute { route, charge: c(charge), libelle, rang, cases, valeurs: v(valeurs), choix: x(choix), phrases, demande, parties, apercu, dossier, bouton, coche, lire }
+        let GesteDeRoute { route, charge, libelle, rang, cases, valeurs, choix, phrases, demande, parties, apercu, dossier, bouton, en_case, lire } = self;
+        GesteDeRoute { route, charge: c(charge), libelle, rang, cases, valeurs: v(valeurs), choix: x(choix), phrases, demande, parties, apercu, dossier, bouton, en_case, lire }
     }
 
     /// Le meme geste, sa case de dossier choisie d'abord dans la fenetre du systeme, puis confirmee par `question`.
@@ -1552,8 +1561,13 @@ impl<C, V, X> GesteDeRoute<C, V, X> {
     }
 
     /// Le meme geste, dessine en case a cocher, cochee si `cochee`.
-    pub(crate) fn en_case(self, cochee: bool) -> GesteDeRoute<C, V, X> {
-        GesteDeRoute { coche: Some(cochee), ..self }
+    pub(crate) fn en_coche(self, cochee: bool) -> GesteDeRoute<C, V, X> {
+        GesteDeRoute { en_case: Some(GesteEnCase::Coche(cochee)), ..self }
+    }
+
+    /// Le meme geste, dessine en la liste de sa seule case `case` : choisir le fait partir.
+    pub(crate) fn en_liste(self, case: &'static str) -> GesteDeRoute<C, V, X> {
+        GesteDeRoute { cases: vec![case], en_case: Some(GesteEnCase::Liste), ..self }
     }
 
     /// Le meme geste, sa boite le faisant partir par le bouton `bouton`.
@@ -1675,7 +1689,7 @@ impl<C> GesteDeRoute<C> {
             apercu: None,
             dossier: None,
             bouton: None,
-            coche: None,
+            en_case: None,
             lire: None,
         }
     }

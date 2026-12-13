@@ -206,6 +206,13 @@ impl Drop for EnSaisie {
     }
 }
 
+/// LE REFUS DU METIER A UNE CASE DE LA CHARGE, de classe `classe` : la case `cle`, au chemin `chemin` dans la saisie
+/// (« alineas[6].texte »), pour la raison `detail`. La route le dit par le libelle de sa case (`routes::case_nommee`),
+/// et l'ecran qui montre la case la marque (`js/avance.js`, `marquerLaCaseRefusee`).
+pub fn refus_a_la_case(classe: crate::echec::Classe, cle: &str, chemin: String, detail: String) -> Echec {
+    Echec { classe: Some(classe), ..case_refusee_a(&detail.clone(), crate::echec::CaseDeLaSaisie::Cle(cle.to_string()), chemin, detail) }
+}
+
 /// LE REFUS D'UNE SAISIE A SA CASE `case` (au chemin `cle`), pour la raison `detail` : la route en fait sa phrase
 /// (`echec::CaseRefusee`), et c'est elle que la memoire des echecs note, la ou la route la fait
 /// (`routes::case_nommee`) ; `phrase` est celle d'un appel qui ne la nomme pas.

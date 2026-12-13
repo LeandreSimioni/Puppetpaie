@@ -1021,7 +1021,7 @@ fn rangees(t: &Tableau) -> Vec<(&Ligne, SorteDeRangee)> {
 /// quand il y en a plusieurs ; chaque cellule deja dite, comme au fichier.
 pub fn ecran(t: &Tableau) -> socle::ecran::TableauRendu {
     use socle::ecran::{ColonneRendue, RangeeRendue, TableauRendu};
-    let colonnes = t.colonnes.iter().map(|c| ColonneRendue { libelle: c.libelle.clone().into(), a_droite: c.a_droite(), discrete: false, parties: &[], visee: false }).collect();
+    let colonnes = t.colonnes.iter().map(|c| ColonneRendue { libelle: c.libelle.clone().into(), a_droite: c.a_droite(), discrete: false, parties: &[], visee: false, pastille: false }).collect();
     let rangee = |l: &Ligne, sorte: SorteDeRangee| RangeeRendue::de(sorte, t.colonnes.iter().map(|c| Some(cellule_lisible(l, c, sorte)).filter(|s| !s.is_empty())).collect());
     let plusieurs = t.sections.len() > 1;
     let mut out = Vec::new();

@@ -483,7 +483,7 @@ fn une_ligne(t: &str) -> String {
 fn paragraphe(titre: &str, alineas: &[Alinea]) -> R<Paragraphe> {
     let titre = une_ligne(titre);
     if titre.is_empty() {
-        return Err(erreur(Classe::Manque, "Le paragraphe a besoin d'un titre. Rien n'est écrit."));
+        return Err(socle::forme::refus_a_la_case(Classe::Manque, "titre", "titre".to_string(), "le paragraphe en a besoin. Rien n'est écrit.".to_string()));
     }
     let mut lignes = vec![format!("ARTICLE: {}", titre), String::new()];
     for (n, a) in alineas.iter().enumerate() {
@@ -491,12 +491,12 @@ fn paragraphe(titre: &str, alineas: &[Alinea]) -> R<Paragraphe> {
         let Some(t) = a.texte.as_deref().map(une_ligne).filter(|t| !t.is_empty()) else {
             // Une condition sans texte ne dirait rien : on ne la jette pas sans le dire.
             if si.is_some() {
-                return Err(erreur(Classe::Manque, format!("L'alinéa {} de « {} » a une condition et pas de texte : écrire son texte, ou retirer la ligne. Rien n'est écrit.", n + 1, titre)));
+                return Err(socle::forme::refus_a_la_case(Classe::Manque, "alineas", format!("alineas[{}].texte", n), format!("l'alinéa {} a une condition et pas de texte : écrire son texte, ou retirer la ligne. Rien n'est écrit.", n + 1)));
             }
             continue;
         };
         if t.starts_with('#') || t.starts_with('[') || fabrique_pdf::modele::CLES.iter().any(|k| t.starts_with(k)) {
-            return Err(refus(format!("L'alinéa {} de « {} » commence par un signe que le modèle lit autrement (#, [ ou une clé comme ARTICLE:) : le reformuler ; sa condition se choisit à côté. Rien n'est écrit.", n + 1, titre)));
+            return Err(socle::forme::refus_a_la_case(Classe::Refuse, "alineas", format!("alineas[{}].texte", n), format!("l'alinéa {} commence par un signe que le modèle lit autrement (#, [ ou une clé comme ARTICLE:) : le reformuler ; sa condition se choisit à côté. Rien n'est écrit.", n + 1)));
         }
         lignes.push(match si {
             Some(si) => format!("[si {}] {}", si, t),
