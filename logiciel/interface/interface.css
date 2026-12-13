@@ -244,7 +244,7 @@ input, select, textarea {
 /* LA COCHE, en deux tailles comme les fonds (Léandre, 13/12/2026 : « juste quand y a qu'une ligne, faut que ça soit plus
    petit », « comme pour les couleurs, il doit y avoir gradient ») : petite, à la hauteur du texte qu'elle accompagne,
    à côté d'une ligne ; grande, devant une rangée de deux lignes d'une liste où l'on choisit (`.liste-choix`). */
-input[type="checkbox"] { width: .8em; height: .8em; padding: 0; flex: none; }
+input[type="checkbox"] { font-size: inherit; width: .8em; height: .8em; padding: 0; flex: none; }
 .liste-choix .choix input[type="checkbox"] { width: 1.5em; height: 1.5em; }
 input:focus, select:focus, textarea:focus {
   outline: none; border-color: var(--action);
@@ -734,9 +734,7 @@ details.relire[open] > summary { margin-bottom: 8px; }
 
 .libelle-boutons { font-size: var(--t-detail); color: var(--discret); }
 .boutons-choix { margin-top: 3px; }
-.boutons-choix label.coche { align-items: flex-start; }
 .choix-et-exemple { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; }
-.boutons-choix label.coche input { margin-top: calc((1lh - .8em) / 2); }
 .ligne-structure {
   display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
   position: relative;
@@ -771,11 +769,11 @@ details.relire[open] > summary { margin-bottom: 8px; }
    toutes, des fiches aux boites. `.choix`, lui, est autre chose :
    un choix encadre dans une liste, avec son etat. */
 label.coche {
-  display: flex; align-items: center; gap: 8px; cursor: pointer;
+  display: flex; align-items: flex-start; gap: 8px; cursor: pointer;
   font-size: var(--t-detail); color: var(--texte); padding: 3px 0;
 }
-/* La coche se centre sur les minuscules de son texte, un peu sous le milieu de la ligne. */
-label.coche input { margin: 0; position: relative; top: .1em; }
+/* La coche se centre sur la première ligne de son texte, qu'il en ait une ou deux. */
+label.coche input { margin: calc((1lh - .8em) / 2) 0 0; }
 .espace-haut { margin-top: 12px; }
 /* L'aide depliee : un encart qui se lit, pas une note de bas de page. */
 #config-formulaire .champ .aide:not([hidden]) {
