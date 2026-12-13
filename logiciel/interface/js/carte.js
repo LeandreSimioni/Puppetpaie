@@ -170,7 +170,7 @@ async function changerLaFiche(div, x, valeur) {
   try {
     r = await aSonTour(() => ecrireDansUneFiche(x.enregistrer, { [x.case.cle]: valeur }));
   } catch (e) {
-    noteSaisie("Non enregistré — " + e.message);
+    noteSaisie(`${motDe("non_enregistre")} ${e.message}`);
     dire(e, "erreur");
     dessinerCarte(div);
     return;
@@ -443,7 +443,7 @@ async function changer(div, changements) {
       return api("enregistrer-saisie", { mois, changements, carte: carteVisee(div) });
     });
   } catch (e) {
-    noteSaisie("Non enregistré — " + e.message);
+    noteSaisie(`${motDe("non_enregistre")} ${e.message}`);
     dire(e, "erreur");
     dessinerCarte(div);
     return;
@@ -636,14 +636,14 @@ async function suivreLaCarte(div, r, refermer = false) {
 
 /* ------------------------------------------------ ce que l'aperçu dit de sa paie */
 
-/** Les chevrons d'un contrat sur plusieurs mois (`contrat.chevrons` de l'aperçu, le côté où il déborde du mois, et ce
- *  qu'il en dit) : un clic mène au mois voisin. */
+/** Les chevrons d'un contrat sur plusieurs mois (`contrat.chevrons` de l'aperçu : le côté où il déborde du mois, ce
+ *  qu'il en dit, et le mois où mène le clic). */
 function chevronsDe(p) {
   const ch = p && p.contrat && p.contrat.chevrons;
   if (!ch) return "";
-  const un = (sens, pas, signe) => (ch[sens] ? `<button type="button" class="chevron-pluri ${sens}" data-pas="${pas}"
-    title="${echapper(ch[sens])}" aria-label="${echapper(ch[sens])}">${signe}</button>` : "");
-  return un("avant", -1, "&#x2039;") + un("apres", 1, "&#x203A;");
+  const un = (sens, signe) => (ch[sens] ? `<button type="button" class="chevron-pluri ${sens}" data-vers="${echapper(ch[sens].vers)}"
+    title="${echapper(ch[sens].dit)}" aria-label="${echapper(ch[sens].dit)}">${signe}</button>` : "");
+  return un("avant", "&#x2039;") + un("apres", "&#x203A;");
 }
 
 /** Pose les chevrons de la paie de `div` à son bord. */
@@ -651,7 +651,7 @@ function poserLesChevrons(div) {
   div.querySelectorAll(":scope > .chevron-pluri").forEach((c) => c.remove());
   div.insertAdjacentHTML("beforeend", chevronsDe(div._paie));
   div.querySelectorAll(":scope > .chevron-pluri").forEach((b) => {
-    b.onclick = (ev) => { ev.preventDefault(); ev.stopPropagation(); moisVoisin(+b.dataset.pas); };
+    b.onclick = (ev) => { ev.preventDefault(); ev.stopPropagation(); allerAuMois(b.dataset.vers); };
   });
 }
 
@@ -1174,7 +1174,7 @@ async function copierLEngagement(geste) {
   let r;
   try { r = await api(geste.route, geste.charge); } catch (e) { dire(e, "erreur"); return; }
   if (MOIS_AFFICHE !== geste.charge.mois) {
-    dire(`${r.phrase} Elle ne s'ouvre pas ici : l'écran a quitté le mois de l'engagement. Revenez-y et copiez de nouveau.`, "erreur");
+    dire(`${r.phrase} ${motDe("copie_ailleurs")}`, "erreur");
     return;
   }
   const div = carteDEngagement(r.brouillon, null, r.ouvertes);
@@ -1389,8 +1389,8 @@ document.addEventListener("contextmenu", (ev) => {
   if (!div || carteFermee(div) || !div.querySelector(".case-lignes .poignee")) return;
   const rangee = t.closest(".case-lignes .ligne-paie[data-ligne]");
   const choix = [];
-  if (rangee) choix.push(["Copier la ligne", () => copierLaLigne(rangee)]);
-  if (LIGNE_COPIEE) choix.push(["Coller la ligne", () => poserLaLigne(div, LIGNE_COPIEE)]);
+  if (rangee) choix.push([motDe("copier_la_ligne"), () => copierLaLigne(rangee)]);
+  if (LIGNE_COPIEE) choix.push([motDe("coller_la_ligne"), () => poserLaLigne(div, LIGNE_COPIEE)]);
   if (!choix.length) return;
   ev.preventDefault();
   const menu = document.createElement("div");

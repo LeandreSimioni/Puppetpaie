@@ -69,6 +69,7 @@ function rangerLAvance() {
     groupe.hidden = false;
   });
   document.querySelectorAll(".sous-onglets-avance").forEach((groupe) => {
+    groupe.querySelector(":scope > .avance-ouvrir").textContent = `${motDe("avance")} ▾`;
     new MutationObserver(() => montrerLaPorteAvancee(groupe))
       .observe(groupe.querySelector(":scope > .avance-liste"), { subtree: true, attributes: true, attributeFilter: ["class"] });
     montrerLaPorteAvancee(groupe);
@@ -309,8 +310,9 @@ async function appelerMoteur(route, charge = {}) {
 }
 
 /* L'ENVOI REFUSÉ D'UNE FICTIVE AJOUTÉE : le moteur refuse tout
- * geste qui ferait partir quelque chose (bridage::refus_d_envoi) et rend sa
- * phrase, toujours la même ; la page la montre dans une seule boîte, au-dessus
+ * geste qui ferait partir quelque chose (bridage::branchement) et rend sa
+ * phrase, toujours la même, et sa boîte à part (`a_part` : son titre, le
+ * bouton qui la ferme) ; la page la montre dans une seule boîte, au-dessus
  * de tout, quel que soit le geste. L'adresse de la phrase devient un lien
  * mailto:. Le geste qui l'a demandé reçoit aussi le refus (il rallume son
  * bouton) : sa ligne d'erreur ne répète pas la phrase (`dire`). */
@@ -321,7 +323,9 @@ function montrerEnvoiRefuse(refus) {
   if (!voile) return;
   const texte = String(refus.phrase).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   document.getElementById("envoi-refuse-texte").innerHTML = texte.replace(/([\w.+-]+@[\w-]+(\.[\w-]+)+)/g,
-    (a) => `<a href="mailto:${a}">${a}</a>`) + htmlDeLaCaseARemplir(refus.a_part ? refus.a_part.remplir : null);
+    (a) => `<a href="mailto:${a}">${a}</a>`);
+  document.getElementById("envoi-refuse-titre").textContent = refus.a_part.titre;
+  document.getElementById("envoi-refuse-ok").textContent = refus.a_part.fermer;
   voile.classList.remove("cachee");
   const fermer = () => { voile.classList.add("cachee"); voile.onclick = null; };
   document.getElementById("envoi-refuse-ok").onclick = fermer;
@@ -518,7 +522,10 @@ function suiviRepris(suivi) { REFUS_DES_SUIVIS.delete(suivi); }
  * aussi. */
 
 /* L'aide d'une case, telle que le moteur la dit (`aides` de la route `etat`), échappée pour un attribut. */
-const aideDe = (k) => echapper(ETAT.aides[k]);
+/** Un mot de la page, tel que la route `etat` le rend (`aides`) : `motDe` tel quel, pour un texte ; `aideDe`, échappé, pour du
+ *  HTML. */
+const motDe = (k) => ETAT.aides[k];
+const aideDe = (k) => echapper(motDe(k));
 
 /* UN AVIS DE LA PAIE que le moteur rend (`AvisVu` : `texte`, et `lire` à part) : la phrase, puis ses textes à lire
  * (`textesALire`, `js/montrer.js`). */

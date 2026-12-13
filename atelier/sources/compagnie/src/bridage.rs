@@ -127,7 +127,7 @@ pub fn branchement(racine: &Path) -> socle::echec::R<envois::branchement::Branch
     use crate::installation::{est_ajoutee, est_fictive};
     use envois::branchement::{Branchement, Refus};
     Ok(if est_ajoutee(racine)? {
-        Branchement::Message(Refus { classe: socle::echec::Classe::EnvoiBride, phrase: REFUS_D_ENVOI })
+        Branchement::Message(Refus { classe: socle::echec::Classe::EnvoiBride, phrase: REFUS_D_ENVOI, boite: envois::branchement::BoiteDuRefus { titre: "Version démo", fermer: "Fermer" } })
     } else if paquet_soude() || est_fictive(racine)? {
         Branchement::Simulateur
     } else {

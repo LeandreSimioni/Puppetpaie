@@ -199,7 +199,7 @@
     <button type="button" class="avance-montree actif" hidden></button>
     <!-- AVANCÉ : un mot ; un clic ouvre la liste des portes rangées là, un clic ailleurs la ferme (js/tuyau.js). -->
     <span class="sous-onglets-avance" hidden>
-      <button type="button" class="avance-ouvrir" aria-haspopup="menu" aria-expanded="false">Avancé ▾</button>
+      <button type="button" class="avance-ouvrir" aria-haspopup="menu" aria-expanded="false"></button>
       <span class="avance-liste" role="menu" hidden></span>
     </span>
     <span class="sous-onglets-installation">
@@ -217,7 +217,7 @@
   <div id="config-liste"></div>
   <div id="config-formulaire"></div>
   <!-- Avancé : les routes de ce sous-onglet sans écran dessiné, montrées depuis leur fiche (js/avance.js). -->
-  <details class="avance-auto" hidden><summary>Avancé</summary><div id="config-avance" data-auto=""></div></details>
+  <details class="avance-auto" hidden><summary></summary><div id="config-avance" data-auto=""></div></details>
 </section>
 
 <!-- ------------------------------------------------------- HISTORIQUE -->
@@ -225,7 +225,7 @@
   <!-- L'HISTORIQUE : l'écran que rend la route `historique-ecran` (js/historique.js, le dessinateur commun). -->
   <div id="historique-ecran"></div>
   <!-- Avancé : les routes de l'Historique sans écran dessiné, montrées depuis leur fiche (js/avance.js). -->
-  <details class="avance-auto" hidden><summary>Avancé</summary><div data-auto="Historique"></div></details>
+  <details class="avance-auto" hidden><summary></summary><div data-auto="Historique"></div></details>
 </section>
 
 <!-- ---------------------------------------------------------- EXPORTS -->
@@ -233,7 +233,7 @@
   <!-- L'écran des Exports, que rend la route `exports-ecran` (js/exports.js). -->
   <div id="exports-ecran"></div>
   <!-- Avancé : les routes des Exports sans écran dessiné, montrées depuis leur fiche (js/avance.js). -->
-  <details class="avance-auto" hidden><summary>Avancé</summary><div data-auto="Exports"></div></details>
+  <details class="avance-auto" hidden><summary></summary><div data-auto="Exports"></div></details>
 </section>
 
 </main>
@@ -270,10 +270,10 @@
      montrerEnvoiRefuse). -->
 <div class="voile cachee" id="voile-envoi-refuse">
   <div class="boite boite-mdp" role="dialog" aria-labelledby="envoi-refuse-titre">
-    <h3 id="envoi-refuse-titre">Version démo</h3>
+    <h3 id="envoi-refuse-titre"></h3>
     <p id="envoi-refuse-texte"></p>
     <div class="actions">
-      <button type="button" class="primaire" id="envoi-refuse-ok">Fermer</button>
+      <button type="button" class="primaire" id="envoi-refuse-ok"></button>
     </div>
   </div>
 </div>

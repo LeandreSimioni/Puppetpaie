@@ -41,7 +41,7 @@ async function boiteSignalement() {
       <button class="secondaire" id="sg-fermer">${echapper(r.fermer)}</button>
       <button class="secondaire" id="sg-reduire">${echapper(r.reduire)}</button>
     </div>
-    <details class="avance-auto" hidden><summary>Avancé</summary>
+    <details class="avance-auto" hidden><summary></summary>
       <div id="sg-avance" data-auto="Un problème, une idée ?"></div></details></div>`);
   // Les éléments se tiennent par la boîte, pas par le document : réduite, elle est hors de la page, et ses gestes en
   // cours doivent la trouver. Ce qu'elle recouvrait figure sur la capture de l'écran, à sa place (`_dessous`).

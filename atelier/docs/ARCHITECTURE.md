@@ -1711,6 +1711,10 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | acte d'un carré qui a des pièces, dont s'ouvre la boîte (la DPAE, ou le contrat parti à la signature ; sa clé est celle du carré), une liste fermée de la charge de `pieces-parties` | `routes::etapes::ActeDuCarre` | `routes/src/etapes.rs` |
 | boîte d'un carré de l'engagement dont on l'ouvre, que `pieces-parties` rend avec les pièces parties : son titre, ce qu'est l'engagement, l'état du carré, la phrase sans pièce, l'encart d'un contrat qui n'est plus le bon, ses gestes | `routes::etapes::BoiteDUnCarre` | `routes/src/etapes.rs` |
 | ce que le carré dit dans la boîte de ses pièces : sa boîte quand l'état du mois montre l'engagement, ce qui manque pour calculer cet état, à la place de sa phrase | `routes::contrats::CarreDeLaBoite` | `routes/src/contrats.rs` |
+| frise des versions d'une ligne de l'état du mois, telle que sa boîte la montre : la frise et le mot qui la referme | `routes::etapes::VersionsDeLaLigne` | `routes/src/etapes.rs` |
+| boîte qui dit un envoi refusé par la compagnie (la version démo) : son titre et le mot qui la referme, portés à part du refus | `envois::branchement::BoiteDuRefus` | `envois/src/branchement.rs` |
+| point de départ présumé d'un délai, tel que le « pourquoi » d'une obligation le montre : son titre et ce qu'il est | `routes::obligations::PresumeDit` | `routes/src/obligations.rs` |
+| flèches d'une carte dont le contrat déborde du mois : de chaque côté, ce qu'elle dit et le mois voisin où elle mène | `routes::mois::Chevrons` ; `Chevron` | `routes/src/mois.rs` |
 | case | `NomDeCase`, `CaseDePiece`, toutes deux `CaseDeFiche` | `droit/src/fiche.rs` |
 | mémoire d'une fiche datée (ce que le moteur garde d'une fiche pour lui seul, ni case ni note : la section `memoires` de `fiche!` ; le matricule donné d'office, `matricule_d_office`) | un champ facultatif de la fiche datée d'un salarié (celle que range `Salaries`), du type de ce qu'il garde | `droit/src/fiche.rs` |
 | rubrique | `droit::catalogue::Rubrique` | `droit/src/catalogue.rs` |

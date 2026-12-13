@@ -29,10 +29,10 @@ function fenetreExplicationFictive(quoi, apres = "") {
   const e = ETAT[quoi];
   ouvrirBoite(`
     <div class="fictive-fenetre">
-      <h3>Compagnie fictive — ${echapper(e.titre)}</h3>
+      <h3>${aideDe("compagnie_fictive")} — ${echapper(e.titre)}</h3>
       ${apres ? `<p class="intro">${echapper(apres)}</p>` : ""}
       ${e.sections.map(([t, x]) => `<h4>${echapper(t)}</h4><p>${echapper(x.replace(/\s+/g, " "))}</p>`).join("")}
-      <div class="actions"><button class="primaire" onclick="fermerBoite()">Compris</button></div>
+      <div class="actions"><button class="primaire" onclick="fermerBoite()">${aideDe("compris")}</button></div>
     </div>`);
 }
 
@@ -50,14 +50,14 @@ async function fenetreCourrielsFictifs(genre, repere) {
 
   const apercu = (m) => `
     <div class="fictive-courriel">
-      <div class="fictive-entete"><span>De</span> ${echapper(m.de)}<br>
-        <span>À</span> ${echapper(m.a)}${m.sujet ? `<br><span>Objet</span> <b>${echapper(m.sujet)}</b>` : ""}
-        ${m.pieces.length ? `<br><span>Pièce jointe</span> ${m.pieces.map((x, i) => x.pages
+      <div class="fictive-entete"><span>${aideDe("courriel_de")}</span> ${echapper(m.de)}<br>
+        <span>${aideDe("courriel_a")}</span> ${echapper(m.a)}${m.sujet ? `<br><span>${aideDe("courriel_objet")}</span> <b>${echapper(m.sujet)}</b>` : ""}
+        ${m.pieces.length ? `<br><span>${aideDe("courriel_piece")}</span> ${m.pieces.map((x, i) => x.pages
           ? `<button class="lien fictive-piece" data-courriel="${echapper(m.nom)}" data-rang="${i}"
-              data-pages="${x.pages}" title="L'ouvrir ici">📎 ${echapper(x.nom)}</button>`
+              data-pages="${x.pages}" title="${aideDe("courriel_ouvrir_piece")}">📎 ${echapper(x.nom)}</button>`
           : `📎 ${echapper(x.nom)}`).join(" ")}` : ""}</div>
       <div class="fictive-pdf" hidden></div>
-      <iframe class="fictive-corps" sandbox title="Le courriel"></iframe>
+      <iframe class="fictive-corps" sandbox title="${aideDe("courriel_corps")}"></iframe>
     </div>`;
   // LA PIÈCE JOINTE S'OUVRE ICI : le PDF affiché par le lecteur du
   // navigateur — le contrat tel que le salarié l'ouvre, et signé à l'étape 3.
@@ -71,8 +71,8 @@ async function fenetreCourrielsFictifs(genre, repere) {
       zone.dataset.rang = b.dataset.rang;
       const adresse = `/fictive/page?c=${encodeURIComponent(b.dataset.courriel)}&p=${
         b.dataset.rang}&jeton=${encodeURIComponent(JETON)}`;
-      zone.innerHTML = `<button class="lien fictive-retour">← revenir au courriel</button>
-        <a class="lien" href="${adresse}" target="_blank" rel="noopener">ouvrir le PDF</a>
+      zone.innerHTML = `<button class="lien fictive-retour">${aideDe("courriel_revenir")}</button>
+        <a class="lien" href="${adresse}" target="_blank" rel="noopener">${aideDe("ouvrir_le_pdf")}</a>
         <iframe class="fictive-pdf-cadre" title="${echapper(b.textContent.trim())}" src="${adresse}#page=1"></iframe>`;
       zone.hidden = false; corps.hidden = true;
       zone.querySelector(".fictive-retour").onclick = () => { zone.hidden = true; corps.hidden = false; };
@@ -80,8 +80,8 @@ async function fenetreCourrielsFictifs(genre, repere) {
   });
   const reponse = (b) => `
     <div class="fictive-courriel fictive-reponse">
-      <div class="fictive-entete"><span>De</span> ${echapper(premier.a)}<br>
-        <span>À</span> ${echapper(premier.de)}<br><span>Objet</span> <b>${echapper(b.sujet)}</b></div>
+      <div class="fictive-entete"><span>${aideDe("courriel_de")}</span> ${echapper(premier.a)}<br>
+        <span>${aideDe("courriel_a")}</span> ${echapper(premier.de)}<br><span>${aideDe("courriel_objet")}</span> <b>${echapper(b.sujet)}</b></div>
       <pre class="fictive-texte">${echapper(b.corps)}</pre>
     </div>`;
 
@@ -109,7 +109,7 @@ async function fenetreCourrielsFictifs(genre, repere) {
 
   ouvrirBoite(`
     <div class="fictive-fenetre">
-      <h3>Compagnie fictive — ${echapper(c.titre)}</h3>
+      <h3>${aideDe("compagnie_fictive")} — ${echapper(c.titre)}</h3>
       <p class="intro">${echapper(lu.intro)}</p>
       ${partis.length > 1 ? `<div class="fictive-destinataires">${partis.map((m, i) => `
         <button class="${i === 0 ? "primaire" : "secondaire"} fictive-destinataire" data-rang="${i}"
@@ -118,8 +118,8 @@ async function fenetreCourrielsFictifs(genre, repere) {
         <li><button class="fictive-bulle" data-etape="${i}"><span>${i + 1}</span>${echapper(t)}</button></li>`).join("")}</ol>` : ""}
       <div class="fictive-etape"></div>
       <div class="actions">
-        ${c.bulles.length > 1 ? `<button class="secondaire" id="fictive-suivant">Étape suivante</button>` : ""}
-        <button class="primaire" onclick="fermerBoite()">Compris</button>
+        ${c.bulles.length > 1 ? `<button class="secondaire" id="fictive-suivant">${aideDe("etape_suivante")}</button>` : ""}
+        <button class="primaire" onclick="fermerBoite()">${aideDe("compris")}</button>
       </div>
     </div>`, () => { clearTimeout(ATTENTE_FICTIVE); });
   document.querySelectorAll(".fictive-bulle").forEach((x) => {

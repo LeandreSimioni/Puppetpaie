@@ -68,7 +68,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Relever la boîte liée, puis montrer les contrats du mois et leur signature.",
         charge: &ChargeApercuSignature::CHARGE,
         exemple: r#"{"mois":"2026-11"}"#,
-        rend: "titre, consigne (comment la liste se lit, quand elle a des contrats), mois ; contrats (tous ceux du mois qui se font signer ici, une seule liste ; chacun : salarie, nom, periode_dit, numero, destinataire, pastille (où en est son papier : à faire signer, à refaire signer, envoyé ou imprimé et son jour, signé et son jour, ou la question d'un papier imprimé ; « pas de courriel : à imprimer » quand il manque), ouvre (le papier que la pastille nomme : papier-apercu à envoyer, piece-partie parti ou signé), se_coche (sa case), coche (cochée à l'ouverture), part (ce qu'il ajoute, coché, à chaque bouton du bas, case par case : contrats, avenants, renvois, recus, retires), question (un papier imprimé qui se refait : titre, texte, question, et ses réponses, chacune libellé, la case qu'elle remplit et ce qu'elle y met)) ; gestes (les boutons du bas, chacun sur les contrats cochés : noter signé et noter non signé par contrat-recu, imprimer par contrats-imprimer, envoyer / réenvoyer à la signature par demander-signature, quand la boîte et la signature de l'employeur sont posées, principal, demande du mot de passe ; chacun route, charge, libellé, rang, cases, valeurs) ; boite_liee, demande, signature (l'encart de la signature d'un clic, ou pourquoi rien ne part et où la poser), rien_a_envoyer ; releve (la boîte liée : le relevé fait à l'ouverture, attendues, recues, incidents, resume ; les signatures arrivées sont dans l'état des contrats, leur phrase en tête des phrases, les incidents dans avertissements) ; n_attend_plus (un avenant parti qui n'est plus à signer : une phrase chacun)",
+        rend: "titre, consigne (comment la liste se lit, quand elle a des contrats), mois ; contrats (tous ceux du mois qui se font signer ici, une seule liste ; chacun : salarie, nom, periode_dit, numero, destinataire, pastille (où en est son papier : à faire signer, à refaire signer, envoyé ou imprimé et son jour, signé et son jour, ou la question d'un papier imprimé ; « pas de courriel : à imprimer » quand il manque), ouvre (le papier que la pastille nomme : papier-apercu à envoyer, piece-partie parti ou signé), se_coche (sa case), coche (cochée à l'ouverture), part (ce qu'il ajoute, coché, à chaque bouton du bas, case par case : contrats, avenants, renvois, recus, retires), question (un papier imprimé qui se refait : titre, texte, question, et ses réponses, chacune libellé, la case qu'elle remplit et ce qu'elle y met)) ; gestes (les boutons du bas, chacun sur les contrats cochés : noter signé et noter non signé par contrat-recu, imprimer par contrats-imprimer, envoyer / réenvoyer à la signature par demander-signature, quand la boîte et la signature de l'employeur sont posées, principal, demande du mot de passe ; chacun route, charge, libellé, rang, cases, valeurs) ; boite_liee, demande, signature (l'encart de la signature d'un clic, ou pourquoi rien ne part et où la poser), rien_a_envoyer ; releve (la boîte liée : le relevé fait à l'ouverture, attendues, recues, incidents, resume ; les signatures arrivées sont dans l'état des contrats, leur phrase en tête des phrases, les incidents dans avertissements) ; n_attend_plus (un avenant parti qui n'est plus à signer : une phrase chacun) ; fermer",
         refus: &[MANQUE, ILLISIBLE, CASE_EXIGEE],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
@@ -828,6 +828,7 @@ pub(crate) struct ApercuSignature {
     phrase: Phrase,
     /// Le titre de la boite des contrats du mois.
     titre: &'static str,
+    fermer: &'static str,
     /// Comment la liste se lit, quand elle a des contrats.
     #[serde(skip_serializing_if = "Option::is_none")]
     consigne: Option<&'static str>,
@@ -2054,6 +2055,7 @@ pub(crate) fn signature_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
             n => socle::phrase!("Contrats à faire signer : {}.", n),
         },
         titre: "Faire signer les contrats",
+        fermer: crate::FERMER,
         consigne: (!contrats.is_empty()).then_some("Cochés d'avance : ce qui reste à envoyer. Un clic sur l'état ouvre le papier qu'il nomme. Les boutons agissent sur ce qui est coché."),
         gestes,
         mois,
@@ -2292,7 +2294,7 @@ impl AvenantLu {
             avant: "Avant",
             desormais: "Désormais",
             ouvrir_le_dossier: "Ouvrir son dossier",
-            fermer: "Fermer",
+            fermer: crate::FERMER,
             voir,
             salarie: self.salarie,
             bornes: self.bornes,
@@ -2651,12 +2653,13 @@ fn pieces_parties(ctx: &Contexte, c: ChargePieces) -> R<PiecesParties> {
         }
     };
     let phrase = if dites.is_empty() { socle::phrase!("Contrat {}{} : rien n'est parti.", numero, de) } else { socle::phrase!("Contrat {}{} : {}.", numero, de, dites.join(" ; ")) };
-    // Ce que le carre en dit : l'etat des engagements du mois, lu comme l'ecran du mois le lit, et rien d'autre. S'il
-    // manque de quoi le calculer, ce qui manque se dit a la place de l'etat : les pieces parties se montrent quand meme.
-    // Une panne n'est pas un manque : elle remonte.
+    // Ce que le carre en dit : la ligne de cet engagement, calculee seule comme l'ecran du mois la calcule, et rien
+    // d'autre. S'il manque de quoi la calculer, ce qui manque se dit a la place de l'etat : les pieces parties se montrent
+    // quand meme. Une panne n'est pas un manque : elle remonte.
     let compagnie = variables_de_la_compagnie(&ctx.lu);
-    let carre = match Moteur::nouveau(ctx, &compagnie).etat_par_engagement(c.mois) {
-        Ok(lignes) => crate::etapes::boite_du_carre(&lignes, &crate::envois_en_fond::EnvoisDuMois::de(&ctx.racine, c.mois), le_salarie.as_ref(), &numero, c.acte)
+    let carre = match Moteur::nouveau(ctx, &compagnie).ligne_d_un_engagement(c.mois, &numero, le_salarie.as_ref()) {
+        Ok(ligne) => ligne
+            .and_then(|l| crate::etapes::boite_du_carre(&l, &crate::envois_en_fond::EnvoisDuMois::de(&ctx.racine, c.mois), c.acte))
             .map(|b| CarreDeLaBoite::Vu(if pieces.is_empty() { b } else { b.avec_des_pieces() })),
         Err(e) if e.dit_un_manque() => Some(CarreDeLaBoite::NonCalcule { etat: e.phrase }),
         Err(e) => return Err(e),
@@ -2665,5 +2668,5 @@ fn pieces_parties(ctx: &Contexte, c: ChargePieces) -> R<PiecesParties> {
         Some(CarreDeLaBoite::Vu(b)) => b.titre.clone(),
         Some(CarreDeLaBoite::NonCalcule { .. }) | None => "Pièces parties".to_string(),
     };
-    Ok(PiecesParties { phrase, titre, carre, pieces, fermer: "Fermer" })
+    Ok(PiecesParties { phrase, titre, carre, pieces, fermer: crate::FERMER })
 }

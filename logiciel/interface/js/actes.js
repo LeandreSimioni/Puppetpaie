@@ -279,7 +279,7 @@ async function boiteDepot(charge, { testerDabord = false } = {}) {
     const gestes = [...x.gestes, ...(x.sans_test ? [x.sans_test] : [])];
     el.innerHTML = `
       <div class="actions">
-        <button class="secondaire" onclick="fermerBoite()">Annuler</button>
+        <button class="secondaire" onclick="fermerBoite()">${echapper(x.annuler)}</button>
         ${boutonsDesGestes(gestes, (g) => g !== x.sans_test)}
       </div>
       ${x.reel_ferme ? `<p class="discret">${echapper(x.reel_ferme)}</p>` : ""}
@@ -292,7 +292,7 @@ async function boiteDepot(charge, { testerDabord = false } = {}) {
     pardessus: true,
     refus: (e, g) => {
       if (!e.detail || e.detail.classe !== "DsnDejaDeposee") return false;
-      boiteRenvoiDsn(e.message, () => faireLeGeste({ ...g, charge: { ...g.charge, forcer: true } }, enteteDuDepot, apresLeDepot));
+      boiteRenvoiDsn(e.message, e.detail.a_part, () => faireLeGeste({ ...g, charge: { ...g.charge, forcer: true } }, enteteDuDepot, apresLeDepot));
       return true;
     },
   };
@@ -359,15 +359,16 @@ async function boiteDepot(charge, { testerDabord = false } = {}) {
   }
 }
 
-/** UNE DSN RÉELLE DÉJÀ PARTIE POUR CE MOIS (le refus `DsnDejaDeposee` de `deposer`, sa phrase) : « on attend le retour,
- *  et si vraiment on y tient, après un avertissement, on peut renvoyer ». Ne pas renvoyer est le choix par défaut. */
-function boiteRenvoiDsn(phrase, renvoyer) {
+/** UNE DSN RÉELLE DÉJÀ PARTIE POUR CE MOIS (le refus `DsnDejaDeposee` de `deposer`, sa phrase, et sa boîte à part,
+ *  `boite` : son titre, ne pas renvoyer, renvoyer quand même) : « on attend le retour, et si vraiment on y tient, après
+ *  un avertissement, on peut renvoyer ». Ne pas renvoyer est le choix par défaut. */
+function boiteRenvoiDsn(phrase, boite, renvoyer) {
   ouvrirBoite(`
-    <h3>DSN déjà partie</h3>
+    <h3>${echapper(boite.titre)}</h3>
     ${encart({ couleur: "orange", phrase })}
     <div class="actions">
-      <button class="primaire" onclick="fermerBoite()">Ne pas renvoyer</button>
-      <button class="secondaire envoi" id="d-renvoyer">Renvoyer quand même</button>
+      <button class="primaire" onclick="fermerBoite()">${echapper(boite.ne_pas_renvoyer)}</button>
+      <button class="secondaire envoi" id="d-renvoyer">${echapper(boite.renvoyer)}</button>
     </div>`);
   document.getElementById("d-renvoyer").onclick = () => { fermerBoite(); renvoyer(); };
 }
@@ -459,7 +460,7 @@ async function boiteEnvoi(mois) {
     </table>`}
     ${gestes.some((g) => g.demande) ? noteFictive() : ""}
     <div class="actions" id="e-departs">
-      <button class="secondaire" onclick="fermerBoite()">Fermer</button>
+      <button class="secondaire" onclick="fermerBoite()">${echapper(a.fermer)}</button>
       ${boutonsDesGestes(gestes)}
     </div>`);
 
@@ -531,7 +532,7 @@ async function boiteSignature(charge) {
         </${c.se_coche ? "label" : "div"}>`).join("")}
     </div>`}
     <div class="actions" id="s-departs">
-      <button class="secondaire" onclick="fermerBoite()">Fermer</button>
+      <button class="secondaire" onclick="fermerBoite()">${echapper(a.fermer)}</button>
       ${boutonsDesGestes(gestes)}
     </div>`);
 
@@ -673,7 +674,7 @@ async function poserLaQuestion(q) {
       <p><b>${echapper(q.question)}</b></p>
       <div class="actions en-colonne">
         ${q.reponses.map((r, k) => `<button class="${k ? "secondaire" : "primaire"}" data-reponse="${k}">${echapper(r.libelle)}</button>`).join("")}
-        <button class="secondaire" id="q-annuler">Annuler</button>
+        <button class="secondaire" id="q-annuler">${aideDe("fiche_annuler")}</button>
       </div>`, () => repondre(null));
     // Répondre d'abord, fermer ensuite : dans l'autre ordre, `fermerBoite` appellerait le rappel de fermeture (annuler).
     document.querySelectorAll("#boite [data-reponse]").forEach((b) => {

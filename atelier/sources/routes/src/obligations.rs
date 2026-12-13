@@ -76,8 +76,6 @@ const OBLIGATIONS_REND: &str = "obligations (chacune son échéance, son état e
 const ARRET_A_SAISIR_REND: &str = "obligations (chacune son échéance, son état et ce qui reste à faire) ; la boîte qui saisit l'arrêt : titre, cases (chacune sa clé, celle d'un champ d'arret-enregistrer, son libellé, sa forme, ses choix, sa valeur, ce que le moteur propose, prerempli, et ce qu'il dit sous elle), dit (ce que la boîte dit sous ses cases), enregistrer (arret-enregistrer : sa charge déjà remplie, où chaque case va sous sa clé, et son libellé)";
 const NON_ECRIT: Refus = Refus { classe: Classe::Refuse, corriger: "ce que la phrase dit (l'arrêt, le jour, le lieu) ; rien n'est écrit" };
 
-/// Ou ces routes se voient a l'ecran (une place par module).
-const ECRAN: Ecran = Ecran::Dessine(Place::Paie);
 /// Les routes qu'une obligation due offre en gestes (`Obligation::geste_qui_la_dit_faite`, `geste_de_la_connaissance`).
 const GESTE: Ecran = Ecran::Geste(Place::Paie);
 
@@ -93,7 +91,8 @@ pub const ROUTES: &[Fiche] = &[
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
         phrase: 0,
-        ecran: ECRAN,
+        // Elle nourrit deux écrans : le mois et le dossier du salarié.
+        ecran: Ecran::Lecture,
     },
     Fiche {
         route: Route::ArretConnaissance,
@@ -653,8 +652,8 @@ pub struct Obligation {
 }
 
 /// UNE OBLIGATION TELLE QUE SA LIGNE LA MONTRE, dans « Ce qui est dû » ou un rappel : ce qu'il faut faire (`libelle`),
-/// sa pastille, sa date butoir (`butoir`, `butoir_dit`), et son « pourquoi » (`phrase`, `delai_dit`, le point de depart
-/// presume, a qui, les textes). Le reste de ce que le calcul en sait (d'ou elle nait, ses exceptions, ses inferences, ce
+/// sa pastille, sa date butoir (`butoir`, `butoir_dit`), et son « pourquoi » (le mot qui le deplie, `phrase`, `delai_dit`,
+/// le point de depart presume, a qui, les textes). Le reste de ce que le calcul en sait (d'ou elle nait, ses exceptions, ses inferences, ce
 /// qu'il faut avoir, ses suites) ne se montre pas sur la ligne : `arret-obligations` le rend, a qui le demande.
 #[derive(Serialize)]
 struct LigneDObligation<'a> {
@@ -663,13 +662,21 @@ struct LigneDObligation<'a> {
     pastille: &'a Pastille,
     butoir: Option<Jour>,
     butoir_dit: Option<&'a str>,
+    pourquoi: &'static str,
     phrase: &'a str,
     #[serde(skip_serializing_if = "Option::is_none")]
     delai_dit: Option<&'a str>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    presume: Option<&'a str>,
+    presume: Option<PresumeDit<'a>>,
     destinataire: &'a str,
     textes: &'a [TexteDepose],
+}
+
+/// LE POINT DE DEPART PRESUME D'UN DELAI, tel que le « pourquoi » d'une obligation le montre : son titre, et ce qu'il est.
+#[derive(Serialize)]
+struct PresumeDit<'a> {
+    titre: &'static str,
+    phrase: &'a str,
 }
 
 /// Une obligation ecrite telle que sa ligne la montre (`LigneDObligation`).
@@ -686,9 +693,10 @@ impl Obligation {
             pastille: &self.pastille,
             butoir: self.jour_butoir(),
             butoir_dit: self.butoir_dit.as_deref(),
+            pourquoi: "pourquoi",
             phrase: &self.phrase,
             delai_dit: self.delai_dit.as_deref(),
-            presume: self.depart.as_ref().and_then(|d| d.presume.as_deref()),
+            presume: self.depart.as_ref().and_then(|d| d.presume.as_deref()).map(|phrase| PresumeDit { titre: "Point de départ présumé", phrase }),
             destinataire: &self.destinataire,
             textes: &self.textes,
         }

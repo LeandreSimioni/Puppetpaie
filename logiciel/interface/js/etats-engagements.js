@@ -146,7 +146,7 @@ function boiteFrise(ligne) {
         ${v.partis_dit ? `<p class="frise-partis">${echapper(v.partis_dit)}</p>` : ""}
       </li>`).join("")}
     </ol>
-    <div class="actions"><button class="secondaire" onclick="fermerBoite()">Fermer</button></div>`);
+    <div class="actions"><button class="secondaire" onclick="fermerBoite()">${echapper(ligne.versions.fermer)}</button></div>`);
 }
 
 /** L'avertissement du moteur (`retirer-engagement`) : sa phrase, et le choix qu'il nomme : rendre l'engagement non
@@ -271,7 +271,7 @@ async function boiteDsnPartie(g) {
     ${moisEnGros(a.mois)}
     <p>${echapper(a.echeance)}${a.a_partir_du ? ` ${echapper(a.a_partir_du)}` : ""}</p>
     ${friseDesDepots(a)}
-    <div class="actions"><button class="secondaire" onclick="fermerBoite()">Fermer</button></div>`);
+    <div class="actions"><button class="secondaire" onclick="fermerBoite()">${echapper(a.fermer)}</button></div>`);
   brancherLaFrise(a);
 }
 
@@ -353,7 +353,7 @@ async function boiteDpae(mois) {
     </div>
     ${r.dpae_heure ? `<p class="note">${echapper(r.dpae_heure)}</p>` : ""}
     <div class="actions">
-      <button class="secondaire" onclick="fermerBoite()">Fermer</button>
+      <button class="secondaire" onclick="fermerBoite()">${echapper(r.dpae_fermer)}</button>
       ${g ? `<button class="primaire" id="d-ecrire">${echapper(g.libelle)}</button>` : ""}
     </div>`);
   // CE QUI EST PARTI POUR UNE EMBAUCHE (`parti`, le geste de la route) : la boîte de ses dépôts, par-dessus celle-ci.

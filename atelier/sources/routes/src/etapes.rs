@@ -471,6 +471,7 @@ pub(crate) struct EtatParEngagement<'a> {
     #[serde(skip_serializing_if = "Option::is_none")]
     dpae_envoyer: Option<Action>,
     dpae_rien: &'static str,
+    dpae_fermer: &'static str,
 }
 
 impl Dite for EtatParEngagement<'_> {
@@ -509,7 +510,7 @@ fn phrase_de_la_ligne(l: &LigneDePage) -> Phrase {
         (None, Some(c)) => format!("contrat {}", c),
         (None, None) => "engagement à compléter".to_string(),
     };
-    let dit: Vec<&str> = l.carres.iter().map(|c| c.phrase.as_str()).chain(l.versions.map(|f| f.phrase.as_str())).collect();
+    let dit: Vec<&str> = l.carres.iter().map(|c| c.phrase.as_str()).chain(l.versions.as_ref().map(|v| v.frise.phrase.as_str())).collect();
     socle::phrase!("{} : {}", qui, dit.join(" ; "))
 }
 
@@ -1502,6 +1503,15 @@ impl Ligne {
 /// ce que la carte, la boite des DPAE et le detail d'une piece en disent (`periode_dit`, `valide_dit`, `validee_dit`,
 /// `repris_dit`, `embauche_dit`, `numero_dit`), et ce qu'un clic sur sa carte fermee fait (`voir`). Le reste (echeances, pieces, etablissement, etats des envois) ne sert
 /// qu'aux etapes du mois.
+/// LA FRISE DES VERSIONS D'UNE LIGNE, telle que sa boite la montre : la frise (`engagement::versions::Frise`), et le
+/// bouton qui ferme la boite.
+#[derive(Debug, Serialize)]
+struct VersionsDeLaLigne<'a> {
+    #[serde(flatten)]
+    frise: &'a engagement::versions::Frise,
+    fermer: &'static str,
+}
+
 #[derive(Debug, Serialize)]
 struct LigneDePage<'a> {
     engagement: &'a engagement::stock::Identite,
@@ -1514,7 +1524,7 @@ struct LigneDePage<'a> {
     #[serde(with = "socle::paris::ecrit::seconde::option")]
     valide: Option<Moment>,
     contrat: &'a ContratDit,
-    versions: Option<&'a engagement::versions::Frise>,
+    versions: Option<VersionsDeLaLigne<'a>>,
     carres: Vec<Carre>,
     dpae_choix: Choix,
     etats: EtatsDePage<'a>,
@@ -1582,7 +1592,7 @@ impl<'a> LigneDePage<'a> {
             bornes: v.bornes,
             valide: v.valide,
             contrat: &v.contrat,
-            versions: l.versions.as_ref(),
+            versions: l.versions.as_ref().map(|frise| VersionsDeLaLigne { frise, fermer: crate::FERMER }),
             carres: l.carres.iter().map(|c| c.pendant_les_envois(envois, v.salarie.as_ref(), v.numero.as_ref())).collect(),
             dpae_choix: l.dpae_choix.pendant_les_envois(envois, v.salarie.as_ref(), v.numero.as_ref()),
             etats: EtatsDePage { dpae: DpaeDePage { date_changee: v.etats.dpae.date_changee.as_ref() } },
@@ -1949,7 +1959,7 @@ impl<'a> Moteur<'a> {
     /// Les lignes du mois : celles de ses engagements (`lignes_des_engagements`), puis celles de ses versements de rappels
     /// de contrats finis (`lignes_des_versements`), dans l'ordre de l'ecran (`engagement::etats::cartes_de_l_ecran`).
     fn lignes_du_mois(&mut self, le_mois: Mois) -> R<Vec<Ligne>> {
-        let mut out = self.lignes_des_engagements(le_mois)?;
+        let mut out = self.lignes_des_engagements(le_mois, None)?;
         out.extend(self.lignes_des_versements(le_mois)?);
         Ok(out)
     }
@@ -2017,7 +2027,15 @@ impl<'a> Moteur<'a> {
         Ok(out)
     }
 
-    fn lignes_des_engagements(&mut self, le_mois: Mois) -> R<Vec<Ligne>> {
+    /// LA LIGNE DE L'ENGAGEMENT `numero` (de `salarie`, quand il est dit) de `le_mois`, telle que `etat_par_engagement` la
+    /// rend, calculee seule : la boite d'un de ses carres (`pieces-parties`) ne lit qu'elle. Aucune : le mois ne la montre pas.
+    pub(crate) fn ligne_d_un_engagement(&mut self, le_mois: Mois, numero: &NumeroContrat, salarie: Option<&IdSalarie>) -> R<Option<Ligne>> {
+        Ok(self.lignes_des_engagements(le_mois, Some((numero, salarie)))?.into_iter().next())
+    }
+
+    /// Les lignes des engagements de `le_mois` ; avec `seul`, celle de ce contrat (son numero, et son salarie quand il est
+    /// dit) et elle seule.
+    fn lignes_des_engagements(&mut self, le_mois: Mois, seul: Option<(&NumeroContrat, Option<&IdSalarie>)>) -> R<Vec<Ligne>> {
         let mois = le_mois;
         // UN MOIS SANS ENGAGEMENT N'EST PAS UNE ERREUR.
         if !engagement::stock::Stock::du_dossier(&self.ctx.racine, &self.ctx.lu.catalogues)?.a_une_saisie(le_mois)? {
@@ -2042,6 +2060,12 @@ impl<'a> Moteur<'a> {
         // fait a sa ligne a lui (`ligne_a_completer`) ; les autres retrouvent leur paie parmi ceux qui ne manquent de rien.
         let mut out = Vec::new();
         for (j, (e, id)) in etats_eng.iter().zip(&ids).enumerate() {
+            if let Some((n, qui)) = seul {
+                let carte = &e.objet().brut.saisie.carte;
+                if carte.numero.as_ref() != Some(n) || qui.is_some_and(|q| carte.salarie.as_ref() != Some(q)) {
+                    continue;
+                }
+            }
             if let Some(Some(manque)) = s.manques.get(j) {
                 let vue = self.ligne_a_completer(mois, e.objet(), &manque.phrase)?;
                 out.push(Ligne::de(vue, le_mois, None, id.clone(), signee, false)?);
@@ -3572,16 +3596,14 @@ impl LesDeuxEtats {
             },
             dpae_envoyer,
             dpae_rien: "Rien de coché",
+            dpae_fermer: crate::FERMER,
         })
     }
 }
 
-/// LA BOITE DU CARRE `acte` DE L'ENGAGEMENT DU CONTRAT `numero` (de `salarie`, quand il est dit), parmi les `lignes`
-/// de l'etat du mois (`Moteur::etat_par_engagement`), telle qu'elle s'ouvre : un envoi en cours de son etape s'y dit a la
-/// place de ses gestes qui envoient. Un contrat que ce mois ne montre pas n'a pas de boite de carre : ses pieces se lisent
-/// seules.
-pub(crate) fn boite_du_carre(lignes: &[Ligne], envois: &crate::envois_en_fond::EnvoisDuMois, salarie: Option<&IdSalarie>, numero: &NumeroContrat, acte: ActeDuCarre) -> Option<BoiteDUnCarre> {
-    let l = lignes.iter().find(|l| l.vue.numero.as_ref() == Some(numero) && salarie.is_none_or(|x| l.vue.salarie.as_ref() == Some(x)))?;
+/// LA BOITE DU CARRE `acte` DE LA LIGNE `l` d'un engagement (`Moteur::ligne_d_un_engagement`), telle qu'elle s'ouvre : un
+/// envoi en cours de son etape s'y dit a la place de ses gestes qui envoient. Un carre sans pieces n'a pas de boite.
+pub(crate) fn boite_du_carre(l: &Ligne, envois: &crate::envois_en_fond::EnvoisDuMois, acte: ActeDuCarre) -> Option<BoiteDUnCarre> {
     let v = &l.vue;
     let c = l.carres.iter().find(|c| c.cle == acte.etape())?.pendant_les_envois(envois, v.salarie.as_ref(), v.numero.as_ref());
     let pieces = c.pieces?;

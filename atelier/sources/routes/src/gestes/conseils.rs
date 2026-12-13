@@ -553,15 +553,17 @@ fn rendre(g: &Gabarit, d: &Donnees, vals: &Valeurs) -> R<Option<Phrase>> {
     Ok(Some(Phrase::jointes(morceaux, "")))
 }
 
-/// LE CONSEIL RENDU POUR L'ECRAN : son identifiant, son texte (la phrase courte d'un conseil de saisie), son detail
-/// quand la banque en a un, sa reference (celle de chaque source citee).
+/// LE CONSEIL RENDU POUR L'ECRAN : son identifiant, son titre, son texte (la phrase courte d'un conseil de saisie), son
+/// detail quand la banque en a un, sa reference (celle de chaque source citee), et le mot qui les deplie sous une carte.
 #[derive(Debug, Clone, Serialize)]
 pub(crate) struct ConseilVu {
     id: String,
+    titre: &'static str,
     texte: Phrase,
     reference: Phrase,
     #[serde(skip_serializing_if = "Option::is_none")]
     detail: Option<Phrase>,
+    pourquoi: &'static str,
 }
 
 /// Le conseil rendu ; rien si l'un de ses gabarits ne se resout pas. Une source tiree d'une annexe (`annexe` : « X » ou
@@ -583,7 +585,7 @@ fn vue(b: &Banque, c: &Conseil, d: &Donnees, vals: &Valeurs, annexes: &[Annexe])
         },
         None => None,
     };
-    Ok(Some(ConseilVu { id: c.id.clone(), texte, reference: Phrase::jointes(references, " ; "), detail }))
+    Ok(Some(ConseilVu { id: c.id.clone(), titre: LE_SAVIEZ_VOUS, texte, reference: Phrase::jointes(references, " ; "), detail, pourquoi: "pourquoi ?" }))
 }
 
 /// Le premier conseil de la banque pour cette condition (`quand`), rendu avec ces valeurs : un conseil dont un gabarit
@@ -1259,7 +1261,7 @@ const LE_SAVIEZ_VOUS: &str = "Le saviez-vous ?";
 
 /// L'encart d'un conseil : son texte, suivi de sa reference.
 fn encart(c: &ConseilVu) -> crate::Encart {
-    crate::Encart::de(socle::ecran::EtatDEcran::Information, LE_SAVIEZ_VOUS, format!("{} ({})", c.texte, c.reference))
+    crate::Encart::de(socle::ecran::EtatDEcran::Information, c.titre, format!("{} ({})", c.texte, c.reference))
 }
 
 /// Ce que rendent `conseils-salarie` et `conseils-resume` : les conseils, et le texte de chacun, une phrase par conseil.

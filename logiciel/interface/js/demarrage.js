@@ -53,11 +53,12 @@ function peindreEtatGlobal() {
 
 async function demarrer() {
   CATALOGUE = Object.fromEntries((await appelerMoteur("plan-des-routes", {})).routes.map((f) => [f.nom, f]));
-  rangerLAvance();
-  dessinerLesAvances();
   const o = await appelerMoteur("demarrage", {});
   AUJOURDHUI = o.aujourdhui;
   poserEtat(lectureDe(o, "etat"));
+  // Le mot « Avancé » est un mot de l'état (`aides`) : les places avancées se rangent une fois l'état lu.
+  rangerLAvance();
+  dessinerLesAvances();
   if (window.poserAuteur) window.poserAuteur(ETAT.auteur);
   try { dessinerVeille((await fenetre("veille")).etat); } catch (e) { direLeRefusDuSuivi("veille", e); }
   try { dessinerPastilleReponses(lireReponse(o.signalements)); } catch (e) { dire(e, "erreur"); }

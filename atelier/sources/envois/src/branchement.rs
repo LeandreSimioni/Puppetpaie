@@ -9,11 +9,28 @@
 
 use socle::echec::{erreur, Classe, R};
 
-/// Le refus que rend la branche « message » : sa classe (que la page reconnait) et sa phrase, mot pour mot.
+/// Le refus que rend la branche « message » : sa classe (que la page reconnait), sa phrase, mot pour mot, et la boite
+/// qui la montre, au-dessus de tout (son titre, le bouton qui la ferme).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Refus {
     pub classe: Classe,
     pub phrase: &'static str,
+    pub boite: BoiteDuRefus,
+}
+
+/// LA BOITE QUI MONTRE LE REFUS D'UN ENVOI (`Refus`) : son titre et le bouton qui la ferme. Elle part a part du refus
+/// (`Echec::a_part`) : qui lit la reponse voit les memes mots que la personne.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
+pub struct BoiteDuRefus {
+    pub titre: &'static str,
+    pub fermer: &'static str,
+}
+
+impl Refus {
+    /// Le refus tel qu'un envoi le rend : sa classe, sa phrase, et sa boite a part.
+    fn echec(self) -> socle::echec::Echec {
+        socle::echec::Echec { a_part: Some(socle::echec::APart::forme(self.boite)), ..erreur(self.classe, self.phrase) }
+    }
 }
 
 /// Ou part ce qu'un envoi fait partir.
@@ -42,7 +59,7 @@ impl Branchement {
     /// rien lire ni ecrire.
     pub fn ouvrir(self) -> R<()> {
         match self.refus() {
-            Some(r) => Err(erreur(r.classe, r.phrase)),
+            Some(r) => Err(r.echec()),
             None => Ok(()),
         }
     }
@@ -52,7 +69,7 @@ impl Branchement {
     /// le transport d'un depot (`transport::depot`) ne part pas sans ce qu'il rend.
     pub fn ouvrir_le_depot(self, quoi: crate::ligne::Acte) -> R<Porte> {
         match self {
-            Branchement::Message(r) => Err(erreur(r.classe, r.phrase)),
+            Branchement::Message(r) => Err(r.echec()),
             Branchement::Simulateur => Ok(Porte::Simulateur),
             Branchement::Monde => Ok(Porte::Monde(AuJourDuJour::constate(quoi)?)),
         }

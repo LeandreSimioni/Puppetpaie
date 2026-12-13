@@ -80,7 +80,8 @@ pub const ROUTES: &[Fiche] = &[
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
         phrase: 0,
-        ecran: Ecran::Dessine(Place::Paie),
+        // Elle nourrit deux écrans : le mois (« Pour démarrer ») et la fiche Employeur.
+        ecran: Ecran::Lecture,
     },
     Fiche {
         route: Route::EcheanceFaite,
@@ -1835,27 +1836,12 @@ struct ManqueVu {
     #[serde(skip_serializing_if = "Option::is_none")]
     trouver: Option<String>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
-    a_enregistrer: Vec<GesteDEffectif>,
+    a_enregistrer: Vec<crate::imprevus::GesteDeRoute<crate::fiches::ChargeEffectif, EffectifDeDepart, SansChoix>>,
     /// LA CASE A REMPLIR ICI D'UNE LIGNE QUI NOMME UN SPECTACLE OU UN SALARIE, OU UNE CASE DE L'ENTREPRISE, et ce qui
     /// l'enregistre (`redire::CaseDUneFiche` : `case`, `enregistrer`) : sa valeur est celle que le moteur propose
     /// (`propose`), sinon celle de la fiche ; une ecriture par fiche.
     #[serde(flatten, skip_serializing_if = "Option::is_none")]
     ici: Option<crate::redire::CaseDUneFiche>,
-}
-
-/// L'EFFECTIF D'UNE ANNEE, en geste que « Enregistrer » joue, dans la forme que la page dessine (`js/avance.js`) : la
-/// route `effectif`, sa charge (l'annee), son libelle, sa case (`cases` : la valeur), ce qu'elle montre d'abord
-/// (`valeurs` : ce que les paies reprises donnent ; vide sinon), ses choix (aucun) et sa phrase propre (`phrases` : d'ou
-/// vient la valeur, ou pourquoi aucune ne se propose). Une case vide n'envoie rien.
-#[derive(Debug, Serialize)]
-struct GesteDEffectif {
-    route: Route,
-    charge: crate::fiches::ChargeEffectif,
-    libelle: String,
-    cases: Vec<&'static str>,
-    valeurs: EffectifDeDepart,
-    choix: SansChoix,
-    phrases: Vec<String>,
 }
 
 /// Ce que la case de l'effectif montre d'abord : l'effectif que les paies reprises donnent, s'il se propose.
@@ -1914,14 +1900,19 @@ impl ManqueVu {
         };
         let a_enregistrer = std::mem::take(&mut manque.effectifs)
             .into_iter()
-            .map(|e| GesteDEffectif {
-                route: Route::Effectif,
-                charge: crate::fiches::ChargeEffectif { annee: Some(e.annee), valeur: None },
-                libelle: format!("L'effectif de {}", e.annee),
-                cases: vec![cle!(crate::fiches::ChargeEffectif, valeur)],
-                valeurs: EffectifDeDepart { valeur: e.valeur },
-                choix: SansChoix {},
-                phrases: vec![e.phrase],
+            // L'EFFECTIF D'UNE ANNEE, en geste que « Enregistrer » joue : sa case (la valeur), ce qu'elle montre d'abord
+            // (ce que les paies reprises donnent ; vide sinon) et sa phrase (d'ou vient la valeur, ou pourquoi aucune ne se
+            // propose). Une case vide n'envoie rien.
+            .map(|e| {
+                crate::imprevus::GesteDeRoute::avec_cases(
+                    Route::Effectif,
+                    crate::fiches::ChargeEffectif { annee: Some(e.annee), valeur: None },
+                    EFFECTIF_DE_L_ANNEE,
+                    vec![cle!(crate::fiches::ChargeEffectif, valeur)],
+                    EffectifDeDepart { valeur: e.valeur },
+                    SansChoix {},
+                )
+                .disant(vec![e.phrase])
             })
             .collect();
         let ici = match (case_rendue, fiche) {
@@ -1980,3 +1971,6 @@ mod tests {
         Ok(())
     }
 }
+
+/// Le libelle du geste qui enregistre l'effectif d'une annee (son annee est dans sa charge, et dans sa phrase).
+const EFFECTIF_DE_L_ANNEE: crate::affiche::Affiche = crate::affiche::Affiche::new("L'effectif");

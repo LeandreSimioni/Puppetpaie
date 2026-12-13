@@ -51,7 +51,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Montrer les documents du mois de chaque salarié, et à qui ils partiraient.",
         charge: &ChargeMois::CHARGE,
         exemple: r#"{"mois":"2026-11"}"#,
-        rend: "titre, colonnes, changements_titre, pret, empechements, informations, avertissements, boite_liee, demande (du mot de passe, avant l'envoi), expediteur, messages, chaque salarié du mois (cle, nom, destinataire, pieces, renvoi, coche, pastille : à envoyer, envoyés le, ou corrigés à renvoyer, parti : ce qui est parti pour lui, changements) ; les départs ouverts, gestes, chacun un geste (route, charge, libellé, rang, la case salaries, plusieurs choix : choix.salaries, la clé et le nom de chaque message, et valeurs.salaries, ceux qui partent si l'on n'en décoche aucun : ceux dont les documents ne sont pas partis ou plus à jour ; demande du mot de passe), le principal par son rang (envoyer par courriel quand la boîte est posée, imprimer sinon) ; aucun tant que rien n'est prêt",
+        rend: "titre, colonnes, changements_titre, pret, empechements, informations, avertissements, boite_liee, demande (du mot de passe, avant l'envoi), expediteur, messages, chaque salarié du mois (cle, nom, destinataire, pieces, renvoi, coche, pastille : à envoyer, envoyés le, ou corrigés à renvoyer, parti : ce qui est parti pour lui, changements) ; les départs ouverts, gestes, chacun un geste (route, charge, libellé, rang, la case salaries, plusieurs choix : choix.salaries, la clé et le nom de chaque message, et valeurs.salaries, ceux qui partent si l'on n'en décoche aucun : ceux dont les documents ne sont pas partis ou plus à jour ; demande du mot de passe), le principal par son rang (envoyer par courriel quand la boîte est posée, imprimer sinon) ; aucun tant que rien n'est prêt ; fermer",
         refus: &[MANQUE, ILLISIBLE, CASE_EXIGEE],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
@@ -244,6 +244,7 @@ struct ApercuEnvoi {
     colonnes: Vec<&'static str>,
     /// Ce que dit un renvoi, au-dessus de ses changements.
     changements_titre: &'static str,
+    fermer: &'static str,
     /// Les departs ouverts : aucun tant que rien n'est pret ; imprimer toujours, envoyer par courriel quand la boite est
     /// posee, et c'est alors lui le principal (son rang).
     gestes: Vec<GesteDesDocuments>,
@@ -746,6 +747,7 @@ fn envoi_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, le_mois: Moi
         titre: "Les documents",
         colonnes,
         changements_titre: "Ce qui a changé",
+        fermer: crate::FERMER,
         gestes,
         phrase: socle::phrase!("Documents à envoyer par courriel, de {} : {}.", expediteur, socle::ecran::compte(messages.len(), "message", "messages")),
         expediteur_dit: format!("Courriels depuis {}", expediteur),

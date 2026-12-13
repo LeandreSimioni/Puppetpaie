@@ -16,16 +16,16 @@
  * la phrase et le détail viennent tous deux du moteur (`texte`, `detail`). */
 "use strict";
 
-/** Un conseil, en gris. `replie` : la phrase seule, le détail et la référence derrière « pourquoi ? » ; sinon la
- * référence suit le texte. */
+/** Un conseil, en gris, tel que la route le rend (son titre, son texte, sa référence, le mot qui déplie son détail).
+ * `replie` : la phrase seule, le détail et la référence derrière `pourquoi` ; sinon la référence suit le texte. */
 function conseilHtml(c, replie) {
   if (!c || !c.texte) return "";
   const source = c.reference ? `<span class="conseil-source">(${echapper(c.reference)})</span>` : "";
   const suite = replie && (c.detail || source)
-    ? `<details class="conseil-pourquoi"><summary>pourquoi ?</summary>${
+    ? `<details class="conseil-pourquoi"><summary>${echapper(c.pourquoi)}</summary>${
         c.detail ? echapper(c.detail) + " " : ""}${source}</details>`
     : (source ? " " + source : "");
-  return `<div class="encart conseil"><span class="conseil-titre">Le saviez-vous ?</span> ${echapper(c.texte)}${suite}</div>`;
+  return `<div class="encart conseil"><span class="conseil-titre">${echapper(c.titre)}</span> ${echapper(c.texte)}${suite}</div>`;
 }
 
 /** Le conseil d'un bloc d'engagement : le premier que le moteur a posé sur l'une de ses paies (au plus un par carte),

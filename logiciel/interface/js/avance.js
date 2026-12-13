@@ -1511,7 +1511,7 @@ const modifiable = (c, depart = c.valeur) => (c.forme === "oui_non" && depart !=
 /** Les cases en grille, comme sur la carte (`.e-cases` ; `classe` : celle d'une fiche, deux par ligne) : celles de base,
  *  puis celles que la route place sous « Avancé », repliées, ouvertes d'elles-mêmes quand `ouvert`. */
 function grilleDesCases(base, avancees, ouvert, classe = "") {
-  return `<div class="e-cases ${classe}">${base}</div>${avancees ? `<details class="e-avance"${ouvert ? " open" : ""}><summary>Avancé</summary>
+  return `<div class="e-cases ${classe}">${base}</div>${avancees ? `<details class="e-avance"${ouvert ? " open" : ""}><summary>${aideDe("avance")}</summary>
     <div class="e-cases ${classe}">${avancees}</div></details>` : ""}`;
 }
 
@@ -1596,7 +1596,7 @@ function lireLesChamps(bloc, champs) {
  *  dans `bloc`, son tiroir « Avancé » ouvert ; les autres, démarquées. Vrai s'il en manque : la charge ne part pas. */
 function marquerLesManquantes(bloc, champs, charge) {
   const manque = (c) => c.obligatoire && charge[c.nom] == null;
-  fautesDesCases(bloc, champs.map((c) => ({ cle: c.nom, anomalie: manque(c) ? { gravite: "erreur", message: "À remplir." } : null })));
+  fautesDesCases(bloc, champs.map((c) => ({ cle: c.nom, anomalie: manque(c) ? { gravite: "erreur", message: motDe("a_remplir") } : null })));
   return champs.some(manque);
 }
 
@@ -1608,6 +1608,7 @@ function dessinerAvance(cible) {
   const auPlan = Object.values(CATALOGUE).filter((f) => f.affichage === "auto" && f.ecran === place);
   const enveloppe = cible.closest(".avance-auto") || cible;
   enveloppe.hidden = !auPlan.length;
+  if (auPlan.length && enveloppe.tagName === "DETAILS") enveloppe.querySelector(":scope > summary").textContent = motDe("avance");
   cible.innerHTML = "";
   // Ses routes se dessinent quand on l'ouvre, depuis leur fiche, lue alors.
   const remplir = async () => {
@@ -1704,7 +1705,7 @@ const caseDuGeste = (g, k) => (g.en_case === "couleur" ? `<label class="lien ges
 function gestesDansLOrdre(gestes, dansLAvance) {
   const range = (g) => !dansLAvance && !g.en_case && gesteAvance(g);
   return gestes.map((g, k) => (g.en_case ? caseDuGeste(g, k) : range(g) ? "" : boutonDuGeste(g, k))).join("")
-    + (gestes.some(range) ? `<details class="ligne-avance"><summary>Avancé</summary>${boutonsDesGestes(gestes, range)}</details>` : "");
+    + (gestes.some(range) ? `<details class="ligne-avance"><summary>${aideDe("avance")}</summary>${boutonsDesGestes(gestes, range)}</details>` : "");
 }
 
 /** Un geste dont la route est avancée (sa fiche : `avance`) se range sous « Avancé ». */
@@ -1720,7 +1721,7 @@ const gesteAvance = (g) => !!CATALOGUE[g.route].avance;
 function boutonsRanges(gestes, dansLAvance = false) {
   if (dansLAvance) return boutonsDesGestes(gestes);
   return `${boutonsDesGestes(gestes, (x) => !gesteAvance(x))}${gestes.some(gesteAvance)
-    ? `<details class="ligne-avance"><summary>Avancé</summary>${boutonsDesGestes(gestes, gesteAvance)}</details>` : ""}`;
+    ? `<details class="ligne-avance"><summary>${aideDe("avance")}</summary>${boutonsDesGestes(gestes, gesteAvance)}</details>` : ""}`;
 }
 
 /** Les champs de la fiche de la route du geste que sa boîte fait saisir (`cases`), dans l'ordre de la fiche. */
@@ -2027,7 +2028,7 @@ async function faireLeGeste(g, entete, apres, bouton) {
     <div id="geste-cases">${casesDuGeste(g, { modifie: entete.modifie })}</div>
     ${g.apercu ? `<div id="geste-apercu" class="geste-apercu"></div>` : ""}
     <div class="actions">
-      <button class="secondaire" onclick="fermerBoite()">Annuler</button>
+      <button class="secondaire" onclick="fermerBoite()">${aideDe("fiche_annuler")}</button>
       <button class="${classeDuGeste({ ...g, rang: "principal" })}" id="geste-ok">${echapper(libelleOk)}</button>
     </div>`, rendre);
   const bloc = document.getElementById("geste-cases");
@@ -2060,7 +2061,7 @@ async function corrigerLaFiche(g, entete, apres) {
     <h3>${echapper(g.libelle)}${entete.titre ? ` — ${echapper(entete.titre)}` : ""}</h3>
     <div id="geste-cases">${grilleDesCases(g.cases_de_fiche.map((c, i) => `<div data-de-fiche="${i}">${caseDeRoute(modifiable(c.case))}</div>`).join(""), "", false)}</div>
     <div class="actions">
-      <button class="secondaire" onclick="fermerBoite()">Annuler</button>
+      <button class="secondaire" onclick="fermerBoite()">${aideDe("fiche_annuler")}</button>
       <button class="${classeDuGeste({ ...g, rang: "principal" })}" id="geste-ok">${echapper(g.bouton || g.libelle)}</button>
     </div>`);
   const bloc = document.getElementById("geste-cases");

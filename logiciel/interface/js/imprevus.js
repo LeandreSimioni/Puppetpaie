@@ -111,14 +111,15 @@ function pastilleDu(o) {
   return pastilleDeLEtat(o && o.pastille);
 }
 
-/** Le « pourquoi » d'une obligation, replié : la phrase du moteur, le délai et son point de départ, les textes. */
+/** Le « pourquoi » d'une obligation, replié, tel que sa ligne le rend : le mot qui le déplie, la phrase, le délai et son
+ * point de départ présumé, à qui, les textes. */
 function pourquoiDu(o) {
   if (!o) return "";
   const presume = o.presume;
-  return `<details class="pourquoi"><summary>pourquoi</summary>
+  return `<details class="pourquoi"><summary>${echapper(o.pourquoi)}</summary>
       <p>${echapper(o.phrase)}</p>
       ${o.delai_dit ? `<p>${echapper(o.delai_dit)}</p>` : ""}
-      ${presume ? `<p class="discret"><b>Point de départ présumé</b> ${echapper(presume)}</p>` : ""}
+      ${presume ? `<p class="discret"><b>${echapper(presume.titre)}</b> ${echapper(presume.phrase)}</p>` : ""}
       ${o.destinataire ? `<p class="discret">${echapper(o.destinataire)}</p>` : ""}
       ${o.textes.length ? `<ul class="discret">${o.textes.map((t) =>
         `<li>${echapper(t.reference)}${t.dit ? ` — ${echapper(t.dit)}` : ""}</li>`).join("")}</ul>` : ""}
@@ -410,7 +411,7 @@ async function boiteDUnImprevu(lecture, ou) {
     <div data-cases></div>
     <div data-dit></div>
     <div class="actions">
-      <button class="secondaire" data-annuler>Annuler</button>
+      <button class="secondaire" data-annuler>${aideDe("fiche_annuler")}</button>
       <button class="primaire" data-enregistrer></button>
     </div>`, () => oublierLEcran(bloc));
   const boite = document.getElementById("boite");

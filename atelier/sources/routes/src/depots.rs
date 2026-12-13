@@ -60,7 +60,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Écrire ou reprendre la DSN ou la DPAE du mois ; dire ce qu'elle déclare.",
         charge: &Designation::CHARGE,
         exemple: DPAE_DE_L_EXEMPLE,
-        rend: "ce qu'elle déclare (description, tableau : les embauches d'une DPAE, chacune sa trace d'envoi en pastille ; ou salariés, recapitulatif avec ses colonnes, son titre et sa phrase, ou son titre et son erreur s'il ne se lit pas, ordres avec ordres_colonnes et ordres_phrase), deja_depose, repetition (où en est son test, titre et phrase de l'encart), encarts (titre, phrase, couleur), phrase, avertissements, informations, demande (du mot de passe, avant le dépôt réel) ; les dépôts ouverts maintenant, gestes, chacun un geste de deposer (route, charge, libellé, rang, cases, phrases, demande du mot de passe), le principal par son rang (le test, ou le réel une fois le test conforme), sans_test (le réel sans test, avec son motif), et reel_ferme (pourquoi le réel n'est pas ouvert)",
+        rend: "ce qu'elle déclare (description, tableau : les embauches d'une DPAE, chacune sa trace d'envoi en pastille ; ou salariés, recapitulatif avec ses colonnes, son titre et sa phrase, ou son titre et son erreur s'il ne se lit pas, ordres avec ordres_colonnes et ordres_phrase), deja_depose, repetition (où en est son test, titre et phrase de l'encart), encarts (titre, phrase, couleur), phrase, avertissements, informations, demande (du mot de passe, avant le dépôt réel) ; les dépôts ouverts maintenant, gestes, chacun un geste de deposer (route, charge, libellé, rang, cases, phrases, demande du mot de passe), le principal par son rang (le test, ou le réel une fois le test conforme), annuler (le mot qui referme la boîte), sans_test (le réel sans test, avec son motif), et reel_ferme (pourquoi le réel n'est pas ouvert)",
         refus: &[ILLISIBLE_FICHIER, MANQUE, OPERATION, CASE_EXIGEE],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
@@ -76,7 +76,7 @@ pub const ROUTES: &[Fiche] = &[
         refus: &[
             Refus { classe: Classe::PreuveInsuffisante, corriger: "le mot de passe du logiciel, tapé par un humain ; rien n'est parti" },
             Refus { classe: Classe::RepetitionManquante, corriger: "déposer d'abord ce fichier en test" },
-            Refus { classe: Classe::DsnDejaDeposee, corriger: "rien, ou renvoyer avec forcer si l'annule-et-remplace est voulu" },
+            Refus { classe: Classe::DsnDejaDeposee, corriger: "rien, ou renvoyer avec forcer si l'annule-et-remplace est voulu ; a_part : etat, titre, ne_pas_renvoyer, renvoyer" },
             ILLISIBLE_FICHIER,
             OPERATION,
             CASE_EXIGEE,
@@ -315,6 +315,8 @@ pub(crate) fn geste_dpae(mois: Option<Mois>) -> String {
 pub(crate) struct Dit<A> {
     phrase: Phrase,
     titre: &'static str,
+    /// Le bouton qui ferme la boite sans rien deposer.
+    annuler: &'static str,
     #[serde(skip_serializing_if = "Option::is_none")]
     demande: Option<compagnie::demande::DemandeDuMotDePasse>,
     encarts: Vec<Encart>,
@@ -1443,7 +1445,7 @@ fn depot_apercu(ctx: &Contexte, d: Designation) -> R<DepotApercu> {
             let demande = crate::coffre::demande_d_un_acte(&ctx.racine, &geste_dsn(a.nature_declaration, a.mois, a.evenement))?;
             let testee = a.repetition.ouvre_le_reel();
             let (gestes, sans_test, reel_ferme) = depots_ouverts(&d, a.mode, testee, &demande, false);
-            DepotApercu::Dsn(Dit { phrase, titre: "Déposer la DSN", demande, encarts: Vec::new(), phrases: Vec::new(), avertissements, informations, gestes, sans_test, reel_ferme, apercu: a })
+            DepotApercu::Dsn(Dit { phrase, titre: "Déposer la DSN", annuler: "Annuler", demande, encarts: Vec::new(), phrases: Vec::new(), avertissements, informations, gestes, sans_test, reel_ferme, apercu: a })
         }
         Quoi::Dpae => {
             let a = apercu_depot_dpae(ctx, &fichier)?;
@@ -1457,7 +1459,7 @@ fn depot_apercu(ctx: &Contexte, d: Designation) -> R<DepotApercu> {
             let demande = crate::coffre::demande_d_un_acte(&ctx.racine, &geste_dpae(a.mois))?;
             let testee = a.repetition.ouvre_le_reel();
             let (gestes, sans_test, reel_ferme) = depots_ouverts(&d, a.mode, testee, &demande, a.embauches.iter().any(|e| e.deja_declaree));
-            DepotApercu::Dpae(Dit { phrase, titre: "Déposer la DPAE", demande, encarts: Vec::new(), phrases: Vec::new(), avertissements, informations, gestes, sans_test, reel_ferme, apercu: a })
+            DepotApercu::Dpae(Dit { phrase, titre: "Déposer la DPAE", annuler: "Annuler", demande, encarts: Vec::new(), phrases: Vec::new(), avertissements, informations, gestes, sans_test, reel_ferme, apercu: a })
         }
     };
     // Les phrases de ses parties (le remplacement, le recapitulatif, le test), a la suite de la sienne. Celles de ses

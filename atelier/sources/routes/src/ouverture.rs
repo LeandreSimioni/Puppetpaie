@@ -36,7 +36,8 @@ pub(crate) mod liste_des_fiches;
 const ECRAN: Ecran = Ecran::Lecture;
 
 /// CE QUE LA CARTE D'UN ENGAGEMENT DIT DE SES CASES (`aides` de la route `etat`) : l'aide de chaque case, qu'elle montre
-/// au survol ou sous la case ; la page n'en ecrit aucune. Les articles cites sont ceux du code du travail, sauf mention.
+/// au survol ou sous la case, et les mots communs de la page (ses boutons, ses tiroirs, ses boites) ; la page n'en ecrit
+/// aucun. Les articles cites sont ceux du code du travail, sauf mention.
 const AIDES: &[(&str, &str)] = &[
     ("heures_par_mois", "La durée du travail du contrat, en heures par mois (S21.G00.40.013)."),
     ("net", "Ce que le salarié touche sur son compte."),
@@ -92,6 +93,26 @@ const AIDES: &[(&str, &str)] = &[
     ("garder_changements", "Enregistrer les changements"),
     ("jeter_changements", "Annuler les changements"),
     ("fiche_annuler", "Annuler"),
+    ("compris", "Compris"),
+    ("avance", "Avancé"),
+    ("a_remplir", "À remplir."),
+    ("non_enregistre", "Non enregistré :"),
+    ("en_savoir_plus", "en savoir plus"),
+    ("voir_la_suite", "Voir la suite"),
+    ("ses_cases", "Ses cases"),
+    ("copier_la_ligne", "Copier la ligne"),
+    ("coller_la_ligne", "Coller la ligne"),
+    ("copie_ailleurs", "Elle ne s'ouvre pas ici : l'écran a quitté le mois de l'engagement. Revenez-y et copiez de nouveau."),
+    ("compagnie_fictive", "Compagnie fictive"),
+    ("courriel_de", "De"),
+    ("courriel_a", "À"),
+    ("courriel_objet", "Objet"),
+    ("courriel_piece", "Pièce jointe"),
+    ("courriel_ouvrir_piece", "L'ouvrir ici"),
+    ("courriel_corps", "Le courriel"),
+    ("courriel_revenir", "← revenir au courriel"),
+    ("ouvrir_le_pdf", "ouvrir le PDF"),
+    ("etape_suivante", "Étape suivante"),
     ("fiche_enregistrer", "Enregistrer"),
     ("fiche_modifiee", "modifications non enregistrées"),
     ("dater_titre", "Ce qui change"),
