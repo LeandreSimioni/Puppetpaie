@@ -308,23 +308,29 @@ async function principal() {
     await page.waitForSelector(".tuile.ajouter");
     await regarde("L'accueil");
     await page.click(".tuile.ajouter").catch((e) => fautes.push(`L'accueil : « + » ne se clique pas (${e.message.split("\n")[0]})`));
-    const provenance = "#ajout-ecran [data-geste-liste] select";
+    // La liste « D'où vient-elle ? » se choisit comme la personne le fait : elle s'ouvre, on clique un choix.
+    const provenance = "#ajout-ecran [data-geste-liste] .liste-tape";
     await page.waitForSelector(provenance, { state: "visible", timeout: 10000 })
       .catch(() => fautes.push("L'accueil : l'écran du « + » ne se montre pas"));
     await regarde("L'accueil › « + »", "#ajout");
-    const provenances = await page.$$eval(`${provenance} option`, (o) => o.map((x) => x.value).filter(Boolean)).catch(() => []);
+    await page.click(provenance);
+    const provenances = await page.$$eval(".liste-ouverte .liste-rang", (r) => r.map((x) => x.textContent.trim()).filter(Boolean)).catch(() => []);
+    await page.keyboard.press("Escape");
+    if (!provenances.length) fautes.push("L'accueil › « + » : la liste « D'où vient-elle ? » n'offre aucun choix");
     for (const p of provenances) {
-      await page.selectOption(provenance, p);
-      await page.waitForFunction((v) => document.querySelector("#ajout-ecran [data-geste-liste] select")?.value === v
-        && !document.querySelector("#ajout-ecran .discret")?.textContent.startsWith("Lecture"), p, { timeout: 10000 })
-        .catch(() => fautes.push(`L'accueil › « + » : la provenance ${p} ne se pose pas`));
+      await page.click(provenance);
+      await page.locator(".liste-ouverte .liste-rang", { hasText: p }).first().click()
+        .catch((e) => fautes.push(`L'accueil › « + » : « ${p} » ne se clique pas (${e.message.split("\n")[0]})`));
+      await page.waitForFunction((v) => document.querySelector("#ajout-ecran [data-geste-liste] .liste-tape")?.value === v
+        && ![...document.querySelectorAll("#ajout-ecran .discret")].some((x) => x.textContent.startsWith("Lecture")), p, { timeout: 10000 })
+        .catch(() => fautes.push(`L'accueil › « + » : « ${p} » ne se pose pas`));
       await regarde(`L'accueil › « + » › ${p}`, "#ajout");
     }
     for (const f of plan.filter((f) => (f.ecran || "").startsWith("L'accueil") && f.affichage === "rendu")) vues.add(f.nom);
 
     // UNE COMPAGNIE FICTIVE, ouverte comme une personne.
     await page.reload();
-    await page.getByText("Compagnies fictives").first().click();
+    await page.click(".tuiles-bloc summary");
     await page.locator(".tuile", { hasText: "Fil de Fer" }).first().click();
     await page.waitForSelector("button[data-vue]", { timeout: 60000 });
     await posee(page);
