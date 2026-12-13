@@ -48,14 +48,8 @@ fn un_homonyme_ne_porte_rien_de_l_autre() {
 
     let fiche = |cle: &str| -> String {
         let r = reussi(&route(&c, "dossier-salarie", json!({"salaries": [cle], "periode": "2026", "categories": ["recapitulatif"]}), jour)).clone();
-        // Le dossier est un zip, un dossier par salarie : la fiche est dans le sien.
-        let archive = std::fs::read(r["fichiers"][0].as_str().unwrap()).unwrap();
-        let mut zip = zip::ZipArchive::new(std::io::Cursor::new(archive)).unwrap();
-        let nom = zip.file_names().find(|n| n.contains("Fiche-recapitulative")).unwrap().to_string();
-        let mut pdf = Vec::new();
-        std::io::Read::read_to_end(&mut zip.by_name(&nom).unwrap(), &mut pdf).unwrap();
-        let chemin = d.join(format!("fiche-{}.pdf", cle)).to_string_lossy().into_owned();
-        std::fs::write(&chemin, pdf).unwrap();
+        // Un salarie et une sorte de document : le dossier est sa fiche, en PDF, le fichier meme que l'envoi ecrit.
+        let chemin = r["fichiers"][0].as_str().unwrap().to_string();
         let (pages, _) = fabrique_pdf::lecture::texte(std::path::Path::new(&chemin)).unwrap_or_else(|e| panic!("{} illisible : {}", chemin, e.phrase));
         pages.iter().map(|t| t.lu().unwrap_or_else(|e| panic!("{} illisible : {}", chemin, e.phrase))).collect::<Vec<_>>().join("\n")
     };
