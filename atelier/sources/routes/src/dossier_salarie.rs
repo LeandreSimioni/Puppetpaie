@@ -42,8 +42,8 @@ use crate::declaration::{charge, dit};
 use crate::catalogue::Route;
 use crate::catalogue::{Ecran, Place};
 
-/// Ou ces routes se voient a l'ecran (une place par module).
-const ECRAN: Ecran = Ecran::Dessine(Place::Exports);
+/// Un geste du dossier d'un salarie, que l'ecran du dossier rend (`archives::dossier_formes`).
+const ECRAN: Ecran = Ecran::Geste(Place::Exports);
 
 /// La route de ce module, et sa fiche.
 pub const ROUTES: &[Fiche] = &[Fiche {
@@ -92,7 +92,8 @@ fn dossier_salarie(ctx: &Contexte, demande: &DemandeDeDossier) -> R<DossierRendu
         Some(_) => socle::phrase!("Dossier de {} ({}) : écrit.", qui, d.periode),
         None => socle::phrase!("Dossier de {} ({}) : rien n'est écrit.", qui, d.periode),
     };
-    Ok(DossierRendu::de(d, p, None)?.avec_le_fichier(ecrit))
+    let gestes = crate::archives::gestes_apres_le_dossier(ctx, demande.salaries.clone(), demande.periode, demande.categories.clone())?;
+    DossierRendu::de(d, p, None, ecrit, gestes)
 }
 
 /// CE QUE LE DOSSIER ECRIT, et donc ce qu'on en fait : un fichier pour tous (`UnFichierPourTous`, `dossier-salarie` : on
@@ -217,19 +218,20 @@ pub(crate) struct DossierRendu {
     phrases: Vec<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     envoi: Option<DossierEnvoye>,
-    titre: String,
-    lignes: Vec<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    ecrit_dit: Option<String>,
     /// Le fichier ecrit, tel que sa boite le propose : le telecharger, ou ouvrir son dossier.
     #[serde(skip_serializing_if = "Option::is_none")]
     fichier_ecrit: Option<socle::ecran::FichierEcrit>,
+    /// L'ecran du dossier, qui se pose a la place de celui ou le geste s'est fait : ce qu'il a fait, puis ses gestes.
+    apres: crate::ecran::ApresLeGeste,
+    #[serde(flatten)]
+    ecran: crate::archives::EcranDuDossier,
 }
 
 impl DossierRendu {
-    /// Le dossier rendu, et ce que l'ecran en dit : son titre, une ligne par salarie (ses pages, par categorie), les
-    /// fichiers ecrits (`ecrit_dit`, s'il y en a).
-    pub(crate) fn de<E: RangementDuDossier>(d: Dossier<E>, phrase: Phrase, envoi: Option<DossierEnvoye>) -> R<DossierRendu> {
+    /// Le dossier rendu, le fichier ecrit que sa boite propose (`fichier` : le telecharger, ou ouvrir son dossier), et
+    /// l'ecran du dossier : ses refus et ses avertissements, son rang (son titre, une ligne par salarie, ses pages par
+    /// categorie, et les fichiers ecrits quand aucune boite ne les propose), puis `gestes`.
+    pub(crate) fn de<E: RangementDuDossier>(d: Dossier<E>, phrase: Phrase, envoi: Option<DossierEnvoye>, fichier: Option<socle::ecran::FichierEcrit>, gestes: Vec<crate::archives::GesteDuDossier>) -> R<DossierRendu> {
         let phrases = d.avertissements.iter().chain(&d.refus).cloned().collect();
         let lignes = d
             .salaries
@@ -247,12 +249,18 @@ impl DossierRendu {
                 }
             })
             .collect();
+        let mut lignes: Vec<String> = lignes;
         let noms = d.ecrit.fichiers().iter().map(|f| NomDeFichier::du(f).map(String::from)).collect::<R<Vec<_>>>()?;
-        let ecrit_dit = (!noms.is_empty()).then(|| format!("Écrit : {}", noms.join(", ")));
+        if fichier.is_none() && !noms.is_empty() {
+            lignes.push(format!("Écrit : {}", noms.join(", ")));
+        }
+        use socle::ecran::EtatDEcran;
+        let encarts = d.refus.iter().map(|r| crate::Encart::de(EtatDEcran::Refuse, "", r.as_str())).chain(d.avertissements.iter().map(|a| crate::Encart::de(EtatDEcran::Information, "", a.as_str()))).collect();
+        let rang = crate::ecran::RangDeLEcran::dit(format!("Dossier — {}", d.periode), lignes);
+        let ecran = crate::ecran::EcranRendu { encarts, gestes, rangs: vec![rang], ..crate::ecran::EcranRendu::vide() };
         Ok(DossierRendu {
-            titre: format!("Dossier — {}", d.periode),
-            lignes,
-            ecrit_dit,
+            apres: crate::ecran::ApresLeGeste::PoserLEcran,
+            ecran,
             phrase,
             salaries: d.salaries,
             categories: d.categories,
@@ -264,17 +272,8 @@ impl DossierRendu {
             libelles: Ordonnee(CategorieDeDocument::TOUTES.iter().map(|c| (c.texte().to_string(), c.libelle())).collect()),
             phrases,
             envoi,
-            fichier_ecrit: None,
+            fichier_ecrit: fichier,
         })
-    }
-
-    /// Le meme, et le fichier ecrit que sa boite propose (`socle::ecran::FichierEcrit`) : elle le dit, la ligne des
-    /// fichiers ecrits ne le redit pas.
-    pub(crate) fn avec_le_fichier(self, fichier: Option<socle::ecran::FichierEcrit>) -> DossierRendu {
-        match fichier {
-            Some(f) => DossierRendu { ecrit_dit: None, fichier_ecrit: Some(f), ..self },
-            None => self,
-        }
     }
 }
 

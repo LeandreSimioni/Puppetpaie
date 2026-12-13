@@ -1510,6 +1510,19 @@ pub(crate) struct GesteDeRoute<C, V = ValeursDeDepart, X = ChoixDesCases> {
     /// l'ecran dit pendant qu'on y glisse des fichiers. Aucun : un geste comme un autre.
     #[serde(skip_serializing_if = "Option::is_none")]
     lacher: Option<&'static str>,
+    /// LES COURRIELS QU'UNE COMPAGNIE FICTIVE MONTRE APRES LE GESTE, s'il en a envoye : ceux du circuit de ce genre
+    /// (`courriels-fictifs`, `circuits`) ; aucun : rien a montrer.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    courriels: Option<CircuitDesCourriels>,
+}
+
+/// LE CIRCUIT DES COURRIELS QU'UN GESTE ENVOIE, tel qu'une compagnie fictive le montre (`courriels-fictifs`,
+/// `circuits`) : les documents de salaries, un courriel a des organismes.
+#[derive(Debug, Clone, Copy, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum CircuitDesCourriels {
+    Documents,
+    Courriel,
 }
 
 /// UN GESTE DESSINE EN SA CASE, dans son rang, que changer fait partir sans boite : une case a cocher, cochee ou non,
@@ -1550,14 +1563,14 @@ impl<C, V, X> GesteDeRoute<C, V, X> {
     /// Le geste dont la boite fait saisir les cases `cases` de la fiche de sa route, montrant d'abord `valeurs`, et
     /// offrant `choix` aux cases qui se choisissent.
     pub(crate) fn avec_cases(route: Route, charge: C, libelle: Affiche, cases: Vec<&'static str>, valeurs: V, choix: X) -> GesteDeRoute<C, V, X> {
-        GesteDeRoute { route, charge, libelle: libelle.texte(), rang: RangDuGeste::Second, cases, valeurs, choix, phrases: Vec::new(), demande: None, parties: BTreeMap::new(), apercu: None, dossier: None, bouton: None, en_case: None, cases_de_fiche: Vec::new(), lire: None, lacher: None }
+        GesteDeRoute { route, charge, libelle: libelle.texte(), rang: RangDuGeste::Second, cases, valeurs, choix, phrases: Vec::new(), demande: None, parties: BTreeMap::new(), apercu: None, dossier: None, bouton: None, en_case: None, cases_de_fiche: Vec::new(), lire: None, lacher: None, courriels: None }
     }
 
     /// LE MEME GESTE PARMI D'AUTRES SORTES DE GESTES (un ecran rendu dont les rangs ont des gestes de plusieurs routes) :
     /// sa charge, ses valeurs et ses choix rangees dans les sortes de l'ecran (`c`, `v`, `x`), rien d'autre ne change.
     pub(crate) fn parmi<C2, V2, X2>(self, c: impl FnOnce(C) -> C2, v: impl FnOnce(V) -> V2, x: impl FnOnce(X) -> X2) -> GesteDeRoute<C2, V2, X2> {
-        let GesteDeRoute { route, charge, libelle, rang, cases, valeurs, choix, phrases, demande, parties, apercu, dossier, bouton, en_case, cases_de_fiche, lire, lacher } = self;
-        GesteDeRoute { route, charge: c(charge), libelle, rang, cases, valeurs: v(valeurs), choix: x(choix), phrases, demande, parties, apercu, dossier, bouton, en_case, cases_de_fiche, lire, lacher }
+        let GesteDeRoute { route, charge, libelle, rang, cases, valeurs, choix, phrases, demande, parties, apercu, dossier, bouton, en_case, cases_de_fiche, lire, lacher, courriels } = self;
+        GesteDeRoute { route, charge: c(charge), libelle, rang, cases, valeurs: v(valeurs), choix: x(choix), phrases, demande, parties, apercu, dossier, bouton, en_case, cases_de_fiche, lire, lacher, courriels }
     }
 
     /// Le meme geste, sa case de dossier choisie d'abord dans la fenetre du systeme, puis confirmee par `question`.
@@ -1615,6 +1628,11 @@ impl<C, V, X> GesteDeRoute<C, V, X> {
     /// Le meme geste, sa boite disant `phrases` au-dessus de ses cases.
     pub(crate) fn disant(self, phrases: Vec<String>) -> GesteDeRoute<C, V, X> {
         GesteDeRoute { phrases, ..self }
+    }
+
+    /// Le meme geste, qui montre ensuite, dans une compagnie fictive, les courriels qu'il a envoyes (`circuit`).
+    pub(crate) fn montrant_les_courriels(self, circuit: CircuitDesCourriels) -> GesteDeRoute<C, V, X> {
+        GesteDeRoute { courriels: Some(circuit), ..self }
     }
 
     /// Le meme geste, exigeant le mot de passe du logiciel que `demande` dit (aucune : il n'en exige pas).
@@ -1717,6 +1735,7 @@ impl<C> GesteDeRoute<C> {
             cases_de_fiche: Vec::new(),
             lire: None,
             lacher: None,
+            courriels: None,
         }
     }
 }

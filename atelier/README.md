@@ -1462,10 +1462,10 @@ DSN refuse.
   Code journal, Numéro de compte, Libellé, Débit, Crédit, Code
   analytique) ; on les fait correspondre au premier import.
 - Tous ceux-là : **faire un premier import d'essai** sur un dossier de test.
-- **Le logiciel du comptable** se choisit une fois — dans l'onglet
-  Exports (menu « Logiciel du comptable », le nom et le format), ou
-  la route `retenir-logiciel` (oxygene) — et reste retenu
-  (`config/compta.json`) : il fixe le format des écritures. Onze entrées :
+- **Le logiciel du comptable** se dit à chaque export des écritures
+  (la case « Logiciel » de l'onglet Exports, ou `logiciel` dans la
+  charge d'`exporter`) ; celui qu'une installation avait retenu
+  (`config/compta.json`) est proposé : il fixe le format des écritures. Onze entrées :
   `oxygene`, `sage`, `quadra`, `ciel`, `ebp`, `pennylane`, `paheko`, `acd`
   (le `tsv`, par son « Interface générique »), `loop`, `isacompta`,
   `autre` (le FEC). `--logiciel` et `--format` passent outre le temps d'un

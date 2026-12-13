@@ -151,7 +151,7 @@ routes! {
         ImportationDeposer = "importation-deposer",
         DossierFormes = "dossier-formes",
         ExportsPeriodes = "exports-periodes",
-        RetenirLogiciel = "retenir-logiciel",
+        ExportsEcran = "exports-ecran",
         LibellesCourts = "libelles-courts",
         LibellesCourtsEnregistrer = "libelles-courts-enregistrer",
         CascRegularise = "casc-regularise",

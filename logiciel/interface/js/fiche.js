@@ -152,13 +152,13 @@ function casesDeLaFicheOuverte() {
 }
 
 /* Le salarie a choisir dans « Le dossier d'un salarié », a l'arrivee dans
- * l'onglet Exports (`dessinerDossier` le lit, puis l'oublie). */
+ * l'onglet Exports (`dessinerExports` le lit, puis l'oublie). */
 let DOSSIER_PRECHOIX = null;
 
 async function exporterSalarie(cle) {
   if (!(await quitterLEcran())) return;
   DOSSIER_PRECHOIX = cle;
-  // L'onglet se dessine a son arrivee, et `dessinerDossier` y pose le choix.
+  // L'onglet se dessine a son arrivee, et `dessinerExports` y ouvre ses documents.
   document.querySelector('.onglets button[data-vue="exports"]').click();
 }
 

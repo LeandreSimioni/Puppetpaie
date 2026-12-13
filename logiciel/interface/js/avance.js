@@ -1879,6 +1879,8 @@ async function faireLeGeste(g, entete, apres, bouton) {
     // Google) : on ne clique pas deux fois.
     // Un acte en cours se voit : le bouton dit son geste suivi de « … » le temps de la réponse.
     const rallumer = occupe(boite ? document.getElementById("geste-ok") : bouton, `${boite ? libelleOk : g.libelle.replace(/…$/, "")}…`);
+    // Un geste qui envoie des courriels (`courriels`) : dans une compagnie fictive, ce qu'il envoie se montre ensuite.
+    const repere = g.courriels ? await repereCourrielsFictifs() : null;
     let r;
     try {
       // Des pièces à lire d'abord (`g.lire`) : leurs mots reconnus partent dans la charge.
@@ -1900,6 +1902,7 @@ async function faireLeGeste(g, entete, apres, bouton) {
     if (r.apres === "rouvrir") { location.reload(); return ENREGISTRE_PUIS_SUITE; }
     await apres(r);
     rallumer();
+    if (g.courriels) fenetreCourrielsFictifs(g.courriels, repere);
     // La sauvegarde que la route dit suivre (`ensuite`, sa route et sa charge), la fenêtre la fait par sa veille : le
     // bandeau la suit.
     if (r.ensuite) suivreVeille();

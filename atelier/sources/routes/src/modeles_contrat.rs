@@ -838,7 +838,7 @@ pub(crate) fn conditions(nature: NatureDeContrat, avenant: bool) -> R<Vec<Choix>
 pub(crate) fn donnees(nature: NatureDeContrat, avenant: bool) -> R<Vec<Choix>> {
     let nat = nature.proprietes()?;
     let champs = documents::contrat_ecrit::champs_des_modeles(&nat, avenant).map_err(|m| m.reclasser(Classe::Illisible))?;
-    Ok(champs.iter().map(|ch| Choix::de(format!("{{{{{}}}}}", ch.marqueur), ch.quoi)).collect())
+    Ok(champs.iter().map(|ch| Choix::de(ch.marqueur.as_str(), ch.quoi)).collect())
 }
 
 /// Ce que les alineas d'un paragraphe ont choisi pour condition, chacune une fois, sous ce que son champ imprime, et

@@ -233,35 +233,8 @@
 
 <!-- ---------------------------------------------------------- EXPORTS -->
 <section id="vue-exports" class="vue cachee">
-  <!-- Quatre questions, et pas une de plus : QUOI (l'état), QUAND (un mois,
-       une année, toutes les années), COMMENT (le regroupement et le format),
-       et un APERÇU avant d'écrire quoi que ce soit. La liste des états, des
-       formats et des périodes vient du moteur (`exports-periodes`) : la page
-       ne devine rien, et un état ajouté demain s'affiche ici sans qu'on
-       touche à ce fichier. -->
-  <!-- DEUX INTENTIONS, DEUX CARTES : un TABLEAU des paies (pour
-       le comptable, la banque, une subvention), ou les DOCUMENTS d'un
-       salarié. Chacune dit à quoi elle sert en une ligne. -->
-  <!-- REPLIEES A L'ARRIVEE : on ouvre la carte dont on a besoin. -->
-  <details class="carte-export" id="carte-etat">
-    <summary><h2>Un état <span class="discret">— un tableau des paies</span></h2></summary>
-    <div id="exports-formulaire"></div>
-    <div id="exports-resultat"></div>
-  </details>
-  <!-- LE DOSSIER D'UN SALARIE : tous ses documents, on coche ce
-       qu'on sort. Les gestes, leurs cases et ce qu'elles offrent viennent du
-       moteur (`dossier-formes`). -->
-  <details class="carte-export" id="carte-dossier">
-    <summary><h2>Les documents d'un salarié <span class="discret">— en PDF</span></h2></summary>
-    <div id="dossier-formulaire"></div>
-    <div id="dossier-resultat"></div>
-  </details>
-  <!-- LES HEURES ET CACHETS DES INTERMITTENTS : ce que le moteur compte au regard des annexes 8 et 10, salarie par
-       salarie (route `droits`), lu a l'ouverture de la carte. -->
-  <details class="carte-export" id="carte-droits">
-    <summary><h2>Heures et cachets <span class="discret">— annexes 8 et 10</span></h2></summary>
-    <div id="droits"></div>
-  </details>
+  <!-- L'écran des Exports, que rend la route `exports-ecran` (js/exports.js). -->
+  <div id="exports-ecran"></div>
   <!-- Avancé : les routes des Exports sans écran dessiné, montrées depuis leur fiche (js/avance.js). -->
   <details class="avance-auto" hidden><summary>Avancé</summary><div data-auto="Exports"></div></details>
 </section>

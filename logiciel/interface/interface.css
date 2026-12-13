@@ -115,7 +115,8 @@ body {
 .sous-onglets-avance > .avance-liste button:hover, .sous-onglets-avance > .avance-liste button:focus-visible {
   background: var(--fond); outline: none; }
 .sous-onglets-avance > .avance-liste button.actif { font-weight: bold; }
-.etat { margin-left: auto; font-size: var(--t-detail); color: var(--discret); text-align: right; }
+/* Ce que disent les compteurs prend la place qui reste, et passe a la ligne avant que le signalement ne descende. */
+.etat { margin-left: auto; flex: 1 1 10rem; font-size: var(--t-detail); color: var(--discret); text-align: right; }
 
 /* La fenetre PuppetPaie (sans bordure systeme) : le bandeau sert
    de barre de titre ; il se tire, et son texte ne se selectionne pas en le
@@ -1348,7 +1349,6 @@ button.secondaire.alerte { color: var(--texte); border-color: var(--alerte); bac
 #vue-exports .champ select { width: 100%; }
 #vue-exports .champ select + select { margin-top: 6px; }
 #vue-exports .champ select.cachee { display: none; }
-#exports-resultat h2 { margin-top: calc(3 * var(--pas)); }
   border-top: 2px solid var(--action); background: var(--fond);
   font-size: var(--t-detail);
 }
@@ -1423,13 +1423,6 @@ body[data-copie="1"] .copie-dev { display: block; font-size: var(--t-detail); fo
 body[data-copie="1"] .bandeau { background: repeating-linear-gradient(135deg,
   var(--hachure) 0 22px, var(--carte) 22px 44px); }
 
-.casc-etape { margin: 16px 0; }
-.casc-etape h4 { margin: 0 0 6px; }
-.casc-choix { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-.casc-option { border: 1px solid var(--bord); border-radius: var(--rayon); padding: 12px 14px; }
-.casc-option.principale { border-width: 2px; border-color: var(--action); }
-.casc-option h5 { margin: 0 0 8px; font-size: var(--t-texte); }
-@media (max-width: 760px) { .casc-choix { grid-template-columns: 1fr; } }
 /* LA FICHE SALARIE. Le haut de fiche, son nom et le bouton d'export sur une ligne ;
    la demande par courriel d'une fiche neuve. */
 .entete-fiche {
@@ -1528,22 +1521,6 @@ section.bloc > .encart { margin-bottom: 10px; }
 .etapes .arbre path { fill: none; stroke-width: 1.5; }
 .etapes .arbre .vert { stroke: var(--succes); }
 .etapes .arbre .orange { stroke: var(--alerte); }
-
-/* L'ONGLET EXPORTS : deux cartes, un état ou les documents
-   d'un salarié ; les questions sur une rangée ; des cases simples. */
-/* Une partie de l'écran, comme dans la charte : pas de boîte, un trait gris la sépare de la suivante. */
-.carte-export { border-bottom: 1px solid var(--bord); padding: calc(2 * var(--pas)) 0; }
-.carte-export h2 { margin-top: 0; }
-.carte-export > summary { cursor: pointer; list-style: none; }
-.carte-export > summary::-webkit-details-marker { display: none; }
-.carte-export > summary h2 { display: inline; }
-.carte-export > summary h2::before { content: "▸ "; color: var(--discret); }
-.carte-export[open] > summary h2::before { content: "▾ "; }
-.carte-export[open] > summary { margin-bottom: calc(2 * var(--pas)); }
-#vue-exports .champ .aide { max-width: 34rem; }
-.d-cats { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
-          gap: 2px 18px; margin-top: 4px; }
-.d-tout { margin-left: 8px; font-size: var(--t-detail); }
 
 /* LES FICHES ARCHIVÉES, CACHÉES : une case sous les fiches
    actives les montre. Voir dessinerConfig(). */

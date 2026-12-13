@@ -367,6 +367,12 @@ impl<K> CaseDeLaFiche<K> {
         CaseDeLaFiche { largeur: Largeur::Pleine, ..CaseDeLaFiche::de_la_boite(cle, libelle, forme, "", valeur) }
     }
 
+    /// UNE CASE D'UNE SEULE VALEUR QU'UN ECRAN REND HORS D'UNE FICHE, SON LIBELLE DIT PAR LA COMPAGNIE (le libelle trop long
+    /// d'un export comptable) : sa cle, son libelle, sa forme et sa valeur ; de base, sur toute la ligne, sans bloc ni aide.
+    pub(crate) fn de_son_libelle(cle: K, libelle: String, forme: Forme, valeur: Option<ValeurDeCase>) -> CaseDeLaFiche<K> {
+        CaseDeLaFiche { largeur: Largeur::Pleine, ..CaseDeLaFiche::de_ses_mots(cle, libelle, forme, String::new(), valeur) }
+    }
+
     /// UNE COCHE QU'UN ECRAN REND HORS D'UNE FICHE (un metier propose ou non) : sa cle, son libelle, ce qu'elle dit au
     /// survol (`aide`, vide : rien) et si elle est cochee ; de base, sur sa demi-largeur, sans bloc.
     pub(crate) fn coche(cle: K, libelle: String, aide: String, cochee: bool) -> CaseDeLaFiche<K> {
