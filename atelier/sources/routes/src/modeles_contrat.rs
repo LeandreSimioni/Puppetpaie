@@ -832,6 +832,14 @@ pub(crate) fn conditions(nature: NatureDeContrat, avenant: bool) -> R<Vec<Choix>
     Ok(std::iter::once(Choix::de("", TOUJOURS.texte())).chain(champs.iter().map(|ch| Choix::de(ch.condition, ch.quoi))).collect())
 }
 
+/// LES DONNEES QU'UN ALINEA d'un modele de cette nature INSERE, de son contrat ou de son avenant (`avenant`) : chacune le
+/// texte qu'elle insere (`{{son.marqueur}}`) sous ce qu'elle imprime.
+pub(crate) fn donnees(nature: NatureDeContrat, avenant: bool) -> R<Vec<Choix>> {
+    let nat = nature.proprietes()?;
+    let champs = documents::contrat_ecrit::champs_des_modeles(&nat, avenant).map_err(|m| m.reclasser(Classe::Illisible))?;
+    Ok(champs.iter().map(|ch| Choix::de(format!("{{{{{}}}}}", ch.marqueur), ch.quoi)).collect())
+}
+
 /// Ce que les alineas d'un paragraphe ont choisi pour condition, chacune une fois, sous ce que son champ imprime, et
 /// « Toujours » (vide) : la case le montre sans lire la liste.
 fn conditions_choisies(champs: &[ChampDeModele], alineas: &[Alinea]) -> Vec<Choix> {
@@ -1070,7 +1078,7 @@ fn lire(ctx: &Contexte, c: ChargeLire, devant: &str) -> R<ModeleRendu> {
                 )
                 .ajoutant(AJOUTER_UN_ALINEA),
             ];
-            let a_inserer = AInserer { libelle: INSERER, choix: champs.iter().map(|ch| Choix::de(format!("{{{{{}}}}}", ch.marqueur), ch.quoi)).collect() };
+            let a_inserer = AInserer { libelle: INSERER, liste: crate::liste::ListeLongue::DonneesDUnModele { nature: c.nature, avenant: c.partie == Partie::Avenant } };
             let sur = ecrite(Some(n), None).ok_or_else(|| refus("Le modèle de base se lit seulement : copier la base pour l'écrire."))?;
             (Vec::new(), cases, Some(a_inserer), Some(EnregistrerLEcran::a_plat(Route::EcrireParagrapheContrat, sur, ENREGISTRER)))
         }

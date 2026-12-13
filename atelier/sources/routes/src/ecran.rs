@@ -73,12 +73,13 @@ pub(crate) struct EcranRendu<C, K = CaseDeFiche, V = SansCharge, X = SansCharge>
     pub(crate) enregistrer: Option<EnregistrerLEcran<C>>,
 }
 
-/// CE QUI S'INSERE DANS LE TEXTE QU'ON ECRIT SUR UN ECRAN RENDU : le libelle de la liste (« Insérer une donnée »), et ses
-/// choix, chacun le texte qu'il insere (`code` : `{{contrat.lieu}}`) sous ce qu'il dit.
+/// CE QUI S'INSERE DANS LE TEXTE QU'ON ECRIT SUR UN ECRAN RENDU : le libelle de la liste (« Insérer une donnée »), et sa
+/// liste longue, dont chaque choix est le texte qu'il insere (`code` : `{{contrat.lieu}}`) sous ce qu'il dit ; ses
+/// choix se lisent quand on l'ouvre (la route `liste`).
 #[derive(Debug, Serialize)]
 pub(crate) struct AInserer {
     pub(crate) libelle: &'static str,
-    pub(crate) choix: Vec<crate::ouverture::Choix>,
+    pub(crate) liste: crate::liste::ListeLongue,
 }
 
 /// UN DEPLIANT D'UN ECRAN RENDU : ce qui se lit quand on l'ouvre et qu'on n'a pas besoin de voir d'emblee (« Ce qu'on met

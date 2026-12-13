@@ -2101,8 +2101,8 @@ function poserLEcranRendu(cible, r, relire) {
     : casesDeLaFiche({ cases: r.cases, historique: r.historique || [] }, {}, r.en_tableau));
   // Ce qui s'insère dans le texte qu'on écrit (`a_inserer`) : une liste au-dessus des cases.
   const ins = r.a_inserer;
-  const dessinInserer = !ins ? "" : `<p>${listeQuiSeCherche("data-inserer", `<option value="">${echapper(ins.libelle)}</option>${ins.choix.map((c) =>
-    `<option value="${echapper(c.code)}">${echapper(c.libelle)}</option>`).join("")}`)}</p>`;
+  // Ses choix se lisent quand on l'ouvre (`liste`, une liste longue).
+  const dessinInserer = !ins ? "" : `<p>${listeQuiSeCherche(`data-inserer${attributsDuChoix({ liste: ins.liste })}`, `<option value="">${echapper(ins.libelle)}</option>`)}</p>`;
   const cases = !r.cases ? "" : `${dessinInserer}<div data-ecran-cases>${lesCases()}</div>
     ${g ? `<div class="actions"><button class="primaire" data-enregistrer>${echapper(g.libelle)}</button></div>` : ""}`;
   // Les gestes de l'écran entier, sous ce qu'il dit en tête : la réponse d'un geste est l'écran, qui se pose.
