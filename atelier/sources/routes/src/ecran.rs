@@ -85,10 +85,13 @@ impl ColonneDeLaListe {
     }
 }
 
-/// UN RANG D'UN ECRAN RENDU : son titre, ce qu'il dit (une ligne chacune), sa pastille et ce qui la suit (`etat`), le
+/// UN RANG D'UN ECRAN RENDU : le groupe ou il se range (`bloc` : le sous-titre que la page pose quand il change, comme
+/// celui des cases d'une fiche ; aucun : hors de tout groupe), son titre, ce qu'il dit (une ligne chacune), sa pastille et ce qui la suit (`etat`), le
 /// document qui s'y regarde (`montre`, aucun : rien a regarder) et ses gestes, ceux seulement que le moteur ouvre.
 #[derive(Debug, Clone, Serialize)]
 pub(crate) struct RangDeLEcran<C, V, X> {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) bloc: Option<String>,
     pub(crate) titre: String,
     pub(crate) dit: Vec<String>,
     pub(crate) pastille: Pastille,

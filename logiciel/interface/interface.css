@@ -412,7 +412,7 @@ button.occupe::before { content: ""; display: inline-block; width: .8em; height:
 /* Le dossier d'un salarié : des listes à cocher, hautes ; chaque case part du haut. */
 #d-cases > .e-cases { align-items: start; gap: 14px 28px; margin: 10px 0; }
 .fiche-cases > .pleine, .fiche-cases > .bloc-titre, .fiche-cases > .liste-cases { grid-column: 1 / -1; }
-.fiche-cases > .bloc-titre { margin: var(--pas) 0 0; }
+.fiche-cases > .bloc-titre, .rangs > .bloc-titre { margin: var(--pas) 0 0; }
 .case-rangees { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
 .case-rangees .rangee { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
 .case-html { min-height: 4em; border: 1px solid var(--bord); border-radius: var(--rayon); padding: 8px; background: var(--fond); color: var(--texte); }

@@ -2043,7 +2043,9 @@ function poserLEcranRendu(cible, r, relire) {
   const images = rangs.some((g) => g.montre);
   const apercu = (g) => (!images ? "" : `<div class="rang-apercu">${g.montre
     ? `<img src="${echapper(adresseDuDocument(g.montre))}" alt="${echapper(g.montre.libelle)}">` : ""}</div>`);
-  const dessinRangs = !rangs.length ? "" : `<div class="rangs">${rangs.map((g, i) => `
+  // Un titre quand le bloc change (`bloc`), comme celui des cases d'une fiche.
+  const titreDuBloc = (g, i) => (g.bloc && (i === 0 || rangs[i - 1].bloc !== g.bloc) ? `<h3 class="bloc-titre">${echapper(g.bloc)}</h3>` : "");
+  const dessinRangs = !rangs.length ? "" : `<div class="rangs">${rangs.map((g, i) => `${titreDuBloc(g, i)}
       <div class="rang${images ? " rang-image" : ""}" data-rang="${i}">
         ${apercu(g)}
         <div class="rang-infos">
