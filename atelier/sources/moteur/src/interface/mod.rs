@@ -74,6 +74,8 @@ const CALE: &str = r#"<script>
   const api = {};
   for (const nom of {{NOMS}}) api[nom] = (...args) => appel(nom, args);
   window.pywebview = { api };
+  // LES MOTS COMMUNS DE LA PAGE (`routes::ouverture::mots_de_la_page`) : la page n'en ecrit aucun (`motDe`).
+  window.MOTS = {{MOTS}};
   // UNE ROUTE DU CATALOGUE, par la porte de toute la page (`/api/<route>`) : la reponse du moteur, telle quelle.
   window.appel = (nom, charge) => fetch("/api/" + nom, {
       method: "POST",
@@ -458,7 +460,7 @@ fn page(corps: &str, jeton: &socle::secret::Secret, noms: &[&str]) -> String {
     );
     format!(
         "<!doctype html>\n<html lang=\"fr\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>PuppetPaie</title>\n{}</head><body>\n{}\n</body></html>",
-        CALE.replace("{{JETON}}", jeton.devoiler()).replace("{{NOMS}}", &noms).replace("{{EMPREINTE}}", &empreinte()),
+        CALE.replace("{{JETON}}", jeton.devoiler()).replace("{{NOMS}}", &noms).replace("{{EMPREINTE}}", &empreinte()).replace("{{MOTS}}", &json_dans_la_page(&routes::ouverture::mots_de_la_page())),
         corps
     )
 }
@@ -501,7 +503,7 @@ pub fn page_logiciel(racine: &Path, jeton: &socle::secret::Secret, noms: &[&str]
         .replace("{{STYLE_COMPAGNIE}}", &style_de_la_compagnie(racine)?)
         .replace("{{PHRASES}}", &socle::ecriture::json_en_ligne(&PHRASES_DE_LA_FENETRE))
         .replace("{{VERSION_DITE}}", &format!("version {}{}", version(), if compagnie::bridage::est_bride() { " &middot; d&eacute;mo" } else { "" }));
-    let cale = CALE.replace("{{JETON}}", jeton.devoiler()).replace("{{NOMS}}", &socle::ecriture::json_en_ligne(noms)).replace("{{EMPREINTE}}", &empreinte());
+    let cale = CALE.replace("{{JETON}}", jeton.devoiler()).replace("{{NOMS}}", &socle::ecriture::json_en_ligne(noms)).replace("{{EMPREINTE}}", &empreinte()).replace("{{MOTS}}", &json_dans_la_page(&routes::ouverture::mots_de_la_page()));
     // Avant le PREMIER script de la page (`/js/montrer.js`, puis `/js/tuyau.js`, qui definit `api`) : la cale doit exister
     // avant eux.
     p = p.replacen("<script src=\"/js/", &format!("{}<script src=\"/js/", cale), 1);

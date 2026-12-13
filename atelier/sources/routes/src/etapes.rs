@@ -1498,11 +1498,6 @@ impl Ligne {
     }
 }
 
-/// La ligne d'un engagement telle que la page la lit : son identite, sa carte fermee (qui, quand, pour quoi, le contrat,
-/// la validation, la frise), ses carres et le choix de sa DPAE, la phrase d'une date d'embauche changee, et
-/// ce que la carte, la boite des DPAE et le detail d'une piece en disent (`periode_dit`, `valide_dit`, `validee_dit`,
-/// `repris_dit`, `embauche_dit`, `numero_dit`), et ce qu'un clic sur sa carte fermee fait (`voir`). Le reste (echeances, pieces, etablissement, etats des envois) ne sert
-/// qu'aux etapes du mois.
 /// LA FRISE DES VERSIONS D'UNE LIGNE, telle que sa boite la montre : la frise (`engagement::versions::Frise`), et le
 /// bouton qui ferme la boite.
 #[derive(Debug, Serialize)]
@@ -1512,6 +1507,11 @@ struct VersionsDeLaLigne<'a> {
     fermer: &'static str,
 }
 
+/// La ligne d'un engagement telle que la page la lit : son identite, sa carte fermee (qui, quand, pour quoi, le contrat,
+/// la validation, la frise), ses carres et le choix de sa DPAE, la phrase d'une date d'embauche changee, et
+/// ce que la carte, la boite des DPAE et le detail d'une piece en disent (`periode_dit`, `valide_dit`, `validee_dit`,
+/// `repris_dit`, `embauche_dit`, `numero_dit`), et ce qu'un clic sur sa carte fermee fait (`voir`). Le reste (echeances, pieces, etablissement, etats des envois) ne sert
+/// qu'aux etapes du mois.
 #[derive(Debug, Serialize)]
 struct LigneDePage<'a> {
     engagement: &'a engagement::stock::Identite,
@@ -2028,7 +2028,8 @@ impl<'a> Moteur<'a> {
     }
 
     /// LA LIGNE DE L'ENGAGEMENT `numero` (de `salarie`, quand il est dit) de `le_mois`, telle que `etat_par_engagement` la
-    /// rend, calculee seule : la boite d'un de ses carres (`pieces-parties`) ne lit qu'elle. Aucune : le mois ne la montre pas.
+    /// rend : ce qui vaut pour le mois entier (ses paies, les etats de ses envois, ses embauches a declarer) se lit comme
+    /// pour l'ecran du mois, et seule cette ligne se construit. Aucune : le mois ne la montre pas.
     pub(crate) fn ligne_d_un_engagement(&mut self, le_mois: Mois, numero: &NumeroContrat, salarie: Option<&IdSalarie>) -> R<Option<Ligne>> {
         Ok(self.lignes_des_engagements(le_mois, Some((numero, salarie)))?.into_iter().next())
     }

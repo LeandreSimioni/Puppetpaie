@@ -2653,7 +2653,7 @@ fn pieces_parties(ctx: &Contexte, c: ChargePieces) -> R<PiecesParties> {
         }
     };
     let phrase = if dites.is_empty() { socle::phrase!("Contrat {}{} : rien n'est parti.", numero, de) } else { socle::phrase!("Contrat {}{} : {}.", numero, de, dites.join(" ; ")) };
-    // Ce que le carre en dit : la ligne de cet engagement, calculee seule comme l'ecran du mois la calcule, et rien
+    // Ce que le carre en dit : la ligne de cet engagement, comme l'ecran du mois la calcule (`ligne_d_un_engagement`), et rien
     // d'autre. S'il manque de quoi la calculer, ce qui manque se dit a la place de l'etat : les pieces parties se montrent
     // quand meme. Une panne n'est pas un manque : elle remonte.
     let compagnie = variables_de_la_compagnie(&ctx.lu);

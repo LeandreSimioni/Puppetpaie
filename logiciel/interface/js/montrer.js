@@ -56,3 +56,10 @@ function phrasesDe(r) {
   if (r && Array.isArray(r.phrases)) p.push(...r.phrases);
   return p;
 }
+
+/** UN MOT COMMUN DE LA PAGE (`MOTS`, que la fenêtre pose avec sa cale, l'accueil compris : « Annuler », « Avancé »), tel
+ *  quel pour un texte ; un mot qu'elle n'a pas est un défaut de la page, qui se lève. */
+function motDe(k) {
+  if (!(k in MOTS)) throw new Error(`motDe : aucun mot « ${k} »`);
+  return MOTS[k];
+}

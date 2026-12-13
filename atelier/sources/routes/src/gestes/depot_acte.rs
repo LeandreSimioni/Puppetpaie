@@ -59,6 +59,7 @@ fn avec_etat<T: serde::Serialize + Clone + Send + Sync + 'static>(classe: Classe
 
 /// LE REFUS D'UNE DSN REELLE DEJA PARTIE POUR LE MOIS (`DsnDejaDeposee`) : l'etat du mois, et la boite qui le dit (son
 /// titre ; ne pas renvoyer, le choix par defaut ; renvoyer quand meme, qui repart avec `forcer`).
+#[track_caller]
 fn dsn_deja_partie(message: impl Into<String>, etat: &compagnie::etat_dsn::EtatDsn) -> Echec {
     /// Ce que le refus porte a part : l'etat du mois et les mots de sa boite.
     #[derive(serde::Serialize)]

@@ -36,8 +36,7 @@ pub(crate) mod liste_des_fiches;
 const ECRAN: Ecran = Ecran::Lecture;
 
 /// CE QUE LA CARTE D'UN ENGAGEMENT DIT DE SES CASES (`aides` de la route `etat`) : l'aide de chaque case, qu'elle montre
-/// au survol ou sous la case, et les mots communs de la page (ses boutons, ses tiroirs, ses boites) ; la page n'en ecrit
-/// aucun. Les articles cites sont ceux du code du travail, sauf mention.
+/// au survol ou sous la case ; la page n'en ecrit aucune. Les articles cites sont ceux du code du travail, sauf mention.
 const AIDES: &[(&str, &str)] = &[
     ("heures_par_mois", "La durée du travail du contrat, en heures par mois (S21.G00.40.013)."),
     ("net", "Ce que le salarié touche sur son compte."),
@@ -86,6 +85,30 @@ const AIDES: &[(&str, &str)] = &[
     ("cloture", "Les saisies et les sorties de l'année ne se modifieront plus (rouvrir reste possible, depuis l'Historique). Tout ce qu'il faut garder (saisies, bulletins, contrats signés, DPAE, DSN, certificats, retours des organismes, journal des dépôts, fiches, export compta) est réuni dans l'archive de l'exercice."),
     ("cloture_refus", "La clôture vient après la dernière DSN de l'année : elle est refusée si un mois avec des paies n'a pas de DSN acceptée au journal."),
     ("cloture_forcer", "Si une DSN manque au journal (déposée ailleurs, par exemple), cochez « Clore malgré tout »."),
+    ("importes", "Engagements de l'ancien logiciel : rien ne se calcule ici."),
+    ("apercu_vide", "Ajouter un engagement, une ligne de paie et ses jours joués."),
+    ("apercu_vide_permanents", "Ajouter un engagement, une ligne de paie et ses jours joués, ou, pour un permanent, son salaire mensuel."),
+    ("sans_cachet", "Pas de bulletin, la DSN porte le contrat."),
+    ("net_attend", "Le net s'affiche dès que l'engagement est complet."),
+    ("qui_d_abord", "Choisir d'abord qui est payé."),
+    ("lieu_jours", "Le lieu et les jours se posent sur chaque ligne de paie."),
+    ("a_completer", "Un engagement au moins reste à compléter avant de le valider : sa carte dit ce qui manque."),
+    ("piece_absente", "N'est plus dans le dossier du mois."),
+    ("dpae_cochees", "Cochées d'avance : les embauches sans DPAE, ou dont la DPAE a été refusée. Une DPAE déjà passée ne se redéclare pas : l'Urssaf recevrait deux déclarations pour un seul contrat."),
+    ("dpae_heure", "Heure d'embauche déclarée : 08h00. Toutes les embauches cochées partent ensemble, dans un seul dépôt. D'abord le test, qui ne déclare rien ; puis, une fois le test revenu conforme, l'envoi réel."),
+    ("import_natures", "Un bulletin de paie ne dit pas si le contrat est un CDI ou un CDD ; la DSN déposée du même mois pourrait le dire. Sinon, dites-le pour chacun : la DSN et les documents de fin de contrat en dépendent."),
+    ("import_numero", "Le numéro du contrat : la rubrique S21.G00.40.009 de sa dernière DSN."),
+    ("import_quotite", "La durée du travail, en heures par mois : la rubrique S21.G00.40.013 de la DSN."),
+    ("import_ecarts", "Ce qui diffère entre la DSN et le bulletin d'un même mois."),
+    ("import_copies", "Les fichiers lus sont copiés dans l'historique de la compagnie ; gardez-les aussi dans le dossier d'import : une version suivante du logiciel pourra en lire davantage."),
+    ("import_rien", "Rien à reprendre : tout est déjà là."),
+    ("import_avant_clic", "Rien n'est écrit avant ce clic."),
+];
+
+/// LES MOTS COMMUNS DE LA PAGE (ses boutons, ses tiroirs, ses boites : « Annuler », « Avancé », « Compris ») : la fenetre les
+/// pose dans chaque page avec sa cale (`moteur::interface`, `MOTS`), l'accueil compris, avant qu'aucune compagnie ne
+/// s'ouvre ; la page n'en ecrit aucun (`motDe`, `js/montrer.js`).
+const MOTS_DE_LA_PAGE: &[(&str, &str)] = &[
     ("historique_titre", "Historique des valeurs"),
     ("historique_fiche", "Toutes les valeurs de chaque case, passées et à venir, avec leurs dates et d'où elles viennent ; en gras, celle d'aujourd'hui. Celles d'avant restent pour les déclarations déjà envoyées."),
     ("non_enregistres", "Vos changements ne sont pas encore enregistrés."),
@@ -129,25 +152,12 @@ const AIDES: &[(&str, &str)] = &[
     ("dater", "Ce que vous changez vaut à partir d'une date : la voici proposée, changez-la si besoin, puis enregistrez."),
     ("dater_avant", "Avant cette date, la fiche garde ce qu'elle disait."),
     ("rien_enregistre", "Rien n'est enregistré : ce que vous avez saisi reste à l'écran, à enregistrer quand vous voulez."),
-    ("importes", "Engagements de l'ancien logiciel : rien ne se calcule ici."),
-    ("apercu_vide", "Ajouter un engagement, une ligne de paie et ses jours joués."),
-    ("apercu_vide_permanents", "Ajouter un engagement, une ligne de paie et ses jours joués, ou, pour un permanent, son salaire mensuel."),
-    ("sans_cachet", "Pas de bulletin, la DSN porte le contrat."),
-    ("net_attend", "Le net s'affiche dès que l'engagement est complet."),
-    ("qui_d_abord", "Choisir d'abord qui est payé."),
-    ("lieu_jours", "Le lieu et les jours se posent sur chaque ligne de paie."),
-    ("a_completer", "Un engagement au moins reste à compléter avant de le valider : sa carte dit ce qui manque."),
-    ("piece_absente", "N'est plus dans le dossier du mois."),
-    ("dpae_cochees", "Cochées d'avance : les embauches sans DPAE, ou dont la DPAE a été refusée. Une DPAE déjà passée ne se redéclare pas : l'Urssaf recevrait deux déclarations pour un seul contrat."),
-    ("dpae_heure", "Heure d'embauche déclarée : 08h00. Toutes les embauches cochées partent ensemble, dans un seul dépôt. D'abord le test, qui ne déclare rien ; puis, une fois le test revenu conforme, l'envoi réel."),
-    ("import_natures", "Un bulletin de paie ne dit pas si le contrat est un CDI ou un CDD ; la DSN déposée du même mois pourrait le dire. Sinon, dites-le pour chacun : la DSN et les documents de fin de contrat en dépendent."),
-    ("import_numero", "Le numéro du contrat : la rubrique S21.G00.40.009 de sa dernière DSN."),
-    ("import_quotite", "La durée du travail, en heures par mois : la rubrique S21.G00.40.013 de la DSN."),
-    ("import_ecarts", "Ce qui diffère entre la DSN et le bulletin d'un même mois."),
-    ("import_copies", "Les fichiers lus sont copiés dans l'historique de la compagnie ; gardez-les aussi dans le dossier d'import : une version suivante du logiciel pourra en lire davantage."),
-    ("import_rien", "Rien à reprendre : tout est déjà là."),
-    ("import_avant_clic", "Rien n'est écrit avant ce clic."),
 ];
+
+/// Les mots communs de la page, chacun sous sa cle (`MOTS_DE_LA_PAGE`).
+pub fn mots_de_la_page() -> std::collections::BTreeMap<&'static str, &'static str> {
+    MOTS_DE_LA_PAGE.iter().copied().collect()
+}
 
 /// Les routes de ce module, et leurs fiches.
 pub const ROUTES: &[Fiche] = &[
@@ -156,7 +166,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Dire ce que la page montre en s'ouvrant : le bandeau, les listes d'une carte.",
         charge: &super::SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "bandeau (erreurs : les erreurs de configuration, toutes fiches comptées ; pour_payer : ce qui manque encore pour payer, ou null ; compteurs_dit : les compteurs de la dernière année), choix (les listes fixes d'une carte : transaction, preavis ; celles des fiches viennent avec la route saisie), les référentiels (dont cles_sans_rubrique : chaque clé d'une ligne qui n'a pas encore de rubrique, sa colonne, sa place (base ; rendue : dans le Détail de sa ligne, jour par jour, ou en tête du Détail quand elle vaut pour toute la ligne (les heures d'une semaine, d'un mois, « Heures par semaine ») ; pied_du_detail : au pied du Détail, repliée ; pied_du_detail_visible : au pied du Détail, visible ; sur_la_ligne : sur la ligne, dans les colonnes qu'elle laisse vides, son nom devant), obligatoire (son étoile à côté de sa case tant qu'elle est vide), survol et aide (sous son « i ») ; colonnes_de_ligne : les colonnes fixes des lignes d'une carte, Rubrique, Jours, Quantité, Taux, Montant (le montant que paie la ligne, toujours calculé ; une ligne au montant le saisit sous Taux), chacune son titre et son survol ; aucune ne porte d'étoile : l'étoile est dans la case qui manque), auteur (phrase, nom, adresse)",
+        rend: "aides (l'aide de chaque case d'une carte, sous sa clé), bandeau (erreurs : les erreurs de configuration, toutes fiches comptées ; pour_payer : ce qui manque encore pour payer, ou null ; compteurs_dit : les compteurs de la dernière année), choix (les listes fixes d'une carte : transaction, preavis ; celles des fiches viennent avec la route saisie), les référentiels (dont cles_sans_rubrique : chaque clé d'une ligne qui n'a pas encore de rubrique, sa colonne, sa place (base ; rendue : dans le Détail de sa ligne, jour par jour, ou en tête du Détail quand elle vaut pour toute la ligne (les heures d'une semaine, d'un mois, « Heures par semaine ») ; pied_du_detail : au pied du Détail, repliée ; pied_du_detail_visible : au pied du Détail, visible ; sur_la_ligne : sur la ligne, dans les colonnes qu'elle laisse vides, son nom devant), obligatoire (son étoile à côté de sa case tant qu'elle est vide), survol et aide (sous son « i ») ; colonnes_de_ligne : les colonnes fixes des lignes d'une carte, Rubrique, Jours, Quantité, Taux, Montant (le montant que paie la ligne, toujours calculé ; une ligne au montant le saisit sous Taux), chacune son titre et son survol ; aucune ne porte d'étoile : l'étoile est dans la case qui manque), auteur (phrase, nom, adresse)",
         refus: &[OPERATION],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Lit,

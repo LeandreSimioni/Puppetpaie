@@ -71,7 +71,7 @@ use crate::catalogue::{Ecran, Place};
 
 const SALARIE_ARRETE: Legende = dit("Salarié", "la clé de la fiche du salarié arrêté");
 const DERNIER_JOUR: Legende = dit("Dernier jour travaillé", "le dernier jour travaillé de l'arrêt, AAAA-MM-JJ (il désigne l'arrêt)");
-const OBLIGATIONS_REND: &str = "obligations (chacune son échéance, son état et ce qui reste à faire)";
+const OBLIGATIONS_REND: &str = "obligations (chacune son échéance, son état et ce qui reste à faire, pourquoi : le mot qui déplie sa raison, et presume : le point de départ présumé, son titre et sa phrase)";
 /// Ce que rend `arret-obligations` : les obligations, et la boite qui saisit l'arret (`imprevus::SAISIE_REND`).
 const ARRET_A_SAISIR_REND: &str = "obligations (chacune son échéance, son état et ce qui reste à faire) ; la boîte qui saisit l'arrêt : titre, cases (chacune sa clé, celle d'un champ d'arret-enregistrer, son libellé, sa forme, ses choix, sa valeur, ce que le moteur propose, prerempli, et ce qu'il dit sous elle), dit (ce que la boîte dit sous ses cases), enregistrer (arret-enregistrer : sa charge déjà remplie, où chaque case va sous sa clé, et son libellé)";
 const NON_ECRIT: Refus = Refus { classe: Classe::Refuse, corriger: "ce que la phrase dit (l'arrêt, le jour, le lieu) ; rien n'est écrit" };
@@ -91,8 +91,7 @@ pub const ROUTES: &[Fiche] = &[
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
         phrase: 0,
-        // Elle nourrit deux écrans : le mois et le dossier du salarié.
-        ecran: Ecran::Lecture,
+        ecran: Ecran::Dessine(Place::Paie),
     },
     Fiche {
         route: Route::ArretConnaissance,

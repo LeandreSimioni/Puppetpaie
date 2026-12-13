@@ -411,7 +411,7 @@ async function boiteDUnImprevu(lecture, ou) {
     <div data-cases></div>
     <div data-dit></div>
     <div class="actions">
-      <button class="secondaire" data-annuler>${aideDe("fiche_annuler")}</button>
+      <button class="secondaire" data-annuler>${echapper(motDe("fiche_annuler"))}</button>
       <button class="primaire" data-enregistrer></button>
     </div>`, () => oublierLEcran(bloc));
   const boite = document.getElementById("boite");

@@ -674,7 +674,7 @@ async function poserLaQuestion(q) {
       <p><b>${echapper(q.question)}</b></p>
       <div class="actions en-colonne">
         ${q.reponses.map((r, k) => `<button class="${k ? "secondaire" : "primaire"}" data-reponse="${k}">${echapper(r.libelle)}</button>`).join("")}
-        <button class="secondaire" id="q-annuler">${aideDe("fiche_annuler")}</button>
+        <button class="secondaire" id="q-annuler">${echapper(motDe("fiche_annuler"))}</button>
       </div>`, () => repondre(null));
     // Répondre d'abord, fermer ensuite : dans l'autre ordre, `fermerBoite` appellerait le rappel de fermeture (annuler).
     document.querySelectorAll("#boite [data-reponse]").forEach((b) => {

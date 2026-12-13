@@ -44,9 +44,9 @@ async function ouvrirLaFicheRendue(fiche) {
       <div data-fiche-erreurs>${encart(r)}</div>
       <div data-fiche-cases></div>
       <div class="actions">
-        <button class="secondaire" id="config-annuler"${r.annuler ? "" : " hidden"}>${aideDe("fiche_annuler")}</button>
-        <button class="primaire" id="config-enregistrer">${aideDe("fiche_enregistrer")}</button>
-        <span class="note" id="config-modifie"${note ? "" : " hidden"}>${note ? echapper(note) : aideDe("fiche_modifiee")}</span>
+        <button class="secondaire" id="config-annuler"${r.annuler ? "" : " hidden"}>${echapper(motDe("fiche_annuler"))}</button>
+        <button class="primaire" id="config-enregistrer">${echapper(motDe("fiche_enregistrer"))}</button>
+        <span class="note" id="config-modifie"${note ? "" : " hidden"}>${note ? echapper(note) : echapper(motDe("fiche_modifiee"))}</span>
       </div>
     </div>`;
   const cases = form.querySelector("[data-fiche-cases]");
@@ -100,7 +100,7 @@ function montrerModifie(change) {
     if (annuler && FICHE_SANS_LISTE) annuler.hidden = true;
     return;
   }
-  if (t) { t.hidden = false; t.textContent = ETAT.aides.fiche_modifiee; }
+  if (t) { t.hidden = false; t.textContent = motDe("fiche_modifiee"); }
   if (annuler) annuler.hidden = false;
 }
 
@@ -237,9 +237,9 @@ function demanderDateDEffet({ changements = [], depuis: propose, pourquoi, usage
   const ligne = (titre, avant, apres, detail = "") => `<div class="changement">
       <div class="changement-titre">${echapper(titre)}</div>
       <div class="changement-valeurs">
-        <span class="avant">${String(avant).trim() ? echapper(avant) : `<i class="discret">${aideDe("valeur_vide")}</i>`}</span>
+        <span class="avant">${String(avant).trim() ? echapper(avant) : `<i class="discret">${echapper(motDe("valeur_vide"))}</i>`}</span>
         <span class="fleche">→</span>
-        <span class="apres">${String(apres).trim() ? echapper(apres) : `<i class="discret">${aideDe("valeur_effacee")}</i>`}</span>
+        <span class="apres">${String(apres).trim() ? echapper(apres) : `<i class="discret">${echapper(motDe("valeur_effacee"))}</i>`}</span>
       </div>${detail ? `<div class="changement-prix">${detail}</div>` : ""}
     </div>`;
   let blocs = "";
@@ -248,7 +248,7 @@ function demanderDateDEffet({ changements = [], depuis: propose, pourquoi, usage
       || metier.find((c) => c.champ === "emploi") || metier[0];
     const codes = metier.filter((c) => c !== emploi)
       .map((c) => `${c.libelle} : ${lisible(c, "apres")}`).join(" · ");
-    blocs += ligne(ETAT.aides.dater_metier, lisible(emploi, "avant"), lisible(emploi, "apres"),
+    blocs += ligne(motDe("dater_metier"), lisible(emploi, "avant"), lisible(emploi, "apres"),
                    codes ? `<span class="discret">${echapper(codes)}</span>` : "");
   }
   blocs += autres.map((c) => ligne(c.libelle, lisible(c, "avant"), lisible(c, "apres"))).join("");
@@ -256,20 +256,20 @@ function demanderDateDEffet({ changements = [], depuis: propose, pourquoi, usage
   return new Promise((resoudre) => {
     let repondu = false;
     const repondre = (v) => { if (!repondu) { repondu = true; resoudre(v); } };
-    ouvrirBoite(`<h3>${aideDe("dater_titre")}</h3>
+    ouvrirBoite(`<h3>${echapper(motDe("dater_titre"))}</h3>
       ${usage ? `<p class="encart attention">${echapper(usage)}</p>` : ""}
-      ${dater ? `<p>${aideDe("dater")}</p>
+      ${dater ? `<p>${echapper(motDe("dater"))}</p>
       <div class="changements">${blocs}</div>
-      <label class="champ-boite">${aideDe("dater_depuis")}
+      <label class="champ-boite">${echapper(motDe("dater_depuis"))}
         <input type="date" id="b-depuis"${valeurDeDepart(propose)}>
       </label>
-      <p class="note">${pourquoi ? echapper(pourquoi) : ""} ${aideDe("dater_avant")}</p>
-      <details class="b-note-bloc"><summary class="discret">${aideDe("dater_note")}</summary>
-        <input type="text" id="b-note" placeholder="${aideDe("dater_motif")}">
+      <p class="note">${pourquoi ? echapper(pourquoi) : ""} ${echapper(motDe("dater_avant"))}</p>
+      <details class="b-note-bloc"><summary class="discret">${echapper(motDe("dater_note"))}</summary>
+        <input type="text" id="b-note" placeholder="${echapper(motDe("dater_motif"))}">
       </details>` : ""}
       <div class="actions">
-        <button class="secondaire" id="b-annuler">${aideDe("fiche_annuler")}</button>
-        <button class="primaire" id="b-dater">${aideDe("fiche_enregistrer")}</button>
+        <button class="secondaire" id="b-annuler">${echapper(motDe("fiche_annuler"))}</button>
+        <button class="primaire" id="b-dater">${echapper(motDe("fiche_enregistrer"))}</button>
       </div>`,
       // Fermer la boite sans repondre -- clic a cote -- vaut annuler : c'est
       // ce que l'ecran montre, et rien ne doit s'ecrire en douce.
@@ -338,13 +338,13 @@ async function ecrireFiche(fiche, donnees, daté, forcer = false) {
       // Ce que le moteur dit de ces erreurs (`pourquoi`) : celles qui bloquent si l'une bloque, sinon celles qui se forcent.
       const pourquoi = [...new Set(erreurs.filter((a) => forcable || a.forcable === false).map((a) => a.pourquoi).filter(Boolean))];
       // Le libellé et son message sur une ligne : `.encart b` est un titre.
-      ouvrirBoite(`<h3>${aideDe("refus_titre")}</h3>
+      ouvrirBoite(`<h3>${echapper(motDe("refus_titre"))}</h3>
         <div class="encart erreur">${e.detail.a_part.erreurs_dit ? `<b>${echapper(e.detail.a_part.erreurs_dit)}</b>` : ""}
           ${erreurs.map((a) => `<div class="anomalie"><b>${echapper(a.libelle || a.champ)}</b> : ${echapper(a.message)}</div>`).join("")}</div>
         ${pourquoi.map((p) => `<p class="note">${echapper(p)}</p>`).join("")}
         <div class="actions">
-          <button class="${forcable ? "secondaire" : "primaire"}" onclick="fermerBoite()">${aideDe("refus_corriger")}</button>
-          ${forcable ? `<button class="primaire" id="b-forcer">${aideDe("refus_forcer")}</button>` : ""}
+          <button class="${forcable ? "secondaire" : "primaire"}" onclick="fermerBoite()">${echapper(motDe("refus_corriger"))}</button>
+          ${forcable ? `<button class="primaire" id="b-forcer">${echapper(motDe("refus_forcer"))}</button>` : ""}
         </div>`);
       // La date d'effet deja saisie voyage avec : passer outre une erreur
       // ne doit pas faire perdre au passage ce qu'on venait de dater.

@@ -993,7 +993,7 @@ function joursDeLaLigne(p, ouverte, unite, i, pied = "", tete = "") {
 /** « TOUT » (Léandre, 13/12/2026 : « j'aime bien ton truc, c'est simple ») : en tête d'une liste d'au moins trois coches,
  *  une coche de plus, dessinée comme elles ; un clic les coche toutes, un second les décoche (`suivreLaCaseDeTete`).
  *  La même pour une liste d'une page et pour une liste de choix d'une boîte (`ajouterToutCocher`). */
-const cocheTout = () => coche(`<input type="checkbox" data-tout>`, aideDe("tout_cocher"));
+const cocheTout = () => coche(`<input type="checkbox" data-tout>`, echapper(motDe("tout_cocher")));
 
 /** Les coches que tient `maitre` (`data-tout`) : les autres de sa liste, hors les grisées. */
 const casesSousTout = (maitre) => [...(maitre.closest("[data-case]") || maitre.parentElement.nextElementSibling || document.createElement("i"))
@@ -1511,7 +1511,7 @@ const modifiable = (c, depart = c.valeur) => (c.forme === "oui_non" && depart !=
 /** Les cases en grille, comme sur la carte (`.e-cases` ; `classe` : celle d'une fiche, deux par ligne) : celles de base,
  *  puis celles que la route place sous « Avancé », repliées, ouvertes d'elles-mêmes quand `ouvert`. */
 function grilleDesCases(base, avancees, ouvert, classe = "") {
-  return `<div class="e-cases ${classe}">${base}</div>${avancees ? `<details class="e-avance"${ouvert ? " open" : ""}><summary>${aideDe("avance")}</summary>
+  return `<div class="e-cases ${classe}">${base}</div>${avancees ? `<details class="e-avance"${ouvert ? " open" : ""}><summary>${echapper(motDe("avance"))}</summary>
     <div class="e-cases ${classe}">${avancees}</div></details>` : ""}`;
 }
 
@@ -1705,7 +1705,7 @@ const caseDuGeste = (g, k) => (g.en_case === "couleur" ? `<label class="lien ges
 function gestesDansLOrdre(gestes, dansLAvance) {
   const range = (g) => !dansLAvance && !g.en_case && gesteAvance(g);
   return gestes.map((g, k) => (g.en_case ? caseDuGeste(g, k) : range(g) ? "" : boutonDuGeste(g, k))).join("")
-    + (gestes.some(range) ? `<details class="ligne-avance"><summary>${aideDe("avance")}</summary>${boutonsDesGestes(gestes, range)}</details>` : "");
+    + (gestes.some(range) ? `<details class="ligne-avance"><summary>${echapper(motDe("avance"))}</summary>${boutonsDesGestes(gestes, range)}</details>` : "");
 }
 
 /** Un geste dont la route est avancée (sa fiche : `avance`) se range sous « Avancé ». */
@@ -1721,7 +1721,7 @@ const gesteAvance = (g) => !!CATALOGUE[g.route].avance;
 function boutonsRanges(gestes, dansLAvance = false) {
   if (dansLAvance) return boutonsDesGestes(gestes);
   return `${boutonsDesGestes(gestes, (x) => !gesteAvance(x))}${gestes.some(gesteAvance)
-    ? `<details class="ligne-avance"><summary>${aideDe("avance")}</summary>${boutonsDesGestes(gestes, gesteAvance)}</details>` : ""}`;
+    ? `<details class="ligne-avance"><summary>${echapper(motDe("avance"))}</summary>${boutonsDesGestes(gestes, gesteAvance)}</details>` : ""}`;
 }
 
 /** Les champs de la fiche de la route du geste que sa boîte fait saisir (`cases`), dans l'ordre de la fiche. */
@@ -2028,7 +2028,7 @@ async function faireLeGeste(g, entete, apres, bouton) {
     <div id="geste-cases">${casesDuGeste(g, { modifie: entete.modifie })}</div>
     ${g.apercu ? `<div id="geste-apercu" class="geste-apercu"></div>` : ""}
     <div class="actions">
-      <button class="secondaire" onclick="fermerBoite()">${aideDe("fiche_annuler")}</button>
+      <button class="secondaire" onclick="fermerBoite()">${echapper(motDe("fiche_annuler"))}</button>
       <button class="${classeDuGeste({ ...g, rang: "principal" })}" id="geste-ok">${echapper(libelleOk)}</button>
     </div>`, rendre);
   const bloc = document.getElementById("geste-cases");
@@ -2061,7 +2061,7 @@ async function corrigerLaFiche(g, entete, apres) {
     <h3>${echapper(g.libelle)}${entete.titre ? ` — ${echapper(entete.titre)}` : ""}</h3>
     <div id="geste-cases">${grilleDesCases(g.cases_de_fiche.map((c, i) => `<div data-de-fiche="${i}">${caseDeRoute(modifiable(c.case))}</div>`).join(""), "", false)}</div>
     <div class="actions">
-      <button class="secondaire" onclick="fermerBoite()">${aideDe("fiche_annuler")}</button>
+      <button class="secondaire" onclick="fermerBoite()">${echapper(motDe("fiche_annuler"))}</button>
       <button class="${classeDuGeste({ ...g, rang: "principal" })}" id="geste-ok">${echapper(g.bouton || g.libelle)}</button>
     </div>`);
   const bloc = document.getElementById("geste-cases");
@@ -2119,7 +2119,7 @@ async function ecrireDansUneFiche(geste, donnees, en_plus = {}) {
     const reponse = await demanderDateDEffet(r.avertissement);
     if (rendre) rendre();
     if (!reponse) {
-      dire(ETAT.aides.rien_enregistre);
+      dire(motDe("rien_enregistre"));
       return null;
     }
     const daté = { ...reponse, confirme: true };
@@ -2183,11 +2183,11 @@ async function demanderSiEnregistrer() {
   const choix = await new Promise((resoudre) => {
     let repondu = false;
     const repondre = (v) => { if (!repondu) { repondu = true; resoudre(v); } };
-    ouvrirBoite(`<h3>${aideDe("non_enregistres_titre")}</h3>
-      <p>${aideDe("non_enregistres")}</p>
+    ouvrirBoite(`<h3>${echapper(motDe("non_enregistres_titre"))}</h3>
+      <p>${echapper(motDe("non_enregistres"))}</p>
       <div class="actions">
-        <button class="primaire" id="q-enregistrer">${aideDe("garder_changements")}</button>
-        <button class="secondaire" id="q-jeter">${aideDe("jeter_changements")}</button>
+        <button class="primaire" id="q-enregistrer">${echapper(motDe("garder_changements"))}</button>
+        <button class="secondaire" id="q-jeter">${echapper(motDe("jeter_changements"))}</button>
       </div>`, () => repondre("rester"));
     // Répondre d'abord, fermer ensuite : dans l'autre ordre, `fermerBoite` appellerait le rappel de fermeture
     // (« rester ») avant le bouton.
@@ -2770,7 +2770,7 @@ function rangerLesColonnes(bloc, t) {
 function historiqueDeLaFiche(h) {
   if (!h.length) return "";
   return `<details class="champ historique-fiche">
-    <summary>${aideDe("historique_titre")} ${infoDuChamp(aideDe("historique_fiche"))}</summary>
+    <summary>${echapper(motDe("historique_titre"))} ${infoDuChamp(echapper(motDe("historique_fiche")))}</summary>
     <div class="histoire">${h.map((t) => t.valeurs.map((e) => `
       <div class="histoire-ligne${e.en_vigueur ? " en-vigueur" : ""}">
         <span class="histoire-champ">${echapper(t.libelle)}</span>
