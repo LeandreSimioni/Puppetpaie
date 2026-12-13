@@ -130,11 +130,13 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
         Route::ImportationApercu => {
             let super::SansCharge {} = charge.lire()?;
             let (lu, a_dire) = crate::importation::bulletins::apercu_dossier(ctx)?;
-            en_json(CompteRenduDeLImport::de(ctx, lu, &a_dire)?)
+            // Les entreprises des pieces viennent d'etre lues : l'ecran ne relit pas les pieces pour les connaitre.
+            let ecran = etat_importation(ctx, Some(&a_dire))?.ecran;
+            en_json(CompteRenduDeLImport::de(ecran, lu, &a_dire)?)
         }
         Route::ImportationEtat => {
             let _: super::SansCharge = charge.lire()?;
-            en_json(etat_importation(ctx)?)
+            en_json(etat_importation(ctx, None)?)
         }
         // Les mots lus sur les pieces scannees se rangent d'abord, l'import les lit ; s'il refuse, rien ne reste ecrit.
         Route::Importer => {
@@ -147,7 +149,13 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
                 Ok(lu) => lu,
                 Err(e) => return Err(remettre(e, ecrites)),
             };
-            en_json(CompteRenduDeLImport::de(ctx, lu, &BTreeMap::new())?)
+            // L'ECRAN DE L'IMPORT SUR LA COMPAGNIE QUE L'IMPORT A LAISSEE : rouverte, elle porte ce qu'il vient d'ecrire.
+            // L'import est ecrit : ce qui ne se relit pas ne le refuse pas, le compte rendu le dit a la place de l'ecran.
+            let ecran = match crate::ouvrir(porte.options, porte.route, None).and_then(|c| etat_importation(&c, None)) {
+                Ok(e) => e.ecran,
+                Err(e) => ecran_qui_ne_se_relit_pas(e),
+            };
+            en_json(CompteRenduDeLImport::de(ecran, lu, &BTreeMap::new())?)
         }
         // La nature des contrats repris qu'aucun bulletin ne dit.
         Route::ImportationNature => en_json(crate::importation::nature::dire(ctx, &charge.lire()?)?),
@@ -796,7 +804,9 @@ pub(crate) fn apercu_lu(
 ///   parlent de l'import, sans valeur personnelle (ils ont ete caviardes avant d'etre ecrits) ; `attend_editeur` en
 ///   compte ceux qui n'ont pas de reponse. Un journal des incidents ou une boite des messages qui ne se lit pas se
 ///   refuse.
-fn etat_importation(ctx: &Contexte) -> R<EtatImportation> {
+/// `lues` : les entreprises des pieces, quand le geste vient de les lire (`importation-apercu`) ; sinon, l'ecran les lit
+/// lui-meme, et seulement pour une compagnie qui n'a rien repris.
+fn etat_importation(ctx: &Contexte, lues: Option<&BTreeMap<droit::fiche::Siren, declarations::identite::EmployeurLu>>) -> R<EtatImportation> {
     let racine = &ctx.racine;
     let contrats = engagement::importe::contrats_lus(&ctx.lu)?;
     let paies = engagement::importe::paies_lues(&ctx.lu)?;
@@ -812,9 +822,10 @@ fn etat_importation(ctx: &Contexte) -> R<EtatImportation> {
     // repris. Regarder n'est jamais refuse : des pieces qui ne se lisent pas, le geste le dit dans sa boite, et
     // `importer`, qui les relit, le refusera de meme ; une panne remonte.
     let rien_de_repris = contrats.is_empty() && paies.is_empty() && reprises.is_empty();
-    let importer = match rien_de_repris {
-        false => geste_importer(IMPORTER, &BTreeMap::new()),
-        true => match entreprises_a_dire(ctx) {
+    let importer = match (rien_de_repris, lues) {
+        (false, _) => geste_importer(IMPORTER, &BTreeMap::new()),
+        (true, Some(a_dire)) => geste_importer(IMPORTER, a_dire),
+        (true, None) => match entreprises_a_dire(ctx) {
             Ok(a_dire) => geste_importer(IMPORTER, &a_dire),
             Err(e) if e.dit_un_manque() => geste_importer(IMPORTER, &BTreeMap::new()).disant(vec![e.phrase.clone()]),
             Err(e) => return Err(e),
@@ -919,6 +930,23 @@ fn etat_importation(ctx: &Contexte) -> R<EtatImportation> {
         enregistrer: None,
     };
     Ok(EtatImportation { phrase, ecran })
+}
+
+/// L'ecran de l'import qui ne se relit pas apres un import ecrit : ce qui l'en empeche, seul.
+fn ecran_qui_ne_se_relit_pas(e: socle::echec::Echec) -> EcranDeLImport {
+    EcranRendu {
+        encarts: vec![crate::Encart::de(EtatDEcran::AFaire, "", e.phrase)],
+        gestes: Vec::new(),
+        rangs: Vec::new(),
+        cases: Vec::new(),
+        en_tableau: None,
+        tableaux: Vec::new(),
+        replis: Vec::new(),
+        blocs_replies: false,
+        a_inserer: None,
+        historique: Vec::new(),
+        enregistrer: None,
+    }
 }
 
 /// Le titre des choses que l'historique repris ne dit pas.
@@ -1258,9 +1286,9 @@ struct CompteRenduDeLImport {
 impl CompteRenduDeLImport {
     /// `a_dire` : les entreprises des pieces que la compagnie doit departager (`entreprises_a_dire`) ; « Reprendre » le
     /// lui demande.
-    fn de(ctx: &Contexte, mut lu: Importation, a_dire: &BTreeMap<droit::fiche::Siren, declarations::identite::EmployeurLu>) -> R<CompteRenduDeLImport> {
+    /// `ecran` : celui de l'import, sur la compagnie telle que le geste la laisse.
+    fn de(mut ecran: EcranDeLImport, mut lu: Importation, a_dire: &BTreeMap<droit::fiche::Siren, declarations::identite::EmployeurLu>) -> R<CompteRenduDeLImport> {
         let mots = MOTS_DU_COMPTE_RENDU;
-        let mut ecran = etat_importation(ctx)?.ecran;
         let a_reprendre = !(lu.ecrit || lu.rien_a_faire);
         let mut gestes: Vec<GesteDeLImport> = match a_reprendre {
             true => vec![geste_importer(REPRENDRE, a_dire).principal()],

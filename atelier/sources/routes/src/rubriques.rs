@@ -43,7 +43,7 @@ pub const ROUTES: &[Fiche] = &[
         route: Route::RubriqueCopiee,
         geste: "Copier une rubrique sous un autre nom : elle se paie comme l'originale.",
         charge: &RubriqueACopier::CHARGE,
-        exemple: r#"{"copie_de":"cachet","libelle":"Cachet de la compagnie"}"#,
+        exemple: r#"{"copie_de":"cachet","libelle":"Cachet de la compagnie","metier":null}"#,
         rend: REND,
         refus: &[OPERATION, MANQUE, FORME],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
@@ -55,7 +55,7 @@ pub const ROUTES: &[Fiche] = &[
         route: Route::RubriqueRenommee,
         geste: "Renommer une rubrique de la compagnie.",
         charge: &RubriqueARenommer::CHARGE,
-        exemple: r#"{"code":"compagnie_1","libelle":"Cachet"}"#,
+        exemple: r#"{"code":"compagnie_1","libelle":"Cachet","metier":null}"#,
         rend: REND,
         refus: &[OPERATION, MANQUE, FORME],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
@@ -90,20 +90,23 @@ pub const ROUTES: &[Fiche] = &[
 ];
 
 charge! {
-    /// La charge de `rubrique-copiee` : la rubrique copiee et le nom de la copie.
+    /// La charge de `rubrique-copiee` : la rubrique copiee, le nom de la copie, et le « Pour » qu'on regardait, que
+    /// l'ecran rendu garde.
     #[derive(Debug)]
     struct RubriqueACopier {
         copie_de: CodeDeRubrique = dit("Copie de", "le code de la rubrique copiée (cachet)").rendue(),
         libelle: socle::forme::TexteDit = dit("Nom", "le nom de la copie, tel que la liste d'une ligne et le bulletin le disent"),
+        metier: Option<CodeEmploi> = dit("Pour", "le « Pour » que l'écran rendu garde : le code du métier ; absent ou nul : tous les salariés"),
     }
 }
 
 charge! {
-    /// La charge de `rubrique-renommee` : la rubrique de la compagnie et son nom.
+    /// La charge de `rubrique-renommee` : la rubrique de la compagnie, son nom, et le « Pour » qu'on regardait.
     #[derive(Debug)]
     struct RubriqueARenommer {
         code: CodeDeRubrique = dit("Rubrique", "le code de la rubrique de la compagnie (compagnie_1…)"),
         libelle: socle::forme::TexteDit = dit("Nom", "son nouveau nom"),
+        metier: Option<CodeEmploi> = dit("Pour", "le « Pour » que l'écran rendu garde : le code du métier ; absent ou nul : tous les salariés"),
     }
 }
 
@@ -170,19 +173,19 @@ const DECOCHEE_POUR_TOUS: &str = "Décochée pour tous les salariés.";
 /// Ce que l'ecran dit en tete.
 const COPIE: &str = "Une rubrique qui manque se crée en en copiant une : elle se paie et se déclare comme l'originale, seul son nom change.";
 
-/// Ce qui designe une rubrique a son geste.
+/// Ce qui designe une rubrique a son geste, et le « Pour » que l'ecran garde.
 #[derive(Debug, Clone, Serialize)]
 struct RubriqueDesignee {
     code: CodeDeRubrique,
+    metier: Option<CodeEmploi>,
 }
 
-/// LA CHARGE QUE L'ECRAN DES RUBRIQUES DONNE A SES GESTES : rien (copier une rubrique), la rubrique de la compagnie a
-/// renommer, la rubrique citee a cocher ou decocher, ou pour qui (choisir un autre « Pour », remettre les rubriques de
-/// la convention).
+/// LA CHARGE QUE L'ECRAN DES RUBRIQUES DONNE A SES GESTES : la rubrique de la compagnie a renommer, ou pour qui (copier
+/// une rubrique, choisir un autre « Pour », remettre les rubriques de la convention) ; chacun garde le « Pour » qu'on
+/// regarde.
 #[derive(Debug, Clone, Serialize)]
 #[serde(untagged)]
 enum ChargeDesRubriques {
-    Sans(crate::SansCharge),
     Rubrique(RubriqueDesignee),
     Pour(PourQui),
 }
@@ -272,7 +275,7 @@ fn onglet(ctx: &Contexte, catalogues: &Catalogues, pour: Option<&CodeEmploi>, fa
     for r in cat.iter().filter(|r| r.origine == OrigineDeRubrique::Compagnie) {
         let renommer = GesteDeRoute::avec_cases(
             Route::RubriqueRenommee,
-            ChargeDesRubriques::Rubrique(RubriqueDesignee { code: r.code.clone() }),
+            ChargeDesRubriques::Rubrique(RubriqueDesignee { code: r.code.clone(), metier: pour.cloned() }),
             RENOMMER,
             vec!["libelle"],
             ValeursDesRubriques { libelle: Some(r.libelle.clone()), metier: None },
@@ -281,7 +284,7 @@ fn onglet(ctx: &Contexte, catalogues: &Catalogues, pour: Option<&CodeEmploi>, fa
         rangs.push(RangDeLEcran { bloc: Some(DE_LA_COMPAGNIE.to_string()), titre: r.libelle.clone(), dit: Vec::new(), pastille: Pastille::de(EtatDEcran::Rien, ""), etat: None, montre: None, dossiers: Vec::new(), gestes: vec![renommer] });
     }
     let copiables = cat.iter().filter(|r| r.se_choisit()).map(|r| Choix::de(&r.code, &r.libelle)).collect();
-    let copier = GesteDeRoute::avec_cases(Route::RubriqueCopiee, ChargeDesRubriques::Sans(crate::SansCharge {}), COPIER, vec!["copie_de", "libelle"], ValeursDesRubriques::default(), ChoixDesRubriques { copie_de: Some(copiables), metier: None });
+    let copier = GesteDeRoute::avec_cases(Route::RubriqueCopiee, ChargeDesRubriques::Pour(PourQui { metier: pour.cloned() }), COPIER, vec!["copie_de", "libelle"], ValeursDesRubriques::default(), ChoixDesRubriques { copie_de: Some(copiables), metier: None });
     let libelle = |c: &CodeDeRubrique| cat.iter().find(|r| r.code == *c).map(|r| r.libelle.clone());
     let tous = citees(ctx, &cat)?;
     let (metier, nom, codes) = match tous.into_iter().find(|(m, _, _)| m.as_ref() == pour) {
@@ -359,7 +362,7 @@ fn rubrique_copiee(ctx: &Contexte, c: RubriqueACopier) -> R<OngletDesRubriques> 
     let libelle = c.libelle.to_string();
     r.copier(&avant.au(&ctx.aujourdhui)?, &c.copie_de, &libelle)?;
     let apres = ecrire_les_rubriques(ctx, &r)?;
-    onglet(ctx, &apres, None, Some(format!("Rubrique « {} » créée : elle se paie et se déclare comme celle qu'elle copie, et se propose dans la liste d'une ligne.", libelle.trim())))
+    onglet(ctx, &apres, c.metier.as_ref(), Some(format!("Rubrique « {} » créée : elle se paie et se déclare comme celle qu'elle copie, et se propose dans la liste d'une ligne.", libelle.trim())))
 }
 
 fn rubrique_renommee(ctx: &Contexte, c: RubriqueARenommer) -> R<OngletDesRubriques> {
@@ -369,12 +372,12 @@ fn rubrique_renommee(ctx: &Contexte, c: RubriqueARenommer) -> R<OngletDesRubriqu
     let cat = avant.au(&ctx.aujourdhui)?;
     let actuel = cat.iter().find(|r| r.code == c.code);
     if actuel.is_some_and(|r| r.libelle.trim() == libelle.trim()) {
-        return onglet(ctx, avant, None, Some("Rien n'a changé.".to_string()));
+        return onglet(ctx, avant, c.metier.as_ref(), Some("Rien n'a changé.".to_string()));
     }
     let mut r = avant.a_changer();
     r.renommer(&cat, &c.code, &libelle)?;
     let apres = ecrire_les_rubriques(ctx, &r)?;
-    onglet(ctx, &apres, None, Some(format!("Rubrique renommée : « {} ».", libelle.trim())))
+    onglet(ctx, &apres, c.metier.as_ref(), Some(format!("Rubrique renommée : « {} ».", libelle.trim())))
 }
 
 /// Le libelle de `pour` dans les choix de l'onglet, et les rubriques citees pour lui ; un metier dont la convention ne
