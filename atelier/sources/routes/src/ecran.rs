@@ -27,11 +27,31 @@ pub(crate) enum ApresLeGeste {
     /// La compagnie ouverte s'est fermee le temps du geste et revient changee (« Prendre la main » a recupere le Drive) :
     /// la page la relit entiere.
     Rouvrir,
-    /// Le geste n'a pas fini (une fictive qui se telecharge, un depot dont le retour est attendu) : il se refait, avec la
-    /// meme charge, dans le delai que la reponse dit (`relire_ms`) ; ce qui suit l'avancement le montre.
-    Attendre,
     /// L'ecran ou le geste s'est fait reste tel qu'il est (l'apercu d'un modele de contrat : le fichier ecrit se propose).
     Garder,
+}
+
+/// UN GESTE QUI N'A PAS FINI (une fictive qui se telecharge, un depot dont le retour est attendu) : il se refait, avec la
+/// meme charge, dans `relire_ms` ; ce qui suit l'avancement le montre. Il se pose a plat dans la reponse
+/// (`#[serde(flatten)]`) : `apres`, qui dit « attendre », et son delai, toujours ensemble.
+#[derive(Debug, Clone, Copy, Serialize)]
+pub(crate) struct Attente {
+    apres: Attendre,
+    relire_ms: u64,
+}
+
+/// Le mot d'une attente (`apres`).
+#[derive(Debug, Clone, Copy, Serialize)]
+#[serde(rename_all = "snake_case")]
+enum Attendre {
+    Attendre,
+}
+
+impl Attente {
+    /// Le geste se refait dans `relire_ms`.
+    pub(crate) fn dans(relire_ms: u64) -> Attente {
+        Attente { apres: Attendre::Attendre, relire_ms }
+    }
 }
 
 /// UN ECRAN QU'UNE ROUTE REND : ce qu'il dit en tete (`encarts`), ses gestes de l'ecran entier, ses rangs dans l'ordre ou il les montre, ses cases

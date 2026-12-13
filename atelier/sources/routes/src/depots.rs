@@ -374,17 +374,15 @@ pub(crate) struct BilanDuTest {
     attente: AttenteDuRetour,
 }
 
-/// CE QU'ON ATTEND D'UN DEPOT QUI N'EST PAS TRANCHE : la route se relit (`apres` : attendre) dans `relire_ms`, tant que
+/// CE QU'ON ATTEND D'UN DEPOT QUI N'EST PAS TRANCHE : la route se relit (`ecran::Attente`) tant que
 /// le depot (`depuis`, sa ligne du journal) a moins que le delai de son suivi (`SuiviDuRetour`) ; passe ce delai, elle
 /// ne le dit plus (chaque relecture va chercher les retours chez l'organisme : rien ne tourne sans fin) et le releve
 /// ordinaire rangera le retour. Une compagnie fictive se relit plus vite : ses retours sont joues. Rien quand le depot est
 /// tranche, ou quand sa ligne ne dit que son jour.
 #[derive(Debug, Default, Serialize)]
 pub(crate) struct AttenteDuRetour {
-    #[serde(skip_serializing_if = "Option::is_none")]
-    apres: Option<crate::ecran::ApresLeGeste>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    relire_ms: Option<u64>,
+    #[serde(flatten)]
+    attente: Option<crate::ecran::Attente>,
 }
 
 /// LE SUIVI D'UN RETOUR : apres un depot reel, son bilan (dix minutes, toutes les quinze secondes) ; apres un test, son
@@ -406,7 +404,7 @@ impl AttenteDuRetour {
         if maintenant.depuis(depuis).is_some_and(|d| d.as_secs() >= delai_s) {
             return AttenteDuRetour::default();
         }
-        AttenteDuRetour { apres: Some(crate::ecran::ApresLeGeste::Attendre), relire_ms: Some(if fictive { relire_fictive_ms } else { relire_ms }) }
+        AttenteDuRetour { attente: Some(crate::ecran::Attente::dans(if fictive { relire_fictive_ms } else { relire_ms })) }
     }
 }
 

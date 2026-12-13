@@ -35,7 +35,7 @@ use crate::catalogue::{Acte, Ecran, Fiche, Place, Refus, FORME, ILLISIBLE, MANQU
 use crate::catalogue::Route;
 use crate::catalogue::Affiche;
 use ajout::ProvenanceChoisie;
-use crate::ecran::{AOuvrir, ApresLeGeste, ClicDeLaTuile, EcranRendu, TeteDeLaTuile, TuileDeLEcran};
+use crate::ecran::{AOuvrir, ApresLeGeste, Attente, ClicDeLaTuile, EcranRendu, TeteDeLaTuile, TuileDeLEcran};
 use crate::imprevus::GesteDeRoute;
 use crate::Encart;
 use socle::ecran::EtatDEcran;
@@ -212,15 +212,29 @@ pub struct Liste {
     ecran: EcranDesTuiles,
 }
 
-/// Ce que rend `fictives-telecharger` : ou en est la fictive, et, finie, la compagnie que la fenetre ouvre.
+/// Ce que rend `fictives-telecharger` : ou en est la fictive, et ce qui suit : finie, la compagnie que la fenetre ouvre ;
+/// pas finie, le geste se refait.
 #[derive(Debug, Serialize)]
 struct Telechargee {
-    #[serde(skip_serializing_if = "Option::is_none")]
-    apres: Option<ApresLeGeste>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    ouvrir: Option<IdDeCompagnie>,
+    #[serde(flatten)]
+    suite: Option<SuiteDuTelechargement>,
     #[serde(flatten)]
     avancement: compagnie::maj::AvancementDesFictives,
+}
+
+/// Ce qui suit une fictive demandee : la compagnie s'ouvre, ou le geste se refait (`Attente`).
+#[derive(Debug, Serialize)]
+#[serde(untagged)]
+enum SuiteDuTelechargement {
+    Ouvrir { apres: ApresLeGeste, ouvrir: IdDeCompagnie },
+    Attendre(Attente),
+}
+
+impl SuiteDuTelechargement {
+    /// Pas finie : elle se relit au rythme du telechargement.
+    fn en_cours() -> SuiteDuTelechargement {
+        SuiteDuTelechargement::Attendre(Attente::dans(compagnie::maj::RELIRE_EN_COURS_MS))
+    }
 }
 
 impl Dite for Telechargee {
@@ -324,15 +338,15 @@ pub fn route(o: &Options, nom: Route, charge: &Charge) -> R<Rendu> {
             let f = compagnies::fictive_livree(&inst, &c.compagnie)?;
             let demande = compagnie::maj::DemandeDeFictive::RemiseAZero(compagnies::nom_dossier(&f.racine)?);
             let a: compagnie::maj::AvancementDesFictives = compagnie::maj::fictive_au_clic(&inst, demande, &f.nom, compagnie::maj::cles_de_l_editeur(), o.au_terminal)?;
-            en_json(Telechargee { apres: (!a.fini).then_some(ApresLeGeste::Attendre), ouvrir: None, avancement: a })
+            en_json(Telechargee { suite: (!a.fini).then(SuiteDuTelechargement::en_cours), avancement: a })
         }
         Route::FictivesTelecharger => {
             let c: ChargeFictive = charge.lire()?;
             let (dossier, nom) = fictive_du_catalogue(&inst, &c.compagnie)?;
             let a: compagnie::maj::AvancementDesFictives = compagnie::maj::fictive_au_clic(&inst, compagnie::maj::DemandeDeFictive::Venue(dossier), &nom, compagnie::maj::cles_de_l_editeur(), o.au_terminal)?;
             // Finie, elle s'ouvre, comme une tuile.
-            let ouvrir = a.fini.then(|| c.compagnie.clone());
-            en_json(Telechargee { apres: Some(if a.fini { ApresLeGeste::Ouvrir } else { ApresLeGeste::Attendre }), ouvrir, avancement: a })
+            let suite = if a.fini { SuiteDuTelechargement::Ouvrir { apres: ApresLeGeste::Ouvrir, ouvrir: c.compagnie.clone() } } else { SuiteDuTelechargement::en_cours() };
+            en_json(Telechargee { suite: Some(suite), avancement: a })
         }
         Route::CompagniesGarder => garder_ou_supprimer(&inst, charge.lire()?, &|_| Ok(())),
         _ if crate::catalogue::dans(ajout::ROUTES, nom).is_some() => ajout::route(&inst, nom, charge),

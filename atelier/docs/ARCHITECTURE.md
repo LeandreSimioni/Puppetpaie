@@ -726,6 +726,7 @@ un libellé, chacun sa forme.
 | geste de l'écran du Drive d'une compagnie (la charge de sa route : supprimer un dossier, prendre la main) | `GesteDuDrive` | `routes/src/drive.rs` |
 | provenance du coffre d'une compagnie restaurée (descendu du Drive, ou déjà là : seul le premier se met de côté) | `compagnie::restauration::OrigineDuCoffre` | `compagnie/src/restauration.rs` |
 | ce que la page fait de la réponse d'un geste (poser l'écran rendu, relire, ouvrir la compagnie, la relire entière quand elle revient changée, garder l'écran tel qu'il est et proposer le fichier écrit) | `ApresLeGeste` | `routes/src/ecran.rs` |
+| un geste qui n'a pas fini et se refait, avec son délai (`apres` : attendre, `relire_ms`) | `Attente` | `routes/src/ecran.rs` |
 | ce qu'on attend d'un dépôt pas encore tranché (relire sa route dans un délai, tant que son suivi n'a pas passé le sien depuis le dépôt : le bilan d'un dépôt réel, le compte rendu d'un test) | `routes::depots::AttenteDuRetour`, `routes::depots::SuiviDuRetour` | `routes/src/depots.rs` |
 | déplacement du logiciel demandé, qui attend de partir (le dossier où il va ; posé en ligne de commande, il part au lancement suivant, et s'annule) | `compagnie::deplacement::Demande` | `compagnie/src/deplacement.rs` |
 | ce que la vérification d'un déplacement conclut (déjà là, ou possible vers ce dossier) | `compagnie::deplacement::Verdict` | `compagnie/src/deplacement.rs` |
