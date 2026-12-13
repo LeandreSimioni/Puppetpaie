@@ -192,9 +192,9 @@ pub fn route_de_l_installation(nom: Route, charge: &Charge) -> Reponse {
             // Ce que le scenario retient d'une compagnie ajoutee : son nom, sa venue, et son dossier.
             use routes::scenario::{Genre, Geste};
             let rendu = e.geste(|| {
-                let a: routes::accueil::ChargeAjouter = charge.lire().map_err(|e| routes::case_nommee(nom, e))?;
+                let a: routes::accueil::ajout::ChargeAjouter = charge.lire().map_err(|e| routes::case_nommee(nom, e))?;
                 let r = routes::dans_la_fenetre(&o, nom, charge);
-                let ajoutee: routes::accueil::Ajoutee = r.lire().map_err(|x| socle::echec::refus(x.phrase))?;
+                let ajoutee: routes::accueil::ajout::Ajoutee = r.lire().map_err(|x| socle::echec::refus(x.phrase))?;
                 let geste = Geste { nom: Some(a.nom), venue: Some(a.venue), compagnie: Some(e.compagnie(&ajoutee.chemin)?), ..Geste::du_banc(Genre::Ajouter) };
                 Ok((r, geste))
             });

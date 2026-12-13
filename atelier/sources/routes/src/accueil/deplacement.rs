@@ -89,6 +89,32 @@ pub const ROUTES: &[Fiche] = &[
         phrase: 400,
         ecran: Ecran::Geste(Place::AccueilLogiciel),
     },
+    Fiche {
+        route: Route::PortableCompleter,
+        geste: "Ajouter au dossier les systèmes qui lui manquent (Windows, Linux, macOS).",
+        charge: &crate::SansCharge::CHARGE,
+        exemple: r#"{}"#,
+        rend: "ajoutes, absents (les systèmes que la version n'a pas), version, portable, phrase",
+        refus: &[Refus { classe: Classe::Refuse, corriger: "le réseau, la mise à jour en attente, ou ce que la phrase dit ; rien n'est posé" }],
+        pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
+        acte: Acte::Ecrit,
+        phrase: 140,
+        // Un geste de « Où est le logiciel », a cote de « Rendre portable » (`deplacement`, `logiciel-ou`).
+        ecran: Ecran::Geste(Place::AccueilLogiciel),
+    },
+    Fiche {
+        route: Route::PortableRetirer,
+        geste: "Retirer du dossier les systèmes autres que celui de cet ordinateur.",
+        charge: &crate::SansCharge::CHARGE,
+        exemple: r#"{}"#,
+        rend: "retires, reste (le système de cet ordinateur), phrase",
+        refus: &[Refus { classe: Classe::Refuse, corriger: "ce dossier n'est pas une installation, le programme de cet ordinateur n'y est pas, ou une mise à jour attend : redémarrer, puis recommencer ; rien n'est retiré" }, OPERATION],
+        pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
+        acte: Acte::Ecrit,
+        phrase: 140,
+        // Un geste de « Où est le logiciel », a la place de « Ajouter les systemes qui manquent » quand aucun ne manque.
+        ecran: Ecran::Geste(Place::AccueilLogiciel),
+    },
 ];
 
 const CHANGER: Affiche = Affiche::new("Changer de dossier");
@@ -194,6 +220,17 @@ pub fn route(inst: &Path, nom: Route, charge: &Charge) -> R<Rendu> {
         Route::LogicielRendrePortable => {
             let SansCharge {} = charge.lire()?;
             rendre_portable(inst, charge.mot_de_passe())
+        }
+        Route::PortableCompleter => {
+            let SansCharge {} = charge.lire()?;
+            let cles = compagnie::maj::cles_de_l_editeur();
+            let complete: compagnie::maj::PortableComplete = compagnie::maj::completer_le_portable(&inst, &cles).map_err(|e| e.reclasser(Classe::Refuse))?;
+            en_json(complete)
+        }
+        Route::PortableRetirer => {
+            let SansCharge {} = charge.lire()?;
+            let retires: compagnie::maj::AutresSystemesRetires = compagnie::maj::retirer_les_autres_systemes(&inst)?;
+            en_json(retires)
         }
         autre => Err(crate::enveloppe::route_inconnue(autre.nom())),
     }

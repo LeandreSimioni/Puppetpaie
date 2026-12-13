@@ -1078,7 +1078,7 @@ fn le_catalogue(c: ChargeDuCatalogue) -> R<LeCatalogue> {
 }
 
 /// Les modules dont les routes portent leur fiche, dans l'ordre du catalogue : l'ordre ou leurs exemples se jouent.
-pub const FICHES: [&[Fiche]; 44] = [
+pub const FICHES: [&[Fiche]; 45] = [
     crate::engagement::ROUTES,
     crate::etat_garde::ROUTES,
     crate::mois::ROUTES,
@@ -1118,6 +1118,7 @@ pub const FICHES: [&[Fiche]; 44] = [
     crate::obligations::ROUTES,
     // Reprendre une compagnie de son Drive, a l'accueil : avant les autres routes de l'accueil, dont la derniere
     // (`basculer`) debride l'installation des exemples, ou la compagnie reprise est une fictive.
+    crate::accueil::ajout::ROUTES,
     crate::accueil::drive::ROUTES,
     crate::accueil::deplacement::ROUTES,
     crate::accueil::droits_des_pieces::ROUTES,
