@@ -927,7 +927,7 @@ function casesDeLaColonne(maitre) {
 function porteDeLAide(aide, cle, chiffre) {
   const lit = chiffre ? ` data-chiffre="${echapper(chiffre.route)}" data-chiffre-ligne="${chiffre.ligne}"` : "";
   return `<button type="button" class="lien bulle-i aide-i" data-aide-case="${echapper(cle)}"${lit} aria-expanded="false" title="${
-    echapper(aide.aide)}">i</button>`;
+    echapper(aide.aide)}">?</button>`;
 }
 
 /** L'AIDE D'UNE CASE, cachée sous sa ligne jusqu'à ce que son « i » l'ouvre (`porteDeLAide`) : son titre, ce qu'elle
@@ -1114,7 +1114,7 @@ function lignesDePaie(lignes, choixDe, o) {
     const titre = bulle ? (bulle.convention && bulle.convention.tete) || (bulle.aide && bulle.aide.aide) || (bulle.fondement && bulle.fondement.d_ou) || "" : "";
     const porte = !avecBulles ? "" : bulle
       ? `<button type="button" class="lien bulle-i" data-bulle="${i}" aria-expanded="${ouverte}" title="${echapper(titre)}"${
-        bulle.convention ? ` aria-label="${echapper(bulle.convention.etiquette)}"` : ""}>i</button>`
+        bulle.convention ? ` aria-label="${echapper(bulle.convention.etiquette)}"` : ""}>?</button>`
       : "<span></span>";
     // Le bouton du « Détail » ouvre et ferme les jours sous la rangée, sans bouger lui-même ; son étoile dit qu'un jour
     // attend une case (`obligatoire`).
