@@ -837,13 +837,11 @@ details.historique-fiche[open] > summary { margin-bottom: 8px; }
 .rang.mois { display: grid; grid-template-columns: 11rem auto minmax(0, 1fr) auto; }
 .rang.mois .rang-infos { min-width: 0; }
 .rang.exercice .rang-infos { font-size: var(--t-detail); }
-.rang.import .rang-nom { min-width: 220px; }
 /* Un rang d'un écran qu'une route rend (`montrerLEcran`) : ce qui s'y regarde, à gauche. */
 .rang-image .rang-apercu { width: 13rem; flex: none; margin: 0; min-height: 76px; padding: 6px; }
 .rang-image .rang-apercu img { max-height: 84px; }
 .rang-image .rang-apercu:empty { visibility: hidden; }
 .rang-image .rang-infos { display: flex; flex-direction: column; gap: 4px; }
-.acte-dernier.faute { color: var(--texte); }
 @media (max-width: 780px) {
   .rang.mois { grid-template-columns: 1fr auto; }
   .rang.mois .rang-infos { grid-column: 1 / -1; }
@@ -1144,9 +1142,6 @@ pre.reponse {
 
 /* Qui reçoit quoi : une case, un nom, ce qu'il a déjà reçu. */
 .liste-choix { margin: 12px 0; }
-.tableau-detail { margin: var(--pas) 0 calc(1.5 * var(--pas)); }
-.tableau-detail .nombre { white-space: nowrap; }
-.tableau-detail tfoot td { border-bottom: 0; }
 .liste-pieces { list-style: none; margin: 12px 0; padding: 0; }
 .liste-pieces li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--bord); }
 .liste-pieces li > span { min-width: 0; overflow-wrap: anywhere; }
@@ -1319,10 +1314,6 @@ button.pastille { border: 0; font-family: inherit; cursor: pointer; text-decorat
 
 
 
-/* Les derniers envois d'un acte, sous son etat reel : un test accepte ou
-   refuse se lit ici, sans passer pour un depot fait. */
-.acte-derniers { margin: 4px 0 6px; padding-left: 8px; border-left: 2px solid var(--bord); }
-.acte-dernier { font-size: var(--t-detail); color: var(--discret); margin: 2px 0; }
 
 
 

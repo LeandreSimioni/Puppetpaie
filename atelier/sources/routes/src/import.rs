@@ -760,7 +760,6 @@ pub(crate) fn apercu_lu(
         titre_dit: "",
         contrats_gagnes: 0,
         reprendre: String::new(),
-        pastilles: import::reponse::pastilles_des_sorts(),
         encart: None,
         couleur: None,
         identites,

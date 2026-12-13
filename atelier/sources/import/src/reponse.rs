@@ -168,29 +168,6 @@ impl ParSort<usize> {
     }
 }
 
-/// LA PASTILLE DE CHAQUE SORT, telle que la page la dessine (`Sort::en_mots`).
-pub fn pastilles_des_sorts() -> ParSort<Pastille> {
-    let p = |s: Sort| Pastille::de(s.en_mots().0, s.en_mots().1);
-    ParSort {
-        repris: p(Sort::Repris),
-        deja_repris: p(Sort::DejaRepris),
-        libelle_inconnu: p(Sort::LibelleInconnu),
-        deja_saisi: p(Sort::DejaSaisi),
-        autre_entreprise: p(Sort::AutreEntreprise),
-        entreprise_a_dire: p(Sort::EntrepriseADire),
-        incoherent: p(Sort::Incoherent),
-        incomplet: p(Sort::Incomplet),
-        sans_texte: p(Sort::SansTexte),
-        sans_entetes: p(Sort::SansEntetes),
-        ambigu: p(Sort::Ambigu),
-        annexe: p(Sort::Annexe),
-        contrat: p(Sort::Contrat),
-        non_reconnu: p(Sort::NonReconnu),
-        doublon: p(Sort::Doublon),
-        archive: p(Sort::Archive),
-    }
-}
-
 // ------------------------------------------------------------------ d'ou vient une valeur
 
 /// LA PIECE D'OU VIENT UNE VALEUR REPRISE : une piece de l'import (la DSN, un bulletin, un certificat, une AEM).
@@ -873,7 +850,6 @@ pub struct Importation {
     /// Ce que le bouton reprendrait, que le compte rendu de l'import dit dans ce qui le clot (`routes::import`).
     #[serde(skip)]
     pub reprendre: String,
-    pub pastilles: ParSort<Pastille>,
     /// L'encart de ce qui est repris, ou qu'il n'y a rien a reprendre : fait.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub encart: Option<Pastille>,

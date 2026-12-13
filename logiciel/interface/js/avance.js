@@ -2089,7 +2089,7 @@ function poserLEcranRendu(cible, r, relire) {
           <b class="rang-nom">${echapper(g.titre)}</b>
           ${(g.dossiers || []).map((d, j) => `<span class="discret">${echapper(d.dit)} ${d.adresse
             ? `<a class="lien" href="${echapper(d.adresse)}" target="_blank" rel="noopener">${echapper(d.ouvrir)}</a>`
-            : `<button class="lien" data-ouvrir-dossier="${j}">${echapper(d.ouvrir)}</button>`}</span>`).join("")}
+            : fenetreDuPoste() ? `<button class="lien" data-ouvrir-dossier="${j}">${echapper(d.ouvrir)}</button>` : ""}</span>`).join("")}
           ${g.dit.map((l) => `<div class="discret">${echapper(l)}</div>`).join("")}
           <div>${pastilleDeLEtat(g.pastille)}${g.etat ? ` <span class="discret">${echapper(g.etat)}</span>` : ""}</div>
           ${casesDesGestes(g.gestes)}
@@ -2130,12 +2130,9 @@ function poserLEcranRendu(cible, r, relire) {
   cible.querySelectorAll("[data-rang]").forEach((b) => {
     const x = rangs[+b.dataset.rang];
     brancherLesGestes(b, x.gestes, { titre: x.titre, quitter: cible }, ensuite);
-    // Un dossier du rang sur ce poste s'ouvre dans l'explorateur, par le geste de la fenêtre `ouvrir` ; celui du Drive
-    // est un lien.
-    b.querySelectorAll("[data-ouvrir-dossier]").forEach((o) => { o.onclick = async () => {
-      const r = await window.pywebview.api.ouvrir(x.dossiers[+o.dataset.ouvrirDossier].chemin, false);
-      if (r.ok) dire(r.phrase); else dire(r.refus, "erreur");
-    }; });
+    // Un dossier du rang sur ce poste s'ouvre dans l'explorateur, par le geste de la fenêtre `ouvrir`, qui le crée s'il
+    // n'existe pas encore (la boîte de l'import) ; celui du Drive est un lien.
+    b.querySelectorAll("[data-ouvrir-dossier]").forEach((o) => { o.onclick = () => ouvrirEtDire(x.dossiers[+o.dataset.ouvrirDossier].chemin, "", true); });
     // Un fichier déposé sur le rang ouvre le geste du rang qui prend un fichier (quand il n'y en a qu'un), le fichier
     // déjà choisi dans sa case.
     const prenants = x.gestes.filter((g) => champsDuGeste(g).some((c) => c.forme === "fichier"));

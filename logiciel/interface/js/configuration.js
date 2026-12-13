@@ -295,19 +295,7 @@ function dessinerConfig() {
    (`import::completer`) ; tout champ rempli fait foi, l'écart
    est signalé, un changement se date à la main.
 
-   LA BOÎTE AUX LETTRES. Une seule
-   entrée : le dossier `import/` de la compagnie, où l'on met tout ce que
-   l'ancien logiciel a laissé — DSN, AEM, bulletins de paie en PDF, archives
-   zip. Le moteur trie par le contenu (`importation-apercu`) et
-   rend un compte rendu par fichier : la page le montre en tableau, le sort en
-   pastille, la raison en clair. Elle ne décide rien : ce qui est repris, ce
-   qui ne l'est pas et pourquoi, c'est le moteur qui le dit. */
-
-/* Le sort d'un fichier ou d'une page (`import::bulletins::SORTS`) : sa pastille,
-   telle que la réponse du moteur la donne (`pastilles`). */
-function pastilleSort(sort, pastilles) {
-  return pastilleDeLEtat(pastilles[sort]);
-}
+   L'écran se rend par sa route (`importation-etat`), que le dessinateur pose. */
 
 /* « Ouvrir le dossier » n'a de sens que si la page tourne sur le poste,
    servie par sa fenêtre : c'est elle qui ouvre l'explorateur (`ouvrir`, `interface/poste.rs`). Sans elle, le bouton

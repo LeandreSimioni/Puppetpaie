@@ -49,7 +49,7 @@ const ID: Legende = dit("Modèle", "l'id d'un modèle spécial (`modeles` de mod
 const ID_OU_BASE: Legende = dit("Modèle", "l'id d'un modèle spécial ; absent ou null : le modèle de base de la nature");
 const PARTIE: Legende = dit("Partie", "le texte du modèle que le geste lit ou écrit");
 const NOM: Legende = dit("Nom", "le nom du modèle spécial");
-const NUMERO: Legende = dit("Paragraphe", "le numéro du paragraphe (`articles[].numero` de modele-contrat), à partir de 1");
+const NUMERO: Legende = dit("Paragraphe", "le numéro du paragraphe (celui de son rang dans modele-contrat), à partir de 1");
 const TITRE: Legende = dit("Titre", "le titre du paragraphe");
 const MODELE_REFUSE: Refus = Refus { classe: Classe::Refuse, corriger: "le modèle : ce que la phrase nomme, paragraphe par paragraphe ; rien n'est écrit" };
 
@@ -510,7 +510,7 @@ fn paragraphe(titre: &str, alineas: &[Alinea]) -> R<Paragraphe> {
 /// geste fait. Le texte qui en sort se verifie : s'il lui manque quelque chose que le texte d'avant avait, rien n'est
 /// ecrit, et le refus dit quoi. Un manque deja la (la base a change) ne bloque pas : il se corrige un geste a la fois.
 /// Rend l'ecran de cette partie, le paragraphe `ouvrir` ouvert (aucun : tous se lisent).
-fn sur_les_paragraphes(ctx: &Contexte, id: &IdDeModele, partie: Partie, ouvrir: Option<usize>, faire: impl FnOnce(&mut Decoupe) -> R<String>) -> R<ModeleRendu> {
+fn sur_les_paragraphes(ctx: &Contexte, id: &IdDeModele, partie: Partie, ouvrir: Option<usize>, faire: impl FnOnce(&mut Decoupe) -> R<String>) -> R<Modeles> {
     let mut m = lus(ctx)?;
     let i = m.speciaux.iter().position(|s| s.id == *id).ok_or_else(|| aucun(id))?;
     let nat = m.speciaux[i].nature.proprietes()?;
@@ -531,7 +531,7 @@ fn sur_les_paragraphes(ctx: &Contexte, id: &IdDeModele, partie: Partie, ouvrir: 
     lire(ctx, lire_ensuite, &devant)
 }
 
-/// LES PARTIES D'UN ALINEA : sa condition, au choix parmi les champs que `modele-contrat` rend (`champs`), vide :
+/// LES PARTIES D'UN ALINEA : sa condition, au choix dans la liste des conditions (`conditions`, la route `liste`), vide :
 /// toujours ; son texte, sur plusieurs lignes.
 const PARTIES_D_UN_ALINEA: &[crate::catalogue::Partie] = &[
     crate::catalogue::Partie { cle: "si", libelle: Affiche::new("Condition"), forme: Forme::ChoixRendu, toujours: true },
@@ -551,12 +551,12 @@ charge! {
         partie: Partie = PARTIE,
         numero: usize = NUMERO,
         titre: String = TITRE,
-        alineas: Option<Vec<Alinea>> = dit("Alinéas", "[{si, texte}, …] dans l'ordre : texte, l'alinéa (une donnée s'y insère par {{son.champ}}, un des `champs` de modele-contrat) ; si, le champ qui doit avoir une valeur pour qu'il s'écrive, null : toujours ; sans alinéa, le paragraphe n'a que son titre"),
+        alineas: Option<Vec<Alinea>> = dit("Alinéas", "[{si, texte}, …] dans l'ordre : texte, l'alinéa (une donnée s'y insère par {{son.champ}}, un choix de la liste a_inserer de modele-contrat) ; si, le champ qui doit avoir une valeur pour qu'il s'écrive (un choix de la liste de sa case), null : toujours ; sans alinéa, le paragraphe n'a que son titre"),
     }
 }
 
 /// ECRIRE UN PARAGRAPHE : `{id, partie, numero, titre, alineas}` remplace le paragraphe `numero` (sa condition comprise).
-fn ecrire_paragraphe(ctx: &Contexte, c: ChargeEcrireParagraphe) -> R<ModeleRendu> {
+fn ecrire_paragraphe(ctx: &Contexte, c: ChargeEcrireParagraphe) -> R<Modeles> {
     sur_les_paragraphes(ctx, &c.id, c.partie, None, |d| {
         let i = d.indice(c.numero)?;
         d.articles[i] = match &c.alineas {
@@ -580,7 +580,7 @@ charge! {
 
 /// AJOUTER UN PARAGRAPHE : `{id, partie, numero, titre}`, un paragraphe sans alinea a la place `numero` (1 en tete,
 /// n + 1 a la fin) ; il s'ouvre, ses alineas s'ecrivent ensuite.
-fn ajouter_paragraphe(ctx: &Contexte, c: ChargeAjouter) -> R<ModeleRendu> {
+fn ajouter_paragraphe(ctx: &Contexte, c: ChargeAjouter) -> R<Modeles> {
     sur_les_paragraphes(ctx, &c.id, c.partie, Some(c.numero), |d| {
         let n = d.articles.len();
         if !(1..=n + 1).contains(&c.numero) {
@@ -633,7 +633,7 @@ charge! {
 }
 
 /// DEPLACER UN PARAGRAPHE : `{id, partie, numero, sens}`, d'une place vers le haut ou vers le bas.
-fn deplacer_paragraphe(ctx: &Contexte, c: ChargeDeplacer) -> R<ModeleRendu> {
+fn deplacer_paragraphe(ctx: &Contexte, c: ChargeDeplacer) -> R<Modeles> {
     sur_les_paragraphes(ctx, &c.id, c.partie, None, |d| {
         let i = d.indice(c.numero)?;
         let j = match c.sens {
@@ -659,7 +659,7 @@ charge! {
 
 /// SUPPRIMER UN PARAGRAPHE : `{id, partie, numero}`. Celui qui porte une mention exigee ne se supprime pas tant qu'elle
 /// n'est pas ailleurs : le verificateur le refuse, et dit laquelle.
-fn supprimer_paragraphe(ctx: &Contexte, c: ChargeParagraphe) -> R<ModeleRendu> {
+fn supprimer_paragraphe(ctx: &Contexte, c: ChargeParagraphe) -> R<Modeles> {
     sur_les_paragraphes(ctx, &c.id, c.partie, None, |d| {
         let i = d.indice(c.numero)?;
         let titre = d.titre(i);
@@ -866,9 +866,6 @@ struct Modeles {
     ecran: EcranDesModeles,
 }
 
-/// L'editeur d'une partie d'un modele, que rend `modele-contrat` : l'ecran des modeles, comme la liste.
-type ModeleRendu = Modeles;
-
 /// Ce que rend `apercu-modele-contrat` : l'ecran reste, le PDF se propose.
 #[derive(Debug, Serialize)]
 struct Apercu {
@@ -1025,7 +1022,7 @@ fn alinea_lu(a: &str) -> Alinea {
 /// (l'ecrire, le monter, le descendre, le supprimer). Le paragraphe `numero` d'un special s'ouvre seul : ses cases (son
 /// titre, ses alineas en rangees), les donnees qui s'y inserent, et le geste qui l'enregistre. `devant` : ce que la
 /// phrase dit avant (le geste qui vient d'etre fait).
-fn lire(ctx: &Contexte, c: ChargeLire, devant: &str) -> R<ModeleRendu> {
+fn lire(ctx: &Contexte, c: ChargeLire, devant: &str) -> R<Modeles> {
     let nat = c.nature.proprietes()?;
     let m = lus(ctx)?;
     let (nom, s) = designe(&m, &nat, c.id.as_ref())?;
@@ -1201,7 +1198,7 @@ fn nom_libre(m: &ModelesDeContrat, sauf: Option<&IdDeModele>, nom: &str) -> R<St
 
 /// COPIER LA BASE D'UNE NATURE EN UN MODELE SPECIAL : `{nature, nom}`, son contrat et son avenant ; chacun garde le texte
 /// de la base dont il part ; son contrat s'ouvre.
-fn copier(ctx: &Contexte, c: ChargeCopier) -> R<ModeleRendu> {
+fn copier(ctx: &Contexte, c: ChargeCopier) -> R<Modeles> {
     let nat = c.nature.proprietes()?;
     let mut m = lus(ctx)?;
     let nom = nom_libre(&m, None, &c.nom)?;
@@ -1217,7 +1214,7 @@ fn copier(ctx: &Contexte, c: ChargeCopier) -> R<ModeleRendu> {
 }
 
 /// RENOMMER UN MODELE SPECIAL : `{id, nom}` ; son contrat s'ouvre.
-fn renommer(ctx: &Contexte, c: ChargeRenommer) -> R<ModeleRendu> {
+fn renommer(ctx: &Contexte, c: ChargeRenommer) -> R<Modeles> {
     let mut m = lus(ctx)?;
     let nom = nom_libre(&m, Some(&c.id), &c.nom)?;
     let i = m.speciaux.iter().position(|s| s.id == c.id).ok_or_else(|| aucun(&c.id))?;

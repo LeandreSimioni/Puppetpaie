@@ -30,7 +30,7 @@ pub const ROUTES: &[Fiche] = &[
         route: Route::MetiersCatalogue,
         geste: "Dire les métiers de la compagnie, ou tout le catalogue.",
         charge: &MetiersDemandes::CHARGE,
-        exemple: r#"{"autres_conventions":false}"#,
+        exemple: r#"{}"#,
         rend: ECRAN_REND,
         refus: &[OPERATION, FORME],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
@@ -381,12 +381,13 @@ charge! {
     /// La charge de `metiers-catalogue` : montrer aussi les metiers des autres conventions.
     #[derive(Debug)]
     struct MetiersDemandes {
-        autres_conventions: bool = dit("Autres conventions aussi", "vrai : tout le catalogue ; faux : les métiers de la convention et ceux qui sont cochés"),
+        autres_conventions: Option<bool> = dit("Autres conventions aussi", "vrai : tout le catalogue ; faux, absent ou null : les métiers de la convention et ceux qui sont cochés"),
     }
 }
 
 fn metiers_catalogue(ctx: &Contexte, c: MetiersDemandes) -> R<MetiersDuCatalogue> {
-    ecran_des_metiers(ctx, c.autres_conventions, None)
+    // L'ecran s'ouvre sans rien dire : la case « autres conventions » n'est pas cochee.
+    ecran_des_metiers(ctx, c.autres_conventions == Some(true), None)
 }
 
 /// L'ECRAN DES METIERS : une coche par metier, sous le titre de sa famille (les artistes en tete), ceux de la convention
@@ -536,11 +537,18 @@ fn metiers_retenus(ctx: &Contexte, c: MetiersARetenir) -> R<MetiersDuCatalogue> 
     let idcc = ctx.entreprise.idcc.dite();
     let catalogue = emplois::catalogue(idcc, ctx.lu.metiers_crees()?)?;
     let mut ecrits = MetiersAjoutes::lire(&ctx.racine)?;
+    let mut changes = 0;
     for (code, retenu) in &c.retenus {
         let Some(m) = catalogue.iter().find(|m| m.code == *code) else {
             return Err(refus(format!("Metier hors catalogue : {}.", code)));
         };
         let conv = de_la_convention(m, idcc);
+        // Une coche qui dit ce qui est deja ecrit ne change rien : enregistrer sans rien changer n'ecrit rien.
+        let deja = !ecrits.retires.contains(code) && (conv || ecrits.codes.contains(code));
+        if deja == *retenu {
+            continue;
+        }
+        changes += 1;
         ecrits.codes.retain(|x| x != code);
         ecrits.retires.retain(|x| x != code);
         if *retenu && !conv {
@@ -549,6 +557,9 @@ fn metiers_retenus(ctx: &Contexte, c: MetiersARetenir) -> R<MetiersDuCatalogue> 
         if !*retenu && conv {
             ecrits.retires.push(code.clone());
         }
+    }
+    if changes == 0 {
+        return ecran_des_metiers(ctx, c.autres_conventions, Some("Rien n'a changé.".to_string()));
     }
     ecrits.ecrire(ctx)?;
     let dits = DitsDeLaCompagnie::lire(&ctx.lu)?;
