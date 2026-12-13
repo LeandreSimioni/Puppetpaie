@@ -33,9 +33,9 @@ use droit::fiche::{ChampsEntreprise, ChampsSalarie, FauteDeCase, FicheEntreprise
 use socle::date::Jour;
 use socle::echec::{Classe, R};
 use socle::mois::MoisOuJour;
+use crate::ecran::{Depliant, DossierDuRang, EcranRendu, LigneDuDepliant, OuEstLeDossier, RangDeLEcran};
+use socle::ecran::{EtatDEcran, Pastille};
 
-/// Ou ces routes se voient a l'ecran (une place par module).
-const ECRAN: Ecran = Ecran::Dessine(Place::Import);
 
 /// Les routes de ce module, et leurs fiches : dans l'ordre d'un import (regarder, reprendre, dire la nature).
 pub const ROUTES: &[Fiche] = &[
@@ -44,39 +44,41 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Dire ce qui est repris d'un ancien logiciel, et la boîte où déposer.",
         charge: &super::SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "titre, repris (un historique est repris : le guide se replie), gestes (importer, avec la case compagnie et ses choix quand les pièces portent plusieurs entreprises et que rien ne dit laquelle est la compagnie ; importation-apercu, sous « Avancé »), editeur_titre, importe_le, contrats, salaries, du, au, dossier (la boîte import/), reprises, a_dire (les natures à dire, sous natures_titre et natures_note : pour chaque salarié, le geste enregistrer (importation-nature : ses cases, la nature à choisir parmi celles proposées (ses choix), chacune avec les cases de ce qu'elle demande, qu'elle ouvre (ouvre) ; ses phrases) ; dsn_non_relue : la DSN reprise qui ne s'est pas relue ; puis une ligne par paie reprise dont les pièces ne disent pas le brut : nom, mois, dit (le brut donné, s'il l'est), et le geste enregistrer (importation-brut : sa case brut, avec le brut donné ; « Donner le salaire brut » ou « Changer le salaire brut »)), identites (questions : les questions d'identité et leurs gestes ; non_relues : ce qui ne s'est pas relu), guide, editeur",
+        rend: "phrase ; l'écran : encarts (quoi faire tant que rien n'est repris ; la nature des contrats à dire), gestes (importer, avec la case compagnie et ses choix quand les pièces portent plusieurs entreprises et que rien ne dit laquelle est la compagnie ; importation-apercu, sous « Avancé »), rangs (le dossier d'import et ce qui l'ouvre ; l'historique repris ; par bloc, les personnes à reconnaître et leurs deux gestes importation-identite, la nature des contrats de chaque salarié (importation-nature : la nature à choisir parmi celles proposées, chacune avec les cases qu'elle ouvre) et le brut des paies que les pièces taisent (importation-brut), ce qui attend l'éditeur), replis (ce qu'on met dans le dossier d'import)",
         refus: &[OPERATION],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
         phrase: 0,
         // La porte de « Reprendre l'historique », sous « Avancé » de la barre ; une compagnie qui commence par l'import
         // y arrive d'elle-même (`commencer_par_l_import`).
-        ecran: Ecran::DessineAvance(Place::Import),
+        ecran: Ecran::RenduAvance(Place::Import),
     },
     Fiche {
         route: Route::ImportationApercu,
         geste: "Dire ce qu'un import reprendrait (bulletins, DSN, AEM), sans rien écrire.",
         charge: &super::SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "le tri des pièces de la boîte import/ (chacune son sort), entreprise et salaries (les fiches à créer ou compléter), les écarts, et leurs pastilles ; dsn_fait_foi (ce que l'import ferait des matricules que la DSN qui arrive déclare) ; gestes (« Reprendre », tant que rien n'est écrit) ; mots (les titres du compte rendu) ; cloture (ce qui le clôt : titre, fichiers, les fichiers écrits sous lui, notes, questions) ; de chaque fiche, fautes et completer_la_fiche (le geste de la route fiche qui l'ouvre, sa charge la fiche : nom, cle)",
+        rend: "le tri des pièces de la boîte import/ (chacune son sort), entreprise et salaries (les fiches à créer ou compléter, leurs fautes), les écarts, et leurs pastilles ; dsn_fait_foi (ce que l'import ferait des matricules que la DSN qui arrive déclare) ; l'écran de importation-etat, et sous lui le compte rendu : encarts (ce que chaque pièce donne, ce qui le clôt), rangs (ce qui n'est pas repris, les fiches), tableaux (fichier par fichier, les écarts des bulletins), gestes (« Reprendre », tant que rien n'est écrit)",
         refus: &[Refus { classe: Classe::Refuse, corriger: "les pièces que la phrase nomme" }, FORME],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
         phrase: 0,
-        // Hors du chemin simple : on met les pieces dans `import/` et on importe (`importer` se rejoue).
-        ecran: Ecran::DessineAvance(Place::Import),
+        // Hors du chemin simple : on met les pieces dans `import/` et on importe (`importer` se rejoue). L'ecran de
+        // l'import la rend en geste.
+        ecran: Ecran::GesteAvance(Place::Import),
     },
     Fiche {
         route: Route::Importer,
         geste: "Reprendre les pièces du dossier d'import : fiches, engagements importés.",
         charge: &ChargeImporter::CHARGE,
         exemple: r#"{}"#,
-        rend: "ce que importation-apercu rend, écrit : les fiches créées ou complétées, les mois importés, dsn_fait_foi (ce que la DSN qui arrive déclare autrement qu'une carte ou une fiche, et son sort), mots (les titres du compte rendu), cloture (ce qui est repris, les fichiers écrits et ses notes ; avant d'écrire, ce que Reprendre reprendrait et les questions des personnes mises de côté) ; compagnie dite (des pièces de plusieurs entreprises) : l'import la prend pour la compagnie, sa fiche Employeur s'écrit avec le reste, et les pièces des autres sont « autre entreprise »",
+        rend: "ce que importation-apercu rend, écrit : les fiches créées ou complétées, les mois importés, dsn_fait_foi (ce que la DSN qui arrive déclare autrement qu'une carte ou une fiche, et son sort), l'écran et son compte rendu (ce qui est repris, les fichiers écrits et ses notes ; avant d'écrire, ce que Reprendre reprendrait et les questions des personnes mises de côté) ; compagnie dite (des pièces de plusieurs entreprises) : l'import la prend pour la compagnie, sa fiche Employeur s'écrit avec le reste, et les pièces des autres sont « autre entreprise »",
         refus: &[Refus { classe: Classe::Refuse, corriger: "les pièces que la phrase nomme ; ou la compagnie, à choisir parmi les entreprises des pièces que la phrase nomme quand elles en portent plusieurs et que rien ne dit laquelle elle est ; rien n'est écrit" }, FORME],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
         phrase: 0,
-        ecran: ECRAN,
+        // L'ecran de l'import la rend en geste.
+        ecran: Ecran::Geste(Place::Import),
     },
     Fiche {
         route: Route::ImportationNature,
@@ -128,7 +130,7 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
         Route::ImportationApercu => {
             let super::SansCharge {} = charge.lire()?;
             let (lu, a_dire) = crate::importation::bulletins::apercu_dossier(ctx)?;
-            en_json(CompteRenduDeLImport::de(lu, &a_dire)?)
+            en_json(CompteRenduDeLImport::de(ctx, lu, &a_dire)?)
         }
         Route::ImportationEtat => {
             let _: super::SansCharge = charge.lire()?;
@@ -145,7 +147,7 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
                 Ok(lu) => lu,
                 Err(e) => return Err(remettre(e, ecrites)),
             };
-            en_json(CompteRenduDeLImport::de(lu, &BTreeMap::new())?)
+            en_json(CompteRenduDeLImport::de(ctx, lu, &BTreeMap::new())?)
         }
         // La nature des contrats repris qu'aucun bulletin ne dit.
         Route::ImportationNature => en_json(crate::importation::nature::dire(ctx, &charge.lire()?)?),
@@ -803,9 +805,7 @@ fn etat_importation(ctx: &Contexte) -> R<EtatImportation> {
     let debut = contrats.iter().filter_map(|c| c.periode).map(|p| p.debut()).min();
     let fin = contrats.iter().filter_map(|c| c.periode).filter_map(|p| p.fin()).max();
     let salaries: HashSet<&droit::contexte::IdSalarie> = contrats.iter().map(|c| &c.salarie).collect();
-    let objets: HashSet<&NumeroObjetSpectacle> = contrats.iter().filter_map(|c| c.contrat.numero_objet.as_ref()).collect();
     let editeur = attend_l_editeur(racine)?;
-    let attend_editeur = editeur.iter().filter(|x| !x.repondu).count();
     let reprises = reprises_faites(racine, &contrats, &paies)?;
     // LE GESTE QUI IMPORTE demande la compagnie quand les pieces portent plusieurs entreprises (`entreprises_a_dire`).
     // La question ne se pose qu'avant la premiere reprise : une entreprise choisie, l'import ecrit la fiche Employeur
@@ -861,37 +861,127 @@ fn etat_importation(ctx: &Contexte) -> R<EtatImportation> {
         (Some(le), _, _) => socle::phrase!("Repris le {} : {} contrats, {} salariés.", le.jj_mm_aaaa(), contrats.len(), salaries.len()),
         (None, _, _) => Phrase::fixe("Rien n'est repris d'un ancien logiciel : mettez ses bulletins de paie et une DSN déposée dans le dossier d'import, puis importez."),
     };
-    // UN HISTORIQUE EST REPRIS des qu'une reprise ou un contrat l'est : l'essentiel du guide se replie avec lui.
+    // UN HISTORIQUE EST REPRIS des qu'une reprise ou un contrat l'est : la phrase qui dit quoi faire n'a plus a se dire.
     let repris = !reprises.is_empty() || !contrats.is_empty();
-    Ok(EtatImportation {
-        phrase,
-        titre: "Reprendre votre passé",
-        repris,
-        gestes: vec![importer.principal(), geste_de_l_import(Route::ImportationApercu, APERCU)],
-        editeur_titre: "Ce qui attend l'éditeur",
-        contrats: contrats.len(),
-        salaries: salaries.len(),
-        objets: objets.len(),
-        importe_le,
-        du: debut,
-        au: fin,
-        dossier: racine.join(import::BOITE_AUX_LETTRES),
-        reprises,
-        editeur,
-        pastille_repris: socle::ecran::Pastille::de(socle::ecran::EtatDEcran::Fait, "fait"),
-        attend_editeur,
-        a_dire: crate::importation::nature::a_dire(ctx)?
-            .into_iter()
-            .map(ChoseADire::Nature)
-            .chain(crate::importation::brut::a_dire(ctx)?.into_iter().map(ChoseADire::Brut))
-            .collect(),
-        natures_titre: "Nature de ces contrats",
-        natures_note: crate::ouverture::aide("import_natures")?,
-        identites: crate::importation::identite::en_attente(ctx)?,
-        guide: import::guide::guide(),
-        repris_dit,
-        repris_titre,
-    })
+    let guide = import::guide::guide();
+    let a_dire: Vec<ChoseADire> = crate::importation::nature::a_dire(ctx)?
+        .into_iter()
+        .map(ChoseADire::Nature)
+        .chain(crate::importation::brut::a_dire(ctx)?.into_iter().map(ChoseADire::Brut))
+        .collect();
+    let (titre_identites, non_relues, questions) = crate::importation::identite::en_attente(ctx)?.en_parties();
+    let mut encarts = Vec::new();
+    if !repris {
+        encarts.push(crate::Encart::de(EtatDEcran::Information, "", phrase.to_string()));
+    }
+    if let Some(p) = non_relues {
+        encarts.push(crate::Encart::de(EtatDEcran::AFaire, "", p.to_string()));
+    }
+    if !a_dire.is_empty() {
+        encarts.push(crate::Encart::de(EtatDEcran::AFaire, NATURES, crate::ouverture::aide("import_natures")?));
+    }
+    // LE DOSSIER D'IMPORT, ce qui l'ouvre, et ce qu'on fait d'un document oublie ; puis l'historique repris.
+    let dossier = DossierDuRang { dit: racine.join(import::BOITE_AUX_LETTRES).display().to_string(), ou: OuEstLeDossier::Poste { chemin: racine.join(import::BOITE_AUX_LETTRES) }, ouvrir: guide.ouvrir };
+    let mut rangs = vec![rang(None, "Dossier d'import".to_string(), vec![guide.rejouer.to_string()], Pastille::de(EtatDEcran::Information, "sur ce poste"), Vec::new())];
+    rangs[0].dossiers = vec![dossier];
+    if let Some(dit) = repris_dit {
+        rangs.push(rang(None, repris_titre, vec![dit], Pastille::de(EtatDEcran::Fait, "fait"), Vec::new()));
+    }
+    // CE QUI RESTE A DIRE : les personnes a reconnaitre, la nature des contrats et le brut des paies, chacun son geste.
+    let a_dire_pastille = || Pastille::de(EtatDEcran::AFaire, "à dire");
+    for (qui, question, gestes) in questions {
+        let gestes = gestes.into_iter().map(|g| g.parmi(ChargeDUnGesteDeLImport::Identite, ValeursDUnGesteDeLImport::Depart, ChoixDUnGesteDeLImport::Cases)).collect();
+        rangs.push(rang(Some(titre_identites), qui, vec![question.to_string()], a_dire_pastille(), gestes));
+    }
+    for x in a_dire {
+        let (nom, dit, geste) = match x {
+            ChoseADire::Nature(a) => {
+                let dit = std::iter::once(a.dit).chain(a.en_cours_dit).chain(a.dsn_non_relue.map(|p| p.to_string())).collect();
+                (a.nom, dit, a.enregistrer.parmi(ChargeDUnGesteDeLImport::Nature, ValeursDUnGesteDeLImport::Nature, ChoixDUnGesteDeLImport::Nature))
+            }
+            ChoseADire::Brut(b) => (b.nom, vec![b.dit], b.enregistrer.parmi(ChargeDUnGesteDeLImport::Brut, ValeursDUnGesteDeLImport::Brut, ChoixDUnGesteDeLImport::Cases)),
+        };
+        rangs.push(rang(Some(NATURES), nom, dit, a_dire_pastille(), vec![geste]));
+    }
+    for m in editeur {
+        rangs.push(rang(Some("Ce qui attend l'éditeur"), m.titre_dit, vec![m.resume], m.pastille, Vec::new()));
+    }
+    let gestes = vec![importer.principal(), geste_de_l_import(Route::ImportationApercu, APERCU)].into_iter().map(GesteDeLImport::dans_l_ecran).collect();
+    let ecran = EcranRendu {
+        encarts,
+        gestes,
+        rangs,
+        cases: Vec::new(),
+        en_tableau: None,
+        tableaux: Vec::new(),
+        replis: vec![depliant_du_guide(&guide)],
+        historique: Vec::new(),
+        enregistrer: None,
+    };
+    Ok(EtatImportation { phrase, ecran })
+}
+
+/// Le titre des choses que l'historique repris ne dit pas.
+const NATURES: &str = "Nature de ces contrats";
+
+/// Un rang de l'ecran de l'import, dans le groupe `bloc` : rien ne s'y regarde, aucun dossier.
+fn rang(bloc: Option<&str>, titre: String, dit: Vec<String>, pastille: Pastille, gestes: Vec<GesteDeLEcranDeLImport>) -> RangDeLEcran<ChargeDUnGesteDeLImport, ValeursDUnGesteDeLImport, ChoixDUnGesteDeLImport> {
+    RangDeLEcran { bloc: bloc.map(String::from), titre, dit, pastille, etat: None, montre: None, dossiers: Vec::new(), gestes }
+}
+
+/// LE GUIDE DE L'IMPORT, replie (`import::guide`) : les pieces essentielles, chacune ce qu'elle est, ou la trouver et ce
+/// qui s'en lit ; ce qu'on peut mettre si des documents manquent ; puis ce que l'import accepte et garde.
+fn depliant_du_guide(g: &import::guide::Guide) -> Depliant {
+    let piece = |p: &import::guide::Piece| LigneDuDepliant { titre: Some(p.quoi.to_string()), dit: vec![p.ou.to_string(), format!("{} : {}.", g.ce_qui_s_en_lit, p.lu.join(" ; "))] };
+    let phrase = |t: &str| LigneDuDepliant { titre: None, dit: vec![t.to_string()] };
+    let lignes = g.essentielles.iter().map(piece)
+        .chain(std::iter::once(phrase(g.si_manquent)))
+        .chain(g.autres.iter().map(piece))
+        .chain([g.accepte, g.reste, g.rien_n_est_perdu].into_iter().map(phrase))
+        .collect();
+    Depliant { titre: g.replie.to_string(), lignes }
+}
+
+/// LES SORTES DE GESTES DE L'ECRAN DE L'IMPORT, ses rangs en ayant de plusieurs routes : la charge, ce que les cases
+/// montrent d'abord et ce qu'elles offrent, de l'import, de la nature d'un contrat, du brut d'une paie, d'une question
+/// d'identite.
+#[derive(Debug, Serialize)]
+#[serde(untagged)]
+enum ChargeDUnGesteDeLImport {
+    Sans(crate::SansCharge),
+    Nature(crate::importation::nature::NatureDuSalarie),
+    Brut(crate::importation::brut::PaieDesignee),
+    Identite(crate::importation::identite::ChargeIdentite),
+}
+
+#[derive(Debug, Serialize)]
+#[serde(untagged)]
+enum ValeursDUnGesteDeLImport {
+    Sans(crate::SansCharge),
+    Nature(crate::importation::nature::ValeursDeLaNature),
+    Brut(crate::importation::brut::ValeursDuBrut),
+    Depart(crate::imprevus::ValeursDeDepart),
+}
+
+#[derive(Debug, Serialize)]
+#[serde(untagged)]
+enum ChoixDUnGesteDeLImport {
+    Import(ChoixDeLImport),
+    Nature(crate::importation::nature::ChoixDeLaNature),
+    Cases(crate::imprevus::ChoixDesCases),
+}
+
+/// Un geste de l'ecran de l'import.
+type GesteDeLEcranDeLImport = crate::imprevus::GesteDeRoute<ChargeDUnGesteDeLImport, ValeursDUnGesteDeLImport, ChoixDUnGesteDeLImport>;
+
+/// L'ECRAN DE L'IMPORT (`importation-etat`, et, sous lui, le compte rendu d'`importer` et de l'apercu).
+type EcranDeLImport = EcranRendu<ChargeDUnGesteDeLImport, droit::fiche::CaseDeFiche, ValeursDUnGesteDeLImport, ChoixDUnGesteDeLImport>;
+
+impl GesteDeLImport {
+    /// Le geste parmi ceux de l'ecran.
+    fn dans_l_ecran(self) -> GesteDeLEcranDeLImport {
+        self.parmi(ChargeDUnGesteDeLImport::Sans, ValeursDUnGesteDeLImport::Sans, ChoixDUnGesteDeLImport::Import)
+    }
 }
 
 /// UNE CHOSE QUE L'HISTORIQUE REPRIS NE DIT PAS, une ligne du bloc « Nature de ces contrats » (`a_dire`
@@ -1148,97 +1238,161 @@ pub(crate) fn la_compagnie_dite(
 // Le libelle du geste qui reprend ce que l'apercu a lu.
 const REPRENDRE: crate::catalogue::Affiche = crate::catalogue::Affiche::new("Reprendre");
 
-/// CE QUE `importation-apercu` ET `importer` RENDENT : ce que l'import lit, ou a ecrit (`Importation`), et ses gestes :
-/// reprendre ce que l'apercu a lu (`importer`, sous le libelle « Reprendre »), tant que rien n'est ecrit et qu'il y a
-/// quelque chose a reprendre ; aucun sinon.
+/// CE QUE `importation-apercu` ET `importer` RENDENT : ce que l'import lit, ou a ecrit (`Importation`), les fiches qu'il
+/// cree, complete ou laisse, et l'ecran : celui de l'import (`importation-etat`), son compte rendu sous lui, et ses
+/// gestes : reprendre ce que l'apercu a lu (`importer`, sous le libelle « Reprendre »), tant que rien n'est ecrit et
+/// qu'il y a quelque chose a reprendre, et lire les pieces scannees ; sinon, ceux de l'ecran de l'import.
 #[derive(Debug, Serialize)]
 struct CompteRenduDeLImport {
     #[serde(flatten)]
     lu: Importation,
-    /// Les fiches que l'import cree, complete ou laisse, chacune avec son geste.
-    entreprise: Option<FicheDuCompteRendu>,
-    salaries: Vec<FicheDuCompteRendu>,
-    spectacles: Vec<FicheDuCompteRendu>,
-    gestes: Vec<GesteDeLImport>,
-    /// Les titres de ses parties et de ses colonnes (`MOTS_DU_COMPTE_RENDU`).
-    mots: MotsDuCompteRenduDeLImport,
-    /// Ce qui le clot (`ClotureDuCompteRendu`).
-    cloture: ClotureDuCompteRendu,
-}
-
-/// CE QUI CLOT LE COMPTE RENDU DE L'IMPORT, que la route tranche : ce qui est repris, quand l'import a ecrit (son titre,
-/// les fichiers ecrits, et ce que l'import fait des copies) ; qu'il n'y a rien a reprendre ; ou, avant d'ecrire, ce que
-/// le geste reprendrait et que rien n'est ecrit avant lui, avec les personnes que l'import mettrait de cote
-/// (`questions`).
-#[derive(Debug, Serialize)]
-struct ClotureDuCompteRendu {
-    #[serde(skip_serializing_if = "Option::is_none")]
-    titre: Option<&'static str>,
-    #[serde(serialize_with = "socle::fichiers::ecrire_chemin")]
-    fichiers: Vec<PathBuf>,
-    notes: Vec<String>,
-    questions: Vec<Phrase>,
+    entreprise: Option<FicheImportee>,
+    salaries: Vec<FicheImportee>,
+    spectacles: Vec<FicheImportee>,
+    #[serde(flatten)]
+    ecran: EcranDeLImport,
 }
 
 impl CompteRenduDeLImport {
     /// `a_dire` : les entreprises des pieces que la compagnie doit departager (`entreprises_a_dire`) ; « Reprendre » le
     /// lui demande.
-    fn de(mut lu: Importation, a_dire: &BTreeMap<droit::fiche::Siren, declarations::identite::EmployeurLu>) -> R<CompteRenduDeLImport> {
+    fn de(ctx: &Contexte, mut lu: Importation, a_dire: &BTreeMap<droit::fiche::Siren, declarations::identite::EmployeurLu>) -> R<CompteRenduDeLImport> {
+        let mots = MOTS_DU_COMPTE_RENDU;
+        let mut ecran = etat_importation(ctx)?.ecran;
         let a_reprendre = !(lu.ecrit || lu.rien_a_faire);
-        let mut gestes = match a_reprendre {
+        let mut gestes: Vec<GesteDeLImport> = match a_reprendre {
             true => vec![geste_importer(REPRENDRE, a_dire).principal()],
             false => Vec::new(),
         };
         gestes.extend(geste_lire_les_scans(&lu.tri.fichiers));
-        let cloture = match (lu.ecrit, lu.rien_a_faire) {
-            (true, _) => ClotureDuCompteRendu {
-                titre: Some("Repris"),
-                fichiers: std::mem::take(&mut lu.fichiers),
-                notes: vec![crate::ouverture::aide("import_copies")?.to_string()],
-                questions: Vec::new(),
-            },
-            (false, true) => ClotureDuCompteRendu { titre: None, fichiers: Vec::new(), notes: vec![crate::ouverture::aide("import_rien")?.to_string()], questions: lu.identites.iter().map(|q| q.question.clone()).collect() },
-            (false, false) => ClotureDuCompteRendu {
-                titre: None,
-                fichiers: Vec::new(),
-                notes: vec![lu.reprendre.clone(), crate::ouverture::aide("import_avant_clic")?.to_string()],
-                questions: lu.identites.iter().map(|q| q.question.clone()).collect(),
-            },
+        if !gestes.is_empty() {
+            ecran.gestes = gestes.into_iter().map(GesteDeLImport::dans_l_ecran).collect();
+        }
+        let info = |titre: &str, phrase: String| crate::Encart::de(EtatDEcran::Information, titre, phrase);
+        let attention = |titre: &str, phrase: String| crate::Encart::de(EtatDEcran::AFaire, titre, phrase);
+        let mut encarts = Vec::new();
+        // CE QUI N'EST PAS REPRIS, et que l'import se rejoue ; puis le tri entier, ce qui est mis de cote.
+        let tri = &lu.tri;
+        if let Some(nr) = tri.non_repris.as_ref().filter(|nr| !nr.fichiers.is_empty()) {
+            encarts.push(attention(mots.non_repris, nr.phrase.to_string()));
+            for f in &nr.fichiers {
+                let (etat, quoi) = f.sort.en_mots();
+                ecran.rangs.push(rang(Some(mots.non_repris), f.chemin.to_string(), vec![f.raison.clone()], Pastille::de(etat, quoi), Vec::new()));
+            }
+        }
+        let comptes: Vec<String> = import::reponse::Sort::TOUS.iter().filter_map(|s| {
+            let n = *tri.comptes.clone().de(*s);
+            (n > 0).then(|| format!("{} : {}", s.en_mots().1, n))
+        }).collect();
+        encarts.push(info("", format!("{} {}", tri.dit, comptes.join(", ")).trim().to_string()));
+        encarts.extend(tri.mises_de_cote.iter().map(|m| attention("", m.clone())));
+        // CE QUE CHAQUE SORTE DE PIECE DONNE, puis ce qu'il faut savoir.
+        if !lu.declarations_dit.is_empty() {
+            encarts.push(info(mots.declarations, lu.declarations_dit.clone()));
+        }
+        encarts.extend(lu.bulletins.dit.clone().map(|d| info(mots.bulletins, d)));
+        encarts.extend(lu.certificats.as_ref().map(|c| info(mots.certificats, c.dit.clone())));
+        encarts.extend(lu.aem_pdf.as_ref().map(|c| info(mots.aem_pdf, c.dit.clone())));
+        encarts.extend(lu.avertissements.iter().map(|a| attention("", a.clone())));
+        // CE QUI LE CLOT : les personnes mises de cote, ce qui est repris (les fichiers ecrits), ce que les DSN ont pose
+        // dans la configuration et ce qu'elles declarent autrement, puis ses notes.
+        if !lu.identites.is_empty() && !lu.ecrit {
+            encarts.push(attention(mots.identites, lu.identites.iter().map(|q| q.question.to_string()).collect::<Vec<_>>().join(" ")));
+        }
+        let couleur = lu.encart.as_ref().map(|p| p.couleur);
+        let mut clot = |titre: &str, phrase: String| {
+            let mut e = info(titre, phrase);
+            if let Some(c) = couleur {
+                e.couleur = c;
+            }
+            encarts.push(e);
         };
-        let entreprise = lu.entreprise.take().map(FicheDuCompteRendu::de);
-        let salaries = std::mem::take(&mut lu.salaries).into_iter().map(FicheDuCompteRendu::de).collect();
-        let spectacles = std::mem::take(&mut lu.spectacles).into_iter().map(FicheDuCompteRendu::de).collect();
-        Ok(CompteRenduDeLImport { lu, entreprise, salaries, spectacles, gestes, mots: MOTS_DU_COMPTE_RENDU, cloture })
+        let notes: Vec<String> = match (lu.ecrit, lu.rien_a_faire) {
+            (true, _) => {
+                let fichiers: Vec<String> = std::mem::take(&mut lu.fichiers).iter().map(|f| f.display().to_string()).collect();
+                clot("Repris", fichiers.join(", "));
+                vec![crate::ouverture::aide("import_copies")?.to_string()]
+            }
+            (false, true) => vec![crate::ouverture::aide("import_rien")?.to_string()],
+            (false, false) => vec![lu.reprendre.clone(), crate::ouverture::aide("import_avant_clic")?.to_string()],
+        };
+        if !lu.parametrage.is_empty() {
+            clot(mots.pose, lu.parametrage.join(" "));
+        }
+        if !lu.dsn_fait_foi.is_empty() {
+            clot(mots.dsn_fait_foi, lu.dsn_fait_foi.iter().map(|x| x.phrase.to_string()).collect::<Vec<_>>().join(" "));
+        }
+        for n in notes.into_iter().filter(|n| !n.is_empty()) {
+            clot("", n);
+        }
+        // LES FICHES que l'import cree, complete ou laisse, chacune ce qu'il en dit.
+        let mut fiches = |liste: Vec<FicheImportee>, bloc: &str| -> Vec<FicheImportee> {
+            liste.into_iter().map(|mut f| {
+                f.dire_ce_qui_se_montre();
+                let dit = f.lu_dans_dit.iter().cloned()
+                    .chain(f.completer.iter().map(|c| format!("{} : {}", c.champ, c.dit)))
+                    .chain(f.ecarts.iter().map(|e| format!("{} : {}", e.champ, e.dit)))
+                    .chain(f.fautes.iter().cloned())
+                    .collect();
+                ecran.rangs.push(rang(Some(bloc), f.libelle.clone(), dit, f.pastille.clone(), Vec::new()));
+                f
+            }).collect()
+        };
+        let entreprise = fiches(lu.entreprise.take().into_iter().collect(), mots.entreprise).pop();
+        let salaries = fiches(std::mem::take(&mut lu.salaries), mots.salaries);
+        let spectacles = fiches(std::mem::take(&mut lu.spectacles), mots.spectacles);
+        // LES TABLEAUX : le tri, fichier par fichier (les pages d'un PDF en detail) ; les ecarts des bulletins.
+        ecran.tableaux = tableaux_du_tri(&lu.tri, &mots, &mut encarts)?;
+        encarts.extend(std::mem::take(&mut ecran.encarts));
+        ecran.encarts = encarts;
+        Ok(CompteRenduDeLImport { lu, entreprise, salaries, spectacles, ecran })
     }
 }
 
-/// UNE FICHE DU COMPTE RENDU DE L'IMPORT : ce que l'import en dit (`FicheImportee`, ce qui s'en montre dit :
-/// `dire_ce_qui_se_montre`), et le geste qui l'ouvre pour la completer quand elle le doit (`a_completer`) : la route
-/// `fiche`, sa charge la fiche nommee.
-#[derive(Debug, Serialize)]
-struct FicheDuCompteRendu {
-    #[serde(flatten)]
-    fiche: FicheImportee,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    completer_la_fiche: Option<GesteDeLaFiche>,
-}
-
-impl FicheDuCompteRendu {
-    fn de(mut fiche: FicheImportee) -> FicheDuCompteRendu {
-        fiche.dire_ce_qui_se_montre();
-        let completer_la_fiche = match (fiche.a_completer, fiche.fiche.nommee()) {
-            (true, Some(n)) => Some(GesteDeLaFiche::avec_cases(Route::Fiche, crate::fiches::FicheARendre::de_la_fiche(n), COMPLETER_LA_FICHE, Vec::new(), crate::SansCharge {}, crate::SansCharge {})),
-            (true, None) | (false, _) => None,
-        };
-        FicheDuCompteRendu { fiche, completer_la_fiche }
+/// Le tableau du tri, fichier par fichier, et celui des ecarts entre un bulletin et ce que la DSN ou l'historique disait
+/// de la meme paie (le bulletin fait foi sur les montants : l'ecart est note, et l'encart qui le dit se pose).
+fn tableaux_du_tri(tri: &import::reponse::TriVu, mots: &MotsDuCompteRenduDeLImport, encarts: &mut Vec<crate::Encart>) -> R<Vec<socle::ecran::TableauRendu>> {
+    use socle::ecran::{ColonneRendue, RangeeRendue, SorteDeRangee, TableauRendu};
+    let sort = |s: import::reponse::Sort| Some(s.en_mots().1.to_string());
+    let mut fichiers = Vec::new();
+    let mut ecarts = Vec::new();
+    for f in &tri.fichiers {
+        let chemin = format!("{}{}", f.chemin, f.de_dit.iter().map(|d| format!(" {}", d)).collect::<String>());
+        fichiers.push(RangeeRendue::de(SorteDeRangee::Ligne, vec![Some(chemin), sort(f.sort), Some(f.raison.clone())]));
+        if f.pages.len() > 1 {
+            fichiers.extend(f.pages.iter().map(|p| RangeeRendue::de(SorteDeRangee::Detail, vec![Some(p.page_dit.clone()), sort(p.sort), Some(p.raison.clone())])));
+        }
+        for p in &f.pages {
+            for e in &p.infos.ecarts {
+                let mois = p.infos.mois.map(|m| m.libelle(socle::mois::Graphie::Accentuee));
+                ecarts.push(RangeeRendue::de(SorteDeRangee::Ligne, vec![Some(p.ou_dit.clone()), mois, Some(e.champ_dit.to_string()), Some(e.valeur.clone()), Some(e.bulletin.clone()), Some(e.pastille.mots.clone())]));
+            }
+        }
     }
+    let mut out = vec![TableauRendu {
+        titre: Some(mots.fichier_par_fichier),
+        colonnes: vec![ColonneRendue::de_texte(mots.fichier), ColonneRendue::de_texte(mots.sort), ColonneRendue::de_texte(mots.raison)],
+        rangees: fichiers,
+        saisie: None,
+    }];
+    if !ecarts.is_empty() {
+        encarts.push(crate::Encart::de(EtatDEcran::Information, mots.ecarts, crate::ouverture::aide("import_ecarts")?.to_string()));
+        out.push(TableauRendu {
+            titre: Some(mots.ecarts),
+            colonnes: vec![
+                ColonneRendue::de_texte(mots.ecart_bulletin),
+                ColonneRendue::de_texte(mots.ecart_mois),
+                ColonneRendue::de_texte(mots.ecart_champ),
+                ColonneRendue::de_nombres(mots.ecart_dsn),
+                ColonneRendue::de_nombres(mots.ecart_imprime),
+                ColonneRendue::de_texte(mots.sort),
+            ],
+            rangees: ecarts,
+            saisie: None,
+        });
+    }
+    Ok(out)
 }
-
-/// LE GESTE QUI OUVRE UNE FICHE QUE L'IMPORT A CREEE, pour la completer : la route `fiche`, sa charge la fiche telle
-/// qu'elle est enregistree (`FicheARendre::de_la_fiche`) ; il n'a pas de case.
-type GesteDeLaFiche = crate::imprevus::GesteDeRoute<crate::fiches::FicheARendre, crate::SansCharge, crate::SansCharge>;
-
-const COMPLETER_LA_FICHE: crate::catalogue::Affiche = crate::catalogue::Affiche::new("Compléter la fiche");
 
 /// LES TITRES DU COMPTE RENDU DE L'IMPORT, tels que la page les montre : chaque partie, chaque colonne de ses tableaux.
 #[derive(Debug, Serialize)]
@@ -1303,44 +1457,12 @@ impl Dite for CompteRenduDeLImport {
     }
 }
 
-/// `importation-etat` : ce qui a deja ete repris, et ce que la page en dit.
+/// `importation-etat` : l'ecran de l'import (`EcranDeLImport`), tel que la page le pose.
 #[derive(Debug, Serialize)]
 struct EtatImportation {
     phrase: Phrase,
-    /// Le titre de la carte de l'import.
-    titre: &'static str,
-    /// Un historique est-il repris (une reprise ou un contrat) ? Alors l'essentiel du guide se replie avec lui.
-    repris: bool,
-    /// Ses gestes : reprendre le dossier d'import, et l'apercu, que sa fiche range sous « Avancé ».
-    gestes: Vec<GesteDeLImport>,
-    /// Le titre de ce qui attend l'editeur (`editeur`), quand quelque chose l'attend.
-    editeur_titre: &'static str,
-    importe_le: Option<Jour>,
-    contrats: usize,
-    salaries: usize,
-    objets: usize,
-    du: Option<Jour>,
-    au: Option<Jour>,
-    #[serde(serialize_with = "socle::fichiers::ecrire_chemin")]
-    dossier: std::path::PathBuf,
-    reprises: Vec<RepriseVue>,
-    editeur: Vec<MessageEditeur>,
-    /// La pastille de l'historique repris.
-    pastille_repris: socle::ecran::Pastille,
-    attend_editeur: usize,
-    /// Ce qui reste a dire de l'historique repris, sous leur titre et ce qu'il en dit, une ligne par chose (son nom, sa
-    /// phrase `dit`, son geste `enregistrer`) : les contrats dont la nature reste a dire, par salarie, puis les paies dont
-    /// le brut reste a dire.
-    a_dire: Vec<ChoseADire>,
-    natures_titre: &'static str,
-    natures_note: &'static str,
-    /// Les individus que les DSN reprises declarent et que l'import met de cote, le temps que la compagnie dise s'ils
-    /// sont le salarie d'une fiche sans NIR (`importation::identite`).
-    identites: crate::importation::identite::IdentitesEnAttente,
-    /// Ce qu'on met dans la boite aux lettres, ce qui s'en lit, ce qui restera a dire (`import::guide`).
-    guide: import::guide::Guide,
-    repris_dit: Option<String>,
-    repris_titre: String,
+    #[serde(flatten)]
+    ecran: EcranDeLImport,
 }
 
 impl Dite for EtatImportation {

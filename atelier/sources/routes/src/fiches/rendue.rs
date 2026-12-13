@@ -59,17 +59,6 @@ pub(crate) enum FicheARendre {
     },
 }
 
-impl FicheARendre {
-    /// La fiche nommee `n` telle qu'elle est enregistree, sans rien de saisi.
-    pub(crate) fn de_la_fiche(n: &droit::fiche::FicheNommee) -> FicheARendre {
-        match n {
-            droit::fiche::FicheNommee::Entreprise => FicheARendre::Entreprise { changements: None, changees: None },
-            droit::fiche::FicheNommee::Salarie(k) => FicheARendre::Salarie { cle: Some(k.clone()), changements: None, changees: None },
-            droit::fiche::FicheNommee::Spectacle(k) => FicheARendre::Spectacle { cle: Some(k.clone()), changements: None, changees: None },
-        }
-    }
-}
-
 /// CE QUE L'EN-TETE D'UNE FICHE RENDUE DIT D'ELLE (`SorteDeFiche::entete`) : son titre, ce qui suit le titre, une note
 /// dessous, le cout de l'annee qu'elle montre (`cout`), et si « Annuler » ramene a la liste (`annuler` : l'entreprise
 /// n'a pas de liste) ; celle d'un salarie enregistre, ce qui se fait depuis elle (`salarie`), celle d'un salarie neuf, la

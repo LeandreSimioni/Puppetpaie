@@ -64,6 +64,9 @@ pub enum Sort {
 }
 
 impl Sort {
+    /// Tous les sorts, dans leur ordre (celui de `ParSort`).
+    pub const TOUS: [Sort; 16] = [Sort::Repris, Sort::DejaRepris, Sort::LibelleInconnu, Sort::DejaSaisi, Sort::AutreEntreprise, Sort::EntrepriseADire, Sort::Incoherent, Sort::Incomplet, Sort::SansTexte, Sort::SansEntetes, Sort::Ambigu, Sort::Annexe, Sort::Contrat, Sort::NonReconnu, Sort::Doublon, Sort::Archive];
+
     /// Les sorts d'une page, du plus grave au moins grave : un PDF de plusieurs pages prend le plus grave. Une page d'une
     /// autre entreprise passe apres ce qui n'est pas repris : un PDF qui en a une illisible reste `non_repris`. Une page
     /// dont la compagnie doit dire l'entreprise passe apres ce qui n'est pas repris, avant ce qui l'est : le fichier

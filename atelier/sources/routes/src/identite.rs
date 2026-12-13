@@ -517,5 +517,5 @@ fn ecran_de_l_identite(ctx: &Contexte, v: &Identite) -> R<EcranDeLIdentite> {
         RangDeLEcran { bloc: None, titre, dit: vec![dit], pastille: pastille_de(quoi, e), etat, montre, dossiers: Vec::new(), gestes }
     });
     let intro = Encart::de(socle::ecran::EtatDEcran::Information, "", INTRO);
-    Ok(EcranRendu { encarts: vec![intro], gestes: Vec::new(), rangs: rangs.collect(), cases: Vec::new(), en_tableau: None, historique: Vec::new(), enregistrer: None })
+    Ok(EcranRendu { encarts: vec![intro], gestes: Vec::new(), rangs: rangs.collect(), cases: Vec::new(), en_tableau: None, tableaux: Vec::new(), replis: Vec::new(), historique: Vec::new(), enregistrer: None })
 }

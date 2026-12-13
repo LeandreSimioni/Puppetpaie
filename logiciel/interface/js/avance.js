@@ -2066,13 +2066,22 @@ function poserLEcranRendu(cible, r, relire) {
   // Les gestes de l'écran entier, sous ce qu'il dit en tête : la réponse d'un geste est l'écran, qui se pose.
   const gestes = r.gestes || [];
   const dessinGestes = gestes.length ? `<p data-gestes-ecran>${boutonsRanges(gestes)}</p>` : "";
-  const dedans = `${encarts(r.encarts || [])}${dessinGestes}${dessinRangs}${cases}`;
+  // Ses tableaux (la pièce de la charte, `dessinerUnTableau`), puis ce qui se lit replié : chaque dépliant, son titre, et
+  // ses lignes (un titre appuyé, puis ses phrases).
+  const dessinTableaux = (r.tableaux || []).map(dessinerUnTableau).join("");
+  const dessinReplis = (r.replis || []).map((d) => `<details class="relire"><summary>${echapper(d.titre)}</summary>${d.lignes.map((l) =>
+    `<div class="depliant-ligne">${l.titre ? `<b>${echapper(l.titre)}</b>` : ""}${l.dit.map((x) => `<div>${echapper(x)}</div>`).join("")}</div>`).join("")}</details>`).join("");
+  const dedans = `${encarts(r.encarts || [])}${dessinGestes}${dessinRangs}${dessinTableaux}${dessinReplis}${cases}`;
   cible.innerHTML = r.cases ? `<div class="carte">${dedans}</div>` : dedans;
   const zoneGestes = cible.querySelector("[data-gestes-ecran]");
-  if (zoneGestes) brancherLesGestes(zoneGestes, gestes, {}, (x) => poserLEcranRendu(cible, x, relire));
+  // Après un geste, l'état de la compagnie ouverte se relit (le bandeau, et la configuration que la page montre ailleurs :
+  // les fiches qu'un import crée ; l'accueil n'a pas de compagnie ouverte, ni `relireEtat`) ; un geste de l'écran entier
+  // rend l'écran, qui se pose ; celui d'un rang le relit.
+  const apres = (suite) => async (x) => { if (typeof relireEtat === "function") await relireEtat(); return suite(x); };
+  if (zoneGestes) brancherLesGestes(zoneGestes, gestes, {}, apres((x) => poserLEcranRendu(cible, x, relire)));
   cible.querySelectorAll("[data-rang]").forEach((b) => {
     const x = rangs[+b.dataset.rang];
-    brancherLesGestes(b, x.gestes, { titre: x.titre }, relire);
+    brancherLesGestes(b, x.gestes, { titre: x.titre }, apres(relire));
     // Un dossier du rang sur ce poste s'ouvre dans l'explorateur, par le geste de la fenêtre `ouvrir` ; celui du Drive
     // est un lien.
     b.querySelectorAll("[data-ouvrir-dossier]").forEach((o) => { o.onclick = async () => {

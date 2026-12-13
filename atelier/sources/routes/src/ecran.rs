@@ -51,10 +51,32 @@ pub(crate) struct EcranRendu<C, K = CaseDeFiche, V = SansCharge, X = SansCharge>
     /// (aucune : en grille, comme une fiche).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) en_tableau: Option<ListeEnTableau>,
+    /// Ses tableaux, sous ses rangs (le tableau de la charte, `socle::ecran::TableauRendu`) : ce qui se lit en colonnes.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub(crate) tableaux: Vec<socle::ecran::TableauRendu>,
+    /// Ce qui se lit replie, sous ses tableaux : chaque depliant son titre et ses lignes.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub(crate) replis: Vec<Depliant>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub(crate) historique: Vec<HistoireDUneCase>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) enregistrer: Option<EnregistrerLEcran<C>>,
+}
+
+/// UN DEPLIANT D'UN ECRAN RENDU : ce qui se lit quand on l'ouvre et qu'on n'a pas besoin de voir d'emblee (« Ce qu'on met
+/// dans le dossier d'import ») ; son titre, la seule chose qui se voit ferme, et ses lignes.
+#[derive(Debug, Serialize)]
+pub(crate) struct Depliant {
+    pub(crate) titre: String,
+    pub(crate) lignes: Vec<LigneDuDepliant>,
+}
+
+/// UNE LIGNE D'UN DEPLIANT : son titre (aucun : elle ne dit que ses phrases) et ses phrases, une par ligne.
+#[derive(Debug, Serialize)]
+pub(crate) struct LigneDuDepliant {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) titre: Option<String>,
+    pub(crate) dit: Vec<String>,
 }
 
 /// DES CASES QUI SONT UNE LISTE DE CHOSES PAREILLES (Léandre, 13/12/2026 : « des choses différentes, une grille ; des
