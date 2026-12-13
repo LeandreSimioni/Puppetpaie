@@ -362,6 +362,8 @@ button.occupe::before { content: ""; display: inline-block; width: .8em; height:
 .case.fermee { opacity: .55; cursor: not-allowed; }
 .case.fermee > [data-case] { pointer-events: none; }
 .case-lignes { grid-column: 1 / -1; }
+/* Un geste en liste qui agit (« Pour » des rubriques) : son libellé, puis sa liste, sur une ligne. */
+.geste-en-liste .case { flex-direction: row; align-items: center; gap: var(--pas); font-size: var(--t-texte); color: var(--texte); }
 .case-objet { font-size: var(--t-detail); overflow-wrap: anywhere; }
 .case-dit { font-size: var(--t-detail); color: var(--discret); }
 .case-dits .case-dit { display: block; }
@@ -831,6 +833,8 @@ details.historique-fiche[open] > summary { margin-bottom: 8px; }
 .rang-etat { font-size: var(--t-detail); }
 .rang .pastille { margin-top: 0; }
 .rang-actions { margin-left: auto; display: flex; align-items: center; gap: 14px; }
+/* Les gestes de l'écran entier, sous ses encarts : espacés comme ceux d'un rang. */
+[data-gestes-ecran] { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
 .rang > .encart { flex-basis: 100%; }
 /* Les mois de l'Historique : en grille, pour que leurs états et leurs
    documents tombent en colonne d'un mois à l'autre. */

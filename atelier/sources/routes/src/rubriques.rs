@@ -123,7 +123,7 @@ charge! {
     /// La charge de `rubriques-de-la-convention` : pour qui (aucun metier : tous les salaries).
     #[derive(Debug, Clone, Serialize)]
     struct PourQui {
-        metier: Option<CodeEmploi> = dit("Pour", "le code du métier ; absent ou nul : tous les salariés"),
+        metier: Option<CodeEmploi> = dit("Pour", "le code du métier, parmi ceux que l’écran offre ; absent ou nul : tous les salariés").rendue(),
     }
 }
 
@@ -163,6 +163,8 @@ const DE_LA_COMPAGNIE: &str = "Rubriques de la compagnie";
 
 /// Le bloc des rubriques proposees en tete de la liste d'une ligne.
 const EN_TETE: &str = "Proposées en tête de liste";
+/// Le bloc des coches : les rubriques que la convention cite pour le « Pour ».
+const CITEES: &str = "Citées par la convention";
 
 /// Ce que dit le « Pour » qu'on regarde.
 const CE_QUI_EST_EN_TETE: &str = "Celles que la convention cite viennent en tête de la liste d'une ligne de paie. Décochée, une rubrique passe sous la barre : elle reste dans la liste.";
@@ -299,7 +301,7 @@ fn onglet(ctx: &Contexte, catalogues: &Catalogues, pour: Option<&CodeEmploi>, fa
         let Some(l) = libelle(&code) else { continue };
         let pour_tous = metier.is_some() && barre.pour_tous(&code);
         let proposee = !barre.sous_la_barre(metier.as_ref(), &code);
-        let case = CaseDeLaFiche::coche(code.clone(), l, String::new(), proposee).dans_le_bloc(EN_TETE);
+        let case = CaseDeLaFiche::coche(code.clone(), l, String::new(), proposee).dans_le_bloc(CITEES);
         cases.push(match pour_tous {
             true => case.fermee(DECOCHEE_POUR_TOUS.to_string()),
             false => case,

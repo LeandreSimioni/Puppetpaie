@@ -259,7 +259,7 @@ const PARCOURIR: crate::catalogue::Affiche = crate::catalogue::Affiche::new("Par
 /// Ce que le dossier d'import dit de la facon d'y mettre des fichiers.
 const GLISSER: &str = "Glissez vos fichiers sur la page, ou choisissez-les sur ce poste.";
 /// Ce que dit l'ecran de l'import pendant qu'on y glisse des fichiers.
-const LACHER: &str = "Lâchez pour les mettre dans le dossier d'import";
+const LACHER: &str = "Lâchez pour les déposer dans le dossier d'import";
 
 /// COPIE `pieces` DANS LE DOSSIER D'IMPORT, et dit ce qui y est mis. Toutes se lisent avant que rien ne s'ecrive : une
 /// piece vide ou illisible refuse, en la nommant. Une piece du meme nom qu'une piece du dossier : les memes octets, elle y
@@ -310,7 +310,7 @@ fn deposer(ctx: &Contexte, pieces: &[FichierDuPoste]) -> R<String> {
     }
     let mut dit = Vec::new();
     if mises > 0 {
-        dit.push(format!("{} dans le dossier d'import.", if mises == 1 { "Une pièce mise".to_string() } else { format!("{} pièces mises", mises) }));
+        dit.push(format!("{} dans le dossier d'import.", if mises == 1 { "Une pièce déposée".to_string() } else { format!("{} pièces déposées", mises) }));
     }
     if !renommees.is_empty() {
         dit.push(format!("{}.", renommees.join(" ; ")));
