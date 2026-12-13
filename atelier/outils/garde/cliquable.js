@@ -136,6 +136,8 @@ function coupes(racine) {
       const b = a.getBoundingClientRect();
       const g = b.left + a.clientLeft, d = g + a.clientWidth, h = b.top + a.clientTop, f = h + a.clientHeight;
       if (morceaux.some((q) => (cote && (q.left < g - 1 || q.right > d + 1)) || (bas && (q.top < h - 1 || q.bottom > f + 1)))) coupe = dire(a);
+      // Ce qui est posé sur la fenêtre (`position: fixed`, une liste ouverte) échappe à ce qui le contient.
+      if (st.position === "fixed") break;
     }
     if (!coupe && morceaux.some((q) => q.left < -1 || q.right > innerWidth + 1)) coupe = "la fenêtre";
     if (coupe) noter(`texte coupé par ${coupe}`, n.textContent);
@@ -144,7 +146,8 @@ function coupes(racine) {
   const sonde = document.createElement("span");
   sonde.style.cssText = "position:absolute;visibility:hidden;white-space:pre";
   document.body.appendChild(sonde);
-  for (const e of r.querySelectorAll("select, input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=range]):not([type=file]):not([type=color])")) {
+  // Une case de texte : une date, un nombre, un mot de passe ne s'affichent pas comme leur valeur.
+  for (const e of r.querySelectorAll("select, input:not([type]), input[type=text], input[type=email], input[type=tel], input[type=search], input[type=url]")) {
     if (!visible(e)) continue;
     const montre = e.matches("select") ? (e.selectedOptions[0] || {}).text || "" : e.value || e.placeholder || "";
     if (!montre.trim()) continue;
@@ -256,7 +259,8 @@ async function regarder(page, ou, fautes, boite, charte, formes) {
   await posee(page);
   const racine = boite || (await racineOuverte(page)) || "body";
   // Avant `couvertes`, qui fait défiler chaque chose jusqu'au milieu de l'écran.
-  for (const [cle, f] of await page.evaluate(coupes, racine)) if (!charte.has(cle)) { charte.add(cle); fautes.push(`${ou} : ${f}`); }
+  // Une ligne par chose qui coupe, à chaque place où elle coupe.
+  for (const [cle, f] of await page.evaluate(coupes, racine)) if (!charte.has(ou + cle)) { charte.add(ou + cle); fautes.push(`${ou} : ${f}`); }
   for (const f of await page.evaluate(couvertes, [racine, CLIQUABLES])) fautes.push(`${ou} : ${f}`);
   for (const f of await page.evaluate(horsCharte, racine)) if (!charte.has(f.split(" (")[0])) { charte.add(f.split(" (")[0]); fautes.push(`${ou} : hors de la charte, ${f}`); }
   const { vues, coches } = await page.evaluate(piecesVues, [racine, PIECES, [...SANS_MESURE]]);

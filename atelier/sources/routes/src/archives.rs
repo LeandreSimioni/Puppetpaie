@@ -10,7 +10,7 @@ use serde::Serialize;
 
 use compagnie::preuve::{verifier_preuve, Preuve};
 use crate::importation::casc::{marquer_regularise, RegularisationNotee};
-use crate::dossier_salarie::{construire, DemandeDeDossier, DossierEnvoye, DossierRendu, RangementDuDossier};
+use crate::dossier_salarie::{construire, DemandeDeDossier, Dossier, DossierEnvoye, DossierRendu, RangementDuDossier, UnFichierParSalarie};
 use crate::enveloppe::{en_json, Charge, Dite, Phrase, Porte, Rendu};
 use compagnie::INTERFACE;
 use crate::SansCharge;
@@ -847,21 +847,21 @@ const GESTE_DOSSIER: &str = "envoyer par courriel à chaque salarié choisi son 
 /// LES CONTRATS SIGNES DU MOIS `mois` A RENVOYER PAR COURRIEL A CHACUN DE `salaries` (le courriel perdu, efface) : son
 /// dossier de ce mois, rien que les contrats signes, et l'adresse de chacun, lus avant que rien ne parte ; un refus
 /// ici n'ecrit rien.
-pub(crate) fn renvoi_des_contrats_signes(ctx: &Contexte, salaries: Vec<droit::contexte::IdSalarie>, mois: socle::mois::Mois) -> R<crate::dossier_salarie::Dossier> {
+pub(crate) fn renvoi_des_contrats_signes(ctx: &Contexte, salaries: Vec<droit::contexte::IdSalarie>, mois: socle::mois::Mois) -> R<Dossier<UnFichierParSalarie>> {
     let demande = DemandeDeDossier {
         salaries: Some(salaries),
         periode: socle::mois::PeriodeDemandee::Mois(mois),
         categories: Some(vec![documents::CategorieDeDocument::ContratsSignes]),
         apercu: Some(false),
     };
-    let d = construire(ctx, &demande, RangementDuDossier::UnFichierParSalarie)?;
+    let d = construire::<UnFichierParSalarie>(ctx, &demande)?;
     adresses_de(ctx, &d.salaries)?;
     Ok(d)
 }
 
 /// LE RENVOI PREPARE (`renvoi_des_contrats_signes`) PART, la preuve deja verifiee par l'envoi qui le demande
 /// (`demander-signature`). Rend la phrase qui le dit.
-pub(crate) fn renvoyer_les_contrats_signes(ctx: &Contexte, d: &crate::dossier_salarie::Dossier, preuve: &Preuve, ouvrir: Ouvrir) -> R<String> {
+pub(crate) fn renvoyer_les_contrats_signes(ctx: &Contexte, d: &Dossier<UnFichierParSalarie>, preuve: &Preuve, ouvrir: Ouvrir) -> R<String> {
     envoyer_dossier(ctx, d, preuve, INTERFACE, ouvrir)?;
     let noms: Vec<String> = d.salaries.iter().map(|c| ctx.nomme(c)).collect();
     Ok(format!("Contrat signé renvoyé à {}.", noms.join(", ")))
@@ -1029,10 +1029,10 @@ fn dossier_envoyer(ctx: &Contexte, c: ChargeDossierEnvoyer, motdepasse: Option<&
         apercu: Some(apercu),
     };
     // CE QUI PARTIRAIT, SANS RIEN ECRIRE : chacun a son adresse, puis la preuve ; le dossier ne s'ecrit qu'ensuite.
-    let vu = construire(ctx, &demande(true), RangementDuDossier::UnFichierParSalarie)?;
+    let vu = construire::<UnFichierParSalarie>(ctx, &demande(true))?;
     adresses_de(ctx, &vu.salaries)?;
     let forme = verifier_preuve(ctx, Some(&Preuve::du_mot_de_passe(motdepasse.cloned())), &crate::coffre::demande(&ctx.racine, GESTE_DOSSIER)?)?;
-    let d = construire(ctx, &demande(false), RangementDuDossier::UnFichierParSalarie)?;
+    let d = construire::<UnFichierParSalarie>(ctx, &demande(false))?;
     let envoi = envoyer_dossier(ctx, &d, &Preuve { donnee: Some(forme), ..Preuve::default() }, INTERFACE, ouvrir)?;
     let phrase = socle::phrase!("Dossier de {} ({}) : {}.", d.salaries.iter().map(|c| c.as_str()).collect::<Vec<_>>().join(", "), d.periode, socle::ecran::compte(d.ecrit.fichiers().len(), "fichier joint", "fichiers joints"));
     DossierRendu::de(d, phrase, Some(envoi))
@@ -1053,12 +1053,12 @@ fn adresses_de(ctx: &Contexte, cles: &[droit::contexte::IdSalarie]) -> R<Vec<Str
 
 /// Envoie a chaque salarie SON dossier, par la boite de la compagnie.
 /// Irreversible : la meme preuve que les pieces du mois, le meme journal.
-fn envoyer_dossier(ctx: &Contexte, d: &crate::dossier_salarie::Dossier, preuve: &Preuve, qui: &str, ouvrir: Ouvrir) -> R<DossierEnvoye> {
-    let fichiers = match &d.ecrit {
-        crate::dossier_salarie::DossierEcrit::UnFichierParSalarie(l) if l.len() == d.salaries.len() => l,
-        crate::dossier_salarie::DossierEcrit::Rien => return Err(refus("Le dossier n'a pas été écrit : rien à envoyer.")),
-        crate::dossier_salarie::DossierEcrit::UnZip(_) | crate::dossier_salarie::DossierEcrit::UnFichierParSalarie(_) => return Err(socle::echec::erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : le dossier à envoyer n'est pas écrit en un fichier par salarié.")),
-    };
+fn envoyer_dossier(ctx: &Contexte, d: &Dossier<UnFichierParSalarie>, preuve: &Preuve, qui: &str, ouvrir: Ouvrir) -> R<DossierEnvoye> {
+    // Un dossier construit pour partir est ecrit : un fichier par salarie.
+    let fichiers = &d.ecrit.0;
+    if fichiers.len() != d.salaries.len() {
+        return Err(socle::echec::erreur(Classe::DefautDuLogiciel, format!("Défaut du logiciel : le dossier à envoyer a {} fichiers pour {} salariés.", fichiers.len(), d.salaries.len())));
+    }
     let mut messages: Vec<Message<droit::contexte::IdSalarie>> = Vec::new();
     let adresses = adresses_de(ctx, &d.salaries)?;
     for ((cle, f), email) in d.salaries.iter().zip(fichiers).zip(adresses) {

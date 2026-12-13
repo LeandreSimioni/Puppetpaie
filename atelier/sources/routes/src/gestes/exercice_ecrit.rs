@@ -181,7 +181,7 @@ pub(crate) fn export_compta(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
     let ecrits = documents::sorties_du_mois::mois_des_sorties(&ctx.racine)?;
     for &m in &mois {
         if !ecrits.contains(&m) {
-            avert.push(format!("{} : saisi mais jamais écrit (pas de bulletin) -- pris quand même, depuis la saisie.", m));
+            avert.push(format!("{} : pas encore de bulletin ; ses écritures viennent de la saisie.", m));
         } else if !dsn_acceptee(ctx, m)? {
             avert.push(format!("{} : pas de DSN réelle acceptée au journal.", m));
         }
@@ -190,7 +190,7 @@ pub(crate) fn export_compta(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
         avert.extend(non_portees);
     }
     if !propre.exists() {
-        avert.push("Plan comptable : celui livré avec le logiciel, à faire valider par le comptable (config/plan-comptable.json pour le remplacer).".to_string());
+        avert.push("Plan comptable : celui livré avec le logiciel, à faire valider par le comptable (Configuration › Plan comptable).".to_string());
     }
     let zero = Montant::ZERO;
     let total_debit = ecritures.iter().fold(zero, |a, e| a + e.debit);

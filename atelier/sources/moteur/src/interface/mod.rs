@@ -1434,40 +1434,43 @@ impl Fenetre {
     /// UN FICHIER QUE LE LOGICIEL A ECRIT, a telecharger (`socle::ecran::FichierEcrit`) : son chemin sous la compagnie
     /// (`f`), pris seulement dans les dossiers ou le logiciel ecrit ce qui se telecharge (les exports, les exercices).
     fn fichier_ecrit(&self, r: &Requete) -> Reponse {
-        let interdit = Reponse::nouvelle(403, "text/plain", Vec::new());
-        let Phase::Ouverte { racine, .. } = self.phase() else { return interdit };
+        let dit = |statut: u16, phrase: String| Reponse::nouvelle(statut, "text/plain; charset=utf-8", phrase.into_bytes());
+        let interdit = || dit(403, "Ce fichier ne se télécharge pas d'ici.".to_string());
+        let introuvable = || dit(404, "Ce fichier n'est plus dans son dossier : écrivez-le de nouveau.".to_string());
+        let Phase::Ouverte { racine, .. } = self.phase() else { return interdit() };
         if !self.autorise(r) {
-            return interdit;
+            return interdit();
         }
-        let Some(Ok(chemin)) = r.param("f").map(socle::fichiers::CheminRelatif::lire) else {
-            return Reponse::nouvelle(404, "text/plain", Vec::new());
-        };
+        let Some(Ok(chemin)) = r.param("f").map(socle::fichiers::CheminRelatif::lire) else { return introuvable() };
+        // Sous l'un des dossiers permis, avant de rien demander au disque : un chemin d'ailleurs ne dit pas s'il existe.
+        let permis = [documents::DossierDeTravail::Exports.sous(&racine), documents::DossierHorsDuMois::Exercices.sous(&racine)];
         let fichier = racine.join(chemin.texte());
-        // Le fichier tel qu'il est sur le disque, liens suivis : il doit etre un fichier, sous l'un des dossiers permis
-        // tels qu'ils sont eux aussi (un lien pose dans `exports/` vers un autre dossier ne s'y sert pas).
-        let introuvable = || Reponse::nouvelle(404, "text/plain; charset=utf-8", format!("{} n'est plus là.", chemin.texte()).into_bytes());
+        let Some(sien) = permis.iter().find(|d| fichier.starts_with(d)) else { return interdit() };
+        let panne = |e: std::io::Error| dit(500, socle::fichiers::panne_fichier(&e, std::path::Path::new(chemin.texte())));
+        // Puis tel qu'il est sur le disque, liens suivis, et son dossier aussi : un lien pose dans `exports/` vers un
+        // autre dossier ne s'y sert pas. Ce qui est lu est ce qui a ete verifie.
         let vrai = match fichier.canonicalize() {
             Ok(v) if v.is_file() => v,
             Ok(_) => return introuvable(),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => return introuvable(),
-            Err(e) => return Reponse::nouvelle(500, "text/plain; charset=utf-8", socle::fichiers::panne_fichier(&e, &fichier)),
+            Err(e) => return panne(e),
         };
-        let permis = [documents::DossierDeTravail::Exports.sous(&racine), documents::DossierHorsDuMois::Exercices.sous(&racine)];
-        if !permis.iter().filter_map(|d| d.canonicalize().ok()).any(|d| vrai.starts_with(d)) {
-            return interdit;
+        match sien.canonicalize() {
+            Ok(d) if vrai.starts_with(&d) => {}
+            Ok(_) => return interdit(),
+            Err(e) => return panne(e),
         }
-        let nom = chemin.nom();
-        let sorte = match fichier.extension().and_then(|e| e.to_str()).map(str::to_ascii_lowercase).as_deref() {
+        let sorte = match vrai.extension().and_then(|e| e.to_str()).map(str::to_ascii_lowercase).as_deref() {
             Some("zip") => "application/zip",
             Some("csv") => "text/csv; charset=utf-8",
             Some("pdf") => "application/pdf",
             _ => "application/octet-stream",
         };
-        match std::fs::read(&fichier) {
+        match std::fs::read(&vrai) {
             Ok(octets) => Reponse::nouvelle(200, sorte, octets)
-                .avec("Content-Disposition", format!("attachment; filename*=UTF-8''{}", socle::html::pourcent(nom.texte(), ""))),
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Reponse::nouvelle(404, "text/plain", Vec::new()),
-            Err(e) => Reponse::nouvelle(500, "text/plain; charset=utf-8", socle::fichiers::panne_fichier(&e, &fichier)),
+                .avec("Content-Disposition", format!("attachment; filename*=UTF-8''{}", socle::html::pourcent(chemin.nom().texte(), ""))),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => introuvable(),
+            Err(e) => panne(e),
         }
     }
 
