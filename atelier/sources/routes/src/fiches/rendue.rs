@@ -263,7 +263,7 @@ pub(crate) struct CaseDeLaFiche<K = CaseDeFiche> {
     #[serde(skip_serializing_if = "Option::is_none")]
     anomalie: Option<Anomalie>,
     /// LA CASE EST FERMEE POUR L'INSTANT (`declarations::champs::CaseFermee`) : elle se montre grisee, ne se coche pas, et
-    /// dit pourquoi au survol, cette phrase.
+    /// dit pourquoi sous elle, cette phrase.
     #[serde(skip_serializing_if = "Option::is_none")]
     fermee: Option<String>,
 }
@@ -398,7 +398,7 @@ impl<K> CaseDeLaFiche<K> {
         CaseDeLaFiche { dit, ..self }
     }
 
-    /// La meme case, fermee pour l'instant (`pourquoi`, ce qu'elle dit au survol) : grisee, elle ne se coche pas.
+    /// La meme case, fermee pour l'instant (`pourquoi`, qu'elle dit sous elle) : grisee, elle ne se coche pas.
     pub(crate) fn fermee(self, pourquoi: String) -> CaseDeLaFiche<K> {
         CaseDeLaFiche { fermee: Some(pourquoi), ..self }
     }

@@ -301,7 +301,7 @@ fn onglet(ctx: &Contexte, catalogues: &Catalogues, pour: Option<&CodeEmploi>, fa
         let proposee = !barre.sous_la_barre(metier.as_ref(), &code);
         let case = CaseDeLaFiche::coche(code.clone(), l, String::new(), proposee).dans_le_bloc(EN_TETE);
         cases.push(match pour_tous {
-            true => case.fermee(DECOCHEE_POUR_TOUS.to_string()).disant(vec![DECOCHEE_POUR_TOUS.to_string()]),
+            true => case.fermee(DECOCHEE_POUR_TOUS.to_string()),
             false => case,
         });
     }
@@ -332,7 +332,7 @@ fn onglet(ctx: &Contexte, catalogues: &Catalogues, pour: Option<&CodeEmploi>, fa
     };
     let encarts = vec![Encart::de(EtatDEcran::Information, "", COPIE)];
     let enregistrer = Some(EnregistrerLEcran::de(Route::RubriquesProposees, ChargeDesRubriques::Pour(PourQui { metier }), PROPOSEES, ENREGISTRER));
-    let ecran = EcranRendu { encarts, gestes: vec![copier], rangs, cases, en_tableau: None, tableaux: vec![tableau], replis: Vec::new(), blocs_replies: true, a_inserer: None, historique: Vec::new(), enregistrer };
+    let ecran = EcranRendu { encarts, gestes: vec![copier], rangs, cases, disposition: crate::ecran::DispositionDesCases::BlocsReplies { chercher: crate::ecran::CHERCHER }, tableaux: vec![tableau], replis: Vec::new(), a_inserer: None, historique: Vec::new(), enregistrer };
     Ok(OngletDesRubriques { phrase, apres: ApresLeGeste::PoserLEcran, ecran })
 }
 
@@ -430,7 +430,7 @@ fn rubriques_proposees(ctx: &Contexte, c: RubriquesAProposer) -> R<OngletDesRubr
         return onglet(ctx, compagnie, c.metier.as_ref(), Some("Rien n'a changé.".to_string()));
     }
     ecrire_la_barre(ctx, &barre)?;
-    onglet(ctx, compagnie, c.metier.as_ref(), Some(format!("Rubriques proposées en tête de liste pour « {} » : {} changée(s).", pour, changees)))
+    onglet(ctx, compagnie, c.metier.as_ref(), Some(format!("Rubriques proposées en tête de liste pour « {} » : {}.", pour, socle::ecran::compte(changees, "changée", "changées"))))
 }
 /// TOUTES LES RUBRIQUES QUE LA CONVENTION CITE POUR `pour` remises en tete de la liste (« Remettre les rubriques de la
 /// convention » remet ce que la case « Pour » montre).

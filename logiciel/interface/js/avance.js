@@ -1451,12 +1451,12 @@ function caseDeRoute(c) {
   const forme = c.boutons && c.choix ? "boutons" : c.forme;
   // Une case faite de plusieurs contrôles n'est pas un <label> : un clic n'y vise pas le premier.
   const balise = ["parties", "rangees", "html", "boutons", "plusieurs_choix", "plusieurs_choix_rendus"].includes(forme) ? "div" : "label";
-  // UNE CASE FERMÉE POUR L'INSTANT (`fermee` : pourquoi) se montre grisée, ne se coche pas, et le dit au survol.
-  const bulle = c.fermee || c.aide;
+  // UNE CASE FERMÉE POUR L'INSTANT (`fermee` : pourquoi) se montre grisée, ne se coche pas, et dit pourquoi sous elle.
+  const bulle = c.aide;
   const dessin = caseDeForme(forme, c.valeur, { cle: c.cle, choix: c.choix, prerempli: c.prerempli, exemple: c.exemple, parties: c.parties, ajouter: c.ajouter, temps: c.temps, admis: c.admis, obligatoire: c.obligatoire });
   return `<${balise} class="case${c.largeur === "pleine" ? " pleine" : ""}${c.fermee ? " fermee" : ""}" data-cle="${echapper(c.cle)}"${bulle ? ` title="${echapper(bulle)}"` : ""}><span class="case-libelle">${echapper(c.libelle)}</span>
     ${c.fermee ? dessin.replace("data-case", "data-case disabled") : dessin}${
-    choisi && choisi.dit ? `<small class="case-dit">${echapper(choisi.dit)}</small>` : ""}${temps}<span class="case-dits" data-dits>${ditsDe(c)}</span>${
+    choisi && choisi.dit ? `<small class="case-dit">${echapper(choisi.dit)}</small>` : ""}${c.fermee ? `<small class="case-dit">${echapper(c.fermee)}</small>` : ""}${temps}<span class="case-dits" data-dits>${ditsDe(c)}</span>${
     c.renvoi ? `<button type="button" class="lien case-renvoi" data-renvoi="${echapper(JSON.stringify(c.renvoi))}">${echapper(c.renvoi.libelle)}</button>` : ""}</${balise}>`;
 }
 
@@ -2194,18 +2194,18 @@ async function dessinerLEcranRendu(cible, f) {
   poserLEcranRendu(cible, r, () => dessinerLEcranRendu(cible, f));
 }
 
-/** DES BLOCS REPLIÉS (`blocs_replies` d'un écran rendu : beaucoup de cases pareilles, les métiers par famille) : chaque
+/** DES BLOCS REPLIÉS (`disposition.blocs_replies` d'un écran rendu, et le mot de sa recherche, `chercher` : beaucoup de cases pareilles, les métiers par famille) : chaque
  *  bloc replié sous son titre, ses cases dessinées comme partout (`caseDeRoute`), une coche sa case à côté de son
  *  libellé. Plusieurs blocs se replient, et une recherche, confort de la main (`chercherDansLesBlocs`), ne montre que les
  *  cases dont le libellé ou la clé contient ce qu'on tape ; un seul reste ouvert. */
-function blocsReplies(cases) {
+function blocsReplies(cases, chercher) {
   const blocs = [];
   cases.forEach((c) => {
     if (!blocs.length || blocs[blocs.length - 1].bloc !== c.bloc) blocs.push({ bloc: c.bloc, cases: [] });
     blocs[blocs.length - 1].cases.push(c);
   });
   const plusieurs = blocs.length > 1;
-  return `<div class="blocs-replies">${plusieurs ? `<input type="search" data-chercher placeholder="Chercher">` : ""}${blocs.map((b) =>
+  return `<div class="blocs-replies">${plusieurs ? `<input type="search" data-chercher placeholder="${echapper(chercher)}">` : ""}${blocs.map((b) =>
     `<details class="bloc-replie"${plusieurs ? "" : " open"}><summary>${echapper(b.bloc)}</summary><div class="coches">${
       b.cases.map((c) => caseDeRoute(modifiable(c))).join("")}</div></details>`).join("")}</div>`;
 }
@@ -2259,6 +2259,8 @@ function poserLEcranRendu(cible, r, relire) {
   // Un écran où l'on est arrivé par « Avancé » (sa route est avancée, `dessinerLEcranRendu`) montre tous ses gestes.
   const dansLAvance = cible.dataset.avance === "1";
   const rangs = r.rangs || [];
+  // Ses cases en grille (rien ne le dit), en tableau, ou en blocs repliés.
+  const disposition = r.disposition || {};
   const images = rangs.some((g) => g.montre);
   const apercu = (g) => (!images ? "" : `<div class="rang-apercu">${g.montre
     ? `<img src="${echapper(adresseDuDocument(g.montre))}" alt="${echapper(g.montre.libelle)}">` : ""}</div>`);
@@ -2279,8 +2281,8 @@ function poserLEcranRendu(cible, r, relire) {
         <div class="rang-actions">${boutonsRanges(g.gestes, dansLAvance)}</div>
       </div>`).join("")}</div>`;
   const g = r.enregistrer;
-  const lesCases = () => (r.blocs_replies ? blocsReplies(r.cases)
-    : casesDeLaFiche({ cases: r.cases, historique: r.historique || [] }, {}, r.en_tableau));
+  const lesCases = () => (disposition.blocs_replies ? blocsReplies(r.cases, disposition.blocs_replies.chercher)
+    : casesDeLaFiche({ cases: r.cases, historique: r.historique || [] }, {}, disposition.en_tableau));
   // Ce qui s'insère dans le texte qu'on écrit (`a_inserer`) : une liste au-dessus des cases.
   const ins = r.a_inserer;
   // Ses choix se lisent quand on l'ouvre (`liste`, une liste longue).
@@ -2340,7 +2342,7 @@ function poserLEcranRendu(cible, r, relire) {
   }
   if (!r.cases) return;
   const bloc = cible.querySelector("[data-ecran-cases]");
-  rangerLesColonnes(bloc, r.en_tableau);
+  rangerLesColonnes(bloc, disposition.en_tableau);
   chercherDansLesBlocs(bloc);
   brancherLesCases(bloc);
   const inserer = cible.querySelector("[data-inserer]");
@@ -2375,7 +2377,7 @@ function poserLEcranRendu(cible, r, relire) {
   retenirLEcran(bloc, { enregistrer });
 }
 
-/** DES CASES QUI SONT UNE LISTE DE CHOSES PAREILLES (`en_tableau` d'un écran rendu : `nom`, la première colonne ;
+/** DES CASES QUI SONT UNE LISTE DE CHOSES PAREILLES (`disposition.en_tableau` d'un écran rendu : `nom`, la première colonne ;
  *  `colonnes`, une par partie) : le tableau de la charte, une rangée par case. Chaque case se dessine comme partout
  *  (`caseDeRoute`) et se lit de même ; seules ses cellules se rangent en colonnes (`rangerLesColonnes`), le nom d'une
  *  partie écrit une fois, en tête de sa colonne. Un titre quand le bloc change. `dessin` : ce qui dessine une case, celui

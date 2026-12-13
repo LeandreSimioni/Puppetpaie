@@ -49,20 +49,15 @@ pub(crate) struct EcranRendu<C, K = CaseDeFiche, V = SansCharge, X = SansCharge>
     pub(crate) rangs: Vec<RangDeLEcran<C, V, X>>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub(crate) cases: Vec<CaseDeLaFiche<K>>,
-    /// Ses cases sont une liste de choses pareilles (les postes du plan comptable) : elles se montrent en tableau
-    /// (aucune : en grille, comme une fiche).
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub(crate) en_tableau: Option<ListeEnTableau>,
+    /// Comment ses cases se montrent : en grille, comme une fiche ; en tableau ; ou en blocs replies.
+    #[serde(skip_serializing_if = "DispositionDesCases::en_grille")]
+    pub(crate) disposition: DispositionDesCases,
     /// Ses tableaux, sous ses rangs (le tableau de la charte, `socle::ecran::TableauRendu`) : ce qui se lit en colonnes.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub(crate) tableaux: Vec<socle::ecran::TableauRendu>,
     /// Ce qui se lit replie, sous ses tableaux : chaque depliant son titre et ses lignes.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub(crate) replis: Vec<Depliant>,
-    /// SES CASES SONT DES COCHES PAREILLES, RANGEES PAR BLOC (les metiers par famille, les rubriques citees) : chacune sa
-    /// case a cote de son libelle ; plusieurs blocs se replient sous leur titre, et une recherche les filtre ; faux : en grille.
-    #[serde(skip_serializing_if = "std::ops::Not::not")]
-    pub(crate) blocs_replies: bool,
     /// CE QUI S'INSERE DANS LE TEXTE QU'ON ECRIT (les donnees d'un modele de contrat) : choisi, il s'ecrit la ou l'on
     /// ecrivait en dernier ; aucun : rien ne s'insere.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -72,6 +67,28 @@ pub(crate) struct EcranRendu<C, K = CaseDeFiche, V = SansCharge, X = SansCharge>
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) enregistrer: Option<EnregistrerLEcran<C>>,
 }
+
+/// COMMENT LES CASES D'UN ECRAN RENDU SE MONTRENT, une seule facon a la fois.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum DispositionDesCases {
+    /// En grille, comme une fiche (rien ne s'ecrit).
+    EnGrille,
+    /// UNE LISTE DE CHOSES PAREILLES (les postes du plan comptable) : un tableau.
+    EnTableau(ListeEnTableau),
+    /// DES COCHES PAREILLES, RANGEES PAR BLOC (les metiers par famille, les rubriques citees) : chacune sa case a cote de
+    /// son libelle ; plusieurs blocs se replient sous leur titre, et la case `chercher` (son mot) les filtre.
+    BlocsReplies { chercher: &'static str },
+}
+
+impl DispositionDesCases {
+    fn en_grille(&self) -> bool {
+        matches!(self, DispositionDesCases::EnGrille)
+    }
+}
+
+/// Le mot de la case qui filtre des blocs replies.
+pub(crate) const CHERCHER: &str = "Chercher";
 
 /// CE QUI S'INSERE DANS LE TEXTE QU'ON ECRIT SUR UN ECRAN RENDU : le libelle de la liste (« Insérer une donnée »), et sa
 /// liste longue, dont chaque choix est le texte qu'il insere (`code` : `{{contrat.lieu}}`) sous ce qu'il dit ; ses

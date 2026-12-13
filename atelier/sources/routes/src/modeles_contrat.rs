@@ -951,10 +951,9 @@ fn modeles(ctx: &Contexte, devant: &str) -> R<Modeles> {
         gestes: Vec::new(),
         rangs,
         cases: Vec::new(),
-        en_tableau: None,
+        disposition: crate::ecran::DispositionDesCases::EnGrille,
         tableaux: Vec::new(),
         replis: vec![Depliant { titre: COMMENT.to_string(), lignes: comment }],
-        blocs_replies: false,
         a_inserer: None,
         historique: Vec::new(),
         enregistrer: None,
@@ -1128,7 +1127,7 @@ fn lire(ctx: &Contexte, c: ChargeLire, devant: &str) -> R<Modeles> {
     };
     let quoi = if c.partie == Partie::Avenant { format!("{}, son avenant", nom) } else { nom };
     let phrase = if dits.is_empty() { socle::phrase!("{}{} : complet.", devant, quoi) } else { socle::phrase!("{}{} : {}", devant, quoi, dits.join(" ")) };
-    let ecran = EcranRendu { encarts, gestes, rangs, cases, en_tableau: None, tableaux: Vec::new(), replis: Vec::new(), blocs_replies: false, a_inserer, historique: Vec::new(), enregistrer };
+    let ecran = EcranRendu { encarts, gestes, rangs, cases, disposition: crate::ecran::DispositionDesCases::EnGrille, tableaux: Vec::new(), replis: Vec::new(), a_inserer, historique: Vec::new(), enregistrer };
     Ok(Modeles { phrase, apres: ApresLeGeste::PoserLEcran, ecran })
 }
 
