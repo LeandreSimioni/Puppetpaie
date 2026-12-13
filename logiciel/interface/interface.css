@@ -364,7 +364,14 @@ button.occupe::before { content: ""; display: inline-block; width: .8em; height:
 .case.fermee > [data-case] { pointer-events: none; }
 .case-lignes { grid-column: 1 / -1; }
 /* Un geste en liste qui agit (« Pour » des rubriques) : son libellé, puis sa liste, sur une ligne. */
-.geste-en-liste .case { flex-direction: row; align-items: center; gap: var(--pas); font-size: var(--t-texte); color: var(--texte); }
+.geste-en-liste .case { flex-direction: row; flex-wrap: wrap; align-items: center; gap: var(--pas); font-size: var(--t-texte); color: var(--texte); }
+/* Sa liste montre le choix entier ; ce que le choix dit suit, sur quelques lignes. */
+.geste-en-liste .liste-tape { flex: none; width: auto; field-sizing: content; min-width: 14rem; }
+.geste-en-liste .case > .case-dit { flex-basis: 100%; width: 0; }
+/* Une seule case : pas de grille, qui la serrerait dans une colonne. */
+.geste-en-liste > .e-cases { display: block; }
+/* Dans la rangée des gestes, une liste garde sa largeur : la rangée passe à la ligne plutôt que de la serrer. */
+.geste-en-liste { flex: none; }
 .case-objet { font-size: var(--t-detail); overflow-wrap: anywhere; }
 .case-dit { font-size: var(--t-detail); color: var(--discret); }
 .case-dits .case-dit { display: block; }

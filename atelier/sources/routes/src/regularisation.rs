@@ -366,8 +366,11 @@ pub(crate) struct Correction {
 impl Correction {
     /// Ce que l'Historique en dit : le salarie, puis ce qui change, ses dates changees et ou elle est portee.
     pub(crate) fn dite(&self) -> (String, String) {
-        let dates = self.dates_dites.as_deref().map(|d| format!(" {}", d)).unwrap_or_default();
-        (self.nom.clone(), format!("{}{} · {}", self.infos_dit, dates, self.portee_dit))
+        let ce_qui_change = match &self.dates_dites {
+            Some(dates) => format!("{} {}", self.infos_dit, dates),
+            None => self.infos_dit.clone(),
+        };
+        (self.nom.clone(), format!("{} · {}", ce_qui_change, self.portee_dit))
     }
 }
 

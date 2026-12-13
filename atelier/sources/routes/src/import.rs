@@ -214,7 +214,7 @@ pub(crate) fn boite_d_import(ctx: &Contexte) -> R<PathBuf> {
 // dossier n'est jamais reecrite.
 
 /// UN FICHIER CHOISI OU GLISSE DEPUIS LE POSTE (`catalogue::Forme::Fichiers`) : son nom sur le poste, un nom seul, et
-/// ses octets en base64 (une adresse data: aussi).
+/// ses octets en base64.
 #[derive(Debug, Clone, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct FichierDuPoste {
@@ -269,8 +269,7 @@ fn deposer(ctx: &Contexte, pieces: &[FichierDuPoste]) -> R<String> {
     let lues = pieces
         .iter()
         .map(|p| {
-            let utile = p.contenu.rsplit_once(',').map_or(p.contenu.as_str(), |(_, b)| b);
-            match compagnie::problemes::base64_strict(utile) {
+            match compagnie::problemes::base64_strict(&p.contenu) {
                 None => Err(refus(&p.nom, "ne se lit pas (base64 invalide)")),
                 Some(o) if o.is_empty() => Err(refus(&p.nom, "est vide")),
                 Some(o) => Ok((&p.nom, o)),
@@ -301,9 +300,9 @@ fn deposer(ctx: &Contexte, pieces: &[FichierDuPoste]) -> R<String> {
             }
             rang += 1;
             let p = Path::new(nom.texte());
-            let suite = match p.extension() {
-                Some(x) => format!("{} ({}).{}", p.file_stem().map_or(std::borrow::Cow::Borrowed(""), |s| s.to_string_lossy()), rang, x.to_string_lossy()),
-                None => format!("{} ({})", nom.texte(), rang),
+            let suite = match (p.file_stem(), p.extension()) {
+                (Some(s), Some(x)) => format!("{} ({}).{}", s.to_string_lossy(), rang, x.to_string_lossy()),
+                _ => format!("{} ({})", nom.texte(), rang),
             };
             ici = socle::fichiers::NomDeFichier::lire(&suite)?;
         }
@@ -1107,7 +1106,7 @@ const NATURES: &str = "Nature de ces contrats";
 
 /// Un rang de l'ecran de l'import, dans le groupe `bloc` : rien ne s'y regarde, aucun dossier.
 fn rang(bloc: Option<&str>, titre: String, dit: Vec<String>, pastille: Pastille, gestes: Vec<GesteDeLEcranDeLImport>) -> RangDeLEcran<ChargeDUnGesteDeLImport, ValeursDUnGesteDeLImport, ChoixDUnGesteDeLImport> {
-    RangDeLEcran { bloc: bloc.map(String::from), titre, dit, pastille, etat: None, montre: None, dossiers: Vec::new(), gestes, deplie: None, actions: Vec::new() }
+    RangDeLEcran { bloc: bloc.map(String::from), titre, dit, pastille: Some(pastille), etat: None, montre: None, dossiers: Vec::new(), gestes, deplie: None, actions: Vec::new() }
 }
 
 /// LE GUIDE DE L'IMPORT, replie (`import::guide`) : les pieces essentielles, chacune ce qu'elle est, ou la trouver et ce

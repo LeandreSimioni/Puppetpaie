@@ -172,7 +172,9 @@ pub(crate) struct RangDeLEcran<C, V, X> {
     pub(crate) bloc: Option<String>,
     pub(crate) titre: String,
     pub(crate) dit: Vec<String>,
-    pub(crate) pastille: Pastille,
+    /// Sa pastille ; aucune : le rang n'a pas d'etat a dire.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) pastille: Option<Pastille>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) etat: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -198,7 +200,7 @@ impl<C, V, X> RangDeLEcran<C, V, X> {
     /// Un rang `titre`, qui dit `dit`, sans pastille, sans rien a regarder ni geste : ce qui lui manque s'y pose par son
     /// nom (`..RangDeLEcran::dit`).
     pub(crate) fn dit(titre: String, dit: Vec<String>) -> Self {
-        RangDeLEcran { bloc: None, titre, dit, pastille: Pastille::aucune(), etat: None, montre: None, dossiers: Vec::new(), gestes: Vec::new(), deplie: None, actions: Vec::new() }
+        RangDeLEcran { bloc: None, titre, dit, pastille: None, etat: None, montre: None, dossiers: Vec::new(), gestes: Vec::new(), deplie: None, actions: Vec::new() }
     }
 
     /// Le meme, dans le bloc `bloc`.

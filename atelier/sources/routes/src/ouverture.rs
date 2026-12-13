@@ -1222,7 +1222,7 @@ impl MoisDuBilan {
         dit.extend(self.reprendre.is_some().then_some(self.reste_dit).flatten().map(String::from));
         let etat = [self.depose_dit, self.clos_dit.map(String::from)].into_iter().flatten().collect::<Vec<_>>().join(" · ");
         crate::ecran::RangDeLEcran {
-            pastille: self.pastille.unwrap_or_else(socle::ecran::Pastille::aucune),
+            pastille: self.pastille,
             etat: (!etat.is_empty()).then_some(etat),
             actions: self.reprendre.into_iter().collect(),
             ..crate::ecran::RangDeLEcran::qui_deplie(self.titre, dit, Route::HistoriqueMois, charge(crate::etapes::ChargeMois { mois: self.mois })).dans(bloc)

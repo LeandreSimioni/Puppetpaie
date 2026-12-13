@@ -778,7 +778,11 @@ pub(crate) fn signalements_route(boite: &problemes::BoiteDuPoste, sans_compagnie
             EtatDuMessage::Arrive => (Pastille::de(socle::ecran::EtatDEcran::Information, ecran.attente), Pastille::de(socle::ecran::EtatDEcran::Fait, "Message envoyé.")),
         };
         let merci = if matches!(vu.etat, EtatDuMessage::Arrive) { ecran.merci_parti } else { ecran.merci };
-        let pas_parti = matches!(vu.etat, EtatDuMessage::PasParti).then(|| vu.raison.clone().unwrap_or_else(|| ecran.pas_parti.to_string()));
+        // Pas parti : ce qui l'a arrete, quand un envoi a echoue ; aucun echec, il attend son envoi, et la boite le dit.
+        let pas_parti = matches!(vu.etat, EtatDuMessage::PasParti).then(|| match &vu.raison {
+            Some(raison) => raison.clone(),
+            None => ecran.pas_parti.to_string(),
+        });
         let nouvelle_reponse = vu.garde.reponse.is_some() && vu.garde.lu != Some(true);
         let ticket_dit = vu.garde.ticket.as_ref().map(|_| match vu.garde.ticket_numero {
             Some(n) => format!("ticket n° {}", n),

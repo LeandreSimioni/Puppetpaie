@@ -401,7 +401,7 @@ fn ou_est(inst: &Path) -> OuEstLeLogiciel {
 fn rendre(inst: &Path, encarts: Vec<Encart>, dit_du_rang: Vec<String>, gestes: Vec<GesteDeRoute<VersLeDossier, VersLeDossier, SansCharge>>) -> OuEstLeLogiciel {
     // Ou il est, en tete du rang, avec le bouton qui ouvre son dossier.
     let dossier = DossierDuRang { dit: format!("Ils sont dans : {}.", dit(inst)), ou: OuEstLeDossier::Poste { chemin: inst.to_path_buf() }, ouvrir: OUVRIR_LE_DOSSIER };
-    let rang = RangDeLEcran { bloc: None, titre: "Le logiciel et ses compagnies".to_string(), dit: dit_du_rang, pastille: Pastille::de(EtatDEcran::Information, "sur ce poste"), etat: None, montre: None, dossiers: vec![dossier], gestes, deplie: None, actions: Vec::new() };
+    let rang = RangDeLEcran { bloc: None, titre: "Le logiciel et ses compagnies".to_string(), dit: dit_du_rang, pastille: Some(Pastille::de(EtatDEcran::Information, "sur ce poste")), etat: None, montre: None, dossiers: vec![dossier], gestes, deplie: None, actions: Vec::new() };
     OuEstLeLogiciel {
         phrase: Phrase::fixe("Le logiciel et ses compagnies : leur dossier sur ce poste, et le geste qui les déplace."),
         ecran: EcranRendu { encarts, gestes: Vec::new(), rangs: vec![rang], cases: Vec::new(), disposition: crate::ecran::DispositionDesCases::EnGrille, tableaux: Vec::new(), replis: Vec::new(), a_inserer: None, historique: Vec::new(), enregistrer: None },

@@ -179,7 +179,7 @@ impl Libelles {
     /// phrase.
     fn de(format: Option<FormatDExport>, nom: Option<&'static str>, lignes: Vec<Ligne>, phrase: Phrase) -> Libelles {
         use crate::fiches::CaseDeLaFiche;
-        let bornes = FormatDExport::TOUTES.iter().filter(|f| FormatBorne::de(**f).is_some()).map(|f| crate::ouverture::Choix::de(f, FormatBorne::de(*f).map_or("", |b| b.nom()))).collect();
+        let bornes = FormatDExport::TOUTES.iter().filter_map(|f| FormatBorne::de(*f).map(|b| crate::ouverture::Choix::de(f, b.nom()))).collect();
         let liste = crate::imprevus::GesteDeRoute::avec_cases(Route::LibellesCourts, FormatChoisi { format: None }, FORMAT_DES_LIBELLES, Vec::new(), FormatChoisi { format }, ChoixDuFormat { format: bornes }).en_liste("format");
         let cases: Vec<CaseDeLaFiche<CleDUnLibelle>> = lignes
             .into_iter()
@@ -288,9 +288,11 @@ fn enregistrer(ctx: &Contexte, c: ChargeEnregistrer) -> R<Libelles> {
         let Some(d) = trop.iter().find(|d| d.quoi == v.quoi && d.cle == v.cle) else {
             return Err(faute(format!("« {} » n'est pas un libellé trop long pour {} : rien n'est enregistré.", v.cle, borne.nom()), &case));
         };
-        let court = court.as_deref().unwrap_or("").split_whitespace().collect::<Vec<_>>().join(" ");
+        let vide = || faute(format!("La valeur courte de « {} » est vide : rien n'est enregistré.", d.long), &case);
+        let Some(court) = court.as_deref() else { return Err(vide()) };
+        let court = court.split_whitespace().collect::<Vec<_>>().join(" ");
         if court.is_empty() {
-            return Err(faute(format!("La valeur courte de « {} » est vide : rien n'est enregistré.", d.long), &case));
+            return Err(vide());
         }
         let n = court.chars().count();
         if n > d.largeur {

@@ -35,11 +35,6 @@ impl Pastille {
     pub fn de(etat: EtatDEcran, mots: &str) -> Pastille {
         Pastille { couleur: couleur_de_l_etat(etat), mots: mots.to_string() }
     }
-
-    /// Aucune pastille : sans mots, la page n'en dessine pas.
-    pub fn aucune() -> Pastille {
-        Pastille { couleur: couleur_de_l_etat(EtatDEcran::Rien), mots: String::new() }
-    }
 }
 
 /// « 1 salarié », « 3 salariés » : `n` (`texte::compte`) et le nom, au pluriel quand il le faut (un `s` de plus, ou

@@ -269,7 +269,7 @@ fn citees(ctx: &Contexte, cat: &[Rubrique]) -> R<Vec<(Option<CodeEmploi>, String
 /// elle ne se coche pas pour un metier, et le dit) et le geste qui les enregistre ; puis toutes les rubriques, en
 /// tableau.
 fn onglet(ctx: &Contexte, catalogues: &Catalogues, pour: Option<&CodeEmploi>, faite: Option<String>) -> R<OngletDesRubriques> {
-    use socle::ecran::{ColonneRendue, EtatDEcran, Pastille, TableauRendu};
+    use socle::ecran::{ColonneRendue, EtatDEcran, TableauRendu};
     let cat = catalogues.au(&ctx.aujourdhui)?;
     let barre = RubriquesSousLaBarre::lire(&ctx.racine)?;
     let de_la_compagnie = cat.iter().filter(|r| r.origine == OrigineDeRubrique::Compagnie).count();
@@ -283,7 +283,7 @@ fn onglet(ctx: &Contexte, catalogues: &Catalogues, pour: Option<&CodeEmploi>, fa
             ValeursDesRubriques { libelle: Some(r.libelle.clone()), metier: None },
             ChoixDesRubriques::default(),
         );
-        rangs.push(RangDeLEcran { bloc: Some(DE_LA_COMPAGNIE.to_string()), titre: r.libelle.clone(), dit: Vec::new(), pastille: Pastille::de(EtatDEcran::Rien, ""), etat: None, montre: None, dossiers: Vec::new(), gestes: vec![renommer], deplie: None, actions: Vec::new() });
+        rangs.push(RangDeLEcran { bloc: Some(DE_LA_COMPAGNIE.to_string()), titre: r.libelle.clone(), dit: Vec::new(), pastille: None, etat: None, montre: None, dossiers: Vec::new(), gestes: vec![renommer], deplie: None, actions: Vec::new() });
     }
     let copiables = cat.iter().filter(|r| r.se_choisit()).map(|r| Choix::de(&r.code, &r.libelle)).collect();
     let copier = GesteDeRoute::avec_cases(Route::RubriqueCopiee, ChargeDesRubriques::Pour(PourQui { metier: pour.cloned() }), COPIER, vec!["copie_de", "libelle"], ValeursDesRubriques::default(), ChoixDesRubriques { copie_de: Some(copiables), metier: None });
@@ -322,7 +322,7 @@ fn onglet(ctx: &Contexte, catalogues: &Catalogues, pour: Option<&CodeEmploi>, fa
     if !barre.de(metier.as_ref()).is_empty() {
         gestes_du_pour.push(GesteDeRoute::avec_cases(Route::RubriquesDeLaConvention, ChargeDesRubriques::Pour(PourQui { metier: metier.clone() }), REMETTRE, Vec::new(), Default::default(), Default::default()));
     }
-    rangs.push(RangDeLEcran { bloc: Some(EN_TETE.to_string()), titre: String::new(), dit: vec![CE_QUI_EST_EN_TETE.to_string()], pastille: Pastille::de(EtatDEcran::Rien, ""), etat: None, montre: None, dossiers: Vec::new(), gestes: gestes_du_pour, deplie: None, actions: Vec::new() });
+    rangs.push(RangDeLEcran { bloc: Some(EN_TETE.to_string()), titre: String::new(), dit: vec![CE_QUI_EST_EN_TETE.to_string()], pastille: None, etat: None, montre: None, dossiers: Vec::new(), gestes: gestes_du_pour, deplie: None, actions: Vec::new() });
     let tableau = TableauRendu::de_lignes(
         vec![ColonneRendue::de_texte("Rubrique"), ColonneRendue::de_texte("Unité"), ColonneRendue::discrete("Origine")],
         cat.iter().map(|r| vec![Some(r.libelle.clone()), Some(r.unite.cle().to_string()), Some(if r.origine == OrigineDeRubrique::Compagnie { "de la compagnie" } else { "livrée" }.to_string())]),

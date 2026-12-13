@@ -853,8 +853,9 @@ fn sans_case(route: Route, sur: SurLeModele, libelle: Affiche) -> GesteDuModele 
     GesteDeRoute::avec_cases(route, sur, libelle, Vec::new(), ValeursDuModele::default(), ChoixDuModele::default())
 }
 
-/// Un rang de l'ecran des modeles : son groupe, son titre, ce qu'il dit, sa pastille et ses gestes.
-fn rang(bloc: Option<String>, titre: String, dit: Vec<String>, pastille: Pastille, gestes: Vec<GesteDuModele>) -> RangDeLEcran<SurLeModele, ValeursDuModele, ChoixDuModele> {
+/// Un rang de l'ecran des modeles : son groupe, son titre, ce qu'il dit, sa pastille (aucune : une clause, qui n'a pas
+/// d'etat) et ses gestes.
+fn rang(bloc: Option<String>, titre: String, dit: Vec<String>, pastille: Option<Pastille>, gestes: Vec<GesteDuModele>) -> RangDeLEcran<SurLeModele, ValeursDuModele, ChoixDuModele> {
     RangDeLEcran { bloc, titre, dit, pastille, etat: None, montre: None, dossiers: Vec::new(), gestes, deplie: None, actions: Vec::new() }
 }
 
@@ -937,7 +938,7 @@ fn modeles(ctx: &Contexte, devant: &str) -> R<Modeles> {
                 None => gestes.push(GesteDeRoute::avec_cases(Route::CopierModeleContrat, SurLeModele { nature: Some(nat.cle.clone()), ..SurLeModele::default() }, COPIER, vec![cle!(ChargeCopier, nom)], ValeursDuModele::default(), ChoixDuModele::default())),
             }
             let dit = base_changee.then(|| BASE_CHANGEE.to_string()).into_iter().chain(manques).collect();
-            Ok(rang(Some(bloc.clone()), nom, dit, pastille, gestes))
+            Ok(rang(Some(bloc.clone()), nom, dit, Some(pastille), gestes))
         };
         rangs.push(rang_du(None, nom_de_base(&nat), manques_des_deux(&nat, &contrat, &avenant)?, false)?);
         for s in m.speciaux.iter().filter(|s| s.nature == nat.cle) {
@@ -1119,7 +1120,7 @@ fn lire(ctx: &Contexte, c: ChargeLire, devant: &str) -> R<Modeles> {
                     let monter = ecrite(Some(numero), Some(Sens::Monter)).filter(|_| numero > 1).map(|sur| sans_case(Route::DeplacerParagrapheContrat, sur, Sens::Monter.bouton()));
                     let descendre = ecrite(Some(numero), Some(Sens::Descendre)).filter(|_| numero < dernier).map(|sur| sans_case(Route::DeplacerParagrapheContrat, sur, Sens::Descendre.bouton()));
                     let supprimer = ecrite(Some(numero), None).map(|sur| sans_case(Route::SupprimerParagrapheContrat, sur, SUPPRIMER));
-                    rang(None, format!("{}. {}", numero, titre), dit, Pastille::de(socle::ecran::EtatDEcran::Rien, ""), [modifier, monter, descendre, supprimer].into_iter().flatten().collect())
+                    rang(None, format!("{}. {}", numero, titre), dit, None, [modifier, monter, descendre, supprimer].into_iter().flatten().collect())
                 })
                 .collect();
             (rangs, Vec::new(), None, None)

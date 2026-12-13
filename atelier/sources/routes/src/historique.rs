@@ -32,7 +32,7 @@ const fn lecture(route: Route, geste: &'static str, rend: &'static str) -> Fiche
 pub const ROUTES: &[Fiche] = &[
     Fiche {
         route: Route::HistoriqueEcran,
-        geste: "Rendre l'écran de l'Historique : la reprise du journal s'il y a lieu, le journal des gestes, les mois, les années, les corrections.",
+        geste: "L'écran de l'Historique : le journal, les mois, les années, les corrections.",
         charge: &SansCharge::CHARGE,
         exemple: "{}",
         rend: "l'écran : la reprise du journal (s'il reste des dépôts à reprendre) et le journal, qui se déplient ; les mois, un rang chacun (sa pastille, sa DSN, ses documents ; actions : le reprendre ; déplié, historique-mois) ; les années (gestes : l'export compta, clore ou rouvrir ; le dossier des archives) ; les corrections, par mois d'origine",
@@ -225,8 +225,8 @@ fn ecran_de_l_historique(ctx: &Contexte) -> R<EcranDeLHistorique> {
     let r = reprise(ctx, false)?;
     if !r.ajoutes.is_empty() {
         let pastille = match r.reels {
-            0 => socle::ecran::Pastille::aucune(),
-            _ => socle::ecran::Pastille::de(socle::ecran::EtatDEcran::AFaire, "à reprendre"),
+            0 => None,
+            _ => Some(socle::ecran::Pastille::de(socle::ecran::EtatDEcran::AFaire, "à reprendre")),
         };
         rangs.push(RangDeLEcran { pastille, ..RangDeLEcran::qui_deplie(r.resume, Vec::new(), Route::JournalReprise, ChargeDeLHistorique::Rien(SansCharge {})) });
     }
@@ -255,7 +255,7 @@ fn ecran_de_l_historique(ctx: &Contexte) -> R<EcranDeLHistorique> {
         let export = GesteDeRoute::avec_cases(Route::ExportCompta, ChargeDeLHistorique::Geste(ChargeAnnee { annee: x.annee }.into()), EXPORT_COMPTA, Vec::new(), SansCharge {}, SansCharge {});
         let mut gestes = vec![export];
         gestes.extend(x.gestes.into_iter().map(|g| g.parmi(ChargeDeLHistorique::Cloture, |v| v, |c| c)));
-        rangs.push(RangDeLEcran { pastille: x.pastille, gestes, ..RangDeLEcran::dit(x.annee.to_string(), vec![x.infos_dit]).dans(L_ANNEE) });
+        rangs.push(RangDeLEcran { pastille: Some(x.pastille), gestes, ..RangDeLEcran::dit(x.annee.to_string(), vec![x.infos_dit]).dans(L_ANNEE) });
     }
     let dossier = crate::ecran::DossierDuRang { dit: String::new(), ou: crate::ecran::OuEstLeDossier::Poste { chemin: documents::DossierHorsDuMois::Exercices.sous(&ctx.racine) }, ouvrir: DOSSIER_DES_ARCHIVES };
     rangs.push(RangDeLEcran { dossiers: vec![dossier], ..RangDeLEcran::dit(ARCHIVES_DES_EXERCICES.to_string(), Vec::new()).dans(L_ANNEE) });
@@ -264,7 +264,7 @@ fn ecran_de_l_historique(ctx: &Contexte) -> R<EcranDeLHistorique> {
         let bloc = format!("{} · {}", LES_CORRECTIONS, c.titre);
         for x in c.corrections {
             let (titre, dit) = x.correction.dite();
-            rangs.push(RangDeLEcran { pastille: x.pastille, ..RangDeLEcran::dit(titre, vec![dit]).dans(&bloc) });
+            rangs.push(RangDeLEcran { pastille: Some(x.pastille), ..RangDeLEcran::dit(titre, vec![dit]).dans(&bloc) });
         }
     }
     Ok(EcranDeLHistorique { phrase: socle::phrase!("Historique : {} mois.", n), ecran: EcranRendu { rangs, ..EcranRendu::vide() } })
@@ -359,7 +359,7 @@ fn rang_du_depot(d: &DepotVu) -> RangDeLEcran<SansCharge, SansCharge, SansCharge
         (Mode::Reel, false) => ("dépôt réel", socle::ecran::EtatDEcran::Refuse),
     };
     let mots = format!("{}{}", acte, if d.accepte { "" } else { " — refusé" });
-    RangDeLEcran { pastille: socle::ecran::Pastille::de(etat, &mots), ..RangDeLEcran::dit(dit, vec![origine_dit]) }
+    RangDeLEcran { pastille: Some(socle::ecran::Pastille::de(etat, &mots)), ..RangDeLEcran::dit(dit, vec![origine_dit]) }
 }
 
 /// Ce que rend `regularisations` : sa phrase, le titre de l'Historique sur elles (`titre`, s'il y en a : les mois qui se

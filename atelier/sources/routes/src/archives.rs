@@ -55,7 +55,7 @@ pub const ROUTES: &[Fiche] = &[
     Fiche {
         charge: &ChargeDossierFormes::CHARGE,
         ecran: Ecran::Rendu(Place::Exports),
-        ..lecture(Route::ExportsEcran, "Lire l'écran des exports : un état, les documents d'un salarié, les heures et cachets.", "trois rangs, chacun se dépliant sur sa lecture : exports-periodes, dossier-formes (le salarié dit coché), droits")
+        ..lecture(Route::ExportsEcran, "L'écran des exports : un état, les documents, les heures et cachets.", "trois rangs, chacun se dépliant sur sa lecture : exports-periodes, dossier-formes (le salarié dit coché), droits")
     },
     Fiche {
         charge: &ChargeDossierFormes::CHARGE,
@@ -63,7 +63,7 @@ pub const ROUTES: &[Fiche] = &[
     },
     Fiche {
         charge: &ChargeDesEtats::CHARGE,
-        ..lecture(Route::ExportsPeriodes, "Dire ce qui s'exporte : les états, par famille, leurs périodes, formats et regroupements.", "l'écran des états : la liste des familles ; la famille choisie, celle de ses états ; l'état choisi, son aperçu et le geste qui l'écrit, leurs cases (période, regroupement, logiciel du comptable, format, coordonnées), montrant ce qu'il propose ; aucun mois payé : rien à exporter")
+        ..lecture(Route::ExportsPeriodes, "Dire ce qui s'exporte : les états d'une famille, leurs périodes et formats.", "l'écran des états : la liste des familles ; la famille choisie, celle de ses états ; l'état choisi, son aperçu et le geste qui l'écrit, leurs cases (période, regroupement, logiciel du comptable, format, coordonnées), montrant ce qu'il propose ; aucun mois payé : rien à exporter")
     },
     Fiche {
         route: Route::CascRegularise,
@@ -514,7 +514,13 @@ fn etat_propose(e: &'static documents::plan_comptable::EtatLivre, mois: &[Mois])
     use documents::plan_comptable::PeriodeDExport as P;
     use socle::mois::PeriodeDemandee as D;
     let t = tables();
-    let formats_offerts = t.formats.iter().filter(|f| e.formats.contains(&f.format)).map(|f| crate::ouverture::Choix::de(f.format, &f.quoi)).collect();
+    // Chaque format se choisit par son nom ; ce qu'il est se dit dessous, sur quelques lignes : une liste ne coupe rien.
+    let formats_offerts = t
+        .formats
+        .iter()
+        .filter(|f| e.formats.contains(&f.format))
+        .map(|f| Ok(crate::ouverture::Choix::de(f.format, socle::liste::ListeFermee::libelle(&f.format)?).disant(Some(f.quoi.clone()))))
+        .collect::<R<Vec<_>>>()?;
     let regroupements_offerts = e
         .regroupements
         .iter()
@@ -618,8 +624,6 @@ fn ecran_des_etats(ctx: &Contexte, c: &ChargeDesEtats, saisi: Option<&ChargeExpo
         return Ok((Phrase::fixe("Exports : aucun mois payé."), EcranRendu { encarts: vec![encart], ..EcranRendu::vide() }));
     }
     let familles = familles_d_etats(ctx, &mois)?;
-    let n = familles.iter().map(|(_, e)| e.len()).sum::<usize>();
-    let phrase = socle::phrase!("Exports : {} ; mois payés : {} ; années : {}.", socle::ecran::compte(n, "état", "états"), mois.len(), annees_de(&mois).len());
     // LA FAMILLE CHOISIE : celle que la charge dit, sinon celle de l'etat qu'elle dit.
     let famille = match (&c.famille, c.etat) {
         (Some(f), _) => familles.iter().find(|(x, _)| x == f),
@@ -642,6 +646,15 @@ fn ecran_des_etats(ctx: &Contexte, c: &ChargeDesEtats, saisi: Option<&ChargeExpo
             return Err(refus(format!("L'état « {} » n'est pas de ceux que l'écran offre ici.", e)));
         }
     }
+    // La phrase dit ce qui est choisi : l'etat, sinon la famille et ses etats, sinon ce qu'il y a a exporter.
+    let phrase = match (etat, famille) {
+        (Some(e), _) => socle::phrase!("{}.", socle::liste::ListeFermee::libelle(&e.livre.etat)?),
+        (None, Some((f, etats))) => socle::phrase!("{} : {}.", f.0, socle::ecran::compte(etats.len(), "état", "états")),
+        (None, None) => {
+            let n = familles.iter().map(|(_, e)| e.len()).sum::<usize>();
+            socle::phrase!("{} à exporter, sur {}.", socle::ecran::compte(n, "état", "états"), socle::ecran::compte(mois.len(), "mois payé", "mois payés"))
+        }
+    };
     let valeurs = ValeursDUnEtat { famille: famille.map(|(f, _)| f.clone()), etat: etat.map(|e| e.livre.etat), ..ValeursDUnEtat::default() };
     let choix = ChoixDUnEtat { famille: Some(familles.iter().map(|(f, _)| Choix::de(&f.0, &f.0)).collect()), ..ChoixDUnEtat::default() };
     let mut gestes = vec![GesteDeRoute::avec_cases(Route::ExportsPeriodes, GesteDesEtats::Etats(ChargeDesEtats::default()), QUOI, Vec::new(), ValeursDesEtats::Etat(valeurs.clone()), choix.clone()).en_liste("famille")];
@@ -1568,12 +1581,17 @@ fn droits(ctx: &Contexte, c: ChargeDroits) -> R<Droits> {
         ecran.rangs.push(RangDeLEcran::dit(format!("{} — {}", nom, p.libelle_fenetre), dits));
         ecran.tableaux.push(tableau);
     }
-    let phrase = Phrase::fixe(if cles.is_empty() {
+    // L'encart dit ce que vaut le compte ; la phrase, ce que dit celui du salarie choisi : la meme ne se dit pas deux fois.
+    let encart = if cles.is_empty() {
         "Aucun engagement d'intermittent n'est encore validé ni importé."
     } else {
         "Ce compte ne porte que les engagements de cette compagnie : le relevé de France Travail seul fait foi, et le seuil se compte sur tous les employeurs. Ces totaux sont un plancher."
-    });
-    ecran.encarts.push(crate::Encart::de(socle::ecran::EtatDEcran::Information, "", phrase.to_string()));
+    };
+    ecran.encarts.push(crate::Encart::de(socle::ecran::EtatDEcran::Information, "", encart.to_string()));
+    let phrase = match phrases.first() {
+        Some(p) => socle::phrase!("{}", p),
+        None => Phrase::fixe(encart),
+    };
     Ok(Droits { phrase, mois, phrases, apres: ApresLeGeste::PoserLEcran, ecran })
 }
 

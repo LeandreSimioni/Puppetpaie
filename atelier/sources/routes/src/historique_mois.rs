@@ -254,7 +254,7 @@ impl Envoi {
         };
         let mut dit: Vec<String> = Some(self.identite).filter(|i| !i.is_empty()).into_iter().collect();
         dit.extend(self.retours_dit.map(String::from));
-        let mut rangs = vec![RangDeLEcran { pastille: self.pastille, etat: Some(self.resume), ..RangDeLEcran::dit(titre, dit).dans(ENVOIS_ET_RETOURS) }];
+        let mut rangs = vec![RangDeLEcran { pastille: Some(self.pastille), etat: Some(self.resume), ..RangDeLEcran::dit(titre, dit).dans(ENVOIS_ET_RETOURS) }];
         rangs.extend(self.retours.into_iter().map(RetourLu::en_rang));
         rangs
     }
@@ -323,10 +323,11 @@ impl Anomalie {
         Anomalie { code: None, categorie: None, message: dit(message).map(String::from), rubrique: None, ligne: None, nombre: None, fois: None, salarie: None }
     }
 
-    /// Ce qu'elle dit, en une ligne : son code, son message, sa categorie, combien de fois, sa rubrique, le salarie.
-    fn en_ligne(&self) -> String {
+    /// Ce qu'elle dit, en une ligne : son code, son message, sa categorie, combien de fois, sa rubrique, le salarie ;
+    /// aucune : elle ne dit rien.
+    fn en_ligne(&self) -> Option<String> {
         let message = joint([self.message.as_deref(), self.categorie.as_deref().map(|c| format!("({})", c)).as_deref(), self.fois.as_deref()], " ");
-        joint([self.code.as_deref(), message.as_deref(), self.rubrique.as_deref(), self.salarie.as_deref()], " · ").unwrap_or_default()
+        joint([self.code.as_deref(), message.as_deref(), self.rubrique.as_deref(), self.salarie.as_deref()], " · ")
     }
 }
 
@@ -336,7 +337,10 @@ impl RetourLu {
     fn en_rang(self) -> RangDuMois {
         let (titre, quand, mut dit) = match &self.organisme {
             Some(o) => (
-                format!("Retour · {}", joint([o.organisme.as_deref(), Some(o.titre_dit.as_str())], " — ").unwrap_or_default()),
+                match o.organisme.as_deref() {
+                    Some(organisme) => format!("Retour · {} — {}", organisme, o.titre_dit),
+                    None => format!("Retour · {}", o.titre_dit),
+                },
                 o.quand_dit.clone(),
                 vec![o.nature_dit.clone()],
             ),
@@ -344,11 +348,11 @@ impl RetourLu {
         };
         dit.extend(self.phrases);
         if let Some(o) = &self.organisme {
-            dit.extend(o.anomalies.iter().map(Anomalie::en_ligne));
+            dit.extend(o.anomalies.iter().filter_map(Anomalie::en_ligne));
         }
         let mut dossiers: Vec<DossierDuRang> = self.piece.map(|p| DossierDuRang::fichier(p, OUVRIR_LA_PIECE)).into_iter().collect();
         dossiers.extend(self.acquitter.map(|a| DossierDuRang::en_ligne(a.texte().to_string(), ACQUITTER_LE_MANDAT)));
-        RangDeLEcran { pastille: self.pastille.unwrap_or_else(Pastille::aucune), etat: quand, dossiers, ..RangDeLEcran::dit(titre, dit).dans(ENVOIS_ET_RETOURS) }
+        RangDeLEcran { pastille: self.pastille, etat: quand, dossiers, ..RangDeLEcran::dit(titre, dit).dans(ENVOIS_ET_RETOURS) }
     }
 }
 
