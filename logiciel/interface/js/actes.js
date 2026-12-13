@@ -503,11 +503,6 @@ async function boiteEnvoi(mois) {
   });
 }
 
-/** L'AVENANT. Le contrat parti se lit (son PDF), l'engagement
- *  d'aujourd'hui s'y compare, article par article : ce qui a changé se
- *  montre, l'ancien texte à côté du nouveau. L'avenant part à la signature
- *  par le même circuit « Je signe » que le contrat. Un contrat qui n'a pas
- *  commencé peut aussi être refait en entier (« annule et remplace »). */
 /** OÙ EN EST LE MOIS, sous lui, tel que `etat-du-mois` le rend : son dernier fait (`ou_en_est.dernier`, un encart dans
  *  le ton que la route lui donne), ce qui en part en fond (`envois` : en cours, parti, ou échoué et le geste qui le
  *  refait, chacun dans la couleur que la route lui donne ; ce qu'il avertit, une fois au bout), et la prochaine étape. */
