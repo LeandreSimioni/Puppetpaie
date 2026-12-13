@@ -358,7 +358,7 @@ button.occupe::before { content: ""; display: inline-block; width: .8em; height:
 .e-cases { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: 10px; align-items: end; }
 .case { display: flex; flex-direction: column; gap: 3px; font-size: var(--t-detail); color: var(--discret); min-width: 0; }
 .case > [data-case] { color: var(--texte); }
-.case input[type="checkbox"] { width: 1.5em; height: 1.5em; align-self: flex-start; }
+.case input[type="checkbox"] { width: auto; align-self: flex-start; }
 /* Une case fermée pour l'instant : grisée, et la bulle de la case au survol, même sur le contrôle. */
 .case.fermee { opacity: .55; cursor: not-allowed; }
 .case.fermee > [data-case] { pointer-events: none; }
@@ -473,7 +473,7 @@ button.montant-vise { border: 0; padding: 0; background: transparent; color: inh
 .ligne-paie .retirer-ligne { border: 0; color: var(--erreur); font-size: var(--t-partie); justify-self: center; }
 .ligne-sous { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: var(--t-detail); padding: 0 0 4px 8px; }
 .ligne-sous .coche { display: inline-flex; gap: 4px; align-items: center; margin-right: 10px; color: var(--texte); }
-.ligne-sous input[type="checkbox"] { width: 1.5em; height: 1.5em; }
+.ligne-sous input[type="checkbox"] { width: auto; }
 /* L'avis que la route rend d'une ligne, sous elle : un avis, pas un refus. */
 .ligne-sous .avis-ligne { color: var(--texte); font-size: var(--t-detail); }
 /* Le « ? » au bout d'une ligne ouvre sous elle sa bulle : ce que la convention fixe au métier. */
@@ -535,7 +535,7 @@ button.montant-vise { border: 0; padding: 0; background: transparent; color: inh
 .detail-contrat .detail-jour input[data-forme="texte_propose"] { width: 100%; min-width: 9rem; }
 /* La quantité d'un jour et ses heures par unité, des nombres courts : étroites (maquette validée le 02/12/2026). */
 .detail-contrat .detail-case > input[data-jour-cle="quantite"], .detail-contrat .detail-case > input[data-jour-cle="heures"] { width: 2.8rem; text-align: center; }
-.detail-contrat .detail-case input[type="checkbox"] { width: 1.5em; height: 1.5em; }
+.detail-contrat .detail-case input[type="checkbox"] { width: auto; }
 .detail-contrat .detail-pied { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 4px 18px; margin-top: 8px; }
 .detail-contrat .detail-tete-de-ligne { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 4px 18px; margin: 4px 0 10px; }
 /* L'aide d'une colonne du détail, que son « ? » ouvre sous le détail ; et ce que le moteur pose sous la ligne. */
@@ -759,7 +759,7 @@ label.coche {
   display: flex; align-items: center; gap: 8px; cursor: pointer;
   font-size: var(--t-detail); color: var(--texte); padding: 3px 0;
 }
-label.coche input { width: 1.5em; height: 1.5em; margin: 0; flex: none; }
+label.coche input { width: auto; margin: 0; flex: none; }
 .espace-haut { margin-top: 12px; }
 /* L'aide depliee : un encart qui se lit, pas une note de bas de page. */
 #config-formulaire .champ .aide:not([hidden]) {
