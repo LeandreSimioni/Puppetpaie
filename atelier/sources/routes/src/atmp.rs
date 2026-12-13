@@ -411,13 +411,15 @@ impl Dite for TauxAtmpDit {
     }
 }
 
-/// CE QUE LA CASE DU TAUX AT/MP DU SIEGE DIT SOUS ELLE, sur la fiche Employeur (route `fiche`) : le taux de l'annee tel
-/// que la paie le lit, en une ligne ; quand il manque, ce qui manque et ou lire la notification. La date qu'une ligne
-/// neuve propose.
+/// CE QUE LA CASE DU TAUX AT/MP DU SIEGE DIT SOUS ELLE, sur la fiche Employeur (route `fiche`) : rien quand la paie lit
+/// le taux de l'annee (les cases le montrent) ; quand il manque, ce qui manque et ou lire la notification. La date
+/// qu'une ligne neuve propose.
 pub(crate) fn dit_sous_la_case(ctx: &Contexte) -> R<(Vec<String>, Jour)> {
     let r = route(ctx)?;
-    let manque = (!r.explication.is_empty()).then(|| [r.explication, r.ou_le_lire.to_string()]);
-    let dit = std::iter::once(r.phrase.to_string()).chain(manque.into_iter().flatten()).collect();
+    let dit = match r.explication.is_empty() {
+        true => Vec::new(),
+        false => vec![r.phrase.to_string(), r.explication, r.ou_le_lire.to_string()],
+    };
     Ok((dit, r.propose_depuis))
 }
 
