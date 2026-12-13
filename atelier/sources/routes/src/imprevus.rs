@@ -3355,14 +3355,6 @@ impl FinASignaler {
             FinASignaler::ACorriger(_) => true,
         }
     }
-
-    /// Son rang parmi ce qui est du.
-    fn rang(&self) -> &str {
-        match self {
-            FinASignaler::Lue(f) => &f.rang,
-            FinASignaler::ACorriger(f) => f.rang,
-        }
-    }
 }
 
 /// Les contrats qui finissent dans `mois` et dont la fin SE SIGNALE, chacun avec

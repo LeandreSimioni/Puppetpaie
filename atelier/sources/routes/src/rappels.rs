@@ -2030,8 +2030,6 @@ impl ManqueVu {
 struct PourDemarrerVu {
     phrase: Phrase,
     phrases: Vec<String>,
-    titre: String,
-    note: String,
     manques: Vec<ManqueVu>,
     /// Ce qu'une DSN pourrait donner, quand l'import n'en a repris aucune (`declarations::demarrage::ParUneDsn`).
     #[serde(skip_serializing_if = "Option::is_none")]

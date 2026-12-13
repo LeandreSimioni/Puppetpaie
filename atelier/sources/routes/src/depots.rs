@@ -310,7 +310,7 @@ pub(crate) fn geste_dpae(mois: Option<Mois>) -> String {
 
 /// CE QUE LA BOITE DU DEPOT DIT, autour de ce que le fichier declare (`A`, l'apercu d'une DSN ou d'une DPAE) : sa
 /// phrase, la demande du mot de passe du depot reel, les phrases pour `moteur route --texte`, et la boite telle qu'elle
-/// se montre (`boite_du_depot`).
+/// se montre (`ecran_du_depot`).
 #[derive(Debug, Serialize)]
 pub(crate) struct Dit<A> {
     phrase: Phrase,
@@ -341,7 +341,7 @@ pub(crate) enum ChargeDuDepot {
 /// (`depots_ouverts`, le reel sans test en dernier) et pourquoi le reel ne l'est pas. Un test qui attend son compte
 /// rendu le fait chercher (`attendre`, `bilan-repetition`) tant que son suivi n'a pas passe son delai.
 #[allow(clippy::too_many_arguments)]
-fn boite_du_depot(
+fn ecran_du_depot(
     titre: String,
     declare: crate::apercu_dsn::CeQuElleDeclare<ChargeDuDepot, crate::imprevus::ValeursDeDepart, crate::imprevus::ChoixDesCases>,
     avis: (&[crate::mois::AvisVu], &[crate::mois::AvisVu]),
@@ -1533,7 +1533,7 @@ fn depot_apercu(ctx: &Contexte, d: Designation) -> R<DepotApercu> {
             let remplacement = a.remplacement.as_ref().and_then(|r| r.etat.phrase.as_ref()).map(|p| socle::phrase!("{}", p));
             let phrases = phrases(vec![remplacement, recap, Some(a.repetition.phrase.clone())], &encarts, &depots.2);
             let titre = format!("Déposer la DSN — {}", a.mois.libelle(Graphie::Accentuee));
-            let boite = boite_du_depot(titre, a.ce_qu_elle_declare(), (&avertissements, &informations), encarts, &a.repetition, depots, attendre(&a.repetition));
+            let boite = ecran_du_depot(titre, a.ce_qu_elle_declare(), (&avertissements, &informations), encarts, &a.repetition, depots, attendre(&a.repetition));
             DepotApercu::Dsn(Dit { phrase, demande, phrases, apercu: a, boite })
         }
         Quoi::Dpae => {
@@ -1559,7 +1559,7 @@ fn depot_apercu(ctx: &Contexte, d: Designation) -> R<DepotApercu> {
                 tableaux: vec![a.tableau.clone()],
                 rangs: Vec::new(),
             };
-            let boite = boite_du_depot(titre, declare, (&avertissements, &informations), encarts, &a.repetition, depots, attendre(&a.repetition));
+            let boite = ecran_du_depot(titre, declare, (&avertissements, &informations), encarts, &a.repetition, depots, attendre(&a.repetition));
             DepotApercu::Dpae(Dit { phrase, demande, phrases, apercu: a, boite })
         }
     })

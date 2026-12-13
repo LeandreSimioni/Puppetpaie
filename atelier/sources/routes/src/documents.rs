@@ -191,14 +191,13 @@ struct PiecePartie {
     a_regarder: CheminRelatif,
 }
 
-/// Un message de l'apercu : a qui, quelles pieces (leur nom de fichier, et leur sorte, ce que l'ecran en dit), et, pour un
+/// Un message de l'apercu : a qui, la sorte de chaque piece (ce que l'ecran en dit), et, pour un
 /// renvoi de documents corriges, sa pastille et ce qui a change. Il se montre en rang de la boite (`en_rang`).
 struct MessageVu {
     cle: IdSalarie,
     nom: String,
     /// Le courriel de la fiche ; vide, ses documents s'impriment.
     destinataire: Option<droit::fiche::Courriel>,
-    pieces: Vec<NomDeFichier>,
     sortes: Vec<crate::historique_mois::RubriqueDeLHistorique>,
     renvoi: bool,
     /// Coche d'avance : ses documents ne sont pas partis, ou plus a jour.
@@ -702,7 +701,6 @@ fn envoi_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, le_mois: Moi
             Ok(MessageVu {
                 // Ce que l'ecran en dit : la sorte de chaque piece, pas son nom de fichier.
                 sortes: pieces.iter().map(|p| crate::historique_mois::rubrique_de(p.texte())).collect(),
-                pieces,
                 renvoi: renvoi.is_some(),
                 coche: !choix.a_jour.contains(&x.cle),
                 pastille,
