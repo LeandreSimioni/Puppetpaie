@@ -95,6 +95,9 @@ function fermerBoite() {
   document.getElementById("voile").classList.add("cachee");
   // Un mot de passe tapé ne reste pas dans une boîte fermée.
   document.querySelectorAll("#boite input[type=password]").forEach((i) => { i.value = ""; });
+  // Les cases d'une boîte fermée ne se quittent plus : rien n'y reste à enregistrer.
+  const boite = document.getElementById("boite");
+  ECRANS_RETENUS.filter((e) => boite.contains(e.bloc)).forEach((e) => oublierLEcran(e.bloc));
   const f = FERMETURE_BOITE;
   FERMETURE_BOITE = null;
   if (f) f();

@@ -841,7 +841,8 @@ details.rang-deplie > .rang-dedans { margin: 0 0 var(--pas) calc(2 * var(--pas))
 .rang .pastille { margin-top: 0; }
 .rang-actions { margin-left: auto; display: flex; align-items: center; gap: 14px; }
 /* Les gestes de l'écran entier, sous ses encarts : espacés comme ceux d'un rang. */
-[data-gestes-ecran] { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+/* Les gestes de l'écran entier : un bloc (une liste qui fait son geste en est un), espacé comme un paragraphe. */
+[data-gestes-ecran] { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin: 1em 0; }
 .rang > .encart { flex-basis: 100%; }
 /* Les mois de l'Historique : en grille, pour que leurs états et leurs
    documents tombent en colonne d'un mois à l'autre. */
@@ -1766,3 +1767,19 @@ body.ligne-portee, body.ligne-portee * { cursor: grabbing !important; user-selec
   background: var(--carte); border: 1px solid var(--bord); border-radius: var(--rayon); box-shadow: 0 6px 18px rgba(0, 0, 0, .12); }
 .menu-ligne button { all: unset; padding: 6px 14px; font-size: var(--t-detail); color: var(--texte); cursor: pointer; }
 .menu-ligne button:hover, .menu-ligne button:focus-visible { background: var(--succes-fond); }
+
+/* LES MARQUEURS D'UN TEXTE (un modèle de contrat) : le texte à gauche, la colonne des marqueurs à droite ; un marqueur
+   est une petite case grise, qu'on insère et qu'on efface d'un coup, et qui ne s'écrit pas. */
+.avec-marqueurs { display: grid; grid-template-columns: minmax(0, 1fr) 18rem; gap: calc(3 * var(--pas)); align-items: start; }
+.marqueurs { border-left: 1px solid var(--bord); padding-left: calc(2 * var(--pas)); }
+/* Dans la colonne, un marqueur dit tout ce qu'il imprime, sur deux lignes s'il le faut. */
+.marqueurs .marqueur { white-space: normal; }
+.marqueurs .bloc-titre { margin-top: 0; }
+.marqueur { display: inline-block; background: var(--gris-leger); border: 1px solid var(--bord); color: var(--texte); border-radius: 4px;
+            padding: 0 6px; margin: 0 1px; font-size: var(--t-detail); line-height: 1.6; user-select: all; white-space: nowrap; }
+.marqueur-a-inserer { display: block; border: 0; background: none; padding: 2px 0; cursor: pointer; text-align: left; }
+.marqueur-a-inserer:hover .marqueur { background: var(--bord); }
+.texte-marque { white-space: pre-wrap; min-height: 4.5em; padding: var(--pas) calc(1.5 * var(--pas)); border: 1px solid var(--bord);
+                border-radius: var(--rayon); background: var(--carte); font: inherit; line-height: 1.7; }
+.texte-marque:focus { outline: none; border-color: var(--action); }
+@media (max-width: 900px) { .avec-marqueurs { grid-template-columns: 1fr; } .marqueurs { position: static; border-left: 0; padding-left: 0; } }
