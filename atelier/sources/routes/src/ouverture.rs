@@ -137,7 +137,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Dire ce que la page montre en s'ouvrant : le bandeau, les listes d'une carte.",
         charge: &super::SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "bandeau (erreurs : les erreurs de configuration, toutes fiches comptées ; pour_payer : ce qui manque encore pour payer, ou null ; compteurs_dit : les compteurs de la dernière année), choix (les listes fixes d'une carte : transaction, preavis ; celles des fiches viennent avec la route saisie), les référentiels (dont cles_sans_rubrique : chaque clé d'une ligne qui n'a pas encore de rubrique, sa colonne, sa place (base ; rendue : dans le Détail de sa ligne, jour par jour, ou en tête du Détail quand elle vaut pour toute la ligne (les heures d'une semaine, d'un mois, « Heures par semaine ») ; pied_du_detail : au pied du Détail, repliée ; pied_du_detail_visible : au pied du Détail, visible ; sur_la_ligne : sur la ligne, dans les colonnes qu'elle laisse vides, son nom devant), obligatoire (son étoile à côté de sa case tant qu'elle est vide), survol et aide (sous son « i ») ; colonnes_de_ligne : les colonnes fixes des lignes d'une carte, Rubrique, Jours, Quantité, Taux, Montant (le montant que paie la ligne, toujours calculé ; une ligne au montant le saisit sous Taux), chacune son titre, obligatoire (la seule Rubrique) et survol), auteur (phrase, nom, adresse)",
+        rend: "bandeau (erreurs : les erreurs de configuration, toutes fiches comptées ; pour_payer : ce qui manque encore pour payer, ou null ; compteurs_dit : les compteurs de la dernière année), choix (les listes fixes d'une carte : transaction, preavis ; celles des fiches viennent avec la route saisie), les référentiels (dont cles_sans_rubrique : chaque clé d'une ligne qui n'a pas encore de rubrique, sa colonne, sa place (base ; rendue : dans le Détail de sa ligne, jour par jour, ou en tête du Détail quand elle vaut pour toute la ligne (les heures d'une semaine, d'un mois, « Heures par semaine ») ; pied_du_detail : au pied du Détail, repliée ; pied_du_detail_visible : au pied du Détail, visible ; sur_la_ligne : sur la ligne, dans les colonnes qu'elle laisse vides, son nom devant), obligatoire (son étoile à côté de sa case tant qu'elle est vide), survol et aide (sous son « i ») ; colonnes_de_ligne : les colonnes fixes des lignes d'une carte, Rubrique, Jours, Quantité, Taux, Montant (le montant que paie la ligne, toujours calculé ; une ligne au montant le saisit sous Taux), chacune son titre et son survol ; aucune ne porte d'étoile : l'étoile est dans la case qui manque), auteur (phrase, nom, adresse)",
         refus: &[OPERATION],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Lit,
@@ -1374,22 +1374,20 @@ pub(crate) struct ColonneDeLigne {
     cle: &'static str,
     titre: &'static str,
     forme: Forme,
-    obligatoire: bool,
     survol: String,
 }
 
 /// LES COLONNES FIXES DES LIGNES (`ColonneDeLigne`), dans leur ordre.
 fn colonnes_de_ligne() -> Vec<ColonneDeLigne> {
-    use engagement::ligne::Cle;
     engagement::ligne::COLONNES
         .iter()
         .enumerate()
         .map(|(colonne, c)| {
             // Une colonne fixe n'est pas celle des heures (`engagement::ligne::COLONNES`) : rien de sa rubrique ne la change.
             let lit = CeQueLitUneCase::DeLaCle(*c);
-            // En haut, seule « Rubrique » porte l'etoile (maquette validee par Leandre le 02/12/2026) : celle d'une autre
-            // case se pose a cote d'elle tant qu'elle est vide (`CleDeLaLigne::obligatoire`).
-            ColonneDeLigne { colonne, cle: c.nom(), titre: libelle_de_la_cle(*c), forme: Forme::de_la_cle(*c), obligatoire: *c == Cle::Rubrique && lit.obligatoire(), survol: lit.survol() }
+            // Aucun titre ne porte d'etoile (Leandre, 13/12/2026 : « pas la colonne où il y a la petite étoile, mais
+            // vraiment dans la case ») : celle d'une case se pose dans elle tant qu'elle est vide (`CleDeLaLigne::obligatoire`).
+            ColonneDeLigne { colonne, cle: c.nom(), titre: libelle_de_la_cle(*c), forme: Forme::de_la_cle(*c), survol: lit.survol() }
         })
         .collect()
 }
@@ -1575,7 +1573,7 @@ pub(crate) fn rubrique_de_la_page(r: &Rubrique, idcc: Option<&droit::fiche::Idcc
                 forme: Forme::de_la_cle(*c),
                 place: c.place(),
                 colonne: forme.colonne(*c),
-                // La rubrique porte son etoile sur sa colonne, en haut (`colonnes_de_ligne`), et la seule.
+                // Une ligne a toujours sa rubrique (`engagement::ligne::LignePaie::rubrique`) : sa case n'attend jamais.
                 obligatoire: *c != engagement::ligne::Cle::Rubrique && cle_obligatoire(r, forme, *c),
                 survol: lit.survol(),
                 aide: aide_de_la_cle(*c),
