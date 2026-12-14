@@ -72,6 +72,14 @@ fn ouvrir_la_compagnie(racine: &std::path::Path) -> R<()> {
     }
 }
 
+/// LA ROUTE DU CONTROLE DE LA MISE A JOUR (`compagnie::maj::controler`) : avant d'installer une version, le programme
+/// installe lance le neuf sur chaque compagnie, sans fenetre ni console, et lui demande `configuration` ; ce contrat est
+/// celui des installations posees et ne change plus. Personne n'y tape le mot de passe du logiciel : elle se sert sans
+/// ouvrir la compagnie. Elle ne lit aucun secret : le mot de passe ferme le coffre, pas les fiches.
+fn se_sert_sans_ouvrir(entree: &str) -> bool {
+    matches!(crate::demande_d_un_programme(entree), Ok(d) if d.route == Route::Configuration)
+}
+
 /// La compagnie de la route, au jour de la route. UNE REPRISE DU DRIVE PAS FINIE N'EST PAS ENCORE UNE COMPAGNIE
 /// (`installation::en_reprise`) : aucune route ne s'y sert, sinon elle y ecrirait en passant et la suite de la reprise se
 /// refuserait (« dossier non vide ») ; c'est ici, la ou toute route prend sa compagnie, que cela se refuse.
@@ -171,7 +179,7 @@ fn servir_l_entree_ici(o: &Options, entree: &str) -> (Option<Route>, Reponse, so
     let (nom, reponse, ici) = match par_la_fenetre(o, entree) {
         Err(e) => (None, Reponse::refusee(Refus::de(None, e)), false),
         Ok(Some((nom, reponse))) => (nom, reponse, false),
-        Ok(None) => match if compagnie_nommee(o) { ouvrir_la_compagnie(&racine_de(o)) } else { Ok(()) } {
+        Ok(None) => match if compagnie_nommee(o) && !se_sert_sans_ouvrir(entree) { ouvrir_la_compagnie(&racine_de(o)) } else { Ok(()) } {
             Err(e) => (None, Reponse::refusee(Refus::de(None, e)), true),
             Ok(()) => {
                 let (nom, reponse) = crate::commande_et_route(o, entree);
