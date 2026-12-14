@@ -1378,7 +1378,7 @@ fn remettre(e: socle::echec::Echec, ecrites: Vec<(PathBuf, Option<Vec<u8>>)>) ->
 
 /// L'ENTREPRISE DES PIECES CHOISIE : celle, parmi les entreprises que portent les pieces du dossier d'import, que la
 /// compagnie dit etre quand rien d'autre ne le dit (le geste « Importer », `ChoixDeLImport`) ; elle se dit par son Siren
-/// et fait la reference de l'import (`importation::bulletins::lire_dossier`).
+/// et fait la reference de l'import (`importation::bulletins::lire_pour_l_import`).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, serde::Deserialize)]
 #[serde(transparent)]
 pub(crate) struct EntrepriseChoisie(droit::fiche::Siren);
