@@ -532,8 +532,11 @@ button.montant-vise { border: 0; padding: 0; background: transparent; color: inh
   justify-content: center; font: bold var(--t-detail)/1 Arial, sans-serif; background: var(--archive-fond); color: var(--discret);
   justify-self: center; text-decoration: none; }
 .bulle-i:hover { color: var(--texte); }
-.info-du-champ { cursor: help; vertical-align: .1em; margin-left: calc(var(--pas) / 2); font: italic bold var(--t-detail)/1 Georgia, serif; }
+.info-du-champ { cursor: default; vertical-align: .1em; margin-left: calc(var(--pas) / 2); font: italic bold var(--t-detail)/1 Georgia, serif; }
 .bulle-i[aria-expanded="true"] { background: var(--action); color: var(--blanc); }
+/* Le texte d'un « i », dès qu'on y va (`montrerLaBulleDuI`) : le texte de la charte sur son fond, au-dessus de tout. */
+.bulle-du-i { position: fixed; z-index: 1000; max-width: min(40rem, calc(100vw - 8px)); padding: 6px 10px; background: var(--texte);
+  color: var(--blanc); font-size: var(--t-detail); line-height: 1.35; border-radius: var(--rayon); pointer-events: none; white-space: normal; }
 .ligne-bulle { grid-column: 1 / -1; flex-basis: 100%; display: flex; flex-direction: column; gap: 4px; font-size: var(--t-detail);
   background: var(--succes-fond); border-left: 3px solid var(--action); padding: 6px 10px; margin: 0 0 4px 8px; }
 .ligne-bulle[hidden] { display: none; }

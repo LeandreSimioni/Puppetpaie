@@ -1043,7 +1043,39 @@ function casesDeLaColonne(maitre) {
 /** CE QUE DIT UN CHAMP (Léandre, 13/12/2026 : « un i à côté de regroupement ») : un « i » dans le petit rond gris pâle
  *  de l'aide, après le libellé ; ce qu'il dit se lit au survol. Un seul dessin pour tout le logiciel. */
 function infoDuChamp(texte, id) {
-  return `<span class="bulle-i info-du-champ"${id ? ` id="${id}"` : ""} tabindex="0" title="${echapper(texte)}" aria-label="${echapper(texte)}">i</span>`;
+  return `<span class="bulle-i info-du-champ"${id ? ` id="${id}"` : ""} tabindex="0" aria-label="${echapper(texte)}">i</span>`;
+}
+
+/** LE TEXTE D'UN « i », DÈS QU'ON Y VA (la souris ou le clavier) : posé sur la page, au-dessus de tout, sous le « i » ;
+ *  il part quand on en sort. Une bulle du système attendrait une demi-seconde. */
+let BULLE_DU_I = null;
+function montrerLaBulleDuI(i) {
+  cacherLaBulleDuI();
+  const texte = i.getAttribute("aria-label");
+  if (!texte) return;
+  const b = document.createElement("div");
+  b.className = "bulle-du-i";
+  b.textContent = texte;
+  document.body.appendChild(b);
+  const r = i.getBoundingClientRect();
+  const largeur = b.offsetWidth;
+  b.style.left = `${Math.max(4, Math.min(r.left, window.innerWidth - largeur - 4))}px`;
+  const dessous = r.bottom + 4;
+  b.style.top = `${dessous + b.offsetHeight > window.innerHeight ? Math.max(4, r.top - b.offsetHeight - 4) : dessous}px`;
+  BULLE_DU_I = b;
+}
+function cacherLaBulleDuI() {
+  if (BULLE_DU_I) BULLE_DU_I.remove();
+  BULLE_DU_I = null;
+}
+for (const [entre, sort] of [["mouseover", "mouseout"], ["focusin", "focusout"]]) {
+  document.addEventListener(entre, (ev) => {
+    const i = ev.target instanceof Element && ev.target.closest(".info-du-champ");
+    if (i) montrerLaBulleDuI(i);
+  });
+  document.addEventListener(sort, (ev) => {
+    if (ev.target instanceof Element && ev.target.closest(".info-du-champ")) cacherLaBulleDuI();
+  });
 }
 
 /** LE « ? » D'UNE CASE QUI A UNE AIDE (`aide` : ce qu'elle demande, sa référence, ses textes à lire) : il ouvre son aide,
@@ -2975,7 +3007,7 @@ function rangerLesColonnes(bloc, t) {
 function historiqueDeLaFiche(h) {
   if (!h.length) return "";
   return `<details class="champ historique-fiche">
-    <summary>${echapper(motDe("historique_titre"))} ${infoDuChamp(echapper(motDe("historique_fiche")))}</summary>
+    <summary>${echapper(motDe("historique_titre"))} ${infoDuChamp(motDe("historique_fiche"))}</summary>
     <div class="histoire">${h.map((t) => t.valeurs.map((e) => `
       <div class="histoire-ligne${e.en_vigueur ? " en-vigueur" : ""}">
         <span class="histoire-champ">${echapper(t.libelle)}</span>
