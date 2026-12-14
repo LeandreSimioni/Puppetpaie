@@ -28,8 +28,9 @@ use droit::texte_de_convention::{
 };
 
 /// LE DEPOT PUBLIC, tel que GitHub le sert brut (Leandre, 02/12/2026 : « c'est mieux de la servir depuis GitHub, parce
-/// que mon serveur il est pas très performant »). Il ne se lit que par `adresse_servie`.
-const DEPOT_SERVI: socle::garde_reseau::Url = socle::garde_reseau::Url::du_moteur("https://raw.githubusercontent.com/LeandreSimioni/PuppetPaie/");
+/// que mon serveur il est pas très performant »). Il se lit par `adresse_servie` et par le lecteur des pièces scannées
+/// (`importation::lecteur`).
+pub(crate) const DEPOT_SERVI: socle::garde_reseau::Url = socle::garde_reseau::Url::du_moteur("https://raw.githubusercontent.com/LeandreSimioni/PuppetPaie/");
 
 /// L'ADRESSE OU LE TEXTE DE LA CONVENTION `idcc` EST SERVI A CETTE INSTALLATION : le depot public au tag de sa version
 /// publiee (`v<VERSION>`, le nom que le flux « Publier » donne a chaque Release, comme `maj::depot_de_la_version`), sous

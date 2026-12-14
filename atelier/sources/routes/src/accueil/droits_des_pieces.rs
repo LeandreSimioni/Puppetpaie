@@ -2253,8 +2253,13 @@ fn lire_le_dossier(
     let mut sur_image: Vec<(&import::tri::Fichier, String, ImageLue, bool)> = Vec::new();
     // LA LECTURE DU DOSSIER, la meme qu'a l'import (`importation::lecture`) : les pieces en image sur les mots que la
     // charge porte.
-    let mots = |f: &import::tri::Fichier| Ok(lu_sur_image.into_iter().flatten().find(|p| p.fichier == f.chemin.texte()).map(|p| p.pages.clone()));
-    let LectureDuDossier { tri, fichiers: lus } = crate::importation::lecture::lire(dossier, &travail.join("tri"), &mots, mur::catalogues(inst).as_deref().map_err(Clone::clone))?;
+    let mots = |f: &import::tri::Fichier| {
+        Ok(match lu_sur_image.into_iter().flatten().find(|p| p.fichier == f.chemin.texte()) {
+            Some(p) => import::lu_sur_image::MotsDeLaPiece::Lus(p.pages.clone()),
+            None => import::lu_sur_image::MotsDeLaPiece::PasLue,
+        })
+    };
+    let LectureDuDossier { tri, fichiers: lus } = crate::importation::lecture::lire(crate::importation::lecture::PourQui::LesDroits, dossier, &travail.join("tri"), &mots, mur::catalogues(inst).as_deref().map_err(Clone::clone))?;
     let mut pieces = DitDesPieces::default();
     // Une entree mise de cote se dit sous le fichier pose qui la porte (l'archive), ou sous son nom ; une entree sans nom
     // a la racine, sous le dossier.

@@ -40,8 +40,8 @@ pub const DOSSIER_DU_DEPOT: &str = "atelier/site/droits";
 /// Le dossier de l'installation ou la fenetre garde les fichiers du lecteur, chacun sous son empreinte.
 const GARDES: &str = "lecteur";
 
-/// LE DEPOT PUBLIC, tel que GitHub le sert brut, comme pour le texte d'une convention (`convention::adresse_servie`).
-const DEPOT_SERVI: socle::garde_reseau::Url = socle::garde_reseau::Url::du_moteur("https://raw.githubusercontent.com/LeandreSimioni/PuppetPaie/");
+/// Le depot a servi un fichier du lecteur qui n'est pas celui de cette version (son empreinte differe) : rien ne se garde.
+const LECTEUR_D_UNE_AUTRE_VERSION: &str = "Le lecteur des pièces scannées reçu n'est pas celui de cette version : rien n'est gardé. Dites-le au développeur (« Un problème, une idée ? »).";
 
 /// Le temps qu'on attend que le depot reponde, puis qu'un fichier arrive en entier (le plus gros fait 3 Mo).
 const ATTENTE: std::time::Duration = std::time::Duration::from_secs(10);
@@ -73,7 +73,8 @@ fn garde(installation: &Path, f: &FichierDuLecteur) -> PathBuf {
 fn prendre(f: &FichierDuLecteur) -> R<Vec<u8>> {
     use envois::transport::{envoyer, Panne, Requete};
     let version = compagnie::maj::courante(&compagnie::maj::dossier_installe()?)?;
-    let url = DEPOT_SERVI.joindre(&format!("v{}/{}/{}", version, DOSSIER_DU_DEPOT, f.nom));
+    // Le depot public, tel que GitHub le sert brut, comme pour le texte d'une convention.
+    let url = crate::convention::DEPOT_SERVI.joindre(&format!("v{}/{}/{}", version, DOSSIER_DU_DEPOT, f.nom));
     // La phrase dit ce que la personne a a savoir ; l'adresse et la cause vont au diagnostic.
     let injoignable = |pourquoi: &str| {
         compagnie::diagnostic::noter_moteur(&format!("Lecteur des pièces scannées : {} ne répond pas ({}).", url, pourquoi));
@@ -87,7 +88,9 @@ fn prendre(f: &FichierDuLecteur) -> R<Vec<u8>> {
         Err(Panne::Brute(e)) => return Err(injoignable(&e.phrase)),
     };
     if Empreinte::des_octets(&octets).texte() != f.empreinte {
-        return Err(injoignable("le fichier reçu n'a pas l'empreinte attendue"));
+        // Le depot a repondu, mais pas avec le fichier de cette version : ce n'est pas la connexion.
+        compagnie::diagnostic::noter_moteur(&format!("Lecteur des pièces scannées : {} n'a pas l'empreinte attendue.", url));
+        return Err(socle::echec::refus(LECTEUR_D_UNE_AUTRE_VERSION.to_string()));
     }
     Ok(octets)
 }

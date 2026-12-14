@@ -71,6 +71,8 @@ pub(crate) enum SansSonTexte {
 pub(crate) struct ImageLue {
     pub(crate) pages: usize,
     pub(crate) lues: Option<Vec<PageSurSonImage>>,
+    /// Les mots ranges de la piece ne se relisent pas (`MotsDeLaPiece::Illisibles`) : ce qu'en dit la lecture.
+    pub(crate) illisibles: Option<String>,
 }
 
 /// UNE PAGE LUE SUR SON IMAGE : ses mots (pour un PDF a texte, ceux du texte places sur l'image et les mots reconnus
@@ -92,13 +94,21 @@ pub(crate) enum CeQueDitLaPage {
 }
 
 /// Les mots reconnus sur une piece qui se lit sur son image, par son fichier ; aucun : ils ne sont pas la.
-pub(crate) type MotsReconnus<'a> = &'a dyn Fn(&Fichier) -> R<Option<Vec<PageLueSurImage>>>;
+pub(crate) type MotsReconnus<'a> = &'a dyn Fn(&Fichier) -> R<import::lu_sur_image::MotsDeLaPiece>;
 
-/// LIT LE DOSSIER `dossier` : le tri (ses archives ouvertes dans `travail`, que l'appelant efface), puis chaque fichier,
+/// QUI LIT LE DOSSIER : la page des droits prend tout ce que la lecture rend ; l'import ne reprend ni un contrat, ni ce
+/// qu'un PDF a texte ou rien ne se reconnait dirait sur son image (`SansSonTexte`) : ils ne se lisent pas pour lui.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum PourQui {
+    LesDroits,
+    LImport,
+}
+
+/// LIT LE DOSSIER `dossier` pour `pour` (`PourQui`) : le tri (ses archives ouvertes dans `travail`, que l'appelant efface), puis chaque fichier,
 /// les pieces en image sur leurs mots reconnus (`mots`). `catalogues` : ceux de l'installation, pour ce qu'un bulletin lu
 /// sur son image apporte. Une erreur du disque ou du logiciel remonte ; ce qu'un lecteur refuse d'un fichier reste a ce
 /// fichier.
-pub(crate) fn lire(dossier: &Path, travail: &Path, mots: MotsReconnus<'_>, catalogues: R<&Catalogues>) -> R<LectureDuDossier> {
+pub(crate) fn lire(pour: PourQui, dossier: &Path, travail: &Path, mots: MotsReconnus<'_>, catalogues: R<&Catalogues>) -> R<LectureDuDossier> {
     // Chaque PDF se releve une fois pour toute la lecture : le tri, ses lecteurs, et les mots du texte d'un PDF qui se lit
     // sur son image.
     let _releves = import::releve::Releves::ouvrir();
@@ -108,9 +118,10 @@ pub(crate) fn lire(dossier: &Path, travail: &Path, mots: MotsReconnus<'_>, catal
     let mut fichiers = Vec::with_capacity(tri.fichiers.len());
     for f in &tri.fichiers {
         let lu = match f.sorte {
-            Sorte::PdfTexte => LectureDUnFichier::Texte(pdf_a_texte(f, &table, &lecteur, mots, catalogues.clone())?),
+            Sorte::PdfTexte => LectureDUnFichier::Texte(pdf_a_texte(pour, f, &table, &lecteur, mots, catalogues.clone())?),
             Sorte::PdfSansTexte if !f.pages.is_empty() => LectureDUnFichier::Image(sur_son_image(f, f.pages.len(), None, mots, &table, catalogues.clone())?),
             Sorte::Autre if est_une_image(&f.disque)? => LectureDUnFichier::Image(sur_son_image(f, 1, None, mots, &table, catalogues.clone())?),
+            Sorte::Contrat if pour == PourQui::LImport => LectureDUnFichier::Autre,
             Sorte::Contrat => match import::releve::du_pdf(&f.disque) {
                 Ok(r) => LectureDUnFichier::Contrat(lecteur.lire_le_releve(&r)?),
                 Err(r) => LectureDUnFichier::Illisible(r.en_echec()),
@@ -124,7 +135,7 @@ pub(crate) fn lire(dossier: &Path, travail: &Path, mots: MotsReconnus<'_>, catal
 
 /// LE PDF A TEXTE `f`, PAGE PAR PAGE (`PdfLu`) : les pages de certificat, d'AEM ou de l'AER ne se lisent pas comme des
 /// bulletins.
-fn pdf_a_texte(f: &Fichier, table: &Table, lecteur: &import::contrat_lu::LecteurDeContrats, mots: MotsReconnus<'_>, catalogues: R<&Catalogues>) -> R<PdfLu> {
+fn pdf_a_texte(pour: PourQui, f: &Fichier, table: &Table, lecteur: &import::contrat_lu::LecteurDeContrats, mots: MotsReconnus<'_>, catalogues: R<&Catalogues>) -> R<PdfLu> {
     let bulletins = import::bulletin_lu::lire_avec(&f.disque, table);
     let octets = socle::fichiers::octets(&f.disque).map_err(|e| socle::echec::du_disque(&f.disque, &e).reclasser(Classe::Disque))?;
     let lu = match (import::certificat_lu::lire(&f.disque), import::aem_lu::lire(&f.disque), import::aem_lu::lire_aer(&octets)) {
@@ -150,7 +161,7 @@ fn pdf_a_texte(f: &Fichier, table: &Table, lecteur: &import::contrat_lu::Lecteur
         }
         Err(_) => false,
     };
-    let sans_son_texte = match rien {
+    let sans_son_texte = match rien && pour == PourQui::LesDroits {
         false => None,
         true => Some(match import::releve::du_pdf(&f.disque) {
             Err(r) => SansSonTexte::Illisible(r.en_echec()),
@@ -223,7 +234,11 @@ pub(crate) fn est_une_image(chemin: &Path) -> R<bool> {
 /// LA PIECE `f` SUR SON IMAGE, de `pages` page(s) : chaque page sur les mots reconnus que `mots` donne, et pour un PDF a
 /// texte (`texte`, le releve de ses pages) sur les mots de son texte places sur l'image (`avec_son_texte`).
 fn sur_son_image(f: &Fichier, pages: usize, texte: Option<&[import::releve::PageRelevee]>, mots: MotsReconnus<'_>, table: &Table, catalogues: R<&Catalogues>) -> R<ImageLue> {
-    let Some(reconnues) = mots(f)? else { return Ok(ImageLue { pages, lues: None }) };
+    let reconnues = match mots(f)? {
+        import::lu_sur_image::MotsDeLaPiece::Lus(r) => r,
+        import::lu_sur_image::MotsDeLaPiece::PasLue => return Ok(ImageLue { pages, lues: None, illisibles: None }),
+        import::lu_sur_image::MotsDeLaPiece::Illisibles(p) => return Ok(ImageLue { pages, lues: None, illisibles: Some(p) }),
+    };
     let mut lues = Vec::with_capacity(reconnues.len());
     for (i, p) in reconnues.into_iter().enumerate() {
         let page = i + 1;
@@ -240,7 +255,7 @@ fn sur_son_image(f: &Fichier, pages: usize, texte: Option<&[import::releve::Page
         let dit = ce_que_dit_la_page(&p, page, table, catalogues.clone())?;
         lues.push(PageSurSonImage { mots: p, dit });
     }
-    Ok(ImageLue { pages, lues: Some(lues) })
+    Ok(ImageLue { pages, lues: Some(lues), illisibles: None })
 }
 
 /// LA PAGE `page`, SUR SES MOTS `p` : l'AEM, quand c'est son formulaire, sinon un bulletin (`CeQueDitLaPage`).

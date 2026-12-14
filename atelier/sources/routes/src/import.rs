@@ -325,21 +325,36 @@ pub use crate::importation::lecteur;
 
 /// UNE PIECE DU DOSSIER D'IMPORT de la compagnie de racine `racine`, par son chemin dans le dossier (`chemin`, tel que le
 /// geste « Lire les pièces scannées » le nomme), et ce qu'elle est pour le navigateur : ses octets, que la page lit pour
-/// en reconnaitre les mots. `None` : ce n'est ni un PDF ni une image d'une page (`importation::lecture`). Un chemin qui
+/// en reconnaitre les mots. Une piece qui n'est ni un PDF ni une image d'une page (`importation::lecture`), un chemin qui
 /// sort du dossier, ou une piece qui n'y est plus, se refuse.
-pub fn piece_de_l_import(racine: &Path, chemin: &str) -> R<Option<(Vec<u8>, &'static str)>> {
-    let chemin = socle::fichiers::CheminRelatif::lire(chemin).map_err(|e| e.reclasser(Classe::Refuse))?;
-    let disque = chemin.dans(&racine.join(import::BOITE_AUX_LETTRES));
-    let mime = match crate::importation::lecture::image_d_une_page(&disque) {
-        Ok(Some(i)) => i.mime(),
-        Ok(None) => "application/pdf",
-        Err(_) => return Err(socle::echec::refus(format!("La pièce {} n'est plus dans le dossier d'import : relancez l'import.", chemin.texte()))),
+pub fn piece_de_l_import(racine: &Path, chemin: &str) -> R<(Vec<u8>, &'static str)> {
+    let disque = piece_dans_la_boite(&racine.join(import::BOITE_AUX_LETTRES), chemin)?;
+    let mime = match crate::importation::lecture::image_d_une_page(&disque)? {
+        Some(i) => i.mime(),
+        None => "application/pdf",
     };
     let octets = socle::fichiers::octets(&disque).map_err(|e| socle::echec::du_disque(&disque, &e).reclasser(Classe::Disque))?;
     if mime == "application/pdf" && !octets.starts_with(b"%PDF") {
-        return Ok(None);
+        return Err(socle::echec::refus(format!("La pièce {} n'est ni un PDF ni une image : elle ne se lit pas ici.", chemin)));
     }
-    Ok(Some((octets, mime)))
+    Ok((octets, mime))
+}
+
+/// LA PIECE `texte` DE LA BOITE D'IMPORT `boite`, sur le disque : un chemin relatif (`CheminRelatif`), qui, resolu au
+/// bout de ses liens, reste dans la boite. Un chemin qui en sort (sous Windows, `C:/x.pdf` : la lettre d'un disque
+/// remplace la boite) se refuse ; une piece qui n'y est plus le dit ; une autre panne du disque remonte telle quelle.
+fn piece_dans_la_boite(boite: &Path, texte: &str) -> R<PathBuf> {
+    let chemin = socle::fichiers::CheminRelatif::lire(texte).map_err(|e| e.reclasser(Classe::Refuse))?;
+    let disque = chemin.dans(boite);
+    let resolu = |p: &Path| socle::fichiers::resolu(p).map_err(|e| match e.kind() {
+        std::io::ErrorKind::NotFound => socle::echec::refus(format!("La pièce {} n'est plus dans le dossier d'import : relancez l'import.", texte)),
+        _ => socle::echec::du_disque(&p, &e).reclasser(Classe::Disque),
+    });
+    let (vrai, de_la_boite) = (resolu(&disque)?, resolu(boite)?);
+    if !vrai.starts_with(&de_la_boite) {
+        return Err(socle::echec::refus(format!("{} n'est pas une pièce du dossier d'import. Rien n'est lu.", texte)));
+    }
+    Ok(vrai)
 }
 
 /// Un dossier de travail temporaire du systeme, propre a cet appel (a effacer avant de rendre).
@@ -1319,9 +1334,8 @@ fn ranger_les_mots_lus(ctx: &Contexte, lus: &[import::lu_sur_image::PieceLueSurI
     let boite = boite_d_import(ctx)?;
     let mut a_ranger = Vec::new();
     for p in lus {
-        let chemin = socle::fichiers::CheminRelatif::lire(&p.fichier).map_err(|e| e.reclasser(Classe::Refuse))?;
-        let disque = chemin.dans(&boite);
-        let octets = socle::fichiers::octets(&disque).map_err(|e| socle::echec::refus(format!("La pièce {} n'est plus dans le dossier d'import ({}) : relancez l'import.", p.fichier, e)))?;
+        let disque = piece_dans_la_boite(&boite, &p.fichier)?;
+        let octets = socle::fichiers::octets(&disque).map_err(|e| socle::echec::du_disque(&disque, &e).reclasser(Classe::Disque))?;
         a_ranger.push((socle::fichiers::Empreinte::des_octets(&octets).courte(), &p.pages));
     }
     let mut ecrites = Vec::new();

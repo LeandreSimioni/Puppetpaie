@@ -1493,8 +1493,7 @@ impl Fenetre {
         let Phase::Ouverte { racine, .. } = self.phase() else { return Reponse::nouvelle(404, "text/plain", Vec::new()) };
         let Some(chemin) = r.param("f") else { return Reponse::nouvelle(404, "text/plain", Vec::new()) };
         match routes::import::piece_de_l_import(&racine, chemin) {
-            Ok(Some((octets, mime))) => Reponse::nouvelle(200, mime, octets),
-            Ok(None) => Reponse::nouvelle(404, "text/plain", Vec::new()),
+            Ok((octets, mime)) => Reponse::nouvelle(200, mime, octets),
             Err(e) => Reponse::nouvelle(404, "text/plain; charset=utf-8", e.phrase),
         }
     }

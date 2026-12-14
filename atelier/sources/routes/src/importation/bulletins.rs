@@ -370,9 +370,9 @@ fn lire_les_pieces(ctx: &Contexte, dossier: &Path, travail: &Path, deposes: &Has
     let catalogues = mur::catalogues(&ctx.racine);
     let mots = |f: &import::tri::Fichier| match &f.empreinte {
         Some(e) => import::lu_sur_image::ranges(&ctx.racine, &e.courte()),
-        None => Ok(None),
+        None => Ok(import::lu_sur_image::MotsDeLaPiece::PasLue),
     };
-    let LectureDuDossier { mut tri, fichiers: lus } = crate::importation::lecture::lire(dossier, travail, &mots, catalogues.as_deref().map_err(Clone::clone))?;
+    let LectureDuDossier { mut tri, fichiers: lus } = crate::importation::lecture::lire(crate::importation::lecture::PourQui::LImport, dossier, travail, &mots, catalogues.as_deref().map_err(Clone::clone))?;
     for f in &mut tri.fichiers {
         if let Some(nom) = deposes.get(&f.chemin) {
             f.chemin = nom.clone();
@@ -408,9 +408,9 @@ fn lire_les_pieces(ctx: &Contexte, dossier: &Path, travail: &Path, deposes: &Has
         let illisible = |m: Echec| m.phrase.replace(&*f.disque.to_string_lossy(), f.chemin.texte());
         let image = match lu {
             LectureDUnFichier::Image(image) => image,
-            // UN PDF A TEXTE se reprend par son texte. Quand rien ne s'y reconnait, la lecture le lit aussi sur son image
-            // (`SansSonTexte`) : la page des droits en tire une AEM imprimee, que l'import ne reprend pas sur une image ;
-            // l'import ne le propose donc pas a la lecture, et dit ses pages comme son texte les dit.
+            // UN PDF A TEXTE se reprend par son texte. Quand rien ne s'y reconnait, la page des droits le lit aussi sur son
+            // image (`SansSonTexte`) pour en tirer une AEM imprimee, que l'import ne reprend pas sur une image : pour l'import,
+            // la lecture ne le fait pas (`PourQui::LImport`), et l'import dit ses pages comme son texte les dit.
             LectureDUnFichier::Texte(PdfLu { lu, bulletins, sans_son_texte: _ }) => {
                 // Un fichier dont une de ces lectures ne se fait pas n'est pas repris, et le dit.
                 let (o, lectures) = match (lu, bulletins) {
@@ -430,7 +430,10 @@ fn lire_les_pieces(ctx: &Contexte, dossier: &Path, travail: &Path, deposes: &Has
         match image.lues {
             Some(_) => prendre_l_image(i, image, &saisis, &mut pages, &mut lus_, &mut par_logiciel, &mut lue, &mut n_pages),
             None => {
-                sans_mots.insert(i, PAS_ENCORE_LUE.to_string());
+                sans_mots.insert(i, match &image.illisibles {
+                    Some(p) => format!("pièce scannée dont les mots lus ne se relisent pas ({}) : « Lire les pièces scannées », sous le compte rendu, la relit", p),
+                    None => PAS_ENCORE_LUE.to_string(),
+                });
             }
         }
     }
@@ -508,7 +511,9 @@ fn prendre_l_image(
     n_pages: &mut usize,
 ) {
     let cr = pages.entry(i).or_default();
-    for (k, p) in image.lues.into_iter().flatten().enumerate() {
+    let lues = image.lues.into_iter().flatten().collect::<Vec<_>>();
+    let n_lues = lues.len();
+    for (k, p) in lues.into_iter().enumerate() {
         let page = k + 1;
         *n_pages += 1;
         match page_sur_image(p.dit) {
@@ -516,7 +521,15 @@ fn prendre_l_image(
             Err((sort, raison)) => cr.push(PageCr { page, sort, raison, infos: InfosPage::default() }),
         }
     }
+    // UNE PAGE QUE LA LECTURE N'A PAS RENDUE (la piece en a plus que de pages lues) a sa ligne : rien ne se perd sans le dire.
+    for page in n_lues + 1..=image.pages {
+        *n_pages += 1;
+        cr.push(PageCr { page, sort: Sort::SansTexte, raison: PAGE_PAS_LUE.to_string(), infos: InfosPage::default() });
+    }
 }
+
+/// Ce que dit une page d'une piece en image que la lecture n'a pas rendue.
+const PAGE_PAS_LUE: &str = "lue sur l'image : cette page ne s'est pas lue, elle ne compte pas";
 
 /// UNE PAGE LUE SUR SON IMAGE (`dit`, `importation::lecture`), reprise seulement si elle se recoupe (regle 1 : rien ne se
 /// devine). Ce que la page des droits montre « à vérifier », l'import ne l'ecrit pas : la page se refuse, avec sa raison,
@@ -1711,8 +1724,9 @@ fn trier_et_lire(
                 None => (Sort::NonReconnu, format!("{} que l'import n'a pas lue", f.sorte.nom())),
             },
             // Une piece en image dont aucun mot n'est range (le geste « Lire les pièces scannées » ne l'a pas lue) reste sans
-            // texte : elle attend qu'on la lise.
-            (None, Sorte::PdfSansTexte) if !pages.contains_key(&i) => (Sort::SansTexte, tri_raison),
+            // texte : elle attend qu'on la lise. Un PDF sans aucune page n'a rien a lire (`importation::lecture`) : il n'est
+            // pas reconnu, plus bas.
+            (None, Sorte::PdfSansTexte) if !pages.contains_key(&i) && !f.pages.is_empty() => (Sort::SansTexte, tri_raison),
             (None, Sorte::Contrat) => (Sort::Contrat, tri_raison),
             (None, Sorte::Archive) => (Sort::Archive, tri_raison),
             (None, Sorte::Doublon) => (Sort::Doublon, tri_raison),
