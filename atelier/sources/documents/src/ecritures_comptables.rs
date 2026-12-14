@@ -83,7 +83,7 @@ fn date_et_libelle(mois: Mois) -> (socle::date::Jour, String) {
 /// porte pas : une phrase par paie mise de cote (`engagement::etats::PaieDeCote`),
 /// que l'export dit sans refuser le reste.
 pub fn ecritures_du_mois(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, mois: Mois, plan: &Plan, departs: &engagement::departs::Departs) -> R<(Vec<Ecriture>, Vec<String>)> {
-    let (paies, a_dire) = engagement::etats::paies_du_mois(ctx, compagnie, mois, departs).map_err(|m| m.reclasser(Classe::Refuse))?;
+    let (paies, a_dire) = engagement::etats::paies_du_mois(ctx, compagnie, mois, departs).map_err(en_refus)?;
     let (date, lib_mois) = date_et_libelle(mois);
     let jrn = plan.journal.clone();
     let zero = Montant::ZERO;
@@ -100,7 +100,7 @@ pub fn ecritures_du_mois(ctx: &Contexte, compagnie: &engagement::variables::Vari
     // comptable general, atelier/reference/sources/plan-comptable-general/LISEZ-MOI.md), tel que la paie le porte. Le PAS d'un
     // mois declare est celui de la paie declaree (`engagement::etats::paie_declaree`), lu et non recalcule au taux du
     // jour (CGI art. 1671 : `prelevement::des_paies`).
-    let pas_des_paies = crate::prelevement::du_mois(ctx, compagnie, &paies, departs).map_err(|m| m.reclasser(Classe::Refuse))?;
+    let pas_des_paies = crate::prelevement::du_mois(ctx, compagnie, &paies, departs).map_err(en_refus)?;
     let mut pas_du_mois = zero;
     // LES RETENUES (une ligne hors assiette de nature `retenue` : acompte, avance, saisie) ne sont pas une charge : un
     // acompte solde une avance deja versee (425 « Personnel - Avances et acomptes et autres comptes debiteurs »), une
@@ -363,4 +363,10 @@ pub fn csv_compta(ecritures: &[Ecriture]) -> Vec<u8> {
         rang(&[Some(e.journal.to_string()), Some(date), Some(compte), Some(e.libelle.clone()), montant(e.debit), montant(e.credit), e.analytique.clone()]);
     }
     t.into_bytes()
+}
+
+/// Ce qui empeche de faire les ecritures d'un mois (une paie qui ne se calcule pas) est un refus de l'export ; une panne du
+/// disque reste une panne, et remonte telle quelle.
+fn en_refus(m: socle::echec::Echec) -> socle::echec::Echec {
+    if m.vient_du_disque() { m } else { m.reclasser(Classe::Refuse) }
 }

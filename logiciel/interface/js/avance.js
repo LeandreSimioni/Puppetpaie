@@ -2963,7 +2963,7 @@ function poserLEcranRendu(cible, r, relire) {
     const prenants = x.gestes.filter((g) => champsDuGeste(g).some((c) => c.forme === "fichier"));
     if (prenants.length === 1) {
       recevoirLeFichier(b, () => (b.isConnected ? (fichiers) => {
-        faireLeGeste(prenants[0], { titre: x.titre }, relire);
+        faireLeGeste(prenants[0], { titre: x.titre }, () => relire());
         const c = seuleCaseFichier(document.getElementById("geste-cases"));
         if (c) deposerLeFichier(c, fichiers);
       } : null));

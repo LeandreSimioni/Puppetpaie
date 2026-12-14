@@ -780,7 +780,8 @@ fn questions_d_un_etat(ctx: &Contexte, e: &EtatPropose, c: &ChargeDesEtats, ecra
         };
         if porte {
             let cle = cle!(ChargeDesEtats, analytique);
-            let analytique = c.analytique.unwrap_or(retenu.analytique);
+            // Une coche que la charge ne dit pas n'est pas cochee ; l'etat qui vient d'etre choisi montre ce que la compagnie a retenu.
+            let analytique = if c.rien_de_ses_cases() { retenu.analytique } else { c.analytique == Some(true) };
             cases.push(case_de_l_etat(cle, ValeurDeCase::de(&analytique))?.informant(ANALYTIQUE_DITE.to_string()));
             cles.push(cle);
         }
@@ -806,7 +807,7 @@ fn questions_d_un_etat(ctx: &Contexte, e: &EtatPropose, c: &ChargeDesEtats, ecra
                     let charge = GesteDesEtats::Libelles(crate::libelles_courts::ChargeLire::du_format(f));
                     ecran.rangs.push(RangDeLEcran::qui_deplie(LIBELLES_COURTS.to_string(), vec![phrase.to_string()], Route::LibellesCourts, charge));
                 }
-                Err(m) if m.classe == Some(Classe::Disque) => return Err(m),
+                Err(m) if m.vient_du_disque() || m.classe == Some(Classe::DefautDuLogiciel) => return Err(m),
                 Err(m) => ecran.encarts.push(crate::Encart::de(socle::ecran::EtatDEcran::Refuse, LIBELLES_COURTS, m.phrase)),
             }
         }
@@ -1171,7 +1172,7 @@ pub(crate) fn exporter_objet(ctx: &Contexte, c: &ChargeExporter, ecrire: bool) -
         coordonnees: demande("coordonnees") && c.coordonnees == Some(true),
         ecrire,
         logiciel: c.logiciel,
-        analytique: c.analytique,
+        analytique: demande("logiciel") && c.analytique == Some(true),
         departs: envois::journal::lu(&ctx.racine).map(|j| j.departs)?,
     };
     use EtatDExport as E;
