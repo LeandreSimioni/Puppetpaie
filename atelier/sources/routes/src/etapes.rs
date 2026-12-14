@@ -1564,8 +1564,8 @@ struct LigneDePage<'a> {
     engagement: &'a engagement::stock::Identite,
     salarie: Option<&'a IdSalarie>,
     nom: Option<&'a str>,
-    spectacle: Option<&'a str>,
-    nature: Option<&'a str>,
+    /// Ce que l'engagement dit de lui-même en un mot : son spectacle, sinon la nature de son contrat.
+    pour_quoi: Option<&'a str>,
     numero: Option<&'a engagement::numeros::NumeroContrat>,
     bornes: Option<PeriodeOuverte>,
     #[serde(with = "socle::paris::ecrit::seconde::option")]
@@ -1633,8 +1633,7 @@ impl<'a> LigneDePage<'a> {
             engagement: &l.engagement,
             salarie: v.salarie.as_ref(),
             nom: v.nom.as_deref(),
-            spectacle: v.spectacle.as_deref(),
-            nature: v.libelle_nature.as_deref(),
+            pour_quoi: v.spectacle.as_deref().or(v.libelle_nature.as_deref()),
             numero: v.numero.as_ref(),
             bornes: v.bornes,
             valide: v.valide,

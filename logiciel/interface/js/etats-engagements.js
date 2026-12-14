@@ -96,7 +96,7 @@ function boiteFrise(ligne) {
   const vs = ligne.versions.versions;
   ouvrirBoite(`
     <h3>${echapper(ligne.nom)}</h3>
-    <p class="discret">${echapper([pourQuoi(ligne), ligne.periode_dit].filter(Boolean).join(", "))}</p>
+    <p class="discret">${echapper([ligne.pour_quoi, ligne.periode_dit].filter(Boolean).join(", "))}</p>
     <ol class="frise">${vs.map((v) => `
       <li>
         <b>${echapper(v.titre_dit)}</b> <span class="discret">— ${echapper(v.jour_dit)}</span>

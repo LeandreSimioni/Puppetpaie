@@ -156,11 +156,6 @@ function caseDUneFiche(div, cle) {
   return ((r && r.d_une_fiche) || []).find((x) => x.case.cle === cle) || null;
 }
 
-/** La valeur que montre la case `d` de la carte : la sienne, ou celle d'une case d'une autre fiche. */
-function valeurALEcran(div, d) {
-  return d.deFiche ? d.deFiche.case.valeur : div._carte[d.cle];
-}
-
 /** UNE CASE D'UNE AUTRE FICHE A CHANGÉ : elle s'écrit dans sa fiche tout de suite, comme toute case de la carte.
  *  L'aperçu se relit : chaque carte du même spectacle montre la valeur écrite. */
 async function changerLaFiche(div, x, valeur) {
@@ -341,16 +336,17 @@ function dessinerLaCarte(div) {
   const rupture = ruptureDuBloc(div);
   const cases = (liste) => liste.map((d) => caseDeLaCarte(div, d, choix)).join("");
   // La fin du contrat (les cases « imprevu ») s'ouvre par la porte « Imprévu… », ou d'elle-même quand la route le dit
-  // (`fin_ouverte`) ; « Avancé » s'ouvre de lui-même quand une de ses cases l'est : rien de saisi ne se cache.
+  // (`fin_ouverte`) ; « Avancé » s'ouvre à la main, ou de lui-même quand la route le dit (`avance_ouverte`).
   const finOuverte = !!rupture && places.imprevu.length > 0 && (!!div._finOuverte || !!(r && r.fin_ouverte));
-  const avanceOuvert = div._avance != null ? div._avance : places.avance.some((d) => dite(valeurALEcran(div, d)));
+  const ditParLaRoute = ceQueDitLaRoute(div);
+  const avanceOuvert = div._avance != null ? div._avance : !!(ditParLaRoute && ditParLaRoute.avance_ouverte);
   div.innerHTML = `
     ${r && r.faute ? `<div class="encart attention">${echapper(r.faute)}</div>` : ""}
     <div class="e-cases">${cases(places.base)}</div>
     ${cases(places.lignes)}
     ${finOuverte ? `<div class="branche e-fin">
       <h3>${echapper(rupture.porte)}</h3>
-      <p class="discret">${echapper(ETAT.aides[rupture.signalee ? "fin_signalee" : "fin_derogatoire"])}</p>
+      <p class="discret">${echapper(rupture.dit)}</p>
       <div class="e-cases">${cases(places.imprevu)}</div></div>` : ""}
     <div class="e-bas"><p class="e-montre discret"></p><div class="e-paie"></div></div>
     <div class="e-imprevus"></div>
@@ -453,12 +449,12 @@ async function changer(div, changements) {
   if (r.mois !== mois) {
     await relireLEtat();
     try { await suivreLaCarte(div, r); } catch (e) { dire(e, "erreur"); }
-    noteSaisie(r.enregistre_dit + (r.a_completer ? " — " + ETAT.aides.a_completer : ""));
+    noteSaisie(r.enregistre_dit);
     return;
   }
   // Un engagement auquel il manque un fait s'enregistre aussi : sa carte dit ce qui manque, et la ligne d'état le rappelle.
   // La note est celle de la route (`enregistre_dit`), l'heure ou que rien n'a changé.
-  noteSaisie(r.enregistre_dit + (r.a_completer ? " — " + ETAT.aides.a_completer : ""));
+  noteSaisie(r.enregistre_dit);
   redessinerSousLeCurseur(div);
   // Le mois tel que la route l'a écrit (`apercu`) : le net de la carte et les nombres du mois se montrent de sa réponse.
   // Un brouillon ne touche rien autour de lui : les étapes, l'état des engagements, les imprévus et l'historique se
@@ -656,16 +652,15 @@ function poserLesChevrons(div) {
 }
 
 /** AU-DESSUS DES MONTANTS : ce que l'aperçu dit du contrat (`contrat_dit` : ses bornes et ses jours travaillés, les cases que
- *  la carte rend sans les faire saisir, lues là seulement ; ce que le mois paye, son contrat, son bulletin), et, pour un mois sans paie, ce qu'il en dit
- *  (`contrat.sans_paie`). Une carte à compléter, ses bornes quand elle les sait. */
+ *  la carte rend sans les faire saisir, lues là seulement ; ce que le mois paye, son contrat, son bulletin, un mois sans
+ *  paie), et son survol (`contrat_survol`). Une carte à compléter, ses bornes quand elle les sait. */
 function peindreLeContrat(div) {
   const cible = div.querySelector(".e-montre");
   if (!cible) return;
   const p = div._paie;
   if (p && p.a_completer) { cible.innerHTML = p.contrat_dit ? echapper(p.contrat_dit) : ""; return; }
   if (!p) { cible.innerHTML = ""; return; }
-  cible.innerHTML = `<span${p.numero_contrat ? ` title="${echapper(ETAT.aides.numero_contrat)}"` : ""}>${echapper(p.contrat_dit)}</span>${
-    p.contrat.sans_paie ? ` · ${echapper(ETAT.aides.sans_cachet)}` : ""}`;
+  cible.innerHTML = `<span${p.contrat_survol ? ` title="${echapper(p.contrat_survol)}"` : ""}>${echapper(p.contrat_dit)}</span>`;
 }
 
 /** Sous les cases : ce que l'aperçu dit du contrat, puis ce qui manque à l'engagement, ou son net, son brut et son coût,
@@ -768,7 +763,7 @@ async function ouvrirLaVisee(div, b, ligne) {
   fermerLaVisee(div);
   const cible = b.dataset.viserCible;
   const choisi = r.depart.find((d) => d.cible === cible);
-  div._visee = { ligne, ancre, phrase: r.phrase, depart: r.depart, cible, valeur: enEuros(choisi.montant, 2), erreur: null };
+  div._visee = { ligne, ancre, phrase: r.phrase, depart: r.depart, mots: r.viser, cible, valeur: enEuros(choisi.montant, 2), erreur: null };
   poserLaVisee(div);
 }
 
@@ -786,8 +781,8 @@ function oterLaBoiteVisee(div) {
   });
 }
 
-/** LA BOÎTE DU MONTANT VISÉ, en deux lignes : d'où l'on part (la phrase de la route), puis « Viser [ ] € de
- *  [ ▾ ] [OK] » ; la case porte d'abord ce que fait le choix, et le reprend quand le choix change. Posée sous son montant,
+/** LA BOÎTE DU MONTANT VISÉ, en deux lignes : d'où l'on part (la phrase de la route), puis ses mots (`viser`) autour
+ *  de sa case et de sa liste, « Viser [ ] € de [ ▾ ] [OK] » ; la case porte d'abord ce que fait le choix, et le reprend quand le choix change. Posée sous son montant,
  *  elle reste ouverte quand la carte se repeint ; son montant parti, elle se ferme. */
 function poserLaVisee(div) {
   const v = div._visee;
@@ -799,8 +794,8 @@ function poserLaVisee(div) {
     boite = document.createElement("div");
     boite.className = "boite-viser";
     boite.innerHTML = `<p class="visee-depart">${echapper(v.phrase)}</p>
-      <p class="visee-cases">Viser
-        <input type="text" inputmode="decimal" class="visee-montant" value="${echapper(v.valeur)}"> € de
+      <p class="visee-cases">${echapper(v.mots.avant)}
+        <input type="text" inputmode="decimal" class="visee-montant" value="${echapper(v.valeur)}"> ${echapper(v.mots.entre)}
         <select class="visee-cible">${v.depart.map((d) => `<option value="${echapper(d.cible)}"${d.cible === v.cible ? " selected" : ""}>${
           echapper(d.libelle)}</option>`).join("")}</select>
         <button type="button" class="secondaire visee-ok">${echapper(f.bouton)}</button></p>
@@ -864,7 +859,7 @@ async function viserLeMontant(div) {
 function dessinerLaLigne(div) {
   const ligne = div._ligne, p = div._paie;
   const q = p ? p.quand : null;
-  const pourquoi = [pourQuoi(ligne), p && p.paye_dit, ligne.repris_dit].filter(Boolean).join(" · ");
+  const pourquoi = [ligne.pour_quoi, p && p.paye_dit, ligne.repris_dit].filter(Boolean).join(" · ");
   const detail = [p && p.bulletin_dit, ligne.numero_dit, ligne.validee_dit].filter(Boolean).join(" · ");
   div.innerHTML = `
     <div class="e-resume">
@@ -1028,7 +1023,7 @@ async function modifierLaCarte(div, geste) {
   const mois = geste.charge.mois;
   try {
     await enregistrerSaisie(true);
-    const charge = { ...geste.charge, jour: null };
+    const charge = geste.charge;
     let r = await api(geste.route, charge);
     while (r && r.avertissement) {
       const oui = await confirmerLeGeste(r.avertissement);
@@ -1094,11 +1089,6 @@ function numeroDuBloc(div) {
 function ruptureDuBloc(div) {
   const r = div._paie && div._paie.contrat && div._paie.contrat.rupture;
   return r && !r.illisible ? r : null;
-}
-
-/** Ce qu'un engagement dit de lui-même en une ligne : son spectacle, ou la nature de son contrat. */
-function pourQuoi(ligne) {
-  return ligne.spectacle || ligne.nature;
 }
 
 
@@ -1193,7 +1183,7 @@ async function poserContratsEnCours(mois) {
   if (MOIS_AFFICHE !== mois) return;
   connaitreLesNatures(r.cartes_des_natures);
   const cible = document.getElementById("engagements");
-  r.contrats.filter((c) => c.reprendre).forEach((c) => {
+  r.contrats.forEach((c) => {
     const div = document.createElement("div");
     div.className = "a-reprendre";
     div.innerHTML = `<p><b>${echapper(c.nom)}</b> <span class="discret">— ${echapper(r.reprise || "")}</span></p>
