@@ -349,7 +349,10 @@ impl PagesDUnFichier {
                 *tout.par_logiciel.entry(logiciel.clone()).or_default() += n;
             }
             if let Some(p) = c.lue {
-                tout.lue = Some(tout.lue.map_or(p, |t| t.avec(&p)));
+                tout.lue = Some(match tout.lue {
+                    Some(t) => t.avec(&p),
+                    None => p,
+                });
             }
         }
         tout
