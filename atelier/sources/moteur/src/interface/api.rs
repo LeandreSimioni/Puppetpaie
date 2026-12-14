@@ -47,7 +47,7 @@ pub fn route(racine: &Path, nom: Route, charge: &Charge) -> Reponse {
     let avant = socle::compteurs::du_dernier_geste().numero();
     let r = route_seule(racine, nom, charge, None);
     let compteurs = socle::compteurs::depuis(avant);
-    compagnie::diagnostic::noter_route(racine, compagnie::diagnostic::OrigineDeLAppel::Fond, nom.nom(), routes::est_une_ecriture(nom), &charge.a_noter(nom), debut.elapsed(), compteurs.as_ref(), issue(&r));
+    compagnie::diagnostic::noter_route(racine, compagnie::diagnostic::OrigineDeLAppel::Fond, nom.nom(), routes::est_une_ecriture(nom), &*charge.a_noter(nom), debut.elapsed(), compteurs.as_ref(), issue(&r));
     r
 }
 
@@ -149,7 +149,7 @@ pub fn repondre(racine: &Path, nom: Route, charge: &Charge, lacher: Option<Lache
         };
         compagnie::diagnostic::noter_moteur(&dit);
     } else {
-        compagnie::diagnostic::noter_route(racine, compagnie::diagnostic::OrigineDeLAppel::Page, nom.nom(), routes::est_une_ecriture(nom), &notee, duree, compteurs.as_ref(), issue(&rendu));
+        compagnie::diagnostic::noter_route(racine, compagnie::diagnostic::OrigineDeLAppel::Page, nom.nom(), routes::est_une_ecriture(nom), &*notee, duree, compteurs.as_ref(), issue(&rendu));
     }
     if let Some(r) = rendu.refus() {
         if !r.classe.is_some_and(|c| PAS_DES_INCIDENTS.contains(&c)) && nom != Route::IncidentNavigateur {
