@@ -1,0 +1,420 @@
+Comment configurer manuellement l'accès à votre boîte mail Orange avec votre mobile Huawei sous Android ?
+
+Mise à jour le 24/08/2023
+
+Sur votre mobile Huawei sous Android, vous pouvez configurer l'accès à votre boîte mail Orange. Voici la marche à suivre.
+
+×
+
+Retour
+
+Popin
+
+Fermer
+
+------------------------------------------------------------------------
+
+Sous Android 10
+
+Avant de commencer
+
+Pour configurer et gérer vos emails, vous devez être connecté à internet via à le réseau mobile ou depuis un réseau wifi.
+
+×
+
+Retour
+
+Popin
+
+Fermer
+
++------------------------------------------------------------------------------------------------------+-----------------------------------+
+| Aller sur le dossier Google depuis la page d'accueil                                                 | []                                |
++------------------------------------------------------------------------------------------------------+-----------------------------------+
+| Sélectionner Gmail                                                                                   | []                                |
++------------------------------------------------------------------------------------------------------+-----------------------------------+
+| Choisir Ignorer                                                                                      | []                                |
++------------------------------------------------------------------------------------------------------+-----------------------------------+
+| Aller sur Ajouter une adresse e-mail                                                                 | []                                |
++------------------------------------------------------------------------------------------------------+-----------------------------------+
+| Configurer votre messagerie                                                                          | []                                |
+|                                                                                                      |                                   |
+| Définissez un fournisseur : dans notre exemple, sélectionnez Autre.                                  |                                   |
++------------------------------------------------------------------------------------------------------+-----------------------------------+
+| Saisir l'adresse email                                                                               | []                                |
+|                                                                                                      |                                   |
+| Sélectionnez Config. manuelle.                                                                       |                                   |
++------------------------------------------------------------------------------------------------------+-----------------------------------+
+| Définir un type de compte                                                                            | []                                |
+|                                                                                                      |                                   |
+| Dans le cadre de notre démonstration, sélectionnez Personnel (IMAP) .                                |                                   |
++------------------------------------------------------------------------------------------------------+-----------------------------------+
+| Saisir le mot de passe associé                                                                       | []                                |
+|                                                                                                      |                                   |
+| Validez avec Suivant.                                                                                |                                   |
++------------------------------------------------------------------------------------------------------+-----------------------------------+
+| Vérifier les informations du serveur entrant                                                         | []                                |
+|                                                                                                      |                                   |
+| D'autres informations de sécurité peuvent être requises.                                             |                                   |
+|                                                                                                      |                                   |
+| - Nom utilisateur : adresse mail Orange                                                              |                                   |
+| - Mot de passe : mot de passe de messagerie                                                          |                                   |
+| - Serveur : imap.orange.fr                                                                           |                                   |
+| - Port : 993                                                                                         |                                   |
+| - Type de sécurité : SSL/TLS                                                                         |                                   |
+|                                                                                                      |                                   |
+| Sélectionnez Suivant.                                                                                |                                   |
+|                                                                                                      |                                   |
+| les champs sont pré-renseignés.                                                                      |                                   |
++------------------------------------------------------------------------------------------------------+-----------------------------------+
+| Patienter un instant pendant la connexion au serveur                                                 | []                                |
++------------------------------------------------------------------------------------------------------+-----------------------------------+
+| Vérifier les informations du serveur sortant                                                         | []                                |
+|                                                                                                      |                                   |
+| D'autres informations de sécurité peuvent être requises.                                             |                                   |
+|                                                                                                      |                                   |
+| - Nom utilisateur : adresse mail Orange                                                              |                                   |
+| - Mot de passe : mot de passe de messagerie                                                          |                                   |
+| - Serveur : smtp.orange.fr                                                                           |                                   |
+| - Port : 465                                                                                         |                                   |
+| - Type de sécurité : SSL/TLS                                                                         |                                   |
+|                                                                                                      |                                   |
+| Sélectionnez Suivant.                                                                                |                                   |
+|                                                                                                      |                                   |
+| les champs sont pré-renseignés.                                                                      |                                   |
+|                                                                                                      |                                   |
+|                                                                                                      |                                   |
++------------------------------------------------------------------------------------------------------+-----------------------------------+
+| Patienter un (très court) instant pendant la connexion au serveur                                    | []                                |
+|                                                                                                      |                                   |
+| cet écran apparaît brièvement.                                                                       |                                   |
++------------------------------------------------------------------------------------------------------+-----------------------------------+
+| Définir des options de compte                                                                        | []                                |
+|                                                                                                      |                                   |
+| -   Sélectionnez une Fréquence de synchronisation (le choix Jamais permet d'économiser la batterie). |                                   |
+| -   Laissez cochées les cases :                                                                      |                                   |
+|     -   Me notifier de la réception d'un nouvel e-mail                                               |                                   |
+|     -   Synchroniser les e-mails de ce compte                                                        |                                   |
+|     -   Décochez Télécharger automatiquement les pièces jointes si connecté via Wi-Fi                |                                   |
++------------------------------------------------------------------------------------------------------+-----------------------------------+
+| Choisir Jamais                                                                                       | []                                |
+|                                                                                                      |                                   |
+| cela permet d'économiser la batterie et d'éviter un surcoût (si offre data non détenue).             |                                   |
++------------------------------------------------------------------------------------------------------+-----------------------------------+
+| Valider avec Suivant                                                                                 | []                                |
++------------------------------------------------------------------------------------------------------+-----------------------------------+
+| Renseigner les champs                                                                                | []                                |
+|                                                                                                      |                                   |
+| - Nom de compte (Facultatif).                                                                        |                                   |
+| - Votre nom ( Facultatif)                                                                            |                                   |
+|                                                                                                      |                                   |
+| Terminer avec Suivant.                                                                               |                                   |
++------------------------------------------------------------------------------------------------------+-----------------------------------+
+| Le compte est configuré                                                                              | []                                |
+|                                                                                                      |                                   |
+| Appuyez sur Accéder à Gmail pour lancer une récupération des messages.                               |                                   |
++------------------------------------------------------------------------------------------------------+-----------------------------------+
+
+Sous Android 9 (Pie)
+
+Avant de commencer
+
+Pour configurer et gérer vos emails, vous devez être connecté à internet via à le réseau mobile ou depuis un réseau wifi.
+
+×
+
+Retour
+
+Popin
+
+Fermer
+
++------------------------------------------------------------------------------------------------------+-----------------------------------+
+| Sélectionner Email                                                                                   | []                                |
++------------------------------------------------------------------------------------------------------+-----------------------------------+
+| Cliquer sur Autre                                                                                    | []                                |
+|                                                                                                      |                                   |
+| Si votre fournisseur n'apparait pas dans la liste, sélectionnez Autre.                               |                                   |
++------------------------------------------------------------------------------------------------------+-----------------------------------+
+| Saisir l'adresse mail                                                                                | []                                |
+|                                                                                                      |                                   |
+| -   Saisissez l'adresse mail et le mot de passe associé.                                             |                                   |
+| -   Sélectionnez Manuelle.                                                                           |                                   |
++------------------------------------------------------------------------------------------------------+-----------------------------------+
+| Sélectionner le type de compte                                                                       | []                                |
+|                                                                                                      |                                   |
+| Sélectionnez IMAP.                                                                                   |                                   |
++------------------------------------------------------------------------------------------------------+-----------------------------------+
+| Vérifiez les informations du serveur entrant                                                         | []                                |
+|                                                                                                      |                                   |
+| -   Remplissez les champs.                                                                           |                                   |
+|     -   Nom utilisateur : adresse mail Orange                                                        |                                   |
+|     -   Mot de passe : mot de passe de l'adresse mail                                                |                                   |
+|     -   Serveur : imap.orange.fr                                                                     |                                   |
+|     -   Port : 993                                                                                   |                                   |
+|     -   Type de sécurité : SSL/TLS                                                                   |                                   |
+| -   Sélectionnez Suivant.                                                                            |                                   |
+|                                                                                                      |                                   |
+| par défaut les champs sont déjà remplis.                                                             |                                   |
++------------------------------------------------------------------------------------------------------+-----------------------------------+
+| Configurer le serveur le serveur sortant                                                             | []                                |
+|                                                                                                      |                                   |
+| -   Remplissez les champs.                                                                           |                                   |
+|     -   Serveur : smtp.orange.fr                                                                     |                                   |
+|     -   Port : 465                                                                                   |                                   |
+|     -   Type de sécurité : SSL/TLS                                                                   |                                   |
+|     -   Décochez la case Exiger identification                                                       |                                   |
+| -   Sélectionnez Suivant.                                                                            |                                   |
++------------------------------------------------------------------------------------------------------+-----------------------------------+
+| Définir des options de compte                                                                        | []                                |
+|                                                                                                      |                                   |
+| -   Sélectionnez une Fréquence de synchronisation (le choix Jamais permet d'économiser la batterie). |                                   |
+| -   Laissez cochées les cases :                                                                      |                                   |
+|     -   Me notifier de la réception d'un nouvel e-mail                                               |                                   |
+|     -   Synchroniser les e-mails de ce compte                                                        |                                   |
+|     -   Décochez Télécharger automatiquement les pièces jointes si connecté via Wi-Fi                |                                   |
+| -   Sélectionnez Suivant.                                                                            |                                   |
++------------------------------------------------------------------------------------------------------+-----------------------------------+
+| La boite de réception s'affiche                                                                      | []                                |
++------------------------------------------------------------------------------------------------------+-----------------------------------+
+
+Sous Android 8 (Oréo)
+
+Avant de commencer
+
+Pour configurer et gérer vos emails, vous devez être connecté à internet via à le réseau mobile ou depuis un réseau wifi.
+
+×
+
+Retour
+
+Popin
+
+Fermer
+
++------------------------------------------------------------------------------------------------------+-----------------------------------+
+| Sélectionner Email                                                                                   | []                                |
++------------------------------------------------------------------------------------------------------+-----------------------------------+
+| Choisir Orange                                                                                       | []                                |
++------------------------------------------------------------------------------------------------------+-----------------------------------+
+| Saisir l'adresse mail                                                                                | []                                |
+|                                                                                                      |                                   |
+| -   Saisissez l'adresse mail et le mot de passe associé.                                             |                                   |
+| -   Sélectionnez Se connecter.                                                                       |                                   |
+|                                                                                                      |                                   |
+| Lorsqu'une boite mail est déjà configurée, la boîte de réception s'affiche.                          |                                   |
+|                                                                                                      |                                   |
+| Pour ajouter un compte mail vous devez :                                                             |                                   |
+|                                                                                                      |                                   |
+| - Sélectionnez l'icône menu.                                                                         |                                   |
+|                                                                                                      |                                   |
+| - Cliquez sur la flèche.                                                                             |                                   |
+|                                                                                                      |                                   |
+| - Faites Ajouter un compte.                                                                          |                                   |
++------------------------------------------------------------------------------------------------------+-----------------------------------+
+| Sauvegarder votre mot de passe                                                                       | []                                |
+|                                                                                                      |                                   |
+| Dans notre exemple, faites Non, merci.                                                               |                                   |
++------------------------------------------------------------------------------------------------------+-----------------------------------+
+| Définir des options de compte                                                                        | []                                |
+|                                                                                                      |                                   |
+| -   Sélectionnez une Fréquence de synchronisation (le choix Jamais permet d'économiser la batterie). |                                   |
+| -   Cochez les cases :                                                                               |                                   |
+|     -   Me notifier de la réception d'un nouvel e-mail                                               |                                   |
+|     -   Synchroniser les e-mails de ce compte                                                        |                                   |
+| -   Décochez la case Télécharger automatiquement les pièces jointes si connecté via Wi-Fi.           |                                   |
+| -   Sélectionnez Suivant.                                                                            |                                   |
++------------------------------------------------------------------------------------------------------+-----------------------------------+
+| La boite de réception s'affiche                                                                      | []                                |
+|                                                                                                      |                                   |
+| Sélectionnez Plus                                                                                    |                                   |
++------------------------------------------------------------------------------------------------------+-----------------------------------+
+| Sélectionnez Paramètres                                                                              | []                                |
++------------------------------------------------------------------------------------------------------+-----------------------------------+
+| Sélectionnez le compte mail orange                                                                   | []                                |
++------------------------------------------------------------------------------------------------------+-----------------------------------+
+| Sélectionner Paramètres entrants                                                                     | []                                |
++------------------------------------------------------------------------------------------------------+-----------------------------------+
+| Vérifiez les informations du serveur entrant                                                         | []                                |
+|                                                                                                      |                                   |
+| - Nom d'utilisateur : adresse mail orange                                                            |                                   |
+|                                                                                                      |                                   |
+| - Mot de passe : mot de passe de la boite mail                                                       |                                   |
+|                                                                                                      |                                   |
+| - Serveur : imap.orange.fr                                                                           |                                   |
+|                                                                                                      |                                   |
+| - Port : 993                                                                                         |                                   |
+|                                                                                                      |                                   |
+| - Type de sécurité : SSL/TLS                                                                         |                                   |
+|                                                                                                      |                                   |
+| - Préfixe du chemn IMAP : vide                                                                       |                                   |
+|                                                                                                      |                                   |
+| Sélectionnez OK.                                                                                     |                                   |
++------------------------------------------------------------------------------------------------------+-----------------------------------+
+| Sélectionnez Paramètres sortants                                                                     | []                                |
++------------------------------------------------------------------------------------------------------+-----------------------------------+
+| Vérifiez les informations du serveur sortant                                                         | []                                |
+|                                                                                                      |                                   |
+| - Serveur SMPT : smtp.orange.fr                                                                      |                                   |
+|                                                                                                      |                                   |
+| - Port : 465                                                                                         |                                   |
+|                                                                                                      |                                   |
+| - Type de sécurité : SSL/TLS                                                                         |                                   |
+|                                                                                                      |                                   |
+| - Exiger identification : case décocher                                                              |                                   |
+|                                                                                                      |                                   |
+| Sélectionnez OK.                                                                                     |                                   |
++------------------------------------------------------------------------------------------------------+-----------------------------------+
+| Retourner dans la boite de réception                                                                 | []                                |
++------------------------------------------------------------------------------------------------------+-----------------------------------+
+
+Sous Android 7 (Nougat)
+
+Avant de commencer
+
+Pour configurer et gérer vos emails, vous devez être connecté à internet via à le réseau mobile ou depuis un réseau wifi.
+
+×
+
+Retour
+
+Popin
+
+Fermer
+
++------------------------------------------------------------------------------------------------------+-----------------------------------+
+| Sélectionner l'icône Mail depuis l'écran d'accueil                                                   | []                                |
++------------------------------------------------------------------------------------------------------+-----------------------------------+
+| Cliquer sur Autres                                                                                   | []                                |
++------------------------------------------------------------------------------------------------------+-----------------------------------+
+| Saisir l'adresse mail                                                                                | []                                |
+|                                                                                                      |                                   |
+| -   Saisissez l'adresse mail et le mot de passe associé.                                             |                                   |
+| -   Sélectionnez Se connecter.                                                                       |                                   |
+|                                                                                                      |                                   |
+| Lorsqu'une boite mail est déjà configurée, la boîte de réception s'affiche.                          |                                   |
+|                                                                                                      |                                   |
+| Pour ajouter un compte mail vous devez :                                                             |                                   |
+|                                                                                                      |                                   |
+| -   Cliquez sur Plus.                                                                                |                                   |
+| -   Sélectionnez Paramètres.                                                                         |                                   |
+| -   Aller sur Ajouter un compte.                                                                     |                                   |
++------------------------------------------------------------------------------------------------------+-----------------------------------+
+| Définir des options de compte                                                                        | []                                |
+|                                                                                                      |                                   |
+| -   Sélectionnez une Fréquence de synchronisation (le choix Jamais permet d'économiser la batterie). |                                   |
+| -   Cochez les cases :                                                                               |                                   |
+|     -   Me notifier de la réception d'un nouvel e-mail                                               |                                   |
+|     -   Synchroniser les e-mails de ce compte                                                        |                                   |
+| -   Sélectionnez Suivant.                                                                            |                                   |
++------------------------------------------------------------------------------------------------------+-----------------------------------+
+| Le contenu de la boîte mail apparaît                                                                 | []                                |
+|                                                                                                      |                                   |
+| Sélectionnez Plus.                                                                                   |                                   |
++------------------------------------------------------------------------------------------------------+-----------------------------------+
+| Cliquer sur Paramètres                                                                               | []                                |
++------------------------------------------------------------------------------------------------------+-----------------------------------+
+| Sélectionner le compte mail                                                                          | []                                |
++------------------------------------------------------------------------------------------------------+-----------------------------------+
+| Vérifier les paramètres entrants                                                                     | []                                |
+|                                                                                                      |                                   |
+| -   Faites défiler le menu.                                                                          |                                   |
+| -   Sélectionnez Paramètres entrants.                                                                |                                   |
++------------------------------------------------------------------------------------------------------+-----------------------------------+
+| Configurer le serveur entrant                                                                        | []                                |
+|                                                                                                      |                                   |
+| Renseignez les champs ci-dessous.                                                                    |                                   |
+|                                                                                                      |                                   |
+| -   Nom utilisateur : adresse mail orange.                                                           |                                   |
+| -   Mot de passe : votre mot de passe de messagerie.                                                 |                                   |
+| -   Serveur : pop.orange.fr.                                                                         |                                   |
+| -   Port : 995.                                                                                      |                                   |
+| -   Type de sécurité : SSL/TLS.                                                                      |                                   |
+| -   Supprimer les e-mails du serveur : Jamais.                                                       |                                   |
+| -   Sélectionnez OK.                                                                                 |                                   |
++------------------------------------------------------------------------------------------------------+-----------------------------------+
+| Vérifier les paramètres sortants                                                                     | []                                |
+|                                                                                                      |                                   |
+| Sélectionnez Paramètres sortants.                                                                    |                                   |
++------------------------------------------------------------------------------------------------------+-----------------------------------+
+| Configurer le serveur sortant                                                                        | []                                |
+|                                                                                                      |                                   |
+| -   Serveur SMTP : smtp.orange.fr.                                                                   |                                   |
+| -   Port : 465.                                                                                      |                                   |
+| -   Type de sécurité :SSL/TLS.                                                                       |                                   |
+| -   Décochez la case Exiger identification.                                                          |                                   |
+| -   Sélectionnez OK.                                                                                 |                                   |
++------------------------------------------------------------------------------------------------------+-----------------------------------+
+| La boite mail est configurée                                                                         | []                                |
+|                                                                                                      |                                   |
+| Retournez dans la boîte de réception.                                                                |                                   |
++------------------------------------------------------------------------------------------------------+-----------------------------------+
+
+Avez-vous trouvé cet article utile ?
+
+Oui
+
+Non
+
+Retour
+
+Votre avis nous intéresse Qu'avez-vous apprécié dans cet article ?
+
+Votre avis est traité de façon anonyme, merci de ne pas communiquer de données personnelles (nom, mot de passe, coordonnées bancaires...)
+Besoin de contacter le service client ou d'une aide supplémentaire ? Rendez-vous sur "Aide et contact"
+
+Saisissez votre commentaire ici
+
+Caractères restants: 250
+
+Envoyer
+
+Retour
+
+Que vous a-t-il manqué ? Quel problème avez-vous rencontré ?
+
+Que vous a-t-il manqué ? Quel problème avez-vous rencontré ?
+
+-   
+
+    Le contenu ne correspond pas à ce que je recherche.
+
+-   
+
+    La solution ne fonctionne pas telle qu'elle est décrite.
+
+-   
+
+    Le contenu ne m'a pas semblé clair.
+
+-   
+
+    Un lien ne fonctionne pas ou une image ne s'affiche pas
+
+-   
+
+    Autre
+
+Saisissez votre commentaire ici
+
+Caractères restants: 250
+
+Votre avis est traité de façon anonyme, merci de ne pas communiquer de données personnelles (nom, mot de passe, coordonnées bancaires...)
+Besoin de contacter le service client ou d'une aide supplémentaire ? Rendez-vous sur "Aide et contact"
+
+Envoyer
+
+Merci de votre participation. Vos commentaires nous aideront à améliorer nos articles.
+
+Fermer
+
+1.  Accueil
+2.  mobile / tablette
+3.  Installer et utiliser
+4.  Utiliser internet et mail
+5.  Mail
+6.  L’application Mail de votre téléphone
+7.  Paramétrer et configurer
+8.  Comment configurer m...
+
+Ces articles peuvent aussi vous intéresser

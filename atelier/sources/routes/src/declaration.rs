@@ -121,6 +121,8 @@ formes! {
     ],
     Forme::Nombre => [
         usize,
+        // Le port d'un serveur (la boite courriel).
+        u16,
         u32,
         u64,
         socle::mois::Annee,

@@ -1,0 +1,529 @@
+Passer au contenu principal
+
+[Google Workspace]
+
+-   []Workspace
+
+Accueil Gmail Tous les produits
+
+-   Applications Google Workspace
+-   
+    Console d'administration
+-   
+    Cloud Search
+-   
+    Gmail
+-   
+    Google Calendar
+-   
+    Google Chat
+-   
+    Google Classroom
+-   
+    Google Docs
+-   
+    Google Drive
+
+-    
+-   
+    Google Forms
+-   
+    Google Keep
+-   
+    Google Meet
+-   
+    Google Sheets
+-   
+    Google Sites
+-   
+    Google Slides
+-   
+    Google Tasks
+-   
+    Google Vault
+
+-   Étendre, automatiser et partager
+-   
+    Modules complémentaires
+-   
+    Apps Script
+-   
+    Applications de chat
+-   
+    Générer des installations d'applications
+-   
+    Marketplace
+
+Ressources
+
+-   Outils
+-   
+    Console d'administration
+-   
+    Tableau de bord Apps Script
+-   
+    console Google Cloud
+-   
+    API Explorer
+-   
+    Générateur de fiches
+
+-   Formation et assistance
+-   
+    Premiers pas
+-   
+    Ateliers de programmation
+-   
+    Assistance réservée aux développeurs
+
+-   Communauté
+-   
+    Communauté de développeurs
+-   
+    Serveur Discord
+-   
+    Forums des développeurs
+-   
+    YouTube
+-   
+    X (Twitter)
+-   
+    GitHub (googleworkspace)
+
+-   Mises à jour
+-   
+    Notes de version
+-   
+    Versions Preview développeur
+-   
+    Newsletter
+-   
+    Blog
+
+[]
+
+/
+
+-   English
+-   Deutsch
+-   Español
+-   Español – América Latina
+-   Français
+-   Indonesia
+-   Italiano
+-   Polski
+-   Português – Brasil
+-   Tiếng Việt
+-   Türkçe
+-   Русский
+-   עברית
+-   العربيّة
+-   فارسی
+-   हिंदी
+-   বাংলা
+-   ภาษาไทย
+-   中文 – 简体
+-   中文 – 繁體
+-   日本語
+-   한국어
+
+Connexion
+
+-   Gmail
+
+Aperçu Guides Référence Serveur MCP Exemples Assistance
+
+[Google Workspace]
+
+-   []Workspace
+
+-    Accueil
+-    Gmail
+    -    Aperçu
+    -    Guides
+    -    Référence
+    -    Serveur MCP
+    -    Exemples
+    -    Assistance
+-    Tous les produits
+    -    Plus
+-    Ressources
+    -    Plus
+
+-   Premiers pas
+
+-   Présentation de l'API Gmail
+
+-   Premiers pas avec Google Workspace
+
+-   Configurer le consentement OAuth
+
+-   API Gmail
+
+-   
+    Authentification et autorisation
+
+    -   Choisir des niveaux d'accès
+    -   Implémenter une autorisation côté serveur
+
+-   
+    Guides de démarrage rapide
+
+    -   JavaScript
+    -   Java
+    -   Python
+    -   Apps Script
+    -   Go
+    -   Node.js
+
+-   
+    Créer et envoyer un e-mail
+
+    -   Créer et envoyer des brouillons d'e-mails
+    -   Créer et envoyer des e-mails
+    -   Importer des pièces jointes
+
+-   
+    Gérer les boîtes aux lettres
+
+    -   Gérer les threads
+    -   Gérer les libellés
+    -   Rechercher et filtrer des messages
+    -   Lister les messages Gmail
+    -   Synchroniser des clients avec Gmail
+    -   Configurer les notifications push
+
+-   
+    Gérer les paramètres
+
+    -   Gérer les alias et les signatures
+    -   Gérer le transfert d'e-mails
+    -   Gérer les filtres Gmail
+    -   Gérer les paramètres d'absence
+    -   Gérer les certificats S/MIME
+    -   Configurer les paramètres POP et IMAP
+    -   Gérer les délégués
+    -   Gérer les paramètres linguistiques
+    -   Flux de la boîte de réception Gmail
+
+-   
+    Techniques et bonnes pratiques
+
+    -   Requêtes par lot
+    -   Conseils sur l'amélioration des performances
+
+-   
+    Dépannage
+
+    -   Corriger les erreurs
+    -   Résoudre les problèmes d'authentification et d'autorisation
+
+-   Migrer depuis l'API Email Settings
+
+-   IMAP pour Gmail
+
+-   Aperçu
+
+-   Authentification OAuth 2.0
+
+-   Bibliothèques et exemples
+
+-   Extensions IMAP
+
+-   API Postmaster Tools
+
+-   Aperçu
+
+-   
+    Guides de démarrage rapide
+
+    -   Java
+    -   Python
+
+-   
+    Comment faire pour…
+
+    -   Configurer les domaines d'authentification
+    -   Configurer l'API
+    -   Valider les domaines d'authentification
+    -   Récupérer les statistiques des e-mails
+    -   Migrer vers la version 2
+
+-   
+    Dépannage
+
+    -   Résoudre les problèmes d'authentification et d'autorisation
+
+-   Ressources pour les expéditeurs
+
+-   
+    AMP pour Gmail
+
+    -   Aperçu
+    -   Guides du développeur AMP
+    -   Documentation de référence AMP
+    -   Authentifier les requêtes
+    -   Exigences de sécurité
+    -   Tester la messagerie dynamique
+    -   Déboguer la messagerie dynamique
+    -   S'inscrire auprès de Google
+    -   Plates-formes compatibles
+    -   Conseils et limites connues
+
+-   Consignes pour les expéditeurs d'e-mails en masse
+
+-   Compatibilité CSS dans les e-mails HTML
+
+-   
+    Balisage des e-mails
+
+    -   Aperçu
+
+    -   Débuter
+
+    -   
+        Actions et temps forts
+
+        -   Que sont les actions ?
+        -   Que sont les temps forts ?
+        -   Déclarer des actions
+        -   Gérer les requêtes d'action
+
+    -   
+        Actions sécurisées
+
+        -   Aperçu
+        -   Jetons d'accès à usage limité
+        -   Valider les jetons de support
+
+    -   
+        Tutoriels
+
+        -   Démarrage rapide avec Apps Script
+        -   App Engine de bout en bout
+        -   Tester vos schémas
+
+    -   S'inscrire auprès de Google
+
+-   
+    Promotions par e-mail
+
+    -   Aperçu
+    -   Créer des annotations d'e-mail
+    -   Annotations d'aperçu
+    -   Bonnes pratiques
+    -   Dépannage
+    -   Questions fréquentes
+
+-   
+    Réactions par e-mail
+
+    -   Aperçu
+    -   Exemples
+
+-   Fournisseur de contenu Android
+
+-   Aperçu
+
+-   Télécharger une application exemple
+
+-   Principes de base des fournisseurs de contenu
+
+-   Étendre et automatiser
+
+-   Modules complémentaires
+
+-   Apps Script
+
+-    Applications Google Workspace
+-    Console d'administration
+-    Cloud Search
+-    Gmail
+-    Google Calendar
+-    Google Chat
+-    Google Classroom
+-    Google Docs
+-    Google Drive
+-     
+-    Google Forms
+-    Google Keep
+-    Google Meet
+-    Google Sheets
+-    Google Sites
+-    Google Slides
+-    Google Tasks
+-    Google Vault
+-    Étendre, automatiser et partager
+-    Modules complémentaires
+-    Apps Script
+-    Applications de chat
+-    Générer des installations d'applications
+-    Marketplace
+
+-    Outils
+-    Console d'administration
+-    Tableau de bord Apps Script
+-    console Google Cloud
+-    API Explorer
+-    Générateur de fiches
+-    Formation et assistance
+-    Premiers pas
+-    Ateliers de programmation
+-    Assistance réservée aux développeurs
+-    Communauté
+-    Communauté de développeurs
+-    Serveur Discord
+-    Forums des développeurs
+-    YouTube
+-    X (Twitter)
+-    GitHub (googleworkspace)
+-    Mises à jour
+-    Notes de version
+-    Versions Preview développeur
+-    Newsletter
+-    Blog
+
+[] Google utilise la technologie IA pour traduire le contenu dans votre langue préférée. Les traductions générées par IA peuvent contenir des erreurs.
+
+-   Accueil
+
+-   
+
+    Google Workspace
+
+-   
+
+    Gmail
+
+-   
+
+    Guides
+
+Envoyer des commentaires
+
+IMAP, POP et SMTP pour Gmail  Restez organisé à l'aide des collections   Enregistrez et classez les contenus selon vos préférences.  
+
+Vous pouvez connecter des clients de messagerie et des applications tiers à Gmail à l'aide des protocoles IMAP et POP standards pour recevoir des messages, et du protocole SMTP pour en envoyer. Les trois serveurs sont compatibles avec l'authentification et l'autorisation à l'aide d'OAuth 2.0.
+
+Protocole d'authentification
+
+IMAP, POP et SMTP utilisent la couche standard Simple Authentication and Security Layer (SASL), à l'aide des commandes IMAP AUTHENTICATE, POP AUTH et SMTP AUTH intégrées pour authentifier les utilisateurs. Le format SASL XOAUTH2 permet aux clients de fournir des identifiants OAuth 2.0 pour l'authentification. La documentation sur le protocole SASL XOAUTH2 décrit en détail le format SASL XOAUTH2. Des bibliothèques et exemples OAuth 2.0 sont disponibles pour implémenter le protocole.
+
+Adresses et ports des serveurs
+
+Utilisez les adresses et ports de serveur suivants pour recevoir et envoyer des e-mails :
+
+  Protocole   Direction             Adresse du serveur   Port   Chiffrement
+  ----------- --------------------- -------------------- ------ -------------------
+  IMAP        Entrant (réception)   imap.gmail.com       993    SSL/TLS implicite
+  POP         Entrant (réception)   pop.gmail.com        995    SSL/TLS implicite
+  SMTP        Sortant (envoi)       smtp.gmail.com       465    SSL/TLS implicite
+  SMTP        Sortant (envoi)       smtp.gmail.com       587    TLS (STARTTLS)
+
+Les connexions entrantes vers imap.gmail.com:993 et pop.gmail.com:995, ainsi que les connexions sortantes vers smtp.gmail.com:465, nécessitent un protocole SSL/TLS implicite. Si votre client SMTP commence par du texte brut avant d'émettre la commande STARTTLS pour mettre à niveau la connexion, utilisez smtp.gmail.com:587.
+
+Utilisez smtp.gmail.com pour envoyer des messages depuis un client ou une application de messagerie au nom d'un utilisateur authentifié. Si vous êtes un administrateur Google Workspace qui achemine les messages sortants depuis un serveur, une imprimante, un scanner ou une application sur site (par exemple, à l'aide de smtp-relay.gmail.com), consultez Envoyer des e-mails depuis une imprimante, un scanner ou une application.
+
+Limites de durée des sessions
+
+Les sessions POP Gmail durent environ sept jours. Les sessions Gmail IMAP durent environ 24 heures. Si vous avez authentifié la session à l'aide d'identifiants OAuth, elle dure environ la période de validité du jeton d'accès utilisé (généralement une heure). Dans ce contexte, une session est une connexion TCP (Transmission Control Protocol) continue.
+
+Une fois le délai écoulé et la session expirée, Gmail ferme la connexion et affiche un message indiquant que la session a expiré. Ensuite, le client peut se reconnecter, s'authentifier à nouveau et continuer. Si vous utilisez OAuth 2.0, assurez-vous que le jeton d'accès utilisé est valide. Si vous essayez d'utiliser un jeton d'accès datant de plus d'une heure, il se peut qu'il ne soit pas valide.
+
+Limites d'envoi et de bande passante
+
+Pour le bon fonctionnement des systèmes et la sécurité des comptes, Gmail applique des limites quotidiennes d'envoi d'e-mails et de bande passante sur une période glissante de 24 heures. Vous pouvez envoyer jusqu'à 2 000 messages par jour depuis un compte Google Workspace payant,et jusqu'à 500 messages par jour depuis un compte d'essai Google Workspace ou un compte Gmail personnel, avec un maximum de 100 destinataires par message envoyé via SMTP par des clients POP ou IMAP. Ces limites s'appliquent par utilisateur et sont partagées entre tous les clients accédant au compte. Pour en savoir plus, consultez les pages suivantes :
+
+-   Limites d'envoi Gmail dans Google Workspace
+-   Limites d'envoi et de réception des messages (comptes Gmail personnels)
+-   Limites de bande passante Gmail
+
+Bibliothèques et exemples
+
+Pour plus de commodité, les développeurs accèdent souvent aux messages à l'aide d'IMAP ou de POP, et les envoient à l'aide de SMTP avec les bibliothèques IMAP et SMTP existantes. Tant que ces bibliothèques sont compatibles avec SASL, elles devraient être compatibles avec le format SASL XOAUTH2 accepté par Gmail.
+
+En plus de la documentation sur le protocole SASL XOAUTH2, vous pouvez également consulter Utiliser OAuth 2.0 pour accéder aux API Google pour en savoir plus sur l'implémentation d'un client OAuth 2.0.
+
+La page Bibliothèques et exemples OAuth 2.0 fournit des exemples de code dans différents langages courants utilisant le format SASL XOAUTH2 avec IMAP ou SMTP.
+
+Envoyer des commentaires
+
+Sauf indication contraire, le contenu de cette page est régi par une licence Creative Commons Attribution 4.0, et les échantillons de code sont régis par une licence Apache 2.0. Pour en savoir plus, consultez les Règles du site Google Developers. Java est une marque déposée d'Oracle et/ou de ses sociétés affiliées.
+
+Dernière mise à jour le 2026/11/03 (UTC).
+
+Voulez-vous nous donner plus d'informations ?
+
+[[["Facile à comprendre","easyToUnderstand","thumb-up"],["J'ai pu résoudre mon problème","solvedMyProblem","thumb-up"],["Autre","otherUp","thumb-up"]],[["Il n'y a pas l'information dont j'ai besoin","missingTheInformationINeed","thumb-down"],["Trop compliqué/Trop d'étapes","tooComplicatedTooManySteps","thumb-down"],["Obsolète","outOfDate","thumb-down"],["Problème de traduction","translationIssue","thumb-down"],["Mauvais exemple/Erreur de code","samplesCodeIssue","thumb-down"],["Autre","otherDown","thumb-down"]],["Dernière mise à jour le 2026/11/03 (UTC)."],[],[]]
+
+-   [Blog] Blog
+    Lire le blog des développeurs Google Workspace
+-   [Exemples de code] Exemples de code
+    Parcourez nos exemples d'applications ou copiez-les pour créer le vôtre
+-   [Ateliers de programmation] Ateliers de programmation
+    Expérience de codage pratique et guidée
+-   [Vidéos] Vidéos
+    S'abonner à notre chaîne YouTube
+
+-   Google Workspace for Developers
+
+    -   Présentation de la plate-forme
+    -   Produits pour les développeurs
+    -   Notes de version
+    -   Versions Preview développeur
+    -   Assistance réservée aux développeurs
+    -   Conditions d'utilisation
+
+-   Outils
+
+    -   Console d'administration
+    -   Tableau de bord Apps Script
+    -   console Google Cloud
+    -   API Explorer
+    -   Card Builder
+
+-   Communauté et Connect
+
+    -   Communauté de développeurs
+    -   Discord
+    -   Forums des développeurs
+    -   Blog
+    -   Newsletter
+    -   X (Twitter)
+    -   YouTube
+
+[Google Developers]
+
+-   Android
+-   Chrome
+-   Firebase
+-   Google Cloud Platform
+-   Google AI
+-   Tous les produits
+
+-   Conditions d'utilisation
+-   Règles de confidentialité
+-   Manage cookies
+
+-   English
+-   Deutsch
+-   Español
+-   Español – América Latina
+-   Français
+-   Indonesia
+-   Italiano
+-   Polski
+-   Português – Brasil
+-   Tiếng Việt
+-   Türkçe
+-   Русский
+-   עברית
+-   العربيّة
+-   فارسی
+-   हिंदी
+-   বাংলা
+-   ภาษาไทย
+-   中文 – 简体
+-   中文 – 繁體
+-   日本語
+-   한국어

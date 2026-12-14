@@ -1,17 +1,151 @@
-//! LA BOITE COURRIEL DE LA COMPAGNIE : son adresse et son mot de passe d'application se lisent au coffre (service
-//! `courriel`, en CONSULTATION : un courriel n'est pas une declaration, le garde-fou d'un envoi est le mot de passe du
-//! logiciel exige avant l'envoi), et le client d'`envois::courriel` les recoit (regle 3 : le transport n'ouvre jamais le
-//! coffre).
+//! LA BOITE COURRIEL DE LA COMPAGNIE, chez n'importe quelle messagerie : son adresse et son mot de passe se lisent au
+//! coffre (service `courriel`, en CONSULTATION : un courriel n'est pas une declaration, le garde-fou d'un envoi est le
+//! mot de passe du logiciel exige avant l'envoi), ses serveurs dans `config/courriel.json` (`serveurs`), et le client
+//! d'`envois::courriel` les recoit (regle 3 : le transport n'ouvre jamais le coffre). Une messagerie dont la page d'aide
+//! est deposee propose ses serveurs d'apres le domaine de l'adresse (`messagerie_de`, `messageries-base.json`).
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, OnceLock};
+
+use serde::Deserialize;
 
 use crate::coffre::{Coffre, CONSULTATION};
 use droit::contexte::Contexte;
-use envois::courriel::Client;
+use envois::courriel::{Client, Serveurs};
 use socle::echec::{Classe, Echec, R};
 
 /// Le service du coffre qui porte le mot de passe de la boite et son adresse.
 pub const SERVICE: &str = "courriel";
+
+/// Le fichier des serveurs de la boite, dans `config/`.
+pub const FICHIER_SERVEURS: &str = "courriel.json";
+
+/// Ce que dit le refus d'une boite dont les serveurs ne sont pas dits : les cases a remplir.
+pub const SERVEURS_A_DIRE: &str = "Les serveurs de la boîte courriel ne sont pas dits : donner le serveur IMAP, le serveur SMTP et leurs ports avec l'adresse de la boîte.";
+
+fn chemin_des_serveurs(racine: &Path) -> PathBuf {
+    racine.join(socle::fichiers::CONFIG).join(FICHIER_SERVEURS)
+}
+
+/// `config/courriel.json` TEL QU'IL SE LIT. Sa forme ecrite dit les quatre serveurs (`Serveurs`, `ecrire_serveurs`).
+/// Une installation d'avant l'ecrivait a la main, chaque cle facultative et des notes permises, quand ce qu'il taisait
+/// valait Gmail : un fichier qui ne dit pas les quatre est de cette forme-la (`de_l_ancienne_forme`).
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ServeursDuFichier {
+    imap: Option<String>,
+    port_imap: Option<u16>,
+    smtp: Option<String>,
+    port_smtp: Option<u16>,
+    #[serde(rename = "quoi")]
+    _quoi: Option<String>,
+    #[serde(rename = "note")]
+    _note: Option<String>,
+    #[serde(rename = "source")]
+    _source: Option<String>,
+}
+
+/// CE QUE L'ABSENCE VALAIT DANS L'ANCIENNE FORME : avant que les serveurs ne se disent avec la boite, une boite posee
+/// sans `config/courriel.json`, ou la cle que ce fichier taisait, se connectait chez Gmail. Une compagnie ecrite ainsi
+/// se lit ainsi (AGENTS, « Une mise à jour ne ferme jamais une compagnie ») ; l'ecran des mots de passe montre ces
+/// serveurs dans leurs cases, et le premier enregistrement de la boite les ecrit dans la forme neuve.
+fn de_l_ancienne_forme() -> Serveurs {
+    Serveurs { imap: "imap.gmail.com".to_string(), port_imap: 993, smtp: "smtp.gmail.com".to_string(), port_smtp: 465 }
+}
+
+/// LES SERVEURS DE LA BOITE, tels que la compagnie les a dits ; aucun : elle ne les a pas dits, et la boite ne s'ouvre
+/// pas (`SERVEURS_A_DIRE`). Sans fichier, une boite deja posee au coffre l'a ete dans l'ancienne forme : depuis que les
+/// serveurs se disent, `coffre-poser` ne pose pas la boite sans les ecrire.
+pub fn serveurs(racine: &Path) -> R<Option<Serveurs>> {
+    let p = chemin_des_serveurs(racine);
+    if !p.exists() {
+        let posee = coffre_de(racine).pose(SERVICE).map_err(|e| e.reclasser(Classe::Courriel))?;
+        return Ok(posee.then(de_l_ancienne_forme));
+    }
+    let lu: ServeursDuFichier = socle::forme::lire_fichier(&p, "Les serveurs de la boîte courriel ne se lisent pas (config/courriel.json).").map_err(|e| e.reclasser(Classe::Courriel))?;
+    let Serveurs { imap: imap_avant, port_imap: port_imap_avant, smtp: smtp_avant, port_smtp: port_smtp_avant } = de_l_ancienne_forme();
+    Ok(Some(Serveurs {
+        imap: match lu.imap {
+            Some(h) => h,
+            None => imap_avant,
+        },
+        port_imap: match lu.port_imap {
+            Some(p) => p,
+            None => port_imap_avant,
+        },
+        smtp: match lu.smtp {
+            Some(h) => h,
+            None => smtp_avant,
+        },
+        port_smtp: match lu.port_smtp {
+            Some(p) => p,
+            None => port_smtp_avant,
+        },
+    }))
+}
+
+/// Ecrit les serveurs de la boite dans leur forme (`config/courriel.json`) : `coffre-poser`, avec la boite.
+pub fn ecrire_serveurs(racine: &Path, serveurs: &Serveurs) -> R<()> {
+    socle::ecriture::ecrire_json(&chemin_des_serveurs(racine), serveurs, 2)
+}
+
+/// UNE MESSAGERIE DONT LA PAGE D'AIDE EST DEPOSEE (`messageries-base.json`, chaque valeur avec sa `source`) : son nom,
+/// les domaines de ses adresses, les serveurs que sa page dit, et ce qu'elle dit du mot de passe qu'un logiciel de
+/// messagerie y prend, quand elle en dit quelque chose de propre a elle.
+#[derive(Debug, Clone)]
+pub struct Messagerie {
+    pub nom: String,
+    pub domaines: Vec<String>,
+    pub serveurs: Serveurs,
+    pub mot_de_passe: Option<String>,
+}
+
+/// `messageries-base.json`.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct BaseDesMessageries {
+    #[serde(rename = "quoi")]
+    _quoi: String,
+    #[serde(rename = "note")]
+    _note: String,
+    messageries: Vec<MessagerieLue>,
+}
+
+/// Une messagerie du fichier : ses serveurs fondes sur sa page d'aide (`source`), et ce qu'elle dit du mot de passe.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct MessagerieLue {
+    nom: String,
+    domaines: Vec<String>,
+    serveurs: Serveurs,
+    #[serde(rename = "source")]
+    _source: droit::source::Fondement,
+    mot_de_passe: Option<MotDePasseDeLaMessagerie>,
+}
+
+/// Ce qu'une messagerie dit du mot de passe d'un logiciel de messagerie (`dit`, la phrase de la case), et ou.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct MotDePasseDeLaMessagerie {
+    dit: String,
+    #[serde(rename = "source")]
+    _source: droit::source::Fondement,
+}
+
+/// LA SEULE LECTURE de `messageries-base.json`, rangé dans le programme, une fois par processus.
+fn messageries() -> R<Arc<Vec<Messagerie>>> {
+    static CACHE: OnceLock<Arc<Vec<Messagerie>>> = OnceLock::new();
+    socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/messageries-base.json"), "Les messageries livrées avec le logiciel (messageries-base.json) ne se lisent pas : le signaler au développeur.", |b: BaseDesMessageries| {
+        Ok(b.messageries.into_iter().map(|m| Messagerie { nom: m.nom, domaines: m.domaines, serveurs: m.serveurs, mot_de_passe: m.mot_de_passe.map(|p| p.dit) }).collect())
+    })
+}
+
+/// La messagerie de l'adresse `adresse`, par son domaine, si sa page d'aide est deposee ; aucune sinon.
+pub fn messagerie_de(adresse: &str) -> R<Option<Messagerie>> {
+    let Some((_, domaine)) = adresse.trim().rsplit_once('@') else { return Ok(None) };
+    let domaine = domaine.to_lowercase();
+    Ok(messageries()?.iter().find(|m| m.domaines.iter().any(|d| *d == domaine)).cloned())
+}
 
 fn coffre_de(racine: &Path) -> Coffre {
     Coffre::du_poste(racine)
@@ -35,11 +169,11 @@ pub fn adresse(racine: &Path) -> R<Option<String>> {
     Ok(du_coffre.map(|a| a.trim().to_lowercase()).filter(|a| !a.is_empty()))
 }
 
-/// Peut-on ouvrir la boite sans rien demander ? Adresse ET secret ; ce qui ne se lit pas le refuse.
+/// Peut-on ouvrir la boite sans rien demander ? Adresse, secret ET serveurs ; ce qui ne se lit pas le refuse.
 pub fn disponible(racine: &Path) -> R<bool> {
     // Sans adresse, la boite n'est pas a ouvrir.
     let secret = |_| coffre_de(racine).disponible(SERVICE).map_err(|e| e.reclasser(Classe::Courriel));
-    Ok(adresse(racine)?.map(secret).transpose()?.is_some_and(|oui| oui))
+    Ok(adresse(racine)?.map(secret).transpose()?.is_some_and(|oui| oui) && serveurs(racine)?.is_some())
 }
 
 /// Le mot de passe, lu en CONSULTATION.
@@ -51,12 +185,15 @@ pub fn mot_de_passe(racine: &Path) -> R<socle::secret::Secret> {
     }
 }
 
-/// Le vrai client de la boite, adresse et mot de passe lus au coffre.
+/// Le vrai client de la boite, adresse et mot de passe lus au coffre, serveurs dans `config/courriel.json`.
 pub fn client(racine: &Path) -> R<Client> {
     let Some(adresse) = adresse(racine)? else {
         return Err(a_poser("Aucune adresse de boîte courriel n'est posée avec le mot de passe."));
     };
-    Client::nouveau(racine, &adresse, &mot_de_passe(racine)?)
+    let Some(serveurs) = serveurs(racine)? else {
+        return Err(a_poser(SERVEURS_A_DIRE));
+    };
+    Ok(Client::nouveau(racine, &adresse, &mot_de_passe(racine)?, serveurs))
 }
 
 /// Le vrai client de la boite de la compagnie.
@@ -78,6 +215,10 @@ pub struct Ouverture {
 pub fn verifier(racine: &Path) -> R<Ouverture> {
     if adresse(racine)?.is_none() {
         return Ok(Ouverture { ok: false, message: "Aucune adresse n'est posée avec le mot de passe de la boîte.".into(), conseil: Some("Poser l'adresse de la boîte avec son mot de passe, dans Configuration › Mots de passe.") });
+    }
+    // Des serveurs qui ne sont pas dits ne sont pas un refus de la boite : rien a noter, ce qui manque se dit.
+    if serveurs(racine)?.is_none() {
+        return Ok(Ouverture { ok: false, message: SERVEURS_A_DIRE.into(), conseil: Some("Les donner dans Configuration › Mots de passe, Boîte courriel.") });
     }
     use envois::courriel::{RefusDeLaBoite, SorteDeRefusDeLaBoite};
     match client(racine).map_err(RefusDeLaBoite::from).and_then(envois::courriel::verifier) {

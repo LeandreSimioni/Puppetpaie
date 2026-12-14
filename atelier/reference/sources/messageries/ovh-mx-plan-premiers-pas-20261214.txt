@@ -1,0 +1,257 @@
+  For AI agents: the complete documentation index is available at https://docs.ovhcloud.com/fr/llms.txt, the full documentation bundle is available at https://docs.ovhcloud.com/fr/llms-full.txt.
+
+Premiers pas avec l’offre MX Plan
+
+Objectif
+
+Vous venez d’acquérir une solution MX Plan. Celle-ci vous permet de bénéficier d’adresses e-mail, avec lesquelles vous pourrez envoyer et recevoir des messages depuis l’appareil de votre choix.
+
+Découvrez comment débuter avec votre offre MX Plan.
+
+  Zone : Europe / Afrique
+
+  :::warning Sur MX Plan, il n’est pas possible de passer d’une technologie e-mail à une autre (par exemple entre Roundcube, OWA et Zimbra). La technologie e-mail attribuée à votre service est figée et ne peut pas être modifiée.
+
+Prérequis
+
+  Zone : Europe / Afrique
+
+  -   Posséder une offre MX Plan liée à une offre d’hébergement web, un hébergement gratuit, ou seule.
+
+  Zones : Canada / Amérique, Asie / Pacifique
+
+  -   Posséder une offre MX Plan liée à une offre d’hébergement web, ou seule.
+
+------------------------------------------------------------------------
+
+Accès à la console OVHcloud
+
+-   Lien direct : « MX Plan »
+-   Pour accéder à vos services : « Web Cloud » > « Emails » > « MX Plan » > Sélectionnez votre service
+
+------------------------------------------------------------------------
+
+En pratique
+
+Poursuivez selon la technologie e-mail utilisée par votre service MX Plan.
+
+  Zone : Europe / Afrique
+
+  Identifier la technologie e-mail de votre offre MX Plan Pour identifier la technologie de votre service e-mail, ouvrez son onglet « Vue d’ensemble » dans la console OVHcloud : elle est indiquée à la ligne Webmail de la section Informations générales.
+
+  -   Roundcube: Le webmail historique, léger et simple d’utilisation.
+
+  -   Zimbra: Un webmail collaboratif moderne, avec agenda, contacts et tâches partagés.
+
+  -   Outlook Web App (OWA): Le webmail basé sur la technologie Microsoft Exchange.
+
+  Quelle que soit la technologie, la connexion au webmail peut nécessiter une double identification : une première fois sur la page de connexion au webmail, puis une seconde fois dans la fenêtre de connexion propre à la technologie (Roundcube, Zimbra ou OWA).
+
+  Zones : Canada / Amérique, Asie / Pacifique
+
+  Consultez votre messagerie en ligne, sans installation, via le webmail Outlook Web App (OWA).
+
+Sommaire
+
+-   Créer une adresse e-mail
+-   Utiliser vos adresses e-mail
+    -   Utiliser le Webmail
+    -   Utiliser un client de messagerie
+        -   Paramètres de réception IMAP et POP
+        -   Paramètres d’envoi SMTP
+-   Redirections et Alias
+-   Réponse automatique
+
+Créer une adresse e-mail
+
+Pour découvrir comment créer une adresse e-mail, cliquez sur l’onglet correspondant à la technologie e-mail utilisée par votre service MX Plan :
+
+Roundcube (Europe / Afrique)
+
+Pour créer une adresse e-mail, cliquez sur l’onglet « Compte email ». Son tableau liste les comptes déjà créés. Pour ajouter un nouveau compte e-mail, cliquez sur le bouton « Ajouter un compte », au-dessus du tableau. Dans le panneau Ajouter un compte qui s’affiche, renseignez les informations demandées : - Nom du compte : Indiquez la partie de l’adresse qui précède « @ » (par exemple, prénom.nom) ; le nom de domaine est déjà affiché à la suite du champ. Ce nom doit contenir entre 2 et 32 caractères, sans espace ni accent ; seuls les caractères « . », « - » et « _ » sont autorisés. - Description : Information facultative sur l’adresse e-mail, visible uniquement dans la colonne Description du tableau de l’onglet « Compte email ». - Taille du compte : Sélectionnez la taille que vous souhaitez attribuer au compte e-mail. - Mot de passe : Définissez un mot de passe ou générez-en un à l’aide de l’icône en forme de clé située à droite du champ. Le mot de passe doit contenir entre 9 et 30 caractères, sans caractère accentué. Pour des raisons de sécurité, nous vous recommandons de ne pas utiliser deux fois le même mot de passe, d’en choisir un qui n’a aucun rapport avec vos informations personnelles (évitez par exemple les mentions à vos nom, prénom et date de naissance) et de le renouveler régulièrement.
+
+Une fois les champs complétés, cliquez sur « Ajouter ». Réalisez cette étape autant de fois que nécessaire, selon le nombre de comptes à votre disposition.
+
+Zimbra et OWA (Europe / Afrique)
+
+Pour créer une adresse e-mail, cliquez sur l’onglet « Compte email ». Son tableau liste les comptes déjà créés. Pour ajouter un nouveau compte e-mail, cliquez sur le bouton « Ajouter un compte ». Dans le panneau Ajouter un compte qui s’affiche, renseignez les informations demandées : - Adresse email : Indiquez votre nouvelle adresse e-mail (par exemple, votre prénom.nom). Le nom de domaine est déjà affiché à la suite du champ. - Prénom : Renseignez un prénom. - Nom : Renseignez un nom. - Nom d’affichage : Indiquez le nom qui s’affichera en tant qu’expéditeur lorsque des e-mails seront envoyés avec cette adresse. - Taille du compte : Sélectionnez la taille que vous souhaitez attribuer au compte e-mail. - Mot de passe : Définissez un mot de passe. Le mot de passe doit contenir au minimum 10 caractères, dont 1 chiffre, 1 caractère spécial ($, !, &, …) et 1 lettre majuscule. Pour des raisons de sécurité, nous vous recommandons de ne pas utiliser deux fois le même mot de passe, d’en choisir un qui n’a aucun rapport avec vos informations personnelles (évitez par exemple les mentions à vos nom, prénom et date de naissance) et de le renouveler régulièrement.
+
+Une fois les champs complétés, cliquez sur « Ajouter ». Réalisez cette étape autant de fois que nécessaire, selon le nombre de comptes à votre disposition.
+
+Utiliser vos adresses e-mail
+
+Une fois vos adresses e-mail créées, vous pouvez commencer à les utiliser. Pour cela, vous disposez de deux possibilités : utiliser le webmail depuis un navigateur Internet ou utiliser un logiciel de messagerie.
+
+Utiliser le Webmail
+
+Accédez à la page de « Connexion au webmail  », puis renseignez l’adresse e-mail concernée ainsi que son mot de passe. Cliquez ensuite sur le bouton Connexion. Sélectionnez l’onglet correspondant à la technologie e-mail de votre offre MX Plan :
+
+Roundcube (Europe / Afrique)
+
+Vous devriez obtenir une interface ressemblante à l’image ci-dessous avec la mention « Roundcube » en haut à gauche. Pour découvrir l’interface Roundcube et son utilisation, consultez notre guide « Utiliser son adresse e-mail depuis le webmail Roundcube ».
+
+Zimbra (Europe / Afrique)
+
+Comme sur l’image ci-dessous, une fenêtre s’affiche avec la mention « Zimbra » en haut à gauche. Pour découvrir comment utiliser votre adresse e-mail depuis le webmail Zimbra, aidez-vous de notre guide « Utiliser le webmail Zimbra ».
+
+OWA
+
+Lors d’une première connexion au webmail, vous êtes invité à définir la langue de l’interface ainsi que le fuseau horaire sur lequel vous vous trouvez. Votre boîte de réception s’affiche ensuite. Pour découvrir comment utiliser votre adresse e-mail depuis le webmail OWA, aidez-vous de notre guide « Utiliser son adresse e-mail depuis le webmail Outlook Web App (OWA) ».
+
+Utiliser un client de messagerie
+
+Il est possible de configurer votre compte e-mail sur un logiciel de messagerie tel qu’Outlook, Thunderbird, Mail de Mac, etc.
+
+Retrouvez ci-dessous les liens des guides de configuration selon votre type d’appareil :
+
+Ordinateur Windows
+
+-   Outlook pour Windows.
+-   Thunderbird pour Windows.
+-   Courrier pour Windows.
+
+Ordinateur Apple Mac
+
+-   Outlook pour macOS.
+-   Mail pour macOS.
+-   Thunderbird pour macOS.
+
+iPhone ou iPad
+
+-   Mail pour iPhone et iPad.
+
+Smartphone ou tablette Android
+
+-   Gmail pour Android.
+
+Si vous désirez simplement obtenir les éléments nécessaires pour configurer votre adresse e-mail, retrouvez ci-dessous les paramètres à utiliser.
+
+Paramètres de réception IMAP et POP
+
+Pour la réception des e-mails, lors du choix du type de compte, nous vous conseillons une utilisation en IMAP. Vous pouvez cependant sélectionner POP.
+
+Sélectionnez l’onglet correspondant à votre type de configuration :
+
+Configuration IMAP
+
+  Zone : Europe / Afrique
+
+  -   Nom d’utilisateur : Renseignez l’adresse e-mail complète.
+  -   Mot de passe : Renseignez le mot de passe de l’adresse e-mail.
+  -   Serveur (entrant) : imap.mail.ovh.net ou ssl0.ovh.net.
+  -   Port : 993.
+  -   Type de sécurité : SSL/TLS.
+
+  Zones : Canada / Amérique, Asie / Pacifique
+
+  -   Nom d’utilisateur : Renseignez l’adresse e-mail complète.
+  -   Mot de passe : Renseignez le mot de passe de l’adresse e-mail.
+  -   Serveur (entrant) : imap.mail.ovh.ca.
+  -   Port : 993.
+  -   Type de sécurité : SSL/TLS.
+
+Configuration POP
+
+  Zone : Europe / Afrique
+
+  -   Nom d’utilisateur : Renseignez l’adresse e-mail complète.
+  -   Mot de passe : Renseignez le mot de passe de l’adresse e-mail.
+  -   Serveur (entrant) : pop.mail.ovh.net ou ssl0.ovh.net.
+  -   Port : 995.
+  -   Type de sécurité : SSL/TLS.
+
+  Zones : Canada / Amérique, Asie / Pacifique
+
+  -   Nom d’utilisateur : Renseignez l’adresse e-mail complète.
+  -   Mot de passe : Renseignez le mot de passe de l’adresse e-mail.
+  -   Serveur (entrant) : pop.mail.ovh.ca.
+  -   Port : 995.
+  -   Type de sécurité : SSL/TLS.
+
+Paramètres d’envoi SMTP
+
+Pour l’envoi des e-mails, retrouvez ci-dessous les paramètres SMTP à utiliser :
+
+Configuration SMTP
+
+  Zone : Europe / Afrique
+
+  -   Nom d’utilisateur : Renseignez l’adresse e-mail complète.
+  -   Mot de passe : Renseignez le mot de passe de l’adresse e-mail.
+  -   Serveur (sortant) : smtp.mail.ovh.net ou ssl0.ovh.net.
+  -   Port : 465.
+  -   Type de sécurité : SSL/TLS.
+
+  Zones : Canada / Amérique, Asie / Pacifique
+
+  -   Nom d’utilisateur : Renseignez l’adresse e-mail complète.
+  -   Mot de passe : Renseignez le mot de passe de l’adresse e-mail.
+  -   Serveur (sortant) : smtp.mail.ovh.ca.
+  -   Port : 465.
+  -   Type de sécurité : SSL/TLS.
+
+Redirections et Alias
+
+Vous souhaitez rediriger vos e-mails vers un autre destinataire, créer un alias ou encore mettre systématiquement en copie une autre adresse e-mail ?
+
+Pour ce faire, cliquez sur l’onglet correspondant à votre technologie e-mail :
+
+Roundcube (Europe / Afrique)
+
+Pour ajouter une redirection ou un alias, cliquez sur l’onglet « Redirections » de votre service MX Plan. Le tableau des redirections déjà actives s’affiche. Au-dessus de celui-ci, cliquez sur le bouton « Créer une redirection ». - De l’adresse : Renseignez l’adresse e-mail que vous souhaitez rediriger. - Vers l’adresse : Renseignez l’adresse de destination de votre redirection. Il peut s’agir de l’une de vos adresses e-mail OVHcloud, ou d’une adresse e-mail externe. - Conserver une copie locale : Cochez cette case si vous souhaitez conserver une copie de l’e-mail reçu sur l’adresse d’origine (De l’adresse). Sinon, l’e-mail est uniquement transmis à l’adresse de destination (Vers l’adresse).
+
+Une fois les champs complétés, cliquez sur « Créer ». Pour comprendre l’utilisation des redirections et alias sur votre service MX Plan, consultez notre guide complet : « Utiliser les alias et redirections e-mail ».
+
+OWA et Zimbra (Europe / Afrique)
+
+Lorsque vous êtes sur une technologie OWA ou Zimbra, vous pouvez procéder de deux manières : 1. Créer votre redirection depuis le webmail : Utilisez les règles de boîte de réception ou les filtres du webmail, qui transfèrent ou redirigent un e-mail dès sa réception. Suivez notre guide « Règles de boîte de réception depuis l’interface OWA » ou consultez notre guide « Webmail Zimbra - Créer des filtres ».
+
+2.  Créer une redirection ou un alias depuis la console OVHcloud : Pour ajouter une redirection ou un alias, cliquez sur l’onglet « Redirections ». Le tableau des redirections déjà actives s’affiche. Au-dessus de celui-ci, cliquez sur le bouton « Créer une redirection ».
+
+    -   De l’adresse : Renseignez l’adresse e-mail que vous souhaitez rediriger.
+    -   Vers l’adresse : Renseignez l’adresse de destination de votre redirection. Il peut s’agir de l’une de vos adresses e-mail OVHcloud, ou d’une adresse e-mail externe.
+    -   Conserver une copie locale : Cochez cette case si vous souhaitez conserver une copie de l’e-mail reçu sur l’adresse d’origine (De l’adresse). Sinon, l’e-mail est uniquement transmis à l’adresse de destination (Vers l’adresse).
+
+    Une fois les champs complétés, cliquez sur « Créer ». Pour comprendre l’utilisation des redirections et alias sur votre service MX Plan, consultez notre guide complet : « Utiliser les alias et redirections e-mail ».
+
+Réponse automatique
+
+Lorsque vous devez vous absenter, il est important de pouvoir mettre en place une réponse automatique pour indiquer que vous ne pouvez pas consulter ou traiter vos e-mails.
+
+Sélectionnez l’onglet correspondant à la technologie e-mail de votre offre MX Plan :
+
+Roundcube (Europe / Afrique)
+
+Pour ajouter une réponse automatique à l’une de vos adresses e-mail, cliquez sur l’onglet « Répondeurs » de votre service MX Plan. Le tableau des répondeurs déjà créés s’affiche. Au-dessus de celui-ci, cliquez sur le bouton « Ajouter un répondeur ». Pour plus de détails sur la configuration d’un répondeur dans la console OVHcloud, consultez notre guide « MX Plan - Créer une réponse automatique sur une adresse e-mail ».
+
+Zimbra (Europe / Afrique)
+
+Configurez la réponse automatique directement dans le webmail, en vous connectant à l’adresse e-mail. Pour plus de détails, consultez notre guide « Webmail Zimbra - Configurer une réponse automatique ».
+
+OWA
+
+Configurez la réponse automatique directement dans le webmail, en vous connectant à l’adresse e-mail. Pour plus de détails, consultez la partie « Ajouter la réponse automatique » de notre guide « Utiliser son adresse e-mail depuis le webmail Outlook Web App (OWA) ».
+
+Aller plus loin
+
+  Zone : Europe / Afrique
+
+  Utiliser le webmail Roundcube
+
+  Zone : Europe / Afrique
+
+  Utiliser le webmail Zimbra
+
+Utiliser le webmail Outlook Web App (OWA)
+
+Utiliser les alias et redirections e-mail
+
+  Zone : Europe / Afrique
+
+  MX Plan - Créer une réponse automatique sur une adresse e-mail
+
+Pour des prestations spécialisées (référencement, développement, etc.), contactez les partenaires OVHcloud.
+
+Si vous souhaitez bénéficier d’une assistance à l’usage et à la configuration de vos solutions OVHcloud, nous vous proposons de consulter nos différentes offres de support.
+
+Échangez avec notre communauté d’utilisateurs.

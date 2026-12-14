@@ -1,0 +1,171 @@
+-   Aller au contenu principal
+-   Aller à la navigation
+-   Aller au pied de page
+
+Que souhaitez-vous faire ?
+
+Revenir à l'accueil de l'Aide Retourner sur laposte.net
+
+Fermer
+
+Aide en ligne
+
+Bienvenue sur l'aide de laposte.net
+
+Assistance : Postmaster
+
+-    Je suis
+    utilisateur laposte.net
+-    Je suis
+    expéditeur d'emails vers laposte.net (Postmaster)
+
+Rechercher dans l'aide Rechercher
+
+Fermer
+
+Voir tous les résultats
+
+Veuillez renseigner un ou plusieurs mots clés.
+
+Catégories
+
+-   []Configuration et authentification
+-   []Réputation des expéditeurs
+-   []Délivrabilité et erreurs
+-   []Support et signalements
+
+FAQs les plus populaires
+
+-   Mails rejetés pour absence de signature DKIM valide
+-   Quelles sont les spécifications techniques à respecter pour émettre des emails vers laposte.net ?
+-   Comment paramétrer laposte.net sur mon logiciel de messagerie suite à l'arrêt des protocoles en clair (non cryptés)
+-   Ajouter le logo de votre marque aux e-mails que vous envoyez
+-   Eléments de réputation de l'émetteur
+
+Afficher les catégories
+
+-   []Configuration et authentification
+-   []Réputation des expéditeurs
+-   []Délivrabilité et erreurs
+-   []Support et signalements
+
+Comment paramétrer laposte.net sur mon logiciel de messagerie suite à l'arrêt des protocoles en clair (non cryptés)
+
+Si depuis le 4 juillet vous rencontrez des difficultés pour envoyer et recevoir vos mails depuis un logiciel de messagerie que vous avez paramétré, c’est certainement parce que la solution par laquelle vous passez n'utilise pas de protocoles sécurisés.
+
+En effet, la messagerie laposte.net a désactivé le 4 juillet 2023 toute communication en clair donc non cryptée vers des logiciels de messagerie externes non sécurisés.
+
+Si vous recevez un message d'erreur de type "…invalid command", nous vous recommandons de mettre à jour la configuration de votre solution ou, dans le cas d'un usage professionnel de la messagerie, de vous rapprocher de votre éditeur de logiciel (ex : logiciels de télétransmission…) pour qu’il modifie son paramétrage et passe par les protocoles sécurisés.
+
+L’usage des protocoles POP, IMAP et SMTP reste possible à condition qu'un protocole de sécurité soit actif : TLS 1.2 au minimum ou SSL
+
+Pour paramétrer vos clients de messagerie avec les protocoles sécurisés POPS ou IMAPS (pour la réception de courrier) et SMTPS (pour l'envoi de courrier), voici les étapes générales à suivre.
+
+Veuillez noter que les étapes précises peuvent varier légèrement en fonction du client de messagerie que vous utilisez.
+
+Les exemples suivants se basent sur des clients de messagerie courants tels que Microsoft Outlook et Mozilla Thunderbird :
+
+IMAPS (pour la réception de courrier) :
+
+1.  Ouvrez votre client de messagerie et accédez aux paramètres de compte ou à la section de configuration.
+
+2.  Ajoutez un nouveau compte de messagerie ou modifiez les paramètres du compte existant, selon le cas.
+
+3.  Lorsqu'on vous demande de choisir le type de protocole, sélectionnez IMAP.
+
+4.  Entrez les informations demandées, telles que votre nom, votre adresse e-mail et votre mot de passe.
+
+5.  Configurez les paramètres du serveur de messagerie entrant (IMAP) comme suit :
+    - Serveur : imap.laposte.net
+    - Port : 993
+    - Type de sécurité (obligatoire) : SSL/TLS (ou SSL ou TLS)
+
+6.  Configurez les paramètres du serveur de messagerie sortant (SMTP) comme suit :
+    - Serveur : smtp.laposte.net
+    - Port : 587
+    - Type de sécurité (obligatoire) : SSL/TLS (ou SSL ou TLS)
+
+Terminez la configuration en suivant les étapes supplémentaires.
+
+POPS (pour la réception de courrier) :
+
+1.  Ouvrez votre client de messagerie et accédez aux paramètres de compte ou à la section de configuration.
+
+2.  Ajoutez un nouveau compte de messagerie ou modifiez les paramètres du compte existant, selon le cas.
+
+3.  Lorsqu'on vous demande de choisir le type de protocole, sélectionnez POP.
+
+4.  Entrez les informations demandées, telles que votre nom, votre adresse e-mail et votre mot de passe.
+
+5.  Configurez les paramètres du serveur de messagerie entrant (POP) comme suit :
+    - Serveur : pop.laposte.net
+    - Port : 995
+    - Type de sécurité (obligatoire) : SSL/TLS (ou SSL ou TLS)
+
+6.  Configurez les paramètres du serveur de messagerie sortant (SMTP) comme suit :
+    - Serveur : smtp.laposte.net
+    - Port : 587
+    - Type de sécurité (obligatoire) : SSL/TLS (ou SSL ou TLS)
+
+Terminez la configuration en suivant les étapes supplémentaires.
+
+A noter :
+
+Si votre logiciel de messagerie l’exige (ex : Outlook…), activez la case à cocher : Exiger l’authentification par mot de passe sécurisé (SPA) lors de la connexion pour vous connecter en utilisant l’authentification par mot de passe sécurisé.
+
+SMTPS (pour l'envoi de courrier) :
+
+1.  Accédez aux paramètres de compte ou à la section de configuration de votre client de messagerie.
+
+2.  Sélectionnez le compte de messagerie que vous souhaitez configurer pour l'envoi sécurisé.
+
+3.  Recherchez les paramètres du serveur sortant (SMTP) et modifiez-les selon les indications suivantes :
+    - Serveur : smtp.laposte.net
+    - Port : 587
+    - Type de sécurité : SSL/TLS (ou SSL ou TLS)
+
+4.  Enregistrez les modifications et fermez les paramètres du compte.
+
+Une fois que vous avez configuré vos clients de messagerie avec les protocoles sécurisés IMAPS et SMTPS, les communications entre votre logiciel et le serveur de messagerie seront chiffrées, offrant une meilleure sécurité pour la réception et l'envoi de vos e-mails.
+
+Votre adresse de messagerie reste bien sûr accessible par le biais des canaux officiels de laposte.net : son site internet dédié ou son application mobile disponible sous IOS et sous Androïd.
+
+[]
+
+0%
+
+[]
+
+0%
+
+[]
+
+Ce contenu répond-il à votre question ?
+
+Oui
+
+Non
+
+Avez-vous une suggestion ? (facultatif)
+
+500 caractères restants
+
+Envoyer mon évaluation
+
+Merci pour votre retour !
+
+1.  Accueil
+2.  Configuration et authentification
+3.  Comment paramétrer laposte.net sur mon logiciel de messagerie suite à l'arrêt des protocoles en clair (non cryptés)
+
+-   Professionnels
+-   Entreprises et Collectivités
+-   La Poste Groupe
+-   La Poste recrute
+
+-   Aide en ligne
+-   Plan du site
+-   Accessibilité : partiellement conforme
+-   Conditions contractuelles
+-   Mentions légales
+-   Données personnelles et cookies

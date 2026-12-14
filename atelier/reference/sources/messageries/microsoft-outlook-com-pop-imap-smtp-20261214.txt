@@ -1,0 +1,173 @@
+Passer directement au contenu principal [Microsoft] Assistance Microsoft 365 Office Microsoft 365 Outlook Microsoft Teams OneDrive Microsoft Copilot OneNote Windows plus... Surface Accessoires PC Xbox Jeux sur PC HoloLens Surface Hub Garanties matérielles Compte et facturation Forums de la communauté Administrateurs Microsoft 365 Développeur Éducation Signaler une fraude au Support Sécurité du produit Acheter Microsoft 365
+
+Se connecter avec Microsoft
+
+S'identifier ou créer un compte.
+
+Bonjour,
+
+Sélectionnez un autre compte.
+
+Vous avez plusieurs comptes
+
+Choisissez le compte avec lequel vous voulez vous connecter.
+
+Paramètres POP, IMAP et SMTP pour Outlook.com
+
+S’applique à
+
+Outlook pour Microsoft 365 Outlook pour Microsoft 365 pour Mac Outlook 2024 Outlook 2024 pour Mac Outlook 2021 Outlook 2021 pour Mac Outlook 2019 Outlook 2016 Outlook Web App pour Office 365 Outlook Web App pour Office 365 Petite Entreprise Outlook sur le web Outlook.com Outlook Web App pour Office 365 géré par 21Vianet Outlook Web App Light Microsoft Office Mon abonnement Office pour iPhone Nouveau Outlook pour Windows Outlook pour Android Courrier Outlook pour Windows 10 Outlook sur le web pour Exchange Server 2016 Outlook sur le web pour Exchange Server 2019 Outlook Web App
+
+[]
+
+Obtenir de l’aide sur Copilot
+
+Comment activer l'accès POP ou IMAP dans Outlook.com ? Comment gérer plusieurs comptes de messagerie dans Outlook ? Obtenez les paramètres Outlook.com pour mon application de messagerie
+
+Si vous essayez d’ajouter votre compte Outlook.com à Outlook ou à une autre application de messagerie, vous aurez peut-être besoin des paramètres POP, IMAP ou SMTP. Vous pouvez les trouver ci-dessous ou en les affichant dans les paramètres de votre Outlook.com.
+
+Outlook et Outlook.com peuvent détecter automatiquement les paramètres de boîte aux lettres de votre compte, mais pour d’autres comptes non-Microsoft, vous devrez peut-être contacter votre fournisseur de courrier pour connaître ses paramètres.
+
+Paramètres POP, IMAP et SMTP pour Outlook.com
+
+Pour ajouter votre compte Outlook.com à un autre programme de messagerie qui prend en charge le protocole POP ou IMAP, voici les paramètres de serveur manuels dont vous avez besoin.
+
+Remarque
+
+-   L’accès POP & IMAP est désactivé par défaut. Consultez la section ci-dessous pour savoir comment activer l’accès POP ou IMAP dans Outlook.com.
+-   Outlook.com nécessite l’utilisation de Modern Auth / OAuth2.
+-   Les serveurs entrant et sortant sont identiques.
+
+  --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+  Nom d’utilisateur                   Votre adresse de messagerie
+  ----------------------------------- --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+  Mot de passe                        Mot de passe de votre compte Microsoft.
+                                      Si votre mot de passe n’est pas reconnu ou si vous souhaitez ajouter votre compte Outlook.com à un appareil intelligent comme une caméra de sécurité domestique, vous aurez peut-être besoin d’un mot de passe d’application. Découvrez comment ajouter votre compte Outlook.com à une autre application de messagerie ou à un autre smartphone.
+
+  [transparent170x1px.png]            
+
+  Serveur IMAP                        outlook.office365.com
+
+  Port IMAP                           993
+
+  Chiffrement IMAP                    SSL/TLS
+
+  Méthode d’authentification          Authentification OAuth2/Modern
+
+  [transparent170x1px.png]            
+
+  Nom du serveur POP                  outlook.office365.com
+
+  Port POP                            995
+
+  Chiffrement POP                     SSL/TLS
+
+  Méthode d’authentification          Authentification OAuth2/Modern
+
+  Nom du serveur SMTP                 smtp-mail.outlook.com
+
+  Port SMTP                           587
+
+  Chiffrement SMTP                    STARTTLS
+
+  Méthode d’authentification          Authentification OAuth2/Modern
+  --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+Activer l’accès POP ou IMAP dans Outlook.com
+
+Si vous souhaitez utiliser POP ou IMAP pour accéder à votre courrier dans Outlook.com, vous devez d’abord activer l’accès.
+
+1.  Sélectionnez Paramètres[La capture d’écran montre la roue dentée Paramètres.]>Courrier>Transfert et IMAP.
+2.  Sous POP et IMAP, basculez le curseur pour Laisser les appareils et les applications utiliser POP ou Laisser les appareils et applications utiliser IMAP sur ACTIVÉ en fonction du compte que vous activez.
+3.  Sélectionnez Enregistrer.
+
+Outlook.comErreurs de connexion IMAP
+
+Il se peut qu’une erreur de connexion s’affiche si votre compte Outlook.com est configuré en tant que compte IMAP dans plusieurs clients de courrier. Nous travaillons sur un correctif et mettrons à jour cet article lorsque nous aurons plus d’informations. Pour le moment, essayer la solution de contournement suivante :
+
+1.  Accédez à account.live.com/activity et connectez-vous à l’aide de l’adresse e-mail et du mot de passe du compte concerné.
+2.  Sous Activité récente, recherchez l’événement Type de session correspondant à l’heure la plus proche de l’affichage du message d’erreur de connexion, puis cliquez dessus.
+3.  Cliquez sur C’était moi pour indiquer au système que vous autorisez la connexion IMAP.
+4.  Essayez de vous connecter au compte à partir de votre client IMAP.
+    Pour plus d’informations sur l’utilisation de la page Activité récente, consultez la page Qu’est-ce que la page Activité récente ?
+
+Si vous utilisez Outlook.com pour accéder à un compte qui utilise un domaine autre que @live.com, @hotmail.comou @outlook.com, vous ne pourrez peut-être pas synchroniser vos comptes à l’aide de IMAP. Pour résoudre ce problème, supprimer le compte IMAP dans Outlook.com et le reconfigurer comme connexion POP. Pour obtenir des instructions sur la reconfiguration de votre compte pour utiliser POP, contacter votre fournisseur de compte de messagerie.
+
+Articles connexes
+
+Ajouter vos autres comptes de messagerie à Outlook.com
+
+Ajouter un compte de messagerie dans Outlook
+
+Que sont les protocoles POP et IMAP ?
+
+Vous avez encore besoin d’aide ?
+
+  -----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+  []                                  Pour obtenir de l’aide dans Outlook.com, appuyez ou cliquez ici ou sélectionnez Aide dans la barre de menus et saisissez votre requête. Si l'auto-assistance ne résout pas votre problème, faites défiler la page jusqu'à la rubrique Avez-vous toujours besoin d'aide ? et sélectionnez Oui.
+                                      Si les étapes ci-dessus ne fonctionnent pas ou si vous ne pouvez pas vous connecter, appuyez ou cliquez ici.
+  ----------------------------------- -----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+  []                                  Pour obtenir de l’aide concernant votre compte Microsoft et vos abonnements, consultez l’aide sur le compte & la facturation.
+
+  [Icône d’application Aide]          Pour obtenir de l’aide et résoudre d’autres produits et services Microsoft, entrez votre problème ici.
+
+  [Communauté de People]              Publiez des questions, suivez des discussions et partagez vos connaissances dans la communauté Outlook.com.
+  -----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+Ces informations vous ont-elles été utiles ?
+
+Oui
+
+Non
+
+Merci. Avez-vous d’autres commentaires à partager avec Microsoft ? Pouvez-vous nous aider à nous améliorer ? (Envoyez des commentaires à Microsoft pour que nous puissions vous aider.)
+
+Dans quelle mesure êtes-vous satisfait(e) de la qualité de la langue ?
+
+Qu’est-ce qui a affecté votre expérience ?
+
+J’ai résolu mon problème
+
+Effacer les instructions
+
+Les instructions sont faciles à suivre
+
+Aucun terme n’est difficile à comprendre
+
+Les images sont utiles
+
+Qualité de la traduction
+
+Les images ne correspondent pas à mon écran
+
+Les instructions sont incorrectes
+
+Les instructions sont trop techniques
+
+Les informations sont insuffisantes
+
+Il n’y a pas assez d’images
+
+Qualité de la traduction
+
+Avez-vous d’autres commentaires ? (Facultatif)
+
+Envoyer les commentaires
+
+En cliquant sur Envoyer, vos commentaires seront utilisés pour améliorer les produits et services de Microsoft. Votre administrateur informatique sera en mesure de collecter ces données. Déclaration de confidentialité.
+
+Nous vous remercions de vos commentaires.
+
+×
+
+Surface Laptop Ultra Surface Pro Surface Laptop Découvrir Copilot Microsoft 365 Découvrir les produits Microsoft Applications Windows 11 Profil du compte Centre de téléchargement Support du Microsoft Store Retours Suivi des commandes Recycler Garanties Microsoft Éducation Appareils pour l’enseignement Microsoft Teams pour l’éducation Microsoft 365 Éducation Office Éducation Formation et développement des enseignants Offres pour étudiants et parents Azure pour les étudiants
+
+Microsoft AI Sécurité Microsoft Azure Dynamics 365 Microsoft 365 Microsoft Copilot Microsoft Teams TPE & PME Développeur Microsoft Microsoft Learn Prise en charge des applications du marketplace d’IA Microsoft Tech Community Microsoft Marketplace Microsoft Power Platform Entreprises de logiciels Visual Studio Emploi Actualités de la société Confidentialité chez Microsoft Investisseurs
+
+Français (France)
+
+[] Vos choix de confidentialité
+
+[] Vos choix de confidentialité
+
+Confidentialité de l’intégrité des consommateurs Contacter Microsoft Gérer ou annuler l’abonnement Mentions légales et Informations consommateurs Confidentialité Gérer les cookies Conditions d'utilisation Conditions générales de vente Marques À propos de nos annonces EU Compliance DoCs Accessibilité

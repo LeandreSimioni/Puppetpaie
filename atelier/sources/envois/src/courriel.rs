@@ -1,6 +1,6 @@
-//! La boite courriel par IMAP et SMTP, avec un mot de passe d'application : la boite s'ouvre par un MOT DE PASSE
-//! D'APPLICATION que chaque compagnie fabrique dans son compte Google (aucune permission Google, aucun audit). Le compte
-//! Google autorise ne sert qu'au Drive.
+//! La boite courriel par IMAP et SMTP, chez n'importe quelle messagerie : la boite s'ouvre par son adresse et son mot de
+//! passe (celui que la messagerie demande pour un logiciel de messagerie, souvent un mot de passe d'application). Le
+//! compte Google autorise ne sert qu'au Drive.
 //!
 //! CE QUE CE MODULE OFFRE : le trait `Courriel` (`compte`, `envoyer(mime) -> identifiant`, `rechercher`,
 //! `message_brut`, `fermer`), avec DEUX realisations : `Client`, le vrai (IMAP et SMTP ecrits ici sur un flux
@@ -11,9 +11,9 @@
 //! LE SECRET : `Client::nouveau` recoit l'adresse et le mot de passe de la boite ; ce module n'ouvre jamais le coffre
 //! (regle 3). Les espaces du mot de passe d'application (quatre groupes de quatre lettres) sont retires.
 //!
-//! LES SERVEURS : Gmail par defaut (`imap.gmail.com:993`, `smtp.gmail.com:465`, TLS implicite) ; une autre messagerie
-//! se dit dans `config/courriel.json` (`{"imap": ..., "smtp": ..., "port_smtp": 465}`). Le port SMTP 587 declenche
-//! STARTTLS ; tout autre port, TLS implicite.
+//! LES SERVEURS : `Client::nouveau` les recoit (`Serveurs`), comme le mot de passe : ce module ne lit pas ou la
+//! compagnie les a dits (`compagnie::boite::serveurs`). Le port SMTP 587 declenche STARTTLS ; tout autre port, TLS
+//! implicite.
 //!
 //! LE CERTIFICAT, ET L'ANTIVIRUS : verification normale contre les racines du SYSTEME (le verificateur de la
 //! plate-forme, comme `transport.rs`), de sorte que la racine d'un antivirus (Avast « Web/Mail Shield », qui
@@ -45,7 +45,6 @@ use imap_proto::{AttributeValue, MailboxDatum, Response, Status};
 use droit::contexte::Contexte;
 use socle::echec::{Classe, Echec, R};
 
-pub const FICHIER_SERVEURS: &str = "courriel.json";
 /// L'attente, par connexion.
 pub const DELAI: Duration = Duration::from_secs(60);
 pub const DOSSIER_RECEPTION: &str = "INBOX";
@@ -76,60 +75,18 @@ pub trait Courriel {
     }
 }
 
-// ---------------------------------------------------------------------------------------------------- le disque
+// ------------------------------------------------------------------------------------------------- les serveurs
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+/// LES SERVEURS D'UNE BOITE COURRIEL : celui qui lit (IMAP) et celui qui envoie (SMTP), chacun son port. C'est leur seule
+/// forme ecrite : celle de `config/courriel.json` d'une compagnie (`compagnie::boite`) et celle d'une messagerie que
+/// `messageries-base.json` livre.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
 pub struct Serveurs {
     pub imap: String,
     pub port_imap: u16,
     pub smtp: String,
     pub port_smtp: u16,
-}
-
-impl Serveurs {
-    pub fn gmail() -> Serveurs {
-        Serveurs { imap: "imap.gmail.com".into(), port_imap: 993, smtp: "smtp.gmail.com".into(), port_smtp: 465 }
-    }
-}
-
-/// LES SERVEURS QUE LA COMPAGNIE DIT (`config/courriel.json`) : chacun est facultatif, ce qu'il ne dit pas reste celui
-/// de Gmail.
-#[derive(serde::Deserialize)]
-#[serde(deny_unknown_fields)]
-struct ServeursDits {
-    imap: Option<String>,
-    port_imap: Option<u16>,
-    smtp: Option<String>,
-    port_smtp: Option<u16>,
-    #[serde(rename = "quoi")]
-    _quoi: Option<String>,
-    #[serde(rename = "note")]
-    _note: Option<String>,
-    #[serde(rename = "source")]
-    _source: Option<String>,
-}
-
-/// Gmail par defaut ; `config/courriel.json` change les cles `imap`, `port_imap`, `smtp`, `port_smtp`.
-pub fn serveurs(racine: &Path) -> R<Serveurs> {
-    let p = racine.join(socle::fichiers::CONFIG).join(FICHIER_SERVEURS);
-    let mut s = Serveurs::gmail();
-    if !p.exists() {
-        return Ok(s);
-    }
-    let dits: ServeursDits = socle::forme::lire_fichier(&p, "Les serveurs de la messagerie de la compagnie ne se lisent pas.").map_err(|e| e.reclasser(Classe::Courriel))?;
-    if let Some(h) = dits.imap {
-        s.imap = h;
-    }
-    if let Some(h) = dits.smtp {
-        s.smtp = h;
-    }
-    if let Some(port) = dits.port_imap {
-        s.port_imap = port;
-    }
-    if let Some(port) = dits.port_smtp {
-        s.port_smtp = port;
-    }
-    Ok(s)
 }
 
 /// CE QUE LA BOITE A REPONDU, OU CE QUE LE SYSTEME OU UNE BIBLIOTHEQUE DIT D'ELLE, dit a l'administrateur : `phrase`, en
@@ -189,7 +146,7 @@ fn refus_a_l_identification(texte: &str) -> RefusDeLaBoite {
     if texte.contains("AUTHENTICATIONFAILED") || texte.contains("Username and Password not accepted") {
         return mot_de_passe_refuse(texte);
     }
-    dite("La boîte courriel a refusé la connexion : vérifier l'adresse et le mot de passe d'application (Configuration › Mots de passe) ; nouvel essai plus tard.", texte).into()
+    dite("La boîte courriel a refusé la connexion : vérifier l'adresse, les serveurs et le mot de passe (Configuration › Mots de passe) ; nouvel essai plus tard.", texte).into()
 }
 
 /// LE REFUS DU SERVEUR LA BOITE DEJA OUVERTE (`texte`, tel qu'il l'a ecrit) : l'identification a passe, rien ne
@@ -199,12 +156,15 @@ fn refus_apres_connexion(texte: &str) -> RefusDeLaBoite {
     dite("La boîte courriel a refusé une demande du logiciel, la connexion ouverte : nouvel essai plus tard.", texte).into()
 }
 
-/// La boite refuse le mot de passe (`detail` : ce que le serveur a ecrit).
+/// LA BOITE REFUSE LE MOT DE PASSE (`detail` : ce que le serveur a ecrit). La phrase vaut pour toute messagerie : Gmail,
+/// iCloud et Yahoo Mail disent chacune qu'un logiciel de messagerie s'y connecte par un mot de passe d'application
+/// (`atelier/reference/sources/messageries/LISEZ-MOI.md`) ; ce que la messagerie de la boite en dit, quand sa page est
+/// deposee, la case du mot de passe le dit (`compagnie::boite::Messagerie`).
 #[track_caller]
 fn mot_de_passe_refuse(detail: impl std::fmt::Display) -> RefusDeLaBoite {
     RefusDeLaBoite {
         echec: dite(
-            "La boîte refuse le mot de passe : pour Gmail, il faut un mot de passe d'application (validation en deux étapes activée, puis Compte Google › Sécurité › Mots de passe des applications), pas celui du compte.",
+            "La boîte refuse le mot de passe : beaucoup de messageries demandent un mot de passe d'application, créé dans le compte de la messagerie, et non celui du compte. Le poser dans Configuration › Mots de passe.",
             detail,
         ),
         sorte: SorteDeRefusDeLaBoite::MotDePasseRefuse,
@@ -878,15 +838,9 @@ pub struct Client {
 
 impl Client {
     /// `compte` : l'adresse de la boite ; `mot_de_passe` : celui que l'appelant a lu au coffre (les espaces d'un mot de
-    /// passe d'application se retirent ici). Les serveurs se lisent dans `config/courriel.json` de `racine`.
-    pub fn nouveau(racine: &Path, compte: &str, mot_de_passe: &socle::secret::Secret) -> R<Client> {
-        Ok(Client {
-            racine: racine.to_path_buf(),
-            compte: compte.trim().to_lowercase(),
-            mot_de_passe: mot_de_passe.transforme(|m| m.replace(' ', "")),
-            serveurs: serveurs(racine)?,
-            imap: None,
-        })
+    /// passe d'application se retirent ici) ; `serveurs` : ceux que la compagnie a dits.
+    pub fn nouveau(racine: &Path, compte: &str, mot_de_passe: &socle::secret::Secret, serveurs: Serveurs) -> Client {
+        Client { racine: racine.to_path_buf(), compte: compte.trim().to_lowercase(), mot_de_passe: mot_de_passe.transforme(|m| m.replace(' ', "")), serveurs, imap: None }
     }
 
     fn boite(&mut self) -> Result<&mut Imap<Box<dyn Flux>>, RefusDeLaBoite> {
