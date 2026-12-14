@@ -58,7 +58,8 @@ pub struct Demande {
     pub coordonnees: bool,
     pub ecrire: bool,
     pub logiciel: Option<LogicielComptable>,
-    pub analytique: Option<bool>,
+    /// Les ecritures par spectacle : la case cochee, oui ; pas cochee, non.
+    pub analytique: bool,
     /// Ce qui est parti, que le moteur lit (`envois::journal::departs`) : le prelevement d'une paie declaree se lit dans la
     /// paie que la DSN a declaree (`prelevement::des_paies`).
     pub departs: engagement::departs::Departs,
@@ -1021,7 +1022,7 @@ pub fn livre_des_etats(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, p: &P
         coordonnees: false,
         ecrire: false,
         logiciel: None,
-        analytique: None,
+        analytique: false,
     };
     livre_lu(ctx, compagnie, &d)
 }

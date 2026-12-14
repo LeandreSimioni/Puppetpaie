@@ -57,7 +57,8 @@ pub(crate) fn compagnie_nommee(o: &Options) -> bool {
 /// LA COMPAGNIE `racine` S'OUVRE-T-ELLE ? Comme la fenetre a l'ouverture (`moteur::interface`, `prendre`) : une compagnie
 /// bridee ou fictive, ou sans mot de passe du logiciel pose, s'ouvre telle quelle ; un coffre deja ouvert (la seance, l'ancienne
 /// cle du poste) aussi ; sinon le moteur demande le mot de passe a un humain, une fois, et la seance (12 h) garde la
-/// compagnie ouverte pour les routes suivantes. Refuse, rien ne se sert.
+/// compagnie ouverte pour les routes suivantes. Refuse, rien ne se sert (sauf la route du controle d'une mise a jour,
+/// `se_sert_sans_ouvrir`, qui ne passe pas par ici).
 fn ouvrir_la_compagnie(racine: &std::path::Path) -> R<()> {
     if compagnie::bridage::est_bride() || compagnie::installation::est_fictive(racine)? {
         return Ok(());
@@ -70,6 +71,14 @@ fn ouvrir_la_compagnie(racine: &std::path::Path) -> R<()> {
         compagnie::demande::Verdict::Accepte => Ok(()),
         compagnie::demande::Verdict::Refuse(e) => Err(e),
     }
+}
+
+/// LA ROUTE DU CONTROLE DE LA MISE A JOUR (`compagnie::maj::controler`) : avant d'installer une version, le programme
+/// installe lance le neuf sur chaque compagnie, sans fenetre ni console, et lui demande `configuration` ; ce contrat est
+/// celui des installations posees et ne change plus. Personne n'y tape le mot de passe du logiciel : elle se sert sans
+/// ouvrir la compagnie. Elle ne lit aucun secret : le mot de passe ferme le coffre, pas les fiches.
+fn se_sert_sans_ouvrir(entree: &str) -> bool {
+    matches!(crate::demande_d_un_programme(entree), Ok(d) if d.route == Route::Configuration)
 }
 
 /// La compagnie de la route, au jour de la route. UNE REPRISE DU DRIVE PAS FINIE N'EST PAS ENCORE UNE COMPAGNIE
@@ -161,7 +170,8 @@ pub fn commande(quoi: &str, args: &[Argument]) -> Option<std::process::ExitCode>
 
 /// LA DEMANDE `entree` D'UN PROGRAMME (`moteur route`, le serveur d'outils `mcp`), SERVIE : par la fenetre ouverte sur
 /// cette compagnie (`par_la_fenetre`), sinon ici, la compagnie ouverte par son mot de passe comme dans la fenetre
-/// (`interface::prendre`) : une seule fois, puis la seance la garde ouverte ; un acte reel le redemande toujours. Rend la
+/// (`interface::prendre`) : une seule fois, puis la seance la garde ouverte ; un acte reel le redemande toujours. Seule
+/// `configuration`, la route du controle d'une mise a jour, se sert sans l'ouvrir (`se_sert_sans_ouvrir`). Rend la
 /// route lue, sa reponse et les compteurs de son geste, lus avant toute autre route du processus.
 pub(crate) fn servir_l_entree(o: &Options, entree: &str) -> (Option<Route>, Reponse, socle::compteurs::Compteurs) {
     crate::journal_des_gestes::par_la_ligne_de_commande(|| servir_l_entree_ici(o, entree))
@@ -171,7 +181,7 @@ fn servir_l_entree_ici(o: &Options, entree: &str) -> (Option<Route>, Reponse, so
     let (nom, reponse, ici) = match par_la_fenetre(o, entree) {
         Err(e) => (None, Reponse::refusee(Refus::de(None, e)), false),
         Ok(Some((nom, reponse))) => (nom, reponse, false),
-        Ok(None) => match if compagnie_nommee(o) { ouvrir_la_compagnie(&racine_de(o)) } else { Ok(()) } {
+        Ok(None) => match if compagnie_nommee(o) && !se_sert_sans_ouvrir(entree) { ouvrir_la_compagnie(&racine_de(o)) } else { Ok(()) } {
             Err(e) => (None, Reponse::refusee(Refus::de(None, e)), true),
             Ok(()) => {
                 let (nom, reponse) = crate::commande_et_route(o, entree);

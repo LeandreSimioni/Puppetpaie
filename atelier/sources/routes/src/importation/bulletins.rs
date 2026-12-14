@@ -37,7 +37,7 @@
 //! LES NOMS DE FICHIER NE PORTENT RIEN DE PERSONNEL. Ce que l'import ecrit nomme chaque fichier par sa COPIE dans
 //! `historique/bulletins/` : `<16 premiers caracteres de l'empreinte SHA-256>.<pdf|dsn|txt>` (`nom_copie`) -- le
 //! `fichier` d'une paie ou d'un contrat, le `bulletin.fichier`, le `contrat` d'une paie sans numero de bulletin. Le
-//! meme nom dans l'apercu (lu dans `import/`) et dans l'import (relu dans la copie) : un import se rejoue, un apercu
+//! meme nom dans l'apercu et dans l'import (l'apercu des seules copies, `lire_pour_l_import`) : un import se rejoue, un apercu
 //! d'apres l'import ne voit rien de neuf. Le compte rendu (`tri`) garde le chemin d'origine, pour l'ecran, et dit la
 //! `copie` de chaque fichier repris.
 //!
@@ -101,6 +101,7 @@ pub(crate) struct Compte {
 
 
 /// Le compte rendu d'une page de PDF.
+#[derive(Clone)]
 struct PageCr {
     page: usize,
     sort: Sort,
@@ -109,6 +110,7 @@ struct PageCr {
 }
 
 /// Un bulletin lu qui peut etre repris.
+#[derive(Clone)]
 struct Lu {
     /// Le rang du fichier dans le tri.
     fichier: usize,
@@ -146,7 +148,7 @@ pub(crate) fn apercu_dossier(ctx: &Contexte) -> R<(Importation, BTreeMap<droit::
     // Ce que l'import ferait des matricules (`importation::matricules`), face a ce qui est parti d'ici (le journal, lu
     // une fois) : chaque ligne, et les fiches neuves dont le matricule ne se poserait pas.
     let departs = envois::journal::lu(&ctx.racine)?.departs;
-    let (mut ap, matricules, a_dire) = lire_dossier(ctx, dossier, &HashMap::new(), None, |lu| {
+    let (mut ap, matricules, a_dire) = lire_dossier(ctx, dossier, |lu| {
         let m = crate::importation::matricules::prevoir(ctx, &lu.ap, &departs)?;
         Ok((lu.ap, m, lu.a_dire))
     })?;
@@ -159,22 +161,43 @@ pub(crate) fn apercu_dossier(ctx: &Contexte) -> R<(Importation, BTreeMap<droit::
     Ok((r, a_dire))
 }
 
-/// Lit le dossier, et passe ce qui a ete lu a `suite` AVANT d'effacer le dossier de travail (les zip ouverts) : la
-/// copie de l'import et le texte des pages refusees s'y lisent encore. `deposes` : le nom que la personne a donne a un
-/// fichier du dossier, par son chemin dans le dossier, quand le dossier lu est fait de copies (`import::ecrite`) ; tout
-/// ce que l'import dit d'un fichier (« lu dans… », le compte rendu) le nomme ainsi. `choisie` : l'entreprise des pieces
-/// que la compagnie a dite (`importer`), la reference quand ni la fiche ni les pieces n'en donnent une ; `suite` la
-/// controle (`import::la_compagnie_dite`) avant d'ecrire.
-pub(crate) fn lire_dossier<T>(
+/// Lit le dossier, et passe ce qui a ete lu a `suite` AVANT d'effacer le dossier de travail (les zip ouverts) : le
+/// texte des pages refusees s'y lit encore.
+fn lire_dossier<T>(ctx: &Contexte, dossier: &Path, suite: impl FnOnce(DossierLu) -> R<T>) -> R<T> {
+    let travail = ri::dossier_de_travail();
+    let lire = || apercu_des_pieces(ctx, &travail, lire_les_pieces(ctx, dossier, &travail)?, None);
+    match lire().and_then(suite) {
+        Ok(t) => socle::fichiers::effacer(&travail).map(|()| t),
+        Err(e) => Err(socle::fichiers::effacer_apres(e, &travail)),
+    }
+}
+
+/// L'IMPORT DU DOSSIER `dossier`, LU UNE FOIS (`lire_les_pieces`). Son compte rendu (`DossierLu`) passe a `copier`, AVANT
+/// que le dossier de travail (les zip ouverts) ne s'efface : la copie de ce qu'il reprend et le texte des pages refusees
+/// s'y lisent encore ; `copier` rend ce qu'il garde, le dossier des copies et les noms des copies faites ou deja la. Puis l'apercu des seules
+/// pieces copiees, telles que leurs copies les donnent (`PiecesLues::des_copies`) : c'est lui qui s'ecrit. `choisie` :
+/// l'entreprise des pieces que la compagnie a dite (`importer`), la reference quand ni la fiche ni les pieces n'en donnent
+/// une ; `copier` la controle (`import::la_compagnie_dite`) avant d'ecrire.
+pub(crate) fn lire_pour_l_import<T>(
     ctx: &Contexte,
     dossier: &Path,
-    deposes: &HashMap<CheminRelatif, CheminRelatif>,
     choisie: Option<&crate::import::EntrepriseChoisie>,
-    suite: impl FnOnce(DossierLu) -> R<T>,
-) -> R<T> {
+    copier: impl FnOnce(DossierLu) -> R<(T, PathBuf, Vec<NomDeFichier>)>,
+) -> R<(T, Apercu)> {
     let travail = ri::dossier_de_travail();
-    match trier_et_lire(ctx, dossier, &travail, deposes, choisie).and_then(suite) {
-        Ok(t) => socle::fichiers::effacer(&travail).map(|()| t),
+    let lire = || -> R<(T, Apercu)> {
+        let p = lire_les_pieces(ctx, dossier, &travail)?;
+        let lu = apercu_des_pieces(ctx, &travail, p.clone(), choisie)?;
+        let reprises = lu.copies.clone();
+        let (t, ou, noms) = copier(lu)?;
+        let copiees: BTreeMap<usize, NomDeFichier> = reprises.into_iter().filter(|(_, nom)| noms.contains(nom)).collect();
+        let des_copies = p.des_copies(&copiees, &ou);
+        // Les DSN et AEM des copies se rangent pour `apercu_lu` a part de celles du dossier.
+        let ap = apercu_des_pieces(ctx, &travail.join("copies"), des_copies, choisie)?.ap;
+        Ok((t, ap))
+    };
+    match lire() {
+        Ok(x) => socle::fichiers::effacer(&travail).map(|()| x),
         Err(e) => Err(socle::fichiers::effacer_apres(e, &travail)),
     }
 }
@@ -291,8 +314,10 @@ fn urssaf_lu(b: &BulletinLu) -> Option<String> {
     (!t.is_empty() && t.chars().all(|c| c.is_ascii_digit())).then_some(t)
 }
 
-/// LES PIECES DU DOSSIER, LUES, avant de savoir de quelle entreprise chacune est (`trier_et_lire`, etapes 1 et 2) : le
-/// tri, ce que chaque DSN et AEM dit de son employeur, et les bulletins et certificats lus page par page.
+/// LES PIECES DU DOSSIER, LUES, avant de savoir de quelle entreprise chacune est (`lire_les_pieces`, etapes 1 et 2) : le
+/// tri, ce que chaque DSN et AEM dit de son employeur, et les bulletins et certificats lus page par page. Tout s'y range
+/// par le rang du fichier dans le tri.
+#[derive(Clone)]
 struct PiecesLues {
     tri: import::tri::Tri,
     pieces: Vec<(usize, bool, import::dsn_aem::Employeur)>,
@@ -302,9 +327,80 @@ struct PiecesLues {
     sans_mots: BTreeMap<usize, String>,
     lus: Vec<Lu>,
     certificats: Vec<Attestee>,
+    comptes: BTreeMap<usize, PagesDUnFichier>,
+}
+
+/// CE QUE LES PAGES D'UN FICHIER LUES COMME DES BULLETINS COMPTENT : combien, celles qui se lisent par logiciel, et du
+/// premier au dernier jour qu'elles paient.
+#[derive(Clone, Default)]
+struct PagesDUnFichier {
+    pages: usize,
     par_logiciel: BTreeMap<String, usize>,
     lue: Option<Periode>,
-    n_pages: usize,
+}
+
+impl PagesDUnFichier {
+    /// Ce que comptent les pages de tous les fichiers `comptes`.
+    fn ensemble<'a>(comptes: impl Iterator<Item = &'a PagesDUnFichier>) -> PagesDUnFichier {
+        let mut tout = PagesDUnFichier::default();
+        for c in comptes {
+            tout.pages += c.pages;
+            for (logiciel, n) in &c.par_logiciel {
+                *tout.par_logiciel.entry(logiciel.clone()).or_default() += n;
+            }
+            if let Some(p) = c.lue {
+                tout.lue = Some(match tout.lue {
+                    Some(t) => t.avec(&p),
+                    None => p,
+                });
+            }
+        }
+        tout
+    }
+}
+
+impl PiecesLues {
+    /// LES PIECES QUE L'IMPORT A COPIEES (`copiees` : le rang de chacune dans le tri, et le nom de sa copie), telles que
+    /// leurs copies les donnent : chacune se lit sous `dossier` (`historique/bulletins/`), hors de toute archive, dans
+    /// l'ordre ou ce dossier range leurs noms, et rien d'autre du dossier depose ne compte. Une copie a les octets de sa
+    /// piece (son nom est leur empreinte, `nom_copie`) : ce que la lecture de la piece en a tire vaut pour elle.
+    fn des_copies(self, copiees: &BTreeMap<usize, NomDeFichier>, dossier: &Path) -> PiecesLues {
+        let mut ordre: Vec<(usize, &NomDeFichier)> = copiees.iter().map(|(i, nom)| (*i, nom)).collect();
+        ordre.sort_by(|a, b| a.1.texte().cmp(b.1.texte()));
+        let rang: HashMap<usize, usize> = ordre.iter().enumerate().map(|(k, (i, _))| (*i, k)).collect();
+        let PiecesLues { tri, pieces, pages, illisibles, sans_mots, lus, certificats, comptes } = self;
+        let fichiers = ordre
+            .iter()
+            .map(|(i, nom)| {
+                let mut f = tri.fichiers[*i].clone();
+                f.disque = dossier.join(nom.texte());
+                f.archive = None;
+                f
+            })
+            .collect();
+        let mut pieces: Vec<(usize, bool, import::dsn_aem::Employeur)> = pieces.into_iter().filter_map(|(i, aem, e)| Some((*rang.get(&i)?, aem, e))).collect();
+        pieces.sort_by_key(|(k, ..)| *k);
+        // Le tri garde l'ordre des pages d'un meme fichier.
+        let mut lus: Vec<Lu> = lus.into_iter().filter_map(|l| Some(Lu { fichier: *rang.get(&l.fichier)?, ..l })).collect();
+        lus.sort_by_key(|l| l.fichier);
+        let mut certificats: Vec<Attestee> = certificats.into_iter().filter_map(|c| Some(Attestee { fichier: *rang.get(&c.fichier)?, ..c })).collect();
+        certificats.sort_by_key(|c| c.fichier);
+        PiecesLues {
+            tri: import::tri::Tri { dossier: dossier.to_path_buf(), fichiers, mises_de_cote: Vec::new() },
+            pieces,
+            pages: au_rang(pages, &rang),
+            illisibles: au_rang(illisibles, &rang),
+            sans_mots: au_rang(sans_mots, &rang),
+            lus,
+            certificats,
+            comptes: au_rang(comptes, &rang),
+        }
+    }
+}
+
+/// Ce que `par_fichier` dit des fichiers que `rang` garde, sous leur rang neuf.
+fn au_rang<X>(par_fichier: BTreeMap<usize, X>, rang: &HashMap<usize, usize>) -> BTreeMap<usize, X> {
+    par_fichier.into_iter().filter_map(|(i, x)| Some((*rang.get(&i)?, x))).collect()
 }
 
 /// LES ENTREPRISES QUE PORTENT LES PIECES DU DOSSIER, pour la compagnie qui doit dire laquelle elle est (`routes::import`,
@@ -314,7 +410,7 @@ struct PiecesLues {
 pub(crate) fn entreprises_du_dossier(ctx: &Contexte) -> R<(Option<droit::fiche::Siren>, BTreeMap<droit::fiche::Siren, declarations::identite::EmployeurLu>)> {
     let dossier = crate::import::boite_d_import(ctx)?;
     let travail = ri::dossier_de_travail();
-    match lire_les_pieces(ctx, &dossier, &travail, &HashMap::new()).map(|p| entreprises_des_pieces(&ctx.entreprise, &p)) {
+    match lire_les_pieces(ctx, &dossier, &travail).map(|p| entreprises_des_pieces(&ctx.entreprise, &p)) {
         Ok(t) => socle::fichiers::effacer(&travail).map(|()| t),
         Err(e) => Err(socle::fichiers::effacer_apres(e, &travail)),
     }
@@ -366,18 +462,13 @@ fn entreprises_des_pieces(
 /// texte, page par page (les certificats et les AEM qu'ils portent, leurs autres pages comme des bulletins) ; ses scans et
 /// ses photos dont les mots sont ranges (`import::lu_sur_image`), page par page, chacune reprise seulement si elle se recoupe
 /// (`page_sur_image`).
-fn lire_les_pieces(ctx: &Contexte, dossier: &Path, travail: &Path, deposes: &HashMap<CheminRelatif, CheminRelatif>) -> R<PiecesLues> {
+fn lire_les_pieces(ctx: &Contexte, dossier: &Path, travail: &Path) -> R<PiecesLues> {
     let catalogues = mur::catalogues(&ctx.racine);
     let mots = |f: &import::tri::Fichier| match &f.empreinte {
         Some(e) => import::lu_sur_image::ranges(&ctx.racine, &e.courte()),
         None => Ok(import::lu_sur_image::MotsDeLaPiece::PasLue),
     };
-    let LectureDuDossier { mut tri, fichiers: lus } = crate::importation::lecture::lire(crate::importation::lecture::PourQui::LImport, dossier, travail, &mots, catalogues.as_deref().map_err(Clone::clone))?;
-    for f in &mut tri.fichiers {
-        if let Some(nom) = deposes.get(&f.chemin) {
-            f.chemin = nom.clone();
-        }
-    }
+    let LectureDuDossier { tri, fichiers: lus } = crate::importation::lecture::lire(crate::importation::lecture::PourQui::LImport, dossier, travail, &mots, catalogues.as_deref().map_err(Clone::clone))?;
 
     // 1. Les DSN et AEM : ce que chacune dit de son employeur. Elles ne sont copiees la ou l'import existant
     // les lit qu'apres l'etape 3, et seulement celles de la compagnie.
@@ -399,10 +490,7 @@ fn lire_les_pieces(ctx: &Contexte, dossier: &Path, travail: &Path, deposes: &Has
     let mut sans_mots: BTreeMap<usize, String> = BTreeMap::new();
     let mut lus_: Vec<Lu> = Vec::new();
     let mut certificats: Vec<Attestee> = Vec::new();
-    let mut par_logiciel: BTreeMap<String, usize> = BTreeMap::new();
-    // Du premier jour au dernier que les bulletins paient.
-    let mut lue: Option<Periode> = None;
-    let mut n_pages = 0usize;
+    let mut comptes: BTreeMap<usize, PagesDUnFichier> = BTreeMap::new();
     for (i, (f, lu)) in tri.fichiers.iter().zip(lus).enumerate() {
         // Ce qu'un lecteur refuse se dit sous le nom du fichier depose, pas sous son chemin de travail.
         let illisible = |m: Echec| m.phrase.replace(&*f.disque.to_string_lossy(), f.chemin.texte());
@@ -420,7 +508,7 @@ fn lire_les_pieces(ctx: &Contexte, dossier: &Path, travail: &Path, deposes: &Has
                     }
                     (Ok(o), Ok(l)) => (o, l),
                 };
-                prendre_le_texte(i, f, o, lectures, &saisis, &mut pages, &mut certificats, &mut lus_, &mut par_logiciel, &mut lue, &mut n_pages);
+                prendre_le_texte(i, f, o, lectures, &saisis, &mut pages, &mut certificats, &mut lus_, comptes.entry(i).or_default());
                 continue;
             }
             LectureDUnFichier::Contrat(_) | LectureDUnFichier::Illisible(_) | LectureDUnFichier::Autre => continue,
@@ -428,7 +516,7 @@ fn lire_les_pieces(ctx: &Contexte, dossier: &Path, travail: &Path, deposes: &Has
         // 3. UNE PIECE EN IMAGE (un PDF scanne, une photo) : lue sur ses mots ranges (`import::lu_sur_image`, le geste
         // « Lire les pièces scannées »), sinon elle attend qu'on la lise.
         match image.lues {
-            import::lu_sur_image::MotsDeLaPiece::Lus(lues) => prendre_l_image(i, image.pages, lues, &saisis, &mut pages, &mut lus_, &mut par_logiciel, &mut lue, &mut n_pages),
+            import::lu_sur_image::MotsDeLaPiece::Lus(lues) => prendre_l_image(i, image.pages, lues, &saisis, &mut pages, &mut lus_, comptes.entry(i).or_default()),
             import::lu_sur_image::MotsDeLaPiece::PasLue => {
                 sans_mots.insert(i, PAS_ENCORE_LUE.to_string());
             }
@@ -437,7 +525,7 @@ fn lire_les_pieces(ctx: &Contexte, dossier: &Path, travail: &Path, deposes: &Has
             }
         }
     }
-    Ok(PiecesLues { tri, pieces, pages, illisibles, sans_mots, lus: lus_, certificats, par_logiciel, lue, n_pages })
+    Ok(PiecesLues { tri, pieces, pages, illisibles, sans_mots, lus: lus_, certificats, comptes })
 }
 
 /// Ce qu'une pièce en image dit tant qu'on ne l'a pas lue : le geste qui la lit (`crate::import`, « Lire les pièces
@@ -457,9 +545,7 @@ fn prendre_le_texte(
     pages: &mut BTreeMap<usize, Vec<PageCr>>,
     certificats: &mut Vec<Attestee>,
     lus: &mut Vec<Lu>,
-    par_logiciel: &mut BTreeMap<String, usize>,
-    lue: &mut Option<Periode>,
-    n_pages: &mut usize,
+    compte: &mut PagesDUnFichier,
 ) {
     let cr = pages.entry(i).or_default();
     let PdfOuvert { certificats: certificats_du_fichier, aem, aer } = o;
@@ -489,9 +575,9 @@ fn prendre_le_texte(
         }
     }
     for l in lectures {
-        *n_pages += 1;
+        compte.pages += 1;
         match l.resultat {
-            Ok(b) => prendre_la_page(i, l.page, b, saisis, cr, lus, par_logiciel, lue),
+            Ok(b) => prendre_la_page(i, l.page, b, saisis, cr, lus, compte),
             Err(r) => cr.push(PageCr { page: l.page, sort: r.code(), raison: r.raison(), infos: InfosPage::default() }),
         }
     }
@@ -507,24 +593,22 @@ fn prendre_l_image(
     saisis: &HashSet<Mois>,
     pages: &mut BTreeMap<usize, Vec<PageCr>>,
     lus: &mut Vec<Lu>,
-    par_logiciel: &mut BTreeMap<String, usize>,
-    lue: &mut Option<Periode>,
-    n_pages: &mut usize,
+    compte: &mut PagesDUnFichier,
 ) {
     let cr = pages.entry(i).or_default();
     let n_lues = lues.len();
     for (k, p) in lues.into_iter().enumerate() {
         let page = k + 1;
-        *n_pages += 1;
+        compte.pages += 1;
         match page_sur_image(p.dit) {
-            Ok(b) => prendre_la_page(i, page, b, saisis, cr, lus, par_logiciel, lue),
+            Ok(b) => prendre_la_page(i, page, b, saisis, cr, lus, compte),
             Err((sort, raison)) => cr.push(PageCr { page, sort, raison, infos: InfosPage::default() }),
         }
     }
     // UNE PAGE QUE LA LECTURE N'A PAS RENDUE (la piece en a plus que de pages lues) a sa ligne : rien ne se perd sans le
     // dire. Elle est incomplete, pas « sans texte » : relire la piece ne la rendrait pas, le geste ne la repropose donc pas.
     for page in n_lues + 1..=n_pages_de_l_image {
-        *n_pages += 1;
+        compte.pages += 1;
         cr.push(PageCr { page, sort: Sort::Incomplet, raison: PAGE_PAS_LUE.to_string(), infos: InfosPage::default() });
     }
 }
@@ -591,15 +675,15 @@ fn page_sur_image(dit: CeQueDitLaPage) -> Result<BulletinLu, (Sort, String)> {
 }
 
 /// LA PAGE `page` DU FICHIER `i`, LUE COMME UN BULLETIN (`b`), prise pour la suite : comptee a son logiciel et a la
-/// periode lue, et gardee (`lus`) quand son NIR se lit ; sinon, son refus va au compte rendu du fichier (`cr`).
-#[allow(clippy::too_many_arguments)]
-fn prendre_la_page(i: usize, page: usize, b: BulletinLu, saisis: &HashSet<Mois>, cr: &mut Vec<PageCr>, lus: &mut Vec<Lu>, par_logiciel: &mut BTreeMap<String, usize>, lue: &mut Option<Periode>) {
+/// periode lue du fichier (`compte`), et gardee (`lus`) quand son NIR se lit ; sinon, son refus va au compte rendu du
+/// fichier (`cr`).
+fn prendre_la_page(i: usize, page: usize, b: BulletinLu, saisis: &HashSet<Mois>, cr: &mut Vec<PageCr>, lus: &mut Vec<Lu>, compte: &mut PagesDUnFichier) {
     let logiciel = match &b.logiciel {
         Some(l) => l.as_str().to_string(),
         None => "autre".to_string(),
     };
-    *par_logiciel.entry(logiciel).or_default() += 1;
-    *lue = Some(match *lue {
+    *compte.par_logiciel.entry(logiciel).or_default() += 1;
+    compte.lue = Some(match compte.lue {
         Some(p) => p.avec(&b.periode),
         None => b.periode,
     });
@@ -630,14 +714,9 @@ fn prendre_la_page(i: usize, page: usize, b: BulletinLu, saisis: &HashSet<Mois>,
     lus.push(Lu { fichier: i, page, b, nir, cle_nir, mois, mois_saisi, compteurs: Ok(Compteurs::default()), incoherences });
 }
 
-fn trier_et_lire(
-    ctx: &Contexte,
-    dossier: &Path,
-    travail: &Path,
-    deposes: &HashMap<CheminRelatif, CheminRelatif>,
-    choisie: Option<&crate::import::EntrepriseChoisie>,
-) -> R<DossierLu> {
-    let p = lire_les_pieces(ctx, dossier, travail, deposes)?;
+/// L'APERCU DES PIECES LUES `p` (`lire_les_pieces`) : de quelle entreprise chacune est, puis ce que l'import en ferait.
+/// Les DSN et AEM de la compagnie se rangent sous `travail`, la ou `apercu_lu` les lit.
+fn apercu_des_pieces(ctx: &Contexte, travail: &Path, p: PiecesLues, choisie: Option<&crate::import::EntrepriseChoisie>) -> R<DossierLu> {
     // 3. La compagnie : son Siren (`import::dsn_aem::siren_de_reference`, le meme pour l'export) -- la fiche, sinon les
     // DSN si elles n'en portent qu'un, sinon les bulletins et les AEM s'ils n'en portent qu'un, sinon l'entreprise des
     // pieces que la compagnie a choisie (`choisie`). Une DSN, une AEM ou un bulletin d'une autre entreprise n'est pas
@@ -649,7 +728,7 @@ fn trier_et_lire(
         None => entreprises,
     };
     let siren = reference.clone().or_else(|| choisie.map(|c| c.siren().clone()));
-    let PiecesLues { tri, pieces, mut pages, illisibles, sans_mots, lus, certificats, par_logiciel, lue, n_pages } = p;
+    let PiecesLues { tri, pieces, mut pages, illisibles, sans_mots, lus, certificats, comptes: pages_des_fichiers } = p;
     let siren_fiche = ctx.entreprise.siren.portee().map(|s| s.trim().to_string());
     let mut gardes_cert: Vec<Attestee> = Vec::new();
     for c in certificats {
@@ -735,7 +814,7 @@ fn trier_et_lire(
 
     // 4. Les DSN et AEM par l'import existant ; les NIR des bulletins y comptent comme des fiches a venir.
     let a_venir: HashSet<Nir> = lus.iter().map(|l| l.nir.clone()).chain(certificats.iter().filter_map(|c| c.c.identite.nir.clone())).collect();
-    let mut ap = ri::apercu_lu(ctx, &dossier.display().to_string(), dsn_dir.as_deref(), aem_dir.as_deref(), ctx.aujourdhui, &a_venir)?;
+    let mut ap = ri::apercu_lu(ctx, &tri.dossier.display().to_string(), dsn_dir.as_deref(), aem_dir.as_deref(), ctx.aujourdhui, &a_venir)?;
 
     let mut par_nir: HashMap<Nir, IdSalarie> = HashMap::new();
     for (cle, s) in &ctx.salaries {
@@ -1802,12 +1881,13 @@ fn trier_et_lire(
         mises_de_cote: tri.mises_de_cote.iter().map(import::tri::MiseDeCote::dit).collect(),
         dit: String::new(),
     };
+    let pages_lues = PagesDUnFichier::ensemble(pages_des_fichiers.values());
     reponse.bulletins = BlocBulletins {
-        pages: n_pages,
-        lus: par_logiciel.values().sum(),
+        pages: pages_lues.pages,
+        lus: pages_lues.par_logiciel.values().sum(),
         repris: pages_reprises,
-        par_logiciel,
-        periode: lue,
+        par_logiciel: pages_lues.par_logiciel,
+        periode: pages_lues.lue,
         fiches_a_creer: nouvelles_fiches,
         contrats_nouveaux: contrats_liste.len(),
         contrats: contrats_liste,
@@ -2733,6 +2813,7 @@ pub(crate) const NATURE_ATTESTEE: NatureDeContrat = NatureDeContrat::CdduSpectac
 /// Un certificat d'emploi Congés Spectacles ou une AEM en PDF, lus, et le rang de son fichier dans le tri. `c` : ce que
 /// la piece dit de l'employeur, du salarie et du contrat, sous la forme d'un certificat (`aem_lu::Aem::commun`) ;
 /// `aem` : ce que l'AEM dit de plus (les heures, les cachets, les jours, le numero d'objet, le statut, la naissance).
+#[derive(Clone)]
 struct Attestee {
     fichier: usize,
     c: import::certificat_lu::Certificat,

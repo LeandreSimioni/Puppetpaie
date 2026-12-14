@@ -27,7 +27,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Dire les libellés trop longs pour le format du comptable, et leur valeur courte.",
         charge: &ChargeLire::CHARGE,
         exemple: r#"{}"#,
-        rend: "format, nom, et l'écran : la liste des formats qui bornent leurs zones ; une case par libellé trop long (sa clé quoi:cle, son texte long, sa zone, ce qu'elle montre : la valeur validée, sinon la proposition du moteur) ; le geste qui les enregistre",
+        rend: "format, nom, et l'écran : une case par libellé trop long (sa clé quoi:cle, son texte long, sa zone, ce qu'elle montre : la valeur validée, sinon la proposition du moteur) ; le geste qui les enregistre",
         refus: &[OPERATION, FORME],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
@@ -70,11 +70,35 @@ impl Dite for Libelles {
 
 charge! {
     /// La charge de « libelles-courts » : le format, celui du logiciel retenu s'il n'est pas dit.
-    #[derive(Debug)]
-    struct ChargeLire {
-        #[serde(default, deserialize_with = "format_ou_aucun")]
+    #[derive(Debug, Clone, Serialize)]
+    pub(crate) struct ChargeLire {
+        #[serde(default, deserialize_with = "format_ou_aucun", skip_serializing_if = "Option::is_none")]
         format: Option<FormatDExport> = FORMAT,
     }
+}
+
+impl ChargeLire {
+    /// La charge qui lit les libelles trop longs pour le format `format` : celle du rang qui se deplie sur eux, sous les
+    /// ecritures comptables (`archives`).
+    pub(crate) fn du_format(format: FormatDExport) -> ChargeLire {
+        ChargeLire { format: Some(format) }
+    }
+}
+
+/// CE QU'IL Y A A RACCOURCIR POUR LE FORMAT `format`, en une phrase : rien (`None`) quand il ne borne pas ses libelles ou
+/// que tous y tiennent. L'ecran des etats la montre sur le rang qui se deplie sur eux (`libelles-courts`).
+pub(crate) fn a_raccourcir(ctx: &Contexte, format: FormatDExport) -> R<Option<Phrase>> {
+    let Some(borne) = FormatBorne::de(format) else { return Ok(None) };
+    let trop = depasses(ctx, format)?;
+    if trop.is_empty() {
+        return Ok(None);
+    }
+    let reste = trop.iter().filter(|d| d.court.is_none()).count();
+    Ok(Some(if reste == 0 {
+        socle::phrase!("{} : {}, chacun a sa valeur courte.", borne.nom(), socle::ecran::compte(trop.len(), "libellé trop long", "libellés trop longs"))
+    } else {
+        socle::phrase!("{} : {}, {} sans valeur courte.", borne.nom(), socle::ecran::compte(trop.len(), "libellé trop long", "libellés trop longs"), reste)
+    }))
 }
 
 charge! {
@@ -144,8 +168,8 @@ impl ValeurDeLaCharge<ParSaForme> for BTreeMap<CleDUnLibelle, Option<String>> {
 }
 
 /// CE QUE REND L'ECRAN DES LIBELLES COURTS : le format et son nom, sa phrase, et l'ecran qui se pose a la place de celui ou
-/// l'on a choisi ou enregistre (`apres`) : la liste des formats qui bornent leurs zones, une case par libelle trop long
-/// (dit sous elle : sa zone), et le geste qui les enregistre.
+/// l'on a choisi ou enregistre (`apres`) : une case par libelle trop long (dit sous elle : sa zone), et le geste qui les
+/// enregistre. Le format est celui que les ecritures comptables ont choisi : l'ecran des etats se deplie ici.
 #[derive(Serialize)]
 struct Libelles {
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -155,23 +179,16 @@ struct Libelles {
     phrase: Phrase,
     apres: ApresLeGeste,
     #[serde(flatten)]
-    ecran: EcranRendu<FormatChoisi, CleDUnLibelle, FormatChoisi, ChoixDuFormat>,
+    ecran: EcranRendu<FormatChoisi, CleDUnLibelle>,
 }
 
-/// Le format que l'ecran montre : celui de la liste, la charge du geste qui enregistre.
+/// Le format des libelles : la charge du geste qui les enregistre.
 #[derive(Debug, Serialize)]
 struct FormatChoisi {
     #[serde(skip_serializing_if = "Option::is_none")]
     format: Option<FormatDExport>,
 }
 
-/// Ce que la liste des formats offre : ceux qui bornent leurs zones de texte.
-#[derive(Debug, Serialize)]
-struct ChoixDuFormat {
-    format: Vec<crate::ouverture::Choix>,
-}
-
-const FORMAT_DES_LIBELLES: Affiche = Affiche::new("Format");
 const ENREGISTRER: Affiche = Affiche::new("Enregistrer");
 
 impl Libelles {
@@ -179,15 +196,13 @@ impl Libelles {
     /// phrase.
     fn de(format: Option<FormatDExport>, nom: Option<&'static str>, lignes: Vec<Ligne>, phrase: Phrase) -> Libelles {
         use crate::fiches::CaseDeLaFiche;
-        let bornes = FormatDExport::TOUTES.iter().filter_map(|f| FormatBorne::de(*f).map(|b| crate::ouverture::Choix::de(f, b.nom()))).collect();
-        let liste = crate::imprevus::GesteDeRoute::avec_cases(Route::LibellesCourts, FormatChoisi { format: None }, FORMAT_DES_LIBELLES, Vec::new(), FormatChoisi { format }, ChoixDuFormat { format: bornes }).en_liste("format");
         let cases: Vec<CaseDeLaFiche<CleDUnLibelle>> = lignes
             .into_iter()
             .map(|l| CaseDeLaFiche::de_son_libelle(CleDUnLibelle { quoi: l.quoi, cle: l.cle }, l.long, Forme::Texte, socle::ecriture::ValeurDeCase::de(&l.valeur)).disant(vec![l.zone]))
             .collect();
         let enregistrer = (!cases.is_empty()).then(|| crate::ecran::EnregistrerLEcran::de(Route::LibellesCourtsEnregistrer, FormatChoisi { format }, "courts", ENREGISTRER));
         let encart = crate::Encart::de(socle::ecran::EtatDEcran::Information, "", phrase.to_string());
-        let ecran = EcranRendu { encarts: vec![encart], gestes: vec![liste], cases, enregistrer, ..EcranRendu::vide() };
+        let ecran = EcranRendu { encarts: vec![encart], cases, enregistrer, ..EcranRendu::vide() };
         Libelles { format, nom, phrase, apres: ApresLeGeste::PoserLEcran, ecran }
     }
 }

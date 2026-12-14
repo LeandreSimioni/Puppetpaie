@@ -21,7 +21,7 @@ use routes::accueil::ajouter_venant;
 use compagnie::installation::Venue;
 use serde_json::{json, Value};
 
-use crate::bulletins_fictifs::{a_heures, a_repetitions, page_a, page_aem, page_certificat, pdf, Aem, Certificat, A};
+use crate::bulletins_fictifs::{a_heures, a_repetitions, b_cachets, page_a, page_aem, page_b, page_certificat, pdf, Aem, Certificat, A};
 use crate::outils::{dossier_de_test, fiche_au, lire, reussi};
 
 const JOUR: &str = "2026-10-03";
@@ -665,4 +665,22 @@ fn le_bulletin_d_un_mois_ne_remplace_que_ce_mois_du_certificat_et_l_emporte_sur_
     let contrats = contrats_importes(&racine);
     assert_eq!(contrats.len(), 1, "{:?}", contrats);
     assert_eq!((&contrats[0]["atteste_par"], &contrats[0]["cachets"], &contrats[0]["brut"]), (&json!("bulletin"), &json!(2), &json!("590.00")), "{}", contrats[0]);
+}
+
+/// LES COTISATIONS IMPRIMEES APRES LE TOTAL (les facultatives, la prevoyance) sont des cotisations de la paie : le net en
+/// est ote comme des autres. Le journal de paie d'un mois importe s'equilibre donc avec elles : sans elles au total du
+/// salarie, ses lignes comptaient plus que ce total, et l'ecriture se refusait.
+#[test]
+fn le_journal_comptable_d_un_bulletin_importe_compte_ses_cotisations_facultatives() {
+    let racine = neuve("facultatives");
+    let import = racine.join("import");
+    std::fs::create_dir_all(&import).unwrap();
+    // Sa cotisation facultative, apres le total, est une complementaire sante, que le plan comptable porte.
+    let mut b = b_cachets();
+    b.apres_total[1].1 = "Complémentaire santé (mutuelle)";
+    pdf(vec![page_b(&b)], &import.join("bulletin.pdf"));
+    reussi(&route(&racine, "importer", json!({})));
+    reussi(&route(&racine, "enregistrer-fiche", json!({"nom": "entreprise", "cle": null, "changements": [{"case": "premiere_embauche", "valeur": "2025-01-02"}]})));
+    let r = route(&racine, "exporter-apercu", json!({"etat": "ecritures-comptables", "periode": "2026", "format": "csv"}));
+    assert_eq!(r["ok"], json!(true), "{}", r);
 }

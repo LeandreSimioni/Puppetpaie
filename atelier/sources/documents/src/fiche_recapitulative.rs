@@ -84,7 +84,7 @@ impl<'a> Recapitulatifs<'a> {
             coordonnees: false,
             ecrire: false,
             logiciel: None,
-            analytique: None,
+            analytique: false,
             departs,
         };
         Recapitulatifs { ctx, demande, etats: [None, None] }

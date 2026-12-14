@@ -1019,13 +1019,9 @@ impl ChoixCompta {
 pub fn ecritures_comptables(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     let p = Periode::de(ctx, d, true)?;
     let mut avert: Vec<String> = Vec::new();
-    let retenu = ChoixCompta::lu(&ctx.racine)?;
     let mut format = d.format;
     let logiciel = d.logiciel;
-    let analytique = match d.analytique {
-        Some(a) => a,
-        None => retenu.analytique,
-    };
+    let analytique = d.analytique;
     if let Some(l) = logiciel {
         let Some(connu) = logiciel_connu(l) else {
             return Err(refus(format!("Logiciel inconnu : « {} ». Les logiciels connus sont {}.", l, logiciels_dits().join(", "))));

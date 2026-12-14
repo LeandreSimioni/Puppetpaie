@@ -29,6 +29,9 @@ pub(crate) enum ApresLeGeste {
     Rouvrir,
     /// L'ecran ou le geste s'est fait reste tel qu'il est (l'apercu d'un modele de contrat : le fichier ecrit se propose).
     Garder,
+    /// La reponse porte un ecran (`EcranRendu` : l'etat exporte, son tableau) : il se pose sous les gestes de l'ecran ou
+    /// le geste s'est fait, qui reste tel qu'il est, ses cases comprises ; le geste suivant le remplace.
+    PoserDessous,
 }
 
 /// UN GESTE QUI N'A PAS FINI (une fictive qui se telecharge, un depot dont le retour est attendu) : il se refait, avec la
@@ -118,6 +121,10 @@ pub(crate) struct EcranRendu<C, K = CaseDeFiche, V = SansCharge, X = SansCharge>
     /// Ses tableaux, sous ses rangs (le tableau de la charte, `socle::ecran::TableauRendu`) : ce qui se lit en colonnes.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub(crate) tableaux: Vec<socle::ecran::TableauRendu>,
+    /// LA SUITE D'UNE LISTE LONGUE, sous ses tableaux : le rang qui se deplie sur le reste (`RangDeLEcran::les_autres`) ;
+    /// aucune : la liste est toute la.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) suite: Option<RangDeLEcran<C, V, X>>,
     /// Ce qui se lit replie, sous ses tableaux : chaque depliant son titre et ses lignes.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub(crate) replis: Vec<Depliant>,
@@ -206,6 +213,7 @@ impl<C, K, V, X> EcranRendu<C, K, V, X> {
             cases: Vec::new(),
             disposition: DispositionDesCases::EnGrille,
             tableaux: Vec::new(),
+            suite: None,
             replis: Vec::new(),
             a_inserer: None,
             historique: Vec::new(),
@@ -413,7 +421,18 @@ impl<C, V: Default, X: Default> RangDeLEcran<C, V, X> {
     pub(crate) fn qui_deplie(titre: String, dit: Vec<String>, route: Route, charge: C) -> Self {
         RangDeLEcran { deplie: Some(GesteDeRoute::avec_cases(route, charge, DEPLIER, Vec::new(), V::default(), X::default())), ..RangDeLEcran::dit(titre, dit) }
     }
+
+    /// « VOIR LES AUTRES » : sous les plus recentes d'une liste longue (`MONTRES_D_ABORD`), le rang qui se deplie sur les
+    /// `combien` autres, que la route `route` rend pour `charge`, lues quand on l'ouvre.
+    pub(crate) fn les_autres(combien: usize, route: Route, charge: C) -> Self {
+        RangDeLEcran::qui_deplie(VOIR_LES_AUTRES.to_string(), vec![format!("{} de plus.", combien)], route, charge)
+    }
 }
+
+/// CE QU'UNE LISTE LONGUE MONTRE D'ABORD (Leandre, 14/12/2026 : « oui ça pour toutes les listes longues, journal… ») : ses
+/// plus recentes, autant ; les autres se deplient sous elles (`RangDeLEcran::les_autres`).
+pub(crate) const MONTRES_D_ABORD: usize = 10;
+const VOIR_LES_AUTRES: &str = "Voir les autres";
 
 /// UN DOSSIER QU'UN RANG DIT, ET CE QUI L'OUVRE : la ligne qui le dit (`dit`), ou il est (`ou`), et le libelle de ce
 /// qui l'ouvre (`ouvrir`). Sur ce poste, la page l'ouvre par le geste de la fenetre `ouvrir` (`compagnie::poste::ouvrir`) ;

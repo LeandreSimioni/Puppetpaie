@@ -3,7 +3,8 @@
 //! La boite aux lettres `import/` entiere, et elle seule, comme l'apercu (`importation::bulletins`). Dans l'ordre : ce
 //! qui est repris (DSN, AEM, PDF dont une page au moins est reprise) est COPIE dans `historique/bulletins/`, sous le nom
 //! de sa copie (`<empreinte>.<pdf|dsn|txt>` : rien de personnel ; `importation::bulletins::nom_copie`) -- rien ne s'ecrase ;
-//! l'apercu est relu DANS ces copies, et c'est lui qui s'ecrit ; les fiches
+//! l'apercu est celui de ces seules copies, telles que la lecture du dossier les a lues (`importation::bulletins::
+//! lire_pour_l_import`), et c'est lui qui s'ecrit ; les fiches
 //! a creer (entreprise, salaries, spectacles), ecrites comme celles de l'ecran (`crate::fiches::ecrire_fiche`,
 //! `forcer`) ; les ENGAGEMENTS IMPORTES (`engagement::importe`), chacun dans `engagements/AAAA-MM.json`, le fichier de son
 //! mois d'entree (`engagement::importe::ecrire_tous`) : le contrat qu'une AEM ou un bulletin atteste, et ce qui a ete verse, mois par mois (la DSN
@@ -30,7 +31,7 @@ use droit::fiche::{FicheNommee, NumeroObjetSpectacle};
 use engagement::importe::{CleDePaieVersee, ContratLu, ContratRelu, PaieLue, PaieVersee};
 use engagement::numeros::NumeroContrat;
 use socle::date::PeriodeOuverte;
-use socle::fichiers::{CheminRelatif, NomDeFichier};
+use socle::fichiers::NomDeFichier;
 use socle::mois::Mois;
 use socle::echec::{Classe, Echec, R};
 use import::attestes::BlocDImport;
@@ -916,7 +917,7 @@ fn dossier_bulletins(ctx: &Contexte) -> PathBuf {
 
 /// La copie de ce que le dossier lu reprend, dans `historique/bulletins/`, sous le nom de sa copie. RIEN NE S'ECRASE :
 /// un fichier deja copie et identique est laisse ; un autre contenu sous le meme nom est laisse aussi, et SIGNALE (il
-/// n'est pas relu). Rend le compte, et les noms a relire.
+/// n'est pas repris). Rend le compte, et les noms des copies faites ou deja la.
 fn copier_repris(ctx: &Contexte, lu: &crate::importation::bulletins::DossierLu) -> R<(Copie, Vec<NomDeFichier>)> {
     let dossier = dossier_bulletins(ctx);
     let (mut copies, mut identiques) = (0usize, 0usize);
@@ -947,8 +948,8 @@ fn copier_repris(ctx: &Contexte, lu: &crate::importation::bulletins::DossierLu) 
     Ok((Copie { copies, identiques, differents, dossier }, noms))
 }
 
-/// `importer` : la boite aux lettres `import/` de la compagnie -- la copie de ce qui est repris, l'apercu relu dans la
-/// copie, l'ecriture. `choisie` : l'entreprise des pieces que la compagnie dit etre, quand les pieces en portent
+/// `importer` : la boite aux lettres `import/` de la compagnie -- la copie de ce qui est repris, l'apercu des seules
+/// copies, l'ecriture. `choisie` : l'entreprise des pieces que la compagnie dit etre, quand les pieces en portent
 /// plusieurs et que rien d'autre ne le dit (`import::la_compagnie_dite`, controlee sur le dossier lu avant d'ecrire) ;
 /// elle fait la reference de l'import, et la fiche Employeur s'ecrit avec le reste, par l'import.
 pub(crate) fn importer(ctx: &Contexte, choisie: Option<&crate::import::EntrepriseChoisie>) -> R<Importation> {
@@ -959,45 +960,25 @@ pub(crate) fn importer(ctx: &Contexte, choisie: Option<&crate::import::Entrepris
     // rien : leurs lignes ne portent aucune version d'engagement (`envois::reprise_journal`), et rien n'est parti d'eux
     // pour un engagement (`envois::journal::departs_des_lignes`).
     let departs = envois::journal::lu(&ctx.racine)?.departs;
-    // 1. Le dossier tel qu'il est : son compte rendu (pour l'ecran), et la copie de ce qu'il reprend.
-    let (tri, copie, noms, deposes) = crate::importation::bulletins::lire_dossier(ctx, &dossier, &HashMap::new(), choisie, |lu| {
+    // 1. Le dossier tel qu'il est : son compte rendu (pour l'ecran), et la copie de ce qu'il reprend. 2. D'ABORD LA
+    // COPIE, ENSUITE L'APERCU : celui des seules pieces copiees dans `historique/bulletins/`, telles que leurs copies les
+    // donnent ; c'est lui qui s'ecrit.
+    let ((tri, copie), mut imp) = crate::importation::bulletins::lire_pour_l_import(ctx, &dossier, choisie, |lu| {
         crate::import::la_compagnie_dite(ctx, lu.reference.as_ref(), &lu.a_dire, choisie)?;
         let (copie, noms) = copier_repris(ctx, &lu)?;
         crate::importation::incident::noter_les_non_lus(ctx, &lu)?;
-        let tri = lu.ap.reponse.tri;
-        // La copie se relit sous le nom du fichier depose.
-        let deposes: HashMap<CheminRelatif, CheminRelatif> = lu.copies.iter().map(|(i, nom)| (CheminRelatif::from(nom.clone()), lu.tri.fichiers[*i].chemin.clone())).collect();
-        Ok((tri, copie, noms, deposes))
+        let ou = copie.dossier.clone();
+        Ok(((lu.ap.reponse.tri, copie), ou, noms))
     })?;
 
-    // 2. D'ABORD LA COPIE, ENSUITE LA LECTURE : l'apercu relu dans les copies de ce dossier (et d'elles seules), prises
-    // dans `historique/bulletins/` ; c'est lui qui s'ecrit.
-    let copies = dossier_bulletins(ctx);
-    let relu = PathBuf::from(format!("{}-copie", crate::import::dossier_de_travail().display()));
-    let relire = || -> R<crate::import::Apercu> {
-        std::fs::create_dir_all(&relu).map_err(|e| en_os(&e, &relu))?;
-        for nom in &noms {
-            std::fs::copy(copies.join(nom), relu.join(nom)).map_err(|e| en_os(&e, &copies.join(nom)))?;
-        }
-        let frais_avant = mur::contexte(&ctx.racine, None)?;
-        crate::importation::bulletins::lire_dossier(&frais_avant, &relu, &deposes, choisie, |lu| Ok(lu.ap))
-    };
-    let mut imp = match relire() {
-        Ok(a) => {
-            socle::fichiers::effacer(&relu)?;
-            a
-        }
-        Err(e) => return Err(socle::fichiers::effacer_apres(e, &relu)),
-    };
-
-    // Le compte rendu est celui du dossier lu (`tri`) : ses chemins, ses fichiers non repris (la relecture ne les voit pas).
+    // Le compte rendu est celui du dossier lu (`tri`) : ses chemins, ses fichiers non repris (l'apercu des copies ne les voit pas).
     if !copie.differents.is_empty() {
         imp.reponse.avertissements.push(avertissement_differents(&copie.differents, "ce dossier"));
     }
     imp.reponse.tri = tri;
     imp.reponse.source = dossier.display().to_string();
     let note = format!("Repris par l'import le {}", aujourdhui.jj_mm_aaaa());
-    // Ce que l'import fera des matricules se decide sur ce qui s'ecrit : l'apercu relu des copies, pas le dossier depose
+    // Ce que l'import fera des matricules se decide sur ce qui s'ecrit : l'apercu des copies, pas le dossier depose
     // (une piece que la copie ecarte n'y est plus).
     let matricules = crate::importation::matricules::prevoir(ctx, &imp, &departs)?;
     let e = ecrire(ctx, &mut imp, &note, &matricules)?;

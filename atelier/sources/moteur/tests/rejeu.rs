@@ -717,7 +717,7 @@ fn la_fictive_de_l_hotel_de_bourgogne_tient_son_annee_et_se_livre() {
     // LES MOIS IMPORTES NE DEMANDENT PAS L'EFFECTIF D'AVANT EUX (le bug : l'export comptable de toutes les annees
     // refusait « effectif de la compagnie non connu », des 2025) : 2025, paye par l'ancien logiciel, lit ses taux sur ses pieces,
     // et le FNAS de la CCNEAC n'a pas a dire l'effectif de 2024 (`bareme::EntrepriseLue::taux_lus`).
-    let balance = outils::route(&racine, "exporter", json!({"etat": "balance-paie", "periode": "2025", "format": "csv", "apercu": true}), jour);
+    let balance = outils::route(&racine, "exporter-apercu", json!({"etat": "balance-paie", "periode": "2025", "format": "csv"}), jour);
     assert_eq!(balance["ok"], json!(true), "{}", balance);
     // LES MEMES PIECES REIMPORTEES N'ANNONCENT RIEN (le bug : chaque reimport annoncait 24 contrats, les mois des deux CDI
     // sans terme, et 3 paies de decembre « completees ») : le contrat d'un permanent s'atteste mois par mois, et la paie

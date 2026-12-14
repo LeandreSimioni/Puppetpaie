@@ -158,6 +158,7 @@ routes! {
         LibellesCourtsEnregistrer = "libelles-courts-enregistrer",
         CascRegularise = "casc-regularise",
         Exporter = "exporter",
+        ExporterApercu = "exporter-apercu",
         DossierEnvoyer = "dossier-envoyer",
         Droits = "droits",
         DroitsDesPieces = "droits-des-pieces",

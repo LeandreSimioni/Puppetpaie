@@ -1043,7 +1043,39 @@ function casesDeLaColonne(maitre) {
 /** CE QUE DIT UN CHAMP (Léandre, 13/12/2026 : « un i à côté de regroupement ») : un « i » dans le petit rond gris pâle
  *  de l'aide, après le libellé ; ce qu'il dit se lit au survol. Un seul dessin pour tout le logiciel. */
 function infoDuChamp(texte, id) {
-  return `<span class="bulle-i info-du-champ"${id ? ` id="${id}"` : ""} tabindex="0" title="${echapper(texte)}" aria-label="${echapper(texte)}">i</span>`;
+  return `<span class="bulle-i info-du-champ"${id ? ` id="${id}"` : ""} tabindex="0" aria-label="${echapper(texte)}">i</span>`;
+}
+
+/** LE TEXTE D'UN « i », DÈS QU'ON Y VA (la souris ou le clavier) : posé sur la page, au-dessus de tout, sous le « i » ;
+ *  il part quand on en sort. Une bulle du système attendrait une demi-seconde. */
+let BULLE_DU_I = null;
+function montrerLaBulleDuI(i) {
+  cacherLaBulleDuI();
+  const texte = i.getAttribute("aria-label");
+  if (!texte) return;
+  const b = document.createElement("div");
+  b.className = "bulle-du-i";
+  b.textContent = texte;
+  document.body.appendChild(b);
+  const r = i.getBoundingClientRect();
+  const largeur = b.offsetWidth;
+  b.style.left = `${Math.max(4, Math.min(r.left, window.innerWidth - largeur - 4))}px`;
+  const dessous = r.bottom + 4;
+  b.style.top = `${dessous + b.offsetHeight > window.innerHeight ? Math.max(4, r.top - b.offsetHeight - 4) : dessous}px`;
+  BULLE_DU_I = b;
+}
+function cacherLaBulleDuI() {
+  if (BULLE_DU_I) BULLE_DU_I.remove();
+  BULLE_DU_I = null;
+}
+for (const [entre, sort] of [["mouseover", "mouseout"], ["focusin", "focusout"]]) {
+  document.addEventListener(entre, (ev) => {
+    const i = ev.target instanceof Element && ev.target.closest(".info-du-champ");
+    if (i) montrerLaBulleDuI(i);
+  });
+  document.addEventListener(sort, (ev) => {
+    if (ev.target instanceof Element && ev.target.closest(".info-du-champ")) cacherLaBulleDuI();
+  });
 }
 
 /** LE « ? » D'UNE CASE QUI A UNE AIDE (`aide` : ce qu'elle demande, sa référence, ses textes à lire) : il ouvre son aide,
@@ -1700,9 +1732,9 @@ const caseDuGeste = (g, k) => (g.en_case === "couleur" ? `<label class="lien ges
 
 /** LES GESTES DE L'ÉCRAN ENTIER, dans l'ordre où la route les rend, boutons et cases ensemble (choisir l'état avant de
  *  l'exporter) ; ceux dont la route est avancée, sous « Avancé », sauf dans un écran où l'on est arrivé par lui. */
-function gestesDansLOrdre(gestes, dansLAvance) {
-  const range = (g) => !dansLAvance && !g.en_case && gesteAvance(g);
-  return gestes.map((g, k) => (g.en_case ? caseDuGeste(g, k) : range(g) ? "" : boutonDuGeste(g, k))).join("")
+function gestesDansLOrdre(gestes, dansLAvance, garder = () => true) {
+  const range = (g) => garder(g) && !dansLAvance && !g.en_case && gesteAvance(g);
+  return gestes.map((g, k) => (!garder(g) ? "" : g.en_case ? caseDuGeste(g, k) : range(g) ? "" : boutonDuGeste(g, k))).join("")
     + (gestes.some(range) ? `<details class="ligne-avance"><summary>${echapper(motDe("avance"))}</summary>${boutonsDesGestes(gestes, range)}</details>` : "");
 }
 
@@ -2364,30 +2396,54 @@ function oublierLEcranRendu(cible) {
 /** Ce qui désigne un rang qui se déplie : sa lecture, sa route et sa charge. */
 const lectureDuRang = (l) => `${l.route} ${JSON.stringify(l.charge)}`;
 
-/** Ouvre, dans `cible`, le rang qui se déplie sur la lecture `route` `charge`, et l'amène sous les yeux ; rien s'il n'y
- *  est pas. */
-function ouvrirLeRang(cible, route, charge) {
-  const d = [...cible.querySelectorAll("details.rang-deplie")].find((x) => x.dataset.lecture === lectureDuRang({ route, charge }));
-  if (!d) return;
+/** Ouvre, dans `cible`, le rang qui se déplie sur la lecture `route` `charge`, et l'amène sous les yeux. Plus ancien
+ *  que ceux que l'écran montre d'abord, il est sous le rang « Voir les autres » de l'écran (le rang qui relit la route
+ *  de l'écran lui-même), qu'on ouvre d'abord ; rien s'il n'y est pas. */
+async function ouvrirLeRang(cible, route, charge) {
+  const voulu = lectureDuRang({ route, charge });
+  const trouve = () => [...cible.querySelectorAll("details.rang-deplie")].find((x) => x.dataset.lecture === voulu);
+  let d = trouve();
+  if (!d) {
+    const autres = [...cible.querySelectorAll("details.rang-deplie:not([open])")].find((x) => x.dataset.lecture.startsWith(`${cible.routeDeLEcran} `));
+    if (!autres) return;
+    const ouvert = new Promise((r) => autres.addEventListener("toggle", r, { once: true }));
+    autres.open = true;
+    await ouvert;
+    await autres.querySelector(":scope > .rang-dedans").lu;
+    d = trouve();
+    if (!d) return;
+  }
   d.open = true;
   d.scrollIntoView({ block: "start" });
 }
 
 /** LE RANG QUI SE DÉPLIE (`deplie` d'un rang) : ouvert, il lit sa route et pose dessous l'écran qu'elle rend, à
- *  chaque ouverture ; un geste de cet écran le relit. Un clic sur un geste du rang fait le geste, sans déplier. */
+ *  chaque ouverture ; un geste de cet écran le relit, avec la charge du dernier geste de sa route qui l'a posé (le choix
+ *  d'une liste), comme un écran de sa place (`dessinerLEcranRendu`). Un écran qui se relit à chaque case changée
+ *  (`saisi` : ce que disent ses cases) se relit avec elles, sans « Lecture… » ; un refus de cette relecture se dit, et
+ *  l'écran reste. Un clic sur un geste du rang fait le geste, sans déplier. */
 function brancherLeDepliant(rang, lecture) {
   const d = rang.parentElement;
   const dedans = d.querySelector(":scope > .rang-dedans");
+  dedans.routeDeLEcran = lecture.route;
   rang.addEventListener("click", (e) => { if (e.target.closest("button, a, input, select, label")) e.preventDefault(); });
-  const lire = async () => {
-    if (!d.open) return;
-    dedans.innerHTML = `<p class="discret">Lecture…</p>`;
+  const lire = async (_, saisi, encore) => {
+    if (!d.open) return null;
+    if (!saisi) dedans.innerHTML = `<p class="discret">Lecture…</p>`;
     let r;
-    try { r = await api(lecture.route, lecture.charge); }
-    catch (e) { dedans.innerHTML = `<div class="encart erreur">${htmlDuRefus(e)}</div>`; return; }
+    try { r = await api(lecture.route, { ...dedans.lectures[lecture.route], ...saisi }); }
+    catch (e) {
+      const bloc = dedans.querySelector("[data-ecran-cases]");
+      if (saisi) { dire(e, "erreur"); if (bloc) marquerLaCaseRefusee(bloc, e); }
+      else dedans.innerHTML = `<div class="encart erreur">${htmlDuRefus(e)}</div>`;
+      return null;
+    }
+    if (!dedans.isConnected || (encore && !encore())) return null;
     poserLEcranRendu(dedans, r, lire);
+    return r;
   };
-  d.addEventListener("toggle", lire);
+  // Chaque ouverture repart de la lecture du rang.
+  d.addEventListener("toggle", () => { dedans.lectures = { [lecture.route]: lecture.charge }; dedans.lu = lire(); });
 }
 
 /** DES BLOCS REPLIÉS (`disposition.blocs_replies` d'un écran rendu, et le mot de sa recherche, `chercher` : beaucoup de cases pareilles, les métiers par famille) : chaque
@@ -2750,7 +2806,7 @@ function poserLEcranRendu(cible, r, relire) {
   const unDepliant = (d) => `<details class="relire"><summary>${echapper(d.titre)}</summary>${d.lignes.map((l) =>
     `<div class="depliant-ligne">${l.titre ? `<b>${echapper(l.titre)}</b>` : ""}${l.dit.map((x) => `<div>${echapper(x)}</div>`).join("")}</div>`).join("")}</details>`;
   const replisSous = (i) => (r.replis || []).filter((d) => d.sous === i).map(unDepliant).join("");
-  const dessinRangs = !rangs.length ? "" : `<div class="rangs${cochables ? " liste-choix" : ""}">${rangs.map((g, i) => `${titreDuBloc(g, i)}
+  const unRang = (g, i) => `${titreDuBloc(g, i)}
       ${g.deplie ? `<details class="rang-deplie" data-lecture="${echapper(lectureDuRang(g.deplie))}">` : ""}<${g.deplie ? "summary" : "div"} class="rang${images ? " rang-image" : ""}" data-rang="${i}"${g.ouvre ? " data-ouvre" : ""}>
         ${g.coche ? `<input type="checkbox" class="coche-du-rang" data-coche="${i}"${g.coche.cochee ? " checked" : ""}>` : ""}
         ${apercu(g)}
@@ -2765,7 +2821,11 @@ function poserLEcranRendu(cible, r, relire) {
           ${casesDesGestes(g.gestes)}
         </div>
         <div class="rang-actions">${(g.actions || []).map((a, k) => `<button class="${classeDuGeste(a)}" data-etape="${k}"${a.titre ? ` title="${echapper(a.titre)}"` : ""}>${echapper(a.libelle)}</button>`).join("")}${boutonsRanges(g.gestes, dansLAvance)}</div>
-      </${g.deplie ? "summary" : "div"}>${g.deplie ? `<div class="rang-dedans"></div></details>` : ""}${replisSous(i)}`).join("")}</div>`;
+      </${g.deplie ? "summary" : "div"}>${g.deplie ? `<div class="rang-dedans"></div></details>` : ""}${replisSous(i)}`;
+  const dessinRangs = !rangs.length ? "" : `<div class="rangs${cochables ? " liste-choix" : ""}">${rangs.map(unRang).join("")}</div>`;
+  // LA SUITE D'UNE LISTE LONGUE (`suite` : « Voir les autres »), sous ses tableaux : un rang comme les autres, le dernier.
+  const tousLesRangs = r.suite ? [...rangs, r.suite] : rangs;
+  const dessinSuite = r.suite ? `<div class="rangs">${unRang(r.suite, rangs.length)}</div>` : "";
   const g = r.enregistrer;
   const lesCases = () => (disposition.blocs_replies ? blocsReplies(r.cases, disposition.blocs_replies.chercher)
     : casesDeLaFiche({ cases: r.cases, historique: r.historique || [] }, {}, disposition.en_tableau));
@@ -2777,13 +2837,17 @@ function poserLEcranRendu(cible, r, relire) {
     ${g ? `<div class="actions"><button class="primaire" data-enregistrer>${echapper(g.libelle)}</button></div>` : ""}`;
   // Les gestes de l'écran entier, sous ce qu'il dit en tête : la réponse d'un geste est l'écran, qui se pose.
   const gestes = r.gestes || [];
-  // DES GESTES QUI PRENNENT LES CASES DE L'ÉCRAN (il n'a pas d'« Enregistrer » : l'avenant et sa date d'effet) : ils
-  // viennent sous elles, et chacun part avec ce qu'elles disent sous les clés qu'il déclare, sans autre boîte.
+  // DES GESTES QUI PRENNENT LES CASES DE L'ÉCRAN (il n'a pas d'« Enregistrer » : l'avenant et sa date d'effet, l'état
+  // qu'on exporte) : leurs boutons viennent sous elles, et chacun part avec ce qu'elles disent sous les clés qu'il
+  // déclare, sans autre boîte ; ses listes (choisir l'état) restent au-dessus d'elles. Ce qu'un geste rend pour se poser
+  // sous eux (`apres` : `poser_dessous`) va dessous (`data-sous-les-gestes`).
   const prennent = !!r.cases && !g && gestes.some((x) => x.cases.length);
   // Ce que l'écran ouvre à côté de lui (`ouvrir` : une fiche neuve), chacun son bouton, avec ses gestes.
   const ouvrir = r.ouvrir || [];
-  const dessinGestes = gestes.length || ouvrir.length ? `<div data-gestes-ecran>${gestesDansLOrdre(gestes, dansLAvance)}${ouvrir
-    .map((o, k) => `<button class="secondaire" data-ouvrir-ecran="${k}">${echapper(o.dit)}</button>`).join("")}</div>` : "";
+  const sansListe = (x) => !prennent || !x.en_case;
+  const dessinGestes = gestes.length || ouvrir.length ? `<div data-gestes-ecran>${gestesDansLOrdre(gestes, dansLAvance, sansListe)}${ouvrir
+    .map((o, k) => `<button class="secondaire" data-ouvrir-ecran="${k}">${echapper(o.dit)}</button>`).join("")}</div><div data-sous-les-gestes></div>` : "";
+  const dessinListes = !prennent ? "" : `<div data-gestes-listes>${gestesDansLOrdre(gestes, dansLAvance, (x) => !!x.en_case)}</div>`;
   // Ses tableaux (la pièce de la charte, `dessinerUnTableau`), puis ce qui se lit replié (`unDepliant`, plus haut).
   const dessinTableaux = (r.tableaux || []).map(dessinerUnTableau).join("");
   const dessinReplis = (r.replis || []).filter((d) => d.sous == null).map(unDepliant).join("");
@@ -2791,11 +2855,13 @@ function poserLEcranRendu(cible, r, relire) {
   const tuiles = r.tuiles || [];
   // Ce qu'il pose d'une autre lecture (`dessous`) : à sa fin, ou en tête quand la route le dit (`en_tete`).
   const zonesDessous = (enTete) => (r.dessous || []).map((d, k) => (!!d.en_tete === enTete ? `<div class="ecran-dessous" data-dessous="${k}"></div>` : "")).join("");
-  const dedans = `${zonesDessous(true)}${encarts(r.encarts || [])}${cochables || prennent ? "" : dessinGestes}${dessinDesTuiles(tuiles)}${dessinRangs}${cochables ? dessinGestes : ""}${cases}${prennent ? dessinGestes : ""}${dessinTableaux}${dessinReplis}${zonesDessous(false)}`;
+  const dedans = `${zonesDessous(true)}${encarts(r.encarts || [])}${cochables || prennent ? "" : dessinGestes}${dessinListes}${dessinDesTuiles(tuiles)}${dessinRangs}${cochables ? dessinGestes : ""}${cases}${prennent ? dessinGestes : ""}${dessinTableaux}${dessinSuite}${dessinReplis}${zonesDessous(false)}`;
   cible.innerHTML = r.cases ? `<div class="carte">${dedans}</div>` : dedans;
   // Ce que la page fait chaque fois que cet écran se pose (le bouton du bandeau, la boîte du message : `quandPose`).
   if (cible.quandPose) cible.quandPose(r);
   const zoneGestes = cible.querySelector("[data-gestes-ecran]");
+  // La zone sous ses gestes, prise avant que rien ne se pose dans l'écran : la sienne.
+  const sousLesGestes = cible.querySelector("[data-sous-les-gestes]");
   // Un geste de l'écran entier ou d'un rang dont la route dit que sa réponse est l'écran (`apres` : `poser_l_ecran`) le
   // pose ; un autre le relit. L'état de la compagnie, lui, ne se relit qu'à la porte (`appelerMoteur`), après une écriture.
   // Un geste qui a écrit un fichier le propose (`fichier_ecrit`) ; si l'écran reste (`garder`), rien d'autre.
@@ -2807,8 +2873,29 @@ function poserLEcranRendu(cible, r, relire) {
     if (x.a_regarder) ouvrirEtDire(x.a_regarder);
     if (x.apres === "garder") return;
     if (x.apres === "ouvrir") return ouvrirLaCompagnie(x);
+    if (x.apres === "poser_dessous" && sousLesGestes) return poserSousLesGestes(x, lu);
     if (x.apres === "poser_l_ecran" && lu && cible.lectures && lu.route === cible.routeDeLEcran) cible.lectures[lu.route] = lu.charge;
     return x.apres === "poser_l_ecran" ? poserLEcranRendu(cible, x, relire) : relire(x);
+  };
+  // CE QU'UN GESTE POSE SOUS LES GESTES (`apres` : `poser_dessous` : l'état exporté) : son écran, avec ses propres gestes.
+  // Il se relit en refaisant la lecture qui l'a rendu (un aperçu) ; ce qu'un acte a écrit ne se refait pas : l'écran
+  // entier se relit.
+  const poserSousLesGestes = (x, lu) => {
+    const relireDessous = !lu || CATALOGUE[lu.route].acte !== "lit" ? relire : async () => {
+      let y;
+      try { y = await api(lu.route, lu.charge); } catch (e) { dire(e, "erreur"); return null; }
+      if (sousLesGestes.isConnected) poserLEcranRendu(sousLesGestes, y, relireDessous);
+      return y;
+    };
+    return poserLEcranRendu(sousLesGestes, x, relireDessous);
+  };
+  // Le refus d'un geste qui prend les cases de l'écran se montre sous ses gestes, et sur la case qu'il nomme.
+  const refusSousLesGestes = (e) => {
+    if (!sousLesGestes) return false;
+    sousLesGestes.innerHTML = `<div class="encart erreur">${htmlDuRefus(e)}</div>`;
+    const bloc = cible.querySelector("[data-ecran-cases]");
+    if (bloc) marquerLaCaseRefusee(bloc, e);
+    return true;
   };
   // CE QUE L'ÉCRAN OUVRE À CÔTÉ, la page de sa place le pose (`quandOuvre`), avec la route et la charge que l'écran
   // rend. Un écran qui ouvre quelque chose sans page pour le poser est un défaut de la page : il se lève.
@@ -2818,14 +2905,19 @@ function poserLEcranRendu(cible, r, relire) {
   // Un geste quitte d'abord les cases de l'écran : une saisie non enregistrée se demande. Sur des rangs qui se cochent,
   // il part sur eux.
   if (zoneGestes && cochables) zoneGestes.querySelectorAll("[data-geste]").forEach((b) => { b.onclick = () => partirSurLesCoches(cible, rangs, gestes[+b.dataset.geste], b, ensuite, relire); });
-  else if (zoneGestes && prennent) zoneGestes.querySelectorAll("[data-geste]").forEach((b) => {
-    const x = gestes[+b.dataset.geste];
-    b.onclick = () => {
-      const lu = lireLesCases(cible.querySelector("[data-ecran-cases]"));
-      const charge = { ...x.charge, ...Object.fromEntries(champsDuGeste(x).map((c) => [c.nom, lu[c.nom] ?? null])) };
-      return faireLeGeste({ ...x, charge, cases: [], phrases: [] }, {}, ensuite, b);
-    };
-  });
+  else if (zoneGestes && prennent) {
+    zoneGestes.querySelectorAll("[data-geste]").forEach((b) => {
+      const x = gestes[+b.dataset.geste];
+      b.onclick = () => {
+        const lu = lireLesCases(cible.querySelector("[data-ecran-cases]"));
+        const charge = { ...x.charge, ...Object.fromEntries(champsDuGeste(x).map((c) => [c.nom, lu[c.nom] ?? null])) };
+        return faireLeGeste({ ...x, charge, cases: [], phrases: [] }, { refus: refusSousLesGestes }, ensuite, b);
+      };
+    });
+    // Ses listes (choisir l'état), au-dessus des cases, font leur geste comme partout.
+    const zoneListes = cible.querySelector("[data-gestes-listes]");
+    if (zoneListes) brancherLesGestes(zoneListes, gestes, { quitter: cible }, ensuite);
+  }
   else if (zoneGestes) brancherLesGestes(zoneGestes, gestes, { quitter: cible }, ensuite);
   if (cochables) ajouterToutCocher(cible);
   brancherLesTuiles(cible, tuiles, ensuite, ouvrirACote);
@@ -2844,7 +2936,7 @@ function poserLEcranRendu(cible, r, relire) {
     }, r.attendre.relire_ms);
   }
   cible.querySelectorAll("[data-rang]").forEach((b) => {
-    const x = rangs[+b.dataset.rang];
+    const x = tousLesRangs[+b.dataset.rang];
     brancherLesGestes(b, x.gestes, { titre: x.titre, quitter: cible }, ensuite);
     if (x.deplie) brancherLeDepliant(b, x.deplie);
     if (x.ouvre && cible.quandOuvre) {
@@ -2871,7 +2963,7 @@ function poserLEcranRendu(cible, r, relire) {
     const prenants = x.gestes.filter((g) => champsDuGeste(g).some((c) => c.forme === "fichier"));
     if (prenants.length === 1) {
       recevoirLeFichier(b, () => (b.isConnected ? (fichiers) => {
-        faireLeGeste(prenants[0], { titre: x.titre }, relire);
+        faireLeGeste(prenants[0], { titre: x.titre }, () => relire());
         const c = seuleCaseFichier(document.getElementById("geste-cases"));
         if (c) deposerLeFichier(c, fichiers);
       } : null));
@@ -2975,7 +3067,7 @@ function rangerLesColonnes(bloc, t) {
 function historiqueDeLaFiche(h) {
   if (!h.length) return "";
   return `<details class="champ historique-fiche">
-    <summary>${echapper(motDe("historique_titre"))} ${infoDuChamp(echapper(motDe("historique_fiche")))}</summary>
+    <summary>${echapper(motDe("historique_titre"))} ${infoDuChamp(motDe("historique_fiche"))}</summary>
     <div class="histoire">${h.map((t) => t.valeurs.map((e) => `
       <div class="histoire-ligne${e.en_vigueur ? " en-vigueur" : ""}">
         <span class="histoire-champ">${echapper(t.libelle)}</span>
