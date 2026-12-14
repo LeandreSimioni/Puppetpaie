@@ -331,12 +331,9 @@ async function ecrireFiche(fiche, donnees, daté, forcer = false) {
       // On propose de forcer, mais on ne force jamais tout seul : une regle
       // peut se tromper, l'utilisateur en sait parfois plus qu'elle.
       // Le libellé du champ, que le refus porte (`libelle`), pas sa clé technique (« numero_objet »).
-      const erreurs = e.detail.a_part.anomalies.filter((a) => a.gravite === "erreur");
-      // LE MOTEUR DIT CE QUI SE FORCE : une erreur de forme (`forcable`), oui ;
-      // une case qu'une structure ne décrit pas, non.
-      const forcable = erreurs.every((a) => a.forcable !== false);
-      // Ce que le moteur dit de ces erreurs (`pourquoi`) : celles qui bloquent si l'une bloque, sinon celles qui se forcent.
-      const pourquoi = [...new Set(erreurs.filter((a) => forcable || a.forcable === false).map((a) => a.pourquoi).filter(Boolean))];
+      // LE MOTEUR DIT CE QUE LA BOÎTE MONTRE : ses erreurs, si elles se forcent (`forcable` : des erreurs de forme), et
+      // pourquoi.
+      const { erreurs, forcable, pourquoi } = e.detail.a_part;
       // Le libellé et son message sur une ligne : `.encart b` est un titre.
       ouvrirBoite(`<h3>${echapper(motDe("refus_titre"))}</h3>
         <div class="encart erreur">${e.detail.a_part.erreurs_dit ? `<b>${echapper(e.detail.a_part.erreurs_dit)}</b>` : ""}

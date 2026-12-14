@@ -936,7 +936,6 @@ function titreDeCase(t, porte = "") {
 }
 
 /** Ce que dit la poignée d'une ligne, au survol. */
-const POIGNEE_DIT = "Glisser pour copier la ligne dans une autre carte, ou la déplacer ; ou Ctrl+C, puis Ctrl+V dans l'autre carte";
 
 /** La largeur d'une colonne, par sa forme : une liste où l'on choisit et un texte s'élargissent, un nombre reste court. */
 const LARGEUR_DE_COLONNE = {
@@ -1267,7 +1266,7 @@ function lignesDePaie(lignes, choixDe, o) {
       r && r.dit ? `<span class="discret">${echapper(r.dit)}</span>` : "",
     ].filter(Boolean);
     return `<div class="ligne-paie" data-ligne="${i}" data-valeur="${echapper(JSON.stringify(l))}">
-      ${o.poignees ? `<span class="poignee" tabindex="0" title="${echapper(POIGNEE_DIT)}" aria-label="${echapper(POIGNEE_DIT)}"></span>` : ""}
+      ${o.poignees ? `<span class="poignee" tabindex="0" title="${echapper(motDe("poignee_dit"))}" aria-label="${echapper(motDe("poignee_dit"))}"></span>` : ""}
       ${rangee}
       ${o.retirer && o.retirer[i] ? boutonDeLigne("retirer-ligne", o.retirer[i], "&times;") : ""}
       ${aidesSurLaLigne}

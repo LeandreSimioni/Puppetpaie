@@ -281,9 +281,9 @@ function dessinerGrilleMois() {
   const saisis = new Map((HISTORIQUE ? HISTORIQUE.historique : []).map((h) => [h.mois, h.saisi_dit]));
   grille.innerHTML = `
     <div class="choix-mois-annee">
-      <button type="button" class="choix-mois-pas" data-annee="-1" aria-label="Année précédente">&lsaquo;</button>
+      <button type="button" class="choix-mois-pas" data-annee="-1" aria-label="${echapper(motDe("annee_avant"))}">&lsaquo;</button>
       <b>${ANNEE_GRILLE}</b>
-      <button type="button" class="choix-mois-pas" data-annee="1" aria-label="Année suivante">&rsaquo;</button>
+      <button type="button" class="choix-mois-pas" data-annee="1" aria-label="${echapper(motDe("annee_apres"))}">&rsaquo;</button>
     </div>
     <div class="choix-mois-douze">${MOIS_ABR.map((n, i) => {
       const v = moisEnTexte(ANNEE_GRILLE, i + 1);

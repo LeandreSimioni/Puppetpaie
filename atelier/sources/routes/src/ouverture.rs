@@ -121,6 +121,11 @@ const MOTS_DE_LA_PAGE: &[(&str, &str)] = &[
     ("ses_cases", "Ses cases"),
     ("copier_la_ligne", "Copier la ligne"),
     ("coller_la_ligne", "Coller la ligne"),
+    ("poignee_dit", "Glisser pour copier la ligne dans une autre carte, ou la déplacer ; ou Ctrl+C, puis Ctrl+V dans l'autre carte"),
+    ("mois_avant", "Mois d'avant"),
+    ("mois_apres", "Mois d'après"),
+    ("annee_avant", "Année d'avant"),
+    ("annee_apres", "Année d'après"),
     ("copie_ailleurs", "Elle ne s'ouvre pas ici : l'écran a quitté le mois de l'engagement. Revenez-y et copiez de nouveau."),
     ("compagnie_fictive", "Compagnie fictive"),
     ("courriel_de", "De"),
@@ -2033,7 +2038,7 @@ fn circuits_fictifs() -> Circuits {
                 "Sa réponse est relevée comme une signature : la fiche salarié se crée avec ce qu'elle a écrit, marquée « à compléter » pour l'emploi. Une réponse illisible laisse la case vide, et le dit.",
             ],
             attente: Some("La réponse de la personne fictive arrive une vingtaine de secondes après l'envoi."),
-            creee: Some("Elle est dans Configuration › Salariés, avec ce que la personne a écrit ; il reste à choisir son emploi."),
+            creee: Some(["Fiche créée", "Elle est dans Configuration › Salariés, avec ce que la personne a écrit ; il reste à choisir son emploi."]),
         },
         documents: Circuit {
             titre: "Ce que reçoit le salarié",
@@ -2077,8 +2082,9 @@ struct Circuit {
     notes: &'static [&'static str],
     #[serde(skip_serializing_if = "Option::is_none")]
     attente: Option<&'static str>,
+    /// Une fois la fiche créée : son titre, puis ce qu'on en dit.
     #[serde(skip_serializing_if = "Option::is_none")]
-    creee: Option<&'static str>,
+    creee: Option<[&'static str; 2]>,
 }
 
 /// Les circuits des courriels joues, genre par genre, et ce qu'on dit d'un courriel sans bouton.

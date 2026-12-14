@@ -1150,11 +1150,16 @@ impl Forcer {
     }
 }
 
-/// Ce qu'un refus de fiche porte a part : ses anomalies, et leur nombre en mots.
+/// CE QU'UN REFUS DE FICHE PORTE A PART : ses anomalies (posees sur leurs cases), et ce que sa boite montre : ses
+/// erreurs, leur nombre en mots, si l'ecran peut les passer outre (`forcable` : toutes sont des erreurs de forme,
+/// `Forcer::Forme`), et pourquoi (celles qui bloquent si l'une bloque, sinon celles qui se forcent ; chacune une fois).
 #[derive(Serialize)]
 struct FicheRefusee {
     anomalies: Vec<Anomalie>,
+    erreurs: Vec<Anomalie>,
     erreurs_dit: String,
+    forcable: bool,
+    pourquoi: Vec<String>,
 }
 
 /// La fiche porte au moins une erreur : elle n'est pas ecrite. Chaque anomalie porte le libelle de sa case
@@ -1168,7 +1173,15 @@ fn fiche_refusee(nom: NomDeFiche, anomalies: &[Anomalie]) -> R<Echec> {
     }
     let erreurs_dit = if phrases.len() > 1 { format!("{} erreurs", phrases.len()) } else { "Une erreur".to_string() };
     let message = format!("La fiche n'est pas écrite : {}", phrases.join(" ; "));
-    Ok(Echec { a_part: Some(socle::echec::APart::forme(FicheRefusee { anomalies, erreurs_dit })), ..erreur(Classe::FicheRefusee, message) })
+    let erreurs: Vec<Anomalie> = anomalies.iter().filter(|a| a.gravite == Gravite::Erreur).cloned().collect();
+    let forcable = erreurs.iter().all(|a| a.forcable);
+    let mut pourquoi: Vec<String> = Vec::new();
+    for a in erreurs.iter().filter(|a| forcable || !a.forcable) {
+        if !a.pourquoi.is_empty() && !pourquoi.contains(&a.pourquoi) {
+            pourquoi.push(a.pourquoi.clone());
+        }
+    }
+    Ok(Echec { a_part: Some(socle::echec::APart::forme(FicheRefusee { anomalies, erreurs, erreurs_dit, forcable, pourquoi })), ..erreur(Classe::FicheRefusee, message) })
 }
 
 /// Pose sur chaque anomalie le libelle de sa case, celui que la fiche montre.
