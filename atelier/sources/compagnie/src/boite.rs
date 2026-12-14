@@ -345,7 +345,9 @@ pub fn verifier(racine: &Path) -> R<Ouverture> {
     }
     // Des serveurs qui ne sont pas dits ne sont pas un refus de la boite : rien a noter, ce qui manque se dit.
     if serveurs(racine)?.is_none() {
-        return Ok(Ouverture { ok: false, message: SERVEURS_A_DIRE.into(), conseil: Some("Les donner dans Configuration › Mots de passe, Boîte courriel.") });
+        // Une boite que les variables du poste donnent ne se pose pas dans les mots de passe : ce sont elles qu'il faut retirer.
+        let conseil = if par_l_environnement(racine)? { "Elle vient des variables COURRIEL_COMPTE et COURRIEL_MOTDEPASSE de ce poste : les retirer, puis la poser dans Configuration › Mots de passe." } else { "Les donner dans Configuration › Mots de passe, Boîte courriel." };
+        return Ok(Ouverture { ok: false, message: SERVEURS_A_DIRE.into(), conseil: Some(conseil) });
     }
     use envois::courriel::{RefusDeLaBoite, SorteDeRefusDeLaBoite};
     match client(racine).map_err(RefusDeLaBoite::from).and_then(envois::courriel::verifier) {

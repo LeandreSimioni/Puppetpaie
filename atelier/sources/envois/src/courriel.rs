@@ -78,8 +78,8 @@ pub trait Courriel {
 // ------------------------------------------------------------------------------------------------- les serveurs
 
 /// LES SERVEURS D'UNE BOITE COURRIEL : celui qui lit (IMAP) et celui qui envoie (SMTP), chacun son port. C'est leur seule
-/// forme ecrite : celle de `config/courriel.json` d'une compagnie (`compagnie::boite`) et celle d'une messagerie que
-/// `messageries-base.json` livre.
+/// forme ecrite : celle d'une messagerie que `messageries-base.json` livre, et dans `config/courriel.json` d'une
+/// compagnie, avec l'adresse de sa boite (`compagnie::boite`).
 #[derive(Debug, Clone, PartialEq, Eq, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Serveurs {

@@ -219,10 +219,10 @@ charge! {
         compte: Option<String> = dit("Identifiant du compte", "l'identifiant du compte (l'adresse, pour la boîte courriel)"),
         nom: Option<String> = dit("Nom", "Urssaf : le nom du compte qui dépose les DPAE ; s'il change, la route ne pose que le compte quand `valeur` manque"),
         prenom: Option<String> = dit("Prénom", "Urssaf : son prénom"),
-        imap: Option<String> = dit("Serveur IMAP", "boîte courriel : le serveur qui lit la boîte ; absent, celui qui est écrit ; s'il change, la route n'écrit que les serveurs quand `valeur` manque"),
-        port_imap: Option<u16> = dit("Port IMAP", "boîte courriel : le port du serveur IMAP ; absent, celui qui est écrit"),
-        smtp: Option<String> = dit("Serveur SMTP", "boîte courriel : le serveur qui envoie ; absent, celui qui est écrit"),
-        port_smtp: Option<u16> = dit("Port SMTP", "boîte courriel : le port du serveur SMTP ; absent, celui qui est écrit"),
+        imap: Option<String> = dit("Serveur IMAP", "boîte courriel : le serveur qui lit la boîte ; absent, celui qui vaut pour l'adresse (écrit pour elle, sinon celui de sa messagerie) ; sans `valeur`, les serveurs s'écrivent seuls pour la boîte déjà posée"),
+        port_imap: Option<u16> = dit("Port IMAP", "boîte courriel : le port du serveur IMAP ; absent, celui qui vaut pour l'adresse"),
+        smtp: Option<String> = dit("Serveur SMTP", "boîte courriel : le serveur qui envoie ; absent, celui qui vaut pour l'adresse"),
+        port_smtp: Option<u16> = dit("Port SMTP", "boîte courriel : le port du serveur SMTP ; absent, celui qui vaut pour l'adresse"),
     }
 }
 
@@ -709,7 +709,8 @@ fn boite_du_geste(ctx: &Contexte, c: &ChargePoser) -> R<Option<BoiteDuGeste>> {
                 cases.push(libelle_de_la_charge(cle)?);
             }
         }
-        return Err(refus(format!("Il manque à la boîte courriel : {}. Rien n'a été posé.", cases.join(", "))));
+        let connus = if adresse_neuve { format!(" Les serveurs de {} ne sont pas connus du logiciel : les taper.", adresse) } else { String::new() };
+        return Err(refus(format!("Il manque à la boîte courriel : {}. Rien n'a été posé.{}", cases.join(", "), connus)));
     };
     let serveurs = envois::courriel::Serveurs { imap, port_imap, smtp, port_smtp };
     // Les serveurs que la page d'aide de la messagerie dit (`messageries-base.json`, chacun avec sa source) : la reponse
