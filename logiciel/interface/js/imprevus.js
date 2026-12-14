@@ -286,66 +286,25 @@ async function provenance(ou) {
 /* ------------------------------------------------ la boîte d'un imprévu
    Un arrêt de travail, une absence : la lecture qui rend sa boîte (le code du choix de la porte, `arret-obligations` ou
    `suspension-saisie`) la rend entière, et le dessinateur commun la pose (`ouvrirLEcranEnBoite`) ; elle se relit à
-   chaque case changée, comme sa route le dit. Elle se lit pour le salarié de la carte, et pour son contrat. Après
-   l'enregistrement, ce que l'imprévu écrit appelle encore (`etapeSuite`). */
+   chaque case changée, comme sa route le dit. Elle se lit pour le salarié de la carte, et pour son contrat. Enregistré,
+   ce que l'imprévu appelle encore (`appelle_encore` : ses indemnités, les jours payés pendant lui à cocher) est un geste
+   que la route rend : sa boîte s'ouvre à la place. */
 async function boiteDUnImprevu(lecture, ou) {
   const p = await provenance(ou);
   const charge = { salarie: p.salarie };
   if (p.carte && p.carte.numero) charge.carte_numero = p.carte.numero;
   if (p.carte && p.carte.debut) charge.carte_debut = p.carte.debut;
   await ouvrirLEcranEnBoite({ route: lecture, charge }, {
-    quandEnregistre: async (x) => ((await etapeSuite(x, x.arret || x.suspension, p)) ? ENREGISTRE_PUIS_SUITE : true),
+    quandEnregistre: async (x) => {
+      const i = x.arret || x.suspension;
+      fermerBoite();
+      dire(x.phrase);
+      await p.apres();
+      if (!x.appelle_encore) return true;
+      await faireLeGeste(x.appelle_encore, { titre: i.qui }, () => p.apres());
+      return ENREGISTRE_PUIS_SUITE;
+    },
   });
-}
-
-/* ------------------------------------- ce que l'imprévu écrit appelle encore
-   Le moteur le dit sur l'imprévu qu'il vient d'écrire : ce qu'un arrêt
-   appelle encore (`a_dire` : le geste de ses indemnités journalières, quand
-   il ouvre le maintien de salaire), et les jours que la saisie paie pendant
-   l'imprévu (`cachets`) ; la réponse dit s'il appelle encore quelque chose
-   (`appelle_encore`), et les mots de cette page (`jours_dit`, `plus_tard`,
-   `enregistrer`). Rien : la boîte se ferme. Sinon, une seconde page, où
-   rien n'est obligatoire — les indemnités se connaissent au relevé de la
-   caisse, et se reprennent sous la carte. */
-
-/* Rend vrai quand la seconde page est ouverte. */
-async function etapeSuite(r, i, p) {
-  const jours = joursPayes(i);
-  const g = i.a_dire;
-  if (!r.appelle_encore) {
-    fermerBoite();
-    dire(r.phrase);
-    await p.apres();
-    return false;
-  }
-  ouvrirBoite(`
-    <p>${echapper(r.phrase)}</p>
-    <h3>${echapper(r.appelle_encore)}</h3>
-    ${g ? `<div id="su-geste">${casesDuGeste(g)}</div>` : ""}
-    ${jours.length ? `<div class="champ-boite">${echapper(r.jours_dit)}
-      <div class="liste-jours">${jours.map((j, n) => j.retirer
-        ? coche(`<input type="checkbox" data-jour="${n}">`, echapper(j.phrase_du_mois))
-        : `<div class="discret">${echapper(j.phrase_du_mois)}</div>`).join("")}
-      </div>
-      ${valideDit(i).map((t) => `<p class="discret">${echapper(t)}</p>`).join("")}</div>` : ""}
-    <div class="actions">
-      <button class="secondaire" id="su-plus-tard">${echapper(r.plus_tard)}</button>
-      <button class="primaire" id="su-ok">${echapper(r.enregistrer)}</button>
-    </div>`);
-  const finir = async () => { fermerBoite(); await p.apres(); };
-  document.getElementById("su-plus-tard").onclick = finir;
-  document.getElementById("su-ok").onclick = async () => {
-    const charge = g && chargeDuGeste(document.getElementById("su-geste"), g);
-    if (charge) {
-      try { await api(g.route, charge); }
-      catch (e) { dire(e, "erreur"); return; }
-    }
-    const retirer = [...document.querySelectorAll("#boite [data-jour]:checked")].map((x) => jours[+x.dataset.jour]);
-    fermerBoite();
-    if (retirer.length) await retirerLesJours(retirer);
-    await p.apres();
-  };
-  return true;
 }
 
 

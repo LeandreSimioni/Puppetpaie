@@ -2065,7 +2065,7 @@ async function faireLeGeste(g, entete, apres, bouton) {
     <div id="geste-cases">${casesDuGeste(g, { modifie: entete.modifie })}</div>
     ${g.apercu ? `<div id="geste-apercu" class="geste-apercu"></div>` : ""}
     <div class="actions">
-      <button class="secondaire" onclick="fermerBoite()">${echapper(motDe("fiche_annuler"))}</button>
+      <button class="secondaire" onclick="fermerBoite()">${echapper(g.fermer || motDe("fiche_annuler"))}</button>
       <button class="${classeDuGeste({ ...g, rang: "principal" })}" id="geste-ok">${echapper(libelleOk)}</button>
     </div>`, rendre);
   const bloc = document.getElementById("geste-cases");

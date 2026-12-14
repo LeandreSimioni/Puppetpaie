@@ -83,7 +83,6 @@ const CONSTITUE_LE: Legende = dit("Constitué le", "le jour de constitution ; si
 
 /// Ou ces routes se voient a l'ecran (une place par module) : sur le chemin simple, ou hors de lui.
 const ECRAN: Ecran = Ecran::Dessine(Place::Paie);
-const AVANCE: Ecran = Ecran::DessineAvance(Place::Paie);
 /// Les routes qu'un imprevu offre en gestes (`GesteDeRoute<Designe>`) : la page les atteint par le geste, dans une boite tiree
 /// de leur fiche.
 const GESTE: Ecran = Ecran::Geste(Place::Paie);
@@ -104,7 +103,7 @@ pub const ROUTES: &[Fiche] = &[
     Fiche { phrase: 400, ..fiche(Route::ArretEnregistrer, "Enregistrer un arrêt de travail.",
         &ChargeArretEnregistrer::CHARGE,
         r#"{"salarie":"FULLER","dernier_jour":"2026-11-27","debut":"2026-11-30","fin":"2026-11-30","motif":"01"}"#,
-        "arret (l'arrêt résumé), phrase ; appelle_encore et plus_tard, quand il appelle encore quelque chose (le geste de ses indemnités, a_dire ; les jours payés pendant lui, cachets)", Acte::Ecrit, ECRAN) },
+        "arret (l'arrêt résumé), phrase ; appelle_encore, quand il appelle encore quelque chose : le geste qui dit ses indemnités et retire, cochés, les jours payés pendant lui (arret-indemnites)", Acte::Ecrit, GESTE) },
     Fiche { phrase: 700, ..fiche(Route::ArretProlonger, "Prolonger un arrêt : sa nouvelle fin.",
         &ChargeArretProlonger::CHARGE,
         r#"{"salarie":"FULLER","dernier_jour":"2026-11-27","fin":"2026-12-04"}"#,
@@ -112,7 +111,7 @@ pub const ROUTES: &[Fiche] = &[
     Fiche { phrase: 400, ..fiche(Route::ArretReprise, "Poser ou effacer la reprise d'un arrêt.",
         &ChargeArretReprise::CHARGE,
         r#"{"salarie":"FULLER","dernier_jour":"2026-11-27","reprise":"2026-12-03"}"#, "arret (l'arrêt résumé), phrase", Acte::Ecrit, GESTE) },
-    Fiche { phrase: 400, ..fiche(Route::ArretIndemnites, "Dire les indemnités journalières d'un arrêt, par jour.",
+    Fiche { phrase: 400, ..fiche(Route::ArretIndemnites, "Dire les indemnités journalières d'un arrêt, et retirer des jours payés pendant lui.",
         &ChargeArretIndemnites::CHARGE,
         r#"{"salarie":"SVOBODA","dernier_jour":"2026-11-02","ij_brute":"40.89","ij_nette":"38.15"}"#, "arret (l'arrêt résumé), phrase", Acte::Ecrit, GESTE) },
     Fiche { phrase: 600, ..fiche(Route::ArretSignaler, "Fabriquer le signalement d'un arrêt, sans le déposer.",
@@ -122,8 +121,8 @@ pub const ROUTES: &[Fiche] = &[
         UN_ARRET, "arret (l'arrêt retiré, résumé), phrase", Acte::Ecrit, GESTE) },
     Fiche { phrase: 400, ..fiche(Route::SuspensionEnregistrer, "Enregistrer une absence qui suspend un contrat.",
         &ChargeSuspensionEnregistrer::CHARGE,
-        r#"{"salarie":"FULLER","debut":"2026-11-27","fin":"2026-11-27","motif":"501"}"#, "suspension (l'absence résumée), phrase ; appelle_encore et plus_tard, quand des jours sont payés pendant elle (cachets)", Acte::Ecrit, AVANCE) },
-    Fiche { phrase: 400, ..fiche(Route::SuspensionModifier, "Changer la fin ou le motif d'une absence.",
+        r#"{"salarie":"FULLER","debut":"2026-11-27","fin":"2026-11-27","motif":"501"}"#, "suspension (l'absence résumée), phrase ; appelle_encore, quand des jours sont payés pendant elle : le geste qui retire ceux qu'on coche (suspension-modifier)", Acte::Ecrit, GESTE_AVANCE) },
+    Fiche { phrase: 400, ..fiche(Route::SuspensionModifier, "Changer la fin ou le motif d'une absence, et retirer des jours payés pendant elle.",
         &ChargeSuspensionModifier::CHARGE,
         r#"{"salarie":"FULLER","debut":"2026-11-27","fin":"2026-11-27"}"#, "suspension (l'absence résumée), phrase", Acte::Ecrit, GESTE_AVANCE) },
     Fiche { phrase: 400, ..fiche(Route::SuspensionOublier, "Retirer une absence qui n'a pas été déclarée.", &ChargeSuspensionOublier::CHARGE,
@@ -213,6 +212,7 @@ charge! {
         ij_nette_majoree: Option<MontantUnitaire> = dit("Indemnité nette majorée", "la même, nette").avancee(),
         #[serde(default, deserialize_with = "socle::date::Duree::en_jours_opt")]
         jours_deja_indemnises: Option<Duree<EnJours>> = dit("Jours déjà indemnisés", "les jours indemnisés dans les douze mois qu'aucun arrêt saisi ne porte").avancee(),
+        retirer: Option<Vec<JourARetirer>> = JOURS_A_RETIRER,
     }
 }
 
@@ -300,7 +300,21 @@ charge! {
         debut: Jour = DEBUT,
         fin: Option<Jour> = dit("Nouvelle fin", "sa nouvelle fin"),
         motif: Option<MotifDeSuspension> = dit("Nouveau motif", "son nouveau motif").avancee(),
+        retirer: Option<Vec<JourARetirer>> = JOURS_A_RETIRER,
     }
+}
+
+/// Les jours payes pendant un imprevu a retirer de leur ligne : ceux que la route offre, coches.
+const JOURS_A_RETIRER: Legende = dit("Jours à retirer", "les jours payés pendant l'imprévu à retirer de leur ligne, parmi ceux que la route offre (choix)");
+
+/// UN JOUR PAYE PENDANT UN IMPREVU, A RETIRER DE SA LIGNE (`retirer` de `arret-indemnites` et de `suspension-modifier`) :
+/// l'un de ceux que la route offre (`ChoixDesCases::retirer`), paye sur une carte en saisie.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, serde::Deserialize)]
+#[serde(transparent)]
+struct JourARetirer(Jour);
+
+impl crate::declaration::ValeurDeLaCharge<crate::declaration::ParSaForme> for JourARetirer {
+    const FORME: crate::catalogue::Forme = crate::catalogue::Forme::ChoixRendu;
 }
 
 charge! {
@@ -753,13 +767,13 @@ fn suspension_saisie(ctx: &Contexte, c: ChargeSuspensionSaisie) -> R<ReponseSais
 }
 
 /// Ce que rend un geste sur un arret : l'arret resume, et ce qui se lit du geste ; un arret qu'on vient d'enregistrer, ce
-/// qu'il appelle encore (`EncoreAppele`).
+/// qu'il appelle encore (`appelle_encore`).
 #[derive(Debug, Serialize)]
 struct ReponseArret {
     arret: Resume,
     phrase: Phrase,
-    #[serde(flatten)]
-    encore: EncoreAppele,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    appelle_encore: Option<GesteDeRoute<Designe>>,
 }
 
 /// Ce que rend un geste sur une absence ; une absence qu'on vient d'enregistrer, ce qu'elle appelle encore.
@@ -767,44 +781,106 @@ struct ReponseArret {
 struct ReponseSuspension {
     suspension: Resume,
     phrase: Phrase,
-    #[serde(flatten)]
-    encore: EncoreAppele,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    appelle_encore: Option<GesteDeRoute<Designe>>,
 }
 
-/// CE QU'UN IMPREVU QU'ON VIENT D'ENREGISTRER APPELLE ENCORE, quand il appelle quelque chose (le geste de ses indemnites
-/// journalieres, `a_dire` ; les jours que la saisie paie pendant lui, `cachets`) : le titre de la page qui le dit
-/// (`appelle_encore`), ce qu'elle dit au-dessus des jours payes, quand il y en a (`jours_dit`), le mot qui la laisse
-/// pour plus tard (`plus_tard`) et celui qui enregistre ce qu'on y a dit (`enregistrer`) ; rien n'est obligatoire. Rien
-/// d'appele : aucun, et rien ne suit.
-#[derive(Debug, Default, Serialize)]
-struct EncoreAppele {
-    #[serde(skip_serializing_if = "Option::is_none")]
-    appelle_encore: Option<&'static str>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    jours_dit: Option<&'static str>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    plus_tard: Option<&'static str>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    enregistrer: Option<&'static str>,
-}
-
-impl EncoreAppele {
-    /// Ce que l'imprevu `r`, qu'on vient d'enregistrer, appelle encore.
-    fn de(r: &Resume) -> EncoreAppele {
-        let (a_dire, cachets) = match r {
-            Resume::Arret(a) => (a.a_dire.is_some(), !a.cachets.is_empty()),
-            Resume::Suspension(s) => (false, !s.cachets.is_empty()),
-        };
-        if !a_dire && !cachets {
-            return EncoreAppele::default();
+/// CE QU'UN IMPREVU QU'ON VIENT D'ENREGISTRER APPELLE ENCORE, quand il appelle quelque chose : un geste, et sa boite. Un
+/// arret qui ouvre le maintien de salaire, ses indemnites journalieres (les cases de son geste `a_dire`) ; un arret ou
+/// une absence pendant lesquels la saisie paie des jours, ces jours, a cocher pour les retirer de leur ligne (`retirer`),
+/// et ceux d'une carte validee, dits avec ce qu'elle demande (`VALIDE_DIT`). Rien n'y est obligatoire : les indemnites
+/// se connaissent au releve de la caisse, et se reprennent sous la carte ; « Plus tard » la referme. Un seul
+/// « Enregistrer » fait tout, en une marche (`arret-indemnites`, `suspension-modifier`). Rien d'appele : aucun.
+fn appelle_encore(r: &Resume) -> Option<GesteDeRoute<Designe>> {
+    let (geste, cachets) = match r {
+        Resume::Arret(a) => {
+            let d = Designe::Arret { salarie: a.salarie().clone(), dernier_jour: a.dernier_jour_travaille() };
+            (a.a_dire.clone().unwrap_or_else(|| d.geste(Route::ArretIndemnites, APPELLE_ENCORE)), &a.cachets)
         }
-        EncoreAppele {
-            appelle_encore: Some("Ce qu'il appelle encore"),
-            jours_dit: cachets.then_some("Des jours sont payés pendant l'imprévu : cocher ceux à retirer de l'engagement."),
-            plus_tard: Some("Plus tard"),
-            enregistrer: Some(ENREGISTRER.texte()),
+        Resume::Suspension(s) => {
+            let d = Designe::Absence { salarie: s.salarie.clone(), debut: s.debut };
+            (d.geste(Route::SuspensionModifier, APPELLE_ENCORE), &s.cachets)
+        }
+    };
+    if geste.cases.is_empty() && cachets.is_empty() {
+        return None;
+    }
+    // Chaque jour paye sur une carte en saisie s'offre une fois, quelles que soient les lignes qui le paient.
+    let mut offerts: Vec<(Jour, Vec<&str>)> = Vec::new();
+    for j in cachets.iter().flat_map(|c| &c.jours).filter(|j| j.retirer.is_some()) {
+        match offerts.iter_mut().find(|(x, _)| *x == j.iso) {
+            Some((_, dits)) => dits.push(&j.phrase_du_mois),
+            None => offerts.push((j.iso, vec![&j.phrase_du_mois])),
         }
     }
+    let mut phrases = geste.phrases.clone();
+    let mut cases = geste.cases.clone();
+    let mut choix = geste.choix.clone();
+    if !offerts.is_empty() {
+        phrases.push(JOURS_DIT.to_string());
+        cases.push(cle!(ChargeArretIndemnites, retirer));
+        choix.retirer = Some(offerts.into_iter().map(|(j, dits)| crate::ouverture::Choix::de(j.iso(), dits.join(" ; "))).collect());
+    }
+    for c in cachets.iter().filter(|c| c.valide_dit.is_some()) {
+        let jours: Vec<&str> = c.jours.iter().map(|j| j.phrase_du_mois.as_str()).collect();
+        phrases.push(format!("{}. {}", jours.join(" ; "), VALIDE_DIT));
+    }
+    Some(GesteDeRoute { libelle: APPELLE_ENCORE.texte(), rang: RangDuGeste::Principal, cases, choix, phrases, ..geste }.parti_par(ENREGISTRER).ferme_par(PLUS_TARD))
+}
+
+/// Le titre de ce qu'un imprevu enregistre appelle encore, ce qu'il dit des jours payes pendant lui, et le mot qui le
+/// laisse pour plus tard.
+const APPELLE_ENCORE: Affiche = Affiche::new("Ce qu'il appelle encore");
+const JOURS_DIT: &str = "Des jours sont payés pendant l'imprévu : cocher ceux à retirer de l'engagement.";
+const PLUS_TARD: Affiche = Affiche::new("Plus tard");
+
+/// LES JOURS A RETIRER (`retirer`), CARTE PAR CARTE, verifies avant que rien ne s'ecrive : chacun est paye pendant
+/// l'imprevu `imp` sur une carte en saisie (ceux que la route offre), et se retire de chaque ligne qui le paie. Chaque
+/// carte s'ecrit ensuite une fois, avec tous ses jours, par le chemin de `enregistrer-saisie` (`retirer_les_jours`).
+fn jours_a_retirer(ctx: &Contexte, imp: &Imprevu, jours: Option<&[JourARetirer]>) -> R<JoursARetirer> {
+    let Some(jours) = jours.filter(|j| !j.is_empty()) else { return Ok(JoursARetirer { cartes: Vec::new(), nombre: 0 }) };
+    let nombre = jours.iter().collect::<BTreeSet<_>>().len();
+    let payes = magasin(imprevus::cachets_dans(ctx, imp))?;
+    let mut par_carte: Vec<(Mois, engagement::stock::Identite, Vec<(engagement::ligne::RangDeLigne, Jour)>)> = Vec::new();
+    for &JourARetirer(j) in jours {
+        let ou: Vec<_> = payes.iter().filter_map(|(c, id)| id.as_ref().filter(|_| c.dates.contains(&j)).map(|id| (c, id))).collect();
+        if ou.is_empty() {
+            return Err(refus(format!("Le {} n'est pas un jour payé pendant l'imprévu sur un engagement en saisie : rien n'est changé.", j.jj_mm_aaaa())));
+        }
+        for (c, id) in ou {
+            match par_carte.iter_mut().find(|(m, i, _)| *m == c.mois && i == id) {
+                Some((_, _, l)) => l.push((c.ligne, j)),
+                None => par_carte.push((c.mois, id.clone(), vec![(c.ligne, j)])),
+            }
+        }
+    }
+    let cartes = par_carte
+        .into_iter()
+        .map(|(mois, id, mut l)| {
+            // Du bas de la carte vers le haut, le plus tardif d'abord : une ligne que son dernier jour vide ne decale pas
+            // celles dont on retire ensuite un jour.
+            l.sort_by(|a, b| b.cmp(a));
+            l.dedup();
+            let changements = engagement::carte::Changements::de(l.into_iter().map(|(ligne, jour)| engagement::carte::Changement::Ligne(engagement::carte::GesteDeLigne::RetirerUnJour { ligne, jour })).collect());
+            crate::mois::ChargeCase { mois, carte: crate::mois::CarteVisee::Ecrite(id), changements }
+        })
+        .collect();
+    Ok(JoursARetirer { cartes, nombre })
+}
+
+/// Les cartes a ecrire pour retirer des jours payes pendant un imprevu, et le nombre de jours retires.
+struct JoursARetirer {
+    cartes: Vec<crate::mois::ChargeCase>,
+    nombre: usize,
+}
+
+/// Retire les jours, carte par carte (`jours_a_retirer`) ; rend ce qui s'en dit, rien s'il n'y en a pas.
+fn retirer_les_jours(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, j: JoursARetirer) -> R<Option<String>> {
+    let n = j.nombre;
+    for c in j.cartes {
+        crate::mois::enregistrer_les_changements(ctx, compagnie, c)?;
+    }
+    Ok((n > 0).then(|| if n == 1 { "Un jour retiré de l'engagement.".to_string() } else { format!("{} jours retirés de l'engagement.", n) }))
 }
 
 /// `arret-signaler` : le fichier ecrit, et son depot (`suite`).
@@ -887,7 +963,7 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
             let c: ChargeArretEnregistrer = charge.lire()?;
             let mut r = arret_enregistrer(ctx, compagnie, &c)?;
             regulariser(ctx, compagnie, &c.salarie, c.dernier_jour, &mut r.phrase)?;
-            r.encore = EncoreAppele::de(&r.arret);
+            r.appelle_encore = appelle_encore(&r.arret);
             en_json(r)
         }
         Route::ArretReprise => {
@@ -918,7 +994,7 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
             let c: ChargeSuspensionEnregistrer = charge.lire()?;
             let mut r = suspension_enregistrer(ctx, compagnie, &c)?;
             regulariser(ctx, compagnie, &c.salarie, c.debut, &mut r.phrase)?;
-            r.encore = EncoreAppele::de(&r.suspension);
+            r.appelle_encore = appelle_encore(&r.suspension);
             en_json(r)
         }
         Route::SuspensionModifier => {
@@ -1487,6 +1563,9 @@ pub(crate) struct GesteDeRoute<C, V = ValeursDeDepart, X = ChoixDesCases> {
     /// LE BOUTON DE SA BOITE qui le fait partir (« Ajouter », « Déplacer ») ; aucun : son libelle.
     #[serde(skip_serializing_if = "Option::is_none")]
     bouton: Option<&'static str>,
+    /// LE BOUTON DE SA BOITE QUI LA REFERME SANS RIEN FAIRE (« Plus tard ») ; aucun : celui de toute boite.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    fermer: Option<&'static str>,
     /// UN GESTE QUI SE DESSINE EN SA CASE (`GesteEnCase`), que changer fait partir ; aucune : un bouton, et sa boite.
     #[serde(skip_serializing_if = "Option::is_none")]
     en_case: Option<GesteEnCase>,
@@ -1564,14 +1643,14 @@ impl<C, V, X> GesteDeRoute<C, V, X> {
     /// Le geste dont la boite fait saisir les cases `cases` de la fiche de sa route, montrant d'abord `valeurs`, et
     /// offrant `choix` aux cases qui se choisissent.
     pub(crate) fn avec_cases(route: Route, charge: C, libelle: Affiche, cases: Vec<&'static str>, valeurs: V, choix: X) -> GesteDeRoute<C, V, X> {
-        GesteDeRoute { route, charge, libelle: libelle.texte(), rang: RangDuGeste::Second, cases, valeurs, choix, phrases: Vec::new(), dits: BTreeMap::new(), demande: None, parties: BTreeMap::new(), apercu: None, dossier: None, bouton: None, en_case: None, cases_de_fiche: Vec::new(), lire: None, lacher: None, courriels: None }
+        GesteDeRoute { route, charge, libelle: libelle.texte(), rang: RangDuGeste::Second, cases, valeurs, choix, phrases: Vec::new(), dits: BTreeMap::new(), demande: None, parties: BTreeMap::new(), apercu: None, dossier: None, bouton: None, fermer: None, en_case: None, cases_de_fiche: Vec::new(), lire: None, lacher: None, courriels: None }
     }
 
     /// LE MEME GESTE PARMI D'AUTRES SORTES DE GESTES (un ecran rendu dont les rangs ont des gestes de plusieurs routes) :
     /// sa charge, ses valeurs et ses choix rangees dans les sortes de l'ecran (`c`, `v`, `x`), rien d'autre ne change.
     pub(crate) fn parmi<C2, V2, X2>(self, c: impl FnOnce(C) -> C2, v: impl FnOnce(V) -> V2, x: impl FnOnce(X) -> X2) -> GesteDeRoute<C2, V2, X2> {
-        let GesteDeRoute { route, charge, libelle, rang, cases, valeurs, choix, phrases, dits, demande, parties, apercu, dossier, bouton, en_case, cases_de_fiche, lire, lacher, courriels } = self;
-        GesteDeRoute { route, charge: c(charge), libelle, rang, cases, valeurs: v(valeurs), choix: x(choix), phrases, dits, demande, parties, apercu, dossier, bouton, en_case, cases_de_fiche, lire, lacher, courriels }
+        let GesteDeRoute { route, charge, libelle, rang, cases, valeurs, choix, phrases, dits, demande, parties, apercu, dossier, bouton, fermer, en_case, cases_de_fiche, lire, lacher, courriels } = self;
+        GesteDeRoute { route, charge: c(charge), libelle, rang, cases, valeurs: v(valeurs), choix: x(choix), phrases, dits, demande, parties, apercu, dossier, bouton, fermer, en_case, cases_de_fiche, lire, lacher, courriels }
     }
 
     /// Le meme geste, sa case de dossier choisie d'abord dans la fenetre du systeme, puis confirmee par `question`.
@@ -1613,6 +1692,11 @@ impl<C, V, X> GesteDeRoute<C, V, X> {
     /// Le meme geste, sa boite le faisant partir par le bouton `bouton`.
     pub(crate) fn parti_par(self, bouton: Affiche) -> GesteDeRoute<C, V, X> {
         GesteDeRoute { bouton: Some(bouton.texte()), ..self }
+    }
+
+    /// Le meme geste, sa boite se refermant sans rien faire par `fermer` (« Plus tard »).
+    pub(crate) fn ferme_par(self, fermer: Affiche) -> GesteDeRoute<C, V, X> {
+        GesteDeRoute { fermer: Some(fermer.texte()), ..self }
     }
 
     /// Le meme geste, sa boite montrant sous ses cases ce que la lecture `apercu` rend de la charge en cours.
@@ -1710,6 +1794,9 @@ pub(crate) struct ValeursDeDepart {
 pub(crate) struct ChoixDesCases {
     #[serde(skip_serializing_if = "Option::is_none")]
     motif_reprise: Option<Vec<crate::ouverture::Choix>>,
+    /// Les jours payes pendant un imprevu qui se retirent de leur ligne (`appelle_encore`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    retirer: Option<Vec<crate::ouverture::Choix>>,
 }
 
 /// Ce qui designe un imprevu aux routes : un arret, son salarie et son dernier jour travaille ; une absence, son salarie
@@ -1749,6 +1836,7 @@ impl<C> GesteDeRoute<C> {
             apercu: None,
             dossier: None,
             bouton: None,
+            fermer: None,
             en_case: None,
             cases_de_fiche: Vec::new(),
             lire: None,
@@ -1771,7 +1859,7 @@ fn geste_de_reprise(d: &Designe, a: &ArretSaisi, n: &Bloc60, libelle: Affiche) -
     GesteDeRoute {
         cases: vec![cle!(ChargeArretReprise, reprise), cle!(ChargeArretReprise, motif_reprise)],
         valeurs: ValeursDeDepart { reprise: a.reprise.clone(), motif_reprise: a.reprise_motif, ..ValeursDeDepart::default() },
-        choix: ChoixDesCases { motif_reprise: Some(motifs) },
+        choix: ChoixDesCases { motif_reprise: Some(motifs), retirer: None },
         ..d.geste(Route::ArretReprise, libelle)
     }
 }
@@ -2247,9 +2335,9 @@ fn arret_indemnites(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: &Char
     let cle = cle_du_nom(ctx, &c.salarie)?;
     let dernier = c.dernier_jour;
     let (i, mut liste, mut a) = l_arret(ctx, &cle, &dernier)?;
-    if [&c.ij_brute, &c.ij_nette, &c.ij_brute_majoree, &c.ij_nette_majoree].iter().all(|v| v.is_none()) && c.jours_deja_indemnises.is_none() {
-        return Err(refus("Dire les indemnités journalières (brute et nette, par jour) ou les jours déjà indemnisés : rien n'est changé."));
-    }
+    // Les jours a retirer se verifient avant que rien ne s'ecrive.
+    let jours = jours_a_retirer(ctx, &liste[i], c.retirer.as_deref())?;
+    let dites = [&c.ij_brute, &c.ij_nette, &c.ij_brute_majoree, &c.ij_nette_majoree].iter().any(|v| v.is_some()) || c.jours_deja_indemnises.is_some();
     // L'arret garde chaque montant au centime.
     let montant = |t: Option<MontantUnitaire>| -> R<Option<MontantUnitaire>> {
         let Some(x) = t else { return Ok(None) };
@@ -2273,11 +2361,18 @@ fn arret_indemnites(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: &Char
     if let Some(j) = c.jours_deja_indemnises {
         a.jours_deja_indemnises = Some(j);
     }
-    let nouveau = Imprevu::Arret(a.clone());
-    imprevus::verifier(&nouveau).map_err(|e| e.reclasser(Classe::Refuse))?;
-    liste[i] = nouveau;
-    ecrire(ctx, &dernier, liste)?;
-    reponse_arret(ctx, compagnie, &a, Phrase::fixe("Indemnités journalières notées."))
+    // Enregistrer sans rien dire n'ecrit rien, et ne se refuse pas.
+    let mut dit = Vec::new();
+    if dites {
+        let nouveau = Imprevu::Arret(a.clone());
+        imprevus::verifier(&nouveau).map_err(|e| e.reclasser(Classe::Refuse))?;
+        liste[i] = nouveau;
+        ecrire(ctx, &dernier, liste)?;
+        dit.push("Indemnités journalières notées.".to_string());
+    }
+    dit.extend(retirer_les_jours(ctx, compagnie, jours)?);
+    let phrase = if dit.is_empty() { Phrase::fixe("Rien n'est changé.") } else { socle::phrase!("{}", dit.join(" ")) };
+    reponse_arret(ctx, compagnie, &a, phrase)
 }
 
 /// Le contrat qu'un imprevu suspend, lu dans la saisie qui le porte ; `None` s'il n'y est plus.
@@ -2499,6 +2594,8 @@ fn suspension_modifier(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: &C
     let cle = cle_du_nom(ctx, &c.salarie)?;
     let debut = c.debut;
     let (i, mut liste, avant) = la_suspension(ctx, &cle, &debut)?;
+    // Les jours a retirer se verifient avant que rien ne s'ecrive.
+    let jours = jours_a_retirer(ctx, &liste[i], c.retirer.as_deref())?;
     let mut s = avant.clone();
     if let Some(f) = c.fin {
         s.fin = f;
@@ -2511,7 +2608,11 @@ fn suspension_modifier(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: &C
     sans_chevauchement(ctx, &Imprevu::Suspension(s.clone()), Some(&Imprevu::Suspension(avant)))?;
     liste[i] = Imprevu::Suspension(s.clone());
     ecrire(ctx, &debut, liste)?;
-    reponse_suspension(ctx, compagnie, &s, Phrase::fixe("Absence changée."))
+    let phrase = match retirer_les_jours(ctx, compagnie, jours)? {
+        Some(retires) => socle::phrase!("Absence changée. {}", retires),
+        None => Phrase::fixe("Absence changée."),
+    };
+    reponse_suspension(ctx, compagnie, &s, phrase)
 }
 
 /// `suspension-oublier`. Une suspension qu'une DSN reelle a deja declaree ne se retire pas : le magasin garderait moins
@@ -2556,12 +2657,12 @@ pub(crate) fn dernier_jour_saisi(ctx: &Contexte, salarie: &IdSalarie, declare: J
 /// `{"arret": resume, "phrase"}` : l'arret tel que la page le lit (`resume`, avec les cachets qui tombent dedans), et ce
 /// qui se lit du geste.
 fn reponse_arret(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, arret: &ArretSaisi, phrase: Phrase) -> R<ReponseArret> {
-    Ok(ReponseArret { arret: resume(ctx, compagnie, &nomenclatures()?, &Imprevu::Arret(arret.clone()))?, phrase, encore: EncoreAppele::default() })
+    Ok(ReponseArret { arret: resume(ctx, compagnie, &nomenclatures()?, &Imprevu::Arret(arret.clone()))?, phrase, appelle_encore: None })
 }
 
 /// `{"suspension": resume, "phrase"}`.
 fn reponse_suspension(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, s: &SuspensionSaisie, phrase: Phrase) -> R<ReponseSuspension> {
-    Ok(ReponseSuspension { suspension: resume(ctx, compagnie, &nomenclatures()?, &Imprevu::Suspension(s.clone()))?, phrase, encore: EncoreAppele::default() })
+    Ok(ReponseSuspension { suspension: resume(ctx, compagnie, &nomenclatures()?, &Imprevu::Suspension(s.clone()))?, phrase, appelle_encore: None })
 }
 
 /// `arret-enregistrer`. Les controles de la norme sont ceux du signalement (`signalement::verifier`, nature 04), avant

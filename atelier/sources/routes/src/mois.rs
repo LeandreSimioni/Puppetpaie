@@ -1276,6 +1276,12 @@ fn rubrique_de_la_premiere_ligne(ctx: &Contexte, mois: Mois, c: &engagement::sai
     }
 }
 
+/// DES CHANGEMENTS D'UNE CARTE QU'UNE AUTRE ROUTE FAIT DANS SA MARCHE (les jours payes pendant un imprevu, retires de
+/// leur ligne : `imprevus`) : le chemin de `enregistrer-saisie`, et lui seul.
+pub(crate) fn enregistrer_les_changements(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeCase) -> R<()> {
+    enregistrer_saisie(ctx, compagnie, c).map(|_| ())
+}
+
 fn enregistrer_saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeCase) -> R<CarteEcrite> {
     let mois = c.mois;
     // Les refus d'avant d'ecrire (un mois importe, un exercice clos) attendent de savoir si la carte change : sans
