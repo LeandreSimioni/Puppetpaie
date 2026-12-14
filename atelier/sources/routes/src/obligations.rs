@@ -699,7 +699,7 @@ impl Obligation {
         if !self.textes.is_empty() {
             lignes.push(LigneDuDepliant { titre: None, dit: self.textes.iter().map(|t| t.en_ligne()).collect() });
         }
-        Depliant { titre: format!("Pourquoi : {}", de), lignes }
+        Depliant::de(format!("Pourquoi : {}", de), lignes)
     }
 
     /// Elle, telle que sa ligne la montre.

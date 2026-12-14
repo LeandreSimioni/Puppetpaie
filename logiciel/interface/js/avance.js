@@ -2436,6 +2436,8 @@ function chercherDansLesBlocs(bloc) {
 function dessinerUnTableau(t) {
   const classe = (c) => (c.a_droite ? ' class="nombre"' : c.discrete ? ' class="discret"' : "");
   const sorte = { sous_total: "sous-total", total_general: "total-general", detail: "detail" };
+  // Replié (`replie`), il se montre fermé sous ce qu'il dit, comme un pli de l'écran.
+  if (t.replie) return `<details class="relire"><summary>${echapper(t.replie)}</summary>${dessinerUnTableau({ ...t, replie: null })}</details>`;
   return `<table class="tableau">${t.titre ? `<caption>${echapper(t.titre)}</caption>` : ""}
     <thead><tr>${t.colonnes.map((c) => `<th${classe(c)}>${echapper(c.libelle)}</th>`).join("")}</tr></thead>
     <tbody>${t.rangees.map((x) => `<tr${sorte[x.sorte] ? ` class="${sorte[x.sorte]}"` : ""}>${x.cellules.map((v, k) => `<td${
@@ -2760,7 +2762,7 @@ function poserLEcranRendu(cible, r, relire) {
           ${casesDesGestes(g.gestes)}
         </div>
         <div class="rang-actions">${(g.actions || []).map((a, k) => `<button class="${classeDuGeste(a)}" data-etape="${k}"${a.titre ? ` title="${echapper(a.titre)}"` : ""}>${echapper(a.libelle)}</button>`).join("")}${boutonsRanges(g.gestes, dansLAvance)}</div>
-      </${g.deplie ? "summary" : "div"}>${g.deplie ? `<div class="rang-dedans"></div></details>` : ""}`).join("")}</div>`;
+      </${g.deplie ? "summary" : "div"}>${g.deplie ? `<div class="rang-dedans"></div></details>` : ""}${replisSous(i)}`).join("")}</div>`;
   const g = r.enregistrer;
   const lesCases = () => (disposition.blocs_replies ? blocsReplies(r.cases, disposition.blocs_replies.chercher)
     : casesDeLaFiche({ cases: r.cases, historique: r.historique || [] }, {}, disposition.en_tableau));
@@ -2782,11 +2784,16 @@ function poserLEcranRendu(cible, r, relire) {
   // Ses tableaux (la pièce de la charte, `dessinerUnTableau`), puis ce qui se lit replié : chaque dépliant, son titre, et
   // ses lignes (un titre appuyé, puis ses phrases).
   const dessinTableaux = (r.tableaux || []).map(dessinerUnTableau).join("");
-  const dessinReplis = (r.replis || []).map((d) => `<details class="relire"><summary>${echapper(d.titre)}</summary>${d.lignes.map((l) =>
-    `<div class="depliant-ligne">${l.titre ? `<b>${echapper(l.titre)}</b>` : ""}${l.dit.map((x) => `<div>${echapper(x)}</div>`).join("")}</div>`).join("")}</details>`).join("");
+  // Un dépliant qui dit son rang (`sous`) se lit sous lui ; les autres, après l'écran.
+  const unDepliant = (d) => `<details class="relire"><summary>${echapper(d.titre)}</summary>${d.lignes.map((l) =>
+    `<div class="depliant-ligne">${l.titre ? `<b>${echapper(l.titre)}</b>` : ""}${l.dit.map((x) => `<div>${echapper(x)}</div>`).join("")}</div>`).join("")}</details>`;
+  const replisSous = (i) => (r.replis || []).filter((d) => d.sous === i).map(unDepliant).join("");
+  const dessinReplis = (r.replis || []).filter((d) => d.sous == null).map(unDepliant).join("");
   // Ses tuiles (`dessinDesTuiles`), sous ce qu.il dit en tête ; ce qu.il pose sous lui (`dessous`), à la fin.
   const tuiles = r.tuiles || [];
-  const dedans = `${encarts(r.encarts || [])}${cochables || prennent ? "" : dessinGestes}${dessinDesTuiles(tuiles)}${dessinRangs}${cochables ? dessinGestes : ""}${cases}${prennent ? dessinGestes : ""}${dessinTableaux}${dessinReplis}${(r.dessous || []).map((_, k) => `<div class="ecran-dessous" data-dessous="${k}"></div>`).join("")}`;
+  // Ce qu'il pose d'une autre lecture (`dessous`) : à sa fin, ou en tête quand la route le dit (`en_tete`).
+  const zonesDessous = (enTete) => (r.dessous || []).map((d, k) => (!!d.en_tete === enTete ? `<div class="ecran-dessous" data-dessous="${k}"></div>` : "")).join("");
+  const dedans = `${zonesDessous(true)}${encarts(r.encarts || [])}${cochables || prennent ? "" : dessinGestes}${dessinDesTuiles(tuiles)}${dessinRangs}${cochables ? dessinGestes : ""}${cases}${prennent ? dessinGestes : ""}${dessinTableaux}${dessinReplis}${zonesDessous(false)}`;
   cible.innerHTML = r.cases ? `<div class="carte">${dedans}</div>` : dedans;
   // Ce que la page fait chaque fois que cet écran se pose (le bouton du bandeau, la boîte du message : `quandPose`).
   if (cible.quandPose) cible.quandPose(r);

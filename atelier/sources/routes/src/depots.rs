@@ -352,8 +352,8 @@ fn ecran_du_depot(
 ) -> crate::ecran::EcranEnBoite<EcranDuDepot> {
     use socle::ecran::EtatDEcran;
     let crate::apercu_dsn::CeQuElleDeclare { mut encarts, tableaux, mut rangs } = declare;
-    encarts.extend(avis.0.iter().map(|a| Encart::de(EtatDEcran::AFaire, "", a.texte())));
-    encarts.extend(avis.1.iter().map(|a| Encart::de(EtatDEcran::Information, "", a.texte())));
+    encarts.extend(avis.0.iter().map(|a| a.en_encart(EtatDEcran::AFaire)));
+    encarts.extend(avis.1.iter().map(|a| a.en_encart(EtatDEcran::Information)));
     encarts.extend(encarts_du_depot);
     // Sa couleur, telle que le test la dit (`etats::repetition`).
     let etat = match repetition.couleur.as_str() {
@@ -1479,6 +1479,7 @@ fn tableau_des_embauches(embauches: &[EmbaucheDuFichier]) -> socle::ecran::Table
         ],
         rangees,
         saisie: None,
+        replie: None,
     }
 }
 

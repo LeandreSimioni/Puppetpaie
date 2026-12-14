@@ -4296,6 +4296,11 @@ impl AvisVu {
         AvisVu { texte: a.texte.clone(), lire: a.liens.clone() }
     }
 
+    /// L'avis en encart de cet etat, ses textes a lire avec lui.
+    pub(crate) fn en_encart(&self, etat: socle::ecran::EtatDEcran) -> crate::Encart {
+        crate::Encart::de(etat, "", self.texte.clone()).lisant(self.lire.clone())
+    }
+
     /// Sa phrase seule, pour une ligne de `moteur route --texte`.
     pub(crate) fn texte(&self) -> &str {
         &self.texte

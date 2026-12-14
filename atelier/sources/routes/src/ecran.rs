@@ -252,11 +252,26 @@ pub(crate) struct AInserer {
 }
 
 /// UN DEPLIANT D'UN ECRAN RENDU : ce qui se lit quand on l'ouvre et qu'on n'a pas besoin de voir d'emblee (« Ce qu'on met
-/// dans le dossier d'import ») ; son titre, la seule chose qui se voit ferme, et ses lignes.
+/// dans le dossier d'import ») ; son titre, la seule chose qui se voit ferme, et ses lignes ; le rang sous lequel il se
+/// lit (`sous`, son rang dans l'ecran : le pourquoi de ce qui est du), aucun : apres l'ecran.
 #[derive(Debug, Serialize)]
 pub(crate) struct Depliant {
     pub(crate) titre: String,
     pub(crate) lignes: Vec<LigneDuDepliant>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) sous: Option<usize>,
+}
+
+impl Depliant {
+    /// Un depliant, apres l'ecran.
+    pub(crate) fn de(titre: String, lignes: Vec<LigneDuDepliant>) -> Depliant {
+        Depliant { titre, lignes, sous: None }
+    }
+
+    /// Le meme, sous le rang `i` de l'ecran.
+    pub(crate) fn sous_le_rang(self, i: usize) -> Depliant {
+        Depliant { sous: Some(i), ..self }
+    }
 }
 
 /// UNE LIGNE D'UN DEPLIANT : son titre (aucun : elle ne dit que ses phrases) et ses phrases, une par ligne.
@@ -510,9 +525,12 @@ pub(crate) enum ClicDeLaTuile<C, V, X> {
     Ouvre(AOuvrir<C>),
 }
 
-/// LA LECTURE DONT L'ECRAN SE POSE SOUS UN AUTRE, d'emblee : sa route et sa charge, sans case.
+/// LA LECTURE DONT L'ECRAN SE POSE SOUS UN AUTRE, d'emblee : sa route et sa charge, sans case ; en tete de l'autre
+/// (`en_tete` : « Pour démarrer », au-dessus de ce que l'ouverture rappelle), sinon a sa fin.
 #[derive(Debug, Serialize)]
 pub(crate) struct LectureDessous<C> {
     pub(crate) route: Route,
     pub(crate) charge: C,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub(crate) en_tete: bool,
 }

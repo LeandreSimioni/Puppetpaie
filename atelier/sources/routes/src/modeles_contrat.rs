@@ -950,7 +950,7 @@ fn modeles(ctx: &Contexte, devant: &str) -> R<Modeles> {
     let ecran = EcranRendu {
         encarts: vec![Encart::de(socle::ecran::EtatDEcran::Information, "", INTRO)],
         rangs,
-        replis: vec![Depliant { titre: COMMENT.to_string(), lignes: comment }],
+        replis: vec![Depliant::de(COMMENT.to_string(), comment)],
         ..EcranRendu::vide()
     };
     Ok(Modeles { phrase: socle::phrase!("{}Modèles de contrat spéciaux de la compagnie : {}.", devant, m.speciaux.len()), apres: ApresLeGeste::PoserLEcran, ecran })

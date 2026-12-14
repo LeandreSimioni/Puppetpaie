@@ -965,7 +965,7 @@ fn ecran_de_la_casc(ctx: &Contexte, r: &crate::importation::casc::Regularisation
     let a_la_main = RangDeLEcran::dit("À la main".to_string(), vec!["Joindre la liste nominative au courriel du CASC-SVP, recopier les deux courriels ci-dessous, puis noter chaque année régularisée.".to_string()]).dans(COURRIELS);
     let dossiers = r.dossier.iter().map(|d| crate::ecran::DossierDuRang { dit: String::new(), ou: crate::ecran::OuEstLeDossier::Poste { chemin: d.clone() }, ouvrir: OUVRIR_LES_FICHIERS }).collect();
     rangs.push(RangDeLEcran { dossiers, ..a_la_main });
-    let courriel = |titre: &str, c: &crate::importation::casc::Courriel| Depliant { titre: format!("{} — {}", titre, c.entete_dit), lignes: vec![LigneDuDepliant { titre: None, dit: c.corps.lines().map(str::to_string).collect() }] };
+    let courriel = |titre: &str, c: &crate::importation::casc::Courriel| Depliant::de(format!("{} — {}", titre, c.entete_dit), vec![LigneDuDepliant { titre: None, dit: c.corps.lines().map(str::to_string).collect() }]);
     let replis = vec![courriel("Courriel à Audiens", &r.courriel_audiens), courriel("Courriel au CASC-SVP", &r.courriel_casc)];
     let mut rangees: Vec<RangeeRendue> = r.mois.iter().map(|m| RangeeRendue::de(SorteDeRangee::Ligne, vec![Some(m.libelle.clone()), Some(socle::texte::chiffres_en_euros(m.masse)), Some(socle::texte::pourcent(m.taux)), Some(socle::texte::chiffres_en_euros(m.cotisation))])).collect();
     rangees.extend(r.annees.iter().map(|a| RangeeRendue::de(SorteDeRangee::SousTotal, vec![Some(a.annee.to_string()), Some(socle::texte::chiffres_en_euros(a.masse)), None, Some(socle::texte::chiffres_en_euros(a.cotisation))])));
@@ -1053,7 +1053,7 @@ fn exporter(ctx: &Contexte, c: &ChargeExporter) -> R<EtatExporte> {
             ecran.tableaux.push(documents::tableaux_export::ecran(&t));
             if !t.sources.is_empty() {
                 let lignes = t.sources.iter().map(|x| crate::ecran::LigneDuDepliant { titre: None, dit: vec![x.clone()] }).collect();
-                ecran.replis.push(crate::ecran::Depliant { titre: "Sources".to_string(), lignes });
+                ecran.replis.push(crate::ecran::Depliant::de("Sources".to_string(), lignes));
             }
             fichier_ecrit = propose(&t.fichier, &t.titre)?;
             (t.titre.clone(), nom(&t.fichier)?.into_iter().collect(), t.avertissements.clone(), EtatRendu::Tableau(t))

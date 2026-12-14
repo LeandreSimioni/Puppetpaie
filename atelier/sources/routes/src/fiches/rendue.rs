@@ -150,7 +150,7 @@ impl EnteteDeLaFiche {
         let an = ctx.aujourdhui.annee();
         for annee in [Some(an), an.precedente().ok()].into_iter().flatten() {
             let charge = super::ChargeCouts { annee, spectacle: spectacle.clone(), salarie: salarie.clone() };
-            self.entete.dessous.push(LectureDessous { route: crate::catalogue::Route::Couts, charge: ChargeDeLEntete::Couts(charge) });
+            self.entete.dessous.push(LectureDessous { route: crate::catalogue::Route::Couts, charge: ChargeDeLEntete::Couts(charge), en_tete: false });
         }
         self
     }
@@ -221,7 +221,7 @@ pub(super) fn entete_du_salarie(ctx: &Contexte, cle: Option<&IdSalarie>, p: &dro
     e.exporter = Some(RenvoiDeLaFiche::Exports { libelle: "Exporter ses documents", salarie: cle.clone() });
     // Ses droits, sous son cout.
     let conseils = crate::gestes::conseils::ChargeConseilsSalarie { salarie: cle.clone() };
-    e.entete.dessous.push(LectureDessous { route: crate::catalogue::Route::ConseilsSalarie, charge: ChargeDeLEntete::Conseils(conseils) });
+    e.entete.dessous.push(LectureDessous { route: crate::catalogue::Route::ConseilsSalarie, charge: ChargeDeLEntete::Conseils(conseils), en_tete: false });
     // REGARDER N'EST JAMAIS REFUSE : un fichier que la recherche des liens ne lit pas (le stock, les imprevus, le journal)
     // ne ferme pas la fiche ; le geste n'est alors pas offert, et seule la route `supprimer-salarie`, appelee, le refuse
     // en le disant.

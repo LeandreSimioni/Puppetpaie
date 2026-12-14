@@ -99,7 +99,8 @@ impl ColonneRendue {
 
 /// UN TABLEAU RENDU, tel que la page le dessine et que la ligne de commande le lit : son titre (aucun : le tableau n'en a
 /// pas), ses colonnes, ses rangees, chacune ses cellules deja dites, et, quand des rangees s'y saisissent, la case
-/// qu'elles portent (`saisie`).
+/// qu'elles portent (`saisie`). Replie (`replie`), il se montre ferme sous ce qu'il dit, et s'ouvre d'un clic (les ordres
+/// de telepaiement d'une DSN).
 #[derive(Debug, Clone, serde::Serialize)]
 pub struct TableauRendu {
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -108,6 +109,8 @@ pub struct TableauRendu {
     pub rangees: Vec<RangeeRendue>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub saisie: Option<SaisieDuTableau>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub replie: Option<String>,
 }
 
 /// L'ADRESSE OU LA FENETRE SERT UN FICHIER ECRIT (`FichierEcrit`), le chemin sous la compagnie en parametre `f`.
@@ -213,12 +216,17 @@ pub struct RangeeACorriger {
 impl TableauRendu {
     /// Un tableau sans titre.
     pub fn de(colonnes: Vec<ColonneRendue>, rangees: Vec<RangeeRendue>) -> TableauRendu {
-        TableauRendu { titre: None, colonnes, rangees, saisie: None }
+        TableauRendu { titre: None, colonnes, rangees, saisie: None, replie: None }
     }
 
     /// Le meme, sous le titre `titre`.
     pub fn intitule(self, titre: &'static str) -> TableauRendu {
         TableauRendu { titre: Some(titre), ..self }
+    }
+
+    /// Le meme tableau, replie sous `dit` : il s'ouvre d'un clic.
+    pub fn replie_sous(self, dit: String) -> TableauRendu {
+        TableauRendu { replie: Some(dit), ..self }
     }
 
     /// Le meme, ou les rangees de la case `saisie` se saisissent.

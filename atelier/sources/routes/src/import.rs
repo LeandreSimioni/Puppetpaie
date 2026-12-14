@@ -1106,7 +1106,7 @@ fn depliant_du_guide(g: &import::guide::Guide) -> Depliant {
         .chain(g.autres.iter().map(piece))
         .chain([g.accepte, g.reste, g.rien_n_est_perdu].into_iter().map(phrase))
         .collect();
-    Depliant { titre: g.replie.to_string(), lignes }
+    Depliant::de(g.replie.to_string(), lignes)
 }
 
 /// LES SORTES DE GESTES DE L'ECRAN DE L'IMPORT, ses rangs en ayant de plusieurs routes : la charge, ce que les cases
@@ -1600,6 +1600,7 @@ fn tableaux_du_tri(tri: &import::reponse::TriVu, mots: &MotsDuCompteRenduDeLImpo
         colonnes: vec![ColonneRendue::de_texte(mots.fichier), ColonneRendue::de_l_etat(mots.sort), ColonneRendue::de_texte(mots.raison)],
         rangees: fichiers,
         saisie: None,
+        replie: None,
     }];
     if !ecarts.is_empty() {
         encarts.push(crate::Encart::de(EtatDEcran::Information, mots.ecarts, crate::ouverture::aide("import_ecarts")?.to_string()));
@@ -1615,6 +1616,7 @@ fn tableaux_du_tri(tri: &import::reponse::TriVu, mots: &MotsDuCompteRenduDeLImpo
             ],
             rangees: ecarts,
             saisie: None,
+            replie: None,
         });
     }
     Ok(out)

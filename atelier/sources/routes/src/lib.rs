@@ -608,11 +608,20 @@ pub(crate) struct Encart {
     pub couleur: &'static str,
     pub titre: String,
     pub phrase: String,
+    /// Les textes qu'il cite, a lire a cote de sa phrase (le passage d'une convention qu'un avis du depot nomme) ;
+    /// aucun : rien a lire.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub lire: Vec<droit::source::TexteALire>,
 }
 
 impl Encart {
     pub(crate) fn de(etat: socle::ecran::EtatDEcran, titre: impl Into<String>, phrase: impl Into<String>) -> Encart {
-        Encart { couleur: couleur_de_l_etat(etat), titre: titre.into(), phrase: phrase.into() }
+        Encart { couleur: couleur_de_l_etat(etat), titre: titre.into(), phrase: phrase.into(), lire: Vec::new() }
+    }
+
+    /// Le meme encart, avec les textes qu'il cite.
+    pub(crate) fn lisant(self, lire: Vec<droit::source::TexteALire>) -> Encart {
+        Encart { lire, ..self }
     }
 
     /// L'encart en une ligne pour `moteur route --texte` : « titre : phrase ».
