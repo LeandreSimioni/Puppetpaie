@@ -28,12 +28,3 @@ async function boiteCloture(action) {
   if (!g) { dire(x ? `${x.annee} : ${x.infos_dit}` : r.phrase); return; }
   await faireLeGeste(g, { titre: String(x.annee) }, async () => {});
 }
-
-/** L'EXPORT COMPTA DE L'ANNÉE (l'action : sa route et l'année) : il s'écrit, et sa boîte le propose (le télécharger,
- *  ouvrir son dossier). */
-async function lancerExportCompta(action) {
-  let r;
-  try { r = await api(action.route, action.charge); }
-  catch (e) { dire(e, "erreur"); return; }
-  proposerLeFichier(r.fichier_ecrit);
-}

@@ -30,22 +30,21 @@ function ouvrirGeste(action, mois, sur) {
   // relit quand il se ferme.
   // Le dépôt du mois qu'on vient de fermer part en test tout seul (`tester`, de l'action).
   if (CATALOGUE[action.route].affichage === "boite") return ouvrirLEcranEnBoite(action, { quandEcrit: rafraichirActions, tester: !!action.tester });
-  const c = action.charge;
-  const m = c.mois || mois;
-  switch (action.route) {
-    case "etat-par-engagement": return boiteDpae(m);
-    case "historique-mois": return ouvrirMoisHistorique(m);
-    case "contrat-recu": return noterRecu(m, action);
+  const m = action.charge.mois || mois;
+  // CE QUE L'ACTION FAIT, la route qui la rend le dit (`fait`) : la page suit ce mot.
+  switch (action.fait) {
     // La carte du contrat, sur la case où le geste mène (`case`) ; elle s'écrit par `puis`.
-    case "saisie": return action.case ? allerALaCase(action.case) : null;
-    case "etat-du-mois": return null;   // le mois, déjà ouvert
+    case "aller_a_la_case": return allerALaCase(action.case);
+    case "aller_au_mois": return null;   // le mois, déjà ouvert
+    case "boite_des_dpae": return boiteDpae(m);
+    case "bilan_du_mois": return ouvrirMoisHistorique(m);
     case "cloture": return boiteCloture(action);
-    case "export-compta": return lancerExportCompta(action);
-    // UN AUTRE GESTE (revenir à une version du contrat) : sa route, sa phrase dite, le document qu'elle fait regarder
-    // ouvert (`a_regarder`) ; une route qui écrit fait se relire le mois.
-    default:
-      return api(action.route, c).then(async (r) => {
+    // SA ROUTE, appelée : sa phrase dite, le fichier qu'elle a écrit proposé (`fichier_ecrit`), le document qu'elle fait
+    // regarder ouvert (`a_regarder`) ; une route qui écrit fait se relire le mois.
+    case "appeler":
+      return api(action.route, action.charge).then(async (r) => {
         if (CATALOGUE[action.route].acte !== "lit") await rafraichirActions();
+        if (r.fichier_ecrit) proposerLeFichier(r.fichier_ecrit);
         return r.a_regarder ? ouvrirEtDire(r.a_regarder, r.phrase) : dire(r.phrase);
       }, (e) => dire(e, "erreur"));
   }

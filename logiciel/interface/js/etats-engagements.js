@@ -54,18 +54,6 @@ function brancherRecu(div) {
   });
 }
 
-/** « Reçu signé » du contrat, ou de l'avenant que la charge nomme (`avenant`) : la route et la charge de l'action.
- *  Le message est la phrase du moteur. */
-async function noterRecu(mois, action) {
-  let r;
-  try {
-    r = await api(action.route, action.charge);
-  } catch (e) { dire(e, "erreur"); return; }
-  await dessinerEtatsDesEngagements(mois);
-  await rafraichirActions();
-  dire(r.phrase);
-}
-
 /** Lit `etat-par-engagement` et le pose sur les cartes (`peindreEtats`, `js/carte.js`). Un refus se dit, et chaque
  *  carte écrite le redit à la place de ses gestes. */
 async function dessinerEtatsDesEngagements(mois) {

@@ -181,12 +181,13 @@ impl EtatCase {
 /// LE GESTE D'UN CLIC, en routes du catalogue, celles que l'ecran et le LLM appellent : la route qu'il ouvre (`route`,
 /// un apercu le plus souvent), sa charge (`charge`, en sa forme), la route de l'acte qui suit, s'il y en a un (`puis`), et
 /// ce que dit le bouton (`libelle`), et son rang dans son ecran (`rang`, `RangDuGeste` : la page en tire la forme du
-/// bouton). La page ouvre sa boite d'apres la route. `tester` : le depot d'une DSN, dont le test part des qu'elle est
-/// ecrite.
+/// bouton). Ce que la page en fait, la route le dit (`fait`). `tester` : le depot d'une DSN, dont le test part des
+/// qu'elle est ecrite.
 #[derive(Debug, Clone, Serialize)]
 pub(crate) struct Action {
     route: Route,
     charge: ChargeDuGeste,
+    fait: CeQueFaitLAction,
     puis: Option<Route>,
     libelle: String,
     rang: RangDuGeste,
@@ -198,6 +199,38 @@ pub(crate) struct Action {
     /// La case de la carte ou il mene (`CaseDUneCarte`) ; aucune : il ouvre son ecran.
     #[serde(skip_serializing_if = "Option::is_none")]
     case: Option<CaseDUneCarte>,
+}
+
+/// CE QUE LA PAGE FAIT D'UNE ACTION (`fait`), dit par la route qui la rend : la page suit ce mot, elle ne lit pas le
+/// nom de la route ; en ligne de commande, l'action se fait par sa route et sa charge.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum CeQueFaitLAction {
+    /// Appeler sa route avec sa charge (son ecran s'ouvre en boite si sa fiche le dit), puis dire ce qu'elle rend.
+    Appeler,
+    /// Mener le curseur a la case de la carte ou elle mene (`case`).
+    AllerALaCase,
+    /// Aller au mois qu'elle nomme, l'ecran des engagements : rien de plus.
+    AllerAuMois,
+    /// La boite des DPAE du mois.
+    BoiteDesDpae,
+    /// Le bilan du mois, dans l'Historique.
+    BilanDuMois,
+    /// Le geste de cloture que l'Historique rend sur l'annee, dans sa boite.
+    Cloture,
+}
+
+impl CeQueFaitLAction {
+    /// Ce que fait une action sur la route `route`.
+    const fn de(route: Route) -> CeQueFaitLAction {
+        match route {
+            Route::EtatDuMois => CeQueFaitLAction::AllerAuMois,
+            Route::EtatParEngagement => CeQueFaitLAction::BoiteDesDpae,
+            Route::HistoriqueMois => CeQueFaitLAction::BilanDuMois,
+            Route::Cloture => CeQueFaitLAction::Cloture,
+            _ => CeQueFaitLAction::Appeler,
+        }
+    }
 }
 
 /// LA CASE OU MENE UN GESTE, dans la carte d'un contrat (la fin a qui il manque une case) : le mois de la carte, son
@@ -296,13 +329,13 @@ charge_du_geste! {
 
 /// L'`Action` de `route` sur `charge`, la charge de la route en sa forme.
 pub(crate) fn action(route: Route, charge: impl Into<ChargeDuGeste>, puis: Option<Route>, libelle: String) -> Action {
-    Action { route, charge: charge.into(), puis, libelle, rang: RangDuGeste::Second, tester: false, titre: None, case: None }
+    Action { route, charge: charge.into(), fait: CeQueFaitLAction::de(route), puis, libelle, rang: RangDuGeste::Second, tester: false, titre: None, case: None }
 }
 
 impl Action {
     /// La meme, qui mene a la case `case` de la carte d'un contrat.
     pub(crate) fn vers(self, case: CaseDUneCarte) -> Action {
-        Action { case: Some(case), ..self }
+        Action { case: Some(case), fait: CeQueFaitLAction::AllerALaCase, ..self }
     }
 
     /// La meme, dite `libelle`.
