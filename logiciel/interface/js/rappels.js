@@ -58,7 +58,7 @@ async function allerAuManque(champ, onglet, nom, cle, partie) {
     const sous = document.querySelector(`.sous-onglets button[data-fiche="${fiche}"]`);
     if (sous && !sous.classList.contains("actif")) sous.click();
   }
-  if (fiche === "organismes" || fiche === "coffre" || !champ) return;
+  if (!champ) return;
   const trouver = () => document.querySelector(`#config-formulaire .case[data-cle="${CSS.escape(champ)}"]`);
   let essais = 0;
   const viser = () => {
