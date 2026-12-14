@@ -29,6 +29,9 @@ pub(crate) enum ApresLeGeste {
     Rouvrir,
     /// L'ecran ou le geste s'est fait reste tel qu'il est (l'apercu d'un modele de contrat : le fichier ecrit se propose).
     Garder,
+    /// La reponse porte un ecran (`EcranRendu` : l'etat exporte, son tableau) : il se pose sous les gestes de l'ecran ou
+    /// le geste s'est fait, qui reste tel qu'il est, ses cases comprises ; le geste suivant le remplace.
+    PoserDessous,
 }
 
 /// UN GESTE QUI N'A PAS FINI (une fictive qui se telecharge, un depot dont le retour est attendu) : il se refait, avec la
