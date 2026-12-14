@@ -661,9 +661,9 @@ table.tableau tr.total-general td.discret, table.tableau tr.sous-total td.discre
    trait entre elles. */
 table.tableau tr:has(+ tr.detail) td { border-bottom: 0; }
 table.tableau tr.detail td { padding-top: 0; }
-/* Un mot plus long que sa colonne (un chemin de fichier) passe à la ligne : le tableau ne sort pas de sa boîte, et aucun
-   texte ne se coupe. */
-table.tableau td { overflow-wrap: anywhere; }
+/* Un mot plus long que sa colonne (un chemin de fichier dans un message) passe à la ligne, dans la première colonne,
+   celle du texte libre : le tableau ne sort pas de sa boîte, et une date ou un montant ne se coupent pas. */
+table.tableau td:first-child { overflow-wrap: anywhere; }
 .tableau-defile { max-height: 50vh; overflow: auto; }
 
 
