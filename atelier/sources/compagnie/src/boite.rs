@@ -116,6 +116,20 @@ pub fn ecrire_serveurs(racine: &Path, serveurs: &Serveurs) -> R<()> {
     socle::ecriture::ecrire_json(&chemin_des_serveurs(racine), serveurs, 2)
 }
 
+/// Efface les serveurs de la boite (`coffre-oublier`, avec elle).
+pub fn oublier_serveurs(racine: &Path) -> R<()> {
+    socle::ecriture::effacer(&chemin_des_serveurs(racine))
+}
+
+/// POURQUOI LA BOITE NE S'OUVRE PAS, quand elle ne s'ouvre pas (`disponible` faux) : la phrase de serveurs illisibles,
+/// qui se saisissent de nouveau ; sinon `aucune`, la phrase de qui demande (rien n'est pose).
+pub fn pourquoi_fermee(racine: &Path, aucune: &str) -> R<String> {
+    Ok(match serveurs_ecrits(racine)? {
+        ServeursEcrits::Illisibles(e) => e.phrase,
+        ServeursEcrits::Aucuns | ServeursEcrits::Lus(_) => aucune.to_string(),
+    })
+}
+
 /// UNE MESSAGERIE DONT LA PAGE D'AIDE EST DEPOSEE (`messageries-base.json`, chaque valeur avec sa `source`) : son nom,
 /// les domaines de ses adresses, les serveurs que sa page dit, et ce qu'elle dit du mot de passe qu'un logiciel de
 /// messagerie y prend, quand elle en dit quelque chose de propre a elle.
@@ -192,7 +206,7 @@ pub fn adresse(racine: &Path) -> R<Option<String>> {
 }
 
 /// Peut-on ouvrir la boite sans rien demander ? Adresse, secret ET serveurs qui se lisent ; des serveurs illisibles ne
-/// l'ouvrent pas (l'envoi et l'ecran des mots de passe le disent, `client`) ; un coffre qui ne se lit pas le refuse.
+/// l'ouvrent pas (`pourquoi_fermee` le dit) ; un coffre qui ne se lit pas le refuse.
 pub fn disponible(racine: &Path) -> R<bool> {
     // Sans adresse, la boite n'est pas a ouvrir.
     let secret = |_| coffre_de(racine).disponible(SERVICE).map_err(|e| e.reclasser(Classe::Courriel));

@@ -808,7 +808,7 @@ pub(crate) fn client_courriel(ctx: &Contexte) -> R<Box<dyn Courriel>> {
         return Ok(Box::new(BoiteSimulee::du_contexte(ctx)?));
     }
     if !compagnie::boite::disponible(&ctx.racine)? {
-        return Err(socle::echec::cle("Aucune boîte courriel : poser son adresse, son mot de passe et ses serveurs dans Configuration › Mots de passe.", "courriel").reclasser(Classe::BoiteAbsente));
+        return Err(socle::echec::cle(compagnie::boite::pourquoi_fermee(&ctx.racine, "Aucune boîte courriel : poser son adresse, son mot de passe et ses serveurs dans Configuration › Mots de passe.")?, "courriel").reclasser(Classe::BoiteAbsente));
     }
     let client = compagnie::boite::client_du_contexte(ctx)?;
     Ok(Box::new(client))

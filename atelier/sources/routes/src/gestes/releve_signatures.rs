@@ -95,10 +95,10 @@ fn boite_de_la_releve(ctx: &Contexte) -> R<BoiteDeLaReleve> {
         envois::branchement::Branchement::Monde => {}
     }
     if !compagnie::boite::disponible(&ctx.racine)? {
-        return Ok(BoiteDeLaReleve::Aucune(
-            "Aucune boite courriel : les signatures ne peuvent pas etre relevees. Poser l'adresse, le mot de passe et les serveurs de la boite (Configuration > Mots de passe)."
-                .to_string(),
-        ));
+        return Ok(BoiteDeLaReleve::Aucune(compagnie::boite::pourquoi_fermee(
+            &ctx.racine,
+            "Aucune boite courriel : les signatures ne peuvent pas etre relevees. Poser l'adresse, le mot de passe et les serveurs de la boite (Configuration > Mots de passe).",
+        )?));
     }
     let vrai_client = compagnie::boite::client_du_contexte(ctx)?;
     Ok(BoiteDeLaReleve::Ouverte(Box::new(vrai_client)))

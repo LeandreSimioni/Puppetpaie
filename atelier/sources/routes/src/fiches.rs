@@ -1605,7 +1605,7 @@ pub(crate) fn relever_fiches(ctx: &Contexte, client: Option<&mut dyn Courriel>, 
                 return Ok(r);
             }
             if !compagnie::boite::disponible(&ctx.racine)? {
-                r.incidents.push("Aucune boite courriel : les fiches demandees ne peuvent pas etre relevees.".to_string());
+                r.incidents.push(compagnie::boite::pourquoi_fermee(&ctx.racine, "Aucune boite courriel : les fiches demandees ne peuvent pas etre relevees.")?);
                 return Ok(r);
             }
             let vrai_client = compagnie::boite::client_du_contexte(ctx)?;
