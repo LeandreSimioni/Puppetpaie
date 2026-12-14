@@ -74,6 +74,10 @@ pub(crate) struct EnteteDeLaFiche {
     annuler: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     exporter: Option<RenvoiDeLaFiche>,
+    /// LE DOSSIER DES IMPREVUS d'un salarie enregistre, sous son en-tete : la lecture qui le rend ; aucun : la fiche n'en a
+    /// pas.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    imprevus: Option<crate::ecran::LectureDUnePiece<crate::imprevus::ImprevusDUnSalarie>>,
     entete: EcranDeLEntete,
 }
 
@@ -131,7 +135,7 @@ pub(crate) enum RenvoiDeLaFiche {
 impl EnteteDeLaFiche {
     /// Un en-tete qui ne dit rien, « Annuler » ramenant a la liste.
     pub(crate) fn aucun() -> EnteteDeLaFiche {
-        EnteteDeLaFiche { titre: None, sous_titre: None, annuler: true, exporter: None, entete: EcranRendu::vide() }
+        EnteteDeLaFiche { titre: None, sous_titre: None, annuler: true, exporter: None, imprevus: None, entete: EcranRendu::vide() }
     }
 
     /// Un titre, ce qui le suit, et sa note ; « Annuler » ramene a la liste.
@@ -219,6 +223,7 @@ pub(super) fn entete_du_salarie(ctx: &Contexte, cle: Option<&IdSalarie>, p: &dro
     let matricule = p.code_salarie.portee().map(str::trim).filter(|m| !m.is_empty()).map(|m| format!("matricule {}", m));
     let mut e = EnteteDeLaFiche::de(titre.clone(), matricule, None).coutant(ctx, None, Some(cle.clone()));
     e.exporter = Some(RenvoiDeLaFiche::Exports { libelle: "Exporter ses documents", salarie: cle.clone() });
+    e.imprevus = Some(crate::ecran::LectureDUnePiece { route: crate::catalogue::Route::Imprevus, charge: crate::imprevus::ImprevusDUnSalarie { salarie: cle.clone() } });
     // Ses droits, sous son cout.
     let conseils = crate::gestes::conseils::ChargeConseilsSalarie { salarie: cle.clone() };
     e.entete.dessous.push(LectureDessous { route: crate::catalogue::Route::ConseilsSalarie, charge: ChargeDeLEntete::Conseils(conseils), en_tete: false });

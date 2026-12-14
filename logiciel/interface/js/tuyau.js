@@ -108,7 +108,7 @@ document.addEventListener("click", (e) => {
   fermerLesListesAvancees(mot ? mot.parentElement : null);
 });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") fermerLesListesAvancees(null); });
-let LU = null;            // { mois, lectures } : la dernière lecture `mois`
+let LU = null;            // { mois, pieces, lectures } : la dernière lecture `mois`
 let LU_EN_COURS = null;   // { mois, promesse } : celle qui est en route
 let LU_GENERATION = 0;
 
@@ -129,7 +129,7 @@ function lireLeMois(mois) {
   if (LU_EN_COURS && LU_EN_COURS.mois === mois) return LU_EN_COURS.promesse;
   const generation = LU_GENERATION;
   const promesse = appelerMoteur("mois", { mois }).then((r) => {
-    const lu = { mois, lectures: r.lectures };
+    const lu = { mois, pieces: r.pieces, lectures: r.lectures };
     retenirLesLectures(lu.lectures);
     if (generation === LU_GENERATION) LU = lu;
     if (LU_EN_COURS && LU_EN_COURS.promesse === promesse) LU_EN_COURS = null;
@@ -147,9 +147,18 @@ function oublierLeMois() { LU = null; LU_EN_COURS = null; LU_GENERATION++; }
 /** L'écran de `mois` arrivé avec l'ouverture (js/demarrage.js) : c'est la lecture `mois` que la page
  *  aurait faite. */
 function poserLeMois(mois, ecran) {
-  LU = { mois, lectures: ecran.lectures };
+  LU = { mois, pieces: ecran.pieces, lectures: ecran.lectures };
   retenirLesLectures(LU.lectures);
   LU_EN_COURS = null;
+}
+
+/** LA PIÈCE `sorte` DE L'ÉCRAN DE `mois`, lue par la route et la charge que la route `mois` lui donne (`pieces`) : sa
+ *  réponse est dans la lecture du mois, sinon sa route la rend. */
+async function lirePiece(mois, sorte) {
+  const lu = await lireLeMois(mois);
+  const p = lu.pieces.find((x) => x.piece === sorte);
+  if (!p) throw new Error(`L'écran du mois n'a pas de pièce « ${sorte} ».`);
+  return api(p.route, p.charge);
 }
 
 /** Le mois dont `route` est une lecture, ou `null` : `{mois}` pour une lecture du mois. */

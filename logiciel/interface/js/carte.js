@@ -74,7 +74,7 @@ function choixDeLaCarte(div) {
 async function relireLesChoix(div, x, cle) {
   const mois = MOIS_AFFICHE;
   let r;
-  try { r = await api("saisie", { mois }); } catch (e) { dire(e, "erreur"); return; }
+  try { r = await lirePiece(mois, "cartes"); } catch (e) { dire(e, "erreur"); return; }
   if (mois !== MOIS_AFFICHE || !x.isConnected) return;
   NOUVELLE_CARTE = r.nouvelle_carte;
   connaitreLesNatures(r.cartes_des_natures);
@@ -353,7 +353,7 @@ function dessinerLaCarte(div) {
     ${places.avance.length ? `<details class="e-avance"${avanceOuvert ? " open" : ""}><summary>${echapper(titreDeLAvance(div))}</summary>
       <div class="e-cases">${cases(places.avance)}</div></details>` : ""}
     <div class="etats"></div>`;
-  brancherLesCases(div, { passes: (mois, salarie) => api("contrats-passes", { mois, salarie }) });
+  brancherLesCases(div, { passes: (mois, salarie) => api(ROUTES_DES_CARTES.contrats_passes, { mois, salarie }) });
   brancherLesBulles(div, bullesOuvertes(div));
   // Une bulle qu'on ouvre lit ce que la convention fixe à sa rubrique.
   div.querySelectorAll(".bulle-i[data-bulle]").forEach((b) => b.addEventListener("click", () => bullesDeLaCarte(div)));
@@ -436,7 +436,7 @@ async function changer(div, changements) {
     r = await aSonTour(() => {
       const g = !div.dataset.engagement && div._proposee;
       if (g) return api(g.route, { ...g.charge, changements: g.charge.changements.concat(changements) });
-      return api("enregistrer-saisie", { mois, changements, carte: carteVisee(div) });
+      return api(ROUTES_DES_CARTES.enregistrer, { mois, changements, carte: carteVisee(div) });
     });
   } catch (e) {
     noteSaisie(`${motDe("non_enregistre")} ${e.message}`);
@@ -755,7 +755,7 @@ async function ouvrirLaVisee(div, b, ligne) {
   if (v && v.ligne === ligne && v.ancre === ancre) { fermerLaVisee(div); return; }
   let r;
   try {
-    r = await aSonTour(() => api("ajuster", contexteDuVise(div, ligne)));
+    r = await aSonTour(() => api(ROUTES_DES_CARTES.viser, contexteDuVise(div, ligne)));
   } catch (e) {
     dire(e, "erreur");
     return;
@@ -836,7 +836,7 @@ async function viserLeMontant(div) {
   if (!v) return;
   let r;
   try {
-    r = await aSonTour(() => api("ajuster", { ...contexteDuVise(div, v.ligne), cible: v.cible, montant: v.valeur }));
+    r = await aSonTour(() => api(ROUTES_DES_CARTES.viser, { ...contexteDuVise(div, v.ligne), cible: v.cible, montant: v.valeur }));
   } catch (e) {
     v.erreur = e;
     oterLaBoiteVisee(div);
@@ -1008,7 +1008,7 @@ async function ouvrirEnModification(div) {
   if (div._paie && !div._paie.carte) {
     const mois = MOIS_AFFICHE;
     let a;
-    try { a = await aSonTour(() => api("apercu", { mois, engagement: JSON.parse(div.dataset.engagement) })); } catch (e) { dire(e, "erreur"); return; }
+    try { a = await aSonTour(() => api(ROUTES_DES_CARTES.paie, { mois, engagement: JSON.parse(div.dataset.engagement) })); } catch (e) { dire(e, "erreur"); return; }
     if (MOIS_AFFICHE !== mois) return;
     div._paie = a.paies.find((x) => JSON.stringify(x.engagement) === div.dataset.engagement) || null;
   }
@@ -1169,7 +1169,7 @@ async function copierLEngagement(geste) {
  * en dit, et « Reprendre » écrit l'engagement qu'elle rend pour lui, case par case. */
 async function poserContratsEnCours(mois) {
   let r;
-  try { r = await api("contrats-en-cours", { mois }); } catch (e) { dire(e, "erreur"); return; }
+  try { r = await lirePiece(mois, "contrats_en_cours"); } catch (e) { dire(e, "erreur"); return; }
   if (MOIS_AFFICHE !== mois) return;
   connaitreLesNatures(r.cartes_des_natures);
   const cible = document.getElementById("engagements");

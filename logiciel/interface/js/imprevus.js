@@ -48,9 +48,9 @@ async function dessinerImprevus(mois) {
   if (!mois) return;
   let imprevus, dus;
   // Une lecture refusée se dit ; ce qu'elle aurait montré ne se montre pas.
-  try { imprevus = await api("imprevus", { mois }); }
+  try { imprevus = await lirePiece(mois, "imprevus"); }
   catch (e) { imprevus = null; dire(e, "erreur"); }
-  try { dus = await api("fins-de-contrat", { mois }); }
+  try { dus = await lirePiece(mois, "dus"); }
   catch (e) { dus = null; dire(e, "erreur"); }
   if (MOIS_AFFICHE && MOIS_AFFICHE !== mois) return;      // on a changé de mois entre-temps
   IMPREVUS = imprevus;
@@ -74,7 +74,7 @@ async function rafraichirImprevus() {
 /** La porte (`porte`) : celle de la dernière lecture, sinon une lecture. */
 async function nomenclaturesImprevus() {
   if (NOMENCLATURES_IMPREVUS) return NOMENCLATURES_IMPREVUS;
-  NOMENCLATURES_IMPREVUS = await api("imprevus", MOIS_AFFICHE ? { mois: MOIS_AFFICHE } : {});
+  NOMENCLATURES_IMPREVUS = await lirePiece(MOIS_AFFICHE, "imprevus");
   return NOMENCLATURES_IMPREVUS;
 }
 
@@ -295,17 +295,18 @@ async function boiteDUnImprevu(lecture, ou) {
    cours, ce qui en est parti (les signalements, les DSN qui les ont
    portés, la déclaration d'accident dite faite), ce qui est encore dû, et
    la même porte. Rien quand il n'y en a jamais eu, sauf la porte. */
-async function dessinerImprevusDuSalarie(cle) {
+async function dessinerImprevusDuSalarie(lecture) {
   const cible = document.getElementById("fiche-imprevus");
-  if (!cible || !cle) return;
+  const cle = lecture.charge.salarie;
+  if (!cible) return;
   let r;
-  try { r = await api("imprevus", { salarie: cle }); }
+  try { r = await api(lecture.route, lecture.charge); }
   catch (e) { cible.innerHTML = `<p class="discret">${htmlDuRefus(e)}</p>`; return; }
   NOMENCLATURES_IMPREVUS = NOMENCLATURES_IMPREVUS || r;
   if (CLE_ACTIVE !== cle) return;      // une autre fiche s'est ouverte entre-temps
   // Le plus récent d'abord, sous leur titre : la route les rend ainsi (`imprevus`, un salarié).
   const liste = r.imprevus;
-  const apres = async () => { await dessinerImprevusDuSalarie(cle); if (MOIS_AFFICHE) await dessinerImprevus(MOIS_AFFICHE); };
+  const apres = async () => { await dessinerImprevusDuSalarie(lecture); if (MOIS_AFFICHE) await dessinerImprevus(MOIS_AFFICHE); };
   cible.innerHTML = `
     <div class="fiche-imprevus-tete">
       ${r.titre ? `<h3>${echapper(r.titre)}</h3>` : ""}

@@ -46,7 +46,7 @@ use socle::echec::{erreur, Classe, Echec, R};
 use socle::mois::{Graphie, Mois};
 use socle::grandeurs::{Cachets, Coefficient, Heures, Jours, Montant, MontantUnitaire};
 
-use crate::catalogue::{Acte, Affiche, Forme, Fiche, FORME, ILLISIBLE, MANQUE, OPERATION};
+use crate::catalogue::{Acte, Forme, Fiche, FORME, ILLISIBLE, MANQUE, OPERATION};
 use crate::catalogue::Route;
 use crate::declaration::{charge, dit, legendes, Legende, ParSaForme, ValeurDeLaCharge};
 use crate::engagement::{CHANGEMENTS, IDENTITE, SAISIE_INCOMPLETE};
@@ -59,7 +59,7 @@ pub(crate) const CARTE_VISEE: Legende = dit(
 );
 
 /// Ou ces routes se voient a l'ecran (une place par module).
-const ECRAN: Ecran = Ecran::Dessine(Place::Paie);
+const ECRAN: Ecran = Ecran::Piece(Place::Paie);
 
 
 /// Les routes de ce module, et leurs fiches.
@@ -69,7 +69,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Lire les engagements d'un mois, leurs identités et le cachet par défaut.",
         charge: &crate::etapes::ChargeMois::CHARGE,
         exemple: r#"{"mois":"2026-11"}"#,
-        rend: "saisie (les engagements du mois), identites, a_completer (ce qui manque à chacun pour se lire, ou null), ouvertes (ce que chacun montre tant que l'aperçu n'a pas rendu sa paie : cases, celles qu'il ouvre, chacune sa place, ses lignes quand il nomme son salarié ou en porte, et gestes_des_lignes (ses gestes sur ses lignes, chacun son libelle et le changement qu'il ajoute aux changements d'enregistrer-saisie sur la carte : ajouter, « + une ligne », seulement quand elle nomme son salarié ; retirer, la croix de chaque ligne, dans leur ordre)), se_revalide_en_partant (pour chaque carte, dans son ordre : oui pour un contrat payé au mois, qui, validé et modifié sans être écrit, se revalide de lui-même quand on quitte le mois ; non : quitter le demande), importes (chaque paie importée telle qu'elle se lit : son résumé et ses pastilles, ce que l'import n'a pas lu, ses cases en lecture, les lignes de son bulletin), ferme_aux_neufs, nouvelle_carte (libelle : le bouton qui l'ouvre, « + un engagement » ; les natures qu'une carte neuve du mois peut prendre, la case de la nature quand plus d'une se choisit, choix (ce que les cases qui se choisissent dans les fiches offrent : salarie, spectacle, etablissement, relus à chaque lecture ; nature, quand elle se choisit ; metier : le nom de sa liste, que la route liste rend quand on l'ouvre), nature par nature ce qu'elle propose avant de nommer son salarié (propose : par_defaut et liste, comme celui d'une paie de l'aperçu), et prerempli.lignes : ce qu'une ligne neuve prend, le taux du cachet par défaut ; gestes : celui d'une carte neuve jamais écrite, annuler, « Retirer cet engagement », qui relit le mois ; brouillon : la carte neuve telle qu'elle s'ouvre, sans ligne (sa première naît quand elle nomme son salarié), et enregistrer : le geste qui l'écrit à son premier changement), phrase (ce que l'écran dit de la saisie), vide_dit (ce que dit le mois quand l'aperçu n'a aucune paie d'ici), demo (la mention d'un mois saisi en démo), rubriques (celles que prennent les lignes des cartes en saisie et la carte neuve : chacune son code, son libellé, ses clés et ses choix ; une autre, celles d'une carte validée comprises, par la route formes-des-rubriques quand une ligne la prend ou que la carte s'ouvre), cartes_des_natures (les cases de la carte de la nature de chaque carte en saisie et de la carte neuve ; celles d'une carte validée, par la route cases-de-la-nature quand elle s'ouvre : chacune son libellé, sa forme, obligatoire ou non, sa place, et les motifs de recours d'un CDD)",
+        rend: "saisie (les engagements du mois), identites, a_completer (ce qui manque à chacun pour se lire, ou null), ouvertes (ce que chacun montre tant que l'aperçu n'a pas rendu sa paie : cases, celles qu'il ouvre, chacune sa place, ses lignes quand il nomme son salarié ou en porte, et gestes_des_lignes (ses gestes sur ses lignes, chacun son libelle et le changement qu'il ajoute aux changements d'enregistrer-saisie sur la carte : ajouter, « + une ligne », seulement quand elle nomme son salarié ; retirer, la croix de chaque ligne, dans leur ordre)), se_revalide_en_partant (pour chaque carte, dans son ordre : oui pour un contrat payé au mois, qui, validé et modifié sans être écrit, se revalide de lui-même quand on quitte le mois ; non : quitter le demande), importes (chaque paie importée telle qu'elle se lit : son résumé et ses pastilles, ce que l'import n'a pas lu, ses cases en lecture, les lignes de son bulletin), ferme_aux_neufs, nouvelle_carte (libelle : le bouton qui l'ouvre, « + un engagement » ; les natures qu'une carte neuve du mois peut prendre, la case de la nature quand plus d'une se choisit, choix (ce que les cases qui se choisissent dans les fiches offrent : salarie, spectacle, etablissement, relus à chaque lecture ; nature, quand elle se choisit ; metier : le nom de sa liste, que la route liste rend quand on l'ouvre), nature par nature ce qu'elle propose avant de nommer son salarié (propose : par_defaut et liste, comme celui d'une paie de l'aperçu), et prerempli.lignes : ce qu'une ligne neuve prend, le taux du cachet par défaut ; gestes : celui d'une carte neuve jamais écrite, annuler, « Retirer cet engagement », qui relit le mois ; brouillon : la carte neuve telle qu'elle s'ouvre, sans ligne (sa première naît quand elle nomme son salarié), et enregistrer : le geste qui l'écrit à son premier changement), phrase (ce que l'écran dit de la saisie), vide_dit (ce que dit le mois quand l'aperçu n'a aucune paie d'ici), demo (la mention d'un mois saisi en démo), rubriques (celles que prennent les lignes des cartes en saisie et la carte neuve : chacune son code, son libellé, ses clés et ses choix ; une autre, celles d'une carte validée comprises, par la route formes-des-rubriques quand une ligne la prend ou que la carte s'ouvre), cartes_des_natures (les cases de la carte de la nature de chaque carte en saisie et de la carte neuve ; celles d'une carte validée, par la route cases-de-la-nature quand elle s'ouvre : chacune son libellé, sa forme, obligatoire ou non, sa place, et les motifs de recours d'un CDD), routes_des_cartes (les routes que les cartes appellent : enregistrer, ses changements ; paie, la paie entière d'une carte validée qu'on ouvre ; viser, un montant ; contrats_passes, ceux d'un mois passé qu'une case propose)",
         refus: &[MANQUE, ILLISIBLE],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
@@ -110,7 +110,7 @@ pub const ROUTES: &[Fiche] = &[
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
         phrase: 0,
-        ecran: Ecran::DessineAvance(Place::Paie),
+        ecran: Ecran::PieceAvancee(Place::Paie),
     },
     Fiche {
         route: Route::EnregistrerSaisie,
@@ -122,7 +122,7 @@ pub const ROUTES: &[Fiche] = &[
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Brouillon,
         phrase: 0,
-        ecran: ECRAN,
+        ecran: Ecran::Geste(Place::Paie),
     },
     Fiche {
         route: Route::CopierEngagement,
@@ -135,9 +135,8 @@ pub const ROUTES: &[Fiche] = &[
         acte: Acte::Lit,
         phrase: 200,
         // `etat-par-engagement` la rend en geste sur la ligne de chaque engagement (`copier`) ; le menu « … » de la
-        // ligne la montre, et la page de la paie l'appelle et dessine la carte proposée (`js/carte.js`,
-        // `copierLEngagement`), comme une carte neuve.
-        ecran: Ecran::Dessine(Place::Paie),
+        // ligne la montre, et la carte proposée se dessine comme une carte neuve (`js/carte.js`, `copierLEngagement`).
+        ecran: Ecran::Geste(Place::Paie),
     },
     Fiche {
         route: Route::Ajuster,
@@ -150,8 +149,9 @@ pub const ROUTES: &[Fiche] = &[
         acte: Acte::Lit,
         phrase: 200,
         // Les montants qui se visent se cliquent (`se_vise` de l'apercu) ; la boite qui s'ouvre (`js/carte.js`,
-        // `ouvrirLaVisee`) l'appelle sans montant, puis a « OK » avec la cible et le montant.
-        ecran: Ecran::DessineAvecBouton(Place::Paie, Affiche::new("OK")),
+        // `ouvrirLaVisee`) appelle la route que `saisie` nomme (`routes_des_cartes.viser`) sans montant, puis avec la
+        // cible et le montant.
+        ecran: Ecran::Piece(Place::Paie),
     },
     Fiche {
         route: Route::LaFacture,
@@ -286,10 +286,32 @@ struct NouvelleCarte {
     enregistrer: crate::etapes::Action,
 }
 
+/// LES ROUTES QUE LES CARTES D'UN MOIS APPELLENT, que la page ne nomme pas : écrire les changements d'une carte
+/// (`enregistrer`, charge : le mois, la carte visée et ses changements), lire la paie entière d'une carte validée qu'on
+/// ouvre (`paie`, charge : le mois et l'engagement), viser un montant (`viser`, charge : le mois, l'engagement ou la carte
+/// neuve, la ligne s'il y a lieu, puis la cible et le montant) et lire les contrats d'un mois passé qu'une case propose
+/// (`contrats_passes`, charge : le mois et le salarié).
+#[derive(Debug, Serialize)]
+struct RoutesDesCartes {
+    enregistrer: crate::catalogue::Route,
+    paie: crate::catalogue::Route,
+    viser: crate::catalogue::Route,
+    contrats_passes: crate::catalogue::Route,
+}
+
+const ROUTES_DES_CARTES: RoutesDesCartes = RoutesDesCartes {
+    enregistrer: crate::catalogue::Route::EnregistrerSaisie,
+    paie: crate::catalogue::Route::Apercu,
+    viser: crate::catalogue::Route::Ajuster,
+    contrats_passes: crate::catalogue::Route::ContratsPasses,
+};
+
 /// LE MOIS TEL QUE L'ECRAN L'OUVRE (`saisie`).
 #[derive(Debug, Serialize)]
 struct SaisieDuMois {
     mois: Mois,
+    /// Les routes que ses cartes appellent (`RoutesDesCartes`).
+    routes_des_cartes: RoutesDesCartes,
     phrase: Phrase,
     /// Les cartes importees (`import::mois::cartes`).
     importes: Vec<import::mois::CarteImportee>,
@@ -831,6 +853,7 @@ fn saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois) -> R<S
     let cartes_des_natures = cartes_des_natures(&montrees)?;
     Ok(SaisieDuMois {
         cartes_des_natures,
+        routes_des_cartes: ROUTES_DES_CARTES,
         mois,
         phrase,
         importes_titre: if n_importes > 1 { "Importés" } else { "Importé" },

@@ -93,7 +93,7 @@ async function dessinerActions(mois) {
   cible.innerHTML = `<p class="discret">Lecture…</p>`;
   let e;
   try {
-    e = await api("etat-du-mois", { mois });
+    e = await lirePiece(mois, "etat_du_mois");
   } catch (err) {
     cible.innerHTML = `<p class="discret">${htmlDuRefus(err)}</p>`;
     return;

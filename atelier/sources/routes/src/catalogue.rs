@@ -408,10 +408,11 @@ impl Place {
 
 /// OU LA ROUTE SE VOIT A L'ECRAN, et si elle est « avancee » : hors du chemin simple (le catalogue sans `avance` ne la
 /// dit pas ; la porte qui l'ouvre va dans le groupe « Avancé » de sa barre, `js/tuyau.js`). L'ecran seul le dit.
+/// AUCUN ECRAN N'EST FAIT MAIN : chaque route se montre par ce que rend une route (son ecran, un geste), ou nourrit un
+/// ecran (une piece, une lecture) ; il n'y a pas de sorte d'ecran qu'une page dessine seule (Leandre, 12/12/2026 : « un
+/// seul logiciel, un seul dessin »).
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Ecran {
-    /// Le chemin simple : la page de cette place l'appelle (son ecran est dessine).
-    Dessine(Place),
     /// Le chemin simple : la lecture qui rend l'ecran de cette place tel qu'on le voit et le saisit
     /// (`ecran::EcranRendu` : ce qu'il dit en tete, ses rangs, ses cases et le geste qui les enregistre) ; la page le
     /// pose depuis sa reponse (`js/avance.js`, `poserLEcranRendu`), sans la nommer.
@@ -424,11 +425,6 @@ pub enum Ecran {
     /// que la page ouvre en boite sur cette place, d'un geste qu'une autre route rend (`etapes::Action`) : la page lit
     /// cet affichage dans le plan des routes et le pose avec le meme dessinateur (`ouvrirLEcranEnBoite`, `js/avance.js`), sans la nommer.
     Boite(Place),
-    /// Le chemin simple : la page de cette place l'appelle (son ecran est dessine), par ce bouton (viser un montant
-    /// sur la carte).
-    DessineAvecBouton(Place, Affiche),
-    /// Avancee : la page de cette place l'appelle (son ecran est dessine), hors du chemin simple.
-    DessineAvance(Place),
     /// Le chemin simple : une autre route de cette place la rend en geste (sa route, sa charge, son libelle, les cases
     /// a saisir) ; la page le dessine et fait saisir ces cases depuis sa fiche (`js/avance.js`), sans la nommer.
     Geste(Place),
@@ -457,14 +453,14 @@ impl Ecran {
     /// Le libellé du bouton d'une route qui en a un.
     pub fn bouton(self) -> Option<&'static str> {
         match self {
-            Ecran::Auto(_, b) | Ecran::DessineAvecBouton(_, b) => Some(b.texte()),
-            Ecran::Dessine(_) | Ecran::Rendu(_) | Ecran::RenduAvance(_) | Ecran::Boite(_) | Ecran::DessineAvance(_) | Ecran::Geste(_) | Ecran::GesteAvance(_) | Ecran::Piece(_) | Ecran::PieceAvancee(_) | Ecran::Lecture | Ecran::LectureAvancee | Ecran::SansEcran => None,
+            Ecran::Auto(_, b) => Some(b.texte()),
+            Ecran::Rendu(_) | Ecran::RenduAvance(_) | Ecran::Boite(_) | Ecran::Geste(_) | Ecran::GesteAvance(_) | Ecran::Piece(_) | Ecran::PieceAvancee(_) | Ecran::Lecture | Ecran::LectureAvancee | Ecran::SansEcran => None,
         }
     }
 
     pub fn place(self) -> Option<Place> {
         match self {
-            Ecran::Dessine(p) | Ecran::Rendu(p) | Ecran::RenduAvance(p) | Ecran::Boite(p) | Ecran::DessineAvecBouton(p, _) | Ecran::DessineAvance(p) | Ecran::Geste(p) | Ecran::GesteAvance(p) | Ecran::Auto(p, _) | Ecran::Piece(p) | Ecran::PieceAvancee(p) => Some(p),
+            Ecran::Rendu(p) | Ecran::RenduAvance(p) | Ecran::Boite(p) | Ecran::Geste(p) | Ecran::GesteAvance(p) | Ecran::Auto(p, _) | Ecran::Piece(p) | Ecran::PieceAvancee(p) => Some(p),
             Ecran::Lecture | Ecran::LectureAvancee | Ecran::SansEcran => None,
         }
     }
@@ -472,14 +468,13 @@ impl Ecran {
     /// La route est-elle « avancee » (hors du chemin simple) ?
     pub fn avance(self) -> bool {
         match self {
-            Ecran::Dessine(_) | Ecran::Rendu(_) | Ecran::Boite(_) | Ecran::DessineAvecBouton(..) | Ecran::Geste(_) | Ecran::Piece(_) | Ecran::Lecture => false,
-            Ecran::DessineAvance(_) | Ecran::RenduAvance(_) | Ecran::GesteAvance(_) | Ecran::Auto(..) | Ecran::PieceAvancee(_) | Ecran::LectureAvancee | Ecran::SansEcran => true,
+            Ecran::Rendu(_) | Ecran::Boite(_) | Ecran::Geste(_) | Ecran::Piece(_) | Ecran::Lecture => false,
+            Ecran::RenduAvance(_) | Ecran::GesteAvance(_) | Ecran::Auto(..) | Ecran::PieceAvancee(_) | Ecran::LectureAvancee | Ecran::SansEcran => true,
         }
     }
 
     fn mot(self) -> &'static str {
         match self {
-            Ecran::Dessine(_) | Ecran::DessineAvecBouton(..) | Ecran::DessineAvance(_) => "dessine",
             Ecran::Rendu(_) | Ecran::RenduAvance(_) => "rendu",
             Ecran::Boite(_) => "boite",
             Ecran::Geste(_) | Ecran::GesteAvance(_) => "geste",
@@ -494,7 +489,6 @@ impl Ecran {
         match self {
             Ecran::Rendu(p) | Ecran::RenduAvance(p) => format!("{} (l'écran que la route rend)", p.nom()),
             Ecran::Boite(p) => format!("{} (l'écran que la route rend, en boîte, d'un geste)", p.nom()),
-            Ecran::Dessine(p) | Ecran::DessineAvecBouton(p, _) | Ecran::DessineAvance(p) => p.nom().to_string(),
             Ecran::Geste(p) | Ecran::GesteAvance(p) => format!("{} (un geste qu'une route rend)", p.nom()),
             Ecran::Auto(p, _) => format!("{} › Avancé", p.nom()),
             Ecran::Piece(p) | Ecran::PieceAvancee(p) => format!("{} (une lecture de cet écran)", p.nom()),

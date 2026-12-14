@@ -37,7 +37,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Lire tout l'écran d'un mois d'un coup : engagements, étapes, imprévus.",
         charge: &ChargeMois::CHARGE,
         exemple: r#"{"mois":"2026-11"}"#,
-        rend: "lectures : la réponse de chaque route de l'écran du mois (saisie, etat-par-engagement, etat-du-mois…)",
+        rend: "pieces : chaque pièce de l'écran du mois (cartes, contrats_en_cours, apercu, imprevus, dus, etats_des_engagements, etat_du_mois), avec la route et la charge qui la rendent ; lectures : la réponse de ces routes, une entrée par route (l'aperçu d'un mois sans paie n'y est pas : il se demande à sa route)",
         refus: &[ILLISIBLE],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
@@ -166,13 +166,69 @@ fn du_mois<'a>(racine: &Path, etats: &'a crate::etapes::LesDeuxEtats, envois: cr
     Ok(DuMois { bilan, mot_de_passe_pose: pose, envois: envois.dits })
 }
 
-/// TOUT L'ECRAN D'UN MOIS, tel que la page le lit (`chargerMois`) : la phrase de ses etapes, le mois, `lectures` (une
-/// entree par route, au format d'une reponse de la page).
+/// TOUT L'ECRAN D'UN MOIS, tel que la page le lit (`chargerMois`) : la phrase de ses etapes, le mois, ses pieces
+/// (`pieces`, chacune la lecture qui la rend) et `lectures` (la reponse de ces lectures, une entree par route, au format
+/// d'une reponse de la page).
 #[derive(Serialize)]
 struct EcranDuMois<'a> {
     phrase: &'a Phrase,
     mois: Mois,
+    pieces: Vec<PieceDuMois>,
     lectures: BTreeMap<&'static str, ALaPage<'a>>,
+}
+
+/// LES PIECES DE L'ECRAN D'UN MOIS, chacune son seul dessin : ses cartes (`saisie`), les contrats d'un mois passe a
+/// reprendre, l'apercu de ses paies, ses imprevus, ce qui est du (les fins de contrat et les arrets), l'etat de chaque
+/// engagement et celui du mois.
+#[derive(Debug, Clone, Copy, Serialize)]
+#[serde(rename_all = "snake_case")]
+enum SorteDePieceDuMois {
+    Cartes,
+    ContratsEnCours,
+    Apercu,
+    Imprevus,
+    Dus,
+    EtatsDesEngagements,
+    EtatDuMois,
+}
+
+impl SorteDePieceDuMois {
+    const TOUTES: [SorteDePieceDuMois; 7] = [
+        SorteDePieceDuMois::Cartes,
+        SorteDePieceDuMois::ContratsEnCours,
+        SorteDePieceDuMois::Apercu,
+        SorteDePieceDuMois::Imprevus,
+        SorteDePieceDuMois::Dus,
+        SorteDePieceDuMois::EtatsDesEngagements,
+        SorteDePieceDuMois::EtatDuMois,
+    ];
+
+    /// La route qui rend la piece.
+    fn route(self) -> Route {
+        match self {
+            SorteDePieceDuMois::Cartes => Route::Saisie,
+            SorteDePieceDuMois::ContratsEnCours => Route::ContratsEnCours,
+            SorteDePieceDuMois::Apercu => Route::Apercu,
+            SorteDePieceDuMois::Imprevus => Route::Imprevus,
+            SorteDePieceDuMois::Dus => Route::FinsDeContrat,
+            SorteDePieceDuMois::EtatsDesEngagements => Route::EtatParEngagement,
+            SorteDePieceDuMois::EtatDuMois => Route::EtatDuMois,
+        }
+    }
+}
+
+/// UNE PIECE DE L'ECRAN D'UN MOIS : sa sorte et la lecture qui la rend, sur le mois ; sa reponse est dans `lectures`,
+/// sauf l'apercu d'un mois sans paie, que la page demande a sa route quand elle le montre.
+#[derive(Debug, Clone, Serialize)]
+struct PieceDuMois {
+    piece: SorteDePieceDuMois,
+    #[serde(flatten)]
+    lecture: crate::ecran::LectureDUnePiece<ChargeMois>,
+}
+
+/// Les pieces de l'ecran de `mois`, dans l'ordre ou il les montre.
+fn pieces_du_mois(mois: Mois) -> Vec<PieceDuMois> {
+    SorteDePieceDuMois::TOUTES.iter().map(|p| PieceDuMois { piece: *p, lecture: crate::ecran::LectureDUnePiece { route: p.route(), charge: ChargeMois { mois } } }).collect()
 }
 
 impl Dite for EcranDuMois<'_> {
@@ -189,7 +245,7 @@ impl EtatDuMois {
         let envois = crate::envois_en_fond::EnvoisDuMois::de(racine, self.mois);
         lectures.insert(Route::EtatParEngagement.nom(), ALaPage::Faite(Reponse::de(Route::EtatParEngagement, self.etats.par_engagement(&envois).and_then(en_json))));
         lectures.insert(Route::EtatDuMois.nom(), ALaPage::Faite(Reponse::de(Route::EtatDuMois, du_mois(racine, &self.etats, envois).and_then(en_json))));
-        Ok(EcranDuMois { phrase: self.etats.bilan_garde().phrase(), mois: self.mois, lectures })
+        Ok(EcranDuMois { phrase: self.etats.bilan_garde().phrase(), mois: self.mois, pieces: pieces_du_mois(self.mois), lectures })
     }
 }
 

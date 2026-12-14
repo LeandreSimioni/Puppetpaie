@@ -40,7 +40,7 @@ async function ouvrirLaFicheRendue(fiche) {
         ${ex ? `<button type="button" class="secondaire petit" data-renvoi="${echapper(JSON.stringify(ex))}">${echapper(ex.libelle)}</button>` : ""}
       </div>
       <div data-fiche-entete></div>
-      ${ex ? `<div class="fiche-imprevus" id="fiche-imprevus"></div>` : ""}
+      ${r.imprevus ? `<div class="fiche-imprevus" id="fiche-imprevus"></div>` : ""}
       <div data-fiche-erreurs>${encart(r)}</div>
       <div data-fiche-cases></div>
       <div class="actions">
@@ -85,7 +85,7 @@ async function ouvrirLaFicheRendue(fiche) {
   cases.addEventListener("change", changer);
   document.getElementById("config-enregistrer").onclick = () => enregistrerFiche(fiche);
   document.getElementById("config-annuler").onclick = annulerFiche;
-  if (ex) dessinerImprevusDuSalarie(ex.salarie);
+  if (r.imprevus) dessinerImprevusDuSalarie(r.imprevus);
   // Quitter la fiche avec une saisie non enregistrée se demande (`retenirLEcran`) : jeter la reprend telle qu'elle est
   // enregistrée ; enregistrer peut être annulé dans la boîte de ce qui change, et l'on reste.
   retenirLEcran(cases, { enregistrer: () => enregistrerFiche(fiche), jeter: () => dessinerFormulaire(fiche), quandChange: montrerModifie });

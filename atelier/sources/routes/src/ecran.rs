@@ -525,6 +525,14 @@ pub(crate) enum ClicDeLaTuile<C, V, X> {
     Ouvre(AOuvrir<C>),
 }
 
+/// UNE LECTURE QUI REND UNE PIECE D'UN ECRAN (les cartes d'un mois, son apercu, les imprevus d'un salarie) : sa route et
+/// sa charge ; la page l'appelle telle quelle, sans nommer la route.
+#[derive(Debug, Clone, Serialize)]
+pub(crate) struct LectureDUnePiece<C> {
+    pub(crate) route: Route,
+    pub(crate) charge: C,
+}
+
 /// LA LECTURE DONT L'ECRAN SE POSE SOUS UN AUTRE, d'emblee : sa route et sa charge, sans case ; en tete de l'autre
 /// (`en_tete` : « Pour démarrer », au-dessus de ce que l'ouverture rappelle), sinon a sa fin.
 #[derive(Debug, Serialize)]

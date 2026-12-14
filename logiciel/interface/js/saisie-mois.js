@@ -58,7 +58,7 @@ async function calculerApercu(lu, seule = false) {
   cible.classList.add("attente");
   try {
     const rendueSeule = seule && !!lu;
-    const a = lu ? lireReponse(lu) : await aSonTour(() => api("apercu", { mois }));
+    const a = lu ? lireReponse(lu) : await aSonTour(() => lirePiece(mois, "apercu"));
     if (MOIS_AFFICHE !== mois) return;
     // Un mois sans engagement d'ici : ce que la route `saisie` en dit (`vide_dit`).
     cible.innerHTML = a.paies.length ? vueApercu(a) : `<p class="discret">${echapper(VIDE_DIT)}</p>`;
@@ -88,7 +88,7 @@ async function chargerMois(mois, repeint = false) {
   if (DEMANDE_MOIS !== mois) return;
   let r;
   // Sans la réponse de `saisie`, le mois ne dit pas ce qu'une carte neuve peut être : « + un engagement » se cache.
-  try { r = await api("saisie", { mois }); } catch (e) {
+  try { r = await lirePiece(mois, "cartes"); } catch (e) {
     if (DEMANDE_MOIS === mois) { cible.classList.remove("en-lecture"); document.getElementById("ajouter-engagement").hidden = true; }
     throw e;
   }
@@ -97,6 +97,7 @@ async function chargerMois(mois, repeint = false) {
   SAISIE = r.saisie;
   IMPORTES = r.importes;
   NOUVELLE_CARTE = r.nouvelle_carte;
+  ROUTES_DES_CARTES = r.routes_des_cartes;
   document.getElementById("ajouter-engagement").textContent = NOUVELLE_CARTE.libelle;
   CARTES_DES_NATURES = r.cartes_des_natures;
   connaitreLesRubriques(r.rubriques);
@@ -143,6 +144,8 @@ let IMPORTES = [];
 /* CE QU'UNE CARTE NEUVE DU MOIS PEUT ÊTRE (`nouvelle_carte` de la route `saisie`) : sa nature d'ouverture, les natures
  * que le mois propose, si elle se choisit, et l'aide d'un mois vide. Le moteur le dit, mois par mois. */
 let NOUVELLE_CARTE = null;
+// Les routes que les cartes du mois appellent (`routes_des_cartes` de la route qui les rend) : la page ne les nomme pas.
+let ROUTES_DES_CARTES = null;
 let CARTES_DES_NATURES = [];   // les cases de chaque nature que le mois montre (route saisie, `cartes_des_natures`)
 
 /* CE QUE DIT UN MOIS SANS PAIE D'ICI (`vide_dit` de la route `saisie`). */

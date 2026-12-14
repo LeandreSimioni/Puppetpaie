@@ -82,7 +82,7 @@ const CONSTITUE_LE: Legende = dit("Constitué le", "le jour de constitution ; si
 /// La nature d'un signalement d'arret (`declarations::signalement::NatureSignalement`) : 04 l'arret, 05 la reprise.
 
 /// Ou ces routes se voient a l'ecran (une place par module) : sur le chemin simple, ou hors de lui.
-const ECRAN: Ecran = Ecran::Dessine(Place::Paie);
+const ECRAN: Ecran = Ecran::Piece(Place::Paie);
 /// Les routes qu'un imprevu offre en gestes (`GesteDeRoute<Designe>`) : la page les atteint par le geste, dans une boite tiree
 /// de leur fiche.
 const GESTE: Ecran = Ecran::Geste(Place::Paie);
@@ -147,6 +147,12 @@ charge! {
         mois: Option<Mois> = legendes::MOIS,
         salarie: Option<SalarieDesigne> = dit("Salarié", "à la place du mois : les imprévus de ce salarié").avancee(),
     }
+}
+
+/// LA CHARGE QUI LIT LES IMPREVUS D'UN SALARIE (`imprevus`), telle que sa fiche la rend (`fiches::rendue`).
+#[derive(Debug, Clone, Serialize)]
+pub(crate) struct ImprevusDUnSalarie {
+    pub(crate) salarie: IdSalarie,
 }
 
 charge! {

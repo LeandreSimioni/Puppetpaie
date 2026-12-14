@@ -71,7 +71,7 @@ async function noterRecu(mois, charge) {
 async function dessinerEtatsDesEngagements(mois) {
   if (!mois) { ETATS_ENGAGEMENTS = null; ETATS_REFUS = null; peindreEtats(); return; }
   try {
-    const r = await api("etat-par-engagement", { mois });
+    const r = await lirePiece(mois, "etats_des_engagements");
     ETATS_ENGAGEMENTS = new Map();
     r.engagements.forEach((l) => { ETATS_ENGAGEMENTS.set(JSON.stringify(l.engagement), l); });
     ETATS_REFUS = null;
@@ -142,7 +142,7 @@ async function boiteDpae(mois) {
   if (!mois) return;
   let r;
   try {
-    r = await api("etat-par-engagement", { mois });
+    r = await lirePiece(mois, "etats_des_engagements");
   } catch (e) {
     // Un mois sans engagement rend une liste vide (plus bas) ; un refus est un refus, et il se dit tel quel.
     dire(e, "erreur");
