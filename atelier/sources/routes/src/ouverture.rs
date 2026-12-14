@@ -979,7 +979,7 @@ impl MoisDuBilan {
 /// CHAQUE MOIS SE LIT SEUL (« Le logiciel est doux ») : un mois qui ne se lit pas (une paie ecrite abimee, une piece, un
 /// calcul impossible, une case qui manque) se rend nu, avec sa phrase ; les autres se rendent. Seule une panne du disque
 /// remonte.
-fn bilan_des_mois(m: &mut Moteur, ctx: &Contexte, mois: &[(Mois, Vec<NomDeFichier>)]) -> R<Vec<MoisDuBilan>> {
+pub(crate) fn bilan_des_mois(m: &mut Moteur, ctx: &Contexte, mois: &[(Mois, Vec<NomDeFichier>)]) -> R<Vec<MoisDuBilan>> {
     let mut out = Vec::new();
     for (le_mois, noms) in mois {
         out.push(match bilan_du_mois(m, ctx, *le_mois, noms) {
@@ -1097,6 +1097,11 @@ impl MoisDuBilan {
 
 /// Ce que l'Historique montre de chaque mois.
 pub(crate) fn historique(m: &mut Moteur, ctx: &Contexte) -> R<Vec<MoisDuBilan>> {
+    bilan_des_mois(m, ctx, &mois_de_l_historique(ctx)?)
+}
+
+/// Les mois de l'Historique, du plus recent au plus ancien, et leurs fichiers.
+pub(crate) fn mois_de_l_historique(ctx: &Contexte) -> R<Vec<(Mois, Vec<NomDeFichier>)>> {
     let mut mois = mois_connus(&ctx.lu, Mois::du_jour(&ctx.aujourdhui))?;
     // Les mois tenus avant ce logiciel sont des mois comme les autres : l'Historique les montre aussi.
     for im in import::mois::mois_importes(&ctx.lu)? {
@@ -1105,7 +1110,7 @@ pub(crate) fn historique(m: &mut Moteur, ctx: &Contexte) -> R<Vec<MoisDuBilan>> 
         }
     }
     mois.sort_by(|a, b| b.0.cmp(&a.0));
-    bilan_des_mois(m, ctx, &mois)
+    Ok(mois)
 }
 
 // ----------------------------------------------------------- les referentiels

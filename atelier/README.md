@@ -1356,7 +1356,7 @@ route exporter livre-de-paie --annee 2026
 route exporter livre-de-paie --mois 2026-09 --par mois
 route exporter livre-de-paie --toutes-les-annees --format xlsx
 route exporter livre-de-paie --annee 2026 --format pdf
-route exporter livre-de-paie --annee 2026 --apercu
+route exporter-apercu livre-de-paie --annee 2026   le tableau, sans rien écrire
 route exporter livre-de-paie --annee 2026 --coordonnees
 ```
 

@@ -1330,10 +1330,19 @@ impl Importe {
             (engagement.jours, engagement.jours_contrat) = (j, j);
         }
 
-        // Le bareme de la paie range les bases ; ses taux se lisent sur les pieces (`calcul::bareme_pour_ranger`).
+        // Le bareme de la paie range les bases ; ses taux se lisent sur les pieces (`calcul::bareme_pour_ranger`). Une paie
+        // d'une annee dont le logiciel ne livre pas le bareme (ou la couche de la convention, `RienDeLivre`) entre dans
+        // l'historique telle que le bulletin la dit : seules ses bases restent sans assiette (AGENTS.md, « L'import » :
+        // avant 2026, on ne compare que ce que le logiciel sait calculer).
         let fin_periode = engagement.periode_payee()?.fin();
-        let caisse = droit::caisse_conges::affilie(&nat, &sal, &engagement.contrat())?;
-        let bar = crate::calcul::bareme_pour_ranger(&ctx, &sal, &nat, &fin_periode, caisse, droit::majoration_chomage::due(&nat, engagement.motif_recours, &engagement.contrat())?)?;
+        let bar = match ctx.de_quoi_calculer(&fin_periode)? {
+            Ok(()) => {
+                let caisse = droit::caisse_conges::affilie(&nat, &sal, &engagement.contrat())?;
+                let majoree = droit::majoration_chomage::due(&nat, engagement.motif_recours, &engagement.contrat())?;
+                Some(crate::calcul::bareme_pour_ranger(&ctx, &sal, &nat, &fin_periode, caisse, majoree)?)
+            }
+            Err(droit::contexte::RienDeLivre::Bareme(_) | droit::contexte::RienDeLivre::SansCouche { .. } | droit::contexte::RienDeLivre::NonConfirmee { .. }) => None,
+        };
         // Un regroupement n'est pas une rubrique du bareme : sa base ne se range pas.
         fn de_cotisation(l: &CotisationImprimee) -> Option<&droit::forme_bareme::IdDeCotisation> {
             match &l.cotisation {
@@ -1357,12 +1366,12 @@ impl Importe {
             bases.insert(Assiette::Brut, crate::calcul::BaseDeCotisation::Montant(b));
         }
         for (id, base) in p.cotisations.iter().flatten().filter_map(|l| de_cotisation(l).zip(l.base)).filter(|(_, b)| !b.est_nulle()) {
-            if let Some(cle) = bar.rubrique(id).and_then(|r| r.base) {
+            if let Some(cle) = bar.as_ref().and_then(|b| b.rubrique(id)).and_then(|r| r.base) {
                 bases.entry(cle).or_insert(base);
             }
         }
         for (code, m) in &p.bases {
-            let mut cles: Vec<Assiette> = bar.cotisations_dsn.iter().filter(|c| c.bloc78 == *code).map(|c| c.base78).filter(|k| *k != Assiette::Zero).collect();
+            let mut cles: Vec<Assiette> = bar.iter().flat_map(|b| b.cotisations_dsn.iter()).filter(|c| c.bloc78 == *code).map(|c| c.base78).filter(|k| *k != Assiette::Zero).collect();
             cles.sort();
             cles.dedup();
             if let [cle] = &cles[..] {

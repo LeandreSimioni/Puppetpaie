@@ -681,6 +681,6 @@ fn le_journal_comptable_d_un_bulletin_importe_compte_ses_cotisations_facultative
     pdf(vec![page_b(&b)], &import.join("bulletin.pdf"));
     reussi(&route(&racine, "importer", json!({})));
     reussi(&route(&racine, "enregistrer-fiche", json!({"nom": "entreprise", "cle": null, "changements": [{"case": "premiere_embauche", "valeur": "2025-01-02"}]})));
-    let r = route(&racine, "exporter", json!({"etat": "ecritures-comptables", "periode": "2026", "apercu": true, "format": "csv"}));
+    let r = route(&racine, "exporter-apercu", json!({"etat": "ecritures-comptables", "periode": "2026", "format": "csv"}));
     assert_eq!(r["ok"], json!(true), "{}", r);
 }
