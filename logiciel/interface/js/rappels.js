@@ -7,11 +7,11 @@
  * arrive d'un coup) ; sans elle, on demande. */
 async function montrerRappels(lu = api) {
   let r;
-  try { r = await lu("rappels"); } catch (e) { dire(e, "erreur"); return; }
+  try { r = await lu(PORTES.rappels); } catch (e) { dire(e, "erreur"); return; }
   if (!r.ouvrir_a_l_ouverture || dejaMontres(r)) return;
   // « Pour démarrer », dessous, lu avec l'ouverture ; son refus, il le redemande et le dit à sa place.
-  if (lu !== api) try { LUES_D_AVANCE.set("pour-demarrer", await lu("pour-demarrer")); } catch (e) { /* redemandé dessous */ }
-  ouvrirLEcranEnBoite({ route: "rappels", charge: {} }, { lu: r });
+  if (lu !== api) try { LUES_D_AVANCE.set(PORTES.pour_demarrer, await lu(PORTES.pour_demarrer)); } catch (e) { /* redemandé dessous */ }
+  ouvrirLEcranEnBoite({ route: PORTES.rappels, charge: {} }, { lu: r });
 }
 
 /* UNE FOIS, PUIS PLUS : la boîte s'ouvre à l'ouverture du logiciel ; la page rechargée pendant qu'il tourne ne la rouvre
@@ -32,7 +32,7 @@ function dejaMontres(r) {
 
 /* « POUR DÉMARRER », en tête de Configuration › Employeur : l'écran que sa route rend, posé par le dessinateur commun. */
 function peindreDemarrage(conteneur) {
-  poserLEcranDessous(conteneur, { route: "pour-demarrer", charge: {} });
+  poserLEcranDessous(conteneur, { route: PORTES.pour_demarrer, charge: {} });
 }
 
 /** Aller à ce qui manque : l'onglet, puis la case (son tiroir ouvert, le

@@ -104,6 +104,9 @@ const AIDES: &[(&str, &str)] = &[
 /// LES MOTS COMMUNS DE LA PAGE (ses boutons, ses tiroirs, ses boites : « Annuler », « Avancé », « Compris ») : la fenetre les
 /// pose dans chaque page avec sa cale (`moteur::interface`, `MOTS`), l'accueil compris, avant qu'aucune compagnie ne
 /// s'ouvre ; la page n'en ecrit aucun (`motDe`, `js/montrer.js`).
+/// Ce que dit une case qu'un changement vide : la boîte qui date le changement d'une fiche le montre.
+pub(crate) const VALEUR_EFFACEE: &str = "effacé";
+
 const MOTS_DE_LA_PAGE: &[(&str, &str)] = &[
     ("historique_titre", "Historique des valeurs"),
     ("historique_fiche", "Toutes les valeurs de chaque case, passées et à venir, avec leurs dates et d'où elles viennent ; en gras, celle d'aujourd'hui. Celles d'avant restent pour les déclarations déjà envoyées."),
@@ -145,7 +148,7 @@ const MOTS_DE_LA_PAGE: &[(&str, &str)] = &[
     ("dater_motif", "motif"),
     ("tout_cocher", "Tout"),
     ("valeur_vide", "vide"),
-    ("valeur_effacee", "effacé"),
+    ("valeur_effacee", VALEUR_EFFACEE),
     ("refus_titre", "Enregistrement refusé"),
     ("refus_corriger", "Corriger"),
     ("refus_forcer", "Enregistrer quand même"),

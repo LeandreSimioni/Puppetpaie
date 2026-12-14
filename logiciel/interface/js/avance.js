@@ -935,8 +935,6 @@ function titreDeCase(t, porte = "") {
   return `<span${survol}>${echapper(t.titre || "")}</span>${t.obligatoire ? `<span class="etoile" aria-hidden="true">*</span>` : ""}${porte}`;
 }
 
-/** Ce que dit la poignée d'une ligne, au survol. */
-
 /** La largeur d'une colonne, par sa forme : une liste où l'on choisit et un texte s'élargissent, un nombre reste court. */
 const LARGEUR_DE_COLONNE = {
   choix_rendu: "minmax(8rem, 1.4fr)", choix: "minmax(8rem, 1.4fr)", texte: "minmax(8rem, 2fr)",
@@ -2746,6 +2744,10 @@ function poserLEcranRendu(cible, r, relire) {
   // DES RANGS QUI SE COCHENT (`coche`) : chacun sa case, cochée d'avance quand la route le dit ; « Tout » en tête dès trois
   // (`ajouterToutCocher`) ; les gestes de l'écran viennent dessous, et partent sur les rangs cochés (`partirSurLesCoches`).
   const cochables = rangs.some((g) => g.coche);
+  // Un dépliant qui dit son rang (`sous`) se lit sous lui ; les autres, après l'écran.
+  const unDepliant = (d) => `<details class="relire"><summary>${echapper(d.titre)}</summary>${d.lignes.map((l) =>
+    `<div class="depliant-ligne">${l.titre ? `<b>${echapper(l.titre)}</b>` : ""}${l.dit.map((x) => `<div>${echapper(x)}</div>`).join("")}</div>`).join("")}</details>`;
+  const replisSous = (i) => (r.replis || []).filter((d) => d.sous === i).map(unDepliant).join("");
   const dessinRangs = !rangs.length ? "" : `<div class="rangs${cochables ? " liste-choix" : ""}">${rangs.map((g, i) => `${titreDuBloc(g, i)}
       ${g.deplie ? `<details class="rang-deplie" data-lecture="${echapper(lectureDuRang(g.deplie))}">` : ""}<${g.deplie ? "summary" : "div"} class="rang${images ? " rang-image" : ""}" data-rang="${i}"${g.ouvre ? " data-ouvre" : ""}>
         ${g.coche ? `<input type="checkbox" class="coche-du-rang" data-coche="${i}"${g.coche.cochee ? " checked" : ""}>` : ""}
@@ -2780,13 +2782,8 @@ function poserLEcranRendu(cible, r, relire) {
   const ouvrir = r.ouvrir || [];
   const dessinGestes = gestes.length || ouvrir.length ? `<div data-gestes-ecran>${gestesDansLOrdre(gestes, dansLAvance)}${ouvrir
     .map((o, k) => `<button class="secondaire" data-ouvrir-ecran="${k}">${echapper(o.dit)}</button>`).join("")}</div>` : "";
-  // Ses tableaux (la pièce de la charte, `dessinerUnTableau`), puis ce qui se lit replié : chaque dépliant, son titre, et
-  // ses lignes (un titre appuyé, puis ses phrases).
+  // Ses tableaux (la pièce de la charte, `dessinerUnTableau`), puis ce qui se lit replié (`unDepliant`, plus haut).
   const dessinTableaux = (r.tableaux || []).map(dessinerUnTableau).join("");
-  // Un dépliant qui dit son rang (`sous`) se lit sous lui ; les autres, après l'écran.
-  const unDepliant = (d) => `<details class="relire"><summary>${echapper(d.titre)}</summary>${d.lignes.map((l) =>
-    `<div class="depliant-ligne">${l.titre ? `<b>${echapper(l.titre)}</b>` : ""}${l.dit.map((x) => `<div>${echapper(x)}</div>`).join("")}</div>`).join("")}</details>`;
-  const replisSous = (i) => (r.replis || []).filter((d) => d.sous === i).map(unDepliant).join("");
   const dessinReplis = (r.replis || []).filter((d) => d.sous == null).map(unDepliant).join("");
   // Ses tuiles (`dessinDesTuiles`), sous ce qu.il dit en tête ; ce qu.il pose sous lui (`dessous`), à la fin.
   const tuiles = r.tuiles || [];

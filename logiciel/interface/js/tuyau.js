@@ -157,6 +157,13 @@ function poserLeMois(mois, ecran) {
 
 /** LA PIÈCE `sorte` DE L'ÉCRAN DE `mois`, lue par la route et la charge que la route `mois` lui donne (`pieces`) : sa
  *  réponse est dans la lecture du mois, sinon sa route la rend. */
+/** La réponse de la pièce `sorte` dans la lecture d'un mois `lu` (`lireLeMois`), telle que la route `mois` l'a rendue ;
+ *  rien quand elle n'y est pas. */
+function lectureDeLaPiece(lu, sorte) {
+  const p = lu.pieces.find((x) => x.piece === sorte);
+  return p && lu.lectures[p.route];
+}
+
 async function lirePiece(mois, sorte) {
   const lu = await lireLeMois(mois);
   const p = lu.pieces.find((x) => x.piece === sorte);
@@ -310,7 +317,7 @@ async function appelerMoteur(route, charge = {}) {
   // ET L'ÉTAT SE RELIT ICI, ET NULLE PART AILLEURS : après une route qui a écrit dans la compagnie, une fois. Pas après un
   // brouillon (la touche du piano ne touche rien autour d'elle), ni après une lecture. Le garde « chaque route se
   // clique » compte les appels de chaque clic.
-  if (d.ecrit && route !== "etat" && acteDe(route) !== "brouillon" && typeof relireEtatApresUneEcriture === "function") {
+  if (d.ecrit && route !== PORTES?.etat && acteDe(route) !== "brouillon" && typeof relireEtatApresUneEcriture === "function") {
     await relireEtatApresUneEcriture();
   }
   if (!d.ok && d.refus.classe === "EnvoiBride") montrerEnvoiRefuse(d.refus);

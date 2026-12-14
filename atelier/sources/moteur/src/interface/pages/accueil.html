@@ -147,6 +147,8 @@
     minuterie = setTimeout(async () => {
       minuterie = null;
       await CATALOGUE_LU;
+      // Le plan refusé s'est déjà dit (`CATALOGUE_LU`) : rien ne part sans lui.
+      if (!PORTES) return;
       const r = await appel(PORTES.basculer, {});
       if (r.ok) location.replace("/");
       else dire(r.refus.phrase, "erreur");
@@ -186,6 +188,7 @@
       if (e.key === "Escape" && !ajout.hidden && !document.querySelector(".voile:not([hidden]):not(.cachee), .liste-ouverte")) document.getElementById("ajout-fermer").click();
     });
     CATALOGUE_LU.then(() => {
+      if (!PORTES) return;
       for (const z of [tuiles, logiciel]) {
         const f = routeQuiRend(z.dataset.place);
         if (f) dessinerLEcranRendu(z, f);

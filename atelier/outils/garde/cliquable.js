@@ -320,6 +320,8 @@ async function principal() {
     const releves = [];
     page.on("response", (r) => {
       const m = new URL(r.url()).pathname.match(/^\/api\/([^/]+)$/);
+      // Une réponse qui n'est pas du JSON (un fichier servi) ne donne aucune route. Celle dont le corps se perd (la page
+      // est partie) n'en donne pas non plus : ce qu'elle aurait donné et que la page appelle se dit en faute, jamais tu.
       if (m) releves.push(r.json().then((d) => relever(d, noms, donnees, m[1] === "plan-des-routes" || m[1] === "routes"), () => {}));
     });
     const actes = new Map(plan.map((f) => [f.nom, f.acte]));

@@ -1430,7 +1430,10 @@ pub(crate) fn apercu_depot_dpae(ctx: &Contexte, fichier: &Path) -> R<ApercuDpae>
     let octets = socle::grandeurs::Octets::de(&contenu);
     let tableau = tableau_des_embauches(&lignes);
     Ok(ApercuDpae {
-        description: format!("{} — {} enregistrement{}, {}, indicateur {}.", nom_fichier, enrs.len(), if enrs.len() > 1 { "s" } else { "" }, octets, envois::depot::indicateur(&contenu)),
+        description: format!("{} embauche{}, {}{}.", enrs.len(), if enrs.len() > 1 { "s" } else { "" }, octets, match envois::depot::mode_dpae(&contenu) {
+            Some(socle::mode::Mode::Test) => ", fichier de test",
+            Some(socle::mode::Mode::Reel) | None => "",
+        }),
         fichier: PathBuf::from(chemin),
         nom: nom_fichier,
         enregistrements: enrs.len(),

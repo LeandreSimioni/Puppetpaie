@@ -1413,7 +1413,11 @@ fn lignes_a_dater(changements: &[ChangementDit]) -> Vec<LigneADater> {
     let intitule = metier.iter().find(|c| c.champ == "emploi_affichage").or_else(|| metier.iter().find(|c| c.champ == "emploi")).or(metier.first());
     if let Some(intitule) = intitule {
         let detail: Vec<String> = metier.iter().filter(|c| c.champ != intitule.champ)
-            .map(|c| format!("{} : {}", c.libelle, c.apres_en_mots.as_deref().unwrap_or(""))).collect();
+            .map(|c| match &c.apres_en_mots {
+                Some(apres) => format!("{} : {}", c.libelle, apres),
+                None => format!("{} : {}", c.libelle, crate::ouverture::VALEUR_EFFACEE),
+            })
+            .collect();
         lignes.push(LigneADater {
             titre: LIGNE_DU_METIER.to_string(),
             avant: intitule.avant_en_mots.clone(),
@@ -1495,7 +1499,6 @@ fn date_d_un_changement_confirme<F: SorteDeFiche>(ctx: &Contexte, p: &Preparee<F
 }
 
 /// Chaque valeur a dater, telle que la boite la montre.
-/// servi a declarer.
 fn changements_dits<F: SorteDeFiche>(ctx: &Contexte, avant: &F::Plate, apres: &F::Plate, a_dater: &[CaseDeFiche]) -> R<Vec<ChangementDit>> {
     let fiche = champs::fiche(F::NOM)?;
     // La forme lisible de depart d'une fiche qui n'en a pas (`champs::a_combler`), que l'ecran lui a montree.

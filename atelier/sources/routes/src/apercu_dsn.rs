@@ -439,8 +439,6 @@ pub(crate) struct ApercuDsn {
     #[serde(skip)]
     pub(crate) ordres: Vec<declarations::ordres_paiement::OrdreEnClair>,
     #[serde(skip)]
-    pub(crate) ordres_erreur: Option<&'static str>,
-    #[serde(skip)]
     pub(crate) couleur_ordres: &'static str,
     pub(crate) deja_depose: Option<envois::ligne::Ligne>,
     pub(crate) remplacement: Option<RemplacementDuFichier>,
@@ -496,7 +494,7 @@ impl ApercuDsn {
             Some(Recapitulatif::Illisible { titre, erreur }) => encarts.push(crate::Encart::de(EtatDEcran::AFaire, *titre, erreur.clone())),
             None => {}
         }
-        encarts.push(crate::Encart { couleur: self.couleur_ordres, titre: self.ordres_titre.clone(), phrase: self.ordres_erreur.unwrap_or(self.ordres_phrase).to_string(), lire: Vec::new() });
+        encarts.push(crate::Encart { couleur: self.couleur_ordres, titre: self.ordres_titre.clone(), phrase: self.ordres_phrase.to_string(), lire: Vec::new() });
         if !self.ordres.is_empty() {
             let mut rangees = Vec::new();
             for o in &self.ordres {
@@ -562,12 +560,17 @@ pub(crate) fn apercu_depot_dsn(ctx: &Contexte, compagnie: &engagement::variables
     // LES ORDRES DE PAIEMENT EN CLAIR : a qui, pour quoi, combien, pour quand -- ceux de la DSN fabriquee
     // depuis les paies qu'elle couvre (`depart::refabriquer`) ; un fichier qui ne dit plus ce que disent les paies n'en
     // montre aucun.
-    let (ordres, ordres_erreur) = if signalement {
-        (Vec::new(), None)
+    const AUCUN_ORDRE: &str = "Aucun ordre de télépaiement dans ce fichier.";
+    let (ordres, ordres_phrase) = if signalement {
+        (Vec::new(), AUCUN_ORDRE)
     } else {
         match crate::gestes::depart::refabriquer(ctx, compagnie, std::path::Path::new(&chemin), mois, nic)? {
-            Some(f) => (declarations::ordres_paiement::decrire(&f.ordres, mois, ctx.echeance_dsn()?)?, None),
-            None => (Vec::new(), Some("Ce fichier ne dit plus ce que disent les paies du mois : le refaire (Produire la DSN) avant de le déposer.")),
+            Some(f) => {
+                let ordres = declarations::ordres_paiement::decrire(&f.ordres, mois, ctx.echeance_dsn()?)?;
+                let phrase = if ordres.is_empty() { AUCUN_ORDRE } else { "Chaque organisme prélèvera ce montant sur le compte de la compagnie ; la date se lit dans la DSN ou dans le texte qui la fixe (au survol)." };
+                (ordres, phrase)
+            }
+            None => (Vec::new(), "Ce fichier ne dit plus ce que disent les paies du mois : le refaire (Produire la DSN) avant de le déposer."),
         }
     };
     Ok(ApercuDsn {
@@ -592,7 +595,7 @@ pub(crate) fn apercu_depot_dsn(ctx: &Contexte, compagnie: &engagement::variables
         pas_versements: a.pas_versements(),
         pas_bareme: a.pas_bareme(),
         // Ce que la boite dit sous les ordres.
-        ordres_phrase: if ordres.is_empty() { "Aucun ordre de télépaiement dans ce fichier." } else { "Chaque organisme prélèvera ce montant sur le compte de la compagnie ; la date se lit dans la DSN ou dans le texte qui la fixe (au survol)." },
+        ordres_phrase,
         ordres_titre: format!("Ordres de télépaiement ({})", ordres.len()),
         ordres_colonnes: vec![
             socle::ecran::ColonneRendue::de_texte("À qui"),
@@ -601,7 +604,6 @@ pub(crate) fn apercu_depot_dsn(ctx: &Contexte, compagnie: &engagement::variables
             socle::ecran::ColonneRendue::de_texte("Prélevé"),
         ],
         ordres,
-        ordres_erreur,
         // Un depot reel les declenche tous : a regarder (orange) ; joues, rien ne part (une information).
         couleur_ordres: socle::ecran::couleur_de_l_etat(if compagnie::bridage::branchement(&ctx.racine)?.joue() { socle::ecran::EtatDEcran::Information } else { socle::ecran::EtatDEcran::AFaire }),
         deja_depose: deja,

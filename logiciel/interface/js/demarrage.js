@@ -59,14 +59,14 @@ async function demarrer() {
   dessinerLesAvances();
   const o = await appelerMoteur(PORTES.demarrage, {});
   AUJOURDHUI = o.aujourdhui;
-  poserEtat(lectureDe(o, "etat"));
+  poserEtat(lectureDe(o, PORTES.etat));
   if (window.poserAuteur) window.poserAuteur(ETAT.auteur);
   try { dessinerVeille((await fenetre("veille")).etat); } catch (e) { direLeRefusDuSuivi("veille", e); }
   try { dessinerPastilleReponses(lireReponse(o.signalements)); } catch (e) { dire(e, "erreur"); }
   if (window.miseAJourMontrer) window.miseAJourMontrer(o.maj);
   // Le conseil du jour, quand la compagnie a coché l'option : il ne retient rien.
   // Une lecture refusée se dit, et les conseils ne se montrent pas.
-  try { dessinerConseils(lectureDe(o, "conseil-du-jour")); } catch (e) { dire(e, "erreur"); }
+  try { dessinerConseils(lectureDe(o, PORTES.conseil_du_jour)); } catch (e) { dire(e, "erreur"); }
 
   // LE MOIS À OUVRIR, le moteur le dit (`mois-a-ouvrir`, et le mois du jour
   // sans lui) : le mois en cours, sauf un mois passé dont une étape n'est pas

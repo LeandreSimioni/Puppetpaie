@@ -410,8 +410,8 @@ fn le_contrat_d_usage_reimporte_de_puppetpaie_continue_au_mois_suivant() {
     reussi(&route("valider-engagement", json!({"mois": "2026-12", "engagement": ecrite["engagement"]})));
     // Le contrat a ete signe dans l'ancien logiciel : il ne se refait pas signer ici.
     let signature = reussi(&route("signature-apercu", json!({"mois": "2026-12"}))).clone();
-    let a_signer: Vec<&Value> = signature["contrats"].as_array().unwrap().iter().filter(|c| c["salarie"] == "FULLER").collect();
-    assert!(a_signer.is_empty(), "le contrat repris se fait signer : {:?}", a_signer);
+    let a_signer = crate::outils::part_du_salarie(&signature, "FULLER");
+    assert!(a_signer.is_none(), "le contrat repris se fait signer : {:?}", a_signer);
     // Le bulletin de decembre suit le 1/2026 que le bulletin importe imprime : deux bulletins de l'annee n'ont jamais le
     // meme numero.
     let apercu = reussi(&route("apercu", json!({"mois": "2026-12"}))).clone();

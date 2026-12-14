@@ -13,7 +13,7 @@ async function dessinerExports() {
   try { r = await api(PORTES.exports_ecran, charge); }
   catch (e) { cible.innerHTML = `<div class="encart erreur">${htmlDuRefus(e)}</div>`; return; }
   poserLEcranRendu(cible, r, () => dessinerExports());
-  if (venu) ouvrirLeRang(cible, "dossier-formes", charge);
+  if (venu) ouvrirLeRang(cible, PORTES.dossier_formes, charge);
 }
 
 /** LA CLÔTURE D'UNE ANNÉE, depuis son rappel (`action` : la route et l'année) : le geste que l'Historique rend sur

@@ -117,7 +117,7 @@ async function chargerMois(mois, repeint = false) {
   majAvisDuMois(r.demo, r.ferme_aux_neufs ? "" : r.phrase);
   dessinerMoisImporte(r.ferme_aux_neufs, r);
   document.getElementById("resultat").innerHTML = "";
-  calculerApercu(lu.lectures.apercu);
+  calculerApercu(lectureDeLaPiece(lu, "apercu"));
   return Promise.allSettled([dessinerActions(mois), dessinerImprevus(mois), dessinerEtatsDesEngagements(mois)]);
 }
 

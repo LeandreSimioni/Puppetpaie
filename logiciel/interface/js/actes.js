@@ -169,7 +169,7 @@ async function rafraichirActions() {
   const mois = document.getElementById("mois").value;
   await dessinerActions(mois);
   await dessinerEtatsDesEngagements(mois);
-  if (mois && toutEstEcrit()) lireLeMois(mois).then((lu) => calculerApercu(lu.lectures.apercu)).catch((e) => dire(e, "erreur"));
+  if (mois && toutEstEcrit()) lireLeMois(mois).then((lu) => calculerApercu(lectureDeLaPiece(lu, "apercu"))).catch((e) => dire(e, "erreur"));
 }
 
 /** L'ÉCOUTE DES RETOURS, JUSTE APRÈS UN DÉPÔT RÉEL, sans attendre la veille : tant que la route le dit (`apres` :

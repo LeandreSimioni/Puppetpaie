@@ -22,7 +22,8 @@
     e.preventDefault();
     ok.disabled = true; err.textContent = "";
     // Le mot de passe se pose par sa route ; la fenêtre ouvre ensuite la compagnie avec lui.
-    await PLAN_LU;
+    try { await PLAN_LU; }
+    catch (x) { err.textContent = x.message; ok.disabled = false; return; }
     let r = await appel(PORTES.mot_de_passe_changer, { nouveau: mdp.value, confirmation: mdp2.value });
     if (r.ok) r = await window.pywebview.api.verifier(mdp.value);
     if (r.ok) { mdp.value = mdp2.value = ""; ok.textContent = "D\u00e9marrage\u2026"; return; }

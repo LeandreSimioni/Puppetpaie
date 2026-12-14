@@ -95,7 +95,7 @@ pub const ROUTES: &[Fiche] = &[
         &ChargeImprevus::CHARGE,
         r#"{"mois":"2026-11"}"#, "imprevus (chacun résumé avec le nom de son salarié, qui ; un arrêt avec ses obligations), nomenclatures, porte (ce qui s'ouvre pour un salarié : chaque choix, la route qui l'enregistre en code, son libellé et ce qu'il couvre) et porte_dit ; pour un salarié, le plus récent d'abord, sous titre ; pour un mois, chaque imprévu ne dit que les jours payés de ce mois (cachets : chaque jour avec retirer, le geste qui le retire de sa ligne tant que sa carte s'écrit ; une carte validée, valide_dit), et cartes : pour chacun, dans son ordre, l'identité de la carte du mois sous laquelle il se montre, celle de son salarié dont le contrat commence le jour du sien, ou null", Acte::Lit, ECRAN),
     fiche(Route::Arrets, "Lire tous les arrêts de la compagnie.", &SansCharge::CHARGE, "{}", "phrase, phrases (qui, quand, le motif, ce qui reste à signaler), arrets : chacun résumé", Acte::Lit, Ecran::Auto(Place::Exports, Affiche::new("Lire tous les arrêts"))),
-    fiche(Route::FinsDeContrat, "Lire ce qui est dû ce mois : les fins de contrat et les obligations des arrêts, et ce qui manque à chacune.", &ChargeMois::CHARGE,
+    fiche(Route::FinsDeContrat, "Lire ce qui est dû ce mois : fins de contrat, obligations des arrêts.", &ChargeMois::CHARGE,
         r#"{"mois":"2026-11"}"#, "fins : chacune lue (lecture « lue » : le nom de son salarié, qui ; ce qui est fait et ce qui manque) ou sur une carte à corriger (lecture « a_corriger » : quoi corriger, et où) ; l'écran de ce qui est dû ce mois, sous son titre : rangs, un par chose due, dans son rang (une carte à corriger, puis le plus pressé) : une obligation d'un arrêt, une fin de contrat qui se signale, une carte à corriger, chacune sa pastille, pour qui et sa date butoir, ses gestes (route, charge, libellé, cases), ce qui lui manque et, par case qui manque, l'action qui y mène (case : la carte et sa case) ; replis : le pourquoi de chacune, sous son rang (sous)", Acte::Lit, Ecran::Lecture),
     fiche(Route::SuspensionSaisie, "Lire la boîte qui saisit une absence, pour ce qui est déjà dit.",
         &ChargeSuspensionSaisie::CHARGE,
@@ -801,14 +801,20 @@ struct ReponseSuspension {
 /// se connaissent au releve de la caisse, et se reprennent sous la carte ; « Plus tard » la referme. Un seul
 /// « Enregistrer » fait tout, en une marche (`arret-indemnites`, `suspension-modifier`). Rien d'appele : aucun.
 fn appelle_encore(r: &Resume) -> Option<GesteDeRoute<Designe>> {
-    let (geste, cachets) = match r {
+    let (geste, cachets, retirer) = match r {
         Resume::Arret(a) => {
             let d = Designe::Arret { salarie: a.salarie().clone(), dernier_jour: a.dernier_jour_travaille() };
-            (a.a_dire.clone().unwrap_or_else(|| d.geste(Route::ArretIndemnites, APPELLE_ENCORE)), &a.cachets)
+            // Un arret qui ouvre le maintien de salaire appelle le geste de ses indemnites, ses cases comprises (`a_dire`) ;
+            // un autre, celui qui les reprend sous la carte.
+            let geste = match &a.a_dire {
+                Some(g) => g.clone(),
+                None => d.geste(Route::ArretIndemnites, APPELLE_ENCORE),
+            };
+            (geste, &a.cachets, cle!(ChargeArretIndemnites, retirer))
         }
         Resume::Suspension(s) => {
             let d = Designe::Absence { salarie: s.salarie.clone(), debut: s.debut };
-            (d.geste(Route::SuspensionModifier, APPELLE_ENCORE), &s.cachets)
+            (d.geste(Route::SuspensionModifier, APPELLE_ENCORE), &s.cachets, cle!(ChargeSuspensionModifier, retirer))
         }
     };
     if geste.cases.is_empty() && cachets.is_empty() {
@@ -827,7 +833,7 @@ fn appelle_encore(r: &Resume) -> Option<GesteDeRoute<Designe>> {
     let mut choix = geste.choix.clone();
     if !offerts.is_empty() {
         phrases.push(JOURS_DIT.to_string());
-        cases.push(cle!(ChargeArretIndemnites, retirer));
+        cases.push(retirer);
         choix.retirer = Some(offerts.into_iter().map(|(j, dits)| crate::ouverture::Choix::de(j.iso(), dits.join(" ; "))).collect());
     }
     for c in cachets.iter().filter(|c| c.valide_dit.is_some()) {
@@ -2314,7 +2320,7 @@ fn imprevus(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeImprevu
 /// cette carte.
 fn cartes_des_imprevus(ctx: &Contexte, mois: Mois, imprevus: &[Resume]) -> R<Vec<Option<engagement::stock::Identite>>> {
     let objets = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.du_mois(mois)?;
-    let identites = engagement::stock::identites_des(objets.iter().map(|o| (o.carte().salarie.clone(), o.carte().debut_lu())).collect());
+    let identites = engagement::stock::identites(&objets);
     Ok(imprevus
         .iter()
         .map(|r| {
@@ -2374,7 +2380,7 @@ fn arret_indemnites(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: &Char
     let (i, mut liste, mut a) = l_arret(ctx, &cle, &dernier)?;
     // Les jours a retirer se verifient avant que rien ne s'ecrive.
     let jours = jours_a_retirer(ctx, &liste[i], c.retirer.as_deref())?;
-    let dites = [&c.ij_brute, &c.ij_nette, &c.ij_brute_majoree, &c.ij_nette_majoree].iter().any(|v| v.is_some()) || c.jours_deja_indemnises.is_some();
+    let avant = a.clone();
     // L'arret garde chaque montant au centime.
     let montant = |t: Option<MontantUnitaire>| -> R<Option<MontantUnitaire>> {
         let Some(x) = t else { return Ok(None) };
@@ -2398,17 +2404,22 @@ fn arret_indemnites(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: &Char
     if let Some(j) = c.jours_deja_indemnises {
         a.jours_deja_indemnises = Some(j);
     }
-    // Enregistrer sans rien dire n'ecrit rien, et ne se refuse pas.
-    let mut dit = Vec::new();
-    if dites {
-        let nouveau = Imprevu::Arret(a.clone());
+    // Enregistrer sans rien changer n'ecrit rien, et ne se refuse pas. Ce qui refuse se dit avant que rien ne s'ecrive :
+    // l'arret se verifie, puis les jours se retirent, puis l'arret s'ecrit.
+    let change = a != avant;
+    let nouveau = Imprevu::Arret(a.clone());
+    if change {
         imprevus::verifier(&nouveau).map_err(|e| e.reclasser(Classe::Refuse))?;
+    }
+    let retires = retirer_les_jours(ctx, compagnie, jours)?;
+    let mut dit = Vec::new();
+    if change {
         liste[i] = nouveau;
         ecrire(ctx, &dernier, liste)?;
         dit.push("Indemnités journalières notées.".to_string());
     }
-    dit.extend(retirer_les_jours(ctx, compagnie, jours)?);
-    let phrase = if dit.is_empty() { Phrase::fixe("Rien n'est changé.") } else { socle::phrase!("{}", dit.join(" ")) };
+    dit.extend(retires);
+    let phrase = if dit.is_empty() { Phrase::fixe(crate::enveloppe::RIEN_N_A_CHANGE) } else { socle::phrase!("{}", dit.join(" ")) };
     reponse_arret(ctx, compagnie, &a, phrase)
 }
 
@@ -2640,14 +2651,23 @@ fn suspension_modifier(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: &C
     if let Some(m) = c.motif {
         s.motif = m;
     }
-    let fin_du_contrat = contrat_de(ctx, &s)?.and_then(|c| c.periode.fin());
-    verifier_suspension(&s, fin_du_contrat)?;
-    sans_chevauchement(ctx, &Imprevu::Suspension(s.clone()), Some(&Imprevu::Suspension(avant)))?;
-    liste[i] = Imprevu::Suspension(s.clone());
-    ecrire(ctx, &debut, liste)?;
-    let phrase = match retirer_les_jours(ctx, compagnie, jours)? {
-        Some(retires) => socle::phrase!("Absence changée. {}", retires),
-        None => Phrase::fixe("Absence changée."),
+    // Enregistrer sans rien changer n'ecrit rien, et ne se refuse pas ; ce qui refuse se dit avant que rien ne s'ecrive.
+    let change = s != avant;
+    if change {
+        let fin_du_contrat = contrat_de(ctx, &s)?.and_then(|c| c.periode.fin());
+        verifier_suspension(&s, fin_du_contrat)?;
+        sans_chevauchement(ctx, &Imprevu::Suspension(s.clone()), Some(&Imprevu::Suspension(avant)))?;
+    }
+    let retires = retirer_les_jours(ctx, compagnie, jours)?;
+    if change {
+        liste[i] = Imprevu::Suspension(s.clone());
+        ecrire(ctx, &debut, liste)?;
+    }
+    let phrase = match (change, retires) {
+        (true, Some(r)) => socle::phrase!("Absence changée. {}", r),
+        (true, None) => Phrase::fixe("Absence changée."),
+        (false, Some(r)) => socle::phrase!("{}", r),
+        (false, None) => Phrase::fixe(crate::enveloppe::RIEN_N_A_CHANGE),
     };
     reponse_suspension(ctx, compagnie, &s, phrase)
 }
@@ -3613,27 +3633,11 @@ fn fin_a_corriger(e: &Carte, mois: Mois, a_corriger: Manque) -> FinASignaler {
 fn fins_de_contrat(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeMois) -> R<ReponseFins> {
     let mut fins = fins_en_retard_avant(ctx, c.mois, ctx.aujourdhui)?;
     fins.extend(fins_a_signaler(ctx, c.mois, ctx.aujourdhui)?);
-    // Ce que l'ecran lit de chaque fin : qui, quelle nature, quel jour (et le mois d'une fin d'un mois passe), et son
-    // contrat ; d'une carte a corriger, qui et ou.
     for f in &mut fins {
+        let dit = qui_dit(ctx, f, c.mois);
         match f {
-            FinASignaler::Lue(f) => {
-                let fin = f.contrat.fin().jj_mm_aaaa();
-                let ailleurs = if f.mois != c.mois { format!(" ({})", f.mois.libelle(Graphie::Accentuee)) } else { String::new() };
-                f.qui_dit = Some(format!("{}, {}, fin le {}{}", ctx.nomme(&f.salarie), f.libelle_nature, fin, ailleurs));
-            }
-            FinASignaler::ACorriger(f) => {
-                let qui = match f.salarie.as_ref() {
-                    Some(s) => ctx.nomme(s),
-                    None => "Une carte sans salarié".to_string(),
-                };
-                f.qui_dit = Some(format!(
-                    "{}, contrat {} : à corriger dans la carte de {}",
-                    qui,
-                    numero_dit(f.numero.as_ref(), "", "", SANS_NUMERO),
-                    f.mois.libelle(Graphie::Accentuee)
-                ));
-            }
+            FinASignaler::Lue(f) => f.qui_dit = Some(dit),
+            FinASignaler::ACorriger(f) => f.qui_dit = Some(dit),
         }
     }
     // Une carte a corriger compte parmi les fins : la phrase le dit.
@@ -3644,6 +3648,25 @@ fn fins_de_contrat(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: Charge
     };
     let ecran = ecran_des_dus(ctx, compagnie, c.mois, &fins)?;
     Ok(ReponseFins { phrase, mois: c.mois, fins, ecran })
+}
+
+/// CE QUE L'ECRAN DIT D'UNE FIN, vue de l'ecran de `mois` : qui, quelle nature, quel jour (et le mois d'une fin d'un
+/// mois passe) ; d'une carte a corriger, qui, quel contrat et ou.
+fn qui_dit(ctx: &Contexte, f: &FinASignaler, mois: Mois) -> String {
+    match f {
+        FinASignaler::Lue(f) => {
+            let fin = f.contrat.fin().jj_mm_aaaa();
+            let ailleurs = if f.mois != mois { format!(" ({})", f.mois.libelle(Graphie::Accentuee)) } else { String::new() };
+            format!("{}, {}, fin le {}{}", ctx.nomme(&f.salarie), f.libelle_nature, fin, ailleurs)
+        }
+        FinASignaler::ACorriger(f) => {
+            let qui = match f.salarie.as_ref() {
+                Some(s) => ctx.nomme(s),
+                None => "Une carte sans salarié".to_string(),
+            };
+            format!("{}, contrat {} : à corriger dans la carte de {}", qui, numero_dit(f.numero.as_ref(), "", "", SANS_NUMERO), f.mois.libelle(Graphie::Accentuee))
+        }
+    }
 }
 
 /// L'ECRAN DE CE QUI EST DU dans `mois` (`EcranDesDus`) : les obligations dues des arrets du mois, chacune ses gestes
@@ -3664,9 +3687,9 @@ fn ecran_des_dus(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois,
         }
     }
     for f in fins.iter().filter(|f| f.due()) {
+        let qui = qui_dit(ctx, f, mois);
         dus.push(match f {
             FinASignaler::Lue(f) => {
-                let qui = f.qui_dit.clone().unwrap_or_else(|| f.qui.clone());
                 let o = &f.obligation;
                 let pourquoi = o.pourquoi_replie(&format!("{} — {}", o.libelle, qui));
                 let mut dit: Vec<String> = std::iter::once(qui).chain(o.butoir_dit.clone()).collect();
@@ -3678,7 +3701,7 @@ fn ecran_des_dus(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois,
             FinASignaler::ACorriger(f) => {
                 let m = &f.a_corriger;
                 let dit = vec![format!("{} : {}", m.case, m.dire), m.pourquoi.clone()];
-                (f.rang.to_string(), RangDu { pastille: Some(f.pastille.clone()), ..RangDu::dit(f.qui_dit.clone().unwrap_or_default(), dit) }, None)
+                (f.rang.to_string(), RangDu { pastille: Some(f.pastille.clone()), ..RangDu::dit(qui, dit) }, None)
             }
         });
     }

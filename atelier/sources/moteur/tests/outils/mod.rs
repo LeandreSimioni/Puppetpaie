@@ -273,6 +273,13 @@ pub fn identite(racine: &Path, mois: socle::mois::Mois, salarie: &str, numero: O
     identite_a(racine, mois, k)
 }
 
+/// CE QUE LE CONTRAT DE `salarie` A A FAIRE dans la boite des contrats (`signature-apercu`, sa reponse `boite`) : la
+/// part que son rang ajoute, coche, aux boutons du bas (`contrats`, `avenants`, `recus`…) ; aucune, il est a jour.
+pub fn part_du_salarie(boite: &Value, salarie: &str) -> Option<Value> {
+    boite["rangs"].as_array().unwrap().iter().filter_map(|r| r.get("coche")).map(|c| c["part"].clone())
+        .find(|p| p.as_object().unwrap().values().flat_map(|v| v.as_array().unwrap()).any(|x| x == salarie || x["salarie"] == salarie))
+}
+
 /// L'identite de la `k`-ieme carte de l'ecran de `mois`.
 pub fn identite_a(racine: &Path, mois: socle::mois::Mois, k: usize) -> engagement::stock::Identite {
     engagement::stock::identites(&stock(racine).du_mois(mois).unwrap()).swap_remove(k)
