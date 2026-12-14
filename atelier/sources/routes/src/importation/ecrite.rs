@@ -917,7 +917,7 @@ fn dossier_bulletins(ctx: &Contexte) -> PathBuf {
 
 /// La copie de ce que le dossier lu reprend, dans `historique/bulletins/`, sous le nom de sa copie. RIEN NE S'ECRASE :
 /// un fichier deja copie et identique est laisse ; un autre contenu sous le meme nom est laisse aussi, et SIGNALE (il
-/// n'est pas relu). Rend le compte, et les noms a relire.
+/// n'est pas repris). Rend le compte, et les noms des copies faites ou deja la.
 fn copier_repris(ctx: &Contexte, lu: &crate::importation::bulletins::DossierLu) -> R<(Copie, Vec<NomDeFichier>)> {
     let dossier = dossier_bulletins(ctx);
     let (mut copies, mut identiques) = (0usize, 0usize);
@@ -967,7 +967,8 @@ pub(crate) fn importer(ctx: &Contexte, choisie: Option<&crate::import::Entrepris
         crate::import::la_compagnie_dite(ctx, lu.reference.as_ref(), &lu.a_dire, choisie)?;
         let (copie, noms) = copier_repris(ctx, &lu)?;
         crate::importation::incident::noter_les_non_lus(ctx, &lu)?;
-        Ok(((lu.ap.reponse.tri, copie), noms))
+        let ou = copie.dossier.clone();
+        Ok(((lu.ap.reponse.tri, copie), ou, noms))
     })?;
 
     // Le compte rendu est celui du dossier lu (`tri`) : ses chemins, ses fichiers non repris (l'apercu des copies ne les voit pas).

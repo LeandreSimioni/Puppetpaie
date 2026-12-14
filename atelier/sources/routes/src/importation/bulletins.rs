@@ -174,7 +174,7 @@ fn lire_dossier<T>(ctx: &Contexte, dossier: &Path, suite: impl FnOnce(DossierLu)
 
 /// L'IMPORT DU DOSSIER `dossier`, LU UNE FOIS (`lire_les_pieces`). Son compte rendu (`DossierLu`) passe a `copier`, AVANT
 /// que le dossier de travail (les zip ouverts) ne s'efface : la copie de ce qu'il reprend et le texte des pages refusees
-/// s'y lisent encore ; `copier` rend ce qu'il garde, et les noms des copies faites ou deja la. Puis l'apercu des seules
+/// s'y lisent encore ; `copier` rend ce qu'il garde, le dossier des copies et les noms des copies faites ou deja la. Puis l'apercu des seules
 /// pieces copiees, telles que leurs copies les donnent (`PiecesLues::des_copies`) : c'est lui qui s'ecrit. `choisie` :
 /// l'entreprise des pieces que la compagnie a dite (`importer`), la reference quand ni la fiche ni les pieces n'en donnent
 /// une ; `copier` la controle (`import::la_compagnie_dite`) avant d'ecrire.
@@ -182,16 +182,16 @@ pub(crate) fn lire_pour_l_import<T>(
     ctx: &Contexte,
     dossier: &Path,
     choisie: Option<&crate::import::EntrepriseChoisie>,
-    copier: impl FnOnce(DossierLu) -> R<(T, Vec<NomDeFichier>)>,
+    copier: impl FnOnce(DossierLu) -> R<(T, PathBuf, Vec<NomDeFichier>)>,
 ) -> R<(T, Apercu)> {
     let travail = ri::dossier_de_travail();
     let lire = || -> R<(T, Apercu)> {
         let p = lire_les_pieces(ctx, dossier, &travail)?;
         let lu = apercu_des_pieces(ctx, &travail, p.clone(), choisie)?;
         let reprises = lu.copies.clone();
-        let (t, noms) = copier(lu)?;
+        let (t, ou, noms) = copier(lu)?;
         let copiees: BTreeMap<usize, NomDeFichier> = reprises.into_iter().filter(|(_, nom)| noms.contains(nom)).collect();
-        let des_copies = p.des_copies(&copiees, &import::mois::dossier_des_bulletins(&ctx.racine));
+        let des_copies = p.des_copies(&copiees, &ou);
         // Les DSN et AEM des copies se rangent pour `apercu_lu` a part de celles du dossier.
         let ap = apercu_des_pieces(ctx, &travail.join("copies"), des_copies, choisie)?.ap;
         Ok((t, ap))
