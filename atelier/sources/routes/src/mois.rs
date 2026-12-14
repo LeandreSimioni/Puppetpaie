@@ -377,8 +377,14 @@ fn sans_les_cases_vides<S: serde::Serializer>(vue: &VueDuMois, s: S) -> Result<S
     let mut x = s.serialize_struct("VueDuMois", 3)?;
     x.serialize_field("mois", &vue.mois)?;
     x.serialize_field("taux_cachet", &Taux(&vue.taux_cachet))?;
-    let fermees: Vec<Option<SaisieCarte>> = vue.engagements.iter().map(|c| c.valide.as_ref().map(|v| SaisieCarte { valide: Some(v.clone()), ..SaisieCarte::default() })).collect();
-    let cartes: Vec<socle::ecriture::SansLesVides<SaisieCarte>> = vue.engagements.iter().zip(&fermees).map(|(c, f)| socle::ecriture::SansLesVides(f.as_ref().unwrap_or(c))).collect();
+    // Validee et fermee, une carte n'est que sa validation ; en saisie, elle-meme.
+    let montrees: Vec<std::borrow::Cow<SaisieCarte>> = vue.engagements.iter()
+        .map(|c| match &c.valide {
+            Some(v) => std::borrow::Cow::Owned(SaisieCarte { valide: Some(v.clone()), ..SaisieCarte::default() }),
+            None => std::borrow::Cow::Borrowed(c),
+        })
+        .collect();
+    let cartes: Vec<socle::ecriture::SansLesVides<SaisieCarte>> = montrees.iter().map(|c| socle::ecriture::SansLesVides(c.as_ref())).collect();
     x.serialize_field("engagements", &cartes)?;
     x.end()
 }
