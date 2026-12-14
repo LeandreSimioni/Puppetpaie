@@ -116,6 +116,29 @@ pub fn ecrire_serveurs(racine: &Path, serveurs: &Serveurs) -> R<()> {
     socle::ecriture::ecrire_json(&chemin_des_serveurs(racine), serveurs, 2)
 }
 
+/// ECRIT LES SERVEURS DE LA BOITE, PUIS POSE SON SECRET (`poser`), avant lui : un secret sans ses serveurs se lirait
+/// dans l'ancienne forme. Si `poser` refuse (un mot de passe trop court, une adresse qui n'en est pas une), le fichier
+/// d'avant revient tel qu'il etait, ou s'efface s'il n'y en avait pas : la boite posee garde ses serveurs.
+pub fn poser_avec_serveurs<T>(racine: &Path, serveurs: &Serveurs, poser: impl FnOnce() -> R<T>) -> R<T> {
+    let p = chemin_des_serveurs(racine);
+    let avant = match socle::fichiers::octets(&p) {
+        Ok(o) => Some(o),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
+        Err(e) => return Err(socle::echec::du_disque(&p, &e)),
+    };
+    ecrire_serveurs(racine, serveurs)?;
+    match poser() {
+        Ok(t) => Ok(t),
+        Err(refus) => {
+            match avant {
+                Some(o) => socle::ecriture::ecrire_octets_sur_le_disque(&p, &o)?,
+                None => socle::ecriture::effacer(&p)?,
+            }
+            Err(refus)
+        }
+    }
+}
+
 /// Efface les serveurs de la boite (`coffre-oublier`, avec elle).
 pub fn oublier_serveurs(racine: &Path) -> R<()> {
     socle::ecriture::effacer(&chemin_des_serveurs(racine))
@@ -203,6 +226,18 @@ pub fn adresse(racine: &Path) -> R<Option<String>> {
     }
     let du_coffre = coffre_de(racine).compte_pose(SERVICE).map_err(|e| e.reclasser(Classe::Courriel))?;
     Ok(du_coffre.map(|a| a.trim().to_lowercase()).filter(|a| !a.is_empty()))
+}
+
+/// La boite vient-elle des variables du poste (`COURRIEL_COMPTE`, ou le mot de passe de son service) ? Elles passent
+/// devant le coffre (`adresse`, `Coffre::lire`).
+pub fn par_l_environnement(racine: &Path) -> R<bool> {
+    let compte = match std::env::var("COURRIEL_COMPTE") {
+        Ok(v) => !v.trim().is_empty(),
+        Err(std::env::VarError::NotPresent) => false,
+        Err(std::env::VarError::NotUnicode(_)) => true,
+    };
+    let services = coffre_de(racine).services().map_err(|e| e.reclasser(Classe::Courriel))?;
+    Ok(compte || services.iter().any(|s| s.service == SERVICE && s.dans_environnement))
 }
 
 /// Peut-on ouvrir la boite sans rien demander ? Adresse, secret ET serveurs qui se lisent ; des serveurs illisibles ne
