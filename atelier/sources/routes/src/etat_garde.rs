@@ -83,7 +83,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Lire la boîte des DPAE du mois : chaque embauche et son choix.",
         charge: &ChargeMois::CHARGE,
         exemple: r#"{"mois":"2026-11"}"#,
-        rend: "titre, note (ce qui est coché d'avance, ou que tout est déclaré), embauches (chacune nom, embauche_dit : son spectacle et sa date d'embauche, numero_dit, choix : s'il se coche, s'il est coché d'avance, grisé, son état et sa couleur, sa phrase, part : ce qu'il ajoute coché à la case engagements du geste d'envoi, parti : ce qui est parti pour sa DPAE et ce qui en est revenu, et date_changee : une date d'embauche changée depuis sa DPAE), heure quand quelque chose se coche, envoyer : le geste qui envoie les embauches cochées, rien, fermer ; une DPAE en fond en cours d'envoi se dit « en cours d'envoi » à la place de son choix",
+        rend: "phrase, mois, titre, note (ce qui est coché d'avance, ou que tout est déclaré), embauches (chacune nom, embauche_dit : son spectacle et sa date d'embauche, numero_dit, choix : s'il se coche, s'il est coché d'avance, grisé, son état et sa couleur, sa phrase, part : ce qu'il ajoute coché à la case engagements du geste d'envoi, parti : ce qui est parti pour sa DPAE et ce qui en est revenu, et date_changee : une date d'embauche changée depuis sa DPAE), heure quand quelque chose se coche, envoyer : le geste qui envoie les embauches cochées, rien, fermer ; une DPAE en fond en cours d'envoi se dit « en cours d'envoi » à la place de son choix",
         refus: &[ILLISIBLE, OPERATION],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,

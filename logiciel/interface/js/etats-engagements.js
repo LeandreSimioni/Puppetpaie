@@ -140,7 +140,7 @@ async function boiteDpae(action) {
         // Ce qui ne se coche pas n'a pas de case ; la route dit ce qui se grise.
         return `<label class="choix ${c.grisee ? "grise" : ""}">
           ${c.cochable ? `<input type="checkbox" class="d-qui" data-i="${i}" ${c.cochee ? "checked" : ""}>` : ""}
-          <span><b>${echapper(l.nom || "")}</b> — ${echapper(l.embauche_dit || "")}${l.numero_dit
+          <span>${[l.nom && `<b>${echapper(l.nom)}</b>`, l.embauche_dit && echapper(l.embauche_dit)].filter(Boolean).join(" — ")}${l.numero_dit
               ? ` <span class="discret">(${echapper(l.numero_dit)})</span>` : ""}
             ${etat}
             ${c.parti ? `<button class="lien d-parti" data-i="${i}">${echapper(c.parti.libelle)}</button>` : ""}

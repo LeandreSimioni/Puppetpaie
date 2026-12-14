@@ -750,6 +750,7 @@ un libellé, chacun sa forme.
 | temps d'une sorte de geste au rejeu (sa route ou son genre, combien de fois, son temps en tout, son plus long geste : le chronomètre d'un lot) | `routes::scenario::TempsDUneSorte` | `routes/src/scenario.rs` |
 | ce que joue un geste du scénario (un geste du banc, une route, un nom qui n'est celui d'aucune route) | `routes::scenario::CeQueJoueLeGeste` | `routes/src/scenario.rs` |
 | différence entre deux formes écrites (le chemin d'une valeur, sa valeur de chaque côté : la comparaison de deux installations, `scenario comparer`) | `socle::ecriture::Difference` | `socle/src/ecriture.rs` |
+| une valeur rendue sans ses cases vides (absent et `null` se confondent) : une carte dans la réponse d'une route | `socle::ecriture::SansLesVides` | `socle/src/ecriture.rs` |
 | empreinte | `Empreinte` | `socle/src/fichiers.rs` |
 | empreinte d'une saisie | `EmpreinteDeSaisie` | `socle/src/fichiers.rs` |
 | empreinte courte | `EmpreinteCourte` | `socle/src/fichiers.rs` |
@@ -1500,7 +1501,7 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | ce qui se lit replié sous un écran rendu (« Ce qu’on met dans le dossier d’import ») : son titre, ses lignes ; une ligne, son titre et ses phrases | `routes::ecran::Depliant` ; `routes::ecran::LigneDuDepliant` | `routes/src/ecran.rs` |
 | lecture qui rend une pièce d'un écran : sa route et sa charge, que la page appelle sans nommer la route (les pièces du mois, les imprévus d'un salarié sous sa fiche) | `routes::ecran::LectureDUnePiece` | `routes/src/ecran.rs` |
 | pièce de l'écran d'un mois (ses cartes, les contrats à reprendre, l'aperçu, les imprévus, ce qui est dû, l'état de chaque engagement et celui du mois) et la lecture qui la rend, que rend la route `mois` | `routes::etat_garde::SorteDePieceDuMois` ; `routes::etat_garde::PieceDuMois` | `routes/src/etat_garde.rs` |
-| routes que les cartes d'un mois appellent, que rend `saisie` : écrire leurs changements, lire la paie entière d'une carte validée, viser un montant, lire les contrats d'un mois passé, les cases d'une nature, ce que la convention dit d'un métier | `routes::mois::RoutesDesCartes` | `routes/src/mois.rs` |
+| routes que les cartes d'un mois appellent, que rend `saisie` : écrire leurs changements, lire la paie entière d'une carte validée et sa ligne entière, viser un montant, lire les contrats d'un mois passé, les cases d'une nature, ce que la convention dit d'un métier | `routes::mois::RoutesDesCartes` | `routes/src/mois.rs` |
 | portes de la page : les routes qu'elle appelle d'elle-même, que rend `plan-des-routes`, la seule route qu'elle nomme | `routes::catalogue::PortesDeLaPage` | `routes/src/catalogue.rs` |
 | ce que la page fait d'une action (aller à la case, au mois, la boîte des DPAE, le bilan, la clôture, appeler sa route), dit par la route qui la rend | `routes::etapes::CeQueFaitLAction` | `routes/src/etapes.rs` |
 | charge qui lit les imprévus d'un salarié, telle que sa fiche la rend | `routes::imprevus::ImprevusDUnSalarie` | `routes/src/imprevus.rs` |
@@ -1722,6 +1723,7 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | boîte d'un carré de l'engagement dont on l'ouvre, que `pieces-parties` rend avec les pièces parties : son titre, ce qu'est l'engagement, l'état du carré, la phrase sans pièce, l'encart d'un contrat qui n'est plus le bon, le dossier d'un contrat signé ailleurs, ses gestes ; elle se pose en encart et en rang de l'écran de la boîte | `routes::etapes::BoiteDUnCarre` | `routes/src/etapes.rs` |
 | écran qui s'ouvre en boîte, d'un geste dont la route le dit dans sa fiche (`Ecran::Boite`) : son titre, le mot qui la referme, l'écran rendu (les pièces d'un carré) | `routes::ecran::EcranEnBoite` | `routes/src/ecran.rs` |
 | versions d'une ligne de l'état du mois, sous sa carte fermée : leur phrase et la lecture qui les montre quand on les ouvre (`versions-du-contrat`) | `routes::etapes::VersionsDeLaLigne` | `routes/src/etapes.rs` |
+| la charge d'`etat-par-engagement` : le mois, et la carte qu'on ouvre, dont seule la ligne entière se rend | `routes::etat_garde::ChargeEtatParEngagement` | `routes/src/etat_garde.rs` |
 | ligne d'un engagement telle que la page la lit (`etat-par-engagement`) : fermée, celle d'un engagement validé qu'on ne modifie pas, ou entière, celle d'une carte ouverte (la charge nomme son engagement), en saisie ou modifiée | `routes::etapes::LigneLue` | `routes/src/etapes.rs` |
 | ligne entière d'un engagement : ce que dit sa ligne, ses versions, ses carrés avec leurs gestes, et les gestes de sa carte ouverte | `routes::etapes::LigneDePage` | `routes/src/etapes.rs` |
 | ligne fermée d'un engagement validé : qui, pour quoi, ses carrés tels qu'ils se voient, la validation et le contrat au survol, le clic qui l'ouvre, le geste de son « … » | `routes::etapes::LigneFermee` | `routes/src/etapes.rs` |

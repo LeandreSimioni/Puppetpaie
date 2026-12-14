@@ -306,16 +306,10 @@ function carteDEngagement(c, id, ouvertes) {
   return div;
 }
 
-/** Un engagement validé, montré en une ligne tant qu'on ne l'ouvre pas d'un clic (`_ouverte`) : la route `saisie` ne
- *  rend de lui que sa validation (`valide`) ; modifié, elle rend son brouillon, sans elle. */
+/** Un engagement validé, montré en une ligne tant qu'on ne l'ouvre pas d'un clic (`_ouverte`) : la route `saisie` le
+ *  dit fermé (`fermees`), et ne rend de lui que sa validation. */
 function carteFermee(div) {
-  return !!(div._carte && div._carte.valide && !div._ouverte);
-}
-
-/** Un engagement validé ouvert d'un clic sans être modifié : il s'est lu seul (`lireLaCarteOuverte`), et la lecture du
- *  mois, qui ne rend de lui que sa ligne fermée, ne le repeint pas. */
-function ouverteSeule(div) {
-  return !!(div._carte && div._carte.valide && div._ouverte);
+  return !!(div._fermee && !div._ouverte);
 }
 
 /** UN ENGAGEMENT VALIDÉ QU'ON OUVRE SE LIT SEUL, avec son `engagement` : ses cases et sa paie entière
@@ -737,8 +731,8 @@ function poserLesPaies(a, seule = false) {
   document.querySelectorAll("#engagements .engagement").forEach((div) => {
     const p = div.dataset.engagement ? a.paies.find((x) => JSON.stringify(x.engagement) === div.dataset.engagement) : null;
     if (seule && !p) return;
-    // Le mois ne rend d'elle que sa ligne : elle se relit seule.
-    if (!seule && ouverteSeule(div)) { lireLaCarteOuverte(div).then((lue) => { if (lue) dessinerCarte(div); }); return; }
+    // Ouverte d'un clic, le mois ne rend d'elle que sa ligne (ni `carte` ni `brouillon`) : elle se relit seule.
+    if (!seule && div._ouverte && p && !p.carte && !p.brouillon) { lireLaCarteOuverte(div).then((lue) => { if (lue) dessinerCarte(div); }); return; }
     const avant = div._paie;
     div._paie = p || null;
     // Sa paie rendue, ce que la route disait de ses cases avant elle (`ouvertes`) ne vaut plus : la carte se redessine.
@@ -971,9 +965,9 @@ function peindreLesEtats(div) {
  *  ou plus) se redessine, une autre ne repeint que son état. */
 function peindreEtats() {
   document.querySelectorAll("#engagements .engagement").forEach((div) => {
-    // Ouverte seule, elle a sa ligne entière, que la lecture du mois n'a pas : elle se relit avec sa paie (`poserLesPaies`).
-    if (ouverteSeule(div)) return;
     const ligne = ETATS_ENGAGEMENTS && div.dataset.engagement ? ETATS_ENGAGEMENTS.get(div.dataset.engagement) : undefined;
+    // Ouverte d'un clic, le mois ne rend d'elle que sa ligne fermée (sans `gestes`) : elle se relit seule.
+    if (div._ouverte && ligne && !ligne.gestes) { lireLaCarteOuverte(div).then((lue) => { if (lue) dessinerCarte(div); }); return; }
     const avant = !!(div._ligne && div._ligne.valide);
     div._ligne = ligne;
     try {
@@ -1038,8 +1032,9 @@ async function retirerLaCarte(div, geste) {
  *  brouillon, et l'engagement validé ne change qu'à « Modifier l'engagement ». Fermé, il n'est que sa ligne (`saisie`,
  *  `apercu` et `etat-par-engagement` du mois) : le reste se lit à l'ouverture (`lireLaCarteOuverte`). */
 async function ouvrirEnModification(div) {
-  if (!div._ligne || !div._ligne.valide) return;
-  if (carteFermee(div) && !(await lireLaCarteOuverte(div))) return;
+  if (carteFermee(div)) {
+    if (!(await lireLaCarteOuverte(div))) return;
+  } else if (!div._ligne || !div._ligne.valide) return;
   div._ouverte = true;
   dessinerCarte(div);
 }
@@ -1155,6 +1150,7 @@ function poserLesCartes(r, quitte, pose) {
   r.saisie.engagements.forEach((e, i) => {
     const garde = r.identites[i] ? gardees.get(JSON.stringify(r.identites[i])) : null;
     const div = carteDEngagement(e, r.identites[i], r.ouvertes[i]);
+    div._fermee = r.fermees[i];
     div._aCompleter = r.a_completer[i];
     div._seRevalide = r.se_revalide_en_partant[i];
     if (garde) {

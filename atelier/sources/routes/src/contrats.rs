@@ -512,7 +512,7 @@ charge! {
     #[derive(Debug, Clone, Serialize)]
     pub(crate) struct ChargePieces {
         mois: Mois = legendes::MOIS,
-        numero: Option<NumeroContrat> = dit("Numéro du contrat", "le numéro du contrat, tel que signature-apercu ou etat-par-engagement le rend"),
+        numero: Option<NumeroContrat> = dit("Numéro du contrat", "le numéro du contrat, tel que signature-apercu le rend"),
         salarie: Option<IdSalarie> = dit("Salarié", "la clé de la fiche du salarié ; le numéro suffit").avancee(),
         acte: crate::etapes::ActeDuCarre = dit("Acte", "le carré dont s'ouvre la boîte : la DPAE, ou le contrat parti à la signature"),
     }
@@ -2497,7 +2497,7 @@ const PIECES_PARTIES: &str = "Pièces parties";
 /// piece et son jour, comme la boite de l'ecran.
 fn pieces_parties(ctx: &Contexte, c: ChargePieces) -> R<PiecesParties> {
     let numero = c.numero.ok_or_else(|| {
-        erreur(Classe::Manque, "Quel contrat ? Donnez son numéro (« numero »), tel que signature-apercu ou etat-par-engagement le rend. Rien n'est écrit.")
+        erreur(Classe::Manque, "Quel contrat ? Donnez son numéro (« numero »), tel que signature-apercu le rend. Rien n'est écrit.")
     })?;
     let le_salarie = c.salarie;
     let mut qui: Option<IdSalarie> = le_salarie.clone();
