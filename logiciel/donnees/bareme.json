@@ -4360,7 +4360,7 @@
         },
         {
           "id": "atmp",
-          "famille": "ACCIDENTS DU TRAVAIL – MALADIES PROFESSIONNELLES",
+          "famille": "ACCIDENTS DU TRAVAIL — MALADIES PROFESSIONNELLES",
           "libelle": "Accidents du travail",
           "base": "brut",
           "taux_pat": null,
@@ -5400,7 +5400,7 @@
         },
         {
           "id": "atmp",
-          "famille": "ACCIDENTS DU TRAVAIL – MALADIES PROFESSIONNELLES",
+          "famille": "ACCIDENTS DU TRAVAIL — MALADIES PROFESSIONNELLES",
           "libelle": "Accidents du travail",
           "base": "brut",
           "taux_pat": null,

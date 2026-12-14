@@ -233,19 +233,20 @@
 
   // ---------------------------------------------------------------- le résultat
 
-  // LES BULLES DU DÉTAIL : ce qu'est chaque ligne, sous le nom court que la route lui donne ; et ce qui s'écrit dessous.
-  var BULLES = {
-    "Salaire net": ["Ce que la personne reçoit, une fois les retenues faites, sans les repas remboursés.", "sans les repas"],
-    "Retraite": ["Les cotisations aux retraites de base (Sécurité sociale) et complémentaire. Elles lui donnent des droits à la retraite.", "sécurité sociale et complémentaire"],
-    "Congés payés": ["Payé par la compagnie à la caisse des Congés Spectacles, qui verse ensuite ses congés à la personne.", "Congés Spectacles"],
-    "Chômage": ["L’assurance chômage. Ce travail compte pour ses droits d’intermittent.", null],
-    "Santé": ["L’assurance maladie, maternité, invalidité et décès : la Sécurité sociale et la prévoyance.", "maladie, invalidité, décès"],
-    "CSG et CRDS": ["Contribution sociale généralisée et contribution au remboursement de la dette sociale. Retenues sur 98,25 % du brut, elles financent la Sécurité sociale et remboursent sa dette. Elles n’ouvrent pas de droits à son nom.", null],
-    "Famille": ["Les allocations familiales, payées par la compagnie seule.", null],
-    "Autres contributions": ["D’autres contributions que la loi demande à la compagnie.", null],
-    "Accidents du travail": ["L’assurance des accidents du travail et des maladies professionnelles. Son taux dépend de la compagnie.", null],
-    "Convention collective": ["La cotisation que la convention collective demande à la compagnie.", null],
-    "Allègements": ["Ce que la loi retire des cotisations de la compagnie sur les bas salaires.", null]
+  // LES LIGNES DU DÉTAIL : pour chaque famille du barème que la route rend, son nom court, sa bulle, et ce qui s'écrit
+  // dessous ; une famille que la page ne connaît pas se montre sous son nom au barème.
+  var NET = ["Salaire net", "Ce que la personne reçoit, une fois les retenues faites, sans les repas remboursés.", "sans les repas"];
+  var FAMILLES = {
+    "RETRAITE": ["Retraite", "Les cotisations aux retraites de base (Sécurité sociale) et complémentaire. Elles lui donnent des droits à la retraite.", "sécurité sociale et complémentaire"],
+    "CONGÉS SPECTACLES": ["Congés payés", "Payé par la compagnie à la caisse des Congés Spectacles, qui verse ensuite ses congés à la personne.", "Congés Spectacles"],
+    "ASSURANCE CHÔMAGE": ["Chômage", "L’assurance chômage.", null],
+    "SANTÉ": ["Santé", "L’assurance maladie, maternité, invalidité et décès : la Sécurité sociale et la prévoyance.", "maladie, invalidité, décès"],
+    "CSG / CRDS": ["CSG et CRDS", "Contribution sociale généralisée et contribution au remboursement de la dette sociale. Elles financent la Sécurité sociale et remboursent sa dette. Elles n’ouvrent pas de droits à son nom.", null],
+    "FAMILLE": ["Famille", "Les allocations familiales, payées par la compagnie seule.", null],
+    "AUTRES CONTRIBUTIONS DUES PAR L'EMPLOYEUR": ["Autres contributions", "D’autres contributions que la loi demande à la compagnie.", null],
+    "ACCIDENTS DU TRAVAIL — MALADIES PROFESSIONNELLES": ["Accidents du travail", "L’assurance des accidents du travail et des maladies professionnelles. Son taux dépend de la compagnie.", null],
+    "COTISATIONS STATUTAIRES OU PRÉVUES PAR LA CONVENTION COLLECTIVE": ["Convention collective", "La cotisation que la convention collective demande à la compagnie.", null],
+    "EXONÉRATIONS ET ALLÈGEMENTS DE COTISATIONS": ["Allègements", "Ce que la loi retire des cotisations de la compagnie sur les bas salaires.", null]
   };
 
   function chiffre(nom, montant, dessous) {
@@ -262,7 +263,7 @@
     if (!c.impot) sous.push("avant l’impôt à la source");
     r.append(chiffre("Net", c.net, sous));
     if (c.net_apres_impot) r.append(chiffre("Net après impôt", c.net_apres_impot, ["impôt à la source : " + c.impot.dit]));
-    r.append(chiffre("Brut", c.brut, []), chiffre("Coût pour la compagnie", c.cout, []));
+    r.append(chiffre("Brut", c.brut, []), chiffre("Coût pour la compagnie", c.cout, c.repas ? ["plus " + c.repas.dit + " de repas"] : []));
     return r;
   }
 
@@ -322,18 +323,17 @@
     return td;
   }
 
-  function nomDeLigne(libelle) {
+  function nomDeLigne(b) {
     var td = el("td");
-    var b = BULLES[libelle];
-    if (!b) {
-      td.textContent = libelle;
+    if (!b[1]) {
+      td.textContent = b[0];
       return td;
     }
-    var s = el("span", "bulle", libelle);
+    var s = el("span", "bulle", b[0]);
     s.tabIndex = 0;
-    s.setAttribute("data-bulle", b[0]);
+    s.setAttribute("data-bulle", b[1]);
     td.append(s);
-    if (b[1]) td.append(el("span", "discret", b[1]));
+    if (b[2]) td.append(el("span", "discret", b[2]));
     return td;
   }
 
@@ -345,11 +345,11 @@
     tete.append(tr);
     var corps = el("tbody");
     var net = el("tr");
-    net.append(nomDeLigne("Salaire net"), cellule("Salariales", null), cellule("Patronales", null), cellule("En tout", d.net));
+    net.append(nomDeLigne(NET), cellule("Salariales", null), cellule("Patronales", null), cellule("En tout", d.net));
     corps.append(net);
     d.familles.forEach(function (f) {
       var r = el("tr");
-      r.append(nomDeLigne(f.libelle), cellule("Salariales", f.salariale), cellule("Patronales", f.patronale), cellule("En tout", f.total));
+      r.append(nomDeLigne(FAMILLES[f.famille] || [f.famille, null, null]), cellule("Salariales", f.salariale), cellule("Patronales", f.patronale), cellule("En tout", f.total));
       corps.append(r);
     });
     var total = el("tr", "total");

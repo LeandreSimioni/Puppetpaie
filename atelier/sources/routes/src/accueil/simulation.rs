@@ -43,10 +43,10 @@ use crate::ouverture::Choix;
 /// La route de ce module, et sa fiche.
 pub const ROUTES: &[Fiche] = &[Fiche {
     route: Route::SimulerUnePaie,
-    geste: "Simuler la paie d'un intermittent du spectacle, sans compagnie : ce qu'il reçoit, ce que la compagnie paie, et où va chaque euro.",
+    geste: "Simuler la paie d'un intermittent du spectacle, sans compagnie.",
     charge: &ChargeSimulerUnePaie::CHARGE,
     exemple: r#"{"rubrique": "cachet", "quantite": 2, "montant": 140, "repas": 2, "mois": "2026-12"}"#,
-    rend: "phrase (le net, le brut et le coût ; sans calcul, ce qui manque), cases (dans l'ordre où elles se montrent, chacune sa valeur, la valeur prise quand elle est vide (prerempli), ses choix, et sous elle ce qui ne s'y lit pas), refus (le calcul refusé : ce qu'il faut corriger), chiffres [net (avant impôt, repas compris), repas, brut, cout, impot et net_apres_impot (seulement quand le taux d'impôt est dit) ; chacun montant et dit], barres [net (sans les repas), salariales, patronales : la somme des trois est le coût], detail [familles (par total décroissant) [famille, libelle, salariale, patronale, total], net (le salaire net sans les repas), en_tout [salariale, patronale, total (le coût)]], suppose (chaque supposition, une phrase), droits [cachets, heures, phrase]",
+    rend: "phrase (le net, le brut et le coût ; sans calcul, ce qui manque), cases (dans l'ordre où elles se montrent, chacune sa valeur, la valeur prise quand elle est vide (prerempli), ses choix, et sous elle ce qui ne s'y lit pas), refus (le calcul refusé : ce qu'il faut corriger), chiffres [net (avant impôt, repas compris), repas, brut, cout, impot et net_apres_impot (seulement quand le taux d'impôt est dit) ; chacun montant et dit], barres [net (sans les repas), salariales, patronales : la somme des trois est le coût], detail [familles (par total décroissant) [famille, salariale, patronale, total], net (le salaire net sans les repas), en_tout [salariale, patronale, total (le coût)]], suppose (chaque supposition, une phrase), droits [cachets, heures, phrase]",
     refus: &[OPERATION],
     pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
     acte: Acte::Lit,
@@ -62,11 +62,11 @@ charge! {
         rubrique: Option<CodeDeRubrique> = legende("Rubrique", "la rubrique de salaire de la ligne (un cachet, une heure, une journée, un service), parmi les choix de la case").rendue(),
         quantite: Option<Nombre> = legende("Quantité", "le nombre de cachets, d'heures, de journées ou de services ; des cachets se comptent entiers"),
         montant: Option<Montant> = legende("Montant", "en euros : le brut d'une unité ; avec « Le montant est » net ou coût, le net ou le coût de toute la paie"),
-        vise: Option<Cible> = legende("Le montant est", "brut (le brut d'une unité, de base), net (le net de la paie, repas compris) ou coût (ce que la compagnie paie en tout)").avancee(),
+        vise: Option<Cible> = legende("Le montant est", "brut (le brut d'une unité, de base), net (le net de la paie, repas compris) ou coût (ce que la compagnie paie, sans les repas)").avancee(),
         convention: Option<Idcc> = legende("Convention", "la convention collective de la compagnie, parmi les choix de la case ; vide : celle que la route suppose").rendue().avancee(),
         metier: Option<CodeEmploi> = legende("Métier", "le métier de la personne, parmi ceux de la convention ; vide : celui que la route suppose, s'il est de la convention").rendue().avancee(),
         cadre: Option<bool> = legende("Cadre", "coché : un emploi de cadre ; absent : ce que le métier dit").avancee(),
-        repas: Option<Nombre> = legende("Repas", "le nombre de repas que la compagnie rembourse, au tarif de la convention ; vide : aucun").avancee(),
+        repas: Option<Nombre> = legende("Repas", "le nombre de repas que la compagnie rembourse, au tarif de la convention ; vide ou 0 : aucun").avancee(),
         mois: Option<Mois> = legende("Mois", "le mois de la paie ; vide : le mois en cours").avancee(),
         abattement: Option<ProfessionDfs> = legende("Abattement pour frais", "la profession de l'abattement pour frais professionnels, parmi les choix de la case ; vide : aucun").avancee(),
         taux_at: Option<Taux> = legende("Taux accidents du travail", "en pourcent ; vide : le taux collectif des intermittents du spectacle").avancee(),
@@ -196,12 +196,11 @@ pub struct DetailDeLaPaie {
     pub en_tout: EnTout,
 }
 
-/// UNE FAMILLE DE COTISATIONS DE LA PAIE : son nom au bareme, son nom court, sa part salariale et sa part patronale
+/// UNE FAMILLE DE COTISATIONS DE LA PAIE : son nom au bareme, sa part salariale et sa part patronale
 /// (aucune : nulle), et leur somme.
 #[derive(Debug, Serialize)]
 pub struct PartDUneFamille {
     pub famille: droit::forme_bareme::FamilleDeCotisation,
-    pub libelle: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub salariale: Option<MontantDit>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -330,7 +329,8 @@ struct SaisieSimulee {
     repas: Option<Unites>,
     mois: Mois,
     mois_suppose: bool,
-    taux_at_suppose: Option<(Taux, String)>,
+    /// Le taux AT/MP supposé ; `Err` : le barème livré n'a pas de valeur au mois de la paie, et le calcul le dit.
+    taux_at_suppose: Result<Option<(Taux, String)>, droit::contexte::SansValeur>,
     taux_impot: Option<droit::pas::TauxDePas>,
 }
 
@@ -389,6 +389,7 @@ fn simuler(inst: &Path, s: socle::forme::SaisieDouce<ChargeSimulerUnePaie>) -> R
         autre => autre,
     };
     let repas = match c.repas {
+        Some(n) if n.grandeur::<Unites>().est_nul() => None,
         Some(n) => match StrictementPositif::<Unites>::lue(n.grandeur()) {
             Ok(u) => Some(u.grandeur()),
             Err(_) => {
@@ -505,17 +506,7 @@ fn se_montre(e: &Echec) -> bool {
     matches!(
         e.classe,
         None | Some(
-            Classe::Refuse
-                | Classe::Manque
-                | Classe::TauxAtmpAbsent
-                | Classe::EffectifAbsent
-                | Classe::BaremeSansValeur
-                | Classe::Illisible
-                | Classe::CalculImpossible
-                | Classe::SaisieIncomplete
-                | Classe::CaseExigee
-                | Classe::FicheRefusee
-                | Classe::ValeurARedire
+            Classe::Refuse | Classe::TauxAtmpAbsent | Classe::EffectifAbsent | Classe::BaremeSansValeur | Classe::CalculImpossible | Classe::SaisieIncomplete
         )
     )
 }
@@ -556,20 +547,24 @@ fn calculer(racine: &Path, catalogues: &Arc<droit::catalogue::Catalogues>, c: &C
 
     // Les jours : un par cachet, journee ou service ; les heures, au plus 10 par jour (L. 3121-18) ; du 1er du mois.
     let mut jours: Vec<Jour> = Vec::new();
-    let suffit = |n: usize| match quantite {
-        QuantiteDeLigne::Cachets(x) => Cachets::de_dates(n) >= *x,
-        QuantiteDeLigne::Jours(x) => Jours::de_dates(n) >= *x,
-        QuantiteDeLigne::Services(x) => Services::comptes(n) >= *x,
-        QuantiteDeLigne::Heures(x) => engagement::duree::MAXIMUM_QUOTIDIEN.fois(n) >= *x,
-        _ => true,
+    let suffit = |n: usize| -> R<bool> {
+        Ok(match quantite {
+            QuantiteDeLigne::Cachets(x) => Cachets::de_dates(n) >= *x,
+            QuantiteDeLigne::Jours(x) => Jours::de_dates(n) >= *x,
+            QuantiteDeLigne::Services(x) => Services::comptes(n) >= *x,
+            QuantiteDeLigne::Heures(x) => engagement::duree::MAXIMUM_QUOTIDIEN.fois(n) >= *x,
+            autre => {
+                return Err(socle::echec::erreur(Classe::DefautDuLogiciel, format!("Défaut du logiciel : la simulation ne compte pas les jours d'une quantité {:?}.", autre)));
+            }
+        })
     };
     for k in 1..=l.mois.jours() {
-        if suffit(jours.len()) {
+        if suffit(jours.len())? {
             break;
         }
         jours.push(l.mois.jour_exige(k)?);
     }
-    if !suffit(jours.len()) {
+    if !suffit(jours.len())? {
         sous.dire(cle!(C, quantite), socle::forme::case_refusee(champ(cle!(C, quantite))?.libelle.texte(), "plus qu'un mois n'en compte."));
         return Ok(IssueDeLaSimulation::Attend("Une quantité qui tient dans le mois."));
     }
@@ -609,7 +604,11 @@ fn calculer(racine: &Path, catalogues: &Arc<droit::catalogue::Catalogues>, c: &C
         provenance: Some(provenance),
         notification: None,
     };
-    let taux_atmp = match (c.taux_at.filter(|t| *t >= Taux::ZERO), &l.taux_at_suppose) {
+    let taux_at_suppose = match &l.taux_at_suppose {
+        Ok(t) => t,
+        Err(sans) => return Ok(IssueDeLaSimulation::Refusee(Echec::from(sans.clone()).phrase)),
+    };
+    let taux_atmp = match (c.taux_at.filter(|t| *t >= Taux::ZERO), taux_at_suppose) {
         (Some(t), _) => Some(ligne_at(t, ProvenanceAtmp::Saisie)),
         (None, Some((t, phrase))) => {
             suppose.push(phrase.clone());
@@ -693,14 +692,15 @@ fn calculer(racine: &Path, catalogues: &Arc<droit::catalogue::Catalogues>, c: &C
 
 /// LE TAUX AT/MP QUE LA SIMULATION SUPPOSE au mois `mois` : le taux collectif du risque des intermittents du spectacle
 /// (`RISQUE_DES_INTERMITTENTS`) dans l'arrete que le bareme livre releve (`droit::bareme::taux_de_l_arrete`), et la
-/// phrase qui le dit ; `None` : le bareme de ce jour ne le porte pas.
-fn taux_at_suppose(mois: Mois) -> R<Option<(Taux, String)>> {
-    let Ok(pile) = droit::contexte::socle_livre_au(&mois.premier_jour())? else {
-        return Ok(None);
+/// phrase qui le dit ; `None` : le bareme de ce jour ne le porte pas ; `Err` : le bareme livre n'a pas de valeur ce jour.
+fn taux_at_suppose(mois: Mois) -> R<Result<Option<(Taux, String)>, droit::contexte::SansValeur>> {
+    let pile = match droit::contexte::socle_livre_au(&mois.premier_jour())? {
+        Ok(p) => p,
+        Err(sans) => return Ok(Err(sans)),
     };
     let code_risque = droit::bareme::CodeRisqueAt::du_moteur(RISQUE_DES_INTERMITTENTS);
     let risque = droit::bareme::risques_de(&pile).into_iter().find(|r| r.code == code_risque);
-    Ok(risque.and_then(|r| {
+    Ok(Ok(risque.and_then(|r| {
         droit::bareme::taux_de_l_arrete(&r, false, false).map(|t| {
             let phrase = match droit::bareme::arrete_atmp(&pile) {
                 Some(a) => format!("Accidents du travail : {}, le taux collectif « {} » ({}).", socle::texte::pourcent(t), r.libelle, a),
@@ -708,7 +708,7 @@ fn taux_at_suppose(mois: Mois) -> R<Option<(Taux, String)>> {
             };
             (t, phrase)
         })
-    }))
+    })))
 }
 
 /// CE QUE LA PAGE MONTRE D'UNE PAIE CALCULEE : ses chiffres, ses barres, le detail de ses cotisations et ce qu'elle
@@ -733,23 +733,22 @@ fn ce_que_dit_la_paie(ctx: &Contexte, p: &Paie, taux_impot: Option<droit::pas::T
     };
     let barres = BarresDeLaPaie { net: MontantDit::de(net_sans_repas), salariales: MontantDit::de(p.total_sal), patronales: MontantDit::de(p.total_pat) };
 
-    // Les familles, sous leur nom court : deux familles du bareme du meme nom court n'en font qu'une.
-    let mut parts: Vec<(droit::forme_bareme::FamilleDeCotisation, String, Montant, Montant)> = Vec::new();
+    // Les familles du bareme : les lignes d'une meme famille n'en font qu'une.
+    let mut parts: Vec<(droit::forme_bareme::FamilleDeCotisation, Montant, Montant)> = Vec::new();
     for x in &p.lignes {
-        let libelle = nom_court(&x.famille);
-        match parts.iter_mut().find(|(_, l, _, _)| *l == libelle) {
-            Some((_, _, s, q)) => {
+        match parts.iter_mut().find(|(f, _, _)| *f == x.famille) {
+            Some((_, s, q)) => {
                 *s += x.montant_sal;
                 *q += x.montant_pat;
             }
-            None => parts.push((x.famille.clone(), libelle, x.montant_sal, x.montant_pat)),
+            None => parts.push((x.famille.clone(), x.montant_sal, x.montant_pat)),
         }
     }
-    parts.retain(|(_, _, s, q)| !(s.est_nul() && q.est_nul()));
-    parts.sort_by(|a, b| (b.2 + b.3).cmp(&(a.2 + a.3)));
+    parts.retain(|(_, s, q)| !(s.est_nul() && q.est_nul()));
+    parts.sort_by(|a, b| (b.1 + b.2).cmp(&(a.1 + a.2)));
     let familles = parts
         .into_iter()
-        .map(|(famille, libelle, s, q)| PartDUneFamille { famille, libelle, salariale: MontantDit::non_nul(s), patronale: MontantDit::non_nul(q), total: MontantDit::de(s + q) })
+        .map(|(famille, s, q)| PartDUneFamille { famille, salariale: MontantDit::non_nul(s), patronale: MontantDit::non_nul(q), total: MontantDit::de(s + q) })
         .collect();
     let detail = DetailDeLaPaie {
         familles,
@@ -767,25 +766,6 @@ fn ce_que_dit_la_paie(ctx: &Contexte, p: &Paie, taux_impot: Option<droit::pas::T
         DroitsDeLaPaie { cachets: d.cachets, heures: d.heures, phrase }
     });
     Ok(PaieMontree { chiffres, barres, detail, droits })
-}
-
-/// LE NOM COURT D'UNE FAMILLE DE COTISATIONS du bareme (« RETRAITE » : « Retraite ») ; une famille qu'il ne connait pas
-/// garde le sien.
-fn nom_court(f: &droit::forme_bareme::FamilleDeCotisation) -> String {
-    match f.as_str() {
-        "RETRAITE" => "Retraite",
-        "CONGÉS SPECTACLES" => "Congés payés",
-        "ASSURANCE CHÔMAGE" => "Chômage",
-        "SANTÉ" => "Santé",
-        "CSG / CRDS" => "CSG et CRDS",
-        "FAMILLE" => "Famille",
-        "AUTRES CONTRIBUTIONS DUES PAR L'EMPLOYEUR" => "Autres contributions",
-        "ACCIDENTS DU TRAVAIL – MALADIES PROFESSIONNELLES" | "ACCIDENTS DU TRAVAIL — MALADIES PROFESSIONNELLES" => "Accidents du travail",
-        "COTISATIONS STATUTAIRES OU PRÉVUES PAR LA CONVENTION COLLECTIVE" => "Convention collective",
-        "EXONÉRATIONS ET ALLÈGEMENTS DE COTISATIONS" => "Allègements",
-        autre => autre,
-    }
-    .to_string()
 }
 
 // ------------------------------------------------------------------ l'ecran
@@ -866,7 +846,10 @@ fn cases(c: &ChargeSimulerUnePaie, l: &SaisieSimulee, rubriques: &[Rubrique], so
     out.push(case(k, c.abattement.as_ref().and_then(ValeurDeCase::de))?.offrant(choix).avancee().disant(sous.de(k)));
 
     let k = cle!(C, taux_at);
-    let propose = l.taux_at_suppose.as_ref().map(|(t, _)| ValeurDeCase::texte(socle::texte::virgule(*t)));
+    let propose = match &l.taux_at_suppose {
+        Ok(Some((t, _))) => Some(ValeurDeCase::texte(socle::texte::virgule(*t))),
+        Ok(None) | Err(_) => None,
+    };
     out.push(case(k, c.taux_at.map(|t| ValeurDeCase::texte(socle::texte::virgule(t))))?.proposant(propose).avancee().disant(sous.de(k)));
 
     let k = cle!(C, taux_impot);
