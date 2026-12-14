@@ -93,7 +93,7 @@ const GESTE_AVANCE: Ecran = Ecran::GesteAvance(Place::Paie);
 pub const ROUTES: &[Fiche] = &[
     fiche(Route::Imprevus, "Lire les imprévus d'un mois ou d'un salarié, et ce qu'on peut en saisir.",
         &ChargeImprevus::CHARGE,
-        r#"{"mois":"2026-11"}"#, "imprevus (chacun résumé avec le nom de son salarié, qui ; un arrêt avec ses obligations), nomenclatures, porte (ce qui s'ouvre pour un salarié : chaque choix, la route qui l'enregistre en code, son libellé et ce qu'il couvre) et porte_dit ; pour un salarié, le plus récent d'abord, sous titre ; pour un mois, chaque imprévu ne dit que les jours payés de ce mois (cachets : chaque jour avec retirer, le geste qui le retire de sa ligne tant que sa carte s'écrit ; une carte validée, valide_dit), et cartes : pour chacun, dans son ordre, l'identité de la carte du mois sous laquelle il se montre, celle de son salarié dont le contrat commence le jour du sien, ou null", Acte::Lit, ECRAN),
+        r#"{"mois":"2026-11"}"#, "imprevus (chacun résumé avec le nom de son salarié, qui ; un arrêt avec ses obligations), porte (ce qui s'ouvre pour un salarié : chaque choix, la route qui l'enregistre en code, son libellé et ce qu'il couvre) et porte_dit ; pour un salarié, le plus récent d'abord, sous titre ; pour un mois, chaque imprévu ne dit que les jours payés de ce mois (cachets : chaque jour avec retirer, le geste qui le retire de sa ligne tant que sa carte s'écrit ; une carte validée, valide_dit), et cartes : pour chacun, dans son ordre, l'identité de la carte du mois sous laquelle il se montre, celle de son salarié dont le contrat commence le jour du sien, ou null", Acte::Lit, ECRAN),
     fiche(Route::Arrets, "Lire tous les arrêts de la compagnie.", &SansCharge::CHARGE, "{}", "phrase, phrases (qui, quand, le motif, ce qui reste à signaler), arrets : chacun résumé", Acte::Lit, Ecran::Auto(Place::Exports, Affiche::new("Lire tous les arrêts"))),
     fiche(Route::FinsDeContrat, "Lire ce qui est dû ce mois : fins de contrat, obligations des arrêts.", &ChargeMois::CHARGE,
         r#"{"mois":"2026-11"}"#, "l'écran de ce qui est dû ce mois, sous son titre : rangs, un par chose due, dans son rang (une carte à corriger, puis le plus pressé) : une obligation d'un arrêt, une fin de contrat qui se signale, une carte à corriger, chacune sa pastille, pour qui et sa date butoir, ses gestes (route, charge, libellé, cases), ce qui lui manque et, par case qui manque, l'action qui y mène (case : la carte et sa case) ; replis : le pourquoi de chacune, sous son rang (sous)", Acte::Lit, Ecran::Lecture),
@@ -111,7 +111,7 @@ pub const ROUTES: &[Fiche] = &[
     Fiche { phrase: 400, ..fiche(Route::ArretReprise, "Poser ou effacer la reprise d'un arrêt.",
         &ChargeArretReprise::CHARGE,
         r#"{"salarie":"FULLER","dernier_jour":"2026-11-27","reprise":"2026-12-03"}"#, "arret (l'arrêt résumé), phrase", Acte::Ecrit, GESTE) },
-    Fiche { phrase: 400, ..fiche(Route::ArretIndemnites, "Dire les indemnités journalières d'un arrêt, et retirer des jours payés pendant lui.",
+    Fiche { phrase: 400, ..fiche(Route::ArretIndemnites, "Dire les indemnités d'un arrêt, et retirer les jours payés pendant lui.",
         &ChargeArretIndemnites::CHARGE,
         r#"{"salarie":"SVOBODA","dernier_jour":"2026-11-02","ij_brute":"40.89","ij_nette":"38.15"}"#, "arret (l'arrêt résumé), phrase", Acte::Ecrit, GESTE) },
     Fiche { phrase: 600, ..fiche(Route::ArretSignaler, "Fabriquer le signalement d'un arrêt, sans le déposer.",
@@ -173,7 +173,7 @@ charge! {
         pub(crate) dernier_jour: Jour = DERNIER_JOUR_TRAVAILLE,
         pub(crate) debut: Jour = dit("Début de l'arrêt", "le premier jour que l'avis prescrit ; le dernier jour travaillé s'il a été prescrit ce jour-là"),
         pub(crate) fin: Jour = dit("Fin prescrite", "la fin prescrite"),
-        pub(crate) motif: MotifDArret = dit("Motif", "le motif d'arrêt (motifs_arret des nomenclatures de imprevus)"),
+        pub(crate) motif: MotifDArret = dit("Motif", "le motif d'arrêt"),
         pub(crate) date_accident: Option<Jour> = dit("Jour de l'accident", "le jour de l'accident, quand le motif l'appelle").avancee(),
         pub(crate) connu: Option<crate::obligations::ConnaissanceDite> = dit("Su le", "{jour, heure} où la compagnie a su l'accident, quand le motif l'appelle").avancee(),
         pub(crate) contrat: Option<NumeroContrat> = dit("Contrat", "le contrat suspendu, quand plusieurs couvrent le jour").avancee(),
@@ -271,7 +271,7 @@ charge! {
         salarie: SalarieDesigne = legendes::SALARIE,
         debut: Jour = DEBUT,
         fin: Jour = dit("Dernier jour", "son dernier jour"),
-        motif: MotifDeSuspension = dit("Motif", "le code du motif (nomenclatures de imprevus)"),
+        motif: MotifDeSuspension = dit("Motif", "le code du motif"),
         contrat: Option<NumeroContrat> = dit("Contrat", "le contrat, quand plusieurs couvrent le jour").avancee(),
         note: Option<String> = dit("Note", "une note libre").avancee(),
     }
@@ -446,7 +446,7 @@ pub(crate) fn route_fin_contrat_signaler(escalier: &Escalier, charge: &Charge) -
 
 // ------------------------------------------------------------------ les reponses
 
-/// `imprevus` : les imprevus resumes, les nomenclatures pour en saisir, et ce que l'ecran lit de chacun.
+/// `imprevus` : les imprevus resumes, et ce que l'ecran lit de chacun ; les motifs se lisent quand leur case s'ouvre.
 #[derive(Debug, Serialize)]
 struct ReponseImprevus {
     phrase: Phrase,
@@ -454,9 +454,6 @@ struct ReponseImprevus {
     /// Pour un mois, la carte de l'écran sous laquelle chaque imprévu se montre, dans leur ordre (`cartes_des_imprevus`).
     #[serde(skip_serializing_if = "Vec::is_empty")]
     cartes: Vec<Option<engagement::stock::Identite>>,
-    motifs_arret: Vec<CodeDuBloc60<MotifDArret>>,
-    motifs_reprise: Vec<CodeDuBloc60<MotifDeReprise>>,
-    motifs_suspension: Vec<MotifSuspension>,
     porte: Vec<Choix>,
     /// Le mot du bouton qui ouvre la porte, dans le dossier d'un salarie.
     porte_dit: &'static str,
@@ -2285,7 +2282,7 @@ fn motifs_de_suspension() -> R<Vec<MotifSuspension>> {
 // ------------------------------------------------------------------ imprevus
 
 /// La route `imprevus` : les imprevus (d'un salarie, qui croisent un mois), resumes -- un arret avec ses `obligations` --,
-/// et les nomenclatures pour en saisir.
+/// et la porte de ce qu'on peut en saisir.
 fn imprevus(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeImprevus) -> R<ReponseImprevus> {
     let n = nomenclatures()?;
     let mut out = resumes(ctx, compagnie, &n, &c)?;
@@ -2306,9 +2303,6 @@ fn imprevus(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeImprevu
         phrases: out.iter().flat_map(Resume::en_lignes).collect(),
         cartes,
         imprevus: out,
-        motifs_arret: n.motifs_arret.saisissables(),
-        motifs_reprise: n.motifs_reprise.saisissables(),
-        motifs_suspension: motifs_de_suspension()?,
         porte: porte(),
         porte_dit: PORTE_DIT,
         titre,

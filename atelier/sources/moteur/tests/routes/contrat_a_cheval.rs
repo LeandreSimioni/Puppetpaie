@@ -181,12 +181,13 @@ fn l_avenant_compare_au_papier_signe_tel_qu_il_est_parti() {
     au_taux(200);
     let a = avenant();
     let m = a["rangs"].to_string();
-    assert!(a["numero"] == json!(1) && m.contains("150,00") && m.contains("200,00") && !m.contains("180,00"), "l'avenant refait ne part pas du contrat signé : {}", a);
+    assert!(a["phrase"].as_str().is_some_and(|p| p.starts_with("Avenant 1 ")) && m.contains("150,00") && m.contains("200,00") && !m.contains("180,00"), "l'avenant refait ne part pas du contrat signé : {}", a);
     assert!(a["encarts"].to_string().contains("remplace celui remis le"), "{}", a);
 
     au_taux(150);
     assert!(dans_une_liste().is_none(), "revenu au contrat signé, rien n'est à signer : {:?}", dans_une_liste());
-    assert_eq!(avenant()["modifications"], json!([]));
+    let a = avenant();
+    assert!(a["encarts"].to_string().contains("il n'y a rien à modifier"), "revenu au contrat signé, l'avenant change encore quelque chose : {}", a);
     let boite = reussi(&route(&c, "signature-apercu", json!({"mois": "2026-11"}), jour)).clone();
     assert!(boite["n_attend_plus"].to_string().contains("n'est plus à signer"), "la boîte ne dit pas que l'avenant n'attend plus : {}", boite);
 }

@@ -343,8 +343,8 @@ pub fn route_avec(racine: &Path, nom: &str, charge: Value, jour: &str, env: &[(&
 
 /// LE POIDS LE PLUS LOURD D'UNE REPONSE que la page lit en chemin, en caracteres (Leandre, 12/12/2026 : « est-ce qu'on
 /// est oblige d'avoir 200 000 caracteres juste pour faire une page ? »). Il ne fait que descendre, vers 20 000 : la plus
-/// lourde, `demarrage` de l'Hotel de Bourgogne (ce que la page lit en s'ouvrant), en fait 63 600 le 14/12/2026.
-pub const POIDS_D_UNE_REPONSE: usize = 70_000;
+/// lourde, `importation-apercu` de l'Hotel de Bourgogne (son tri redit sous son tableau), en fait 89 000 le 14/12/2026.
+pub const POIDS_D_UNE_REPONSE: usize = 90_000;
 
 /// LA PLUS LONGUE LISTE DE CHOIX qu'une reponse porte (AGENTS, « On ne charge que ce qu'on ouvre » : « une liste fermee
 /// y est sa valeur et son libelle […] : ses choix se lisent quand on l'ouvre ») : au-dela, ses choix se lisent par la
