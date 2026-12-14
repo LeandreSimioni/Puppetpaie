@@ -235,7 +235,7 @@
 
   // LES LIGNES DU DÉTAIL : pour chaque famille du barème que la route rend, son nom court, sa bulle, et ce qui s'écrit
   // dessous ; une famille que la page ne connaît pas se montre sous son nom au barème.
-  var NET = ["Salaire net", "Ce que la personne reçoit, une fois les retenues faites, sans les repas remboursés.", "sans les repas"];
+  var NET = ["Salaire net", "Ce que la personne reçoit, une fois les retenues faites.", null];
   var FAMILLES = {
     "RETRAITE": ["Retraite", "Les cotisations aux retraites de base (Sécurité sociale) et complémentaire. Elles lui donnent des droits à la retraite.", "sécurité sociale et complémentaire"],
     "CONGÉS SPECTACLES": ["Congés payés", "Payé par la compagnie à la caisse des Congés Spectacles, qui verse ensuite ses congés à la personne.", "Congés Spectacles"],
@@ -259,15 +259,14 @@
   function chiffres(c) {
     var r = el("div", "resultat");
     var sous = [];
-    if (c.repas) sous.push("dont " + c.repas.dit + " de repas");
     if (!c.impot) sous.push("avant l’impôt à la source");
     r.append(chiffre("Net", c.net, sous));
     if (c.net_apres_impot) r.append(chiffre("Net après impôt", c.net_apres_impot, ["impôt à la source : " + c.impot.dit]));
-    r.append(chiffre("Brut", c.brut, []), chiffre("Coût pour la compagnie", c.cout, c.repas ? ["plus " + c.repas.dit + " de repas"] : []));
+    r.append(chiffre("Brut", c.brut, []), chiffre("Coût pour la compagnie", c.cout, []));
     return r;
   }
 
-  // LES DEUX BARRES : le coût en entier ; dessous, le net sans les repas, les cotisations salariales et patronales, chaque
+  // LES DEUX BARRES : le coût en entier ; dessous, le net, les cotisations salariales et patronales, chaque
   // part à la mesure de son montant.
   var PARTS = [["net", "Net", "s-net"], ["salariales", "Cotisations salariales", "s-sal"], ["patronales", "Cotisations patronales", "s-pat"]];
 

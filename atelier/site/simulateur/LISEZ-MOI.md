@@ -18,10 +18,10 @@ onglet, et rien ne part au filet.
     ouvre « Plus de précisions » quand c'est une de ses cases. La liste des métiers ne porte que le métier pris tant
     qu'on ne l'ouvre pas ; à la première ouverture, la page redemande la route avec `ouvrir` `metiers`, qui rend alors
     tous ceux de la convention ;
-  - le résultat : trois chiffres (`chiffres` : le net, dont les repas, avant l'impôt à la source tant que son taux n'est
-    pas dit ; le brut ; le coût pour la compagnie, et ses repas à part), ou la phrase de ce qui manque (`phrase`), ou le refus du calcul
+  - le résultat : trois chiffres (`chiffres` : le net avant l'impôt à la source tant que son taux n'est
+    pas dit ; le brut ; le coût pour la compagnie), ou la phrase de ce qui manque (`phrase`), ou le refus du calcul
     (`refus`) ;
-  - deux barres de la même longueur (`barres`) : le coût entier, et dessous le net sans les repas, les cotisations
+  - deux barres de la même longueur (`barres`) : le coût entier, et dessous le net, les cotisations
     salariales et patronales, chaque part à la mesure de son montant ; un nom qui ne tient pas dans sa part passe sous
     les barres, avec sa couleur ;
   - « Le détail » (`detail`) : une ligne par famille de cotisations, avec sa bulle au survol ; sur un téléphone, chaque

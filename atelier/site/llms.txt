@@ -49,7 +49,7 @@ Ce que l'assistant dit à la personne vient de la réponse de la route, et de ri
 
 ## Simuler une paie : la page https://puppetpaie.fr/simulateur/
 
-La page simule la paie d'un artiste ou d'un technicien intermittent du spectacle, sans compagnie ni compte : on dit la rubrique (un cachet, des heures, une journée, un service), combien, et le montant d'une unité ; elle rend ce que la personne reçoit, le brut, ce que la compagnie paie, et où va chaque euro, famille de cotisations par famille. Sous « Plus de précisions », le reste (la convention, le métier, les repas, le mois, le taux d'impôt…) ; ce qui n'est pas dit prend une valeur que la réponse nomme. Tout se calcule dans le navigateur.
+La page simule la paie d'un artiste ou d'un technicien intermittent du spectacle, sans compagnie ni compte : on dit la rubrique (un cachet, des heures, une journée, un service), combien, et le montant d'une unité ; elle rend ce que la personne reçoit, le brut, ce que la compagnie paie, et où va chaque euro, famille de cotisations par famille. Sous « Plus de précisions », le reste (la convention, le métier, le mois, le taux d'impôt…) ; ce qui n'est pas dit prend une valeur que la réponse nomme. Tout se calcule dans le navigateur.
 
 **La page ne se lit pas sans exécuter son JavaScript**, comme celle des droits. Deux chemins :
 

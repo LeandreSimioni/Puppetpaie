@@ -45,8 +45,8 @@ pub const ROUTES: &[Fiche] = &[Fiche {
     route: Route::SimulerUnePaie,
     geste: "Simuler la paie d'un intermittent du spectacle, sans compagnie.",
     charge: &ChargeSimulerUnePaie::CHARGE,
-    exemple: r#"{"rubrique": "cachet", "quantite": 2, "montant": 140, "repas": 2, "mois": "2026-12"}"#,
-    rend: "phrase (le net, le brut et le coût ; sans calcul, ce qui manque), cases (dans l'ordre où elles se montrent, chacune sa valeur, la valeur prise quand elle est vide (prerempli), ses choix, et sous elle ce qui ne s'y lit pas), refus (le calcul refusé : ce qu'il faut corriger), chiffres [net (avant impôt, repas compris), repas, brut, cout, impot et net_apres_impot (seulement quand le taux d'impôt est dit) ; chacun montant et dit], barres [net (sans les repas), salariales, patronales : la somme des trois est le coût], detail [familles (par total décroissant) [famille, salariale, patronale, total], net (le salaire net sans les repas), en_tout [salariale, patronale, total (le coût)]], suppose (chaque supposition, une phrase), droits [cachets, heures, phrase]",
+    exemple: r#"{"rubrique": "cachet", "quantite": 2, "montant": 140, "mois": "2026-12"}"#,
+    rend: "phrase (le net, le brut et le coût ; sans calcul, ce qui manque), cases (dans l'ordre où elles se montrent, chacune sa valeur, la valeur prise quand elle est vide (prerempli), ses choix, et sous elle ce qui ne s'y lit pas), refus (le calcul refusé : ce qu'il faut corriger), chiffres [net (avant impôt), brut, cout, impot et net_apres_impot (seulement quand le taux d'impôt est dit) ; chacun montant et dit], barres [net, salariales, patronales : la somme des trois est le coût], detail [familles (par total décroissant) [famille, salariale, patronale, total], net (le salaire net), en_tout [salariale, patronale, total (le coût)]], suppose (chaque supposition, une phrase), droits [cachets, heures, phrase]",
     refus: &[OPERATION],
     pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
     acte: Acte::Lit,
@@ -62,11 +62,10 @@ charge! {
         rubrique: Option<CodeDeRubrique> = legende("Rubrique", "la rubrique de salaire de la ligne (un cachet, une heure, une journée, un service), parmi les choix de la case").rendue(),
         quantite: Option<Nombre> = legende("Quantité", "le nombre de cachets, d'heures, de journées ou de services ; des cachets se comptent entiers"),
         montant: Option<Montant> = legende("Montant", "en euros : le brut d'une unité ; avec « Le montant est » net ou coût, le net ou le coût de toute la paie"),
-        vise: Option<Cible> = legende("Le montant est", "brut (le brut d'une unité, de base), net (le net de la paie, repas compris) ou coût (ce que la compagnie paie, sans les repas)").avancee(),
+        vise: Option<Cible> = legende("Le montant est", "brut (le brut d'une unité, de base), net (le net de la paie) ou coût (ce que la compagnie paie)").avancee(),
         convention: Option<Idcc> = legende("Convention", "la convention collective de la compagnie, parmi les choix de la case ; vide : celle que la route suppose").rendue().avancee(),
         metier: Option<CodeEmploi> = legende("Métier", "le métier de la personne, parmi ceux de la convention ; vide : celui que la route suppose, s'il est de la convention").rendue().avancee(),
         cadre: Option<bool> = legende("Cadre", "coché : un emploi de cadre ; absent : ce que le métier dit").avancee(),
-        repas: Option<Nombre> = legende("Repas", "le nombre de repas que la compagnie rembourse, au tarif de la convention ; vide ou 0 : aucun").avancee(),
         mois: Option<Mois> = legende("Mois", "le mois de la paie ; vide : le mois en cours").avancee(),
         abattement: Option<ProfessionDfs> = legende("Abattement pour frais", "la profession de l'abattement pour frais professionnels, parmi les choix de la case ; vide : aucun").avancee(),
         taux_at: Option<Taux> = legende("Taux accidents du travail", "en pourcent ; vide : le taux collectif des intermittents du spectacle").avancee(),
@@ -163,13 +162,11 @@ impl MontantDit {
     }
 }
 
-/// LES CHIFFRES DE LA PAIE : le net avant impot (ce qui se paie, repas compris) et ses repas, le brut, le cout ; l'impot
+/// LES CHIFFRES DE LA PAIE : le net avant impot, le brut, le cout ; l'impot
 /// et le net apres impot quand le taux est dit.
 #[derive(Debug, Serialize)]
 pub struct ChiffresDeLaPaie {
     pub net: MontantDit,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub repas: Option<MontantDit>,
     pub brut: MontantDit,
     pub cout: MontantDit,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -178,7 +175,7 @@ pub struct ChiffresDeLaPaie {
     pub net_apres_impot: Option<MontantDit>,
 }
 
-/// LES DEUX BARRES : le cout, complet, au-dessus ; dessous, ses trois parts, le net sans les repas, les cotisations
+/// LES DEUX BARRES : le cout, complet, au-dessus ; dessous, ses trois parts, le net, les cotisations
 /// salariales et les cotisations patronales (le net et les salariales font le brut).
 #[derive(Debug, Serialize)]
 pub struct BarresDeLaPaie {
@@ -188,7 +185,7 @@ pub struct BarresDeLaPaie {
 }
 
 /// LE DETAIL DES COTISATIONS, famille par famille du bareme (`LigneCotisation::famille`), par total decroissant ; le
-/// salaire net sans les repas ; et ce que font toutes les cotisations ensemble avec lui (`en_tout`, le cout).
+/// salaire net ; et ce que font toutes les cotisations ensemble avec lui (`en_tout`, le cout).
 #[derive(Debug, Serialize)]
 pub struct DetailDeLaPaie {
     pub familles: Vec<PartDUneFamille>,
@@ -241,7 +238,6 @@ pub fn route(inst: &Path, nom: Route, charge: &Charge) -> R<Rendu> {
                 cle!(C, convention),
                 cle!(C, metier),
                 cle!(C, cadre),
-                cle!(C, repas),
                 cle!(C, mois),
                 cle!(C, abattement),
                 cle!(C, taux_at),
@@ -326,7 +322,6 @@ struct SaisieSimulee {
     convention_supposee: bool,
     metier: Option<CodeEmploi>,
     metier_suppose: bool,
-    repas: Option<Unites>,
     mois: Mois,
     mois_suppose: bool,
     /// Le taux AT/MP supposé ; `Err` : le barème livré n'a pas de valeur au mois de la paie, et le calcul le dit.
@@ -388,17 +383,6 @@ fn simuler(inst: &Path, s: socle::forme::SaisieDouce<ChargeSimulerUnePaie>) -> R
         }
         autre => autre,
     };
-    let repas = match c.repas {
-        Some(n) if n.grandeur::<Unites>().est_nul() => None,
-        Some(n) => match StrictementPositif::<Unites>::lue(n.grandeur()) {
-            Ok(u) => Some(u.grandeur()),
-            Err(_) => {
-                sous.dire(cle!(C, repas), socle::forme::case_refusee(champ(cle!(C, repas))?.libelle.texte(), "un nombre plus grand que zéro."));
-                None
-            }
-        },
-        None => None,
-    };
     let vise = match c.vise {
         Some(v) => v,
         None => Cible::Brut,
@@ -449,7 +433,6 @@ fn simuler(inst: &Path, s: socle::forme::SaisieDouce<ChargeSimulerUnePaie>) -> R
         convention_supposee,
         metier,
         metier_suppose,
-        repas,
         mois,
         mois_suppose,
         taux_at_suppose: taux_at_suppose(mois)?,
@@ -511,7 +494,7 @@ fn se_montre(e: &Echec) -> bool {
     )
 }
 
-/// LA SIMULATION ELLE-MEME : la compagnie et le salarie en memoire, la carte d'une seule ligne de salaire (et des repas),
+/// LA SIMULATION ELLE-MEME : la compagnie et le salarie en memoire, la carte d'une seule ligne de salaire,
 /// et le calcul de la carte (`engagement::pour_l_ecran`), ou la visee du net ou du cout (`engagement::viser::viser`).
 fn calculer(racine: &Path, catalogues: &Arc<droit::catalogue::Catalogues>, c: &ChargeSimulerUnePaie, l: &SaisieSimulee, aujourdhui: Jour, suppose: &mut Vec<String>, sous: &mut PhrasesSousLesCases) -> R<IssueDeLaSimulation> {
     type C = ChargeSimulerUnePaie;
@@ -574,7 +557,7 @@ fn calculer(racine: &Path, catalogues: &Arc<droit::catalogue::Catalogues>, c: &C
         _ => {}
     }
 
-    // Les lignes de la carte : la ligne de salaire, puis les repas, les memes jours.
+    // La ligne de salaire de la carte.
     let dates: Vec<DateDeLigne> = jours.iter().map(|j| DateDeLigne::Nue(*j)).collect();
     let mut salaire = LigneDonnee::neuve(rubrique)?;
     salaire.quantite = Some(Some(quantite.clone()));
@@ -582,15 +565,8 @@ fn calculer(racine: &Path, catalogues: &Arc<droit::catalogue::Catalogues>, c: &C
         Cible::Brut => Some(montant.pour_une_unite()),
         Cible::Net | Cible::Cout => None,
     });
-    salaire.dates = Some(dates.clone());
-    let mut lignes = vec![salaire];
-    if let Some(n) = l.repas {
-        let r = catalogues.rubrique(&engagement::REPAS.code(), &l.mois.premier_jour())?;
-        let mut repas = LigneDonnee::neuve(&r)?;
-        repas.quantite = Some(Some(QuantiteDeLigne::Unites(n)));
-        repas.dates = Some(dates);
-        lignes.push(repas);
-    }
+    salaire.dates = Some(dates);
+    let lignes = vec![salaire];
     let lignes = engagement::ligne::ranger(catalogues, l.mois, lignes, NOM_DU_SALARIE)?;
 
     // Le taux AT/MP : celui de la case, sinon le taux collectif des intermittents du spectacle, de l'arrete du bareme ;
@@ -714,8 +690,6 @@ fn taux_at_suppose(mois: Mois) -> R<Result<Option<(Taux, String)>, droit::contex
 /// CE QUE LA PAGE MONTRE D'UNE PAIE CALCULEE : ses chiffres, ses barres, le detail de ses cotisations et ce qu'elle
 /// compte pour les droits d'un intermittent.
 fn ce_que_dit_la_paie(ctx: &Contexte, p: &Paie, taux_impot: Option<droit::pas::TauxDePas>) -> R<PaieMontree> {
-    let repas = documents::bulletin::remboursements(ctx, p)?.into_iter().filter_map(|i| p.remuneration.get(i)).fold(Montant::ZERO, |a, l| a + l.montant);
-    let net_sans_repas = p.net_a_payer - repas;
     let (impot, net_apres_impot) = match taux_impot {
         Some(t) => {
             let i = engagement::etats::prelevement_au_taux_imprime(p, t)?;
@@ -725,13 +699,12 @@ fn ce_que_dit_la_paie(ctx: &Contexte, p: &Paie, taux_impot: Option<droit::pas::T
     };
     let chiffres = ChiffresDeLaPaie {
         net: MontantDit::de(p.net_a_payer),
-        repas: MontantDit::non_nul(repas),
         brut: MontantDit::de(p.brut),
         cout: MontantDit::de(p.cout_employeur),
         impot,
         net_apres_impot,
     };
-    let barres = BarresDeLaPaie { net: MontantDit::de(net_sans_repas), salariales: MontantDit::de(p.total_sal), patronales: MontantDit::de(p.total_pat) };
+    let barres = BarresDeLaPaie { net: MontantDit::de(p.net_a_payer), salariales: MontantDit::de(p.total_sal), patronales: MontantDit::de(p.total_pat) };
 
     // Les familles du bareme : les lignes d'une meme famille n'en font qu'une.
     let mut parts: Vec<(droit::forme_bareme::FamilleDeCotisation, Montant, Montant)> = Vec::new();
@@ -752,7 +725,7 @@ fn ce_que_dit_la_paie(ctx: &Contexte, p: &Paie, taux_impot: Option<droit::pas::T
         .collect();
     let detail = DetailDeLaPaie {
         familles,
-        net: MontantDit::de(net_sans_repas),
+        net: MontantDit::de(p.net_a_payer),
         en_tout: EnTout { salariale: MontantDit::de(p.total_sal), patronale: MontantDit::de(p.total_pat), total: MontantDit::de(p.cout_employeur) },
     };
 
@@ -771,7 +744,7 @@ fn ce_que_dit_la_paie(ctx: &Contexte, p: &Paie, taux_impot: Option<droit::pas::T
 // ------------------------------------------------------------------ l'ecran
 
 /// LES CASES, dans l'ordre ou elles se montrent : la rubrique, la quantite et le montant ; puis, sous « Plus de
-/// précisions », ce que le montant est, la convention, le metier, cadre, les repas, le mois, l'abattement pour frais, le
+/// précisions », ce que le montant est, la convention, le metier, cadre, le mois, l'abattement pour frais, le
 /// taux AT/MP et le taux d'impot. Chacune porte ce que la charge y dit, la valeur prise quand elle est vide, ses choix
 /// et ce qui ne s'y prend pas.
 fn cases(c: &ChargeSimulerUnePaie, l: &SaisieSimulee, rubriques: &[Rubrique], sous: &mut PhrasesSousLesCases) -> R<Vec<CaseDeLaFiche<&'static str>>> {
@@ -835,8 +808,6 @@ fn cases(c: &ChargeSimulerUnePaie, l: &SaisieSimulee, rubriques: &[Rubrique], so
     };
     out.push(case(k, c.cadre.as_ref().and_then(ValeurDeCase::de))?.proposant(par_defaut.as_ref().and_then(ValeurDeCase::de)).avancee().disant(sous.de(k)));
 
-    let k = cle!(C, repas);
-    out.push(case(k, c.repas.as_ref().and_then(ValeurDeCase::de))?.avancee().disant(sous.de(k)));
 
     let k = cle!(C, mois);
     out.push(case(k, c.mois.as_ref().and_then(ValeurDeCase::de))?.proposant(ValeurDeCase::de(&l.mois)).avancee().disant(sous.de(k)));
