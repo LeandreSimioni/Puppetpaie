@@ -189,5 +189,5 @@ fn l_avenant_compare_au_papier_signe_tel_qu_il_est_parti() {
     let a = avenant();
     assert!(a["encarts"].to_string().contains("il n'y a rien à modifier"), "revenu au contrat signé, l'avenant change encore quelque chose : {}", a);
     let boite = reussi(&route(&c, "signature-apercu", json!({"mois": "2026-11"}), jour)).clone();
-    assert!(boite["n_attend_plus"].to_string().contains("n'est plus à signer"), "la boîte ne dit pas que l'avenant n'attend plus : {}", boite);
+    assert!(boite["encarts"].to_string().contains("n'est plus à signer"), "la boîte ne dit pas que l'avenant n'attend plus : {}", boite);
 }

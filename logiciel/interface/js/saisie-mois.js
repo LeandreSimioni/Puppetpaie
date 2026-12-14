@@ -97,7 +97,10 @@ async function chargerMois(mois, repeint = false) {
   SAISIE = r.saisie;
   IMPORTES = r.importes;
   ROUTES_DES_CARTES = r.routes_des_cartes;
-  document.getElementById("ajouter-engagement").textContent = r.ajouter;
+  // `ajouter` : null quand le mois ne reçoit pas d'engagement neuf (importé, exercice clôturé) ; la phrase dit pourquoi.
+  const ajouter = document.getElementById("ajouter-engagement");
+  ajouter.textContent = r.ajouter || "";
+  ajouter.hidden = !r.ajouter;
   CARTES_DES_NATURES = r.cartes_des_natures;
   connaitreLesRubriques(r.rubriques);
   VIDE_DIT = r.vide_dit;
@@ -180,12 +183,11 @@ let CARTES_DES_NATURES = [];   // les cases de chaque nature que le mois montre 
 /* CE QUE DIT UN MOIS SANS PAIE D'ICI (`vide_dit` de la route `saisie`). */
 let VIDE_DIT = null;
 
-/** `ferme` : la phrase du moteur quand le mois ne reçoit pas d'engagement neuf (`ferme_aux_neufs` de la route `saisie`) ;
- *  « + un engagement » se cache, la phrase se lit à sa place. `r` : la réponse de `saisie` (son en-tête, `importes_titre`
+/** `ferme` : la phrase du moteur quand le mois porte des paies importées (`ferme_aux_neufs` de la route `saisie`),
+ *  lue sous elles. `r` : la réponse de `saisie` (son en-tête, `importes_titre`
  *  et `importes_dit`). */
 function dessinerMoisImporte(ferme, r) {
   const cible = document.getElementById("mois-importe");
-  document.getElementById("ajouter-engagement").hidden = !!ferme;
   if (!IMPORTES.length) { cible.hidden = true; cible.innerHTML = ""; return; }
   cible.innerHTML = `
     <p class="mi-tete"><b>${echapper(r.importes_titre)}</b> <span class="discret">— ${echapper(r.importes_dit)}</span></p>

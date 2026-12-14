@@ -336,16 +336,21 @@ pub fn manques(nat: &Nature, texte: &str, valeurs: Option<&Valeurs>) -> R<Vec<St
     for (cle, pourquoi, si_dite) in mentions(nat)? {
         let due = !si_dite || valeurs.is_none_or(|v| v.get(&cle).is_some_and(|x| !x.trim().is_empty()));
         if due && !ecrits.iter().any(|(x, c)| *x == cle && c.is_none_or(|c| c == cle)) {
-            dits.push(format!("Il manque {}, que la loi exige d'un {} ({}).", cle, nat.nom_du_contrat(), pourquoi));
+            dits.push(format!("Il manque {}, que la loi exige d'un {} ({}).", ce_qu_il_imprime(cle)?, nat.nom_du_contrat(), pourquoi));
         }
     }
     // Les clauses de l'engagement, exigees de tout modele comme une mention due si elle est dite.
     let cle = Marqueur::ContratClausesParticulieres;
     let dites = valeurs.is_none_or(|v| v.get(&cle).is_some_and(|x| !x.trim().is_empty()));
     if dites && !ecrits.iter().any(|(x, c)| *x == cle && c.is_none_or(|c| c == cle)) {
-        dits.push(format!("Il manque {} : {}.", cle, CLAUSES_EXIGEES));
+        dits.push(format!("Il manque les clauses particulières de l'engagement : {}.", CLAUSES_EXIGEES));
     }
     Ok(dits)
+}
+
+/// Ce qu'imprime le champ `cle`, en mots (`CHAMPS`) : un manque le nomme ainsi, comme la liste des champs le montre.
+fn ce_qu_il_imprime(cle: Marqueur) -> R<&'static str> {
+    CHAMPS.iter().find(|(k, _, _)| *k == cle).map(|(_, quoi, _)| *quoi).ok_or_else(|| socle::refus!("Une mention que la loi exige n'est pas un champ des modèles ({}).", cle.nom()))
 }
 
 /// Pourquoi tout modele de contrat cite les clauses particulieres de l'engagement : un choix de l'editeur (une seule
