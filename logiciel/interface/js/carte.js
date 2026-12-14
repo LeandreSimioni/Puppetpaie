@@ -888,8 +888,8 @@ function dessinerLaLigne(div) {
   const detail = [p && p.bulletin_dit, ligne.numero_dit, ligne.validee_dit].filter(Boolean).join(" · ");
   div.innerHTML = `
     <div class="e-resume">
-      <div class="carte-quand"${q ? ` title="${echapper(q.titre)}"` : ""}>
-        ${q ? `<b class="${q.epars ? "epars" : ""}">${echapper(q.jours)}</b><span>${echapper(q.mois)}</span>` : ""}</div>
+      <div class="carte-quand"${q && q.titre ? ` title="${echapper(q.titre)}"` : ""}>
+        ${q ? `<b class="${q.epars ? "epars" : ""}">${echapper(q.jours || "")}</b><span>${echapper(q.mois)}</span>` : ""}</div>
       <div class="carte-qui" title="${echapper(detail)}"><span class="carte-nom"><b>${echapper(ligne.nom)}</b></span>
         <span class="discret">${echapper(pourquoi)}</span></div>
       <div class="carte-actes">${bandeauEtats(ligne, false)}</div>

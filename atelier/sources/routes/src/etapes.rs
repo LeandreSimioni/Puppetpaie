@@ -529,12 +529,11 @@ struct MoisAOuvrir {
     reste: Vec<QuelleEtape>,
 }
 
-/// `etat-par-engagement` : la phrase du mois, celle de chaque engagement rendu (ses carres et ses versions), les lignes que
-/// la page lit (`LigneLue`), et les engagements non actifs du mois.
+/// `etat-par-engagement` : la phrase du mois, les lignes que la page lit (`LigneLue` : ce que dit chacune est dans ses
+/// carres et ses versions), et les engagements non actifs du mois.
 #[derive(Debug, Serialize)]
 pub(crate) struct EtatParEngagement<'a> {
     phrase: Phrase,
-    phrases: Vec<Phrase>,
     mois: Mois,
     engagements: Vec<LigneLue<'a>>,
     non_actifs: &'a [NonActif],
@@ -566,18 +565,6 @@ impl Bilan {
             }
         }
     }
-}
-
-/// La phrase d'un engagement dans `etat-par-engagement` : qui, son contrat, puis ce que disent ses carres et sa frise.
-fn phrase_de_la_ligne(v: &Vue, carres: &[Carre], versions: Option<&str>) -> Phrase {
-    let qui = match (v.nom.as_deref(), v.numero.as_ref()) {
-        (Some(n), Some(c)) => format!("{} ({})", n, c),
-        (Some(n), None) => n.to_string(),
-        (None, Some(c)) => format!("contrat {}", c),
-        (None, None) => "engagement à compléter".to_string(),
-    };
-    let dit: Vec<&str> = carres.iter().map(|c| c.phrase.as_str()).chain(versions).collect();
-    socle::phrase!("{} : {}", qui, dit.join(" ; "))
 }
 
 /// Un engagement non actif du mois (`non_actifs`).
@@ -1583,12 +1570,11 @@ enum LigneLue<'a> {
 }
 
 impl<'a> LigneLue<'a> {
-    /// La ligne `l` telle que la page la lit, et sa phrase : entiere quand on l'ouvre (`ouverte`), ou qu'elle n'est pas
-    /// validee telle quelle.
-    fn de(l: &'a Ligne, mois: Mois, envois: &crate::envois_en_fond::EnvoisDuMois, ouverte: bool) -> (LigneLue<'a>, Phrase) {
+    /// La ligne `l` telle que la page la lit : entiere quand on l'ouvre (`ouverte`), ou qu'elle n'est pas validee telle
+    /// quelle.
+    fn de(l: &'a Ligne, mois: Mois, envois: &crate::envois_en_fond::EnvoisDuMois, ouverte: bool) -> LigneLue<'a> {
         let v = &l.vue;
         let carres: Vec<Carre> = l.carres.iter().map(|c| c.pendant_les_envois(envois, v.salarie.as_ref(), v.numero.as_ref())).collect();
-        let phrase = phrase_de_la_ligne(v, &carres, l.versions.as_deref());
         let valide = v.valide.map(Moment::dit);
         let numero_dit = numero_dit(v);
         let validee_dit = valide.as_ref().map(|q| format!("validée le {}", q));
@@ -1596,9 +1582,9 @@ impl<'a> LigneLue<'a> {
         let pour_quoi = v.spectacle.as_deref().or(v.libelle_nature.as_deref());
         let copier = action(Route::CopierEngagement, crate::mois::ChargeCarteProposee { mois, engagement: l.engagement.clone() }, Some(Route::EnregistrerSaisie), "Copier l'engagement".into());
         if !ouverte && v.valide() && !l.modifiee {
-            let carres = carres.into_iter().map(|c| CarreFerme { nom: c.nom, etat: c.etat, couleur: c.couleur, phrase: c.phrase, coupee: c.coupee, reste: c.reste }).collect();
+            let carres = carres.into_iter().map(|c| CarreFerme { nom: c.nom, etat: c.etat, couleur: c.couleur, phrase: c.phrase, coupee: c.coupee.filter(|coupee| *coupee), reste: c.reste }).collect();
             let ligne = LigneFermee { engagement: &l.engagement, nom: v.nom.as_deref(), pour_quoi, valide: v.valide, carres, repris_dit, numero_dit, validee_dit, voir: VOIR, copier };
-            return (LigneLue::Fermee(ligne), phrase);
+            return LigneLue::Fermee(ligne);
         }
         let ligne = LigneDePage {
             valide_dit: valide.as_ref().map(|q| format!("Engagement validé le {}", q)),
@@ -1629,7 +1615,7 @@ impl<'a> LigneLue<'a> {
             }),
             carres,
         };
-        (LigneLue::Ouverte(ligne), phrase)
+        LigneLue::Ouverte(ligne)
     }
 }
 
@@ -3731,11 +3717,11 @@ impl LesDeuxEtats {
     /// des gestes de son etape. Ce que montre la boite d'un carre se lit a son ouverture (`boite_du_carre`,
     /// `pieces-parties`).
     pub(crate) fn par_engagement(&self, envois: &crate::envois_en_fond::EnvoisDuMois, ouverte: Option<&engagement::stock::Identite>) -> R<EtatParEngagement<'_>> {
-        let (engagements, phrases) = self.lignes.iter()
+        let engagements = self.lignes.iter()
             .filter(|l| ouverte.is_none_or(|id| &l.engagement == id))
             .map(|l| LigneLue::de(l, self.mois, envois, ouverte.is_some()))
-            .unzip();
-        Ok(EtatParEngagement { phrase: self.phrase_du_mois(), phrases, mois: self.mois, engagements, non_actifs: &self.non_actifs })
+            .collect();
+        Ok(EtatParEngagement { phrase: self.phrase_du_mois(), mois: self.mois, engagements, non_actifs: &self.non_actifs })
     }
 
     /// `embauches-du-mois` : la boite des DPAE ; une DPAE en cours d'envoi y dit son envoi a la place de son choix.

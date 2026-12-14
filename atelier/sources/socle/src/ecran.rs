@@ -312,11 +312,15 @@ impl SorteDeRangee {
 
 /// QUAND, SUR UNE CARTE FERMEE (celle d'un engagement, celle d'une paie importee) : ses jours en clair et au plus court
 /// (`des_jours` ; une periode quand ils ne sont pas lus), s'ils sont epars (des jours qui ne se suivent pas, ou une
-/// periode a cheval sur un autre mois), ce qu'ils sont au survol, et le mois, abrege.
+/// periode a cheval sur un autre mois), ce qu'ils sont au survol, et le mois, abrege. Sans jours (un contrat paye au
+/// mois), ni `jours` ni `titre` ne s'ecrivent ; `epars` ne s'ecrit que vrai.
 #[derive(Debug, Clone, serde::Serialize)]
 pub struct QuandDeLaCarte {
+    #[serde(skip_serializing_if = "String::is_empty")]
     pub jours: String,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub epars: bool,
+    #[serde(skip_serializing_if = "String::is_empty")]
     pub titre: String,
     pub mois: &'static str,
 }
