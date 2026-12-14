@@ -2364,11 +2364,23 @@ function oublierLEcranRendu(cible) {
 /** Ce qui désigne un rang qui se déplie : sa lecture, sa route et sa charge. */
 const lectureDuRang = (l) => `${l.route} ${JSON.stringify(l.charge)}`;
 
-/** Ouvre, dans `cible`, le rang qui se déplie sur la lecture `route` `charge`, et l'amène sous les yeux ; rien s'il n'y
- *  est pas. */
-function ouvrirLeRang(cible, route, charge) {
-  const d = [...cible.querySelectorAll("details.rang-deplie")].find((x) => x.dataset.lecture === lectureDuRang({ route, charge }));
-  if (!d) return;
+/** Ouvre, dans `cible`, le rang qui se déplie sur la lecture `route` `charge`, et l'amène sous les yeux. Plus ancien
+ *  que ceux que l'écran montre d'abord, il est sous le rang « Voir les autres » de l'écran (le rang qui relit la route
+ *  de l'écran lui-même), qu'on ouvre d'abord ; rien s'il n'y est pas. */
+async function ouvrirLeRang(cible, route, charge) {
+  const voulu = lectureDuRang({ route, charge });
+  const trouve = () => [...cible.querySelectorAll("details.rang-deplie")].find((x) => x.dataset.lecture === voulu);
+  let d = trouve();
+  if (!d) {
+    const autres = [...cible.querySelectorAll("details.rang-deplie:not([open])")].find((x) => x.dataset.lecture.startsWith(`${cible.routeDeLEcran} `));
+    if (!autres) return;
+    const ouvert = new Promise((r) => autres.addEventListener("toggle", r, { once: true }));
+    autres.open = true;
+    await ouvert;
+    await autres.querySelector(":scope > .rang-dedans").lu;
+    d = trouve();
+    if (!d) return;
+  }
   d.open = true;
   d.scrollIntoView({ block: "start" });
 }
@@ -2399,7 +2411,7 @@ function brancherLeDepliant(rang, lecture) {
     return r;
   };
   // Chaque ouverture repart de la lecture du rang.
-  d.addEventListener("toggle", () => { dedans.lectures = { [lecture.route]: lecture.charge }; lire(); });
+  d.addEventListener("toggle", () => { dedans.lectures = { [lecture.route]: lecture.charge }; dedans.lu = lire(); });
 }
 
 /** DES BLOCS REPLIÉS (`disposition.blocs_replies` d'un écran rendu, et le mot de sa recherche, `chercher` : beaucoup de cases pareilles, les métiers par famille) : chaque
@@ -2762,7 +2774,7 @@ function poserLEcranRendu(cible, r, relire) {
   const unDepliant = (d) => `<details class="relire"><summary>${echapper(d.titre)}</summary>${d.lignes.map((l) =>
     `<div class="depliant-ligne">${l.titre ? `<b>${echapper(l.titre)}</b>` : ""}${l.dit.map((x) => `<div>${echapper(x)}</div>`).join("")}</div>`).join("")}</details>`;
   const replisSous = (i) => (r.replis || []).filter((d) => d.sous === i).map(unDepliant).join("");
-  const dessinRangs = !rangs.length ? "" : `<div class="rangs${cochables ? " liste-choix" : ""}">${rangs.map((g, i) => `${titreDuBloc(g, i)}
+  const unRang = (g, i) => `${titreDuBloc(g, i)}
       ${g.deplie ? `<details class="rang-deplie" data-lecture="${echapper(lectureDuRang(g.deplie))}">` : ""}<${g.deplie ? "summary" : "div"} class="rang${images ? " rang-image" : ""}" data-rang="${i}"${g.ouvre ? " data-ouvre" : ""}>
         ${g.coche ? `<input type="checkbox" class="coche-du-rang" data-coche="${i}"${g.coche.cochee ? " checked" : ""}>` : ""}
         ${apercu(g)}
@@ -2777,7 +2789,11 @@ function poserLEcranRendu(cible, r, relire) {
           ${casesDesGestes(g.gestes)}
         </div>
         <div class="rang-actions">${(g.actions || []).map((a, k) => `<button class="${classeDuGeste(a)}" data-etape="${k}"${a.titre ? ` title="${echapper(a.titre)}"` : ""}>${echapper(a.libelle)}</button>`).join("")}${boutonsRanges(g.gestes, dansLAvance)}</div>
-      </${g.deplie ? "summary" : "div"}>${g.deplie ? `<div class="rang-dedans"></div></details>` : ""}${replisSous(i)}`).join("")}</div>`;
+      </${g.deplie ? "summary" : "div"}>${g.deplie ? `<div class="rang-dedans"></div></details>` : ""}${replisSous(i)}`;
+  const dessinRangs = !rangs.length ? "" : `<div class="rangs${cochables ? " liste-choix" : ""}">${rangs.map(unRang).join("")}</div>`;
+  // LA SUITE D'UNE LISTE LONGUE (`suite` : « Voir les autres »), sous ses tableaux : un rang comme les autres, le dernier.
+  const tousLesRangs = r.suite ? [...rangs, r.suite] : rangs;
+  const dessinSuite = r.suite ? `<div class="rangs">${unRang(r.suite, rangs.length)}</div>` : "";
   const g = r.enregistrer;
   const lesCases = () => (disposition.blocs_replies ? blocsReplies(r.cases, disposition.blocs_replies.chercher)
     : casesDeLaFiche({ cases: r.cases, historique: r.historique || [] }, {}, disposition.en_tableau));
@@ -2807,7 +2823,7 @@ function poserLEcranRendu(cible, r, relire) {
   const tuiles = r.tuiles || [];
   // Ce qu'il pose d'une autre lecture (`dessous`) : à sa fin, ou en tête quand la route le dit (`en_tete`).
   const zonesDessous = (enTete) => (r.dessous || []).map((d, k) => (!!d.en_tete === enTete ? `<div class="ecran-dessous" data-dessous="${k}"></div>` : "")).join("");
-  const dedans = `${zonesDessous(true)}${encarts(r.encarts || [])}${cochables || prennent ? "" : dessinGestes}${dessinDesTuiles(tuiles)}${dessinRangs}${cochables ? dessinGestes : ""}${dessinListes}${cases}${prennent ? dessinGestes : ""}${dessinTableaux}${dessinReplis}${zonesDessous(false)}`;
+  const dedans = `${zonesDessous(true)}${encarts(r.encarts || [])}${cochables || prennent ? "" : dessinGestes}${dessinListes}${dessinDesTuiles(tuiles)}${dessinRangs}${cochables ? dessinGestes : ""}${cases}${prennent ? dessinGestes : ""}${dessinTableaux}${dessinSuite}${dessinReplis}${zonesDessous(false)}`;
   cible.innerHTML = r.cases ? `<div class="carte">${dedans}</div>` : dedans;
   // Ce que la page fait chaque fois que cet écran se pose (le bouton du bandeau, la boîte du message : `quandPose`).
   if (cible.quandPose) cible.quandPose(r);
@@ -2888,7 +2904,7 @@ function poserLEcranRendu(cible, r, relire) {
     }, r.attendre.relire_ms);
   }
   cible.querySelectorAll("[data-rang]").forEach((b) => {
-    const x = rangs[+b.dataset.rang];
+    const x = tousLesRangs[+b.dataset.rang];
     brancherLesGestes(b, x.gestes, { titre: x.titre, quitter: cible }, ensuite);
     if (x.deplie) brancherLeDepliant(b, x.deplie);
     if (x.ouvre && cible.quandOuvre) {

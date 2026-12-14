@@ -80,7 +80,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "La boîte « Un problème, une idée ? » : le message, ses captures, vos messages.",
         charge: &ChargeDeLaBoite::CHARGE,
         exemple: r#"{"ecran":"Engagements"}"#,
-        rend: "titre, les cases du message et des captures, le geste qui l'envoie (sa charge porte ecran), un rang par message (d'où il est parti, son texte, sa réponse, où en est son départ), en_se_montrant (signalements-lus, quand des réponses ne sont pas lues), reponses_dit, en_cours",
+        rend: "titre, les cases du message et des captures, le geste qui l'envoie (sa charge porte ecran), le tableau de vos messages, les plus récents d'abord, une poignée (chacun son texte, son jour, où en est son départ, et sous lui la réponse de l'éditeur et son jour), et s'il y en a d'autres, le rang « Voir les autres » qui se déplie sur eux (autres : ces messages seuls), en_se_montrant (signalements-lus, quand des réponses ne sont pas lues), reponses_dit, en_cours",
         refus: &[OPERATION, FORME],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Lit,
@@ -290,11 +290,24 @@ charge! {
 const OU_L_ON_ETAIT: Legende = dit("Où l'on était", "où l'on était (l'écran, ou ce que le LLM a tenté : la route, la charge sans donnée personnelle, la réponse)");
 
 charge! {
-    /// La charge de `signalements` : ou l'on etait, que le message emportera (le geste qui l'envoie le redit).
-    #[derive(Debug)]
-    struct ChargeDeLaBoite {
+    /// La charge de `signalements` : ou l'on etait, que le message emportera (le geste qui l'envoie le redit) ; les
+    /// messages montres d'abord (les plus recents), ou les autres, seuls.
+    #[derive(Debug, Serialize)]
+    pub(crate) struct ChargeDeLaBoite {
+        #[serde(skip_serializing_if = "Option::is_none")]
         ecran: Option<String> = OU_L_ON_ETAIT,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        autres: Option<bool> = dit("Les autres", "vrai : les messages plus anciens que ceux que la boîte montre d'abord, seuls").avancee(),
     }
+}
+
+/// CE QUE LA BOITE DONNE A SES ROUTES : ou l'on etait, au geste qui envoie le message ; les autres messages, au rang qui
+/// les deplie.
+#[derive(Debug, Serialize)]
+#[serde(untagged)]
+pub(crate) enum ChargeDeLaBoiteRendue {
+    Envoi(OuLOnEtait),
+    Autres(ChargeDeLaBoite),
 }
 
 charge! {
@@ -401,7 +414,7 @@ pub(crate) struct Signalements {
     phrase: Phrase,
     titre: &'static str,
     #[serde(flatten)]
-    ecran: EcranRendu<OuLOnEtait, &'static str>,
+    ecran: EcranRendu<ChargeDeLaBoiteRendue, &'static str>,
     fermer: &'static str,
     #[serde(skip_serializing_if = "Option::is_none")]
     reponses_dit: Option<String>,
@@ -579,7 +592,10 @@ fn route_de(boite: &problemes::BoiteDuPoste, compagnie: Option<&Path>, nom: Rout
     match nom {
         Route::Signalements => {
             let c: ChargeDeLaBoite = charge.lire()?;
-            en_json(signalements_route(boite, compagnie.is_none(), c.ecran, None)?)
+            match c.autres {
+                Some(true) => en_json(autres_signalements(boite)?),
+                _ => en_json(signalements_route(boite, compagnie.is_none(), c.ecran, None)?),
+            }
         }
         Route::IncidentNavigateur => {
             // Ce que la page a vu (`incidents::RapportNavigateur`), que le journal des incidents met en forme.
@@ -850,54 +866,11 @@ pub(crate) fn signalements_route(boite: &problemes::BoiteDuPoste, sans_compagnie
     // Les reponses que la boite n'a pas encore montrees.
     let non_lues = non_lues(&liste);
     let en_cours = liste.iter().any(|s| matches!(s.etat, EtatDuMessage::EnCours));
-    // D'ou chacun est parti : le nom de sa compagnie, lu maintenant (`installation::nom_de` de son dossier ; un dossier
-    // qui n'est plus la se dit par son nom de dossier, comme sa tuile), une fois par dossier ; « accueil » sans compagnie.
-    let mut noms: Vec<(compagnie::installation::DossierRattache, String)> = Vec::new();
-    // VOS MESSAGES, des choses pareilles : un tableau, sous la case du message. Chacun son texte, son jour, d'ou il est
-    // parti, et ou il en est ; dessous, sa reponse, ou ce qui l'a arrete quand un envoi a manque.
-    let mut rangees: Vec<RangeeRendue> = Vec::with_capacity(liste.len());
     let n = liste.len();
-    for vu in liste {
-        let de = match &vu.garde.compagnie {
-            None => "accueil".to_string(),
-            Some(d) => match noms.iter().find(|(x, _)| x == d) {
-                Some((_, nom)) => nom.clone(),
-                None => {
-                    let nom = compagnie::installation::nom_de(&d.racine(boite.installation()))?;
-                    noms.push((d.clone(), nom.clone()));
-                    nom
-                }
-            },
-        };
-        let texte = match (&vu.garde.ticket, vu.garde.ticket_numero) {
-            (_, Some(t)) => format!("{} (ticket n° {})", vu.garde.texte, t),
-            (Some(_), None) => format!("{} (ticket)", vu.garde.texte),
-            (None, None) => vu.garde.texte.clone(),
-        };
-        let pastille = match (&vu.garde.reponse, vu.etat) {
-            (Some(_), _) if vu.garde.lu != Some(true) => Pastille::de(socle::ecran::EtatDEcran::Information, "nouvelle réponse"),
-            (Some(_), _) => Pastille::de(socle::ecran::EtatDEcran::Fait, "répondu"),
-            (None, EtatDuMessage::EnCours) => Pastille::de(socle::ecran::EtatDEcran::Information, "en cours d'envoi"),
-            (None, EtatDuMessage::PasParti) => Pastille::de(socle::ecran::EtatDEcran::Information, "pas encore parti"),
-            (None, EtatDuMessage::Arrive) => Pastille::de(socle::ecran::EtatDEcran::Fait, if soude { "arrivé" } else { "arrivé, en attente de réponse" }),
-        };
-        let dessous = match (&vu.garde.reponse, vu.etat, &vu.raison) {
-            (Some(r), _, _) => Some(format!("Réponse : {}", r)),
-            (None, EtatDuMessage::PasParti, Some(raison)) => Some(raison.clone()),
-            (None, EtatDuMessage::PasParti, None) => Some(String::from(if soude { "Il n'est pas parti." } else { "PuppetPaie le renverra de lui-même." })),
-            (None, EtatDuMessage::EnCours | EtatDuMessage::Arrive, _) => None,
-        };
-        rangees.push(RangeeRendue::de(SorteDeRangee::Ligne, vec![Some(texte), Some(vu.garde.quand.dit()), Some(de), Some(pastille.mots.clone())]).en_etat(&pastille));
-        if let Some(d) = dessous {
-            rangees.push(RangeeRendue::de(SorteDeRangee::Detail, vec![Some(d), None, None, None]));
-        }
-    }
-    let tableaux = if rangees.is_empty() {
-        Vec::new()
-    } else {
-        let colonnes = vec![ColonneRendue::de_texte("Message"), ColonneRendue::discrete("Le"), ColonneRendue::discrete("De"), ColonneRendue::de_l_etat("Où il en est")];
-        vec![TableauRendu::de(colonnes, rangees).intitule(VOS_MESSAGES.texte())]
-    };
+    // VOS MESSAGES, les plus recents d'abord, une poignee ; les autres se deplient dessous, lus quand on l'ouvre.
+    let d_abord = crate::ecran::MONTRES_D_ABORD.min(n);
+    let tableaux = tableau_des_messages(&liste[..d_abord], soude).into_iter().collect();
+    let suite = (n > d_abord).then(|| crate::ecran::RangDeLEcran::les_autres(n - d_abord, Route::Signalements, ChargeDeLaBoiteRendue::Autres(ChargeDeLaBoite { ecran: None, autres: Some(true) })));
     let captures = CaseDesCaptures {
         nombre: problemes::CAPTURES_MAX,
         poids: problemes::CAPTURE_MAX,
@@ -936,7 +909,8 @@ pub(crate) fn signalements_route(boite: &problemes::BoiteDuPoste, sans_compagnie
             encarts: merci.into_iter().collect(),
             cases,
             tableaux,
-            enregistrer: Some(EnregistrerLEcran::a_plat(Route::SignalementEnvoyer, OuLOnEtait { ecran: ou }, ENVOYER)),
+            suite,
+            enregistrer: Some(EnregistrerLEcran::a_plat(Route::SignalementEnvoyer, ChargeDeLaBoiteRendue::Envoi(OuLOnEtait { ecran: ou }), ENVOYER)),
             // Ouvrir la boite rend lues les reponses qui ne l'etaient pas.
             en_se_montrant: (non_lues > 0).then_some(Route::SignalementsLus),
             ..EcranRendu::vide()
@@ -947,6 +921,68 @@ pub(crate) fn signalements_route(boite: &problemes::BoiteDuPoste, sans_compagnie
         reduire: REDUIRE.texte(),
         reprendre: REPRENDRE.texte(),
     })
+}
+
+/// LE TABLEAU DE MESSAGES `liste` (« Vos messages »), des choses pareilles : chacun son texte, son jour et ou il en est
+/// (qui l'a ecrit, c'est toujours la compagnie : la boite ne le redit pas) ; sous lui, rattachee a lui, la reponse de
+/// l'editeur et son jour, ou ce qui l'a arrete quand un envoi a manque. Aucun message : aucun tableau. `soude` : le paquet
+/// soude, qui ne promet ni reponse ni renvoi.
+fn tableau_des_messages(liste: &[problemes::SignalementVu], soude: bool) -> Option<TableauRendu> {
+    let mut rangees: Vec<RangeeRendue> = Vec::with_capacity(liste.len() * 2);
+    for vu in liste {
+        let texte = match (&vu.garde.ticket, vu.garde.ticket_numero) {
+            (_, Some(t)) => format!("{} (ticket n° {})", vu.garde.texte, t),
+            (Some(_), None) => format!("{} (ticket)", vu.garde.texte),
+            (None, None) => vu.garde.texte.clone(),
+        };
+        let pastille = match (&vu.garde.reponse, vu.etat) {
+            (Some(_), _) if vu.garde.lu != Some(true) => Pastille::de(socle::ecran::EtatDEcran::Information, "nouvelle réponse"),
+            (Some(_), _) => Pastille::de(socle::ecran::EtatDEcran::Fait, "répondu"),
+            (None, EtatDuMessage::EnCours) => Pastille::de(socle::ecran::EtatDEcran::Information, "en cours d'envoi"),
+            (None, EtatDuMessage::PasParti) => Pastille::de(socle::ecran::EtatDEcran::Information, "pas encore parti"),
+            (None, EtatDuMessage::Arrive) => Pastille::de(socle::ecran::EtatDEcran::Fait, if soude { "arrivé" } else { "arrivé, en attente de réponse" }),
+        };
+        let dessous = match (&vu.garde.reponse, vu.etat, &vu.raison) {
+            (Some(r), _, _) => Some(match vu.garde.repondu_le {
+                Some(le) => format!("Réponse de l'éditeur, le {} : {}", le.dit(), r),
+                None => format!("Réponse de l'éditeur : {}", r),
+            }),
+            (None, EtatDuMessage::PasParti, Some(raison)) => Some(raison.clone()),
+            (None, EtatDuMessage::PasParti, None) => Some(String::from(if soude { "Il n'est pas parti." } else { "PuppetPaie le renverra de lui-même." })),
+            (None, EtatDuMessage::EnCours | EtatDuMessage::Arrive, _) => None,
+        };
+        rangees.push(RangeeRendue::de(SorteDeRangee::Ligne, vec![Some(texte), Some(vu.garde.quand.dit()), Some(pastille.mots.clone())]).en_etat(&pastille));
+        if let Some(d) = dessous {
+            rangees.push(RangeeRendue::de(SorteDeRangee::Detail, vec![Some(d), None, None]));
+        }
+    }
+    if rangees.is_empty() {
+        return None;
+    }
+    let colonnes = vec![ColonneRendue::de_texte("Message"), ColonneRendue::discrete("Le"), ColonneRendue::de_l_etat("Où il en est")];
+    Some(TableauRendu::de(colonnes, rangees).intitule(VOS_MESSAGES.texte()))
+}
+
+/// Ce que rend `signalements` pour les autres messages : sa phrase, et leur tableau.
+#[derive(Debug, Serialize)]
+struct AutresMessages {
+    phrase: Phrase,
+    #[serde(flatten)]
+    ecran: EcranRendu<ChargeDeLaBoiteRendue, &'static str>,
+}
+
+impl Dite for AutresMessages {
+    fn phrase(&self) -> &Phrase {
+        &self.phrase
+    }
+}
+
+/// `signalements` `autres` : les messages plus anciens que ceux que la boite montre d'abord (`MONTRES_D_ABORD`), seuls.
+fn autres_signalements(boite: &problemes::BoiteDuPoste) -> R<AutresMessages> {
+    let liste = problemes::signalements(boite)?;
+    let anciens = &liste[crate::ecran::MONTRES_D_ABORD.min(liste.len())..];
+    let tableaux = tableau_des_messages(anciens, compagnie::bridage::paquet_soude()).into_iter().collect();
+    Ok(AutresMessages { phrase: socle::phrase!("Messages au développeur : {} plus anciens.", anciens.len()), ecran: EcranRendu { tableaux, ..EcranRendu::vide() } })
 }
 
 /// LE MERCI D'UN MESSAGE QU'ON VIENT D'ENVOYER, en tete de la boite : enregistre, il part seul ; deja enregistre (un

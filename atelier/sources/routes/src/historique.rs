@@ -32,10 +32,10 @@ const fn lecture(route: Route, geste: &'static str, rend: &'static str) -> Fiche
 pub const ROUTES: &[Fiche] = &[
     Fiche {
         route: Route::HistoriqueEcran,
-        geste: "L'écran de l'Historique : le journal, les mois, les années, les corrections.",
-        charge: &SansCharge::CHARGE,
+        geste: "L'écran de l'Historique : les mois, les années, les corrections, le journal.",
+        charge: &ChargeDeLEcran::CHARGE,
         exemple: "{}",
-        rend: "l'écran : la reprise du journal (s'il reste des dépôts à reprendre) et le journal, qui se déplient ; les mois, un rang chacun (sa pastille, sa DSN, ses documents ; actions : le reprendre ; déplié, historique-mois) ; les années (gestes : l'export compta, clore ou rouvrir ; le dossier des archives) ; les corrections, par mois d'origine",
+        rend: "l'écran : la reprise du journal (s'il reste des dépôts à reprendre), qui se déplie ; les mois, les plus récents d'abord, une poignée, un rang chacun (sa pastille, sa DSN, ses documents ; actions : le reprendre ; déplié, historique-mois), et s'il y en a d'autres, le rang « Voir les autres » qui se déplie sur eux (mois_anciens : ces mois seuls) ; les années (gestes : l'export compta, clore ou rouvrir ; le dossier des archives) ; les corrections, par mois d'origine ; à la fin, le journal des gestes, qui se déplie",
         refus: &[OPERATION],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
@@ -143,10 +143,7 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
             let SansCharge {} = charge.lire()?;
             en_json(reprise(ctx, true)?)
         }
-        Route::HistoriqueEcran => {
-            let SansCharge {} = charge.lire()?;
-            en_json(ecran_de_l_historique(ctx)?)
-        }
+        Route::HistoriqueEcran => en_json(ecran_de_l_historique(ctx, &charge.lire()?)?),
         autre => Err(crate::enveloppe::route_inconnue(autre.nom())),
     }
 }
@@ -195,7 +192,18 @@ enum ChargeDeLHistorique {
     Geste(crate::etapes::ChargeDuGeste),
     Cloture(ChargeCloture),
     Journal(crate::journal_des_gestes::ChargeJournal),
+    Ecran(ChargeDeLEcran),
     Rien(SansCharge),
+}
+
+charge! {
+    /// La charge de `historique-ecran` : rien, l'ecran entier ; `mois_anciens`, les mois plus anciens que ceux qu'il
+    /// montre d'abord, seuls.
+    #[derive(Debug, Default, Serialize)]
+    struct ChargeDeLEcran {
+        #[serde(skip_serializing_if = "Option::is_none")]
+        mois_anciens: Option<bool> = dit("Mois anciens", "vrai : les mois plus anciens que ceux que l'écran montre d'abord, seuls").avancee(),
+    }
 }
 
 /// Un rang de l'ecran de l'Historique.
@@ -217,10 +225,25 @@ const EXPORT_COMPTA: Affiche = Affiche::new("Export compta");
 const ARCHIVES_DES_EXERCICES: &str = "Archives des exercices";
 
 /// `historique-ecran` : l'ecran de l'Historique. En tete, la reprise du journal quand des depots attendent d'y etre remis
-/// (un depot reel accepte la marque a faire), et le journal des gestes depuis le debut du mois dernier ; puis les mois, du
-/// plus recent au plus ancien ; les annees ; les corrections, par mois d'origine. Ce qui se lit long (la reprise, le
-/// journal, un mois) se deplie, lu quand on l'ouvre.
-fn ecran_de_l_historique(ctx: &Contexte) -> R<EcranDeLHistorique> {
+/// (un depot reel accepte la marque a faire) ; puis les mois, du plus recent au plus ancien, une poignee
+/// (`MONTRES_D_ABORD`), et le rang qui se deplie sur les autres ; les annees ; les corrections, par mois d'origine ; a la
+/// fin, le journal des gestes (Leandre, 14/12/2026 : « tout le journal devrait être à la fin de l'aperçu pas au début et
+/// pas faire de décalage à l'ouverture »). Ce qui se lit long (la reprise, le journal, un mois) se deplie, lu quand on
+/// l'ouvre. `mois_anciens` : les mois d'apres la poignee, seuls.
+fn ecran_de_l_historique(ctx: &Contexte, c: &ChargeDeLEcran) -> R<EcranDeLHistorique> {
+    let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.lu);
+    let mut m = crate::etapes::Moteur::nouveau(ctx, compagnie);
+    let tous = crate::ouverture::mois_de_l_historique(ctx)?;
+    let d_abord = crate::ecran::MONTRES_D_ABORD.min(tous.len());
+    let en_rangs = |m: &mut crate::etapes::Moteur, mois| -> R<Vec<RangDeLHistorique>> {
+        Ok(crate::ouverture::bilan_des_mois(m, ctx, mois)?.into_iter().map(|x| x.en_rang(LES_MOIS, |c| ChargeDeLHistorique::Geste(c.into()))).collect())
+    };
+    if c.mois_anciens == Some(true) {
+        let anciens = &tous[d_abord..];
+        // Sous le rang qui les deplie, dans le bloc des mois : sans titre de bloc.
+        let rangs = en_rangs(&mut m, anciens)?.into_iter().map(|r| RangDeLEcran { bloc: None, ..r }).collect();
+        return Ok(EcranDeLHistorique { phrase: socle::phrase!("Historique : {} mois plus anciens.", anciens.len()), ecran: EcranRendu { rangs, ..EcranRendu::vide() } });
+    }
     let mut rangs: Vec<RangDeLHistorique> = Vec::new();
     let r = reprise(ctx, false)?;
     if !r.ajoutes.is_empty() {
@@ -230,21 +253,15 @@ fn ecran_de_l_historique(ctx: &Contexte) -> R<EcranDeLHistorique> {
         };
         rangs.push(RangDeLEcran { pastille, ..RangDeLEcran::qui_deplie(r.resume, Vec::new(), Route::JournalReprise, ChargeDeLHistorique::Rien(SansCharge {})) });
     }
-    let depuis = socle::mois::Mois::du_jour(&ctx.aujourdhui).precedent().premier_jour();
-    rangs.push(RangDeLEcran::qui_deplie(
-        JOURNAL.to_string(),
-        vec![format!("Ce qui a été fait dans la compagnie depuis le {}, geste par geste.", depuis.jj_mm_aaaa())],
-        Route::JournalDesGestes,
-        ChargeDeLHistorique::Journal(crate::journal_des_gestes::ChargeJournal { depuis: Some(depuis) }),
-    ));
-    // Les mois.
-    let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.lu);
-    let mut m = crate::etapes::Moteur::nouveau(ctx, compagnie);
-    let mois = crate::ouverture::historique(&mut m, ctx)?;
-    let n = mois.len();
-    match mois.is_empty() {
+    // Les mois : les plus recents, puis le rang qui se deplie sur les autres.
+    let n = tous.len();
+    match tous.is_empty() {
         true => rangs.push(RangDeLEcran::dit(crate::ouverture::AUCUN_MOIS.to_string(), Vec::new()).dans(LES_MOIS)),
-        false => rangs.extend(mois.into_iter().map(|x| x.en_rang(LES_MOIS, |c| ChargeDeLHistorique::Geste(c.into())))),
+        false => rangs.extend(en_rangs(&mut m, &tous[..d_abord])?),
+    }
+    if n > d_abord {
+        let charge = ChargeDeLHistorique::Ecran(ChargeDeLEcran { mois_anciens: Some(true) });
+        rangs.push(RangDeLEcran::les_autres(n - d_abord, Route::HistoriqueEcran, charge).dans(LES_MOIS));
     }
     // Les annees : chacune s'exporte, se clot ou se rouvre ; le dossier de leurs archives.
     let exercices = etat_exercices(ctx)?;
@@ -267,6 +284,16 @@ fn ecran_de_l_historique(ctx: &Contexte) -> R<EcranDeLHistorique> {
             rangs.push(RangDeLEcran { pastille: Some(x.pastille), ..RangDeLEcran::dit(titre, vec![dit]).dans(&bloc) });
         }
     }
+    // Le journal des gestes, a la fin, sous son titre : ouvert, il ne pousse rien.
+    rangs.push(
+        RangDeLEcran::qui_deplie(
+            "Ce qui a été fait".to_string(),
+            vec!["Geste par geste, les plus récents d'abord.".to_string()],
+            Route::JournalDesGestes,
+            ChargeDeLHistorique::Journal(crate::journal_des_gestes::ChargeJournal::default()),
+        )
+        .dans(JOURNAL),
+    );
     Ok(EcranDeLHistorique { phrase: socle::phrase!("Historique : {} mois.", n), ecran: EcranRendu { rangs, ..EcranRendu::vide() } })
 }
 

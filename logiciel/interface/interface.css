@@ -654,6 +654,13 @@ table.tableau td.discret { color: var(--discret); }
 table.tableau tr.sous-total td, table.tableau tr.total-general td { font-weight: bold; }
 table.tableau tr.total-general td { border-bottom: 0; }
 table.tableau tr.total-general td.discret, table.tableau tr.sous-total td.discret { font-weight: normal; }
+/* Une rangée qui en détaille une autre (la réponse sous son message, une paie sous son virement) s'y rattache : aucun
+   trait entre elles. */
+table.tableau tr:has(+ tr.detail) td { border-bottom: 0; }
+table.tableau tr.detail td { padding-top: 0; }
+/* Un mot plus long que sa colonne (un chemin de fichier) passe à la ligne : le tableau ne sort pas de sa boîte, et aucun
+   texte ne se coupe. */
+table.tableau td { overflow-wrap: anywhere; }
 .tableau-defile { max-height: 50vh; overflow: auto; }
 
 
