@@ -1019,7 +1019,7 @@ impl Coffre {
              \x20 route mot-de-passe-changer\n\
              \x20 route coffre-poser, service net-entreprises\n\
              \x20 route coffre-poser, service urssaf\n\
-             \x20 route coffre-poser, service courriel, compte <adresse>\n\
+             \x20 route coffre-poser, service courriel, compte <adresse> (et ses serveurs, hors des messageries connues)\n\
              Puis relier le Drive, et refaire une cle de signature si ce poste \
              publie les mises a jour.",
         ) }

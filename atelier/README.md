@@ -232,14 +232,15 @@ par STARTTLS, tout autre port par TLS). Ils s'écrivent dans
 `config/courriel.json` ; sans eux, la boîte ne s'ouvre pas.
 
 ```bash
-echo '{"route":"coffre-poser","charge":{"service":"courriel","compte":"compagnie@orange.fr","imap":"imap.orange.fr","port_imap":993,"smtp":"smtp.orange.fr","port_smtp":465}}' | moteur route --texte
+echo '{"route":"coffre-poser","charge":{"service":"courriel","compte":"compagnie@orange.fr"}}' | moteur route --texte   # Orange : ses serveurs sont connus
+echo '{"route":"coffre-poser","charge":{"service":"courriel","compte":"paie@ma-compagnie.fr","imap":"imap.mon-hebergeur.fr","port_imap":993,"smtp":"smtp.mon-hebergeur.fr","port_smtp":465}}' | moteur route --texte
 echo '{"route":"coffre-verifier","charge":{"service":"courriel"}}' | moteur route --texte   # la boîte s'ouvre-t-elle
 ```
 
 Ou dans la fenêtre : Configuration › Mots de passe. Quand l'adresse est chez
 une messagerie dont la page d'aide est déposée (Gmail, Orange, Free, SFR,
 La Poste, iCloud, Yahoo Mail : `logiciel/donnees/messageries-base.json`), ses
-serveurs sont proposés dans les cases, et « Enregistrer » les valide. Rien à
+serveurs se laissent vides : ceux que cette page dit sont pris, et la réponse les nomme. Rien à
 demander à Google : aucune permission Gmail, donc ni audit ni plafond de comptes.
 
 C'est la **seule** boîte : sans ce mot de passe, rien ne part aux salariés
@@ -337,7 +338,7 @@ logiciel :
 ```bash
 echo '{"route":"coffre-poser","charge":{"service":"net-entreprises"}}' | moteur route --texte   # la DSN
 echo '{"route":"coffre-poser","charge":{"service":"urssaf"}}' | moteur route --texte            # la DPAE
-echo '{"route":"coffre-poser","charge":{"service":"courriel","compte":"compagnie@gmail.com","imap":"imap.gmail.com","port_imap":993,"smtp":"smtp.gmail.com","port_smtp":465}}' | moteur route --texte
+echo '{"route":"coffre-poser","charge":{"service":"courriel","compte":"compagnie@gmail.com"}}' | moteur route --texte
 echo '{"route":"mot-de-passe-changer","charge":{}}' | moteur route --texte   # le mot de passe PuppetPaie
 moteur coffre                         # ce qui est posé, jamais les valeurs
 echo '{"route":"coffre-verifier","charge":{"service":"net-entreprises"}}' | moteur route --texte
