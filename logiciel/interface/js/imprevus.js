@@ -217,7 +217,7 @@ function peindreImprevusDeLaCarte(div, liste) {
     brancherGestesImprevu(r, i, rafraichirImprevus);
     const jours = joursPayes(i);
     r.querySelectorAll("[data-retirer]").forEach((b) => {
-      b.onclick = async () => { await retirerLesJours([jours[+b.dataset.retirer]]); await dessinerImprevus(MOIS_AFFICHE); };
+      b.onclick = async () => { await retirerLeJour(jours[+b.dataset.retirer]); await dessinerImprevus(MOIS_AFFICHE); };
     });
   });
 }
@@ -232,18 +232,14 @@ function valideDit(i) {
   return [...new Set(i.cachets.map((c) => c.valide_dit).filter(Boolean))];
 }
 
-/** RETIRER DES JOURS PAYÉS PENDANT UN IMPRÉVU : le geste de chacun, tel que la route le rend (`retirer` :
- *  `enregistrer-saisie` sur sa carte), l'un après l'autre, le plus tardif d'abord (une carte qui ne dit pas son début se
- *  désigne par son premier jour, qui part donc en dernier) ; chaque carte écrite se repeint. Un refus se dit et arrête
- *  la suite. */
-async function retirerLesJours(jours) {
-  for (const j of [...jours].sort((a, b) => b.iso.localeCompare(a.iso))) {
-    let r;
-    try { r = await aSonTour(() => api(j.retirer.route, j.retirer.charge)); }
-    catch (e) { dire(e, "erreur"); break; }
-    noteSaisie(r.enregistre_dit);
-    await apresUneEcritureDuMois({ charge: j.retirer.charge, reponse: { resultat: r } });
-  }
+/** RETIRER UN JOUR : le geste que la route rend (`retirer` : `enregistrer-saisie` sur sa carte) ; la carte écrite se
+ *  repeint. Un refus se dit. */
+async function retirerLeJour(j) {
+  let r;
+  try { r = await aSonTour(() => api(j.retirer.route, j.retirer.charge)); }
+  catch (e) { dire(e, "erreur"); return; }
+  noteSaisie(r.enregistre_dit);
+  await apresUneEcritureDuMois({ charge: j.retirer.charge, reponse: { resultat: r } });
 }
 
 /** Les gestes d'un imprévu, les mêmes sur la carte et dans le dossier du salarié : ceux que le moteur rend (`gestes`),

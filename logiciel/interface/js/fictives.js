@@ -138,8 +138,8 @@ async function fenetreCourrielsFictifs(genre, repere) {
       etape = 0;
       dessiner();
       if (genre === "signature") {
-        api("courriels-fictifs", { apres: partis[partis.length - 1].nom }).then((r) => {
-          retours = r.courriels.filter((m) => m.contresigne && m.a === premier.a);
+        api("courriels-fictifs", { apres: partis[partis.length - 1].nom, contresigne_a: premier.a }).then((r) => {
+          retours = r.courriels;
         }).catch((e) => dire(e, "erreur"));
       }
     };
@@ -155,8 +155,8 @@ async function fenetreCourrielsFictifs(genre, repere) {
     if (!document.querySelector(".fictive-fenetre") || Date.now() - depuis > 90000) return;
     try {
       if (genre === "signature") {
-        const r = await api("courriels-fictifs", { apres: partis[partis.length - 1].nom });
-        retours = r.courriels.filter((m) => m.contresigne && m.a === premier.a);
+        const r = await api("courriels-fictifs", { apres: partis[partis.length - 1].nom, contresigne_a: premier.a });
+        retours = r.courriels;
       } else if (Date.now() - depuis > 21000) {
         const r = await api("fiches-relever", {});
         relireFichesAttendues();

@@ -6,10 +6,12 @@ use envois::simulation_courriels::CourrielsJoues;
 use socle::echec::{erreur, R};
 
 crate::declaration::charge! {
-    /// La charge de `courriels-fictifs` : seulement ceux d'apres ce fichier (vide ou absent : tous).
+    /// La charge de `courriels-fictifs` : seulement ceux d'apres ce fichier (vide ou absent : tous) ; seulement le contrat
+    /// contresigne renvoye a cette adresse (`contresigne_a`, le retour d'une signature jouee ; vide : tous).
     #[derive(Debug, Default)]
     pub struct ChargeCourrielsFictifs {
         pub apres: Option<String> = crate::declaration::dit("Depuis", "seulement ceux d'après cet instant").avancee(),
+        pub contresigne_a: Option<String> = crate::declaration::dit("Contresigné à", "seulement le contrat contresigné renvoyé à cette adresse").avancee(),
     }
 }
 
@@ -18,5 +20,9 @@ pub fn courriels_fictifs(ctx: &Contexte, charge: &ChargeCourrielsFictifs) -> R<C
     if !compagnie::bridage::branchement(&ctx.racine)?.joue() {
         return Err(erreur(socle::echec::Classe::Refuse, "Seulement dans la compagnie fictive."));
     }
-    envois::simulation_courriels::courriels_joues(&ctx.racine, charge.apres.as_deref())
+    let mut joues = envois::simulation_courriels::courriels_joues(&ctx.racine, charge.apres.as_deref())?;
+    if let Some(a) = &charge.contresigne_a {
+        joues.courriels.retain(|m| m.contresigne && &m.a == a);
+    }
+    Ok(joues)
 }
