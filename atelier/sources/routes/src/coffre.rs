@@ -8,9 +8,9 @@
 //! `coffre.rs`.
 //!
 //! UN SECRET NE SE LIT JAMAIS SUR L'ENTREE STANDARD. La page tape les siens dans ses cases et les met dans la charge ; par
-//! `moteur route`, ils en sont retires (`SECRETS`, `service::commande`) et le moteur les demande lui-meme a un humain :
-//! le mot de passe du logiciel par `demande::autoriser_acte`, un secret a poser par `demande::saisir_deux_fois` (sa
-//! fenetre, sinon le terminal sans echo, sinon un refus).
+//! `moteur route`, ils en sont retires (`Charge::sans_les_secrets`, `service::commande`) et le moteur les demande
+//! lui-meme a un humain : le mot de passe du logiciel par `demande::autoriser_acte`, un secret a poser par
+//! `demande::saisir_deux_fois` (sa fenetre, sinon le terminal sans echo, sinon un refus).
 
 use droit::fiche::Lue as _;
 use std::path::{Path, PathBuf};
@@ -52,11 +52,6 @@ impl crate::declaration::ValeurDeLaCharge<crate::declaration::ParSaForme> for &'
 const PREUVE: Refus = Refus { classe: Classe::PreuveInsuffisante, corriger: "le mot de passe du logiciel, tapé par un humain ; rien n'est modifié" };
 const ETAT: &str = "l'état du coffre : ce qui est posé, depuis quand, jamais les valeurs";
 const ECRAN_REND: &str = "phrase, encarts, rangs : le mot de passe du logiciel, chaque service du coffre et le compte Google, chacun son titre, ce qu'il dit, sa pastille et son état, et ses gestes (leurs cases, ce que leur boîte dit, la demande du mot de passe du logiciel quand il est posé) ; jamais une valeur";
-
-/// Les secrets qu'une charge de ce module peut porter, retires de celle qui arrive par `moteur route` (le mot de passe
-/// du logiciel, `motdepasse`, l'est de toutes).
-pub(crate) const SECRETS: [&str; 3] = ["valeur", "nouveau", "confirmation"];
-
 
 /// Ou ces routes se voient a l'ecran (une place par module) : `coffre-etat` le rend, ses rangs les rendent en gestes.
 const GESTE: Ecran = Ecran::Geste(Place::Coffre);

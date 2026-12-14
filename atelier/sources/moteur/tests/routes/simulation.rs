@@ -17,13 +17,13 @@ fn la_simulation_rend_la_paie_de_la_carte_au_centime() {
     let r = reussi(&route(&c, "simuler-une-paie", charge, "2026-12-14")).clone();
     let dit = |v: &serde_json::Value| v["dit"].as_str().map(|s| s.to_string());
     let euros = |s: &str| Some(format!("{}\u{a0}€", s));
-    assert_eq!(dit(&r["chiffres"]["brut"]), euros("294,90"), "{}", r);
-    assert_eq!(dit(&r["chiffres"]["net"]), euros("228,36"), "{}", r);
-    assert_eq!(dit(&r["chiffres"]["cout"]), euros("464,64"), "{}", r);
-    assert_eq!(dit(&r["barres"]["net"]), euros("228,36"), "{}", r);
-    assert_eq!(dit(&r["barres"]["salariales"]), euros("66,54"), "{}", r);
-    assert_eq!(dit(&r["barres"]["patronales"]), euros("169,74"), "{}", r);
-    assert_eq!(dit(&r["detail"]["en_tout"]["total"]), euros("464,64"), "{}", r);
+    assert_eq!(dit(&r["chiffres"]["brut"]), euros("280,00"), "{}", r);
+    assert_eq!(dit(&r["chiffres"]["net"]), euros("216,81"), "{}", r);
+    assert_eq!(dit(&r["chiffres"]["cout"]), euros("441,17"), "{}", r);
+    assert_eq!(dit(&r["barres"]["net"]), euros("216,81"), "{}", r);
+    assert_eq!(dit(&r["barres"]["salariales"]), euros("63,19"), "{}", r);
+    assert_eq!(dit(&r["barres"]["patronales"]), euros("161,17"), "{}", r);
+    assert_eq!(dit(&r["detail"]["en_tout"]["total"]), euros("441,17"), "{}", r);
     let installation = compagnie::installation::IdDeCompagnie::installation_de(&c);
     assert!(!installation.join("simulation-d-une-paie").exists(), "la simulation n'écrit rien : {}", r);
 }

@@ -270,8 +270,26 @@ fn retour_et_echap_ramenent_des_pages_du_mot_de_passe_au_choix_de_la_compagnie()
 
     // Le mot de passe pose, la compagnie rouverte : la saisie du mot de passe.
     assert_eq!(poste(&f, &jeton, "choisir", serde_json::json!([id]))["ok"], serde_json::json!(true));
+    // Un bug qui a echappe : deux saisies qui different, refusees, partaient en clair dans l'incident et le fil (leurs
+    // cases ne s'appellent pas `motdepasse`). Ce qui se note masque les cases que la route declare mot de passe.
+    let v = route_de_la_page(&f, &jeton, "mot-de-passe-changer", serde_json::json!({"nouveau": "secret-du-retour", "confirmation": "secret-mal-retape"}));
+    assert_eq!(v["ok"], serde_json::json!(false), "{}", v);
     let v = route_de_la_page(&f, &jeton, "mot-de-passe-changer", serde_json::json!({"nouveau": "secret-du-retour", "confirmation": "secret-du-retour"}));
     assert_eq!(v["ok"], serde_json::json!(true), "{}", v);
+    let mut ecrits = String::new();
+    let mut a_lire = vec![_b.logiciel.parent().unwrap().to_path_buf()];
+    while let Some(d) = a_lire.pop() {
+        for e in std::fs::read_dir(&d).unwrap() {
+            let p = e.unwrap().path();
+            if p.is_dir() {
+                a_lire.push(p);
+            } else if let Ok(t) = std::fs::read_to_string(&p) {
+                ecrits.push_str(&t);
+            }
+        }
+    }
+    assert!(ecrits.contains("mot-de-passe-changer") && ecrits.contains("(masqué)"), "l'incident du refus est noté, sa charge masquée");
+    assert!(!ecrits.contains("secret-du-retour") && !ecrits.contains("secret-mal-retape"), "un mot de passe tapé est écrit en clair");
     let v = poste(&f, &jeton, "verifier", serde_json::json!(["secret-du-retour"]));
     assert_eq!(v["ok"], serde_json::json!(true), "{}", v);
     assert_eq!(poste(&f, &jeton, "accueil", rien.clone())["ok"], serde_json::json!(true));
