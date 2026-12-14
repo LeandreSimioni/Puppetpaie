@@ -1378,6 +1378,11 @@ impl Importe {
         // Le net avant impot : celui que le bulletin imprime, sinon le net paye ou le net verse plus l'impot preleve.
         let n = &p.nets;
         let net_a_payer = p.net_avant_impot.or_else(|| p.net_a_payer.or(n.net_verse).zip(n.pas).map(|(net, pas)| net + pas));
+        // Les cotisations de la paie : le total que le bulletin imprime, et celles qu'il imprime apres lui (`hors_total` : les
+        // facultatives, la prevoyance), dont le net est ote comme des autres.
+        let apres_le_total = |part: fn(&CotisationImprimee) -> Option<Montant>| cotisations.iter().filter(|c| c.hors_total).filter_map(part).sum::<Montant>();
+        let total_sal = p.cotisations_salariales.map(|t| t + apres_le_total(|c| c.montant_salarie));
+        let total_pat = p.cotisations_patronales.map(|t| t + apres_le_total(|c| c.montant_employeur));
 
         Ok(PaieImportee {
             le: self.le(),
@@ -1392,8 +1397,8 @@ impl Importe {
             assiette_taxe_apprentissage: p.assiette_taxe_apprentissage,
             brut,
             plafond,
-            total_sal: p.cotisations_salariales,
-            total_pat: p.cotisations_patronales,
+            total_sal,
+            total_pat,
             net_a_payer,
             net_social: p.net_social,
             net_imposable: n.net_imposable,
