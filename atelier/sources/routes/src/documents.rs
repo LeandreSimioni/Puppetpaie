@@ -788,20 +788,7 @@ fn compte_de_la_boite(ctx: &Contexte) -> R<String> {
                 .refus(Classe::Manque, "Le courriel du signataire manque : la compagnie fictive envoie de lui.")
         });
     }
-    let a = match std::env::var("COURRIEL_COMPTE") {
-        Ok(a) => a,
-        Err(std::env::VarError::NotPresent) => {
-            let coffre = compagnie::coffre::Coffre::du_poste(&ctx.racine);
-            coffre.compte_pose("courriel")?.ok_or_else(|| {
-                erreur(Classe::Manque, "Le compte de la boîte courriel n'est pas posé : route coffre-poser, service courriel, compte <adresse>.")
-            })?
-        }
-        Err(e) => {
-            let lieu = socle::echec::Lieu { detail: Some(e.to_string()), ..Default::default() };
-            return Err(Echec { a_part: Some(lieu.into()), ..erreur(Classe::Illisible, "Le compte de la boîte courriel posé dans l'environnement ne se lit pas.") });
-        }
-    };
-    Ok(a.trim().to_string())
+    compagnie::boite::adresse(&ctx.racine)?.ok_or_else(|| erreur(Classe::Manque, "L'adresse de la boîte courriel n'est pas posée : la poser avec son mot de passe, dans Configuration › Mots de passe."))
 }
 
 // ------------------------------------------------------------------ ce que toutes les routes partagent

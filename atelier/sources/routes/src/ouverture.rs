@@ -689,29 +689,13 @@ impl Identite {
 }
 
 /// `boite_liee` : peut-on envoyer, et les signatures reviennent-elles seules ?
-/// Une seule reponse aux deux : le mot de passe de la boite est pose. Ne lit
+/// Une seule reponse aux deux : la boite est posee, avec ses serveurs (`compagnie::boite::disponible`). Ne lit
 /// jamais ce mot de passe : l'adresse (`compte`), et si un secret existe.
 pub(crate) fn boite_liee(ctx: &Contexte) -> R<bool> {
     if compagnie::bridage::branchement(&ctx.racine)?.joue() {
         return Ok(true);
     }
-    let coffre = compagnie::coffre::Coffre::du_poste(&ctx.racine);
-    // L'adresse posee dans l'environnement, sinon celle du coffre.
-    let adresse = match std::env::var("COURRIEL_COMPTE") {
-        Ok(a) if !a.is_empty() => Some(a),
-        Ok(_) | Err(std::env::VarError::NotPresent) => coffre.compte_pose("courriel")?,
-        Err(std::env::VarError::NotUnicode(_)) => {
-            return Err(socle::echec::refus_avec(
-                "La variable qui pose l'adresse du compte de courriel ne se lit pas : ce n'est pas du texte. Corrigez-la, ou retirez-la.",
-                socle::echec::Lieu { cle: Some("COURRIEL_COMPTE".to_string()), ..socle::echec::Lieu::default() },
-            ))
-        }
-    };
-    // Sans adresse, rien ne s'envoie.
-    if !adresse.is_some_and(|a| !a.trim().is_empty()) {
-        return Ok(false);
-    }
-    coffre.disponible("courriel")
+    compagnie::boite::disponible(&ctx.racine)
 }
 
 /// CE QUE LA CONFIGURATION DIT D'ELLE-MEME, dans la phrase et le bandeau de `etat` et de `configuration` : le nom de la

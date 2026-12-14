@@ -85,7 +85,7 @@ pub const ROUTES: &[Fiche] = &[
     },
     Fiche {
         route: Route::CoffrePoser,
-        geste: "Poser le mot de passe d'un organisme ; pour l'Urssaf, avec le compte des DPAE ; pour la boîte courriel, avec son adresse et ses serveurs.",
+        geste: "Poser le mot de passe d'un organisme, avec son compte (DPAE, boîte courriel).",
         charge: &ChargePoser::CHARGE,
         exemple: r#"{"service":"urssaf"}"#,
         rend: "l'état du coffre, et ce qu'une tentative de connexion en dit : phrase, couleur",
@@ -624,12 +624,21 @@ fn manque_du_compte(identifiant: &Identifiant) -> Option<String> {
     Some(format!("il manque au compte {}{}", manque.join(", "), ou))
 }
 
-/// LES SERVEURS QUE LE GESTE ECRIT AVEC LA BOITE COURRIEL, et s'ils changent ceux qui sont ecrits : chacun celui que la
-/// charge dit, sinon celui qui est ecrit (`compagnie::boite::serveurs`, l'ancienne forme comprise). Un qui n'est ni dit
-/// ni ecrit se refuse avant la porte, en nommant sa case, et en disant ceux de la page d'aide de la messagerie de
-/// l'adresse quand elle est deposee (`compagnie::boite::messagerie_de`). Aucun pour un autre service : y dire un serveur
-/// se refuse.
-fn serveurs_du_geste(ctx: &Contexte, c: &ChargePoser) -> R<Option<(envois::courriel::Serveurs, bool)>> {
+/// CE QUE `coffre-poser` FAIT DE LA BOITE COURRIEL : les serveurs a ecrire, s'ils changent ceux qui sont ecrits, la
+/// messagerie dont la page d'aide les a donnes, et si l'adresse dite est neuve (elle se pose avec son mot de passe).
+struct BoiteDuGeste {
+    serveurs: envois::courriel::Serveurs,
+    changent: bool,
+    de_la_page: Option<String>,
+    adresse_neuve: bool,
+}
+
+/// LES SERVEURS QUE LE GESTE ECRIT AVEC LA BOITE COURRIEL : chacun celui que la charge dit, sinon celui qui est ecrit
+/// (`compagnie::boite::serveurs_ecrits`, l'ancienne forme comprise). Aucun dit, et aucun ecrit ou une adresse neuve :
+/// ceux de la page d'aide de la messagerie de l'adresse, quand elle est deposee (`compagnie::boite::messagerie_de`). Un
+/// qui manque encore se refuse avant la porte, en nommant sa case. Aucun pour un autre service : y dire un serveur se
+/// refuse.
+fn boite_du_geste(ctx: &Contexte, c: &ChargePoser) -> R<Option<BoiteDuGeste>> {
     let hote = |h: &Option<String>| match h.as_deref().map(str::trim) {
         Some(h) if !h.is_empty() => Some(h.to_string()),
         Some(_) | None => None,
@@ -641,13 +650,38 @@ fn serveurs_du_geste(ctx: &Contexte, c: &ChargePoser) -> R<Option<(envois::courr
         }
         return Ok(None);
     }
-    // Ecrits mais illisibles, ils se saisissent de nouveau : les quatre dits les remplacent ; sinon, l'erreur remonte.
+    // Ecrits mais illisibles, ils se saisissent de nouveau : les quatre dits les remplacent ; sinon, la case le dit.
     let tous_dits = imap.is_some() && smtp.is_some() && c.port_imap.is_some() && c.port_smtp.is_some();
-    let ecrits = match compagnie::boite::serveurs(&ctx.racine) {
-        Ok(e) => e,
-        Err(_) if tous_dits => None,
-        Err(e) => return Err(e),
+    let aucun_dit = imap.is_none() && smtp.is_none() && c.port_imap.is_none() && c.port_smtp.is_none();
+    let ecrits = match compagnie::boite::serveurs_ecrits(&ctx.racine)? {
+        compagnie::boite::ServeursEcrits::Aucuns => None,
+        compagnie::boite::ServeursEcrits::Lus(s) => Some(s),
+        compagnie::boite::ServeursEcrits::Illisibles(_) if tous_dits => None,
+        compagnie::boite::ServeursEcrits::Illisibles(e) => return Err(e),
     };
+    let posee = compagnie::boite::adresse(&ctx.racine)?;
+    let dite = hote(&c.compte).map(|a| a.to_lowercase());
+    let adresse_neuve = match (&dite, &posee) {
+        (Some(d), Some(p)) => d != p,
+        (Some(_), None) | (None, None) => true,
+        (None, Some(_)) => false,
+    };
+    let adresse = match dite {
+        Some(a) => a,
+        None => match posee {
+            Some(p) => p,
+            None => return Err(refus(format!("Il manque à la boîte courriel : {}. Rien n'a été posé.", libelle_de_la_charge(cle!(ChargePoser, compte))?))),
+        },
+    };
+    let messagerie = compagnie::boite::messagerie_de(&adresse)?;
+    // Les serveurs que la page d'aide de la messagerie de l'adresse dit (`messageries-base.json`, chacun avec sa
+    // source) : la reponse les nomme, et la verification qui suit les essaie.
+    if aucun_dit && (ecrits.is_none() || adresse_neuve) {
+        if let Some(m) = messagerie {
+            let changent = ecrits.as_ref() != Some(&m.serveurs);
+            return Ok(Some(BoiteDuGeste { serveurs: m.serveurs, changent, de_la_page: Some(m.nom), adresse_neuve }));
+        }
+    }
     let (imap_ecrit, port_imap_ecrit, smtp_ecrit, port_smtp_ecrit) = match ecrits.clone() {
         Some(envois::courriel::Serveurs { imap, port_imap, smtp, port_smtp }) => (Some(imap), Some(port_imap), Some(smtp), Some(port_smtp)),
         None => (None, None, None, None),
@@ -670,11 +704,7 @@ fn serveurs_du_geste(ctx: &Contexte, c: &ChargePoser) -> R<Option<(envois::courr
                 cases.push(libelle_de_la_charge(cle)?);
             }
         }
-        let adresse = match hote(&c.compte) {
-            Some(a) => Some(a),
-            None => compagnie::boite::adresse(&ctx.racine)?,
-        };
-        let aide = match adresse.as_deref().map(compagnie::boite::messagerie_de).transpose()?.flatten() {
+        let aide = match &messagerie {
             Some(m) => format!(" La page d'aide de {} dit : {}.", m.nom, serveurs_dits(&m.serveurs)),
             None => String::new(),
         };
@@ -682,7 +712,7 @@ fn serveurs_du_geste(ctx: &Contexte, c: &ChargePoser) -> R<Option<(envois::courr
     };
     let serveurs = envois::courriel::Serveurs { imap, port_imap, smtp, port_smtp };
     let changent = ecrits.as_ref() != Some(&serveurs);
-    Ok(Some((serveurs, changent)))
+    Ok(Some(BoiteDuGeste { serveurs, changent, de_la_page: None, adresse_neuve }))
 }
 
 /// Le libelle de la case `cle` de `coffre-poser`, tel que sa charge le declare.
@@ -706,13 +736,16 @@ fn serveurs_dits(s: &envois::courriel::Serveurs) -> String {
 fn coffre_poser(ctx: &Contexte, c: ChargePoser, mdp: Option<&socle::secret::Secret>) -> R<EtatDuCoffre> {
     let service = c.service;
     let compte = if c.nom.is_some() || c.prenom.is_some() { compte_dpae_change(ctx, c.nom.as_deref(), c.prenom.as_deref())? } else { None };
-    let serveurs = serveurs_du_geste(ctx, &c)?;
-    let serveurs_changent = serveurs.as_ref().is_some_and(|(_, changent)| *changent);
+    let boite = boite_du_geste(ctx, &c)?;
+    let serveurs_changent = boite.as_ref().is_some_and(|b| b.changent);
+    // Les serveurs seuls s'enregistrent sans mot de passe pour la boite deja posee, a la meme adresse : une adresse neuve
+    // se pose avec son mot de passe, qui est celui de cette boite-la.
+    let seuls_les_serveurs = serveurs_changent && boite.as_ref().is_some_and(|b| !b.adresse_neuve);
     // Sans `valeur` (`moteur route`) : le compte ou les serveurs seuls s'ils changent, sinon le secret, tape par un humain
     // apres la porte.
     let donne = c.valeur.as_ref().is_some_and(|v| !socle::texte::strip(v.devoiler()).is_empty());
-    let tape = c.valeur.is_none() && compte.is_none() && !serveurs_changent;
-    if !tape && !donne && compte.is_none() && !serveurs_changent {
+    let tape = c.valeur.is_none() && compte.is_none() && !seuls_les_serveurs;
+    if !tape && !donne && compte.is_none() && !seuls_les_serveurs {
         return Err(refus(format!("Tapez le mot de passe {} à poser : rien n'a été posé.", service.nom)));
     }
     let pose_un_secret = tape || donne;
@@ -728,9 +761,9 @@ fn coffre_poser(ctx: &Contexte, c: ChargePoser, mdp: Option<&socle::secret::Secr
         coffre(ctx).poser(service.nom, v, c.compte.as_deref()).map_err(en_operation)?;
     }
     // Les serveurs de la boite s'ecrivent avec elle, dans leur forme : une boite posee dans l'ancienne forme y passe.
-    let serveurs_ecrits = match &serveurs {
-        Some((s, changent)) if valeur.is_some() || *changent => {
-            compagnie::boite::ecrire_serveurs(&ctx.racine, s).map_err(en_operation)?;
+    let serveurs_ecrits = match &boite {
+        Some(b) if valeur.is_some() || seuls_les_serveurs => {
+            compagnie::boite::ecrire_serveurs(&ctx.racine, &b.serveurs).map_err(en_operation)?;
             true
         }
         Some(_) | None => false,
@@ -738,9 +771,13 @@ fn coffre_poser(ctx: &Contexte, c: ChargePoser, mdp: Option<&socle::secret::Secr
     let etat = coffre_etat_de_la_fiche(&ctx.racine, &entreprise)?;
     // PUIS UNE TENTATIVE, UNE SEULE (`coffre_verifier`) : un mot de passe faux se voit maintenant, pas au depot. Pas si
     // l'identifiant est incomplet : l'echec serait certain, et chaque echec rapproche du blocage du compte.
+    let de_la_page = match boite.as_ref().and_then(|b| b.de_la_page.as_ref().map(|nom| (nom, &b.serveurs))) {
+        Some((nom, s)) if serveurs_ecrits => format!(", avec les serveurs de la page d'aide de {} ({})", nom, serveurs_dits(s)),
+        Some(_) | None => String::new(),
+    };
     let quoi = match (valeur.is_some(), serveurs_ecrits) {
-        (true, _) => format!("Mot de passe {} enregistré", libelle_du_service(service.nom)),
-        (false, true) => "Serveurs de la boîte courriel enregistrés".to_string(),
+        (true, _) => format!("Mot de passe {} enregistré{}", libelle_du_service(service.nom), de_la_page),
+        (false, true) => format!("Serveurs de la boîte courriel enregistrés{}", de_la_page),
         (false, false) => format!("Compte {} enregistré", libelle_du_service(service.nom)),
     };
     let manque = etat.services.iter().filter(|s| s.service == service.nom).find_map(|s| manque_du_compte(&s.identifiant));
@@ -1563,18 +1600,23 @@ fn ecran_du_coffre(ctx: &Contexte, e: &EtatDuCoffre) -> R<EcranDuCoffre> {
             if s.pose || s.environnement {
                 gestes.push(geste(Route::CoffreVerifier, Some(s.service), VERIFIER, Vec::new()));
             }
-            // LA BOITE COURRIEL : la messagerie de l'adresse posee, si sa page d'aide est deposee ; ses serveurs, ceux qui
-            // sont ecrits, sinon ceux que cette page propose (« Enregistrer » les valide) ; ecrits mais illisibles, ils
-            // se saisissent de nouveau, et la case le dit.
+            // LA BOITE COURRIEL : ses serveurs, ceux qui sont ecrits ; ecrits mais illisibles, ils se saisissent de
+            // nouveau, et la case le dit. Aucun d'ecrit : une messagerie dont la page d'aide est deposee les donne d'apres
+            // l'adresse (`coffre-poser`), et la case nomme ces messageries.
             let messagerie = if s.avec_compte { s.compte.as_deref().map(compagnie::boite::messagerie_de).transpose()?.flatten() } else { None };
             let (serveurs, dit_des_serveurs) = if s.avec_compte {
-                match compagnie::boite::serveurs(&ctx.racine) {
-                    Ok(Some(ecrits)) => (Some(ecrits), None),
-                    Ok(None) => match &messagerie {
-                        Some(m) => (Some(m.serveurs.clone()), Some(format!("Les serveurs que propose la page d'aide de {}.", m.nom))),
-                        None => (None, None),
-                    },
-                    Err(e) => (None, Some(format!("{} Les saisir de nouveau.", e.phrase))),
+                match compagnie::boite::serveurs_ecrits(&ctx.racine)? {
+                    compagnie::boite::ServeursEcrits::Lus(ecrits) => (Some(ecrits), None),
+                    compagnie::boite::ServeursEcrits::Aucuns => {
+                        let noms: Vec<String> = compagnie::boite::messageries()?.iter().map(|m| m.nom.clone()).collect();
+                        let dits = match noms.split_last() {
+                            Some((dernier, [])) => dernier.clone(),
+                            Some((dernier, avant)) => format!("{} ou {}", avant.join(", "), dernier),
+                            None => String::new(),
+                        };
+                        (None, (!dits.is_empty()).then(|| format!("Pour une adresse {}, les laisser vides : ceux de sa messagerie sont pris.", dits)))
+                    }
+                    compagnie::boite::ServeursEcrits::Illisibles(e) => (None, Some(e.phrase)),
                 }
             } else {
                 (None, None)
@@ -1582,12 +1624,13 @@ fn ecran_du_coffre(ctx: &Contexte, e: &EtatDuCoffre) -> R<EcranDuCoffre> {
             let (cases, note) = if id.ici {
                 (vec![cle!(ChargePoser, valeur), cle!(ChargePoser, nom), cle!(ChargePoser, prenom)], Some("Le compte ouvert sur urssaf.fr pour la DPAE (service « DPAE Service plus ») : ce n'est pas celui de net-entreprises. Les accents sont retirés, la DPAE les refuse.".to_string()))
             } else if s.avec_compte {
-                let generale = "Beaucoup de messageries demandent un mot de passe d'application, créé dans le compte de la messagerie : c'est celui-là, pas celui du compte.";
-                let note = match messagerie.as_ref().and_then(|m| m.mot_de_passe.as_deref()) {
-                    Some(propre) => format!("{} {}", generale, propre),
-                    None => generale.to_string(),
+                // Ce que la page d'aide de la messagerie dit du mot de passe ; rien si elle n'en dit rien ; pour une
+                // messagerie dont aucune page n'est deposee, ce que la plupart demandent.
+                let note = match &messagerie {
+                    Some(m) => m.mot_de_passe.as_ref().map(|p| p.dit.clone()),
+                    None => Some("Beaucoup de messageries demandent un mot de passe d'application, créé dans le compte de la messagerie : c'est celui-là, pas celui du compte.".to_string()),
                 };
-                (vec![cle!(ChargePoser, valeur), cle!(ChargePoser, compte), cle!(ChargePoser, imap), cle!(ChargePoser, port_imap), cle!(ChargePoser, smtp), cle!(ChargePoser, port_smtp)], Some(note))
+                (vec![cle!(ChargePoser, valeur), cle!(ChargePoser, compte), cle!(ChargePoser, imap), cle!(ChargePoser, port_imap), cle!(ChargePoser, smtp), cle!(ChargePoser, port_smtp)], note)
             } else {
                 (vec![cle!(ChargePoser, valeur)], None)
             };

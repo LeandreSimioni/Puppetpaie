@@ -57,14 +57,41 @@ fn de_l_ancienne_forme() -> Serveurs {
 /// pas (`SERVEURS_A_DIRE`). Sans fichier, une boite deja posee au coffre l'a ete dans l'ancienne forme : depuis que les
 /// serveurs se disent, `coffre-poser` ne pose pas la boite sans les ecrire.
 pub fn serveurs(racine: &Path) -> R<Option<Serveurs>> {
+    match serveurs_ecrits(racine)? {
+        ServeursEcrits::Aucuns => Ok(None),
+        ServeursEcrits::Lus(s) => Ok(Some(s)),
+        ServeursEcrits::Illisibles(e) => Err(e),
+    }
+}
+
+/// CE QUE LA COMPAGNIE A ECRIT DE SES SERVEURS : rien, des serveurs qui se lisent, ou un fichier ecrit qui ne se lit
+/// pas. L'illisible n'est pas le vide : il se saisit de nouveau, et les quatre serveurs dits le remplacent
+/// (`coffre-poser`) ; une erreur du disque ou du coffre, elle, remonte.
+pub enum ServeursEcrits {
+    Aucuns,
+    Lus(Serveurs),
+    Illisibles(Echec),
+}
+
+/// Les serveurs ecrits (`ServeursEcrits`). Sans fichier, une boite deja posee (au coffre, ou par ses variables) l'a ete
+/// dans l'ancienne forme.
+pub fn serveurs_ecrits(racine: &Path) -> R<ServeursEcrits> {
     let p = chemin_des_serveurs(racine);
     if !p.exists() {
-        let posee = coffre_de(racine).pose(SERVICE).map_err(|e| e.reclasser(Classe::Courriel))?;
-        return Ok(posee.then(de_l_ancienne_forme));
+        let posee = coffre_de(racine).disponible(SERVICE).map_err(|e| e.reclasser(Classe::Courriel))?;
+        return Ok(if posee { ServeursEcrits::Lus(de_l_ancienne_forme()) } else { ServeursEcrits::Aucuns });
     }
-    let lu: ServeursDuFichier = socle::forme::lire_fichier(&p, "Les serveurs de la boîte courriel ne se lisent pas (config/courriel.json).").map_err(|e| e.reclasser(Classe::Courriel))?;
+    let octets = socle::fichiers::octets(&p).map_err(|e| socle::echec::du_disque(&p, &e))?;
+    let illisible = "Les serveurs de la boîte courriel ne se lisent pas (config/courriel.json) : les saisir de nouveau.";
+    let Ok(texte) = std::str::from_utf8(&octets) else {
+        return Ok(ServeursEcrits::Illisibles(a_poser(illisible)));
+    };
+    let lu: ServeursDuFichier = match socle::forme::lire_texte(texte, illisible) {
+        Ok(lu) => lu,
+        Err(e) => return Ok(ServeursEcrits::Illisibles(e.reclasser(Classe::Courriel))),
+    };
     let Serveurs { imap: imap_avant, port_imap: port_imap_avant, smtp: smtp_avant, port_smtp: port_smtp_avant } = de_l_ancienne_forme();
-    Ok(Some(Serveurs {
+    Ok(ServeursEcrits::Lus(Serveurs {
         imap: match lu.imap {
             Some(h) => h,
             None => imap_avant,
@@ -92,12 +119,15 @@ pub fn ecrire_serveurs(racine: &Path, serveurs: &Serveurs) -> R<()> {
 /// UNE MESSAGERIE DONT LA PAGE D'AIDE EST DEPOSEE (`messageries-base.json`, chaque valeur avec sa `source`) : son nom,
 /// les domaines de ses adresses, les serveurs que sa page dit, et ce qu'elle dit du mot de passe qu'un logiciel de
 /// messagerie y prend, quand elle en dit quelque chose de propre a elle.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Messagerie {
     pub nom: String,
     pub domaines: Vec<String>,
     pub serveurs: Serveurs,
-    pub mot_de_passe: Option<String>,
+    #[serde(rename = "source")]
+    _source: droit::source::Fondement,
+    pub mot_de_passe: Option<MotDePasseDeLaMessagerie>,
 }
 
 /// `messageries-base.json`.
@@ -108,36 +138,22 @@ struct BaseDesMessageries {
     _quoi: String,
     #[serde(rename = "note")]
     _note: String,
-    messageries: Vec<MessagerieLue>,
-}
-
-/// Une messagerie du fichier : ses serveurs fondes sur sa page d'aide (`source`), et ce qu'elle dit du mot de passe.
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct MessagerieLue {
-    nom: String,
-    domaines: Vec<String>,
-    serveurs: Serveurs,
-    #[serde(rename = "source")]
-    _source: droit::source::Fondement,
-    mot_de_passe: Option<MotDePasseDeLaMessagerie>,
+    messageries: Vec<Messagerie>,
 }
 
 /// Ce qu'une messagerie dit du mot de passe d'un logiciel de messagerie (`dit`, la phrase de la case), et ou.
-#[derive(Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
-struct MotDePasseDeLaMessagerie {
-    dit: String,
+pub struct MotDePasseDeLaMessagerie {
+    pub dit: String,
     #[serde(rename = "source")]
     _source: droit::source::Fondement,
 }
 
 /// LA SEULE LECTURE de `messageries-base.json`, rangé dans le programme, une fois par processus.
-fn messageries() -> R<Arc<Vec<Messagerie>>> {
+pub fn messageries() -> R<Arc<Vec<Messagerie>>> {
     static CACHE: OnceLock<Arc<Vec<Messagerie>>> = OnceLock::new();
-    socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/messageries-base.json"), "Les messageries livrées avec le logiciel (messageries-base.json) ne se lisent pas : le signaler au développeur.", |b: BaseDesMessageries| {
-        Ok(b.messageries.into_iter().map(|m| Messagerie { nom: m.nom, domaines: m.domaines, serveurs: m.serveurs, mot_de_passe: m.mot_de_passe.map(|p| p.dit) }).collect())
-    })
+    socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/messageries-base.json"), "Les messageries livrées avec le logiciel (messageries-base.json) ne se lisent pas : le signaler au développeur.", |b: BaseDesMessageries| Ok(b.messageries))
 }
 
 /// La messagerie de l'adresse `adresse`, par son domaine, si sa page d'aide est deposee ; aucune sinon.
@@ -162,18 +178,31 @@ fn a_poser(m: impl Into<String>) -> Echec {
 /// aucune n'est posee.
 pub fn adresse(racine: &Path) -> R<Option<String>> {
     match std::env::var("COURRIEL_COMPTE") {
-        Ok(v) if !v.is_empty() => return Ok(Some(v.trim().to_lowercase())),
-        Ok(_) | Err(std::env::VarError::NotPresent | std::env::VarError::NotUnicode(_)) => {}
+        Ok(v) if !v.trim().is_empty() => return Ok(Some(v.trim().to_lowercase())),
+        Ok(_) | Err(std::env::VarError::NotPresent) => {}
+        Err(std::env::VarError::NotUnicode(_)) => {
+            return Err(socle::echec::refus_avec(
+                "La variable qui pose l'adresse du compte de courriel ne se lit pas : ce n'est pas du texte. Corrigez-la, ou retirez-la.",
+                socle::echec::Lieu { cle: Some("COURRIEL_COMPTE".to_string()), ..socle::echec::Lieu::default() },
+            ))
+        }
     }
     let du_coffre = coffre_de(racine).compte_pose(SERVICE).map_err(|e| e.reclasser(Classe::Courriel))?;
     Ok(du_coffre.map(|a| a.trim().to_lowercase()).filter(|a| !a.is_empty()))
 }
 
-/// Peut-on ouvrir la boite sans rien demander ? Adresse, secret ET serveurs ; ce qui ne se lit pas le refuse.
+/// Peut-on ouvrir la boite sans rien demander ? Adresse, secret ET serveurs qui se lisent ; des serveurs illisibles ne
+/// l'ouvrent pas (l'envoi et l'ecran des mots de passe le disent, `client`) ; un coffre qui ne se lit pas le refuse.
 pub fn disponible(racine: &Path) -> R<bool> {
     // Sans adresse, la boite n'est pas a ouvrir.
     let secret = |_| coffre_de(racine).disponible(SERVICE).map_err(|e| e.reclasser(Classe::Courriel));
-    Ok(adresse(racine)?.map(secret).transpose()?.is_some_and(|oui| oui) && serveurs(racine)?.is_some())
+    if !adresse(racine)?.map(secret).transpose()?.is_some_and(|oui| oui) {
+        return Ok(false);
+    }
+    Ok(match serveurs_ecrits(racine)? {
+        ServeursEcrits::Lus(_) => true,
+        ServeursEcrits::Aucuns | ServeursEcrits::Illisibles(_) => false,
+    })
 }
 
 /// Le mot de passe, lu en CONSULTATION.
