@@ -1,7 +1,7 @@
 # La simulation d'une paie
 
-Le site puppetpaie.fr l'héberge sous `https://puppetpaie.fr/simulateur/` : son déploiement prend ce dossier sur `main`
-(sans ce fichier). Aucun lien de l'accueil n'y mène. N'importe qui y simule la paie d'un engagement du spectacle : il
+Le site puppetpaie.fr l'héberge sous `https://puppetpaie.fr/simulateur/` : son déploiement prend ce dossier sur `main`.
+Aucun lien de l'accueil n'y mène. N'importe qui y simule la paie d'un engagement du spectacle : il
 dit la rubrique (un cachet, des heures…), combien, et le montant d'une unité, et voit ce que la personne reçoit, ce que
 la compagnie paie, et où va chaque euro. Tout se calcule dans le navigateur ; rien ne se garde ailleurs que dans cet
 onglet, et rien ne part au filet.
@@ -19,7 +19,7 @@ onglet, et rien ne part au filet.
     qu'on ne l'ouvre pas ; à la première ouverture, la page redemande la route avec `ouvrir` `metiers`, qui rend alors
     tous ceux de la convention ;
   - le résultat : trois chiffres (`chiffres` : le net, dont les repas, avant l'impôt à la source tant que son taux n'est
-    pas dit ; le brut ; le coût pour la compagnie), ou la phrase de ce qui manque (`phrase`), ou le refus du calcul
+    pas dit ; le brut ; le coût pour la compagnie, et ses repas à part), ou la phrase de ce qui manque (`phrase`), ou le refus du calcul
     (`refus`) ;
   - deux barres de la même longueur (`barres`) : le coût entier, et dessous le net sans les repas, les cotisations
     salariales et patronales, chaque part à la mesure de son montant ; un nom qui ne tient pas dans sa part passe sous

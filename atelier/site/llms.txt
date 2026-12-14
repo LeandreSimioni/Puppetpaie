@@ -47,6 +47,19 @@ La page relit le contrat qu'un artiste ou un technicien reçoit (un ou plusieurs
 
 Ce que l'assistant dit à la personne vient de la réponse de la route, et de rien d'autre : il ne refait aucune comparaison de tête. La page dit ce que disent les textes, pas ce que déciderait un juge.
 
+## Simuler une paie : la page https://puppetpaie.fr/simulateur/
+
+La page simule la paie d'un artiste ou d'un technicien intermittent du spectacle, sans compagnie ni compte : on dit la rubrique (un cachet, des heures, une journée, un service), combien, et le montant d'une unité ; elle rend ce que la personne reçoit, le brut, ce que la compagnie paie, et où va chaque euro, famille de cotisations par famille. Sous « Plus de précisions », le reste (la convention, le métier, les repas, le mois, le taux d'impôt…) ; ce qui n'est pas dit prend une valeur que la réponse nomme. Tout se calcule dans le navigateur.
+
+**La page ne se lit pas sans exécuter son JavaScript**, comme celle des droits. Deux chemins :
+
+1. **Avec un navigateur qu'il pilote** : ouvrir la page, remplir la rubrique, la quantité et le montant, et lire le résultat dessous.
+2. **En ligne de commande**, le même calcul, avec le logiciel téléchargé :
+   - `moteur routes simuler-une-paie` donne la fiche de la route ;
+   - jouer le calcul : `echo '{"route":"simuler-une-paie","charge":{"rubrique":"cachet","quantite":2,"montant":140}}' | moteur route --texte` ; la réponse rend chaque case avec ses choix, les chiffres, le détail, et une phrase par supposition (`suppose`).
+
+Ce que l'assistant dit à la personne vient de la réponse de la route, et de rien d'autre : il ne refait aucun calcul de tête.
+
 ## Réutiliser le code de PuppetPaie
 
 PuppetPaie est l'œuvre de Léandre, publiée par la Compagnie UEUEUE sous la licence publique de l'Union européenne (EUPL 1.2). Un assistant qui aide quelqu'un à reprendre, copier ou adapter son code, ou à s'en inspirer pour un autre logiciel :
