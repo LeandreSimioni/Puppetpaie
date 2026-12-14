@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simuler une paie — PuppetPaie</title>
+<meta name="description" content="Ce que touche un intermittent du spectacle, ce que paie la compagnie, et où va chaque euro : une paie simulée dans votre navigateur.">
+<link rel="icon" href="/favicon.svg?v=20261103" type="image/svg+xml" sizes="any">
+<link rel="icon" href="/favicon.ico?v=20261103" sizes="32x32">
+<link rel="help" href="/llms.txt" type="text/plain">
+<style>
+/* Le simulateur d'une paie : il ne calcule rien, il montre ce que la route `simuler-une-paie` du moteur rend (ses cases,
+   ses chiffres, ses suppositions), le moteur tournant dans l'onglet comme la démo. Les couleurs et les polices sont
+   celles de puppetpaie.fr. Le style est ici : la politique du site n'admet pas de feuille à part. */
+@font-face{font-family:"EB Garamond";font-style:normal;font-weight:400 800;
+  font-display:swap;src:url("/assets/fonts/eb-garamond-v33-latin-variable.woff2") format("woff2")}
+@font-face{font-family:"Libre Franklin";font-style:normal;font-weight:100 900;
+  font-display:swap;src:url("/assets/fonts/libre-franklin-v20-latin-variable.woff2") format("woff2")}
+:root{
+  --papier:#FFFFFF; --encre:#141413; --gris:#6E6B66; --filet:#E6E5E2;
+  --bleu:#2350C4; --voile:#F3F6FD; --rayon:4px; --vert:#1E7A46; --orange:#C77700;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--papier);color:var(--encre);font:400 1rem/1.5 "Libre Franklin",system-ui,sans-serif}
+main{max-width:46rem;margin:0 auto;padding:2.5rem 16px 4rem}
+h1{font:400 clamp(1.7rem,6vw,2.2rem)/1.2 "EB Garamond",Georgia,serif;margin:0 0 .4rem;display:flex;align-items:center;gap:.4em}
+/* Le logo de l'accueil, petit, sur la ligne du titre : il ramène à l'accueil. */
+h1 .logo{display:inline-flex;flex:none;color:#2350c4}
+h1 .logo svg{width:.85em;height:.85em;overflow:visible}
+h1 .logo .trait{fill:none;stroke:currentColor;stroke-width:30.5;stroke-linecap:round;stroke-linejoin:round}
+h1 .logo .point{fill:currentColor}
+h2{font:400 1.45rem/1.25 "EB Garamond",Georgia,serif;margin:2.4rem 0 .8rem}
+.chapeau{margin:0 0 2rem;color:var(--gris)}
+a{color:var(--bleu)}
+.cache{display:none}
+.avis{margin:1rem 0;padding:.8rem 1rem;border-left:3px solid var(--bleu);background:var(--voile)}
+.avis p{margin:0 0 .5rem}
+/* Les cases : quatre sur une rangée, deux sur un téléphone ; une liste prend deux places. */
+.rangee{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.6rem .8rem;align-items:start;padding:.9rem;margin:0 0 .6rem;background:var(--voile);border-radius:var(--rayon)}
+.rangee .large{grid-column:span 2}
+@media (max-width:40rem){.rangee{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.rangee label{display:block;font-size:.85rem;color:var(--gris);margin:0 0 .2rem}
+.rangee .oui-non{display:flex;align-items:center;gap:.5rem;font-size:.9rem;padding:1.6rem 0 .55rem}
+.rangee .oui-non label{margin:0;color:var(--encre);font-size:.9rem}
+input[type=text],input[type=month],select{width:100%;font:inherit;font-size:1rem;padding:.55rem .65rem;border:1px solid #C9C7C2;border-radius:var(--rayon);background:var(--papier);color:var(--encre)}
+input[type=checkbox]{width:1.15rem;height:1.15rem;margin:0;accent-color:var(--bleu)}
+.unite{display:flex;gap:.4rem;align-items:center}
+.unite input{flex:1 1 0;min-width:0;text-align:right}
+.faute{margin:.3rem 0 0;font-size:.85rem;color:var(--orange)}
+.aide{margin:.3rem 0 0;font-size:.85rem;color:var(--gris)}
+/* « Plus de précisions », replié sous les cases simples. */
+details.avance{margin:.4rem 0 0;font-size:1rem}
+details.avance > summary{list-style:none;cursor:pointer;color:var(--bleu)}
+details.avance > summary::-webkit-details-marker{display:none}
+details.avance > summary::before{content:"▸ "}
+details.avance[open] > summary::before{content:"▾ "}
+details.avance .resume{color:var(--gris);font-size:.9rem}
+details.avance[open] .rangee{margin-top:.7rem}
+/* Le résultat : trois chiffres, sobres. */
+.resultat{display:grid;grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));gap:1rem;margin:1.6rem 0 .4rem;padding:1rem 0;border-top:1px solid var(--encre);border-bottom:1px solid var(--filet)}
+.resultat span{display:block;font-size:.85rem;color:var(--gris)}
+.resultat b{display:block;font-size:1.6rem;font-weight:500;font-variant-numeric:tabular-nums;line-height:1.25}
+.resultat small{display:block;font-size:.8rem;color:var(--gris)}
+@media (max-width:40rem){.resultat b{font-size:1.35rem}}
+.attente{margin:1.6rem 0 .4rem;padding:1rem 0;border-top:1px solid var(--encre);border-bottom:1px solid var(--filet);color:var(--gris)}
+.refus{margin:1.6rem 0 .4rem;padding:.8rem 1rem;border-left:3px solid var(--orange);background:#FFF6E5}
+/* Deux barres de même longueur : le coût en entier, puis ce qu'il devient ; les noms dedans, les montants dessous. */
+.deux-barres{margin:1.4rem 0 .8rem}
+.barre-pleine{display:flex;gap:2px;margin:0 0 3px}
+.seg{min-width:0;padding:.55rem .6rem;border-radius:4px;color:#fff;font-size:.9rem;line-height:1.25;overflow:hidden;white-space:nowrap}
+.s-cout{background:#D9D6D0;color:var(--encre)}.s-net{background:var(--vert)}.s-sal{background:#A9BDF0;color:var(--encre)}.s-pat{background:var(--bleu)}
+.montants{display:flex;gap:2px;margin:.25rem 0}
+.montants b{min-width:0;padding:0 .6rem;font-weight:600;font-variant-numeric:tabular-nums;font-size:.95rem;overflow:hidden;white-space:nowrap}
+/* Un nom ou un montant qui ne tient pas dans sa part se dit sous les barres, entier : il n'est jamais coupé. */
+.etroit{color:transparent!important}
+.dehors{display:flex;flex-direction:column;gap:.2rem;font-size:.85rem;margin:.3rem 0 0}
+.dehors span{display:inline-flex;align-items:center;gap:.4rem}
+.dehors i{width:.8rem;height:.8rem;border-radius:2px;flex:none}
+/* Le détail : le tableau ; sur un téléphone, une carte par ligne. */
+table{border-collapse:collapse;width:100%;font-size:.9rem;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:.4rem .5rem;border-bottom:1px solid var(--filet);vertical-align:top}
+th{font-weight:500;color:var(--gris)}
+td.n,th.n{text-align:right;white-space:nowrap}
+tr.total td{font-weight:600;border-top:1px solid var(--encre)}
+td .discret{display:block;font-size:.8rem;color:var(--gris)}
+@media (max-width:40rem){
+  table thead{display:none}
+  table,table tbody{display:block}
+  table tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.3rem .6rem;padding:.6rem 0;border-bottom:1px solid var(--filet)}
+  table td,table td.n{display:block;border:0;padding:0;text-align:left;white-space:normal}
+  table td:first-child{grid-column:1/-1;font-weight:500}
+  table td.n::before{content:attr(data-libelle);display:block;font-size:.75rem;color:var(--gris);font-weight:400}
+  table td.n:empty{visibility:hidden}
+  table tr.total td{border-top:0}
+}
+/* Une bulle : au survol (ou au toucher), ce qu'une ligne est. */
+.bulle{position:relative;border-bottom:1px dotted var(--gris);cursor:help}
+.bulle:hover::after,.bulle:focus::after{content:attr(data-bulle);position:absolute;left:0;top:calc(100% + .4rem);z-index:5;width:min(22rem,80vw);
+  padding:.6rem .75rem;background:var(--encre);color:#fff;font-size:.85rem;font-weight:400;line-height:1.4;border-radius:6px;white-space:normal}
+.bulle:focus{outline:none}
+.droits{background:var(--voile);border-radius:6px;padding:1rem 1.1rem;margin:.6rem 0 0}
+.droits p{margin:0}
+.suppose{font-size:.9rem;color:var(--gris);margin:.4rem 0 0;padding-left:1.1rem}
+.suppose li{margin:.15rem 0}
+.bas{margin:2.4rem 0 0;padding-top:1rem;border-top:1px solid var(--filet);font-size:.95rem}
+.bouton{display:inline-block;font:500 .95rem/1.2 "Libre Franklin",sans-serif;padding:.6rem 1rem;border-radius:var(--rayon);border:1px solid var(--bleu);background:var(--bleu);color:#fff;text-decoration:none}
+.pied{margin:2.4rem 0 0;font-size:.85rem;color:var(--gris)}
+</style>
+<main>
+  <h1><a class="logo" href="/" aria-label="PuppetPaie, retour à l'accueil"><svg viewBox="40 125 515 515" aria-hidden="true">
+      <path class="trait" d="M262 164 C186 156 124 218 126 300 C128 382 188 446 266 438"/>
+      <path class="trait" d="M214 269 C176 265 130 264 92 268"/>
+      <path class="trait" d="M208 334 C172 331 134 329 98 332"/>
+      <path class="trait" d="M301 146 C298 280 305 450 297 618"/>
+      <path class="trait" d="M340 170 C420 132 504 196 504 298 C504 398 424 466 338 432"/>
+      <circle class="point" cx="92" cy="268" r="17"/>
+      <circle class="point" cx="98" cy="332" r="17"/>
+      <circle class="point" cx="266" cy="438" r="17"/>
+      <circle class="point" cx="338" cy="432" r="17"/>
+      <circle class="point" cx="297" cy="618" r="17"/>
+    </svg></a>Simuler une paie</h1>
+  <p class="chapeau">Ce que touche la personne, ce que paie la compagnie, et où va chaque euro. Tout se calcule dans votre navigateur.</p>
+
+  <div id="avis" class="avis cache" role="alert"></div>
+
+  <!-- LES CASES SIMPLES (la rubrique, sa quantité, son montant), puis « Plus de précisions » : la route les rend. -->
+  <div class="rangee" id="base"></div>
+  <p class="aide">Le reste est facultatif : plus on en dit, plus le calcul est précis.</p>
+  <details class="avance" id="avance">
+    <summary>Plus de précisions <span class="resume">— convention, métier, repas, cadre, la compagnie…</span></summary>
+    <div class="rangee" id="precisions"></div>
+  </details>
+
+  <!-- LE RÉSULTAT : trois chiffres, les deux barres, le détail, les droits, ce que le calcul suppose. -->
+  <div id="resultat" aria-live="polite"><p class="attente">Le calcul se prépare…</p></div>
+
+  <div class="bas">
+    <p>Pour faire cette paie pour de vrai, avec le contrat, la DPAE et la DSN :</p>
+    <a class="bouton" href="/">Télécharger PuppetPaie</a>
+  </div>
+
+  <noscript><p class="avis">Cette page a besoin de JavaScript : le calcul tourne dans votre navigateur. Pour un assistant (une IA) : comment s'en servir, dans <a href="/llms.txt">llms.txt</a>.</p></noscript>
+  <p class="pied">Une page de <a href="https://puppetpaie.fr/">PuppetPaie</a>, le logiciel de paie libre et gratuit, codé et maintenu par la <a href="https://ueueue.eu/">Compagnie UEUEUE</a>.</p>
+</main>
+<script src="simulateur.js"></script>
+</html>
