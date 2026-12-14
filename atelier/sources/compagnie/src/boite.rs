@@ -27,12 +27,23 @@ fn chemin_des_serveurs(racine: &Path) -> PathBuf {
     racine.join(socle::fichiers::CONFIG).join(FICHIER_SERVEURS)
 }
 
-/// `config/courriel.json` TEL QU'IL SE LIT. Sa forme ecrite dit les quatre serveurs (`Serveurs`, `ecrire_serveurs`).
-/// Une installation d'avant l'ecrivait a la main, chaque cle facultative et des notes permises, quand ce qu'il taisait
-/// valait Gmail : un fichier qui ne dit pas les quatre est de cette forme-la (`de_l_ancienne_forme`).
+/// `config/courriel.json` TEL QU'IL S'ECRIT : l'adresse de la boite dont ce sont les serveurs, et ses quatre serveurs.
+/// Il ne vaut que pour elle : une autre adresse ne les prend pas.
+#[derive(serde::Serialize)]
+struct ServeursEcritsDeLaBoite<'a> {
+    adresse: &'a str,
+    #[serde(flatten)]
+    serveurs: &'a Serveurs,
+}
+
+/// `config/courriel.json` TEL QU'IL SE LIT. Sa forme ecrite dit l'adresse et les quatre serveurs
+/// (`ServeursEcritsDeLaBoite`). Une installation d'avant l'ecrivait a la main, sans adresse, chaque cle facultative et des
+/// notes permises, quand ce qu'il taisait valait Gmail : un fichier sans adresse est de cette forme-la
+/// (`de_l_ancienne_forme`), et vaut pour la boite posee.
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct ServeursDuFichier {
+    adresse: Option<String>,
     imap: Option<String>,
     port_imap: Option<u16>,
     smtp: Option<String>,
@@ -47,86 +58,124 @@ struct ServeursDuFichier {
 
 /// CE QUE L'ABSENCE VALAIT DANS L'ANCIENNE FORME : avant que les serveurs ne se disent avec la boite, une boite posee
 /// sans `config/courriel.json`, ou la cle que ce fichier taisait, se connectait chez Gmail. Une compagnie ecrite ainsi
-/// se lit ainsi (AGENTS, « Une mise à jour ne ferme jamais une compagnie ») ; l'ecran des mots de passe montre ces
-/// serveurs dans leurs cases, et le premier enregistrement de la boite les ecrit dans la forme neuve.
+/// se lit ainsi (AGENTS, « Une mise à jour ne ferme jamais une compagnie ») ; le premier enregistrement de la boite
+/// ecrit ses serveurs dans la forme neuve, avec son adresse.
 fn de_l_ancienne_forme() -> Serveurs {
     Serveurs { imap: "imap.gmail.com".to_string(), port_imap: 993, smtp: "smtp.gmail.com".to_string(), port_smtp: 465 }
 }
 
-/// LES SERVEURS DE LA BOITE, tels que la compagnie les a dits ; aucun : elle ne les a pas dits, et la boite ne s'ouvre
-/// pas (`SERVEURS_A_DIRE`). Sans fichier, une boite deja posee au coffre l'a ete dans l'ancienne forme : depuis que les
-/// serveurs se disent, `coffre-poser` ne pose pas la boite sans les ecrire.
+/// LES SERVEURS DE LA BOITE POSEE ; aucun : elle ne les a pas dits, et la boite ne s'ouvre pas (`SERVEURS_A_DIRE`).
 pub fn serveurs(racine: &Path) -> R<Option<Serveurs>> {
-    match serveurs_ecrits(racine)? {
-        ServeursEcrits::Aucuns => Ok(None),
-        ServeursEcrits::Lus(s) => Ok(Some(s)),
-        ServeursEcrits::Illisibles(e) => Err(e),
+    match serveurs_de_la_boite(racine)? {
+        ServeursDeLaBoite::Aucuns => Ok(None),
+        ServeursDeLaBoite::Lus(s) => Ok(Some(s)),
+        ServeursDeLaBoite::Illisibles(e) => Err(e),
     }
 }
 
-/// CE QUE LA COMPAGNIE A ECRIT DE SES SERVEURS : rien, des serveurs qui se lisent, ou un fichier ecrit qui ne se lit
-/// pas. L'illisible n'est pas le vide : il se saisit de nouveau, et les quatre serveurs dits le remplacent
-/// (`coffre-poser`) ; une erreur du disque ou du coffre, elle, remonte.
-pub enum ServeursEcrits {
+/// LES SERVEURS QUI VALENT POUR UNE ADRESSE : aucun, des serveurs qui se lisent, ou un fichier ecrit qui ne se lit pas.
+/// L'illisible n'est pas le vide : il se saisit de nouveau, et les quatre serveurs dits le remplacent (`coffre-poser`) ;
+/// une erreur du disque ou du coffre, elle, remonte.
+pub enum ServeursDeLaBoite {
     Aucuns,
     Lus(Serveurs),
     Illisibles(Echec),
 }
 
-/// Les serveurs ecrits (`ServeursEcrits`). Sans fichier, une boite deja posee (au coffre, ou par ses variables) l'a ete
-/// dans l'ancienne forme.
-pub fn serveurs_ecrits(racine: &Path) -> R<ServeursEcrits> {
-    let p = chemin_des_serveurs(racine);
-    if !p.exists() {
-        let posee = coffre_de(racine).disponible(SERVICE).map_err(|e| e.reclasser(Classe::Courriel))?;
-        return Ok(if posee { ServeursEcrits::Lus(de_l_ancienne_forme()) } else { ServeursEcrits::Aucuns });
+/// Les serveurs de la boite posee (`adresse`) ; aucune posee : aucuns.
+pub fn serveurs_de_la_boite(racine: &Path) -> R<ServeursDeLaBoite> {
+    match adresse(racine)? {
+        Some(a) => serveurs_de(racine, &a),
+        None => Ok(ServeursDeLaBoite::Aucuns),
     }
-    let octets = socle::fichiers::octets(&p).map_err(|e| socle::echec::du_disque(&p, &e))?;
+}
+
+/// LES SERVEURS QUI VALENT POUR L'ADRESSE `adresse` : ceux que `config/courriel.json` ecrit pour elle ; sinon ceux de la
+/// page d'aide de sa messagerie, quand elle est deposee (`messagerie_de`) ; sinon aucuns. Le fichier de l'ancienne forme
+/// (sans adresse), ou son absence, vaut pour la boite posee, comme il valait (`de_l_ancienne_forme`), et pour elle seule.
+pub fn serveurs_de(racine: &Path, adresse: &str) -> R<ServeursDeLaBoite> {
+    let adresse = adresse.trim().to_lowercase();
+    let de_la_boite_posee = self::adresse(racine)?.as_deref() == Some(adresse.as_str());
+    let de_la_page = |adresse: &str| -> R<ServeursDeLaBoite> {
+        Ok(match messagerie_de(adresse)? {
+            Some(m) => ServeursDeLaBoite::Lus(m.serveurs),
+            None => ServeursDeLaBoite::Aucuns,
+        })
+    };
+    let p = chemin_des_serveurs(racine);
+    let octets = match socle::fichiers::octets(&p) {
+        Ok(o) => o,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+            // Sans fichier, la boite posee l'a ete dans l'ancienne forme, sauf si la page de sa messagerie dit ses serveurs.
+            return match (de_la_boite_posee, de_la_page(&adresse)?) {
+                (true, ServeursDeLaBoite::Aucuns) => Ok(ServeursDeLaBoite::Lus(de_l_ancienne_forme())),
+                (_, page) => Ok(page),
+            };
+        }
+        Err(e) => return Err(socle::echec::du_disque(&p, &e)),
+    };
+    // Un fichier qui ne se lit pas ne dit pas de quelle boite il est : il est celui de la boite posee, et une autre adresse
+    // ne l'attend pas.
     let illisible = "Les serveurs de la boîte courriel ne se lisent pas (config/courriel.json) : les saisir de nouveau.";
-    let Ok(texte) = std::str::from_utf8(&octets) else {
-        return Ok(ServeursEcrits::Illisibles(a_poser(illisible)));
+    let lu: ServeursDuFichier = match std::str::from_utf8(&octets) {
+        Ok(texte) => match socle::forme::lire_texte(texte, illisible) {
+            Ok(lu) => lu,
+            Err(e) if de_la_boite_posee => return Ok(ServeursDeLaBoite::Illisibles(e.reclasser(Classe::Courriel))),
+            Err(_) => return de_la_page(&adresse),
+        },
+        Err(_) if de_la_boite_posee => return Ok(ServeursDeLaBoite::Illisibles(a_poser(illisible))),
+        Err(_) => return de_la_page(&adresse),
     };
-    let lu: ServeursDuFichier = match socle::forme::lire_texte(texte, illisible) {
-        Ok(lu) => lu,
-        Err(e) => return Ok(ServeursEcrits::Illisibles(e.reclasser(Classe::Courriel))),
-    };
-    let Serveurs { imap: imap_avant, port_imap: port_imap_avant, smtp: smtp_avant, port_smtp: port_smtp_avant } = de_l_ancienne_forme();
-    Ok(ServeursEcrits::Lus(Serveurs {
-        imap: match lu.imap {
-            Some(h) => h,
-            None => imap_avant,
+    match lu.adresse {
+        // LA FORME NEUVE : les quatre serveurs de son adresse, pour elle seule.
+        Some(a) if a.trim().to_lowercase() == adresse => match (lu.imap, lu.port_imap, lu.smtp, lu.port_smtp) {
+            (Some(imap), Some(port_imap), Some(smtp), Some(port_smtp)) => Ok(ServeursDeLaBoite::Lus(Serveurs { imap, port_imap, smtp, port_smtp })),
+            _ => Ok(ServeursDeLaBoite::Illisibles(a_poser(illisible))),
         },
-        port_imap: match lu.port_imap {
-            Some(p) => p,
-            None => port_imap_avant,
-        },
-        smtp: match lu.smtp {
-            Some(h) => h,
-            None => smtp_avant,
-        },
-        port_smtp: match lu.port_smtp {
-            Some(p) => p,
-            None => port_smtp_avant,
-        },
-    }))
+        Some(_) => de_la_page(&adresse),
+        // L'ANCIENNE FORME, pour la boite posee : ce qu'elle taisait valait Gmail.
+        None if de_la_boite_posee => {
+            let Serveurs { imap: imap_avant, port_imap: port_imap_avant, smtp: smtp_avant, port_smtp: port_smtp_avant } = de_l_ancienne_forme();
+            Ok(ServeursDeLaBoite::Lus(Serveurs {
+                imap: match lu.imap {
+                    Some(h) => h,
+                    None => imap_avant,
+                },
+                port_imap: match lu.port_imap {
+                    Some(p) => p,
+                    None => port_imap_avant,
+                },
+                smtp: match lu.smtp {
+                    Some(h) => h,
+                    None => smtp_avant,
+                },
+                port_smtp: match lu.port_smtp {
+                    Some(p) => p,
+                    None => port_smtp_avant,
+                },
+            }))
+        }
+        None => de_la_page(&adresse),
+    }
 }
 
-/// Ecrit les serveurs de la boite dans leur forme (`config/courriel.json`) : `coffre-poser`, avec la boite.
-pub fn ecrire_serveurs(racine: &Path, serveurs: &Serveurs) -> R<()> {
-    socle::ecriture::ecrire_json(&chemin_des_serveurs(racine), serveurs, 2)
+/// Ecrit les serveurs de la boite d'adresse `adresse` dans leur forme (`config/courriel.json`) : `coffre-poser`.
+pub fn ecrire_serveurs(racine: &Path, adresse: &str, serveurs: &Serveurs) -> R<()> {
+    let adresse = adresse.trim().to_lowercase();
+    socle::ecriture::ecrire_json(&chemin_des_serveurs(racine), &ServeursEcritsDeLaBoite { adresse: &adresse, serveurs }, 2)
 }
 
-/// ECRIT LES SERVEURS DE LA BOITE, PUIS POSE SON SECRET (`poser`), avant lui : un secret sans ses serveurs se lirait
-/// dans l'ancienne forme. Si `poser` refuse (un mot de passe trop court, une adresse qui n'en est pas une), le fichier
-/// d'avant revient tel qu'il etait, ou s'efface s'il n'y en avait pas : la boite posee garde ses serveurs.
-pub fn poser_avec_serveurs<T>(racine: &Path, serveurs: &Serveurs, poser: impl FnOnce() -> R<T>) -> R<T> {
+/// ECRIT LES SERVEURS DE LA BOITE D'ADRESSE `adresse`, PUIS POSE SON SECRET (`poser`). Si `poser` refuse (un mot de
+/// passe trop court, une adresse qui n'en est pas une), le fichier d'avant revient tel qu'il etait, ou s'efface s'il n'y
+/// en avait pas : la boite posee garde ses serveurs.
+pub fn poser_avec_serveurs<T>(racine: &Path, adresse: &str, serveurs: &Serveurs, poser: impl FnOnce() -> R<T>) -> R<T> {
     let p = chemin_des_serveurs(racine);
     let avant = match socle::fichiers::octets(&p) {
         Ok(o) => Some(o),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
         Err(e) => return Err(socle::echec::du_disque(&p, &e)),
     };
-    ecrire_serveurs(racine, serveurs)?;
+    ecrire_serveurs(racine, adresse, serveurs)?;
     match poser() {
         Ok(t) => Ok(t),
         Err(refus) => {
@@ -147,9 +196,9 @@ pub fn oublier_serveurs(racine: &Path) -> R<()> {
 /// POURQUOI LA BOITE NE S'OUVRE PAS, quand elle ne s'ouvre pas (`disponible` faux) : la phrase de serveurs illisibles,
 /// qui se saisissent de nouveau ; sinon `aucune`, la phrase de qui demande (rien n'est pose).
 pub fn pourquoi_fermee(racine: &Path, aucune: &str) -> R<String> {
-    Ok(match serveurs_ecrits(racine)? {
-        ServeursEcrits::Illisibles(e) => e.phrase,
-        ServeursEcrits::Aucuns | ServeursEcrits::Lus(_) => aucune.to_string(),
+    Ok(match serveurs_de_la_boite(racine)? {
+        ServeursDeLaBoite::Illisibles(e) => e.phrase,
+        ServeursDeLaBoite::Aucuns | ServeursDeLaBoite::Lus(_) => aucune.to_string(),
     })
 }
 
@@ -248,9 +297,9 @@ pub fn disponible(racine: &Path) -> R<bool> {
     if !adresse(racine)?.map(secret).transpose()?.is_some_and(|oui| oui) {
         return Ok(false);
     }
-    Ok(match serveurs_ecrits(racine)? {
-        ServeursEcrits::Lus(_) => true,
-        ServeursEcrits::Aucuns | ServeursEcrits::Illisibles(_) => false,
+    Ok(match serveurs_de_la_boite(racine)? {
+        ServeursDeLaBoite::Lus(_) => true,
+        ServeursDeLaBoite::Aucuns | ServeursDeLaBoite::Illisibles(_) => false,
     })
 }
 

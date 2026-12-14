@@ -768,7 +768,7 @@ un libellé, chacun sa forme.
 | ce que Google dit de son erreur par sa raison, lue à la porte (l'autorisation perdue, le jeton refusé, une permission qui manque, le Drive plein, un fichier refusé, la limite de débit) | `RaisonDeGoogle` | `envois/src/drive.rs` |
 | sorte d'un refus de la boîte courriel (le mot de passe refusé, la boîte injoignable, autre) ; le refus et sa sorte : `RefusDeLaBoite` | `SorteDeRefusDeLaBoite` | `envois/src/courriel.rs` |
 | serveurs d'une boîte courriel (IMAP et SMTP, chacun son port), tels que la compagnie les a dits (`config/courriel.json`) ou qu'une messagerie les livre | `Serveurs` | `envois/src/courriel.rs` |
-| ce que la compagnie a écrit de ses serveurs : rien, des serveurs lus, ou un fichier écrit qui ne se lit pas (il se saisit de nouveau) | `ServeursEcrits` | `compagnie/src/boite.rs` |
+| les serveurs qui valent pour une adresse de boîte courriel : aucuns, des serveurs lus (ceux que le fichier écrit pour elle, sinon ceux de la page de sa messagerie), ou un fichier écrit qui ne se lit pas (il se saisit de nouveau) | `ServeursDeLaBoite` | `compagnie/src/boite.rs` |
 | messagerie dont la page d'aide est déposée (`messageries-base.json`) : son nom, les domaines de ses adresses, ses serveurs, ce qu'elle dit du mot de passe d'un logiciel de messagerie | `Messagerie` | `compagnie/src/boite.rs` |
 | ce qu'une messagerie dit du mot de passe d'un logiciel de messagerie, avec sa source | `MotDePasseDeLaMessagerie` | `compagnie/src/boite.rs` |
 | une demande de la page dans un onglet du navigateur, sans serveur ; la réponse que la fenêtre lui sert : `ReponseALOnglet` ; la première page que l'hôte demande, la fenêtre née : `PremierePageDeLOnglet` | `DemandeDeLOnglet` | `moteur/src/interface/onglet.rs` |
