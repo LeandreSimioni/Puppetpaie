@@ -36,7 +36,7 @@ function ouvrirGeste(action, mois, sur) {
     // La carte du contrat, sur la case où le geste mène (`case`) ; elle s'écrit par `puis`.
     case "aller_a_la_case": return allerALaCase(action.case);
     case "aller_au_mois": return null;   // le mois, déjà ouvert
-    case "boite_des_dpae": return boiteDpae(m);
+    case "boite_des_dpae": return boiteDpae(action);
     case "bilan_du_mois": return ouvrirMoisHistorique(m);
     case "cloture": return boiteCloture(action);
     // SA ROUTE, appelée : sa phrase dite, le fichier qu'elle a écrit proposé (`fichier_ecrit`), le document qu'elle fait

@@ -102,7 +102,7 @@ function peindreNonActifs(liste) {
   });
 }
 
-/* LA BOÎTE DPAE, comme celle des signatures : une liste déroulante.
+/* LA BOÎTE DPAE (`embauches-du-mois`, la lecture que son geste nomme), comme celle des signatures : une liste déroulante.
  * Chaque contrat du mois enregistré, une case ; cochée
  * d'avance si aucune DPAE n'est partie, ou si elle a été refusée. Un contrat
  * en cours depuis un mois précédent n'a pas de DPAE ce mois-ci : il se voit,
@@ -112,60 +112,59 @@ function peindreNonActifs(liste) {
  * (`depot-apercu`) écrit leur DPAE, ou reprend celle qui dit la même chose,
  * à côté du fichier complet du mois, jamais par-dessus. Écrire n'envoie rien ;
  * le dépôt reste le même geste, avec la même relecture et le même mot de passe. */
-async function boiteDpae(mois) {
-  if (!mois) return;
+async function boiteDpae(action) {
+  const mois = action.charge.mois;
   let r;
   try {
-    r = await lirePiece(mois, "etats_des_engagements");
+    r = await api(action.route, action.charge);
   } catch (e) {
     // Un mois sans engagement rend une liste vide (plus bas) ; un refus est un refus, et il se dit tel quel.
     dire(e, "erreur");
     return;
   }
-  const lignes = r.engagements;
+  const lignes = r.embauches;
   if (!lignes.length) { dire(r.phrase); return; }
-  // Le moteur dit, par engagement (`dpae_choix`), s'il se coche, s'il est coché
+  // Le moteur dit, par embauche (`choix`), s'il se coche, s'il est coché
   // d'avance, son état en mots, sa couleur et ce qu'il ajoute coché (`part`) ; et
-  // le geste qui envoie (`dpae_envoyer`), aucun quand rien ne se coche.
-  const g = r.dpae_envoyer;
+  // le geste qui envoie (`envoyer`), aucun quand rien ne se coche.
+  const g = r.envoyer;
 
   ouvrirBoite(`
-    <h3>${echapper(r.dpae_titre)}</h3>
+    <h3>${echapper(r.titre)}</h3>
     ${moisEnGros(mois)}
-    <p class="note">${echapper(r.dpae_note)}</p>
+    <p class="note">${echapper(r.note)}</p>
     <div class="liste-choix">
       ${lignes.map((l, i) => {
-        const e = l.etats.dpae;
-        const c = l.dpae_choix;
+        const c = l.choix;
         const etat = `<br>${pastilleDeLEtat({ couleur: c.couleur, mots: c.phrase })}`;
         // Ce qui ne se coche pas n'a pas de case ; la route dit ce qui se grise.
         return `<label class="choix ${c.grisee ? "grise" : ""}">
           ${c.cochable ? `<input type="checkbox" class="d-qui" data-i="${i}" ${c.cochee ? "checked" : ""}>` : ""}
-          <span><b>${echapper(l.nom)}</b> — ${echapper(l.embauche_dit)}${l.numero_dit
+          <span><b>${echapper(l.nom || "")}</b> — ${echapper(l.embauche_dit || "")}${l.numero_dit
               ? ` <span class="discret">(${echapper(l.numero_dit)})</span>` : ""}
             ${etat}
             ${c.parti ? `<button class="lien d-parti" data-i="${i}">${echapper(c.parti.libelle)}</button>` : ""}
-            ${e.date_changee ? `<br><span class="note">${echapper(e.date_changee.phrase)}</span>` : ""}</span></label>`;
+            ${l.date_changee ? `<br><span class="note">${echapper(l.date_changee.phrase)}</span>` : ""}</span></label>`;
       }).join("")}
     </div>
-    ${r.dpae_heure ? `<p class="note">${echapper(r.dpae_heure)}</p>` : ""}
+    ${r.heure ? `<p class="note">${echapper(r.heure)}</p>` : ""}
     <div class="actions">
-      <button class="secondaire" onclick="fermerBoite()">${echapper(r.dpae_fermer)}</button>
+      <button class="secondaire" onclick="fermerBoite()">${echapper(r.fermer)}</button>
       ${g ? `<button class="primaire" id="d-ecrire">${echapper(g.libelle)}</button>` : ""}
     </div>`);
   // CE QUI EST PARTI POUR UNE EMBAUCHE (`parti`, le geste de la route) : la boîte de ses dépôts, par-dessus celle-ci.
   document.querySelectorAll(".d-parti").forEach((b) => {
-    b.onclick = (ev) => { ev.preventDefault(); ouvrirLEcranEnBoite(lignes[+b.dataset.i].dpae_choix.parti); };
+    b.onclick = (ev) => { ev.preventDefault(); ouvrirLEcranEnBoite(lignes[+b.dataset.i].choix.parti); };
   });
   if (!g) return;
 
   // Le bouton dit le geste tant qu'une embauche est cochée, la phrase du moteur sinon.
   const bouton = document.getElementById("d-ecrire");
-  const parts = () => [...document.querySelectorAll(".d-qui:checked")].map((c) => lignes[+c.dataset.i].dpae_choix.part);
+  const parts = () => [...document.querySelectorAll(".d-qui:checked")].map((c) => lignes[+c.dataset.i].choix.part);
   const majBouton = () => {
     const n = parts().length;
     bouton.disabled = !n;
-    bouton.textContent = n ? g.libelle : r.dpae_rien;
+    bouton.textContent = n ? g.libelle : r.rien;
   };
   document.querySelectorAll(".d-qui").forEach((c) => { c.onchange = majBouton; });
   majBouton();

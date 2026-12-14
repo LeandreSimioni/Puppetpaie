@@ -57,6 +57,7 @@ routes! {
         Mois = "mois",
         Demarrage = "demarrage",
         EtatParEngagement = "etat-par-engagement",
+        EmbauchesDuMois = "embauches-du-mois",
         EtatDuMois = "etat-du-mois",
         Saisie = "saisie",
         Apercu = "apercu",

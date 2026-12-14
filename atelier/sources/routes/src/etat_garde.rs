@@ -25,6 +25,16 @@ use socle::mois::Mois;
 use crate::catalogue::{Acte, Ecran, Fiche, Place, Route, ILLISIBLE, OPERATION};
 use crate::enveloppe::{en_json, route_inconnue, Charge, Dite, Options, Phrase, Porte, Rendu, Reponse};
 use crate::etapes::{Bilan, ChargeMois};
+use crate::declaration::{charge, dit, legendes};
+
+charge! {
+    /// La charge de `etat-par-engagement` : le mois, et la carte qu'on ouvre, s'il n'en rend qu'une.
+    #[derive(Debug)]
+    struct ChargeEtatParEngagement {
+        mois: Mois = legendes::MOIS,
+        engagement: Option<engagement::stock::Identite> = dit("Carte ouverte", "l'identité de la carte qu'on ouvre : la route ne rend que sa ligne, entière, avec ses gestes ; absente : chaque engagement du mois, un engagement validé qu'on ne modifie pas par sa seule ligne fermée"),
+    }
+}
 use crate::SansCharge;
 
 /// Ou ces routes se voient a l'ecran (une place par module).
@@ -59,14 +69,27 @@ pub const ROUTES: &[Fiche] = &[
     Fiche {
         route: Route::EtatParEngagement,
         geste: "Lire l'état de chaque engagement du mois : ses carrés DPAE, Contrat, Documents.",
-        charge: &ChargeMois::CHARGE,
+        charge: &ChargeEtatParEngagement::CHARGE,
         exemple: r#"{"mois":"2026-11"}"#,
-        rend: "engagements (une ligne chacun : pour_quoi (son spectacle, sinon la nature de son contrat), ses carrés (chacun son lien, le geste qui ouvre sa boîte : pieces-parties), ce qui est à refaire, versions (sa phrase, et ouvrir : la lecture qui les montre, versions-du-contrat), le choix de sa DPAE et sa part, copier : le geste qui le copie pour un autre salarié, gestes : ceux de sa carte ouverte, en brouillon retirer et valider, validé retirer, imprevu (la porte des imprévus, qu'une carte en brouillon n'a pas : son libelle, et la charge que reçoit la boîte de chacun des choix de porte de la route imprevus, salarie et carte_debut), réduire tant qu'aucune case n'a changé, puis annuler et modifier, à qui l'on ajoute les changements), non_actifs, la boîte des DPAE (dpae_titre, dpae_note, dpae_heure quand quelque chose se coche, dpae_envoyer : le geste qui envoie les embauches cochées, dpae_rien, dpae_fermer) ; un envoi en fond de ce mois en cours se dit « en cours d'envoi » à la place des gestes et des choix de son étape",
+        rend: "engagements (une ligne chacun ; un engagement validé qu'on ne modifie pas, sa ligne fermée : nom, pour_quoi (son spectacle, sinon la nature de son contrat), valide, ses carrés (chacun son nom, son état, sa couleur, sa phrase, ce qui lui reste), repris_dit, numero_dit, validee_dit, voir : ce que fait un clic, l'ouvrir, et copier : le geste qui le copie pour un autre salarié ; avec engagement, la seule carte qu'on ouvre, ou un engagement en saisie ou modifié, sa ligne entière : en plus, ses carrés avec leur geste et leur lien (le geste qui ouvre sa boîte : pieces-parties), versions (sa phrase, et ouvrir : la lecture qui les montre, versions-du-contrat), valide_dit, gestes : ceux de sa carte ouverte, en brouillon retirer et valider, validé retirer, imprevu (la porte des imprévus, qu'une carte en brouillon n'a pas : son libelle, et la charge que reçoit la boîte de chacun des choix de porte de la route imprevus, salarie et carte_debut), réduire tant qu'aucune case n'a changé, puis annuler et modifier, à qui l'on ajoute les changements), non_actifs ; un envoi en fond de ce mois en cours se dit « en cours d'envoi » à la place des gestes de son étape",
         refus: &[ILLISIBLE, OPERATION],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
         phrase: 160,
         ecran: ECRAN,
+    },
+    Fiche {
+        route: Route::EmbauchesDuMois,
+        geste: "Lire la boîte des DPAE du mois : chaque embauche, ce qui en est parti ou si elle se coche.",
+        charge: &ChargeMois::CHARGE,
+        exemple: r#"{"mois":"2026-11"}"#,
+        rend: "titre, note (ce qui est coché d'avance, ou que tout est déclaré), embauches (chacune nom, embauche_dit : son spectacle et sa date d'embauche, numero_dit, choix : s'il se coche, s'il est coché d'avance, grisé, son état et sa couleur, sa phrase, part : ce qu'il ajoute coché à la case engagements du geste d'envoi, parti : ce qui est parti pour sa DPAE et ce qui en est revenu, et date_changee : une date d'embauche changée depuis sa DPAE), heure quand quelque chose se coche, envoyer : le geste qui envoie les embauches cochées, rien, fermer ; une DPAE en fond en cours d'envoi se dit « en cours d'envoi » à la place de son choix",
+        refus: &[ILLISIBLE, OPERATION],
+        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
+        acte: Acte::Lit,
+        phrase: 0,
+        // Le geste « Déclarer les embauches » des étapes du mois l'ouvre en boîte (`etapes::les_dpae`).
+        ecran: Ecran::Lecture,
     },
     Fiche {
         route: Route::EtatDuMois,
@@ -243,7 +266,7 @@ impl EtatDuMois {
         let mut lectures: BTreeMap<&'static str, ALaPage> = self.lectures.iter().map(|(r, t)| (r.nom(), ALaPage::Ecrite(t))).collect();
         // Les envois du mois en cours, lus une fois pour les deux etats : la meme surcouche.
         let envois = crate::envois_en_fond::EnvoisDuMois::de(racine, self.mois);
-        lectures.insert(Route::EtatParEngagement.nom(), ALaPage::Faite(Reponse::de(Route::EtatParEngagement, self.etats.par_engagement(&envois).and_then(en_json))));
+        lectures.insert(Route::EtatParEngagement.nom(), ALaPage::Faite(Reponse::de(Route::EtatParEngagement, self.etats.par_engagement(&envois, None).and_then(en_json))));
         lectures.insert(Route::EtatDuMois.nom(), ALaPage::Faite(Reponse::de(Route::EtatDuMois, du_mois(racine, &self.etats, envois).and_then(en_json))));
         Ok(EcranDuMois { phrase: self.etats.bilan_garde().phrase(), mois: self.mois, pieces: pieces_du_mois(self.mois), lectures })
     }
@@ -353,10 +376,16 @@ fn lire_l_ouverture(o: &Options, ctx: &Contexte) -> R<EtatDeLOuverture> {
 pub fn route(o: &Options, porte: &Porte, charge: &Charge) -> R<Rendu> {
     match porte.route {
         Route::EtatParEngagement => {
+            let ChargeEtatParEngagement { mois, engagement } = charge.lire()?;
+            let etats = crate::etapes::les_deux_etats(porte.ctx, &engagement::variables::variables_de_la_compagnie(&porte.ctx.lu), mois)?;
+            let par: crate::etapes::EtatParEngagement = etats.par_engagement(&crate::envois_en_fond::EnvoisDuMois::de(&porte.ctx.racine, mois), engagement.as_ref())?;
+            en_json(par)
+        }
+        Route::EmbauchesDuMois => {
             let ChargeMois { mois } = charge.lire()?;
             let etats = crate::etapes::les_deux_etats(porte.ctx, &engagement::variables::variables_de_la_compagnie(&porte.ctx.lu), mois)?;
-            let par: crate::etapes::EtatParEngagement = etats.par_engagement(&crate::envois_en_fond::EnvoisDuMois::de(&porte.ctx.racine, mois))?;
-            en_json(par)
+            let boite: crate::etapes::EmbauchesDuMois = etats.embauches(&crate::envois_en_fond::EnvoisDuMois::de(&porte.ctx.racine, mois))?;
+            en_json(boite)
         }
         Route::EtatDuMois => {
             let ChargeMois { mois } = charge.lire()?;
