@@ -129,7 +129,8 @@ calcule que ce qu'on montre ».
 - **On ne charge que ce qu'on ouvre** (Léandre, 12/12/2026 : « la plupart du temps, les gens, ils vont faire un cachet
   pour un marionnettiste. On sait déjà qu'il est marionnettiste […] ça sert à rien de tout charger », « on n'a pas
   besoin d'avoir tous les pays de naissance, tous les codes postaux », « quand on sélectionne une rubrique, on dessine
-  la rubrique », « est-ce qu'on est obligé d'avoir 200 000 caractères juste pour faire une page ? »). La réponse d'une
+  la rubrique », « est-ce qu'on est obligé d'avoir 200 000 caractères juste pour faire une page ? » ; 14/12/2026 : « l'user
+  et le LLM ont besoin de peu pour avoir un aperçu, ça c'est l'ouverture, et on rentre dans le détail si besoin »). La réponse d'une
   route qui rend un écran ne porte que ce qui y est visible. Une liste fermée y est sa valeur et son libellé, et le nom
   de la liste : ses choix se lisent quand on l'ouvre ou qu'on y tape, et seulement alors. Une rubrique y est son code et
   son libellé : ses cases arrivent quand une ligne la prend, son aide quand on ouvre la bulle. Un onglet qu'on n'a pas

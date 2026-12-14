@@ -96,7 +96,7 @@ pub const ROUTES: &[Fiche] = &[
         r#"{"mois":"2026-11"}"#, "imprevus (chacun résumé avec le nom de son salarié, qui ; un arrêt avec ses obligations), nomenclatures, porte (ce qui s'ouvre pour un salarié : chaque choix, la route qui l'enregistre en code, son libellé et ce qu'il couvre) et porte_dit ; pour un salarié, le plus récent d'abord, sous titre ; pour un mois, chaque imprévu ne dit que les jours payés de ce mois (cachets : chaque jour avec retirer, le geste qui le retire de sa ligne tant que sa carte s'écrit ; une carte validée, valide_dit), et cartes : pour chacun, dans son ordre, l'identité de la carte du mois sous laquelle il se montre, celle de son salarié dont le contrat commence le jour du sien, ou null", Acte::Lit, ECRAN),
     fiche(Route::Arrets, "Lire tous les arrêts de la compagnie.", &SansCharge::CHARGE, "{}", "phrase, phrases (qui, quand, le motif, ce qui reste à signaler), arrets : chacun résumé", Acte::Lit, Ecran::Auto(Place::Exports, Affiche::new("Lire tous les arrêts"))),
     fiche(Route::FinsDeContrat, "Lire ce qui est dû ce mois : fins de contrat, obligations des arrêts.", &ChargeMois::CHARGE,
-        r#"{"mois":"2026-11"}"#, "fins : chacune lue (lecture « lue » : le nom de son salarié, qui ; ce qui est fait et ce qui manque) ou sur une carte à corriger (lecture « a_corriger » : quoi corriger, et où) ; l'écran de ce qui est dû ce mois, sous son titre : rangs, un par chose due, dans son rang (une carte à corriger, puis le plus pressé) : une obligation d'un arrêt, une fin de contrat qui se signale, une carte à corriger, chacune sa pastille, pour qui et sa date butoir, ses gestes (route, charge, libellé, cases), ce qui lui manque et, par case qui manque, l'action qui y mène (case : la carte et sa case) ; replis : le pourquoi de chacune, sous son rang (sous)", Acte::Lit, Ecran::Lecture),
+        r#"{"mois":"2026-11"}"#, "l'écran de ce qui est dû ce mois, sous son titre : rangs, un par chose due, dans son rang (une carte à corriger, puis le plus pressé) : une obligation d'un arrêt, une fin de contrat qui se signale, une carte à corriger, chacune sa pastille, pour qui et sa date butoir, ses gestes (route, charge, libellé, cases), ce qui lui manque et, par case qui manque, l'action qui y mène (case : la carte et sa case) ; replis : le pourquoi de chacune, sous son rang (sous)", Acte::Lit, Ecran::Lecture),
     fiche(Route::SuspensionSaisie, "Lire la boîte qui saisit une absence, pour ce qui est déjà dit.",
         &ChargeSuspensionSaisie::CHARGE,
         r#"{"salarie":"FULLER","debut":"2026-11-27"}"#, SAISIE_REND, Acte::Lit, Ecran::Boite(Place::Paie)),
@@ -493,12 +493,12 @@ struct ReponseArrets {
     subrogation: Vec<CodeDuBloc60<SubrogationDeLArret>>,
 }
 
-/// `fins-de-contrat` : les fins du mois, et l'ecran de CE QUI EST DU (`EcranDesDus`).
+/// `fins-de-contrat` : l'ecran de CE QUI EST DU (`EcranDesDus`) ; le pourquoi de chaque fin se lit sous son rang, quand
+/// on le deplie.
 #[derive(Debug, Serialize)]
 struct ReponseFins {
     phrase: Phrase,
     mois: Mois,
-    fins: Vec<FinASignaler>,
     #[serde(flatten)]
     ecran: EcranDesDus,
 }
@@ -3647,7 +3647,7 @@ fn fins_de_contrat(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: Charge
         n => socle::phrase!("Fins de contrat du mois : {}, dont {} à corriger.", fins.len(), n),
     };
     let ecran = ecran_des_dus(ctx, compagnie, c.mois, &fins)?;
-    Ok(ReponseFins { phrase, mois: c.mois, fins, ecran })
+    Ok(ReponseFins { phrase, mois: c.mois, ecran })
 }
 
 /// CE QUE L'ECRAN DIT D'UNE FIN, vue de l'ecran de `mois` : qui, quelle nature, quel jour (et le mois d'une fin d'un

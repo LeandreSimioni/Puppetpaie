@@ -931,7 +931,7 @@ function peindreLesEtats(div) {
   sur(".retirer-engagement", () => retirerLaCarte(div, g.retirer));
   sur(".e-imprevu-btn", (ev) => { ev.stopPropagation(); menuImprevu(ev.currentTarget, { div, charge: g.imprevu.charge }); });
   sur(".e-avance-btn", () => { if (replie) replie.open = !replie.open; });
-  sur(".carte-versions", (ev) => { ev.stopPropagation(); boiteFrise(ligne); });
+  sur(".carte-versions", (ev) => { ev.stopPropagation(); ouvrirGeste(ligne.versions.ouvrir); });
   cible.querySelectorAll(".v-pieces").forEach((b) => { b.onclick = () => ouvrirGeste(ligne.carres[+b.dataset.carreLien].lien); });
 }
 

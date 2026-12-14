@@ -587,7 +587,7 @@ fn phrase_de_la_ligne(l: &LigneDePage) -> Phrase {
         (None, Some(c)) => format!("contrat {}", c),
         (None, None) => "engagement à compléter".to_string(),
     };
-    let dit: Vec<&str> = l.carres.iter().map(|c| c.phrase.as_str()).chain(l.versions.as_ref().map(|v| v.frise.phrase.as_str())).collect();
+    let dit: Vec<&str> = l.carres.iter().map(|c| c.phrase.as_str()).chain(l.versions.as_ref().map(|v| v.phrase)).collect();
     socle::phrase!("{} : {}", qui, dit.join(" ; "))
 }
 
@@ -1557,35 +1557,34 @@ impl Vue {
 }
 
 /// LA LIGNE D'UN ENGAGEMENT (`etat_par_engagement`) : ce que les etapes lisent (`vue`), ses carres et le choix de sa
-/// DPAE, son identite (`engagement::stock::identites`) et sa frise (`engagement::versions::frise`), lues telles qu'elles
+/// DPAE, son identite (`engagement::stock::identites`) et la ligne de ses versions (`engagement::versions::ligne_des_versions`), lues telles qu'elles
 /// sont ; validee, si sa carte de ce mois est modifiee sans etre ecrite (`modifiee`, `engagement::stock::CarteEnBrouillon`).
 #[derive(Debug, Clone)]
 pub(crate) struct Ligne {
     vue: Vue,
     carres: Vec<Carre>,
     dpae_choix: Choix,
-    versions: Option<engagement::versions::Frise>,
+    versions: Option<String>,
     engagement: engagement::stock::Identite,
     modifiee: bool,
 }
 
 impl Ligne {
-    fn de(vue: Vue, mois: Mois, versions: Option<engagement::versions::Frise>, engagement: engagement::stock::Identite, signee: bool, modifiee: bool) -> R<Ligne> {
+    fn de(vue: Vue, mois: Mois, versions: Option<String>, engagement: engagement::stock::Identite, signee: bool, modifiee: bool) -> R<Ligne> {
         Ok(Ligne { carres: carres(&vue, mois, signee)?, dpae_choix: choix_dpae(&vue, mois)?, vue, versions, engagement, modifiee })
     }
 }
 
-/// LA FRISE DES VERSIONS D'UNE LIGNE, telle que sa boite la montre : la frise (`engagement::versions::Frise`), et le
-/// bouton qui ferme la boite.
+/// LES VERSIONS D'UNE LIGNE, sous sa carte fermee : leur phrase (« Modifié le 02/06, à partir de juillet 2026 »), et la
+/// lecture qui les montre quand on l'ouvre (`versions-du-contrat`, en boite).
 #[derive(Debug, Serialize)]
 struct VersionsDeLaLigne<'a> {
-    #[serde(flatten)]
-    frise: &'a engagement::versions::Frise,
-    fermer: &'static str,
+    phrase: &'a str,
+    ouvrir: Option<Action>,
 }
 
-/// La ligne d'un engagement telle que la page la lit : son identite, sa carte fermee (qui, quand, pour quoi, le contrat,
-/// la validation, la frise), ses carres et le choix de sa DPAE, la phrase d'une date d'embauche changee, et
+/// La ligne d'un engagement telle que la page la lit : son identite, sa carte fermee (qui, quand, pour quoi,
+/// la validation, ses versions), ses carres et le choix de sa DPAE, la phrase d'une date d'embauche changee, et
 /// ce que la carte, la boite des DPAE et le detail d'une piece en disent (`periode_dit`, `valide_dit`, `validee_dit`,
 /// `repris_dit`, `embauche_dit`, `numero_dit`), et ce qu'un clic sur sa carte fermee fait (`voir`). Le reste (echeances, pieces, etablissement, etats des envois) ne sert
 /// qu'aux etapes du mois.
@@ -1600,7 +1599,6 @@ struct LigneDePage<'a> {
     bornes: Option<PeriodeOuverte>,
     #[serde(with = "socle::paris::ecrit::seconde::option")]
     valide: Option<Moment>,
-    contrat: &'a ContratDit,
     versions: Option<VersionsDeLaLigne<'a>>,
     carres: Vec<Carre>,
     dpae_choix: Choix,
@@ -1667,8 +1665,18 @@ impl<'a> LigneDePage<'a> {
             numero: v.numero.as_ref(),
             bornes: v.bornes,
             valide: v.valide,
-            contrat: &v.contrat,
-            versions: l.versions.as_ref().map(|frise| VersionsDeLaLigne { frise, fermer: crate::FERMER }),
+            versions: l.versions.as_deref().map(|phrase| VersionsDeLaLigne {
+                phrase,
+                ouvrir: match (&v.salarie, l.engagement.debut, &v.numero) {
+                    (Some(salarie), Some(debut), Some(numero)) => Some(action(
+                        Route::VersionsDuContrat,
+                        crate::contrats::ChargeVersions { mois, salarie: salarie.clone(), debut, numero: numero.clone() },
+                        None,
+                        phrase.into(),
+                    )),
+                    _ => None,
+                },
+            }),
             carres: l.carres.iter().map(|c| c.pendant_les_envois(envois, v.salarie.as_ref(), v.numero.as_ref())).collect(),
             dpae_choix: l.dpae_choix.pendant_les_envois(envois, v.salarie.as_ref(), v.numero.as_ref()),
             etats: EtatsDePage { dpae: DpaeDePage { date_changee: v.etats.dpae.date_changee.as_ref() } },
@@ -2269,9 +2277,9 @@ impl<'a> Moteur<'a> {
                 etats: Etats { dpae, signature, documents },
                 a_completer: None,
             };
-            // LA FRISE : un engagement modifie apres un envoi dit quand, et ce qui a change de version en version.
+            // SES VERSIONS : un engagement modifie apres un envoi le dit sous sa carte ; ses versions se lisent quand on les ouvre.
             let frise = match e.valide() {
-                Some(v) => engagement::versions::frise(self.ctx, self.compagnie, v, &departs, le_mois)?,
+                Some(v) => engagement::versions::ligne_des_versions(self.ctx, self.compagnie, v, &departs, le_mois)?,
                 None => None,
             };
             let modifiee = e.objet().brut.brouillon.as_ref().is_some_and(|b| b.mois == le_mois);

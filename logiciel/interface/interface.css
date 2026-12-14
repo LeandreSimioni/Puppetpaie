@@ -1191,21 +1191,8 @@ button.pastille { border: 0; font-family: inherit; cursor: pointer; text-decorat
 .etat-acte.en-attente { color: var(--texte); }
 .etat-acte.cliquable:focus-visible { outline: 2px solid var(--alerte); outline-offset: 2px; }
 
-/* La ligne d'un engagement modifié après un envoi, qui ouvre la frise de ses versions. */
+/* La ligne d'un engagement modifié après un envoi, qui ouvre ses versions. */
 .carte-versions { grid-column: 2 / -1; justify-self: start; text-align: left; font-size: var(--t-detail); margin: 0; }
-.frise { list-style: none; padding: 0; margin: 10px 0; border-left: 2px solid var(--bord); }
-.frise > li { position: relative; padding: 0 0 12px 18px; }
-.frise > li::before { content: ""; position: absolute; left: -9px; top: 2px; width: 16px; height: 16px; box-sizing: border-box;
-  border-radius: 50%; background: var(--carte); border: 2px solid var(--bord); }
-.frise > li:last-child::before { border-color: var(--succes); background: var(--succes); }
-.frise > li:last-child::after { content: ""; position: absolute; left: -3px; top: 5px; width: 4px; height: 7px;
-  border: solid var(--blanc); border-width: 0 2px 2px 0; transform: rotate(45deg); }
-.frise-changements { margin: 4px 0 0; padding-left: 18px; }
-.frise-partis { margin: 4px 0 0; font-size: var(--t-detail); color: var(--discret); }
-/* Un papier parti sur une version : sa pastille, puis ses gestes, sur une ligne dessous. */
-.frise-papier { margin: 6px 0 0; }
-.frise-gestes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
-.frise-revenir { margin: 6px 0 0; }
 
 /* Un engagement non actif : la ligne fermée, en retrait, qui se lit sans se modifier. */
 .engagement-non-actif { margin: 6px 0 6px 22px; padding: 8px 10px; border: 1px dashed var(--bord);

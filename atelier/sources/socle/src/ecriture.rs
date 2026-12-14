@@ -26,6 +26,23 @@ pub fn en_valeur<T: Serialize + ?Sized>(v: &T) -> Value {
     }
 }
 
+/// UNE STRUCTURE SANS SES CASES VIDES, pour une reponse qui ne porte que ce qui est dit : chaque cle `null` de son premier
+/// niveau ne s'ecrit pas. Pour une forme dont absent et `null` se confondent (une carte, `engagement::saisie::Carte`) ;
+/// la forme elle-meme garde son ecriture (son fichier, son empreinte).
+pub struct SansLesVides<'a, T: ?Sized>(pub &'a T);
+
+impl<T: Serialize + ?Sized> Serialize for SansLesVides<'_, T> {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        match en_valeur(self.0) {
+            Value::Object(mut o) => {
+                o.retain(|_, v| !v.is_null());
+                o.serialize(s)
+            }
+            autre => autre.serialize(s),
+        }
+    }
+}
+
 /// CE QU'UNE CASE ECRIT, tel que son fichier l'ecrit : rien (nulle), un texte, un nombre (son ecriture), oui ou non, une
 /// structure (un objet ou une liste) qui porte quelque chose, ou une structure sans rien dedans (`{}`, `[]` : une liste de
 /// jours qui n'en coche aucun). C'est la valeur typee dans son ecriture, pas un texte tape : ce que lisent les regles de

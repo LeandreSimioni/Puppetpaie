@@ -330,7 +330,9 @@ struct SaisieDuMois {
     #[serde(skip_serializing_if = "Option::is_none")]
     demo: Option<String>,
     nouvelle_carte: NouvelleCarte,
-    /// La vue du mois (`engagement::stock::Stock::vue_du_mois`), les lignes des permanents calculees (`avec_les_lignes_calculees_des_permanents`).
+    /// La vue du mois (`engagement::stock::Stock::vue_du_mois`), les lignes des permanents calculees (`avec_les_lignes_calculees_des_permanents`),
+    /// chaque carte sans ses cases vides (`sans_les_cases_vides`).
+    #[serde(serialize_with = "sans_les_cases_vides")]
     saisie: VueDuMois,
     /// L'identite de chaque engagement de `saisie.engagements`, dans son ordre : ce par quoi sa carte le designe.
     identites: Vec<Identite>,
@@ -354,6 +356,25 @@ struct SaisieDuMois {
     /// lit quand une carte la prend (elle est alors une carte du mois), ou avec le contrat en cours qui la porte
     /// (`ContratsEnCours::cartes_des_natures`).
     cartes_des_natures: Vec<engagement::carte::NatureDecrite<crate::catalogue::Forme>>,
+}
+
+/// LA VUE DU MOIS TELLE QUE L'ECRAN LA LIT : chaque carte sans ses cases vides. Une case vide d'une carte est absente ou
+/// `null`, les deux se confondent (`engagement::saisie::Carte`) : on ne charge que ce qu'on ouvre (`AGENTS.md`), et une
+/// carte ne porte que ce qu'elle dit. La carte ecrite, elle, garde sa forme (son empreinte la lit).
+fn sans_les_cases_vides<S: serde::Serializer>(vue: &VueDuMois, s: S) -> Result<S::Ok, S::Error> {
+    use serde::ser::SerializeStruct;
+    struct Taux<'a>(&'a Option<MontantUnitaire>);
+    impl Serialize for Taux<'_> {
+        fn serialize<T: serde::Serializer>(&self, s: T) -> Result<T::Ok, T::Error> {
+            socle::grandeurs::ecrit::nombre_json::option::serialize(self.0, s)
+        }
+    }
+    let mut x = s.serialize_struct("VueDuMois", 3)?;
+    x.serialize_field("mois", &vue.mois)?;
+    x.serialize_field("taux_cachet", &Taux(&vue.taux_cachet))?;
+    let cartes: Vec<socle::ecriture::SansLesVides<SaisieCarte>> = vue.engagements.iter().map(socle::ecriture::SansLesVides).collect();
+    x.serialize_field("engagements", &cartes)?;
+    x.end()
 }
 
 /// CE QUI MANQUE A UNE CARTE POUR SE CALCULER (« À compléter ») : la phrase qui dit ce qui manque, et, quand le manque

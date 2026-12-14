@@ -159,7 +159,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Montrer les versions d'un contrat et les papiers partis sur chacune.",
         charge: &ChargeVersions::CHARGE,
         exemple: r#"{"mois":"2026-11","salarie":"FULLER","debut":"2026-11-27","numero":"FU1.26.01"}"#,
-        rend: "un écran qui s'ouvre en boîte, par-dessus la boîte des contrats d'où on l'ouvre : phrase, titre, fermer ; rangs, la frise des versions, de la plus ancienne à la présente : chaque version (titre ; dit : son jour, les changements depuis la précédente, ou, sur celle qui vaut, qu'elle est celle d'aujourd'hui ; actions : revenir, le geste qui y fait revenir la carte), puis chaque papier parti sur elle (sa pastille ; actions : réimprimer, noter signé ou pas signé) ; une version où aucun terme ne change ne se montre pas, ses papiers vont à la précédente",
+        rend: "un écran qui s'ouvre en boîte, par-dessus la boîte des contrats d'où on l'ouvre : phrase, titre, fermer ; rangs, la frise des versions, de la plus ancienne à la présente : chaque version (titre ; dit : son jour, les changements depuis la précédente, ce qui est parti d'autre sur elle (DPAE, documents, DSN, signalement), ou, sur celle qui vaut, qu'elle est celle d'aujourd'hui ; actions : revenir, le geste qui y fait revenir la carte), puis chaque papier parti sur elle (sa pastille ; actions : réimprimer, noter signé ou pas signé) ; une version où aucun terme ne change ne se montre pas, ses papiers et ce qui est parti sur elle vont à la précédente",
         refus: &[Refus { classe: Classe::Refuse, corriger: "le salarié, le début et le numéro d'un contrat validé" }, MANQUE],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
@@ -976,6 +976,9 @@ pub(crate) struct VersionDuContrat {
     jour: String,
     changements: Vec<String>,
     papiers: Vec<PapierDeLaVersion>,
+    /// Ce qui est parti d'autre sur elle (la DPAE, les documents, une DSN, un signalement : `versions::partis_sur_la_version`),
+    /// et sur les versions qui ne se montrent pas apres elle.
+    partis: Vec<String>,
     revenir: Option<crate::etapes::Action>,
     /// Sur celle qui vaut, au lieu de « revenir » : « C'est la version d'aujourd'hui. »
     aujourd_hui: Option<&'static str>,
@@ -983,9 +986,11 @@ pub(crate) struct VersionDuContrat {
 
 impl VersionDuContrat {
     /// SES RANGS, dans la frise : la version (son titre ; son jour, ce qui a change, ou qu'elle vaut aujourd'hui ; le
-    /// geste qui y fait revenir la carte), puis chaque papier parti sur elle (sa pastille, ses gestes).
+    /// geste qui y fait revenir la carte, ce qui est parti d'autre sur elle), puis chaque papier parti sur elle (sa
+    /// pastille, ses gestes).
     fn en_rangs(self) -> impl Iterator<Item = RangDesVersions> {
-        let dit = std::iter::once(self.jour).chain(self.changements).chain(self.aujourd_hui.map(String::from)).collect();
+        let partis = (!self.partis.is_empty()).then(|| format!("Parti : {}", self.partis.join(" ; ")));
+        let dit = std::iter::once(self.jour).chain(self.changements).chain(partis).chain(self.aujourd_hui.map(String::from)).collect();
         let version = RangDesVersions { actions: self.revenir.into_iter().collect(), ..RangDesVersions::dit(self.titre, dit) };
         std::iter::once(version).chain(self.papiers.into_iter().map(|p| RangDesVersions { pastille: Some(p.pastille), actions: p.gestes, ..RangDesVersions::dit(String::new(), Vec::new()) }))
     }
@@ -1061,9 +1066,15 @@ fn versions_du_contrat(ctx: &Contexte, c: ChargeVersions) -> R<VersionsDuContrat
                     "Revenir à cette version".into(),
                 )
             });
-            VersionDuContrat { titre, jour, changements: changements.clone(), papiers: Vec::new(), revenir, aujourd_hui }
+            VersionDuContrat { titre, jour, changements: changements.clone(), papiers: Vec::new(), partis: Vec::new(), revenir, aujourd_hui }
         })
         .collect();
+    // Ce qui est parti d'autre sur chaque version va a la version montree qui vaut alors, comme ses papiers.
+    for (i, (n, _, _)) in toutes.iter().enumerate() {
+        if let Some(x) = montrees.iter().rposition(|(m, _)| *m <= i).and_then(|k| versions.get_mut(k)) {
+            x.partis.extend(engagement::versions::partis_sur_la_version(&v, &journal.departs, *n));
+        }
+    }
     let papiers = journal.departs.papiers(&c.salarie, &c.numero);
     for (i, p) in papiers.iter().enumerate() {
         // Un papier refait par un autre du meme nom (l'avenant n° 1 imprime, puis refait et envoye) ne se note plus :

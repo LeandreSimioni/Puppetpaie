@@ -23,7 +23,7 @@ function bandeauEtats(ligne, gestes = true, pieces = false) {
   return `<div class="etats-actes">` + ligne.carres.map((c, i) => {
     const clic = gestes && !!c.action;
     const classe = c.coupee ? "en-attente" : c.couleur;
-    const titre = `title="${echapper(c.phrase + (clic ? " — " + c.action.libelle : ""))}"`;
+    const titre = `title="${echapper(c.phrase + (clic ? " — " + (c.action.libelle || c.action.ouvrir) : ""))}"`;
     const geste = `data-carre="${i}" tabindex="0" role="button"`;
     if (pieces && c.lien) {
       const reste = c.reste ? ` <span class="reste${clic ? " cliquable" : ""}"${clic ? ` ${geste}` : ""}>${echapper(c.reste)}</span>` : "";
@@ -73,27 +73,13 @@ async function dessinerEtatsDesEngagements(mois) {
 }
 
 /* UN ENGAGEMENT MODIFIÉ APRÈS UN ENVOI : la ligne que le moteur écrit (« Modifié le 12/11, après l'envoi du contrat »,
- * `versions.phrase` d'`etat-par-engagement`) ouvre la frise de ses versions. Jamais modifié après un envoi : rien. */
+ * `versions.phrase` d'`etat-par-engagement`) ouvre ses versions, que la route rend quand on les ouvre (`versions.ouvrir`).
+ * Jamais modifié après un envoi : rien. */
 function versionsDe(ligne) {
-  return ligne && ligne.versions
-    ? `<button class="lien carte-versions">${echapper(ligne.versions.phrase)}</button>` : "";
-}
-
-/** La frise : par version, sa date, ce qui a changé depuis la précédente, et ce qui est parti sur elle. */
-function boiteFrise(ligne) {
-  const vs = ligne.versions.versions;
-  ouvrirBoite(`
-    <h3>${echapper(ligne.nom)}</h3>
-    <p class="discret">${echapper([ligne.pour_quoi, ligne.periode_dit].filter(Boolean).join(", "))}</p>
-    <ol class="frise">${vs.map((v) => `
-      <li>
-        <b>${echapper(v.titre_dit)}</b> <span class="discret">— ${echapper(v.jour_dit)}</span>
-        ${v.changements.length ? `<ul class="frise-changements">${v.changements.map((c) =>
-          `<li>${echapper(c)}</li>`).join("")}</ul>` : ""}
-        ${v.partis_dit ? `<p class="frise-partis">${echapper(v.partis_dit)}</p>` : ""}
-      </li>`).join("")}
-    </ol>
-    <div class="actions"><button class="secondaire" onclick="fermerBoite()">${echapper(ligne.versions.fermer)}</button></div>`);
+  if (!ligne || !ligne.versions) return "";
+  return ligne.versions.ouvrir
+    ? `<button class="lien carte-versions">${echapper(ligne.versions.phrase)}</button>`
+    : `<span>${echapper(ligne.versions.phrase)}</span>`;
 }
 
 /** Les engagements non actifs du mois (`etat-par-engagement`, `non_actifs`) : une

@@ -3,7 +3,6 @@
 //! qui ouvre la frise : par version, sa date, ce qui a change depuis la precedente (« Cachets : 4 → 5 ») et ce qui est
 //! parti sur elle. Un engagement jamais modifie apres un envoi n'a pas de frise.
 
-use serde::Serialize;
 use crate::LignePaie;
 use crate::ligne::TauxDeLigne;
 
@@ -365,37 +364,24 @@ fn enumerer(xs: &[String]) -> String {
     }
 }
 
-/// LA FRISE D'UN ENGAGEMENT VALIDE, s'il a ete modifie apres un envoi : la phrase de la ligne sous la carte et, de la
-/// plus ancienne a la presente, chaque version.
-#[derive(Debug, Clone, Serialize)]
-pub struct Frise {
-    pub phrase: String,
-    pub versions: Vec<VersionDeLaFrise>,
+/// CE QUI EST PARTI SUR LA VERSION `n` de l'engagement valide `v`, hors des papiers a signer (le contrat, un avenant :
+/// `contrats::versions_du_contrat` les montre avec leurs gestes), en mots et a son jour (« la DSN de juin 2026, le 01/07 »),
+/// sans doublon.
+pub fn partis_sur_la_version(v: &Valide, departs: &Departs, n: Option<crate::stock::VersionDeLEngagement>) -> Vec<String> {
+    let mut partis: Vec<String> = ses_departs(v.objet(), departs)
+        .iter()
+        .filter(|d| d.envoi != Envoi::Contrat && Some(d.version) == n)
+        .map(|d| format!("{}, le {}", quoi_du_depart(d), d.le.jour().jj_mm()))
+        .collect();
+    partis.dedup();
+    partis
 }
 
-/// Une version, dans la frise : son numero, quand elle a ete validee, son titre et son jour tels que la frise les lit, ce
-/// qui a change depuis la precedente, et ce qui est parti sur elle.
-#[derive(Debug, Clone, Serialize)]
-pub struct VersionDeLaFrise {
-    pub version: Option<crate::stock::VersionDeLEngagement>,
-    #[serde(with = "socle::paris::ecrit::seconde")]
-    pub le: socle::paris::Moment,
-    /// Son jour tel que la frise l'affiche (« 14/11 »).
-    #[serde(rename = "jour")]
-    pub jour_affichage: String,
-    pub titre_dit: String,
-    pub jour_dit: String,
-    pub changements: Vec<String>,
-    pub partis: Vec<String>,
-    /// Ce qui est parti sur elle, en une ligne (« Parti : … ») ; aucune quand rien n'est parti.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub partis_dit: Option<String>,
-}
-
-/// LA FRISE de l'engagement valide `v` (`Frise`). `None` : aucune version passee, jamais modifie apres un envoi, ou la
-/// paie de `mois` est restee celle de la version d'avant (un contrat au mois change a partir d'un mois suivant : ce
-/// mois-ci reste tel qu'il est parti).
-pub fn frise(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, v: &Valide, departs: &Departs, mois: Mois) -> R<Option<Frise>> {
+/// LA LIGNE SOUS LA CARTE D'UN ENGAGEMENT VALIDE (« Modifié le 02/06, à partir de juillet 2026 »), s'il a ete modifie
+/// apres un envoi : `None` sans version passee, ou quand la paie de `mois` est restee celle de la version d'avant (un
+/// contrat au mois change a partir d'un mois suivant : ce mois-ci reste tel qu'il est parti). Ses versions se lisent
+/// quand on l'ouvre (`contrats::versions_du_contrat`).
+pub fn ligne_des_versions(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, v: &Valide, departs: &Departs, mois: Mois) -> R<Option<String>> {
     let passees = v.versions();
     let paie_du_mois = |x: Version| -> R<_> { Ok(crate::etats::paie_ecrite_de_la_version(&ctx.racine, v.objet(), x, mois)?.map(|p| p.paie.clone())) };
     let present = v.objet().brut.valide.as_ref().map(Version::Presente);
@@ -404,33 +390,7 @@ pub fn frise(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, v: &Valide, dep
     if avant.is_some() && avant == paie_du_mois(p)? {
         return Ok(None);
     }
-    let siens = ses_departs(v.objet(), departs);
-    let toutes: Vec<(Option<Version>, socle::paris::Moment)> = passees
-        .iter()
-        .map(|x| (Some(Version::Passee(x)), x.valide_le))
-        .chain(std::iter::once((present, v.le())))
-        .collect();
-    let mut versions = Vec::new();
-    let mut precedente: Option<Option<Version>> = None;
-    for (x, le) in &toutes {
-        let n = x.and_then(|x| x.numero());
-        let mut partis: Vec<String> = siens
-            .iter()
-            .filter(|d| Some(d.version) == n)
-            .map(|d| format!("{}, le {}", quoi_du_depart(d), d.le.jour().jj_mm()))
-            .collect();
-        partis.dedup();
-        // La premiere version n'a rien d'avant quoi changer.
-        let changes: Vec<_> = precedente.map(|p| changements(ctx, p.and_then(|p| p.saisie()), x.and_then(|x| x.saisie()))).transpose()?.into_iter().flatten().collect();
-        let titre_dit = match n {
-            Some(n) => format!("Version {}", n),
-            None => "Version".to_string(),
-        };
-        let partis_dit = (!partis.is_empty()).then(|| format!("Parti : {}", partis.join(" ; ")));
-        versions.push(VersionDeLaFrise { version: n, le: *le, jour_affichage: le.jour_de_paris().jj_mm(), titre_dit, jour_dit: format!("le {}", le.jour_de_paris().jj_mm()), changements: changes, partis, partis_dit });
-        precedente = Some(*x);
-    }
-    Ok(Some(Frise { phrase: phrase_de_la_frise(ctx, compagnie, v, departs, siens)?, versions }))
+    Ok(Some(phrase_de_la_frise(ctx, compagnie, v, departs, ses_departs(v.objet(), departs))?))
 }
 
 /// LA LIGNE SOUS LA CARTE : quand l'engagement a change, a partir de quel mois si ce n'est pas son premier, et ce qui
