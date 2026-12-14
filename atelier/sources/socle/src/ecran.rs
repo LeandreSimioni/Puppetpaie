@@ -58,28 +58,37 @@ pub struct ColonneRendue {
     /// absente : une autre.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub visee: bool,
+    /// La colonne de l'etat de chaque rangee (« repris », « incohérent ») : la page dit sa cellule en pastille, de la
+    /// couleur de la rangee (`RangeeRendue::couleur`) ; absente : une autre.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub pastille: bool,
 }
 
 impl ColonneRendue {
     /// Une colonne de texte.
     pub fn de_texte(libelle: &'static str) -> ColonneRendue {
-        ColonneRendue { libelle: libelle.into(), a_droite: false, discrete: false, parties: &[], visee: false }
+        ColonneRendue { libelle: libelle.into(), a_droite: false, discrete: false, parties: &[], visee: false, pastille: false }
     }
 
     /// Une colonne de nombres, a droite.
     pub fn de_nombres(libelle: &'static str) -> ColonneRendue {
-        ColonneRendue { libelle: libelle.into(), a_droite: true, discrete: false, parties: &[], visee: false }
+        ColonneRendue { libelle: libelle.into(), a_droite: true, discrete: false, parties: &[], visee: false, pastille: false }
     }
 
     /// La colonne de nombres de ce que vise la personne, dont l'en-tete se compose (« Pour 100 € / jour », la valeur que
     /// la charge dit).
     pub fn de_la_visee(libelle: String) -> ColonneRendue {
-        ColonneRendue { libelle: libelle.into(), a_droite: true, discrete: false, parties: &[], visee: true }
+        ColonneRendue { libelle: libelle.into(), a_droite: true, discrete: false, parties: &[], visee: true, pastille: false }
     }
 
     /// Une colonne qui precise la ligne, en retrait.
     pub fn discrete(libelle: &'static str) -> ColonneRendue {
-        ColonneRendue { libelle: libelle.into(), a_droite: false, discrete: true, parties: &[], visee: false }
+        ColonneRendue { libelle: libelle.into(), a_droite: false, discrete: true, parties: &[], visee: false, pastille: false }
+    }
+
+    /// La colonne de l'etat de chaque rangee, en pastille.
+    pub fn de_l_etat(libelle: &'static str) -> ColonneRendue {
+        ColonneRendue { libelle: libelle.into(), a_droite: false, discrete: false, parties: &[], visee: false, pastille: true }
     }
 
     /// La meme, qui tient les parties `parties` d'une rangee qui se saisit.
@@ -90,7 +99,8 @@ impl ColonneRendue {
 
 /// UN TABLEAU RENDU, tel que la page le dessine et que la ligne de commande le lit : son titre (aucun : le tableau n'en a
 /// pas), ses colonnes, ses rangees, chacune ses cellules deja dites, et, quand des rangees s'y saisissent, la case
-/// qu'elles portent (`saisie`).
+/// qu'elles portent (`saisie`). Replie (`replie`), il se montre ferme sous ce qu'il dit, et s'ouvre d'un clic (les ordres
+/// de telepaiement d'une DSN).
 #[derive(Debug, Clone, serde::Serialize)]
 pub struct TableauRendu {
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -99,6 +109,55 @@ pub struct TableauRendu {
     pub rangees: Vec<RangeeRendue>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub saisie: Option<SaisieDuTableau>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub replie: Option<String>,
+}
+
+/// L'ADRESSE OU LA FENETRE SERT UN FICHIER ECRIT (`FichierEcrit`), le chemin sous la compagnie en parametre `f`.
+pub const ADRESSE_D_UN_FICHIER_ECRIT: &str = "/fichier-ecrit";
+
+/// UN FICHIER QUE LE LOGICIEL VIENT D'ECRIRE, tel que l'ecran le propose (Leandre, 13/12/2026 : « un pop-up ou on
+/// telecharge le zip ou on ouvre le dossier ») : ce que la boite dit (son titre, sa phrase, ce qu'il faut savoir), le
+/// fichier sous la compagnie et son nom, l'adresse ou la fenetre le sert et le bouton qui le telecharge, le dossier ou il
+/// est range et le bouton qui l'ouvre.
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct FichierEcrit {
+    pub titre: String,
+    pub dit: String,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub a_savoir: Vec<String>,
+    pub chemin: crate::fichiers::CheminRelatif,
+    pub nom: crate::fichiers::NomDeFichier,
+    pub adresse: String,
+    pub telecharger: &'static str,
+    #[serde(serialize_with = "crate::fichiers::ecrire_chemin")]
+    pub dossier: std::path::PathBuf,
+    pub ouvrir: &'static str,
+}
+
+impl FichierEcrit {
+    /// Le fichier `fichier`, ecrit sous la compagnie `racine`, et ce que sa boite dit (`titre`, `dit`).
+    pub fn de(racine: &std::path::Path, fichier: &std::path::Path, titre: String, dit: String) -> crate::echec::R<FichierEcrit> {
+        let chemin = crate::fichiers::CheminRelatif::sous(racine, fichier)?;
+        let dossier = fichier.parent().ok_or_else(|| crate::refus!("{} n'est dans aucun dossier.", fichier.display()))?.to_path_buf();
+        let zip = fichier.extension().is_some_and(|e| e.eq_ignore_ascii_case("zip"));
+        Ok(FichierEcrit {
+            titre,
+            dit,
+            a_savoir: Vec::new(),
+            nom: crate::fichiers::NomDeFichier::du(fichier)?,
+            adresse: format!("{}?f={}", ADRESSE_D_UN_FICHIER_ECRIT, crate::html::pourcent(chemin.texte(), "/")),
+            chemin,
+            telecharger: if zip { "Télécharger le zip" } else { "Télécharger le fichier" },
+            dossier,
+            ouvrir: "Ouvrir le dossier",
+        })
+    }
+
+    /// Le meme, et ce qu'il faut savoir de lui (un message chacun, dans sa boite).
+    pub fn sachant(self, a_savoir: Vec<String>) -> FichierEcrit {
+        FichierEcrit { a_savoir, ..self }
+    }
 }
 
 /// LES RANGEES QUI SE SAISISSENT DANS UN TABLEAU (les lignes prevues dans le tableau des paies de `droits-des-pieces`) :
@@ -157,12 +216,17 @@ pub struct RangeeACorriger {
 impl TableauRendu {
     /// Un tableau sans titre.
     pub fn de(colonnes: Vec<ColonneRendue>, rangees: Vec<RangeeRendue>) -> TableauRendu {
-        TableauRendu { titre: None, colonnes, rangees, saisie: None }
+        TableauRendu { titre: None, colonnes, rangees, saisie: None, replie: None }
     }
 
     /// Le meme, sous le titre `titre`.
     pub fn intitule(self, titre: &'static str) -> TableauRendu {
         TableauRendu { titre: Some(titre), ..self }
+    }
+
+    /// Le meme tableau, replie sous `dit` : il s'ouvre d'un clic.
+    pub fn replie_sous(self, dit: String) -> TableauRendu {
+        TableauRendu { replie: Some(dit), ..self }
     }
 
     /// Le meme, ou les rangees de la case `saisie` se saisissent.
@@ -188,22 +252,31 @@ pub struct RangeeRendue {
     /// Une rangee deja lue qui se corrige (`RangeeACorriger`) ; aucune : elle ne se corrige pas.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub corrige: Option<RangeeACorriger>,
+    /// La couleur de son etat, que la colonne de l'etat (`ColonneRendue::pastille`) dit en pastille ; aucune : la
+    /// rangee n'a pas d'etat.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub couleur: Option<&'static str>,
 }
 
 impl RangeeRendue {
     /// Une rangee qui ne se saisit pas.
     pub fn de(sorte: SorteDeRangee, cellules: Vec<Option<String>>) -> RangeeRendue {
-        RangeeRendue { sorte, cellules, saisie: None, corrige: None }
+        RangeeRendue { sorte, cellules, saisie: None, corrige: None, couleur: None }
     }
 
     /// Une ligne, la rangee `rang` de la case du tableau.
     pub fn saisie(cellules: Vec<Option<String>>, rang: usize) -> RangeeRendue {
-        RangeeRendue { sorte: SorteDeRangee::Ligne, cellules, saisie: Some(rang), corrige: None }
+        RangeeRendue { sorte: SorteDeRangee::Ligne, cellules, saisie: Some(rang), corrige: None, couleur: None }
     }
 
     /// Une ligne deja lue, qui se corrige (`corrige`).
     pub fn a_corriger(cellules: Vec<Option<String>>, corrige: RangeeACorriger) -> RangeeRendue {
-        RangeeRendue { sorte: SorteDeRangee::Ligne, cellules, saisie: None, corrige: Some(corrige) }
+        RangeeRendue { sorte: SorteDeRangee::Ligne, cellules, saisie: None, corrige: Some(corrige), couleur: None }
+    }
+
+    /// La meme, dans l'etat que dit la pastille `p` : sa couleur ; ses mots sont la cellule de la colonne de l'etat.
+    pub fn en_etat(self, p: &Pastille) -> RangeeRendue {
+        RangeeRendue { couleur: Some(p.couleur), ..self }
     }
 }
 
@@ -239,11 +312,15 @@ impl SorteDeRangee {
 
 /// QUAND, SUR UNE CARTE FERMEE (celle d'un engagement, celle d'une paie importee) : ses jours en clair et au plus court
 /// (`des_jours` ; une periode quand ils ne sont pas lus), s'ils sont epars (des jours qui ne se suivent pas, ou une
-/// periode a cheval sur un autre mois), ce qu'ils sont au survol, et le mois, abrege.
+/// periode a cheval sur un autre mois), ce qu'ils sont au survol, et le mois, abrege. Sans jours (un contrat paye au
+/// mois), ni `jours` ni `titre` ne s'ecrivent ; `epars` ne s'ecrit que vrai.
 #[derive(Debug, Clone, serde::Serialize)]
 pub struct QuandDeLaCarte {
+    #[serde(skip_serializing_if = "String::is_empty")]
     pub jours: String,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub epars: bool,
+    #[serde(skip_serializing_if = "String::is_empty")]
     pub titre: String,
     pub mois: &'static str,
 }

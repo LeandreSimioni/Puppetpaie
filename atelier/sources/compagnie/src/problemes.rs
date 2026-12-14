@@ -34,9 +34,9 @@ use socle::grandeurs::Octets;
 use socle::paris::Moment;
 use socle::verrou::Verrou;
 
-const TEXTE_MAX: usize = 5000;
+pub const TEXTE_MAX: usize = 5000;
 /// 1,5 Mo decodes.
-const CAPTURE_MAX: Octets = Octets::en_ko(1536);
+pub const CAPTURE_MAX: Octets = Octets::en_ko(1536);
 pub const CAPTURES_MAX: usize = 5;
 const INCIDENTS_JOINTS: usize = 10;
 /// « Un probleme, une idee ? », sous la racine de la boite du poste ; sous celle d'une compagnie, la boite qu'elle

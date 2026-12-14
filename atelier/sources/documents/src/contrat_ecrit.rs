@@ -336,16 +336,21 @@ pub fn manques(nat: &Nature, texte: &str, valeurs: Option<&Valeurs>) -> R<Vec<St
     for (cle, pourquoi, si_dite) in mentions(nat)? {
         let due = !si_dite || valeurs.is_none_or(|v| v.get(&cle).is_some_and(|x| !x.trim().is_empty()));
         if due && !ecrits.iter().any(|(x, c)| *x == cle && c.is_none_or(|c| c == cle)) {
-            dits.push(format!("Il manque {}, que la loi exige d'un {} ({}).", cle, nat.nom_du_contrat(), pourquoi));
+            dits.push(format!("Il manque {}, que la loi exige d'un {} ({}).", ce_qu_il_imprime(cle)?, nat.nom_du_contrat(), pourquoi));
         }
     }
     // Les clauses de l'engagement, exigees de tout modele comme une mention due si elle est dite.
     let cle = Marqueur::ContratClausesParticulieres;
     let dites = valeurs.is_none_or(|v| v.get(&cle).is_some_and(|x| !x.trim().is_empty()));
     if dites && !ecrits.iter().any(|(x, c)| *x == cle && c.is_none_or(|c| c == cle)) {
-        dits.push(format!("Il manque {} : {}.", cle, CLAUSES_EXIGEES));
+        dits.push(format!("Il manque les clauses particulières de l'engagement : {}.", CLAUSES_EXIGEES));
     }
     Ok(dits)
+}
+
+/// Ce qu'imprime le champ `cle`, en mots (`CHAMPS`) : un manque le nomme ainsi, comme la liste des champs le montre.
+fn ce_qu_il_imprime(cle: Marqueur) -> R<&'static str> {
+    CHAMPS.iter().find(|(k, _, _)| *k == cle).map(|(_, quoi, _)| *quoi).ok_or_else(|| socle::refus!("Une mention que la loi exige n'est pas un champ des modèles ({}).", cle.nom()))
 }
 
 /// Pourquoi tout modele de contrat cite les clauses particulieres de l'engagement : un choix de l'editeur (une seule
@@ -445,30 +450,30 @@ const PERMANENTS: &[NatureDeContrat] = &[NatureDeContrat::Cdd, NatureDeContrat::
 /// compagnie. `(marqueur, ce qu'il imprime, natures ou il vaut)`.
 pub const CHAMPS: &[(Marqueur, &str, &[NatureDeContrat])] = &[
     (Marqueur::EmployeurRaisonSociale, "la raison sociale de la compagnie", TOUS),
-    (Marqueur::EmployeurAdresse, "son adresse (la rue)", TOUS),
-    (Marqueur::EmployeurCodePostal, "son code postal", TOUS),
-    (Marqueur::EmployeurCommune, "sa commune", TOUS),
-    (Marqueur::EmployeurSiret, "son SIRET", TOUS),
-    (Marqueur::EmployeurNaf, "son code APE", TOUS),
-    (Marqueur::EmployeurLicence, "sa licence d'entrepreneur de spectacles", CDDU),
-    (Marqueur::EmployeurIdcc, "le numéro (IDCC) de sa convention collective", TOUS),
-    (Marqueur::EmployeurConvention, "l'intitulé de sa convention collective", TOUS),
-    (Marqueur::EmployeurCongesspectacles, "son numéro d'adhérent aux Congés Spectacles", CDDU),
-    (Marqueur::EmployeurSignataire, "le prénom et le nom de qui signe pour elle", TOUS),
-    (Marqueur::EmployeurSignataireFonction, "sa fonction", TOUS),
-    (Marqueur::EmployeurQualiteDe, "« d' » ou « de », selon la fonction qui suit", TOUS),
+    (Marqueur::EmployeurAdresse, "l'adresse de la compagnie (la rue)", TOUS),
+    (Marqueur::EmployeurCodePostal, "le code postal de la compagnie", TOUS),
+    (Marqueur::EmployeurCommune, "la commune de la compagnie", TOUS),
+    (Marqueur::EmployeurSiret, "le SIRET de la compagnie", TOUS),
+    (Marqueur::EmployeurNaf, "le code APE de la compagnie", TOUS),
+    (Marqueur::EmployeurLicence, "la licence d'entrepreneur de spectacles de la compagnie", CDDU),
+    (Marqueur::EmployeurIdcc, "le numéro (IDCC) de la convention collective de la compagnie", TOUS),
+    (Marqueur::EmployeurConvention, "l'intitulé de la convention collective de la compagnie", TOUS),
+    (Marqueur::EmployeurCongesspectacles, "le numéro d'adhérent de la compagnie aux Congés Spectacles", CDDU),
+    (Marqueur::EmployeurSignataire, "le prénom et le nom de qui signe pour la compagnie", TOUS),
+    (Marqueur::EmployeurSignataireFonction, "la fonction de qui signe pour la compagnie", TOUS),
+    (Marqueur::EmployeurQualiteDe, "« d' » ou « de », à écrire juste avant la fonction de qui signe (« en qualité d'administratrice »)", TOUS),
     (Marqueur::SalarieNomComplet, "le prénom et le nom du salarié", TOUS),
-    (Marqueur::SalarieNom, "son nom", TOUS),
-    (Marqueur::SalariePrenom, "son prénom", TOUS),
-    (Marqueur::SalarieDateNaissance, "sa date de naissance", TOUS),
-    (Marqueur::SalarieLieuNaissance, "son lieu de naissance", TOUS),
-    (Marqueur::SalarieAdresse, "son adresse (la rue)", TOUS),
-    (Marqueur::SalarieCodePostal, "son code postal", TOUS),
-    (Marqueur::SalarieCommune, "sa commune", TOUS),
-    (Marqueur::SalarieNir, "son numéro de sécurité sociale", TOUS),
-    (Marqueur::SalarieEmploi, "son emploi (le métier de l'engagement, ou de sa fiche)", TOUS),
-    (Marqueur::SalarieQualiteDe, "« d' » ou « de », selon l'emploi qui suit", TOUS),
-    (Marqueur::SalarieCategorie, "sa catégorie d'emploi (son classement conventionnel)", TOUS),
+    (Marqueur::SalarieNom, "le nom du salarié", TOUS),
+    (Marqueur::SalariePrenom, "le prénom du salarié", TOUS),
+    (Marqueur::SalarieDateNaissance, "la date de naissance du salarié", TOUS),
+    (Marqueur::SalarieLieuNaissance, "le lieu de naissance du salarié", TOUS),
+    (Marqueur::SalarieAdresse, "l'adresse du salarié (la rue)", TOUS),
+    (Marqueur::SalarieCodePostal, "le code postal du salarié", TOUS),
+    (Marqueur::SalarieCommune, "la commune du salarié", TOUS),
+    (Marqueur::SalarieNir, "le numéro de sécurité sociale du salarié", TOUS),
+    (Marqueur::SalarieEmploi, "l'emploi du salarié (le métier de l'engagement)", TOUS),
+    (Marqueur::SalarieQualiteDe, "« d' » ou « de », à écrire juste avant l'emploi du salarié (« en qualité d'actrice »)", TOUS),
+    (Marqueur::SalarieCategorie, "la catégorie d'emploi du salarié (son classement dans la convention)", TOUS),
     (Marqueur::ContratNumero, "le numéro du contrat", TOUS),
     (Marqueur::ContratDebut, "la date d'embauche", TOUS),
     (Marqueur::ContratFin, "la date du terme", AU_TERME),
@@ -489,8 +494,8 @@ pub const CHAMPS: &[(Marqueur, &str, &[NatureDeContrat])] = &[
     (Marqueur::RemunerationCachets, "le nombre de cachets", CDDU),
     (Marqueur::RemunerationTauxCachet, "le taux du cachet, quand le contrat paie des cachets", CDDU),
     (Marqueur::SpectacleTitre, "le titre du spectacle", CDDU),
-    (Marqueur::SpectacleNumeroObjet, "son numéro d'objet France Travail ; vide sans numéro", CDDU),
-    (Marqueur::SpectaclePremiere, "la date de sa première représentation prévue, quand le contrat n'a que des répétitions et que le spectacle n'a pas encore été joué ; vide sinon", CDDU),
+    (Marqueur::SpectacleNumeroObjet, "le numéro d'objet France Travail du spectacle ; vide sans numéro", CDDU),
+    (Marqueur::SpectaclePremiere, "la date de la première représentation prévue du spectacle, quand le contrat n'a que des répétitions et que le spectacle n'a pas encore été joué ; vide sinon", CDDU),
     (Marqueur::OrganismesRetraite, "le nom et l'adresse de la caisse de retraite complémentaire", TOUS),
     (Marqueur::OrganismesPrevoyance, "le nom et l'adresse de l'organisme de prévoyance, ou « aucun »", TOUS),
     (Marqueur::MentionsFormation, "le droit à la formation (un renvoi au code du travail)", TOUS),

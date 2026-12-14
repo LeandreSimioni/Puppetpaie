@@ -121,6 +121,8 @@ formes! {
     ],
     Forme::Nombre => [
         usize,
+        // Le port d'un serveur (la boite courriel).
+        u16,
         u32,
         u64,
         socle::mois::Annee,
@@ -131,6 +133,9 @@ formes! {
         engagement::numeros::NumeroDAvenant,
         engagement::stock::VersionDeLEngagement,
         engagement::ligne::RangDeLigne,
+        // Une quantite tapee avant que sa rubrique dise son unite (la simulation d'une paie) ; un taux, en pourcent.
+        socle::forme::Nombre,
+        socle::grandeurs::Taux,
     ],
     Forme::Montant => [socle::grandeurs::Montant, socle::grandeurs::MontantUnitaire],
     Forme::OuiNon => [bool],
@@ -153,8 +158,10 @@ formes! {
         declarations::obligations::LieuHorsDsn,
         // Le niveau d'un metier dans la grille de fonctions de la convention : la carte rend ceux de sa grille.
         droit::minima::CleDeGrille,
+        // La profession de la deduction forfaitaire specifique : la route rend les libelles de la fiche du salarie.
+        droit::fiche::ProfessionDfs,
     ],
-    Forme::Objet => [engagement::carte::Changements, compagnie::problemes::CaptureDeLaPage, socle::forme::Liste, droit::organismes::Saisies, documents::plan_comptable::ComptesSaisis],
+    Forme::Objet => [engagement::carte::Changements, socle::forme::Liste, droit::organismes::Saisies, documents::plan_comptable::ComptesSaisis],
 }
 
 /// CE QUE LE TYPE D'UN CHAMP NE PEUT PAS SAVOIR : son libelle (ce que l'ecran montre), son sens (ce que le LLM lit), s'il

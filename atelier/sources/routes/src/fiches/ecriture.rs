@@ -19,7 +19,7 @@ use droit::fiche::{
 use socle::date::Jour;
 use socle::echec::{erreur, Classe, Echec, R};
 
-use super::{date_proposee, ecrire, plain, refus, DejaDeclare};
+use super::{date_proposee, ecrire, plain, refus};
 use import::proposee::A_COMPLETER;
 use compagnie::avant::sauver_avant;
 
@@ -103,8 +103,6 @@ pub(crate) trait SorteDeFiche: FicheDatee<Plate: FicheSaisie> {
     }
     /// Les cases qui different d'une fiche a l'autre.
     fn differentes(a: &Self::Plate, b: &Self::Plate) -> Vec<CaseDeFiche>;
-    /// Les cases de la fiche, sans ses notes (ce que l'ecran montre).
-    fn sans_notes(p: Self::Plate) -> Self::Plate;
     /// La fiche telle que le moteur la retient, pour ce qu'il lit d'une case qu'elle ne dit pas : « actif » d'un salarie
     /// ou d'un spectacle (`archivee`). L'ecran la montre ainsi, et l'ecriture part de ce qu'il a montre.
     fn retenue(p: Self::Plate) -> Self::Plate {
@@ -240,15 +238,12 @@ impl SorteDeFiche for FicheEntrepriseDatee {
     fn brute<'a>(ctx: &'a Contexte, _cle: Option<&()>) -> Option<&'a FicheEntrepriseDatee> {
         Some(ctx.entreprise_brute())
     }
-    /// L'entreprise n'a pas de liste ou revenir : pas d'« Annuler ».
-    fn entete(_ctx: &Contexte, _cle: Option<&()>, _p: &ChampsEntreprise) -> R<super::rendue::EnteteDeLaFiche> {
-        Ok(super::rendue::EnteteDeLaFiche::sans_liste())
+    /// L'entreprise n'a pas de liste ou revenir : pas d'« Annuler » ; ses gestes de la compagnie, sous « Avancé ».
+    fn entete(ctx: &Contexte, _cle: Option<&()>, _p: &ChampsEntreprise) -> R<super::rendue::EnteteDeLaFiche> {
+        super::rendue::entete_de_l_employeur(ctx)
     }
     fn differentes(a: &ChampsEntreprise, b: &ChampsEntreprise) -> Vec<CaseDeFiche> {
         a.cases_differentes(b)
-    }
-    fn sans_notes(p: ChampsEntreprise) -> ChampsEntreprise {
-        p.sans_notes()
     }
     /// LE TAUX AT/MP SAISI (`taux_atmp`, une ligne : `routes::atmp`) : le code risque s'ecrit sans point ni blanc
     /// (S21.G00.40.040, « 923AD » : sa saisie se range a sa lecture, `CodeRisqueAt::rangee`) ; la ligne est celle de la
@@ -554,9 +549,6 @@ impl SorteDeFiche for FicheSalarieDatee {
     fn differentes(a: &ChampsSalarie, b: &ChampsSalarie) -> Vec<CaseDeFiche> {
         a.cases_differentes(b)
     }
-    fn sans_notes(p: ChampsSalarie) -> ChampsSalarie {
-        p.sans_notes()
-    }
     fn retenue(p: ChampsSalarie) -> ChampsSalarie {
         ChampsSalarie { actif: Some(!p.archivee()), ..p }
     }
@@ -680,13 +672,14 @@ impl SorteDeFiche for FicheSpectacleDatee {
     /// L'EN-TETE D'UN SPECTACLE : son titre (« Nouveau spectacle » pour une fiche neuve, « Spectacle à nommer » pour un
     /// numero que l'import a lu sans titre, sinon le titre, ou la cle), puis son numero d'objet, ou sa cle ; une fiche
     /// neuve dit d'ou viendra sa cle. Une fiche titree montre son cout de l'annee, que la route `couts` range par titre.
-    fn entete(_ctx: &Contexte, cle: Option<&IdSpectacle>, p: &ChampsSpectacle) -> R<super::rendue::EnteteDeLaFiche> {
+    fn entete(ctx: &Contexte, cle: Option<&IdSpectacle>, p: &ChampsSpectacle) -> R<super::rendue::EnteteDeLaFiche> {
         let titre = p.titre.as_deref().filter(|t| !t.is_empty());
+        // Le cout se lit sous le titre tel que `couts` le range.
+        let cout = titre.map(str::to_string);
         let numero = p.ecrite(droit::fiche::CaseSpectacle::NumeroObjet.into()).mot().map(|t| t.trim().to_string()).filter(|t| !t.is_empty());
-        let cout = titre.map(|t| super::rendue::CoutDeLaFiche::Spectacle { de: t.to_string() });
         let titre = titre.map(str::trim).filter(|t| !t.is_empty());
         Ok(match cle {
-            None => super::rendue::EnteteDeLaFiche::de("Nouveau spectacle".to_string(), None, Some("La clé de la fiche se fabrique à l'enregistrement."), None),
+            None => super::rendue::EnteteDeLaFiche::de("Nouveau spectacle".to_string(), None, Some("La clé de la fiche se fabrique à l'enregistrement.")),
             Some(c) => {
                 let titre = match titre {
                     Some(t) if !crate::ouverture::a_nommer(Some(t)) => t.to_string(),
@@ -697,15 +690,12 @@ impl SorteDeFiche for FicheSpectacleDatee {
                     Some(n) => n,
                     None => Self::cle_dite(c),
                 };
-                super::rendue::EnteteDeLaFiche::de(titre, Some(sous_titre), None, cout)
+                super::rendue::EnteteDeLaFiche::de(titre, Some(sous_titre), None).coutant(ctx, cout, None)
             }
         })
     }
     fn differentes(a: &ChampsSpectacle, b: &ChampsSpectacle) -> Vec<CaseDeFiche> {
         a.cases_differentes(b)
-    }
-    fn sans_notes(p: ChampsSpectacle) -> ChampsSpectacle {
-        p.sans_notes()
     }
     fn retenue(p: ChampsSpectacle) -> ChampsSpectacle {
         ChampsSpectacle { actif: Some(!p.archivee()), ..p }
@@ -1160,22 +1150,38 @@ impl Forcer {
     }
 }
 
-/// Ce qu'un refus de fiche porte a part : ses anomalies, et leur nombre en mots.
+/// CE QU'UN REFUS DE FICHE PORTE A PART : ses anomalies (posees sur leurs cases), et ce que sa boite montre : ses
+/// erreurs, leur nombre en mots, si l'ecran peut les passer outre (`forcable` : toutes sont des erreurs de forme,
+/// `Forcer::Forme`), et pourquoi (celles qui bloquent si l'une bloque, sinon celles qui se forcent ; chacune une fois).
 #[derive(Serialize)]
 struct FicheRefusee {
     anomalies: Vec<Anomalie>,
+    erreurs: Vec<Anomalie>,
     erreurs_dit: String,
+    forcable: bool,
+    pourquoi: Vec<String>,
 }
 
-/// La fiche porte au moins une erreur : elle n'est pas ecrite.
+/// La fiche porte au moins une erreur : elle n'est pas ecrite. Chaque anomalie porte le libelle de sa case
+/// (`avec_libelles`), que la boite du refus nomme.
 fn fiche_refusee(nom: NomDeFiche, anomalies: &[Anomalie]) -> R<Echec> {
+    let mut anomalies = anomalies.to_vec();
+    avec_libelles(nom, &mut anomalies)?;
     let mut phrases = Vec::new();
     for a in anomalies.iter().filter(|a| a.gravite == Gravite::Erreur) {
         phrases.push(phrase_d_anomalie(nom, a)?);
     }
     let erreurs_dit = if phrases.len() > 1 { format!("{} erreurs", phrases.len()) } else { "Une erreur".to_string() };
     let message = format!("La fiche n'est pas écrite : {}", phrases.join(" ; "));
-    Ok(Echec { a_part: Some(socle::echec::APart::forme(FicheRefusee { anomalies: anomalies.to_vec(), erreurs_dit })), ..erreur(Classe::FicheRefusee, message) })
+    let erreurs: Vec<Anomalie> = anomalies.iter().filter(|a| a.gravite == Gravite::Erreur).cloned().collect();
+    let forcable = erreurs.iter().all(|a| a.forcable);
+    let mut pourquoi: Vec<String> = Vec::new();
+    for a in erreurs.iter().filter(|a| forcable || !a.forcable) {
+        if !a.pourquoi.is_empty() && !pourquoi.contains(&a.pourquoi) {
+            pourquoi.push(a.pourquoi.clone());
+        }
+    }
+    Ok(Echec { a_part: Some(socle::echec::APart::forme(FicheRefusee { anomalies, erreurs, erreurs_dit, forcable, pourquoi })), ..erreur(Classe::FicheRefusee, message) })
 }
 
 /// Pose sur chaque anomalie le libelle de sa case, celui que la fiche montre.
@@ -1367,29 +1373,65 @@ fn cle_neuve<F: SorteDeFiche>(d: &F::Plate, existants: &F::Fichier, lire: fn(&st
 
 // ------------------------------------------------------------------ l'avertissement
 
-/// UNE VALEUR QUI CHANGE, telle que la boite « Ce qui change » la montre : la case, son libelle, avant et apres ; ce
-/// que la valeur sortante a deja servi a declarer ; la forme lisible d'une forme declaree ; si c'est une case que le
-/// metier decide (`metier` : la boite les dit en une ligne, celle du metier, `emplois::ChampsDuMetier::CASES`).
-#[derive(Debug, Clone, Serialize)]
+/// UNE VALEUR QUI CHANGE : la case, son libelle, avant et apres ; si c'est une case que le metier decide (`metier` : la
+/// boite les dit en une ligne, celle du metier, `emplois::ChampsDuMetier::CASES`).
+#[derive(Debug, Clone)]
 pub(crate) struct ChangementDit {
     champ: String,
     libelle: String,
-    avant: Option<ValeurDeCase>,
-    apres: Option<ValeurDeCase>,
-    #[serde(skip_serializing_if = "std::ops::Not::not")]
     metier: bool,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    deja_declare: Option<DejaDeclare>,
     /// Avant et apres, tels que la boite qui date le changement les montre : les libelles de la case, jamais ses codes ;
     /// une structure, par les libelles de ses cases (`rendue::valeur_en_mots`) ; vide, rien.
-    #[serde(skip_serializing_if = "Option::is_none")]
     avant_en_mots: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
     apres_en_mots: Option<String>,
     /// Avant et apres, tels que la phrase les dit (`avertissement_en_phrases`) : les libelles de la case, jamais ses codes
     /// (`rendue::valeur_dite`).
-    #[serde(skip)]
     dit: (String, String),
+}
+
+/// UNE LIGNE DE LA BOITE QUI DATE UN CHANGEMENT : son titre, avant et apres en mots (vide : rien), et ce qui l'accompagne
+/// (`detail`). Le metier se dit en UNE ligne : les cases qu'il decide changent ensemble, ce sont plusieurs ecritures d'un
+/// seul fait ; la ligne prend l'intitule (`emploi_affichage`, sinon `emploi`, sinon la premiere) et dit les autres
+/// cases en detail.
+#[derive(Debug, Clone, Serialize)]
+pub(crate) struct LigneADater {
+    titre: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    avant: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    apres: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    detail: Option<String>,
+}
+
+const LIGNE_DU_METIER: &str = "Métier";
+
+/// Les lignes de la boite : celle du metier d'abord, puis chaque autre changement.
+fn lignes_a_dater(changements: &[ChangementDit]) -> Vec<LigneADater> {
+    let metier: Vec<&ChangementDit> = changements.iter().filter(|c| c.metier).collect();
+    let mut lignes = Vec::new();
+    let intitule = metier.iter().find(|c| c.champ == "emploi_affichage").or_else(|| metier.iter().find(|c| c.champ == "emploi")).or(metier.first());
+    if let Some(intitule) = intitule {
+        let detail: Vec<String> = metier.iter().filter(|c| c.champ != intitule.champ)
+            .map(|c| match &c.apres_en_mots {
+                Some(apres) => format!("{} : {}", c.libelle, apres),
+                None => format!("{} : {}", c.libelle, crate::ouverture::VALEUR_EFFACEE),
+            })
+            .collect();
+        lignes.push(LigneADater {
+            titre: LIGNE_DU_METIER.to_string(),
+            avant: intitule.avant_en_mots.clone(),
+            apres: intitule.apres_en_mots.clone(),
+            detail: (!detail.is_empty()).then(|| detail.join(" · ")),
+        });
+    }
+    lignes.extend(changements.iter().filter(|c| !c.metier).map(|c| LigneADater {
+        titre: c.libelle.clone(),
+        avant: c.avant_en_mots.clone(),
+        apres: c.apres_en_mots.clone(),
+        detail: None,
+    }));
+    lignes
 }
 
 impl ChangementDit {
@@ -1399,12 +1441,9 @@ impl ChangementDit {
         ChangementDit {
             champ: champ.to_string(),
             libelle,
-            avant_en_mots: Some(avant.clone()),
-            apres_en_mots: Some(apres.clone()),
-            avant: Some(ValeurDeCase::texte(avant)),
-            apres: Some(ValeurDeCase::texte(apres)),
+            avant_en_mots: Some(avant),
+            apres_en_mots: Some(apres),
             metier: false,
-            deja_declare: None,
             dit,
         }
     }
@@ -1412,10 +1451,13 @@ impl ChangementDit {
 
 /// L'AVERTISSEMENT D'UN ENREGISTREMENT DE FICHE : ce qu'il ferait changer (chaque valeur existante qui change demande sa
 /// date d'effet), et la date que le moteur propose (`date_proposee`, `depuis` et `pourquoi`) ; et ce qui se confirme sans
-/// se dater (`usage`).
+/// se dater (`usage`) ; la boite montre ses `lignes`.
 #[derive(Debug, Clone, Serialize)]
 pub(crate) struct Avertissement {
+    #[serde(skip)]
     changements: Vec<ChangementDit>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    lignes: Vec<LigneADater>,
     #[serde(skip_serializing_if = "Option::is_none")]
     depuis: Option<Jour>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -1433,10 +1475,11 @@ fn avertissement<F: SorteDeFiche>(ctx: &Contexte, p: &Preparee<F>) -> R<Option<A
         changements.extend(F::a_dater_a_part(&p.avant, &p.apres));
     }
     if changements.is_empty() {
-        return Ok(usage.map(|u| Avertissement { changements, depuis: None, pourquoi: None, usage: Some(u) }));
+        return Ok(usage.map(|u| Avertissement { changements, lignes: Vec::new(), depuis: None, pourquoi: None, usage: Some(u) }));
     }
     let (depuis, pourquoi) = date_proposee(ctx, F::NOM, p.cle.as_ref().and_then(F::salarie))?;
-    Ok(Some(Avertissement { changements, depuis: Some(depuis), pourquoi: Some(pourquoi), usage }))
+    let lignes = lignes_a_dater(&changements);
+    Ok(Some(Avertissement { changements, lignes, depuis: Some(depuis), pourquoi: Some(pourquoi), usage }))
 }
 
 /// Les cases d'une fiche preparee dont la valeur existante change et demande sa date d'effet (hors des cases a part).
@@ -1455,8 +1498,7 @@ fn date_d_un_changement_confirme<F: SorteDeFiche>(ctx: &Contexte, p: &Preparee<F
     }
 }
 
-/// Chaque valeur a dater, telle que la boite la montre ; un champ declare dit aussi ce que sa valeur sortante a deja
-/// servi a declarer.
+/// Chaque valeur a dater, telle que la boite la montre.
 fn changements_dits<F: SorteDeFiche>(ctx: &Contexte, avant: &F::Plate, apres: &F::Plate, a_dater: &[CaseDeFiche]) -> R<Vec<ChangementDit>> {
     let fiche = champs::fiche(F::NOM)?;
     // La forme lisible de depart d'une fiche qui n'en a pas (`champs::a_combler`), que l'ecran lui a montree.
@@ -1480,18 +1522,11 @@ fn changements_dits<F: SorteDeFiche>(ctx: &Contexte, avant: &F::Plate, apres: &F
         let mut dit = ChangementDit {
             champ: k.to_string(),
             libelle,
-            avant: avant.valeur_ecrite(*k),
-            apres: apres.valeur_ecrite(*k),
             metier,
-            deja_declare: None,
             avant_en_mots: None,
             apres_en_mots: None,
             dit: (String::new(), String::new()),
         };
-        if let Some(c) = c.filter(|c| c.declare) {
-            let valeur = avant.ecrite(*k);
-            dit.deja_declare = Some(super::usages_declares(ctx, c.rubrique, valeur.mot())?);
-        }
         // La case dont la phrase dit les valeurs : elle-meme, ou celle d'ou elle derive.
         let mut dite = c;
         // La forme lisible d'une forme declaree : c'est elle que la boite montre.
@@ -1504,7 +1539,7 @@ fn changements_dits<F: SorteDeFiche>(ctx: &Contexte, avant: &F::Plate, apres: &F
             lisibles = (lisible_avant(source), apres.valeur_ecrite(source));
         }
         let (a, b) = match lisibles {
-            (None, None) => (dit.avant.clone(), dit.apres.clone()),
+            (None, None) => (avant.valeur_ecrite(*k), apres.valeur_ecrite(*k)),
             (a, b) => (a, b),
         };
         (dit.dit, dit.avant_en_mots, dit.apres_en_mots) = match dite {
@@ -1680,8 +1715,7 @@ fn enregistrer<F: SorteDeFiche>(ctx: &Contexte, e: Enregistrement<F::Cle>) -> R<
             .collect()
     })?;
     let forcer = forcer == Some(true);
-    // CONFIRME, la boite ne se montre plus : seule la date qu'elle proposait sert, quand la charge n'en dit pas ; ce
-    // qu'elle seule montre (les DSN ou une valeur a deja servi, `usages_declares`) ne se relit pas.
+    // CONFIRME, la boite ne se montre plus : seule la date qu'elle proposait sert, quand la charge n'en dit pas.
     let depuis = match (confirme == Some(true), depuis) {
         (true, Some(d)) => Some(d),
         (true, None) => date_d_un_changement_confirme(ctx, &p)?,
@@ -1782,7 +1816,7 @@ fn redire<F: SorteDeFiche>(ctx: &Contexte, cle: Option<F::Cle>, changements: Vec
         }
     }
     if !usages.is_empty() && !confirme {
-        let a = Avertissement { changements: Vec::new(), depuis: None, pourquoi: None, usage: Some(usages.join(" ")) };
+        let a = Avertissement { changements: Vec::new(), lignes: Vec::new(), depuis: None, pourquoi: None, usage: Some(usages.join(" ")) };
         return Ok(FicheEnregistree::Avertie { phrases: avertissement_en_phrases(&a), avertissement: a, phrase: socle::texte::Phrase::fixe("À confirmer : rien n'est écrit.") });
     }
     ecrire_fichier::<F>(ctx, &contenu)?;
@@ -1809,8 +1843,8 @@ pub(crate) fn anomalies_saisies<F: SorteDeFiche>(ctx: &Contexte, t: &Tapee<F::Pl
 }
 
 /// LES ANOMALIES D'UNE FICHE ENREGISTREE `plate` (telle que le moteur la retient, `SorteDeFiche::retenue`), verifiee
-/// telle qu'elle est, par la table : la pastille de sa ligne dans la liste (`configuration`) et la fiche ouverte sans
-/// saisie (`fiches::rendue`) les comptent ensemble.
+/// telle qu'elle est, par la table : la pastille de sa ligne dans la liste (`liste_des_fiches`), les erreurs du bandeau
+/// (`ouverture::configuration`) et la fiche ouverte sans saisie (`fiches::rendue`) les comptent ensemble.
 pub(crate) fn anomalies_enregistrees<F: SorteDeFiche>(plate: &F::Plate) -> R<Vec<Anomalie>> {
     champs::verifier_fiche(F::a_juger(plate))
 }

@@ -240,12 +240,6 @@ fn chaque_geste_appele_est_dans_la_cale(html: &str, page: &str) {
     }
 }
 
-/// L'identifiant de la tuile de la compagnie ajoutee (`cie:<dossier>`), lu dans l'accueil servi.
-fn tuile_ajoutee(html: &str) -> String {
-    let dossier = html.split("data-id=\"cie:").nth(1).and_then(|s| s.split('"').next()).expect("la tuile de la compagnie ajoutee");
-    format!("cie:{}", dossier)
-}
-
 /// Un bug qui a echappe : sur la page du mot de passe d'une compagnie, « Retour » ne
 /// faisait rien (le geste `accueil` manquait a la cale de la page). Les deux pages du mot de passe (le choix, a la
 /// premiere ouverture, puis la saisie) n'appellent que des gestes que leur cale definit, offrent Retour et Echap, et
@@ -256,14 +250,15 @@ fn retour_et_echap_ramenent_des_pages_du_mot_de_passe_au_choix_de_la_compagnie()
     let f = Fenetre::nouvelle(std::time::Duration::ZERO, _b.logiciel.parent().unwrap().join("utilisateur"), 1).unwrap();
     let adresse = f.adresse("127.0.0.1", 1);
     let jeton = adresse.split("jeton=").nth(1).unwrap().to_string();
-    let est_l_accueil = |html: &str| html.contains("data-id=\"cie:") && !html.contains("id=\"mdp\"");
+    let est_l_accueil = |html: &str| html.contains("id=\"les-compagnies\"") && !html.contains("id=\"mdp\"");
     let rien = serde_json::json!([]);
     chaque_geste_appele_est_dans_la_cale(&racine_servie(&f, &jeton), "l'accueil");
 
     // Une compagnie reelle neuve, par sa route : la fenetre l'ouvre sur le choix du mot de passe.
     let v = route_de_la_page(&f, &jeton, "compagnie-ajouter", serde_json::json!({"nom": "Compagnie du Retour", "venue": "neuve"}));
     assert_eq!(v["ok"], serde_json::json!(true), "{}", v);
-    assert_eq!(poste(&f, &jeton, "choisir", serde_json::json!([v["resultat"]["id"]]))["ok"], serde_json::json!(true));
+    let id = v["resultat"]["ouvrir"].clone();
+    assert_eq!(poste(&f, &jeton, "choisir", serde_json::json!([id]))["ok"], serde_json::json!(true));
     let choix = racine_servie(&f, &jeton);
     assert!(choix.contains("Poser et ouvrir"), "la page du choix du mot de passe");
     chaque_geste_appele_est_dans_la_cale(&choix, "le choix du mot de passe");
@@ -274,10 +269,27 @@ fn retour_et_echap_ramenent_des_pages_du_mot_de_passe_au_choix_de_la_compagnie()
     assert!(est_l_accueil(&accueil), "Retour ramene au choix de la compagnie");
 
     // Le mot de passe pose, la compagnie rouverte : la saisie du mot de passe.
-    let id = tuile_ajoutee(&accueil);
     assert_eq!(poste(&f, &jeton, "choisir", serde_json::json!([id]))["ok"], serde_json::json!(true));
+    // Un bug qui a echappe : deux saisies qui different, refusees, partaient en clair dans l'incident et le fil (leurs
+    // cases ne s'appellent pas `motdepasse`). Ce qui se note masque les cases que la route declare mot de passe.
+    let v = route_de_la_page(&f, &jeton, "mot-de-passe-changer", serde_json::json!({"nouveau": "secret-du-retour", "confirmation": "secret-mal-retape"}));
+    assert_eq!(v["ok"], serde_json::json!(false), "{}", v);
     let v = route_de_la_page(&f, &jeton, "mot-de-passe-changer", serde_json::json!({"nouveau": "secret-du-retour", "confirmation": "secret-du-retour"}));
     assert_eq!(v["ok"], serde_json::json!(true), "{}", v);
+    let mut ecrits = String::new();
+    let mut a_lire = vec![_b.logiciel.parent().unwrap().to_path_buf()];
+    while let Some(d) = a_lire.pop() {
+        for e in std::fs::read_dir(&d).unwrap() {
+            let p = e.unwrap().path();
+            if p.is_dir() {
+                a_lire.push(p);
+            } else if let Ok(t) = std::fs::read_to_string(&p) {
+                ecrits.push_str(&t);
+            }
+        }
+    }
+    assert!(ecrits.contains("mot-de-passe-changer") && ecrits.contains("(masqué)"), "l'incident du refus est noté, sa charge masquée");
+    assert!(!ecrits.contains("secret-du-retour") && !ecrits.contains("secret-mal-retape"), "un mot de passe tapé est écrit en clair");
     let v = poste(&f, &jeton, "verifier", serde_json::json!(["secret-du-retour"]));
     assert_eq!(v["ok"], serde_json::json!(true), "{}", v);
     assert_eq!(poste(&f, &jeton, "accueil", rien.clone())["ok"], serde_json::json!(true));

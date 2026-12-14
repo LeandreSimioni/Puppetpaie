@@ -221,23 +221,27 @@ chaque document est écrit salarié par salarié : le fichier groupé porte la p
 de tout le monde et ne doit jamais partir. Un salarié qui a plusieurs contrats
 dans le mois a **un** fichier, avec un bulletin par page.
 
-## La boîte courriel : un mot de passe d'application
+## La boîte courriel : n'importe quelle messagerie
 
 L'envoi (bulletins, contrats) et la relève des
-signatures passent par **IMAP et SMTP**, avec un mot de passe d'application
-que chaque compagnie fabrique dans son compte Google : validation en deux
-étapes activée, puis myaccount.google.com › Sécurité › **Mots de passe des
-applications**. Seize lettres, à poser avec l'adresse de la boîte :
+signatures passent par **IMAP et SMTP**, chez n'importe quelle messagerie.
+La boîte se pose avec son adresse, son mot de passe (beaucoup de messageries
+demandent un mot de passe d'application, créé dans le compte de la messagerie)
+et ses serveurs : le serveur IMAP, le serveur SMTP et leurs ports (587 se joint
+par STARTTLS, tout autre port par TLS). Ils s'écrivent dans
+`config/courriel.json` ; sans eux, la boîte ne s'ouvre pas.
 
 ```bash
-echo '{"route":"coffre-poser","charge":{"service":"courriel","compte":"compagnie@gmail.com"}}' | moteur route --texte
+echo '{"route":"coffre-poser","charge":{"service":"courriel","compte":"compagnie@orange.fr"}}' | moteur route --texte   # Orange : ses serveurs sont connus
+echo '{"route":"coffre-poser","charge":{"service":"courriel","compte":"paie@ma-compagnie.fr","imap":"imap.mon-hebergeur.fr","port_imap":993,"smtp":"smtp.mon-hebergeur.fr","port_smtp":465}}' | moteur route --texte
 echo '{"route":"coffre-verifier","charge":{"service":"courriel"}}' | moteur route --texte   # la boîte s'ouvre-t-elle
 ```
 
-Ou dans la fenêtre : Configuration › Mots de passe. Rien à demander à
-Google : aucune permission Gmail, donc ni audit ni plafond de comptes. Une
-autre messagerie que Gmail se déclare dans `config/courriel.json`
-(`{"imap": ..., "smtp": ..., "port_smtp": 465}` ; 587 = STARTTLS).
+Ou dans la fenêtre : Configuration › Mots de passe. Quand l'adresse est chez
+une messagerie dont la page d'aide est déposée (Gmail, Orange, Free, SFR,
+La Poste, iCloud, Yahoo Mail : `logiciel/donnees/messageries-base.json`), ses
+serveurs se laissent vides : ceux que cette page dit sont pris, et la réponse les nomme. Rien à
+demander à Google : aucune permission Gmail, donc ni audit ni plafond de comptes.
 
 C'est la **seule** boîte : sans ce mot de passe, rien ne part aux salariés
 et les signatures ne reviennent pas. Le compte Google (ci-dessous) n'y est
@@ -1462,10 +1466,10 @@ DSN refuse.
   Code journal, Numéro de compte, Libellé, Débit, Crédit, Code
   analytique) ; on les fait correspondre au premier import.
 - Tous ceux-là : **faire un premier import d'essai** sur un dossier de test.
-- **Le logiciel du comptable** se choisit une fois — dans l'onglet
-  Exports (menu « Logiciel du comptable », le nom et le format), ou
-  la route `retenir-logiciel` (oxygene) — et reste retenu
-  (`config/compta.json`) : il fixe le format des écritures. Onze entrées :
+- **Le logiciel du comptable** se dit à chaque export des écritures
+  (la case « Logiciel » de l'onglet Exports, ou `logiciel` dans la
+  charge d'`exporter`) ; celui qu'une installation avait retenu
+  (`config/compta.json`) est proposé : il fixe le format des écritures. Onze entrées :
   `oxygene`, `sage`, `quadra`, `ciel`, `ebp`, `pennylane`, `paheko`, `acd`
   (le `tsv`, par son « Interface générique »), `loop`, `isacompta`,
   `autre` (le FEC). `--logiciel` et `--format` passent outre le temps d'un

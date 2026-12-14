@@ -45,12 +45,10 @@ use socle::paris::Moment;
 
 use crate::catalogue::{Acte, Affiche, Ecran, Fiche, Place, Refus, Route, FORME};
 use crate::enveloppe::{en_json, route_inconnue, Charge, Dite, Phrase, Porte, Rendu};
-use crate::etapes::{Action, ChargeMois};
+use crate::ecran::{DossierDuRang, EcranRendu, RangDeLEcran};
+use crate::etapes::{Action, ChargeDuGeste, ChargeMois};
 use crate::imprevus::GesteDeRoute;
 use crate::SansCharge;
-
-/// Ou ces routes se voient a l'ecran (une place par module).
-const ECRAN: Ecran = Ecran::Dessine(Place::Historique);
 
 /// Les routes de ce module, et leurs fiches.
 pub const ROUTES: &[Fiche] = &[Fiche {
@@ -58,45 +56,46 @@ pub const ROUTES: &[Fiche] = &[Fiche {
     geste: "Montrer ce qui est parti pour la DPAE d'une embauche, et ce qui en est revenu.",
     charge: &ChargeDpaePartie::CHARGE,
     exemple: r#"{"mois":"2026-11","salarie":"FULLER","numero":"FU1.26.01"}"#,
-    rend: "phrase, titre, retour (le geste qui revient à la boîte des DPAE), depots, du plus ancien au plus récent (chacun : titre, jour, pastille, pieces : le fichier envoyé puis chaque pièce reçue, chacune dit, nom, ouvrir ou chemin, pastille) et depots_dit (rien n'est parti), taux (le dernier taux de PAS reçu : titre, jour, pastille, gestes : le redemander)",
+    rend: "un écran qui s'ouvre en boîte : titre (le salarié, l'embauche), fermer ; encarts (rien n'est parti) ; rangs, un par dépôt, du plus ancien au plus récent (titre, dit : quand, puis chaque pièce reçue sans fichier ; pastille ; dossiers : chaque pièce reçue, qui s'ouvre ; actions : le fichier envoyé, piece-partie), puis le taux de PAS (titre ; dit : reçu le, ou pas encore reçu ; pastille : le dernier reçu ; gestes : le redemander, demande du mot de passe)",
     refus: &[FORME, Refus { classe: Classe::Disque, corriger: "le journal des envois, que la phrase dit illisible" }],
     pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
     acte: Acte::Lit,
     phrase: 200,
-    ecran: Ecran::Lecture,
+    ecran: Ecran::Boite(Place::Paie),
 }, Fiche {
     route: Route::DsnPartie,
     geste: "Montrer ce qui est parti pour la DSN d'un mois, et ce qui en est revenu.",
     charge: &ChargeMois::CHARGE,
     exemple: r#"{"mois":"2026-11"}"#,
-    rend: "phrase, titre, mois, echeance, a_partir_du (le jour où elle commence à se déposer, s'il n'est pas venu), depots, du plus ancien au plus récent (chacun : titre, jour, pastille, pieces : le fichier envoyé puis chaque pièce reçue) et depots_dit (rien n'est parti)",
+    rend: "un écran qui s'ouvre en boîte : titre (le mois), fermer ; encarts (l'échéance, le jour où elle commence à se déposer s'il n'est pas venu, rien n'est parti) ; rangs, un par dépôt, du plus ancien au plus récent (titre, dit : quand, puis chaque pièce reçue sans fichier ; pastille ; dossiers : chaque pièce reçue, qui s'ouvre ; actions : le fichier envoyé, piece-partie)",
     refus: &[FORME, Refus { classe: Classe::Disque, corriger: "le journal des envois, que la phrase dit illisible" }],
     pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
     acte: Acte::Lit,
     phrase: 200,
-    ecran: Ecran::Lecture,
+    ecran: Ecran::Boite(Place::Paie),
 }, Fiche {
     route: Route::DocumentsPartis,
     geste: "Montrer les documents d'un salarié partis pour un mois, envoi par envoi.",
     charge: &ChargeDocumentsPartis::CHARGE,
     exemple: r#"{"mois":"2026-11","salarie":"FULLER"}"#,
-    rend: "phrase, titre, mois, retour (le geste qui revient à la boîte des documents), depots, du plus ancien au plus récent (chacun : titre, jour, pastille, pieces : chaque fichier parti, nom et ouvrir) et depots_dit (rien n'est parti)",
+    rend: "un écran qui s'ouvre en boîte : titre (le salarié, le mois), fermer ; encarts (rien n'est parti) ; rangs, un par envoi, du plus ancien au plus récent (titre, dit : quand ; pastille ; actions : chaque fichier parti, piece-partie)",
     refus: &[FORME, Refus { classe: Classe::Disque, corriger: "le journal des envois, que la phrase dit illisible" }],
     pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
     acte: Acte::Lit,
     phrase: 200,
-    ecran: Ecran::Lecture,
+    ecran: Ecran::Boite(Place::Paie),
 }, Fiche {
     route: Route::HistoriqueMois,
     geste: "Dire l'Historique d'un mois : ses documents, ses envois et ce qui en est revenu.",
     charge: &ChargeMois::CHARGE,
     exemple: r#"{"mois":"2026-11"}"#,
-    rend: "mois, ecran (les titres et les mots de l'écran), documents (chacun son chemin ; refaire : le geste piece-partie qui le refait avant de l'ouvrir, s'il manque) et documents_dit (aucun), gestes (déposer dans le Drive, archiver), envois (chacun ses retours, du plus récent au plus ancien, et pour un mandat SEPA à acquitter, acquitter : l'adresse où il s'acquitte ; retours_dit : aucun retour attendu n'est venu) et envois_dit (rien n'est parti)",
+    rend: "mois, et l'écran du mois : ses documents, un rang chacun sous sa sorte (son chemin à ouvrir ; s'il manque, le geste piece-partie qui le refait), ses gestes (déposer dans le Drive), ses envois du plus récent au plus ancien, chacun suivi de ses retours (ce qu'ils disent, leurs anomalies, la pièce à ouvrir, l'adresse où s'acquitte un mandat SEPA)",
     refus: &[FORME, Refus { classe: Classe::Disque, corriger: "le journal des envois ou une liste des bulletins repris, que la phrase dit illisible" }],
     pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
     acte: Acte::Lit,
     phrase: 0,
-    ecran: ECRAN,
+    // Un mois de l'ecran de l'Historique (`historique-ecran`) se deplie sur elle.
+    ecran: Ecran::Lecture,
 }];
 
 /// La route de ce module, branchee sur l'enveloppe.
@@ -180,43 +179,27 @@ fn qui_du_contrat(ctx: &Contexte, nom: &str, cle: &IdSalarie) -> String {
 
 // ------------------------------------------------------------------ ce que la route rend
 
-/// L'Historique d'un mois : ce que l'ecran dit (`ecran`), ses documents (`documents_dit` quand il n'y en a aucun), ce
-/// qu'on peut faire de lui (`gestes`), ses envois (`envois_dit` quand rien n'est parti).
+/// L'Historique d'un mois : sa phrase, le mois, et son ecran (`EcranRendu`) : ses documents sous leur sorte, ses gestes,
+/// ses envois suivis de leurs retours.
 #[derive(Debug, Serialize)]
 struct Historique {
     phrase: Phrase,
     mois: Mois,
-    ecran: EcranDuMois,
-    documents: Vec<Document>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    documents_dit: Option<&'static str>,
-    gestes: Vec<GesteDuMois>,
-    envois: Vec<Envoi>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    envois_dit: Option<&'static str>,
+    #[serde(flatten)]
+    ecran: EcranRendu<ChargeDuGeste>,
 }
 
-/// Les mots de l'ecran d'un mois de l'Historique : le titre de ses documents, celui de ses envois, le bouton qui ouvre la
-/// piece d'un retour, le lien qui ouvre l'adresse ou s'acquitte un mandat SEPA, les colonnes du tableau des anomalies.
-#[derive(Debug, Serialize)]
-struct EcranDuMois {
-    documents: &'static str,
-    envois: &'static str,
-    ouvrir_piece: &'static str,
-    acquitter_mandat: &'static str,
-    anomalies: [&'static str; 4],
-}
+/// UN RANG DE L'ECRAN D'UN MOIS : sa charge est celle de la route de son geste (le mois, une piece a refaire).
+type RangDuMois = RangDeLEcran<ChargeDuGeste, SansCharge, SansCharge>;
 
-const ECRAN_DU_MOIS: EcranDuMois = EcranDuMois {
-    documents: "Les documents",
-    envois: "Envois et retours",
-    ouvrir_piece: "Ouvrir la pièce",
-    acquitter_mandat: "Acquitter le mandat",
-    anomalies: ["code", "message", "rubrique", "salarié"],
-};
-
-/// UN GESTE D'UN MOIS DE L'HISTORIQUE (`imprevus::GesteDeRoute`) : sa charge est le mois ; il n'a pas de case.
-type GesteDuMois = GesteDeRoute<ChargeMois, SansCharge, SansCharge>;
+/// Les mots de l'ecran d'un mois : le bloc de ses documents quand il n'y en a aucun, celui de ses envois, ce qui ouvre
+/// un document, la piece d'un retour, l'adresse ou s'acquitte un mandat SEPA.
+const LES_DOCUMENTS: &str = "Les documents";
+const ENVOIS_ET_RETOURS: &str = "Envois et retours";
+const OUVRIR: &str = "Ouvrir";
+const OUVRIR_LA_PIECE: &str = "Ouvrir la pièce";
+const ACQUITTER_LE_MANDAT: &str = "Acquitter le mandat";
+const REFAIRE: Affiche = Affiche::new("Refaire");
 
 const DEPOSER_DANS_LE_DRIVE: Affiche = Affiche::new("Déposer dans le Drive");
 
@@ -226,37 +209,53 @@ impl Dite for Historique {
     }
 }
 
-/// Un document du mois : son nom lisible, sa sorte, le salarie qu'il sert (s'il est dit), son chemin, et, quand le journal
-/// le dit parti et qu'il manque, le geste qui le refait avant de l'ouvrir (`refaire` : `piece-partie`, qui rend son
-/// chemin).
-#[derive(Debug, Serialize)]
+/// Un document du mois : son nom lisible, sa sorte, son chemin, et, quand le journal le dit parti et qu'il manque, le
+/// geste qui le refait (`refaire` : `piece-partie`).
 struct Document {
     nom: String,
     sorte: RubriqueDeLHistorique,
-    salarie: Option<droit::contexte::IdSalarie>,
     chemin: CheminRelatif,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    refaire: Option<Action>,
+    refaire: Option<GesteDeRoute<ChargeDuGeste, SansCharge, SansCharge>>,
+}
+
+impl Document {
+    /// Son rang, sous sa sorte : ce qui l'ouvre ; s'il manque, le geste qui le refait.
+    fn en_rang(self) -> RangDuMois {
+        let rang = RangDeLEcran::dit(self.nom, Vec::new()).dans(self.sorte.libelle());
+        match self.refaire {
+            Some(g) => RangDeLEcran { gestes: vec![g], ..rang },
+            None => RangDeLEcran { dossiers: vec![DossierDuRang::fichier(self.chemin, OUVRIR)], ..rang },
+        }
+    }
 }
 
 /// Un envoi du mois (une ligne du journal), et ce qui en est revenu.
-#[derive(Debug, Serialize)]
 struct Envoi {
-    quoi: &'static str,
     acte: String,
     mode: Mode,
     quand: socle::paris::InstantOuJour,
-    fichier: Option<NomDeFichier>,
-    flux: Option<IdDeFlux>,
-    destinataire: Option<String>,
     identite: String,
     /// Ou en est l'envoi, comme son fait le dit (`etat_de_la_ligne`) : refuse, en attente du bilan, accepte, ou parti.
     pastille: Pastille,
     resume: String,
     retours: Vec<RetourLu>,
     /// Ce qui se dit d'un depot qui attend ses retours (par son flux) et n'en a aucun ; rien sinon.
-    #[serde(skip_serializing_if = "Option::is_none")]
     retours_dit: Option<&'static str>,
+}
+
+impl Envoi {
+    /// Son rang, puis celui de chacun de ses retours : ce qui est parti, quand, ou il en est ; un test le dit.
+    fn en_rangs(self) -> Vec<RangDuMois> {
+        let titre = match self.mode {
+            Mode::Test => format!("{} · test", self.acte),
+            Mode::Reel => self.acte,
+        };
+        let mut dit: Vec<String> = Some(self.identite).filter(|i| !i.is_empty()).into_iter().collect();
+        dit.extend(self.retours_dit.map(String::from));
+        let mut rangs = vec![RangDeLEcran { pastille: Some(self.pastille), etat: Some(self.resume), ..RangDeLEcran::dit(titre, dit).dans(ENVOIS_ET_RETOURS) }];
+        rangs.extend(self.retours.into_iter().map(RetourLu::en_rang));
+        rangs
+    }
 }
 
 /// Un retour sous son envoi : son titre, quand (sa reponse, ou la publication d'un retour d'organisme, ecrite telle que
@@ -320,6 +319,38 @@ impl Anomalie {
 
     fn du_message(message: &str) -> Anomalie {
         Anomalie { code: None, categorie: None, message: dit(message).map(String::from), rubrique: None, ligne: None, nombre: None, fois: None, salarie: None }
+    }
+
+    /// Ce qu'elle dit, en une ligne : son code, son message, sa categorie, combien de fois, sa rubrique, le salarie ;
+    /// aucune : elle ne dit rien.
+    fn en_ligne(&self) -> Option<String> {
+        let message = joint([self.message.as_deref(), self.categorie.as_deref().map(|c| format!("({})", c)).as_deref(), self.fois.as_deref()], " ");
+        joint([self.code.as_deref(), message.as_deref(), self.rubrique.as_deref(), self.salarie.as_deref()], " · ")
+    }
+}
+
+impl RetourLu {
+    /// Son rang, sous son envoi : l'organisme et ce qu'est la piece, quand, ce qu'elle dit et ses anomalies ; ce qui ouvre
+    /// la piece, et l'adresse ou s'acquitte un mandat.
+    fn en_rang(self) -> RangDuMois {
+        let (titre, quand, mut dit) = match &self.organisme {
+            Some(o) => (
+                match o.organisme.as_deref() {
+                    Some(organisme) => format!("Retour · {} — {}", organisme, o.titre_dit),
+                    None => format!("Retour · {}", o.titre_dit),
+                },
+                o.quand_dit.clone(),
+                vec![o.nature_dit.clone()],
+            ),
+            None => (format!("Retour · {}", self.titre), None, Vec::new()),
+        };
+        dit.extend(self.phrases);
+        if let Some(o) = &self.organisme {
+            dit.extend(o.anomalies.iter().filter_map(Anomalie::en_ligne));
+        }
+        let mut dossiers: Vec<DossierDuRang> = self.piece.map(|p| DossierDuRang::fichier(p, OUVRIR_LA_PIECE)).into_iter().collect();
+        dossiers.extend(self.acquitter.map(|a| DossierDuRang::en_ligne(a.texte().to_string(), ACQUITTER_LE_MANDAT)));
+        RangDeLEcran { pastille: self.pastille, etat: quand, dossiers, ..RangDeLEcran::dit(titre, dit).dans(ENVOIS_ET_RETOURS) }
     }
 }
 
@@ -555,10 +586,10 @@ fn documents(ctx: &Contexte, mois: Mois, lignes: &[Ligne]) -> R<Vec<Document>> {
     let envoi = DossierDuMois::Envoi.chemin(mois);
     let noms = crate::ouverture::mois_connus(&ctx.lu, Mois::du_jour(&ctx.aujourdhui))?.into_iter().filter(|(m, _)| *m == mois).flat_map(|(_, n)| n);
     for nom in noms.filter(|n| !n.texte().ends_with(".zip")) {
-        out.push(Document { sorte: rubrique_de(nom.texte()), salarie: None, chemin: sorties.joint(&nom), refaire: None, nom: nom.into() });
+        out.push(Document { sorte: rubrique_de(nom.texte()), chemin: sorties.joint(&nom), refaire: None, nom: nom.into() });
     }
-    for d in crate::archives::pieces_de_l_envoi(ctx, mois)? {
-        out.push(Document { sorte: rubrique_de(&d.nom), salarie: d.salarie, chemin: envoi.joint(&NomDeFichier::lire(&d.nom)?), refaire: None, nom: d.nom });
+    for nom in crate::archives::pieces_de_l_envoi(ctx, mois)? {
+        out.push(Document { sorte: rubrique_de(&nom), chemin: envoi.joint(&NomDeFichier::lire(&nom)?), refaire: None, nom });
     }
     // CE QUE LE JOURNAL DIT PARTI, meme si son fichier manque : son geste (`refaire`) appelle `piece-partie`, qui le
     // refait (`depart::piece_partie`) et rend son chemin.
@@ -568,15 +599,13 @@ fn documents(ctx: &Contexte, mois: Mois, lignes: &[Ligne]) -> R<Vec<Document>> {
         }
         // Le dossier du mois de ce qu'il est : sa piece, ou les sorties du mois pour le fichier d'un depot ou un fichier pose.
         let chemin = quoi.dossier().chemin(mois).joint(&nom);
-        // Le bouton est le nom du document, que l'ecran montre deja (`Document::nom`) ; le libelle du geste le dit en
-        // mots : un nom de fichier (`Avenant1_…pdf`) n'est pas une phrase de l'ecran (`affiche::defaut`).
-        let refaire = crate::etapes::action(Route::PiecePartie, crate::documents::ChargePiecePartie { mois, fichier: nom.clone() }, None, "Ouvrir".into());
-        out.push(Document { sorte: rubrique_de(nom.texte()), salarie: None, chemin, refaire: Some(refaire), nom: nom.into() });
+        let refaire = GesteDeRoute::avec_cases(Route::PiecePartie, ChargeDuGeste::from(crate::documents::ChargePiecePartie { mois, fichier: nom.clone() }), REFAIRE, Vec::new(), SansCharge {}, SansCharge {});
+        out.push(Document { sorte: rubrique_de(nom.texte()), chemin, refaire: Some(refaire), nom: nom.into() });
     }
     // LES BULLETINS QUE L'ANCIEN LOGICIEL A FAITS, tels que l'import les garde : ce sont les bulletins du mois.
     for b in import::mois::bulletins_repris(&ctx.lu, mois)? {
         let nom = format!("Bulletin de {} (ancien logiciel)", qui_de_la_cle(ctx, &b.salarie));
-        out.push(Document { nom, sorte: RubriqueDeLHistorique::Bulletins, salarie: Some(b.salarie.clone()), chemin: b.chemin, refaire: None });
+        out.push(Document { nom, sorte: RubriqueDeLHistorique::Bulletins, chemin: b.chemin, refaire: None });
     }
     for d in out.iter_mut() {
         d.nom = nom_lisible(ctx, &d.nom);
@@ -1309,23 +1338,8 @@ crate::declaration::charge! {
 #[derive(Debug, Serialize)]
 pub(crate) struct DpaePartie {
     phrase: Phrase,
-    titre: String,
-    retour: Action,
-    depots: Vec<DepotParti>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    depots_dit: Option<&'static str>,
-    taux: EtapeDuTaux,
-}
-
-/// LE TAUX DE PAS DU SALARIE, la derniere etape de la frise d'une DPAE : le dernier recu (sa valeur, le jour de sa mise a
-/// disposition), aucun s'il n'en a recu ; le geste qui le redemande.
-#[derive(Debug, Serialize)]
-struct EtapeDuTaux {
-    titre: String,
-    jour: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pastille: Option<Pastille>,
-    gestes: Vec<GesteDeRoute<crate::fiches::ChargeDemanderTaux>>,
+    #[serde(flatten)]
+    boite: crate::ecran::EcranEnBoite<EcranRendu<crate::fiches::ChargeDemanderTaux, droit::fiche::CaseDeFiche, crate::imprevus::ValeursDeDepart, crate::imprevus::ChoixDesCases>>,
 }
 
 /// LES DEPOTS `lignes`, tels qu'une frise les montre (`DepotParti`) : le plus ancien d'abord ; a la meme heure, le test
@@ -1362,7 +1376,6 @@ impl Dite for DpaePartie {
 
 /// UN DEPOT PARTI, dans la frise d'une DPAE, d'une DSN ou des documents d'un salarie : ce qu'il est, quand, sa pastille
 /// (celle de l'Historique), et ses pieces : le fichier envoye, puis chaque piece recue en retour.
-#[derive(Debug, Serialize)]
 struct DepotParti {
     titre: String,
     jour: String,
@@ -1374,23 +1387,49 @@ struct DepotParti {
 /// 27/11 : »), son nom, et ce qui l'ouvre : le geste qui retrouve un fichier parti (`ouvrir`), ou le chemin d'une piece
 /// recue (`chemin`, relatif a la compagnie) ; aucun : elle n'a pas de fichier (le retour d'une compagnie fictive). La
 /// pastille de ce qu'elle dit.
-#[derive(Debug, Serialize)]
 struct PieceDeLaFrise {
-    #[serde(skip_serializing_if = "Option::is_none")]
     dit: Option<String>,
     nom: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
     ouvrir: Option<Action>,
-    #[serde(skip_serializing_if = "Option::is_none")]
     chemin: Option<CheminRelatif>,
-    #[serde(skip_serializing_if = "Option::is_none")]
     pastille: Option<Pastille>,
+}
+
+impl DepotParti {
+    /// LE DEPOT, UN RANG DE LA BOITE : son titre, quand, sa pastille ; chaque piece nommee (« Envoyé : », « Reçu le
+    /// 27/11 : », son nom, ce que dit sa pastille) et ce qui l'ouvre : le fichier parti, que `piece-partie` retrouve (une
+    /// action) ; la piece recue (un fichier de la compagnie) ; aucun fichier (le retour d'une compagnie fictive) : elle se
+    /// dit seulement.
+    fn en_rang<C, V, X>(self) -> RangDeLEcran<C, V, X> {
+        let mut dit = vec![self.jour];
+        let (mut dossiers, mut actions) = (Vec::new(), Vec::new());
+        for p in self.pieces {
+            let nommee = p.dit.into_iter().chain(std::iter::once(p.nom)).collect::<Vec<_>>().join(" ");
+            let nommee = match p.pastille {
+                Some(x) => format!("{} — {}", nommee, x.mots),
+                None => nommee,
+            };
+            match (p.ouvrir, p.chemin) {
+                (Some(a), _) => actions.push(a),
+                (None, Some(c)) => dossiers.push(DossierDuRang { dit: nommee, ..DossierDuRang::fichier(c, OUVRIR) }),
+                (None, None) => dit.push(nommee),
+            }
+        }
+        RangDeLEcran { pastille: Some(self.pastille), dossiers, actions, ..RangDeLEcran::dit(self.titre, dit) }
+    }
+}
+
+
+/// Rien n'est parti : l'encart qui le dit, quand aucun depot n'est dans la frise.
+fn rien_n_est_parti(depots: &[DepotParti]) -> Option<crate::Encart> {
+    depots.is_empty().then(|| crate::Encart::de(socle::ecran::EtatDEcran::Information, "", "Rien n'est parti."))
 }
 
 /// Le fichier `f` parti de `mois`, dans la frise : son nom, et le geste qui le retrouve dans les sorties du mois.
 fn piece_partie(dit: Option<&str>, mois: Mois, f: &NomDeFichier) -> PieceDeLaFrise {
     let charge = crate::documents::ChargePiecePartie { mois, fichier: f.clone() };
-    PieceDeLaFrise { dit: dit.map(str::to_string), nom: f.to_string(), ouvrir: Some(crate::etapes::action(Route::PiecePartie, charge, None, f.to_string())), chemin: None, pastille: None }
+    let nommee = dit.into_iter().chain(std::iter::once(f.texte())).collect::<Vec<_>>().join(" ");
+    PieceDeLaFrise { dit: dit.map(str::to_string), nom: f.to_string(), ouvrir: Some(crate::etapes::action(Route::PiecePartie, charge, None, nommee)), chemin: None, pastille: None }
 }
 
 const REDEMANDER_LE_TAUX: Affiche = Affiche::new("Redemander son taux…");
@@ -1427,23 +1466,18 @@ fn dpae_partie(ctx: &Contexte, c: ChargeDpaePartie) -> R<DpaePartie> {
         None => format!("DPAE — {}, contrat {}", nom, c.numero),
     };
     let dernier = droit::pas::recus(ctx, &c.salarie)?.pop();
-    let taux = EtapeDuTaux {
-        titre: "Taux de PAS".into(),
-        jour: match &dernier {
+    let taux = RangDeLEcran {
+        pastille: dernier.as_ref().map(|t| Pastille::de(socle::ecran::EtatDEcran::Fait, &format!("{} %", socle::texte::virgule(t.taux.taux())))),
+        gestes,
+        ..RangDeLEcran::dit("Taux de PAS".into(), vec![match &dernier {
             Some(t) => format!("reçu le {}", t.mis_a_disposition.jour_de_paris().jj_mm()),
             None => "pas encore reçu".into(),
-        },
-        pastille: dernier.map(|t| Pastille::de(socle::ecran::EtatDEcran::Fait, &format!("{} %", socle::texte::virgule(t.taux.taux())))),
-        gestes,
+        }])
     };
-    Ok(DpaePartie {
-        phrase,
-        titre,
-        retour: crate::etapes::action(Route::EtatParEngagement, crate::etapes::ChargeEtatParEngagement { mois: c.mois, detail: None }, None, "← Retour aux DPAE".into()),
-        depots_dit: depots.is_empty().then_some("Rien n'est parti."),
-        depots,
-        taux,
-    })
+    let encarts = rien_n_est_parti(&depots).into_iter().collect();
+    let rangs = depots.into_iter().map(DepotParti::en_rang).chain(std::iter::once(taux)).collect();
+    let ecran = EcranRendu { encarts, rangs, ..EcranRendu::vide() };
+    Ok(DpaePartie { phrase, boite: crate::ecran::EcranEnBoite { titre, fermer: crate::FERMER, se_ferme_apres_un_geste: false, ecran } })
 }
 
 // ------------------------------------------------------------------ dsn-partie
@@ -1453,14 +1487,8 @@ fn dpae_partie(ctx: &Contexte, c: ChargeDpaePartie) -> R<DpaePartie> {
 #[derive(Debug, Serialize)]
 pub(crate) struct DsnPartie {
     phrase: Phrase,
-    titre: String,
-    mois: Mois,
-    echeance: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    a_partir_du: Option<String>,
-    depots: Vec<DepotParti>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    depots_dit: Option<&'static str>,
+    #[serde(flatten)]
+    boite: crate::ecran::EcranEnBoite<EcranRendu<SansCharge>>,
 }
 
 impl Dite for DsnPartie {
@@ -1479,20 +1507,15 @@ fn dsn_partie(ctx: &Contexte, mois: Mois) -> R<DsnPartie> {
     let e = declarations::echeance_dsn::de_la_compagnie(ctx, mois)?;
     let premier = e.premier_depot()?;
     let a_partir_du = (premier > ctx.aujourdhui).then(|| format!("Elle se dépose à partir du {}.", premier.jj_mm_aaaa()));
+    let information = |x: String| crate::Encart::de(socle::ecran::EtatDEcran::Information, "", x);
+    let encarts = std::iter::once(information(format!("Échéance : {}.", e.phrase()))).chain(a_partir_du.map(information)).chain(rien_n_est_parti(&depots)).collect();
     let libelle = mois.libelle(socle::mois::Graphie::Accentuee);
     let phrase = match depots.len() {
         0 => socle::phrase!("DSN de {} : rien n'est parti.", libelle),
         n => socle::phrase!("DSN de {} : {} dépôt{}.", libelle, n, plur(n, "", "s")),
     };
-    Ok(DsnPartie {
-        phrase,
-        titre: format!("DSN — {}", libelle),
-        mois,
-        echeance: format!("Échéance : {}.", e.phrase()),
-        a_partir_du,
-        depots_dit: depots.is_empty().then_some("Rien n'est parti."),
-        depots,
-    })
+    let ecran = EcranRendu { encarts, rangs: depots.into_iter().map(DepotParti::en_rang).collect(), ..EcranRendu::vide() };
+    Ok(DsnPartie { phrase, boite: crate::ecran::EcranEnBoite { titre: format!("DSN — {}", libelle), fermer: crate::FERMER, se_ferme_apres_un_geste: false, ecran } })
 }
 
 // ------------------------------------------------------------------ documents-partis
@@ -1511,12 +1534,8 @@ crate::declaration::charge! {
 #[derive(Debug, Serialize)]
 pub(crate) struct FriseDesDocuments {
     phrase: Phrase,
-    titre: String,
-    mois: Mois,
-    retour: Action,
-    depots: Vec<DepotParti>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    depots_dit: Option<&'static str>,
+    #[serde(flatten)]
+    boite: crate::ecran::EcranEnBoite<EcranRendu<SansCharge>>,
 }
 
 impl Dite for FriseDesDocuments {
@@ -1549,14 +1568,9 @@ fn documents_partis(ctx: &Contexte, c: ChargeDocumentsPartis) -> R<FriseDesDocum
         0 => socle::phrase!("Documents de {} pour {} : rien n'est parti.", nom, libelle),
         n => socle::phrase!("Documents de {} pour {} : {} envoi{}.", nom, libelle, n, plur(n, "", "s")),
     };
-    Ok(FriseDesDocuments {
-        phrase,
-        titre: format!("Documents — {}", nom),
-        mois: c.mois,
-        retour: crate::etapes::action(Route::EnvoiApercu, ChargeMois { mois: c.mois }, Some(Route::EnvoyerDocuments), "← Retour aux documents".into()),
-        depots_dit: depots.is_empty().then_some("Rien n'est parti."),
-        depots,
-    })
+    let encarts = rien_n_est_parti(&depots).into_iter().collect();
+    let ecran = EcranRendu { encarts, rangs: depots.into_iter().map(DepotParti::en_rang).collect(), ..EcranRendu::vide() };
+    Ok(FriseDesDocuments { phrase, boite: crate::ecran::EcranEnBoite { titre: format!("Documents — {}, {}", nom, libelle), fermer: crate::FERMER, se_ferme_apres_un_geste: false, ecran } })
 }
 
 // ------------------------------------------------------------------ la route
@@ -1594,13 +1608,9 @@ fn historique(ctx: &Contexte, le_mois: Mois) -> R<Historique> {
         retours.sort_by(|a, b| a.quand.cmp(&b.quand));
         // Un depot attend ses retours par son flux (`journal.rattacher_retours`).
         envois.push(Envoi {
-            quoi: l.acte().nom(),
             acte: acte(ctx, l),
             mode: l.mode(),
             quand: l.quand(),
-            fichier: l.fichier().cloned(),
-            flux: l.flux().cloned(),
-            destinataire: dit(l.destinataire()).map(String::from),
             identite: identite(ctx, l),
             pastille: pastille_de_la_ligne(l),
             resume: etats::resume(Some(l)),
@@ -1613,19 +1623,19 @@ fn historique(ctx: &Contexte, le_mois: Mois) -> R<Historique> {
     let documents = documents(ctx, le_mois, &lignes)?;
     let phrase = socle::phrase!("Historique de {} : {} documents, {} envois.", le_mois.libelle(socle::mois::Graphie::Accentuee), documents.len(), envois.len());
     // Les documents d'un mois se deposent dans le Drive de la compagnie (`archiver`, qui refuse un mois sans documents).
-    let gestes: Vec<GesteDuMois> = if documents.is_empty() {
+    let gestes = if documents.is_empty() {
         Vec::new()
     } else {
-        vec![GesteDeRoute::avec_cases(Route::Archiver, ChargeMois { mois: le_mois }, DEPOSER_DANS_LE_DRIVE, Vec::new(), SansCharge {}, SansCharge {})]
+        vec![GesteDeRoute::avec_cases(Route::Archiver, ChargeDuGeste::from(ChargeMois { mois: le_mois }), DEPOSER_DANS_LE_DRIVE, Vec::new(), SansCharge {}, SansCharge {})]
     };
-    Ok(Historique {
-        phrase,
-        mois: le_mois,
-        ecran: ECRAN_DU_MOIS,
-        documents_dit: documents.is_empty().then_some("Aucun document"),
-        documents,
-        gestes,
-        envois_dit: envois.is_empty().then_some("Rien n'est parti"),
-        envois,
-    })
+    // Rien a montrer se dit sous le titre de ce qui manque.
+    let mut rangs: Vec<RangDuMois> = match documents.is_empty() {
+        true => vec![RangDeLEcran::dit("Aucun document".to_string(), Vec::new()).dans(LES_DOCUMENTS)],
+        false => documents.into_iter().map(Document::en_rang).collect(),
+    };
+    match envois.is_empty() {
+        true => rangs.push(RangDeLEcran::dit("Rien n'est parti".to_string(), Vec::new()).dans(ENVOIS_ET_RETOURS)),
+        false => rangs.extend(envois.into_iter().flat_map(Envoi::en_rangs)),
+    }
+    Ok(Historique { phrase, mois: le_mois, ecran: EcranRendu { gestes, rangs, ..EcranRendu::vide() } })
 }

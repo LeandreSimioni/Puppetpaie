@@ -12,6 +12,7 @@ use crate::declaration::{charge, dit, legendes, Legende};
 use crate::etapes::{action, Action, ChargeAnnee};
 use crate::gestes::exercice_ecrit::{ChargeCloture, ChargeExportCompta};
 use crate::enveloppe::{en_json, Charge, Dite, Phrase, Porte, Rendu};
+use crate::ecran::{EcranRendu, RangDeLEcran};
 use crate::imprevus::GesteDeRoute;
 use crate::ouverture::mois_connus;
 use crate::SansCharge;
@@ -22,16 +23,25 @@ use socle::echec::{Classe, R};
 
 pub(crate) const ANNEE: Legende = dit("Année", "l'année, AAAA");
 
-/// Ou ces routes se voient a l'ecran (une place par module).
-const ECRAN: Ecran = Ecran::Dessine(Place::Historique);
-
-/// Une lecture sans charge.
+/// Une lecture sans charge, qui nourrit l'ecran de l'Historique.
 const fn lecture(route: Route, geste: &'static str, rend: &'static str) -> Fiche {
-    Fiche { route, geste, charge: &SansCharge::CHARGE, exemple: "{}", rend, refus: &[OPERATION], acte: Acte::Lit, phrase: 0, ecran: ECRAN, pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee }
+    Fiche { route, geste, charge: &SansCharge::CHARGE, exemple: "{}", rend, refus: &[OPERATION], acte: Acte::Lit, phrase: 0, ecran: Ecran::Lecture, pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee }
 }
 
 /// Les routes de ce module, et leurs fiches.
 pub const ROUTES: &[Fiche] = &[
+    Fiche {
+        route: Route::HistoriqueEcran,
+        geste: "L'écran de l'Historique : le journal, les mois, les années, les corrections.",
+        charge: &SansCharge::CHARGE,
+        exemple: "{}",
+        rend: "l'écran : la reprise du journal (s'il reste des dépôts à reprendre) et le journal, qui se déplient ; les mois, un rang chacun (sa pastille, sa DSN, ses documents ; actions : le reprendre ; déplié, historique-mois) ; les années (gestes : l'export compta, clore ou rouvrir ; le dossier des archives) ; les corrections, par mois d'origine",
+        refus: &[OPERATION],
+        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
+        acte: Acte::Lit,
+        phrase: 0,
+        ecran: Ecran::Rendu(Place::Historique),
+    },
     lecture(
         Route::Exercices,
         "Lister les années : leurs DSN, leur clôture, leur export comptable.",
@@ -48,7 +58,7 @@ pub const ROUTES: &[Fiche] = &[
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
         phrase: 0,
-        // `exercices` la rend en geste sur chaque année : la clore, ouverte ; la rouvrir, close.
+        // `historique-ecran` la rend en geste sur chaque année : la clore, ouverte ; la rouvrir, close.
         ecran: Ecran::Geste(Place::Historique),
     },
     Fiche {
@@ -56,12 +66,13 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Écrire l'export comptable d'une année, du mois du au mois au.",
         charge: &ChargeExportCompta::CHARGE,
         exemple: r#"{"annee":2026,"apercu":true}"#,
-        rend: "les fichiers de l'export, ou ce qu'ils porteraient",
+        rend: "l'année, ses mois, les totaux ; le fichier écrit et sa boîte (fichier_ecrit : ce qu'il faut savoir, le télécharger, ouvrir son dossier) ; en aperçu, avertissements",
         refus: &[MANQUE, OPERATION],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
         phrase: 0,
-        ecran: ECRAN,
+        // `historique-ecran` la rend en geste sur chaque année.
+        ecran: Ecran::Geste(Place::Historique),
     },
     Fiche {
         route: Route::Archiver,
@@ -83,15 +94,29 @@ pub const ROUTES: &[Fiche] = &[
     },
     Fiche {
         route: Route::JournalReprise,
-        geste: "Reprendre le journal des envois d'après les retours relevés.",
-        charge: &ChargeReprise::CHARGE,
+        geste: "Dire ce qui se reprendrait au journal des envois d'après les retours relevés.",
+        charge: &SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "ce qui se reprend, ligne par ligne, et ses pastilles ; ecran (ce que l'Historique en dit ; deplie : un dépôt réel accepté s'y trouve) ; gestes (reprendre ces dépôts : la même route, qui écrit)",
+        rend: "ce qui se reprend, ligne par ligne ; l'écran : ce qu'est la reprise, un rang par dépôt à reprendre (quand, son mois, qui l'a déposé, sa pastille), le geste qui les reprend (journal-reprendre)",
+        refus: &[OPERATION],
+        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
+        acte: Acte::Lit,
+        phrase: 0,
+        // `historique-ecran` la deplie sous le rang de la reprise.
+        ecran: Ecran::Lecture,
+    },
+    Fiche {
+        route: Route::JournalReprendre,
+        geste: "Reprendre le journal des envois d'après les retours relevés.",
+        charge: &SansCharge::CHARGE,
+        exemple: r#"{}"#,
+        rend: "ce qui a été repris, ligne par ligne (la forme de journal-reprise)",
         refus: &[OPERATION],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
         phrase: 0,
-        ecran: Ecran::DessineAvance(Place::Historique),
+        // `journal-reprise` la rend en geste, tant qu'il reste à reprendre.
+        ecran: Ecran::GesteAvance(Place::Historique),
     },
 ];
 
@@ -110,7 +135,18 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
         Route::Cloture => en_json(cloture(ctx, charge.lire()?)?),
         Route::ExportCompta => en_json(crate::gestes::exercice_ecrit::export_compta_route(ctx, charge.lire()?)?),
         Route::Archiver => en_json(archiver(ctx, charge.lire()?)?),
-        Route::JournalReprise => en_json(reprise(ctx, charge.lire()?)?),
+        Route::JournalReprise => {
+            let SansCharge {} = charge.lire()?;
+            en_json(reprise(ctx, false)?)
+        }
+        Route::JournalReprendre => {
+            let SansCharge {} = charge.lire()?;
+            en_json(reprise(ctx, true)?)
+        }
+        Route::HistoriqueEcran => {
+            let SansCharge {} = charge.lire()?;
+            en_json(ecran_de_l_historique(ctx)?)
+        }
         autre => Err(crate::enveloppe::route_inconnue(autre.nom())),
     }
 }
@@ -145,81 +181,143 @@ impl Dite for RepriseDite {
     }
 }
 
-charge! {
-    /// La charge de `journal-reprise` : `ecrire` vrai ecrit ce qui se reprend ; absent ou faux, la route le dit seulement.
-    /// La route la rend dans son geste, qui ecrit.
-    #[derive(Debug, Serialize)]
-    struct ChargeReprise {
-        #[serde(skip_serializing_if = "Option::is_none")]
-        ecrire: Option<bool> = dit("Écrire ce qui se reprend", "vrai : écrire ce qui se reprend ; sinon, le dire seulement"),
+impl Dite for EcranDeLHistorique {
+    fn phrase(&self) -> &Phrase {
+        &self.phrase
     }
 }
 
-/// Ce que rend `journal-reprise` : sa phrase, ce que la reprise a trouve, ajoute (ou ajouterait, chaque depot dit pour
-/// l'ecran), deja connu, sans mois, sans mode (mis de cote, nommes), si elle a ecrit, ce que l'Historique en dit (`ecran`)
-/// et le geste qui ecrit ce qui se reprend (`gestes`, tant qu'il reste a reprendre et que rien n'est ecrit).
+/// LA CHARGE QUE L'ECRAN DE L'HISTORIQUE DONNE A SES ROUTES : celle d'un geste des etapes (un mois, une annee), celle de
+/// la cloture, celle du journal des gestes (depuis un jour), ou rien.
+#[derive(Debug, Serialize)]
+#[serde(untagged)]
+enum ChargeDeLHistorique {
+    Geste(crate::etapes::ChargeDuGeste),
+    Cloture(ChargeCloture),
+    Journal(crate::journal_des_gestes::ChargeJournal),
+    Rien(SansCharge),
+}
+
+/// Un rang de l'ecran de l'Historique.
+type RangDeLHistorique = RangDeLEcran<ChargeDeLHistorique, SansCharge, SansCharge>;
+
+/// Ce que rend `historique-ecran` : sa phrase et l'ecran.
+#[derive(Debug, Serialize)]
+struct EcranDeLHistorique {
+    phrase: Phrase,
+    #[serde(flatten)]
+    ecran: EcranRendu<ChargeDeLHistorique>,
+}
+
+/// Les blocs de l'Historique, et ce qu'ils disent quand ils n'ont rien.
+const LES_MOIS: &str = "Les mois";
+const L_ANNEE: &str = "L'année";
+const JOURNAL: &str = "Journal";
+const EXPORT_COMPTA: Affiche = Affiche::new("Export compta");
+const ARCHIVES_DES_EXERCICES: &str = "Archives des exercices";
+
+/// `historique-ecran` : l'ecran de l'Historique. En tete, la reprise du journal quand des depots attendent d'y etre remis
+/// (un depot reel accepte la marque a faire), et le journal des gestes depuis le debut du mois dernier ; puis les mois, du
+/// plus recent au plus ancien ; les annees ; les corrections, par mois d'origine. Ce qui se lit long (la reprise, le
+/// journal, un mois) se deplie, lu quand on l'ouvre.
+fn ecran_de_l_historique(ctx: &Contexte) -> R<EcranDeLHistorique> {
+    let mut rangs: Vec<RangDeLHistorique> = Vec::new();
+    let r = reprise(ctx, false)?;
+    if !r.ajoutes.is_empty() {
+        let pastille = match r.reels {
+            0 => None,
+            _ => Some(socle::ecran::Pastille::de(socle::ecran::EtatDEcran::AFaire, "à reprendre")),
+        };
+        rangs.push(RangDeLEcran { pastille, ..RangDeLEcran::qui_deplie(r.resume, Vec::new(), Route::JournalReprise, ChargeDeLHistorique::Rien(SansCharge {})) });
+    }
+    let depuis = socle::mois::Mois::du_jour(&ctx.aujourdhui).precedent().premier_jour();
+    rangs.push(RangDeLEcran::qui_deplie(
+        JOURNAL.to_string(),
+        vec![format!("Ce qui a été fait dans la compagnie depuis le {}, geste par geste.", depuis.jj_mm_aaaa())],
+        Route::JournalDesGestes,
+        ChargeDeLHistorique::Journal(crate::journal_des_gestes::ChargeJournal { depuis: Some(depuis) }),
+    ));
+    // Les mois.
+    let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.lu);
+    let mut m = crate::etapes::Moteur::nouveau(ctx, compagnie);
+    let mois = crate::ouverture::historique(&mut m, ctx)?;
+    let n = mois.len();
+    match mois.is_empty() {
+        true => rangs.push(RangDeLEcran::dit(crate::ouverture::AUCUN_MOIS.to_string(), Vec::new()).dans(LES_MOIS)),
+        false => rangs.extend(mois.into_iter().map(|x| x.en_rang(LES_MOIS, |c| ChargeDeLHistorique::Geste(c.into())))),
+    }
+    // Les annees : chacune s'exporte, se clot ou se rouvre ; le dossier de leurs archives.
+    let exercices = etat_exercices(ctx)?;
+    if exercices.is_empty() {
+        rangs.push(RangDeLEcran::dit(AUCUNE_ANNEE.to_string(), Vec::new()).dans(L_ANNEE));
+    }
+    for x in exercices {
+        let export = GesteDeRoute::avec_cases(Route::ExportCompta, ChargeDeLHistorique::Geste(ChargeAnnee { annee: x.annee }.into()), EXPORT_COMPTA, Vec::new(), SansCharge {}, SansCharge {});
+        let mut gestes = vec![export];
+        gestes.extend(x.gestes.into_iter().map(|g| g.parmi(ChargeDeLHistorique::Cloture, |v| v, |c| c)));
+        rangs.push(RangDeLEcran { pastille: Some(x.pastille), gestes, ..RangDeLEcran::dit(x.annee.to_string(), vec![x.infos_dit]).dans(L_ANNEE) });
+    }
+    let dossier = crate::ecran::DossierDuRang { dit: String::new(), ou: crate::ecran::OuEstLeDossier::Poste { chemin: documents::DossierHorsDuMois::Exercices.sous(&ctx.racine) }, ouvrir: DOSSIER_DES_ARCHIVES };
+    rangs.push(RangDeLEcran { dossiers: vec![dossier], ..RangDeLEcran::dit(ARCHIVES_DES_EXERCICES.to_string(), Vec::new()).dans(L_ANNEE) });
+    // Les corrections, par mois d'origine.
+    for c in regularisations(ctx)?.corrections {
+        let bloc = format!("{} · {}", LES_CORRECTIONS, c.titre);
+        for x in c.corrections {
+            let (titre, dit) = x.correction.dite();
+            rangs.push(RangDeLEcran { pastille: Some(x.pastille), ..RangDeLEcran::dit(titre, vec![dit]).dans(&bloc) });
+        }
+    }
+    Ok(EcranDeLHistorique { phrase: socle::phrase!("Historique : {} mois.", n), ecran: EcranRendu { rangs, ..EcranRendu::vide() } })
+}
+
+
+
+/// Ce que rendent `journal-reprise` et `journal-reprendre` : sa phrase, ce que la reprise a trouve, ajoute (ou ajouterait),
+/// deja connu, sans mois, sans mode (mis de cote, nommes), si elle a ecrit, combien de depots reels acceptes elle remet
+/// (`reels`), ce que son rang dit replie (`resume`), et son ecran : ce qu'elle est, un rang par depot, et le geste qui
+/// ecrit ce qui se reprend (tant qu'il reste a reprendre et que rien n'est ecrit).
 #[derive(Debug, Serialize)]
 struct RepriseDite {
     phrase: Phrase,
     trouves: Vec<DepotVu>,
-    ajoutes: Vec<AjoutDit>,
+    ajoutes: Vec<DepotVu>,
     deja: Vec<DepotVu>,
     sans_mois: Vec<DepotVu>,
     sans_mode: Vec<envois::reprise_journal::DepotSansMode>,
     ecrit: bool,
     rattaches: usize,
-    ecran: EcranDeLaReprise,
-    gestes: Vec<GesteDeRoute<ChargeReprise, SansCharge, SansCharge>>,
+    reels: usize,
+    resume: String,
+    #[serde(flatten)]
+    ecran: EcranRendu<SansCharge>,
 }
 
 const REPRENDRE_CES_DEPOTS: Affiche = Affiche::new("Reprendre ces dépôts");
 
-/// Un depot que la reprise remet au journal, tel que l'ecran le dit : quand et pour quel mois (`dit`), qui l'a depose et
-/// son flux (`origine_dit`), sa pastille.
-#[derive(Debug, Serialize)]
-struct AjoutDit {
-    #[serde(flatten)]
-    depot: DepotVu,
-    dit: String,
-    origine_dit: String,
-    pastille: socle::ecran::Pastille,
-}
-
-/// Ce que l'Historique dit de la reprise : le resume replie, son titre, l'explication, les depots reels, le nom du
-/// logiciel lu ; `deplie` : elle se montre depliee quand un depot reel accepte s'y trouve (des essais retrouves sont un
-/// historique a ranger, pas une urgence).
-#[derive(Debug, Serialize)]
-struct EcranDeLaReprise {
-    resume: String,
-    titre: String,
-    explication: &'static str,
-    reels: Option<String>,
-    logiciel: &'static str,
-    deplie: bool,
-}
 
 /// `journal-reprise` : la reprise du journal d'apres les retours (`envois::reprise_journal::reprise`), ses incidents
 /// notes, et ce que l'ecran en dit.
-fn reprise(ctx: &Contexte, c: ChargeReprise) -> R<RepriseDite> {
+fn reprise(ctx: &Contexte, ecrire: bool) -> R<RepriseDite> {
     let r = compagnie::incidents::noter_ceux_des_retours(
         &ctx.racine,
-        envois::reprise_journal::reprise(ctx, c.ecrire == Some(true), compagnie::INTERFACE),
+        envois::reprise_journal::reprise(ctx, ecrire, compagnie::INTERFACE),
     )?;
     let n = r.ajoutes.len();
     let reels = r.ajoutes.iter().filter(|d| d.mode == Mode::Reel && d.accepte).count();
     let s = if n > 1 { "s" } else { "" };
     let dont = if reels > 0 { format!(" — dont {} réel{}", reels, if reels > 1 { "s" } else { "" }) } else { String::new() };
-    let ecran = EcranDeLaReprise {
-        resume: format!("{} dépôt{} retrouvé{} dans les retours, absent{} du journal{}", n, s, s, s, dont),
-        titre: format!("{} dépôt(s) attestés par les retours, absents du journal", n),
-        explication: "Le journal des dépôts est né le 11/09/2026 ; ce qui est parti avant ne s'y est pas écrit. Les accusés d'enregistrement reçus des organismes, eux, s'en souviennent. Les reprendre ne dépose rien et n'envoie rien : ça remet au journal ce qui a déjà eu lieu.",
-        reels: (reels > 0).then(|| format!("{} sont des dépôts réels acceptés.", reels)),
-        logiciel: "Le nom du logiciel n'est pas une annotation : il est lu dans le certificat de conformité. C'est lui qui distingue le dépôt d'un autre logiciel d'un dépôt PuppetPaie.",
-        deplie: reels > 0,
-    };
-    // Ce qui reste a reprendre s'ecrit par la meme route, `ecrire` vrai.
+    let resume = format!("{} dépôt{} retrouvé{} dans les retours, absent{} du journal{}", n, s, s, s, dont);
+    let mut explication = "Le journal des dépôts est né le 11/09/2026 ; ce qui est parti avant ne s'y est pas écrit. Les accusés d'enregistrement reçus des organismes, eux, s'en souviennent. Les reprendre ne dépose rien et n'envoie rien : ça remet au journal ce qui a déjà eu lieu.".to_string();
+    if reels > 0 {
+        explication.push_str(&format!(" {} sont des dépôts réels acceptés.", reels));
+    }
+    let encarts = vec![
+        crate::Encart::de(socle::ecran::EtatDEcran::Information, format!("{} dépôt(s) attestés par les retours, absents du journal", n), explication),
+        crate::Encart::de(socle::ecran::EtatDEcran::Information, "Le logiciel de chaque dépôt", "Le nom du logiciel n'est pas une annotation : il est lu dans le certificat de conformité. C'est lui qui distingue le dépôt d'un autre logiciel d'un dépôt PuppetPaie."),
+    ];
+    // Ce qui reste a reprendre s'ecrit par `journal-reprendre`.
     let gestes = if n > 0 && !r.ecrit {
-        vec![GesteDeRoute::avec_cases(Route::JournalReprise, ChargeReprise { ecrire: Some(true) }, REPRENDRE_CES_DEPOTS, Vec::new(), SansCharge {}, SansCharge {})]
+        vec![GesteDeRoute::avec_cases(Route::JournalReprendre, SansCharge {}, REPRENDRE_CES_DEPOTS, Vec::new(), SansCharge {}, SansCharge {})]
     } else {
         Vec::new()
     };
@@ -235,13 +333,14 @@ fn reprise(ctx: &Contexte, c: ChargeReprise) -> R<RepriseDite> {
         if r.ecrit { "" } else { " (rien n'est écrit)" },
         de_cote
     );
-    let ajoutes = r.ajoutes.into_iter().map(ajout_dit).collect();
-    Ok(RepriseDite { phrase, trouves: r.trouves, ajoutes, deja: r.deja, sans_mois: r.sans_mois, sans_mode: r.sans_mode, ecrit: r.ecrit, rattaches: r.rattaches, ecran, gestes })
+    let rangs = r.ajoutes.iter().map(rang_du_depot).collect();
+    let ecran = EcranRendu { encarts, gestes, rangs, ..EcranRendu::vide() };
+    Ok(RepriseDite { phrase, trouves: r.trouves, ajoutes: r.ajoutes, deja: r.deja, sans_mois: r.sans_mois, sans_mode: r.sans_mode, ecrit: r.ecrit, rattaches: r.rattaches, reels, resume, ecran })
 }
 
-/// Un depot que la reprise remet, dit : quand il a ete recu et son mois, qui l'a depose ; sa pastille : un depot reel
+/// Le rang d'un depot que la reprise remet : quand il a ete recu et son mois, qui l'a depose ; sa pastille : un depot reel
 /// accepte, fait ; refuse, refuse ; un depot de test, une information.
-fn ajout_dit(d: DepotVu) -> AjoutDit {
+fn rang_du_depot(d: &DepotVu) -> RangDeLEcran<SansCharge, SansCharge, SansCharge> {
     let mois = match &d.mois {
         Some(m) => m.libelle(socle::mois::Graphie::Accentuee),
         None => "mois inconnu".to_string(),
@@ -260,8 +359,7 @@ fn ajout_dit(d: DepotVu) -> AjoutDit {
         (Mode::Reel, false) => ("dépôt réel", socle::ecran::EtatDEcran::Refuse),
     };
     let mots = format!("{}{}", acte, if d.accepte { "" } else { " — refusé" });
-    let pastille = socle::ecran::Pastille::de(etat, &mots);
-    AjoutDit { depot: d, dit, origine_dit, pastille }
+    RangDeLEcran { pastille: Some(socle::ecran::Pastille::de(etat, &mots)), ..RangDeLEcran::dit(dit, vec![origine_dit]) }
 }
 
 /// Ce que rend `regularisations` : sa phrase, le titre de l'Historique sur elles (`titre`, s'il y en a : les mois qui se

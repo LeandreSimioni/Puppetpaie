@@ -907,8 +907,9 @@ fn choix_des_metiers(idcc: Option<&Idcc>, noms: &BTreeMap<Idcc, String>) -> R<Ve
     Ok(choix)
 }
 
-/// Les metiers que la convention `idcc` releve (`droit::minima::Convention::metiers`), dans l'ordre de la table.
-fn metiers_de_la_convention(idcc: &Idcc) -> R<Vec<CodeEmploi>> {
+/// Les metiers que la convention `idcc` releve (`droit::minima::Convention::metiers`), dans l'ordre de la table : ceux
+/// que la case « Métier » propose ici et dans la simulation d'une paie (`simulation`).
+pub(super) fn metiers_de_la_convention(idcc: &Idcc) -> R<Vec<CodeEmploi>> {
     let t = droit::minima::table()?;
     let mut codes: Vec<CodeEmploi> = Vec::new();
     for m in t.convention(idcc).and_then(|c| c.metiers.as_ref()).into_iter().flatten() {

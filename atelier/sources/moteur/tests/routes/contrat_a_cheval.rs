@@ -37,12 +37,11 @@ fn le_second_mois_d_un_contrat_d_usage_n_est_pas_une_embauche() {
     let jour = "2026-12-20";
     let ctx = mur::contexte(&c, Some(crate::outils::le_jour(jour))).unwrap();
     assert!(routes::etapes::Moteur::nouveau(&ctx, &engagement::variables::variables_de_la_compagnie(&ctx.lu)).embauches_a_declarer(None).unwrap().is_empty());
-    // LA LIGNE DU SECOND MOIS DIT SON EMBAUCHE, sa periode et son contrat, que la boite des DPAE, la carte et le detail d'une
-    // piece ecrivent (un bug qui a echappe : la route ne rendait plus ces phrases, la boite ecrivait « FULLER — »).
-    let lignes = reussi(&route(&c, "etat-par-engagement", json!({"mois": "2026-12"}), jour))["engagements"].clone();
-    let l = lignes.as_array().unwrap().iter().find(|l| l["salarie"] == "FULLER").unwrap();
+    // LA BOITE DES DPAE DU SECOND MOIS DIT SON EMBAUCHE ET SON CONTRAT (un bug qui a echappe : la route ne rendait plus ces
+    // phrases, la boite ecrivait « FULLER — »).
+    let boite = reussi(&route(&c, "embauches-du-mois", json!({"mois": "2026-12"}), jour))["embauches"].clone();
+    let l = boite.as_array().unwrap().iter().find(|l| l["numero_dit"] == json!("contrat n° FU1.26.01")).unwrap_or_else(|| panic!("{}", boite));
     assert!(l["embauche_dit"].as_str().unwrap().ends_with("embauche le 20/11/2026"), "{}", l);
-    assert!(l["numero_dit"] == json!("contrat n° FU1.26.01") && l["periode_dit"].as_str().is_some_and(|p| p.contains("20/11/2026")), "{}", l);
 
     let ecrite = reussi(&route(&c, "depot-apercu", json!({"quoi": "dsn", "mois": "2026-12"}), jour)).clone();
     let decembre = String::from_utf8_lossy(&std::fs::read(ecrite["fichier"].as_str().unwrap()).unwrap()).to_string();
@@ -101,21 +100,21 @@ fn la_date_de_debut_changee_se_fait_signer_en_avenant() {
     // est a jour.
     let dans_une_liste = |c: &PathBuf| -> Option<Value> {
         let a = reussi(&route(c, "signature-apercu", json!({"mois": "2026-11"}), jour)).clone();
-        a["contrats"].as_array().unwrap().iter().find(|x| x["salarie"] == "FULLER" && ["contrats", "avenants", "recus"].iter().any(|k| !x["part"][*k].is_null())).cloned()
+        crate::outils::part_du_salarie(&a, "FULLER")
     };
     let contrat = |c: &PathBuf| -> Value { dans_une_liste(c).expect("le contrat de FULLER n'est dans aucune liste") };
     let x = contrat(&c);
-    assert!(x["recu_le"].is_string() && x["en_avenant"] == json!(true), "le contrat signe passe pour jamais parti : {}", x);
+    assert!(x["avenants"].is_array() && x["contrats"].is_null(), "le contrat signe passe pour jamais parti : {}", x);
 
     // L'avenant dit l'ancienne date et la nouvelle ; imprime puis note signe, le contrat est a jour.
     let charge = json!({"salarie": "FULLER", "debut": "2026-11-19", "numero": numero, "mois": "2026-11"});
     let a = reussi(&route(&c, "avenant-apercu", charge.clone(), jour)).clone();
-    let m = a["modifications"].to_string();
+    let m = a["rangs"].to_string();
     assert!(m.contains("20/11/2026") && m.contains("19/11/2026"), "{}", a);
     reussi(&route(&c, "contrats-imprimer", json!({"mois": "2026-11", "avenants": [charge]}), jour));
     let x = contrat(&c);
-    assert_eq!(x["avenant_attendu"], json!(true), "{}", x);
-    reussi(&route(&c, "contrat-recu", json!({"mois": "2026-11", "recus": x["part"]["recus"]}), jour));
+    assert!(x["recus"].is_array(), "l'avenant imprimé n'attend pas sa signature : {}", x);
+    reussi(&route(&c, "contrat-recu", json!({"mois": "2026-11", "recus": x["recus"]}), jour));
     let x = dans_une_liste(&c);
     assert!(x.is_none(), "{:?}", x);
 }
@@ -160,34 +159,35 @@ fn l_avenant_compare_au_papier_signe_tel_qu_il_est_parti() {
     };
     let dans_une_liste = || -> Option<Value> {
         let a = reussi(&route(&c, "signature-apercu", json!({"mois": "2026-11"}), jour)).clone();
-        a["contrats"].as_array().unwrap().iter().find(|x| x["salarie"] == "FULLER" && ["contrats", "avenants", "recus"].iter().any(|k| !x["part"][*k].is_null())).cloned()
+        crate::outils::part_du_salarie(&a, "FULLER")
     };
     let charge = json!({"salarie": "FULLER", "debut": "2026-11-20", "numero": numero, "mois": "2026-11"});
     let avenant = || reussi(&route(&c, "avenant-apercu", charge.clone(), jour)).clone();
 
     au_taux(160);
     let x = dans_une_liste().expect("un avenant se propose");
-    assert_eq!(x["en_avenant"], json!(true), "{}", x);
+    assert!(x["avenants"].is_array(), "{}", x);
     au_taux(150);
     assert!(dans_une_liste().is_none(), "revenu au contrat signé sans rien envoyer, aucun avenant ne se propose : {:?}", dans_une_liste());
     au_taux(160);
     au_taux(170);
     au_taux(180);
     let a = avenant();
-    let m = a["modifications"].to_string();
+    let m = a["rangs"].to_string();
     assert!(m.contains("150,00") && m.contains("180,00") && !m.contains("170,00") && !m.contains("160,00"), "l'avenant ne part pas du contrat signé : {}", a);
 
     reussi(&route(&c, "contrats-imprimer", json!({"mois": "2026-11", "avenants": [charge.clone()]}), jour));
-    assert_eq!(dans_une_liste().expect("l'avenant attend")["avenant_attendu"], json!(true));
+    assert!(dans_une_liste().expect("l'avenant attend")["recus"].is_array());
     au_taux(200);
     let a = avenant();
-    let m = a["modifications"].to_string();
-    assert!(a["numero"] == json!(1) && m.contains("150,00") && m.contains("200,00") && !m.contains("180,00"), "l'avenant refait ne part pas du contrat signé : {}", a);
+    let m = a["rangs"].to_string();
+    assert!(a["phrase"].as_str().is_some_and(|p| p.starts_with("Avenant 1 ")) && m.contains("150,00") && m.contains("200,00") && !m.contains("180,00"), "l'avenant refait ne part pas du contrat signé : {}", a);
     assert!(a["encarts"].to_string().contains("remplace celui remis le"), "{}", a);
 
     au_taux(150);
     assert!(dans_une_liste().is_none(), "revenu au contrat signé, rien n'est à signer : {:?}", dans_une_liste());
-    assert_eq!(avenant()["modifications"], json!([]));
+    let a = avenant();
+    assert!(a["encarts"].to_string().contains("il n'y a rien à modifier"), "revenu au contrat signé, l'avenant change encore quelque chose : {}", a);
     let boite = reussi(&route(&c, "signature-apercu", json!({"mois": "2026-11"}), jour)).clone();
-    assert!(boite["n_attend_plus"].to_string().contains("n'est plus à signer"), "la boîte ne dit pas que l'avenant n'attend plus : {}", boite);
+    assert!(boite["encarts"].to_string().contains("n'est plus à signer"), "la boîte ne dit pas que l'avenant n'attend plus : {}", boite);
 }

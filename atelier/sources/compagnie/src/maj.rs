@@ -1308,7 +1308,7 @@ impl DemandeDeFictive {
 
 /// OU EN EST UNE FICTIVE DEMANDEE : ce que rendent `fictives-telecharger` et `compagnie-remettre-a-zero`. Tant que
 /// `fini` est faux, elle se telecharge : `recus` sur `attendus` (s'il est connu, et sa `progression`), et la route se
-/// relit dans `relire_ms`. Fini, la compagnie est posee et s'ouvre.
+/// relit dans `RELIRE_EN_COURS_MS`. Fini, la compagnie est posee et s'ouvre.
 #[derive(Debug, Clone, Serialize)]
 pub struct AvancementDesFictives {
     pub phrase: socle::texte::Phrase,
@@ -1317,7 +1317,6 @@ pub struct AvancementDesFictives {
     pub attendus: Option<Octets>,
     #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
     pub progression: Option<Coefficient>,
-    pub relire_ms: Option<u64>,
 }
 
 impl AvancementDesFictives {
@@ -1326,7 +1325,7 @@ impl AvancementDesFictives {
             DemandeDeFictive::Venue(_) => socle::phrase!("« {} » est là : elle s'ouvre.", nom),
             DemandeDeFictive::RemiseAZero(_) => socle::phrase!("« {} » est remise à zéro.", nom),
         };
-        AvancementDesFictives { phrase, fini: true, recus: Octets::ZERO, attendus: None, progression: None, relire_ms: None }
+        AvancementDesFictives { phrase, fini: true, recus: Octets::ZERO, attendus: None, progression: None }
     }
 
     fn en_cours(nom: &str, recus: Octets, attendus: Option<Octets>) -> AvancementDesFictives {
@@ -1336,7 +1335,6 @@ impl AvancementDesFictives {
             recus,
             attendus,
             progression: attendus.and_then(|a| recus.rapport(a)),
-            relire_ms: Some(RELIRE_EN_COURS_MS),
         }
     }
 }
@@ -1912,7 +1910,7 @@ impl Point {
 /// prevu (le reseau peut revenir), et pendant que la recherche de fond tourne (« a jour » : une version
 /// trouvee entre deux tours doit se voir sans recharger la page, `RYTHME_A_JOUR`). Une lecture ne fait que lire `RECHERCHE` :
 /// aucune recherche, aucun fil. Une version prete, ou un echec definitif : plus rien ne change, elle ne relit pas.
-const RELIRE_EN_COURS_MS: u64 = 700;
+pub const RELIRE_EN_COURS_MS: u64 = 700;
 const RELIRE_EN_ATTENTE_MS: u64 = 10_000;
 const RELIRE_EN_FOND_MS: u64 = 30_000;
 

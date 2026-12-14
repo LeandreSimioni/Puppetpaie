@@ -214,6 +214,15 @@ pub(crate) struct IdentiteADire {
 const LA_MEME: Affiche = Affiche::new("C'est la même personne");
 const UNE_AUTRE: Affiche = Affiche::new("Ce n'est pas la même personne");
 
+impl IdentitesEnAttente {
+    /// Ce qu'un ecran en montre : le titre des questions, ce qui ne s'est pas relu, et chaque question (qui, ce qu'elle
+    /// demande, ses deux gestes).
+    pub(crate) fn en_parties(self) -> (&'static str, Option<Phrase>, Vec<(String, Phrase, Vec<crate::imprevus::GesteDeRoute<ChargeIdentite>>)>) {
+        let questions = self.questions.into_iter().map(|q| (q.question.qui, q.question.question, q.gestes)).collect();
+        (self.titre, self.non_relues, questions)
+    }
+}
+
 impl IdentiteADire {
     /// La question et ses deux gestes, qui ne font rien saisir : ils partent avec leur charge.
     fn de(question: QuestionDIdentite) -> IdentiteADire {

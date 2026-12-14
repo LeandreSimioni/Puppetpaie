@@ -45,7 +45,7 @@ use crate::catalogue::{Acte, Fiche};
 use crate::catalogue::Route;
 use crate::catalogue::{Ecran, Place};
 use crate::SansCharge;
-use crate::declaration::{charge, dit, legendes};
+use crate::declaration::{charge, legendes};
 use socle::ecran::couleur_de_l_etat;
 use crate::enveloppe::{en_json, Charge, Dite, Phrase, Porte, Rendu};
 use crate::depots::{Designation, EmbaucheDesignee, Quoi};
@@ -82,15 +82,6 @@ charge! {
     }
 }
 
-charge! {
-    /// La charge de `etat-par-engagement` : le mois, et l'engagement dont on ouvre la boite d'un carre (`detail`) : ce
-    /// que montrent ses boites ne se lit qu'a leur ouverture.
-    #[derive(Debug, Clone, Serialize)]
-    pub(crate) struct ChargeEtatParEngagement {
-        pub(crate) mois: Mois = legendes::MOIS,
-        pub(crate) detail: Option<engagement::stock::Identite> = dit("Boîte ouverte", "l'identité de l'engagement dont on ouvre la boîte d'un carré, telle que etat-par-engagement la rend").avancee(),
-    }
-}
 
 // ------------------------------------------------------------------ les reponses
 
@@ -101,6 +92,38 @@ pub(crate) enum QuelleEtape {
     Signature,
     Dsn,
     Documents,
+}
+
+/// L'ACTE D'UN CARRE QUI A DES PIECES, dont s'ouvre la boite (`pieces-parties`) : la DPAE, ou le contrat parti a la
+/// signature ; sa cle est celle du carre.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, serde::Deserialize)]
+pub(crate) enum ActeDuCarre {
+    #[serde(rename = "dpae")]
+    Dpae,
+    #[serde(rename = "contrat-signature")]
+    Contrat,
+}
+
+impl socle::liste::ListeFermee for ActeDuCarre {
+    const TOUTES: &'static [ActeDuCarre] = &[ActeDuCarre::Dpae, ActeDuCarre::Contrat];
+
+    fn code(&self) -> R<String> {
+        socle::liste::code_ecrit(self)
+    }
+
+    fn libelle(&self) -> R<&'static str> {
+        Ok(self.etape().nom())
+    }
+}
+
+impl ActeDuCarre {
+    /// L'etape du carre qui le porte.
+    pub(crate) fn etape(self) -> QuelleEtape {
+        match self {
+            ActeDuCarre::Dpae => QuelleEtape::Dpae,
+            ActeDuCarre::Contrat => QuelleEtape::Signature,
+        }
+    }
 }
 
 impl QuelleEtape {
@@ -158,79 +181,76 @@ impl EtatCase {
 /// LE GESTE D'UN CLIC, en routes du catalogue, celles que l'ecran et le LLM appellent : la route qu'il ouvre (`route`,
 /// un apercu le plus souvent), sa charge (`charge`, en sa forme), la route de l'acte qui suit, s'il y en a un (`puis`), et
 /// ce que dit le bouton (`libelle`), et son rang dans son ecran (`rang`, `RangDuGeste` : la page en tire la forme du
-/// bouton). La page ouvre sa boite d'apres la route. `tester` : le depot d'une DSN, dont le test part des qu'elle est
-/// ecrite.
+/// bouton). Ce que la page en fait, la route le dit (`fait`). `tester` : le depot d'une DSN, dont le test part des
+/// qu'elle est ecrite.
 #[derive(Debug, Clone, Serialize)]
 pub(crate) struct Action {
     route: Route,
-    charge: ChargeDeLAction,
+    charge: ChargeDuGeste,
+    fait: CeQueFaitLAction,
     puis: Option<Route>,
     libelle: String,
     rang: RangDuGeste,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     tester: bool,
-    /// La vue qu'il ouvre, quand sa route en a deux (`VueDuGeste`) ; aucune pour une route qui n'en a qu'une.
+    /// Ce que son bouton dit au survol ; aucun : rien.
     #[serde(skip_serializing_if = "Option::is_none")]
-    vue: Option<VueDuGeste>,
+    titre: Option<&'static str>,
+    /// La case de la carte ou il mene (`CaseDUneCarte`) ; aucune : il ouvre son ecran.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    case: Option<CaseDUneCarte>,
 }
 
-/// LA VUE QU'OUVRE UN GESTE DONT LA ROUTE EN A DEUX : l'apercu du depot (`depot-apercu`) se montre pour choisir les
-/// embauches dont la DPAE s'ecrit, ou pour deposer ce qu'il designe ; celui des contrats (`signature-apercu`), la boite
-/// des contrats du mois. Chacune nomme sa route.
+/// CE QUE LA PAGE FAIT D'UNE ACTION (`fait`), dit par la route qui la rend : la page suit ce mot, elle ne lit pas le
+/// nom de la route ; en ligne de commande, l'action se fait par sa route et sa charge.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "kebab-case")]
-pub(crate) enum VueDuGeste {
-    EmbauchesAChoisir,
-    Depot,
-    ContratsAEnvoyer,
+#[serde(rename_all = "snake_case")]
+pub(crate) enum CeQueFaitLAction {
+    /// Appeler sa route avec sa charge (son ecran s'ouvre en boite si sa fiche le dit), puis dire ce qu'elle rend.
+    Appeler,
+    /// Mener le curseur a la case de la carte ou elle mene (`case`).
+    AllerALaCase,
+    /// Aller au mois qu'elle nomme, l'ecran des engagements : rien de plus.
+    AllerAuMois,
+    /// La boite des DPAE du mois.
+    BoiteDesDpae,
+    /// Le bilan du mois, dans l'Historique.
+    BilanDuMois,
+    /// Le geste de cloture que l'Historique rend sur l'annee, dans sa boite.
+    Cloture,
 }
 
-impl VueDuGeste {
-    /// La route dont elle est une vue.
-    fn route(self) -> Route {
-        match self {
-            VueDuGeste::EmbauchesAChoisir | VueDuGeste::Depot => Route::DepotApercu,
-            VueDuGeste::ContratsAEnvoyer => Route::SignatureApercu,
+impl CeQueFaitLAction {
+    /// Ce que fait une action sur la route `route`.
+    const fn de(route: Route) -> CeQueFaitLAction {
+        match route {
+            Route::EtatDuMois => CeQueFaitLAction::AllerAuMois,
+            Route::EmbauchesDuMois => CeQueFaitLAction::BoiteDesDpae,
+            Route::HistoriqueMois => CeQueFaitLAction::BilanDuMois,
+            Route::Cloture => CeQueFaitLAction::Cloture,
+            _ => CeQueFaitLAction::Appeler,
         }
     }
 }
 
-/// LA CHARGE D'UNE ACTION : celle d'une route qui n'a qu'une vue, ou celle d'une route a deux vues, que seul `vers` donne.
+/// LA CASE OU MENE UN GESTE, dans la carte d'un contrat (la fin a qui il manque une case) : le mois de la carte, son
+/// identite dans l'ecran de ce mois, la cle de la case, et ce qui se dit quand la carte ne la montre pas. La page y mene le curseur ; en ligne de commande, la case se dit a
+/// `enregistrer-saisie` sur cette carte.
 #[derive(Debug, Clone, Serialize)]
-#[serde(untagged)]
-enum ChargeDeLAction {
-    Route(ChargeDuGeste),
-    Vue(ChargeDUneVue),
+pub(crate) struct CaseDUneCarte {
+    pub(crate) mois: Mois,
+    pub(crate) engagement: engagement::stock::Identite,
+    pub(crate) champ: &'static str,
+    pub(crate) dit: String,
 }
 
-/// LA CHARGE D'UNE ROUTE A DEUX VUES (`VueDuGeste`) : l'apercu du depot, celui des contrats. Elle n'entre dans une
-/// `Action` que par `vers`, qui dit la vue ; `action` ne la prend pas.
-#[derive(Debug, Clone, Serialize)]
-#[serde(untagged)]
-pub(crate) enum ChargeDUneVue {
-    Signature(crate::contrats::ChargeApercuSignature),
-    Depot(Designation),
-}
-
-impl From<crate::contrats::ChargeApercuSignature> for ChargeDUneVue {
-    fn from(c: crate::contrats::ChargeApercuSignature) -> ChargeDUneVue {
-        ChargeDUneVue::Signature(c)
-    }
-}
-
-impl From<Designation> for ChargeDUneVue {
-    fn from(c: Designation) -> ChargeDUneVue {
-        ChargeDUneVue::Depot(c)
-    }
-}
-
-/// LA CHARGE D'UN GESTE : celle de la route qu'il ouvre, en sa forme, telle que la route la lit ; celle d'une route a deux
-/// vues n'en est pas (`ChargeDUneVue`).
+/// LA CHARGE D'UN GESTE : celle de la route qu'il ouvre, en sa forme, telle que la route la lit.
 #[derive(Debug, Clone, Serialize)]
 #[serde(untagged)]
 pub(crate) enum ChargeDuGeste {
     Mois(ChargeMois),
-    EtatParEngagement(ChargeEtatParEngagement),
+    Depot(Designation),
+    Signature(crate::contrats::ChargeApercuSignature),
     Recu(crate::contrats::ChargeRecu),
     Avenant(crate::contrats::ChargeAvenant),
     Pieces(crate::contrats::ChargePieces),
@@ -252,6 +272,8 @@ pub(crate) enum ChargeDuGeste {
     Modifier(crate::engagement::ChargeModifier),
     Annuler(crate::engagement::ChargeAnnuler),
     Retirer(crate::engagement::ChargeRetirer),
+    Lu(crate::messages::ChargeMessageLu),
+    Sans(crate::SansCharge),
 }
 
 /// La charge du geste d'une obligation d'un arret (`accident-declare`, `attestation-declare`) : le salarie et son dernier
@@ -280,7 +302,8 @@ macro_rules! charge_du_geste {
 
 charge_du_geste! {
     ChargeMois => Mois,
-    ChargeEtatParEngagement => EtatParEngagement,
+    Designation => Depot,
+    crate::contrats::ChargeApercuSignature => Signature,
     crate::contrats::ChargeRecu => Recu,
     crate::contrats::ChargeAvenant => Avenant,
     crate::contrats::ChargePieces => Pieces,
@@ -304,13 +327,22 @@ charge_du_geste! {
     crate::engagement::ChargeRetirer => Retirer,
 }
 
-/// L'`Action` de `route` sur `charge`, la charge de la route en sa forme. Une route a deux vues n'a pas sa charge ici
-/// (`ChargeDUneVue`) : son action se fait par `vers`.
+/// L'`Action` de `route` sur `charge`, la charge de la route en sa forme.
 pub(crate) fn action(route: Route, charge: impl Into<ChargeDuGeste>, puis: Option<Route>, libelle: String) -> Action {
-    Action { route, charge: ChargeDeLAction::Route(charge.into()), puis, libelle, rang: RangDuGeste::Second, tester: false, vue: None }
+    Action { route, charge: charge.into(), fait: CeQueFaitLAction::de(route), puis, libelle, rang: RangDuGeste::Second, tester: false, titre: None, case: None }
 }
 
 impl Action {
+    /// La meme, qui mene a la case `case` de la carte d'un contrat.
+    pub(crate) fn vers(self, case: CaseDUneCarte) -> Action {
+        Action { case: Some(case), fait: CeQueFaitLAction::AllerALaCase, ..self }
+    }
+
+    /// La meme, dite `libelle`.
+    pub(crate) fn nommee(self, libelle: &str) -> Action {
+        Action { libelle: libelle.to_string(), ..self }
+    }
+
     /// La meme, le geste principal de son ecran (celui d'un rappel).
     pub(crate) fn principale(self) -> Action {
         Action { rang: RangDuGeste::Principal, ..self }
@@ -321,6 +353,21 @@ impl Action {
         Action { rang: RangDuGeste::Secondaire, ..self }
     }
 
+    /// La meme, au rang `rang` (un geste de la boite d'un carre).
+    fn au_rang(self, rang: RangDuGeste) -> Action {
+        Action { rang, ..self }
+    }
+
+    /// La meme, dite `libelle`, au rang `rang`.
+    fn dite(self, libelle: &str, rang: RangDuGeste) -> Action {
+        Action { libelle: libelle.to_string(), ..self.au_rang(rang) }
+    }
+
+    /// La meme, avec ce que son bouton dit au survol.
+    fn expliquee(self, titre: &'static str) -> Action {
+        Action { titre: Some(titre), ..self }
+    }
+
     /// Envoie-t-elle quelque chose ? Sa route, ou celle qu'elle ouvre ensuite, engage (`envois_en_fond::part_en_fond`) ;
     /// l'Historique, une boite qui ne fait que montrer, n'envoient rien.
     fn envoie(&self) -> bool {
@@ -328,10 +375,6 @@ impl Action {
     }
 }
 
-/// L'`Action` qui ouvre la vue `vue` de sa route, sur `charge`.
-pub(crate) fn vers(vue: VueDuGeste, charge: impl Into<ChargeDUneVue>, puis: Option<Route>, libelle: String) -> Action {
-    Action { route: vue.route(), charge: ChargeDeLAction::Vue(charge.into()), puis, libelle, rang: RangDuGeste::Second, tester: false, vue: Some(vue) }
-}
 
 /// Le compte d'une case : un nombre, ou ce qui est revenu sur ce qui est parti.
 #[derive(Debug, Clone, Serialize)]
@@ -486,28 +529,14 @@ struct MoisAOuvrir {
     reste: Vec<QuelleEtape>,
 }
 
-/// `etat-par-engagement` : la phrase du mois, celle de chaque engagement (ses carres et sa frise), les lignes que la page
-/// lit, et les engagements non actifs du mois. LA BOITE DES DPAE : son titre, sa note (`dpae_note` : ce qui est coche
-/// d'avance, ou que tout est declare), l'heure et le test avant le reel quand quelque chose se coche (`dpae_heure`), le geste qui envoie les embauches cochees (`dpae_envoyer` :
-/// l'apercu du depot, dont le test part tout de suite ; sa case `engagements` prend la `part` de chaque engagement coche),
-/// aucun quand rien ne se coche, et ce que son bouton dit quand rien n'est coche (`dpae_rien`).
+/// `etat-par-engagement` : la phrase du mois, les lignes que la page lit (`LigneLue` : ce que dit chacune est dans ses
+/// carres et ses versions), et les engagements non actifs du mois.
 #[derive(Debug, Serialize)]
 pub(crate) struct EtatParEngagement<'a> {
     phrase: Phrase,
-    phrases: Vec<Phrase>,
     mois: Mois,
-    engagements: Vec<LigneDePage<'a>>,
+    engagements: Vec<LigneLue<'a>>,
     non_actifs: &'a [NonActif],
-    dpae_titre: &'static str,
-    dpae_note: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    dpae_heure: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    dpae_envoyer: Option<Action>,
-    dpae_rien: &'static str,
-    /// Les boites des carres de l'engagement que la charge nomme (`detail`) ; aucune charge ne le nomme : rien.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    detail: Option<Vec<BoiteDUnCarre>>,
 }
 
 impl Dite for EtatParEngagement<'_> {
@@ -536,18 +565,6 @@ impl Bilan {
             }
         }
     }
-}
-
-/// La phrase d'un engagement dans `etat-par-engagement` : qui, son contrat, puis ce que disent ses carres et sa frise.
-fn phrase_de_la_ligne(l: &LigneDePage) -> Phrase {
-    let qui = match (l.nom, l.numero) {
-        (Some(n), Some(c)) => format!("{} ({})", n, c),
-        (Some(n), None) => n.to_string(),
-        (None, Some(c)) => format!("contrat {}", c),
-        (None, None) => "engagement à compléter".to_string(),
-    };
-    let dit: Vec<&str> = l.carres.iter().map(|c| c.phrase.as_str()).chain(l.versions.map(|f| f.phrase.as_str())).collect();
-    socle::phrase!("{} : {}", qui, dit.join(" ; "))
 }
 
 /// Un engagement non actif du mois (`non_actifs`).
@@ -581,7 +598,7 @@ fn echeance_dsn(limite: Moment, source: &str) -> Echeance {
 /// (`contrats::signature_posee`) ; sans elle, rien ne part se faire signer, et le libelle dit ce qui est a faire.
 fn faire_signer(mois: Mois, salaries: Option<Vec<IdSalarie>>, signee: bool) -> Action {
     let libelle = if signee { "Demander la signature…" } else { SIGNATURE_A_POSER };
-    vers(VueDuGeste::ContratsAEnvoyer, crate::contrats::ChargeApercuSignature { mois, salaries }, Some(Route::DemanderSignature), libelle.into())
+    action(Route::SignatureApercu, crate::contrats::ChargeApercuSignature { mois, salaries }, Some(Route::DemanderSignature), libelle.into())
 }
 
 /// Le geste qui fait signer, sans signature de l'employeur posee : ce qui est a faire d'abord ; sa boite dit ou la poser
@@ -591,7 +608,7 @@ const SIGNATURE_A_POSER: &str = "Signature de l'employeur à poser…";
 /// LES GESTES QUI REFONT UN ENVOI PARTI EN FOND QUI N'EST PAS ALLE AU BOUT (`envois_en_fond::EnvoiQuiPart`) : la boite d'ou
 /// il est parti, rouverte ; ce qui n'est pas parti y est encore a faire partir.
 pub(crate) fn refaire_la_signature(mois: Mois) -> Action {
-    vers(VueDuGeste::ContratsAEnvoyer, crate::contrats::ChargeApercuSignature { mois, salaries: None }, Some(Route::DemanderSignature), REFAIRE_L_ENVOI.into())
+    action(Route::SignatureApercu, crate::contrats::ChargeApercuSignature { mois, salaries: None }, Some(Route::DemanderSignature), REFAIRE_L_ENVOI.into())
 }
 
 /// Les documents du mois, rouverts pour un envoi qui n'est pas alle au bout.
@@ -601,14 +618,14 @@ pub(crate) fn refaire_les_documents(mois: Mois) -> Action {
 
 /// Le depot designe, rouvert pour un depot qui n'est pas alle au bout.
 pub(crate) fn refaire_le_depot(d: Designation) -> Action {
-    vers(VueDuGeste::Depot, d, Some(Route::Deposer), "Refaire le dépôt…".into())
+    action(Route::DepotApercu, d, Some(Route::Deposer), "Refaire le dépôt…".into())
 }
 
 const REFAIRE_L_ENVOI: &str = "Refaire l'envoi…";
 
 /// La boite des contrats du mois, vue depuis une case qui n'a rien a faire partir : ce qui est parti, recu ou a relancer.
 fn contrats_du_mois(mois: Mois, libelle: &str) -> Action {
-    vers(VueDuGeste::ContratsAEnvoyer, crate::contrats::ChargeApercuSignature { mois, salaries: None }, Some(Route::ContratRecu), libelle.into())
+    action(Route::SignatureApercu, crate::contrats::ChargeApercuSignature { mois, salaries: None }, Some(Route::ContratRecu), libelle.into())
 }
 
 /// Les documents du mois : l'apercu, puis l'envoi.
@@ -621,14 +638,21 @@ fn historique(mois: Mois) -> Action {
     action(Route::HistoriqueMois, ChargeMois { mois }, None, "Voir le bilan…".into())
 }
 
-/// Les DPAE du mois a ecrire : l'apercu du depot (qui les ecrit), puis le depot.
+/// LA BOITE DES DPAE DU MOIS (`embauches-du-mois`) : les embauches, chacune ce qui en est parti ou si elle se coche,
+/// et le geste qui ecrit la DPAE des cochees (`dpae_envoyer`), que le depot suit. La meme pour qui la clique et pour qui
+/// lit la route : aucune DPAE ne s'ecrit sans qu'on ait choisi ses embauches.
+pub(crate) fn les_dpae(mois: Mois, libelle: &str) -> Action {
+    action(Route::EmbauchesDuMois, ChargeMois { mois }, Some(Route::Deposer), libelle.into())
+}
+
+/// Les DPAE du mois a ecrire : leur boite, ou l'on choisit les embauches.
 fn declarer_embauches(mois: Mois) -> Action {
-    vers(VueDuGeste::EmbauchesAChoisir, Designation::du_mois(Quoi::Dpae, mois), Some(Route::Deposer), "Envoyer les DPAE…".into())
+    les_dpae(mois, "Envoyer les DPAE…")
 }
 
 /// La boite des DPAE du mois, vue depuis une case qui n'a rien a declarer : ce qui est parti, et ce qui en est revenu.
 fn voir_les_dpae(mois: Mois) -> Action {
-    vers(VueDuGeste::EmbauchesAChoisir, Designation::du_mois(Quoi::Dpae, mois), Some(Route::Deposer), "Voir les DPAE…".into())
+    les_dpae(mois, "Voir les DPAE…")
 }
 
 /// Ce qui est parti pour la DSN du mois, et ce qui en est revenu.
@@ -641,7 +665,7 @@ fn voir_les_dsn(mois: Mois) -> Action {
 pub(crate) fn deposer_dsn(mois: Mois, nic: Option<&Nic>, libelle: String) -> Action {
     let mut charge = Designation::du_mois(Quoi::Dsn, mois);
     charge.etablissement = nic.cloned();
-    Action { tester: true, ..vers(VueDuGeste::Depot, charge, Some(Route::Deposer), libelle) }
+    Action { tester: true, ..action(Route::DepotApercu, charge, Some(Route::Deposer), libelle) }
 }
 
 /// Le geste d'un carre Contrat en attente : noter revenu signe (`recu`) le contrat de l'engagement `p`, ou l'avenant
@@ -1509,110 +1533,229 @@ impl Vue {
 }
 
 /// LA LIGNE D'UN ENGAGEMENT (`etat_par_engagement`) : ce que les etapes lisent (`vue`), ses carres et le choix de sa
-/// DPAE, son identite (`engagement::stock::identites`) et sa frise (`engagement::versions::frise`), lues telles qu'elles
+/// DPAE, son identite (`engagement::stock::identites`) et la ligne de ses versions (`engagement::versions::ligne_des_versions`), lues telles qu'elles
 /// sont ; validee, si sa carte de ce mois est modifiee sans etre ecrite (`modifiee`, `engagement::stock::CarteEnBrouillon`).
 #[derive(Debug, Clone)]
 pub(crate) struct Ligne {
     vue: Vue,
     carres: Vec<Carre>,
     dpae_choix: Choix,
-    versions: Option<engagement::versions::Frise>,
+    versions: Option<String>,
     engagement: engagement::stock::Identite,
     modifiee: bool,
 }
 
 impl Ligne {
-    fn de(vue: Vue, mois: Mois, versions: Option<engagement::versions::Frise>, engagement: engagement::stock::Identite, signee: bool, modifiee: bool) -> R<Ligne> {
+    fn de(vue: Vue, mois: Mois, versions: Option<String>, engagement: engagement::stock::Identite, signee: bool, modifiee: bool) -> R<Ligne> {
         Ok(Ligne { carres: carres(&vue, mois, signee)?, dpae_choix: choix_dpae(&vue, mois)?, vue, versions, engagement, modifiee })
     }
 }
 
-/// La ligne d'un engagement telle que la page la lit : son identite, sa carte fermee (qui, quand, pour quoi, le contrat,
-/// la validation, la frise), ses carres et le choix de sa DPAE, la phrase d'une date d'embauche changee, et
-/// ce que la carte, la boite des DPAE et le detail d'une piece en disent (`periode_dit`, `valide_dit`, `validee_dit`,
-/// `repris_dit`, `embauche_dit`, `numero_dit`). Le reste (echeances, pieces, etablissement, etats des envois) ne sert
-/// qu'aux etapes du mois.
+/// LES VERSIONS D'UNE LIGNE, sous sa carte fermee : leur phrase (« Modifié le 02/06, à partir de juillet 2026 »), et la
+/// lecture qui les montre quand on l'ouvre (`versions-du-contrat`, en boite).
+#[derive(Debug, Serialize)]
+struct VersionsDeLaLigne<'a> {
+    phrase: &'a str,
+    ouvrir: Option<Action>,
+}
+
+/// LA LIGNE D'UN ENGAGEMENT TELLE QUE LA PAGE LA LIT. On ne charge que ce qu'on ouvre (`AGENTS.md`) : un engagement
+/// valide qu'on ne modifie pas se montre ferme, et n'est que ce que montre sa ligne (`LigneFermee`) ; ouvert (la charge
+/// nomme son engagement), en saisie ou modifie, il est sa ligne entiere (`LigneDePage`).
+#[derive(Debug, Serialize)]
+#[serde(untagged)]
+enum LigneLue<'a> {
+    Ouverte(LigneDePage<'a>),
+    Fermee(LigneFermee<'a>),
+}
+
+impl<'a> LigneLue<'a> {
+    /// La ligne `l` telle que la page la lit : entiere quand on l'ouvre (`ouverte`), ou qu'elle n'est pas validee telle
+    /// quelle.
+    fn de(l: &'a Ligne, mois: Mois, envois: &crate::envois_en_fond::EnvoisDuMois, ouverte: bool) -> LigneLue<'a> {
+        let v = &l.vue;
+        let carres: Vec<Carre> = l.carres.iter().map(|c| c.pendant_les_envois(envois, v.salarie.as_ref(), v.numero.as_ref())).collect();
+        let valide = v.valide.map(Moment::dit);
+        let numero_dit = numero_dit(v);
+        let validee_dit = valide.as_ref().map(|q| format!("validée le {}", q));
+        let repris_dit = matches!(&v.contrat, ContratDit::Complet(c) if c.repris).then_some("contrat repris");
+        let pour_quoi = v.spectacle.as_deref().or(v.libelle_nature.as_deref());
+        let copier = action(Route::CopierEngagement, crate::mois::ChargeCarteProposee { mois, engagement: l.engagement.clone() }, Some(Route::EnregistrerSaisie), "Copier l'engagement".into());
+        if !ouverte && v.valide() && !l.modifiee {
+            let carres = carres.into_iter().map(|c| CarreFerme { nom: c.nom, etat: c.etat, couleur: c.couleur, phrase: c.phrase, coupee: c.coupee.filter(|coupee| *coupee), reste: c.reste }).collect();
+            let ligne = LigneFermee { engagement: &l.engagement, nom: v.nom.as_deref(), pour_quoi, valide: v.valide, carres, repris_dit, numero_dit, validee_dit, voir: VOIR, copier };
+            return LigneLue::Fermee(ligne);
+        }
+        let ligne = LigneDePage {
+            valide_dit: valide.as_ref().map(|q| format!("Engagement validé le {}", q)),
+            validee_dit,
+            repris_dit,
+            numero_dit,
+            voir: VOIR,
+            gestes: match &v.contrat {
+                ContratDit::Fini(_) => crate::engagement::GestesDeLaCarte::du_versement(mois, &l.engagement, v.valide.is_some(), l.modifiee),
+                ContratDit::Complet(_) | ContratDit::ACompleter(_) => crate::engagement::GestesDeLaCarte::de(mois, &l.engagement, v.valide.is_some(), l.modifiee),
+            },
+            copier,
+            engagement: &l.engagement,
+            nom: v.nom.as_deref(),
+            pour_quoi,
+            valide: v.valide,
+            versions: l.versions.as_deref().map(|phrase| VersionsDeLaLigne {
+                phrase,
+                ouvrir: match (&v.salarie, l.engagement.debut, &v.numero) {
+                    (Some(salarie), Some(debut), Some(numero)) => Some(action(
+                        Route::VersionsDuContrat,
+                        crate::contrats::ChargeVersions { mois, salarie: salarie.clone(), debut, numero: numero.clone() },
+                        None,
+                        phrase.into(),
+                    )),
+                    _ => None,
+                },
+            }),
+            carres,
+        };
+        LigneLue::Ouverte(ligne)
+    }
+}
+
+/// Ce que fait un clic sur une carte fermee : l'ouvrir.
+const VOIR: &str = "Voir l'engagement";
+
+/// Le numero du contrat d'un engagement, tel que sa ligne et la boite des DPAE le disent.
+fn numero_dit(v: &Vue) -> Option<String> {
+    v.numero.as_ref().map(|n| format!("contrat n° {}", n))
+}
+
+/// LA LIGNE ENTIERE D'UN ENGAGEMENT, celle de sa carte ouverte : son identite, ce que dit sa ligne (qui, pour quoi, la
+/// validation, `valide_dit`, `validee_dit`, `repris_dit`, `numero_dit`), ses versions, ses carres, ce qu'un clic sur sa
+/// carte fermee fait (`voir`), et ses gestes. Le reste (echeances, pieces, etablissement, etats des envois) ne sert qu'aux
+/// etapes du mois ; ce que la boite des DPAE dit de lui, a sa lecture (`embauches-du-mois`).
 #[derive(Debug, Serialize)]
 struct LigneDePage<'a> {
     engagement: &'a engagement::stock::Identite,
-    salarie: Option<&'a IdSalarie>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     nom: Option<&'a str>,
-    spectacle: Option<&'a str>,
-    nature: Option<&'a str>,
-    numero: Option<&'a engagement::numeros::NumeroContrat>,
-    bornes: Option<PeriodeOuverte>,
-    #[serde(with = "socle::paris::ecrit::seconde::option")]
+    /// Ce que l'engagement dit de lui-même en un mot : son spectacle, sinon la nature de son contrat.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pour_quoi: Option<&'a str>,
+    #[serde(with = "socle::paris::ecrit::seconde::option", skip_serializing_if = "Option::is_none")]
     valide: Option<Moment>,
-    contrat: &'a ContratDit,
-    versions: Option<&'a engagement::versions::Frise>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    versions: Option<VersionsDeLaLigne<'a>>,
     carres: Vec<Carre>,
-    dpae_choix: Choix,
-    etats: EtatsDePage<'a>,
-    periode_dit: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     valide_dit: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     validee_dit: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     repris_dit: Option<&'static str>,
-    embauche_dit: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     numero_dit: Option<String>,
+    /// Ce que fait un clic sur sa carte fermee : l'ouvrir.
+    voir: &'static str,
     /// Le geste qui copie l'engagement pour un autre salarie (`copier-engagement`, puis `enregistrer-saisie`).
     copier: Action,
     /// Les gestes de sa carte ouverte (`GestesDeLaCarte`) : la page en dessine les boutons, et n'en decide aucun.
     gestes: crate::engagement::GestesDeLaCarte,
 }
 
+/// LA LIGNE D'UN ENGAGEMENT VALIDE, FERMEE : ce qu'elle montre (qui, pour quoi, ses carres, la validation et le contrat au
+/// survol), ce qu'un clic fait (`voir` : l'ouvrir) et le geste de son « … » (`copier`). On ne charge que ce qu'on
+/// ouvre : ses gestes de carte ouverte viennent avec sa ligne entiere, qu'on lit quand on l'ouvre.
 #[derive(Debug, Serialize)]
-struct EtatsDePage<'a> {
-    dpae: DpaeDePage<'a>,
+struct LigneFermee<'a> {
+    engagement: &'a engagement::stock::Identite,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    nom: Option<&'a str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pour_quoi: Option<&'a str>,
+    #[serde(with = "socle::paris::ecrit::seconde::option")]
+    valide: Option<Moment>,
+    carres: Vec<CarreFerme>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    repris_dit: Option<&'static str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    numero_dit: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    validee_dit: Option<String>,
+    voir: &'static str,
+    copier: Action,
 }
 
+/// UN CARRE D'UNE LIGNE FERMEE : ce qu'il montre, son nom, son etat et sa couleur, sa phrase au survol, s'il se dessine
+/// coupe et ce qui lui reste ; ses gestes viennent avec la ligne entiere, quand on l'ouvre.
 #[derive(Debug, Serialize)]
-struct DpaeDePage<'a> {
+struct CarreFerme {
+    nom: String,
+    etat: EtatCase,
+    couleur: &'static str,
+    phrase: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    coupee: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    reste: Option<&'static str>,
+}
+
+/// LA BOITE DES DPAE DU MOIS (`embauches-du-mois`) : sa phrase, son titre, sa note (ce qui est coche d'avance, ou que tout
+/// est declare), chaque embauche, l'heure et le test avant le reel quand quelque chose se coche (`heure`), le geste qui
+/// envoie les embauches cochees (`envoyer` : l'apercu du depot, dont le test part tout de suite ; sa case `engagements`
+/// prend la `part` de chaque embauche cochee), aucun quand rien ne se coche, ce que son bouton dit quand rien n'est coche
+/// (`rien`), et son « Fermer ».
+#[derive(Debug, Serialize)]
+pub(crate) struct EmbauchesDuMois<'a> {
+    phrase: Phrase,
+    mois: Mois,
+    titre: &'static str,
+    note: String,
+    embauches: Vec<EmbaucheDeLaBoite<'a>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    heure: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    envoyer: Option<Action>,
+    rien: &'static str,
+    fermer: &'static str,
+}
+
+impl Dite for EmbauchesDuMois<'_> {
+    fn phrase(&self) -> &Phrase {
+        &self.phrase
+    }
+}
+
+/// UNE EMBAUCHE DANS LA BOITE DES DPAE : qui, son spectacle et sa date d'embauche (`embauche_dit`), son contrat, ce que la
+/// boite en dit (`choix`), et la phrase d'une date d'embauche changee depuis sa DPAE.
+#[derive(Debug, Serialize)]
+struct EmbaucheDeLaBoite<'a> {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    nom: Option<&'a str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    embauche_dit: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    numero_dit: Option<String>,
+    choix: Choix,
+    #[serde(skip_serializing_if = "Option::is_none")]
     date_changee: Option<&'a DateChangee>,
 }
 
-impl<'a> LigneDePage<'a> {
-    fn de(l: &'a Ligne, mois: Mois, envois: &crate::envois_en_fond::EnvoisDuMois) -> LigneDePage<'a> {
+impl<'a> EmbaucheDeLaBoite<'a> {
+    fn de(l: &'a Ligne, envois: &crate::envois_en_fond::EnvoisDuMois) -> EmbaucheDeLaBoite<'a> {
         let v = &l.vue;
-        let valide = v.valide.map(Moment::dit);
         let debut = match (&v.bornes, &v.contrat) {
             (Some(b), _) => Some(b.debut()),
             (None, ContratDit::ACompleter(c)) => c.debut_lu,
             (None, ContratDit::Complet(_) | ContratDit::Fini(_)) => None,
         };
         let embauche = debut.map(|d| format!("embauche le {}", d.jj_mm_aaaa()));
-        LigneDePage {
-            periode_dit: v.bornes.as_ref().map(crate::contrats::periode_dite),
-            valide_dit: valide.as_ref().map(|q| format!("le {}", q)),
-            validee_dit: valide.as_ref().map(|q| format!("validée le {}", q)),
-            repris_dit: matches!(&v.contrat, ContratDit::Complet(c) if c.repris).then_some("contrat repris"),
+        EmbaucheDeLaBoite {
+            nom: v.nom.as_deref(),
             embauche_dit: match (&v.spectacle, embauche) {
                 (Some(s), Some(e)) => Some(format!("{}, {}", s, e)),
                 (_, e) => e,
             },
-            numero_dit: v.numero.as_ref().map(|n| format!("contrat n° {}", n)),
-            gestes: match &v.contrat {
-                ContratDit::Fini(_) => crate::engagement::GestesDeLaCarte::du_versement(mois, &l.engagement, v.valide.is_some(), l.modifiee),
-                ContratDit::Complet(_) | ContratDit::ACompleter(_) => crate::engagement::GestesDeLaCarte::de(mois, &l.engagement, v.valide.is_some(), l.modifiee),
-            },
-            copier: action(
-                Route::CopierEngagement,
-                crate::mois::ChargeCarteProposee { mois, engagement: l.engagement.clone() },
-                Some(Route::EnregistrerSaisie),
-                "Copier l'engagement".into(),
-            ),
-            engagement: &l.engagement,
-            salarie: v.salarie.as_ref(),
-            nom: v.nom.as_deref(),
-            spectacle: v.spectacle.as_deref(),
-            nature: v.libelle_nature.as_deref(),
-            numero: v.numero.as_ref(),
-            bornes: v.bornes,
-            valide: v.valide,
-            contrat: &v.contrat,
-            versions: l.versions.as_ref(),
-            carres: l.carres.iter().map(|c| c.pendant_les_envois(envois, v.salarie.as_ref(), v.numero.as_ref())).collect(),
-            dpae_choix: l.dpae_choix.pendant_les_envois(envois, v.salarie.as_ref(), v.numero.as_ref()),
-            etats: EtatsDePage { dpae: DpaeDePage { date_changee: v.etats.dpae.date_changee.as_ref() } },
+            numero_dit: numero_dit(v),
+            choix: l.dpae_choix.pendant_les_envois(envois, v.salarie.as_ref(), v.numero.as_ref()),
+            date_changee: v.etats.dpae.date_changee.as_ref(),
         }
     }
 }
@@ -1628,6 +1771,7 @@ struct Carre {
     nom: String,
     etat: EtatCase,
     phrase: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
     action: Option<Geste>,
     #[serde(skip)]
     pieces: Option<Pieces>,
@@ -1637,7 +1781,9 @@ struct Carre {
     #[serde(skip_serializing_if = "Option::is_none")]
     reste: Option<&'static str>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    lien: Option<Option<&'static str>>,
+    lien: Option<Option<Action>>,
+    /// Le titre de sa boite (`boite_du_carre`).
+    #[serde(skip)]
     titre: &'static str,
 }
 
@@ -1656,7 +1802,7 @@ impl Carre {
                 couleur: EtatCase::EnAttente.couleur(),
                 phrase: crate::envois_en_fond::phrase_en_cours(&quoi),
                 action: None,
-                pieces: self.pieces.clone().map(|p| Pieces { gestes: p.gestes.into_iter().filter(|g| !Geste::envoie(g.action.as_ref())).collect(), ..p }),
+                pieces: self.pieces.clone().map(|p| Pieces { gestes: p.gestes.into_iter().filter(|a| !a.envoie()).collect(), ..p }),
                 coupee: None,
                 reste: None,
                 ..self.clone()
@@ -1676,61 +1822,54 @@ impl Geste {
     }
 }
 
-/// Le geste d'un carre : une route du catalogue, ou le dossier d'un contrat signe hors du logiciel (`geste_du_dossier`).
+/// Le geste d'un carre : une route du catalogue, ou le dossier d'un contrat signe hors du logiciel (`dossier_du_contrat`).
 #[derive(Debug, Clone, Serialize)]
 #[serde(untagged)]
 enum Geste {
     Route(Action),
-    Dossier(GesteDuDossier),
+    Dossier(crate::ecran::DossierDuRang),
 }
 
-/// Le dossier d'un contrat signe hors du logiciel : la fenetre l'ouvre et le cree ; `chemin` et `phrase` sont ceux que
-/// `signature::contrat_signe_dit` rend, lus tels qu'ils sont.
-#[derive(Debug, Clone, Serialize)]
-struct GesteDuDossier {
-    libelle: &'static str,
-    #[serde(serialize_with = "socle::fichiers::ecrire_chemin")]
-    chemin: PathBuf,
-    phrase: String,
-}
-
-/// LA BOITE D'UN CARRE DE L'ENGAGEMENT DONT ON L'OUVRE (`detail` d'`etat-par-engagement`) : la cle du carre, et ce
-/// qu'elle montre.
-#[derive(Debug, Serialize)]
-struct BoiteDUnCarre {
-    cle: QuelleEtape,
+/// LA BOITE D'UN CARRE DE L'ENGAGEMENT DONT ON L'OUVRE (`pieces-parties`, `boite_du_carre`) : son titre
+/// (le carre, puis le salarie), ce qu'est l'engagement (son spectacle ou la nature de son contrat, sa periode), la phrase
+/// du carre, et ce que montre son detail (`Pieces`).
+#[derive(Debug, Clone)]
+pub(crate) struct BoiteDUnCarre {
+    pub(crate) titre: String,
+    dit: Option<String>,
+    etat: String,
     pieces: Pieces,
 }
 
-/// Ce que montre le detail d'un carre (`pieces_du_contrat`).
-#[derive(Debug, Clone, Serialize)]
+impl BoiteDUnCarre {
+    /// La boite en ecran : l'encart d'un contrat qui n'est plus le bon, et le rang du carre (ce qu'il est, son etat, la
+    /// phrase d'une boite sans piece quand aucune n'est partie, le dossier d'un contrat signe ailleurs, ses gestes).
+    pub(crate) fn en_ecran<C, V, X>(self, des_pieces: bool) -> (Option<crate::Encart>, crate::ecran::RangDeLEcran<C, V, X>) {
+        let p = self.pieces;
+        let dit = self.dit.into_iter().chain(p.vide.filter(|_| !des_pieces)).collect();
+        let rang = crate::ecran::RangDeLEcran { etat: Some(self.etat), dossiers: p.dossier.into_iter().collect(), actions: p.gestes, ..crate::ecran::RangDeLEcran::dit(String::new(), dit) };
+        (p.encart, rang)
+    }
+}
+
+/// Ce que montre le detail d'un carre (`pieces_du_contrat`) : la phrase quand rien n'est parti, l'encart d'un contrat qui
+/// n'est plus le bon, le dossier d'un contrat signe ailleurs et ses gestes.
+#[derive(Debug, Clone)]
 struct Pieces {
     vide: Option<String>,
-    encart: Option<EncartDePiece>,
-    gestes: Vec<GesteDePiece>,
-}
-
-#[derive(Debug, Clone, Serialize)]
-struct EncartDePiece {
-    titre: &'static str,
-    texte: String,
-}
-
-#[derive(Debug, Clone, Serialize)]
-struct GesteDePiece {
-    libelle: &'static str,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    titre: Option<&'static str>,
-    action: Option<Geste>,
-    rang: RangDuGeste,
+    encart: Option<crate::Encart>,
+    dossier: Option<crate::ecran::DossierDuRang>,
+    gestes: Vec<Action>,
 }
 
 /// CE QUE LA BOITE DES DPAE DIT D'UN ENGAGEMENT (`choix_dpae`) ; `part` : l'embauche qu'il ajoute, coche, a la case
-/// `engagements` du geste de la boite (`EtatParEngagement::dpae_envoyer`), quand il se coche.
+/// `engagements` du geste de la boite (`EmbauchesDuMois::envoyer`), quand il se coche.
 #[derive(Debug, Clone, Serialize)]
 struct Choix {
     cochable: bool,
     cochee: bool,
+    /// Grisee dans la boite : elle ne se coche pas, et rien n'en est parti a ouvrir.
+    grisee: bool,
     etat: EtatCase,
     couleur: &'static str,
     phrase: String,
@@ -1756,6 +1895,7 @@ impl Choix {
                 couleur: EtatCase::EnAttente.couleur(),
                 phrase: crate::envois_en_fond::phrase_en_cours(&quoi),
                 part: None,
+                grisee: self.parti.is_none(),
                 parti: self.parti.clone(),
             },
             None => self.clone(),
@@ -1959,7 +2099,7 @@ impl<'a> Moteur<'a> {
     /// Les lignes du mois : celles de ses engagements (`lignes_des_engagements`), puis celles de ses versements de rappels
     /// de contrats finis (`lignes_des_versements`), dans l'ordre de l'ecran (`engagement::etats::cartes_de_l_ecran`).
     fn lignes_du_mois(&mut self, le_mois: Mois) -> R<Vec<Ligne>> {
-        let mut out = self.lignes_des_engagements(le_mois)?;
+        let mut out = self.lignes_des_engagements(le_mois, None)?;
         out.extend(self.lignes_des_versements(le_mois)?);
         Ok(out)
     }
@@ -2027,7 +2167,16 @@ impl<'a> Moteur<'a> {
         Ok(out)
     }
 
-    fn lignes_des_engagements(&mut self, le_mois: Mois) -> R<Vec<Ligne>> {
+    /// LA LIGNE DE L'ENGAGEMENT `numero` (de `salarie`, quand il est dit) de `le_mois`, telle que `etat_par_engagement` la
+    /// rend : ce qui vaut pour le mois entier (ses paies, les etats de ses envois, ses embauches a declarer) se lit comme
+    /// pour l'ecran du mois, et seule cette ligne se construit. Aucune : le mois ne la montre pas.
+    pub(crate) fn ligne_d_un_engagement(&mut self, le_mois: Mois, numero: &NumeroContrat, salarie: Option<&IdSalarie>) -> R<Option<Ligne>> {
+        Ok(self.lignes_des_engagements(le_mois, Some((numero, salarie)))?.into_iter().next())
+    }
+
+    /// Les lignes des engagements de `le_mois` ; avec `seul`, celle de ce contrat (son numero, et son salarie quand il est
+    /// dit) et elle seule.
+    fn lignes_des_engagements(&mut self, le_mois: Mois, seul: Option<(&NumeroContrat, Option<&IdSalarie>)>) -> R<Vec<Ligne>> {
         let mois = le_mois;
         // UN MOIS SANS ENGAGEMENT N'EST PAS UNE ERREUR.
         if !engagement::stock::Stock::du_dossier(&self.ctx.racine, &self.ctx.lu.catalogues)?.a_une_saisie(le_mois)? {
@@ -2052,6 +2201,12 @@ impl<'a> Moteur<'a> {
         // fait a sa ligne a lui (`ligne_a_completer`) ; les autres retrouvent leur paie parmi ceux qui ne manquent de rien.
         let mut out = Vec::new();
         for (j, (e, id)) in etats_eng.iter().zip(&ids).enumerate() {
+            if let Some((n, qui)) = seul {
+                let carte = &e.objet().brut.saisie.carte;
+                if carte.numero.as_ref() != Some(n) || qui.is_some_and(|q| carte.salarie.as_ref() != Some(q)) {
+                    continue;
+                }
+            }
             if let Some(Some(manque)) = s.manques.get(j) {
                 let vue = self.ligne_a_completer(mois, e.objet(), &manque.phrase)?;
                 out.push(Ligne::de(vue, le_mois, None, id.clone(), signee, false)?);
@@ -2201,9 +2356,9 @@ impl<'a> Moteur<'a> {
                 etats: Etats { dpae, signature, documents },
                 a_completer: None,
             };
-            // LA FRISE : un engagement modifie apres un envoi dit quand, et ce qui a change de version en version.
+            // SES VERSIONS : un engagement modifie apres un envoi le dit sous sa carte ; ses versions se lisent quand on les ouvre.
             let frise = match e.valide() {
-                Some(v) => engagement::versions::frise(self.ctx, self.compagnie, v, &departs, le_mois)?,
+                Some(v) => engagement::versions::ligne_des_versions(self.ctx, self.compagnie, v, &departs, le_mois)?,
                 None => None,
             };
             let modifiee = e.objet().brut.brouillon.as_ref().is_some_and(|b| b.mois == le_mois);
@@ -2547,7 +2702,7 @@ impl<'a> Moteur<'a> {
             charge.engagements = Some(a.embauches.into_iter().map(designee).collect::<R<Vec<_>>>()?);
         }
         let nom = if quoi == DSN { "la DSN" } else { "la DPAE" };
-        let deposer = |libelle: String| vers(VueDuGeste::Depot, charge.clone(), Some(Route::Deposer), libelle);
+        let deposer = |libelle: String| action(Route::DepotApercu, charge.clone(), Some(Route::Deposer), libelle);
         let action = match etape {
             // Le fichier ecrit ne declare plus la paie : la DSN se refait depuis les engagements valides, et repasse par
             // le test.
@@ -3096,7 +3251,7 @@ fn carres(p: &Vue, mois: Mois, signee: bool) -> R<Vec<Carre>> {
         (PointDpae::Fait | PointDpae::ACompleter | PointDpae::AValider, DebutDansLeMois::CeMois) if d.passee => (EtatCase::Fait, format!("DPAE déposée {}, passée", le_jour_de(d.fait.map(InstantOuJour::jour))?), None),
         (PointDpae::Fait | PointDpae::ACompleter | PointDpae::AValider, DebutDansLeMois::CeMois) => (EtatCase::Fait, format!("DPAE déposée {}, retour pas encore arrivé", le_jour_de(d.fait.map(InstantOuJour::jour))?), None),
     };
-    let pieces = Pieces { vide: Some("Aucune DPAE déposée pour cette embauche.".into()), encart: None, gestes: Vec::new() };
+    let pieces = Pieces { vide: Some("Aucune DPAE déposée pour cette embauche.".into()), encart: None, dossier: None, gestes: Vec::new() };
     let dpae = Carre { pieces: Some(pieces), ..carre(QuelleEtape::Dpae, "DPAE", etat, phrase, geste, None) };
 
     let cdi = &s.cdi_en_cours;
@@ -3173,9 +3328,20 @@ fn carres(p: &Vue, mois: Mois, signee: bool) -> R<Vec<Carre>> {
     // LE LIEN DU DETAIL vers les pieces : la DPAE partie, le contrat parti, ou le contrat signe (recu, ou signe hors du
     // logiciel : ses pieces disent ce que son dossier garde, ou qu'il a ete note signe sans fichier). Sur la carte ouverte, c'est le carre lui-meme qui le dit, a la place
     // de son nom (Leandre, 29/11/2026 : « Il ne faut pas qu'il y ait de répétition ») : « DPAE partie », « Contrat signé ».
+    // Le lien est le geste qui ouvre la boite du carre (`pieces-parties`), sur le contrat de l'engagement.
+    let parti = |libelle: &'static str, acte: ActeDuCarre| match (p.salarie.clone(), p.numero.clone()) {
+        (Some(salarie), Some(numero)) => Some(action(Route::PiecesParties, crate::contrats::ChargePieces::du_carre(mois, salarie, numero, acte), None, libelle.into())),
+        _ => None,
+    };
     let liens = [
-        d.fait.is_some().then_some("DPAE partie"),
-        if ailleurs || s.recu.is_some() { Some("Contrat signé") } else { s.parti().then_some("Contrat parti") },
+        if d.fait.is_some() { parti("DPAE partie", ActeDuCarre::Dpae) } else { None },
+        if ailleurs || s.recu.is_some() {
+            parti("Contrat signé", ActeDuCarre::Contrat)
+        } else if s.parti() {
+            parti("Contrat parti", ActeDuCarre::Contrat)
+        } else {
+            None
+        },
         None,
     ];
     let mut tous = vec![dpae, contrat, documents];
@@ -3199,8 +3365,9 @@ fn pieces_du_contrat(p: &Vue, mois: Mois, s: &Signature, dossier: Option<&Contra
     let ailleurs = dossier.is_some();
     // Un contrat ou un avenant parti (`fait`, imprime ou par courriel) est une piece : le detail la nomme, il n'a pas de
     // phrase « sans piece ».
+    // Un contrat signe ailleurs dit son dossier, et ce qu'on y depose.
     let vide = match (fait, recu) {
-        _ if ailleurs => dossier.map(|d| d.phrase.clone()),
+        _ if ailleurs => None,
         (true, _) => None,
         (false, true) => Some("Le contrat a été noté signé à la main : aucun fichier n'est passé par le logiciel.".into()),
         (false, false) => Some("Aucun contrat n'est parti à la signature pour cet engagement.".into()),
@@ -3213,39 +3380,42 @@ fn pieces_du_contrat(p: &Vue, mois: Mois, s: &Signature, dossier: Option<&Contra
         } else {
             "Il se modifie par un avenant, que le salarié signe à son tour."
         };
-        EncartDePiece { titre: "Ce contrat n'est plus le bon", texte: format!("{} {}", pourquoi, suite) }
+        crate::Encart::de(socle::ecran::EtatDEcran::EnRetard, "Ce contrat n'est plus le bon", format!("{} {}", pourquoi, suite))
     });
-    let route = |a: Action| Some(Geste::Route(a));
     let mut gestes = Vec::new();
     if ailleurs {
-        gestes.push(GesteDePiece { libelle: "Ranger le contrat signé…", titre: None, action: geste_du_dossier(dossier), rang: RangDuGeste::principal_si(!caduc) });
+        let dossier = dossier.map(dossier_du_contrat);
         if caduc || fait {
-            gestes.push(GesteDePiece { libelle: "Avenant…", titre: Some("Modifier le contrat signé hors de PuppetPaie : ce qui change, en clair"), action: avenant(p, mois).and_then(&route), rang: RangDuGeste::principal_si(caduc) });
+            gestes.extend(avenant(p, mois).map(|a| a.au_rang(RangDuGeste::principal_si(caduc)).expliquee("Modifier le contrat signé hors de PuppetPaie : ce qui change, en clair")));
         }
-        return Pieces { vide, encart, gestes };
+        return Pieces { vide, encart, dossier, gestes };
     }
     if fait || recu {
         let libelle = if recu { "Retirer la mention « signé »" } else { "Noter le contrat signé reçu" };
-        gestes.push(GesteDePiece { libelle, titre: None, action: noter_recu(p, mois, libelle, None, !recu).and_then(&route), rang: RangDuGeste::Second });
+        gestes.extend(noter_recu(p, mois, libelle, None, !recu).map(|a| a.dite(libelle, RangDuGeste::Second)));
     }
     // Un avenant ne modifie qu'un contrat signe (code civil, art. 1193) ; un contrat parti pas signe se refait.
     if recu && !s.contrat_a_refaire {
-        gestes.push(GesteDePiece { libelle: "Avenant…", titre: Some("Modifier le contrat signé : l'ancien texte et le nouveau, article par article"), action: avenant(p, mois).and_then(&route), rang: RangDuGeste::principal_si(caduc) });
+        gestes.extend(avenant(p, mois).map(|a| a.au_rang(RangDuGeste::principal_si(caduc)).expliquee("Modifier le contrat signé : l'ancien texte et le nouveau, article par article")));
     }
     if !fait || s.contrat_a_refaire {
         // Depuis le detail de l'engagement, seul son contrat se coche d'abord.
         let siens = p.salarie.clone().map(|s| vec![s]);
         let libelle = if signee { "Envoyer à la signature…" } else { SIGNATURE_A_POSER };
-        gestes.push(GesteDePiece { libelle, titre: None, action: route(faire_signer(mois, siens, signee)), rang: RangDuGeste::Principal });
+        gestes.push(faire_signer(mois, siens, signee).dite(libelle, RangDuGeste::Principal));
     }
-    Pieces { vide, encart, gestes }
+    Pieces { vide, encart, dossier: None, gestes }
 }
 
-/// Le geste qui ouvre le dossier d'un contrat signe hors du logiciel (`signature::contrat_signe_dit`) : la fenetre l'ouvre
-/// et le cree ; la phrase dit ce qu'on y depose. Rien pour un autre contrat.
+/// LE DOSSIER D'UN CONTRAT SIGNE HORS DU LOGICIEL (`signature::contrat_signe_dit`, lu tel qu'il est) : ce qu'on y depose,
+/// son chemin, et ce qui l'ouvre ; la fenetre l'ouvre et le cree. Le carre l'ouvre d'un clic, sa boite le dit.
+fn dossier_du_contrat(d: &ContratSigneDit) -> crate::ecran::DossierDuRang {
+    crate::ecran::DossierDuRang { dit: d.phrase.clone(), ou: crate::ecran::OuEstLeDossier::Poste { chemin: d.chemin.clone() }, ouvrir: "Ranger le contrat signé…" }
+}
+
+/// Le geste d'un carre qui ouvre ce dossier ; rien pour un autre contrat.
 fn geste_du_dossier(dossier: Option<&ContratSigneDit>) -> Option<Geste> {
-    let d = dossier?;
-    Some(Geste::Dossier(GesteDuDossier { libelle: "Ranger le contrat signé…", chemin: d.chemin.clone(), phrase: d.phrase.clone() }))
+    dossier.map(|d| Geste::Dossier(dossier_du_contrat(d)))
 }
 
 /// « Un terme… » d'« un terme… ».
@@ -3276,7 +3446,7 @@ fn choix_dpae(p: &Vue, mois: Mois) -> R<Choix> {
             (true, Some(salarie), Some(numero)) => Some(EmbaucheDesignee { salarie, numero }),
             (true, _, _) => return Err(erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : une embauche à cocher n'a pas sa fiche ou son contrat.")),
         };
-        Ok(Choix { cochable, cochee, etat, couleur: etat.couleur(), phrase, part, parti: parti.clone() })
+        Ok(Choix { cochable, cochee, grisee: !cochable && parti.is_none(), etat, couleur: etat.couleur(), phrase, part, parti: parti.clone() })
     };
     // Il lui manque un fait : sa DPAE attend qu'il soit complet.
     if let Some(manque) = &p.a_completer {
@@ -3534,55 +3704,71 @@ impl LesDeuxEtats {
         &self.bilan
     }
 
-    /// `etat-par-engagement` : la phrase du mois, et ce que la page lit de chaque engagement ; un envoi en cours de ce
-    /// mois se dit a la place des gestes de son etape (les carres, la boite des DPAE). L'engagement `detail`, dont on
-    /// ouvre la boite d'un carre, rend ce que montrent ses boites (`BoiteDUnCarre`) ; absent du mois, il se refuse.
-    pub(crate) fn par_engagement(&self, envois: &crate::envois_en_fond::EnvoisDuMois, detail: Option<&engagement::stock::Identite>) -> R<EtatParEngagement<'_>> {
-        let detail = match detail {
-            None => None,
-            Some(e) => {
-                let l = self.lignes.iter().find(|l| l.engagement == *e).ok_or_else(|| socle::echec::refus("Cet engagement n'est plus dans ce mois : relisez le mois."))?;
-                let v = &l.vue;
-                let boites = l.carres.iter().map(|c| c.pendant_les_envois(envois, v.salarie.as_ref(), v.numero.as_ref()));
-                Some(boites.filter_map(|c| c.pieces.map(|pieces| BoiteDUnCarre { cle: c.cle, pieces })).collect())
-            }
-        };
-        let engagements: Vec<LigneDePage> = self.lignes.iter().map(|l| LigneDePage::de(l, self.mois, envois)).collect();
-        let phrase = match engagements.len() {
+    /// La phrase du mois : combien d'engagements il a.
+    fn phrase_du_mois(&self) -> Phrase {
+        match self.lignes.len() {
             0 => socle::phrase!("Aucun engagement enregistré en {}.", self.mois.libelle(socle::mois::Graphie::Accentuee)),
             n => socle::phrase!("Engagements du mois : {}.", n),
-        };
-        let phrases = engagements.iter().map(phrase_de_la_ligne).collect();
+        }
+    }
+
+    /// `etat-par-engagement` : la phrase du mois, et ce que la page lit de chaque engagement (`LigneLue`) : chacun tel
+    /// qu'il se montre, ou seulement celui qu'on ouvre (`ouverte`), entier. Un envoi en cours de ce mois se dit a la place
+    /// des gestes de son etape. Ce que montre la boite d'un carre se lit a son ouverture (`boite_du_carre`,
+    /// `pieces-parties`).
+    pub(crate) fn par_engagement(&self, envois: &crate::envois_en_fond::EnvoisDuMois, ouverte: Option<&engagement::stock::Identite>) -> R<EtatParEngagement<'_>> {
+        let engagements = self.lignes.iter()
+            .filter(|l| ouverte.is_none_or(|id| &l.engagement == id))
+            .map(|l| LigneLue::de(l, self.mois, envois, ouverte.is_some()))
+            .collect();
+        Ok(EtatParEngagement { phrase: self.phrase_du_mois(), mois: self.mois, engagements, non_actifs: &self.non_actifs })
+    }
+
+    /// `embauches-du-mois` : la boite des DPAE ; une DPAE en cours d'envoi y dit son envoi a la place de son choix.
+    pub(crate) fn embauches(&self, envois: &crate::envois_en_fond::EnvoisDuMois) -> R<EmbauchesDuMois<'_>> {
+        let embauches: Vec<EmbaucheDeLaBoite> = self.lignes.iter().map(|l| EmbaucheDeLaBoite::de(l, envois)).collect();
         // Les embauches cochees partent par l'apercu du depot, qui ecrit leur DPAE ; son test part tout de suite. Celles
         // dont la DPAE est en cours d'envoi ne se cochent pas.
-        let dpae_envoyer = engagements.iter().any(|l| l.dpae_choix.cochable).then(|| {
+        let envoyer = embauches.iter().any(|l| l.choix.cochable).then(|| {
             let mut charge = Designation::du_mois(Quoi::Dpae, self.mois);
             charge.engagements = Some(Vec::new());
-            Action { tester: true, ..vers(VueDuGeste::Depot, charge, Some(Route::Deposer), "Envoyer le test".into()) }
+            Action { tester: true, ..action(Route::DepotApercu, charge, Some(Route::Deposer), "Envoyer le test".into()) }
         });
         // Toutes parties et aucune a cocher d'avance : c'est ce qu'il y a a dire.
-        let note = if !engagements.is_empty() && engagements.iter().all(|l| l.dpae_choix.parti.is_some() && !l.dpae_choix.cochee) {
+        let note = if !embauches.is_empty() && embauches.iter().all(|l| l.choix.parti.is_some() && !l.choix.cochee) {
             format!("Toutes les embauches de {} sont déclarées.", self.mois.libelle(socle::mois::Graphie::Accentuee))
         } else {
             crate::ouverture::aide("dpae_cochees")?.to_string()
         };
-        Ok(EtatParEngagement {
-            phrase,
-            phrases,
+        Ok(EmbauchesDuMois {
+            phrase: self.phrase_du_mois(),
             mois: self.mois,
-            engagements,
-            non_actifs: &self.non_actifs,
-            dpae_titre: "Déclarer les embauches",
-            dpae_note: note,
-            dpae_heure: match dpae_envoyer {
+            titre: "Déclarer les embauches",
+            note,
+            embauches,
+            heure: match envoyer {
                 Some(_) => Some(crate::ouverture::aide("dpae_heure")?.to_string()),
                 None => None,
             },
-            dpae_envoyer,
-            dpae_rien: "Rien de coché",
-            detail,
+            envoyer,
+            rien: "Rien de coché",
+            fermer: crate::FERMER,
         })
     }
+}
+
+/// LA BOITE DU CARRE `acte` DE LA LIGNE `l` d'un engagement (`Moteur::ligne_d_un_engagement`), telle qu'elle s'ouvre : un
+/// envoi en cours de son etape s'y dit a la place de ses gestes qui envoient. Un carre sans pieces n'a pas de boite.
+pub(crate) fn boite_du_carre(l: &Ligne, envois: &crate::envois_en_fond::EnvoisDuMois, acte: ActeDuCarre) -> Option<BoiteDUnCarre> {
+    let v = &l.vue;
+    let c = l.carres.iter().find(|c| c.cle == acte.etape())?.pendant_les_envois(envois, v.salarie.as_ref(), v.numero.as_ref());
+    let pieces = c.pieces?;
+    let titre = match v.nom.as_deref() {
+        Some(nom) => format!("{} — {}", c.titre, nom),
+        None => c.titre.to_string(),
+    };
+    let dit: Vec<String> = [v.spectacle.clone().or_else(|| v.libelle_nature.clone()), v.bornes.as_ref().map(crate::contrats::periode_dite)].into_iter().flatten().collect();
+    Some(BoiteDUnCarre { titre, dit: (!dit.is_empty()).then(|| dit.join(", ")), etat: c.phrase, pieces })
 }
 
 pub(crate) fn les_deux_etats(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, mois: Mois) -> R<LesDeuxEtats> {

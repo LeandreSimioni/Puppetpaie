@@ -48,7 +48,8 @@ fn un_homonyme_ne_porte_rien_de_l_autre() {
 
     let fiche = |cle: &str| -> String {
         let r = reussi(&route(&c, "dossier-salarie", json!({"salaries": [cle], "periode": "2026", "categories": ["recapitulatif"]}), jour)).clone();
-        let chemin = r["fichiers"].as_array().unwrap().iter().filter_map(Value::as_str).find(|f| f.contains("Fiche-recapitulative")).unwrap().to_string();
+        // Un salarie et une sorte de document : le dossier est sa fiche, en PDF, le fichier meme que l'envoi ecrit.
+        let chemin = r["fichiers"][0].as_str().unwrap().to_string();
         let (pages, _) = fabrique_pdf::lecture::texte(std::path::Path::new(&chemin)).unwrap_or_else(|e| panic!("{} illisible : {}", chemin, e.phrase));
         pages.iter().map(|t| t.lu().unwrap_or_else(|e| panic!("{} illisible : {}", chemin, e.phrase))).collect::<Vec<_>>().join("\n")
     };

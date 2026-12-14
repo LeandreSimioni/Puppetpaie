@@ -29,6 +29,7 @@ mod signalement_apres_echeance;
 mod cdd_d_artiste;
 mod aer;
 mod relecture_des_contrats;
+mod simulation;
 mod dsn_sans_salarie;
 mod une_liste_de_ce_qui_est_du;
 mod frais_de_deplacement;

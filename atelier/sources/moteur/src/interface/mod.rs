@@ -43,11 +43,12 @@ pub const VEILLE: std::time::Duration = std::time::Duration::from_secs(20 * 60);
 const MOT_DE_PASSE: &str = include_str!("pages/mot_de_passe.html");
 const CHOIX_MOT_DE_PASSE: &str = include_str!("pages/choix_mot_de_passe.html");
 const ACCUEIL: &str = include_str!("pages/accueil.html");
-const CRAYON: &str = include_str!("pages/crayon.html");
-const ZERO: &str = include_str!("pages/zero.html");
-const TUILE_AJOUTER: &str = include_str!("pages/tuile_ajouter.html");
-const AVIS_AJOUTER: &str = include_str!("pages/avis_ajouter.html");
-const GARDER: &str = include_str!("pages/garder.html");
+/// LE CADRE de l'accueil et des pages du mot de passe, le meme pour les trois (`page`) : en haut, la base, « Un probleme,
+/// une idee ? » et la boite d'un geste ; en bas, sa pastille, et le pied (la mise a jour, l'auteur).
+const CADRE_HAUT: &str = include_str!("pages/cadre_haut.html");
+const CADRE_BAS: &str = include_str!("pages/cadre_bas.html");
+/// Ou la page de l'accueil prend le logo d'une tuile (`logo_d_une_tuile`).
+const LOGO_D_UNE_TUILE: &str = "/accueil/logo";
 
 /// Les appels `window.pywebview.api.<nom>(...)` de l'accueil, postes au serveur. Une reponse qui dit `recharger`
 /// fait revenir la fenetre sur `/` : c'est le serveur qui sait quelle page montrer ensuite.
@@ -73,6 +74,8 @@ const CALE: &str = r#"<script>
   const api = {};
   for (const nom of {{NOMS}}) api[nom] = (...args) => appel(nom, args);
   window.pywebview = { api };
+  // LES MOTS COMMUNS DE LA PAGE (`routes::ouverture::mots_de_la_page`) : la page n'en ecrit aucun (`motDe`).
+  window.MOTS = {{MOTS}};
   // UNE ROUTE DU CATALOGUE, par la porte de toute la page (`/api/<route>`) : la reponse du moteur, telle quelle.
   window.appel = (nom, charge) => fetch("/api/" + nom, {
       method: "POST",
@@ -228,11 +231,12 @@ struct RouteServie {
 }
 
 /// Les routes que la ligne de commande a fait servir par la fenetre (`RouteServie`), numerotees depuis l'ouverture de la
-/// fenetre ; la page les lit toutes les quelques secondes : les plus vieilles partent.
+/// fenetre : les plus vieilles partent. La page qui les suit (`page`, son nom) attend la suivante (`servies`).
 #[derive(Default)]
 struct Servies {
     dernier: u64,
     liste: std::collections::VecDeque<RouteServie>,
+    page: String,
 }
 
 const SERVIES_GARDEES: usize = 50;
@@ -263,6 +267,7 @@ pub struct Fenetre {
     pub choisir_un_dossier: Mutex<Option<ChoisirUnDossier>>,
     /// Les routes que la ligne de commande a fait servir par cette fenetre, pour la page (`Servies`).
     servies: Mutex<Servies>,
+    servie: Condvar,
     /// L'ecran partage avec l'agent, et ce qui reveille ceux qui l'attendent.
     ecran: Mutex<EcranPartage>,
     ecran_change: Condvar,
@@ -281,9 +286,6 @@ fn cle_du_dossier(p: &Path) -> PathBuf {
     }
 }
 
-fn echapper(t: &str) -> String {
-    t.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;").replace('\'', "&#x27;")
-}
 
 /// La version telle que la fenetre la montre : `JJ.MM.AAAA` (`VersionDuLogiciel::lue`) ; le fichier garde l'identifiant.
 /// Le binaire de l'atelier n'est pas une version publiee : il dit de quelles sources il est fait (le commit, `build.rs`).
@@ -440,7 +442,7 @@ fn jeton(local: &Path) -> R<socle::secret::Secret> {
     Ok(socle::secret::Secret::nouveau(j))
 }
 
-/// Un JSON pose dans la page, dans un `<script type="application/json">` : rien ne peut y fermer la balise.
+/// Un JSON posé dans un `<script>` de la page, en donnée ou en littéral JS : rien ne peut y fermer la balise.
 fn json_dans_la_page(v: &impl serde::Serialize) -> String {
     socle::ecriture::json_en_ligne(v).replace('<', "\\u003c").replace('>', "\\u003e").replace('&', "\\u0026")
 }
@@ -449,97 +451,26 @@ fn page(corps: &str, jeton: &socle::secret::Secret, noms: &[&str]) -> String {
     let noms = socle::ecriture::json_en_ligne(noms);
     // Ce que l'accueil et les pages du mot de passe disent : les phrases de la fenetre (`{{P:...}}`), la page n'en ecrit aucune.
     let corps = PHRASES_DE_L_ACCUEIL.iter().fold(corps.to_string(), |c, (cle, phrase)| c.replace(&format!("{{{{P:{}}}}}", cle), phrase));
+    // Le cadre autour ; ses marques se remplacent en lui seul. La version, sous le nom, dans les trois pages.
+    let corps = format!(
+        "{}{}{}",
+        CADRE_HAUT.replace("{{EMPREINTE}}", &empreinte()),
+        corps.replace("{{VERSION_DITE}}", &format!("version {}", version())),
+        CADRE_BAS.replace("{{EMPREINTE}}", &empreinte()).replace("{{AUTEUR}}", &json_dans_la_page(&compagnie::auteur::auteur()))
+    );
     format!(
         "<!doctype html>\n<html lang=\"fr\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>PuppetPaie</title>\n{}</head><body>\n{}\n</body></html>",
-        CALE.replace("{{JETON}}", jeton.devoiler()).replace("{{NOMS}}", &noms).replace("{{EMPREINTE}}", &empreinte()),
+        CALE.replace("{{JETON}}", jeton.devoiler()).replace("{{NOMS}}", &noms).replace("{{EMPREINTE}}", &empreinte()).replace("{{MOTS}}", &json_dans_la_page(&routes::ouverture::mots_de_la_page())),
         corps
     )
 }
 
-/// Le logo d'une tuile, pose dans la page ; un logo qui ne se lit pas laisse l'initiale, et le dit sur la sortie d'erreur.
-fn logo_en_ligne(logo: &Path) -> Option<String> {
-    let mime = if logo.extension().is_some_and(|e| e == "svg") { "image/svg+xml" } else { "image/png" };
-    match socle::fichiers::octets(logo) {
-        Ok(o) => Some(format!("data:{};base64,{}", mime, socle::base64::ecrire(&o))),
-        Err(e) => {
-            eprintln!("Un logo de l'accueil ne se lit pas : {}", socle::echec::du_disque(&logo, &e).en_lignes());
-            None
-        }
-    }
-}
-
-/// L'accueil : les tuiles des compagnies, telles que la route `compagnies` les dit (`routes::accueil::liste`).
-fn page_accueil() -> R<String> {
-    let r = routes::accueil::liste(&installation::base())?;
-    let mut tuiles = Vec::new();
-    for c in &r.compagnies {
-        let medaillon = match c.logo.as_deref().and_then(logo_en_ligne) {
-            Some(logo) => format!("<img src=\"{}\" alt=\"\">", logo),
-            None => format!("<span class=\"initiale\">{}</span>", echapper(&c.nom.chars().take(1).collect::<String>())),
-        };
-        let marque = if c.reelle {
-            CRAYON.replace("%s", c.couleur.texte())
-        } else if c.remise_a_zero {
-            ZERO.to_string()
-        } else {
-            String::new()
-        };
-        tuiles.push((
-            c.reelle,
-            format!(
-                "<div class=\"tuile{}\" data-id=\"{}\"{}{}><div class=\"tete\"><div class=\"medaillon\">{}</div>{}</div><div class=\"corps\"><span class=\"nom\">{}</span><span class=\"lieu\">{}</span></div></div>",
-                if c.reelle { "" } else { " fictive" },
-                echapper(&c.id.to_string()),
-                if c.reelle { format!(" style=\"--cie:{}\"", c.couleur) } else { String::new() },
-                // Une fictive livree pas encore la : le clic la telecharge (`fictives-telecharger`) avant de l'ouvrir.
-                if c.a_telecharger { " data-telecharger" } else { "" },
-                medaillon,
-                marque,
-                echapper(&c.nom),
-                echapper(&c.lieu)
-            ),
-        ));
-    }
-    let bride = r.bride;
-    let grille = if bride {
-        // BRIDE, LE « + » AUSSI : il ajoute une fictive (la route `compagnie-ajouter`), apres le message.
-        format!("<div class=\"grille\">{}{}</div>{}", tuiles.iter().map(|(_, t)| t.as_str()).collect::<String>(), TUILE_AJOUTER, AVIS_AJOUTER)
-    } else {
-        let reelles: String = tuiles.iter().filter(|(r, _)| *r).map(|(_, t)| t.as_str()).collect::<String>() + TUILE_AJOUTER;
-        let fictives: Vec<&str> = tuiles.iter().filter(|(r, _)| !*r).map(|(_, t)| t.as_str()).collect();
-        let mut g = format!("<div class=\"grille\">{}</div>", reelles);
-        if !fictives.is_empty() {
-            g += &format!(
-                "<details class=\"fictives\"><summary>Compagnies fictives ({}) &mdash; pour essayer, rien ne part</summary><div class=\"grille\">{}</div></details>",
-                fictives.len(),
-                fictives.concat()
-            );
-        }
-        g
-    };
-    // AU DEBLOCAGE : tant qu'il reste des compagnies creees en demo, la question se pose a chaque accueil.
-    let grille = if r.a_garder.is_empty() {
-        grille
-    } else {
-        let liste: String = r
-            .a_garder
-            .iter()
-            .map(|c| format!("<li><label><input type=\"checkbox\" value=\"{}\" checked> {}</label></li>", echapper(&c.id.to_string()), echapper(&c.nom)))
-            .collect();
-        format!("{}{}", grille, GARDER.replace("{{LISTE}}", &liste))
-    };
-    // La version, sous le nom, comme dans la page d'une compagnie ; sous elle, rien qu'un logiciel bride ne dise (la
-    // demo) : les tuiles se cliquent sans qu'on le dise. Les tuiles en dernier : un nom de compagnie n'est jamais lu
-    // comme une marque a remplacer.
-    Ok(ACCUEIL
-        .replace("{{VERSION_DITE}}", &format!("version {}", version()))
-        .replace("{{AUTEUR}}", &json_dans_la_page(&r.auteur))
-        .replace("{{EMPREINTE}}", &empreinte())
-        .replace(
-            "{{SOUS_TITRE}}",
-            if bride { "des compagnies fictives, et rien ne part" } else { "" },
-        )
-        .replace("{{TUILES}}", &grille))
+/// L'accueil : son gabarit ; ses tuiles, et au deblocage la question de garder les compagnies creees en demo, sont
+/// l'ecran que rend la route `compagnies`, que la page pose (`js/avance.js`). La version, sous le nom, comme dans la page
+/// d'une compagnie ; sous elle, rien qu'un logiciel bride ne dise (la demo).
+fn page_accueil() -> String {
+    let bride = compagnie::bridage::est_bride_de(&installation::base());
+    ACCUEIL.replace("{{EMPREINTE}}", &empreinte()).replace("{{SOUS_TITRE}}", if bride { "des compagnies fictives, et rien ne part" } else { "" })
 }
 
 /// La couleur de la compagnie, posee dans sa page ; la copie de developpement garde celle de la charte.
@@ -572,7 +503,7 @@ pub fn page_logiciel(racine: &Path, jeton: &socle::secret::Secret, noms: &[&str]
         .replace("{{STYLE_COMPAGNIE}}", &style_de_la_compagnie(racine)?)
         .replace("{{PHRASES}}", &socle::ecriture::json_en_ligne(&PHRASES_DE_LA_FENETRE))
         .replace("{{VERSION_DITE}}", &format!("version {}{}", version(), if compagnie::bridage::est_bride() { " &middot; d&eacute;mo" } else { "" }));
-    let cale = CALE.replace("{{JETON}}", jeton.devoiler()).replace("{{NOMS}}", &socle::ecriture::json_en_ligne(noms)).replace("{{EMPREINTE}}", &empreinte());
+    let cale = CALE.replace("{{JETON}}", jeton.devoiler()).replace("{{NOMS}}", &socle::ecriture::json_en_ligne(noms)).replace("{{EMPREINTE}}", &empreinte()).replace("{{MOTS}}", &json_dans_la_page(&routes::ouverture::mots_de_la_page()));
     // Avant le PREMIER script de la page (`/js/montrer.js`, puis `/js/tuyau.js`, qui definit `api`) : la cale doit exister
     // avant eux.
     p = p.replacen("<script src=\"/js/", &format!("{}<script src=\"/js/", cale), 1);
@@ -592,6 +523,7 @@ impl Fenetre {
             fermer: Mutex::new(None),
             choisir_un_dossier: Mutex::new(None),
             servies: Mutex::new(Servies::default()),
+            servie: Condvar::new(),
             ecran: Mutex::new(EcranPartage::default()),
             ecran_change: Condvar::new(),
         }))
@@ -1010,17 +942,31 @@ impl Fenetre {
             }
             // LA VEILLE DE LA FENETRE : son etat, l'etape du passage en cours, un passage tout de suite (un passage appelle
             // la route `ouverture`, qui releve et sauvegarde).
-            // Rien vu encore (`""`, la page qui s'ouvre) : le dernier numero seul.
+            // LES ROUTES SERVIES APRES CELLE QUE LA PAGE `page` A VUE : la fenetre repond quand il y en a une. Rien vu encore
+            // (`""`, la page qui s'ouvre) : le dernier numero seul, tout de suite. Une page neuve prend la suite, et celle
+            // d'avant cesse d'attendre (comme `ecran_attendre`).
             ("servies", Phase::Ouverte { .. }) => {
-                let vu = texte(args, 0)?;
-                let e = tenu(&self.servies);
-                let servies = if vu.is_empty() {
-                    Vec::new()
-                } else {
-                    let vu: u64 = vu.parse().map_err(|_| socle::refus!("Le numéro vu se lit en chiffres : {}.", vu))?;
-                    e.liste.iter().filter(|x| x.numero > vu).cloned().collect()
-                };
-                Ok(Geste::Servies { ok: true, dernier: e.dernier, servies })
+                let page = texte(args, 0)?;
+                let vu = texte(args, 1)?;
+                let mut e = tenu(&self.servies);
+                if e.page != page {
+                    e.page = page.to_string();
+                    self.servie.notify_all();
+                }
+                if vu.is_empty() {
+                    return Ok(Geste::Servies { ok: true, dernier: e.dernier, servies: Vec::new() });
+                }
+                let vu: u64 = vu.parse().map_err(|_| socle::refus!("Le numéro vu se lit en chiffres : {}.", vu))?;
+                loop {
+                    if e.page != page {
+                        return Err(socle::echec::refus("Une autre page suit les routes servies."));
+                    }
+                    if e.dernier > vu {
+                        let servies = e.liste.iter().filter(|x| x.numero > vu).cloned().collect();
+                        return Ok(Geste::Servies { ok: true, dernier: e.dernier, servies });
+                    }
+                    e = repris(self.servie.wait(e));
+                }
             }
             ("veille", Phase::Ouverte { veille, .. }) => Ok(Geste::Veille { ok: true, etat: Box::new(veille.suivie()) }),
             ("veille_etape", Phase::Ouverte { veille, .. }) => Ok(Geste::Etape { ok: true, etat: veille.etape() }),
@@ -1140,6 +1086,7 @@ impl Fenetre {
             while e.liste.len() > SERVIES_GARDEES {
                 e.liste.pop_front();
             }
+            self.servie.notify_all();
         }
         Reponse::json(200, &rendu)
     }
@@ -1314,10 +1261,7 @@ impl Fenetre {
                         .avec("Set-Cookie", format!("{}={}; Path=/; HttpOnly; SameSite=Strict", self.nom_du_cookie(), self.jeton.devoiler()));
                 }
                 let html = match self.phase() {
-                    Phase::Accueil => match page_accueil() {
-                        Ok(p) => page(&p, &self.jeton, &self.noms(NOMS_ACCUEIL)),
-                        Err(e) => return Reponse::nouvelle(500, "text/plain; charset=utf-8", e.phrase),
-                    },
+                    Phase::Accueil => page(&page_accueil(), &self.jeton, &self.noms(NOMS_ACCUEIL)),
                     Phase::MotDePasse { premiere, .. } => {
                         let gabarit = if premiere { CHOIX_MOT_DE_PASSE } else { MOT_DE_PASSE };
                         page(gabarit, &self.jeton, &self.noms(NOMS_ACCUEIL))
@@ -1329,8 +1273,10 @@ impl Fenetre {
                 };
                 Reponse::nouvelle(200, "text/html; charset=utf-8", html)
             }
+            LOGO_D_UNE_TUILE => self.logo_d_une_tuile(&r),
             "/fictive/page" => self.piece_fictive(&r),
             "/apercu/bulletin" => self.apercu_bulletin(&r),
+            socle::ecran::ADRESSE_D_UN_FICHIER_ECRIT => self.fichier_ecrit(&r),
             routes::convention::CHEMIN => self.convention(&r),
             routes::import::PIECE_DE_L_IMPORT => self.piece_de_l_import(&r),
             c if c.starts_with(routes::import::DOSSIER_DU_LECTEUR) => self.lecteur(&r, c.trim_start_matches(routes::import::DOSSIER_DU_LECTEUR)),
@@ -1349,6 +1295,26 @@ impl Fenetre {
                     texte(404)
                 }
             },
+        }
+    }
+
+    /// LE LOGO D'UNE TUILE DE L'ACCUEIL, tel quel : le fichier que la route `compagnies` nomme (`f`), s'il est le logo d'une
+    /// compagnie de ce poste (`installation::logo`) ; rien d'autre ne se sert ici.
+    fn logo_d_une_tuile(&self, r: &Requete) -> Reponse {
+        if !self.autorise(r) {
+            return Reponse::nouvelle(403, "text/plain", Vec::new());
+        }
+        let rien = || Reponse::nouvelle(404, "text/plain", Vec::new());
+        let Some(f) = r.param("f") else { return rien() };
+        let logos = match installation::liste_de(&installation::base()) {
+            Ok(l) => l.into_iter().filter_map(|c| installation::logo(&c.racine)).collect::<Vec<_>>(),
+            Err(e) => return Reponse::nouvelle(404, "text/plain; charset=utf-8", e.phrase.into_bytes()),
+        };
+        let Some(logo) = logos.into_iter().find(|l| l.to_string_lossy() == f) else { return rien() };
+        let mime = if logo.extension().is_some_and(|e| e == "svg") { "image/svg+xml" } else { "image/png" };
+        match socle::fichiers::octets(&logo) {
+            Ok(o) => Reponse::nouvelle(200, mime, o),
+            Err(e) => Reponse::nouvelle(404, "text/plain; charset=utf-8", socle::echec::du_disque(&logo, &e).phrase.into_bytes()),
         }
     }
 
@@ -1430,6 +1396,49 @@ impl Fenetre {
         }
     }
 
+    /// UN FICHIER QUE LE LOGICIEL A ECRIT, a telecharger (`socle::ecran::FichierEcrit`) : son chemin sous la compagnie
+    /// (`f`), pris seulement dans les dossiers ou le logiciel ecrit ce qui se telecharge (les exports, les exercices).
+    fn fichier_ecrit(&self, r: &Requete) -> Reponse {
+        let dit = |statut: u16, phrase: String| Reponse::nouvelle(statut, "text/plain; charset=utf-8", phrase.into_bytes());
+        let interdit = || dit(403, "Ce fichier ne se télécharge pas d'ici.".to_string());
+        let introuvable = || dit(404, "Ce fichier n'est plus dans son dossier : écrivez-le de nouveau.".to_string());
+        let Phase::Ouverte { racine, .. } = self.phase() else { return interdit() };
+        if !self.autorise(r) {
+            return interdit();
+        }
+        let Some(Ok(chemin)) = r.param("f").map(socle::fichiers::CheminRelatif::lire) else { return introuvable() };
+        // Sous l'un des dossiers permis, avant de rien demander au disque : un chemin d'ailleurs ne dit pas s'il existe.
+        let permis = [documents::DossierDeTravail::Exports.sous(&racine), documents::DossierHorsDuMois::Exercices.sous(&racine)];
+        let fichier = racine.join(chemin.texte());
+        let Some(sien) = permis.iter().find(|d| fichier.starts_with(d)) else { return interdit() };
+        let panne = |e: std::io::Error| dit(500, socle::fichiers::panne_fichier(&e, std::path::Path::new(chemin.texte())));
+        // Puis tel qu'il est sur le disque, liens suivis, et son dossier aussi : un lien pose dans `exports/` vers un
+        // autre dossier ne s'y sert pas. Ce qui est lu est ce qui a ete verifie.
+        let vrai = match fichier.canonicalize() {
+            Ok(v) if v.is_file() => v,
+            Ok(_) => return introuvable(),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return introuvable(),
+            Err(e) => return panne(e),
+        };
+        match sien.canonicalize() {
+            Ok(d) if vrai.starts_with(&d) => {}
+            Ok(_) => return interdit(),
+            Err(e) => return panne(e),
+        }
+        let sorte = match vrai.extension().and_then(|e| e.to_str()).map(str::to_ascii_lowercase).as_deref() {
+            Some("zip") => "application/zip",
+            Some("csv") => "text/csv; charset=utf-8",
+            Some("pdf") => "application/pdf",
+            _ => "application/octet-stream",
+        };
+        match std::fs::read(&vrai) {
+            Ok(octets) => Reponse::nouvelle(200, sorte, octets)
+                .avec("Content-Disposition", format!("attachment; filename*=UTF-8''{}", socle::html::pourcent(chemin.nom().texte(), ""))),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => introuvable(),
+            Err(e) => panne(e),
+        }
+    }
+
     /// La convention a lire, a son adresse (`droit::texte_de_convention::adresse`) : la route `convention`, comme la page
     /// l'appellerait, sur la charge que porte l'adresse ; sa reponse, refus compris, posee dans sa page.
     fn convention(&self, r: &Requete) -> Reponse {
@@ -1484,8 +1493,7 @@ impl Fenetre {
         let Phase::Ouverte { racine, .. } = self.phase() else { return Reponse::nouvelle(404, "text/plain", Vec::new()) };
         let Some(chemin) = r.param("f") else { return Reponse::nouvelle(404, "text/plain", Vec::new()) };
         match routes::import::piece_de_l_import(&racine, chemin) {
-            Ok(Some((octets, mime))) => Reponse::nouvelle(200, mime, octets),
-            Ok(None) => Reponse::nouvelle(404, "text/plain", Vec::new()),
+            Ok((octets, mime)) => Reponse::nouvelle(200, mime, octets),
             Err(e) => Reponse::nouvelle(404, "text/plain; charset=utf-8", e.phrase),
         }
     }
@@ -1863,19 +1871,9 @@ const PHRASES_DE_LA_FENETRE: PhrasesDeLaFenetre = PhrasesDeLaFenetre {
 /// CE QUE DISENT L'ACCUEIL DES COMPAGNIES ET LES PAGES DU MOT DE PASSE, que la fenetre sert (`pages/`) : chacune a sa
 /// place dans le gabarit (`{{P:cle}}`), y compris dans ses scripts (sans guillemet droit ni retour a la ligne).
 const PHRASES_DE_L_ACCUEIL: &[(&str, &str)] = &[
-    ("ouvre_pas", "La compagnie ne s'ouvre pas."),
-    ("zero_confirmer", "remettre à zéro ? Tout ce qui a été fait dans cette compagnie fictive sera effacé."),
-    ("rien_change", "Rien n'a changé."),
-    ("avis_ajouter", "Vous pouvez ajouter votre compagnie et regarder le logiciel avec vos vraies données : c'est la démo, rien ne part vers les organismes."),
     ("choisissez", "Choisissez le mot de passe du logiciel"),
     ("demande_ouverture", "Il sera demandé à chaque ouverture et à chaque dépôt réel. Ce n'est pas celui d'un organisme."),
     ("retour_choix", "Revenir au choix de la compagnie"),
-    ("garder_titre", "Vous venez de débloquer le logiciel. Voulez-vous garder les compagnies créées ?"),
-    ("garder_note", "Une compagnie gardée devient une compagnie réelle : son mot de passe du logiciel se choisit à sa première ouverture. Une compagnie décochée est supprimée, avec tout son dossier."),
     ("mdp_logiciel", "Mot de passe du logiciel"),
     ("mdp_redemande", "Celui du logiciel, pas celui d'un organisme."),
-    ("neuve", "Elle commence ses paies ici : vous la configurez, puis vous engagez vos salariés."),
-    ("precedent", "Vous faisiez vos paies ailleurs : vous mettez dans un dossier ce que votre ancien logiciel vous a laissé (bulletins, déclarations), et PuppetPaie se paramètre avec."),
-    ("zero", "Remettre à zéro : tout ce qui a été fait ici s'efface"),
-    ("drive", "PuppetPaie l'a sauvegardée dans votre Drive : elle revient sur ce poste, telle qu'elle y est."),
 ];

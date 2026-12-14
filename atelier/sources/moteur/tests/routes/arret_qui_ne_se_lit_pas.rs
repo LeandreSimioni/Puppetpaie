@@ -63,9 +63,10 @@ fn l_arret_dont_ce_qui_est_parti_ne_se_lit_pas_le_dit_et_les_autres_se_lisent() 
     let texte = janvier.to_string();
     assert_eq!(texte.matches("ne se lit pas : ").count(), 1, "l'arret de janvier dit une fois pourquoi : {}", janvier);
     assert!(texte.contains("00037"), "l'arret de janvier dit pourquoi : {}", janvier);
-    // Ce qui est du d'un arret se lit dans « Ce qui est dû » de son mois (`dus`).
-    let signalements_dus = |mois: &str| reussi(&route(&c, "imprevus", json!({"mois": mois, "salarie": "SVOBODA"}), jour))["dus"].as_array().unwrap().iter()
-        .filter(|d| d["obligation"]["cle"].as_str().unwrap().starts_with("signalement")).count();
+    // Ce qui est du d'un arret se lit dans « Ce qui est dû » de son mois (les rangs de `fins-de-contrat`).
+    let signalements_dus = |mois: &str| reussi(&route(&c, "fins-de-contrat", json!({"mois": mois}), jour))["rangs"].as_array().into_iter().flatten()
+        .filter(|d| d["titre"].as_str().unwrap().starts_with("Signalement") && !d["titre"].as_str().unwrap().contains("fin de contrat"))
+        .filter(|d| d["dit"][0].as_str().unwrap().to_uppercase().contains("SVOBODA")).count();
     assert_eq!(signalements_dus("2026-01"), 0, "on ne sait pas si ses signalements sont partis : {}", janvier);
     let lisent = ["arret-signaler", "arret-oublier", "arret-prolonger"];
     assert!(janvier["gestes"].as_array().unwrap().iter().all(|g| !lisent.contains(&g["route"].as_str().unwrap())), "aucun geste qui lit ce qui est parti : {}", janvier);

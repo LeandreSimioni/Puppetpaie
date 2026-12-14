@@ -1385,7 +1385,7 @@ mod enregistreur {
             let ligne = |compagnie: IdDeCompagnie| Geste {
                 route: Some(nom.nom().to_string()),
                 compagnie: Some(compagnie),
-                charge: Some(charge.sans_les_mots_de_passe()),
+                charge: Some(charge.sans_les_mots_de_passe(nom)),
                 pieces: Some(pieces).filter(|p| !p.is_empty()),
                 ecrit: Some(ecrit),
                 ok: Some(rep.est_rendue()),

@@ -10,7 +10,7 @@ use serde::Serialize;
 
 use compagnie::preuve::{verifier_preuve, Preuve};
 use crate::importation::casc::{marquer_regularise, RegularisationNotee};
-use crate::dossier_salarie::{construire, DemandeDeDossier, DossierEnvoye, DossierRendu};
+use crate::dossier_salarie::{construire, DemandeDeDossier, Dossier, DossierEnvoye, DossierRendu, RangementDuDossier, UnFichierParSalarie};
 use crate::enveloppe::{en_json, Charge, Dite, Phrase, Porte, Rendu};
 use compagnie::INTERFACE;
 use crate::SansCharge;
@@ -33,41 +33,37 @@ use socle::fichiers::NomDeFichier;
 use socle::ecran::{ColonneRendue, RangeeRendue, SorteDeRangee, TableauRendu};
 use socle::html::courriel_en_html;
 use crate::catalogue::{Ecran, Place};
+use crate::ecran::{ApresLeGeste, EcranRendu, RangDeLEcran};
 
 const ANNEE: Legende = dit("Année", "l'année, AAAA");
 /// La periode d'un etat, que `exports-periodes` offre pour chaque etat (`catalogue::Forme::Periode`).
 const PERIODE_D_EXPORT: Legende = dit("Quand", "un mois, une année, ou toutes les années : une de celles que exports-periodes offre pour l'état");
 /// La periode d'un dossier, que `dossier-formes` offre (`catalogue::Forme::Periode`).
 pub(crate) const PERIODE: Legende = dit("Quand", "un mois, une année, ou toutes les années : une de celles que dossier-formes offre");
-const LOGICIEL: Legende = dit("Logiciel", "le logiciel du comptable ; absent : aucun");
 const ANALYTIQUE: Legende = dit("Par spectacle", "vrai : par spectacle").avancee();
 
-/// Une lecture sans charge de l'Historique ou des Exports.
+/// Une lecture des Exports, sans charge : un rang de l'ecran des exports se deplie sur elle.
 const fn lecture(route: Route, geste: &'static str, rend: &'static str) -> Fiche {
-    Fiche { route, geste, charge: &SansCharge::CHARGE, exemple: "{}", rend, refus: &[OPERATION], acte: Acte::Lit, phrase: 0, ecran: ECRAN, pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee }
+    Fiche { route, geste, charge: &SansCharge::CHARGE, exemple: "{}", rend, refus: &[OPERATION], acte: Acte::Lit, phrase: 0, ecran: Ecran::Lecture, pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee }
 }
 
-/// Ou ces routes se voient a l'ecran (une place par module).
-const ECRAN: Ecran = Ecran::Dessine(Place::Exports);
+/// Un geste des Exports : un ecran des exports le rend.
+const GESTE: Ecran = Ecran::Geste(Place::Exports);
 
 /// Les routes de ce module, et leurs fiches.
 pub const ROUTES: &[Fiche] = &[
     Fiche {
         charge: &ChargeDossierFormes::CHARGE,
-        ..lecture(Route::DossierFormes, "Dire ce que peut porter le dossier d'un salarié : catégories, périodes.", "gestes (l'aperçu, l'écrire, et l'envoyer quand une boîte est posée, avec la demande du mot de passe : leurs cases, montrant la dernière année, le salarié dit coché, et offrant les salariés et les périodes), ecran (ce que les cases veulent dire, dit ; le bouton du dossier, dossier_dit), le dossier où il s'écrit")
+        ecran: Ecran::Rendu(Place::Exports),
+        ..lecture(Route::ExportsEcran, "L'écran des exports : un état, les documents, les heures et cachets.", "trois rangs, chacun se dépliant sur sa lecture : exports-periodes, dossier-formes (le salarié dit coché), droits")
     },
-    lecture(Route::ExportsPeriodes, "Dire ce qui s'exporte : mois, années, états, formats, logiciel comptable.", "familles (chacune ses états : leurs questions, les périodes, formats et regroupements offerts et proposés, ce que dit le regroupement), logiciel retenu, ecran (les mots des cases et des boutons ; vide : rien à exporter)"),
     Fiche {
-        route: Route::RetenirLogiciel,
-        geste: "Retenir le logiciel du comptable, dont les écritures prennent le format.",
-        charge: &ChargeRetenirLogiciel::CHARGE,
-        exemple: r#"{}"#,
-        rend: "le logiciel retenu",
-        refus: &[OPERATION],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
-        acte: Acte::Ecrit,
-        phrase: 0,
-        ecran: ECRAN,
+        charge: &ChargeDossierFormes::CHARGE,
+        ..lecture(Route::DossierFormes, "Dire ce que peut porter le dossier d'un salarié : catégories, périodes.", "l'écran du dossier : ses gestes (l'aperçu, l'écrire, et l'envoyer quand une boîte est posée, avec la demande du mot de passe), leurs cases montrant la dernière année et le salarié dit coché, et offrant les salariés et les périodes")
+    },
+    Fiche {
+        charge: &ChargeDesEtats::CHARGE,
+        ..lecture(Route::ExportsPeriodes, "Dire ce qui s'exporte : les états d'une famille, leurs périodes et formats.", "l'écran des états : la liste des familles ; la famille choisie, celle de ses états ; l'état choisi, son aperçu et le geste qui l'écrit, leurs cases (période, regroupement, logiciel du comptable, format, coordonnées), montrant ce qu'il propose ; aucun mois payé : rien à exporter")
     },
     Fiche {
         route: Route::CascRegularise,
@@ -87,13 +83,13 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Exporter un état (livre de paie, charges…) en tableau ou en fichier.",
         charge: &ChargeExporter::CHARGE,
         exemple: r#"{"etat":"livre-de-paie","periode":"2026-11","regroupement":"salarie","format":"csv","apercu":true}"#,
-        rend: "le tableau, ou le fichier écrit (chemin : celui du livre ou du tableau, relatif à la compagnie) ; ecran (le livre de paie tel qu'il se lit : colonnes, rangées et leurs cellules dites ; la régularisation CASC-SVP : ses étapes, ses gestes, dont l'envoi, une date par année)",
+        rend: "l'état, et le fichier écrit (fichier_ecrit : celui du livre ou du tableau, et sa boîte : le télécharger, ou ouvrir son dossier) ; l'écran des états, cet état choisi et ses cases montrant ce qu'on vient d'exporter, puis ce qu'il dit et son tableau (la régularisation CASC-SVP : ses étapes, ses gestes, dont l'envoi, une date par année)",
         refus: &[OPERATION, MANQUE],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
         phrase: 0,
         // `apercu` la rend aussi en geste, sous le mois : « Préparer les virements » (`geste_des_virements`).
-        ecran: ECRAN,
+        ecran: GESTE,
     },
     Fiche {
         route: Route::DossierEnvoyer,
@@ -108,19 +104,20 @@ pub const ROUTES: &[Fiche] = &[
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Engage,
         phrase: 0,
-        ecran: ECRAN,
+        ecran: GESTE,
     },
     Fiche {
         route: Route::Droits,
         geste: "Dire les heures et cachets cumulés d'un intermittent (annexes 8 et 10).",
         charge: &ChargeDroits::CHARGE,
         exemple: r#"{"mois":"2026-11"}"#,
-        rend: "case (le salarié à choisir, parmi ceux dont un engagement est connu), salarie (celui choisi : nom, fenetre, lignes [quoi, valeur], phrase, notes, colonnes du tableau ; aucun sans choix), phrase (ce que vaut ce compte)",
+        rend: "phrase (ce que vaut ce compte), et l'écran : la liste des intermittents dont un engagement est connu ; celui choisi, son rang (son nom et sa fenêtre, ses comptes, où il en est, ses notes) et le tableau du mois",
         refus: &[OPERATION, FORME],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
         phrase: 0,
-        ecran: ECRAN,
+        // Un rang de l'ecran des exports se deplie sur elle.
+        ecran: Ecran::Lecture,
     },
     Fiche {
         route: Route::CascEnvoyer,
@@ -149,11 +146,11 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
             let c: ChargeDossierFormes = charge.lire()?;
             en_json(dossier_formes(ctx, c.salarie)?)
         }
-        Route::ExportsPeriodes => {
-            let SansCharge {} = charge.lire()?;
-            en_json(exports_periodes(ctx)?)
+        Route::ExportsEcran => {
+            let c: ChargeDossierFormes = charge.lire()?;
+            en_json(ecran_des_exports(c.salarie))
         }
-        Route::RetenirLogiciel => en_json(retenir_logiciel(ctx, charge.lire()?)?),
+        Route::ExportsPeriodes => en_json(exports_periodes(ctx, &charge.lire()?)?),
         Route::CascRegularise => en_json(casc_regularise(ctx, charge.lire()?)?),
         Route::Exporter => en_json(exporter(ctx, &charge.lire()?)?),
         Route::DossierEnvoyer => en_json(dossier_envoyer(ctx, charge.lire()?, charge.mot_de_passe(), &mut || client_courriel(ctx))?),
@@ -174,29 +171,18 @@ macro_rules! dite {
     };
 }
 
-dite!(FormesDuDossier, ExportsPossibles, LogicielRetenu, CascNotee, EtatExporte, CascEnvoyee, Droits);
-
-/// Une piece du mois dans `sorties/<mois>/envoi/` : son nom, et la cle du salarie qu'elle nomme, si elle en nomme un.
-pub(crate) struct PieceDeLEnvoi {
-    pub(crate) nom: String,
-    pub(crate) salarie: Option<droit::contexte::IdSalarie>,
-}
+dite!(FormesDuDossier, EcranDesExports, EtatsAExporter, CascNotee, EtatExporte, CascEnvoyee, Droits);
 
 /// Les pieces du mois a ouvrir ou a remettre a la main : les PDF de `sorties/<mois>/envoi/`, chacune seule (jamais le PDF
 /// a imprimer, qui reunit celles de plusieurs salaries : ce fichier n'est la piece de personne).
-pub(crate) fn pieces_de_l_envoi(ctx: &Contexte, mois: Mois) -> R<Vec<PieceDeLEnvoi>> {
+pub(crate) fn pieces_de_l_envoi(ctx: &Contexte, mois: Mois) -> R<Vec<String>> {
     documents::sorties_du_mois::SortiesDuMois::du_mois(&ctx.racine, mois)?
         .noms(documents::DossierDuMois::Envoi)?
         .into_iter()
         .map(String::from)
         .filter(|nom| nom.ends_with(".pdf"))
         .filter(|nom| !matches!(documents::SorteDePieceProduite::du_nom(nom), Some((documents::SorteDePieceProduite::Impression, _))))
-        .map(|nom| {
-            // `<Piece>_<cle>_<etiquette>.pdf` : la cle du salarie est le deuxieme morceau.
-            let morceaux: Vec<&str> = nom.split('_').collect();
-            let salarie = (morceaux.len() > 2).then(|| droit::contexte::IdSalarie::lire(morceaux[1]).map_err(|_| piece_etrangere(&format!("envoi/{}", nom)))).transpose()?;
-            Ok(PieceDeLEnvoi { nom, salarie })
-        })
+        .map(Ok)
         .collect()
 }
 
@@ -225,29 +211,32 @@ fn annees_de(dispo: &[Mois]) -> Vec<Annee> {
 /// Un geste sur le dossier d'un salarie : l'apercu, l'ecrire (`dossier-salarie`), l'envoyer (`dossier-envoyer`, une
 /// boite posee : il exige le mot de passe du logiciel). Leurs cases se saisissent ensemble, une fois chacune ; chaque
 /// geste n'en prend que les siennes.
-type GesteDuDossier = GesteDeRoute<CeQueLeGesteFixe, ValeursDuDossier, ChoixDuDossier>;
+pub(crate) type GesteDuDossier = GesteDeRoute<CeQueLeGesteFixe, ValeursDuDossier, ChoixDuDossier>;
 
 /// Ce que la charge d'un geste du dossier porte avant ses cases : l'apercu, pour le geste qui ne fait que regarder.
 #[derive(Debug, Clone, Serialize)]
-struct CeQueLeGesteFixe {
+pub(crate) struct CeQueLeGesteFixe {
     #[serde(skip_serializing_if = "Option::is_none")]
     apercu: Option<bool>,
 }
 
-/// Ce que les cases du dossier montrent d'abord : la derniere annee qu'il y a matiere a exporter ; le salarie dont on
-/// vient (« Exporter ses documents » de sa fiche), coche.
+/// Ce que les cases du dossier montrent d'abord : la derniere annee qu'il y a matiere a exporter, et le salarie dont on
+/// vient (« Exporter ses documents » de sa fiche), coche ; apres un geste, ce qu'il vient de faire.
 #[derive(Debug, Clone, Serialize)]
-struct ValeursDuDossier {
+pub(crate) struct ValeursDuDossier {
     #[serde(skip_serializing_if = "Option::is_none")]
     periode: Option<socle::mois::PeriodeDemandee>,
     #[serde(skip_serializing_if = "Option::is_none")]
     salaries: Option<Vec<droit::contexte::IdSalarie>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    categories: Option<Vec<documents::CategorieDeDocument>>,
 }
 
 charge! {
     /// La charge de `dossier-formes` : le salarie dont on vient, que ses cases cochent (absent : aucun).
-    #[derive(Debug)]
+    #[derive(Debug, Clone, Serialize)]
     pub(crate) struct ChargeDossierFormes {
+        #[serde(skip_serializing_if = "Option::is_none")]
         salarie: Option<droit::contexte::IdSalarie> = dit("Salarié", "la clé de sa fiche, cochée"),
     }
 }
@@ -255,7 +244,7 @@ charge! {
 /// Ce qu'offrent les cases du dossier : les salaries, ceux en activite d'abord, puis les archives (ainsi dits) ; les
 /// periodes (`periodes_offertes`).
 #[derive(Debug, Clone, Serialize)]
-struct ChoixDuDossier {
+pub(crate) struct ChoixDuDossier {
     salaries: Vec<crate::ouverture::Choix>,
     periode: Vec<crate::ouverture::Choix>,
 }
@@ -285,28 +274,22 @@ fn periodes_offertes(mois: &[Mois], admises: &[documents::plan_comptable::Period
     Ok(offertes)
 }
 
-/// Ce que l'ecran dit du dossier : ce que ses cases veulent dire (`dit`), et le bouton qui ouvre le dossier ou il
-/// s'ecrit (`dossier_dit`).
-#[derive(Debug, Serialize)]
-struct EcranDuDossier {
-    dit: Vec<&'static str>,
-    dossier_dit: &'static str,
-}
-
-/// Ce que rend `dossier-formes` : sa phrase, les gestes du dossier (leurs cases, ce qu'elles montrent et offrent), ce que
-/// l'ecran en dit, et le dossier ou le dossier s'ecrit.
-#[derive(Debug, Serialize)]
+/// Ce que rend `dossier-formes` : sa phrase, et l'ecran du dossier, ses gestes (leurs cases, ce qu'elles montrent et
+/// offrent).
+#[derive(Serialize)]
 struct FormesDuDossier {
     phrase: Phrase,
-    gestes: Vec<GesteDuDossier>,
+    #[serde(flatten)]
     ecran: EcranDuDossier,
-    #[serde(serialize_with = "socle::fichiers::ecrire_chemin")]
-    dossier: PathBuf,
 }
+
+/// L'ECRAN DU DOSSIER D'UN SALARIE : ses gestes (`GesteDuDossier`) ; apres l'un d'eux, ce qu'il a fait au-dessus d'eux
+/// (`dossier_salarie::DossierRendu`).
+pub(crate) type EcranDuDossier = EcranRendu<CeQueLeGesteFixe, droit::fiche::CaseDeFiche, ValeursDuDossier, ChoixDuDossier>;
 
 const APERCU_DU_DOSSIER: Affiche = Affiche::new("Aperçu");
 const ECRIRE_LE_DOSSIER: Affiche = Affiche::new("Écrire le dossier");
-const ENVOYER_LE_DOSSIER: Affiche = Affiche::new("L'envoyer à chaque salarié");
+const ENVOYER_LE_DOSSIER: Affiche = Affiche::new("Envoyer à chacun");
 
 /// Les salaries qu'offrent les cases du dossier : ceux en activite, puis les archives ; chacun par sa cle, sous son nom.
 fn salaries_offerts(ctx: &Contexte) -> Vec<crate::ouverture::Choix> {
@@ -321,86 +304,245 @@ fn salaries_offerts(ctx: &Contexte) -> Vec<crate::ouverture::Choix> {
         .collect()
 }
 
-/// `dossier-formes` : les gestes du dossier d'un salarie -- l'apercu et l'ecrire, et, une boite posee, l'envoyer --,
-/// leurs cases montrant la derniere annee et `salarie` coche (celui dont la fiche mene ici), et offrant les salaries.
-fn dossier_formes(ctx: &Contexte, salarie: Option<droit::contexte::IdSalarie>) -> R<FormesDuDossier> {
-    let salaries = salaries_offerts(ctx);
-    // Le salarie dit est l'un de ceux qu'offrent les cases.
-    if let Some(s) = salarie.as_ref().filter(|s| !ctx.salaries.contains_key(*s)) {
-        return Err(socle::refus!("Aucune fiche de salarié « {} ». Rien n'est coché.", s.as_str()));
-    }
-    // `periodes_exportables` : les mois, puis (sans rien en dire) le logiciel du comptable.
-    let mois = mois_disponibles(ctx)?;
-    let annees = annees_de(&mois);
-    etat_logiciel(ctx)?;
-    let boite_liee = crate::ouverture::boite_liee(ctx)?;
-    let n = salaries.len();
-    let valeurs = ValeursDuDossier { periode: annees.first().map(|a| socle::mois::PeriodeDemandee::Annee(*a)), salaries: salarie.map(|s| vec![s]) };
-    let choix = ChoixDuDossier { salaries, periode: periodes_offertes(&mois, documents::plan_comptable::PeriodeDExport::TOUTES)? };
+/// LES GESTES DU DOSSIER D'UN SALARIE, aux mois `mois` qu'il y a matiere a exporter : l'apercu et l'ecrire, et, une
+/// boite posee, l'envoyer ; leurs cases montrant `valeurs`, et offrant les salaries et les periodes.
+fn gestes_du_dossier(ctx: &Contexte, mois: &[Mois], valeurs: ValeursDuDossier) -> R<Vec<GesteDuDossier>> {
+    let choix = ChoixDuDossier { salaries: salaries_offerts(ctx), periode: periodes_offertes(mois, documents::plan_comptable::PeriodeDExport::TOUTES)? };
     let ecrire = vec![
         cle!(DemandeDeDossier, salaries),
         cle!(DemandeDeDossier, periode),
         cle!(DemandeDeDossier, categories),
-        cle!(DemandeDeDossier, ensemble),
     ];
     let mut gestes = vec![
-        GesteDeRoute::avec_cases(Route::DossierSalarie, CeQueLeGesteFixe { apercu: Some(true) }, APERCU_DU_DOSSIER, ecrire.clone(), valeurs.clone(), choix.clone()),
-        GesteDeRoute::avec_cases(Route::DossierSalarie, CeQueLeGesteFixe { apercu: None }, ECRIRE_LE_DOSSIER, ecrire, valeurs.clone(), choix.clone()),
+        GesteDeRoute::avec_cases(Route::DossierSalarie, CeQueLeGesteFixe { apercu: Some(true) }, APERCU_DU_DOSSIER, ecrire.clone(), valeurs.clone(), choix.clone()).secondaire(),
+        GesteDeRoute::avec_cases(Route::DossierSalarie, CeQueLeGesteFixe { apercu: None }, ECRIRE_LE_DOSSIER, ecrire, valeurs.clone(), choix.clone()).principal(),
     ];
-    if boite_liee {
+    if crate::ouverture::boite_liee(ctx)? {
         let envoyer = vec![cle!(ChargeDossierEnvoyer, salaries), cle!(ChargeDossierEnvoyer, periode), cle!(ChargeDossierEnvoyer, categories)];
-        gestes.push(GesteDeRoute::avec_cases(Route::DossierEnvoyer, CeQueLeGesteFixe { apercu: None }, ENVOYER_LE_DOSSIER, envoyer, valeurs, choix).exigeant(crate::coffre::demande_d_un_acte(&ctx.racine, GESTE_DOSSIER)?));
+        let geste = GesteDeRoute::avec_cases(Route::DossierEnvoyer, CeQueLeGesteFixe { apercu: None }, ENVOYER_LE_DOSSIER, envoyer, valeurs, choix)
+            .secondaire()
+            .exigeant(crate::coffre::demande_d_un_acte(&ctx.racine, GESTE_DOSSIER)?)
+            .montrant_les_courriels(crate::imprevus::CircuitDesCourriels::Documents);
+        gestes.push(geste);
     }
+    Ok(gestes)
+}
+
+/// Les gestes du dossier apres l'un d'eux, leurs cases montrant ce qu'il vient de faire : `salaries`, `periode`,
+/// `categories`.
+pub(crate) fn gestes_apres_le_dossier(ctx: &Contexte, salaries: Option<Vec<droit::contexte::IdSalarie>>, periode: socle::mois::PeriodeDemandee, categories: Option<Vec<documents::CategorieDeDocument>>) -> R<Vec<GesteDuDossier>> {
+    gestes_du_dossier(ctx, &mois_disponibles(ctx)?, ValeursDuDossier { periode: Some(periode), salaries, categories })
+}
+
+/// `dossier-formes` : l'ecran du dossier d'un salarie, ses gestes, leurs cases montrant la derniere annee et `salarie`
+/// coche (celui dont la fiche mene ici).
+fn dossier_formes(ctx: &Contexte, salarie: Option<droit::contexte::IdSalarie>) -> R<FormesDuDossier> {
+    // Le salarie dit est l'un de ceux qu'offrent les cases.
+    if let Some(s) = salarie.as_ref().filter(|s| !ctx.salaries.contains_key(*s)) {
+        return Err(socle::refus!("Aucune fiche de salarié « {} ». Rien n'est coché.", s.as_str()));
+    }
+    let mois = mois_disponibles(ctx)?;
+    let n = ctx.salaries.len();
+    let valeurs = ValeursDuDossier { periode: annees_de(&mois).first().map(|a| socle::mois::PeriodeDemandee::Annee(*a)), salaries: salarie.map(|s| vec![s]), categories: None };
+    let gestes = gestes_du_dossier(ctx, &mois, valeurs)?;
     Ok(FormesDuDossier {
         phrase: socle::phrase!("Dossiers possibles : {} ; sortes de pièces : {}.", socle::ecran::compte(n, "salarié", "salariés"), documents::CategorieDeDocument::TOUTES.len()),
-        gestes,
-        ecran: EcranDuDossier {
-            dit: vec![
-                "Aucun salarié coché : le dossier de chacun.",
-                "Aucune sorte cochée : toutes. Une seule : un PDF. Plusieurs : un ZIP, un PDF par sorte.",
-            ],
-            dossier_dit: "Ouvrir le dossier",
-        },
-        dossier: documents::DossierHorsDuMois::DossiersDeSalaries.sous(&ctx.racine),
+        ecran: EcranRendu { gestes, ..EcranRendu::vide() },
     })
 }
 
-// ------------------------------------------------- le logiciel du comptable
+// ------------------------------------------------------------------ l'ecran des exports
 
-/// Un logiciel du comptable que la page propose : tel que les tables des exports le livrent
-/// (`documents::plan_comptable::tables`), son libelle dans la liste (son nom et son format), et ce que l'ecran en dit une
-/// fois choisi.
-#[derive(Debug, Serialize)]
-struct LogicielPropose {
+/// CE QUE REND `exports-ecran` : sa phrase, et l'ecran des exports, trois rangs qui se deplient chacun sur sa lecture.
+#[derive(Serialize)]
+struct EcranDesExports {
+    phrase: Phrase,
     #[serde(flatten)]
-    livre: documents::plan_comptable::Logiciel,
-    libelle: String,
-    dit: String,
+    ecran: EcranRendu<LectureDesExports>,
 }
 
-/// Ce que la page montre du logiciel du comptable : les logiciels, celui retenu (absent : aucun), l'analytique, et ce
-/// que le plan comptable ne tiendrait pas dans son format.
-#[derive(Debug, Serialize)]
-pub(crate) struct LogicielDuComptable {
-    logiciels: Vec<LogicielPropose>,
+/// La charge de la lecture d'un rang des exports : l'ecran des etats, rien de choisi ; les documents d'un salarie (celui
+/// dont on vient, coche) ; les heures et cachets, aucun salarie choisi.
+#[derive(Debug, Clone, Serialize)]
+#[serde(untagged)]
+enum LectureDesExports {
+    Etats(ChargeDesEtats),
+    Dossier(ChargeDossierFormes),
+    Rien(SansCharge),
+}
+
+/// LES EXPORTS (`exports-ecran`) : un etat (un tableau des paies, `exports-periodes`), les documents d'un salarie en PDF
+/// (`dossier-formes`, `salarie` coche : celui dont la fiche mene ici), les heures et cachets d'un intermittent
+/// (`droits`). Chacun son rang, qui se deplie sur ce que sa lecture rend.
+fn ecran_des_exports(salarie: Option<droit::contexte::IdSalarie>) -> EcranDesExports {
+    let rangs = vec![
+        RangDeLEcran::qui_deplie("Un état".to_string(), vec!["Un tableau des paies.".to_string()], Route::ExportsPeriodes, LectureDesExports::Etats(ChargeDesEtats::default())),
+        RangDeLEcran::qui_deplie("Les documents d'un salarié".to_string(), vec!["En PDF.".to_string()], Route::DossierFormes, LectureDesExports::Dossier(ChargeDossierFormes { salarie })),
+        RangDeLEcran::qui_deplie("Heures et cachets".to_string(), vec!["Annexes 8 et 10.".to_string()], Route::Droits, LectureDesExports::Rien(SansCharge {})),
+    ];
+    EcranDesExports { phrase: Phrase::fixe("Exports : un état, les documents d'un salarié, les heures et cachets."), ecran: EcranRendu { rangs, ..EcranRendu::vide() } }
+}
+
+/// UNE FAMILLE D'ETATS (`famille` des tables des exports : « États de paie », « Comptabilité »…), par son libelle : l'ecran
+/// des etats la fait choisir avant l'etat, parmi celles qu'il offre.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, serde::Deserialize)]
+#[serde(transparent)]
+pub(crate) struct FamilleDEtats(String);
+
+/// Dans une charge, la famille se choisit parmi celles que l'ecran des etats rend.
+impl ValeurDeLaCharge<ParSaForme> for FamilleDEtats {
+    const FORME: Forme = Forme::ChoixRendu;
+}
+
+charge! {
+    /// La charge de `exports-periodes` : la famille d'etats choisie, puis l'etat (aucun : rien n'est encore choisi ; une
+    /// famille d'un seul etat le choisit d'elle-meme).
+    #[derive(Debug, Clone, Default, Serialize)]
+    pub(crate) struct ChargeDesEtats {
+        #[serde(skip_serializing_if = "Option::is_none")]
+        famille: Option<FamilleDEtats> = dit("Quoi", "la famille d'états, parmi celles que l'écran offre ; absente : aucune"),
+        #[serde(skip_serializing_if = "Option::is_none")]
+        etat: Option<EtatDExport> = dit("Lequel", "l'état, parmi ceux de la famille ; absent : aucun"),
+    }
+}
+
+/// L'ecran des etats : ses gestes ont la charge `GesteDesEtats`, leurs cases montrent `ValeursDesEtats` et offrent
+/// `ChoixDUnEtat`.
+type EcranDesEtats = EcranRendu<GesteDesEtats, droit::fiche::CaseDeFiche, ValeursDesEtats, ChoixDUnEtat>;
+
+/// La charge d'un geste de l'ecran des etats : choisir la famille ou l'etat (`exports-periodes`), exporter l'etat choisi
+/// (`exporter`), noter une annee de la CASC-SVP regularisee (`casc-regularise`), envoyer ses deux courriels
+/// (`casc-envoyer`), lire ses libelles courts (`libelles-courts`).
+#[derive(Debug, Clone, Serialize)]
+#[serde(untagged)]
+enum GesteDesEtats {
+    Etats(ChargeDesEtats),
+    Export(ExportFixe),
+    Annee(crate::etapes::ChargeAnnee),
+    Rien(SansCharge),
+}
+
+/// Ce que la charge d'un export porte avant ses cases : l'etat, et l'apercu pour le geste qui ne fait que regarder.
+#[derive(Debug, Clone, Serialize)]
+struct ExportFixe {
+    etat: EtatDExport,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    apercu: Option<bool>,
+}
+
+/// Ce que les cases d'un geste de l'ecran des etats montrent d'abord : celles d'un etat, ou le montant d'une annee de la
+/// CASC-SVP.
+#[derive(Debug, Clone, Serialize)]
+#[serde(untagged)]
+enum ValeursDesEtats {
+    Etat(ValeursDUnEtat),
+    Casc(ValeursDeLaCasc),
+    Rien(SansCharge),
+}
+
+impl Default for ValeursDesEtats {
+    fn default() -> ValeursDesEtats {
+        ValeursDesEtats::Rien(SansCharge {})
+    }
+}
+
+/// Ce que les cases de l'ecran des etats montrent d'abord : la famille et l'etat choisis ; puis, l'etat choisi, la
+/// periode, le regroupement et le format qu'il propose (ou ceux qu'on vient d'exporter), le logiciel du comptable et
+/// l'analytique retenus.
+#[derive(Debug, Clone, Default, Serialize)]
+struct ValeursDUnEtat {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    famille: Option<FamilleDEtats>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    etat: Option<EtatDExport>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    periode: Option<socle::mois::PeriodeDemandee>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    regroupement: Option<RegroupementDEtat>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    format: Option<FormatDExport>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    coordonnees: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     logiciel: Option<LogicielComptable>,
-    analytique: bool,
-    controle: Vec<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    analytique: Option<bool>,
 }
 
-/// Le logiciel du comptable, tel que la page le montre.
-pub(crate) fn etat_logiciel(ctx: &Contexte) -> R<LogicielDuComptable> {
-    let choix = ChoixCompta::lu(&ctx.racine)?;
-    let livres = &tables().logiciels;
-    // Le controle du plan pour le logiciel retenu ; aucun logiciel retenu, aucun plan a controler.
-    let controle: Vec<String> = livres.iter().find(|l| Some(l.logiciel) == choix.logiciel).map(|l| controler_plan(ctx, l.format)).transpose()?.into_iter().flatten().collect();
-    // Ce que l'ecran dit de chaque logiciel, une fois choisi.
-    let logiciels = livres
+/// Ce que les cases de l'ecran des etats offrent : les familles, les etats de la famille, puis ce que l'etat choisi
+/// offre (ses periodes, ses regroupements, ses formats) et les logiciels du comptable.
+#[derive(Debug, Clone, Default, Serialize)]
+struct ChoixDUnEtat {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    famille: Option<Vec<crate::ouverture::Choix>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    etat: Option<Vec<crate::ouverture::Choix>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    periode: Option<Vec<crate::ouverture::Choix>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    regroupement: Option<Vec<crate::ouverture::Choix>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    format: Option<Vec<crate::ouverture::Choix>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    logiciel: Option<Vec<crate::ouverture::Choix>>,
+}
+
+/// Un etat que la compagnie peut exporter, tel que les tables le livrent, et ce que ses cases offrent et montrent
+/// d'abord : ses formats et ses regroupements, ce que dit son regroupement, ses periodes et la plus recente.
+struct EtatPropose {
+    livre: &'static documents::plan_comptable::EtatLivre,
+    formats_offerts: Vec<crate::ouverture::Choix>,
+    format_propose: Option<FormatDExport>,
+    regroupements_offerts: Vec<crate::ouverture::Choix>,
+    regroupement_dit: Option<&'static str>,
+    periodes_offertes: Vec<crate::ouverture::Choix>,
+    periode_proposee: socle::mois::PeriodeDemandee,
+}
+
+/// Ce que dit le regroupement du livre de paie : ses trois regroupements disent chacun a qui il sert.
+const REGROUPEMENT_LIVRE: &str = "Par salarié, ce qu'on envoie au comptable ; par mois, ce qu'on rapproche de la banque ; par spectacle, ce qui justifie une subvention. Les trois disent la même chose, et le total ne bouge pas.";
+/// Ce que dit le regroupement d'un autre etat.
+const REGROUPEMENT: &str = "Le total ne bouge pas : seule la répartition des lignes change.";
+/// Ce que disent les coordonnees des salaries.
+const COORDONNEES: &str = "Les coordonnées des salariés : le NIR, la naissance, l'adresse. Sans elles, rien de tout cela ne sort ; un fichier qui les porte ne s'envoie qu'à qui en a besoin.";
+/// Ce que dit l'analytique d'un logiciel qui la porte.
+const ANALYTIQUE_DITE: &str = "Par spectacle : les salaires bruts ventilés par spectacle. Le code de chaque spectacle se règle sur sa fiche, case « Code analytique » ; vide, il est tiré du titre.";
+
+/// L'etat `e`, tel que l'ecran le propose (`EtatPropose`), aux mois `mois` qu'il y a matiere a exporter, dans l'ordre :
+/// sa periode proposee est la plus recente qu'il admet (le dernier mois, sinon la derniere annee, sinon toutes).
+fn etat_propose(e: &'static documents::plan_comptable::EtatLivre, mois: &[Mois]) -> R<EtatPropose> {
+    use documents::plan_comptable::PeriodeDExport as P;
+    use socle::mois::PeriodeDemandee as D;
+    let t = tables();
+    // Chaque format se choisit par son nom ; ce qu'il est se lit dans le « i » de la case.
+    let formats_offerts = t
+        .formats
         .iter()
-        .map(|l| LogicielPropose { libelle: format!("{} — {}", l.nom, l.format_lisible), dit: format!("Fichier {} : {}. Retenu pour les prochaines fois.", l.format_lisible, l.pourquoi), livre: l.clone() })
+        .filter(|f| e.formats.contains(&f.format))
+        .map(|f| Ok(crate::ouverture::Choix::de(f.format, socle::liste::ListeFermee::libelle(&f.format)?).disant(Some(f.quoi.clone()))))
+        .collect::<R<Vec<_>>>()?;
+    let regroupements_offerts = e
+        .regroupements
+        .iter()
+        .filter_map(|r| t.regroupements.iter().find(|x| x.regroupement == *r))
+        .map(|r| crate::ouverture::Choix::de(r.regroupement, &r.quoi))
         .collect();
-    Ok(LogicielDuComptable { logiciels, logiciel: choix.logiciel, analytique: choix.analytique, controle })
+    let a_des_regroupements = e.questions.iter().any(|q| q == "regroupement");
+    let regroupement_dit = a_des_regroupements.then_some(if e.etat == EtatDExport::LivreDePaie { REGROUPEMENT_LIVRE } else { REGROUPEMENT });
+    let periode_proposee = match mois.last().copied() {
+        Some(m) if e.periodes.contains(&P::Mois) => D::Mois(m),
+        Some(m) if e.periodes.contains(&P::Annee) => D::Annee(m.annee()),
+        _ => D::Toutes,
+    };
+    Ok(EtatPropose {
+        formats_offerts,
+        format_propose: e.formats.contains(&FormatDExport::Csv).then_some(FormatDExport::Csv),
+        regroupements_offerts,
+        regroupement_dit,
+        periodes_offertes: periodes_offertes(mois, &e.periodes)?,
+        periode_proposee,
+        livre: e,
+    })
 }
 
 /// La page ne propose pas la CASC-SVP de la 3090 a une compagnie de la 1285, ni un etat de convention a qui n'en a pas
@@ -438,201 +580,204 @@ fn taxe_due_une_annee(ctx: &Contexte, annees: &[Annee]) -> R<bool> {
     }
     Ok(false)
 }
-
-
-/// CE QUE REND `exports-periodes` : sa phrase, les etats que la compagnie peut demander (chacun les periodes qu'il
-/// offre, ses formats et ses regroupements, tels que les tables des exports les livrent), le dossier des exports, le
-/// logiciel du comptable, et ce que l'ecran dit (`ecran`).
-#[derive(Debug, Serialize)]
-struct ExportsPossibles {
-    phrase: Phrase,
-    familles: Vec<FamilleDEtats>,
-    #[serde(serialize_with = "socle::fichiers::ecrire_chemin")]
-    dossier: PathBuf,
-    compta: LogicielDuComptable,
-    ecran: EcranDesExports,
-}
-
-/// Les etats d'une famille (son libelle des tables), dans l'ordre des tables : la page les propose sous elle.
-#[derive(Debug, Serialize)]
-struct FamilleDEtats {
-    libelle: String,
-    etats: Vec<EtatPropose>,
-}
-
-/// Un etat que la compagnie peut exporter, tel que les tables le livrent, et ce que l'ecran en dit : les formats et les
-/// regroupements qu'il offre (`formats_offerts`, `regroupements_offerts`), ceux que ses cases montrent d'abord, ce que
-/// dit son regroupement (`regroupement_dit`), les periodes qu'il offre (`periodes_offertes`) et celle que sa case montre
-/// d'abord (`periode_proposee`).
-#[derive(Debug, Serialize)]
-struct EtatPropose {
-    #[serde(flatten)]
-    livre: documents::plan_comptable::EtatLivre,
-    formats_offerts: Vec<crate::ouverture::Choix>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    format_propose: Option<FormatDExport>,
-    regroupements_offerts: Vec<crate::ouverture::Choix>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    regroupement_propose: Option<RegroupementDEtat>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    regroupement_dit: Option<&'static str>,
-    periodes_offertes: Vec<crate::ouverture::Choix>,
-    periode_proposee: socle::mois::PeriodeDemandee,
-}
-
-/// CE QUE L'ECRAN DES EXPORTS DIT : rien a exporter, les mots de ses cases et de ses boutons, l'analytique, le format,
-/// les coordonnees, le dossier.
-#[derive(Debug, Serialize)]
-struct EcranDesExports {
-    vide: Option<&'static str>,
-    quoi: &'static str,
-    lequel: &'static str,
-    choisir: &'static str,
-    quand: &'static str,
-    regroupement_libelle: &'static str,
-    logiciel_libelle: &'static str,
-    aucun_logiciel: &'static str,
-    analytique_libelle: &'static str,
-    format_libelle: &'static str,
-    coordonnees_libelle: &'static str,
-    apercu: &'static str,
-    dossier_dit: &'static str,
-    raccourcir: &'static str,
-    analytique: &'static str,
-    format_libre: &'static str,
-    coordonnees: &'static str,
-    dossier: String,
-}
-
-/// Ce que dit le regroupement du livre de paie : ses trois regroupements disent chacun a qui il sert.
-const REGROUPEMENT_LIVRE: &str = "Par salarié, ce qu'on envoie au comptable ; par mois, ce qu'on rapproche de la banque ; par spectacle, ce qui justifie une subvention. Les trois disent la même chose, et le total ne bouge pas.";
-/// Ce que dit le regroupement d'un autre etat.
-const REGROUPEMENT: &str = "Le total ne bouge pas : seule la répartition des lignes change.";
-
-/// L'etat `e`, tel que l'ecran le propose (`EtatPropose`), aux mois `mois` qu'il y a matiere a exporter, dans l'ordre :
-/// sa periode proposee est la plus recente qu'il admet (le dernier mois, sinon la derniere annee, sinon toutes).
-fn etat_propose(e: documents::plan_comptable::EtatLivre, mois: &[Mois]) -> R<EtatPropose> {
-    use documents::plan_comptable::PeriodeDExport as P;
-    use socle::mois::PeriodeDemandee as D;
+/// LES ETATS QUE LA COMPAGNIE PEUT DEMANDER, aux mois `mois`, ranges par famille (chacune a la place de son premier
+/// etat) : la CASC-SVP de la 3090 a une compagnie de la 3090, un etat de convention a qui la dit, la dette de conges a
+/// qui a des permanents sur ces mois, la taxe sur les salaires a qui la doit une de ces annees (`etat_concerne`).
+fn familles_d_etats(ctx: &Contexte, mois: &[Mois]) -> R<Vec<(FamilleDEtats, Vec<EtatPropose>)>> {
     let t = tables();
-    let formats_offerts = t.formats.iter().filter(|f| e.formats.contains(&f.format)).map(|f| crate::ouverture::Choix::de(f.format, &f.quoi)).collect();
-    let regroupements_offerts = e
-        .regroupements
-        .iter()
-        .filter_map(|r| t.regroupements.iter().find(|x| x.regroupement == *r))
-        .map(|r| crate::ouverture::Choix::de(r.regroupement, &r.quoi))
-        .collect();
-    let a_des_regroupements = e.questions.iter().any(|q| q == "regroupement");
-    let regroupement_dit = a_des_regroupements.then_some(if e.etat == EtatDExport::LivreDePaie { REGROUPEMENT_LIVRE } else { REGROUPEMENT });
-    let dernier = mois.last().copied();
-    let periode_proposee = match dernier {
-        Some(m) if e.periodes.contains(&P::Mois) => D::Mois(m),
-        Some(m) if e.periodes.contains(&P::Annee) => D::Annee(m.annee()),
-        _ => D::Toutes,
-    };
-    Ok(EtatPropose {
-        formats_offerts,
-        format_propose: e.formats.contains(&FormatDExport::Csv).then_some(FormatDExport::Csv),
-        regroupements_offerts,
-        regroupement_propose: e.regroupements.first().copied(),
-        regroupement_dit,
-        periodes_offertes: periodes_offertes(mois, &e.periodes)?,
-        periode_proposee,
-        livre: e,
-    })
-}
-
-/// Les etats ranges par famille, chacune a la place de son premier etat.
-fn familles_de(etats: Vec<EtatPropose>) -> Vec<FamilleDEtats> {
-    let mut familles: Vec<FamilleDEtats> = Vec::new();
-    for e in etats {
-        match familles.iter_mut().find(|f| f.libelle == e.livre.famille) {
-            Some(f) => f.etats.push(e),
-            None => familles.push(FamilleDEtats { libelle: e.livre.famille.clone(), etats: vec![e] }),
-        }
-    }
-    familles
-}
-
-/// Les mois et les annees qu'il y a matiere a exporter, les etats, les formats, et le logiciel du comptable.
-fn exports_periodes(ctx: &Contexte) -> R<ExportsPossibles> {
-    let mois = mois_disponibles(ctx)?;
-    let t = tables();
-    // Les mois a exporter, du premier au dernier : un permanent s'y propose-t-il, ou y est-il du ?
-    // Aucun mois a exporter : aucun permanent n'y est.
+    // Un permanent se propose-t-il, ou est-il du, du premier au dernier mois ? Aucun mois : aucun permanent.
     let permanents = mois
         .first()
         .zip(mois.last())
         .map(|(premier, dernier)| engagement::permanents::Permanents::de(ctx, &socle::date::Periode::du_au(premier.premier_jour(), dernier.dernier_jour())?))
         .transpose()?
         .is_some_and(|p| p.ouverts());
-    let annees = annees_de(&mois);
-    let taxe_due = taxe_due_une_annee(ctx, &annees)?;
-    let etats: Vec<EtatPropose> = t.etats().filter(|(e, piece)| etat_concerne(ctx, e.etat, *piece, permanents, taxe_due)).map(|(e, _)| etat_propose(e.clone(), &mois)).collect::<R<_>>()?;
-    let n = etats.len();
-    let dossier = documents::DossierDeTravail::Exports.sous(&ctx.racine);
-    let ecran = EcranDesExports {
-        vide: mois.is_empty().then_some("Aucune paie saisie : il n'y a rien à exporter pour l'instant."),
-        quoi: "Quoi",
-        lequel: "Lequel",
-        choisir: "— choisir —",
-        quand: "Quand",
-        regroupement_libelle: "Regroupement",
-        logiciel_libelle: "Logiciel du comptable",
-        aucun_logiciel: "Aucun",
-        analytique_libelle: "Analytique par spectacle",
-        format_libelle: "Format",
-        coordonnees_libelle: "Coordonnées des salariés",
-        apercu: "Aperçu",
-        dossier_dit: "Ouvrir le dossier",
-        raccourcir: "Les raccourcir",
-        analytique: "Les salaires bruts ventilés par spectacle. Le code de chaque spectacle se règle sur sa fiche : Configuration › Spectacles, case « Code analytique ». Vide, il est tiré du titre.",
-        format_libre: "Le format se choisit ci-dessous.",
-        coordonnees: "Le NIR, la naissance, l'adresse. Sans la case, rien de tout cela ne sort ; un fichier qui les porte ne s'envoie qu'à qui en a besoin.",
-        dossier: format!("{} — et nulle part ailleurs : un export emporte des salaires", dossier.display()),
-    };
-    Ok(ExportsPossibles {
-        phrase: socle::phrase!("Exports : {} ; mois payés : {} ; années : {}.", socle::ecran::compte(n, "état", "états"), mois.len(), annees.len()),
-        familles: familles_de(etats),
-        dossier,
-        compta: etat_logiciel(ctx)?,
-        ecran,
-    })
-}
-
-charge! {
-    /// La charge de `retenir-logiciel` : le logiciel du comptable (absent ou vide : aucun), et l'analytique.
-    #[derive(Debug)]
-    pub(crate) struct ChargeRetenirLogiciel {
-        logiciel: Option<LogicielComptable> = LOGICIEL,
-        analytique: Option<bool> = ANALYTIQUE,
-    }
-}
-
-/// Ce que rend `retenir-logiciel` : sa phrase, et le logiciel du comptable tel que la page le montre.
-#[derive(Debug, Serialize)]
-struct LogicielRetenu {
-    phrase: Phrase,
-    #[serde(flatten)]
-    compta: LogicielDuComptable,
-}
-
-/// Le logiciel du comptable, et l'analytique, retenus une fois pour
-/// toutes. Rend le controle du plan pour ce logiciel. Ce n'est pas un export : un reglage, pas une donnee de paie.
-fn retenir_logiciel(ctx: &Contexte, c: ChargeRetenirLogiciel) -> R<LogicielRetenu> {
-    if let Some(nom) = c.logiciel {
-        if !documents::plan_comptable::logiciels_connus().contains(&nom) {
-            return Err(refus(format!("Logiciel inconnu : « {} ».", nom)));
+    let taxe_due = taxe_due_une_annee(ctx, &annees_de(mois))?;
+    let mut familles: Vec<(FamilleDEtats, Vec<EtatPropose>)> = Vec::new();
+    for (e, piece) in t.etats() {
+        if !etat_concerne(ctx, e.etat, piece, permanents, taxe_due) {
+            continue;
+        }
+        let propose = etat_propose(e, mois)?;
+        match familles.iter_mut().find(|(f, _)| f.0 == e.famille) {
+            Some((_, etats)) => etats.push(propose),
+            None => familles.push((FamilleDEtats(e.famille.clone()), vec![propose])),
         }
     }
-    ChoixCompta::nouveau(c.logiciel, c.analytique == Some(true)).ecrire(&ctx.racine)?;
-    let compta = etat_logiciel(ctx)?;
-    let phrase = match &compta.logiciel {
-        None => Phrase::fixe("Aucun logiciel comptable retenu."),
-        Some(l) => socle::phrase!("Logiciel comptable retenu : {}.", l),
-    };
-    Ok(LogicielRetenu { phrase, compta })
+    Ok(familles)
 }
+
+const QUOI: Affiche = Affiche::new("Quoi");
+const LEQUEL: Affiche = Affiche::new("Lequel");
+const APERCU_DE_L_ETAT: Affiche = Affiche::new("Aperçu");
+
+/// L'ECRAN DES ETATS (`exports-periodes`) : la liste des familles ; la famille choisie, celle de ses etats (une famille
+/// d'un seul etat le choisit d'elle-meme) ; l'etat choisi, son apercu (quand il en a un) et le geste qui l'ecrit, leurs
+/// cases celles que l'etat demande (ses `questions`), montrant ce qu'il propose, ou ce que `saisi` vient d'exporter.
+/// `strict` : une famille ou un etat que l'ecran n'offre pas se refuse ; sinon (l'ecran rendu apres un export), il n'est
+/// simplement pas choisi. Aucun mois paye : rien a exporter, l'ecran le dit.
+fn ecran_des_etats(ctx: &Contexte, c: &ChargeDesEtats, saisi: Option<&ChargeExporter>, strict: bool) -> R<(Phrase, EcranDesEtats)> {
+    use crate::ouverture::Choix;
+    let mois = mois_disponibles(ctx)?;
+    if mois.is_empty() {
+        let encart = crate::Encart::de(socle::ecran::EtatDEcran::Information, "", "Aucune paie saisie : il n'y a rien à exporter pour l'instant.");
+        return Ok((Phrase::fixe("Exports : aucun mois payé."), EcranRendu { encarts: vec![encart], ..EcranRendu::vide() }));
+    }
+    let familles = familles_d_etats(ctx, &mois)?;
+    // LA FAMILLE CHOISIE : celle que la charge dit, sinon celle de l'etat qu'elle dit.
+    let famille = match (&c.famille, c.etat) {
+        (Some(f), _) => familles.iter().find(|(x, _)| x == f),
+        (None, Some(e)) => familles.iter().find(|(_, etats)| etats.iter().any(|x| x.livre.etat == e)),
+        (None, None) => None,
+    };
+    if strict && famille.is_none() {
+        if let Some(f) = &c.famille {
+            return Err(refus(format!("Aucune famille d'états « {} » : choisir parmi celles que l'écran offre.", f.0)));
+        }
+    }
+    // L'ETAT CHOISI, dans la famille : celui que la charge dit, sinon le seul de la famille.
+    let etat = famille.and_then(|(_, etats)| match c.etat {
+        Some(e) => etats.iter().find(|x| x.livre.etat == e),
+        None if etats.len() == 1 => etats.first(),
+        None => None,
+    });
+    if strict && etat.is_none() {
+        if let Some(e) = c.etat {
+            return Err(refus(format!("L'état « {} » n'est pas de ceux que l'écran offre ici.", e)));
+        }
+    }
+    // La phrase dit ce qui est choisi : l'etat, sinon la famille et ses etats, sinon ce qu'il y a a exporter.
+    let phrase = match (etat, famille) {
+        (Some(e), _) => socle::phrase!("{}.", socle::liste::ListeFermee::libelle(&e.livre.etat)?),
+        (None, Some((f, etats))) => socle::phrase!("{} : {}.", f.0, socle::ecran::compte(etats.len(), "état", "états")),
+        (None, None) => {
+            let n = familles.iter().map(|(_, e)| e.len()).sum::<usize>();
+            socle::phrase!("{} à exporter, sur {}.", socle::ecran::compte(n, "état", "états"), socle::ecran::compte(mois.len(), "mois payé", "mois payés"))
+        }
+    };
+    let valeurs = ValeursDUnEtat { famille: famille.map(|(f, _)| f.clone()), etat: etat.map(|e| e.livre.etat), ..ValeursDUnEtat::default() };
+    let choix = ChoixDUnEtat { famille: Some(familles.iter().map(|(f, _)| Choix::de(&f.0, &f.0)).collect()), ..ChoixDUnEtat::default() };
+    let mut gestes = vec![GesteDeRoute::avec_cases(Route::ExportsPeriodes, GesteDesEtats::Etats(ChargeDesEtats::default()), QUOI, Vec::new(), ValeursDesEtats::Etat(valeurs.clone()), choix.clone()).en_liste("famille")];
+    if let Some((f, etats)) = famille.filter(|(_, etats)| etats.len() > 1) {
+        // Chaque etat sous son nom : ce qu'il porte, son apercu le montre.
+        let offerts = etats.iter().map(|e| Ok(Choix::de(e.livre.etat, socle::liste::ListeFermee::libelle(&e.livre.etat)?))).collect::<R<Vec<_>>>()?;
+        let choix = ChoixDUnEtat { etat: Some(offerts), ..ChoixDUnEtat::default() };
+        let charge = ChargeDesEtats { famille: Some(f.clone()), etat: None };
+        gestes.push(GesteDeRoute::avec_cases(Route::ExportsPeriodes, GesteDesEtats::Etats(charge), LEQUEL, Vec::new(), ValeursDesEtats::Etat(valeurs.clone()), choix).en_liste("etat"));
+    }
+    let mut rangs = Vec::new();
+    if let Some(e) = etat {
+        gestes.extend(gestes_d_un_etat(ctx, e, saisi)?);
+        // Les ecritures comptables, dans le format d'un logiciel du comptable : ce que ses zones ne tiennent pas se
+        // raccourcit, une fois, sous elles.
+        if e.livre.etat == EtatDExport::EcrituresComptables {
+            rangs.push(RangDeLEcran::qui_deplie(
+                "Libellés courts".to_string(),
+                vec!["Ce qu'un logiciel du comptable ne tient pas dans ses zones, raccourci une fois pour toutes.".to_string()],
+                Route::LibellesCourts,
+                GesteDesEtats::Rien(SansCharge {}),
+            ));
+        }
+    }
+    Ok((phrase, EcranRendu { gestes, rangs, ..EcranRendu::vide() }))
+}
+
+/// L'APERCU DE L'ETAT `e` (quand il en a un) ET LE GESTE QUI L'ECRIT (`exporter`), leurs cases celles qu'il demande (ses
+/// `questions` : la periode, le regroupement, le logiciel du comptable et l'analytique, le format, les coordonnees),
+/// montrant ce qu'il propose, ou ce que `saisi` vient d'exporter ; le logiciel et l'analytique, ceux que la compagnie a
+/// retenus (`ChoixCompta`). Un logiciel qui porte l'analytique ouvre sa case ; ce que le plan comptable ne tiendrait pas
+/// dans le format du logiciel retenu se dit dans la boite.
+fn gestes_d_un_etat(ctx: &Contexte, e: &EtatPropose, saisi: Option<&ChargeExporter>) -> R<Vec<GesteDeRoute<GesteDesEtats, ValeursDesEtats, ChoixDUnEtat>>> {
+    use crate::ouverture::Choix;
+    let demande = |q: &str| e.livre.questions.iter().any(|x| x == q);
+    let retenu = ChoixCompta::lu(&ctx.racine)?;
+    let mut cases = Vec::new();
+    // Ce que dit chaque case, dans son « i ».
+    let mut dits: Vec<(&'static str, String)> = Vec::new();
+    if demande("periode") {
+        cases.push(cle!(ChargeExporter, periode));
+    }
+    if demande("regroupement") {
+        cases.push(cle!(ChargeExporter, regroupement));
+        dits.extend(e.regroupement_dit.map(|d| (cle!(ChargeExporter, regroupement), d.to_string())));
+    }
+    let mut logiciels = None;
+    if demande("logiciel") {
+        cases.push(cle!(ChargeExporter, logiciel));
+        cases.push(cle!(ChargeExporter, analytique));
+        let livres = &tables().logiciels;
+        logiciels = Some(
+            livres
+                .iter()
+                .map(|l| {
+                    let dit = format!("Fichier {} : {}.{}", l.format_lisible, l.pourquoi, if l.analytique { format!(" {}", ANALYTIQUE_DITE) } else { String::new() });
+                    let choix = Choix::de(l.logiciel, format!("{} — {}", l.nom, l.format_lisible)).disant(Some(dit));
+                    if l.analytique { choix.ouvrant(vec![cle!(ChargeExporter, analytique)]) } else { choix }
+                })
+                .collect(),
+        );
+        // Ce que le plan comptable ne tiendrait pas dans le format du logiciel retenu.
+        if let Some(l) = livres.iter().find(|l| Some(l.logiciel) == retenu.logiciel) {
+            let trop = controler_plan(ctx, l.format)?;
+            if !trop.is_empty() {
+                dits.push((cle!(ChargeExporter, logiciel), trop.join(" ")));
+            }
+        }
+    }
+    if demande("format") {
+        cases.push(cle!(ChargeExporter, format));
+    }
+    if demande("coordonnees") {
+        cases.push(cle!(ChargeExporter, coordonnees));
+        dits.push((cle!(ChargeExporter, coordonnees), COORDONNEES.to_string()));
+    }
+    let valeurs = match saisi {
+        Some(s) => ValeursDUnEtat { periode: s.periode, regroupement: s.regroupement, format: s.format, coordonnees: s.coordonnees, logiciel: s.logiciel, analytique: s.analytique, ..ValeursDUnEtat::default() },
+        None => ValeursDUnEtat {
+            periode: Some(e.periode_proposee),
+            regroupement: e.livre.regroupements.first().copied(),
+            format: e.format_propose,
+            coordonnees: None,
+            logiciel: retenu.logiciel,
+            analytique: Some(retenu.analytique),
+            ..ValeursDUnEtat::default()
+        },
+    };
+    let choix = ChoixDUnEtat {
+        periode: Some(e.periodes_offertes.clone()),
+        regroupement: Some(e.regroupements_offerts.clone()),
+        format: Some(e.formats_offerts.clone()),
+        logiciel: logiciels,
+        ..ChoixDUnEtat::default()
+    };
+    let geste = |apercu: Option<bool>, libelle: Affiche| {
+        let g = GesteDeRoute::avec_cases(Route::Exporter, GesteDesEtats::Export(ExportFixe { etat: e.livre.etat, apercu }), libelle, cases.clone(), ValeursDesEtats::Etat(valeurs.clone()), choix.clone());
+        dits.iter().fold(g, |g, (cle, dit)| g.disant_de(cle, dit.clone()))
+    };
+    let mut gestes = Vec::new();
+    if e.livre.apercu {
+        gestes.push(geste(Some(true), APERCU_DE_L_ETAT).secondaire());
+    }
+    gestes.push(geste(None, Affiche::new(&e.livre.bouton)).principal());
+    Ok(gestes)
+}
+
+/// CE QUE REND `exports-periodes` : sa phrase, l'ecran des etats, et ce que la page en fait (`apres` : il se pose a la
+/// place de celui ou l'on a choisi).
+#[derive(Serialize)]
+struct EtatsAExporter {
+    phrase: Phrase,
+    apres: ApresLeGeste,
+    #[serde(flatten)]
+    ecran: EcranDesEtats,
+}
+
+/// `exports-periodes` : l'ecran des etats, la famille et l'etat que `c` choisit.
+fn exports_periodes(ctx: &Contexte, c: &ChargeDesEtats) -> R<EtatsAExporter> {
+    let (phrase, ecran) = ecran_des_etats(ctx, c, None, true)?;
+    Ok(EtatsAExporter { phrase, apres: ApresLeGeste::PoserLEcran, ecran })
+}
+
 
 charge! {
     /// La charge de `casc-regularise` : l'annee, le jour du virement, le montant vire (tape, il se convertit a la porte :
@@ -711,18 +856,22 @@ fn choisi<T: Copy + PartialEq + std::fmt::Display>(quoi: &str, dit: Option<T>, p
 
 /// CE QUE REND `exporter` : sa phrase, l'etat tel que son module le rend (le livre de paie, un tableau, la
 /// regularisation CASC-SVP), ce qu'il dit de lui-meme sous la phrase (`phrases` : ses avertissements, ce qui est du, ce
-/// qui est infere), et ce que l'ecran en dit (`ecran`).
+/// qui est infere), et l'ecran des etats qui se pose a la place de celui ou l'on a exporte (`apres`) : cet etat choisi,
+/// ses cases montrant ce qu'on vient d'exporter, puis ce qu'il dit et son tableau (pour la CASC-SVP, ses etapes et ce qui
+/// s'y fait).
 #[derive(Serialize)]
 pub(crate) struct EtatExporte {
     phrase: Phrase,
     #[serde(flatten)]
     etat: EtatRendu,
-    /// Le fichier ecrit du livre ou d'un tableau, relatif a la compagnie ; aucun en apercu, ni pour la CASC-SVP (ses
-    /// fichiers sont plusieurs).
+    /// Le fichier ecrit du livre ou d'un tableau, tel que sa boite le propose (le telecharger, ou ouvrir son dossier) ;
+    /// aucun en apercu, ni pour la CASC-SVP (ses fichiers sont plusieurs, et partent par ses etapes).
     #[serde(skip_serializing_if = "Option::is_none")]
-    chemin: Option<socle::fichiers::CheminRelatif>,
+    fichier_ecrit: Option<socle::ecran::FichierEcrit>,
     phrases: Vec<String>,
-    ecran: EcranDUnEtat,
+    apres: ApresLeGeste,
+    #[serde(flatten)]
+    ecran: EcranDesEtats,
 }
 
 /// L'etat lui-meme, tel que la route le rend : la regularisation CASC-SVP, le livre de paie, ou un tableau.
@@ -734,22 +883,8 @@ enum EtatRendu {
     Tableau(documents::tableaux_export::Tableau),
 }
 
-/// CE QUE L'ECRAN DIT D'UN ETAT EXPORTE : ses donnees personnelles, ses totaux partiels, et pour la regularisation
-/// CASC-SVP ce que disent ses deux etapes et ce qui s'y fait (`casc`).
-#[derive(Debug, Serialize)]
-struct EcranDUnEtat {
-    personnelles: Option<&'static str>,
-    partiels: Option<String>,
-    /// Le titre des sources d'un tableau.
-    sources: &'static str,
-    /// Le bouton du dossier, quand le livre ou le tableau est ecrit.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    ouvrir: Option<&'static str>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    livre: Option<TableauRendu>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    casc: Option<EcranDeLaCasc>,
-}
+/// Ce que dit un etat qui porte des donnees personnelles.
+const PERSONNELLES: &str = "Cet état porte des données personnelles : il reste dans le dossier de la compagnie, et ne s'envoie qu'à qui en a besoin.";
 
 /// Ce qu'une cellule du livre dit d'un montant que la ligne ne dit pas (les pieces d'une paie importee l'ont tu).
 const MONTANT_TU: &str = "—";
@@ -774,7 +909,7 @@ fn ecran_du_livre(l: &documents::etats_paie::LivreDePaie) -> TableauRendu {
             let quoi = if x.spectacle.is_empty() { x.libelle_nature.clone() } else { x.spectacle.clone() };
             let mut cellules = vec![Some(x.mois.to_string()), Some(x.salarie.clone()), Some(quoi)];
             cellules.extend(x.montants().into_iter().map(|m| match m {
-                Some(m) => Some(socle::grandeurs::ecrit::texte::dit(m)),
+                Some(m) => Some(socle::texte::chiffres_en_euros(m)),
                 None => Some(MONTANT_TU.to_string()),
             }));
             rangees.push(RangeeRendue::de(SorteDeRangee::Ligne, cellules));
@@ -785,32 +920,8 @@ fn ecran_du_livre(l: &documents::etats_paie::LivreDePaie) -> TableauRendu {
     TableauRendu::de(colonnes, rangees)
 }
 
-/// CE QUE L'ECRAN DIT DE LA REGULARISATION CASC-SVP, et ce qui s'y fait : son titre ; les virements (`virement`) ; les
-/// deux courriels, depuis la boite (`envoi`, seulement quand elle est posee) ou a la main (`ouvrir` : le bouton des
-/// fichiers, seulement quand ils sont ecrits ; `noter` : noter chaque annee regularisee, un geste par annee) ; le detail
-/// par mois et ses colonnes.
-#[derive(Debug, Serialize)]
-struct EcranDeLaCasc {
-    titre: String,
-    virement: &'static str,
-    courriels: &'static str,
-    depuis_la_boite: &'static str,
-    automatique: &'static str,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    envoi: Option<GesteDeRoute<SansCharge, SansCharge, SansCharge>>,
-    a_la_main_titre: &'static str,
-    a_la_main: &'static str,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    ouvrir: Option<&'static str>,
-    courriel_audiens: &'static str,
-    courriel_casc: &'static str,
-    noter: Vec<GesteDeRoute<crate::etapes::ChargeAnnee, ValeursDeLaCasc, SansCharge>>,
-    detail: &'static str,
-    colonnes: [&'static str; 4],
-}
-
 /// Ce que la boite qui note une annee regularisee montre d'abord : la cotisation de l'annee.
-#[derive(Debug, Serialize)]
+#[derive(Debug, Clone, Serialize)]
 struct ValeursDeLaCasc {
     #[serde(serialize_with = "socle::grandeurs::ecrit::texte::serialize")]
     montant: socle::grandeurs::Montant,
@@ -818,55 +929,48 @@ struct ValeursDeLaCasc {
 
 const NOTER_REGULARISEE: Affiche = Affiche::new("Noter comme régularisé");
 const ENVOYER_LES_COURRIELS: Affiche = Affiche::new("Envoyer les 2 courriels");
+const OUVRIR_LES_FICHIERS: &str = "Ouvrir les fichiers";
 
-/// Ce que l'ecran dit de la regularisation `r`, et ce qui s'y fait.
-fn ecran_de_la_casc(ctx: &Contexte, r: &crate::importation::casc::Regularisation) -> R<EcranDeLaCasc> {
-    let noter = r
-        .annees
-        .iter()
-        .map(|a| {
-            GesteDeRoute::avec_cases(
-                Route::CascRegularise,
-                crate::etapes::ChargeAnnee { annee: a.annee },
-                NOTER_REGULARISEE,
-                vec![cle!(ChargeCascRegularise, vire_le), cle!(ChargeCascRegularise, montant)],
-                ValeursDeLaCasc { montant: a.cotisation },
-                SansCharge {},
-            )
+/// LA REGULARISATION CASC-SVP `r` A L'ECRAN, dans l'ordre ou on la vit : son titre et ses avertissements ; les virements,
+/// une annee par rang, chacune son geste qui la note regularisee (`casc-regularise`) ; les deux courriels, depuis la
+/// boite (`casc-envoyer`, qui exige le mot de passe du logiciel et fait saisir la date de chaque virement, la boite
+/// posee) ou a la main (les fichiers a ouvrir, quand ils sont ecrits) ; leur texte, replie ; le detail par mois.
+fn ecran_de_la_casc(ctx: &Contexte, r: &crate::importation::casc::Regularisation) -> R<(Vec<RangDeLEcran<GesteDesEtats, ValeursDesEtats, ChoixDUnEtat>>, Vec<crate::ecran::Depliant>, TableauRendu)> {
+    use crate::ecran::{Depliant, LigneDuDepliant};
+    let mut rangs = vec![RangDeLEcran::dit(format!("Régularisation CASC-SVP — {} — {}", r.periode, socle::texte::euros(r.total)), r.avertissements.clone())];
+    for a in &r.annees {
+        let noter = GesteDeRoute::avec_cases(Route::CascRegularise, crate::etapes::ChargeAnnee { annee: a.annee }, NOTER_REGULARISEE, vec![cle!(ChargeCascRegularise, vire_le), cle!(ChargeCascRegularise, montant)], ValeursDeLaCasc { montant: a.cotisation }, SansCharge {})
             .disant(vec![format!("CASC-SVP {} : {}, {}.", a.annee, socle::texte::euros(a.cotisation), a.libelle_dit)])
-        })
-        .collect();
-    // L'ENVOI DES DEUX COURRIELS, la boite posee : le geste de `casc-envoyer`, qui exige le mot de passe du logiciel ; sa
-    // case `vire_le` (une table annee -> jour) se saisit une date par annee, sous son annee (`date_libelle`).
-    let envoi = match r.boite_liee {
-        true => Some(
-            GesteDeRoute::avec_cases(Route::CascEnvoyer, SansCharge {}, ENVOYER_LES_COURRIELS, vec![cle!(ChargeCasc, vire_le)], SansCharge {}, SansCharge {})
+            .parmi(GesteDesEtats::Annee, ValeursDesEtats::Casc, |_| ChoixDUnEtat::default());
+        rangs.push(RangDeLEcran { gestes: vec![noter], ..RangDeLEcran::dit(a.annee.to_string(), vec![format!("{}, {}", socle::texte::euros(a.cotisation), a.libelle_dit)]).dans(&r.virements_titre) });
+    }
+    rangs.push(RangDeLEcran::dit(String::new(), vec!["Vers Audiens Santé Prévoyance – Encaissement. L'IBAN se lit dans l'espace employeur Audiens ou sur la page employeurs du CASC-SVP.".to_string()]).dans(&r.virements_titre));
+    const COURRIELS: &str = "Les deux courriels";
+    // L'ENVOI DES DEUX COURRIELS, la boite posee : sa case `vire_le` (une table annee -> jour) se saisit une date par
+    // annee, sous son annee (`date_libelle`).
+    let depuis_la_boite = match r.boite_liee {
+        true => {
+            let envoi = GesteDeRoute::avec_cases(Route::CascEnvoyer, SansCharge {}, ENVOYER_LES_COURRIELS, vec![cle!(ChargeCasc, vire_le)], SansCharge {}, SansCharge {})
                 .principal()
                 .exigeant(crate::coffre::demande_d_un_acte(&ctx.racine, GESTE_CASC)?)
-                .en_parties(cle!(ChargeCasc, vire_le), r.annees.iter().map(|a| crate::fiches::PartieDeLaFiche::ouverte(a.annee.to_string(), a.date_libelle.clone(), crate::catalogue::Forme::Date, None)).collect()),
-        ),
-        false => None,
+                .en_parties(cle!(ChargeCasc, vire_le), r.annees.iter().map(|a| crate::fiches::PartieDeLaFiche::ouverte(a.annee.to_string(), a.date_libelle.clone(), crate::catalogue::Forme::Date, None)).collect())
+                .montrant_les_courriels(crate::imprevus::CircuitDesCourriels::Courriel)
+                .parmi(GesteDesEtats::Rien, |_| ValeursDesEtats::default(), |_| ChoixDUnEtat::default());
+            let dit = "Audiens reçoit les masses et les dates des virements ; le CASC-SVP, la liste nominative. Une copie reste dans le dossier, et les années sont notées régularisées.";
+            RangDeLEcran { gestes: vec![envoi], ..RangDeLEcran::dit("Depuis la boîte".to_string(), vec![dit.to_string()]) }
+        }
+        false => RangDeLEcran::dit("Depuis la boîte".to_string(), vec!["La boîte courriel n'est pas posée : Configuration › Courriel. Une fois posée, l'envoi se fait d'ici en un clic.".to_string()]),
     };
-    Ok(EcranDeLaCasc {
-        titre: format!("Régularisation CASC-SVP — {} — {}", r.periode, socle::texte::euros(r.total)),
-        virement: "Vers Audiens Santé Prévoyance – Encaissement. L'IBAN se lit dans l'espace employeur Audiens ou sur la page employeurs du CASC-SVP.",
-        courriels: "Les deux courriels",
-        depuis_la_boite: "Depuis la boîte",
-        automatique: if r.boite_liee {
-            "Audiens reçoit les masses et les dates des virements ; le CASC-SVP, la liste nominative. Une copie reste dans le dossier, et les années sont notées régularisées."
-        } else {
-            "La boîte courriel n'est pas posée : Configuration › Courriel. Une fois posée, l'envoi se fait d'ici en un clic."
-        },
-        envoi,
-        a_la_main_titre: "À la main",
-        a_la_main: "Joindre la liste nominative au courriel du CASC-SVP, recopier les deux courriels ci-dessous, puis noter la régularisation.",
-        ouvrir: r.dossier.as_ref().map(|_| "Ouvrir les fichiers"),
-        courriel_audiens: "Courriel à Audiens",
-        courriel_casc: "Courriel au CASC-SVP",
-        noter,
-        detail: "Détail par mois",
-        colonnes: ["mois", "masse", "taux (%)", "CASC"],
-    })
+    rangs.push(depuis_la_boite.dans(COURRIELS));
+    let a_la_main = RangDeLEcran::dit("À la main".to_string(), vec!["Joindre la liste nominative au courriel du CASC-SVP, recopier les deux courriels ci-dessous, puis noter chaque année régularisée.".to_string()]).dans(COURRIELS);
+    let dossiers = r.dossier.iter().map(|d| crate::ecran::DossierDuRang { dit: String::new(), ou: crate::ecran::OuEstLeDossier::Poste { chemin: d.clone() }, ouvrir: OUVRIR_LES_FICHIERS }).collect();
+    rangs.push(RangDeLEcran { dossiers, ..a_la_main });
+    let courriel = |titre: &str, c: &crate::importation::casc::Courriel| Depliant::de(format!("{} — {}", titre, c.entete_dit), vec![LigneDuDepliant { titre: None, dit: c.corps.lines().map(str::to_string).collect() }]);
+    let replis = vec![courriel("Courriel à Audiens", &r.courriel_audiens), courriel("Courriel au CASC-SVP", &r.courriel_casc)];
+    let mut rangees: Vec<RangeeRendue> = r.mois.iter().map(|m| RangeeRendue::de(SorteDeRangee::Ligne, vec![Some(m.libelle.clone()), Some(socle::texte::chiffres_en_euros(m.masse)), Some(socle::texte::pourcent(m.taux)), Some(socle::texte::chiffres_en_euros(m.cotisation))])).collect();
+    rangees.extend(r.annees.iter().map(|a| RangeeRendue::de(SorteDeRangee::SousTotal, vec![Some(a.annee.to_string()), Some(socle::texte::chiffres_en_euros(a.masse)), None, Some(socle::texte::chiffres_en_euros(a.cotisation))])));
+    let detail = TableauRendu::de(vec![ColonneRendue::de_texte("Mois"), ColonneRendue::de_nombres("Masse"), ColonneRendue::de_nombres("Taux"), ColonneRendue::de_nombres("CASC")], rangees).intitule("Détail par mois");
+    Ok((rangs, replis, detail))
 }
 
 /// Le geste de `casc-envoyer`, tel que la demande du mot de passe le dit.
@@ -878,42 +982,50 @@ const GESTE_DOSSIER: &str = "envoyer par courriel à chaque salarié choisi son 
 /// LES CONTRATS SIGNES DU MOIS `mois` A RENVOYER PAR COURRIEL A CHACUN DE `salaries` (le courriel perdu, efface) : son
 /// dossier de ce mois, rien que les contrats signes, et l'adresse de chacun, lus avant que rien ne parte ; un refus
 /// ici n'ecrit rien.
-pub(crate) fn renvoi_des_contrats_signes(ctx: &Contexte, salaries: Vec<droit::contexte::IdSalarie>, mois: socle::mois::Mois) -> R<crate::dossier_salarie::Dossier> {
+pub(crate) fn renvoi_des_contrats_signes(ctx: &Contexte, salaries: Vec<droit::contexte::IdSalarie>, mois: socle::mois::Mois) -> R<Dossier<UnFichierParSalarie>> {
     let demande = DemandeDeDossier {
         salaries: Some(salaries),
         periode: socle::mois::PeriodeDemandee::Mois(mois),
         categories: Some(vec![documents::CategorieDeDocument::ContratsSignes]),
-        ensemble: Some(false),
         apercu: Some(false),
     };
-    let d = construire(ctx, &demande)?;
+    let d = construire::<UnFichierParSalarie>(ctx, &demande)?;
     adresses_de(ctx, &d.salaries)?;
     Ok(d)
 }
 
 /// LE RENVOI PREPARE (`renvoi_des_contrats_signes`) PART, la preuve deja verifiee par l'envoi qui le demande
 /// (`demander-signature`). Rend la phrase qui le dit.
-pub(crate) fn renvoyer_les_contrats_signes(ctx: &Contexte, d: &crate::dossier_salarie::Dossier, preuve: &Preuve, ouvrir: Ouvrir) -> R<String> {
+pub(crate) fn renvoyer_les_contrats_signes(ctx: &Contexte, d: &Dossier<UnFichierParSalarie>, preuve: &Preuve, ouvrir: Ouvrir) -> R<String> {
     envoyer_dossier(ctx, d, preuve, INTERFACE, ouvrir)?;
     let noms: Vec<String> = d.salaries.iter().map(|c| ctx.nomme(c)).collect();
     Ok(format!("Contrat signé renvoyé à {}.", noms.join(", ")))
 }
 
-/// Le verbe unique, `exporter <etat>` : l'etat demande, tel que l'ecran le montre.
+/// Le verbe unique, `exporter <etat>` : l'etat demande, et l'ecran des etats qui le montre.
 fn exporter(ctx: &Contexte, c: &ChargeExporter) -> R<EtatExporte> {
     let nom = |f: &Option<std::path::PathBuf>| -> R<Option<String>> { f.as_deref().map(|p| NomDeFichier::du(p).map(String::from)).transpose() };
-    // Le fichier ecrit du livre ou d'un tableau, relatif a la compagnie : il s'ouvre tel quel.
-    let ecrit_sous = |f: &Option<std::path::PathBuf>| -> R<Option<socle::fichiers::CheminRelatif>> { f.as_deref().map(|p| socle::fichiers::CheminRelatif::sous(&ctx.racine, p)).transpose() };
-    let mut chemin = None;
-    // (le titre, les fichiers ecrits, ses avertissements, ses donnees personnelles, ses totaux partiels, la boite posee)
-    let (etat, titre, ecrits, avertissements, personnelles, partiels, casc) = match exporter_objet(ctx, c)? {
+    // Le fichier ecrit du livre ou d'un tableau, tel que sa boite le propose : le telecharger, ou ouvrir son dossier.
+    let propose = |f: &Option<std::path::PathBuf>, quoi: &str| -> R<Option<socle::ecran::FichierEcrit>> {
+        f.as_deref().map(|p| socle::ecran::FichierEcrit::de(&ctx.racine, p, "Fichier écrit".to_string(), format!("{} : {}.", NomDeFichier::du(p)?, quoi))).transpose()
+    };
+    let exporte = exporter_objet(ctx, c)?;
+    // L'ecran des etats, cet etat choisi, ses cases montrant ce qu'on vient d'exporter ; dessous, ce qu'il dit et montre.
+    let (_, mut ecran) = ecran_des_etats(ctx, &ChargeDesEtats { famille: None, etat: Some(c.etat) }, Some(c), false)?;
+    let mut fichier_ecrit = None;
+    // (l'etat, son titre, les fichiers ecrits, ses avertissements)
+    let (titre, ecrits, avertissements, etat) = match exporte {
         Exporte::Casc(r) => {
-            let (periode, ecrits, avertissements, casc) = (r.periode.clone(), r.fichiers.iter().map(|f| NomDeFichier::du(f).map(String::from)).collect::<R<Vec<_>>>()?, r.avertissements.clone(), ecran_de_la_casc(ctx, &r)?);
-            (EtatRendu::Casc(r), periode, ecrits, avertissements, false, Vec::new(), Some(casc))
+            let ecrits = r.fichiers.iter().map(|f| NomDeFichier::du(f).map(String::from)).collect::<R<Vec<_>>>()?;
+            let (rangs, replis, detail) = ecran_de_la_casc(ctx, &r)?;
+            ecran.rangs.extend(rangs);
+            ecran.replis.extend(replis);
+            ecran.tableaux.push(detail);
+            (r.periode.clone(), ecrits, r.avertissements.clone(), EtatRendu::Casc(r))
         }
         Exporte::Livre(l) => {
             let bulletins = l.totaux.bulletins();
-            let partiels = l
+            let partiels: Vec<String> = l
                 .totaux
                 .inconnus()
                 .iter()
@@ -922,14 +1034,29 @@ fn exporter(ctx: &Contexte, c: &ChargeExporter) -> R<EtatExporte> {
                     format!("{} sur {} bulletin{} sur {}", colonne.cle().replace('_', " "), sur, if sur == 1 { "" } else { "s" }, bulletins)
                 })
                 .collect();
-            let (periode, ecrit, avertissements) = (l.periode.clone(), nom(&l.fichier)?.into_iter().collect(), l.avertissements.clone());
-            chemin = ecrit_sous(&l.fichier)?;
-            (EtatRendu::Livre(l), periode, ecrit, avertissements, false, partiels, None)
+            let mut dit = l.avertissements.clone();
+            if !partiels.is_empty() {
+                dit.push(format!("Totaux partiels : {}.", partiels.join(" ; ")));
+            }
+            let titre = format!("{} — {}", socle::liste::ListeFermee::libelle(&EtatDExport::LivreDePaie)?, l.periode);
+            ecran.rangs.push(RangDeLEcran::dit(titre, dit));
+            ecran.tableaux.push(ecran_du_livre(&l));
+            fichier_ecrit = propose(&l.fichier, &l.periode)?;
+            (l.periode.clone(), nom(&l.fichier)?.into_iter().collect(), l.avertissements.clone(), EtatRendu::Livre(l))
         }
         Exporte::Tableau(t) => {
-            let (titre, ecrit, avertissements, personnelles) = (t.titre.clone(), nom(&t.fichier)?.into_iter().collect(), t.avertissements.clone(), t.donnees_personnelles);
-            chemin = ecrit_sous(&t.fichier)?;
-            (EtatRendu::Tableau(t), titre, ecrit, avertissements, personnelles, Vec::new(), None)
+            let mut dit = t.avertissements.clone();
+            if t.donnees_personnelles {
+                dit.push(PERSONNELLES.to_string());
+            }
+            ecran.rangs.push(RangDeLEcran::dit(format!("{} — {}", t.titre, t.periode), dit));
+            ecran.tableaux.push(documents::tableaux_export::ecran(&t));
+            if !t.sources.is_empty() {
+                let lignes = t.sources.iter().map(|x| crate::ecran::LigneDuDepliant { titre: None, dit: vec![x.clone()] }).collect();
+                ecran.replis.push(crate::ecran::Depliant::de("Sources".to_string(), lignes));
+            }
+            fichier_ecrit = propose(&t.fichier, &t.titre)?;
+            (t.titre.clone(), nom(&t.fichier)?.into_iter().collect(), t.avertissements.clone(), EtatRendu::Tableau(t))
         }
     };
     // Le nom de chaque fichier ecrit part dans la reponse (`fichier`, `fichiers`) : la phrase le dit en mots.
@@ -938,18 +1065,7 @@ fn exporter(ctx: &Contexte, c: &ChargeExporter) -> R<EtatExporte> {
         1 => socle::phrase!("{} : le fichier est écrit.", titre),
         n => socle::phrase!("{} : {} fichiers écrits.", titre, n),
     };
-    let ecran = EcranDUnEtat {
-        personnelles: personnelles.then_some("Cet état porte des données personnelles : il reste dans le dossier de la compagnie, et ne s'envoie qu'à qui en a besoin."),
-        partiels: (!partiels.is_empty()).then(|| format!("Totaux partiels : {}.", partiels.join(" ; "))),
-        sources: "Sources",
-        ouvrir: (casc.is_none() && !ecrits.is_empty()).then_some("Ouvrir le dossier"),
-        livre: match &etat {
-            EtatRendu::Livre(l) => Some(ecran_du_livre(l)),
-            _ => None,
-        },
-        casc,
-    };
-    Ok(EtatExporte { phrase, etat, chemin, phrases: avertissements, ecran })
+    Ok(EtatExporte { phrase, etat, fichier_ecrit, phrases: avertissements, apres: ApresLeGeste::PoserLEcran, ecran })
 }
 
 /// Ce qu'un export rend, avant d'etre mis en JSON (le chemin ecrit en entier, chaque montant dans sa grandeur).
@@ -1056,17 +1172,17 @@ fn dossier_envoyer(ctx: &Contexte, c: ChargeDossierEnvoyer, motdepasse: Option<&
         salaries: c.salaries.clone(),
         periode: c.periode,
         categories: c.categories.clone(),
-        ensemble: Some(false),
         apercu: Some(apercu),
     };
     // CE QUI PARTIRAIT, SANS RIEN ECRIRE : chacun a son adresse, puis la preuve ; le dossier ne s'ecrit qu'ensuite.
-    let vu = construire(ctx, &demande(true))?;
+    let vu = construire::<UnFichierParSalarie>(ctx, &demande(true))?;
     adresses_de(ctx, &vu.salaries)?;
     let forme = verifier_preuve(ctx, Some(&Preuve::du_mot_de_passe(motdepasse.cloned())), &crate::coffre::demande(&ctx.racine, GESTE_DOSSIER)?)?;
-    let d = construire(ctx, &demande(false))?;
+    let d = construire::<UnFichierParSalarie>(ctx, &demande(false))?;
     let envoi = envoyer_dossier(ctx, &d, &Preuve { donnee: Some(forme), ..Preuve::default() }, INTERFACE, ouvrir)?;
-    let phrase = socle::phrase!("Dossier de {} ({}) : {}.", d.salaries.iter().map(|c| c.as_str()).collect::<Vec<_>>().join(", "), d.periode, socle::ecran::compte(d.fichiers.len(), "fichier joint", "fichiers joints"));
-    Ok(DossierRendu::de(d, phrase, Some(envoi)))
+    let phrase = socle::phrase!("Dossier de {} ({}) : {}.", d.salaries.iter().map(|c| c.as_str()).collect::<Vec<_>>().join(", "), d.periode, socle::ecran::compte(d.ecrit.fichiers().len(), "fichier joint", "fichiers joints"));
+    let gestes = gestes_apres_le_dossier(ctx, c.salaries, c.periode, c.categories)?;
+    DossierRendu::de(d, phrase, Some(envoi), None, gestes)
 }
 
 /// Chacun de `cles` a une adresse dans sa fiche ; sinon le refus qui le nomme. Rien n'est parti.
@@ -1083,19 +1199,16 @@ fn adresses_de(ctx: &Contexte, cles: &[droit::contexte::IdSalarie]) -> R<Vec<Str
 }
 
 /// Envoie a chaque salarie SON dossier, par la boite de la compagnie.
-/// Irreversible : la meme preuve que les pieces du mois, le meme journal. Un dossier `ensemble` ne part a personne.
-fn envoyer_dossier(ctx: &Contexte, d: &crate::dossier_salarie::Dossier, preuve: &Preuve, qui: &str, ouvrir: Ouvrir) -> R<DossierEnvoye> {
-    if d.fichiers.iter().map(|f| NomDeFichier::du(f)).collect::<R<Vec<_>>>()?.iter().any(|n| matches!(documents::SorteDePieceProduite::du_nom(n.texte()), Some((documents::SorteDePieceProduite::Dossiers, _)))) {
-        return Err(refus(
-            "Un dossier qui réunit tous les salariés ne s'envoie à personne : il porte la paie de chacun. Refaire un fichier par salarié.",
-        ));
-    }
-    if d.fichiers.len() != d.salaries.len() {
-        return Err(refus("Le dossier n'a pas été écrit : rien à envoyer."));
+/// Irreversible : la meme preuve que les pieces du mois, le meme journal.
+fn envoyer_dossier(ctx: &Contexte, d: &Dossier<UnFichierParSalarie>, preuve: &Preuve, qui: &str, ouvrir: Ouvrir) -> R<DossierEnvoye> {
+    // Un dossier construit pour partir est ecrit : un fichier par salarie.
+    let fichiers = &d.ecrit.0;
+    if fichiers.len() != d.salaries.len() {
+        return Err(socle::echec::erreur(Classe::DefautDuLogiciel, format!("Défaut du logiciel : le dossier à envoyer a {} fichiers pour {} salariés.", fichiers.len(), d.salaries.len())));
     }
     let mut messages: Vec<Message<droit::contexte::IdSalarie>> = Vec::new();
     let adresses = adresses_de(ctx, &d.salaries)?;
-    for ((cle, f), email) in d.salaries.iter().zip(&d.fichiers).zip(adresses) {
+    for ((cle, f), email) in d.salaries.iter().zip(fichiers).zip(adresses) {
         let s = ctx.salaries.get(cle).ok_or_else(|| socle::fichiers::manque(cle.as_str()))?;
         let prenom = s.prenom_affichage.portee().or(s.prenom.portee()).ok_or_else(|| socle::fichiers::manque("prenom"))?.to_string();
         let signataire = ctx.entreprise.signataire.dite().ok_or_else(|| socle::fichiers::manque("signataire"))?;
@@ -1355,45 +1468,37 @@ charge! {
 /// Le libelle de la case du salarie que `droits` rend.
 const SALARIE_DES_DROITS: Affiche = Affiche::new("Salarié");
 
-/// Une rangee du tableau du mois : ce qu'elle compte, et sa valeur dans chaque colonne.
-#[derive(Debug, Serialize)]
-struct Rangee {
-    quoi: &'static str,
-    valeurs: Vec<String>,
-}
-
-/// Le tableau du mois d'un intermittent : les titres des colonnes, et ses rangees.
-#[derive(Debug, Serialize)]
-struct TableauDesDroits {
-    titres: Vec<String>,
-    lignes: Vec<Rangee>,
-}
-
-/// Ce que `droits` dit d'un intermittent : son nom, sa fenetre, ses comptes (`[quoi, valeur]`), ou il en est, ses notes,
-/// et le tableau du mois.
-#[derive(Debug, Serialize)]
-struct DroitsDUnSalarie {
-    cle: droit::contexte::IdSalarie,
-    nom: String,
-    fenetre: String,
-    lignes: Vec<(String, String)>,
-    phrase: Phrase,
-    notes: Vec<String>,
-    colonnes: TableauDesDroits,
-}
-
-/// Ce que rend `droits` : le mois, ce que vaut ce compte, la case qui fait choisir l'intermittent (ceux dont un
-/// engagement est connu), et ce qui se compte pour celui qu'on a choisi (aucun : rien).
-#[derive(Debug, Serialize)]
+/// CE QUE REND `droits` : le mois, ce que vaut ce compte, et l'ecran qui se pose a la place de celui ou l'on a choisi
+/// (`apres`) : la liste des intermittents dont un engagement est connu, puis ce qui se compte pour celui qu'on a choisi
+/// (son nom et sa fenetre, ses comptes, ou il en est, ses notes, le tableau du mois).
+#[derive(Serialize)]
 struct Droits {
     phrase: Phrase,
     mois: Mois,
     phrases: Vec<String>,
-    /// Aucun engagement d'intermittent connu : pas de case, il n'y a personne a choisir.
+    apres: ApresLeGeste,
+    #[serde(flatten)]
+    ecran: EcranRendu<DroitsDuMois, droit::fiche::CaseDeFiche, ValeursDesDroits, ChoixDesDroits>,
+}
+
+/// Ce que la charge du choix d'un intermittent porte avant sa case : le mois du tableau (aucun : celui du jour).
+#[derive(Debug, Serialize)]
+struct DroitsDuMois {
     #[serde(skip_serializing_if = "Option::is_none")]
-    case: Option<crate::fiches::CaseDeLaFiche<&'static str>>,
+    mois: Option<Mois>,
+}
+
+/// Ce que la liste des intermittents montre : celui qu'on a choisi (aucun : rien).
+#[derive(Debug, Serialize)]
+struct ValeursDesDroits {
     #[serde(skip_serializing_if = "Option::is_none")]
-    salarie: Option<DroitsDUnSalarie>,
+    salarie: Option<droit::contexte::IdSalarie>,
+}
+
+/// Ce que la liste des intermittents offre : ceux dont un engagement est connu, importe ou valide.
+#[derive(Debug, Serialize)]
+struct ChoixDesDroits {
+    salarie: Vec<crate::ouverture::Choix>,
 }
 
 /// LES HEURES ET CACHETS D'UN INTERMITTENT au regard des annexes 8 et 10 (`droit::cumul` : la fenetre, le plafond des
@@ -1423,11 +1528,12 @@ fn droits(ctx: &Contexte, c: ChargeDroits) -> R<Droits> {
         None => cle.to_string(),
     };
     let offerts: Vec<crate::ouverture::Choix> = cles.iter().map(|k| crate::ouverture::Choix::de(k, nom_de(k))).collect();
-    let case = (!offerts.is_empty()).then(|| {
-        crate::fiches::CaseDeLaFiche::de_la_boite(cle!(ChargeDroits, salarie), SALARIE_DES_DROITS, Forme::ChoixRendu, "", c.salarie.as_ref().and_then(socle::ecriture::ValeurDeCase::de))
-            .offrant(offerts)
-    });
-    let mut salarie = None;
+    let mut ecran = EcranRendu::vide();
+    // Choisir un intermittent relit l'ecran pour lui ; personne a choisir, pas de liste.
+    if !offerts.is_empty() {
+        ecran.gestes.push(GesteDeRoute::avec_cases(Route::Droits, DroitsDuMois { mois: c.mois }, SALARIE_DES_DROITS, Vec::new(), ValeursDesDroits { salarie: c.salarie.clone() }, ChoixDesDroits { salarie: offerts }).en_liste("salarie"));
+    }
+    let mut phrases = Vec::new();
     if let Some(cle) = &c.salarie {
         let anniv = anniversaire_configure(ctx, cle)?;
         let a = position_droits(ctx, ctx.lu.catalogues()?, cle, &engs, anniv, None)?;
@@ -1459,26 +1565,39 @@ fn droits(ctx: &Contexte, c: ChargeDroits) -> R<Droits> {
             notes.push(format!("Sans « {} » dans sa fiche, on compte une première ouverture ; la date que France Travail lui notifie dit la réadmission.", case));
         }
         let colonnes = tableau_cumul(ctx, ctx.lu.catalogues()?, cle, mois, &engs)?;
-        let rangee = |quoi: &'static str, valeur: &dyn Fn(&droit::cumul::Colonne) -> String| Rangee { quoi, valeurs: colonnes.iter().map(valeur).collect() };
+        let rangee = |quoi: &'static str, valeur: &dyn Fn(&droit::cumul::Colonne) -> String| std::iter::once(Some(quoi.to_string())).chain(colonnes.iter().map(|x| Some(valeur(x)))).collect::<Vec<_>>();
         let heures = h;
-        let tableau = TableauDesDroits {
-            titres: colonnes.iter().map(|x| format!("{} {}", x.titre, x.sous_titre).trim().to_string()).collect(),
-            lignes: vec![
+        let mut titres = vec![ColonneRendue::de_texte("")];
+        titres.extend(colonnes.iter().map(|x| ColonneRendue { libelle: format!("{} {}", x.titre, x.sous_titre).trim().to_string().into(), ..ColonneRendue::de_nombres("") }));
+        let tableau = TableauRendu::de_lignes(
+            titres,
+            vec![
                 rangee("Cachets", &|x| dit(x.cachets)),
                 rangee("Heures déclarées", &|x| heures(x.heures)),
                 rangee("Total d'heures", &|x| heures(x.heures_equivalentes)),
                 rangee("Salaire brut", &|x| socle::texte::euros(x.brut)),
             ],
-        };
-        salarie = Some(DroitsDUnSalarie { cle: cle.clone(), nom: nom_de(cle), fenetre: p.libelle_fenetre.clone(), lignes, phrase, notes, colonnes: tableau });
+        );
+        let nom = nom_de(cle);
+        phrases.push(format!("{} ({}) : {}", nom, p.libelle_fenetre, phrase));
+        let mut dits: Vec<String> = lignes.into_iter().map(|(quoi, valeur)| format!("{} : {}", quoi, valeur)).collect();
+        dits.push(phrase.to_string());
+        dits.extend(notes);
+        ecran.rangs.push(RangDeLEcran::dit(format!("{} — {}", nom, p.libelle_fenetre), dits));
+        ecran.tableaux.push(tableau);
     }
-    let phrase = Phrase::fixe(if cles.is_empty() {
+    // L'encart dit ce que vaut le compte ; la phrase, ce que dit celui du salarie choisi : la meme ne se dit pas deux fois.
+    let encart = if cles.is_empty() {
         "Aucun engagement d'intermittent n'est encore validé ni importé."
     } else {
         "Ce compte ne porte que les engagements de cette compagnie : le relevé de France Travail seul fait foi, et le seuil se compte sur tous les employeurs. Ces totaux sont un plancher."
-    });
-    let phrases = salarie.iter().map(|s| format!("{} ({}) : {}", s.nom, s.fenetre, s.phrase)).collect();
-    Ok(Droits { phrase, mois, phrases, case, salarie })
+    };
+    ecran.encarts.push(crate::Encart::de(socle::ecran::EtatDEcran::Information, "", encart.to_string()));
+    let phrase = match phrases.first() {
+        Some(p) => socle::phrase!("{}", p),
+        None => Phrase::fixe(encart),
+    };
+    Ok(Droits { phrase, mois, phrases, apres: ApresLeGeste::PoserLEcran, ecran })
 }
 
 /// LA DATE DE NAISSANCE MANQUE-T-ELLE AU PLAFOND DE L'ENSEIGNEMENT de l'affiliation `a` ? Il depend de l'age : sans

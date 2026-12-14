@@ -32,7 +32,8 @@ async function rafraichirApresVeille(v) {
   try {
     await dessinerEtatsDesEngagements(mois);
     await rafraichirActions();
-    await relireFichesAttendues();
+    // La liste des salariés ne se relit que si une fiche est revenue ou qu'une demande est partie au bout.
+    if (envoisAuBout || (passageNeuf && v.dernier.fiches)) await relireFichesAttendues();
   } catch (e) { dire(e, "erreur"); }
 }
 
@@ -160,7 +161,7 @@ function dessinerVeille(v) {
     zone.classList.add("souci");
     morceaux.push(afaire.length === 1 ? afaire[0]
       : `<details class="ennuis"><summary>${afaire[0]}
-           <b>Voir la suite</b></summary>
+           <b>${echapper(motDe("voir_la_suite"))}</b></summary>
            ${afaire.slice(1).map((x) => `<div>${x}</div>`).join("")}</details>`);
   } else if (nouvelles.length) {
     zone.classList.add("neuf");
@@ -182,10 +183,10 @@ function dessinerVeille(v) {
   const bh = texte.querySelector("#fictive-horloge");
   if (bh) bh.onclick = () => ouvrirBoite(`
     <div class="fictive-fenetre">
-      <h3>Compagnie fictive — ${echapper(k.horloge_titre)}</h3>
+      <h3>${echapper(motDe("compagnie_fictive"))} — ${echapper(k.horloge_titre)}</h3>
       <p class="intro">${echapper(k.horloge_intro)}</p>
       <ul>${d.horloge.map((x) => `<li>${echapper(x)}</li>`).join("")}</ul>
-      <div class="actions"><button class="primaire" onclick="fermerBoite()">Compris</button></div>
+      <div class="actions"><button class="primaire" onclick="fermerBoite()">${echapper(motDe("compris"))}</button></div>
     </div>`);
   texte.querySelectorAll("[data-fictive-explique]").forEach((b) => {
     b.onclick = (ev) => { ev.preventDefault(); fenetreExplicationFictive(b.dataset.fictiveExplique); };

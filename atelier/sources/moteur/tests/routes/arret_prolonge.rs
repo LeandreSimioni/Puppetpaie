@@ -34,12 +34,12 @@ fn un_accident_du_travail_se_prolonge_puis_se_reprend_plus_tot() {
     };
     let a = l_arret();
     assert_eq!(a["genre"], json!("arret"), "{}", a);
-    // Due, elle est dans « Ce qui est dû » du mois (`dus`).
-    let dus = reussi(&route(&c, "imprevus", json!({"mois": "2026-02"}), jour))["dus"].clone();
-    let declaration = dus.as_array().unwrap().iter().map(|d| d["obligation"].clone()).find(|o| o["cle"] == "declaration_accident");
+    // Due, elle est dans « Ce qui est dû » du mois (les rangs de `fins-de-contrat`).
+    let dus = reussi(&route(&c, "fins-de-contrat", json!({"mois": "2026-02"}), jour))["rangs"].clone();
+    let declaration = dus.as_array().into_iter().flatten().find(|d| d["titre"].as_str().is_some_and(|t| t.starts_with("Déclaration d'accident"))).cloned();
     let declaration = declaration.unwrap_or_else(|| panic!("pas de déclaration d'accident due : {}", dus));
     // Le mardi 10/02, connu des minuit : 48 heures, sans dimanche ni jour ferie, menent au mercredi 11/02 a minuit.
-    assert_eq!(declaration["butoir"], json!("2026-02-11"), "{}", declaration);
+    assert_eq!(declaration["dit"][1], json!("au plus tard le 11/02/2026"), "{}", declaration);
 
     reussi(&route(&c, "arret-prolonger", json!({"salarie": "SVOBODA", "dernier_jour": "2026-02-10", "fin": "2026-02-22"}), jour));
     assert_eq!(l_arret()["fin_previsionnelle"], json!("2026-02-22"));

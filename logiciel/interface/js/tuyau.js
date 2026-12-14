@@ -57,6 +57,9 @@ function retenirLesLectures(lectures) { Object.keys(lectures).forEach((k) => LEC
  * `engage`) et ce qui est « avancé ». La fiche entière d'une route (sa charge, son exemple), la même que
  * `moteur routes NOM --json`, s'y ajoute quand un geste l'appelle (`lireLesFiches`). */
 let CATALOGUE = {};
+/** LES PORTES DE LA PAGE : les routes qu'elle appelle d'elle-même, que `plan-des-routes` lui donne (`portes`). C'est
+ *  la seule route qu'elle nomme ; toute autre lui vient d'une réponse. */
+let PORTES = null;
 const acteDe = (route) => CATALOGUE[route].acte;
 /** « AVANCÉ » EST LE MÊME POUR LES DEUX ACTEURS : une porte de l'écran (`data-route`, la route qu'elle ouvre) dont la fiche
  *  est marquée avancée va dans la liste « Avancé ▾ » de sa barre, dans l'ordre de la barre. */
@@ -69,6 +72,7 @@ function rangerLAvance() {
     groupe.hidden = false;
   });
   document.querySelectorAll(".sous-onglets-avance").forEach((groupe) => {
+    groupe.querySelector(":scope > .avance-ouvrir").textContent = `${motDe("avance")} ▾`;
     new MutationObserver(() => montrerLaPorteAvancee(groupe))
       .observe(groupe.querySelector(":scope > .avance-liste"), { subtree: true, attributes: true, attributeFilter: ["class"] });
     montrerLaPorteAvancee(groupe);
@@ -107,7 +111,7 @@ document.addEventListener("click", (e) => {
   fermerLesListesAvancees(mot ? mot.parentElement : null);
 });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") fermerLesListesAvancees(null); });
-let LU = null;            // { mois, lectures } : la dernière lecture `mois`
+let LU = null;            // { mois, pieces, lectures } : la dernière lecture `mois`
 let LU_EN_COURS = null;   // { mois, promesse } : celle qui est en route
 let LU_GENERATION = 0;
 
@@ -127,8 +131,8 @@ function lireLeMois(mois) {
   if (LU && LU.mois === mois) return Promise.resolve(LU);
   if (LU_EN_COURS && LU_EN_COURS.mois === mois) return LU_EN_COURS.promesse;
   const generation = LU_GENERATION;
-  const promesse = appelerMoteur("mois", { mois }).then((r) => {
-    const lu = { mois, lectures: r.lectures };
+  const promesse = appelerMoteur(PORTES.mois, { mois }).then((r) => {
+    const lu = { mois, pieces: r.pieces, lectures: r.lectures };
     retenirLesLectures(lu.lectures);
     if (generation === LU_GENERATION) LU = lu;
     if (LU_EN_COURS && LU_EN_COURS.promesse === promesse) LU_EN_COURS = null;
@@ -146,9 +150,25 @@ function oublierLeMois() { LU = null; LU_EN_COURS = null; LU_GENERATION++; }
 /** L'écran de `mois` arrivé avec l'ouverture (js/demarrage.js) : c'est la lecture `mois` que la page
  *  aurait faite. */
 function poserLeMois(mois, ecran) {
-  LU = { mois, lectures: ecran.lectures };
+  LU = { mois, pieces: ecran.pieces, lectures: ecran.lectures };
   retenirLesLectures(LU.lectures);
   LU_EN_COURS = null;
+}
+
+/** LA PIÈCE `sorte` DE L'ÉCRAN DE `mois`, lue par la route et la charge que la route `mois` lui donne (`pieces`) : sa
+ *  réponse est dans la lecture du mois, sinon sa route la rend. */
+/** La réponse de la pièce `sorte` dans la lecture d'un mois `lu` (`lireLeMois`), telle que la route `mois` l'a rendue ;
+ *  rien quand elle n'y est pas. */
+function lectureDeLaPiece(lu, sorte) {
+  const p = lu.pieces.find((x) => x.piece === sorte);
+  return p && lu.lectures[p.route];
+}
+
+async function lirePiece(mois, sorte) {
+  const lu = await lireLeMois(mois);
+  const p = lu.pieces.find((x) => x.piece === sorte);
+  if (!p) throw new Error(`L'écran du mois n'a pas de pièce « ${sorte} ».`);
+  return api(p.route, p.charge);
 }
 
 /** Le mois dont `route` est une lecture, ou `null` : `{mois}` pour une lecture du mois. */
@@ -294,17 +314,24 @@ async function appelerMoteur(route, charge = {}) {
   // Une route qui a pu écrire (toute route qui écrit, même refusée ; une lecture qui a rangé des retours) : ce qui a été
   // lu part.
   if (d.ecrit) oublierLeMois();
+  // ET L'ÉTAT SE RELIT ICI, ET NULLE PART AILLEURS : après une route qui a écrit dans la compagnie, une fois. Pas après un
+  // brouillon (la touche du piano ne touche rien autour d'elle), ni après une lecture. Le garde « chaque route se
+  // clique » compte les appels de chaque clic.
+  if (d.ecrit && route !== PORTES?.etat && acteDe(route) !== "brouillon" && typeof relireEtatApresUneEcriture === "function") {
+    await relireEtatApresUneEcriture();
+  }
   if (!d.ok && d.refus.classe === "EnvoiBride") montrerEnvoiRefuse(d.refus);
   // Une valeur d'une fiche à saisir de nouveau : la route refuse et renvoie à la demande, que la page montre (js/demarrage.js).
   if (!d.ok && d.refus.classe === "ValeurARedire") montrerLaDemande();
   // Les gestes que la réponse porte arrivent avec la fiche de leur route : leurs cases se dessinent depuis elle.
-  if (d.ok && route !== "routes") await lireLesFiches(routesDesGestes(d.resultat, []));
+  if (d.ok && route !== PORTES?.routes) await lireLesFiches(routesDesGestes(d.resultat, []));
   return lireReponse(d);
 }
 
 /* L'ENVOI REFUSÉ D'UNE FICTIVE AJOUTÉE : le moteur refuse tout
- * geste qui ferait partir quelque chose (bridage::refus_d_envoi) et rend sa
- * phrase, toujours la même ; la page la montre dans une seule boîte, au-dessus
+ * geste qui ferait partir quelque chose (bridage::branchement) et rend sa
+ * phrase, toujours la même, et sa boîte à part (`a_part` : son titre, le
+ * bouton qui la ferme) ; la page la montre dans une seule boîte, au-dessus
  * de tout, quel que soit le geste. L'adresse de la phrase devient un lien
  * mailto:. Le geste qui l'a demandé reçoit aussi le refus (il rallume son
  * bouton) : sa ligne d'erreur ne répète pas la phrase (`dire`). */
@@ -315,7 +342,9 @@ function montrerEnvoiRefuse(refus) {
   if (!voile) return;
   const texte = String(refus.phrase).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   document.getElementById("envoi-refuse-texte").innerHTML = texte.replace(/([\w.+-]+@[\w-]+(\.[\w-]+)+)/g,
-    (a) => `<a href="mailto:${a}">${a}</a>`) + htmlDeLaCaseARemplir(refus.a_part ? refus.a_part.remplir : null);
+    (a) => `<a href="mailto:${a}">${a}</a>`);
+  document.getElementById("envoi-refuse-titre").textContent = refus.a_part.titre;
+  document.getElementById("envoi-refuse-ok").textContent = refus.a_part.fermer;
   voile.classList.remove("cachee");
   const fermer = () => { voile.classList.add("cachee"); voile.onclick = null; };
   document.getElementById("envoi-refuse-ok").onclick = fermer;
@@ -512,7 +541,6 @@ function suiviRepris(suivi) { REFUS_DES_SUIVIS.delete(suivi); }
  * aussi. */
 
 /* L'aide d'une case, telle que le moteur la dit (`aides` de la route `etat`), échappée pour un attribut. */
-const aideDe = (k) => echapper(ETAT.aides[k]);
 
 /* UN AVIS DE LA PAIE que le moteur rend (`AvisVu` : `texte`, et `lire` à part) : la phrase, puis ses textes à lire
  * (`textesALire`, `js/montrer.js`). */
@@ -535,7 +563,7 @@ document.querySelectorAll(".onglets button").forEach((b) => {
     b.classList.add("actif");
     document.querySelectorAll(".vue").forEach((v) => v.classList.add("cachee"));
     document.getElementById("vue-" + b.dataset.vue).classList.remove("cachee");
-    if (b.dataset.vue === "historique") { dessinerHistorique(); rafraichirHistorique(); }
+    if (b.dataset.vue === "historique") dessinerHistorique();
     if (b.dataset.vue === "configuration") dessinerConfig();
     if (b.dataset.vue === "exports") dessinerExports();
     if (b.dataset.vue === "paie") {

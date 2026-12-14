@@ -1016,6 +1016,33 @@ fn rangees(t: &Tableau) -> Vec<(&Ligne, SorteDeRangee)> {
     out
 }
 
+/// CE QUE L'ECRAN DIT DU TABLEAU `t`, tel qu'il se lit (`socle::ecran::TableauRendu`) : ses colonnes (a droite celles
+/// d'un nombre), puis ses rangees dans l'ordre de ses fichiers (`rangees`), chaque section precedee de son libelle
+/// quand il y en a plusieurs ; chaque cellule deja dite, comme au fichier.
+pub fn ecran(t: &Tableau) -> socle::ecran::TableauRendu {
+    use socle::ecran::{ColonneRendue, RangeeRendue, TableauRendu};
+    let colonnes = t.colonnes.iter().map(|c| ColonneRendue { libelle: c.libelle.clone().into(), a_droite: c.a_droite(), discrete: false, parties: &[], visee: false, pastille: false }).collect();
+    let rangee = |l: &Ligne, sorte: SorteDeRangee| RangeeRendue::de(sorte, t.colonnes.iter().map(|c| Some(cellule_lisible(l, c, sorte)).filter(|s| !s.is_empty())).collect());
+    let plusieurs = t.sections.len() > 1;
+    let mut out = Vec::new();
+    for s in &t.sections {
+        if plusieurs && !s.libelle.is_empty() {
+            // Le libelle de la section, seul sur sa rangee, appuye comme un sous-total.
+            out.push(RangeeRendue::de(SorteDeRangee::SousTotal, std::iter::once(Some(s.libelle.clone())).chain(t.colonnes.iter().skip(1).map(|_| None)).collect()));
+        }
+        out.extend(s.a_plat().into_iter().map(|(l, sorte)| rangee(l, sorte)));
+        if plusieurs && t.sous_totaux {
+            if let Some(tot) = &s.total {
+                out.push(rangee(tot, SorteDeRangee::SousTotal));
+            }
+        }
+    }
+    if let Some(tot) = &t.total {
+        out.push(rangee(tot, SorteDeRangee::TotalGeneral));
+    }
+    TableauRendu::de(colonnes, out)
+}
+
 /// `(texte, genre)` de chaque cellule d'une ligne, `—` pour un montant de ligne que la source ne dit pas.
 fn cellule_lisible(l: &Ligne, c: &Colonne, genre: SorteDeRangee) -> String {
     let v = l.get(c.cle);

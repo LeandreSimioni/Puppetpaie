@@ -8,7 +8,7 @@ function erreurEnClair(e) {
   const tete = lignes.shift() || "Erreur";
   // Le refus d'une route (`refusDe`) dit dessous la case à remplir qu'il porte.
   const refus = e !== null && typeof e === "object" ? refusDe(e) : null;
-  return `${echapper(tete)}${lignes.length ? `<details class="discret"><summary>en savoir plus</summary>
+  return `${echapper(tete)}${lignes.length ? `<details class="discret"><summary>${echapper(motDe("en_savoir_plus"))}</summary>
     ${lignes.map((l) => `<div>${echapper(l)}</div>`).join("")}</details>` : ""}${
     htmlDeLaCaseARemplir(refus && refus.a_part ? refus.a_part.remplir : null)}`;
 }
@@ -24,7 +24,8 @@ function vueApercu(a) {
   const groupes = a.par_salarie;
   // Ce que les chiffres ne comptent pas (un engagement à compléter, ou aucun), le moteur le dit (`phrase_du_mois`).
   const phrase = a.phrase_du_mois ? `<p class="discret">${echapper(a.phrase_du_mois)}</p>` : "";
-  if (!groupes.length) return phrase;
+  const gestes = `<div class="mois-gestes">${boutonsDesGestes(a.gestes)}</div>`;
+  if (!groupes.length) return phrase + gestes;
   return `
     <div class="mois-chiffres">
       <div><span>${echapper(a.total_net_dit)}</span><b>${netPaye(a.total_net)}</b></div>
@@ -36,8 +37,7 @@ function vueApercu(a) {
           <span class="discret">· ${echapper(g.engagements_dit)}</span></span>
         <b>${netPaye(g.net_paye)}</b>
       </li>`).join("")}
-    </ul>${phrase}
-    <div class="mois-gestes">${boutonsDesGestes(a.gestes)}</div>`;
+    </ul>${phrase}${gestes}`;
 }
 
 /** Les gestes du mois sous ses nombres (`gestes` : « Préparer les virements ») ; ce qu'un geste écrit (`chemin`)
@@ -58,7 +58,7 @@ async function calculerApercu(lu, seule = false) {
   cible.classList.add("attente");
   try {
     const rendueSeule = seule && !!lu;
-    const a = lu ? lireReponse(lu) : await aSonTour(() => api("apercu", { mois }));
+    const a = lu ? lireReponse(lu) : await aSonTour(() => lirePiece(mois, "apercu"));
     if (MOIS_AFFICHE !== mois) return;
     // Un mois sans engagement d'ici : ce que la route `saisie` en dit (`vide_dit`).
     cible.innerHTML = a.paies.length ? vueApercu(a) : `<p class="discret">${echapper(VIDE_DIT)}</p>`;
@@ -86,12 +86,21 @@ async function chargerMois(mois, repeint = false) {
   let lu;
   try { lu = await lireLeMois(mois); } catch (e) { if (DEMANDE_MOIS === mois) cible.classList.remove("en-lecture"); throw e; }
   if (DEMANDE_MOIS !== mois) return;
-  const r = await api("saisie", { mois });
+  let r;
+  // Sans la réponse de `saisie`, le mois ne dit pas ce qu'une carte neuve peut être : « + un engagement » se cache.
+  try { r = await lirePiece(mois, "cartes"); } catch (e) {
+    if (DEMANDE_MOIS === mois) { cible.classList.remove("en-lecture"); document.getElementById("ajouter-engagement").hidden = true; }
+    throw e;
+  }
   // Un mois plus récent a été demandé pendant que celui-ci arrivait : on le laisse tomber.
   if (DEMANDE_MOIS !== mois) return;
   SAISIE = r.saisie;
   IMPORTES = r.importes;
-  NOUVELLE_CARTE = r.nouvelle_carte;
+  ROUTES_DES_CARTES = r.routes_des_cartes;
+  // `ajouter` : null quand le mois ne reçoit pas d'engagement neuf (importé, exercice clôturé) ; la phrase dit pourquoi.
+  const ajouter = document.getElementById("ajouter-engagement");
+  ajouter.textContent = r.ajouter || "";
+  ajouter.hidden = !r.ajouter;
   CARTES_DES_NATURES = r.cartes_des_natures;
   connaitreLesRubriques(r.rubriques);
   VIDE_DIT = r.vide_dit;
@@ -110,7 +119,7 @@ async function chargerMois(mois, repeint = false) {
   majAvisDuMois(r.demo, r.ferme_aux_neufs ? "" : r.phrase);
   dessinerMoisImporte(r.ferme_aux_neufs, r);
   document.getElementById("resultat").innerHTML = "";
-  calculerApercu(lu.lectures.apercu);
+  calculerApercu(lectureDeLaPiece(lu, "apercu"));
   return Promise.allSettled([dessinerActions(mois), dessinerImprevus(mois), dessinerEtatsDesEngagements(mois)]);
 }
 
@@ -134,20 +143,51 @@ function majAvisDemo(demo) {
  * se dit sur la carte, case par case, et pourquoi. La page n'en décide rien : elle affiche. */
 let IMPORTES = [];
 
-/* CE QU'UNE CARTE NEUVE DU MOIS PEUT ÊTRE (`nouvelle_carte` de la route `saisie`) : sa nature d'ouverture, les natures
- * que le mois propose, si elle se choisit, et l'aide d'un mois vide. Le moteur le dit, mois par mois. */
+/* CE QUI DESSINE UNE CARTE OUVERTE (la route `trousse` des cartes du mois : les aides, les natures, les colonnes des
+ * lignes…) et CE QU'UNE CARTE NEUVE DU MOIS PEUT ÊTRE (`nouvelle_carte` : sa nature d'ouverture, les natures que le mois
+ * propose, ce que ses cases offrent). On ne charge que ce qu'on ouvre : la page la lit à la première carte qui s'ouvre,
+ * ou au clic de « + un engagement », une fois par mois affiché. */
+let TROUSSE = null;
 let NOUVELLE_CARTE = null;
+let TROUSSE_EN_LECTURE = null;
+
+/** La trousse des cartes, si elle est celle du mois affiché ; rien sinon. */
+function trousseDuMois() {
+  return TROUSSE && TROUSSE.mois === MOIS_AFFICHE ? TROUSSE : null;
+}
+
+/** Retient la trousse `r` que la route rend. */
+function poserLaTrousse(r) {
+  TROUSSE = r;
+  NOUVELLE_CARTE = r.nouvelle_carte;
+}
+
+/** LIT LA TROUSSE DES CARTES du mois affiché, une fois : ce qui en a besoin attend la même lecture. Rend faux quand le
+ *  mois affiché a changé pendant qu'elle arrivait. */
+async function lireLaTrousse() {
+  if (trousseDuMois()) return true;
+  const mois = MOIS_AFFICHE;
+  if (!TROUSSE_EN_LECTURE || TROUSSE_EN_LECTURE.mois !== mois) {
+    const lecture = api(ROUTES_DES_CARTES.trousse, { mois }).finally(() => { if (TROUSSE_EN_LECTURE && TROUSSE_EN_LECTURE.lecture === lecture) TROUSSE_EN_LECTURE = null; });
+    TROUSSE_EN_LECTURE = { mois, lecture };
+  }
+  const r = await TROUSSE_EN_LECTURE.lecture;
+  if (MOIS_AFFICHE !== mois) return false;
+  poserLaTrousse(r);
+  return true;
+}
+// Les routes que les cartes du mois appellent (`routes_des_cartes` de la route qui les rend) : la page ne les nomme pas.
+let ROUTES_DES_CARTES = null;
 let CARTES_DES_NATURES = [];   // les cases de chaque nature que le mois montre (route saisie, `cartes_des_natures`)
 
 /* CE QUE DIT UN MOIS SANS PAIE D'ICI (`vide_dit` de la route `saisie`). */
 let VIDE_DIT = null;
 
-/** `ferme` : la phrase du moteur quand le mois ne reçoit pas d'engagement neuf (`ferme_aux_neufs` de la route `saisie`) ;
- *  « + un engagement » se cache, la phrase se lit à sa place. `r` : la réponse de `saisie` (son en-tête, `importes_titre`
+/** `ferme` : la phrase du moteur quand le mois porte des paies importées (`ferme_aux_neufs` de la route `saisie`),
+ *  lue sous elles. `r` : la réponse de `saisie` (son en-tête, `importes_titre`
  *  et `importes_dit`). */
 function dessinerMoisImporte(ferme, r) {
   const cible = document.getElementById("mois-importe");
-  document.getElementById("ajouter-engagement").hidden = !!ferme;
   if (!IMPORTES.length) { cible.hidden = true; cible.innerHTML = ""; return; }
   cible.innerHTML = `
     <p class="mi-tete"><b>${echapper(r.importes_titre)}</b> <span class="discret">— ${echapper(r.importes_dit)}</span></p>
@@ -166,7 +206,7 @@ function ouvrirLesCartesImportees(cible) {
     rendreOuvrable(div.querySelector(".e-resume"), () => {
       cases.hidden = !cases.hidden;
       div.classList.toggle("ouverte", !cases.hidden);
-    }, "Ses cases");
+    }, motDe("ses_cases"));
   });
 }
 
@@ -185,17 +225,12 @@ function carteImportee(p, i) {
       <span class="ci-valeur">${c.valeur != null ? echapper(c.valeur) : `<i>${echapper(c.vide_dit)}</i>`}</span>${
       c.source != null ? `<span class="ci-source">${echapper(c.source)}</span>` : ""}${
       c.pourquoi != null ? `<span class="ci-pourquoi">${echapper(c.pourquoi)}</span>` : ""}</div>`;
-  const l = p.lignes;
-  const nombre = (c) => (c.a_droite ? ' class="nombre"' : "");
-  const lignes = l ? `
-    <table class="ci-lignes"><tr>${l.colonnes.map((c) => `<th${nombre(c)}>${echapper(c.libelle)}</th>`).join("")}</tr>
-      ${l.rangees.map((x) => `<tr>${x.cellules.map((t, k) => `<td${nombre(l.colonnes[k])}>${t == null ? "" : echapper(t)}</td>`).join("")}</tr>`).join("")}
-    </table>` : "";
+  const lignes = p.lignes ? dessinerUnTableau(p.lignes) : "";
   return `
     <div class="carte-importee${p.non_lu ? " incomplete" : ""}" data-rang="${i}">
       <div class="e-resume">
-        <div class="carte-quand" title="${echapper(r.quand.titre)}">
-          <b class="${r.quand.epars ? "epars" : ""}">${echapper(r.quand.jours)}</b><span>${echapper(r.quand.mois)}</span></div>
+        <div class="carte-quand"${r.quand.titre ? ` title="${echapper(r.quand.titre)}"` : ""}>
+          <b class="${r.quand.epars ? "epars" : ""}">${echapper(r.quand.jours || "")}</b><span>${echapper(r.quand.mois)}</span></div>
         <div class="carte-qui"${r.origine_dit ? ` title="${echapper(r.origine_dit)}"` : ""}>
           <span class="carte-nom">${r.nom != null ? `<b>${echapper(r.nom)}</b> ` : ""}<span class="mot-etat">${echapper(r.mot)}</span></span>
           <span class="discret">${echapper(r.quoi_dit)}</span></div>
@@ -264,6 +299,15 @@ function moisVoisin(pas) {
   allerAuMois(moisEnTexte(d.getFullYear(), d.getMonth() + 1));
 }
 
+/** LES MOIS DE LA COMPAGNIE, tels que la route `historique` les rend : lus quand on ouvre la grille des mois, oubliés
+ *  après une écriture (`oublierLHistorique`). */
+let HISTORIQUE = null;
+const oublierLHistorique = () => { HISTORIQUE = null; };
+async function lireLHistorique() {
+  if (!HISTORIQUE) HISTORIQUE = await api(PORTES.historique);
+  return HISTORIQUE;
+}
+
 function dessinerGrilleMois() {
   const grille = document.getElementById("mois-grille");
   const choisi = document.getElementById("mois").value;
@@ -271,9 +315,9 @@ function dessinerGrilleMois() {
   const saisis = new Map((HISTORIQUE ? HISTORIQUE.historique : []).map((h) => [h.mois, h.saisi_dit]));
   grille.innerHTML = `
     <div class="choix-mois-annee">
-      <button type="button" class="choix-mois-pas" data-annee="-1" aria-label="Année précédente">&lsaquo;</button>
+      <button type="button" class="choix-mois-pas" data-annee="-1" aria-label="${echapper(motDe("annee_avant"))}">&lsaquo;</button>
       <b>${ANNEE_GRILLE}</b>
-      <button type="button" class="choix-mois-pas" data-annee="1" aria-label="Année suivante">&rsaquo;</button>
+      <button type="button" class="choix-mois-pas" data-annee="1" aria-label="${echapper(motDe("annee_apres"))}">&rsaquo;</button>
     </div>
     <div class="choix-mois-douze">${MOIS_ABR.map((n, i) => {
       const v = moisEnTexte(ANNEE_GRILLE, i + 1);
@@ -353,24 +397,3 @@ function toutEstEcrit() {
   return EN_ROUTE === 0;
 }
 
-/* ------------------------------------------- ce que d'autres écrans prennent ici */
-
-/** Une fiche neuve : le formulaire complet de Configuration, avec ses vérifications. Une seule façon de créer une
- *  fiche, et c'est là. Une fiche ouverte et modifiée demande d'abord, comme toute sortie d'un écran (`quitterLEcran`). */
-async function nouvelleFiche(nom) {
-  if (!(await quitterLEcran())) return;
-  // Les onglets redessinent APRES coup (leurs gestionnaires attendent `quitterLEcran`) : sans cette marque,
-  // `dessinerConfig` effacait la fiche neuve qu'on venait d'ouvrir.
-  const onglet = document.querySelector('.onglets button[data-vue="configuration"]');
-  const sous = document.querySelector(`.sous-onglets button[data-fiche="${nom}"]`);
-  if (!onglet.classList.contains("actif")) onglet.click();
-  if (!sous.classList.contains("actif")) sous.click();
-  // La fiche ouverte est déjà la sienne quand les onglets redessinent : le sous-onglet ne la prend pas pour une autre.
-  FICHE_ACTIVE = nom;
-  CLE_ACTIVE = null;
-  FICHE_NEUVE = true;
-  dessinerConfig();
-  // Une fiche neuve n'a pas de clé : la route `fiche` la rend.
-  dessinerFormulaire({ nom, cle: null });
-  document.getElementById("config-formulaire").scrollIntoView({ behavior: "smooth" });
-}

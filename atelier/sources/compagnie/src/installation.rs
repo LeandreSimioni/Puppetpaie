@@ -839,7 +839,7 @@ impl socle::liste::ListeFermee for Venue {
     fn libelle(&self) -> socle::echec::R<&'static str> {
         Ok(match self {
             Venue::Neuve => "Une compagnie neuve",
-            Venue::LogicielPrecedent => "Elle vient d'un autre logiciel",
+            Venue::LogicielPrecedent => "D'un logiciel précédent",
         })
     }
 }

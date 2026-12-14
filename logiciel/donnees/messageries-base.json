@@ -1,0 +1,110 @@
+{
+  "quoi": "Les serveurs IMAP et SMTP d'une messagerie, tels que sa page d'aide les dit, et ce qu'elle dit du mot de passe d'un logiciel de messagerie. Une boite courriel dont l'adresse est a une messagerie d'ici (`compagnie::boite::messagerie_de`), posee sans serveurs, prend ceux de sa page (`coffre-poser`) ; une messagerie qui n'est pas ici ne donne rien : la personne tape ses serveurs.",
+  "note": "Chaque page est deposee dans `atelier/reference/sources/messageries/` (sa transcription ; l'original au depot prive), avec son LISEZ-MOI. Le domaine d'une adresse nomme sa messagerie : SFR et iCloud nomment les leurs dans leur page, les autres domaines sont ceux qui portent le nom de la messagerie (une inference, dite dans le LISEZ-MOI). Le port SMTP 587 se joint par STARTTLS, tout autre par TLS implicite (`envois::courriel`). Outlook.com n'y est pas : sa page exige OAuth2, que le logiciel ne fait pas. OVH n'y est pas : ses adresses sont sur le domaine de la compagnie, qui ne nomme pas OVH.",
+  "messageries": [
+    {
+      "nom": "Gmail",
+      "domaines": ["gmail.com"],
+      "serveurs": { "imap": "imap.gmail.com", "port_imap": 993, "smtp": "smtp.gmail.com", "port_smtp": 465 },
+      "source": {
+        "fichier": "atelier/reference/sources/messageries/google-gmail-imap-smtp-20261214.txt",
+        "emetteur": "messagerie",
+        "article": "Adresses et ports des serveurs",
+        "citation": "IMAP Entrant (réception) imap.gmail.com 993 SSL/TLS implicite […] SMTP Sortant (envoi) smtp.gmail.com 465 SSL/TLS implicite"
+      },
+      "mot_de_passe": {
+        "dit": "Gmail demande un mot de passe d'application : activer la validation en deux étapes du compte Google, puis y créer ce mot de passe.",
+        "source": {
+          "fichier": "atelier/reference/sources/messageries/google-mots-de-passe-d-application-20261214.txt",
+          "emetteur": "messagerie",
+          "article": "Créer et utiliser des mots de passe d'application",
+          "citation": "Pour créer un mot de passe d'application, vous devez activer la validation en deux étapes dans votre compte Google."
+        }
+      }
+    },
+    {
+      "nom": "Orange",
+      "domaines": ["orange.fr"],
+      "serveurs": { "imap": "imap.orange.fr", "port_imap": 993, "smtp": "smtp.orange.fr", "port_smtp": 465 },
+      "source": {
+        "fichier": "atelier/reference/sources/messageries/orange-mail-orange-configurer-manuellement-20261214.txt",
+        "emetteur": "messagerie",
+        "article": "Vérifier les informations du serveur entrant, puis du serveur sortant",
+        "citation": "Nom utilisateur : adresse mail Orange - Mot de passe : mot de passe de messagerie - Serveur : imap.orange.fr - Port : 993 - Type de sécurité : SSL/TLS […] Serveur : smtp.orange.fr - Port : 465 - Type de sécurité : SSL/TLS"
+      }
+    },
+    {
+      "nom": "Free",
+      "domaines": ["free.fr"],
+      "serveurs": { "imap": "imap.free.fr", "port_imap": 993, "smtp": "smtp.free.fr", "port_smtp": 587 },
+      "source": {
+        "fichier": "atelier/reference/sources/messageries/free-email-application-de-messagerie-20261214.txt",
+        "emetteur": "messagerie",
+        "article": "Serveur d'envoi, Serveur de réception, En cas de rejet d'emails",
+        "citation": "Pour ajouter votre adresse email free.fr sur votre client de messagerie […] smtp.free.fr sur les ports sécurisés STARTTLS 587 ou 465 […] imap.free.fr sur le port sécurisé SSL 993 […] utilisez le serveur sortant smtp.free.fr sur le port 587 par défaut"
+      }
+    },
+    {
+      "nom": "SFR",
+      "domaines": ["sfr.fr", "neuf.fr", "cegetel.net", "9online.fr"],
+      "serveurs": { "imap": "imap.sfr.fr", "port_imap": 993, "smtp": "smtp.sfr.fr", "port_smtp": 465 },
+      "source": {
+        "fichier": "atelier/reference/sources/messageries/sfr-configurer-messagerie-20261214.txt",
+        "emetteur": "messagerie",
+        "article": "02 Comment configurer mon logiciel de messagerie si j'utilise une adresse SFR ?",
+        "citation": "Pour toutes les boîtes mail @sfr.fr, @neuf.fr, @cegetel.net, et @9online.fr, vous devez indiquer à votre logiciel de messagerie les adresses des serveurs e-mail SFR. […] nom du serveur : smtp.sfr.fr - port : 465 avec SSL/TLS […] nom du serveur : imap.sfr.fr - port : 993"
+      }
+    },
+    {
+      "nom": "La Poste",
+      "domaines": ["laposte.net"],
+      "serveurs": { "imap": "imap.laposte.net", "port_imap": 993, "smtp": "smtp.laposte.net", "port_smtp": 587 },
+      "source": {
+        "fichier": "atelier/reference/sources/messageries/laposte-parametrer-logiciel-de-messagerie-20261214.txt",
+        "emetteur": "messagerie",
+        "article": "IMAPS, étapes 5 et 6",
+        "citation": "Configurez les paramètres du serveur de messagerie entrant (IMAP) comme suit : - Serveur : imap.laposte.net - Port : 993 […] Configurez les paramètres du serveur de messagerie sortant (SMTP) comme suit : - Serveur : smtp.laposte.net - Port : 587"
+      }
+    },
+    {
+      "nom": "iCloud",
+      "domaines": ["icloud.com"],
+      "serveurs": { "imap": "imap.mail.me.com", "port_imap": 993, "smtp": "smtp.mail.me.com", "port_smtp": 587 },
+      "source": {
+        "fichier": "atelier/reference/sources/messageries/apple-icloud-reglages-serveur-mail-20261214.txt",
+        "emetteur": "messagerie",
+        "article": "Réglages du serveur Mail iCloud",
+        "citation": "Informations IMAP pour le serveur Mail iCloud entrant - Nom du serveur : imap.mail.me.com […] - Port : 993 - Nom d'utilisateur […] Informations SMTP pour le serveur Mail iCloud sortant - Nom du serveur : smtp.mail.me.com […] - Port : 587 - Authentification SMTP obligatoire : oui - Nom d'utilisateur : votre adresse e-mail Mail iCloud complète (par exemple, johnappleseed@icloud.com, et non johnappleseed)."
+      },
+      "mot_de_passe": {
+        "dit": "iCloud demande un mot de passe pour application, à générer pour ce logiciel.",
+        "source": {
+          "fichier": "atelier/reference/sources/messageries/apple-icloud-reglages-serveur-mail-20261214.txt",
+          "emetteur": "messagerie",
+          "article": "Informations IMAP pour le serveur Mail iCloud entrant",
+          "citation": "Mot de passe : générez un mot de passe pour application."
+        }
+      }
+    },
+    {
+      "nom": "Yahoo Mail",
+      "domaines": ["yahoo.fr", "yahoo.com"],
+      "serveurs": { "imap": "imap.mail.yahoo.com", "port_imap": 993, "smtp": "smtp.mail.yahoo.com", "port_smtp": 465 },
+      "source": {
+        "fichier": "atelier/reference/sources/messageries/yahoo-imap-reglages-20261214.txt",
+        "emetteur": "messagerie",
+        "article": "Paramètres du serveur IMAP pour Yahoo Mail",
+        "citation": "Serveur de mail entrant (IMAP) - Serveur : imap.mail.yahoo.com - Port : 993 - SSL requis : Oui Serveur de mail sortant (SMTP) - Serveur : smtp.mail.yahoo.com - Port : 465 ou 587"
+      },
+      "mot_de_passe": {
+        "dit": "Yahoo Mail demande un mot de passe d'application, à générer pour ce logiciel.",
+        "source": {
+          "fichier": "atelier/reference/sources/messageries/yahoo-imap-reglages-20261214.txt",
+          "emetteur": "messagerie",
+          "article": "Votre nom d'utilisateur",
+          "citation": "Adresse mail : votre adresse mail complète (nom@domaine.com) - Mot de passe - Générer un mot de passe d'application"
+        }
+      }
+    }
+  ]
+}

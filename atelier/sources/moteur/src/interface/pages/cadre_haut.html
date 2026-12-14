@@ -1,0 +1,70 @@
+
+<!-- LA CHARTE DU LOGICIEL (`interface.css`), celle de la page d'une compagnie : ses valeurs et ses pieces (la boite, le
+     rang, l'encart, la pastille, le bouton, la case). Ce qui suit n'est que ce que l'accueil et les pages du mot de passe
+     ont en propre. -->
+<link rel="stylesheet" href="/interface.css?v={{EMPREINTE}}">
+<style>
+  html, body { overflow:auto; }   /* taille fixe : une barre de defilement seulement si le texte ne tient pas */
+  body { height:100vh; display:flex; align-items:stretch; justify-content:flex-start; }
+  main { padding:0; margin:0; }
+  main.au-centre { display:flex; align-items:center; justify-content:center; }
+  /* La carte du mot de passe, au centre de la fenetre. */
+  main.au-centre > .carte { width:100%; max-width:460px; border:0; padding:30px 36px 24px; }
+  main.au-centre > .carte button.primaire { display:block; width:100%; margin-top:12px; }
+  main.au-centre > .carte input + input { margin-top:var(--pas); }
+  .filet { height:3px; background:var(--compagnie); width:48px; margin-bottom:14px; }
+  h1 { margin:0 0 6px; color:var(--logo); }
+  h1 svg { display:block; height:48px; width:auto; margin-left:-4px; }
+  .sous { color:var(--discret); font-size:var(--t-detail); margin-bottom:18px; }
+  .version { color:var(--discret); font-size:var(--t-detail); margin:0 0 2px; }
+  p { margin:0 0 12px; }
+  .erreur { color:var(--texte); min-height:1.5em; margin-top:8px; }
+  .erreur:not(:empty) { background:var(--erreur-champ); padding:calc(var(--pas) / 2) var(--pas); border-radius:var(--rayon); }
+  .discret { font-size:var(--t-detail); }
+  .bande { position:fixed; top:0; left:0; right:0; height:36px; }
+  .retour { position:absolute; top:4px; left:6px; height:28px; padding:0 10px; border:0;
+            background:transparent; color:var(--discret); font-size:var(--t-detail); }
+  .retour:hover { background:var(--action); color:var(--blanc); }
+  /* La fenetre a sa vraie barre de titre (Tauri) : la croix de l'ancienne fenetre sans bordure ferait double. */
+  .croix { display:none !important; }
+  /* « Un probleme, une idee ? » en haut a droite, au-dessus de ce qui se lit. */
+  .cadre-signaler { position:fixed; top:44px; right:24px; z-index:3; }
+</style>
+<link rel="stylesheet" href="/mise-a-jour.css?v={{EMPREINTE}}">
+<link rel="stylesheet" href="/filet.css?v={{EMPREINTE}}">
+<!-- UN PROBLEME, UNE IDEE ? : la boite du poste, la meme que dans une compagnie (`js/filet.js`, `filet.css`). -->
+<button type="button" class="signaler cadre-signaler" id="signaler" data-place="Un problème, une idée ?" title="Écrire à l'éditeur">Un problème, une idée ?</button>
+<!-- LA BOITE D'UN GESTE (`js/boites.js`), celle de la page d'une compagnie : un geste d'un ecran rendu l'ouvre. -->
+<div class="voile cachee" id="voile">
+  <button type="button" class="signaler sur-voile" id="signaler-voile" title="Écrire à l'éditeur">Un problème, une idée ?</button>
+  <div class="boite" id="boite"></div>
+</div>
+<script>
+  // Ce que `js/avance.js` et `js/boites.js` lisent dans la page d'une compagnie (`js/tuyau.js`) : le catalogue, la
+  // route, et l'etat de la compagnie (a l'accueil, aucune : `null`) ; l'echappement, les pastilles et les encarts
+  // viennent de `js/montrer.js`, commun aux deux pages.
+  let CATALOGUE = {};
+  let PORTES = null;
+  let ETAT = null;
+  // `appel` rend toujours `{ok, resultat}` ou `{ok: false, refus}` (la cale de la fenêtre).
+  // Les gestes que la réponse porte arrivent avec la fiche de leur route (`lireLesFiches`, js/avance.js).
+  const api = (nom, charge) => appel(nom, charge).then(async (r) => {
+    if (!r.ok) throw new Error(r.refus.phrase);
+    if (nom !== PORTES?.routes) await lireLesFiches(routesDesGestes(r.resultat, []));
+    return r.resultat;
+  });
+</script>
+<script src="/js/montrer.js?v={{EMPREINTE}}"></script>
+<script src="/js/boites.js?v={{EMPREINTE}}"></script>
+<script src="/js/dates.js?v={{EMPREINTE}}"></script>
+<script src="/js/calendrier.js?v={{EMPREINTE}}"></script>
+<script src="/js/avance.js?v={{EMPREINTE}}"></script>
+<script>
+  // LE PLAN DES ROUTES, la seule route que la page nomme : le catalogue, et les portes de la page (`portes` : les routes
+  // qu'elle appelle d'elle-même). Toute autre lui vient d'une réponse.
+  const PLAN_LU = appel("plan-des-routes", {}).then((r) => {
+    if (!r.ok) throw new Error(r.refus.phrase);
+    CATALOGUE = Object.fromEntries(r.resultat.routes.map((f) => [f.nom, f]));
+    PORTES = r.resultat.portes;
+  });
+</script>

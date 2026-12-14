@@ -207,6 +207,27 @@ impl EnregistrerLaCase {
     pub(crate) fn de(f: &FicheNommee) -> EnregistrerLaCase {
         EnregistrerLaCase { route: crate::catalogue::Route::EnregistrerFiche, charge: ChargeDUneFiche::de(f) }
     }
+
+    /// Ce qui enregistre une fiche neuve de la sorte `nom` (sa cle se fabrique a l'enregistrement).
+    pub(crate) fn de_la_neuve(nom: NomDeFiche) -> EnregistrerLaCase {
+        EnregistrerLaCase { route: crate::catalogue::Route::EnregistrerFiche, charge: ChargeDUneFiche { nom, cle: None } }
+    }
+}
+
+/// UNE CASE D'UNE FICHE MONTREE HORS DE SA FICHE (sur une carte, sur une ligne de « Pour démarrer », dans la boite
+/// d'un geste qui fait corriger une fiche) : la case, dessinee comme dans sa fiche (`fiches::case_a_remplir`), et ce
+/// qui l'enregistre dans sa fiche (`EnregistrerLaCase`). Ce qui la montre n'ecrit qu'elle dans sa fiche.
+#[derive(Debug, Clone, serde::Serialize)]
+pub(crate) struct CaseDUneFiche {
+    case: CaseDeLaFiche,
+    enregistrer: EnregistrerLaCase,
+}
+
+impl CaseDUneFiche {
+    /// La case `case` de la fiche `f`.
+    pub(crate) fn de(f: &FicheNommee, case: CaseDeLaFiche) -> CaseDUneFiche {
+        CaseDUneFiche { case, enregistrer: EnregistrerLaCase::de(f) }
+    }
 }
 
 /// UNE VALEUR A SAISIR DE NOUVEAU, telle que la demande la rend : sa phrase, sa fiche et le libelle de sa case en mots, ce

@@ -40,7 +40,7 @@ function ouvrirLeCalendrier(ancre, o) {
   const vueDe = () => `${annee}-${deux(mois + 1)}`;
   const lecture = () => !!(o.lecture && o.lecture(vueDe()));
   const fleche = (sens, titre, faire) =>
-    `<button type="button" class="c-fleche" data-pas="${sens}" data-quoi="${faire}" aria-label="${titre}">${sens < 0 ? "‹" : "›"}</button>`;
+    `<button type="button" class="c-fleche" data-pas="${sens}" data-quoi="${faire}" aria-label="${echapper(titre)}">${sens < 0 ? "‹" : "›"}</button>`;
   const dessiner = () => {
     let grille;
     if (montre === "mois") {
@@ -67,10 +67,10 @@ function ouvrirLeCalendrier(ancre, o) {
     }
     cal.innerHTML = `
       <div class="c-tete">
-        <span class="c-groupe">${fleche(-1, "Mois d'avant", "mois")}
-          <button type="button" class="c-nom" data-montrer="mois">${echapper(MOIS_FR[mois])}</button>${fleche(1, "Mois d'après", "mois")}</span>
-        <span class="c-groupe">${fleche(-1, "Année d'avant", "annee")}
-          <button type="button" class="c-nom" data-montrer="annees">${annee}</button>${fleche(1, "Année d'après", "annee")}</span>
+        <span class="c-groupe">${fleche(-1, motDe("mois_avant"), "mois")}
+          <button type="button" class="c-nom" data-montrer="mois">${echapper(MOIS_FR[mois])}</button>${fleche(1, motDe("mois_apres"), "mois")}</span>
+        <span class="c-groupe">${fleche(-1, motDe("annee_avant"), "annee")}
+          <button type="button" class="c-nom" data-montrer="annees">${annee}</button>${fleche(1, motDe("annee_apres"), "annee")}</span>
       </div>${grille}`;
     cal.querySelectorAll(".c-fleche").forEach((b) => {
       b.onclick = () => {
@@ -180,7 +180,7 @@ function moisAutour(c, o) {
       return { classe: joues.length ? "joue" : plages.length ? "plage" : "", titre: dits.join(" / ") };
     },
     dessous: (m) => {
-      if (m > sien) return `<p class="discret">${echapper(ETAT.aides.plusieurs_mois)}</p>`;
+      if (m > sien) return `<p class="discret">${echapper(TROUSSE.aides.plusieurs_mois)}</p>`;
       if (m === sien) return "";
       lire(m);
       const r = lus.get(m);

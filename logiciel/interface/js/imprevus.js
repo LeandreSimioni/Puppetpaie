@@ -39,25 +39,29 @@
    et la page ne montre un bouton ou un champ que parce qu'il le dit. */
 
 let IMPREVUS = null;        // la dernière lecture `imprevus` du mois affiché
-let FINS = null;            // la dernière lecture `fins-de-contrat` du mois affiché
 let NOMENCLATURES_IMPREVUS = null;   // la porte (`porte`) : celle de la dernière lecture
 
 /* ------------------------------------------------------ lire, et peindre */
 
-/** Les imprévus et les fins du mois, lus ensemble : la colonne et les cartes en dépendent. */
+/** Les imprévus du mois (les cartes en dépendent) et ce qui est dû (la colonne, `fins-de-contrat`), lus ensemble. */
 async function dessinerImprevus(mois) {
   if (!mois) return;
-  let imprevus, fins;
+  let imprevus, dus;
   // Une lecture refusée se dit ; ce qu'elle aurait montré ne se montre pas.
-  try { imprevus = await api("imprevus", { mois }); }
+  try { imprevus = await lirePiece(mois, "imprevus"); }
   catch (e) { imprevus = null; dire(e, "erreur"); }
-  try { fins = await api("fins-de-contrat", { mois }); }
-  catch (e) { fins = null; dire(e, "erreur"); }
+  try { dus = await lirePiece(mois, "dus"); }
+  catch (e) { dus = null; dire(e, "erreur"); }
   if (MOIS_AFFICHE && MOIS_AFFICHE !== mois) return;      // on a changé de mois entre-temps
   IMPREVUS = imprevus;
-  FINS = fins;
   if (imprevus) NOMENCLATURES_IMPREVUS = imprevus;
-  peindreDus();
+  // CE QUI EST DÛ, la colonne du mois : l'écran que la route rend, posé par le dessinateur ; un geste fait, tout se relit
+  // (un imprévu change la paie).
+  const cible = document.getElementById("dus");
+  if (cible) {
+    if (dus) poserLEcranRendu(cible, dus, () => rafraichirImprevus());
+    else cible.innerHTML = "";
+  }
   peindreImprevusDesCartes();
 }
 
@@ -70,115 +74,13 @@ async function rafraichirImprevus() {
 /** La porte (`porte`) : celle de la dernière lecture, sinon une lecture. */
 async function nomenclaturesImprevus() {
   if (NOMENCLATURES_IMPREVUS) return NOMENCLATURES_IMPREVUS;
-  NOMENCLATURES_IMPREVUS = await api("imprevus", MOIS_AFFICHE ? { mois: MOIS_AFFICHE } : {});
+  NOMENCLATURES_IMPREVUS = await lirePiece(MOIS_AFFICHE, "imprevus");
   return NOMENCLATURES_IMPREVUS;
 }
 
-/* ------------------------------------------- la colonne : ce qui est dû
-   Une ligne par obligation due. Un arrêt en fait naître une ou plusieurs
-   (le signalement, la déclaration d'accident, le signalement de reprise) ;
-   une fin de contrat qui se signale, une. Ce qui est fait, ou pas encore dû,
-   ne paraît pas : un bloc qui dirait « rien à faire » tous les mois finirait
-   par ne plus se lire. Les deux routes disent ce qui est dû (`dus`), chacune
-   dans son rang (`rang`, un texte qui se range : une carte à corriger, puis le
-   plus pressé) ; la page les met ensemble dans ce rang. Chaque chose due porte
-   ses gestes (signaler, la dire faite, le jour où on l'a su, les papiers de
-   fin) : la route les rend, le dessinateur les dessine. */
-function peindreDus() {
-  const cible = document.getElementById("dus");
-  if (!cible) return;
-  const dus = [...(IMPREVUS ? IMPREVUS.dus : []), ...(FINS ? FINS.dus : [])];
-  if (!dus.length) { cible.innerHTML = ""; return; }
-  dus.sort((x, y) => x.rang.localeCompare(y.rang));
-  const titre = (IMPREVUS && IMPREVUS.dus_titre) || FINS.dus_titre;
-  // Trois formes : une obligation d'un arrêt (`obligation`), une fin lue, une carte à corriger (`lecture`).
-  cible.innerHTML = `<h2>${echapper(titre)}</h2>
-    ${dus.map((x, k) => (x.lecture === "a_corriger" ? rangACorriger(x, k) : x.lecture ? rangFin(x, k) : rangObligation(x, k))).join("")}`;
-  dus.forEach((x, k) => {
-    const r = cible.querySelector(`[data-du="${k}"]`);
-    if (x.lecture === "a_corriger") return;
-    brancherLesGestes(r.querySelector(".du-gestes"), x.gestes, { titre: x.qui }, async (rendu) => {
-      await rafraichirImprevus();
-      // Des papiers écrits se remettent en main propre : leur dossier s'ouvre (`dossier`, que la route rend).
-      if (rendu && rendu.dossier) await ouvrirEtDire(rendu.dossier, rendu.phrase);
-    });
-    if (x.lecture) brancherFin(r, x);
-  });
-}
-
-/** L'état d'une obligation : la pastille et son mot. */
-function pastilleDu(o) {
-  return pastilleDeLEtat(o && o.pastille);
-}
-
-/** Le « pourquoi » d'une obligation, replié : la phrase du moteur, le délai et son point de départ, les textes. */
-function pourquoiDu(o) {
-  if (!o) return "";
-  const presume = o.presume;
-  return `<details class="pourquoi"><summary>pourquoi</summary>
-      <p>${echapper(o.phrase)}</p>
-      ${o.delai_dit ? `<p>${echapper(o.delai_dit)}</p>` : ""}
-      ${presume ? `<p class="discret"><b>Point de départ présumé</b> ${echapper(presume)}</p>` : ""}
-      ${o.destinataire ? `<p class="discret">${echapper(o.destinataire)}</p>` : ""}
-      ${o.textes.length ? `<ul class="discret">${o.textes.map((t) =>
-        `<li>${echapper(t.reference)}${t.dit ? ` — ${echapper(t.dit)}` : ""}</li>`).join("")}</ul>` : ""}
-    </details>`;
-}
-
-/** Une obligation due d'un arrêt : pour qui, et ses gestes. */
-function rangObligation(d, k) {
-  const o = d.obligation;
-  return rangDu(k, pastilleDu(o), o.libelle, d.qui, o.butoir_dit, boutonsDesGestes(d.gestes), "", pourquoiDu(o));
-}
-
-/** Une ligne de ce qui est dû : la pastille, ce qu'il faut faire et pour qui, la date butoir et les gestes ; dessous,
- *  ce qui manque, et le « pourquoi » replié. Pour qui et la date butoir, quand le moteur les dit. */
-function rangDu(k, pastille, quoi, qui, butoir, gestes, manque, pourquoi) {
-  return `<div class="du" data-du="${k}">
-      ${pastille}
-      <div class="du-corps">
-        <div class="du-quoi"><b>${echapper(quoi)}</b> <span class="discret">${qui ? echapper(qui) : ""}</span></div>
-        <div class="du-bas"><span class="du-butoir">${butoir ? echapper(butoir) : ""}</span><span class="du-gestes">${gestes}</span></div>
-        ${manque}${pourquoi}
-      </div>
-    </div>`;
-}
-
-/* LA FIN D'UN CONTRAT QUI SE SIGNALE (nature 07), sous la même
-   forme. C'est le moteur qui tranche si elle se signale
-   (`Nature::signalement_fctu`, route `fins-de-contrat`), et qui ne rend le
-   geste qui la signale que lorsque rien ne lui manque. Ce qui manque se tape
-   dans la carte, dans sa fin : le moteur dit chaque manque par le nom de sa
-   case et ce qu'on y met (`a_saisir`, `avant_signaler`), et « La dire »
-   (`la_dire`) mène à la case. Une fin d'un mois passé dont le signalement
-   est en retard paraît aussi (`mois`) : une échéance manquée ne se tait pas. */
-function rangFin(f, k) {
-  return rangDu(k, pastilleDeLEtat(f.pastille), f.obligation.libelle,
-    f.qui_dit, f.obligation.butoir_dit, boutonsDesGestes(f.gestes),
-    f.avant_signaler ? `<div class="du-manque"><p>${echapper(f.avant_signaler)}</p>
-      ${f.a_saisir.map((m, i) => `<p><b>${echapper(m.case)}</b> : ${echapper(m.dire)}
-        <button class="${classeDuGeste(f.la_dire)}" data-case="${i}">${echapper(f.la_dire.libelle)}</button></p>`).join("")}</div>` : "",
-    pourquoiDu(f.obligation));
-}
-
-/** Une fin sur une carte qui ne se lit plus : ce qu'il faut corriger, et où (`qui_dit`) ; aucun geste ne s'y propose. */
-function rangACorriger(f, k) {
-  const m = f.a_corriger;
-  return rangDu(k, pastilleDeLEtat(f.pastille), f.qui_dit, "", "", "",
-    `<div class="du-manque"><p><b>${echapper(m.case)}</b> : ${echapper(m.dire)}</p>
-      <p class="discret">${echapper(m.pourquoi)}</p></div>`, "");
-}
-
-/** « La dire » : la case du manque, dans la carte (le confort de la main). */
-function brancherFin(r, f) {
-  r.querySelectorAll("[data-case]").forEach((b) => {
-    b.onclick = () => allerALaCase(f, f.a_saisir[Number(b.dataset.case)].champ);
-  });
-}
-
 /* LA CASE D'UN MANQUE, dans la carte de l'engagement : le mois de la fin,
-   la carte du salarié, rouverte à la modification si elle est validée (le
-   chemin de toujours, « Modifier l'engagement… »), sa fin ouverte, la case
+   la carte que la route nomme, rouverte à la modification si elle est validée
+   (le chemin de toujours, « Modifier l'engagement… »), sa fin ouverte, la case
    que le manque nomme (`champ`, la clé de sa case) sous le curseur. */
 
 /** Attend que `test()` rende quelque chose (au plus `ms`) ; rend ce qu'il rend, ou null. */
@@ -191,32 +93,23 @@ async function attendre(test, ms) {
   return null;
 }
 
-/** La carte (`salarie` : son salarié, absent quand aucun n'est choisi) est-elle à ce salarié ? */
-const memeSalarie = (salarie, autre) => !!salarie && salarie.toUpperCase() === String(autre).toUpperCase();
-
-async function allerALaCase(f, champ) {
-  if (f.mois && f.mois !== MOIS_AFFICHE) allerAuMois(f.mois);
+async function allerALaCase(v) {
+  if (v.mois !== MOIS_AFFICHE) allerAuMois(v.mois);
+  // La carte que la route nomme (`engagement`, son identité dans l'écran du mois).
+  const id = JSON.stringify(v.engagement);
   const carte = () => {
-    if (f.mois && (MOIS_AFFICHE !== f.mois || document.getElementById("engagements").classList.contains("en-lecture"))) return null;
-    const siennes = [...document.querySelectorAll("#engagements .engagement")]
-      .filter((d) => memeSalarie(salarieDuBloc(d), f.salarie));
-    return siennes.find((d) => carteDe(d).numero === f.numero || carteDe(d).debut === f.contrat.du) || siennes[0] || null;
+    if (MOIS_AFFICHE !== v.mois || document.getElementById("engagements").classList.contains("en-lecture")) return null;
+    return [...document.querySelectorAll("#engagements .engagement")].find((d) => d.dataset.engagement === id) || null;
   };
   const div = await attendre(carte, 15000);
   if (!div) return;
-  // La carte ne montre pas cette case (sa nature ne l'a pas) : la phrase du manque reste à l'écran, qui dit quoi faire.
-  const m = f.a_saisir.find((x) => x.champ === champ);
-  if (!(await ouvrirLaFin(div, champ)) && m) dire(`${m.case} : ${m.dire}`, "erreur");
+  // La carte ne montre pas cette case (sa nature ne l'a pas) : ce que la route en dit reste à l'écran, qui dit quoi faire.
+  if (!(await ouvrirLaFin(div, v.champ))) dire(v.dit, "erreur");
 }
 
 /* --------------------------------------------------------- LA PORTE
    « Imprévu… » au pied de la carte ouverte d'un engagement validé, quand ses
    gestes la rendent (`gestes.imprevu`, `peindreLesEtats`). */
-
-/** Ce que la carte sait de son contrat : le salarié, son numéro (celui que l'aperçu rend, ou qu'elle écrit), le début. */
-function carteDe(div) {
-  return { div, salarie: salarieDuBloc(div), numero: numeroDuBloc(div), debut: debutDuBloc(div) };
-}
 
 /** La rupture se propose quand le moteur dit qu'elle a un sens pour cet engagement (`contrat.rupture` de l'aperçu) ;
  *  elle se saisit dans la carte, que `ouvrirLaFin` rouvre quand elle est fermée. */
@@ -286,18 +179,16 @@ function poserLeMenu(ancre, html) {
 /* -------------------------------------------- sous la carte : ses imprévus
    Une ligne par imprévu qui touche CE contrat ce mois-ci : ce que c'est, sa
    période, ses gestes. Et les jours que la saisie paie pendant l'imprévu —
-   le moteur les nomme (`cachets`), la page propose de les retirer un par
-   un, et c'est la ligne de paie de la carte qui change, comme si on avait
-   décoché le jour au calendrier. Rien ne se retire seul. */
+   le moteur les nomme (`cachets`), chacun avec le geste qui le retire de sa
+   ligne (`retirer`), comme si on avait décoché le jour au calendrier. Rien
+   ne se retire seul. */
 function peindreImprevusDesCartes() {
   const cartes = [...document.querySelectorAll("#engagements .engagement")];
   const parCarte = new Map(cartes.map((d) => [d, []]));
-  if (IMPREVUS) IMPREVUS.imprevus.forEach((i) => {
-    const siennes = cartes.filter((d) => memeSalarie(salarieDuBloc(d), i.salarie));
-    const c = siennes.find((d) => {
-      const x = carteDe(d);
-      return (i.contrat && x.numero === i.contrat) || (i.contrat_debut && x.debut === i.contrat_debut);
-    }) || siennes[0];
+  // La carte de chaque imprévu, telle que la route la nomme (`cartes`, son identité dans l'écran du mois).
+  if (IMPREVUS) IMPREVUS.imprevus.forEach((i, k) => {
+    const id = IMPREVUS.cartes && IMPREVUS.cartes[k] ? JSON.stringify(IMPREVUS.cartes[k]) : null;
+    const c = id && cartes.find((d) => d.dataset.engagement === id);
     if (c) parCarte.get(c).push(i);
   });
   cartes.forEach((d) => peindreImprevusDeLaCarte(d, parCarte.get(d)));
@@ -307,33 +198,48 @@ function peindreImprevusDeLaCarte(div, liste) {
   const cible = div.querySelector(".e-imprevus");
   if (!cible) return;
   if (!liste.length) { cible.innerHTML = ""; return; }
-  const validee = div.classList.contains("validee");
   cible.innerHTML = liste.map((i, k) => {
     // Les jours payés de ce mois : la route ne rend qu'eux (`imprevus`, un mois).
-    const jours = i.cachets;
+    const jours = joursPayes(i);
     return `<div class="imprevu" data-imprevu="${k}">
         <span class="imprevu-quoi"><b>${echapper(i.quoi)}</b>
           <span class="discret">${echapper(i.periode)}</span></span>
         <span class="imprevu-gestes">${gestesImprevu(i)}</span>
         ${jours.length ? `<div class="imprevu-jours">${echapper(i.paye_pendant)}
-          ${jours.map((c) => c.jours.map((j) => `${echapper(j.phrase)}
-            ${validee ? "" : `<button class="lien" data-retirer="${echapper(j.iso)}" data-rubrique="${echapper(c.rubrique)}">retirer ce jour</button>`}`).join(" · ")).join(" · ")}
-          ${validee ? `<span class="discret">— ${aideDe("imprevu_valide")}</span>` : ""}
+          ${jours.map((j, n) => `${echapper(j.phrase)}
+            ${j.retirer ? `<button class="lien" data-retirer="${n}">${echapper(j.retirer.libelle)}</button>` : ""}`).join(" · ")}
+          ${valideDit(i).map((t) => `<span class="discret">— ${echapper(t)}</span>`).join("")}
         </div>` : ""}
       </div>`;
   }).join("");
   liste.forEach((i, k) => {
     const r = cible.querySelector(`[data-imprevu="${k}"]`);
     brancherGestesImprevu(r, i, rafraichirImprevus);
-    // Le jour quitte la ligne de la carte qui le porte (`retirerDesJours`, js/carte.js), qui s'écrit.
+    const jours = joursPayes(i);
     r.querySelectorAll("[data-retirer]").forEach((b) => {
-      b.onclick = async () => {
-        if (!await retirerDesJours(div, [{ rubrique: b.dataset.rubrique, iso: b.dataset.retirer }])) {
-          dire(ETAT.aides.jour_hors_ligne, "erreur");
-        }
-      };
+      b.onclick = async () => { await retirerLeJour(jours[+b.dataset.retirer]); await dessinerImprevus(MOIS_AFFICHE); };
     });
   });
+}
+
+/** Les jours payés pendant l'imprévu `i`, ligne après ligne, tels que la route les rend (`cachets`). */
+function joursPayes(i) {
+  return i.cachets.flatMap((c) => c.jours);
+}
+
+/** Ce que les cartes validées de ces jours demandent pour les retirer (`valide_dit`), une fois chaque phrase. */
+function valideDit(i) {
+  return [...new Set(i.cachets.map((c) => c.valide_dit).filter(Boolean))];
+}
+
+/** RETIRER UN JOUR : le geste que la route rend (`retirer` : `enregistrer-saisie` sur sa carte) ; la carte écrite se
+ *  repeint. Un refus se dit. */
+async function retirerLeJour(j) {
+  let r;
+  try { r = await aSonTour(() => api(j.retirer.route, j.retirer.charge)); }
+  catch (e) { dire(e, "erreur"); return; }
+  noteSaisie(r.enregistre_dit);
+  await apresUneEcritureDuMois({ charge: j.retirer.charge, reponse: { resultat: r } });
 }
 
 /** Les gestes d'un imprévu, les mêmes sur la carte et dans le dossier du salarié : ceux que le moteur rend (`gestes`),
@@ -351,140 +257,36 @@ function brancherGestesImprevu(r, i, apres) {
     });
 }
 
-/** D'où vient la boîte : la carte (`{div}`) ou le dossier (`{salarie}`). */
+/** D'où vient la boîte : la carte (`{div, charge}` : la charge que sa porte rend) ou le dossier (`{salarie}`). */
 async function provenance(ou) {
   if (ou.div) {
     // Ce qui est tapé dans la carte part d'abord : les contrats se lisent sur la saisie enregistrée.
     clearTimeout(MINUTEUR_SAISIE);
     await enregistrerSaisie(true);
-    const carte = carteDe(ou.div);
-    return { salarie: carte.salarie, carte, apres: ou.apres || rafraichirImprevus };
+    return { charge: ou.charge, apres: ou.apres || rafraichirImprevus };
   }
-  return { salarie: ou.salarie, carte: null, apres: ou.apres || rafraichirImprevus };
+  return { charge: { salarie: ou.salarie }, apres: ou.apres || rafraichirImprevus };
 }
 
 /* ------------------------------------------------ la boîte d'un imprévu
    Un arrêt de travail, une absence : la lecture qui rend sa boîte (le code du choix de la porte, `arret-obligations` ou
-   `suspension-saisie`) dit, pour ce qui est déjà saisi, son titre, ses cases ouvertes (leur forme, leur libellé, leurs
-   choix, ce que le moteur propose), ce qu'elle dit dessous et le geste qui l'enregistre. La page la pose par le
-   dessinateur commun (`poserLaFiche`, `js/avance.js`) et, à chaque case changée, la redemande avec ce qui est saisi,
-   puis la redessine : ce qui est tapé reste dans sa case, et le curseur aussi. Elle ne décide rien : une case n'est là
-   que parce que la route la rend (la date de l'accident, la connaissance de l'accident, le contrat à choisir). Quitter
-   la boîte avec une saisie non enregistrée se demande (`retenirLEcran`) ; « Annuler » la ferme sans rien garder.
-   Après l'enregistrement, ce que l'imprévu écrit appelle encore (`etapeSuite`). */
-
-/** Ce que disent les cases de `bloc`, chacune sous sa clé ; une case vide ne dit rien. */
-function saisiDans(bloc) {
-  return Object.fromEntries(Object.entries(lireLesCases(bloc)).filter(([, v]) => v != null));
-}
-
+   `suspension-saisie`) la rend entière, et le dessinateur commun la pose (`ouvrirLEcranEnBoite`) ; elle se relit à
+   chaque case changée, comme sa route le dit. Elle se lit pour le salarié de la carte, et pour son contrat. Enregistré,
+   ce que l'imprévu appelle encore (`appelle_encore` : ses indemnités, les jours payés pendant lui à cocher) est un geste
+   que la route rend : sa boîte s'ouvre à la place. */
 async function boiteDUnImprevu(lecture, ou) {
   const p = await provenance(ou);
-  // La boîte se lit pour ce salarié, et depuis cette carte : c'est son contrat que l'imprévu suspend.
-  const base = { salarie: p.salarie };
-  if (p.carte && p.carte.numero) base.carte_numero = p.carte.numero;
-  if (p.carte && p.carte.debut) base.carte_debut = p.carte.debut;
-  let r;
-  try { r = await api(lecture, base); } catch (e) { dire(e, "erreur"); return; }
-  ouvrirBoite(`
-    <h3 data-titre></h3>
-    <div data-cases></div>
-    <div data-dit></div>
-    <div class="actions">
-      <button class="secondaire" data-annuler>Annuler</button>
-      <button class="primaire" data-enregistrer></button>
-    </div>`, () => oublierLEcran(bloc));
-  const boite = document.getElementById("boite");
-  const bloc = boite.querySelector("[data-cases]");
-  let vue = r;
-  // Chaque réponse se pose entière : ses cases se redessinent (ce que le moteur propose peut avoir changé), ce qui est
-  // tapé reste.
-  const poser = (x) => {
-    vue = x;
-    boite.querySelector("[data-titre]").textContent = x.titre;
-    delete bloc.dataset.posee;
-    poserLaFiche(bloc, { cases: x.cases, historique: [], avance_ouvert: false });
-    boite.querySelector("[data-dit]").innerHTML = x.dit.map((l) => `<p class="note">${echapper(l)}</p>`).join("");
-    // Sans geste (`enregistrer` absent : il ne pourrait que refuser, `dit` dit pourquoi), la boîte n'a qu'« Annuler ».
-    const b = boite.querySelector("[data-enregistrer]");
-    b.hidden = !x.enregistrer;
-    if (x.enregistrer) b.textContent = x.enregistrer.libelle;
-  };
-  poser(r);
-  let tour = 0;
-  bloc.addEventListener("change", async () => {
-    const n = ++tour;
-    let x;
-    try { x = await api(lecture, { ...base, ...saisiDans(bloc) }); } catch (e) { dire(e, "erreur"); return; }
-    if (n === tour && bloc.isConnected) poser(x);
+  await ouvrirLEcranEnBoite({ route: lecture, charge: p.charge }, {
+    quandEnregistre: async (x) => {
+      const i = x.arret || x.suspension;
+      fermerBoite();
+      dire(x.phrase);
+      await p.apres();
+      if (!x.appelle_encore) return true;
+      await faireLeGeste(x.appelle_encore, { titre: i.qui }, () => p.apres());
+      return ENREGISTRE_PUIS_SUITE;
+    },
   });
-  const enregistrer = async () => {
-    const g = vue.enregistrer;
-    // Rien ne s'enregistre ici : la boîte dit pourquoi, on y reste.
-    if (!g) { dire(vue.dit.join(" "), "erreur"); return false; }
-    let x;
-    try { x = await api(g.route, { ...g.charge, ...saisiDans(bloc) }); }
-    catch (e) { dire(e, "erreur"); return false; }
-    oublierLEcran(bloc);
-    return (await etapeSuite(x, x.arret || x.suspension, p)) ? ENREGISTRE_PUIS_SUITE : true;
-  };
-  retenirLEcran(bloc, { enregistrer });
-  boite.querySelector("[data-enregistrer]").onclick = enregistrer;
-  boite.querySelector("[data-annuler]").onclick = fermerBoite;
-  CLIC_DEHORS = async () => { if (await quitterLEcran(boite)) fermerBoite(); };
-}
-
-/* ------------------------------------- ce que l'imprévu écrit appelle encore
-   Le moteur le dit sur l'imprévu qu'il vient d'écrire : ce qu'un arrêt
-   appelle encore (`a_dire` : le geste de ses indemnités journalières, quand
-   il ouvre le maintien de salaire), et les jours que la saisie paie pendant
-   l'imprévu (`cachets`) ; la réponse dit s'il appelle encore quelque chose
-   (`appelle_encore`), et les mots de cette page (`jours_dit`, `plus_tard`,
-   `enregistrer`). Rien : la boîte se ferme. Sinon, une seconde page, où
-   rien n'est obligatoire — les indemnités se connaissent au relevé de la
-   caisse, et se reprennent sous la carte. */
-
-/* Rend vrai quand la seconde page est ouverte. */
-async function etapeSuite(r, i, p) {
-  const jours = i.cachets;
-  const g = i.a_dire;
-  if (!r.appelle_encore) {
-    fermerBoite();
-    dire(r.phrase);
-    await p.apres();
-    return false;
-  }
-  const div = p.carte ? p.carte.div : null;
-  const ici = (c) => div && c.mois === MOIS_AFFICHE && !div.classList.contains("validee");
-  ouvrirBoite(`
-    <p>${echapper(r.phrase)}</p>
-    <h3>${echapper(r.appelle_encore)}</h3>
-    ${g ? `<div id="su-geste">${casesDuGeste(g)}</div>` : ""}
-    ${jours.length ? `<div class="champ-boite">${echapper(r.jours_dit)}
-      <div class="liste-jours">${jours.map((c, k) => c.jours.map((j) => ici(c)
-        ? `<label class="coche"><input type="checkbox" data-jour="${k}" value="${echapper(j.iso)}">
-             ${echapper(j.phrase)}</label>`
-        : `<div class="discret">${echapper(j.phrase_du_mois)}</div>`).join("")).join("")}
-      </div>
-      ${jours.some((c) => !ici(c) && c.mois === MOIS_AFFICHE) ? `<p class="discret">${aideDe("imprevu_valide")}</p>` : ""}</div>` : ""}
-    <div class="actions">
-      <button class="secondaire" id="su-plus-tard">${echapper(r.plus_tard)}</button>
-      <button class="primaire" id="su-ok">${echapper(r.enregistrer)}</button>
-    </div>`);
-  const finir = async () => { fermerBoite(); await p.apres(); };
-  document.getElementById("su-plus-tard").onclick = finir;
-  document.getElementById("su-ok").onclick = async () => {
-    const charge = g && chargeDuGeste(document.getElementById("su-geste"), g);
-    if (charge) {
-      try { await api(g.route, charge); }
-      catch (e) { dire(e, "erreur"); return; }
-    }
-    const retirer = [...document.querySelectorAll("#boite [data-jour]:checked")]
-      .map((x) => ({ rubrique: jours[+x.dataset.jour].rubrique, iso: x.value }));
-    if (retirer.length && !(div && await retirerDesJours(div, retirer))) dire(ETAT.aides.jour_hors_ligne, "erreur");
-    await finir();
-  };
-  return true;
 }
 
 
@@ -493,17 +295,18 @@ async function etapeSuite(r, i, p) {
    cours, ce qui en est parti (les signalements, les DSN qui les ont
    portés, la déclaration d'accident dite faite), ce qui est encore dû, et
    la même porte. Rien quand il n'y en a jamais eu, sauf la porte. */
-async function dessinerImprevusDuSalarie(cle) {
+async function dessinerImprevusDuSalarie(lecture) {
   const cible = document.getElementById("fiche-imprevus");
-  if (!cible || !cle) return;
+  const cle = lecture.charge.salarie;
+  if (!cible) return;
   let r;
-  try { r = await api("imprevus", { salarie: cle }); }
+  try { r = await api(lecture.route, lecture.charge); }
   catch (e) { cible.innerHTML = `<p class="discret">${htmlDuRefus(e)}</p>`; return; }
   NOMENCLATURES_IMPREVUS = NOMENCLATURES_IMPREVUS || r;
   if (CLE_ACTIVE !== cle) return;      // une autre fiche s'est ouverte entre-temps
   // Le plus récent d'abord, sous leur titre : la route les rend ainsi (`imprevus`, un salarié).
   const liste = r.imprevus;
-  const apres = async () => { await dessinerImprevusDuSalarie(cle); if (MOIS_AFFICHE) await dessinerImprevus(MOIS_AFFICHE); };
+  const apres = async () => { await dessinerImprevusDuSalarie(lecture); if (MOIS_AFFICHE) await dessinerImprevus(MOIS_AFFICHE); };
   cible.innerHTML = `
     <div class="fiche-imprevus-tete">
       ${r.titre ? `<h3>${echapper(r.titre)}</h3>` : ""}

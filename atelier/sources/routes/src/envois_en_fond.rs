@@ -9,7 +9,7 @@
 //! continue sur son fil. Ce qu'elle rend ensuite, partie ou refusee, se dit dans le bandeau (`EnvoisEnFond::dits`, que
 //! la veille rend a la page) et a sa place (`PlaceDeLEnvoi` : l'etape du mois), avec le geste qui la refait quand elle
 //! a echoue ; une demande de fiche partie ne s'y dit pas : elle quitte la liste (`EnvoisEnFond::finir`) et se voit dans
-//! les fiches en attente (`configuration`, `fiches_attendues`), ou elle attend sa reponse des jours durant ; refusee, elle
+//! les fiches en attente (la liste des salaries, `liste_des_fiches`), ou elle attend sa reponse des jours durant ; refusee, elle
 //! se dit comme les autres. Tant qu'il est en cours, sa place le dit a la place de son geste : un second
 //! clic ne le refait pas partir. En ligne de commande, dans la veille, dans l'horloge d'une fictive et dans le navigateur
 //! (`SANS_FIL`), aucun fil n'attend ce point : `partir` ne fait rien, et la route va au bout avant de rendre ce qu'elle

@@ -129,7 +129,8 @@ calcule que ce qu'on montre ».
 - **On ne charge que ce qu'on ouvre** (Léandre, 12/12/2026 : « la plupart du temps, les gens, ils vont faire un cachet
   pour un marionnettiste. On sait déjà qu'il est marionnettiste […] ça sert à rien de tout charger », « on n'a pas
   besoin d'avoir tous les pays de naissance, tous les codes postaux », « quand on sélectionne une rubrique, on dessine
-  la rubrique », « est-ce qu'on est obligé d'avoir 200 000 caractères juste pour faire une page ? »). La réponse d'une
+  la rubrique », « est-ce qu'on est obligé d'avoir 200 000 caractères juste pour faire une page ? » ; 14/12/2026 : « l'user
+  et le LLM ont besoin de peu pour avoir un aperçu, ça c'est l'ouverture, et on rentre dans le détail si besoin »). La réponse d'une
   route qui rend un écran ne porte que ce qui y est visible. Une liste fermée y est sa valeur et son libellé, et le nom
   de la liste : ses choix se lisent quand on l'ouvre ou qu'on y tape, et seulement alors. Une rubrique y est son code et
   son libellé : ses cases arrivent quand une ligne la prend, son aide quand on ouvre la bulle. Un onglet qu'on n'a pas
@@ -202,12 +203,14 @@ ni « côté LLM »**, et on ne les distingue jamais, que ce soit dans un ticket
 chose est faite quand la route la fait. La page ne parle au moteur que par `/api/<route>`, qui sert la même chose ; le
 pont de la fenêtre ne fait que ses listes `NOMS_ACCUEIL` et `NOMS_LOGICIEL` (`moteur/src/interface/mod.rs`).
 
-**Rien de visuel sans maquette, et sans le oui de Léandre** (Léandre, 30/11/2026 : « À chaque fois qu'on touche au
-visuel, il faut absolument que j'ai une maquette. Ça, c'est la règle de base. Parce qu'à chaque fois, à la fin, on
-s'est rendu compte qu'on pouvait faire beaucoup plus simple », « je veux absolument pas qu'on change le visuel de la
-carte sans mon consentement »). Une case, un bouton, une phrase qui s'affiche de plus ou de moins : avant d'être écrit,
-il se montre en maquette tirée d'une capture de l'écran réel, et attend son oui. Une consigne ne commande jamais un
-changement visible sans cette maquette validée ; elle dit « rien ne change à l'écran », ou joint la maquette. Une case
+**La charte est la maquette** (Léandre, 13/12/2026 : « On a déjà une maquette pour tout, pour les tableaux, pour les
+boutons, pour tout », « C'est à ça que ça sert, notre charte »). La charte de la fenêtre a été validée pièce par pièce
+(`logiciel/interface/interface.css`, en tête : ses valeurs ; une règle par pièce : la boîte, le tableau, la case, la
+coche, la liste, le bouton, le titre) ; le garde « chaque route se clique » (`atelier/outils/garde/cliquable.js`) tient
+que tout ce qui se voit la suit, une pièce un dessin, et qu'aucun texte n'est coupé. Un écran, une boîte, une case qui
+s'assemblent avec ces pièces se font sans maquette et sans rien demander. Seule une pièce que la charte n'a pas se
+montre d'abord à Léandre, et y entre avec son oui. Une consigne ne demande pas de maquette : elle nomme les pièces de
+la charte qu'elle emploie. Une case
 pour un cas rare n'est pas sur la carte : au plus sous « Avancé », et seulement là où elle sert. **Toutes les
 rubriques restent accessibles sur toutes les cartes** (Léandre, 02/12/2026 : « Toutes les rubriques accessibles, ça doit
 être la règle. Juste pas dans celle avant la barre ») : la liste d'une ligne a une seule barre ; au-dessus, rien que
@@ -250,8 +253,10 @@ choix, les mêmes phrases, et ce qui se regarde (un aperçu, un exemple) est un 
 écran se fait donc dans ce sens, et jamais dans l'autre : **on enlève la page faite main**, le dessinateur montre ce
 que les routes rendent, **on regarde ce qu'on a perdu**, et pour chaque chose perdue Léandre décide si elle entre dans
 la route (alors tout le monde la voit) ou si l'on s'en passe. On ne recopie jamais d'office une page dans une route :
-ce serait faire primer la page. Une chose qui manque à l'écran est un manque de la route. Le nombre d'écrans faits main
-(`Ecran::Dessine…`) ne fait que descendre : un test de structure le tient (`les_ecrans_faits_main_ne_font_que_descendre`).
+ce serait faire primer la page. Une chose qui manque à l'écran est un manque de la route. **Il n'y a plus d'écran fait
+main** (14/12/2026) : le type `Ecran` n'a pas de sorte pour lui, et le compilateur refuse qu'on en rouvre une. **Tout
+écran s'assemble avec les pièces de la charte** (ci-dessous, « La charte est la maquette ») : une pièce qui n'y est pas
+se montre d'abord à Léandre.
 
 **Les pages de puppetpaie.fr ne sont pas le logiciel** (Léandre, 27/11/2026 : « si on l'utilise en ligne de commande,
 le moteur, après on peut lui mettre quelle forme on veut », « les calculs, ça doit être les mêmes, il ne doit y avoir
@@ -288,16 +293,22 @@ catalogue joue l'exemple de sa fiche par `moteur route` (`moteur/tests/fichiers/
 l'arrivée tient la page, et c'est prouvé en jouant (tout cliquer ; une compagnie créée depuis zéro).
 
 **Le moteur rend, la page lit la réponse** et n'a que ses règles d'affichage. **Où chaque route
-se voit, c'est sa fiche qui le dit** (`Fiche::ecran`, obligatoire, `routes/src/catalogue.rs`) : `Dessine(place)` (un écran
-fait main de cette place l'appelle), `Rendu(place)` (la lecture qui rend l'écran de cette place, ce qu'il dit, ses
+se voit, c'est sa fiche qui le dit** (`Fiche::ecran`, obligatoire, `routes/src/catalogue.rs`) : `Rendu(place)` (la lecture qui rend l'écran de cette place, ce qu'il dit, ses
 rangs, ses cases et le geste qui les enregistre : `js/avance.js` le pose depuis sa réponse, `poserLEcranRendu`),
+`Boite(place)` (la route qui rend un écran qui s'ouvre en boîte, d'un geste de cette place : le même
+dessinateur l'y pose, parce que sa fiche le dit, `ouvrirLEcranEnBoite`),
 `Auto(place, bouton)` (sous « Avancé » de sa place, `js/avance.js` la dessine
 depuis sa fiche : son nom n'est écrit dans aucun JS), `Geste(place)` (une route de cette place la rend en geste : route,
-charge, libellé, cases ; `js/avance.js` en dessine le bouton et la boîte depuis sa fiche), `Lecture` (elle nourrit un
-écran, n'écrit rien) ; `DessineAvance(place)`, `GesteAvance(place)` et `LectureAvancee` : les mêmes, hors du chemin
+charge, libellé, cases ; `js/avance.js` en dessine le bouton et la boîte depuis sa fiche), `Piece(place)` (une lecture qui
+nourrit une pièce de l'écran de cette place : la page l'appelle par la route et la charge qu'une autre réponse lui
+donne, les `pieces` de `mois`, les `routes_des_cartes` de `saisie`), `Lecture` (elle nourrit plusieurs écrans, n'écrit
+rien), `SansEcran` (aucun écran ne la montre : la page l'appelle par ses portes, ou d'un geste caché) ; `RenduAvance(place)`, `GesteAvance(place)`, `PieceAvancee(place)` et `LectureAvancee` : les mêmes, hors du chemin
 simple. L'avancé se calcule depuis l'écran (`Ecran::avance()`), nulle part ailleurs. Les pages sont
-`logiciel/interface/` et `atelier/sources/moteur/src/interface/pages/` (l'accueil). On ne cherche donc jamais une route
-par son nom dans le JS : on lit sa fiche.
+`logiciel/interface/` et `atelier/sources/moteur/src/interface/pages/` (l'accueil). **La page ne nomme qu'une route,
+`plan-des-routes`** (Léandre, 14/12/2026 : « léger et solide ») : le catalogue, et les portes de la page (`portes`,
+`routes::catalogue::PortesDeLaPage` : les routes qu'elle appelle d'elle-même) ; toute autre lui vient d'une réponse
+(une pièce, une route des cartes, un geste, une action). Le garde « chaque route se clique » relève les routes que les
+réponses donnent et refuse un appel qu'aucune n'a donné ; seule une route `Rendu` ou `Auto` se trouve par sa place.
 
 ## La preuve d'un lot
 

@@ -115,7 +115,7 @@
            lues dans l'historique importe (route `saisie`, `importe`). Lecture
            seule. js/saisie-mois.js, dessinerMoisImporte(). -->
       <div id="mois-importe" hidden></div>
-      <button class="secondaire" id="ajouter-engagement">+ un engagement</button>
+      <button class="secondaire" id="ajouter-engagement"></button>
       <!-- Un contrat signé un mois précédent et qui court encore (contrats sur plusieurs mois) : le bloc arrive prérempli et ses
            bornes verrouillées, il ne reste qu'à poser les jours du mois.
            Le bouton ne se montre que s'il y a quelque chose à reprendre. -->
@@ -174,8 +174,8 @@
     <!-- DU PLUS GROS AU PLUS PETIT : l'employeur, ses
          salariés, ses spectacles, les métiers. -->
     <button data-fiche="entreprise" data-place="Configuration › Employeur, Salariés, Spectacles" class="actif">Employeur</button>
-    <button data-fiche="salarie" data-place="Configuration › Employeur, Salariés, Spectacles">Salariés</button>
-    <button data-fiche="spectacle" data-place="Configuration › Employeur, Salariés, Spectacles">Spectacles</button>
+    <button data-fiche="salarie" data-place="Configuration › Salariés">Salariés</button>
+    <button data-fiche="spectacle" data-place="Configuration › Spectacles">Spectacles</button>
     <!-- LES PORTES QUI SUIVENT ONT UNE ROUTE (`data-route`) : celle dont la fiche est avancée va, dans cet ordre, dans la
          liste « Avancé ▾ » (`rangerLAvance`, js/tuyau.js). -->
     <!-- LES MÉTIERS : la liste que la compagnie coche, et que
@@ -199,7 +199,7 @@
     <button type="button" class="avance-montree actif" hidden></button>
     <!-- AVANCÉ : un mot ; un clic ouvre la liste des portes rangées là, un clic ailleurs la ferme (js/tuyau.js). -->
     <span class="sous-onglets-avance" hidden>
-      <button type="button" class="avance-ouvrir" aria-haspopup="menu" aria-expanded="false">Avancé ▾</button>
+      <button type="button" class="avance-ouvrir" aria-haspopup="menu" aria-expanded="false"></button>
       <span class="avance-liste" role="menu" hidden></span>
     </span>
     <span class="sous-onglets-installation">
@@ -216,78 +216,24 @@
   </nav>
   <div id="config-liste"></div>
   <div id="config-formulaire"></div>
-  <!-- Supprimer la compagnie, sous la fiche Employeur, et seulement si elle se supprime (`supprimable`
-       du moteur : jamais une fictive livrée, qui se remet à zéro). js/configuration.js, dessinerSuppression(). -->
-  <div id="config-suppression"></div>
   <!-- Avancé : les routes de ce sous-onglet sans écran dessiné, montrées depuis leur fiche (js/avance.js). -->
-  <details class="avance-auto" hidden><summary>Avancé</summary><div id="config-avance" data-auto=""></div></details>
+  <details class="avance-auto" hidden><summary></summary><div id="config-avance" data-auto=""></div></details>
 </section>
 
 <!-- ------------------------------------------------------- HISTORIQUE -->
 <section id="vue-historique" class="vue cachee">
-  <!-- L'HISTORIQUE. On y vient pour retrouver un
-       mois : où en est sa DSN, qu'a-t-il produit, l'ouvrir, et — rare — le
-       corriger. Les mois d'abord, une ligne chacun, « Corriger… » sur le
-       mois lui-même quand il se corrige (déposé, échéance passée : la
-       correction voyage dans la DSN du mois courant, datée du mois
-       d'origine, cahier technique 2026.1 §2.2.2.5). Puis l'année : clôture
-       et export compta. Puis les corrections, s'il y en a. -->
-  <!-- TOUS LES ENVOIS ET TOUS LES RETOURS SE LISENT ICI. Un mois se deplie sur sa vue technique : ses
-       documents, chacun ouvrable, puis ses envois (tests de ce logiciel
-       compris) et, sous chacun, ses retours dans l'ordre d'arrivee, lus par le
-       moteur (`historique-mois`). La page Engagements est l'endroit ou l'on fait le
-       mois ; l'Historique, celui ou l'on voit ce qu'il a produit, envoye et
-       recu. En tete, et seulement s'il y a quelque chose : ce que les retours
-       attestent et que le journal ignore encore (la reprise). -->
-  <div id="reprise"></div>
-
-  <!-- LE JOURNAL DES GESTES (`journal-des-gestes`) : ce qui a été fait, et par qui (dans la fenêtre, ou par l'agent). -->
-  <div id="journal-des-gestes"></div>
-
-  <h2>Les mois</h2>
-  <div id="historique"></div>
-
-  <h2>L'année</h2>
-  <div id="exercices"></div>
-
-  <div id="regularisation"></div>
+  <!-- L'HISTORIQUE : l'écran que rend la route `historique-ecran` (js/historique.js, le dessinateur commun). -->
+  <div id="historique-ecran"></div>
   <!-- Avancé : les routes de l'Historique sans écran dessiné, montrées depuis leur fiche (js/avance.js). -->
-  <details class="avance-auto" hidden><summary>Avancé</summary><div data-auto="Historique"></div></details>
+  <details class="avance-auto" hidden><summary></summary><div data-auto="Historique"></div></details>
 </section>
 
 <!-- ---------------------------------------------------------- EXPORTS -->
 <section id="vue-exports" class="vue cachee">
-  <!-- Quatre questions, et pas une de plus : QUOI (l'état), QUAND (un mois,
-       une année, toutes les années), COMMENT (le regroupement et le format),
-       et un APERÇU avant d'écrire quoi que ce soit. La liste des états, des
-       formats et des périodes vient du moteur (`exports-periodes`) : la page
-       ne devine rien, et un état ajouté demain s'affiche ici sans qu'on
-       touche à ce fichier. -->
-  <!-- DEUX INTENTIONS, DEUX CARTES : un TABLEAU des paies (pour
-       le comptable, la banque, une subvention), ou les DOCUMENTS d'un
-       salarié. Chacune dit à quoi elle sert en une ligne. -->
-  <!-- REPLIEES A L'ARRIVEE : on ouvre la carte dont on a besoin. -->
-  <details class="carte-export" id="carte-etat">
-    <summary><h2>Un état <span class="discret">— un tableau des paies</span></h2></summary>
-    <div id="exports-formulaire"></div>
-    <div id="exports-resultat"></div>
-  </details>
-  <!-- LE DOSSIER D'UN SALARIE : tous ses documents, on coche ce
-       qu'on sort. Les gestes, leurs cases et ce qu'elles offrent viennent du
-       moteur (`dossier-formes`). -->
-  <details class="carte-export" id="carte-dossier">
-    <summary><h2>Les documents d'un salarié <span class="discret">— en PDF</span></h2></summary>
-    <div id="dossier-formulaire"></div>
-    <div id="dossier-resultat"></div>
-  </details>
-  <!-- LES HEURES ET CACHETS DES INTERMITTENTS : ce que le moteur compte au regard des annexes 8 et 10, salarie par
-       salarie (route `droits`), lu a l'ouverture de la carte. -->
-  <details class="carte-export" id="carte-droits">
-    <summary><h2>Heures et cachets <span class="discret">— annexes 8 et 10</span></h2></summary>
-    <div id="droits"></div>
-  </details>
+  <!-- L'écran des Exports, que rend la route `exports-ecran` (js/exports.js). -->
+  <div id="exports-ecran"></div>
   <!-- Avancé : les routes des Exports sans écran dessiné, montrées depuis leur fiche (js/avance.js). -->
-  <details class="avance-auto" hidden><summary>Avancé</summary><div data-auto="Exports"></div></details>
+  <details class="avance-auto" hidden><summary></summary><div data-auto="Exports"></div></details>
 </section>
 
 </main>
@@ -324,10 +270,10 @@
      montrerEnvoiRefuse). -->
 <div class="voile cachee" id="voile-envoi-refuse">
   <div class="boite boite-mdp" role="dialog" aria-labelledby="envoi-refuse-titre">
-    <h3 id="envoi-refuse-titre">Version démo</h3>
+    <h3 id="envoi-refuse-titre"></h3>
     <p id="envoi-refuse-texte"></p>
     <div class="actions">
-      <button type="button" class="primaire" id="envoi-refuse-ok">Fermer</button>
+      <button type="button" class="primaire" id="envoi-refuse-ok"></button>
     </div>
   </div>
 </div>
@@ -344,7 +290,6 @@
 <script src="/js/boites.js?v={{EMPREINTE}}"></script>
 <script src="/js/fictives.js?v={{EMPREINTE}}"></script>
 <script src="/js/actes.js?v={{EMPREINTE}}"></script>
-<script src="/js/reprise-journal.js?v={{EMPREINTE}}"></script>
 <script src="/js/imprevus.js?v={{EMPREINTE}}"></script>
 <script src="/js/conseils.js?v={{EMPREINTE}}"></script>
 <script src="/js/etats-engagements.js?v={{EMPREINTE}}"></script>
@@ -353,10 +298,8 @@
 <script src="/js/historique.js?v={{EMPREINTE}}"></script>
 <script src="/js/rappels.js?v={{EMPREINTE}}"></script>
 <script src="/js/exports.js?v={{EMPREINTE}}"></script>
-<script src="/js/corrections.js?v={{EMPREINTE}}"></script>
 <script src="/js/veille.js?v={{EMPREINTE}}"></script>
 <script src="/js/filet.js?v={{EMPREINTE}}"></script>
-<script src="/js/modeles-contrat.js?v={{EMPREINTE}}"></script>
 <script src="/js/mise-a-jour.js?v={{EMPREINTE}}"></script>
 <script src="/js/auteur.js?v={{EMPREINTE}}"></script>
 <script src="/js/demarrage.js?v={{EMPREINTE}}"></script>

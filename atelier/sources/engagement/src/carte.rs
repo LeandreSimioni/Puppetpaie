@@ -901,7 +901,7 @@ impl Brouillon {
         for x in Brouillon::cases(n).iter().copied().filter(|x| se_copie(n, *x)) {
             c.prendre(&de, x);
         }
-        Changements(Changement::qui_font(&c, regles))
+        Changements(Changement::qui_font(&c, regles).into_iter().map(Changement::en_charge).collect())
     }
 }
 
@@ -1138,6 +1138,129 @@ pub fn rubriques_du_contrat(o: &crate::stock::Objet, catalogues: &R<std::sync::A
     Ok(codes)
 }
 
+/// UN GESTE SUR LES LIGNES D'UNE CARTE (le changement `{"case": "ligne", "valeur": {"geste": …}}`) : le moteur le fait
+/// sur les lignes telles qu'elles sont a ce moment de l'appel (`Changements::appliquer`, chacun dans l'ordre), et ce
+/// qu'il en fait s'ecrit comme le changement de la case `lignes`. La route rend chacun la ou il se fait (« + une ligne »,
+/// la croix d'une ligne, celle d'un jour) ; qui ecrit toutes ses lignes d'un coup donne la case `lignes`. Une ligne se
+/// nomme par son rang (`ligne::RangDeLigne`, celui que la route rend), les lignes que le moteur pose comprises.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "geste", rename_all = "snake_case", deny_unknown_fields)]
+pub enum GesteDeLigne {
+    /// UNE LIGNE NEUVE, au bout, telle qu'une ligne neuve de la carte la prend (`LignesNeuves`) : de `rubrique`, sinon
+    /// de celle qu'une ligne neuve de la carte prend, lue comme la paie la lira
+    /// (`proposees::par_defaut_de_la_carte`) ; une carte qui n'en propose aucune prend une ligne vide.
+    Ajouter {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        rubrique: Option<droit::catalogue::CodeDeRubrique>,
+    },
+    /// La ligne `ligne` s'en va.
+    Retirer { ligne: crate::ligne::RangDeLigne },
+    /// LA LIGNE `ligne` PREND LA RUBRIQUE `rubrique` : elle devient la ligne neuve de cette rubrique (`LignesNeuves`), qui
+    /// garde d'elle ses jours, son planning et sa quantite quand sa rubrique les a.
+    Rubrique { ligne: crate::ligne::RangDeLigne, rubrique: droit::catalogue::CodeDeRubrique },
+    /// LA LIGNE `ligne` PREND LE TAUX `taux` (`null` : sa case se vide) : celui que le montant vise a trouve (la route
+    /// `ajuster` le rend dans les changements qui l'ecrivent).
+    Taux {
+        ligne: crate::ligne::RangDeLigne,
+        #[serde(serialize_with = "socle::grandeurs::ecrit::texte::option::serialize", deserialize_with = "socle::grandeurs::lu::nombre_ou_texte::option::deserialize")]
+        taux: Option<MontantUnitaire>,
+    },
+    /// Le jour `jour` quitte la ligne `ligne`, avec tout ce qu'il y dit (sa quantite, ses heures, son lieu).
+    RetirerUnJour { ligne: crate::ligne::RangDeLigne, jour: Jour },
+    /// La ligne `ligne` passe au rang `vers` (compte sans elle).
+    Deplacer { ligne: crate::ligne::RangDeLigne, vers: crate::ligne::RangDeLigne },
+    /// La ligne `ligne`, telle qu'elle se donne (une ligne copiee d'une carte), se pose au rang `rang` ; sans rang, au
+    /// bout.
+    Poser { ligne: LigneDonnee, rang: Option<crate::ligne::RangDeLigne> },
+}
+
+/// AUCUN GESTE DE LIGNE : un changement que le moteur pose sur une carte n'en porte plus (`Changement::sans_geste`) ; le
+/// compilateur le tient, aucun ne se pose.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AucunGeste {}
+
+impl Serialize for AucunGeste {
+    fn serialize<S: serde::Serializer>(&self, _: S) -> Result<S::Ok, S::Error> {
+        match *self {}
+    }
+}
+
+/// CE QU'UNE LIGNE NEUVE DE LA RUBRIQUE PREND SUR UNE CARTE (`GesteDeLigne::Ajouter`, `GesteDeLigne::Rubrique`) : la
+/// route le dit (le taux du cachet du mois, le pourcentage que la convention fixe au metier), comme elle le rend sur
+/// la carte (`prerempli.lignes`).
+pub type LignesNeuves<'a> = dyn Fn(&Carte, &droit::catalogue::CodeDeRubrique) -> R<LigneDonnee> + 'a;
+
+impl GesteDeLigne {
+    /// Les lignes de la carte `c` une fois ce geste fait, telles qu'elles se donnent (`LignePaie::donnee`) ; `neuve` :
+    /// ce qu'une ligne neuve prend. Un rang que la carte n'a pas se refuse en le disant ; `qui` : le salarie qu'il nomme.
+    fn faire(self, ctx: &droit::contexte::Contexte, mois: socle::mois::Mois, c: &Carte, neuve: &LignesNeuves, qui: &str) -> R<Vec<LigneDonnee>> {
+        let regles = ctx.lu.regles()?;
+        let mut lignes: Vec<Option<LigneDonnee>> = c.lignes.iter().flatten().map(|l| l.donnee(&regles.de(l.rubrique()))).collect();
+        let rang = |r: crate::ligne::RangDeLigne, n: usize| -> R<usize> {
+            match r.place_parmi(n) {
+                Some(i) => Ok(i),
+                None => Err(refus(format!("{} : la carte n'a pas cette ligne ; rechargez le mois. Rien n'est écrit.", qui))),
+            }
+        };
+        match self {
+            GesteDeLigne::Ajouter { rubrique } => {
+                let code = match rubrique {
+                    Some(code) => Some(code),
+                    None => crate::proposees::par_defaut_de_la_carte(ctx, c, &mois.premier_jour())?,
+                };
+                lignes.push(Some(match code {
+                    Some(code) => neuve(c, &code)?,
+                    None => LigneDonnee::default(),
+                }));
+            }
+            GesteDeLigne::Retirer { ligne } => {
+                lignes.remove(rang(ligne, lignes.len())?);
+            }
+            GesteDeLigne::Rubrique { ligne, rubrique } => {
+                let i = rang(ligne, lignes.len())?;
+                let mut x = neuve(c, &rubrique)?;
+                if let Some(avant) = lignes[i].take() {
+                    if x.dates.is_some() && avant.dates.is_some() {
+                        x.dates = avant.dates;
+                    }
+                    if x.planning.is_some() && avant.planning.is_some() {
+                        x.planning = avant.planning;
+                    }
+                    if x.quantite.is_some() && avant.quantite.is_some() {
+                        x.quantite = avant.quantite;
+                    }
+                }
+                lignes[i] = Some(x);
+            }
+            GesteDeLigne::Taux { ligne, taux } => {
+                let i = rang(ligne, lignes.len())?;
+                if let Some(l) = lignes[i].as_mut() {
+                    l.taux = Some(taux);
+                }
+            }
+            GesteDeLigne::RetirerUnJour { ligne, jour } => {
+                let i = rang(ligne, lignes.len())?;
+                if let Some(l) = lignes[i].as_mut() {
+                    for jours in [&mut l.dates, &mut l.planning].into_iter().flatten() {
+                        jours.retain(|d| d.jour() != jour);
+                    }
+                }
+            }
+            GesteDeLigne::Deplacer { ligne, vers } => {
+                let x = lignes.remove(rang(ligne, lignes.len())?);
+                lignes.insert(rang(vers, lignes.len() + 1)?, x);
+            }
+            GesteDeLigne::Poser { ligne, rang: r } => {
+                let i = match r {
+                    Some(r) => rang(r, lignes.len() + 1)?,
+                    None => lignes.len(),
+                };
+                lignes.insert(i, Some(ligne));
+            }
+        }
+        Ok(lignes.into_iter().flatten().collect())
+    }
+}
 /// LES CHANGEMENTS D'UNE CASE, declares une fois : chaque case qui se saisit (ni ce que la vue deduit, ni ce qu'elle dit
 /// de l'engagement ecrit), sa cle, son type (`null` : la case se vide) et son champ de la carte. Les lignes de paie
 /// arrivent telles que l'appelant les donne (`L` : `LigneDonnee`), et se rangent a la porte (`Changement::ranger`) avant
@@ -1150,7 +1273,7 @@ macro_rules! changements {
         /// de sa case (`socle::ecriture::CaseEcrite` : une grandeur en nombre JSON).
         #[derive(Debug, Clone, PartialEq, Deserialize)]
         #[serde(tag = "case", content = "valeur", deny_unknown_fields)]
-        pub enum Changement<L = LignePaie, N = IdSalarie, P = IdSpectacle, M = IdDeModele> {
+        pub enum Changement<L = LignePaie, N = IdSalarie, P = IdSpectacle, M = IdDeModele, G = AucunGeste> {
             #[serde(rename = "nature")]
             Nature(NatureDeContrat),
             #[serde(rename = "salarie")]
@@ -1162,10 +1285,13 @@ macro_rules! changements {
             /// Le modele que la carte choisit.
             #[serde(rename = "modele_contrat")]
             ModeleContrat(Option<M>),
+            /// Un geste sur ses lignes (`GesteDeLigne`), que le moteur fait sur elles telles qu'elles sont.
+            #[serde(rename = "ligne")]
+            Ligne(G),
             $( $(#[$va])* #[serde(rename = $cle)] $v(Option<$t>), )*
         }
 
-        impl<L: Serialize, N: Serialize, P: Serialize, M: Serialize> Serialize for Changement<L, N, P, M> {
+        impl<L: Serialize, N: Serialize, P: Serialize, M: Serialize, G: Serialize> Serialize for Changement<L, N, P, M, G> {
             fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
                 use serde::ser::SerializeStruct;
                 use socle::ecriture::CaseEcrite;
@@ -1191,6 +1317,10 @@ macro_rules! changements {
                         m.serialize_field("case", "modele_contrat")?;
                         m.serialize_field("valeur", x)?;
                     }
+                    Changement::Ligne(x) => {
+                        m.serialize_field("case", "ligne")?;
+                        m.serialize_field("valeur", x)?;
+                    }
                     $( Changement::$v(x) => {
                         m.serialize_field("case", $cle)?;
                         m.serialize_field("valeur", &CaseEcrite(x))?;
@@ -1200,17 +1330,30 @@ macro_rules! changements {
             }
         }
 
-        impl<L, N, P, M> Changement<L, N, P, M> {
+        impl<L, N, P, M, G> Changement<L, N, P, M, G> {
             /// La case qu'il change.
             pub fn champ(&self) -> Champ {
                 match self {
                     Changement::Nature(_) => Champ::Nature,
                     Changement::Salarie(_) => Champ::Salarie,
                     Changement::Spectacle(_) => Champ::Spectacle,
-                    Changement::Lignes(_) => Champ::Lignes,
+                    Changement::Lignes(_) | Changement::Ligne(_) => Champ::Lignes,
                     Changement::ModeleContrat(_) => Champ::ModeleContrat,
                     $( Changement::$v(_) => Champ::$v, )*
                 }
+            }
+
+            /// Le meme changement, quand il n'est pas un geste sur les lignes ; un geste, tel quel (`Err`).
+            fn sans_geste<H>(self) -> Result<Changement<L, N, P, M, H>, G> {
+                Ok(match self {
+                    Changement::Nature(x) => Changement::Nature(x),
+                    Changement::Salarie(x) => Changement::Salarie(x),
+                    Changement::Spectacle(x) => Changement::Spectacle(x),
+                    Changement::Lignes(x) => Changement::Lignes(x),
+                    Changement::ModeleContrat(x) => Changement::ModeleContrat(x),
+                    Changement::Ligne(g) => return Err(g),
+                    $( Changement::$v(x) => Changement::$v(x), )*
+                })
             }
         }
 
@@ -1230,8 +1373,17 @@ macro_rules! changements {
                     Changement::Spectacle(x) => Changement::Spectacle(x.map(|nom| spectacle(&nom)).transpose()?),
                     Changement::Lignes(l) => Changement::Lignes(l.map(ranger).transpose()?),
                     Changement::ModeleContrat(x) => Changement::ModeleContrat(x.map(|id| IdDeModele::de_la_charge(&id)).transpose()?),
+                    Changement::Ligne(aucun) => match aucun {},
                     $( Changement::$v(x) => Changement::$v(x), )*
                 })
+            }
+
+            /// Le meme, dans une charge (qui peut porter des gestes de ligne, `Changements`).
+            fn en_charge(self) -> Changement<LigneDonnee, String, String, String, GesteDeLigne> {
+                match self.sans_geste() {
+                    Ok(ch) => ch,
+                    Err(aucun) => match aucun {},
+                }
             }
 
             /// LES CHANGEMENTS QUI FONT LA CARTE `c` D'UNE CARTE NEUVE DE SA NATURE, tels qu'un appelant les donne : un
@@ -1268,6 +1420,7 @@ macro_rules! changements {
                     Changement::Spectacle(x) => c.spectacle = x,
                     Changement::Lignes(x) => c.lignes = x,
                     Changement::ModeleContrat(x) => c.modele_contrat = x,
+                    Changement::Ligne(aucun) => match aucun {},
                     $( Changement::$v(x) => c.$champ = x, )*
                 }
             }
@@ -1326,7 +1479,7 @@ changements! {
 /// (Leandre, 16/11 : « on peut appuyer sur enregistrer comme on veut »).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(transparent)]
-pub struct Changements(Vec<Changement<LigneDonnee, String, String, String>>);
+pub struct Changements(Vec<Changement<LigneDonnee, String, String, String, GesteDeLigne>>);
 
 /// LES METIERS DE LA COMPAGNIE, ceux qu'une carte choisit (Configuration › Métiers) : lus la premiere fois qu'une carte en
 /// choisit un autre que le sien (`Changements::appliquer`), et une fois seulement.
@@ -1352,6 +1505,11 @@ impl<'a> MetiersDeLaCompagnie<'a> {
 }
 
 impl Changements {
+    /// Ceux-ci, dans l'ordre (une route qui rend le geste qui les ecrit).
+    pub fn de(changements: Vec<Changement<LigneDonnee, String, String, String, GesteDeLigne>>) -> Changements {
+        Changements(changements)
+    }
+
     /// Aucun changement : une carte telle qu'elle s'ouvre, avant qu'une case change.
     pub fn aucun() -> Changements {
         Changements(Vec::new())
@@ -1423,20 +1581,21 @@ impl Changements {
         ecrit: Option<&crate::stock::Objet>,
         b: &mut Brouillon,
         metiers: &MetiersDeLaCompagnie,
+        neuve: &LignesNeuves,
         qui: impl Fn(&Brouillon) -> String,
     ) -> R<()> {
         let avant = b.en_carte();
         let debut = self.debut_une_fois_changee(&avant);
         let mut changements = self.0;
         let stock = crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
-        if !changements.iter().any(|ch| matches!(ch, Changement::Lignes(_))) && stock.mois_des_jours(mois, debut, avant.lignes()) != mois {
+        if !changements.iter().any(|ch| matches!(ch, Changement::Lignes(_) | Changement::Ligne(_))) && stock.mois_des_jours(mois, debut, avant.lignes()) != mois {
             if let Some(l) = &avant.lignes {
                 let regles = ctx.lu.regles()?;
                 changements.push(Changement::Lignes(Some(l.iter().filter_map(|x| x.donnee(&regles.de(x.rubrique()))).collect())));
             }
         }
         let ranger = |l: Vec<LigneDonnee>, q: &str| ctx.lu.catalogues().and_then(|c| crate::ligne::ranger_a_leur_mois(c, &stock, mois, debut, l, q));
-        Changements(changements).appliquer_par(ctx, mois, ecrit, b, metiers, qui, &ranger)
+        Changements(changements).appliquer_par(ctx, mois, ecrit, b, metiers, neuve, qui, &ranger)
     }
 
     /// LE DEBUT QUE LA CARTE `avant` DIRA UNE FOIS CHANGEE : le dernier que ces changements disent, sinon celui qu'elle a.
@@ -1459,6 +1618,7 @@ impl Changements {
         ecrit: Option<&crate::stock::Objet>,
         b: &mut Brouillon,
         metiers: &MetiersDeLaCompagnie,
+        neuve: &LignesNeuves,
         qui: impl Fn(&Brouillon) -> String,
         ranger: &dyn Fn(Vec<LigneDonnee>, &str) -> R<Vec<LignePaie>>,
     ) -> R<()> {
@@ -1470,6 +1630,11 @@ impl Changements {
         let numero_envoye = self.0.iter().any(|ch| matches!(ch, Changement::Numero(Some(_))));
         for ch in self.0 {
             let q = qui(&essai);
+            // Un geste sur les lignes se fait sur elles telles que les changements d'avant les ont laissees.
+            let ch = match ch.sans_geste() {
+                Ok(ch) => ch,
+                Err(g) => Changement::Lignes(Some(g.faire(ctx, mois, &essai.en_carte(), neuve, &q)?)),
+            };
             if let Changement::Metier(Some(m)) = &ch {
                 if avant.metier.as_ref() != Some(m) && !metiers.contient(m)? {
                     return Err(droit::fiche::CaseARemplir::page(droit::fiche::OuRemplir::Metiers).refus(

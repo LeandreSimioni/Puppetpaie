@@ -1478,10 +1478,20 @@ impl<const N: u8> std::fmt::Display for RangDansUneGrille<N> {
 
 /// UN DECALAGE DANS UNE SUITE QUI TOURNE : tant de crans apres (positif) ou avant (negatif) ; il se lit d'un nombre
 /// entier signe (`1` le suivant, `-1` le precedent : « un autre » conseil du jour, `routes::gestes::conseils`). Il decale
-/// l'element du jour d'une `SuiteQuiTourne` ; son nombre ne sort pas.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize)]
+/// l'element du jour d'une `SuiteQuiTourne` ; son nombre ne sort que dans la charge du geste « un autre » (`suivant`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize, serde::Serialize)]
 #[serde(transparent)]
 pub struct DecalageDansUneSuite(i64);
+
+impl DecalageDansUneSuite {
+    /// Le cran d'apres `d` ; sans decalage, on est sur l'element du jour, et le suivant est le premier cran.
+    pub fn suivant(d: Option<DecalageDansUneSuite>) -> DecalageDansUneSuite {
+        DecalageDansUneSuite(match d {
+            Some(d) => d.0 + 1,
+            None => 1,
+        })
+    }
+}
 
 /// UNE SUITE QUI TOURNE AU FIL DES JOURS : ses elements dans leur ordre (jamais aucun), dont chaque jour montre un. Le
 /// pas de la rotation est le premier entier a partir de N x 0,618 qui est premier avec N : deux jours voisins ne tombent

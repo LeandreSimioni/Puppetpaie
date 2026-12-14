@@ -208,23 +208,59 @@ impl Charge {
     }
 
     /// LA CHARGE SANS AUCUN MOT DE PASSE TAPE : la valeur de toute cle `motdepasse…` qui porte un texte, a toute
-    /// profondeur, vide. Un scenario du banc la garde ainsi (l'enregistreur, dans l'atelier seulement).
+    /// profondeur, et celle de chaque case que la charge de `route` declare mot de passe (`cases_secretes`), vides. Un
+    /// scenario du banc la garde ainsi (l'enregistreur, dans l'atelier seulement).
     #[cfg(feature = "atelier")]
-    pub(crate) fn sans_les_mots_de_passe(&self) -> Charge {
-        Charge { objet: self.objet.vider_les_textes(MOT_DE_PASSE), mot_de_passe: None }
+    pub(crate) fn sans_les_mots_de_passe(&self, route: Route) -> Charge {
+        let mut objet = self.objet.vider_les_textes(MOT_DE_PASSE);
+        for s in cases_secretes(route) {
+            if objet.cles().contains(&s) {
+                objet.poser_texte(s, String::new());
+            }
+        }
+        Charge { objet, mot_de_passe: None }
     }
 
     /// LA CHARGE D'UN PROGRAMME (`moteur route` : un LLM, un script) SANS SES SECRETS : aucun secret ne s'y lit. Le mot
-    /// de passe du logiciel de toute route, et ceux d'une route du coffre (`routes::coffre::SECRETS`), en sont retires ;
-    /// la route les demande alors elle-meme a un humain.
+    /// de passe du logiciel de toute route, et chaque case que la charge de `route` declare mot de passe
+    /// (`cases_secretes`), en sont retires ; la route les demande alors elle-meme a un humain.
     pub(crate) fn sans_les_secrets(&mut self, route: Route) {
         self.mot_de_passe = None;
-        if catalogue::dans(super::coffre::ROUTES, route).is_some() {
-            for s in super::coffre::SECRETS {
-                self.objet.retirer(s);
-            }
+        for s in cases_secretes(route) {
+            self.objet.retirer(s);
         }
     }
+
+    /// LA CHARGE TELLE QU'ELLE SE NOTE (le fil, l'incident d'un refus : ce qui part a l'editeur) : chaque case que la
+    /// charge de `route` declare mot de passe (`cases_secretes`) y est masquee, quel que soit son nom ; le mot de passe
+    /// du logiciel n'y est deja pas (`mot_de_passe`, que la charge n'ecrit pas). Sans case secrete donnee, la charge
+    /// elle-meme.
+    pub fn a_noter(&self, route: Route) -> std::borrow::Cow<'_, Charge> {
+        let donnees: Vec<&'static str> = cases_secretes(route).filter(|s| self.objet.cles().contains(s)).collect();
+        if donnees.is_empty() {
+            return std::borrow::Cow::Borrowed(self);
+        }
+        let mut objet = self.objet.clone();
+        for s in donnees {
+            objet.poser_texte(s, SECRET_MASQUE.to_string());
+        }
+        std::borrow::Cow::Owned(Charge { objet, mot_de_passe: None })
+    }
+}
+
+/// Ce qu'une case mot de passe devient dans ce qui se note.
+const SECRET_MASQUE: &str = "(masqué)";
+
+/// LES CASES SECRETES DE LA CHARGE DE `route` : celles que sa declaration dit mot de passe (`Forme::MotDePasse`, le
+/// type `socle::secret::Secret`).
+fn cases_secretes(route: Route) -> impl Iterator<Item = &'static str> {
+    catalogue::FICHES
+        .iter()
+        .flat_map(|l| l.iter())
+        .filter(move |f| f.route == route)
+        .flat_map(|f| f.charge.champs.iter())
+        .filter(|c| c.champ.forme == catalogue::Forme::MotDePasse)
+        .map(|c| c.champ.nom)
 }
 
 // ------------------------------------------------------------------------------------------------- la porte

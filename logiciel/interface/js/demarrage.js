@@ -19,23 +19,18 @@ function lectureDe(o, route) {
 }
 
 /** L'état lu (`etat`), et le bandeau qui le dit : le seul endroit où la page
- *  le pose, pour que le bandeau ne parle jamais d'un état d'avant. La configuration n'en est pas : elle se lit
- *  quand on ouvre son onglet (`relireLaConfiguration`), et reste jusqu'à la lecture suivante. */
+ *  le pose, pour que le bandeau ne parle jamais d'un état d'avant. */
 function poserEtat(etat) {
-  const configuration = ETAT && ETAT.configuration;
   ETAT = etat;
-  if (configuration) ETAT.configuration = configuration;
   // Une compagnie fictive : ses boutons qui envoient disent « simulé » (interface.css, `.envoi`).
   document.body.classList.toggle("fictive", !!(etat && etat.simulation));
   peindreEtatGlobal();
   return ETAT;
 }
-/** Après un geste qui écrit : l'état relu, et la configuration quand la page l'a déjà lue (elle la montre). */
-async function relireEtat() {
-  const configuration = ETAT && ETAT.configuration ? relireLaConfiguration() : null;
-  poserEtat(await api("etat"));
-  if (configuration) await configuration;
-  return ETAT;
+/** APRÈS UNE ÉCRITURE, ET D'ELLE SEULE (`appelerMoteur`, la seule porte qui l'appelle) : l'état relu, une fois. Un
+ *  clic qui lit ne relit rien. */
+async function relireEtatApresUneEcriture() {
+  poserEtat(await appelerMoteur(PORTES.etat));
 }
 
 /** Le bandeau : les erreurs de configuration, ce qui manque pour payer aujourd'hui, et les compteurs. */
@@ -55,25 +50,23 @@ function peindreEtatGlobal() {
   if (el.dataset.peint !== html) { el.dataset.peint = html; el.innerHTML = html; }
 }
 
-/** Les conseils de l'ouverture, lus : `{jour, resume}` (un refus se dit, et ce conseil ne se montre pas). */
-function conseilsDe(o) {
-  const lu = (r) => { try { return lectureDe(o, r); } catch (e) { dire(e, "erreur"); return null; } };
-  return { jour: lu("conseil-du-jour"), resume: lu("conseils-resume") };
-}
 
 async function demarrer() {
-  CATALOGUE = Object.fromEntries((await appelerMoteur("plan-des-routes", {})).routes.map((f) => [f.nom, f]));
+  const plan = await appelerMoteur("plan-des-routes", {});
+  CATALOGUE = Object.fromEntries(plan.routes.map((f) => [f.nom, f]));
+  PORTES = plan.portes;
   rangerLAvance();
   dessinerLesAvances();
-  const o = await appelerMoteur("demarrage", {});
+  const o = await appelerMoteur(PORTES.demarrage, {});
   AUJOURDHUI = o.aujourdhui;
-  poserEtat(lectureDe(o, "etat"));
+  poserEtat(lectureDe(o, PORTES.etat));
   if (window.poserAuteur) window.poserAuteur(ETAT.auteur);
   try { dessinerVeille((await fenetre("veille")).etat); } catch (e) { direLeRefusDuSuivi("veille", e); }
   try { dessinerPastilleReponses(lireReponse(o.signalements)); } catch (e) { dire(e, "erreur"); }
   if (window.miseAJourMontrer) window.miseAJourMontrer(o.maj);
   // Le conseil du jour, quand la compagnie a coché l'option : il ne retient rien.
-  dessinerConseils(conseilsDe(o));
+  // Une lecture refusée se dit, et les conseils ne se montrent pas.
+  try { dessinerConseils(lectureDe(o, PORTES.conseil_du_jour)); } catch (e) { dire(e, "erreur"); }
 
   // LE MOIS À OUVRIR, le moteur le dit (`mois-a-ouvrir`, et le mois du jour
   // sans lui) : le mois en cours, sauf un mois passé dont une étape n'est pas
@@ -100,12 +93,9 @@ async function demarrer() {
   // appel a Google ou a net-entreprises, qui n'ont lieu que dans le fil de
   // la veille, a son rythme a lui.
   setInterval(suivreVeille, 60000);
-  // Les routes que la ligne de commande fait servir par la fenêtre (`suivreLesRoutesServies`) : une lecture en mémoire de la
-  // fenêtre, qui ne coûte rien ; la démo n'a pas de ligne de commande.
-  if (window.pywebview.api.servies) {
-    await suivreLesRoutesServies();
-    setInterval(suivreLesRoutesServies, 2000);
-  }
+  // Les routes que la ligne de commande fait servir par la fenêtre (`suivreLesRoutesServies`), à mesure qu'elle les
+  // sert ; la démo n'a pas de ligne de commande.
+  if (window.pywebview.api.servies) suivreLesRoutesServies();
 }
 
 /** Le voile du demarrage (index.html, #chargement) : rien que le fond tant
@@ -135,7 +125,7 @@ async function montrerLaDemande() {
   DEMANDE_MONTREE = true;
   finirChargement();
   let d;
-  try { d = await appelerMoteur("valeurs-illisibles"); } catch (e) { DEMANDE_MONTREE = false; dire(e, "erreur"); return; }
+  try { d = await appelerMoteur(PORTES.valeurs_illisibles); } catch (e) { DEMANDE_MONTREE = false; dire(e, "erreur"); return; }
   if (!d.valeurs.length) { location.reload(); return; }
   const v = d.valeurs[0];
   ouvrirBoite(`
@@ -156,7 +146,7 @@ async function montrerLaDemande() {
     const charge = { ...v.enregistrer, changements: [{ case: v.cle, valeur }] };
     if (confirme) charge.confirme = true;
     let r;
-    try { r = await appelerMoteur("enregistrer-fiche", charge); } catch (e) {
+    try { r = await appelerMoteur(PORTES.enregistrer_fiche, charge); } catch (e) {
       dit.innerHTML = `<div class="encart erreur">${htmlDuRefus(e)}</div>`;
       return;
     }

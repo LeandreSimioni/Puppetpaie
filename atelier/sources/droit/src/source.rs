@@ -193,6 +193,9 @@ pub enum Emetteur {
     Syndicat,
     /// Le mode d'emploi du logiciel : ce que PuppetPaie fait, pas une regle.
     Puppetpaie,
+    /// Une messagerie (Google, Orange, Free...) : la page d'aide ou elle dit ses serveurs IMAP et SMTP et le mot de passe
+    /// qu'un logiciel de messagerie y prend (`messageries-base.json`).
+    Messagerie,
 }
 
 /// Un texte depose, l'endroit, et ce qu'on y lit a l'identique. Son article se dit une fois : dans `legifrance` pour un

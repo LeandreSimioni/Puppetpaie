@@ -18,6 +18,8 @@
 // `api` se pose quand le moteur est prêt, avec le bouton.
 var CATALOGUE = {};
 var ETAT = null;
+// Les mots communs de la boîte (« Annuler », « Avancé ») : la route `mots-de-la-page` les dit, quand le moteur est prêt.
+var MOTS = null;
 var api = null;
 var dire = null;
 
@@ -103,7 +105,13 @@ var dire = null;
             return r.resultat;
           });
         };
-        $("signaler").classList.remove("cache");
+        api("mots-de-la-page").then(function (r) {
+          MOTS = r.mots_communs;
+          $("signaler").classList.remove("cache");
+        }, function (e) {
+          $("refus").textContent = e.message;
+          $("refus").classList.remove("cache");
+        });
         // LE PREMIER CALCUL, DÈS QUE LE MOTEUR EST PRÊT, sans bouton (la maquette de Léandre, 04/12/2026).
         calculer();
       } else if (m.quoi === "pose") {

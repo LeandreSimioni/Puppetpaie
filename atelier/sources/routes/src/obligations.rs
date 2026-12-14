@@ -71,13 +71,11 @@ use crate::catalogue::{Ecran, Place};
 
 const SALARIE_ARRETE: Legende = dit("Salarié", "la clé de la fiche du salarié arrêté");
 const DERNIER_JOUR: Legende = dit("Dernier jour travaillé", "le dernier jour travaillé de l'arrêt, AAAA-MM-JJ (il désigne l'arrêt)");
-const OBLIGATIONS_REND: &str = "obligations (chacune son échéance, son état et ce qui reste à faire)";
+const OBLIGATIONS_REND: &str = "obligations (chacune son échéance, son état et ce qui reste à faire, pourquoi : le mot qui déplie sa raison, et presume : le point de départ présumé, son titre et sa phrase)";
 /// Ce que rend `arret-obligations` : les obligations, et la boite qui saisit l'arret (`imprevus::SAISIE_REND`).
-const ARRET_A_SAISIR_REND: &str = "obligations (chacune son échéance, son état et ce qui reste à faire) ; la boîte qui saisit l'arrêt : titre, cases (chacune sa clé, celle d'un champ d'arret-enregistrer, son libellé, sa forme, ses choix, sa valeur, ce que le moteur propose, prerempli, et ce qu'il dit sous elle), dit (ce que la boîte dit sous ses cases), enregistrer (arret-enregistrer : sa charge déjà remplie, où chaque case va sous sa clé, et son libellé)";
+const ARRET_A_SAISIR_REND: &str = "obligations (chacune son échéance, son état et ce qui reste à faire) ; la boîte qui saisit l'arrêt, un écran qui s'ouvre en boîte : titre, fermer (annuler), se_relit_a_chaque_case, cases (chacune sa clé, celle d'un champ d'arret-enregistrer, son libellé, sa forme, ses choix, sa valeur, ce que le moteur propose, prerempli, et ce qu'il dit sous elle), encarts (ce que la boîte dit), enregistrer (arret-enregistrer : sa charge déjà remplie, où chaque case va sous sa clé, et son libellé)";
 const NON_ECRIT: Refus = Refus { classe: Classe::Refuse, corriger: "ce que la phrase dit (l'arrêt, le jour, le lieu) ; rien n'est écrit" };
 
-/// Ou ces routes se voient a l'ecran (une place par module).
-const ECRAN: Ecran = Ecran::Dessine(Place::Paie);
 /// Les routes qu'une obligation due offre en gestes (`Obligation::geste_qui_la_dit_faite`, `geste_de_la_connaissance`).
 const GESTE: Ecran = Ecran::Geste(Place::Paie);
 
@@ -93,7 +91,7 @@ pub const ROUTES: &[Fiche] = &[
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
         phrase: 0,
-        ecran: ECRAN,
+        ecran: Ecran::Boite(Place::Paie),
     },
     Fiche {
         route: Route::ArretConnaissance,
@@ -653,8 +651,8 @@ pub struct Obligation {
 }
 
 /// UNE OBLIGATION TELLE QUE SA LIGNE LA MONTRE, dans « Ce qui est dû » ou un rappel : ce qu'il faut faire (`libelle`),
-/// sa pastille, sa date butoir (`butoir`, `butoir_dit`), et son « pourquoi » (`phrase`, `delai_dit`, le point de depart
-/// presume, a qui, les textes). Le reste de ce que le calcul en sait (d'ou elle nait, ses exceptions, ses inferences, ce
+/// sa pastille, sa date butoir (`butoir`, `butoir_dit`), et son « pourquoi » (le mot qui le deplie, `phrase`, `delai_dit`,
+/// le point de depart presume, a qui, les textes). Le reste de ce que le calcul en sait (d'ou elle nait, ses exceptions, ses inferences, ce
 /// qu'il faut avoir, ses suites) ne se montre pas sur la ligne : `arret-obligations` le rend, a qui le demande.
 #[derive(Serialize)]
 struct LigneDObligation<'a> {
@@ -663,13 +661,21 @@ struct LigneDObligation<'a> {
     pastille: &'a Pastille,
     butoir: Option<Jour>,
     butoir_dit: Option<&'a str>,
+    pourquoi: &'static str,
     phrase: &'a str,
     #[serde(skip_serializing_if = "Option::is_none")]
     delai_dit: Option<&'a str>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    presume: Option<&'a str>,
+    presume: Option<PresumeDit<'a>>,
     destinataire: &'a str,
     textes: &'a [TexteDepose],
+}
+
+/// LE POINT DE DEPART PRESUME D'UN DELAI, tel que le « pourquoi » d'une obligation le montre : son titre, et ce qu'il est.
+#[derive(Serialize)]
+struct PresumeDit<'a> {
+    titre: &'static str,
+    phrase: &'a str,
 }
 
 /// Une obligation ecrite telle que sa ligne la montre (`LigneDObligation`).
@@ -678,6 +684,24 @@ pub(crate) fn ecrite_en_ligne<S: serde::Serializer>(o: &Obligation, s: S) -> Res
 }
 
 impl Obligation {
+    /// SON « POURQUOI », replie sous ce qui est du (`de` : ce qu'elle est, et pour qui) : sa phrase et son delai, son point
+    /// de depart presume, a qui, les textes qui la fondent.
+    pub(crate) fn pourquoi_replie(&self, de: &str) -> crate::ecran::Depliant {
+        use crate::ecran::{Depliant, LigneDuDepliant};
+        let l = self.en_ligne();
+        let mut lignes = vec![LigneDuDepliant { titre: None, dit: std::iter::once(l.phrase.to_string()).chain(l.delai_dit.map(str::to_string)).collect() }];
+        if let Some(p) = l.presume {
+            lignes.push(LigneDuDepliant { titre: Some(p.titre.to_string()), dit: vec![p.phrase.to_string()] });
+        }
+        if !self.destinataire.is_empty() {
+            lignes.push(LigneDuDepliant { titre: None, dit: vec![self.destinataire.clone()] });
+        }
+        if !self.textes.is_empty() {
+            lignes.push(LigneDuDepliant { titre: None, dit: self.textes.iter().map(|t| t.en_ligne()).collect() });
+        }
+        Depliant::de(format!("Pourquoi : {}", de), lignes)
+    }
+
     /// Elle, telle que sa ligne la montre.
     fn en_ligne(&self) -> LigneDObligation<'_> {
         LigneDObligation {
@@ -686,9 +710,10 @@ impl Obligation {
             pastille: &self.pastille,
             butoir: self.jour_butoir(),
             butoir_dit: self.butoir_dit.as_deref(),
+            pourquoi: "pourquoi",
             phrase: &self.phrase,
             delai_dit: self.delai_dit.as_deref(),
-            presume: self.depart.as_ref().and_then(|d| d.presume.as_deref()),
+            presume: self.depart.as_ref().and_then(|d| d.presume.as_deref()).map(|phrase| PresumeDit { titre: "Point de départ présumé", phrase }),
             destinataire: &self.destinataire,
             textes: &self.textes,
         }
@@ -879,14 +904,13 @@ impl Obligation {
             reference: fait.and_then(|f| f.reference.clone()),
             ..ValeursDeLEcheance::default()
         };
-        let choix = ChoixDeLEcheance { depot: Some(lieux.iter().map(|l| crate::ouverture::Choix::de(l.code, &l.court)).collect()), ..ChoixDeLEcheance::default() };
+        let choix = ChoixDeLEcheance { depot: Some(lieux.iter().map(|l| crate::ouverture::Choix::de(l.code, &l.court).disant(Some(l.libelle.clone()))).collect()), ..ChoixDeLEcheance::default() };
         let mut phrases = Vec::new();
         let quand = [self.butoir_dit.clone(), Some(self.destinataire.clone()).filter(|d| !d.is_empty())].into_iter().flatten().collect::<Vec<_>>();
         if !quand.is_empty() {
             phrases.push(quand.join(" — "));
         }
         phrases.push(crate::ouverture::aide("hors_dsn")?.to_string());
-        phrases.extend(lieux.iter().map(|l| l.libelle.clone()));
         if !self.a_avoir.is_empty() {
             phrases.push(format!("Pièces à avoir : {}.", self.a_avoir.join(" ; ")));
         }
@@ -906,14 +930,17 @@ impl Obligation {
         };
         let dit = self.depart.as_ref().filter(|d| d.saisi).map(|d| jour_et_heure::champs(d.quand));
         let valeurs = ValeursDeLEcheance { jour: dit.map(|(j, _)| j), heure: dit.and_then(|(_, h)| h), ..ValeursDeLEcheance::default() };
-        let mut phrases = vec![c.titre.to_string()];
-        if let Some(presume) = self.depart.as_ref().and_then(|d| d.presume.as_ref()) {
-            phrases.push(format!("Point de départ présumé : {}", presume));
-        }
-        phrases.extend(c.heure_dite.map(str::to_string));
         let charge = ChargeConnaissance { salarie: salarie.clone().into(), dernier_jour, de, jour: None, heure: None };
         let cases = vec![cle!(ChargeConnaissance, jour), cle!(ChargeConnaissance, heure)];
-        Some(GesteDeRoute::avec_cases(Route::ArretConnaissance, charge.into(), CONNU_LE, cases, valeurs, ChoixDeLEcheance::default()).disant(phrases))
+        let mut geste = GesteDeRoute::avec_cases(Route::ArretConnaissance, charge.into(), CONNU_LE, cases, valeurs, ChoixDeLEcheance::default()).disant(vec![c.titre.to_string()]);
+        // Ce que le moteur presume du jour, et l'heure a verifier : dans le « i » de leur case.
+        if let Some(presume) = self.depart.as_ref().and_then(|d| d.presume.as_ref()) {
+            geste = geste.disant_de(cle!(ChargeConnaissance, jour), format!("Point de départ présumé : {}", presume));
+        }
+        if let Some(h) = c.heure_dite {
+            geste = geste.disant_de(cle!(ChargeConnaissance, heure), h.to_string());
+        }
+        Some(geste)
     }
 
     /// « Dans les 48 heures — à compter de la connaissance de l'arrêt, le 02/11/2026. » : le delai et son point de

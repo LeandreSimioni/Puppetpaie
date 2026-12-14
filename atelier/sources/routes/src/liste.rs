@@ -94,6 +94,9 @@ pub(crate) enum ListeLongue {
     /// Les conditions d'un alinea d'un modele de contrat de cette nature, de son contrat ou de son avenant
     /// (`modeles_contrat::conditions`).
     ConditionsDUnModele { nature: droit::natures::NatureDeContrat, avenant: bool },
+    /// Les donnees qu'un alinea d'un modele de contrat de cette nature insere, de son contrat ou de son avenant, chacune
+    /// le texte qu'elle insere (`modeles_contrat::donnees`).
+    DonneesDUnModele { nature: droit::natures::NatureDeContrat, avenant: bool },
     /// Les « Pour » de l'onglet Rubriques : tous les salaries, puis chaque metier dont la convention cite des rubriques
     /// (`rubriques::pours`).
     PoursDesRubriques,
@@ -257,6 +260,7 @@ fn choix_de(ctx: &Contexte, liste: &ListeLongue) -> R<Vec<Choix>> {
         ListeLongue::MetiersDUneFiche => crate::fiches::metiers_d_une_fiche(ctx),
         ListeLongue::DeLaFiche { fiche, case } => crate::fiches::choix_de_la_case(*fiche, *case),
         ListeLongue::ConditionsDUnModele { nature, avenant } => crate::modeles_contrat::conditions(*nature, *avenant),
+        ListeLongue::DonneesDUnModele { nature, avenant } => crate::modeles_contrat::donnees(*nature, *avenant),
         ListeLongue::PoursDesRubriques => crate::rubriques::pours(ctx),
         ListeLongue::Rubriques { jour, citees } => {
             let catalogues = ctx.lu.catalogues()?;

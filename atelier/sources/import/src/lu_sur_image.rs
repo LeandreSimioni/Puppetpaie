@@ -63,15 +63,35 @@ pub fn feuille(racine: &Path, empreinte: &EmpreinteCourte) -> R<PathBuf> {
     Ok(CheminRelatif::from(crate::mois::HISTORIQUE).joint(&LU_SUR_IMAGE).joint(&nom).dans(racine))
 }
 
-/// LES MOTS RANGES DE LA PIECE D'EMPREINTE `empreinte` ; aucun : elle n'a pas ete lue. Une feuille qui ne se lit pas
-/// refuse, et dit laquelle.
-pub fn ranges(racine: &Path, empreinte: &EmpreinteCourte) -> R<Option<Vec<PageLueSurImage>>> {
+/// CE QU'ON SAIT DES MOTS D'UNE PIECE EN IMAGE, page par page (`P` : les mots ranges d'une page, ou la page que la lecture
+/// en tire, `importation::lecture`) : pas encore lue, ses pages, ou une feuille qui ne se relit pas : la piece attend
+/// alors d'etre relue, comme une piece pas encore lue, et l'import continue.
+pub enum MotsDeLaPiece<P = PageLueSurImage> {
+    PasLue,
+    Lus(Vec<P>),
+    Illisibles,
+}
+
+/// LES MOTS RANGES DE LA PIECE D'EMPREINTE `empreinte` (`MotsDeLaPiece`) : une feuille qui ne se lit pas (ni texte, ni
+/// sa forme) se dit illisible, et sa cause va au diagnostic. Seule une panne du disque remonte.
+pub fn ranges(racine: &Path, empreinte: &EmpreinteCourte) -> R<MotsDeLaPiece> {
     let f = feuille(racine, empreinte)?;
     if !socle::fichiers::existe_lu(&f)? {
-        return Ok(None);
+        return Ok(MotsDeLaPiece::PasLue);
     }
-    let m: MotsRanges = socle::forme::lire_fichier(&f, "Les mots lus sur une pièce scannée de l'import")?;
-    Ok(Some(m.pages))
+    let octets = socle::fichiers::octets(&f).map_err(|e| socle::echec::du_disque(&f, &e))?;
+    socle::compteurs::compter(socle::compteurs::Compteur::FeuillesLues);
+    let lu = match String::from_utf8(octets) {
+        Ok(texte) => socle::forme::lire_texte::<MotsRanges>(&texte, "Les mots lus sur une pièce scannée de l'import").map_err(|e| e.en_lignes()),
+        Err(_) => Err("ce n'est pas du texte (UTF-8)".to_string()),
+    };
+    Ok(match lu {
+        Ok(m) => MotsDeLaPiece::Lus(m.pages),
+        Err(cause) => {
+            compagnie::diagnostic::noter_moteur(&format!("Les mots lus d'une pièce scannée ne se relisent pas ({}) : {}", f.display(), cause));
+            MotsDeLaPiece::Illisibles
+        }
+    })
 }
 
 /// RANGE LES MOTS `pages` DE LA PIECE D'EMPREINTE `empreinte` : ceux d'une lecture plus recente remplacent les

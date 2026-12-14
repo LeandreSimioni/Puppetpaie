@@ -1,5 +1,5 @@
 //! OU EST LE LOGICIEL, ET LE DEPLACER, A L'ACCUEIL (`compagnie::deplacement`) : l'accueil dit d'emblee ou sont le
-//! logiciel et ses compagnies (`logiciel-ou`, l'ecran rendu de `Place::Accueil`) avec le geste qui les deplace
+//! logiciel et ses compagnies (`logiciel-ou`, l'ecran rendu de `Place::AccueilLogiciel`) avec le geste qui les deplace
 //! (`logiciel-deplacer`, sa charge : le dossier). Rien ne se deplace d'office. Une ancienne installation, cachee dans le
 //! dossier de l'utilisateur, voit en plus ce qu'il en est et le geste « Ranger dans Documents ». Ce que le dernier
 //! deplacement est devenu (ou ce qui l'a empeche) se redit en encart ; illisible, l'encart le dit, et la lecture repond
@@ -57,7 +57,7 @@ pub const ROUTES: &[Fiche] = &[
         pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Lit,
         phrase: 200,
-        ecran: Ecran::Rendu(Place::Accueil),
+        ecran: Ecran::Rendu(Place::AccueilLogiciel),
     },
     Fiche {
         route: Route::LogicielDeplacer,
@@ -72,7 +72,7 @@ pub const ROUTES: &[Fiche] = &[
         pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Engage,
         phrase: 400,
-        ecran: Ecran::Geste(Place::Accueil),
+        ecran: Ecran::Geste(Place::AccueilLogiciel),
     },
     Fiche {
         route: Route::LogicielRendrePortable,
@@ -87,7 +87,33 @@ pub const ROUTES: &[Fiche] = &[
         pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Engage,
         phrase: 400,
-        ecran: Ecran::Geste(Place::Accueil),
+        ecran: Ecran::Geste(Place::AccueilLogiciel),
+    },
+    Fiche {
+        route: Route::PortableCompleter,
+        geste: "Ajouter au dossier les systèmes qui lui manquent (Windows, Linux, macOS).",
+        charge: &crate::SansCharge::CHARGE,
+        exemple: r#"{}"#,
+        rend: "ajoutes, absents (les systèmes que la version n'a pas), version, portable, phrase",
+        refus: &[Refus { classe: Classe::Refuse, corriger: "le réseau, la mise à jour en attente, ou ce que la phrase dit ; rien n'est posé" }],
+        pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
+        acte: Acte::Ecrit,
+        phrase: 140,
+        // Un geste de « Où est le logiciel », a cote de « Rendre portable » (`deplacement`, `logiciel-ou`).
+        ecran: Ecran::Geste(Place::AccueilLogiciel),
+    },
+    Fiche {
+        route: Route::PortableRetirer,
+        geste: "Retirer du dossier les systèmes autres que celui de cet ordinateur.",
+        charge: &crate::SansCharge::CHARGE,
+        exemple: r#"{}"#,
+        rend: "retires, reste (le système de cet ordinateur), phrase",
+        refus: &[Refus { classe: Classe::Refuse, corriger: "ce dossier n'est pas une installation, le programme de cet ordinateur n'y est pas, ou une mise à jour attend : redémarrer, puis recommencer ; rien n'est retiré" }, OPERATION],
+        pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
+        acte: Acte::Ecrit,
+        phrase: 140,
+        // Un geste de « Où est le logiciel », a la place de « Ajouter les systemes qui manquent » quand aucun ne manque.
+        ecran: Ecran::Geste(Place::AccueilLogiciel),
     },
 ];
 
@@ -194,6 +220,17 @@ pub fn route(inst: &Path, nom: Route, charge: &Charge) -> R<Rendu> {
         Route::LogicielRendrePortable => {
             let SansCharge {} = charge.lire()?;
             rendre_portable(inst, charge.mot_de_passe())
+        }
+        Route::PortableCompleter => {
+            let SansCharge {} = charge.lire()?;
+            let cles = compagnie::maj::cles_de_l_editeur();
+            let complete: compagnie::maj::PortableComplete = compagnie::maj::completer_le_portable(&inst, &cles).map_err(|e| e.reclasser(Classe::Refuse))?;
+            en_json(complete)
+        }
+        Route::PortableRetirer => {
+            let SansCharge {} = charge.lire()?;
+            let retires: compagnie::maj::AutresSystemesRetires = compagnie::maj::retirer_les_autres_systemes(&inst)?;
+            en_json(retires)
         }
         autre => Err(crate::enveloppe::route_inconnue(autre.nom())),
     }
@@ -401,10 +438,10 @@ fn ou_est(inst: &Path) -> OuEstLeLogiciel {
 fn rendre(inst: &Path, encarts: Vec<Encart>, dit_du_rang: Vec<String>, gestes: Vec<GesteDeRoute<VersLeDossier, VersLeDossier, SansCharge>>) -> OuEstLeLogiciel {
     // Ou il est, en tete du rang, avec le bouton qui ouvre son dossier.
     let dossier = DossierDuRang { dit: format!("Ils sont dans : {}.", dit(inst)), ou: OuEstLeDossier::Poste { chemin: inst.to_path_buf() }, ouvrir: OUVRIR_LE_DOSSIER };
-    let rang = RangDeLEcran { titre: "Le logiciel et ses compagnies".to_string(), dit: dit_du_rang, pastille: Pastille::de(EtatDEcran::Information, "sur ce poste"), etat: None, montre: None, dossiers: vec![dossier], gestes };
+    let rang = RangDeLEcran { bloc: None, titre: "Le logiciel et ses compagnies".to_string(), dit: dit_du_rang, pastille: Some(Pastille::de(EtatDEcran::Information, "sur ce poste")), etat: None, montre: None, dossiers: vec![dossier], gestes, deplie: None, ouvre: None, actions: Vec::new(), coche: None };
     OuEstLeLogiciel {
         phrase: Phrase::fixe("Le logiciel et ses compagnies : leur dossier sur ce poste, et le geste qui les déplace."),
-        ecran: EcranRendu { encarts, gestes: Vec::new(), rangs: vec![rang], cases: Vec::new(), historique: Vec::new(), enregistrer: None },
+        ecran: EcranRendu { encarts, rangs: vec![rang], ..EcranRendu::vide() },
     }
 }
 

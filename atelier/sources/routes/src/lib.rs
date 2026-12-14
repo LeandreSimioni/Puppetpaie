@@ -380,7 +380,7 @@ fn servir(o: &Options, route: Route, charge: &Charge, f: Option<EnUneMarche>) ->
         return filet::route_sans_compagnie(o, route, charge);
     }
     // Le catalogue lui-meme, ce que `moteur routes --json` imprime : il ne porte sur aucune compagnie non plus.
-    if route == Route::Routes || route == Route::PlanDesRoutes {
+    if route == Route::Routes || route == Route::PlanDesRoutes || route == Route::MotsDeLaPage {
         return catalogue::route(route, charge);
     }
     let f = f.ok_or_else(|| enveloppe::route_inconnue(route.nom()))?;
@@ -504,6 +504,7 @@ fn aiguillage(route: Route) -> Option<Service> {
         _ if dans(crate::historique_mois::ROUTES) => M(crate::historique_mois::route),
         _ if dans(dossier_salarie::ROUTES) => M(dossier_salarie::route),
         _ if dans(ouverture::ROUTES) => M(ouverture::route),
+        _ if dans(ouverture::liste_des_fiches::ROUTES) => M(ouverture::liste_des_fiches::route),
         _ if dans(redire::ROUTES) => M(redire::route),
         _ if dans(rappels::ROUTES) => M(rappels::route),
         // Les conseils « Le saviez-vous ? » : le conseil du jour, ceux du dossier d'un salarie, le resume de l'accueil.
@@ -593,9 +594,12 @@ pub fn refait_ce_qui_l_entoure(route: Route) -> bool {
 
 declaration::charge! {
     /// La charge d'une route qui ne prend rien, ou d'un geste dont les cases font toute la charge : `{}`.
-    #[derive(Debug, Clone, serde::Serialize)]
+    #[derive(Debug, Clone, Default, serde::Serialize)]
     pub(crate) struct SansCharge {}
 }
+
+/// Le bouton qui ferme une boite, le meme dans chaque route qui en rend une.
+pub(crate) const FERMER: &str = "Fermer";
 
 /// UN ENCART, tel que la page le dessine (`encart` de js/tuyau.js) : un titre en gras, sa phrase, la couleur de l'etat.
 /// La page n'ecrit aucune phrase : ce qu'une boite dit d'un cas, la route le rend ainsi.
@@ -604,11 +608,20 @@ pub(crate) struct Encart {
     pub couleur: &'static str,
     pub titre: String,
     pub phrase: String,
+    /// Les textes qu'il cite, a lire a cote de sa phrase (le passage d'une convention qu'un avis du depot nomme) ;
+    /// aucun : rien a lire.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub lire: Vec<droit::source::TexteALire>,
 }
 
 impl Encart {
     pub(crate) fn de(etat: socle::ecran::EtatDEcran, titre: impl Into<String>, phrase: impl Into<String>) -> Encart {
-        Encart { couleur: couleur_de_l_etat(etat), titre: titre.into(), phrase: phrase.into() }
+        Encart { couleur: couleur_de_l_etat(etat), titre: titre.into(), phrase: phrase.into(), lire: Vec::new() }
+    }
+
+    /// Le meme encart, avec les textes qu'il cite.
+    pub(crate) fn lisant(self, lire: Vec<droit::source::TexteALire>) -> Encart {
+        Encart { lire, ..self }
     }
 
     /// L'encart en une ligne pour `moteur route --texte` : « titre : phrase ».

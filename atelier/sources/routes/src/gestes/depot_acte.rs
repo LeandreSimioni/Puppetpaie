@@ -57,6 +57,21 @@ fn avec_etat<T: serde::Serialize + Clone + Send + Sync + 'static>(classe: Classe
     Echec { a_part: Some(socle::echec::APart::forme(Etat { etat: etat.clone() })), ..erreur(classe, message) }
 }
 
+/// LE REFUS D'UNE DSN REELLE DEJA PARTIE POUR LE MOIS (`DsnDejaDeposee`) : l'etat du mois, et ce qui le confirme (son
+/// titre ; ne pas renvoyer, le choix par defaut ; renvoyer quand meme, qui repart avec `forcer`).
+#[track_caller]
+fn dsn_deja_partie(message: impl Into<String>, etat: &compagnie::etat_dsn::EtatDsn) -> Echec {
+    /// Ce que le refus porte a part : l'etat du mois et ce qui le confirme.
+    #[derive(serde::Serialize)]
+    struct DsnDejaPartie {
+        etat: compagnie::etat_dsn::EtatDsn,
+        confirmer: crate::ecran::ConfirmerLeGeste,
+    }
+    let confirmer = crate::ecran::ConfirmerLeGeste { titre: "DSN déjà partie", encarts: Vec::new(), jour: None, non: "Ne pas renvoyer", oui: "Renvoyer quand même", cle: crate::declaration::cle!(crate::depots::ChargeDeposer, forcer) };
+    let a_part = DsnDejaPartie { etat: etat.clone(), confirmer };
+    Echec { a_part: Some(socle::echec::APart::forme(a_part)), ..erreur(Classe::DsnDejaDeposee, message) }
+}
+
 // -------------------------------------------------------- la repetition avant l'irreversible
 
 /// Le refus, ecrit pour qu'on sache quoi faire dans la minute, a l'ecran comme par `moteur route` : un test qui a RATE se
@@ -656,8 +671,7 @@ fn poster_dsn(ctx: &Contexte, fichier: &Path, mode: Mode, preuve: Option<&Preuve
             // L'ANNULE-ET-REMPLACE EN REGLE PART SANS QU'ON FORCE RIEN (ses gardes passent toujours).
             let remplace = verifier_depot_remplacement(ctx, compagnie, le_mois, &trace, nic)?;
             if etat_mois.partie() && !remplace && !forcer {
-                return Err(avec_etat(
-                    Classe::DsnDejaDeposee,
+                return Err(dsn_deja_partie(
                     format!(
                         "{}{}. Rien n'est parti : la plate-forme n'accepte pas une seconde DSN normale pour le même mois (cahier technique DSN §1.4.3.2). Pour corriger, refaites la DSN du mois : elle sortira en annule-et-remplace.",
                         socle::texte::capitaliser(&le_mois.libelle(socle::mois::Graphie::Accentuee)),

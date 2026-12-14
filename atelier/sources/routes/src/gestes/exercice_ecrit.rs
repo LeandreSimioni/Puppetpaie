@@ -80,40 +80,10 @@ pub(crate) struct ExportCompta {
     pub(crate) avertissements: Vec<String>,
 }
 
-/// Une ecriture de l'export, telle que la route la rend : les montants en texte.
-#[derive(Debug, Serialize)]
-pub(crate) struct EcritureRendue {
-    journal: documents::ecritures_comptables::CodeJournal,
-    date: socle::date::Jour,
-    compte: documents::ecritures_comptables::NumeroDeCompte,
-    libelle: String,
-    #[serde(serialize_with = "socle::grandeurs::ecrit::texte::serialize")]
-    debit: Montant,
-    #[serde(serialize_with = "socle::grandeurs::ecrit::texte::serialize")]
-    credit: Montant,
-    analytique: Option<String>,
-    mois: socle::mois::Mois,
-    auxiliaire: Option<documents::ecritures_comptables::NumeroDeCompte>,
-    auxiliaire_libelle: Option<String>,
-    /// La ligne telle que le tableau la montre, une cellule par colonne (`EcranDeLExportCompta::colonnes`) : le mois de
-    /// sa date, le compte, le libelle, le debit et le credit (vides quand ils sont nuls), l'analytique.
-    cellules: [String; 6],
-}
-
-/// CE QUE L'ECRAN DIT DE L'EXPORT COMPTA : son titre, ce qu'il resume (ses mois, ses ecritures, l'equilibre du debit et
-/// du credit, le fichier ecrit), les colonnes du tableau, le bouton du dossier (quand il est ecrit) et celui qui ferme.
-#[derive(Debug, Serialize)]
-pub(crate) struct EcranDeLExportCompta {
-    titre: String,
-    resume: String,
-    colonnes: [&'static str; 6],
-    #[serde(skip_serializing_if = "Option::is_none")]
-    ouvrir: Option<&'static str>,
-    fermer: &'static str,
-}
-
-/// Ce que rend `export-compta` : sa phrase, l'annee et ses mois (de `du` a `au`), les ecritures et leurs totaux, le
-/// fichier ecrit (son nom ; `dossier`, celui ou il est), le plan comptable pris, et ce qu'il faut savoir.
+/// Ce que rend `export-compta` : sa phrase (l'annee, le nombre d'ecritures), l'annee et ses mois (de `du` a `au`), les
+/// totaux, et le fichier ecrit tel que sa boite le propose (ce qu'il faut savoir, le telecharger, ouvrir son dossier) ;
+/// en apercu, rien n'est ecrit, et ce qu'il faut savoir se dit a part (`avertissements`). Les ecritures elles-memes se
+/// lisent dans l'etat « Journal de paie — écritures comptables » (`exporter`).
 #[derive(Debug, Serialize)]
 pub(crate) struct ExportComptaRendu {
     phrase: socle::texte::Phrase,
@@ -121,17 +91,15 @@ pub(crate) struct ExportComptaRendu {
     du: u32,
     au: u32,
     mois: Vec<Mois>,
-    ecritures: Vec<EcritureRendue>,
     #[serde(serialize_with = "socle::grandeurs::ecrit::texte::serialize")]
     total_debit: Montant,
     #[serde(serialize_with = "socle::grandeurs::ecrit::texte::serialize")]
     total_credit: Montant,
-    #[serde(serialize_with = "socle::fichiers::ecrire_chemin")]
-    dossier: Option<PathBuf>,
-    fichier: Option<NomDeFichier>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    fichier_ecrit: Option<socle::ecran::FichierEcrit>,
     plan: String,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
     avertissements: Vec<String>,
-    ecran: EcranDeLExportCompta,
 }
 
 impl crate::enveloppe::Dite for ExportComptaRendu {
@@ -141,33 +109,31 @@ impl crate::enveloppe::Dite for ExportComptaRendu {
 }
 
 impl ExportCompta {
-    /// Ce que la route rend : un chemin ne rend que son nom ; `dossier`, celui ou il est ecrit.
-    pub(crate) fn rendu(self) -> R<ExportComptaRendu> {
-        let dossier = self.fichier.as_ref().and_then(|f| f.parent()).map(Path::to_path_buf);
-        let fichier = self.fichier.as_deref().map(NomDeFichier::du).transpose()?;
-        let phrase = match &fichier {
-            Some(f) => socle::phrase!("Export comptable de {} : {} écritures, dans {} (le dossier des exercices).", self.annee, self.ecritures.len(), f),
-            None => socle::phrase!("Export comptable de {} : {} écritures, rien n'est écrit.", self.annee, self.ecritures.len()),
-        };
-        // Un montant nul ne se montre pas : sa cellule est vide.
-        let montant_montre = |m: Montant| if m == Montant::ZERO { String::new() } else { socle::grandeurs::ecrit::texte::dit(m) };
-        let ecrit_dit = match &fichier {
-            Some(f) => format!(" Écrit : {}.", f),
-            None => String::new(),
-        };
-        let ecran = EcranDeLExportCompta {
-            titre: format!("Export compta — {}", self.annee),
-            resume: format!(
-                "Mois {} — {} écritures, débit {} = crédit {}.{}",
-                self.mois.iter().map(|m| m.mm()).collect::<Vec<_>>().join(", "),
-                self.ecritures.len(),
-                socle::texte::euros(self.total_debit),
-                socle::texte::euros(self.total_credit),
-                ecrit_dit
+    /// Ce que la route rend, et le fichier ecrit sous la compagnie `racine`, tel que sa boite le propose.
+    pub(crate) fn rendu(self, racine: &Path) -> R<ExportComptaRendu> {
+        let n = socle::ecran::compte(self.ecritures.len(), "écriture", "écritures");
+        let fichier_ecrit = match &self.fichier {
+            Some(p) => Some(
+                socle::ecran::FichierEcrit::de(
+                    racine,
+                    p,
+                    format!("Export compta — {}", self.annee),
+                    format!(
+                        "{} : {} des mois {}, débit {} = crédit {}.",
+                        NomDeFichier::du(p)?,
+                        n,
+                        self.mois.iter().map(|m| m.mm()).collect::<Vec<_>>().join(", "),
+                        socle::texte::euros(self.total_debit),
+                        socle::texte::euros(self.total_credit)
+                    ),
+                )?
+                .sachant(self.avertissements.clone()),
             ),
-            colonnes: ["Mois", "Compte", "Libellé", "Débit", "Crédit", "Analytique"],
-            ouvrir: dossier.as_ref().map(|_| "Ouvrir le dossier"),
-            fermer: "Fermer",
+            None => None,
+        };
+        let (phrase, avertissements) = match &fichier_ecrit {
+            Some(_) => (socle::phrase!("Export comptable de {} : {}, écrit.", self.annee, n), Vec::new()),
+            None => (socle::phrase!("Export comptable de {} : {}, rien n'est écrit.", self.annee, n), self.avertissements),
         };
         Ok(ExportComptaRendu {
             phrase,
@@ -175,40 +141,11 @@ impl ExportCompta {
             du: self.du,
             au: self.au,
             mois: self.mois,
-            ecritures: self
-                .ecritures
-                .into_iter()
-                .map(|e| EcritureRendue {
-                    cellules: [
-                        e.date.mois_civil().mm(),
-                        e.compte.to_string(),
-                        e.libelle.clone(),
-                        montant_montre(e.debit),
-                        montant_montre(e.credit),
-                        match &e.analytique {
-                            Some(a) => a.clone(),
-                            None => String::new(),
-                        },
-                    ],
-                    journal: e.journal,
-                    date: e.date,
-                    compte: e.compte,
-                    libelle: e.libelle,
-                    debit: e.debit,
-                    credit: e.credit,
-                    analytique: e.analytique,
-                    mois: e.mois,
-                    auxiliaire: e.auxiliaire,
-                    auxiliaire_libelle: e.auxiliaire_libelle,
-                })
-                .collect(),
             total_debit: self.total_debit,
             total_credit: self.total_credit,
-            dossier,
-            fichier,
+            fichier_ecrit,
             plan: self.plan,
-            avertissements: self.avertissements,
-            ecran,
+            avertissements,
         })
     }
 }
@@ -244,7 +181,7 @@ pub(crate) fn export_compta(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
     let ecrits = documents::sorties_du_mois::mois_des_sorties(&ctx.racine)?;
     for &m in &mois {
         if !ecrits.contains(&m) {
-            avert.push(format!("{} : saisi mais jamais écrit (pas de bulletin) -- pris quand même, depuis la saisie.", m));
+            avert.push(format!("{} : pas encore de bulletin ; ses écritures viennent de la saisie.", m));
         } else if !dsn_acceptee(ctx, m)? {
             avert.push(format!("{} : pas de DSN réelle acceptée au journal.", m));
         }
@@ -253,7 +190,7 @@ pub(crate) fn export_compta(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
         avert.extend(non_portees);
     }
     if !propre.exists() {
-        avert.push("Plan comptable : celui livré avec le logiciel, à faire valider par le comptable (config/plan-comptable.json pour le remplacer).".to_string());
+        avert.push("Plan comptable : celui livré avec le logiciel, à faire valider par le comptable (Configuration › Plan comptable).".to_string());
     }
     let zero = Montant::ZERO;
     let total_debit = ecritures.iter().fold(zero, |a, e| a + e.debit);
@@ -338,7 +275,7 @@ pub(crate) fn export_compta_route(ctx: &Contexte, c: ChargeExportCompta) -> R<Ex
         Some(m) => m,
         None => DECEMBRE,
     };
-    export_compta(ctx, &variables_de_la_compagnie(&ctx.lu), c.annee, du, au, c.apercu != Some(true))?.rendu()
+    export_compta(ctx, &variables_de_la_compagnie(&ctx.lu), c.annee, du, au, c.apercu != Some(true))?.rendu(&ctx.racine)
 }
 
 /// Le premier et le dernier mois d'une annee.
@@ -590,12 +527,10 @@ pub(crate) fn geste_de_cloture(annee: Annee) -> R<crate::imprevus::GesteDeRoute<
     use crate::ouverture::aide;
     let charge = ChargeCloture { annee, forcer: None, rouvrir: None, qui: None };
     let cases = vec![crate::declaration::cle!(ChargeCloture, forcer)];
-    let phrases = vec![
-        format!("L'année se fige. {}", aide("cloture")?),
-        aide("cloture_refus")?.to_string(),
-        aide("cloture_forcer")?.to_string(),
-    ];
-    Ok(crate::imprevus::GesteDeRoute::avec_cases(crate::catalogue::Route::Cloture, charge, CLOTURER, cases, crate::SansCharge {}, crate::SansCharge {}).disant(phrases))
+    let phrases = vec![format!("L'année se fige. {}", aide("cloture")?), aide("cloture_refus")?.to_string()];
+    Ok(crate::imprevus::GesteDeRoute::avec_cases(crate::catalogue::Route::Cloture, charge, CLOTURER, cases, crate::SansCharge {}, crate::SansCharge {})
+        .disant(phrases)
+        .disant_de(crate::declaration::cle!(ChargeCloture, forcer), aide("cloture_forcer")?.to_string()))
 }
 
 /// Retire la cloture : les sorties de l'annee reviennent en vrac depuis son archive. L'archive reste sur le disque :

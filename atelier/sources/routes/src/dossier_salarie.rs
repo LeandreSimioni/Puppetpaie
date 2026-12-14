@@ -1,5 +1,5 @@
-//! La route `dossier-salarie` : tous les documents d'un salarie sur une periode, en un PDF par categorie, ou en un ZIP,
-//! ecrits dans `exports/dossiers/`.
+//! La route `dossier-salarie` : tous les documents de salaries sur une periode, en un ZIP (un dossier par salarie, un PDF
+//! par categorie), ecrit dans `exports/dossiers/` ; `dossier-envoyer` en ecrit un par salarie, le sien.
 //!
 //! UN DOCUMENT REMIS NE SE REGENERE PAS (regle 4) : les bulletins d'un mois ecrit sont les pages memes de
 //! `sorties/<mois>/Bulletins_<Mois>.pdf`, les certificats Conges Spectacles celles de `CertificatsCS_<Mois>.pdf` -- a
@@ -34,7 +34,7 @@ use engagement::numeros::{NumeroContrat, NumeroDeCertificat};
 use documents::fiche_recapitulative::Recapitulatifs;
 use documents::{CategorieDeDocument, SorteDePieceProduite};
 use documents::sorties_du_mois::SortiesDuMois;
-use documents::fabrique::{fusion_octets, fusion_pieces, Temporaire};
+use documents::fabrique::{fusion_pieces, Temporaire};
 use socle::echec::{erreur, Classe, Echec, R};
 
 use crate::catalogue::{Acte, Fiche, FORME, ILLISIBLE, MANQUE, OPERATION};
@@ -42,16 +42,16 @@ use crate::declaration::{charge, dit};
 use crate::catalogue::Route;
 use crate::catalogue::{Ecran, Place};
 
-/// Ou ces routes se voient a l'ecran (une place par module).
-const ECRAN: Ecran = Ecran::Dessine(Place::Exports);
+/// Un geste du dossier d'un salarie, que l'ecran du dossier rend (`archives::dossier_formes`).
+const ECRAN: Ecran = Ecran::Geste(Place::Exports);
 
 /// La route de ce module, et sa fiche.
 pub const ROUTES: &[Fiche] = &[Fiche {
     route: Route::DossierSalarie,
-    geste: "Assembler les documents de salariés sur une période, en PDF ou en ZIP.",
+    geste: "Assembler les documents de salariés en un ZIP, un dossier chacun.",
     charge: &DemandeDeDossier::CHARGE,
     exemple: r#"{"salaries":["FULLER"],"periode":"2026-11","apercu":true}"#,
-    rend: "les fichiers écrits (ou à écrire, en aperçu), par salarié et par sorte",
+    rend: "les pages, par salarié et par sorte (rien d'écrit en aperçu) ; le ZIP écrit et sa boîte (fichier_ecrit : le télécharger, ou ouvrir son dossier)",
     refus: &[OPERATION, MANQUE, ILLISIBLE, FORME],
     pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
     acte: Acte::Ecrit,
@@ -74,30 +74,92 @@ impl Dite for DossierRendu {
     }
 }
 
-/// `dossier-salarie` : le dossier construit (`construire`), et ce qu'il a ecrit.
+/// `dossier-salarie` : le dossier construit (`construire`), un zip pour tous, et la boite qui propose de le telecharger
+/// ou d'ouvrir son dossier.
 fn dossier_salarie(ctx: &Contexte, demande: &DemandeDeDossier) -> R<DossierRendu> {
-    let d = construire(ctx, demande)?;
+    let d = construire::<UnFichierPourTous>(ctx, demande)?;
     let qui = d.salaries.iter().map(IdSalarie::as_str).collect::<Vec<_>>().join(", ");
-    let p = if d.fichiers.is_empty() {
-        socle::phrase!("Dossier de {} ({}) : rien n'est écrit.", qui, d.periode)
-    } else {
-        socle::phrase!("Dossier de {} ({}) : {}.", qui, d.periode, socle::ecran::compte(d.fichiers.len(), "fichier écrit", "fichiers écrits"))
+    let ecrit = match &d.ecrit.0 {
+        None => None,
+        Some(f) => Some(socle::ecran::FichierEcrit::de(
+            &ctx.racine,
+            f,
+            "Dossier écrit".to_string(),
+            format!("{} : le dossier de {}.", NomDeFichier::du(f)?, socle::ecran::compte(d.salaries.len(), "salarié", "salariés")),
+        )?),
     };
-    Ok(DossierRendu::de(d, p, None))
+    let p = match &ecrit {
+        Some(_) => socle::phrase!("Dossier de {} ({}) : écrit.", qui, d.periode),
+        None => socle::phrase!("Dossier de {} ({}) : rien n'est écrit.", qui, d.periode),
+    };
+    let gestes = crate::archives::gestes_apres_le_dossier(ctx, demande.salaries.clone(), demande.periode, demande.categories.clone())?;
+    DossierRendu::de(d, p, None, ecrit, gestes)
+}
+
+/// CE QUE LE DOSSIER ECRIT, et donc ce qu'on en fait : un fichier pour tous (`UnFichierPourTous`, `dossier-salarie` : on
+/// le telecharge ou on ouvre son dossier), ou un fichier par salarie, le sien (`UnFichierParSalarie`, `dossier-envoyer`
+/// : chacun recoit le sien). L'envoi ne prend que le second (`envoyer_dossier`).
+pub(crate) trait RangementDuDossier: Sized {
+    /// Rien d'ecrit : un apercu.
+    fn rien() -> Self;
+    /// Ecrit dans `dossier` les pages reunies de chaque salarie (`contenus`) et les preuves de ses signatures.
+    fn ecrire(dossier: &Path, salaries: &[IdSalarie], contenus: &Contenus, preuves: &[(IdSalarie, Vec<PathBuf>)], cats: &[CategorieDeDocument], p: &PeriodeDemandee) -> R<Self>;
+    /// Les fichiers ecrits, dans l'ordre.
+    fn fichiers(&self) -> &[PathBuf];
+}
+
+/// UN FICHIER POUR TOUS : un zip, un dossier par salarie dedans ; pour un seul salarie, le sien, celui que l'envoi lui
+/// ecrit (le meme nom, le meme contenu).
+pub(crate) struct UnFichierPourTous(pub(crate) Option<PathBuf>);
+
+impl RangementDuDossier for UnFichierPourTous {
+    fn rien() -> Self {
+        UnFichierPourTous(None)
+    }
+    fn ecrire(dossier: &Path, salaries: &[IdSalarie], contenus: &Contenus, preuves: &[(IdSalarie, Vec<PathBuf>)], cats: &[CategorieDeDocument], p: &PeriodeDemandee) -> R<Self> {
+        Ok(UnFichierPourTous(Some(match salaries {
+            [seul] => ecrire_le_sien(dossier, seul, contenus, preuves, cats, p)?,
+            _ => ecrire_ensemble(dossier, salaries, contenus, preuves, p)?,
+        })))
+    }
+    fn fichiers(&self) -> &[PathBuf] {
+        self.0.as_slice()
+    }
+}
+
+/// UN FICHIER PAR SALARIE, le sien, dans l'ordre des salaries : ce qui s'envoie.
+pub(crate) struct UnFichierParSalarie(pub(crate) Vec<PathBuf>);
+
+impl RangementDuDossier for UnFichierParSalarie {
+    fn rien() -> Self {
+        UnFichierParSalarie(Vec::new())
+    }
+    fn ecrire(dossier: &Path, salaries: &[IdSalarie], contenus: &Contenus, preuves: &[(IdSalarie, Vec<PathBuf>)], cats: &[CategorieDeDocument], p: &PeriodeDemandee) -> R<Self> {
+        salaries.iter().map(|cle| ecrire_le_sien(dossier, cle, contenus, preuves, cats, p)).collect::<R<Vec<_>>>().map(UnFichierParSalarie)
+    }
+    fn fichiers(&self) -> &[PathBuf] {
+        &self.0
+    }
+}
+
+/// Le fichier d'un salarie : ce que ses pages ont reuni et les preuves de ses signatures (`ecrire_un`).
+fn ecrire_le_sien(dossier: &Path, cle: &IdSalarie, contenus: &Contenus, preuves: &[(IdSalarie, Vec<PathBuf>)], cats: &[CategorieDeDocument], p: &PeriodeDemandee) -> R<PathBuf> {
+    let siens: Vec<_> = contenu_de(contenus, cle).into_iter().flatten().cloned().collect();
+    let ses_preuves: Vec<PathBuf> = preuves.iter().filter(|(c, _)| c == cle).flat_map(|(_, l)| l.iter().cloned()).collect();
+    ecrire_un(dossier, cle, &siens, &ses_preuves, cats, p, cats.len() == 1)
 }
 
 // ------------------------------------------------------------------ les formes
 
 charge! {
     /// La demande d'un dossier (la charge de `dossier-salarie` ; `dossier-envoyer` la compose) : les salaries (aucun :
-    /// chacun), la periode, ce qu'il porte (rien : tout), un seul fichier pour tous (`ensemble`), et `apercu` pour dire
+    /// chacun), la periode, ce qu'il porte (rien : tout), et `apercu` pour dire
     /// ce qui s'ecrirait sans rien ecrire.
     #[derive(Debug, Clone)]
     pub(crate) struct DemandeDeDossier {
         pub(crate) salaries: Option<Vec<IdSalarie>> = dit("Salariés", "les clés des salariés ; aucun : chacun"),
         pub(crate) periode: socle::mois::PeriodeDemandee = crate::archives::PERIODE,
         pub(crate) categories: Option<Vec<CategorieDeDocument>> = dit("Sortes de documents", "les sortes de documents (bulletins, contrats…) ; toutes par défaut").avancee(),
-        pub(crate) ensemble: Option<bool> = dit("Un seul fichier, qui ne s'envoie pas", "vrai : un seul fichier pour tous ; il ne s'envoie à personne").avancee(),
         pub(crate) apercu: Option<bool> = dit("Aperçu seulement", "vrai : dire ce qui serait assemblé, sans rien écrire").avancee(),
     }
 }
@@ -156,16 +218,20 @@ pub(crate) struct DossierRendu {
     phrases: Vec<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     envoi: Option<DossierEnvoye>,
-    titre: String,
-    lignes: Vec<String>,
+    /// Le fichier ecrit, tel que sa boite le propose : le telecharger, ou ouvrir son dossier.
     #[serde(skip_serializing_if = "Option::is_none")]
-    ecrit_dit: Option<String>,
+    fichier_ecrit: Option<socle::ecran::FichierEcrit>,
+    /// L'ecran du dossier, qui se pose a la place de celui ou le geste s'est fait : ce qu'il a fait, puis ses gestes.
+    apres: crate::ecran::ApresLeGeste,
+    #[serde(flatten)]
+    ecran: crate::archives::EcranDuDossier,
 }
 
 impl DossierRendu {
-    /// Le dossier rendu, et ce que l'ecran en dit : son titre, une ligne par salarie (ses pages, par categorie), les
-    /// fichiers ecrits (`ecrit_dit`, s'il y en a).
-    pub(crate) fn de(d: Dossier, phrase: Phrase, envoi: Option<DossierEnvoye>) -> DossierRendu {
+    /// Le dossier rendu, le fichier ecrit que sa boite propose (`fichier` : le telecharger, ou ouvrir son dossier), et
+    /// l'ecran du dossier : ses refus et ses avertissements, son rang (son titre, une ligne par salarie, ses pages par
+    /// categorie, et les fichiers ecrits quand aucune boite ne les propose), puis `gestes`.
+    pub(crate) fn de<E: RangementDuDossier>(d: Dossier<E>, phrase: Phrase, envoi: Option<DossierEnvoye>, fichier: Option<socle::ecran::FichierEcrit>, gestes: Vec<crate::archives::GesteDuDossier>) -> R<DossierRendu> {
         let phrases = d.avertissements.iter().chain(&d.refus).cloned().collect();
         let lignes = d
             .salaries
@@ -183,23 +249,31 @@ impl DossierRendu {
                 }
             })
             .collect();
-        let ecrit_dit = (!d.fichiers.is_empty()).then(|| format!("Écrit : {}", d.fichiers.iter().map(|f| f.display().to_string()).collect::<Vec<_>>().join(", ")));
-        DossierRendu {
-            titre: format!("Dossier — {}", d.periode),
-            lignes,
-            ecrit_dit,
+        let mut lignes: Vec<String> = lignes;
+        let noms = d.ecrit.fichiers().iter().map(|f| NomDeFichier::du(f).map(String::from)).collect::<R<Vec<_>>>()?;
+        if fichier.is_none() && !noms.is_empty() {
+            lignes.push(format!("Écrit : {}", noms.join(", ")));
+        }
+        use socle::ecran::EtatDEcran;
+        let encarts = d.refus.iter().map(|r| crate::Encart::de(EtatDEcran::Refuse, "", r.as_str())).chain(d.avertissements.iter().map(|a| crate::Encart::de(EtatDEcran::Information, "", a.as_str()))).collect();
+        let rang = crate::ecran::RangDeLEcran::dit(format!("Dossier — {}", d.periode), lignes);
+        let ecran = crate::ecran::EcranRendu { encarts, gestes, rangs: vec![rang], ..crate::ecran::EcranRendu::vide() };
+        Ok(DossierRendu {
+            apres: crate::ecran::ApresLeGeste::PoserLEcran,
+            ecran,
             phrase,
             salaries: d.salaries,
             categories: d.categories,
             periode: d.periode,
-            fichiers: d.fichiers,
+            fichiers: d.ecrit.fichiers().to_vec(),
             pages: d.pages,
             avertissements: d.avertissements,
             refus: d.refus,
             libelles: Ordonnee(CategorieDeDocument::TOUTES.iter().map(|c| (c.texte().to_string(), c.libelle())).collect()),
             phrases,
             envoi,
-        }
+            fichier_ecrit: fichier,
+        })
     }
 }
 
@@ -291,11 +365,11 @@ struct Page {
     numero: usize,
 }
 
-pub(crate) struct Dossier {
+pub(crate) struct Dossier<E> {
     pub(crate) salaries: Vec<IdSalarie>,
     pub(crate) categories: Vec<CategorieDeDocument>,
     pub(crate) periode: String,
-    pub(crate) fichiers: Vec<PathBuf>,
+    pub(crate) ecrit: E,
     /// `{cle: {categorie: n}}`, dans l'ordre ou les cles et les categories sont apparues.
     pub(crate) pages: Ordonnee<Ordonnee<usize>>,
     avertissements: Vec<String>,
@@ -566,14 +640,14 @@ pub(crate) fn certificats_dus(ctx: &Contexte, paies: &[Paie]) -> R<(Vec<Du>, Vec
 /// `contrats_vus` : les contrats (le salarie et son numero) deja reedites par un mois precedent. Un contrat
 /// plurimensuel est sur la paie de chacun de ses mois, mais c'est UN contrat : il ne sort qu'une
 /// fois, a son premier mois. Deux salaries peuvent porter le meme numero (il est unique par individu, CCH-12).
-fn mois_puppetpaie(
+fn mois_puppetpaie<E>(
     ctx: &Contexte,
     compagnie: &VariablesDeLaCompagnie,
     le_mois: Mois,
     cles: &HashSet<IdSalarie>,
     categories: &HashSet<CategorieDeDocument>,
     tmp: &Path,
-    d: &mut Dossier,
+    d: &mut Dossier<E>,
     aujourdhui: &Jour,
     contrats_vus: &mut HashSet<(IdSalarie, NumeroContrat)>,
     attente: &mut HashMap<socle::mois::Annee, engagement::numeros::NumeroDeBulletin>,
@@ -866,7 +940,7 @@ fn signatures(ctx: &Contexte, cle: &IdSalarie, p: &PeriodeDemandee) -> R<Vec<Pat
 /// Les pages des bulletins de paie que l'import a repris (les paies versees des engagements importes, colonne `bulletin` : le fichier de
 /// sa copie dans `historique/bulletins/` et la page) : rattachees par la cle du salarie, datees du debut de la paie,
 /// dans la periode par le mois de la paie. Une copie qui manque se dit ; rien d'autre ne se devine.
-fn pages_importees(ctx: &Contexte, cles: &HashSet<IdSalarie>, p: &PeriodeDemandee, d: &mut Dossier) -> R<Vec<Page>> {
+fn pages_importees<E>(ctx: &Contexte, cles: &HashSet<IdSalarie>, p: &PeriodeDemandee, d: &mut Dossier<E>) -> R<Vec<Page>> {
     let lignes = engagement::importe::paies_lues(&ctx.lu)?;
     let dossier = import::mois::dossier_des_bulletins(&ctx.racine);
     let (mut pages, mut manquent): (Vec<Page>, Vec<NomDeFichier>) = (Vec::new(), Vec::new());
@@ -1101,39 +1175,21 @@ fn ecrire_un(dossier: &Path, cle: &IdSalarie, contenus: &[(CategorieDeDocument, 
     Ok(chemin)
 }
 
-/// Tous les salaries dans le meme fichier : un PDF par categorie qui les
-/// enchaine (une seule categorie : ce PDF-la), sinon un ZIP.
-fn ecrire_ensemble(dossier: &Path, contenus: &Contenus, preuves: &[(IdSalarie, Vec<PathBuf>)], cats: &[CategorieDeDocument], p: &PeriodeDemandee, un_seul: bool, tmp: &Path) -> R<PathBuf> {
-    let base = format!("{}{}", SorteDePieceProduite::Dossiers.prefixe(), nom_de_la_periode(p));
-    let mut cles: Vec<&IdSalarie> = contenus.iter().map(|(c, _)| c).collect();
-    cles.sort();
-    let mut par_cat: Vec<(CategorieDeDocument, Vec<Vec<u8>>)> = Vec::new();
-    for cle in cles {
-        for (cat, octets) in contenu_de(contenus, cle).into_iter().flatten() {
-            match par_cat.iter_mut().find(|(c, _)| c == cat) {
-                Some((_, v)) => v.push(octets.clone()),
-                None => par_cat.push((*cat, vec![octets.clone()])),
-            }
-        }
-    }
-    let mut reunis: Vec<(CategorieDeDocument, Vec<u8>)> = Vec::new();
-    for (cat, morceaux) in &par_cat {
-        reunis.push((*cat, fusion_octets(morceaux, tmp)?));
-    }
-    let tout_preuves: Vec<&PathBuf> = preuves.iter().flat_map(|(_, l)| l.iter()).collect();
-    if un_seul && tout_preuves.is_empty() {
-        let chemin = dossier.join(format!("{}_{}.pdf", base, nom_de(cats[0])));
-        let octets = reunis.iter().find(|(c, _)| *c == cats[0]).map(|(_, o)| o.as_slice()).ok_or_else(sans_pages)?;
-        ecrire_octets(&chemin, octets)?;
-        return Ok(chemin);
-    }
-    let chemin = dossier.join(format!("{}.zip", base));
+/// TOUS LES SALARIES DANS UN SEUL ZIP, un dossier par salarie (Leandre, 13/12/2026 : « quand on telecharge tous les
+/// dossiers il y a bien un dossier par salarie ») : dans le sien, ses documents (un PDF par categorie) et les preuves de
+/// ses signatures.
+fn ecrire_ensemble(dossier: &Path, salaries: &[IdSalarie], contenus: &Contenus, preuves: &[(IdSalarie, Vec<PathBuf>)], p: &PeriodeDemandee) -> R<PathBuf> {
+    let chemin = dossier.join(format!("{}{}.zip", SorteDePieceProduite::Dossiers.prefixe(), nom_de_la_periode(p)));
     let mut entrees = Vec::new();
-    for (i, (cat, octets)) in CategorieDeDocument::TOUTES.iter().filter_map(|c| reunis.iter().find(|(x, _)| x == c)).enumerate() {
-        entrees.push(entree_ecrite(format!("{}-{}.pdf", i + 1, nom_de(*cat)), octets.clone()));
-    }
-    for f in tout_preuves {
-        entrees.push(entree_fichier(f, format!("preuves-de-signature/{}", NomDeFichier::du(f)?))?);
+    for cle in salaries {
+        let siens: Vec<&(CategorieDeDocument, Vec<u8>)> = contenu_de(contenus, cle).into_iter().flatten().collect();
+        let sous = nom_salarie(cle.as_str());
+        for (i, (cat, octets)) in CategorieDeDocument::TOUTES.iter().filter_map(|c| siens.iter().find(|(x, _)| x == c)).enumerate() {
+            entrees.push(entree_ecrite(format!("{}/{}-{}.pdf", sous, i + 1, nom_de(*cat)), octets.clone()));
+        }
+        for f in preuves.iter().filter(|(c, _)| c == cle).flat_map(|(_, l)| l) {
+            entrees.push(entree_fichier(f, format!("{}/preuves-de-signature/{}", sous, NomDeFichier::du(f)?))?);
+        }
     }
     ecrire_octets(&chemin, &zip(&entrees)?)?;
     Ok(chemin)
@@ -1143,8 +1199,8 @@ fn ecrire_ensemble(dossier: &Path, contenus: &Contenus, preuves: &[(IdSalarie, V
 
 /// Le dossier construit (et ecrit, sauf `apercu`). L'envoi (`archives`, `dossier-envoyer`)
 /// en a besoin tel quel : ses salaries, ses fichiers, ses pages.
-pub(crate) fn construire(ctx: &Contexte, demande: &DemandeDeDossier) -> R<Dossier> {
-    let (ensemble, ecrire) = (demande.ensemble == Some(true), demande.apercu != Some(true));
+pub(crate) fn construire<E: RangementDuDossier>(ctx: &Contexte, demande: &DemandeDeDossier) -> R<Dossier<E>> {
+    let ecrire = demande.apercu != Some(true);
     let p = demande.periode;
     // Le jour reel de Paris, pas `ctx.aujourdhui`.
     let aujourdhui = socle::temps::jour_de_paris();
@@ -1169,7 +1225,7 @@ pub(crate) fn construire(ctx: &Contexte, demande: &DemandeDeDossier) -> R<Dossie
         salaries: Vec::new(),
         categories: cats.clone(),
         periode: libelle_de(&p),
-        fichiers: Vec::new(),
+        ecrit: E::rien(),
         pages: Ordonnee::default(),
         avertissements: Vec::new(),
         refus: Vec::new(),
@@ -1255,16 +1311,6 @@ pub(crate) fn construire(ctx: &Contexte, demande: &DemandeDeDossier) -> R<Dossie
     }
     let dossier = documents::DossierHorsDuMois::DossiersDeSalaries.sous(&ctx.racine);
     std::fs::create_dir_all(&dossier).map_err(|e| erreur(Classe::Disque, socle::fichiers::ecriture_impossible(&e, &dossier)))?;
-    let un_seul = cats.len() == 1;
-    if ensemble {
-        d.fichiers.push(ecrire_ensemble(&dossier, &contenus, &preuves, &cats, &p, un_seul, tmp)?);
-    } else {
-        for cle in d.salaries.clone() {
-            // Ce que ses pages ont reuni, et les preuves de ses signatures : ni l'un ni l'autre, aucune entree.
-            let siens: Vec<_> = contenu_de(&contenus, &cle).into_iter().flatten().cloned().collect();
-            let ses_preuves: Vec<PathBuf> = preuves.iter().filter(|(c, _)| *c == cle).flat_map(|(_, l)| l.iter().cloned()).collect();
-            d.fichiers.push(ecrire_un(&dossier, &cle, &siens, &ses_preuves, &cats, &p, un_seul)?);
-        }
-    }
+    d.ecrit = E::ecrire(&dossier, &d.salaries, &contenus, &preuves, &cats, &p)?;
     Ok(d)
 }

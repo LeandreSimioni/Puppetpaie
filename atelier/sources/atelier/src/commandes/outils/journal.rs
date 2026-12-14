@@ -1,7 +1,7 @@
 //! `moteur-atelier journal --dpae [--ecrire]` : remettre au journal des envois les DPAE que les certificats de l'Urssaf
 //! (nature 41, `retours/dpae/`) attestent (`envois::reprise_journal::reprise_dpae`) -- des DPAE faites par un autre
 //! logiciel ou un autre poste. Sans `--ecrire`, l'outil DIT ce qu'il ferait. Rien ne part, aucun reseau. La reprise des
-//! DSN est la route `journal-reprise`.
+//! DSN sont les routes `journal-reprise` (ce qui se reprendrait) et `journal-reprendre` (qui écrit).
 
 use moteur::commandes::analyse::{Args, Opt, Spec};
 use moteur::commandes::Cadre;
@@ -12,7 +12,7 @@ pub static SPEC: Spec = Spec { commande: "journal", positionnels: &[], options: 
 
 pub fn executer(cadre: &Cadre, args: &Args) -> ExitCode {
     if !args.drapeau("dpae") {
-        dire!("journal --dpae [--ecrire] : la reprise des DPAE attestees. Les DSN : la route journal-reprise.");
+        dire!("journal --dpae [--ecrire] : la reprise des DPAE attestees. Les DSN : les routes journal-reprise et journal-reprendre.");
         return ExitCode::from(2);
     }
     super::code(faire(cadre, args.drapeau("ecrire")))

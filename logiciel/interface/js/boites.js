@@ -43,32 +43,18 @@ function mettreDeCote() {
   return rendre;
 }
 
-/* TOUT COCHER, D'UN CLIC (renvoyer tous les contrats, par exemple). Chaque liste de
- * choix de plus d'une case reçoit en tête une case « Tout cocher ». Elle
- * passe par l'événement « change » de chaque case : ce que la boîte en
- * déduit (le libellé du bouton, un avenant) suit comme au clic. Une case
- * grisée (une DPAE déjà passée) n'est pas touchée. */
+/* « TOUT », en tête de chaque liste de choix d'au moins trois cases d'une boîte (renvoyer tous les contrats, par
+ * exemple) : le même que sur une page (`cocheTout`, js/avance.js). Chaque case qu'il coche dit son changement : ce que
+ * la boîte en déduit (le libellé du bouton, un avenant) suit comme au clic. Une case grisée (une DPAE déjà passée)
+ * n'est pas touchée. */
 function ajouterToutCocher(racine) {
   racine.querySelectorAll(".liste-choix").forEach((liste) => {
-    const cases = () => [...liste.querySelectorAll('.choix > input[type="checkbox"]:not(:disabled)')];
-    if (cases().length < 2) return;
-    const tete = document.createElement("label");
-    tete.className = "coche tout-cocher";
-    tete.innerHTML = `<input type="checkbox"> <b>Tout cocher</b>`;
-    const maitre = tete.querySelector("input");
-    const suivre = () => suivreLaCaseDeTete(maitre, cases());
-    maitre.onchange = () => {
-      cases().forEach((x) => {
-        if (x.checked !== maitre.checked) {
-          x.checked = maitre.checked;
-          x.dispatchEvent(new Event("change", { bubbles: true }));
-        }
-      });
-      suivre();
-    };
-    liste.addEventListener("change", (e) => { if (e.target !== maitre) suivre(); });
-    liste.before(tete);
-    suivre();
+    const cases = () => [...liste.querySelectorAll('.choix > input[type="checkbox"]:not(:disabled), .rang > input[data-coche]:not(:disabled)')];
+    if (cases().length < 3) return;
+    liste.insertAdjacentHTML("beforebegin", cocheTout());
+    const maitre = liste.previousElementSibling.querySelector("[data-tout]");
+    liste.addEventListener("change", () => suivreLaCaseDeTete(maitre, cases()));
+    suivreLaCaseDeTete(maitre, cases());
   });
 }
 
@@ -109,6 +95,9 @@ function fermerBoite() {
   document.getElementById("voile").classList.add("cachee");
   // Un mot de passe tapé ne reste pas dans une boîte fermée.
   document.querySelectorAll("#boite input[type=password]").forEach((i) => { i.value = ""; });
+  // Les cases d'une boîte fermée ne se quittent plus : rien n'y reste à enregistrer.
+  const boite = document.getElementById("boite");
+  ECRANS_RETENUS.filter((e) => boite.contains(e.bloc)).forEach((e) => oublierLEcran(e.bloc));
   const f = FERMETURE_BOITE;
   FERMETURE_BOITE = null;
   if (f) f();

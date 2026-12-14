@@ -57,6 +57,7 @@ routes! {
         Mois = "mois",
         Demarrage = "demarrage",
         EtatParEngagement = "etat-par-engagement",
+        EmbauchesDuMois = "embauches-du-mois",
         EtatDuMois = "etat-du-mois",
         Saisie = "saisie",
         Apercu = "apercu",
@@ -67,6 +68,7 @@ routes! {
         Liste = "liste",
         FormesDesRubriques = "formes-des-rubriques",
         CasesDeLaNature = "cases-de-la-nature",
+        TrousseDesCartes = "trousse-des-cartes",
         DOuVientLaRubrique = "d-ou-vient-la-rubrique",
         Convention = "convention",
         EnregistrerSaisie = "enregistrer-saisie",
@@ -148,9 +150,10 @@ routes! {
         ImportationNature = "importation-nature",
         ImportationIdentite = "importation-identite",
         ImportationBrut = "importation-brut",
+        ImportationDeposer = "importation-deposer",
         DossierFormes = "dossier-formes",
         ExportsPeriodes = "exports-periodes",
-        RetenirLogiciel = "retenir-logiciel",
+        ExportsEcran = "exports-ecran",
         LibellesCourts = "libelles-courts",
         LibellesCourtsEnregistrer = "libelles-courts-enregistrer",
         CascRegularise = "casc-regularise",
@@ -160,6 +163,7 @@ routes! {
         DroitsDesPieces = "droits-des-pieces",
         ConventionsPrises = "conventions-prises",
         RelectureDesContrats = "relecture-des-contrats",
+        SimulerUnePaie = "simuler-une-paie",
         CascEnvoyer = "casc-envoyer",
         Exercices = "exercices",
         Regularisations = "regularisations",
@@ -167,7 +171,9 @@ routes! {
         ExportCompta = "export-compta",
         Archiver = "archiver",
         JournalReprise = "journal-reprise",
+        JournalReprendre = "journal-reprendre",
         JournalDesGestes = "journal-des-gestes",
+        HistoriqueEcran = "historique-ecran",
         Fiche = "fiche",
         TaxeSurLesSalairesRegime = "taxe-sur-les-salaires-regime",
         EnregistrerFiche = "enregistrer-fiche",
@@ -175,6 +181,8 @@ routes! {
         SupprimerSalarie = "supprimer-salarie",
         DemanderTaux = "demander-taux",
         FicheDemander = "fiche-demander",
+        ListeSalaries = "liste-salaries",
+        ListeSpectacles = "liste-spectacles",
         FichesRelever = "fiches-relever",
         FicheOublierDemande = "fiche-oublier-demande",
         TauxAtmp = "taux-atmp",
@@ -188,13 +196,13 @@ routes! {
         PoserIdentite = "poser-identite",
         RetirerIdentite = "retirer-identite",
         MetiersCatalogue = "metiers-catalogue",
-        MetierRetenu = "metier-retenu",
+        MetiersRetenus = "metiers-retenus",
         MetierCree = "metier-cree",
         MetierModifie = "metier-modifie",
         Rubriques = "rubriques",
         RubriqueCopiee = "rubrique-copiee",
         RubriqueRenommee = "rubrique-renommee",
-        RubriqueProposee = "rubrique-proposee",
+        RubriquesProposees = "rubriques-proposees",
         RubriquesDeLaConvention = "rubriques-de-la-convention",
         PlanComptable = "plan-comptable",
         PlanComptableEnregistrer = "plan-comptable-enregistrer",
@@ -238,6 +246,7 @@ routes! {
         AccidentRecapitulatif = "accident-recapitulatif",
         AttestationDeclare = "attestation-declare",
         Compagnies = "compagnies",
+        CompagnieAAjouter = "compagnie-a-ajouter",
         CompagnieAjouter = "compagnie-ajouter",
         CompagnieCouleur = "compagnie-couleur",
         CompagnieRemettreAZero = "compagnie-remettre-a-zero",
@@ -251,6 +260,7 @@ routes! {
         Basculer = "basculer",
         Routes = "routes",
         PlanDesRoutes = "plan-des-routes",
+        MotsDeLaPage = "mots-de-la-page",
     }
     atelier {
         HorlogeRattraper = "horloge-rattraper",
@@ -346,6 +356,10 @@ pub enum PendantLaDemande {
 pub enum Place {
     Paie,
     Fiches,
+    /// Configuration › Salariés : la liste que la route rend (`ouverture::liste_des_fiches`).
+    Salaries,
+    /// Configuration › Spectacles : la liste que la route rend.
+    Spectacles,
     Metiers,
     Rubriques,
     PlanComptable,
@@ -359,9 +373,12 @@ pub enum Place {
     Exports,
     Signaler,
     Bandeau,
+    /// L'accueil : les tuiles des compagnies de ce poste (`accueil::liste`).
     Accueil,
-    /// Le « + » de l'accueil, « De mon Drive » : reprendre une compagnie de son Drive (`accueil::drive`).
-    AccueilDrive,
+    /// Le « + » de l'accueil : d'où vient la compagnie qu'on ajoute, son nom, ou son Drive (`accueil::ajout`, `accueil::drive`).
+    AccueilAjouter,
+    /// Sous les tuiles : où est le logiciel, le déplacer (`accueil::deplacement`).
+    AccueilLogiciel,
 }
 
 impl Place {
@@ -370,6 +387,8 @@ impl Place {
         match self {
             Place::Paie => "Engagements",
             Place::Fiches => "Configuration › Employeur, Salariés, Spectacles",
+            Place::Salaries => "Configuration › Salariés",
+            Place::Spectacles => "Configuration › Spectacles",
             Place::Metiers => "Configuration › Métiers",
             Place::Rubriques => "Configuration › Rubriques",
             Place::PlanComptable => "Configuration › Plan comptable",
@@ -384,17 +403,19 @@ impl Place {
             Place::Signaler => "Un problème, une idée ?",
             Place::Bandeau => "Le bandeau",
             Place::Accueil => "L'accueil des compagnies",
-            Place::AccueilDrive => "L'accueil des compagnies › De mon Drive",
+            Place::AccueilAjouter => "L'accueil des compagnies › Ajouter une compagnie",
+            Place::AccueilLogiciel => "L'accueil des compagnies › Où est le logiciel",
         }
     }
 }
 
 /// OU LA ROUTE SE VOIT A L'ECRAN, et si elle est « avancee » : hors du chemin simple (le catalogue sans `avance` ne la
 /// dit pas ; la porte qui l'ouvre va dans le groupe « Avancé » de sa barre, `js/tuyau.js`). L'ecran seul le dit.
+/// AUCUN ECRAN N'EST FAIT MAIN : chaque route se montre par ce que rend une route (son ecran, un geste), ou nourrit un
+/// ecran (une piece, une lecture) ; il n'y a pas de sorte d'ecran qu'une page dessine seule (Leandre, 12/12/2026 : « un
+/// seul logiciel, un seul dessin »).
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Ecran {
-    /// Le chemin simple : la page de cette place l'appelle (son ecran est dessine).
-    Dessine(Place),
     /// Le chemin simple : la lecture qui rend l'ecran de cette place tel qu'on le voit et le saisit
     /// (`ecran::EcranRendu` : ce qu'il dit en tete, ses rangs, ses cases et le geste qui les enregistre) ; la page le
     /// pose depuis sa reponse (`js/avance.js`, `poserLEcranRendu`), sans la nommer.
@@ -402,11 +423,11 @@ pub enum Ecran {
     /// Avancee : la lecture qui rend l'ecran de cette place, comme `Rendu`, hors du chemin simple (la porte de sa place
     /// va dans le groupe « Avancé » de sa barre).
     RenduAvance(Place),
-    /// Le chemin simple : la page de cette place l'appelle (son ecran est dessine), par ce bouton (viser un montant
-    /// sur la carte).
-    DessineAvecBouton(Place, Affiche),
-    /// Avancee : la page de cette place l'appelle (son ecran est dessine), hors du chemin simple.
-    DessineAvance(Place),
+    /// Le chemin simple : la route qui rend un ecran (`ecran::EcranEnBoite` : son titre, le mot qui la referme, l'ecran ;
+    /// elle lit, ou fait d'abord ce que s'ouvrir demande : la boite des contrats releve la boite courriel)
+    /// que la page ouvre en boite sur cette place, d'un geste qu'une autre route rend (`etapes::Action`) : la page lit
+    /// cet affichage dans le plan des routes et le pose avec le meme dessinateur (`ouvrirLEcranEnBoite`, `js/avance.js`), sans la nommer.
+    Boite(Place),
     /// Le chemin simple : une autre route de cette place la rend en geste (sa route, sa charge, son libelle, les cases
     /// a saisir) ; la page le dessine et fait saisir ces cases depuis sa fiche (`js/avance.js`), sans la nommer.
     Geste(Place),
@@ -425,39 +446,44 @@ pub enum Ecran {
     Lecture,
     /// Avancee : une lecture qui nourrit plusieurs ecrans, hors du chemin simple.
     LectureAvancee,
+    /// AUCUN ECRAN NE LA MONTRE : la page l'appelle d'elle-meme (ce qui casse en elle), ou d'un geste qui ne se montre
+    /// pas (le geste secret de l'accueil, qui bride ou debloque le logiciel) ; en ligne de commande, on l'appelle par son
+    /// nom. Hors du chemin simple.
+    SansEcran,
 }
 
 impl Ecran {
     /// Le libellé du bouton d'une route qui en a un.
     pub fn bouton(self) -> Option<&'static str> {
         match self {
-            Ecran::Auto(_, b) | Ecran::DessineAvecBouton(_, b) => Some(b.texte()),
-            Ecran::Dessine(_) | Ecran::Rendu(_) | Ecran::RenduAvance(_) | Ecran::DessineAvance(_) | Ecran::Geste(_) | Ecran::GesteAvance(_) | Ecran::Piece(_) | Ecran::PieceAvancee(_) | Ecran::Lecture | Ecran::LectureAvancee => None,
+            Ecran::Auto(_, b) => Some(b.texte()),
+            Ecran::Rendu(_) | Ecran::RenduAvance(_) | Ecran::Boite(_) | Ecran::Geste(_) | Ecran::GesteAvance(_) | Ecran::Piece(_) | Ecran::PieceAvancee(_) | Ecran::Lecture | Ecran::LectureAvancee | Ecran::SansEcran => None,
         }
     }
 
     pub fn place(self) -> Option<Place> {
         match self {
-            Ecran::Dessine(p) | Ecran::Rendu(p) | Ecran::RenduAvance(p) | Ecran::DessineAvecBouton(p, _) | Ecran::DessineAvance(p) | Ecran::Geste(p) | Ecran::GesteAvance(p) | Ecran::Auto(p, _) | Ecran::Piece(p) | Ecran::PieceAvancee(p) => Some(p),
-            Ecran::Lecture | Ecran::LectureAvancee => None,
+            Ecran::Rendu(p) | Ecran::RenduAvance(p) | Ecran::Boite(p) | Ecran::Geste(p) | Ecran::GesteAvance(p) | Ecran::Auto(p, _) | Ecran::Piece(p) | Ecran::PieceAvancee(p) => Some(p),
+            Ecran::Lecture | Ecran::LectureAvancee | Ecran::SansEcran => None,
         }
     }
 
     /// La route est-elle « avancee » (hors du chemin simple) ?
     pub fn avance(self) -> bool {
         match self {
-            Ecran::Dessine(_) | Ecran::Rendu(_) | Ecran::DessineAvecBouton(..) | Ecran::Geste(_) | Ecran::Piece(_) | Ecran::Lecture => false,
-            Ecran::DessineAvance(_) | Ecran::RenduAvance(_) | Ecran::GesteAvance(_) | Ecran::Auto(..) | Ecran::PieceAvancee(_) | Ecran::LectureAvancee => true,
+            Ecran::Rendu(_) | Ecran::Boite(_) | Ecran::Geste(_) | Ecran::Piece(_) | Ecran::Lecture => false,
+            Ecran::RenduAvance(_) | Ecran::GesteAvance(_) | Ecran::Auto(..) | Ecran::PieceAvancee(_) | Ecran::LectureAvancee | Ecran::SansEcran => true,
         }
     }
 
     fn mot(self) -> &'static str {
         match self {
-            Ecran::Dessine(_) | Ecran::DessineAvecBouton(..) | Ecran::DessineAvance(_) => "dessine",
             Ecran::Rendu(_) | Ecran::RenduAvance(_) => "rendu",
+            Ecran::Boite(_) => "boite",
             Ecran::Geste(_) | Ecran::GesteAvance(_) => "geste",
             Ecran::Auto(..) => "auto",
             Ecran::Piece(_) | Ecran::PieceAvancee(_) | Ecran::Lecture | Ecran::LectureAvancee => "lecture",
+            Ecran::SansEcran => "sans-ecran",
         }
     }
 
@@ -465,11 +491,12 @@ impl Ecran {
     pub fn texte(self) -> String {
         match self {
             Ecran::Rendu(p) | Ecran::RenduAvance(p) => format!("{} (l'écran que la route rend)", p.nom()),
-            Ecran::Dessine(p) | Ecran::DessineAvecBouton(p, _) | Ecran::DessineAvance(p) => p.nom().to_string(),
+            Ecran::Boite(p) => format!("{} (l'écran que la route rend, en boîte, d'un geste)", p.nom()),
             Ecran::Geste(p) | Ecran::GesteAvance(p) => format!("{} (un geste qu'une route rend)", p.nom()),
             Ecran::Auto(p, _) => format!("{} › Avancé", p.nom()),
             Ecran::Piece(p) | Ecran::PieceAvancee(p) => format!("{} (une lecture de cet écran)", p.nom()),
             Ecran::Lecture | Ecran::LectureAvancee => "(une lecture de plusieurs écrans)".to_string(),
+            Ecran::SansEcran => "(aucun écran : la page l'appelle d'elle-même, ou d'un geste qui ne se montre pas)".to_string(),
         }
     }
 }
@@ -544,12 +571,21 @@ pub enum Forme {
     /// UN FICHIER QUE LA PERSONNE CHOISIT SUR SON POSTE, d'un des types de media que la fiche admet (`image/png`…) : la
     /// charge porte ses octets en base64 (une adresse data: aussi), ce que la ligne de commande donne pour le meme geste.
     Fichier(&'static [&'static str]),
+    /// DES FICHIERS QUE LA PERSONNE CHOISIT OU GLISSE DEPUIS SON POSTE, chacun son nom et ses octets
+    /// (`crate::import::FichierDuPoste`) : la charge les porte en liste, ce que la ligne de commande donne pour le meme
+    /// geste. Le geste qui la prend seule ouvre le selecteur du poste, et ce qu'on lache sur son ecran le fait partir
+    /// (`GesteDeRoute::prenant_les_fichiers`).
+    Fichiers,
     /// UN DOSSIER DU POSTE, dit en entier (le dossier ou le logiciel va) : il se lit comme un texte, la charge porte son
     /// chemin ; la fenetre qui sait faire choisir un dossier l'ouvre dans le selecteur du systeme, sinon il se tape.
     Dossier,
     /// UN MOT DE PASSE QU'UN HUMAIN TAPE : la case le masque, et ni la page ni le journal de ses gestes ne le gardent ; il
     /// part dans la charge, ce que la ligne de commande ne donne jamais (le moteur le demande lui-meme a un humain).
     MotDePasse,
+    /// DES CAPTURES QUE LA PERSONNE MONTRE (« Un problème, une idée ? ») : des images collées, choisies sur le poste ou prises
+    /// de l'écran, chacune son type et ses octets en base64 (`compagnie::problemes::CaptureDeLaPage`). La case qui les
+    /// prend dit leurs limites (`filet::CaseDesCaptures`) ; prendre l'écran est le confort de la main.
+    Captures,
 }
 
 /// UNE PARTIE D'UNE VALEUR FAITE DE PARTIES (`Forme::Parties`) : sa cle dans la valeur, son libelle, sa forme, et si elle
@@ -656,8 +692,10 @@ impl Forme {
             Forme::Rangees => "rangees",
             Forme::Html => "html",
             Forme::Fichier(_) => "fichier",
+            Forme::Fichiers => "fichiers",
             Forme::Dossier => "dossier",
             Forme::MotDePasse => "mot_de_passe",
+            Forme::Captures => "captures",
         }
     }
 
@@ -665,7 +703,7 @@ impl Forme {
     fn choix(self) -> R<Option<Vec<Choix>>> {
         match self {
             Forme::Choix(c) | Forme::PlusieursChoix(c) => Ok(Some(c.ecrites()?)),
-            Forme::Texte | Forme::TextePropose | Forme::TexteLong | Forme::OuiNon | Forme::Nombre | Forme::Montant | Forme::Mois | Forme::Periode | Forme::Date | Forme::DateOuJourEtMois | Forme::Jours | Forme::Liste | Forme::Quantite | Forme::Lignes | Forme::Objet | Forme::ChoixRendu | Forme::PlusieursChoixRendus | Forme::Parties(_) | Forme::Rangees | Forme::Html | Forme::Fichier(_) | Forme::Dossier | Forme::MotDePasse => Ok(None),
+            Forme::Texte | Forme::TextePropose | Forme::TexteLong | Forme::OuiNon | Forme::Nombre | Forme::Montant | Forme::Mois | Forme::Periode | Forme::Date | Forme::DateOuJourEtMois | Forme::Jours | Forme::Liste | Forme::Quantite | Forme::Lignes | Forme::Objet | Forme::ChoixRendu | Forme::PlusieursChoixRendus | Forme::Parties(_) | Forme::Rangees | Forme::Html | Forme::Fichier(_) | Forme::Fichiers | Forme::Dossier | Forme::MotDePasse | Forme::Captures => Ok(None),
         }
     }
 
@@ -673,7 +711,7 @@ impl Forme {
     fn admis(self) -> Option<&'static [&'static str]> {
         match self {
             Forme::Fichier(a) => Some(a),
-            Forme::Texte | Forme::TextePropose | Forme::TexteLong | Forme::OuiNon | Forme::Nombre | Forme::Montant | Forme::Mois | Forme::Periode | Forme::Date | Forme::DateOuJourEtMois | Forme::Jours | Forme::Liste | Forme::Quantite | Forme::Lignes | Forme::Objet | Forme::Choix(_) | Forme::PlusieursChoix(_) | Forme::ChoixRendu | Forme::PlusieursChoixRendus | Forme::Parties(_) | Forme::Rangees | Forme::Html | Forme::Dossier | Forme::MotDePasse => None,
+            Forme::Texte | Forme::TextePropose | Forme::TexteLong | Forme::OuiNon | Forme::Nombre | Forme::Montant | Forme::Mois | Forme::Periode | Forme::Date | Forme::DateOuJourEtMois | Forme::Jours | Forme::Liste | Forme::Quantite | Forme::Lignes | Forme::Objet | Forme::Choix(_) | Forme::PlusieursChoix(_) | Forme::ChoixRendu | Forme::PlusieursChoixRendus | Forme::Parties(_) | Forme::Rangees | Forme::Html | Forme::Fichiers | Forme::Dossier | Forme::MotDePasse | Forme::Captures => None,
         }
     }
 
@@ -965,14 +1003,39 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Dire où chaque route se voit, et son acte.",
         charge: &crate::SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "routes : chacune son nom, son acte, avance, sa place (ecran), son affichage et son bouton ; sa charge se lit par la route routes, avec noms",
+        rend: "routes : chacune son nom, son acte, avance, sa place (ecran), son affichage et son bouton ; sa charge se lit par la route routes, avec noms ; portes : les routes que la page appelle d'elle-même (demarrage, mois, etat, liste…)",
         refus: &[FORME],
         acte: Acte::Lit,
         phrase: 0,
         ecran: Ecran::LectureAvancee,
         pendant_la_demande: PendantLaDemande::Servie,
     },
+    Fiche {
+        route: Route::MotsDeLaPage,
+        geste: "Dire les mots communs de la page : ses boutons, ses tiroirs, ses boîtes.",
+        charge: &crate::SansCharge::CHARGE,
+        exemple: r#"{}"#,
+        rend: "mots_communs : chacun sous sa clé (« fiche_annuler » : Annuler, « avance » : Avancé…) ; la fenêtre les pose dans ses pages avec sa cale, une page du site les lit ici",
+        refus: &[FORME],
+        acte: Acte::Lit,
+        phrase: 0,
+        ecran: Ecran::Lecture,
+        pendant_la_demande: PendantLaDemande::Servie,
+    },
 ];
+
+/// LES MOTS COMMUNS DE LA PAGE (`mots-de-la-page`) : chacun sous sa cle.
+#[derive(serde::Serialize)]
+struct MotsDeLaPage {
+    phrase: socle::texte::Phrase,
+    mots_communs: std::collections::BTreeMap<&'static str, &'static str>,
+}
+
+impl Dite for MotsDeLaPage {
+    fn phrase(&self) -> &socle::texte::Phrase {
+        &self.phrase
+    }
+}
 
 /// OU CHAQUE ROUTE SE VOIT, ET SON ACTE (`plan-des-routes`) : ce que la page lit en s'ouvrant pour poser ses portes. La
 /// charge d'une route, et le reste de sa fiche, se lisent quand un geste l'appelle (`routes` avec `noms`) : AGENTS,
@@ -992,7 +1055,85 @@ struct RouteAuPlan {
 struct LePlan {
     phrase: socle::texte::Phrase,
     routes: Vec<RouteAuPlan>,
+    portes: PortesDeLaPage,
 }
+
+/// LES PORTES DE LA PAGE : les routes que la page appelle d'elle-même, et elles seules. `plan-des-routes` est la seule
+/// route que la page nomme ; toute autre lui est donnée par une réponse : ici, celles qu'elle appelle sans qu'un écran
+/// les lui donne (ouvrir la compagnie, relire l'état après une écriture, un mois, une liste qu'on ouvre…) ; ailleurs,
+/// celles d'un écran (les pièces du mois, les routes des cartes, un geste, une lecture). Le garde « chaque route se
+/// clique » refuse un appel qu'aucune réponse n'a donné (`atelier/outils/garde/cliquable.js`).
+#[derive(serde::Serialize)]
+struct PortesDeLaPage {
+    /// Ce que la page lit en s'ouvrant (`demarrage`), puis l'écran d'un mois qu'on ouvre (`mois`).
+    demarrage: Route,
+    mois: Route,
+    /// L'état de la compagnie, relu après une écriture.
+    etat: Route,
+    /// La fiche des routes qu'un geste appelle (`routes`, avec `noms`).
+    routes: Route,
+    /// Les choix d'une liste qu'on ouvre ou qu'on tape, ce que le moteur propose pour une case, la forme et l'origine
+    /// d'une rubrique qu'une ligne prend.
+    liste: Route,
+    propositions: Route,
+    formes_des_rubriques: Route,
+    d_ou_vient_la_rubrique: Route,
+    /// Une valeur qui ne se lit plus : la demander de nouveau, puis l'écrire.
+    valeurs_illisibles: Route,
+    enregistrer_fiche: Route,
+    /// Une fiche qu'on ouvre (`fiche`), et celles qu'une compagnie fictive relève.
+    fiche: Route,
+    fiches_relever: Route,
+    /// Les écrans qu'un onglet ou un bouton du bandeau ouvre : la grille des mois, les exports, l'exercice à clore,
+    /// « Un problème, une idée ? », le conseil du jour.
+    historique: Route,
+    exports_ecran: Route,
+    exercices: Route,
+    signalements: Route,
+    conseil_du_jour: Route,
+    /// La boîte de l'ouverture, et « Pour démarrer » dessous ou en tête de Configuration › Employeur.
+    rappels: Route,
+    pour_demarrer: Route,
+    /// Le rang qu'une autre place ouvre : un mois de l'Historique (depuis son étape), le dossier d'un salarié dans les
+    /// Exports (depuis sa fiche).
+    historique_mois: Route,
+    dossier_formes: Route,
+    /// Le suivi d'un dépôt réel qui vient de partir, et les courriels d'une compagnie fictive.
+    suivre_depot: Route,
+    courriels_fictifs: Route,
+    /// À l'accueil, le geste caché qui bascule vers la copie de développement ; à la page du premier mot de passe, le
+    /// poser.
+    basculer: Route,
+    mot_de_passe_changer: Route,
+}
+
+const PORTES: PortesDeLaPage = PortesDeLaPage {
+    demarrage: Route::Demarrage,
+    mois: Route::Mois,
+    etat: Route::Etat,
+    routes: Route::Routes,
+    liste: Route::Liste,
+    propositions: Route::Propositions,
+    formes_des_rubriques: Route::FormesDesRubriques,
+    d_ou_vient_la_rubrique: Route::DOuVientLaRubrique,
+    valeurs_illisibles: Route::ValeursIllisibles,
+    enregistrer_fiche: Route::EnregistrerFiche,
+    fiche: Route::Fiche,
+    fiches_relever: Route::FichesRelever,
+    historique: Route::Historique,
+    exports_ecran: Route::ExportsEcran,
+    exercices: Route::Exercices,
+    signalements: Route::Signalements,
+    conseil_du_jour: Route::ConseilDuJour,
+    rappels: Route::Rappels,
+    pour_demarrer: Route::PourDemarrer,
+    historique_mois: Route::HistoriqueMois,
+    dossier_formes: Route::DossierFormes,
+    suivre_depot: Route::SuivreDepot,
+    courriels_fictifs: Route::CourrielsFictifs,
+    basculer: Route::Basculer,
+    mot_de_passe_changer: Route::MotDePasseChanger,
+};
 
 impl Dite for LePlan {
     fn phrase(&self) -> &socle::texte::Phrase {
@@ -1035,7 +1176,12 @@ pub fn route(route: Route, charge: &Charge) -> R<Rendu> {
                 .iter()
                 .map(|f| RouteAuPlan { nom: f.nom(), acte: f.acte.mot_ecrit(), avance: f.ecran.avance(), ecran: f.ecran.place().map(Place::nom), affichage: f.ecran.mot(), bouton: f.ecran.bouton() })
                 .collect();
-            en_json(LePlan { phrase: socle::phrase!("Routes : {}.", routes.len()), routes })
+            en_json(LePlan { phrase: socle::phrase!("Routes : {}.", routes.len()), routes, portes: PORTES })
+        }
+        Route::MotsDeLaPage => {
+            let crate::SansCharge {} = charge.lire()?;
+            let mots = crate::ouverture::mots_de_la_page();
+            en_json(MotsDeLaPage { phrase: socle::phrase!("Mots de la page : {}.", mots.len()), mots_communs: mots })
         }
         autre => Err(super::enveloppe::route_inconnue(autre.nom())),
     }
@@ -1051,7 +1197,7 @@ fn le_catalogue(c: ChargeDuCatalogue) -> R<LeCatalogue> {
 }
 
 /// Les modules dont les routes portent leur fiche, dans l'ordre du catalogue : l'ordre ou leurs exemples se jouent.
-pub const FICHES: [&[Fiche]; 43] = [
+pub const FICHES: [&[Fiche]; 46] = [
     crate::engagement::ROUTES,
     crate::etat_garde::ROUTES,
     crate::mois::ROUTES,
@@ -1083,11 +1229,13 @@ pub const FICHES: [&[Fiche]; 43] = [
     crate::filet::ROUTES,
     crate::historique_mois::ROUTES,
     crate::ouverture::ROUTES,
+    crate::ouverture::liste_des_fiches::ROUTES,
     crate::redire::ROUTES,
     crate::rappels::ROUTES,
     crate::gestes::conseils::ROUTES,
     crate::gestes::ouverture::ROUTES,
     crate::obligations::ROUTES,
+    crate::accueil::ajout::ROUTES,
     // Reprendre une compagnie de son Drive, a l'accueil : avant les autres routes de l'accueil, dont la derniere
     // (`basculer`) debride l'installation des exemples, ou la compagnie reprise est une fictive.
     crate::accueil::drive::ROUTES,
@@ -1095,6 +1243,7 @@ pub const FICHES: [&[Fiche]; 43] = [
     crate::accueil::droits_des_pieces::ROUTES,
     crate::accueil::conventions_prises::ROUTES,
     crate::accueil::relecture_des_contrats::ROUTES,
+    crate::accueil::simulation::ROUTES,
     crate::accueil::ROUTES,
     ROUTES,
 ];

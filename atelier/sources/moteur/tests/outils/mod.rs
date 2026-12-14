@@ -273,6 +273,16 @@ pub fn identite(racine: &Path, mois: socle::mois::Mois, salarie: &str, numero: O
     identite_a(racine, mois, k)
 }
 
+/// CE QUE LE CONTRAT DE `salarie` A A FAIRE dans la boite des contrats (`signature-apercu`) : la part que son rang
+/// ajoute, coche, aux boutons qui le font partir ou le notent signe (`contrats`, `avenants`, `recus`) ; aucune, il est
+/// a jour. Signe et a jour, il se renvoie ou se note non signe (`renvois`, `retires`) : rien n'est a faire. Une boite
+/// sans contrat n'a pas de rangs.
+pub fn part_du_salarie(boite: &Value, salarie: &str) -> Option<Value> {
+    const A_FAIRE: [&str; 3] = ["contrats", "avenants", "recus"];
+    boite["rangs"].as_array().into_iter().flatten().filter_map(|r| r.get("coche")).map(|c| c["part"].clone())
+        .find(|p| A_FAIRE.iter().flat_map(|k| p[*k].as_array().into_iter().flatten()).any(|x| x == salarie || x["salarie"] == salarie))
+}
+
 /// L'identite de la `k`-ieme carte de l'ecran de `mois`.
 pub fn identite_a(racine: &Path, mois: socle::mois::Mois, k: usize) -> engagement::stock::Identite {
     engagement::stock::identites(&stock(racine).du_mois(mois).unwrap()).swap_remove(k)
@@ -332,8 +342,8 @@ pub fn route_avec(racine: &Path, nom: &str, charge: Value, jour: &str, env: &[(&
 }
 
 /// LE POIDS LE PLUS LOURD D'UNE REPONSE que la page lit en chemin, en caracteres (Leandre, 12/12/2026 : « est-ce qu'on
-/// est oblige d'avoir 200 000 caracteres juste pour faire une page ? »). Il ne fait que descendre, vers 50 000 : la plus
-/// lourde, `demarrage` de l'Hotel de Bourgogne (ce que la page lit en s'ouvrant), en fait 87 500 le 12/12/2026.
+/// est oblige d'avoir 200 000 caracteres juste pour faire une page ? »). Il ne fait que descendre, vers 20 000 : la plus
+/// lourde, `importation-apercu` de l'Hotel de Bourgogne (son tri redit sous son tableau), en fait 89 000 le 14/12/2026.
 pub const POIDS_D_UNE_REPONSE: usize = 90_000;
 
 /// LA PLUS LONGUE LISTE DE CHOIX qu'une reponse porte (AGENTS, « On ne charge que ce qu'on ouvre » : « une liste fermee

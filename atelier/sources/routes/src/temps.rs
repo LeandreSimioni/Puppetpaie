@@ -1,6 +1,6 @@
 //! LES TEMPS D'UNE CASE DATEE, tels qu'une route les rend sous la case : la derniere valeur d'avant et la prochaine a
 //! venir, et toutes ses valeurs pour l'historique replie. Le calcul est `droit::fiche::temps_au`, seul ; ici, il se met
-//! en phrases. Les fiches (`ouverture`), les autres etablissements (`ouverture`) et les contrats de la DSN
+//! en phrases. Les fiches et leurs autres etablissements (`fiches::rendue`) et les contrats de la DSN
 //! (`gestes::organismes`) le rendent ainsi.
 
 use serde::Serialize;
@@ -71,6 +71,15 @@ impl<V> TempsDeLaCase<V> {
     }
 }
 
+impl<V> TempsDeLaCase<V> {
+    /// Les valeurs qu'elle a eues ou aura, sauf celle du jour, et celles des cases de ses lignes : ce qu'on y retrouve
+    /// encore en cherchant (un courriel change retrouve la personne).
+    pub(crate) fn autres_valeurs(&self) -> Vec<&V> {
+        let siennes = self.valeurs.iter().filter(|l| !l.en_vigueur).filter_map(|l| l.valeur.as_ref());
+        siennes.chain(self.lignes.iter().flat_map(|l| l.cases.iter().flat_map(TempsDeLaCase::autres_valeurs))).collect()
+    }
+}
+
 impl<V> LigneDuTemps<V> {
     fn dite<W>(self, dire: &impl Fn(Option<V>) -> Option<W>) -> LigneDuTemps<W> {
         LigneDuTemps { valeur: dire(self.valeur), depuis: self.depuis, jusqu_au: self.jusqu_au, dit: self.dit, en_vigueur: self.en_vigueur, note: self.note }
@@ -94,8 +103,10 @@ pub(crate) fn d_une_case<V: Clone>(champ: CaseDatee, liste: &[droit::fiche::Date
     if temps.toutes.len() < 2 {
         return Ok(None);
     }
-    let avant = temps.avant.map(|a| LigneDuTemps { valeur: Some(a.valeur), depuis: None, jusqu_au: Some(a.jusqu_au), dit: quand_dit(None, Some(a.jusqu_au)), en_vigueur: false, note: a.note });
-    let a_venir = temps.a_venir.map(|a| LigneDuTemps { valeur: a.valeur, depuis: Some(a.depuis), jusqu_au: None, dit: quand_dit(Some(a.depuis), None), en_vigueur: false, note: a.note });
+    // Sous la case, la valeur d'avant et celle à venir, chacune en une ligne : d'où elles viennent (leur note) se lit dans
+    // l'historique replié, avec toutes les autres.
+    let avant = temps.avant.map(|a| LigneDuTemps { valeur: Some(a.valeur), depuis: None, jusqu_au: Some(a.jusqu_au), dit: quand_dit(None, Some(a.jusqu_au)), en_vigueur: false, note: None });
+    let a_venir = temps.a_venir.map(|a| LigneDuTemps { valeur: a.valeur, depuis: Some(a.depuis), jusqu_au: None, dit: quand_dit(Some(a.depuis), None), en_vigueur: false, note: None });
     // Chaque date n'y est qu'une fois : la sienne nomme la valeur en vigueur.
     let en_vigueur = temps.en_vigueur.map(|e| e.depuis);
     let mut valeurs = Vec::new();

@@ -37,8 +37,8 @@ fn un_modele_de_cdd_sans_son_motif_ni_le_terme_est_refuse() {
     let nat = droit::natures::NatureDeContrat::Cdd.proprietes().unwrap();
     let t = texte("contrat-cdd.modele").replace("{{contrat.motif}}", "un surcroît").replace("{{contrat.fin}}", "la fin du projet");
     let dits = manques(&nat, &t, None).unwrap().join(" ");
-    assert!(dits.contains("{{contrat.motif}}") && dits.contains("L. 1242-12, premier alinéa"), "{}", dits);
-    assert!(dits.contains("{{contrat.fin}}") && dits.contains("L. 1242-12, 2°"), "{}", dits);
+    assert!(dits.contains("le motif du contrat à durée déterminée") && dits.contains("L. 1242-12, premier alinéa"), "{}", dits);
+    assert!(dits.contains("la date du terme") && dits.contains("L. 1242-12, 2°"), "{}", dits);
 }
 
 #[test]

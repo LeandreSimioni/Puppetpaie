@@ -104,15 +104,6 @@ pub fn genre(inst: &Path, racine: &Path) -> R<Genre> {
     sorte(inst, racine)?
 }
 
-/// `racine` se supprime-t-elle (`sorte`) ?
-pub fn supprimable(inst: &Path, racine: &Path) -> R<bool> {
-    Ok(match sorte(inst, racine)? {
-        Ok(Genre::Ajoutee | Genre::Reelle) => true,
-        // Elle ne se supprime pas : la page ne le propose pas, la route dira pourquoi si on le lui demande (`question`).
-        Err(socle::echec::Echec { .. }) => false,
-    })
-}
-
 /// LA QUESTION de la suppression, telle que la page la pose (route `compagnie-supprimer`, sans `confirme`) : le nom, le genre, et pour
 /// une compagnie reelle le rappel de la conservation et la sauvegarde a proposer (un Drive lie : la date du dernier
 /// passage). Une compagnie qui ne se supprime pas rend, sans genre, la phrase qui dit pourquoi.
@@ -150,7 +141,7 @@ pub fn question(racine: &Path) -> R<Suppression> {
 crate::declaration::charge! {
     motdepasse = crate::declaration::dit("Mot de passe du logiciel", "une compagnie réelle : le mot de passe du logiciel, tapé dans la page ; par moteur route, le moteur le demande lui-même à un humain");
     /// La charge de `compagnie-supprimer` : effacer (`confirme`), ou seulement dire ce qui sera efface.
-    #[derive(Debug)]
+    #[derive(Debug, Clone, serde::Serialize)]
     pub struct ChargeSupprimer {
         pub confirme: Option<bool> = crate::declaration::dit("Effacer", "vrai : effacer ; sans lui, la route dit seulement ce qui sera effacé et ce qu'elle demande"),
     }
@@ -187,11 +178,14 @@ pub struct Suppression {
     avertissement: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     supprimee: Option<String>,
+    /// Supprimee : la fenetre revient a l'accueil (`rouvrir`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    apres: Option<crate::ecran::ApresLeGeste>,
 }
 
 impl Suppression {
     fn de(nom: String) -> Suppression {
-        Suppression { phrase: Phrase::fixe(""), nom, titre_dit: None, genre: None, demande: None, conservation: None, sauvegarde: None, avertissement: None, supprimee: None }
+        Suppression { phrase: Phrase::fixe(""), nom, titre_dit: None, genre: None, demande: None, conservation: None, sauvegarde: None, avertissement: None, supprimee: None, apres: None }
     }
 }
 
@@ -211,7 +205,7 @@ pub fn route(racine: &Path, charge: ChargeSupprimer, motdepasse: Option<&socle::
     }
     let inst = installation::IdDeCompagnie::installation_de(racine);
     let nom = supprimer(&inst, racine, motdepasse, &Poste::de_ce_poste(), avant)?;
-    Ok(Suppression { phrase: socle::phrase!("{} est supprimée de ce poste.", nom), supprimee: Some(nom.clone()), ..Suppression::de(nom) })
+    Ok(Suppression { phrase: socle::phrase!("{} est supprimée de ce poste.", nom), supprimee: Some(nom.clone()), apres: Some(crate::ecran::ApresLeGeste::Rouvrir), ..Suppression::de(nom) })
 }
 
 /// La preuve d'une suppression reelle : le mot de passe du logiciel, verifie sur le coffre de la compagnie. Vide : le
@@ -368,19 +362,15 @@ fn garder(inst: &Path, racine: &Path) -> R<Compagnie> {
     Err(refus_avec(format!("{} a été gardée, mais l'accueil ne la trouve pas.", nom), a_part()))
 }
 
-/// LA REPONSE A LA QUESTION DU DEBLOCAGE : `garder` et `ne_pas_garder`, des identifiants de tuile (`fictive:<dossier>`)
-/// parmi `a_garder`. Chacune est gardee ou supprimee ; une fictive ajoutee nommee nulle part reste, et la question
-/// reviendra pour elle. `lacher` : ce que la fenetre tient de chacune (sa file sur le fil des calculs), avant qu'elle
+/// LA REPONSE A LA QUESTION DU DEBLOCAGE : `garder`, des identifiants de tuile (`fictive:<dossier>`) parmi `a_garder`.
+/// Chacune de `a_garder` est gardee si elle y est, supprimee sinon. `lacher` : ce que la fenetre tient de chacune (sa file sur le fil des calculs), avant qu'elle
 /// bouge. Rend ce qui est garde, supprime, et chaque echec : un echec sur l'une n'arrete pas les autres.
-pub fn repondre(inst: &Path, garder_ids: &[installation::IdDeCompagnie], ne_pas_garder: &[installation::IdDeCompagnie], poste: &Poste, lacher: &dyn Fn(&Path) -> R<()>) -> R<Reponse> {
+pub fn repondre(inst: &Path, garder_ids: &[installation::IdDeCompagnie], poste: &Poste, lacher: &dyn Fn(&Path) -> R<()>) -> R<Reponse> {
     if compagnie::bridage::est_bride_de(inst) {
         return Err(refus("Le logiciel est bridé : ses compagnies ajoutées restent des compagnies fictives."));
     }
-    if let Some(id) = garder_ids.iter().find(|id| ne_pas_garder.contains(id)) {
-        return Err(socle::refus!("{} est à la fois gardée et supprimée : rien n'a changé.", id));
-    }
     let proposees = a_garder(inst)?;
-    let inconnue = garder_ids.iter().chain(ne_pas_garder).find(|id| !proposees.iter().any(|c| &c.id == *id));
+    let inconnue = garder_ids.iter().find(|id| !proposees.iter().any(|c| &c.id == *id));
     if let Some(id) = inconnue {
         return Err(socle::refus!("{} n'est pas une compagnie créée en démo : rien n'a changé.", id));
     }
@@ -391,7 +381,7 @@ pub fn repondre(inst: &Path, garder_ids: &[installation::IdDeCompagnie], ne_pas_
                 Ok(r) => gardees.push(Gardee { id: r.id, nom: r.nom }),
                 Err(m) => erreurs.push(m.phrase),
             }
-        } else if ne_pas_garder.contains(&c.id) {
+        } else {
             match supprimer(inst, &c.racine, None, poste, lacher) {
                 Ok(nom) => supprimees.push(nom),
                 Err(m) => erreurs.push(m.phrase),
@@ -488,4 +478,28 @@ pub(crate) fn sortir_de_la_demo(racine: &Path, mois: Mois) -> R<()> {
         return Ok(());
     }
     socle::ecriture::ecrire_json(&FICHIER_DEMO.dans(racine), &d, 2)
+}
+
+/// CE QUE DIT LE GESTE « Supprimer la compagnie » de l'en-tete de la fiche de l'employeur, tire de la question
+/// (`question`) : ce que sa boite dit (ce qui sera efface ; une compagnie reelle, la conservation des bulletins
+/// et sa derniere sauvegarde), le mot de passe qu'elle demande, et si un Drive est lie (une compagnie reelle : la
+/// sauvegarde se refait d'abord). Une compagnie qui ne se supprime pas (une fictive livree) : rien.
+pub(crate) struct CeQuOnSupprime {
+    pub(crate) dit: Vec<String>,
+    pub(crate) demande: Option<compagnie::demande::DemandeDuMotDePasse>,
+    pub(crate) drive_lie: bool,
+}
+
+/// `CeQuOnSupprime` de la compagnie `racine`.
+pub(crate) fn ce_qu_on_supprime(racine: &Path) -> R<Option<CeQuOnSupprime>> {
+    let q = question(racine)?;
+    if q.genre.is_none() {
+        return Ok(None);
+    }
+    let mut dit: Vec<String> = q.avertissement.into_iter().collect();
+    dit.extend(q.conservation.map(str::to_string));
+    let liee = q.sauvegarde.filter(|s| s.liee);
+    let drive_lie = liee.is_some();
+    dit.extend(liee.map(|s| s.phrase));
+    Ok(Some(CeQuOnSupprime { dit, demande: q.demande, drive_lie }))
 }

@@ -1,44 +1,60 @@
-/* La charte de la compagnie : carmin d'accent, bleu ardoise pour le texte.
-   Les memes couleurs que le bulletin et le contrat -- l'interface et les
-   documents produits doivent avoir l'air du meme logiciel. */
+/* LA CHARTE DU LOGICIEL, validée par Léandre le 13/12/2026 : une couleur pour ce qui se clique, quatre couleurs d'état,
+   le fond d'un état est sa couleur éclaircie (16 % sur le blanc pour une petite surface, 45 % de cela pour une grande :
+   plus la surface est grande, plus le fond est pâle), le mot d'un état reste noir. Deux tailles de texte, deux de titre,
+   un arrondi, un pas. Une valeur écrite en dur ailleurs est une valeur que la charte ne connaît pas. */
 :root {
-  /* TROIS COULEURS, TROIS RÔLES : ce qui se clique ne prend jamais la couleur
-     de la compagnie, rouge par défaut, qui se confondrait avec l'erreur.
-       --action     ce qui se clique et ce qui a le focus : un vert sobre ;
-       --compagnie  l'identité seulement (le filet du logo, le liseré du
-                    bandeau), posée par le serveur depuis l'accueil ;
+  /* TROIS RÔLES : ce qui se clique ne prend jamais la couleur de la compagnie, qui se confondrait avec l'erreur.
+       --action     ce qui se clique et ce qui a le focus ;
+       --compagnie  l'identité seulement (le filet du logo, le liseré du bandeau), posée par le serveur depuis l'accueil ;
        --erreur     l'erreur, et rien d'autre. */
-  --action: #2E6A57;
-  --action-fonce: #22503F;
+  --action: #2a61ef;
+  --action-fonce: #1f4cc0;
   --compagnie: #B22222;
-  --texte: #2C3E50;
-  --fond: #F7F6F4;
-  --carte: #FFFFFF;
-  --bord: #DDD8D2;
-  --discret: #7A8794;
-  --erreur: #B22222;
-  --alerte: #C77B27;
-  --succes: #4A7C46;
-  /* LES TEINTES, nommees une fois. Chaque couleur de la page
-     vient d'ici : un fond de pastille, une bordure, un bouton. Une teinte
-     ecrite en dur ailleurs est une teinte que la charte ne connait pas. */
-  --erreur-fond: #F6E3E3;        /* pastille « erreur » */
-  --erreur-champ: #FDF6F6;       /* une case en faute */
-  --alerte-fond: #FBF0DF;        /* pastille « à vérifier », bandeau en souci */
-  --alerte-leger: #FBF5EA;       /* un encart « déclaré avant » */
-  --succes-fond: #E8F0E7;        /* pastille « fait », bandeau à jour */
-  --succes-trait: #CDDCC9;       /* le fil des étapes faites, une validation */
-  --archive-fond: #EEE;          /* pastille « archivé » */
-  --archive-texte: #555;
-  --vide-texte: #9a9aa0;         /* « rien de posé » */
-  --apercu-bord: #d6d9e0;        /* le cadre d'une signature, d'un tampon */
-  --veille-fond: #F0EEEA;        /* le bandeau des relèves */
+  --texte: #1D1D1B;
+  --fond: #ffffff;
+  --carte: #ffffff;
+  --bord: #E8E6E2;
+  --discret: #74716B;
+  /* LES QUATRE ÉTATS : fait, à vérifier, en faute ; et l'action pour ce qui est en cours. */
+  --erreur: #ec5651;
+  --alerte: #f58300;
+  --succes: #47a947;
+  /* Leurs fonds : `-fond` pour une petite surface (une pastille), `-leger` et `-champ` pour une grande (un message,
+     une case illisible, une étape faite). */
+  --erreur-fond: #fce4e3;
+  --erreur-champ: #fef3f2;
+  --alerte-fond: #fdebd6;
+  --alerte-leger: #fef6ed;
+  --succes-fond: #e2f1e2;
+  --succes-leger: #f2f9f2;
+  --action-fond: #dde6fc;
+  --action-leger: #f0f4fe;
+  --succes-trait: #47a947;       /* le fil des étapes faites, une validation */
+  --archive-fond: #e9e8e7;       /* le gris de la charte, en fond de pastille */
+  --archive-texte: #1D1D1B;
+  --gris-leger: #f5f5f4;         /* le gris de la charte, en grand fond */
+  --vide-texte: #74716B;         /* « rien de posé » */
+  --apercu-bord: #E8E6E2;        /* le cadre d'une signature, d'un tampon */
+  --veille-fond: #f5f5f4;        /* le bandeau des relèves */
+  --detail-fond: #f5f5f4;        /* le détail inscrit au contrat d'une ligne, ouvert */
+  --blanc: #fff;                 /* le texte sur un fond de couleur */
+  /* HORS DE LA CHARTE, gardés tels quels (13/12/2026) : ils disent qui on est, pas un état. */
   --copie: #2F6F8F;              /* la copie de développement */
   --hachure: #cfe3f2;            /* les rayures d'une compagnie fictive */
   --logo: #2350c4;               /* le bleu du feutre : la marotte, la maison */
-  --blanc: #fff;                 /* le texte sur un fond de couleur */
   --surligne: #FFF4BF;           /* le passage d'une convention que la route surligne */
-  --detail-fond: #FCFBF8;        /* le détail inscrit au contrat d'une ligne, ouvert */
+  /* LES TAILLES : le texte, le détail (× 0,86), le titre d'une partie (× 1,15), le titre d'un écran (× 1,45). */
+  --t-texte: 14.5px;
+  --t-detail: 12.5px;
+  --t-partie: 16.7px;
+  --t-ecran: 21px;
+  /* UN ARRONDI, UN PAS (les écarts en sont des multiples : ½, 1, 1½, 2, 3, 4). */
+  --rayon: 2px;
+  --pas: 9px;
+  /* LE VOILE derrière une boîte : l’encre, à demi. */
+  --voile: rgba(29, 29, 27, .4);
+  /* L'OMBRE de ce qui flotte au-dessus de la page (une boîte, un menu, une liste ouverte, une ligne qu'on déplace) : l'encre, une seule. */
+  --ombre: 0 6px 20px rgba(29, 29, 27, .15);
 }
 
 * { box-sizing: border-box; }
@@ -55,15 +71,15 @@ details:not([open]) > :not(summary) { display: none !important; }
 
 body {
   margin: 0;
-  font: 14px/1.5 Arial, Helvetica, sans-serif;
+  font: var(--t-texte)/1.5 Arial, Helvetica, sans-serif;
   color: var(--texte);
   background: var(--fond);
 }
 
 /* --------------------------------------------------------------- bandeau */
 .bandeau {
-  display: flex; align-items: center; gap: 24px;
-  padding: 10px 20px;
+  display: flex; align-items: center; gap: calc(2 * var(--pas));
+  padding: var(--pas) calc(2 * var(--pas));
   background: var(--carte);
   border-bottom: 3px solid var(--compagnie);
   position: sticky; top: 0; z-index: 10;
@@ -71,50 +87,38 @@ body {
   flex-wrap: wrap;
 }
 /* La marotte a de l'air autour d'elle : c'est elle qui dit le nom. */
-.marque { display: flex; align-items: center; gap: 18px; }
-.marque .sous { color: var(--discret); font-size: 12px; }
-.marque .version { display: block; font-size: 11px; }
+.marque { display: flex; align-items: center; gap: var(--pas); }
+.marque .sous { color: var(--discret); font-size: var(--t-detail); }
+.marque .version { display: block; font-size: var(--t-detail); }
 .logo { height: 44px; width: auto; margin: 0 6px; color: var(--logo); }
 
-.onglets { display: flex; gap: 4px; }
-.onglets button {
-  border: 1px solid transparent; background: none; cursor: pointer;
-  padding: 7px 14px; border-radius: 3px;
-  font: inherit; color: var(--discret);
+/* LES ONGLETS, ceux de la fenêtre comme ceux d'une place (la charte) : du texte gris ; celui qu'on regarde, de la couleur
+   du texte, souligné de 2 px de la couleur qu'on clique. Trois pas entre deux. Le groupe de l'installation, à droite. */
+.onglets, .sous-onglets, .sous-onglets-installation { display: flex; gap: calc(3 * var(--pas)); }
+.sous-onglets { align-items: flex-end; white-space: nowrap; border-bottom: 1px solid var(--bord); margin-bottom: calc(2 * var(--pas)); }
+.sous-onglets-installation { margin-left: auto; }
+/* Le menu de « Avancé ▾ » est une liste de choix, pas une rangée d'onglets. */
+.onglets button, .sous-onglets button:not(.avance-liste button) {
+  border: 0; border-radius: 0; background: none; padding: var(--pas) 0; font: inherit; color: var(--discret); cursor: pointer;
 }
-.onglets button:hover { background: var(--fond); }
-.onglets button.actif {
-  color: var(--texte); border-color: var(--bord); background: var(--fond);
-  font-weight: bold;
-}
-/* LES SOUS-ONGLETS, UN CRAN PLUS LÉGERS : du texte, et un trait sous celui
-   qu'on regarde -- un autre dessin que les onglets, pour qu'on voie lequel est
-   dans l'autre. Le groupe de l'installation, à droite. */
-.sous-onglets { display: flex; align-items: flex-end; gap: 2px; font-size: 13.5px; white-space: nowrap;
-  border-bottom: 1px solid var(--bord); margin-bottom: 18px; }
-.sous-onglets button {
-  border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none;
-  padding: 8px 12px 7px; margin-bottom: -1px; font: inherit; color: var(--discret); cursor: pointer;
-}
-.sous-onglets button:hover { color: var(--texte); }
-.sous-onglets button.actif { color: var(--texte); border-bottom-color: var(--action); font-weight: bold; }
-.sous-onglets-installation { display: flex; gap: 2px; margin-left: auto; }
-.sous-onglets-installation button { font-size: 12.5px; padding-left: 8px; padding-right: 8px; }
+.onglets button:hover, .sous-onglets button:not(.avance-liste button):hover { color: var(--texte); }
+.onglets button.actif, .sous-onglets button.actif:not(.avance-liste button) { color: var(--texte); box-shadow: inset 0 -2px 0 var(--action); }
 /* « Avancé ▾ » : un mot ; sa liste s'ouvre dessous, par-dessus la page. L'écran regardé qui est dans sa liste se montre
    juste avant lui, sous son nom, en sous-onglet ouvert (`.avance-montree`) ; le mot, lui, ne se souligne pas. */
 .sous-onglets-avance { position: relative; display: flex; }
 .sous-onglets-avance[hidden] { display: none; }
 .sous-onglets-avance:has(.avance-liste button.actif) > .avance-ouvrir { color: var(--texte); }
 .sous-onglets-avance > .avance-liste { position: absolute; top: 100%; left: 0; z-index: 30; margin-top: 4px;
-  min-width: 13rem; padding: 4px 0; background: var(--carte); border: 1px solid var(--bord); border-radius: 4px;
-  box-shadow: 0 6px 20px rgba(0,0,0,.15); display: flex; flex-direction: column; }
+  min-width: 13rem; padding: 4px 0; background: var(--carte); border: 1px solid var(--bord); border-radius: var(--rayon);
+  box-shadow: var(--ombre); display: flex; flex-direction: column; }
 .sous-onglets-avance > .avance-liste[hidden] { display: none; }
 .sous-onglets-avance > .avance-liste button { margin: 0; border: 0; padding: 7px 16px; text-align: left;
-  color: var(--texte); font-size: 14px; }
+  color: var(--texte); font-size: var(--t-texte); }
 .sous-onglets-avance > .avance-liste button:hover, .sous-onglets-avance > .avance-liste button:focus-visible {
   background: var(--fond); outline: none; }
 .sous-onglets-avance > .avance-liste button.actif { font-weight: bold; }
-.etat { margin-left: auto; font-size: 12px; color: var(--discret); text-align: right; }
+/* Ce que disent les compteurs prend la place qui reste, et passe a la ligne avant que le signalement ne descende. */
+.etat { margin-left: auto; flex: 1 1 10rem; font-size: var(--t-detail); color: var(--discret); text-align: right; }
 
 /* La fenetre PuppetPaie (sans bordure systeme) : le bandeau sert
    de barre de titre ; il se tire, et son texte ne se selectionne pas en le
@@ -123,7 +127,7 @@ body {
 .fenetre-boutons, .retour-accueil { display: none; }
 /* Les trois boutons prennent de la place : le bandeau se resserre, et ce
    sont les compteurs qui passent a la ligne, pas les etiquettes. */
-body.fenetre .bandeau { user-select: none; gap: 16px; }
+body.fenetre .bandeau { user-select: none; gap: calc(1.5 * var(--pas)); }
 body.fenetre .bandeau .copie-dev, body.fenetre .bandeau .signaler,
 body.fenetre .bandeau .retour-accueil { white-space: nowrap; }
 /* Le chemin vers l'accueil des compagnies : discret comme
@@ -132,7 +136,7 @@ body.fenetre .bandeau .retour-accueil { white-space: nowrap; }
 body.accueil-possible .retour-accueil {
   display: inline-flex; flex-direction: column; align-items: center; gap: 2px;
   border: none; background: none; color: var(--discret);
-  font-size: 11px; padding: 4px 8px; margin-right: 10px; cursor: pointer; align-self: center;
+  font-size: var(--t-detail); padding: 4px 8px; margin-right: 10px; cursor: pointer; align-self: center;
 }
 .retour-accueil .maison { width: 35px; height: 35px; color: var(--logo); }
 body.accueil-possible .retour-accueil:hover { color: var(--texte); }
@@ -140,15 +144,15 @@ body.accueil-possible .retour-accueil:hover { color: var(--texte); }
    ce qui ne tient pas a cote passe a la ligne dessous. */
 body.fenetre .bandeau { padding-right: 122px; }
 body.fenetre .fenetre-boutons { display: flex; gap: 2px; position: absolute; top: 4px; right: 8px; }
-.fenetre-boutons button {
+/* Le trait « Réduire » d'une carte validée ouverte est le même bouton. */
+.fenetre-boutons button, .engagement > .v-reduire {
   width: 34px; height: 26px; border: 0; background: transparent; color: var(--discret);
-  font: 13px/1 Arial, sans-serif; border-radius: 4px; cursor: default;
-  /* Le glyphe au centre, et pas dans le coin : un bouton a un padding par
-     defaut et pose son texte sur la ligne de base -- avec un tiret et une
-     croix, il ne serait pas centre. */
-  display: inline-flex; align-items: center; justify-content: center; padding: 0;
+  font: var(--t-detail)/1 Arial, sans-serif; border-radius: var(--rayon); cursor: default;
+  /* Le glyphe au centre, et pas sur la ligne de base : avec un tiret et une croix, il ne serait pas centre. La marge du
+     retour a l'accueil, dans la boite de taille fixe (`border-box`) : la piece n'a qu'un dessin. */
+  display: inline-flex; align-items: center; justify-content: center; padding: 4px 8px;
 }
-.fenetre-boutons button:hover { background: var(--fond); color: var(--texte); }
+.fenetre-boutons button:hover, .engagement > .v-reduire:hover { background: var(--fond); color: var(--texte); }
 .fenetre-boutons button.fermer:hover { background: var(--action); color: var(--blanc); }
 .etat b { color: var(--texte); }
 
@@ -157,10 +161,10 @@ body.fenetre .fenetre-boutons { display: flex; gap: 2px; position: absolute; top
   display: flex; align-items: center; gap: 10px;
   padding: 6px 20px;
   background: var(--veille-fond); border-bottom: 1px solid var(--bord);
-  font-size: 12px; color: var(--discret);
+  font-size: var(--t-detail); color: var(--discret);
 }
-.veille.souci { background: var(--alerte-fond); color: var(--alerte); }
-.veille.neuf { background: var(--succes-fond); color: var(--succes); }
+.veille.souci { background: var(--alerte-leger); color: var(--texte); }
+.veille.neuf { background: var(--succes-leger); color: var(--texte); }
 /* L'étape du passage en cours, dite par le moteur. */
 .veille-etape { font-style: italic; }
 .veille-etape::before { content: "⟳ "; font-style: normal; }
@@ -191,7 +195,7 @@ main > .vue { max-width: 1400px; margin: 0 auto; }
    retrait, de la charte. */
 ::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-track { background: transparent; margin: 8px 0; }
-::-webkit-scrollbar-thumb { background: var(--bord); border-radius: 5px; border: 2px solid var(--fond); }
+::-webkit-scrollbar-thumb { background: var(--bord); border-radius: var(--rayon); border: 2px solid var(--fond); }
 ::-webkit-scrollbar-thumb:hover { background: var(--discret); }
 /* `!important` a une raison precise : `.voile` et `.vue` posent leur propre
    `display`, avec la meme specificite qu'une classe. Sans lui, la derniere
@@ -200,36 +204,49 @@ main > .vue { max-width: 1400px; margin: 0 auto; }
    des lignes dans une feuille de style. */
 .cachee { display: none !important; }
 
-h2 {
-  font-size: 13px; text-transform: uppercase; letter-spacing: .8px;
-  color: var(--discret); font-weight: bold;
-  margin: 22px 0 10px; padding-bottom: 5px;
-  border-bottom: 1px solid var(--bord);
+/* Les titres : celui d'un écran, celui d'une partie ; le reste a la taille du texte (la charte, 13/12/2026). */
+h1 { font-size: var(--t-ecran); }
+h4, h5, h6 { font-size: var(--t-texte); }
+/* Le titre d'une partie, d'une boîte, d'un bloc : sa taille, en noir, sans gras, sans capitales ni trait (la charte). */
+h2, h3 {
+  font-size: var(--t-partie); color: var(--texte); font-weight: normal;
+  margin: calc(3 * var(--pas)) 0 var(--pas);
 }
 h2:first-child { margin-top: 0; }
 /* Le titre des corrections, que la route rend, ouvre son bloc mais suit la section de l'année. */
-#regularisation > h2:first-child { margin-top: 22px; }
-h2 .discret { text-transform: none; letter-spacing: 0; font-weight: normal; }
+#regularisation > h2:first-child { margin-top: calc(3 * var(--pas)); }
+h2 .discret { font-size: var(--t-texte); }
 .discret { color: var(--discret); font-weight: normal; }
 .case-a-remplir { display: block; }
 
 /* ------------------------------------------------------------ formulaires */
-label { display: block; font-size: 12px; color: var(--discret); }
+label { display: block; font-size: var(--t-detail); color: var(--discret); }
+/* Le titre au-dessus d'une case, un demi-pas en retrait (Léandre, 13/12/2026 : « un petit décalage »). */
+.champ > label:not(.coche):not(.choix):not(.case), .case > .case-libelle, .choix-mois-lib { padding-left: calc(var(--pas) / 2); }
+/* TOUT CE QUI SE TOUCHE A LA MÊME HAUTEUR (la charte) : une case, une liste, un bouton ; un pas en haut et en bas, un
+   pas et demi sur les côtés, le libellé à un demi-pas au-dessus. */
 input, select, textarea {
-  display: block; width: 100%; margin-top: 3px;
-  padding: 6px 8px; font: inherit; color: var(--texte);
-  border: 1px solid var(--bord); border-radius: 3px; background: var(--carte);
+  display: block; width: 100%; margin-top: calc(var(--pas) / 2);
+  padding: var(--pas) calc(1.5 * var(--pas)); font: inherit; font-size: var(--t-texte); line-height: 1.5; color: var(--texte);
+  border: 1px solid var(--bord); border-radius: var(--rayon); background: var(--carte);
 }
+/* LA COCHE, en deux tailles comme les fonds (Léandre, 13/12/2026 : « juste quand y a qu'une ligne, faut que ça soit plus
+   petit », « comme pour les couleurs, il doit y avoir gradient », « pourquoi pas même taille et même centre ») : petite,
+   de la hauteur des majuscules de son texte et posée sur la ligne des lettres, comme une majuscule, à côté d'une
+   ligne ; grande, devant une rangée de deux lignes d'une liste où l'on choisit (`.liste-choix`). */
+/* Le bouton rond d'un choix court a la taille et la place de la petite coche. */
+input[type="checkbox"], input[type="radio"] { display: inline-block; font-size: inherit; font-family: inherit; width: 1cap; height: 1cap; padding: 0; margin: 0;
+  vertical-align: baseline; flex: none; }
+.liste-choix .choix input[type="checkbox"], .rang > input[data-coche] { width: 1.5em; height: 1.5em; }
 input:focus, select:focus, textarea:focus {
   outline: none; border-color: var(--action);
 }
 input.faute { border-color: var(--erreur); background: var(--erreur-champ); }
 input.suspect { border-color: var(--alerte); }
-textarea { font-family: Consolas, monospace; font-size: 12px; }
 
 button {
-  font: inherit; cursor: pointer; padding: 7px 16px;
-  border-radius: 3px; border: 1px solid var(--bord); background: var(--carte);
+  font: inherit; line-height: 1.5; cursor: pointer; padding: var(--pas) calc(1.5 * var(--pas));
+  border-radius: var(--rayon); border: 1px solid var(--bord); background: var(--carte);
   color: var(--texte);
 }
 button:hover { border-color: var(--discret); }
@@ -240,23 +257,25 @@ button.primaire {
 button.primaire:hover { background: var(--action-fonce); }
 button.secondaire { background: var(--carte); }
 button.discret { border: none; color: var(--discret); padding: 4px 8px; }
-button:disabled { opacity: .45; cursor: default; }
+/* Un geste qui ne se fait pas : un trait gris sur du blanc. */
+button:disabled, button.primaire:disabled { opacity: 1; cursor: default; background: var(--carte); color: var(--discret); border-color: var(--bord); }
 input:disabled, select:disabled, textarea:disabled { opacity: .55; cursor: not-allowed; }
 /* UNE LISTE QUI SE CHERCHE EN TAPANT (`listeQuiSeCherche`, js/avance.js) : la zone où l'on tape a l'air d'une liste
    déroulante ; le <select> qu'elle règle ne se montre pas ; ses choix s'ouvrent dessous. */
 select[data-cherchee] { display: none; }
-.liste-tape { cursor: pointer; padding-right: 22px;
-  background: var(--carte) no-repeat right 8px center / 8px 5px
+/* LA LISTE, qu'elle se choisisse ou se cherche en tapant : la case, et sa flèche à un pas du bord. */
+select, .liste-tape { appearance: none; cursor: pointer; padding-right: calc(2.5 * var(--pas));
+  background: var(--carte) no-repeat right var(--pas) center / 8px 5px
     linear-gradient(135deg, transparent 50%, var(--discret) 50%); }
 .liste-tape:focus { cursor: text; }
 .liste-ouverte { position: fixed; z-index: 70; max-height: 18rem; overflow-y: auto; padding: 4px;
-  background: var(--carte); border: 1px solid var(--bord); border-radius: 6px;
-  box-shadow: 0 6px 20px rgba(0,0,0,.15); font-size: 13px; color: var(--texte); }
+  background: var(--carte); border: 1px solid var(--bord); border-radius: var(--rayon);
+  box-shadow: var(--ombre); font-size: var(--t-detail); color: var(--texte); }
 .liste-ouverte:empty { display: none; }
-.liste-rang { padding: 5px 10px; border-radius: 4px; cursor: pointer; }
+.liste-rang { padding: 5px 10px; border-radius: var(--rayon); cursor: pointer; }
 .liste-rang.choisi { font-weight: bold; }
 .liste-rang.actif, .liste-rang:hover { background: var(--fond); }
-.liste-groupe { padding: 6px 10px 2px; font-size: 11px; font-weight: bold; color: var(--discret); }
+.liste-groupe { padding: 6px 10px 2px; font-size: var(--t-detail); font-weight: bold; color: var(--discret); }
 /* Le titre de ce qu'une case propose pendant qu'on tape (« Lieux déjà écrits ») : discret, sans gras. */
 .liste-titre { font-weight: normal; }
 /* Un choix que la route sépare des précédents (`trait_avant` : la première des rubriques sous la barre,
@@ -272,7 +291,7 @@ button.occupe::before { content: ""; display: inline-block; width: .8em; height:
 .colonnes { display: grid; grid-template-columns: 1fr 400px; gap: 24px; align-items: start; }
 .col-saisie, .col-apercu, .carte {
   background: var(--carte); border: 1px solid var(--bord);
-  border-radius: 4px; padding: 18px;
+  border-radius: var(--rayon); padding: 18px;
 }
 .col-apercu { position: sticky; top: 0; }   /* colle en haut de `main`, qui defile */
 
@@ -284,10 +303,10 @@ button.occupe::before { content: ""; display: inline-block; width: .8em; height:
 /* Le choix du mois : une case, ‹ Octobre 2026 ›, et l'année en
    grille au clic. */
 .choix-mois { position: relative; width: 15rem; }
-.choix-mois-lib { display: block; font-size: 12px; color: var(--discret); }
+.choix-mois-lib { display: block; font-size: var(--t-detail); color: var(--discret); }
 .choix-mois-case {
-  display: flex; align-items: stretch; margin-top: 3px;
-  border: 1px solid var(--bord); border-radius: 3px; background: var(--carte);
+  display: flex; align-items: stretch; margin-top: calc(var(--pas) / 2);
+  border: 1px solid var(--bord); border-radius: var(--rayon); background: var(--carte);
 }
 .choix-mois-case:hover { border-color: var(--discret); }
 .choix-mois-case:focus-within { border-color: var(--action); }
@@ -295,19 +314,19 @@ button.occupe::before { content: ""; display: inline-block; width: .8em; height:
   border: none; background: none; border-radius: 0; color: var(--texte);
 }
 .choix-mois-pas {
-  flex: none; width: 2rem; padding: 0; font-size: 18px; line-height: 1;
+  flex: none; width: 2rem; padding: 0; font-size: var(--t-partie); line-height: 1;
   color: var(--discret) !important;
 }
 .choix-mois-pas:hover { color: var(--texte) !important; background: var(--fond) !important; }
 .choix-mois-nom {
-  flex: 1; padding: 6px 4px; font-weight: bold; text-align: center;
+  flex: 1; padding: var(--pas) 4px; text-align: center;
 }
 .choix-mois-nom:focus-visible, .choix-mois-pas:focus-visible { outline: 2px solid var(--action); outline-offset: -2px; }
 .choix-mois-grille {
   position: absolute; z-index: 20; top: 100%; left: 0; margin-top: 4px;
   width: 100%; min-width: 15rem; padding: 8px;
-  background: var(--carte); border: 1px solid var(--bord); border-radius: 4px;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, .12);
+  background: var(--carte); border: 1px solid var(--bord); border-radius: var(--rayon);
+  box-shadow: var(--ombre);
 }
 .choix-mois-annee {
   display: flex; align-items: center; justify-content: space-between;
@@ -316,7 +335,7 @@ button.occupe::before { content: ""; display: inline-block; width: .8em; height:
 .choix-mois-annee .choix-mois-pas { height: 1.8rem; }
 .choix-mois-douze { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
 .choix-mois-douze button {
-  position: relative; padding: 7px 0; font-size: 13px; border-radius: 3px;
+  position: relative; padding: 7px 0; font-size: var(--t-detail); border-radius: var(--rayon);
 }
 .choix-mois-douze button:hover { background: var(--fond); }
 .choix-mois-douze button.maintenant { box-shadow: inset 0 0 0 1px var(--discret); }
@@ -331,21 +350,37 @@ button.occupe::before { content: ""; display: inline-block; width: .8em; height:
 
 /* ----------------------------------------------------------- engagements */
 .engagement {
-  border: 1px solid var(--bord); border-radius: 4px;
+  border: 1px solid var(--bord); border-radius: var(--rayon);
   padding: 12px; margin-bottom: 10px; background: var(--fond);
 }
 /* LA CARTE, DESSINÉE PAR LE DESSINATEUR (js/carte.js, js/avance.js) : ses cases en grille, chacune son libellé au-dessus,
    les lignes de paie en rangées aux colonnes fixes, « Plus » replié, puis sa paie et son état. */
 .e-cases { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: 10px; align-items: end; }
-.case { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--discret); min-width: 0; }
+.case { display: flex; flex-direction: column; gap: 3px; font-size: var(--t-detail); color: var(--discret); min-width: 0; }
 .case > [data-case] { color: var(--texte); }
-.case input[type="checkbox"] { width: auto; align-self: flex-start; }
+/* Un oui-non est une coche de la charte (`label.coche`) : sa coche avant son mot, dans la ligne de son texte, à la
+   hauteur d'une case de la rangée ; ce qu'il dit passe dessous. */
+.case:has(> input[type="checkbox"]) { flex-direction: row; flex-wrap: wrap; align-items: center; align-content: center;
+  gap: 0 var(--pas); min-height: calc(2 * var(--pas) + 2px + 1.5 * var(--t-texte)); font-size: var(--t-texte); }
+.case > input[type="checkbox"] { order: -1; margin: 0; }
+.case:has(> input[type="checkbox"]) > .case-libelle { color: var(--texte); padding-left: 0; }
+.case:has(> input[type="checkbox"]) > .case-dit, .case:has(> input[type="checkbox"]) > .case-dits { flex-basis: 100%; font-size: var(--t-detail); }
+.case:has(> input[type="checkbox"]) > .case-dits:empty { display: none; }
 /* Une case fermée pour l'instant : grisée, et la bulle de la case au survol, même sur le contrôle. */
 .case.fermee { opacity: .55; cursor: not-allowed; }
 .case.fermee > [data-case] { pointer-events: none; }
 .case-lignes { grid-column: 1 / -1; }
-.case-objet { font-size: 12px; overflow-wrap: anywhere; }
-.case-dit { font-size: 12px; color: var(--discret); }
+/* Un geste en liste qui agit (« Pour » des rubriques) : son libellé, puis sa liste, sur une ligne. */
+.geste-en-liste .case { flex-direction: row; flex-wrap: wrap; align-items: center; gap: var(--pas); font-size: var(--t-texte); color: var(--texte); }
+/* Sa liste montre le choix entier ; ce que le choix dit suit, sur quelques lignes. */
+.geste-en-liste .liste-tape { flex: none; width: auto; field-sizing: content; min-width: 14rem; }
+.geste-en-liste .case > .case-dit { flex-basis: 100%; width: 0; }
+/* Une seule case : pas de grille, qui la serrerait dans une colonne. */
+.geste-en-liste > .e-cases { display: block; }
+/* Dans la rangée des gestes, une liste garde sa largeur : la rangée passe à la ligne plutôt que de la serrer. */
+.geste-en-liste { flex: none; }
+.case-objet { font-size: var(--t-detail); overflow-wrap: anywhere; }
+.case-dit { font-size: var(--t-detail); color: var(--discret); }
 .case-dits .case-dit { display: block; }
 .case-parties { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
 .case-parties .partie { display: inline-flex; gap: 4px; align-items: center; }
@@ -356,18 +391,48 @@ button.occupe::before { content: ""; display: inline-block; width: .8em; height:
 .case-parties .partie textarea { flex: 1; min-width: 0; }
 /* Une fiche rendue : deux cases par ligne, une case « pleine » sur toute la ligne, un titre à chaque bloc. */
 .e-cases.fiche-cases { grid-template-columns: 1fr 1fr; align-items: start; }
-/* Les parties d'une case de fiche se rangent comme les cases de la fiche : deux colonnes, le libellé au-dessus de ce
-   qui se saisit (un oui-non garde le sien à côté). */
-.fiche-cases .case-parties { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: start; }
-.fiche-cases .case-parties .partie:has(input[type=text], select, textarea) { flex-direction: column; align-items: stretch; gap: 3px; }
-.fiche-cases .case-parties .partie:has(textarea) { grid-column: 1 / -1; }
+/* UNE SEULE GRILLE (Léandre, 13/12/2026 : « c'est toujours des suites de cases avec un libellé au-dessus. Il faut que
+   ça soit toujours mis en forme pareil, partout ») : deux cases par ligne, qui se suivent, le libellé au-dessus. Un groupe
+   de cases (« Qui signe », « Taux AT/MP ») pose son sous-titre sur une ligne, puis ses cases se suivent dans la même
+   grille ; ce qu'il dit sous lui prend la ligne. Un groupe d'une seule case n'en est pas un : la case prend son nom. */
+.e-cases > .case:has(> .case-parties > .partie + .partie), .e-cases > .case:has(> .case-parties > .partie + .partie) > .case-parties { display: contents; }
+.e-cases > .case:has(> .case-parties > .partie + .partie) > :not(.case-parties) { grid-column: 1 / -1; }
+.e-cases .case-parties > .partie { min-width: 0; }
+.e-cases .case-parties > .partie:has(input[type=text], input[type=radio], select, textarea) { display: flex; flex-direction: column; align-items: stretch; gap: 3px; }
+.e-cases .case-parties > .partie:has(textarea) { grid-column: 1 / -1; }
+.e-cases .case-parties > .partie > .partie-libelle { padding-left: calc(var(--pas) / 2); font-size: var(--t-detail); color: var(--discret); }
+.e-cases > .pleine:has(> .case-parties > .partie:only-child):not(:has(textarea)) { grid-column: auto; }
+.e-cases > .case > .case-dits:empty { display: none; }
+/* Une case fermée qui se range dans la grille (un groupe, une liste) n’a plus de boîte à elle : ce qu’elle montre pâlit. */
+.e-cases > .case.fermee:has(> .case-parties > .partie + .partie) > *, .liste-cases > .case.fermee > *, .liste-cases > .case.fermee > .case-parties > *, .e-cases > .case.fermee:has(> .case-parties > .partie + .partie) > .case-parties > * { opacity: .55; }
+.e-cases > .case > .case-parties > .partie:only-child > .partie-libelle { display: none; }
+/* LE SOUS-TITRE (Léandre, 13/12/2026 : « il manque un sous-titre ») : le nom d'un groupe de cases, sous le titre de son
+   bloc, à la taille et dans la couleur du texte, sans retrait. */
+:not(.liste-cases) > .case:has(> .case-parties > .partie + .partie, > .case-rangees) > .case-libelle { font-size: var(--t-texte); color: var(--texte); padding-left: 0; margin-top: var(--pas); }
+/* LA LISTE EN TABLEAU (Léandre, 13/12/2026 : « des choses différentes, une grille ; des choses pareilles, un tableau ») :
+   des cases que la route dit pareilles (`en_tableau`, `listeEnTableau`) se rangent comme le tableau de la charte, aux
+   mêmes valeurs (`table.tableau` : un pas autour d'une cellule, trois entre deux colonnes, l'en-tête en détail gris), une
+   rangée par case : son libellé, puis une colonne par partie, nommée une fois en tête ; des traits entre les rangées,
+   aucun entre les colonnes ; trois pas entre deux colonnes. */
+.liste-cases { display: grid; grid-template-columns: minmax(0, 1fr) repeat(var(--colonnes, 1), minmax(8em, 13em)); align-items: stretch; margin: var(--pas) 0; }
+.liste-cases > .case, .liste-cases > .case > .case-parties { display: contents; }
+.liste-cases > .liste-tete, .liste-cases > .case > .case-libelle, .liste-cases > .case > .case-parties > * {
+  display: flex; align-items: center; padding: calc(var(--pas) / 2) var(--pas); border-bottom: 1px solid var(--bord); min-width: 0;
+}
+.liste-cases > .liste-tete { font-size: var(--t-detail); color: var(--discret); padding: var(--pas); align-items: flex-start; }
+.liste-cases > :not(.liste-tete:first-child, .case), .liste-cases > .case > .case-parties > * { padding-left: calc(3 * var(--pas)); }
+.liste-cases > .case > .case-libelle { grid-column: 1; font-size: var(--t-texte); color: var(--texte); }
+.liste-cases .partie-libelle { display: none; }
+.liste-cases .partie input, .liste-cases .partie select { margin-top: 0; }
+.liste-cases > .case > :not(.case-libelle, .case-parties) { grid-column: 1 / -1; }
+.liste-cases > .case > .case-dits:empty { display: none; }
 /* Le dossier d'un salarié : des listes à cocher, hautes ; chaque case part du haut. */
 #d-cases > .e-cases { align-items: start; gap: 14px 28px; margin: 10px 0; }
-.fiche-cases > .pleine, .fiche-cases > .bloc-titre { grid-column: 1 / -1; }
-.fiche-cases > .bloc-titre { margin: 12px 0 0; font-size: 14px; color: var(--texte); }
+.fiche-cases > .pleine, .fiche-cases > .bloc-titre, .fiche-cases > .liste-cases { grid-column: 1 / -1; }
+.fiche-cases > .bloc-titre, .rangs > .bloc-titre { margin: var(--pas) 0 0; }
 .case-rangees { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
 .case-rangees .rangee { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
-.case-html { min-height: 4em; border: 1px solid var(--bord); border-radius: 4px; padding: 8px; background: var(--fond); color: var(--texte); }
+.case-html { min-height: 4em; border: 1px solid var(--bord); border-radius: var(--rayon); padding: 8px; background: var(--fond); color: var(--texte); }
 .case-html:empty::before { content: attr(data-exemple); color: var(--discret); }
 .boutons-choix { display: flex; flex-direction: column; gap: 2px; }
 .ligne-avance summary { cursor: pointer; color: var(--discret); }
@@ -376,23 +441,23 @@ button.occupe::before { content: ""; display: inline-block; width: .8em; height:
 .ligne-paie .ligne-avance .colonne > .liste-tape { flex: none; field-sizing: content; }
 /* « Avancé », replié : ce que la route ne met pas à la base de la carte. */
 /* Ce que « Avancé » cache s'ouvre par son geste, dans la rangée de l'état ; ses cases au-dessus d'elle, encadrées. */
-.e-avance { margin-top: 8px; font-size: 13px; }
+.e-avance { margin-top: 8px; font-size: var(--t-detail); }
 .e-avance > summary { display: none; }
-.e-avance[open] { padding: 8px 10px; border: 1px solid var(--bord); border-radius: 3px; background: var(--detail-fond); }
+.e-avance[open] { padding: 8px 10px; border: 1px solid var(--bord); border-radius: var(--rayon); background: var(--detail-fond); }
 .e-avance > .e-cases { margin-top: 0; }
 /* UNE BRANCHE : ce qu'un fait a ouvert (le contrat écrit, la fin du contrat), sur un fond à elle. */
-.branche { background: var(--fond); border-left: 3px solid var(--action); border-radius: 3px; padding: 10px 12px; margin-top: 10px; }
-.branche h3 { margin: 0 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--discret); }
-.branche > .discret { margin: 0 0 8px; font-size: 12px; }
+.branche { background: var(--fond); border-left: 3px solid var(--action); border-radius: var(--rayon); padding: 10px 12px; margin-top: 10px; }
+.branche h3 { margin: 0 0 calc(var(--pas) / 2); }
+.branche > .discret { margin: 0 0 8px; font-size: var(--t-detail); }
 /* Le bas de la carte : ce que l'aperçu dit du contrat, puis sa paie. */
 .e-bas { margin-top: 10px; }
-.e-paie { font-size: 12px; }
+.e-paie { font-size: var(--t-detail); }
 /* UN MONTANT QUI SE VISE (la route le dit, `se_vise`) : souligné d'un pointillé, il ouvre sous lui la boîte qui le vise. */
 button.montant-vise { border: 0; padding: 0; background: transparent; color: inherit; font: inherit; cursor: pointer;
   text-decoration: none; border-bottom: 1px dashed currentColor; }
 .ligne-paie .colonne > .montant-vise { flex: none; }
-.boite-viser { position: absolute; z-index: 5; background: var(--carte); border: 1px solid var(--action); border-radius: 4px;
-  padding: 8px 10px; font-size: 13px; box-shadow: 0 2px 8px rgba(0, 0, 0, .15); max-width: 100%; }
+.boite-viser { position: absolute; z-index: 5; background: var(--carte); border: 1px solid var(--action); border-radius: var(--rayon);
+  padding: 8px 10px; font-size: var(--t-detail); box-shadow: var(--ombre); max-width: 100%; }
 .boite-viser p { margin: 0; }
 .boite-viser .visee-depart { color: var(--discret); margin-bottom: 6px; }
 .boite-viser .visee-cases { display: flex; flex-wrap: nowrap; gap: 6px; align-items: center; white-space: nowrap; margin: 0; }
@@ -401,47 +466,52 @@ button.montant-vise { border: 0; padding: 0; background: transparent; color: inh
 .boite-viser .visee-cible { width: auto !important; flex: none; }
 .boite-viser .visee-ok { flex: none; padding: 3px 10px; }
 .boite-viser .erreur { margin-top: 6px; }
-.e-paie .e-net { margin: 4px 0 0; font-size: 13px; display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: baseline; }
+.e-paie .e-net { margin: 4px 0 0; font-size: var(--t-detail); display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: baseline; }
 .e-paie .e-cout { color: var(--discret); }
 .e-paie .encart { margin-top: 6px; }
-.a-reprendre { border: 1px dashed var(--bord); border-radius: 4px; padding: 8px 12px; margin-bottom: 10px; }
+.a-reprendre { border: 1px dashed var(--bord); border-radius: var(--rayon); padding: 8px 12px; margin-bottom: 10px; }
 /* UNE LIGNE DE PAIE PAR RANGÉE, AUX COLONNES FIXES (js/avance.js, `lignesDePaie`) : les colonnes titrées une fois, la
    croix qui retire la ligne au bout de sa ligne ; sous elle, ses cases à cocher et ce que sa rubrique dit. Les largeurs
    viennent de la forme de chaque colonne (`--colonnes`). */
 /* Un tableau dans un cadre (maquette validée le 10/12/2026) : une seule grille, dont chaque rangée reprend les colonnes,
    les titres en bande au-dessus de leurs cases, un filet entre deux lignes, « + une ligne » au pied. */
 .lignes-paie { display: grid; grid-template-columns: var(--colonnes); column-gap: 10px; margin: 6px 0 0;
-  border: 1px solid var(--bord); border-radius: 4px; background: var(--carte); }
+  border: 1px solid var(--bord); border-radius: var(--rayon); background: var(--carte); }
 .lignes-paie > .ligne-paie { grid-column: 1 / -1; grid-template-columns: subgrid; }
 .ligne-paie { display: grid; grid-template-columns: var(--colonnes); column-gap: 10px; row-gap: 0; align-items: center; padding: 4px 8px; }
 .ligne-paie.tete { line-height: 1.2; padding-top: 4px; padding-bottom: 4px; border-bottom: 1px solid var(--bord);
-  font-size: 11px; font-weight: 600; color: #5D6B78; }
-.ligne-paie.tete > span { white-space: nowrap; }
+  font-size: var(--t-detail); font-weight: normal; color: var(--discret); }
+/* Le titre d'une colonne au-dessus de sa case, décalé d'un demi-pas comme celui de toute case de la charte. */
+.ligne-paie.tete > span { white-space: nowrap; padding-left: calc(var(--pas) / 2); }
 .ligne-paie.tete > .tete-montant { text-align: right; }
-.ligne-paie .jours-coches { min-height: 28px; line-height: 1.35; }
-.ligne-paie input[type="text"], .ligne-paie .liste-tape { height: 28px; border-radius: 3px; padding: 3px 8px; font-size: 13px; }
+/* Dans une ligne, le titre est en tête de colonne : aucune case n'a la marge d'un titre au-dessus d'elle, toutes s'alignent. */
+.ligne-paie input, .ligne-paie select, .ligne-paie .jours-coches { margin-top: 0; }
 .ligne-paie .montant-rendu, .ligne-paie .montant-rendu .montant-vise { font-weight: 600; }
 .lignes-paie > .ajout { grid-column: 1 / -1; padding: 6px 8px 6px 18px; border-top: 1px solid var(--bord); }
 .lignes-paie > .ajout > .ajouter-ligne { padding: 0; }
-/* Le « Détail » : un bouton dans sa colonne, qui ne bouge jamais ; ouvert, les jours viennent sous la rangée. */
-.ligne-paie > .detail-bouton { font-size: 12px; color: var(--action); white-space: nowrap; padding: 0; text-align: left; }
-.ligne-paie > .detail-bouton .etoile { margin-left: 0; }
+/* Le « Détail » à côté des jours, le « ? » à côté de la rubrique : chacun garde sa place, qu'une ligne l'ait ou non,
+   pour que les cases restent alignées ; le « Détail » ne bouge jamais, ouvert les jours viennent sous la rangée. */
+.ligne-paie .avec-voisin > .colonne { flex: 1; min-width: 0; }
+.ligne-paie .avec-voisin > .detail-bouton, .ligne-paie .avec-voisin > .detail-place { flex: none; width: 4.2rem; }
+.ligne-paie .avec-voisin > .bulle-i, .ligne-paie .avec-voisin > .bulle-place { flex: none; width: 1.2rem; }
+.ligne-paie .detail-bouton { font-size: var(--t-detail); color: var(--action); white-space: nowrap; padding: 0; text-align: left; }
+.ligne-paie .detail-bouton .etoile { margin-left: 0; }
 /* L'étoile d'une case vide obligatoire : un astérisque de clavier, dans la case, à la même distance du haut et de la
    droite. */
 .ligne-paie .colonne { position: relative; }
 .ligne-paie .colonne > .etoile { position: absolute; top: 7px; right: 4px; margin: 0; font-family: Arial, Helvetica, sans-serif;
-  font-size: 13px; font-weight: normal; line-height: 9px; height: 9px; overflow: visible; pointer-events: none; }
+  font-size: var(--t-detail); font-weight: normal; line-height: 9px; height: 9px; overflow: visible; pointer-events: none; }
 /* La case des jours, aussi large que sa colonne. */
 .lignes-paie .jours-case { display: block; width: 100%; }
 .lignes-paie .jours-coches { display: block; width: 100%; text-align: left; }
 /* Un filet entre deux lignes de paie. */
 .ligne-paie:not(.tete) + .ligne-paie { border-top: 1px solid var(--bord); }
-.ligne-paie .colonne { display: flex; align-items: center; gap: 4px; min-width: 0; font-size: 12px; color: var(--discret); }
+.ligne-paie .colonne { display: flex; align-items: center; gap: 4px; min-width: 0; font-size: var(--t-detail); color: var(--discret); }
 .ligne-paie .colonne > [data-case] { flex: 1; min-width: 0; color: var(--texte); }
 .ligne-paie .colonne input[type="text"], .ligne-paie .colonne select { width: 100%; min-width: 0; }
 .ligne-paie .colonne > .liste-tape { flex: 1; min-width: 0; }
 .ligne-paie .colonne-libelle { display: none; }
-.ligne-paie .mot { flex: none; font-size: 12px; }
+.ligne-paie .mot { flex: none; font-size: var(--t-detail); }
 /* Les mots d'une case de la rangée (« à », « € ») redisent le titre de sa colonne : ils ne se montrent pas. */
 .ligne-paie > label.colonne > .mot { display: none; }
 .ligne-paie .taux-rendu { flex: none; color: var(--texte); }
@@ -451,23 +521,26 @@ button.montant-vise { border: 0; padding: 0; background: transparent; color: inh
 .ligne-paie .colonne-majoree > label.colonne:first-child { flex: 0 0 4rem; }
 .ligne-paie .colonne-majoree > label.colonne + .mot + label.colonne { flex: none; }
 .ligne-paie .colonne-majoree > .mot, .ligne-paie .colonne-majoree > .taux-rendu { flex: none; }
-.ligne-paie .retirer-ligne { border: 0; color: var(--erreur); font-size: 18px; justify-self: center; }
-.ligne-sous { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; padding: 0 0 4px 8px; }
-.ligne-sous .coche { display: inline-flex; gap: 4px; align-items: center; margin-right: 10px; color: var(--texte); }
-.ligne-sous input[type="checkbox"] { width: auto; }
-/* L'avis que la route rend d'une ligne, sous elle : en orange, un avis, pas un refus. */
-.ligne-sous .avis-ligne { color: var(--alerte); font-size: 13px; }
-/* Le « i » au bout d'une ligne, et la bulle qu'il ouvre sous elle : ce que la convention fixe au métier. */
-.ligne-paie .bulle-i { border: 1px solid var(--action); border-radius: 50%; width: 1.2rem; height: 1.2rem; padding: 0;
-  font: italic bold 11px Georgia, serif; color: var(--action); justify-self: center; text-decoration: none; }
-.ligne-paie .bulle-i[aria-expanded="true"] { background: var(--action); color: var(--blanc); }
-.ligne-bulle { grid-column: 1 / -1; flex-basis: 100%; display: flex; flex-direction: column; gap: 4px; font-size: 12px;
+/* La croix qui retire une ligne ou un jour : rouge. */
+.ligne-paie .retirer-ligne { border: 0; text-decoration: none; color: var(--erreur); font-size: var(--t-partie); justify-self: center; }
+.ligne-sous { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: var(--t-detail); padding: 0 0 4px 8px; }
+.ligne-sous .coche { margin-right: 10px; }
+/* L'avis que la route rend d'une ligne, sous elle : un avis, pas un refus. */
+.ligne-sous .avis-ligne { color: var(--texte); font-size: var(--t-detail); }
+/* L'AIDE : un petit rond gris pâle, son « ? » au centre ; ouvert, il prend la couleur de ce qui se clique. */
+.bulle-i { border: 0; border-radius: 50%; width: 1.2rem; height: 1.2rem; padding: 0; display: inline-flex; align-items: center;
+  justify-content: center; font: bold var(--t-detail)/1 Arial, sans-serif; background: var(--archive-fond); color: var(--discret);
+  justify-self: center; text-decoration: none; }
+.bulle-i:hover { color: var(--texte); }
+.info-du-champ { cursor: help; vertical-align: .1em; margin-left: calc(var(--pas) / 2); font: italic bold var(--t-detail)/1 Georgia, serif; }
+.bulle-i[aria-expanded="true"] { background: var(--action); color: var(--blanc); }
+.ligne-bulle { grid-column: 1 / -1; flex-basis: 100%; display: flex; flex-direction: column; gap: 4px; font-size: var(--t-detail);
   background: var(--succes-fond); border-left: 3px solid var(--action); padding: 6px 10px; margin: 0 0 4px 8px; }
 .ligne-bulle[hidden] { display: none; }
 /* D'où vient la rubrique, dans sa bulle ; en ocre quand seule une autre convention la définit (`d_une_autre_convention`) :
    sa définition seule, l'aide de la ligne et ce que dit la convention de la compagnie restent dans la bulle. */
 .ligne-bulle .bulle-fondement { display: flex; flex-direction: column; gap: 4px; }
-.ligne-bulle .bulle-fondement.autre-convention { background: #efeacb; border-left: 3px solid #a8994a; color: #5e5426;
+.ligne-bulle .bulle-fondement.autre-convention { background: var(--alerte-leger); border-left: 3px solid var(--alerte); color: var(--texte);
   padding: 6px 10px; margin: -6px -10px 0 -13px; }
 /* Seule dans sa bulle, la définition d'une autre convention la couvre entière : pas de bande verte dessous. */
 .ligne-bulle .bulle-fondement.autre-convention:last-child { margin-bottom: -6px; }
@@ -488,23 +561,23 @@ button.montant-vise { border: 0; padding: 0; background: transparent; color: inh
 .requise.remplie > .etoile-case { visibility: hidden; }
 /* Une case que la route pose sur la ligne (le genre d'un avantage), son nom devant, dans les colonnes vides. */
 .ligne-paie .sur-la-ligne-place { display: flex; gap: 8px; min-width: 0; }
-.ligne-paie .sur-la-ligne { display: flex; align-items: center; gap: 4px; flex: 1; min-width: 0; font-size: 12px; color: var(--discret); }
+.ligne-paie .sur-la-ligne { display: flex; align-items: center; gap: 4px; flex: 1; min-width: 0; font-size: var(--t-detail); color: var(--discret); }
 .ligne-paie .sur-la-ligne > [data-case] { flex: 1; min-width: 0; color: var(--texte); }
 .survol { cursor: help; }
 .survol:hover { text-decoration: underline dotted; }
 /* LE DÉTAIL sous une ligne (`joursDeLaLigne`) : replié, un lien seul, sans encadré ni espace en trop ; ouvert, un
    encadré sur un fond à lui, les titres de ses colonnes une fois (autant que la route en rend, `--jours`), puis une
    rangée par jour : sa date, une case par colonne suivie de son mot, sa croix. */
-.detail-contrat { grid-column: 1 / -1; font-size: 12.5px; margin: 0; padding: 0; }
+.detail-contrat { grid-column: 1 / -1; font-size: var(--t-detail); margin: 0; padding: 0; }
 .detail-contrat > summary { display: none; }
-.detail-contrat[open] { margin: 4px 0 2px; padding: 6px 10px; background: var(--detail-fond); border: 1px solid var(--bord); border-radius: 3px; }
+.detail-contrat[open] { margin: 4px 0 2px; padding: 6px 10px; background: var(--detail-fond); border: 1px solid var(--bord); border-radius: var(--rayon); }
 .detail-contrat .detail-grille { display: grid; grid-template-columns: var(--jours); gap: 6px 8px; align-items: center;
-  font-size: 13px; }
+  font-size: var(--t-detail); }
 .detail-contrat .detail-jour { display: contents; }
-.detail-contrat .detail-jour.tete > * { font-size: 12px; color: var(--discret); }
+.detail-contrat .detail-jour.tete > * { font-size: var(--t-detail); color: var(--discret); }
 .detail-contrat .detail-tete { padding-left: 4px; display: inline-flex; align-items: center; gap: 4px; }
 /* Le titre commun de colonnes voisines, au-dessus d'elles, souligné sur leur largeur. */
-.detail-contrat .detail-groupe { padding-left: 4px; border-bottom: 1px solid var(--bord); font-size: 12px; color: var(--discret); }
+.detail-contrat .detail-groupe { padding-left: 4px; border-bottom: 1px solid var(--bord); font-size: var(--t-detail); color: var(--discret); }
 .detail-contrat .detail-date { color: var(--discret); }
 .detail-contrat .detail-case { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .detail-contrat .detail-jour input[type="text"] { width: 9rem; }
@@ -513,17 +586,16 @@ button.montant-vise { border: 0; padding: 0; background: transparent; color: inh
 .detail-contrat .detail-jour input[data-forme="texte_propose"] { width: 100%; min-width: 9rem; }
 /* La quantité d'un jour et ses heures par unité, des nombres courts : étroites (maquette validée le 02/12/2026). */
 .detail-contrat .detail-case > input[data-jour-cle="quantite"], .detail-contrat .detail-case > input[data-jour-cle="heures"] { width: 2.8rem; text-align: center; }
-.detail-contrat .detail-case input[type="checkbox"] { width: auto; }
 .detail-contrat .detail-pied { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 4px 18px; margin-top: 8px; }
 .detail-contrat .detail-tete-de-ligne { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 4px 18px; margin: 4px 0 10px; }
-/* L'aide d'une colonne du détail, que son « i » ouvre sous le détail ; et ce que le moteur pose sous la ligne. */
-.aide-case { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 4px; font-size: 12px;
+/* L'aide d'une colonne du détail, que son « ? » ouvre sous le détail ; et ce que le moteur pose sous la ligne. */
+.aide-case { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 4px; font-size: var(--t-detail);
   background: var(--succes-fond); border-left: 3px solid var(--action); padding: 6px 10px; margin: 0 0 4px 8px; }
 .aide-case[hidden] { display: none; }
 /* Le montant posé tombe sous la colonne du montant, la cinquième des colonnes fixes (après la poignée). */
-.ligne-posee { grid-column: 2 / 7; display: flex; justify-content: space-between; gap: 14px; font-size: 13px;
+.ligne-posee { grid-column: 2 / 7; display: flex; justify-content: space-between; gap: 14px; font-size: var(--t-detail);
   color: var(--discret); padding: 2px 0 4px 8px; }
-.detail-contrat .retirer-jour { border: 0; background: transparent; color: var(--erreur); font-size: 16px; padding: 0;
+.detail-contrat .retirer-jour { border: 0; background: transparent; text-decoration: none; color: var(--erreur); font-size: var(--t-partie); padding: 0;
   cursor: pointer; justify-self: end; }
 /* Les titres des cases de la carte (Salarié, Spectacle, Métier), à 4 px du bord de leur case, comme ceux des colonnes. */
 .engagement .case > .case-libelle { padding-left: 4px; }
@@ -533,160 +605,152 @@ button.montant-vise { border: 0; padding: 0; background: transparent; color: inh
   .ligne-paie.tete { display: none; }
   .ligne-paie .colonne { flex: 1 1 8rem; flex-direction: column; align-items: stretch; }
   .ligne-paie .colonne.vide { display: none; }
-  .ligne-paie .colonne-libelle { display: block; font-size: 11px; }
+  .ligne-paie .colonne-libelle { display: block; font-size: var(--t-detail); }
   .ligne-paie .retirer-ligne { margin-left: auto; }
   .ligne-sous { flex-basis: 100%; }
 }
 .jours-case { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+/* Les jours d'une ligne : un bouton qui a la forme d'une case de la charte (il ouvre le calendrier). */
 .jours-coches {
-  font-variant-numeric: tabular-nums; text-align: left; padding: .3rem .5rem; border: 1px solid var(--bord);
-  background: var(--carte); color: var(--texte); border-radius: 3px; cursor: pointer; font-size: 13px;
+  font-variant-numeric: tabular-nums; text-align: left; padding: var(--pas) calc(1.5 * var(--pas)); border: 1px solid var(--bord);
+  background: var(--carte); color: var(--texte); border-radius: var(--rayon); cursor: pointer; font-size: var(--t-texte); line-height: 1.5;
   max-width: 100%; white-space: normal;
 }
 .jours-coches:hover { border-color: var(--action); }
 /* Au-dessus des montants : ce que l'aperçu a compris du contrat, rendu, jamais saisi. */
-.e-montre { margin: 0 0 2px; font-size: 12px; }
+.e-montre { margin: 0 0 2px; font-size: var(--t-detail); }
 .e-montre:empty { display: none; }
 /* UN CONTRAT SUR PLUSIEURS MOIS : un chevron au bord de la carte, du côté où il déborde ; un clic mène au mois voisin. */
 .engagement { position: relative; }
 .chevron-pluri {
   position: absolute; top: 50%; transform: translateY(-50%); width: 18px; height: 36px; padding: 0;
-  border: 1px solid var(--bord); border-radius: 3px; background: var(--carte); color: var(--action);
-  font-size: 16px; cursor: pointer;
+  border: 1px solid var(--bord); border-radius: var(--rayon); background: var(--carte); color: var(--action);
+  font-size: var(--t-partie); cursor: pointer;
 }
 .chevron-pluri.avant { left: -10px; }
 .chevron-pluri.apres { right: -10px; }
-/* « Réduire » une carte validée ouverte : un trait, en haut à droite. */
-.engagement > .v-reduire {
-  position: absolute; top: 8px; right: 8px; z-index: 1;
-  /* Le meme bouton que « Reduire » de la fenetre (.fenetre-boutons) : le meme trait, le meme dessin. */
-  width: 34px; height: 26px; border: 0; background: transparent; color: var(--discret);
-  font: 13px/1 Arial, sans-serif; border-radius: 4px;
-  display: inline-flex; align-items: center; justify-content: center; padding: 0;
-}
-.engagement > .v-reduire:hover { background: var(--fond); color: var(--texte); }
-.supprimer { color: var(--erreur); border: none; background: none; font-size: 18px; }
+/* « Réduire » une carte validée ouverte : le trait des boutons de la fenêtre (`.fenetre-boutons`), en haut à droite. */
+.engagement > .v-reduire { position: absolute; top: 8px; right: 8px; z-index: 1; cursor: pointer; }
 
 .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
-.note { font-size: 12px; color: var(--discret); margin: 10px 0 0; }
+.note { font-size: var(--t-detail); color: var(--discret); margin: 10px 0 0; }
 
-/* --------------------------------------------------------------- apercu */
-table { width: 100%; border-collapse: collapse; font-size: 13px; }
-th, td { padding: 5px 6px; text-align: right; border-bottom: 1px solid var(--bord); }
-th { font-size: 11px; text-transform: uppercase; color: var(--discret); font-weight: normal; }
-th:first-child, td:first-child { text-align: left; }
-tr.total td { font-weight: bold; border-top: 2px solid var(--texte); border-bottom: none; }
-.num { font-variant-numeric: tabular-nums; }
+/* LE TABLEAU, la pièce de la charte (`dessinerUnTableau`) : le nom prend la largeur, les nombres se serrent à droite
+   sans se couper, leur titre au-dessus d'eux ; des traits entre les lignes, aucun entre les colonnes ; trois pas entre
+   deux colonnes ; un sous-total et le total s'appuient. */
+table { width: 100%; border-collapse: collapse; font-size: var(--t-texte); }
+th, td { padding: var(--pas); text-align: left; vertical-align: top; border-bottom: 1px solid var(--bord); }
+th { font-size: var(--t-detail); font-weight: normal; color: var(--discret); }
+.nombre, .num { text-align: right; font-variant-numeric: tabular-nums; }
+tr.total td { font-weight: bold; border-bottom: none; }
+table.tableau { margin: var(--pas) 0; }
+table.tableau caption { text-align: left; font-weight: bold; padding: 0 0 var(--pas); }
+/* Un nombre reste sur sa ligne et se serre (sa colonne ne prend que sa largeur) ; un texte passe à la ligne : aucun ne se coupe. */
+table.tableau .nombre { white-space: nowrap; width: 1%; }
+/* Une pastille d'état reste sur sa ligne, comme partout. */
+table.tableau td:has(> .pastille) { white-space: nowrap; width: 1%; }
+table.tableau th + th, table.tableau td + td { padding-left: calc(3 * var(--pas)); }
+table.tableau td.discret { color: var(--discret); }
+table.tableau tr.sous-total td, table.tableau tr.total-general td { font-weight: bold; }
+table.tableau tr.total-general td { border-bottom: 0; }
+table.tableau tr.total-general td.discret, table.tableau tr.sous-total td.discret { font-weight: normal; }
+.tableau-defile { max-height: 50vh; overflow: auto; }
 
+
+/* UN MESSAGE : le fond de son état, en grand (le plus pâle), le texte noir, ses premiers mots en gras, sans trait. */
 .encart {
-  border-left: 3px solid var(--bord); padding: 8px 12px; margin: 12px 0;
-  background: var(--fond); font-size: 13px;
+  padding: var(--pas) calc(1.5 * var(--pas)); margin: calc(1.5 * var(--pas)) 0;
+  background: var(--gris-leger); font-size: var(--t-detail); border-radius: var(--rayon);
 }
-.encart.attention { border-left-color: var(--alerte); }
-.encart.erreur { border-left-color: var(--erreur); }
-.encart.bien { border-left-color: var(--succes); }
+.encart.attention { background: var(--alerte-leger); }
+.encart.erreur { background: var(--erreur-champ); }
+.encart.bien { background: var(--succes-leger); }
 /* CE QUI RENSEIGNE SANS RIEN DEMANDER (engagement.rs, Avis) : un
    contrat qui se poursuit le mois suivant n'est pas une alerte. En gris. */
 .encart.info { color: var(--discret); }
 /* UN AVERTISSEMENT QUI DEMANDE UNE RÉPONSE (modifier un engagement d'un mois dont la DSN ne se remplace plus) :
    il se voit, il ne se lit pas en passant. */
 .encart.grave {
-  border-left: 6px solid var(--alerte); background: var(--alerte-fond); color: var(--texte);
-  font-size: 15px; line-height: 1.5; padding: 14px 16px;
+  background: var(--alerte-leger); color: var(--texte);
+  font-size: var(--t-texte); line-height: 1.5; padding: 14px 16px;
 }
-.encart.grave b { display: block; font-size: 17px; margin-bottom: 6px; color: var(--alerte); }
+.encart.grave b { display: block; font-size: var(--t-partie); margin-bottom: 6px; color: var(--texte); }
 /* LE SAVIEZ-VOUS ? : un conseil renseigne, il ne demande rien. En gris, son titre en tete, la
    reference de son texte a la fin. */
 .encart.conseil { color: var(--discret); }
 .conseil-titre { font-weight: bold; color: var(--texte); }
-.conseil-source { font-size: 12px; font-style: italic; }
-.conseil-du-jour .lien { font-size: 12px; color: var(--discret); }
+.conseil-source { font-size: var(--t-detail); font-style: italic; }
+.conseil-du-jour .lien { font-size: var(--t-detail); color: var(--discret); }
 /* Sous une carte, le detail d'un conseil se deplie derriere « pourquoi ? ». */
 .conseil-pourquoi { margin-top: 3px; }
-.conseil-pourquoi summary { display: inline; cursor: pointer; font-size: 12px; text-decoration: underline; }
+.conseil-pourquoi summary { display: inline; cursor: pointer; font-size: var(--t-detail); text-decoration: underline; }
 .conseil-pourquoi summary::-webkit-details-marker { display: none; }
 .conseil-pourquoi[open] summary { display: block; margin-bottom: 3px; }
-.fiche-conseils:empty { display: none; }
-.fiche-conseils { margin: 6px 0 14px; }
-.fiche-conseils h3 { margin: 0; font-size: 14px; }
 .encart b { display: block; margin-bottom: 3px; }
 .encart .anomalie b { display: inline; margin: 0; }
 /* L'AVENANT : l'ancien texte du contrat et le nouveau, cites. */
 .modif-avenant { margin: 10px 0; }
-.modif-avenant .citation { margin: 2px 0 6px 12px; font-style: italic; font-size: 13px; }
+.modif-avenant .citation { margin: 2px 0 6px 12px; font-style: italic; font-size: var(--t-detail); }
 /* LA COMPLEMENTAIRE SANTE d'une fiche salarie : un niveau, un conjoint, des
    enfants. Trois controles sur une ligne -- une case a cocher qui prendrait
    toute la largeur, avec son libelle au-dessus, se lit comme un champ de
    saisie et se coche par erreur. */
 #config-sante { display: flex; gap: 16px; align-items: end; flex-wrap: wrap; }
 #config-sante > label:first-child { flex: 1 1 22rem; }
-#config-sante label.coche { display: flex; align-items: center; gap: 6px; height: 30px; }
-#config-sante label.coche input { width: auto; margin: 0; }
 #config-sante-enfants { width: 6rem; }
 #config-sante .aide { flex-basis: 100%; }
 
 /* -------------------------------------------------------- configuration */
-/* LES FICHES, UNE LIGNE CHACUNE : les `.rang` de tout le
-   logiciel. Celle qu'on a ouverte se marque ; une archivée s'estompe, en
-   pointillé -- présente, lisible, et visiblement hors du courant. Le vert ne
-   dit que « fait ». */
-.rang.fiche.selectionnee { border-color: var(--action); box-shadow: inset 3px 0 0 var(--action); }
-.rang.fiche.archivee { opacity: .62; border-style: dashed; }
-.rang.fiche.vient-d-etre-enregistree { border-color: var(--succes-trait); box-shadow: inset 3px 0 0 var(--succes-trait);
+/* UNE LIGNE QUI OUVRE SA FICHE (`data-ouvre`) : celle qu'on a ouverte se marque, celle qu'on vient d'enregistrer
+   aussi, un instant. Le vert ne dit que « fait ». */
+.rang.selectionnee { border-color: var(--action); box-shadow: inset 3px 0 0 var(--action); }
+.rang.vient-d-etre-enregistree { border-color: var(--succes-trait); box-shadow: inset 3px 0 0 var(--succes-trait);
   background: var(--succes-fond);
   transition: border-color .6s, box-shadow .6s; }
-.rang.fiche .trouve { display: block; margin-top: 2px; color: var(--texte); }
-/* Les années passées d'un spectacle, sous son numéro de l'année. */
-.rang.fiche .annees { display: block; margin-top: 2px; }
-.rang.fiche .annees .lien { font-size: 12px; }
-.rang-infos .a-completer { font-weight: normal; font-style: italic; color: var(--alerte); }
-/* La recherche d'une liste : dans tous les champs de toutes les fiches. */
-.barre-liste { display: flex; gap: 12px; align-items: center; margin-bottom: 12px; }
-.barre-liste input.recherche { max-width: 34rem; margin: 0; }
 /* Relire un dossier d'import, une fois l'historique repris. */
 details.relire { margin-top: 10px; }
-details.relire > summary { cursor: pointer; font-size: 13px; color: var(--discret); padding: 4px 0; }
+details.relire > summary { cursor: pointer; font-size: var(--t-detail); color: var(--discret); padding: 4px 0; }
 details.relire[open] > summary { margin-bottom: 8px; }
 .carte > .rang:only-child, .carte > .rang:first-child { margin-bottom: 0; border: 0; padding: 0; }
 /* La phrase qui ouvre une page de la Configuration : à quoi elle sert. */
-.intro { margin: 0 0 14px; color: var(--discret); font-size: 13px; }
+.intro { margin: 0 0 14px; color: var(--discret); font-size: var(--t-detail); }
 .pastille {
-  display: inline-block; padding: 1px 7px; border-radius: 9px;
-  font-size: 11px; margin-top: 6px;
+  display: inline-block; padding: 1px 7px; border-radius: var(--rayon);
+  font-size: var(--t-detail); margin-top: 6px;
 }
-.pastille.erreur { background: var(--erreur-fond); color: var(--erreur); }
-.pastille.alerte { background: var(--alerte-fond); color: var(--alerte); }
-.pastille.bien { background: var(--succes-fond); color: var(--succes); }
+.pastille.erreur { background: var(--erreur-fond); color: var(--texte); }
+.pastille.alerte { background: var(--alerte-fond); color: var(--texte); }
+.pastille.bien { background: var(--succes-fond); color: var(--texte); }
 .pastille.info { background: var(--archive-fond); color: var(--archive-texte); }
 
-.champs { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
-.champ.pleine { grid-column: 1 / -1; }
-.champ .aide { font-size: 12px; color: var(--discret); margin-top: 3px; }
+/* LES CASES, la pièce de la charte : deux pas entre deux rangées de cases, trois entre deux colonnes ; deux groupes de
+   cases qui se suivent gardent le même écart que deux rangées. Une case s'élargit à ce qu'elle dit et passe à la ligne
+   plutôt que de couper son texte (« mieux vaut laid que tronqué »). */
+.champs { display: flex; flex-wrap: wrap; gap: calc(2 * var(--pas)) calc(3 * var(--pas)); }
+.champs > .champ { flex: 1 1 15rem; }
+.champs > .champ.pleine { flex-basis: 100%; }
+.champs .liste-tape { field-sizing: content; width: auto; min-width: 100%; }
+.champs:not(:first-child), :not(:first-child) > .champs:first-child { margin-top: calc(2 * var(--pas)); }
+.champ .aide { font-size: var(--t-detail); color: var(--discret); margin-top: 3px; }
 
 /* ------------------------------------------ la fiche en sections */
 /* La fiche Employeur est un formulaire d'etat civil, pas une liste de
    trente cases : des blocs titres, et l'aide repliee derriere un « ? ». */
 .bloc { margin-top: 22px; }
 .bloc:first-of-type { margin-top: 4px; }
-.bloc > h3 {
-  margin: 0 0 12px; font-size: 13px; text-transform: uppercase;
-  letter-spacing: .6px; color: var(--discret); font-weight: bold;
-  border-bottom: 1px solid var(--bord); padding-bottom: 6px;
-}
+.bloc > h3 { margin: 0 0 var(--pas); }
 .champ .aide p { margin: 0 0 4px; }
 .champ .aide p:last-child { margin-bottom: 0; }
 .champ .aide a { color: var(--action); word-break: break-all; }
 
-.libelle-boutons { font-size: 12px; color: var(--discret); }
+.libelle-boutons { font-size: var(--t-detail); color: var(--discret); }
 .boutons-choix { margin-top: 3px; }
-.boutons-choix label.coche { align-items: flex-start; }
 .choix-et-exemple { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; }
-.boutons-choix label.coche input { margin-top: 3px; }
 .ligne-structure {
   display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
   position: relative;
   gap: 10px 14px; align-items: end;
-  border: 1px solid var(--bord); border-radius: 4px;
+  border: 1px solid var(--bord); border-radius: var(--rayon);
   padding: 10px 48px 10px 12px; margin-bottom: 8px;
 }
 /* Ce que le moteur dit d'une ligne (le risque AT/MP d'un établissement) : sous elle, toute la largeur. */
@@ -694,19 +758,20 @@ details.relire[open] > summary { margin-bottom: 8px; }
 .ligne-structure .retirer-ligne { position: absolute; top: 10px; right: 10px; }
 .retirer-ligne {
   width: 26px; height: 30px; padding: 0; border: 1px solid var(--bord);
-  border-radius: 3px; background: transparent; color: var(--discret);
+  border-radius: var(--rayon); background: transparent; color: var(--discret);
   cursor: pointer;
 }
-.retirer-ligne:hover { border-color: var(--erreur); color: var(--erreur); }
-.ajouter-ligne { font-size: 12px; padding: 4px 10px; }
+.retirer-ligne:hover { border-color: var(--alerte); color: var(--alerte); }
+.ligne-paie .retirer-ligne:hover, .detail-contrat .retirer-jour:hover { border-color: var(--erreur); color: var(--erreur); }
+.ajouter-ligne { font-size: var(--t-detail); padding: 4px 10px; }
 .champ .declare {
-  font-size: 11px; margin-top: 4px; color: var(--discret);
+  font-size: var(--t-detail); margin-top: 4px; color: var(--discret);
   font-family: Consolas, monospace;
 }
 .champ .declare .etiquette {
   font-family: Arial, sans-serif; text-transform: uppercase;
-  letter-spacing: .5px; font-size: 9px;
-  border: 1px solid var(--bord); border-radius: 2px; padding: 0 4px;
+  letter-spacing: .5px; font-size: var(--t-detail);
+  border: 1px solid var(--bord); border-radius: var(--rayon); padding: 0 4px;
   margin-right: 6px;
 }
 .champ .declare .valeur { color: var(--texte); }
@@ -715,38 +780,40 @@ details.relire[open] > summary { margin-bottom: 8px; }
    colonne, sous un libelle qui parle d'autre chose. UNE SEULE CLASSE pour
    toutes, des fiches aux boites. `.choix`, lui, est autre chose :
    un choix encadre dans une liste, avec son etat. */
+/* La coche est dans la ligne de son texte, et un texte de deux lignes passe à la ligne sous lui, pas sous elle. */
 label.coche {
-  display: flex; align-items: center; gap: 8px; cursor: pointer;
-  font-size: 13px; color: var(--texte); padding: 3px 0;
+  display: block; padding: 3px 0 3px calc(1cap + var(--pas)); text-indent: calc(-1cap - var(--pas)); cursor: pointer;
+  font-size: var(--t-detail); color: var(--texte);
 }
-label.coche input { width: auto; margin: 0; flex: none; }
+label.coche > * { text-indent: 0; }
+label.coche input { margin-right: var(--pas); }
 .espace-haut { margin-top: 12px; }
 /* L'aide depliee : un encart qui se lit, pas une note de bas de page. */
 #config-formulaire .champ .aide:not([hidden]) {
-  font-size: 12px; line-height: 1.45; color: var(--texte);
+  font-size: var(--t-detail); line-height: 1.45; color: var(--texte);
   background: var(--fond); border-left: 3px solid var(--bord);
-  padding: 6px 10px; margin-top: 6px; border-radius: 0 3px 3px 0;
+  padding: 6px 10px; margin-top: 6px; border-radius: 0 var(--rayon) var(--rayon) 0;
 }
 /* L'avance : replie, un titre qu'on ouvre comme un tiroir. */
 details.bloc.avance {
-  margin-top: 22px; border: 1px solid var(--bord); border-radius: 4px;
+  margin-top: 22px; border: 1px solid var(--bord); border-radius: var(--rayon);
   padding: 10px 14px;
 }
 details.bloc.avance > summary {
-  cursor: pointer; font-size: 13px; text-transform: uppercase;
+  cursor: pointer; font-size: var(--t-detail); text-transform: uppercase;
   letter-spacing: .6px; color: var(--discret); font-weight: bold;
 }
 details.bloc.avance[open] > summary { margin-bottom: 12px; }
 /* L'historique d'une fiche : replie, en bas, pour qui le cherche. */
 details.historique-fiche { margin-top: 8px; }
 details.historique-fiche > summary {
-  cursor: pointer; font-size: 12px; color: var(--discret);
+  cursor: pointer; font-size: var(--t-detail); color: var(--discret);
 }
 details.historique-fiche[open] > summary { margin-bottom: 8px; }
-.champ .anomalie, .case > .anomalie { font-size: 12px; margin-top: 3px; }
-.champ .anomalie.erreur, .case > .anomalie.erreur { color: var(--erreur); }
-.champ .anomalie.avertissement, .case > .anomalie.avertissement { color: var(--alerte); }
-.champ .corriger { font-size: 11px; margin-top: 4px; padding: 2px 8px; }
+.champ .anomalie, .case > .anomalie { font-size: var(--t-detail); margin-top: 3px; }
+.champ .anomalie.erreur, .case > .anomalie.erreur { color: var(--texte); }
+.champ .anomalie.avertissement, .case > .anomalie.avertissement { color: var(--texte); }
+.champ .corriger { font-size: var(--t-detail); margin-top: 4px; padding: 2px 8px; }
 
 /* ------------------------------------------------------------ historique */
 /* UNE LIGNE : un objet qu'on regarde et sur lequel on agit --
@@ -758,74 +825,79 @@ details.historique-fiche[open] > summary { margin-bottom: 8px; }
 .rang {
   display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px;
   background: var(--carte); border: 1px solid var(--bord);
-  border-radius: 4px; padding: 12px 16px; margin-bottom: 8px;
+  border-radius: var(--rayon); padding: 12px 16px; margin-bottom: 8px;
 }
 .rang-nom { font-weight: bold; min-width: 90px; }
-.rang-infos { flex: 1 1 12rem; min-width: 0; font-size: 12px; color: var(--discret); }
-.rang-infos > .rang-nom { display: block; font-size: 14px; color: var(--texte); }
-.rang-etat { font-size: 12px; }
+/* LA TUILE (l'accueil : une compagnie, `dessinDesTuiles`) (Léandre, 13/12/2026, devant sa maquette : « c'est joli », « on essaye de rendre cohérent avec le reste ») : le rang de la charte (son
+   bord, son arrondi, son fond, le gris qu'il prend au survol), coiffé d'une tête de la couleur de la compagnie, rayée
+   pour une fictive, où un médaillon porte son logo ou son initiale. Le « + » : la même tuile, son bord en pointillé. Les
+   tuiles d'un bloc se replient sous son titre, comme un dépliant. */
+.tuiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: calc(2 * var(--pas)); }
+.tuile { display: flex; flex-direction: column; background: var(--carte); border: 1px solid var(--bord); border-radius: var(--rayon); }
+.tuile.ouvrable:hover { border-color: var(--discret); }
+.tuile-tete { height: 100px; display: grid; place-items: center; background: var(--cie, var(--gris-leger));
+  border-radius: var(--rayon) var(--rayon) 0 0; }
+.tuile-tete.fictive { background: repeating-linear-gradient(135deg, var(--hachure) 0 22px, var(--blanc) 22px 44px); }
+.medaillon { width: 76px; height: 76px; border-radius: 50%; background: var(--carte); display: grid; place-items: center; }
+.medaillon img { width: 53px; height: 53px; object-fit: contain; }  /* le plus grand carré que le cercle contient */
+.medaillon .initiale { font-weight: bold; font-size: var(--t-ecran); color: var(--texte); }
+.tuile-corps { display: flex; flex-direction: column; gap: 2px; padding: 12px 16px; font-size: var(--t-detail); }
+.tuile-nom { font-size: var(--t-texte); color: var(--texte); }
+.tuile-gestes { display: flex; flex-wrap: wrap; gap: 0 14px; margin-top: calc(var(--pas) / 2); }
+.tuile.ajouter { border-style: dashed; }
+.tuile.ajouter .tuile-tete { background: none; }
+.tuile-plus { font-size: var(--t-ecran); color: var(--discret); }
+.tuile.ajouter:hover .tuile-plus { color: var(--texte); }
+details.tuiles-bloc { margin-top: calc(3 * var(--pas)); border-top: 1px solid var(--bord); padding-top: var(--pas); }
+details.tuiles-bloc > summary { cursor: pointer; font-size: var(--t-detail); color: var(--discret); padding: 4px 0; }
+details.tuiles-bloc[open] > summary { margin-bottom: var(--pas); }
+/* La couleur qu'on choisit : un lien ; la case du système, invisible sous lui, s'ouvre quand on le clique. */
+.geste-couleur { position: relative; }
+.geste-couleur input[type="color"] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; padding: 0; border: 0; cursor: pointer; }
+/* LE RANG QUI SE DÉPLIE : le même rang, le triangle d'un dépliant devant ; dessous, l'écran que sa route rend. */
+details.rang-deplie > summary.rang { cursor: pointer; list-style: none; }
+details.rang-deplie > summary.rang::-webkit-details-marker { display: none; }
+details.rang-deplie > summary.rang::before { content: "\25B8"; color: var(--discret); transition: transform .15s; }
+details.rang-deplie[open] > summary.rang::before { transform: rotate(90deg); }
+details.rang-deplie > .rang-dedans { margin: 0 0 var(--pas) calc(2 * var(--pas)); }
+.rang-infos { flex: 1 1 12rem; min-width: 0; font-size: var(--t-detail); color: var(--discret); }
+.rang-infos > .rang-nom { display: block; font-size: var(--t-texte); color: var(--texte); }
+.rang-etat { font-size: var(--t-detail); }
 .rang .pastille { margin-top: 0; }
 .rang-actions { margin-left: auto; display: flex; align-items: center; gap: 14px; }
+/* Les gestes de l'écran entier, sous ses encarts : espacés comme ceux d'un rang. */
+/* Les gestes de l'écran entier : un bloc (une liste qui fait son geste en est un), espacé comme un paragraphe. */
+[data-gestes-ecran] { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin: 1em 0; }
+/* Une case du geste (la recherche) a son libellé au-dessus : les boutons s'alignent sur la case. */
+[data-gestes-ecran]:has(> .geste-en-liste) { align-items: flex-end; }
 .rang > .encart { flex-basis: 100%; }
 /* Les mois de l'Historique : en grille, pour que leurs états et leurs
    documents tombent en colonne d'un mois à l'autre. */
 .rang.mois { display: grid; grid-template-columns: 11rem auto minmax(0, 1fr) auto; }
 .rang.mois .rang-infos { min-width: 0; }
-.rang.exercice .rang-infos { font-size: 13px; }
-.rang.import .rang-nom { min-width: 220px; }
+.rang.exercice .rang-infos { font-size: var(--t-detail); }
 /* Un rang d'un écran qu'une route rend (`montrerLEcran`) : ce qui s'y regarde, à gauche. */
 .rang-image .rang-apercu { width: 13rem; flex: none; margin: 0; min-height: 76px; padding: 6px; }
 .rang-image .rang-apercu img { max-height: 84px; }
 .rang-image .rang-apercu:empty { visibility: hidden; }
 .rang-image .rang-infos { display: flex; flex-direction: column; gap: 4px; }
-.acte-dernier.faute { color: var(--erreur); }
-@media (max-width: 780px) {
-  .rang.mois { grid-template-columns: 1fr auto; }
-  .rang.mois .rang-infos { grid-column: 1 / -1; }
-}
-/* UN MOIS DE L'HISTORIQUE SE DÉPLIE : la ligne est le `summary`
-   d'un `details` ; dessous, la vue technique du mois — ses documents, ses
-   envois, et sous chaque envoi ses retours, lus. */
-details.mois-hist { margin-bottom: 8px; }
-details.mois-hist > summary { list-style: none; cursor: pointer; margin-bottom: 0; }
-details.mois-hist > summary::-webkit-details-marker { display: none; }
-details.mois-hist > summary .rang-nom::before { content: "▸ "; color: var(--discret); }
-details.mois-hist[open] > summary .rang-nom::before { content: "▾ "; }
-details.mois-hist[open] > summary { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
-.mois-vue { background: var(--carte); border: 1px solid var(--bord); border-top: 0;
-  border-radius: 0 0 4px 4px; padding: 12px 16px 16px; }
-.mois-vue h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em;
-  color: var(--discret); margin: 14px 0 6px; }
-.mois-vue h3:first-child { margin-top: 0; }
-.docs-sorte { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline;
-  font-size: 13px; margin: 4px 0; }
-.docs-sorte > b { min-width: 14rem; font-weight: normal; color: var(--discret); }
-details.envoi { border-left: 3px solid var(--bord); margin: 8px 0; padding: 2px 0 2px 12px; }
-details.envoi.reel { border-left-color: var(--action); }
-details.envoi > summary { cursor: pointer; font-size: 13px; }
-details.envoi > summary .discret { font-size: 12px; }
-.envoi-id { font-size: 12px; color: var(--discret); margin: 4px 0 6px; overflow-wrap: anywhere; }
-.retour { margin: 6px 0 6px 6px; font-size: 13px; }
-.retour > summary { cursor: pointer; }
-.retour-corps { margin: 4px 0 8px 16px; }
-.retour-corps p { margin: 3px 0; }
-.anomalies { border-collapse: collapse; font-size: 12px; margin: 6px 0; width: 100%; }
-.anomalies th, .anomalies td { text-align: left; padding: 3px 8px 3px 0; vertical-align: top;
-  border-bottom: 1px solid var(--bord); }
-.anomalies th { color: var(--discret); font-weight: normal; }
-.anomalies code { font-size: 12px; }
 
 /* ---------------------------------------------------------- dialogue */
 .voile {
-  position: fixed; inset: 0; background: rgba(20, 25, 30, .45);
+  position: fixed; inset: 0; background: var(--voile);
   display: flex; align-items: center; justify-content: center; z-index: 50;
 }
 .boite {
-  background: var(--carte); border-radius: 5px; padding: 24px;
-  width: 560px; max-width: 92vw; max-height: 86vh; overflow: auto;
-  box-shadow: 0 12px 40px rgba(0,0,0,.25);
+  background: var(--carte); border-radius: var(--rayon); padding: 24px;
+  width: fit-content; min-width: min(360px, 92vw); max-width: min(560px, 92vw); max-height: 86vh; overflow: auto;
+  box-shadow: var(--ombre);
 }
-.boite h3 { margin: 0 0 10px; font-size: 16px; }
+/* Une boîte prend la largeur de son texte, entre 360 et 560 px ; 860 px quand elle porte un tableau, pour qu'aucune
+   colonne ne coupe son texte. */
+.boite:has(table) { max-width: min(860px, 92vw); }
+.boite h3 { margin: 0 0 var(--pas); }
+/* Annuler les changements : un trait rouge, le fond pâle de l'erreur, le mot noir. */
+.boite #q-jeter { border-color: var(--alerte); background: var(--alerte-leger); color: var(--texte); }
 /* Sur un écran étroit, les boutons d'une boîte passent l'un sous l'autre, le premier geste en haut : chacun garde son
    libellé sur une ligne. */
 @media (max-width: 480px) {
@@ -833,43 +905,26 @@ details.envoi > summary .discret { font-size: 12px; }
 }
 /* Les documents du mois : une case, le salarié, son adresse (quand une boîte est posée), ses pièces ; la boîte s'élargit pour
    lui, et aucune colonne ne déborde : les longs noms passent à la ligne, une pièce par ligne. */
-.boite:has(.table-envoi) { width: 860px; }
-.table-journal { width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 8px; }
-.table-journal th, .table-journal td { text-align: left; vertical-align: top; padding: 6px 8px; border-bottom: 1px solid #e3e3e3; }
-.table-journal td:first-child, .table-journal td:nth-child(2) { white-space: nowrap; }
-.table-envoi { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 13px; }
-.table-envoi th, .table-envoi td { overflow-wrap: anywhere; vertical-align: top; text-align: left; padding: 6px 6px; }
-.table-envoi .c-coche { width: 32px; }
-.table-envoi .c-salarie { width: 20%; } .table-envoi .c-adresse { width: 32%; }
-.table-envoi .c-pieces { width: 44%; }
-.table-envoi td.pieces div + div { margin-top: 2px; }
 /* Sur un écran étroit, une carte par salarié : la case et son nom, son adresse, ses pièces, l'un sous l'autre. */
 @media (max-width: 640px) {
-  .table-envoi, .table-envoi tbody, .table-envoi tr, .table-envoi td { display: block; width: auto; }
-  .table-envoi tr:has(th), .table-envoi colgroup { display: none; }
-  .table-envoi tr { padding: 8px 0; border-bottom: 1px solid var(--bord, #e0e0e0); }
-  .table-envoi td { padding: 1px 0; border: 0; }
-  .table-envoi tr { display: grid; grid-template-columns: 28px 1fr; }
-  .table-envoi td:first-child { grid-row: span 3; }
-  .table-envoi td:nth-child(2) { font-weight: 600; }
 }
 /* Le popup du mot de passe passe au-dessus de la boite courante. */
 #voile-mdp { z-index: 55; }
 /* L'envoi refuse d'une fictive ajoutee : au-dessus de la boite du geste. */
 #voile-envoi-refuse { z-index: 56; }
-.boite-mdp { width: 400px; }
-.boite-mdp input[type="password"] { width: 100%; box-sizing: border-box; font-size: 15px; }
+.boite-mdp input[type="password"] { width: 100%; box-sizing: border-box; font-size: var(--t-texte); }
 
 .message {
   position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
-  background: var(--texte); color: var(--blanc); padding: 10px 20px;
-  border-radius: 4px; z-index: 60; font-size: 13px; max-width: 70vw; overflow-wrap: anywhere;
+  background: var(--gris-leger); color: var(--texte); padding: var(--pas) calc(2 * var(--pas));
+  box-shadow: var(--ombre);
+  border-radius: var(--rayon); z-index: 60; font-size: var(--t-detail); max-width: 70vw; overflow-wrap: anywhere;
 }
-.message.erreur { background: var(--erreur); }
+.message.erreur { background: var(--erreur-champ); }
 /* Ce que le moteur dit en orange : à vérifier, à confirmer. */
-.message.alerte { background: var(--alerte); }
+.message.alerte { background: var(--alerte-leger); }
 /* Ce qui est parti : en vert, coché. */
-.message.envoye { background: var(--succes); }
+.message.envoye { background: var(--succes-leger); }
 .message.envoye::before { content: "✓ "; font-weight: 600; }
 
 .attente { opacity: .5; pointer-events: none; }
@@ -884,7 +939,7 @@ details.envoi > summary .discret { font-size: 12px; }
   .colonnes { grid-template-columns: 1fr; }
   .col-apercu { position: static; }
   .grille-mois { grid-template-columns: repeat(2, 1fr); }
-  .champs, .e-cases.fiche-cases, .fiche-cases .case-parties { grid-template-columns: 1fr; }
+  .champs, .e-cases.fiche-cases { grid-template-columns: 1fr; }
 }
 @media (max-width: 760px) {
   main { padding: 12px; }
@@ -902,7 +957,7 @@ details.envoi > summary .discret { font-size: 12px; }
   .logo { height: 34px; margin: 0 4px; }
   body.accueil-possible .bandeau .retour-accueil { font-size: 0; padding: 2px 4px; margin-right: 0; }
   .retour-accueil .maison { width: 27px; height: 27px; }
-  .bandeau button.signaler { margin-left: auto; font-size: 11px; }
+  .bandeau button.signaler { margin-left: auto; font-size: var(--t-detail); }
   .onglets { order: 5; width: 100%; justify-content: space-between; }
   .onglets button { padding: 5px 6px; }
   .etat { order: 6; }
@@ -918,56 +973,53 @@ input.x-court { width: auto; }
    par-dessus la page, sans en sortir. */
 .cal {
   position: absolute; z-index: 30; width: 272px; max-width: calc(100vw - 16px); box-sizing: border-box;
-  background: var(--carte); border: 1px solid var(--bord); border-radius: 4px;
-  box-shadow: 0 6px 20px rgba(0,0,0,.12); padding: 8px 10px 10px; font-size: 13px;
+  background: var(--carte); border: 1px solid var(--bord); border-radius: var(--rayon);
+  box-shadow: var(--ombre); padding: 8px 10px 10px; font-size: var(--t-detail);
   display: flex; flex-direction: column; gap: 6px; user-select: none; -webkit-user-select: none;
 }
-.cal button { font: inherit; font-size: 12px; padding: 0; border: 1px solid transparent; border-radius: 3px;
+.cal button { font: inherit; font-size: var(--t-detail); padding: 0; border: 1px solid transparent; border-radius: var(--rayon);
   background: var(--fond); color: var(--texte); cursor: pointer; }
 .cal .c-tete { display: flex; gap: 8px; }
 .cal .c-groupe { display: flex; align-items: center; gap: 2px; flex: 1; min-width: 0; }
-.cal .c-fleche { flex: 0 0 22px; height: 28px; border-color: var(--bord); background: var(--carte); font-size: 15px; }
+.cal .c-fleche { flex: 0 0 22px; height: 28px; border-color: var(--bord); background: var(--carte); font-size: var(--t-texte); }
 .cal .c-nom { flex: 1; height: 28px; font-weight: bold; background: none; text-decoration: underline;
   text-decoration-color: var(--bord); text-underline-offset: 3px; white-space: nowrap; }
 .cal .c-nom:hover { background: var(--fond); }
 .cal .c-grille { display: grid; gap: 3px; height: 222px; align-content: start; touch-action: none; }
 .cal .c-jours { grid-template-columns: repeat(7, minmax(0, 1fr)); grid-auto-rows: 30px; }
 .cal .c-douze { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 1fr; height: 222px; }
-.cal .c-sem { text-align: center; font-size: 11px; color: var(--discret); align-self: center; }
+.cal .c-sem { text-align: center; font-size: var(--t-detail); color: var(--discret); align-self: center; }
 .cal .c-jour { font-variant-numeric: tabular-nums; }
 .cal button:hover { border-color: var(--action); }
 .cal button.pris { background: var(--action); color: var(--blanc); font-weight: bold; }
 /* Un mois qui se lit (un mois passé) : ses jours ne se cochent pas ; ceux d'un contrat déclaré se grisent, joués en plein. */
-.cal .c-jour.lu { display: flex; align-items: center; justify-content: center; font-size: 12px; color: var(--discret); border-radius: 3px; }
+.cal .c-jour.lu { display: flex; align-items: center; justify-content: center; font-size: var(--t-detail); color: var(--discret); border-radius: var(--rayon); }
 .cal .c-jour.lu.plage { background: var(--fond); }
 .cal .c-jour.lu.joue { background: var(--bord); color: var(--texte); font-weight: bold; }
-.cal .c-dessous { font-size: 12px; max-height: 120px; overflow-y: auto; }
+.cal .c-dessous { font-size: var(--t-detail); max-height: 120px; overflow-y: auto; }
 .cal .c-dessous:empty { display: none; }
 .cal .c-dessous p { margin: 2px 0; }
 /* UN MOIS TENU AVANT PUPPETPAIE : une carte par paie, comme une
    paie validée (la ligne d'agenda `.e-resume`), et ses cases sous « Voir les
    cases ». Une carte où l'import n'a pas tout lu porte un trait orange et dit
    ce qui manque. */
-.mi-tete { margin: 0 0 8px; font-size: 13px; }
+.mi-tete { margin: 0 0 8px; font-size: var(--t-detail); }
 .carte-importee {
-  border: 1px solid var(--bord); border-left: 4px solid var(--succes); border-radius: 4px;
+  border: 1px solid var(--bord); border-left: 4px solid var(--succes); border-radius: var(--rayon);
   margin-bottom: 10px; background: var(--carte);
 }
 .carte-importee.incomplete { border-left-color: var(--alerte); }
-.carte-importee .ci-manque { margin: -4px 16px 10px 16px; font-size: 12px; color: var(--alerte); }
-.carte-importee .ci-manque b { color: var(--alerte); }
-.ci-case .ci-pourquoi { font-size: 11px; color: var(--discret); margin-top: 2px; line-height: 1.3; }
+.carte-importee .ci-manque { margin: -4px 16px 10px 16px; font-size: var(--t-detail); color: var(--texte); }
+.carte-importee .ci-manque b { color: var(--texte); }
+.ci-case .ci-pourquoi { font-size: var(--t-detail); color: var(--discret); margin-top: 2px; line-height: 1.3; }
 .carte-importee .ci-cases { padding: 4px 16px 12px; border-top: 1px solid var(--bord); }
 .ci-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px 14px; margin-top: 8px; }
-.ci-case { display: flex; flex-direction: column; font-size: 13px; }
-.ci-case .champ { font-size: 11px; color: var(--discret); }
-.ci-case .ci-valeur { border: 1px solid var(--bord); border-radius: 3px; padding: 4px 6px; min-height: 26px; background: var(--fond); }
+.ci-case { display: flex; flex-direction: column; font-size: var(--t-detail); }
+.ci-case .champ { font-size: var(--t-detail); color: var(--discret); }
+.ci-case .ci-valeur { border: 1px solid var(--bord); border-radius: var(--rayon); padding: 4px 6px; min-height: 26px; background: var(--fond); }
 .ci-case.vide .ci-valeur { color: var(--discret); border-style: dashed; }
-.ci-case.non-lu .ci-valeur { color: var(--alerte); border-color: var(--alerte); }
-.ci-case .ci-source { font-size: 10px; color: var(--discret); text-transform: uppercase; letter-spacing: .4px; }
-.ci-lignes { margin-top: 10px; font-size: 12px; border-collapse: collapse; }
-.ci-lignes th, .ci-lignes td { padding: 2px 8px; text-align: left; }
-.ci-lignes .nombre { text-align: right; }
+.ci-case.non-lu .ci-valeur { color: var(--texte); border-color: var(--alerte); }
+.ci-case .ci-source { font-size: var(--t-detail); color: var(--discret); text-transform: uppercase; letter-spacing: .4px; }
 
 .pastille.archive { background: var(--archive-fond); color: var(--archive-texte); }
 
@@ -977,13 +1029,13 @@ input.x-court { width: auto; }
    se tape pas — il dit ce qui est réellement parti aux organismes, et une
    déclaration déposée ne se réécrit pas. */
 .histoire {
-  border: 1px solid var(--bord); border-radius: 3px;
+  border: 1px solid var(--bord); border-radius: var(--rayon);
   background: var(--fond);
 }
 .histoire-ligne {
   display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap;
   padding: 7px 10px; border-bottom: 1px solid var(--bord);
-  font-size: 12px;
+  font-size: var(--t-detail);
 }
 .histoire-ligne:last-child { border-bottom: none; }
 .histoire-ligne.en-vigueur .histoire-date { color: var(--texte); font-weight: bold; }
@@ -1002,9 +1054,9 @@ input.x-court { width: auto; }
 .changement {
   padding: 10px; margin-bottom: 8px;
   border: 1px solid var(--bord);
-  border-radius: 3px; background: var(--fond);
+  border-radius: var(--rayon); background: var(--fond);
 }
-.changement-titre { font-size: 12px; color: var(--discret); }
+.changement-titre { font-size: var(--t-detail); color: var(--discret); }
 .changement-valeurs {
   display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap;
   margin: 3px 0;
@@ -1012,7 +1064,7 @@ input.x-court { width: auto; }
 .changement-valeurs .avant { color: var(--discret); }
 .changement-valeurs .fleche { color: var(--discret); }
 .changement-valeurs .apres { font-weight: bold; color: var(--texte); }
-.changement-prix { font-size: 12px; color: var(--texte); }
+.changement-prix { font-size: var(--t-detail); color: var(--texte); }
 
 .champ-boite { display: block; margin: 10px 0 0; }
 .champ-boite[hidden] { display: none; }
@@ -1023,11 +1075,11 @@ input.x-court { width: auto; }
    bouton. La phrase est la première chose qu'on lit — avant le bouton, et
    pas sous lui : c'est elle qui dit s'il y a encore quelque chose à faire. */
 .acte {
-  border: 1px solid var(--bord); border-radius: 4px;
+  border: 1px solid var(--bord); border-radius: var(--rayon);
   padding: 10px 12px; margin-bottom: 10px; background: var(--fond);
 }
 .acte-fichier {
-  font-size: 11px; font-family: Consolas, monospace;
+  font-size: var(--t-detail); font-family: Consolas, monospace;
   margin-bottom: 8px; word-break: break-all;
 }
 .acte-fichier .discret { font-family: Arial, Helvetica, sans-serif; }
@@ -1036,7 +1088,7 @@ input.x-court { width: auto; }
 
 .embauches-liste {
   margin: 6px 0 10px; padding-left: 18px;
-  font-size: 12px; color: var(--discret);
+  font-size: var(--t-detail); color: var(--discret);
 }
 
 /* La colonne de droite porte maintenant l'aperçu ET les actes : elle peut
@@ -1055,49 +1107,30 @@ input.x-court { width: auto; }
 .mois-gros {
   display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap;
   margin: 6px 0 14px; padding: 12px 16px;
-  border: 2px solid var(--action); border-radius: 4px; background: var(--fond);
+  border: 2px solid var(--action); border-radius: var(--rayon); background: var(--fond);
 }
 .mois-gros .clair {
-  font-size: 30px; line-height: 1.1; font-weight: bold;
+  font-size: var(--t-ecran); line-height: 1.1; font-weight: bold;
   color: var(--action); text-transform: capitalize;
 }
 
-/* Les ordres de télépaiement, en entier et un par ligne : un dépôt réel les
-   déclenche tous. Chacun dit à qui, pour quoi, combien et pour quand :
-   `ordres_paiement.rs` le lit, la page l'affiche. */
-table.ordres { width: 100%; margin: 6px 0 8px; font-size: 13px; }
-table.ordres th, table.ordres td { padding: 4px 6px; text-align: left; vertical-align: top;
-  border-bottom: 1px solid var(--bord); }
-table.ordres th.nombre, table.ordres td.nombre { text-align: right; white-space: nowrap; }
-table.ordres td.nombre b { font-size: 15px; }
-table.ordres tr:last-child td { border-bottom: none; }
-/* LE TROP-VERSÉ : sous l'ordre qu'il concerne, sur toute la largeur utile ; `bordereau::credit` le dit. */
-table.ordres tr:has(+ tr.credit) td { border-bottom: none; }
-table.ordres tr.credit .encart { margin: 0 0 6px; }
 
 /* La réponse de l'organisme, telle quelle. */
 pre.reponse {
-  font: 11px/1.45 Consolas, monospace; white-space: pre-wrap;
+  font: var(--t-detail)/1.45 Consolas, monospace; white-space: pre-wrap;
   word-break: break-word; max-height: 260px; overflow: auto;
   background: var(--fond); border: 1px solid var(--bord);
-  border-radius: 3px; padding: 10px; margin: 10px 0 0;
+  border-radius: var(--rayon); padding: 10px; margin: 10px 0 0;
 }
 
 /* Qui reçoit quoi : une case, un nom, ce qu'il a déjà reçu. */
 .liste-choix { margin: 12px 0; }
-.tableau-detail { width: 100%; border-collapse: collapse; margin: 8px 0 12px; font-size: 13px; }
-.tableau-detail th, .tableau-detail td { padding: 5px 6px; border-bottom: 1px solid var(--bord); text-align: left; }
-.tableau-detail .nombre { text-align: right; white-space: nowrap; }
-.tableau-detail tfoot td { border-bottom: 0; }
-.liste-pieces { list-style: none; margin: 12px 0; padding: 0; }
-.liste-pieces li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--bord); }
-.liste-pieces li > span { min-width: 0; overflow-wrap: anywhere; }
 .choix {
   display: flex; align-items: flex-start; gap: 9px;
-  padding: 8px 10px; margin-bottom: 6px; font-size: 13px; color: var(--texte);
-  border: 1px solid var(--bord); border-radius: 3px; background: var(--fond);
+  padding: 8px 10px; margin-bottom: 6px; font-size: var(--t-detail); color: var(--texte);
+  border: 1px solid var(--bord); border-radius: var(--rayon); background: var(--fond);
 }
-.choix input { width: auto; margin: 2px 0 0; flex: none; }
+.choix input { margin: 2px 0 0; }
 .choix .pastille { margin-top: 3px; }
 /* Une pastille qui ouvre le papier qu'elle nomme. */
 button.pastille { border: 0; font-family: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
@@ -1119,7 +1152,7 @@ button.pastille { border: 0; font-family: inherit; cursor: pointer; text-decorat
 .etat-acte .v-pieces { font-size: inherit; padding: 0; }
 .etat-acte .reste.cliquable { cursor: pointer; text-decoration: underline dotted; }
 .etats-absent {
-  font-size: 12px; color: var(--alerte); margin: 4px 0 0;
+  font-size: var(--t-detail); color: var(--texte); margin: 4px 0 0;
   padding-left: 9px; border-left: 3px solid var(--alerte);
 }
 .etats-absent b { color: var(--texte); }
@@ -1135,47 +1168,37 @@ button.pastille { border: 0; font-family: inherit; cursor: pointer; text-decorat
 }
 .etat-acte {
   display: inline-flex; align-items: center; gap: 5px;
-  font-size: 11px; color: var(--discret); cursor: default;
+  font-size: var(--t-detail); color: var(--discret); cursor: default;
 }
+/* L'ÉTAT SUR UNE CARTE : un rond plein de sa couleur, sans coche. */
 .etat-acte .carre {
-  width: 9px; height: 9px; border-radius: 2px; flex: none;
-  background: var(--bord); border: 1px solid rgba(0, 0, 0, .12);
+  width: calc(.85 * var(--t-texte)); height: calc(.85 * var(--t-texte)); border-radius: 50%; flex: none;
+  background: var(--bord);
 }
 .etat-acte.vert   .carre { background: var(--succes); }
 .etat-acte.orange .carre { background: var(--alerte); }
 .etat-acte.rouge  .carre { background: var(--erreur); }
-.etat-acte.rouge  { color: var(--erreur); font-weight: bold; }
+.etat-acte.rouge  { color: var(--texte); font-weight: bold; }
 .etat-acte.vert   { color: var(--texte); }
 .etat-acte.cliquable { cursor: pointer; }
 .etat-acte.cliquable:hover { text-decoration: underline dotted; }
-#config-nouvelle { float: right; font-size: 13px; padding: 4px 10px; }
+#config-nouvelle { float: right; }
 .etat-acte.orange { color: var(--texte); }
-.etat-acte .reste { color: var(--alerte); }
-.etat-acte.rouge .reste { color: var(--erreur); }
+.etat-acte .reste { color: var(--texte); }
+.etat-acte.rouge .reste { color: var(--texte); }
 /* Le contrat parti, pas revenu : moitié faite, moitié attendue, comme la case du mois. */
 .etat-acte.en-attente .carre { background: linear-gradient(135deg, var(--succes) 50%, var(--alerte) 50%); }
 .etat-acte.en-attente { color: var(--texte); }
 .etat-acte.cliquable:focus-visible { outline: 2px solid var(--alerte); outline-offset: 2px; }
 
-/* La ligne d'un engagement modifié après un envoi, qui ouvre la frise de ses versions. */
-.carte-versions { grid-column: 2 / -1; justify-self: start; text-align: left; font-size: 12px; margin: 0; }
-.frise { list-style: none; padding: 0; margin: 10px 0; border-left: 2px solid var(--bord); }
-.frise > li { position: relative; padding: 0 0 12px 14px; }
-.frise > li::before { content: ""; position: absolute; left: -6px; top: 4px; width: 10px; height: 10px;
-  border-radius: 50%; background: var(--fond, #fff); border: 2px solid var(--discret); }
-.frise > li:last-child::before { border-color: var(--succes); background: var(--succes); }
-.frise-changements { margin: 4px 0 0; padding-left: 18px; }
-.frise-partis { margin: 4px 0 0; font-size: 12px; color: var(--discret); }
-/* Un papier parti sur une version : sa pastille, puis ses gestes, sur une ligne dessous. */
-.frise-papier { margin: 6px 0 0; }
-.frise-gestes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
-.frise-revenir { margin: 6px 0 0; }
+/* La ligne d'un engagement modifié après un envoi, qui ouvre ses versions. */
+.carte-versions { grid-column: 2 / -1; justify-self: start; text-align: left; font-size: var(--t-detail); margin: 0; }
 
 /* Un engagement non actif : la ligne fermée, en retrait, qui se lit sans se modifier. */
 .engagement-non-actif { margin: 6px 0 6px 22px; padding: 8px 10px; border: 1px dashed var(--bord);
-  border-radius: 6px; opacity: .8; font-size: 13px; }
+  border-radius: var(--rayon); opacity: .8; font-size: var(--t-detail); }
 .engagement-non-actif .na-ligne { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-.mot-etat { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--discret); }
+.mot-etat { font-size: var(--t-detail); text-transform: uppercase; letter-spacing: .04em; color: var(--discret); }
 
 /* --------------------------------------------- un engagement validé est vert
    On valide, c'est vert, on n'y revient pas ; un bouton le modifie, avec un
@@ -1195,15 +1218,16 @@ button.pastille { border: 0; font-family: inherit; cursor: pointer; text-decorat
 .validation {
   display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
   margin-top: 8px; padding-top: 8px;
-  border-top: 1px solid var(--bord); font-size: 12px;
+  border-top: 1px solid var(--bord); font-size: var(--t-detail);
 }
 .validation .boutons { margin-left: auto; display: flex; gap: 12px; align-items: center; }
-.validation .retirer-engagement { color: var(--erreur); }
-.validation.faite { border-top-color: var(--succes-trait); color: var(--succes); }
-.validation.faite b { color: var(--succes); }
+/* Les gestes de la rangée sont des boutons de la charte, à leur taille, et non à celle du texte de la rangée. */
+.validation .boutons > button:not(.lien) { font-size: var(--t-texte); }
+.validation.faite { border-top-color: var(--succes-trait); color: var(--texte); }
+.validation.faite b { color: var(--texte); }
 
 .engagement:not(.validee), .engagement.en-modification { background: var(--carte); padding: 14px 16px; }
-.e-net b { font-size: 16px; }
+.e-net b { font-size: var(--t-partie); }
 .e-cout b { color: var(--texte); }
 /* Le nom d'abord : quand le nom et le mot de son état (« importé ») ne tiennent pas
    sur une ligne, le mot passe dessous ; le nom ne se coupe que s'il est plus long
@@ -1235,18 +1259,18 @@ button.pastille { border: 0; font-family: inherit; cursor: pointer; text-decorat
   display: flex; flex-direction: column; align-items: center;
   border-right: 1px solid var(--bord); line-height: 1.1; padding: 2px 0;
 }
-.carte-quand b { font-size: 19px; color: var(--texte); white-space: nowrap; }
+.carte-quand b { font-size: var(--t-partie); color: var(--texte); white-space: nowrap; }
 /* Des jours épars (« 1 · 2 · 7 · 14 · 16 ») ne tiennent pas dans la colonne :
    plus petits, sur deux lignes, plutôt que sous le nom. */
-.carte-quand b.epars { font-size: 13px; white-space: normal; text-align: center;
+.carte-quand b.epars { font-size: var(--t-detail); white-space: normal; text-align: center;
                        padding: 0 6px; }
-.carte-quand span { font-size: 11px; color: var(--discret); text-transform: uppercase;
+.carte-quand span { font-size: var(--t-detail); color: var(--discret); text-transform: uppercase;
                     letter-spacing: .5px; }
 .carte-qui { display: flex; flex-direction: column; min-width: 0; }
-.carte-qui b { font-size: 14px; }
-.carte-qui .discret { font-size: 12px; }
+.carte-qui b { font-size: var(--t-texte); }
+.carte-qui .discret { font-size: var(--t-detail); }
 .carte-actes .etats-actes { margin: 0; }
-.carte-net { font-size: 15px; font-weight: bold; white-space: nowrap;
+.carte-net { font-size: var(--t-texte); font-weight: bold; white-space: nowrap;
              min-width: 88px; text-align: right; }
 
 @media (max-width: 900px) {
@@ -1258,60 +1282,13 @@ button.pastille { border: 0; font-family: inherit; cursor: pointer; text-decorat
 
 
 
-/* Les derniers envois d'un acte, sous son etat reel : un test accepte ou
-   refuse se lit ici, sans passer pour un depot fait. */
-.acte-derniers { margin: 4px 0 6px; padding-left: 8px; border-left: 2px solid var(--bord); }
-.acte-dernier { font-size: 12px; color: var(--discret); margin: 2px 0; }
 
 
 
 
 /* ------------------------------------------------------ les mots de passe */
 
-/* ------------------------------------------- les rappels, l'exercice */
-.rappel { padding: 4px 0 12px; border-bottom: 1px solid var(--bord); margin-bottom: 12px; }
-.rappel:last-of-type { border-bottom: 0; }
-.rappel h3 { margin-bottom: 4px; }
-.rappel.retard h3 { color: var(--erreur); }
-.rappel-question { font-size: 14px; margin: 4px 0; }
-.rappel .actions { margin-top: 10px; }
-.rappel-liste { margin: 6px 0 0 18px; font-size: 13px; }
-/* « Pour démarrer » : une case par ligne, remplie sur place (`rappels.js`). */
-.demarrage-liste .rappel-liste { list-style: none; margin-left: 0; padding-left: 0; }
-.demarrage-ligne { margin: 0 0 12px; }
-.demarrage-ligne .demarrage-case .champ { margin: 0; }
-.demarrage-ligne .actions { margin-top: 4px; display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; }
-.demarrage-liste h4 { margin: 14px 0 6px; }
 
-/* L'échéancier de l'ouverture : la date, la bienvenue, ce qui
- * est à faire ce mois-ci, l'année qui vient repliée. Sobre, comme les fiches. */
-.accueil { padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px solid var(--bord); }
-.accueil-date { margin: 0; color: var(--discret); font-size: 13px; }
-.accueil-titre { margin: 2px 0 14px; font-size: 20px; color: var(--texte);
-                 text-transform: none; letter-spacing: 0; }
-.echeances { list-style: none; margin: 0; padding: 0; }
-.echeance { padding: 8px 0; border-top: 1px solid var(--bord); }
-.echeance:first-child { border-top: 0; }
-.echeance-titre { font-weight: bold; }
-.echeance .note { margin: 2px 0 0; }
-.echeance .actions { margin-top: 4px; }
-.accueil-annee { margin-top: 10px; }
-.accueil-annee summary { cursor: pointer; color: var(--discret); }
-.echeances-annee { margin: 8px 0 0; padding-left: 18px; font-size: 13px; }
-.echeances-annee ul { margin: 0 0 4px; padding-left: 16px; }
-.tableau-compta { max-height: 50vh; overflow: auto; margin: 10px 0; }
-table.compta { border-collapse: collapse; font-size: 12px; width: 100%; }
-table.compta th, table.compta td { padding: 3px 6px; border-bottom: 1px solid var(--bord); text-align: left; }
-table.compta td.r, table.compta th.r { text-align: right; font-variant-numeric: tabular-nums; }
-
-/* ---------------------------------- corriger un mois depose
-   L'ecran vit dans l'Historique, et emprunte tout ce qui existe deja :
-   `.rang` pour un mois et pour une correction, `.encart.attention`
-   pour l'avertissement, `table.compta` pour l'avant / apres. Ne restent que
-   ces quelques poses. */
-.corrections-mois { margin-bottom: 12px; }
-.corrections-mois > b { display: block; margin-bottom: 6px; font-size: 13px; }
-.corrections-mois .rang-nom { min-width: 56px; }
 
 /* Ce qui ne se montre qu'a qui en a besoin : les bornes d'un contrat paye au
    mois, les champs que << Emploie des permanents >> ouvre. `display: none`
@@ -1322,21 +1299,17 @@ table.compta td.r, table.compta th.r { text-align: right; font-variant-numeric: 
 
 
 /* Rouvrir un mois ferme n'est pas une action ordinaire : le bouton le dit. */
-button.secondaire.alerte { color: var(--alerte); border-color: var(--alerte); }
+button.secondaire.alerte { color: var(--texte); border-color: var(--alerte); background: var(--alerte-leger); }
 
 /* ------------------------------------------------- les exports
    L'onglet n'invente presque rien : le formulaire emprunte `.champs` et
-   `.champ` a la configuration, le tableau `table.compta` a l'export compta.
-   Ne restent que les deux lignes de total, qui doivent se distinguer d'une
-   ligne de donnee sans quoi on lit un sous-total pour un bulletin. */
+   `.champ` a la configuration ; ses tableaux sont celui de la charte
+   (`table.tableau`). */
 #vue-exports .champ select { width: 100%; }
 #vue-exports .champ select + select { margin-top: 6px; }
 #vue-exports .champ select.cachee { display: none; }
-#exports-resultat h2 { margin-top: 26px; }
-table.compta tr.sous-total td { border-top: 1px solid var(--bord); background: var(--fond); }
-table.compta tr.total-general td {
   border-top: 2px solid var(--action); background: var(--fond);
-  font-size: 13px;
+  font-size: var(--t-detail);
 }
 
 /* Ce qui se regarde dans un rang (une signature, un tampon, un logo).
@@ -1346,7 +1319,7 @@ table.compta tr.total-general td {
 .rang-apercu {
   background: var(--blanc);
   border: 1px solid var(--apercu-bord);
-  border-radius: 6px;
+  border-radius: var(--rayon);
   padding: 8px;
   margin: 10px 0;
   display: flex;
@@ -1366,7 +1339,7 @@ table.compta tr.total-general td {
   position: fixed;
   inset: 0;
   z-index: 1000;
-  background: rgba(0, 0, 0, 0.6);
+  background: var(--voile);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1375,7 +1348,7 @@ table.compta tr.total-general td {
 .image-en-grand img {
   background: var(--blanc);
   padding: 16px;
-  border-radius: 6px;
+  border-radius: var(--rayon);
   max-width: 90vw;
   max-height: 90vh;
   min-width: 40vw;
@@ -1390,32 +1363,25 @@ table.compta tr.total-general td {
 .ennuis summary { display: inline; cursor: pointer; }
 .ennuis[open] div { margin: 2px 0 0 12px; }
 
-pre.courriel { white-space: pre-wrap; font: 12px/1.5 Consolas, monospace;
+pre.courriel { white-space: pre-wrap; font: var(--t-detail)/1.5 Consolas, monospace;
   background: var(--carte); border: 1px solid var(--bord); padding: 10px; }
 
 /* LE VOILE DU DEMARRAGE : la page ne se montre qu'une fois peinte, d'un coup. */
 #chargement { position: fixed; inset: 0; z-index: 9999; display: flex;
   align-items: center; justify-content: center;
-  background: var(--fond); color: var(--discret); font-size: 14px; }
+  background: var(--fond); color: var(--discret); font-size: var(--t-texte); }
 
 /* LA COPIE DE DEVELOPPEMENT (interface/compagnies.rs) : on doit la reconnaitre
    d'un coup d'oeil, pour ne jamais la prendre pour la vraie compagnie. */
 .copie-dev { display: none; }
-body[data-copie="1"] .copie-dev { display: block; font-size: 11px; font-weight: bold;
-  color: var(--blanc); background: var(--copie); padding: 1px 6px; border-radius: 3px; margin-top: 2px; }
+body[data-copie="1"] .copie-dev { display: block; font-size: var(--t-detail); font-weight: bold;
+  color: var(--blanc); background: var(--copie); padding: 1px 6px; border-radius: var(--rayon); margin-top: 2px; }
 /* Le code de l'accueil : une compagnie qui n'est pas reelle --
    la copie de test, une fictive -- a le bandeau HACHURE, bleu clair et blanc,
    comme sa tuile. Sa couleur ne se choisit pas. */
 body[data-copie="1"] .bandeau { background: repeating-linear-gradient(135deg,
   var(--hachure) 0 22px, var(--carte) 22px 44px); }
 
-.casc-etape { margin: 16px 0; }
-.casc-etape h4 { margin: 0 0 6px; }
-.casc-choix { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-.casc-option { border: 1px solid var(--bord); border-radius: 8px; padding: 12px 14px; }
-.casc-option.principale { border-width: 2px; border-color: var(--action); }
-.casc-option h5 { margin: 0 0 8px; font-size: 14px; }
-@media (max-width: 760px) { .casc-choix { grid-template-columns: 1fr; } }
 /* LA FICHE SALARIE. Le haut de fiche, son nom et le bouton d'export sur une ligne ;
    la demande par courriel d'une fiche neuve. */
 .entete-fiche {
@@ -1423,11 +1389,10 @@ body[data-copie="1"] .bandeau { background: repeating-linear-gradient(135deg,
   gap: 12px; flex-wrap: wrap;
 }
 .entete-fiche h2 { margin-bottom: 4px; }
-button.petit { font-size: 12px; padding: 4px 10px; }
-.encart.invitation h3 { margin: 0 0 6px; font-size: 14px; }
-.encart.invitation .actions { margin-top: 8px; }
-.encart.attente-fiches { margin-top: 12px; }
-.encart.attente-fiches ul { margin: 6px 0 0; padding-left: 18px; }
+/* Le petit geste (la charte) : le texte en détail, un demi-pas en haut et en bas, un pas sur les côtés. */
+button.petit { font-size: var(--t-detail); padding: calc(var(--pas) / 2) var(--pas); }
+/* Le titre d'un message : ses premiers mots, appuyés, à la taille du texte (la charte). */
+.encart h3 { margin: 0 0 calc(var(--pas) / 2); font-size: var(--t-texte); font-weight: bold; }
 section.bloc > .encart { margin-bottom: 10px; }
 
 
@@ -1436,12 +1401,12 @@ section.bloc > .encart { margin-bottom: 10px; }
    dépliée. Voir vueApercu() et dessinerActions(). */
 .mois-chiffres { display: flex; gap: 28px; margin: 4px 0 12px; }
 .mois-chiffres div { display: flex; flex-direction: column; }
-.mois-chiffres span { font-size: 11px; color: var(--discret); text-transform: uppercase;
+.mois-chiffres span { font-size: var(--t-detail); color: var(--discret); text-transform: uppercase;
                       letter-spacing: .4px; }
-.mois-chiffres b { font-size: 20px; }
+.mois-chiffres b { font-size: var(--t-ecran); }
 .mois-salaries { list-style: none; margin: 0 0 18px; padding: 0; }
 .mois-salaries li { display: flex; justify-content: space-between; gap: 12px;
-                    padding: 6px 0; border-top: 1px solid var(--bord); font-size: 13px; }
+                    padding: 6px 0; border-top: 1px solid var(--bord); font-size: var(--t-detail); }
 .mois-salaries li b { white-space: nowrap; }
 /* Les gestes du mois (« Préparer les virements »), en bas à droite de ses nombres. */
 .mois-gestes { display: flex; justify-content: flex-end; gap: 10px; margin: -8px 0 18px; }
@@ -1453,28 +1418,28 @@ section.bloc > .encart { margin-bottom: 10px; }
 .etapes .rangee { position: relative; }
 .etapes .rangee + .rangee { margin-top: 30px; }
 .kases { display: grid; gap: 4px; min-height: 60px; position: relative; z-index: 1; }
-.kase { min-width: 0; display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 6px;
+.kase { min-width: 0; display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: var(--rayon);
         border: 1px solid transparent; }
 .etape-rond { flex: none; width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center;
-              justify-content: center; font-size: 12px; font-weight: bold; background: var(--carte);
+              justify-content: center; font-size: var(--t-detail); font-weight: bold; background: var(--carte);
               border: 2px solid var(--bord); color: var(--discret); }
 .kase-texte { min-width: 0; line-height: 1.25; overflow-wrap: anywhere; }
 .kase .ligne1 { display: flex; align-items: baseline; gap: 6px; }
-.kase .ligne1 b { font-size: 13px; }
+.kase .ligne1 b { font-size: var(--t-detail); }
 .kase .compte { font-weight: 700; font-variant-numeric: tabular-nums; }
-.kase .quoi, .kase .ech { display: block; font-size: 12px; }
+.kase .quoi, .kase .ech { display: block; font-size: var(--t-detail); }
 .kase .ech { font-weight: 700; }
 
-.kase.vert { background: var(--succes-fond); border-color: var(--succes-trait); }
+.kase.vert { background: var(--succes-leger); border-color: var(--succes-trait); }
 .kase.vert .etape-rond { background: var(--succes); border-color: var(--succes); color: var(--blanc); }
 .kase.vert b { font-weight: 500; }
-.kase.orange { background: var(--alerte-fond); border-color: var(--alerte); }
+.kase.orange { background: var(--alerte-leger); border-color: var(--alerte); }
 .kase.orange .etape-rond { border-color: var(--alerte); color: var(--alerte); }
-.kase.orange .compte, .kase.orange .quoi, .kase.orange .ech { color: var(--alerte); }
+.kase.orange .compte, .kase.orange .quoi, .kase.orange .ech { color: var(--texte); }
 /* rouge : un retour KO ; l'éditeur est prévenu. */
-.kase.rouge { background: var(--erreur-fond); border-color: var(--erreur); }
+.kase.rouge { background: var(--erreur-champ); border-color: var(--erreur); }
 .kase.rouge .etape-rond { border-color: var(--erreur); color: var(--erreur); }
-.kase.rouge .compte, .kase.rouge .quoi, .kase.rouge .ech { color: var(--erreur); }
+.kase.rouge .compte, .kase.rouge .quoi, .kase.rouge .ech { color: var(--texte); }
 .kase.gris { background: var(--archive-fond); border-color: var(--bord); color: var(--discret); }
 .kase.gris .etape-rond { border-color: var(--bord); color: var(--discret); }
 .kase.gris .quoi { color: var(--discret); }
@@ -1486,12 +1451,12 @@ section.bloc > .encart { margin-bottom: 10px; }
 .kase.en-attente { padding: 0; border: none; gap: 0; align-items: stretch; }
 .moitie { min-width: 0; display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 1px solid; }
 .moitie.faite { flex: none; flex-direction: column; justify-content: center; gap: 3px; padding: 4px 8px;
-                background: var(--succes-fond); border-color: var(--succes-trait); border-radius: 6px 0 0 6px; }
+                background: var(--succes-leger); border-color: var(--succes-trait); border-radius: var(--rayon) 0 0 var(--rayon); }
 .moitie.faite .etape-rond { background: var(--succes); border-color: var(--succes); color: var(--blanc); }
-.moitie.faite b { font-weight: 500; font-size: 12px; }
-.moitie.attend { flex: 1 1 0; background: var(--alerte-fond); border-color: var(--alerte); border-left-style: dashed;
-                 border-radius: 0 6px 6px 0; }
-.moitie.attend .compte, .moitie.attend .quoi, .moitie.attend .ech { color: var(--alerte); }
+.moitie.faite b { font-weight: 500; font-size: var(--t-detail); }
+.moitie.attend { flex: 1 1 0; background: var(--alerte-leger); border-color: var(--alerte); border-left-style: dashed;
+                 border-radius: 0 var(--rayon) var(--rayon) 0; }
+.moitie.attend .compte, .moitie.attend .quoi, .moitie.attend .ech { color: var(--texte); }
 /* écran étroit : une case coupée sur une colonne n'a que la place d'un mot par ligne ; les marges se resserrent pour
    que « jusqu'au » tienne entier. */
 @media (max-width: 480px) {
@@ -1512,35 +1477,6 @@ section.bloc > .encart { margin-bottom: 10px; }
 .etapes .arbre path { fill: none; stroke-width: 1.5; }
 .etapes .arbre .vert { stroke: var(--succes); }
 .etapes .arbre .orange { stroke: var(--alerte); }
-/* l'annule-et-remplace qu'aucune modification n'exige : un lien discret sous le panneau, hors de l'arbre. */
-.reprise { margin: 0 0 14px; font-size: 12px; }
-.reprise > summary { cursor: pointer; color: var(--discret); padding: 6px 0;
-                     border-top: 1px solid var(--bord); }
-.reprise[open] > summary { margin-bottom: 8px; }
-
-
-/* L'ONGLET EXPORTS : deux cartes, un état ou les documents
-   d'un salarié ; les questions sur une rangée ; des cases simples. */
-.carte-export { background: var(--carte); border: 1px solid var(--bord);
-                border-radius: 4px; padding: 16px 20px; margin-bottom: 18px; }
-.carte-export h2 { margin-top: 0; }
-.carte-export > summary { cursor: pointer; list-style: none; }
-.carte-export > summary::-webkit-details-marker { display: none; }
-.carte-export > summary h2 { display: inline; }
-.carte-export > summary h2::before { content: "▸ "; color: var(--discret); }
-.carte-export[open] > summary h2::before { content: "▾ "; }
-.carte-export[open] > summary { margin-bottom: 12px; }
-.carte-export h2 .discret { text-transform: none; letter-spacing: 0; }
-#vue-exports .champs { grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); }
-#vue-exports .champ .aide { max-width: 34rem; }
-.d-cats { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
-          gap: 2px 18px; margin-top: 4px; }
-.d-tout { margin-left: 8px; font-size: 12px; }
-
-/* LES FICHES ARCHIVÉES, CACHÉES : une case sous les fiches
-   actives les montre. Voir dessinerConfig(). */
-label.coche.montrer-archives { margin-top: 16px; padding-top: 10px; border-top: 1px solid var(--bord); }
-.montrer-archives + .rangs { margin-top: 10px; }
 
 
 
@@ -1549,63 +1485,51 @@ label.coche.montrer-archives { margin-top: 16px; padding-top: 10px; border-top: 
 .fictive-fenetre { max-width: 760px; }
 .fictive-bulles { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 12px 0; }
 .fictive-destinataires { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 12px; }
-.fictive-destinataires button { font-size: 12px; padding: 4px 10px; }
-.fictive-bulle { display: inline-flex; align-items: center; gap: 8px; border-radius: 999px; font-size: 13px;
-  padding: 6px 14px 6px 6px; border: 1px solid var(--bord, #d0d0d0); background: transparent; }
+.fictive-destinataires button { font-size: var(--t-detail); padding: 4px 10px; }
+.fictive-bulle { display: inline-flex; align-items: center; gap: 8px; border-radius: var(--rayon); font-size: var(--t-detail);
+  padding: 6px 14px 6px 6px; border: 1px solid var(--bord); background: transparent; }
 .fictive-bulle span { display: inline-grid; place-items: center; width: 22px; height: 22px;
-  border-radius: 50%; background: var(--bord, #d0d0d0); font-weight: bold; font-size: 12px; }
+  border-radius: 50%; background: var(--bord); font-weight: bold; font-size: var(--t-detail); }
 .fictive-bulle.actif { border-color: currentColor; font-weight: bold; }
-.fictive-bulle.fait span { background: #2e7d32; color: #fff; }
-.fictive-courriel { border: 1px solid var(--bord, #d0d0d0); border-radius: 6px; }
-.fictive-entete { padding: 8px 12px; font-size: 13px; line-height: 1.6; background: rgba(0,0,0,.03);
-  border-bottom: 1px solid var(--bord, #d0d0d0); overflow-wrap: anywhere; }
-.fictive-entete span { display: inline-block; min-width: 88px; color: var(--discret, #777); }
-.fictive-corps { display: block; width: 100%; height: 340px; border: 0; background: #fff; }
-.fictive-texte { margin: 0; padding: 12px; white-space: pre-wrap; font-family: inherit; font-size: 14px; }
-.fictive-pdf { padding: 8px; background: #eee; }
-.fictive-pdf-cadre { display: block; width: 100%; height: 440px; margin: 6px 0 0; border: 0; background: #fff; }
+.fictive-bulle.fait span { background: var(--succes); color: var(--blanc); }
+.fictive-courriel { border: 1px solid var(--bord); border-radius: var(--rayon); }
+.fictive-entete { padding: 8px 12px; font-size: var(--t-detail); line-height: 1.6; background: var(--gris-leger);
+  border-bottom: 1px solid var(--bord); overflow-wrap: anywhere; }
+.fictive-entete span { display: inline-block; min-width: 88px; color: var(--discret); }
+.fictive-corps { display: block; width: 100%; height: 340px; border: 0; background: var(--blanc); }
+.fictive-texte { margin: 0; padding: 12px; white-space: pre-wrap; font-family: inherit; font-size: var(--t-texte); }
+.fictive-pdf { padding: 8px; background: var(--archive-fond); }
+.fictive-pdf-cadre { display: block; width: 100%; height: 440px; margin: 6px 0 0; border: 0; background: var(--blanc); }
 .fictive-fenetre h4 { margin: 14px 0 4px; }
 .fictive-fenetre h4 + p { margin: 0; line-height: 1.5; }
 .fictive-corps[hidden], .fictive-pdf[hidden] { display: none; }
 /* Ce qui est parti chez l'editeur : le contenu exact, lisible, borne. */
-.d-pre { max-height: 240px; overflow: auto; font-size: 11px; white-space: pre-wrap;
+.d-pre { max-height: 240px; overflow: auto; font-size: var(--t-detail); white-space: pre-wrap;
          word-break: break-word; background: var(--fond);
-         padding: 8px; border-radius: 6px; margin: 6px 0 0; }
+         padding: 8px; border-radius: var(--rayon); margin: 6px 0 0; }
 .detail-saisie { margin: 0 0 10px; line-height: 1.5; }
 
-/* LE RECAPITULATIF DE LA DSN : les contrats lus dans le
-   fichier, en tete de la boite de depot ; les ordres de paiement replies. */
-table.recap-dsn { font-size: 12.5px; margin: 6px 0 10px; }
-table.recap-dsn td, table.recap-dsn th { padding: 3px 6px; }
-table.recap-dsn tr.ecart td { background: var(--fond); }
-/* Un contrat qui n'est dans le fichier que pour sa correction : la ligne le dit elle-même, en italique. */
-table.recap-dsn tr.correction td { font-style: italic; color: var(--discret); }
-table.recap-dsn td.dates { white-space: nowrap; }
-table.recap-dsn td.num, table.recap-dsn td.fin { white-space: nowrap; }
-/* La boîte de dépôt de la DSN s'élargit pour que son récapitulatif tienne sans défilement. */
-.boite:has(table.recap-dsn) { width: 800px; }
-ul.absents { margin: 4px 0 8px; padding-left: 18px; }
-details.replie { margin: 10px 0; }
-details.replie > summary { cursor: pointer; color: var(--discret); font-size: 13px; }
 
 /* Deux cases côte à côte dans un encart (le taux AT/MP et son code risque). */
 .ligne-champs { display: flex; gap: 14px; flex-wrap: wrap; }
 .ligne-champs label { flex: 1 1 180px; }
 
-/* L'onglet Métiers : une famille par tiroir, les métiers en
-   colonnes, cochés ou non. */
-.metiers-outils { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin: 8px 0 14px; }
-.metiers-outils input[type="search"] { flex: 1 1 240px; max-width: 360px; }
-.metiers-famille { border-top: 1px solid var(--bord); padding: 8px 0; }
-.metiers-famille summary { cursor: pointer; }
-.metiers-colonnes { columns: 3 220px; column-gap: 20px; margin-top: 8px; }
-.metiers-colonnes label.coche { break-inside: avoid; }
+/* DES BLOCS REPLIÉS (`blocs_replies` d'un écran rendu : les métiers, par famille) : la recherche en tête ; chaque bloc
+   sous son titre, un trait au-dessus ; ses coches en colonnes, chacune sa case à côté de son libellé, comme la coche de
+   la charte (`label.coche`). */
+.blocs-replies > input[type="search"] { width: 100%; max-width: 360px; margin: 0 0 var(--pas); }
+.bloc-replie { border-top: 1px solid var(--bord); padding: calc(var(--pas) / 2) 0; }
+.bloc-replie > summary { cursor: pointer; }
+.bloc-replie > .coches { columns: 3 220px; column-gap: calc(var(--pas) * 2); margin-top: calc(var(--pas) / 2); }
+.coches > .case { flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 0 calc(var(--pas) / 2); padding: 3px 0; break-inside: avoid; }
+.coches > .case > input[type="checkbox"] { order: -1; margin: 0; align-self: auto; }
+.coches > .case > .case-libelle { color: var(--texte); }
+.coches > .case > .case-dits:empty { display: none; }
+.coches > .case[hidden], .bloc-replie[hidden] { display: none; }
 
 /* « Tout cocher », en tête d'une liste de choix. */
-.tout-cocher { margin: 10px 0 -4px; padding-left: 13px; }
 
 /* Le coût de l'année, en tête d'une fiche salarié ou spectacle. */
-.cout-annee { margin: -4px 0 12px; font-size: 13px; line-height: 1.6; }
 
 /* « Un problème, une idée ? » : sa feuille est `filet.css`, la même sur l'accueil des compagnies. */
 
@@ -1624,51 +1548,35 @@ details.replie > summary { cursor: pointer; color: var(--discret); font-size: 13
    ligne par imprévu ; dans la colonne, une ligne par chose due ; dans le
    dossier du salarié, son histoire. */
 .carte-modifier { display: flex; align-items: center; gap: 6px; }
-.carte-imprevu { font-size: 18px; line-height: 1; padding: 0 6px; color: var(--discret);
+.carte-imprevu { font-size: var(--t-partie); line-height: 1; padding: 0 6px; color: var(--discret);
                  text-decoration: none; letter-spacing: 1px; }
 .carte-imprevu:hover { color: var(--action); }
 .menu-imprevu { position: absolute; z-index: 30; min-width: 16rem; padding: 4px;
-                background: var(--carte); border: 1px solid var(--bord); border-radius: 6px;
-                box-shadow: 0 6px 20px rgba(0,0,0,.15); display: flex; flex-direction: column; }
+                background: var(--carte); border: 1px solid var(--bord); border-radius: var(--rayon);
+                box-shadow: var(--ombre); display: flex; flex-direction: column; }
 .menu-imprevu button { display: flex; flex-direction: column; align-items: flex-start; gap: 1px;
-                       padding: 7px 10px; border: 0; border-radius: 4px; background: none;
-                       color: var(--texte); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+                       padding: 7px 10px; border: 0; border-radius: var(--rayon); background: none;
+                       color: var(--texte); font: inherit; font-size: var(--t-detail); text-align: left; cursor: pointer; }
 .menu-imprevu button:hover, .menu-imprevu button:focus-visible { background: var(--fond); outline: none; }
-.menu-imprevu .discret { font-size: 11px; }
+.menu-imprevu .discret { font-size: var(--t-detail); }
 /* La carte validée ne montre que son résumé ET ses imprévus. */
 .engagement.validee > .e-imprevus:not(:empty) { display: block; }
 .e-imprevus:empty { display: none; }
 .e-imprevus { margin-top: 8px; }
 .engagement.validee > .e-imprevus { margin: 0; padding: 0 16px 10px; }
 .imprevu { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px;
-           padding: 6px 10px; margin-top: 4px; font-size: 12px;
-           background: var(--fond); border-left: 3px solid var(--bord); border-radius: 3px; }
+           padding: 6px 10px; margin-top: 4px; font-size: var(--t-detail);
+           background: var(--fond); border-left: 3px solid var(--bord); border-radius: var(--rayon); }
 .imprevu-quoi { flex: 1 1 16rem; min-width: 0; }
 .imprevu-quoi .discret { margin-left: 6px; }
 .imprevu-gestes { display: flex; gap: 12px; }
-.imprevu-gestes .lien, .imprevu-jours .lien { font-size: 12px; }
+.imprevu-gestes .lien, .imprevu-jours .lien { font-size: var(--t-detail); }
 .imprevu-jours, .imprevu-parti { flex-basis: 100%; color: var(--texte); }
-.imprevu-jours { color: var(--alerte); }
+.imprevu-jours { color: var(--texte); }
 .imprevu-jours .lien { margin-left: 2px; }
-.imprevu-parti .pastille { font-size: 10px; }
+.imprevu-parti .pastille { font-size: var(--t-detail); }
 /* Ce qui est dû, dans la colonne du mois. */
 #dus:empty { display: none; }
-.du { display: flex; align-items: flex-start; gap: 10px; padding: 9px 0;
-      border-bottom: 1px solid var(--bord); font-size: 13px; }
-.du .pastille { margin-top: 1px; flex: none; }
-.du-corps { flex: 1; min-width: 0; }
-.du-quoi .discret { display: block; font-size: 12px; }
-.du-bas { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 4px; }
-.du-butoir { font-size: 12px; color: var(--discret); }
-.du-gestes { margin-left: auto; display: flex; gap: 10px; align-items: center; }
-.du-manque { margin-top: 4px; }
-.du-manque p { margin: 2px 0; }
-.du-manque > p:first-child { color: var(--alerte); }
-details.pourquoi { flex-basis: 100%; font-size: 12px; color: var(--discret); }
-details.pourquoi > summary { cursor: pointer; display: inline; list-style: none; text-decoration: underline dotted; }
-details.pourquoi > summary::-webkit-details-marker { display: none; }
-details.pourquoi[open] { padding: 4px 0 2px; }
-details.pourquoi p, details.pourquoi ul { margin: 4px 0; }
 /* Les boîtes des imprévus : oui ou non. */
 .oui-non { display: flex; gap: 18px; margin-top: 4px; }
 .liste-jours { display: flex; flex-direction: column; gap: 3px; margin-top: 4px; }
@@ -1676,8 +1584,8 @@ details.pourquoi p, details.pourquoi ul { margin: 4px 0; }
 .fiche-imprevus:empty { display: none; }
 .fiche-imprevus { margin: 6px 0 14px; }
 .fiche-imprevus-tete { display: flex; align-items: baseline; gap: 14px; }
-.fiche-imprevus-tete h3 { margin: 0; font-size: 14px; }
-.fiche-imprevus-tete .lien { font-size: 12px; color: var(--discret); }
+.fiche-imprevus-tete h3 { margin: 0; }
+.fiche-imprevus-tete .lien { font-size: var(--t-detail); color: var(--discret); }
 
 /* UNE DATE SE TAPE OU SE CHOISIT, PARTOUT : un clic à gauche de la case y pose le clavier, un clic sur son tiers droit
    ouvre le calendrier du navigateur (son icône, élargie : plus besoin de la viser). Le calendrier ouvert prend le
@@ -1690,39 +1598,8 @@ input[type="datetime-local"]::-webkit-calendar-picker-indicator {
   background-position: right 6px center; background-size: 16px; cursor: pointer;
 }
 
-/* La tête de « Reprendre l'historique » (`dessinerImportation`) : le titre et l'essentiel à gauche, à droite le bouton
-   qui ouvre le dossier d'import (ou son chemin, hors de la fenêtre du poste). */
-.import-tete { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
-.import-tete h3 { margin-top: 0; }
-.import-tete > button { flex: none; }
-.import-chemin { overflow-wrap: anywhere; max-width: 100%; }
-/* Le guide de l'import (`vueGuideImport`) : une pièce, ce qu'elle est, où la trouver, ce qui s'en lit. */
-.guide-pieces { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; margin: 0 0 12px; }
-.guide-piece { border: 1px solid var(--bord); border-radius: 4px; padding: 10px 12px; background: var(--carte, #fff); }
-.guide-piece ul { margin: 6px 0 0; padding-left: 18px; font-size: 13px; }
-.guide-piece li { margin: 2px 0; }
-/* Configuration › Modèles de contrat (`modeles-contrat.js`) : un bloc par modèle ; ouvert, ses paragraphes, chacun
-   son titre et ses alinéas (la condition à gauche, le texte à droite). */
-.modele-contrat { margin: 10px 0 14px; padding: 10px 12px; border: 1px solid var(--bord); border-radius: 6px; }
-.modele-entete { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
-.modele-gestes, .modele-gestes [data-gestes] { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
-.modele-gestes { margin: 6px 0; }
-.modele-gestes .liste-tape { display: inline-block; width: auto; }
-.modele-paragraphe { margin: 10px 0; padding: 8px 10px; border-left: 3px solid var(--bord); }
-.modele-titre { flex: 1; font-weight: bold; }
-.modele-alinea { display: flex; gap: 8px; align-items: flex-start; margin: 4px 0; }
-.modele-alinea select { flex: 0 0 180px; max-width: 180px; }
-.modele-alinea textarea { flex: 1; }
-/* Les alinéas d'un paragraphe qui s'écrit : chacun sur toute la largeur. */
-.modele-paragraphe .e-cases { grid-template-columns: 1fr; }
-.modele-paragraphe .case-rangees { align-items: stretch; }
-.modele-paragraphe .case-rangees .rangee { flex-wrap: nowrap; align-items: flex-start; margin: 4px 0; }
-.modele-paragraphe .case-rangees .rangee > .case-parties { flex: 1; display: flex; flex-wrap: nowrap; gap: 8px; align-items: flex-start; }
-.modele-paragraphe .case-parties .partie:has(select) { flex: 0 0 auto; }
-.modele-paragraphe .case-parties .partie select,
-.modele-paragraphe .case-parties .partie .liste-tape { max-width: 220px; }
-.modele-paragraphe .case-parties .partie:has(textarea) { flex: 1 1 auto; }
-.modele-paragraphe .case-parties .partie textarea { font: inherit; }
+/* UN DÉPLIANT D'UN ÉCRAN RENDU (`replis`) : chaque ligne, son titre appuyé, puis ses phrases ; un pas entre deux lignes. */
+.depliant-ligne { margin: var(--pas) 0; }
 
 /* Une compagnie fictive : ce que ses boutons envoient est joué. */
 body.fictive button.envoi::after { content: " — simulé"; }
@@ -1742,27 +1619,27 @@ body.fictive button.envoi::after { content: " — simulé"; }
 .convention .c-gauche { position: sticky; top: 8px; display: flex; flex-direction: column; gap: 8px; max-height: calc(100vh - 16px); }
 .convention .c-cherche input { width: 100%; box-sizing: border-box; }
 .convention .c-trouves { flex: 0 0 auto; max-height: 35vh; overflow-y: auto; padding: 6px 10px; border: 1px solid var(--bord);
-  border-radius: 6px; background: var(--carte); font-size: 13px; }
+  border-radius: var(--rayon); background: var(--carte); font-size: var(--t-detail); }
 .convention .c-trouves p { margin: 2px 0 4px; font-weight: bold; }
 .convention .c-trouve { display: block; padding: 4px 4px; border-top: 1px solid var(--bord); text-decoration: none; }
 .convention .c-trouve:hover { text-decoration: underline; }
 .convention .c-trouve.ici { background: var(--surligne); font-weight: bold; }
 .convention .c-trouve small { display: block; color: var(--discret); font-weight: normal; }
 .convention .c-plan { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 8px 10px; border: 1px solid var(--bord);
-  border-radius: 6px; background: var(--carte); font-size: 13px; }
+  border-radius: var(--rayon); background: var(--carte); font-size: var(--t-detail); }
 .convention .c-titre { margin: 0 0 8px; font-weight: bold; }
 .convention .c-rubrique { margin: 8px 0; }
-.convention .c-rubrique > b { display: block; margin-bottom: 4px; color: var(--discret); font-size: 12px; text-transform: uppercase; }
+.convention .c-rubrique > b { display: block; margin-bottom: 4px; color: var(--discret); font-size: var(--t-detail); text-transform: uppercase; }
 .convention .c-texte, .convention .c-section { margin: 2px 0 2px 6px; }
 .convention .c-texte > summary small { display: block; color: var(--discret); }
 .convention .c-section { margin-left: 12px; }
 .convention .c-article { display: block; margin: 1px 0 1px 18px; padding: 1px 4px; text-align: left; }
-.convention .c-article.ici { background: var(--surligne); font-weight: bold; border-radius: 3px; }
-.convention .c-lecture { max-width: 90ch; min-width: 0; line-height: 1.55; padding: 18px 26px; border: 1px solid var(--bord); border-radius: 6px;
+.convention .c-article.ici { background: var(--surligne); font-weight: bold; border-radius: var(--rayon); }
+.convention .c-lecture { max-width: 90ch; min-width: 0; line-height: 1.55; padding: 18px 26px; border: 1px solid var(--bord); border-radius: var(--rayon);
   background: var(--carte); }
 .convention .c-entete { margin-bottom: 14px; padding-bottom: 8px; border-bottom: 1px solid var(--bord); }
-.convention .c-entete h3 { margin: 4px 0; font-size: 18px; }
-.convention .c-d-ou, .convention .c-chemin, .convention .c-etat { margin: 2px 0; font-size: 13px; line-height: 1.4; color: var(--discret); }
+.convention .c-entete h3 { margin: calc(var(--pas) / 2) 0; }
+.convention .c-d-ou, .convention .c-chemin, .convention .c-etat { margin: 2px 0; font-size: var(--t-detail); line-height: 1.4; color: var(--discret); }
 .convention .c-alinea { margin: 0 0 10px; }
 .convention .c-tableau .c-alinea { margin: 0; }
 .convention .al-gauche { text-align: left; }
@@ -1772,15 +1649,15 @@ body.fictive button.envoi::after { content: " — simulé"; }
 .convention .c-tableau .va-bas { vertical-align: bottom; }
 .convention .gris { color: var(--discret); }
 .convention .c-cadre { max-width: 100%; overflow-x: auto; margin: 10px 0; }
-.convention .c-tableau { border-collapse: collapse; font-size: 14px; line-height: 1.35; }
+.convention .c-tableau { border-collapse: collapse; font-size: var(--t-texte); line-height: 1.35; }
 .convention .c-tableau th, .convention .c-tableau td { border: 1px solid var(--bord); padding: 4px 8px; vertical-align: top; }
 .convention .c-tableau th { background: var(--fond); font-weight: bold; }
 .convention .c-tableau .nombre { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .convention .surligne, .convention .surligne > th, .convention .surligne > td { background: var(--surligne); }
-.convention .c-nota { margin: 14px 0; padding: 8px 12px; border-left: 3px solid var(--bord); font-size: 14px; color: var(--discret); }
+.convention .c-nota { margin: 14px 0; padding: 8px 12px; border-left: 3px solid var(--bord); font-size: var(--t-texte); color: var(--discret); }
 .convention .c-liens { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 18px 0 6px; padding-top: 8px;
   border-top: 1px solid var(--bord); }
-.convention .c-source { margin: 6px 0; font-size: 12px; line-height: 1.4; color: var(--discret); }
+.convention .c-source { margin: 6px 0; font-size: var(--t-detail); line-height: 1.4; color: var(--discret); }
 @media (max-width: 760px) {
   .convention { grid-template-columns: minmax(0, 1fr); }
   .convention .c-gauche { position: static; max-height: none; }
@@ -1799,16 +1676,32 @@ body.fictive button.envoi::after { content: " — simulé"; }
 .poignee + *, .ligne-paie.tete > .place-poignee + * { margin-left: -6px; }
 .ligne-paie.portee { display: none; }
 .lignes-paie > .creux { grid-column: 1 / -1; box-sizing: border-box; margin: 2px 0; border: 2px dashed var(--action);
-  border-radius: 4px; background: var(--succes-fond); }
+  border-radius: var(--rayon); background: var(--succes-fond); }
 .lignes-paie.flottante { position: fixed; z-index: 60; margin: 0; border: 0; background: none; pointer-events: none;
   transform: rotate(-.6deg); }
-.lignes-paie.flottante > .soulevee { background: var(--carte); box-shadow: 0 8px 20px rgba(0, 0, 0, .22);
-  outline: 1px solid var(--action); border-radius: 3px; }
+.lignes-paie.flottante > .soulevee { background: var(--carte); box-shadow: var(--ombre);
+  outline: 1px solid var(--action); border-radius: var(--rayon); }
 .lignes-paie.flottante .poignee { opacity: 1; }
 body.ligne-portee, body.ligne-portee * { cursor: grabbing !important; user-select: none; }
 .ligne-paie.copiee { background: var(--succes-fond); transition: background .3s; }
 /* Le menu du clic droit sur une carte (js/carte.js, `MENU_DE_LIGNE`) : copier une ligne, coller celle qu'on a copiée. */
 .menu-ligne { position: fixed; z-index: 50; display: flex; flex-direction: column; min-width: 150px; padding: 4px 0;
-  background: var(--carte); border: 1px solid var(--bord); border-radius: 6px; box-shadow: 0 6px 18px rgba(0, 0, 0, .12); }
-.menu-ligne button { all: unset; padding: 6px 14px; font-size: 13px; color: var(--texte); cursor: pointer; }
+  background: var(--carte); border: 1px solid var(--bord); border-radius: var(--rayon); box-shadow: var(--ombre); }
+.menu-ligne button { all: unset; padding: 6px 14px; font-size: var(--t-detail); color: var(--texte); cursor: pointer; }
 .menu-ligne button:hover, .menu-ligne button:focus-visible { background: var(--succes-fond); }
+
+/* LES MARQUEURS D'UN TEXTE (un modèle de contrat) : le texte à gauche, la colonne des marqueurs à droite ; un marqueur
+   est une petite case grise, qu'on insère et qu'on efface d'un coup, et qui ne s'écrit pas. */
+.avec-marqueurs { display: grid; grid-template-columns: minmax(0, 1fr) 18rem; gap: calc(3 * var(--pas)); align-items: start; }
+.marqueurs { border-left: 1px solid var(--bord); padding-left: calc(2 * var(--pas)); }
+/* Dans la colonne, un marqueur dit tout ce qu'il imprime, sur deux lignes s'il le faut. */
+.marqueurs .marqueur { white-space: normal; }
+.marqueurs .bloc-titre { margin-top: 0; }
+.marqueur { display: inline-block; background: var(--gris-leger); border: 1px solid var(--bord); color: var(--texte); border-radius: 4px;
+            padding: 0 6px; margin: 0 1px; font-size: var(--t-detail); line-height: 1.6; user-select: all; white-space: nowrap; }
+.marqueur-a-inserer { display: block; border: 0; background: none; padding: 2px 0; cursor: pointer; text-align: left; }
+.marqueur-a-inserer:hover .marqueur { background: var(--bord); }
+.texte-marque { white-space: pre-wrap; min-height: 4.5em; padding: var(--pas) calc(1.5 * var(--pas)); border: 1px solid var(--bord);
+                border-radius: var(--rayon); background: var(--carte); font: inherit; line-height: 1.7; }
+.texte-marque:focus { outline: none; border-color: var(--action); }
+@media (max-width: 900px) { .avec-marqueurs { grid-template-columns: 1fr; } .marqueurs { position: static; border-left: 0; padding-left: 0; } }

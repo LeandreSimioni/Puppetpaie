@@ -52,7 +52,7 @@ use std::path::{Path, PathBuf};
 use serde::Serialize;
 
 use import::bulletin_lu::{self, BulletinLu, Compteurs};
-use crate::importation::lecture::{CeQueDitLaPage, ImageLue, LectureDUnFichier, LectureDuDossier, PdfLu, PdfOuvert};
+use crate::importation::lecture::{CeQueDitLaPage, LectureDUnFichier, LectureDuDossier, PdfLu, PdfOuvert};
 use socle::echec::Echec;
 use droit::contexte::Contexte;
 use droit::natures::NatureDeContrat;
@@ -370,9 +370,9 @@ fn lire_les_pieces(ctx: &Contexte, dossier: &Path, travail: &Path, deposes: &Has
     let catalogues = mur::catalogues(&ctx.racine);
     let mots = |f: &import::tri::Fichier| match &f.empreinte {
         Some(e) => import::lu_sur_image::ranges(&ctx.racine, &e.courte()),
-        None => Ok(None),
+        None => Ok(import::lu_sur_image::MotsDeLaPiece::PasLue),
     };
-    let LectureDuDossier { mut tri, fichiers: lus } = crate::importation::lecture::lire(dossier, travail, &mots, catalogues.as_deref().map_err(Clone::clone))?;
+    let LectureDuDossier { mut tri, fichiers: lus } = crate::importation::lecture::lire(crate::importation::lecture::PourQui::LImport, dossier, travail, &mots, catalogues.as_deref().map_err(Clone::clone))?;
     for f in &mut tri.fichiers {
         if let Some(nom) = deposes.get(&f.chemin) {
             f.chemin = nom.clone();
@@ -408,9 +408,9 @@ fn lire_les_pieces(ctx: &Contexte, dossier: &Path, travail: &Path, deposes: &Has
         let illisible = |m: Echec| m.phrase.replace(&*f.disque.to_string_lossy(), f.chemin.texte());
         let image = match lu {
             LectureDUnFichier::Image(image) => image,
-            // UN PDF A TEXTE se reprend par son texte. Quand rien ne s'y reconnait, la lecture le lit aussi sur son image
-            // (`SansSonTexte`) : la page des droits en tire une AEM imprimee, que l'import ne reprend pas sur une image ;
-            // l'import ne le propose donc pas a la lecture, et dit ses pages comme son texte les dit.
+            // UN PDF A TEXTE se reprend par son texte. Quand rien ne s'y reconnait, la page des droits le lit aussi sur son
+            // image (`SansSonTexte`) pour en tirer une AEM imprimee, que l'import ne reprend pas sur une image : pour l'import,
+            // la lecture ne le fait pas (`PourQui::LImport`), et l'import dit ses pages comme son texte les dit.
             LectureDUnFichier::Texte(PdfLu { lu, bulletins, sans_son_texte: _ }) => {
                 // Un fichier dont une de ces lectures ne se fait pas n'est pas repris, et le dit.
                 let (o, lectures) = match (lu, bulletins) {
@@ -428,9 +428,12 @@ fn lire_les_pieces(ctx: &Contexte, dossier: &Path, travail: &Path, deposes: &Has
         // 3. UNE PIECE EN IMAGE (un PDF scanne, une photo) : lue sur ses mots ranges (`import::lu_sur_image`, le geste
         // « Lire les pièces scannées »), sinon elle attend qu'on la lise.
         match image.lues {
-            Some(_) => prendre_l_image(i, image, &saisis, &mut pages, &mut lus_, &mut par_logiciel, &mut lue, &mut n_pages),
-            None => {
+            import::lu_sur_image::MotsDeLaPiece::Lus(lues) => prendre_l_image(i, image.pages, lues, &saisis, &mut pages, &mut lus_, &mut par_logiciel, &mut lue, &mut n_pages),
+            import::lu_sur_image::MotsDeLaPiece::PasLue => {
                 sans_mots.insert(i, PAS_ENCORE_LUE.to_string());
+            }
+            import::lu_sur_image::MotsDeLaPiece::Illisibles => {
+                sans_mots.insert(i, MOTS_ILLISIBLES.to_string());
             }
         }
     }
@@ -499,7 +502,8 @@ fn prendre_le_texte(
 #[allow(clippy::too_many_arguments)]
 fn prendre_l_image(
     i: usize,
-    image: ImageLue,
+    n_pages_de_l_image: usize,
+    lues: Vec<crate::importation::lecture::PageSurSonImage>,
     saisis: &HashSet<Mois>,
     pages: &mut BTreeMap<usize, Vec<PageCr>>,
     lus: &mut Vec<Lu>,
@@ -508,7 +512,8 @@ fn prendre_l_image(
     n_pages: &mut usize,
 ) {
     let cr = pages.entry(i).or_default();
-    for (k, p) in image.lues.into_iter().flatten().enumerate() {
+    let n_lues = lues.len();
+    for (k, p) in lues.into_iter().enumerate() {
         let page = k + 1;
         *n_pages += 1;
         match page_sur_image(p.dit) {
@@ -516,7 +521,19 @@ fn prendre_l_image(
             Err((sort, raison)) => cr.push(PageCr { page, sort, raison, infos: InfosPage::default() }),
         }
     }
+    // UNE PAGE QUE LA LECTURE N'A PAS RENDUE (la piece en a plus que de pages lues) a sa ligne : rien ne se perd sans le
+    // dire. Elle est incomplete, pas « sans texte » : relire la piece ne la rendrait pas, le geste ne la repropose donc pas.
+    for page in n_lues + 1..=n_pages_de_l_image {
+        *n_pages += 1;
+        cr.push(PageCr { page, sort: Sort::Incomplet, raison: PAGE_PAS_LUE.to_string(), infos: InfosPage::default() });
+    }
 }
+
+/// Ce que dit une page d'une piece en image que la lecture n'a pas rendue.
+const PAGE_PAS_LUE: &str = "page que la lecture de l'image n'a pas rendue : elle ne compte pas";
+
+/// Ce que dit une piece en image dont les mots lus ne se relisent pas.
+const MOTS_ILLISIBLES: &str = "pièce scannée dont les mots lus ne se relisent pas : « Lire les pièces scannées », sous le compte rendu, la relit";
 
 /// UNE PAGE LUE SUR SON IMAGE (`dit`, `importation::lecture`), reprise seulement si elle se recoupe (regle 1 : rien ne se
 /// devine). Ce que la page des droits montre « à vérifier », l'import ne l'ecrit pas : la page se refuse, avec sa raison,
@@ -1711,8 +1728,9 @@ fn trier_et_lire(
                 None => (Sort::NonReconnu, format!("{} que l'import n'a pas lue", f.sorte.nom())),
             },
             // Une piece en image dont aucun mot n'est range (le geste « Lire les pièces scannées » ne l'a pas lue) reste sans
-            // texte : elle attend qu'on la lise.
-            (None, Sorte::PdfSansTexte) if !pages.contains_key(&i) => (Sort::SansTexte, tri_raison),
+            // texte : elle attend qu'on la lise. Un PDF sans aucune page n'a rien a lire (`importation::lecture`) : il n'est
+            // pas reconnu, plus bas.
+            (None, Sorte::PdfSansTexte) if !pages.contains_key(&i) && !f.pages.is_empty() => (Sort::SansTexte, tri_raison),
             (None, Sorte::Contrat) => (Sort::Contrat, tri_raison),
             (None, Sorte::Archive) => (Sort::Archive, tri_raison),
             (None, Sorte::Doublon) => (Sort::Doublon, tri_raison),

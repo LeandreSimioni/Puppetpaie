@@ -2,28 +2,11 @@
 "use strict";
 
 /* SIGNALER UN PROBLÈME. Le bouton de la page (`#signaler` : le bandeau d'une compagnie, le haut à droite de
- * l'accueil), sur tous ses écrans : la même boîte, celle du poste.
- *
- * PAS SEULEMENT UN PROBLÈME : on peut aussi
- * émettre une envie, une idée : le bouton s'appelle « Un problème, une
- * idée ? ».
- *
- * L'UTILISATEUR ÉCRIT, JOINT SES CAPTURES ET ENVOIE :
- * les gens veulent que l'on règle leur problème. Cinq captures au plus,
- * collées ou choisies. « Réduire » range la boîte dans une pastille, le temps
- * de prendre une capture de l'écran qu'elle cachait, sans rien perdre.
- * « Voir ce qui part » reste là pour qui veut regarder, mais n'est plus une
- * étape : l'aperçu est le corps exact de l'envoi
- *, la page ne décide de rien. */
-const CAPTURE_MAX = 1536 * 1024;           // 1,5 Mo, comme le moteur
-const CAPTURES_MAX = 5;
+ * l'accueil), sur tous ses écrans : la même boîte, celle du poste, que la route `signalements` rend (son titre, la case
+ * du message, celle des captures, le geste qui l'envoie, et « Vos messages ») et que le dessinateur commun pose
+ * (`poserLEcranRendu`). Ce que la page garde est le confort de la main : réduire la boîte dans une pastille le temps de
+ * prendre l'écran qu'elle cachait, la capture de l'écran, et la relecture tant qu'un message part. */
 let SIGNALEMENT_REDUIT = null;             // rouvre la boîte rangée dans sa pastille
-/* Ce que la boîte dit, tel que le moteur le rend (`ecran` de `signalements`), retenu à chaque lecture des messages. */
-let ECRAN_MESSAGE = null;
-function retenirSignalements(r) {
-  ECRAN_MESSAGE = r.ecran;
-  return r;
-}
 
 /* L'écran où l'on était ; sans onglet (l'accueil), aucun : la case reste vide, et rien ne part pour elle. */
 function ecranCourant() {
@@ -34,98 +17,142 @@ function ecranCourant() {
   return nom === "Engagements" && mois && mois.value ? `${nom} > ${mois.value}` : nom || undefined;
 }
 
-function boiteSignalement() {
+let SG_OUVERTURE = false;
+async function boiteSignalement() {
   if (SIGNALEMENT_REDUIT) return SIGNALEMENT_REDUIT();
-  // Déjà ouverte. Fermée, elle reste dans le nid de la boîte sous le voile
+  // Déjà ouverte, ou en train de s'ouvrir. Fermée, elle reste dans le nid de la boîte sous le voile
   // caché : ce n'est pas « ouverte ».
-  if (document.getElementById("sg-boite")
-      && !document.getElementById("voile").classList.contains("cachee")) return;
-  const ecran = ecranCourant();
-  const captures = [];                      // { type, donnees (data URL), octets }
-  const enCours = new Set();                // les captures d'écran qui se dessinent encore (promesses)
+  if (SG_OUVERTURE || (document.getElementById("sg-boite")
+      && !document.getElementById("voile").classList.contains("cachee"))) return;
+  const ou = ecranCourant();
+  const charge = ou ? { ecran: ou } : {};
+  SG_OUVERTURE = true;
+  let r;
+  try { r = await api(PORTES.signalements, charge); } catch (e) { dire(e.message, "erreur"); return; } finally { SG_OUVERTURE = false; }
   // L'outil de capture se charge dès l'ouverture, pas au clic.
   chargerHtml2canvas().catch((e) => dire(e.message, "erreur"));
-  // La boîte déjà ouverte (une DPAE, un dépôt) attend dessous, et revient
-  // quand celle-ci se ferme ou se réduit.
+  // La boîte déjà ouverte (une DPAE, un dépôt) attend dessous, et revient quand celle-ci se ferme ou se réduit.
   let dessous = mettreDeCote();
   const rendreDessous = () => { const d = dessous; dessous = null; if (d) d(); };
   ouvrirBoite(`<div id="sg-boite">
-    <h3>Un problème, une idée ?</h3>
-    <label class="champ-boite"><span id="sg-question"></span>
-      <textarea id="sg-texte" rows="6" maxlength="5000"></textarea></label>
-    <div class="sg-vignettes" id="sg-vignettes"></div>
-    <p class="discret" id="sg-ajout"><span id="sg-captures"></span>
-      <label class="lien">choisir des images<input type="file" id="sg-fichier"
-      accept="image/png,image/jpeg" multiple hidden></label>
-      <button type="button" class="lien" id="sg-capturer">capturer l'écran</button></p>
-    <p class="note" id="sg-ce-qui-part"></p>
-    <p class="encart erreur" id="sg-erreur" hidden></p>
-    <p id="sg-resultat" hidden></p>
+    <h3>${echapper(r.titre)}</h3>
+    <div id="sg-ecran"></div>
     <div class="actions">
-      <button type="button" class="lien sg-voir" id="sg-voir" disabled>voir ce qui part</button>
-      <button class="secondaire" id="sg-fermer">Fermer</button>
-      <button class="secondaire" id="sg-reduire">Réduire</button>
-      <button class="primaire" id="sg-envoyer" disabled>Envoyer</button>
+      <button class="secondaire" id="sg-fermer">${echapper(r.fermer)}</button>
+      <button class="secondaire" id="sg-reduire">${echapper(r.reduire)}</button>
     </div>
-    <pre class="d-pre" id="sg-pre" hidden></pre>
-    <div id="sg-messages"></div>
-    <details class="avance-auto" hidden><summary>Avancé</summary>
+    <details class="avance-auto" hidden><summary></summary>
       <div id="sg-avance" data-auto="Un problème, une idée ?"></div></details></div>`);
-  // Les éléments se tiennent par la boîte, pas par le document : réduite,
-  // elle est hors de la page, et ses gestes en cours doivent la trouver.
+  // Les éléments se tiennent par la boîte, pas par le document : réduite, elle est hors de la page, et ses gestes en
+  // cours doivent la trouver. Ce qu'elle recouvrait figure sur la capture de l'écran, à sa place (`_dessous`).
   const boite = document.getElementById("sg-boite");
+  boite._dessous = () => dessous && dessous.noeuds;
   dessinerAvance(boite.querySelector("#sg-avance"));
-  const $ = (id) => boite.querySelector("#" + id);
-  const texte = $("sg-texte"), envoyer = $("sg-envoyer");
-  const montrerErreur = (m) => { $("sg-erreur").textContent = m; $("sg-erreur").hidden = !m; };
-  const charge = () => ({ texte: texte.value, ecran,
-    captures: captures.map((c) => ({ type: c.type, donnees: c.donnees })) });
-  const changement = () => {
-    envoyer.disabled = !texte.value.trim();
-    $("sg-voir").disabled = !texte.value.trim();
-    $("sg-pre").hidden = true;              // l'aperçu montré n'est plus le bon
+  const cible = boite.querySelector("#sg-ecran");
+  const cases = () => cible.querySelector("[data-ecran-cases]");
+  const premiere = () => { const t = cible.querySelector("textarea"); if (t) t.focus(); };
+  // Chaque fois que l'écran se pose (l'ouverture, l'envoi) : le bouton du bandeau dit les réponses, et tant qu'un
+  // message part, « Vos messages » se relit.
+  cible.quandPose = (x) => {
+    dessinerPastilleReponses(x);
+    if (x.en_cours) suivreLesMessages(boite, cible, charge, Date.now());
   };
+  const relire = async () => {
+    try { poserLEcranRendu(cible, await api(PORTES.signalements, charge), relire); } catch (e) { dire(e.message, "erreur"); }
+  };
+  // VOS MESSAGES, et leurs réponses : l'écran les rend lues en se montrant (`en_se_montrant`) ; le bouton du bandeau
+  // le dit ensuite.
+  cible.quandVu = () => dessinerPastilleReponses();
+  poserLEcranRendu(cible, r, relire);
 
-  const dessinerVignettes = () => {
-    $("sg-vignettes").innerHTML = captures.map((c, i) => `
-      <span class="sg-vignette"><img src="${c.donnees}" alt="Capture">
-        <button type="button" class="sg-retirer" data-i="${i}" title="Retirer cette capture">×</button></span>`).join("")
-      + `<span class="sg-vignette sg-en-cours">capture…</span>`.repeat(enCours.size);
-    $("sg-vignettes").querySelectorAll(".sg-retirer").forEach((b) => {
-      b.onclick = () => { captures.splice(+b.dataset.i, 1); dessinerVignettes(); };
-    });
-    $("sg-ajout").hidden = captures.length + enCours.size >= CAPTURES_MAX;
-    changement();
+  // RÉDUIRE : la boîte sort de la page, intacte, et une pastille la rappelle. Le bouton « Un problème, une idée ? » du
+  // bandeau la rappelle aussi.
+  const surCetteBoite = () => {
+    FERMETURE_BOITE = rendreDessous;
+    // Un clic à côté range la boîte quand une de ses cases dit quelque chose (lue dans les cases mêmes : réduite, la
+    // boîte a quitté la page, et ce que l'écran retenait avec elle) ; sinon, il la ferme.
+    const saisie = () => cases() && lesCasesLues(cases()).some(([, v]) => v != null && v !== "");
+    CLIC_DEHORS = () => (saisie() ? boite.querySelector("#sg-reduire").click() : fermerBoite());
   };
-  /** Pose une image parmi les captures ; rend une promesse tenue quand elle y est (ou refusée). */
+  boite.querySelector("#sg-fermer").onclick = () => fermerBoite();
+  boite.querySelector("#sg-reduire").onclick = () => {
+    const pastille = document.createElement("button");
+    pastille.type = "button";
+    pastille.className = "sg-pastille";
+    pastille.textContent = r.reprendre;
+    SIGNALEMENT_REDUIT = () => {
+      SIGNALEMENT_REDUIT = null;
+      pastille.remove();
+      dessous = mettreDeCote();
+      ouvrirBoite("");
+      document.getElementById("boite").appendChild(boite);
+      surCetteBoite();
+      premiere();
+    };
+    pastille.onclick = SIGNALEMENT_REDUIT;
+    // Réduite, la saisie reste : la fermeture de la boîte ne l'oublie pas.
+    boite.remove();
+    fermerBoite();                          // rend la boîte de dessous, s'il y en a une
+    document.body.appendChild(pastille);
+  };
+  surCetteBoite();
+  premiere();
+}
+document.getElementById("signaler").onclick = boiteSignalement;
+document.getElementById("signaler-voile").onclick = boiteSignalement;
+
+/* LA CASE DES CAPTURES (`forme` « captures », dessinée par `CASES.captures`, js/avance.js) : les images collées
+ * (Ctrl+V dans sa carte), choisies sur le poste, ou prises de l'écran. Ses limites et ses mots viennent de la route
+ * (`captures`) ; le moteur les tient (son refus les redit). Une place « capture… » tient celle d'une image qui se
+ * dessine encore ; le bouton qui enregistre attend qu'elle soit posée. */
+function brancherLesCaptures(x) {
+  const m = JSON.parse(x.dataset.captures);
+  const captures = [];                      // { type, donnees (data URL) }
+  const enCours = new Set();                // les captures d'écran qui se dessinent encore (promesses)
+  x._captures = captures;
+  // Le collage se prend dans la carte de la case : l'écran rendu la pose toujours dans une carte.
+  const carte = x.closest(".carte");
+  if (!carte) throw new Error("Défaut de la page : une case de captures hors d'une carte.");
+  const vignettes = x.querySelector(".sg-vignettes"), ajout = x.querySelector(".sg-ajout");
+  const signaler = (msg) => dire(msg, "erreur");
+  const changer = () => x.dispatchEvent(new Event("change", { bubbles: true }));
+  const dessiner = () => {
+    vignettes.innerHTML = captures.map((c, i) => `
+      <span class="sg-vignette"><img src="${c.donnees}" alt="Capture">
+        <button type="button" class="sg-retirer" data-i="${i}" title="${echapper(m.retirer)}">×</button></span>`).join("")
+      + `<span class="sg-vignette sg-en-cours">${echapper(m.en_capture)}</span>`.repeat(enCours.size);
+    vignettes.querySelectorAll(".sg-retirer").forEach((b) => {
+      b.onclick = () => { captures.splice(+b.dataset.i, 1); dessiner(); changer(); };
+    });
+    ajout.hidden = captures.length + enCours.size >= m.nombre;
+    const enregistrer = carte.querySelector("[data-enregistrer]");
+    if (enregistrer) enregistrer.disabled = enCours.size > 0;
+  };
+  /** Pose une image parmi les captures ; rend une promesse tenue quand elle y est, ou dit pourquoi elle n'y est pas
+   *  (ce que le moteur refuserait à l'envoi, dans ses mots). */
   const poser = (fichier) => new Promise((fini) => {
-    montrerErreur("");
-    if (captures.length >= CAPTURES_MAX) {
-      return fini(montrerErreur(ECRAN_MESSAGE.trop));
-    }
-    if (!/^image\/(png|jpeg)$/.test(fichier.type)) {
-      return fini(montrerErreur(ECRAN_MESSAGE.format));
-    }
-    if (fichier.size > CAPTURE_MAX) {
-      return fini(montrerErreur(ECRAN_MESSAGE.taille));
-    }
+    if (captures.length >= m.nombre) return fini(signaler(m.trop));
+    if (!m.types.includes(fichier.type)) return fini(signaler(m.format));
+    if (fichier.size > m.poids) return fini(signaler(m.taille));
     const lecteur = new FileReader();
     lecteur.onload = () => {
-      if (captures.length >= CAPTURES_MAX) return fini(montrerErreur(ECRAN_MESSAGE.trop));
-      captures.push({ type: fichier.type, donnees: lecteur.result, octets: fichier.size });
-      dessinerVignettes();
+      if (captures.length >= m.nombre) return fini(signaler(m.trop));
+      captures.push({ type: fichier.type, donnees: lecteur.result });
+      dessiner();
+      changer();
       fini();
     };
-    lecteur.onerror = () => fini();
+    lecteur.onerror = () => fini(signaler(m.ratee));
     lecteur.readAsDataURL(fichier);
   });
-  $("sg-fichier").onchange = () => {
-    [...$("sg-fichier").files].forEach(poser);
-    $("sg-fichier").value = "";
+  const fichier = x.querySelector('input[type="file"]');
+  fichier.onchange = () => {
+    [...fichier.files].forEach(poser);
+    fichier.value = "";
   };
-  // Sur le contenu de CETTE boite : il disparait avec elle, l'ecouteur aussi.
-  boite.addEventListener("paste", (e) => {
-    // Un presse-papiers peut annoncer une image sans en donner le fichier (une page web copiée) : elle ne se colle pas.
+  // Sur la carte de CETTE case : elle disparaît avec elle, l'écouteur aussi. Un presse-papiers peut annoncer une image
+  // sans en donner le fichier (une page web copiée) : elle ne se colle pas.
+  carte.addEventListener("paste", (e) => {
     const images = [...(e.clipboardData ? e.clipboardData.items : [])]
       .filter((i) => i.type.startsWith("image/"))
       .map((i) => i.getAsFile())
@@ -134,122 +161,19 @@ function boiteSignalement() {
     e.preventDefault();
     images.forEach(poser);
   });
-  texte.addEventListener("input", changement);
-
-  // VOS MESSAGES, et leurs réponses : ouvrir la boîte les rend lues.
-  (async () => {
-    try {
-      const l = retenirSignalements(await api("signalements")).signalements;
-      $("sg-question").textContent = ECRAN_MESSAGE.question;
-      $("sg-captures").textContent = ECRAN_MESSAGE.captures;
-      // Ce qui part avec le message, quand la route le dit (la démo et la page des droits ne le disent pas).
-      if (ECRAN_MESSAGE.ce_qui_part) $("sg-ce-qui-part").textContent = ECRAN_MESSAGE.ce_qui_part;
-      else $("sg-ce-qui-part").remove();
-      $("sg-messages").innerHTML = vosMessages(l);
-      if (l.some((s) => s.reponse && !s.lu)) {
-        await api("signalements-lus");
-        dessinerPastilleReponses();
-      }
-    } catch (e) { montrerErreur(e.message); }
-  })();
-
-  // RÉDUIRE : la boîte sort de la page, intacte, et une pastille la rappelle.
-  // Le bouton « Un problème, une idée ? » du bandeau la rappelle aussi.
-  const surCetteBoite = () => {
-    FERMETURE_BOITE = rendreDessous;
-    // Un clic à côté range la boîte ; une fois le message parti, il la ferme.
-    // Rien d'écrit ni de capturé : rien à garder, il la ferme aussi
-    // Rien de modifié : on laisse partir.
-    const vide = () => !texte.value.trim() && !captures.length;
-    CLIC_DEHORS = () => ($("sg-reduire").hidden || vide() ? fermerBoite() : $("sg-reduire").click());
-  };
-  $("sg-fermer").onclick = () => fermerBoite();
-
-  // CAPTURER L'ÉCRAN, PAR LE LOGICIEL : un bouton,
-  // capturer l'écran actuel, une espèce d'imprime-écran. La photo est la
-  // page SANS cette boîte -- et avec la fenêtre qu'elle recouvrait (une DPAE,
-  // un dépôt) --, celle de la PAGE, dessinée par html2canvas : ce qui est hors
-  // de PuppetPaie (une autre fenêtre, le bureau) n'y est pas.
-  //
-  // LA BOÎTE RESTE À L'ÉCRAN : capturer l'écran est
-  // instantané, en arrière-plan discret. C'est dans la COPIE de la page
-  // que html2canvas dessine qu'on retire la boîte et qu'on remet la fenêtre d'en dessous
-  // (`photographierLaPage`). Une place « capture… » tient celle de l'image
-  // pendant le dessin ; Envoyer attend qu'elle soit posée. L'image est
-  // la page telle qu'on la voyait, en JPEG sous 1,5 Mo.
-  $("sg-capturer").onclick = () => {
-    montrerErreur("");
-    if (captures.length + enCours.size >= CAPTURES_MAX) return montrerErreur(ECRAN_MESSAGE.trop);
-    // La place « capture… » d'abord : elle se peint avant que la copie de la page ne prenne la main.
-    const tour = photographierLaPage(dessous && dessous.noeuds)
-      .then(poser, (e) => montrerErreur(ECRAN_MESSAGE.ratee + " " + e.message))
-      .finally(() => { enCours.delete(tour); dessinerVignettes(); });
+  // CAPTURER L'ÉCRAN, PAR LE LOGICIEL : la page telle qu'on la voyait, SANS la boîte où est la case, et avec la boîte
+  // qu'elle recouvrait (une DPAE, un dépôt), dessinée par html2canvas (`photographierLaPage`) ; ce qui est hors de
+  // PuppetPaie n'y est pas. La boîte reste à l'écran : tout se fait dans la copie de la page.
+  x.querySelector("[data-capturer]").onclick = () => {
+    if (captures.length + enCours.size >= m.nombre) return signaler(m.trop);
+    const boite = x.closest("#boite > *");
+    const tour = photographierLaPage(boite && boite._dessous ? boite._dessous() : null, m.poids)
+      .then(poser, (e) => signaler(m.ratee + " " + e.message))
+      .finally(() => { enCours.delete(tour); dessiner(); });
     enCours.add(tour);
-    dessinerVignettes();
+    dessiner();
   };
-  $("sg-reduire").onclick = () => {
-    const pastille = document.createElement("button");
-    pastille.type = "button";
-    pastille.className = "sg-pastille";
-    pastille.textContent = "Message en cours — reprendre";
-    SIGNALEMENT_REDUIT = () => {
-      SIGNALEMENT_REDUIT = null;
-      pastille.remove();
-      dessous = mettreDeCote();
-      ouvrirBoite("");
-      document.getElementById("boite").appendChild(boite);
-      surCetteBoite();
-      texte.focus();
-    };
-    pastille.onclick = SIGNALEMENT_REDUIT;
-    boite.remove();
-    fermerBoite();                          // rend la boîte de dessous, s'il y en a une
-    document.body.appendChild(pastille);
-  };
-  surCetteBoite();
-
-  $("sg-voir").onclick = async () => {
-    if (!$("sg-pre").hidden) { $("sg-pre").hidden = true; return; }
-    montrerErreur("");
-    try {
-      await Promise.all([...enCours]);      // une capture qui se dessine encore part avec le reste
-      const a = await api("signalement-apercu", charge());
-      $("sg-pre").textContent = JSON.stringify(a.corps, null, 2);
-      $("sg-pre").hidden = false;
-    } catch (e) { montrerErreur(e.message); }
-  };
-  // ENVOYER REND LA MAIN TOUT DE SUITE : le moteur
-  // enregistre le message sur l'ordinateur et le fait partir en fond ; ce qui
-  // ne part pas tout de suite, la veille le renvoie. La page ne fait que
-  // montrer où il en est, dans « Vos messages ».
-  envoyer.onclick = async () => {
-    montrerErreur("");
-    const rendre = occupe(envoyer, "Envoi…");
-    try {
-      await Promise.all([...enCours]);      // une capture qui se dessine encore part avec le reste
-      const r = retenirSignalements(await api("signalement-envoyer", charge()));
-      $("sg-pre").hidden = true;
-      $("sg-resultat").hidden = false;
-      // D'ABORD MERCI, puis où en est l'envoi, dit par le moteur (« envoi en cours » puis
-      // « message envoyé »). La réponse revient dans « Vos messages ».
-      SG_ENVOI = { id: r.id, deja: !!r.deja };
-      $("sg-resultat").innerHTML = departDuMessage(r.signalements.find((s) => s.id === r.id));
-      $("sg-messages").innerHTML = vosMessages(r.signalements);
-      // PARTI, IL EST DANS « VOS MESSAGES » : la case se vide pour un message neuf, et le merci s'efface dès qu'on écrit.
-      rendre();
-      texte.value = "";
-      captures.length = 0;
-      dessinerVignettes();
-      texte.addEventListener("input", () => { $("sg-resultat").hidden = true; }, { once: true });
-      texte.focus();
-      suivreLesMessages(boite, Date.now());
-    } catch (e) { rendre(); montrerErreur(e.message); }
-  };
-  texte.focus();
 }
-document.getElementById("signaler").onclick = boiteSignalement;
-document.getElementById("signaler-voile").onclick = boiteSignalement;
-
 /** html2canvas, chargé au premier usage seulement (servi par le moteur). */
 let HTML2CANVAS = null;
 function chargerHtml2canvas() {
@@ -266,13 +190,13 @@ function chargerHtml2canvas() {
   return HTML2CANVAS;
 }
 
-/** La page telle qu'on la voit (la partie affichée), SANS la boîte du message, en JPEG sous 1,5 Mo. `dessous` : les
+/** La page telle qu'on la voit (la partie affichée), SANS la boîte du message, en JPEG sous `poids` octets. `dessous` : les
  *  nœuds de la boîte qu'elle recouvre (`mettreDeCote`), qui figurent sur la photo à sa place ; sans eux, le voile part.
  *  L'écran, lui, ne change pas : tout se fait dans la copie de la page que html2canvas dessine (`onclone`).
  *
  *  UN SEUL DESSIN : la page se dessine une fois, à l'échelle 1 ; une image trop lourde se réduit depuis ce dessin
  * , au lieu de redessiner la page. */
-async function photographierLaPage(dessous) {
+async function photographierLaPage(dessous, poids) {
   const h2c = await chargerHtml2canvas();
   await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));
   const toile = await h2c(document.body, {
@@ -300,7 +224,7 @@ async function photographierLaPage(dessous) {
       t.getContext("2d").drawImage(toile, 0, 0, t.width, t.height);
     }
     const blob = await new Promise((ok) => t.toBlob(ok, "image/jpeg", qualite));
-    if (blob && blob.size <= CAPTURE_MAX) {
+    if (blob && blob.size <= poids) {
       const quand = new Date().toTimeString().slice(0, 8).replace(/:/g, "");
       return new File([blob], `ecran-${quand}.jpg`, { type: "image/jpeg" });
     }
@@ -324,61 +248,33 @@ function copieAvecSaisie(noeud, doc) {
   return copie;
 }
 
-/* LES RÉPONSES DE L'ÉDITEUR : chaque message a le droit à une
- * réponse. Le moteur les relève à chaque veille (`relever_reponses`) ; une
- * réponse non lue se voit sur le bouton du bandeau, et se lit dans la boîte. */
-function vosMessages(liste) {
-  if (!liste.length) return "";
-  return `<h4 class="sg-titre-messages">Vos messages</h4><ul class="sg-messages">${liste.map((s) => `
-    <li${s.reponse && !s.lu ? ' class="nouveau"' : ""}><span class="discret">${echapper(s.quand_dit)} ·</span>
-      <b class="discret">${echapper(s.de)}</b> ${echapper(s.texte)}
-      ${s.reponse ? `<p class="sg-reponse">${echapper(s.reponse)}</p>` : etatDuMessage(s)}</li>`).join("")}</ul>`;
-}
-
-/** CE QUE DIT LA BOÎTE DU MESSAGE QU'ON VIENT D'ENVOYER, d'après son état dans le moteur : en cours, envoyé, ou pas
- *  encore parti (et pourquoi). Un message déjà enregistré (un second clic) le dit : il ne part qu'une fois. */
-let SG_ENVOI = null;
-function departDuMessage(s) {
-  const m = ECRAN_MESSAGE;
-  const deja = SG_ENVOI && SG_ENVOI.deja ? ` <span class="discret">${echapper(m.deja)}</span>` : "";
-  // Où en est son départ : le moteur le dit (`depart`) ; tant qu'il ne l'a pas lu, l'envoi est en cours.
-  if (!s || !s.depart) {
-    return `<b>${echapper(m.merci)}</b> <span class="sg-envoi">Envoi…</span>${deja}`;
-  }
-  if (s.depart.couleur === "vert") {
-    return `${pastilleDeLEtat(s.depart)} ${echapper(m.merci_parti)}${deja}`;
-  }
-  return `<b>${echapper(m.merci)}</b> ${pastilleDeLEtat(s.depart)}${
-    s.etat === "pas-parti" ? ` — ${echapper(s.raison || m.pas_parti)}` : ""}${deja}`;
-}
-
-/** Où en est un message (l'état vient du moteur, `problemes::signalements`). */
-function etatDuMessage(s) {
-  if (s.pastille) return ` ${pastilleDeLEtat(s.pastille)}${s.raison ? ` <span class="discret">— ${echapper(s.raison)}</span>` : ""}`;
-  return ` <span class="discret">— ${echapper(ECRAN_MESSAGE.attente)}</span>`;
-}
-
-/** Tant qu'un message est en cours d'envoi et la boîte ouverte, la liste se
- *  relit (toutes les trois secondes, deux minutes au plus). */
-function suivreLesMessages(boite, depuis) {
-  setTimeout(async () => {
+/** Tant qu'un message part et que la boîte est ouverte (ou réduite), « Vos messages » se relit, toutes les trois
+ *  secondes, deux minutes au plus ; ce qu'on y tape reste. */
+function suivreLesMessages(boite, cible, charge, depuis) {
+  // Une seule relecture à la fois : l'écran qui se pose de nouveau ne double pas la précédente.
+  clearTimeout(boite._suivi);
+  boite._suivi = setTimeout(async () => {
     if (!boite.isConnected && !SIGNALEMENT_REDUIT) return;
     if (Date.now() - depuis > 2 * 60 * 1000) return;
-    let l;
-    try { l = retenirSignalements(await api("signalements")).signalements; } catch (e) { dire(e.message, "erreur"); return; }
-    const nid = boite.querySelector("#sg-messages");
-    if (nid) nid.innerHTML = vosMessages(l);
-    const res = boite.querySelector("#sg-resultat");
-    if (res && SG_ENVOI) res.innerHTML = departDuMessage(l.find((s) => s.id === SG_ENVOI.id));
-    if (l.some((s) => s.etat === "en-cours")) suivreLesMessages(boite, depuis);
+    let x;
+    try { x = await api(PORTES.signalements, charge); } catch (e) { dire(e.message, "erreur"); return; }
+    // Seul « Vos messages » change : la saisie, le merci et le reste de l'écran restent tels quels.
+    const neuf = document.createElement("div");
+    poserLEcranRendu(neuf, { tableaux: x.tableaux }, () => {});
+    const avant = cible.querySelector("table.tableau"), apres = neuf.querySelector("table.tableau");
+    if (avant && apres) avant.replaceWith(apres);
+    dessinerPastilleReponses(x);
+    if (x.en_cours) suivreLesMessages(boite, cible, charge, depuis);
   }, 3000);
 }
 
-/** La pastille des réponses. `lus` : les signalements déjà lus (l'ouverture d'un coup, js/demarrage.js), sinon on
- *  les demande. */
+/** Le titre du bouton du bandeau, et les réponses non lues. `lus` : les signalements déjà lus (l'ouverture d'un coup,
+ *  js/demarrage.js ; la boîte qui se pose), sinon on les demande. */
 async function dessinerPastilleReponses(lus) {
   let s;
-  try { s = retenirSignalements(lus || await api("signalements")); } catch (e) { dire(e.message, "erreur"); return; }
-  document.getElementById("signaler").innerHTML = "Un problème, une idée ?"
+  try { s = lus || await api(PORTES.signalements); } catch (e) { dire(e.message, "erreur"); return; }
+  const bouton = document.getElementById("signaler");
+  if (s.survol) bouton.title = s.survol;
+  bouton.innerHTML = echapper(s.titre)
     + (s.reponses_dit ? ` <span class="sg-nouvelles">· ${echapper(s.reponses_dit)}</span>` : "");
 }

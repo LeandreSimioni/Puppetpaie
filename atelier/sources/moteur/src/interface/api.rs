@@ -47,7 +47,7 @@ pub fn route(racine: &Path, nom: Route, charge: &Charge) -> Reponse {
     let avant = socle::compteurs::du_dernier_geste().numero();
     let r = route_seule(racine, nom, charge, None);
     let compteurs = socle::compteurs::depuis(avant);
-    compagnie::diagnostic::noter_route(racine, compagnie::diagnostic::OrigineDeLAppel::Fond, nom.nom(), routes::est_une_ecriture(nom), charge, debut.elapsed(), compteurs.as_ref(), issue(&r));
+    compagnie::diagnostic::noter_route(racine, compagnie::diagnostic::OrigineDeLAppel::Fond, nom.nom(), routes::est_une_ecriture(nom), &*charge.a_noter(nom), debut.elapsed(), compteurs.as_ref(), issue(&r));
     r
 }
 
@@ -128,6 +128,8 @@ pub fn repondre(racine: &Path, nom: Route, charge: &Charge, lacher: Option<Lache
     let compteurs = socle::compteurs::depuis(geste_avant);
     DANS_LA_PAGE.with(|d| d.set(avant));
     let duree = debut.elapsed();
+    // CE QUI SE NOTE de la charge (le fil, l'incident d'un refus) : ses cases mot de passe masquees (`Charge::a_noter`).
+    let notee = charge.a_noter(nom);
     // LE FIL : la route de la page, sa charge mise en forme, sa duree, son issue. Une erreur de la page (`incident-navigateur`)
     // s'y dit comme telle.
     if nom == Route::IncidentNavigateur {
@@ -147,7 +149,7 @@ pub fn repondre(racine: &Path, nom: Route, charge: &Charge, lacher: Option<Lache
         };
         compagnie::diagnostic::noter_moteur(&dit);
     } else {
-        compagnie::diagnostic::noter_route(racine, compagnie::diagnostic::OrigineDeLAppel::Page, nom.nom(), routes::est_une_ecriture(nom), charge, duree, compteurs.as_ref(), issue(&rendu));
+        compagnie::diagnostic::noter_route(racine, compagnie::diagnostic::OrigineDeLAppel::Page, nom.nom(), routes::est_une_ecriture(nom), &*notee, duree, compteurs.as_ref(), issue(&rendu));
     }
     if let Some(r) = rendu.refus() {
         if !r.classe.is_some_and(|c| PAS_DES_INCIDENTS.contains(&c)) && nom != Route::IncidentNavigateur {
@@ -164,7 +166,7 @@ pub fn repondre(racine: &Path, nom: Route, charge: &Charge, lacher: Option<Lache
             };
             let detail = RefusDeLaPage {
                 route: nom,
-                charge,
+                charge: &notee,
                 duree_ms: duree.as_millis() as u64,
                 mois,
                 etat_illisible,
@@ -192,9 +194,9 @@ pub fn route_de_l_installation(nom: Route, charge: &Charge) -> Reponse {
             // Ce que le scenario retient d'une compagnie ajoutee : son nom, sa venue, et son dossier.
             use routes::scenario::{Genre, Geste};
             let rendu = e.geste(|| {
-                let a: routes::accueil::ChargeAjouter = charge.lire().map_err(|e| routes::case_nommee(nom, e))?;
+                let a: routes::accueil::ajout::ChargeAjouter = charge.lire().map_err(|e| routes::case_nommee(nom, e))?;
                 let r = routes::dans_la_fenetre(&o, nom, charge);
-                let ajoutee: routes::accueil::Ajoutee = r.lire().map_err(|x| socle::echec::refus(x.phrase))?;
+                let ajoutee: routes::accueil::ajout::CompagnieQuiSOuvre = r.lire().map_err(|x| socle::echec::refus(x.phrase))?;
                 let geste = Geste { nom: Some(a.nom), venue: Some(a.venue), compagnie: Some(e.compagnie(&ajoutee.chemin)?), ..Geste::du_banc(Genre::Ajouter) };
                 Ok((r, geste))
             });

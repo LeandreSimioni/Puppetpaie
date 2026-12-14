@@ -279,7 +279,7 @@ fn ecritures_de(ctx: &Contexte, p: &Periode, avert: &mut Vec<String>, departs: &
         avert.extend(non_portees);
     }
     if !socle::fichiers::existe_lu(&crate::plan_comptable::PLAN_COMPTABLE.dans(&ctx.racine))? {
-        avert.push("Plan comptable : celui livré avec le logiciel, à faire valider par le comptable (config/plan-comptable.json pour le remplacer).".to_string());
+        avert.push("Plan comptable : celui livré avec le logiciel, à faire valider par le comptable (Configuration › Plan comptable).".to_string());
     }
     Ok((out, plan, origine))
 }
@@ -978,9 +978,9 @@ fn ecrivain(format: FormatDExport) -> Option<Ecrivain> {
 /// Le logiciel du comptable et l'analytique que la compagnie a retenus, sous sa racine.
 const COMPTA: socle::fichiers::CheminRelatif = socle::fichiers::CheminRelatif::du_moteur("config/compta.json");
 
-/// `config/compta.json` : le logiciel du comptable (absent : aucun) et l'analytique, retenus une fois pour toutes. Lu
-/// par `ChoixCompta::lu` seule (les ecritures comptables, la page des exports), ecrit par `ChoixCompta::ecrire` seule
-/// (`retenir-logiciel`).
+/// `config/compta.json` : le logiciel du comptable (absent : aucun) et l'analytique, qu'une installation a pu ecrire.
+/// Lu par `ChoixCompta::lu` seule : il propose le logiciel et l'analytique des ecritures comptables ; plus rien ne
+/// l'ecrit, l'export dit son logiciel a chaque fois.
 #[derive(Debug, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ChoixCompta {
@@ -1004,11 +1004,6 @@ impl ChoixCompta {
             return Ok(ChoixCompta::nouveau(None, false));
         }
         socle::forme::lire_fichier(&chemin, "Le logiciel du comptable retenu (config/compta.json) ne se lit pas.").map_err(|m| m.reclasser(Classe::Illisible))
-    }
-
-    /// Le choix ecrit dans `config/compta.json`.
-    pub fn ecrire(&self, racine: &std::path::Path) -> R<()> {
-        socle::ecriture::ecrire_json(&COMPTA.dans(racine), self, 2).map_err(|m| m.reclasser(Classe::Disque))
     }
 
     /// Le logiciel retenu, s'il en est un.

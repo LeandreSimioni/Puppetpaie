@@ -22,48 +22,63 @@ use std::path::PathBuf;
 
 // ------------------------------------------------------------------ les sorts
 
-/// LE SORT D'UN FICHIER OU D'UNE PAGE DU DOSSIER (`import::bulletins`, la table de ses sorts).
-///
-/// | sort | ce qu'il veut dire |
-/// |---|---|
-/// | `repris` | ce que le fichier porte entre dans l'apercu |
-/// | `deja_repris` | tout ce qu'il porte est deja dans l'historique (ou dans un autre fichier du dossier) |
-/// | `libelle_inconnu` | repris, mais une ligne au moins a un libelle que la table ne connait pas : gardee telle quelle |
-/// | `deja_saisi` | deja paye ici : un engagement valide a paye ce salarie sur une periode que la page chevauche (une page de bulletin qui ne complete aucune paie declaree), ou toutes les paies d'une DSN (celle que ce logiciel a faite) ; ce que la DSN dit d'autre se prend |
-/// | `autre_entreprise` | une piece (DSN, AEM, bulletin, certificat) dont le Siren n'est pas celui de la compagnie : lue, et laissee expres (rien n'en est repris) |
-/// | `entreprise_a_dire` | une piece d'une des entreprises du dossier, quand il en porte plusieurs et que la compagnie n'a pas dit laquelle elle est (rien n'en est lu) : une question a la compagnie, que le geste « Importer » lui pose, pas un defaut de lecture |
-/// | `incoherent` | une DSN sans Siren lisible (rien n'en est lu) ; la page contredit le reste (NIR qui contredit sa cle, plusieurs paies possibles, deux bulletins qui different) : non repris -- une page qui ne retombe pas sur ses propres totaux est reprise (le bulletin fait foi) |
-/// | `incomplet` | ce qui identifie le bulletin ne se lit pas : non repris |
-/// | `sans_texte` | aucun mot (lettres en traces, scan) : non repris |
-/// | `sans_entetes` | le rang d'en-tetes de son tableau (« Libellé », « Base », les parts) ne se trouve pas : non repris |
-/// | `ambigu` | la page se lit de deux facons (deux en-tetes, une colonne sans sa part, deux adresses de salarie) : non repris |
-/// | `annexe` | l'annexe d'un bulletin, qui en detaille les cotisations : rien a reprendre |
-/// | `contrat` | un contrat que PuppetPaie a fait (`tri::Sorte::Contrat`) : l'import ne lit pas les contrats |
-/// | `non_reconnu` | ni DSN, ni AEM, ni PDF lisible, ni archive |
-/// | `doublon` | la copie exacte d'un autre fichier du dossier |
-/// | `archive` | un zip, ouvert : son contenu a son propre sort |
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize)]
-#[serde(rename_all = "snake_case")]
-pub enum Sort {
-    Repris,
-    DejaRepris,
-    LibelleInconnu,
-    DejaSaisi,
-    AutreEntreprise,
-    EntrepriseADire,
-    Incoherent,
-    Incomplet,
-    SansTexte,
-    SansEntetes,
-    Ambigu,
-    Annexe,
-    Contrat,
-    NonReconnu,
-    Doublon,
-    Archive,
+macro_rules! sorts {
+    ($(#[$a:meta])* pub enum Sort { $($v:ident),* $(,)? }) => {
+        $(#[$a])*
+        pub enum Sort { $($v),* }
+
+        impl Sort {
+            /// Tous les sorts, dans leur ordre (celui de `ParSort`) : la declaration de l'enumeration les donne.
+            pub const TOUS: [Sort; [$(Sort::$v),*].len()] = [$(Sort::$v),*];
+        }
+    };
+}
+
+sorts! {
+    /// LE SORT D'UN FICHIER OU D'UNE PAGE DU DOSSIER (`import::bulletins`, la table de ses sorts).
+    ///
+    /// | sort | ce qu'il veut dire |
+    /// |---|---|
+    /// | `repris` | ce que le fichier porte entre dans l'apercu |
+    /// | `deja_repris` | tout ce qu'il porte est deja dans l'historique (ou dans un autre fichier du dossier) |
+    /// | `libelle_inconnu` | repris, mais une ligne au moins a un libelle que la table ne connait pas : gardee telle quelle |
+    /// | `deja_saisi` | deja paye ici : un engagement valide a paye ce salarie sur une periode que la page chevauche (une page de bulletin qui ne complete aucune paie declaree), ou toutes les paies d'une DSN (celle que ce logiciel a faite) ; ce que la DSN dit d'autre se prend |
+    /// | `autre_entreprise` | une piece (DSN, AEM, bulletin, certificat) dont le Siren n'est pas celui de la compagnie : lue, et laissee expres (rien n'en est repris) |
+    /// | `entreprise_a_dire` | une piece d'une des entreprises du dossier, quand il en porte plusieurs et que la compagnie n'a pas dit laquelle elle est (rien n'en est lu) : une question a la compagnie, que le geste « Importer » lui pose, pas un defaut de lecture |
+    /// | `incoherent` | une DSN sans Siren lisible (rien n'en est lu) ; la page contredit le reste (NIR qui contredit sa cle, plusieurs paies possibles, deux bulletins qui different) : non repris -- une page qui ne retombe pas sur ses propres totaux est reprise (le bulletin fait foi) |
+    /// | `incomplet` | ce qui identifie le bulletin ne se lit pas : non repris |
+    /// | `sans_texte` | aucun mot (lettres en traces, scan) : non repris |
+    /// | `sans_entetes` | le rang d'en-tetes de son tableau (« Libellé », « Base », les parts) ne se trouve pas : non repris |
+    /// | `ambigu` | la page se lit de deux facons (deux en-tetes, une colonne sans sa part, deux adresses de salarie) : non repris |
+    /// | `annexe` | l'annexe d'un bulletin, qui en detaille les cotisations : rien a reprendre |
+    /// | `contrat` | un contrat que PuppetPaie a fait (`tri::Sorte::Contrat`) : l'import ne lit pas les contrats |
+    /// | `non_reconnu` | ni DSN, ni AEM, ni PDF lisible, ni archive |
+    /// | `doublon` | la copie exacte d'un autre fichier du dossier |
+    /// | `archive` | un zip, ouvert : son contenu a son propre sort |
+    #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize)]
+    #[serde(rename_all = "snake_case")]
+    pub enum Sort {
+        Repris,
+        DejaRepris,
+        LibelleInconnu,
+        DejaSaisi,
+        AutreEntreprise,
+        EntrepriseADire,
+        Incoherent,
+        Incomplet,
+        SansTexte,
+        SansEntetes,
+        Ambigu,
+        Annexe,
+        Contrat,
+        NonReconnu,
+        Doublon,
+        Archive,
+    }
 }
 
 impl Sort {
+
     /// Les sorts d'une page, du plus grave au moins grave : un PDF de plusieurs pages prend le plus grave. Une page d'une
     /// autre entreprise passe apres ce qui n'est pas repris : un PDF qui en a une illisible reste `non_repris`. Une page
     /// dont la compagnie doit dire l'entreprise passe apres ce qui n'est pas repris, avant ce qui l'est : le fichier
@@ -162,29 +177,6 @@ impl ParSort<usize> {
     /// Aucun fichier compte, de chaque sort.
     pub fn a_zero() -> Self {
         ParSort { repris: 0, deja_repris: 0, libelle_inconnu: 0, deja_saisi: 0, autre_entreprise: 0, entreprise_a_dire: 0, incoherent: 0, incomplet: 0, sans_texte: 0, sans_entetes: 0, ambigu: 0, annexe: 0, contrat: 0, non_reconnu: 0, doublon: 0, archive: 0 }
-    }
-}
-
-/// LA PASTILLE DE CHAQUE SORT, telle que la page la dessine (`Sort::en_mots`).
-pub fn pastilles_des_sorts() -> ParSort<Pastille> {
-    let p = |s: Sort| Pastille::de(s.en_mots().0, s.en_mots().1);
-    ParSort {
-        repris: p(Sort::Repris),
-        deja_repris: p(Sort::DejaRepris),
-        libelle_inconnu: p(Sort::LibelleInconnu),
-        deja_saisi: p(Sort::DejaSaisi),
-        autre_entreprise: p(Sort::AutreEntreprise),
-        entreprise_a_dire: p(Sort::EntrepriseADire),
-        incoherent: p(Sort::Incoherent),
-        incomplet: p(Sort::Incomplet),
-        sans_texte: p(Sort::SansTexte),
-        sans_entetes: p(Sort::SansEntetes),
-        ambigu: p(Sort::Ambigu),
-        annexe: p(Sort::Annexe),
-        contrat: p(Sort::Contrat),
-        non_reconnu: p(Sort::NonReconnu),
-        doublon: p(Sort::Doublon),
-        archive: p(Sort::Archive),
     }
 }
 
@@ -738,7 +730,7 @@ pub struct TriVu {
     pub non_repris: Option<NonRepris>,
     /// Les entrees mises de cote au tri, sans etre lues (`tri::MiseDeCote::dit`).
     pub mises_de_cote: Vec<String>,
-    /// « 12 fichiers dans … ».
+    /// « 12 fichiers dans le dossier d'import ».
     pub dit: String,
 }
 
@@ -849,6 +841,9 @@ pub struct Importation {
     pub fichiers: Vec<PathBuf>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub copie: Option<Copie>,
+    /// Le dossier lu, fichier par fichier, que l'ecran de l'import montre en son tableau (`routes::import`,
+    /// `tableaux_du_tri`) : on ne le rend pas une seconde fois.
+    #[serde(skip)]
     pub tri: TriVu,
     pub bulletins: BlocBulletins,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -870,7 +865,6 @@ pub struct Importation {
     /// Ce que le bouton reprendrait, que le compte rendu de l'import dit dans ce qui le clot (`routes::import`).
     #[serde(skip)]
     pub reprendre: String,
-    pub pastilles: ParSort<Pastille>,
     /// L'encart de ce qui est repris, ou qu'il n'y a rien a reprendre : fait.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub encart: Option<Pastille>,
@@ -1067,7 +1061,7 @@ impl Importation {
             );
         }
         // Le dossier, fichier par fichier.
-        self.tri.dit = format!("{} fichier{} dans {}", self.tri.total, s(self.tri.total), self.tri.dossier.display());
+        self.tri.dit = format!("{} fichier{} dans le dossier d'import", self.tri.total, s(self.tri.total));
         self.tri.fichiers.iter_mut().for_each(FichierVu::dire);
         self.titre_dit = if ecrit { "Repris" } else { "Serait repris" };
         // Ce que le bouton reprendrait.
