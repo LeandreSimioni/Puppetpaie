@@ -363,6 +363,35 @@ struct Message {
     apercu: Apercu,
 }
 
+/// LE BOUTON DU BANDEAU « Un problème, une idée ? », tel que l'ouverture le rend (`demarrage`) : son titre, ce qu'il
+/// fait (au survol), et les reponses non lues qu'il dit. On ne charge que ce qu'on ouvre : la boite elle-meme se lit quand il se clique
+/// (`signalements`).
+#[derive(Debug, Serialize)]
+pub(crate) struct BoutonDuFilet {
+    phrase: Phrase,
+    titre: &'static str,
+    /// Ce qu'il fait, au survol.
+    survol: &'static str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    reponses_dit: Option<String>,
+}
+
+/// Les reponses non lues : celles que la boite n'a pas encore montrees.
+fn non_lues(liste: &[problemes::SignalementVu]) -> usize {
+    liste.iter().filter(|s| s.garde.reponse.is_some() && s.garde.lu != Some(true)).count()
+}
+
+/// Ce que dit le bouton du bandeau des reponses non lues : leur compte, aucune phrase sans elles.
+fn reponses_dit(non_lues: usize) -> Option<String> {
+    (non_lues > 0).then(|| socle::ecran::compte(non_lues, "réponse", "réponses"))
+}
+
+/// Le bouton du bandeau (`BoutonDuFilet`), depuis la boite du poste.
+pub(crate) fn bouton_du_filet(boite: &problemes::BoiteDuPoste) -> R<BoutonDuFilet> {
+    let n = non_lues(&problemes::signalements(boite)?);
+    Ok(BoutonDuFilet { phrase: socle::phrase!("Réponses non lues : {}.", n), titre: Place::Signaler.nom(), survol: "Écrire au développeur : un problème, ce qui vous manque.", reponses_dit: reponses_dit(n) })
+}
+
 /// CE QUE REND `signalements` : la boite « Un problème, une idée ? » telle qu'on la voit et la saisit (son titre, la case
 /// du message et celle des captures, le geste qui l'envoie, et « Vos messages », un rang chacun), les reponses non lues
 /// (que le bouton du bandeau dit), et si un message part encore. `reduire` et `reprendre` : la boite rangee le temps de
@@ -524,7 +553,7 @@ macro_rules! dites {
         })*
     };
 }
-dites!(Compte, Incidents, IncidentsQuiPartent, Message, Signalements, Diagnostic);
+dites!(Compte, Incidents, IncidentsQuiPartent, Message, Signalements, BoutonDuFilet, Diagnostic);
 
 impl<B: Serialize> Dite for Envoi<B> {
     fn phrase(&self) -> &Phrase {
@@ -819,7 +848,7 @@ pub(crate) fn signalements_route(boite: &problemes::BoiteDuPoste, sans_compagnie
     // lui-même (pas de veille) : il ne promet ni réponse ni renvoi.
     let soude = compagnie::bridage::paquet_soude();
     // Les reponses que la boite n'a pas encore montrees.
-    let non_lues = liste.iter().filter(|s| s.garde.reponse.is_some() && s.garde.lu != Some(true)).count();
+    let non_lues = non_lues(&liste);
     let en_cours = liste.iter().any(|s| matches!(s.etat, EtatDuMessage::EnCours));
     // D'ou chacun est parti : le nom de sa compagnie, lu maintenant (`installation::nom_de` de son dossier ; un dossier
     // qui n'est plus la se dit par son nom de dossier, comme sa tuile), une fois par dossier ; « accueil » sans compagnie.
@@ -899,7 +928,7 @@ pub(crate) fn signalements_route(boite: &problemes::BoiteDuPoste, sans_compagnie
             .informant(format!("{} au plus : collez-les (Ctrl+V), choisissez des images ou capturez l'écran.", problemes::CAPTURES_MAX))
             .limitee(captures),
     ];
-    let reponses_dit = (non_lues > 0).then(|| socle::ecran::compte(non_lues, "réponse", "réponses"));
+    let reponses_dit = reponses_dit(non_lues);
     Ok(Signalements {
         phrase: socle::phrase!("Messages au développeur : {} ; réponses non lues : {}.", n, non_lues),
         titre: Place::Signaler.nom(),

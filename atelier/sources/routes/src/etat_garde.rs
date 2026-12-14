@@ -59,7 +59,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Lire d'un coup ce que l'écran d'une compagnie montre en s'ouvrant.",
         charge: &SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "le mois à ouvrir et son écran, aujourdhui, les lectures de l'ouverture (etat, echeancier, rappels…), la mise à jour, les signalements",
+        rend: "le mois à ouvrir et son écran, aujourdhui, les lectures de l'ouverture (etat, echeancier, rappels…), la mise à jour, signalements (le bouton « Un problème, une idée ? » : titre, survol, reponses_dit ; sa boîte se lit quand il se clique)",
         refus: &[ILLISIBLE],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
@@ -71,7 +71,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Lire l'état de chaque engagement du mois : ses carrés DPAE, Contrat, Documents.",
         charge: &ChargeEtatParEngagement::CHARGE,
         exemple: r#"{"mois":"2026-11"}"#,
-        rend: "engagements (une ligne chacun ; un engagement validé qu'on ne modifie pas, sa ligne fermée : nom, pour_quoi (son spectacle, sinon la nature de son contrat), valide, ses carrés (chacun son nom, son état, sa couleur, sa phrase, ce qui lui reste), repris_dit, numero_dit, validee_dit, voir : ce que fait un clic, l'ouvrir, et copier : le geste qui le copie pour un autre salarié ; avec engagement, la seule carte qu'on ouvre, ou un engagement en saisie ou modifié, sa ligne entière : en plus, ses carrés avec leur geste et leur lien (le geste qui ouvre sa boîte : pieces-parties), versions (sa phrase, et ouvrir : la lecture qui les montre, versions-du-contrat), valide_dit, gestes : ceux de sa carte ouverte, en brouillon retirer et valider, validé retirer, imprevu (la porte des imprévus, qu'une carte en brouillon n'a pas : son libelle, et la charge que reçoit la boîte de chacun des choix de porte de la route imprevus, salarie et carte_debut), réduire tant qu'aucune case n'a changé, puis annuler et modifier, à qui l'on ajoute les changements), non_actifs ; un envoi en fond de ce mois en cours se dit « en cours d'envoi » à la place des gestes de son étape",
+        rend: "engagements (une ligne chacun ; un engagement validé qu'on ne modifie pas, sa ligne fermée, ce qu'elle montre : nom, pour_quoi (son spectacle, sinon la nature de son contrat), valide, ses carrés (chacun son nom, son état, sa couleur, sa phrase au survol, ce qui lui reste), repris_dit, numero_dit, validee_dit, voir (ce que fait un clic, l'ouvrir), copier (le geste du « … », qui le copie pour un autre salarié) ; avec engagement, la seule carte qu'on ouvre, ou un engagement en saisie ou modifié, sa ligne entière : en plus, ses carrés avec leur geste et leur lien (le geste qui ouvre sa boîte : pieces-parties), versions (sa phrase, et ouvrir : la lecture qui les montre, versions-du-contrat), valide_dit, gestes : ceux de sa carte ouverte, en brouillon retirer et valider, validé retirer, imprevu (la porte des imprévus, qu'une carte en brouillon n'a pas : son libelle, et la charge que reçoit la boîte de chacun des choix de porte de la route imprevus, salarie et carte_debut), réduire tant qu'aucune case n'a changé, puis annuler et modifier, à qui l'on ajoute les changements), non_actifs ; un envoi en fond de ce mois en cours se dit « en cours d'envoi » à la place des gestes de son étape",
         refus: &[ILLISIBLE, OPERATION],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
@@ -310,8 +310,8 @@ impl Dite for Demarrage<'_> {
     }
 }
 
-/// CE QUI SE LIT A COTE DE L'OUVERTURE : la recherche de la mise a jour, dans la memoire du programme, et les
-/// signalements, dans la boite du poste.
+/// CE QUI SE LIT A COTE DE L'OUVERTURE : la recherche de la mise a jour, dans la memoire du programme, et le bouton des
+/// signalements (`filet::BoutonDuFilet`), depuis la boite du poste.
 struct ACote {
     maj: compagnie::maj::EtatDeLaRecherche,
     signalements: Reponse,
@@ -319,7 +319,7 @@ struct ACote {
 
 impl ACote {
     fn de(racine: &Path) -> ACote {
-        let signalements = Reponse::de(Route::Signalements, crate::filet::signalements_route(&compagnie::problemes::boite_de(racine), false, None, None).and_then(en_json));
+        let signalements = Reponse::de(Route::Signalements, crate::filet::bouton_du_filet(&compagnie::problemes::boite_de(racine)).and_then(en_json));
         ACote { maj: compagnie::maj::RECHERCHE.etat(), signalements }
     }
 }

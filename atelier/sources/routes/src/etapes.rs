@@ -1675,7 +1675,8 @@ struct LigneDePage<'a> {
 }
 
 /// LA LIGNE D'UN ENGAGEMENT VALIDE, FERMEE : ce qu'elle montre (qui, pour quoi, ses carres, la validation et le contrat au
-/// survol), ce qu'un clic fait (`voir` : l'ouvrir, sa ligne entiere se lit alors), et le geste de son « … » (`copier`).
+/// survol), ce qu'un clic fait (`voir` : l'ouvrir) et le geste de son « … » (`copier`). On ne charge que ce qu'on
+/// ouvre : ses gestes de carte ouverte viennent avec sa ligne entiere, qu'on lit quand on l'ouvre.
 #[derive(Debug, Serialize)]
 struct LigneFermee<'a> {
     engagement: &'a engagement::stock::Identite,

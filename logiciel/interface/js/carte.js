@@ -15,9 +15,9 @@
  * (`modifier-engagement`). La carte ne calcule, ne compte ni ne décide rien : la route le fait. */
 "use strict";
 
-/** La nature de clé `cle`, telle que la route etat la décrit (`natures`). */
+/** La nature de clé `cle`, telle que la trousse des cartes la décrit (`natures`). */
 function natureDe(cle) {
-  return ETAT.natures.find((n) => n.cle === cle);
+  return TROUSSE.natures.find((n) => n.cle === cle);
 }
 
 /** Les cases d'une carte de nature `cle`, telles que la route saisie les rend pour le mois (`cartes_des_natures`). */
@@ -66,19 +66,17 @@ function rendueDe(div) {
 function choixDeLaCarte(div) {
   const n = natureDe(div._carte.nature);
   const r = rendueDe(div);
-  return { ...ETAT.choix, ...(n ? n.choix : {}), ...NOUVELLE_CARTE.choix, ...(r ? r.choix : {}) };
+  return { ...TROUSSE.choix, ...(n ? n.choix : {}), ...NOUVELLE_CARTE.choix, ...(r ? r.choix : {}) };
 }
 
-/** UNE CASE QUI SE CHOISIT DANS CE QUE REND L'ÉCRAN DU MOIS (`nouvelle_carte.choix` de la route saisie) relit cette
- *  route quand on l'ouvre, et montre la liste qu'elle rend : une fiche créée depuis s'y trouve. */
+/** UNE CASE QUI SE CHOISIT DANS CE QUE REND LA TROUSSE DES CARTES (`nouvelle_carte.choix`) relit cette route quand on
+ *  l'ouvre, et montre la liste qu'elle rend : une fiche créée depuis s'y trouve. */
 async function relireLesChoix(div, x, cle) {
   const mois = MOIS_AFFICHE;
   let r;
-  try { r = await lirePiece(mois, "cartes"); } catch (e) { dire(e, "erreur"); return; }
+  try { r = await api(ROUTES_DES_CARTES.trousse, { mois }); } catch (e) { dire(e, "erreur"); return; }
   if (mois !== MOIS_AFFICHE || !x.isConnected) return;
-  NOUVELLE_CARTE = r.nouvelle_carte;
-  connaitreLesNatures(r.cartes_des_natures);
-  connaitreLesRubriques(r.rubriques);
+  poserLaTrousse(r);
   const rendue = rendueDe(div);
   x.innerHTML = optionsDuChoix(div._carte[cle], NOUVELLE_CARTE.choix[cle], rendue ? rendue.prerempli[cle] : null);
 }
@@ -209,8 +207,8 @@ function caseDeLaCarte(div, d, choix) {
         parJour: joursOuverts(div), ajout: gestes && gestes.ajouter, retirer: gestes ? gestes.retirer : [] })}</div>`;
   }
   const r = rendueDe(div);
-  return caseDeRoute({ cle: d.cle, libelle: d.libelle, forme: d.forme, aide: ETAT.aides[d.cle], valeur: v, choix: choix[d.cle],
-    prerempli: r ? r.prerempli[d.cle] : null, parties: ETAT.parties[d.cle] });
+  return caseDeRoute({ cle: d.cle, libelle: d.libelle, forme: d.forme, aide: TROUSSE.aides[d.cle], valeur: v, choix: choix[d.cle],
+    prerempli: r ? r.prerempli[d.cle] : null, parties: TROUSSE.parties[d.cle] });
 }
 
 /* ------------------------------------------------ ce que la convention fixe au métier */
@@ -348,6 +346,7 @@ function dessinerLaCarte(div) {
   div.classList.toggle("validee", !!(div._ligne && div._ligne.valide));
   div.classList.toggle("en-modification", !!(div._ligne && div._ligne.valide && !carteFermee(div)));
   if (carteFermee(div)) { dessinerLaLigne(div); return; }
+  if (!trousseDuMois()) { lireLaTrousse().then((lue) => lue && div.isConnected && dessinerCarte(div), (e) => dire(e, "erreur")); return; }
   if (!carteDeLaNature(div._carte.nature)) { lireLaNatureDeLaCarte(div); return; }
   const sansForme = (div._carte.lignes || []).map((l) => l.rubrique).filter((c) => c && (!RUBRIQUES_DEMANDEES.has(c) || RUBRIQUES_EN_LECTURE.has(c)));
   if (sansForme.length) { lireLesRubriquesDeLaCarte(div, sansForme); return; }
@@ -913,10 +912,10 @@ function peindreLesEtats(div) {
   if (!cible) return;
   const ligne = div._ligne;
   // LES GESTES DE LA CARTE, tels que sa ligne les rend (`gestes`) ; une carte neuve jamais écrite, ceux que la route
-  // saisie rend pour elle (`nouvelle_carte.gestes`). Une carte écrite sans ligne : `etat-par-engagement` a refusé, et
+  // trousse des cartes rend pour elle (`nouvelle_carte.gestes`), une fois lue. Une carte écrite sans ligne : `etat-par-engagement` a refusé, et
   // sa phrase se dit à la place des gestes ; pas encore lu, rien. La porte des imprévus (`imprevu` : son mot, et la
   // charge de la boîte qu'elle ouvre) : celle d'un engagement validé.
-  const g = ligne ? ligne.gestes : !div.dataset.engagement ? NOUVELLE_CARTE.gestes : null;
+  const g = ligne ? ligne.gestes : !div.dataset.engagement && trousseDuMois() ? NOUVELLE_CARTE.gestes : null;
   const imprevu = g && g.imprevu ? `<button type="button" class="lien e-imprevu-btn">${echapper(g.imprevu.libelle)}</button>` : "";
   // « Avancé » (`titreDeLAvance`) s'ouvre par un geste de cette rangée, à côté des autres ; ses cases viennent au-dessus
   // d'elle.
@@ -1163,9 +1162,13 @@ function poserLesCartes(r, quitte, pose) {
   neuves.forEach((div) => cible.appendChild(div));
 }
 
-/* UNE CARTE NEUVE s'ouvre telle que la route la rend (`nouvelle_carte.brouillon` de la route saisie : sa nature,
- * sans ligne avant son salarié) ; elle s'écrit à sa première case remplie, avec ce qu'elle montrait (`enregistrer`), comme une carte copiée. */
-document.getElementById("ajouter-engagement").onclick = () => {
+/* UNE CARTE NEUVE s'ouvre telle que la route la rend (`nouvelle_carte.brouillon` de la trousse des cartes, lue au clic :
+ * sa nature, sans ligne avant son salarié) ; elle s'écrit à sa première case remplie, avec ce qu'elle montrait
+ * (`enregistrer`), comme une carte copiée. */
+document.getElementById("ajouter-engagement").onclick = async () => {
+  let lue;
+  try { lue = await lireLaTrousse(); } catch (e) { dire(e, "erreur"); return; }
+  if (!lue) return;
   const div = carteDEngagement(NOUVELLE_CARTE.brouillon, null);
   div._proposee = NOUVELLE_CARTE.enregistrer;
   document.getElementById("engagements").appendChild(div);

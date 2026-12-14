@@ -166,10 +166,10 @@ pub fn mots_de_la_page() -> std::collections::BTreeMap<&'static str, &'static st
 pub const ROUTES: &[Fiche] = &[
     Fiche {
         route: Route::Etat,
-        geste: "Dire ce que la page montre en s'ouvrant : le bandeau, les listes d'une carte.",
+        geste: "Dire ce que la page montre en s'ouvrant : le bandeau, l'auteur.",
         charge: &super::SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "aides (l'aide de chaque case d'une carte, et les phrases que des routes rendent, chacune sous sa clé), bandeau (erreurs : les erreurs de configuration, toutes fiches comptées ; pour_payer : ce qui manque encore pour payer, ou null ; compteurs_dit : les compteurs de la dernière année), choix (les listes fixes d'une carte : transaction, preavis ; celles des fiches viennent avec la route saisie), les référentiels (dont cles_sans_rubrique : chaque clé d'une ligne qui n'a pas encore de rubrique, sa colonne, sa place (base ; rendue : dans le Détail de sa ligne, jour par jour, ou en tête du Détail quand elle vaut pour toute la ligne (les heures d'une semaine, d'un mois, « Heures par semaine ») ; pied_du_detail : au pied du Détail, repliée ; pied_du_detail_visible : au pied du Détail, visible ; sur_la_ligne : sur la ligne, dans les colonnes qu'elle laisse vides, son nom devant), obligatoire (son étoile à côté de sa case tant qu'elle est vide), survol et aide (sous son « i ») ; colonnes_de_ligne : les colonnes fixes des lignes d'une carte, Rubrique, Jours, Quantité, Taux, Montant (le montant que paie la ligne, toujours calculé ; une ligne au montant le saisit sous Taux), chacune son titre et son survol ; aucune ne porte d'étoile : l'étoile est dans la case qui manque), auteur (phrase, nom, adresse)",
+        rend: "bandeau (erreurs : les erreurs de configuration, toutes fiches comptées ; pour_payer : ce qui manque encore pour payer, ou null ; compteurs_dit : les compteurs de la dernière année), auteur (phrase, nom, adresse) ; ce qui dessine une carte ouverte se lit quand elle s'ouvre (trousse-des-cartes)",
         refus: &[OPERATION],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Lit,
@@ -1863,8 +1863,8 @@ pub(crate) fn niveaux_sante(ctx: &Contexte) -> R<Result<Vec<NiveauDeSante>, Stri
 // -------------------------------------------------------------------- l'etat
 
 /// CE QUE LA PAGE LIT EN S'OUVRANT (`etat`) : la configuration verifiee et sa phrase, l'auteur, ce qu'une compagnie
-/// fictive en dit, l'historique des mois, les listes fixes ou l'on choisit et les referentiels livres avec le logiciel.
-/// Ce qui se choisit dans les fiches vient avec l'ecran du mois (`choix_des_fiches`).
+/// fictive en dit. Ce qui dessine une carte ouverte se lit quand une carte s'ouvre (`CasesDesCartes`, route
+/// `trousse-des-cartes`) : on ne charge que ce qu'on ouvre.
 #[derive(Debug, Clone, serde::Serialize)]
 pub(crate) struct EtatDeLaPage {
     phrase: Phrase,
@@ -1876,6 +1876,12 @@ pub(crate) struct EtatDeLaPage {
     envoi_sans_mot_de_passe: bool,
     demo: Option<crate::accueil::suppression::MentionDemo>,
     commencer_par_l_import: bool,
+}
+
+/// CE QUI DESSINE UNE CARTE OUVERTE, le meme chaque mois (route `trousse-des-cartes`) : les listes fixes de ses cases, les
+/// cles et les colonnes de ses lignes, les natures de contrat, les parties de ses cases et l'aide de chacune.
+#[derive(Debug, Clone, serde::Serialize)]
+pub(crate) struct CasesDesCartes {
     choix: ChoixDesCases,
     /// Les cles d'une ligne qui n'a pas encore de rubrique : la rubrique seule. Celles d'une ligne qui en a une viennent
     /// avec elle (`liste`, route `formes-des-rubriques`).
@@ -1888,32 +1894,45 @@ pub(crate) struct EtatDeLaPage {
     aides: Aides,
 }
 
+impl CasesDesCartes {
+    /// Ce qui dessine une carte ouverte, depuis le catalogue des rubriques et les referentiels livres.
+    pub(crate) fn de(ctx: &Contexte) -> R<CasesDesCartes> {
+        // Les listes fixes ou l'on choisit ; celles des fiches viennent avec l'ecran du mois (`choix_des_fiches`).
+        let choix = ChoixDesCases {
+            transaction: droit::preavis::base()?.transaction.codes.iter().map(|c| Choix { defaut: c.defaut, ..Choix::de(c.code, &c.libelle) }).collect(),
+            // Le type d'un preavis, parmi ceux qui se saisissent : un type qui a des dates ouvre les parties du preavis qui
+            // ne sont pas de toujours (`catalogue::PARTIES_DU_PREAVIS`).
+            preavis: droit::preavis::base()?
+                .types_preavis
+                .codes
+                .iter()
+                .filter(|t| t.saisissable)
+                .map(|t| Choix {
+                    ouvre: t.dates.then(|| crate::catalogue::PARTIES_DU_PREAVIS.iter().filter(|p| !p.toujours).map(|p| p.cle).collect()),
+                    ..Choix::de(t.code, &t.libelle)
+                })
+                .collect(),
+        };
+    
+        // La cle de la rubrique, telle qu'une ligne la saisit : la meme pour toutes, lue sur la premiere qui se saisit.
+        let cat = ctx.lu.catalogues()?.au(&ctx.lue_au)?;
+        let premiere = cat.iter().find(|r| !r.saisie.is_empty()).ok_or_else(|| erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : aucune rubrique ne se saisit.".to_string()))?;
+        let cles_sans_rubrique = rubrique_de_la_page(premiere, ctx.entreprise.idcc.dite())?.cles.into_iter().filter(|c| c.cle == engagement::ligne::Cle::Rubrique.nom()).collect();
+        Ok(CasesDesCartes {
+            choix,
+            cles_sans_rubrique,
+            colonnes_de_ligne: colonnes_de_ligne(),
+            // LES NATURES DE CONTRAT : celles que la compagnie engage (une carte dit toujours la sienne).
+            natures: natures()?,
+            parties: parties_des_cases(),
+            aides: Aides(AIDES),
+        })
+    }
+}
+
 /// La route `etat` : ce que la page montre en s'ouvrant.
 pub(crate) fn etat(ctx: &Contexte) -> R<EtatDeLaPage> {
     let configuration = configuration(ctx)?;
-
-    // Les listes fixes ou l'on choisit ; celles des fiches viennent avec l'ecran du mois (`choix_des_fiches`).
-    let choix = ChoixDesCases {
-        transaction: droit::preavis::base()?.transaction.codes.iter().map(|c| Choix { defaut: c.defaut, ..Choix::de(c.code, &c.libelle) }).collect(),
-        // Le type d'un preavis, parmi ceux qui se saisissent : un type qui a des dates ouvre les parties du preavis qui
-        // ne sont pas de toujours (`catalogue::PARTIES_DU_PREAVIS`).
-        preavis: droit::preavis::base()?
-            .types_preavis
-            .codes
-            .iter()
-            .filter(|t| t.saisissable)
-            .map(|t| Choix {
-                ouvre: t.dates.then(|| crate::catalogue::PARTIES_DU_PREAVIS.iter().filter(|p| !p.toujours).map(|p| p.cle).collect()),
-                ..Choix::de(t.code, &t.libelle)
-            })
-            .collect(),
-    };
-
-    // La cle de la rubrique, telle qu'une ligne la saisit : la meme pour toutes, lue sur la premiere qui se saisit.
-    let cat = ctx.lu.catalogues()?.au(&ctx.lue_au)?;
-    let premiere = cat.iter().find(|r| !r.saisie.is_empty()).ok_or_else(|| erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : aucune rubrique ne se saisit.".to_string()))?;
-    let cles_sans_rubrique = rubrique_de_la_page(premiere, ctx.entreprise.idcc.dite())?.cles.into_iter().filter(|c| c.cle == engagement::ligne::Cle::Rubrique.nom()).collect();
-
     let branchement = compagnie::bridage::branchement(&ctx.racine)?;
     let joue = branchement.joue();
 
@@ -1935,13 +1954,6 @@ pub(crate) fn etat(ctx: &Contexte) -> R<EtatDeLaPage> {
         // UNE COMPAGNIE VENUE D'UN LOGICIEL PRECEDENT, DONT RIEN N'EST ENCORE REPRIS : la page s'ouvre sur l'import et
         // son guide (`import::guide::commencer_par_l_import`) ; ce qui manque pour demarrer se dit apres lui.
         commencer_par_l_import: import::guide::commencer_par_l_import(&ctx.lu)?,
-        choix,
-        cles_sans_rubrique,
-        colonnes_de_ligne: colonnes_de_ligne(),
-        // LES NATURES DE CONTRAT : celles que la compagnie engage (une carte dit toujours la sienne).
-        natures: natures()?,
-        parties: parties_des_cases(),
-        aides: Aides(AIDES),
     })
 }
 

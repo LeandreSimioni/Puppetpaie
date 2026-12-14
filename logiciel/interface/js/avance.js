@@ -908,17 +908,17 @@ function ligneDonnee(l, rubrique) {
 /** Les clés d'une ligne : celles que sa rubrique dit (`cles`) ; une ligne sans rubrique ne dit que les clés dont les
  *  valeurs sont offertes à toutes les lignes (`communs` : la rubrique, parmi celles que la carte propose). */
 function clesDeLaLigne(r, communs) {
-  return r ? r.cles : ETAT.cles_sans_rubrique.filter((c) => communs[c.cle]);
+  return r ? r.cles : TROUSSE.cles_sans_rubrique.filter((c) => communs[c.cle]);
 }
 
-/** LES COLONNES DES LIGNES : les colonnes fixes que la route rend (`ETAT.colonnes_de_ligne` : « Rubrique, Jours,
+/** LES COLONNES DES LIGNES : les colonnes fixes que la route rend (`colonnes_de_ligne` de la trousse des cartes : « Rubrique, Jours,
  *  Quantité, Taux, Montant »), toutes, sur toutes les lignes, même vides ; sous chacune, les clés de base que les
  *  rubriques des lignes y rangent (`colonne`). Les jours du mois et ceux des mois suivants s'y cochent dans un seul
  *  calendrier. Une clé sans colonne (`colonne` vide), une liste à cocher et une clé que la route place ailleurs
  *  (`place`) se posent sous leur ligne ou dans son détail. Le montant que la route rend d'une ligne se montre sous la
  *  colonne du montant (sa clé, `montant`) ; il se clique quand la route le dit (`se_vise`). */
 function colonnesDesLignes(lignes, communs) {
-  const colonnes = ETAT.colonnes_de_ligne.map((x) => ({ ...x, cles: [] }));
+  const colonnes = TROUSSE.colonnes_de_ligne.map((x) => ({ ...x, cles: [] }));
   (lignes.length ? lignes : [{}]).forEach((l) => clesDeLaLigne(rubriqueDe(l.rubrique), communs).forEach((c) => {
     if (c.colonne == null || c.forme === "liste" || c.place !== "base") return;
     const col = colonnes.find((x) => x.colonne === c.colonne);

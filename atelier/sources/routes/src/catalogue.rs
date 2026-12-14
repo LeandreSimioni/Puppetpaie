@@ -68,6 +68,7 @@ routes! {
         Liste = "liste",
         FormesDesRubriques = "formes-des-rubriques",
         CasesDeLaNature = "cases-de-la-nature",
+        TrousseDesCartes = "trousse-des-cartes",
         DOuVientLaRubrique = "d-ou-vient-la-rubrique",
         Convention = "convention",
         EnregistrerSaisie = "enregistrer-saisie",

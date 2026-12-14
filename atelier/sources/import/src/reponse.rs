@@ -841,6 +841,9 @@ pub struct Importation {
     pub fichiers: Vec<PathBuf>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub copie: Option<Copie>,
+    /// Le dossier lu, fichier par fichier, que l'ecran de l'import montre en son tableau (`routes::import`,
+    /// `tableaux_du_tri`) : on ne le rend pas une seconde fois.
+    #[serde(skip)]
     pub tri: TriVu,
     pub bulletins: BlocBulletins,
     #[serde(skip_serializing_if = "Option::is_none")]

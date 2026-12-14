@@ -96,9 +96,8 @@ async function chargerMois(mois, repeint = false) {
   if (DEMANDE_MOIS !== mois) return;
   SAISIE = r.saisie;
   IMPORTES = r.importes;
-  NOUVELLE_CARTE = r.nouvelle_carte;
   ROUTES_DES_CARTES = r.routes_des_cartes;
-  document.getElementById("ajouter-engagement").textContent = NOUVELLE_CARTE.libelle;
+  document.getElementById("ajouter-engagement").textContent = r.ajouter;
   CARTES_DES_NATURES = r.cartes_des_natures;
   connaitreLesRubriques(r.rubriques);
   VIDE_DIT = r.vide_dit;
@@ -141,9 +140,39 @@ function majAvisDemo(demo) {
  * se dit sur la carte, case par case, et pourquoi. La page n'en décide rien : elle affiche. */
 let IMPORTES = [];
 
-/* CE QU'UNE CARTE NEUVE DU MOIS PEUT ÊTRE (`nouvelle_carte` de la route `saisie`) : sa nature d'ouverture, les natures
- * que le mois propose, si elle se choisit, et l'aide d'un mois vide. Le moteur le dit, mois par mois. */
+/* CE QUI DESSINE UNE CARTE OUVERTE (la route `trousse` des cartes du mois : les aides, les natures, les colonnes des
+ * lignes…) et CE QU'UNE CARTE NEUVE DU MOIS PEUT ÊTRE (`nouvelle_carte` : sa nature d'ouverture, les natures que le mois
+ * propose, ce que ses cases offrent). On ne charge que ce qu'on ouvre : la page la lit à la première carte qui s'ouvre,
+ * ou au clic de « + un engagement », une fois par mois affiché. */
+let TROUSSE = null;
 let NOUVELLE_CARTE = null;
+let TROUSSE_EN_LECTURE = null;
+
+/** La trousse des cartes, si elle est celle du mois affiché ; rien sinon. */
+function trousseDuMois() {
+  return TROUSSE && TROUSSE.mois === MOIS_AFFICHE ? TROUSSE : null;
+}
+
+/** Retient la trousse `r` que la route rend. */
+function poserLaTrousse(r) {
+  TROUSSE = r;
+  NOUVELLE_CARTE = r.nouvelle_carte;
+}
+
+/** LIT LA TROUSSE DES CARTES du mois affiché, une fois : ce qui en a besoin attend la même lecture. Rend faux quand le
+ *  mois affiché a changé pendant qu'elle arrivait. */
+async function lireLaTrousse() {
+  if (trousseDuMois()) return true;
+  const mois = MOIS_AFFICHE;
+  if (!TROUSSE_EN_LECTURE || TROUSSE_EN_LECTURE.mois !== mois) {
+    const lecture = api(ROUTES_DES_CARTES.trousse, { mois }).finally(() => { if (TROUSSE_EN_LECTURE && TROUSSE_EN_LECTURE.lecture === lecture) TROUSSE_EN_LECTURE = null; });
+    TROUSSE_EN_LECTURE = { mois, lecture };
+  }
+  const r = await TROUSSE_EN_LECTURE.lecture;
+  if (MOIS_AFFICHE !== mois) return false;
+  poserLaTrousse(r);
+  return true;
+}
 // Les routes que les cartes du mois appellent (`routes_des_cartes` de la route qui les rend) : la page ne les nomme pas.
 let ROUTES_DES_CARTES = null;
 let CARTES_DES_NATURES = [];   // les cases de chaque nature que le mois montre (route saisie, `cartes_des_natures`)

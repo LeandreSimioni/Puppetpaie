@@ -273,6 +273,8 @@ function suivreLesMessages(boite, cible, charge, depuis) {
 async function dessinerPastilleReponses(lus) {
   let s;
   try { s = lus || await api(PORTES.signalements); } catch (e) { dire(e.message, "erreur"); return; }
-  document.getElementById("signaler").innerHTML = echapper(s.titre)
+  const bouton = document.getElementById("signaler");
+  if (s.survol) bouton.title = s.survol;
+  bouton.innerHTML = echapper(s.titre)
     + (s.reponses_dit ? ` <span class="sg-nouvelles">· ${echapper(s.reponses_dit)}</span>` : "");
 }

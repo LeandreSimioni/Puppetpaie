@@ -180,7 +180,7 @@ function moisAutour(c, o) {
       return { classe: joues.length ? "joue" : plages.length ? "plage" : "", titre: dits.join(" / ") };
     },
     dessous: (m) => {
-      if (m > sien) return `<p class="discret">${echapper(ETAT.aides.plusieurs_mois)}</p>`;
+      if (m > sien) return `<p class="discret">${echapper(TROUSSE.aides.plusieurs_mois)}</p>`;
       if (m === sien) return "";
       lire(m);
       const r = lus.get(m);
