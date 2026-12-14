@@ -47,8 +47,8 @@ fn la_cle_de_github_va_dans_le_dossier_maj_de_l_installation() {
     assert!(inst.join("maj").join("cle-github-publique.txt").is_file(), "{}", dit);
 }
 
-/// LE CONTROLE D'UNE VERSION SUR UNE COMPAGNIE QUI A SON MOT DE PASSE DU LOGICIEL (`maj::controler`, incident du
-/// 14/12/2026 : la 2026.12.14 refusee au controle sur toutes ces compagnies). Le programme installe lance le neuf comme
+/// LE CONTROLE D'UNE VERSION SUR UNE COMPAGNIE QUI A SON MOT DE PASSE DU LOGICIEL (`maj::controler`) : refuse, il
+/// garderait toutes ces compagnies sur leur version. Le programme installe lance le neuf comme
 /// ici : sans fenetre ni console, la demande sur l'entree standard, la compagnie fermee. Personne n'y tape le mot de
 /// passe : `configuration` repond quand meme, et sort en 0.
 #[test]
