@@ -1700,9 +1700,9 @@ const caseDuGeste = (g, k) => (g.en_case === "couleur" ? `<label class="lien ges
 
 /** LES GESTES DE L'ÉCRAN ENTIER, dans l'ordre où la route les rend, boutons et cases ensemble (choisir l'état avant de
  *  l'exporter) ; ceux dont la route est avancée, sous « Avancé », sauf dans un écran où l'on est arrivé par lui. */
-function gestesDansLOrdre(gestes, dansLAvance) {
-  const range = (g) => !dansLAvance && !g.en_case && gesteAvance(g);
-  return gestes.map((g, k) => (g.en_case ? caseDuGeste(g, k) : range(g) ? "" : boutonDuGeste(g, k))).join("")
+function gestesDansLOrdre(gestes, dansLAvance, garder = () => true) {
+  const range = (g) => garder(g) && !dansLAvance && !g.en_case && gesteAvance(g);
+  return gestes.map((g, k) => (!garder(g) ? "" : g.en_case ? caseDuGeste(g, k) : range(g) ? "" : boutonDuGeste(g, k))).join("")
     + (gestes.some(range) ? `<details class="ligne-avance"><summary>${echapper(motDe("avance"))}</summary>${boutonsDesGestes(gestes, range)}</details>` : "");
 }
 
@@ -2374,20 +2374,32 @@ function ouvrirLeRang(cible, route, charge) {
 }
 
 /** LE RANG QUI SE DÉPLIE (`deplie` d'un rang) : ouvert, il lit sa route et pose dessous l'écran qu'elle rend, à
- *  chaque ouverture ; un geste de cet écran le relit. Un clic sur un geste du rang fait le geste, sans déplier. */
+ *  chaque ouverture ; un geste de cet écran le relit, avec la charge du dernier geste de sa route qui l'a posé (le choix
+ *  d'une liste), comme un écran de sa place (`dessinerLEcranRendu`). Un écran qui se relit à chaque case changée
+ *  (`saisi` : ce que disent ses cases) se relit avec elles, sans « Lecture… » ; un refus de cette relecture se dit, et
+ *  l'écran reste. Un clic sur un geste du rang fait le geste, sans déplier. */
 function brancherLeDepliant(rang, lecture) {
   const d = rang.parentElement;
   const dedans = d.querySelector(":scope > .rang-dedans");
+  dedans.routeDeLEcran = lecture.route;
   rang.addEventListener("click", (e) => { if (e.target.closest("button, a, input, select, label")) e.preventDefault(); });
-  const lire = async () => {
-    if (!d.open) return;
-    dedans.innerHTML = `<p class="discret">Lecture…</p>`;
+  const lire = async (_, saisi, encore) => {
+    if (!d.open) return null;
+    if (!saisi) dedans.innerHTML = `<p class="discret">Lecture…</p>`;
     let r;
-    try { r = await api(lecture.route, lecture.charge); }
-    catch (e) { dedans.innerHTML = `<div class="encart erreur">${htmlDuRefus(e)}</div>`; return; }
+    try { r = await api(lecture.route, { ...dedans.lectures[lecture.route], ...saisi }); }
+    catch (e) {
+      const bloc = dedans.querySelector("[data-ecran-cases]");
+      if (saisi) { dire(e, "erreur"); if (bloc) marquerLaCaseRefusee(bloc, e); }
+      else dedans.innerHTML = `<div class="encart erreur">${htmlDuRefus(e)}</div>`;
+      return null;
+    }
+    if (!dedans.isConnected || (encore && !encore())) return null;
     poserLEcranRendu(dedans, r, lire);
+    return r;
   };
-  d.addEventListener("toggle", lire);
+  // Chaque ouverture repart de la lecture du rang.
+  d.addEventListener("toggle", () => { dedans.lectures = { [lecture.route]: lecture.charge }; lire(); });
 }
 
 /** DES BLOCS REPLIÉS (`disposition.blocs_replies` d'un écran rendu, et le mot de sa recherche, `chercher` : beaucoup de cases pareilles, les métiers par famille) : chaque
@@ -2777,13 +2789,17 @@ function poserLEcranRendu(cible, r, relire) {
     ${g ? `<div class="actions"><button class="primaire" data-enregistrer>${echapper(g.libelle)}</button></div>` : ""}`;
   // Les gestes de l'écran entier, sous ce qu'il dit en tête : la réponse d'un geste est l'écran, qui se pose.
   const gestes = r.gestes || [];
-  // DES GESTES QUI PRENNENT LES CASES DE L'ÉCRAN (il n'a pas d'« Enregistrer » : l'avenant et sa date d'effet) : ils
-  // viennent sous elles, et chacun part avec ce qu'elles disent sous les clés qu'il déclare, sans autre boîte.
+  // DES GESTES QUI PRENNENT LES CASES DE L'ÉCRAN (il n'a pas d'« Enregistrer » : l'avenant et sa date d'effet, l'état
+  // qu'on exporte) : leurs boutons viennent sous elles, et chacun part avec ce qu'elles disent sous les clés qu'il
+  // déclare, sans autre boîte ; ses listes (choisir l'état) restent au-dessus d'elles. Ce qu'un geste rend pour se poser
+  // sous eux (`apres` : `poser_dessous`) va dessous (`data-sous-les-gestes`).
   const prennent = !!r.cases && !g && gestes.some((x) => x.cases.length);
   // Ce que l'écran ouvre à côté de lui (`ouvrir` : une fiche neuve), chacun son bouton, avec ses gestes.
   const ouvrir = r.ouvrir || [];
-  const dessinGestes = gestes.length || ouvrir.length ? `<div data-gestes-ecran>${gestesDansLOrdre(gestes, dansLAvance)}${ouvrir
-    .map((o, k) => `<button class="secondaire" data-ouvrir-ecran="${k}">${echapper(o.dit)}</button>`).join("")}</div>` : "";
+  const sansListe = (x) => !prennent || !x.en_case;
+  const dessinGestes = gestes.length || ouvrir.length ? `<div data-gestes-ecran>${gestesDansLOrdre(gestes, dansLAvance, sansListe)}${ouvrir
+    .map((o, k) => `<button class="secondaire" data-ouvrir-ecran="${k}">${echapper(o.dit)}</button>`).join("")}</div><div data-sous-les-gestes></div>` : "";
+  const dessinListes = !prennent ? "" : `<div data-gestes-listes>${gestesDansLOrdre(gestes, dansLAvance, (x) => !!x.en_case)}</div>`;
   // Ses tableaux (la pièce de la charte, `dessinerUnTableau`), puis ce qui se lit replié (`unDepliant`, plus haut).
   const dessinTableaux = (r.tableaux || []).map(dessinerUnTableau).join("");
   const dessinReplis = (r.replis || []).filter((d) => d.sous == null).map(unDepliant).join("");
@@ -2791,11 +2807,13 @@ function poserLEcranRendu(cible, r, relire) {
   const tuiles = r.tuiles || [];
   // Ce qu'il pose d'une autre lecture (`dessous`) : à sa fin, ou en tête quand la route le dit (`en_tete`).
   const zonesDessous = (enTete) => (r.dessous || []).map((d, k) => (!!d.en_tete === enTete ? `<div class="ecran-dessous" data-dessous="${k}"></div>` : "")).join("");
-  const dedans = `${zonesDessous(true)}${encarts(r.encarts || [])}${cochables || prennent ? "" : dessinGestes}${dessinDesTuiles(tuiles)}${dessinRangs}${cochables ? dessinGestes : ""}${cases}${prennent ? dessinGestes : ""}${dessinTableaux}${dessinReplis}${zonesDessous(false)}`;
+  const dedans = `${zonesDessous(true)}${encarts(r.encarts || [])}${cochables || prennent ? "" : dessinGestes}${dessinDesTuiles(tuiles)}${dessinRangs}${cochables ? dessinGestes : ""}${dessinListes}${cases}${prennent ? dessinGestes : ""}${dessinTableaux}${dessinReplis}${zonesDessous(false)}`;
   cible.innerHTML = r.cases ? `<div class="carte">${dedans}</div>` : dedans;
   // Ce que la page fait chaque fois que cet écran se pose (le bouton du bandeau, la boîte du message : `quandPose`).
   if (cible.quandPose) cible.quandPose(r);
   const zoneGestes = cible.querySelector("[data-gestes-ecran]");
+  // La zone sous ses gestes, prise avant que rien ne se pose dans l'écran : la sienne.
+  const sousLesGestes = cible.querySelector("[data-sous-les-gestes]");
   // Un geste de l'écran entier ou d'un rang dont la route dit que sa réponse est l'écran (`apres` : `poser_l_ecran`) le
   // pose ; un autre le relit. L'état de la compagnie, lui, ne se relit qu'à la porte (`appelerMoteur`), après une écriture.
   // Un geste qui a écrit un fichier le propose (`fichier_ecrit`) ; si l'écran reste (`garder`), rien d'autre.
@@ -2807,8 +2825,29 @@ function poserLEcranRendu(cible, r, relire) {
     if (x.a_regarder) ouvrirEtDire(x.a_regarder);
     if (x.apres === "garder") return;
     if (x.apres === "ouvrir") return ouvrirLaCompagnie(x);
+    if (x.apres === "poser_dessous" && sousLesGestes) return poserSousLesGestes(x, lu);
     if (x.apres === "poser_l_ecran" && lu && cible.lectures && lu.route === cible.routeDeLEcran) cible.lectures[lu.route] = lu.charge;
     return x.apres === "poser_l_ecran" ? poserLEcranRendu(cible, x, relire) : relire(x);
+  };
+  // CE QU'UN GESTE POSE SOUS LES GESTES (`apres` : `poser_dessous` : l'état exporté) : son écran, avec ses propres gestes.
+  // Il se relit en refaisant la lecture qui l'a rendu (un aperçu) ; ce qu'un acte a écrit ne se refait pas : l'écran
+  // entier se relit.
+  const poserSousLesGestes = (x, lu) => {
+    const relireDessous = !lu || CATALOGUE[lu.route].acte !== "lit" ? relire : async () => {
+      let y;
+      try { y = await api(lu.route, lu.charge); } catch (e) { dire(e, "erreur"); return null; }
+      if (sousLesGestes.isConnected) poserLEcranRendu(sousLesGestes, y, relireDessous);
+      return y;
+    };
+    return poserLEcranRendu(sousLesGestes, x, relireDessous);
+  };
+  // Le refus d'un geste qui prend les cases de l'écran se montre sous ses gestes, et sur la case qu'il nomme.
+  const refusSousLesGestes = (e) => {
+    if (!sousLesGestes) return false;
+    sousLesGestes.innerHTML = `<div class="encart erreur">${htmlDuRefus(e)}</div>`;
+    const bloc = cible.querySelector("[data-ecran-cases]");
+    if (bloc) marquerLaCaseRefusee(bloc, e);
+    return true;
   };
   // CE QUE L'ÉCRAN OUVRE À CÔTÉ, la page de sa place le pose (`quandOuvre`), avec la route et la charge que l'écran
   // rend. Un écran qui ouvre quelque chose sans page pour le poser est un défaut de la page : il se lève.
@@ -2818,14 +2857,19 @@ function poserLEcranRendu(cible, r, relire) {
   // Un geste quitte d'abord les cases de l'écran : une saisie non enregistrée se demande. Sur des rangs qui se cochent,
   // il part sur eux.
   if (zoneGestes && cochables) zoneGestes.querySelectorAll("[data-geste]").forEach((b) => { b.onclick = () => partirSurLesCoches(cible, rangs, gestes[+b.dataset.geste], b, ensuite, relire); });
-  else if (zoneGestes && prennent) zoneGestes.querySelectorAll("[data-geste]").forEach((b) => {
-    const x = gestes[+b.dataset.geste];
-    b.onclick = () => {
-      const lu = lireLesCases(cible.querySelector("[data-ecran-cases]"));
-      const charge = { ...x.charge, ...Object.fromEntries(champsDuGeste(x).map((c) => [c.nom, lu[c.nom] ?? null])) };
-      return faireLeGeste({ ...x, charge, cases: [], phrases: [] }, {}, ensuite, b);
-    };
-  });
+  else if (zoneGestes && prennent) {
+    zoneGestes.querySelectorAll("[data-geste]").forEach((b) => {
+      const x = gestes[+b.dataset.geste];
+      b.onclick = () => {
+        const lu = lireLesCases(cible.querySelector("[data-ecran-cases]"));
+        const charge = { ...x.charge, ...Object.fromEntries(champsDuGeste(x).map((c) => [c.nom, lu[c.nom] ?? null])) };
+        return faireLeGeste({ ...x, charge, cases: [], phrases: [] }, { refus: refusSousLesGestes }, ensuite, b);
+      };
+    });
+    // Ses listes (choisir l'état), au-dessus des cases, font leur geste comme partout.
+    const zoneListes = cible.querySelector("[data-gestes-listes]");
+    if (zoneListes) brancherLesGestes(zoneListes, gestes, { quitter: cible }, ensuite);
+  }
   else if (zoneGestes) brancherLesGestes(zoneGestes, gestes, { quitter: cible }, ensuite);
   if (cochables) ajouterToutCocher(cible);
   brancherLesTuiles(cible, tuiles, ensuite, ouvrirACote);
