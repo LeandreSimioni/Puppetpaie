@@ -243,12 +243,18 @@ type EcranDesDocuments = crate::ecran::EcranRendu<ChargeDocumentsImprimer, droit
 type RangDesDocuments = crate::ecran::RangDeLEcran<ChargeDocumentsImprimer, ValeursDesDocuments, ChoixDesDocuments>;
 
 impl MessageVu {
-    /// LE SALARIE, UN RANG DE LA BOITE : son nom ; son courriel quand la boite est posee (`boite_liee`), ses pieces, et
-    /// ce qui a change pour des documents corriges ; sa pastille ; ce qui est parti pour lui ; sa case, cochee d'avance
-    /// quand ses documents ne sont pas partis ou plus a jour, qui donne sa cle aux departs.
+    /// LE SALARIE, UN RANG DE LA BOITE : son nom ; son courriel quand la boite est posee (`boite_liee`), ses pieces (rien
+    /// de parti : elles ne s'ecrivent qu'en partant, `envoyer_documents`, et le rang le dit), et ce qui a change pour des
+    /// documents corriges ; sa pastille ; ce qui est parti pour lui, qui ouvre chaque piece partie ; sa case, cochee
+    /// d'avance quand ses documents ne sont pas partis ou plus a jour, qui donne sa cle aux departs.
     fn en_rang(self, boite_liee: bool) -> RangDesDocuments {
         let mut dit: Vec<String> = self.destinataire.iter().filter(|_| boite_liee).map(|d| d.to_string()).collect();
-        dit.push(self.sortes.iter().map(|s| s.libelle()).collect::<Vec<_>>().join(", "));
+        let sortes = self.sortes.iter().map(|s| s.libelle()).collect::<Vec<_>>().join(", ");
+        // Partis et a jour, ils s'ouvrent par ce qui est parti ; a envoyer ou corriges, ils ne sont pas encore ecrits.
+        dit.push(match self.parti.is_some() && !self.renvoi {
+            true => sortes,
+            false => format!("{} : pas encore produits, ils s'écrivent quand ils partent", sortes),
+        });
         if self.renvoi {
             dit.push("Ce qui a changé :".to_string());
             dit.extend(self.changements);

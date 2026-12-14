@@ -1496,7 +1496,7 @@ fn piece_en_image(
         pieces.nature(nom, NatureDUnePiece::Image);
     }
     pieces.sur_image(nom, pages);
-    let Some(lues) = lue.lues else {
+    let import::lu_sur_image::MotsDeLaPiece::Lus(lues) = lue.lues else {
         pieces.dire(nom, if de_texte { TEXTE_NON_LU } else { IMAGE_NON_LUE });
         return Ok(());
     };

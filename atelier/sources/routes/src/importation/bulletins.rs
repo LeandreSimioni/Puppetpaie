@@ -52,7 +52,7 @@ use std::path::{Path, PathBuf};
 use serde::Serialize;
 
 use import::bulletin_lu::{self, BulletinLu, Compteurs};
-use crate::importation::lecture::{CeQueDitLaPage, ImageLue, LectureDUnFichier, LectureDuDossier, PdfLu, PdfOuvert};
+use crate::importation::lecture::{CeQueDitLaPage, LectureDUnFichier, LectureDuDossier, PdfLu, PdfOuvert};
 use socle::echec::Echec;
 use droit::contexte::Contexte;
 use droit::natures::NatureDeContrat;
@@ -428,12 +428,12 @@ fn lire_les_pieces(ctx: &Contexte, dossier: &Path, travail: &Path, deposes: &Has
         // 3. UNE PIECE EN IMAGE (un PDF scanne, une photo) : lue sur ses mots ranges (`import::lu_sur_image`, le geste
         // « Lire les pièces scannées »), sinon elle attend qu'on la lise.
         match image.lues {
-            Some(_) => prendre_l_image(i, image, &saisis, &mut pages, &mut lus_, &mut par_logiciel, &mut lue, &mut n_pages),
-            None => {
-                sans_mots.insert(i, match &image.illisibles {
-                    Some(p) => format!("pièce scannée dont les mots lus ne se relisent pas ({}) : « Lire les pièces scannées », sous le compte rendu, la relit", p),
-                    None => PAS_ENCORE_LUE.to_string(),
-                });
+            import::lu_sur_image::MotsDeLaPiece::Lus(lues) => prendre_l_image(i, image.pages, lues, &saisis, &mut pages, &mut lus_, &mut par_logiciel, &mut lue, &mut n_pages),
+            import::lu_sur_image::MotsDeLaPiece::PasLue => {
+                sans_mots.insert(i, PAS_ENCORE_LUE.to_string());
+            }
+            import::lu_sur_image::MotsDeLaPiece::Illisibles => {
+                sans_mots.insert(i, MOTS_ILLISIBLES.to_string());
             }
         }
     }
@@ -502,7 +502,8 @@ fn prendre_le_texte(
 #[allow(clippy::too_many_arguments)]
 fn prendre_l_image(
     i: usize,
-    image: ImageLue,
+    n_pages_de_l_image: usize,
+    lues: Vec<crate::importation::lecture::PageSurSonImage>,
     saisis: &HashSet<Mois>,
     pages: &mut BTreeMap<usize, Vec<PageCr>>,
     lus: &mut Vec<Lu>,
@@ -511,7 +512,6 @@ fn prendre_l_image(
     n_pages: &mut usize,
 ) {
     let cr = pages.entry(i).or_default();
-    let lues = image.lues.into_iter().flatten().collect::<Vec<_>>();
     let n_lues = lues.len();
     for (k, p) in lues.into_iter().enumerate() {
         let page = k + 1;
@@ -521,15 +521,19 @@ fn prendre_l_image(
             Err((sort, raison)) => cr.push(PageCr { page, sort, raison, infos: InfosPage::default() }),
         }
     }
-    // UNE PAGE QUE LA LECTURE N'A PAS RENDUE (la piece en a plus que de pages lues) a sa ligne : rien ne se perd sans le dire.
-    for page in n_lues + 1..=image.pages {
+    // UNE PAGE QUE LA LECTURE N'A PAS RENDUE (la piece en a plus que de pages lues) a sa ligne : rien ne se perd sans le
+    // dire. Elle est incomplete, pas « sans texte » : relire la piece ne la rendrait pas, le geste ne la repropose donc pas.
+    for page in n_lues + 1..=n_pages_de_l_image {
         *n_pages += 1;
-        cr.push(PageCr { page, sort: Sort::SansTexte, raison: PAGE_PAS_LUE.to_string(), infos: InfosPage::default() });
+        cr.push(PageCr { page, sort: Sort::Incomplet, raison: PAGE_PAS_LUE.to_string(), infos: InfosPage::default() });
     }
 }
 
 /// Ce que dit une page d'une piece en image que la lecture n'a pas rendue.
-const PAGE_PAS_LUE: &str = "lue sur l'image : cette page ne s'est pas lue, elle ne compte pas";
+const PAGE_PAS_LUE: &str = "page que la lecture de l'image n'a pas rendue : elle ne compte pas";
+
+/// Ce que dit une piece en image dont les mots lus ne se relisent pas.
+const MOTS_ILLISIBLES: &str = "pièce scannée dont les mots lus ne se relisent pas : « Lire les pièces scannées », sous le compte rendu, la relit";
 
 /// UNE PAGE LUE SUR SON IMAGE (`dit`, `importation::lecture`), reprise seulement si elle se recoupe (regle 1 : rien ne se
 /// devine). Ce que la page des droits montre « à vérifier », l'import ne l'ecrit pas : la page se refuse, avec sa raison,

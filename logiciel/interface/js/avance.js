@@ -1937,8 +1937,8 @@ async function lireLesPieces(lire) {
     dire(lire.en_cours.replace("{}", i + 1).replace("{}", lire.pieces.length));
     const reponse = await fetch(p.adresse);
     if (!reponse.ok) throw new Error(await reponse.text());
-    // Le lecteur prend ses fichiers en lisant la première pièce : une panne y dit la phrase de la route, pas la sienne.
-    const lu = await window.Reconnaissance.reconnaitre({ octets: await reponse.arrayBuffer() }).catch(() => { throw new Error(lire.injoignable); });
+    // Une pièce qui ne se lit pas dit la phrase de la route, pas celle du lecteur.
+    const lu = await window.Reconnaissance.reconnaitre({ octets: await reponse.arrayBuffer() }).catch(() => { throw new Error(lire.pas_lue.replace("{}", p.fichier)); });
     lues.push({ fichier: p.fichier, pages: lu.pages });
   }
   return lues;

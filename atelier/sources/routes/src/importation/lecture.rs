@@ -67,12 +67,10 @@ pub(crate) enum SansSonTexte {
 }
 
 /// UNE PIECE QUI SE LIT SUR SON IMAGE, de `pages` page(s). `lues` : chaque page lue sur les mots qu'on y a reconnus, dans
-/// l'ordre ; aucune : ses mots ne sont pas la.
+/// l'ordre, ou pourquoi aucune (ses mots ne sont pas la, ou ne se relisent pas).
 pub(crate) struct ImageLue {
     pub(crate) pages: usize,
-    pub(crate) lues: Option<Vec<PageSurSonImage>>,
-    /// Les mots ranges de la piece ne se relisent pas (`MotsDeLaPiece::Illisibles`) : ce qu'en dit la lecture.
-    pub(crate) illisibles: Option<String>,
+    pub(crate) lues: import::lu_sur_image::MotsDeLaPiece<PageSurSonImage>,
 }
 
 /// UNE PAGE LUE SUR SON IMAGE : ses mots (pour un PDF a texte, ceux du texte places sur l'image et les mots reconnus
@@ -236,8 +234,8 @@ pub(crate) fn est_une_image(chemin: &Path) -> R<bool> {
 fn sur_son_image(f: &Fichier, pages: usize, texte: Option<&[import::releve::PageRelevee]>, mots: MotsReconnus<'_>, table: &Table, catalogues: R<&Catalogues>) -> R<ImageLue> {
     let reconnues = match mots(f)? {
         import::lu_sur_image::MotsDeLaPiece::Lus(r) => r,
-        import::lu_sur_image::MotsDeLaPiece::PasLue => return Ok(ImageLue { pages, lues: None, illisibles: None }),
-        import::lu_sur_image::MotsDeLaPiece::Illisibles(p) => return Ok(ImageLue { pages, lues: None, illisibles: Some(p) }),
+        import::lu_sur_image::MotsDeLaPiece::PasLue => return Ok(ImageLue { pages, lues: import::lu_sur_image::MotsDeLaPiece::PasLue }),
+        import::lu_sur_image::MotsDeLaPiece::Illisibles => return Ok(ImageLue { pages, lues: import::lu_sur_image::MotsDeLaPiece::Illisibles }),
     };
     let mut lues = Vec::with_capacity(reconnues.len());
     for (i, p) in reconnues.into_iter().enumerate() {
@@ -255,7 +253,7 @@ fn sur_son_image(f: &Fichier, pages: usize, texte: Option<&[import::releve::Page
         let dit = ce_que_dit_la_page(&p, page, table, catalogues.clone())?;
         lues.push(PageSurSonImage { mots: p, dit });
     }
-    Ok(ImageLue { pages, lues: Some(lues), illisibles: None })
+    Ok(ImageLue { pages, lues: import::lu_sur_image::MotsDeLaPiece::Lus(lues) })
 }
 
 /// LA PAGE `page`, SUR SES MOTS `p` : l'AEM, quand c'est son formulaire, sinon un bulletin (`CeQueDitLaPage`).

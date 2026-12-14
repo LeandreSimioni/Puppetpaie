@@ -340,21 +340,19 @@ pub fn piece_de_l_import(racine: &Path, chemin: &str) -> R<(Vec<u8>, &'static st
     Ok((octets, mime))
 }
 
-/// LA PIECE `texte` DE LA BOITE D'IMPORT `boite`, sur le disque : un chemin relatif (`CheminRelatif`), qui, resolu au
-/// bout de ses liens, reste dans la boite. Un chemin qui en sort (sous Windows, `C:/x.pdf` : la lettre d'un disque
-/// remplace la boite) se refuse ; une piece qui n'y est plus le dit ; une autre panne du disque remonte telle quelle.
+/// LA PIECE `texte` DE LA BOITE D'IMPORT `boite`, sur le disque : un chemin relatif (`CheminRelatif`), qui reste sous
+/// la boite, nom par nom. Un chemin qui en sort (sous Windows, `C:/x.pdf` : la lettre d'un disque remplace la boite) se
+/// refuse ; une piece qui n'y est plus le dit ; le disque qui refuse de le dire remonte tel quel.
 fn piece_dans_la_boite(boite: &Path, texte: &str) -> R<PathBuf> {
     let chemin = socle::fichiers::CheminRelatif::lire(texte).map_err(|e| e.reclasser(Classe::Refuse))?;
     let disque = chemin.dans(boite);
-    let resolu = |p: &Path| socle::fichiers::resolu(p).map_err(|e| match e.kind() {
-        std::io::ErrorKind::NotFound => socle::echec::refus(format!("La pièce {} n'est plus dans le dossier d'import : relancez l'import.", texte)),
-        _ => socle::echec::du_disque(&p, &e).reclasser(Classe::Disque),
-    });
-    let (vrai, de_la_boite) = (resolu(&disque)?, resolu(boite)?);
-    if !vrai.starts_with(&de_la_boite) {
+    if !disque.starts_with(boite) {
         return Err(socle::echec::refus(format!("{} n'est pas une pièce du dossier d'import. Rien n'est lu.", texte)));
     }
-    Ok(vrai)
+    if !socle::fichiers::existe_lu(&disque)? {
+        return Err(socle::echec::refus(format!("La pièce {} n'est plus dans le dossier d'import : relancez l'import.", texte)));
+    }
+    Ok(disque)
 }
 
 /// Un dossier de travail temporaire du systeme, propre a cet appel (a effacer avant de rendre).
@@ -1235,6 +1233,9 @@ pub const LECTEUR: &str = "/lecture/reconnaissance.js";
 /// Ce qui se dit quand le lecteur ne se telecharge pas (`lecteur::fichier`, et la page qui le charge).
 pub const LECTEUR_INJOIGNABLE: &str = "Le lecteur des pièces scannées ne se télécharge pas : vérifiez la connexion à Internet, puis relancez la lecture.";
 
+/// Ce que dit la lecture d'une piece qui ne se lit pas sur cet ordinateur.
+const PIECE_PAS_LUE: &str = "La pièce {} ne s'est pas lue sur cet ordinateur : le lecteur n'a pas pu prendre ses fichiers (vérifiez la connexion à Internet), ou la pièce est abîmée. Rien n'est importé.";
+
 /// L'adresse sous laquelle la fenetre sert chaque fichier du lecteur (`lecteur::FICHIERS`), par son nom.
 pub const DOSSIER_DU_LECTEUR: &str = "/lecture/";
 
@@ -1252,6 +1253,9 @@ pub(crate) struct LectureDesImages {
     lecteur: &'static str,
     /// Ce que la page dit quand le lecteur ne se charge pas.
     injoignable: &'static str,
+    /// Ce que la page dit quand une piece ne se lit pas (`{}` : son chemin) : le lecteur prend ses fichiers en lisant la
+    /// premiere, et une piece peut etre abimee ; la page ne sait pas laquelle des deux.
+    pas_lue: &'static str,
     en_cours: &'static str,
     pieces: Vec<PieceALire>,
 }
@@ -1278,7 +1282,7 @@ fn geste_lire_les_scans(fichiers: &[import::reponse::FichierVu]) -> Option<Geste
         1 => "Vous avez mis une pièce scannée dans le dossier d'import. Voulez-vous la lire ?".to_string(),
         n => format!("Vous avez mis {} pièces scannées dans le dossier d'import. Voulez-vous les lire ?", n),
     };
-    let lecture = LectureDesImages { lecteur: LECTEUR, injoignable: LECTEUR_INJOIGNABLE, en_cours: "Lecture des pièces scannées : {} sur {}", pieces };
+    let lecture = LectureDesImages { lecteur: LECTEUR, injoignable: LECTEUR_INJOIGNABLE, pas_lue: PIECE_PAS_LUE, en_cours: "Lecture des pièces scannées : {} sur {}", pieces };
     Some(
         geste_de_l_import(Route::Importer, LIRE_LES_SCANS)
             .disant(vec![question, "La lecture se fait sur cet ordinateur : les pièces n'en sortent pas. La première fois, le lecteur se télécharge (5 Mo).".to_string()])
