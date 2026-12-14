@@ -163,6 +163,7 @@ routes! {
         DroitsDesPieces = "droits-des-pieces",
         ConventionsPrises = "conventions-prises",
         RelectureDesContrats = "relecture-des-contrats",
+        SimulerUnePaie = "simuler-une-paie",
         CascEnvoyer = "casc-envoyer",
         Exercices = "exercices",
         Regularisations = "regularisations",
@@ -1196,7 +1197,7 @@ fn le_catalogue(c: ChargeDuCatalogue) -> R<LeCatalogue> {
 }
 
 /// Les modules dont les routes portent leur fiche, dans l'ordre du catalogue : l'ordre ou leurs exemples se jouent.
-pub const FICHES: [&[Fiche]; 45] = [
+pub const FICHES: [&[Fiche]; 46] = [
     crate::engagement::ROUTES,
     crate::etat_garde::ROUTES,
     crate::mois::ROUTES,
@@ -1242,6 +1243,7 @@ pub const FICHES: [&[Fiche]; 45] = [
     crate::accueil::droits_des_pieces::ROUTES,
     crate::accueil::conventions_prises::ROUTES,
     crate::accueil::relecture_des_contrats::ROUTES,
+    crate::accueil::simulation::ROUTES,
     crate::accueil::ROUTES,
     ROUTES,
 ];

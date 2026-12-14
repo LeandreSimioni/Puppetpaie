@@ -216,6 +216,13 @@ fn lignes_de_paie(ctx: &Contexte, p: &Paie, non_comptees: &mut Vec<LigneNonCompt
     Ok(lignes)
 }
 
+/// CE QU'UNE PAIE SEULE COMPTE POUR LES DROITS D'UN INTERMITTENT (la simulation d'une paie,
+/// `routes::accueil::simulation`) : la ligne que la position declare pour elle (`engagement_de_paie`), ses cachets, ses
+/// heures entieres et l'annexe de son metier ; `None` : un emploi permanent, ou un metier qui ne se lit plus.
+pub fn ce_que_compte_la_paie(ctx: &Contexte, p: &Paie) -> R<Option<Declare>> {
+    engagement_de_paie(ctx, p, &mut Vec::new())
+}
+
 /// La ligne de la paie `p` elle-meme (`lignes_de_paie`) ; `None` : son metier ne se lit plus (`non_comptees`) ou c'est
 /// un emploi permanent.
 fn engagement_de_paie(ctx: &Contexte, p: &Paie, non_comptees: &mut Vec<LigneNonComptee>) -> R<Option<Declare>> {

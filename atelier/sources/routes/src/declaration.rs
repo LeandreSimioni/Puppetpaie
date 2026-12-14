@@ -131,6 +131,9 @@ formes! {
         engagement::numeros::NumeroDAvenant,
         engagement::stock::VersionDeLEngagement,
         engagement::ligne::RangDeLigne,
+        // Une quantite tapee avant que sa rubrique dise son unite (la simulation d'une paie) ; un taux, en pourcent.
+        socle::forme::Nombre,
+        socle::grandeurs::Taux,
     ],
     Forme::Montant => [socle::grandeurs::Montant, socle::grandeurs::MontantUnitaire],
     Forme::OuiNon => [bool],
@@ -153,6 +156,8 @@ formes! {
         declarations::obligations::LieuHorsDsn,
         // Le niveau d'un metier dans la grille de fonctions de la convention : la carte rend ceux de sa grille.
         droit::minima::CleDeGrille,
+        // La profession de la deduction forfaitaire specifique : la route rend les libelles de la fiche du salarie.
+        droit::fiche::ProfessionDfs,
     ],
     Forme::Objet => [engagement::carte::Changements, socle::forme::Liste, droit::organismes::Saisies, documents::plan_comptable::ComptesSaisis],
 }

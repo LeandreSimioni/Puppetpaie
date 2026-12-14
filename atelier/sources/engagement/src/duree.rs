@@ -39,8 +39,9 @@ use socle::date::{Duree, Jour};
 use socle::echec::R;
 use socle::grandeurs::Heures;
 
-/// La duree quotidienne maximale de travail effectif (L. 3121-18) : 10 heures.
-const MAXIMUM_QUOTIDIEN: Heures = Heures::fixes(10);
+/// La duree quotidienne maximale de travail effectif (L. 3121-18) : 10 heures. La simulation d'une paie y repartit ses
+/// heures sur le moins de jours possible (`routes::accueil::simulation`).
+pub const MAXIMUM_QUOTIDIEN: Heures = Heures::fixes(10);
 
 /// La duree quotidienne qu'une convention ou un accord ne peut depasser (L. 3121-19) : 12 heures.
 const MAXIMUM_QUOTIDIEN_CONVENU: Heures = Heures::fixes(12);

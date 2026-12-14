@@ -416,6 +416,11 @@ impl<K> CaseDeLaFiche<K> {
         CaseDeLaFiche::de_ses_mots(cle, libelle, Forme::OuiNon, aide, ValeurDeCase::de(&cochee))
     }
 
+    /// La meme case, ce que le moteur prend pour elle vide (`prerempli` : la valeur que la route propose) ; `None` : rien.
+    pub(crate) fn proposant(self, prerempli: Option<ValeurDeCase>) -> CaseDeLaFiche<K> {
+        CaseDeLaFiche { prerempli, ..self }
+    }
+
     /// La meme case, offrant `choix` (une case qui se choisit).
     pub(crate) fn offrant(self, choix: Vec<Choix>) -> CaseDeLaFiche<K> {
         CaseDeLaFiche { choix: Some(ChoixDeLaCase::Liste(choix)), ..self }
