@@ -718,10 +718,10 @@ fn case_de_l_etat(cle: &'static str, valeur: Option<socle::ecriture::ValeurDeCas
 
 /// LES CASES DE L'ETAT `e` ET SES GESTES, sur l'ecran des etats `ecran`, tels que la charge `c` les dit. Ses cases sont
 /// celles qu'il demande (ses `questions` : la periode, le regroupement, le logiciel du comptable et l'analytique, le
-/// format, les coordonnees) ; chacune montre ce que la charge en dit, parmi ce qu'elle offre, sinon ce que l'etat propose ;
-/// aucune ne disant rien (l'etat vient d'etre choisi), le logiciel et l'analytique sont ceux que la compagnie a retenus
-/// (`ChoixCompta`). Un logiciel choisi fixe le format : sa case n'est pas la. L'analytique n'est la que pour un logiciel
-/// qui la porte, ou, sans logiciel, pour le format de l'un d'eux. L'ecran se relit a chaque case changee. Ce que le plan
+/// format, les coordonnees). L'etat qui vient d'etre choisi (aucune case ne dit rien) montre ce qu'il propose, et le
+/// logiciel et l'analytique que la compagnie a retenus (`ChoixCompta`) ; ensuite, chacune montre ce que la charge en dit,
+/// parmi ce qu'elle offre, et une case que la charge ne dit pas est vide (une coche, pas cochee). Un logiciel choisi
+/// fixe le format : sa case n'est pas la. L'analytique n'est la que pour un logiciel qui la porte, ou, sans logiciel, pour le format de l'un d'eux. L'ecran se relit a chaque case changee. Ce que le plan
 /// comptable ne tient pas dans le format du logiciel se dit sous sa case ; les libelles trop longs pour le format des
 /// ecritures comptables, quand il y en a, font un rang qui se deplie sur eux (`libelles-courts`). L'apercu (quand l'etat en
 /// a un, `exporter-apercu`) et le geste qui l'ecrit (`exporter`) partent avec les cases.
@@ -735,13 +735,13 @@ fn questions_d_un_etat(ctx: &Contexte, e: &EtatPropose, c: &ChargeDesEtats, ecra
     let mut cles: Vec<&'static str> = Vec::new();
     if demande("periode") {
         let cle = cle!(ChargeDesEtats, periode);
-        let periode = offerte(cle, c.periode, &e.periodes_offertes)?.unwrap_or(e.periode_proposee);
+        let periode = if c.rien_de_ses_cases() { Some(e.periode_proposee) } else { offerte(cle, c.periode, &e.periodes_offertes)? };
         cases.push(case_de_l_etat(cle, ValeurDeCase::de(&periode))?.offrant(e.periodes_offertes.clone()));
         cles.push(cle);
     }
     if demande("regroupement") {
         let cle = cle!(ChargeDesEtats, regroupement);
-        let regroupement = offerte(cle, c.regroupement, &e.regroupements_offerts)?.or(e.livre.regroupements.first().copied());
+        let regroupement = if c.rien_de_ses_cases() { e.livre.regroupements.first().copied() } else { offerte(cle, c.regroupement, &e.regroupements_offerts)? };
         let case = case_de_l_etat(cle, ValeurDeCase::de(&regroupement))?.offrant(e.regroupements_offerts.clone());
         cases.push(match e.regroupement_dit {
             Some(d) => case.informant(d.to_string()),
@@ -770,8 +770,8 @@ fn questions_d_un_etat(ctx: &Contexte, e: &EtatPropose, c: &ChargeDesEtats, ecra
         cases.push(case_de_l_etat(cle, ValeurDeCase::de(&dit))?.offrant(offerts).disant(trop));
         cles.push(cle);
     }
-    // LE FORMAT : celui du logiciel choisi ; sans logiciel, celui que la charge dit, sinon celui que l'etat propose.
-    let format_dit = offerte(cle!(ChargeDesEtats, format), c.format, &e.formats_offerts)?.or(e.format_propose);
+    // LE FORMAT : celui du logiciel choisi ; sans logiciel, celui que la charge dit (l'etat qui vient d'etre choisi : celui qu'il propose).
+    let format_dit = if c.rien_de_ses_cases() { e.format_propose } else { offerte(cle!(ChargeDesEtats, format), c.format, &e.formats_offerts)? };
     let format = logiciel.map(|l| l.format).or(format_dit);
     if demande("logiciel") {
         let porte = match logiciel {
@@ -794,7 +794,7 @@ fn questions_d_un_etat(ctx: &Contexte, e: &EtatPropose, c: &ChargeDesEtats, ecra
     if demande("coordonnees") {
         // Une coche que la charge ne dit pas n'est pas cochee.
         let cle = cle!(ChargeDesEtats, coordonnees);
-        cases.push(case_de_l_etat(cle, ValeurDeCase::de(&c.coordonnees.unwrap_or(false)))?.informant(COORDONNEES.to_string()));
+        cases.push(case_de_l_etat(cle, ValeurDeCase::de(&(c.coordonnees == Some(true))))?.informant(COORDONNEES.to_string()));
         cles.push(cle);
     }
     // LES LIBELLES TROP LONGS POUR LE FORMAT DES ECRITURES COMPTABLES, quand il y en a : un rang qui se deplie sur eux. Ce
