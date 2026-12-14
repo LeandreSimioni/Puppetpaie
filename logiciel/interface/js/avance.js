@@ -1565,7 +1565,8 @@ function marquerLaCaseRefusee(bloc, e) {
 /** Les cases de `champs` (des champs d'une fiche) : chacune sa case (`caseDeRoute`), ce que `valeurs` en dit d'abord, ses
  *  `choix` (ceux que le geste rend, sinon ceux de la fiche), ses parties quand le geste les rend (`o.parties`, sous la clé
  *  de la case), et pour une case vide l'exemple que la fiche de la route
- *  donne de ce champ (`o.exemple`, l'exemple de la fiche : une valeur simple). `o.modifie` : la boîte modifie une chose
+ *  donne de ce champ (`o.exemple`, l'exemple de la fiche : une valeur simple), ou ce que le moteur prend pour elle
+ *  (`o.preremplis`, sous la clé de la case, montré sans être écrit). `o.modifie` : la boîte modifie une chose
  *  qui existe (`modifiable`), et les champs que la fiche dit avancés (`avance`) se rangent sous « Avancé ». */
 function casesDesChamps(champs, valeurs, choix, o = {}) {
   const exemple = (nom) => {
@@ -1575,7 +1576,7 @@ function casesDesChamps(champs, valeurs, choix, o = {}) {
   const une = (c) => {
     const d = { cle: c.nom, libelle: c.libelle, forme: c.forme, valeur: valeurs[c.nom], choix: choix[c.nom] || c.choix,
       exemple: exemple(c.nom), admis: c.admis, obligatoire: c.obligatoire, parties: o.parties ? o.parties[c.nom] : undefined,
-      info: o.dits ? o.dits[c.nom] : undefined };
+      info: o.dits ? o.dits[c.nom] : undefined, prerempli: o.preremplis ? o.preremplis[c.nom] : undefined };
     return caseDeRoute(o.modifie ? modifiable(d) : d);
   };
   const avance = (c) => !!o.modifie && !!c.avance;
@@ -1756,7 +1757,7 @@ let NUMERO_DES_GESTES = 0;
 
 /** Les cases ouvertes du geste `g` quand elles disent `valeurs` (`champsOuverts`). */
 const casesOuvertes = (g, valeurs, o) =>
-  casesDesChamps(champsOuverts(g, valeurs), valeurs, g.choix, { ...o, exemple: CATALOGUE[g.route].exemple, parties: g.parties, dits: g.dits });
+  casesDesChamps(champsOuverts(g, valeurs), valeurs, g.choix, { ...o, exemple: CATALOGUE[g.route].exemple, parties: g.parties, dits: g.dits, preremplis: g.preremplis });
 
 /** Ce que la boîte d'un geste dit (`phrases`), puis ses cases ouvertes (`champsOuverts`) ; `o.modifie` : voir
  *  `casesDesChamps`. Quand un choix du geste ouvre des cases, elles sont dans un bloc qui se redessine quand ce choix

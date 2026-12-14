@@ -1556,6 +1556,10 @@ pub(crate) struct GesteDeRoute<C, V = ValeursDeDepart, X = ChoixDesCases> {
     /// en phrase de la boite ; aucune : rien a dire.
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     dits: BTreeMap<&'static str, String>,
+    /// CE QUE LE MOTEUR PREND POUR CHACUNE DE SES CASES LAISSEE VIDE, sous sa cle : la boite le montre dans la case sans
+    /// l'y ecrire (`js/avance.js`, `prerempli`), et la case vide ne part pas ; aucune : rien a montrer.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    preremplis: BTreeMap<&'static str, String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     demande: Option<compagnie::demande::DemandeDuMotDePasse>,
     /// Les parties d'une case faite de parties (`catalogue::Forme::Parties`) que la boite fait saisir, sous la cle de sa
@@ -1655,14 +1659,14 @@ impl<C, V, X> GesteDeRoute<C, V, X> {
     /// Le geste dont la boite fait saisir les cases `cases` de la fiche de sa route, montrant d'abord `valeurs`, et
     /// offrant `choix` aux cases qui se choisissent.
     pub(crate) fn avec_cases(route: Route, charge: C, libelle: Affiche, cases: Vec<&'static str>, valeurs: V, choix: X) -> GesteDeRoute<C, V, X> {
-        GesteDeRoute { route, charge, libelle: libelle.texte(), rang: RangDuGeste::Second, cases, valeurs, choix, phrases: Vec::new(), dits: BTreeMap::new(), demande: None, parties: BTreeMap::new(), apercu: None, dossier: None, bouton: None, fermer: None, en_case: None, cases_de_fiche: Vec::new(), lire: None, lacher: None, courriels: None }
+        GesteDeRoute { route, charge, libelle: libelle.texte(), rang: RangDuGeste::Second, cases, valeurs, choix, phrases: Vec::new(), dits: BTreeMap::new(), preremplis: BTreeMap::new(), demande: None, parties: BTreeMap::new(), apercu: None, dossier: None, bouton: None, fermer: None, en_case: None, cases_de_fiche: Vec::new(), lire: None, lacher: None, courriels: None }
     }
 
     /// LE MEME GESTE PARMI D'AUTRES SORTES DE GESTES (un ecran rendu dont les rangs ont des gestes de plusieurs routes) :
     /// sa charge, ses valeurs et ses choix rangees dans les sortes de l'ecran (`c`, `v`, `x`), rien d'autre ne change.
     pub(crate) fn parmi<C2, V2, X2>(self, c: impl FnOnce(C) -> C2, v: impl FnOnce(V) -> V2, x: impl FnOnce(X) -> X2) -> GesteDeRoute<C2, V2, X2> {
-        let GesteDeRoute { route, charge, libelle, rang, cases, valeurs, choix, phrases, dits, demande, parties, apercu, dossier, bouton, fermer, en_case, cases_de_fiche, lire, lacher, courriels } = self;
-        GesteDeRoute { route, charge: c(charge), libelle, rang, cases, valeurs: v(valeurs), choix: x(choix), phrases, dits, demande, parties, apercu, dossier, bouton, fermer, en_case, cases_de_fiche, lire, lacher, courriels }
+        let GesteDeRoute { route, charge, libelle, rang, cases, valeurs, choix, phrases, dits, preremplis, demande, parties, apercu, dossier, bouton, fermer, en_case, cases_de_fiche, lire, lacher, courriels } = self;
+        GesteDeRoute { route, charge: c(charge), libelle, rang, cases, valeurs: v(valeurs), choix: x(choix), phrases, dits, preremplis, demande, parties, apercu, dossier, bouton, fermer, en_case, cases_de_fiche, lire, lacher, courriels }
     }
 
     /// Le meme geste, sa case de dossier choisie d'abord dans la fenetre du systeme, puis confirmee par `question`.
@@ -1740,6 +1744,12 @@ impl<C, V, X> GesteDeRoute<C, V, X> {
     /// Le meme geste, sa case `cle` disant `dit` dans le « i » de son libelle.
     pub(crate) fn disant_de(mut self, cle: &'static str, dit: String) -> GesteDeRoute<C, V, X> {
         self.dits.insert(cle, dit);
+        self
+    }
+
+    /// Le meme geste, qui montre `valeur` dans sa case `cle` laissee vide : ce que le moteur prend pour elle.
+    pub(crate) fn preremplissant(mut self, cle: &'static str, valeur: String) -> GesteDeRoute<C, V, X> {
+        self.preremplis.insert(cle, valeur);
         self
     }
 
@@ -1843,6 +1853,7 @@ impl<C> GesteDeRoute<C> {
             choix: ChoixDesCases::default(),
             phrases: Vec::new(),
             dits: BTreeMap::new(),
+            preremplis: BTreeMap::new(),
             demande: None,
             parties: BTreeMap::new(),
             apercu: None,
