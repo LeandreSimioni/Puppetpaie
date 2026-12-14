@@ -1695,6 +1695,7 @@ struct Carre {
     nom: String,
     etat: EtatCase,
     phrase: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
     action: Option<Geste>,
     #[serde(skip)]
     pieces: Option<Pieces>,

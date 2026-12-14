@@ -306,10 +306,10 @@ function carteDEngagement(c, id, ouvertes) {
   return div;
 }
 
-/** Un engagement validé, montré en une ligne : ni ouvert d'un clic (`_ouverte`), ni modifié (sa ligne offre alors
- *  « Annuler », `GestesDuValide::Modifiee`). */
+/** Un engagement validé, montré en une ligne tant qu'on ne l'ouvre pas d'un clic (`_ouverte`) : la route `saisie` ne
+ *  rend de lui que sa validation (`valide`) ; modifié, elle rend son brouillon, sans elle. */
 function carteFermee(div) {
-  return !!(div._ligne && div._ligne.valide && !div._ouverte && !div._ligne.gestes.annuler);
+  return !!(div._carte && div._carte.valide && !div._ouverte);
 }
 
 /** DESSINE LA CARTE `div` depuis ce qu'elle sait : sa carte, sa paie, son état. Une carte qui ne se dessine pas dit
@@ -857,6 +857,9 @@ async function viserLeMontant(div) {
  *  trois carrés, son net payé. Un clic l'ouvre, toutes ses cases modifiables : rien ne s'écrit avant « Modifier
  *  l'engagement ». */
 function dessinerLaLigne(div) {
+  // Sa ligne pas encore lue (`etat-par-engagement`), la carte attend : `peindreEtats` la dessine quand elle arrive ;
+  // refusée, la carte dit le refus (`peindreLesEtats`).
+  if (!div._ligne) { div.innerHTML = '<div class="e-imprevus"></div><div class="etats"></div>'; peindreLesEtats(div); return; }
   const ligne = div._ligne, p = div._paie;
   const q = p ? p.quand : null;
   const pourquoi = [ligne.pour_quoi, p && p.paye_dit, ligne.repris_dit].filter(Boolean).join(" · ");
@@ -1001,16 +1004,19 @@ async function retirerLaCarte(div, geste) {
 }
 
 /** UN CLIC SUR UN ENGAGEMENT VALIDÉ L'OUVRE, toutes ses cases modifiables ; ce qu'on y change s'écrit dans son
- *  brouillon, et l'engagement validé ne change qu'à « Modifier l'engagement ». Fermée, sa paie n'est que sa ligne
- *  (`apercu` du mois) : sa paie entière se lit à l'ouverture (`apercu` avec son `engagement`). */
+ *  brouillon, et l'engagement validé ne change qu'à « Modifier l'engagement ». Fermé, il n'est que sa ligne (`saisie` et
+ *  `apercu` du mois) : ses cases et sa paie entière se lisent à l'ouverture (`apercu` avec son `engagement` : `saisie`,
+ *  sa carte). */
 async function ouvrirEnModification(div) {
   if (!div._ligne || !div._ligne.valide) return;
-  if (div._paie && !div._paie.carte) {
+  if (carteFermee(div)) {
     const mois = MOIS_AFFICHE;
     let a;
     try { a = await aSonTour(() => api(ROUTES_DES_CARTES.paie, { mois, engagement: JSON.parse(div.dataset.engagement) })); } catch (e) { dire(e, "erreur"); return; }
     if (MOIS_AFFICHE !== mois) return;
     div._paie = a.paies.find((x) => JSON.stringify(x.engagement) === div.dataset.engagement) || null;
+    if (!div._paie || !div._paie.saisie) return;
+    div._carte = div._paie.saisie;
   }
   div._ouverte = true;
   dessinerCarte(div);
