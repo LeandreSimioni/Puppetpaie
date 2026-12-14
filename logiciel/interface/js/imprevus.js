@@ -79,8 +79,8 @@ async function nomenclaturesImprevus() {
 }
 
 /* LA CASE D'UN MANQUE, dans la carte de l'engagement : le mois de la fin,
-   la carte du salarié, rouverte à la modification si elle est validée (le
-   chemin de toujours, « Modifier l'engagement… »), sa fin ouverte, la case
+   la carte que la route nomme, rouverte à la modification si elle est validée
+   (le chemin de toujours, « Modifier l'engagement… »), sa fin ouverte, la case
    que le manque nomme (`champ`, la clé de sa case) sous le curseur. */
 
 /** Attend que `test()` rende quelque chose (au plus `ms`) ; rend ce qu'il rend, ou null. */
@@ -93,16 +93,13 @@ async function attendre(test, ms) {
   return null;
 }
 
-/** La carte (`salarie` : son salarié, absent quand aucun n'est choisi) est-elle à ce salarié ? */
-const memeSalarie = (salarie, autre) => !!salarie && salarie.toUpperCase() === String(autre).toUpperCase();
-
 async function allerALaCase(v) {
   if (v.mois !== MOIS_AFFICHE) allerAuMois(v.mois);
+  // La carte que la route nomme (`engagement`, son identité dans l'écran du mois).
+  const id = JSON.stringify(v.engagement);
   const carte = () => {
     if (MOIS_AFFICHE !== v.mois || document.getElementById("engagements").classList.contains("en-lecture")) return null;
-    const siennes = [...document.querySelectorAll("#engagements .engagement")]
-      .filter((d) => memeSalarie(salarieDuBloc(d), v.salarie));
-    return siennes.find((d) => carteDe(d).numero === v.numero || carteDe(d).debut === v.debut) || siennes[0] || null;
+    return [...document.querySelectorAll("#engagements .engagement")].find((d) => d.dataset.engagement === id) || null;
   };
   const div = await attendre(carte, 15000);
   if (!div) return;
@@ -113,11 +110,6 @@ async function allerALaCase(v) {
 /* --------------------------------------------------------- LA PORTE
    « Imprévu… » au pied de la carte ouverte d'un engagement validé, quand ses
    gestes la rendent (`gestes.imprevu`, `peindreLesEtats`). */
-
-/** Ce que la carte sait de son contrat : le salarié, son numéro (celui que l'aperçu rend, ou qu'elle écrit), le début. */
-function carteDe(div) {
-  return { div, salarie: salarieDuBloc(div), numero: numeroDuBloc(div), debut: debutDuBloc(div) };
-}
 
 /** La rupture se propose quand le moteur dit qu'elle a un sens pour cet engagement (`contrat.rupture` de l'aperçu) ;
  *  elle se saisit dans la carte, que `ouvrirLaFin` rouvre quand elle est fermée. */
@@ -193,12 +185,10 @@ function poserLeMenu(ancre, html) {
 function peindreImprevusDesCartes() {
   const cartes = [...document.querySelectorAll("#engagements .engagement")];
   const parCarte = new Map(cartes.map((d) => [d, []]));
-  if (IMPREVUS) IMPREVUS.imprevus.forEach((i) => {
-    const siennes = cartes.filter((d) => memeSalarie(salarieDuBloc(d), i.salarie));
-    const c = siennes.find((d) => {
-      const x = carteDe(d);
-      return (i.contrat && x.numero === i.contrat) || (i.contrat_debut && x.debut === i.contrat_debut);
-    }) || siennes[0];
+  // La carte de chaque imprévu, telle que la route la nomme (`cartes`, son identité dans l'écran du mois).
+  if (IMPREVUS) IMPREVUS.imprevus.forEach((i, k) => {
+    const id = IMPREVUS.cartes && IMPREVUS.cartes[k] ? JSON.stringify(IMPREVUS.cartes[k]) : null;
+    const c = id && cartes.find((d) => d.dataset.engagement === id);
     if (c) parCarte.get(c).push(i);
   });
   cartes.forEach((d) => peindreImprevusDeLaCarte(d, parCarte.get(d)));
@@ -271,16 +261,15 @@ function brancherGestesImprevu(r, i, apres) {
     });
 }
 
-/** D'où vient la boîte : la carte (`{div}`) ou le dossier (`{salarie}`). */
+/** D'où vient la boîte : la carte (`{div, charge}` : la charge que sa porte rend) ou le dossier (`{salarie}`). */
 async function provenance(ou) {
   if (ou.div) {
     // Ce qui est tapé dans la carte part d'abord : les contrats se lisent sur la saisie enregistrée.
     clearTimeout(MINUTEUR_SAISIE);
     await enregistrerSaisie(true);
-    const carte = carteDe(ou.div);
-    return { salarie: carte.salarie, carte, apres: ou.apres || rafraichirImprevus };
+    return { charge: ou.charge, apres: ou.apres || rafraichirImprevus };
   }
-  return { salarie: ou.salarie, carte: null, apres: ou.apres || rafraichirImprevus };
+  return { charge: { salarie: ou.salarie }, apres: ou.apres || rafraichirImprevus };
 }
 
 /* ------------------------------------------------ la boîte d'un imprévu
@@ -291,10 +280,7 @@ async function provenance(ou) {
    que la route rend : sa boîte s'ouvre à la place. */
 async function boiteDUnImprevu(lecture, ou) {
   const p = await provenance(ou);
-  const charge = { salarie: p.salarie };
-  if (p.carte && p.carte.numero) charge.carte_numero = p.carte.numero;
-  if (p.carte && p.carte.debut) charge.carte_debut = p.carte.debut;
-  await ouvrirLEcranEnBoite({ route: lecture, charge }, {
+  await ouvrirLEcranEnBoite({ route: lecture, charge: p.charge }, {
     quandEnregistre: async (x) => {
       const i = x.arret || x.suspension;
       fermerBoite();

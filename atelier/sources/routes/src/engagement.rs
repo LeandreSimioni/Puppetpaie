@@ -187,7 +187,7 @@ pub(crate) enum GestesDeLaCarte {
     Brouillon { retirer: Action, valider: Action },
     Valide {
         retirer: Action,
-        imprevu: &'static str,
+        imprevu: PorteDeLaCarte,
         #[serde(flatten)]
         ouvert: GestesDuValide,
     },
@@ -199,6 +199,22 @@ pub(crate) enum GestesDeLaCarte {
         ouvert: GestesDuValide,
     },
     Neuve { annuler: Action },
+}
+
+/// LA PORTE DES IMPREVUS D'UNE CARTE VALIDEE, « Imprévu… » : son mot, et ce que la boite qu'elle ouvre (un choix de
+/// `porte` de la route `imprevus` : `arret-obligations`, `suspension-saisie`) recoit d'elle.
+#[derive(Debug, Clone, Serialize)]
+pub(crate) struct PorteDeLaCarte {
+    libelle: &'static str,
+    charge: ChargeDeLaPorte,
+}
+
+/// CE QUE LA BOITE D'UN IMPREVU RECOIT DE LA CARTE D'OU ELLE S'OUVRE : son salarie, et son debut, d'ou le moteur tire
+/// le contrat que l'imprevu touche quand plusieurs couvrent son jour (`imprevus::contrat_de_la_saisie`).
+#[derive(Debug, Clone, Serialize)]
+pub(crate) struct ChargeDeLaPorte {
+    salarie: Option<droit::contexte::IdSalarie>,
+    carte_debut: Option<socle::date::Jour>,
 }
 
 /// Ce qu'une carte validee ouverte offre selon qu'elle a, ce mois-ci, un brouillon par-dessus elle
@@ -232,7 +248,8 @@ impl GestesDeLaCarte {
         } else {
             GestesDuValide::Telle { reduire: action(Route::Saisie, ChargeMois { mois }, None, "Réduire".into()).secondaire() }
         };
-        GestesDeLaCarte::Valide { retirer, imprevu: crate::imprevus::PORTE_DIT, ouvert }
+        let imprevu = PorteDeLaCarte { libelle: crate::imprevus::PORTE_DIT, charge: ChargeDeLaPorte { salarie: engagement.salarie.clone(), carte_debut: engagement.debut } };
+        GestesDeLaCarte::Valide { retirer, imprevu, ouvert }
     }
 
     /// Les gestes de la carte du versement de rappels `engagement` de l'ecran de `mois` : ceux d'un engagement en saisie,

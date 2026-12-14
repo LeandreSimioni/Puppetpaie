@@ -201,15 +201,12 @@ pub(crate) struct Action {
 }
 
 /// LA CASE OU MENE UN GESTE, dans la carte d'un contrat (la fin a qui il manque une case) : le mois de la carte, son
-/// salarie, son numero et son debut (qui la retrouvent parmi les cartes du mois), la cle de la case, et ce qui se dit
-/// quand la carte ne la montre pas. La page y mene le curseur ; en ligne de commande, la case se dit a
+/// identite dans l'ecran de ce mois, la cle de la case, et ce qui se dit quand la carte ne la montre pas. La page y mene le curseur ; en ligne de commande, la case se dit a
 /// `enregistrer-saisie` sur cette carte.
 #[derive(Debug, Clone, Serialize)]
 pub(crate) struct CaseDUneCarte {
     pub(crate) mois: Mois,
-    pub(crate) salarie: IdSalarie,
-    pub(crate) numero: Option<NumeroContrat>,
-    pub(crate) debut: Jour,
+    pub(crate) engagement: engagement::stock::Identite,
     pub(crate) champ: &'static str,
     pub(crate) dit: String,
 }

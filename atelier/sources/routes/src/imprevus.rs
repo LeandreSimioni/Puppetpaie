@@ -93,7 +93,7 @@ const GESTE_AVANCE: Ecran = Ecran::GesteAvance(Place::Paie);
 pub const ROUTES: &[Fiche] = &[
     fiche(Route::Imprevus, "Lire les imprévus d'un mois ou d'un salarié, et ce qu'on peut en saisir.",
         &ChargeImprevus::CHARGE,
-        r#"{"mois":"2026-11"}"#, "imprevus (chacun résumé avec le nom de son salarié, qui ; un arrêt avec ses obligations), nomenclatures, porte (ce qui s'ouvre pour un salarié : chaque choix, la route qui l'enregistre en code, son libellé et ce qu'il couvre) et porte_dit ; pour un salarié, le plus récent d'abord, sous titre ; pour un mois, chaque imprévu ne dit que les jours payés de ce mois (cachets : chaque jour avec retirer, le geste qui le retire de sa ligne tant que sa carte s'écrit ; une carte validée, valide_dit)", Acte::Lit, ECRAN),
+        r#"{"mois":"2026-11"}"#, "imprevus (chacun résumé avec le nom de son salarié, qui ; un arrêt avec ses obligations), nomenclatures, porte (ce qui s'ouvre pour un salarié : chaque choix, la route qui l'enregistre en code, son libellé et ce qu'il couvre) et porte_dit ; pour un salarié, le plus récent d'abord, sous titre ; pour un mois, chaque imprévu ne dit que les jours payés de ce mois (cachets : chaque jour avec retirer, le geste qui le retire de sa ligne tant que sa carte s'écrit ; une carte validée, valide_dit), et cartes : pour chacun, dans son ordre, l'identité de la carte du mois sous laquelle il se montre, celle de son salarié dont le contrat commence le jour du sien, ou null", Acte::Lit, ECRAN),
     fiche(Route::Arrets, "Lire tous les arrêts de la compagnie.", &SansCharge::CHARGE, "{}", "phrase, phrases (qui, quand, le motif, ce qui reste à signaler), arrets : chacun résumé", Acte::Lit, Ecran::Auto(Place::Exports, Affiche::new("Lire tous les arrêts"))),
     fiche(Route::FinsDeContrat, "Lire ce qui est dû ce mois : les fins de contrat et les obligations des arrêts, et ce qui manque à chacune.", &ChargeMois::CHARGE,
         r#"{"mois":"2026-11"}"#, "fins : chacune lue (lecture « lue » : le nom de son salarié, qui ; ce qui est fait et ce qui manque) ou sur une carte à corriger (lecture « a_corriger » : quoi corriger, et où) ; l'écran de ce qui est dû ce mois, sous son titre : rangs, un par chose due, dans son rang (une carte à corriger, puis le plus pressé) : une obligation d'un arrêt, une fin de contrat qui se signale, une carte à corriger, chacune sa pastille, pour qui et sa date butoir, ses gestes (route, charge, libellé, cases), ce qui lui manque et, par case qui manque, l'action qui y mène (case : la carte et sa case) ; replis : le pourquoi de chacune, sous son rang (sous)", Acte::Lit, Ecran::Lecture),
@@ -445,6 +445,9 @@ pub(crate) fn route_fin_contrat_signaler(escalier: &Escalier, charge: &Charge) -
 struct ReponseImprevus {
     phrase: Phrase,
     imprevus: Vec<Resume>,
+    /// Pour un mois, la carte de l'écran sous laquelle chaque imprévu se montre, dans leur ordre (`cartes_des_imprevus`).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    cartes: Vec<Option<engagement::stock::Identite>>,
     motifs_arret: Vec<CodeDuBloc60<MotifDArret>>,
     motifs_reprise: Vec<CodeDuBloc60<MotifDeReprise>>,
     motifs_suspension: Vec<MotifSuspension>,
@@ -2090,6 +2093,14 @@ fn parti_dit(prolongations: &[Prolongation], envois: &CeQuiEnEstParti, obligatio
 }
 
 impl Resume {
+    /// Le contrat que touche l'imprevu : son salarie, et le debut de son contrat.
+    fn contrat_touche(&self) -> (&IdSalarie, Jour) {
+        match self {
+            Resume::Arret(a) => (&a.base.salarie, a.base.contrat_debut),
+            Resume::Suspension(s) => (&s.salarie, s.contrat_debut),
+        }
+    }
+
     /// Ce qui est parti de l'imprevu (`parti_dit`), une fois ses obligations posees (un arret sans obligations posees
     /// n'en dit aucune).
     fn dire_ce_qui_est_parti(&mut self) -> R<()> {
@@ -2274,9 +2285,14 @@ fn imprevus(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeImprevu
         }
         None => None,
     };
+    let cartes = match c.mois {
+        Some(mois) => cartes_des_imprevus(ctx, mois, &out)?,
+        None => Vec::new(),
+    };
     Ok(ReponseImprevus {
         phrase: socle::phrase!("Imprévus : {}.", out.len()),
         phrases: out.iter().flat_map(Resume::en_lignes).collect(),
+        cartes,
         imprevus: out,
         motifs_arret: n.motifs_arret.saisissables(),
         motifs_reprise: n.motifs_reprise.saisissables(),
@@ -2285,6 +2301,21 @@ fn imprevus(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeImprevu
         porte_dit: PORTE_DIT,
         titre,
     })
+}
+
+/// LA CARTE DE L'ECRAN DE `mois` SOUS LAQUELLE SE MONTRE CHAQUE IMPREVU de `imprevus` : celle de son salarie dont le
+/// contrat commence le jour du sien (`Imprevu::contrat_debut`, le contrat qu'il touche) ; aucune quand l'ecran n'a pas
+/// cette carte.
+fn cartes_des_imprevus(ctx: &Contexte, mois: Mois, imprevus: &[Resume]) -> R<Vec<Option<engagement::stock::Identite>>> {
+    let objets = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.du_mois(mois)?;
+    let identites = engagement::stock::identites_des(objets.iter().map(|o| (o.carte().salarie.clone(), o.carte().debut_lu())).collect());
+    Ok(imprevus
+        .iter()
+        .map(|r| {
+            let (salarie, debut) = r.contrat_touche();
+            identites.iter().find(|i| i.salarie.as_ref() == Some(salarie) && i.debut == Some(debut)).cloned()
+        })
+        .collect())
 }
 
 /// LES IMPREVUS RESUMES de la charge `c` (d'un salarie, qui croisent un mois ; tous) : un arret avec ses obligations,
@@ -3372,6 +3403,9 @@ pub(crate) struct FinLue {
     qui: String,
     pub mois: Mois,
     pub contrat: Periode,
+    /// La carte du contrat dans l'ecran de son mois, ou mene le geste d'une case qui manque (`la_dire`).
+    #[serde(skip)]
+    carte: engagement::stock::Identite,
     pub en_retard: bool,
     pub numero: Option<NumeroContrat>,
     /// Le libelle de sa nature de contrat.
@@ -3399,9 +3433,7 @@ impl FinLue {
     fn la_dire(&self, m: &Manque) -> crate::etapes::Action {
         let case = crate::etapes::CaseDUneCarte {
             mois: self.mois,
-            salarie: self.salarie.clone(),
-            numero: self.numero.clone(),
-            debut: self.contrat.debut(),
+            engagement: self.carte.clone(),
             champ: m.champ,
             dit: format!("{} : {}", m.case, m.dire),
         };
@@ -3469,6 +3501,8 @@ pub(crate) fn fins_a_signaler(ctx: &Contexte, mois: Mois, aujourdhui: Jour) -> R
     if cartes.is_empty() {
         return Ok(Vec::new());
     }
+    // L'identite de chaque carte dans l'ecran du mois (`stock::identites_des`), ou mene le geste d'une case qui manque.
+    let identites = engagement::stock::identites_des(cartes.iter().map(|c| (c.salarie.clone(), c.debut_lu())).collect());
     let journal = envois::journal::lu(&ctx.racine)?;
     let etats = engagement::etats::tels_qu_ecrits(ctx, mois, &journal.departs)?;
     let mut out = Vec::new();
@@ -3527,6 +3561,7 @@ pub(crate) fn fins_a_signaler(ctx: &Contexte, mois: Mois, aujourdhui: Jour) -> R
         let contrat_dit = format!("contrat {}, fin le {}", numero_dit(e.numero.as_ref(), "", "", SANS_NUMERO), contrat.fin().jj_mm_aaaa());
         let avant_signaler = if incomplet { Some(crate::ouverture::aide("a_dire_avant_signaler")?) } else { None };
         let mut fin = FinLue {
+            carte: identites[i].clone(),
             qui: ctx.nomme(&salarie),
             salarie,
             mois,

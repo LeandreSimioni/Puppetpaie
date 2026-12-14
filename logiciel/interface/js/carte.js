@@ -888,10 +888,10 @@ function peindreLesEtats(div) {
   const ligne = div._ligne;
   // LES GESTES DE LA CARTE, tels que sa ligne les rend (`gestes`) ; une carte neuve jamais écrite, ceux que la route
   // saisie rend pour elle (`nouvelle_carte.gestes`). Une carte écrite sans ligne : `etat-par-engagement` a refusé, et
-  // sa phrase se dit à la place des gestes ; pas encore lu, rien. La porte des imprévus (`imprevu`, son mot) : celle
-  // d'un engagement validé.
+  // sa phrase se dit à la place des gestes ; pas encore lu, rien. La porte des imprévus (`imprevu` : son mot, et la
+  // charge de la boîte qu'elle ouvre) : celle d'un engagement validé.
   const g = ligne ? ligne.gestes : !div.dataset.engagement ? NOUVELLE_CARTE.gestes : null;
-  const imprevu = g && g.imprevu ? `<button type="button" class="lien e-imprevu-btn">${echapper(g.imprevu)}</button>` : "";
+  const imprevu = g && g.imprevu ? `<button type="button" class="lien e-imprevu-btn">${echapper(g.imprevu.libelle)}</button>` : "";
   // « Avancé » (`titreDeLAvance`) s'ouvre par un geste de cette rangée, à côté des autres ; ses cases viennent au-dessus
   // d'elle.
   const replie = div.querySelector(":scope > .e-avance");
@@ -929,7 +929,7 @@ function peindreLesEtats(div) {
   sur(".v-modifier", () => modifierLaCarte(div, g.modifier));
   sur(".v-annuler", () => annulerLaCarte(div, annuler));
   sur(".retirer-engagement", () => retirerLaCarte(div, g.retirer));
-  sur(".e-imprevu-btn", (ev) => { ev.stopPropagation(); menuImprevu(ev.currentTarget, { div }); });
+  sur(".e-imprevu-btn", (ev) => { ev.stopPropagation(); menuImprevu(ev.currentTarget, { div, charge: g.imprevu.charge }); });
   sur(".e-avance-btn", () => { if (replie) replie.open = !replie.open; });
   sur(".carte-versions", (ev) => { ev.stopPropagation(); boiteFrise(ligne); });
   cible.querySelectorAll(".v-pieces").forEach((b) => { b.onclick = () => ouvrirGeste(ligne.carres[+b.dataset.carreLien].lien); });
@@ -1073,16 +1073,6 @@ function salarieDuBloc(div) {
   return div._carte.salarie || undefined;
 }
 
-/** Le début du contrat d'une carte : celui qu'elle écrit, sinon celui que le moteur tire de ses jours (`prerempli`). */
-function debutDuBloc(div) {
-  const r = rendueDe(div);
-  return div._carte.debut || (r && r.prerempli.debut) || undefined;
-}
-
-/** Le numéro du contrat d'une carte : celui que l'aperçu rend (`numero_contrat`), sinon celui qu'elle écrit. */
-function numeroDuBloc(div) {
-  return (div._paie && div._paie.numero_contrat) || div._carte.numero || undefined;
-}
 
 /** La fin du contrat d'une carte, quand l'aperçu dit qu'elle a un sens ici (`contrat.rupture`) ; aucune sinon, ni quand
  *  elle ne se lit pas (`illisible` : la carte le dit, `faute`). */
