@@ -254,8 +254,8 @@ que les routes rendent, **on regarde ce qu'on a perdu**, et pour chaque chose pe
 la route (alors tout le monde la voit) ou si l'on s'en passe. On ne recopie jamais d'office une page dans une route :
 ce serait faire primer la page. Une chose qui manque à l'écran est un manque de la route. **Il n'y a plus d'écran fait
 main** (14/12/2026) : le type `Ecran` n'a pas de sorte pour lui, et le compilateur refuse qu'on en rouvre une. **Tout
-écran s'assemble avec les pièces du nuancier** (la charte validée, `logiciel/interface/nuancier.html`, que le logiciel
-montre) : une pièce qui n'y est pas se montre d'abord à Léandre.
+écran s'assemble avec les pièces de la charte** (ci-dessous, « La charte est la maquette ») : une pièce qui n'y est pas
+se montre d'abord à Léandre.
 
 **Les pages de puppetpaie.fr ne sont pas le logiciel** (Léandre, 27/11/2026 : « si on l'utilise en ligne de commande,
 le moteur, après on peut lui mettre quelle forme on veut », « les calculs, ça doit être les mêmes, il ne doit y avoir
