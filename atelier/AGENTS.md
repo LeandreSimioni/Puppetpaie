@@ -301,10 +301,13 @@ depuis sa fiche : son nom n'est écrit dans aucun JS), `Geste(place)` (une route
 charge, libellé, cases ; `js/avance.js` en dessine le bouton et la boîte depuis sa fiche), `Piece(place)` (une lecture qui
 nourrit une pièce de l'écran de cette place : la page l'appelle par la route et la charge qu'une autre réponse lui
 donne, les `pieces` de `mois`, les `routes_des_cartes` de `saisie`), `Lecture` (elle nourrit plusieurs écrans, n'écrit
-rien), `SansEcran` (aucun écran ne la montre : la page l'appelle d'elle-même, ou d'un geste caché) ; `RenduAvance(place)`, `GesteAvance(place)`, `PieceAvancee(place)` et `LectureAvancee` : les mêmes, hors du chemin
+rien), `SansEcran` (aucun écran ne la montre : la page l'appelle par ses portes, ou d'un geste caché) ; `RenduAvance(place)`, `GesteAvance(place)`, `PieceAvancee(place)` et `LectureAvancee` : les mêmes, hors du chemin
 simple. L'avancé se calcule depuis l'écran (`Ecran::avance()`), nulle part ailleurs. Les pages sont
-`logiciel/interface/` et `atelier/sources/moteur/src/interface/pages/` (l'accueil). On ne cherche donc jamais une route
-par son nom dans le JS : on lit sa fiche.
+`logiciel/interface/` et `atelier/sources/moteur/src/interface/pages/` (l'accueil). **La page ne nomme qu'une route,
+`plan-des-routes`** (Léandre, 14/12/2026 : « léger et solide ») : le catalogue, et les portes de la page (`portes`,
+`routes::catalogue::PortesDeLaPage` : les routes qu'elle appelle d'elle-même) ; toute autre lui vient d'une réponse
+(une pièce, une route des cartes, un geste, une action). Le garde « chaque route se clique » relève les routes que les
+réponses donnent et refuse un appel qu'aucune n'a donné ; seule une route `Rendu` ou `Auto` se trouve par sa place.
 
 ## La preuve d'un lot
 

@@ -57,6 +57,9 @@ function retenirLesLectures(lectures) { Object.keys(lectures).forEach((k) => LEC
  * `engage`) et ce qui est « avancé ». La fiche entière d'une route (sa charge, son exemple), la même que
  * `moteur routes NOM --json`, s'y ajoute quand un geste l'appelle (`lireLesFiches`). */
 let CATALOGUE = {};
+/** LES PORTES DE LA PAGE : les routes qu'elle appelle d'elle-même, que `plan-des-routes` lui donne (`portes`). C'est
+ *  la seule route qu'elle nomme ; toute autre lui vient d'une réponse. */
+let PORTES = null;
 const acteDe = (route) => CATALOGUE[route].acte;
 /** « AVANCÉ » EST LE MÊME POUR LES DEUX ACTEURS : une porte de l'écran (`data-route`, la route qu'elle ouvre) dont la fiche
  *  est marquée avancée va dans la liste « Avancé ▾ » de sa barre, dans l'ordre de la barre. */
@@ -128,7 +131,7 @@ function lireLeMois(mois) {
   if (LU && LU.mois === mois) return Promise.resolve(LU);
   if (LU_EN_COURS && LU_EN_COURS.mois === mois) return LU_EN_COURS.promesse;
   const generation = LU_GENERATION;
-  const promesse = appelerMoteur("mois", { mois }).then((r) => {
+  const promesse = appelerMoteur(PORTES.mois, { mois }).then((r) => {
     const lu = { mois, pieces: r.pieces, lectures: r.lectures };
     retenirLesLectures(lu.lectures);
     if (generation === LU_GENERATION) LU = lu;
@@ -314,7 +317,7 @@ async function appelerMoteur(route, charge = {}) {
   // Une valeur d'une fiche à saisir de nouveau : la route refuse et renvoie à la demande, que la page montre (js/demarrage.js).
   if (!d.ok && d.refus.classe === "ValeurARedire") montrerLaDemande();
   // Les gestes que la réponse porte arrivent avec la fiche de leur route : leurs cases se dessinent depuis elle.
-  if (d.ok && route !== "routes") await lireLesFiches(routesDesGestes(d.resultat, []));
+  if (d.ok && route !== PORTES?.routes) await lireLesFiches(routesDesGestes(d.resultat, []));
   return lireReponse(d);
 }
 

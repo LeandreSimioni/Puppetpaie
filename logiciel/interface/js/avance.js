@@ -69,7 +69,7 @@ function lireLaListeLongue(select) {
 async function poserLaListeLongue(select) {
   let r;
   const nom = select.dataset.liste;
-  try { r = await api("liste", { liste: JSON.parse(nom) }); }
+  try { r = await api(PORTES.liste, { liste: JSON.parse(nom) }); }
   catch (e) { select._lecture = null; dire(e, "erreur"); return; }
   LISTES_LUES.set(nom, r.choix);
   if (!select.isConnected) return;
@@ -368,7 +368,7 @@ window.addEventListener("input", async (ev) => {
   // Seule la réponse à la dernière frappe se montre, et seulement si la case a encore le curseur.
   const derniere = () => frappe === FRAPPE_PROPOSEE && document.activeElement === x;
   let r;
-  try { r = await api("propositions", { cle: x.dataset.propose, tape: x.value || null }); } catch (e) { if (derniere()) dire(e, "erreur"); return; }
+  try { r = await api(PORTES.propositions, { cle: x.dataset.propose, tape: x.value || null }); } catch (e) { if (derniere()) dire(e, "erreur"); return; }
   if (derniere()) montrerLesPropositions(x, r);
 }, true);
 window.addEventListener("keydown", (ev) => {
@@ -885,7 +885,7 @@ async function lireLesRubriques(codes) {
   const manquent = [...new Set(codes.filter((c) => c && !RUBRIQUES_DEMANDEES.has(c)))];
   if (manquent.length) {
     manquent.forEach((c) => RUBRIQUES_DEMANDEES.add(c));
-    const lecture = api("formes-des-rubriques", { codes: manquent })
+    const lecture = api(PORTES.formes_des_rubriques, { codes: manquent })
       .then((r) => connaitreLesRubriques(r.rubriques), (e) => { manquent.forEach((c) => RUBRIQUES_DEMANDEES.delete(c)); throw e; })
       .finally(() => manquent.forEach((c) => RUBRIQUES_EN_LECTURE.delete(c)));
     manquent.forEach((c) => RUBRIQUES_EN_LECTURE.set(c, lecture));
@@ -1347,7 +1347,7 @@ function lireLesFondements(bloc) {
   bloc.querySelectorAll(".ligne-bulle:not([hidden]) .bulle-fondement[data-fondement]").forEach(async (el) => {
     const code = el.dataset.fondement;
     if (!FONDEMENTS.has(code)) {
-      const r = await api("d-ou-vient-la-rubrique", { code });
+      const r = await api(PORTES.d_ou_vient_la_rubrique, { code });
       FONDEMENTS.set(code, { code, libelle: r.libelle, ...(r.d_ou_elle_vient || {}) });
     }
     if (el.isConnected) el.outerHTML = fondementDansLaBulle(FONDEMENTS.get(code));
@@ -1653,7 +1653,7 @@ function dessinerLesAvances() {
 async function lireLesFiches(noms) {
   const manquent = [...new Set(noms)].filter((n) => CATALOGUE[n] && !CATALOGUE[n].charge);
   if (!manquent.length) return;
-  const r = await api("routes", { noms: manquent });
+  const r = await api(PORTES.routes, { noms: manquent });
   r.routes.forEach((f) => { CATALOGUE[f.nom] = f; });
 }
 
@@ -2459,7 +2459,7 @@ function dessinerUnTableau(t) {
  *  enregistré reste celui du modèle, marqueurs compris : la case lue est le `<textarea>`, que l'éditeur tient à jour. */
 async function marqueursAInserer(bloc, colonne, ins) {
   let choix = [];
-  try { choix = (await api("liste", { liste: ins.liste })).choix; } catch (e) { dire(e, "erreur"); }
+  try { choix = (await api(PORTES.liste, { liste: ins.liste })).choix; } catch (e) { dire(e, "erreur"); }
   const dit = new Map(choix.map((c) => [c.code, c.libelle]));
   const puce = (m) => {
     const x = document.createElement("span");

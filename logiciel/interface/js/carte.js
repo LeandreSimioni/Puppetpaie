@@ -36,7 +36,7 @@ function connaitreLesNatures(cartes) {
 async function lireLaNatureDeLaCarte(div) {
   const mois = MOIS_AFFICHE;
   let r;
-  try { r = await api("cases-de-la-nature", { nature: div._carte.nature }); } catch (e) { dire(e, "erreur"); return; }
+  try { r = await api(ROUTES_DES_CARTES.nature, { nature: div._carte.nature }); } catch (e) { dire(e, "erreur"); return; }
   if (mois !== MOIS_AFFICHE) return;
   connaitreLesNatures(r.cartes_des_natures);
   if (carteDeLaNature(div._carte.nature)) dessinerCarte(div);
@@ -271,7 +271,7 @@ function bullesDeLaCarte(div) {
     const cle = `${mois} ${metier} ${niveau || ""} ${salarie || ""} ${spectacle || ""} ${JSON.stringify(carte)} ${rubrique}`;
     if (CONVENTION_DU_METIER.has(cle)) { Object.assign(bulles, CONVENTION_DU_METIER.get(cle) || {}); return; }
     CONVENTION_DU_METIER.set(cle, null);
-    api("convention-du-metier", { mois, carte, metier, niveau, salarie, spectacle, rubrique }).then((r) => {
+    api(ROUTES_DES_CARTES.convention, { mois, carte, metier, niveau, salarie, spectacle, rubrique }).then((r) => {
       CONVENTION_DU_METIER.set(cle, Object.fromEntries(r.rubriques.map((x) => [x.rubrique, { ...x, etiquette: r.etiquette }])));
       if (!r.rubriques.length || !div.isConnected || CALENDRIER_OUVERT) return;
       // Le « i » qu'on vient de cliquer garde la main ; une autre case sous les doigts, la carte ne se redessine pas.

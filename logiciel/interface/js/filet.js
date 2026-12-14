@@ -28,7 +28,7 @@ async function boiteSignalement() {
   const charge = ou ? { ecran: ou } : {};
   SG_OUVERTURE = true;
   let r;
-  try { r = await api("signalements", charge); } catch (e) { dire(e.message, "erreur"); return; } finally { SG_OUVERTURE = false; }
+  try { r = await api(PORTES.signalements, charge); } catch (e) { dire(e.message, "erreur"); return; } finally { SG_OUVERTURE = false; }
   // L'outil de capture se charge dès l'ouverture, pas au clic.
   chargerHtml2canvas().catch((e) => dire(e.message, "erreur"));
   // La boîte déjà ouverte (une DPAE, un dépôt) attend dessous, et revient quand celle-ci se ferme ou se réduit.
@@ -58,7 +58,7 @@ async function boiteSignalement() {
     if (x.en_cours) suivreLesMessages(boite, cible, charge, Date.now());
   };
   const relire = async () => {
-    try { poserLEcranRendu(cible, await api("signalements", charge), relire); } catch (e) { dire(e.message, "erreur"); }
+    try { poserLEcranRendu(cible, await api(PORTES.signalements, charge), relire); } catch (e) { dire(e.message, "erreur"); }
   };
   // VOS MESSAGES, et leurs réponses : l'écran les rend lues en se montrant (`en_se_montrant`) ; le bouton du bandeau
   // le dit ensuite.
@@ -257,7 +257,7 @@ function suivreLesMessages(boite, cible, charge, depuis) {
     if (!boite.isConnected && !SIGNALEMENT_REDUIT) return;
     if (Date.now() - depuis > 2 * 60 * 1000) return;
     let x;
-    try { x = await api("signalements", charge); } catch (e) { dire(e.message, "erreur"); return; }
+    try { x = await api(PORTES.signalements, charge); } catch (e) { dire(e.message, "erreur"); return; }
     // Seul « Vos messages » change : la saisie, le merci et le reste de l'écran restent tels quels.
     const neuf = document.createElement("div");
     poserLEcranRendu(neuf, { tableaux: x.tableaux }, () => {});
@@ -272,7 +272,7 @@ function suivreLesMessages(boite, cible, charge, depuis) {
  *  js/demarrage.js ; la boîte qui se pose), sinon on les demande. */
 async function dessinerPastilleReponses(lus) {
   let s;
-  try { s = lus || await api("signalements"); } catch (e) { dire(e.message, "erreur"); return; }
+  try { s = lus || await api(PORTES.signalements); } catch (e) { dire(e.message, "erreur"); return; }
   document.getElementById("signaler").innerHTML = echapper(s.titre)
     + (s.reponses_dit ? ` <span class="sg-nouvelles">· ${echapper(s.reponses_dit)}</span>` : "");
 }

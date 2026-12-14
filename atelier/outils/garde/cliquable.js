@@ -16,6 +16,12 @@
  * compagnie ne se relit jamais une fois ouverte ; et sur chaque place, chaque geste visible dont la route lit
  * (`acte` : `lit`, un bouton qui ne demande rien) se clique, et n'appelle que sa route (`lecturesDeLaPlace`).
  *
+ * ET LA PAGE N'APPELLE QUE CE QU'UNE RÉPONSE LUI DONNE (Léandre, 14/12/2026 : « ça a l'air léger et solide ») : la page
+ * ne nomme qu'une route, `plan-des-routes` ; ses portes (`portes`), les pièces du mois, les routes des cartes, chaque
+ * geste et chaque lecture lui viennent d'une réponse. Le garde relève chaque nom de route que les réponses portent
+ * (hors de la liste des fiches du catalogue, qui les nomme toutes) et refuse un appel qu'aucune n'a donné ; seule une
+ * route `rendu` ou `auto` se trouve sans cela, par sa place.
+ *
  *   PUPPETPAIE_ATELIER=<moteur-atelier> node atelier/outils/garde/cliquable.js <dossier de travail neuf>
  *
  * Rien ne s'écrit dans une compagnie : le garde ne clique que les onglets, les places et les gestes qui lisent, et
@@ -308,6 +314,14 @@ async function principal() {
     // Chaque demande de la page au moteur, par le nom de sa route (`/api/<route>`), dans l'ordre.
     const appels = [];
     page.on("request", (r) => { const m = new URL(r.url()).pathname.match(/^\/api\/([^/]+)$/); if (m) appels.push(m[1]); });
+    // Chaque nom de route qu'une réponse donne à la page (`donnees`), relevé à mesure que les réponses arrivent.
+    const noms = new Set(plan.map((f) => f.nom));
+    const donnees = new Set();
+    const releves = [];
+    page.on("response", (r) => {
+      const m = new URL(r.url()).pathname.match(/^\/api\/([^/]+)$/);
+      if (m) releves.push(r.json().then((d) => relever(d, noms, donnees, m[1] === "plan-des-routes" || m[1] === "routes"), () => {}));
+    });
     const actes = new Map(plan.map((f) => [f.nom, f.acte]));
     const charte = new Set();
     const formes = new Map();
@@ -399,6 +413,11 @@ async function principal() {
     for (const f of plan.filter((f) => f.affichage === "auto" && f.ecran === "Un problème, une idée ?")) await bouton(page, f, fautes, vues);
     await page.click("#sg-fermer").catch(() => {});
     // Chaque relecture se dit avec ce que la page a demandé juste avant : c'est là qu'est le clic qui l'a faite.
+    await Promise.all(releves);
+    const parSaPlace = new Set(plan.filter((f) => f.affichage === "rendu" || f.affichage === "auto").map((f) => f.nom));
+    for (const r of new Set(appels)) {
+      if (r !== "plan-des-routes" && !donnees.has(r) && !parSaPlace.has(r)) fautes.push(`${r} : la page l'appelle sans qu'aucune réponse la lui donne`);
+    }
     appels.slice(ouverte).forEach((r, i, l) => {
       if (r === "etat") fautes.push(`l'état de la compagnie s'est relu sans que rien ne soit écrit, après ${l.slice(Math.max(0, i - 3), i).join(", ") || "l'ouverture"}`);
     });
@@ -418,6 +437,17 @@ async function principal() {
     process.exit(1);
   }
   process.stdout.write("Tout ce qui se voit se clique, et suit la charte.\n");
+}
+
+/** LES ROUTES QU'UNE RÉPONSE DONNE : chaque texte de la réponse `x` qui est le nom d'une route. Le catalogue
+ *  (`catalogue` : `plan-des-routes`, `routes`) nomme toutes les routes dans la liste de ses fiches : elle ne donne rien. */
+function relever(x, noms, donnees, catalogue) {
+  if (typeof x === "string") { if (noms.has(x)) donnees.add(x); return; }
+  if (!x || typeof x !== "object") return;
+  for (const [k, v] of Object.entries(x)) {
+    if (catalogue && k === "routes" && Array.isArray(v)) continue;
+    relever(v, noms, donnees, catalogue);
+  }
 }
 
 /** LES GESTES QUI LISENT D'UNE PLACE : chaque route d'un geste visible de la place (`data-route`, posé par le dessinateur)

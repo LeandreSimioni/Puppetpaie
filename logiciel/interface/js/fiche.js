@@ -26,7 +26,7 @@ async function ouvrirLaFicheRendue(fiche) {
   const charge = fiche.charge || (fiche.cle ? { nom: FICHE_ACTIVE, cle: fiche.cle } : { nom: FICHE_ACTIVE });
   let r;
   // Une fiche qui ne s'ouvre pas ne laisse pas celle d'avant à l'écran sous son nom.
-  try { r = await api("fiche", charge); } catch (e) { if (FICHE_COURANTE === fiche) form.innerHTML = ""; dire(e, "erreur"); return; }
+  try { r = await api(PORTES.fiche, charge); } catch (e) { if (FICHE_COURANTE === fiche) form.innerHTML = ""; dire(e, "erreur"); return; }
   // Une autre fiche s'est ouverte pendant que la route répondait : c'est elle qui se dessine.
   if (FICHE_COURANTE !== fiche) return;
   FICHE_SANS_LISTE = !r.annuler;
@@ -68,7 +68,7 @@ async function ouvrirLaFicheRendue(fiche) {
     const n = ++tour;
     let r2;
     try {
-      r2 = await api("fiche", { ...charge, ...casesDeLaCharge(lireLesCases(cases)), changees: [...changees.keys()] });
+      r2 = await api(PORTES.fiche, { ...charge, ...casesDeLaCharge(lireLesCases(cases)), changees: [...changees.keys()] });
     } catch (e) { dire(e, "erreur"); return; }
     if (n !== tour || !cases.isConnected) return;
     for (const [k, t] of [...changees]) if (t <= n) changees.delete(k);

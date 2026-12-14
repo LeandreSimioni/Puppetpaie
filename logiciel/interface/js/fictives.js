@@ -17,7 +17,7 @@ const noteFictive = () => encart(ETAT && ETAT.note_fictive);
    courriel prépare. */
 async function repereCourrielsFictifs() {
   if (!enFictive()) return null;
-  try { return (await api("courriels-fictifs", { apres: "￿" })).dernier; }
+  try { return (await api(PORTES.courriels_fictifs, { apres: "￿" })).dernier; }
   catch (e) { dire(e, "erreur"); return null; }
 }
 
@@ -41,7 +41,7 @@ async function fenetreCourrielsFictifs(genre, repere) {
   if (!enFictive() || repere === null) return;
   let partis = [], retours = [], etape = 0, fiche = null, lu;
   try {
-    lu = await api("courriels-fictifs", { apres: repere });
+    lu = await api(PORTES.courriels_fictifs, { apres: repere });
     partis = lu.courriels;
   } catch (e) { dire(e, "erreur"); return; }
   const c = lu.circuits[genre];
@@ -138,7 +138,7 @@ async function fenetreCourrielsFictifs(genre, repere) {
       etape = 0;
       dessiner();
       if (genre === "signature") {
-        api("courriels-fictifs", { apres: partis[partis.length - 1].nom, contresigne_a: premier.a }).then((r) => {
+        api(PORTES.courriels_fictifs, { apres: partis[partis.length - 1].nom, contresigne_a: premier.a }).then((r) => {
           retours = r.courriels;
         }).catch((e) => dire(e, "erreur"));
       }
@@ -155,10 +155,10 @@ async function fenetreCourrielsFictifs(genre, repere) {
     if (!document.querySelector(".fictive-fenetre") || Date.now() - depuis > 90000) return;
     try {
       if (genre === "signature") {
-        const r = await api("courriels-fictifs", { apres: partis[partis.length - 1].nom, contresigne_a: premier.a });
+        const r = await api(PORTES.courriels_fictifs, { apres: partis[partis.length - 1].nom, contresigne_a: premier.a });
         retours = r.courriels;
       } else if (Date.now() - depuis > 21000) {
-        const r = await api("fiches-relever", {});
+        const r = await api(PORTES.fiches_relever, {});
         relireFichesAttendues();
         if (r.recues.length) fiche = r.recues.map((x) => x.nom).join(", ");
         // Déjà relevée par la veille : plus rien n'attend, la fiche est là.

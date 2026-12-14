@@ -40,7 +40,7 @@ function conseilDuBloc(part) {
  *  l'ouverture (js/demarrage.js) ; sans elle, l'écran se relit comme on l'a laissé (`dessinerLEcranRendu`). */
 function dessinerConseils(lu) {
   const cible = document.getElementById("conseils-accueil");
-  const f = CATALOGUE["conseil-du-jour"];
+  const f = CATALOGUE[PORTES.conseil_du_jour];
   if (!lu) return dessinerLEcranRendu(cible, f);
   cible.routeDeLEcran = f.nom;
   cible.lectures ||= {};

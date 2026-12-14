@@ -290,13 +290,16 @@ struct NouvelleCarte {
 /// (`enregistrer`, charge : le mois, la carte visée et ses changements), lire la paie entière d'une carte validée qu'on
 /// ouvre (`paie`, charge : le mois et l'engagement), viser un montant (`viser`, charge : le mois, l'engagement ou la carte
 /// neuve, la ligne s'il y a lieu, puis la cible et le montant) et lire les contrats d'un mois passé qu'une case propose
-/// (`contrats_passes`, charge : le mois et le salarié).
+/// (`contrats_passes`, charge : le mois et le salarié), lire les cases qu'une nature de contrat ouvre (`nature`, charge :
+/// la nature) et ce que la convention dit d'un métier, quand sa bulle s'ouvre (`convention`).
 #[derive(Debug, Serialize)]
 struct RoutesDesCartes {
     enregistrer: crate::catalogue::Route,
     paie: crate::catalogue::Route,
     viser: crate::catalogue::Route,
     contrats_passes: crate::catalogue::Route,
+    nature: crate::catalogue::Route,
+    convention: crate::catalogue::Route,
 }
 
 const ROUTES_DES_CARTES: RoutesDesCartes = RoutesDesCartes {
@@ -304,6 +307,8 @@ const ROUTES_DES_CARTES: RoutesDesCartes = RoutesDesCartes {
     paie: crate::catalogue::Route::Apercu,
     viser: crate::catalogue::Route::Ajuster,
     contrats_passes: crate::catalogue::Route::ContratsPasses,
+    nature: crate::catalogue::Route::CasesDeLaNature,
+    convention: crate::catalogue::Route::ConventionDuMetier,
 };
 
 /// LE MOIS TEL QUE L'ECRAN L'OUVRE (`saisie`).

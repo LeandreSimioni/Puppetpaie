@@ -44,12 +44,13 @@
   // route, et l'etat de la compagnie (a l'accueil, aucune : `null`) ; l'echappement, les pastilles et les encarts
   // viennent de `js/montrer.js`, commun aux deux pages.
   let CATALOGUE = {};
+  let PORTES = null;
   let ETAT = null;
   // `appel` rend toujours `{ok, resultat}` ou `{ok: false, refus}` (la cale de la fenêtre).
   // Les gestes que la réponse porte arrivent avec la fiche de leur route (`lireLesFiches`, js/avance.js).
   const api = (nom, charge) => appel(nom, charge).then(async (r) => {
     if (!r.ok) throw new Error(r.refus.phrase);
-    if (nom !== "routes") await lireLesFiches(routesDesGestes(r.resultat, []));
+    if (nom !== PORTES?.routes) await lireLesFiches(routesDesGestes(r.resultat, []));
     return r.resultat;
   });
 </script>
@@ -58,3 +59,12 @@
 <script src="/js/dates.js?v={{EMPREINTE}}"></script>
 <script src="/js/calendrier.js?v={{EMPREINTE}}"></script>
 <script src="/js/avance.js?v={{EMPREINTE}}"></script>
+<script>
+  // LE PLAN DES ROUTES, la seule route que la page nomme : le catalogue, et les portes de la page (`portes` : les routes
+  // qu'elle appelle d'elle-même). Toute autre lui vient d'une réponse.
+  const PLAN_LU = appel("plan-des-routes", {}).then((r) => {
+    if (!r.ok) throw new Error(r.refus.phrase);
+    CATALOGUE = Object.fromEntries(r.resultat.routes.map((f) => [f.nom, f]));
+    PORTES = r.resultat.portes;
+  });
+</script>

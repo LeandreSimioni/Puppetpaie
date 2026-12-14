@@ -146,7 +146,8 @@
     lacher();
     minuterie = setTimeout(async () => {
       minuterie = null;
-      const r = await appel("basculer", {});
+      await CATALOGUE_LU;
+      const r = await appel(PORTES.basculer, {});
       if (r.ok) location.replace("/");
       else dire(r.refus.phrase, "erreur");
     }, 5000);
@@ -156,10 +157,7 @@
   geste.addEventListener("mousedown", (e) => e.stopPropagation());
   document.getElementById("voile").addEventListener("mousedown", (e) => e.stopPropagation());
   document.getElementById("voile-mdp").addEventListener("mousedown", (e) => e.stopPropagation());
-  const CATALOGUE_LU = appel("plan-des-routes", {}).then((r) => {
-    if (!r.ok) { dire(r.refus.phrase, "erreur"); return; }
-    CATALOGUE = Object.fromEntries(r.resultat.routes.map((f) => [f.nom, f]));
-  });
+  const CATALOGUE_LU = PLAN_LU.catch((e) => dire(e.message, "erreur"));
   /* LES ECRANS DE L'ACCUEIL, chacun celui que rend la route de sa place, pose par le dessinateur du logiciel : les tuiles
      (ce qu'une tuile ouvre a cote, le « + », se pose dessous, `quandOuvre` ; ce qui suit l'avancement d'un geste,
      `quandAvance`), et ou est le logiciel (le geste qui deplace ferme la fenetre, qui se rouvre au nouvel endroit). */

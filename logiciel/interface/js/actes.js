@@ -35,12 +35,12 @@ function ouvrirGeste(action, mois, sur) {
   switch (action.route) {
     case "etat-par-engagement": return boiteDpae(m);
     case "historique-mois": return ouvrirMoisHistorique(m);
-    case "contrat-recu": return noterRecu(m, c);
+    case "contrat-recu": return noterRecu(m, action);
     // La carte du contrat, sur la case où le geste mène (`case`) ; elle s'écrit par `puis`.
     case "saisie": return action.case ? allerALaCase(action.case) : null;
     case "etat-du-mois": return null;   // le mois, déjà ouvert
     case "cloture": return boiteCloture(action);
-    case "export-compta": return lancerExportCompta(c.annee);
+    case "export-compta": return lancerExportCompta(action);
     // UN AUTRE GESTE (revenir à une version du contrat) : sa route, sa phrase dite, le document qu'elle fait regarder
     // ouvert (`a_regarder`) ; une route qui écrit fait se relire le mois.
     default:
@@ -181,7 +181,7 @@ async function suivreDepot(quoi, flux, mois) {
   for (;;) {
     let r;
     try {
-      r = await api("suivre-depot", { quoi, flux, mois });
+      r = await api(PORTES.suivre_depot, { quoi, flux, mois });
       suiviRepris("suivre-depot");
     } catch (e) { direLeRefusDuSuivi("suivre-depot", e); return; }
     const phrases = phrasesDuReleve(r.a_dire);

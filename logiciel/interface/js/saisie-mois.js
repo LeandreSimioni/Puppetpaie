@@ -273,7 +273,7 @@ function moisVoisin(pas) {
 let HISTORIQUE = null;
 const oublierLHistorique = () => { HISTORIQUE = null; };
 async function lireLHistorique() {
-  if (!HISTORIQUE) HISTORIQUE = await api("historique");
+  if (!HISTORIQUE) HISTORIQUE = await api(PORTES.historique);
   return HISTORIQUE;
 }
 

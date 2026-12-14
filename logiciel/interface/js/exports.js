@@ -10,7 +10,7 @@ async function dessinerExports() {
   DOSSIER_PRECHOIX = null;
   const charge = venu ? { salarie: venu } : {};
   let r;
-  try { r = await api("exports-ecran", charge); }
+  try { r = await api(PORTES.exports_ecran, charge); }
   catch (e) { cible.innerHTML = `<div class="encart erreur">${htmlDuRefus(e)}</div>`; return; }
   poserLEcranRendu(cible, r, () => dessinerExports());
   if (venu) ouvrirLeRang(cible, "dossier-formes", charge);
@@ -21,7 +21,7 @@ async function dessinerExports() {
  *  clore n'ouvre rien. */
 async function boiteCloture(action) {
   let r;
-  try { r = await api("exercices"); } catch (e) { dire(e, "erreur"); return; }
+  try { r = await api(PORTES.exercices); } catch (e) { dire(e, "erreur"); return; }
   const x = r.exercices.find((e) => String(e.annee) === String(action.charge.annee));
   const g = x && x.gestes.find((y) => y.route === action.route);
   // L'année n'est plus à clore (close entre-temps) : ce que l'Historique en dit se dit ici.
@@ -29,10 +29,11 @@ async function boiteCloture(action) {
   await faireLeGeste(g, { titre: String(x.annee) }, async () => {});
 }
 
-/** L'EXPORT COMPTA DE L'ANNÉE : il s'écrit, et sa boîte le propose (le télécharger, ouvrir son dossier). */
-async function lancerExportCompta(annee) {
+/** L'EXPORT COMPTA DE L'ANNÉE (l'action : sa route et l'année) : il s'écrit, et sa boîte le propose (le télécharger,
+ *  ouvrir son dossier). */
+async function lancerExportCompta(action) {
   let r;
-  try { r = await api("export-compta", { annee }); }
+  try { r = await api(action.route, action.charge); }
   catch (e) { dire(e, "erreur"); return; }
   proposerLeFichier(r.fichier_ecrit);
 }

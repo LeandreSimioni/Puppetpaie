@@ -30,7 +30,7 @@ function poserEtat(etat) {
 /** APRÈS UNE ÉCRITURE, ET D'ELLE SEULE (`appelerMoteur`, la seule porte qui l'appelle) : l'état relu, une fois. Un
  *  clic qui lit ne relit rien. */
 async function relireEtatApresUneEcriture() {
-  poserEtat(await appelerMoteur("etat"));
+  poserEtat(await appelerMoteur(PORTES.etat));
 }
 
 /** Le bandeau : les erreurs de configuration, ce qui manque pour payer aujourd'hui, et les compteurs. */
@@ -52,10 +52,12 @@ function peindreEtatGlobal() {
 
 
 async function demarrer() {
-  CATALOGUE = Object.fromEntries((await appelerMoteur("plan-des-routes", {})).routes.map((f) => [f.nom, f]));
+  const plan = await appelerMoteur("plan-des-routes", {});
+  CATALOGUE = Object.fromEntries(plan.routes.map((f) => [f.nom, f]));
+  PORTES = plan.portes;
   rangerLAvance();
   dessinerLesAvances();
-  const o = await appelerMoteur("demarrage", {});
+  const o = await appelerMoteur(PORTES.demarrage, {});
   AUJOURDHUI = o.aujourdhui;
   poserEtat(lectureDe(o, "etat"));
   if (window.poserAuteur) window.poserAuteur(ETAT.auteur);
@@ -123,7 +125,7 @@ async function montrerLaDemande() {
   DEMANDE_MONTREE = true;
   finirChargement();
   let d;
-  try { d = await appelerMoteur("valeurs-illisibles"); } catch (e) { DEMANDE_MONTREE = false; dire(e, "erreur"); return; }
+  try { d = await appelerMoteur(PORTES.valeurs_illisibles); } catch (e) { DEMANDE_MONTREE = false; dire(e, "erreur"); return; }
   if (!d.valeurs.length) { location.reload(); return; }
   const v = d.valeurs[0];
   ouvrirBoite(`
@@ -144,7 +146,7 @@ async function montrerLaDemande() {
     const charge = { ...v.enregistrer, changements: [{ case: v.cle, valeur }] };
     if (confirme) charge.confirme = true;
     let r;
-    try { r = await appelerMoteur("enregistrer-fiche", charge); } catch (e) {
+    try { r = await appelerMoteur(PORTES.enregistrer_fiche, charge); } catch (e) {
       dit.innerHTML = `<div class="encart erreur">${htmlDuRefus(e)}</div>`;
       return;
     }

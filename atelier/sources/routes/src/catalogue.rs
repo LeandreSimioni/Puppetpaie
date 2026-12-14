@@ -1000,7 +1000,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Dire où chaque route se voit, et son acte.",
         charge: &crate::SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "routes : chacune son nom, son acte, avance, sa place (ecran), son affichage et son bouton ; sa charge se lit par la route routes, avec noms",
+        rend: "routes : chacune son nom, son acte, avance, sa place (ecran), son affichage et son bouton ; sa charge se lit par la route routes, avec noms ; portes : les routes que la page appelle d'elle-même (demarrage, mois, etat, liste…)",
         refus: &[FORME],
         acte: Acte::Lit,
         phrase: 0,
@@ -1052,7 +1052,74 @@ struct RouteAuPlan {
 struct LePlan {
     phrase: socle::texte::Phrase,
     routes: Vec<RouteAuPlan>,
+    portes: PortesDeLaPage,
 }
+
+/// LES PORTES DE LA PAGE : les routes que la page appelle d'elle-même, et elles seules. `plan-des-routes` est la seule
+/// route que la page nomme ; toute autre lui est donnée par une réponse : ici, celles qu'elle appelle sans qu'un écran
+/// les lui donne (ouvrir la compagnie, relire l'état après une écriture, un mois, une liste qu'on ouvre…) ; ailleurs,
+/// celles d'un écran (les pièces du mois, les routes des cartes, un geste, une lecture). Le garde « chaque route se
+/// clique » refuse un appel qu'aucune réponse n'a donné (`atelier/outils/garde/cliquable.js`).
+#[derive(serde::Serialize)]
+struct PortesDeLaPage {
+    /// Ce que la page lit en s'ouvrant (`demarrage`), puis l'écran d'un mois qu'on ouvre (`mois`).
+    demarrage: Route,
+    mois: Route,
+    /// L'état de la compagnie, relu après une écriture.
+    etat: Route,
+    /// La fiche des routes qu'un geste appelle (`routes`, avec `noms`).
+    routes: Route,
+    /// Les choix d'une liste qu'on ouvre ou qu'on tape, ce que le moteur propose pour une case, la forme et l'origine
+    /// d'une rubrique qu'une ligne prend.
+    liste: Route,
+    propositions: Route,
+    formes_des_rubriques: Route,
+    d_ou_vient_la_rubrique: Route,
+    /// Une valeur qui ne se lit plus : la demander de nouveau, puis l'écrire.
+    valeurs_illisibles: Route,
+    enregistrer_fiche: Route,
+    /// Une fiche qu'on ouvre (`fiche`), et celles qu'une compagnie fictive relève.
+    fiche: Route,
+    fiches_relever: Route,
+    /// Les écrans qu'un onglet ou un bouton du bandeau ouvre : la grille des mois, les exports, l'exercice à clore,
+    /// « Un problème, une idée ? », le conseil du jour.
+    historique: Route,
+    exports_ecran: Route,
+    exercices: Route,
+    signalements: Route,
+    conseil_du_jour: Route,
+    /// Le suivi d'un dépôt réel qui vient de partir, et les courriels d'une compagnie fictive.
+    suivre_depot: Route,
+    courriels_fictifs: Route,
+    /// À l'accueil, le geste caché qui bascule vers la copie de développement ; à la page du premier mot de passe, le
+    /// poser.
+    basculer: Route,
+    mot_de_passe_changer: Route,
+}
+
+const PORTES: PortesDeLaPage = PortesDeLaPage {
+    demarrage: Route::Demarrage,
+    mois: Route::Mois,
+    etat: Route::Etat,
+    routes: Route::Routes,
+    liste: Route::Liste,
+    propositions: Route::Propositions,
+    formes_des_rubriques: Route::FormesDesRubriques,
+    d_ou_vient_la_rubrique: Route::DOuVientLaRubrique,
+    valeurs_illisibles: Route::ValeursIllisibles,
+    enregistrer_fiche: Route::EnregistrerFiche,
+    fiche: Route::Fiche,
+    fiches_relever: Route::FichesRelever,
+    historique: Route::Historique,
+    exports_ecran: Route::ExportsEcran,
+    exercices: Route::Exercices,
+    signalements: Route::Signalements,
+    conseil_du_jour: Route::ConseilDuJour,
+    suivre_depot: Route::SuivreDepot,
+    courriels_fictifs: Route::CourrielsFictifs,
+    basculer: Route::Basculer,
+    mot_de_passe_changer: Route::MotDePasseChanger,
+};
 
 impl Dite for LePlan {
     fn phrase(&self) -> &socle::texte::Phrase {
@@ -1095,7 +1162,7 @@ pub fn route(route: Route, charge: &Charge) -> R<Rendu> {
                 .iter()
                 .map(|f| RouteAuPlan { nom: f.nom(), acte: f.acte.mot_ecrit(), avance: f.ecran.avance(), ecran: f.ecran.place().map(Place::nom), affichage: f.ecran.mot(), bouton: f.ecran.bouton() })
                 .collect();
-            en_json(LePlan { phrase: socle::phrase!("Routes : {}.", routes.len()), routes })
+            en_json(LePlan { phrase: socle::phrase!("Routes : {}.", routes.len()), routes, portes: PORTES })
         }
         Route::MotsDeLaPage => {
             let crate::SansCharge {} = charge.lire()?;
