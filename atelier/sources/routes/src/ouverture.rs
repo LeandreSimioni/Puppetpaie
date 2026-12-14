@@ -140,7 +140,6 @@ const MOTS_DE_LA_PAGE: &[(&str, &str)] = &[
     ("fiche_enregistrer", "Enregistrer"),
     ("fiche_modifiee", "modifications non enregistrées"),
     ("dater_titre", "Ce qui change"),
-    ("dater_metier", "Métier"),
     ("dater_depuis", "À partir du"),
     ("dater_note", "ajouter une note"),
     ("dater_motif", "motif"),

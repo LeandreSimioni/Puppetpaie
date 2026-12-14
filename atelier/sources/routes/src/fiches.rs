@@ -774,51 +774,11 @@ pub(crate) fn regime_de_la_taxe(ctx: &Contexte, ent: &ChampsEntreprise, annee: A
 // ------------------------------------------------------------------ outils
 
 
-// ------------------------------------------------------ l'avertissement d'une fiche
+// ------------------------------------------------------ les pieces importees
 
 /// Ou l'import copie les pieces qu'il reprend de l'ancien logiciel, les DSN deposees comprises (`historique/bulletins/`).
 pub fn pieces_importees(ctx: &Contexte) -> std::path::PathBuf {
     import::mois::dossier_des_bulletins(&ctx.racine)
-}
-
-/// `usages_declares` : combien de DSN deja deposees declarent cette valeur dans la rubrique de la case (`rubrique`, de la
-/// table des champs), telle qu'une DSN l'ecrit, et sur quels mois (`AAAA-MM`). Une case sans rubrique n'est dans aucune
-/// DSN.
-#[derive(Debug, Clone, serde::Serialize)]
-pub(crate) struct DejaDeclare {
-    pub(crate) declarations: usize,
-    pub(crate) du: Option<socle::mois::Mois>,
-    pub(crate) au: Option<socle::mois::Mois>,
-}
-
-fn usages_declares(ctx: &Contexte, rubrique: Option<droit::natures::RubriqueDeLaNorme>, valeur: Option<&str>) -> R<DejaDeclare> {
-    let (mut n, mut mois) = (0usize, Vec::<socle::mois::Mois>::new());
-    if let (Some(rubrique), Some(valeur)) = (rubrique, valeur) {
-        // Les DSN de l'import, puis celles des sorties de chaque mois, en vrac ou dans l'archive de son exercice.
-        let mut lues = Vec::new();
-        for f in declarations::dsn_lue::fichiers(&pieces_importees(ctx))? {
-            lues.extend(declarations::dsn_lue::lire_une_dsn(&f)?);
-        }
-        for m in documents::sorties_du_mois::mois_des_sorties(&ctx.racine)? {
-            let sorties = documents::sorties_du_mois::SortiesDuMois::du_mois(&ctx.racine, m)?;
-            for d in documents::DossierDuMois::TOUS {
-                for nom in sorties.noms(d)? {
-                    let o = sorties.octets_listes(d, &nom)?;
-                    if declarations::dsn_lue::est_une_dsn(&o) {
-                        lues.push(declarations::dsn_lue::relire(&o, &nom)?);
-                    }
-                }
-            }
-        }
-        for d in lues {
-            if d.declare(rubrique, &valeur) {
-                // Un signalement declare la valeur sans mois principal (S20.G00.05.005).
-                n += 1;
-                mois.extend(d.mois);
-            }
-        }
-    }
-    Ok(DejaDeclare { declarations: n, du: mois.iter().min().cloned(), au: mois.iter().max().cloned() })
 }
 
 

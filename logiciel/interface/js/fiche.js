@@ -224,35 +224,21 @@ function valeurLisible(v) {
  * même pas pourquoi on mettrait un avertissement. » Un changement de fiche est
  * un geste normal : la boîte ne demande que la date d'effet — c'est elle qui
  * garde aux déclarations déjà faites leur ancienne valeur (fiches datées) —,
- * sur un ton neutre. Le métier se dit en UNE ligne : les cases que le métier
- * décide changent ensemble (la route les marque : `metier`), ce sont plusieurs
- * écritures d'un seul fait.
+ * sur un ton neutre. Ses lignes sont celles que la route compose (`lignes` : le
+ * métier en une seule, puis chaque autre changement).
  * `usage` : la phrase que le moteur fait confirmer (le jour fixe des
  * intermittents) ; sans rien à dater, la boîte ne demande pas de date. */
-function demanderDateDEffet({ changements = [], depuis: propose, pourquoi, usage }) {
-  const metier = changements.filter((c) => c.metier);
-  const autres = changements.filter((c) => !c.metier);
-  // Avant et après, tels que la route les dit (`avant_en_mots`, `apres_en_mots`) ; vide, rien.
-  const lisible = (c, cote) => c[cote + "_en_mots"] || "";
-  const ligne = (titre, avant, apres, detail = "") => `<div class="changement">
+function demanderDateDEffet({ lignes = [], depuis: propose, pourquoi, usage }) {
+  const ligne = ({ titre, avant = "", apres = "", detail = "" }) => `<div class="changement">
       <div class="changement-titre">${echapper(titre)}</div>
       <div class="changement-valeurs">
         <span class="avant">${String(avant).trim() ? echapper(avant) : `<i class="discret">${echapper(motDe("valeur_vide"))}</i>`}</span>
         <span class="fleche">→</span>
         <span class="apres">${String(apres).trim() ? echapper(apres) : `<i class="discret">${echapper(motDe("valeur_effacee"))}</i>`}</span>
-      </div>${detail ? `<div class="changement-prix">${detail}</div>` : ""}
+      </div>${detail ? `<div class="changement-prix"><span class="discret">${echapper(detail)}</span></div>` : ""}
     </div>`;
-  let blocs = "";
-  if (metier.length) {
-    const emploi = metier.find((c) => c.champ === "emploi_affichage")
-      || metier.find((c) => c.champ === "emploi") || metier[0];
-    const codes = metier.filter((c) => c !== emploi)
-      .map((c) => `${c.libelle} : ${lisible(c, "apres")}`).join(" · ");
-    blocs += ligne(motDe("dater_metier"), lisible(emploi, "avant"), lisible(emploi, "apres"),
-                   codes ? `<span class="discret">${echapper(codes)}</span>` : "");
-  }
-  blocs += autres.map((c) => ligne(c.libelle, lisible(c, "avant"), lisible(c, "apres"))).join("");
-  const dater = changements.length > 0;
+  const blocs = lignes.map(ligne).join("");
+  const dater = lignes.length > 0;
   return new Promise((resoudre) => {
     let repondu = false;
     const repondre = (v) => { if (!repondu) { repondu = true; resoudre(v); } };
