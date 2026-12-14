@@ -221,23 +221,26 @@ chaque document est écrit salarié par salarié : le fichier groupé porte la p
 de tout le monde et ne doit jamais partir. Un salarié qui a plusieurs contrats
 dans le mois a **un** fichier, avec un bulletin par page.
 
-## La boîte courriel : un mot de passe d'application
+## La boîte courriel : n'importe quelle messagerie
 
 L'envoi (bulletins, contrats) et la relève des
-signatures passent par **IMAP et SMTP**, avec un mot de passe d'application
-que chaque compagnie fabrique dans son compte Google : validation en deux
-étapes activée, puis myaccount.google.com › Sécurité › **Mots de passe des
-applications**. Seize lettres, à poser avec l'adresse de la boîte :
+signatures passent par **IMAP et SMTP**, chez n'importe quelle messagerie.
+La boîte se pose avec son adresse, son mot de passe (beaucoup de messageries
+demandent un mot de passe d'application, créé dans le compte de la messagerie)
+et ses serveurs : le serveur IMAP, le serveur SMTP et leurs ports (587 se joint
+par STARTTLS, tout autre port par TLS). Ils s'écrivent dans
+`config/courriel.json` ; sans eux, la boîte ne s'ouvre pas.
 
 ```bash
-echo '{"route":"coffre-poser","charge":{"service":"courriel","compte":"compagnie@gmail.com"}}' | moteur route --texte
+echo '{"route":"coffre-poser","charge":{"service":"courriel","compte":"compagnie@orange.fr","imap":"imap.orange.fr","port_imap":993,"smtp":"smtp.orange.fr","port_smtp":465}}' | moteur route --texte
 echo '{"route":"coffre-verifier","charge":{"service":"courriel"}}' | moteur route --texte   # la boîte s'ouvre-t-elle
 ```
 
-Ou dans la fenêtre : Configuration › Mots de passe. Rien à demander à
-Google : aucune permission Gmail, donc ni audit ni plafond de comptes. Une
-autre messagerie que Gmail se déclare dans `config/courriel.json`
-(`{"imap": ..., "smtp": ..., "port_smtp": 465}` ; 587 = STARTTLS).
+Ou dans la fenêtre : Configuration › Mots de passe. Quand l'adresse est chez
+une messagerie dont la page d'aide est déposée (Gmail, Orange, Free, SFR,
+La Poste, iCloud, Yahoo Mail : `logiciel/donnees/messageries-base.json`), ses
+serveurs sont proposés dans les cases, et « Enregistrer » les valide. Rien à
+demander à Google : aucune permission Gmail, donc ni audit ni plafond de comptes.
 
 C'est la **seule** boîte : sans ce mot de passe, rien ne part aux salariés
 et les signatures ne reviennent pas. Le compte Google (ci-dessous) n'y est
@@ -334,7 +337,7 @@ logiciel :
 ```bash
 echo '{"route":"coffre-poser","charge":{"service":"net-entreprises"}}' | moteur route --texte   # la DSN
 echo '{"route":"coffre-poser","charge":{"service":"urssaf"}}' | moteur route --texte            # la DPAE
-echo '{"route":"coffre-poser","charge":{"service":"courriel","compte":"compagnie@gmail.com"}}' | moteur route --texte
+echo '{"route":"coffre-poser","charge":{"service":"courriel","compte":"compagnie@gmail.com","imap":"imap.gmail.com","port_imap":993,"smtp":"smtp.gmail.com","port_smtp":465}}' | moteur route --texte
 echo '{"route":"mot-de-passe-changer","charge":{}}' | moteur route --texte   # le mot de passe PuppetPaie
 moteur coffre                         # ce qui est posé, jamais les valeurs
 echo '{"route":"coffre-verifier","charge":{"service":"net-entreprises"}}' | moteur route --texte

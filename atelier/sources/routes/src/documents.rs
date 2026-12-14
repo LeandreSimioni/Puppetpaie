@@ -813,7 +813,7 @@ pub(crate) fn refus(message: impl Into<String>) -> Echec {
 
 /// La boite qui envoie, selon le branchement de la compagnie (`bridage::branchement`) : le simulateur ecrit les messages
 /// sans les envoyer ; le message refuse, avant la preuve et avant toute ligne au journal des depots ; le monde prend la
-/// vraie boite, et sans mot de passe d'application au coffre, il n'y en a pas (`BoiteAbsente`).
+/// vraie boite, et sans adresse, mot de passe et serveurs, il n'y en a pas (`BoiteAbsente`).
 pub(crate) fn client_courriel(ctx: &Contexte) -> R<Box<dyn Courriel>> {
     let branchement = compagnie::bridage::branchement(&ctx.racine)?;
     branchement.ouvrir()?;
@@ -821,7 +821,7 @@ pub(crate) fn client_courriel(ctx: &Contexte) -> R<Box<dyn Courriel>> {
         return Ok(Box::new(BoiteSimulee::du_contexte(ctx)?));
     }
     if !compagnie::boite::disponible(&ctx.racine)? {
-        return Err(socle::echec::cle("Aucune boîte courriel : poser le mot de passe d'application de la boîte dans Configuration › Mots de passe.", "courriel").reclasser(Classe::BoiteAbsente));
+        return Err(socle::echec::cle("Aucune boîte courriel : poser son adresse, son mot de passe et ses serveurs dans Configuration › Mots de passe.", "courriel").reclasser(Classe::BoiteAbsente));
     }
     let client = compagnie::boite::client_du_contexte(ctx)?;
     Ok(Box::new(client))

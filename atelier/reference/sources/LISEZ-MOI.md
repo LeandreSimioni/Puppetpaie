@@ -23,6 +23,16 @@ Ce dossier est dans le dépôt public de PuppetPaie. Les originaux suivants, d'u
 - `google-drive-api/google-drive-api-limites-et-quotas-20261020.html` : transcription `google-drive-api/google-drive-api-limites-et-quotas-20261020.txt`
 - `google-drive-api/google-drive-api-televerser-20261020.html` : transcription `google-drive-api/google-drive-api-televerser-20261020.txt`
 - `iso-32000/adobe-iso32000-1-pdf17-20261111.pdf` : transcription (extraits) `iso-32000/adobe-iso32000-1-pdf17-extraits-20261111.md`
+- `messageries/apple-icloud-reglages-serveur-mail-20261214.html` : transcription `messageries/apple-icloud-reglages-serveur-mail-20261214.txt`
+- `messageries/free-email-application-de-messagerie-20261214.html` : transcription `messageries/free-email-application-de-messagerie-20261214.txt`
+- `messageries/google-gmail-imap-smtp-20261214.html` : transcription `messageries/google-gmail-imap-smtp-20261214.txt`
+- `messageries/google-mots-de-passe-d-application-20261214.html` : transcription `messageries/google-mots-de-passe-d-application-20261214.txt`
+- `messageries/laposte-parametrer-logiciel-de-messagerie-20261214.html` : transcription `messageries/laposte-parametrer-logiciel-de-messagerie-20261214.txt`
+- `messageries/microsoft-outlook-com-pop-imap-smtp-20261214.html` : transcription `messageries/microsoft-outlook-com-pop-imap-smtp-20261214.txt`
+- `messageries/orange-mail-orange-configurer-manuellement-20261214.html` : transcription `messageries/orange-mail-orange-configurer-manuellement-20261214.txt`
+- `messageries/ovh-mx-plan-premiers-pas-20261214.md` : transcription `messageries/ovh-mx-plan-premiers-pas-20261214.txt`
+- `messageries/sfr-configurer-messagerie-20261214.html` : transcription `messageries/sfr-configurer-messagerie-20261214.txt`
+- `messageries/yahoo-imap-reglages-20261214.html` : transcription `messageries/yahoo-imap-reglages-20261214.txt`
 - `spiac-cgt-pav-minima-20260101.xlsx` : transcription `spiac-cgt-pav-minima-20260101.csv`
 - `syndeac-ccneac-artistes-dramatiques-nao-2026.xlsx` : transcription `syndeac-ccneac-artistes-dramatiques-nao-2026.csv`
 - `unedic-circulaire-2016-25-annexes-8-10.pdf` : transcription `unedic-circulaire-2016-25-annexes-8-10.txt` ; le moteur

@@ -1,0 +1,220 @@
+Passer au contenu principal
+
+[]
+
+[]
+
+[]
+
+Aide Compte Google
+
+[]
+
+[]
+
+[]
+
+[]
+
+Connexion
+
+Aide Google
+
+[]
+
+-   Centre d'aide
+-   Communauté
+-   Compte Google[]
+-   Règles de confidentialité[]
+-   Conditions d'utilisation[]
+-   Envoyer des commentaires
+
+Envoyer des commentaires concernant…
+
+Ce contenu d'aide et ces informations
+
+Votre expérience globale liée au centre d'aide
+
+Fermer
+
+Suivant
+
+-   Centre d'aide
+-   Communauté
+-   Améliorer votre compte Google
+
+Compte Google[]
+
+-   Validation en deux étapes
+-   Se connecter avec la validation en deux étapes
+-   Se connecter avec des mots de passe d'application
+
+Se connecter avec des mots de passe d'application
+
+Important : Les mots de passe d'application ne sont pas recommandés et sont inutiles dans la plupart des cas. Pour protéger votre compte, utilisez l'option "Se connecter avec Google" pour associer des applications à votre compte Google.
+
+Un mot de passe d'application est un code secret à 16 chiffres grâce auquel un appareil ou une application moins sécurisés peuvent accéder à votre compte Google. Les mots de passe d'application ne peuvent être utilisés qu'avec les comptes pour lesquels la validation en deux étapes est activée.
+
+Dans quelles circonstances utiliser les mots de passe d'application ?
+
+Remarque : Aucun mot de passe d'application n'est requis pour les iPhone et iPad dotés d'iOS 11 ou version ultérieure. Utilisez plutôt "Se connecter avec Google".
+
+Si l'application ne propose pas l'option "Se connecter avec Google", vous avez le choix entre deux possibilités :
+
+-   Utiliser des mots de passe d'application
+-   Passer à une application ou un appareil plus sécurisés
+
+Créer et utiliser des mots de passe d'application
+
+Important : Pour créer un mot de passe d'application, vous devez activer la validation en deux étapes dans votre compte Google.
+
+Si vous utilisez la validation en deux étapes et que le message "Mot de passe incorrect" s'affiche lorsque vous tentez de vous connecter, vous pouvez essayer d'utiliser un mot de passe d'application.
+
+Créez et gérez vos mots de passe d'application. Vous serez peut-être invité à vous connecter à votre compte Google.
+
+Si vous avez configuré la validation en deux étapes, mais que vous ne trouvez pas l'option permettant d'ajouter un mot de passe d'application, voici les raisons possibles :
+
+-   La validation en deux étapes est configurée uniquement pour les clés de sécurité dans votre compte Google.
+-   Vous êtes connecté à un compte d'organisation professionnel, scolaire ou autre.
+-   La Protection Avancée est activée sur votre compte Google.
+
+Conseil : En général, vous devez saisir le mot de passe d'application une fois par application ou par appareil.
+
+Pourquoi utiliser un mot de passe d'application ?
+
+Conseil : Ne créez pas de mot de passe d'application si l'option "Se connecter avec Google" est disponible dans l'application ou sur l'appareil que vous souhaitez connecter à votre compte.
+
+Lorsque vous utilisez la validation en deux étapes, l'accès à votre compte Google peut être bloqué pour certaines applications ou certains appareils moins sécurisés. Les mots de passe d'application leur permettent alors d'accéder à votre compte Google.
+
+Les mots de passe d'application sont révoqués après modification du mot de passe
+
+Pour protéger votre compte, nous révoquons vos mots de passe d'application lorsque vous modifiez le mot de passe de votre compte Google. Pour continuer d'utiliser une application avec votre compte Google, créez un nouveau mot de passe d'application.
+
+Conseil : Si l'application propose l'option "Se connecter avec Google", nous vous recommandons de l'utiliser pour associer l'application à votre compte Google.
+
+Vous avez oublié votre mot de passe d'application ?
+
+Chaque mot de passe d'application ne peut être enregistré qu'une seule fois. Vous pouvez en générer un nouveau à tout moment.
+
+Si vous avez perdu un appareil utilisant des mots de passe d'application, générez-en un nouveau dans votre compte Google.
+
+Vous ne pouvez toujours pas vous connecter
+
+Si vous utilisez une application n'appartenant pas à Google et que vous ne parvenez pas à vous connecter, il est possible que la procédure de connexion de cette application ne soit pas sécurisée. Essayez d'installer la dernière version de l'application et utilisez l'option "Se connecter avec Google" si elle est disponible.
+
+Conseil : Vous pouvez également passer à une application plus sécurisée.
+
+Supprimer des mots de passe d'application
+
+Si vous égarez un appareil ou que vous cessez d'utiliser une application autorisés à l'aide d'un mot de passe d'application, nous vous conseillons de le révoquer. Ainsi, personne ne pourra accéder à votre compte Google depuis cet appareil ou cette application.
+
+Pour supprimer un mot de passe d'application :
+
+1.  Accédez à vos mots de passe d'application.
+2.  Dans la liste des applications disposant de mots de passe d'application, recherchez celle dont vous souhaitez révoquer le mot de passe.
+3.  Pour supprimer l'accès de l'application, cliquez sur Supprimer [Remove].
+
+Conseil :
+
+-   Si vous utilisez Android 4.0 ou version ultérieure, nous vous recommandons de supprimer "Android" des applications ayant accès à votre compte.
+-   Une fois le mot de passe révoqué, l'application ne peut plus accéder à votre compte Google.
+
+Résoudre les problèmes liés à Microsoft Outlook
+
+-   Avec "Se connecter avec Google" :
+    -   Essayez de vous connecter à Outlook avec le nom d'utilisateur de votre compte Google. Assurez-vous que vous disposez de la dernière version de l'application ou du programme Outlook.
+-   Avec un mot de passe d'application :
+    -   Si la validation en deux étapes est activée sur votre compte Google et que vous ne pouvez pas vous servir de l'option "Se connecter avec Google", vous pouvez utiliser un mot de passe d'application.
+
+Cette page peut comporter du contenu traduit à l'aide d'une technologie d'IA. Les traductions générées par IA peuvent contenir des erreurs.
+
+Vous avez encore besoin d'aide ?
+
+Essayez les solutions ci-dessous :
+
+[] []
+
+Posez une question à la communauté de l'aide Obtenez des réponses de membres de la communauté
+
+true
+
+Se connecter avec la validation en deux étapes
+
+-   1 sur 4
+
+    []Se connecter avec des invites Google
+
+-   2 sur 4
+
+    []Se connecter avec des mots de passe d'application
+
+-   3 sur 4
+
+    []Se connecter à l'aide de codes de secours
+
+-   4 sur 4
+
+    []Se connecter avec son numéro de téléphone secondaire
+
+[Learning Center home page image]
+
+Bienvenue dans votre compte Google !
+
+Il semblerait que vous ayez un nouveau compte Google. Découvrez comment améliorer votre expérience à l'aide de la checklist de votre compte Google.
+
+©2026 Google
+
+-   Règles de confidentialité
+-   Conditions d'utilisation
+
+Langue català‎dansk‎Deutsch‎eesti‎English‎español‎español (Latinoamérica)‎Filipino‎Gaeilge‎hrvatski‎Indonesia‎italiano‎latviešu‎lietuvių‎magyar‎Malti‎Melayu‎Nederlands‎norsk‎polski‎português‎português (Brasil)‎română‎slovenčina‎slovenščina‎suomi‎svenska‎Tiếng Việt‎Türkçe‎íslenska‎čeština‎Ελληνικά‎български‎русский‎српски‎українська‎‏עברית‏اردو‏العربية‏فارسیनेपाली‎मराठी‎हिन्दी‎বাংলা‎தமிழ்‎తెలుగు‎සිංහල‎ไทย‎ລາວ‎ქართული‎中文（简体）‎中文（繁體）‎日本語‎한국어‎ français‎
+
+[]
+
+Activer le mode sombre
+
+Envoyer des commentaires concernant…
+
+Ce contenu d'aide et ces informations
+
+Votre expérience globale liée au centre d'aide
+
+Recherche
+
+Effacer la recherche
+
+Fermer le champ de recherche
+
+Applications Google
+
+Menu principal
+
+16482062436331653839
+
+true
+
+Rechercher dans le centre d'aide
+
+false
+
+true
+
+true
+
+true
+
+true
+
+true
+
+70975
+
+false
+
+false
+
+false
+
+false
+
+false

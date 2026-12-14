@@ -96,7 +96,7 @@ fn boite_de_la_releve(ctx: &Contexte) -> R<BoiteDeLaReleve> {
     }
     if !compagnie::boite::disponible(&ctx.racine)? {
         return Ok(BoiteDeLaReleve::Aucune(
-            "Aucune boite courriel : les signatures ne peuvent pas etre relevees. Poser le mot de passe d'application de la boite (Configuration > Mots de passe)."
+            "Aucune boite courriel : les signatures ne peuvent pas etre relevees. Poser l'adresse, le mot de passe et les serveurs de la boite (Configuration > Mots de passe)."
                 .to_string(),
         ));
     }

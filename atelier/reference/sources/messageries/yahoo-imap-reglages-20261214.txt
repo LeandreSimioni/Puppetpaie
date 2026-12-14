@@ -1,0 +1,119 @@
+Vous devez activer JavaScript pour utiliser cette page. Pour activer JavaScript, suivez ces instructions.
+
+[]
+
+Aide sur la recherche
+
+[]
+
+[]
+
+[]
+
+Aide sur la recherche
+
+[] Mail
+
+Se connecter
+
+[]
+
+Aide sur la recherche
+
+[]
+
+[]
+
+[]
+
+-   Retour au Centre d’aide
+
+Paramètres du serveur IMAP pour Yahoo Mail
+
+Le protocole IMAP est une technologie de pointe qui vous permet de connecter votre compte Yahoo Mail à un client de messagerie sur ordinateur ou à une application mobile.
+Il permet la synchronisation bidirectionnelle, ce qui signifie que toutes les opérations que vous effectuez à distance sont reflétées dans votre compte Yahoo Mail, où que vous soyez et quel que soit l’appareil utilisé. Voici les paramètres dont vous avez besoin pour configurer votre client ou votre application de messagerie.
+
+Serveur de mail entrant (IMAP)
+
+-   Serveur : imap.mail.yahoo.com
+-   Port : 993
+-   SSL requis : Oui
+
+Serveur de mail sortant (SMTP)
+
+-   Serveur : smtp.mail.yahoo.com
+-   Port : 465 ou 587
+-   SSL requis : Oui
+-   Authentification requise : Oui
+
+Votre nom d’utilisateur 
+
+-   Adresse mail : votre adresse mail complète (nom@domaine.com)
+-   Mot de passe - Générer un mot de passe d'application
+-   Authentification requise : Oui
+
+Si vous souhaitez télécharger vos mails depuis Yahoo Mail dans une application de messagerie tierce telle que Thunderbird, Outlook ou Mac Mail, consultez l’article SLN28681. Si vous avez besoin d'instructions particulières concernant votre client ou votre application de messagerie, contactez l'éditeur du programme.
+
+Cet article vous a-t-il aidé ?
+
+Oui
+
+Non
+
+Dites-nous pourquoi cet article ne vous a pas paru utile.
+
+Les informations sont confuses ou compliquées
+
+Les informations sont incorrectes
+
+L'article ne répond pas à mon problème
+
+L'article est trop long
+
+Autre
+
+Envoyer des commentaires
+
+Merci ! Vos commentaires ont été transmis.
+
+Articles connexes
+
+-   Générer et gérer des mots de passe d’applications tierces
+-   Paramètres d’accès POP et instructions pour Yahoo Mail
+-   Résoudre les problèmes d'envoi et de réception dans les clients POP ou IMAP
+
+-   
+-   Vie privée
+-   CGU
+-   Conditions Générales d'Utilisation et Politique de confidentialité
+-   Vos choix en matière de confidentialité [] Refus de vente/partage
+-   Avis de confidentialité (Californie)
+
+[Close]
+
+Trouvez Yahoo Aide dans votre région
+
+-   Australia (English)
+-   Brasil (Português)
+-   Canada (English)
+-   Deutschland (Deutsch)
+-   España (Español)
+-   Estados Unidos (Español)
+-   France (Français)
+-   Global (English)
+-   India (English)
+-   Indonesia (Bahasa Indonesia)
+-   Italia (Italiano)
+-   Maktoob (English)
+-   Malaysia (English)
+-   New Zealand (English)
+-   Philippines (English)
+-   Québec (Français)
+-   Singapore (English)
+-   South Africa (English)
+-   Thai (English)
+-   UK and Ireland (English)
+-   United States (English)
+-   Việt Nam (tiếng Việt)
+-   臺灣 (繁體中文)
+-   香港 (繁體中文)
