@@ -893,13 +893,13 @@ fn ecarts_portes(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, porteur: Mo
     Ok(out)
 }
 
-/// CE QUI EST VERSE ET DECLARE DANS `mois` (`VersesDuMois`), LE SEUL CHEMIN DES ETATS : pour chaque engagement valide du
-/// mois, la paie que la DSN de ce mois a declaree (la premiere de `paies_declarees` : la regle 4, ce qui est declare se
+/// CE QUI EST VERSE ET DECLARE DANS `mois` (`VersesDuMois`), LE SEUL CHEMIN DES ETATS : pour chaque engagement du mois,
+/// valide, remis en saisie ou retire depuis, la paie que la DSN de ce mois a declaree (la premiere de `paies_declarees` : la regle 4, ce qui est declare se
 /// lit) ; celle qu'aucune DSN n'a declaree, sa paie ecrite (`validees_lues`), sauf quand le mois se corrige ailleurs
 /// (`PorteursDesCorrections`) : elle se declare alors dans la DSN d'un mois suivant, qui la porte en ecart ; puis chaque
 /// engagement importe paye ce mois (`importe::Importe::paie` : ce que les pieces de l'ancien logiciel en disent, dans les
 /// mots du moteur), les versements de rappels des contrats finis, et chaque ecart que la DSN de ce mois porte d'un mois
-/// d'avant (`ecarts_portes`, `PaieDuMois::Ecart`). Un engagement en saisie n'est pas paye. Ce qui part (DSN, documents)
+/// d'avant (`ecarts_portes`, `PaieDuMois::Ecart`). Un engagement en saisie qu'aucune DSN n'a declare n'est pas paye. Ce qui part (DSN, documents)
 /// ne lit que la saisie (`validees_du_mois`) : un mois importe a deja ete declare. Une paie qui ne se compte pas
 /// (`PaieDeCote` : une paie reprise dont la nature reste a dire ou que le meme contrat paie aussi ici, une paie validee
 /// qui ne se calcule pas faute d'une case) n'y est pas : elle se rend a part, et l'etat qui lit le mois la dit sans
