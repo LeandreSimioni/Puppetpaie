@@ -3528,13 +3528,14 @@ Un bulletin d'artiste au cachet, brut 260,00 €, dans la convention 3090 :
 |---|---|---|---|
 | Maladie maternité invalidité décès | brut | 9,100 | — |
 | Prévoyance Audiens | brut | 1,110 | 0,120 |
+| Thalie Santé | brut | 0,420 | — |
 | AT/MP | brut | 1,050 | — |
 | Vieillesse plafonnée | brut | 5,990 | 4,830 |
 | Vieillesse déplafonnée | brut | 1,480 | 0,280 |
 | Retraite complémentaire T1 | brut | 5,740 | 5,300 |
 | Famille | brut | 3,680 | — |
 | Chômage | brut | 9,750 | 2,400 |
-| Autres contributions | brut | 2,836 | — |
+| Autres contributions | brut | 2,416 | — |
 | Autres contributions | brut × 1,115 | 0,070 | — |
 | Autres contributions | brut × 1,10 | 0,590 + 0,090 | — |
 | Congés Spectacles | brut | 15,500 | — |
@@ -5550,8 +5551,8 @@ bulletin importé imprime pour plusieurs cotisations, à son regroupement
 de tiers de l'organisme qui l'encaisse (`organismes`, par son identité dans la
 DSN), celui que la DSN lui donne (`engagement::encaissements`, depuis les
 cotisations du barème et les adhésions de la compagnie) : une part qu'un autre
-organisme encaisse (Thalie, que la DSN déclare ; l'Afdas, que la DSN ne paie
-pas, `organismes-base.json`) va à son compte, le reste de la ligne au sien ; une
+organisme encaisse (l'Afdas, que la DSN ne paie pas, `organismes-base.json`)
+va à son compte, le reste de la ligne au sien ; une
 ligne que la DSN ne verse à aucun autre organisme est au bordereau de l'Urssaf.
 Une paie dont une ligne ne dit pas son organisme se met de côté, dite.
 Le fichier : `Compta_<année>.csv`, `;`, virgule décimale, UTF-8 avec BOM.

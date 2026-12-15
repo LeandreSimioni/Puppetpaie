@@ -127,7 +127,7 @@
             },
             {
               "id": "thalie",
-              "famille": "SANTÉ",
+              "famille": "AUTRES CONTRIBUTIONS DUES PAR L'EMPLOYEUR",
               "libelle": "Thalie Santé, santé au travail (Audiens)",
               "base": "300",
               "taux_pat": "0.42",
@@ -2201,7 +2201,7 @@
                 },
                 {
                   "id": "thalie",
-                  "famille": "SANTÉ",
+                  "famille": "AUTRES CONTRIBUTIONS DUES PAR L'EMPLOYEUR",
                   "libelle": "Thalie Santé, santé au travail (Audiens)",
                   "base": "300",
                   "taux_pat": "0.42",
@@ -2683,7 +2683,7 @@
                   },
                   {
                     "id": "thalie",
-                    "famille": "SANTÉ",
+                    "famille": "AUTRES CONTRIBUTIONS DUES PAR L'EMPLOYEUR",
                     "libelle": "Thalie Santé, santé au travail (Audiens)",
                     "base": "300",
                     "taux_pat": "0.42",

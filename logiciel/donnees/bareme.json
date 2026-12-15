@@ -2943,7 +2943,7 @@
     },
     {
       "id": "thalie",
-      "famille": "SANTÉ",
+      "famille": "AUTRES CONTRIBUTIONS DUES PAR L'EMPLOYEUR",
       "libelle": "Thalie Santé, santé au travail (Audiens)",
       "base": "brut",
       "taux_pat": 0.42,
@@ -2964,7 +2964,7 @@
           }
         ]
       },
-      "note": "Thalie santé des intermittents, sur le brut entier, comme la DSN la déclare (la cotisation 059 de l'adhésion TSINTERMITTENTS, qui paie cette ligne). La fiche de paramétrage Audiens la range parmi les contrats de prévoyance (groupe « ENSEMBLE PERS. INTERMITTENT THALIE SANTE », `<TAPrev>` et `<TBPrev>` à 0,4200, atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml) : comme la prévoyance des intermittents, la déduction forfaitaire ne l'abat pas (`deduction_forfaitaire.rubriques_abattues`)."
+      "note": "Thalie Santé, santé au travail des intermittents, sur le brut entier. La fiche de paramétrage Audiens de 2026 (atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml, groupe « ENSEMBLE PERS. INTERMITTENT THALIE SANTE », contrat TSINTERMITTENTS, à partir du 01012026) donne le même taux sur la tranche A et sur la tranche B du salaire (`<TAPrev>` et `<TBPrev>` à 0,4200) : la base est le salaire, sans abattement. La DSN déclare cette cotisation 059 sous l'adhésion TSINTERMITTENTS sur le brut (`cotisations_dsn`, base brut), et c'est elle qui paie cette ligne : la déduction forfaitaire ne l'abat pas (`deduction_forfaitaire.rubriques_abattues`)."
     },
     {
       "id": "atmp",
@@ -5448,7 +5448,7 @@
         },
         {
           "id": "thalie",
-          "famille": "SANTÉ",
+          "famille": "AUTRES CONTRIBUTIONS DUES PAR L'EMPLOYEUR",
           "libelle": "Thalie Santé, santé au travail (Audiens)",
           "base": "brut",
           "taux_pat": 0.42,
@@ -12283,7 +12283,7 @@
             }
           }
         },
-        "note": "0,100 point des 2,836 de la rubrique `autres_1` est la contribution conventionnelle Afdas de cette convention. Elle n'est pas isolee dans une rubrique a elle parce que le bulletin de reference l'agrege, et que la DSN la declare agregee : la separer changerait ce qui est declare. Sous une autre convention, c'est elle qui change dans l'agregat."
+        "note": "0,100 point des 2,416 de la rubrique `autres_1` est la contribution conventionnelle Afdas de cette convention. Elle n'est pas isolee dans une rubrique a elle parce que le bulletin de reference l'agrege, et que la DSN la declare agregee : la separer changerait ce qui est declare. Sous une autre convention, c'est elle qui change dans l'agregat."
       }
     }
   }
@@ -13128,7 +13128,7 @@
             }
           }
         },
-        "note": "0,100 point des 2,836 de la rubrique `autres_1` est la contribution conventionnelle Afdas de cette convention. Elle n'est pas isolee dans une rubrique a elle parce que le bulletin de reference l'agrege, et que la DSN la declare agregee : la separer changerait ce qui est declare. Sous une autre convention, c'est elle qui change dans l'agregat."
+        "note": "0,100 point des 2,416 de la rubrique `autres_1` est la contribution conventionnelle Afdas de cette convention. Elle n'est pas isolee dans une rubrique a elle parce que le bulletin de reference l'agrege, et que la DSN la declare agregee : la separer changerait ce qui est declare. Sous une autre convention, c'est elle qui change dans l'agregat."
       }
     },
     "3097": {
