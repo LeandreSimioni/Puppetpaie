@@ -42,7 +42,9 @@ function peindreEtatGlobal() {
   // c'est l'engagement qui dit le sien, pas le mois.
   const c = ETAT.bandeau;
   // Les erreurs de configuration, comptées par le moteur (`bandeau` de la route etat).
+  // Le nom de la compagnie ouverte (`compagnie`), en tête : qui en gère plusieurs sait dans laquelle il est.
   const html = `
+    ${c.compagnie ? `<div><strong>${echapper(c.compagnie)}</strong></div>` : ""}
     ${pastilleDeLEtat(c.erreurs)}
     ${c.pour_payer ? `<div>${echapper(c.pour_payer)}</div>` : ""}
     ${c.compteurs_dit ? `<div>${echapper(c.compteurs_dit)}</div>` : ""}`;

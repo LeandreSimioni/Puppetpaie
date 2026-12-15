@@ -169,7 +169,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Dire ce que la page montre en s'ouvrant : le bandeau, l'auteur.",
         charge: &super::SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "bandeau (erreurs : les erreurs de configuration, toutes fiches comptées ; pour_payer : ce qui manque encore pour payer, ou null ; compteurs_dit : les compteurs de la dernière année), auteur (phrase, nom, adresse) ; ce qui dessine une carte ouverte se lit quand elle s'ouvre (trousse-des-cartes)",
+        rend: "bandeau (compagnie : son nom, ou null tant que sa fiche ne le dit pas ; erreurs : les erreurs de configuration, toutes fiches comptées ; pour_payer : ce qui manque encore pour payer, ou null ; compteurs_dit : les compteurs de la dernière année), auteur (phrase, nom, adresse) ; ce qui dessine une carte ouverte se lit quand elle s'ouvre (trousse-des-cartes)",
         refus: &[OPERATION],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Lit,
@@ -193,7 +193,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Dire la compagnie, le compte de ses fiches et leurs erreurs.",
         charge: &super::SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "phrase (la compagnie, le compte de ses fiches, ses erreurs), bandeau (comme la route etat le rend : erreurs, pour_payer, compteurs_dit) ; elle lit tout ce que la compagnie a écrit : la mise à jour la demande au programme neuf",
+        rend: "phrase (la compagnie, le compte de ses fiches, ses erreurs), bandeau (comme la route etat le rend : compagnie, erreurs, pour_payer, compteurs_dit) ; elle lit tout ce que la compagnie a écrit : la mise à jour la demande au programme neuf",
         refus: &[OPERATION],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Lit,
@@ -274,10 +274,13 @@ pub(crate) struct HistoriqueDeLaCompagnie {
     historique: Vec<MoisDuBilan>,
 }
 
-/// CE QUE LE BANDEAU DE LA PAGE MONTRE de la configuration : ses erreurs, toutes fiches comptées, ce qui manque pour payer
-/// aujourd'hui, et les compteurs de la dernière année. Les fiches se lisent quand on les ouvre (`fiche`, `liste_des_fiches`).
+/// CE QUE LE BANDEAU DE LA PAGE MONTRE de la configuration : le nom de la compagnie ouverte (`compagnie`, aucun tant que
+/// sa fiche ne le dit pas : qui en gère plusieurs sait dans laquelle il valide), ses erreurs, toutes fiches comptées, ce
+/// qui manque pour payer aujourd'hui, et les compteurs de la dernière année. Les fiches se lisent quand on les ouvre
+/// (`fiche`, `liste_des_fiches`).
 #[derive(Debug, Clone, serde::Serialize)]
 pub(crate) struct BandeauDeLaPage {
+    compagnie: Option<String>,
     erreurs: Option<socle::ecran::Pastille>,
     pour_payer: Option<String>,
     compteurs_dit: Option<String>,
@@ -285,7 +288,7 @@ pub(crate) struct BandeauDeLaPage {
 
 impl BandeauDeLaPage {
     fn de(c: &ConfigurationDeLaPage) -> BandeauDeLaPage {
-        BandeauDeLaPage { erreurs: c.erreurs.clone(), pour_payer: c.pour_payer.clone(), compteurs_dit: c.compteurs_dit.clone() }
+        BandeauDeLaPage { compagnie: c.nom.clone(), erreurs: c.erreurs.clone(), pour_payer: c.pour_payer.clone(), compteurs_dit: c.compteurs_dit.clone() }
     }
 }
 
