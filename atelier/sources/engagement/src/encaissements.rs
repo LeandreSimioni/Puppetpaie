@@ -16,8 +16,9 @@
 //!
 //! Ce que rien ne dit va a repartir (`Encaisseur::ARepartir`), dit en une phrase, et la paie reste comptee : une ligne
 //! d'un bulletin importe dont le bulletin ne dit pas la part de chaque organisme (une ligne que plusieurs encaissent, la
-//! reduction generale), une paie importee d'une annee dont le logiciel n'a pas le bareme, une contribution que la
-//! compagnie n'a pas d'adhesion pour verser. Rien ne s'y reconstruit avec nos taux.
+//! reduction generale), une ligne d'une paie validee sur d'autres taux que ceux de ses composants au bareme
+//! d'aujourd'hui, une paie importee d'une annee dont le logiciel n'a pas le bareme, une contribution que la compagnie
+//! n'a pas d'adhesion pour verser. Rien ne s'y reconstruit avec nos taux.
 
 use droit::contexte::Contexte;
 use droit::fiche::Lue as _;
@@ -284,9 +285,19 @@ impl Lecture<'_> {
     }
 
     /// LA LIGNE `l` D'UNE PAIE VALIDEE QUE PLUSIEURS ORGANISMES ENCAISSENT, ventilee en ses composants : chaque organisme
-    /// encaisse la somme de ses taux sur la base de la ligne. Le premier organisme prend ce qui reste, pour que la somme
-    /// des parts soit la ligne au centime.
+    /// encaisse la somme de ses taux sur la base de la ligne. Chaque part s'arrondit au centime, la ligne une fois : le
+    /// premier organisme prend l'ecart de ces arrondis, pour que la somme des parts soit la ligne au centime. Une paie
+    /// dont le taux de la ligne n'est pas la somme des taux de ses composants a ete validee sur un bareme qui composait
+    /// la ligne autrement (une page partie avant la mise a jour, que `etats::apres_une_mise_a_jour` ne recalcule pas) :
+    /// le bareme d'aujourd'hui ne dit plus la part de chacun, et la ligne entiere est a repartir.
     fn des_composants(&self, pile: &Pile, id: &IdDeCotisation, composants: &[ComposantAUnOrganisme], l: &CotisationDuMois) -> R<Vec<PartEncaissee>> {
+        let somme: Taux = composants.iter().fold(Taux::ZERO, |s, c| s + c.taux);
+        if l.taux_employeur() != Some(somme) {
+            return Ok(self.entiere(
+                l,
+                self.a_repartir(l, "la paie a été validée avec d'autres taux que ceux du barème d'aujourd'hui, qui ne disent donc pas la part de chaque organisme."),
+            ));
+        }
         let assiette_de_la_ligne = pile.rubrique(id).and_then(|r| r.base).ok_or_else(|| socle::fichiers::absent("rubriques_bulletin.base"))?;
         let base = match l.base() {
             Some(b) => b.en_euros(assiette_de_la_ligne)?,
