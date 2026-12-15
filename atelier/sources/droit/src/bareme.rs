@@ -930,6 +930,11 @@ pub fn bareme_prevoyance(mut bar: Pile, ent: &ChampsEntreprise, sal: &SalarieDuC
                         base: Some(t2.base.clone()),
                         taux_pat: Some(TauxDate(t2.taux_pat)),
                         taux_sal: Some(t2.taux_sal),
+                        // Sa base, `t2_conventionnelle`, va d'un a quatre plafonds (CCNEAC, en-tete de XII.2 ; notes du
+                        // catalogue `prevoyance-conventionnelle-base.json`) : la specification des fiches de parametrage
+                        // nomme cette tranche la tranche B de la prevoyance (TBPrev, « salaire brut comprise entre 1 et
+                        // 4 PMSS », `fpoc-format/fpoc-specification-r1.4.0-20260721.txt` l. 321-322), composant 13.
+                        composant_79: Some(TypeDeComposant::TrancheBPrevoyance),
                         ..Rubrique::nommee(PREVOYANCE_T2)
                     });
                 }

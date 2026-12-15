@@ -138,17 +138,6 @@
               "masquer_base_et_taux": false
             },
             {
-              "id": "thalie_tb",
-              "famille": "AUTRES CONTRIBUTIONS DUES PAR L'EMPLOYEUR",
-              "libelle": "Thalie Santé, santé au travail, tranche B (Audiens)",
-              "base": "0",
-              "taux_pat": "0.42",
-              "montant_pat": "0",
-              "taux_sal": null,
-              "montant_sal": "0",
-              "masquer_base_et_taux": false
-            },
-            {
               "id": "atmp",
               "famille": "ACCIDENTS DU TRAVAIL — MALADIES PROFESSIONNELLES",
               "libelle": "Accidents du travail",
@@ -2224,17 +2213,6 @@
                   "masquer_base_et_taux": false
                 },
                 {
-                  "id": "thalie_tb",
-                  "famille": "AUTRES CONTRIBUTIONS DUES PAR L'EMPLOYEUR",
-                  "libelle": "Thalie Santé, santé au travail, tranche B (Audiens)",
-                  "base": "0",
-                  "taux_pat": "0.42",
-                  "montant_pat": "0",
-                  "taux_sal": null,
-                  "montant_sal": "0",
-                  "masquer_base_et_taux": false
-                },
-                {
                   "id": "atmp",
                   "famille": "ACCIDENTS DU TRAVAIL — MALADIES PROFESSIONNELLES",
                   "libelle": "Accidents du travail",
@@ -2713,17 +2691,6 @@
                     "base": "300",
                     "taux_pat": "0.42",
                     "montant_pat": "1.26",
-                    "taux_sal": null,
-                    "montant_sal": "0",
-                    "masquer_base_et_taux": false
-                  },
-                  {
-                    "id": "thalie_tb",
-                    "famille": "AUTRES CONTRIBUTIONS DUES PAR L'EMPLOYEUR",
-                    "libelle": "Thalie Santé, santé au travail, tranche B (Audiens)",
-                    "base": "0",
-                    "taux_pat": "0.42",
-                    "montant_pat": "0",
                     "taux_sal": null,
                     "montant_sal": "0",
                     "masquer_base_et_taux": false
