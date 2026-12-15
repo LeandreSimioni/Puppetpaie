@@ -272,11 +272,26 @@ struct Compte {
     lues: Option<usize>,
 }
 
-/// Ce que rend `incident-navigateur`.
+/// UNE LIGNE NEUVE ? Ce que `incident-navigateur` a rendu (`IncidentNote::neuve`) : seule une ligne neuve a quelque chose
+/// a faire partir (`faire_partir_les_incidents`). Une route qui a refuse n'a rien note.
+pub fn incident_neuf(r: &crate::enveloppe::Reponse) -> Result<bool, crate::enveloppe::Refus> {
+    #[derive(serde::Deserialize)]
+    struct Neuve {
+        neuve: bool,
+    }
+    match r.refus() {
+        Some(_) => Ok(false),
+        None => r.lire_cles::<Neuve>(&["neuve"]).map(|n| n.neuve),
+    }
+}
+
+/// Ce que rend `incident-navigateur`. `note` : l'incident s'est note ; `neuve` : sur une ligne neuve, la seule qui ait
+/// quelque chose a faire partir (`incidents::Notee`).
 #[derive(Debug, Serialize)]
 struct IncidentNote {
     phrase: Phrase,
     note: bool,
+    neuve: bool,
     empreinte: Option<incidents::CleDIncident>,
 }
 
@@ -431,11 +446,16 @@ fn route_de(boite: &problemes::BoiteDuPoste, compagnie: Option<&Path>, nom: Rout
         }
         Route::IncidentNavigateur => {
             // Ce que la page a vu (`incidents::RapportNavigateur`), que le journal des incidents met en forme.
-            let ligne = incidents::depuis_navigateur(racine, &charge.lire()?)?;
+            let notee = incidents::depuis_navigateur(racine, &charge.lire()?)?;
             en_json(IncidentNote {
-                phrase: Phrase::fixe(if ligne.is_some() { "Incident noté." } else { "Rien n'est noté." }),
-                note: ligne.is_some(),
-                empreinte: ligne.map(|l| l.empreinte),
+                phrase: Phrase::fixe(match &notee {
+                    Some(n) if n.neuve => "Incident noté.",
+                    Some(_) => "Incident déjà noté : il se compte sur sa ligne.",
+                    None => "Rien n'est noté.",
+                }),
+                note: notee.is_some(),
+                neuve: notee.as_ref().is_some_and(|n| n.neuve),
+                empreinte: notee.map(|n| n.ligne.empreinte),
             })
         }
         Route::DiagnosticEtat => {
@@ -534,9 +554,10 @@ fn sortes_d_incident(lignes: &[Ligne]) -> Vec<SorteDIncident> {
                 sortes.len() - 1
             }
         };
+        // Ce que le poste a compte : ce qui est parti (`fois`), et ce qui a ete revu depuis (`depuis_le_depart`).
         let s = &mut sortes[i];
-        s.combien += l.fois;
-        s.derniere = l.derniere;
+        s.combien += l.fois + l.depuis_le_depart.as_ref().map_or(0, |d| d.fois);
+        s.derniere = l.depuis_le_depart.as_ref().map_or(l.derniere, |d| d.derniere.max(l.derniere));
         if l.envoi.etat == DEPOSE {
             if let Some(q) = l.envoi.quand {
                 s.parti_le = Some(q);
@@ -699,18 +720,28 @@ fn ce_qui_part(racine: &Path, autres: bool) -> R<CeQuiPart> {
 /// sorte, les plus recents en dernier, un rang chacun, avec EXACTEMENT ce qui part de lui (`incidents::pour_l_editeur`),
 /// mot pour mot.
 fn incident_ouvert(racine: &Path, sorte: &(incidents::CleDIncident, Option<Moment>)) -> R<CeQuiPart> {
-    let siens: Vec<Ligne> = incidents::lire(racine)?.into_iter().filter(|l| cle_de_sorte(l) == *sorte).collect();
+    // Le journal abime ne ferme pas l'ecran : la sorte ouverte le dit.
+    let siens: Vec<Ligne> = match si_lisible(incidents::lire(racine))? {
+        Ok(lignes) => lignes.into_iter().filter(|l| cle_de_sorte(l) == *sorte).collect(),
+        Err(p) => return Ok(CeQuiPart { phrase: socle::phrase!("{}", p), ecran: EcranRendu::vide() }),
+    };
     let phrase = match siens.len() {
         0 => Phrase::fixe("Aucun incident de cette sorte n'est gardé sur ce poste."),
         n => socle::phrase!("{} incident(s) de cette sorte, tels qu'ils partent.", n),
     };
-    let rangs = siens
-        .iter()
-        .map(|l| {
-            let pastille = if l.envoi.etat == DEPOSE { Pastille::de(socle::ecran::EtatDEcran::Fait, "parti") } else { Pastille::de(socle::ecran::EtatDEcran::Information, "pas encore parti") };
-            crate::ecran::RangDeLEcran { pastille: Some(pastille), ..crate::ecran::RangDeLEcran::dit(format!("Le {}", l.quand.dit()), mot_pour_mot(&incidents::pour_l_editeur(racine, l))) }
-        })
-        .collect();
+    // Chaque ligne, exactement ce qui part (ou est parti) d'elle ; puis, a part, ce que le poste a compte depuis son depart
+    // (`Ligne::depuis_le_depart`), qui ne part pas.
+    let mut rangs = Vec::new();
+    for l in &siens {
+        let pastille = if l.envoi.etat == DEPOSE { Pastille::de(socle::ecran::EtatDEcran::Fait, "parti") } else { Pastille::de(socle::ecran::EtatDEcran::Information, "pas encore parti") };
+        rangs.push(crate::ecran::RangDeLEcran { pastille: Some(pastille), ..crate::ecran::RangDeLEcran::dit(format!("Le {}", l.quand.dit()), mot_pour_mot(&incidents::pour_l_editeur(racine, l))) });
+        if let Some(d) = &l.depuis_le_depart {
+            rangs.push(crate::ecran::RangDeLEcran::dit(
+                "Revu depuis son départ".to_string(),
+                vec![format!("{} fois, la dernière le {} : cela reste sur ce poste, l'éditeur a reçu l'incident tel qu'il est au-dessus.", d.fois, d.derniere.dit())],
+            ));
+        }
+    }
     Ok(CeQuiPart { phrase, ecran: EcranRendu { rangs, ..EcranRendu::vide() } })
 }
 

@@ -139,6 +139,29 @@ pub struct Ligne {
     pub ecritures: Vec<Ecriture>,
     pub machine_detail: Machine,
     pub envoi: Envoi,
+    /// Revu apres son depart, dans le delai d'un doublon compte depuis ce depart (`noter`) : ce que le poste a compte
+    /// depuis. `fois` et `derniere` restent ce qui est parti. Absent tant qu'il n'a pas ete revu, et sur une ligne ecrite
+    /// avant que cette case existe (ses `fois` disent alors tout ce qui a ete compte, parti ou non).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub depuis_le_depart: Option<DepuisLeDepart>,
+}
+
+/// CE QU'UN INCIDENT DEJA PARTI A ETE REVU SUR LE POSTE (`Ligne::depuis_le_depart`) : combien de fois, et la derniere.
+/// Cela ne part pas : l'editeur a recu la ligne telle qu'elle etait a son depart.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DepuisLeDepart {
+    pub fois: u64,
+    #[serde(with = "socle::paris::ecrit::seconde")]
+    pub derniere: Moment,
+}
+
+/// CE QUE `noter` A FAIT D'UN INCIDENT : sa ligne, et si elle est neuve (`neuve`) ou s'il s'est compte sur une ligne
+/// deja la (un doublon, `DOUBLON`). Seule une ligne neuve a quelque chose a faire partir.
+#[derive(Debug, Clone)]
+pub struct Notee {
+    pub ligne: Ligne,
+    pub neuve: bool,
 }
 
 /// Au-dela, on tronque : une trace d'exception peut faire des pages.
@@ -461,8 +484,9 @@ fn ecrire_lignes(p: &Path, toutes: &[Ligne]) -> R<()> {
     ecrire_json(p, toutes, 2).map_err(|e| e.reclasser(Classe::Disque))
 }
 
-/// `noter` : ajoute une ligne, et la rend ; `None` quand rien n'est a noter (les faux envois d'une fictive).
-pub fn noter<D: Serialize>(racine: &Path, n: &Note<D>) -> R<Option<Ligne>> {
+/// `noter` : ajoute une ligne, ou compte un doublon sur la sienne, et dit laquelle (`Notee`) ; `None` quand rien n'est a
+/// noter (les faux envois d'une fictive).
+pub fn noter<D: Serialize>(racine: &Path, n: &Note<D>) -> R<Option<Notee>> {
     if (n.nature == DPAE || n.nature == DSN) && crate::bridage::branchement(racine)?.joue() {
         // LES FAUX ENVOIS NE SONT PAS DES INCIDENTS : une fictive joue ses depots.
         return Ok(None);
@@ -489,24 +513,33 @@ pub fn noter<D: Serialize>(racine: &Path, n: &Note<D>) -> R<Option<Ligne>> {
     let empreinte = empreinte(n.nature, n.ou, n.quoi);
     let p = chemin(racine);
     let mut toutes = lignes(&p)?;
-    // LES DOUBLONS : le meme incident (meme empreinte, meme resume), vu il y a moins de dix minutes, ne fait pas une ligne
-    // de plus -- il se compte (`fois`, `derniere`), que sa ligne attende ou soit deja partie : un incident part des qu'il
-    // se note (`routes::filet::faire_partir_les_incidents`), et dix clics sur un geste refuse ne font pas dix envois. La
-    // ligne garde le fil et la machine de la premiere fois : ce qui a mene au refus.
+    // LES DOUBLONS : le meme incident (meme empreinte, meme resume) ne fait pas une ligne de plus dans le delai d'un
+    // doublon : un incident part des qu'il se note (`routes::filet::faire_partir_les_incidents`), et dix clics sur un geste
+    // refuse ne font pas dix envois. Sur une ligne qui attend, il se compte (`fois`, `derniere`), et le delai court depuis
+    // la derniere fois. Sur une ligne partie, ce qui est parti ne change plus : il se compte a part
+    // (`depuis_le_depart`), et le delai court depuis son depart ; passe ce delai, il ouvre une ligne neuve, qui partira.
+    // La ligne garde le fil et la machine de la premiere fois : ce qui a mene au refus.
     let debut = toutes.len().saturating_sub(50);
     let mut doublon = None;
     for (i, l) in toutes.iter().enumerate().skip(debut).rev() {
-        if l.empreinte == empreinte && l.resume == resume && quand.depuis(l.derniere).is_some_and(|d| d < DOUBLON) {
+        let depuis = if l.envoi.etat == DEPOSE { l.envoi.quand.unwrap_or(l.quand) } else { l.derniere };
+        if l.empreinte == empreinte && l.resume == resume && quand.depuis(depuis).is_some_and(|d| d < DOUBLON) {
             doublon = Some(i);
             break;
         }
     }
     if let Some(i) = doublon {
-        toutes[i].fois += 1;
-        toutes[i].derniere = quand;
-        let ligne = toutes[i].clone();
+        let l = &mut toutes[i];
+        if l.envoi.etat == DEPOSE {
+            let fois = l.depuis_le_depart.as_ref().map_or(0, |d| d.fois);
+            l.depuis_le_depart = Some(DepuisLeDepart { fois: fois + 1, derniere: quand });
+        } else {
+            l.fois += 1;
+            l.derniere = quand;
+        }
+        let ligne = l.clone();
         ecrire_lignes(&p, &toutes)?;
-        return Ok(Some(ligne));
+        return Ok(Some(Notee { ligne, neuve: false }));
     }
     let maintenant = socle::temps::maintenant_ms();
     let (fil, ecritures) = if n.sans_contexte {
@@ -532,10 +565,11 @@ pub fn noter<D: Serialize>(racine: &Path, n: &Note<D>) -> R<Option<Ligne>> {
         ecritures,
         machine_detail: crate::diagnostic::machine(racine),
         envoi: Envoi { etat: EN_ATTENTE, quand: None },
+        depuis_le_depart: None,
     };
     toutes.push(ligne.clone());
     ecrire_lignes(&p, &toutes)?;
-    Ok(Some(ligne))
+    Ok(Some(Notee { ligne, neuve: true }))
 }
 
 /// Note les incidents qu'un rattachement des retours a releves (`envois::etats::AvecIncidents`), meme quand il s'est
@@ -670,7 +704,7 @@ pub fn nature_de(classe: Option<Classe>) -> Nature {
 /// `depuis_exception` : note un refus (sa classe, l'endroit, sa trace).
 /// `nature` absente : elle se deduit de la classe. Les copies de developpement ne
 /// notent rien (« rien ne part d'ici », le moteur tient sa porte).
-pub fn depuis_exception<D: Serialize>(racine: &Path, classe: Option<Classe>, message: &str, nature: Option<Nature>, ou: &str, detail: D, trace: Option<&str>) -> R<Option<Ligne>> {
+pub fn depuis_exception<D: Serialize>(racine: &Path, classe: Option<Classe>, message: &str, nature: Option<Nature>, ou: &str, detail: D, trace: Option<&str>) -> R<Option<Notee>> {
     if matches!(classe, Some(Classe::CopieDeDeveloppement | Classe::EditionBridee | Classe::EnvoiBride)) {
         return Ok(None);
     }
@@ -769,7 +803,7 @@ struct DetailDeLaPage {
 /// que ce qu'elle a vu ; la nature, l'endroit qui regroupe et le caviardage se
 /// decident ICI. La nature est TOUJOURS `logiciel`. Un endroit que la page ne sait pas (sans fichier, sans ligne)
 /// s'ecrit « interface » ; un fichier sans ligne, son seul nom.
-pub fn depuis_navigateur(racine: &Path, rapport: &RapportNavigateur) -> R<Option<Ligne>> {
+pub fn depuis_navigateur(racine: &Path, rapport: &RapportNavigateur) -> R<Option<Notee>> {
     let genre = tete(&rapport.genre, 80);
     let fichier = match rapport.fichier.as_deref().map(fichier_court) {
         Some(f) if !f.is_empty() => f,

@@ -150,9 +150,12 @@ pub fn repondre(racine: &Path, nom: Route, charge: &Charge, lacher: Option<Lache
             Err(e) => format!("erreur JS, son rapport ne se lit pas : {}", e.phrase),
         };
         compagnie::diagnostic::noter_moteur(&dit);
-        // L'incident que la route a note part aussitot, en fond, si l'envoi est coche.
-        if rendu.est_rendue() {
-            incidents_en_fond(racine);
+        // L'incident que la route a note sur une ligne neuve part aussitot, en fond, si l'envoi est coche ; un doublon se
+        // compte sur sa ligne et ne relance aucun envoi (`routes::filet::incident_neuf`).
+        match routes::filet::incident_neuf(&rendu) {
+            Ok(true) => incidents_en_fond(racine),
+            Ok(false) => {}
+            Err(r) => compagnie::diagnostic::noter_moteur(&format!("Ce que l'incident de la page a noté ne se relit pas : {}", r.phrase)),
         }
     } else {
         compagnie::diagnostic::noter_route(racine, compagnie::diagnostic::OrigineDeLAppel::Page, nom.nom(), routes::est_une_ecriture(nom), &*notee, duree, compteurs.as_ref(), issue(&rendu));
@@ -181,8 +184,8 @@ pub fn repondre(racine: &Path, nom: Route, charge: &Charge, lacher: Option<Lache
             let trace = compagnie::diagnostic::trace_du_refus(racine, &r.phrase, debut_ms);
             // Noter l'incident ecrit dans la compagnie : une marche ; il part aussitot, en fond, si l'envoi est coche.
             match routes::marche(|| compagnie::incidents::depuis_exception(racine, r.classe, &r.phrase, None, nom.nom(), detail, trace.as_deref())) {
-                // Un incident qui se repete se compte sur sa ligne (`fois`) : il ne relance aucun envoi.
-                Ok(Some(l)) if l.fois == 1 => incidents_en_fond(racine),
+                // Un incident qui se repete se compte sur sa ligne (`incidents::Notee`) : il ne relance aucun envoi.
+                Ok(Some(n)) if n.neuve => incidents_en_fond(racine),
                 Ok(Some(_) | None) => {}
                 Err(e) => compagnie::diagnostic::noter_moteur(&format!("Le refus de {} ne se note pas au journal des incidents : {}", nom, e.phrase)),
             }

@@ -691,6 +691,8 @@ un libellé, chacun sa forme.
 | sorte d'une copie | `SorteDeCopie` | `compagnie/src/installation.rs` |
 | clé d'incident | `CleDIncident` | `compagnie/src/incidents.rs` |
 | canal d'un incident de la page | `CanalDeLaPage` | `compagnie/src/incidents.rs` |
+| ce qu'un incident déjà parti a été revu sur le poste depuis son départ, dans le délai d'un doublon compté depuis ce départ (combien de fois, la dernière) : cela ne part pas, la ligne garde ce qui est parti ; ce que `noter` a fait d'un incident (sa ligne, neuve ou comptée sur une ligne déjà là : seule une ligne neuve fait partir quelque chose) | `DepuisLeDepart` ; `Notee` | `compagnie/src/incidents.rs` |
+| la configuration du signalement d'un poste (`config/diagnostic.json` : l'envoi des incidents, l'identité du poste, son serveur, les années dont le nombre de paies est parti), lue une fois par geste et case par case : une case illisible garde ce qui y est écrit et ne touche qu'elle | `ConfigDiagnostic` | `compagnie/src/incidents.rs` |
 | origine d'un appel | `OrigineDeLAppel` | `compagnie/src/diagnostic.rs` |
 | numéro de poste | `NumeroDePoste` | `compagnie/src/incidents.rs` |
 | signal de vie d'un poste (son seul numéro, parti chez l'éditeur au plus une fois par jour d'ouverture, sous l'interrupteur des incidents, pour compter les postes qui se servent du logiciel) : ce qu'un passage en a fait (parti, pourquoi pas, l'erreur qui fera recommencer) | `compagnie::signal_de_vie::BilanDeVie` | `compagnie/src/signal_de_vie.rs` |
