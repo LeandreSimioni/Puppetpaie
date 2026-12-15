@@ -936,7 +936,9 @@ pub(crate) struct MoisDuBilan {
     echeance: Option<socle::date::Jour>,
     #[serde(skip_serializing_if = "Option::is_none")]
     echeance_depot: Option<declarations::echeance_dsn::EcheanceDite>,
-    corrigeable: bool,
+    /// S'il se corrige ; aucun tant que son calcul attend la demande (`redire`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    corrigeable: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     importe: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -949,8 +951,12 @@ pub(crate) struct MoisDuBilan {
     clos: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     clos_dit: Option<&'static str>,
-    /// Le geste qui ouvre la demande, quand une valeur d'une fiche a saisir de nouveau l'empeche de se lire
-    /// (`redire::la_demande`) ; aucun : rien n'attend.
+    /// Ce que son calcul (l'echeance, ce qui reste a faire) attend, dit en une phrase, tant qu'une valeur d'une fiche est
+    /// a saisir de nouveau ; aucun : rien n'attend.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    attend: Option<String>,
+    /// Le geste qui ouvre la demande, quand une valeur d'une fiche a saisir de nouveau l'empeche de se calculer ou de se
+    /// lire (`redire::la_demande`) ; aucun : rien n'attend.
     #[serde(skip_serializing_if = "Option::is_none")]
     redire: Option<crate::ecran::AOuvrir<crate::SansCharge>>,
 }
@@ -998,7 +1004,7 @@ impl MoisDuBilan {
             documents_dit: None,
             echeance: None,
             echeance_depot: None,
-            corrigeable: false,
+            corrigeable: None,
             importe: None,
             reprendre: Some(reprendre_le_mois(mois, false)),
             reste_dit: Some(RESTE_A_FAIRE),
@@ -1006,6 +1012,7 @@ impl MoisDuBilan {
             fichiers: fichiers.to_vec(),
             clos: None,
             clos_dit: None,
+            attend: None,
             redire: None,
         }
     }
@@ -1044,14 +1051,23 @@ pub(crate) fn bilan_des_mois(m: &mut Moteur, ctx: &Contexte, mois: &[(Mois, Vec<
 /// Le bilan du mois `le_mois` (`bilan_des_mois`), dont `noms` sont les fichiers.
 fn bilan_du_mois(m: &mut Moteur, ctx: &Contexte, le_mois: Mois, noms: &[NomDeFichier]) -> R<MoisDuBilan> {
     {
-        let echeance = declarations::echeance_dsn::de_la_compagnie(ctx, le_mois)?;
-        let limite = echeance.jour;
-        let en_retard = echeance.passee_au(&ctx.aujourdhui);
-        // L'ETAT DE LA DSN, lu une fois (`compagnie::etat_dsn`) ; une DSN a deposer passee l'echeance est en retard.
+        // CE QUI EST ECRIT SE LIT TOUJOURS : l'etat de la DSN au journal (`compagnie::etat_dsn`, lu une fois), le jour de
+        // son depot, les documents du mois, l'exercice clos.
         let importe = compagnie::etat_dsn::importe(&ctx.lu, le_mois)?;
         let lu = compagnie::etat_dsn::du_mois(ctx, le_mois, None)?;
-        let retard = lu.etat == Etat::ADeposer && en_retard;
         let depose = lu.deposee();
+        // CE QUI SE CALCULE (`calcul_du_mois` : l'echeance, que l'effectif de la fiche Employeur fixe ; ce qui reste a
+        // faire) attend qu'aucune valeur des fiches n'attende d'etre saisie de nouveau : d'ici la, la demande reste sur
+        // ce calcul (`redire`), et le reste du mois se lit.
+        let calcule = match crate::redire::preuve(ctx) {
+            Ok(rien_n_attend) => Ok(calcul_du_mois(m, ctx, le_mois, &lu, importe, rien_n_attend)?),
+            Err(e) => match crate::redire::demande_du_refus(&e) {
+                Some(redire) => Err((redire, e.phrase)),
+                None => return Err(e),
+            },
+        };
+        let calcul = calcule.as_ref().ok();
+        let retard = calcul.is_some_and(|c| c.retard);
         let de_la_sorte = |s: documents::SorteDePieceProduite| noms.iter().any(|n| documents::SorteDePieceProduite::du_nom(n.texte()).is_some_and(|(x, _)| x == s));
         let mut sortes: Vec<&'static str> = SORTES.iter().filter(|(s, _)| de_la_sorte(*s)).map(|(_, l)| *l).collect();
         let (aem, mot_aem) = AEM_DE_L_ANCIEN_LOGICIEL;
@@ -1074,18 +1090,7 @@ fn bilan_du_mois(m: &mut Moteur, ctx: &Contexte, le_mois: Mois, noms: &[NomDeFic
             };
             sortes.insert(rang, "attestations AER");
         }
-        // CE QUI RESTE A FAIRE DANS LA PAGE PAIE (Historique) : une DSN a deposer, refusee ou en
-        // retard, ou une DSN passee dont la paie a change depuis, tant que l'annule-et-remplace est admis. Le reste se
-        // lit dans l'Historique : un mois fini n'a plus de chemin vers la page Paie.
-        let a_faire = match lu.etat {
-            _ if importe => false,
-            // La DSN de l'ancien logiciel, et la saisie qui ajoute au mois : ce qui reste a declarer va dans une DSN
-            // suivante (`import::mois::dsn_de_l_ancien_logiciel`).
-            Etat::Importee => import::mois::dsn_de_l_ancien_logiciel(ctx, m.compagnie(), le_mois)?.is_some_and(|d| d.engagements > 0),
-            Etat::Passee => m.etat_remplacement(le_mois, None, crate::redire::preuve(ctx)?)?.a_envoyer,
-            Etat::Attente => false,
-            Etat::Refusee | Etat::SansTrace | Etat::ADeposer => true,
-        };
+        let a_faire = calcul.is_some_and(|c| c.a_faire);
         // CE QUE LA PASTILLE DIT, et sa couleur (`socle::ecran::couleur_de_l_etat`) : une DSN qui attend son bilan, ou dont
         // l'ancien logiciel garde la trace, n'est rien que la compagnie ait a faire -- une information, en gris.
         let (couleur, mots) = match lu.etat {
@@ -1112,11 +1117,11 @@ fn bilan_du_mois(m: &mut Moteur, ctx: &Contexte, le_mois: Mois, noms: &[NomDeFic
             },
             depose_le: quand,
             documents_dit: Some(if sortes.is_empty() { "aucun document".to_string() } else { sortes.join(" · ") }),
-            echeance: Some(limite),
-            echeance_depot: Some(echeance.dite()?),
+            echeance: calcul.map(|c| c.echeance.jour),
+            echeance_depot: calcul.map(|c| c.echeance.dite()).transpose()?,
             // Deposee, passee, et l'echeance derriere : la correction part dans
             // la DSN du mois courant.
-            corrigeable: lu.partie() && en_retard && !importe,
+            corrigeable: calcul.map(|c| lu.partie() && c.en_retard && !importe),
             importe: Some(importe),
             reprendre: a_faire.then(|| reprendre_le_mois(le_mois, retard)),
             reste_dit: a_faire.then_some(RESTE_A_FAIRE),
@@ -1124,9 +1129,39 @@ fn bilan_du_mois(m: &mut Moteur, ctx: &Contexte, le_mois: Mois, noms: &[NomDeFic
             fichiers: noms.to_vec(),
             clos: Some(clos),
             clos_dit: clos.then_some(CLOS),
-            redire: None,
+            attend: calcule.as_ref().err().map(|(_, phrase)| phrase.clone()),
+            redire: calcule.err().map(|(redire, _)| redire),
         })
     }
+}
+
+/// CE QUE LE BILAN D'UN MOIS CALCULE (`calcul_du_mois`), quand rien n'attend : l'echeance de sa DSN, si elle est
+/// passee (`en_retard`), si la DSN a deposer est en retard (`retard`), et s'il reste a faire (`a_faire`).
+struct CalculDuMois {
+    echeance: declarations::echeance_dsn::Echeance,
+    en_retard: bool,
+    retard: bool,
+    a_faire: bool,
+}
+
+/// LE CALCUL DU BILAN DE `le_mois` (`bilan_du_mois`), sur l'etat de sa DSN `lu`. L'echeance, que l'effectif de la fiche
+/// Employeur fixe (`echeance_dsn::de_la_compagnie`) ; une DSN a deposer passee l'echeance est en retard. CE QUI RESTE A
+/// FAIRE DANS LA PAGE PAIE : une DSN a deposer, refusee ou en retard, ou une DSN passee dont la paie a change depuis, tant
+/// que l'annule-et-remplace est admis (`etat_remplacement`). Le reste se lit dans l'Historique : un mois fini n'a plus de
+/// chemin vers la page Paie.
+fn calcul_du_mois(m: &mut Moteur, ctx: &Contexte, le_mois: Mois, lu: &compagnie::etat_dsn::EtatDsn, importe: bool, rien_n_attend: droit::contexte::RienNAttend) -> R<CalculDuMois> {
+    let echeance = declarations::echeance_dsn::de_la_compagnie(ctx, le_mois)?;
+    let en_retard = echeance.passee_au(&ctx.aujourdhui);
+    let a_faire = match lu.etat {
+        _ if importe => false,
+        // La DSN de l'ancien logiciel, et la saisie qui ajoute au mois : ce qui reste a declarer va dans une DSN
+        // suivante (`import::mois::dsn_de_l_ancien_logiciel`).
+        Etat::Importee => import::mois::dsn_de_l_ancien_logiciel(ctx, m.compagnie(), le_mois, rien_n_attend)?.is_some_and(|d| d.engagements > 0),
+        Etat::Passee => m.etat_remplacement(le_mois, None, rien_n_attend)?.a_envoyer,
+        Etat::Attente => false,
+        Etat::Refusee | Etat::SansTrace | Etat::ADeposer => true,
+    };
+    Ok(CalculDuMois { echeance, en_retard, retard: lu.etat == Etat::ADeposer && en_retard, a_faire })
 }
 
 impl MoisDuBilan {
@@ -1134,7 +1169,7 @@ impl MoisDuBilan {
     /// cloture ; le geste qui le reprend quand il reste a faire (`actions`), et dessous, deplie, ce qu'il a produit,
     /// envoye et recu (`historique-mois`, sur la charge que `charge` fait du mois).
     pub(crate) fn en_rang<C, V: Default, X: Default>(self, bloc: &str, charge: impl FnOnce(crate::etapes::ChargeMois) -> C) -> crate::ecran::RangDeLEcran<C, V, X> {
-        let mut dit: Vec<String> = self.documents_dit.into_iter().collect();
+        let mut dit: Vec<String> = self.documents_dit.into_iter().chain(self.attend).collect();
         dit.extend(self.reprendre.is_some().then_some(self.reste_dit).flatten().map(String::from));
         let etat = [self.depose_dit, self.clos_dit.map(String::from)].into_iter().flatten().collect::<Vec<_>>().join(" · ");
         crate::ecran::RangDeLEcran {

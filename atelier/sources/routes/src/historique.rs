@@ -434,13 +434,13 @@ struct CorrectionDite {
 
 /// La route `regularisations` : par mois d'origine, les corrections que la page montre
 /// (`crate::regularisation::corrections_du_mois`) : celles deja portees par la DSN d'un mois suivant, puis celles a porter.
-/// `_rien_n_attend` : la preuve qu'aucune valeur d'une fiche n'attend d'etre saisie de nouveau (`redire::preuve`) ; les
-/// corrections recalculent des paies.
-fn regularisations(ctx: &Contexte, _rien_n_attend: droit::contexte::RienNAttend) -> R<Regularisations> {
+/// `rien_n_attend` : la preuve qu'aucune valeur d'une fiche n'attend d'etre saisie de nouveau, que les corrections exigent
+/// (`corrections_du_mois`).
+fn regularisations(ctx: &Contexte, rien_n_attend: droit::contexte::RienNAttend) -> R<Regularisations> {
     let mut out = Vec::new();
     let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.lu);
     for mois in engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.mois_saisis(socle::mois::Mois::du_jour(&ctx.aujourdhui))? {
-        let (a_porter, portees) = crate::regularisation::corrections_du_mois(ctx, compagnie, mois)?;
+        let (a_porter, portees) = crate::regularisation::corrections_du_mois(ctx, compagnie, mois, rien_n_attend)?;
         let dite = |correction, etat: &'static str, fait: bool| CorrectionDite { correction, etat, pastille: socle::ecran::Pastille::de(if fait { socle::ecran::EtatDEcran::Fait } else { socle::ecran::EtatDEcran::AFaire }, etat) };
         let mut corrections: Vec<CorrectionDite> = portees.into_iter().map(|c| dite(c, "portée", true)).collect();
         corrections.extend(a_porter.into_iter().map(|c| dite(c, "à porter", false)));

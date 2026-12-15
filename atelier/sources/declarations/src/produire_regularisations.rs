@@ -12,7 +12,7 @@
 use engagement::calcul::Paie;
 use engagement::stock::VersionDeLEngagement;
 use engagement::variables::VariablesDeLaCompagnie;
-use droit::contexte::Contexte;
+use droit::contexte::{Contexte, RienNAttend};
 use socle::date::Jour;
 use socle::mois::Mois;
 use socle::texte::euros;
@@ -75,12 +75,12 @@ pub struct Due {
 /// plus celle que les DSN anterieures a `porteur` ont declaree (`None` : toutes les DSN parties), ou qu'aucune n'a
 /// declare (`engagement::etats::correction_due`). Corriger, c'est modifier l'engagement et le revalider : rien ne s'ecrit
 /// a cote de lui, et un engagement en saisie n'est pas encore une correction (ce qui n'est pas valide n'est pas paye).
-pub fn corrections_dues(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, porteur: Option<Mois>, departs: &engagement::departs::Departs) -> R<Vec<Due>> {
+pub fn corrections_dues(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, porteur: Option<Mois>, departs: &engagement::departs::Departs, rien_n_attend: RienNAttend) -> R<Vec<Due>> {
     let mut out = Vec::new();
     for (rang, e) in engagement::saisie::RangDansLeMois::de_chacun(engagement::etats::tels_qu_ecrits(ctx, mois, departs)?) {
         let Some(v) = e.valide().cloned() else { continue };
         if let Some(declarees) =
-            engagement::etats::correction_due(ctx, compagnie, &v, departs, mois, porteur).map_err(|m| m.reclasser(Classe::MoisNonRegularisable))?
+            engagement::etats::correction_due(ctx, compagnie, &v, departs, mois, porteur, rien_n_attend).map_err(|m| m.reclasser(Classe::MoisNonRegularisable))?
         {
             out.push(Due { valide: v, rang, declarees });
         }
@@ -92,7 +92,7 @@ pub fn corrections_dues(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois
 /// ailleurs que dans sa DSN (`se_corrige_ailleurs`), chacune avec le versement DECLARE (`versement_declare::dernier_declare`), sa paie
 /// d'avant (telle que declaree, ou telle que la correction portee precedente l'a laissee) et sa paie d'apres (la paie
 /// ecrite de la version presente).
-pub fn regularisations_pour(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois_courant: Mois, departs: &engagement::departs::Departs) -> R<Vec<Reg>> {
+pub fn regularisations_pour(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois_courant: Mois, departs: &engagement::departs::Departs, rien_n_attend: RienNAttend) -> R<Vec<Reg>> {
     let mut out = Vec::new();
     for mois in engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues).and_then(|s| s.mois_saisis(Mois::du_jour(&ctx.aujourdhui))).map_err(|e| e.reclasser(Classe::Illisible))? {
         if mois >= mois_courant {
@@ -101,9 +101,9 @@ pub fn regularisations_pour(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
         if !se_corrige_ailleurs(ctx, departs, mois)? {
             continue;
         }
-        out.extend(annulations(ctx, compagnie, departs, mois, mois_courant)?);
+        out.extend(annulations(ctx, compagnie, departs, mois, mois_courant, rien_n_attend)?);
         let Some(data) = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.vue_du_mois(mois)? else { continue };
-        for d in corrections_dues(ctx, compagnie, mois, Some(mois_courant), departs)? {
+        for d in corrections_dues(ctx, compagnie, mois, Some(mois_courant), departs, rien_n_attend)? {
             let apres = d.valide.paie(ctx, compagnie, &data, d.rang)?;
             let version = d.valide.version().ok_or_else(|| {
                 erreur(
@@ -198,10 +198,10 @@ fn versements_a_corriger(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, moi
 /// (p. 19, « une correction est un evenement connu apres la date de cloture de la paie. Il donne lieu a la declaration
 /// d'une correction dans la DSN suivante ») et §2.1.3.6 (p. 30, l'approche « par annulation et remplacement » : une
 /// « annulation de la declaration initiale accompagnee si opportun d'une declaration corrective » ; ici, aucune).
-fn annulations(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, departs: &engagement::departs::Departs, mois: Mois, mois_courant: Mois) -> R<Vec<Reg>> {
+fn annulations(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, departs: &engagement::departs::Departs, mois: Mois, mois_courant: Mois, rien_n_attend: RienNAttend) -> R<Vec<Reg>> {
     let mut out = Vec::new();
     for n in engagement::etats::non_actifs_du_mois(ctx, mois).map_err(|e| e.reclasser(Classe::Illisible))? {
-        if n.correction_due(ctx, compagnie, departs, mois, mois_courant)?.is_none() {
+        if n.correction_due(ctx, compagnie, departs, mois, mois_courant, rien_n_attend)?.is_none() {
             continue;
         }
         let lu = versement_declare::dernier_declare(ctx, compagnie, n.objet(), departs, mois, mois_courant)?

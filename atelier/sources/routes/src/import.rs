@@ -1073,7 +1073,7 @@ fn etat_importation(ctx: &Contexte, lues: Option<&BTreeMap<droit::fiche::Siren, 
     // POUR DÉMARRER, UNE FOIS L'HISTORIQUE REPRIS : ce qui reste a remplir pour faire des paies. Les cases d'une fiche se
     // remplissent ici, dans la boite de « Remplir » ; une autre ligne dit ou elle se remplit.
     if repris {
-        let (ici, dits) = crate::rappels::a_remplir(ctx)?;
+        let (ici, dits) = crate::rappels::a_remplir(ctx, crate::redire::preuve(ctx)?)?;
         if !dits.is_empty() {
             let remplir = (!ici.is_empty()).then(|| crate::imprevus::GesteDeRoute::corrigeant(REMPLIR, ici).parmi(ChargeDUnGesteDeLImport::Sans, ValeursDUnGesteDeLImport::Depart, ChoixDUnGesteDeLImport::Cases));
             rangs.push(rang(None, POUR_DEMARRER.to_string(), dits, Pastille::de(EtatDEcran::AFaire, "à remplir"), remplir.into_iter().collect()));

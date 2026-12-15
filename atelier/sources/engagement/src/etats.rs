@@ -3265,7 +3265,8 @@ impl NonActif {
 
     /// LA CORRECTION de `mois` que la DSN de `porteur` doit porter pour lui : ce qui a ete declare pour ce mois par les
     /// DSN anterieures a `porteur` (`paies_declarees`), quand la derniere ne l'a pas declare non actif ; `None` sinon.
-    pub fn correction_due(&self, ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, departs: &Departs, mois: Mois, porteur: Mois) -> R<Option<Vec<Declaree>>> {
+    /// `_rien_n_attend` : la meme preuve que `correction_due`, pour la meme raison.
+    pub fn correction_due(&self, ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, departs: &Departs, mois: Mois, porteur: Mois, _rien_n_attend: RienNAttend) -> R<Option<Vec<Declaree>>> {
         let declarees = paies_declarees(ctx, compagnie, &self.objet, departs, mois, Some(porteur))?;
         let due = declarees.last().is_some_and(|d| d.version != self.version);
         Ok(due.then_some(declarees))
@@ -4115,7 +4116,11 @@ fn versions_declarees(ctx: &Contexte, o: &Objet, departs: &Departs, mois: Mois, 
 /// quand aucune DSN n'a declare ce mois pour lui. `None` : rien a corriger, ou pas de paie presente de ce mois. La couche
 /// des declarations dit si le mois se corrige ainsi (sa DSN partie, son annule-et-remplace passe). Les paies declarees ne
 /// se relisent que quand la correction est due.
-pub fn correction_due(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, v: &Valide, departs: &Departs, mois: Mois, avant: Option<Mois>) -> R<Option<Vec<Declaree>>> {
+///
+/// `_rien_n_attend` : aucune valeur des fiches n'attend d'etre saisie de nouveau. La correction compare la paie
+/// presente a celle que la derniere DSN a declaree, relue sur l'engagement tel que la compagnie le lit aujourd'hui
+/// (`relire::engagements_ecrits`) : une valeur illisible s'y lirait vide, et la correction se dirait due ou non a tort.
+pub fn correction_due(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, v: &Valide, departs: &Departs, mois: Mois, avant: Option<Mois>, _rien_n_attend: RienNAttend) -> R<Option<Vec<Declaree>>> {
     // La version declaree d'abord (le journal des envois) : declaree telle qu'elle est, la paie du mois ne se relit pas.
     let declarees = versions_declarees(ctx, &v.objet, departs, mois, avant);
     if declarees.as_ref().is_ok_and(|d| d.last().is_some_and(|&(_, d)| Some(d) == v.version())) {

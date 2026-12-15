@@ -2568,7 +2568,7 @@ fn pieces_parties(ctx: &Contexte, c: ChargePieces) -> R<PiecesParties> {
     // quand meme. Une panne n'est pas un manque : elle remonte.
     let compagnie = variables_de_la_compagnie(&ctx.lu);
     let mut ecran = crate::ecran::EcranRendu::vide();
-    let titre = match Moteur::nouveau(ctx, &compagnie).ligne_d_un_engagement(c.mois, &numero, le_salarie.as_ref()) {
+    let titre = match crate::redire::preuve(ctx).and_then(|rien_n_attend| Moteur::nouveau(ctx, &compagnie).ligne_d_un_engagement(c.mois, &numero, le_salarie.as_ref(), rien_n_attend)) {
         Ok(ligne) => match ligne.and_then(|l| crate::etapes::boite_du_carre(&l, &crate::envois_en_fond::EnvoisDuMois::de(&ctx.racine, c.mois), c.acte)) {
             Some(b) => {
                 let titre = b.titre.clone();
@@ -2579,6 +2579,13 @@ fn pieces_parties(ctx: &Contexte, c: ChargePieces) -> R<PiecesParties> {
             }
             None => PIECES_PARTIES.to_string(),
         },
+        // Une valeur d'une fiche attend d'etre saisie de nouveau : l'etat ne se calcule pas, il le dit, avec le geste qui
+        // ouvre la demande ; les pieces parties se montrent quand meme.
+        Err(e) if crate::redire::demande_du_refus(&e).is_some() => {
+            let redire = crate::redire::demande_du_refus(&e);
+            ecran.rangs.push(RangDeLaBoite { etat: Some(e.phrase), redire, ..crate::ecran::RangDeLEcran::dit(String::new(), Vec::new()) });
+            PIECES_PARTIES.to_string()
+        }
         Err(e) if e.dit_un_manque() => {
             ecran.rangs.push(RangDeLaBoite { etat: Some(e.phrase), ..crate::ecran::RangDeLEcran::dit(String::new(), Vec::new()) });
             PIECES_PARTIES.to_string()

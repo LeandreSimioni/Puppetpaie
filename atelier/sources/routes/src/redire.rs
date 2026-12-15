@@ -207,7 +207,7 @@ pub(crate) fn barrage(ctx: &Contexte, route: Route) -> R<()> {
 /// (elle le rend sur elle-meme, le reste de la lecture repond), d'une saisie d'`enregistrer-fiche` qui ne repond pas a la
 /// demande (`fiches::ecriture`). Il porte a part la route de la demande (`valeurs-illisibles`), qui rend chaque case a
 /// saisir et le geste qui la redit.
-pub(crate) fn preuve(ctx: &Contexte) -> R<RienNAttend> {
+pub(crate) fn preuve(ctx: &Contexte) -> R<RienNAttend<'_>> {
     match ctx.rien_n_attend() {
         Ok(p) => Ok(p),
         Err(v) => Err(refus_d_attente(ctx, v)?),
@@ -233,9 +233,13 @@ pub(crate) fn la_demande() -> crate::ecran::AOuvrir<crate::SansCharge> {
     crate::ecran::AOuvrir { dit: "Saisir de nouveau".to_string(), route: Route::ValeursIllisibles, charge: crate::SansCharge {} }
 }
 
-/// Le geste qui ouvre la demande, si le refus `e` y renvoie (`refus_d_attente`).
+/// Le geste qui ouvre la demande, si le refus `e` y renvoie : celui de `refus_d_attente`, ou tout refus de sa classe
+/// (`Classe::ValeurARedire`), comme l'etat de la DSN d'un mois qui attend le NIC (`compagnie::etat_dsn::du_mois`).
 pub(crate) fn demande_du_refus(e: &socle::echec::Echec) -> Option<crate::ecran::AOuvrir<crate::SansCharge>> {
-    e.forme_a_part::<LaDemande>().map(|d| d.redire.clone())
+    match e.forme_a_part::<LaDemande>() {
+        Some(d) => Some(d.redire.clone()),
+        None => (e.classe == Some(Classe::ValeurARedire)).then(la_demande),
+    }
 }
 
 /// LA CHARGE D'`enregistrer-fiche` SANS SES `changements` (les cases saisies, `[{case, valeur}]`) : la fiche et sa cle.

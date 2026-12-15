@@ -564,7 +564,7 @@ pub(crate) fn apercu_depot_dsn(ctx: &Contexte, compagnie: &engagement::variables
     let (ordres, ordres_phrase) = if signalement {
         (Vec::new(), AUCUN_ORDRE)
     } else {
-        match crate::gestes::depart::refabriquer(ctx, compagnie, std::path::Path::new(&chemin), mois, nic)? {
+        match crate::gestes::depart::refabriquer(ctx, compagnie, std::path::Path::new(&chemin), mois, nic, crate::redire::preuve(ctx)?)? {
             Some(f) => {
                 let ordres = declarations::ordres_paiement::decrire(&f.ordres, mois, ctx.echeance_dsn()?)?;
                 let phrase = if ordres.is_empty() { AUCUN_ORDRE } else { "Chaque organisme prélèvera ce montant sur le compte de la compagnie ; la date se lit dans la DSN ou dans le texte qui la fixe (au survol)." };

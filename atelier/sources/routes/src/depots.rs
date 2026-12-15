@@ -692,7 +692,7 @@ pub(crate) fn dpae(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, le_mois: 
     // LES DPAE A FAIRE DU MOIS (`Moteur::embauches_a_declarer`, la seule liste) : une embauche deja partie en DPAE
     // reelle, ou un contrat en cours depuis un mois precedent (sa DPAE part avec son premier mois), n'y est pas.
     let a_faire: BTreeSet<(IdSalarie, NumeroContrat)> = crate::etapes::Moteur::nouveau(ctx, compagnie)
-        .embauches_a_declarer(Some(le_mois))?
+        .embauches_a_declarer(Some(le_mois), crate::redire::preuve(ctx)?)?
         .into_iter()
         .map(|e| (e.salarie, e.numero))
         .collect();
