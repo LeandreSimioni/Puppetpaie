@@ -3208,21 +3208,10 @@
           "taux": 0.1,
           "organisme": "afdas",
           "source": {
-            "sources": [
-              {
-                "fichier": "atelier/reference/sources/afdas-contributions-2026/afdas-taux-contribution-formation-continue-20261104.txt",
-                "emetteur": "afdas",
-                "article": "Taux de contribution formation continue, intermittents du spectacle",
-                "citation": "Taux de contribution pour les intermittents du spectacle […] 2% 0,10% 2,10%"
-              },
-              {
-                "fichier": "atelier/reference/sources/afdas-1790-plaquette-loisirs-2026-20260929.md",
-                "emetteur": "afdas",
-                "article": "plaquette 2026, schéma",
-                "citation": "CONTRIBUTIONS CONVENTIONNELLES INTERMITTENTS DU SPECTACLE 0.10% + forfait"
-              }
-            ],
-            "raisonnement": "La contribution conventionnelle des intermittents est de 0,10 %, en un seul tableau pour toutes les branches que l'Afdas collecte, quel que soit l'effectif."
+            "fichier": "atelier/reference/sources/afdas-contributions-2026/afdas-taux-contribution-formation-continue-20261104.txt",
+            "emetteur": "afdas",
+            "article": "Taux de contribution formation continue, intermittents du spectacle",
+            "citation": "Taux de contribution pour les intermittents du spectacle […] 2% 0,10% 2,10%"
           }
         },
         {
@@ -4664,21 +4653,10 @@
               "taux": 0.016,
               "organisme": "78861779300013",
               "source": {
-                "sources": [
-                  {
-                    "fichier": "atelier/reference/sources/urssaf-taux-reduits-artistes/urssaf-taux-reduits-cas-particuliers-20260715.txt",
-                    "emetteur": "urssaf",
-                    "article": "taux réduits artistes",
-                    "citation": "Contribution au dialogue social                                         0,016 %"
-                  },
-                  {
-                    "fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv",
-                    "emetteur": "urssaf",
-                    "article": "table des CTP, 027 (depuis le 01/01/2015)",
-                    "citation": "'027';CONTRIBUTION AU DIALOGUE SOCIAL;CONTR.DIALOGUE SOC;E;;0.016;;2015-01-01;;"
-                  }
-                ],
-                "raisonnement": "La contribution au dialogue social est de 0,016 % (Urssaf : taux des artistes, table des CTP)."
+                "fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv",
+                "emetteur": "urssaf",
+                "article": "table des CTP, 027 (depuis le 01/01/2015)",
+                "citation": "'027';CONTRIBUTION AU DIALOGUE SOCIAL;CONTR.DIALOGUE SOC;E;;0.016;;2015-01-01;;"
               }
             },
             {
@@ -5728,21 +5706,10 @@
               "taux": 0.1,
               "organisme": "afdas",
               "source": {
-                "sources": [
-                  {
-                    "fichier": "atelier/reference/sources/afdas-contributions-2026/afdas-taux-contribution-formation-continue-20261104.txt",
-                    "emetteur": "afdas",
-                    "article": "Taux de contribution formation continue, intermittents du spectacle",
-                    "citation": "Taux de contribution pour les intermittents du spectacle […] 2% 0,10% 2,10%"
-                  },
-                  {
-                    "fichier": "atelier/reference/sources/afdas-1790-plaquette-loisirs-2026-20260929.md",
-                    "emetteur": "afdas",
-                    "article": "plaquette 2026, schéma",
-                    "citation": "CONTRIBUTIONS CONVENTIONNELLES INTERMITTENTS DU SPECTACLE 0.10% + forfait"
-                  }
-                ],
-                "raisonnement": "La contribution conventionnelle des intermittents est de 0,10 %, en un seul tableau pour toutes les branches que l'Afdas collecte, quel que soit l'effectif."
+                "fichier": "atelier/reference/sources/afdas-contributions-2026/afdas-taux-contribution-formation-continue-20261104.txt",
+                "emetteur": "afdas",
+                "article": "Taux de contribution formation continue, intermittents du spectacle",
+                "citation": "Taux de contribution pour les intermittents du spectacle […] 2% 0,10% 2,10%"
               }
             },
             {
