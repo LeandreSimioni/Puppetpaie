@@ -1365,7 +1365,11 @@ contrat et son activité (`droit/src/natures.rs`, `contrats-base.json` dit celle
 quotité (40.011), `UniteDeQuotite` ; la modalité de déclaration de la fin (62.017, le circuit dérogatoire),
 `ModaliteDeDeclarationDeFin` ; le type d'une activité (53.001), `TypeDActivite`, et son unité de mesure (53.003),
 `UniteDeMesure`, que portent aussi les activités d'une DSN lue. Le type d'un composant de base assujettie (79.001),
-`TypeDeComposant` (`droit/src/base_assujettie.rs`), que porte la santé du barème (`composant_79`). Le qualifiant
+`TypeDeComposant` (`droit/src/base_assujettie.rs`) ; un composant que le barème déclare, son type et le texte qui le
+dit (source obligatoire), `Composant79` (`droit/src/forme_bareme.rs`), que portent chaque ligne d'une cotisation de base
+31 (`Rubrique::composant_79` : la santé, la prévoyance, les contributions de branche), une cotisation de base 31 à son
+taux (`CotisationDsn::composant_79`) et la tranche 2 d'un régime de prévoyance du catalogue (`Tranche2`, son taux, son
+assiette, son composant et sa part patronale, `droit/src/bareme/prevoyance.rs`), comme son extension. Le qualifiant
 d'assiette d'une ligne du bordereau (23.002), `QualifiantDAssiette` (`droit/src/organismes.rs`), que portent un CTP de
 `organismes-base.json`, la réduction du barème et la ligne du bordereau. Le type d'un bénéficiaire externe de l'OETH
 (13.002), `TypeDeBoethExterne` (`droit/src/cotisation_etablissement.rs`). L'envoi d'essai ou réel (S10.G00.00.005) est le

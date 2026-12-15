@@ -1026,7 +1026,12 @@ pub fn cotisations(p: &Paie, bar: &BaremeDuMois) -> R<Vec<Cotisation>> {
         if let Some(lignes) = c.lignes.as_ref().filter(|l| !l.is_empty() && au_bulletin) {
             l.montant = Some(somme_lignes(p, lignes, false));
             if ses_composants {
-                l.composants79 = composants_79(p, &bar, lignes, c.adhesion.as_ref())?;
+                let cotisation = match (&c.adhesion, c.code81) {
+                    (Some(a), _) => format!("la cotisation de l'adhésion {}", a),
+                    (None, Some(code)) => format!("la cotisation {}", code),
+                    (None, None) => "une base de prévoyance".to_string(),
+                };
+                l.composants79 = composants_79(p, &bar, lignes, &cotisation)?;
             }
         } else if let Some(taux) = c.taux.map(|t| t.0).filter(|_| au_bulletin) {
             let b = abattue(c.base.ok_or_else(|| socle::fichiers::absent("base"))?)?;
@@ -1122,7 +1127,7 @@ duquel le 142 que l'Urssaf attend sous le même versement (SIG-18) se déclare. 
                 base81: None,
                 taux: None,
                 montant: Some(somme_lignes(p, &contrib.lignes, false)),
-                composants79: composants_79(p, &bar, &contrib.lignes, Some(&AdhesionDeLaCotisation::Contrat(contrib.cle.clone())))?,
+                composants79: composants_79(p, &bar, &contrib.lignes, &format!("la contribution {}", contrib.cle.as_str().to_uppercase()))?,
                 cet: false,
             },
         );
@@ -1225,7 +1230,7 @@ duquel le 142 que l'Urssaf attend sous le même versement (SIG-18) se déclare. 
 /// cotisation non nulle », meme FAQ, l. 1691-1694). Une ligne que la pile n'a pas n'est pas une assiette de la
 /// cotisation pour cette paie (la tranche 2 d'un permanent que sa convention ne porte pas, `bareme::bareme_prevoyance`).
 /// Aucune ligne dans la pile : un defaut du bareme, refuse.
-fn composants_79(p: &Paie, pile: &Pile, lignes: &[IdDeCotisation], adhesion: Option<&AdhesionDeLaCotisation>) -> R<Vec<(TypeDeComposant, Montant)>> {
+fn composants_79(p: &Paie, pile: &Pile, lignes: &[IdDeCotisation], cotisation: &str) -> R<Vec<(TypeDeComposant, Montant)>> {
     let mut out: Vec<(TypeDeComposant, Montant)> = Vec::new();
     for id in lignes {
         let Some(r) = pile.rubrique(id) else { continue };
@@ -1238,15 +1243,10 @@ fn composants_79(p: &Paie, pile: &Pile, lignes: &[IdDeCotisation], adhesion: Opt
         out.push((type_79, base));
     }
     if out.is_empty() {
-        let cotisation = match adhesion {
-            Some(a) => format!("la cotisation de l'adhésion {}", a),
-            None => "une cotisation".to_string(),
-        };
         return Err(refus!(
-            "{} : {} nomme les lignes {}, dont aucune n'est au barème de la paie : sa base 31 n'a aucun composant (S21.G00.79). C'est un défaut du barème : le signaler au développeur. Rien n'est écrit.",
+            "{} : {} n'a aucune de ses lignes au barème de la paie : sa base 31 n'a aucun composant (S21.G00.79). C'est un défaut du barème : le signaler au développeur. Rien n'est écrit.",
             qui_contrat(p),
-            cotisation,
-            lignes.iter().map(IdDeCotisation::as_str).collect::<Vec<_>>().join(", ")
+            cotisation
         ));
     }
     Ok(out)

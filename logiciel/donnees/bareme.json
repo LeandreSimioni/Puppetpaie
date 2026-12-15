@@ -12422,10 +12422,10 @@
               "source": {
                 "sources": [
                   {
-                    "fichier": "atelier/reference/fiches-parametrage/Audiens-Webconf-Nouveautes-2026.txt",
-                    "emetteur": "audiens",
-                    "article": "web-conférence Audiens 2026, p. 19, FNAS",
-                    "citation": "1,45% sur salaire brut"
+                    "fichier": "atelier/reference/sources/kali-1285-titres-ii-iii-x-xi-xii-20260923.md",
+                    "emetteur": "convention",
+                    "article": "CCN 1285, III.3.1 (FNAS), b (moins de 11 salariés)",
+                    "citation": "une contribution égale à 1,45 % de la totalité des salaires bruts"
                   },
                   {
                     "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.79.txt",
@@ -12434,7 +12434,7 @@
                     "citation": "10 - Salaire brut Prévoyance"
                   }
                 ],
-                "raisonnement": "Audiens pose le FNAS sur le salaire brut, sans plancher ni plafond, comme la CCNEAC (III.3.1 : « la totalité des salaires bruts ») ; la norme DSN déclare cette assiette « 10 - Salaire brut Prévoyance »."
+                "raisonnement": "La CCNEAC pose le FNAS sur la totalité des salaires bruts, sans plancher ni plafond ; la norme DSN déclare cette assiette « 10 - Salaire brut Prévoyance ». Aucune source d'Audiens de 2025 sur le FNAS n'est déposée (ses Paramètres 2025 et sa fiche 139 de 2025 ne le nomment pas) : la convention seule le dit pour 2025."
               }
             },
             "par_representation": {
@@ -12478,10 +12478,10 @@
               "source": {
                 "sources": [
                   {
-                    "fichier": "atelier/reference/fiches-parametrage/Audiens-Webconf-Nouveautes-2026.txt",
-                    "emetteur": "audiens",
-                    "article": "web-conférence Audiens 2026, p. 19, FCAP",
-                    "citation": "0,25% sur salaire brut"
+                    "fichier": "atelier/reference/sources/kali-1285-titres-ii-iii-x-xi-xii-20260923.md",
+                    "emetteur": "convention",
+                    "article": "CCNEAC article II.2.1 (FCAP), version du 01/04/2024",
+                    "citation": "contribution des entreprises égale à 0,25 % du montant des salaires bruts"
                   },
                   {
                     "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.79.txt",
@@ -12490,7 +12490,7 @@
                     "citation": "10 - Salaire brut Prévoyance"
                   }
                 ],
-                "raisonnement": "Audiens pose le FCAP sur le salaire brut, sans plancher ni plafond, comme la CCNEAC (II.2.1 : « 0,25 % du montant des salaires bruts ») ; la norme DSN déclare cette assiette « 10 - Salaire brut Prévoyance »."
+                "raisonnement": "La CCNEAC (II.2.1, version du 01/04/2024, en vigueur toute l'année 2025) pose le FCAP sur le montant des salaires bruts, sans plancher ni plafond ; la norme DSN déclare cette assiette « 10 - Salaire brut Prévoyance ». Aucune source d'Audiens de 2025 sur le FCAP n'est déposée (ses Paramètres 2025 et sa fiche 139 de 2025 ne le nomment pas) : la convention seule le dit pour 2025."
               }
             },
             "taux_pat": 0.25,
@@ -13794,7 +13794,7 @@
                     "citation": "10 - Salaire brut Prévoyance"
                   }
                 ],
-                "raisonnement": "Le protocole CCHSCT de la 3097 pose la contribution sur le montant brut des salaires ; la norme DSN déclare cette assiette « 10 - Salaire brut Prévoyance ». Le plafond qu'Audiens dit (« plafonné à T2 Agirc-Arrco », huit plafonds) n'est aucune tranche de prévoyance de la norme (la tranche B s'arrête à quatre plafonds) : l'assiette reste le brut."
+                "raisonnement": "Le protocole CCHSCT de la 3097 pose la contribution sur le montant brut des salaires, sans plafond ; la norme DSN déclare cette assiette « 10 - Salaire brut Prévoyance ». Audiens la dit « plafonnée à T2 Agirc-Arrco » (huit plafonds) : ce plafond se déclarerait (les tranches A, B et C de la prévoyance, composants 11, 13 et 14, couvrent de 0 à 8 plafonds), mais le texte de la convention l'emporte sur ce que l'organisme collecte : pas de tolérance, la loi. L'assiette est le brut entier."
               }
             },
             "source": {
@@ -13814,7 +13814,7 @@
               ],
               "raisonnement": "Le protocole CCHSCT de la 3097 (art. 3 : 0,04 % du montant brut des salaires) et Audiens (0,04 %)."
             },
-            "note": "CCHSCT de la production cinématographique : 0,04 % du brut, à la charge de l'entreprise, en DSN depuis janvier 2026.\nLe brut, plafonne a la T2 Agirc-Arrco (huit plafonds). Pour un intermittent, dont le plafond Agirc-Arrco non cadre est annuel (Parametres Audiens 2026 p. 1), c'est son brut ; pour un permanent, huit plafonds mensuels."
+            "note": "CCHSCT de la production cinématographique : 0,04 % du brut, à la charge de l'entreprise, en DSN depuis janvier 2026.\nLe brut entier, comme le dit le protocole : le plafond qu'Audiens y met (la T2 Agirc-Arrco) ne s'applique pas, le texte de la convention l'emporte."
           },
           {
             "id": "paritarisme",
@@ -13845,7 +13845,7 @@
                     "citation": "10 - Salaire brut Prévoyance"
                   }
                 ],
-                "raisonnement": "L'accord du 03/11/2015 pose l'aide au paritarisme sur la masse salariale brute ; la norme DSN déclare cette assiette « 10 - Salaire brut Prévoyance ». Le plafond qu'Audiens dit (« plafonné à T2 Agirc-Arrco », huit plafonds) n'est aucune tranche de prévoyance de la norme : l'assiette reste le brut."
+                "raisonnement": "L'accord du 03/11/2015 pose l'aide au paritarisme sur la masse salariale brute, sans plafond ; la norme DSN déclare cette assiette « 10 - Salaire brut Prévoyance ». Audiens la dit « plafonnée à T2 Agirc-Arrco » (huit plafonds) : ce plafond se déclarerait (les tranches A, B et C de la prévoyance, composants 11, 13 et 14, couvrent de 0 à 8 plafonds), mais le texte de la convention l'emporte sur ce que l'organisme collecte : pas de tolérance, la loi. L'assiette est le brut entier."
               }
             },
             "source": {
