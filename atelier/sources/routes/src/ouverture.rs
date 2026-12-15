@@ -210,7 +210,7 @@ pub const ROUTES: &[Fiche] = &[
         pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Lit,
         phrase: 0,
-        ecran: Ecran::Auto(Place::Fiches, Affiche::new("Dire la version")),
+        ecran: Ecran::Auto(Place::Fiches, Affiche::new("Version du logiciel")),
     },
     Fiche {
         route: Route::CourrielsFictifs,

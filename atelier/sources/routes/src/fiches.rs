@@ -231,7 +231,7 @@ pub const ROUTES: &[Fiche] = &[
         // Sous « Avancé », d'ou l'effectif d'une annee se dit et se corrige toujours ; « Pour démarrer » (`pour-demarrer`,
         // `routes::rappels::ManqueVu`) la rend aussi, une case par annee sur la ligne qui demande l'effectif, que son
         // « Enregistrer » joue.
-        ecran: Ecran::Auto(Place::Fiches, Affiche::new("Dire ou poser l'effectif")),
+        ecran: Ecran::Auto(Place::Fiches, Affiche::new("Effectif d'une année")),
     },
     Fiche {
         route: Route::Couts,
@@ -416,7 +416,11 @@ fn effectif(ctx: &Contexte, charge: ChargeEffectif) -> R<EffectifDit> {
     let Some(an) = charge.annee else {
         let manquent = a_dire(ctx)?;
         let phrase = if manquent.is_empty() {
-            socle::phrase!("L'effectif de la paie de {} est connu.", an_paie)
+            // La valeur que la paie de l'annee lit (`EffectifsParAnnee::valeur`), dite avec elle.
+            match ctx.effectif()?.valeur(an_paie) {
+                Some(v) => socle::phrase!("Effectif pour payer en {} : {}.", an_paie, socle::texte::virgule(v.a_deux_decimales())),
+                None => socle::phrase!("Les seuils d'effectif de la paie de {} sont connus.", an_paie),
+            }
         } else {
             socle::phrase!(
                 "Pour payer en {}, il manque l'effectif de {}. {}",

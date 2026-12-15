@@ -2389,17 +2389,16 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
     // La CET d'un intermittent est sur l'annee de sa retraite (7.5 ter), qu'il se regularise ou non pour le plafond de la
     // Securite sociale : c'est elle que son avis juge ; celle d'un salarie au mois, sur sa regularisation. Un cadre
     // intermittent, qui cotise sur ses tranches journalieres, n'a pas d'annee de la CET.
-    let t2 = bar.tranches_du_plafond.t2;
     let annee = match (retraite_de_l_annee, plafonnement) {
         (Some((avant, _)), _) => {
             let mut apres = avant;
             ajouter_a_la_retraite_de_l_annee(&mut apres, &paie)?;
-            Some(AnneeDeLaPeriode { avant, apres, t2, plafond: PlafondDeLAnnee::Annuel })
+            Some(AnneeDeLaPeriode { avant, apres })
         }
         (None, droit::plafond::Plafonnement::Regularise(avant)) if nat.mensuelle() => {
             let mut apres = avant;
             ajouter_a_l_annee(&mut apres, &paie)?;
-            Some(AnneeDeLaPeriode { avant, apres, t2, plafond: PlafondDeLAnnee::SommeDesPlafonds })
+            Some(AnneeDeLaPeriode { avant, apres })
         }
         (None, _) => None,
     };
@@ -2407,26 +2406,12 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
 }
 
 /// L'ANNEE DE PART ET D'AUTRE D'UNE PERIODE (`calculer_periode`), quand elle se regularise ou que sa retraite se compte
-/// sur le plafond de l'annee : ce qui la precede (`avant`), l'annee jusqu'a elle comprise (`apres`), la limite de la
-/// tranche 2 de son bareme, en plafonds (`t2`), et le plafond auquel sa remuneration se compare (`plafond`). La paie du
-/// mois en tire la bascule de la CET (`droit::plafond::BasculeDeLaCet::entre`) : entre l'annee avant sa premiere periode
-/// et l'annee apres sa derniere.
+/// sur le plafond de l'annee : ce qui la precede (`avant`), l'annee jusqu'a elle comprise (`apres`). La paie du mois en
+/// tire la bascule de la CET (`droit::plafond::BasculeDeLaCet::entre`) : entre l'annee avant sa premiere periode et
+/// l'annee apres sa derniere.
 pub(crate) struct AnneeDeLaPeriode {
     avant: droit::plafond::AnneeAnterieure,
     apres: droit::plafond::AnneeAnterieure,
-    t2: Coefficient,
-    plafond: PlafondDeLAnnee,
-}
-
-/// LE PLAFOND AUQUEL LA REMUNERATION DE L'ANNEE SE COMPARE POUR LA CET (`AnneeDeLaPeriode`) : la somme des plafonds des
-/// paies d'un salarie au mois, proratises, depuis l'embauche ou le premier mois paye ici (`SommeDesPlafonds`, CSS
-/// R. 242-2, II) ; le plafond annuel de la retraite complementaire d'un intermittent, le meme des le 1er janvier
-/// (`Annuel` : Audiens, Parametres, « ce sont les plafonds annuels qui doivent etre retenus » ;
-/// `droit::plafond::tranches_sous_le_plafond_annuel`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum PlafondDeLAnnee {
-    SommeDesPlafonds,
-    Annuel,
 }
 
 /// L'avis de la bascule de la CET de la paie du mois `p` (`avis_de_la_bascule`), entre l'annee avant sa premiere
@@ -2436,37 +2421,24 @@ fn avis_du_mois(eng: &Engagement, p: &Paie, annees: &[AnneeDeLaPeriode]) -> Opti
     let (premiere, derniere) = (annees.first()?, annees.last()?);
     let bascule = droit::plafond::BasculeDeLaCet::entre(&premiere.avant, &derniere.apres)?;
     let cet = p.lignes.iter().find(|l| l.est(&droit::forme_bareme::CET))?;
-    Some(avis_de_la_bascule(eng, bascule, cet, derniere))
+    Some(avis_de_la_bascule(eng, bascule, cet))
 }
 
 /// L'AVIS DE LA PAIE OU LA CONTRIBUTION D'EQUILIBRE TECHNIQUE DE L'ANNEE BASCULE (`droit::plafond::BasculeDeLaCet`), avec
 /// ce que sa ligne `cet` en tire ce mois : toute celle de l'annee quand elle devient due, sa restitution quand elle se rend.
-/// Le plafond compare est celui que dit `annee.plafond` : pour un salarie au mois, la somme des plafonds des paies de
-/// l'annee, proratises, depuis l'embauche ou le premier mois paye ici (`droit::plafond::Regularisees`), pas le plafond
-/// annuel ; pour un intermittent, le plafond annuel de sa retraite complementaire, quelle que soit la duree de ses
-/// contrats. La remuneration due l'est dans la limite de la tranche 2 (`annee.t2` : `tranches_du_plafond.t2` du bareme,
-/// en plafonds).
-fn avis_de_la_bascule(eng: &Engagement, bascule: droit::plafond::BasculeDeLaCet, cet: &LigneCotisation, annee: &AnneeDeLaPeriode) -> Avis {
+/// La phrase dit ce que la paie porte, pas comment la bascule se juge : celle-ci vit dans `droit::plafond`.
+fn avis_de_la_bascule(eng: &Engagement, bascule: droit::plafond::BasculeDeLaCet, cet: &LigneCotisation) -> Avis {
     let euros = socle::texte::euros;
     let parts = |sal: Montant, pat: Montant| format!("{} ({} salariale, {} patronale)", euros(sal + pat), euros(sal), euros(pat));
-    let plafond = match annee.plafond {
-        PlafondDeLAnnee::SommeDesPlafonds => "la somme de ses plafonds de l'année".to_string(),
-        PlafondDeLAnnee::Annuel => format!("le plafond annuel de sa retraite complémentaire ({})", euros(annee.apres.plafonds())),
-    };
     let texte = match bascule {
-        droit::plafond::BasculeDeLaCet::Due { depassement } => format!(
-            "{} : la rémunération de l'année dépasse de {} {} ; la contribution d'équilibre technique devient due sur toute la rémunération de l'année, dans la limite de {} plafonds : {}.",
+        droit::plafond::BasculeDeLaCet::Due { .. } => format!(
+            "{} : la contribution d'équilibre technique de l'année est due sur cette paie : {}.",
             eng.qui(),
-            euros(depassement),
-            plafond,
-            socle::texte::virgule(annee.t2),
             parts(cet.montant_sal, cet.montant_pat)
         ),
-        droit::plafond::BasculeDeLaCet::Rendue { ecart } => format!(
-            "{} : la rémunération de l'année repasse de {} sous {} ; la contribution d'équilibre technique de l'année n'est plus due et lui est remboursée sur cette paie : {}.",
+        droit::plafond::BasculeDeLaCet::Rendue { .. } => format!(
+            "{} : la contribution d'équilibre technique de l'année n'est plus due, elle est remboursée sur cette paie : {}.",
             eng.qui(),
-            euros(ecart),
-            plafond,
             parts(cet.montant_sal.abs(), cet.montant_pat.abs())
         ),
     };

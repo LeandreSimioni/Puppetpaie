@@ -293,12 +293,15 @@ function lignesChoixDe(div) {
 }
 
 /** UNE CARTE NEUVE OU LUE : son élément, sa carte (`c`, ce qu'elle écrit), son identité (`id`, absente : jamais écrite),
- *  et les cases qu'elle ouvre tant qu'elle n'a pas de paie, quand la route qui l'ouvre les dit (`ouvertes`). */
-function carteDEngagement(c, id, ouvertes) {
+ *  les cases qu'elle ouvre tant qu'elle n'a pas de paie, quand la route qui l'ouvre les dit (`ouvertes`), et ce que la
+ *  route `saisie` dit d'elle (`dit` : fermée, à compléter, se revalide en partant), su avant qu'elle se dessine : une
+ *  carte validée et fermée n'est que sa ligne, sans nature à lire. */
+function carteDEngagement(c, id, ouvertes, dit = {}) {
   const div = document.createElement("div");
   div.className = "engagement";
   div._carte = c;
   div._ouvertes = ouvertes;
+  Object.assign(div, dit);
   if (id) div.dataset.engagement = JSON.stringify(id);
   dessinerCarte(div);
   return div;
@@ -1147,10 +1150,7 @@ function poserLesCartes(r, quitte, pose) {
   cible.innerHTML = "";
   r.saisie.engagements.forEach((e, i) => {
     const garde = r.identites[i] ? gardees.get(JSON.stringify(r.identites[i])) : null;
-    const div = carteDEngagement(e, r.identites[i], r.ouvertes[i]);
-    div._fermee = r.fermees[i];
-    div._aCompleter = r.a_completer[i];
-    div._seRevalide = r.se_revalide_en_partant[i];
+    const div = carteDEngagement(e, r.identites[i], r.ouvertes[i], { _fermee: r.fermees[i], _aCompleter: r.a_completer[i], _seRevalide: r.se_revalide_en_partant[i] });
     if (garde) {
       Object.assign(div, garde);
       dessinerCarte(div);

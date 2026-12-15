@@ -312,7 +312,7 @@ impl EffectifsParAnnee {
         }
         let manquent: Vec<String> = fenetre.into_iter().filter(|a| !connues.contains_key(a)).map(|a| a.to_string()).collect();
         // Ce qui manque : la date de la premiere embauche tant qu'elle n'est pas dite ; dite, l'effectif des annees qui
-        // manquent, que la fiche Employeur demande (« Dire ou poser l'effectif »), comme la ligne de « Pour démarrer ».
+        // manquent, que la fiche Employeur demande (« Effectif d'une année »), comme la ligne de « Pour démarrer ».
         let a_remplir = match self.premiere_embauche {
             None => crate::fiche::CaseARemplir::de_l_entreprise(crate::fiche::CaseEntreprise::PremiereEmbauche),
             Some(_) => crate::fiche::CaseARemplir::page(crate::fiche::OuRemplir::Entreprise),

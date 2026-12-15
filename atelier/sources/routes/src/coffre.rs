@@ -1395,7 +1395,7 @@ fn identifiant_du_compte(ent: &droit::fiche::ChampsEntreprise, service: &str) ->
             let manque: Vec<&'static str> = cases.iter().filter(|(_, _, v)| v.is_none()).map(|(c, _, _)| *c).collect();
             // Ce qui manque, dit : le compte de la DPAE ne part pas sans lui.
             let noms_manquants: Vec<&str> = cases.iter().filter(|(_, _, v)| v.is_none()).map(|(_, dit, _)| *dit).collect();
-            let manque_dit = (!manque.is_empty()).then(|| format!("le compte Urssaf n'est pas dit ({}) : la DPAE ne partira pas", noms_manquants.join(", ")));
+            let manque_dit = (!manque.is_empty()).then(|| format!("Il manque {} du compte Urssaf, à dire avec son mot de passe (« Poser… ») : sans eux, la DPAE ne partira pas", noms_manquants.join(" et ")));
             let texte = match (prenom, nom, siret) {
                 (Some(prenom), Some(nom), Some(siret)) => Some(format!("compte de {} {}, SIRET {}", prenom, nom, siret)),
                 _ => None,
