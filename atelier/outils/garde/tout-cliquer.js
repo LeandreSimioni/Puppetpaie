@@ -126,6 +126,10 @@ async function principal() {
             return { libelle, rang, route: x.dataset.route || null };
           });
         }, [PAS_UN_GESTE]);
+        process.stderr.write(`— ${lieu} : ${boutons.length} bouton(s)\n`);
+        if (!boutons.length && process.env.TOUT_CLIQUER_IMAGES) {
+          await page.screenshot({ path: path.join(process.env.TOUT_CLIQUER_IMAGES, `${lieu.replace(/[^\p{L}\d]+/gu, "-")}.png`) }).catch(() => {});
+        }
         for (const b of boutons) {
           if (!b.libelle || (b.route && engage.has(b.route))) continue;
           await aller(p);
