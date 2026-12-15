@@ -37,7 +37,7 @@
     "prevoyance":   {"charge": "645300", "libelle": "Prévoyance (Audiens)"},
     "prevoyance_t2": {"charge": "645300", "libelle": "Prévoyance T2 (Audiens)"},
     "prevoyance_tb": {"charge": "645300", "libelle": "Prévoyance tranche B (Audiens)"},
-    "thalie":       {"charge": "645300", "libelle": "Complémentaire santé Thalie (Audiens)"},
+    "thalie":       {"charge": "645300", "libelle": "Thalie Santé, santé au travail (Audiens)"},
     "retraite_t1":  {"charge": "645300", "libelle": "Retraite complémentaire T1 (Audiens)"},
     "retraite_t2":  {"charge": "645300", "libelle": "Retraite complémentaire T2 (Audiens)"},
     "apec_t1":      {"charge": "645300", "libelle": "APEC T1 (Audiens)"},

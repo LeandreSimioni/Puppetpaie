@@ -2944,7 +2944,7 @@
     {
       "id": "thalie",
       "famille": "SANTÉ",
-      "libelle": "Complémentaire santé Thalie (Audiens)",
+      "libelle": "Thalie Santé, santé au travail (Audiens)",
       "base": "brut",
       "taux_pat": 0.42,
       "taux_sal": null,
@@ -5449,7 +5449,7 @@
         {
           "id": "thalie",
           "famille": "SANTÉ",
-          "libelle": "Complémentaire santé Thalie (Audiens)",
+          "libelle": "Thalie Santé, santé au travail (Audiens)",
           "base": "brut",
           "taux_pat": 0.42,
           "taux_sal": null,
