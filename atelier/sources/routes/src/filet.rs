@@ -243,7 +243,7 @@ pub(crate) enum ChargeDeLaBoiteRendue {
 }
 
 charge! {
-    /// La charge d'un message au developpeur : son texte, ou l'on etait, ses captures.
+    /// La charge d'un message a l'editeur : son texte, ou l'on etait, ses captures.
     #[derive(Debug)]
     struct ChargeMessage {
         texte: TexteDit = dit("Ce qui ne va pas, ce qui vous manque", "le message, en mots").longue(),
@@ -462,7 +462,8 @@ fn route_de(boite: &problemes::BoiteDuPoste, compagnie: Option<&Path>, nom: Rout
             let c: ChargeMessage = charge.lire()?;
             let apercu = problemes::apercu(boite, compagnie, &c.texte, c.ecran.as_deref(), c.captures())?;
             let phrase = socle::phrase!("Avec ce message partiraient chez l'éditeur {} incident(s) et {} capture(s).", apercu.incidents, apercu.captures);
-            let rang = crate::ecran::RangDeLEcran::dit(CE_QUI_PART_AVEC.texte().to_string(), mot_pour_mot(&apercu.corps));
+            // Sans titre : le rang se pose sous le lien « Ce qui part avec votre message », qui le dit deja.
+            let rang = crate::ecran::RangDeLEcran::dit(String::new(), mot_pour_mot(&apercu.corps));
             en_json(Message { phrase, ecran: EcranRendu { rangs: vec![rang], ..EcranRendu::vide() } })
         }
         Route::SignalementEnvoyer => {
@@ -487,11 +488,11 @@ fn route_de(boite: &problemes::BoiteDuPoste, compagnie: Option<&Path>, nom: Rout
     }
 }
 
-/// Le nom d'une sorte d'incident, tel que « Ce qui part chez l'éditeur » le dit.
+/// Le nom d'une sorte d'incident, tel que « Ce qui part chez l'éditeur » le dit en titre de son rang.
 fn quoi_dit(quoi: Nature) -> &'static str {
     match quoi {
-        Nature::Logiciel => "plantage",
-        Nature::Refus => "geste refusé",
+        Nature::Logiciel => "Plantage",
+        Nature::Refus => "Geste refusé",
         Nature::Dpae => "DPAE rejetée",
         Nature::Dsn => "DSN rejetée",
     }
@@ -504,12 +505,11 @@ const EFFACER: Affiche = Affiche::new("Effacer les incidents");
 const CE_QUI_PART_AVEC: Affiche = Affiche::new("Ce qui part avec votre message");
 
 /// UNE SORTE D'INCIDENT GARDEE (une empreinte ; un rejet de declaration, qui ne se regroupe pas, a la sienne avec son
-/// instant) : sa nature, ou, ce qu'il dit, combien de fois, le dernier, ce qui est parti et ce qui attend.
+/// instant) : sa nature, ou, combien de fois, le dernier, ce qui est parti et ce qui attend.
 struct SorteDIncident {
     cle: (incidents::CleDIncident, Option<Moment>),
     quoi: Nature,
     ou: String,
-    resume: String,
     combien: u64,
     en_attente: u64,
     derniere: Moment,
@@ -531,16 +531,13 @@ fn sortes_d_incident(lignes: &[Ligne]) -> Vec<SorteDIncident> {
         let i = match sortes.iter().position(|s| s.cle == cle) {
             Some(i) => i,
             None => {
-                sortes.push(SorteDIncident { cle, quoi: l.quoi, ou: l.ou.clone(), resume: l.resume.clone(), combien: 0, en_attente: 0, derniere: l.derniere, parti_le: None });
+                sortes.push(SorteDIncident { cle, quoi: l.quoi, ou: l.ou.clone(), combien: 0, en_attente: 0, derniere: l.derniere, parti_le: None });
                 sortes.len() - 1
             }
         };
         let s = &mut sortes[i];
         s.combien += l.fois;
         s.derniere = l.derniere;
-        if !l.resume.is_empty() {
-            s.resume = l.resume.clone();
-        }
         if l.envoi.etat == DEPOSE {
             if let Some(q) = l.envoi.quand {
                 s.parti_le = Some(q);
@@ -553,8 +550,8 @@ fn sortes_d_incident(lignes: &[Ligne]) -> Vec<SorteDIncident> {
     sortes
 }
 
-/// LE RANG D'UNE SORTE D'INCIDENT : ce qu'il dit, sa nature et ou, combien de fois et le dernier, sa pastille (ce qui
-/// attend part de lui-meme) ; il se deplie sur ce qui part de lui, mot pour mot (`incident_ouvert`).
+/// LE RANG D'UNE SORTE D'INCIDENT : sa nature et ou (ou son jour), combien de fois et le dernier, sa pastille ; il se
+/// deplie sur ce qui part de lui, mot pour mot (`incident_ouvert`).
 fn rang_d_une_sorte(s: SorteDIncident, envoi: bool) -> crate::ecran::RangDeLEcran<ChargeDuCeQuiPart, SansCharge, SansCharge> {
     let pastille = match s.parti_le {
         _ if s.en_attente > 0 && !envoi => Pastille::de(socle::ecran::EtatDEcran::Information, "ne part pas"),
@@ -562,12 +559,13 @@ fn rang_d_une_sorte(s: SorteDIncident, envoi: bool) -> crate::ecran::RangDeLEcra
         Some(le) => Pastille::de(socle::ecran::EtatDEcran::Fait, &format!("parti le {}", le.dit())),
         None => Pastille::de(socle::ecran::EtatDEcran::Information, "pas encore parti"),
     };
-    let titre = if s.resume.is_empty() { quoi_dit(s.quoi).to_string() } else { s.resume };
-    let quoi = match place_de(&s.ou) {
+    // Le titre dit ce que c'est, en mots de la personne : sa sorte, et la place de l'ecran ou il est arrive, ou son jour.
+    // Le resume (« TypeError: … ») est ce qui part : il se lit mot pour mot quand on ouvre le rang (`incident_ouvert`).
+    let titre = match place_de(&s.ou) {
         Some(p) => format!("{} · {}", quoi_dit(s.quoi), p),
-        None => quoi_dit(s.quoi).to_string(),
+        None => format!("{} le {}", quoi_dit(s.quoi), s.cle.1.unwrap_or(s.derniere).jour_de_paris().jj_mm_aaaa()),
     };
-    let dit = vec![quoi, format!("{} fois, le dernier le {}", s.combien, s.derniere.dit())];
+    let dit = vec![format!("{} fois, le dernier le {}", s.combien, s.derniere.dit())];
     let charge = ChargeDuCeQuiPart::Lire(ChargeCeQuiPart { empreinte: Some(s.cle.0), le: s.cle.1, autres: None });
     crate::ecran::RangDeLEcran { pastille: Some(pastille), ..crate::ecran::RangDeLEcran::qui_deplie(titre, dit, Route::DiagnosticEtat, charge) }
 }
@@ -577,6 +575,16 @@ fn rang_d_une_sorte(s: SorteDIncident, envoi: bool) -> crate::ecran::RangDeLEcra
 fn place_de(ou: &str) -> Option<&'static str> {
     let route = Route::lire(ou)?;
     crate::catalogue::catalogue().into_iter().find(|f| f.route == route)?.ecran.place().map(Place::nom)
+}
+
+/// CE QUI SE LIT, OU RIEN QUAND LE FICHIER EST ABIME (`Classe::Abime`) : regarder n'est jamais refuse (AGENTS, « Le
+/// logiciel est doux ») ; la ligne qui en a besoin dit qu'elle ne se lit pas. Une panne du disque, elle, remonte.
+fn si_lisible<T>(r: R<T>) -> R<Option<T>> {
+    match r {
+        Ok(t) => Ok(Some(t)),
+        Err(e) if e.classe == Some(socle::echec::Classe::Abime) => Ok(None),
+        Err(e) => Err(e),
+    }
 }
 
 /// `diagnostic-etat`, LA LISTE : « Ce qui part chez l'éditeur ». En tete, la case qui coupe ou retablit l'envoi des
@@ -589,12 +597,18 @@ fn ce_qui_part(racine: &Path, autres: bool) -> R<CeQuiPart> {
     let sortes = sortes_d_incident(&lignes);
     let n = sortes.len();
     let d_abord = crate::ecran::MONTRES_D_ABORD.min(n);
-    let envoi = incidents::envoi(racine)?;
+    // La configuration du poste abimee ne ferme pas l'ecran : l'envoi ne se lit pas, rien ne part (`incidents::envoyer`
+    // la refuse), et la case qui le regle ne se montre pas, faute de savoir si elle est cochee.
+    let reglage = si_lisible(incidents::envoi(racine))?;
+    let envoi = reglage == Some(true);
     if autres {
         let rangs = sortes.into_iter().skip(d_abord).map(|s| rang_d_une_sorte(s, envoi)).collect::<Vec<_>>();
         return Ok(CeQuiPart { phrase: socle::phrase!("Incidents gardés sur ce poste : {} sorte(s) plus ancienne(s).", rangs.len()), ecran: EcranRendu { rangs, ..EcranRendu::vide() } });
     }
-    let mut gestes = vec![crate::imprevus::GesteDeRoute::avec_cases(Route::DiagnosticRegler, ChargeDuCeQuiPart::Regler(ChargeRegler { actif: !envoi }), Affiche::new(ENVOYER_LES_INCIDENTS), Vec::new(), SansCharge {}, SansCharge {}).en_coche(envoi)];
+    let mut gestes: Vec<_> = reglage
+        .map(|e| crate::imprevus::GesteDeRoute::avec_cases(Route::DiagnosticRegler, ChargeDuCeQuiPart::Regler(ChargeRegler { actif: !e }), Affiche::new(ENVOYER_LES_INCIDENTS), Vec::new(), SansCharge {}, SansCharge {}).en_coche(e))
+        .into_iter()
+        .collect();
     if !lignes.is_empty() {
         gestes.push(
             crate::imprevus::GesteDeRoute::avec_cases(Route::IncidentsOublier, ChargeDuCeQuiPart::Rien(SansCharge {}), EFFACER, Vec::new(), SansCharge {}, SansCharge {})
@@ -602,7 +616,10 @@ fn ce_qui_part(racine: &Path, autres: bool) -> R<CeQuiPart> {
         );
     }
     let en_attente: u64 = sortes.iter().map(|s| s.en_attente).sum();
-    let encarts = if lignes.is_empty() { vec![crate::Encart::de(socle::ecran::EtatDEcran::Fait, "Rien à signaler.", "Aucun incident n'est gardé sur ce poste.")] } else { Vec::new() };
+    let mut encarts = if lignes.is_empty() { vec![crate::Encart::de(socle::ecran::EtatDEcran::Fait, "Rien à signaler.", "Aucun incident n'est gardé sur ce poste.")] } else { Vec::new() };
+    if reglage.is_none() {
+        encarts.push(crate::Encart::de(socle::ecran::EtatDEcran::Information, "L'envoi ne se lit pas.", "Le réglage de l'envoi des incidents est abîmé sur ce poste : rien ne part chez l'éditeur."));
+    }
     let suite = (n > d_abord).then(|| crate::ecran::RangDeLEcran::les_autres(n - d_abord, Route::DiagnosticEtat, ChargeDuCeQuiPart::Lire(ChargeCeQuiPart { empreinte: None, le: None, autres: Some(true) })));
     let mut rangs: Vec<_> = sortes.into_iter().take(d_abord).map(|s| rang_d_une_sorte(s, envoi)).collect();
     // LE NOMBRE DE PAIES DE CHAQUE ANNEE PARTIE, exactement tel qu'il a quitte le poste ; ce n'est pas un incident.
@@ -616,15 +633,22 @@ fn ce_qui_part(racine: &Path, autres: bool) -> R<CeQuiPart> {
         rangs.push(crate::ecran::RangDeLEcran { pastille: Some(pastille), ..crate::ecran::RangDeLEcran::dit(format!("{} : {} paie(s) faite(s)", a.annee, a.paies), dit) });
     }
     // LE NUMERO DU POSTE, chaque jour d'ouverture (`signal_de_vie::ce_qui_part`), tel qu'il part.
-    let numero = match incidents::numero_du_poste(racine)? {
-        Some(n) => n.to_string(),
-        None => "Ce poste n'a pas encore de numéro.".to_string(),
+    let numero = match si_lisible(incidents::numero_du_poste(racine))? {
+        Some(Some(n)) => n.to_string(),
+        Some(None) => "Ce poste n'a pas encore de numéro.".to_string(),
+        None => "Le numéro de ce poste ne se lit pas : la configuration du poste est abîmée.".to_string(),
     };
-    rangs.push(crate::ecran::RangDeLEcran::dit("Le numéro de ce poste".to_string(), vec![numero, compagnie::signal_de_vie::ce_qui_part(racine)?.to_string()]));
+    let mut dit = vec![numero];
+    dit.extend(si_lisible(compagnie::signal_de_vie::ce_qui_part(racine))?.map(str::to_string));
+    rangs.push(crate::ecran::RangDeLEcran::dit("Le numéro de ce poste".to_string(), dit));
     Ok(CeQuiPart {
         phrase: socle::phrase!(
             "Envoi des incidents à l'éditeur : {} ; incidents gardés : {}, en attente : {}.",
-            if envoi { "oui" } else { "non" },
+            match reglage {
+                Some(true) => "oui",
+                Some(false) => "non",
+                None => "ne se lit pas",
+            },
             lignes.len(),
             en_attente
         ),
