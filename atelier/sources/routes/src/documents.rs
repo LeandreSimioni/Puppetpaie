@@ -611,7 +611,11 @@ fn documents_prets(ctx: &Contexte, mois: Mois, paies: &[engagement::calcul::Paie
     // LES DOCUMENTS PARTENT DES QU'UN ENGAGEMENT EST VALIDE : ils se fabriquent a leur envoi, depuis sa paie ecrite.
     let mut empechements: Vec<String> = Vec::new();
     if paies.is_empty() {
-        empechements.push("Aucun engagement valide ce mois-ci : rien ne part d'un engagement en saisie.".to_string());
+        // D'une carte, son engagement est valide mais sa paie peut etre mise de cote : la phrase de cote dit pourquoi.
+        empechements.push(match seul {
+            Some(cle) => format!("Aucune paie de {} ne peut partir ce mois-ci.", ctx.nomme(cle)),
+            None => "Aucun engagement valide ce mois-ci : rien ne part d'un engagement en saisie.".to_string(),
+        });
     }
     // L'AER NE SE FABRIQUE PAS : France Travail la renvoie apres la DSN, et elle part avec les documents quand elle est la.
     let mut informations: Vec<String> = Vec::new();
@@ -686,10 +690,11 @@ fn preparer(ctx: &Contexte, paies: &[engagement::calcul::Paie], mois: Mois, sort
 /// Ce qui peut partir de `mois` (`engagement::etats::validees_du_mois` : la saisie des engagements valides et leurs paies
 /// ecrites), numerote. L'envoi des documents (`envoyer_documents`) prepare ses messages sur les memes paies que l'apercu.
 /// `departs` : ce qui est parti, lu une fois par le geste. Le chapitre refuse d'un salarie ne ferme pas les documents des
-/// autres : il se rend a part, et sa phrase se dit (`phrases_de_cote`). `seul` : le salarie d'une carte, dont seules
-/// les paies se lisent (« On ne charge que ce qu'on ouvre ») ; aucun : tout le mois.
-pub(crate) fn charger_le_mois(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, departs: &engagement::departs::Departs, seul: Option<&IdSalarie>) -> R<(Vec<engagement::calcul::Paie>, Vec<engagement::etats::PaieDeCote>)> {
-    let de_lui = |s: Option<&IdSalarie>| seul.is_none_or(|x| s == Some(x));
+/// autres : il se rend a part, et sa phrase se dit (`phrases_de_cote`). `parmi` : les salaries choisis (celui d'une
+/// carte, ceux qu'un envoi coche), dont seules les paies se lisent (« On ne charge que ce qu'on ouvre ») ; aucun : tout
+/// le mois.
+pub(crate) fn charger_le_mois(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, departs: &engagement::departs::Departs, parmi: Option<&[IdSalarie]>) -> R<(Vec<engagement::calcul::Paie>, Vec<engagement::etats::PaieDeCote>)> {
+    let de_lui = |s: Option<&IdSalarie>| parmi.is_none_or(|choisis| s.is_some_and(|x| choisis.contains(x)));
     // Un mois sans engagement valide n'a aucune paie.
     let (mut paies, de_cote) = match engagement::etats::validees_du_mois_et_de_cote(ctx, compagnie, mois, departs, &|v| de_lui(v.objet().carte().salarie.as_ref()))? {
         Some((_, paies, de_cote)) => (paies, de_cote),
@@ -714,7 +719,7 @@ fn envoi_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeEnv
     let mois = le_mois;
     // Ce qui peut partir du mois, numerote ; ce qui est parti, lu une fois.
     let departs = envois::journal::lu(&ctx.racine)?.departs;
-    let (paies, de_cote) = charger_le_mois(ctx, compagnie, mois, &departs, seul)?;
+    let (paies, de_cote) = charger_le_mois(ctx, compagnie, mois, &departs, seul.map(std::slice::from_ref))?;
     let m = Moteur::nouveau(ctx, compagnie);
     let prets = documents_prets(ctx, mois, &paies, seul)?;
     let pret = prets.empechements.is_empty();
@@ -1155,7 +1160,8 @@ fn declaration_de_la_correction(ctx: &Contexte, compagnie: &VariablesDeLaCompagn
 pub(crate) fn preparer_envoi(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, seulement: Option<&[IdSalarie]>, preuve: Option<&Preuve>, ouvrir: Ouvrir) -> R<EnvoiPrepare> {
     let debut = std::time::Instant::now();
     let departs = envois::journal::lu(&ctx.racine)?.departs;
-    let (paies, de_cote) = charger_le_mois(ctx, compagnie, mois, &departs, None)?;
+    // Les salaries coches seuls se lisent : un envoi parti de la boite d'une carte ne calcule que lui.
+    let (paies, de_cote) = charger_le_mois(ctx, compagnie, mois, &departs, seulement)?;
     if paies.is_empty() {
         return Err(erreur(
             Classe::AucunDocument,

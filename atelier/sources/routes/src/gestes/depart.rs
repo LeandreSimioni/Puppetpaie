@@ -1168,7 +1168,9 @@ pub(crate) fn bulletin_a_part(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie
     let numeros: Vec<Option<NumeroDeBulletin>> = vec![None; paies.len()];
     let passe = documents::bulletin::passe_des_bulletins(ctx, compagnie, &paies, mois, &departs)?;
     let description = documents::bulletin::jeux_et_description(ctx, compagnie, &paies, &numeros, &ent, mois, None, false, &HashMap::new(), &departs, &passe)?;
-    let f = crate::gestes::signature::dossier_des_apercus(ctx)?.join(envois::envoi::nom_de_la_piece(documents::PieceDuMois::Bulletin, salarie, &mois.etiquette())?.texte());
+    // Un apercu telecharge ne se confond pas avec le bulletin parti : son nom le dit.
+    let nom = envois::envoi::nom_de_la_piece(documents::PieceDuMois::Bulletin, salarie, &mois.etiquette())?;
+    let f = crate::gestes::signature::dossier_des_apercus(ctx)?.join(format!("Apercu_{}", nom.texte()));
     documents::fabrique::ecrire_pdf(&description, &f)?;
     Ok(f)
 }
