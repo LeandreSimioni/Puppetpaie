@@ -313,11 +313,11 @@ async function appelerMoteur(route, charge = {}) {
   }
   // Une route qui a pu écrire (toute route qui écrit, même refusée ; une lecture qui a rangé des retours) : ce qui a été
   // lu part.
-  if (d.ecrit) oublierLeMois();
+  if (d.relire) oublierLeMois();
   // ET L'ÉTAT SE RELIT ICI, ET NULLE PART AILLEURS : après une route qui a écrit dans la compagnie, une fois. Pas après un
   // brouillon (la touche du piano ne touche rien autour d'elle), ni après une lecture. Le garde « chaque route se
   // clique » compte les appels de chaque clic.
-  if (d.ecrit && route !== PORTES?.etat && acteDe(route) !== "brouillon" && typeof relireEtatApresUneEcriture === "function") {
+  if (d.relire && route !== PORTES?.etat && acteDe(route) !== "brouillon" && typeof relireEtatApresUneEcriture === "function") {
     await relireEtatApresUneEcriture();
   }
   if (!d.ok && d.refus.classe === "EnvoiBride") montrerEnvoiRefuse(d.refus);
