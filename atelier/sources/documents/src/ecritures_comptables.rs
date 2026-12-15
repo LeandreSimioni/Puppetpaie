@@ -383,7 +383,8 @@ pub fn csv_compta(ecritures: &[Ecriture]) -> Vec<u8> {
 }
 
 /// Ce qui empeche de faire les ecritures d'un mois (une paie qui ne se calcule pas) est un refus de l'export ; une panne du
-/// disque reste une panne, et remonte telle quelle.
+/// disque ou un defaut du logiciel reste ce qu'il est, et remonte tel quel (une lecture qui saute les mois refuses,
+/// `etats_compta::trop_longs`, ne le tait donc pas).
 fn en_refus(m: socle::echec::Echec) -> socle::echec::Echec {
-    if m.vient_du_disque() { m } else { m.reclasser(Classe::Refuse) }
+    if m.vient_du_disque() || m.classe == Some(Classe::DefautDuLogiciel) { m } else { m.reclasser(Classe::Refuse) }
 }
