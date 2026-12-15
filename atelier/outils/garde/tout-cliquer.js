@@ -31,8 +31,15 @@ const FAUTES = new Set(["MalFormee", "DemandeIllisible", "DefautDuLogiciel", "Pa
 /** Les boutons qui ne sont pas des gestes : la navigation que le garde fait lui-même, et la boîte du bandeau. */
 const PAS_UN_GESTE = "button[data-vue], [data-place], .avance-ouvrir, #signaler, .v-reduire";
 
+/** La page posée : plus rien ne bouge depuis 300 ms (au plus 3 s), comme dans `cliquable.js`. */
 async function posee(page) {
-  await page.waitForLoadState("networkidle", { timeout: 15000 }).catch(() => {});
+  await page.evaluate(() => new Promise((fini) => {
+    let t = setTimeout(arret, 300);
+    const o = new MutationObserver(() => { clearTimeout(t); t = setTimeout(arret, 300); });
+    const fin = setTimeout(arret, 3000);
+    function arret() { o.disconnect(); clearTimeout(fin); fini(); }
+    o.observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true });
+  })).catch(() => {});
 }
 
 async function principal() {
@@ -123,6 +130,7 @@ async function principal() {
           if (!b.libelle || (b.route && engage.has(b.route))) continue;
           await aller(p);
           ou = `${lieu} › « ${b.libelle} »`;
+          process.stderr.write(`${ou}\n`);
           const cible = page.locator(`#vue-${vue} button:visible`, { hasText: b.libelle }).nth(b.rang);
           if (!(await cible.count())) continue;
           await cible.click({ timeout: 3000 }).catch(() => {});
