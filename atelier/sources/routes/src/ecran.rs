@@ -347,7 +347,8 @@ pub(crate) struct RangDeLEcran<C, V, X> {
     pub(crate) dossiers: Vec<DossierDuRang>,
     pub(crate) gestes: Vec<GesteDeRoute<C, V, X>>,
     /// La lecture dont l'ecran se pose sous le rang quand on le deplie (sa route et sa charge, sans case) ; aucune : le
-    /// rang ne se deplie pas.
+    /// rang ne se deplie pas. Une lecture avancee (sa fiche, `Ecran::avance()`) range le rang sous « Avance », en fin
+    /// d'ecran (`poserLEcranRendu`).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) deplie: Option<GesteDeRoute<C, V, X>>,
     /// Ce que le rang ouvre a cote de l'ecran d'un clic sur lui (sa fiche) ; aucun : le clic ne l'ouvre pas.

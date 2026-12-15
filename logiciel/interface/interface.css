@@ -1514,10 +1514,6 @@ section.bloc > .encart { margin-bottom: 10px; }
 .fictive-fenetre h4 { margin: 14px 0 4px; }
 .fictive-fenetre h4 + p { margin: 0; line-height: 1.5; }
 .fictive-corps[hidden], .fictive-pdf[hidden] { display: none; }
-/* Ce qui est parti chez l'editeur : le contenu exact, lisible, borne. */
-.d-pre { max-height: 240px; overflow: auto; font-size: var(--t-detail); white-space: pre-wrap;
-         word-break: break-word; background: var(--fond);
-         padding: 8px; border-radius: var(--rayon); margin: 6px 0 0; }
 .detail-saisie { margin: 0 0 10px; line-height: 1.5; }
 
 

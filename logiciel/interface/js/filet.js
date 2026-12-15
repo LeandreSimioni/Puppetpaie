@@ -40,14 +40,11 @@ async function boiteSignalement() {
     <div class="actions">
       <button class="secondaire" id="sg-fermer">${echapper(r.fermer)}</button>
       <button class="secondaire" id="sg-reduire">${echapper(r.reduire)}</button>
-    </div>
-    <details class="avance-auto" hidden><summary></summary>
-      <div id="sg-avance" data-auto="Un problème, une idée ?"></div></details></div>`);
+    </div></div>`);
   // Les éléments se tiennent par la boîte, pas par le document : réduite, elle est hors de la page, et ses gestes en
   // cours doivent la trouver. Ce qu'elle recouvrait figure sur la capture de l'écran, à sa place (`_dessous`).
   const boite = document.getElementById("sg-boite");
   boite._dessous = () => dessous && dessous.noeuds;
-  dessinerAvance(boite.querySelector("#sg-avance"));
   const cible = boite.querySelector("#sg-ecran");
   const cases = () => cible.querySelector("[data-ecran-cases]");
   const premiere = () => { const t = cible.querySelector("textarea"); if (t) t.focus(); };
