@@ -51,7 +51,7 @@ pub const ROUTES: &[Fiche] = &[Fiche {
     route: Route::DossierSalarie,
     geste: "Assembler les documents de salariés en un ZIP, un dossier chacun.",
     charge: &DemandeDeDossier::CHARGE,
-    exemple: r#"{"salaries":["FULLER"],"periode":"2026-11","categories":["bulletins"],"apercu":true}"#,
+    exemple: r#"{"salaries":["FULLER"],"periode":"2026-11","categories":["bulletins","contrats","contrats-signes","certificats-cs","attestations","documents-fin","recapitulatif"],"apercu":true}"#,
     rend: "les pages, par salarié et par sorte (rien d'écrit en aperçu) ; le ZIP écrit et sa boîte (fichier_ecrit : le télécharger, ou ouvrir son dossier)",
     refus: &[OPERATION, MANQUE, ILLISIBLE, FORME],
     pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
