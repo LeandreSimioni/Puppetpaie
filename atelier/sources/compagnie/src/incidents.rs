@@ -489,13 +489,14 @@ pub fn noter<D: Serialize>(racine: &Path, n: &Note<D>) -> R<Option<Ligne>> {
     let empreinte = empreinte(n.nature, n.ou, n.quoi);
     let p = chemin(racine);
     let mut toutes = lignes(&p)?;
-    // LES DOUBLONS : le meme incident (meme empreinte, meme resume), encore en attente et vu il y a moins de dix minutes,
-    // ne fait pas une ligne de plus -- il se compte (`fois`, `derniere`). La ligne garde le fil et la machine de la
-    // premiere fois : ce qui a mene au refus.
+    // LES DOUBLONS : le meme incident (meme empreinte, meme resume), vu il y a moins de dix minutes, ne fait pas une ligne
+    // de plus -- il se compte (`fois`, `derniere`), que sa ligne attende ou soit deja partie : un incident part des qu'il
+    // se note (`routes::filet::faire_partir_les_incidents`), et dix clics sur un geste refuse ne font pas dix envois. La
+    // ligne garde le fil et la machine de la premiere fois : ce qui a mene au refus.
     let debut = toutes.len().saturating_sub(50);
     let mut doublon = None;
     for (i, l) in toutes.iter().enumerate().skip(debut).rev() {
-        if l.empreinte == empreinte && l.resume == resume && l.envoi.etat == EN_ATTENTE && quand.depuis(l.derniere).is_some_and(|d| d < DOUBLON) {
+        if l.empreinte == empreinte && l.resume == resume && quand.depuis(l.derniere).is_some_and(|d| d < DOUBLON) {
             doublon = Some(i);
             break;
         }
@@ -1281,46 +1282,60 @@ pub struct BilanIncidents {
 }
 
 fn passage(racine: &Path, bilan: &mut BilanIncidents) -> R<()> {
-    let attente = en_attente(racine)?;
-    bilan.reste = attente.len();
-    if attente.is_empty() {
-        return Ok(());
-    }
-    let client = match canal(racine)? {
-        Canal::Panne(e) => {
-            bilan.erreur = Some(e.dite());
-            return Ok(());
+    // Ce que ce passage a deja tente, par (empreinte, quand) : un incident note pendant qu'il tourne (un autre geste, qui a
+    // trouve le verrou pris et rendu `occupe`) part avec lui au tour suivant ; le passage s'arrete quand l'attente n'a plus
+    // rien de neuf, ou a `MAX_PAR_PASSAGE`.
+    let mut tentes: Vec<(CleDIncident, Moment)> = Vec::new();
+    let mut client = None;
+    loop {
+        let neufs: Vec<Ligne> = en_attente(racine)?.into_iter().filter(|l| !tentes.iter().any(|(e, w)| *e == l.empreinte && *w == l.quand)).collect();
+        let place = MAX_PAR_PASSAGE.saturating_sub(tentes.len());
+        if neufs.is_empty() || place == 0 {
+            break;
         }
-        Canal::Pret(c) => c,
-    };
-    let a_faire = &attente[..attente.len().min(MAX_PAR_PASSAGE)];
-    // Des lots de `LOT` incidents au plus, et de `LOT_OCTETS` : un incident porte son fil et sa machine.
-    let mut lots: Vec<Vec<PourLEditeur>> = Vec::new();
-    let mut taille = 0;
-    for l in a_faire {
-        let mut c = pour_l_editeur(racine, l);
-        let n = alleger(&mut c);
-        match lots.last_mut() {
-            Some(lot) if lot.len() < LOT && taille + n <= LOT_OCTETS => {
-                lot.push(c);
-                taille += n;
-            }
-            _ => {
-                lots.push(vec![c]);
-                taille = n;
+        if client.is_none() {
+            match canal(racine)? {
+                Canal::Panne(e) => {
+                    bilan.erreur = Some(e.dite());
+                    break;
+                }
+                Canal::Pret(c) => client = Some(c),
             }
         }
-    }
-    for contenu in lots {
-        let r = match client.rapporter(&contenu) {
-            Ok(r) => r,
-            Err(e) => {
-                bilan.erreur = Some(e.dite());
-                break;
+        let Some(client) = client.as_ref() else { break };
+        let a_faire = &neufs[..neufs.len().min(place)];
+        tentes.extend(a_faire.iter().map(|l| (l.empreinte.clone(), l.quand.clone())));
+        // Des lots de `LOT` incidents au plus, et de `LOT_OCTETS` : un incident porte son fil et sa machine.
+        let mut lots: Vec<Vec<PourLEditeur>> = Vec::new();
+        let mut taille = 0;
+        for l in a_faire {
+            let mut c = pour_l_editeur(racine, l);
+            let n = alleger(&mut c);
+            match lots.last_mut() {
+                Some(lot) if lot.len() < LOT && taille + n <= LOT_OCTETS => {
+                    lot.push(c);
+                    taille += n;
+                }
+                _ => {
+                    lots.push(vec![c]);
+                    taille = n;
+                }
             }
-        };
-        let cles: Vec<(CleDIncident, Moment)> = r.recus.into_iter().chain(r.ecartes).collect();
-        bilan.envoyes += marquer(racine, &cles)?;
+        }
+        for contenu in lots {
+            let r = match client.rapporter(&contenu) {
+                Ok(r) => r,
+                Err(e) => {
+                    bilan.erreur = Some(e.dite());
+                    break;
+                }
+            };
+            let cles: Vec<(CleDIncident, Moment)> = r.recus.into_iter().chain(r.ecartes).collect();
+            bilan.envoyes += marquer(racine, &cles)?;
+        }
+        if bilan.erreur.is_some() {
+            break;
+        }
     }
     bilan.reste = en_attente(racine)?.len();
     Ok(())
@@ -1343,7 +1358,7 @@ pub fn envoyer(racine: &Path) -> BilanIncidents {
             return bilan;
         }
     }
-    // Un autre passage est en cours : celui-ci n'a rien a faire.
+    // Un autre passage est en cours : il relit l'attente avant de finir (`passage`), et emporte ce qui vient de se noter.
     let marque = socle::verrou::marque("incidents", socle::processus::numero(), &socle::paris::ecrit::seconde::texte(socle::temps::secondes()));
     let _verrou = match Verrou::prendre(&p.with_file_name(".envoi.verrou"), &marque, socle::verrou::DELAI_VERROU) {
         Ok(Ok(v)) => v,

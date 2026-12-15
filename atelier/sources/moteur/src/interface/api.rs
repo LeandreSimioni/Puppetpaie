@@ -181,8 +181,9 @@ pub fn repondre(racine: &Path, nom: Route, charge: &Charge, lacher: Option<Lache
             let trace = compagnie::diagnostic::trace_du_refus(racine, &r.phrase, debut_ms);
             // Noter l'incident ecrit dans la compagnie : une marche ; il part aussitot, en fond, si l'envoi est coche.
             match routes::marche(|| compagnie::incidents::depuis_exception(racine, r.classe, &r.phrase, None, nom.nom(), detail, trace.as_deref())) {
-                Ok(Some(_)) => incidents_en_fond(racine),
-                Ok(None) => {}
+                // Un incident qui se repete se compte sur sa ligne (`fois`) : il ne relance aucun envoi.
+                Ok(Some(l)) if l.fois == 1 => incidents_en_fond(racine),
+                Ok(Some(_) | None) => {}
                 Err(e) => compagnie::diagnostic::noter_moteur(&format!("Le refus de {} ne se note pas au journal des incidents : {}", nom, e.phrase)),
             }
         }
