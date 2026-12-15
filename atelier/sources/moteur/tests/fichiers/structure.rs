@@ -651,48 +651,95 @@ fn l_atelier_reste_hors_du_logiciel() {
 /// CHAQUE LIGNE DU BULLETIN QUE LE BAREME LIVRE DECLARE DIT A QUI ELLE VA (`engagement::encaissements`) : une cotisation
 /// de la DSN, une contribution de branche ou la CASC-SVP la nomme (`lignes`, `paie_la_ligne`, `lignes_bulletin`), elle
 /// porte ses composants encaisses (`composants_encaisses`), ou le bordereau de l'Urssaf la porte
-/// (`ctp_urssaf.lignes_du_bulletin`, `organismes-base.json`). Une ligne que rien de cela ne nomme irait a repartir.
+/// (`ctp_urssaf.lignes_du_bulletin`, `organismes-base.json`). Une ligne que rien de cela ne nomme irait a repartir. Le
+/// bareme se lit par sa forme, a chacun des jours ou il change (`droit::forme_bareme::jours_du_bareme`,
+/// `droit::contexte::socle_livre_au`) ; les tables des organismes et de la CASC-SVP, par leur lecture livree.
 #[test]
 fn chaque_ligne_du_bareme_dit_a_qui_elle_va() {
-    fn lu(nom: &str) -> Value {
-        serde_json::from_str(&std::fs::read_to_string(espace().join("../../logiciel/donnees").join(nom)).unwrap()).unwrap()
+    use droit::forme_bareme::{Contribution, CotisationDsn, CotisationModifiee, IdDeCotisation, Rubrique};
+    #[derive(Default)]
+    struct Releve {
+        lignes: BTreeSet<String>,
+        nommees: BTreeSet<String>,
     }
-    fn parcourir(v: &Value, cle: Option<&str>, lignes: &mut BTreeSet<String>, nommees: &mut BTreeSet<String>) {
-        match v {
-            Value::Array(a) => {
-                for e in a {
-                    if matches!(cle, Some("lignes" | "lignes_bulletin")) {
-                        if let Some(s) = e.as_str() {
-                            nommees.insert(s.to_string());
-                        }
-                    }
-                    parcourir(e, cle, lignes, nommees);
+    impl Releve {
+        fn nommer<'a>(&mut self, ids: impl IntoIterator<Item = &'a IdDeCotisation>) {
+            self.nommees.extend(ids.into_iter().map(|i| i.as_str().to_string()));
+        }
+        fn rubriques<'a>(&mut self, rs: impl IntoIterator<Item = &'a Rubrique>) {
+            for r in rs {
+                self.lignes.insert(r.id.as_str().to_string());
+                if r.composants_encaisses.is_some() {
+                    self.nommer([&r.id]);
                 }
             }
-            Value::Object(o) => {
-                // Une ligne : un `id` sous les rubriques du bareme (datees ou non) ou ses contributions conventionnelles.
-                if let (Some(id), Some("valeur" | "rubriques_bulletin" | "rubriques_ajoutees" | "contributions_conventionnelles")) = (o.get("id").and_then(Value::as_str), cle) {
-                    lignes.insert(id.to_string());
-                    if o.contains_key("composants_encaisses") {
-                        nommees.insert(id.to_string());
-                    }
-                }
-                if let Some(l) = o.get("paie_la_ligne").and_then(Value::as_str) {
-                    nommees.insert(l.to_string());
-                }
-                for (k, x) in o {
-                    parcourir(x, Some(k), lignes, nommees);
-                }
+        }
+        fn contributions<'a>(&mut self, cs: impl IntoIterator<Item = &'a Contribution>) {
+            self.lignes.extend(cs.into_iter().map(|c| c.id.as_str().to_string()));
+        }
+        fn cotisations<'a>(&mut self, cs: impl IntoIterator<Item = &'a CotisationDsn>) {
+            for c in cs {
+                self.nommer(c.lignes.iter().flatten().chain(&c.paie_la_ligne));
             }
-            _ => {}
+        }
+        fn modifiees<'a>(&mut self, cs: impl IntoIterator<Item = &'a CotisationModifiee>) {
+            for c in cs {
+                self.nommer(c.lignes.iter().flatten());
+            }
+        }
+        fn categorie(&mut self, c: &droit::forme_bareme::CoucheCategorie) {
+            self.rubriques(c.rubriques_ajoutees.iter().flatten());
+            self.cotisations(c.cotisations_ajoutees.iter().flatten());
+            self.modifiees(c.cotisations_dsn.iter().flatten().map(|(_, m)| m));
+            for sous in c.par_statut.iter().flatten().map(|(_, s)| s) {
+                self.categorie(sous);
+            }
         }
     }
-    let (mut lignes, mut nommees) = (BTreeSet::new(), BTreeSet::new());
-    parcourir(&lu("bareme.json"), None, &mut lignes, &mut nommees);
-    parcourir(&lu("casc-svp-base.json"), None, &mut BTreeSet::new(), &mut nommees);
-    for l in lu("organismes-base.json")["ctp_urssaf"]["lignes_du_bulletin"].as_array().unwrap() {
-        nommees.insert(l.as_str().unwrap().to_string());
+    let aujourdhui = droit::contexte::aujourdhui().unwrap_or_else(|e| panic!("{}", e.en_lignes()));
+    let jours = droit::forme_bareme::jours_du_bareme(&aujourdhui).unwrap_or_else(|e| panic!("{}", e.en_lignes())).unwrap_or_else(|s| panic!("{}", socle::echec::Echec::from(s).en_lignes()));
+    let mut r = Releve::default();
+    for jour in jours {
+        let Ok(pile) = droit::contexte::socle_livre_au(&jour).unwrap_or_else(|e| panic!("au {} : {}", jour.iso(), e.en_lignes())) else { continue };
+        r.rubriques(&pile.rubriques_bulletin);
+        r.cotisations(&pile.cotisations_dsn);
+        r.contributions(pile.contributions_conventionnelles.iter().flatten());
+        r.nommer(pile.contributions_dsn.iter().flatten().flat_map(|c| &c.lignes));
+        for s in pile.par_statut.values() {
+            r.rubriques(s.rubriques_bulletin.iter().flatten());
+            r.cotisations(s.cotisations_dsn.iter().flatten());
+        }
+        for c in pile.par_categorie.values() {
+            r.categorie(c);
+        }
+        for n in pile.par_nature.values() {
+            r.rubriques(n.rubriques_ajoutees.iter().flatten());
+            r.cotisations(n.cotisations_dsn.iter().flatten());
+            r.cotisations(n.cpf_cdd.iter().map(|c| &c.cotisation_dsn));
+            for s in n.par_statut.iter().flatten().map(|(_, s)| s) {
+                r.modifiees(s.cotisations_dsn.iter().flatten().map(|(_, m)| m));
+            }
+        }
+        r.cotisations(pile.chomage_hors_des_annexes.iter().flat_map(|c| &c.cotisations_dsn_ajoutees));
+        for conv in pile.par_convention.values().filter_map(|c| c.bareme.as_ref()) {
+            r.contributions(conv.contributions_conventionnelles.iter().flatten());
+            r.nommer(conv.contributions_dsn.iter().flatten().flat_map(|c| &c.lignes));
+            for n in conv.par_nature.iter().flatten().map(|(_, n)| n) {
+                r.modifiees(n.cotisations_dsn.iter().flatten().map(|(_, m)| m));
+                for s in n.par_statut.iter().flatten().map(|(_, s)| s) {
+                    r.modifiees(s.cotisations_dsn.iter().flatten().map(|(_, m)| m));
+                }
+            }
+            for c in conv.par_categorie.iter().flatten().map(|(_, c)| c) {
+                for sous in c.par_statut.iter().flatten().map(|(_, s)| s) {
+                    r.categorie(sous);
+                }
+            }
+        }
     }
+    r.nommer(&droit::adhesions::casc_svp_base().unwrap_or_else(|e| panic!("{}", e.en_lignes())).dsn.lignes_bulletin);
+    r.nommer(&droit::organismes::base().unwrap_or_else(|e| panic!("{}", e.en_lignes())).ctp_urssaf.lignes_du_bulletin);
+    let Releve { lignes, nommees } = r;
     assert!(!lignes.is_empty());
     let orphelines: Vec<&String> = lignes.difference(&nommees).collect();
     assert!(orphelines.is_empty(), "lignes du barème que rien ne donne à un organisme : {:?}", orphelines);
