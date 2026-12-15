@@ -1073,7 +1073,7 @@ pub fn ecritures_comptables(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     }
     t.format = format_possible(Some(format), &FORMATS_ECRITURES)?;
     totaliser(&mut t, TOTAL_GENERAL);
-    // L'equilibre du journal : chaque mois s'equilibre a sa fabrication (`ecritures_du_mois`), seul endroit qui le tienne.
+    // L'equilibre du journal : chaque paie s'equilibre a sa fabrication (`ecritures_comptables::de_la_paie`), seul endroit qui le tienne.
     let mut sections = None;
     if analytique {
         let largeur = match ecr_format.as_ref().map(|e| e.section) {
