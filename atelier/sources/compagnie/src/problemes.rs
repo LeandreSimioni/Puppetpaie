@@ -459,7 +459,7 @@ fn en_ordre(racine: &Path) -> R<Vec<Signalement>> {
     if !p.is_file() {
         return Ok(Vec::new());
     }
-    Ok(socle::forme::lire_fichier(&p, "La boîte des messages au développeur ne se lit pas : rien n'y est écrit, pour ne rien perdre de ce qu'elle garde.")?)
+    Ok(socle::forme::lire_fichier(&p, "La boîte des messages à l'éditeur ne se lit pas : rien n'y est écrit, pour ne rien perdre de ce qu'elle garde.")?)
 }
 
 /// Un message qui n'est pas encore arrive chez l'editeur.
@@ -720,7 +720,7 @@ fn passage(racine: &Path) -> R<BilanMessages> {
             noter_raison(racine, &[id], "le contenu de ce message n'est plus sur cet ordinateur : il ne peut pas partir.")?;
             continue;
         }
-        let corps: Corps<CaptureQuiPart> = socle::forme::lire_fichier(&fichier, "Le contenu d'un message au développeur ne se lit pas.")?;
+        let corps: Corps<CaptureQuiPart> = socle::forme::lire_fichier(&fichier, "Le contenu d'un message à l'éditeur ne se lit pas.")?;
         if client.is_none() {
             match incidents::canal(racine)? {
                 Canal::Panne(e) => {

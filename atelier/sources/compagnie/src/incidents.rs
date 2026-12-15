@@ -1031,6 +1031,13 @@ pub fn lire_config(racine: &Path) -> R<ConfigDiagnostic> {
     Ok(socle::forme::lire_fichier(&p, "La configuration du signalement des dysfonctionnements ne se lit pas.")?)
 }
 
+/// LE NUMERO DE CE POSTE chez l'editeur, tel que `config/diagnostic.json` le garde, dans la compagnie qui porte
+/// l'identite du poste (`configuration`) ; aucun tant que l'editeur ne l'a pas donne.
+pub fn numero_du_poste(racine: &Path) -> R<Option<NumeroDePoste>> {
+    let (_, ou) = configuration(racine)?;
+    Ok(lire_config(&ou)?.poste)
+}
+
 /// Ecrit `config/diagnostic.json` de `racine`.
 pub fn ecrire_config(racine: &Path, c: &ConfigDiagnostic) -> R<()> {
     ecrire_json(&DIAGNOSTIC.dans(racine), c, 2).map_err(|e| e.reclasser(Classe::Disque))

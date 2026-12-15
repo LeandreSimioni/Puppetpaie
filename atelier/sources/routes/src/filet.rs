@@ -62,7 +62,7 @@ pub const ROUTES: &[Fiche] = &[
     },
     Fiche {
         route: Route::SignalementEnvoyer,
-        geste: "Écrire au développeur (un problème, une idée) ; le message part seul.",
+        geste: "Écrire à l'éditeur (un problème, une idée) ; le message part seul.",
         charge: &ChargeMessage::CHARGE,
         exemple: r#"{"texte":"La phrase de la DSN est coupée.","ecran":"Engagements, novembre 2026","captures":[{"type":"image/png","donnees":"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="}]}"#,
         rend: "ce que rend signalements, la boîte vidée pour un message neuf, qui dit merci ; id, deja (vrai : il était déjà enregistré)",
@@ -87,7 +87,7 @@ pub const ROUTES: &[Fiche] = &[
     },
     Fiche {
         route: Route::SignalementsLus,
-        geste: "Marquer lues les réponses du développeur.",
+        geste: "Marquer lues les réponses de l'éditeur.",
         charge: &SansCharge::CHARGE,
         exemple: r#"{}"#,
         rend: "lues (le nombre marqué)",
@@ -113,7 +113,7 @@ pub const ROUTES: &[Fiche] = &[
     },
     Fiche {
         route: Route::DiagnosticEtat,
-        geste: "Montrer ce qui part chez le développeur : les incidents gardés sur ce poste, puis chacun, ouvert, tel qu'il part.",
+        geste: "Montrer ce qui part chez l'éditeur : les incidents gardés sur ce poste, puis chacun, ouvert, tel qu'il part.",
         charge: &ChargeCeQuiPart::CHARGE,
         exemple: r#"{}"#,
         rend: "l'écran « Ce qui part chez l'éditeur » : la case qui coupe ou rétablit l'envoi des incidents (diagnostic-regler), le geste qui les efface (incidents-oublier), un rang par sorte d'incident gardée, les plus récentes d'abord, une poignée (« Voir les autres » se déplie sur le reste : autres), chacun se dépliant sur ce qui part de lui (empreinte : un rang par incident, ce qui part, mot pour mot) ; le nombre de paies d'une année et le numéro du poste, tels qu'ils partent",
@@ -126,7 +126,7 @@ pub const ROUTES: &[Fiche] = &[
     },
     Fiche {
         route: Route::DiagnosticRegler,
-        geste: "Couper l'envoi des incidents au développeur, ou le rétablir.",
+        geste: "Couper l'envoi des incidents à l'éditeur, ou le rétablir.",
         charge: &ChargeRegler::CHARGE,
         exemple: r#"{"actif":true}"#,
         rend: "phrase",
@@ -316,7 +316,7 @@ fn reponses_dit(non_lues: usize) -> Option<String> {
 /// Le bouton du bandeau (`BoutonDuFilet`), depuis la boite du poste.
 pub(crate) fn bouton_du_filet(boite: &problemes::BoiteDuPoste) -> R<BoutonDuFilet> {
     let n = non_lues(&problemes::signalements(boite)?);
-    Ok(BoutonDuFilet { phrase: socle::phrase!("Réponses non lues : {}.", n), titre: Place::Signaler.nom(), survol: "Écrire au développeur : un problème, ce qui vous manque.", reponses_dit: reponses_dit(n) })
+    Ok(BoutonDuFilet { phrase: socle::phrase!("Réponses non lues : {}.", n), titre: Place::Signaler.nom(), survol: "Écrire à l'éditeur : un problème, ce qui vous manque.", reponses_dit: reponses_dit(n) })
 }
 
 /// CE QUE REND `signalements` : la boite « Un problème, une idée ? » telle qu'on la voit et la saisit (son titre, la case
@@ -469,7 +469,7 @@ fn route_de(boite: &problemes::BoiteDuPoste, compagnie: Option<&Path>, nom: Rout
             let c: ChargeMessage = charge.lire()?;
             let e = problemes::envoyer(boite, compagnie, &c.texte, c.ecran.as_deref(), c.captures())?;
             let mut boite_vue = signalements_route(boite, compagnie.is_none(), c.ecran.clone(), Some(merci_du_message(e.deja)))?;
-            let dit = if e.deja { "Ce message est déjà enregistré" } else { "Message enregistré pour le développeur" };
+            let dit = if e.deja { "Ce message est déjà enregistré" } else { "Message enregistré pour l'éditeur" };
             let avec = match c.captures().len() {
                 0 => String::from("sans capture"),
                 1 => String::from("avec 1 capture"),
@@ -491,7 +491,7 @@ fn route_de(boite: &problemes::BoiteDuPoste, compagnie: Option<&Path>, nom: Rout
 fn quoi_dit(quoi: Nature) -> &'static str {
     match quoi {
         Nature::Logiciel => "plantage",
-        Nature::Refus => "refus du moteur",
+        Nature::Refus => "geste refusé",
         Nature::Dpae => "DPAE rejetée",
         Nature::Dsn => "DSN rejetée",
     }
@@ -555,16 +555,28 @@ fn sortes_d_incident(lignes: &[Ligne]) -> Vec<SorteDIncident> {
 
 /// LE RANG D'UNE SORTE D'INCIDENT : ce qu'il dit, sa nature et ou, combien de fois et le dernier, sa pastille (ce qui
 /// attend part de lui-meme) ; il se deplie sur ce qui part de lui, mot pour mot (`incident_ouvert`).
-fn rang_d_une_sorte(s: SorteDIncident) -> crate::ecran::RangDeLEcran<ChargeDuCeQuiPart, SansCharge, SansCharge> {
+fn rang_d_une_sorte(s: SorteDIncident, envoi: bool) -> crate::ecran::RangDeLEcran<ChargeDuCeQuiPart, SansCharge, SansCharge> {
     let pastille = match s.parti_le {
+        _ if s.en_attente > 0 && !envoi => Pastille::de(socle::ecran::EtatDEcran::Information, "ne part pas"),
         _ if s.en_attente > 0 => Pastille::de(socle::ecran::EtatDEcran::Information, &format!("{} en attente", s.en_attente)),
         Some(le) => Pastille::de(socle::ecran::EtatDEcran::Fait, &format!("parti le {}", le.dit())),
         None => Pastille::de(socle::ecran::EtatDEcran::Information, "pas encore parti"),
     };
     let titre = if s.resume.is_empty() { quoi_dit(s.quoi).to_string() } else { s.resume };
-    let dit = vec![format!("{} · {}", quoi_dit(s.quoi), s.ou), format!("{} fois, le dernier le {}", s.combien, s.derniere.dit())];
+    let quoi = match place_de(&s.ou) {
+        Some(p) => format!("{} · {}", quoi_dit(s.quoi), p),
+        None => quoi_dit(s.quoi).to_string(),
+    };
+    let dit = vec![quoi, format!("{} fois, le dernier le {}", s.combien, s.derniere.dit())];
     let charge = ChargeDuCeQuiPart::Lire(ChargeCeQuiPart { empreinte: Some(s.cle.0), le: s.cle.1, autres: None });
     crate::ecran::RangDeLEcran { pastille: Some(pastille), ..crate::ecran::RangDeLEcran::qui_deplie(titre, dit, Route::DiagnosticEtat, charge) }
+}
+
+/// OU UN INCIDENT EST ARRIVE, DIT A LA PERSONNE : `ou` porte le nom d'une route (`depot-apercu`) ou un fichier de la page
+/// et sa ligne (`montrer.js:10`) ; seule se dit la place de l'ecran ou la route se voit (sa fiche, `Fiche::ecran`).
+fn place_de(ou: &str) -> Option<&'static str> {
+    let route = Route::lire(ou)?;
+    crate::catalogue::catalogue().into_iter().find(|f| f.route == route)?.ecran.place().map(Place::nom)
 }
 
 /// `diagnostic-etat`, LA LISTE : « Ce qui part chez l'éditeur ». En tete, la case qui coupe ou retablit l'envoi des
@@ -577,11 +589,11 @@ fn ce_qui_part(racine: &Path, autres: bool) -> R<CeQuiPart> {
     let sortes = sortes_d_incident(&lignes);
     let n = sortes.len();
     let d_abord = crate::ecran::MONTRES_D_ABORD.min(n);
+    let envoi = incidents::envoi(racine)?;
     if autres {
-        let rangs = sortes.into_iter().skip(d_abord).map(rang_d_une_sorte).collect::<Vec<_>>();
+        let rangs = sortes.into_iter().skip(d_abord).map(|s| rang_d_une_sorte(s, envoi)).collect::<Vec<_>>();
         return Ok(CeQuiPart { phrase: socle::phrase!("Incidents gardés sur ce poste : {} sorte(s) plus ancienne(s).", rangs.len()), ecran: EcranRendu { rangs, ..EcranRendu::vide() } });
     }
-    let envoi = incidents::envoi(racine)?;
     let mut gestes = vec![crate::imprevus::GesteDeRoute::avec_cases(Route::DiagnosticRegler, ChargeDuCeQuiPart::Regler(ChargeRegler { actif: !envoi }), Affiche::new(ENVOYER_LES_INCIDENTS), Vec::new(), SansCharge {}, SansCharge {}).en_coche(envoi)];
     if !lignes.is_empty() {
         gestes.push(
@@ -592,7 +604,7 @@ fn ce_qui_part(racine: &Path, autres: bool) -> R<CeQuiPart> {
     let en_attente: u64 = sortes.iter().map(|s| s.en_attente).sum();
     let encarts = if lignes.is_empty() { vec![crate::Encart::de(socle::ecran::EtatDEcran::Fait, "Rien à signaler.", "Aucun incident n'est gardé sur ce poste.")] } else { Vec::new() };
     let suite = (n > d_abord).then(|| crate::ecran::RangDeLEcran::les_autres(n - d_abord, Route::DiagnosticEtat, ChargeDuCeQuiPart::Lire(ChargeCeQuiPart { empreinte: None, le: None, autres: Some(true) })));
-    let mut rangs: Vec<_> = sortes.into_iter().take(d_abord).map(rang_d_une_sorte).collect();
+    let mut rangs: Vec<_> = sortes.into_iter().take(d_abord).map(|s| rang_d_une_sorte(s, envoi)).collect();
     // LE NOMBRE DE PAIES DE CHAQUE ANNEE PARTIE, exactement tel qu'il a quitte le poste ; ce n'est pas un incident.
     for a in compagnie::nombre_de_paies::annees_parties(racine)? {
         let pastille = match a.parti_le {
@@ -603,8 +615,12 @@ fn ce_qui_part(racine: &Path, autres: bool) -> R<CeQuiPart> {
         dit.extend(mot_pour_mot(&a.contenu));
         rangs.push(crate::ecran::RangDeLEcran { pastille: Some(pastille), ..crate::ecran::RangDeLEcran::dit(format!("{} : {} paie(s) faite(s)", a.annee, a.paies), dit) });
     }
-    // LE NUMERO DU POSTE, chaque jour d'ouverture (`signal_de_vie::ce_qui_part`).
-    rangs.push(crate::ecran::RangDeLEcran::dit("Le numéro de ce poste".to_string(), vec![compagnie::signal_de_vie::ce_qui_part(racine)?.to_string()]));
+    // LE NUMERO DU POSTE, chaque jour d'ouverture (`signal_de_vie::ce_qui_part`), tel qu'il part.
+    let numero = match incidents::numero_du_poste(racine)? {
+        Some(n) => n.to_string(),
+        None => "Ce poste n'a pas encore de numéro.".to_string(),
+    };
+    rangs.push(crate::ecran::RangDeLEcran::dit("Le numéro de ce poste".to_string(), vec![numero, compagnie::signal_de_vie::ce_qui_part(racine)?.to_string()]));
     Ok(CeQuiPart {
         phrase: socle::phrase!(
             "Envoi des incidents à l'éditeur : {} ; incidents gardés : {}, en attente : {}.",
@@ -712,7 +728,7 @@ pub(crate) fn signalements_route(boite: &problemes::BoiteDuPoste, sans_compagnie
     ];
     let reponses_dit = reponses_dit(non_lues);
     Ok(Signalements {
-        phrase: socle::phrase!("Messages au développeur : {} ; réponses non lues : {}.", n, non_lues),
+        phrase: socle::phrase!("Messages à l'éditeur : {} ; réponses non lues : {}.", n, non_lues),
         titre: Place::Signaler.nom(),
         ecran: EcranRendu {
             encarts: merci.into_iter().collect(),
@@ -760,7 +776,7 @@ fn tableau_des_messages(liste: &[problemes::SignalementVu], soude: bool) -> Opti
             (None, EtatDuMessage::EnCours, _) => (String::from("Pas encore de réponse : il part."), None),
             (None, EtatDuMessage::PasParti, Some(raison)) => (format!("Pas encore parti : {}", raison), None),
             (None, EtatDuMessage::PasParti, None) if soude => (String::from("Il n'est pas parti."), None),
-            (None, EtatDuMessage::PasParti, None) => (String::from("Pas encore parti : PuppetPaie le renverra de lui-même."), None),
+            (None, EtatDuMessage::PasParti, None) => (String::from("Pas encore parti."), None),
         };
         rangees.push(RangeeRendue::de(SorteDeRangee::Ligne, vec![Some(question), Some(vu.garde.quand.dit())]));
         rangees.push(RangeeRendue::de(SorteDeRangee::Detail, vec![Some(reponse), le]));
@@ -791,13 +807,13 @@ fn autres_signalements(boite: &problemes::BoiteDuPoste) -> R<AutresMessages> {
     let liste = problemes::signalements(boite)?;
     let anciens = &liste[crate::ecran::MONTRES_D_ABORD.min(liste.len())..];
     let tableaux = tableau_des_messages(anciens, compagnie::bridage::paquet_soude()).into_iter().collect();
-    Ok(AutresMessages { phrase: socle::phrase!("Messages au développeur : {} plus anciens.", anciens.len()), ecran: EcranRendu { tableaux, ..EcranRendu::vide() } })
+    Ok(AutresMessages { phrase: socle::phrase!("Messages à l'éditeur : {} plus anciens.", anciens.len()), ecran: EcranRendu { tableaux, ..EcranRendu::vide() } })
 }
 
 /// LE MERCI D'UN MESSAGE QU'ON VIENT D'ENVOYER, en tete de la boite : enregistre, il part seul ; deja enregistre (un
 /// second clic), il ne part qu'une fois.
 fn merci_du_message(deja: bool) -> crate::Encart {
-    let suite = if compagnie::bridage::paquet_soude() { "Il part chez l'éditeur." } else { "Il part seul ; la réponse de l'éditeur viendra ici, dans « Vos messages »." };
+    let suite = "Il part chez l'éditeur.";
     let phrase = if deja { format!("Ce message était déjà enregistré : il ne part qu'une fois. {}", suite) } else { suite.to_string() };
     crate::Encart::de(socle::ecran::EtatDEcran::Fait, "Merci, votre message est enregistré.", phrase)
 }
@@ -810,6 +826,6 @@ fn merci_du_message(deja: bool) -> crate::Encart {
 pub fn faire_partir_les_messages(o: &super::enveloppe::Options) {
     let boite = if crate::service::compagnie_nommee(o) { problemes::boite_de(&crate::service::racine_de(o)) } else { problemes::boite_du_poste(&super::accueil::installation(o)) };
     if let Some(e) = crate::marche(|| problemes::partir(&boite)).erreur {
-        compagnie::diagnostic::noter_moteur(&format!("Les messages au développeur ne partent pas : {}", e));
+        compagnie::diagnostic::noter_moteur(&format!("Les messages à l'éditeur ne partent pas : {}", e));
     }
 }
