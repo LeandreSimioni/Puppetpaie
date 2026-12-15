@@ -260,6 +260,13 @@ function suivreLesMessages(boite, cible, charge, depuis) {
     poserLEcranRendu(neuf, { fil: x.fil }, () => {});
     const avant = cible.querySelector(".fil"), apres = neuf.querySelector(".fil");
     if (avant && apres) avant.replaceWith(apres);
+    else if (avant) avant.remove();
+    else if (apres) {
+      // Pas de fil avant le premier message : il se pose où l'écran le dessine (`dessinerLeFil`), sous le bouton qui envoie.
+      const actions = cible.querySelector("[data-enregistrer]")?.closest(".actions");
+      if (actions) actions.after(apres);
+      else (cible.querySelector(".carte") || cible).append(apres);
+    }
     dessinerPastilleReponses(x);
     if (x.en_cours) suivreLesMessages(boite, cible, charge, depuis);
   }, 3000);
