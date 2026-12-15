@@ -10,7 +10,10 @@
 //! - LE BARRAGE (`barrage`), le seul : tant qu'une valeur attend, une route que sa fiche ne dit pas servie
 //!   (`catalogue::PendantLaDemande`) refuse en renvoyant a la demande (`Classe::ValeurARedire`) : rien ne se calcule, ne
 //!   s'ecrit de soi-meme ni ne part. Il se tient a l'entree des routes, la ou une route ouvre la compagnie
-//!   (`service::contexte_de_la_route`).
+//!   (`service::contexte_de_la_route`). Une lecture servie qui rassemble des pieces (`mois`, `demarrage`,
+//!   `historique-ecran`) le prend piece par piece : la piece qui calcule garde le refus de sa route, le reste repond ;
+//!   une carte est a completer (`refus_de_la_demande`), une fiche montre l'illisible sur sa case (`anomalies_de`), le
+//!   bandeau le dit avec le geste qui ouvre la demande (`au_bandeau`).
 //! - Une cle inconnue ne demande rien et ne bloque rien : elle se garde, et seul l'editeur l'apprend (`non_lus`).
 
 use droit::contexte::Contexte;

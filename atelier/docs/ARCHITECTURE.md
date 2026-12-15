@@ -113,7 +113,11 @@ que par la structure :
   Pendant la demande, `enregistrer-fiche` ne sert qu'à y répondre. **Tant qu'elle attend, rien ne se calcule** : le barrage, un seul, là où une route ouvre la compagnie (`routes::service::contexte_de_la_route`,
   que prennent la porte et l'état gardé de la fenêtre), refuse toute route que sa fiche ne dit pas servie
   (`routes::catalogue::PendantLaDemande`, champ obligatoire de chaque fiche) en renvoyant à la demande
-  (`Classe::ValeurARedire`) ; aucun calcul n'a donc de troisième état à connaître. Une clé que la forme ne connaît pas se
+  (`Classe::ValeurARedire`) ; aucun calcul n'a donc de troisième état à connaître. Une lecture servie ne calcule rien :
+  le même barrage, pris pièce par pièce (`barrage(ctx, route)`), laisse le refus sur la pièce qui calcule (les états du
+  mois, ce qui manque pour démarrer, les corrections) ; une carte est à compléter (`refus_de_la_demande`) ; la fiche
+  montre la valeur illisible en anomalie sur sa case (`redire::anomalies_de`) ; le bandeau de chaque écran la dit, avec
+  le geste qui ouvre la demande (`ouverture::BandeauDeLaPage`). Une clé que la forme ne connaît pas se
   garde, se réécrit, ne dit rien et ne demande rien (`socle::forme::ClesInconnues`) ; l'une et l'autre sont un
   `droit::fiche::NonLu`, et l'éditeur l'apprend, une fois par sorte de fiche et case, sans la valeur (`routes::non_lus`). Les données livrées et
   les charges ne passent jamais par là : elles restent strictes. Une structure d'ensemble fausse (pas du JSON, une case
