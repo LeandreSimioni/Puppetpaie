@@ -155,6 +155,20 @@ pub fn dsn_qui_porte(ctx: &Contexte, mois: Mois) -> R<Mois> {
     Ok(porteur)
 }
 
+/// LES MOIS SAISIS QUI SE CORRIGENT AILLEURS QUE DANS LEUR DSN
+/// (`declarations::produire_regularisations::se_corrige_ailleurs`), chacun avec la DSN qui porte ses corrections
+/// (`dsn_qui_porte`) : ce que lisent les etats d'un mois (`engagement::etats::verses_du_mois`). `departs` : ce qui est
+/// parti, lu une fois par le geste.
+pub fn porteurs_des_corrections(ctx: &Contexte, departs: &engagement::departs::Departs) -> R<engagement::etats::PorteursDesCorrections> {
+    let mut porteurs = std::collections::BTreeMap::new();
+    for mois in engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.mois_saisis(Mois::du_jour(&ctx.aujourdhui))? {
+        if declarations::produire_regularisations::se_corrige_ailleurs(ctx, departs, mois)? {
+            porteurs.insert(mois, dsn_qui_porte(ctx, mois)?);
+        }
+    }
+    Ok(engagement::etats::PorteursDesCorrections::de(porteurs))
+}
+
 /// LE PREMIER MOIS DONT LA COMPAGNIE DOIT UNE DSN, quand on le sait. Une compagnie neuve n'est en retard de rien : le
 /// premier mois du est celui de sa premiere embauche (`premiere_embauche` de la fiche Employeur) ; sans cette date, une
 /// compagnie qui n'a ni paie saisie ni DSN au journal n'a encore rien a declarer avant le mois courant (des fiches ne

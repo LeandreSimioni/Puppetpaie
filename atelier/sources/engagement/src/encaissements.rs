@@ -69,12 +69,14 @@ pub struct LigneEncaissee<'a> {
 impl PaieDuMois {
     /// CE QUE CHAQUE ORGANISME ENCAISSE DE CHACUNE DE SES LIGNES DE COTISATION, puis de celles de ses rappels de salaire.
     /// La pile d'une paie validee est celle de son calcul (`calcul::pile_de_la_paie`) ; celle d'une paie importee, celle
-    /// qui a range ses bases (`PaieImportee::pile`).
+    /// qui a range ses bases (`PaieImportee::pile`) ; celle d'un ecart, celle de la paie que sa DSN declare : ses lignes
+    /// sont du mois d'origine.
     pub fn encaissements(&self, ctx: &Contexte, orgs: &Organismes) -> R<Vec<LigneEncaissee<'_>>> {
         let e = self.engagement();
         let pile = match self {
             PaieDuMois::Validee(v) => Some(crate::calcul::pile_de_la_paie(ctx, v)?),
             PaieDuMois::Importee(i) => i.pile.clone(),
+            PaieDuMois::Ecart(x) => Some(crate::calcul::pile_de_la_paie(ctx, &x.apres)?),
         };
         let lecture = Lecture {
             ctx,
