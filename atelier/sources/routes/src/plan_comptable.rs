@@ -146,7 +146,7 @@ fn en_tableau() -> ListeEnTableau {
 /// le titre de sa section, ses parties les comptes qu'elle porte ; le geste qui remet les comptes livres quand l'un
 /// d'eux en differe ; et celui qui enregistre.
 fn dire(ctx: &Contexte, fait: Option<&str>) -> R<PlanDit> {
-    let lignes = lignes_du_plan(ctx)?;
+    let (lignes, a_faire) = lignes_du_plan(ctx)?;
     let changes = comptes_changes(ctx)?;
     let mut cases = Vec::new();
     for l in lignes {
@@ -169,6 +169,10 @@ fn dire(ctx: &Contexte, fait: Option<&str>) -> R<PlanDit> {
     // Ce que le plan de la compagnie ecrivait sous l'ancienne forme (un compte de tiers par ligne) et qui ne se reprend
     // pas en un compte par organisme : a ressaisir, organisme par organisme.
     for dit in ancien_plan_non_repris(ctx)? {
+        encarts.push(crate::Encart::de(socle::ecran::EtatDEcran::AFaire, "", dit));
+    }
+    // Chaque organisme des adhesions de la compagnie qui n'a pas de compte de tiers (`lignes_du_plan`).
+    for dit in a_faire {
         encarts.push(crate::Encart::de(socle::ecran::EtatDEcran::AFaire, "", dit));
     }
     let phrase = match fait {

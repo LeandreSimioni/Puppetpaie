@@ -16,6 +16,7 @@ use std::collections::BTreeSet;
 
 use droit::contexte::Contexte;
 use engagement::calcul::BaseDeCotisation;
+use engagement::encaissements::Encaisseur;
 use engagement::etats::CotisationDuMois;
 use droit::organismes::QualifiantDAssiette;
 use socle::echec::Classe;
@@ -101,8 +102,16 @@ pub fn cotisations_par_organisme(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     let mut avert: Vec<String> = Vec::new();
     // L'organisme de chaque montant est celui que la DSN lui donne (`engagement::encaissements`), le meme que le journal
     // comptable credite ; son nom est celui de la DSN (`Organismes::nom`).
-    let orgs = mur::organismes(ctx).map_err(|e| e.reclasser(Classe::Refuse))?;
-    let enc = engagement::encaissements::Encaisseurs::de(&orgs);
+    // Des organismes qui ne se lisent pas ne ferment pas l'etat : il le dit, et ne ventile rien.
+    let orgs = match mur::organismes(ctx) {
+        Ok(o) => Some(o),
+        Err(e) if e.vient_du_disque() => return Err(e),
+        Err(e) => {
+            avert.push(format!("Les organismes de la compagnie ne se lisent pas (Configuration › Organismes et contrats) : {} Aucune cotisation n'est ventilée.", e.phrase));
+            None
+        }
+    };
+    let mut a_repartir: BTreeSet<String> = BTreeSet::new();
     let mut lecture = Lecture::nouvelle(ctx, &d.departs);
     let mut cumul: Vec<Cumul> = Vec::new();
     let mut partagees: BTreeSet<String> = BTreeSet::new();
@@ -143,10 +152,12 @@ pub fn cotisations_par_organisme(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         Ok(())
     };
     // CE QUE LES PIECES IMPORTEES NE VENTILENT PAS : une paie reprise de la seule DSN (ses lignes de cotisation sont sur
-    // un bulletin qu'on n'a pas), et une paie dont une ligne ne dit pas son organisme (`PaieSansOrganismes`, la meme
-    // phrase que le journal comptable). Son organisme ne se devine pas (regle 1) ; l'etat dit ce qui n'y est pas.
+    // un bulletin qu'on n'a pas) ; une ligne dont rien ne dit l'organisme va sous « À répartir », dite par la meme phrase
+    // que le journal comptable. Son organisme ne se devine pas (regle 1). Une paie dont la ventilation se refuse se dit,
+    // et l'etat rend les autres.
     let mut sans_bulletin: BTreeSet<Mois> = BTreeSet::new();
     for m in p.mois.clone() {
+        let Some(orgs) = &orgs else { break };
         for paie in lecture.paies(m)?.iter() {
             if paie.importee().is_some() && paie.cotisations().is_empty() {
                 sans_bulletin.insert(m);
@@ -154,17 +165,22 @@ pub fn cotisations_par_organisme(ctx: &Contexte, d: &Demande) -> R<Tableau> {
             }
             // Chaque ligne va a l'organisme qui l'encaisse, chacune de ses parts au sien ; les lignes de ses rappels de
             // salaire suivent celles de la paie.
-            let lignes = match paie.encaissements(ctx, &enc).map_err(|e| e.reclasser(Classe::Refuse))? {
+            let lignes = match paie.encaissements(ctx, orgs) {
                 Ok(l) => l,
-                Err(sans) => {
-                    avert.push(sans.phrase());
+                Err(e) if e.vient_du_disque() => return Err(e),
+                Err(e) => {
+                    avert.push(format!("{}, {} : {}", libelle_mois(m), qui(paie.salarie())?, e.phrase));
                     continue;
                 }
             };
             let rg_de_la_paie = paie.validee().and_then(|v| v.reduction_generale.as_ref());
             for enc_ligne in &lignes {
                 let (c, parts) = (&enc_ligne.ligne, &enc_ligne.parts);
-                let id = enc_ligne.cle.as_str();
+                // Une ligne d'un bulletin importe que l'import n'a pas qualifiee n'a pas de code.
+                let id = match &enc_ligne.cle {
+                    Some(k) => k.as_str(),
+                    None => "",
+                };
                 // La reduction generale d'une paie validee se ventile en ses parts, telles que la paie les a calculees :
                 // leur somme est la ligne du bulletin.
                 if let (CotisationDuMois::Calculee(l), Some(_)) = (c, rg_de_la_paie) {
@@ -183,10 +199,35 @@ pub fn cotisations_par_organisme(ctx: &Contexte, d: &Demande) -> R<Tableau> {
                     }
                 }
                 for e in parts {
-                    let nom = orgs.nom(&e.organisme);
+                    let nom = match &e.organisme {
+                        Encaisseur::Organisme(o) => orgs.nom(o),
+                        Encaisseur::ARepartir(phrase) => {
+                            a_repartir.insert(phrase.clone());
+                            "À répartir".to_string()
+                        }
+                    };
                     match &e.part {
-                        // Ce que la ligne garde : ses taux et sa base sont les siens.
-                        None => ajouter(m, &nom, id, c.libelle(), c.base().map(BaseDeCotisation::au_centime), c.taux_salarie(), e.salarie, c.taux_employeur(), e.employeur)?,
+                        // La ligne entiere : ses taux et sa base sont les siens. La part de ses composants qu'un
+                        // organisme encaisse : son taux et sa base (base × taux tombe sur ce qu'il encaisse), et le
+                        // taux salarial de la ligne pour celui qui en porte la part salariale.
+                        None => {
+                            if parts.len() > 1 && e.taux.is_some() {
+                                partagees.insert(c.libelle().to_string());
+                            }
+                            let base = match e.base {
+                                Some(b) => Some(BaseDeCotisation::Montant(b)),
+                                None => c.base().map(BaseDeCotisation::au_centime),
+                            };
+                            let taux_pat = match e.taux {
+                                Some(t) => Some(t),
+                                None => c.taux_employeur(),
+                            };
+                            let taux_sal = match e.taux {
+                                None => c.taux_salarie(),
+                                Some(_) => e.salarie.and(c.taux_salarie()),
+                            };
+                            ajouter(m, &nom, id, c.libelle(), base, taux_sal, e.salarie, taux_pat, e.employeur)?
+                        }
                         Some(quoi) => {
                             // Une part d'une ligne (pas celle de la reduction generale, qui a sa propre phrase).
                             if e.taux.is_some() {
@@ -204,6 +245,7 @@ pub fn cotisations_par_organisme(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         avert.push(format!("Paies reprises de la seule DSN, sans leur bulletin, hors de l'état : {}.", mois_dits(&sans_bulletin)));
     }
     avert.extend(lecture.avertissements());
+    avert.extend(a_repartir);
     let mut lignes = Vec::new();
     for c in cumul {
         let mut l = Ligne::nouvelle();

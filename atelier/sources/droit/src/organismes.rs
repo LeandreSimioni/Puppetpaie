@@ -54,37 +54,67 @@ forme_notee! {
     }
 }
 
-/// UN ORGANISME QUI ENCAISSE UNE PART D'UNE LIGNE DU BULLETIN SANS QUE LA DSN LE PAIE (la contribution conventionnelle
-/// des intermittents, que l'Afdas collecte) : sa cle (`CleDOrganisme`), son nom, ce qu'il encaisse, la ligne dont il
-/// prend une part, son taux sur la base de cette ligne, la population qu'elle vise et le premier jour ou elle vaut, et le
-/// texte qui le dit. Le reste de la ligne va a l'organisme de la ligne (`engagement::encaissements`).
+/// UN ORGANISME QU'AUCUNE DSN NE PAIE et qui encaisse pourtant une part d'une ligne du bulletin (l'Afdas, qui collecte la
+/// contribution conventionnelle des intermittents) : sa cle, son nom, et le texte qui dit qu'il l'encaisse. Ce qu'il
+/// encaisse, et a quel taux, est un composant de la ligne du bareme (`forme_bareme::ComposantEncaisse`).
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct OrganismeHorsDsn {
-    pub cle: CleDOrganisme,
+    pub cle: CleHorsDsn,
     pub nom: String,
-    pub objet: String,
-    pub part_de_la_ligne: crate::forme_bareme::IdDeCotisation,
-    #[serde(deserialize_with = "socle::grandeurs::lu::court::deserialize")]
-    pub taux: socle::grandeurs::Taux,
-    pub population: crate::natures::Paie,
-    pub depuis: Jour,
     pub source: Fondement,
     pub note: Option<String>,
 }
 
 crate::cle_opaque! {
-    /// L'ORGANISME QUI ENCAISSE UN MONTANT D'UNE PAIE, tel que la DSN le nomme : l'identifiant d'un organisme qu'elle
-    /// paie (S21.G00.20.001 d'un versement, `Versement::siret` ; le delegataire d'une adhesion, S21.G00.15.002), ou,
-    /// pour un organisme qu'aucune DSN ne paie, sa cle dans `organismes-base.json` (`OrganismeHorsDsn::cle`). Le plan
-    /// comptable lui donne son compte de tiers ; le journal comptable et l'etat des cotisations par organisme le
-    /// creditent (`engagement::encaissements`).
-    pub struct CleDOrganisme, "organisme";
+    /// LA CLE D'UN ORGANISME QU'AUCUNE DSN NE PAIE, dans `organismes-base.json` (`OrganismeHorsDsn::cle` : `afdas`).
+    pub struct CleHorsDsn, "organisme hors DSN";
 }
 
-impl From<&IdentifiantDOrganisme> for CleDOrganisme {
-    fn from(id: &IdentifiantDOrganisme) -> CleDOrganisme {
-        CleDOrganisme(std::borrow::Cow::Owned(id.as_str().to_string()))
+/// L'ORGANISME QUI ENCAISSE UN MONTANT D'UNE PAIE : un organisme que la DSN paie, sous l'identifiant qu'elle lui donne
+/// (S21.G00.20.001 d'un versement, `Versement::siret` ; le delegataire d'une adhesion, S21.G00.15.002), ou un organisme
+/// qu'aucune DSN ne paie, sous sa cle dans `organismes-base.json` (`OrganismeHorsDsn`). Il s'ecrit par l'un ou l'autre :
+/// une cle de `hors_dsn` est hors DSN, toute autre est l'identifiant de la DSN. Le plan comptable lui donne son compte de
+/// tiers ; le journal comptable et l'etat des cotisations par organisme le creditent (`engagement::encaissements`).
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum CleDOrganisme {
+    Dsn(IdentifiantDOrganisme),
+    HorsDsn(CleHorsDsn),
+}
+
+impl CleDOrganisme {
+    /// L'organisme ecrit `texte` : la cle d'un organisme hors DSN de la table livree, sinon l'identifiant de la DSN.
+    pub fn lire(texte: &str) -> R<CleDOrganisme> {
+        if let Some(h) = base()?.hors_dsn.iter().find(|h| h.cle.as_str() == texte) {
+            return Ok(CleDOrganisme::HorsDsn(h.cle.clone()));
+        }
+        IdentifiantDOrganisme::lire(texte).map(CleDOrganisme::Dsn)
+    }
+
+    pub fn as_str(&self) -> &str {
+        match self {
+            CleDOrganisme::Dsn(i) => i.as_str(),
+            CleDOrganisme::HorsDsn(h) => h.as_str(),
+        }
+    }
+}
+
+impl std::fmt::Display for CleDOrganisme {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl Serialize for CleDOrganisme {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        s.serialize_str(self.as_str())
+    }
+}
+
+impl<'de> Deserialize<'de> for CleDOrganisme {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let texte = String::deserialize(d)?;
+        CleDOrganisme::lire(&texte).map_err(|e| serde::de::Error::custom(e.phrase))
     }
 }
 
@@ -118,9 +148,13 @@ forme_notee! {
 }
 
 forme_notee! {
-    /// La table des CTP du bordereau Urssaf (bloc S21.G00.23).
+    /// La table des CTP du bordereau Urssaf (bloc S21.G00.23), et les lignes du bulletin que ce bordereau recouvre
+    /// entieres : aucune cotisation de la DSN ne les nomme, et l'Urssaf les encaisse par ses CTP
+    /// (`engagement::encaissements`). Une ligne du bareme que rien ne nomme ici ni dans une cotisation n'a pas
+    /// d'organisme : un test de structure le refuse.
     pub struct TableCtp {
         pub lignes: Vec<Ctp>,
+        pub lignes_du_bulletin: Vec<crate::forme_bareme::IdDeCotisation>,
     }
 }
 
@@ -524,10 +558,44 @@ pub struct Niveau {
     pub famille: String,
 }
 
+impl Base {
+    /// LE NOM DE L'ORGANISME `cle` : celui de son versement (`Versement::nom`), celui de l'organisme hors DSN, ou, pour
+    /// le delegataire d'une adhesion que la table des versements n'a pas, son identifiant.
+    pub fn nom(&self, cle: &CleDOrganisme) -> String {
+        match cle {
+            CleDOrganisme::Dsn(id) => match self.versements.iter().find(|v| v.siret == *id) {
+                Some(v) => v.nom.clone(),
+                None => format!("Organisme {}", id),
+            },
+            CleDOrganisme::HorsDsn(h) => match self.hors_dsn.iter().find(|x| x.cle == *h) {
+                Some(x) => x.nom.clone(),
+                None => format!("Organisme {}", h),
+            },
+        }
+    }
+}
+
 /// LA LECTURE DE `donnees/organismes-base.json`, rangé dans le programme, la seule, une fois par processus.
 pub fn base() -> R<Arc<Base>> {
     static CACHE: OnceLock<Arc<Base>> = OnceLock::new();
-    socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/organismes-base.json"), "La table livrée des organismes ne se lit pas : le signaler au développeur.", Ok)
+    socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/organismes-base.json"), "La table livrée des organismes ne se lit pas : le signaler au développeur.", une_cle_un_versement)
+}
+
+/// UNE CLE DE TOTALISATION VA A UN SEUL VERSEMENT : la DSN fait le montant d'un versement des totaux dont la cle y va, et
+/// le journal comptable credite cet organisme (`Organismes::versement_de_la_cle`, le premier qui la recoit) ; une cle que
+/// deux versements recevraient retirerait au second ce qui lui est du. La table livree qui en porte une se refuse.
+fn une_cle_un_versement(b: Base) -> R<Base> {
+    for (i, v) in b.versements.iter().enumerate() {
+        for w in &b.versements[i + 1..] {
+            if let Some(k) = v.codes81.iter().find(|k| w.codes81.contains(k)) {
+                return Err(socle::echec::erreur(
+                    socle::echec::Classe::DefautDuLogiciel,
+                    format!("La table livrée des organismes donne la clé de totalisation {} à deux versements ({} et {}) : le signaler au développeur.", k, v.siret, w.siret),
+                ));
+            }
+        }
+    }
+    Ok(b)
 }
 
 impl Base {
@@ -1036,21 +1104,14 @@ impl Organismes {
         self.adhesions_prevoyance.iter().find(|a| a.libelle.as_str().trim() == contrat.as_str())
     }
 
-    /// Les organismes qui encaissent une part d'une ligne du bulletin sans que la DSN les paie (`OrganismeHorsDsn`).
-    pub fn hors_dsn(&self) -> &[OrganismeHorsDsn] {
-        &self.base.hors_dsn
+    /// Le nom de l'organisme `cle` (`Base::nom`).
+    pub fn nom(&self, cle: &CleDOrganisme) -> String {
+        self.base.nom(cle)
     }
 
-    /// LE NOM DE L'ORGANISME `cle` : celui de son versement (`Versement::nom`), de l'organisme hors DSN qu'elle nomme,
-    /// ou, pour le delegataire d'une adhesion que la table des versements n'a pas, son identifiant.
-    pub fn nom(&self, cle: &CleDOrganisme) -> String {
-        if let Some(v) = self.base.versements.iter().find(|v| v.siret.as_str() == cle.as_str()) {
-            return v.nom.clone();
-        }
-        if let Some(h) = self.base.hors_dsn.iter().find(|h| h.cle == *cle) {
-            return h.nom.clone();
-        }
-        format!("Organisme {}", cle)
+    /// Les lignes du bulletin que le bordereau de l'Urssaf recouvre entieres (`TableCtp::lignes_du_bulletin`).
+    pub fn lignes_au_bordereau_urssaf(&self) -> &[crate::forme_bareme::IdDeCotisation] {
+        &self.base.ctp_urssaf.lignes_du_bulletin
     }
 
     /// La table des CTP du bordereau.

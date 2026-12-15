@@ -1151,14 +1151,18 @@ pub fn trop_longs(ctx: &Contexte, format: FormatDExport, departs: &engagement::d
         return Ok(Vec::new());
     }
     let (plan, _) = crate::plan_comptable::plan(ctx)?;
-    // Mois par mois : un mois dont les ecritures se refusent (sa paie incomplete) ne s'exporte pas, et son refus est
-    // celui de son export : il se dit ici aussi.
+    // Mois par mois : un mois dont les ecritures se refusent (sa paie incomplete) ne s'exporte pas et n'a pas de libelle
+    // ici ; son refus est celui de son export, et ne ferme pas la page.
     let mut ecr = Vec::new();
     let periode = Periode::nouvelle(ctx, None, None, true, false)?.mois;
     // Les libelles des seules ecritures fabriquees : une paie reprise qu'elles ne portent pas n'a pas de libelle ici.
     let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.lu);
     for &m in &periode {
-        ecr.extend(ecritures_du_mois(ctx, compagnie, m, &plan, departs)?.0);
+        match ecritures_du_mois(ctx, compagnie, m, &plan, departs) {
+            Ok((e, _)) => ecr.extend(e),
+            Err(e) if e.classe == Some(Classe::Refuse) => {}
+            Err(e) => return Err(e),
+        }
     }
     let env = envoi(ctx, &plan, &periode, None, format)?;
     fabriquer(&ec, &ecr, &env)?;

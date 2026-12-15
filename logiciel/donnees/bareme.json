@@ -2676,38 +2676,50 @@
       "famille": "AUTRES CONTRIBUTIONS DUES PAR L'EMPLOYEUR",
       "libelle": "Autres contributions dues par l'employeur",
       "base": "brut",
-      "taux_pat": 2.416,
       "taux_sal": null,
-      "source": {
-        "sources": [
-          {
+      "composants_encaisses": [
+        {
+          "taux": 0.3,
+          "organisme": "78861779300013",
+          "source": {
             "fichier": "atelier/reference/boss-table-parametres-2026.csv",
             "emetteur": "boss",
             "article": "COT_SA_SS_METROP (CSA)",
             "citation": ";0,3;01/05/2025;31/12/2025;OK"
-          },
-          {
+          }
+        },
+        {
+          "taux": 0.016,
+          "organisme": "78861779300013",
+          "source": {
             "fichier": "atelier/reference/sources/urssaf-taux-reduits-artistes/urssaf-taux-reduits-cas-particuliers-20260715.txt",
             "emetteur": "urssaf",
             "article": "taux réduits artistes",
             "citation": "Contribution au dialogue social                                         0,016 %"
-          },
-          {
+          }
+        },
+        {
+          "taux": 2,
+          "organisme": "78861779300013",
+          "source": {
             "fichier": "atelier/reference/sources/majoration-caisses-conges/urssaf-guide-contributions-formation-apprentissage-20260312.txt",
             "emetteur": "urssaf",
             "article": "participation unique",
             "citation": "est de 2 % des rémunérations entendues au sens de l'article L. 242-1 du code"
-          },
-          {
+          }
+        },
+        {
+          "taux": 0.1,
+          "organisme": "afdas",
+          "source": {
             "fichier": "atelier/reference/sources/afdas-contributions-2026/afdas-contributions-2026-audiovisuel-20261104.txt",
             "emetteur": "afdas",
             "article": "plaquette Afdas 2026, masse salariale 2025, contributions conventionnelles intermittents",
             "citation": "INTERMITTENTS DU SPECTACLE 0.10% + forfait"
           }
-        ],
-        "raisonnement": "CSA 0,30 % (BOSS 2025) ; dialogue social 0,016 % (Urssaf) ; formation des intermittents 2 % (Urssaf, guide) et contribution conventionnelle 0,10 % (Afdas, masse salariale 2025) ; la Thalie santé n'est pas sur le bulletin 2025. Somme : 0,30 + 0,016 + 2,00 + 0,10 = 2,416."
-      },
-      "note": "0,42 point de moins qu'en 2026 : la Thalie Sante des intermittents n'existe qu'a partir du 01/01/2026 (fiche de parametrage Audiens version 139 du 13/12/2025 (atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml), periode de validite 01/01/2025-31/12/2025 : le groupe << ENSEMBLE PERS. INTERMITTENT THALIE SANTE >> n'a de parametres qu'a partir du 01012026), et le versement Audiens des DSN 2025 est exactement la somme des 059 de prevoyance (juin 2025 : 26,04). 2,416 = CSA 0,30 + dialogue social 0,016 + formation des intermittents 2,00 + contribution conventionnelle Afdas 0,10."
+        }
+      ],
+      "note": "Le taux patronal est la somme des composants (`bareme::taux_des_composants`) : CSA 0,30 + dialogue social 0,016 + formation des intermittents 2,00 + contribution conventionnelle Afdas 0,10 = 2,416. La contribution Afdas des intermittents est la meme quelle que soit la branche (page Afdas « Taux de contribution formation continue », tableau « intermittents du spectacle », taux fixe quel que soit l'effectif). 0,42 point de moins qu'en 2026 : la Thalie Sante des intermittents n'existe qu'a partir du 01/01/2026 (fiche de parametrage Audiens version 139 du 13/12/2025 (atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml), periode de validite 01/01/2025-31/12/2025 : le groupe << ENSEMBLE PERS. INTERMITTENT THALIE SANTE >> n'a de parametres qu'a partir du 01012026), et le versement Audiens des DSN 2025 est exactement la somme des 059 de prevoyance (juin 2025 : 26,04)."
     },
     {
       "id": "autres_2",
@@ -3149,49 +3161,75 @@
       "famille": "AUTRES CONTRIBUTIONS DUES PAR L'EMPLOYEUR",
       "libelle": "Autres contributions dues par l'employeur",
       "base": "brut",
-      "taux_pat": 2.836,
       "taux_sal": null,
-      "source": {
-        "sources": [
-          {
+      "composants_encaisses": [
+        {
+          "taux": 0.3,
+          "organisme": "78861779300013",
+          "source": {
             "fichier": "atelier/reference/boss-table-parametres-2026.csv",
             "emetteur": "boss",
             "article": "COT_SA_SS_METROP (CSA)",
             "citation": ";0,3;01/01/2026;//;OK"
-          },
-          {
+          }
+        },
+        {
+          "taux": 0.016,
+          "organisme": "78861779300013",
+          "source": {
             "fichier": "atelier/reference/sources/urssaf-taux-reduits-artistes/urssaf-taux-reduits-cas-particuliers-20260715.txt",
             "emetteur": "urssaf",
             "article": "taux réduits artistes",
             "citation": "Contribution au dialogue social                                         0,016 %"
-          },
-          {
-            "fichier": "atelier/reference/sources/majoration-caisses-conges/urssaf-guide-contributions-formation-apprentissage-20260312.txt",
-            "emetteur": "urssaf",
-            "article": "participation unique des intermittents",
-            "citation": "est de 2 % des rémunérations entendues au sens de l'article L. 242-1 du code"
-          },
-          {
-            "fichier": "atelier/reference/sources/code-du-travail/articles-20261010.md",
-            "emetteur": "loi",
-            "article": "L. 6331-55",
-            "citation": "une convention ou un accord professionnel national étendu peut prévoir pour ce ou ces salariés intermittents une participation unique au développement de la formation professionnelle"
-          },
-          {
-            "fichier": "atelier/reference/sources/afdas-1790-plaquette-loisirs-2026-20260929.md",
-            "emetteur": "afdas",
-            "article": "plaquette 2026, schéma",
-            "citation": "CONTRIBUTIONS CONVENTIONNELLES INTERMITTENTS DU SPECTACLE 0.10% + forfait"
-          },
-          {
-            "fichier": "atelier/reference/fiches-parametrage/Audiens-Webconf-Nouveautes-2026.txt",
-            "emetteur": "audiens",
-            "article": "web-conférence 2026 p. 14, Thalie santé",
-            "citation": "→ TVA ajoutée au taux : 0,42% TTC"
           }
-        ],
-        "raisonnement": "CSA 0,30 (BOSS), dialogue social 0,016 (Urssaf), formation des intermittents 2 % (L. 6331-55 ; Urssaf), contribution conventionnelle Afdas 0,10 % (Afdas), Thalie santé 0,35 % HT soit 0,42 % TTC (Audiens, salaires 2026) : 0,30 + 0,016 + 2,00 + 0,10 + 0,42 = 2,836. Aucun abattement de 30 % : ces contributions n'y sont pas visées."
-      }
+        },
+        {
+          "taux": 2,
+          "organisme": "78861779300013",
+          "source": {
+            "sources": [
+              {
+                "fichier": "atelier/reference/sources/majoration-caisses-conges/urssaf-guide-contributions-formation-apprentissage-20260312.txt",
+                "emetteur": "urssaf",
+                "article": "participation unique des intermittents",
+                "citation": "est de 2 % des rémunérations entendues au sens de l'article L. 242-1 du code"
+              },
+              {
+                "fichier": "atelier/reference/sources/code-du-travail/articles-20261010.md",
+                "emetteur": "loi",
+                "article": "L. 6331-55",
+                "citation": "une convention ou un accord professionnel national étendu peut prévoir pour ce ou ces salariés intermittents une participation unique au développement de la formation professionnelle"
+              }
+            ],
+            "raisonnement": "La participation unique des intermittents (L. 6331-55) est de 2 % (Urssaf, guide des contributions formation)."
+          }
+        },
+        {
+          "taux": 0.1,
+          "organisme": "afdas",
+          "source": {
+            "sources": [
+              {
+                "fichier": "atelier/reference/sources/afdas-contributions-2026/afdas-taux-contribution-formation-continue-20261104.txt",
+                "emetteur": "afdas",
+                "article": "Taux de contribution formation continue, intermittents du spectacle",
+                "citation": "Taux de contribution pour les intermittents du spectacle […] 2% 0,10% 2,10%"
+              },
+              {
+                "fichier": "atelier/reference/sources/afdas-1790-plaquette-loisirs-2026-20260929.md",
+                "emetteur": "afdas",
+                "article": "plaquette 2026, schéma",
+                "citation": "CONTRIBUTIONS CONVENTIONNELLES INTERMITTENTS DU SPECTACLE 0.10% + forfait"
+              }
+            ],
+            "raisonnement": "La contribution conventionnelle des intermittents est de 0,10 %, en un seul tableau pour toutes les branches que l'Afdas collecte, quel que soit l'effectif."
+          }
+        },
+        {
+          "cotisation": "059:202"
+        }
+      ],
+      "note": "Le taux patronal est la somme des composants (`bareme::taux_des_composants`) : CSA 0,30 + dialogue social 0,016 + formation des intermittents 2,00 + contribution conventionnelle Afdas 0,10 + Thalie santé 0,42 (la cotisation 059 de l'adhesion TSINTERMITTENTS, a son taux) = 2,836. Aucun abattement de 30 % : ces contributions n'y sont pas visées."
     },
     {
       "id": "autres_2",
@@ -4088,7 +4126,7 @@
       "taux": 0.42,
       "base78": "zero",
       "affectation": "202",
-      "adhesion": "TSINTERMITTENTS", "part_de_la_ligne": "autres_1",
+      "adhesion": "TSINTERMITTENTS",
       "source": {
         "sources": [
           {
@@ -4610,62 +4648,72 @@
           "famille": "AUTRES CONTRIBUTIONS DUES PAR L'EMPLOYEUR",
           "libelle": "Autres contributions dues par l'employeur",
           "base": "brut",
-          "taux_pat": 2.416,
           "taux_sal": null,
-          "source": {
-            "sources": [
-              {
+          "composants_encaisses": [
+            {
+              "taux": 0.3,
+              "organisme": "78861779300013",
+              "source": {
                 "fichier": "atelier/reference/boss-table-parametres-2026.csv",
                 "emetteur": "boss",
                 "article": "COT_SA_SS_METROP (CSA)",
                 "citation": ";0,3;01/05/2025;31/12/2025;OK"
-              },
-              {
-                "fichier": "atelier/reference/sources/urssaf-taux-reduits-artistes/urssaf-taux-reduits-cas-particuliers-20260715.txt",
-                "emetteur": "urssaf",
-                "article": "taux réduits artistes",
-                "citation": "Contribution au dialogue social                                         0,016 %"
-              },
-              {
-                "fichier": "atelier/reference/sources/loi-de-finances-2026/articles-20261010.md",
-                "emetteur": "loi",
-                "article": "LFSS/LF 2026",
-                "citation": "Contribution patronale au dialogue social (0,016 %)"
-              },
-              {
-                "fichier": "atelier/reference/sources/majoration-caisses-conges/urssaf-guide-contributions-formation-apprentissage-20260312.txt",
-                "emetteur": "urssaf",
-                "article": "participation unique",
-                "citation": "est de 2 % des rémunérations entendues au sens de l'article L. 242-1 du code"
-              },
-              {
-                "fichier": "atelier/reference/fiches-parametrage/Audiens-Webconf-Nouveautes-2026.txt",
-                "emetteur": "audiens",
-                "article": "web-conférence 2026 p. 14 (Thalie : salaires 2025 hors DSN)",
-                "citation": "Paiement de la cotisation"
-              },
-              {
-                "fichier": "atelier/reference/sources/afdas-contributions-2026/afdas-contributions-2026-audiovisuel-20261104.txt",
-                "emetteur": "afdas",
-                "article": "plaquette Afdas 2026, masse salariale 2025, contribution légale intermittents",
-                "citation": "CONTRIBUTION LÉGALE INTERMITTENTS DU [...] >> 2%"
-              },
-              {
+              }
+            },
+            {
+              "taux": 0.016,
+              "organisme": "78861779300013",
+              "source": {
+                "sources": [
+                  {
+                    "fichier": "atelier/reference/sources/urssaf-taux-reduits-artistes/urssaf-taux-reduits-cas-particuliers-20260715.txt",
+                    "emetteur": "urssaf",
+                    "article": "taux réduits artistes",
+                    "citation": "Contribution au dialogue social                                         0,016 %"
+                  },
+                  {
+                    "fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv",
+                    "emetteur": "urssaf",
+                    "article": "table des CTP, 027 (depuis le 01/01/2015)",
+                    "citation": "'027';CONTRIBUTION AU DIALOGUE SOCIAL;CONTR.DIALOGUE SOC;E;;0.016;;2015-01-01;;"
+                  }
+                ],
+                "raisonnement": "La contribution au dialogue social est de 0,016 % (Urssaf : taux des artistes, table des CTP)."
+              }
+            },
+            {
+              "taux": 2,
+              "organisme": "78861779300013",
+              "source": {
+                "sources": [
+                  {
+                    "fichier": "atelier/reference/sources/majoration-caisses-conges/urssaf-guide-contributions-formation-apprentissage-20260312.txt",
+                    "emetteur": "urssaf",
+                    "article": "participation unique",
+                    "citation": "est de 2 % des rémunérations entendues au sens de l'article L. 242-1 du code"
+                  },
+                  {
+                    "fichier": "atelier/reference/sources/afdas-contributions-2026/afdas-contributions-2026-audiovisuel-20261104.txt",
+                    "emetteur": "afdas",
+                    "article": "plaquette Afdas 2026, masse salariale 2025, contribution légale intermittents",
+                    "citation": "CONTRIBUTION LÉGALE INTERMITTENTS DU [...] >> 2%"
+                  }
+                ],
+                "raisonnement": "La participation unique des intermittents est de 2 % (Urssaf, guide ; Afdas, masse salariale 2025)."
+              }
+            },
+            {
+              "taux": 0.1,
+              "organisme": "afdas",
+              "source": {
                 "fichier": "atelier/reference/sources/afdas-contributions-2026/afdas-contributions-2026-audiovisuel-20261104.txt",
                 "emetteur": "afdas",
                 "article": "plaquette Afdas 2026, masse salariale 2025, contributions conventionnelles intermittents",
                 "citation": "INTERMITTENTS DU SPECTACLE 0.10% + forfait"
-              },
-              {
-                "fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv",
-                "emetteur": "urssaf",
-                "article": "table des CTP, 027 (depuis le 01/01/2015)",
-                "citation": "'027';CONTRIBUTION AU DIALOGUE SOCIAL;CONTR.DIALOGUE SOC;E;;0.016;;2015-01-01;;"
               }
-            ],
-            "raisonnement": "CSA 0,30 % (BOSS 2025) ; dialogue social 0,016 % (Urssaf ; loi de finances) ; formation des intermittents 2 % et contribution conventionnelle 0,10 % (Afdas, sur la masse salariale 2025 ; Urssaf, guide) ; la Thalie santé des intermittents n'est pas sur le bulletin 2025 (Audiens : salaires 2025 déclarés sur le SI AGEPRO). Somme : 2,416."
-          },
-          "note": "Agrégat des autres contributions patronales de l'intermittent en 2025 : CSA, dialogue social, formation des intermittents, contribution conventionnelle Afdas ; la Thalie santé des salaires 2025 se déclare hors DSN.\n0,42 point de moins qu'en 2026 : la Thalie Sante des intermittents n'existe qu'a partir du 01/01/2026 (fiche de parametrage Audiens version 139 du 13/12/2025 (atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml), periode de validite 01/01/2025-31/12/2025 : le groupe << ENSEMBLE PERS. INTERMITTENT THALIE SANTE >> n'a de parametres qu'a partir du 01012026), et le versement Audiens des DSN 2025 est exactement la somme des 059 de prevoyance (juin 2025 : 26,04). 2,416 = CSA 0,30 + dialogue social 0,016 + formation des intermittents 2,00 + contribution conventionnelle Afdas 0,10."
+            }
+          ],
+          "note": "Le taux patronal est la somme des composants (`bareme::taux_des_composants`) : CSA 0,30 + dialogue social 0,016 + formation des intermittents 2,00 + contribution conventionnelle Afdas 0,10 = 2,416. La Thalie santé des salaires 2025 se déclare hors DSN (Audiens, web-conférence 2026 p. 14 : salaires 2025 déclarés sur le SI AGEPRO) et n'est pas sur le bulletin 2025."
         },
         {
           "id": "autres_2",
@@ -5633,62 +5681,75 @@
           "famille": "AUTRES CONTRIBUTIONS DUES PAR L'EMPLOYEUR",
           "libelle": "Autres contributions dues par l'employeur",
           "base": "brut",
-          "taux_pat": 2.836,
           "taux_sal": null,
-          "source": {
-            "sources": [
-              {
+          "composants_encaisses": [
+            {
+              "taux": 0.3,
+              "organisme": "78861779300013",
+              "source": {
                 "fichier": "atelier/reference/boss-table-parametres-2026.csv",
                 "emetteur": "boss",
                 "article": "COT_SA_SS_METROP (CSA)",
                 "citation": ";0,3;01/01/2026;//;OK"
-              },
-              {
+              }
+            },
+            {
+              "taux": 0.016,
+              "organisme": "78861779300013",
+              "source": {
                 "fichier": "atelier/reference/sources/urssaf-taux-reduits-artistes/urssaf-taux-reduits-cas-particuliers-20260715.txt",
                 "emetteur": "urssaf",
                 "article": "taux réduits artistes",
                 "citation": "Contribution au dialogue social                                         0,016 %"
-              },
-              {
-                "fichier": "atelier/reference/sources/majoration-caisses-conges/urssaf-guide-contributions-formation-apprentissage-20260312.txt",
-                "emetteur": "urssaf",
-                "article": "participation unique des intermittents",
-                "citation": "est de 2 % des rémunérations entendues au sens de l'article L. 242-1 du code"
-              },
-              {
-                "fichier": "atelier/reference/sources/code-du-travail/articles-20261010.md",
-                "emetteur": "loi",
-                "article": "L. 6331-55",
-                "citation": "une convention ou un accord professionnel national étendu peut prévoir pour ce ou ces salariés intermittents une participation unique au développement de la formation professionnelle"
-              },
-              {
-                "fichier": "atelier/reference/sources/afdas-1790-plaquette-loisirs-2026-20260929.md",
-                "emetteur": "afdas",
-                "article": "plaquette 2026, schéma",
-                "citation": "CONTRIBUTIONS CONVENTIONNELLES INTERMITTENTS DU SPECTACLE 0.10% + forfait"
-              },
-              {
-                "fichier": "atelier/reference/fiches-parametrage/Audiens-Webconf-Nouveautes-2026.txt",
-                "emetteur": "audiens",
-                "article": "web-conférence 2026 p. 14, Thalie santé",
-                "citation": "→ TVA ajoutée au taux : 0,42% TTC"
-              },
-              {
-                "fichier": "atelier/reference/fiches-parametrage/Audiens-Webconf-Nouveautes-2026.txt",
-                "emetteur": "audiens",
-                "article": "web-conférence 2026 p. 14 (taux 2025)",
-                "citation": "(0,32% HT pour intermittents et pigistes)"
-              },
-              {
-                "fichier": "atelier/reference/sources/afdas-contributions-2026/afdas-taux-contribution-formation-continue-20261104.txt",
-                "emetteur": "afdas",
-                "article": "page Afdas, intermittents du spectacle",
-                "citation": "+ un forfait de 50€ HT soit 60€ TTC"
               }
-            ],
-            "raisonnement": "CSA 0,30 (BOSS), dialogue social 0,016 (Urssaf ; loi de finances 2026), formation des intermittents 2 % (L. 6331-55 ; Urssaf ; Afdas), contribution conventionnelle Afdas 0,10 % (Afdas), Thalie santé 0,35 % HT soit 0,42 % TTC (Audiens, salaires 2026, en DSN) : 2,836."
-          },
-          "note": "Agrégat des autres contributions patronales de l'intermittent : CSA, dialogue social, formation des intermittents, contribution conventionnelle Afdas, Thalie santé (assise comme la retraite complémentaire) ; aucun composant n'est propre à l'artiste."
+            },
+            {
+              "taux": 2,
+              "organisme": "78861779300013",
+              "source": {
+                "sources": [
+                  {
+                    "fichier": "atelier/reference/sources/majoration-caisses-conges/urssaf-guide-contributions-formation-apprentissage-20260312.txt",
+                    "emetteur": "urssaf",
+                    "article": "participation unique des intermittents",
+                    "citation": "est de 2 % des rémunérations entendues au sens de l'article L. 242-1 du code"
+                  },
+                  {
+                    "fichier": "atelier/reference/sources/code-du-travail/articles-20261010.md",
+                    "emetteur": "loi",
+                    "article": "L. 6331-55",
+                    "citation": "une convention ou un accord professionnel national étendu peut prévoir pour ce ou ces salariés intermittents une participation unique au développement de la formation professionnelle"
+                  }
+                ],
+                "raisonnement": "La participation unique des intermittents (L. 6331-55) est de 2 % (Urssaf, guide des contributions formation)."
+              }
+            },
+            {
+              "taux": 0.1,
+              "organisme": "afdas",
+              "source": {
+                "sources": [
+                  {
+                    "fichier": "atelier/reference/sources/afdas-contributions-2026/afdas-taux-contribution-formation-continue-20261104.txt",
+                    "emetteur": "afdas",
+                    "article": "Taux de contribution formation continue, intermittents du spectacle",
+                    "citation": "Taux de contribution pour les intermittents du spectacle […] 2% 0,10% 2,10%"
+                  },
+                  {
+                    "fichier": "atelier/reference/sources/afdas-1790-plaquette-loisirs-2026-20260929.md",
+                    "emetteur": "afdas",
+                    "article": "plaquette 2026, schéma",
+                    "citation": "CONTRIBUTIONS CONVENTIONNELLES INTERMITTENTS DU SPECTACLE 0.10% + forfait"
+                  }
+                ],
+                "raisonnement": "La contribution conventionnelle des intermittents est de 0,10 %, en un seul tableau pour toutes les branches que l'Afdas collecte, quel que soit l'effectif."
+              }
+            },
+            {
+              "cotisation": "059:202"
+            }
+          ],
+          "note": "Le taux patronal est la somme des composants (`bareme::taux_des_composants`) : CSA 0,30 + dialogue social 0,016 + formation des intermittents 2,00 + contribution conventionnelle Afdas 0,10 + Thalie santé 0,42 (la cotisation 059 de l'adhesion TSINTERMITTENTS du statut, a son taux) = 2,836 ; aucun composant n'est propre à l'artiste."
         },
         {
           "id": "autres_2",
@@ -6259,7 +6320,7 @@
           "taux": 0.42,
           "base78": "zero",
           "affectation": "202",
-          "adhesion": "TSINTERMITTENTS", "part_de_la_ligne": "autres_1",
+          "adhesion": "TSINTERMITTENTS",
           "source": {
             "sources": [
               {

@@ -967,7 +967,40 @@ forme! {
         pub apres: Option<IdDeCotisation>,
         /// Les niveaux de la complementaire sante d'un permanent de la 3090 (`bareme::bareme_sante`).
         pub releve_svp_sante: Option<ReleveSante>,
+        /// LES COMPOSANTS D'UNE PART PATRONALE QUE PLUSIEURS ORGANISMES ENCAISSENT (`autres_1` des intermittents :
+        /// l'Urssaf, l'Afdas, Audiens pour la Thalie) : chacun son taux et son organisme, ou la cotisation de la DSN qui
+        /// le declare. Le taux patronal en est la somme (`bareme::taux_des_composants`, a la lecture du socle : il ne
+        /// s'ecrit pas a cote), et le montant de la ligne se calcule sur ce taux, arrondi une fois (pas comme
+        /// `composants`). Le journal comptable et l'etat des cotisations par organisme y lisent ce que chacun encaisse
+        /// (`engagement::encaissements`) ; une couche qui pose un autre taux patronal les retire (`bareme::modifier`).
+        pub composants_encaisses: Option<Vec<ComposantEncaisse>>,
         pub a_confirmer: Option<String>,
+    }
+}
+
+/// UN COMPOSANT D'UNE PART PATRONALE QUE PLUSIEURS ORGANISMES ENCAISSENT (`Rubrique::composants_encaisses`) : un taux et
+/// l'organisme qui l'encaisse, ou la cotisation de la DSN qui le declare (son taux et son organisme sont les siens).
+#[derive(Debug, Clone, Deserialize)]
+#[serde(untagged)]
+pub enum ComposantEncaisse {
+    AUnOrganisme(ComposantAUnOrganisme),
+    DeclareEnDsn(ComposantDeclareEnDsn),
+}
+
+forme! {
+    /// Un composant que l'organisme `organisme` encaisse, a son taux.
+    pub struct ComposantAUnOrganisme {
+        #[serde(deserialize_with = "socle::grandeurs::lu::court::deserialize")]
+        pub taux: Taux,
+        pub organisme: crate::organismes::CleDOrganisme,
+    }
+}
+
+forme! {
+    /// Un composant que la cotisation `cotisation` de la DSN declare (`cotisations_dsn` de la meme section du bareme,
+    /// sinon du corps), a son taux, a son organisme.
+    pub struct ComposantDeclareEnDsn {
+        pub cotisation: crate::code_cotisation::CleDeCotisationDsn,
     }
 }
 
@@ -993,6 +1026,7 @@ impl Rubrique {
             taxe_apprentissage: None,
             apres: None,
             releve_svp_sante: None,
+            composants_encaisses: None,
             a_confirmer: None,
             source: None,
             note: None,
@@ -1103,10 +1137,6 @@ forme! {
         /// la cotisation declare a son taux (la prevoyance des intermittents). Le journal comptable et l'etat des
         /// cotisations par organisme y lisent a qui va la ligne (`engagement::encaissements`) ; la DSN ne la lit pas.
         pub paie_la_ligne: Option<IdDeCotisation>,
-        /// LA LIGNE DU BULLETIN DONT LA COTISATION EST UNE PART (la Thalie santé dans `autres_1`) : son organisme en
-        /// encaisse le montant que la DSN declare ; le reste de la ligne va a l'organisme de la ligne
-        /// (`engagement::encaissements`).
-        pub part_de_la_ligne: Option<IdDeCotisation>,
         /// Une cotisation ajoutee : celle apres laquelle elle se range.
         pub apres: Option<CodeCotisation81>,
     }
@@ -1115,7 +1145,8 @@ forme! {
 impl CotisationDsn {
     /// LE MONTANT D'UNE COTISATION QUI SE DECLARE A SON TAUX, sur la base `b` : la somme de ses composants, chacun au
     /// centime, sinon son taux, au centime ; `None` : elle n'a pas de taux. La DSN le declare (S21.G00.81.004), et le
-    /// journal comptable en credite son organisme quand elle est une part d'une ligne du bulletin (`part_de_la_ligne`).
+    /// journal comptable en credite son organisme quand elle est un composant d'une ligne du bulletin
+    /// (`Rubrique::composants_encaisses`).
     pub fn montant_au_taux(&self, b: Montant) -> Option<Montant> {
         let taux = self.taux?.0;
         Some(match self.composants.as_ref().filter(|c| !c.is_empty()) {
@@ -1143,7 +1174,6 @@ impl CotisationDsn {
             code_insee: None,
             lignes: None,
             paie_la_ligne: None,
-            part_de_la_ligne: None,
             apres: None,
             source: None,
             note: None,
@@ -2137,7 +2167,7 @@ fn decoder_le_socle(jour: &socle::date::Jour, organisation: Option<&Organisation
     LECTURE.with(|l| *l.borrow_mut() = Some(Lecture { jour: *jour, organisation: organisation.cloned(), vues: Vec::new(), sans_valeur: false, annonces: Vec::new() }));
     let lu = socle::forme::lire_texte::<Pile>(BAREME_LIVRE, SOCLE_ILLISIBLE);
     let lecture = LECTURE.with(|l| l.borrow_mut().take()).ok_or_else(|| socle::echec::refus("La lecture du barème a perdu ses dates : le signaler au développeur."))?;
-    let pile = match lu {
+    let mut pile = match lu {
         Ok(p) => p,
         Err(e) if lecture.sans_valeur => match e.a_part.as_ref().and_then(|a| a.lieu()).and_then(|l| l.cle.clone()) {
             Some(case) => return Ok(Err(crate::contexte::SansValeur { case: crate::contexte::CaseDuBareme(case), jour: *jour })),
@@ -2146,6 +2176,7 @@ fn decoder_le_socle(jour: &socle::date::Jour, organisation: Option<&Organisation
         Err(e) => return Err(e),
     };
     crate::bareme::modifications_qui_nomment(&pile)?;
+    crate::bareme::taux_des_composants(&mut pile)?;
     let mut vues = lecture.vues;
     vues.extend(pile.smic_horaire.iter().map(|d| d.depuis));
     vues.sort();

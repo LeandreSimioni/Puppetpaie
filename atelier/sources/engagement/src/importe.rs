@@ -1207,6 +1207,9 @@ pub struct PaieImportee {
     pub numero_bulletin: Option<String>,
     /// Le prelevement a la source que les pieces disent ; `None` : elles n'en disent pas.
     pub pas: Option<PasImporte>,
+    /// La pile du bareme de sa periode, celle qui a range ses bases (`pile_de_la_paie_importee`) : elle dit l'organisme
+    /// de chacune de ses lignes (`encaissements`). `None` : le logiciel ne livre pas le bareme de son annee.
+    pub pile: Option<std::sync::Arc<droit::forme_bareme::Pile>>,
 }
 
 /// Le prelevement a la source d'une paie importee : l'impot preleve, et le taux, son type et son identifiant que les
@@ -1426,6 +1429,7 @@ impl Importe {
                 identifiant: n.identifiant_pas.clone(),
                 prelevement,
             }),
+            pile: bar,
         })
     }
 }
