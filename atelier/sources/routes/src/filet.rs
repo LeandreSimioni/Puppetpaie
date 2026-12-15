@@ -194,11 +194,14 @@ charge! {
 
 charge! {
     /// La charge de `diagnostic-etat` : rien, la liste des incidents gardes ; une empreinte, cet incident ouvert, tel
-    /// qu'il part ; `autres`, les sortes d'incident plus anciennes que celles que la liste montre d'abord, seules.
+    /// qu'il part (avec `le`, l'instant d'un rejet, qui ne se regroupe pas) ; `autres`, les sortes d'incident plus
+    /// anciennes que celles que la liste montre d'abord, seules.
     #[derive(Debug, Serialize)]
     pub(crate) struct ChargeCeQuiPart {
         #[serde(skip_serializing_if = "Option::is_none")]
         empreinte: Option<incidents::CleDIncident> = dit("Incident", "l'empreinte d'un incident de la liste, que son rang donne : il s'ouvre, tel qu'il part").avancee(),
+        #[serde(skip_serializing_if = "Option::is_none")]
+        le: Option<Moment> = dit("Le", "l'instant d'un rejet de DPAE ou de DSN de la liste, que son rang donne avec son empreinte : ce rejet seul").avancee(),
         #[serde(skip_serializing_if = "Option::is_none")]
         autres: Option<bool> = dit("Les autres", "vrai : les incidents plus anciens que ceux que la liste montre d'abord, seuls").avancee(),
     }
@@ -439,7 +442,7 @@ fn route_de(boite: &problemes::BoiteDuPoste, compagnie: Option<&Path>, nom: Rout
         Route::DiagnosticEtat => {
             let c: ChargeCeQuiPart = charge.lire()?;
             en_json(match c.empreinte {
-                Some(e) => incident_ouvert(racine, &e)?,
+                Some(e) => incident_ouvert(racine, &(e, c.le))?,
                 None => ce_qui_part(racine, c.autres == Some(true))?,
             })
         }
@@ -513,12 +516,18 @@ struct SorteDIncident {
     parti_le: Option<Moment>,
 }
 
+/// LA SORTE D'UN INCIDENT : son empreinte ; un rejet de DPAE ou de DSN, qui ne se regroupe pas (`Nature::se_regroupe`),
+/// son empreinte et son instant.
+fn cle_de_sorte(l: &Ligne) -> (incidents::CleDIncident, Option<Moment>) {
+    (l.empreinte.clone(), (!l.quoi.se_regroupe()).then_some(l.quand))
+}
+
 /// LES SORTES D'INCIDENT GARDEES SUR CE POSTE (`lignes`, le journal des incidents), les plus recentes d'abord : un
 /// incident revu (`fois`) compte autant de fois qu'il a eu lieu.
 fn sortes_d_incident(lignes: &[Ligne]) -> Vec<SorteDIncident> {
     let mut sortes: Vec<SorteDIncident> = Vec::new();
     for l in lignes {
-        let cle = (l.empreinte.clone(), (!l.quoi.se_regroupe()).then_some(l.quand));
+        let cle = cle_de_sorte(l);
         let i = match sortes.iter().position(|s| s.cle == cle) {
             Some(i) => i,
             None => {
@@ -554,7 +563,7 @@ fn rang_d_une_sorte(s: SorteDIncident) -> crate::ecran::RangDeLEcran<ChargeDuCeQ
     };
     let titre = if s.resume.is_empty() { quoi_dit(s.quoi).to_string() } else { s.resume };
     let dit = vec![format!("{} · {}", quoi_dit(s.quoi), s.ou), format!("{} fois, le dernier le {}", s.combien, s.derniere.dit())];
-    let charge = ChargeDuCeQuiPart::Lire(ChargeCeQuiPart { empreinte: Some(s.cle.0), autres: None });
+    let charge = ChargeDuCeQuiPart::Lire(ChargeCeQuiPart { empreinte: Some(s.cle.0), le: s.cle.1, autres: None });
     crate::ecran::RangDeLEcran { pastille: Some(pastille), ..crate::ecran::RangDeLEcran::qui_deplie(titre, dit, Route::DiagnosticEtat, charge) }
 }
 
@@ -582,7 +591,7 @@ fn ce_qui_part(racine: &Path, autres: bool) -> R<CeQuiPart> {
     }
     let en_attente: u64 = sortes.iter().map(|s| s.en_attente).sum();
     let encarts = if lignes.is_empty() { vec![crate::Encart::de(socle::ecran::EtatDEcran::Fait, "Rien à signaler.", "Aucun incident n'est gardé sur ce poste.")] } else { Vec::new() };
-    let suite = (n > d_abord).then(|| crate::ecran::RangDeLEcran::les_autres(n - d_abord, Route::DiagnosticEtat, ChargeDuCeQuiPart::Lire(ChargeCeQuiPart { empreinte: None, autres: Some(true) })));
+    let suite = (n > d_abord).then(|| crate::ecran::RangDeLEcran::les_autres(n - d_abord, Route::DiagnosticEtat, ChargeDuCeQuiPart::Lire(ChargeCeQuiPart { empreinte: None, le: None, autres: Some(true) })));
     let mut rangs: Vec<_> = sortes.into_iter().take(d_abord).map(rang_d_une_sorte).collect();
     // LE NOMBRE DE PAIES DE CHAQUE ANNEE PARTIE, exactement tel qu'il a quitte le poste ; ce n'est pas un incident.
     for a in compagnie::nombre_de_paies::annees_parties(racine)? {
@@ -607,10 +616,11 @@ fn ce_qui_part(racine: &Path, autres: bool) -> R<CeQuiPart> {
     })
 }
 
-/// `diagnostic-etat`, UN INCIDENT OUVERT (`empreinte`) : chaque incident de cette empreinte, les plus recents en dernier,
-/// un rang chacun, avec EXACTEMENT ce qui part de lui (`incidents::pour_l_editeur`), mot pour mot.
-fn incident_ouvert(racine: &Path, empreinte: &incidents::CleDIncident) -> R<CeQuiPart> {
-    let siens: Vec<Ligne> = incidents::lire(racine)?.into_iter().filter(|l| l.empreinte == *empreinte).collect();
+/// `diagnostic-etat`, UNE SORTE OUVERTE (`empreinte`, et `le` pour un rejet : `cle_de_sorte`) : chaque incident de cette
+/// sorte, les plus recents en dernier, un rang chacun, avec EXACTEMENT ce qui part de lui (`incidents::pour_l_editeur`),
+/// mot pour mot.
+fn incident_ouvert(racine: &Path, sorte: &(incidents::CleDIncident, Option<Moment>)) -> R<CeQuiPart> {
+    let siens: Vec<Ligne> = incidents::lire(racine)?.into_iter().filter(|l| cle_de_sorte(l) == *sorte).collect();
     let phrase = match siens.len() {
         0 => Phrase::fixe("Aucun incident de cette sorte n'est gardé sur ce poste."),
         n => socle::phrase!("{} incident(s) de cette sorte, tels qu'ils partent.", n),
@@ -714,7 +724,7 @@ pub(crate) fn signalements_route(boite: &problemes::BoiteDuPoste, sans_compagnie
                 CE_QUI_PART.texte().to_string(),
                 vec!["Ce que PuppetPaie note quand il bute, tel qu'il part chez l'éditeur.".to_string()],
                 Route::DiagnosticEtat,
-                ChargeDeLaBoiteRendue::CeQuiPart(ChargeCeQuiPart { empreinte: None, autres: None }),
+                ChargeDeLaBoiteRendue::CeQuiPart(ChargeCeQuiPart { empreinte: None, le: None, autres: None }),
             )],
             enregistrer: Some(EnregistrerLEcran::a_plat(Route::SignalementEnvoyer, ChargeDeLaBoiteRendue::Envoi(OuLOnEtait { ecran: ou }), ENVOYER)),
             // Ouvrir la boite rend lues les reponses qui ne l'etaient pas.
