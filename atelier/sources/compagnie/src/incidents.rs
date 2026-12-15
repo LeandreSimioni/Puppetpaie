@@ -1371,8 +1371,11 @@ pub fn canal(racine: &Path) -> R<Canal> {
     })
 }
 
-/// Passe a `depose` les lignes nommees par (empreinte, quand).
-fn marquer(racine: &Path, cles: &[(CleDIncident, Moment)]) -> R<usize> {
+/// Passe a `depose` les lignes nommees par (empreinte, quand), le journal relu sous la marche. `parties` : les lignes
+/// telles qu'elles sont parties. Revue pendant qu'elle etait sur le reseau (un doublon note entre-temps), une ligne garde
+/// `fois` et `derniere` tels qu'ils sont partis, et ce qui s'y est ajoute se compte depuis son depart
+/// (`depuis_le_depart`) : l'ecran montre exactement ce que l'editeur a recu.
+fn marquer(racine: &Path, cles: &[(CleDIncident, Moment)], parties: &[Ligne]) -> R<usize> {
     if cles.is_empty() {
         return Ok(0);
     }
@@ -1382,6 +1385,13 @@ fn marquer(racine: &Path, cles: &[(CleDIncident, Moment)]) -> R<usize> {
     let mut n = 0;
     for l in toutes.iter_mut() {
         if l.envoi.etat == EN_ATTENTE && cles.iter().any(|(e, w)| *e == l.empreinte && *w == l.quand) {
+            if let Some(partie) = parties.iter().find(|x| x.empreinte == l.empreinte && x.quand == l.quand) {
+                if l.fois > partie.fois {
+                    l.depuis_le_depart = Some(DepuisLeDepart { fois: l.fois - partie.fois, derniere: l.derniere });
+                    l.fois = partie.fois;
+                    l.derniere = partie.derniere;
+                }
+            }
             l.envoi = Envoi { etat: DEPOSE, quand: Some(quand) };
             n += 1;
         }
@@ -1402,20 +1412,26 @@ pub struct BilanIncidents {
     pub occupe: bool,
 }
 
-fn passage(racine: &Path, bilan: &mut BilanIncidents) -> R<()> {
-    // Ce que ce passage a deja tente, par (empreinte, quand) : un incident note pendant qu'il tourne (un autre geste, qui a
-    // trouve le verrou pris et rendu `occupe`) part avec lui au tour suivant ; le passage s'arrete quand l'attente n'a plus
-    // rien de neuf, ou a `MAX_PAR_PASSAGE`.
-    let mut tentes: Vec<(CleDIncident, Moment)> = Vec::new();
+/// Les lignes qui attendent et que ce passage n'a pas encore tentees (`tentes`, par (empreinte, quand)).
+fn pas_encore_tentees(racine: &Path, tentes: &[(CleDIncident, Moment)]) -> R<Vec<Ligne>> {
+    Ok(en_attente(racine)?.into_iter().filter(|l| !tentes.iter().any(|(e, w)| *e == l.empreinte && *w == l.quand)).collect())
+}
+
+/// UN TOUR D'ENVOI, le verrou de l'envoi tenu (`envoyer`). Le reseau se fait hors de la marche
+/// (`envois::transport::envoyer` la laisse aux autres) : pendant qu'un lot est en route, un autre geste du meme processus
+/// peut noter un incident, et son envoi trouve le verrou pris (`occupe`). Ce tour relit donc l'attente apres chaque lot,
+/// et emporte ce qui s'est note entre-temps ; il s'arrete quand l'attente n'a plus rien qu'il n'ait tente, ou a
+/// `MAX_PAR_PASSAGE`. Ce qui s'ecrit (l'identite du poste qu'on demande, les lignes parties) se fait sous la marche.
+fn passage(racine: &Path, bilan: &mut BilanIncidents, tentes: &mut Vec<(CleDIncident, Moment)>) -> R<()> {
     let mut client = None;
     loop {
-        let neufs: Vec<Ligne> = en_attente(racine)?.into_iter().filter(|l| !tentes.iter().any(|(e, w)| *e == l.empreinte && *w == l.quand)).collect();
+        let neufs = pas_encore_tentees(racine, tentes)?;
         let place = MAX_PAR_PASSAGE.saturating_sub(tentes.len());
         if neufs.is_empty() || place == 0 {
             break;
         }
         if client.is_none() {
-            match canal(racine)? {
+            match socle::marche::faire(|| canal(racine))? {
                 Canal::Panne(e) => {
                     bilan.erreur = Some(e.dite());
                     break;
@@ -1452,18 +1468,18 @@ fn passage(racine: &Path, bilan: &mut BilanIncidents) -> R<()> {
                 }
             };
             let cles: Vec<(CleDIncident, Moment)> = r.recus.into_iter().chain(r.ecartes).collect();
-            bilan.envoyes += marquer(racine, &cles)?;
+            bilan.envoyes += socle::marche::faire(|| marquer(racine, &cles, a_faire))?;
         }
         if bilan.erreur.is_some() {
             break;
         }
     }
-    bilan.reste = en_attente(racine)?.len();
     Ok(())
 }
 
 /// `envoyer` : depose chez l'editeur ce qui attend. Rend un bilan ; ne leve
-/// jamais. Une panne laisse les lignes `en-attente` : le passage suivant reessaie.
+/// jamais. Une panne laisse les lignes `en-attente` : le passage suivant reessaie. Il se lance hors de toute marche ou
+/// dans celle d'une route : le reseau la laisse aux autres, et ce qui s'ecrit la prend (`passage`).
 pub fn envoyer(racine: &Path) -> BilanIncidents {
     // Avant le passage : rien d'envoye, rien qui attende, aucun autre passage vu.
     let mut bilan = BilanIncidents { envoyes: 0, reste: 0, erreur: None, occupe: false };
@@ -1479,21 +1495,38 @@ pub fn envoyer(racine: &Path) -> BilanIncidents {
             return bilan;
         }
     }
-    // Un autre passage est en cours : il relit l'attente avant de finir (`passage`), et emporte ce qui vient de se noter.
+    // Un autre passage tient le verrou : il relit l'attente apres chaque lot (`passage`), et emporte ce qui vient de se
+    // noter. Note juste apres sa derniere lecture, une ligne n'y serait plus : il relit donc l'attente une fois le verrou
+    // rendu, et refait un tour s'il y trouve une ligne qu'il n'a pas tentee. Aucune ne reste ainsi en attente faute de
+    // passage ; une panne la laisse attendre, et l'ouverture suivante (ou le prochain incident) la refait partir.
     let marque = socle::verrou::marque("incidents", socle::processus::numero(), &socle::paris::ecrit::seconde::texte(socle::temps::secondes()));
-    let _verrou = match Verrou::prendre(&p.with_file_name(".envoi.verrou"), &marque, socle::verrou::DELAI_VERROU) {
-        Ok(Ok(v)) => v,
-        Ok(Err(socle::verrou::Verrouille { .. })) => {
-            bilan.occupe = true;
-            return bilan;
+    let mut tentes: Vec<(CleDIncident, Moment)> = Vec::new();
+    loop {
+        match Verrou::prendre(&p.with_file_name(".envoi.verrou"), &marque, socle::verrou::DELAI_VERROU) {
+            Ok(Ok(_verrou)) => {
+                if let Err(e) = passage(racine, &mut bilan, &mut tentes) {
+                    bilan.erreur = Some(e.phrase);
+                }
+            }
+            Ok(Err(socle::verrou::Verrouille { .. })) => bilan.occupe = true,
+            Err(m) => bilan.erreur = Some(m.phrase),
         }
-        Err(m) => {
-            bilan.erreur = Some(m.phrase);
-            return bilan;
+        if bilan.occupe || bilan.erreur.is_some() || tentes.len() >= MAX_PAR_PASSAGE {
+            break;
         }
-    };
-    if let Err(e) = passage(racine, &mut bilan) {
-        bilan.erreur = Some(e.phrase);
+        match pas_encore_tentees(racine, &tentes) {
+            Ok(v) if v.is_empty() => break,
+            Ok(_) => {}
+            Err(e) => {
+                bilan.erreur = Some(e.phrase);
+                break;
+            }
+        }
+    }
+    match en_attente(racine) {
+        Ok(v) => bilan.reste = v.len(),
+        Err(e) if bilan.erreur.is_none() => bilan.erreur = Some(e.phrase),
+        Err(_) => {}
     }
     bilan
 }
