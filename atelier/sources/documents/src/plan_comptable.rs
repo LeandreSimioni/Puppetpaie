@@ -478,7 +478,7 @@ pub struct RegleLigne {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub libelle: Option<String>,
     /// Le compte de tiers qu'un plan de la compagnie ecrivait par ligne : il se lit, se reporte sur les organismes quand
-    /// il se traduit sans doute (`reprendre_l_ancien`), et ne se reecrit pas.
+    /// il se traduit sans doute (`AncienPlan::reprendre`), et ne se reecrit pas.
     #[serde(default, skip_serializing)]
     tiers: Option<NumeroDeCompte>,
 }
@@ -541,7 +541,7 @@ pub struct Plan {
 /// `config/plan-comptable.json` : ce que la compagnie change au plan livre. Chaque cle dite remplace la sienne ;
 /// `lignes`, `regroupements`, `organismes` et `retenues` se recouvrent entree par entree. `tiers` (le nom de chaque
 /// compte de tiers, quand chaque ligne disait le sien) et le compte de tiers de chaque ligne se lisent, se reportent sur
-/// les organismes quand ils se traduisent sans doute (`reprendre_l_ancien`, ce qui ne se traduit pas se dit), et ne se
+/// les organismes quand ils se traduisent sans doute (`AncienPlan::reprendre`, ce qui ne se traduit pas se dit), et ne se
 /// reecrivent pas : le premier enregistrement ecrit la forme d'aujourd'hui.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -646,7 +646,7 @@ impl Plan {
 }
 
 /// LES COMPTES DE TIERS QUE LE PLAN LIVRE DONNAIT A CHAQUE LIGNE, quand un plan le disait par ligne
-/// (`plan-comptable-base.json` de la version du 01/12/2026, le commit 04a77153) : ce que lit `reprendre_l_ancien` pour
+/// (`plan-comptable-base.json` tel que les compagnies l'ont recu jusqu'ici) : ce que lit `AncienPlan::reprendre` pour
 /// traduire le plan d'une compagnie ecrit sous cette forme.
 const ANCIENS_COMPTES: &[(&str, &str)] = &[
     ("lignes.versement_mobilite", "431000"), ("lignes.maladie", "431000"), ("lignes.regime_local", "431000"), ("lignes.atmp", "431000"),
