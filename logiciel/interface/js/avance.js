@@ -106,11 +106,13 @@ function htmlDuRefus(e) {
   return echapper(r.phrase) + htmlDeLaCaseARemplir(r.a_part ? r.a_part.remplir : null) + htmlDeLaDemande(r.a_part ? r.a_part.redire : null);
 }
 
-/** LE GESTE QUI OUVRE LA DEMANDE d'une valeur à saisir de nouveau (`redire` : son libellé, sa route), que le moteur
- *  pose sur ce qui l'attend (la pièce à part d'un refus, une carte à compléter, un rang) : un bouton, que
- *  `montrerLaDemande` (`js/demarrage.js`) entend, et lui seul ouvre la demande. */
-function htmlDeLaDemande(g) {
-  return g ? ` <button type="button" class="lien" data-redire>${echapper(g.dit)}</button>` : "";
+/** LE GESTE QUI OUVRE LA DEMANDE d'une valeur à saisir de nouveau (`redire` : son libellé, sa route, sa charge), que le
+ *  moteur pose sur ce qui l'attend (le bandeau, la pièce à part d'un refus, une carte à compléter, un rang) : un bouton,
+ *  qui porte la route et la charge que la réponse donne, que `montrerLaDemande` (`js/demarrage.js`) entend, et lui seul
+ *  ouvre la demande. */
+function htmlDeLaDemande(g, classe = "lien") {
+  return g ? ` <button type="button" class="${classe}" data-redire data-route="${echapper(g.route)}" data-charge="${
+    echapper(JSON.stringify(g.charge))}">${echapper(g.dit)}</button>` : "";
 }
 
 /** LA CASE À REMPLIR qu'un manque nomme (`remplir`, du moteur : où elle vit, sa case, la case de sa structure qui
