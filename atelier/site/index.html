@@ -149,6 +149,24 @@ main{flex:1;min-height:100vh;display:flex;flex-direction:column;align-items:cent
 .deux .telecharger{text-align:center}
 .deux .avertir{grid-column:1/-1}
 @media (max-width:640px){.deux{grid-template-columns:1fr}}
+/* Les deux calculs publics (droits, simulateur) : deux colonnes de texte séparées d'un filet, comme une page de
+   journal, le bleu du logo (celui de leurs pages) pour les titres et les liens ; l'une sous l'autre sur un écran étroit. */
+.outils{margin-top:4.5rem;width:min(800px,100%);padding-top:2.6rem;border-top:1px solid var(--filet)}
+.outils h2{margin:0;font:500 .72rem/1 "Libre Franklin",sans-serif;letter-spacing:.22em;text-transform:uppercase;
+           color:var(--gris)}
+.outils-chapeau{margin:.9rem auto 2.2rem;max-width:34em;font:italic 400 1.2rem/1.4 "EB Garamond",Georgia,serif}
+.cartes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));text-align:left}
+.carte-outil{display:flex;flex-direction:column;gap:.5rem;padding:0 2.2rem;color:var(--encre);text-decoration:none}
+.carte-outil + .carte-outil{border-left:1px solid var(--filet)}
+@media (max-width:640px){.cartes{grid-template-columns:1fr;gap:2rem}
+  .carte-outil{padding:0}.carte-outil + .carte-outil{border-left:0;border-top:1px solid var(--filet);padding-top:2rem}}
+.carte-outil .titre{font:500 1.6rem/1.15 "EB Garamond",Georgia,serif;color:var(--logo)}
+.carte-outil .dit{flex:1;font:400 1.08rem/1.5 "EB Garamond",Georgia,serif}
+.carte-outil .aller{margin-top:.5rem;font:500 .85rem/1 "Libre Franklin",sans-serif;letter-spacing:.04em;
+                    color:var(--logo);text-decoration:underline;text-decoration-color:rgba(35,80,196,.35);
+                    text-underline-offset:.3em}
+.carte-outil:hover .aller{text-decoration-color:var(--logo)}
+.carte-outil:hover .titre{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.15em}
 .signature{font:italic 400 1.15rem "EB Garamond",Georgia,serif;
            margin-top:.6rem !important}
 :focus-visible{outline:2px solid var(--carmin);outline-offset:3px;
@@ -211,12 +229,21 @@ main{flex:1;min-height:100vh;display:flex;flex-direction:column;align-items:cent
     <!--CONVENTIONS-->
   </section>
 
-  <section class="telecharger" aria-labelledby="t-droits">
-    <h2 id="t-droits">Pour les intermittents</h2>
-    <ul class="systemes">
-      <li class="principal"><a href="/droits/">Mes droits d’intermittent</a></li>
-    </ul>
-    <p class="autres">Déposez vos bulletins&nbsp;: vos heures, jusqu’à quand, votre allocation. Rien ne quitte votre ordinateur.</p>
+  <section class="outils" aria-labelledby="t-outils">
+    <h2 id="t-outils">Calculer en ligne, gratuitement</h2>
+    <p class="outils-chapeau">Pour les artistes, les techniciens et les compagnies. Sans compte ni installation&nbsp;: rien ne quitte votre ordinateur.</p>
+    <div class="cartes">
+      <a class="carte-outil droits" href="/droits/">
+        <span class="titre">Mes droits au chômage</span>
+        <span class="dit">Combien d’heures j’ai faites, jusqu’à quand je suis indemnisé, combien je toucherai par jour. Il suffit de déposer ses bulletins de paie.</span>
+        <span class="aller">Compter mes droits →</span>
+      </a>
+      <a class="carte-outil simuler" href="/simulateur/">
+        <span class="titre">Simuler une paie</span>
+        <span class="dit">Pour un salaire donné&nbsp;: ce que touche la personne, ce que paie la compagnie, et où va chaque euro.</span>
+        <span class="aller">Simuler une paie →</span>
+      </a>
+    </div>
   </section>
 
   <p class="pied"><a href="/confidentialite/">Confidentialité</a> · <a href="/utilisation/">Conditions d’utilisation</a> · <a href="/limites/">Ce qu’il ne fait pas</a></p>
