@@ -576,12 +576,13 @@ fn place_de(ou: &str) -> Option<&'static str> {
     crate::catalogue::catalogue().into_iter().find(|f| f.route == route)?.ecran.place().map(Place::nom)
 }
 
-/// CE QUI SE LIT, OU RIEN QUAND LE FICHIER EST ABIME (`Classe::Abime`) : regarder n'est jamais refuse (AGENTS, « Le
-/// logiciel est doux ») ; la ligne qui en a besoin dit qu'elle ne se lit pas. Une panne du disque, elle, remonte.
-fn si_lisible<T>(r: R<T>) -> R<Option<T>> {
+/// CE QUI SE LIT, OU LA PHRASE QUI DIT QUEL FICHIER NE SE LIT PAS (`Classe::Abime`) : regarder n'est jamais refuse
+/// (AGENTS, « Le logiciel est doux ») ; la ligne qui en a besoin le dit, en nommant le fichier. Une panne du disque, elle,
+/// remonte.
+fn si_lisible<T>(r: R<T>) -> R<Result<T, String>> {
     match r {
-        Ok(t) => Ok(Some(t)),
-        Err(e) if e.classe == Some(socle::echec::Classe::Abime) => Ok(None),
+        Ok(t) => Ok(Ok(t)),
+        Err(e) if e.classe == Some(socle::echec::Classe::Abime) => Ok(Err(e.phrase)),
         Err(e) => Err(e),
     }
 }
@@ -590,24 +591,50 @@ fn si_lisible<T>(r: R<T>) -> R<Option<T>> {
 /// incidents, et le geste qui les efface ; puis une sorte d'incident par rang, les plus recentes d'abord, une poignee
 /// (« Voir les autres » se deplie sur le reste : `autres`, ces sortes seules) ; puis le nombre de paies de chaque annee
 /// partie et le numero du poste, exactement tels qu'ils partent. Ce qui part d'un incident, mot pour mot, se lit quand on
-/// l'ouvre (AGENTS, « On ne charge que ce qu'on ouvre ») : l'utilisateur lit ce qui quitte son poste.
+/// l'ouvre (AGENTS, « On ne charge que ce qu'on ouvre ») : l'utilisateur lit ce qui quitte son poste. La configuration
+/// du signalement se lit une fois (`incidents::lire_config`) : l'envoi, les annees parties, le numero et le signal de vie
+/// en viennent tous.
 fn ce_qui_part(racine: &Path, autres: bool) -> R<CeQuiPart> {
-    let lignes = incidents::lire(racine)?;
+    // Le journal abime ne ferme pas l'ecran : il le dit, et rien d'autre ne manque.
+    let (lignes, journal_illisible) = match si_lisible(incidents::lire(racine))? {
+        Ok(l) => (l, None),
+        Err(phrase) => (Vec::new(), Some(phrase)),
+    };
     let sortes = sortes_d_incident(&lignes);
     let n = sortes.len();
     let d_abord = crate::ecran::MONTRES_D_ABORD.min(n);
-    // La configuration du poste abimee ne ferme pas l'ecran : l'envoi ne se lit pas, rien ne part (`incidents::envoyer`
-    // la refuse), et la case qui le regle ne se montre pas, faute de savoir si elle est cochee.
-    let reglage = si_lisible(incidents::envoi(racine))?;
+    // La configuration abimee ne ferme pas l'ecran. Une case illisible (`ConfigDiagnostic::illisibles`) ne touche
+    // qu'elle : l'envoi illisible ne part pas (`incidents::envoi`), et la case qui le regle le reecrit seul.
+    let config = si_lisible(incidents::lire_config(racine))?;
+    let reglage = config.as_ref().ok().and_then(incidents::ConfigDiagnostic::envoi_lu);
     let envoi = reglage == Some(true);
     if autres {
         let rangs = sortes.into_iter().skip(d_abord).map(|s| rang_d_une_sorte(s, envoi)).collect::<Vec<_>>();
         return Ok(CeQuiPart { phrase: socle::phrase!("Incidents gardés sur ce poste : {} sorte(s) plus ancienne(s).", rangs.len()), ecran: EcranRendu { rangs, ..EcranRendu::vide() } });
     }
-    let mut gestes: Vec<_> = reglage
-        .map(|e| crate::imprevus::GesteDeRoute::avec_cases(Route::DiagnosticRegler, ChargeDuCeQuiPart::Regler(ChargeRegler { actif: !e }), Affiche::new(ENVOYER_LES_INCIDENTS), Vec::new(), SansCharge {}, SansCharge {}).en_coche(e))
-        .into_iter()
-        .collect();
+    let mut encarts = Vec::new();
+    if let Some(p) = &journal_illisible {
+        encarts.push(crate::Encart::de(socle::ecran::EtatDEcran::Information, "Le journal des incidents ne se lit pas.", p.clone()));
+    } else if lignes.is_empty() {
+        encarts.push(crate::Encart::de(socle::ecran::EtatDEcran::Fait, "Rien à signaler.", "Aucun incident n'est gardé sur ce poste."));
+    }
+    // LA CASE DE L'ENVOI : montree des que la configuration se lit, meme quand son reglage ne se lit pas (elle se montre
+    // alors decochee, et la cocher le reecrit). Le fichier entier illisible, elle ne se montre pas : le reecrire perdrait
+    // l'identite du poste, qui y est aussi ; l'encart nomme le fichier.
+    let mut gestes = Vec::new();
+    match &config {
+        Ok(_) => {
+            gestes.push(crate::imprevus::GesteDeRoute::avec_cases(Route::DiagnosticRegler, ChargeDuCeQuiPart::Regler(ChargeRegler { actif: !envoi }), Affiche::new(ENVOYER_LES_INCIDENTS), Vec::new(), SansCharge {}, SansCharge {}).en_coche(envoi));
+            if reglage.is_none() {
+                encarts.push(crate::Encart::de(
+                    socle::ecran::EtatDEcran::Information,
+                    "Le réglage de l'envoi ne se lit pas.",
+                    "Rien ne part chez l'éditeur. Cochez « Envoyer les incidents » pour le réécrire ; décochez-la ensuite si vous ne voulez rien envoyer.",
+                ));
+            }
+        }
+        Err(p) => encarts.push(crate::Encart::de(socle::ecran::EtatDEcran::Information, "L'envoi ne se lit pas.", format!("{} Rien ne part chez l'éditeur.", p))),
+    }
     if !lignes.is_empty() {
         gestes.push(
             crate::imprevus::GesteDeRoute::avec_cases(Route::IncidentsOublier, ChargeDuCeQuiPart::Rien(SansCharge {}), EFFACER, Vec::new(), SansCharge {}, SansCharge {})
@@ -615,30 +642,40 @@ fn ce_qui_part(racine: &Path, autres: bool) -> R<CeQuiPart> {
         );
     }
     let en_attente: u64 = sortes.iter().map(|s| s.en_attente).sum();
-    let mut encarts = if lignes.is_empty() { vec![crate::Encart::de(socle::ecran::EtatDEcran::Fait, "Rien à signaler.", "Aucun incident n'est gardé sur ce poste.")] } else { Vec::new() };
-    if reglage.is_none() {
-        encarts.push(crate::Encart::de(socle::ecran::EtatDEcran::Information, "L'envoi ne se lit pas.", "Le réglage de l'envoi des incidents est abîmé sur ce poste : rien ne part chez l'éditeur."));
-    }
     let suite = (n > d_abord).then(|| crate::ecran::RangDeLEcran::les_autres(n - d_abord, Route::DiagnosticEtat, ChargeDuCeQuiPart::Lire(ChargeCeQuiPart { empreinte: None, le: None, autres: Some(true) })));
     let mut rangs: Vec<_> = sortes.into_iter().take(d_abord).map(|s| rang_d_une_sorte(s, envoi)).collect();
     // LE NOMBRE DE PAIES DE CHAQUE ANNEE PARTIE, exactement tel qu'il a quitte le poste ; ce n'est pas un incident.
-    for a in compagnie::nombre_de_paies::annees_parties(racine)? {
-        let pastille = match a.parti_le {
-            Some(q) => Pastille::de(socle::ecran::EtatDEcran::Fait, &format!("parti le {}", q.dit())),
-            None => Pastille::de(socle::ecran::EtatDEcran::Information, "pas encore parti"),
-        };
-        let mut dit = vec!["Une fois par an : le nombre de paies faites.".to_string()];
-        dit.extend(mot_pour_mot(&a.contenu));
-        rangs.push(crate::ecran::RangDeLEcran { pastille: Some(pastille), ..crate::ecran::RangDeLEcran::dit(format!("{} : {} paie(s) faite(s)", a.annee, a.paies), dit) });
+    let paies_illisibles = |phrase: String| crate::ecran::RangDeLEcran::dit("Le nombre de paies de chaque année".to_string(), vec![phrase]);
+    match config.as_ref().map(compagnie::nombre_de_paies::annees_parties) {
+        Ok(Some(annees)) => {
+            for a in annees {
+                let pastille = match a.parti_le {
+                    Some(q) => Pastille::de(socle::ecran::EtatDEcran::Fait, &format!("parti le {}", q.dit())),
+                    None => Pastille::de(socle::ecran::EtatDEcran::Information, "pas encore parti"),
+                };
+                let mut dit = vec!["Une fois par an : le nombre de paies faites.".to_string()];
+                dit.extend(mot_pour_mot(&a.contenu));
+                rangs.push(crate::ecran::RangDeLEcran { pastille: Some(pastille), ..crate::ecran::RangDeLEcran::dit(format!("{} : {} paie(s) faite(s)", a.annee, a.paies), dit) });
+            }
+        }
+        Ok(None) => rangs.push(paies_illisibles("Les années dont le nombre de paies est parti ne se lisent pas dans la configuration de ce poste : rien ne part tant qu'elles ne sont pas corrigées.".to_string())),
+        Err(p) => rangs.push(paies_illisibles(p.clone())),
     }
     // LE NUMERO DU POSTE, chaque jour d'ouverture (`signal_de_vie::ce_qui_part`), tel qu'il part.
-    let numero = match si_lisible(incidents::numero_du_poste(racine))? {
-        Some(Some(n)) => n.to_string(),
-        Some(None) => "Ce poste n'a pas encore de numéro.".to_string(),
-        None => "Le numéro de ce poste ne se lit pas : la configuration du poste est abîmée.".to_string(),
+    let numero = match &config {
+        Ok(c) if c.poste_illisible() => "Le numéro de ce poste ne se lit pas dans sa configuration.".to_string(),
+        Ok(c) => match si_lisible(incidents::numero_du_poste(racine, c))? {
+            Ok(Some(n)) => n.to_string(),
+            Ok(None) => "Ce poste n'a pas encore de numéro.".to_string(),
+            Err(p) => p,
+        },
+        Err(p) => p.clone(),
     };
     let mut dit = vec![numero];
-    dit.extend(si_lisible(compagnie::signal_de_vie::ce_qui_part(racine))?.map(str::to_string));
+    dit.push(match si_lisible(compagnie::signal_de_vie::ce_qui_part(racine, envoi))? {
+        Ok(s) => s.to_string(),
+        Err(p) => format!("Ce qui part chaque jour d'ouverture ne se lit pas : {}", p),
+    });
     rangs.push(crate::ecran::RangDeLEcran::dit("Le numéro de ce poste".to_string(), dit));
     Ok(CeQuiPart {
         phrase: socle::phrase!(
@@ -648,7 +685,10 @@ fn ce_qui_part(racine: &Path, autres: bool) -> R<CeQuiPart> {
                 Some(false) => "non",
                 None => "ne se lit pas",
             },
-            lignes.len(),
+            match &journal_illisible {
+                Some(_) => "le journal ne se lit pas".to_string(),
+                None => lignes.len().to_string(),
+            },
             en_attente
         ),
         ecran: EcranRendu { encarts, gestes, rangs, suite, ..EcranRendu::vide() },

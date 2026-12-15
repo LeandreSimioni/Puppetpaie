@@ -1006,9 +1006,10 @@ pub struct AnneeRetenue {
 
 /// `config/diagnostic.json`, TEL QU'IL S'ECRIT : l'interrupteur de l'envoi (`envoi` : absent ou vrai, les incidents
 /// partent), l'identite du poste chez l'editeur (`poste`, `cle`, et le `serveur` qui l'a donnee, ou que la compagnie a
-/// pose), et les annees dont le nombre de paies est parti (`nombre_de_paies::CLE`).
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
+/// pose), et les annees dont le nombre de paies est parti (`nombre_de_paies::CLE`). UNE CASE QUI NE SE LIT PLUS (une
+/// main, une version d'avant) se garde telle qu'ecrite (`illisibles`) et se reecrit telle quelle : elle ne rend pas les
+/// autres illisibles, et l'identite du poste ne se perd jamais. Elle ne dit rien : sa case typee est vide.
+#[derive(Debug, Clone, Default, Serialize)]
 pub struct ConfigDiagnostic {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub envoi: Option<bool>,
@@ -1021,22 +1022,96 @@ pub struct ConfigDiagnostic {
     pub serveur: Option<Url>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub paies_annuelles: Option<BTreeMap<socle::mois::Annee, AnneeRetenue>>,
+    /// Les cases ecrites que leur type ne lit pas, par leur cle, telles qu'ecrites ; leur case typee est vide.
+    #[serde(flatten)]
+    pub illisibles: BTreeMap<&'static str, socle::forme::ValeurIllisible>,
 }
 
-/// `config/diagnostic.json` de `racine` : rien n'est pose sans le fichier ; un fichier qui ne se lit pas se refuse.
+/// Les cles de `config/diagnostic.json`.
+const ENVOI: &str = "envoi";
+const POSTE: &str = "poste";
+const CLE: &str = "cle";
+const SERVEUR: &str = "serveur";
+const PAIES_ANNUELLES: &str = "paies_annuelles";
+
+/// `config/diagnostic.json` TEL QU'IL SE LIT, case par case (`LueOuIllisible`) : la forme de `ConfigDiagnostic`, chaque
+/// case lue ou gardee telle qu'ecrite. Un fichier ecrit avant (sans case illisible) se lit tel quel.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ConfigLue {
+    #[serde(default)]
+    envoi: socle::forme::LueOuIllisible<Option<bool>>,
+    #[serde(default)]
+    poste: socle::forme::LueOuIllisible<Option<NumeroDePoste>>,
+    #[serde(default)]
+    cle: socle::forme::LueOuIllisible<Option<socle::secret::Secret>>,
+    #[serde(default)]
+    serveur: socle::forme::LueOuIllisible<Option<Url>>,
+    #[serde(default)]
+    paies_annuelles: socle::forme::LueOuIllisible<Option<BTreeMap<socle::mois::Annee, AnneeRetenue>>>,
+}
+
+/// La valeur lue d'une case, ou rien, sa valeur ecrite gardee sous sa cle (`ConfigDiagnostic::illisibles`).
+fn case_de<T: Clone>(cle: &'static str, lue: &socle::forme::LueOuIllisible<Option<T>>, illisibles: &mut BTreeMap<&'static str, socle::forme::ValeurIllisible>) -> Option<T> {
+    match lue {
+        socle::forme::LueOuIllisible::Lue(v) => v.clone(),
+        socle::forme::LueOuIllisible::Illisible(v) => {
+            illisibles.insert(cle, v.clone());
+            None
+        }
+    }
+}
+
+impl ConfigDiagnostic {
+    /// L'interrupteur, tel qu'on le lit : `None` quand sa case ne se lit pas ; absent, les incidents partent.
+    pub fn envoi_lu(&self) -> Option<bool> {
+        (!self.illisibles.contains_key(ENVOI)).then_some(self.envoi != Some(false))
+    }
+
+    /// L'identite du poste (`poste`, `cle`, `serveur`) a-t-elle une case qui ne se lit pas ? Alors elle ne se redemande
+    /// pas : la nouvelle ecraserait celle que l'editeur connait.
+    pub fn identite_illisible(&self) -> bool {
+        [POSTE, CLE, SERVEUR].iter().any(|k| self.illisibles.contains_key(k))
+    }
+
+    /// Le numero du poste ne se lit-il pas ?
+    pub fn poste_illisible(&self) -> bool {
+        self.illisibles.contains_key(POSTE)
+    }
+
+    /// Les annees parties ne se lisent-elles pas ? Alors aucune ne s'y ajoute : elle remplacerait celles d'avant.
+    pub fn paies_annuelles_illisibles(&self) -> bool {
+        self.illisibles.contains_key(PAIES_ANNUELLES)
+    }
+}
+
+/// `config/diagnostic.json` de `racine`, lu une fois par geste par qui en a besoin : rien n'est pose sans le fichier ;
+/// une case qui ne se lit pas se garde (`ConfigDiagnostic::illisibles`) ; un fichier qui n'a pas cette forme d'ensemble
+/// (pas du JSON, une cle inconnue) est abime (`Classe::Abime`).
 pub fn lire_config(racine: &Path) -> R<ConfigDiagnostic> {
     let p = DIAGNOSTIC.dans(racine);
     if !p.is_file() {
         return Ok(ConfigDiagnostic::default());
     }
-    Ok(socle::forme::lire_fichier(&p, "La configuration du signalement des dysfonctionnements ne se lit pas.")?)
+    let lue = socle::forme::lire_fichier_pose_en_phrase::<ConfigLue>(&p, |_, _| "La configuration du signalement des dysfonctionnements ne se lit pas.".to_string())
+        .map_err(|e| if e.classe.is_none() { e.reclasser(Classe::Abime) } else { e })?;
+    let mut illisibles = BTreeMap::new();
+    Ok(ConfigDiagnostic {
+        envoi: case_de(ENVOI, &lue.envoi, &mut illisibles),
+        poste: case_de(POSTE, &lue.poste, &mut illisibles),
+        cle: case_de(CLE, &lue.cle, &mut illisibles),
+        serveur: case_de(SERVEUR, &lue.serveur, &mut illisibles),
+        paies_annuelles: case_de(PAIES_ANNUELLES, &lue.paies_annuelles, &mut illisibles),
+        illisibles,
+    })
 }
 
 /// LE NUMERO DE CE POSTE chez l'editeur, tel que `config/diagnostic.json` le garde, dans la compagnie qui porte
-/// l'identite du poste (`configuration`) ; aucun tant que l'editeur ne l'a pas donne.
-pub fn numero_du_poste(racine: &Path) -> R<Option<NumeroDePoste>> {
-    let (_, ou) = configuration(racine)?;
-    Ok(lire_config(&ou)?.poste)
+/// l'identite du poste (`configuration_de`) ; `c` est celui de `racine`, deja lu. Aucun tant que l'editeur ne l'a pas
+/// donne.
+pub fn numero_du_poste(racine: &Path, c: &ConfigDiagnostic) -> R<Option<NumeroDePoste>> {
+    let (_, ou) = configuration_de(racine, c)?;
+    Ok(if ou == racine { c.poste.clone() } else { lire_config(&ou)?.poste })
 }
 
 /// Ecrit `config/diagnostic.json` de `racine`.
@@ -1044,10 +1119,11 @@ pub fn ecrire_config(racine: &Path, c: &ConfigDiagnostic) -> R<()> {
     ecrire_json(&DIAGNOSTIC.dans(racine), c, 2).map_err(|e| e.reclasser(Classe::Disque))
 }
 
-/// L'ENVOI A L'EDITEUR SE COUPE (une condition de SignPath). `config/diagnostic.json`,
-/// cle `envoi` : absente ou vraie, les incidents partent ; `false`, ils restent notes sur le poste et rien ne part.
+/// L'ENVOI A L'EDITEUR SE COUPE (une condition de SignPath). `config/diagnostic.json`, cle `envoi` : absente ou vraie,
+/// les incidents partent ; `false`, ils restent notes sur le poste et rien ne part. Une case qui ne se lit pas coupe
+/// l'envoi : rien ne part tant que la compagnie ne peut pas dire qu'elle le veut.
 pub fn envoi(racine: &Path) -> R<bool> {
-    Ok(lire_config(racine)?.envoi != Some(false))
+    Ok(lire_config(racine)?.envoi_lu() == Some(true))
 }
 
 /// `envoi`, pour l'import, qui ne peut rien refuser (`import::incident`) : une configuration qui ne se lit pas coupe
@@ -1062,10 +1138,12 @@ pub fn envoi_actif(racine: &Path) -> bool {
     }
 }
 
-/// Active ou coupe l'envoi a l'editeur ; le numero du poste reste.
+/// Active ou coupe l'envoi a l'editeur : seule la case `envoi` se reecrit, meme illisible ; le reste reste tel qu'ecrit,
+/// une case illisible comprise. Un fichier abime en entier ne se reecrit pas : l'identite du poste s'y perdrait.
 pub fn regler_envoi(racine: &Path, actif: bool) -> R<()> {
     let mut c = lire_config(racine)?;
     c.envoi = Some(actif);
+    c.illisibles.remove(ENVOI);
     ecrire_config(racine, &c)
 }
 
@@ -1183,6 +1261,10 @@ pub fn client_du_poste(ou: &Path, serveur: &Url) -> R<Result<Client, ErreurFilet
     };
     let (numero, cle) = match connue {
         Some(id) => id,
+        // Une identite dont une case ne se lit pas ne se redemande pas : la neuve ecraserait celle que l'editeur connait.
+        None if c.identite_illisible() => {
+            return Ok(Err(ErreurFilet::filet("l'identité de ce poste ne se lit pas dans sa configuration : rien ne part tant qu'elle n'est pas corrigée.".to_string(), None)));
+        }
         None => {
             let r = match Client::demander_poste(&serveur) {
                 Ok(r) => r,
@@ -1216,7 +1298,12 @@ struct Editeur {
 /// restant dans la compagnie ouverte ; sinon celui du moteur
 /// (`editeur::SERVEUR_PAR_DEFAUT`, que `EDITEUR.json` remplace quand le paquet le livre).
 pub fn configuration(racine: &Path) -> R<(Url, PathBuf)> {
-    if let Some(s) = lire_config(racine)?.serveur {
+    configuration_de(racine, &lire_config(racine)?)
+}
+
+/// `configuration`, `c` etant le `config/diagnostic.json` de `racine`, deja lu.
+pub fn configuration_de(racine: &Path, c: &ConfigDiagnostic) -> R<(Url, PathBuf)> {
+    if let Some(s) = c.serveur.clone() {
         return Ok((s, racine.to_path_buf()));
     }
     let reel = crate::installation::dossier_reel();

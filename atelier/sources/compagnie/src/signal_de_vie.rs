@@ -33,9 +33,9 @@ static PARTIS: Mutex<Option<(Jour, Vec<NumeroDePoste>)>> = Mutex::new(None);
 
 /// Ce que l'ecran « Ce qui est parti chez l'editeur » dit du signal de vie de la compagnie de `racine`, selon ce qui
 /// l'empeche (`nombre_de_paies::empechement`, le meme qu'a l'envoi) : l'interrupteur coupe, ou une compagnie qui ne
-/// compte pas (fictive, copie de developpement).
-pub fn ce_qui_part(racine: &std::path::Path) -> socle::echec::R<&'static str> {
-    Ok(match crate::nombre_de_paies::empechement(racine)? {
+/// compte pas (fictive, copie de developpement). `envoi` : l'interrupteur, deja lu.
+pub fn ce_qui_part(racine: &std::path::Path, envoi: bool) -> socle::echec::R<&'static str> {
+    Ok(match crate::nombre_de_paies::empechement_de(racine, envoi)? {
         None => "Chaque jour d'ouverture : le numéro de ce poste, pour que l'éditeur sache combien de postes se servent du logiciel.",
         Some(crate::nombre_de_paies::ENVOI_COUPE) => {
             "Chaque jour d'ouverture, le numéro de ce poste partirait, pour que l'éditeur sache combien de postes se servent du logiciel : l'envoi est coupé, rien ne part."
