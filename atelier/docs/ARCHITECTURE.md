@@ -1450,6 +1450,9 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | rubriques que la compagnie passe sous la barre de la liste d'une ligne (`config/rubriques-sous-la-barre.json` : pour tous les salariés, ou pour un métier ; rien ne monte au-dessus par elle ; Configuration › Rubriques, « Proposées en tête de liste ») | `engagement::proposees::RubriquesSousLaBarre` | `engagement/src/proposees.rs` |
 | ligne de la page « Plan comptable » : un compte que l'export comptable écrit, par sa place dans le plan (le brut, les frais, le net, le prélèvement à la source, une retenue, une cotisation, un regroupement, un organisme, les congés), sa section, et les comptes qu'elle porte (de charge, de tiers) ; ce que la page en montre et ce qu'elle envoie | `documents::plan_comptable::LigneDuPlan`, `documents::plan_comptable::SectionDuPlan`, `documents::plan_comptable::ComptesDeLaLigne`, `documents::plan_comptable::LigneMontree`, `documents::plan_comptable::ComptesSaisis` | `documents/src/plan_comptable.rs` |
 | plan comptable que la compagnie écrit (`config/plan-comptable.json` : les seuls comptes qui diffèrent du plan livré, et ce qui n'est pas un compte, tel qu'elle l'écrivait), tel que la route l'écrit | `documents::plan_comptable::PlanDeLaCompagnie` | `documents/src/plan_comptable.rs` |
+| organisme qui encaisse une ligne du bulletin, ou une part de son taux patronal (l'Urssaf, France Travail, Audiens Retraite, Audiens Prévoyance, les Congés Spectacles, l'Afdas) : le barème le dit de chaque ligne (`Rubrique.organisme`), le plan comptable n'en donne que le compte de tiers (`organismes`) ; pas un `IdentifiantDOrganisme`, qui est le code que la DSN paie | `droit::organismes::OrganismeQuiEncaisse` | `droit/src/organismes.rs` |
+| part d'une ligne du barème qu'un autre organisme encaisse, prise sur son taux patronal (la formation professionnelle des intermittents à l'Afdas, Thalie à Audiens Prévoyance, dans `autres_1`) : son organisme, son taux, son libellé, sa source ; elle suit le taux patronal d'une modification | `droit::forme_bareme::PartDUnOrganisme` | `droit/src/forme_bareme.rs` |
+| ce qu'un organisme encaisse d'une ligne d'une paie (son organisme, sa part, son taux et sa base s'il s'agit d'une part, ses montants salarial et patronal), et ce qui le dit d'une paie validée ou importée (le barème de sa période, ses bases) : le journal comptable et les cotisations par organisme le lisent, seul chemin d'une ligne vers son organisme | `engagement::encaissements::PartEncaissee` ; `engagement::encaissements::OrganismesDeLaPaie` | `engagement/src/encaissements.rs` |
 | geste qui enregistre les cases d'un écran rendu (sa route, sa charge, le champ de la charge où vont toutes les cases de l'écran, chacune sous sa clé, ou aucun : chacune sous sa clé dans la charge même, celles d'une boîte de saisie ; son libellé ; pas un `GesteDeRoute`, qui fait saisir dans sa boîte des champs de la charge que sa fiche décrit) | `routes::ecran::EnregistrerLEcran` | `routes/src/ecran.rs` |
 | colonne d'un tableau qu'une route rend à l'écran (son en-tête, à droite pour un nombre, discrète pour ce qui précise la ligne, les parties qu'elle tient dans un tableau qui se saisit, la marque de la colonne de ce que vise la personne : le livre de paie des Exports, les lignes du bulletin d'une carte importée ; pas une colonne d'un état exporté, `documents::tableaux_export::Colonne`, que sa clé d'état et son genre font) | `socle::ecran::ColonneRendue` | `socle/src/ecran.rs` |
 | tableau qu'une route rend à l'écran (son titre s'il en a un, ses colonnes, ses rangées : le livre de paie des Exports, les lignes du bulletin d'une carte importée, les paies de `droits-des-pieces`) | `socle::ecran::TableauRendu` | `socle/src/ecran.rs` |
@@ -5524,9 +5527,12 @@ patronales = tiers + net), et l'écriture est refusée si ça ne tombe pas.
 Les comptes viennent de `plan-comptable-base.json` (PCG : 641, 645x, 431,
 437x, 421, 4421), recouvert clé par clé par `config/plan-comptable.json` ;
 une ligne de bulletin sans compte fait refuser — on ne devine pas un compte.
-Une ligne prend les comptes de sa cotisation (`lignes`) ; celle qu'un bulletin
-importé imprime pour plusieurs cotisations, ceux de son regroupement
-(`regroupements` : `autres`, `convention`, `apec`), à part.
+Une ligne prend son compte de charge à sa cotisation (`lignes`) ; celle qu'un
+bulletin importé imprime pour plusieurs cotisations, à son regroupement
+(`regroupements` : `autres`, `convention`, `apec`). Elle se crédite au compte
+de tiers de l'organisme qui l'encaisse (`organismes`), que dit le barème
+(`engagement::encaissements`), comme la DSN : une part qu'un autre organisme
+encaisse (l'Afdas, Thalie) va à son compte, le reste de la ligne au sien.
 Le fichier : `Compta_<année>.csv`, `;`, virgule décimale, UTF-8 avec BOM.
 Pourquoi les bulletins et pas la DSN : le montant Urssaf de la DSN est un
 bordereau recopié, pas un calcul, et les blocs 81 ne couvrent pas tout ce
