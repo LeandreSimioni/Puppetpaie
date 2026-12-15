@@ -2810,7 +2810,11 @@ impl<'de> Deserialize<'de> for LigneDonnee {
                 struct ListeOuVide<T>(Vec<T>);
                 impl<'de, T: Deserialize<'de>> Deserialize<'de> for ListeOuVide<T> {
                     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<ListeOuVide<T>, D::Error> {
-                        Option::<Vec<T>>::deserialize(d).map(|l| ListeOuVide(l.unwrap_or_default()))
+                        // Une liste vide et une liste absente disent la meme chose : aucune date, aucune case.
+                        Ok(ListeOuVide(match Option::<Vec<T>>::deserialize(d)? {
+                            Some(l) => l,
+                            None => Vec::new(),
+                        }))
                     }
                 }
                 let mut l = LigneDonnee::default();
