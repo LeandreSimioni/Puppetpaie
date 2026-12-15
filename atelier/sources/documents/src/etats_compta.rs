@@ -1499,11 +1499,12 @@ pub fn provision_conges(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         }
     };
     let fin = m.dernier_jour();
-    let toutes = Periode::nouvelle(ctx, d, None, None, true, true)?;
-    // Le livre de toutes les annees, pour le taux de chaque salarie : ce qu'il dit des autres annees n'est pas de cet etat ;
-    // ce qui manque au taux d'un salarie se dit sur lui (`a_dire_de`).
-    let livre = lignes_livre(ctx, lecture.compagnie(), &toutes, &mut Vec::new(), d)?;
     let depart_du_taux = m.avant(socle::date::Duree::mois(12)).map_err(|x| x.reclasser(Classe::Illisible))?.suivant();
+    // Le livre des douze mois qui finissent a `m`, pour le taux de chaque salarie, et rien d'autre : ce qu'il dit de ces
+    // mois hors de la periode n'est pas de cet etat ; ce qui manque au taux d'un salarie se dit sur lui (`a_dire_de`).
+    let mut douze = Periode::nouvelle(ctx, d, None, None, true, true)?;
+    douze.mois.retain(|x| depart_du_taux <= *x && *x <= m);
+    let livre = lignes_livre(ctx, lecture.compagnie(), &douze, &mut Vec::new(), d)?;
     let mut lignes: Vec<Ligne> = Vec::new();
     // Ce que l'ecriture de la provision porte : les indemnites, et les charges que le taux reel permet de calculer.
     let (mut indemnites, mut charges_dites) = (zero, zero);
@@ -1668,7 +1669,7 @@ pub fn taxe_sur_les_salaires(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     for m in p.mois.clone() {
         // (cle, nom du salarie, brut, assiette) de chaque paie que l'etat compte.
         let mut comptees: Vec<(String, String, Montant, Montant)> = Vec::new();
-        let paies = match engagement::etats::verses_du_mois(ctx, compagnie, m, &d.departs, &d.porteurs).map_err(|x| x.reclasser(Classe::Refuse)) {
+        let paies = match engagement::etats::verses_du_mois(ctx, compagnie, m, &d.departs, &d.porteurs) {
             Ok(engagement::etats::VersesDuMois { paies, de_cote }) => {
                 for dc in de_cote {
                     // Une reprise dont seule la nature reste a dire se compte par ses chiffres, comme la DSN de decembre
@@ -1698,7 +1699,8 @@ pub fn taxe_sur_les_salaires(ctx: &Contexte, d: &Demande) -> R<Tableau> {
                 }
                 paies
             }
-            Err(e) if matches!(e.classe, Some(Classe::Refuse | Classe::Illisible | Classe::Manque | Classe::CaseExigee | Classe::FichierAbsent)) => {
+            // Un manque ecarte le mois et se dit ; une panne remonte avec sa classe.
+            Err(e) if e.dit_un_manque() => {
                 avert.push(format!("{} : le mois ne se charge pas ({}) — écarté.", m, e.phrase));
                 ecartees = true;
                 continue;

@@ -68,8 +68,9 @@ pub struct Demande {
     /// paie que la DSN a declaree (`prelevement::des_paies`).
     pub departs: engagement::departs::Departs,
     /// Les mois qui se corrigent dans la DSN d'un mois suivant, et ce mois (`compagnie::etat_dsn::porteurs_des_corrections`) :
-    /// chaque etat compte un ecart dans le mois de la DSN qui le porte (`engagement::etats::verses_du_mois`).
-    pub porteurs: engagement::etats::PorteursDesCorrections,
+    /// chaque etat compte un ecart dans le mois de la DSN qui le porte (`engagement::etats::verses_du_mois`). Calcules une
+    /// fois pour le geste, partages par les demandes qu'un etat se fait (`livre_des_etats`).
+    pub porteurs: std::rc::Rc<engagement::etats::PorteursDesCorrections>,
 }
 
 
@@ -250,7 +251,7 @@ impl<'a> Lecture<'a> {
     /// qui ne se rangent pas se disent (`avertissements`).
     pub fn paies(&mut self, mois: Mois) -> R<Rc<Vec<PaieDuMois>>> {
         if !self.paies.contains_key(&mois) {
-            let engagement::etats::VersesDuMois { paies, de_cote: a_dire } = engagement::etats::verses_du_mois(self.ctx, &self.compagnie, mois, self.departs, self.porteurs).map_err(|m| m.reclasser(Classe::Refuse))?;
+            let engagement::etats::VersesDuMois { paies, de_cote: a_dire } = engagement::etats::verses_du_mois(self.ctx, &self.compagnie, mois, self.departs, self.porteurs).map_err(socle::echec::Echec::refus_s_il_manque)?;
             self.a_dire.extend(a_dire);
             self.paies.insert(mois, Rc::new(paies));
         }
@@ -281,7 +282,7 @@ impl<'a> Lecture<'a> {
     pub fn pas(&mut self, mois: Mois) -> R<Rc<Vec<Option<Prelevement>>>> {
         if !self.pas.contains_key(&mois) {
             let paies = self.paies(mois)?;
-            let v = crate::prelevement::du_mois(&paies).map_err(|m| m.reclasser(Classe::Refuse))?;
+            let v = crate::prelevement::du_mois(&paies).map_err(socle::echec::Echec::refus_s_il_manque)?;
             self.pas.insert(mois, Rc::new(v));
         }
         Ok(Rc::clone(&self.pas[&mois]))
@@ -621,8 +622,8 @@ fn lignes_du_mois(ctx: &Contexte, compagnie: &engagement::variables::VariablesDe
     if engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.vue_du_mois(mois)?.is_none() && !mois_importes(ctx)?.contains(&mois) && !porteurs.mois_qui_portent(departs).contains(&mois) {
         return Err(erreur(Classe::Refuse, format!("{} : aucun engagement ne touche ce mois.", mois)));
     }
-    let engagement::etats::VersesDuMois { paies, de_cote: a_dire } = engagement::etats::verses_du_mois(ctx, compagnie, mois, departs, porteurs).map_err(|m| m.reclasser(Classe::Refuse))?;
-    let pas = crate::prelevement::du_mois(&paies).map_err(|m| m.reclasser(Classe::Refuse))?;
+    let engagement::etats::VersesDuMois { paies, de_cote: a_dire } = engagement::etats::verses_du_mois(ctx, compagnie, mois, departs, porteurs).map_err(socle::echec::Echec::refus_s_il_manque)?;
+    let pas = crate::prelevement::du_mois(&paies).map_err(socle::echec::Echec::refus_s_il_manque)?;
     let (mut lignes, mut sans_pas) = (Vec::new(), Vec::new());
     for (p, r) in paies.iter().zip(pas.iter()) {
         if r.is_none() && p.validee().is_some() {
@@ -1064,7 +1065,7 @@ pub fn livre_des_etats(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, p: &P
         regroupement: Some(RegroupementDEtat::Salarie),
         format: Some(FormatDExport::Csv),
         departs: demande.departs.clone(),
-        porteurs: demande.porteurs.clone(),
+        porteurs: std::rc::Rc::clone(&demande.porteurs),
         coordonnees: false,
         ecrire: false,
         logiciel: None,

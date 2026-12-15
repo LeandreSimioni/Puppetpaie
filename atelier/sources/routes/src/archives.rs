@@ -1238,7 +1238,7 @@ pub(crate) fn exporter_objet(ctx: &Contexte, c: &ChargeExporter, ecrire: bool) -
         logiciel: c.logiciel,
         analytique: demande("logiciel") && c.analytique == Some(true),
         departs,
-        porteurs,
+        porteurs: std::rc::Rc::new(porteurs),
     };
     use EtatDExport as E;
     let tableau = match etat {

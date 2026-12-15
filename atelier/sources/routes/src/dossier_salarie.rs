@@ -1252,6 +1252,7 @@ pub(crate) fn construire<E: RangementDuDossier>(ctx: &Contexte, demande: &Demand
                 }
             }
         }
+        d.avertissements.extend(recaps.mis_de_cote());
     }
 
     // Par salarie, par categorie, dans l'ordre de lecture.

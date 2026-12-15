@@ -244,6 +244,16 @@ impl Echec {
         matches!(self.classe, None | Some(Classe::Abime | Classe::Refuse | Classe::Manque | Classe::TauxAtmpAbsent | Classe::EffectifAbsent | Classe::SaisieIncomplete | Classe::CaseExigee | Classe::BaremeSansValeur | Classe::ChapitreARecalculer))
     }
 
+    /// CE QUE DIT UN REFUS A CE QUI LE LIT POUR SON COMPTE (un etat qui lit les paies d'un mois, une ecriture) : un
+    /// manque (`dit_un_manque`) y devient un refus ordinaire (`Classe::Refuse`), qu'il dit ou met de cote ; une panne
+    /// reste ce qu'elle est et remonte avec sa classe.
+    pub fn refus_s_il_manque(self) -> Echec {
+        match self.dit_un_manque() {
+            true => self.reclasser(Classe::Refuse),
+            false => self,
+        }
+    }
+
     /// CE REFUS S'ECRIT-IL A LA PLACE DE LA PAGE D'UN CHAPITRE (`engagement::paies::RefusDuChapitre`) ? Une case que la
     /// compagnie n'a pas dite (`manque_une_case`), ou une valeur que le bareme livre n'a pas encore ce jour-la : la
     /// compagnie ou la mise a jour la donne, et le chapitre se recalcule alors. Le reste (un refus sans classe, une panne)

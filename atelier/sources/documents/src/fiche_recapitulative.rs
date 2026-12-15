@@ -20,11 +20,6 @@ use socle::echec::{erreur, Classe, Echec};
 use socle::mois::Mois;
 use socle::grandeurs::Montant;
 
-/// Un refus qui dit « rien sur la periode » : l'etat est laisse de cote.
-fn est_erreur_operation(e: &Echec) -> bool {
-    matches!(e.classe, None | Some(Classe::Abime | Classe::Refuse | Classe::SaisieIncomplete | Classe::Manque | Classe::CaseExigee))
-}
-
 fn copie(e: &Echec) -> Echec {
     e.clone()
 }
@@ -90,7 +85,7 @@ impl<'a> Recapitulatifs<'a> {
             logiciel: None,
             analytique: false,
             departs,
-            porteurs,
+            porteurs: std::rc::Rc::new(porteurs),
         };
         Recapitulatifs { ctx, demande, etats: [None, None] }
     }
@@ -166,6 +161,12 @@ impl<'a> Recapitulatifs<'a> {
         }
     }
 
+    /// CE QUE LES ETATS LUS N'ONT PAS PU DIRE (un manque : `Echec::dit_un_manque`), une phrase chacun : le dossier le dit
+    /// a cote de ses pages, au lieu de taire la fiche recapitulative.
+    pub fn mis_de_cote(&self) -> Vec<String> {
+        self.etats.iter().flatten().filter_map(|r| r.as_ref().err()).filter(|e| e.dit_un_manque()).map(|e| format!("Fiche récapitulative : {}", e.phrase)).collect()
+    }
+
     /// Les deux etats reduits au salarie `cle` (les lignes qui portent sa cle : deux salaries de meme nom et de meme
     /// prenom ont chacun la leur), en un PDF dans `tmp`. `None` quand aucun des deux n'a rien a dire de
     /// lui. Les avertissements des etats nomment d'autres salaries : la fiche ne les porte pas.
@@ -176,7 +177,8 @@ impl<'a> Recapitulatifs<'a> {
         for i in 0..2 {
             let t = match self.etat(i) {
                 Ok(t) => t,
-                Err(e) if est_erreur_operation(&e) => continue,
+                // Un etat qui dit un manque est laisse de cote, et se dit (`mis_de_cote`) ; une panne remonte.
+                Err(e) if e.dit_un_manque() => continue,
                 Err(e) => return Err(e),
             };
             let sections: Vec<Section> = t
