@@ -829,3 +829,12 @@ pub fn faire_partir_les_messages(o: &super::enveloppe::Options) {
         compagnie::diagnostic::noter_moteur(&format!("Les messages à l'éditeur ne partent pas : {}", e));
     }
 }
+
+/// FAIT PARTIR LES INCIDENTS QUI ATTENDENT, juste apres qu'un incident s'est note pendant la seance (un refus de route,
+/// une erreur de la page : `interface::api`), si l'envoi est coche (`incidents::envoyer` le regarde). Ranger ce qui est
+/// parti est une marche ; une panne se note au journal du moteur, et ce qui attend garde sa ligne.
+pub fn faire_partir_les_incidents(racine: &Path) {
+    if let Some(e) = crate::marche(|| incidents::envoyer(racine)).erreur {
+        compagnie::diagnostic::noter_moteur(&format!("Les incidents ne partent pas chez l'éditeur : {}", e));
+    }
+}

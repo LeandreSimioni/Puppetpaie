@@ -84,6 +84,13 @@ fn signalements_en_fond(racine: &Path) {
     routes::en_fond(move || routes::filet::faire_partir_les_messages(&o));
 }
 
+/// Un incident note pendant la seance part aussitot, en fond, sans que la page attende
+/// (`routes::filet::faire_partir_les_incidents`).
+fn incidents_en_fond(racine: &Path) {
+    let r = racine.to_path_buf();
+    routes::en_fond(move || routes::filet::faire_partir_les_incidents(&r));
+}
+
 /// LA PAGE D'UNE COMPAGNIE OUVERTE : chaque route, l'ecran d'un mois et l'ouverture compris, servie comme `moteur route`
 /// la sert (`routes::dans_la_fenetre`).
 fn traiter(racine: &Path, nom: Route, charge: &Charge, lacher: Option<LacherLaCompagnie>) -> Reponse {
@@ -143,6 +150,10 @@ pub fn repondre(racine: &Path, nom: Route, charge: &Charge, lacher: Option<Lache
             Err(e) => format!("erreur JS, son rapport ne se lit pas : {}", e.phrase),
         };
         compagnie::diagnostic::noter_moteur(&dit);
+        // L'incident que la route a note part aussitot, en fond, si l'envoi est coche.
+        if rendu.est_rendue() {
+            incidents_en_fond(racine);
+        }
     } else {
         compagnie::diagnostic::noter_route(racine, compagnie::diagnostic::OrigineDeLAppel::Page, nom.nom(), routes::est_une_ecriture(nom), &*notee, duree, compteurs.as_ref(), issue(&rendu));
     }
@@ -168,9 +179,11 @@ pub fn repondre(racine: &Path, nom: Route, charge: &Charge, lacher: Option<Lache
                 refus: r.a_part.as_ref(),
             };
             let trace = compagnie::diagnostic::trace_du_refus(racine, &r.phrase, debut_ms);
-            // Noter l'incident ecrit dans la compagnie : une marche.
-            if let Err(e) = routes::marche(|| compagnie::incidents::depuis_exception(racine, r.classe, &r.phrase, None, nom.nom(), detail, trace.as_deref())) {
-                compagnie::diagnostic::noter_moteur(&format!("Le refus de {} ne se note pas au journal des incidents : {}", nom, e.phrase));
+            // Noter l'incident ecrit dans la compagnie : une marche ; il part aussitot, en fond, si l'envoi est coche.
+            match routes::marche(|| compagnie::incidents::depuis_exception(racine, r.classe, &r.phrase, None, nom.nom(), detail, trace.as_deref())) {
+                Ok(Some(_)) => incidents_en_fond(racine),
+                Ok(None) => {}
+                Err(e) => compagnie::diagnostic::noter_moteur(&format!("Le refus de {} ne se note pas au journal des incidents : {}", nom, e.phrase)),
             }
         }
     }
