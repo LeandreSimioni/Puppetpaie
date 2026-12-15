@@ -20,10 +20,13 @@ Trois rôles, trois méthodes (`journal/methodes/` du privé).
   la suite complète, un push, une PR, une fusion, un ticket, le journal, un mot à Léandre. Au doute, sa consigne tranche.
 - **Une seule vérification, à l'arrivée** : l'exécutant code et ne vérifie que les types (`cargo check`, `--tests`
   compris) ; il ne compile pas le programme, ne lance aucun test, ne livre aucune fictive. L'orchestrateur, à l'arrivée
-  de chaque lot, compile ce que le lot touche, lance les tests des crates touchées (et le rejeu des fictives si le lot
-  touche au calcul ou aux déclarations), relit le diff lui-même, puis le fait lire par un agent neuf, en lecture seule,
-  qui y cherche un repli ou une erreur avalée déguisés ; il **corrige lui-même** les petits écarts, sans renvoyer le
-  lot ; une grosse casse devient un lot. Le lot suivant ne part que si tout est propre. **Une consigne ne parle ni de
+  de chaque lot, **relit d'abord, compile ensuite** (Léandre, 15/12/2026 : « pourquoi tu compiles à chaque fois, c'est
+  ça qui fait perdre un temps fou », « on pourrait attendre au moins l'arrivée du relecteur ») : 1. il relit le diff
+  lui-même et le fait lire par un agent neuf, en lecture seule, qui y cherche un repli ou une erreur avalée déguisés,
+  sans rien compiler ; 2. il **corrige lui-même** tout ce qu'ils ont trouvé, sans renvoyer le lot (une grosse casse
+  devient un lot) ; 3. il compile alors ce que le lot touche et lance une seule fois les tests des crates touchées (et
+  le rejeu des fictives si le lot touche au calcul ou aux déclarations) ; 4. un rouge se corrige, et seul ce qui était
+  rouge se relance. Le lot suivant ne part que si tout est propre. **Une consigne ne parle ni de
   compilation ni de preuve** (modèle : `journal/methodes/CONSIGNE-EXECUTANT.md` du privé) ; si elle demande de compiler, de tester ou de livrer, c'est une faute de
   l'orchestrateur : l'exécutant suit cette règle, pas la consigne.
 
@@ -315,8 +318,8 @@ réponses donnent et refuse un appel qu'aucune n'a donné ; seule une route `Ren
 - **Un lot dit ce qu'il touche** : chaque fonction, clé, format changés, et **chaque lecteur** trouvé par `grep`.
 - **La preuve joue chaque lecteur** (route ou banc, avant et après), par l'orchestrateur à l'arrivée, notée avec ce
   qu'elle n'a pas joué. **Ce n'est pas un test de plus.**
-- **La vérification se fait à l'arrivée de chaque lot**, pas à la fin : compilé, testé, relu par l'orchestrateur puis
-  par un agent neuf (« Une seule vérification, à l'arrivée ») : une passation crue sur parole cache ses replis, et des
+- **La vérification se fait à l'arrivée de chaque lot**, pas à la fin : relu par l'orchestrateur puis par un agent
+  neuf, corrigé, puis compilé et testé une fois (« Une seule vérification, à l'arrivée ») : une passation crue sur parole cache ses replis, et des
   lots compilés ensemble à la fin empilent les rouges. Le lot propre se fusionne sur la branche de séance, et la
   branche se pousse aussitôt, **comme sauvegarde** (le conteneur est éphémère), sans rien recompiler : ce push passe
   le garde (`git push --no-verify`), puisque le binaire de l'atelier n'est pas encore refait (Léandre, 04/12/2026).
