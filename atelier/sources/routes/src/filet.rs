@@ -272,26 +272,15 @@ struct Compte {
     lues: Option<usize>,
 }
 
-/// UNE LIGNE NEUVE ? Ce que `incident-navigateur` a rendu (`IncidentNote::neuve`) : seule une ligne neuve a quelque chose
-/// a faire partir (`faire_partir_les_incidents`). Une route qui a refuse n'a rien note.
-pub fn incident_neuf(r: &crate::enveloppe::Reponse) -> Result<bool, crate::enveloppe::Refus> {
-    #[derive(serde::Deserialize)]
-    struct Neuve {
-        neuve: bool,
-    }
-    match r.refus() {
-        Some(_) => Ok(false),
-        None => r.lire_cles::<Neuve>(&["neuve"]).map(|n| n.neuve),
-    }
-}
-
 /// Ce que rend `incident-navigateur`. `note` : l'incident s'est note ; `neuve` : sur une ligne neuve, la seule qui ait
-/// quelque chose a faire partir (`incidents::Notee`).
-#[derive(Debug, Serialize)]
-struct IncidentNote {
+/// quelque chose a faire partir (`incidents::Notee`). La fenetre le relit en sa forme (`Reponse::lire`) pour savoir si
+/// elle fait partir les incidents (`interface::api`).
+#[derive(Debug, Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct IncidentNote {
     phrase: Phrase,
     note: bool,
-    neuve: bool,
+    pub neuve: bool,
     empreinte: Option<incidents::CleDIncident>,
 }
 

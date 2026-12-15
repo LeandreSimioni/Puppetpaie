@@ -151,8 +151,9 @@ pub fn repondre(racine: &Path, nom: Route, charge: &Charge, lacher: Option<Lache
         };
         compagnie::diagnostic::noter_moteur(&dit);
         // L'incident que la route a note sur une ligne neuve part aussitot, en fond, si l'envoi est coche ; un doublon se
-        // compte sur sa ligne et ne relance aucun envoi (`routes::filet::incident_neuf`).
-        match routes::filet::incident_neuf(&rendu) {
+        // compte sur sa ligne et ne relance aucun envoi (`routes::filet::IncidentNote`, relu en sa forme). Une route qui a
+        // refuse n'a rien note.
+        match rendu.refus().map_or_else(|| rendu.lire::<routes::filet::IncidentNote>().map(|n| n.neuve), |_| Ok(false)) {
             Ok(true) => incidents_en_fond(racine),
             Ok(false) => {}
             Err(r) => compagnie::diagnostic::noter_moteur(&format!("Ce que l'incident de la page a noté ne se relit pas : {}", r.phrase)),
