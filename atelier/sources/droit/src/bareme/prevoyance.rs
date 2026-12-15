@@ -76,16 +76,23 @@ forme! {
         pub base: Option<Assiette>,
         #[serde(deserialize_with = "socle::grandeurs::lu::court::deserialize")]
         pub part_patronale: Taux,
-        #[serde(default, deserialize_with = "socle::grandeurs::lu::court::option::deserialize")]
-        pub t2: Option<Taux>,
-        pub t2_base: Option<Assiette>,
-        /// Le composant de la base 31 de la DSN (S21.G00.79.001) que declare la tranche 2 sur `t2_base`, avec sa source :
-        /// un bloc qui a une tranche 2 le dit (test de structure du catalogue livre).
-        pub t2_composant_79: Option<Composant79>,
-        #[serde(default, deserialize_with = "socle::grandeurs::lu::court::option::deserialize")]
-        pub t2_part_patronale: Option<Taux>,
+        pub tranche_2: Option<Tranche2>,
         pub ventilation: Option<Ventilation>,
         pub a_partir_du: Option<BTreeMap<Jour, Changement>>,
+    }
+}
+
+forme! {
+    /// La tranche 2 d'un bloc : son taux, quand le texte le fixe (sans lui, celui du contrat de la compagnie), son
+    /// assiette, le composant de la base 31 de la DSN (S21.G00.79.001) qu'elle declare sur cette assiette, avec sa source,
+    /// et sa part patronale quand le texte la distingue de celle du bloc.
+    pub struct Tranche2 {
+        #[serde(default, deserialize_with = "socle::grandeurs::lu::court::option::deserialize")]
+        pub taux: Option<Taux>,
+        pub base: Assiette,
+        pub composant_79: Composant79,
+        #[serde(default, deserialize_with = "socle::grandeurs::lu::court::option::deserialize")]
+        pub part_patronale: Option<Taux>,
     }
 }
 
@@ -337,29 +344,29 @@ donnees/prevoyance-conventionnelle-base.json.",
 }
 
 /// Le bloc tel qu'il vaut ce jour-la : ses changements dates jusqu'a `jour` inclus, dans l'ordre.
-fn bloc_au(b: &Bloc, jour: &Jour) -> Bloc {
+fn bloc_au(b: &Bloc, jour: &Jour) -> R<Bloc> {
     let mut out = b.clone();
     for (_, c) in b.a_partir_du.iter().flatten().filter(|(d, _)| *d <= jour) {
         if c.taux.is_some() {
             out.taux = c.taux;
         }
-        if c.t2.is_some() {
-            out.t2 = c.t2;
+        if let Some(t2) = c.t2 {
+            out.tranche_2.as_mut().ok_or_else(|| socle::fichiers::absent("tranche_2"))?.taux = Some(t2);
         }
         if c.ventilation.is_some() {
             out.ventilation = c.ventilation.clone();
         }
     }
-    out
+    Ok(out)
 }
 
 /// Le regime tel qu'il vaut ce jour-la (`a_partir_du`).
-fn a_la_date(mut reg: Regime, jour: Option<&Jour>) -> Regime {
+fn a_la_date(mut reg: Regime, jour: Option<&Jour>) -> R<Regime> {
     if let Some(j) = jour {
-        reg.obligatoire = bloc_au(&reg.obligatoire, j);
-        reg.obligatoire_cadre = reg.obligatoire_cadre.as_ref().map(|b| bloc_au(b, j));
+        reg.obligatoire = bloc_au(&reg.obligatoire, j)?;
+        reg.obligatoire_cadre = reg.obligatoire_cadre.as_ref().map(|b| bloc_au(b, j)).transpose()?;
     }
-    reg
+    Ok(reg)
 }
 
 /// Les nombres d'un regime, en une ligne.
@@ -372,7 +379,7 @@ fn resume(reg: &Regime) -> String {
     }
     if let Some((oc, taux)) = reg.obligatoire_cadre.as_ref().and_then(|oc| oc.taux.map(|t| (oc, t))) {
         let mut s = format!("cadres {} de la tranche 1", pourcent(taux));
-        if let Some(t2) = oc.t2 {
+        if let Some(t2) = oc.tranche_2.as_ref().and_then(|t| t.taux) {
             s += &format!(" et {} de la tranche 2", pourcent(t2));
         }
         out.push(s);
@@ -490,8 +497,8 @@ fn repartir(taux: Taux, part_patronale: Taux, base: Assiette, obligatoire: bool)
 
 /// La part patronale de la tranche 2 d'un bloc : la sienne quand le texte les distingue, sinon celle du bloc, que le
 /// texte fixe pour toute la cotisation.
-fn part_t2(b: &Bloc) -> Taux {
-    match b.t2_part_patronale {
+fn part_t2(b: &Bloc, t2: &Tranche2) -> Taux {
+    match t2.part_patronale {
         Some(propre) => propre,
         None => b.part_patronale,
     }
@@ -500,7 +507,7 @@ fn part_t2(b: &Bloc) -> Taux {
 /// Ce qu'un permanent cotise en prevoyance ce mois-la.
 pub fn cotisation(sal: &SalarieDuContrat, au_mois: &AuMois, cadre: bool, fin: Option<&Jour>, entreprise: &ChampsEntreprise) -> R<Cotisation> {
     let idcc = entreprise.idcc.exigee("idcc")?;
-    let reg = a_la_date(regime(idcc)?, fin);
+    let reg = a_la_date(regime(idcc)?, fin)?;
     let ent = entreprise.permanent.ouvrir(au_mois).prevoyance_permanents.dite();
     let contrat = ent.is_some_and(|p| p.regime.est_dite());
     let ent_taux = ent.and_then(|p| p.taux.dite());
@@ -594,14 +601,16 @@ l'employeur (ANI du 17/11/2017, art. 1er).",
 
     let t1 = repartir(taux, part_pat, obl.base.clone().ok_or_else(|| socle::fichiers::absent("obligatoire.base"))?, false);
     let mut t2: Option<(Part, Composant79)> = None;
-    let obligatoire_t2 = match oc.filter(|b| cadre && b.t2.is_some()) {
+    // La tranche 2 dont le texte fixe le taux : celle des cadres quand leur bloc en a une, sinon celle du bloc commun.
+    fn tranche_2(b: &Bloc) -> Option<(&Tranche2, Taux)> {
+        b.tranche_2.as_ref().and_then(|t| t.taux.map(|taux| (t, taux)))
+    }
+    let obligatoire_t2 = match oc.filter(|b| cadre && tranche_2(b).is_some()) {
         Some(b) => Some(b),
-        None => Some(obl).filter(|b| b.t2.is_some()),
+        None => Some(obl).filter(|b| tranche_2(b).is_some()),
     };
-    if let Some((b, t2_taux)) = obligatoire_t2.filter(|_| !contrat).and_then(|b| b.t2.map(|t| (b, t))) {
-        let base_t2 = b.t2_base.clone().ok_or_else(|| socle::fichiers::absent("t2_base"))?;
-        let composant = b.t2_composant_79.clone().ok_or_else(|| socle::fichiers::absent("t2_composant_79"))?;
-        t2 = Some((repartir(t2_taux, part_t2(b), base_t2, true), composant));
+    if let Some((b, (tr, t2_taux))) = obligatoire_t2.filter(|_| !contrat).and_then(|b| tranche_2(b).map(|t| (b, t))) {
+        t2 = Some((repartir(t2_taux, part_t2(b, tr), tr.base.clone(), true), tr.composant_79.clone()));
     }
     let ext = ent.and_then(|p| p.extension_t2.dite());
     if let Some(ext) = ext.filter(|e| **e == ExtensionT2::Tous || cadre) {
@@ -635,7 +644,7 @@ pub fn affiliation(sal: &SalarieDuContrat, au_mois: &AuMois, cadre: bool, fin: &
         Cotisation::SansRegime | Cotisation::PasDue => return Ok(A::NonAffilie),
         Cotisation::Due { .. } => {}
     }
-    let reg = a_la_date(regime(entreprise.idcc.exigee("idcc")?)?, Some(fin));
+    let reg = a_la_date(regime(entreprise.idcc.exigee("idcc")?)?, Some(fin))?;
     let seuil = seuil(&reg, cadre);
     if seuil <= Anciennete::ZERO {
         return Ok(A::DesLEmbauche);

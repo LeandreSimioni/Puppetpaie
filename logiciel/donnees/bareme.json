@@ -3946,6 +3946,26 @@
       "base78": "zero",
       "affectation": "202",
       "adhesion": "INTERBRANCHE", "paie_la_ligne": "prevoyance",
+      "composant_79": {
+        "type": "11",
+        "source": {
+          "sources": [
+            {
+              "fichier": "atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
+              "emetteur": "audiens",
+              "article": "fiche 139, groupe « ETAM PREVOYANCE », contrat INTERBRANCHE, du 01012025 au 31122025",
+              "citation": "<TAPrev> <Taux>1.1600</Taux> </TAPrev>"
+            },
+            {
+              "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.79.txt",
+              "emetteur": "gip_mds",
+              "article": "S21.G00.79.001",
+              "citation": "11 - Tranche A Prévoyance"
+            }
+          ],
+          "raisonnement": "La fiche de paramétrage d'Audiens pose le taux de la prévoyance INTERBRANCHE sur la tranche A (TAPrev) ; la norme DSN nomme ce composant « 11 - Tranche A Prévoyance »."
+        }
+      },
       "composants": [
         1.04,
         0.12
@@ -4326,6 +4346,26 @@
       "base78": "zero",
       "affectation": "203",
       "adhesion": "INTERBRANCHE", "paie_la_ligne": "prevoyance",
+      "composant_79": {
+        "type": "11",
+        "source": {
+          "sources": [
+            {
+              "fichier": "atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
+              "emetteur": "audiens",
+              "article": "fiche 139, groupe « ETAM PREVOYANCE », contrat INTERBRANCHE, du 01012026",
+              "citation": "<TAPrev> <Taux>1.2300</Taux> </TAPrev>"
+            },
+            {
+              "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.79.txt",
+              "emetteur": "gip_mds",
+              "article": "S21.G00.79.001",
+              "citation": "11 - Tranche A Prévoyance"
+            }
+          ],
+          "raisonnement": "La fiche de paramétrage d'Audiens pose le taux de la prévoyance INTERBRANCHE sur la tranche A (TAPrev) ; la norme DSN nomme ce composant « 11 - Tranche A Prévoyance »."
+        }
+      },
       "composants": [
         1.11,
         0.12
@@ -5508,6 +5548,26 @@
           "base78": "zero",
           "affectation": "202",
           "adhesion": "INTERBRANCHE", "paie_la_ligne": "prevoyance",
+          "composant_79": {
+            "type": "11",
+            "source": {
+              "sources": [
+                {
+                  "fichier": "atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
+                  "emetteur": "audiens",
+                  "article": "fiche 139, groupe « ETAM PREVOYANCE », contrat INTERBRANCHE, du 01012025 au 31122025",
+                  "citation": "<TAPrev> <Taux>1.1600</Taux> </TAPrev>"
+                },
+                {
+                  "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.79.txt",
+                  "emetteur": "gip_mds",
+                  "article": "S21.G00.79.001",
+                  "citation": "11 - Tranche A Prévoyance"
+                }
+              ],
+              "raisonnement": "La fiche de paramétrage d'Audiens pose le taux de la prévoyance INTERBRANCHE sur la tranche A (TAPrev) ; la norme DSN nomme ce composant « 11 - Tranche A Prévoyance »."
+            }
+          },
           "composants": [
             1.04,
             0.12
@@ -6682,6 +6742,26 @@
           "base78": "zero",
           "affectation": "203",
           "adhesion": "INTERBRANCHE", "paie_la_ligne": "prevoyance",
+          "composant_79": {
+            "type": "11",
+            "source": {
+              "sources": [
+                {
+                  "fichier": "atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
+                  "emetteur": "audiens",
+                  "article": "fiche 139, groupe « ETAM PREVOYANCE », contrat INTERBRANCHE, du 01012026",
+                  "citation": "<TAPrev> <Taux>1.2300</Taux> </TAPrev>"
+                },
+                {
+                  "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.79.txt",
+                  "emetteur": "gip_mds",
+                  "article": "S21.G00.79.001",
+                  "citation": "11 - Tranche A Prévoyance"
+                }
+              ],
+              "raisonnement": "La fiche de paramétrage d'Audiens pose le taux de la prévoyance INTERBRANCHE sur la tranche A (TAPrev) ; la norme DSN nomme ce composant « 11 - Tranche A Prévoyance »."
+            }
+          },
           "composants": [
             1.11,
             0.12

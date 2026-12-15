@@ -703,9 +703,10 @@ fn chaque_ligne_du_bareme_dit_a_qui_elle_va() {
 /// bareme livre lui donne (`Rubrique::composant_79`), et la norme refuse deux composants du meme type sous une base
 /// assujettie (CCH-16). Une ligne prend le composant que la couche de sa convention lui donne, sinon celui du corps et de
 /// ses couches ; la tranche 2 d'un permanent (`prevoyance_t2`), celui de chaque regime du catalogue qui la porte
-/// (`t2_composant_79`, `composant_79` de l'extension, `prevoyance-conventionnelle-base.json`). Les cotisations de base 31 :
+/// (`Tranche2::composant_79`, `Extension::composant_79`, lus par la forme du catalogue). Les cotisations de base 31 :
 /// `bloc78` « 31 » ou un code 059 (une couche de convention), les contributions de branche (`contributions_dsn`) et la
-/// CASC-SVP (`lignes_bulletin`) ; une cotisation a son taux (`paie_la_ligne`) n'a pas de ligne.
+/// CASC-SVP (`lignes_bulletin`) ; une cotisation a son taux n'a pas de ligne, et porte son composant
+/// (`CotisationDsn::composant_79`).
 #[test]
 fn chaque_ligne_d_une_base_31_dit_son_composant() {
     use std::collections::BTreeMap;
@@ -753,8 +754,16 @@ fn chaque_ligne_d_une_base_31_dit_son_composant() {
                     }
                 }
                 let base_31 = o.get("bloc78").and_then(Value::as_str) == Some("31") || cle.is_some_and(|k| k.starts_with("059")) || cle == Some("contributions_dsn");
-                if let (true, Some(lignes)) = (base_31, o.get("lignes").and_then(Value::as_array)) {
-                    r.cotisations.push((portee.clone(), lignes.iter().filter_map(Value::as_str).map(str::to_string).collect()));
+                match (base_31, o.get("lignes").and_then(Value::as_array)) {
+                    (true, Some(lignes)) => r.cotisations.push((portee.clone(), lignes.iter().filter_map(Value::as_str).map(str::to_string).collect())),
+                    // Une cotisation de base 31 sans lignes se declare a son taux : son composant est le sien.
+                    (true, None) if o.get("bloc78").and_then(Value::as_str) == Some("31") => match o.get("composant_79") {
+                        Some(c) => {
+                            type_du_composant(c, "une cotisation a son taux", &mut r.fautes);
+                        }
+                        None => r.fautes.push(format!("{:?} : une cotisation de base 31 sans lignes n'a pas de `composant_79`", portee)),
+                    },
+                    _ => {}
                 }
                 for (k, x) in o {
                     let idcc = sous_convention && k.len() == 4 && k.chars().all(|c| c.is_ascii_digit());
@@ -770,30 +779,16 @@ fn chaque_ligne_d_une_base_31_dit_son_composant() {
     for l in lu("casc-svp-base.json").pointer("/dsn/lignes_bulletin").and_then(Value::as_array).unwrap() {
         r.cotisations.push((None, vec![l.as_str().unwrap().to_string()]));
     }
-    // La tranche 2 d'un permanent : le composant de chaque regime qui la porte.
-    fn tranches_2(v: &Value, t2: &mut BTreeSet<String>, fautes: &mut Vec<String>) {
-        match v {
-            Value::Array(a) => a.iter().for_each(|e| tranches_2(e, t2, fautes)),
-            Value::Object(o) => {
-                if o.contains_key("t2_base") {
-                    match o.get("t2_composant_79") {
-                        Some(c) => t2.extend(type_du_composant(c, "prevoyance_t2", fautes)),
-                        None => fautes.push("un regime du catalogue porte `t2_base` sans `t2_composant_79`".into()),
-                    }
-                }
-                if let Some(e) = o.get("extension_t2") {
-                    match e.get("composant_79") {
-                        Some(c) => t2.extend(type_du_composant(c, "prevoyance_t2 (extension)", fautes)),
-                        None => fautes.push("une extension du catalogue n'a pas de `composant_79`".into()),
-                    }
-                }
-                o.values().for_each(|x| tranches_2(x, t2, fautes));
-            }
-            _ => {}
-        }
-    }
+    // La tranche 2 d'un permanent : le composant de chaque regime qui la porte, lu par la forme du catalogue (le type
+    // y rend le composant et sa source obligatoires).
+    let catalogue = droit::bareme::prevoyance::catalogue().unwrap();
     let mut t2 = BTreeSet::new();
-    tranches_2(&lu("prevoyance-conventionnelle-base.json"), &mut t2, &mut r.fautes);
+    for (_, regime) in &catalogue.conventions {
+        for bloc in std::iter::once(&regime.obligatoire).chain(regime.obligatoire_cadre.as_ref()) {
+            t2.extend(bloc.tranche_2.as_ref().map(|t| t.composant_79.genre.code().to_string()));
+        }
+        t2.extend(regime.options.as_ref().map(|o| o.extension_t2.composant_79.genre.code().to_string()));
+    }
     assert!(!t2.is_empty() && !r.cotisations.is_empty());
     let mut fautes = std::mem::take(&mut r.fautes);
     for (portee, lignes) in &r.cotisations {

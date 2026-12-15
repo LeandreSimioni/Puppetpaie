@@ -7,7 +7,7 @@
 //! ci-dessous) et l'etablissement du salarie (`etablissement_de`, `surcharger`).
 
 use crate::forme_bareme::{
-    Composant79, Contribution, CotisationDsn, CotisationModifiee, CotisationSupplementaire, FamilleDeCotisation, IdDeCotisation, ParametresDeLaReduction, Part, Pile, Rubrique, RubriqueModifiee,
+    Contribution, CotisationDsn, CotisationModifiee, CotisationSupplementaire, FamilleDeCotisation, IdDeCotisation, ParametresDeLaReduction, Part, Pile, Rubrique, RubriqueModifiee,
     TauxDate, VersementMobiliteEcrit, CADRE, CADRE_PERMANENT, CCN, MALADIE, MUTUELLE, PREVOYANCE, PREVOYANCE_T2, REGIME_LOCAL, RETRAITE_T1, VERSEMENT_MOBILITE,
 };
 use crate::assiette::Assiette;
@@ -918,8 +918,8 @@ pub fn bareme_prevoyance(mut bar: Pile, ent: &ChampsEntreprise, sal: &SalarieDuC
                         base: Some(t2.base.clone()),
                         taux_pat: Some(TauxDate(t2.taux_pat)),
                         taux_sal: Some(t2.taux_sal),
-                        // Le composant que le regime de la convention dit de sa tranche 2 (`t2_composant_79`, ou celui
-                        // de l'extension), avec sa source.
+                        // Le composant que le regime de la convention dit de sa tranche 2 (`Tranche2::composant_79`, ou
+                        // celui de l'extension), avec sa source.
                         composant_79: Some(composant.clone()),
                         ..Rubrique::nommee(PREVOYANCE_T2)
                     });

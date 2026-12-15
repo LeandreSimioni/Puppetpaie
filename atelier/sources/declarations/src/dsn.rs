@@ -672,26 +672,11 @@ pub struct Cotisation {
     pub montant: Option<Montant>,
     /// Les composants d'une base 31 (S21.G00.79.001, et chaque montant 79.004), un par assiette de la cotisation
     /// (`composants_79`) : le type que le bareme donne a chacune de ses lignes, sur la base que la ligne a retenue ; pour
-    /// une cotisation a son taux, `type_79_non_dit` sur sa base. Vide hors d'une base 31.
+    /// une cotisation a son taux, le sien (`CotisationDsn::composant_79`) sur sa base. Vide hors d'une base 31.
     pub composants79: Vec<(TypeDeComposant, Montant)>,
     /// La part patronale de la CET (`parts_patronales_agirc_arrco`) : son code se lit dans la version de la norme du
     /// fichier (`Norme::cotisation_cet_patronale`), pas dans `code81`.
     pub cet: bool,
-}
-
-/// LE TYPE DU COMPOSANT DE LA BASE 31 D'UNE COTISATION A SON TAUX, qui n'a pas de ligne (la prevoyance des
-/// intermittents, adhesion INTERBRANCHE) : « 11 - Tranche A » (S21.G00.79.001), au montant de la base que la cotisation a
-/// retenue (`Cotisation::composants79`), le seul endroit ou il s'ecrit. La prevoyance et la sante des intermittents :
-/// « La base de calcul de ces cotisations est le salaire brut dans la limite de la tranche A journalière » (Parametres
-/// Audiens 2026, § 3, `atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt` l. 197) ; la
-/// fiche de parametrage d'Audiens pose leur taux sur la tranche A (`<TAPrev><Taux>1.2300</Taux></TAPrev>`,
-/// `atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml` l. 40-44), « Tranche du salaire brut
-/// comprise entre 0 et 1 PMSS » (specification FPOC, `atelier/reference/sources/fpoc-format/fpoc-specification-r1.4.0-
-/// 20260721.txt` l. 311-312) ; et « Pour la Prévoyance, ce bloc est à alimenter par les éléments constituant les
-/// paramètres qui entrent dans le calcul de la cotisation » (cahier technique 2026.1,
-/// `atelier/reference/norme-dsn/texte/bloc-S21.G00.79.txt` l. 39-40).
-fn type_79_non_dit() -> TypeDeComposant {
-    TypeDeComposant::TrancheAPrevoyance
 }
 
 /// UNE CONTRIBUTION DECLAREE SOUS UNE ADHESION AUDIENS ce mois-la (la CASC-SVP, une contribution de branche :
@@ -1047,7 +1032,8 @@ pub fn cotisations(p: &Paie, bar: &BaremeDuMois) -> R<Vec<Cotisation>> {
             let b = abattue(c.base.ok_or_else(|| socle::fichiers::absent("base"))?)?;
             l.base81 = Some(b);
             if ses_composants {
-                l.composants79 = vec![(type_79_non_dit(), b)];
+                let composant = c.composant_79.as_ref().ok_or_else(|| socle::echec::livree(&droit::contexte::BAREME, "cotisations_dsn.composant_79"))?;
+                l.composants79 = vec![(composant.genre, b)];
             }
             l.taux = Some(taux);
             l.montant = c.montant_au_taux(b);
@@ -1267,7 +1253,7 @@ fn composants_79(p: &Paie, pile: &Pile, lignes: &[IdDeCotisation], adhesion: Opt
 }
 
 /// Les composants qu'une base 31 declare (`Cotisation::composants79`) : une cotisation de base 31 en a toujours un
-/// (`composants_79`, ou `type_79_non_dit` a son taux) ; sans, c'est un defaut du logiciel, refuse.
+/// (`composants_79`, ou `CotisationDsn::composant_79` a son taux) ; sans, c'est un defaut du logiciel, refuse.
 fn composants_de_la_base_31(c: &Cotisation) -> R<&[(TypeDeComposant, Montant)]> {
     if c.composants79.is_empty() {
         return Err(refus!(
@@ -3140,7 +3126,7 @@ pub fn bases_et_cotisations(
                     f.add(droit::rubrique!("S21.G00.79.004"), ms(documents::taxe_sur_les_salaires::base_au_taux_normal(p, bar, part), signe));
                 }
             } else if c.bloc78 == BaseAssujettie::PrevoyanceSanteRetraite {
-                // Les composants de la cotisation, un par assiette (`composants_79`, `type_79_non_dit`).
+                // Les composants de la cotisation, un par assiette (`composants_79`, `CotisationDsn::composant_79`).
                 for (type_79, montant) in composants_de_la_base_31(&c)? {
                     f.add(droit::rubrique!("S21.G00.79.001"), *type_79);
                     f.add(droit::rubrique!("S21.G00.79.004"), ms(*montant, signe));

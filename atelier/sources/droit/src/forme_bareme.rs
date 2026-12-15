@@ -1064,13 +1064,15 @@ forme! {
     }
 }
 
-forme! {
-    /// Un type de composant de base assujettie (S21.G00.79.001), et le texte qui le dit (`source`).
-    #[derive(PartialEq)]
-    pub struct Composant79 {
-        #[serde(rename = "type")]
-        pub genre: crate::base_assujettie::TypeDeComposant,
-    }
+/// Un type de composant de base assujettie (S21.G00.79.001), et le texte qui le dit (`source`, obligatoire : un
+/// composant se declare parce qu'un texte le nomme). Hors de `forme!`, dont la source est facultative.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Composant79 {
+    #[serde(rename = "type")]
+    pub genre: crate::base_assujettie::TypeDeComposant,
+    pub source: Fondement,
+    pub note: Option<String>,
 }
 
 forme! {
@@ -1129,6 +1131,10 @@ forme! {
         /// la cotisation declare a son taux (la prevoyance des intermittents). Le journal comptable et l'etat des
         /// cotisations par organisme y lisent a qui va la ligne (`engagement::encaissements`) ; la DSN ne la lit pas.
         pub paie_la_ligne: Option<IdDeCotisation>,
+        /// LE COMPOSANT DE SA BASE 31 QUAND ELLE SE DECLARE A SON TAUX (sans `lignes` : la prevoyance des intermittents,
+        /// adhesion INTERBRANCHE), avec le texte qui le dit ; `dsn::cotisations` le declare sur la base qu'elle retient.
+        /// Une cotisation qui somme des lignes prend le composant de chacune (`Rubrique::composant_79`).
+        pub composant_79: Option<Composant79>,
         /// Une cotisation ajoutee : celle apres laquelle elle se range.
         pub apres: Option<CodeCotisation81>,
     }
@@ -1164,6 +1170,7 @@ impl CotisationDsn {
             code_insee: None,
             lignes: None,
             paie_la_ligne: None,
+            composant_79: None,
             apres: None,
             source: None,
             note: None,

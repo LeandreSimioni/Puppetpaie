@@ -108,14 +108,16 @@
           "deces": 0.82,
           "incapacite_invalidite": 0.68
         },
-        "t2": 0.81,
-        "t2_base": "t2_conventionnelle",
-        "t2_composant_79": {
+        "tranche_2": {
+          "taux": 0.81,
+          "base": "t2_conventionnelle",
+          "composant_79": {
           "type": "13",
           "source": {"sources": [
             {"fichier": "atelier/reference/sources/kali-1285-titres-ii-iii-x-xi-xii-20260923.md", "emetteur": "convention", "article": "CCNEAC, en-tête de l'article XII.2", "citation": "la tranche 2 porte sur la rémunération comprise entre ce plafond et l'équivalent de 4 plafonds"},
             {"fichier": "atelier/reference/sources/fpoc-format/fpoc-specification-r1.4.0-20260721.txt", "emetteur": "net_entreprises", "article": "spécification FPOC 1.4.0, TBPrev (l. 321-322)", "citation": "\"13\" salaire brut comprise entre 1 et 4 PMSS"}
           ], "raisonnement": "La CCNEAC fait aller la tranche 2 du plafond de la Sécurité sociale à quatre plafonds ; la spécification des fiches de paramétrage (net-entreprises) nomme cette tranche la tranche B de la prévoyance, composant 13."}
+          }
         },
         "note": "Article XII.2.1.2 (salaries permanents CADRES), taux au 01/01/2016, le tout a la charge de l'employeur. La CCNEAC couvre donc d'emblee l'obligation de 1,50 % de l'ANI du 17/11/2017, la ou la 3090 la laisse a une option. La tranche 2 va du plafond de la Securite sociale a QUATRE plafonds (en-tete de l'article XII.2) : c'est `t2_conventionnelle` dans ce moteur, et non la T2 Agirc-Arrco, qui va jusqu'a huit.",
         "source": {"idcc": "1285", "emetteur": "convention", "article": "KALIARTI000054375135", "citation": "la tranche 2 porte sur la rémunération comprise entre ce plafond et l'équivalent de 4 plafonds […] – 1,50 % de la rémunération limitée à la tranche 1, soit 0,82 % au titre des garanties décès et 0,68 % au titre des garanties incapacité-invalidité ; – 0,81 % de la rémunération supérieure à la tranche 1 et limitée à la tranche 2 au titre des garanties incapacité-invalidité."}
@@ -246,14 +248,16 @@
       "obligatoire": {
         "base": "t1_mensuelle",
         "part_patronale": 50,
-        "t2_part_patronale": 50,
-        "t2_base": "t2_conventionnelle",
-        "t2_composant_79": {
+        "tranche_2": {
+          "part_patronale": 50,
+          "base": "t2_conventionnelle",
+          "composant_79": {
           "type": "13",
           "source": {"sources": [
             {"idcc": "3241", "emetteur": "convention", "article": "KALIARTI000046956348", "citation": "comprenant la partie du salaire comprise entre ce plafond et 4 fois ce dernier au plus"},
             {"fichier": "atelier/reference/sources/fpoc-format/fpoc-specification-r1.4.0-20260721.txt", "emetteur": "net_entreprises", "article": "spécification FPOC 1.4.0, TBPrev (l. 321-322)", "citation": "\"13\" salaire brut comprise entre 1 et 4 PMSS"}
           ], "raisonnement": "L'annexe 6 de la 3241 nomme tranche B la part du salaire entre le plafond et quatre plafonds ; la spécification des fiches de paramétrage (net-entreprises) nomme cette tranche la tranche B de la prévoyance, composant 13."}
+          }
         },
         "note": "Annexe 6, article 5 : la repartition, sans taux. La tranche B est `t2_conventionnelle`. Les cadres : 100 % employeur sur A, 50 / 50 sur B.",
         "source": {"idcc": "3241", "emetteur": "convention", "article": "KALIARTI000046956348", "citation": "Pour les salariés non-cadres, la cotisation est répartie de la façon suivante pour les tranches A, comprenant la partie du salaire allant jusqu'au plafond de la sécurité sociale, et B, comprenant la partie du salaire comprise entre ce plafond et 4 fois ce dernier au plus (soit 3 plafonds de sécurité sociale) : – employeur : 50 % ; – salarié : 50 %."}
@@ -354,14 +358,16 @@
         "taux": 1.3,
         "base": "t1_mensuelle",
         "part_patronale": 50,
-        "t2": 1.3,
-        "t2_base": "t2_conventionnelle",
-        "t2_composant_79": {
+        "tranche_2": {
+          "taux": 1.3,
+          "base": "t2_conventionnelle",
+          "composant_79": {
           "type": "13",
           "source": {"sources": [
             {"fichier": "atelier/reference/sources/bocc-2121-prevoyance-20241213.txt", "emetteur": "convention", "article": "accord du 13/12/2024, article 6", "citation": "T2 = salaire compris entre 1 et 4 fois le plafond annuel de la sécurité sociale"},
             {"fichier": "atelier/reference/sources/fpoc-format/fpoc-specification-r1.4.0-20260721.txt", "emetteur": "net_entreprises", "article": "spécification FPOC 1.4.0, TBPrev (l. 321-322)", "citation": "\"13\" salaire brut comprise entre 1 et 4 PMSS"}
           ], "raisonnement": "L'accord de prévoyance de l'édition fait aller la tranche 2 d'un à quatre plafonds ; la spécification des fiches de paramétrage (net-entreprises) nomme cette tranche la tranche B de la prévoyance, composant 13."}
+          }
         },
         "ventilation": {
           "deces": 0.317,
@@ -382,15 +388,17 @@
       "obligatoire_cadre": {
         "taux": 1.5,
         "part_patronale": 100,
-        "t2": 2.32,
-        "t2_part_patronale": 50,
-        "t2_base": "t2_conventionnelle",
-        "t2_composant_79": {
+        "tranche_2": {
+          "taux": 2.32,
+          "part_patronale": 50,
+          "base": "t2_conventionnelle",
+          "composant_79": {
           "type": "13",
           "source": {"sources": [
             {"fichier": "atelier/reference/sources/bocc-2121-prevoyance-20241213.txt", "emetteur": "convention", "article": "accord du 13/12/2024, article 6", "citation": "T2 = salaire compris entre 1 et 4 fois le plafond annuel de la sécurité sociale"},
             {"fichier": "atelier/reference/sources/fpoc-format/fpoc-specification-r1.4.0-20260721.txt", "emetteur": "net_entreprises", "article": "spécification FPOC 1.4.0, TBPrev (l. 321-322)", "citation": "\"13\" salaire brut comprise entre 1 et 4 PMSS"}
           ], "raisonnement": "L'accord de prévoyance de l'édition fait aller la tranche 2 d'un à quatre plafonds ; la spécification des fiches de paramétrage (net-entreprises) nomme cette tranche la tranche B de la prévoyance, composant 13."}
+          }
         },
         "ventilation": {
           "deces": 0.82,
@@ -417,14 +425,16 @@
         "taux": 0.65,
         "base": "t1_mensuelle",
         "part_patronale": 60,
-        "t2": 0.65,
-        "t2_base": "t2_conventionnelle",
-        "t2_composant_79": {
+        "tranche_2": {
+          "taux": 0.65,
+          "base": "t2_conventionnelle",
+          "composant_79": {
           "type": "13",
           "source": {"sources": [
             {"idcc": "1790", "emetteur": "convention", "article": "KALIARTI000045129944", "citation": "limité au total T1 + T2 à 4 Pass"},
             {"fichier": "atelier/reference/sources/fpoc-format/fpoc-specification-r1.4.0-20260721.txt", "emetteur": "net_entreprises", "article": "spécification FPOC 1.4.0, TBPrev (l. 321-322)", "citation": "salaire brut comprise entre 1 et 4 PMSS"}
           ], "raisonnement": "L'avenant n° 68 de la 1790 arrête la tranche 1 et la tranche 2 à quatre plafonds ; la spécification des fiches de paramétrage (net-entreprises) nomme la tranche d'un à quatre plafonds la tranche B de la prévoyance (TBPrev), composant 13."}
+          }
         },
         "ventilation": {
           "deces": 0.22,
