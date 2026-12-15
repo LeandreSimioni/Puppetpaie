@@ -20,7 +20,7 @@
 //! donnee (`cotisation`, par son libelle) ; chaque ligne de la paie calculee, la sienne (`cotisation_de`).
 //! Plusieurs lignes d'une meme cotisation s'additionnent (les tranches de l'Apec, les contributions de « Autres charges
 //! dues par l'employeur ») ; leur base et leurs taux ne se comparent que quand chaque cote n'en a qu'une. Un bulletin au
-//! modele de l'arrete du 25/02/2016 (art. 3) range la caisse des Conges Spectacles dans « Autres charges dues par
+//! modele de l'arrete du 25/02/2016 (art. 3) range la caisse des Conges Spectacles et Thalie sante dans « Autres charges dues par
 //! l'employeur » et la CET dans « Retraite complementaire, CEG et CET T1 » : quand le bulletin importe ne les imprime
 //! pas a part, les notres y entrent aussi (`REPLIS`). Un montant compare a l'arrondi de chaque ligne pres (1 centime par
 //! ligne additionnee), un taux a la milliemes de point pres (le bulletin en imprime trois decimales).
@@ -43,7 +43,7 @@ use crate::variables::VariablesDeLaCompagnie;
 
 use crate::calcul::LigneCotisation;
 use droit::forme_bareme::{
-    IdDeCotisation, APEC_T1, APEC_T2, ATMP, AUTRES_1, AUTRES_2, AUTRES_3, AUTRES_4, CCN, CET, CONGES_SPEC, FCAP, PARITARISME, PREVOYANCE, RETRAITE_T1, VERSEMENT_MOBILITE,
+    IdDeCotisation, APEC_T1, APEC_T2, ATMP, AUTRES_1, AUTRES_2, AUTRES_3, AUTRES_4, CCN, CET, CONGES_SPEC, FCAP, PARITARISME, PREVOYANCE, RETRAITE_T1, THALIE, VERSEMENT_MOBILITE,
 };
 use crate::ecarts_connus::Constat;
 use crate::importe::{CotisationImprimee, Importe, LogicielDUnBulletin, PaieVersee};
@@ -170,8 +170,8 @@ impl TotalDuBulletin {
 impl RegroupementDeComparaison {
     /// Les contributions que l'employeur paie seul et que le modele du bulletin agrege dans « Autres charges dues par
     /// l'employeur » (arrete du 25/02/2016, art. 3), quand la ligne n'a pas de part salariale : `Autres`. La caisse des
-    /// Conges Spectacles y va aussi au bulletin ; la comparaison ne l'y range que si le bulletin importe ne l'imprime pas
-    /// a part (`REPLIS`).
+    /// Conges Spectacles et Thalie sante y vont aussi au bulletin ; la comparaison ne les y range que si le bulletin
+    /// importe ne les imprime pas a part (`REPLIS`).
     pub const DE_L_EMPLOYEUR_SEUL: [IdDeCotisation; 5] = [AUTRES_1, AUTRES_2, AUTRES_3, AUTRES_4, VERSEMENT_MOBILITE];
     /// Les cotisations de la convention (FNAS, FCAP, paritarisme), sur une ligne du modele : `Convention`.
     pub const DE_LA_CONVENTION: [IdDeCotisation; 3] = [CCN, FCAP, PARITARISME];
@@ -454,8 +454,11 @@ impl serde::Serialize for SorteDeNonComparaison {
 
 /// Quand le bulletin importe n'imprime pas la premiere a part, elle se compare dans la seconde (le modele de l'arrete
 /// du 25/02/2016, art. 3 : « Autres charges dues par l'employeur » ; la ligne « Retraite complementaire, CEG et CET »).
-const REPLIS: [(IdDeCotisation, RegroupementDeComparaison); 2] =
-    [(CONGES_SPEC, RegroupementDeComparaison::Autres), (CET, RegroupementDeComparaison::Cotisation(RETRAITE_T1))];
+const REPLIS: [(IdDeCotisation, RegroupementDeComparaison); 3] = [
+    (CONGES_SPEC, RegroupementDeComparaison::Autres),
+    (THALIE, RegroupementDeComparaison::Autres),
+    (CET, RegroupementDeComparaison::Cotisation(RETRAITE_T1)),
+];
 
 /// La cotisation d'une ligne de la paie calculee, au grain ou un bulletin l'imprime : les contributions que
 /// l'employeur paie seul et que le modele agrege (`autres`), les cotisations de la convention (`convention`), les

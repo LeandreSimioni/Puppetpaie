@@ -909,13 +909,14 @@ pub const APEC_T1: IdDeCotisation = IdDeCotisation::du_moteur("apec_t1");
 pub const APEC_T2: IdDeCotisation = IdDeCotisation::du_moteur("apec_t2");
 pub const ATMP: IdDeCotisation = IdDeCotisation::du_moteur("atmp");
 /// Les contributions que l'employeur paie seul et que le modele du bulletin agrege dans « Autres charges dues par
-/// l'employeur » (la caisse des Conges Spectacles comprise), et celles de la convention (FNAS, FCAP, paritarisme), que la
-/// comparaison d'un bulletin importe groupe (`engagement::ecarts::cotisation_de`).
+/// l'employeur » (la caisse des Conges Spectacles et Thalie sante comprises), et celles de la convention (FNAS, FCAP,
+/// paritarisme), que la comparaison d'un bulletin importe groupe (`engagement::ecarts::cotisation_de`).
 pub const AUTRES_1: IdDeCotisation = IdDeCotisation::du_moteur("autres_1");
 pub const AUTRES_2: IdDeCotisation = IdDeCotisation::du_moteur("autres_2");
 pub const AUTRES_3: IdDeCotisation = IdDeCotisation::du_moteur("autres_3");
 pub const AUTRES_4: IdDeCotisation = IdDeCotisation::du_moteur("autres_4");
 pub const CONGES_SPEC: IdDeCotisation = IdDeCotisation::du_moteur("conges_spec");
+pub const THALIE: IdDeCotisation = IdDeCotisation::du_moteur("thalie");
 pub const FCAP: IdDeCotisation = IdDeCotisation::du_moteur("fcap");
 pub const PARITARISME: IdDeCotisation = IdDeCotisation::du_moteur("paritarisme");
 /// Les lignes dont l'organisme et le compte de tiers recoivent les parts Urssaf et chomage de la reduction generale
@@ -968,7 +969,7 @@ forme! {
         /// Les niveaux de la complementaire sante d'un permanent de la 3090 (`bareme::bareme_sante`).
         pub releve_svp_sante: Option<ReleveSante>,
         /// LES COMPOSANTS D'UNE PART PATRONALE QUE PLUSIEURS ORGANISMES ENCAISSENT (`autres_1` des intermittents :
-        /// l'Urssaf, l'Afdas, Audiens pour la Thalie) : chacun son taux et son organisme, ou la cotisation de la DSN qui
+        /// l'Urssaf, l'Afdas) : chacun son taux et son organisme, ou la cotisation de la DSN qui
         /// le declare. Le taux patronal en est la somme (`bareme::taux_des_composants`, a la lecture du socle : il ne
         /// s'ecrit pas a cote), et le montant de la ligne se calcule sur ce taux, arrondi une fois (pas comme
         /// `composants`). Le journal comptable et l'etat des cotisations par organisme y lisent ce que chacun encaisse

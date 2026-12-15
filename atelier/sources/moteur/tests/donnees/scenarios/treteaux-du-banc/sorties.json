@@ -126,6 +126,17 @@
               "masquer_base_et_taux": false
             },
             {
+              "id": "thalie",
+              "famille": "SANTÉ",
+              "libelle": "Complémentaire santé Thalie (Audiens)",
+              "base": "300",
+              "taux_pat": "0.42",
+              "montant_pat": "1.26",
+              "taux_sal": null,
+              "montant_sal": "0",
+              "masquer_base_et_taux": false
+            },
+            {
               "id": "atmp",
               "famille": "ACCIDENTS DU TRAVAIL — MALADIES PROFESSIONNELLES",
               "libelle": "Accidents du travail",
@@ -196,8 +207,8 @@
               "famille": "AUTRES CONTRIBUTIONS DUES PAR L'EMPLOYEUR",
               "libelle": "Autres contributions dues par l'employeur",
               "base": "300",
-              "taux_pat": "2.836",
-              "montant_pat": "8.51",
+              "taux_pat": "2.416",
+              "montant_pat": "7.25",
               "taux_sal": null,
               "montant_sal": "0",
               "masquer_base_et_taux": false
@@ -2189,6 +2200,17 @@
                   "masquer_base_et_taux": false
                 },
                 {
+                  "id": "thalie",
+                  "famille": "SANTÉ",
+                  "libelle": "Complémentaire santé Thalie (Audiens)",
+                  "base": "300",
+                  "taux_pat": "0.42",
+                  "montant_pat": "1.26",
+                  "taux_sal": null,
+                  "montant_sal": "0",
+                  "masquer_base_et_taux": false
+                },
+                {
                   "id": "atmp",
                   "famille": "ACCIDENTS DU TRAVAIL — MALADIES PROFESSIONNELLES",
                   "libelle": "Accidents du travail",
@@ -2259,8 +2281,8 @@
                   "famille": "AUTRES CONTRIBUTIONS DUES PAR L'EMPLOYEUR",
                   "libelle": "Autres contributions dues par l'employeur",
                   "base": "300",
-                  "taux_pat": "2.836",
-                  "montant_pat": "8.51",
+                  "taux_pat": "2.416",
+                  "montant_pat": "7.25",
                   "taux_sal": null,
                   "montant_sal": "0",
                   "masquer_base_et_taux": false
@@ -2660,6 +2682,17 @@
                     "masquer_base_et_taux": false
                   },
                   {
+                    "id": "thalie",
+                    "famille": "SANTÉ",
+                    "libelle": "Complémentaire santé Thalie (Audiens)",
+                    "base": "300",
+                    "taux_pat": "0.42",
+                    "montant_pat": "1.26",
+                    "taux_sal": null,
+                    "montant_sal": "0",
+                    "masquer_base_et_taux": false
+                  },
+                  {
                     "id": "atmp",
                     "famille": "ACCIDENTS DU TRAVAIL — MALADIES PROFESSIONNELLES",
                     "libelle": "Accidents du travail",
@@ -2730,8 +2763,8 @@
                     "famille": "AUTRES CONTRIBUTIONS DUES PAR L'EMPLOYEUR",
                     "libelle": "Autres contributions dues par l'employeur",
                     "base": "300",
-                    "taux_pat": "2.836",
-                    "montant_pat": "8.51",
+                    "taux_pat": "2.416",
+                    "montant_pat": "7.25",
                     "taux_sal": null,
                     "montant_sal": "0",
                     "masquer_base_et_taux": false
