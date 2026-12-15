@@ -137,7 +137,7 @@ pub fn base64_strict(t: &str) -> Option<Vec<u8>> {
     Some(sortie)
 }
 
-/// LE TYPE D'IMAGE D'UNE CAPTURE jointe a un message au developpeur : PNG ou JPEG, une liste du logiciel (ce que la
+/// LE TYPE D'IMAGE D'UNE CAPTURE jointe a un message a l'editeur : PNG ou JPEG, une liste du logiciel (ce que la
 /// page envoie, ce que le serveur de l'editeur garde). Ecrit par son type MIME (`image/png`, `image/jpeg`) ; un autre se
 /// refuse a la lecture.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]

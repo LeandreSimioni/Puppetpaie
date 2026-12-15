@@ -1065,11 +1065,11 @@ un libellé, chacun sa forme.
   charge d'un dépôt groupé), l'écriture est nommée (`socle::secret::ecrit`, `ecrit_option`). Les enveloppes et les
   secrets scellés du coffre sont du chiffré en base64, pas des secrets ; le nom de l'algorithme de la dérivation reste
   le texte lu (`deriver` refuse un autre que scrypt en le nommant).
-- **numéro de retour** : le numéro que le serveur du filet donne à un message au développeur, celui que l'utilisateur
+- **numéro de retour** : le numéro que le serveur du filet donne à un message à l'éditeur, celui que l'utilisateur
   lit ; `R-` et six hexadécimaux majuscules (`RE_NUMERO_RETOUR` du serveur). Que portent la réponse à `POST /retour`, les
   réponses relevées, la boîte des messages ; le ticket qui suit un message est autre chose (son adresse, une `Url` ; son
   numéro, un entier).
-- **identifiant d'un message** : l'identifiant d'un message au développeur, propre au poste, qui nomme son fichier
+- **identifiant d'un message** : l'identifiant d'un message à l'éditeur, propre au poste, qui nomme son fichier
   d'attente. `AAAAMMJJTHHMMSS-` et douze hexadécimaux minuscules, la forme que seul `nouvel_id` fait, lue strictement ;
   que portent la boîte des messages (`journal/signalements.json` de la boîte du poste, le dossier `.accueil` de
   l'installation : `compagnie::problemes::boite_du_poste`), le nom de `journal/signalements/<id>.json`, la réponse de
@@ -1096,7 +1096,7 @@ un libellé, chacun sa forme.
   nom ; un autre nom se refuse. `de_vigueur()` : les états dont le nom commence par `VIGUEUR` ; `libelle()` : ce que
   l'on en dit à la personne qui lit (« En vigueur, étendu »). Que portent la fiche d'une convention, un texte modifié de la veille KALI, et un texte et un article du texte d'une
   convention que la compagnie garde.
-- **type d'une capture** : le type d'image d'une capture jointe à un message au développeur : PNG ou JPEG. Une liste du
+- **type d'une capture** : le type d'image d'une capture jointe à un message à l'éditeur : PNG ou JPEG. Une liste du
   logiciel, écrit `image/png`, `image/jpeg` ; que portent une capture de la page, celle qui part et celle que l'aperçu
   montre.
 - **rubrique de la norme** : l'identifiant d'une rubrique de la DSN, « structure, groupe, bloc, rubrique »
@@ -1538,7 +1538,7 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | charge qui lit les imprévus d'un salarié, telle que sa fiche la rend | `routes::imprevus::ImprevusDUnSalarie` | `routes/src/imprevus.rs` |
 | ce qui s’insère dans le texte qu’on écrit sur un écran rendu (« Insérer une donnée » d’un modèle de contrat) : son libellé, sa liste longue, chaque choix le texte qu’il insère | `routes::ecran::AInserer` | `routes/src/ecran.rs` |
 | rang d'un écran qu'une route rend (son titre, ce qu'il dit, sa pastille et son état, le document qui s'y regarde, le dossier qu'il dit, ses gestes, la lecture qui se pose dessous quand il se déplie, et ce qu'il ouvre à côté d'un clic sur lui) | `routes::ecran::RangDeLEcran` | `routes/src/ecran.rs` |
-| liste longue d'un écran (le journal, les mois de l'Historique, les messages au développeur) : ses plus récents, `MONTRES_D_ABORD`, puis le rang « Voir les autres » qui se déplie sur le reste, lu quand on l'ouvre (`EcranRendu::suite`, ou un rang du bloc des mois) | `routes::ecran::RangDeLEcran::les_autres` | `routes/src/ecran.rs` |
+| liste longue d'un écran (le journal, les mois de l'Historique, les messages à l'éditeur) : ses plus récents, `MONTRES_D_ABORD`, puis le rang « Voir les autres » qui se déplie sur le reste, lu quand on l'ouvre (`EcranRendu::suite`, ou un rang du bloc des mois) | `routes::ecran::RangDeLEcran::les_autres` | `routes/src/ecran.rs` |
 | la charge de l'écran de l'Historique : rien, l'écran entier ; `mois_anciens`, les mois d'après ceux qu'il montre d'abord | `routes::historique::ChargeDeLEcran` | `routes/src/historique.rs` |
 | tuile d'un écran qu'une route rend (le bloc qui les range), celle d'une compagnie à l'accueil (son bloc, son nom, ce qu'elle dit, sa tête : la couleur, l'initiale et le logo d'une compagnie, ou le « + » ; ce que fait un clic sur elle : un geste, ou ce qu'il ouvre à côté ; ses gestes) ; la lecture dont l'écran se pose sous un écran rendu | `routes::ecran::TuileDeLEcran` ; `TeteDeLaTuile` ; `ClicDeLaTuile` ; `LectureDessous` | `routes/src/ecran.rs` |
 | d'où vient une compagnie qu'on ajoute (neuve, d'un logiciel précédent, de son Drive), la liste de l'écran du « + » de l'accueil, et la charge qui la porte ; l'écran du « + » (`compagnie-a-ajouter`) et ce que ses gestes peuvent offrir ; la compagnie qui s'ouvre après un geste de l'accueil (ajoutée, ou reprise de son Drive), que la fenêtre ouvre | `Provenance` ; `ProvenanceChoisie` ; `AAjouter` ; `ChoixDeLaProvenance` ; `CompagnieQuiSOuvre` | `routes/src/accueil/ajout.rs` |
@@ -1814,7 +1814,7 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | le taux horaire d'une majoration d'heures tel que la route le rend sur sa ligne, sous la colonne qu'elle dit : écrit, et la case qui le choisit quand il se choisit | `MajorationRendue` | `routes/src/mois.rs` |
 | une case d'une autre fiche montrée sur une carte (`d_une_fiche` de la carte que rend `apercu` : la première représentation prévue du spectacle) : la case et ce qui l'enregistre (`redire::CaseDUneFiche`), et sa place sur la carte ; la carte n'écrit que son engagement | `CaseDUneFicheSurLaCarte` | `routes/src/mois.rs` |
 | une case d'une fiche montrée hors de sa fiche (sur une carte, sur une ligne de « Pour démarrer », dans la boîte d'un geste qui fait remplir ou corriger des fiches) : la case comme dans sa fiche (`fiches::case_a_remplir`) et ce qui l'enregistre dans sa fiche (`EnregistrerLaCase`) | `routes::redire::CaseDUneFiche` | `routes/src/redire.rs` |
-| la case des captures d'un message au développeur (`catalogue::Forme::Captures` : des images collées, choisies ou prises de l'écran, chacune son type et ses octets) : combien au plus, leur poids, leurs types, et les mots de ses gestes (choisir, capturer, retirer, celle qui se prend encore, celle qui a manqué) | `routes::filet::CaseDesCaptures` | `routes/src/filet.rs` |
+| la case des captures d'un message à l'éditeur (`catalogue::Forme::Captures` : des images collées, choisies ou prises de l'écran, chacune son type et ses octets) : combien au plus, leur poids, leurs types, et les mots de ses gestes (choisir, capturer, retirer, celle qui se prend encore, celle qui a manqué) | `routes::filet::CaseDesCaptures` | `routes/src/filet.rs` |
 | où l'on était quand on a ouvert « Un problème, une idée ? » (l'écran, ou ce que le LLM a tenté) : ce que la boîte que rend `signalements` met dans la charge du geste qui envoie le message (sa propre charge, `ChargeDeLaBoite`, le reçoit) | `routes::filet::OuLOnEtait` | `routes/src/filet.rs` |
 | ce que la boîte « Un problème, une idée ? » donne à ses routes : où l'on était, au geste qui envoie le message (`OuLOnEtait`) ; les messages plus anciens, au rang qui les déplie (`ChargeDeLaBoite` et `autres`), qui rendent `AutresMessages` ; ce qui part chez l'éditeur, au rang de l'Avancé qui le déplie (`ChargeCeQuiPart`) | `routes::filet::ChargeDeLaBoiteRendue` ; `routes::filet::AutresMessages` | `routes/src/filet.rs` |
 | ce qui part chez l'éditeur, que l'Avancé de « Un problème, une idée ? » déplie (`diagnostic-etat`) : la coche qui envoie ou non les incidents (`ChargeRegler`), les incidents gardés par sorte (`SorteDIncident` : son empreinte, et l'instant d'un rejet de DPAE ou de DSN, qui ne se regroupe pas ; son dernier, combien attendent), chacune ouverte sur ce qui part d'elle, mot pour mot (`ChargeCeQuiPart`, son `empreinte` et son `le`), le geste qui les efface, le nombre de paies de chaque année et le numéro du poste, tel qu'il part ; les charges des gestes de cet écran (`ChargeDuCeQuiPart`) | `routes::filet::CeQuiPart` ; `routes::filet::ChargeCeQuiPart` ; `routes::filet::ChargeRegler` ; `routes::filet::ChargeDuCeQuiPart` ; `routes::filet::SorteDIncident` | `routes/src/filet.rs` |
