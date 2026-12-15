@@ -47,9 +47,9 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Lire tout l'écran d'un mois d'un coup : engagements, étapes, imprévus.",
         charge: &ChargeMois::CHARGE,
         exemple: r#"{"mois":"2026-11"}"#,
-        rend: "pieces : chaque pièce de l'écran du mois (cartes, contrats_en_cours, apercu, imprevus, dus, etats_des_engagements, etat_du_mois), avec la route et la charge qui la rendent ; lectures : la réponse de ces routes, une entrée par route (l'aperçu d'un mois sans paie n'y est pas : il se demande à sa route)",
+        rend: "pieces : chaque pièce de l'écran du mois (cartes, contrats_en_cours, apercu, imprevus, dus, etats_des_engagements, etat_du_mois), avec la route et la charge qui la rendent ; lectures : la réponse de ces routes, une entrée par route (l'aperçu d'un mois sans paie n'y est pas : il se demande à sa route) ; pendant qu'une valeur d'une fiche attend d'être saisie de nouveau, chaque lecture répond ou refuse comme sa route, et le refus reste sur sa pièce",
         refus: &[ILLISIBLE],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
+        pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Lit,
         phrase: 0,
         ecran: ECRAN,
@@ -59,9 +59,9 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Lire d'un coup ce que l'écran d'une compagnie montre en s'ouvrant.",
         charge: &SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "le mois à ouvrir et son écran, aujourdhui, les lectures de l'ouverture (etat, echeancier, rappels…), la mise à jour, signalements (le bouton « Un problème, une idée ? » : titre, survol, reponses_dit ; sa boîte se lit quand il se clique)",
+        rend: "le mois à ouvrir et son écran, aujourdhui, les lectures de l'ouverture (etat, echeancier, rappels…), la mise à jour, signalements (le bouton « Un problème, une idée ? » : titre, survol, reponses_dit ; sa boîte se lit quand il se clique) ; pendant qu'une valeur d'une fiche attend d'être saisie de nouveau, chaque lecture répond ou refuse comme sa route, et le refus reste sur sa pièce",
         refus: &[ILLISIBLE],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
+        pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Lit,
         phrase: 0,
         ecran: Ecran::PieceAvancee(Place::Paie),
@@ -132,10 +132,10 @@ fn jour() -> R<Jour> {
 // ------------------------------------------------------------------------------------------------- l'ecran d'un mois
 
 /// L'ECRAN D'UN MOIS, lu : ses deux etats en leur forme (`etat-par-engagement` et le bilan du mois : ce que disent le
-/// coffre et les envois en cours s'y ajoute, `du_mois`) et les autres lectures de l'ecran, ecrites.
+/// coffre et les envois en cours s'y ajoute, `du_mois`), ou leur refus, et les autres lectures de l'ecran, ecrites.
 struct EtatDuMois {
     mois: Mois,
-    etats: crate::etapes::LesDeuxEtats,
+    etats: R<crate::etapes::LesDeuxEtats>,
     lectures: Vec<(Route, String)>,
 }
 
@@ -194,7 +194,7 @@ fn du_mois<'a>(racine: &Path, etats: &'a crate::etapes::LesDeuxEtats, envois: cr
 /// d'une reponse de la page).
 #[derive(Serialize)]
 struct EcranDuMois<'a> {
-    phrase: &'a Phrase,
+    phrase: Phrase,
     mois: Mois,
     pieces: Vec<PieceDuMois>,
     lectures: BTreeMap<&'static str, ALaPage<'a>>,
@@ -256,7 +256,7 @@ fn pieces_du_mois(mois: Mois) -> Vec<PieceDuMois> {
 
 impl Dite for EcranDuMois<'_> {
     fn phrase(&self) -> &Phrase {
-        self.phrase
+        &self.phrase
     }
 }
 
@@ -265,10 +265,22 @@ impl EtatDuMois {
     fn ecran(&self, racine: &Path) -> R<EcranDuMois<'_>> {
         let mut lectures: BTreeMap<&'static str, ALaPage> = self.lectures.iter().map(|(r, t)| (r.nom(), ALaPage::Ecrite(t))).collect();
         // Les envois du mois en cours, lus une fois pour les deux etats : la meme surcouche.
-        let envois = crate::envois_en_fond::EnvoisDuMois::de(racine, self.mois);
-        lectures.insert(Route::EtatParEngagement.nom(), ALaPage::Faite(Reponse::de(Route::EtatParEngagement, self.etats.par_engagement(&envois, None).and_then(en_json))));
-        lectures.insert(Route::EtatDuMois.nom(), ALaPage::Faite(Reponse::de(Route::EtatDuMois, du_mois(racine, &self.etats, envois).and_then(en_json))));
-        Ok(EcranDuMois { phrase: self.etats.bilan_garde().phrase(), mois: self.mois, pieces: pieces_du_mois(self.mois), lectures })
+        // Leur refus (une valeur d'une fiche a saisir de nouveau) reste sur leurs deux pieces, et le mois le dit.
+        let phrase = match &self.etats {
+            Ok(etats) => {
+                let envois = crate::envois_en_fond::EnvoisDuMois::de(racine, self.mois);
+                lectures.insert(Route::EtatParEngagement.nom(), ALaPage::Faite(Reponse::de(Route::EtatParEngagement, etats.par_engagement(&envois, None).and_then(en_json))));
+                lectures.insert(Route::EtatDuMois.nom(), ALaPage::Faite(Reponse::de(Route::EtatDuMois, du_mois(racine, etats, envois).and_then(en_json))));
+                etats.bilan_garde().phrase().clone()
+            }
+            Err(e) => {
+                for route in [Route::EtatParEngagement, Route::EtatDuMois] {
+                    lectures.insert(route.nom(), ALaPage::Faite(Reponse::de(route, Err(e.clone()))));
+                }
+                socle::phrase!("{}", e.phrase)
+            }
+        };
+        Ok(EcranDuMois { phrase, mois: self.mois, pieces: pieces_du_mois(self.mois), lectures })
     }
 }
 
@@ -347,7 +359,12 @@ fn lire_le_mois(o: &Options, ctx: &Contexte, mois: Mois) -> R<EtatDuMois> {
     if engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.a_une_saisie(mois)? || !engagement::paies::versements_du_mois(&ctx.racine, mois)?.is_empty() {
         lectures.push((Route::Apercu, lecture(o, Route::Apercu, &charge)));
     }
-    let etats = crate::etapes::les_deux_etats(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.lu), mois)?;
+    // Les deux etats se font ici, sous le barrage de leur route, comme les lectures sous le leur (`servir_la_route`) :
+    // pendant qu'une valeur attend, leur refus reste sur leurs pieces, le mois se lit.
+    let etats = match crate::redire::barrage(ctx, Route::EtatDuMois) {
+        Ok(()) => Ok(crate::etapes::les_deux_etats(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.lu), mois)?),
+        Err(e) => Err(e),
+    };
     Ok(EtatDuMois { mois, etats, lectures })
 }
 
@@ -359,11 +376,15 @@ fn lire_l_ouverture(o: &Options, ctx: &Contexte) -> R<EtatDeLOuverture> {
         lectures.insert(route.nom().to_string(), lecture(o, route, &c));
     }
     let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.lu);
-    let (rappels, pour_demarrer) = crate::rappels::rappels_et_pour_demarrer(ctx, compagnie);
+    // Celles qui se font ici passent le barrage de leur route, comme celles que les routes servent.
+    let (rappels, pour_demarrer) = match crate::redire::barrage(ctx, Route::Rappels).and_then(|()| crate::redire::barrage(ctx, Route::PourDemarrer)) {
+        Ok(()) => crate::rappels::rappels_et_pour_demarrer(ctx, compagnie),
+        Err(e) => (Err(e.clone()), Err(e)),
+    };
     for (route, rendu) in [(Route::Rappels, rappels), (Route::PourDemarrer, pour_demarrer)] {
         lectures.insert(route.nom().to_string(), socle::ecriture::json_en_ligne(&Reponse::de(route, rendu)));
     }
-    let (ouvre, reponse) = match crate::etapes::le_mois_a_ouvrir(ctx, compagnie) {
+    let (ouvre, reponse) = match crate::redire::barrage(ctx, Route::MoisAOuvrir).and_then(|()| crate::etapes::le_mois_a_ouvrir(ctx, compagnie)) {
         Ok((m, rendu)) => (Some(m), Reponse::de(Route::MoisAOuvrir, Ok(rendu))),
         Err(e) => (None, Reponse::de(Route::MoisAOuvrir, Err(e))),
     };
