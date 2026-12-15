@@ -1875,7 +1875,7 @@ fn attend_l_editeur(racine: &Path) -> R<Vec<MessageEditeur>> {
         t.contains("import") || t.contains("repris")
     };
     let mut out = Vec::new();
-    for l in compagnie::incidents::lire(racine, None, false)? {
+    for l in compagnie::incidents::lire(racine)? {
         // Les ecarts de calcul de l'import sont l'etude de l'editeur (`import::ecarts`) : rien n'y attend la compagnie.
         if l.ou == import::ecarts::OU {
             continue;

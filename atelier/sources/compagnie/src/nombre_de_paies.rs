@@ -14,8 +14,8 @@
 //! eteint. Seule l'annee N-1 est due : une annee plus ancienne qui n'est jamais partie ne part plus.
 //!
 //! PAR OU : le canal des incidents (`incidents::canal`, l'identite du poste de `config/diagnostic.json`, la cle dans
-//! l'en-tete), action `paies` du serveur de l'editeur ; SOUS LE MEME INTERRUPTEUR (`incidents::envoi`) : coupe, rien ne
-//! part.
+//! l'en-tete), action `paies` du serveur de l'editeur ; SOUS LE MEME INTERRUPTEUR (`incidents::ConfigDiagnostic::envoi_lu`) : coupe ou
+//! illisible, rien ne part.
 //!
 //! CE QUI EST RETENU : `config/diagnostic.json`, cle `paies_annuelles`, une entree par annee partie (`paies`, `poste`,
 //! `parti_le`) ; une annee qui y est ne repart pas. Ce fichier est propre au poste (`compagnies::PROPRES_AU_POSTE`) : une
@@ -62,27 +62,48 @@ pub fn compter(ctx: &Contexte, annee: Annee) -> R<usize> {
     Ok(n)
 }
 
-/// Les annees deja parties, telles que `config/diagnostic.json` les retient (`paies_annuelles`) ; aucune tant qu'aucune
-/// n'est partie.
-fn parties(racine: &Path) -> R<Option<BTreeMap<Annee, AnneeRetenue>>> {
-    Ok(incidents::lire_config(racine)?.paies_annuelles)
+/// Les annees deja parties, telles que `config/diagnostic.json` (`c`, deja lu) les retient (`paies_annuelles`) ; aucune
+/// tant qu'aucune n'est partie. Quand elles ne se lisent pas, rien ne part : une annee retenue de plus remplacerait
+/// celles d'avant.
+fn parties(c: &incidents::ConfigDiagnostic) -> R<Option<&BTreeMap<Annee, AnneeRetenue>>> {
+    if c.paies_annuelles_illisibles() {
+        return Err(illisibles());
+    }
+    Ok(c.paies_annuelles.as_ref())
 }
 
-/// Retient que `annee` est partie, sans toucher au reste du fichier (l'identite du poste, l'interrupteur).
+/// Ce qui se dit quand les annees parties ne se lisent pas : le refus d'un envoi, et l'ecran du filet.
+pub const ANNEES_ILLISIBLES: &str = "Les années dont le nombre de paies est parti ne se lisent pas dans la configuration de ce poste : rien ne part tant qu'elles ne sont pas corrigées.";
+
+/// Le refus d'un envoi du nombre de paies quand les annees parties ne se lisent pas.
+fn illisibles() -> socle::echec::Echec {
+    socle::echec::erreur(socle::echec::Classe::Abime, ANNEES_ILLISIBLES)
+}
+
+/// Retient que `annee` est partie, sans toucher au reste du fichier (l'identite du poste, l'interrupteur) : le fichier
+/// se relit sous la marche, juste avant de s'ecrire (le reseau a pu passer entre-temps).
 fn retenir(racine: &Path, annee: Annee, paies: usize, poste: &NumeroDePoste) -> R<()> {
-    let mut c = incidents::lire_config(racine)?;
-    let retenue = AnneeRetenue { paies: paies as u64, poste: poste.clone(), parti_le: socle::temps::secondes().a_la_seconde() };
-    c.paies_annuelles.get_or_insert_with(BTreeMap::new).insert(annee, retenue);
-    incidents::ecrire_config(racine, &c)
+    socle::marche::faire(|| {
+        let mut c = incidents::lire_config(racine)?;
+        if c.paies_annuelles_illisibles() {
+            return Err(illisibles());
+        }
+        let retenue = AnneeRetenue { paies: paies as u64, poste: poste.clone(), parti_le: socle::temps::secondes().a_la_seconde() };
+        c.paies_annuelles.get_or_insert_with(BTreeMap::new).insert(annee, retenue);
+        incidents::ecrire_config(racine, &c)
+    })
 }
 
-/// La raison d'`empechement` quand l'interrupteur de l'envoi est coupe.
+/// La raison d'`empechement_de` quand l'interrupteur de l'envoi est coupe.
 pub(crate) const ENVOI_COUPE: &str = "envoi coupe";
+/// La raison d'`empechement_de` quand l'interrupteur de l'envoi ne se lit pas : ce n'est pas un envoi coupe.
+pub(crate) const ENVOI_ILLISIBLE: &str = "reglage de l'envoi illisible";
 
 /// Pourquoi rien de ce qui compte l'usage du logiciel ne part de cette compagnie (le nombre de paies ici, le signal de
-/// vie, `signal_de_vie`), ou `None` si elle peut envoyer. Le bridage n'y est pas : un logiciel en demo est une
+/// vie, `signal_de_vie`), ou `None` si elle peut envoyer. `envoi` : l'interrupteur de l'envoi, deja lu
+/// (`ConfigDiagnostic::envoi_lu` ; `None`, il ne se lit pas). Le bridage n'y est pas : un logiciel en demo est une
 /// installation, que le signal de vie compte ; seul le nombre de paies l'ecarte (`envoyer_si_du`).
-pub(crate) fn empechement(racine: &Path) -> R<Option<&'static str>> {
+pub(crate) fn empechement_de(racine: &Path, envoi: Option<bool>) -> R<Option<&'static str>> {
     // Le binaire de l'atelier ne porte jamais de compagnie reelle (regle 9) : il n'a aucune paie a compter, et il peut
     // parler au filet sous le numero du poste de l'editeur (`incidents::identite_de_l_atelier`), dont il ecraserait le
     // compte.
@@ -93,10 +114,12 @@ pub(crate) fn empechement(racine: &Path) -> R<Option<&'static str>> {
         Some("compagnie fictive")
     } else if crate::installation::est_copie(racine) {
         Some("copie de developpement")
-    } else if !incidents::envoi(racine)? {
-        Some(ENVOI_COUPE)
     } else {
-        None
+        match envoi {
+            None => Some(ENVOI_ILLISIBLE),
+            Some(false) => Some(ENVOI_COUPE),
+            Some(true) => None,
+        }
     })
 }
 
@@ -112,7 +135,12 @@ pub fn envoyer_si_du(ctx: &Contexte) -> BilanDesPaies {
         raison: (!raison.is_empty()).then(|| raison.to_string()),
         erreur: (!erreur.is_empty()).then(|| erreur.to_string()),
     };
-    match empechement(racine) {
+    // La configuration du signalement, lue une fois : l'interrupteur, les annees parties, le client.
+    let c = match incidents::lire_config(racine) {
+        Ok(c) => c,
+        Err(e) => return bilan(None, false, None, "", &e.phrase),
+    };
+    match empechement_de(racine, c.envoi_lu()) {
         Ok(Some(r)) => return bilan(None, false, None, r, ""),
         Ok(None) => {}
         Err(e) => return bilan(None, false, None, "", &e.phrase),
@@ -125,12 +153,12 @@ pub fn envoyer_si_du(ctx: &Contexte) -> BilanDesPaies {
         Ok(None) => return bilan(None, false, None, "pas avant le 16 janvier", ""),
         Err(e) => return bilan(None, false, None, "", &e.phrase),
     };
-    match parties(racine) {
+    match parties(&c) {
         Ok(Some(p)) if p.contains_key(&annee) => return bilan(Some(annee), false, None, "deja parti", ""),
         Ok(_) => {}
         Err(e) => return bilan(Some(annee), false, None, "", &e.phrase),
     }
-    let client = match incidents::canal(racine) {
+    let client = match incidents::canal_de(racine, &c) {
         Ok(Canal::Pret(c)) => c,
         Ok(Canal::Panne(e)) => return bilan(Some(annee), false, None, "", &e.dite()),
         Err(e) => return bilan(Some(annee), false, None, "", &e.phrase),
@@ -162,10 +190,14 @@ pub struct BilanDesPaies {
 
 /// Ce que l'ecran « Ce qui est parti chez l'editeur » montre de chaque annee partie, la plus recente en tete : exactement
 /// ce qui a quitte le poste (`contenu`), et quand.
-pub fn annees_parties(racine: &Path) -> R<Vec<AnneePartie>> {
-    let mut v: Vec<(Annee, AnneeRetenue)> = parties(racine)?.into_iter().flatten().collect();
+/// `c` : le `config/diagnostic.json` de la compagnie, deja lu ; `None` quand les annees parties ne s'y lisent pas.
+pub fn annees_parties(c: &incidents::ConfigDiagnostic) -> Option<Vec<AnneePartie>> {
+    if c.paies_annuelles_illisibles() {
+        return None;
+    }
+    let mut v: Vec<(Annee, AnneeRetenue)> = c.paies_annuelles.clone().into_iter().flatten().collect();
     v.sort_by(|a, b| b.0.cmp(&a.0));
-    Ok(v.into_iter().map(|(an, e)| AnneePartie { annee: an, paies: e.paies, parti_le: Some(e.parti_le), contenu: ContenuParti { annee: an, paies: e.paies, poste: e.poste } }).collect())
+    Some(v.into_iter().map(|(an, e)| AnneePartie { annee: an, paies: e.paies, parti_le: Some(e.parti_le), contenu: ContenuParti { annee: an, paies: e.paies, poste: e.poste } }).collect())
 }
 
 /// Une annee partie, telle que l'ecran du filet la montre : son nombre de paies, quand il est parti, et ce qui est parti.

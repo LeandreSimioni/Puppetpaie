@@ -217,7 +217,7 @@ pub fn refus_a_la_case(classe: crate::echec::Classe, cle: &str, chemin: String, 
 /// (`echec::CaseRefusee`), et c'est elle que la memoire des echecs note, la ou la route la fait
 /// (`routes::case_nommee`) ; `phrase` est celle d'un appel qui ne la nomme pas.
 fn case_refusee_a(phrase: &str, case: crate::echec::CaseDeLaSaisie, cle: String, detail: String) -> Echec {
-    Echec { classe: None, phrase: phrase.to_string(), a_part: Some(crate::echec::APart::Case(crate::echec::CaseRefusee { case, cle, detail })) }
+    Echec { classe: None, phrase: phrase.to_string(), a_part: Some(crate::echec::APart::Case(crate::echec::CaseRefusee { case, cle, detail, ecrite_vide: false })) }
 }
 
 /// Lit-on une saisie (`lire_saisie`) ?
@@ -485,6 +485,16 @@ impl Objet {
     /// Ses cles, dans l'ordre ecrit.
     pub fn cles(&self) -> Vec<&str> {
         self.0.keys().map(String::as_str).collect()
+    }
+
+    /// LA CASE `cle` EST-ELLE ECRITE VIDE ? Ecrite nulle, ou un texte blanc. Absente, elle n'est pas ecrite : une charge
+    /// qui ne la porte pas est mal faite, pas laissee vide.
+    pub fn ecrite_vide(&self, cle: &str) -> bool {
+        match self.0.get(cle) {
+            Some(Value::Null) => true,
+            Some(Value::String(s)) => s.chars().all(blanc),
+            None | Some(_) => false,
+        }
     }
 
     /// LA VALEUR DE LA SEULE CLE `cle`, LUE EN SA FORME `T` comme une saisie (`lire_saisie`) ; absente, aucune.
@@ -1314,20 +1324,33 @@ pub(crate) fn decimal_opt<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Opti
     <Option<Nombre> as serde::Deserialize>::deserialize(d).map(|n| n.map(|n| n.0))
 }
 
-/// UN TEXTE DIT : jamais vide. `Option<TexteDit>` est la case facultative d'une charge : absente ou nulle, elle est vide
-/// (`None`) ; un texte vide `""` ne dit rien et se refuse a la porte.
+/// UN TEXTE DIT : jamais vide ni blanc. `Option<TexteDit>` est la case facultative d'une charge : absente ou nulle, elle
+/// est vide (`None`) ; un texte vide ou blanc (`""`, des espaces, des separateurs) ne dit rien et se refuse a la porte.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize)]
 #[serde(transparent)]
 pub struct TexteDit(String);
 
+/// CE QUE DIT LE REFUS D'UNE CASE ECRITE SANS RIEN DEDANS (`""`, des espaces) : la seule phrase de ce refus, pour un
+/// texte dit (`TexteDit`), une heure facultative, la valeur d'un changement de fiche. Elle dit ce qui est, sans
+/// s'adresser a personne, et vaut ainsi pour toute case : la porte la met apres le libelle de la case (`case_refusee` :
+/// « Prénom : rien n'y est écrit ») ; une case qu'une charge exige, ecrite ainsi, se dit comme une case exigee vide,
+/// « à remplir » (`routes::case_nommee`) ; dans une donnee livree, elle dit au developpeur quelle valeur est vide.
+pub const RIEN_D_ECRIT: &str = "rien n'y est écrit";
+
 impl TexteDit {
-    /// Le texte `t`, dit ; vide, il se refuse.
+    /// Le texte `t`, dit ; vide ou blanc, il se refuse.
     pub fn lire(t: &str) -> R<TexteDit> {
-        if t.is_empty() {
-            return Err(crate::refus!("un texte vide ne dit rien : le vide s'écrit absent ou null"));
+        if t.chars().all(blanc) {
+            return Err(crate::refus!("{}", RIEN_D_ECRIT));
         }
         Ok(TexteDit(t.to_string()))
     }
+}
+
+/// Un caractere qui ne dit rien : un blanc, ou un separateur d'information (U+001C a U+001F, que `char::is_whitespace`
+/// ne compte pas).
+pub fn blanc(c: char) -> bool {
+    c.is_whitespace() || ('\u{1c}'..='\u{1f}').contains(&c)
 }
 
 impl<'de> serde::Deserialize<'de> for TexteDit {

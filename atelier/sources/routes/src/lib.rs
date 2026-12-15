@@ -332,10 +332,21 @@ fn repondre(o: &Options, route: Route, rendu: R<Rendu>, journal_avant: u64) -> R
 
 /// LE REFUS `e` DE LA ROUTE `route`, s'il est celui d'une case de sa charge (`Charge::lire`, `CaseRefusee`) : sa phrase
 /// dit la case comme l'ecran la montre, et pourquoi (`socle::forme::case_refusee`), et la memoire des echecs la note ;
-/// tout autre refus, tel quel. La seule fabrique de cette phrase, quelle que soit l'entree qui lit la charge (la route
-/// servie, la fenetre qui lit une charge avant elle).
+/// tout autre refus, tel quel. La case ecrite vide (`CaseRefusee::ecrite_vide`) que la charge de la route exige (son
+/// champ n'est pas `Option` : `ChampDuType::obligatoire`) est une saisie a finir, un refus ordinaire qui dit de la
+/// remplir (`SaisieIncomplete`) ; ailleurs, la faute reste celle de la demande. La seule fabrique de cette phrase, quelle
+/// que soit l'entree qui lit la charge (la route servie, la fenetre qui lit une charge avant elle).
 #[track_caller]
 pub fn case_nommee(route: Route, e: Echec) -> Echec {
+    use socle::echec::{APart, CaseDeLaSaisie};
+    let Some(APart::Case(c)) = &e.a_part else { return e };
+    let exigee = c.ecrite_vide && matches!(&c.case, CaseDeLaSaisie::Cle(k) if champ_de_la_charge(route, k).is_some_and(|x| x.obligatoire));
+    let e = if exigee {
+        let case = socle::echec::CaseRefusee { detail: A_REMPLIR.to_string(), ..c.clone() };
+        Echec { classe: Some(socle::echec::Classe::SaisieIncomplete), a_part: Some(APart::Case(case)), ..e }
+    } else {
+        e
+    };
     let phrase = match e.case_refusee() {
         Some(c) => socle::forme::case_refusee(&libelle_de_la_case(route, &c.case), &c.detail),
         None => return e,
@@ -344,13 +355,22 @@ pub fn case_nommee(route: Route, e: Echec) -> Echec {
     Echec { phrase, ..e }
 }
 
+/// Ce qu'un refus dit d'une case exigee que la charge laisse vide (`case_nommee`), apres son libelle.
+const A_REMPLIR: &str = "à remplir";
+
+/// Le champ `cle` de la charge de `route`, tel que sa fiche le declare.
+fn champ_de_la_charge(route: Route, cle: &str) -> Option<&'static crate::declaration::ChampDuType> {
+    let fiche = catalogue::FICHES.iter().copied().find_map(|l: &'static [catalogue::Fiche]| l.iter().find(|f| f.route == route))?;
+    fiche.charge.champs.iter().find(|c| c.champ.nom == cle)
+}
+
 /// LE LIBELLE D'UNE CASE DE LA CHARGE DE `route`, tel que l'ecran le montre : une cle, par le champ de sa fiche
 /// (`catalogue::Champ`) ; la case que nomme un changement (`{"case": "salaire_mensuel", …}`), par la carte
 /// (`engagement::carte::libelle_de_la_case`). Sans libelle, la case se dit par sa cle.
 fn libelle_de_la_case(route: Route, case: &socle::echec::CaseDeLaSaisie) -> String {
     use socle::echec::CaseDeLaSaisie;
     let libelle = match case {
-        CaseDeLaSaisie::Cle(cle) => catalogue::FICHES.iter().find_map(|l| catalogue::dans(l, route)).and_then(|f| f.charge.champs.iter().find(|c| c.champ.nom == cle)).map(|c| c.champ.libelle.texte()),
+        CaseDeLaSaisie::Cle(cle) => champ_de_la_charge(route, cle).map(|c| c.champ.libelle.texte()),
         CaseDeLaSaisie::DUnChangement(cle) => ::engagement::carte::libelle_de_la_case(cle),
     };
     match (libelle, case) {

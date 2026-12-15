@@ -40,7 +40,7 @@ pub(crate) fn noter(ctx: &Contexte) {
     if non_lus.is_empty() {
         return;
     }
-    let deja: BTreeSet<incidents::CleDIncident> = match incidents::lire(&ctx.racine, None, false) {
+    let deja: BTreeSet<incidents::CleDIncident> = match incidents::lire(&ctx.racine) {
         Ok(lignes) => lignes.iter().map(|l| l.empreinte.clone()).collect(),
         Err(e) => {
             eprintln!("Le journal des incidents ne se lit pas : ce que les fiches ne lisent pas ne s'y note pas : {}", e.en_lignes());

@@ -299,6 +299,19 @@ pub(crate) struct CaseDeLaFiche<K = CaseDeFiche> {
     /// CE QUE DIT UNE CASE DE CAPTURES (`catalogue::Forme::Captures`) : ses limites et les mots de ses gestes.
     #[serde(skip_serializing_if = "Option::is_none")]
     captures: Option<crate::filet::CaseDesCaptures>,
+    /// CE QUE LA CASE FAIT LIRE AVEC LES CASES DE SON ECRAN (ce qui part avec un message) : un lien sous elle, qui appelle
+    /// la route avec sa charge et ce que les cases de l'ecran disent, et pose dessous l'ecran qu'elle rend.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    voir: Option<LectureDeLaCase>,
+}
+
+/// UNE LECTURE QU'UNE CASE FAIT AVEC LES CASES DE SON ECRAN (`CaseDeLaFiche::faisant_lire`) : son libelle (le lien), sa
+/// route et sa charge, a laquelle s'ajoute ce que disent les cases de l'ecran, sous leurs cles ; la route rend un ecran.
+#[derive(Debug, Clone, Serialize)]
+pub(crate) struct LectureDeLaCase {
+    pub(crate) libelle: &'static str,
+    pub(crate) route: crate::catalogue::Route,
+    pub(crate) charge: crate::enveloppe::Charge,
 }
 
 /// UNE PARTIE D'UNE CASE FAITE DE CASES (le signataire, le compte bancaire, le taux AT/MP, une rangee d'un autre
@@ -353,6 +366,7 @@ impl<K> CaseDeLaFiche<K> {
             fermee: None,
             info: None,
             captures: None,
+            voir: None,
         }
     }
 
@@ -395,6 +409,7 @@ impl<K> CaseDeLaFiche<K> {
             fermee: None,
             info: None,
             captures: None,
+            voir: None,
         }
     }
 
@@ -449,6 +464,11 @@ impl<K> CaseDeLaFiche<K> {
     /// La meme case, qui dit `info` dans son « i ».
     pub(crate) fn informant(self, info: String) -> CaseDeLaFiche<K> {
         CaseDeLaFiche { info: Some(info), ..self }
+    }
+
+    /// La meme case, qui fait lire `voir` avec les cases de son ecran.
+    pub(crate) fn faisant_lire(self, voir: LectureDeLaCase) -> CaseDeLaFiche<K> {
+        CaseDeLaFiche { voir: Some(voir), ..self }
     }
 
     /// La meme case de captures, avec ses limites.
@@ -872,6 +892,7 @@ fn case_du_champ(ctx: &Contexte, nom: NomDeFiche, c: &Champ, valeur: Option<Vale
         fermee: super::ecriture::fermee(ctx, c)?.map(|f| f.pourquoi().to_string()),
         info: None,
         captures: None,
+        voir: None,
     };
     if let Some(choix) = longue {
         a_la_liste(&mut case, ListeLongue::DeLaFiche { fiche: nom, case: c.cle }, &choix, &|code: &str| Ok(code.to_string()))?;

@@ -480,11 +480,9 @@ fn une_ligne(t: &str) -> String {
 /// LES LIGNES D'UN PARAGRAPHE : `ARTICLE: titre`, puis chaque alinea (precede de `[si champ]` s'il en a une), une ligne
 /// vide apres chacun. Un alinea vide ne s'ecrit pas ; un alinea qui commencerait par ce que la grammaire lit autrement
 /// (une note, une condition, une cle) se refuse.
-fn paragraphe(titre: &str, alineas: &[Alinea]) -> R<Paragraphe> {
+fn paragraphe(titre: &socle::forme::TexteDit, alineas: &[Alinea]) -> R<Paragraphe> {
+    // Un titre dit n'est jamais blanc (`TexteDit`) : sur une ligne, il garde au moins un mot.
     let titre = une_ligne(titre);
-    if titre.is_empty() {
-        return Err(socle::forme::refus_a_la_case(Classe::Manque, "titre", "titre".to_string(), "le paragraphe en a besoin. Rien n'est écrit.".to_string()));
-    }
     let mut lignes = vec![format!("ARTICLE: {}", titre), String::new()];
     for (n, a) in alineas.iter().enumerate() {
         let si = a.si.as_deref().map(str::trim).filter(|s| !s.is_empty());
@@ -551,7 +549,7 @@ charge! {
         id: IdDeModele = ID,
         partie: Partie = PARTIE,
         numero: usize = NUMERO,
-        titre: String = TITRE,
+        titre: socle::forme::TexteDit = TITRE,
         alineas: Option<Vec<Alinea>> = dit("Alinéas", "[{si, texte}, …] dans l'ordre : texte, l'alinéa (une donnée s'y insère par {{son.champ}}, un choix de la liste a_inserer de modele-contrat) ; si, le champ qui doit avoir une valeur pour qu'il s'écrive (un choix de la liste de sa case), null : toujours ; sans alinéa, le paragraphe n'a que son titre"),
     }
 }
@@ -575,7 +573,7 @@ charge! {
         id: IdDeModele = ID,
         partie: Partie = PARTIE,
         numero: usize = dit("Place", "sa place : 1 en tête, le nombre de paragraphes plus 1 à la fin"),
-        titre: String = TITRE,
+        titre: socle::forme::TexteDit = TITRE,
     }
 }
 
@@ -695,7 +693,7 @@ charge! {
     #[derive(Debug)]
     struct ChargeCopier {
         nature: NatureDeContrat = NATURE,
-        nom: String = NOM,
+        nom: socle::forme::TexteDit = NOM,
     }
 }
 
@@ -704,7 +702,7 @@ charge! {
     struct ChargeRenommer {
         #[serde(deserialize_with = "engagement::carte::id_de_la_charge::deserialize")]
         id: IdDeModele = ID,
-        nom: String = NOM,
+        nom: socle::forme::TexteDit = NOM,
     }
 }
 
@@ -1180,11 +1178,9 @@ fn apercu(ctx: &Contexte, c: ChargeApercu) -> R<Apercu> {
 }
 
 /// Le nom d'un special : dit, et qu'aucun autre special (que `sauf`) ne porte.
-fn nom_libre(m: &ModelesDeContrat, sauf: Option<&IdDeModele>, nom: &str) -> R<String> {
+fn nom_libre(m: &ModelesDeContrat, sauf: Option<&IdDeModele>, nom: &socle::forme::TexteDit) -> R<String> {
+    // Un nom dit n'est jamais blanc (`TexteDit`) : sur une ligne, il garde au moins un mot.
     let nom = une_ligne(nom);
-    if nom.is_empty() {
-        return Err(erreur(Classe::Manque, "Le modèle spécial a besoin d'un nom. Rien n'est écrit."));
-    }
     if m.speciaux.iter().any(|s| s.nom == nom && Some(&s.id) != sauf) {
         return Err(refus(format!("La compagnie a déjà un modèle « {} » : lui donner un autre nom. Rien n'est écrit.", nom)));
     }

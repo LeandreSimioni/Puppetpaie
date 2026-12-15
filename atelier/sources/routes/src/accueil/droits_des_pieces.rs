@@ -2848,7 +2848,7 @@ pub(crate) fn noter_les_minimums_non_compares(inst: &Path, pieces: &PiecesCompar
     }
     let boite = compagnie::problemes::boite_du_poste(inst);
     let racine = boite.dossier();
-    let deja: Vec<(incidents::CleDIncident, String)> = match incidents::lire(racine, None, false) {
+    let deja: Vec<(incidents::CleDIncident, String)> = match incidents::lire(racine) {
         Ok(lignes) => lignes.into_iter().map(|l| (l.empreinte, l.resume)).collect(),
         Err(e) => {
             compagnie::diagnostic::noter_moteur(&format!("Le journal des incidents ne se lit pas : une paie non comparée au minimum ne s'y note pas : {}", e.phrase));

@@ -137,7 +137,7 @@ pub fn base64_strict(t: &str) -> Option<Vec<u8>> {
     Some(sortie)
 }
 
-/// LE TYPE D'IMAGE D'UNE CAPTURE jointe a un message au developpeur : PNG ou JPEG, une liste du logiciel (ce que la
+/// LE TYPE D'IMAGE D'UNE CAPTURE jointe a un message a l'editeur : PNG ou JPEG, une liste du logiciel (ce que la
 /// page envoie, ce que le serveur de l'editeur garde). Ecrit par son type MIME (`image/png`, `image/jpeg`) ; un autre se
 /// refuse a la lecture.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -260,17 +260,15 @@ pub struct CaptureMontree {
     pub donnees: String,
 }
 
-/// Le corps exact qui part, si le caviardage a retire quelque chose, et les captures lues.
-fn corps_signalement(racine: &Path, texte: &str, ecran: Option<&str>, captures: &[CaptureDeLaPage]) -> R<(Corps<CaptureQuiPart>, bool, Vec<Octets>)> {
-    let texte = texte.trim_matches(|c: char| c.is_whitespace() || ('\u{1c}'..='\u{1f}').contains(&c)).to_string();
-    if texte.is_empty() {
-        return Err(refus("Écrivez votre message avant d'envoyer."));
-    }
+/// Le corps exact qui part, et les tailles des captures lues.
+fn corps_signalement(racine: &Path, texte: &socle::forme::TexteDit, ecran: Option<&str>, captures: &[CaptureDeLaPage]) -> R<(Corps<CaptureQuiPart>, Vec<Octets>)> {
+    // Le texte est dit (`TexteDit` : jamais blanc) ; ses blancs autour ne partent pas.
+    let texte = texte.trim_matches(socle::forme::blanc).to_string();
     if texte.chars().count() > TEXTE_MAX {
         return Err(refus(&format!("Le texte dépasse {} caractères.", TEXTE_MAX)));
     }
     let caps = captures_valides(captures)?;
-    let (texte, trouve) = incidents::caviarder(&texte);
+    let (texte, _) = incidents::caviarder(&texte);
     // La frontiere (`diagnostic`) vaut aussi pour ce que la personne ecrit : un salarie nomme devient son numero.
     let texte = crate::diagnostic::texte_en_forme(Some(racine), &texte, TEXTE_MAX + 200);
     let fictive = crate::installation::est_fictive(racine)?;
@@ -278,7 +276,7 @@ fn corps_signalement(racine: &Path, texte: &str, ecran: Option<&str>, captures: 
         (true, Some(_)) => Some(socle::fichiers::NomDeFichier::du(racine)?),
         (true, None) | (false, _) => None,
     };
-    let lues = incidents::lire(racine, None, false)?;
+    let lues = incidents::lire(racine)?;
     let debut = lues.len().saturating_sub(INCIDENTS_JOINTS);
     let maintenant = socle::temps::maintenant_ms();
     let corps = Corps {
@@ -296,7 +294,7 @@ fn corps_signalement(racine: &Path, texte: &str, ecran: Option<&str>, captures: 
         incidents: lues[debut..].iter().map(|l| incidents::pour_l_editeur(racine, l)).collect(),
         captures: caps.iter().map(|c| c.part.clone()).collect(),
     };
-    Ok((corps, !trouve.is_empty(), caps.iter().map(|c| c.octets).collect()))
+    Ok((corps, caps.iter().map(|c| c.octets).collect()))
 }
 
 /// Ce que rend l'apercu d'un message.
@@ -304,22 +302,19 @@ fn corps_signalement(racine: &Path, texte: &str, ecran: Option<&str>, captures: 
 pub struct Apercu {
     /// Ce qui partira, au mot pres (les octets des captures mis a part).
     pub corps: Corps<CaptureMontree>,
-    pub caviarde: bool,
-    pub serveur: socle::garde_reseau::Url,
     pub captures: usize,
     pub incidents: usize,
 }
 
 /// `signalement_apercu` : ce qui partira, au mot pres (les octets des captures
 /// mis a part). On peut envoyer sans l'avoir regarde. Ce qui part se prend dans `compagnie` (sans compagnie, dans la
-/// boite), comme a l'envoi (`envoyer`) ; le serveur est celui ou le message part : celui de la boite (`partir`).
-pub fn apercu(boite: &BoiteDuPoste, compagnie: Option<&Path>, texte: &str, ecran: Option<&str>, captures: &[CaptureDeLaPage]) -> R<Apercu> {
+/// boite), comme a l'envoi (`envoyer`).
+pub fn apercu(boite: &BoiteDuPoste, compagnie: Option<&Path>, texte: &socle::forme::TexteDit, ecran: Option<&str>, captures: &[CaptureDeLaPage]) -> R<Apercu> {
     let source = match compagnie {
         Some(r) => r,
         None => boite.dossier(),
     };
-    let (corps, caviarde, tailles) = corps_signalement(source, texte, ecran, captures)?;
-    let (serveur, _) = incidents::configuration(boite.dossier())?;
+    let (corps, tailles) = corps_signalement(source, texte, ecran, captures)?;
     let incidents = corps.incidents.len();
     let montrees = corps
         .captures
@@ -336,7 +331,7 @@ pub fn apercu(boite: &BoiteDuPoste, compagnie: Option<&Path>, texte: &str, ecran
         incidents: corps.incidents,
         captures: montrees,
     };
-    Ok(Apercu { corps, caviarde, serveur, captures: tailles.len(), incidents })
+    Ok(Apercu { corps, captures: tailles.len(), incidents })
 }
 
 // ------------------------------------------------------------ la boite des messages
@@ -464,7 +459,7 @@ fn en_ordre(racine: &Path) -> R<Vec<Signalement>> {
     if !p.is_file() {
         return Ok(Vec::new());
     }
-    Ok(socle::forme::lire_fichier(&p, "La boîte des messages au développeur ne se lit pas : rien n'y est écrit, pour ne rien perdre de ce qu'elle garde.")?)
+    Ok(socle::forme::lire_fichier(&p, "La boîte des messages à l'éditeur ne se lit pas : rien n'y est écrit, pour ne rien perdre de ce qu'elle garde.")?)
 }
 
 /// Un message qui n'est pas encore arrive chez l'editeur.
@@ -585,12 +580,12 @@ pub struct Enregistre {
 ///
 /// `compagnie` : la racine de la compagnie d'ou il s'ecrit ; ce qui part avec lui s'y prend (`corps_signalement`) et sa
 /// ligne garde son dossier. Sans compagnie, rien d'une compagnie ne part : ce qui part se prend dans la boite.
-pub fn envoyer(boite: &BoiteDuPoste, compagnie: Option<&Path>, texte: &str, ecran: Option<&str>, captures: &[CaptureDeLaPage]) -> R<Enregistre> {
+pub fn envoyer(boite: &BoiteDuPoste, compagnie: Option<&Path>, texte: &socle::forme::TexteDit, ecran: Option<&str>, captures: &[CaptureDeLaPage]) -> R<Enregistre> {
     let (source, dossier) = match compagnie {
         Some(r) => (r, Some(dossier_dans(boite, r)?)),
         None => (boite.dossier(), None),
     };
-    let (corps, _trouve, _tailles) = corps_signalement(source, texte, ecran, captures)?;
+    let (corps, _tailles) = corps_signalement(source, texte, ecran, captures)?;
     let empreinte = empreinte_du_message(&corps);
     let maintenant = socle::temps::secondes().a_la_seconde();
     let id = nouvel_id()?;
@@ -665,7 +660,7 @@ pub struct BilanMessages {
     pub occupe: bool,
 }
 
-/// `signalements-partir` : fait partir chez l'editeur ce qui attend, du plus ancien au plus recent, et ne leve jamais.
+/// FAIT PARTIR chez l'editeur ce qui attend, du plus ancien au plus recent, et ne leve jamais.
 /// UN SEUL PASSAGE A LA FOIS (`journal/.signalements-envoi.verrou`) : un autre en cours, celui-ci rend `occupe` -- et
 /// l'autre prend aussi ce qui s'est enregistre pendant qu'il tournait. Arrive, un message passe a `depose` avec le numero
 /// que le serveur lui a donne, et son fichier d'attente s'efface (les captures ne restent pas sur le poste). Une panne
@@ -725,7 +720,7 @@ fn passage(racine: &Path) -> R<BilanMessages> {
             noter_raison(racine, &[id], "le contenu de ce message n'est plus sur cet ordinateur : il ne peut pas partir.")?;
             continue;
         }
-        let corps: Corps<CaptureQuiPart> = socle::forme::lire_fichier(&fichier, "Le contenu d'un message au développeur ne se lit pas.")?;
+        let corps: Corps<CaptureQuiPart> = socle::forme::lire_fichier(&fichier, "Le contenu d'un message à l'éditeur ne se lit pas.")?;
         if client.is_none() {
             match incidents::canal(racine)? {
                 Canal::Panne(e) => {
@@ -748,8 +743,8 @@ fn passage(racine: &Path) -> R<BilanMessages> {
             }
         }
     }
-    // Ce qui attend encore, et que ce passage n'a pas fait partir, le dit : la panne si elle a eu lieu (elle vaut pour
-    // tous), sinon qu'il partira au passage suivant. Le paquet soudé (la démo, la page des droits) n'a pas de passage
+    // Ce qui attend encore, et que ce passage n'a pas fait partir, dit la panne si elle a eu lieu (elle vaut pour tous) ;
+    // sans panne, il part encore : rien ne s'ecrit. Le paquet soudé (la démo, la page des droits) n'a pas de passage
     // suivant de lui-même : un message qui n'est pas parti s'y dit tel.
     let soude = crate::bridage::paquet_soude();
     let reste = modifier(racine, |lignes| {
@@ -758,23 +753,15 @@ fn passage(racine: &Path) -> R<BilanMessages> {
         for l in lignes.iter_mut().filter(|l| en_attente(l)) {
             n += 1;
             match (&panne, &l.envoi.erreur) {
-                (Some(p), _) if soude => {
-                    l.envoi.erreur = Some(format!("{} Il n'est pas parti.", p));
-                    change = true;
-                }
                 (Some(p), _) => {
-                    l.envoi.erreur = Some(format!("{} PuppetPaie le renverra de lui-même.", p));
+                    l.envoi.erreur = Some(p.clone());
                     change = true;
                 }
                 (None, None) if soude => {
                     l.envoi.erreur = Some("Il n'est pas parti.".to_string());
                     change = true;
                 }
-                (None, None) => {
-                    l.envoi.erreur = Some("il partira au prochain passage de la veille.".to_string());
-                    change = true;
-                }
-                (None, Some(_)) => {}
+                (None, _) => {}
             }
         }
         Ok((n, change))

@@ -216,15 +216,9 @@ routes! {
         SignalementEnvoyer = "signalement-envoyer",
         Signalements = "signalements",
         SignalementsLus = "signalements-lus",
-        SignalementsPartir = "signalements-partir",
         IncidentNavigateur = "incident-navigateur",
         DiagnosticEtat = "diagnostic-etat",
-        DiagnosticEnvoyer = "diagnostic-envoyer",
         DiagnosticRegler = "diagnostic-regler",
-        IncidentsLire = "incidents-lire",
-        IncidentTelQuIlPart = "incident-tel-qu-il-part",
-        IncidentsRegrouper = "incidents-regrouper",
-        IncidentsEnvoyer = "incidents-envoyer",
         IncidentsOublier = "incidents-oublier",
         HistoriqueMois = "historique-mois",
         Historique = "historique",
@@ -895,6 +889,9 @@ pub struct Fiche {
 pub const MANQUE: Refus = Refus { classe: Classe::Manque, corriger: "le champ de la charge, ou la fiche, que la phrase nomme" };
 pub(crate) const ILLISIBLE: Refus = Refus { classe: Classe::Illisible, corriger: "la date ou la valeur que la phrase dit illisible" };
 pub const FORME: Refus = Refus { classe: Classe::MalFormee, corriger: "le champ de la charge que la phrase nomme" };
+/// Le refus d'une charge qui laisse vide une case qu'elle exige (`case_nommee`) : un refus ordinaire. Toute fiche dont
+/// la charge exige un champ le porte (`Fiche::tous_les_refus`).
+pub const CASE_VIDE: Refus = Refus { classe: Classe::SaisieIncomplete, corriger: "la case que la phrase nomme, à remplir" };
 pub const OPERATION: Refus = Refus { classe: Classe::Refuse, corriger: "ce que la phrase dit ; rien n'est écrit" };
 /// Le refus d'un acte ou d'un calcul qui attend une case de la configuration (`Classe::CaseExigee`).
 pub const CASE_EXIGEE: Refus = Refus { classe: Classe::CaseExigee, corriger: "les cases que la phrase nomme, dans Configuration" };
@@ -903,6 +900,13 @@ impl Fiche {
     /// Le nom de la route.
     pub const fn nom(&self) -> &'static str {
         self.route.nom()
+    }
+
+    /// SES REFUS : ceux que sa fiche declare, et celui d'une case exigee laissee vide (`CASE_VIDE`) des que sa charge
+    /// exige un champ (`ChampDuType::obligatoire`), si elle n'en declare pas deja un : il se tire de la charge.
+    pub fn tous_les_refus(&self) -> Vec<Refus> {
+        let exige = self.charge.champs.iter().any(|c| c.obligatoire) && !self.refus.iter().any(|r| r.classe == Classe::SaisieIncomplete);
+        self.refus.iter().copied().chain(exige.then_some(CASE_VIDE)).collect()
     }
 
     /// La fiche telle que le catalogue l'ecrit. Un exemple qui n'est pas une charge est un defaut du logiciel.
@@ -916,7 +920,7 @@ impl Fiche {
             natures: natures_de_la_carte(self.charge)?,
             exemple,
             rend: self.rend,
-            refus: self.refus.iter().map(|r| RefusEcrit { classe: r.classe, corriger: r.corriger }).collect(),
+            refus: self.tous_les_refus().iter().map(|r| RefusEcrit { classe: r.classe, corriger: r.corriger }).collect(),
             acte: self.acte.mot_ecrit(),
             avance: self.ecran.avance(),
             longueur_de_phrase: self.phrase,
@@ -973,7 +977,7 @@ impl Fiche {
             t.push_str(&format!("  Phrase : au plus {} caractères\n", self.phrase));
         }
         t.push_str("  Refus :\n");
-        for r in self.refus {
+        for r in self.tous_les_refus() {
             t.push_str(&format!("    {} : {}\n", r.classe, r.corriger));
         }
         Ok(t)

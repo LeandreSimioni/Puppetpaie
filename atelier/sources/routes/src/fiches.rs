@@ -38,7 +38,7 @@ use socle::texte::{capitaliser, strip};
 
 mod ecriture;
 mod rendue;
-pub(crate) use rendue::{case_a_redire, case_a_remplir, CaseARemplirVue, CaseDeLaFiche, HistoireDUneCase, ListesDuSalarie, PartieDeLaFiche};
+pub(crate) use rendue::{case_a_redire, case_a_remplir, CaseARemplirVue, CaseDeLaFiche, HistoireDUneCase, LectureDeLaCase, ListesDuSalarie, PartieDeLaFiche};
 pub(crate) use rendue::{valeur_en_mots, choix_de_la_case, metiers_d_une_fiche, pays_de_naissance, pays_de_nationalite};
 pub(crate) use ecriture::{anomalies_enregistrees, avec_les_illisibles, avec_libelles, case_vide, comblee, ecrire_fiche, ecrire_fichier, inscrire_etablissements, inscrire_taux_atmp, lire_fichier, poser, poser_au, preparer, ChangementDit, Forcer, SorteDeFiche};
 
@@ -1113,7 +1113,7 @@ charge! {
     /// La charge de `fiche-oublier-demande` : le courriel a qui la fiche a ete demandee.
     #[derive(Debug)]
     struct ChargeOublier {
-        adresse: String = dit("Courriel", "le courriel à qui la fiche a été demandée"),
+        adresse: droit::fiche::Courriel = dit("Courriel", "le courriel à qui la fiche a été demandée"),
     }
 }
 

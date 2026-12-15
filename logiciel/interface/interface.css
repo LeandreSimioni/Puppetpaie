@@ -734,6 +734,24 @@ details.relire[open] > summary { margin-bottom: 8px; }
 .pastille.bien { background: var(--succes-fond); color: var(--texte); }
 .pastille.info { background: var(--archive-fond); color: var(--archive-texte); }
 
+/* LE FIL, la pièce de la charte (`dessinerLeFil` : « Vos messages », validé le 15/12/2026) : chaque message sa question,
+   son jour à droite ; dessous, la réponse en retrait sur le grand fond gris, son libellé et son jour au-dessus de son
+   texte ; une réponse pas encore lue porte le liseré de ce qui se clique et sa pastille ; ce qui tient lieu de réponse
+   s'écrit en discret, sans fond. Un trait entre deux messages, aucun entre une question et sa réponse. */
+.fil { margin: var(--pas) 0; }
+.fil > .bloc-titre { margin: 0 0 calc(var(--pas) / 2); }
+.fil-message { padding: var(--pas) 0; border-bottom: 1px solid var(--bord); overflow-wrap: anywhere; }
+.fil-message:last-child { border-bottom: 0; }
+.fil-question, .fil-qui { display: flex; gap: var(--pas); align-items: baseline; }
+.fil-question > span:first-child { flex: 1; }
+.fil-le { margin-left: auto; color: var(--discret); font-size: var(--t-detail); white-space: nowrap; }
+.fil-qui { color: var(--discret); font-size: var(--t-detail); }
+.fil-qui .pastille { margin-top: 0; }
+.fil-reponse { margin: calc(var(--pas) / 2) 0 0 calc(2 * var(--pas)); padding: var(--pas); background: var(--gris-leger);
+  border-left: 3px solid var(--bord); border-radius: var(--rayon); }
+.fil-reponse.neuve { border-left-color: var(--action); }
+.fil-reponse.attente { background: none; border-left-color: transparent; padding-top: 0; padding-bottom: 0; color: var(--discret); }
+
 /* LES CASES, la pièce de la charte : deux pas entre deux rangées de cases, trois entre deux colonnes ; deux groupes de
    cases qui se suivent gardent le même écart que deux rangées. Une case s'élargit à ce qu'elle dit et passe à la ligne
    plutôt que de couper son texte (« mieux vaut laid que tronqué »). */
@@ -1514,10 +1532,6 @@ section.bloc > .encart { margin-bottom: 10px; }
 .fictive-fenetre h4 { margin: 14px 0 4px; }
 .fictive-fenetre h4 + p { margin: 0; line-height: 1.5; }
 .fictive-corps[hidden], .fictive-pdf[hidden] { display: none; }
-/* Ce qui est parti chez l'editeur : le contenu exact, lisible, borne. */
-.d-pre { max-height: 240px; overflow: auto; font-size: var(--t-detail); white-space: pre-wrap;
-         word-break: break-word; background: var(--fond);
-         padding: 8px; border-radius: var(--rayon); margin: 6px 0 0; }
 .detail-saisie { margin: 0 0 10px; line-height: 1.5; }
 
 

@@ -144,6 +144,8 @@ formes! {
         // Une quantite tapee avant que sa rubrique dise son unite (la simulation d'une paie) ; un taux, en pourcent.
         socle::forme::Nombre,
         socle::grandeurs::Taux,
+        // L'instant d'un incident qui ne se regroupe pas (un rejet de DPAE ou de DSN : `filet::ChargeCeQuiPart`), en secondes.
+        socle::paris::Moment,
     ],
     Forme::Montant => [socle::grandeurs::Montant, socle::grandeurs::MontantUnitaire],
     Forme::OuiNon => [bool],

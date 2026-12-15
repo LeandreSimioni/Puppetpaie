@@ -180,7 +180,7 @@ charge! {
     #[derive(Debug, Clone)]
     struct ChargePoser {
         quoi: SorteDImage = QUOI_IDENTITE,
-        contenu: String = dit("Image", "l'image en base64 (une adresse data: aussi)").fichier(IMAGES_ADMISES),
+        contenu: socle::forme::TexteDit = dit("Image", "l'image en base64 (une adresse data: aussi)").fichier(IMAGES_ADMISES),
         allegement: Allegement = dit("Allègement", "garder l'image telle quelle, ou l'alléger au poids visé (le logiciel propose d'alléger)"),
         #[serde(default, deserialize_with = "Octets::ko_opt")]
         poids: Option<Octets> = dit("Poids visé en Ko", "le poids visé de l'image dans chaque document, en Ko, quand on l'allège (le logiciel en propose un)"),
@@ -296,7 +296,7 @@ fn a_poser(charge: &ChargePoser) -> R<ImageAPoser> {
     // Une adresse data: porte son en-tete avant la virgule ; le base64 seul n'en a pas.
     let utile = match charge.contenu.rsplit_once(',') {
         Some((_, b)) => b,
-        None => charge.contenu.as_str(),
+        None => &charge.contenu,
     };
     let octets = compagnie::problemes::base64_strict(utile).ok_or_else(|| refus("Le fichier n'est pas lisible : base64 invalide."))?;
     if octets.is_empty() {
