@@ -102,7 +102,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Noter ce qui a cassé dans la page.",
         charge: &CHARGE_INCIDENT_NAVIGATEUR,
         exemple: r#"{"genre":"TypeError","message":"exemple","canal":"erreur","ou_dans_la_page":"paie"}"#,
-        rend: "note (vrai : noté), empreinte",
+        rend: "note (vrai : noté), neuve (vrai : sur une ligne neuve, qui partira ; faux : compté sur sa ligne), empreinte",
         refus: &[OPERATION],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Ecrit,
