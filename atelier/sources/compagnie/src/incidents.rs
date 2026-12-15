@@ -511,6 +511,25 @@ pub fn noter<D: Serialize>(racine: &Path, n: &Note<D>) -> R<Option<Notee>> {
     trouve.dedup();
     let quand = socle::temps::secondes().a_la_seconde();
     let empreinte = empreinte(n.nature, n.ou, n.quoi);
+    // Lire, ajouter, reecrire : une marche (`socle::marche::faire`, qui s'imbrique dans celle d'une route), pour que deux
+    // fils de ce processus qui notent en meme temps ne perdent pas une ligne.
+    socle::marche::faire(|| ajouter(racine, n, quand, empreinte, ou, genre, resume, detail, trace, trouve))
+}
+
+/// La part de `noter` qui lit et reecrit le journal, sous la marche.
+#[allow(clippy::too_many_arguments)]
+fn ajouter<D: Serialize>(
+    racine: &Path,
+    n: &Note<D>,
+    quand: Moment,
+    empreinte: CleDIncident,
+    ou: String,
+    genre: String,
+    resume: String,
+    detail: String,
+    trace: Option<String>,
+    trouve: Vec<EtiquetteDeCaviardage>,
+) -> R<Option<Notee>> {
     let p = chemin(racine);
     let mut toutes = lignes(&p)?;
     // LES DOUBLONS : le meme incident (meme empreinte, meme resume) ne fait pas une ligne de plus dans le delai d'un
@@ -832,9 +851,15 @@ fn en_attente(racine: &Path) -> R<Vec<Ligne>> {
 }
 
 /// `oublier` : vide le journal. Rend le nombre retire.
-pub fn oublier(racine: &Path) -> R<usize> {
+/// Un journal qui ne se lit pas s'efface aussi : c'est le journal des incidents du poste, pas une donnee de la compagnie,
+/// et tant qu'il ne se lit pas, aucun incident ne s'y note. Le nombre retire est alors inconnu (`None`).
+pub fn oublier(racine: &Path) -> R<Option<usize>> {
     let p = chemin(racine);
-    let n = lignes(&p)?.len();
+    let n = match lignes(&p) {
+        Ok(l) => Some(l.len()),
+        Err(e) if e.classe == Some(Classe::Abime) => None,
+        Err(e) => return Err(e),
+    };
     ecrire_lignes(&p, &[])?;
     Ok(n)
 }
@@ -1144,8 +1169,11 @@ pub fn lire_config(racine: &Path) -> R<ConfigDiagnostic> {
 /// l'identite du poste (`configuration_de`) ; `c` est celui de `racine`, deja lu. Aucun tant que l'editeur ne l'a pas
 /// donne.
 pub fn numero_du_poste(racine: &Path, c: &ConfigDiagnostic) -> R<Option<NumeroDePoste>> {
-    let (_, ou) = configuration_de(racine, c)?;
-    Ok(if ou == racine { c.poste.clone() } else { lire_config(&ou)?.poste })
+    let Some(reel) = porteur(racine, c)?.2 else { return Ok(c.poste.clone()) };
+    if reel.poste_illisible() {
+        return Err(socle::echec::erreur(Classe::Abime, "Le numéro de ce poste ne se lit pas dans la configuration du signalement de la vraie compagnie du poste."));
+    }
+    Ok(reel.poste)
 }
 
 /// Ecrit `config/diagnostic.json` de `racine`.
@@ -1154,19 +1182,21 @@ pub fn ecrire_config(racine: &Path, c: &ConfigDiagnostic) -> R<()> {
 }
 
 /// L'ENVOI A L'EDITEUR SE COUPE (une condition de SignPath). `config/diagnostic.json`, cle `envoi` : absente ou vraie,
-/// les incidents partent ; `false`, ils restent notes sur le poste et rien ne part. Une case qui ne se lit pas coupe
-/// l'envoi : rien ne part tant que la compagnie ne peut pas dire qu'elle le veut.
-pub fn envoi(racine: &Path) -> R<bool> {
-    Ok(lire_config(racine)?.envoi_lu() == Some(true))
-}
+/// les incidents partent ; `false`, ils restent notes sur le poste et rien ne part. Une case qui ne se lit pas n'est ni
+/// l'un ni l'autre (`ConfigDiagnostic::envoi_lu`) : rien ne part tant que la compagnie ne l'a pas dit de nouveau.
+pub const ENVOI_ILLISIBLE: &str = "Le réglage de l'envoi des incidents ne se lit pas : rien ne part chez l'éditeur tant qu'il n'est pas réécrit.";
 
-/// `envoi`, pour l'import, qui ne peut rien refuser (`import::incident`) : une configuration qui ne se lit pas coupe
-/// l'envoi -- rien ne part tant que la compagnie ne peut pas dire qu'elle le veut --, et le fil le dit.
+/// L'envoi, pour ce qui note des incidents sans rien pouvoir refuser (l'import, `import::incident`) : partent-ils ?
+/// Un reglage ou une configuration qui ne se lit pas : rien ne part, et le fil le dit.
 pub fn envoi_actif(racine: &Path) -> bool {
-    match envoi(racine) {
-        Ok(actif) => actif,
+    match lire_config(racine).map(|c| c.envoi_lu()) {
+        Ok(Some(actif)) => actif,
+        Ok(None) => {
+            crate::diagnostic::noter_moteur(ENVOI_ILLISIBLE);
+            false
+        }
         Err(e) => {
-            crate::diagnostic::noter_moteur(&format!("Envoi à l'éditeur coupé : {}", e.phrase));
+            crate::diagnostic::noter_moteur(&format!("Rien ne part chez l'éditeur : {}", e.phrase));
             false
         }
     }
@@ -1279,8 +1309,8 @@ fn identite_de_l_atelier() -> R<Option<(NumeroDePoste, socle::secret::Secret)>> 
 /// (`poste`, `cle`, `serveur`) ; absente, incomplete, ou donnee par un autre
 /// serveur, elle se DEMANDE au serveur (`POST /poste`) et s'ecrit, une fois pour
 /// toutes. Une panne du serveur (reseau, 429) se rend
-/// telle quelle : l'appelant laisse tout en attente.
-pub fn client_du_poste(ou: &Path, serveur: &Url) -> R<Result<Client, ErreurFilet>> {
+/// telle quelle : l'appelant laisse tout en attente. `c` : `config/diagnostic.json` de `ou`, deja lu.
+fn client_du_poste(ou: &Path, serveur: &Url, c: &ConfigDiagnostic) -> R<Result<Client, ErreurFilet>> {
     let serveur = Url::lire(serveur.texte().trim_end_matches('/'))?;
     #[cfg(feature = "atelier")]
     if let Some((numero, cle)) = identite_de_l_atelier()? {
@@ -1288,18 +1318,13 @@ pub fn client_du_poste(ou: &Path, serveur: &Url) -> R<Result<Client, ErreurFilet
             return Ok(Ok(Client::du_poste(&serveur, &numero, &cle, OrigineDeLIdentite::Atelier)));
         }
     }
-    let mut c = lire_config(ou)?;
-    let connue = match (&c.poste, &c.cle, &c.serveur) {
-        (Some(n), Some(k), Some(s)) if cle_de_poste(k) && s.texte().trim_end_matches('/') == serveur.texte() => Some((n.clone(), k.clone())),
-        _ => None,
-    };
-    let (numero, cle) = match connue {
-        Some(id) => id,
-        // Une identite dont une case ne se lit pas ne se redemande pas : la neuve ecraserait celle que l'editeur connait.
-        None if c.identite_illisible() => {
-            return Ok(Err(ErreurFilet::filet("l'identité de ce poste ne se lit pas dans sa configuration : rien ne part tant qu'elle n'est pas corrigée.".to_string(), None)));
-        }
-        None => {
+    let (numero, cle) = match identite_connue(c, &serveur) {
+        Ok(Some(id)) => id,
+        Err(e) => return Ok(Err(e)),
+        Ok(None) => {
+            // Le reseau se fait hors de la marche (`envois::transport::envoyer`) : le fichier a pu changer pendant ce
+            // temps (l'envoi regle, une identite posee par un autre passage). Il se relit donc sous la marche, et seule
+            // l'identite s'y ecrit ; une identite posee entre-temps reste, et la neuve ne sert pas.
             let r = match Client::demander_poste(&serveur) {
                 Ok(r) => r,
                 Err(e) => return Ok(Err(e)),
@@ -1307,14 +1332,36 @@ pub fn client_du_poste(ou: &Path, serveur: &Url) -> R<Result<Client, ErreurFilet
             if !cle_de_poste(&r.cle) {
                 return Ok(Err(ErreurFilet::filet(format!("le serveur de l'éditeur a répondu : {}/poste n'a pas rendu une identité de poste.", serveur), None)));
             }
-            c.poste = Some(r.poste.clone());
-            c.cle = Some(r.cle.clone());
-            c.serveur = Some(serveur.clone());
-            ecrire_config(ou, &c)?;
-            (r.poste, r.cle)
+            let posee = socle::marche::faire(|| -> R<Result<(NumeroDePoste, socle::secret::Secret), ErreurFilet>> {
+                let mut c = lire_config(ou)?;
+                match identite_connue(&c, &serveur) {
+                    Ok(Some(id)) => return Ok(Ok(id)),
+                    Err(e) => return Ok(Err(e)),
+                    Ok(None) => {}
+                }
+                c.poste = Some(r.poste.clone());
+                c.cle = Some(r.cle.clone());
+                c.serveur = Some(serveur.clone());
+                ecrire_config(ou, &c)?;
+                Ok(Ok((r.poste.clone(), r.cle.clone())))
+            })?;
+            match posee {
+                Ok(id) => id,
+                Err(e) => return Ok(Err(e)),
+            }
         }
     };
     Ok(Ok(Client::du_poste(&serveur, &numero, &cle, OrigineDeLIdentite::Diagnostic)))
+}
+
+/// L'identite du poste que `c` porte pour `serveur`, ou aucune. Une identite dont une case ne se lit pas ne se redemande
+/// pas : la neuve ecraserait celle que l'editeur connait.
+fn identite_connue(c: &ConfigDiagnostic, serveur: &Url) -> Result<Option<(NumeroDePoste, socle::secret::Secret)>, ErreurFilet> {
+    match (&c.poste, &c.cle, &c.serveur) {
+        (Some(n), Some(k), Some(s)) if cle_de_poste(k) && s.texte().trim_end_matches('/') == serveur.texte() => Ok(Some((n.clone(), k.clone()))),
+        _ if c.identite_illisible() => Err(ErreurFilet::filet("l'identité de ce poste ne se lit pas dans sa configuration : rien ne part tant qu'elle n'est pas corrigée.".to_string(), None)),
+        _ => Ok(None),
+    }
 }
 
 /// `EDITEUR.json`, que le paquet livre a cote du code : le serveur de l'editeur.
@@ -1337,21 +1384,35 @@ pub fn configuration(racine: &Path) -> R<(Url, PathBuf)> {
 
 /// `configuration`, `c` etant le `config/diagnostic.json` de `racine`, deja lu.
 pub fn configuration_de(racine: &Path, c: &ConfigDiagnostic) -> R<(Url, PathBuf)> {
+    porteur(racine, c).map(|(s, ou, _)| (s, ou))
+}
+
+/// `configuration_de`, et `config/diagnostic.json` de la vraie compagnie quand c'est elle qui porte l'identite (lu ici,
+/// une fois). Un `serveur` qui ne se lit pas, ici ou dans la vraie compagnie, refuse en le nommant : il ne retombe ni
+/// sur `EDITEUR.json` ni sur une identite neuve, qui ecraserait celle que l'editeur connait.
+fn porteur(racine: &Path, c: &ConfigDiagnostic) -> R<(Url, PathBuf, Option<ConfigDiagnostic>)> {
+    if c.illisibles.contains_key(SERVEUR) {
+        return Err(socle::echec::erreur(Classe::Abime, "Le serveur de l'éditeur ne se lit pas dans la configuration du signalement de ce poste."));
+    }
     if let Some(s) = c.serveur.clone() {
-        return Ok((s, racine.to_path_buf()));
+        return Ok((s, racine.to_path_buf(), None));
     }
     let reel = crate::installation::dossier_reel();
     if crate::installation::est_fictive(racine)? && reel != racine && reel.join(socle::fichiers::CONFIG).is_dir() {
-        if let Some(s) = lire_config(&reel)?.serveur {
-            return Ok((s, reel));
+        let r = lire_config(&reel)?;
+        if r.illisibles.contains_key(SERVEUR) {
+            return Err(socle::echec::erreur(Classe::Abime, "Le serveur de l'éditeur ne se lit pas dans la configuration du signalement de la vraie compagnie du poste."));
+        }
+        if let Some(s) = r.serveur.clone() {
+            return Ok((s, reel, Some(r)));
         }
     }
     let editeur = crate::installation::logiciel().join(FICHIER_EDITEUR);
     if editeur.is_file() {
         let e: Editeur = socle::forme::lire_fichier(&editeur, "Le serveur de l'éditeur livré avec le logiciel ne se lit pas.")?;
-        return Ok((e.serveur, racine.to_path_buf()));
+        return Ok((e.serveur, racine.to_path_buf(), None));
     }
-    Ok((crate::editeur::SERVEUR_PAR_DEFAUT, racine.to_path_buf()))
+    Ok((crate::editeur::SERVEUR_PAR_DEFAUT, racine.to_path_buf(), None))
 }
 
 /// Le canal vers l'editeur, pret a envoyer.
@@ -1364,8 +1425,13 @@ pub enum Canal {
 
 /// `canal` : le client des actions de l'editeur pour cette compagnie.
 pub fn canal(racine: &Path) -> R<Canal> {
-    let (serveur, ou) = configuration(racine)?;
-    Ok(match client_du_poste(&ou, &serveur)? {
+    canal_de(racine, &lire_config(racine)?)
+}
+
+/// `canal`, `c` etant le `config/diagnostic.json` de `racine`, deja lu.
+pub fn canal_de(racine: &Path, c: &ConfigDiagnostic) -> R<Canal> {
+    let (serveur, ou, reel) = porteur(racine, c)?;
+    Ok(match client_du_poste(&ou, &serveur, reel.as_ref().unwrap_or(c))? {
         Ok(c) => Canal::Pret(c),
         Err(e) => Canal::Panne(e),
     })
@@ -1421,25 +1487,15 @@ fn pas_encore_tentees(racine: &Path, tentes: &[(CleDIncident, Moment)]) -> R<Vec
 /// (`envois::transport::envoyer` la laisse aux autres) : pendant qu'un lot est en route, un autre geste du meme processus
 /// peut noter un incident, et son envoi trouve le verrou pris (`occupe`). Ce tour relit donc l'attente apres chaque lot,
 /// et emporte ce qui s'est note entre-temps ; il s'arrete quand l'attente n'a plus rien qu'il n'ait tente, ou a
-/// `MAX_PAR_PASSAGE`. Ce qui s'ecrit (l'identite du poste qu'on demande, les lignes parties) se fait sous la marche.
-fn passage(racine: &Path, bilan: &mut BilanIncidents, tentes: &mut Vec<(CleDIncident, Moment)>) -> R<()> {
-    let mut client = None;
+/// `MAX_PAR_PASSAGE`. Les lignes parties s'ecrivent sous la marche (`marquer`) ; le client, avec l'identite du poste,
+/// est fait une fois par `envoyer`.
+fn passage(racine: &Path, client: &Client, bilan: &mut BilanIncidents, tentes: &mut Vec<(CleDIncident, Moment)>) -> R<()> {
     loop {
         let neufs = pas_encore_tentees(racine, tentes)?;
         let place = MAX_PAR_PASSAGE.saturating_sub(tentes.len());
         if neufs.is_empty() || place == 0 {
             break;
         }
-        if client.is_none() {
-            match socle::marche::faire(|| canal(racine))? {
-                Canal::Panne(e) => {
-                    bilan.erreur = Some(e.dite());
-                    break;
-                }
-                Canal::Pret(c) => client = Some(c),
-            }
-        }
-        let Some(client) = client.as_ref() else { break };
         let a_faire = &neufs[..neufs.len().min(place)];
         tentes.extend(a_faire.iter().map(|l| (l.empreinte.clone(), l.quand.clone())));
         // Des lots de `LOT` incidents au plus, et de `LOT_OCTETS` : un incident porte son fil et sa machine.
@@ -1487,14 +1543,42 @@ pub fn envoyer(racine: &Path) -> BilanIncidents {
     if !p.exists() {
         return bilan;
     }
-    match envoi(racine) {
-        Ok(true) => {}
-        Ok(false) => return bilan,
+    // LA CONFIGURATION DU SIGNALEMENT, lue une fois : l'envoi, puis le client (`canal_de`), fait une fois, des qu'une
+    // ligne attend.
+    let c = match lire_config(racine) {
+        Ok(c) => c,
+        Err(e) => {
+            bilan.erreur = Some(e.phrase);
+            return bilan;
+        }
+    };
+    match c.envoi_lu() {
+        Some(true) => {}
+        Some(false) => return bilan,
+        None => {
+            bilan.erreur = Some(ENVOI_ILLISIBLE.to_string());
+            return bilan;
+        }
+    }
+    match en_attente(racine) {
+        Ok(v) if v.is_empty() => return bilan,
+        Ok(_) => {}
         Err(e) => {
             bilan.erreur = Some(e.phrase);
             return bilan;
         }
     }
+    let client = match canal_de(racine, &c) {
+        Ok(Canal::Pret(client)) => client,
+        Ok(Canal::Panne(e)) => {
+            bilan.erreur = Some(e.dite());
+            return bilan;
+        }
+        Err(e) => {
+            bilan.erreur = Some(e.phrase);
+            return bilan;
+        }
+    };
     // Un autre passage tient le verrou : il relit l'attente apres chaque lot (`passage`), et emporte ce qui vient de se
     // noter. Note juste apres sa derniere lecture, une ligne n'y serait plus : il relit donc l'attente une fois le verrou
     // rendu, et refait un tour s'il y trouve une ligne qu'il n'a pas tentee. Aucune ne reste ainsi en attente faute de
@@ -1504,7 +1588,7 @@ pub fn envoyer(racine: &Path) -> BilanIncidents {
     loop {
         match Verrou::prendre(&p.with_file_name(".envoi.verrou"), &marque, socle::verrou::DELAI_VERROU) {
             Ok(Ok(_verrou)) => {
-                if let Err(e) = passage(racine, &mut bilan, &mut tentes) {
+                if let Err(e) = passage(racine, &client, &mut bilan, &mut tentes) {
                     bilan.erreur = Some(e.phrase);
                 }
             }

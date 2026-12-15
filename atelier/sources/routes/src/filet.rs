@@ -182,6 +182,8 @@ pub fn relever_en_fond() {
 
 /// Le libelle de la case qui coupe ou retablit l'envoi des incidents : celui du champ de sa charge, et du geste qui la coche.
 const ENVOYER_LES_INCIDENTS: &str = "Envoyer les incidents à l'éditeur";
+/// Le geste qui ecrit « non » quand le reglage de l'envoi ne se lit pas (`ce_qui_part`).
+const NE_RIEN_ENVOYER: &str = "Ne rien envoyer";
 
 charge! {
     /// La charge de `diagnostic-regler` : la case cochee, l'envoi des incidents ; decochee, rien ne part plus.
@@ -463,8 +465,10 @@ fn route_de(boite: &problemes::BoiteDuPoste, compagnie: Option<&Path>, nom: Rout
         }
         Route::IncidentsOublier => {
             let SansCharge {} = charge.lire()?;
-            let n = incidents::oublier(racine)?;
-            en_json(Compte { phrase: socle::phrase!("{} incident(s) effacé(s) de ce poste.", n), retires: Some(n), lues: None })
+            en_json(match incidents::oublier(racine)? {
+                Some(n) => Compte { phrase: socle::phrase!("{} incident(s) effacé(s) de ce poste.", n), retires: Some(n), lues: None },
+                None => Compte { phrase: Phrase::fixe("Le journal des incidents, qui ne se lisait pas, est effacé de ce poste."), retires: None, lues: None },
+            })
         }
         Route::SignalementApercu => {
             let c: ChargeMessage = charge.lire()?;
@@ -614,7 +618,7 @@ fn ce_qui_part(racine: &Path, autres: bool) -> R<CeQuiPart> {
     let n = sortes.len();
     let d_abord = crate::ecran::MONTRES_D_ABORD.min(n);
     // La configuration abimee ne ferme pas l'ecran. Une case illisible (`ConfigDiagnostic::illisibles`) ne touche
-    // qu'elle : l'envoi illisible ne part pas (`incidents::envoi`), et la case qui le regle le reecrit seul.
+    // qu'elle : un envoi illisible (`reglage` vide) ne part pas, et se dit « ne se lit pas », jamais « coupé ».
     let config = si_lisible(incidents::lire_config(racine))?;
     let reglage = config.as_ref().ok().and_then(incidents::ConfigDiagnostic::envoi_lu);
     let envoi = reglage == Some(true);
@@ -628,24 +632,24 @@ fn ce_qui_part(racine: &Path, autres: bool) -> R<CeQuiPart> {
     } else if lignes.is_empty() {
         encarts.push(crate::Encart::de(socle::ecran::EtatDEcran::Fait, "Rien à signaler.", "Aucun incident n'est gardé sur ce poste."));
     }
-    // LA CASE DE L'ENVOI : montree des que la configuration se lit, meme quand son reglage ne se lit pas (elle se montre
-    // alors decochee, et la cocher le reecrit). Le fichier entier illisible, elle ne se montre pas : le reecrire perdrait
-    // l'identite du poste, qui y est aussi ; l'encart nomme le fichier.
+    // LA CASE DE L'ENVOI, cochee ou non, quand son reglage se lit. Quand il ne se lit pas, ni oui ni non : deux gestes,
+    // « Envoyer les incidents » et « Ne rien envoyer », chacun ecrit sa valeur (`incidents::regler_envoi`). Le fichier
+    // entier illisible, rien ne se montre pour lui : le reecrire perdrait l'identite du poste, qui y est aussi ; l'encart
+    // nomme le fichier.
+    let regler = |actif: bool, libelle: &'static str| crate::imprevus::GesteDeRoute::avec_cases(Route::DiagnosticRegler, ChargeDuCeQuiPart::Regler(ChargeRegler { actif }), Affiche::new(libelle), Vec::new(), SansCharge {}, SansCharge {});
     let mut gestes = Vec::new();
-    match &config {
-        Ok(_) => {
-            gestes.push(crate::imprevus::GesteDeRoute::avec_cases(Route::DiagnosticRegler, ChargeDuCeQuiPart::Regler(ChargeRegler { actif: !envoi }), Affiche::new(ENVOYER_LES_INCIDENTS), Vec::new(), SansCharge {}, SansCharge {}).en_coche(envoi));
-            if reglage.is_none() {
-                encarts.push(crate::Encart::de(
-                    socle::ecran::EtatDEcran::Information,
-                    "Le réglage de l'envoi ne se lit pas.",
-                    "Rien ne part chez l'éditeur. Cochez « Envoyer les incidents » pour le réécrire ; décochez-la ensuite si vous ne voulez rien envoyer.",
-                ));
-            }
+    match (&config, reglage) {
+        (Ok(_), Some(e)) => gestes.push(regler(!e, ENVOYER_LES_INCIDENTS).en_coche(e)),
+        (Ok(_), None) => {
+            gestes.push(regler(true, ENVOYER_LES_INCIDENTS));
+            gestes.push(regler(false, NE_RIEN_ENVOYER));
+            encarts.push(crate::Encart::de(socle::ecran::EtatDEcran::Information, "Le réglage de l'envoi ne se lit pas.", "Rien ne part chez l'éditeur tant qu'il n'est pas réécrit."));
         }
-        Err(p) => encarts.push(crate::Encart::de(socle::ecran::EtatDEcran::Information, "L'envoi ne se lit pas.", format!("{} Rien ne part chez l'éditeur.", p))),
+        (Err(p), _) => encarts.push(crate::Encart::de(socle::ecran::EtatDEcran::Information, "L'envoi ne se lit pas.", format!("{} Rien ne part chez l'éditeur.", p))),
     }
-    if !lignes.is_empty() {
+    // EFFACER, aussi quand le journal ne se lit pas : c'est le journal des incidents du poste, et tant qu'il ne se lit
+    // pas, aucun incident ne s'y note (`incidents::oublier` l'efface tel quel).
+    if !lignes.is_empty() || journal_illisible.is_some() {
         gestes.push(
             crate::imprevus::GesteDeRoute::avec_cases(Route::IncidentsOublier, ChargeDuCeQuiPart::Rien(SansCharge {}), EFFACER, Vec::new(), SansCharge {}, SansCharge {})
                 .disant(vec!["Effacer de ce poste les incidents gardés ? Ceux qui ne sont pas encore partis ne partiront pas.".to_string()]),
@@ -682,7 +686,7 @@ fn ce_qui_part(racine: &Path, autres: bool) -> R<CeQuiPart> {
         Err(p) => p.clone(),
     };
     let mut dit = vec![numero];
-    dit.push(match si_lisible(compagnie::signal_de_vie::ce_qui_part(racine, envoi))? {
+    dit.push(match si_lisible(compagnie::signal_de_vie::ce_qui_part(racine, reglage))? {
         Ok(s) => s.to_string(),
         Err(p) => format!("Ce qui part chaque jour d'ouverture ne se lit pas : {}", p),
     });
