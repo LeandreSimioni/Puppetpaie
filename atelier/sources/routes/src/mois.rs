@@ -4573,8 +4573,9 @@ pub(crate) struct MontantDeLaCarte {
     se_vise: Option<Cible>,
 }
 
-/// Le nom du net paye : sous la carte ouverte, et au survol du net de la carte fermee.
-const NET_PAYE: &str = "Net payé";
+/// Le nom du net paye : sous la carte ouverte, et au survol du net de la carte fermee. Le mot du bulletin (« MONTANT NET
+/// À PAYER », `documents::bulletin`) et des exports.
+const NET_PAYE: &str = "Net à payer";
 
 /// LES MONTANTS D'UNE CARTE : son net, son net paye quand le prelevement a la source est connu (a la validation), son
 /// brut et son cout employeur. Se visent ceux que la carte offre (`engagement::viser::DE_LA_CARTE`), quand elle a de
