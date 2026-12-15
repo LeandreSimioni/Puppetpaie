@@ -2560,23 +2560,30 @@ impl<'a> Moteur<'a> {
             modifiee = dsn_a_refaire(ctx, mois, derniere, &etats_eng, &mut |e| self.a_refaire_du_mois(mois, e, &departs))?;
             out.saisie_modifiee = Some(modifiee);
         }
-        // Apres la limite : les contrats dont la paie validee n'est plus celle que la DSN a declaree ; la DSN suivante
-        // porte leur correction d'elle-meme (`engagement::etats::correction_due`, comme
-        // `engagement::etats::corrections_dues`), ceux de cet etablissement seuls.
+        // Apres la limite : les contrats dont la paie validee n'est plus celle que la DSN a declaree, et les engagements
+        // retires qu'elle a declares actifs ; la DSN suivante porte leur correction d'elle-meme, choisie comme elle la
+        // choisit (`engagement::etats::corrections_dues`, `annulations_dues`), ceux de cet etablissement seuls.
         let corriges = if admis {
             0
         } else {
             let departs = self.departs()?;
             let plusieurs = !self.ctx.entreprise_du_mois(le_mois).secondaires().is_empty();
             let voulu = nic.cloned().or_else(|| self.nic());
+            let ctx = self.ctx;
+            let de_l_etablissement = |o: &engagement::stock::Objet| -> R<bool> { Ok(!plusieurs || nic_de_l_engagement_ecrit(ctx, &o.brut)? == voulu) };
             let mut n = 0;
-            for e in self.etats_du_mois(le_mois)? {
-                let Some(v) = e.valide() else { continue };
-                if plusieurs && nic_de_l_engagement(self.ctx, &e)? != voulu {
-                    continue;
-                }
-                if engagement::etats::correction_due(self.ctx, self.compagnie, v, &departs, le_mois, None, rien_n_attend)?.is_some() {
+            for c in engagement::etats::corrections_dues(ctx, self.compagnie, le_mois, None, &departs, rien_n_attend, de_l_etablissement)? {
+                if c?.due?.is_some() {
                     n += 1;
+                }
+            }
+            let non_actifs = engagement::etats::non_actifs_du_mois(ctx, le_mois)?;
+            if !non_actifs.is_empty() {
+                let porteur = compagnie::etat_dsn::dsn_qui_porte(ctx, le_mois)?;
+                for a in engagement::etats::annulations_dues(ctx, self.compagnie, le_mois, &non_actifs, porteur, &departs, rien_n_attend, de_l_etablissement) {
+                    if a?.due?.is_some() {
+                        n += 1;
+                    }
                 }
             }
             n
@@ -3055,14 +3062,17 @@ impl<'a> Moteur<'a> {
             if !declarations::produire_regularisations::se_corrige_ailleurs(self.ctx, &departs, mm)? {
                 continue;
             }
-            for e in self.etats_du_mois(mm)? {
-                let Some(v) = e.valide() else { continue };
-                if de_l_etablissement(self.ctx, &e.objet().brut)? && engagement::etats::correction_due(self.ctx, self.compagnie, v, &departs, mm, Some(le_mois), rien_n_attend)?.is_some() {
+            // La meme selection que la DSN (`engagement::etats::corrections_dues`, `annulations_dues`), pour cet
+            // etablissement ; la premiere due suffit.
+            let ctx = self.ctx;
+            for c in engagement::etats::corrections_dues(ctx, self.compagnie, mm, Some(le_mois), &departs, rien_n_attend, |o| de_l_etablissement(ctx, &o.brut))? {
+                if c?.due?.is_some() {
                     return Ok(true);
                 }
             }
-            for n in engagement::etats::non_actifs_du_mois(self.ctx, mm)? {
-                if de_l_etablissement(self.ctx, &n.objet().brut)? && n.correction_due(self.ctx, self.compagnie, &departs, mm, le_mois, rien_n_attend)?.is_some() {
+            let non_actifs = engagement::etats::non_actifs_du_mois(ctx, mm)?;
+            for a in engagement::etats::annulations_dues(ctx, self.compagnie, mm, &non_actifs, le_mois, &departs, rien_n_attend, |o| de_l_etablissement(ctx, &o.brut)) {
+                if a?.due?.is_some() {
                     return Ok(true);
                 }
             }

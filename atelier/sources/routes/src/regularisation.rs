@@ -386,17 +386,21 @@ pub(crate) fn corrections_du_mois(ctx: &Contexte, compagnie: &engagement::variab
     }
     let Some(data) = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.vue_du_mois(mois)? else { return Ok((Vec::new(), Vec::new())) };
     let mut a_porter = Vec::new();
-    for c in engagement::etats::corrections_dues(ctx, compagnie, mois, None, &departs, rien_n_attend)? {
+    for c in engagement::etats::corrections_dues(ctx, compagnie, mois, None, &departs, rien_n_attend, engagement::etats::tout_le_mois)? {
+        let c = c?;
         let Some(declarees) = c.due.map_err(|m| m.reclasser(Classe::MoisNonRegularisable))? else { continue };
         let apres = c.valide.paie(ctx, compagnie, &data, c.rang)?;
         a_porter.push(avant_apres(mois, declarees.last().map(|x| &x.paie), &apres)?);
     }
     // UN ENGAGEMENT RETIRE que la derniere DSN de ce mois a declare actif : la DSN qui porte annule ce qui a ete declare
     // pour lui, et rien ne le remplace (`engagement::etats::annulations_dues`, la meme selection que la DSN).
+    // Lus une fois : pour leurs annulations, puis pour ce qui a deja ete porte pour eux. La DSN qui porte ne se cherche
+    // que s'il y en a.
     let non_actifs = engagement::etats::non_actifs_du_mois(ctx, mois)?;
     if !non_actifs.is_empty() {
         let porteur = compagnie::etat_dsn::dsn_qui_porte(ctx, mois)?;
-        for a in engagement::etats::annulations_dues(ctx, compagnie, mois, porteur, &departs, rien_n_attend)? {
+        for a in engagement::etats::annulations_dues(ctx, compagnie, mois, &non_actifs, porteur, &departs, rien_n_attend, engagement::etats::tout_le_mois) {
+            let a = a?;
             let Some(declarees) = a.due.map_err(|e| e.reclasser(Classe::MoisNonRegularisable))? else { continue };
             let Some(avant) = declarees.last().map(|x| &x.paie) else { continue };
             a_porter.push(avant_apres(mois, Some(avant), &avant.annulee())?);
