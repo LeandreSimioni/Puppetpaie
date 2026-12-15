@@ -919,7 +919,7 @@ pub(crate) fn ecarts_verses_avec(ctx: &Contexte, compagnie: &VariablesDeLaCompag
             continue;
         }
         let Some((_, paies)) = engagement::etats::validees_du_mois_parmi(ctx, compagnie, avant, departs, &garder)? else { continue };
-        if let Some((_, _, de_cote)) = engagement::etats::validees_du_mois_et_de_cote(ctx, compagnie, avant, departs)? {
+        if let Some((_, _, de_cote)) = engagement::etats::validees_du_mois_et_de_cote(ctx, compagnie, avant, departs, &|_| true)? {
             en_attente.extend(de_cote.iter().map(|d| format!("{} Son écart à reverser ne se compte pas tant qu'elle attend.", d.phrase())));
         }
         let mut rectificatifs: Vec<(usize, documents::bulletin::Rectificatif)> = rectificatifs_du_mois(ctx, compagnie, avant, departs, &paies, &ecrits, &garder, rien_n_attend)?.into_iter().collect();
@@ -1144,6 +1144,35 @@ pub(crate) fn fabriquer_documents(ctx: &Contexte, compagnie: &VariablesDeLaCompa
         b.ecrire()?;
     }
     Ok(faits)
+}
+
+/// LE BULLETIN DE `salarie` POUR `mois`, fait a part pour se regarder (`apercu-du-bulletin`) : depuis ses paies validees
+/// ecrites (`validees_du_mois_parmi`, rien ne se recalcule), par la meme fabrique que le depart
+/// (`documents::bulletin::jeux_et_description`), SANS NUMERO (`None` : le bulletin se dit « aperçu » la ou il porte son
+/// numero), dans le dossier des apercus (`signature::dossier_des_apercus`). Aucun numero ne se reserve, rien ne s'ecrit
+/// dans les sorties du mois ni au journal, rien ne part. Sans paie validee de lui ce mois-ci, rien a montrer : refus.
+pub(crate) fn bulletin_a_part(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, salarie: &IdSalarie) -> R<PathBuf> {
+    let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
+    let de_lui = |v: &engagement::etats::Valide| v.objet().carte().salarie.as_ref() == Some(salarie);
+    let mut paies: Vec<Paie> = engagement::etats::validees_du_mois_parmi(ctx, compagnie, mois, &departs, &de_lui)?.into_iter().flat_map(|(_, p)| p).collect();
+    paies.extend(engagement::etats::versements_valides_du_mois_parmi(ctx, compagnie, mois, &|s| s == salarie)?);
+    paies.retain(|p| !p.sans_paie());
+    if paies.is_empty() {
+        return Err(erreur(
+            Classe::AucunDocument,
+            format!("{} n'a pas de paie validée {} : aucun bulletin à montrer.", ctx.nomme(salarie), socle::texte::de(&mois.libelle(Graphie::Accentuee))),
+        ));
+    }
+    let ent = ctx.pour_un_modele(&ctx.entreprise_du_mois(mois));
+    exiges_des_bulletins(&ent, paies.iter())?;
+    let numeros: Vec<Option<NumeroDeBulletin>> = vec![None; paies.len()];
+    let passe = documents::bulletin::passe_des_bulletins(ctx, compagnie, &paies, mois, &departs)?;
+    let description = documents::bulletin::jeux_et_description(ctx, compagnie, &paies, &numeros, &ent, mois, None, false, &HashMap::new(), &departs, &passe)?;
+    // Un apercu telecharge ne se confond pas avec le bulletin parti : son nom le dit.
+    let nom = envois::envoi::nom_de_la_piece(documents::PieceDuMois::Bulletin, salarie, &mois.etiquette())?;
+    let f = crate::gestes::signature::dossier_des_apercus(ctx)?.join(format!("Apercu_{}", nom.texte()));
+    documents::fabrique::ecrire_pdf(&description, &f)?;
+    Ok(f)
 }
 
 /// Ce qu'un envoi de documents imprime : les paies du mois, au meme rang le numero de bulletin de chacune (`None` : elle

@@ -94,7 +94,14 @@ pub fn du_mois(ctx: &Contexte, le_mois: Mois, nic: Option<&Nic>) -> R<EtatDsn> {
     // fiche n'a que le siege (`etats::de_l_etablissement`) ; illisible, il attend d'etre saisi de nouveau, et l'etat de ce
     // mois ne se dit pas d'ici la : pris pour vide, il dirait « a deposer » une DSN partie.
     let nommee = || envois::journal::filtrer(&lignes, Some(documents::Acte::Dsn), Some(le_mois), None).any(|l| l.etablissement().is_some());
-    if nic.is_none() && principal.is_none() && nommee() && ctx.rien_n_attend().is_err() {
+    let nic_attend = || match ctx.rien_n_attend() {
+        Ok(_) => false,
+        Err(attente) => attente.0.iter().any(|n| {
+            matches!(n, droit::fiche::NonLu::Valeur { fiche: droit::fiche::FicheNommee::Entreprise, case, .. }
+                if *case == droit::fiche::CaseDeFiche::Case(droit::fiche::CaseEntreprise::Nic.into()))
+        }),
+    };
+    if nic.is_none() && principal.is_none() && nommee() && nic_attend() {
         return Err(socle::echec::erreur(
             socle::echec::Classe::ValeurARedire,
             format!("L'état de la DSN de {} attend le NIC de la fiche Employeur, à saisir de nouveau.", le_mois.libelle(socle::mois::Graphie::Accentuee)),

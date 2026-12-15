@@ -76,7 +76,7 @@ pub const ROUTES: &[Fiche] = &[Fiche {
 }, Fiche {
     route: Route::DocumentsPartis,
     geste: "Montrer les documents d'un salarié partis pour un mois, envoi par envoi.",
-    charge: &ChargeDocumentsPartis::CHARGE,
+    charge: &crate::etapes::ChargeDuSalarieDuMois::CHARGE,
     exemple: r#"{"mois":"2026-11","salarie":"FULLER"}"#,
     rend: "un écran qui s'ouvre en boîte : titre (le salarié, le mois), fermer ; encarts (rien n'est parti) ; rangs, un par envoi, du plus ancien au plus récent (titre, dit : quand ; pastille ; actions : chaque fichier parti, piece-partie)",
     refus: &[FORME, Refus { classe: Classe::Disque, corriger: "le journal des envois, que la phrase dit illisible" }],
@@ -1530,15 +1530,6 @@ fn dsn_partie(ctx: &Contexte, mois: Mois) -> R<DsnPartie> {
 
 // ------------------------------------------------------------------ documents-partis
 
-crate::declaration::charge! {
-    /// La charge de `documents-partis` : le mois, et le salarie dont les documents sont partis.
-    #[derive(Debug, Clone, Serialize)]
-    pub(crate) struct ChargeDocumentsPartis {
-        pub(crate) mois: Mois = crate::declaration::legendes::MOIS,
-        pub(crate) salarie: IdSalarie = crate::declaration::dit("Salarié", "la clé du salarié"),
-    }
-}
-
 /// LES DOCUMENTS D'UN SALARIE PARTIS POUR UN MOIS (`documents-partis`) : chaque envoi qui les porte, imprimes ou par
 /// courriel, premier envoi ou renvoi, du plus ancien au plus recent, avec chaque fichier parti ; le retour a la boite.
 #[derive(Debug, Serialize)]
@@ -1555,7 +1546,7 @@ impl Dite for FriseDesDocuments {
 }
 
 /// `documents-partis {mois, salarie}` : lu au journal ; rien ne part.
-fn documents_partis(ctx: &Contexte, c: ChargeDocumentsPartis) -> R<FriseDesDocuments> {
+fn documents_partis(ctx: &Contexte, c: crate::etapes::ChargeDuSalarieDuMois) -> R<FriseDesDocuments> {
     let lignes = envois::journal::lire(&ctx.racine, None, Some(c.mois), None).map_err(|m| m.reclasser(Classe::Disque))?;
     let mut depots = Vec::new();
     for l in lignes.iter() {

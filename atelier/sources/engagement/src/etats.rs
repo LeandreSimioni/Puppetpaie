@@ -433,9 +433,10 @@ pub fn validees_du_mois_parmi(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie
 
 /// `validees_du_mois`, pour ce qui fait partir les documents de chaque salarie a part (l'apercu, l'envoi, l'impression,
 /// le dossier d'un salarie) : le chapitre refuse d'un salarie se met de cote (`PaieDeCote`) et ne ferme pas les
-/// documents des autres (« la case d'un salarie ne ferme pas le mois des autres »).
-pub fn validees_du_mois_et_de_cote(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, departs: &Departs) -> R<Option<(crate::saisie::VueDuMois, Vec<Paie>, Vec<PaieDeCote>)>> {
-    validees_lues(ctx, compagnie, mois, departs, &|_| true, Lire::CeQuiSeLit)
+/// documents des autres (« la case d'un salarie ne ferme pas le mois des autres »). Reduite aux engagements valides que
+/// `garder` retient : la paie d'un engagement que l'appelant ne lit pas ne se relit pas.
+pub fn validees_du_mois_et_de_cote(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, departs: &Departs, garder: &dyn Fn(&Valide) -> bool) -> R<Option<(crate::saisie::VueDuMois, Vec<Paie>, Vec<PaieDeCote>)>> {
+    validees_lues(ctx, compagnie, mois, departs, garder, Lire::CeQuiSeLit)
 }
 
 /// LES ENGAGEMENTS VALIDES DE `mois`, SANS LEUR PAIE : la saisie reduite aux engagements valides, dans l'ordre de
@@ -2462,8 +2463,17 @@ pub fn contrat_fini_du_mois(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
 /// etats (`paies_du_mois`) et la DSN du mois lisent a cote des paies des engagements. Un versement en saisie n'y est pas :
 /// ce qui n'est pas valide n'est pas paye.
 pub fn versements_valides_du_mois(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois) -> R<Vec<Paie>> {
+    versements_valides_du_mois_parmi(ctx, compagnie, mois, &|_| true)
+}
+
+/// Les memes, des seuls salaries que `garder` retient, choisis avant tout calcul : la boite d'une carte ne calcule que
+/// les versements de son salarie (« On ne calcule que ce qu'on montre »).
+pub fn versements_valides_du_mois_parmi(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, garder: &dyn Fn(&IdSalarie) -> bool) -> R<Vec<Paie>> {
     let mut out = Vec::new();
     for (salarie, numero, v) in compagnie.versements_du_mois(mois)? {
+        if !garder(&salarie) {
+            continue;
+        }
         let Some(fait) = v.valide else { continue };
         let o = contrat_fini(ctx, crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.du_contrat(&salarie, &numero), &salarie, &numero, mois)?;
         out.push(fait.en_paie(&derniere_paie(ctx, compagnie, &o, mois)?, mois));

@@ -123,6 +123,7 @@ routes! {
         EnvoyerDocuments = "envoyer-documents",
         DocumentsImprimer = "documents-imprimer",
         PiecePartie = "piece-partie",
+        ApercuDuBulletin = "apercu-du-bulletin",
         CoffreEtat = "coffre-etat",
         GoogleEtat = "google-etat",
         CoffrePoser = "coffre-poser",

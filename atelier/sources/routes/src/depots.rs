@@ -1356,6 +1356,27 @@ pub(crate) struct ApercuDpae {
     pub(crate) repetition: Repetition,
 }
 
+/// L'IDENTITE `declaree` PAR UNE DPAE EST-ELLE CELLE DE LA FICHE `c` ? La fiche se compare telle que la DPAE l'ecrit :
+/// son NIR, et sans lui son nom et son prenom dans le jeu de leur zone (`dpae::identite_declaree` : « Hélène » y est
+/// « HELENE ») et sa date de naissance. L'apercu d'un depot (`apercu_depot_dpae`) et la DPAE partie d'un carre
+/// (`contrats::pieces_parties`) la lisent.
+pub(crate) fn declare_la_fiche(declaree: &declarations::identite::IdentiteDeclaree, c: &droit::fiche::ChampsSalarie) -> bool {
+    fn telle_que_declaree<T: AsRef<str>>(t: &Option<T>) -> Option<String> {
+        t.as_ref().and_then(|t| declarations::dpae::identite_declaree(t.as_ref()))
+    }
+    match &declaree.nir {
+        Some(nir) => c.nir.as_ref() == Some(nir),
+        None => {
+            let meme_naissance = match (c.date_naissance, declaree.naissance) {
+                (None, None) => true,
+                (Some(j), Some(n)) => n.jour() == Some(j),
+                _ => false,
+            };
+            c.nom.is_some() && telle_que_declaree(&c.nom) == declaree.nom && telle_que_declaree(&c.prenom) == declaree.prenoms && meme_naissance
+        }
+    }
+}
+
 /// `apercu_depot_dpae` : ce que le fichier DPAE declare, enregistrement par enregistrement. `fichier` est deja resolu
 /// (`designee`).
 pub(crate) fn apercu_depot_dpae(ctx: &Contexte, fichier: &Path) -> R<ApercuDpae> {
@@ -1395,30 +1416,7 @@ pub(crate) fn apercu_depot_dpae(ctx: &Contexte, fichier: &Path) -> R<ApercuDpae>
     for e in &enrs {
         // Sans NIR, la DPAE declare un numero temporaire (zone a blanc) : l'embauche se reconnait a l'identite qu'elle
         // porte, nom, prenom et date de naissance (`dpae::enregistrement`).
-        let e_id = &e.identite;
-        // La fiche se compare telle que la DPAE l'ecrit : son NIR, et sans lui son nom et son prenom dans le jeu de leur
-        // zone (`dpae::identite_declaree` : « Hélène » y est « HELENE ») et sa date de naissance.
-        fn telle_que_declaree<T: AsRef<str>>(t: &Option<T>) -> Option<String> {
-            t.as_ref().and_then(|t| declarations::dpae::identite_declaree(t.as_ref()))
-        }
-        let trouve: Option<&IdSalarie> = ctx
-            .salaries
-            .iter()
-            .find(|(_, f)| {
-                let c = &f.champs;
-                match &e_id.nir {
-                    Some(nir) => c.nir.as_ref() == Some(nir),
-                    None => {
-                        let meme_naissance = match (c.date_naissance, e_id.naissance) {
-                            (None, None) => true,
-                            (Some(j), Some(n)) => n.jour() == Some(j),
-                            _ => false,
-                        };
-                        c.nom.is_some() && telle_que_declaree(&c.nom) == e_id.nom && telle_que_declaree(&c.prenom) == e_id.prenoms && meme_naissance
-                    }
-                }
-            })
-            .map(|(k, _)| k);
+        let trouve: Option<&IdSalarie> = ctx.salaries.iter().find(|(_, f)| declare_la_fiche(&e.identite, &f.champs)).map(|(k, _)| k);
         let debut = e
             .date_embauche
             .ok_or_else(|| erreur(Classe::Illisible, "Une embauche du fichier DPAE ne porte pas sa date d'embauche (JJMMAAAA)."))?;

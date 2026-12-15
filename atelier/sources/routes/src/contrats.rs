@@ -110,7 +110,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Lister ce qui est parti pour un contrat : DPAE, contrat envoyé, signé, preuve.",
         charge: &ChargePieces::CHARGE,
         exemple: r#"{"mois":"2026-11","salarie":"FULLER","numero":"FU1.26.01","acte":"contrat-signature"}"#,
-        rend: "la boîte du carré de l'acte, un écran qui s'ouvre en boîte : phrase (chaque pièce partie et son jour), titre, fermer ; encarts (un contrat qui n'est plus le bon) ; rangs : d'abord celui du carré, quand le mois montre l'engagement (dit : son spectacle ou la nature de son contrat, sa période, et, quand rien n'est parti, ce qui se dit sans pièce ; etat : la phrase du carré ; dossiers : celui d'un contrat signé ailleurs, ce qu'on y dépose et ce qui l'ouvre ; actions : ses gestes, chacun son libellé, son survol (titre), sa route, sa charge et son rang), ou, quand il manque de quoi calculer l'état du mois, son etat dit ce qui manque et les pièces se montrent quand même ; puis un rang par fichier parti, lu au journal : titre (ce qu'il est), dit (quand, et absente : la phrase d'un fichier qui n'est plus là), actions (Ouvrir, le geste qui l'ouvre)",
+        rend: "la boîte du carré de l'acte, un écran qui s'ouvre en boîte : phrase (chaque pièce partie et son jour), titre, fermer ; encarts (un contrat qui n'est plus le bon) ; rangs : d'abord celui du carré, quand le mois montre l'engagement (dit : son spectacle ou la nature de son contrat, sa période, et, quand rien n'est parti, ce qui se dit sans pièce ; etat : la phrase du carré ; dossiers : celui d'un contrat signé ailleurs, ce qu'on y dépose et ce qui l'ouvre ; actions : ses gestes, chacun son libellé, son survol (titre), sa route, sa charge et son rang), ou, quand il manque de quoi calculer l'état du mois, son etat dit ce qui manque et les pièces se montrent quand même ; puis un rang par fichier parti, lu au journal : titre (ce qu'il est), dit (quand ; pour une DPAE, ce qu'elle a déclaré pour ce salarié, relu du fichier : quand elle a été écrite, l'embauche et son contrat, son NIR ou son absence, ou que le fichier ne se relit pas ou ne le déclare pas ; et absente : la phrase d'un fichier qui n'est plus là), actions (Ouvrir, le geste second qui ouvre la pièce telle qu'elle est partie)",
         refus: &[MANQUE],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
@@ -904,14 +904,17 @@ struct PiecePartie {
     quoi: String,
     quand: InstantOuJour,
     quand_dit: String,
+    /// Ce qu'elle a declare pour le salarie, relu du fichier parti (une DPAE : `dpae_en_clair`) ; rien pour une autre.
+    declare: Vec<String>,
     ouvrir: Option<crate::etapes::Action>,
     absente: Option<&'static str>,
 }
 
 impl PiecePartie {
-    /// Son rang dans la boite : ce qu'elle est, quand, la phrase d'un fichier qui n'y est plus, et le geste qui l'ouvre.
+    /// Son rang dans la boite : ce qu'elle est, quand, ce qu'elle a declare pour le salarie, la phrase d'un fichier qui
+    /// n'y est plus, et le geste qui l'ouvre (la piece telle qu'elle est partie).
     fn en_rang(self) -> RangDeLaBoite {
-        let dit = std::iter::once(self.quand_dit).chain(self.absente.map(String::from)).collect();
+        let dit = std::iter::once(self.quand_dit).chain(self.declare).chain(self.absente.map(String::from)).collect();
         crate::ecran::RangDeLEcran { actions: self.ouvrir.into_iter().collect(), ..crate::ecran::RangDeLEcran::dit(self.quoi, dit) }
     }
 }
@@ -2486,7 +2489,41 @@ fn piece(racine: &Path, quoi: String, quand: InstantOuJour, mois: Option<Mois>, 
         Some(_) => None,
         None => Some(crate::ouverture::aide("piece_absente")?),
     };
-    Ok(PiecePartie { quoi, quand, quand_dit: quand.dit(), ouvrir, absente })
+    Ok(PiecePartie { quoi, quand, quand_dit: quand.dit(), declare: Vec::new(), ouvrir, absente })
+}
+
+/// CE QUE LA DPAE PARTIE `fichier` (rangee sous `mois`) A DECLARE POUR L'EMBAUCHE `x`, en clair : le fichier relu
+/// (`dpae::relire`), l'enregistrement dont l'identite declaree est celle de la fiche du salarie
+/// (`depots::declare_la_fiche`) et l'embauche son premier jour. L'embauche et son contrat,
+/// son NIR ou son absence. Un fichier absent ne dit rien ici (la piece le dit) ; un fichier qui ne se relit pas, ou qui
+/// ne declare pas ce salarie, le dit : rien ne se refuse.
+fn dpae_en_clair(ctx: &Contexte, mois: Option<Mois>, fichier: &NomDeFichier, x: &journal::EmbaucheDeclaree) -> R<Vec<String>> {
+    let Some(mois) = mois else { return Ok(Vec::new()) };
+    let sorties = documents::sorties_du_mois::SortiesDuMois::du_mois(&ctx.racine, mois)?;
+    let Some(d) = sorties.chercher(fichier)? else { return Ok(Vec::new()) };
+    let Some(octets) = sorties.octets(d, fichier)? else { return Ok(Vec::new()) };
+    let relus = match declarations::dpae::relire(&socle::texte::texte_latin1(&octets)) {
+        Ok(r) => r,
+        Err(e) => return Ok(vec![format!("Le fichier parti ne se relit pas : {}", e.phrase)]),
+    };
+    let fiche = ctx.salaries.get(&x.salarie);
+    let debut = x.contrat.debut();
+    let Some(e) = relus.iter().find(|e| e.date_embauche == Some(debut) && fiche.is_some_and(|f| crate::depots::declare_la_fiche(&e.identite, &f.champs))) else {
+        return Ok(vec![format!("Aucune embauche du fichier parti au {} ne porte l'identité que la fiche de {} dit aujourd'hui.", debut.jj_mm_aaaa(), ctx.nomme(&x.salarie))])
+    };
+    // L'heure du depot, le rang la dit deja (le journal) : celle ou le fichier s'est ecrit ne s'y ajoute pas.
+    let mut dit: Vec<String> = Vec::new();
+    let contrat = match (e.type_contrat, e.date_fin) {
+        (Some(t), Some(fin)) => format!(", {} jusqu'au {}", t.libelle(), fin.jj_mm_aaaa()),
+        (Some(t), None) => format!(", {}", t.libelle()),
+        (None, _) => String::new(),
+    };
+    dit.push(format!("Embauche le {}{}", debut.jj_mm_aaaa(), contrat));
+    dit.push(match &e.identite.nir {
+        Some(nir) => format!("NIR {}", nir),
+        None => "Sans NIR (demande d'immatriculation)".to_string(),
+    });
+    Ok(dit)
 }
 
 /// Le titre de la boite quand le mois ne montre pas l'engagement, ou qu'il manque de quoi calculer son etat.
@@ -2515,7 +2552,9 @@ fn pieces_parties(ctx: &Contexte, c: ChargePieces) -> R<PiecesParties> {
         }
         if let Some(x) = e.detail.embauches.iter().find(|x| ce_contrat(&x.salarie, x.numero.as_ref())) {
             qui.get_or_insert_with(|| x.salarie.clone());
-            dpae.push(piece(racine, "DPAE déposée".into(), e.quand(), e.mois, fichier)?);
+            // Ce qu'elle a declare ne se relit que dans la boite de la DPAE.
+            let declare = if c.acte == crate::etapes::ActeDuCarre::Dpae { dpae_en_clair(ctx, e.mois, fichier, x)? } else { Vec::new() };
+            dpae.push(PiecePartie { declare, ..piece(racine, "DPAE déposée".into(), e.quand(), e.mois, fichier)? });
         }
     }
 

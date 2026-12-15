@@ -82,6 +82,16 @@ charge! {
     }
 }
 
+charge! {
+    /// La charge d'une lecture d'un salarie pour un mois (`documents-partis`, `apercu-du-bulletin`) : le mois, et le
+    /// salarie.
+    #[derive(Debug, Clone, Serialize)]
+    pub(crate) struct ChargeDuSalarieDuMois {
+        pub(crate) mois: Mois = legendes::MOIS,
+        pub(crate) salarie: IdSalarie = crate::declaration::dit("Salarié", "la clé du salarié"),
+    }
+}
+
 
 // ------------------------------------------------------------------ les reponses
 
@@ -257,7 +267,7 @@ pub(crate) enum ChargeDuGeste {
     Revenir(crate::contrats::ChargeRevenir),
     Versions(crate::contrats::ChargeVersions),
     DpaePartie(crate::historique_mois::ChargeDpaePartie),
-    DocumentsPartis(crate::historique_mois::ChargeDocumentsPartis),
+    SalarieDuMois(ChargeDuSalarieDuMois),
     FinContrat(crate::imprevus::ChargeFinContratSignaler),
     Arret(crate::imprevus::ChargeArretSignaler),
     ObligationDArret(ChargeObligationDArret),
@@ -266,6 +276,7 @@ pub(crate) enum ChargeDuGeste {
     Annee(ChargeAnnee),
     Faite(crate::rappels::ChargeFaite),
     Piece(crate::documents::ChargePiecePartie),
+    Documents(crate::documents::ChargeEnvoiApercu),
     Proposee(crate::mois::ChargeCarteProposee),
     Carte(crate::mois::ChargeCase),
     Valider(crate::engagement::ChargeValider),
@@ -310,7 +321,7 @@ charge_du_geste! {
     crate::contrats::ChargeRevenir => Revenir,
     crate::contrats::ChargeVersions => Versions,
     crate::historique_mois::ChargeDpaePartie => DpaePartie,
-    crate::historique_mois::ChargeDocumentsPartis => DocumentsPartis,
+    ChargeDuSalarieDuMois => SalarieDuMois,
     crate::imprevus::ChargeFinContratSignaler => FinContrat,
     crate::imprevus::ChargeArretSignaler => Arret,
     ChargeObligationDArret => ObligationDArret,
@@ -319,6 +330,7 @@ charge_du_geste! {
     ChargeAnnee => Annee,
     crate::rappels::ChargeFaite => Faite,
     crate::documents::ChargePiecePartie => Piece,
+    crate::documents::ChargeEnvoiApercu => Documents,
     crate::mois::ChargeCarteProposee => Proposee,
     crate::mois::ChargeCase => Carte,
     crate::engagement::ChargeValider => Valider,
@@ -613,7 +625,7 @@ pub(crate) fn refaire_la_signature(mois: Mois) -> Action {
 
 /// Les documents du mois, rouverts pour un envoi qui n'est pas alle au bout.
 pub(crate) fn refaire_les_documents(mois: Mois) -> Action {
-    envoyer_documents(mois, REFAIRE_L_ENVOI.into())
+    envoyer_documents(mois, None, REFAIRE_L_ENVOI.into())
 }
 
 /// Le depot designe, rouvert pour un depot qui n'est pas alle au bout.
@@ -628,9 +640,9 @@ fn contrats_du_mois(mois: Mois, libelle: &str) -> Action {
     action(Route::SignatureApercu, crate::contrats::ChargeApercuSignature { mois, salaries: None }, Some(Route::ContratRecu), libelle.into())
 }
 
-/// Les documents du mois : l'apercu, puis l'envoi.
-fn envoyer_documents(mois: Mois, libelle: String) -> Action {
-    action(Route::EnvoiApercu, ChargeMois { mois }, Some(Route::EnvoyerDocuments), libelle)
+/// Les documents du mois (d'un salarie, depuis le carre de sa carte) : l'apercu, puis l'envoi.
+fn envoyer_documents(mois: Mois, salarie: Option<IdSalarie>, libelle: String) -> Action {
+    action(Route::EnvoiApercu, crate::documents::ChargeEnvoiApercu { mois, salarie }, Some(Route::EnvoyerDocuments), libelle)
 }
 
 /// Ce que les retours du mois ont dit (le bilan d'un refus).
@@ -2880,13 +2892,13 @@ impl<'a> Moteur<'a> {
             let siens: Vec<&Vue> = de(&m).into_iter().zip(m.iter()).filter(|(_, i)| points[**i].documents == point).map(|(p, _)| p).collect();
             let n = siens.iter().map(|p| p.salarie.as_ref()).collect::<BTreeSet<Option<&IdSalarie>>>().len();
             let g = match point {
-                PointDocuments::ARenvoyer => Groupe::de(EtatCase::AFaire, Some(Compte::Nombre(n)), n.to_string(), "à renvoyer".into(), None, Some(envoyer_documents(le_mois, format!("Renvoyer les documents corrigés ({})…", n)))),
-                PointDocuments::AEnvoyer => Groupe::de(EtatCase::AFaire, Some(Compte::Nombre(n)), n.to_string(), "à envoyer".into(), None, Some(envoyer_documents(le_mois, "Envoyer les documents…".into()))),
+                PointDocuments::ARenvoyer => Groupe::de(EtatCase::AFaire, Some(Compte::Nombre(n)), n.to_string(), "à renvoyer".into(), None, Some(envoyer_documents(le_mois, None, format!("Renvoyer les documents corrigés ({})…", n)))),
+                PointDocuments::AEnvoyer => Groupe::de(EtatCase::AFaire, Some(Compte::Nombre(n)), n.to_string(), "à envoyer".into(), None, Some(envoyer_documents(le_mois, None, "Envoyer les documents…".into()))),
                 // Ce qui reste a completer se compte en engagements, comme a la DPAE.
                 PointDocuments::ACompleter => a_completer(siens.len()),
                 PointDocuments::AValider => a_valider(siens.len()),
                 // Partis : la case ouvre la boite des documents, ce qui est parti pour chacun.
-                PointDocuments::Fait => Groupe { action: Some(envoyer_documents(le_mois, "Voir les documents…".into())), ..Groupe::fait() },
+                PointDocuments::Fait => Groupe { action: Some(envoyer_documents(le_mois, None, "Voir les documents…".into())), ..Groupe::fait() },
             };
             documents.push(g.sous(&noms));
         }
@@ -3302,8 +3314,8 @@ fn carres(p: &Vue, mois: Mois, signee: bool) -> R<Vec<Carre>> {
     let contrat = Carre { pieces: Some(pieces_du_contrat(p, mois, s, dossier, signee)), ..carre(QuelleEtape::Signature, nom_contrat, etat, phrase, geste, None) };
 
     let (etat, phrase, geste) = match pt.documents {
-        PointDocuments::ARenvoyer => (EtatCase::AFaire, format!("Documents à renvoyer : {}", o.pourquoi), route(envoyer_documents(mois, "Renvoyer les documents corrigés…".into()))),
-        PointDocuments::AEnvoyer => (EtatCase::AFaire, "Documents à envoyer".to_string(), route(envoyer_documents(mois, "Envoyer les documents…".into()))),
+        PointDocuments::ARenvoyer => (EtatCase::AFaire, format!("Documents à renvoyer : {}", o.pourquoi), route(envoyer_documents(mois, p.salarie.clone(), "Renvoyer les documents corrigés…".into()))),
+        PointDocuments::AEnvoyer => (EtatCase::AFaire, "Documents à envoyer".to_string(), route(envoyer_documents(mois, p.salarie.clone(), "Envoyer les documents…".into()))),
         PointDocuments::Fait | PointDocuments::ACompleter | PointDocuments::AValider => (EtatCase::Fait, format!("Documents partis {}", le_jour_de(o.fait.map(InstantOuJour::jour))?), None),
     };
     let documents = carre(QuelleEtape::Documents, "Documents", etat, phrase, geste, None);
@@ -3330,7 +3342,8 @@ fn carres(p: &Vue, mois: Mois, signee: bool) -> R<Vec<Carre>> {
     // LE LIEN DU DETAIL vers les pieces : la DPAE partie, le contrat parti, ou le contrat signe (recu, ou signe hors du
     // logiciel : ses pieces disent ce que son dossier garde, ou qu'il a ete note signe sans fichier). Sur la carte ouverte, c'est le carre lui-meme qui le dit, a la place
     // de son nom (Leandre, 29/11/2026 : « Il ne faut pas qu'il y ait de répétition ») : « DPAE partie », « Contrat signé ».
-    // Le lien est le geste qui ouvre la boite du carre (`pieces-parties`), sur le contrat de l'engagement.
+    // Le lien est le geste qui ouvre la boite du carre (`pieces-parties`), sur le contrat de l'engagement ; celui des
+    // Documents, « Voir le bulletin », ouvre l'apercu du bulletin, et ce qui lui reste (« à envoyer ») ouvre leur envoi.
     let parti = |libelle: &'static str, acte: ActeDuCarre| match (p.salarie.clone(), p.numero.clone()) {
         (Some(salarie), Some(numero)) => Some(action(Route::PiecesParties, crate::contrats::ChargePieces::du_carre(mois, salarie, numero, acte), None, libelle.into())),
         _ => None,
@@ -3344,7 +3357,9 @@ fn carres(p: &Vue, mois: Mois, signee: bool) -> R<Vec<Carre>> {
         } else {
             None
         },
-        None,
+        // Le bulletin de sa paie validee, tel qu'il partirait ou est parti, sans numero ni envoi (`apercu-du-bulletin`) ; un
+        // mois sans paie de l'engagement n'a pas de bulletin a montrer.
+        p.salarie.clone().filter(|_| p.pieces.contains(&"bulletin")).map(|salarie| action(Route::ApercuDuBulletin, ChargeDuSalarieDuMois { mois, salarie }, None, "Voir le bulletin".into())),
     ];
     let mut tous = vec![dpae, contrat, documents];
     for ((c, reste), lien) in tous.iter_mut().zip(restes).zip(liens) {
