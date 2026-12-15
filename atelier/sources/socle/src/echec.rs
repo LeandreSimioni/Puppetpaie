@@ -244,13 +244,19 @@ impl Echec {
         matches!(self.classe, None | Some(Classe::Abime | Classe::Refuse | Classe::Manque | Classe::TauxAtmpAbsent | Classe::EffectifAbsent | Classe::SaisieIncomplete | Classe::CaseExigee | Classe::BaremeSansValeur | Classe::ChapitreARecalculer))
     }
 
-    /// CE QUE DIT UN REFUS A CE QUI LE LIT POUR SON COMPTE (un etat qui lit les paies d'un mois, une ecriture) : un
-    /// manque (`dit_un_manque`) y devient un refus ordinaire (`Classe::Refuse`), qu'il dit ou met de cote ; une panne
+    /// UNE PANNE, que rien de ce qu'on lit ne repare : le disque qui refuse (`vient_du_disque`), un defaut du logiciel.
+    pub fn est_une_panne(&self) -> bool {
+        self.vient_du_disque() || self.classe == Some(Classe::DefautDuLogiciel)
+    }
+
+    /// CE QUE DIT LE REFUS D'UN MOIS A L'ETAT QUI LE LIT POUR SON COMPTE (les paies d'un mois, ses ecritures) : tout ce
+    /// qui n'est pas une panne (`est_une_panne`) -- une case qui manque, un mois illisible ou qui ne se regularise pas --
+    /// est un manque de ce mois, un refus ordinaire (`Classe::Refuse`) que l'etat dit sur lui ou met de cote ; une panne
     /// reste ce qu'elle est et remonte avec sa classe.
-    pub fn refus_s_il_manque(self) -> Echec {
-        match self.dit_un_manque() {
-            true => self.reclasser(Classe::Refuse),
-            false => self,
+    pub fn refus_sauf_panne(self) -> Echec {
+        match self.est_une_panne() {
+            true => self,
+            false => self.reclasser(Classe::Refuse),
         }
     }
 

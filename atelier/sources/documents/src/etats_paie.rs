@@ -166,6 +166,14 @@ impl Periode {
         Periode::nouvelle(ctx, d, d.mois, d.annee, d.toutes, obligatoire)
     }
 
+    /// Les mois disponibles de `du` a `au`, bornes comprises, en une periode (le taux d'un salarie sur ses douze derniers
+    /// mois) : ses mois sont ceux qu'un livre lira (`livre_des_etats`), et aucun autre.
+    pub fn entre(&self, du: Mois, au: Mois) -> Periode {
+        let mois: Vec<Mois> = self.dispo.keys().copied().filter(|m| du <= *m && *m <= au).collect();
+        let libelle = format!("{} à {}", crate::tableaux_export::libelle_mois(du), crate::tableaux_export::libelle_mois(au));
+        Periode { dispo: self.dispo.clone(), quand: PeriodeDemandee::Toutes, mois, libelle }
+    }
+
     pub fn saisis(&self) -> Vec<Mois> {
         self.mois.iter().copied().filter(|m| self.dispo.get(m) == Some(&OrigineDuMois::Saisie)).collect()
     }
@@ -251,7 +259,7 @@ impl<'a> Lecture<'a> {
     /// qui ne se rangent pas se disent (`avertissements`).
     pub fn paies(&mut self, mois: Mois) -> R<Rc<Vec<PaieDuMois>>> {
         if !self.paies.contains_key(&mois) {
-            let engagement::etats::VersesDuMois { paies, de_cote: a_dire } = engagement::etats::verses_du_mois(self.ctx, &self.compagnie, mois, self.departs, self.porteurs).map_err(socle::echec::Echec::refus_s_il_manque)?;
+            let engagement::etats::VersesDuMois { paies, de_cote: a_dire } = engagement::etats::verses_du_mois(self.ctx, &self.compagnie, mois, self.departs, self.porteurs).map_err(socle::echec::Echec::refus_sauf_panne)?;
             self.a_dire.extend(a_dire);
             self.paies.insert(mois, Rc::new(paies));
         }
@@ -282,7 +290,7 @@ impl<'a> Lecture<'a> {
     pub fn pas(&mut self, mois: Mois) -> R<Rc<Vec<Option<Prelevement>>>> {
         if !self.pas.contains_key(&mois) {
             let paies = self.paies(mois)?;
-            let v = crate::prelevement::du_mois(&paies).map_err(socle::echec::Echec::refus_s_il_manque)?;
+            let v = crate::prelevement::du_mois(&paies).map_err(socle::echec::Echec::refus_sauf_panne)?;
             self.pas.insert(mois, Rc::new(v));
         }
         Ok(Rc::clone(&self.pas[&mois]))
@@ -622,8 +630,8 @@ fn lignes_du_mois(ctx: &Contexte, compagnie: &engagement::variables::VariablesDe
     if engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.vue_du_mois(mois)?.is_none() && !mois_importes(ctx)?.contains(&mois) && !porteurs.mois_qui_portent(departs).contains(&mois) {
         return Err(erreur(Classe::Refuse, format!("{} : aucun engagement ne touche ce mois.", mois)));
     }
-    let engagement::etats::VersesDuMois { paies, de_cote: a_dire } = engagement::etats::verses_du_mois(ctx, compagnie, mois, departs, porteurs).map_err(socle::echec::Echec::refus_s_il_manque)?;
-    let pas = crate::prelevement::du_mois(&paies).map_err(socle::echec::Echec::refus_s_il_manque)?;
+    let engagement::etats::VersesDuMois { paies, de_cote: a_dire } = engagement::etats::verses_du_mois(ctx, compagnie, mois, departs, porteurs).map_err(socle::echec::Echec::refus_sauf_panne)?;
+    let pas = crate::prelevement::du_mois(&paies).map_err(socle::echec::Echec::refus_sauf_panne)?;
     let (mut lignes, mut sans_pas) = (Vec::new(), Vec::new());
     for (p, r) in paies.iter().zip(pas.iter()) {
         if r.is_none() && p.validee().is_some() {
@@ -747,6 +755,12 @@ fn livre_lu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, d: &Demande) -> 
         autre => return Err(regroupement_inconnu(autre)),
     };
     let p = Periode::pour(ctx, d, quand, true)?;
+    livre_sur(ctx, compagnie, d, &p, format, regroupement)
+}
+
+/// Le livre des mois de `p`, et d'eux seuls : la periode recue dit les mois lus, a un seul endroit. Ce qui est parti, les
+/// coordonnees et l'ecriture se lisent dans `d`.
+fn livre_sur(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, d: &Demande, p: &Periode, format: FormatDExport, regroupement: RegroupementDEtat) -> R<(LivreDePaie, Vec<engagement::etats::PaieDeCote>)> {
     let (mut lignes, mut avert, mut sans_pas, mut sans_numeros) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
     let mut a_dire: Vec<engagement::etats::PaieDeCote> = Vec::new();
     for &m in &p.mois {
@@ -1053,15 +1067,11 @@ pub fn lignes_livre(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, p: &Peri
     Ok(livre.groupes.into_iter().flat_map(|g| g.lignes).collect())
 }
 
-/// Le livre de paie de la periode `p` que lisent les etats de synthese (`lignes_livre`) et le cout de l'annee : regroupe
-/// par salarie, sans coordonnees, sans fichier ; et les paies reprises qu'il ne compte pas (ses avertissements les disent).
-/// Ce qui est parti se lit dans `demande`.
+/// Le livre de paie des mois de `p` (ses mois, tels qu'ils sont : rien ne les rebatit) que lisent les etats de synthese
+/// (`lignes_livre`) et le cout de l'annee : regroupe par salarie, sans coordonnees, sans fichier ; et les paies reprises
+/// qu'il ne compte pas (ses avertissements les disent). Ce qui est parti se lit dans `demande`.
 pub fn livre_des_etats(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, p: &Periode, demande: &Demande) -> R<(LivreDePaie, Vec<engagement::etats::PaieDeCote>)> {
-    let (mois, annee, toutes) = p.quand.en_trois();
     let d = Demande {
-        mois,
-        annee,
-        toutes,
         regroupement: Some(RegroupementDEtat::Salarie),
         format: Some(FormatDExport::Csv),
         departs: demande.departs.clone(),
@@ -1070,8 +1080,11 @@ pub fn livre_des_etats(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, p: &P
         ecrire: false,
         logiciel: None,
         analytique: false,
+        mois: demande.mois,
+        annee: demande.annee,
+        toutes: demande.toutes,
     };
-    livre_lu(ctx, compagnie, &d)
+    livre_sur(ctx, compagnie, &d, p, FormatDExport::Csv, RegroupementDEtat::Salarie)
 }
 
 /// Le salarie tel que le dit la premiere des `lignes` d'un cumul (celles que `du_cumul` retient).

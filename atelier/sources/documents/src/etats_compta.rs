@@ -1164,7 +1164,9 @@ pub fn trop_longs(ctx: &Contexte, format: FormatDExport, departs: &engagement::d
     for &m in &periode {
         match ecritures_du_mois(ctx, compagnie, m, &plan, departs, porteurs) {
             Ok((e, _)) => ecr.extend(e),
-            Err(e) if e.classe == Some(Classe::Refuse) => {}
+            // Le refus d'un mois (une case, un mois illisible ou qui ne se regularise pas) reste sur lui ; une panne
+            // (`Echec::est_une_panne`) remonte.
+            Err(e) if !e.est_une_panne() => {}
             Err(e) => return Err(e),
         }
     }
@@ -1502,9 +1504,12 @@ pub fn provision_conges(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     let depart_du_taux = m.avant(socle::date::Duree::mois(12)).map_err(|x| x.reclasser(Classe::Illisible))?.suivant();
     // Le livre des douze mois qui finissent a `m`, pour le taux de chaque salarie, et rien d'autre : ce qu'il dit de ces
     // mois hors de la periode n'est pas de cet etat ; ce qui manque au taux d'un salarie se dit sur lui (`a_dire_de`).
-    let mut douze = Periode::nouvelle(ctx, d, None, None, true, true)?;
-    douze.mois.retain(|x| depart_du_taux <= *x && *x <= m);
-    let livre = lignes_livre(ctx, lecture.compagnie(), &douze, &mut Vec::new(), d)?;
+    let douze = p.entre(depart_du_taux, m);
+    // Personne a provisionner : aucun taux a lire, le livre ne s'ouvre pas.
+    let livre = match a_provisionner.is_empty() {
+        true => Vec::new(),
+        false => lignes_livre(ctx, lecture.compagnie(), &douze, &mut Vec::new(), d)?,
+    };
     let mut lignes: Vec<Ligne> = Vec::new();
     // Ce que l'ecriture de la provision porte : les indemnites, et les charges que le taux reel permet de calculer.
     let (mut indemnites, mut charges_dites) = (zero, zero);
@@ -1699,8 +1704,9 @@ pub fn taxe_sur_les_salaires(ctx: &Contexte, d: &Demande) -> R<Tableau> {
                 }
                 paies
             }
-            // Un manque ecarte le mois et se dit ; une panne remonte avec sa classe.
-            Err(e) if e.dit_un_manque() => {
+            // Le refus d'un mois (une case, un mois illisible ou qui ne se regularise pas) ecarte ce mois et se dit ; une
+            // panne (`Echec::est_une_panne`) remonte avec sa classe.
+            Err(e) if !e.est_une_panne() => {
                 avert.push(format!("{} : le mois ne se charge pas ({}) — écarté.", m, e.phrase));
                 ecartees = true;
                 continue;

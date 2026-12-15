@@ -161,10 +161,18 @@ impl<'a> Recapitulatifs<'a> {
         }
     }
 
-    /// CE QUE LES ETATS LUS N'ONT PAS PU DIRE (un manque : `Echec::dit_un_manque`), une phrase chacun : le dossier le dit
-    /// a cote de ses pages, au lieu de taire la fiche recapitulative.
+    /// CE QUE LES ETATS LUS N'ONT PAS PU DIRE, une phrase chacun : le dossier le dit a cote de ses pages, au lieu de taire
+    /// la fiche recapitulative. Seul un manque qui porte sa classe (une case a dire, le mois qu'une paie ferme :
+    /// `Echec::refus_sauf_panne`) : le refus sans classe d'un etat dit qu'il n'a rien sur la periode (`mois_pris`, un
+    /// livre sans bulletin), ce qui n'est pas un probleme et ne se dit pas.
     pub fn mis_de_cote(&self) -> Vec<String> {
-        self.etats.iter().flatten().filter_map(|r| r.as_ref().err()).filter(|e| e.dit_un_manque()).map(|e| format!("Fiche récapitulative : {}", e.phrase)).collect()
+        self.etats
+            .iter()
+            .flatten()
+            .filter_map(|r| r.as_ref().err())
+            .filter(|e| e.classe.is_some() && e.dit_un_manque())
+            .map(|e| format!("Fiche récapitulative non faite : {}", e.phrase))
+            .collect()
     }
 
     /// Les deux etats reduits au salarie `cle` (les lignes qui portent sa cle : deux salaries de meme nom et de meme

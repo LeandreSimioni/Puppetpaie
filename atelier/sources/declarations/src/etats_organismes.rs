@@ -305,7 +305,7 @@ fn paies_des_mois(
     let (mut out, mut sans, mut non_rangees) = (Vec::new(), Vec::new(), Vec::new());
     let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.lu);
     for &m in &p.mois {
-        let engagement::etats::VersesDuMois { paies, de_cote: a_dire } = engagement::etats::verses_du_mois(ctx, compagnie, m, &d.departs, &d.porteurs).map_err(socle::echec::Echec::refus_s_il_manque)?;
+        let engagement::etats::VersesDuMois { paies, de_cote: a_dire } = engagement::etats::verses_du_mois(ctx, compagnie, m, &d.departs, &d.porteurs).map_err(socle::echec::Echec::refus_sauf_panne)?;
         avert.extend(a_dire.iter().map(engagement::etats::PaieDeCote::phrase));
         match (paies.is_empty(), a_dire.is_empty()) {
             (true, true) => sans.push(m.to_string()),
