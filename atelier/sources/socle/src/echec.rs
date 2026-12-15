@@ -555,6 +555,10 @@ pub struct CaseRefusee {
     pub case: CaseDeLaSaisie,
     pub cle: String,
     pub detail: String,
+    /// La case est ecrite vide (nulle, ou un texte blanc : `forme::Objet::ecrite_vide`) : si la forme l'exige, la
+    /// personne ne l'a pas remplie (`routes::case_nommee`).
+    #[serde(skip)]
+    pub ecrite_vide: bool,
 }
 
 /// LA CASE D'UNE SAISIE OU UNE FAUTE EST : la cle de la saisie qui la porte, ou la case que nomme le changement qui la

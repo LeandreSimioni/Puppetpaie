@@ -120,8 +120,6 @@ impl<'de> Deserialize<'de> for Charge {
 
 /// Le refus d'une charge qui n'est pas un objet.
 const CHARGE_MAL_FORMEE: &str = "La demande est mal formée : sa charge est un objet {…}.";
-/// Ce qu'un refus dit d'une case exigee que la charge laisse vide (`Charge::a_la_porte`), apres son libelle.
-const A_REMPLIR: &str = "à remplir";
 
 impl Charge {
     /// LA CHARGE QU'EST L'OBJET `objet` : son mot de passe lu en sa forme (`MotDePasseDeLaCharge`), puis retire de l'objet
@@ -162,18 +160,18 @@ impl Charge {
         self.objet.lire_saisie(&[MOT_DE_PASSE], "La demande est mal formée.").map_err(|m| self.a_la_porte(m))
     }
 
-    /// UNE FAUTE A LA PORTE DE LA CHARGE, rangee par son type : la case que la forme exige (un champ qui n'est pas
-    /// `Option`) et que la charge laisse vide (absente, nulle, un texte vide : la personne ne l'a pas remplie) est une
-    /// saisie a finir, un refus ordinaire qui la nomme et dit de la remplir (`SaisieIncomplete`) ; toute autre faute (une
-    /// valeur ecrite que son type refuse, une cle inconnue) est une demande mal formee (`MalFormee`).
+    /// UNE FAUTE A LA PORTE DE LA CHARGE : une demande mal formee (`MalFormee`). La case que la charge ecrit vide (nulle,
+    /// un texte blanc : `socle::forme::Objet::ecrite_vide`) le dit a part (`CaseRefusee::ecrite_vide`) : si la charge de
+    /// la route l'exige (son type n'est pas `Option`), la route en fait une saisie a finir (`crate::case_nommee`).
     fn a_la_porte(&self, m: Echec) -> Echec {
-        use socle::echec::{APart, CaseDeLaSaisie, CaseRefusee};
-        match &m.a_part {
-            Some(APart::Case(c)) if matches!(&c.case, CaseDeLaSaisie::Cle(k) if self.objet.case_vide(k)) => {
-                let case = CaseRefusee { detail: A_REMPLIR.to_string(), ..c.clone() };
-                Echec { classe: Some(Classe::SaisieIncomplete), a_part: Some(APart::Case(case)), ..m }
+        use socle::echec::{APart, CaseDeLaSaisie};
+        let m = m.reclasser(Classe::MalFormee);
+        match m.a_part {
+            Some(APart::Case(mut c)) => {
+                c.ecrite_vide = matches!(&c.case, CaseDeLaSaisie::Cle(k) if self.objet.ecrite_vide(k));
+                Echec { a_part: Some(APart::Case(c)), ..m }
             }
-            _ => m.reclasser(Classe::MalFormee),
+            _ => m,
         }
     }
 
@@ -565,7 +563,7 @@ impl Refus {
             ),
         };
         let corriger = match (route, classe) {
-            (Some(r), Some(c)) => catalogue::catalogue().iter().filter(|f| f.route == r).flat_map(|f| f.refus.iter()).find(|x| x.classe == c).map(|x| x.corriger.to_string()),
+            (Some(r), Some(c)) => catalogue::catalogue().iter().filter(|f| f.route == r).flat_map(|f| f.tous_les_refus()).find(|x| x.classe == c).map(|x| x.corriger.to_string()),
             _ => None,
         };
         Refus { classe, phrase, corriger, a_part }

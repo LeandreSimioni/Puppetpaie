@@ -217,7 +217,7 @@ pub fn refus_a_la_case(classe: crate::echec::Classe, cle: &str, chemin: String, 
 /// (`echec::CaseRefusee`), et c'est elle que la memoire des echecs note, la ou la route la fait
 /// (`routes::case_nommee`) ; `phrase` est celle d'un appel qui ne la nomme pas.
 fn case_refusee_a(phrase: &str, case: crate::echec::CaseDeLaSaisie, cle: String, detail: String) -> Echec {
-    Echec { classe: None, phrase: phrase.to_string(), a_part: Some(crate::echec::APart::Case(crate::echec::CaseRefusee { case, cle, detail })) }
+    Echec { classe: None, phrase: phrase.to_string(), a_part: Some(crate::echec::APart::Case(crate::echec::CaseRefusee { case, cle, detail, ecrite_vide: false })) }
 }
 
 /// Lit-on une saisie (`lire_saisie`) ?
@@ -487,12 +487,13 @@ impl Objet {
         self.0.keys().map(String::as_str).collect()
     }
 
-    /// LA CASE `cle` EST-ELLE VIDE ? Absente, nulle, ou un texte vide : la personne ne l'a pas remplie.
-    pub fn case_vide(&self, cle: &str) -> bool {
+    /// LA CASE `cle` EST-ELLE ECRITE VIDE ? Ecrite nulle, ou un texte blanc. Absente, elle n'est pas ecrite : une charge
+    /// qui ne la porte pas est mal faite, pas laissee vide.
+    pub fn ecrite_vide(&self, cle: &str) -> bool {
         match self.0.get(cle) {
-            None | Some(Value::Null) => true,
-            Some(Value::String(s)) => s.is_empty(),
-            Some(_) => false,
+            Some(Value::Null) => true,
+            Some(Value::String(s)) => s.trim().is_empty(),
+            None | Some(_) => false,
         }
     }
 
