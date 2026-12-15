@@ -353,43 +353,23 @@ pub fn convention_du_contrat(ent: &ChampsEntreprise, sp: Option<&droit::fiche::S
 /// LE BULLETIN RECTIFICATIF d'une paie partie puis refaite : il dit le bulletin qu'il rectifie (`rectifie`, son numero)
 /// et le mois de la paie (`mois_origine`, en clair). Tant que la DSN du mois se refait, il REMPLACE en entier celui qui
 /// est parti : la paie du mois refaite, imprimee comme un bulletin du mois, sous un nouveau numero. Quand elle ne se
-/// refait plus, il porte l'ECART avec le bulletin parti, verse avec une paie suivante (`Ecart`).
+/// refait plus, il porte l'ECART avec le bulletin parti, verse avec une paie suivante (`engagement::etats::EcartDeNet`,
+/// le seul calcul de l'ecart).
 #[derive(Debug, Clone)]
 pub struct Rectificatif {
     pub rectifie: NumeroDeBulletin,
     pub mois_origine: Mois,
     /// `None` : il remplace en entier le bulletin parti.
-    pub ecart: Option<Ecart>,
+    pub ecart: Option<engagement::etats::EcartDeNet>,
 }
 
-/// L'ECART AVEC LE BULLETIN PARTI d'un mois clos : les nets avant et apres, leurs differences, le mois (en clair) de la
-/// paie qui le verse, le prelevement a la source de la difference, et ce qui reste a verser (ou a retenir).
-#[derive(Debug, Clone)]
-pub struct Ecart {
-    pub net_avant: Montant,
-    pub net_apres: Montant,
-    pub difference_net: Montant,
-    pub difference_net_imposable: Montant,
-    pub mois_versement: Mois,
-    /// `None` : un trop-verse sans taux d'origine, dont le prelevement ne se calcule pas.
-    pub prelevement: Option<PrelevementDeLEcart>,
-    pub a_verser: Montant,
-}
-
-/// Le prelevement a la source de la difference : au taux du mois de l'indu (`indu`), ou a celui du versement.
-#[derive(Debug, Clone)]
-pub struct PrelevementDeLEcart {
-    pub indu: bool,
-    pub taux: droit::pas::TauxDePas,
-    pub montant: Montant,
-}
-
-/// Le bas d'un bulletin RECTIFICATIF.
-fn rectificatif_lignes(r: &Ecart, colonnes: usize) -> R<Vec<Ligne>> {
+/// Le bas d'un bulletin RECTIFICATIF : l'ecart avec le bulletin parti (`engagement::etats::EcartDeNet`), le prelevement
+/// de la difference, et ce qui reste a verser, ou a recuperer sur le salarie.
+fn rectificatif_lignes(r: &engagement::etats::EcartDeNet, colonnes: usize) -> R<Vec<Ligne>> {
     let lignes = [
         ("Net à payer avant impôt du bulletin rectifié", r.net_avant),
         ("Net à payer avant impôt rectifié", r.net_apres),
-        ("Différence de net à payer", r.difference_net),
+        ("Différence de net à payer", r.difference_net()),
         ("Différence de net imposable", r.difference_net_imposable),
     ];
     let mut out = vec![ligne(
@@ -400,20 +380,20 @@ fn rectificatif_lignes(r: &Ecart, colonnes: usize) -> R<Vec<Ligne>> {
     for (libelle, montant) in lignes {
         out.push(ligne(vec![cel(libelle, colonnes - 1), s(chiffres_en_euros(montant))], vec![]));
     }
-    let Some(p) = &r.prelevement else {
+    let (Some(p), Some(a_verser)) = (&r.pas, r.a_verser()) else {
         out.push(ligne(vec![cel("Impôt prélevé à la source sur la différence", colonnes - 1), s("non calculé")], vec![]));
         return Ok(out);
     };
-    let libelle = if p.indu {
+    let libelle = if r.reprend_un_indu() {
         "Régularisation du prélèvement à la source (taux du mois de l'indu)"
     } else {
         "Impôt sur le revenu prélevé à la source sur la différence"
     };
     out.push(ligne(
-        vec![cel(format!("{} (taux {} %)", libelle, fmt_taux_de_pas(p.taux)), colonnes - 1), s(chiffres_en_euros(p.montant))],
+        vec![cel(format!("{} (taux {} %)", libelle, fmt_taux_de_pas(p.taux)), colonnes - 1), s(chiffres_en_euros(p.impot_retenu()))],
         vec![],
     ));
-    out.push(ligne_net(if r.a_verser >= Montant::ZERO { "NET À VERSER" } else { "NET À RETENIR" }, r.a_verser.abs(), colonnes));
+    out.push(ligne_net(if a_verser >= Montant::ZERO { "NET À VERSER" } else { "À RÉCUPÉRER SUR LE SALARIÉ" }, a_verser.abs(), colonnes));
     Ok(out)
 }
 

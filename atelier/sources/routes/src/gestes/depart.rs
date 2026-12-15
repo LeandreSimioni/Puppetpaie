@@ -835,15 +835,16 @@ impl DocumentsFabriques {
 /// mois de la DSN qui porte la correction de `mois` pour l'engagement `v`, telle que `departs` la connait : celle d'un
 /// mois suivant qui l'a deja declaree (`engagement::etats::paies_declarees`, la derniere correction portee) quand aucune
 /// correction n'est plus due (`engagement::etats::correction_due`), sinon celle qui portera la suivante
-/// (`etat_dsn::dsn_qui_porte`). L'ecart : la difference de net, et le prelevement a la source sur la difference de net
-/// imposable (`engagement::etats::prelevement_de_la_correction`, BOFiP, BOI-IR-PAS-30-10-50, § 1 et § 90,
-/// `atelier/reference/sources/bofip/BOI-IR-PAS-30-10-50-extrait-regularisation.md`). Un trop-verse se reprend au taux
-/// initialement utilise, celui que la DSN du mois d'origine a declare (`engagement::etats::taux_de_pas_initial`, que
-/// `departs` disent) : le meme que la DSN qui porte la correction, pas celui du dernier bulletin parti.
+/// (`etat_dsn::dsn_qui_porte`). L'ecart : le seul calcul de l'ecart (`engagement::etats::EcartDeNet`, que ce que le mois
+/// verse lit aussi), la difference de net et le prelevement a la source sur la difference de net imposable (BOFiP,
+/// BOI-IR-PAS-30-10-50, § 1 et § 90, `atelier/reference/sources/bofip/BOI-IR-PAS-30-10-50-extrait-regularisation.md`).
+/// Un trop-verse se reprend au taux initialement utilise, celui que la DSN du mois d'origine a declare
+/// (`engagement::etats::taux_de_pas_initial`, que `departs` disent) : le meme que la DSN qui porte la correction, pas
+/// celui du dernier bulletin parti.
 fn ecart_avec_le_bulletin_parti(
     ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, v: &engagement::etats::Valide, departs: &engagement::departs::Departs, mois: Mois, apres: &Paie, parti: &Paie,
     rien_n_attend: RienNAttend,
-) -> R<documents::bulletin::Ecart> {
+) -> R<engagement::etats::EcartDeNet> {
     let declarees = engagement::etats::paies_declarees(ctx, compagnie, v.objet(), departs, mois, None)?;
     let deja_portee = match engagement::etats::correction_due(ctx, compagnie, v, departs, mois, None, rien_n_attend)? {
         None => declarees.last().and_then(|d| d.par),
@@ -856,23 +857,7 @@ fn ecart_avec_le_bulletin_parti(
     // Aucune DSN n'a encore declare ce mois pour ce contrat (ajoute apres le depart de la DSN) : le taux « applique lors
     // du versement de l'indu » (BOFiP, § 90) est celui du bulletin parti, qui a paye.
     let taux_initial = engagement::etats::taux_de_pas_initial(&declarees).or(parti.pas.as_ref().map(|p| p.taux));
-    let d_net = apres.net_a_payer - parti.net_a_payer;
-    let pas_c = engagement::etats::prelevement_de_la_correction(ctx, apres, parti.net_imposable, taux_initial.as_ref(), mois_versement)?;
-    let indu = pas_c.indu();
-    let prelevement = pas_c.prelevement.map(|(taux, montant)| documents::bulletin::PrelevementDeLEcart { indu, taux, montant });
-    let a_verser = match &prelevement {
-        Some(p) => d_net - p.montant,
-        None => d_net,
-    };
-    Ok(documents::bulletin::Ecart {
-        net_avant: parti.net_a_payer,
-        net_apres: apres.net_a_payer,
-        difference_net: d_net,
-        difference_net_imposable: pas_c.difference,
-        mois_versement,
-        prelevement,
-        a_verser,
-    })
+    engagement::etats::EcartDeNet::entre(ctx, parti, apres, taux_initial, mois_versement)
 }
 
 /// LE RECTIFICATIF DE CHAQUE PAIE PARTIE PUIS REFAITE de `mois`, au rang de sa paie dans `paies` (les paies des

@@ -69,14 +69,14 @@ pub struct LigneEncaissee<'a> {
 impl PaieDuMois {
     /// CE QUE CHAQUE ORGANISME ENCAISSE DE CHACUNE DE SES LIGNES DE COTISATION, puis de celles de ses rappels de salaire.
     /// La pile d'une paie validee est celle de son calcul (`calcul::pile_de_la_paie`) ; celle d'une paie importee, celle
-    /// qui a range ses bases (`PaieImportee::pile`) ; celle d'un ecart, celle de la paie que sa DSN declare : ses lignes
-    /// sont du mois d'origine.
+    /// qui a range ses bases (`PaieImportee::pile`). Un ecart encaisse ce que la paie que sa DSN declare encaisse, moins ce
+    /// que la precedente declaree encaissait (`de_l_ecart`).
     pub fn encaissements(&self, ctx: &Contexte, orgs: &Organismes) -> R<Vec<LigneEncaissee<'_>>> {
         let e = self.engagement();
         let pile = match self {
             PaieDuMois::Validee(v) => Some(crate::calcul::pile_de_la_paie(ctx, v)?),
             PaieDuMois::Importee(i) => i.pile.clone(),
-            PaieDuMois::Ecart(x) => Some(crate::calcul::pile_de_la_paie(ctx, &x.apres)?),
+            PaieDuMois::Ecart(x) => return de_l_ecart(ctx, orgs, self, x),
         };
         let lecture = Lecture {
             ctx,
@@ -98,6 +98,62 @@ impl PaieDuMois {
             out.push(LigneEncaissee { cle, ligne: l, parts });
         }
         Ok(out)
+    }
+}
+
+/// CE QU'UN ECART ENCAISSE (`PaieDuMois::Ecart`, lu par `paie`) : ce que chaque organisme encaisse de la paie que sa DSN
+/// declare (`apres`), moins ce qu'il encaissait de la precedente declaree (`avant`), chaque paie ventilee comme une paie
+/// validee de son mois (sa pile, ses adhesions, sa reduction generale en ses parts), reuni par cotisation, puis par
+/// organisme et par part. La DSN qui porte l'ecart declare de meme les deux paies (cahier technique DSN 2027.1, §2.1.2.1,
+/// `atelier/reference/norme-dsn/texte-2027/chapitre-2-principes-de-constitution.txt` p. 19 : la correction annule ce qui a
+/// ete declare et le remplace). La difference d'une cotisation se pose sur la premiere ligne de l'ecart qui la porte ; une
+/// part dont la difference est nulle ne se dit pas.
+fn de_l_ecart<'a>(ctx: &Contexte, orgs: &Organismes, paie: &'a PaieDuMois, x: &crate::etats::EcartDeclare) -> R<Vec<LigneEncaissee<'a>>> {
+    let mut par_cle: Vec<(Option<RegroupementDeComparaison>, Vec<PartEncaissee>)> = Vec::new();
+    for (p, moins) in [(&x.apres, false), (&x.avant, true)] {
+        let validee = PaieDuMois::Validee(p.clone());
+        for l in validee.encaissements(ctx, orgs)? {
+            let i = match par_cle.iter().position(|(c, _)| *c == l.cle) {
+                Some(i) => i,
+                None => {
+                    par_cle.push((l.cle.clone(), Vec::new()));
+                    par_cle.len() - 1
+                }
+            };
+            for part in l.parts {
+                reunir(&mut par_cle[i].1, part, moins);
+            }
+        }
+    }
+    let mut out = Vec::new();
+    for l in paie.cotisations() {
+        let cle = l.cotisation();
+        let parts = match par_cle.iter_mut().find(|(c, _)| *c == cle) {
+            Some((_, parts)) => std::mem::take(parts),
+            None => Vec::new(),
+        };
+        let parts = parts.into_iter().filter(|p| [p.salarie, p.employeur].into_iter().flatten().any(|m| !m.au_centime().est_nul())).collect();
+        out.push(LigneEncaissee { cle, ligne: l, parts });
+    }
+    Ok(out)
+}
+
+/// La part `p` reunie a celle du meme organisme et de la meme part dans `dans`, de son signe (`moins` : retranchee). Un
+/// cote qu'une part n'a pas (`None`) n'ajoute rien a l'autre.
+fn reunir(dans: &mut Vec<PartEncaissee>, p: PartEncaissee, moins: bool) {
+    let signe = |m: Option<Montant>| m.map(|x| if moins { Montant::ZERO - x } else { x });
+    let somme = |a: Option<Montant>, b: Option<Montant>| match (a, b) {
+        (Some(a), Some(b)) => Some(a + b),
+        (Some(a), None) | (None, Some(a)) => Some(a),
+        (None, None) => None,
+    };
+    let (salarie, employeur) = (signe(p.salarie), signe(p.employeur));
+    match dans.iter_mut().find(|d| d.organisme == p.organisme && d.part == p.part) {
+        Some(d) => {
+            d.salarie = somme(d.salarie, salarie);
+            d.employeur = somme(d.employeur, employeur);
+        }
+        None => dans.push(PartEncaissee { organisme: p.organisme, part: p.part, taux: None, base: None, salarie, employeur }),
     }
 }
 

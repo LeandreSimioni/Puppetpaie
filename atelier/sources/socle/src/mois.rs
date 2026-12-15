@@ -524,6 +524,15 @@ impl PeriodeDemandee {
         }
     }
 
+    /// Le dernier mois de la periode ; `None` : toutes les annees.
+    pub fn dernier_mois(&self) -> Option<Mois> {
+        match self {
+            PeriodeDemandee::Mois(m) => Some(*m),
+            PeriodeDemandee::Annee(a) => Some(a.les_mois()[11]),
+            PeriodeDemandee::Toutes => None,
+        }
+    }
+
     /// Le mois `m` est-il de la periode ?
     pub fn contient(&self, m: Mois) -> bool {
         match self {

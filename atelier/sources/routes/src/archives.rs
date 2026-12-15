@@ -221,9 +221,9 @@ pub(crate) fn piece_etrangere(chemin: &str) -> socle::echec::Echec {
 
 /// Les mois qu'il y a matiere a exporter (`documents::etats_paie::mois_disponibles`), dans l'ordre.
 fn mois_disponibles(ctx: &Contexte) -> R<Vec<Mois>> {
-    let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
-    let porteurs = compagnie::etat_dsn::porteurs_des_corrections(ctx, &departs)?;
-    Ok(documents::etats_paie::mois_disponibles(ctx, &departs, &porteurs)?.into_keys().collect())
+    let journal = envois::journal::lu(&ctx.racine)?;
+    let porteurs = compagnie::etat_dsn::porteurs_des_corrections(ctx, &journal, None)?;
+    Ok(documents::etats_paie::mois_disponibles(ctx, &journal.departs, &porteurs)?.into_keys().collect())
 }
 
 /// Les années des mois, de la plus récente à la plus ancienne.
@@ -1218,8 +1218,15 @@ pub(crate) fn exporter_objet(ctx: &Contexte, c: &ChargeExporter, ecrire: bool) -
         Some(p) => p.en_trois(),
         None => (None, None, false),
     };
-    let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
-    let porteurs = compagnie::etat_dsn::porteurs_des_corrections(ctx, &departs)?;
+    let journal = envois::journal::lu(&ctx.racine)?;
+    // Les porteurs des mois que l'etat lit, jusqu'au dernier de sa periode.
+    let jusqu_a = match (mois, annee) {
+        (Some(m), _) => Some(m),
+        (None, Some(a)) => socle::mois::PeriodeDemandee::Annee(a).dernier_mois(),
+        (None, None) => None,
+    };
+    let porteurs = compagnie::etat_dsn::porteurs_des_corrections(ctx, &journal, jusqu_a)?;
+    let departs = journal.departs;
     let d = Demande {
         mois,
         annee,

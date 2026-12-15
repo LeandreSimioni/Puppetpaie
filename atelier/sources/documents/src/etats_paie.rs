@@ -281,7 +281,7 @@ impl<'a> Lecture<'a> {
     pub fn pas(&mut self, mois: Mois) -> R<Rc<Vec<Option<Prelevement>>>> {
         if !self.pas.contains_key(&mois) {
             let paies = self.paies(mois)?;
-            let v = crate::prelevement::du_mois(self.ctx, &self.compagnie, &paies, self.departs).map_err(|m| m.reclasser(Classe::Refuse))?;
+            let v = crate::prelevement::du_mois(&paies).map_err(|m| m.reclasser(Classe::Refuse))?;
             self.pas.insert(mois, Rc::new(v));
         }
         Ok(Rc::clone(&self.pas[&mois]))
@@ -606,7 +606,7 @@ fn lignes_du_mois(ctx: &Contexte, compagnie: &engagement::variables::VariablesDe
         return Err(erreur(Classe::Refuse, format!("{} : aucun engagement ne touche ce mois.", mois)));
     }
     let engagement::etats::VersesDuMois { paies, de_cote: a_dire } = engagement::etats::verses_du_mois(ctx, compagnie, mois, departs, porteurs).map_err(|m| m.reclasser(Classe::Refuse))?;
-    let pas = crate::prelevement::du_mois(ctx, compagnie, &paies, departs).map_err(|m| m.reclasser(Classe::Refuse))?;
+    let pas = crate::prelevement::du_mois(&paies).map_err(|m| m.reclasser(Classe::Refuse))?;
     let (mut lignes, mut sans_pas) = (Vec::new(), Vec::new());
     for (p, r) in paies.iter().zip(pas.iter()) {
         if r.is_none() && p.validee().is_some() {

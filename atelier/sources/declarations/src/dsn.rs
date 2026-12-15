@@ -3634,13 +3634,7 @@ fn bloc_regularisation(
             Some(p) => p,
             None => {
                 return Err(refus_avec(
-                    format!(
-                        "Correction de {} pour {} : le taux de prelevement a la source applique ce mois-la est \
-introuvable dans le versement declare (rubrique S21.G00.50.006). Le bloc 56 de regularisation du PAS \
-doit le citer, et on ne le devine pas. Rien n'est ecrit.",
-                        r.mois,
-                        documents::tableaux_export::qui_souple(&apres.salarie)
-                    ),
+                    engagement::etats::phrase_sans_taux_d_origine(r.mois, &documents::tableaux_export::qui_souple(&apres.salarie)),
                     Lieu { chemin: Some(format!("{}/{}", documents::DossierDuMois::Sorties.chemin(r.mois), r.declare.dit())), ..Lieu::default() },
                 ))
             }

@@ -97,9 +97,10 @@ pub fn ecritures_du_mois(ctx: &Contexte, compagnie: &engagement::variables::Vari
     // LE PRELEVEMENT A LA SOURCE : celui du bulletin (`prelevement::des_paies`, la meme lecture, la meme position), retenu sur
     // le net et du a la DGFiP (compte 4421 « Prelevements a la source (Impot sur le revenu) » du plan
     // comptable general, atelier/reference/sources/plan-comptable-general/LISEZ-MOI.md), tel que la paie le porte. Le PAS d'un
-    // mois declare est celui de la paie declaree (`engagement::etats::paie_declaree`), lu et non recalcule au taux du
-    // jour (CGI art. 1671 : `prelevement::des_paies`) ; celui d'un ecart, celui que la DSN qui le porte declare.
-    let pas_des_paies = crate::prelevement::du_mois(ctx, compagnie, &paies, departs).map_err(en_refus)?;
+    // mois declare est celui que la DSN du mois a declare (`engagement::etats::verses_du_mois` le porte sur sa paie), lu
+    // et non recalcule au taux du jour (CGI art. 1671 : `prelevement::du_mois`) ; celui d'un ecart, celui que la DSN qui
+    // le porte declare.
+    let pas_des_paies = crate::prelevement::du_mois(&paies).map_err(en_refus)?;
     // L'ORGANISME DE CHAQUE MONTANT : celui que la DSN lui donne (`engagement::encaissements`). Ce dont rien ne dit
     // l'organisme, et ce qu'encaisse un organisme sans compte de tiers, va au compte d'attente (`Plan::a_repartir`), et
     // se dit.

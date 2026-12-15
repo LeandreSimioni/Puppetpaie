@@ -158,8 +158,9 @@ fn dossier_exercices(ctx: &Contexte) -> PathBuf {
 /// Les mois pris sont ceux qui ont une saisie.
 pub(crate) fn export_compta(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, annee: Annee, du: u32, au: u32, ecrire: bool) -> R<ExportCompta> {
     let plan = plan_comptable(ctx)?;
-    let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
-    let porteurs = compagnie::etat_dsn::porteurs_des_corrections(ctx, &departs)?;
+    let journal = envois::journal::lu(&ctx.racine)?;
+    let porteurs = compagnie::etat_dsn::porteurs_des_corrections(ctx, &journal, socle::mois::PeriodeDemandee::Annee(annee).dernier_mois())?;
+    let departs = journal.departs;
     let propre = documents::plan_comptable::PLAN_COMPTABLE.dans(&ctx.racine);
     let origine = documents::plan_comptable::origine(ctx)?;
     let mut mois: Vec<Mois> = Vec::new();
