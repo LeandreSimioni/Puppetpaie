@@ -1847,15 +1847,16 @@ fn contributions_dsn(ctx: &Contexte, orgs: &Organismes, mois: Mois, bar: &Bareme
     if let Some(c) = casc_svp(ctx, ent, orgs, mois)? {
         a_placer.push(c);
     }
-    for spec in bar.contributions_dsn.iter().flatten().filter(|c| mois >= c.en_dsn_depuis) {
-        // Une contribution dont aucune ligne n'a de part pour la compagnie n'est pas due : elle n'a pas d'adhesion, et la
-        // DSN ne la declare pas, ni son bloc 15, ni ses blocs 70 (`bareme::contribution_sans_part_pour_la_compagnie`).
-        let mut sans_part = true;
-        for id in &spec.lignes {
-            sans_part = sans_part && droit::bareme::contribution_sans_part_pour_la_compagnie(bar, &bar.entreprise, id)?;
-        }
-        if sans_part {
-            continue;
+    // Les contributions que la compagnie doit (`bareme::contributions_dues`), comme ses contrats attendus
+    // (`organismes::attendus`) : celle qu'on ne sait pas encore due se refuse, avec ce qui manque.
+    let dues = droit::bareme::contributions_dues(
+        bar.contributions_dsn.as_deref().unwrap_or_default(),
+        bar.contributions_conventionnelles.as_deref().unwrap_or_default(),
+        Ok(&bar.entreprise),
+    );
+    for (spec, inconnue) in dues.into_iter().filter(|(c, _)| mois >= c.en_dsn_depuis) {
+        if let Some(e) = inconnue {
+            return Err(e);
         }
         let nom = spec.contribution.clone();
         let adh = match orgs.adhesion_de_la_contribution(&nom) {

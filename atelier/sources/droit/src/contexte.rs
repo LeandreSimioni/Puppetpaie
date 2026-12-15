@@ -1848,12 +1848,24 @@ impl Contexte {
         Ok(out)
     }
 
-    /// LES CONTRIBUTIONS DE BRANCHE QUE LA DSN DECLARE A CE JOUR : `contributions_dsn` de la couche de la convention que
-    /// la fiche Employeur nomme ce jour-la, dans le socle de l'annee (la meme liste que le bareme fondu porte). Elles ne
-    /// dependent que de la convention : un bareme que l'effectif ou le taux AT/MP rendent illisible les a quand meme.
-    /// Une annee sans socle, ou une fiche sans convention couverte, n'en a aucune (le refus se dit au bareme).
-    pub fn contributions_dsn(&self, jour: &Jour) -> R<Vec<crate::forme_bareme::ContributionDsn>> {
-        Ok(self.dans_la_couche(jour, |couche| couche.contributions_dsn.iter().flatten().cloned().collect::<Vec<_>>())?.into_iter().flatten().collect())
+    /// LES CONTRIBUTIONS DE BRANCHE QUE LA COMPAGNIE DOIT EN DSN A CE JOUR (`bareme::contributions_dues`) : celles de la
+    /// couche de la convention que la fiche Employeur nomme ce jour-la, dans le socle de l'annee (la meme liste que le
+    /// bareme fondu porte), sauf celle qui n'a aucune part pour la compagnie. Un bareme que l'effectif ou le taux AT/MP
+    /// rendent illisible les a quand meme : seule celle qui depend de la representation du personnel porte alors ce qui
+    /// empeche de la savoir due. Une annee sans socle, ou une fiche sans convention couverte, n'en a aucune (le refus se
+    /// dit au bareme).
+    pub fn contributions_dues(&self, jour: &Jour) -> R<Vec<(crate::forme_bareme::ContributionDsn, Option<socle::echec::Echec>)>> {
+        let lire = |couche: &CoucheConvention| {
+            (couche.contributions_dsn.iter().flatten().cloned().collect::<Vec<_>>(), couche.contributions_conventionnelles.iter().flatten().cloned().collect::<Vec<_>>())
+        };
+        let Some((dsn, conventionnelles)) = self.dans_la_couche(jour, lire)? else {
+            return Ok(Vec::new());
+        };
+        if dsn.is_empty() {
+            return Ok(Vec::new());
+        }
+        let lue = self.entreprise_lue(jour);
+        Ok(crate::bareme::contributions_dues(&dsn, &conventionnelles, lue.as_ref()))
     }
 
     /// Ce que `lire` tire de la couche de la convention que la fiche Employeur nomme a `jour`, dans le socle de ce jour ;

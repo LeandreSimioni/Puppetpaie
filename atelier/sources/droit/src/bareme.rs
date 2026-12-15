@@ -1154,17 +1154,14 @@ fn contribution_sans_part(c: &Contribution, taux_pat: Option<Taux>, sans_taux: b
     !sans_taux && !vaut(taux_pat) && !vaut(c.taux_sal)
 }
 
-/// LA CONTRIBUTION CONVENTIONNELLE DE LIGNE `id` N'A AUCUNE PART POUR CETTE COMPAGNIE, ni pour ses intermittents ni pour
-/// ses permanents (`contribution_sans_part`) : aucune paie ne porte sa ligne. Le FNAS d'une compagnie de la CCNEAC dont le
-/// CSE n'adhere pas au FNAS (III.2.1, `kali-1285-titres-ii-iii-x-xi-xii-20260923.md` l. 383 : « Un comité social et
-/// économique peut, s'il le souhaite, adhérer volontairement au FNAS ») : la compagnie ne verse rien au FNAS et n'y a
-/// pas d'adhesion ; la DSN ne declare pas la contribution (`dsn::contributions_dsn`). Faux pour une ligne qui n'est pas
-/// une contribution conventionnelle de la pile `pile` (la pile du mois, dont les contributions ne sont pas encore
-/// posees : `bareme_convention` les pose sur la pile de chaque paie).
-pub fn contribution_sans_part_pour_la_compagnie(pile: &Pile, ent: &EntrepriseLue, id: &IdDeCotisation) -> R<bool> {
-    let Some(c) = pile.contributions_conventionnelles.iter().flatten().find(|c| c.id == *id) else {
-        return Ok(false);
-    };
+/// LA CONTRIBUTION CONVENTIONNELLE `c` N'A AUCUNE PART POUR CETTE COMPAGNIE, ni pour ses intermittents ni pour ses
+/// permanents (`contribution_sans_part`) : aucune paie ne porte sa ligne. Seule une contribution qui depend de la
+/// representation du personnel lit la compagnie (`ent`) : sans elle, sa part ne se sait pas, et ce qui l'empeche remonte.
+fn sans_part_pour_la_compagnie(c: &Contribution, ent: Result<&EntrepriseLue, &socle::echec::Echec>) -> R<bool> {
+    if !c.par_representation.as_ref().is_some_and(|p| !p.is_empty()) {
+        return Ok(contribution_sans_part(c, c.taux_pat, false));
+    }
+    let ent = ent.map_err(Clone::clone)?;
     let mut representation = None;
     for permanent in [false, true] {
         let (taux_pat, _, sans_taux) = part_patronale_de_la_contribution(c, ent, permanent, &mut representation)?;
@@ -1173,6 +1170,43 @@ pub fn contribution_sans_part_pour_la_compagnie(pile: &Pile, ent: &EntrepriseLue
         }
     }
     Ok(true)
+}
+
+/// LES CONTRIBUTIONS DE BRANCHE QUE LA COMPAGNIE DOIT EN DSN : celles que la couche de sa convention y met (`dsn`), sauf
+/// celle dont aucune ligne n'a de part pour elle parmi ses contributions conventionnelles (`conventionnelles`,
+/// `sans_part_pour_la_compagnie`). Le FNAS d'une compagnie de la CCNEAC d'au moins 50 salaries dont le CSE n'adhere pas
+/// au FNAS (III.2.1, `kali-1285-titres-ii-iii-x-xi-xii-20260923.md` l. 383 : « Un comité social et économique peut, s'il
+/// le souhaite, adhérer volontairement au FNAS ») : la compagnie ne verse rien au FNAS et n'y a pas d'adhesion, ni contrat
+/// attendu (`organismes::attendus`), ni bloc de la DSN (`dsn::contributions_dsn`). Une ligne qui n'est pas une
+/// contribution conventionnelle a sa part. Chacune avec ce qui empeche de savoir si elle est due (l'effectif, le CSE) :
+/// la lecture la montre avec cette demande, la DSN et l'enregistrement la refusent.
+pub fn contributions_dues(
+    dsn: &[crate::forme_bareme::ContributionDsn],
+    conventionnelles: &[Contribution],
+    ent: Result<&EntrepriseLue, &socle::echec::Echec>,
+) -> Vec<(crate::forme_bareme::ContributionDsn, Option<socle::echec::Echec>)> {
+    let mut out = Vec::new();
+    'contributions: for spec in dsn {
+        let mut inconnue = None;
+        for id in &spec.lignes {
+            let Some(c) = conventionnelles.iter().find(|c| c.id == *id) else {
+                out.push((spec.clone(), None));
+                continue 'contributions;
+            };
+            match sans_part_pour_la_compagnie(c, ent) {
+                Ok(true) => {}
+                Ok(false) => {
+                    out.push((spec.clone(), None));
+                    continue 'contributions;
+                }
+                Err(e) => inconnue = inconnue.or(Some(e)),
+            }
+        }
+        if let Some(e) = inconnue {
+            out.push((spec.clone(), Some(e)));
+        }
+    }
+    out
 }
 
 /// Les contributions de la convention collective, posees sur les rubriques
