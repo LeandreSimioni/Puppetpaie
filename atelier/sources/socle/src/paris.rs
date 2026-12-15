@@ -833,7 +833,7 @@ pub mod ecrit {
         pub fn saisie<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<HeureDuJour>, D::Error> {
             let Some(t) = <Option<String> as serde::Deserialize>::deserialize(d)? else { return Ok(None) };
             if t.is_empty() {
-                return Err(serde::de::Error::custom("un texte vide ne dit rien : le vide s'écrit absent ou null"));
+                return Err(serde::de::Error::custom(crate::forme::RIEN_D_ECRIT));
             }
             match HeureDuJour::saisie(&t) {
                 Some(h) => Ok(Some(h)),

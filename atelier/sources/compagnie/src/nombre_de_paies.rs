@@ -72,9 +72,12 @@ fn parties(racine: &Path) -> R<Option<BTreeMap<Annee, AnneeRetenue>>> {
     Ok(c.paies_annuelles)
 }
 
+/// Ce qui se dit quand les annees parties ne se lisent pas : le refus d'un envoi, et l'ecran du filet.
+pub const ANNEES_ILLISIBLES: &str = "Les années dont le nombre de paies est parti ne se lisent pas dans la configuration de ce poste : rien ne part tant qu'elles ne sont pas corrigées.";
+
 /// Le refus d'un envoi du nombre de paies quand les annees parties ne se lisent pas.
 fn illisibles() -> socle::echec::Echec {
-    socle::echec::erreur(socle::echec::Classe::Abime, "Les années dont le nombre de paies est parti ne se lisent pas dans la configuration de ce poste : rien ne part tant qu'elles ne sont pas corrigées.")
+    socle::echec::erreur(socle::echec::Classe::Abime, ANNEES_ILLISIBLES)
 }
 
 /// Retient que `annee` est partie, sans toucher au reste du fichier (l'identite du poste, l'interrupteur).

@@ -1330,11 +1330,17 @@ pub(crate) fn decimal_opt<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Opti
 #[serde(transparent)]
 pub struct TexteDit(String);
 
+/// CE QUE DIT LE REFUS D'UNE CASE ECRITE SANS RIEN DEDANS (`""`, des espaces) : la seule phrase de ce refus, pour un
+/// texte dit (`TexteDit`), une heure facultative, la valeur d'un changement de fiche. La porte la met apres le libelle de
+/// la case (`case_refusee` : « Prénom : rien n'y est écrit… ») ; la case qu'une charge exige se dit « à remplir »
+/// (`routes::case_nommee`).
+pub const RIEN_D_ECRIT: &str = "rien n'y est écrit ; remplissez-la, ou videz-la";
+
 impl TexteDit {
     /// Le texte `t`, dit ; vide ou blanc, il se refuse.
     pub fn lire(t: &str) -> R<TexteDit> {
         if t.chars().all(blanc) {
-            return Err(crate::refus!("un texte vide ne dit rien : le vide s'écrit absent ou null"));
+            return Err(crate::refus!("{}", RIEN_D_ECRIT));
         }
         Ok(TexteDit(t.to_string()))
     }

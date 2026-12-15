@@ -679,7 +679,7 @@ fn ce_qui_part(racine: &Path, autres: bool) -> R<CeQuiPart> {
                 rangs.push(crate::ecran::RangDeLEcran { pastille: Some(pastille), ..crate::ecran::RangDeLEcran::dit(format!("{} : {} paie(s) faite(s)", a.annee, a.paies), dit) });
             }
         }
-        Ok(None) => rangs.push(paies_illisibles("Les années dont le nombre de paies est parti ne se lisent pas dans la configuration de ce poste : rien ne part tant qu'elles ne sont pas corrigées.".to_string())),
+        Ok(None) => rangs.push(paies_illisibles(compagnie::nombre_de_paies::ANNEES_ILLISIBLES.to_string())),
         Err(p) => rangs.push(paies_illisibles(p.clone())),
     }
     // LE NUMERO DU POSTE, chaque jour d'ouverture (`signal_de_vie::ce_qui_part`), tel qu'il part.

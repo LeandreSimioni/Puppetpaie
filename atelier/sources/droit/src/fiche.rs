@@ -112,7 +112,7 @@ pub fn nulle_ou_dite<'de, D: Deserializer<'de>, T: DeserializeOwned + FormeDeCas
     };
     match lue {
         socle::forme::Remplie::Nulle => Ok(None),
-        socle::forme::Remplie::Vide => Err(serde::de::Error::custom("un texte vide ne dit rien : le vide s'écrit null")),
+        socle::forme::Remplie::Vide => Err(serde::de::Error::custom(socle::forme::RIEN_D_ECRIT)),
         socle::forme::Remplie::Dite(v) => Ok(Some(v)),
     }
 }
