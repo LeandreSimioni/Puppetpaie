@@ -2272,7 +2272,7 @@
       "depuis": "2025-01-01",
       "valeur": [
     {
-      "id": "maladie",
+      "id": "maladie", "organisme": "urssaf",
       "famille": "SANTÉ",
       "libelle": "Sécurité sociale — Maladie Maternité Invalidité Décès",
       "base": "brut",
@@ -2344,7 +2344,7 @@
       "note": "Maladie 2025 de l'artiste : taux réduit 4,90 % sous 2,25 SMIC, complément de 4,20 points au-delà (L. 241-2-1 en vigueur en 2025, au taux abattu de 30 % de l'arrêté du 24/01/1975), comme le technicien (7 + 6, `par_statut.technicien`). Abrogé au 01/01/2026 (L. 241-2-1, version ABROGE, fin le 01/01/2026) : le barème 2026 n'a pas de seuil."
     },
     {
-      "id": "prevoyance",
+      "id": "prevoyance", "organisme": "audiens_prevoyance",
       "famille": "SANTÉ",
       "libelle": "Complémentaire Incapacité Invalidité Décès (Audiens)",
       "base": "t1_journaliere",
@@ -2369,7 +2369,7 @@
       "note": "Prévoyance des intermittents non cadres (accord interbranches) : décès 0,34 patronal et 0,12 salarial, plus le Fonds collectif du spectacle pour la santé, patronal ; sur le brut dans la limite de la tranche A journalière.\nPrevoyance INTERBRANCHE des intermittents non cadres (groupe ETAM) : 1,16 % en 2025 -- fiche de parametrage Audiens version 139 du 13/12/2025 (atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml), periode de validite 01/01/2025-31/12/2025 -- contre 1,23 en 2026. Repartition 1,04 employeur / 0,12 salarie, lue au centime dans les DSN 2025 : l'assiette CSG porte brut x 0,9825 + brut x 1,04 (387,23 pour 390,00 ; 129,08 pour 130,00 ; 297,87 pour 300,00), et le 059 vaut la ligne employeur plus la ligne salarie, chacune arrondie (390 : 4,06 + 0,47 = 4,53, que 390 x 1,16 = 4,52 ne donne pas)."
     },
     {
-      "id": "atmp",
+      "id": "atmp", "organisme": "urssaf",
       "famille": "ACCIDENTS DU TRAVAIL — MALADIES PROFESSIONNELLES",
       "libelle": "Accidents du travail",
       "base": "brut",
@@ -2380,7 +2380,7 @@
       "note": "Le taux AT/MP est celui de l'établissement : notifié par la CARSAT et saisi par la compagnie (code risque et taux), ou, pour un risque « TC », le taux collectif de l'arrêté de l'année (`risques_atmp`). L'artiste du spectacle cotise à 70 % du taux (arrêté du 24/01/1975, art. 1 ; l'Urssaf : « le taux d'accident du travail à deux décimales doit être abattu et arrondi à la décimale la plus proche ») ; l'abattement porte sur le taux, et ne vaut pas pour le technicien."
     },
     {
-      "id": "vieil_plaf",
+      "id": "vieil_plaf", "organisme": "urssaf",
       "famille": "RETRAITE",
       "libelle": "Sécurité sociale plafonnée",
       "base": "brut_plafonne",
@@ -2405,7 +2405,7 @@
       "note": "`base` : Le brut dans la limite du plafond du contrat, celui que le bas du bulletin imprime (`calcul::plafond_de_l_engagement`) : CSS L. 241-3, D. 242-4, R. 242-2 ; arrete du 24/01/1975, art. 3. Textes : atelier/reference/sources/plafond-intermittents/LISEZ-MOI.md."
     },
     {
-      "id": "vieil_deplaf",
+      "id": "vieil_deplaf", "organisme": "urssaf",
       "famille": "RETRAITE",
       "libelle": "Sécurité sociale déplafonnée",
       "base": "brut",
@@ -2430,7 +2430,7 @@
       "note": "Vieillesse deplafonnee patronale 2,02 % en 2025 (BOSS, table des parametres (atelier/reference/boss-table-parametres-2026.csv), lignes datees 2025, COT_AV_SS_METROP 10,57 = 8,55 + 2,02), abattue de 30 % pour un artiste : 1,414 -> 1,41. 1,48 en 2026 (2,11 x 0,70)."
     },
     {
-      "id": "retraite_t1",
+      "id": "retraite_t1", "organisme": "audiens_retraite",
       "famille": "RETRAITE",
       "libelle": "Complémentaire Tranche 1",
       "base": "t1_annuelle",
@@ -2463,7 +2463,7 @@
       "note": "En 2025 le 105 (Agirc-Arrco, Audiens) est la somme de QUATRE parts arrondies separement -- retraite et CEG, employeur et salarie -- et non le taux total applique une fois : 130,00 -> 5,79 + 1,68 + 5,77 + 1,12 = 14,36 (130 x 11,04 = 14,35) ; 724,00 -> 79,94 (et non 79,93) ; 450,00 -> 49,69 (et non 49,68). Lu dans les DSN deposees de fevrier, mars, juin, juillet et aout 2025. Les taux sont ceux d'Audiens (Parametres, p. 3), inchanges depuis 2019.\n`base` : `t1_annuelle`, la tranche 1 de l'année chez la compagnie, sous le plafond annuel (`plafond_securite_sociale.annuel`) : le brut de chaque rubrique tant que la rémunération de l'année reste sous lui (`droit::plafond::tranches_sous_le_plafond_annuel` ; le fondement : `retraite_t2`)."
     },
     {
-      "id": "retraite_t2",
+      "id": "retraite_t2", "organisme": "audiens_retraite",
       "famille": "RETRAITE",
       "libelle": "Complémentaire Tranche 2",
       "base": "t2_annuelle",
@@ -2515,7 +2515,7 @@
       "note": "Retraite complémentaire T2 d'un intermittent non cadre : 10,80 + CEG 1,62 patronal, 10,79 + 1,08 salarial, sur `t2_annuelle` ; nulle, elle n'est pas au bulletin (`calcul::calculer`)."
     },
     {
-      "id": "cet",
+      "id": "cet", "organisme": "audiens_retraite",
       "famille": "RETRAITE",
       "libelle": "Contribution d'équilibre technique (CET)",
       "base": "cet_annuelle",
@@ -2547,7 +2547,7 @@
       "note": "CET d'un intermittent non cadre : 0,21 / 0,14 sur `cet_annuelle` (`droit::plafond::Regularisees::sous` sous le plafond annuel) ; nulle, elle n'est pas au bulletin. L'avis de sa bascule : `calcul::avis_de_la_bascule`."
     },
     {
-      "id": "famille",
+      "id": "famille", "organisme": "urssaf",
       "famille": "FAMILLE",
       "libelle": "Allocations familiales",
       "base": "brut",
@@ -2619,7 +2619,7 @@
       "note": "Allocations familiales 2025 de l'artiste : taux réduit 2,42 % sous 3,3 SMIC, complément de 1,26 point au-delà (L. 241-6-1 en vigueur en 2025, au taux abattu de 30 %), comme le technicien (3,45 + 1,8). Abrogé au 01/01/2026 (L. 241-6-1, version ABROGE, fin le 01/01/2026)."
     },
     {
-      "id": "chomage",
+      "id": "chomage", "organisme": "france_travail",
       "famille": "ASSURANCE CHÔMAGE",
       "libelle": "Chômage",
       "base": "brut_chomage",
@@ -2672,12 +2672,35 @@
       "note": "`base` : Le brut dans la limite de quatre fois le plafond du contrat : annexes VIII et X, art. 49 (atelier/reference/sources/plafond-intermittents/).\nContribution patronale d'assurance chomage 4,05 % jusqu'au 30/04/2025, 4,00 % a partir du 01/05/2025 (BOSS, table des parametres (atelier/reference/boss-table-parametres-2026.csv), lignes datees 2025, COT_CH_UN_METROP). Pour un intermittent : 9,05 puis 9,00 (+ AGS 0,25 + majoration 0,50), soit 11,45 puis 11,40 avec la part salariale 2,40 en DSN (code 040) ; le moteur suit le texte : le changement vaut au 01/05."
     },
     {
-      "id": "autres_1",
+      "id": "autres_1", "organisme": "urssaf",
       "famille": "AUTRES CONTRIBUTIONS DUES PAR L'EMPLOYEUR",
       "libelle": "Autres contributions dues par l'employeur",
       "base": "brut",
       "taux_pat": 2.416,
       "taux_sal": null,
+      "parts": [
+        {
+          "organisme": "afdas",
+          "taux": 0.1,
+          "libelle": "Contribution conventionnelle des intermittents (Afdas)",
+          "source": {
+            "sources": [
+              {
+                "fichier": "atelier/reference/sources/afdas-contributions-2026/afdas-contributions-2026-audiovisuel-20261104.txt",
+                "emetteur": "afdas",
+                "article": "plaquette Afdas 2026, masse salariale 2025, contributions conventionnelles intermittents",
+                "citation": "INTERMITTENTS DU SPECTACLE 0.10% + forfait"
+              },
+              {
+                "fichier": "atelier/reference/sources/afdas-1790-plaquette-loisirs-2026-20260929.md",
+                "emetteur": "afdas",
+                "article": "plaquette 2026, qui collecte",
+                "citation": "L'Afdas reste votre collecteur : pour vos contributions conventionnelles, y compris intermittents du spectacle et volontaires."
+              }
+            ]
+          }
+        }
+      ],
       "source": {
         "sources": [
           {
@@ -2710,7 +2733,7 @@
       "note": "0,42 point de moins qu'en 2026 : la Thalie Sante des intermittents n'existe qu'a partir du 01/01/2026 (fiche de parametrage Audiens version 139 du 13/12/2025 (atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml), periode de validite 01/01/2025-31/12/2025 : le groupe << ENSEMBLE PERS. INTERMITTENT THALIE SANTE >> n'a de parametres qu'a partir du 01012026), et le versement Audiens des DSN 2025 est exactement la somme des 059 de prevoyance (juin 2025 : 26,04). 2,416 = CSA 0,30 + dialogue social 0,016 + formation des intermittents 2,00 + contribution conventionnelle Afdas 0,10."
     },
     {
-      "id": "autres_2",
+      "id": "autres_2", "organisme": "urssaf",
       "famille": "AUTRES CONTRIBUTIONS DUES PAR L'EMPLOYEUR",
       "libelle": "Autres contributions dues par l'employeur",
       "base": "brut_x115_plafonne",
@@ -2736,7 +2759,7 @@
       "note": "`base` : FNAL (moins de cinquante salaries) : le brut majore de 11,5 %, dans la limite du plafond du contrat majore de meme (CSS L. 243-1-3 et D. 243-0-2 ; la majoration de la seule assiette plafonnee : lettre circulaire Acoss 2013-019, annexe 1, R2 ; atelier/reference/sources/majoration-caisses-conges/LISEZ-MOI.md)."
     },
     {
-      "id": "autres_3",
+      "id": "autres_3", "organisme": "urssaf",
       "taxe_apprentissage": true,
       "famille": "AUTRES CONTRIBUTIONS DUES PAR L'EMPLOYEUR",
       "libelle": "Autres contributions dues par l'employeur",
@@ -2773,7 +2796,7 @@
       "note": "Deux contributions, arrondies chacune : la part principale 0,59 % et le solde 0,09 % (code du travail L6241-2), soit 0,68 %. Ex. base 286,00 -> 1,69 + 0,26 = 1,95."
     },
     {
-      "id": "conges_spec",
+      "id": "conges_spec", "organisme": "conges_spectacles",
       "famille": "CONGÉS SPECTACLES",
       "libelle": "Caisse des Congés Spectacles",
       "base": "brut_cs",
@@ -2787,7 +2810,7 @@
       }
     },
     {
-      "id": "ccn",
+      "id": "ccn", "organisme": "audiens_prevoyance",
       "famille": "COTISATIONS STATUTAIRES OU PRÉVUES PAR LA CONVENTION COLLECTIVE",
       "libelle": "Cotisations conventionnelles IDCC 3090",
       "base": "brut",
@@ -2820,7 +2843,7 @@
       "note": "CASC-SVP 0,40 % en 2025 (fiche de parametrage Audiens version 139 du 13/12/2025 (atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml), periode de validite 01/01/2025-31/12/2025, groupes ETAM et CADRE CASC SVP)."
     },
     {
-      "id": "csg_ded",
+      "id": "csg_ded", "organisme": "urssaf",
       "famille": "CSG / CRDS",
       "libelle": "CSG déductible de l'impôt sur le revenu",
       "base": "csg",
@@ -2850,7 +2873,7 @@
       }
     },
     {
-      "id": "csg_crds_nd",
+      "id": "csg_crds_nd", "organisme": "urssaf",
       "famille": "CSG / CRDS",
       "libelle": "CSG/CRDS non déductible de l'impôt sur le revenu",
       "base": "csg",
@@ -2891,7 +2914,7 @@
       "depuis": "2026-01-01",
       "valeur": [
     {
-      "id": "maladie",
+      "id": "maladie", "organisme": "urssaf",
       "famille": "SANTÉ",
       "libelle": "Sécurité sociale — Maladie Maternité Invalidité Décès",
       "base": "brut",
@@ -2905,7 +2928,7 @@
       }
     },
     {
-      "id": "prevoyance",
+      "id": "prevoyance", "organisme": "audiens_prevoyance",
       "famille": "SANTÉ",
       "libelle": "Complémentaire Incapacité Invalidité Décès (Audiens)",
       "base": "t1_journaliere",
@@ -2930,7 +2953,7 @@
       "note": "Prévoyance des intermittents non cadres (accord interbranches) : décès 0,34 patronal et 0,12 salarial, Fonds collectif du spectacle pour la santé 0,77 patronal (avenant 8, au 01/01/2026), sur le brut dans la limite de la tranche A journalière."
     },
     {
-      "id": "atmp",
+      "id": "atmp", "organisme": "urssaf",
       "famille": "ACCIDENTS DU TRAVAIL — MALADIES PROFESSIONNELLES",
       "libelle": "Accidents du travail",
       "base": "brut",
@@ -2941,7 +2964,7 @@
       "note": "Le taux AT/MP est celui de l'établissement (notifié par la CARSAT, saisi par la compagnie ; pour un risque TC, le taux collectif de l'arrêté). L'artiste cotise à 70 % du taux, à deux décimales arrondi à la décimale la plus proche (arrêté du 24/01/1975 ; Urssaf) ; pas le technicien."
     },
     {
-      "id": "vieil_plaf",
+      "id": "vieil_plaf", "organisme": "urssaf",
       "famille": "RETRAITE",
       "libelle": "Sécurité sociale plafonnée",
       "base": "brut_plafonne",
@@ -2966,7 +2989,7 @@
       "note": "`base` : Le brut dans la limite du plafond du contrat, celui que le bas du bulletin imprime (`calcul::plafond_de_l_engagement`) : CSS L. 241-3, D. 242-4, R. 242-2 ; arrete du 24/01/1975, art. 3. Textes : atelier/reference/sources/plafond-intermittents/LISEZ-MOI.md."
     },
     {
-      "id": "vieil_deplaf",
+      "id": "vieil_deplaf", "organisme": "urssaf",
       "famille": "RETRAITE",
       "libelle": "Sécurité sociale déplafonnée",
       "base": "brut",
@@ -2990,7 +3013,7 @@
       }
     },
     {
-      "id": "retraite_t1",
+      "id": "retraite_t1", "organisme": "audiens_retraite",
       "famille": "RETRAITE",
       "libelle": "Complémentaire Tranche 1",
       "base": "t1_annuelle",
@@ -3015,7 +3038,7 @@
       "note": "`base` : `t1_annuelle`, la tranche 1 de l'année chez la compagnie, sous le plafond annuel (`plafond_securite_sociale.annuel`) : le brut de chaque rubrique tant que la rémunération de l'année reste sous lui (`droit::plafond::tranches_sous_le_plafond_annuel` ; le fondement : `retraite_t2`)."
     },
     {
-      "id": "retraite_t2",
+      "id": "retraite_t2", "organisme": "audiens_retraite",
       "famille": "RETRAITE",
       "libelle": "Complémentaire Tranche 2",
       "base": "t2_annuelle",
@@ -3067,7 +3090,7 @@
       "note": "Retraite complémentaire T2 d'un intermittent non cadre : 10,80 + CEG 1,62 patronal, 10,79 + 1,08 salarial, sur `t2_annuelle` ; nulle, elle n'est pas au bulletin (`calcul::calculer`)."
     },
     {
-      "id": "cet",
+      "id": "cet", "organisme": "audiens_retraite",
       "famille": "RETRAITE",
       "libelle": "Contribution d'équilibre technique (CET)",
       "base": "cet_annuelle",
@@ -3099,7 +3122,7 @@
       "note": "CET d'un intermittent non cadre : 0,21 / 0,14 sur `cet_annuelle` (`droit::plafond::Regularisees::sous` sous le plafond annuel) ; nulle, elle n'est pas au bulletin. L'avis de sa bascule : `calcul::avis_de_la_bascule`."
     },
     {
-      "id": "famille",
+      "id": "famille", "organisme": "urssaf",
       "famille": "FAMILLE",
       "libelle": "Allocations familiales",
       "base": "brut",
@@ -3113,7 +3136,7 @@
       }
     },
     {
-      "id": "chomage",
+      "id": "chomage", "organisme": "france_travail",
       "famille": "ASSURANCE CHÔMAGE",
       "libelle": "Chômage",
       "base": "brut_chomage",
@@ -3145,12 +3168,56 @@
       "note": "`base` : Le brut dans la limite de quatre fois le plafond du contrat : annexes VIII et X du 15/11/2024, art. 49 (atelier/reference/sources/plafond-intermittents/)."
     },
     {
-      "id": "autres_1",
+      "id": "autres_1", "organisme": "urssaf",
       "famille": "AUTRES CONTRIBUTIONS DUES PAR L'EMPLOYEUR",
       "libelle": "Autres contributions dues par l'employeur",
       "base": "brut",
       "taux_pat": 2.836,
       "taux_sal": null,
+      "parts": [
+        {
+          "organisme": "afdas",
+          "taux": 0.1,
+          "libelle": "Contribution conventionnelle des intermittents (Afdas)",
+          "source": {
+            "sources": [
+              {
+                "fichier": "atelier/reference/sources/afdas-1790-plaquette-loisirs-2026-20260929.md",
+                "emetteur": "afdas",
+                "article": "plaquette 2026, schéma",
+                "citation": "CONTRIBUTIONS CONVENTIONNELLES INTERMITTENTS DU SPECTACLE 0.10% + forfait"
+              },
+              {
+                "fichier": "atelier/reference/sources/afdas-1790-plaquette-loisirs-2026-20260929.md",
+                "emetteur": "afdas",
+                "article": "plaquette 2026, qui collecte",
+                "citation": "L'Afdas reste votre collecteur : pour vos contributions conventionnelles, y compris intermittents du spectacle et volontaires."
+              }
+            ]
+          }
+        },
+        {
+          "organisme": "audiens_prevoyance",
+          "taux": 0.42,
+          "libelle": "Thalie santé des intermittents (Audiens)",
+          "source": {
+            "sources": [
+              {
+                "fichier": "atelier/reference/fiches-parametrage/Audiens-Webconf-Nouveautes-2026.txt",
+                "emetteur": "audiens",
+                "article": "web-conférence 2026 p. 14, Thalie santé",
+                "citation": "→ TVA ajoutée au taux : 0,42% TTC"
+              },
+              {
+                "fichier": "atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
+                "emetteur": "audiens",
+                "article": "fiche de paramétrage 139, contrat Thalie santé des intermittents",
+                "citation": "<Organisme CodeOC=\"P0983\" /> <Contrat LibelleContrat=\"THALIE SANTE INTERMITTENTS\" ReferenceContrat=\"TSINTERMITTENTS\" />"
+              }
+            ]
+          }
+        }
+      ],
       "source": {
         "sources": [
           {
@@ -3194,7 +3261,7 @@
       }
     },
     {
-      "id": "autres_2",
+      "id": "autres_2", "organisme": "urssaf",
       "famille": "AUTRES CONTRIBUTIONS DUES PAR L'EMPLOYEUR",
       "libelle": "Autres contributions dues par l'employeur",
       "base": "brut_x115_plafonne",
@@ -3209,7 +3276,7 @@
       "note": "`base` : FNAL (moins de cinquante salaries) : le brut majore de 11,5 %, dans la limite du plafond du contrat majore de meme (CSS L. 243-1-3 et D. 243-0-2 ; la majoration de la seule assiette plafonnee : lettre circulaire Acoss 2013-019, annexe 1, R2 ; atelier/reference/sources/majoration-caisses-conges/LISEZ-MOI.md)."
     },
     {
-      "id": "autres_3",
+      "id": "autres_3", "organisme": "urssaf",
       "taxe_apprentissage": true,
       "famille": "AUTRES CONTRIBUTIONS DUES PAR L'EMPLOYEUR",
       "libelle": "Autres contributions dues par l'employeur",
@@ -3246,7 +3313,7 @@
       "note": "Deux contributions, arrondies chacune : la part principale 0,59 % et le solde 0,09 % (code du travail L6241-2), soit 0,68 %. Ex. base 286,00 -> 1,69 + 0,26 = 1,95."
     },
     {
-      "id": "conges_spec",
+      "id": "conges_spec", "organisme": "conges_spectacles",
       "famille": "CONGÉS SPECTACLES",
       "libelle": "Caisse des Congés Spectacles",
       "base": "brut_cs",
@@ -3260,7 +3327,7 @@
       }
     },
     {
-      "id": "ccn",
+      "id": "ccn", "organisme": "audiens_prevoyance",
       "famille": "COTISATIONS STATUTAIRES OU PRÉVUES PAR LA CONVENTION COLLECTIVE",
       "libelle": "Cotisations conventionnelles IDCC 3090",
       "base": "brut",
@@ -3292,7 +3359,7 @@
       }
     },
     {
-      "id": "csg_ded",
+      "id": "csg_ded", "organisme": "urssaf",
       "famille": "CSG / CRDS",
       "libelle": "CSG déductible de l'impôt sur le revenu",
       "base": "csg",
@@ -3323,7 +3390,7 @@
       }
     },
     {
-      "id": "csg_crds_nd",
+      "id": "csg_crds_nd", "organisme": "urssaf",
       "famille": "CSG / CRDS",
       "libelle": "CSG/CRDS non déductible de l'impôt sur le revenu",
       "base": "csg",
@@ -4298,7 +4365,7 @@
     "technicien": {
       "rubriques_bulletin": [
         {
-          "id": "maladie",
+          "id": "maladie", "organisme": "urssaf",
           "famille": "SANTÉ",
           "libelle": "Sécurité sociale – Maladie Maternité Invalidité Décès",
           "base": "brut",
@@ -4334,7 +4401,7 @@
           "note": "Maladie 2025 : taux réduit de 7 % (13 % moins 6 points) sous 2,25 SMIC, complément de 6 points au-delà (L. 241-2-1, en vigueur en 2025).\nLES TAUX REDUITS DE 2025, supprimes au 01/01/2026 par la RGDU : maladie 7 % (complement 6 points au-dela de 2,25 SMIC) et allocations familiales 3,45 % (complement 1,8 point au-dela de 3,3 SMIC) -- LFSS 2025, seuils abaisses au 01/01/2025 depuis 2,5 et 3,5 SMIC (LFSS 2025 deposee : atelier/reference/sources/loi-2025-199-lfss-2025/). Le seuil se compare au SMIC de reference du contrat (`droit::reduction::au_dela_du_seuil`), comme la reduction generale."
         },
         {
-          "id": "prevoyance",
+          "id": "prevoyance", "organisme": "audiens_prevoyance",
           "famille": "SANTÉ",
           "libelle": "Complémentaire Incapacité Invalidité Décès (Audiens)",
           "base": "t1_journaliere",
@@ -4359,7 +4426,7 @@
           "note": "Prévoyance du technicien intermittent non cadre : la même que l'artiste (accord interbranches, Paramètres Audiens 2025 p. 3 : 0,34 + fonds 0,70 patronal, 0,12 salarial ; fiche 139 : 1,16).\nPrevoyance INTERBRANCHE des intermittents non cadres (groupe ETAM) : 1,16 % en 2025 -- fiche de parametrage Audiens version 139 du 13/12/2025 (atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml), periode de validite 01/01/2025-31/12/2025 -- contre 1,23 en 2026. Repartition 1,04 employeur / 0,12 salarie, lue au centime dans les DSN 2025 : l'assiette CSG porte brut x 0,9825 + brut x 1,04 (387,23 pour 390,00 ; 129,08 pour 130,00 ; 297,87 pour 300,00), et le 059 vaut la ligne employeur plus la ligne salarie, chacune arrondie (390 : 4,06 + 0,47 = 4,53, que 390 x 1,16 = 4,52 ne donne pas)."
         },
         {
-          "id": "atmp",
+          "id": "atmp", "organisme": "urssaf",
           "famille": "ACCIDENTS DU TRAVAIL — MALADIES PROFESSIONNELLES",
           "libelle": "Accidents du travail",
           "base": "brut",
@@ -4370,7 +4437,7 @@
           "note": "Le technicien cotise au taux AT/MP de l'établissement, sans abattement (l'Urssaf : « Seuls les artistes du spectacle sont concernés par l'application des taux réduits »)."
         },
         {
-          "id": "vieil_plaf",
+          "id": "vieil_plaf", "organisme": "urssaf",
           "famille": "RETRAITE",
           "libelle": "Sécurité sociale plafonnée",
           "base": "brut_plafonne",
@@ -4385,7 +4452,7 @@
           "note": "Vieillesse plafonnée de droit commun (technicien) : CSS D. 242-4."
         },
         {
-          "id": "vieil_deplaf",
+          "id": "vieil_deplaf", "organisme": "urssaf",
           "famille": "RETRAITE",
           "libelle": "Sécurité sociale déplafonnée",
           "base": "brut",
@@ -4400,7 +4467,7 @@
           "note": "Vieillesse déplafonnée de droit commun (technicien) : CSS D. 242-4.\nBOSS, table des parametres (atelier/reference/boss-table-parametres-2026.csv), lignes datees 2025 : 10,57 = 8,55 + 2,02."
         },
         {
-          "id": "retraite_t1",
+          "id": "retraite_t1", "organisme": "audiens_retraite",
           "famille": "RETRAITE",
           "libelle": "Complémentaire Tranche 1",
           "base": "t1_annuelle",
@@ -4433,7 +4500,7 @@
           "note": "Retraite complémentaire T1 du technicien intermittent non cadre : 3,94 patronal / 3,93 salarial, plus CEG T1 1,29 / 0,86 (Paramètres Audiens, tableau des techniciens intermittents non cadres), sur `t1_annuelle`, la tranche 1 de l'année chez la compagnie sous le plafond annuel (`droit::plafond::tranches_sous_le_plafond_annuel` ; le fondement : `retraite_t2` du corps).\nEn 2025 le 105 (Agirc-Arrco, Audiens) est la somme de QUATRE parts arrondies separement -- retraite et CEG, employeur et salarie -- et non le taux total applique une fois : 130,00 -> 5,79 + 1,68 + 5,77 + 1,12 = 14,36 (130 x 11,04 = 14,35) ; 724,00 -> 79,94 (et non 79,93) ; 450,00 -> 49,69 (et non 49,68). Lu dans les DSN deposees de fevrier, mars, juin, juillet et aout 2025. Les taux sont ceux d'Audiens (Parametres, p. 3), inchanges depuis 2019."
         },
         {
-          "id": "retraite_t2",
+          "id": "retraite_t2", "organisme": "audiens_retraite",
           "famille": "RETRAITE",
           "libelle": "Complémentaire Tranche 2",
           "base": "t2_annuelle",
@@ -4473,7 +4540,7 @@
           "note": "Retraite complémentaire T2 du technicien intermittent non cadre : 10,80 + CEG 1,62 patronal, 10,79 + 1,08 salarial, sur `t2_annuelle` ; nulle, elle n'est pas au bulletin."
         },
         {
-          "id": "cet",
+          "id": "cet", "organisme": "audiens_retraite",
           "famille": "RETRAITE",
           "libelle": "Contribution d'équilibre technique (CET)",
           "base": "cet_annuelle",
@@ -4499,7 +4566,7 @@
           "note": "CET du technicien intermittent non cadre : 0,21 / 0,14 sur `cet_annuelle` ; nulle, elle n'est pas au bulletin."
         },
         {
-          "id": "famille",
+          "id": "famille", "organisme": "urssaf",
           "famille": "FAMILLE",
           "libelle": "Allocations familiales",
           "base": "brut",
@@ -4547,7 +4614,7 @@
           "note": "Allocations familiales 2025 : taux réduit 3,45 % (5,25 moins 1,8 point) sous 3,3 SMIC, complément de 1,8 point au-delà.\nLES TAUX REDUITS DE 2025, supprimes au 01/01/2026 par la RGDU : maladie 7 % (complement 6 points au-dela de 2,25 SMIC) et allocations familiales 3,45 % (complement 1,8 point au-dela de 3,3 SMIC) -- LFSS 2025, seuils abaisses au 01/01/2025 depuis 2,5 et 3,5 SMIC (LFSS 2025 deposee : atelier/reference/sources/loi-2025-199-lfss-2025/). Le seuil se compare au SMIC de reference du contrat (`droit::reduction::au_dela_du_seuil`), comme la reduction generale."
         },
         {
-          "id": "chomage",
+          "id": "chomage", "organisme": "france_travail",
           "famille": "ASSURANCE CHÔMAGE",
           "libelle": "Chômage",
           "base": "brut_chomage",
@@ -4606,12 +4673,35 @@
           "note": "Assurance chômage des intermittents (annexes VIII et X, même taux) : contribution patronale de droit commun (4,05 % puis 4 % au 01/05/2025) + 5 % propres aux annexes + majoration de 0,5 % des CDD d'usage d'au plus trois mois + AGS 0,25 % ; 2,4 % salarial.\nContribution patronale d'assurance chomage 4,05 % jusqu'au 30/04/2025, 4,00 % a partir du 01/05/2025 (BOSS, table des parametres (atelier/reference/boss-table-parametres-2026.csv), lignes datees 2025, COT_CH_UN_METROP). Pour un intermittent : 9,05 puis 9,00 (+ AGS 0,25 + majoration 0,50), soit 11,45 puis 11,40 avec la part salariale 2,40 en DSN (code 040) ; le moteur suit le texte : le changement vaut au 01/05."
         },
         {
-          "id": "autres_1",
+          "id": "autres_1", "organisme": "urssaf",
           "famille": "AUTRES CONTRIBUTIONS DUES PAR L'EMPLOYEUR",
           "libelle": "Autres contributions dues par l'employeur",
           "base": "brut",
           "taux_pat": 2.416,
           "taux_sal": null,
+          "parts": [
+            {
+              "organisme": "afdas",
+              "taux": 0.1,
+              "libelle": "Contribution conventionnelle des intermittents (Afdas)",
+              "source": {
+                "sources": [
+                  {
+                    "fichier": "atelier/reference/sources/afdas-contributions-2026/afdas-contributions-2026-audiovisuel-20261104.txt",
+                    "emetteur": "afdas",
+                    "article": "plaquette Afdas 2026, masse salariale 2025, contributions conventionnelles intermittents",
+                    "citation": "INTERMITTENTS DU SPECTACLE 0.10% + forfait"
+                  },
+                  {
+                    "fichier": "atelier/reference/sources/afdas-1790-plaquette-loisirs-2026-20260929.md",
+                    "emetteur": "afdas",
+                    "article": "plaquette 2026, qui collecte",
+                    "citation": "L'Afdas reste votre collecteur : pour vos contributions conventionnelles, y compris intermittents du spectacle et volontaires."
+                  }
+                ]
+              }
+            }
+          ],
           "source": {
             "sources": [
               {
@@ -4668,7 +4758,7 @@
           "note": "Agrégat des autres contributions patronales de l'intermittent en 2025 : CSA, dialogue social, formation des intermittents, contribution conventionnelle Afdas ; la Thalie santé des salaires 2025 se déclare hors DSN.\n0,42 point de moins qu'en 2026 : la Thalie Sante des intermittents n'existe qu'a partir du 01/01/2026 (fiche de parametrage Audiens version 139 du 13/12/2025 (atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml), periode de validite 01/01/2025-31/12/2025 : le groupe << ENSEMBLE PERS. INTERMITTENT THALIE SANTE >> n'a de parametres qu'a partir du 01012026), et le versement Audiens des DSN 2025 est exactement la somme des 059 de prevoyance (juin 2025 : 26,04). 2,416 = CSA 0,30 + dialogue social 0,016 + formation des intermittents 2,00 + contribution conventionnelle Afdas 0,10."
         },
         {
-          "id": "autres_2",
+          "id": "autres_2", "organisme": "urssaf",
           "famille": "AUTRES CONTRIBUTIONS DUES PAR L'EMPLOYEUR",
           "libelle": "Autres contributions dues par l'employeur",
           "base": "brut_x115_plafonne",
@@ -4694,7 +4784,7 @@
           "note": "FNAL de moins de cinquante salariés, technicien : 0,10 % (sur la part plafonnée, majorée de 11,5 % pour l'intermittent déclaré à la caisse)."
         },
         {
-          "id": "autres_3",
+          "id": "autres_3", "organisme": "urssaf",
           "taxe_apprentissage": true,
           "famille": "AUTRES CONTRIBUTIONS DUES PAR L'EMPLOYEUR",
           "libelle": "Autres contributions dues par l'employeur",
@@ -4731,7 +4821,7 @@
           "note": "Taxe d'apprentissage : part principale 0,59 + solde 0,09 = 0,68 (C. trav. L. 6241-1-1), sur le brut majoré de 10 % pour l'intermittent (CSS D. 243-0-2, 2°)."
         },
         {
-          "id": "conges_spec",
+          "id": "conges_spec", "organisme": "conges_spectacles",
           "famille": "CONGÉS SPECTACLES",
           "libelle": "Caisse des Congés Spectacles",
           "base": "brut_cs",
@@ -4746,7 +4836,7 @@
           "note": "Congés Spectacles : 15,50 % du brut avant abattement, sans plafond, pour artistes et techniciens (Paramètres Audiens 2025, « Pour la période du 1er janvier 2025 au 31 mars 2026 : 15,50% »)."
         },
         {
-          "id": "ccn",
+          "id": "ccn", "organisme": "audiens_prevoyance",
           "famille": "COTISATIONS STATUTAIRES OU PRÉVUES PAR LA CONVENTION COLLECTIVE",
           "libelle": "Cotisations conventionnelles IDCC 3090",
           "base": "brut_plafonne",
@@ -4779,7 +4869,7 @@
           "note": "Contribution aux activités sociales et culturelles (CASC-SVP) de la CCN 3090 : due par l'entreprise pour tout son personnel, 0,40 % en 2025, dans la limite de la tranche A de la sécurité sociale.\nCASC-SVP 0,40 % en 2025 (fiche de parametrage Audiens version 139 du 13/12/2025 (atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml), periode de validite 01/01/2025-31/12/2025)."
         },
         {
-          "id": "csg_ded",
+          "id": "csg_ded", "organisme": "urssaf",
           "famille": "CSG / CRDS",
           "libelle": "CSG déductible de l'impôt sur le revenu",
           "base": "csg",
@@ -4810,7 +4900,7 @@
           "note": "CSG déductible : 6,80 % sur l'assiette abattue de 1,75 % (98,25 %)."
         },
         {
-          "id": "csg_crds_nd",
+          "id": "csg_crds_nd", "organisme": "urssaf",
           "famille": "CSG / CRDS",
           "libelle": "CSG/CRDS non déductible de l'impôt sur le revenu",
           "base": "csg",
@@ -5348,7 +5438,7 @@
     "technicien": {
       "rubriques_bulletin": [
         {
-          "id": "maladie",
+          "id": "maladie", "organisme": "urssaf",
           "famille": "SANTÉ",
           "libelle": "Sécurité sociale – Maladie Maternité Invalidité Décès",
           "base": "brut",
@@ -5374,7 +5464,7 @@
           "note": "Maladie : taux plein de 13 % ; plus de taux réduit depuis le 01/01/2026 (la réduction générale dégressive unique l'a remplacé)."
         },
         {
-          "id": "prevoyance",
+          "id": "prevoyance", "organisme": "audiens_prevoyance",
           "famille": "SANTÉ",
           "libelle": "Complémentaire Incapacité Invalidité Décès (Audiens)",
           "base": "t1_journaliere",
@@ -5399,7 +5489,7 @@
           "note": "Prévoyance du technicien intermittent non cadre : la même que l'artiste (0,34 + 0,77 patronal, 0,12 salarial ; fiche 139 : 1,23)."
         },
         {
-          "id": "atmp",
+          "id": "atmp", "organisme": "urssaf",
           "famille": "ACCIDENTS DU TRAVAIL — MALADIES PROFESSIONNELLES",
           "libelle": "Accidents du travail",
           "base": "brut",
@@ -5410,7 +5500,7 @@
           "note": "Le technicien cotise au taux AT/MP de l'établissement, sans abattement."
         },
         {
-          "id": "vieil_plaf",
+          "id": "vieil_plaf", "organisme": "urssaf",
           "famille": "RETRAITE",
           "libelle": "Sécurité sociale plafonnée",
           "base": "brut_plafonne",
@@ -5448,7 +5538,7 @@
           "note": "Vieillesse plafonnée de droit commun du technicien : 8,55 patronal, 6,90 salarial, sur le brut dans la limite du plafond de son contrat."
         },
         {
-          "id": "vieil_deplaf",
+          "id": "vieil_deplaf", "organisme": "urssaf",
           "famille": "RETRAITE",
           "libelle": "Sécurité sociale déplafonnée",
           "base": "brut",
@@ -5480,7 +5570,7 @@
           "note": "Vieillesse déplafonnée de droit commun du technicien : 2,11 patronal, 0,40 salarial, sur le brut."
         },
         {
-          "id": "retraite_t1",
+          "id": "retraite_t1", "organisme": "audiens_retraite",
           "famille": "RETRAITE",
           "libelle": "Complémentaire Tranche 1",
           "base": "t1_annuelle",
@@ -5505,7 +5595,7 @@
           "note": "Retraite T1 du technicien intermittent non cadre : 3,94 + CEG 1,29 patronal, 3,93 + 0,86 salarial (Paramètres Audiens 2026, p. 3), sur `t1_annuelle`, la tranche 1 de l'année chez la compagnie sous le plafond annuel (`droit::plafond::tranches_sous_le_plafond_annuel` ; le fondement : `retraite_t2`)."
         },
         {
-          "id": "retraite_t2",
+          "id": "retraite_t2", "organisme": "audiens_retraite",
           "famille": "RETRAITE",
           "libelle": "Complémentaire Tranche 2",
           "base": "t2_annuelle",
@@ -5545,7 +5635,7 @@
           "note": "Retraite complémentaire T2 du technicien intermittent non cadre : 10,80 + CEG 1,62 patronal, 10,79 + 1,08 salarial, sur `t2_annuelle` ; nulle, elle n'est pas au bulletin."
         },
         {
-          "id": "cet",
+          "id": "cet", "organisme": "audiens_retraite",
           "famille": "RETRAITE",
           "libelle": "Contribution d'équilibre technique (CET)",
           "base": "cet_annuelle",
@@ -5571,7 +5661,7 @@
           "note": "CET du technicien intermittent non cadre : 0,21 / 0,14 sur `cet_annuelle` ; nulle, elle n'est pas au bulletin."
         },
         {
-          "id": "famille",
+          "id": "famille", "organisme": "urssaf",
           "famille": "FAMILLE",
           "libelle": "Allocations familiales",
           "base": "brut",
@@ -5597,7 +5687,7 @@
           "note": "Allocations familiales : taux plein de 5,25 % ; plus de taux réduit depuis le 01/01/2026."
         },
         {
-          "id": "chomage",
+          "id": "chomage", "organisme": "france_travail",
           "famille": "ASSURANCE CHÔMAGE",
           "libelle": "Chômage",
           "base": "brut_chomage",
@@ -5629,12 +5719,56 @@
           "note": "Assurance chômage des intermittents (annexes VIII et X, même taux) : 4 % de droit commun + 5 % des annexes + majoration de 0,5 % des CDD d'usage d'au plus trois mois + AGS 0,25 % ; 2,4 % salarial."
         },
         {
-          "id": "autres_1",
+          "id": "autres_1", "organisme": "urssaf",
           "famille": "AUTRES CONTRIBUTIONS DUES PAR L'EMPLOYEUR",
           "libelle": "Autres contributions dues par l'employeur",
           "base": "brut",
           "taux_pat": 2.836,
           "taux_sal": null,
+          "parts": [
+            {
+              "organisme": "afdas",
+              "taux": 0.1,
+              "libelle": "Contribution conventionnelle des intermittents (Afdas)",
+              "source": {
+                "sources": [
+                  {
+                    "fichier": "atelier/reference/sources/afdas-1790-plaquette-loisirs-2026-20260929.md",
+                    "emetteur": "afdas",
+                    "article": "plaquette 2026, schéma",
+                    "citation": "CONTRIBUTIONS CONVENTIONNELLES INTERMITTENTS DU SPECTACLE 0.10% + forfait"
+                  },
+                  {
+                    "fichier": "atelier/reference/sources/afdas-1790-plaquette-loisirs-2026-20260929.md",
+                    "emetteur": "afdas",
+                    "article": "plaquette 2026, qui collecte",
+                    "citation": "L'Afdas reste votre collecteur : pour vos contributions conventionnelles, y compris intermittents du spectacle et volontaires."
+                  }
+                ]
+              }
+            },
+            {
+              "organisme": "audiens_prevoyance",
+              "taux": 0.42,
+              "libelle": "Thalie santé des intermittents (Audiens)",
+              "source": {
+                "sources": [
+                  {
+                    "fichier": "atelier/reference/fiches-parametrage/Audiens-Webconf-Nouveautes-2026.txt",
+                    "emetteur": "audiens",
+                    "article": "web-conférence 2026 p. 14, Thalie santé",
+                    "citation": "→ TVA ajoutée au taux : 0,42% TTC"
+                  },
+                  {
+                    "fichier": "atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
+                    "emetteur": "audiens",
+                    "article": "fiche de paramétrage 139, contrat Thalie santé des intermittents",
+                    "citation": "<Organisme CodeOC=\"P0983\" /> <Contrat LibelleContrat=\"THALIE SANTE INTERMITTENTS\" ReferenceContrat=\"TSINTERMITTENTS\" />"
+                  }
+                ]
+              }
+            }
+          ],
           "source": {
             "sources": [
               {
@@ -5691,7 +5825,7 @@
           "note": "Agrégat des autres contributions patronales de l'intermittent : CSA, dialogue social, formation des intermittents, contribution conventionnelle Afdas, Thalie santé (assise comme la retraite complémentaire) ; aucun composant n'est propre à l'artiste."
         },
         {
-          "id": "autres_2",
+          "id": "autres_2", "organisme": "urssaf",
           "famille": "AUTRES CONTRIBUTIONS DUES PAR L'EMPLOYEUR",
           "libelle": "Autres contributions dues par l'employeur",
           "base": "brut_x115_plafonne",
@@ -5723,7 +5857,7 @@
           "note": "FNAL de moins de cinquante salariés du technicien : 0,10 % sur la part plafonnée majorée de 11,5 % (CSS L. 243-1-3, D. 243-0-2, 1°)."
         },
         {
-          "id": "autres_3",
+          "id": "autres_3", "organisme": "urssaf",
           "taxe_apprentissage": true,
           "famille": "AUTRES CONTRIBUTIONS DUES PAR L'EMPLOYEUR",
           "libelle": "Autres contributions dues par l'employeur",
@@ -5760,7 +5894,7 @@
           "note": "Taxe d'apprentissage du technicien : 0,59 + 0,09 sur le brut majoré de 10 % (D. 243-0-2, 2°)."
         },
         {
-          "id": "conges_spec",
+          "id": "conges_spec", "organisme": "conges_spectacles",
           "famille": "CONGÉS SPECTACLES",
           "libelle": "Caisse des Congés Spectacles",
           "base": "brut_cs",
@@ -5775,7 +5909,7 @@
           "note": "Congés Spectacles : 15,50 % du brut avant abattement, sans plafond, pour artistes et techniciens, du 1er janvier 2026 au 31 mars 2027."
         },
         {
-          "id": "ccn",
+          "id": "ccn", "organisme": "audiens_prevoyance",
           "famille": "COTISATIONS STATUTAIRES OU PRÉVUES PAR LA CONVENTION COLLECTIVE",
           "libelle": "Cotisations conventionnelles IDCC 3090",
           "base": "brut_plafonne",
@@ -5808,7 +5942,7 @@
           "note": "CASC-SVP du technicien intermittent de la 3090 : 0,50 %, à la charge de l'entreprise, dans la limite de la tranche A de la sécurité sociale."
         },
         {
-          "id": "csg_ded",
+          "id": "csg_ded", "organisme": "urssaf",
           "famille": "CSG / CRDS",
           "libelle": "CSG déductible de l'impôt sur le revenu",
           "base": "csg",
@@ -5840,7 +5974,7 @@
           "note": "CSG déductible : 6,80 % sur l’assiette abattue de 1,75 % (98,25 %)."
         },
         {
-          "id": "csg_crds_nd",
+          "id": "csg_crds_nd", "organisme": "urssaf",
           "famille": "CSG / CRDS",
           "libelle": "CSG/CRDS non déductible de l'impôt sur le revenu",
           "base": "csg",
@@ -6757,7 +6891,7 @@
       },
       "rubriques_ajoutees": [
         {
-          "id": "retraite_t2",
+          "id": "retraite_t2", "organisme": "audiens_retraite",
           "apres": "retraite_t1",
           "famille": "RETRAITE",
           "libelle": "Retraite complémentaire Tranche 2 (cadres)",
@@ -6795,7 +6929,7 @@
           "note": "Retraite T2 d'un cadre intermittent : 12,95 + CEG 1,62 patronal, 8,64 + 1,08 salarial, sur la T2 journalière ; CET 0,21 / 0,14 quand le brut dépasse la T1."
         },
         {
-          "id": "apec_t1",
+          "id": "apec_t1", "organisme": "audiens_retraite",
           "apres": "chomage",
           "famille": "ASSURANCE CHÔMAGE",
           "libelle": "APEC Tranche A",
@@ -6822,7 +6956,7 @@
           "note": "Apec d'un cadre : 0,036 patronal, 0,024 salarial, sur le brut dans la limite de 4 plafonds (journaliers pour un intermittent)."
         },
         {
-          "id": "apec_t2",
+          "id": "apec_t2", "organisme": "audiens_retraite",
           "apres": "apec_t1",
           "famille": "ASSURANCE CHÔMAGE",
           "libelle": "APEC Tranche B",
@@ -6971,7 +7105,7 @@
       ],
       "rubriques_ajoutees": [
         {
-          "id": "apec_t1",
+          "id": "apec_t1", "organisme": "audiens_retraite",
           "apres": "chomage",
           "famille": "ASSURANCE CHÔMAGE",
           "libelle": "APEC (cadres)",
@@ -7058,7 +7192,7 @@
       },
       "rubriques_ajoutees": [
         {
-          "id": "retraite_t2",
+          "id": "retraite_t2", "organisme": "audiens_retraite",
           "apres": "retraite_t1",
           "famille": "RETRAITE",
           "libelle": "Retraite complémentaire Tranche 2 (cadres)",
@@ -7096,7 +7230,7 @@
           "note": "Retraite T2 d'un cadre intermittent : 12,95 + CEG 1,62 patronal, 8,64 + 1,08 salarial ; CET 0,21 / 0,14 quand le brut dépasse la T1."
         },
         {
-          "id": "apec_t1",
+          "id": "apec_t1", "organisme": "audiens_retraite",
           "apres": "chomage",
           "famille": "ASSURANCE CHÔMAGE",
           "libelle": "APEC Tranche A",
@@ -7112,7 +7246,7 @@
           "note": "Apec d'un cadre intermittent : 0,036 / 0,024 sur le brut dans la limite de 4 plafonds journaliers."
         },
         {
-          "id": "apec_t2",
+          "id": "apec_t2", "organisme": "audiens_retraite",
           "apres": "apec_t1",
           "famille": "ASSURANCE CHÔMAGE",
           "libelle": "APEC Tranche B",
@@ -7285,7 +7419,7 @@
       ],
       "rubriques_ajoutees": [
         {
-          "id": "apec_t1",
+          "id": "apec_t1", "organisme": "audiens_retraite",
           "apres": "chomage",
           "famille": "ASSURANCE CHÔMAGE",
           "libelle": "APEC (cadres)",
@@ -7347,6 +7481,7 @@
     "permanent": {
       "rubriques": {
         "chomage": {
+          "organisme": "urssaf",
           "base": "brut_chomage",
           "taux_pat": [
             {
@@ -7614,7 +7749,7 @@
       ],
       "rubriques_ajoutees": [
         {
-          "id": "retraite_t2",
+          "id": "retraite_t2", "organisme": "audiens_retraite",
           "apres": "retraite_t1",
           "famille": "RETRAITE",
           "libelle": "Retraite complémentaire Tranche 2",
@@ -7661,7 +7796,7 @@
           "note": "Retraite T2 d'un permanent : 12,95 + 1,62 patronal, 8,64 + 1,08 salarial, sur la tranche entre 1 et 8 plafonds du mois. Elle remplace la tranche 2 de l'année d'un intermittent du corps, retirée (`rubriques_retirees`), comme la `cet`."
         },
         {
-          "id": "cet",
+          "id": "cet", "organisme": "audiens_retraite",
           "apres": "retraite_t2",
           "famille": "RETRAITE",
           "libelle": "Contribution d'équilibre technique (CET)",
@@ -7694,7 +7829,7 @@
           "note": "CET d'un permanent, cadre ou non : 0,21 / 0,14 du premier euro jusqu'à huit plafonds, due quand la rémunération dépasse le plafond (`cet_mensuelle`, `droit::plafond::Regularisees::sous`, dans la limite de `tranches_du_plafond.t2`), régularisée sur l'année comme les tranches (ANI, art. 44 ; `droit::plafond::BasculeDeLaCet`)."
         },
         {
-          "id": "mutuelle",
+          "id": "mutuelle", "organisme": "audiens_prevoyance",
           "apres": "prevoyance",
           "famille": "SANTÉ",
           "libelle": "Complémentaire santé (mutuelle)",
@@ -7788,7 +7923,7 @@
           "note": "LE PMSS, PAS LE BRUT. La fiche de parametrage Audiens donne un taux dont l'assiette est le plafond mensuel de la Securite sociale (<Assiette>PMSS</Assiette>) : c'est un forfait, exprime en pourcentage du plafond, et il ne suit donc pas le salaire. `pss_periode` est ce plafond, deja proratise quand le contrat ne couvre pas tout le mois."
         },
         {
-          "id": "autres_4",
+          "id": "autres_4", "organisme": "urssaf",
           "apres": "autres_3",
           "famille": "AUTRES CONTRIBUTIONS DUES PAR L'EMPLOYEUR",
           "libelle": "Autres contributions dues par l'employeur",
@@ -8497,6 +8632,7 @@
     "permanent": {
       "rubriques": {
         "chomage": {
+          "organisme": "urssaf",
           "base": "brut_chomage",
           "taux_pat": 4.25,
           "efface": [
@@ -8743,7 +8879,7 @@
       ],
       "rubriques_ajoutees": [
         {
-          "id": "retraite_t2",
+          "id": "retraite_t2", "organisme": "audiens_retraite",
           "apres": "retraite_t1",
           "famille": "RETRAITE",
           "libelle": "Retraite complémentaire Tranche 2",
@@ -8784,7 +8920,7 @@
           "note": "Retraite T2 d'un permanent : 12,95 + 1,62 patronal, 8,64 + 1,08 salarial, de 1 à 8 plafonds du mois. Elle remplace la tranche 2 de l'année d'un intermittent du corps, retirée (`rubriques_retirees`), comme la `cet`."
         },
         {
-          "id": "cet",
+          "id": "cet", "organisme": "audiens_retraite",
           "apres": "retraite_t2",
           "famille": "RETRAITE",
           "libelle": "Contribution d'équilibre technique (CET)",
@@ -8823,7 +8959,7 @@
           "note": "CET d'un permanent, cadre ou non : 0,21 / 0,14 du premier euro jusqu'à huit plafonds, due quand la rémunération dépasse le plafond (`cet_mensuelle`, `droit::plafond::Regularisees::sous`, dans la limite de `tranches_du_plafond.t2`). Régularisée sur l'année comme les tranches (ANI, art. 44) : nulle tant que la rémunération de l'année reste sous la somme de ses plafonds, puis due sur toute la rémunération de l'année à la paie où elle passe au-dessus (l'exemple 2 d'Audiens : rien de janvier à novembre, la CET sur 50 600 € en décembre ; `droit::plafond::BasculeDeLaCet`). Un permanent artiste ne se régularise pas (`regularisation_du_plafond`) : sa CET se juge paie par paie."
         },
         {
-          "id": "mutuelle",
+          "id": "mutuelle", "organisme": "audiens_prevoyance",
           "apres": "prevoyance",
           "famille": "SANTÉ",
           "libelle": "Complémentaire santé (mutuelle)",
@@ -8943,7 +9079,7 @@
           "note": "LE PMSS, PAS LE BRUT. La fiche de parametrage Audiens donne un taux dont l'assiette est le plafond mensuel de la Securite sociale (<Assiette>PMSS</Assiette>) : c'est un forfait, exprime en pourcentage du plafond, et il ne suit donc pas le salaire. `pss_periode` est ce plafond, deja proratise quand le contrat ne couvre pas tout le mois."
         },
         {
-          "id": "autres_4",
+          "id": "autres_4", "organisme": "urssaf",
           "apres": "autres_3",
           "famille": "AUTRES CONTRIBUTIONS DUES PAR L'EMPLOYEUR",
           "libelle": "Autres contributions dues par l'employeur",
@@ -9769,6 +9905,7 @@
       "valeur": {
     "rubriques": {
       "chomage": {
+        "organisme": "urssaf",
         "base": "brut_chomage",
         "taux_pat": [
           {
@@ -9928,6 +10065,7 @@
       "valeur": {
     "rubriques": {
       "chomage": {
+        "organisme": "urssaf",
         "base": "brut_chomage",
         "taux_pat": 4.25,
         "efface": [
@@ -11907,7 +12045,7 @@
         },
         "contributions_conventionnelles": [
           {
-            "id": "ccn",
+            "id": "ccn", "organisme": "audiens_prevoyance",
             "famille": "COTISATIONS STATUTAIRES OU PRÉVUES PAR LA CONVENTION COLLECTIVE",
             "libelle": "Cotisations conventionnelles IDCC 1285 (FNAS)",
             "base": "brut",
@@ -11944,7 +12082,7 @@
             "note": "FNAS (CCNEAC III.3.1) : 1,45 % de la totalité des salaires bruts sous onze salariés ou sans représentation du personnel ; avec un CSE conventionnel, 0,825 % des non-intermittents et 1,325 % des intermittents ; rien de plus quand le CSE verse lui-même."
           },
           {
-            "id": "fcap",
+            "id": "fcap", "organisme": "audiens_prevoyance",
             "apres": "ccn",
             "famille": "COTISATIONS STATUTAIRES OU PRÉVUES PAR LA CONVENTION COLLECTIVE",
             "libelle": "FCAP (fonds commun d'aide au paritarisme)",
@@ -12019,7 +12157,7 @@
                 },
                 "rubriques_ajoutees": [
                   {
-                    "id": "prevoyance_tb",
+                    "id": "prevoyance_tb", "organisme": "audiens_prevoyance",
                     "apres": "prevoyance",
                     "famille": "SANTÉ",
                     "libelle": "Prévoyance Tranche B (cadres techniciens CCNEAC)",
@@ -12345,7 +12483,7 @@
         },
         "contributions_conventionnelles": [
           {
-            "id": "ccn",
+            "id": "ccn", "organisme": "audiens_prevoyance",
             "famille": "COTISATIONS STATUTAIRES OU PRÉVUES PAR LA CONVENTION COLLECTIVE",
             "libelle": "Cotisations conventionnelles IDCC 1285 (FNAS)",
             "base": "brut",
@@ -12382,7 +12520,7 @@
             "note": "FNAS (CCNEAC III.3.1) : 1,45 % sous onze salariés ou sans représentation ; 0,825 / 1,325 % avec un CSE conventionnel ; rien quand le CSE verse lui-même."
           },
           {
-            "id": "fcap",
+            "id": "fcap", "organisme": "audiens_prevoyance",
             "apres": "ccn",
             "famille": "COTISATIONS STATUTAIRES OU PRÉVUES PAR LA CONVENTION COLLECTIVE",
             "libelle": "FCAP (fonds commun d'aide au paritarisme)",
@@ -12463,7 +12601,7 @@
                 },
                 "rubriques_ajoutees": [
                   {
-                    "id": "prevoyance_tb",
+                    "id": "prevoyance_tb", "organisme": "audiens_prevoyance",
                     "apres": "prevoyance",
                     "famille": "SANTÉ",
                     "libelle": "Prévoyance Tranche B (cadres techniciens CCNEAC)",
@@ -12605,7 +12743,7 @@
       "bareme": {
         "contributions_conventionnelles": [
           {
-            "id": "ccn",
+            "id": "ccn", "organisme": "audiens_prevoyance",
             "taux_pat": 0,
             "taux_sal": 0,
             "source": {
@@ -12659,7 +12797,7 @@
       "bareme": {
         "contributions_conventionnelles": [
           {
-            "id": "ccn",
+            "id": "ccn", "organisme": "audiens_prevoyance",
             "taux_pat": 0,
             "taux_sal": 0,
             "source": {
@@ -12696,7 +12834,7 @@
       "bareme": {
         "contributions_conventionnelles": [
           {
-            "id": "ccn",
+            "id": "ccn", "organisme": "audiens_prevoyance",
             "taux_pat": 0,
             "taux_sal": 0,
             "source": {
@@ -12765,7 +12903,7 @@
       "bareme": {
         "contributions_conventionnelles": [
           {
-            "id": "ccn",
+            "id": "ccn", "organisme": "audiens_prevoyance",
             "taux_pat": 0,
             "taux_sal": 0,
             "source": {
@@ -12881,7 +13019,7 @@
       "bareme": {
         "contributions_conventionnelles": [
           {
-            "id": "ccn",
+            "id": "ccn", "organisme": "audiens_prevoyance",
             "famille": "COTISATIONS STATUTAIRES OU PRÉVUES PAR LA CONVENTION COLLECTIVE",
             "libelle": "Cotisations conventionnelles IDCC 2642 (APPAV)",
             "base": {
@@ -13110,7 +13248,7 @@
       "bareme": {
         "contributions_conventionnelles": [
           {
-            "id": "ccn",
+            "id": "ccn", "organisme": "audiens_prevoyance",
             "famille": "COTISATIONS STATUTAIRES OU PRÉVUES PAR LA CONVENTION COLLECTIVE",
             "libelle": "CCHSCT de la production cinématographique (IDCC 3097)",
             "base": {
@@ -13140,7 +13278,7 @@
             "note": "CCHSCT de la production cinématographique : 0,04 % du brut, à la charge de l'entreprise, en DSN depuis janvier 2026.\nLe brut, plafonne a la T2 Agirc-Arrco (huit plafonds). Pour un intermittent, dont le plafond Agirc-Arrco non cadre est annuel (Parametres Audiens 2026 p. 1), c'est son brut ; pour un permanent, huit plafonds mensuels."
           },
           {
-            "id": "paritarisme",
+            "id": "paritarisme", "organisme": "audiens_prevoyance",
             "apres": "ccn",
             "famille": "COTISATIONS STATUTAIRES OU PRÉVUES PAR LA CONVENTION COLLECTIVE",
             "libelle": "Aide au paritarisme de la production cinématographique (IDCC 3097)",
@@ -13277,7 +13415,7 @@
       "bareme": {
         "contributions_conventionnelles": [
           {
-            "id": "ccn",
+            "id": "ccn", "organisme": "audiens_prevoyance",
             "taux_pat": 0,
             "taux_sal": 0,
             "source": {
@@ -13336,7 +13474,7 @@
       "bareme": {
         "contributions_conventionnelles": [
           {
-            "id": "ccn",
+            "id": "ccn", "organisme": "audiens_prevoyance",
             "taux_pat": 0,
             "taux_sal": 0,
             "source": {

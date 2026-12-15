@@ -929,11 +929,31 @@ pub const ALLOCATIONS_FAMILIALES: IdDeCotisation = IdDeCotisation::du_moteur("fa
 pub const REDUCTION_GENERALE: IdDeCotisation = IdDeCotisation::du_moteur("reduction_generale");
 
 forme! {
+    /// LA PART D'UNE LIGNE DU BULLETIN QU'UN AUTRE ORGANISME ENCAISSE : une ligne que le modele du bulletin imprime pour
+    /// plusieurs contributions (« Autres contributions dues par l'employeur » : la Thalie sante, versee a Audiens Prevoyance
+    /// par la DSN ; la contribution conventionnelle des intermittents, que l'Afdas collecte) dit chacune ici, son organisme,
+    /// son taux sur la base de la ligne et son libelle ; le reste de la ligne va a son organisme (`Rubrique::organisme`).
+    /// Le bulletin n'en imprime rien : le journal comptable et l'etat des cotisations par organisme la creditent a part.
+    #[derive(PartialEq)]
+    pub struct PartDUnOrganisme {
+        pub organisme: crate::organismes::OrganismeQuiEncaisse,
+        #[serde(deserialize_with = "socle::grandeurs::lu::court::deserialize")]
+        pub taux: Taux,
+        pub libelle: String,
+    }
+}
+
+forme! {
     /// Une ligne de cotisation du bulletin.
     pub struct Rubrique {
         pub id: IdDeCotisation,
         pub famille: Option<FamilleDeCotisation>,
         pub libelle: Option<String>,
+        /// L'organisme qui encaisse la ligne (ce que ses parts, `parts`, n'envoient pas ailleurs) : le journal comptable
+        /// le credite, l'etat des cotisations par organisme la range sous lui.
+        pub organisme: Option<crate::organismes::OrganismeQuiEncaisse>,
+        /// Les parts de la ligne qu'un autre organisme encaisse (`PartDUnOrganisme`).
+        pub parts: Option<Vec<PartDUnOrganisme>>,
         /// Son assiette dans les bases du calcul.
         pub base: Option<Assiette>,
         /// Les deux parts, en pourcent ; absente ou nulle : pas de part de ce cote.
@@ -978,6 +998,8 @@ impl Rubrique {
             id,
             famille: None,
             libelle: None,
+            organisme: None,
+            parts: None,
             base: None,
             taux_pat: None,
             taux_sal: None,
@@ -1056,6 +1078,9 @@ forme! {
     pub struct RubriqueModifiee {
         pub famille: Option<FamilleDeCotisation>,
         pub libelle: Option<String>,
+        /// L'organisme que la couche donne a la ligne (le chomage d'un permanent, celui d'un CDD d'usage hors des
+        /// annexes : l'Urssaf).
+        pub organisme: Option<crate::organismes::OrganismeQuiEncaisse>,
         pub base: Option<Assiette>,
         pub taux_pat: Option<TauxDate>,
         #[serde(default, deserialize_with = "socle::grandeurs::lu::court::option::deserialize")]
@@ -1885,6 +1910,8 @@ forme! {
         pub id: IdDeCotisation,
         pub famille: Option<FamilleDeCotisation>,
         pub libelle: Option<String>,
+        /// L'organisme qui encaisse sa ligne (`Rubrique::organisme`).
+        pub organisme: Option<crate::organismes::OrganismeQuiEncaisse>,
         pub base: Option<BaseParPopulation>,
         #[serde(default, deserialize_with = "socle::grandeurs::lu::court::option::deserialize")]
         pub taux_pat: Option<Taux>,

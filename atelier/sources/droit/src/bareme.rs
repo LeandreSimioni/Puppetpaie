@@ -71,7 +71,7 @@ pub(crate) fn modifier(r: &mut Rubrique, m: &RubriqueModifiee) {
     macro_rules! si {
         ($($c:ident),*) => { $( if let Some(x) = &m.$c { r.$c = Some(x.clone()); } )* };
     }
-    si!(famille, libelle, base, cet_si_depasse, rempli_par, a_confirmer, source, note);
+    si!(famille, libelle, organisme, base, cet_si_depasse, rempli_par, a_confirmer, source, note);
     if let Some(t) = m.taux_pat {
         r.taux_pat = Some(t);
     }
@@ -101,7 +101,7 @@ pub(crate) fn par_dessus(base: &mut RubriqueModifiee, m: &RubriqueModifiee) {
     macro_rules! si {
         ($($c:ident),*) => { $( if m.$c.is_some() { base.$c = m.$c.clone(); } )* };
     }
-    si!(famille, libelle, base, taux_pat, taux_sal, composants, composants_pat, composants_sal, cet_si_depasse, rempli_par, a_confirmer, source, note);
+    si!(famille, libelle, organisme, base, taux_pat, taux_sal, composants, composants_pat, composants_sal, cet_si_depasse, rempli_par, a_confirmer, source, note);
     // La derniere couche dit chaque part : celle qu'elle pose n'est plus effacee, celle qu'elle efface n'est plus posee.
     let mut efface: Vec<Part> = base.efface.take().into_iter().flatten().collect();
     efface.retain(|p| !matches!((p, m.taux_pat.is_some(), m.taux_sal.is_some()), (Part::TauxPat, true, _) | (Part::TauxSal, _, true)));
@@ -900,8 +900,9 @@ pub fn bareme_prevoyance(mut bar: Pile, ent: &ChampsEntreprise, sal: &SalarieDuC
             rubriques.push(r);
             continue;
         }
-        // La tranche 2 se range dans la famille de la ligne de la prevoyance.
+        // La tranche 2 se range dans la famille de la ligne de la prevoyance, et va a son organisme.
         let famille = r.famille.clone();
+        let organisme = r.organisme;
         posee = true;
         let mut rr = r;
         match &cot {
@@ -921,6 +922,7 @@ pub fn bareme_prevoyance(mut bar: Pile, ent: &ChampsEntreprise, sal: &SalarieDuC
                 if let Some(t2) = t2 {
                     rubriques.push(Rubrique {
                         famille: famille.clone(),
+                        organisme,
                         libelle: Some(if t2.obligatoire { "Prévoyance Tranche 2" } else { "Prévoyance Tranche 2 (extension conventionnelle)" }.into()),
                         base: Some(t2.base.clone()),
                         taux_pat: Some(TauxDate(t2.taux_pat)),
@@ -1164,7 +1166,7 @@ pub fn bareme_convention(mut bar: Pile, ent: &EntrepriseLue, nat: Option<&Nature
             macro_rules! si {
                 ($($ch:ident),*) => { $( if c.$ch.is_some() { r.$ch = c.$ch.clone(); } )* };
             }
-            si!(famille, libelle, source, note);
+            si!(famille, libelle, organisme, source, note);
             if base.is_some() {
                 r.base = base;
             }
@@ -1183,6 +1185,7 @@ pub fn bareme_convention(mut bar: Pile, ent: &EntrepriseLue, nat: Option<&Nature
         let nouvelle = Rubrique {
             famille: c.famille.clone(),
             libelle: c.libelle.clone(),
+            organisme: c.organisme,
             base,
             taux_pat: taux_pat.map(TauxDate),
             taux_sal: c.taux_sal,
@@ -1540,6 +1543,8 @@ pub fn bareme_vm(mut bar: Pile, sal: &SalarieDuContrat) -> R<Pile> {
     bar.rubriques_bulletin.push(Rubrique {
         famille: Some(FamilleDeCotisation::du_moteur("AUTRES CONTRIBUTIONS DUES PAR L'EMPLOYEUR")),
         libelle: Some("Versement mobilité".into()),
+        // L'Urssaf recouvre le versement mobilite (CSS L. 243-1-3 ; la cotisation de la DSN, ci-dessous, sous son SIRET).
+        organisme: Some(crate::organismes::OrganismeQuiEncaisse::Urssaf),
         base: Some(Assiette::BrutX115),
         taux_pat: Some(TauxDate(taux)),
         ..Rubrique::nommee(VERSEMENT_MOBILITE)
@@ -1571,6 +1576,8 @@ ne porte pas le taux du regime local (`regime_local_alsace_moselle`).",
     bar.rubriques_bulletin.push(Rubrique {
         famille: Some(FamilleDeCotisation::du_moteur("SANTÉ")),
         libelle: Some("Régime local Alsace-Moselle — maladie".into()),
+        // L'Urssaf la recouvre : la cotisation de la DSN, ci-dessous, sous son SIRET.
+        organisme: Some(crate::organismes::OrganismeQuiEncaisse::Urssaf),
         base: Some(Assiette::Brut),
         taux_sal: Some(rl.taux_sal),
         ..Rubrique::nommee(REGIME_LOCAL)

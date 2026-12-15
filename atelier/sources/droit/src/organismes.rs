@@ -405,6 +405,66 @@ pub enum RoleDuContrat {
     Sante,
 }
 
+/// L'ORGANISME QUI ENCAISSE UNE LIGNE DU BULLETIN, ou une part d'une ligne (`forme_bareme::PartDUnOrganisme`) : celui que
+/// le bareme lui donne (`organisme` d'une rubrique, que la nature du contrat change : le chomage d'un permanent va a
+/// l'Urssaf), le meme que la DSN paie (bloc S21.G00.20 : l'Urssaf, France Travail, Audiens Retraite, Audiens Prevoyance,
+/// la caisse des Conges Spectacles), et l'Afdas, qui collecte elle-meme la contribution conventionnelle des intermittents
+/// (« L'Afdas reste votre collecteur : pour vos contributions conventionnelles, y compris intermittents du spectacle »,
+/// `atelier/reference/sources/afdas-1790-plaquette-loisirs-2026-20260929.md`). Une liste du logiciel ; le plan comptable
+/// donne a chacun son compte de tiers (`organismes`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Deserialize, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum OrganismeQuiEncaisse {
+    Urssaf,
+    FranceTravail,
+    AudiensRetraite,
+    AudiensPrevoyance,
+    CongesSpectacles,
+    Afdas,
+}
+
+impl OrganismeQuiEncaisse {
+    /// Chacun, dans l'ordre de la liste.
+    pub const TOUS: [OrganismeQuiEncaisse; 6] = [
+        OrganismeQuiEncaisse::Urssaf,
+        OrganismeQuiEncaisse::FranceTravail,
+        OrganismeQuiEncaisse::AudiensRetraite,
+        OrganismeQuiEncaisse::AudiensPrevoyance,
+        OrganismeQuiEncaisse::CongesSpectacles,
+        OrganismeQuiEncaisse::Afdas,
+    ];
+
+    /// Son nom ecrit.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            OrganismeQuiEncaisse::Urssaf => "urssaf",
+            OrganismeQuiEncaisse::FranceTravail => "france_travail",
+            OrganismeQuiEncaisse::AudiensRetraite => "audiens_retraite",
+            OrganismeQuiEncaisse::AudiensPrevoyance => "audiens_prevoyance",
+            OrganismeQuiEncaisse::CongesSpectacles => "conges_spectacles",
+            OrganismeQuiEncaisse::Afdas => "afdas",
+        }
+    }
+
+    /// Celui qu'ecrit `texte`, ou la phrase qui le refuse.
+    pub fn lire(texte: &str) -> R<OrganismeQuiEncaisse> {
+        match OrganismeQuiEncaisse::TOUS.into_iter().find(|o| o.as_str() == texte) {
+            Some(o) => Ok(o),
+            None => Err(socle::refus!(
+                "Organisme {} inconnu : {}.",
+                socle::fichiers::repr(texte),
+                OrganismeQuiEncaisse::TOUS.map(OrganismeQuiEncaisse::as_str).join(", ")
+            )),
+        }
+    }
+}
+
+impl std::fmt::Display for OrganismeQuiEncaisse {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
 /// L'ADHESION D'UNE COTISATION : celle sous laquelle se declare sa base 31 (S21.G00.78.005 cite le bloc 70 de cette
 /// adhesion). Le bareme la nomme (`CotisationDsn::adhesion`) par le role du contrat d'un permanent (`PREVOYANCE`,
 /// `SANTE` : sa reference est celle de la compagnie, que le bareme ne connait pas) ou par la cle d'un contrat des
