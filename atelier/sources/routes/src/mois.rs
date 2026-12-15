@@ -1631,7 +1631,7 @@ pub(crate) fn carte_validee(ctx: &Contexte, mois: Mois, id: &Identite) -> R<Opti
         return Ok(None);
     }
     let qui = engagement::etats::qui_de(ctx, &o);
-    let ecrite = o.vue(mois, &ctx.lu.catalogues)?.ok_or_else(|| refus(format!("{} : l'écran ne montre pas cet engagement ; rechargez le mois. Rien n'est écrit.", qui)))?;
+    let ecrite = o.vue(mois, &ctx.lu.catalogues)?.ok_or_else(|| engagement::stock::hors_de_ce_mois(&qui))?;
     Ok(Some(CarteValidee { ecrite, brouillon: o.brut.brouillon.clone(), porteur: PorteurValide::Engagement(o) }))
 }
 
@@ -1888,7 +1888,7 @@ fn brouillon_et_qui(ctx: &Contexte, mois: Mois, id: &Identite) -> R<(Brouillon, 
     let stock = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
     let (_, o) = stock.designe(mois, id).map_err(|m| m.reclasser(Classe::Refuse))?;
     let qui = engagement::etats::qui_de(ctx, &o);
-    let vue = o.vue(mois, &ctx.lu.catalogues)?.ok_or_else(|| refus(format!("{} : l'écran ne montre pas cet engagement ; rechargez le mois. Rien n'est écrit.", qui)))?;
+    let vue = o.vue(mois, &ctx.lu.catalogues)?.ok_or_else(|| engagement::stock::hors_de_ce_mois(&qui))?;
     let b = Brouillon::de_la_carte(&vue, &qui).map_err(|m| m.reclasser(Classe::Refuse))?;
     Ok((b, qui, o))
 }
@@ -2111,11 +2111,8 @@ fn salaire_qui_change<S: serde::Serializer>(s: &Option<Option<MontantUnitaire>>,
 /// sa carte validee qu'on modifie compris, `mois_vu_par`) : la carte sans aucune facture gardee, comparee a celle qui les garde
 /// toutes (`engagement::viser::la_facture`). N'ecrit rien.
 fn la_facture(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeLaFacture) -> R<LaFacture> {
-    let texte = c.mois.libelle(Graphie::Accentuee);
     let (data, ids) = mois_vu_par(ctx, c.mois, Some(&c.engagement))?;
-    let i = RangDansLeMois::du_premier(&ids, |x| *x == c.engagement).ok_or_else(|| {
-        refus(format!("{} : l'écran ne montre pas cet engagement ; rechargez le mois.", texte))
-    })?;
+    let i = RangDansLeMois::du_premier(&ids, |x| *x == c.engagement).ok_or_else(|| engagement::stock::hors_du_mois(c.mois, &c.engagement))?;
     let f = engagement::viser::la_facture(ctx, compagnie, &data, i, c.ligne).map_err(|r| match r {
         engagement::viser::RefusVisee::Refus(m) => m,
         engagement::viser::RefusVisee::Calcul(m) => refus_du_calcul_de(ctx, compagnie, &data, i, m),
@@ -2139,9 +2136,7 @@ fn la_facture(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeLaFac
 fn ajuster(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeAjuster) -> R<Ajuste> {
     let texte = c.mois.libelle(Graphie::Accentuee);
     let (data, ids) = mois_vu_par(ctx, c.mois, Some(&c.engagement))?;
-    let i = RangDansLeMois::du_premier(&ids, |x| *x == c.engagement).ok_or_else(|| {
-        refus(format!("{} : l'écran ne montre pas cet engagement ; rechargez le mois.", texte))
-    })?;
+    let i = RangDansLeMois::du_premier(&ids, |x| *x == c.engagement).ok_or_else(|| engagement::stock::hors_du_mois(c.mois, &c.engagement))?;
     let du_moteur = |r: engagement::viser::RefusVisee| match r {
         engagement::viser::RefusVisee::Refus(m) => m,
         engagement::viser::RefusVisee::Calcul(m) => refus_du_calcul_de(ctx, compagnie, &data, i, m),
