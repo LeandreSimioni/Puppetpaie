@@ -255,22 +255,29 @@ fn libelles_courts(ctx: &Contexte, c: ChargeLire) -> R<Libelles> {
     let trop = depasses(ctx, format)?;
     // Ce que la case montre : le court que la compagnie a ecrit, ou ce que le logiciel propose, sans redire une autre
     // valeur de la meme sorte (deux lignes d'ecriture, deux comptes, ne se confondent pas).
-    let mut propositions: BTreeMap<usize, String> = BTreeMap::new();
-    for quoi in [Quoi::Libelle, Quoi::Compte, Quoi::Compagnie] {
-        let a_proposer: Vec<usize> = (0..trop.len()).filter(|&i| trop[i].quoi == quoi && trop[i].court.is_none()).collect();
-        let prises: Vec<&str> = trop.iter().filter(|d| d.quoi == quoi).filter_map(|d| d.court.as_deref()).collect();
-        let longs: Vec<(&str, usize)> = a_proposer.iter().map(|&i| (trop[i].long.as_str(), trop[i].largeur)).collect();
-        propositions.extend(a_proposer.into_iter().zip(lc::proposer_sans_doublon(&longs, &prises)));
-    }
-    let mut libelles: Vec<Ligne> = Vec::new();
+    let mut par_sorte: BTreeMap<Quoi, Vec<(usize, Depasse)>> = BTreeMap::new();
     for (i, d) in trop.into_iter().enumerate() {
-        let valeur = match (&d.court, propositions.remove(&i)) {
-            (Some(court), _) => court.clone(),
-            (None, Some(p)) => p,
-            (None, None) => return Err(erreur(socle::echec::Classe::DefautDuLogiciel, format!("Défaut du logiciel : « {} » n'a ni valeur courte ni proposition.", d.long))),
-        };
-        libelles.push(Ligne { quoi: d.quoi, zone: zone(&d), cle: d.cle, long: d.long, court: d.court, valeur });
+        par_sorte.entry(d.quoi).or_default().push((i, d));
     }
+    let mut rangees: Vec<(usize, Ligne)> = Vec::new();
+    for (_, sorte) in par_sorte {
+        let mut ecrits: Vec<(usize, Depasse, String)> = Vec::new();
+        let mut a_proposer: Vec<(usize, Depasse)> = Vec::new();
+        for (i, d) in sorte {
+            match d.court.clone() {
+                Some(court) => ecrits.push((i, d, court)),
+                None => a_proposer.push((i, d)),
+            }
+        }
+        let prises: Vec<&str> = ecrits.iter().map(|(_, _, c)| c.as_str()).collect();
+        let longs: Vec<(&str, usize)> = a_proposer.iter().map(|(_, d)| (d.long.as_str(), d.largeur)).collect();
+        let proposees = lc::proposer_sans_doublon(&longs, &prises);
+        let ligne = |d: Depasse, valeur: String| Ligne { quoi: d.quoi, zone: zone(&d), cle: d.cle, long: d.long, court: d.court, valeur };
+        rangees.extend(ecrits.into_iter().map(|(i, d, c)| (i, ligne(d, c))));
+        rangees.extend(a_proposer.into_iter().zip(proposees).map(|((i, d), p)| (i, ligne(d, p))));
+    }
+    rangees.sort_by_key(|(i, _)| *i);
+    let libelles: Vec<Ligne> = rangees.into_iter().map(|(_, l)| l).collect();
     let reste = libelles.iter().filter(|l| l.court.is_none()).count();
     let phrase = if libelles.is_empty() {
         socle::phrase!("Tous les libellés tiennent dans le format {}.", borne.nom())

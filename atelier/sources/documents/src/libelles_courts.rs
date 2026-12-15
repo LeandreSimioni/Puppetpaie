@@ -226,14 +226,17 @@ pub fn proposer_sans_doublon(longs: &[(&str, usize)], prises: &[&str]) -> Vec<St
             out[i] = proposer(&reste, longs[i].1);
         }
     }
-    // Ce qui tombe encore en double prend son rang, apres la premiere.
+    // Ce qui tombe encore sur une valeur deja rendue ou prise prend le premier rang libre (« 2 », « 3 »).
+    let mut rendues: std::collections::BTreeSet<String> = prises.iter().map(|p| p.to_string()).collect();
     for i in 0..out.len() {
-        let avant = out[..i].iter().filter(|x| **x == out[i]).count() + usize::from(prises.contains(&out[i].as_str()));
-        if avant > 0 {
-            let rang = format!(" {}", avant + 1);
-            let place = longs[i].1.saturating_sub(rang.chars().count());
-            out[i] = format!("{}{}", proposer(longs[i].0, place), rang);
+        let mut rang = 1;
+        while rendues.contains(&out[i]) {
+            rang += 1;
+            let suffixe = format!(" {}", rang);
+            let place = longs[i].1.saturating_sub(suffixe.chars().count());
+            out[i] = format!("{}{}", proposer(longs[i].0, place), suffixe);
         }
+        rendues.insert(out[i].clone());
     }
     out
 }

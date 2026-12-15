@@ -293,14 +293,23 @@ pub enum SorteDeRangee {
 }
 
 impl SorteDeRangee {
-    /// Son code, tel que le JSON l'ecrit (« ligne », « detail », « sous_total », « total_general ») : la colonne d'un
-    /// fichier CSV qui dit la sorte de chaque rangee le porte.
+    /// Son code, tel que le JSON l'ecrit (« ligne », « detail », « sous_total », « total_general »).
     pub fn code(self) -> &'static str {
         match self {
             SorteDeRangee::Ligne => "ligne",
             SorteDeRangee::Detail => "detail",
             SorteDeRangee::SousTotal => "sous_total",
             SorteDeRangee::TotalGeneral => "total_general",
+        }
+    }
+
+    /// Son nom, en mots : la colonne d'un fichier CSV qui dit la sorte de chaque rangee le porte.
+    pub fn libelle(self) -> &'static str {
+        match self {
+            SorteDeRangee::Ligne => "Ligne",
+            SorteDeRangee::Detail => "Détail",
+            SorteDeRangee::SousTotal => "Sous-total",
+            SorteDeRangee::TotalGeneral => "Total général",
         }
     }
 

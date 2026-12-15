@@ -1087,13 +1087,7 @@ const COLONNE_DE_LA_SORTE: &str = "Rangée";
 
 /// La case de la sorte d'une rangee, en tete, quand le tableau detaille ses lignes (`Tableau::detaille`) ; rien sinon.
 fn case_de_la_sorte(t: &Tableau, sorte: SorteDeRangee) -> Option<String> {
-    let mot = match sorte {
-        SorteDeRangee::Ligne => "Ligne",
-        SorteDeRangee::Detail => "Détail",
-        SorteDeRangee::SousTotal => "Sous-total",
-        SorteDeRangee::TotalGeneral => "Total général",
-    };
-    t.detaille().then(|| mot.to_string())
+    t.detaille().then(|| sorte.libelle().to_string())
 }
 
 /// `csv_tableau` : point-virgule, virgule decimale, UTF-8 avec BOM.
