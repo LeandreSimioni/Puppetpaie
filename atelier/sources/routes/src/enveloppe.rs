@@ -120,6 +120,8 @@ impl<'de> Deserialize<'de> for Charge {
 
 /// Le refus d'une charge qui n'est pas un objet.
 const CHARGE_MAL_FORMEE: &str = "La demande est mal formée : sa charge est un objet {…}.";
+/// Ce qu'un refus dit d'une case exigee que la charge laisse vide (`Charge::a_la_porte`), apres son libelle.
+const A_REMPLIR: &str = "à remplir";
 
 impl Charge {
     /// LA CHARGE QU'EST L'OBJET `objet` : son mot de passe lu en sa forme (`MotDePasseDeLaCharge`), puis retire de l'objet
@@ -157,7 +159,22 @@ impl Charge {
     /// route fait sa phrase (`case_nommee`) ; rien ne s'ecrit. Une charge est une saisie : le texte de chaque notion se
     /// range d'abord dans sa forme, comme la saisie d'une fiche (`socle::forme::lire_saisie`).
     pub fn lire<T: DeserializeOwned>(&self) -> R<T> {
-        self.objet.lire_saisie(&[MOT_DE_PASSE], "La demande est mal formée.").map_err(|m| m.reclasser(Classe::MalFormee))
+        self.objet.lire_saisie(&[MOT_DE_PASSE], "La demande est mal formée.").map_err(|m| self.a_la_porte(m))
+    }
+
+    /// UNE FAUTE A LA PORTE DE LA CHARGE, rangee par son type : la case que la forme exige (un champ qui n'est pas
+    /// `Option`) et que la charge laisse vide (absente, nulle, un texte vide : la personne ne l'a pas remplie) est une
+    /// saisie a finir, un refus ordinaire qui la nomme et dit de la remplir (`SaisieIncomplete`) ; toute autre faute (une
+    /// valeur ecrite que son type refuse, une cle inconnue) est une demande mal formee (`MalFormee`).
+    fn a_la_porte(&self, m: Echec) -> Echec {
+        use socle::echec::{APart, CaseDeLaSaisie, CaseRefusee};
+        match &m.a_part {
+            Some(APart::Case(c)) if matches!(&c.case, CaseDeLaSaisie::Cle(k) if self.objet.case_vide(k)) => {
+                let case = CaseRefusee { detail: A_REMPLIR.to_string(), ..c.clone() };
+                Echec { classe: Some(Classe::SaisieIncomplete), a_part: Some(APart::Case(case)), ..m }
+            }
+            _ => m.reclasser(Classe::MalFormee),
+        }
     }
 
     /// LA CHARGE LUE EN SA FORME `T` comme `lire`, mais en douceur pour ses cases tapees, `douces` (d'une seule valeur)
@@ -165,7 +182,7 @@ impl Charge {
     /// reste se lit (`socle::forme::Objet::lire_saisie_en_ecartant`) ; la route dit sous la case quoi corriger. Une page
     /// ou l'on tape tout en continu ne se vide pas pour une case ; une charge mal formee refuse comme `lire`.
     pub fn lire_en_ecartant<T: DeserializeOwned>(&self, douces: &[&str], en_rangees: &[socle::forme::RangeesDouces<'_>]) -> R<socle::forme::SaisieDouce<T>> {
-        self.objet.lire_saisie_en_ecartant(&[MOT_DE_PASSE], douces, en_rangees, "La demande est mal formée.").map_err(|m| m.reclasser(Classe::MalFormee))
+        self.objet.lire_saisie_en_ecartant(&[MOT_DE_PASSE], douces, en_rangees, "La demande est mal formée.").map_err(|m| self.a_la_porte(m))
     }
 
     /// LA CHARGE LUE EN SA FORME `T` comme `lire`, sauf sa cle `cle_du_jour`, et le jour du mois que celle-ci dit, lu une
@@ -173,7 +190,7 @@ impl Charge {
     /// (`socle::forme::Objet::jour_du_mois`). Absent ou nul, aucun jour ; un jour qui n'est pas de ce mois se refuse a sa
     /// case, comme toute valeur qui ne se lit pas.
     pub fn lire_avec_le_jour<T: DeserializeOwned>(&self, cle_du_jour: &str, mois_de: impl Fn(&T) -> socle::mois::Mois) -> R<(T, Option<socle::date::Jour>)> {
-        let t: T = self.objet.lire_saisie(&[MOT_DE_PASSE, cle_du_jour], "La demande est mal formée.").map_err(|m| m.reclasser(Classe::MalFormee))?;
+        let t: T = self.objet.lire_saisie(&[MOT_DE_PASSE, cle_du_jour], "La demande est mal formée.").map_err(|m| self.a_la_porte(m))?;
         let jour = self.objet.jour_du_mois(cle_du_jour, mois_de(&t), "La demande est mal formée.").map_err(|m| m.reclasser(Classe::MalFormee))?;
         Ok((t, jour))
     }

@@ -487,6 +487,15 @@ impl Objet {
         self.0.keys().map(String::as_str).collect()
     }
 
+    /// LA CASE `cle` EST-ELLE VIDE ? Absente, nulle, ou un texte vide : la personne ne l'a pas remplie.
+    pub fn case_vide(&self, cle: &str) -> bool {
+        match self.0.get(cle) {
+            None | Some(Value::Null) => true,
+            Some(Value::String(s)) => s.is_empty(),
+            Some(_) => false,
+        }
+    }
+
     /// LA VALEUR DE LA SEULE CLE `cle`, LUE EN SA FORME `T` comme une saisie (`lire_saisie`) ; absente, aucune.
     #[track_caller]
     pub fn lire_une<T: DeserializeOwned>(&self, cle: &str, phrase: &str) -> R<Option<T>> {

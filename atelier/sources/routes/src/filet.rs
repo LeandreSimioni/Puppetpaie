@@ -15,7 +15,7 @@ use serde::Serialize;
 
 use compagnie::incidents::{self, Ligne, Nature, DEPOSE, EN_ATTENTE};
 use compagnie::problemes::{self, Apercu, CaptureDeLaPage, EtatDuMessage};
-use crate::catalogue::{Acte, Affiche, Fiche, FORME, OPERATION};
+use crate::catalogue::{Acte, Affiche, Fiche, CASE_VIDE, FORME, OPERATION};
 use crate::catalogue::Route;
 use crate::catalogue::{Ecran, Place};
 use crate::declaration::{charge, dit, ChampDuType, ChargeDuType, Legende};
@@ -52,7 +52,7 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ChargeMessage::CHARGE,
         exemple: r#"{"texte":"La phrase de la DSN est coupée.","ecran":"Engagements, novembre 2026","captures":[{"type":"image/png","donnees":"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="}]}"#,
         rend: "corps (ce qui part), caviarde, serveur, captures, incidents",
-        refus: &[OPERATION, FORME],
+        refus: &[OPERATION, CASE_VIDE, FORME],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Lit,
         phrase: 0,
@@ -65,7 +65,7 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ChargeMessage::CHARGE,
         exemple: r#"{"texte":"La phrase de la DSN est coupée.","ecran":"Engagements, novembre 2026","captures":[{"type":"image/png","donnees":"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="}]}"#,
         rend: "ce que rend signalements, la boîte vidée pour un message neuf, qui dit merci ; id, deja (vrai : il était déjà enregistré)",
-        refus: &[OPERATION, FORME],
+        refus: &[OPERATION, CASE_VIDE, FORME],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Ecrit,
         phrase: 0,
