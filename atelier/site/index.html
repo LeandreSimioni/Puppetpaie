@@ -166,6 +166,8 @@ main{flex:1;min-height:100vh;display:flex;flex-direction:column;align-items:cent
                     color:var(--logo);text-decoration:underline;text-decoration-color:rgba(35,80,196,.35);
                     text-underline-offset:.3em}
 .carte-outil:hover .aller{text-decoration-color:var(--logo)}
+.carte-outil.centree{margin:0;padding:0;align-items:center;text-align:center;max-width:24em}
+p.carte-outil:hover .titre{text-decoration:none}
 .carte-outil:hover .titre{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.15em}
 .signature{font:italic 400 1.15rem "EB Garamond",Georgia,serif;
            margin-top:.6rem !important}
@@ -196,14 +198,18 @@ main{flex:1;min-height:100vh;display:flex;flex-direction:column;align-items:cent
   <div class="deux">
   <section class="telecharger" aria-labelledby="t-essayer">
     <h2 id="t-essayer">Essayer sans rien installer</h2>
-    <ul class="systemes">
-      <li class="principal"><a href="/demo/">Essayer le logiciel dans le navigateur</a></li>
-    </ul>
-    <p class="autres">Une compagnie fictive, dans cet onglet&nbsp;: 15&nbsp;Mo à charger, rien n’est installé ni gardé.</p>
+    <a class="carte-outil centree" href="/demo/">
+      <span class="titre">Une compagnie fictive, prête à l’emploi</span>
+      <span class="dit">Faites une paie, un contrat ou une DSN pour voir comment tout s’enchaîne, dans cet onglet. Rien n’est installé ni gardé.</span>
+      <span class="aller">Ouvrir la démo →</span>
+    </a>
+    <p class="autres">15&nbsp;Mo à charger</p>
   </section>
 
   <section class="telecharger" aria-labelledby="t-demo">
     <h2 id="t-demo">Télécharger le logiciel</h2>
+    <p class="carte-outil centree"><span class="titre">Sur votre ordinateur</span>
+      <span class="dit">Un programme de 20&nbsp;Mo, qui garde vos paies chez vous. Pour Windows, Linux et macOS.</span></p>
     <ul class="systemes" id="systemes">
       <li data-systeme="windows"><a href="https://github.com/LeandreSimioni/PuppetPaie/releases/latest/download/PuppetPaie-installeur-windows.exe">Windows</a></li>
       <li data-systeme="linux"><a href="https://github.com/LeandreSimioni/PuppetPaie/releases/latest/download/PuppetPaie-linux.zip">Linux</a></li>
