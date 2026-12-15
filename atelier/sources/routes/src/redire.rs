@@ -181,7 +181,7 @@ pub(crate) fn anomalies_de<F: droit::fiche::FicheDatee>(brute: &F) -> Vec<declar
                     gravite: declarations::champs::Gravite::Erreur,
                     message: format!("« {} » ne se lit plus : la saisir de nouveau, ou dire qu'elle est vide.", ecrite_dite(cle, v)),
                     forcable: false,
-                    pourquoi: "Ce qui est écrit ne se lit plus : la valeur se saisit de nouveau.".to_string(),
+                    pourquoi: "Tant qu'elle attend, les paies et les déclarations de la compagnie ne se calculent pas.".to_string(),
                     libelle: None,
                 });
             }

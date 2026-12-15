@@ -181,7 +181,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Dire les mois de la compagnie, chacun son bilan.",
         charge: &super::SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "historique (les mois, chacun son titre, sa pastille, ses phrases, saisi_dit et, s'il reste à faire, le geste qui le reprend : reprendre, comme une action des étapes), phrase (aucun mois, quand il n'y en a pas)",
+        rend: "historique (les mois, chacun son titre, sa pastille, ses phrases, saisi_dit, son dépôt (depose_le, depose_dit), ses documents (documents_dit, sortes, fichiers), son exercice clos (clos, clos_dit), son échéance (echeance, echeance_depot), s'il se corrige (corrigeable) et, s'il reste à faire, le geste qui le reprend : reprendre, comme une action des étapes ; tant qu'une valeur d'une fiche attend d'être saisie de nouveau, ce qui est écrit se lit, et ce qui se calcule (l'échéance, corrigeable, reprendre) cède la place à attend, la phrase qui dit ce qu'il attend, et à redire, le geste qui ouvre la demande : dit, route valeurs-illisibles, charge), phrase (aucun mois, quand il n'y en a pas)",
         refus: &[OPERATION],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Lit,
@@ -799,13 +799,18 @@ fn configuration(ctx: &Contexte) -> R<ConfigurationDeLaPage> {
         erreurs += erreurs_de::<droit::fiche::FicheSpectacleDatee>(ctx, k, v.clone())?;
     }
     let erreurs = (erreurs > 0).then(|| socle::ecran::Pastille::de(socle::ecran::EtatDEcran::AFaire, &format!("{} erreur{} de configuration", erreurs, if erreurs > 1 { "s" } else { "" })));
-    // Ce qui manque pour payer se lit sur la preuve que rien n'attend (`redire::preuve`) : une valeur qui ne se lit plus
-    // n'y manque pas, le bandeau la dit a saisir de nouveau (`a_redire`).
-    let pour_payer = match ctx.rien_n_attend().map(|_| ctx.bareme(&jour)) {
-        Err(_) | Ok(Ok(_)) => None,
-        Ok(Err(e)) if e.dit_un_manque() => Some(e.phrase),
-        // Une panne (le disque, le socle livre) n'est pas ce qui manque pour payer : elle remonte.
-        Ok(Err(e)) => return Err(e),
+    // Ce qui manque pour payer se lit sur le bareme du jour, qui ne lit que la fiche Employeur (`Contexte::bareme`) : une
+    // valeur de cette fiche qui ne se lit plus le fait attendre, le bandeau la dit a saisir de nouveau (`a_redire`) ; une
+    // valeur d'une autre fiche ne lui manque pas, et ce qui manque pour payer se dit.
+    let employeur_attend = ctx.rien_n_attend().err().is_some_and(|v| v.0.iter().any(|n| matches!(n.fiche(), droit::fiche::FicheNommee::Entreprise)));
+    let pour_payer = match employeur_attend {
+        true => None,
+        false => match ctx.bareme(&jour) {
+            Ok(_) => None,
+            Err(e) if e.dit_un_manque() => Some(e.phrase),
+            // Une panne (le disque, le socle livre) n'est pas ce qui manque pour payer : elle remonte.
+            Err(e) => return Err(e),
+        },
     };
     Ok(ConfigurationDeLaPage {
         nom,
