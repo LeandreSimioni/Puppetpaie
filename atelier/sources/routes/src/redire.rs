@@ -152,6 +152,30 @@ pub(crate) fn en_attente(ctx: &Contexte) -> R<Option<String>> {
     phrase_d_attente(ctx, &en_attente_toutes(ctx), "la saisir de nouveau ; rien n'est relevé ni sauvegardé d'ici là.")
 }
 
+/// LES VALEURS DE LA FICHE `brute` QUI NE SE LISENT PLUS, en anomalies de la fiche rendue (`fiches::rendue`) : chacune sur
+/// sa case, une erreur qui ne se passe pas outre, qui dit ce qui est ecrit. La fiche les montre, jamais vides ; redite
+/// depuis elle, la valeur repond a la demande (`fiches::ecriture`).
+pub(crate) fn anomalies_de<F: droit::fiche::FicheDatee>(brute: &F) -> Vec<declarations::champs::Anomalie> {
+    struct Illisibles(Vec<declarations::champs::Anomalie>);
+    impl droit::fiche::VoirListe for Illisibles {
+        fn liste<T: socle::ecriture::EcritureDeCase>(&mut self, cle: droit::fiche::CaseDeFiche, liste: &[droit::fiche::Datee<T>]) {
+            for v in liste.iter().filter_map(|e| e.illisible.as_ref()) {
+                self.0.push(declarations::champs::Anomalie {
+                    champ: cle,
+                    gravite: declarations::champs::Gravite::Erreur,
+                    message: format!("« {} » ne se lit plus : la saisir de nouveau, ou dire qu'elle est vide.", ecrite_dite(cle, v)),
+                    forcable: false,
+                    pourquoi: "Rien ne se calcule tant qu'elle ne se lit pas.".to_string(),
+                    libelle: None,
+                });
+            }
+        }
+    }
+    let mut a = Illisibles(Vec::new());
+    brute.voir_listes(&mut a);
+    a.0
+}
+
 /// CE QUE LE BANDEAU DE CHAQUE ECRAN DIT tant qu'une valeur attend (`ouverture::BandeauDeLaPage`), avec ce qui ouvre la
 /// demande ; aucune phrase si rien n'attend.
 pub(crate) fn au_bandeau(ctx: &Contexte) -> R<Option<String>> {
