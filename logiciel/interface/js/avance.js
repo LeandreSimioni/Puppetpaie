@@ -2906,7 +2906,8 @@ function poserLEcranRendu(cible, r, relire) {
     .map((o, k) => `<button class="secondaire" data-ouvrir-ecran="${k}">${echapper(o.dit)}</button>`).join("")}</div><div data-sous-les-gestes></div>` : "";
   const dessinListes = !prennent ? "" : `<div data-gestes-listes>${gestesDansLOrdre(gestes, dansLAvance, (x) => !!x.en_case)}</div>`;
   // Ses tableaux (la pièce de la charte, `dessinerUnTableau`) et son fil (`dessinerLeFil`), puis ce qui se lit replié (`unDepliant`, plus haut).
-  const dessinTableaux = (r.tableaux || []).map(dessinerUnTableau).join("") + dessinerLeFil(r.fil);
+  // Le fil a sa place même vide (`data-fil`) : une relecture qui ne change que lui l'y redessine (`js/filet.js`).
+  const dessinTableaux = (r.tableaux || []).map(dessinerUnTableau).join("") + `<div data-fil>${dessinerLeFil(r.fil)}</div>`;
   const dessinReplis = (r.replis || []).filter((d) => d.sous == null).map(unDepliant).join("");
   // Ses tuiles (`dessinDesTuiles`), sous ce qu.il dit en tête ; ce qu.il pose sous lui (`dessous`), à la fin.
   const tuiles = r.tuiles || [];

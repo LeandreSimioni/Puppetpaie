@@ -256,17 +256,9 @@ function suivreLesMessages(boite, cible, charge, depuis) {
     let x;
     try { x = await api(PORTES.signalements, charge); } catch (e) { dire(e.message, "erreur"); return; }
     // Seul « Vos messages » change : la saisie, le merci et le reste de l'écran restent tels quels.
-    const neuf = document.createElement("div");
-    poserLEcranRendu(neuf, { fil: x.fil }, () => {});
-    const avant = cible.querySelector(".fil"), apres = neuf.querySelector(".fil");
-    if (avant && apres) avant.replaceWith(apres);
-    else if (avant) avant.remove();
-    else if (apres) {
-      // Pas de fil avant le premier message : il se pose où l'écran le dessine (`dessinerLeFil`), sous le bouton qui envoie.
-      const actions = cible.querySelector("[data-enregistrer]")?.closest(".actions");
-      if (actions) actions.after(apres);
-      else (cible.querySelector(".carte") || cible).append(apres);
-    }
+    // Le fil se redessine à sa place (`data-fil`, que l'écran pose même vide), par son seul dessin.
+    const place = cible.querySelector("[data-fil]");
+    if (place) place.innerHTML = dessinerLeFil(x.fil);
     dessinerPastilleReponses(x);
     if (x.en_cours) suivreLesMessages(boite, cible, charge, depuis);
   }, 3000);
