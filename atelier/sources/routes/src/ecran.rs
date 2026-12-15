@@ -4,6 +4,7 @@
 //! la reponse en ligne de commande voit la meme chose.
 
 use serde::{Deserialize, Serialize};
+use std::borrow::Cow;
 
 use crate::catalogue::{Affiche, Route};
 use crate::fiches::{CaseDeLaFiche, HistoireDUneCase};
@@ -66,26 +67,29 @@ impl Attente {
 /// qu'on retire ou qu'on modifie) : sa boite, son titre, ce qu'elle dit (`encarts` ; un refus, sa phrase), quand un
 /// terme vaut d'un autre jour, la case de ce jour (`jour`), le choix par defaut (`non`), et celui qui refait le meme
 /// geste, la case `cle` de sa charge vraie (`oui`). En ligne de commande, on rappelle la route avec cette case vraie.
-#[derive(Debug, Serialize)]
+/// Porte par un refus (la DSN deja partie), il se relit dans ce qu'il porte a part (`enveloppe::APart`).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub(crate) struct ConfirmerLeGeste {
-    pub(crate) titre: &'static str,
-    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub(crate) titre: Cow<'static, str>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub(crate) encarts: Vec<Encart>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) jour: Option<JourDEffet>,
-    pub(crate) non: &'static str,
-    pub(crate) oui: &'static str,
-    pub(crate) cle: &'static str,
+    pub(crate) non: Cow<'static, str>,
+    pub(crate) oui: Cow<'static, str>,
+    pub(crate) cle: Cow<'static, str>,
 }
 
 /// LE JOUR D'OU VAUT CE QU'ON CONFIRME (un terme qui change en cours de mois) : d'ou il vaut, en une phrase (`dit`), et
 /// sa case : son libelle, ce qu'elle montre d'abord (`propose`), la cle de la charge sous laquelle il part.
-#[derive(Debug, Serialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub(crate) struct JourDEffet {
     pub(crate) dit: String,
-    pub(crate) libelle: &'static str,
+    pub(crate) libelle: Cow<'static, str>,
     pub(crate) propose: String,
-    pub(crate) cle: &'static str,
+    pub(crate) cle: Cow<'static, str>,
 }
 
 /// CE QU'UN ECRAN ATTEND (le compte rendu d'un test) : la route qui va le chercher et sa charge, et quand ; la page

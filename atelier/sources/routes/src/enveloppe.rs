@@ -467,6 +467,30 @@ pub struct APart {
     anomalies: Option<Vec<declarations::champs::Anomalie>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     erreurs_dit: Option<String>,
+    /// Ce que montre la boite d'une fiche refusee (`routes::fiches`) : ses erreurs, si elles se passent outre
+    /// (`forcable`), et pourquoi.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    erreurs: Option<Vec<declarations::champs::Anomalie>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    forcable: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pourquoi: Option<Vec<String>>,
+    /// La boite d'un envoi refuse : son titre et le bouton qui la ferme (`envois::branchement::BoiteDuRefus`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    titre: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    fermer: Option<String>,
+    /// La boite qui confirme le geste refuse, et « oui » le refait (la DSN deja partie, `gestes::depot_acte`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    confirmer: Option<crate::ecran::ConfirmerLeGeste>,
+    /// Le modele de contrat dont un marqueur est en cause (`documents::contrat`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    modele: Option<String>,
+    /// Le dossier ou la compagnie devait revenir, et les fichiers qui y sont deja (`compagnie::restauration`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    dossier: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    fichiers: Option<Vec<String>>,
     /// Ou en est ce qui refuse un depot (`gestes::depot_acte`) : la DSN du mois, ou le test du fichier.
     #[serde(skip_serializing_if = "Option::is_none")]
     etat: Option<EtatAPart>,

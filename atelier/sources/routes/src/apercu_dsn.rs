@@ -470,7 +470,7 @@ impl ApercuDsn {
         let (mut tableaux, mut rangs) = (Vec::new(), Vec::new());
         match &self.recapitulatif {
             Some(Recapitulatif::Lu(r)) => {
-                encarts.push(crate::Encart { couleur: r.couleur, titre: r.titre.clone(), phrase: r.phrase.clone(), lire: Vec::new() });
+                encarts.push(crate::Encart { couleur: r.couleur.into(), titre: r.titre.clone(), phrase: r.phrase.clone(), lire: Vec::new() });
                 let vides = r.colonnes.len().saturating_sub(2);
                 let mut rangees = Vec::new();
                 for s in &r.salaries {
@@ -494,7 +494,7 @@ impl ApercuDsn {
             Some(Recapitulatif::Illisible { titre, erreur }) => encarts.push(crate::Encart::de(EtatDEcran::AFaire, *titre, erreur.clone())),
             None => {}
         }
-        encarts.push(crate::Encart { couleur: self.couleur_ordres, titre: self.ordres_titre.clone(), phrase: self.ordres_phrase.to_string(), lire: Vec::new() });
+        encarts.push(crate::Encart { couleur: self.couleur_ordres.into(), titre: self.ordres_titre.clone(), phrase: self.ordres_phrase.to_string(), lire: Vec::new() });
         if !self.ordres.is_empty() {
             let mut rangees = Vec::new();
             for o in &self.ordres {

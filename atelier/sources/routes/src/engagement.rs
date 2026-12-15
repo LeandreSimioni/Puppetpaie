@@ -288,12 +288,12 @@ type Avertissement = crate::ecran::ConfirmerLeGeste;
 /// l'engagement » renvoie avec `confirme`.
 fn avertir(engagements: Vec<Touche>, depuis: Option<socle::date::Jour>) -> Avertissement {
     Avertissement {
-        titre: "Modifier l'engagement",
+        titre: "Modifier l'engagement".into(),
         encarts: engagements.into_iter().map(|t| crate::Encart::de(socle::ecran::EtatDEcran::AFaire, t.qui, t.consequences.join(" ; "))).collect(),
-        jour: depuis.map(|j| crate::ecran::JourDEffet { dit: vaut_a_partir_du(&j), libelle: "le", propose: j.quantieme_ecrit(), cle: "jour" }),
-        non: "Annuler",
-        oui: "Modifier l'engagement",
-        cle: crate::declaration::cle!(ChargeModifier, confirme),
+        jour: depuis.map(|j| crate::ecran::JourDEffet { dit: vaut_a_partir_du(&j), libelle: "le".into(), propose: j.quantieme_ecrit(), cle: "jour".into() }),
+        non: "Annuler".into(),
+        oui: "Modifier l'engagement".into(),
+        cle: crate::declaration::cle!(ChargeModifier, confirme).into(),
     }
 }
 
@@ -710,12 +710,12 @@ fn retirer_engagement(ctx: &Contexte, charge: ChargeRetirer) -> R<Retrait> {
             Err(m) if parti => Ok(Retrait {
                 phrase: socle::phrase!("{}", m.phrase),
                 avertissement: Some(Avertissement {
-                    titre: "Retirer cet engagement ?",
+                    titre: "Retirer cet engagement ?".into(),
                     encarts: vec![crate::Encart::de(socle::ecran::EtatDEcran::AFaire, "", m.phrase)],
                     jour: None,
-                    non: "Garder l'engagement",
-                    oui: "Le rendre non actif",
-                    cle: crate::declaration::cle!(ChargeRetirer, confirme),
+                    non: "Garder l'engagement".into(),
+                    oui: "Le rendre non actif".into(),
+                    cle: crate::declaration::cle!(ChargeRetirer, confirme).into(),
                 }),
             }),
             Err(m) => Err(m),

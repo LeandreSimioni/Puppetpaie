@@ -67,7 +67,14 @@ fn dsn_deja_partie(message: impl Into<String>, etat: &compagnie::etat_dsn::EtatD
         etat: compagnie::etat_dsn::EtatDsn,
         confirmer: crate::ecran::ConfirmerLeGeste,
     }
-    let confirmer = crate::ecran::ConfirmerLeGeste { titre: "DSN déjà partie", encarts: Vec::new(), jour: None, non: "Ne pas renvoyer", oui: "Renvoyer quand même", cle: crate::declaration::cle!(crate::depots::ChargeDeposer, forcer) };
+    let confirmer = crate::ecran::ConfirmerLeGeste {
+        titre: "DSN déjà partie".into(),
+        encarts: Vec::new(),
+        jour: None,
+        non: "Ne pas renvoyer".into(),
+        oui: "Renvoyer quand même".into(),
+        cle: crate::declaration::cle!(crate::depots::ChargeDeposer, forcer).into(),
+    };
     let a_part = DsnDejaPartie { etat: etat.clone(), confirmer };
     Echec { a_part: Some(socle::echec::APart::forme(a_part)), ..erreur(Classe::DsnDejaDeposee, message) }
 }

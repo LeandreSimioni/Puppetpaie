@@ -602,21 +602,23 @@ declaration::charge! {
 pub(crate) const FERMER: &str = "Fermer";
 
 /// UN ENCART, tel que la page le dessine (`encart` de js/tuyau.js) : un titre en gras, sa phrase, la couleur de l'etat.
-/// La page n'ecrit aucune phrase : ce qu'une boite dit d'un cas, la route le rend ainsi.
-#[derive(Debug, Clone, serde::Serialize)]
+/// La page n'ecrit aucune phrase : ce qu'une boite dit d'un cas, la route le rend ainsi. Il se relit aussi dans ce qu'un
+/// refus porte a part (`enveloppe::APart`, la boite qui confirme un geste).
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
 pub(crate) struct Encart {
-    pub couleur: &'static str,
+    pub couleur: std::borrow::Cow<'static, str>,
     pub titre: String,
     pub phrase: String,
     /// Les textes qu'il cite, a lire a cote de sa phrase (le passage d'une convention qu'un avis du depot nomme) ;
     /// aucun : rien a lire.
-    #[serde(skip_serializing_if = "Vec::is_empty")]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub lire: Vec<droit::source::TexteALire>,
 }
 
 impl Encart {
     pub(crate) fn de(etat: socle::ecran::EtatDEcran, titre: impl Into<String>, phrase: impl Into<String>) -> Encart {
-        Encart { couleur: couleur_de_l_etat(etat), titre: titre.into(), phrase: phrase.into(), lire: Vec::new() }
+        Encart { couleur: couleur_de_l_etat(etat).into(), titre: titre.into(), phrase: phrase.into(), lire: Vec::new() }
     }
 
     /// Le meme encart, avec les textes qu'il cite.
