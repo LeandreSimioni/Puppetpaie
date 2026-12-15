@@ -93,7 +93,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Exporter un état (livre de paie, charges…) en tableau ou en fichier.",
         charge: &ChargeExporter::CHARGE,
         exemple: r#"{"etat":"livre-de-paie","periode":"2026-11","regroupement":"salarie","format":"csv"}"#,
-        rend: "l'état, et le fichier écrit (fichier_ecrit : celui du livre ou du tableau, et sa boîte : le télécharger, ou ouvrir son dossier) ; l'écran de ce qu'il dit et de son tableau (la régularisation CASC-SVP : ses étapes, ses gestes, dont l'envoi, une date par année), qui se pose sous les gestes de l'écran des états (apres : poser_dessous)",
+        rend: "l'état, et le fichier écrit (fichier_ecrit : celui du livre ou du tableau, et sa boîte : le télécharger, ou ouvrir son dossier) ; l'écran de ce qu'il dit et de son tableau (la régularisation CASC-SVP : ses étapes, ses gestes, dont l'envoi, une date par année ; encarts : chaque paie restée hors du journal comptable, avec la case qui la règle, remplir), qui se pose sous les gestes de l'écran des états (apres : poser_dessous)",
         refus: &[OPERATION, MANQUE],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
@@ -1142,7 +1142,11 @@ fn exporter(ctx: &Contexte, c: &ChargeExporter, ecrire: bool) -> R<EtatExporte> 
             fichier_ecrit = propose(&l.fichier, &l.periode)?;
             (l.periode.clone(), nom(&l.fichier)?.into_iter().collect(), l.avertissements.clone(), EtatRendu::Livre(l))
         }
-        Exporte::Tableau(t) => {
+        Exporte::Tableau(mut t) => {
+            // Ce qu'une case regle (le compte a ajouter au plan comptable) se dit une fois, dans un encart qui y mene.
+            for a in std::mem::take(&mut t.a_completer) {
+                ecran.encarts.push(crate::Encart::de_l_avertissement(&a)?);
+            }
             let mut dit = t.avertissements.clone();
             if t.donnees_personnelles {
                 dit.push(PERSONNELLES.to_string());

@@ -614,16 +614,27 @@ pub(crate) struct Encart {
     /// aucun : rien a lire.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub lire: Vec<droit::source::TexteALire>,
+    /// La case qui regle ce qu'il dit, dessinee comme sous un refus (`fiches::CaseARemplirVue`) : la page du plan
+    /// comptable ou ajouter le compte d'une paie restee hors du journal ; aucune : rien a remplir.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub remplir: Option<fiches::CaseARemplirVue>,
 }
 
 impl Encart {
     pub(crate) fn de(etat: socle::ecran::EtatDEcran, titre: impl Into<String>, phrase: impl Into<String>) -> Encart {
-        Encart { couleur: couleur_de_l_etat(etat).into(), titre: titre.into(), phrase: phrase.into(), lire: Vec::new() }
+        Encart { couleur: couleur_de_l_etat(etat).into(), titre: titre.into(), phrase: phrase.into(), lire: Vec::new(), remplir: None }
     }
 
     /// Le meme encart, avec les textes qu'il cite.
     pub(crate) fn lisant(self, lire: Vec<droit::source::TexteALire>) -> Encart {
         Encart { lire, ..self }
+    }
+
+    /// L'AVERTISSEMENT D'UN ETAT QU'UNE CASE REGLE (`documents::tableaux_export::AvertissementSitue`) : sa phrase, a
+    /// faire, et sa case a remplir ; sans case, sa phrase seule.
+    pub(crate) fn de_l_avertissement(a: &::documents::tableaux_export::AvertissementSitue) -> socle::echec::R<Encart> {
+        let remplir = a.remplir.as_ref().map(fiches::CaseARemplirVue::de).transpose()?;
+        Ok(Encart { remplir, ..Encart::de(socle::ecran::EtatDEcran::AFaire, "", a.phrase.clone()) })
     }
 
     /// L'encart en une ligne pour `moteur route --texte` : « titre : phrase ».

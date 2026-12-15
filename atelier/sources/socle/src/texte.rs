@@ -53,6 +53,16 @@ pub fn blanc(c: char) -> bool {
     matches!(c, '\u{9}'..='\u{d}' | '\u{1c}'..='\u{20}' | '\u{85}' | '\u{a0}' | '\u{1680}' | '\u{2000}'..='\u{200a}' | '\u{2028}' | '\u{2029}' | '\u{202f}' | '\u{205f}' | '\u{3000}')
 }
 
+/// UNE PHRASE FINIE PAR SON POINT : celle d'un refus qu'un avertissement reprend avant de poursuivre (« … : {phrase}
+/// Ses écritures restent hors du journal. »).
+pub fn avec_son_point(phrase: &str) -> String {
+    let p = phrase.trim_end();
+    match p.ends_with(['.', '!', '?', '…']) {
+        true => p.to_string(),
+        false => format!("{}.", p),
+    }
+}
+
 /// UNE SAISIE SANS SES BLANCS DE BORD, EN CAPITALES : la forme rangee d'un code que son texte ecrit en capitales (un code
 /// pays ISO 3166, `pays::CodePays::rangee` ; un code INSEE de commune : 2A, 2B).
 pub fn en_capitales(texte: &str) -> String {

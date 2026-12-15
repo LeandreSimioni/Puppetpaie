@@ -108,7 +108,7 @@ pub fn cotisations_par_organisme(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         // Une panne (le disque, un defaut du logiciel, une forme que le moteur ne porte pas) remonte avec sa classe.
         Err(e) if !e.dit_un_manque() => return Err(e),
         Err(e) => {
-            avert.push(format!("Les organismes de la compagnie ne se lisent pas (Configuration › Organismes et contrats) : {} Aucune cotisation n'est ventilée.", e.phrase));
+            avert.push(format!("Les organismes de la compagnie ne se lisent pas (Configuration › Organismes et contrats) : {} Aucune cotisation n'est ventilée.", socle::texte::avec_son_point(&e.phrase)));
             None
         }
     };

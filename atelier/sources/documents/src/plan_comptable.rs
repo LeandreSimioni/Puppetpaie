@@ -431,15 +431,6 @@ fn regroupements_seuls_dits<'de, D: Deserializer<'de>>(d: D) -> Result<Option<Or
     }
 }
 
-/// La cle du plan qui dit les comptes d'une ligne de cotisation (`Plan::regle`) : `lignes.<cotisation>` ou
-/// `regroupements.<regroupement>`.
-pub fn cle_dans_le_plan(id: &RegroupementDeComparaison) -> String {
-    match id {
-        RegroupementDeComparaison::Cotisation(c) => format!("lignes.{}", c),
-        autre => format!("regroupements.{}", autre),
-    }
-}
-
 /// Un compte et son libelle.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]

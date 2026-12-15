@@ -2309,11 +2309,13 @@ function brancherLeFichier(bloc, f) {
 }
 
 /** UN FICHIER QUE LE LOGICIEL VIENT D'ÉCRIRE, dans sa boîte (Léandre, 13/12/2026 : « un pop-up ou on télécharge le zip
- *  ou on ouvre le dossier ») : ce que la route en dit, ce qu'il faut en savoir, et ses deux gestes. */
+ *  ou on ouvre le dossier ») : ce que la route en dit, ce qu'il faut en savoir, ce qui reste à régler et sa case
+ *  (`encarts`), et ses deux gestes. */
 function proposerLeFichier(f) {
   ouvrirBoite(`<h3>${echapper(f.titre)}</h3>
     <p>${echapper(f.dit)}</p>
     ${(f.a_savoir || []).map((a) => `<div class="encart info">${echapper(a)}</div>`).join("")}
+    ${encarts(f.encarts || [])}
     <div class="actions">${gestesDuFichier(f)}</div>`);
   brancherLeFichier(document.getElementById("boite"), f);
 }

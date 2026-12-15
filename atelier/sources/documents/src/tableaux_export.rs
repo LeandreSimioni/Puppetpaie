@@ -794,21 +794,20 @@ impl Section {
     }
 }
 
-/// UN AVERTISSEMENT ET L'ENDROIT QUI LE REGLE : ce qu'un etat dit sans refuser (sa phrase), et, quand le refus qu'il
-/// reprend le portait a part, le fichier et la cle ou le regler (`socle::echec::Lieu` : le compte qui manque au plan
-/// comptable, `config/plan-comptable.json` et sa cle). Le journal comptable du mois les rend
-/// (`ecritures_comptables::ecritures_du_mois`) ; la route en dit chaque phrase, et rend a part ceux qu'un endroit regle.
-#[derive(Clone, Debug, Serialize)]
+/// UN AVERTISSEMENT ET LA CASE QUI LE REGLE : ce qu'un etat dit sans refuser (sa phrase), et, quand le refus qu'il
+/// reprend la portait a part, la case a remplir (`droit::fiche::CaseARemplir` : la page du plan comptable ou ajouter un
+/// compte, la case d'une fiche). Le journal comptable du mois les rend (`ecritures_comptables::ecritures_du_mois`) ; la
+/// route dit chacun une fois : sa phrase seule, ou, avec sa case, comme un refus qui mene a sa case.
+#[derive(Clone, Debug)]
 pub struct AvertissementSitue {
     pub phrase: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub lieu: Option<socle::echec::Lieu>,
+    pub remplir: Option<droit::fiche::CaseARemplir>,
 }
 
 impl AvertissementSitue {
-    /// Un avertissement qu'aucun endroit ne regle.
-    pub fn sans_lieu(phrase: String) -> AvertissementSitue {
-        AvertissementSitue { phrase, lieu: None }
+    /// Un avertissement qu'aucune case ne regle.
+    pub fn sans_case(phrase: String) -> AvertissementSitue {
+        AvertissementSitue { phrase, remplir: None }
     }
 }
 
@@ -822,9 +821,9 @@ pub struct Tableau {
     pub sections: Vec<Section>,
     pub total: Option<Ligne>,
     pub avertissements: Vec<String>,
-    /// Les avertissements qu'un endroit regle (`AvertissementSitue`, son lieu), chacun avec sa phrase, aussi dite dans
-    /// `avertissements`.
-    #[serde(skip_serializing_if = "Vec::is_empty")]
+    /// Les avertissements qu'une case regle (`AvertissementSitue`), hors d'`avertissements` : la route les rend une fois,
+    /// chacun avec sa case (`routes::archives::exporter`) ; le fichier les ecrit apres les autres (`a_dire`).
+    #[serde(skip)]
     pub a_completer: Vec<AvertissementSitue>,
     pub sources: Vec<String>,
     pub mois: Vec<Mois>,
@@ -866,6 +865,11 @@ pub fn nom_du_fichier<S: Serializer>(f: &Option<PathBuf>, s: S) -> Result<S::Ok,
 }
 
 impl Tableau {
+    /// Ce que le fichier du tableau dit sous lui : ses avertissements, puis ceux qu'une case regle.
+    fn a_dire(&self) -> impl Iterator<Item = &str> {
+        self.avertissements.iter().map(String::as_str).chain(self.a_completer.iter().map(|a| a.phrase.as_str()))
+    }
+
     pub fn nouveau(etat: EtatDExport, titre: impl Into<String>, periode: impl Into<String>) -> Tableau {
         Tableau {
             etat,
@@ -1137,7 +1141,7 @@ pub fn csv_tableau(t: &Tableau, ctx: Option<&Contexte>) -> R<Vec<u8>> {
         }
         precedent = genre;
     }
-    for a in &t.avertissements {
+    for a in t.a_dire() {
         ligne(&mut s, &[]);
         ligne(&mut s, &[format!("! {}", a)]);
     }
@@ -1184,7 +1188,7 @@ struct FichierTableau<'a> {
     colonnes: &'a [Colonne],
     sections: &'a [Section],
     total: Option<&'a Ligne>,
-    avertissements: &'a [String],
+    avertissements: Vec<&'a str>,
     sources: &'a [String],
     donnees_personnelles: bool,
     format: FormatDExport,
@@ -1201,7 +1205,7 @@ pub fn json_tableau(t: &Tableau, _ctx: Option<&Contexte>) -> R<Vec<u8>> {
         colonnes: &t.colonnes,
         sections: &t.sections,
         total: t.total.as_ref(),
-        avertissements: &t.avertissements,
+        avertissements: t.a_dire().collect(),
         sources: &t.sources,
         donnees_personnelles: t.donnees_personnelles,
         format: t.format,
@@ -1281,7 +1285,7 @@ pub fn xlsx_tableau(t: &Tableau, ctx: Option<&Contexte>) -> R<Vec<u8>> {
         ligne += 1;
     }
     let simple = Style::CLASSEUR;
-    for a in &t.avertissements {
+    for a in t.a_dire() {
         ligne += 1;
         ws.texte(ligne, 0, format!("! {}", a), &simple);
         ligne += 1;
@@ -1332,7 +1336,7 @@ pub fn html_tableau(t: &Tableau, ctx: Option<&Contexte>) -> R<Vec<u8>> {
         echapper(&t.periode),
         if t.donnees_personnelles { " &mdash; porte des données personnelles" } else { "" }
     );
-    let pied: String = t.avertissements.iter().map(|a| format!("<p class='note'>! {}</p>", echapper(a))).collect::<String>()
+    let pied: String = t.a_dire().map(|a| format!("<p class='note'>! {}</p>", echapper(a))).collect::<String>()
         + &t.sources.iter().map(|s| format!("<p class='source'>Source : {}</p>", echapper(s))).collect::<String>();
     let page = format!(
         "<!DOCTYPE html><html lang='fr'><head><meta charset='utf-8'><title>{} — {}</title><style>{} body{{font-size:10pt;margin:24px}}td,th{{font-size:9pt}}</style></head><body>{}<table><tr>{}</tr>{}</table>{}</body></html>",
@@ -1573,7 +1577,7 @@ pub fn pdf_tableau(t: &Tableau, ctx: Option<&Contexte>) -> R<Vec<u8>> {
     let rangs: Vec<(Vec<String>, SorteDeRangee)> = rangees(t).into_iter().map(|(d, genre)| (t.colonnes.iter().map(|c| cellule_lisible(d, c, genre)).collect(), genre)).collect();
     let rangs: Vec<(Vec<String>, SorteDeRangee)> = rangs.into_iter().map(|(cellules, genre)| (en_retrait(cellules, genre), genre)).collect();
     let entetes: Vec<(String, bool)> = t.colonnes.iter().map(|c| (c.libelle.clone(), c.a_droite())).collect();
-    let d = description_pdf(&t.titre, &t.periode, lire_nom(ctx), &sous, &format!("{} — {}", t.titre, t.periode), &entetes, &rangs, &t.avertissements, &t.sources, t.orientation);
+    let d = description_pdf(&t.titre, &t.periode, lire_nom(ctx), &sous, &format!("{} — {}", t.titre, t.periode), &entetes, &rangs, &t.a_dire().map(str::to_string).collect::<Vec<_>>(), &t.sources, t.orientation);
     pdf_fabrique(&d)
 }
 

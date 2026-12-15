@@ -1986,7 +1986,8 @@ impl ManqueVu {
                 | OuRemplir::Rubriques
                 | OuRemplir::Identite
                 | OuRemplir::Coffre
-                | OuRemplir::Import,
+                | OuRemplir::Import
+                | OuRemplir::PlanComptable,
                 _,
             ) => None,
         };

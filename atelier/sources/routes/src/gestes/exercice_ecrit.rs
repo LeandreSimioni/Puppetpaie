@@ -79,14 +79,25 @@ pub(crate) struct ExportCompta {
     pub(crate) fichier: Option<PathBuf>,
     pub(crate) plan: String,
     pub(crate) avertissements: Vec<String>,
-    /// Les avertissements qu'un endroit regle (le compte a ajouter au plan comptable), avec leur lieu.
+    /// Les avertissements qu'une case regle (le compte a ajouter au plan comptable), hors d'`avertissements`.
     pub(crate) a_completer: Vec<AvertissementSitue>,
 }
 
+/// LE FICHIER ECRIT DE L'EXPORT COMPTABLE, tel que sa boite le propose (`socle::ecran::FichierEcrit` : ce qu'il faut
+/// savoir, le telecharger, ouvrir son dossier), et, sous ce qu'il faut savoir, chaque avertissement qu'une case regle,
+/// en encart qui y mene (`Encart::de_l_avertissement`).
+#[derive(Debug, Serialize)]
+struct FichierDeLExport {
+    #[serde(flatten)]
+    fichier: socle::ecran::FichierEcrit,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    encarts: Vec<crate::Encart>,
+}
+
 /// Ce que rend `export-compta` : sa phrase (l'annee, le nombre d'ecritures), l'annee et ses mois (de `du` a `au`), les
-/// totaux, et le fichier ecrit tel que sa boite le propose (ce qu'il faut savoir, le telecharger, ouvrir son dossier) ;
-/// en apercu, rien n'est ecrit, et ce qu'il faut savoir se dit a part (`avertissements`). Les ecritures elles-memes se
-/// lisent dans l'etat « Journal de paie — écritures comptables » (`exporter`).
+/// totaux, et le fichier ecrit tel que sa boite le propose (`FichierDeLExport`) ; en apercu, rien n'est ecrit, et ce
+/// qu'il faut savoir se dit a part (`avertissements`, et `encarts` pour ce qu'une case regle). Chaque avertissement se dit
+/// une fois. Les ecritures elles-memes se lisent dans l'etat « Journal de paie — écritures comptables » (`exporter`).
 #[derive(Debug, Serialize)]
 pub(crate) struct ExportComptaRendu {
     phrase: socle::texte::Phrase,
@@ -99,13 +110,12 @@ pub(crate) struct ExportComptaRendu {
     #[serde(serialize_with = "socle::grandeurs::ecrit::texte::serialize")]
     total_credit: Montant,
     #[serde(skip_serializing_if = "Option::is_none")]
-    fichier_ecrit: Option<socle::ecran::FichierEcrit>,
+    fichier_ecrit: Option<FichierDeLExport>,
     plan: String,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     avertissements: Vec<String>,
-    /// Ceux des avertissements qu'un endroit regle, chacun avec sa phrase et son lieu (le fichier et la cle).
     #[serde(skip_serializing_if = "Vec::is_empty")]
-    a_completer: Vec<AvertissementSitue>,
+    encarts: Vec<crate::Encart>,
 }
 
 impl crate::enveloppe::Dite for ExportComptaRendu {
@@ -118,6 +128,7 @@ impl ExportCompta {
     /// Ce que la route rend, et le fichier ecrit sous la compagnie `racine`, tel que sa boite le propose.
     pub(crate) fn rendu(self, racine: &Path) -> R<ExportComptaRendu> {
         let n = socle::ecran::compte(self.ecritures.len(), "écriture", "écritures");
+        let encarts = self.a_completer.iter().map(crate::Encart::de_l_avertissement).collect::<R<Vec<_>>>()?;
         let fichier_ecrit = match &self.fichier {
             Some(p) => Some(
                 socle::ecran::FichierEcrit::de(
@@ -137,9 +148,9 @@ impl ExportCompta {
             ),
             None => None,
         };
-        let (phrase, avertissements) = match &fichier_ecrit {
-            Some(_) => (socle::phrase!("Export comptable de {} : {}, écrit.", self.annee, n), Vec::new()),
-            None => (socle::phrase!("Export comptable de {} : {}, rien n'est écrit.", self.annee, n), self.avertissements),
+        let (phrase, fichier_ecrit, avertissements, encarts) = match fichier_ecrit {
+            Some(fichier) => (socle::phrase!("Export comptable de {} : {}, écrit.", self.annee, n), Some(FichierDeLExport { fichier, encarts }), Vec::new(), Vec::new()),
+            None => (socle::phrase!("Export comptable de {} : {}, rien n'est écrit.", self.annee, n), None, self.avertissements, encarts),
         };
         Ok(ExportComptaRendu {
             phrase,
@@ -152,7 +163,7 @@ impl ExportCompta {
             fichier_ecrit,
             plan: self.plan,
             avertissements,
-            a_completer: self.a_completer,
+            encarts,
         })
     }
 }
@@ -200,9 +211,9 @@ pub(crate) fn export_compta(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
         let (du_mois, non_portees) = ecritures_du_mois(ctx, compagnie, m, &plan, &departs, &porteurs)?;
         ecritures.extend(du_mois);
         for n in non_portees {
-            avert.push(n.phrase.clone());
-            if n.lieu.is_some() {
-                a_completer.push(n);
+            match n.remplir {
+                Some(_) => a_completer.push(n),
+                None => avert.push(n.phrase),
             }
         }
     }

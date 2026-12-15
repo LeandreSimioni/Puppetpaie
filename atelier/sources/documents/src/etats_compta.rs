@@ -279,8 +279,8 @@ impl std::fmt::Display for NumeroDEcriture {
 }
 
 /// Les ecritures de la periode -- une ecriture (une piece) par mois, ses lignes dans l'ordre de `ecritures_du_mois` ; ce
-/// qu'elles ne portent pas se dit dans `avert`, et ce qu'un endroit regle (le compte a ajouter au plan) se rend aussi a
-/// part, avec son lieu.
+/// qu'elles ne portent pas se dit dans `avert`, sauf ce qu'une case regle (le compte a ajouter au plan), qui se rend a
+/// part, avec sa case.
 fn ecritures_de(ctx: &Contexte, p: &Periode, avert: &mut Vec<String>, d: &Demande) -> R<(Vec<Ecriture>, Plan, String, Vec<AvertissementSitue>)> {
     let (plan, origine) = crate::plan_comptable::plan(ctx)?;
     let mut out = Vec::new();
@@ -290,9 +290,9 @@ fn ecritures_de(ctx: &Contexte, p: &Periode, avert: &mut Vec<String>, d: &Demand
         let (ecritures, non_portees) = ecritures_du_mois(ctx, compagnie, m, &plan, &d.departs, &d.porteurs)?;
         out.extend(ecritures);
         for n in non_portees {
-            avert.push(n.phrase.clone());
-            if n.lieu.is_some() {
-                a_completer.push(n);
+            match n.remplir {
+                Some(_) => a_completer.push(n),
+                None => avert.push(n.phrase),
             }
         }
     }

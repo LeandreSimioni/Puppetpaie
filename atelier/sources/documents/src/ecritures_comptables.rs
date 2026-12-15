@@ -23,10 +23,10 @@ fn refus(m: String) -> Echec {
     erreur(Classe::Refuse, m)
 }
 
-/// Un compte qui manque au plan comptable de la compagnie : le fichier et la cle a remplir vont a part.
-fn manque_au_plan(m: String, cle: String) -> Echec {
-    socle::echec::refus_avec(m, socle::echec::Lieu { fichier: Some(crate::plan_comptable::PLAN_COMPTABLE), cle: Some(cle), ..Default::default() })
-        .reclasser(Classe::Refuse)
+/// Un compte qui manque au plan comptable de la compagnie : la phrase dit lequel, et la page ou l'ajouter va a part
+/// (`droit::fiche::CaseARemplir`), comme toute case a remplir.
+fn manque_au_plan(m: String) -> Echec {
+    droit::fiche::CaseARemplir::page(droit::fiche::OuRemplir::PlanComptable).refus(Classe::Refuse, m)
 }
 
 droit::cle_opaque! {
@@ -86,8 +86,8 @@ fn date_et_libelle(mois: Mois) -> (socle::date::Jour, String) {
 /// une autre raison (un montant que ses pieces taisent, son salarie sans nom, son prelevement qu'elle ne porte pas),
 /// reste hors du journal : le mois rassemble et ne refuse jamais en bloc (`atelier/AGENTS.md`), comme l'etat des
 /// organismes. Une panne remonte. Rend aussi ce qu'elle ne porte pas (`AvertissementSitue`) : une phrase par paie mise
-/// de cote (`engagement::etats::PaieDeCote`), par paie restee hors du journal (avec, a part, le compte a ajouter au plan
-/// comptable), et par montant au compte d'attente, que l'export dit sans refuser le reste.
+/// de cote (`engagement::etats::PaieDeCote`), par paie restee hors du journal (avec la case a remplir que son refus porte :
+/// la page du plan comptable ou ajouter un compte), et par montant au compte d'attente, que l'export dit sans refuser le reste.
 ///
 /// CE QUE LE MOIS VERSE ET DECLARE (`engagement::etats::verses_du_mois`) : un mois deja declare garde ses ecritures ; un
 /// ecart que la DSN de ce mois porte d'un mois d'avant (`engagement::etats::EcartDeclare`) s'ecrit dans ce mois, a part,
@@ -102,7 +102,7 @@ pub fn ecritures_du_mois(ctx: &Contexte, compagnie: &engagement::variables::Vari
     // l'organisme, et ce qu'encaisse un organisme sans compte de tiers, va au compte d'attente (`Plan::a_repartir`), et
     // se dit.
     let orgs = mur::organismes(ctx).map_err(socle::echec::Echec::refus_du_mois)?;
-    let mut notes: Vec<AvertissementSitue> = a_dire.iter().map(|p| AvertissementSitue::sans_lieu(p.phrase())).collect();
+    let mut notes: Vec<AvertissementSitue> = a_dire.iter().map(|p| AvertissementSitue::sans_case(p.phrase())).collect();
     // Les paies du mois ensemble, puis chaque ecart a part, avec ce que ses lignes disent de lui.
     let mut du_mois = PartsDuJournal::vides();
     let mut ecarts: Vec<(String, PartsDuJournal)> = Vec::new();
@@ -114,8 +114,8 @@ pub fn ecritures_du_mois(ctx: &Contexte, compagnie: &engagement::variables::Vari
                 None => du_mois.fondre(parts),
                 Some(e) => ecarts.push((e, parts)),
             },
-            // UNE PAIE DONT LES ECRITURES SE REFUSENT reste hors du journal, nommee avec sa phrase et ce qu'elle porte a
-            // part (le compte a ajouter au plan comptable) ; le mois rassemble les autres et ne refuse jamais en bloc
+            // UNE PAIE DONT LES ECRITURES SE REFUSENT reste hors du journal, nommee avec sa phrase et la case a remplir
+            // que son refus porte (la page du plan comptable ou ajouter un compte) ; le mois rassemble les autres et ne refuse jamais en bloc
             // (`atelier/AGENTS.md`). Une panne (le disque, un defaut du logiciel, une forme que le moteur ne porte pas)
             // n'est pas le refus d'une paie : elle remonte avec sa classe.
             Err(e) if e.dit_un_manque() => {
@@ -123,11 +123,8 @@ pub fn ecritures_du_mois(ctx: &Contexte, compagnie: &engagement::variables::Vari
                     Some(ecart) => ecart,
                     None => format!("{}, {}", lib_mois, nom),
                 };
-                let lieu = match e.a_part {
-                    Some(socle::echec::APart::Lieu(l)) => Some(l),
-                    _ => None,
-                };
-                notes.push(AvertissementSitue { phrase: format!("{} : {} Ses écritures restent hors du journal.", qui, avec_son_point(&e.phrase)), lieu });
+                let remplir = e.forme_a_part::<droit::fiche::CaseARemplir>().cloned();
+                notes.push(AvertissementSitue { phrase: format!("{} : {} Ses écritures restent hors du journal.", qui, socle::texte::avec_son_point(&e.phrase)), remplir });
             }
             Err(e) => return Err(e),
         }
@@ -149,17 +146,8 @@ pub fn ecritures_du_mois(ctx: &Contexte, compagnie: &engagement::variables::Vari
             format!("Défaut du logiciel : l'écriture de {} n'est pas équilibrée (débit {}, crédit {}).", lib_mois, texte::dit(d), texte::dit(c)),
         ));
     }
-    notes.extend(a_repartir.into_iter().map(AvertissementSitue::sans_lieu));
+    notes.extend(a_repartir.into_iter().map(AvertissementSitue::sans_case));
     Ok((out, notes))
-}
-
-/// Une phrase finie par son point : celle d'un refus qu'un avertissement reprend avant de poursuivre.
-fn avec_son_point(phrase: &str) -> String {
-    let p = phrase.trim_end();
-    match p.ends_with(['.', '!', '?', '…']) {
-        true => p.to_string(),
-        false => format!("{}.", p),
-    }
 }
 
 /// LES LIGNES D'UN GROUPE DE PAIES DU MOIS `mois` (ses paies ensemble, ou un ecart), chacune nommee par `nomme` (le
@@ -293,7 +281,7 @@ impl PartsDuJournal {
 }
 
 /// CE QU'UNE PAIE DU MOIS PORTE AU JOURNAL (`PartsDuJournal`), ou le refus qui la laisse hors du journal, avec sa
-/// phrase et, a part, le compte a ajouter au plan comptable : `ecritures_du_mois`.
+/// phrase et, a part, la page du plan comptable ou ajouter le compte qui manque : `ecritures_du_mois`.
 fn de_la_paie(ctx: &Contexte, plan: &Plan, p: &engagement::etats::PaieDuMois, orgs: &droit::organismes::Organismes) -> R<PartsDuJournal> {
     let zero = Montant::ZERO;
     // Le salarie, tel que ses lignes le nomment (son nom est exige).
@@ -388,7 +376,6 @@ fn de_la_paie(ctx: &Contexte, plan: &Plan, p: &engagement::etats::PaieDuMois, or
                         "La retenue « {} » ({}) n'a pas de compte dans le plan comptable. L'y ajouter parmi les retenues : un compte 425 pour un acompte ou une avance, 427 pour une saisie ou une opposition.",
                         code, l_libelle
                     ),
-                    format!("retenues.{}", rubrique.regle()),
                 ));
             };
             // Le libelle du plan, sinon celui de la rubrique.
@@ -461,7 +448,6 @@ fn de_la_paie(ctx: &Contexte, plan: &Plan, p: &engagement::etats::PaieDuMois, or
                         "La ligne de bulletin « {} » ({}) n'a pas de compte dans le plan comptable. L'y ajouter parmi {}, avec son compte de charge.",
                         id, l.libelle(), parmi
                     ),
-                    crate::plan_comptable::cle_dans_le_plan(&id),
                 ));
             };
             // Le libelle du plan, sinon celui du bulletin.

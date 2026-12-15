@@ -1099,7 +1099,8 @@ pub fn manques_dits(acte: ActeExigeant, fiches: &[(FicheAJuger<'_>, droit::fiche
             | OuRemplir::Rubriques
             | OuRemplir::Identite
             | OuRemplir::Coffre
-            | OuRemplir::Import => format!("dans {}", ou.endroit()),
+            | OuRemplir::Import
+            | OuRemplir::PlanComptable => format!("dans {}", ou.endroit()),
         };
         let cases: Vec<String> = manquent.iter().map(|m| format!("« {} »", m.libelle)).collect();
         lignes.push(format!("{} {}", a_qui, cases.join(", ")));

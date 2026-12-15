@@ -324,7 +324,8 @@ fn ligne(m: crate::champs::Manquant, piece: PieceQuiLaPorte, ou: OuRemplir) -> M
         | OuRemplir::Rubriques
         | OuRemplir::Identite
         | OuRemplir::Coffre
-        | OuRemplir::Import => (m.ecran.to_string(), None),
+        | OuRemplir::Import
+        | OuRemplir::PlanComptable => (m.ecran.to_string(), None),
     };
     Manque {
         cle,

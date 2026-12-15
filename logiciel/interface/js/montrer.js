@@ -43,10 +43,11 @@ const pastilleDeLEtat = (p) => p && p.mots
 /* Un encart de la même couleur : `.encart` a ses propres classes. */
 const ENCART_DE_COULEUR = { vert: "bien", orange: "attention", rouge: "erreur", gris: "info" };
 
-/* Un encart que le moteur rend (`routes::encart` : titre, phrase, couleur, et les textes qu'il cite, `lire`) ; rien
- * s'il n'y en a pas. La page n'écrit aucune phrase : ce qu'une boîte dit d'un cas lui vient ainsi de la route. */
+/* Un encart que le moteur rend (`routes::encart` : titre, phrase, couleur, les textes qu'il cite, `lire`, et la case
+ * qui règle ce qu'il dit, `remplir`, dessinée comme sous un refus, `htmlDeLaCaseARemplir`) ; rien s'il n'y en a pas. La
+ * page n'écrit aucune phrase : ce qu'une boîte dit d'un cas lui vient ainsi de la route. */
 const encart = (e) => e && (e.titre || e.phrase)
-  ? `<div class="encart ${ENCART_DE_COULEUR[e.couleur]}">${e.titre ? `<b>${echapper(e.titre)}</b> ` : ""}${e.phrase ? echapper(e.phrase) : ""}${e.lire ? ` ${textesALire(e.lire)}` : ""}</div>` : "";
+  ? `<div class="encart ${ENCART_DE_COULEUR[e.couleur]}">${e.titre ? `<b>${echapper(e.titre)}</b> ` : ""}${e.phrase ? echapper(e.phrase) : ""}${e.lire ? ` ${textesALire(e.lire)}` : ""}${e.remplir ? htmlDeLaCaseARemplir(e.remplir) : ""}</div>` : "";
 const encarts = (l) => l.map(encart).join("");
 
 /** Ce que la réponse dit à lire : sa phrase, puis ses lignes (chaque route automatique rend sa phrase). */

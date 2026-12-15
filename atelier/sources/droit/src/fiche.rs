@@ -1474,6 +1474,8 @@ pub enum OuRemplir {
     Coffre,
     #[serde(rename = "importer")]
     Import,
+    #[serde(rename = "plan-comptable")]
+    PlanComptable,
 }
 
 impl OuRemplir {
@@ -1483,7 +1485,7 @@ impl OuRemplir {
             OuRemplir::Entreprise => Some(FicheNommee::Entreprise),
             OuRemplir::Salarie { cle, .. } => Some(FicheNommee::Salarie(cle.clone())),
             OuRemplir::Spectacle { cle, .. } => Some(FicheNommee::Spectacle(cle.clone())),
-            OuRemplir::Metiers | OuRemplir::Organismes | OuRemplir::ModelesContrat | OuRemplir::Rubriques | OuRemplir::Identite | OuRemplir::Coffre | OuRemplir::Import => None,
+            OuRemplir::Metiers | OuRemplir::Organismes | OuRemplir::ModelesContrat | OuRemplir::Rubriques | OuRemplir::Identite | OuRemplir::Coffre | OuRemplir::Import | OuRemplir::PlanComptable => None,
         }
     }
 
@@ -1500,6 +1502,7 @@ impl OuRemplir {
             OuRemplir::Identite => "identite",
             OuRemplir::Coffre => "coffre",
             OuRemplir::Import => "importer",
+            OuRemplir::PlanComptable => "plan-comptable",
         }
     }
 
@@ -1517,6 +1520,7 @@ impl OuRemplir {
             OuRemplir::Identite => "Configuration › Signature & tampon".to_string(),
             OuRemplir::Coffre => "Configuration › Mots de passe".to_string(),
             OuRemplir::Import => "Configuration › Reprendre l'historique".to_string(),
+            OuRemplir::PlanComptable => "Configuration › Plan comptable".to_string(),
         }
     }
 }
