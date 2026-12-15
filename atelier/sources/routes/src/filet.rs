@@ -774,6 +774,7 @@ fn tableau_des_messages(liste: &[problemes::SignalementVu], soude: bool) -> Opti
             (None, EtatDuMessage::Arrive, _) if soude => (String::from("Il est arrivé chez l'éditeur."), None),
             (None, EtatDuMessage::Arrive, _) => (String::from("Pas encore de réponse."), None),
             (None, EtatDuMessage::EnCours, _) => (String::from("Pas encore de réponse : il part."), None),
+            (None, EtatDuMessage::PasParti, Some(raison)) if soude => (raison.clone(), None),
             (None, EtatDuMessage::PasParti, Some(raison)) => (format!("Pas encore parti : {}", raison), None),
             (None, EtatDuMessage::PasParti, None) if soude => (String::from("Il n'est pas parti."), None),
             (None, EtatDuMessage::PasParti, None) => (String::from("Pas encore parti."), None),
