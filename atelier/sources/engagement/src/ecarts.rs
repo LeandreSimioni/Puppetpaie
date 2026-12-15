@@ -45,7 +45,7 @@ use crate::variables::VariablesDeLaCompagnie;
 
 use crate::calcul::LigneCotisation;
 use droit::forme_bareme::{
-    IdDeCotisation, APEC_T1, APEC_T2, ATMP, AUTRES_1, AUTRES_2, AUTRES_3, AUTRES_4, CCN, CET, CONGES_SPEC, FCAP, PARITARISME, PREVOYANCE, RETRAITE_T1, THALIE, VERSEMENT_MOBILITE,
+    IdDeCotisation, APEC_T1, APEC_T2, ATMP, AUTRES_1, AUTRES_2, AUTRES_3, AUTRES_4, CCN, CET, CONGES_SPEC, FCAP, PARITARISME, PREVOYANCE, RETRAITE_T1, THALIE, THALIE_TB, VERSEMENT_MOBILITE,
 };
 use crate::ecarts_connus::Constat;
 use crate::importe::{CotisationImprimee, Importe, LogicielDUnBulletin, PaieVersee};
@@ -457,10 +457,11 @@ impl serde::Serialize for SorteDeNonComparaison {
 /// Quand le bulletin importe n'imprime pas la premiere a part, elle se compare dans la seconde (le modele de l'arrete
 /// du 25/02/2016, art. 3 : « Autres charges dues par l'employeur » ; la ligne « Retraite complementaire, CEG et CET »).
 /// Thalie Sante n'a pas d'entree dans la table de lecture des bulletins (`bulletins-lecture-base.json`) : aucun bulletin
-/// importe ne l'imprime a part, et la notre se compare dans « Autres ».
-const REPLIS: [(IdDeCotisation, RegroupementDeComparaison); 3] = [
+/// importe ne l'imprime a part, et les notres (ses deux tranches) se comparent dans « Autres ».
+const REPLIS: [(IdDeCotisation, RegroupementDeComparaison); 4] = [
     (CONGES_SPEC, RegroupementDeComparaison::Autres),
     (THALIE, RegroupementDeComparaison::Autres),
+    (THALIE_TB, RegroupementDeComparaison::Autres),
     (CET, RegroupementDeComparaison::Cotisation(RETRAITE_T1)),
 ];
 

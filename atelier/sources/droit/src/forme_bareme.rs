@@ -916,7 +916,9 @@ pub const AUTRES_2: IdDeCotisation = IdDeCotisation::du_moteur("autres_2");
 pub const AUTRES_3: IdDeCotisation = IdDeCotisation::du_moteur("autres_3");
 pub const AUTRES_4: IdDeCotisation = IdDeCotisation::du_moteur("autres_4");
 pub const CONGES_SPEC: IdDeCotisation = IdDeCotisation::du_moteur("conges_spec");
+/// Thalie Sante des intermittents, ses deux tranches de prevoyance (fiche Audiens 139, `<TAPrev>` et `<TBPrev>`).
 pub const THALIE: IdDeCotisation = IdDeCotisation::du_moteur("thalie");
+pub const THALIE_TB: IdDeCotisation = IdDeCotisation::du_moteur("thalie_tb");
 pub const FCAP: IdDeCotisation = IdDeCotisation::du_moteur("fcap");
 pub const PARITARISME: IdDeCotisation = IdDeCotisation::du_moteur("paritarisme");
 /// Les lignes dont l'organisme et le compte de tiers recoivent les parts Urssaf et chomage de la reduction generale

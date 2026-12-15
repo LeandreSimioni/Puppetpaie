@@ -656,7 +656,7 @@ fn rang(l: &engagement::calcul::LigneCotisation, garanties: &[IdDeCotisation]) -
         Rang::Ligne(3, FAMILLE)
     } else if *id == cot::CHOMAGE {
         Rang::Ligne(4, CHOMAGE)
-    } else if seule_employeur && (Regroupement::DE_L_EMPLOYEUR_SEUL.contains(id) || [cot::CONGES_SPEC, cot::THALIE].contains(id)) {
+    } else if seule_employeur && (Regroupement::DE_L_EMPLOYEUR_SEUL.contains(id) || [cot::CONGES_SPEC, cot::THALIE, cot::THALIE_TB].contains(id)) {
         Rang::Autres
     } else if Regroupement::DE_LA_CONVENTION.contains(id) {
         Rang::Ligne(8, CONVENTION)
