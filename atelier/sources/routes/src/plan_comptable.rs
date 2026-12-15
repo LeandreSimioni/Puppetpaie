@@ -14,7 +14,7 @@ use crate::fiches::{creer_dossier, ecrire, CaseDeLaFiche};
 use crate::imprevus::GesteDeRoute;
 use crate::SansCharge;
 use compagnie::avant::sauver_avant;
-use documents::plan_comptable::{comptes_changes, lignes_du_plan, plan_livre_remis, plan_saisi, ComptesSaisis, LigneDuPlan, PlanDeLaCompagnie, PLAN_COMPTABLE};
+use documents::plan_comptable::{ancien_plan_non_repris, comptes_changes, lignes_du_plan, plan_livre_remis, plan_saisi, ComptesSaisis, LigneDuPlan, PlanDeLaCompagnie, PLAN_COMPTABLE};
 use droit::contexte::Contexte;
 use socle::echec::R;
 
@@ -28,7 +28,7 @@ const POSTE: Affiche = Affiche::new("Poste");
 const DEBITE: ColonneDeLaListe = ColonneDeLaListe::de("charge", Affiche::new("Compte débité"));
 const CREDITE: ColonneDeLaListe = ColonneDeLaListe::de("tiers", Affiche::new("Compte crédité"));
 
-const REND: &str = "phrase, encarts, gestes (remettre les comptes livrés, quand un compte en diffère), disposition en_tableau (les postes sont une liste : un tableau, le poste puis le compte débité et le compte crédité), cases (une ligne du plan par case, sa clé : brut, frais, avantages_en_nature, net, pas, retenues.<rubrique>, lignes.<cotisation>, regroupements.<regroupement>, organismes.<organisme>, provision_conges.conges ou provision_conges.charges ; son libellé, ce que le compte reçoit ; son bloc, la section ; ses parties, charge et tiers, celles qu'elle porte), enregistrer (la route, la charge, le champ où vont les cases : chacune sous sa clé)";
+const REND: &str = "phrase, encarts, gestes (remettre les comptes livrés, quand un compte en diffère), disposition en_tableau (les postes sont une liste : un tableau, le poste puis le compte débité et le compte crédité), cases (une ligne du plan par case, sa clé : brut, frais, avantages_en_nature, net, pas, retenues.<rubrique>, lignes.<cotisation>, regroupements.<regroupement>, organismes.<organisme> (son identifiant dans la DSN : le SIRET de son versement, ou le code de l'organisme complémentaire), provision_conges.conges ou provision_conges.charges ; son libellé, ce que le compte reçoit ; son bloc, la section ; ses parties, charge et tiers, celles qu'elle porte), enregistrer (la route, la charge, le champ où vont les cases : chacune sous sa clé)";
 
 /// Les routes de ce module, et leurs fiches.
 pub const ROUTES: &[Fiche] = &[
@@ -48,7 +48,7 @@ pub const ROUTES: &[Fiche] = &[
         route: Route::PlanComptableEnregistrer,
         geste: "Écrire les comptes que la compagnie tient autrement que le plan livré.",
         charge: &ComptesAEcrire::CHARGE,
-        exemple: r#"{"comptes":{"brut":{"charge":"641100"},"lignes.maladie":{"charge":"645100"},"organismes.urssaf":{"tiers":"431000"}}}"#,
+        exemple: r#"{"comptes":{"brut":{"charge":"641100"},"lignes.maladie":{"charge":"645100"},"organismes.78861779300013":{"tiers":"431000"}}}"#,
         rend: "ce que plan-comptable rend",
         refus: &[OPERATION, FORME, ILLISIBLE],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
@@ -165,7 +165,12 @@ fn dire(ctx: &Contexte, fait: Option<&str>) -> R<PlanDit> {
         cases.push(CaseDeLaFiche::de_parties(l.ligne.clone(), l.libelle, valeur, parties, Vec::new(), None).dans_le_bloc(l.ligne.section().titre()));
     }
     let gestes = if changes { vec![GesteDeRoute::avec_cases(Route::PlanComptableLivre, SansCharge {}, REMETTRE, Vec::new(), SansCharge {}, SansCharge {})] } else { Vec::new() };
-    let encarts = vec![crate::Encart::de(socle::ecran::EtatDEcran::Information, "", "Les comptes que l'export comptable écrit. Ceux du plan comptable général sont posés d'office ; changez ceux que votre comptable tient autrement.")];
+    let mut encarts = vec![crate::Encart::de(socle::ecran::EtatDEcran::Information, "", "Les comptes que l'export comptable écrit. Ceux du plan comptable général sont posés d'office ; changez ceux que votre comptable tient autrement.")];
+    // Ce que le plan de la compagnie ecrivait sous l'ancienne forme (un compte de tiers par ligne) et qui ne se reprend
+    // pas en un compte par organisme : a ressaisir, organisme par organisme.
+    for dit in ancien_plan_non_repris(ctx)? {
+        encarts.push(crate::Encart::de(socle::ecran::EtatDEcran::AFaire, "", dit));
+    }
     let phrase = match fait {
         Some(f) => socle::phrase!("{}", f),
         None if changes => socle::phrase!("Plan comptable : des comptes diffèrent du plan livré."),

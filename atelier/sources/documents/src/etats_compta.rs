@@ -197,8 +197,8 @@ fn cp1252(lignes: &[String]) -> Vec<u8> {
 /// Le libelle d'un compte, lu dans le plan : organismes, brut, net, PAS, retenues, puis les charges
 /// (le premier libelle de ligne qui le porte) ; aucun pour un compte que le plan ne nomme pas.
 fn libelle_compte(plan: &Plan, compte: &NumeroDeCompte) -> Option<String> {
-    if let Some(o) = plan.organisme_du_compte(compte) {
-        return Some(o.libelle.clone());
+    if let Some(nom) = plan.nom_du_compte_d_organismes(compte) {
+        return Some(nom);
     }
     for (c, libelle) in [
         (&plan.brut.compte, &plan.brut.libelle),

@@ -112,7 +112,19 @@ pub fn ecritures_du_mois(ctx: &Contexte, compagnie: &engagement::variables::Vari
         let e = m.entry(k).or_insert(zero);
         *e += v;
     };
+    // L'ORGANISME DE CHAQUE MONTANT : celui que la DSN lui donne (`engagement::encaissements`). Une paie dont une ligne ne
+    // le dit pas se met de cote, entiere, et se dit : l'ecriture du mois ne la porte pas.
+    let orgs = mur::organismes(ctx).map_err(en_refus)?;
+    let enc = engagement::encaissements::Encaisseurs::de(&orgs);
+    let mut sans_organismes: Vec<engagement::encaissements::PaieSansOrganismes> = Vec::new();
     for (p, pas) in paies.iter().zip(&pas_des_paies) {
+        let lignes = match p.encaissements(ctx, &enc).map_err(en_refus)? {
+            Ok(l) => l,
+            Err(sans) => {
+                sans_organismes.push(sans);
+                continue;
+            }
+        };
         // UN PERMANENT N'A PAS DE SPECTACLE : son brut va a sa propre section.
         let titre = match p.spectacle().and_then(|s| s.titre.dite()).filter(|t| !t.is_empty()) {
             Some(t) => t.clone(),
@@ -212,13 +224,8 @@ pub fn ecritures_du_mois(ctx: &Contexte, compagnie: &engagement::variables::Vari
         // difference, `engagement::rappel::RappelCotise`), que son brut et ses nets comptent deja : sans elles,
         // l'ecriture ne s'equilibrerait pas. Le rappel ne porte pas de ventilation. Chaque ligne credite l'organisme qui
         // l'encaisse, et chacune de ses parts le sien (`engagement::encaissements`).
-        let organismes = p.organismes(ctx).map_err(en_refus)?;
-        let rg_de_la_paie = p.validee().and_then(|v| v.reduction_generale.as_ref());
-        for (l, reduction_generale) in p.cotisations().into_iter().map(|l| (l, rg_de_la_paie)).chain(p.cotisations_des_rappels().into_iter().map(|l| (l, None))) {
-            let Some(id) = l.cotisation() else {
-                return Err(refus(format!("La ligne de bulletin « {} » ne dit pas sa cotisation : elle n'a pas de compte dans le plan comptable.", l.libelle())));
-            };
-            let id = &id;
+        for e in lignes {
+            let (id, l) = (&e.cle, &e.ligne);
             let Some(regle) = plan.regle(id) else {
                 let parmi = match id {
                     RegroupementDeComparaison::Cotisation(_) => "les lignes",
@@ -242,14 +249,14 @@ pub fn ecritures_du_mois(ctx: &Contexte, compagnie: &engagement::variables::Vari
             if let Some(pat) = l.montant_employeur().map(Montant::au_centime).filter(|x| !x.est_nul()) {
                 *charge.entry((regle.charge.clone(), libelle)).or_insert(zero) += pat;
             }
-            for e in organismes.de_la_ligne(id, &l, reduction_generale).map_err(en_refus)? {
+            for e in &e.parts {
                 let du = [e.salarie, e.employeur].into_iter().flatten().filter(|x| !x.est_nul()).fold(zero, |a, x| a + x);
                 if du.est_nul() {
                     continue;
                 }
-                let Some(compte) = plan.organisme(e.organisme) else {
+                let Some(compte) = plan.organisme(&e.organisme) else {
                     return Err(manque_au_plan(
-                        format!("L'organisme « {} » n'a pas de compte de tiers dans le plan comptable. L'y ajouter parmi les organismes.", e.organisme),
+                        format!("{} ({}) n'a pas de compte de tiers dans le plan comptable. L'y ajouter parmi les organismes.", orgs.nom(&e.organisme), e.organisme),
                         format!("organismes.{}", e.organisme),
                     ));
                 };
@@ -301,7 +308,7 @@ pub fn ecritures_du_mois(ctx: &Contexte, compagnie: &engagement::variables::Vari
         ligne(c, lib, *m, zero, None, None);
     }
     for (c, m) in &tiers {
-        let nom = plan.organisme_du_compte(c).map(|o| o.libelle.clone()).ok_or_else(|| socle::fichiers::manque(c.as_str()))?;
+        let nom = plan.nom_du_compte_d_organismes(c).ok_or_else(|| socle::fichiers::manque(c.as_str()))?;
         ligne(c, &nom, zero, *m, None, None);
     }
     // Au credit, une ligne pour le mois : la dette envers la DGFiP, qui la preleve sur la declaration du mois.
@@ -327,7 +334,7 @@ pub fn ecritures_du_mois(ctx: &Contexte, compagnie: &engagement::variables::Vari
             lib_mois, texte::dit(d), texte::dit(c)
         )));
     }
-    Ok((out, a_dire.iter().map(engagement::etats::PaieDeCote::phrase).collect()))
+    Ok((out, a_dire.iter().map(engagement::etats::PaieDeCote::phrase).chain(sans_organismes.iter().map(engagement::encaissements::PaieSansOrganismes::phrase)).collect()))
 }
 
 /// Un champ qui porte le delimiteur, un guillemet ou un

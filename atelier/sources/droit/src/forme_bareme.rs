@@ -929,31 +929,11 @@ pub const ALLOCATIONS_FAMILIALES: IdDeCotisation = IdDeCotisation::du_moteur("fa
 pub const REDUCTION_GENERALE: IdDeCotisation = IdDeCotisation::du_moteur("reduction_generale");
 
 forme! {
-    /// LA PART D'UNE LIGNE DU BULLETIN QU'UN AUTRE ORGANISME ENCAISSE : une ligne que le modele du bulletin imprime pour
-    /// plusieurs contributions (« Autres contributions dues par l'employeur » : la Thalie sante, versee a Audiens Prevoyance
-    /// par la DSN ; la contribution conventionnelle des intermittents, que l'Afdas collecte) dit chacune ici, son organisme,
-    /// son taux sur la base de la ligne et son libelle ; le reste de la ligne va a son organisme (`Rubrique::organisme`).
-    /// Le bulletin n'en imprime rien : le journal comptable et l'etat des cotisations par organisme la creditent a part.
-    #[derive(PartialEq)]
-    pub struct PartDUnOrganisme {
-        pub organisme: crate::organismes::OrganismeQuiEncaisse,
-        #[serde(deserialize_with = "socle::grandeurs::lu::court::deserialize")]
-        pub taux: Taux,
-        pub libelle: String,
-    }
-}
-
-forme! {
     /// Une ligne de cotisation du bulletin.
     pub struct Rubrique {
         pub id: IdDeCotisation,
         pub famille: Option<FamilleDeCotisation>,
         pub libelle: Option<String>,
-        /// L'organisme qui encaisse la ligne (ce que ses parts, `parts`, n'envoient pas ailleurs) : le journal comptable
-        /// le credite, l'etat des cotisations par organisme la range sous lui.
-        pub organisme: Option<crate::organismes::OrganismeQuiEncaisse>,
-        /// Les parts de la ligne qu'un autre organisme encaisse (`PartDUnOrganisme`).
-        pub parts: Option<Vec<PartDUnOrganisme>>,
         /// Son assiette dans les bases du calcul.
         pub base: Option<Assiette>,
         /// Les deux parts, en pourcent ; absente ou nulle : pas de part de ce cote.
@@ -998,8 +978,6 @@ impl Rubrique {
             id,
             famille: None,
             libelle: None,
-            organisme: None,
-            parts: None,
             base: None,
             taux_pat: None,
             taux_sal: None,
@@ -1078,12 +1056,6 @@ forme! {
     pub struct RubriqueModifiee {
         pub famille: Option<FamilleDeCotisation>,
         pub libelle: Option<String>,
-        /// L'organisme que la couche donne a la ligne (le chomage d'un permanent, celui d'un CDD d'usage hors des
-        /// annexes : l'Urssaf).
-        pub organisme: Option<crate::organismes::OrganismeQuiEncaisse>,
-        /// Les parts que la couche donne a la ligne (`Rubrique::parts`). Elles vont avec son taux patronal : une couche
-        /// qui le change dit les siennes, et sans elles la ligne entiere va a son organisme.
-        pub parts: Option<Vec<PartDUnOrganisme>>,
         pub base: Option<Assiette>,
         pub taux_pat: Option<TauxDate>,
         #[serde(default, deserialize_with = "socle::grandeurs::lu::court::option::deserialize")]
@@ -1126,12 +1098,32 @@ forme! {
         pub code_insee: Option<crate::fiche::CodeInsee>,
         /// Les lignes du bulletin dont la cotisation est la somme.
         pub lignes: Option<Vec<IdDeCotisation>>,
+        /// LA LIGNE DU BULLETIN QUE PAIE L'ORGANISME DE LA COTISATION, quand elle n'en est pas la somme (`lignes`) : une
+        /// ligne qui fond plusieurs cotisations du meme organisme (le chomage des intermittents : 040, 048, 041) ou que
+        /// la cotisation declare a son taux (la prevoyance des intermittents). Le journal comptable et l'etat des
+        /// cotisations par organisme y lisent a qui va la ligne (`engagement::encaissements`) ; la DSN ne la lit pas.
+        pub paie_la_ligne: Option<IdDeCotisation>,
+        /// LA LIGNE DU BULLETIN DONT LA COTISATION EST UNE PART (la Thalie santé dans `autres_1`) : son organisme en
+        /// encaisse le montant que la DSN declare ; le reste de la ligne va a l'organisme de la ligne
+        /// (`engagement::encaissements`).
+        pub part_de_la_ligne: Option<IdDeCotisation>,
         /// Une cotisation ajoutee : celle apres laquelle elle se range.
         pub apres: Option<CodeCotisation81>,
     }
 }
 
 impl CotisationDsn {
+    /// LE MONTANT D'UNE COTISATION QUI SE DECLARE A SON TAUX, sur la base `b` : la somme de ses composants, chacun au
+    /// centime, sinon son taux, au centime ; `None` : elle n'a pas de taux. La DSN le declare (S21.G00.81.004), et le
+    /// journal comptable en credite son organisme quand elle est une part d'une ligne du bulletin (`part_de_la_ligne`).
+    pub fn montant_au_taux(&self, b: Montant) -> Option<Montant> {
+        let taux = self.taux?.0;
+        Some(match self.composants.as_ref().filter(|c| !c.is_empty()) {
+            Some(composants) => composants.iter().fold(Montant::ZERO, |s, t| s + b.fois_taux(*t).au_centime()),
+            None => b.fois_taux(taux).au_centime(),
+        })
+    }
+
     /// UNE COTISATION QUE LA PILE AJOUTE d'elle-meme (le versement mobilite, le regime local d'Alsace-Moselle) : sa base
     /// 78 est le brut, son taux porte sur `base`.
     pub(crate) fn sur_le_brut(bloc78: BaseAssujettie, code81: CodeCotisation81, org: IdentifiantDOrganisme, base: Assiette, taux: Taux) -> CotisationDsn {
@@ -1150,6 +1142,8 @@ impl CotisationDsn {
             cle_total: None,
             code_insee: None,
             lignes: None,
+            paie_la_ligne: None,
+            part_de_la_ligne: None,
             apres: None,
             source: None,
             note: None,
@@ -1913,8 +1907,6 @@ forme! {
         pub id: IdDeCotisation,
         pub famille: Option<FamilleDeCotisation>,
         pub libelle: Option<String>,
-        /// L'organisme qui encaisse sa ligne (`Rubrique::organisme`).
-        pub organisme: Option<crate::organismes::OrganismeQuiEncaisse>,
         pub base: Option<BaseParPopulation>,
         #[serde(default, deserialize_with = "socle::grandeurs::lu::court::option::deserialize")]
         pub taux_pat: Option<Taux>,

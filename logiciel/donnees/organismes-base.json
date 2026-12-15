@@ -81,6 +81,19 @@
       ]}
     }
   ],
+  "hors_dsn": [
+    {
+      "cle": "afdas",
+      "nom": "Afdas",
+      "objet": "la contribution conventionnelle des intermittents du spectacle",
+      "part_de_la_ligne": "autres_1",
+      "taux": 0.1,
+      "population": "activite",
+      "depuis": "2025-01-01",
+      "source": {"fichier": "atelier/reference/sources/afdas-1790-plaquette-loisirs-2026-20260929.md", "emetteur": "afdas", "article": "plaquette 2026, p. 1 et schéma", "citation": "CONTRIBUTIONS CONVENTIONNELLES INTERMITTENTS DU SPECTACLE 0.10% + forfait"},
+      "note": "L'Afdas la collecte (« L'Afdas reste votre collecteur : pour vos contributions conventionnelles, y compris intermittents du spectacle et volontaires », même plaquette, p. 1), hors DSN : aucune cotisation de la DSN ne la porte. Sur le bulletin, elle est dans la ligne autres_1 des intermittents (0,10 % de son taux, depuis la masse salariale 2025) ; le forfait ne passe pas par le bulletin."
+    }
+  ],
   "sans_individu": {
     "quoi": "Un mois sans aucun salarié se déclare en « normale sans individu » ; S20.G00.08 nomme les organismes précédemment destinataires qui n'ont plus d'individu rattaché ce mois-ci : Agirc-Arrco 88, France Travail 93, Congés Spectacles 97. L'Urssaf et l'organisme complémentaire n'y figurent pas (`dsn::fabriquer`).",
     "absence_de_rattachement": ["88", "93", "97"],

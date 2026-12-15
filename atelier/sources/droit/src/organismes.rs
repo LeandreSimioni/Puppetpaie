@@ -50,6 +50,41 @@ forme_notee! {
         pub sans_individu: SansIndividu,
         pub ctp_urssaf: TableCtp,
         pub contrats: Contrats,
+        pub hors_dsn: Vec<OrganismeHorsDsn>,
+    }
+}
+
+/// UN ORGANISME QUI ENCAISSE UNE PART D'UNE LIGNE DU BULLETIN SANS QUE LA DSN LE PAIE (la contribution conventionnelle
+/// des intermittents, que l'Afdas collecte) : sa cle (`CleDOrganisme`), son nom, ce qu'il encaisse, la ligne dont il
+/// prend une part, son taux sur la base de cette ligne, la population qu'elle vise et le premier jour ou elle vaut, et le
+/// texte qui le dit. Le reste de la ligne va a l'organisme de la ligne (`engagement::encaissements`).
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct OrganismeHorsDsn {
+    pub cle: CleDOrganisme,
+    pub nom: String,
+    pub objet: String,
+    pub part_de_la_ligne: crate::forme_bareme::IdDeCotisation,
+    #[serde(deserialize_with = "socle::grandeurs::lu::court::deserialize")]
+    pub taux: socle::grandeurs::Taux,
+    pub population: crate::natures::Paie,
+    pub depuis: Jour,
+    pub source: Fondement,
+    pub note: Option<String>,
+}
+
+crate::cle_opaque! {
+    /// L'ORGANISME QUI ENCAISSE UN MONTANT D'UNE PAIE, tel que la DSN le nomme : l'identifiant d'un organisme qu'elle
+    /// paie (S21.G00.20.001 d'un versement, `Versement::siret` ; le delegataire d'une adhesion, S21.G00.15.002), ou,
+    /// pour un organisme qu'aucune DSN ne paie, sa cle dans `organismes-base.json` (`OrganismeHorsDsn::cle`). Le plan
+    /// comptable lui donne son compte de tiers ; le journal comptable et l'etat des cotisations par organisme le
+    /// creditent (`engagement::encaissements`).
+    pub struct CleDOrganisme, "organisme";
+}
+
+impl From<&IdentifiantDOrganisme> for CleDOrganisme {
+    fn from(id: &IdentifiantDOrganisme) -> CleDOrganisme {
+        CleDOrganisme(std::borrow::Cow::Owned(id.as_str().to_string()))
     }
 }
 
@@ -403,66 +438,6 @@ pub const SANTE_PERMANENTS: CleDeContrat = CleDeContrat::du_moteur("sante_perman
 pub enum RoleDuContrat {
     Prevoyance,
     Sante,
-}
-
-/// L'ORGANISME QUI ENCAISSE UNE LIGNE DU BULLETIN, ou une part d'une ligne (`forme_bareme::PartDUnOrganisme`) : celui que
-/// le bareme lui donne (`organisme` d'une rubrique, que la nature du contrat change : le chomage d'un permanent va a
-/// l'Urssaf), le meme que la DSN paie (bloc S21.G00.20 : l'Urssaf, France Travail, Audiens Retraite, Audiens Prevoyance,
-/// la caisse des Conges Spectacles), et l'Afdas, qui collecte elle-meme la contribution conventionnelle des intermittents
-/// (« L'Afdas reste votre collecteur : pour vos contributions conventionnelles, y compris intermittents du spectacle »,
-/// `atelier/reference/sources/afdas-1790-plaquette-loisirs-2026-20260929.md`). Une liste du logiciel ; le plan comptable
-/// donne a chacun son compte de tiers (`organismes`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Deserialize, Serialize)]
-#[serde(rename_all = "snake_case")]
-pub enum OrganismeQuiEncaisse {
-    Urssaf,
-    FranceTravail,
-    AudiensRetraite,
-    AudiensPrevoyance,
-    CongesSpectacles,
-    Afdas,
-}
-
-impl OrganismeQuiEncaisse {
-    /// Chacun, dans l'ordre de la liste.
-    pub const TOUS: [OrganismeQuiEncaisse; 6] = [
-        OrganismeQuiEncaisse::Urssaf,
-        OrganismeQuiEncaisse::FranceTravail,
-        OrganismeQuiEncaisse::AudiensRetraite,
-        OrganismeQuiEncaisse::AudiensPrevoyance,
-        OrganismeQuiEncaisse::CongesSpectacles,
-        OrganismeQuiEncaisse::Afdas,
-    ];
-
-    /// Son nom ecrit.
-    pub fn as_str(self) -> &'static str {
-        match self {
-            OrganismeQuiEncaisse::Urssaf => "urssaf",
-            OrganismeQuiEncaisse::FranceTravail => "france_travail",
-            OrganismeQuiEncaisse::AudiensRetraite => "audiens_retraite",
-            OrganismeQuiEncaisse::AudiensPrevoyance => "audiens_prevoyance",
-            OrganismeQuiEncaisse::CongesSpectacles => "conges_spectacles",
-            OrganismeQuiEncaisse::Afdas => "afdas",
-        }
-    }
-
-    /// Celui qu'ecrit `texte`, ou la phrase qui le refuse.
-    pub fn lire(texte: &str) -> R<OrganismeQuiEncaisse> {
-        match OrganismeQuiEncaisse::TOUS.into_iter().find(|o| o.as_str() == texte) {
-            Some(o) => Ok(o),
-            None => Err(socle::refus!(
-                "Organisme {} inconnu : {}.",
-                socle::fichiers::repr(texte),
-                OrganismeQuiEncaisse::TOUS.map(OrganismeQuiEncaisse::as_str).join(", ")
-            )),
-        }
-    }
-}
-
-impl std::fmt::Display for OrganismeQuiEncaisse {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(self.as_str())
-    }
 }
 
 /// L'ADHESION D'UNE COTISATION : celle sous laquelle se declare sa base 31 (S21.G00.78.005 cite le bloc 70 de cette
@@ -1041,6 +1016,41 @@ impl Organismes {
                 "versements",
             )
         })
+    }
+
+    /// LE VERSEMENT QUI RECOIT LA CLE DE TOTALISATION `cle` (`Versement::codes81`) : la DSN y verse le total des
+    /// cotisations de cette cle (bloc S21.G00.20), et le journal comptable credite cet organisme de ce qui y va
+    /// (`engagement::encaissements`). `None` : aucun versement ne la recoit (le bordereau Urssaf la porte par ses CTP).
+    pub fn versement_de_la_cle(&self, cle: &crate::code_cotisation::CleDeTotalisation) -> Option<&Versement> {
+        self.base.versements.iter().find(|v| v.codes81.contains(cle))
+    }
+
+    /// L'ADHESION SOUS LAQUELLE LA DSN DECLARE LA CONTRIBUTION DE BRANCHE `nom` (`contributions_dsn` du bareme) : celle
+    /// dont le contrat la porte, ou dont le libelle la nomme. Son delegataire (S21.G00.15.002) l'encaisse.
+    pub fn adhesion_de_la_contribution(&self, nom: &crate::forme_bareme::ContributionDeBranche) -> Option<&Adhesion> {
+        self.adhesions_prevoyance.iter().find(|a| a.contribution.as_ref().is_some_and(|c| c.est(nom)) || nom.est_le_libelle(a.libelle.as_str()))
+    }
+
+    /// L'ADHESION DE REFERENCE DE CONTRAT `contrat` (S21.G00.15.001 : la CASC-SVP, `adhesions::CascDsn::contrat`).
+    pub fn adhesion_du_contrat(&self, contrat: &ReferenceDeContrat) -> Option<&Adhesion> {
+        self.adhesions_prevoyance.iter().find(|a| a.libelle.as_str().trim() == contrat.as_str())
+    }
+
+    /// Les organismes qui encaissent une part d'une ligne du bulletin sans que la DSN les paie (`OrganismeHorsDsn`).
+    pub fn hors_dsn(&self) -> &[OrganismeHorsDsn] {
+        &self.base.hors_dsn
+    }
+
+    /// LE NOM DE L'ORGANISME `cle` : celui de son versement (`Versement::nom`), de l'organisme hors DSN qu'elle nomme,
+    /// ou, pour le delegataire d'une adhesion que la table des versements n'a pas, son identifiant.
+    pub fn nom(&self, cle: &CleDOrganisme) -> String {
+        if let Some(v) = self.base.versements.iter().find(|v| v.siret.as_str() == cle.as_str()) {
+            return v.nom.clone();
+        }
+        if let Some(h) = self.base.hors_dsn.iter().find(|h| h.cle == *cle) {
+            return h.nom.clone();
+        }
+        format!("Organisme {}", cle)
     }
 
     /// La table des CTP du bordereau.
