@@ -169,7 +169,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Dire ce que la page montre en s'ouvrant : le bandeau, l'auteur.",
         charge: &super::SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "bandeau (compagnie : son nom, ou null tant que sa fiche ne le dit pas ; erreurs : les erreurs de configuration, toutes fiches comptées ; pour_payer : ce qui manque encore pour payer, ou null ; compteurs_dit : les compteurs de la dernière année), auteur (phrase, nom, adresse) ; ce qui dessine une carte ouverte se lit quand elle s'ouvre (trousse-des-cartes)",
+        rend: "bandeau (compagnie : son nom, ou null tant que sa fiche ne le dit pas ; erreurs : les erreurs de configuration, toutes fiches comptées ; pour_payer : ce qui manque encore pour payer, ou null ; a_redire : la valeur d'une fiche à saisir de nouveau, ou null, et redire : ce qui ouvre la demande, valeurs-illisibles ; compteurs_dit : les compteurs de la dernière année), auteur (phrase, nom, adresse) ; ce qui dessine une carte ouverte se lit quand elle s'ouvre (trousse-des-cartes)",
         refus: &[OPERATION],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Lit,
@@ -193,7 +193,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Dire la compagnie, le compte de ses fiches et leurs erreurs.",
         charge: &super::SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "phrase (la compagnie, le compte de ses fiches, ses erreurs), bandeau (comme la route etat le rend : compagnie, erreurs, pour_payer, compteurs_dit) ; elle lit tout ce que la compagnie a écrit : la mise à jour la demande au programme neuf",
+        rend: "phrase (la compagnie, le compte de ses fiches, ses erreurs), bandeau (comme la route etat le rend : compagnie, erreurs, pour_payer, a_redire, redire, compteurs_dit) ; elle lit tout ce que la compagnie a écrit : la mise à jour la demande au programme neuf",
         refus: &[OPERATION],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Lit,
@@ -283,12 +283,26 @@ pub(crate) struct BandeauDeLaPage {
     compagnie: Option<String>,
     erreurs: Option<socle::ecran::Pastille>,
     pour_payer: Option<String>,
+    /// La valeur d'une fiche a saisir de nouveau, tant qu'elle attend (sa fiche, sa case), et ce qui ouvre la demande
+    /// (`redire` : la route `valeurs-illisibles`) ; `null` l'un et l'autre quand rien n'attend.
+    a_redire: Option<String>,
+    redire: Option<crate::ecran::AOuvrir<crate::SansCharge>>,
     compteurs_dit: Option<String>,
 }
 
+/// Ce qui ouvre la demande depuis le bandeau.
+const SAISIR_DE_NOUVEAU: &str = "Saisir de nouveau";
+
 impl BandeauDeLaPage {
     fn de(c: &ConfigurationDeLaPage) -> BandeauDeLaPage {
-        BandeauDeLaPage { compagnie: c.nom.clone(), erreurs: c.erreurs.clone(), pour_payer: c.pour_payer.clone(), compteurs_dit: c.compteurs_dit.clone() }
+        BandeauDeLaPage {
+            compagnie: c.nom.clone(),
+            erreurs: c.erreurs.clone(),
+            pour_payer: c.pour_payer.clone(),
+            a_redire: c.a_redire.clone(),
+            redire: c.a_redire.as_ref().map(|_| crate::ecran::AOuvrir { dit: SAISIR_DE_NOUVEAU.to_string(), route: Route::ValeursIllisibles, charge: crate::SansCharge {} }),
+            compteurs_dit: c.compteurs_dit.clone(),
+        }
     }
 }
 
@@ -729,6 +743,8 @@ pub(crate) struct ConfigurationDeLaPage {
     /// taux AT/MP...), que le bandeau montre ; « Pour démarrer » demande la case (`declarations::demarrage`). Lire
     /// l'etat de la compagnie n'est pas payer : la paie refuse a son calcul.
     pour_payer: Option<String>,
+    /// LA VALEUR D'UNE FICHE A SAISIR DE NOUVEAU (`redire::au_bandeau`), tant qu'elle attend : rien ne se calcule d'ici la.
+    a_redire: Option<String>,
     compteurs_dit: Option<String>,
 }
 
@@ -796,6 +812,7 @@ fn configuration(ctx: &Contexte) -> R<ConfigurationDeLaPage> {
         spectacles: ctx.spectacles.len(),
         erreurs,
         pour_payer,
+        a_redire: crate::redire::au_bandeau(ctx)?,
         // Les compteurs de la derniere annee, en une ligne : ce que l'en-tete de la Paie montre.
         compteurs_dit: compteurs_dits(&documents::ecrire_documents::compteurs(&ctx.racine)?),
     })

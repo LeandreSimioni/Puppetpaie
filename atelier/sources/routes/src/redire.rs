@@ -152,6 +152,12 @@ pub(crate) fn en_attente(ctx: &Contexte) -> R<Option<String>> {
     phrase_d_attente(ctx, &en_attente_toutes(ctx), "la saisir de nouveau ; rien n'est relevé ni sauvegardé d'ici là.")
 }
 
+/// CE QUE LE BANDEAU DE CHAQUE ECRAN DIT tant qu'une valeur attend (`ouverture::BandeauDeLaPage`), avec ce qui ouvre la
+/// demande ; aucune phrase si rien n'attend.
+pub(crate) fn au_bandeau(ctx: &Contexte) -> R<Option<String>> {
+    phrase_d_attente(ctx, &en_attente_toutes(ctx), "la saisir de nouveau ; rien ne se calcule d'ici là.")
+}
+
 /// LE BARRAGE, le seul : la route `route` sur la compagnie `ctx`. Sa fiche la dit servie pendant la demande
 /// (`PendantLaDemande::Servie`), ou aucune valeur n'attend : elle passe. Sinon elle refuse, en renvoyant a la demande ; une
 /// route sans fiche (celles de l'atelier) refuse comme une route que sa fiche ne dit pas servie.

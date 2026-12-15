@@ -47,9 +47,13 @@ function peindreEtatGlobal() {
     ${c.compagnie ? `<div><strong>${echapper(c.compagnie)}</strong></div>` : ""}
     ${pastilleDeLEtat(c.erreurs)}
     ${c.pour_payer ? `<div>${echapper(c.pour_payer)}</div>` : ""}
+    ${c.a_redire ? `<div>${echapper(c.a_redire)} <button class="secondaire" id="bandeau-redire">${echapper(c.redire.dit)}</button></div>` : ""}
     ${c.compteurs_dit ? `<div>${echapper(c.compteurs_dit)}</div>` : ""}`;
   const el = document.getElementById("etat-global");
   if (el.dataset.peint !== html) { el.dataset.peint = html; el.innerHTML = html; }
+  // La valeur à saisir de nouveau : le bouton ouvre la demande (`redire` : sa route, `valeurs-illisibles`).
+  const redire = document.getElementById("bandeau-redire");
+  if (redire) redire.onclick = () => montrerLaDemande();
 }
 
 
