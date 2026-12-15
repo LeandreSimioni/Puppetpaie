@@ -541,7 +541,13 @@ fn ajouter<D: Serialize>(
     let debut = toutes.len().saturating_sub(50);
     let mut doublon = None;
     for (i, l) in toutes.iter().enumerate().skip(debut).rev() {
-        let depuis = if l.envoi.etat == DEPOSE { l.envoi.quand.unwrap_or(l.quand) } else { l.derniere };
+        // Une ligne partie qui ne dit pas quand (l'ancienne forme de l'envoi) compte depuis le jour ou elle s'est notee,
+        // qui precede son depart.
+        let depuis = match (l.envoi.etat == DEPOSE, l.envoi.quand) {
+            (true, Some(parti)) => parti,
+            (true, None) => l.quand,
+            (false, _) => l.derniere,
+        };
         if l.empreinte == empreinte && l.resume == resume && quand.depuis(depuis).is_some_and(|d| d < DOUBLON) {
             doublon = Some(i);
             break;
@@ -550,8 +556,11 @@ fn ajouter<D: Serialize>(
     if let Some(i) = doublon {
         let l = &mut toutes[i];
         if l.envoi.etat == DEPOSE {
-            let fois = l.depuis_le_depart.as_ref().map_or(0, |d| d.fois);
-            l.depuis_le_depart = Some(DepuisLeDepart { fois: fois + 1, derniere: quand });
+            let fois = match &l.depuis_le_depart {
+                Some(d) => d.fois + 1,
+                None => 1,
+            };
+            l.depuis_le_depart = Some(DepuisLeDepart { fois, derniere: quand });
         } else {
             l.fois += 1;
             l.derniere = quand;
@@ -1431,7 +1440,12 @@ pub fn canal(racine: &Path) -> R<Canal> {
 /// `canal`, `c` etant le `config/diagnostic.json` de `racine`, deja lu.
 pub fn canal_de(racine: &Path, c: &ConfigDiagnostic) -> R<Canal> {
     let (serveur, ou, reel) = porteur(racine, c)?;
-    Ok(match client_du_poste(&ou, &serveur, reel.as_ref().unwrap_or(c))? {
+    // La configuration qui porte l'identite : celle de la vraie compagnie pour une fictive, sinon celle d'ici.
+    let porte = match &reel {
+        Some(r) => r,
+        None => c,
+    };
+    Ok(match client_du_poste(&ou, &serveur, porte)? {
         Ok(c) => Canal::Pret(c),
         Err(e) => Canal::Panne(e),
     })

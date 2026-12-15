@@ -112,7 +112,7 @@ pub const ROUTES: &[Fiche] = &[
     },
     Fiche {
         route: Route::DiagnosticEtat,
-        geste: "Montrer ce qui part chez l'éditeur : les incidents gardés sur ce poste, puis chacun, ouvert, tel qu'il part.",
+        geste: "Montrer les incidents gardés sur ce poste, chacun tel qu'il part chez l'éditeur.",
         charge: &ChargeCeQuiPart::CHARGE,
         exemple: r#"{}"#,
         rend: "l'écran « Ce qui part chez l'éditeur » : la case qui coupe ou rétablit l'envoi des incidents (diagnostic-regler), le geste qui les efface (incidents-oublier), un rang par sorte d'incident gardée, les plus récentes d'abord, une poignée (« Voir les autres » se déplie sur le reste : autres), chacun se dépliant sur ce qui part de lui (empreinte : un rang par incident, ce qui part, mot pour mot) ; le nombre de paies d'une année et le numéro du poste, tels qu'ils partent",
@@ -549,8 +549,16 @@ fn sortes_d_incident(lignes: &[Ligne]) -> Vec<SorteDIncident> {
         };
         // Ce que le poste a compte : ce qui est parti (`fois`), et ce qui a ete revu depuis (`depuis_le_depart`).
         let s = &mut sortes[i];
-        s.combien += l.fois + l.depuis_le_depart.as_ref().map_or(0, |d| d.fois);
-        s.derniere = l.depuis_le_depart.as_ref().map_or(l.derniere, |d| d.derniere.max(l.derniere));
+        match &l.depuis_le_depart {
+            Some(d) => {
+                s.combien += l.fois + d.fois;
+                s.derniere = d.derniere.max(l.derniere);
+            }
+            None => {
+                s.combien += l.fois;
+                s.derniere = l.derniere;
+            }
+        }
         if l.envoi.etat == DEPOSE {
             if let Some(q) = l.envoi.quand {
                 s.parti_le = Some(q);
@@ -576,7 +584,14 @@ fn rang_d_une_sorte(s: SorteDIncident, envoi: bool) -> crate::ecran::RangDeLEcra
     // Le resume (« TypeError: … ») est ce qui part : il se lit mot pour mot quand on ouvre le rang (`incident_ouvert`).
     let titre = match place_de(&s.ou) {
         Some(p) => format!("{} · {}", quoi_dit(s.quoi), p),
-        None => format!("{} le {}", quoi_dit(s.quoi), s.cle.1.unwrap_or(s.derniere).jour_de_paris().jj_mm_aaaa()),
+        None => {
+            // Le jour de la sorte (un plantage se range par jour), sinon celui de son dernier.
+            let jour = match s.cle.1 {
+                Some(le) => le,
+                None => s.derniere,
+            };
+            format!("{} le {}", quoi_dit(s.quoi), jour.jour_de_paris().jj_mm_aaaa())
+        }
     };
     let dit = vec![format!("{} fois, le dernier le {}", s.combien, s.derniere.dit())];
     let charge = ChargeDuCeQuiPart::Lire(ChargeCeQuiPart { empreinte: Some(s.cle.0), le: s.cle.1, autres: None });
