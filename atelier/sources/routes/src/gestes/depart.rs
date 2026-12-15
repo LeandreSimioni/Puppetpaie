@@ -1155,7 +1155,7 @@ pub(crate) fn bulletin_a_part(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
     let de_lui = |v: &engagement::etats::Valide| v.objet().carte().salarie.as_ref() == Some(salarie);
     let mut paies: Vec<Paie> = engagement::etats::validees_du_mois_parmi(ctx, compagnie, mois, &departs, &de_lui)?.into_iter().flat_map(|(_, p)| p).collect();
-    paies.extend(engagement::etats::versements_valides_du_mois(ctx, compagnie, mois)?.into_iter().filter(|p| p.salarie.id == *salarie));
+    paies.extend(engagement::etats::versements_valides_du_mois_parmi(ctx, compagnie, mois, &|s| s == salarie)?);
     paies.retain(|p| !p.sans_paie());
     if paies.is_empty() {
         return Err(erreur(

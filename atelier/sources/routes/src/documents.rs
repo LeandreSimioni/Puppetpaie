@@ -102,7 +102,7 @@ pub const ROUTES: &[Fiche] = &[
     Fiche {
         route: Route::ApercuDuBulletin,
         geste: "Montrer le bulletin d'un salarié pour un mois, depuis sa paie validée, sans rien envoyer.",
-        charge: &ChargeApercuDuBulletin::CHARGE,
+        charge: &crate::etapes::ChargeDuSalarieDuMois::CHARGE,
         exemple: r#"{"mois":"2026-11","salarie":"SVOBODA"}"#,
         rend: "phrase, fichier_ecrit (le PDF, marqué aperçu à la place du numéro, dans le dossier des aperçus, hors des sorties du mois : son chemin, son adresse, qui se télécharge ; aucun numéro pris, rien au journal, rien ne part)",
         refus: &[Refus { classe: Classe::AucunDocument, corriger: "valider un engagement de ce salarié pour ce mois" }, MANQUE, ILLISIBLE, CASE_EXIGEE],
@@ -221,15 +221,6 @@ struct PiecePartie {
     a_regarder: CheminRelatif,
 }
 
-charge! {
-    /// La charge de `apercu-du-bulletin` : le mois, et le salarie dont on regarde le bulletin.
-    #[derive(Debug, Clone, Serialize)]
-    pub(crate) struct ChargeApercuDuBulletin {
-        pub(crate) mois: Mois = legendes::MOIS,
-        pub(crate) salarie: IdSalarie = dit("Salarié", "la clé du salarié"),
-    }
-}
-
 /// Ce que rend `apercu-du-bulletin` : sa phrase, et le PDF ecrit (`fichier_ecrit` : la page le propose, a telecharger ou a
 /// ouvrir).
 #[derive(Debug, Serialize)]
@@ -324,7 +315,7 @@ fn piece_partie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargePie
 
 /// `apercu-du-bulletin` : le bulletin du salarie pour le mois, fait depuis sa paie validee (`depart::bulletin_a_part`) ;
 /// rien n'est numerote, note ni envoye.
-fn apercu_du_bulletin(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeApercuDuBulletin) -> R<BulletinVu> {
+fn apercu_du_bulletin(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: crate::etapes::ChargeDuSalarieDuMois) -> R<BulletinVu> {
     let pdf = crate::gestes::depart::bulletin_a_part(ctx, compagnie, c.mois, &c.salarie)?;
     let phrase = socle::phrase!("Bulletin {} de {}, en aperçu : rien ne part.", socle::texte::de(&c.mois.libelle(Graphie::Accentuee)), ctx.nomme(&c.salarie));
     let fichier_ecrit = socle::ecran::FichierEcrit::de(&ctx.racine, &pdf, "Aperçu du bulletin".to_string(), phrase.to_string())?;
@@ -707,7 +698,7 @@ pub(crate) fn charger_le_mois(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie
     documents::ecrire_documents::numeroter(ctx, &mut paies, mois.annee(), departs)?;
     // Les versements de rappels des contrats finis ont leur bulletin du mois, apres les paies des engagements, a leur
     // numero d'entree (`gestes::depart::fabriquer_documents`).
-    paies.extend(engagement::etats::versements_valides_du_mois(ctx, compagnie, mois)?.into_iter().filter(|p| de_lui(Some(&p.salarie.id))));
+    paies.extend(engagement::etats::versements_valides_du_mois_parmi(ctx, compagnie, mois, &|s| de_lui(Some(s)))?);
     Ok((paies, de_cote))
 }
 
@@ -766,7 +757,7 @@ fn envoi_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeEnv
                 (None, None) => Pastille::de(socle::ecran::EtatDEcran::AFaire, "à envoyer"),
             };
             // Ce qui est deja parti pour lui ce mois-ci, envoi par envoi.
-            let charge = crate::historique_mois::ChargeDocumentsPartis { mois, salarie: x.cle.clone() };
+            let charge = crate::etapes::ChargeDuSalarieDuMois { mois, salarie: x.cle.clone() };
             let parti = (renvoi.is_some() || parti.is_some()).then(|| crate::etapes::action(Route::DocumentsPartis, charge, None, "Ce qui est parti…".into()));
             Ok(MessageVu {
                 // Ce que l'ecran en dit : la sorte de chaque piece, pas son nom de fichier.

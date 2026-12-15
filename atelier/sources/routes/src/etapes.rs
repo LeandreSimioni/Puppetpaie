@@ -82,6 +82,16 @@ charge! {
     }
 }
 
+charge! {
+    /// La charge d'une lecture d'un salarie pour un mois (`documents-partis`, `apercu-du-bulletin`) : le mois, et le
+    /// salarie.
+    #[derive(Debug, Clone, Serialize)]
+    pub(crate) struct ChargeDuSalarieDuMois {
+        pub(crate) mois: Mois = legendes::MOIS,
+        pub(crate) salarie: IdSalarie = crate::declaration::dit("Salarié", "la clé du salarié"),
+    }
+}
+
 
 // ------------------------------------------------------------------ les reponses
 
@@ -257,7 +267,7 @@ pub(crate) enum ChargeDuGeste {
     Revenir(crate::contrats::ChargeRevenir),
     Versions(crate::contrats::ChargeVersions),
     DpaePartie(crate::historique_mois::ChargeDpaePartie),
-    DocumentsPartis(crate::historique_mois::ChargeDocumentsPartis),
+    SalarieDuMois(ChargeDuSalarieDuMois),
     FinContrat(crate::imprevus::ChargeFinContratSignaler),
     Arret(crate::imprevus::ChargeArretSignaler),
     ObligationDArret(ChargeObligationDArret),
@@ -267,7 +277,6 @@ pub(crate) enum ChargeDuGeste {
     Faite(crate::rappels::ChargeFaite),
     Piece(crate::documents::ChargePiecePartie),
     Documents(crate::documents::ChargeEnvoiApercu),
-    Bulletin(crate::documents::ChargeApercuDuBulletin),
     Proposee(crate::mois::ChargeCarteProposee),
     Carte(crate::mois::ChargeCase),
     Valider(crate::engagement::ChargeValider),
@@ -312,7 +321,7 @@ charge_du_geste! {
     crate::contrats::ChargeRevenir => Revenir,
     crate::contrats::ChargeVersions => Versions,
     crate::historique_mois::ChargeDpaePartie => DpaePartie,
-    crate::historique_mois::ChargeDocumentsPartis => DocumentsPartis,
+    ChargeDuSalarieDuMois => SalarieDuMois,
     crate::imprevus::ChargeFinContratSignaler => FinContrat,
     crate::imprevus::ChargeArretSignaler => Arret,
     ChargeObligationDArret => ObligationDArret,
@@ -322,7 +331,6 @@ charge_du_geste! {
     crate::rappels::ChargeFaite => Faite,
     crate::documents::ChargePiecePartie => Piece,
     crate::documents::ChargeEnvoiApercu => Documents,
-    crate::documents::ChargeApercuDuBulletin => Bulletin,
     crate::mois::ChargeCarteProposee => Proposee,
     crate::mois::ChargeCase => Carte,
     crate::engagement::ChargeValider => Valider,
@@ -3349,8 +3357,9 @@ fn carres(p: &Vue, mois: Mois, signee: bool) -> R<Vec<Carre>> {
         } else {
             None
         },
-        // Le bulletin de sa paie validee, tel qu'il partirait ou est parti, sans numero ni envoi (`apercu-du-bulletin`).
-        p.salarie.clone().map(|salarie| action(Route::ApercuDuBulletin, crate::documents::ChargeApercuDuBulletin { mois, salarie }, None, "Voir le bulletin".into())),
+        // Le bulletin de sa paie validee, tel qu'il partirait ou est parti, sans numero ni envoi (`apercu-du-bulletin`) ; un
+        // mois sans paie de l'engagement n'a pas de bulletin a montrer.
+        p.salarie.clone().filter(|_| p.pieces.contains(&"bulletin")).map(|salarie| action(Route::ApercuDuBulletin, ChargeDuSalarieDuMois { mois, salarie }, None, "Voir le bulletin".into())),
     ];
     let mut tous = vec![dpae, contrat, documents];
     for ((c, reste), lien) in tous.iter_mut().zip(restes).zip(liens) {

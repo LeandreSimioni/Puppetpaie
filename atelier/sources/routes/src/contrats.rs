@@ -2494,7 +2494,7 @@ fn piece(racine: &Path, quoi: String, quand: InstantOuJour, mois: Option<Mois>, 
 
 /// CE QUE LA DPAE PARTIE `fichier` (rangee sous `mois`) A DECLARE POUR L'EMBAUCHE `x`, en clair : le fichier relu
 /// (`dpae::relire`), l'enregistrement dont l'identite declaree est celle de la fiche du salarie
-/// (`depots::declare_la_fiche`) et l'embauche son premier jour. Quand elle a ete ecrite, l'embauche et son contrat,
+/// (`depots::declare_la_fiche`) et l'embauche son premier jour. L'embauche et son contrat,
 /// son NIR ou son absence. Un fichier absent ne dit rien ici (la piece le dit) ; un fichier qui ne se relit pas, ou qui
 /// ne declare pas ce salarie, le dit : rien ne se refuse.
 fn dpae_en_clair(ctx: &Contexte, mois: Option<Mois>, fichier: &NomDeFichier, x: &journal::EmbaucheDeclaree) -> R<Vec<String>> {
@@ -2509,9 +2509,10 @@ fn dpae_en_clair(ctx: &Contexte, mois: Option<Mois>, fichier: &NomDeFichier, x: 
     let fiche = ctx.salaries.get(&x.salarie);
     let debut = x.contrat.debut();
     let Some(e) = relus.iter().find(|e| e.date_embauche == Some(debut) && fiche.is_some_and(|f| crate::depots::declare_la_fiche(&e.identite, &f.champs))) else {
-        return Ok(vec![format!("Le fichier parti ne déclare pas {} au {}.", ctx.nomme(&x.salarie), debut.jj_mm_aaaa())])
+        return Ok(vec![format!("Aucune embauche du fichier parti au {} ne porte l'identité que la fiche de {} dit aujourd'hui.", debut.jj_mm_aaaa(), ctx.nomme(&x.salarie))])
     };
-    let mut dit: Vec<String> = e.horodatage.map(|h| format!("Déclarée le {}", h.dit())).into_iter().collect();
+    // L'heure du depot, le rang la dit deja (le journal) : celle ou le fichier s'est ecrit ne s'y ajoute pas.
+    let mut dit: Vec<String> = Vec::new();
     let contrat = match (e.type_contrat, e.date_fin) {
         (Some(t), Some(fin)) => format!(", {} jusqu'au {}", t.libelle(), fin.jj_mm_aaaa()),
         (Some(t), None) => format!(", {}", t.libelle()),
