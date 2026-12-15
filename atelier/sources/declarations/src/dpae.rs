@@ -517,6 +517,16 @@ pub fn enregistrement(e: &Embauche, p: &Parametres, gabarit: &[char]) -> R<Strin
     Ok(buf.into_iter().collect())
 }
 
+/// LA FICHE D'UN SALARIE EMBAUCHE, telle que la DPAE la juge (`champs::refus_des_manques`), et ou elle se remplit : ce
+/// que lisent l'ecriture des embauches (`enregistrements`) et le choix de celles du mois qui peuvent partir.
+pub fn fiche_a_juger(s: &droit::fiche::SalarieDuContrat) -> (crate::champs::FicheAJuger<'_>, droit::fiche::OuRemplir) {
+    let nom = match s.nomme() {
+        Some(n) => n,
+        None => s.fiche.id.to_string(),
+    };
+    (crate::champs::FicheAJuger::Salarie(&s.champs), droit::fiche::OuRemplir::Salarie { cle: s.fiche.id.clone(), nom })
+}
+
 /// Les enregistrements de ces embauches, dans l'ordre. Le gabarit n'est lu
 /// qu'a la premiere (une liste vide ne lit rien).
 pub fn enregistrements(embauches: &[Embauche], p: &Parametres) -> R<Vec<String>> {
@@ -527,13 +537,7 @@ pub fn enregistrements(embauches: &[Embauche], p: &Parametres) -> R<Vec<String>>
     if let Some(e) = p.ent {
         fiches.push((crate::champs::FicheAJuger::Entreprise(&e.fiche), droit::fiche::OuRemplir::Entreprise));
     }
-    for e in embauches {
-        let nom = match e.salarie.nomme() {
-            Some(n) => n,
-            None => e.salarie.fiche.id.to_string(),
-        };
-        fiches.push((crate::champs::FicheAJuger::Salarie(&e.salarie.champs), droit::fiche::OuRemplir::Salarie { cle: e.salarie.fiche.id.clone(), nom }));
-    }
+    fiches.extend(embauches.iter().map(|e| fiche_a_juger(&e.salarie)));
     if let Some(m) = crate::champs::refus_des_manques(crate::champs::ActeExigeant::Dpae, &fiches, &[])? {
         return Err(m);
     }
