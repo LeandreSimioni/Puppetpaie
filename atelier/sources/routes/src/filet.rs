@@ -642,8 +642,12 @@ fn ce_qui_part(racine: &Path, autres: bool) -> R<CeQuiPart> {
         return Ok(CeQuiPart { phrase: socle::phrase!("Incidents gardés sur ce poste : {} sorte(s) plus ancienne(s).", rangs.len()), ecran: EcranRendu { rangs, ..EcranRendu::vide() } });
     }
     let mut encarts = Vec::new();
-    if let Some(p) = &journal_illisible {
-        encarts.push(crate::Encart::de(socle::ecran::EtatDEcran::Information, "Le journal des incidents ne se lit pas.", p.clone()));
+    if journal_illisible.is_some() {
+        encarts.push(crate::Encart::de(
+            socle::ecran::EtatDEcran::Information,
+            "Le journal des incidents ne se lit pas.",
+            "Rien ne s'y note tant qu'il n'est pas effacé : « Effacer les incidents » le remet à neuf.",
+        ));
     } else if lignes.is_empty() {
         encarts.push(crate::Encart::de(socle::ecran::EtatDEcran::Fait, "Rien à signaler.", "Aucun incident n'est gardé sur ce poste."));
     }
