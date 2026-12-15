@@ -746,9 +746,8 @@ fn envoi_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeEnv
             avertissements.push(sans_courriel_dit(&sans.join(", ")));
         }
     }
-    let lignes = m.lignes()?;
     // Ce qui est deja parti : la meme lecture que la case Documents de l'engagement (`etapes::documents_partis`).
-    let partis = crate::etapes::documents_partis(ctx, mois, &m.etats_du_mois(le_mois)?, &lignes)?;
+    let partis = crate::etapes::documents_partis(ctx, mois, &m.etats_du_mois(le_mois)?)?;
     let messages: Vec<MessageVu> = messages
         .into_iter()
         .map(|x| {
@@ -1027,7 +1026,7 @@ pub(crate) struct EnvoiPrepare {
 /// * ses documents ne sont jamais partis : ils partent, avec le premier courriel ;
 /// * ils sont partis, et la paie d'un de ses engagements a change depuis la version sur laquelle ils sont partis
 ///   (`engagement::etats::a_refaire`, un bulletin rectificatif) : ils repartent refaits, avec le courriel qui dit ce qui
-///   a change (`envoi::CORPS_RENVOI`, `envoi::ce_qui_a_change` : ce que dit la frise, puis le brut et le net) ;
+///   a change (`envoi::CORPS_RENVOI`, `envoi::ce_qui_a_change` : ce que la paie compte, `bulletins_a_refaire`) ;
 /// * ils sont partis et sa paie n'a pas bouge : ils ne repartent pas.
 ///
 /// Quand TOUS sont a jour, l'envoi est un renvoi voulu, a l'identique : tous repartent, avec le premier courriel.
@@ -1052,8 +1051,8 @@ impl Choix {
 }
 
 /// Les salaries de `mois` dont un engagement a un bulletin a refaire (la paie de ce mois a change depuis la version sur
-/// laquelle ses documents sont partis, `engagement::etats::a_refaire`), et ce qui a change dans leurs engagements depuis
-/// cette version (`engagement::versions::depuis`, ce que dit la frise) ; un salarie a plusieurs engagements nomme
+/// laquelle ses documents sont partis, `engagement::etats::a_refaire`), et ce qui a change dans leur paie de ce mois depuis
+/// cette version (`engagement::versions::depuis` : les bornes, les lignes dont le montant change, le net a payer) ; un salarie a plusieurs engagements nomme
 /// chacun par son contrat. Seuls ceux de `parmi` se lisent.
 pub(crate) fn bulletins_a_refaire(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, departs: &engagement::departs::Departs, parmi: &[IdSalarie]) -> R<HashMap<IdSalarie, Vec<String>>> {
     let mut par_salarie: HashMap<IdSalarie, Vec<(Option<engagement::numeros::NumeroContrat>, Vec<String>)>> = HashMap::new();
@@ -1067,7 +1066,7 @@ pub(crate) fn bulletins_a_refaire(ctx: &Contexte, compagnie: &VariablesDeLaCompa
         let brut = &*v.objet().brut;
         if let Some(c) = &brut.saisie.carte.salarie {
             let contrat = brut.saisie.carte.numero.clone();
-            par_salarie.entry(c.clone()).or_default().push((contrat, engagement::versions::depuis(ctx, v, depuis)?));
+            par_salarie.entry(c.clone()).or_default().push((contrat, engagement::versions::depuis(ctx, compagnie, v, depuis, mois)?));
         }
     }
     Ok(par_salarie
@@ -1092,7 +1091,7 @@ pub(crate) fn bulletins_a_refaire(ctx: &Contexte, compagnie: &VariablesDeLaCompa
 /// salaries de ces paies (celui d'une carte, quand elles ne sont que les siennes).
 pub(crate) fn choisir(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, paies: &[engagement::calcul::Paie], rien_n_attend: droit::contexte::RienNAttend) -> R<Choix> {
     let journal = envois::journal::lu(&ctx.racine)?;
-    let partis = crate::etapes::documents_partis(ctx, mois, &engagement::etats::tels_qu_ecrits(ctx, mois, &journal.departs)?, &journal.lignes)?;
+    let partis = crate::etapes::documents_partis(ctx, mois, &engagement::etats::tels_qu_ecrits(ctx, mois, &journal.departs)?)?;
     let cles: Vec<IdSalarie> = paies.iter().map(|p| p.salarie.id.clone()).collect();
     let mut resumes: HashMap<IdSalarie, envoi::ResumeDePaie> = HashMap::new();
     for cle in &cles {
@@ -1111,7 +1110,7 @@ pub(crate) fn choisir(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: 
             continue;
         };
         let envoye_le = parti.quand.jour();
-        let changements = envoi::ce_qui_a_change(faits, parti.resume.as_ref(), choix.resumes.get(cle));
+        let changements = envoi::ce_qui_a_change(faits);
         let declaration = declaration.as_ref().map(|d| d(cle)).into_iter().collect();
         choix.renvois.insert(cle.clone(), envoi::Renvoi { envoye_le, changements, declaration });
     }

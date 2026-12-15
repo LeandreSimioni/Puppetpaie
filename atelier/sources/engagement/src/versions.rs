@@ -4,7 +4,9 @@
 //! parti sur elle. Un engagement jamais modifie apres un envoi n'a pas de frise.
 
 use crate::LignePaie;
+use crate::calcul::{LigneBrut, Paie};
 use crate::ligne::TauxDeLigne;
+use socle::grandeurs::Montant;
 
 use crate::departs::{Depart, Departs, Envoi};
 use crate::etats::{ses_departs, ARefaire, Valide};
@@ -235,21 +237,95 @@ pub fn termes_changes(convenue: &Saisie, presente: &Saisie) -> Vec<TermeChange> 
     out
 }
 
-/// CE QUI A CHANGE DEPUIS LA VERSION `n` de l'engagement valide `v` jusqu'a son present, en mots (`changements`) : ce
-/// que dit la frise, et ce que dit le renvoi des documents partis sur la version `n`. Vide si `n` est le present ; une
-/// version que l'engagement n'a pas se refuse.
-pub fn depuis(ctx: &Contexte, v: &Valide, n: crate::stock::VersionDeLEngagement) -> R<Vec<String>> {
-    match (v.version_numero(n), &v.objet().brut.valide) {
-        (Some(passee), Some(present)) if v.version() != Some(n) => changements(ctx, passee.saisie(), present.saisie.as_ref()),
-        (Some(_), Some(_)) => Ok(Vec::new()),
-        (None, _) | (Some(_), None) => Err(socle::refus!(
-            "Un document parti nomme la version {} d'un engagement validé qui ne l'a pas : le signaler au développeur.",
-            n
-        )),
+/// UNE LIGNE DE LA PAIE DONT LE MONTANT CHANGE d'une version de l'engagement a l'autre, son libelle tel que le bulletin
+/// l'imprime : une ligne de remuneration (`calcul::LigneBrut`), ou le net a payer. Ce que la paie compte, et rien de
+/// ce qui est ecrit dans les cases de la saisie.
+#[derive(Debug, Clone, PartialEq)]
+pub enum LigneChangee {
+    /// Elle est dans les deux paies, a deux montants.
+    Change { libelle: String, avant: Montant, apres: Montant },
+    /// Elle n'est que dans la paie presente.
+    Ajoutee { libelle: String, montant: Montant },
+    /// Elle n'est que dans la paie partie.
+    Retiree { libelle: String, montant: Montant },
+}
+
+impl LigneChangee {
+    /// « Cachet de représentation : 420,00 € → 450,00 € », « Repas : ajouté (35,70 €) », « Nuitée : retiré (70,28 €) ».
+    pub fn dit(&self) -> String {
+        match self {
+            LigneChangee::Change { libelle, avant, apres } => format!("{} : {} → {}", libelle, euros(*avant), euros(*apres)),
+            LigneChangee::Ajoutee { libelle, montant } => format!("{} : ajouté ({})", libelle, euros(*montant)),
+            LigneChangee::Retiree { libelle, montant } => format!("{} : retiré ({})", libelle, euros(*montant)),
+        }
     }
 }
 
-fn changements_du_mois(ctx: &Contexte, a: &Carte, b: &Carte) -> R<Vec<String>> {
+/// LES LIGNES DONT LE MONTANT CHANGE de la paie partie (`avant`) a la paie presente (`apres`) d'un meme mois : chaque
+/// ligne de remuneration, rapprochee par sa rubrique dans l'ordre (la deuxieme ligne de cachets de l'une va avec la
+/// deuxieme de l'autre), puis le net a payer apres impot, tel que le bulletin l'imprime (« MONTANT NET À PAYER »), quand
+/// les deux paies en ont un. Une paie absente (`None`) n'a aucune ligne.
+fn lignes_changees(avant: Option<&Paie>, apres: Option<&Paie>) -> Vec<LigneChangee> {
+    fn rem(p: Option<&Paie>) -> Vec<&LigneBrut> {
+        p.into_iter().flat_map(|p| p.remuneration.iter()).collect()
+    }
+    let (la, lb) = (rem(avant), rem(apres));
+    let mut codes: Vec<&droit::catalogue::CodeDeRubrique> = Vec::new();
+    for l in la.iter().chain(lb.iter()) {
+        if !codes.contains(&&l.code) {
+            codes.push(&l.code);
+        }
+    }
+    let mut out = Vec::new();
+    for c in codes {
+        let xs: Vec<&&LigneBrut> = la.iter().filter(|l| &l.code == c).collect();
+        let ys: Vec<&&LigneBrut> = lb.iter().filter(|l| &l.code == c).collect();
+        for k in 0..xs.len().max(ys.len()) {
+            match (xs.get(k), ys.get(k)) {
+                (Some(x), Some(y)) if x.montant != y.montant => out.push(LigneChangee::Change { libelle: y.libelle.clone(), avant: x.montant, apres: y.montant }),
+                (Some(x), None) => out.push(LigneChangee::Retiree { libelle: x.libelle.clone(), montant: x.montant }),
+                (None, Some(y)) => out.push(LigneChangee::Ajoutee { libelle: y.libelle.clone(), montant: y.montant }),
+                _ => {}
+            }
+        }
+    }
+    // Le net a payer apres impot (`documents::bulletin`, « MONTANT NET À PAYER (en Euros) ») : le net avant impot, rappels
+    // compris, moins l'impot retenu ; une paie sans prelevement ecrit n'en a pas.
+    let net = |p: Option<&Paie>| p.and_then(|p| p.pas.as_ref().map(|v| (p.net_a_payer_verse() - v.impot_retenu()).au_centime()));
+    if let (Some(a), Some(b)) = (net(avant), net(apres)) {
+        if a != b {
+            out.push(LigneChangee::Change { libelle: "Net à payer".into(), avant: a, apres: b });
+        }
+    }
+    out
+}
+
+/// CE QUI A CHANGE DEPUIS LA VERSION `n` de l'engagement valide `v` jusqu'a son present, pour la paie de `mois`, en
+/// mots : ce que dit le renvoi des documents partis sur la version `n`. Les bornes du contrat quand elles changent, puis
+/// ce que la paie compte (`lignes_changees`) : la paie que la version `n` a ecrite contre la paie presente. Ce qui est
+/// ecrit dans une case sans changer un montant ne se dit pas. Vide si `n` est le present ; une version que l'engagement
+/// n'a pas se refuse.
+pub fn depuis(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, v: &Valide, n: crate::stock::VersionDeLEngagement, mois: Mois) -> R<Vec<String>> {
+    let (passee, present, presente) = match (v.version_numero(n), &v.objet().brut.valide, v.version()) {
+        (Some(_), Some(_), Some(p)) if p == n => return Ok(Vec::new()),
+        (Some(passee), Some(present), Some(p)) => (passee, present, p),
+        (None, _, _) | (Some(_), None, _) | (Some(_), Some(_), None) => {
+            return Err(socle::refus!(
+                "Un document parti nomme la version {} d'un engagement validé qui ne l'a pas : le signaler au développeur.",
+                n
+            ))
+        }
+    };
+    let vide = Saisie::default();
+    let mut out = bornes_changees(&ou_rien(passee.saisie(), &vide).carte, &ou_rien(present.saisie.as_ref(), &vide).carte)?;
+    let paie = |x| crate::etats::paie_de_la_version_n(ctx, compagnie, v.objet(), x, mois);
+    let (avant, apres) = (paie(n)?, paie(presente)?);
+    out.extend(lignes_changees(avant.as_ref(), apres.as_ref()).iter().map(LigneChangee::dit));
+    Ok(out)
+}
+
+/// Les bornes du contrat qui changent d'une carte a l'autre : « Début : 14/11 → 16/11 », « Fin : … ».
+fn bornes_changees(a: &Carte, b: &Carte) -> R<Vec<String>> {
     let mut out = Vec::new();
     let (ca, cb) = (a.contrat()?, b.contrat()?);
     let (debut, fin) = (|c: Option<PeriodeOuverte>| c.map(|c| c.debut()), |c: Option<PeriodeOuverte>| c.and_then(|c| c.fin()));
@@ -259,6 +335,11 @@ fn changements_du_mois(ctx: &Contexte, a: &Carte, b: &Carte) -> R<Vec<String>> {
     if fin(ca) != fin(cb) {
         out.push(format!("Fin : {} → {}", borne_courte(fin(ca)), borne_courte(fin(cb))));
     }
+    Ok(out)
+}
+
+fn changements_du_mois(ctx: &Contexte, a: &Carte, b: &Carte) -> R<Vec<String>> {
+    let mut out = bornes_changees(a, b)?;
     let (la, lb) = (a.lignes(), b.lignes());
     let code = |l: &LignePaie| l.rubrique().clone();
     // Les lignes se rapprochent par leur rubrique, dans l'ordre : la deuxieme ligne de cachets de l'une va avec la

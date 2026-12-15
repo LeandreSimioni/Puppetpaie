@@ -250,9 +250,8 @@ pub struct Renvoi {
 }
 
 /// Le resume de la paie d'UN salarie pour le mois, tel que ses documents la disent : son brut et son net a payer, sur
-/// tous ses contrats du mois. Le journal le garde a chaque envoi des documents (`routes::documents::expedier_envoi`) :
-/// c'est l'« ancien » que le courriel de renvoi compare a la paie refaite (`ce_qui_a_change`) ; ce qui a change dans ses
-/// contrats, l'engagement le dit (`faits`).
+/// tous ses contrats du mois. Le journal le garde a chaque envoi des documents (`routes::documents::expedier_envoi`) ;
+/// ce qui a change depuis, l'engagement le dit en comparant les paies (`engagement::versions::depuis`).
 pub fn resume_de(paies: &[&Paie]) -> ResumeDePaie {
     let (mut brut, mut net) = (Montant::ZERO, Montant::ZERO);
     for p in paies {
@@ -272,28 +271,12 @@ pub struct ResumeDePaie {
     pub net: Montant,
 }
 
-/// CE QUI A CHANGE depuis l'envoi des documents, en lignes pretes pour le courriel : ce qui a change dans les
-/// engagements du salarie depuis la version sur laquelle ils sont partis (`faits`, dits par l'engagement :
-/// « Cachets : 2 → 3 », « Jours : + 22/11 »), puis ce que sa paie en tire, du resume note a l'envoi (`ancien`) a celui
-/// de la paie refaite (`nouveau`) : « Salaire brut : 576,00 € → 720,00 € ». Vide quand rien de cela n'a bouge (le
-/// detail du bulletin seul a change). Sans l'un des deux resumes, le brut et le net ne se comparent pas.
-pub fn ce_qui_a_change(faits: &[String], ancien: Option<&ResumeDePaie>, nouveau: Option<&ResumeDePaie>) -> Vec<String> {
-    let mut out: Vec<String> = faits.iter().map(|f| format!("  - {}", f)).collect();
-    if let (Some(a), Some(n)) = (ancien, nouveau) {
-        let (brut_a, brut_n, net_a, net_n) = (
-            socle::texte::euros(a.brut),
-            socle::texte::euros(n.brut),
-            socle::texte::euros(a.net),
-            socle::texte::euros(n.net),
-        );
-        if brut_a != brut_n {
-            out.push(format!("  - Salaire brut : {} → {}", brut_a, brut_n));
-        }
-        if net_a != net_n {
-            out.push(format!("  - Net à payer : {} → {}", net_a, net_n));
-        }
-    }
-    out
+/// CE QUI A CHANGE depuis l'envoi des documents, en lignes pretes pour le courriel : ce que la paie du salarie compte
+/// autrement depuis la version sur laquelle ils sont partis (`faits`, dits par l'engagement,
+/// `engagement::versions::depuis` : « Cachet de représentation : 420,00 € → 450,00 € », « Net à payer : … »). Vide
+/// quand rien de cela n'a bouge (le detail du bulletin seul a change).
+pub fn ce_qui_a_change(faits: &[String]) -> Vec<String> {
+    faits.iter().map(|f| format!("  - {}", f)).collect()
 }
 
 /// Ce que le courriel de renvoi dit quand le resume n'a pas bouge.

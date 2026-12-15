@@ -3518,19 +3518,16 @@ fn motif_dpae(d: &EtatDpae) -> String {
     }
 }
 
-/// Les documents d'un salarie partis pour un mois (`documents_partis`) : quand, et ce que leur envoi en a resume
-/// (`envois::etats::resumes_des_documents`, lu tel qu'il est).
+/// Les documents d'un salarie partis pour un mois (`documents_partis`) : quand.
 #[derive(Debug, Clone)]
 pub(crate) struct DocumentsPartis {
     pub(crate) quand: InstantOuJour,
-    pub(crate) resume: Option<envois::envoi::ResumeDePaie>,
 }
 
 /// LES DOCUMENTS PARTIS DE `mois`, par salarie : le dernier envoi de ceux dont tous les engagements valides du mois sont
 /// partis.
-pub(crate) fn documents_partis(ctx: &Contexte, mois: Mois, etats: &[engagement::etats::Etat], lignes: &[envois::journal::Ligne]) -> R<HashMap<IdSalarie, DocumentsPartis>> {
+pub(crate) fn documents_partis(ctx: &Contexte, mois: Mois, etats: &[engagement::etats::Etat]) -> R<HashMap<IdSalarie, DocumentsPartis>> {
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
-    let resumes = etats::resumes_des_documents(lignes, mois);
     let mut out: HashMap<IdSalarie, DocumentsPartis> = HashMap::new();
     // Les documents d'un salarie partent ensemble, pour tous ses engagements valides du mois : un engagement valide dont
     // ils ne sont pas partis (valide apres leur envoi) les rend a envoyer, avec son bulletin.
@@ -3557,7 +3554,7 @@ pub(crate) fn documents_partis(ctx: &Contexte, mois: Mois, etats: &[engagement::
         }
         let plus_recent = out.get(cle).is_some_and(|v| v.quand >= quand);
         if !plus_recent {
-            out.insert(cle.clone(), DocumentsPartis { resume: resumes.get(cle).cloned(), quand });
+            out.insert(cle.clone(), DocumentsPartis { quand });
         }
     }
     Ok(out)
