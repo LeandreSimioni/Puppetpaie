@@ -72,8 +72,10 @@ pub(crate) fn modifier(r: &mut Rubrique, m: &RubriqueModifiee) {
         ($($c:ident),*) => { $( if let Some(x) = &m.$c { r.$c = Some(x.clone()); } )* };
     }
     si!(famille, libelle, base, cet_si_depasse, rempli_par, a_confirmer, source, note);
+    // Un autre taux patronal remplace celui que les composants encaisses faisaient : ils ne disent plus la part.
     if let Some(t) = m.taux_pat {
         r.taux_pat = Some(t);
+        r.composants_encaisses = None;
     }
     if let Some(t) = m.taux_sal {
         r.taux_sal = Some(t);
@@ -81,7 +83,10 @@ pub(crate) fn modifier(r: &mut Rubrique, m: &RubriqueModifiee) {
     // Une part effacee : la rubrique n'a plus de part de ce cote (`Rubrique::taux_pat`, nul).
     for p in m.efface.iter().flatten() {
         match p {
-            Part::TauxPat => r.taux_pat = None,
+            Part::TauxPat => {
+                r.taux_pat = None;
+                r.composants_encaisses = None;
+            }
             Part::TauxSal => r.taux_sal = None,
         }
     }
@@ -1546,6 +1551,7 @@ pub fn bareme_vm(mut bar: Pile, sal: &SalarieDuContrat) -> R<Pile> {
     });
     bar.cotisations_dsn.push(CotisationDsn {
         code_insee: Some(vm.code_insee),
+        paie_la_ligne: Some(VERSEMENT_MOBILITE),
         ..CotisationDsn::sur_le_brut(BaseAssujettie::BruteDeplafonnee, CodeCotisation81::VersementMobilite, org, Assiette::BrutX115, taux)
     });
     Ok(bar)
@@ -1575,7 +1581,10 @@ ne porte pas le taux du regime local (`regime_local_alsace_moselle`).",
         taux_sal: Some(rl.taux_sal),
         ..Rubrique::nommee(REGIME_LOCAL)
     });
-    bar.cotisations_dsn.push(CotisationDsn::sur_le_brut(BaseAssujettie::BruteDeplafonnee, rl.code81, org, Assiette::Brut, rl.taux_sal));
+    bar.cotisations_dsn.push(CotisationDsn {
+        paie_la_ligne: Some(REGIME_LOCAL),
+        ..CotisationDsn::sur_le_brut(BaseAssujettie::BruteDeplafonnee, rl.code81, org, Assiette::Brut, rl.taux_sal)
+    });
     Ok(bar)
 }
 
@@ -2004,6 +2013,48 @@ pub(crate) fn modifications_qui_nomment(pile: &Pile) -> R<()> {
                 None => du_statut(s),
             };
             verifier(sous.cotisations_dsn.as_ref(), &apres_la_nature, format!("par_nature.{}.par_statut.{}.cotisations_dsn", n.population(), s))?;
+        }
+    }
+    Ok(())
+}
+
+/// LE TAUX PATRONAL D'UNE RUBRIQUE QUE PLUSIEURS ORGANISMES ENCAISSENT EST LA SOMME DE SES COMPOSANTS
+/// (`Rubrique::composants_encaisses`), pose a la lecture du socle (`forme_bareme::decoder_le_socle`) : un taux ne s'ecrit
+/// qu'une fois. Celui d'un composant que la DSN declare est le taux de sa cotisation, dans la section de la rubrique
+/// (le corps, ou la couche d'un statut, puis le corps). Une rubrique qui ecrit aussi son taux patronal, un composant dont
+/// la cotisation manque ou n'a pas de taux : un defaut du bareme livre.
+pub(crate) fn taux_des_composants(pile: &mut Pile) -> R<()> {
+    use crate::forme_bareme::ComposantEncaisse;
+    fn poser(rubriques: &mut [Rubrique], cotisations: &[&CotisationDsn], ou: &str, annee: Annee) -> R<()> {
+        for r in rubriques.iter_mut() {
+            let Some(composants) = &r.composants_encaisses else { continue };
+            let defaut = |detail: String| {
+                socle::echec::a_la_cle("Le barème livré compose mal une ligne : le signaler au développeur.", &format!("{}.{}", ou, r.id), format!("bareme {} : {}", annee, detail))
+            };
+            if r.taux_pat.is_some() {
+                return Err(defaut("la ligne ecrit son taux patronal et ses composants encaisses".into()));
+            }
+            let mut somme = Taux::ZERO;
+            for c in composants {
+                somme += match c {
+                    ComposantEncaisse::AUnOrganisme(c) => c.taux,
+                    ComposantEncaisse::DeclareEnDsn(c) => match cotisations.iter().find(|d| c.cotisation.nomme(d)).and_then(|d| d.taux) {
+                        Some(t) => t.0,
+                        None => return Err(defaut(format!("la cotisation {} du composant manque, ou n'a pas de taux", c.cotisation))),
+                    },
+                };
+            }
+            r.taux_pat = Some(crate::forme_bareme::TauxDate(somme));
+        }
+        Ok(())
+    }
+    let annee = pile.annee;
+    let corps: Vec<&CotisationDsn> = pile.cotisations_dsn.iter().collect();
+    poser(&mut pile.rubriques_bulletin, &corps, "rubriques_bulletin", annee)?;
+    for (s, couche) in pile.par_statut.iter_mut() {
+        let cotisations: Vec<&CotisationDsn> = couche.cotisations_dsn.iter().flatten().chain(pile.cotisations_dsn.iter()).collect();
+        if let Some(rubriques) = couche.rubriques_bulletin.as_mut() {
+            poser(rubriques, &cotisations, &format!("par_statut.{}.rubriques_bulletin", s), annee)?;
         }
     }
     Ok(())

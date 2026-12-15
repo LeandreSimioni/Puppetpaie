@@ -1151,6 +1151,21 @@ impl Importe {
     }
 }
 
+/// LA PILE DU BAREME D'UNE PAIE IMPORTEE (`calcul::bareme_pour_ranger`) : elle range ses bases, et dit l'organisme de
+/// chacune de ses lignes (`encaissements`). `None` : le logiciel ne livre pas le bareme de son annee, ou la couche de sa
+/// convention (`RienDeLivre`).
+pub(crate) fn pile_de_la_paie_importee(ctx: &Contexte, engagement: &crate::Engagement, sal: &droit::fiche::SalarieDuContrat, nat: &droit::natures::Nature) -> R<Option<std::sync::Arc<droit::forme_bareme::Pile>>> {
+    let fin_periode = engagement.periode_payee()?.fin();
+    Ok(match ctx.de_quoi_calculer(&fin_periode)? {
+        Ok(()) => {
+            let caisse = droit::caisse_conges::affilie(nat, sal, &engagement.contrat())?;
+            let majoree = droit::majoration_chomage::due(nat, engagement.motif_recours, &engagement.contrat())?;
+            Some(crate::calcul::bareme_pour_ranger(ctx, sal, nat, &fin_periode, caisse, majoree)?)
+        }
+        Err(droit::contexte::RienDeLivre::Bareme(_) | droit::contexte::RienDeLivre::SansCouche { .. } | droit::contexte::RienDeLivre::NonConfirmee { .. }) => None,
+    })
+}
+
 /// LA PAIE D'UN ENGAGEMENT IMPORTE, DANS LES MOTS DU MOTEUR (`Importe::paie`) : ce que les pieces de l'ancien logiciel
 /// disent de ce qui a ete verse, et rien de calcule. Un montant qu'elles taisent est vide (`None`) : non dit, jamais zero.
 #[derive(Debug, Clone)]
@@ -1192,6 +1207,9 @@ pub struct PaieImportee {
     pub numero_bulletin: Option<String>,
     /// Le prelevement a la source que les pieces disent ; `None` : elles n'en disent pas.
     pub pas: Option<PasImporte>,
+    /// La pile du bareme de sa periode, celle qui a range ses bases (`pile_de_la_paie_importee`) : elle dit l'organisme
+    /// de chacune de ses lignes (`encaissements`). `None` : le logiciel ne livre pas le bareme de son annee.
+    pub pile: Option<std::sync::Arc<droit::forme_bareme::Pile>>,
 }
 
 /// Le prelevement a la source d'une paie importee : l'impot preleve, et le taux, son type et son identifiant que les
@@ -1334,15 +1352,7 @@ impl Importe {
         // d'une annee dont le logiciel ne livre pas le bareme (ou la couche de la convention, `RienDeLivre`) entre dans
         // l'historique telle que le bulletin la dit : seules ses bases restent sans assiette (AGENTS.md, « L'import » :
         // avant 2026, on ne compare que ce que le logiciel sait calculer).
-        let fin_periode = engagement.periode_payee()?.fin();
-        let bar = match ctx.de_quoi_calculer(&fin_periode)? {
-            Ok(()) => {
-                let caisse = droit::caisse_conges::affilie(&nat, &sal, &engagement.contrat())?;
-                let majoree = droit::majoration_chomage::due(&nat, engagement.motif_recours, &engagement.contrat())?;
-                Some(crate::calcul::bareme_pour_ranger(&ctx, &sal, &nat, &fin_periode, caisse, majoree)?)
-            }
-            Err(droit::contexte::RienDeLivre::Bareme(_) | droit::contexte::RienDeLivre::SansCouche { .. } | droit::contexte::RienDeLivre::NonConfirmee { .. }) => None,
-        };
+        let bar = pile_de_la_paie_importee(&ctx, &engagement, &sal, &nat)?;
         // Un regroupement n'est pas une rubrique du bareme : sa base ne se range pas.
         fn de_cotisation(l: &CotisationImprimee) -> Option<&droit::forme_bareme::IdDeCotisation> {
             match &l.cotisation {
@@ -1419,6 +1429,7 @@ impl Importe {
                 identifiant: n.identifiant_pas.clone(),
                 prelevement,
             }),
+            pile: bar,
         })
     }
 }

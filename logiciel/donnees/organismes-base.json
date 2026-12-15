@@ -81,6 +81,14 @@
       ]}
     }
   ],
+  "hors_dsn": [
+    {
+      "cle": "afdas",
+      "nom": "Afdas",
+      "source": {"fichier": "atelier/reference/sources/afdas-1790-plaquette-loisirs-2026-20260929.md", "emetteur": "afdas", "article": "plaquette 2026, p. 1", "citation": "L'Afdas reste votre collecteur : pour vos contributions conventionnelles, y compris intermittents du spectacle et volontaires."},
+      "note": "L'Afdas collecte la contribution conventionnelle des intermittents du spectacle hors DSN : aucune cotisation de la DSN ne la porte. Son taux est un composant de la ligne autres_1 des intermittents (`composants_encaisses` du barème) ; le forfait ne passe pas par le bulletin."
+    }
+  ],
   "sans_individu": {
     "quoi": "Un mois sans aucun salarié se déclare en « normale sans individu » ; S20.G00.08 nomme les organismes précédemment destinataires qui n'ont plus d'individu rattaché ce mois-ci : Agirc-Arrco 88, France Travail 93, Congés Spectacles 97. L'Urssaf et l'organisme complémentaire n'y figurent pas (`dsn::fabriquer`).",
     "absence_de_rattachement": ["88", "93", "97"],
@@ -93,8 +101,9 @@
   },
   "ctp_urssaf": {
     "quoi": "La table des CTP Urssaf du bordereau (bloc S21.G00.23) : chaque ligne, son assiette agrégée du mois (ou son montant, `montant`) arrondie à l'euro (`dsn::lignes_bordereau`). Chaque code se lit dans la table des CTP de l'Urssaf.",
-    "note": "Une ligne marquée `statut` (artiste, technicien) ou `nature` (permanent, intermittent), ou dont l'assiette ne somme que les salariés d'Alsace-Moselle (313, 381), ne s'écrit que si son assiette, ou son montant, n'est pas nulle. Sous le qualifiant 921 (« Assiette plafonnée »), une population porte son assiette PLAFONNÉE : `brut_artiste_hors_alsace_moselle` sous 312/921 lit la somme des `brut_plafonne` des artistes hors de la zone (le brut de chaque contrat dans la limite de son plafond, celui du bulletin et de la base 02), `brut_x115_artiste` sous 334/921 celle des `brut_x115_plafonne` ; de même pour les techniciens (100 et 332) ; `t1_permanent` est déjà plafonné. C'est le qualifiant qui dit plafonnée, pas la clé ; une clé qui n'a pas de forme plafonnée refuse sous 921 (`dsn::valeur_ctp`). Une ligne marquée `taux_at` porte le taux AT/MP (S21.G00.23.003) du barème du mois déclaré, 70 % pour l'artiste (`dsn::taux_at_du_ctp`) : il ne se recopie pas ici.",
+    "note": "Une ligne marquée `statut` (artiste, technicien) ou `nature` (permanent, intermittent), ou dont l'assiette ne somme que les salariés d'Alsace-Moselle (313, 381), ne s'écrit que si son assiette, ou son montant, n'est pas nulle. Sous le qualifiant 921 (« Assiette plafonnée »), une population porte son assiette PLAFONNÉE : `brut_artiste_hors_alsace_moselle` sous 312/921 lit la somme des `brut_plafonne` des artistes hors de la zone (le brut de chaque contrat dans la limite de son plafond, celui du bulletin et de la base 02), `brut_x115_artiste` sous 334/921 celle des `brut_x115_plafonne` ; de même pour les techniciens (100 et 332) ; `t1_permanent` est déjà plafonné. C'est le qualifiant qui dit plafonnée, pas la clé ; une clé qui n'a pas de forme plafonnée refuse sous 921 (`dsn::valeur_ctp`). Une ligne marquée `taux_at` porte le taux AT/MP (S21.G00.23.003) du barème du mois déclaré, 70 % pour l'artiste (`dsn::taux_at_du_ctp`) : il ne se recopie pas ici. `lignes_du_bulletin` : les lignes du bulletin qu'aucune cotisation de la DSN ne nomme et que ce bordereau recouvre par ses CTP ; le journal comptable et l'état des cotisations par organisme les créditent à l'Urssaf (`engagement::encaissements`). Une ligne qui a des composants encaissés (`autres_1` des intermittents) suit ses composants.",
     "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.23.txt", "emetteur": "gip_mds", "citation": "921 - Assiette plafonnée"},
+    "lignes_du_bulletin": ["maladie", "atmp", "vieil_plaf", "vieil_deplaf", "famille", "csg_ded", "csg_crds_nd", "autres_1", "autres_2", "autres_3", "autres_4"],
     "lignes": [
       {"code": "027", "qualifiant": "920", "assiette": "brut",
         "source": {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "citation": "'027';CONTRIBUTION AU DIALOGUE SOCIAL"}},

@@ -648,6 +648,56 @@ fn l_atelier_reste_hors_du_logiciel() {
     }
 }
 
+/// CHAQUE LIGNE DU BULLETIN QUE LE BAREME LIVRE DECLARE DIT A QUI ELLE VA (`engagement::encaissements`) : une cotisation
+/// de la DSN, une contribution de branche ou la CASC-SVP la nomme (`lignes`, `paie_la_ligne`, `lignes_bulletin`), elle
+/// porte ses composants encaisses (`composants_encaisses`), ou le bordereau de l'Urssaf la porte
+/// (`ctp_urssaf.lignes_du_bulletin`, `organismes-base.json`). Une ligne que rien de cela ne nomme irait a repartir.
+#[test]
+fn chaque_ligne_du_bareme_dit_a_qui_elle_va() {
+    fn lu(nom: &str) -> Value {
+        serde_json::from_str(&std::fs::read_to_string(espace().join("../../logiciel/donnees").join(nom)).unwrap()).unwrap()
+    }
+    fn parcourir(v: &Value, cle: Option<&str>, lignes: &mut BTreeSet<String>, nommees: &mut BTreeSet<String>) {
+        match v {
+            Value::Array(a) => {
+                for e in a {
+                    if matches!(cle, Some("lignes" | "lignes_bulletin")) {
+                        if let Some(s) = e.as_str() {
+                            nommees.insert(s.to_string());
+                        }
+                    }
+                    parcourir(e, cle, lignes, nommees);
+                }
+            }
+            Value::Object(o) => {
+                // Une ligne : un `id` sous les rubriques du bareme (datees ou non) ou ses contributions conventionnelles.
+                if let (Some(id), Some("valeur" | "rubriques_bulletin" | "rubriques_ajoutees" | "contributions_conventionnelles")) = (o.get("id").and_then(Value::as_str), cle) {
+                    lignes.insert(id.to_string());
+                    if o.contains_key("composants_encaisses") {
+                        nommees.insert(id.to_string());
+                    }
+                }
+                if let Some(l) = o.get("paie_la_ligne").and_then(Value::as_str) {
+                    nommees.insert(l.to_string());
+                }
+                for (k, x) in o {
+                    parcourir(x, Some(k), lignes, nommees);
+                }
+            }
+            _ => {}
+        }
+    }
+    let (mut lignes, mut nommees) = (BTreeSet::new(), BTreeSet::new());
+    parcourir(&lu("bareme.json"), None, &mut lignes, &mut nommees);
+    parcourir(&lu("casc-svp-base.json"), None, &mut BTreeSet::new(), &mut nommees);
+    for l in lu("organismes-base.json")["ctp_urssaf"]["lignes_du_bulletin"].as_array().unwrap() {
+        nommees.insert(l.as_str().unwrap().to_string());
+    }
+    assert!(!lignes.is_empty());
+    let orphelines: Vec<&String> = lignes.difference(&nommees).collect();
+    assert!(orphelines.is_empty(), "lignes du barème que rien ne donne à un organisme : {:?}", orphelines);
+}
+
 /// UNE LISTE DE LA NORME QUE LE LOGICIEL DECLARE (`droit::natures::ListeDeLaNorme`) EST CELLE DES VERSIONS LIVREES, ni
 /// plus ni moins : pour chaque version (`norme-dsn-base.json`), la liste de valeurs que sa table des formats a relevee
 /// pour la rubrique (`formats-dsn-*-base.json`, `moteur-atelier extraire formats`) est exactement l'ensemble des

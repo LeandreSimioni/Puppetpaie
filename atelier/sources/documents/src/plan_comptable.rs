@@ -18,6 +18,7 @@ use droit::contexte::Contexte;
 use droit::fiche::CodeAnalytique;
 use droit::catalogue::RegleDeRubrique;
 use droit::forme_bareme::IdDeCotisation;
+use droit::organismes::CleDOrganisme;
 use engagement::ecarts::RegroupementDeComparaison;
 use socle::echec::{erreur, Classe, Echec, R};
 
@@ -467,14 +468,27 @@ pub struct Retenue {
     pub libelle: Option<String>,
 }
 
-/// Une ligne de bulletin : son compte de charge, son compte de tiers, et son libelle (absent : celui du bulletin).
+/// Une ligne de bulletin : son compte de charge, et son libelle (absent : celui du bulletin). Le compte credite est
+/// celui de l'organisme qui encaisse la ligne (`Plan::organismes`), que la DSN lui donne
+/// (`engagement::encaissements`) : un plan ne le dit pas par ligne.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RegleLigne {
     pub charge: NumeroDeCompte,
-    pub tiers: NumeroDeCompte,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub libelle: Option<String>,
+    /// Le compte de tiers qu'un plan de la compagnie ecrivait par ligne : il se lit, se reporte sur les organismes quand
+    /// il se traduit sans doute (`AncienPlan::reprendre`), et se reecrit tel qu'il etait tant que ce qui ne s'en reprend
+    /// pas se dit (`garder_l_ancien`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    tiers: Option<NumeroDeCompte>,
+}
+
+impl RegleLigne {
+    /// Elle, au compte de charge `charge`.
+    fn au_compte(&self, charge: NumeroDeCompte) -> RegleLigne {
+        RegleLigne { charge, ..self.clone() }
+    }
 }
 
 /// L'ecriture de la provision pour conges payes.
@@ -507,13 +521,19 @@ pub struct Plan {
     pub pas: Compte,
     /// La regle d'une rubrique de retenue -> son compte : une copie va au compte de son originale (`Regles::de`).
     pub retenues: Ordonne<Retenue, RegleDeRubrique>,
-    /// Le compte d'un tiers -> son nom.
-    pub tiers: Ordonne<String, NumeroDeCompte>,
-    /// La cotisation d'une ligne du bulletin -> ses comptes.
+    /// L'organisme qui encaisse des cotisations, tel que la DSN le nomme -> son compte de tiers et son nom : le journal le
+    /// credite de ce qu'il encaisse de chaque ligne (`engagement::encaissements`). Plusieurs organismes peuvent avoir le
+    /// meme compte.
+    pub organismes: Ordonne<Compte, CleDOrganisme>,
+    /// LE COMPTE D'ATTENTE (471 du plan comptable general, « Comptes d'attente ») : le journal le credite de ce dont rien
+    /// ne dit l'organisme (`engagement::encaissements::Encaisseur::ARepartir`), ou d'un organisme sans compte de tiers,
+    /// et le dit ; il porte en charge une ligne d'un bulletin importe que rien ne qualifie.
+    pub a_repartir: Compte,
+    /// La cotisation d'une ligne du bulletin -> son compte de charge.
     #[serde(deserialize_with = "cotisations_seules")]
     pub lignes: Ordonne<RegleLigne, IdDeCotisation>,
     /// LE REGROUPEMENT d'une ligne qu'un bulletin importe imprime pour plusieurs cotisations (`autres`, `convention`,
-    /// `apec` : `engagement::ecarts::RegroupementDeComparaison`) -> ses comptes. A part des cotisations : un regroupement
+    /// `apec` : `engagement::ecarts::RegroupementDeComparaison`) -> son compte de charge. A part des cotisations : un regroupement
     /// n'est pas une ligne du calcul.
     #[serde(deserialize_with = "regroupements_seuls")]
     pub regroupements: Ordonne<RegleLigne, RegroupementDeComparaison>,
@@ -524,7 +544,10 @@ pub struct Plan {
 }
 
 /// `config/plan-comptable.json` : ce que la compagnie change au plan livre. Chaque cle dite remplace la sienne ;
-/// `lignes`, `tiers` et `retenues` se recouvrent entree par entree.
+/// `lignes`, `regroupements`, `organismes` et `retenues` se recouvrent entree par entree. `tiers` (le nom de chaque
+/// compte de tiers, quand chaque ligne disait le sien) et le compte de tiers de chaque ligne se lisent, se reportent sur
+/// les organismes quand ils se traduisent sans doute (`AncienPlan::reprendre`, ce qui ne se traduit pas se dit), et se
+/// reecrivent tels quels tant que ce qui ne se traduit pas se dit (`garder_l_ancien`).
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct PlanPropre {
@@ -551,6 +574,10 @@ struct PlanPropre {
     #[serde(skip_serializing_if = "Option::is_none")]
     retenues: Option<Ordonne<Retenue, RegleDeRubrique>>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    organismes: Option<Ordonne<Compte, CleDOrganisme>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    a_repartir: Option<Compte>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     tiers: Option<Ordonne<String, NumeroDeCompte>>,
     #[serde(default, deserialize_with = "cotisations_seules_dites", skip_serializing_if = "Option::is_none")]
     lignes: Option<Ordonne<RegleLigne, IdDeCotisation>>,
@@ -586,14 +613,15 @@ impl Plan {
         poser(&mut self.frais, p.frais);
         poser(&mut self.avantages_en_nature, p.avantages_en_nature);
         poser(&mut self.pas, p.pas);
+        poser(&mut self.a_repartir, p.a_repartir);
         poser(&mut self.provision_conges, p.provision_conges);
         poser_dit(&mut self.sections, p.sections);
         poser_dit(&mut self.poste_analytique, p.poste_analytique);
         if let Some(r) = p.retenues {
             self.retenues.recouvrir(r);
         }
-        if let Some(t) = p.tiers {
-            self.tiers.recouvrir(t);
+        if let Some(o) = p.organismes {
+            self.organismes.recouvrir(o);
         }
         if let Some(l) = p.lignes {
             self.lignes.recouvrir(l);
@@ -612,9 +640,167 @@ impl Plan {
         }
     }
 
-    /// Le libelle du tiers `compte`, s'il est dit (et non vide).
-    pub fn nom_du_tiers(&self, compte: &NumeroDeCompte) -> Option<&str> {
-        self.tiers.get(compte).map(String::as_str).filter(|n| !n.is_empty())
+    /// Le compte de tiers de l'organisme `o`, et son nom ; aucun si le plan ne le nomme pas.
+    pub fn organisme(&self, o: &CleDOrganisme) -> Option<&Compte> {
+        self.organismes.get(o)
+    }
+
+    /// LE NOM DU COMPTE DE TIERS `compte` : celui de chaque organisme qui l'a, dans l'ordre du plan ; `None` : aucun
+    /// organisme ne l'a.
+    pub fn nom_du_compte_d_organismes(&self, compte: &NumeroDeCompte) -> Option<String> {
+        let noms: Vec<&str> =
+            self.organismes.iter().map(|(_, c)| c).chain(std::iter::once(&self.a_repartir)).filter(|c| c.compte == *compte).map(|c| c.libelle.as_str()).collect();
+        (!noms.is_empty()).then(|| noms.join(" ; "))
+    }
+}
+
+/// LES COMPTES DE TIERS QUE LE PLAN LIVRE DONNAIT A CHAQUE LIGNE, quand un plan le disait par ligne
+/// (`plan-comptable-base.json` tel que les compagnies l'ont recu jusqu'ici) : ce que lit `AncienPlan::reprendre` pour
+/// traduire le plan d'une compagnie ecrit sous cette forme.
+const ANCIENS_COMPTES: &[(&str, &str)] = &[
+    ("lignes.versement_mobilite", "431000"), ("lignes.maladie", "431000"), ("lignes.regime_local", "431000"), ("lignes.atmp", "431000"),
+    ("lignes.vieil_plaf", "431000"), ("lignes.vieil_deplaf", "431000"), ("lignes.famille", "431000"), ("lignes.csg_ded", "431000"),
+    ("lignes.csg_crds_nd", "431000"), ("lignes.autres_1", "431000"), ("lignes.autres_2", "431000"), ("lignes.autres_3", "431000"),
+    ("lignes.autres_4", "431000"), ("lignes.chomage", "437200"), ("lignes.prevoyance", "437100"), ("lignes.prevoyance_t2", "437100"),
+    ("lignes.prevoyance_tb", "437100"), ("lignes.retraite_t1", "437100"), ("lignes.retraite_t2", "437100"), ("lignes.apec_t1", "437100"),
+    ("lignes.apec_t2", "437100"), ("lignes.cet", "437100"), ("lignes.mutuelle", "437100"), ("lignes.conges_spec", "437300"),
+    ("lignes.ccn", "437400"), ("lignes.fcap", "437400"), ("lignes.reduction_generale", "431000"), ("lignes.reduction_heures_en_plus", "431000"),
+    ("lignes.deduction_heures_supplementaires", "431000"), ("regroupements.autres", "431000"), ("regroupements.convention", "437400"),
+    ("regroupements.apec", "437100"),
+];
+
+/// LES ORGANISMES QUI ENCAISSENT AUJOURD'HUI LES LIGNES QUE L'ANCIEN PLAN LIVRE CREDITAIT AU COMPTE `ancien`
+/// (`ANCIENS_COMPTES`) : l'Urssaf au 431000, les deux Audiens au 437100, France Travail au 437200, la Caisse des Congés
+/// Spectacles au 437300, Audiens Sante Prevoyance (CASC-SVP, FNAS, FCAP) au 437400.
+fn anciens_organismes(ancien: &str) -> R<Vec<CleDOrganisme>> {
+    let cles: &[&str] = match ancien {
+        "431000" => &["78861779300013"],
+        "437100" => &["44832375800038", "P0983"],
+        "437200" => &["13000548100010"],
+        "437300" => &["77567608300030"],
+        "437400" => &["P0983"],
+        _ => &[],
+    };
+    cles.iter().map(|c| CleDOrganisme::lire(c)).collect()
+}
+
+/// Les noms que le plan livre de cette version donnait a ses comptes de tiers (sa cle `tiers`).
+const ANCIENS_NOMS: &[(&str, &str)] = &[
+    ("431000", "Urssaf"),
+    ("437100", "Audiens (retraite et prevoyance)"),
+    ("437200", "France Travail (assurance chômage)"),
+    ("437300", "Caisse des Congés Spectacles"),
+    ("437400", "Organismes conventionnels (Audiens : CASC-SVP, FNAS, FCAP)"),
+];
+
+/// CE QU'UN PLAN DE LA COMPAGNIE ECRIT SOUS L'ANCIENNE FORME : le compte de tiers de ses lignes et de ses regroupements
+/// (sous leur cle dans le plan, `lignes.maladie`), et le nom de ses comptes de tiers (`tiers`).
+struct AncienPlan {
+    lignes: Vec<(String, NumeroDeCompte)>,
+    noms: Vec<(NumeroDeCompte, String)>,
+}
+
+impl AncienPlan {
+    /// Ce que `p` ecrit sous l'ancienne forme, qu'il ne garde pas.
+    fn tire(p: &mut PlanPropre) -> AncienPlan {
+        let mut lignes = Vec::new();
+        for (k, r) in p.lignes.iter_mut().flat_map(|o| o.0.iter_mut()) {
+            if let Some(t) = r.tiers.take() {
+                lignes.push((format!("lignes.{}", k), t));
+            }
+        }
+        for (k, r) in p.regroupements.iter_mut().flat_map(|o| o.0.iter_mut()) {
+            if let Some(t) = r.tiers.take() {
+                lignes.push((format!("regroupements.{}", k), t));
+            }
+        }
+        AncienPlan { lignes, noms: p.tiers.take().map(|o| o.0).into_iter().flatten().collect() }
+    }
+
+    /// REPRENDRE L'ANCIEN PLAN sur `plan` (le plan livre recouvert par la compagnie) : pour chaque compte de tiers du plan
+    /// livre de l'ancienne forme, si toutes ses lignes creditent chez la compagnie un meme autre compte, chaque organisme
+    /// que le plan livre d'aujourd'hui met a ce compte prend le sien ; un nom de compte qu'un seul organisme porte devient
+    /// le sien. Un organisme que la compagnie nomme deja (`dits`) garde ce qu'elle en dit. Rend ce qui ne se traduit pas
+    /// sans doute, une phrase chacun : rien ne se perd sans se dire.
+    fn reprendre(self, plan: &mut Plan, livre: &Plan, dits: &[CleDOrganisme]) -> R<Vec<String>> {
+        let mut dire = Vec::new();
+        let comptes: std::collections::BTreeSet<&'static str> = ANCIENS_COMPTES.iter().map(|(_, c)| *c).collect();
+        // Chaque organisme et le compte que l'ancien plan lui fait prendre, avec l'ancien compte de ses lignes.
+        let mut poses: Vec<(CleDOrganisme, NumeroDeCompte, &'static str)> = Vec::new();
+        for a in comptes {
+            let lignes: Vec<&str> = ANCIENS_COMPTES.iter().filter(|(_, c)| *c == a).map(|(l, _)| *l).collect();
+            // Une ligne que la compagnie n'ecrit pas credite le compte du plan livre.
+            let credites: std::collections::BTreeSet<NumeroDeCompte> = lignes
+                .iter()
+                .map(|l| match self.lignes.iter().find(|(k, _)| k == l) {
+                    Some((_, t)) => t.clone(),
+                    None => NumeroDeCompte::du_moteur(a),
+                })
+                .collect();
+            if credites.len() == 1 && credites.contains(&NumeroDeCompte::du_moteur(a)) {
+                continue;
+            }
+            // Les organismes qui encaissent aujourd'hui ces lignes, sauf ceux dont la compagnie a deja dit le compte.
+            let organismes: Vec<CleDOrganisme> = anciens_organismes(a)?.into_iter().filter(|k| !dits.contains(k)).collect();
+            if organismes.is_empty() {
+                continue;
+            }
+            // La cle d'une ligne sans sa section (« maladie »).
+            let noms_des_lignes = lignes.iter().filter_map(|l| l.split_once('.')).map(|(_, c)| c).collect::<Vec<_>>().join(", ");
+            let credite: Vec<&str> = credites.iter().map(NumeroDeCompte::as_str).collect();
+            match credites.iter().next() {
+                Some(t) if credites.len() == 1 => poses.extend(organismes.into_iter().map(|o| (o, t.clone(), a))),
+                _ => dire.push(format!(
+                    "L'ancien plan créditait les lignes {} à plusieurs comptes ({}) ; le plan d'aujourd'hui donne un compte par organisme, et {} garde le compte {} : vérifiez-le parmi les organismes.",
+                    noms_des_lignes,
+                    credite.join(", "),
+                    organismes.iter().filter_map(|k| plan.organisme(k)).map(|c| c.libelle.as_str()).collect::<Vec<_>>().join(", "),
+                    organismes.iter().filter_map(|k| livre.organisme(k)).map(|c| c.compte.as_str()).collect::<std::collections::BTreeSet<_>>().into_iter().collect::<Vec<_>>().join(", "),
+                )),
+            }
+        }
+        // Un organisme que deux anciens comptes envoient a deux comptes differents garde le sien, et cela se dit.
+        let organismes: Vec<CleDOrganisme> = poses.iter().map(|(o, _, _)| o.clone()).fold(Vec::new(), |mut v, o| {
+            if !v.contains(&o) {
+                v.push(o);
+            }
+            v
+        });
+        for o in organismes {
+            let siens: Vec<&(CleDOrganisme, NumeroDeCompte, &str)> = poses.iter().filter(|(k, _, _)| *k == o).collect();
+            let vers: std::collections::BTreeSet<&NumeroDeCompte> = siens.iter().map(|(_, t, _)| t).collect();
+            let (Some(garde), Some(nom)) = (livre.organisme(&o).map(|c| c.compte.clone()), plan.organisme(&o).map(|c| c.libelle.clone())) else { continue };
+            match vers.iter().next() {
+                Some(t) if vers.len() == 1 => {
+                    if let Some((_, c)) = plan.organismes.0.iter_mut().find(|(k, _)| *k == o) {
+                        c.compte = (*t).clone();
+                    }
+                }
+                _ => dire.push(format!(
+                    "L'ancien plan créditait au compte {} ce qu'encaisse aujourd'hui {} ; il garde le compte {} : vérifiez-le parmi les organismes.",
+                    siens.iter().map(|(_, t, a)| format!("{} (au lieu de {})", t, a)).collect::<Vec<_>>().join(" et "),
+                    nom,
+                    garde,
+                )),
+            }
+        }
+        for (c, nom) in self.noms {
+            if ANCIENS_NOMS.iter().any(|(ac, an)| *ac == c.as_str() && *an == nom) {
+                continue;
+            }
+            let portent: Vec<&CleDOrganisme> = plan.organismes.iter().filter(|(_, x)| x.compte == c).map(|(k, _)| k).collect();
+            match portent.as_slice() {
+                [seul] if !dits.contains(seul) => {
+                    let seul = (*seul).clone();
+                    if let Some((_, x)) = plan.organismes.0.iter_mut().find(|(k, _)| *k == seul) {
+                        x.libelle = nom;
+                    }
+                }
+                [seul] if dits.contains(seul) => {}
+                _ => dire.push(format!("L'ancien plan nommait le compte {} « {} » ; {} organismes l'ont aujourd'hui, et ce nom n'est pas repris.", c, nom, portent.len())),
+            }
+        }
+        Ok(dire)
     }
 }
 
@@ -634,11 +820,33 @@ pub fn origine(ctx: &Contexte) -> R<String> {
 
 /// Le plan livre, recouvert par `config/plan-comptable.json`.
 pub fn plan_comptable(ctx: &Contexte) -> R<Plan> {
-    let mut plan = plan_livre()?;
-    if let Some(p) = plan_propre(ctx)? {
-        plan.recouvrir(p);
+    Ok(plan_et_ancien(ctx)?.0)
+}
+
+/// CE QUE L'ANCIEN PLAN DE LA COMPAGNIE DISAIT ET QUE LE PLAN D'AUJOURD'HUI NE REPREND PAS (`AncienPlan::reprendre`), une
+/// phrase chacun ; rien : il n'y en a pas, ou tout s'est repris.
+pub fn ancien_plan_non_repris(ctx: &Contexte) -> R<Vec<String>> {
+    Ok(plan_et_ancien(ctx)?.1)
+}
+
+/// Le plan livre, recouvert par `config/plan-comptable.json`, ce qu'il ecrit sous l'ancienne forme repris
+/// (`AncienPlan`), et ce qui ne s'en reprend pas.
+fn plan_et_ancien(ctx: &Contexte) -> R<(Plan, Vec<String>)> {
+    let livre = plan_livre()?;
+    match plan_propre(ctx)? {
+        Some(p) => recouvert(&livre, p),
+        None => Ok((livre, Vec::new())),
     }
-    Ok(plan)
+}
+
+/// Le plan livre `livre` recouvert par `p`, ce que `p` ecrit sous l'ancienne forme repris, et ce qui ne s'en reprend pas.
+fn recouvert(livre: &Plan, mut p: PlanPropre) -> R<(Plan, Vec<String>)> {
+    let mut plan = livre.clone();
+    let ancien = AncienPlan::tire(&mut p);
+    let dits: Vec<CleDOrganisme> = p.organismes.iter().flat_map(|o| o.0.iter().map(|(k, _)| k.clone())).collect();
+    plan.recouvrir(p);
+    let non_repris = ancien.reprendre(&mut plan, livre, &dits)?;
+    Ok((plan, non_repris))
 }
 
 /// Le plan livre avec le logiciel (`plan-comptable-base.json`), rangé dans le programme.
@@ -665,7 +873,7 @@ fn plan_propre(ctx: &Contexte) -> R<Option<PlanPropre>> {
 /// UNE LIGNE DE LA PAGE « PLAN COMPTABLE » (Configuration › Plan comptable, Leandre, 21/11/2026, #520 : « une page de la
 /// configuration qui puisse tout changer ») : un compte du plan que l'export comptable ecrit, et ce qu'il recoit. Elle
 /// s'ecrit par sa place dans le plan : `brut`, `frais`, `avantages_en_nature`, `net`, `pas`, `retenues.<rubrique>`,
-/// `tiers.<compte>` (un organisme), `lignes.<cotisation>`, `regroupements.<regroupement>`, `provision_conges.conges`,
+/// `organismes.<organisme>`, `lignes.<cotisation>`, `regroupements.<regroupement>`, `provision_conges.conges`,
 /// `provision_conges.charges`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum LigneDuPlan {
@@ -675,7 +883,8 @@ pub enum LigneDuPlan {
     Net,
     Pas,
     Retenue(RegleDeRubrique),
-    Organisme(NumeroDeCompte),
+    Organisme(CleDOrganisme),
+    ARepartir,
     Cotisation(IdDeCotisation),
     Regroupement(RegroupementDeComparaison),
     Conges,
@@ -713,7 +922,8 @@ impl LigneDuPlan {
             LigneDuPlan::Net => "net".into(),
             LigneDuPlan::Pas => "pas".into(),
             LigneDuPlan::Retenue(r) => format!("retenues.{}", r),
-            LigneDuPlan::Organisme(c) => format!("tiers.{}", c),
+            LigneDuPlan::Organisme(o) => format!("organismes.{}", o),
+            LigneDuPlan::ARepartir => "a_repartir".into(),
             LigneDuPlan::Cotisation(c) => format!("lignes.{}", c),
             LigneDuPlan::Regroupement(r) => format!("regroupements.{}", r),
             LigneDuPlan::Conges => "provision_conges.conges".into(),
@@ -729,6 +939,7 @@ impl LigneDuPlan {
             "avantages_en_nature" => LigneDuPlan::AvantagesEnNature,
             "net" => LigneDuPlan::Net,
             "pas" => LigneDuPlan::Pas,
+            "a_repartir" => LigneDuPlan::ARepartir,
             "provision_conges.conges" => LigneDuPlan::Conges,
             "provision_conges.charges" => LigneDuPlan::ChargesConges,
             _ => match texte.split_once('.') {
@@ -738,7 +949,7 @@ impl LigneDuPlan {
                     let lue: Result<RegleDeRubrique, serde::de::value::Error> = RegleDeRubrique::deserialize(r.into_deserializer());
                     LigneDuPlan::Retenue(lue.map_err(|e| socle::echec::refus(format!("« {} » n'est pas une ligne du plan comptable : {}.", texte, e)))?)
                 }
-                Some(("tiers", c)) => LigneDuPlan::Organisme(NumeroDeCompte::lire(c)?),
+                Some(("organismes", o)) => LigneDuPlan::Organisme(CleDOrganisme::lire(o)?),
                 Some(("lignes", c)) => LigneDuPlan::Cotisation(IdDeCotisation::lire(c)?),
                 Some(("regroupements", r)) => LigneDuPlan::Regroupement(RegroupementDeComparaison::lire(r)?),
                 _ => return Err(socle::echec::refus(format!("« {} » n'est pas une ligne du plan comptable.", texte))),
@@ -747,12 +958,13 @@ impl LigneDuPlan {
     }
 
     /// Les comptes qu'elle porte : (un compte debite, un compte credite). Le compte credite des avantages en nature est
-    /// un produit (`Plan::avantages_en_nature`), pas un tiers.
+    /// un produit (`Plan::avantages_en_nature`), pas un tiers ; celui d'une cotisation est celui de l'organisme qui
+    /// l'encaisse (`Organisme`).
     pub fn comptes(&self) -> (bool, bool) {
         match self {
-            LigneDuPlan::Brut | LigneDuPlan::Frais => (true, false),
-            LigneDuPlan::AvantagesEnNature | LigneDuPlan::Net | LigneDuPlan::Pas | LigneDuPlan::Retenue(_) | LigneDuPlan::Organisme(_) => (false, true),
-            LigneDuPlan::Cotisation(_) | LigneDuPlan::Regroupement(_) | LigneDuPlan::Conges | LigneDuPlan::ChargesConges => (true, true),
+            LigneDuPlan::Brut | LigneDuPlan::Frais | LigneDuPlan::Cotisation(_) | LigneDuPlan::Regroupement(_) => (true, false),
+            LigneDuPlan::AvantagesEnNature | LigneDuPlan::Net | LigneDuPlan::Pas | LigneDuPlan::Retenue(_) | LigneDuPlan::Organisme(_) | LigneDuPlan::ARepartir => (false, true),
+            LigneDuPlan::Conges | LigneDuPlan::ChargesConges => (true, true),
         }
     }
 
@@ -761,7 +973,7 @@ impl LigneDuPlan {
         match self {
             LigneDuPlan::Brut | LigneDuPlan::Frais | LigneDuPlan::AvantagesEnNature | LigneDuPlan::Net | LigneDuPlan::Pas | LigneDuPlan::Retenue(_) => SectionDuPlan::Salaires,
             LigneDuPlan::Cotisation(_) | LigneDuPlan::Regroupement(_) => SectionDuPlan::Cotisations,
-            LigneDuPlan::Organisme(_) => SectionDuPlan::Organismes,
+            LigneDuPlan::Organisme(_) | LigneDuPlan::ARepartir => SectionDuPlan::Organismes,
             LigneDuPlan::Conges | LigneDuPlan::ChargesConges => SectionDuPlan::Conges,
         }
     }
@@ -829,8 +1041,9 @@ fn libelle_de_la_retenue(ctx: &Contexte, cle: &RegleDeRubrique, r: &Retenue) -> 
 
 /// LES LIGNES DE LA PAGE, section par section, du plan de la compagnie (le plan livre recouvert par le sien) : les
 /// salaires (le brut, les frais, les avantages en nature, le net, le prelevement a la source, chaque retenue), les cotisations (chaque ligne, puis
-/// chaque regroupement d'un bulletin importe), les organismes (chaque tiers qu'une cotisation credite), les conges.
-pub fn lignes_du_plan(ctx: &Contexte) -> R<Vec<LigneMontree>> {
+/// chaque regroupement d'un bulletin importe), les organismes (chacun, et le compte de tiers que ce qu'il encaisse
+/// credite), les conges.
+pub fn lignes_du_plan(ctx: &Contexte) -> R<(Vec<LigneMontree>, Vec<String>)> {
     let plan = plan_comptable(ctx)?;
     let mut out = Vec::new();
     let charge = |c: &NumeroDeCompte| ComptesDeLaLigne { charge: Some(c.clone()), tiers: None };
@@ -850,19 +1063,39 @@ pub fn lignes_du_plan(ctx: &Contexte) -> R<Vec<LigneMontree>> {
         None => cle,
     };
     for (id, r) in plan.lignes.iter() {
-        out.push(LigneMontree { ligne: LigneDuPlan::Cotisation(id.clone()), libelle: nom(&r.libelle, id.to_string()), comptes: deux(&r.charge, &r.tiers) });
+        out.push(LigneMontree { ligne: LigneDuPlan::Cotisation(id.clone()), libelle: nom(&r.libelle, id.to_string()), comptes: charge(&r.charge) });
     }
     for (id, r) in plan.regroupements.iter() {
-        out.push(LigneMontree { ligne: LigneDuPlan::Regroupement(id.clone()), libelle: nom(&r.libelle, id.to_string()), comptes: deux(&r.charge, &r.tiers) });
+        out.push(LigneMontree { ligne: LigneDuPlan::Regroupement(id.clone()), libelle: nom(&r.libelle, id.to_string()), comptes: charge(&r.charge) });
     }
-    let credites: Vec<&NumeroDeCompte> = plan.lignes.iter().map(|(_, r)| &r.tiers).chain(plan.regroupements.iter().map(|(_, r)| &r.tiers)).collect();
-    for (c, nom) in plan.tiers.iter().filter(|(c, _)| credites.contains(c)) {
-        out.push(LigneMontree { ligne: LigneDuPlan::Organisme(c.clone()), libelle: nom.clone(), comptes: tiers(c) });
+    for (o, c) in plan.organismes.iter() {
+        out.push(LigneMontree { ligne: LigneDuPlan::Organisme(o.clone()), libelle: c.libelle.clone(), comptes: tiers(&c.compte) });
     }
+    // Chaque organisme que les adhesions de la compagnie nomment et que le plan n'a pas : sans compte, ses montants vont
+    // au compte d'attente, et la page demande le sien. Des organismes qui ne se lisent pas ne ferment pas la page.
+    let mut a_faire = Vec::new();
+    match mur::organismes(ctx) {
+        Ok(orgs) => {
+            let mut vus: Vec<CleDOrganisme> = Vec::new();
+            for a in &orgs.adhesions_prevoyance {
+                let o = CleDOrganisme::Dsn(a.delegataire.clone());
+                if plan.organisme(&o).is_some() || vus.contains(&o) {
+                    continue;
+                }
+                let nom = orgs.nom(&o);
+                a_faire.push(format!("{} ({}) n'a pas de compte de tiers : ses montants vont au compte {} ; donnez-lui le sien.", nom, o, plan.a_repartir.compte));
+                out.push(LigneMontree { ligne: LigneDuPlan::Organisme(o.clone()), libelle: nom, comptes: ComptesDeLaLigne { charge: None, tiers: None } });
+                vus.push(o);
+            }
+        }
+        Err(e) if e.vient_du_disque() => return Err(e),
+        Err(e) => a_faire.push(format!("Les organismes de la compagnie ne se lisent pas : {} Ceux de ses adhésions n'apparaissent pas ici.", e.phrase)),
+    }
+    out.push(LigneMontree { ligne: LigneDuPlan::ARepartir, libelle: plan.a_repartir.libelle.clone(), comptes: tiers(&plan.a_repartir.compte) });
     let pc = &plan.provision_conges;
     out.push(LigneMontree { ligne: LigneDuPlan::Conges, libelle: pc.conges.libelle.clone(), comptes: deux(&pc.conges.compte, &pc.dette.compte) });
     out.push(LigneMontree { ligne: LigneDuPlan::ChargesConges, libelle: pc.charges.libelle.clone(), comptes: deux(&pc.charges.compte, &pc.dette_charges.compte) });
-    Ok(out)
+    Ok((out, a_faire))
 }
 
 /// LE PLAN QUE LA COMPAGNIE ECRIT (`config/plan-comptable.json`), tel que la route l'ecrit.
@@ -890,9 +1123,12 @@ fn propre_de(plan: &Plan, livre: &Plan, propre: Option<PlanPropre>) -> PlanPropr
     p.frais = (plan.frais != livre.frais).then(|| plan.frais.clone());
     p.avantages_en_nature = (plan.avantages_en_nature != livre.avantages_en_nature).then(|| plan.avantages_en_nature.clone());
     p.pas = (plan.pas != livre.pas).then(|| plan.pas.clone());
+    p.a_repartir = (plan.a_repartir != livre.a_repartir).then(|| plan.a_repartir.clone());
     p.provision_conges = (plan.provision_conges != livre.provision_conges).then(|| plan.provision_conges.clone());
     p.retenues = ce_qui_differe(&plan.retenues, &livre.retenues);
-    p.tiers = ce_qui_differe(&plan.tiers, &livre.tiers);
+    // Ce que l'ancien plan ecrivait ne se reecrit que tant qu'il ne s'en reprend pas tout (`garder_l_ancien`).
+    p.tiers = None;
+    p.organismes = ce_qui_differe(&plan.organismes, &livre.organismes);
     p.lignes = ce_qui_differe(&plan.lignes, &livre.lignes);
     p.regroupements = ce_qui_differe(&plan.regroupements, &livre.regroupements);
     p
@@ -900,7 +1136,7 @@ fn propre_de(plan: &Plan, livre: &Plan, propre: Option<PlanPropre>) -> PlanPropr
 
 /// CE QUI EST UN COMPTE dans une entree du plan : ses numeros. Son libelle n'en est pas un : un libelle propre a la
 /// compagnie, ou un ancien libelle recopie dans son fichier, ne fait pas dire qu'un compte differe, et « Remettre les
-/// comptes livrés » le laisse. Le nom d'un organisme non plus : son compte est sa cle.
+/// comptes livrés » le laisse. Le nom d'un organisme non plus.
 trait SesComptes {
     fn numeros(&self) -> Vec<&NumeroDeCompte>;
     /// Elle-meme, aux comptes de `livre` ; le reste (le libelle) tel qu'elle le dit.
@@ -936,10 +1172,10 @@ impl SesComptes for Retenue {
 
 impl SesComptes for RegleLigne {
     fn numeros(&self) -> Vec<&NumeroDeCompte> {
-        vec![&self.charge, &self.tiers]
+        vec![&self.charge]
     }
     fn aux_comptes_de(&self, livre: &Self) -> Self {
-        RegleLigne { charge: livre.charge.clone(), tiers: livre.tiers.clone(), libelle: self.libelle.clone() }
+        self.au_compte(livre.charge.clone())
     }
 }
 
@@ -997,22 +1233,65 @@ pub fn comptes_changes(ctx: &Contexte) -> R<bool> {
         || !memes_comptes(&plan.frais, &livre.frais)
         || !memes_comptes(&plan.avantages_en_nature, &livre.avantages_en_nature)
         || !memes_comptes(&plan.pas, &livre.pas)
+        || !memes_comptes(&plan.a_repartir, &livre.a_repartir)
         || !memes_comptes(&plan.provision_conges, &livre.provision_conges)
         || un_compte_differe(&plan.retenues, &livre.retenues)
         || un_compte_differe(&plan.lignes, &livre.lignes)
-        || un_compte_differe(&plan.regroupements, &livre.regroupements))
+        || un_compte_differe(&plan.regroupements, &livre.regroupements)
+        || un_compte_differe(&plan.organismes, &livre.organismes))
 }
 
-/// CE QUE LA PAGE ENVOIE, POSE SUR LE PLAN DE LA COMPAGNIE : chaque ligne prend ses comptes ; un organisme dont le compte
-/// change emporte le compte de tiers des cotisations qui le creditaient. Rend le plan a ecrire (`config/plan-comptable.json`,
+/// CE QUE L'ANCIEN PLAN `ancien` ECRIVAIT ET QUI NE S'EN REPREND PAS SE GARDE dans le plan a ecrire `neuf`, tel qu'il
+/// s'ecrivait (le compte de tiers de chaque ligne et de chaque regroupement, le nom des comptes) : sa phrase se dit
+/// jusqu'a ce que la compagnie dise le compte des organismes qu'elle nomme (`AncienPlan::reprendre`). Quand plus rien
+/// ne se dit, il ne s'ecrit plus.
+fn garder_l_ancien(neuf: &mut PlanPropre, ancien: &PlanPropre, livre: &Plan) -> R<()> {
+    let mut garde = neuf.clone();
+    garde.tiers = ancien.tiers.clone();
+    fn reporter<K: PartialEq + Clone>(garde: &mut Option<Ordonne<RegleLigne, K>>, ancien: &Option<Ordonne<RegleLigne, K>>, livre: &Ordonne<RegleLigne, K>) {
+        for (k, r) in ancien.iter().flat_map(|o| o.0.iter()).filter(|(_, r)| r.tiers.is_some()) {
+            let lignes = garde.get_or_insert_with(|| Ordonne(Vec::new()));
+            match lignes.0.iter_mut().find(|(x, _)| x == k) {
+                Some((_, x)) => x.tiers = r.tiers.clone(),
+                // Une ligne que le plan a ecrire ne dit plus porte les comptes du plan livre, et l'ancien compte de tiers.
+                None => {
+                    let base = match livre.get(k) {
+                        Some(l) => l.clone(),
+                        None => r.clone(),
+                    };
+                    lignes.0.push((k.clone(), RegleLigne { tiers: r.tiers.clone(), ..base }));
+                }
+            }
+        }
+    }
+    reporter(&mut garde.lignes, &ancien.lignes, &livre.lignes);
+    reporter(&mut garde.regroupements, &ancien.regroupements, &livre.regroupements);
+    if !recouvert(livre, garde.clone())?.1.is_empty() {
+        *neuf = garde;
+    }
+    Ok(())
+}
+
+/// CE QUE LA PAGE ENVOIE, POSE SUR LE PLAN DE LA COMPAGNIE : chaque ligne prend ses comptes (plusieurs organismes
+/// peuvent avoir le meme compte de tiers). Rend le plan a ecrire (`config/plan-comptable.json`,
 /// les seuls comptes qui different du plan livre, `propre_de`), ou rien quand rien ne change. Un compte vide d'une ligne
 /// qui le porte, un compte sur une ligne qui ne le porte pas, une ligne que le plan n'a pas : refus, rien n'est ecrit.
 pub fn plan_saisi(ctx: &Contexte, saisis: &ComptesSaisis) -> R<Option<PlanDeLaCompagnie>> {
     let livre = plan_livre()?;
     let propre = plan_propre(ctx)?;
     let mut plan = plan_comptable(ctx)?;
-    let mut organismes: Vec<(NumeroDeCompte, NumeroDeCompte)> = Vec::new();
     for (ligne, c) in &saisis.0 {
+        // Un organisme que le plan n'a pas (celui d'une adhesion, `lignes_du_plan`) y entre avec le compte qu'on lui
+        // donne ; sans compte, rien ne s'ecrit pour lui.
+        if let LigneDuPlan::Organisme(o) = ligne {
+            if plan.organisme(o).is_none() && c.charge.is_none() {
+                if let Some(t) = &c.tiers {
+                    let nom = mur::organismes(ctx)?.nom(o);
+                    plan.organismes.0.push((o.clone(), Compte { compte: t.clone(), libelle: nom }));
+                }
+                continue;
+            }
+        }
         let (avec_charge, avec_tiers) = ligne.comptes();
         let quoi = ligne.section().titre();
         let compte = |dit: &Option<NumeroDeCompte>, porte: bool, nom: &str| -> R<Option<NumeroDeCompte>> {
@@ -1033,24 +1312,10 @@ pub fn plan_saisi(ctx: &Contexte, saisis: &ComptesSaisis) -> R<Option<PlanDeLaCo
             (LigneDuPlan::Net, _, Some(t)) => plan.net.compte = t,
             (LigneDuPlan::Pas, _, Some(t)) => plan.pas.compte = t,
             (LigneDuPlan::Retenue(k), _, Some(t)) => plan.retenues.0.iter_mut().find(|(x, _)| x == k).ok_or_else(manque)?.1.compte = t,
-            (LigneDuPlan::Cotisation(id), Some(ch), Some(t)) => {
-                let r = &mut plan.lignes.0.iter_mut().find(|(x, _)| x == id).ok_or_else(manque)?.1;
-                r.charge = ch;
-                r.tiers = t;
-            }
-            (LigneDuPlan::Regroupement(id), Some(ch), Some(t)) => {
-                let r = &mut plan.regroupements.0.iter_mut().find(|(x, _)| x == id).ok_or_else(manque)?.1;
-                r.charge = ch;
-                r.tiers = t;
-            }
-            (LigneDuPlan::Organisme(ancien), _, Some(t)) => {
-                if !plan.tiers.0.iter().any(|(x, _)| x == ancien) {
-                    return Err(manque());
-                }
-                if t != *ancien {
-                    organismes.push((ancien.clone(), t));
-                }
-            }
+            (LigneDuPlan::Cotisation(id), Some(ch), _) => plan.lignes.0.iter_mut().find(|(x, _)| x == id).ok_or_else(manque)?.1.charge = ch,
+            (LigneDuPlan::Regroupement(id), Some(ch), _) => plan.regroupements.0.iter_mut().find(|(x, _)| x == id).ok_or_else(manque)?.1.charge = ch,
+            (LigneDuPlan::Organisme(o), _, Some(t)) => plan.organismes.0.iter_mut().find(|(x, _)| x == o).ok_or_else(manque)?.1.compte = t,
+            (LigneDuPlan::ARepartir, _, Some(t)) => plan.a_repartir.compte = t,
             (LigneDuPlan::Conges, Some(ch), Some(t)) => {
                 plan.provision_conges.conges.compte = ch;
                 plan.provision_conges.dette.compte = t;
@@ -1062,33 +1327,10 @@ pub fn plan_saisi(ctx: &Contexte, saisis: &ComptesSaisis) -> R<Option<PlanDeLaCo
             _ => return Err(manque()),
         }
     }
-    // Le compte d'un organisme qui change : son nom passe au nouveau compte, et les cotisations qui le creditaient le
-    // creditent. Tous a la fois, chacun depuis son compte d'avant : deux organismes qui echangent leurs comptes ne se
-    // suivent pas.
-    let neuf_de = |c: &NumeroDeCompte| organismes.iter().find(|(ancien, _)| ancien == c).map(|(_, neuf)| neuf.clone());
-    // Chaque organisme qui change, par son nom (le plan l'a : la ligne ne passe qu'ainsi, plus haut).
-    let deplaces: Vec<(String, NumeroDeCompte)> =
-        plan.tiers.0.iter().filter_map(|(c, nom)| neuf_de(c).map(|n| (nom.clone(), n))).collect();
-    for (c, _) in plan.tiers.0.iter_mut() {
-        if let Some(n) = neuf_de(c) {
-            *c = n;
-        }
+    let mut neuf = propre_de(&plan, &livre, propre.clone());
+    if let Some(p) = &propre {
+        garder_l_ancien(&mut neuf, p, &livre)?;
     }
-    for r in plan.lignes.0.iter_mut().map(|(_, r)| r).chain(plan.regroupements.0.iter_mut().map(|(_, r)| r)) {
-        if let Some(n) = neuf_de(&r.tiers) {
-            r.tiers = n;
-        }
-    }
-    // UN COMPTE, UN ORGANISME : un organisme passe au compte d'un autre les fondrait, et l'un perdrait son nom.
-    for (nom, neuf) in &deplaces {
-        if let Some((_, autre)) = plan.tiers.0.iter().find(|(c, n)| c == neuf && n != nom) {
-            return Err(socle::echec::refus(format!(
-                "{} : le compte {} est déjà celui de {} ; un compte de tiers ne crédite qu'un organisme. Choisissez-en un autre. Rien n'est écrit.",
-                nom, neuf, autre
-            )));
-        }
-    }
-    let neuf = propre_de(&plan, &livre, propre.clone());
     Ok((Some(&neuf) != propre.as_ref() && !(propre.is_none() && neuf == PlanPropre::default())).then_some(PlanDeLaCompagnie(neuf)))
 }
 
@@ -1103,7 +1345,10 @@ pub fn plan_livre_remis(ctx: &Contexte) -> R<Option<PlanDeLaCompagnie>> {
         return Ok(None);
     }
     let livre = plan_livre()?;
+    // Ce que l'ancien plan ecrivait par ligne ne se garde plus : chaque compte revient a celui du plan livre.
+    AncienPlan::tire(&mut p);
     p.brut = remise(p.brut, &livre.brut);
+    p.a_repartir = remise(p.a_repartir, &livre.a_repartir);
     p.frais = remise(p.frais, &livre.frais);
     p.avantages_en_nature = remise(p.avantages_en_nature, &livre.avantages_en_nature);
     p.pas = remise(p.pas, &livre.pas);
@@ -1112,6 +1357,7 @@ pub fn plan_livre_remis(ctx: &Contexte) -> R<Option<PlanDeLaCompagnie>> {
     p.retenues = remises(p.retenues, &livre.retenues);
     p.lignes = remises(p.lignes, &livre.lignes);
     p.regroupements = remises(p.regroupements, &livre.regroupements);
+    p.organismes = remises(p.organismes, &livre.organismes);
     Ok(Some(PlanDeLaCompagnie(p)))
 }
 
@@ -1130,11 +1376,9 @@ fn controler_contre(ctx: &Contexte, format: FormatDExport, lim: &Limite) -> R<Ve
         comptes.insert(c.clone());
     }
     for regle in plan.lignes.iter().map(|(_, r)| r).chain(plan.regroupements.iter().map(|(_, r)| r)) {
-        for c in [&regle.charge, &regle.tiers] {
-            comptes.insert(c.clone());
-        }
+        comptes.insert(regle.charge.clone());
     }
-    comptes.extend(plan.tiers.iter().map(|(k, _)| k.clone()));
+    comptes.extend(plan.organismes.iter().map(|(_, c)| c.compte.clone()));
     for (_, regle) in plan.retenues.iter() {
         comptes.insert(regle.compte.clone());
     }

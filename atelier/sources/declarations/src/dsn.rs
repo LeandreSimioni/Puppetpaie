@@ -1042,10 +1042,7 @@ pub fn cotisations(p: &Paie, bar: &BaremeDuMois) -> R<Vec<Cotisation>> {
                 l.composant79 = Some((TRANCHE_A, b));
             }
             l.taux = Some(taux);
-            l.montant = Some(match c.composants.as_ref().filter(|c| !c.is_empty()) {
-                Some(composants) => composants.iter().fold(Montant::ZERO, |s, t| s + b.fois_taux(*t).au_centime()),
-                None => b.fois_taux(taux).au_centime(),
-            });
+            l.montant = c.montant_au_taux(b);
         }
         // Une cotisation qui porte un montant se declare sous son code (81.001) : le bareme le dit.
         if l.montant.is_some() && l.code81.is_none() {
@@ -1783,8 +1780,7 @@ fn casc_svp(ctx: &Contexte, ent: &ChampsEntreprise, orgs: &Organismes, mois: Moi
         return Ok(None);
     }
     let contrat = &base.dsn.contrat;
-    let adh = orgs.adhesions_prevoyance.iter().find(|a| a.libelle.as_str().trim() == contrat.as_str());
-    let adh = match adh {
+    let adh = match orgs.adhesion_du_contrat(contrat) {
         Some(a) => a,
         None => {
             return Err(refus!(
@@ -1809,10 +1805,7 @@ fn contributions_dsn(ctx: &Contexte, orgs: &Organismes, mois: Mois, bar: &Bareme
     }
     for spec in bar.contributions_dsn.iter().flatten().filter(|c| mois >= c.en_dsn_depuis) {
         let nom = spec.contribution.clone();
-        let adh = orgs.adhesions_prevoyance.iter().find(|a| {
-            a.contribution.as_ref().is_some_and(|c| c.est(&nom)) || nom.est_le_libelle(a.libelle.as_str())
-        });
-        let adh = match adh {
+        let adh = match orgs.adhesion_de_la_contribution(&nom) {
             Some(a) => a,
             None => {
                 return Err(refus!(
@@ -4751,10 +4744,11 @@ pub fn reference_versement(v: &Versement, ent: &ChampsEntreprise) -> Option<Stri
     ent.france_travail_dossier_recouvrement.portee().map(|s| s.trim().to_string())
 }
 
-/// Le montant d'un versement : la somme de ses cles de totalisation (`codes81`).
-fn montant_versement(v: &Versement, totaux: &[(CleDeTotalisation, Montant)]) -> Montant {
-    // Une cle qu'aucune cotisation du mois ne porte n'ajoute rien.
-    v.codes81.iter().filter_map(|c| lire(totaux, *c)).fold(Montant::ZERO, |a, m| a + m)
+/// Le montant d'un versement : la somme des totaux du mois dont la cle va a ce versement (`Organismes::versement_de_la_cle`,
+/// ou le journal comptable lit aussi l'organisme d'une cotisation). Une cle qu'aucune cotisation du mois ne porte n'ajoute
+/// rien.
+fn montant_versement(orgs: &Organismes, v: &Versement, totaux: &[(CleDeTotalisation, Montant)]) -> Montant {
+    totaux.iter().filter(|(k, _)| orgs.versement_de_la_cle(k).is_some_and(|w| w.siret == v.siret)).fold(Montant::ZERO, |a, (_, m)| a + *m)
 }
 
 // ------------------------------------ le versement a un organisme complementaire
@@ -6208,7 +6202,7 @@ certificat de conformite du depot precedent.",
         let (montant, destinataire, reste, deduit) = if v.est_urssaf() {
             (verse_urssaf.montant, Destinataire::Urssaf, credit.max(Montant::ZERO) - deduit_urssaf, deduit_urssaf)
         } else {
-            let m = montant_versement(v, &totaux_avec_regs);
+            let m = montant_versement(&orgs, v, &totaux_avec_regs);
             if m.est_nul() {
                 continue;
             }
