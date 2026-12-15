@@ -761,6 +761,7 @@ pub fn dernier_ordre_des_signalements(racine: &Path) -> R<Option<droit::natures:
                 ),
                 socle::echec::Lieu { chemin: Some(chemin(racine).to_string_lossy().into_owned()), fichier: e.fichier.clone().map(socle::fichiers::CheminRelatif::from), cle: Some("detail.ordre".to_string()), detail: None },
             )
+            .reclasser(socle::echec::Classe::DefautDuLogiciel)
         };
         match e.detail.ordre {
             Some(o) => dernier = dernier.max(Some(o)),

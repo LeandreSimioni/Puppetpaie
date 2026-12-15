@@ -593,20 +593,75 @@ const FIL_PAR_INCIDENT: usize = 100;
 /// Les dernieres ecritures (charges entieres) de la page qu'un incident emporte : de quoi le rejouer.
 const ECRITURES_PAR_INCIDENT: usize = 3;
 
-/// Les classes qui disent un refus, pas un defaut (`nature_de`). Un coffre ferme ou un refus de Google y sont : une
-/// situation d'usage, pas un defaut du logiciel ; l'effectif et le taux AT/MP qui manquent aussi : la compagnie les dit.
-const REFUS_PAR_CLASSE: [Classe; 18] = [
-    Classe::Refuse, Classe::SaisieIncomplete, Classe::PreuveInsuffisante, Classe::FabriqueRefus, Classe::FicheRefusee,
-    Classe::DsnDejaDeposee, Classe::RepetitionManquante, Classe::VersionExigee, Classe::CompteursVerrouilles,
-    Classe::Manque, Classe::TauxAtmpAbsent, Classe::EffectifAbsent, Classe::Illisible, Classe::FichierAbsent,
-    Classe::Coffre, Classe::Google, Classe::ModificationNonDeclarable, Classe::CaseExigee,
-];
-
-/// La nature d'un refus d'apres sa classe : un refus d'usage, ou un defaut du logiciel (un refus sans classe aussi).
+/// LA NATURE D'UN REFUS D'APRES SA CLASSE. Seul ce qui dit un defaut part comme une panne (`LOGICIEL`) : le logiciel
+/// arrete sur la route, le disque, un fichier ou une reponse que le moteur ne sait pas lire, un calcul ou une forme qu'il
+/// ne sait pas faire, un organisme ou le filet qui refusent ce qu'il a fabrique. Tout le reste est un refus d'usage
+/// (`REFUS`) : ce que la compagnie n'a pas dit ou ne peut pas faire ici, un coffre ferme, le reseau coupe ; un refus sans
+/// classe aussi, le refus ordinaire du metier (une carte sans metier). Chaque classe est rangee ici, sans cas par
+/// defaut : une classe neuve ne compile pas tant qu'elle ne l'est pas.
 pub fn nature_de(classe: Option<Classe>) -> Nature {
+    let Some(classe) = classe else { return REFUS };
     match classe {
-        Some(c) if REFUS_PAR_CLASSE.contains(&c) => REFUS,
-        Some(_) | None => LOGICIEL,
+        Classe::Refuse
+        | Classe::Manque
+        | Classe::TauxAtmpAbsent
+        | Classe::EffectifAbsent
+        | Classe::Illisible
+        | Classe::FichierAbsent
+        | Classe::Reseau
+        | Classe::DelaiDepasse
+        | Classe::Coffre
+        | Classe::Google
+        | Classe::PreuveInsuffisante
+        | Classe::SaisieIncomplete
+        | Classe::CaseExigee
+        | Classe::AucunDocument
+        | Classe::FicheRefusee
+        | Classe::ValeurARedire
+        | Classe::DsnDejaDeposee
+        | Classe::RepetitionManquante
+        | Classe::ModificationNonDeclarable
+        | Classe::MoisNonRegularisable
+        | Classe::FabriqueRefus
+        | Classe::VersionExigee
+        | Classe::DsnDeLAncienLogiciel
+        | Classe::CompteursVerrouilles
+        | Classe::AmorcageImpossible
+        | Classe::ActeReelRefuse
+        | Classe::ModeleIncomplet
+        | Classe::EnvoiBride
+        | Classe::CopieDeDeveloppement
+        | Classe::EditionBridee
+        | Classe::BoiteAbsente
+        | Classe::SortieAbsente
+        | Classe::OrdreTropPetit
+        | Classe::AnnuleRemplaceHorsDelai
+        | Classe::ExerciceClos
+        | Classe::SauvegardeAmbigue
+        | Classe::SauvegardeAbsente
+        | Classe::DossierNonVide
+        | Classe::EngagementEnSaisie
+        | Classe::NonAutorise => REFUS,
+        Classe::BaremeSansValeur
+        | Classe::ChapitreARecalculer
+        | Classe::MalFormee
+        | Classe::FormeNonPortee
+        | Classe::CalculImpossible
+        | Classe::Disque
+        | Classe::XmlIllisible
+        | Classe::ArchiveIllisible
+        | Classe::ArchiveNonLue
+        | Classe::CoffreIllisible
+        | Classe::Organisme
+        | Classe::DepotRefuse
+        | Classe::Courriel
+        | Classe::CourrielAvecAvertissement
+        | Classe::Filet
+        | Classe::HorsDeLaVersion
+        | Classe::DefautDuLogiciel
+        | Classe::RouteInconnue
+        | Classe::DemandeIllisible
+        | Classe::RequeteRefusee => LOGICIEL,
     }
 }
 

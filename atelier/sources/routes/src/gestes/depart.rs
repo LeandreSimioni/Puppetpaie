@@ -228,15 +228,11 @@ impl Present {
     }
 
     /// LA DSN FABRIQUEE (`dsn::fabriquer`), la seule porte des gestes vers elle : un refus garde sa classe (un manque de
-    /// la compagnie reste un manque, une valeur illisible une panne : `Echec::dit_un_manque`) ; son refus ordinaire, sans
-    /// classe (une adhesion qui manque, `dsn::affiliations` ; une dispense contredite par le bulletin), est le refus du
-    /// geste (`Classe::Refuse`, « ce que la phrase dit ; rien n'est ecrit ») : sans classe, le journal des incidents le
-    /// noterait en defaut du logiciel (`compagnie::incidents::nature_de`).
+    /// la compagnie reste un manque, une valeur illisible une panne : `Echec::dit_un_manque`), et son refus ordinaire,
+    /// sans classe (une adhesion qui manque, `dsn::affiliations` ; une dispense contredite par le bulletin), reste un
+    /// refus d'usage (`compagnie::incidents::nature_de`).
     fn fabriquer(&self, ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, options: &declarations::dsn::Options) -> R<declarations::dsn::Fabriquee> {
-        declarations::dsn::fabriquer(ctx, compagnie, &self.paies, mois, &self.regs, &self.arrets, options, &self.departs).map_err(|e| match e.classe {
-            Some(_) => e,
-            None => e.reclasser(Classe::Refuse),
-        })
+        declarations::dsn::fabriquer(ctx, compagnie, &self.paies, mois, &self.regs, &self.arrets, options, &self.departs)
     }
 }
 
