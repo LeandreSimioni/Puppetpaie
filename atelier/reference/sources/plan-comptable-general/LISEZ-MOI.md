@@ -48,7 +48,8 @@ pourrait employer (lignes 391-418 et 733-749 de la transcription) :
 | 427 | Personnel - Oppositions | nommé dans `_retenues` et dans le refus ; aucune rubrique livrée ne s'en sert |
 | 4282 | Dettes provisionnées pour congés à payer | `provision_conges.dette` (428200) |
 | 431 | Sécurité sociale | tiers 431000 (Urssaf) |
-| 437 | Autres organismes sociaux | tiers 437100 à 437400 |
+| 437 | Autres organismes sociaux | tiers 437100 à 437500 |
+| 471 | Comptes d'attente (lignes 7122-7123) | `a_repartir` (471000) : la part d'une cotisation que rien ne dit à quel organisme elle va (une paie importée dont le bulletin ne la ventile pas, une contribution avant son entrée en DSN) |
 | 4382 | Charges sociales sur congés à payer | `provision_conges.dette_charges` (438200) |
 | 442 | Contributions, impôts et taxes recouvrés pour le compte de l'État | — |
 | **4421** | **Prélèvements à la source (Impôt sur le revenu)** | **`pas` (442100)** : le PAS retenu sur le net |
