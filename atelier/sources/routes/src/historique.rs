@@ -35,18 +35,21 @@ pub const ROUTES: &[Fiche] = &[
         geste: "L'écran de l'Historique : les mois, les années, les corrections, le journal.",
         charge: &ChargeDeLEcran::CHARGE,
         exemple: "{}",
-        rend: "l'écran : la reprise du journal (s'il reste des dépôts à reprendre), qui se déplie ; les mois, les plus récents d'abord, une poignée, un rang chacun (sa pastille, sa DSN, ses documents ; actions : le reprendre ; déplié, historique-mois), et s'il y en a d'autres, le rang « Voir les autres » qui se déplie sur eux (mois_anciens : ces mois seuls) ; les années (gestes : l'export compta, clore ou rouvrir ; le dossier des archives) ; les corrections, par mois d'origine ; à la fin, le journal des gestes, qui se déplie",
+        rend: "l'écran : la reprise du journal (s'il reste des dépôts à reprendre), qui se déplie ; les mois, les plus récents d'abord, une poignée, un rang chacun (sa pastille, sa DSN, ses documents ; actions : le reprendre ; déplié, historique-mois), et s'il y en a d'autres, le rang « Voir les autres » qui se déplie sur eux (mois_anciens : ces mois seuls) ; les années (gestes : l'export compta, clore ou rouvrir ; le dossier des archives) ; les corrections, par mois d'origine (tant qu'une valeur d'une fiche attend, un rang qui dit le refus de regularisations à leur place) ; à la fin, le journal des gestes, qui se déplie",
         refus: &[OPERATION],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
+        pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Lit,
         phrase: 0,
         ecran: Ecran::Rendu(Place::Historique),
     },
-    lecture(
-        Route::Exercices,
-        "Lister les années : leurs DSN, leur clôture, leur export comptable.",
-        "exercices (chacune : DSN, clôture, export ; actions : l'export compta, comme une action des étapes ; gestes : clôturer une année ouverte, rouvrir une année close) et exercices_dit (aucune année), dossier des archives et dossier_dit (son bouton)",
-    ),
+    Fiche {
+        pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
+        ..lecture(
+            Route::Exercices,
+            "Lister les années : leurs DSN, leur clôture, leur export comptable.",
+            "exercices (chacune : DSN, clôture, export ; actions : l'export compta, comme une action des étapes ; gestes : clôturer une année ouverte, rouvrir une année close) et exercices_dit (aucune année), dossier des archives et dossier_dit (son bouton)",
+        )
+    },
     lecture(Route::Regularisations, "Lister les corrections à porter et portées, par mois d'origine.", "titre (s'il y a des corrections), les corrections, mois par mois (chacun son titre)"),
     Fiche {
         route: Route::Cloture,
@@ -99,7 +102,7 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{}"#,
         rend: "ce qui se reprend, ligne par ligne ; l'écran : ce qu'est la reprise, un rang par dépôt à reprendre (quand, son mois, qui l'a déposé, sa pastille), le geste qui les reprend (journal-reprendre)",
         refus: &[OPERATION],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
+        pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Lit,
         phrase: 0,
         // `historique-ecran` la deplie sous le rang de la reprise.
@@ -276,8 +279,16 @@ fn ecran_de_l_historique(ctx: &Contexte, c: &ChargeDeLEcran) -> R<EcranDeLHistor
     }
     let dossier = crate::ecran::DossierDuRang { dit: String::new(), ou: crate::ecran::OuEstLeDossier::Poste { chemin: documents::DossierHorsDuMois::Exercices.sous(&ctx.racine) }, ouvrir: DOSSIER_DES_ARCHIVES };
     rangs.push(RangDeLEcran { dossiers: vec![dossier], ..RangDeLEcran::dit(ARCHIVES_DES_EXERCICES.to_string(), Vec::new()).dans(L_ANNEE) });
-    // Les corrections, par mois d'origine.
-    for c in regularisations(ctx)?.corrections {
+    // Les corrections, par mois d'origine : elles recalculent des paies, donc refusent comme leur route tant qu'une
+    // valeur d'une fiche attend, et le refus reste sur leur rang.
+    let corrections = match crate::redire::barrage(ctx, Route::Regularisations) {
+        Ok(()) => regularisations(ctx)?.corrections,
+        Err(e) => {
+            rangs.push(RangDeLEcran::dit(e.phrase, Vec::new()).dans(LES_CORRECTIONS));
+            Vec::new()
+        }
+    };
+    for c in corrections {
         let bloc = format!("{} · {}", LES_CORRECTIONS, c.titre);
         for x in c.corrections {
             let (titre, dit) = x.correction.dite();

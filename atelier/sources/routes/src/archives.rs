@@ -63,6 +63,7 @@ pub const ROUTES: &[Fiche] = &[
     Fiche {
         charge: &ChargeDossierFormes::CHARGE,
         ecran: Ecran::Rendu(Place::Exports),
+        pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         ..lecture(Route::ExportsEcran, "L'écran des exports : un état, les documents, les heures et cachets.", "trois rangs, chacun se dépliant sur sa lecture : exports-periodes, dossier-formes (le salarié dit coché), droits")
     },
     Fiche {
@@ -71,6 +72,7 @@ pub const ROUTES: &[Fiche] = &[
     },
     Fiche {
         charge: &ChargeDesEtats::CHARGE,
+        pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         ..lecture(Route::ExportsPeriodes, "Dire ce qui s'exporte : les états d'une famille, leurs périodes et formats.", "l'écran des états : la liste des familles ; la famille choisie, celle de ses états ; l'état choisi, ses cases (période, regroupement, logiciel du comptable et analytique, format quand aucun logiciel ne le fixe, coordonnées), montrant ce que la charge en dit, sinon ce qu'il propose, et relues à chaque case changée ; ce que le plan comptable ne tient pas dans le format du logiciel ; les libellés trop longs pour le format, quand il y en a, en un rang qui se déplie sur libelles-courts ; son aperçu (exporter-apercu) et le geste qui l'écrit (exporter), qui partent avec les cases et portent ce qu'elles montrent (valeurs) ; aucun mois payé : rien à exporter")
     },
     Fiche {
