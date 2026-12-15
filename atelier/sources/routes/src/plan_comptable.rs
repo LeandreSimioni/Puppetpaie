@@ -28,7 +28,7 @@ const POSTE: Affiche = Affiche::new("Poste");
 const DEBITE: ColonneDeLaListe = ColonneDeLaListe::de("charge", Affiche::new("Compte débité"));
 const CREDITE: ColonneDeLaListe = ColonneDeLaListe::de("tiers", Affiche::new("Compte crédité"));
 
-const REND: &str = "phrase, encarts, gestes (remettre les comptes livrés, quand un compte en diffère), disposition en_tableau (les postes sont une liste : un tableau, le poste puis le compte débité et le compte crédité), cases (une ligne du plan par case, sa clé : brut, frais, avantages_en_nature, net, pas, retenues.<rubrique>, lignes.<cotisation>, regroupements.<regroupement>, tiers.<compte> d'un organisme, provision_conges.conges ou provision_conges.charges ; son libellé, ce que le compte reçoit ; son bloc, la section ; ses parties, charge et tiers, celles qu'elle porte), enregistrer (la route, la charge, le champ où vont les cases : chacune sous sa clé)";
+const REND: &str = "phrase, encarts, gestes (remettre les comptes livrés, quand un compte en diffère), disposition en_tableau (les postes sont une liste : un tableau, le poste puis le compte débité et le compte crédité), cases (une ligne du plan par case, sa clé : brut, frais, avantages_en_nature, net, pas, retenues.<rubrique>, lignes.<cotisation>, regroupements.<regroupement>, organismes.<organisme>, provision_conges.conges ou provision_conges.charges ; son libellé, ce que le compte reçoit ; son bloc, la section ; ses parties, charge et tiers, celles qu'elle porte), enregistrer (la route, la charge, le champ où vont les cases : chacune sous sa clé)";
 
 /// Les routes de ce module, et leurs fiches.
 pub const ROUTES: &[Fiche] = &[
@@ -48,7 +48,7 @@ pub const ROUTES: &[Fiche] = &[
         route: Route::PlanComptableEnregistrer,
         geste: "Écrire les comptes que la compagnie tient autrement que le plan livré.",
         charge: &ComptesAEcrire::CHARGE,
-        exemple: r#"{"comptes":{"brut":{"charge":"641100"},"lignes.maladie":{"charge":"645100","tiers":"431000"}}}"#,
+        exemple: r#"{"comptes":{"brut":{"charge":"641100"},"lignes.maladie":{"charge":"645100"},"organismes.urssaf":{"tiers":"431000"}}}"#,
         rend: "ce que plan-comptable rend",
         refus: &[OPERATION, FORME, ILLISIBLE],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,

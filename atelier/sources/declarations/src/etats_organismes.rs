@@ -16,9 +16,7 @@ use droit::fiche::{Idcc, IDCC_1790, IDCC_2642, IDCC_3097};
 use std::collections::{BTreeMap, BTreeSet};
 
 use droit::contexte::Contexte;
-use droit::forme_bareme::{CHOMAGE, MALADIE, RETRAITE_T1};
 use engagement::calcul::BaseDeCotisation;
-use engagement::ecarts::RegroupementDeComparaison;
 use engagement::etats::CotisationDuMois;
 use droit::organismes::QualifiantDAssiette;
 use socle::echec::{refus_avec, Lieu, Classe};
@@ -49,23 +47,6 @@ fn plus_grand<G: PartialOrd>(a: G, b: G) -> G {
     }
 }
 
-
-/// Identifiant de ligne -> nom de l'organisme, lu dans le plan comptable (le meme endroit que
-/// l'export compta : l'etat des cotisations et le credit des comptes 43 ne peuvent pas diverger).
-fn organismes(ctx: &Contexte) -> R<Vec<(RegroupementDeComparaison, String)>> {
-    let (plan, _) = plan(ctx)?;
-    // Un tiers que le plan ne nomme pas se dit par son compte.
-    let nom = |v: &documents::plan_comptable::RegleLigne| match plan.nom_du_tiers(&v.tiers) {
-        Some(n) => n.to_string(),
-        None => format!("Organisme {}", v.tiers),
-    };
-    Ok(plan
-        .lignes
-        .iter()
-        .map(|(k, v)| (RegroupementDeComparaison::Cotisation(k.clone()), nom(v)))
-        .chain(plan.regroupements.iter().map(|(k, v)| (k.clone(), nom(v))))
-        .collect())
-}
 
 /// Ce que la convention `idcc` fait payer hors du bulletin (`hors_bulletin`) sur la masse de l'annee `an`, dans le
 /// bareme livre en vigueur au 1er janvier de cette annee. `Ok(Err)` : le bareme n'a pas encore de valeur ce jour-la
@@ -119,11 +100,13 @@ pub fn cotisations_par_organisme(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     let par_mois = regroupement == RegroupementDEtat::Mois;
     let p = Periode::de(ctx, d, true)?;
     let mut avert: Vec<String> = Vec::new();
-    let orgs = organismes(ctx)?;
-    let org_de = |id: &RegroupementDeComparaison| orgs.iter().find(|(k, _)| k == id).map(|(_, v)| v.clone());
+    // Le nom de chaque organisme est celui du plan comptable, le meme que l'export compta credite : l'etat des
+    // cotisations et le credit des comptes 43 ne divergent pas.
+    let (plan, _) = plan(ctx)?;
     let mut lecture = Lecture::nouvelle(ctx, &d.departs);
     let mut cumul: Vec<Cumul> = Vec::new();
     let mut manque: BTreeSet<String> = BTreeSet::new();
+    let mut partagees: BTreeSet<String> = BTreeSet::new();
     let mut ajouter = |m: Mois, org: &str, code: &str, libelle: &str, base: Option<BaseDeCotisation>, ts: Option<Taux>, ms: Option<Montant>, tp: Option<Taux>, mp: Option<Montant>| -> R<()> {
         let cle = (par_mois.then_some(m), org.to_string(), code.to_string(), libelle.to_string(), ts, tp);
         let i = match cumul.iter().position(|c| c.cle == cle) {
@@ -171,7 +154,19 @@ pub fn cotisations_par_organisme(ctx: &Contexte, d: &Demande) -> R<Tableau> {
             let cotisations = paie.cotisations();
             if paie.importee().is_some() && cotisations.is_empty() {
                 sans_bulletin.insert(m);
+                continue;
             }
+            // Chaque ligne va a l'organisme qui l'encaisse, chacune de ses parts au sien (`engagement::encaissements`).
+            // Une paie reprise dont le logiciel n'a pas le bareme ne dit pas a qui va chaque ligne : elle reste hors de
+            // l'etat, qui le dit.
+            let organismes = match paie.organismes(ctx) {
+                Ok(o) => o,
+                Err(e) if paie.importee().is_some() && !e.vient_du_disque() => {
+                    avert.push(format!("{}, {} : {} Hors de l'état.", libelle_mois(m), qui(paie.salarie())?, e.phrase));
+                    continue;
+                }
+                Err(e) => return Err(e.reclasser(Classe::Refuse)),
+            };
             // Les lignes de la paie portent la ventilation de sa reduction generale ; celles de ses rappels de salaire
             // (en difference, `engagement::rappel::RappelCotise`) suivent, sans elle : le rappel ne la porte pas.
             let rg_de_la_paie = paie.validee().and_then(|v| v.reduction_generale.as_ref());
@@ -185,48 +180,52 @@ pub fn cotisations_par_organisme(ctx: &Contexte, d: &Demande) -> R<Tableau> {
                     *total = [c.montant_salarie(), c.montant_employeur()].into_iter().flatten().map(Montant::au_centime).fold(*total, |a, x| a + x);
                     continue;
                 };
-                let cle = &cle;
                 let id = cle.as_str();
-                let Some(org) = org_de(cle) else {
-                    manque.insert(format!("{} ({})", id, c.libelle()));
-                    continue;
-                };
-                let (ts, tp) = (c.taux_salarie(), c.taux_employeur());
-                // La reduction generale d'une paie validee se ventile en ses parts, telles que la paie les a calculees.
-                if let (CotisationDuMois::Calculee(l), Some(rg)) = (c, rg) {
+                let parts = organismes.de_la_ligne(&cle, c, rg).map_err(|e| e.reclasser(Classe::Refuse))?;
+                // La reduction generale d'une paie validee se ventile en ses parts, telles que la paie les a calculees :
+                // leur somme est la ligne du bulletin.
+                if let (CotisationDuMois::Calculee(l), Some(_)) = (c, rg) {
                     if l.est(&droit::forme_bareme::REDUCTION_GENERALE) {
-                        let mut reparti = Montant::ZERO;
-                        for (part, id_org, quoi) in [(rg.urssaf, MALADIE, "part Urssaf"), (rg.chomage, CHOMAGE, "part chômage"), (rg.agirc_arrco, RETRAITE_T1, "part retraite")] {
-                            if !part.est_nul() {
-                                let o = org_de(&RegroupementDeComparaison::Cotisation(id_org.clone())).ok_or_else(|| socle::fichiers::manque(id_org.as_str()))?;
-                                ajouter(m, &o, id, &format!("{} — {}", l.libelle, quoi), None, None, None, None, Some(-part))?;
-                                reparti += part;
-                            }
-                        }
-                        let calculee = l.montant_pat;
-                        if -reparti != calculee {
+                        let reparti = parts.iter().filter_map(|e| e.employeur).fold(Montant::ZERO, |a, x| a + x);
+                        let calculee = l.montant_pat.au_centime();
+                        if reparti != calculee {
                             avert.push(format!(
                                 "{}, {} : la réduction générale ({}) ne tombe pas sur la somme de ses parts ({}).",
                                 libelle_mois(m),
                                 qui(paie.salarie())?,
-                                socle::grandeurs::ecrit::texte::dit(calculee.au_centime()),
-                                socle::grandeurs::ecrit::texte::dit(-reparti)
+                                socle::grandeurs::ecrit::texte::dit(calculee),
+                                socle::grandeurs::ecrit::texte::dit(reparti)
                             ));
                         }
-                        continue;
                     }
                 }
-                ajouter(m, &org, id, c.libelle(), c.base().map(BaseDeCotisation::au_centime), ts, c.montant_salarie().map(Montant::au_centime), tp, c.montant_employeur().map(Montant::au_centime))?;
+                for e in parts {
+                    let Some(compte) = plan.organisme(e.organisme) else {
+                        manque.insert(e.organisme.to_string());
+                        continue;
+                    };
+                    match &e.part {
+                        // Ce que la ligne garde : ses taux et sa base sont les siens.
+                        None => ajouter(m, &compte.libelle, id, c.libelle(), c.base().map(BaseDeCotisation::au_centime), c.taux_salarie(), e.salarie, c.taux_employeur(), e.employeur)?,
+                        Some(quoi) => {
+                            // Une part d'une ligne (pas celle de la reduction generale, qui a sa propre phrase).
+                            if e.taux.is_some() {
+                                partagees.insert(c.libelle().to_string());
+                            }
+                            ajouter(m, &compte.libelle, id, &format!("{} — {}", c.libelle(), quoi), e.base.map(BaseDeCotisation::Montant), None, e.salarie, e.taux, e.employeur)?
+                        }
+                    }
+                }
             }
         }
     }
     if !manque.is_empty() {
         return Err(refus_avec(
             format!(
-                "Lignes de bulletin sans organisme dans le plan comptable : {}. Les y ajouter parmi les lignes (une cotisation) ou les regroupements (autres, convention, apec) : on ne devine pas à qui une cotisation est due.",
+                "Organismes sans compte de tiers dans le plan comptable : {}. Les y ajouter parmi les organismes.",
                 manque.into_iter().collect::<Vec<_>>().join(", ")
             ),
-            Lieu { fichier: Some(documents::plan_comptable::PLAN_COMPTABLE), cle: Some("lignes".to_string()), ..Default::default() },
+            Lieu { fichier: Some(documents::plan_comptable::PLAN_COMPTABLE), cle: Some("organismes".to_string()), ..Default::default() },
         )
         .reclasser(Classe::Refuse));
     }
@@ -271,10 +270,15 @@ pub fn cotisations_par_organisme(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     ]);
     t.colonnes = cols;
     t.sources = vec![
-        "lignes de cotisation du bulletin ; organisme : compte de tiers du plan comptable (plan-comptable-base.json ou config/plan-comptable.json)".to_string(),
+        "lignes de cotisation du bulletin ; organisme : celui que le barème nomme pour chaque ligne et chacune de ses parts, sous le nom que lui donne le plan comptable (plan-comptable-base.json ou config/plan-comptable.json)".to_string(),
         "une base additionnée sur plusieurs bulletins est la somme des assiettes, pas une assiette déclarée".to_string(),
     ];
-    avert.push("Les « autres contributions dues par l'employeur » (FNAL, CSA, dialogue social, formation) sont versées à l'Urssaf sans ventilation, comme le bulletin les imprime.".to_string());
+    if !partagees.is_empty() {
+        avert.push(format!(
+            "Plusieurs organismes encaissent une même ligne du bulletin ({}) : elle figure sous chacun, pour sa part.",
+            partagees.into_iter().map(|l| format!("« {} »", l)).collect::<Vec<_>>().join(", ")
+        ));
+    }
     t.avertissements = avert;
     finir(ctx, &mut t, Some(&p), &format!("cotisations-par-organisme-{}", regroupement), d.format,d.ecrire)?;
     Ok(t)

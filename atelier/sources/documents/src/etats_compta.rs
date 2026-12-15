@@ -194,11 +194,11 @@ fn cp1252(lignes: &[String]) -> Vec<u8> {
 
 // ------------------------------------------------------------------ les ecritures
 
-/// Le libelle d'un compte, lu dans le plan : tiers, brut, net, PAS, retenues, puis les charges
+/// Le libelle d'un compte, lu dans le plan : organismes, brut, net, PAS, retenues, puis les charges
 /// (le premier libelle de ligne qui le porte) ; aucun pour un compte que le plan ne nomme pas.
 fn libelle_compte(plan: &Plan, compte: &NumeroDeCompte) -> Option<String> {
-    if let Some(n) = plan.tiers.get(compte) {
-        return Some(n.clone());
+    if let Some(o) = plan.organisme_du_compte(compte) {
+        return Some(o.libelle.clone());
     }
     for (c, libelle) in [
         (&plan.brut.compte, &plan.brut.libelle),
