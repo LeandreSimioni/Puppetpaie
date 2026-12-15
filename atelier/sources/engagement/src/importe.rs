@@ -313,6 +313,12 @@ pub struct PaieVersee {
     /// L'emploi que CE bulletin imprime, en champs de la fiche (`import::bulletins::statut_et_metier`) : celui de
     /// l'engagement importe.
     pub emploi_imprime: Option<droit::emplois::EmploiEngagement>,
+    /// L'EMPLOI QUE LA DSN DEPOSEE DECLARE POUR LE CONTRAT (bloc S21.G00.40, `declarations::dsn_lue::EmploiDeclare::du_salarie` :
+    /// sans ce que la nature du contrat fixe), en champs de la fiche ; la DSN ne dit pas le statut d'artiste ou de
+    /// technicien, qui reste vide (`statut`). Vide : aucune DSN lue ne declare la paie (un bulletin seul), ou elle ne dit
+    /// rien de l'emploi ; un nouvel import des pieces restees dans `import/` le relit.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub emploi_declare: Option<droit::emplois::EmploiEcrit>,
     pub bulletin: Option<BulletinSource>,
     pub importe_le: Option<Jour>,
 }
@@ -557,8 +563,8 @@ impl PaieVersee {
     }
 
     /// SA GRAINE (`GraineDUnePaie`) : ce qui la reconnait, champ par champ ; ce que l'import lui ajoute ensuite
-    /// (`abattement`, les heures que ses lignes impriment, l'`etablissement` de sa DSN, qu'une paie rangee avant ne porte
-    /// pas) et la date de l'import en sont ecartes.
+    /// (`abattement`, les heures que ses lignes impriment, l'`etablissement` et l'`emploi_declare` de sa DSN, qu'une paie
+    /// rangee avant ne porte pas) et la date de l'import en sont ecartes.
     pub fn graine(&self) -> GraineDUnePaie {
         let PaieVersee {
             contrat,
@@ -594,6 +600,7 @@ impl PaieVersee {
             dates,
             cotisations,
             emploi_imprime,
+            emploi_declare: _,
             bulletin,
             importe_le: _,
         } = self.clone();
@@ -811,6 +818,7 @@ impl PaieVersee {
             dates: Vec::new(),
             cotisations: None,
             emploi_imprime: None,
+            emploi_declare: None,
             bulletin: None,
             importe_le: None,
         }
@@ -1450,6 +1458,28 @@ impl Importe {
 }
 
 impl PaieVersee {
+    /// L'EMPLOI QUE LES PIECES DE LA PAIE DISENT, champ par champ, la seule lecture de l'emploi d'une paie reprise : ce
+    /// que son bulletin imprime (`emploi_imprime`) d'abord, puis ce que sa DSN declare pour le contrat (`emploi_declare`).
+    /// Quand aucune ne dit le statut d'artiste ou de technicien, il se lit du code PCS-ESE des pieces si la fiche deposee
+    /// de ce code le fonde (`CodePcsEse::statut_de_sa_fiche`). Un libelle d'emploi vide n'en est pas un. Rien si les
+    /// pieces ne disent rien. Jamais la fiche du salarie : le metier appartient a l'engagement (`atelier/AGENTS.md`).
+    pub fn emploi_des_pieces(&self) -> Option<droit::emplois::EmploiEcrit> {
+        let vide = droit::emplois::EmploiEcrit::default();
+        let b = self.emploi_imprime.as_ref().map_or(&vide, |i| &i.ecrit);
+        let d = self.emploi_declare.as_ref().unwrap_or(&vide);
+        let dit = |v: &Option<String>| v.clone().filter(|x| !x.is_empty());
+        let pcs_ese = b.pcs_ese.clone().or_else(|| d.pcs_ese.clone());
+        Some(droit::emplois::EmploiEcrit {
+            emploi: dit(&b.emploi).or_else(|| dit(&d.emploi)),
+            statut: b.statut.or(d.statut).or_else(|| pcs_ese.as_ref().and_then(droit::fiche::CodePcsEse::statut_de_sa_fiche)),
+            pcs_ese,
+            code_emploi_ft: b.code_emploi_ft.clone().or_else(|| d.code_emploi_ft.clone()),
+            statut_conventionnel: b.statut_conventionnel.or(d.statut_conventionnel),
+            statut_categoriel_rc: b.statut_categoriel_rc.or(d.statut_categoriel_rc),
+        })
+        .filter(|e| *e != vide)
+    }
+
     /// LE NUMERO DU CONTRAT QUE SA PIECE DIT, LE SEUL CALCUL DU NUMERO D'UNE PAIE REPRISE : celui que la DSN deposee
     /// declare, sinon celui que son bulletin imprime ; `None` : aucune ne le dit. L'import le lit avant que l'engagement
     /// existe (`routes::importation::bulletins`), ce qui lit les paies reprises apres (`Importe::numero_de_la_paie`).

@@ -739,24 +739,27 @@ fn refaire<'a>(
             ));
         }
     }
-    // LE STATUT ET LA QUALITE DE CADRE DE CETTE PAIE sont ceux que son bulletin imprime (`emploi_imprime`) : le metier
-    // appartient a l'engagement, pas au salarie (`atelier/AGENTS.md`), et un salarie artiste sur un contrat, non cadre au
-    // regime general sur un autre, se calcule chaque fois sous le sien. La fiche du salarie ne les dit pas a sa place.
-    let dit = |v: &Option<String>| v.clone().filter(|x| !x.is_empty());
-    let imprimes = p.emploi_imprime.as_ref().map(|i| &i.ecrit);
-    c.statut = imprimes.and_then(|i| i.statut);
-    c.cadre = imprimes.and_then(|i| i.statut_categoriel_rc).map(|s| s == droit::fiche::StatutCategorielRc::Cadre);
+    // L'EMPLOI DE CETTE PAIE, son statut et sa qualite de cadre compris, est celui que ses pieces disent
+    // (`PaieVersee::emploi_des_pieces`) : le metier appartient a l'engagement, pas au salarie (`atelier/AGENTS.md`), et un salarie
+    // artiste sur un contrat, non cadre au regime general sur un autre, se calcule chaque fois sous le sien. La fiche
+    // du salarie ne les dit pas a sa place.
+    let emploi = p.emploi_des_pieces();
+    c.statut = emploi.as_ref().and_then(|e| e.statut);
+    c.cadre = emploi.as_ref().and_then(|e| e.statut_categoriel_rc).map(|s| s == droit::fiche::StatutCategorielRc::Cadre);
     let Some(cotisations) = &p.cotisations else {
         return Err(refus("la paie importée n'a pas de bulletin : la DSN seule ne porte pas ses lignes de cotisation"));
     };
-    // Ce que le bulletin n'imprime pas, aucune piece de la paie importee ne le dit (l'import ne garde du contrat que
-    // l'emploi de son bulletin) : la paie ne se refait pas, et le dit.
+    // Ce qu'aucune piece de la paie ne dit, la paie ne se refait pas sans lui ; elle se compare quand une piece neuve le
+    // dit (`taits_des_pieces`).
     let taits: Vec<&str> = [(c.statut.is_none(), "si le salarié est artiste ou technicien"), (c.cadre.is_none(), "s'il est cadre ou non cadre")]
         .into_iter()
         .filter_map(|(manque, quoi)| manque.then_some(quoi))
         .collect();
     if !taits.is_empty() {
-        return Err(socle::refus!("le bulletin n'imprime pas {} sur ce contrat : sa paie ne se refait pas", taits.join(", ni ")));
+        return Err(taits_des_pieces(
+            c,
+            socle::refus!("ni le bulletin ni la DSN de ce contrat ne disent {} : la paie se compare quand une pièce le dit", taits.join(", ni ")),
+        ));
     }
     // LE TAUX AT/MP est celui de l'etablissement, notifie par l'Assurance Maladie. Une compagnie qui n'a pas encore pose
     // le sien pour l'annee lit celui que le bulletin applique (son taux employeur, sinon son montant sur sa base ; un
@@ -907,8 +910,8 @@ fn refaire<'a>(
         quotite_contrat,
         // Le motif d'un CDD, que l'engagement importe dit ou que sa DSN declare (`Importe::motif_recours`).
         motif_recours: imp.motif_recours().filter(|_| mensuelle),
-        // L'emploi que le bulletin imprime, tel quel ; son libelle lisible, l'engagement le resout de son metier.
-        emploi: p.emploi_imprime.as_ref().map(|i| droit::emplois::EmploiEcrit { emploi: dit(&i.ecrit.emploi), ..i.ecrit.clone() }).filter(|e| *e != droit::emplois::EmploiEcrit::default()),
+        // L'emploi que les pieces disent (`PaieVersee::emploi_des_pieces`) ; son libelle lisible, l'engagement le resout de son metier.
+        emploi,
         lignes: Some(saisies),
         // Le jour ou l'ancien logiciel a verse : un fait (`Carte::importe`).
         date_paiement: p.verse_le,
@@ -1271,6 +1274,14 @@ fn refusee(c: &mut Suivi, raison: Echec) -> Echec {
 /// paie se comparera de nouveau quand une seule le portera.
 fn non_reconnu(c: &mut Suivi, raison: Echec) -> Echec {
     c.sorte = Some(SorteDeNonComparaison::SpectacleNonReconnu);
+    raison
+}
+
+/// Ce qu'aucune piece de la paie ne dit de son emploi (son statut, sa qualite de cadre) : la paie se compare quand une
+/// piece neuve le dit, et rien ne part chez l'editeur. Aucune sorte ne dit exactement « une piece manque » sans partir ;
+/// la plus proche, la compagnie qui la donnera, est `CaseDeLaCompagnie` (elle ne part pas, et se recompare).
+fn taits_des_pieces(c: &mut Suivi, raison: Echec) -> Echec {
+    c.sorte = Some(SorteDeNonComparaison::CaseDeLaCompagnie);
     raison
 }
 

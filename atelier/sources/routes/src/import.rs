@@ -607,6 +607,11 @@ fn paie_declaree(p: &dsn_aem::PaieDeclaree, periode: Option<socle::date::Periode
         x.nets = n.clone();
     }
     (x.depose_le, x.fichier, x.etablissement) = (p.depot, p.fichier.clone(), p.etablissement.clone());
+    // L'emploi que la DSN declare pour ce contrat, sans ce que sa nature fixe (`EmploiDeclare::du_salarie`).
+    x.emploi_declare = match c {
+        Some(c) => c.emploi.du_salarie()?.ecrit(),
+        None => None,
+    };
     Ok(x)
 }
 
