@@ -260,15 +260,15 @@ pub struct CaptureMontree {
     pub donnees: String,
 }
 
-/// Le corps exact qui part, si le caviardage a retire quelque chose, et les captures lues.
-fn corps_signalement(racine: &Path, texte: &socle::forme::TexteDit, ecran: Option<&str>, captures: &[CaptureDeLaPage]) -> R<(Corps<CaptureQuiPart>, bool, Vec<Octets>)> {
+/// Le corps exact qui part, et les tailles des captures lues.
+fn corps_signalement(racine: &Path, texte: &socle::forme::TexteDit, ecran: Option<&str>, captures: &[CaptureDeLaPage]) -> R<(Corps<CaptureQuiPart>, Vec<Octets>)> {
     // Le texte est dit (`TexteDit` : jamais blanc) ; ses blancs autour ne partent pas.
     let texte = texte.trim_matches(socle::forme::blanc).to_string();
     if texte.chars().count() > TEXTE_MAX {
         return Err(refus(&format!("Le texte dépasse {} caractères.", TEXTE_MAX)));
     }
     let caps = captures_valides(captures)?;
-    let (texte, trouve) = incidents::caviarder(&texte);
+    let (texte, _) = incidents::caviarder(&texte);
     // La frontiere (`diagnostic`) vaut aussi pour ce que la personne ecrit : un salarie nomme devient son numero.
     let texte = crate::diagnostic::texte_en_forme(Some(racine), &texte, TEXTE_MAX + 200);
     let fictive = crate::installation::est_fictive(racine)?;
@@ -294,7 +294,7 @@ fn corps_signalement(racine: &Path, texte: &socle::forme::TexteDit, ecran: Optio
         incidents: lues[debut..].iter().map(|l| incidents::pour_l_editeur(racine, l)).collect(),
         captures: caps.iter().map(|c| c.part.clone()).collect(),
     };
-    Ok((corps, !trouve.is_empty(), caps.iter().map(|c| c.octets).collect()))
+    Ok((corps, caps.iter().map(|c| c.octets).collect()))
 }
 
 /// Ce que rend l'apercu d'un message.
@@ -302,22 +302,19 @@ fn corps_signalement(racine: &Path, texte: &socle::forme::TexteDit, ecran: Optio
 pub struct Apercu {
     /// Ce qui partira, au mot pres (les octets des captures mis a part).
     pub corps: Corps<CaptureMontree>,
-    pub caviarde: bool,
-    pub serveur: socle::garde_reseau::Url,
     pub captures: usize,
     pub incidents: usize,
 }
 
 /// `signalement_apercu` : ce qui partira, au mot pres (les octets des captures
 /// mis a part). On peut envoyer sans l'avoir regarde. Ce qui part se prend dans `compagnie` (sans compagnie, dans la
-/// boite), comme a l'envoi (`envoyer`) ; le serveur est celui ou le message part : celui de la boite (`partir`).
+/// boite), comme a l'envoi (`envoyer`).
 pub fn apercu(boite: &BoiteDuPoste, compagnie: Option<&Path>, texte: &socle::forme::TexteDit, ecran: Option<&str>, captures: &[CaptureDeLaPage]) -> R<Apercu> {
     let source = match compagnie {
         Some(r) => r,
         None => boite.dossier(),
     };
-    let (corps, caviarde, tailles) = corps_signalement(source, texte, ecran, captures)?;
-    let (serveur, _) = incidents::configuration(boite.dossier())?;
+    let (corps, tailles) = corps_signalement(source, texte, ecran, captures)?;
     let incidents = corps.incidents.len();
     let montrees = corps
         .captures
@@ -334,7 +331,7 @@ pub fn apercu(boite: &BoiteDuPoste, compagnie: Option<&Path>, texte: &socle::for
         incidents: corps.incidents,
         captures: montrees,
     };
-    Ok(Apercu { corps, caviarde, serveur, captures: tailles.len(), incidents })
+    Ok(Apercu { corps, captures: tailles.len(), incidents })
 }
 
 // ------------------------------------------------------------ la boite des messages
@@ -588,7 +585,7 @@ pub fn envoyer(boite: &BoiteDuPoste, compagnie: Option<&Path>, texte: &socle::fo
         Some(r) => (r, Some(dossier_dans(boite, r)?)),
         None => (boite.dossier(), None),
     };
-    let (corps, _trouve, _tailles) = corps_signalement(source, texte, ecran, captures)?;
+    let (corps, _tailles) = corps_signalement(source, texte, ecran, captures)?;
     let empreinte = empreinte_du_message(&corps);
     let maintenant = socle::temps::secondes().a_la_seconde();
     let id = nouvel_id()?;

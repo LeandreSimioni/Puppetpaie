@@ -14,7 +14,7 @@ use std::path::Path;
 use serde::Serialize;
 
 use compagnie::incidents::{self, Ligne, Nature, DEPOSE, EN_ATTENTE};
-use compagnie::problemes::{self, Apercu, CaptureDeLaPage, EtatDuMessage};
+use compagnie::problemes::{self, CaptureDeLaPage, EtatDuMessage};
 use crate::catalogue::{Acte, Affiche, Fiche, FORME, OPERATION};
 use crate::catalogue::Route;
 use crate::catalogue::{Ecran, Place};
@@ -48,16 +48,17 @@ const CHARGE_INCIDENT_NAVIGATEUR: ChargeDuType = ChargeDuType {
 pub const ROUTES: &[Fiche] = &[
     Fiche {
         route: Route::SignalementApercu,
-        geste: "Montrer, mot pour mot, ce qu'un message au développeur emporterait.",
+        geste: "Montrer, mot pour mot, ce qu'un message à l'éditeur emporterait.",
         charge: &ChargeMessage::CHARGE,
         exemple: r#"{"texte":"La phrase de la DSN est coupée.","ecran":"Engagements, novembre 2026","captures":[{"type":"image/png","donnees":"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="}]}"#,
-        rend: "corps (ce qui part), caviarde, serveur, captures, incidents",
+        rend: "phrase (combien d'incidents et de captures partiraient), rangs (ce qui part avec le message, mot pour mot, les octets des captures mis à part)",
         refus: &[OPERATION, FORME],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Lit,
         phrase: 0,
-        // « Voir ce qui part », hors de la boite : ce qui part se dit dans le « i » de son message.
-        ecran: Ecran::LectureAvancee,
+        // Le lien « Ce qui part avec votre message » sous la case du message (`LectureDeLaCase`), qui la rend avec ce que
+        // les cases de la boite disent.
+        ecran: Ecran::Piece(Place::Signaler),
     },
     Fiche {
         route: Route::SignalementEnvoyer,
@@ -277,12 +278,13 @@ struct IncidentNote {
     empreinte: Option<incidents::CleDIncident>,
 }
 
-/// Ce que rend `signalement-apercu` : ce que `compagnie::problemes` en dit, et sa phrase.
+/// Ce que rend `signalement-apercu` : sa phrase, et l'ecran qui se pose sous la case du message (`LectureDeLaCase`) :
+/// ce qui part avec lui, mot pour mot (les octets des captures mis a part).
 #[derive(Debug, Serialize)]
 struct Message {
     phrase: Phrase,
     #[serde(flatten)]
-    apercu: Apercu,
+    ecran: EcranRendu<SansCharge, &'static str>,
 }
 
 /// LE BOUTON DU BANDEAU « Un problème, une idée ? », tel que l'ouverture le rend (`demarrage`) : son titre, ce qu'il
@@ -456,8 +458,9 @@ fn route_de(boite: &problemes::BoiteDuPoste, compagnie: Option<&Path>, nom: Rout
         Route::SignalementApercu => {
             let c: ChargeMessage = charge.lire()?;
             let apercu = problemes::apercu(boite, compagnie, &c.texte, c.ecran.as_deref(), c.captures())?;
-            let phrase = socle::phrase!("Ce message partirait chez {}, avec {} incidents et {} captures.", apercu.serveur, apercu.incidents, apercu.captures);
-            en_json(Message { phrase, apercu })
+            let phrase = socle::phrase!("Avec ce message partiraient chez l'éditeur {} incident(s) et {} capture(s).", apercu.incidents, apercu.captures);
+            let rang = crate::ecran::RangDeLEcran::dit(CE_QUI_PART_AVEC.texte().to_string(), mot_pour_mot(&apercu.corps));
+            en_json(Message { phrase, ecran: EcranRendu { rangs: vec![rang], ..EcranRendu::vide() } })
         }
         Route::SignalementEnvoyer => {
             let c: ChargeMessage = charge.lire()?;
@@ -494,6 +497,8 @@ fn quoi_dit(quoi: Nature) -> &'static str {
 /// Les mots du libelle de « Ce qui part chez l'éditeur », de sa case et de son geste.
 const CE_QUI_PART: Affiche = Affiche::new("Ce qui part chez l'éditeur");
 const EFFACER: Affiche = Affiche::new("Effacer les incidents");
+/// Le lien sous la case du message, qui montre ce qui part avec lui (`signalement-apercu`).
+const CE_QUI_PART_AVEC: Affiche = Affiche::new("Ce qui part avec votre message");
 
 /// UNE SORTE D'INCIDENT GARDEE (une empreinte ; un rejet de declaration, qui ne se regroupe pas, a la sienne avec son
 /// instant) : sa nature, ou, ce qu'il dit, combien de fois, le dernier, ce qui est parti et ce qui attend.
@@ -675,15 +680,19 @@ pub(crate) fn signalements_route(boite: &problemes::BoiteDuPoste, sans_compagnie
         taille: "Une capture dépasse 1,5 Mo : réduisez-la, ou découpez-la.",
     };
     let texte = case_du_message(crate::declaration::cle!(ChargeMessage, texte))?;
-    // Ce qui part avec le message se dit dans le « i » de sa case. Rien dans le paquet soudé (la démo, la page des droits) :
+    // Ce qui part avec le message se dit dans le « i » de sa case, et se lit mot pour mot sous elle, par la route qui le
+    // montre (`signalement-apercu`, avec ce que les cases disent). Rien dans le paquet soudé (la démo, la page des droits) :
     // la page de confidentialité du site le dit (Léandre, 27/11/2026 : « si les gens décident d'envoyer un message ils
     // envoient un message »).
+    let voir = || -> R<crate::fiches::LectureDeLaCase> {
+        Ok(crate::fiches::LectureDeLaCase { libelle: CE_QUI_PART_AVEC.texte(), route: Route::SignalementApercu, charge: crate::enveloppe::Charge::de_forme(&OuLOnEtait { ecran: ou.clone() })? })
+    };
     let texte = if soude {
         texte
     } else if sans_compagnie {
-        texte.informant(String::from("Pour qu'on trouve la panne sans vous redemander, partent avec votre message : cet ordinateur (système, version, mémoire, disque, écran), tout ce que vous et PuppetPaie avez fait ces 3 dernières minutes, et les derniers dysfonctionnements notés. Les NIR, IBAN, courriels et téléphones y sont remplacés par leur forme ; noms, montants, dates et codes restent tels quels."))
+        texte.informant(String::from("Pour qu'on trouve la panne sans vous redemander, partent avec votre message : cet ordinateur (système, version, mémoire, disque, écran), tout ce que vous et PuppetPaie avez fait ces 3 dernières minutes, et les derniers dysfonctionnements notés. Les NIR, IBAN, courriels et téléphones y sont remplacés par leur forme ; noms, montants, dates et codes restent tels quels.")).faisant_lire(voir()?)
     } else {
-        texte.informant(String::from("Pour qu'on trouve la panne sans vous redemander, partent avec votre message : cet ordinateur (système, version, mémoire, disque, écran), tout ce que vous et PuppetPaie avez fait ces 3 dernières minutes, et les derniers dysfonctionnements notés. Les noms, NIR, adresses, IBAN, naissances, courriels et téléphones de vos salariés y sont remplacés par leur forme (« salarié n°2 ») et la compagnie n'est pas nommée ; montants, dates et codes restent tels quels."))
+        texte.informant(String::from("Pour qu'on trouve la panne sans vous redemander, partent avec votre message : cet ordinateur (système, version, mémoire, disque, écran), tout ce que vous et PuppetPaie avez fait ces 3 dernières minutes, et les derniers dysfonctionnements notés. Les noms, NIR, adresses, IBAN, naissances, courriels et téléphones de vos salariés y sont remplacés par leur forme (« salarié n°2 ») et la compagnie n'est pas nommée ; montants, dates et codes restent tels quels.")).faisant_lire(voir()?)
     };
     let cases = vec![
         texte,

@@ -1509,15 +1509,35 @@ function caseDeRoute(c) {
   // Des choix que la route dit en boutons à cocher (`boutons`) se cochent.
   const forme = c.boutons && c.choix ? "boutons" : c.forme;
   // Une case faite de plusieurs contrôles n'est pas un <label> : un clic n'y vise pas le premier.
-  const balise = ["parties", "rangees", "html", "boutons", "plusieurs_choix", "plusieurs_choix_rendus", "captures"].includes(forme) ? "div" : "label";
+  const balise = c.voir || ["parties", "rangees", "html", "boutons", "plusieurs_choix", "plusieurs_choix_rendus", "captures"].includes(forme) ? "div" : "label";
   // UNE CASE FERMÉE POUR L'INSTANT (`fermee` : pourquoi) se montre grisée, ne se coche pas, et dit pourquoi sous elle.
   const bulle = c.aide;
   const dessin = caseDeForme(forme, c.valeur, { cle: c.cle, choix: c.choix, prerempli: c.prerempli, exemple: c.exemple, parties: c.parties, ajouter: c.ajouter, temps: c.temps, admis: c.admis, obligatoire: c.obligatoire, captures: c.captures });
   return `<${balise} class="case${c.largeur === "pleine" ? " pleine" : ""}${c.fermee ? " fermee" : ""}" data-cle="${echapper(c.cle)}"${bulle ? ` title="${echapper(bulle)}"` : ""}><span class="case-libelle"${c.info ? ` data-info="${echapper(c.info)}"` : ""}>${echapper(c.libelle)}${
     infoDeLaCase(c.info, choisi && choisi.dit)}</span>
     ${c.fermee ? dessin.replace("data-case", "data-case disabled") : dessin}${c.fermee ? `<small class="case-dit">${echapper(c.fermee)}</small>` : ""}${temps}<span class="case-dits" data-dits>${ditsDe(c)}</span>${
-    c.renvoi ? `<button type="button" class="lien case-renvoi" data-renvoi="${echapper(JSON.stringify(c.renvoi))}">${echapper(c.renvoi.libelle)}</button>` : ""}</${balise}>`;
+    c.renvoi ? `<button type="button" class="lien case-renvoi" data-renvoi="${echapper(JSON.stringify(c.renvoi))}">${echapper(c.renvoi.libelle)}</button>` : ""}${
+    c.voir ? `<button type="button" class="lien case-renvoi" data-voir="${echapper(JSON.stringify(c.voir))}">${echapper(c.voir.libelle)}</button><div data-voir-rendu></div>` : ""}</${balise}>`;
 }
+
+/* CE QU'UNE CASE FAIT LIRE AVEC LES CASES DE SON ÉCRAN (`voir` : sa route, sa charge, son libellé) : la route, appelée
+ * avec sa charge et ce que les cases de l'écran disent, pose son écran sous la case ; un second clic le referme. Un refus
+ * se dit là, et sur la case qu'il nomme. */
+document.addEventListener("click", async (e) => {
+  const b = e.target instanceof Element && e.target.closest("[data-voir]");
+  if (!b) return;
+  e.preventDefault();
+  const zone = b.parentElement.querySelector(":scope > [data-voir-rendu]");
+  if (zone.innerHTML) { zone.innerHTML = ""; return; }
+  const voir = JSON.parse(b.dataset.voir);
+  const bloc = b.closest("[data-ecran-cases]") || b.closest(".case");
+  try {
+    poserLEcranRendu(zone, await api(voir.route, { ...voir.charge, ...lireLesCases(bloc) }), null);
+  } catch (x) {
+    zone.innerHTML = `<div class="encart erreur">${htmlDuRefus(x)}</div>`;
+    marquerLaCaseRefusee(bloc, x);
+  }
+});
 
 /** CE QUE DIT UNE CASE (`info` : ce que la route en dit, `dits` d'un geste) ET SON CHOIX (`dit` d'un choix) : dans le
  *  « i » de son libellé (`infoDuChamp`), jamais sous la case, qui décalerait les cases de sa rangée ; il suit le choix
