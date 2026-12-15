@@ -166,9 +166,16 @@ pub(crate) fn barrage(ctx: &Contexte, route: Route) -> R<()> {
 }
 
 /// LE REFUS QUI RENVOIE A LA DEMANDE, le meme partout (le barrage ; pendant la demande, une saisie d'`enregistrer-fiche`
-/// qui n'y repond pas : `fiches::ecriture`) ; aucun si rien n'attend.
+/// qui n'y repond pas : `fiches::ecriture`) ; aucun si rien n'attend. Il porte a part la route de la demande
+/// (`valeurs-illisibles`), qui rend chaque case a saisir et le geste qui la redit.
 pub(crate) fn refus_de_la_demande(ctx: &Contexte) -> R<Option<socle::echec::Echec>> {
-    Ok(phrase_d_attente(ctx, &en_attente_toutes(ctx), "la saisir de nouveau, puis recommencer.")?.map(|phrase| erreur(Classe::ValeurARedire, phrase)))
+    /// Ce que le refus porte a part : la route qui demande les valeurs a saisir de nouveau.
+    #[derive(serde::Serialize)]
+    struct LaDemande {
+        route: Route,
+    }
+    Ok(phrase_d_attente(ctx, &en_attente_toutes(ctx), "la saisir de nouveau, puis recommencer.")?
+        .map(|phrase| socle::echec::Echec { a_part: Some(socle::echec::APart::forme(LaDemande { route: Route::ValeursIllisibles })), ..erreur(Classe::ValeurARedire, phrase) }))
 }
 
 /// LA CHARGE D'`enregistrer-fiche` SANS SES `changements` (les cases saisies, `[{case, valeur}]`) : la fiche et sa cle.
