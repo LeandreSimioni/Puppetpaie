@@ -541,6 +541,9 @@ colonnes_des_etats! {
     ColonneDeMontantSansTotal, [Montant], None, Montant {
         /// Le net imposable et le net a payer d'un bulletin, au livre de paie detaille.
         NetDuBulletin = "net", "Net";
+        /// Ce qu'un ecart qui baisse le net laisse a recuperer sur le salarie (`engagement::etats::EcartDeclare::indu`),
+        /// a l'etat des virements : ni un virement, ni un net, hors du total.
+        ARecuperer = "a_recuperer", "À récupérer sur le salarié";
     }
 }
 

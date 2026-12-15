@@ -20,9 +20,9 @@ use socle::echec::{erreur, Classe, Echec};
 use socle::mois::Mois;
 use socle::grandeurs::Montant;
 
-/// Un refus qui dit « rien sur la periode » : l'etat est laisse de cote.
-fn est_erreur_operation(e: &Echec) -> bool {
-    matches!(e.classe, None | Some(Classe::Abime | Classe::Refuse | Classe::SaisieIncomplete | Classe::Manque | Classe::CaseExigee))
+/// Le refus d'un etat qui n'a rien sur sa periode : le fait, porte a part (`etats_paie::RienSurLaPeriode`).
+fn rien_sur_la_periode(e: &Echec) -> bool {
+    e.forme_a_part::<etats_paie::RienSurLaPeriode>().is_some()
 }
 
 fn copie(e: &Echec) -> Echec {
@@ -50,6 +50,10 @@ pub struct CoutsDeLAnnee {
 #[derive(Debug, Serialize)]
 pub struct Cout {
     pub bulletins: usize,
+    /// Ses lignes du livre (`etats_paie::CumulDuLivre::lignes`) : ses bulletins et les ecarts que la DSN d'un mois porte ;
+    /// un salarie qui n'a dans l'annee qu'un ecart a un cout.
+    #[serde(skip)]
+    pub lignes: usize,
     #[serde(serialize_with = "socle::grandeurs::ecrit::texte::serialize")]
     pub brut: Montant,
     #[serde(serialize_with = "socle::grandeurs::ecrit::texte::serialize")]
@@ -73,7 +77,7 @@ pub struct Recapitulatifs<'a> {
 }
 
 impl<'a> Recapitulatifs<'a> {
-    pub fn nouveau(ctx: &'a Contexte, periode: socle::mois::PeriodeDemandee, departs: engagement::departs::Departs) -> Self {
+    pub fn nouveau(ctx: &'a Contexte, periode: socle::mois::PeriodeDemandee, departs: engagement::departs::Departs, porteurs: engagement::etats::PorteursDesCorrections) -> Self {
         let (mois, annee, toutes) = periode.en_trois();
         let demande = Demande {
             mois,
@@ -86,6 +90,7 @@ impl<'a> Recapitulatifs<'a> {
             logiciel: None,
             analytique: false,
             departs,
+            porteurs: std::rc::Rc::new(porteurs),
         };
         Recapitulatifs { ctx, demande, etats: [None, None] }
     }
@@ -99,11 +104,11 @@ impl<'a> Recapitulatifs<'a> {
         };
         let courant = self.ctx.aujourdhui.mois_civil();
         let mut out = CoutsDeLAnnee { annee, jusqu_a: courant, spectacles: Vec::new(), salaries: Vec::new(), non_comptees: Vec::new() };
-        let p = Periode::nouvelle(self.ctx, None, Some(annee), false, false)?;
+        let p = Periode::nouvelle(self.ctx, &self.demande, None, Some(annee), false, false)?;
         if p.mois.is_empty() {
             return Ok(out);
         }
-        let (livre, non_comptees) = etats_paie::livre_des_etats(self.ctx, &engagement::variables::variables_de_la_compagnie(&self.ctx.lu), &p, &self.demande.departs)?;
+        let (livre, non_comptees) = etats_paie::livre_des_etats(self.ctx, &engagement::variables::variables_de_la_compagnie(&self.ctx.lu), &p, &self.demande)?;
         out.non_comptees = non_comptees;
         let lignes: Vec<LigneLivre> = livre.groupes.into_iter().flat_map(|g| g.lignes).collect();
         // Les cles, dans l'ordre ou les paies les rencontrent ; leur cumul jusqu'au mois courant, et ce qui n'est que
@@ -116,8 +121,8 @@ impl<'a> Recapitulatifs<'a> {
                 .into_iter()
                 .map(|(k, _)| {
                     let (f, prevu) = (cumul_de(&faits, &k), cumul_de(&prevus, &k).cout_employeur.montant);
-                    let incomplet = f.cout_employeur.dite < f.bulletins;
-                    (k, Cout { bulletins: f.bulletins, brut: f.brut.montant, charges: f.cotisations_patronales.montant, cout: f.cout_employeur.montant, prevu, incomplet, de_cote: Vec::new() })
+                    let incomplet = f.cout_employeur.dite < f.lignes;
+                    (k, Cout { bulletins: f.bulletins, lignes: f.lignes, brut: f.brut.montant, charges: f.cotisations_patronales.montant, cout: f.cout_employeur.montant, prevu, incomplet, de_cote: Vec::new() })
                 })
                 .collect()
         };
@@ -130,7 +135,7 @@ impl<'a> Recapitulatifs<'a> {
                 Some((_, c)) => c.de_cote.push(d.clone()),
                 None => lignes.push((
                     cle,
-                    Cout { bulletins: 0, brut: Montant::ZERO, charges: Montant::ZERO, cout: Montant::ZERO, prevu: Montant::ZERO, incomplet: false, de_cote: vec![d.clone()] },
+                    Cout { bulletins: 0, lignes: 0, brut: Montant::ZERO, charges: Montant::ZERO, cout: Montant::ZERO, prevu: Montant::ZERO, incomplet: false, de_cote: vec![d.clone()] },
                 )),
             }
         }
@@ -161,6 +166,19 @@ impl<'a> Recapitulatifs<'a> {
         }
     }
 
+    /// CE QUE LES ETATS LUS N'ONT PAS PU DIRE, une phrase chacun : le dossier le dit a cote de ses pages, au lieu de taire
+    /// la fiche recapitulative. Un etat qui n'a rien sur la periode (`etats_paie::RienSurLaPeriode`) n'est pas un
+    /// probleme et ne se dit pas.
+    pub fn mis_de_cote(&self) -> Vec<String> {
+        self.etats
+            .iter()
+            .flatten()
+            .filter_map(|r| r.as_ref().err())
+            .filter(|e| !rien_sur_la_periode(e) && e.dit_un_manque())
+            .map(|e| format!("Fiche récapitulative non faite : {}", e.phrase))
+            .collect()
+    }
+
     /// Les deux etats reduits au salarie `cle` (les lignes qui portent sa cle : deux salaries de meme nom et de meme
     /// prenom ont chacun la leur), en un PDF dans `tmp`. `None` quand aucun des deux n'a rien a dire de
     /// lui. Les avertissements des etats nomment d'autres salaries : la fiche ne les porte pas.
@@ -171,7 +189,9 @@ impl<'a> Recapitulatifs<'a> {
         for i in 0..2 {
             let t = match self.etat(i) {
                 Ok(t) => t,
-                Err(e) if est_erreur_operation(&e) => continue,
+                // Un etat qui n'a rien sur la periode est laisse de cote sans un mot ; celui qui dit un manque l'est
+                // aussi, et se dit (`mis_de_cote`) ; le reste remonte.
+                Err(e) if rien_sur_la_periode(&e) || e.dit_un_manque() => continue,
                 Err(e) => return Err(e),
             };
             let sections: Vec<Section> = t

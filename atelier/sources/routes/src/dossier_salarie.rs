@@ -1242,7 +1242,9 @@ pub(crate) fn construire<E: RangementDuDossier>(ctx: &Contexte, demande: &Demand
         pages.extend(pages_importees(ctx, &ensemble_cles, &p, &mut d)?);
     }
     if cats.contains(&CategorieDeDocument::Recapitulatif) {
-        let mut recaps = Recapitulatifs::nouveau(ctx, p, envois::journal::lu(&ctx.racine).map(|j| j.departs)?);
+        let journal = envois::journal::lu(&ctx.racine)?;
+        let porteurs = compagnie::etat_dsn::porteurs_des_corrections(ctx, &journal, p.dernier_mois())?;
+        let mut recaps = Recapitulatifs::nouveau(ctx, p, journal.departs, porteurs);
         for cle in &cles {
             if let Some(r) = recaps.pdf(cle, tmp)? {
                 for i in 0..pages_pdf(&r)? {
@@ -1250,6 +1252,7 @@ pub(crate) fn construire<E: RangementDuDossier>(ctx: &Contexte, demande: &Demand
                 }
             }
         }
+        d.avertissements.extend(recaps.mis_de_cote());
     }
 
     // Par salarie, par categorie, dans l'ordre de lecture.

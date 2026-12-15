@@ -1994,7 +1994,10 @@ fn cout_d_une_fiche(ctx: &Contexte, c: ChargeCouts) -> R<CoutDUneFiche> {
 /// `couts` : le cout de l'annee, au jour du contexte (`documents::fiche_recapitulative::Recapitulatifs::couts_de_l_annee`).
 fn couts(ctx: &Contexte, c: ChargeCouts) -> R<CoutsDits> {
     use socle::texte::euros;
-    let mut r = documents::fiche_recapitulative::Recapitulatifs::nouveau(ctx, socle::mois::PeriodeDemandee::Annee(c.annee), envois::journal::lu(&ctx.racine).map(|j| j.departs)?);
+    let journal = envois::journal::lu(&ctx.racine)?;
+    let periode = socle::mois::PeriodeDemandee::Annee(c.annee);
+    let porteurs = compagnie::etat_dsn::porteurs_des_corrections(ctx, &journal, periode.dernier_mois())?;
+    let mut r = documents::fiche_recapitulative::Recapitulatifs::nouveau(ctx, periode, journal.departs, porteurs);
     let couts = r.couts_de_l_annee()?;
     let bulletins = |x: &documents::fiche_recapitulative::Cout| socle::ecran::compte(x.bulletins, "bulletin", "bulletins");
     // La ligne de chaque spectacle et de chaque salarie, telle que sa fiche la montre.
@@ -2002,13 +2005,13 @@ fn couts(ctx: &Contexte, c: ChargeCouts) -> R<CoutsDits> {
     let dit = |liste: Vec<(String, documents::fiche_recapitulative::Cout)>| -> R<Vec<(String, CoutDit)>> {
         liste
             .into_iter()
-            .filter(|(_, x)| x.bulletins > 0 || !x.prevu.est_nul() || !x.de_cote.is_empty())
+            .filter(|(_, x)| x.lignes > 0 || !x.prevu.est_nul() || !x.de_cote.is_empty())
             .map(|(k, x)| {
                 // Rien de saisi pour la suite de l'annee : la phrase n'en dit rien.
                 let prevu: String = (!x.prevu.est_nul()).then(|| format!(" · + {} déjà saisis pour la suite de l'année", euros(x.prevu))).into_iter().collect();
                 // Les paies de ce salarie que le cout ne compte pas, et ce qu'il faut dire pour qu'elles comptent.
                 let de_cote: String = (!x.de_cote.is_empty()).then(|| format!(" · {}", engagement::etats::PaieDeCote::non_comptees(&x.de_cote))).into_iter().collect();
-                let phrase = match x.bulletins == 0 && x.prevu.est_nul() {
+                let phrase = match x.lignes == 0 && x.prevu.est_nul() {
                     true => socle::phrase!("aucune paie comptée{}", de_cote),
                     false => socle::phrase!(
                         "coût employeur {} — brut {}, charges {}, {}{}{}{}",

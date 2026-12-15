@@ -69,12 +69,14 @@ pub struct LigneEncaissee<'a> {
 impl PaieDuMois {
     /// CE QUE CHAQUE ORGANISME ENCAISSE DE CHACUNE DE SES LIGNES DE COTISATION, puis de celles de ses rappels de salaire.
     /// La pile d'une paie validee est celle de son calcul (`calcul::pile_de_la_paie`) ; celle d'une paie importee, celle
-    /// qui a range ses bases (`PaieImportee::pile`).
+    /// qui a range ses bases (`PaieImportee::pile`). Un ecart encaisse ce que la paie que sa DSN declare encaisse, moins ce
+    /// que la precedente declaree encaissait (`de_l_ecart`).
     pub fn encaissements(&self, ctx: &Contexte, orgs: &Organismes) -> R<Vec<LigneEncaissee<'_>>> {
         let e = self.engagement();
         let pile = match self {
             PaieDuMois::Validee(v) => Some(crate::calcul::pile_de_la_paie(ctx, v)?),
             PaieDuMois::Importee(i) => i.pile.clone(),
+            PaieDuMois::Ecart(x) => return de_l_ecart(ctx, orgs, self, x),
         };
         let lecture = Lecture {
             ctx,
@@ -96,6 +98,81 @@ impl PaieDuMois {
             out.push(LigneEncaissee { cle, ligne: l, parts });
         }
         Ok(out)
+    }
+}
+
+/// CE QU'UN ECART ENCAISSE (`PaieDuMois::Ecart`, lu par `paie`) : ce que chaque organisme encaisse de la paie que sa DSN
+/// declare (`apres`), moins ce qu'il encaissait de la precedente declaree (`avant`), chaque paie ventilee comme une paie
+/// validee de son mois (sa pile, ses adhesions, sa reduction generale en ses parts), reuni par cotisation, puis par
+/// organisme et par part. La DSN qui porte l'ecart declare de meme les deux paies (cahier technique DSN 2027.1, §2.1.2.1,
+/// `atelier/reference/norme-dsn/texte-2027/chapitre-2-principes-de-constitution.txt` p. 19 : la correction annule ce qui a
+/// ete declare et le remplace). La difference d'une cotisation se pose sur la premiere ligne de l'ecart qui la porte ; une
+/// part dont la difference est nulle ne se dit pas.
+fn de_l_ecart<'a>(ctx: &Contexte, orgs: &Organismes, paie: &'a PaieDuMois, x: &crate::etats::EcartDeclare) -> R<Vec<LigneEncaissee<'a>>> {
+    let mut par_cle: Vec<(Option<RegroupementDeComparaison>, Vec<PartEncaissee>)> = Vec::new();
+    for (p, moins) in [(&x.apres, false), (&x.avant, true)] {
+        let validee = PaieDuMois::Validee(p.clone());
+        for l in validee.encaissements(ctx, orgs)? {
+            let i = match par_cle.iter().position(|(c, _)| *c == l.cle) {
+                Some(i) => i,
+                None => {
+                    par_cle.push((l.cle.clone(), Vec::new()));
+                    par_cle.len() - 1
+                }
+            };
+            for part in l.parts {
+                reunir(&mut par_cle[i].1, part, moins);
+            }
+        }
+    }
+    let mut out = Vec::new();
+    for l in paie.cotisations() {
+        let cle = l.cotisation();
+        let parts = match par_cle.iter_mut().find(|(c, _)| *c == cle) {
+            Some((_, parts)) => std::mem::take(parts),
+            None => Vec::new(),
+        };
+        let parts = parts.into_iter().filter(non_nulle).collect();
+        out.push(LigneEncaissee { cle, ligne: l, parts });
+    }
+    // Une part dont la difference n'est pas nulle et que l'ecart n'a pas de ligne pour porter (`rappel::lignes_en_difference`
+    // retire une ligne sans base ni montant, quand ses parts par organisme different pourtant) serait perdue : un defaut,
+    // qui dit a la personne de le signaler ; la cotisation (ou la ligne importee sans cotisation) va a part.
+    if let Some((cle, _)) = par_cle.iter().find(|(_, parts)| parts.iter().any(non_nulle)) {
+        let detail = match cle {
+            Some(c) => format!("parts de la cotisation {} sans ligne de l'écart pour les porter", c),
+            None => "parts d'une ligne importée sans cotisation, sans ligne de l'écart pour les porter".to_string(),
+        };
+        return Err(socle::echec::refus_avec(
+            format!("{} : l'écart de {} ne se compte pas. Le signaler au développeur.", ctx.nomme(&paie.engagement().salarie), x.mois_origine),
+            socle::echec::Lieu { detail: Some(detail), ..socle::echec::Lieu::default() },
+        )
+        .reclasser(Classe::DefautDuLogiciel));
+    }
+    Ok(out)
+}
+
+/// Une part qui encaisse quelque chose, d'un cote au moins.
+fn non_nulle(p: &PartEncaissee) -> bool {
+    [p.salarie, p.employeur].into_iter().flatten().any(|m| !m.au_centime().est_nul())
+}
+
+/// La part `p` reunie a celle du meme organisme et de la meme part dans `dans`, de son signe (`moins` : retranchee). Un
+/// cote qu'une part n'a pas (`None`) n'ajoute rien a l'autre.
+fn reunir(dans: &mut Vec<PartEncaissee>, p: PartEncaissee, moins: bool) {
+    let signe = |m: Option<Montant>| m.map(|x| if moins { Montant::ZERO - x } else { x });
+    let somme = |a: Option<Montant>, b: Option<Montant>| match (a, b) {
+        (Some(a), Some(b)) => Some(a + b),
+        (Some(a), None) | (None, Some(a)) => Some(a),
+        (None, None) => None,
+    };
+    let (salarie, employeur) = (signe(p.salarie), signe(p.employeur));
+    match dans.iter_mut().find(|d| d.organisme == p.organisme && d.part == p.part) {
+        Some(d) => {
+            d.salarie = somme(d.salarie, salarie);
+            d.employeur = somme(d.employeur, employeur);
+        }
+        None => dans.push(PartEncaissee { organisme: p.organisme, part: p.part, taux: None, base: None, salarie, employeur }),
     }
 }
 

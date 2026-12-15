@@ -59,6 +59,8 @@ pub fn assiette_d_une_paie_du_mois(p: &engagement::etats::PaieDuMois, bar: &droi
     match p {
         engagement::etats::PaieDuMois::Validee(v) => Ok(Some(assiette_avec_les_rappels(v, bar))),
         engagement::etats::PaieDuMois::Importee(_) => Ok(assiette_d_une_reprise(p.brut(), p.base_csg()?, bar)),
+        // Un ecart : la difference des assiettes de la paie declaree et de la precedente.
+        engagement::etats::PaieDuMois::Ecart(e) => Ok(Some(assiette_avec_les_rappels(&e.apres, bar) - assiette_avec_les_rappels(&e.avant, bar))),
     }
 }
 

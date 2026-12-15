@@ -835,15 +835,16 @@ impl DocumentsFabriques {
 /// mois de la DSN qui porte la correction de `mois` pour l'engagement `v`, telle que `departs` la connait : celle d'un
 /// mois suivant qui l'a deja declaree (`engagement::etats::paies_declarees`, la derniere correction portee) quand aucune
 /// correction n'est plus due (`engagement::etats::correction_due`), sinon celle qui portera la suivante
-/// (`etat_dsn::dsn_qui_porte`). L'ecart : la difference de net, et le prelevement a la source sur la difference de net
-/// imposable (`engagement::etats::prelevement_de_la_correction`, BOFiP, BOI-IR-PAS-30-10-50, § 1 et § 90,
-/// `atelier/reference/sources/bofip/BOI-IR-PAS-30-10-50-extrait-regularisation.md`). Un trop-verse se reprend au taux
-/// initialement utilise, celui que la DSN du mois d'origine a declare (`engagement::etats::taux_de_pas_initial`, que
-/// `departs` disent) : le meme que la DSN qui porte la correction, pas celui du dernier bulletin parti.
+/// (`etat_dsn::dsn_qui_porte`). L'ecart : le seul calcul de l'ecart (`engagement::etats::EcartDeNet`, que ce que le mois
+/// verse lit aussi), la difference de net et le prelevement a la source sur la difference de net imposable (BOFiP,
+/// BOI-IR-PAS-30-10-50, § 1 et § 90, `atelier/reference/sources/bofip/BOI-IR-PAS-30-10-50-extrait-regularisation.md`).
+/// Un trop-verse se reprend au taux initialement utilise, celui que la DSN du mois d'origine a declare
+/// (`engagement::etats::taux_de_pas_initial`, que `departs` disent) : le meme que la DSN qui porte la correction, pas
+/// celui du dernier bulletin parti.
 fn ecart_avec_le_bulletin_parti(
     ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, v: &engagement::etats::Valide, departs: &engagement::departs::Departs, mois: Mois, apres: &Paie, parti: &Paie,
     rien_n_attend: RienNAttend,
-) -> R<documents::bulletin::Ecart> {
+) -> R<engagement::etats::EcartDeNet> {
     let declarees = engagement::etats::paies_declarees(ctx, compagnie, v.objet(), departs, mois, None)?;
     let deja_portee = match engagement::etats::correction_due(ctx, compagnie, v, departs, mois, None, rien_n_attend)? {
         None => declarees.last().and_then(|d| d.par),
@@ -856,23 +857,7 @@ fn ecart_avec_le_bulletin_parti(
     // Aucune DSN n'a encore declare ce mois pour ce contrat (ajoute apres le depart de la DSN) : le taux « applique lors
     // du versement de l'indu » (BOFiP, § 90) est celui du bulletin parti, qui a paye.
     let taux_initial = engagement::etats::taux_de_pas_initial(&declarees).or(parti.pas.as_ref().map(|p| p.taux));
-    let d_net = apres.net_a_payer - parti.net_a_payer;
-    let pas_c = engagement::etats::prelevement_de_la_correction(ctx, apres, parti.net_imposable, taux_initial.as_ref(), mois_versement)?;
-    let indu = pas_c.indu();
-    let prelevement = pas_c.prelevement.map(|(taux, montant)| documents::bulletin::PrelevementDeLEcart { indu, taux, montant });
-    let a_verser = match &prelevement {
-        Some(p) => d_net - p.montant,
-        None => d_net,
-    };
-    Ok(documents::bulletin::Ecart {
-        net_avant: parti.net_a_payer,
-        net_apres: apres.net_a_payer,
-        difference_net: d_net,
-        difference_net_imposable: pas_c.difference,
-        mois_versement,
-        prelevement,
-        a_verser,
-    })
+    engagement::etats::EcartDeNet::entre(ctx, parti, apres, taux_initial, mois_versement)
 }
 
 /// LE RECTIFICATIF DE CHAQUE PAIE PARTIE PUIS REFAITE de `mois`, au rang de sa paie dans `paies` (les paies des
@@ -900,37 +885,6 @@ fn rectificatifs_du_mois(
         rectificatifs.insert(i, documents::bulletin::Rectificatif { rectifie: r, mois_origine: mois, ecart });
     }
     Ok(rectificatifs)
-}
-
-/// LES ECARTS VERSES AVEC LA PAIE DE `mois` : l'ecart de chaque rectificatif d'un mois d'avant qui le porte
-/// (`rectificatifs_du_mois`, `Ecart::mois_versement`), avec la paie refaite qu'il rectifie. Ce que l'etat des virements
-/// de `mois` verse en plus de ses paies (`documents::etats_paie::etat_des_virements`) : le bulletin rectificatif le dit
-/// « versé avec la paie » de ce mois. Un mois d'avant dont aucune paie n'est rectifiee, ou dont la DSN se refait encore
-/// (son rectificatif remplace le bulletin parti, sans ecart), n'en porte aucun. Le chapitre refuse d'un mois qui porte des
-/// rectificatifs ne se compte pas : sa phrase le dit, a cote.
-pub(crate) fn ecarts_verses_avec(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, departs: &engagement::departs::Departs) -> R<(Vec<(Paie, documents::bulletin::Ecart)>, Vec<String>)> {
-    let rien_n_attend = crate::redire::preuve(ctx)?;
-    let mut out = Vec::new();
-    let mut en_attente = Vec::new();
-    for avant in engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.mois_saisis(socle::mois::Mois::du_jour(&ctx.aujourdhui))?.into_iter().filter(|m| *m < mois) {
-        let garder = lus_pour(ctx, avant, &[]);
-        let ecrits = engagement::etats::numeros_des_documents(ctx, avant, departs, &garder)?;
-        if ecrits.iter().all(|e| e.rectifie.is_none()) || !regularisations::se_corrige_ailleurs(ctx, departs, avant)? {
-            continue;
-        }
-        let Some((_, paies)) = engagement::etats::validees_du_mois_parmi(ctx, compagnie, avant, departs, &garder)? else { continue };
-        if let Some((_, _, de_cote)) = engagement::etats::validees_du_mois_et_de_cote(ctx, compagnie, avant, departs, &|_| true)? {
-            en_attente.extend(de_cote.iter().map(|d| format!("{} Son écart à reverser ne se compte pas tant qu'elle attend.", d.phrase())));
-        }
-        let mut rectificatifs: Vec<(usize, documents::bulletin::Rectificatif)> = rectificatifs_du_mois(ctx, compagnie, avant, departs, &paies, &ecrits, &garder, rien_n_attend)?.into_iter().collect();
-        rectificatifs.sort_by_key(|(i, _)| *i);
-        for (i, r) in rectificatifs {
-            let Some(ecart) = r.ecart.filter(|e| e.mois_versement == mois) else { continue };
-            let apres = paies.get(i).cloned().ok_or_else(|| erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : un rectificatif n'a pas sa paie.".to_string()))?;
-            out.push((apres, ecart));
-        }
-    }
-    Ok((out, en_attente))
 }
 
 /// Le numero d'un bulletin dans un nom de fichier : `12/2026` -> `12-2026`.

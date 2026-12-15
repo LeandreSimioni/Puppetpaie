@@ -87,8 +87,14 @@ impl EtatDsn {
 
 /// L'état de la DSN de `mois` ; `nic` : l'établissement (`None` : le principal ; les états du journal sont les siens).
 pub fn du_mois(ctx: &Contexte, le_mois: Mois, nic: Option<&Nic>) -> R<EtatDsn> {
-    let mois = le_mois;
     let lignes = envois::journal::lu(&ctx.racine).map(|j| j.lignes)?;
+    du_mois_dans(ctx, &lignes, le_mois, nic)
+}
+
+/// `du_mois`, dans les lignes du journal deja lu par le geste (`envois::journal::lu`) : ce qui lit l'etat de plusieurs
+/// mois ne relit pas le journal pour chacun.
+fn du_mois_dans(ctx: &Contexte, lignes: &[envois::journal::Ligne], le_mois: Mois, nic: Option<&Nic>) -> R<EtatDsn> {
+    let mois = le_mois;
     let principal = ctx.entreprise.nic_principal();
     // UNE DSN PARTIE QUI NOMME SON ETABLISSEMENT ne se range sous le siege que par le NIC de la fiche Employeur. Vide, la
     // fiche n'a que le siege (`etats::de_l_etablissement`) ; illisible, il attend d'etre saisi de nouveau, et l'etat de ce
@@ -155,11 +161,83 @@ pub(crate) fn dsn_importee_le(lu: &droit::contexte::LuDeLaCompagnie, mois: Mois)
 /// l'ancien logiciel, `engagement::importe::dsn_deposee`). Une correction se declare dans la DSN suivante (cahier
 /// technique DSN 2026.1, § 2.1.2.1, `atelier/reference/norme-dsn/texte/chapitre-2-principes-de-constitution.txt`).
 pub fn dsn_qui_porte(ctx: &Contexte, mois: Mois) -> R<Mois> {
+    let lignes = envois::journal::lu(&ctx.racine).map(|j| j.lignes)?;
+    dsn_qui_porte_dans(ctx, &lignes, mois)
+}
+
+/// `dsn_qui_porte`, dans les lignes du journal deja lu par le geste.
+fn dsn_qui_porte_dans(ctx: &Contexte, lignes: &[envois::journal::Ligne], mois: Mois) -> R<Mois> {
     let mut porteur = mois.suivant();
-    while du_mois(ctx, porteur, None)?.partie() {
+    while du_mois_dans(ctx, lignes, porteur, None)?.partie() {
         porteur = porteur.suivant();
     }
     Ok(porteur)
+}
+
+/// LES MOIS SAISIS JUSQU'A `jusqu_a` QUI SE CORRIGENT AILLEURS QUE DANS LEUR DSN
+/// (`declarations::produire_regularisations::se_corrige_ailleurs`), chacun avec la DSN qui porte ses corrections
+/// (`dsn_qui_porte`) et, quand elle est d'un mois lu, les corrections qui attendent d'y etre portees
+/// (`engagement::etats::corrections_qui_attendent`, calculees ici une fois pour le geste) : ce que lisent les etats d'un
+/// mois (`engagement::etats::verses_du_mois`). Les mois d'apres `jusqu_a` (le dernier mois que l'etat lit ; `None` : il
+/// les lit tous) ne se lisent pas : un etat ne demande que ce qu'il montre, et un mois ne porte que les corrections des
+/// mois d'avant lui. Un mois dont la DSN qui le porte est d'apres `jusqu_a` ne calcule rien : seuls ceux qu'un mois lu
+/// porte se calculent. `journal` : le journal lu une fois par le geste, ses lignes et ses departs. Un mois dont on ne
+/// sait pas dire ou il se corrige, ou dont les corrections ne se calculent pas (son echeance ne se calcule pas, le NIC qui
+/// attend, une valeur des fiches qui attend) le dit (`PorteursDesCorrections::ne_se_lit_pas`) et ne ferme pas les
+/// autres ; une panne remonte, elle ne se deguise pas en manque (`Echec::dit_un_manque`).
+pub fn porteurs_des_corrections(ctx: &Contexte, journal: &envois::journal::Journal, jusqu_a: Option<Mois>) -> R<engagement::etats::PorteursDesCorrections> {
+    let departs = &journal.departs;
+    let compagnie = engagement::variables::variables_de_la_compagnie(&ctx.lu);
+    let mut porteurs = engagement::etats::PorteursDesCorrections::jusqu_a(jusqu_a);
+    let saisis: std::collections::BTreeSet<Mois> =
+        engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.mois_saisis(Mois::du_jour(&ctx.aujourdhui))?.into_iter().filter(|m| jusqu_a.is_none_or(|j| *m <= j)).collect();
+    let (Some(premier), Some(dernier)) = (saisis.first().copied(), saisis.last().copied()) else {
+        return Ok(porteurs);
+    };
+    // Ce qui ne se lit pas d'un etat de DSN : un manque se dit sur les mois qu'il touche, une panne remonte.
+    let ou_phrase = |r: R<Mois>| -> R<Result<Mois, String>> {
+        match r {
+            Ok(p) => Ok(Ok(p)),
+            Err(e) if !e.dit_un_manque() => Err(e),
+            Err(e) => Ok(Err(e.phrase)),
+        }
+    };
+    // La DSN qui porte les corrections de `m`, en descendant depuis le dernier mois : celle de `m + 1` si elle n'est pas
+    // partie, sinon celle qui porte les corrections de `m + 1` (`dsn_qui_porte_dans`).
+    let mut porteur = ou_phrase(dsn_qui_porte_dans(ctx, &journal.lignes, dernier))?;
+    let mut m = dernier;
+    loop {
+        if saisis.contains(&m) {
+            let lu = (|| -> R<Option<(Mois, Option<engagement::etats::CorrectionsQuiAttendent>)>> {
+                if !declarations::produire_regularisations::se_corrige_ailleurs(ctx, departs, m)? {
+                    return Ok(None);
+                }
+                let p = porteur.clone().map_err(|phrase| socle::refus!("{}", phrase))?;
+                if jusqu_a.is_some_and(|j| p > j) {
+                    return Ok(Some((p, None)));
+                }
+                Ok(Some((p, Some(engagement::etats::corrections_qui_attendent(ctx, &compagnie, m, p, departs)?))))
+            })();
+            match lu {
+                Ok(None) => {}
+                Ok(Some((p, None))) => porteurs.porte_plus_loin(m, p),
+                Ok(Some((p, Some(attente)))) => porteurs.porte(m, p, attente),
+                Err(e) if !e.dit_un_manque() => return Err(e),
+                Err(e) => porteurs.ne_se_lit_pas(m, e.phrase),
+            }
+        }
+        if m == premier {
+            break;
+        }
+        porteur = match du_mois_dans(ctx, &journal.lignes, m, None) {
+            Ok(etat) if etat.partie() => porteur,
+            Ok(_) => Ok(m),
+            Err(e) if !e.dit_un_manque() => return Err(e),
+            Err(e) => Err(e.phrase),
+        };
+        m = m.precedent();
+    }
+    Ok(porteurs)
 }
 
 /// LE PREMIER MOIS DONT LA COMPAGNIE DOIT UNE DSN, quand on le sait. Une compagnie neuve n'est en retard de rien : le

@@ -158,14 +158,18 @@ fn dossier_exercices(ctx: &Contexte) -> PathBuf {
 /// Les mois pris sont ceux qui ont une saisie.
 pub(crate) fn export_compta(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, annee: Annee, du: u32, au: u32, ecrire: bool) -> R<ExportCompta> {
     let plan = plan_comptable(ctx)?;
-    let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
+    let journal = envois::journal::lu(&ctx.racine)?;
+    let porteurs = compagnie::etat_dsn::porteurs_des_corrections(ctx, &journal, socle::mois::PeriodeDemandee::Annee(annee).dernier_mois())?;
+    let departs = journal.departs;
     let propre = documents::plan_comptable::PLAN_COMPTABLE.dans(&ctx.racine);
     let origine = documents::plan_comptable::origine(ctx)?;
     let mut mois: Vec<Mois> = Vec::new();
     let stock = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues).map_err(|e| e.reclasser(Classe::Refuse))?;
+    // Un mois dont la DSN porte des ecarts d'un mois d'avant a ses ecritures, meme sans paie a lui.
+    let qui_portent = porteurs.mois_qui_portent(&departs);
     for m in mois_de_l_annee(ctx, annee)? {
         let n = m.numero();
-        if du <= n && n <= au && stock.a_une_saisie(m).map_err(|e| e.reclasser(Classe::Refuse))? {
+        if du <= n && n <= au && (qui_portent.contains(&m) || stock.a_une_saisie(m).map_err(|e| e.reclasser(Classe::Refuse))?) {
             mois.push(m);
         }
     }
@@ -185,7 +189,7 @@ pub(crate) fn export_compta(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
         } else if !dsn_acceptee(ctx, m)? {
             avert.push(format!("{} : pas de DSN réelle acceptée au journal.", m));
         }
-        let (du_mois, non_portees) = ecritures_du_mois(ctx, compagnie, m, &plan, &departs)?;
+        let (du_mois, non_portees) = ecritures_du_mois(ctx, compagnie, m, &plan, &departs, &porteurs)?;
         ecritures.extend(du_mois);
         avert.extend(non_portees);
     }

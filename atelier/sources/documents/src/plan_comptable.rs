@@ -529,6 +529,14 @@ pub struct Plan {
     /// ne dit l'organisme (`engagement::encaissements::Encaisseur::ARepartir`), ou d'un organisme sans compte de tiers,
     /// et le dit ; il porte en charge une ligne d'un bulletin importe que rien ne qualifie.
     pub a_repartir: Compte,
+    /// LE COMPTE DE CE QUI EST A RECUPERER SUR UN SALARIE : ce qu'un ecart reprend au salarie y est debite, une creance
+    /// sur lui -- un trop-verse, quand ce que l'ecart verse apres son prelevement est negatif
+    /// (`engagement::etats::EcartDeclare::a_verser`, `EcartDeclare::indu`). 425
+    /// « Personnel - Avances et acomptes et autres comptes debiteurs » du plan comptable general (art. 1214-42 : « debite
+    /// [...] des autres operations debitrices liees aux charges de personnel »,
+    /// `atelier/reference/sources/plan-comptable-general/anc-plan-comptable-general-20260101.txt`) ; que le trop-verse en
+    /// soit une est une INFERENCE sur ce libelle.
+    pub a_recuperer: Compte,
     /// La cotisation d'une ligne du bulletin -> son compte de charge.
     #[serde(deserialize_with = "cotisations_seules")]
     pub lignes: Ordonne<RegleLigne, IdDeCotisation>,
@@ -578,6 +586,8 @@ struct PlanPropre {
     #[serde(skip_serializing_if = "Option::is_none")]
     a_repartir: Option<Compte>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    a_recuperer: Option<Compte>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     tiers: Option<Ordonne<String, NumeroDeCompte>>,
     #[serde(default, deserialize_with = "cotisations_seules_dites", skip_serializing_if = "Option::is_none")]
     lignes: Option<Ordonne<RegleLigne, IdDeCotisation>>,
@@ -614,6 +624,7 @@ impl Plan {
         poser(&mut self.avantages_en_nature, p.avantages_en_nature);
         poser(&mut self.pas, p.pas);
         poser(&mut self.a_repartir, p.a_repartir);
+        poser(&mut self.a_recuperer, p.a_recuperer);
         poser(&mut self.provision_conges, p.provision_conges);
         poser_dit(&mut self.sections, p.sections);
         poser_dit(&mut self.poste_analytique, p.poste_analytique);
@@ -885,6 +896,7 @@ pub enum LigneDuPlan {
     Retenue(RegleDeRubrique),
     Organisme(CleDOrganisme),
     ARepartir,
+    ARecuperer,
     Cotisation(IdDeCotisation),
     Regroupement(RegroupementDeComparaison),
     Conges,
@@ -924,6 +936,7 @@ impl LigneDuPlan {
             LigneDuPlan::Retenue(r) => format!("retenues.{}", r),
             LigneDuPlan::Organisme(o) => format!("organismes.{}", o),
             LigneDuPlan::ARepartir => "a_repartir".into(),
+            LigneDuPlan::ARecuperer => "a_recuperer".into(),
             LigneDuPlan::Cotisation(c) => format!("lignes.{}", c),
             LigneDuPlan::Regroupement(r) => format!("regroupements.{}", r),
             LigneDuPlan::Conges => "provision_conges.conges".into(),
@@ -940,6 +953,7 @@ impl LigneDuPlan {
             "net" => LigneDuPlan::Net,
             "pas" => LigneDuPlan::Pas,
             "a_repartir" => LigneDuPlan::ARepartir,
+            "a_recuperer" => LigneDuPlan::ARecuperer,
             "provision_conges.conges" => LigneDuPlan::Conges,
             "provision_conges.charges" => LigneDuPlan::ChargesConges,
             _ => match texte.split_once('.') {
@@ -963,7 +977,7 @@ impl LigneDuPlan {
     pub fn comptes(&self) -> (bool, bool) {
         match self {
             LigneDuPlan::Brut | LigneDuPlan::Frais | LigneDuPlan::Cotisation(_) | LigneDuPlan::Regroupement(_) => (true, false),
-            LigneDuPlan::AvantagesEnNature | LigneDuPlan::Net | LigneDuPlan::Pas | LigneDuPlan::Retenue(_) | LigneDuPlan::Organisme(_) | LigneDuPlan::ARepartir => (false, true),
+            LigneDuPlan::AvantagesEnNature | LigneDuPlan::Net | LigneDuPlan::Pas | LigneDuPlan::Retenue(_) | LigneDuPlan::ARecuperer | LigneDuPlan::Organisme(_) | LigneDuPlan::ARepartir => (false, true),
             LigneDuPlan::Conges | LigneDuPlan::ChargesConges => (true, true),
         }
     }
@@ -971,7 +985,7 @@ impl LigneDuPlan {
     /// Sa section.
     pub fn section(&self) -> SectionDuPlan {
         match self {
-            LigneDuPlan::Brut | LigneDuPlan::Frais | LigneDuPlan::AvantagesEnNature | LigneDuPlan::Net | LigneDuPlan::Pas | LigneDuPlan::Retenue(_) => SectionDuPlan::Salaires,
+            LigneDuPlan::Brut | LigneDuPlan::Frais | LigneDuPlan::AvantagesEnNature | LigneDuPlan::Net | LigneDuPlan::Pas | LigneDuPlan::Retenue(_) | LigneDuPlan::ARecuperer => SectionDuPlan::Salaires,
             LigneDuPlan::Cotisation(_) | LigneDuPlan::Regroupement(_) => SectionDuPlan::Cotisations,
             LigneDuPlan::Organisme(_) | LigneDuPlan::ARepartir => SectionDuPlan::Organismes,
             LigneDuPlan::Conges | LigneDuPlan::ChargesConges => SectionDuPlan::Conges,
@@ -1057,6 +1071,7 @@ pub fn lignes_du_plan(ctx: &Contexte) -> R<(Vec<LigneMontree>, Vec<String>)> {
     for (k, r) in plan.retenues.iter() {
         out.push(LigneMontree { ligne: LigneDuPlan::Retenue(k.clone()), libelle: libelle_de_la_retenue(ctx, k, r)?, comptes: tiers(&r.compte) });
     }
+    out.push(LigneMontree { ligne: LigneDuPlan::ARecuperer, libelle: plan.a_recuperer.libelle.clone(), comptes: tiers(&plan.a_recuperer.compte) });
     // Une ligne que le plan ne nomme pas (le bulletin lui donne alors son libelle) se dit par sa cle.
     let nom = |l: &Option<String>, cle: String| match l {
         Some(l) => l.clone(),
@@ -1124,6 +1139,7 @@ fn propre_de(plan: &Plan, livre: &Plan, propre: Option<PlanPropre>) -> PlanPropr
     p.avantages_en_nature = (plan.avantages_en_nature != livre.avantages_en_nature).then(|| plan.avantages_en_nature.clone());
     p.pas = (plan.pas != livre.pas).then(|| plan.pas.clone());
     p.a_repartir = (plan.a_repartir != livre.a_repartir).then(|| plan.a_repartir.clone());
+    p.a_recuperer = (plan.a_recuperer != livre.a_recuperer).then(|| plan.a_recuperer.clone());
     p.provision_conges = (plan.provision_conges != livre.provision_conges).then(|| plan.provision_conges.clone());
     p.retenues = ce_qui_differe(&plan.retenues, &livre.retenues);
     // Ce que l'ancien plan ecrivait ne se reecrit que tant qu'il ne s'en reprend pas tout (`garder_l_ancien`).
@@ -1234,6 +1250,7 @@ pub fn comptes_changes(ctx: &Contexte) -> R<bool> {
         || !memes_comptes(&plan.avantages_en_nature, &livre.avantages_en_nature)
         || !memes_comptes(&plan.pas, &livre.pas)
         || !memes_comptes(&plan.a_repartir, &livre.a_repartir)
+        || !memes_comptes(&plan.a_recuperer, &livre.a_recuperer)
         || !memes_comptes(&plan.provision_conges, &livre.provision_conges)
         || un_compte_differe(&plan.retenues, &livre.retenues)
         || un_compte_differe(&plan.lignes, &livre.lignes)
@@ -1316,6 +1333,7 @@ pub fn plan_saisi(ctx: &Contexte, saisis: &ComptesSaisis) -> R<Option<PlanDeLaCo
             (LigneDuPlan::Regroupement(id), Some(ch), _) => plan.regroupements.0.iter_mut().find(|(x, _)| x == id).ok_or_else(manque)?.1.charge = ch,
             (LigneDuPlan::Organisme(o), _, Some(t)) => plan.organismes.0.iter_mut().find(|(x, _)| x == o).ok_or_else(manque)?.1.compte = t,
             (LigneDuPlan::ARepartir, _, Some(t)) => plan.a_repartir.compte = t,
+            (LigneDuPlan::ARecuperer, _, Some(t)) => plan.a_recuperer.compte = t,
             (LigneDuPlan::Conges, Some(ch), Some(t)) => {
                 plan.provision_conges.conges.compte = ch;
                 plan.provision_conges.dette.compte = t;
@@ -1349,6 +1367,7 @@ pub fn plan_livre_remis(ctx: &Contexte) -> R<Option<PlanDeLaCompagnie>> {
     AncienPlan::tire(&mut p);
     p.brut = remise(p.brut, &livre.brut);
     p.a_repartir = remise(p.a_repartir, &livre.a_repartir);
+    p.a_recuperer = remise(p.a_recuperer, &livre.a_recuperer);
     p.frais = remise(p.frais, &livre.frais);
     p.avantages_en_nature = remise(p.avantages_en_nature, &livre.avantages_en_nature);
     p.pas = remise(p.pas, &livre.pas);
@@ -1372,7 +1391,7 @@ fn controler_contre(ctx: &Contexte, format: FormatDExport, lim: &Limite) -> R<Ve
     let plan = plan_comptable(ctx)?;
     let (lim_journal, nom_format) = (lim.journal, lim.nom.as_str());
     let mut comptes: HashSet<NumeroDeCompte> = HashSet::new();
-    for c in [&plan.brut.compte, &plan.net.compte, &plan.pas.compte, &plan.avantages_en_nature.compte] {
+    for c in [&plan.brut.compte, &plan.net.compte, &plan.pas.compte, &plan.avantages_en_nature.compte, &plan.a_recuperer.compte] {
         comptes.insert(c.clone());
     }
     for regle in plan.lignes.iter().map(|(_, r)| r).chain(plan.regroupements.iter().map(|(_, r)| r)) {
