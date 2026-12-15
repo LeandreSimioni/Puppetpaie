@@ -610,16 +610,20 @@ fn paie_declaree(p: &dsn_aem::PaieDeclaree, periode: Option<socle::date::Periode
     Ok(x)
 }
 
-/// UN SPECTACLE QUE L'IMPORT CREE d'un numero d'objet qu'aucune fiche ne porte : le titre que ses bulletins impriment,
-/// sinon « A COMPLETER » (la DSN et l'AEM n'en impriment pas), actif s'il a ete declare dans l'annee.
+/// UN SPECTACLE QUE L'IMPORT CREE d'un numero d'objet qu'aucune fiche ne porte : sans titre (les pieces n'en impriment
+/// pas, ou il se propose a valider : la note `titre_propose` de la fiche), actif s'il a ete declare dans l'annee.
 #[derive(Serialize)]
 pub(crate) struct SpectacleDesPieces {
-    pub(crate) titre: String,
+    pub(crate) titre: &'static str,
     pub(crate) numero_objet: NumeroObjetSpectacle,
     pub(crate) actif: bool,
     pub(crate) note: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) code_analytique: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) titre_propose: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) titre_lu_dans: Option<&'static str>,
 }
 
 /// L'apercu de ce qu'un dossier de DSN et un dossier d'AEM donneraient (l'un ou l'autre peut manquer : rien n'en
@@ -809,11 +813,13 @@ pub(crate) fn apercu_lu(
         }
         let source = if o.aem { "AEM" } else { "DSN" };
         let sp = SpectacleDesPieces {
-            titre: import::proposee::A_COMPLETER.to_string(),
+            titre: import::proposee::A_COMPLETER,
             numero_objet: o.numero.clone(),
             actif: import::derniere_piece::recente(o.dernier, aujourdhui)?,
             note: format!("{} de {} a {} ({} contrat(s))", source, o.premier, o.dernier, o.contrats),
             code_analytique: None,
+            titre_propose: None,
+            titre_lu_dans: None,
         };
         let (donnees, fautes) = proposee::de(&sp)?;
         let donnees = FicheProposee::Spectacle(donnees);

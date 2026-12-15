@@ -1212,18 +1212,25 @@ fn apercu_des_pieces(ctx: &Contexte, travail: &Path, p: PiecesLues, choisie: Opt
         let titre = rangs.iter().rev().find_map(|&k| lus[k].b.spectacle.clone().filter(|t| !t.trim().is_empty()));
         let porteur = rangs.iter().rev().find(|&&k| lus[k].b.spectacle.as_ref().is_some_and(|t| !t.trim().is_empty())).map(|&k| &lus[k]);
         let analytique = rangs.iter().rev().find_map(|&k| lus[k].b.analytique.clone().filter(|t| !t.trim().is_empty()));
-        // LE TITRE QUE LES BULLETINS IMPRIMENT : celui de la ligne « Spectacle » ; a defaut, la case « Analytique », ou un
-        // logiciel (sPAIEctacle) imprime le titre du spectacle. Les pieces de l'ancien logiciel sont justes a priori : il
-        // va au spectacle, comme toute case qu'elles disent. La case « Analytique » qui porte le titre n'est pas un code
-        // analytique.
-        let titre_lu: Option<String> = match (&titre, &analytique) {
-            (Some(t), _) => Some(t.clone()),
-            (None, Some(a)) => Some(a.clone()),
+        // LE TITRE QUE L'IMPORT PROPOSE : celui de la ligne « Spectacle » du bulletin ; a defaut, la case « Analytique »,
+        // ou un logiciel (sPAIEctacle) imprime le titre du spectacle. Il se propose, il ne s'ecrit pas : la fiche garde
+        // « A COMPLETER » et « Pour démarrer » demande de le valider ou de le corriger (`declarations::demarrage`). La case
+        // « Analytique » qui porte le titre n'est pas un code analytique.
+        let propose: Option<(String, &'static str)> = match (&titre, &analytique) {
+            (Some(t), _) => Some((t.clone(), "Spectacle")),
+            (None, Some(a)) => Some((a.clone(), "Analytique")),
             (None, None) => None,
         };
         let analytique = analytique.filter(|_| titre.is_some());
-        // Ce que les bulletins disent a la fiche : le titre, et le code analytique qu'ils impriment, s'ils en impriment un.
-        let (code, fautes_du_code) = fiche_des_bulletins(titre_lu.as_deref(), analytique.as_deref());
+        // Le titre propose, en notes de la fiche (`titre_propose`, `titre_lu_dans`), que « Pour démarrer » lit.
+        let proposition = |s: &mut ChampsSpectacle| {
+            if let Some((t, lu_dans)) = &propose {
+                s.titre_propose = Some(t.clone());
+                s.titre_lu_dans = Some(lu_dans.to_string());
+            }
+        };
+        // Ce que les bulletins proposent a la fiche : le code analytique qu'ils impriment, s'ils en impriment un.
+        let (code, fautes_du_code) = code_propose(analytique.as_deref());
         if let Some(cle) = connus.get(numero) {
             let fiche: &ChampsSpectacle = &ctx.spectacles[cle];
             let titre_dit = fiche.valeur_ecrite(CaseSpectacle::Titre.into()).filter(|v| !crate::fiches::case_vide(Some(v)));
@@ -1235,8 +1242,12 @@ fn apercu_des_pieces(ctx: &Contexte, travail: &Path, p: PiecesLues, choisie: Opt
                     ec.push(Ecart::new(CaseSpectacle::Titre, a.clone(), DitPar::Bulletin { bulletin: t.clone(), fichier: chemin_de(p), page: p.page }));
                 }
             }
-            // Comme toute case, le titre lu ne remplit qu'une case vide (ou « A COMPLETER »).
-            let champs = completer::champs_a_completer::<FicheSpectacleDatee>(fiche, &code)?;
+            let mut champs = completer::champs_a_completer::<FicheSpectacleDatee>(fiche, &code)?;
+            // Le titre se propose a une fiche sans titre qui n'en a pas deja un a valider : comme toute case, la
+            // proposition ne remplit qu'une case vide.
+            if titre_dit.is_none() && fiche.titre_propose.as_deref().is_none_or(|t| t.trim().is_empty()) {
+                proposition(&mut champs);
+            }
             let origine = Origine::bulletin(porteur.map(chemin_de), porteur.map(|p| p.page));
             let titre_de_la_fiche = match fiche.titre.remplie() {
                 Some(t) => t.to_string(),
@@ -1252,14 +1263,11 @@ fn apercu_des_pieces(ctx: &Contexte, travail: &Path, p: PiecesLues, choisie: Opt
         }
         let deja_la = spectacle_du_numero(&reponse.spectacles, numero, true);
         if let Some(rang) = deja_la {
-            // Un objet que les DSN ou les AEM creent, sans titre (« A COMPLETER ») : le bulletin lui donne le sien.
+            // Un objet que les DSN ou les AEM creent : le bulletin lui propose son titre.
             let Some(a) = ap.a_creer.iter_mut().find(|a| a.donnees.nom() == NomDeFiche::Spectacle && a.rang == Some(rang)) else { continue };
             let nom = a.donnees.nom();
             let Some(s) = FicheSpectacleDatee::de_la_proposee(&mut a.donnees) else { return Err(import::proposee::deux_sortes(NomDeFiche::Spectacle, nom)) };
-            let case_titre: droit::fiche::CaseDeFiche = CaseSpectacle::Titre.into();
-            if completer::vide(&*s, case_titre) && !completer::vide(&code, case_titre) {
-                s.prendre(&code, case_titre);
-            }
+            proposition(s);
             s.completer_de(&code);
             a.fautes.extend(fautes_du_code);
             let anomalies = verifier_comme_a_l_ecriture(&a.donnees, &a.fautes)?;
@@ -1268,23 +1276,22 @@ fn apercu_des_pieces(ctx: &Contexte, travail: &Path, p: PiecesLues, choisie: Opt
         }
         // Un numero d'objet est lu sur un bulletin au moins : il a son premier et son dernier mois.
         let (Some(premier), Some(dernier)) = (rangs.iter().map(|&k| lus[k].mois).min(), rangs.iter().map(|&k| lus[k].mois).max()) else { continue };
-        let libelle = match &titre_lu {
-            Some(t) => format!("{} (numéro d'objet {}, bulletins de {} à {})", t, numero, premier, dernier),
-            None => format!("numéro d'objet {}, sans titre (bulletins de {} à {})", numero, premier, dernier),
-        };
         let sp = SpectacleDesPieces {
-            titre: match titre_lu {
-                Some(t) => t,
-                None => proposee::A_COMPLETER.to_string(),
-            },
+            titre: proposee::A_COMPLETER,
             numero_objet: numero.clone(),
             actif: import::derniere_piece::recente(dernier, ctx.aujourdhui)?,
             note: format!("bulletins de {} a {} ({} bulletin(s))", premier, dernier, rangs.len()),
             code_analytique: analytique.clone(),
+            titre_propose: propose.as_ref().map(|p| p.0.clone()),
+            titre_lu_dans: propose.as_ref().map(|p| p.1),
         };
         let (donnees, fautes) = proposee::de(&sp)?;
         let donnees = FicheProposee::Spectacle(donnees);
         let anomalies = verifier_comme_a_l_ecriture(&donnees, &fautes)?;
+        let libelle = match &propose {
+            Some((t, _)) => format!("numéro d'objet {}, titre proposé « {} » (bulletins de {} à {})", numero, t, premier, dernier),
+            None => format!("numéro d'objet {}, sans titre (bulletins de {} à {})", numero, premier, dernier),
+        };
         reponse.spectacles.push(FicheImportee::new(FicheVisee::ACreer(NomDeFiche::Spectacle), &libelle, EtatFiche::ACreer, Vec::new(), anomalies, &donnees));
         ap.a_creer.push(ACreer { rang: Some(reponse.spectacles.len() - 1), donnees, fautes });
         nouvelles_fiches += 1;
@@ -1305,11 +1312,13 @@ fn apercu_des_pieces(ctx: &Contexte, travail: &Path, p: PiecesLues, choisie: Opt
         }
         let (Some(premier), Some(dernier)) = (mois.iter().min().cloned(), mois.iter().max().cloned()) else { continue };
         let sp = SpectacleDesPieces {
-            titre: proposee::A_COMPLETER.to_string(),
+            titre: proposee::A_COMPLETER,
             numero_objet: numero.clone(),
             actif: import::derniere_piece::recente(dernier, ctx.aujourdhui)?,
             note: format!("AEM de {} a {} ({} contrat(s))", premier, dernier, mois.len()),
             code_analytique: None,
+            titre_propose: None,
+            titre_lu_dans: None,
         };
         let (donnees, fautes) = proposee::de(&sp)?;
         let donnees = FicheProposee::Spectacle(donnees);
@@ -2744,19 +2753,18 @@ fn marque_d_intermittent(b: &BulletinLu) -> bool {
         })
 }
 
-/// LE TITRE ET LE CODE ANALYTIQUE QUE LES BULLETINS IMPRIMENT, pour la fiche du spectacle : chacun lu dans le type de sa
-/// case comme ce que le moteur y pose (`FauteDeCase::pose`) ; hors de sa forme, la case reste vide et sa faute se dit.
-fn fiche_des_bulletins(titre: Option<&str>, analytique: Option<&str>) -> (ChampsSpectacle, Vec<FauteDeCase>) {
-    let mut fiche = ChampsSpectacle::default();
-    let mut fautes = Vec::new();
-    for (case, texte) in [(CaseSpectacle::Titre, titre), (CaseSpectacle::CodeAnalytique, analytique)] {
-        let Some(t) = texte else { continue };
-        match FauteDeCase::pose::<droit::fiche::ChangementSpectacle>(case.into(), t) {
-            Ok(ch) => <FicheSpectacleDatee as droit::fiche::FicheDatee>::appliquer(&mut fiche, ch),
-            Err(f) => fautes.push(f),
+/// LE CODE ANALYTIQUE QU'UN BULLETIN IMPRIME, propose a la fiche du spectacle : lu dans le type de sa case comme ce que
+/// le moteur y pose (`FauteDeCase::pose`) ; hors de sa forme, la case reste vide et sa faute se dit.
+fn code_propose(texte: Option<&str>) -> (ChampsSpectacle, Vec<FauteDeCase>) {
+    let mut code = ChampsSpectacle::default();
+    let Some(t) = texte else { return (code, Vec::new()) };
+    match FauteDeCase::pose::<droit::fiche::ChangementSpectacle>(CaseSpectacle::CodeAnalytique.into(), t) {
+        Ok(ch) => {
+            <FicheSpectacleDatee as droit::fiche::FicheDatee>::appliquer(&mut code, ch);
+            (code, Vec::new())
         }
+        Err(f) => (code, vec![f]),
     }
-    (fiche, fautes)
 }
 
 /// LE NUMERO D'OBJET QU'UN BULLETIN IMPRIME, la seule lecture de sa case (`NumeroObjetSpectacle::d_une_piece`) : a blanc,
