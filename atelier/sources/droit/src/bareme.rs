@@ -72,6 +72,11 @@ pub(crate) fn modifier(r: &mut Rubrique, m: &RubriqueModifiee) {
         ($($c:ident),*) => { $( if let Some(x) = &m.$c { r.$c = Some(x.clone()); } )* };
     }
     si!(famille, libelle, organisme, base, cet_si_depasse, rempli_par, a_confirmer, source, note);
+    // Les parts de la ligne vont avec son taux patronal (`RubriqueModifiee::parts`) : une couche qui le change, ou qui
+    // l'efface, dit les siennes.
+    if m.taux_pat.is_some() || m.parts.is_some() || m.efface.iter().flatten().any(|p| *p == Part::TauxPat) {
+        r.parts = m.parts.clone();
+    }
     if let Some(t) = m.taux_pat {
         r.taux_pat = Some(t);
     }
@@ -100,6 +105,10 @@ pub(crate) fn modifier(r: &mut Rubrique, m: &RubriqueModifiee) {
 pub(crate) fn par_dessus(base: &mut RubriqueModifiee, m: &RubriqueModifiee) {
     macro_rules! si {
         ($($c:ident),*) => { $( if m.$c.is_some() { base.$c = m.$c.clone(); } )* };
+    }
+    // Les parts de la ligne vont avec son taux patronal : la couche qui le pose dit les siennes.
+    if m.taux_pat.is_some() || m.parts.is_some() || m.efface.iter().flatten().any(|p| *p == Part::TauxPat) {
+        base.parts = m.parts.clone();
     }
     si!(famille, libelle, organisme, base, taux_pat, taux_sal, composants, composants_pat, composants_sal, cet_si_depasse, rempli_par, a_confirmer, source, note);
     // La derniere couche dit chaque part : celle qu'elle pose n'est plus effacee, celle qu'elle efface n'est plus posee.

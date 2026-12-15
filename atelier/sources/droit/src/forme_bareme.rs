@@ -1081,6 +1081,9 @@ forme! {
         /// L'organisme que la couche donne a la ligne (le chomage d'un permanent, celui d'un CDD d'usage hors des
         /// annexes : l'Urssaf).
         pub organisme: Option<crate::organismes::OrganismeQuiEncaisse>,
+        /// Les parts que la couche donne a la ligne (`Rubrique::parts`). Elles vont avec son taux patronal : une couche
+        /// qui le change dit les siennes, et sans elles la ligne entiere va a son organisme.
+        pub parts: Option<Vec<PartDUnOrganisme>>,
         pub base: Option<Assiette>,
         pub taux_pat: Option<TauxDate>,
         #[serde(default, deserialize_with = "socle::grandeurs::lu::court::option::deserialize")]
