@@ -2432,12 +2432,12 @@ fn avis_de_la_bascule(eng: &Engagement, bascule: droit::plafond::BasculeDeLaCet,
     let euros = socle::texte::euros;
     let parts = |sal: Montant, pat: Montant| format!("{} ({} salariale, {} patronale)", euros(sal + pat), euros(sal), euros(pat));
     let texte = match bascule {
-        droit::plafond::BasculeDeLaCet::Due { .. } => format!(
+        droit::plafond::BasculeDeLaCet::Due => format!(
             "{} : la contribution d'équilibre technique de l'année est due sur cette paie : {}.",
             eng.qui(),
             parts(cet.montant_sal, cet.montant_pat)
         ),
-        droit::plafond::BasculeDeLaCet::Rendue { .. } => format!(
+        droit::plafond::BasculeDeLaCet::Rendue => format!(
             "{} : la contribution d'équilibre technique de l'année n'est plus due, elle est remboursée sur cette paie : {}.",
             eng.qui(),
             parts(cet.montant_sal.abs(), cet.montant_pat.abs())

@@ -61,11 +61,15 @@ async function allerAuManque(champ, onglet, nom, cle, partie) {
   if (!champ) return;
   const trouver = () => document.querySelector(`#config-formulaire .case[data-cle="${CSS.escape(champ)}"]`);
   // La fiche arrive par sa route (`fiche`), aussi longue qu'elle soit à répondre : on attend que la case soit posée.
+  // La fiche d'un salarié ou d'un spectacle est déjà posée (`ouvrirFicheImportee` l'attend) ; celle de l'Employeur,
+  // que l'onglet redessine, se pose quand sa route répond.
   if (!(await attendre(trouver, 15000))) return;
   // Une case de route porte sa clé sur son libellé : le curseur va dans sa case.
-  const dans = partie ? trouver()?.querySelector(`[data-partie="${CSS.escape(partie)}"]`) : null;
-  const x = (dans || trouver())?.querySelector("[data-case]");
-  const c = (x && zoneDeLaCase(x)) || trouver();
+  const caseDuManque = trouver();
+  if (!caseDuManque) return;
+  const dans = partie ? caseDuManque.querySelector(`[data-partie="${CSS.escape(partie)}"]`) : null;
+  const x = (dans || caseDuManque).querySelector("[data-case]");
+  const c = (x && zoneDeLaCase(x)) || caseDuManque;
   const tiroir = c.closest("details");
   if (tiroir) tiroir.open = true;
   c.scrollIntoView({ block: "center" });

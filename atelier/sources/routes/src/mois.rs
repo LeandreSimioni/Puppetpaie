@@ -5535,12 +5535,10 @@ fn apercu_des_paies(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &V
                 let e = rang.dans(cartes).ok_or_else(|| erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : une carte modifiée n'est pas dans le mois."))?;
                 let rupture = rupture_en_saisie(ctx, e, id, mois);
                 // Rien ne pre-remplit le jour du versement tant que la paie ne se calcule pas : le debut est celui que
-                // ses jours coches disent ; le metier, celui de la fiche du salarie qu'elle nomme, quand la paie peut le
-                // prendre : une fiche qui ne dit pas son statut (artiste ou technicien) ne donne pas de metier a la paie
-                // (`engagement::calcul::statut_de` refuse), et sa case ne montre pas un metier que la paie ne prend pas.
+                // ses jours coches disent ; le metier, celui de la fiche du salarie qu'elle nomme.
                 let mut ne_se_preremplit = Vec::new();
                 let f = &mut ne_se_preremplit;
-                let fiche = e.salarie.as_ref().and_then(|s| ctx.salaries.get(s)).filter(|x| x.statut.dite().is_some());
+                let fiche = e.salarie.as_ref().and_then(|s| ctx.salaries.get(s));
                 let prerempli = Prerempli {
                     debut: if e.debut.is_none() { e.debut_lu() } else { None },
                     metier: if e.metier.is_none() { ou_vide(metier_de_la_fiche(fiche.and_then(|x| x.code_emploi_ft.dite())), f) } else { None },

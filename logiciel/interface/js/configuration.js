@@ -107,8 +107,10 @@ async function ouvrirFicheImportee(nom, cle) {
   // Un numéro que l'import a lu peut être archivé : la liste s'ouvre cette fois avec les archivées montrées.
   document.getElementById("config-liste").lectureUnique = { archives: true };
   dessinerConfig();
-  if (nom !== "entreprise") dessinerFormulaire({ cle });
+  // La fiche ouverte arrive par sa route : qui l'a demandée attend qu'elle soit posée (`allerAuManque`).
+  const posee = nom !== "entreprise" ? dessinerFormulaire({ cle }) : null;
   document.getElementById("config-formulaire").scrollIntoView({ behavior: "smooth" });
+  await posee;
 }
 
 /* La fiche que le formulaire montre en ce moment : une réponse de la route `fiche` qui arrive pour une autre ne se
