@@ -1285,7 +1285,7 @@ impl<'de> Deserialize<'de> for QuantiteDeLigne {
         impl<'de> serde::de::Visitor<'de> for Visiteur {
             type Value = QuantiteDeLigne;
             fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
-                f.write_str("une quantite dans son unite : {\"cachets\": \"2\"}")
+                f.write_str("une quantité dans son unité : {\"cachets\": 2}")
             }
             fn visit_map<A: serde::de::MapAccess<'de>>(self, mut m: A) -> Result<QuantiteDeLigne, A::Error> {
                 use QuantiteDeLigne as Q;
@@ -2806,8 +2806,18 @@ impl<'de> Deserialize<'de> for LigneDonnee {
                         socle::grandeurs::lu::nombre_ou_texte::option::deserialize(d).map(Nombre)
                     }
                 }
+                /// Une liste, ou `null` : vide.
+                struct ListeOuVide<T>(Vec<T>);
+                impl<'de, T: Deserialize<'de>> Deserialize<'de> for ListeOuVide<T> {
+                    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<ListeOuVide<T>, D::Error> {
+                        Option::<Vec<T>>::deserialize(d).map(|l| ListeOuVide(l.unwrap_or_default()))
+                    }
+                }
                 let mut l = LigneDonnee::default();
-                while let Some(cle) = m.next_key::<Cle>()? {
+                // La cle se lit en texte, puis en `Cle` : le chemin d'un refus nomme la cle fautive (une enumeration lue
+                // en cle de table ne s'y nomme pas).
+                while let Some(nom) = m.next_key::<String>()? {
+                    let cle = Cle::deserialize(serde::de::value::StrDeserializer::<A::Error>::new(&nom))?;
                     match cle {
                         Cle::Rubrique => une(&mut l.rubrique, m.next_value::<CodeDeRubrique>()?, cle)?,
                         Cle::Quantite => une(&mut l.quantite, m.next_value::<Option<QuantiteDeLigne>>()?, cle)?,
@@ -2820,10 +2830,10 @@ impl<'de> Deserialize<'de> for LigneDonnee {
                         Cle::Territoire => une(&mut l.territoire, m.next_value::<Option<TerritoireHorsMetropole>>()?, cle)?,
                         Cle::Pays => une(&mut l.pays, m.next_value::<Option<droit::missions::LieuDeMission>>()?, cle)?,
                         Cle::Affectation => une(&mut l.affectation, m.next_value::<Option<PalierDAffectation>>()?, cle)?,
-                        Cle::Cases => une(&mut l.cases, m.next_value::<Vec<CaseCochee>>()?, cle)?,
+                        Cle::Cases => une(&mut l.cases, m.next_value::<ListeOuVide<CaseCochee>>()?.0, cle)?,
                         Cle::Lieu => une(&mut l.lieu, m.next_value::<Option<String>>()?, cle)?,
-                        Cle::Dates => une(&mut l.dates, m.next_value::<Vec<DateDeLigne>>()?, cle)?,
-                        Cle::Planning => une(&mut l.planning, m.next_value::<Vec<DateDeLigne>>()?, cle)?,
+                        Cle::Dates => une(&mut l.dates, m.next_value::<ListeOuVide<DateDeLigne>>()?.0, cle)?,
+                        Cle::Planning => une(&mut l.planning, m.next_value::<ListeOuVide<DateDeLigne>>()?.0, cle)?,
                         Cle::Majore => une(&mut l.majore, m.next_value::<Nombre<_>>()?.0, cle)?,
                         Cle::MoisRappele => une(&mut l.mois_rappele, m.next_value::<Option<MoisRappele>>()?, cle)?,
                     }

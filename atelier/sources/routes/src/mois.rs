@@ -55,7 +55,7 @@ use crate::catalogue::{Ecran, Place};
 /// La carte visee (`CarteVisee`), dans une charge.
 pub(crate) const CARTE_VISEE: Legende = dit(
     "Carte",
-    "{\"neuve\": sa nature (l'une des `nouvelle_carte.natures` de la route saisie)} pour une carte neuve, ou {\"ecrite\": son identité, celle que le moteur a rendue}",
+    "{\"neuve\": sa nature (l'une des `nouvelle_carte.natures` de la route trousse-des-cartes)} pour une carte neuve, ou {\"ecrite\": son identité, celle que le moteur a rendue}",
 );
 
 /// Ou ces routes se voient a l'ecran (une place par module).

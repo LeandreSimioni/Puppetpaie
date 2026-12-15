@@ -818,7 +818,7 @@ impl Champ {
 
 /// La charge de la fiche porte-t-elle les changements d'une carte (`changements`) ?
 fn porte_une_carte(charge: &ChargeDuType) -> bool {
-    charge.champs.iter().any(|c| c.champ.nom == "changements")
+    charge.champs.iter().any(|c| c.carte)
 }
 
 /// LES NATURES D'UNE CARTE ET LEURS CASES, tirees du type (`engagement::carte::CarteValide::natures`), pour une fiche dont
@@ -928,7 +928,7 @@ impl Fiche {
 
     pub fn en_texte(&self) -> R<String> {
         let mut t = format!("{}{} : {}\n  Acte : {}\n  Charge :\n", self.nom(), if self.ecran.avance() { " (avancé)" } else { "" }, self.geste, self.acte.mot());
-        for ChampDuType { champ: c, obligatoire } in self.charge.champs {
+        for ChampDuType { champ: c, obligatoire, .. } in self.charge.champs {
             let admis = match c.forme.admis() {
                 Some(a) => format!(" (un fichier : {})", a.join(", ")),
                 None => String::new(),
