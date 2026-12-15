@@ -12215,7 +12215,7 @@
                       "article": "fiche 139, contrats des intermittents valables du 01/01/2025 au 31/12/2025",
                       "citation": "<Contrat LibelleContrat=\"PREVOYANCE INTERBRANCHE INTERMITTENTS\" ReferenceContrat=\"INTERBRANCHE\" />"
                     },
-                    "note": "Sous l'adhesion INTERBRANCHE, comme la prevoyance des autres cadres, a sa place de 2025 (202) : la fiche de parametrage de 2025 n'a qu'un contrat pour les intermittents, INTERBRANCHE, que le corps 2025 place a 202 (les Parametres Audiens 2025, § 3, rangent aussi le taux specifique des cadres de la CCNEAC sous l'accord interbranches). Montant = les lignes du bulletin (tranche A et tranche B), chaque part deja arrondie : une ligne 059 n'a qu'une base, et la tranche B n'est pas celle de la tranche A. A lire sur la fiche de parametrage d'une compagnie de la CCNEAC, qui dira si le complement a son propre contrat."
+                    "note": "Sous l'adhesion INTERBRANCHE, comme la prevoyance des autres cadres, a sa place de 2025 (202) : la fiche de parametrage de 2025 n'a qu'un contrat pour les intermittents, INTERBRANCHE, que le corps 2025 place a 202 (les Parametres Audiens 2025, § 3, rangent aussi le taux specifique des cadres de la CCNEAC sous l'accord interbranches). Montant = les lignes du bulletin (tranche A et tranche B), chaque part deja arrondie, et un composant 79 par tranche (11 et 13, `dsn::composants_79`). A lire sur la fiche de parametrage d'une compagnie de la CCNEAC, qui dira si le complement a son propre contrat."
                   }
                 }
               }
@@ -12654,7 +12654,7 @@
                       "prevoyance",
                       "prevoyance_tb"
                     ],
-                    "note": "Sous l'adhesion INTERBRANCHE, comme la prevoyance des autres cadres : le tableau Audiens 2026 p. 11 range ce complement dans << Interbranche 2026 -- Entreprises Artistiques et Culturelles >>. Montant = les lignes du bulletin (tranche A et tranche B), chaque part deja arrondie : une ligne 059 n'a qu'une base, et la tranche B n'est pas celle de la tranche A. A lire sur la fiche de parametrage d'une compagnie de la CCNEAC, qui dira si le complement a son propre contrat."
+                    "note": "Sous l'adhesion INTERBRANCHE, comme la prevoyance des autres cadres : le tableau Audiens 2026 p. 11 range ce complement dans << Interbranche 2026 -- Entreprises Artistiques et Culturelles >>. Montant = les lignes du bulletin (tranche A et tranche B), chaque part deja arrondie, et un composant 79 par tranche (11 et 13, `dsn::composants_79`). A lire sur la fiche de parametrage d'une compagnie de la CCNEAC, qui dira si le complement a son propre contrat."
                   }
                 }
               }

@@ -3528,7 +3528,7 @@ Un bulletin d'artiste au cachet, brut 260,00 €, dans la convention 3090 :
 |---|---|---|---|
 | Maladie maternité invalidité décès | brut | 9,100 | — |
 | Prévoyance Audiens | brut | 1,110 | 0,120 |
-| Thalie Santé | brut | 0,420 | — |
+| Thalie Santé, tranches A et B (deux lignes) | brut, dans la limite de quatre plafonds journaliers | 0,420 | — |
 | AT/MP | brut | 1,050 | — |
 | Vieillesse plafonnée | brut | 5,990 | 4,830 |
 | Vieillesse déplafonnée | brut | 1,480 | 0,280 |

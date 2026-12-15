@@ -670,16 +670,17 @@ pub struct Cotisation {
     /// Le taux de la ligne (81.007), tel que le bareme ou le bulletin l'ecrit.
     pub taux: Option<Taux>,
     pub montant: Option<Montant>,
-    /// Le composant d'une base 31 (S21.G00.79.001, et son montant 79.004) : celui que la source du taux de la ligne dit
-    /// (`composant_79`, `bareme::bareme_sante`), sinon la tranche A sur la base que la cotisation a retenue ; `None` :
-    /// aucune ligne de la cotisation n'est au bulletin (la tranche A, a 0).
-    pub composant79: Option<(TypeDeComposant, Montant)>,
+    /// Les composants d'une base 31 (S21.G00.79.001, et chaque montant 79.004), un par assiette de la cotisation
+    /// (`composants_79`) : celui que la source du taux d'une ligne dit (`bareme::bareme_sante`), la tranche B sur la base
+    /// d'une ligne de tranche B, sinon la tranche A sur la base que la cotisation a retenue ; vide : aucune ligne de la
+    /// cotisation n'est au bulletin (la tranche A, a 0).
+    pub composants79: Vec<(TypeDeComposant, Montant)>,
     /// La part patronale de la CET (`parts_patronales_agirc_arrco`) : son code se lit dans la version de la norme du
     /// fichier (`Norme::cotisation_cet_patronale`), pas dans `code81`.
     pub cet: bool,
 }
 
-/// Le composant d'une base 31 quand la source du taux n'en dit pas (`Cotisation::composant79`) : « 11 - Tranche A »
+/// Le composant d'une base 31 quand la source du taux n'en dit pas (`Cotisation::composants79`) : « 11 - Tranche A »
 /// (S21.G00.79.001), au montant de la base que la cotisation a retenue. La prevoyance et la sante des intermittents :
 /// « La base de calcul de ces cotisations est le salaire brut dans la limite de la tranche A journalière » (Parametres
 /// Audiens 2026, § 3, `atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt` l. 197) ; la
@@ -690,6 +691,13 @@ pub struct Cotisation {
 /// paramètres qui entrent dans le calcul de la cotisation » (cahier technique 2026.1,
 /// `atelier/reference/norme-dsn/texte/bloc-S21.G00.79.txt` l. 39-40).
 const TRANCHE_A: TypeDeComposant = TypeDeComposant::TrancheAPrevoyance;
+/// Le composant d'une ligne de tranche B de la prevoyance (`Assiette::T2PrevoyanceJournaliere`) : « 13 - Tranche B »,
+/// « Tranche du salaire brut comprise entre 1 et 4 PMSS » (specification FPOC, meme fichier, l. 321-322). Une cotisation
+/// faite de plusieurs assiettes en declare « autant de blocs 79 (Composants de base assujettie) que d'assiettes entrant
+/// dans le calcul de la cotisation » (FAQ DSN des organismes complementaires, `atelier/reference/sources/faq-dsn-
+/// organismes-complementaires/net-entreprises-faq-dsn-oc-declarants-v4-202310.txt` l. 1509-1510, et son exemple : un 79
+/// de type 11 et un de type 13 sous un seul 81).
+const TRANCHE_B: TypeDeComposant = TypeDeComposant::TrancheBPrevoyance;
 
 /// UNE CONTRIBUTION DECLAREE SOUS UNE ADHESION AUDIENS ce mois-la (la CASC-SVP, une contribution de branche :
 /// `contributions_dsn`) : sa reference d'adhesion, son libelle, les lignes du bulletin qu'elle somme, et sa place
@@ -1021,7 +1029,7 @@ pub fn cotisations(p: &Paie, bar: &BaremeDuMois) -> R<Vec<Cotisation>> {
             base81: None,
             taux: None,
             montant: None,
-            composant79: None,
+            composants79: Vec::new(),
             cet: false,
         };
         // Les lignes du bulletin d'un 131 (`lignes_du_131`). Un 131 dont aucune n'est au bulletin ne se declare pas : la
@@ -1034,12 +1042,12 @@ pub fn cotisations(p: &Paie, bar: &BaremeDuMois) -> R<Vec<Cotisation>> {
         let au_bulletin = !unifie || du_131.iter().any(|id| p.lignes.iter().any(|x| x.est(id)));
         if let Some(lignes) = c.lignes.as_ref().filter(|l| !l.is_empty() && au_bulletin) {
             l.montant = Some(somme_lignes(p, lignes, false));
-            l.composant79 = composant_79(p, &bar, lignes)?;
+            l.composants79 = composants_79(p, &bar, lignes)?;
         } else if let Some(taux) = c.taux.map(|t| t.0).filter(|_| au_bulletin) {
             let b = abattue(c.base.ok_or_else(|| socle::fichiers::absent("base"))?)?;
             l.base81 = Some(b);
             if bloc78 == BaseAssujettie::PrevoyanceSanteRetraite {
-                l.composant79 = Some((TRANCHE_A, b));
+                l.composants79 = vec![(TRANCHE_A, b)];
             }
             l.taux = Some(taux);
             l.montant = c.montant_au_taux(b);
@@ -1128,7 +1136,7 @@ duquel le 142 que l'Urssaf attend sous le même versement (SIG-18) se déclare. 
                 base81: None,
                 taux: None,
                 montant: Some(somme_lignes(p, &contrib.lignes, false)),
-                composant79: composant_79(p, &bar, &contrib.lignes)?,
+                composants79: composants_79(p, &bar, &contrib.lignes)?,
                 cet: false,
             },
         );
@@ -1160,7 +1168,7 @@ duquel le 142 que l'Urssaf attend sous le même versement (SIG-18) se déclare. 
                         base81: Some(brut_03),
                         taux: None,
                         montant: Some(-part),
-                        composant79: None,
+                        composants79: Vec::new(),
                         cet: false,
                     });
                 }
@@ -1192,7 +1200,7 @@ duquel le 142 que l'Urssaf attend sous le même versement (SIG-18) se déclare. 
                 base81: Some(remuneration),
                 taux: None,
                 montant: Some(montant),
-                composant79: None,
+                composants79: Vec::new(),
                 cet: false,
             });
         }
@@ -1220,18 +1228,28 @@ duquel le 142 que l'Urssaf attend sous le même versement (SIG-18) se déclare. 
     Ok(regrouper_par_base(gardees))
 }
 
-/// Le composant de la base 31 des `lignes` : le type que la source du taux de la premiere qui en porte un lui donne
-/// (`composant_79` de la pile, `bareme::bareme_sante`), et la base de cette ligne au bulletin ; sans type dit, la tranche
-/// A (`TRANCHE_A`) sur la base de la premiere de ses lignes au bulletin. `None` : aucune n'est au bulletin.
-fn composant_79(p: &Paie, pile: &Pile, lignes: &[IdDeCotisation]) -> R<Option<(TypeDeComposant, Montant)>> {
-    let au_bulletin = |id: &IdDeCotisation| p.lignes.iter().find(|l| l.est(id));
-    let dit = lignes.iter().find_map(|id| Some((pile.rubrique(id)?.composant_79?, au_bulletin(id)?)));
-    let Some((type_79, l)) = dit.or_else(|| lignes.iter().find_map(|id| Some((TRANCHE_A, au_bulletin(id)?)))) else {
-        return Ok(None);
-    };
-    // Le montant d'un composant (79.004) compte des euros : une base en heures se refuse.
-    let base = l.base.montant().ok_or_else(|| refus!("La ligne « {} » du bulletin a une base en heures : le composant de sa base 31 (S21.G00.79.004) ne se déclare pas. Rien n'est écrit.", l.id))?;
-    Ok(Some((type_79, base)))
+/// Les composants de la base 31 des `lignes`, un par assiette (`TRANCHE_B`) : pour chacune au bulletin, dans leur ordre,
+/// le type que la source de son taux lui donne (`composant_79` de la pile, `bareme::bareme_sante`), la tranche B
+/// (`TRANCHE_B`) sur une ligne de tranche B de la prevoyance, sinon la tranche A (`TRANCHE_A`), et la base de la ligne
+/// au bulletin ; un type deja pris ne se redit pas (la premiere de ses lignes le porte). Vide : aucune n'est au bulletin.
+fn composants_79(p: &Paie, pile: &Pile, lignes: &[IdDeCotisation]) -> R<Vec<(TypeDeComposant, Montant)>> {
+    let mut out: Vec<(TypeDeComposant, Montant)> = Vec::new();
+    for id in lignes {
+        let Some(l) = p.lignes.iter().find(|l| l.est(id)) else { continue };
+        let rubrique = pile.rubrique(id);
+        let type_79 = match (rubrique.and_then(|r| r.composant_79), rubrique.and_then(|r| r.base)) {
+            (Some(dit), _) => dit,
+            (None, Some(Assiette::T2PrevoyanceJournaliere)) => TRANCHE_B,
+            (None, _) => TRANCHE_A,
+        };
+        if out.iter().any(|(t, _)| *t == type_79) {
+            continue;
+        }
+        // Le montant d'un composant (79.004) compte des euros : une base en heures se refuse.
+        let base = l.base.montant().ok_or_else(|| refus!("La ligne « {} » du bulletin a une base en heures : le composant de sa base 31 (S21.G00.79.004) ne se déclare pas. Rien n'est écrit.", l.id))?;
+        out.push((type_79, base));
+    }
+    Ok(out)
 }
 
 /// « 131 - Cotisation regime unifie Agirc-Arrco » : modalite Agirc-Arrco, parts salariale et patronale confondues
@@ -1377,7 +1395,7 @@ fn part_patronale(l131: &Cotisation, org: IdentifiantDOrganisme, code: CodeCotis
         base81: Some(base),
         taux: Some(taux),
         montant: Some(montant),
-        composant79: None,
+        composants79: Vec::new(),
         cet: false,
     }
 }
@@ -3086,18 +3104,21 @@ pub fn bases_et_cotisations(
                     f.add(droit::rubrique!("S21.G00.79.004"), ms(documents::taxe_sur_les_salaires::base_au_taux_normal(p, bar, part), signe));
                 }
             } else if c.bloc78 == BaseAssujettie::PrevoyanceSanteRetraite {
-                // Le composant que la source du taux donne (`composant79` : la sante des permanents 3090, base forfaitaire
-                // 18 sur le plafond du mois, fiche Audiens 139), sinon la tranche A sur la base que la cotisation a
-                // retenue. Aucune de ses lignes au bulletin : la cotisation est nulle, et « Il convient de déclarer les
-                // mêmes Composants de base assujettie 79 que pour une cotisation non nulle », a 0 (FAQ DSN des organismes
-                // complementaires, `atelier/reference/sources/faq-dsn-organismes-complementaires/net-entreprises-faq-
-                // dsn-oc-declarants-v4-202310.txt` l. 1691-1694).
-                let (type_79, montant) = match c.composant79 {
-                    Some(composant) => composant,
-                    None => (TRANCHE_A, Montant::ZERO),
-                };
-                f.add(droit::rubrique!("S21.G00.79.001"), type_79);
-                f.add(droit::rubrique!("S21.G00.79.004"), ms(montant, signe));
+                // Les composants de la cotisation (`composants79` : celui que la source du taux donne, la sante des
+                // permanents 3090, base forfaitaire 18 sur le plafond du mois, fiche Audiens 139 ; la tranche B d'une
+                // ligne de tranche B), sinon la tranche A sur la base que la cotisation a retenue. Aucune de ses lignes au
+                // bulletin : la cotisation est nulle, et « Il convient de déclarer les mêmes Composants de base assujettie
+                // 79 que pour une cotisation non nulle », a 0 (FAQ DSN des organismes complementaires,
+                // `atelier/reference/sources/faq-dsn-organismes-complementaires/net-entreprises-faq-dsn-oc-declarants-
+                // v4-202310.txt` l. 1691-1694).
+                if c.composants79.is_empty() {
+                    f.add(droit::rubrique!("S21.G00.79.001"), TRANCHE_A);
+                    f.add(droit::rubrique!("S21.G00.79.004"), ms(Montant::ZERO, signe));
+                }
+                for (type_79, montant) in &c.composants79 {
+                    f.add(droit::rubrique!("S21.G00.79.001"), *type_79);
+                    f.add(droit::rubrique!("S21.G00.79.004"), ms(*montant, signe));
+                }
             }
         }
         let montant = match c.montant {
@@ -3278,11 +3299,14 @@ fn bloc_versement(
             if !f.contrat_unique {
                 f.add_opt(droit::rubrique!("S21.G00.78.006"), e.numero.clone())?;
             }
-            f.add(droit::rubrique!("S21.G00.79.001"), match c.composant79 {
-                Some((t, _)) => t,
-                None => TRANCHE_A,
-            });
-            f.add(droit::rubrique!("S21.G00.79.004"), "0.00");
+            if c.composants79.is_empty() {
+                f.add(droit::rubrique!("S21.G00.79.001"), TRANCHE_A);
+                f.add(droit::rubrique!("S21.G00.79.004"), "0.00");
+            }
+            for (type_79, _) in &c.composants79 {
+                f.add(droit::rubrique!("S21.G00.79.001"), *type_79);
+                f.add(droit::rubrique!("S21.G00.79.004"), "0.00");
+            }
             f.ecrire_code(code_declare(&c)?)?;
             f.add(droit::rubrique!("S21.G00.81.004"), "0.00");
         }
