@@ -16,20 +16,19 @@
 //!
 //! Ce que rien ne dit va a repartir (`Encaisseur::ARepartir`), dit en une phrase, et la paie reste comptee : une ligne
 //! d'un bulletin importe dont le bulletin ne dit pas la part de chaque organisme (une ligne que plusieurs encaissent, la
-//! reduction generale), une paie importee d'une annee dont le logiciel n'a pas le bareme, une contribution que la
-//! compagnie n'a pas d'adhesion pour verser. Rien ne s'y reconstruit avec nos taux.
+//! reduction generale), une ligne d'une paie validee sur d'autres taux que ceux de ses composants au bareme
+//! d'aujourd'hui, une paie importee d'une annee dont le logiciel n'a pas le bareme, une contribution que la compagnie
+//! n'a pas d'adhesion pour verser. Rien ne s'y reconstruit avec nos taux.
 
-use droit::assiette::Assiette;
 use droit::contexte::Contexte;
 use droit::fiche::Lue as _;
-use droit::forme_bareme::{ComposantEncaisse, CotisationDsn, IdDeCotisation, Pile, REDUCTION_GENERALE};
+use droit::forme_bareme::{ComposantAUnOrganisme, CotisationDsn, IdDeCotisation, Pile, REDUCTION_GENERALE};
 use droit::organismes::{CleDOrganisme, Organismes};
 use droit::reduction::ReductionGenerale;
 use socle::echec::{erreur, Classe, R};
 use socle::grandeurs::{Montant, Taux};
 use socle::mois::Mois;
 
-use crate::calcul::Paie;
 use crate::ecarts::RegroupementDeComparaison;
 use crate::etats::{CotisationDuMois, PaieDuMois};
 
@@ -351,7 +350,7 @@ impl Lecture<'_> {
         }
         if let Some(composants) = pile.rubrique(&id).and_then(|r| r.composants_encaisses.as_ref()) {
             return match validee {
-                Some(v) => self.des_composants(pile, &id, composants, l, v),
+                Some(_) => self.des_composants(pile, &id, composants, l),
                 None => Ok(self.entiere(l, self.a_repartir(l, PAR_ORGANISME))),
             };
         }
@@ -362,11 +361,20 @@ impl Lecture<'_> {
         Ok(self.entiere(l, qui))
     }
 
-    /// LA LIGNE `l` D'UNE PAIE VALIDEE `v` QUE PLUSIEURS ORGANISMES ENCAISSENT, ventilee en ses composants : chaque
-    /// organisme encaisse la somme de ses taux sur la base de la ligne, une cotisation de la DSN le montant que la DSN
-    /// declare (`CotisationDsn::montant_au_taux`). Le premier organisme prend ce qui reste, pour que la somme des parts
-    /// soit la ligne au centime.
-    fn des_composants(&self, pile: &Pile, id: &IdDeCotisation, composants: &[ComposantEncaisse], l: &CotisationDuMois, v: &Paie) -> R<Vec<PartEncaissee>> {
+    /// LA LIGNE `l` D'UNE PAIE VALIDEE QUE PLUSIEURS ORGANISMES ENCAISSENT, ventilee en ses composants : chaque organisme
+    /// encaisse la somme de ses taux sur la base de la ligne. Chaque part s'arrondit au centime, la ligne une fois : le
+    /// premier organisme prend l'ecart de ces arrondis, pour que la somme des parts soit la ligne au centime. Une paie
+    /// dont le taux de la ligne n'est pas la somme des taux de ses composants a ete validee sur un bareme qui composait
+    /// la ligne autrement (une page partie avant la mise a jour, que `etats::apres_une_mise_a_jour` ne recalcule pas) :
+    /// le bareme d'aujourd'hui ne dit plus la part de chacun, et la ligne entiere est a repartir.
+    fn des_composants(&self, pile: &Pile, id: &IdDeCotisation, composants: &[ComposantAUnOrganisme], l: &CotisationDuMois) -> R<Vec<PartEncaissee>> {
+        let somme: Taux = composants.iter().fold(Taux::ZERO, |s, c| s + c.taux);
+        if l.taux_employeur() != Some(somme) {
+            return Ok(self.entiere(
+                l,
+                self.a_repartir(l, "la paie a été validée avec d'autres taux que ceux du barème d'aujourd'hui, qui ne disent donc pas la part de chaque organisme."),
+            ));
+        }
         let assiette_de_la_ligne = pile.rubrique(id).and_then(|r| r.base).ok_or_else(|| socle::fichiers::absent("rubriques_bulletin.base"))?;
         let base = match l.base() {
             Some(b) => b.en_euros(assiette_de_la_ligne)?,
@@ -374,33 +382,14 @@ impl Lecture<'_> {
         };
         let mut parts: Vec<PartEncaissee> = Vec::new();
         for c in composants {
-            let (organisme, part, taux, b, montant) = match c {
-                ComposantEncaisse::AUnOrganisme(c) => (Encaisseur::Organisme(c.organisme.clone()), None, c.taux, base, base.fois_taux(c.taux)),
-                ComposantEncaisse::DeclareEnDsn(c) => {
-                    let d = pile
-                        .cotisations_dsn
-                        .iter()
-                        .find(|d| c.cotisation.nomme(d))
-                        .ok_or_else(|| erreur(Classe::DefautDuLogiciel, format!("La ligne « {} » a un composant que la pile ne déclare pas ({}) : le signaler au développeur.", id, c.cotisation)))?;
-                    let organisme = match self.de_la_cotisation(d) {
-                        Ok(o) => Encaisseur::Organisme(o),
-                        Err(pourquoi) => self.a_repartir(l, &pourquoi),
-                    };
-                    if v.deduction_forfaitaire.is_some() && d.bloc78.abattue_par_la_dfs() {
-                        return Err(erreur(Classe::DefautDuLogiciel, format!("Un composant de la ligne « {} » se déclare sous une base que la déduction forfaitaire abat : le signaler au développeur.", id)));
-                    }
-                    let b = assiette_de(v, d.base.ok_or_else(|| socle::fichiers::absent("cotisations_dsn.base"))?)?;
-                    let montant = d.montant_au_taux(b).ok_or_else(|| socle::fichiers::absent("cotisations_dsn.taux"))?;
-                    let taux = d.taux.ok_or_else(|| socle::fichiers::absent("cotisations_dsn.taux"))?.0;
-                    (organisme, Some(format!("cotisation {}", c.cotisation.code)), taux, b, montant)
-                }
-            };
-            match parts.iter_mut().find(|p| p.organisme == organisme && p.part == part && p.base == Some(b)) {
+            let organisme = Encaisseur::Organisme(c.organisme.clone());
+            let montant = base.fois_taux(c.taux);
+            match parts.iter_mut().find(|p| p.organisme == organisme) {
                 Some(p) => {
-                    p.taux = p.taux.map(|t| t + taux);
+                    p.taux = p.taux.map(|t| t + c.taux);
                     p.employeur = p.employeur.map(|m| m + montant);
                 }
-                None => parts.push(PartEncaissee { organisme, part, taux: Some(taux), base: Some(b), salarie: None, employeur: Some(montant) }),
+                None => parts.push(PartEncaissee { organisme, part: None, taux: Some(c.taux), base: Some(base), salarie: None, employeur: Some(montant) }),
             }
         }
         for p in parts.iter_mut() {
@@ -414,16 +403,4 @@ impl Lecture<'_> {
         }
         Ok(parts)
     }
-}
-
-/// L'assiette `a` que la paie `p` porte, en euros, telle que le calcul l'a ecrite (`Paie::bases`) : rien ne se recalcule.
-fn assiette_de(p: &Paie, a: Assiette) -> R<Montant> {
-    Ok(match a {
-        Assiette::Brut => p.brut,
-        Assiette::Csg => p.base_csg,
-        k => match p.bases.get(&k) {
-            Some(b) => b.en_euros(k)?,
-            None => return Err(socle::echec::paie_illisible(k.nom())),
-        },
-    })
 }

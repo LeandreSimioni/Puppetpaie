@@ -284,7 +284,7 @@
         "type": "01",
         "depuis": "2026-01-01",
         "beneficiaires": "intermittents",
-        "quoi": "Frais de santé des intermittents (Thalie Santé)",
+        "quoi": "Thalie Santé, santé au travail des intermittents",
         "organisme": "P0983",
         "organisme_fixe": true,
         "source": {"fichier": "atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml", "emetteur": "audiens", "citation": "<ParametresContrats Changement=\"03\" DateDebutValidite=\"01012026\" Periodicite=\"Mensuel\"> <Organisme CodeOC=\"P0983\" /> <Contrat LibelleContrat=\"THALIE SANTE INTERMITTENTS\" ReferenceContrat=\"TSINTERMITTENTS\" />"}

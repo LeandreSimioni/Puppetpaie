@@ -2017,6 +2017,13 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
     if let Some(pj) = plafond_journalier.filter(|_| !nat.mensuelle()) {
         let t1 = t1_du_contrat(pj);
         bases.insert(Assiette::T1Journaliere, brut.min(t1));
+        // La tranche B de la prevoyance, de un a quatre plafonds (« Tranche du salaire brut comprise entre 1 et 4 PMSS »,
+        // specification FPOC 1.4.0, `atelier/reference/sources/fpoc-format/fpoc-specification-r1.4.0-20260721.txt`
+        // l. 321-322 ; la CCNEAC, titre XII.2, « l'equivalent de 4 plafonds » : `tranches_du_plafond.t2_conventionnelle`),
+        // sur le plafond journalier de tout intermittent (Parametres Audiens 2026, p. 1 : « le plafond applicable est le
+        // plafond journalier - dans la limite du plafond mensuel »). Thalie Sante la prend pour tous (fiche Audiens 139,
+        // `<TBPrev>`), la tranche B d'un cadre technicien de la CCNEAC aussi (XII.2.2.2).
+        bases.insert(Assiette::T2PrevoyanceJournaliere, zero.max(brut.min(jusqu_a(pj, Some(bar.tranches_du_plafond.t2_conventionnelle), |d| d.t1_et_tranche_b)) - t1));
     }
     // Les tranches d'un cadre intermittent, au-dela de la T1 (`bareme_cadre`).
     if let Some(pj) = plafond_journalier.filter(|_| !nat.mensuelle() && droit::bareme::est_cadre(&sal)) {
@@ -2029,9 +2036,6 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
         // L'Apec, sur le brut dans la limite de quatre plafonds : en tout, et au-dela de la T1.
         bases.insert(Assiette::Apec, brut.min(quatre_apec));
         bases.insert(Assiette::ApecT2Journaliere, zero.max(brut.min(quatre_apec) - t1));
-        // La tranche B de la prevoyance d'un cadre technicien de la CCNEAC (XII.2.2.2) : la tranche 2 de son titre XII.2,
-        // « l'equivalent de 4 plafonds » (`tranches_du_plafond.t2_conventionnelle`).
-        bases.insert(Assiette::T2PrevoyanceJournaliere, zero.max(brut.min(jusqu_a(pj, Some(bar.tranches_du_plafond.t2_conventionnelle), |d| d.t1_et_tranche_b)) - t1));
         // La CET, due quand le brut depasse la T1, sur T1 + T2 : huit plafonds au plus (Agirc-Arrco, « jusqu'a 8 PSS »).
         bases.insert(Assiette::Cet, if brut > t1 { brut.min(huit) } else { zero });
     }
@@ -2216,13 +2220,15 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
     // Une tranche au-dela du plafond, et la CET qui n'est pas due (la remuneration sous le plafond), ne sont pas au
     // bulletin quand elles sont nulles : le bareme les porte pour tout permanent, la paie seulement pour qui les doit. De
     // meme la tranche 1 de l'annee d'un intermittent (`t1_annuelle`) quand l'annee a deja passe le plafond annuel : la
-    // paie est toute en tranche 2. La tranche 1 d'un mois sans brut d'un permanent (`t1_mensuelle`) reste.
+    // paie est toute en tranche 2. La tranche B de Thalie Santé, nulle sous le plafond journalier : la DSN la declare a
+    // 0 depuis les lignes de sa cotisation, sans la lire au bulletin. La tranche 1 d'un mois sans brut d'un permanent
+    // (`t1_mensuelle`) reste.
     lignes.retain(|l| {
         let sans_t1 = retraite_sur_l_annee && l.est(&droit::forme_bareme::RETRAITE_T1);
         !(l.base.est_nulle()
             && l.montant_pat.est_nul()
             && l.montant_sal.est_nul()
-            && (sans_t1 || [droit::forme_bareme::RETRAITE_T2, droit::forme_bareme::APEC_T2, droit::forme_bareme::CET].iter().any(|id| l.est(id))))
+            && (sans_t1 || [droit::forme_bareme::RETRAITE_T2, droit::forme_bareme::APEC_T2, droit::forme_bareme::CET, droit::forme_bareme::THALIE_TB].iter().any(|id| l.est(id))))
     });
 
     // 7.9 : la reduction generale, apres les cotisations.

@@ -6,7 +6,7 @@
 //!   pour toutes ;
 //! - les contrats attendus aussi (`contrats` : ceux de toutes les compagnies, puis ceux de la convention en vigueur a
 //!   cette date), plus la CASC-SVP (`casc-svp-base.json`, `adhesions::casc_svp`) et les contributions de branche en DSN
-//!   (`contributions_dsn` du bareme de cette date) ;
+//!   que la compagnie doit (`Contexte::contributions_dues`) ;
 //! - de la compagnie, seulement ce qui est a elle (`config/organismes.json`, ecrit par Configuration › Organismes et
 //!   contrats) : la reference de ses contrats chez l'organisme quand aucun texte ne la donne, l'organisme quand la
 //!   branche n'en designe pas, et les identifiants d'adhesion deja attribues.
@@ -56,7 +56,7 @@ forme_notee! {
 
 /// UN ORGANISME QU'AUCUNE DSN NE PAIE et qui encaisse pourtant une part d'une ligne du bulletin (l'Afdas, qui collecte la
 /// contribution conventionnelle des intermittents) : sa cle, son nom, et le texte qui dit qu'il l'encaisse. Ce qu'il
-/// encaisse, et a quel taux, est un composant de la ligne du bareme (`forme_bareme::ComposantEncaisse`).
+/// encaisse, et a quel taux, est un composant de la ligne du bareme (`forme_bareme::ComposantAUnOrganisme`).
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct OrganismeHorsDsn {
@@ -866,6 +866,10 @@ pub struct Attendu {
     pub organisme_fixe: bool,
     pub contribution: Option<crate::forme_bareme::ContributionDeBranche>,
     pub note: Option<String>,
+    /// Ce qui empeche de savoir si la compagnie doit la contribution (l'effectif, son CSE : `bareme::contributions_dues`) :
+    /// la ligne de l'ecran montre le contrat avec cette demande ; il ne se compose que si une adhesion le nomme deja
+    /// (`composer`), et la DSN refuse (`dsn::contributions_dsn`).
+    pub demande: Option<socle::echec::Echec>,
 }
 
 impl From<&Contrat> for Attendu {
@@ -885,6 +889,7 @@ impl From<&Contrat> for Attendu {
             note: c.note.clone(),
             libelle_defaut: None,
             contribution: None,
+            demande: None,
         }
     }
 }
@@ -935,10 +940,16 @@ pub fn attendus(ctx: &Contexte) -> R<Vec<Attendu>> {
             jusqu_a: None,
             contribution: None,
             note: None,
+            demande: None,
         });
     }
-    // Les contributions de branche en DSN : la convention de la date dit lesquelles (`Contexte::contributions_dsn`).
-    for c in ctx.contributions_dsn(&ctx.lue_au)? {
+    // Les contributions de branche que la compagnie doit en DSN (`Contexte::contributions_dues`) : celle dont on ne sait
+    // pas encore si elle est due garde sa ligne, avec ce qui manque pour le savoir ; une panne remonte.
+    for (c, inconnue) in ctx.contributions_dues(&ctx.lue_au)? {
+        let demande = match inconnue {
+            Some(e) if !e.dit_un_manque() => return Err(e),
+            autre => autre,
+        };
         let nom = c.contribution.clone();
         out.push(Attendu {
             cle: CleDeContrat::de_la_contribution(&nom),
@@ -955,6 +966,7 @@ pub fn attendus(ctx: &Contexte) -> R<Vec<Attendu>> {
             depuis: None,
             jusqu_a: None,
             note: None,
+            demande,
         });
     }
     out.extend(idcc.and_then(|i| base.contrats.conventions.get(i)).into_iter().flatten().map(Attendu::from));
@@ -992,6 +1004,9 @@ pub struct Ligne {
     pub depuis: Option<socle::date::Jour>,
     pub jusqu_a: Option<socle::date::Jour>,
     pub note: Option<String>,
+    /// Ce qui manque pour savoir si la compagnie doit le contrat (`Attendu::demande`), dit a la personne.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub demande: Option<String>,
 }
 
 /// La ligne de l'ecran d'un contrat attendu, sous ce que la compagnie a saisi : ce que le texte donne, sinon ce qu'elle
@@ -1021,6 +1036,7 @@ pub fn ligne(spec: &Attendu, saisi: &[Adhesion]) -> Ligne {
         depuis: spec.depuis,
         jusqu_a: spec.jusqu_a,
         note: net(&spec.note),
+        demande: spec.demande.as_ref().map(|e| e.phrase.clone()),
     }
 }
 
@@ -1171,6 +1187,14 @@ pub fn composer(
     // Chaque contrat retenu, avec sa reference quand le texte ou la saisie la disent.
     let mut retenus: Vec<(Attendu, Option<ReferenceDAdhesion>, ReferenceDeContrat, IdentifiantDOrganisme)> = Vec::new();
     for spec in attendus(ctx)? {
+        // Une contribution dont on ne sait pas si elle est due (sa demande reste sur la ligne de l'ecran) ne se compose
+        // pas, a l'enregistrement comme a la lecture : enregistrer n'en a pas besoin, et la DSN la refuse a son tour
+        // (`bareme::contributions_dues`). L'adhesion que le fichier en porte deja, ou que la compagnie y saisit, se garde
+        // telle quelle, avec son identifiant.
+        let nommee = en_place(&spec, saisi).is_some() || saisies.get(&spec.cle).is_some_and(|s| s.libelle.is_some());
+        if spec.demande.is_some() && !nommee {
+            continue;
+        }
         let l = ligne(&spec, saisi);
         let maintenant = saisies.get(&spec.cle);
         let quoi = spec.quoi.trim().to_string();

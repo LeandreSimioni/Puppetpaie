@@ -1365,7 +1365,11 @@ contrat et son activité (`droit/src/natures.rs`, `contrats-base.json` dit celle
 quotité (40.011), `UniteDeQuotite` ; la modalité de déclaration de la fin (62.017, le circuit dérogatoire),
 `ModaliteDeDeclarationDeFin` ; le type d'une activité (53.001), `TypeDActivite`, et son unité de mesure (53.003),
 `UniteDeMesure`, que portent aussi les activités d'une DSN lue. Le type d'un composant de base assujettie (79.001),
-`TypeDeComposant` (`droit/src/base_assujettie.rs`), que porte la santé du barème (`composant_79`). Le qualifiant
+`TypeDeComposant` (`droit/src/base_assujettie.rs`) ; un composant que le barème déclare, son type et le texte qui le
+dit (source obligatoire), `Composant79` (`droit/src/forme_bareme.rs`), que portent chaque ligne d'une cotisation de base
+31 (`Rubrique::composant_79` : la santé, la prévoyance, les contributions de branche), une cotisation de base 31 à son
+taux (`CotisationDsn::composant_79`) et la tranche 2 d'un régime de prévoyance du catalogue (`Tranche2`, son taux, son
+assiette, son composant et sa part patronale, `droit/src/bareme/prevoyance.rs`), comme son extension. Le qualifiant
 d'assiette d'une ligne du bordereau (23.002), `QualifiantDAssiette` (`droit/src/organismes.rs`), que portent un CTP de
 `organismes-base.json`, la réduction du barème et la ligne du bordereau. Le type d'un bénéficiaire externe de l'OETH
 (13.002), `TypeDeBoethExterne` (`droit/src/cotisation_etablissement.rs`). L'envoi d'essai ou réel (S10.G00.00.005) est le
@@ -1466,7 +1470,7 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | organisme qui encaisse un montant de cotisation : sous l'identifiant que la DSN lui donne (le SIRET d'un versement, le code d'un organisme complémentaire délégataire), ou, pour un organisme que la DSN ne paie pas, sa clé hors DSN dans `organismes-base.json` (`afdas`) ; la clé de `organismes` du plan comptable, qui n'en dit que le compte de tiers | `droit::organismes::CleDOrganisme` ; `droit::organismes::CleHorsDsn` | `droit/src/organismes.rs` |
 | organisme que la DSN ne paie pas (l'Afdas) : sa clé, son nom, le texte qui dit qu'il collecte ; le taux de ce qu'il encaisse est un composant d'une ligne du barème | `droit::organismes::OrganismeHorsDsn` | `droit/src/organismes.rs` |
 | cotisation de la DSN qui paie une ligne du bulletin (`paie_la_ligne` : le chômage, les Congés Spectacles, la prévoyance), déclarée à son organisme, et son montant au taux sur une assiette | `droit::forme_bareme::CotisationDsn` | `droit/src/forme_bareme.rs` |
-| composant d'une part patronale que plusieurs organismes encaissent (`autres_1` des intermittents) : un taux et l'organisme qui l'encaisse, ou la cotisation de la DSN qui le déclare ; le taux de la ligne en est la somme | `droit::forme_bareme::ComposantEncaisse` ; `droit::forme_bareme::ComposantAUnOrganisme` ; `droit::forme_bareme::ComposantDeclareEnDsn` | `droit/src/forme_bareme.rs` |
+| composant d'une part patronale que plusieurs organismes encaissent (`autres_1` des intermittents) : un taux et l'organisme qui l'encaisse ; le taux de la ligne en est la somme | `droit::forme_bareme::ComposantAUnOrganisme` | `droit/src/forme_bareme.rs` |
 | ce qu'un organisme encaisse d'une ligne d'une paie (qui l'encaisse : un organisme, ou à répartir avec la phrase qui dit pourquoi ; sa part, son taux et sa base, ses montants salarial et patronal), chaque ligne avec ses parts : le journal comptable et les cotisations par organisme le lisent, seul chemin d'une ligne vers son organisme, celui de la DSN ; ce qui est à répartir va au compte d'attente du plan | `engagement::encaissements::PartEncaissee` ; `engagement::encaissements::LigneEncaissee` ; `engagement::encaissements::Encaisseur` | `engagement/src/encaissements.rs` |
 | geste qui enregistre les cases d'un écran rendu (sa route, sa charge, le champ de la charge où vont toutes les cases de l'écran, chacune sous sa clé, ou aucun : chacune sous sa clé dans la charge même, celles d'une boîte de saisie ; son libellé ; pas un `GesteDeRoute`, qui fait saisir dans sa boîte des champs de la charge que sa fiche décrit) | `routes::ecran::EnregistrerLEcran` | `routes/src/ecran.rs` |
 | colonne d'un tableau qu'une route rend à l'écran (son en-tête, à droite pour un nombre, discrète pour ce qui précise la ligne, les parties qu'elle tient dans un tableau qui se saisit, la marque de la colonne de ce que vise la personne : le livre de paie des Exports, les lignes du bulletin d'une carte importée ; pas une colonne d'un état exporté, `documents::tableaux_export::Colonne`, que sa clé d'état et son genre font) | `socle::ecran::ColonneRendue` | `socle/src/ecran.rs` |
@@ -3537,13 +3541,14 @@ Un bulletin d'artiste au cachet, brut 260,00 €, dans la convention 3090 :
 |---|---|---|---|
 | Maladie maternité invalidité décès | brut | 9,100 | — |
 | Prévoyance Audiens | brut | 1,110 | 0,120 |
+| Thalie Santé, tranches A et B (deux lignes) | brut, dans la limite de quatre plafonds journaliers | 0,420 | — |
 | AT/MP | brut | 1,050 | — |
 | Vieillesse plafonnée | brut | 5,990 | 4,830 |
 | Vieillesse déplafonnée | brut | 1,480 | 0,280 |
 | Retraite complémentaire T1 | brut | 5,740 | 5,300 |
 | Famille | brut | 3,680 | — |
 | Chômage | brut | 9,750 | 2,400 |
-| Autres contributions | brut | 2,836 | — |
+| Autres contributions | brut | 2,416 | — |
 | Autres contributions | brut × 1,115 | 0,070 | — |
 | Autres contributions | brut × 1,10 | 0,590 + 0,090 | — |
 | Congés Spectacles | brut | 15,500 | — |
@@ -5559,8 +5564,8 @@ bulletin importé imprime pour plusieurs cotisations, à son regroupement
 de tiers de l'organisme qui l'encaisse (`organismes`, par son identité dans la
 DSN), celui que la DSN lui donne (`engagement::encaissements`, depuis les
 cotisations du barème et les adhésions de la compagnie) : une part qu'un autre
-organisme encaisse (Thalie, que la DSN déclare ; l'Afdas, que la DSN ne paie
-pas, `organismes-base.json`) va à son compte, le reste de la ligne au sien ; une
+organisme encaisse (l'Afdas, que la DSN ne paie pas, `organismes-base.json`)
+va à son compte, le reste de la ligne au sien ; une
 ligne que la DSN ne verse à aucun autre organisme est au bordereau de l'Urssaf.
 Une paie dont une ligne ne dit pas son organisme se met de côté, dite.
 Le fichier : `Compta_<année>.csv`, `;`, virgule décimale, UTF-8 avec BOM.

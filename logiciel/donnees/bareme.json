@@ -2350,6 +2350,26 @@
       "base": "t1_journaliere",
       "taux_pat": 1.04,
       "taux_sal": 0.12,
+      "composant_79": {
+        "type": "11",
+        "source": {
+          "sources": [
+            {
+              "fichier": "atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
+              "emetteur": "audiens",
+              "article": "fiche 139, groupe « ETAM PREVOYANCE », contrat INTERBRANCHE, du 01012025 au 31122025",
+              "citation": "<TAPrev> <Taux>1.1600</Taux> </TAPrev>"
+            },
+            {
+              "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.79.txt",
+              "emetteur": "gip_mds",
+              "article": "S21.G00.79.001",
+              "citation": "11 - Tranche A Prévoyance"
+            }
+          ],
+          "raisonnement": "La fiche de paramétrage d'Audiens pose le taux de la prévoyance INTERBRANCHE sur la tranche A (TAPrev) ; la norme DSN nomme ce composant « 11 - Tranche A Prévoyance »."
+        }
+      },
       "source": {
         "sources": [
           {
@@ -2806,6 +2826,26 @@
       "taux_pat": 0.4,
       "taux_sal": null,
       "masquer_base_et_taux": true,
+      "composant_79": {
+        "type": "11",
+        "source": {
+          "sources": [
+            {
+              "fichier": "atelier/reference/sources/casc-svp-fiche-codification-dsn-202606.txt",
+              "emetteur": "casc_svp",
+              "article": "fiche de codification DSN, l. 81",
+              "citation": "11 – Tranche A"
+            },
+            {
+              "fichier": "atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
+              "emetteur": "audiens",
+              "article": "fiche 139, groupe « CADRE ET ASSIMILES CASC SVP », contrat CASCSVP, du 01012025 au 31122025",
+              "citation": "<TAPrev> <Taux>0.4000</Taux> </TAPrev>"
+            }
+          ],
+          "raisonnement": "La fiche de codification DSN de la CASC-SVP dit le composant de sa base 31 : la tranche A (11) ; la fiche de paramétrage d'Audiens pose le taux de la CASC-SVP sur la tranche A (TAPrev)."
+        }
+      },
       "source": {
         "sources": [
           {
@@ -2923,6 +2963,26 @@
       "base": "t1_journaliere",
       "taux_pat": 1.11,
       "taux_sal": 0.12,
+      "composant_79": {
+        "type": "11",
+        "source": {
+          "sources": [
+            {
+              "fichier": "atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
+              "emetteur": "audiens",
+              "article": "fiche 139, groupe « ETAM PREVOYANCE », contrat INTERBRANCHE, du 01012026",
+              "citation": "<TAPrev> <Taux>1.2300</Taux> </TAPrev>"
+            },
+            {
+              "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.79.txt",
+              "emetteur": "gip_mds",
+              "article": "S21.G00.79.001",
+              "citation": "11 - Tranche A Prévoyance"
+            }
+          ],
+          "raisonnement": "La fiche de paramétrage d'Audiens pose le taux de la prévoyance INTERBRANCHE sur la tranche A (TAPrev) ; la norme DSN nomme ce composant « 11 - Tranche A Prévoyance »."
+        }
+      },
       "source": {
         "sources": [
           {
@@ -2940,6 +3000,110 @@
         ]
       },
       "note": "Prévoyance des intermittents non cadres (accord interbranches) : décès 0,34 patronal et 0,12 salarial, Fonds collectif du spectacle pour la santé 0,77 patronal (avenant 8, au 01/01/2026), sur le brut dans la limite de la tranche A journalière."
+    },
+    {
+      "id": "thalie",
+      "famille": "AUTRES CONTRIBUTIONS DUES PAR L'EMPLOYEUR",
+      "libelle": "Thalie Santé, santé au travail, tranche A (Audiens)",
+      "base": "t1_journaliere",
+      "taux_pat": 0.42,
+      "taux_sal": null,
+      "composant_79": {
+        "type": "11",
+        "source": {
+          "sources": [
+            {
+              "fichier": "atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
+              "emetteur": "audiens",
+              "article": "fiche 139, groupe « ENSEMBLE PERS. INTERMITTENT THALIE SANTE », du 01012026, tranche A",
+              "citation": "<TAPrev> <Taux>0.4200</Taux> </TAPrev>"
+            },
+            {
+              "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.79.txt",
+              "emetteur": "gip_mds",
+              "article": "S21.G00.79.001",
+              "citation": "11 - Tranche A Prévoyance"
+            }
+          ],
+          "raisonnement": "La fiche de paramétrage d'Audiens pose le taux de Thalie Santé sur la tranche A (TAPrev) ; la norme DSN nomme ce composant « 11 - Tranche A Prévoyance »."
+        }
+      },
+      "source": {
+        "sources": [
+          {
+            "fichier": "atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
+            "emetteur": "audiens",
+            "article": "fiche 139, groupe « ENSEMBLE PERS. INTERMITTENT THALIE SANTE », du 01012026, tranche A",
+            "citation": "<TAPrev> <Taux>0.4200</Taux> </TAPrev>"
+          },
+          {
+            "fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt",
+            "emetteur": "audiens",
+            "article": "Paramètres Audiens 2026, p. 1, prévoyance des intermittents",
+            "citation": "le plafond applicable est le plafond journalier - dans la limite du plafond mensuel"
+          },
+          {
+            "fichier": "atelier/reference/sources/fpoc-format/fpoc-specification-r1.4.0-20260721.txt",
+            "emetteur": "net_entreprises",
+            "article": "spécification FPOC 1.4.0, TAPrev (l. 311-312)",
+            "citation": "salaire brut comprise entre 0 et 1 PMSS"
+          }
+        ],
+        "raisonnement": "La fiche de paramétrage d'Audiens pose le taux de Thalie Santé (0,42) sur la tranche A de la prévoyance (TAPrev) ; la spécification des fiches (net-entreprises, fiche 691) dit que TAPrev est la tranche du salaire brut entre 0 et 1 plafond ; les Paramètres Audiens 2026 disent que la prévoyance d'un intermittent se compte sur le plafond journalier, dans la limite du plafond mensuel : la tranche 1 journalière (`t1_journaliere`)."
+      },
+      "note": "Thalie Santé, santé au travail des intermittents, sur la tranche A de la prévoyance ; la tranche B a sa ligne (`thalie_tb`), au même taux. La fiche de paramétrage Audiens de 2026 (groupe « ENSEMBLE PERS. INTERMITTENT THALIE SANTE », contrat TSINTERMITTENTS, à partir du 01012026) ne pose le taux que sur ces deux tranches : rien au-delà de quatre plafonds. La DSN déclare la cotisation 059 de l'adhésion TSINTERMITTENTS comme la somme de ces deux lignes (`cotisations_dsn`, `lignes`), un composant par tranche (S21.G00.79 : 11 et 13) ; la déduction forfaitaire ne les abat pas (`deduction_forfaitaire.rubriques_abattues`)."
+    },
+    {
+      "id": "thalie_tb",
+      "famille": "AUTRES CONTRIBUTIONS DUES PAR L'EMPLOYEUR",
+      "libelle": "Thalie Santé, santé au travail, tranche B (Audiens)",
+      "base": "t2_prevoyance_journaliere",
+      "taux_pat": 0.42,
+      "taux_sal": null,
+      "composant_79": {
+        "type": "13",
+        "source": {
+          "sources": [
+            {
+              "fichier": "atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
+              "emetteur": "audiens",
+              "article": "fiche 139, groupe « ENSEMBLE PERS. INTERMITTENT THALIE SANTE », du 01012026, tranche B",
+              "citation": "<TBPrev> <Taux>0.4200</Taux> </TBPrev>"
+            },
+            {
+              "fichier": "atelier/reference/sources/fpoc-format/fpoc-specification-r1.4.0-20260721.txt",
+              "emetteur": "net_entreprises",
+              "article": "spécification FPOC 1.4.0, TBPrev (l. 321-322)",
+              "citation": "salaire brut comprise entre 1 et 4 PMSS"
+            }
+          ],
+          "raisonnement": "La fiche de paramétrage d'Audiens pose le taux de Thalie Santé sur la tranche B de la prévoyance (TBPrev) ; la spécification des fiches (net-entreprises) dit que TBPrev, composant 13, est la tranche du salaire brut entre 1 et 4 plafonds."
+        }
+      },
+      "source": {
+        "sources": [
+          {
+            "fichier": "atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
+            "emetteur": "audiens",
+            "article": "fiche 139, groupe « ENSEMBLE PERS. INTERMITTENT THALIE SANTE », du 01012026, tranche B",
+            "citation": "<TBPrev> <Taux>0.4200</Taux> </TBPrev>"
+          },
+          {
+            "fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt",
+            "emetteur": "audiens",
+            "article": "Paramètres Audiens 2026, p. 1, prévoyance des intermittents",
+            "citation": "le plafond applicable est le plafond journalier - dans la limite du plafond mensuel"
+          },
+          {
+            "fichier": "atelier/reference/sources/fpoc-format/fpoc-specification-r1.4.0-20260721.txt",
+            "emetteur": "net_entreprises",
+            "article": "spécification FPOC 1.4.0, TBPrev (l. 321-322)",
+            "citation": "salaire brut comprise entre 1 et 4 PMSS"
+          }
+        ],
+        "raisonnement": "La fiche de paramétrage d'Audiens pose le taux de Thalie Santé (0,42) sur la tranche B de la prévoyance (TBPrev) ; la spécification des fiches (net-entreprises, fiche 691) dit que TBPrev est la tranche du salaire brut entre 1 et 4 plafonds ; les Paramètres Audiens 2026 disent que la prévoyance d'un intermittent se compte sur le plafond journalier, dans la limite du plafond mensuel : la tranche B journalière (`t2_prevoyance_journaliere`, de un à quatre plafonds journaliers)."
+      },
+      "note": "Thalie Santé, santé au travail des intermittents, sur la tranche B de la prévoyance (de un à quatre plafonds journaliers, dans la limite du plafond mensuel) ; la tranche A est la ligne `thalie`. Son composant de la DSN est la tranche B (`composant_79` : « 13 », TBPrev, « Tranche du salaire brut comprise entre 1 et 4 PMSS », spécification FPOC l. 321-322), déclaré à 0 quand la ligne, nulle, n'est pas au bulletin."
     },
     {
       "id": "atmp",
@@ -3213,12 +3377,9 @@
             "article": "Taux de contribution formation continue, intermittents du spectacle",
             "citation": "Taux de contribution pour les intermittents du spectacle […] 2% 0,10% 2,10%"
           }
-        },
-        {
-          "cotisation": "059:202"
         }
       ],
-      "note": "Le taux patronal est la somme des composants (`bareme::taux_des_composants`) : CSA 0,30 + dialogue social 0,016 + formation des intermittents 2,00 + contribution conventionnelle Afdas 0,10 + Thalie santé 0,42 (la cotisation 059 de l'adhesion TSINTERMITTENTS, a son taux) = 2,836. Aucun abattement de 30 % : ces contributions n'y sont pas visées."
+      "note": "Le taux patronal est la somme des composants (`bareme::taux_des_composants`) : CSA 0,30 + dialogue social 0,016 + formation des intermittents 2,00 + contribution conventionnelle Afdas 0,10 = 2,416. Thalie santé a sa ligne (`thalie`)."
     },
     {
       "id": "autres_2",
@@ -3294,6 +3455,26 @@
       "taux_pat": 0.5,
       "taux_sal": null,
       "masquer_base_et_taux": true,
+      "composant_79": {
+        "type": "11",
+        "source": {
+          "sources": [
+            {
+              "fichier": "atelier/reference/sources/casc-svp-fiche-codification-dsn-202606.txt",
+              "emetteur": "casc_svp",
+              "article": "fiche de codification DSN, l. 81",
+              "citation": "11 – Tranche A"
+            },
+            {
+              "fichier": "atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
+              "emetteur": "audiens",
+              "article": "fiche 139, groupe « CADRE ET ASSIMILES CASC SVP », contrat CASCSVP, du 01012026",
+              "citation": "<TAPrev> <Taux>0.5000</Taux> </TAPrev>"
+            }
+          ],
+          "raisonnement": "La fiche de codification DSN de la CASC-SVP dit le composant de sa base 31 : la tranche A (11) ; la fiche de paramétrage d'Audiens pose le taux de la CASC-SVP sur la tranche A (TAPrev)."
+        }
+      },
       "source": {
         "sources": [
           {
@@ -3765,6 +3946,26 @@
       "base78": "zero",
       "affectation": "202",
       "adhesion": "INTERBRANCHE", "paie_la_ligne": "prevoyance",
+      "composant_79": {
+        "type": "11",
+        "source": {
+          "sources": [
+            {
+              "fichier": "atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
+              "emetteur": "audiens",
+              "article": "fiche 139, groupe « ETAM PREVOYANCE », contrat INTERBRANCHE, du 01012025 au 31122025",
+              "citation": "<TAPrev> <Taux>1.1600</Taux> </TAPrev>"
+            },
+            {
+              "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.79.txt",
+              "emetteur": "gip_mds",
+              "article": "S21.G00.79.001",
+              "citation": "11 - Tranche A Prévoyance"
+            }
+          ],
+          "raisonnement": "La fiche de paramétrage d'Audiens pose le taux de la prévoyance INTERBRANCHE sur la tranche A (TAPrev) ; la norme DSN nomme ce composant « 11 - Tranche A Prévoyance »."
+        }
+      },
       "composants": [
         1.04,
         0.12
@@ -4111,27 +4312,30 @@
       "bloc78": "31",
       "code81": "059",
       "org": null,
-      "base": "brut",
-      "taux": 0.42,
       "base78": "zero",
       "affectation": "202",
       "adhesion": "TSINTERMITTENTS",
+      "lignes": [
+        "thalie",
+        "thalie_tb"
+      ],
       "source": {
         "sources": [
           {
-            "fichier": "atelier/reference/fiches-parametrage/Audiens-Webconf-Nouveautes-2026.txt",
-            "emetteur": "audiens",
-            "article": "web-conférence 2026 p. 14, Thalie santé",
-            "citation": "→ TVA ajoutée au taux : 0,42% TTC"
+            "fichier": "atelier/reference/sources/faq-dsn-organismes-complementaires/net-entreprises-faq-dsn-oc-declarants-v4-202310.txt",
+            "emetteur": "net_entreprises",
+            "article": "FAQ DSN OC, une cotisation fonction de plusieurs assiettes (p. 31-32)",
+            "citation": "autant de blocs 79 (Composants de base assujettie) que d’assiettes entrant dans le calcul de la"
           },
           {
-            "fichier": "atelier/reference/fiches-parametrage/Audiens-Webconf-Nouveautes-2026.txt",
-            "emetteur": "audiens",
-            "article": "web-conférence 2026 p. 14, Thalie santé (0,35 % HT)",
-            "citation": "0,35% + TVA = 0,42%"
+            "fichier": "atelier/reference/sources/faq-dsn-organismes-complementaires/net-entreprises-faq-dsn-oc-declarants-v4-202310.txt",
+            "emetteur": "net_entreprises",
+            "article": "FAQ DSN OC, une cotisation fonction de plusieurs assiettes (p. 31-32)",
+            "citation": "un seul bloc 81 (Cotisation individuelle) renseigné avec le Montant de cotisation en"
           }
         ]
-      }
+      },
+      "note": "Thalie Santé sous l'adhésion TSINTERMITTENTS (fiche de paramétrage Audiens 139, `<TAPrev>` et `<TBPrev>` à 0,4200) : un seul 059, la somme des lignes `thalie` (tranche A) et `thalie_tb` (tranche B) du bulletin, et un composant 79 par tranche (11 et 13, `dsn::composants_79`)."
     },
     {
       "bloc78": "31",
@@ -4142,6 +4346,26 @@
       "base78": "zero",
       "affectation": "203",
       "adhesion": "INTERBRANCHE", "paie_la_ligne": "prevoyance",
+      "composant_79": {
+        "type": "11",
+        "source": {
+          "sources": [
+            {
+              "fichier": "atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
+              "emetteur": "audiens",
+              "article": "fiche 139, groupe « ETAM PREVOYANCE », contrat INTERBRANCHE, du 01012026",
+              "citation": "<TAPrev> <Taux>1.2300</Taux> </TAPrev>"
+            },
+            {
+              "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.79.txt",
+              "emetteur": "gip_mds",
+              "article": "S21.G00.79.001",
+              "citation": "11 - Tranche A Prévoyance"
+            }
+          ],
+          "raisonnement": "La fiche de paramétrage d'Audiens pose le taux de la prévoyance INTERBRANCHE sur la tranche A (TAPrev) ; la norme DSN nomme ce composant « 11 - Tranche A Prévoyance »."
+        }
+      },
       "composants": [
         1.11,
         0.12
@@ -4367,6 +4591,26 @@
           "base": "t1_journaliere",
           "taux_pat": 1.04,
           "taux_sal": 0.12,
+          "composant_79": {
+            "type": "11",
+            "source": {
+              "sources": [
+                {
+                  "fichier": "atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
+                  "emetteur": "audiens",
+                  "article": "fiche 139, groupe « ETAM PREVOYANCE », contrat INTERBRANCHE, du 01012025 au 31122025",
+                  "citation": "<TAPrev> <Taux>1.1600</Taux> </TAPrev>"
+                },
+                {
+                  "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.79.txt",
+                  "emetteur": "gip_mds",
+                  "article": "S21.G00.79.001",
+                  "citation": "11 - Tranche A Prévoyance"
+                }
+              ],
+              "raisonnement": "La fiche de paramétrage d'Audiens pose le taux de la prévoyance INTERBRANCHE sur la tranche A (TAPrev) ; la norme DSN nomme ce composant « 11 - Tranche A Prévoyance »."
+            }
+          },
           "source": {
             "sources": [
               {
@@ -4779,6 +5023,26 @@
           "taux_pat": 0.4,
           "taux_sal": null,
           "masquer_base_et_taux": true,
+          "composant_79": {
+            "type": "11",
+            "source": {
+              "sources": [
+                {
+                  "fichier": "atelier/reference/sources/casc-svp-fiche-codification-dsn-202606.txt",
+                  "emetteur": "casc_svp",
+                  "article": "fiche de codification DSN, l. 81",
+                  "citation": "11 – Tranche A"
+                },
+                {
+                  "fichier": "atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
+                  "emetteur": "audiens",
+                  "article": "fiche 139, groupe « CADRE ET ASSIMILES CASC SVP », contrat CASCSVP, du 01012025 au 31122025",
+                  "citation": "<TAPrev> <Taux>0.4000</Taux> </TAPrev>"
+                }
+              ],
+              "raisonnement": "La fiche de codification DSN de la CASC-SVP dit le composant de sa base 31 : la tranche A (11) ; la fiche de paramétrage d'Audiens pose le taux de la CASC-SVP sur la tranche A (TAPrev)."
+            }
+          },
           "source": {
             "sources": [
               {
@@ -5284,6 +5548,26 @@
           "base78": "zero",
           "affectation": "202",
           "adhesion": "INTERBRANCHE", "paie_la_ligne": "prevoyance",
+          "composant_79": {
+            "type": "11",
+            "source": {
+              "sources": [
+                {
+                  "fichier": "atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
+                  "emetteur": "audiens",
+                  "article": "fiche 139, groupe « ETAM PREVOYANCE », contrat INTERBRANCHE, du 01012025 au 31122025",
+                  "citation": "<TAPrev> <Taux>1.1600</Taux> </TAPrev>"
+                },
+                {
+                  "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.79.txt",
+                  "emetteur": "gip_mds",
+                  "article": "S21.G00.79.001",
+                  "citation": "11 - Tranche A Prévoyance"
+                }
+              ],
+              "raisonnement": "La fiche de paramétrage d'Audiens pose le taux de la prévoyance INTERBRANCHE sur la tranche A (TAPrev) ; la norme DSN nomme ce composant « 11 - Tranche A Prévoyance »."
+            }
+          },
           "composants": [
             1.04,
             0.12
@@ -5406,6 +5690,26 @@
           "base": "t1_journaliere",
           "taux_pat": 1.11,
           "taux_sal": 0.12,
+          "composant_79": {
+            "type": "11",
+            "source": {
+              "sources": [
+                {
+                  "fichier": "atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
+                  "emetteur": "audiens",
+                  "article": "fiche 139, groupe « ETAM PREVOYANCE », contrat INTERBRANCHE, du 01012026",
+                  "citation": "<TAPrev> <Taux>1.2300</Taux> </TAPrev>"
+                },
+                {
+                  "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.79.txt",
+                  "emetteur": "gip_mds",
+                  "article": "S21.G00.79.001",
+                  "citation": "11 - Tranche A Prévoyance"
+                }
+              ],
+              "raisonnement": "La fiche de paramétrage d'Audiens pose le taux de la prévoyance INTERBRANCHE sur la tranche A (TAPrev) ; la norme DSN nomme ce composant « 11 - Tranche A Prévoyance »."
+            }
+          },
           "source": {
             "sources": [
               {
@@ -5423,6 +5727,110 @@
             ]
           },
           "note": "Prévoyance du technicien intermittent non cadre : la même que l'artiste (0,34 + 0,77 patronal, 0,12 salarial ; fiche 139 : 1,23)."
+        },
+        {
+          "id": "thalie",
+          "famille": "AUTRES CONTRIBUTIONS DUES PAR L'EMPLOYEUR",
+          "libelle": "Thalie Santé, santé au travail, tranche A (Audiens)",
+          "base": "t1_journaliere",
+          "taux_pat": 0.42,
+          "taux_sal": null,
+          "composant_79": {
+            "type": "11",
+            "source": {
+              "sources": [
+                {
+                  "fichier": "atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
+                  "emetteur": "audiens",
+                  "article": "fiche 139, groupe « ENSEMBLE PERS. INTERMITTENT THALIE SANTE », du 01012026, tranche A",
+                  "citation": "<TAPrev> <Taux>0.4200</Taux> </TAPrev>"
+                },
+                {
+                  "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.79.txt",
+                  "emetteur": "gip_mds",
+                  "article": "S21.G00.79.001",
+                  "citation": "11 - Tranche A Prévoyance"
+                }
+              ],
+              "raisonnement": "La fiche de paramétrage d'Audiens pose le taux de Thalie Santé sur la tranche A (TAPrev) ; la norme DSN nomme ce composant « 11 - Tranche A Prévoyance »."
+            }
+          },
+          "source": {
+            "sources": [
+              {
+                "fichier": "atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
+                "emetteur": "audiens",
+                "article": "fiche 139, groupe « ENSEMBLE PERS. INTERMITTENT THALIE SANTE », du 01012026, tranche A",
+                "citation": "<TAPrev> <Taux>0.4200</Taux> </TAPrev>"
+              },
+              {
+                "fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt",
+                "emetteur": "audiens",
+                "article": "Paramètres Audiens 2026, p. 1, prévoyance des intermittents",
+                "citation": "le plafond applicable est le plafond journalier - dans la limite du plafond mensuel"
+              },
+              {
+                "fichier": "atelier/reference/sources/fpoc-format/fpoc-specification-r1.4.0-20260721.txt",
+                "emetteur": "net_entreprises",
+                "article": "spécification FPOC 1.4.0, TAPrev (l. 311-312)",
+                "citation": "salaire brut comprise entre 0 et 1 PMSS"
+              }
+            ],
+            "raisonnement": "La fiche de paramétrage d'Audiens pose le taux de Thalie Santé (0,42) sur la tranche A de la prévoyance (TAPrev), entre 0 et 1 plafond (spécification des fiches, net-entreprises), compté sur le plafond journalier d'un intermittent (Paramètres Audiens 2026) : la tranche 1 journalière."
+          },
+          "note": "Thalie Santé du technicien intermittent : la même que l'artiste, tranche A (la cotisation 059 de l'adhésion TSINTERMITTENTS du statut est la somme de `thalie` et `thalie_tb`)."
+        },
+        {
+          "id": "thalie_tb",
+          "famille": "AUTRES CONTRIBUTIONS DUES PAR L'EMPLOYEUR",
+          "libelle": "Thalie Santé, santé au travail, tranche B (Audiens)",
+          "base": "t2_prevoyance_journaliere",
+          "taux_pat": 0.42,
+          "taux_sal": null,
+          "composant_79": {
+            "type": "13",
+            "source": {
+              "sources": [
+                {
+                  "fichier": "atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
+                  "emetteur": "audiens",
+                  "article": "fiche 139, groupe « ENSEMBLE PERS. INTERMITTENT THALIE SANTE », du 01012026, tranche B",
+                  "citation": "<TBPrev> <Taux>0.4200</Taux> </TBPrev>"
+                },
+                {
+                  "fichier": "atelier/reference/sources/fpoc-format/fpoc-specification-r1.4.0-20260721.txt",
+                  "emetteur": "net_entreprises",
+                  "article": "spécification FPOC 1.4.0, TBPrev (l. 321-322)",
+                  "citation": "salaire brut comprise entre 1 et 4 PMSS"
+                }
+              ],
+              "raisonnement": "La fiche de paramétrage d'Audiens pose le taux de Thalie Santé sur la tranche B de la prévoyance (TBPrev) ; la spécification des fiches (net-entreprises) dit que TBPrev, composant 13, est la tranche du salaire brut entre 1 et 4 plafonds."
+            }
+          },
+          "source": {
+            "sources": [
+              {
+                "fichier": "atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
+                "emetteur": "audiens",
+                "article": "fiche 139, groupe « ENSEMBLE PERS. INTERMITTENT THALIE SANTE », du 01012026, tranche B",
+                "citation": "<TBPrev> <Taux>0.4200</Taux> </TBPrev>"
+              },
+              {
+                "fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt",
+                "emetteur": "audiens",
+                "article": "Paramètres Audiens 2026, p. 1, prévoyance des intermittents",
+                "citation": "le plafond applicable est le plafond journalier - dans la limite du plafond mensuel"
+              },
+              {
+                "fichier": "atelier/reference/sources/fpoc-format/fpoc-specification-r1.4.0-20260721.txt",
+                "emetteur": "net_entreprises",
+                "article": "spécification FPOC 1.4.0, TBPrev (l. 321-322)",
+                "citation": "salaire brut comprise entre 1 et 4 PMSS"
+              }
+            ],
+            "raisonnement": "La fiche de paramétrage d'Audiens pose le taux de Thalie Santé (0,42) sur la tranche B de la prévoyance (TBPrev), entre 1 et 4 plafonds (spécification des fiches, net-entreprises), comptés sur le plafond journalier d'un intermittent (Paramètres Audiens 2026) : la tranche B journalière."
+          },
+          "note": "Thalie Santé du technicien intermittent : la même que l'artiste, tranche B (de un à quatre plafonds journaliers)."
         },
         {
           "id": "atmp",
@@ -5711,12 +6119,9 @@
                 "article": "Taux de contribution formation continue, intermittents du spectacle",
                 "citation": "Taux de contribution pour les intermittents du spectacle […] 2% 0,10% 2,10%"
               }
-            },
-            {
-              "cotisation": "059:202"
             }
           ],
-          "note": "Le taux patronal est la somme des composants (`bareme::taux_des_composants`) : CSA 0,30 + dialogue social 0,016 + formation des intermittents 2,00 + contribution conventionnelle Afdas 0,10 + Thalie santé 0,42 (la cotisation 059 de l'adhesion TSINTERMITTENTS du statut, a son taux) = 2,836 ; aucun composant n'est propre à l'artiste."
+          "note": "Le taux patronal est la somme des composants (`bareme::taux_des_composants`) : CSA 0,30 + dialogue social 0,016 + formation des intermittents 2,00 + contribution conventionnelle Afdas 0,10 = 2,416 ; aucun composant n'est propre à l'artiste. Thalie santé a sa ligne (`thalie`)."
         },
         {
           "id": "autres_2",
@@ -5810,6 +6215,26 @@
           "taux_pat": 0.5,
           "taux_sal": null,
           "masquer_base_et_taux": true,
+          "composant_79": {
+            "type": "11",
+            "source": {
+              "sources": [
+                {
+                  "fichier": "atelier/reference/sources/casc-svp-fiche-codification-dsn-202606.txt",
+                  "emetteur": "casc_svp",
+                  "article": "fiche de codification DSN, l. 81",
+                  "citation": "11 – Tranche A"
+                },
+                {
+                  "fichier": "atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
+                  "emetteur": "audiens",
+                  "article": "fiche 139, groupe « CADRE ET ASSIMILES CASC SVP », contrat CASCSVP, du 01012026",
+                  "citation": "<TAPrev> <Taux>0.5000</Taux> </TAPrev>"
+                }
+              ],
+              "raisonnement": "La fiche de codification DSN de la CASC-SVP dit le composant de sa base 31 : la tranche A (11) ; la fiche de paramétrage d'Audiens pose le taux de la CASC-SVP sur la tranche A (TAPrev)."
+            }
+          },
           "source": {
             "sources": [
               {
@@ -6283,27 +6708,30 @@
           "bloc78": "31",
           "code81": "059",
           "org": null,
-          "base": "brut",
-          "taux": 0.42,
           "base78": "zero",
           "affectation": "202",
           "adhesion": "TSINTERMITTENTS",
+          "lignes": [
+            "thalie",
+            "thalie_tb"
+          ],
           "source": {
             "sources": [
               {
-                "fichier": "atelier/reference/fiches-parametrage/Audiens-Webconf-Nouveautes-2026.txt",
-                "emetteur": "audiens",
-                "article": "web-conférence 2026 p. 14, Thalie santé",
-                "citation": "→ TVA ajoutée au taux : 0,42% TTC"
+                "fichier": "atelier/reference/sources/faq-dsn-organismes-complementaires/net-entreprises-faq-dsn-oc-declarants-v4-202310.txt",
+                "emetteur": "net_entreprises",
+                "article": "FAQ DSN OC, une cotisation fonction de plusieurs assiettes (p. 31-32)",
+                "citation": "autant de blocs 79 (Composants de base assujettie) que d’assiettes entrant dans le calcul de la"
               },
               {
-                "fichier": "atelier/reference/fiches-parametrage/Audiens-Webconf-Nouveautes-2026.txt",
-                "emetteur": "audiens",
-                "article": "web-conférence 2026 p. 14, Thalie santé (0,35 % HT)",
-                "citation": "0,35% + TVA = 0,42%"
+                "fichier": "atelier/reference/sources/faq-dsn-organismes-complementaires/net-entreprises-faq-dsn-oc-declarants-v4-202310.txt",
+                "emetteur": "net_entreprises",
+                "article": "FAQ DSN OC, une cotisation fonction de plusieurs assiettes (p. 31-32)",
+                "citation": "un seul bloc 81 (Cotisation individuelle) renseigné avec le Montant de cotisation en"
               }
             ]
-          }
+          },
+          "note": "Thalie Santé du technicien intermittent, comme l'artiste : la somme des lignes `thalie` et `thalie_tb`, un composant 79 par tranche."
         },
         {
           "bloc78": "31",
@@ -6314,6 +6742,26 @@
           "base78": "zero",
           "affectation": "203",
           "adhesion": "INTERBRANCHE", "paie_la_ligne": "prevoyance",
+          "composant_79": {
+            "type": "11",
+            "source": {
+              "sources": [
+                {
+                  "fichier": "atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
+                  "emetteur": "audiens",
+                  "article": "fiche 139, groupe « ETAM PREVOYANCE », contrat INTERBRANCHE, du 01012026",
+                  "citation": "<TAPrev> <Taux>1.2300</Taux> </TAPrev>"
+                },
+                {
+                  "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.79.txt",
+                  "emetteur": "gip_mds",
+                  "article": "S21.G00.79.001",
+                  "citation": "11 - Tranche A Prévoyance"
+                }
+              ],
+              "raisonnement": "La fiche de paramétrage d'Audiens pose le taux de la prévoyance INTERBRANCHE sur la tranche A (TAPrev) ; la norme DSN nomme ce composant « 11 - Tranche A Prévoyance »."
+            }
+          },
           "composants": [
             1.11,
             0.12
@@ -7596,6 +8044,26 @@
         "prevoyance": {
           "base": "t1_mensuelle",
           "libelle": "Prévoyance conventionnelle (incapacité, invalidité, décès)",
+          "composant_79": {
+            "type": "11",
+            "source": {
+              "sources": [
+                {
+                  "fichier": "atelier/reference/sources/fpoc-format/fpoc-specification-r1.4.0-20260721.txt",
+                  "emetteur": "net_entreprises",
+                  "article": "spécification FPOC 1.4.0, TAPrev (l. 311-312)",
+                  "citation": "salaire brut comprise entre 0 et 1 PMSS"
+                },
+                {
+                  "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.79.txt",
+                  "emetteur": "gip_mds",
+                  "article": "S21.G00.79.001",
+                  "citation": "11 - Tranche A Prévoyance"
+                }
+              ],
+              "raisonnement": "La prévoyance conventionnelle d'un permanent se compte sur sa tranche 1 (`t1_mensuelle`, jusqu'au plafond mensuel ; catalogue `prevoyance-conventionnelle-base.json`) : la spécification des fiches (net-entreprises) nomme cette tranche, de 0 à 1 plafond, la tranche A de la prévoyance (TAPrev), que la norme DSN déclare « 11 - Tranche A Prévoyance »."
+            }
+          },
           "efface": [
             "taux_pat",
             "taux_sal"
@@ -7727,6 +8195,26 @@
           "famille": "SANTÉ",
           "libelle": "Complémentaire santé (mutuelle)",
           "base": "pss_periode",
+          "composant_79": {
+            "type": "18",
+            "source": {
+              "sources": [
+                {
+                  "fichier": "atelier/reference/sources/fpoc-format/fpoc-specification-r1.4.0-20260721.txt",
+                  "emetteur": "net_entreprises",
+                  "article": "spécification FPOC 1.4.0, code nature de la base ou montant spécifique (l. 471)",
+                  "citation": "18=Base forfaitaire Prévoyance (par exemple PMSS ...)"
+                },
+                {
+                  "fichier": "atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
+                  "emetteur": "audiens",
+                  "article": "fiche 139, groupes 00003-00008 (santé des permanents)",
+                  "citation": "<BaseMontantSpecifique LibelleCodeNature=\"ISOLE PSS\" ValeurCodeNature=\"18\">"
+                }
+              ],
+              "raisonnement": "La santé d'un permanent se compte sur une part du plafond mensuel (`pss_periode`, `bareme_sante`) : la spécification des fiches de paramétrage (net-entreprises) nomme une telle base « 18=Base forfaitaire Prévoyance (par exemple PMSS ...) », et la fiche de paramétrage d'Audiens déclare la santé des permanents en base de nature 18, d'assiette PMSS."
+            }
+          },
           "taux_pat": null,
           "taux_sal": null,
           "releve_svp_sante": {
@@ -7748,39 +8236,6 @@
               }
             },
             "part_employeur": 50,
-            "composant_79": {
-              "type": "18",
-              "source": {
-                "sources": [
-                  {
-                    "fichier": "atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
-                    "emetteur": "audiens",
-                    "article": "groupes 00003-00008",
-                    "citation": "<BaseMontantSpecifique LibelleCodeNature=\"ISOLE PSS\" ValeurCodeNature=\"18\">"
-                  },
-                  {
-                    "fichier": "atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
-                    "emetteur": "audiens",
-                    "article": "groupes 00003-00008",
-                    "citation": "<Assiette>PMSS</Assiette>"
-                  },
-                  {
-                    "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.79.txt",
-                    "emetteur": "gip_mds",
-                    "article": "S21.G00.79.001",
-                    "citation": "18 - Base forfaitaire Prévoyance"
-                  },
-                  {
-                    "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.79.txt",
-                    "emetteur": "gip_mds",
-                    "article": "S21.G00.79",
-                    "citation": "Pour la Prévoyance, ce bloc est à alimenter par les éléments constituant les paramètres qui entrent dans le calcul de la"
-                  }
-                ],
-                "raisonnement": "Audiens (fiche 139 : éléments de calcul en base forfaitaire de nature 18, assiette PMSS) et la norme DSN (« 18 - Base forfaitaire Prévoyance » ; le bloc 79 porte les éléments du calcul de la cotisation)."
-              },
-              "note": "La mutuelle des permanents déclare ses éléments de calcul en S21.G00.79 de type 18 (base forfaitaire prévoyance), le plafond mensuel du mois en montant."
-            },
             "source": {
               "sources": [
                 {
@@ -8725,6 +9180,26 @@
         "prevoyance": {
           "base": "t1_mensuelle",
           "libelle": "Prévoyance conventionnelle (incapacité, invalidité, décès)",
+          "composant_79": {
+            "type": "11",
+            "source": {
+              "sources": [
+                {
+                  "fichier": "atelier/reference/sources/fpoc-format/fpoc-specification-r1.4.0-20260721.txt",
+                  "emetteur": "net_entreprises",
+                  "article": "spécification FPOC 1.4.0, TAPrev (l. 311-312)",
+                  "citation": "salaire brut comprise entre 0 et 1 PMSS"
+                },
+                {
+                  "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.79.txt",
+                  "emetteur": "gip_mds",
+                  "article": "S21.G00.79.001",
+                  "citation": "11 - Tranche A Prévoyance"
+                }
+              ],
+              "raisonnement": "La prévoyance conventionnelle d'un permanent se compte sur sa tranche 1 (`t1_mensuelle`, jusqu'au plafond mensuel ; catalogue `prevoyance-conventionnelle-base.json`) : la spécification des fiches (net-entreprises) nomme cette tranche, de 0 à 1 plafond, la tranche A de la prévoyance (TAPrev), que la norme DSN déclare « 11 - Tranche A Prévoyance »."
+            }
+          },
           "efface": [
             "taux_pat",
             "taux_sal"
@@ -8766,6 +9241,8 @@
       },
       "rubriques_retirees": [
         "conges_spec",
+        "thalie",
+        "thalie_tb",
         "retraite_t2",
         "cet"
       ],
@@ -8856,6 +9333,26 @@
           "famille": "SANTÉ",
           "libelle": "Complémentaire santé (mutuelle)",
           "base": "pss_periode",
+          "composant_79": {
+            "type": "18",
+            "source": {
+              "sources": [
+                {
+                  "fichier": "atelier/reference/sources/fpoc-format/fpoc-specification-r1.4.0-20260721.txt",
+                  "emetteur": "net_entreprises",
+                  "article": "spécification FPOC 1.4.0, code nature de la base ou montant spécifique (l. 471)",
+                  "citation": "18=Base forfaitaire Prévoyance (par exemple PMSS ...)"
+                },
+                {
+                  "fichier": "atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
+                  "emetteur": "audiens",
+                  "article": "fiche 139, groupes 00003-00008 (santé des permanents)",
+                  "citation": "<BaseMontantSpecifique LibelleCodeNature=\"ISOLE PSS\" ValeurCodeNature=\"18\">"
+                }
+              ],
+              "raisonnement": "La santé d'un permanent se compte sur une part du plafond mensuel (`pss_periode`, `bareme_sante`) : la spécification des fiches de paramétrage (net-entreprises) nomme une telle base « 18=Base forfaitaire Prévoyance (par exemple PMSS ...) », et la fiche de paramétrage d'Audiens déclare la santé des permanents en base de nature 18, d'assiette PMSS."
+            }
+          },
           "taux_pat": null,
           "taux_sal": null,
           "releve_svp_sante": {
@@ -8909,27 +9406,6 @@
               }
             },
             "part_employeur": 50,
-            "composant_79": {
-              "type": "18",
-              "source": {
-                "sources": [
-                  {
-                    "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.79.txt",
-                    "emetteur": "gip_mds",
-                    "article": "cahier technique DSN 2026.1, bloc S21.G00.79, code 18",
-                    "citation": "18 - Base forfaitaire Prévoyance"
-                  },
-                  {
-                    "fichier": "atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
-                    "emetteur": "audiens",
-                    "article": "fiche 139, groupes 00003-00008",
-                    "citation": "<BaseMontantSpecifique LibelleCodeNature=\"ISOLE PSS\" ValeurCodeNature=\"18\">"
-                  }
-                ],
-                "raisonnement": "Audiens (nature 18, PMSS) et la norme DSN (18 - base forfaitaire prévoyance)."
-              },
-              "note": "La mutuelle déclare ses éléments de calcul en S21.G00.79 de type 18."
-            },
             "source": {
               "sources": [
                 {
@@ -9678,7 +10154,7 @@
         },
         "note": "S21.G00.54, type 92 : la part patronale de la mutuelle."
       },
-      "note": "Ce qui change pour un CDI ou un CDD de droit commun par rapport à l'intermittent : voir n. 42 ; les valeurs sont fondées ligne par ligne (n. 130 à 147).\nCOMPLETE. Tous les taux sont releves a la source (BOSS, table des CTP, Agirc-Arrco, code du travail, fiche Audiens 139, CCN 3090 art. 4.22 et 12.6, CCNEAC titre XII) et plus aucune ligne n'attend un taux : la prevoyance et la mutuelle viennent de la convention et de la fiche du salarie, la CASC-SVP de l'article 4.22, les blocs 54 et 059 des lignes du bulletin. CE QUI RESTE PROPRE A CHAQUE COMPAGNIE, et qui se demande tant qu'il manque : le niveau de garantie sante de chaque salarie (`sante_svp`) et, pour un non cadre de moins d'un an, son anciennete dans la branche (`prevoyance_branche_depuis`), que le calcul de sa paie demande ; les references de ses contrats de prevoyance et de sante (`adhesions_prevoyance` de config/organismes.json, composees en `par_nature.permanent` des organismes, `droit::organismes::Organismes`), que seule la DSN demande (`declarations::dsn::affiliations`) : la paie se valide sans elles. Le premier depot de test d'une DSN de permanent fait sous cette forme dira si la plate-forme la lit comme nous.\nCe qui change quand le contrat est un CDI ou un CDD ordinaire, par rapport au corps du bareme, qui decrit un INTERMITTENT. Cinq choses, et aucune n'est un detail : (1) pas de Conges Spectacles -- l'employeur paie les conges lui-meme, donc pas de 15,5 % et pas de majoration d'assiette de 11,5 % ni de 10 % ; (2) le chomage de droit commun (4,00 + AGS 0,25) au lieu du 9,75 des intermittents, et recouvre par l'URSSAF au lieu de France Travail ; (3) la retraite complementaire Agirc-Arrco de droit commun, sur des tranches MENSUELLES, au lieu des taux Audiens sur des tranches journalieres ; (4) la formation professionnelle a 0,55 % (moins de onze salaries) au lieu des 2 % des intermittents ; (5) une mutuelle sante obligatoire, qu'un intermittent n'a pas.\n`rubriques_retirees` : La caisse des Conges Spectacles (15,5 %) ne concerne que les intermittents : un permanent prend ses conges chez son employeur, qui les paie. C'est la meme raison qui fait disparaitre la rubrique 40.022 de la DSN et la cotisation 066. Sauf un CDD de droit commun de moins de douze mois d'un artiste, que l'employeur declare a la caisse : `par_caisse_conges.affilie` les lui rend.\nLes deux majorations d'assiette (11,5 % et 10 %) sont la part de conges payes que la caisse des Conges Spectacles versera a l'intermittent : l'assiette du FNAL et de la taxe d'apprentissage doit la porter, puisque c'est du salaire differe. Un permanent recoit ses conges de son employeur, et ils sont deja dans son brut : majorer l'assiette serait un double compte. D'ou 1,0 -- et non la suppression de la cle, que le calcul lirait encore dans le corps du bareme. Un CDD de droit commun de moins de douze mois d'un artiste est declare a la caisse, lui : `par_caisse_conges.affilie` remet les majorations.\n`cotisations_dsn` : AUCUNE DE CES LIGNES N'A ETE DEPOSEE, pas meme en test. Les codes de cotisation viennent du cahier technique 2026.1 (nomenclature des codes S21.G00.81.001) et les taux de la table des CTP de l'Urssaf et du BOSS ; la STRUCTURE, elle, est calquee sur celle d'un intermittent, qui est prouvee par cinquante DSN acceptees. Deux points a confirmer au premier depot de test : le code 076 (vieillesse plafonnee), que la liste des intermittents ne porte pas, et les deux blocs 78 de code 23 (Agirc-Arrco T1 et T2)."
+      "note": "Ce qui change pour un CDI ou un CDD de droit commun par rapport à l'intermittent : voir n. 42 ; les valeurs sont fondées ligne par ligne (n. 130 à 147).\nThalie santé (`thalie` et `thalie_tb`, `rubriques_retirees`) n'est due que pour les intermittents (le contrat « THALIE SANTE INTERMITTENTS » de la fiche Audiens 139 ; « Intermittents du spectacle : 0,35% HT », web-conférence Audiens 2026 p. 14) : un permanent ne la paie pas.\nCOMPLETE. Tous les taux sont releves a la source (BOSS, table des CTP, Agirc-Arrco, code du travail, fiche Audiens 139, CCN 3090 art. 4.22 et 12.6, CCNEAC titre XII) et plus aucune ligne n'attend un taux : la prevoyance et la mutuelle viennent de la convention et de la fiche du salarie, la CASC-SVP de l'article 4.22, les blocs 54 et 059 des lignes du bulletin. CE QUI RESTE PROPRE A CHAQUE COMPAGNIE, et qui se demande tant qu'il manque : le niveau de garantie sante de chaque salarie (`sante_svp`) et, pour un non cadre de moins d'un an, son anciennete dans la branche (`prevoyance_branche_depuis`), que le calcul de sa paie demande ; les references de ses contrats de prevoyance et de sante (`adhesions_prevoyance` de config/organismes.json, composees en `par_nature.permanent` des organismes, `droit::organismes::Organismes`), que seule la DSN demande (`declarations::dsn::affiliations`) : la paie se valide sans elles. Le premier depot de test d'une DSN de permanent fait sous cette forme dira si la plate-forme la lit comme nous.\nCe qui change quand le contrat est un CDI ou un CDD ordinaire, par rapport au corps du bareme, qui decrit un INTERMITTENT. Cinq choses, et aucune n'est un detail : (1) pas de Conges Spectacles -- l'employeur paie les conges lui-meme, donc pas de 15,5 % et pas de majoration d'assiette de 11,5 % ni de 10 % ; (2) le chomage de droit commun (4,00 + AGS 0,25) au lieu du 9,75 des intermittents, et recouvre par l'URSSAF au lieu de France Travail ; (3) la retraite complementaire Agirc-Arrco de droit commun, sur des tranches MENSUELLES, au lieu des taux Audiens sur des tranches journalieres ; (4) la formation professionnelle a 0,55 % (moins de onze salaries) au lieu des 2 % des intermittents ; (5) une mutuelle sante obligatoire, qu'un intermittent n'a pas.\n`rubriques_retirees` : La caisse des Conges Spectacles (15,5 %) ne concerne que les intermittents : un permanent prend ses conges chez son employeur, qui les paie. C'est la meme raison qui fait disparaitre la rubrique 40.022 de la DSN et la cotisation 066. Sauf un CDD de droit commun de moins de douze mois d'un artiste, que l'employeur declare a la caisse : `par_caisse_conges.affilie` les lui rend.\nLes deux majorations d'assiette (11,5 % et 10 %) sont la part de conges payes que la caisse des Conges Spectacles versera a l'intermittent : l'assiette du FNAL et de la taxe d'apprentissage doit la porter, puisque c'est du salaire differe. Un permanent recoit ses conges de son employeur, et ils sont deja dans son brut : majorer l'assiette serait un double compte. D'ou 1,0 -- et non la suppression de la cle, que le calcul lirait encore dans le corps du bareme. Un CDD de droit commun de moins de douze mois d'un artiste est declare a la caisse, lui : `par_caisse_conges.affilie` remet les majorations.\n`cotisations_dsn` : AUCUNE DE CES LIGNES N'A ETE DEPOSEE, pas meme en test. Les codes de cotisation viennent du cahier technique 2026.1 (nomenclature des codes S21.G00.81.001) et les taux de la table des CTP de l'Urssaf et du BOSS ; la STRUCTURE, elle, est calquee sur celle d'un intermittent, qui est prouvee par cinquante DSN acceptees. Deux points a confirmer au premier depot de test : le code 076 (vieillesse plafonnee), que la liste des intermittents ne porte pas, et les deux blocs 78 de code 23 (Agirc-Arrco T1 et T2)."
     }
   }
     }
@@ -11941,6 +12417,26 @@
             "base": "brut",
             "efface": ["taux_sal"],
             "masquer_base_et_taux": true,
+            "composant_79": {
+              "type": "10",
+              "source": {
+                "sources": [
+                  {
+                    "fichier": "atelier/reference/sources/kali-1285-titres-ii-iii-x-xi-xii-20260923.md",
+                    "emetteur": "convention",
+                    "article": "CCN 1285, III.3.1 (FNAS), b (moins de 11 salariés)",
+                    "citation": "une contribution égale à 1,45 % de la totalité des salaires bruts"
+                  },
+                  {
+                    "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.79.txt",
+                    "emetteur": "gip_mds",
+                    "article": "S21.G00.79.001",
+                    "citation": "10 - Salaire brut Prévoyance"
+                  }
+                ],
+                "raisonnement": "La CCNEAC pose le FNAS sur la totalité des salaires bruts, sans plancher ni plafond ; la norme DSN déclare cette assiette « 10 - Salaire brut Prévoyance ». Aucune source d'Audiens de 2025 sur le FNAS n'est déposée (ses Paramètres 2025 et sa fiche 139 de 2025 ne le nomment pas) : la convention seule le dit pour 2025."
+              }
+            },
             "par_representation": {
               "aucune": 1.45,
               "csec": {
@@ -11977,6 +12473,26 @@
             "famille": "COTISATIONS STATUTAIRES OU PRÉVUES PAR LA CONVENTION COLLECTIVE",
             "libelle": "FCAP (fonds commun d'aide au paritarisme)",
             "base": "brut",
+            "composant_79": {
+              "type": "10",
+              "source": {
+                "sources": [
+                  {
+                    "fichier": "atelier/reference/sources/kali-1285-titres-ii-iii-x-xi-xii-20260923.md",
+                    "emetteur": "convention",
+                    "article": "CCNEAC article II.2.1 (FCAP), version du 01/04/2024",
+                    "citation": "contribution des entreprises égale à 0,25 % du montant des salaires bruts"
+                  },
+                  {
+                    "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.79.txt",
+                    "emetteur": "gip_mds",
+                    "article": "S21.G00.79.001",
+                    "citation": "10 - Salaire brut Prévoyance"
+                  }
+                ],
+                "raisonnement": "La CCNEAC (II.2.1, version du 01/04/2024, en vigueur toute l'année 2025) pose le FCAP sur le montant des salaires bruts, sans plancher ni plafond ; la norme DSN déclare cette assiette « 10 - Salaire brut Prévoyance ». Aucune source d'Audiens de 2025 sur le FCAP n'est déposée (ses Paramètres 2025 et sa fiche 139 de 2025 ne le nomment pas) : la convention seule le dit pour 2025."
+              }
+            },
             "taux_pat": 0.25,
             "efface": ["taux_sal"],
             "source": {
@@ -12054,6 +12570,26 @@
                     "base": "t2_prevoyance_journaliere",
                     "taux_pat": 0.95,
                     "taux_sal": null,
+                    "composant_79": {
+                      "type": "13",
+                      "source": {
+                        "sources": [
+                          {
+                            "fichier": "atelier/reference/sources/kali-1285-titres-ii-iii-x-xi-xii-20260923.md",
+                            "emetteur": "convention",
+                            "article": "CCNEAC, en-tête de XII.2",
+                            "citation": "la tranche 2 porte sur la rémunération comprise entre ce plafond et l'équivalent de 4 plafonds"
+                          },
+                          {
+                            "fichier": "atelier/reference/sources/fpoc-format/fpoc-specification-r1.4.0-20260721.txt",
+                            "emetteur": "net_entreprises",
+                            "article": "spécification FPOC 1.4.0, TBPrev (l. 321-322)",
+                            "citation": "salaire brut comprise entre 1 et 4 PMSS"
+                          }
+                        ],
+                        "raisonnement": "La CCNEAC pose la tranche 2 de la prévoyance entre le plafond et quatre plafonds ; la spécification des fiches de paramétrage (net-entreprises) nomme cette tranche, de 1 à 4 plafonds, la tranche B de la prévoyance (TBPrev, composant 13 de la DSN)."
+                      }
+                    },
                     "source": {
                       "sources": [
                         {
@@ -12067,8 +12603,15 @@
                           "emetteur": "convention",
                           "article": "CCNEAC XII.2.2.2",
                           "citation": "entièrement à la charge de l'employeur"
+                        },
+                        {
+                          "fichier": "atelier/reference/sources/fpoc-format/fpoc-specification-r1.4.0-20260721.txt",
+                          "emetteur": "net_entreprises",
+                          "article": "spécification FPOC 1.4.0, TBPrev (l. 321-322)",
+                          "citation": "salaire brut comprise entre 1 et 4 PMSS"
                         }
-                      ]
+                      ],
+                      "raisonnement": "La CCNEAC (XII.2.2.2) pose 0,95 % entre la tranche 1 et la tranche 2, à la charge de l'employeur, la tranche 2 allant jusqu'à quatre plafonds (en-tête de XII.2) ; la spécification des fiches de paramétrage (net-entreprises) nomme cette tranche, de 1 à 4 plafonds, la tranche B de la prévoyance (TBPrev, composant 13 de la DSN)."
                     },
                     "note": "Cadre technicien intermittent de la CCNEAC : 0,95 % de la rémunération entre la tranche 1 et la tranche 2, à la charge de l'employeur ; la tranche 2 va jusqu'à quatre plafonds (en-tête de XII.2), journaliers pour un intermittent."
                   }
@@ -12085,7 +12628,7 @@
                       "article": "fiche 139, contrats des intermittents valables du 01/01/2025 au 31/12/2025",
                       "citation": "<Contrat LibelleContrat=\"PREVOYANCE INTERBRANCHE INTERMITTENTS\" ReferenceContrat=\"INTERBRANCHE\" />"
                     },
-                    "note": "Sous l'adhesion INTERBRANCHE, comme la prevoyance des autres cadres, a sa place de 2025 (202) : la fiche de parametrage de 2025 n'a qu'un contrat pour les intermittents, INTERBRANCHE, que le corps 2025 place a 202 (les Parametres Audiens 2025, § 3, rangent aussi le taux specifique des cadres de la CCNEAC sous l'accord interbranches). Montant = les lignes du bulletin (tranche A et tranche B), chaque part deja arrondie : une ligne 059 n'a qu'une base, et la tranche B n'est pas celle de la tranche A. A lire sur la fiche de parametrage d'une compagnie de la CCNEAC, qui dira si le complement a son propre contrat."
+                    "note": "Sous l'adhesion INTERBRANCHE, comme la prevoyance des autres cadres, a sa place de 2025 (202) : la fiche de parametrage de 2025 n'a qu'un contrat pour les intermittents, INTERBRANCHE, que le corps 2025 place a 202 (les Parametres Audiens 2025, § 3, rangent aussi le taux specifique des cadres de la CCNEAC sous l'accord interbranches). Montant = les lignes du bulletin (tranche A et tranche B), chaque part deja arrondie, et un composant 79 par tranche (11 et 13, `dsn::composants_79`). A lire sur la fiche de parametrage d'une compagnie de la CCNEAC, qui dira si le complement a son propre contrat."
                   }
                 }
               }
@@ -12238,7 +12781,7 @@
             }
           }
         },
-        "note": "0,100 point des 2,836 de la rubrique `autres_1` est la contribution conventionnelle Afdas de cette convention. Elle n'est pas isolee dans une rubrique a elle parce que le bulletin de reference l'agrege, et que la DSN la declare agregee : la separer changerait ce qui est declare. Sous une autre convention, c'est elle qui change dans l'agregat."
+        "note": "0,100 point des 2,416 de la rubrique `autres_1` est la contribution conventionnelle Afdas de cette convention. Elle n'est pas isolee dans une rubrique a elle parce que le bulletin de reference l'agrege, et que la DSN la declare agregee : la separer changerait ce qui est declare. Sous une autre convention, c'est elle qui change dans l'agregat."
       }
     }
   }
@@ -12379,6 +12922,26 @@
             "base": "brut",
             "efface": ["taux_sal"],
             "masquer_base_et_taux": true,
+            "composant_79": {
+              "type": "10",
+              "source": {
+                "sources": [
+                  {
+                    "fichier": "atelier/reference/fiches-parametrage/Audiens-Webconf-Nouveautes-2026.txt",
+                    "emetteur": "audiens",
+                    "article": "web-conférence Audiens 2026, p. 19, FNAS",
+                    "citation": "1,45% sur salaire brut"
+                  },
+                  {
+                    "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.79.txt",
+                    "emetteur": "gip_mds",
+                    "article": "S21.G00.79.001",
+                    "citation": "10 - Salaire brut Prévoyance"
+                  }
+                ],
+                "raisonnement": "Audiens pose le FNAS sur le salaire brut, sans plancher ni plafond, comme la CCNEAC (III.3.1 : « la totalité des salaires bruts ») ; la norme DSN déclare cette assiette « 10 - Salaire brut Prévoyance »."
+              }
+            },
             "par_representation": {
               "aucune": 1.45,
               "csec": {
@@ -12415,6 +12978,26 @@
             "famille": "COTISATIONS STATUTAIRES OU PRÉVUES PAR LA CONVENTION COLLECTIVE",
             "libelle": "FCAP (fonds commun d'aide au paritarisme)",
             "base": "brut",
+            "composant_79": {
+              "type": "10",
+              "source": {
+                "sources": [
+                  {
+                    "fichier": "atelier/reference/fiches-parametrage/Audiens-Webconf-Nouveautes-2026.txt",
+                    "emetteur": "audiens",
+                    "article": "web-conférence Audiens 2026, p. 19, FCAP",
+                    "citation": "0,25% sur salaire brut"
+                  },
+                  {
+                    "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.79.txt",
+                    "emetteur": "gip_mds",
+                    "article": "S21.G00.79.001",
+                    "citation": "10 - Salaire brut Prévoyance"
+                  }
+                ],
+                "raisonnement": "Audiens pose le FCAP sur le salaire brut, sans plancher ni plafond, comme la CCNEAC (II.2.1 : « 0,25 % du montant des salaires bruts ») ; la norme DSN déclare cette assiette « 10 - Salaire brut Prévoyance »."
+              }
+            },
             "taux_pat": 0.25,
             "efface": ["taux_sal"],
             "source": {
@@ -12498,6 +13081,26 @@
                     "base": "t2_prevoyance_journaliere",
                     "taux_pat": 0.95,
                     "taux_sal": null,
+                    "composant_79": {
+                      "type": "13",
+                      "source": {
+                        "sources": [
+                          {
+                            "fichier": "atelier/reference/sources/kali-1285-titres-ii-iii-x-xi-xii-20260923.md",
+                            "emetteur": "convention",
+                            "article": "CCNEAC, en-tête de XII.2",
+                            "citation": "la tranche 2 porte sur la rémunération comprise entre ce plafond et l'équivalent de 4 plafonds"
+                          },
+                          {
+                            "fichier": "atelier/reference/sources/fpoc-format/fpoc-specification-r1.4.0-20260721.txt",
+                            "emetteur": "net_entreprises",
+                            "article": "spécification FPOC 1.4.0, TBPrev (l. 321-322)",
+                            "citation": "salaire brut comprise entre 1 et 4 PMSS"
+                          }
+                        ],
+                        "raisonnement": "La CCNEAC pose la tranche 2 de la prévoyance entre le plafond et quatre plafonds ; la spécification des fiches de paramétrage (net-entreprises) nomme cette tranche, de 1 à 4 plafonds, la tranche B de la prévoyance (TBPrev, composant 13 de la DSN)."
+                      }
+                    },
                     "source": {
                       "sources": [
                         {
@@ -12511,9 +13114,15 @@
                           "emetteur": "audiens",
                           "article": "web-conférence Audiens 2026, p. 10",
                           "citation": "Total TB 0,95"
+                        },
+                        {
+                          "fichier": "atelier/reference/sources/fpoc-format/fpoc-specification-r1.4.0-20260721.txt",
+                          "emetteur": "net_entreprises",
+                          "article": "spécification FPOC 1.4.0, TBPrev (l. 321-322)",
+                          "citation": "salaire brut comprise entre 1 et 4 PMSS"
                         }
                       ],
-                      "raisonnement": "La CCNEAC (XII.2.2.2 : 0,95 % entre T1 et T2, employeur) et Audiens (total TB cadres EAC 0,95)."
+                      "raisonnement": "La CCNEAC (XII.2.2.2 : 0,95 % entre T1 et T2, employeur) et Audiens (total TB cadres EAC 0,95) ; la spécification des fiches de paramétrage (net-entreprises) dit que la tranche B (TBPrev, composant 13 de la DSN) est celle de 1 à 4 plafonds."
                     },
                     "note": "Cadre technicien intermittent de la CCNEAC : 0,95 % de la rémunération entre la T1 et quatre plafonds journaliers, à la charge de l'employeur."
                   }
@@ -12524,7 +13133,7 @@
                       "prevoyance",
                       "prevoyance_tb"
                     ],
-                    "note": "Sous l'adhesion INTERBRANCHE, comme la prevoyance des autres cadres : le tableau Audiens 2026 p. 11 range ce complement dans << Interbranche 2026 -- Entreprises Artistiques et Culturelles >>. Montant = les lignes du bulletin (tranche A et tranche B), chaque part deja arrondie : une ligne 059 n'a qu'une base, et la tranche B n'est pas celle de la tranche A. A lire sur la fiche de parametrage d'une compagnie de la CCNEAC, qui dira si le complement a son propre contrat."
+                    "note": "Sous l'adhesion INTERBRANCHE, comme la prevoyance des autres cadres : le tableau Audiens 2026 p. 11 range ce complement dans << Interbranche 2026 -- Entreprises Artistiques et Culturelles >>. Montant = les lignes du bulletin (tranche A et tranche B), chaque part deja arrondie, et un composant 79 par tranche (11 et 13, `dsn::composants_79`). A lire sur la fiche de parametrage d'une compagnie de la CCNEAC, qui dira si le complement a son propre contrat."
                   }
                 }
               }
@@ -12919,6 +13528,26 @@
             "taux_pat": 0.06,
             "efface": ["taux_sal"],
             "masquer_base_et_taux": true,
+            "composant_79": {
+              "type": "11",
+              "source": {
+                "sources": [
+                  {
+                    "fichier": "atelier/reference/sources/audiens-2026-webconf-nouveautes-taux-conventionnels-20260929.md",
+                    "emetteur": "audiens",
+                    "article": "Audiens, web-conférence 2026, diapo 19, APPAV",
+                    "citation": "0,06% plafonné à T1 Agirc-Arrco"
+                  },
+                  {
+                    "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.79.txt",
+                    "emetteur": "gip_mds",
+                    "article": "S21.G00.79.001",
+                    "citation": "11 - Tranche A Prévoyance"
+                  }
+                ],
+                "raisonnement": "Audiens pose l'APPAV sur la tranche 1 (« plafonné à T1 Agirc-Arrco » : un plafond mensuel pour un permanent, le plafond annuel pour un intermittent, d'où son brut) ; la norme DSN déclare la tranche du salaire jusqu'au plafond « 11 - Tranche A Prévoyance »."
+              }
+            },
             "source": {
               "sources": [
                 {
@@ -13083,7 +13712,7 @@
             }
           }
         },
-        "note": "0,100 point des 2,836 de la rubrique `autres_1` est la contribution conventionnelle Afdas de cette convention. Elle n'est pas isolee dans une rubrique a elle parce que le bulletin de reference l'agrege, et que la DSN la declare agregee : la separer changerait ce qui est declare. Sous une autre convention, c'est elle qui change dans l'agregat."
+        "note": "0,100 point des 2,416 de la rubrique `autres_1` est la contribution conventionnelle Afdas de cette convention. Elle n'est pas isolee dans une rubrique a elle parce que le bulletin de reference l'agrege, et que la DSN la declare agregee : la separer changerait ce qui est declare. Sous une autre convention, c'est elle qui change dans l'agregat."
       }
     },
     "3097": {
@@ -13148,6 +13777,26 @@
             "taux_pat": 0.04,
             "efface": ["taux_sal"],
             "masquer_base_et_taux": true,
+            "composant_79": {
+              "type": "10",
+              "source": {
+                "sources": [
+                  {
+                    "fichier": "atelier/reference/sources/kali-3097-contributions-prevoyance-20260925.md",
+                    "emetteur": "convention",
+                    "article": "art. 3 du protocole CCHSCT",
+                    "citation": "est fixé à 0,04 % du montant brut des salaires versés"
+                  },
+                  {
+                    "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.79.txt",
+                    "emetteur": "gip_mds",
+                    "article": "S21.G00.79.001",
+                    "citation": "10 - Salaire brut Prévoyance"
+                  }
+                ],
+                "raisonnement": "Le protocole CCHSCT de la 3097 pose la contribution sur le montant brut des salaires, sans plafond ; la norme DSN déclare cette assiette « 10 - Salaire brut Prévoyance ». Audiens la dit « plafonnée à T2 Agirc-Arrco » (huit plafonds) : ce plafond se déclarerait (les tranches A, B et C de la prévoyance, composants 11, 13 et 14, couvrent de 0 à 8 plafonds), mais le texte de la convention l'emporte sur ce que l'organisme collecte : pas de tolérance, la loi. L'assiette est le brut entier."
+              }
+            },
             "source": {
               "sources": [
                 {
@@ -13165,7 +13814,7 @@
               ],
               "raisonnement": "Le protocole CCHSCT de la 3097 (art. 3 : 0,04 % du montant brut des salaires) et Audiens (0,04 %)."
             },
-            "note": "CCHSCT de la production cinématographique : 0,04 % du brut, à la charge de l'entreprise, en DSN depuis janvier 2026.\nLe brut, plafonne a la T2 Agirc-Arrco (huit plafonds). Pour un intermittent, dont le plafond Agirc-Arrco non cadre est annuel (Parametres Audiens 2026 p. 1), c'est son brut ; pour un permanent, huit plafonds mensuels."
+            "note": "CCHSCT de la production cinématographique : 0,04 % du brut, à la charge de l'entreprise, en DSN depuis janvier 2026.\nLe brut entier, comme le dit le protocole : le plafond qu'Audiens y met (la T2 Agirc-Arrco) ne s'applique pas, le texte de la convention l'emporte."
           },
           {
             "id": "paritarisme",
@@ -13179,6 +13828,26 @@
             "taux_pat": 0.045,
             "efface": ["taux_sal"],
             "masquer_base_et_taux": true,
+            "composant_79": {
+              "type": "10",
+              "source": {
+                "sources": [
+                  {
+                    "fichier": "atelier/reference/sources/kali-3097-contributions-prevoyance-20260925.md",
+                    "emetteur": "convention",
+                    "article": "Accord du 03/11/2015 relatif a l'aide au paritarisme, art. 2.1 (3097)",
+                    "citation": "0,045 % de la masse salariale brute"
+                  },
+                  {
+                    "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.79.txt",
+                    "emetteur": "gip_mds",
+                    "article": "S21.G00.79.001",
+                    "citation": "10 - Salaire brut Prévoyance"
+                  }
+                ],
+                "raisonnement": "L'accord du 03/11/2015 pose l'aide au paritarisme sur la masse salariale brute, sans plafond ; la norme DSN déclare cette assiette « 10 - Salaire brut Prévoyance ». Audiens la dit « plafonnée à T2 Agirc-Arrco » (huit plafonds) : ce plafond se déclarerait (les tranches A, B et C de la prévoyance, composants 11, 13 et 14, couvrent de 0 à 8 plafonds), mais le texte de la convention l'emporte sur ce que l'organisme collecte : pas de tolérance, la loi. L'assiette est le brut entier."
+              }
+            },
             "source": {
               "sources": [
                 {

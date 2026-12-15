@@ -611,7 +611,10 @@ const FACULTATIVES: &str = "COTISATIONS ET CONTRIBUTIONS SOCIALES FACULTATIVES";
 /// (l. 175-178) : « totaliser les contributions légales à la charge exclusive de l'employeur dans la rubrique « Autres
 /// charges dues par l'employeur » ». La caisse est propre au secteur, legale (C. trav. L. 3141-32 et D. 7121-40,
 /// atelier/reference/sources/code-du-travail/articles-20261013.md : l'employeur du spectacle « s'affilie ») et a la seule
-/// charge de l'employeur (le bareme n'a pas de taux salarial).
+/// charge de l'employeur (le bareme n'a pas de taux salarial). Thalie sante des intermittents de meme (Q 11) : propre
+/// au secteur, a la seule charge de l'employeur (le bareme n'a pas de taux salarial) : la cotisation au service de sante
+/// au travail des intermittents (la 3097, art. 26 : « l'employeur doit obligatoirement cotiser au centre médical de la
+/// Bourse » ; la 1285, art. XVIII.1 : « Thalie Santé (ex-CMB) » ; `conventions/`).
 ///
 /// Une garantie de prevoyance de la paie (`garanties`, `engagement::calcul::garanties_de_prevoyance`) est facultative.
 fn rang(l: &engagement::calcul::LigneCotisation, garanties: &[IdDeCotisation]) -> Rang {
@@ -633,7 +636,7 @@ fn rang(l: &engagement::calcul::LigneCotisation, garanties: &[IdDeCotisation]) -
         Rang::Ligne(3, FAMILLE)
     } else if *id == cot::CHOMAGE {
         Rang::Ligne(4, CHOMAGE)
-    } else if seule_employeur && (Regroupement::DE_L_EMPLOYEUR_SEUL.contains(id) || *id == cot::CONGES_SPEC) {
+    } else if seule_employeur && (Regroupement::DE_L_EMPLOYEUR_SEUL.contains(id) || [cot::CONGES_SPEC, cot::THALIE, cot::THALIE_TB].contains(id)) {
         Rang::Autres
     } else if Regroupement::DE_LA_CONVENTION.contains(id) {
         Rang::Ligne(8, CONVENTION)

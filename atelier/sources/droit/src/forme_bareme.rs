@@ -909,13 +909,16 @@ pub const APEC_T1: IdDeCotisation = IdDeCotisation::du_moteur("apec_t1");
 pub const APEC_T2: IdDeCotisation = IdDeCotisation::du_moteur("apec_t2");
 pub const ATMP: IdDeCotisation = IdDeCotisation::du_moteur("atmp");
 /// Les contributions que l'employeur paie seul et que le modele du bulletin agrege dans « Autres charges dues par
-/// l'employeur » (la caisse des Conges Spectacles comprise), et celles de la convention (FNAS, FCAP, paritarisme), que la
-/// comparaison d'un bulletin importe groupe (`engagement::ecarts::cotisation_de`).
+/// l'employeur » (la caisse des Conges Spectacles et Thalie sante comprises), et celles de la convention (FNAS, FCAP,
+/// paritarisme), que la comparaison d'un bulletin importe groupe (`engagement::ecarts::cotisation_de`).
 pub const AUTRES_1: IdDeCotisation = IdDeCotisation::du_moteur("autres_1");
 pub const AUTRES_2: IdDeCotisation = IdDeCotisation::du_moteur("autres_2");
 pub const AUTRES_3: IdDeCotisation = IdDeCotisation::du_moteur("autres_3");
 pub const AUTRES_4: IdDeCotisation = IdDeCotisation::du_moteur("autres_4");
 pub const CONGES_SPEC: IdDeCotisation = IdDeCotisation::du_moteur("conges_spec");
+/// Thalie Sante des intermittents, ses deux tranches de prevoyance (fiche Audiens 139, `<TAPrev>` et `<TBPrev>`).
+pub const THALIE: IdDeCotisation = IdDeCotisation::du_moteur("thalie");
+pub const THALIE_TB: IdDeCotisation = IdDeCotisation::du_moteur("thalie_tb");
 pub const FCAP: IdDeCotisation = IdDeCotisation::du_moteur("fcap");
 pub const PARITARISME: IdDeCotisation = IdDeCotisation::du_moteur("paritarisme");
 /// Les lignes dont l'organisme et le compte de tiers recoivent les parts Urssaf et chomage de la reduction generale
@@ -954,8 +957,11 @@ forme! {
         /// propre ligne, `CET`, de `par_nature.permanent`).
         pub cet_si_depasse: Option<Cet>,
         pub masquer_base_et_taux: Option<bool>,
-        /// Le type de composant de la base 31 de la DSN (S21.G00.79.001) que la sante pose (`bareme::bareme_sante`).
-        pub composant_79: Option<crate::base_assujettie::TypeDeComposant>,
+        /// LE TYPE DE COMPOSANT DE LA BASE 31 de la DSN (S21.G00.79.001) que declare une cotisation de base 31 qui nomme
+        /// la ligne (`CotisationDsn::lignes`, `ContributionDsn::lignes`), avec sa source ; la sante de la 3090 le pose de
+        /// son releve (`bareme::bareme_sante`), la tranche 2 d'un permanent de son regime (`bareme::bareme_prevoyance`).
+        /// Une ligne qu'une telle cotisation nomme le porte (test de structure du bareme livre).
+        pub composant_79: Option<Composant79>,
         /// Le facteur du taux AT/MP de la compagnie (`bareme::bareme_atmp`) : 0,7 pour un artiste (abattement de 30 %).
         #[serde(default, deserialize_with = "socle::grandeurs::lu::court::option::deserialize")]
         pub facteur_atmp: Option<Coefficient>,
@@ -968,39 +974,23 @@ forme! {
         /// Les niveaux de la complementaire sante d'un permanent de la 3090 (`bareme::bareme_sante`).
         pub releve_svp_sante: Option<ReleveSante>,
         /// LES COMPOSANTS D'UNE PART PATRONALE QUE PLUSIEURS ORGANISMES ENCAISSENT (`autres_1` des intermittents :
-        /// l'Urssaf, l'Afdas, Audiens pour la Thalie) : chacun son taux et son organisme, ou la cotisation de la DSN qui
-        /// le declare. Le taux patronal en est la somme (`bareme::taux_des_composants`, a la lecture du socle : il ne
-        /// s'ecrit pas a cote), et le montant de la ligne se calcule sur ce taux, arrondi une fois (pas comme
-        /// `composants`). Le journal comptable et l'etat des cotisations par organisme y lisent ce que chacun encaisse
-        /// (`engagement::encaissements`) ; une couche qui pose un autre taux patronal les retire (`bareme::modifier`).
-        pub composants_encaisses: Option<Vec<ComposantEncaisse>>,
+        /// l'Urssaf, l'Afdas) : chacun son taux et son organisme. Le taux patronal en est la somme
+        /// (`bareme::taux_des_composants`, a la lecture du socle : il ne s'ecrit pas a cote), et le montant de la ligne
+        /// se calcule sur ce taux, arrondi une fois (pas comme `composants`). Le journal comptable et l'etat des
+        /// cotisations par organisme y lisent ce que chacun encaisse (`engagement::encaissements`) ; une couche qui pose
+        /// un autre taux patronal les retire (`bareme::modifier`).
+        pub composants_encaisses: Option<Vec<ComposantAUnOrganisme>>,
         pub a_confirmer: Option<String>,
     }
 }
 
-/// UN COMPOSANT D'UNE PART PATRONALE QUE PLUSIEURS ORGANISMES ENCAISSENT (`Rubrique::composants_encaisses`) : un taux et
-/// l'organisme qui l'encaisse, ou la cotisation de la DSN qui le declare (son taux et son organisme sont les siens).
-#[derive(Debug, Clone, Deserialize)]
-#[serde(untagged)]
-pub enum ComposantEncaisse {
-    AUnOrganisme(ComposantAUnOrganisme),
-    DeclareEnDsn(ComposantDeclareEnDsn),
-}
-
 forme! {
-    /// Un composant que l'organisme `organisme` encaisse, a son taux.
+    /// UN COMPOSANT D'UNE PART PATRONALE QUE PLUSIEURS ORGANISMES ENCAISSENT (`Rubrique::composants_encaisses`) : le
+    /// taux que l'organisme `organisme` encaisse.
     pub struct ComposantAUnOrganisme {
         #[serde(deserialize_with = "socle::grandeurs::lu::court::deserialize")]
         pub taux: Taux,
         pub organisme: crate::organismes::CleDOrganisme,
-    }
-}
-
-forme! {
-    /// Un composant que la cotisation `cotisation` de la DSN declare (`cotisations_dsn` de la meme section du bareme,
-    /// sinon du corps), a son taux, a son organisme.
-    pub struct ComposantDeclareEnDsn {
-        pub cotisation: crate::code_cotisation::CleDeCotisationDsn,
     }
 }
 
@@ -1061,7 +1051,6 @@ forme! {
 pub struct ReleveSante {
     pub niveaux: BTreeMap<NiveauDeGarantie, NiveauSante>,
     pub part_employeur: Taux,
-    pub composant_79: Option<Composant79>,
     pub source: Option<Fondement>,
     pub note: Option<String>,
 }
@@ -1075,11 +1064,15 @@ forme! {
     }
 }
 
-forme! {
-    pub struct Composant79 {
-        #[serde(rename = "type")]
-        pub genre: crate::base_assujettie::TypeDeComposant,
-    }
+/// Un type de composant de base assujettie (S21.G00.79.001), et le texte qui le dit (`source`, obligatoire : un
+/// composant se declare parce qu'un texte le nomme). Hors de `forme!`, dont la source est facultative.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Composant79 {
+    #[serde(rename = "type")]
+    pub genre: crate::base_assujettie::TypeDeComposant,
+    pub source: Fondement,
+    pub note: Option<String>,
 }
 
 forme! {
@@ -1101,6 +1094,7 @@ forme! {
         #[serde(default, deserialize_with = "socle::grandeurs::lu::court::liste_option::deserialize")]
         pub composants_sal: Option<Vec<Taux>>,
         pub cet_si_depasse: Option<Cet>,
+        pub composant_79: Option<Composant79>,
         pub rempli_par: Option<String>,
         pub a_confirmer: Option<String>,
     }
@@ -1137,6 +1131,10 @@ forme! {
         /// la cotisation declare a son taux (la prevoyance des intermittents). Le journal comptable et l'etat des
         /// cotisations par organisme y lisent a qui va la ligne (`engagement::encaissements`) ; la DSN ne la lit pas.
         pub paie_la_ligne: Option<IdDeCotisation>,
+        /// LE COMPOSANT DE SA BASE 31 QUAND ELLE SE DECLARE A SON TAUX (sans `lignes` : la prevoyance des intermittents,
+        /// adhesion INTERBRANCHE), avec le texte qui le dit ; `dsn::cotisations` le declare sur la base qu'elle retient.
+        /// Une cotisation qui somme des lignes prend le composant de chacune (`Rubrique::composant_79`).
+        pub composant_79: Option<Composant79>,
         /// Une cotisation ajoutee : celle apres laquelle elle se range.
         pub apres: Option<CodeCotisation81>,
     }
@@ -1144,9 +1142,7 @@ forme! {
 
 impl CotisationDsn {
     /// LE MONTANT D'UNE COTISATION QUI SE DECLARE A SON TAUX, sur la base `b` : la somme de ses composants, chacun au
-    /// centime, sinon son taux, au centime ; `None` : elle n'a pas de taux. La DSN le declare (S21.G00.81.004), et le
-    /// journal comptable en credite son organisme quand elle est un composant d'une ligne du bulletin
-    /// (`Rubrique::composants_encaisses`).
+    /// centime, sinon son taux, au centime ; `None` : elle n'a pas de taux. La DSN le declare (S21.G00.81.004).
     pub fn montant_au_taux(&self, b: Montant) -> Option<Montant> {
         let taux = self.taux?.0;
         Some(match self.composants.as_ref().filter(|c| !c.is_empty()) {
@@ -1174,6 +1170,7 @@ impl CotisationDsn {
             code_insee: None,
             lignes: None,
             paie_la_ligne: None,
+            composant_79: None,
             apres: None,
             source: None,
             note: None,
@@ -1945,6 +1942,8 @@ forme! {
         pub efface: Option<Vec<Part>>,
         pub masquer_base_et_taux: Option<bool>,
         pub par_representation: Option<BTreeMap<String, TauxParPopulation>>,
+        /// Le composant de la base 31 de la ligne (`Rubrique::composant_79`), quand une contribution de branche la declare.
+        pub composant_79: Option<Composant79>,
         pub apres: Option<IdDeCotisation>,
     }
 }
