@@ -1412,13 +1412,11 @@ impl Fenetre {
         // Sous l'un des dossiers permis, avant de rien demander au disque : un chemin d'ailleurs ne dit pas s'il existe.
         let mut permis = vec![documents::DossierDeTravail::Exports.sous(&racine), documents::DossierHorsDuMois::Exercices.sous(&racine)];
         let fichier = racine.join(chemin.texte());
-        // Sous les sorties, les dossiers qui portent le nom d'un mois, et eux seuls.
+        // Sous les sorties, le dossier qui porte le nom d'un mois, et lui seul : lu dans le chemin, sans rien demander au disque.
         let des_mois = documents::DossierDuMois::des_mois(&racine);
-        if fichier.starts_with(&des_mois) {
-            match socle::fichiers::nommes_d_un_mois(&des_mois, None) {
-                Ok(mois) => permis.extend(mois.into_iter().map(|m| m.chemin)),
-                Err(e) => return dit(500, e.phrase),
-            }
+        if let Ok(sous) = fichier.strip_prefix(&des_mois) {
+            let du_mois = sous.components().next().map(|c| c.as_os_str()).filter(|n| socle::mois::Mois::du_nom(n).is_some());
+            permis.extend(du_mois.map(|n| des_mois.join(n)));
         }
         let Some(sien) = permis.iter().find(|d| fichier.starts_with(d)) else { return interdit() };
         let panne = |e: std::io::Error| dit(500, socle::fichiers::panne_fichier(&e, std::path::Path::new(chemin.texte())));
@@ -1430,10 +1428,12 @@ impl Fenetre {
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => return introuvable(),
             Err(e) => return panne(e),
         };
-        match sien.canonicalize() {
-            Ok(d) if vrai.starts_with(&d) => {}
-            Ok(_) => return interdit(),
-            Err(e) => return panne(e),
+        // Le dossier permis, tel qu'il est sur le disque, est lui-meme dans la compagnie : un dossier permis qui serait un
+        // lien vers ailleurs ne se sert pas.
+        match (sien.canonicalize(), racine.canonicalize()) {
+            (Ok(d), Ok(r)) if vrai.starts_with(&d) && d.starts_with(&r) => {}
+            (Ok(_), Ok(_)) => return interdit(),
+            (Err(e), _) | (_, Err(e)) => return panne(e),
         }
         let sorte = match vrai.extension().and_then(|e| e.to_str()).map(str::to_ascii_lowercase).as_deref() {
             Some("zip") => "application/zip",

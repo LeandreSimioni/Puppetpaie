@@ -648,6 +648,7 @@ pub fn nature_de(classe: Option<Classe>) -> Nature {
         | Classe::FormeNonPortee
         | Classe::CalculImpossible
         | Classe::Disque
+        | Classe::Abime
         | Classe::XmlIllisible
         | Classe::ArchiveIllisible
         | Classe::ArchiveNonLue

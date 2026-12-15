@@ -828,7 +828,7 @@ pub fn lire_fichier<T: DeserializeOwned>(fichier: &Path, phrase: &str) -> R<T> {
         return Ok(t);
     }
     let mut d = serde_json::Deserializer::from_str(&texte);
-    match serde_path_to_error::deserialize(&mut d) { Ok(t) => Ok(t), Err(e) => Err(refus(phrase, Some(fichier), &e, &texte, true)) }
+    match serde_path_to_error::deserialize(&mut d) { Ok(t) => Ok(t), Err(e) => Err(refus(phrase, Some(fichier), &e, &texte, true).reclasser(crate::echec::Classe::Abime)) }
 }
 
 /// UNE DONNEE DONT LES VALEURS NE S'AFFICHENT JAMAIS (l'identite d'une vraie compagnie, `compagnie::essai`) : le
@@ -1848,7 +1848,7 @@ pub(crate) fn ecrite<T: Send + Sync + 'static>(chemin: &Path, octets: Vec<u8>, f
 /// le geste ecrit ou efface (`ecriture::ecrire_json`, `ecriture::effacer`) se relit. `None` s'il n'existe pas.
 /// Partage : on ne la modifie pas ; deux lectures du meme contenu rendent la meme forme (`Arc::ptr_eq`). Le disque qui
 /// refuse le fichier est une panne, de sa classe (`fichiers::panne`) ; un JSON illisible se dit par `echec::du_disque`,
-/// une forme fausse par `phrase`, la cle et le detail a part (`lire`), sans classe : le fichier est abime.
+/// une forme fausse par `phrase`, la cle et le detail a part (`lire`) : le fichier est abime (`Classe::Abime`).
 #[track_caller]
 pub fn partagee<T: DeserializeOwned + Send + Sync + 'static>(chemin: &Path, phrase: &str) -> R<Option<Arc<T>>> {
     let cle = (chemin.to_path_buf(), TypeId::of::<T>());
@@ -1889,7 +1889,7 @@ fn des_octets<T: DeserializeOwned>(chemin: &Path, octets: &[u8], phrase: &str) -
     let mut d = serde_json::Deserializer::from_slice(octets);
     let t = match serde_path_to_error::deserialize(&mut d) {
         Ok(t) => t,
-        Err(e) if e.inner().classify() == serde_json::error::Category::Data => return Err(refus(phrase, None, &e, &String::from_utf8_lossy(octets), true)),
+        Err(e) if e.inner().classify() == serde_json::error::Category::Data => return Err(refus(phrase, None, &e, &String::from_utf8_lossy(octets), true).reclasser(crate::echec::Classe::Abime)),
         Err(e) => return Err(crate::echec::du_disque(&chemin, e.inner())),
     };
     match d.end() { Ok(()) => Ok(t), Err(e) => Err(crate::echec::du_disque(&chemin, &e)) }

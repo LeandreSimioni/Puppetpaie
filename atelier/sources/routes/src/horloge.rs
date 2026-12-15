@@ -169,7 +169,8 @@ fn est_une_erreur_d_operation(e: &Echec) -> bool {
         || matches!(
         e.classe,
         Some(
-            Classe::Refuse
+            Classe::Abime
+                | Classe::Refuse
                 | Classe::Manque
                 | Classe::CaseExigee
                 | Classe::SortieAbsente

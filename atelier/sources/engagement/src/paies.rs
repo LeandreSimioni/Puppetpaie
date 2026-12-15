@@ -535,14 +535,14 @@ pub fn presentes(racine: &std::path::Path, o: &Objet) -> R<BTreeMap<Mois, Chapit
 
 /// COMBIEN DE LIGNES DES PAIES ECRITES DE LA COMPAGNIE PORTENT CHAQUE RUBRIQUE : chaque mois paye, la paie presente de
 /// chaque engagement (une paie en saisie n'est pas ecrite), ses lignes (`FormeDEngagement::lignes`), comptees dans
-/// `compte`. Un fichier de paies qui ne se relit pas (son JSON abime, ou une forme que son type refuse : les seuls refus
-/// sans classe de `socle::forme::partagee`) ne compte rien ici, l'ordre d'une liste seul en depend : la route de son mois
+/// `compte`. Un fichier de paies qui ne se relit pas (son JSON abime, ou une forme que son type refuse : `Classe::Abime`,
+/// `socle::forme::partagee`) ne compte rien ici, l'ordre d'une liste seul en depend : la route de son mois
 /// le dit quand elle le lit. Une panne du disque, un defaut du logiciel remontent.
 pub(crate) fn compter_les_lignes(racine: &std::path::Path, compte: &mut BTreeMap<droit::catalogue::CodeDeRubrique, usize>) -> R<()> {
     for m in mois_payes(racine)? {
         let f = match fichier(racine, m) {
             Ok(f) => f,
-            Err(abime) if abime.classe.is_none() => continue,
+            Err(abime) if abime.classe == Some(socle::echec::Classe::Abime) => continue,
             Err(e) => return Err(e),
         };
         for p in f.iter().flat_map(|f| &f.paies).filter_map(|e| e.presente.as_ref()?.ecrite()) {

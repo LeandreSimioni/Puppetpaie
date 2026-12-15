@@ -554,7 +554,7 @@ pub(crate) fn aide_d_un_contrat(
     let lu = LuPour::Contrat { catalogues, idcc, jour };
     let (grille, _) = match f.grille(&lu) {
         Ok(g) => g,
-        Err(e) if matches!(e.classe, None | Some(socle::echec::Classe::BaremeSansValeur)) => return Ok(ConventionDuMetier { manque: Some(e.phrase), ..rien() }),
+        Err(e) if matches!(e.classe, None | Some(socle::echec::Classe::Abime | socle::echec::Classe::BaremeSansValeur)) => return Ok(ConventionDuMetier { manque: Some(e.phrase), ..rien() }),
         Err(e) => return Err(e),
     };
     let sans_minimum = match f.releve.ne_fixe_rien() {
