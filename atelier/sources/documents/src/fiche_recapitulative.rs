@@ -20,6 +20,11 @@ use socle::echec::{erreur, Classe, Echec};
 use socle::mois::Mois;
 use socle::grandeurs::Montant;
 
+/// Le refus d'un etat qui n'a rien sur sa periode : le fait, porte a part (`etats_paie::RienSurLaPeriode`).
+fn rien_sur_la_periode(e: &Echec) -> bool {
+    e.forme_a_part::<etats_paie::RienSurLaPeriode>().is_some()
+}
+
 fn copie(e: &Echec) -> Echec {
     e.clone()
 }
@@ -162,15 +167,14 @@ impl<'a> Recapitulatifs<'a> {
     }
 
     /// CE QUE LES ETATS LUS N'ONT PAS PU DIRE, une phrase chacun : le dossier le dit a cote de ses pages, au lieu de taire
-    /// la fiche recapitulative. Seul un manque qui porte sa classe (une case a dire, le mois qu'une paie ferme :
-    /// `Echec::refus_sauf_panne`) : le refus sans classe d'un etat dit qu'il n'a rien sur la periode (`mois_pris`, un
-    /// livre sans bulletin), ce qui n'est pas un probleme et ne se dit pas.
+    /// la fiche recapitulative. Un etat qui n'a rien sur la periode (`etats_paie::RienSurLaPeriode`) n'est pas un
+    /// probleme et ne se dit pas.
     pub fn mis_de_cote(&self) -> Vec<String> {
         self.etats
             .iter()
             .flatten()
             .filter_map(|r| r.as_ref().err())
-            .filter(|e| e.classe.is_some() && e.dit_un_manque())
+            .filter(|e| !rien_sur_la_periode(e) && e.dit_un_manque())
             .map(|e| format!("Fiche récapitulative non faite : {}", e.phrase))
             .collect()
     }
@@ -185,8 +189,9 @@ impl<'a> Recapitulatifs<'a> {
         for i in 0..2 {
             let t = match self.etat(i) {
                 Ok(t) => t,
-                // Un etat qui dit un manque est laisse de cote, et se dit (`mis_de_cote`) ; une panne remonte.
-                Err(e) if e.dit_un_manque() => continue,
+                // Un etat qui n'a rien sur la periode est laisse de cote sans un mot ; celui qui dit un manque l'est
+                // aussi, et se dit (`mis_de_cote`) ; le reste remonte.
+                Err(e) if rien_sur_la_periode(&e) || e.dit_un_manque() => continue,
                 Err(e) => return Err(e),
             };
             let sections: Vec<Section> = t

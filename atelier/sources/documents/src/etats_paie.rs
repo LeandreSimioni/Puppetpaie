@@ -203,23 +203,36 @@ fn mois_pris(dispo: &BTreeMap<Mois, OrigineDuMois>, quand: &PeriodeDemandee) -> 
     match quand {
         PeriodeDemandee::Toutes => {
             if dispo.is_empty() {
-                return Err(refus("Aucun engagement : il n'y a pas de livre de paie à faire."));
+                return Err(RienSurLaPeriode::refus("Aucun engagement : il n'y a pas de livre de paie à faire."));
             }
             Ok(dispo.keys().copied().collect())
         }
         PeriodeDemandee::Mois(m) => {
             if !dispo.contains_key(m) {
-                return Err(refus(format!("Aucune paie en {} : aucun engagement ne touche ce mois.", m)));
+                return Err(RienSurLaPeriode::refus(format!("Aucune paie en {} : aucun engagement ne touche ce mois.", m)));
             }
             Ok(vec![*m])
         }
         PeriodeDemandee::Annee(_) => {
             let pris: Vec<Mois> = dispo.keys().copied().filter(|m| quand.contient(*m)).collect();
             if pris.is_empty() {
-                return Err(refus(format!("Aucune paie en {} : aucun engagement ne touche cette année.", quand.nom())));
+                return Err(RienSurLaPeriode::refus(format!("Aucune paie en {} : aucun engagement ne touche cette année.", quand.nom())));
             }
             Ok(pris)
         }
+    }
+}
+
+/// UN ETAT QUI N'A RIEN SUR SA PERIODE : aucun mois a lire (`mois_pris`), ou aucun bulletin dans ses mois (`livre_sur`).
+/// Ce n'est pas un probleme, et ce qui lit l'etat pour son compte (`fiche_recapitulative`) le reconnait a ce fait, porte
+/// a part du refus (`Echec::forme_a_part`), et le tait. Il ne porte que ce fait (il s'ecrit `{}`) : la route de l'etat
+/// rend la phrase, et rien a cote.
+#[derive(Debug, Clone, Serialize)]
+pub struct RienSurLaPeriode {}
+
+impl RienSurLaPeriode {
+    fn refus(phrase: impl Into<String>) -> socle::echec::Echec {
+        socle::echec::refus_avec(phrase, socle::echec::APart::forme(RienSurLaPeriode {}))
     }
 }
 
@@ -259,7 +272,7 @@ impl<'a> Lecture<'a> {
     /// qui ne se rangent pas se disent (`avertissements`).
     pub fn paies(&mut self, mois: Mois) -> R<Rc<Vec<PaieDuMois>>> {
         if !self.paies.contains_key(&mois) {
-            let engagement::etats::VersesDuMois { paies, de_cote: a_dire } = engagement::etats::verses_du_mois(self.ctx, &self.compagnie, mois, self.departs, self.porteurs).map_err(socle::echec::Echec::refus_sauf_panne)?;
+            let engagement::etats::VersesDuMois { paies, de_cote: a_dire } = engagement::etats::verses_du_mois(self.ctx, &self.compagnie, mois, self.departs, self.porteurs).map_err(socle::echec::Echec::refus_du_mois)?;
             self.a_dire.extend(a_dire);
             self.paies.insert(mois, Rc::new(paies));
         }
@@ -290,7 +303,7 @@ impl<'a> Lecture<'a> {
     pub fn pas(&mut self, mois: Mois) -> R<Rc<Vec<Option<Prelevement>>>> {
         if !self.pas.contains_key(&mois) {
             let paies = self.paies(mois)?;
-            let v = crate::prelevement::du_mois(&paies).map_err(socle::echec::Echec::refus_sauf_panne)?;
+            let v = crate::prelevement::du_mois(&paies).map_err(socle::echec::Echec::refus_du_mois)?;
             self.pas.insert(mois, Rc::new(v));
         }
         Ok(Rc::clone(&self.pas[&mois]))
@@ -630,8 +643,8 @@ fn lignes_du_mois(ctx: &Contexte, compagnie: &engagement::variables::VariablesDe
     if engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.vue_du_mois(mois)?.is_none() && !mois_importes(ctx)?.contains(&mois) && !porteurs.mois_qui_portent(departs).contains(&mois) {
         return Err(erreur(Classe::Refuse, format!("{} : aucun engagement ne touche ce mois.", mois)));
     }
-    let engagement::etats::VersesDuMois { paies, de_cote: a_dire } = engagement::etats::verses_du_mois(ctx, compagnie, mois, departs, porteurs).map_err(socle::echec::Echec::refus_sauf_panne)?;
-    let pas = crate::prelevement::du_mois(&paies).map_err(socle::echec::Echec::refus_sauf_panne)?;
+    let engagement::etats::VersesDuMois { paies, de_cote: a_dire } = engagement::etats::verses_du_mois(ctx, compagnie, mois, departs, porteurs).map_err(socle::echec::Echec::refus_du_mois)?;
+    let pas = crate::prelevement::du_mois(&paies).map_err(socle::echec::Echec::refus_du_mois)?;
     let (mut lignes, mut sans_pas) = (Vec::new(), Vec::new());
     for (p, r) in paies.iter().zip(pas.iter()) {
         if r.is_none() && p.validee().is_some() {
@@ -774,7 +787,7 @@ fn livre_sur(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, d: &Demande, p:
     }
     // Des paies que le livre ne compte pas encore (`PaieDeCote`) : il repond, vide s'il le faut, et dit pourquoi.
     if lignes.is_empty() && a_dire.is_empty() {
-        return Err(refus("Aucun bulletin sur la période : rien à porter au livre de paie."));
+        return Err(RienSurLaPeriode::refus("Aucun bulletin sur la période : rien à porter au livre de paie."));
     }
     avert.extend(a_dire.iter().map(engagement::etats::PaieDeCote::phrase));
     if !sans_numeros.is_empty() {

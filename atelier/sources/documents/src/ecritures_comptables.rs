@@ -92,7 +92,7 @@ fn date_et_libelle(mois: Mois) -> (socle::date::Jour, String) {
 /// (`engagement::etats::EcartDeclare::indu`) ne se paie pas a rebours : son net est une creance sur le salarie, au debit du compte `a_recuperer` du
 /// plan (`Plan::a_recuperer`).
 pub fn ecritures_du_mois(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, mois: Mois, plan: &Plan, departs: &engagement::departs::Departs, porteurs: &engagement::etats::PorteursDesCorrections) -> R<(Vec<Ecriture>, Vec<String>)> {
-    let engagement::etats::VersesDuMois { paies, de_cote: a_dire } = engagement::etats::verses_du_mois(ctx, compagnie, mois, departs, porteurs).map_err(socle::echec::Echec::refus_sauf_panne)?;
+    let engagement::etats::VersesDuMois { paies, de_cote: a_dire } = engagement::etats::verses_du_mois(ctx, compagnie, mois, departs, porteurs).map_err(socle::echec::Echec::refus_du_mois)?;
     let (_, lib_mois) = date_et_libelle(mois);
     // LE PRELEVEMENT A LA SOURCE : celui du bulletin (`prelevement::des_paies`, la meme lecture, la meme position), retenu sur
     // le net et du a la DGFiP (compte 4421 « Prelevements a la source (Impot sur le revenu) » du plan
@@ -100,11 +100,11 @@ pub fn ecritures_du_mois(ctx: &Contexte, compagnie: &engagement::variables::Vari
     // mois declare est celui que la DSN du mois a declare (`engagement::etats::verses_du_mois` le porte sur sa paie), lu
     // et non recalcule au taux du jour (CGI art. 1671 : `prelevement::du_mois`) ; celui d'un ecart, celui que la DSN qui
     // le porte declare.
-    let pas_des_paies = crate::prelevement::du_mois(&paies).map_err(socle::echec::Echec::refus_sauf_panne)?;
+    let pas_des_paies = crate::prelevement::du_mois(&paies).map_err(socle::echec::Echec::refus_du_mois)?;
     // L'ORGANISME DE CHAQUE MONTANT : celui que la DSN lui donne (`engagement::encaissements`). Ce dont rien ne dit
     // l'organisme, et ce qu'encaisse un organisme sans compte de tiers, va au compte d'attente (`Plan::a_repartir`), et
     // se dit.
-    let orgs = mur::organismes(ctx).map_err(socle::echec::Echec::refus_sauf_panne)?;
+    let orgs = mur::organismes(ctx).map_err(socle::echec::Echec::refus_du_mois)?;
     let mut a_repartir: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
     let mut out: Vec<Ecriture> = Vec::new();
     // Les paies du mois ensemble, puis chaque ecart a part, avec ce que ses lignes disent de lui.
@@ -179,7 +179,7 @@ fn ecritures_du_groupe(
         *e += v;
     };
     for &(p, pas) in membres {
-        let lignes = p.encaissements(ctx, &orgs).map_err(socle::echec::Echec::refus_sauf_panne)?;
+        let lignes = p.encaissements(ctx, &orgs).map_err(socle::echec::Echec::refus_du_mois)?;
         // UN PERMANENT N'A PAS DE SPECTACLE : son brut va a sa propre section.
         let titre = match p.spectacle().and_then(|s| s.titre.dite()).filter(|t| !t.is_empty()) {
             Some(t) => t.clone(),

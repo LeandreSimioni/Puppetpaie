@@ -178,7 +178,12 @@ fn versements_a_corriger(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, moi
 /// « annulation de la declaration initiale accompagnee si opportun d'une declaration corrective » ; ici, aucune).
 fn annulations(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, departs: &engagement::departs::Departs, mois: Mois, mois_courant: Mois, rien_n_attend: RienNAttend) -> R<Vec<Reg>> {
     let mut out = Vec::new();
-    let non_actifs = engagement::etats::non_actifs_du_mois(ctx, mois).map_err(|e| e.reclasser(Classe::Illisible))?;
+    // Le refus de ce mois (`Echec::refuse_un_mois`) dit que ses engagements ne se lisent pas ; le reste (une panne)
+    // remonte avec sa classe.
+    let non_actifs = engagement::etats::non_actifs_du_mois(ctx, mois).map_err(|e| match e.refuse_un_mois() {
+        true => e.reclasser(Classe::Illisible),
+        false => e,
+    })?;
     for a in engagement::etats::annulations_dues(ctx, compagnie, mois, &non_actifs, mois_courant, departs, rien_n_attend, engagement::etats::tout_le_mois) {
         let a = a?;
         if a.due?.is_none() {

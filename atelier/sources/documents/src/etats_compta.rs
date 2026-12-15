@@ -1164,9 +1164,9 @@ pub fn trop_longs(ctx: &Contexte, format: FormatDExport, departs: &engagement::d
     for &m in &periode {
         match ecritures_du_mois(ctx, compagnie, m, &plan, departs, porteurs) {
             Ok((e, _)) => ecr.extend(e),
-            // Le refus d'un mois (une case, un mois illisible ou qui ne se regularise pas) reste sur lui ; une panne
-            // (`Echec::est_une_panne`) remonte.
-            Err(e) if !e.est_une_panne() => {}
+            // Le refus d'un mois (`Echec::refuse_un_mois` : une case, un mois illisible ou qui ne se regularise pas) reste
+            // sur lui ; le reste remonte avec sa classe.
+            Err(e) if e.refuse_un_mois() => {}
             Err(e) => return Err(e),
         }
     }
@@ -1704,9 +1704,9 @@ pub fn taxe_sur_les_salaires(ctx: &Contexte, d: &Demande) -> R<Tableau> {
                 }
                 paies
             }
-            // Le refus d'un mois (une case, un mois illisible ou qui ne se regularise pas) ecarte ce mois et se dit ; une
-            // panne (`Echec::est_une_panne`) remonte avec sa classe.
-            Err(e) if !e.est_une_panne() => {
+            // Le refus d'un mois (`Echec::refuse_un_mois` : une case, un mois illisible ou qui ne se regularise pas) ecarte
+            // ce mois et se dit ; le reste remonte avec sa classe.
+            Err(e) if e.refuse_un_mois() => {
                 avert.push(format!("{} : le mois ne se charge pas ({}) — écarté.", m, e.phrase));
                 ecartees = true;
                 continue;

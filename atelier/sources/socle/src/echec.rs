@@ -163,6 +163,81 @@ classes! {
 }
 
 impl Classe {
+    /// LE REFUS D'UN MOIS, pour l'etat qui lit ce mois parmi d'autres (`Echec::refus_du_mois`) : une case que la compagnie
+    /// n'a pas dite, une valeur que le bareme n'a pas encore, un mois qui ne se lit pas (illisible, abime) ou qui ne se
+    /// regularise pas. Il se dit sur ce mois et ne ferme pas les autres. Tout le reste remonte avec sa classe : une panne
+    /// (le disque, un defaut du logiciel), une valeur a saisir de nouveau (`ValeurARedire`, que sa route demande), une
+    /// forme, un calcul ou une piece que le moteur ne sait pas faire (qui part a l'editeur). Chaque classe est rangee ici,
+    /// sans cas par defaut : une classe neuve ne compile pas tant qu'elle ne l'est pas. Ce n'est pas la nature d'un
+    /// incident (`compagnie::incidents::nature_de`), qui repond a une autre question (part-il a l'editeur ?) : un barème
+    /// sans valeur part a l'editeur et n'est pourtant que le refus de son mois ; un fichier absent ou le reseau coupe n'y
+    /// partent pas et ne sont pourtant pas le refus d'un mois.
+    pub const fn refuse_un_mois(self) -> bool {
+        match self {
+            Classe::Refuse
+            | Classe::Manque
+            | Classe::TauxAtmpAbsent
+            | Classe::EffectifAbsent
+            | Classe::BaremeSansValeur
+            | Classe::ChapitreARecalculer
+            | Classe::Illisible
+            | Classe::Abime
+            | Classe::SaisieIncomplete
+            | Classe::CaseExigee
+            | Classe::MoisNonRegularisable => true,
+            Classe::MalFormee
+            | Classe::FormeNonPortee
+            | Classe::CalculImpossible
+            | Classe::FichierAbsent
+            | Classe::Disque
+            | Classe::XmlIllisible
+            | Classe::ArchiveIllisible
+            | Classe::ArchiveNonLue
+            | Classe::Reseau
+            | Classe::DelaiDepasse
+            | Classe::Coffre
+            | Classe::CoffreIllisible
+            | Classe::Organisme
+            | Classe::DepotRefuse
+            | Classe::Google
+            | Classe::Courriel
+            | Classe::CourrielAvecAvertissement
+            | Classe::Filet
+            | Classe::PreuveInsuffisante
+            | Classe::AucunDocument
+            | Classe::FicheRefusee
+            | Classe::ValeurARedire
+            | Classe::DsnDejaDeposee
+            | Classe::RepetitionManquante
+            | Classe::ModificationNonDeclarable
+            | Classe::FabriqueRefus
+            | Classe::VersionExigee
+            | Classe::HorsDeLaVersion
+            | Classe::DsnDeLAncienLogiciel
+            | Classe::CompteursVerrouilles
+            | Classe::AmorcageImpossible
+            | Classe::ActeReelRefuse
+            | Classe::ModeleIncomplet
+            | Classe::EnvoiBride
+            | Classe::CopieDeDeveloppement
+            | Classe::EditionBridee
+            | Classe::BoiteAbsente
+            | Classe::SortieAbsente
+            | Classe::OrdreTropPetit
+            | Classe::AnnuleRemplaceHorsDelai
+            | Classe::ExerciceClos
+            | Classe::SauvegardeAmbigue
+            | Classe::SauvegardeAbsente
+            | Classe::DossierNonVide
+            | Classe::EngagementEnSaisie
+            | Classe::DefautDuLogiciel
+            | Classe::RouteInconnue
+            | Classe::DemandeIllisible
+            | Classe::NonAutorise
+            | Classe::RequeteRefusee => false,
+        }
+    }
+
     /// La classe d'un fichier que le disque refuse : absent, ou refuse.
     pub fn du_disque(e: &std::io::Error) -> Classe {
         match e.kind() {
@@ -244,19 +319,19 @@ impl Echec {
         matches!(self.classe, None | Some(Classe::Abime | Classe::Refuse | Classe::Manque | Classe::TauxAtmpAbsent | Classe::EffectifAbsent | Classe::SaisieIncomplete | Classe::CaseExigee | Classe::BaremeSansValeur | Classe::ChapitreARecalculer))
     }
 
-    /// UNE PANNE, que rien de ce qu'on lit ne repare : le disque qui refuse (`vient_du_disque`), un defaut du logiciel.
-    pub fn est_une_panne(&self) -> bool {
-        self.vient_du_disque() || self.classe == Some(Classe::DefautDuLogiciel)
+    /// EST-CE LE REFUS D'UN MOIS, que l'etat qui le lit pour son compte (les paies d'un mois, ses ecritures) dit sur ce
+    /// mois et met de cote (`Classe::refuse_un_mois`) ? Un refus sans classe l'est aussi. Le reste remonte avec sa classe.
+    pub fn refuse_un_mois(&self) -> bool {
+        self.classe.is_none_or(Classe::refuse_un_mois)
     }
 
-    /// CE QUE DIT LE REFUS D'UN MOIS A L'ETAT QUI LE LIT POUR SON COMPTE (les paies d'un mois, ses ecritures) : tout ce
-    /// qui n'est pas une panne (`est_une_panne`) -- une case qui manque, un mois illisible ou qui ne se regularise pas --
-    /// est un manque de ce mois, un refus ordinaire (`Classe::Refuse`) que l'etat dit sur lui ou met de cote ; une panne
-    /// reste ce qu'elle est et remonte avec sa classe.
-    pub fn refus_sauf_panne(self) -> Echec {
-        match self.est_une_panne() {
-            true => self,
-            false => self.reclasser(Classe::Refuse),
+    /// CE QUE DIT LE REFUS D'UN MOIS A L'ETAT QUI LE LIT POUR SON COMPTE : un refus ordinaire (`Classe::Refuse`), que
+    /// l'etat dit sur ce mois ou met de cote (`refuse_un_mois`) ; tout autre echec reste ce qu'il est et remonte avec sa
+    /// classe (une panne, une valeur a saisir de nouveau, un defaut qui part a l'editeur).
+    pub fn refus_du_mois(self) -> Echec {
+        match self.refuse_un_mois() {
+            true => self.reclasser(Classe::Refuse),
+            false => self,
         }
     }
 
