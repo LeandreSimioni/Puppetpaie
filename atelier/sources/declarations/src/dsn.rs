@@ -1835,11 +1835,9 @@ fn contributions_dsn(ctx: &Contexte, orgs: &Organismes, mois: Mois, bar: &Bareme
     }
     // Les contributions que la compagnie doit (`bareme::contributions_dues`), comme ses contrats attendus
     // (`organismes::attendus`) : celle qu'on ne sait pas encore due se refuse, avec ce qui manque.
-    let dues = droit::bareme::contributions_dues(
-        bar.contributions_dsn.as_deref().unwrap_or_default(),
-        bar.contributions_conventionnelles.as_deref().unwrap_or_default(),
-        Ok(&bar.entreprise),
-    );
+    let dsn = bar.contributions_dsn.iter().flatten().cloned().collect::<Vec<_>>();
+    let conventionnelles = bar.contributions_conventionnelles.iter().flatten().cloned().collect::<Vec<_>>();
+    let dues = droit::bareme::contributions_dues(&dsn, &conventionnelles, Ok(&bar.entreprise));
     for (spec, inconnue) in dues.into_iter().filter(|(c, _)| mois >= c.en_dsn_depuis) {
         if let Some(e) = inconnue {
             return Err(e);
