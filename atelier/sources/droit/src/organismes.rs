@@ -56,7 +56,7 @@ forme_notee! {
 
 /// UN ORGANISME QU'AUCUNE DSN NE PAIE et qui encaisse pourtant une part d'une ligne du bulletin (l'Afdas, qui collecte la
 /// contribution conventionnelle des intermittents) : sa cle, son nom, et le texte qui dit qu'il l'encaisse. Ce qu'il
-/// encaisse, et a quel taux, est un composant de la ligne du bareme (`forme_bareme::ComposantEncaisse`).
+/// encaisse, et a quel taux, est un composant de la ligne du bareme (`forme_bareme::ComposantAUnOrganisme`).
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct OrganismeHorsDsn {

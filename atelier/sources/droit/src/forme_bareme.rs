@@ -969,39 +969,23 @@ forme! {
         /// Les niveaux de la complementaire sante d'un permanent de la 3090 (`bareme::bareme_sante`).
         pub releve_svp_sante: Option<ReleveSante>,
         /// LES COMPOSANTS D'UNE PART PATRONALE QUE PLUSIEURS ORGANISMES ENCAISSENT (`autres_1` des intermittents :
-        /// l'Urssaf, l'Afdas) : chacun son taux et son organisme, ou la cotisation de la DSN qui
-        /// le declare. Le taux patronal en est la somme (`bareme::taux_des_composants`, a la lecture du socle : il ne
-        /// s'ecrit pas a cote), et le montant de la ligne se calcule sur ce taux, arrondi une fois (pas comme
-        /// `composants`). Le journal comptable et l'etat des cotisations par organisme y lisent ce que chacun encaisse
-        /// (`engagement::encaissements`) ; une couche qui pose un autre taux patronal les retire (`bareme::modifier`).
-        pub composants_encaisses: Option<Vec<ComposantEncaisse>>,
+        /// l'Urssaf, l'Afdas) : chacun son taux et son organisme. Le taux patronal en est la somme
+        /// (`bareme::taux_des_composants`, a la lecture du socle : il ne s'ecrit pas a cote), et le montant de la ligne
+        /// se calcule sur ce taux, arrondi une fois (pas comme `composants`). Le journal comptable et l'etat des
+        /// cotisations par organisme y lisent ce que chacun encaisse (`engagement::encaissements`) ; une couche qui pose
+        /// un autre taux patronal les retire (`bareme::modifier`).
+        pub composants_encaisses: Option<Vec<ComposantAUnOrganisme>>,
         pub a_confirmer: Option<String>,
     }
 }
 
-/// UN COMPOSANT D'UNE PART PATRONALE QUE PLUSIEURS ORGANISMES ENCAISSENT (`Rubrique::composants_encaisses`) : un taux et
-/// l'organisme qui l'encaisse, ou la cotisation de la DSN qui le declare (son taux et son organisme sont les siens).
-#[derive(Debug, Clone, Deserialize)]
-#[serde(untagged)]
-pub enum ComposantEncaisse {
-    AUnOrganisme(ComposantAUnOrganisme),
-    DeclareEnDsn(ComposantDeclareEnDsn),
-}
-
 forme! {
-    /// Un composant que l'organisme `organisme` encaisse, a son taux.
+    /// UN COMPOSANT D'UNE PART PATRONALE QUE PLUSIEURS ORGANISMES ENCAISSENT (`Rubrique::composants_encaisses`) : le
+    /// taux que l'organisme `organisme` encaisse.
     pub struct ComposantAUnOrganisme {
         #[serde(deserialize_with = "socle::grandeurs::lu::court::deserialize")]
         pub taux: Taux,
         pub organisme: crate::organismes::CleDOrganisme,
-    }
-}
-
-forme! {
-    /// Un composant que la cotisation `cotisation` de la DSN declare (`cotisations_dsn` de la meme section du bareme,
-    /// sinon du corps), a son taux, a son organisme.
-    pub struct ComposantDeclareEnDsn {
-        pub cotisation: crate::code_cotisation::CleDeCotisationDsn,
     }
 }
 
@@ -1145,9 +1129,7 @@ forme! {
 
 impl CotisationDsn {
     /// LE MONTANT D'UNE COTISATION QUI SE DECLARE A SON TAUX, sur la base `b` : la somme de ses composants, chacun au
-    /// centime, sinon son taux, au centime ; `None` : elle n'a pas de taux. La DSN le declare (S21.G00.81.004), et le
-    /// journal comptable en credite son organisme quand elle est un composant d'une ligne du bulletin
-    /// (`Rubrique::composants_encaisses`).
+    /// centime, sinon son taux, au centime ; `None` : elle n'a pas de taux. La DSN le declare (S21.G00.81.004).
     pub fn montant_au_taux(&self, b: Montant) -> Option<Montant> {
         let taux = self.taux?.0;
         Some(match self.composants.as_ref().filter(|c| !c.is_empty()) {

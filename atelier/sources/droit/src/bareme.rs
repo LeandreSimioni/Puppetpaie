@@ -2020,41 +2020,31 @@ pub(crate) fn modifications_qui_nomment(pile: &Pile) -> R<()> {
 
 /// LE TAUX PATRONAL D'UNE RUBRIQUE QUE PLUSIEURS ORGANISMES ENCAISSENT EST LA SOMME DE SES COMPOSANTS
 /// (`Rubrique::composants_encaisses`), pose a la lecture du socle (`forme_bareme::decoder_le_socle`) : un taux ne s'ecrit
-/// qu'une fois. Celui d'un composant que la DSN declare est le taux de sa cotisation, dans la section de la rubrique
-/// (le corps, ou la couche d'un statut, puis le corps). Une rubrique qui ecrit aussi son taux patronal, un composant dont
-/// la cotisation manque ou n'a pas de taux : un defaut du bareme livre.
+/// qu'une fois. Une rubrique qui ecrit aussi son taux patronal : un defaut du bareme livre.
 pub(crate) fn taux_des_composants(pile: &mut Pile) -> R<()> {
-    use crate::forme_bareme::ComposantEncaisse;
-    fn poser(rubriques: &mut [Rubrique], cotisations: &[&CotisationDsn], ou: &str, annee: Annee) -> R<()> {
+    fn poser(rubriques: &mut [Rubrique], ou: &str, annee: Annee) -> R<()> {
         for r in rubriques.iter_mut() {
             let Some(composants) = &r.composants_encaisses else { continue };
-            let defaut = |detail: String| {
-                socle::echec::a_la_cle("Le barème livré compose mal une ligne : le signaler au développeur.", &format!("{}.{}", ou, r.id), format!("bareme {} : {}", annee, detail))
-            };
             if r.taux_pat.is_some() {
-                return Err(defaut("la ligne ecrit son taux patronal et ses composants encaisses".into()));
+                return Err(socle::echec::a_la_cle(
+                    "Le barème livré compose mal une ligne : le signaler au développeur.",
+                    &format!("{}.{}", ou, r.id),
+                    format!("bareme {} : la ligne ecrit son taux patronal et ses composants encaisses", annee),
+                ));
             }
             let mut somme = Taux::ZERO;
             for c in composants {
-                somme += match c {
-                    ComposantEncaisse::AUnOrganisme(c) => c.taux,
-                    ComposantEncaisse::DeclareEnDsn(c) => match cotisations.iter().find(|d| c.cotisation.nomme(d)).and_then(|d| d.taux) {
-                        Some(t) => t.0,
-                        None => return Err(defaut(format!("la cotisation {} du composant manque, ou n'a pas de taux", c.cotisation))),
-                    },
-                };
+                somme += c.taux;
             }
             r.taux_pat = Some(crate::forme_bareme::TauxDate(somme));
         }
         Ok(())
     }
     let annee = pile.annee;
-    let corps: Vec<&CotisationDsn> = pile.cotisations_dsn.iter().collect();
-    poser(&mut pile.rubriques_bulletin, &corps, "rubriques_bulletin", annee)?;
+    poser(&mut pile.rubriques_bulletin, "rubriques_bulletin", annee)?;
     for (s, couche) in pile.par_statut.iter_mut() {
-        let cotisations: Vec<&CotisationDsn> = couche.cotisations_dsn.iter().flatten().chain(pile.cotisations_dsn.iter()).collect();
         if let Some(rubriques) = couche.rubriques_bulletin.as_mut() {
-            poser(rubriques, &cotisations, &format!("par_statut.{}.rubriques_bulletin", s), annee)?;
+            poser(rubriques, &format!("par_statut.{}.rubriques_bulletin", s), annee)?;
         }
     }
     Ok(())
