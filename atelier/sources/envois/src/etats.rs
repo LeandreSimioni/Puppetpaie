@@ -440,7 +440,6 @@ pub fn avenants_par_contrat(lignes: &[Ligne]) -> HashMap<Paire, Vec<AvenantParti
     out
 }
 
-
 /// Les flux des depots de test, chacun une fois.
 pub fn flux_de_test(lignes: &[Ligne]) -> Vec<IdDeFlux> {
     let mut d: Vec<IdDeFlux> = Vec::new();
