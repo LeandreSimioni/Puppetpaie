@@ -908,16 +908,26 @@ pub fn verses_du_mois(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: 
     // Les paies que la DSN de ce mois a declarees, par engagement (sa fiche et son numero de contrat).
     let mut declarees: Vec<Paie> = Vec::new();
     let mut deja: Vec<(Option<IdSalarie>, Option<crate::numeros::NumeroContrat>)> = Vec::new();
+    // Un engagement remis en saisie apres que la DSN l'a declare reste paye tel que declare.
     for e in tels_qu_ecrits(ctx, mois, departs)? {
-        let Some(v) = e.valide() else { continue };
-        let cle = (v.objet.carte().salarie.clone(), v.objet.carte().numero.clone());
-        match paies_declarees(ctx, compagnie, &v.objet, departs, mois, None)?.into_iter().next() {
-            Some(d) => {
+        let o = e.objet();
+        let cle = (o.carte().salarie.clone(), o.carte().numero.clone());
+        match paies_declarees(ctx, compagnie, o, departs, mois, None)?.into_iter().next() {
+            Some(d) if d.par.is_none() => {
                 deja.push(cle);
                 declarees.push(d.paie);
             }
+            // Declaree d'abord par la DSN d'un mois suivant : elle y est un ecart (`ecarts_portes`).
+            Some(_) => deja.push(cle),
             None if porteurs.se_corrige_ailleurs(mois) => deja.push(cle),
             None => {}
+        }
+    }
+    // Un engagement retire apres que la DSN du mois l'a declare reste paye dans ce mois, tel que declare ; son retrait
+    // est un ecart que la DSN d'un mois suivant porte.
+    for n in non_actifs_du_mois(ctx, mois)? {
+        if let Some(d) = paies_declarees(ctx, compagnie, n.objet(), departs, mois, None)?.into_iter().next().filter(|d| d.par.is_none()) {
+            declarees.push(d.paie);
         }
     }
     let garder = |v: &Valide| !deja.contains(&(v.objet.carte().salarie.clone(), v.objet.carte().numero.clone()));
