@@ -1685,11 +1685,17 @@ pub fn heures_et_cachets(ctx: &Contexte, d: &Demande) -> R<Tableau> {
             lignes.push(l);
         }
     }
-    // Des paies que l'etat ne compte pas encore (`PaieDeCote`) : il repond, vide s'il le faut, et dit pourquoi.
-    if lignes.is_empty() && lecture.avertissements().is_empty() {
-        return Err(refus(format!("Aucun contrat validé sur la période ({}).", p.libelle)));
+    // Des paies que l'etat ne compte pas encore (`PaieDeCote`) : il repond, vide s'il le faut, et dit pourquoi. Rien du
+    // tout sur la periode : l'apercu le montre, vide, et le dit ; seul le fichier, qui n'aurait rien a porter, se refuse.
+    let rien = lignes.is_empty() && lecture.avertissements().is_empty();
+    let vide = format!("Aucun contrat validé sur la période ({}).", p.libelle);
+    if rien && d.ecrire {
+        return Err(refus(vide));
     }
     let mut t = Tableau::nouveau(EtatDExport::HeuresEtCachets, "Heures et cachets (annexes 8 et 10)", p.libelle.clone());
+    if rien {
+        t.avertissements.push(vide);
+    }
     t.mois = lignes.iter().filter_map(|l| l.mois(C::Mois)).collect::<BTreeSet<_>>().into_iter().collect();
     t.sections = sections_de(lignes, |l| (l.texte(C::Salarie), l.texte(C::CleSalarie)), |k| Ok(k.0.clone()), Some(&|l| cle_tri(l, &[C::Mois, C::Debut, C::Contrat])))?;
     t.colonnes = vec![
