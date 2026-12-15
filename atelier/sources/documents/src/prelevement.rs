@@ -114,6 +114,8 @@ pub fn du_mois(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, paies: &[enga
         .map(|pa| match pa {
             engagement::etats::PaieDuMois::Validee(p) => Ok(de_la_paie(ctx, compagnie, p, departs)?.map(Prelevement::Calcule)),
             engagement::etats::PaieDuMois::Importee(p) => Ok(p.pas.clone().map(Prelevement::Importe)),
+            // Un ecart : le prelevement que la DSN qui le porte declare pour lui (`engagement::etats::EcartDeclare::pas`).
+            engagement::etats::PaieDuMois::Ecart(e) => Ok(e.pas.clone().map(Prelevement::Calcule)),
         })
         .collect()
 }

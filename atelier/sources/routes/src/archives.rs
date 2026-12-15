@@ -221,7 +221,9 @@ pub(crate) fn piece_etrangere(chemin: &str) -> socle::echec::Echec {
 
 /// Les mois qu'il y a matiere a exporter (`documents::etats_paie::mois_disponibles`), dans l'ordre.
 fn mois_disponibles(ctx: &Contexte) -> R<Vec<Mois>> {
-    Ok(documents::etats_paie::mois_disponibles(ctx)?.into_keys().collect())
+    let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
+    let porteurs = compagnie::etat_dsn::porteurs_des_corrections(ctx, &departs)?;
+    Ok(documents::etats_paie::mois_disponibles(ctx, &departs, &porteurs)?.into_keys().collect())
 }
 
 /// Les années des mois, de la plus récente à la plus ancienne.
@@ -1216,6 +1218,8 @@ pub(crate) fn exporter_objet(ctx: &Contexte, c: &ChargeExporter, ecrire: bool) -
         Some(p) => p.en_trois(),
         None => (None, None, false),
     };
+    let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
+    let porteurs = compagnie::etat_dsn::porteurs_des_corrections(ctx, &departs)?;
     let d = Demande {
         mois,
         annee,
@@ -1226,7 +1230,8 @@ pub(crate) fn exporter_objet(ctx: &Contexte, c: &ChargeExporter, ecrire: bool) -
         ecrire,
         logiciel: c.logiciel,
         analytique: demande("logiciel") && c.analytique == Some(true),
-        departs: envois::journal::lu(&ctx.racine).map(|j| j.departs)?,
+        departs,
+        porteurs,
     };
     use EtatDExport as E;
     let tableau = match etat {
@@ -1242,7 +1247,7 @@ pub(crate) fn exporter_objet(ctx: &Contexte, c: &ChargeExporter, ecrire: bool) -
         E::LivreDePaieDetaille => documents::etats_paie::livre_detaille(ctx, &d),
         E::RecapitulatifAnnuel => documents::etats_paie::recapitulatif_annuel(ctx, &d),
         E::MasseSalariale => documents::etats_paie::masse_salariale(ctx, &d),
-        E::EtatDesVirements => documents::etats_paie::etat_des_virements(ctx, &d, &crate::gestes::depart::ecarts_verses_avec),
+        E::EtatDesVirements => documents::etats_paie::etat_des_virements(ctx, &d),
         E::PrelevementALaSource => documents::etats_paie::prelevement_a_la_source(ctx, &d),
         E::CotisationsParOrganisme => declarations::etats_organismes::cotisations_par_organisme(ctx, &d),
         E::VersementsOrganismes => declarations::etats_organismes::versements_organismes(ctx, &d, &crate::gestes::depart::dsn_du_mois),

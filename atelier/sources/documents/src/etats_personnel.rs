@@ -68,7 +68,7 @@ fn contrats_de(p: &Periode, lecture: &mut Lecture) -> R<Vec<ContratMois>> {
 pub fn liste_des_contrats(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     let p = Periode::de(ctx, d, true)?;
     let mut avert = Vec::new();
-    let mut lecture = Lecture::nouvelle(ctx, &d.departs);
+    let mut lecture = Lecture::nouvelle(ctx, &d.departs, &d.porteurs);
     let contrats = contrats_de(&p, &mut lecture)?;
     let mut lignes = Vec::new();
     for c in &contrats {
@@ -132,7 +132,7 @@ pub fn registre_du_personnel(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     let mut a_preciser: BTreeSet<String> = BTreeSet::new();
     // (entree, nom, contrat) : l'ordre des embauches.
     let mut rangees: Vec<((Jour, Option<String>, Option<engagement::numeros::NumeroContrat>), Ligne)> = Vec::new();
-    let mut lecture = Lecture::nouvelle(ctx, &d.departs);
+    let mut lecture = Lecture::nouvelle(ctx, &d.departs, &d.porteurs);
     for c in contrats_de(&p, &mut lecture)? {
         // Un contrat qui deborde du mois apparait une fois par mois de paie : c'est UNE embauche.
         if !vus.insert((c.cle.clone(), c.contrat.clone(), c.debut, c.fin)) {

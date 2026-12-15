@@ -73,7 +73,7 @@ pub struct Recapitulatifs<'a> {
 }
 
 impl<'a> Recapitulatifs<'a> {
-    pub fn nouveau(ctx: &'a Contexte, periode: socle::mois::PeriodeDemandee, departs: engagement::departs::Departs) -> Self {
+    pub fn nouveau(ctx: &'a Contexte, periode: socle::mois::PeriodeDemandee, departs: engagement::departs::Departs, porteurs: engagement::etats::PorteursDesCorrections) -> Self {
         let (mois, annee, toutes) = periode.en_trois();
         let demande = Demande {
             mois,
@@ -86,6 +86,7 @@ impl<'a> Recapitulatifs<'a> {
             logiciel: None,
             analytique: false,
             departs,
+            porteurs,
         };
         Recapitulatifs { ctx, demande, etats: [None, None] }
     }
@@ -99,11 +100,11 @@ impl<'a> Recapitulatifs<'a> {
         };
         let courant = self.ctx.aujourdhui.mois_civil();
         let mut out = CoutsDeLAnnee { annee, jusqu_a: courant, spectacles: Vec::new(), salaries: Vec::new(), non_comptees: Vec::new() };
-        let p = Periode::nouvelle(self.ctx, None, Some(annee), false, false)?;
+        let p = Periode::nouvelle(self.ctx, &self.demande, None, Some(annee), false, false)?;
         if p.mois.is_empty() {
             return Ok(out);
         }
-        let (livre, non_comptees) = etats_paie::livre_des_etats(self.ctx, &engagement::variables::variables_de_la_compagnie(&self.ctx.lu), &p, &self.demande.departs)?;
+        let (livre, non_comptees) = etats_paie::livre_des_etats(self.ctx, &engagement::variables::variables_de_la_compagnie(&self.ctx.lu), &p, &self.demande)?;
         out.non_comptees = non_comptees;
         let lignes: Vec<LigneLivre> = livre.groupes.into_iter().flat_map(|g| g.lignes).collect();
         // Les cles, dans l'ordre ou les paies les rencontrent ; leur cumul jusqu'au mois courant, et ce qui n'est que

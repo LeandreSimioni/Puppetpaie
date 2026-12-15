@@ -454,7 +454,7 @@ pub fn saisie_des_valides(ctx: &Contexte, mois: Mois, departs: &Departs) -> R<Op
 
 /// Ce que lit `validees_lues` d'une paie qui ne se calcule pas faute d'une case : ce qui la fabrique (son bulletin, sa
 /// DSN, ses documents) refuse avec elle (`TouteLaPaie`) ; ce qui ne fait que regarder les paies du mois (un etat, le cout
-/// de l'annee : `paies_du_mois`) la met de cote, la dit (`PaieDeCote`), et lit les autres (`CeQuiSeLit`).
+/// de l'annee : `verses_du_mois`) la met de cote, la dit (`PaieDeCote`), et lit les autres (`CeQuiSeLit`).
 #[derive(Clone, Copy, PartialEq)]
 enum Lire {
     TouteLaPaie,
@@ -504,7 +504,7 @@ fn validees_lues(
     Ok(Some((crate::saisie::VueDuMois { engagements: gardes, ..data }, paies, de_cote)))
 }
 
-/// UNE PAIE DU MOIS MISE DE COTE PAR CE QUI REGARDE LES PAIES DU MOIS (`paies_du_mois` : un etat, le cout de l'annee) :
+/// UNE PAIE DU MOIS MISE DE COTE PAR CE QUI REGARDE LES PAIES DU MOIS (`verses_du_mois` : un etat, le cout de l'annee) :
 /// elle ne se compte pas, et se dit sur son contrat, sans refuser les autres (« Le logiciel est doux »). Ce qui fabrique
 /// cette paie (son bulletin, sa DSN) refuse avec elle, et le dit la ou on en a besoin.
 #[derive(Debug, Clone, PartialEq)]
@@ -736,9 +736,12 @@ impl PorteursDesCorrections {
         self.0.contains_key(&mois)
     }
 
-    /// Les mois dont la DSN portera des corrections qui attendent.
-    pub fn porteurs(&self) -> impl Iterator<Item = Mois> + '_ {
-        self.0.values().copied()
+    /// LES MOIS DONT LA DSN PORTE DES ECARTS : ceux dont la DSN a porte une correction d'un mois d'avant (le `par` d'un
+    /// depart), et ceux dont la DSN portera des corrections qui attendent. Chacun a des ecarts a montrer
+    /// (`verses_du_mois`), meme sans paie a lui.
+    pub fn mois_qui_portent(&self, departs: &Departs) -> std::collections::BTreeSet<Mois> {
+        let partis = departs.engagements().flat_map(|(cle, numero)| departs.de(cle, numero).iter()).filter(|d| d.envoi == Envoi::Dsn).filter_map(|d| d.par);
+        partis.chain(self.0.values().copied()).collect()
     }
 
     /// Les mois que la DSN de `porteur` corrige, pour ce qui attend encore.
@@ -939,7 +942,7 @@ pub fn verses_du_mois(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: 
 }
 
 /// LES PAIES DE `mois` D'ICI ET DE L'ANCIEN LOGICIEL, LE SEUL ENDROIT QUI LES ASSEMBLE : `ici`, les paies validees que
-/// le lecteur a lues (ecrites pour un etat, `paies_du_mois` ; declarees pour une DSN, `dsn::paies_de_l_annee`) avec
+/// le lecteur a lues (ecrites pour un etat, `verses_du_mois` ; declarees pour une DSN, `dsn::paies_de_l_annee`) avec
 /// celles qu'il a mises de cote, puis les paies reprises du mois (`importe::du_mois`), chacune lue par `lire`. Ce que lisent les etats et
 /// les montants de l'annee d'un etablissement (la DSN de decembre, le solde de la taxe d'apprentissage, la contribution
 /// supplementaire a l'apprentissage).
@@ -2693,7 +2696,7 @@ pub fn contrat_fini_du_mois(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
 }
 
 /// LES VERSEMENTS DE RAPPELS VALIDES DE `mois`, EN PAIES DE CE MOIS (`rappel::VersementDeRappels::en_paie`) : ce que les
-/// etats (`paies_du_mois`) et la DSN du mois lisent a cote des paies des engagements. Un versement en saisie n'y est pas :
+/// etats (`verses_du_mois`) et la DSN du mois lisent a cote des paies des engagements. Un versement en saisie n'y est pas :
 /// ce qui n'est pas valide n'est pas paye.
 pub fn versements_valides_du_mois(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois) -> R<Vec<Paie>> {
     let mut out = Vec::new();

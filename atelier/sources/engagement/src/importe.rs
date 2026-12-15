@@ -24,7 +24,7 @@
 //!
 //! Ce qui le lit : les cumuls des annexes 8 et 10 (`cumul`, par ce que le contrat atteste), le mois tenu avant
 //! PuppetPaie (`contrats_lus`, `paies_lues` : un contrat atteste, une paie versee), les etats, qui lisent chacune de
-//! ses paies dans les mots du moteur (`Importe::paie`, par `etats::paies_du_mois`), et les calculs qui lisent le
+//! ses paies dans les mots du moteur (`Importe::paie`, par `etats::verses_du_mois`), et les calculs qui lisent le
 //! salaire d'un autre mois, qui lisent ses paies telles que les pieces les disent, sans rien en calculer
 //! (`reprises_du_salarie`, par `variables::VariablesDUnePaie::versees`). L'import manipule les memes formes,
 //! avec les bornes de leur engagement (`ContratLu`, `PaieLue`), de la lecture des pieces a l'ecriture (`Neuf`).

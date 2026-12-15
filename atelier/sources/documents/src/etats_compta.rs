@@ -206,6 +206,7 @@ fn libelle_compte(plan: &Plan, compte: &NumeroDeCompte) -> Option<String> {
         (&plan.avantages_en_nature.compte, &plan.avantages_en_nature.libelle),
         (&plan.net.compte, &plan.net.libelle),
         (&plan.pas.compte, &plan.pas.libelle),
+        (&plan.a_recuperer.compte, &plan.a_recuperer.libelle),
     ] {
         if c == compte {
             return Some(libelle.clone());
@@ -275,12 +276,12 @@ impl std::fmt::Display for NumeroDEcriture {
 }
 
 /// Les ecritures de la periode -- une ecriture (une piece) par mois, ses lignes dans l'ordre de `ecritures_du_mois`.
-fn ecritures_de(ctx: &Contexte, p: &Periode, avert: &mut Vec<String>, departs: &engagement::departs::Departs) -> R<(Vec<Ecriture>, Plan, String)> {
+fn ecritures_de(ctx: &Contexte, p: &Periode, avert: &mut Vec<String>, d: &Demande) -> R<(Vec<Ecriture>, Plan, String)> {
     let (plan, origine) = crate::plan_comptable::plan(ctx)?;
     let mut out = Vec::new();
     let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.lu);
     for &m in &p.mois {
-        let (ecritures, non_portees) = ecritures_du_mois(ctx, compagnie, m, &plan, departs)?;
+        let (ecritures, non_portees) = ecritures_du_mois(ctx, compagnie, m, &plan, &d.departs, &d.porteurs)?;
         out.extend(ecritures);
         avert.extend(non_portees);
     }
@@ -1039,7 +1040,7 @@ pub fn ecritures_comptables(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     let Some(format) = format else {
         return Err(refus("Les écritures comptables s'exportent dans un format : choisir le format, ou le logiciel comptable.".to_string()));
     };
-    let (ecr, plan, origine) = ecritures_de(ctx, &p, &mut avert, &d.departs)?;
+    let (ecr, plan, origine) = ecritures_de(ctx, &p, &mut avert, d)?;
     let mut t = Tableau::nouveau(EtatDExport::EcrituresComptables, "Journal de paie — écritures comptables", p.libelle.clone());
     t.mois = p.mois.clone();
     t.avertissements = avert;
@@ -1142,7 +1143,7 @@ fn fabriquer<'a>(ec: &'a Ecrivain, ecr: &[Ecriture], env: &Envoi) -> R<Fabrique<
 /// CE QUI NE TIENT PAS DANS LES ZONES DE `format`, sur tous les mois de la compagnie : chaque libelle et chaque intitule
 /// de compte trop long, avec sa valeur courte validee si elle tient. Les memes ecrivains que l'export, qui ne s'ecrit
 /// pas : la page des libelles courts lit ce que l'export refuserait.
-pub fn trop_longs(ctx: &Contexte, format: FormatDExport, departs: &engagement::departs::Departs) -> R<Vec<Depasse>> {
+pub fn trop_longs(ctx: &Contexte, format: FormatDExport, departs: &engagement::departs::Departs, porteurs: &engagement::etats::PorteursDesCorrections) -> R<Vec<Depasse>> {
     let Some(ec) = ecrivain(format) else {
         return Err(socle::refus!("Le format d'export « {} » n'existe pas.", format));
     };
@@ -1154,11 +1155,11 @@ pub fn trop_longs(ctx: &Contexte, format: FormatDExport, departs: &engagement::d
     // Mois par mois : un mois dont les ecritures se refusent (sa paie incomplete) ne s'exporte pas et n'a pas de libelle
     // ici ; son refus est celui de son export, et ne ferme pas la page.
     let mut ecr = Vec::new();
-    let periode = Periode::nouvelle(ctx, None, None, true, false)?.mois;
+    let periode: Vec<Mois> = crate::etats_paie::mois_disponibles(ctx, departs, porteurs)?.into_keys().collect();
     // Les libelles des seules ecritures fabriquees : une paie reprise qu'elles ne portent pas n'a pas de libelle ici.
     let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.lu);
     for &m in &periode {
-        match ecritures_du_mois(ctx, compagnie, m, &plan, departs) {
+        match ecritures_du_mois(ctx, compagnie, m, &plan, departs, porteurs) {
             Ok((e, _)) => ecr.extend(e),
             Err(e) if e.classe == Some(Classe::Refuse) => {}
             Err(e) => return Err(e),
@@ -1222,7 +1223,7 @@ fn totaux_par_compte(ecritures: &[Ecriture], plan: &Plan) -> BTreeMap<NumeroDeCo
 pub fn grand_livre(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     let p = Periode::de(ctx, d, true)?;
     let mut avert = Vec::new();
-    let (ecr, plan, origine) = ecritures_de(ctx, &p, &mut avert, &d.departs)?;
+    let (ecr, plan, origine) = ecritures_de(ctx, &p, &mut avert, d)?;
     let mut par: BTreeMap<NumeroDeCompte, Vec<Ligne>> = BTreeMap::new();
     for e in &ecr {
         par.entry(compte_de(e).clone()).or_default().push(ligne_de(e, &plan));
@@ -1267,7 +1268,7 @@ pub fn grand_livre(ctx: &Contexte, d: &Demande) -> R<Tableau> {
 pub fn balance(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     let p = Periode::de(ctx, d, true)?;
     let mut avert = Vec::new();
-    let (ecr, plan, origine) = ecritures_de(ctx, &p, &mut avert, &d.departs)?;
+    let (ecr, plan, origine) = ecritures_de(ctx, &p, &mut avert, d)?;
     let zero = Montant::ZERO;
     let mut lignes = Vec::new();
     for (c, total) in totaux_par_compte(&ecr, &plan) {
@@ -1457,7 +1458,7 @@ pub fn provision_conges(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         return Err(refus("La provision de congés se calcule à UNE date : demander un mois (la fin du mois) ou une année (la fin du dernier mois produit)."));
     }
     let p = Periode::de(ctx, d, true)?;
-    let mut lecture = crate::etats_paie::Lecture::nouvelle(ctx, &d.departs);
+    let mut lecture = crate::etats_paie::Lecture::nouvelle(ctx, &d.departs, &d.porteurs);
     let mut avert: Vec<String> = Vec::new();
     let zero = Montant::ZERO;
     let cle_de = |p: &engagement::calcul::Paie| p.salarie.id.clone();
@@ -1495,10 +1496,10 @@ pub fn provision_conges(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         }
     };
     let fin = m.dernier_jour();
-    let toutes = Periode::nouvelle(ctx, None, None, true, true)?;
+    let toutes = Periode::nouvelle(ctx, d, None, None, true, true)?;
     // Le livre de toutes les annees, pour le taux de chaque salarie : ce qu'il dit des autres annees n'est pas de cet etat ;
     // ce qui manque au taux d'un salarie se dit sur lui (`a_dire_de`).
-    let livre = lignes_livre(ctx, lecture.compagnie(), &toutes, &mut Vec::new(), &d.departs)?;
+    let livre = lignes_livre(ctx, lecture.compagnie(), &toutes, &mut Vec::new(), d)?;
     let depart_du_taux = m.avant(socle::date::Duree::mois(12)).map_err(|x| x.reclasser(Classe::Illisible))?.suivant();
     let mut lignes: Vec<Ligne> = Vec::new();
     // Ce que l'ecriture de la provision porte : les indemnites, et les charges que le taux reel permet de calculer.
@@ -1629,7 +1630,7 @@ pub fn taxe_sur_les_salaires(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     // La fiche telle qu'elle est au 31 decembre de l'annee : celle qu'`exports-periodes` lit pour proposer l'etat.
     let fin = annee.dernier_jour();
     let regime = crate::taxe_sur_les_salaires::regime_taxe_sur_les_salaires(&ctx.entreprise_au(&fin), plafonds);
-    let p = Periode::nouvelle(ctx, None, Some(annee), false, true)?;
+    let p = Periode::nouvelle(ctx, d, None, Some(annee), false, true)?;
     let mut avert: Vec<String> = Vec::new();
     use crate::taxe_sur_les_salaires::Decision;
     let part = match &regime.decision {
@@ -1664,8 +1665,8 @@ pub fn taxe_sur_les_salaires(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     for m in p.mois.clone() {
         // (cle, nom du salarie, brut, assiette) de chaque paie que l'etat compte.
         let mut comptees: Vec<(String, String, Montant, Montant)> = Vec::new();
-        let paies = match engagement::etats::paies_du_mois(ctx, compagnie, m, &d.departs).map_err(|x| x.reclasser(Classe::Refuse)) {
-            Ok((paies, de_cote)) => {
+        let paies = match engagement::etats::verses_du_mois(ctx, compagnie, m, &d.departs, &d.porteurs).map_err(|x| x.reclasser(Classe::Refuse)) {
+            Ok(engagement::etats::VersesDuMois { paies, de_cote }) => {
                 for dc in de_cote {
                     // Une reprise dont seule la nature reste a dire se compte par ses chiffres, comme la DSN de decembre
                     // la compte (`declarations::assujettissement`) : l'assiette ne depend pas de la nature du contrat.

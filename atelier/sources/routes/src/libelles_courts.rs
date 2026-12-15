@@ -229,7 +229,8 @@ fn format_de(ctx: &Contexte, format: Option<FormatDExport>) -> R<Option<FormatDE
 /// Ce qui depasse les zones de `format`, sur tous les mois de la compagnie.
 fn depasses(ctx: &Contexte, format: FormatDExport) -> R<Vec<Depasse>> {
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
-    documents::etats_compta::trop_longs(ctx, format, &departs)
+    let porteurs = compagnie::etat_dsn::porteurs_des_corrections(ctx, &departs)?;
+    documents::etats_compta::trop_longs(ctx, format, &departs, &porteurs)
 }
 
 fn zone(d: &Depasse) -> String {

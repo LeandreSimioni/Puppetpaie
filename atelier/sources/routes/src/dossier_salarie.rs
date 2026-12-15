@@ -1242,7 +1242,9 @@ pub(crate) fn construire<E: RangementDuDossier>(ctx: &Contexte, demande: &Demand
         pages.extend(pages_importees(ctx, &ensemble_cles, &p, &mut d)?);
     }
     if cats.contains(&CategorieDeDocument::Recapitulatif) {
-        let mut recaps = Recapitulatifs::nouveau(ctx, p, envois::journal::lu(&ctx.racine).map(|j| j.departs)?);
+        let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
+        let porteurs = compagnie::etat_dsn::porteurs_des_corrections(ctx, &departs)?;
+        let mut recaps = Recapitulatifs::nouveau(ctx, p, departs, porteurs);
         for cle in &cles {
             if let Some(r) = recaps.pdf(cle, tmp)? {
                 for i in 0..pages_pdf(&r)? {

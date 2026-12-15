@@ -1,6 +1,7 @@
 //! Les ecritures comptables d'un mois : le journal de paie en ecritures (`ecritures_du_mois`, le plan comptable livre
 //! recouvert par `config/plan-comptable.json`) et leur CSV (`Compta_AAAA.csv`) : point-virgule, virgule decimale,
-//! UTF-8 avec BOM, fins de ligne CRLF. Tout part des paies du mois (`engagement::etats::paies_du_mois` : ecrites ou importees).
+//! UTF-8 avec BOM, fins de ligne CRLF. Tout part de ce que le mois verse et declare (`engagement::etats::verses_du_mois` : les paies ecrites ou
+//! importees, et les ecarts que sa DSN porte).
 
 use droit::fiche::Lue as _;
 use std::collections::BTreeMap;
@@ -83,12 +84,79 @@ fn date_et_libelle(mois: Mois) -> (socle::date::Jour, String) {
 /// bulletin. Un identifiant de ligne absent du plan fait refuser : on ne devine pas un compte. Rend aussi ce qu'elle ne
 /// porte pas : une phrase par paie mise de cote (`engagement::etats::PaieDeCote`),
 /// que l'export dit sans refuser le reste.
-pub fn ecritures_du_mois(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, mois: Mois, plan: &Plan, departs: &engagement::departs::Departs) -> R<(Vec<Ecriture>, Vec<String>)> {
-    let (paies, a_dire) = engagement::etats::paies_du_mois(ctx, compagnie, mois, departs).map_err(en_refus)?;
-    let (date, lib_mois) = date_et_libelle(mois);
+///
+/// CE QUE LE MOIS VERSE ET DECLARE (`engagement::etats::verses_du_mois`) : un mois deja declare garde ses ecritures ; un
+/// ecart que la DSN de ce mois porte d'un mois d'avant (`engagement::etats::EcartDeclare`) s'ecrit dans ce mois, a part,
+/// chacune de ses lignes nommant son mois d'origine et son salarie (« écart — septembre 2026, MARCHETOT ») : la
+/// difference de ses charges, de ses cotisations, de son prelevement et de son net. Un ecart qui baisse le net (un
+/// trop-verse) ne se paie pas a rebours : son net est une creance sur le salarie, au debit du compte `a_recuperer` du
+/// plan (`Plan::a_recuperer`).
+pub fn ecritures_du_mois(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, mois: Mois, plan: &Plan, departs: &engagement::departs::Departs, porteurs: &engagement::etats::PorteursDesCorrections) -> R<(Vec<Ecriture>, Vec<String>)> {
+    let engagement::etats::VersesDuMois { paies, de_cote: a_dire } = engagement::etats::verses_du_mois(ctx, compagnie, mois, departs, porteurs).map_err(en_refus)?;
+    let (_, lib_mois) = date_et_libelle(mois);
+    // LE PRELEVEMENT A LA SOURCE : celui du bulletin (`prelevement::des_paies`, la meme lecture, la meme position), retenu sur
+    // le net et du a la DGFiP (compte 4421 « Prelevements a la source (Impot sur le revenu) » du plan
+    // comptable general, atelier/reference/sources/plan-comptable-general/LISEZ-MOI.md), tel que la paie le porte. Le PAS d'un
+    // mois declare est celui de la paie declaree (`engagement::etats::paie_declaree`), lu et non recalcule au taux du
+    // jour (CGI art. 1671 : `prelevement::des_paies`) ; celui d'un ecart, celui que la DSN qui le porte declare.
+    let pas_des_paies = crate::prelevement::du_mois(ctx, compagnie, &paies, departs).map_err(en_refus)?;
+    // L'ORGANISME DE CHAQUE MONTANT : celui que la DSN lui donne (`engagement::encaissements`). Ce dont rien ne dit
+    // l'organisme, et ce qu'encaisse un organisme sans compte de tiers, va au compte d'attente (`Plan::a_repartir`), et
+    // se dit.
+    let orgs = mur::organismes(ctx).map_err(en_refus)?;
+    let mut a_repartir: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
+    let mut out: Vec<Ecriture> = Vec::new();
+    // Les paies du mois ensemble, puis chaque ecart a part, avec ce que ses lignes disent de lui.
+    let mut groupes: Vec<(Option<String>, Vec<(&engagement::etats::PaieDuMois, &Option<crate::prelevement::Prelevement>)>)> = vec![(None, Vec::new())];
+    for (p, pas) in paies.iter().zip(&pas_des_paies) {
+        match p.ecart() {
+            None => groupes[0].1.push((p, pas)),
+            Some(e) => groupes.push((
+                Some(format!("écart — {}, {}", e.mois_origine.libelle(socle::mois::Graphie::Accentuee), crate::tableaux_export::qui(p.salarie())?)),
+                vec![(p, pas)],
+            )),
+        }
+    }
+    for (etiquette, membres) in &groupes {
+        // Chaque ligne dit son mois, ou l'ecart qu'elle porte.
+        let nomme = match etiquette {
+            Some(e) => e.as_str(),
+            None => lib_mois.as_str(),
+        };
+        ecritures_du_groupe(ctx, plan, mois, nomme, etiquette.is_some(), membres, &orgs, &mut a_repartir, &mut out)?;
+    }
+
+    let zero = Montant::ZERO;
+    let d = out.iter().fold(zero, |a, e| a + e.debit);
+    let c = out.iter().fold(zero, |a, e| a + e.credit);
+    if d != c {
+        // Par construction brut + frais + charges = tiers + prelevement + retenues + avantages en nature + net ; si ca ne tombe pas, une ligne du bulletin
+        // manque au plan ou a change de nature. On ne livre pas une ecriture desequilibree.
+        return Err(refus(format!(
+            "L'écriture de {} n'est pas équilibrée (débit {}, crédit {}) : une ligne de bulletin n'est pas portée comme il faut par le plan comptable.",
+            lib_mois, texte::dit(d), texte::dit(c)
+        )));
+    }
+    Ok((out, a_dire.iter().map(engagement::etats::PaieDeCote::phrase).chain(a_repartir).collect()))
+}
+
+/// LES LIGNES D'UN GROUPE DE PAIES DU MOIS `mois` (ses paies ensemble, ou un ecart), chacune nommee par `nomme` (le mois,
+/// ou l'ecart) : `ecritures_du_mois`. Le net d'un ecart (`ecart`) qui baisse est a recuperer sur le salarie.
+#[allow(clippy::too_many_arguments)]
+fn ecritures_du_groupe(
+    ctx: &Contexte,
+    plan: &Plan,
+    mois: Mois,
+    nomme: &str,
+    ecart: bool,
+    membres: &[(&engagement::etats::PaieDuMois, &Option<crate::prelevement::Prelevement>)],
+    orgs: &droit::organismes::Organismes,
+    a_repartir: &mut std::collections::BTreeSet<String>,
+    out: &mut Vec<Ecriture>,
+) -> R<()> {
+    let (date, _) = date_et_libelle(mois);
     let jrn = plan.journal.clone();
     let zero = Montant::ZERO;
-
     let mut brut_par_spectacle: BTreeMap<String, Montant> = BTreeMap::new();
     let mut net_par_salarie: BTreeMap<String, Montant> = BTreeMap::new();
     let mut compte_de: BTreeMap<String, Option<NumeroDeCompte>> = BTreeMap::new();
@@ -96,12 +164,6 @@ pub fn ecritures_du_mois(ctx: &Contexte, compagnie: &engagement::variables::Vari
     let mut avantages_par_spectacle: BTreeMap<String, Montant> = BTreeMap::new();
     let mut charge: BTreeMap<(NumeroDeCompte, String), Montant> = BTreeMap::new();
     let mut tiers: BTreeMap<NumeroDeCompte, Montant> = BTreeMap::new();
-    // LE PRELEVEMENT A LA SOURCE : celui du bulletin (`prelevement::des_paies`, la meme lecture, la meme position), retenu sur
-    // le net et du a la DGFiP (compte 4421 « Prelevements a la source (Impot sur le revenu) » du plan
-    // comptable general, atelier/reference/sources/plan-comptable-general/LISEZ-MOI.md), tel que la paie le porte. Le PAS d'un
-    // mois declare est celui de la paie declaree (`engagement::etats::paie_declaree`), lu et non recalcule au taux du
-    // jour (CGI art. 1671 : `prelevement::des_paies`).
-    let pas_des_paies = crate::prelevement::du_mois(ctx, compagnie, &paies, departs).map_err(en_refus)?;
     let mut pas_du_mois = zero;
     // LES RETENUES (une ligne hors assiette de nature `retenue` : acompte, avance, saisie) ne sont pas une charge : un
     // acompte solde une avance deja versee (425 « Personnel - Avances et acomptes et autres comptes debiteurs »), une
@@ -113,12 +175,7 @@ pub fn ecritures_du_mois(ctx: &Contexte, compagnie: &engagement::variables::Vari
         let e = m.entry(k).or_insert(zero);
         *e += v;
     };
-    // L'ORGANISME DE CHAQUE MONTANT : celui que la DSN lui donne (`engagement::encaissements`). Ce dont rien ne dit
-    // l'organisme, et ce qu'encaisse un organisme sans compte de tiers, va au compte d'attente (`Plan::a_repartir`), et
-    // se dit.
-    let orgs = mur::organismes(ctx).map_err(en_refus)?;
-    let mut a_repartir: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
-    for (p, pas) in paies.iter().zip(&pas_des_paies) {
+    for &(p, pas) in membres {
         let lignes = p.encaissements(ctx, &orgs).map_err(en_refus)?;
         // UN PERMANENT N'A PAS DE SPECTACLE : son brut va a sa propre section.
         let titre = match p.spectacle().and_then(|s| s.titre.dite()).filter(|t| !t.is_empty()) {
@@ -281,7 +338,6 @@ pub fn ecritures_du_mois(ctx: &Contexte, compagnie: &engagement::variables::Vari
         }
     }
 
-    let mut out: Vec<Ecriture> = Vec::new();
     let mut ligne = |compte: &NumeroDeCompte, libelle: &str, debit: Montant, credit: Montant, analytique: Option<&str>, auxiliaire: Option<&NumeroDeCompte>| {
         if debit.est_nul() && credit.est_nul() {
             return;
@@ -300,7 +356,7 @@ pub fn ecritures_du_mois(ctx: &Contexte, compagnie: &engagement::variables::Vari
             journal: jrn.clone(),
             date,
             compte: compte.clone(),
-            libelle: format!("{} -- {}", libelle, lib_mois),
+            libelle: format!("{} -- {}", libelle, nomme),
             debit: debit.au_centime(),
             credit: credit.au_centime(),
             analytique: analytique.map(str::to_string),
@@ -336,21 +392,15 @@ pub fn ecritures_du_mois(ctx: &Contexte, compagnie: &engagement::variables::Vari
         ligne(c, lib, *m, zero, Some(qui), None);
     }
     for (qui, m) in &net_par_salarie {
+        // Le net qu'un ecart baisse ne se paie pas a rebours : il est a recuperer sur le salarie, au debit.
+        if ecart && *m < zero {
+            ligne(&plan.a_recuperer.compte, &plan.a_recuperer.libelle, -*m, zero, Some(qui), None);
+            continue;
+        }
         let aux = compte_de.get(qui).and_then(Option::as_ref);
         ligne(&plan.net.compte, &plan.net.libelle, zero, *m, Some(qui), aux);
     }
-
-    let d = out.iter().fold(zero, |a, e| a + e.debit);
-    let c = out.iter().fold(zero, |a, e| a + e.credit);
-    if d != c {
-        // Par construction brut + frais + charges = tiers + prelevement + retenues + avantages en nature + net ; si ca ne tombe pas, une ligne du bulletin
-        // manque au plan ou a change de nature. On ne livre pas une ecriture desequilibree.
-        return Err(refus(format!(
-            "L'écriture de {} n'est pas équilibrée (débit {}, crédit {}) : une ligne de bulletin n'est pas portée comme il faut par le plan comptable.",
-            lib_mois, texte::dit(d), texte::dit(c)
-        )));
-    }
-    Ok((out, a_dire.iter().map(engagement::etats::PaieDeCote::phrase).chain(a_repartir).collect()))
+    Ok(())
 }
 
 /// Un champ qui porte le delimiteur, un guillemet ou un

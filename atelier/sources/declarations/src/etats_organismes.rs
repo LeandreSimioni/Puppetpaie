@@ -5,7 +5,7 @@
 //! L'ARGENT QUI A BOUGE se tire de chaque DSN telle qu'elle est partie (`depart::dsn_du_mois` : ses paies et les
 //! corrections d'autres mois qu'elle portait, des versions qu'elle a emportees, par la fonction qui l'a fabriquee), ou
 //! telle qu'elle partirait : les versements (bloc 20) et le bordereau Urssaf (blocs 22 et 23). CE QUE LE MOIS COUTE se
-//! tire des paies de chaque mois (`engagement::etats::paies_du_mois`, ecrites ou importees) : la tranche A
+//! tire des paies de chaque mois (`engagement::etats::verses_du_mois`, ecrites, importees ou ecarts portes) : la tranche A
 //! (`dsn::base_declaree`).
 //! Les montants annuels hors DSN (FCAP-SVP, Afdas, paritarisme) se calculent sur le brut du livre de paie ou sur la
 //! tranche A declaree, avec les taux du bareme.
@@ -112,7 +112,7 @@ pub fn cotisations_par_organisme(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         }
     };
     let mut a_repartir: BTreeSet<String> = BTreeSet::new();
-    let mut lecture = Lecture::nouvelle(ctx, &d.departs);
+    let mut lecture = Lecture::nouvelle(ctx, &d.departs, &d.porteurs);
     let mut cumul: Vec<Cumul> = Vec::new();
     let mut partagees: BTreeSet<String> = BTreeSet::new();
     let mut ajouter = |m: Mois, org: &str, code: &str, libelle: &str, base: Option<BaseDeCotisation>, ts: Option<Taux>, ms: Option<Montant>, tp: Option<Taux>, mp: Option<Montant>| -> R<()> {
@@ -295,17 +295,17 @@ pub fn cotisations_par_organisme(ctx: &Contexte, d: &Demande) -> R<Tableau> {
 
 // ===================================== 7. les versements aux organismes (bloc 20)
 
-/// Les paies de chaque mois de la periode (`engagement::etats::paies_du_mois` : ecrites ou importees), tous
-/// etablissements, et celles qui ne se rangent pas (`engagement::etats::PaieDeCote`, dites dans `avert`). Un mois sans
-/// paie est dit ; un mois dont les paies ne se rangent pas encore n'en est pas un. L'etat repond tant qu'une paie existe,
-/// rangee ou non.
+/// Ce que chaque mois de la periode verse et declare (`engagement::etats::verses_du_mois` : les paies ecrites ou
+/// importees, et les ecarts que sa DSN porte), tous etablissements, et les paies qui ne se rangent pas
+/// (`engagement::etats::PaieDeCote`, dites dans `avert`). Un mois sans paie est dit ; un mois dont les paies ne se
+/// rangent pas encore n'en est pas un. L'etat repond tant qu'une paie existe, rangee ou non.
 fn paies_des_mois(
-    ctx: &Contexte, p: &Periode, avert: &mut Vec<String>, departs: &engagement::departs::Departs,
+    ctx: &Contexte, p: &Periode, avert: &mut Vec<String>, d: &Demande,
 ) -> R<(Vec<(Mois, Vec<engagement::etats::PaieDuMois>)>, Vec<engagement::etats::PaieDeCote>)> {
     let (mut out, mut sans, mut non_rangees) = (Vec::new(), Vec::new(), Vec::new());
     let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.lu);
     for &m in &p.mois {
-        let (paies, a_dire) = engagement::etats::paies_du_mois(ctx, compagnie, m, departs).map_err(|e| e.reclasser(Classe::Refuse))?;
+        let engagement::etats::VersesDuMois { paies, de_cote: a_dire } = engagement::etats::verses_du_mois(ctx, compagnie, m, &d.departs, &d.porteurs).map_err(|e| e.reclasser(Classe::Refuse))?;
         avert.extend(a_dire.iter().map(engagement::etats::PaieDeCote::phrase));
         match (paies.is_empty(), a_dire.is_empty()) {
             (true, true) => sans.push(m.to_string()),
@@ -525,12 +525,12 @@ pub fn fcap_svp(ctx: &Contexte, d: &Demande) -> R<Tableau> {
             idcc
         )));
     };
-    let p = Periode::nouvelle(ctx, None, d.annee, d.toutes, true)?;
+    let p = Periode::nouvelle(ctx, d, None, d.annee, d.toutes, true)?;
     let mut avert = Vec::new();
     let (taux, plancher, plafond) = (fp.taux, fp.plancher, fp.plafond);
     let mut par_an: Vec<(Annee, usize, Montant)> = Vec::new();
     let orgs = mur::organismes(ctx).map_err(|e| e.reclasser(Classe::Refuse))?;
-    let (des_mois, non_rangees) = paies_des_mois(ctx, &p, &mut avert, &d.departs)?;
+    let (des_mois, non_rangees) = paies_des_mois(ctx, &p, &mut avert, d)?;
     // UNE ANNEE DONT UNE PAIE EST MISE DE COTE (`engagement::etats::PaieDeCote`, dite dans `avert`) : sa tranche A ne se
     // somme pas sans elle ; sa contribution ne se calcule pas, et se dit. Les autres annees se calculent.
     let incompletes: BTreeSet<Annee> = non_rangees.iter().map(|a| a.mois.annee()).collect();
@@ -561,6 +561,15 @@ pub fn fcap_svp(ctx: &Contexte, d: &Demande) -> R<Tableau> {
                         )));
                     };
                     ta += base;
+                }
+                // Un ecart : la base de la paie que la DSN declare, moins celle de la precedente.
+                engagement::etats::PaieDuMois::Ecart(x) => {
+                    for e in x.apres.elementaires() {
+                        ta += crate::dsn::base_declaree(e, &bar, plafonnee).map_err(|e| e.reclasser(Classe::Refuse))?;
+                    }
+                    for e in x.avant.elementaires() {
+                        ta -= crate::dsn::base_declaree(e, &bar, plafonnee).map_err(|e| e.reclasser(Classe::Refuse))?;
+                    }
                 }
             }
         }
@@ -657,7 +666,7 @@ pub fn afdas_2642(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     let mut avert = Vec::new();
     // Un permanent est une nature MENSUELLE du catalogue des contrats.
     let mensuelles: Vec<String> = droit::natures::natures().map_err(|e| e.reclasser(Classe::Refuse))?.iter().filter(|n| n.mensuelle()).map(|n| n.libelle.clone()).collect();
-    let livre = lignes_livre(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.lu), &p, &mut avert, &d.departs)?;
+    let livre = lignes_livre(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.lu), &p, &mut avert, d)?;
     // La masse de chaque annee ou un bulletin dit son brut, et celle de ses permanents.
     let mut par_an = cumuls_par(&livre, |l| l.brut.map(|_| l.mois.annee()));
     par_an.sort_by(|a, b| a.0.cmp(&b.0));
@@ -763,7 +772,7 @@ pub fn paritarisme_branche(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     let p = Periode::de(ctx, d, true)?;
     let mut avert: Vec<String> = Vec::new();
     // La masse de chaque annee ou un bulletin dit son brut : la somme de ses bruts.
-    let livre = lignes_livre(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.lu), &p, &mut avert, &d.departs)?;
+    let livre = lignes_livre(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.lu), &p, &mut avert, d)?;
     let mut par_an = cumuls_par(&livre, |l| l.brut.map(|_| l.mois.annee()));
     par_an.sort_by(|a, b| a.0.cmp(&b.0));
     let mut lignes = Vec::new();
