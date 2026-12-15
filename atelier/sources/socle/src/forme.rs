@@ -1036,6 +1036,8 @@ fn attendu_en_clair(a: &str) -> Option<String> {
         _ if forme.strip_prefix('f').is_some_and(|l| l == "32" || l == "64") => "un nombre",
         "a sequence" => "une liste",
         "an empty array" => "une liste vide",
+        // `AuMoinsUn`, lue vide.
+        "au moins un élément" => "une liste d'au moins un élément",
         "fewer elements in array" => "une liste plus courte",
         "a map" => "un objet",
         "map with a single key" => "un objet d'une seule clé",
@@ -1494,6 +1496,11 @@ impl<T> AuMoinsUn<T> {
         Some(AuMoinsUn { avant: liste, dernier })
     }
 
+    /// La liste d'un seul element.
+    pub fn un(seul: T) -> AuMoinsUn<T> {
+        AuMoinsUn { avant: Vec::new(), dernier: seul }
+    }
+
     /// Ses elements, dans l'ordre.
     pub fn iter(&self) -> impl Iterator<Item = &T> + Clone {
         self.avant.iter().chain(std::iter::once(&self.dernier))
@@ -1517,6 +1524,13 @@ impl<T> IntoIterator for AuMoinsUn<T> {
 impl<'de, T: serde::Deserialize<'de>> serde::Deserialize<'de> for AuMoinsUn<T> {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         AuMoinsUn::de(Vec::<T>::deserialize(d)?).ok_or_else(|| serde::de::Error::invalid_length(0, &"au moins un élément"))
+    }
+}
+
+/// Elle s'ecrit en tableau, ses elements dans l'ordre : la forme qu'elle lit.
+impl<T: serde::Serialize> serde::Serialize for AuMoinsUn<T> {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        s.collect_seq(self.iter())
     }
 }
 

@@ -133,7 +133,7 @@ const MOTS_VIDES: [&str; 22] =
     ["le", "la", "les", "l'", "de", "des", "du", "d'", "et", "à", "a", "au", "aux", "en", "un", "une", "pour", "par", "sur", "sans", "avec", "ou"];
 
 /// LA PROPOSITION D'UNE VALEUR COURTE, de `largeur` caracteres au plus, pour `long`. Une regle simple, dans cet ordre,
-/// chaque pas seulement si le precedent ne suffit pas : ce qui est entre parentheses et la ponctuation s'en vont ; puis
+/// chaque pas seulement si le precedent ne suffit pas : ce qui est entre parentheses et la ponctuation (tirets compris) s'en vont ; puis
 /// les mots vides (articles, prepositions, « et ») ; puis le mot le plus long de plus de cinq lettres (le dernier, a
 /// egalite) se reduit a ses quatre premieres et un point, et ainsi de suite ; puis les derniers mots tombent ; un mot seul
 /// qui ne tient toujours pas garde ses premieres lettres. Ce n'est qu'une proposition : la personne la garde ou la change.
@@ -151,7 +151,7 @@ pub fn proposer(long: &str, largeur: usize) -> String {
         match c {
             '(' => profondeur += 1,
             ')' => profondeur = profondeur.saturating_sub(1),
-            ',' | ';' | ':' | '.' if profondeur == 0 => sans.push(' '),
+            ',' | ';' | ':' | '.' | '—' | '–' if profondeur == 0 => sans.push(' '),
             _ if profondeur == 0 => sans.push(c),
             _ => {}
         }
@@ -200,4 +200,43 @@ pub fn proposer(long: &str, largeur: usize) -> String {
     } else {
         t.chars().take(largeur).collect()
     }
+}
+
+/// LES PROPOSITIONS DE PLUSIEURS VALEURS COURTES, sans doublon : `longs` (le texte long et la largeur de sa zone, dans
+/// l'ordre ou l'ecran les montre) et `prises`, les valeurs courtes deja validees a cote, qu'une proposition ne redit pas.
+/// Chacune est d'abord `proposer` ; celles qui tomberaient sur la meme valeur (entre elles, ou sur une valeur prise)
+/// laissent les mots du debut que tout leur groupe partage et gardent ce qui est entre parentheses : c'est ce qui les
+/// distingue (« Cotisations Urssaf — vieillesse plafonnée » et « … déplafonnée » : « vieillesse plaf. », « vieillesse
+/// dépl. »). Si deux tombent encore ensemble, chacune apres la premiere prend son rang (« 2 », « 3 »).
+pub fn proposer_sans_doublon(longs: &[(&str, usize)], prises: &[&str]) -> Vec<String> {
+    let mut out: Vec<String> = longs.iter().map(|(long, largeur)| proposer(long, *largeur)).collect();
+    let mots = |s: &str| s.split_whitespace().map(str::to_string).collect::<Vec<_>>();
+    let en_double = |out: &[String], v: &str| out.iter().filter(|x| x.as_str() == v).count() > 1 || prises.contains(&v);
+    // Les groupes d'une meme proposition qui tombe en double, chacun repropose sur ce qui distingue ses membres.
+    let doubles: Vec<String> = out.iter().filter(|v| en_double(&out, v)).cloned().collect::<std::collections::BTreeSet<_>>().into_iter().collect();
+    for v in doubles {
+        let groupe: Vec<usize> = (0..out.len()).filter(|&i| out[i] == v).collect();
+        let textes: Vec<Vec<String>> = groupe.iter().map(|&i| mots(longs[i].0)).collect();
+        let commun = match groupe.len() {
+            1 => 0,
+            _ => (0..).take_while(|&k| textes.iter().all(|t| t.len() > k + 1 && t[k] == textes[0][k])).count(),
+        };
+        for (j, &i) in groupe.iter().enumerate() {
+            let reste = textes[j][commun..].join(" ").replace(['(', ')'], "");
+            out[i] = proposer(&reste, longs[i].1);
+        }
+    }
+    // Ce qui tombe encore sur une valeur deja rendue ou prise prend le premier rang libre (« 2 », « 3 »).
+    let mut rendues: std::collections::BTreeSet<String> = prises.iter().map(|p| p.to_string()).collect();
+    for i in 0..out.len() {
+        let mut rang = 1;
+        while rendues.contains(&out[i]) {
+            rang += 1;
+            let suffixe = format!(" {}", rang);
+            let place = longs[i].1.saturating_sub(suffixe.chars().count());
+            out[i] = format!("{}{}", proposer(longs[i].0, place), suffixe);
+        }
+        rendues.insert(out[i].clone());
+    }
+    out
 }

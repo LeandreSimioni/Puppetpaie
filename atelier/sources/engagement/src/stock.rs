@@ -1215,10 +1215,10 @@ impl Stock {
     }
 
     /// L'ENGAGEMENT QUE DESIGNE L'IDENTITE `id` (`identites`) dans l'ecran de `mois`, et sa place dans cet ecran (l'ordre
-    /// de `vue_du_mois`). Refus : une identite que l'ecran ne montre pas.
+    /// de `vue_du_mois`). Refus : une identite qu'aucun engagement du mois ne porte (`hors_du_mois`).
     pub fn designe(&self, mois: Mois, id: &Identite) -> R<(RangDansLeMois, Objet)> {
         let objets = self.du_mois(mois)?;
-        let absent = || socle::refus!("{} : l'écran ne montre pas cet engagement ; rechargez le mois. Rien n'est écrit.", mois.libelle(Graphie::Accentuee));
+        let absent = || hors_du_mois(mois, id);
         let k = RangDansLeMois::du_premier(&identites(&objets), |x| x == id).ok_or_else(absent)?;
         Ok((k, k.pris(objets).ok_or_else(absent)?))
     }
@@ -1532,6 +1532,29 @@ fn saisie_au_mois_de_ses_dates(ecrit_a: Mois, s: &mut Saisie, catalogues: &R<std
     demenager(&mut x, d, catalogues)?;
     *s = x.brut.saisie.clone();
     Ok(())
+}
+
+/// Ce que fait qui designe un engagement que le mois n'a pas (ou plus) : le geste qui reprend ses engagements tels
+/// qu'ils sont.
+pub const RELIRE_LE_MOIS: &str = "relire le mois pour reprendre ses engagements tels qu'ils sont. Rien n'est écrit.";
+
+/// LE REFUS D'UNE IDENTITE `id` QU'AUCUN ENGAGEMENT DE `mois` NE PORTE (une carte relue avant un autre geste) : ce qu'elle
+/// designait (le salarie, le debut), et le geste qui reprend le mois.
+pub fn hors_du_mois(mois: Mois, id: &Identite) -> socle::echec::Echec {
+    let qui = match &id.salarie {
+        Some(s) => format!("de {}", s),
+        None => "neuf".to_string(),
+    };
+    let debut = match id.debut {
+        Some(j) => format!(" du {}", j.jj_mm_aaaa()),
+        None => String::new(),
+    };
+    socle::refus!("{} : aucun engagement {}{} dans ce mois ; {}", mois.libelle(Graphie::Accentuee), qui, debut, RELIRE_LE_MOIS)
+}
+
+/// LE REFUS D'UN ENGAGEMENT `qui` (`etats::qui_de`) QUI NE TOUCHE PAS CE MOIS : le geste qui reprend le mois.
+pub fn hors_de_ce_mois(qui: &str) -> socle::echec::Echec {
+    socle::refus!("{} : cet engagement ne touche pas ce mois ; {}", qui, RELIRE_LE_MOIS)
 }
 
 /// L'IDENTITE D'UN ENGAGEMENT A L'ECRAN, ce par quoi sa carte le designe : son salarie et son premier jour tels que

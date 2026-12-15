@@ -6,12 +6,13 @@
 //! s'ecrit une fois (`Rendu::de`), la reponse une fois (`Reponse::en_json`).
 //!
 //! LA REPONSE :
-//! - rendue : `{"ok": true, "ecrit": …, "resultat": {"phrase": "…", …}}` ;
-//! - refusee : `{"ok": false, "ecrit": …, "refus": {"classe": "Manque", "phrase": "…", "corriger": "…", "a_part": {…}}}`.
+//! - rendue : `{"ok": true, "relire": …, "resultat": {"phrase": "…", …}}` ;
+//! - refusee : `{"ok": false, "relire": …, "refus": {"classe": "Manque", "phrase": "…", "corriger": "…", "a_part": {…}}}`.
 //!
-//! `ecrit` dit que la route a pu changer la compagnie et que la page doit relire : toute route dont la fiche ecrit ou
-//! engage, quelle que soit son issue ; et une lecture qui a ecrit au journal des envois (un releve qui range des
-//! retours). L'ecran oublie alors ce qu'il a lu. La `classe` d'un refus est un mot du logiciel (`socle::echec::Classe`), absente pour un refus ordinaire ;
+//! `relire` dit que la route a pu changer la compagnie, et que ce qu'on en a lu avant elle se relit : toute route dont
+//! la fiche ecrit ou engage, quelle que soit son issue (un refus, un apercu, un enregistrement qui ne change rien n'ont
+//! rien ecrit, mais la route aurait pu) ; et une lecture qui a ecrit au journal des envois (un releve qui range des
+//! retours). Ce qui s'est ecrit, la phrase le dit. L'ecran oublie alors ce qu'il a lu. La `classe` d'un refus est un mot du logiciel (`socle::echec::Classe`), absente pour un refus ordinaire ;
 //! `corriger`, ce que la fiche de la route dit de corriger pour cette classe, quand elle le dit ; `a_part`, ce que le
 //! refus porte hors de sa phrase (un chemin, une cle, l'etat d'un mois, les anomalies d'une fiche : `socle::echec::APart`).
 //!
@@ -435,7 +436,8 @@ pub struct APart {
     /// Ce qui a ete lu, ou ce que le systeme a dit.
     #[serde(skip_serializing_if = "Option::is_none")]
     detail: Option<String>,
-    /// Le nom d'une route qu'aucune fiche ne porte (`route_inconnue`).
+    /// Le nom d'une route qu'aucune fiche ne porte (`route_inconnue`), ou celle de la demande qui repare (une valeur a
+    /// saisir de nouveau : `valeurs-illisibles`, `redire::refus_de_la_demande`).
     #[serde(skip_serializing_if = "Option::is_none")]
     route: Option<String>,
     /// Le rang d'un engagement dans son fichier (`engagement::stock`).
@@ -461,11 +463,34 @@ pub struct APart {
     a_ecrire: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     apres: Option<String>,
-    /// Les anomalies d'une fiche refusee, et leur nombre en mots (`routes::fiches`) : la page les montre.
+    /// Les anomalies d'une fiche refusee, ses erreurs et leur nombre en mots, si elles se forcent et pourquoi
+    /// (`routes::fiches::ecriture::FicheRefusee`) : la boite du refus les montre.
     #[serde(skip_serializing_if = "Option::is_none")]
     anomalies: Option<Vec<declarations::champs::Anomalie>>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    erreurs: Option<Vec<declarations::champs::Anomalie>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     erreurs_dit: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    forcable: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pourquoi: Option<Vec<String>>,
+    /// La boite d'un envoi refuse : son titre et le bouton qui la ferme (`envois::branchement::BoiteDuRefus`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    titre: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    fermer: Option<String>,
+    /// La boite qui confirme le geste refuse, et « oui » le refait (la DSN deja partie, `gestes::depot_acte`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    confirmer: Option<crate::ecran::ConfirmerLeGeste>,
+    /// Le modele de contrat dont un marqueur est en cause (`documents::contrat`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    modele: Option<String>,
+    /// Le dossier ou la compagnie devait revenir, et les fichiers qui y sont deja (`compagnie::restauration`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    dossier: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    fichiers: Option<Vec<String>>,
     /// Ou en est ce qui refuse un depot (`gestes::depot_acte`) : la DSN du mois, ou le test du fichier.
     #[serde(skip_serializing_if = "Option::is_none")]
     etat: Option<EtatAPart>,
@@ -532,10 +557,11 @@ impl Refus {
 
 // ------------------------------------------------------------------------------------------------- la reponse
 
-/// LA REPONSE D'UNE ROUTE, la meme pour l'ecran et le LLM : son rendu ou son refus, et si la route a ecrit.
+/// LA REPONSE D'UNE ROUTE, la meme pour l'ecran et le LLM : son rendu ou son refus, et si ce qu'on avait lu de la
+/// compagnie se relit.
 #[derive(Clone, Debug)]
 pub struct Reponse {
-    ecrit: bool,
+    relire: bool,
     issue: Result<Rendue, Refus>,
 }
 
@@ -551,7 +577,7 @@ struct Rendue {
 #[derive(Serialize)]
 struct ReponseEcrite<'a> {
     ok: bool,
-    ecrit: bool,
+    relire: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     resultat: Option<&'a Objet>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -560,7 +586,7 @@ struct ReponseEcrite<'a> {
 
 impl Serialize for Reponse {
     fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
-        ReponseEcrite { ok: self.est_rendue(), ecrit: self.ecrit, resultat: self.resultat(), refus: self.issue.as_ref().err() }.serialize(s)
+        ReponseEcrite { ok: self.est_rendue(), relire: self.relire, resultat: self.resultat(), refus: self.issue.as_ref().err() }.serialize(s)
     }
 }
 
@@ -570,7 +596,7 @@ impl Serialize for Reponse {
 #[serde(deny_unknown_fields)]
 struct ReponseLue {
     ok: bool,
-    ecrit: bool,
+    relire: bool,
     resultat: Option<Objet>,
     refus: Option<Refus>,
 }
@@ -586,7 +612,7 @@ impl<'de> Deserialize<'de> for Reponse {
             (false, None, Some(refus)) => Err(refus),
             _ => return Err(serde::de::Error::custom("une réponse rendue porte son résultat (un objet), une réponse refusée son refus, et rien d'autre")),
         };
-        Ok(Reponse { ecrit: r.ecrit, issue })
+        Ok(Reponse { relire: r.relire, issue })
     }
 }
 
@@ -603,22 +629,22 @@ impl Reponse {
         Reponse::issue_de(route, rendu.map(|r| Rendue { objet: r.objet, phrase: r.phrase }).map_err(|e| Refus::de(Some(route), e)), au_journal)
     }
 
-    /// L'issue `issue` de la route `route`, et si elle a pu ecrire (`ecrit`) : la page oublie alors ce qu'elle garde de
+    /// L'issue `issue` de la route `route`, et si elle a pu ecrire (`relire`) : la page oublie alors ce qu'elle garde de
     /// la compagnie, et c'est tout ce que cela coute. Toute route dont la fiche ecrit ou engage, quelle que soit son
     /// issue (elle a pu ecrire avant de refuser, ou de tomber) ; et une lecture qui a ecrit au journal des envois
     /// (`au_journal` : un releve qui range des retours).
     fn issue_de(route: Route, issue: Result<Rendue, Refus>, au_journal: bool) -> Reponse {
-        Reponse { ecrit: au_journal || super::est_une_ecriture(route), issue }
+        Reponse { relire: au_journal || super::est_une_ecriture(route), issue }
     }
 
     /// Le refus d'une demande qui n'a pas atteint de route (illisible, mal formee, une route inconnue) : rien ne s'est
     /// ecrit.
     pub fn refusee(refus: Refus) -> Reponse {
-        Reponse { ecrit: false, issue: Err(refus) }
+        Reponse { relire: false, issue: Err(refus) }
     }
 
     /// Le refus `refus` de la route `route`, deja dit (la fenetre autour de la route, un refus qu'elle rend tel quel) :
-    /// `ecrit` suit la fiche de la route, comme pour tout refus.
+    /// `relire` suit la fiche de la route, comme pour tout refus.
     pub fn refusee_par(route: Route, refus: Refus) -> Reponse {
         Reponse::issue_de(route, Err(refus), false)
     }

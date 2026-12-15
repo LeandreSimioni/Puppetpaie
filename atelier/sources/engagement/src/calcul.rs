@@ -1344,7 +1344,7 @@ impl DebutDeLAnciennete {
 /// l'un ni l'autre ne le dit : refus, rien ne le devine ; le metier se choisit a l'engagement, c'est la qu'on le demande.
 pub(crate) fn statut_de(sal: &ChampsSalarie) -> R<Statut> {
     sal.statut.dite().copied().ok_or_else(|| {
-        socle::echec::cle("Cet engagement ne dit pas le métier du salarié, artiste ou technicien : le choisir sur la carte de l'engagement.", "statut")
+        socle::echec::cle("Cet engagement ne dit pas le métier du salarié, artiste ou technicien : le choisir sur la carte de l'engagement.", "metier")
     })
 }
 

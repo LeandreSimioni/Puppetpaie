@@ -34,6 +34,8 @@ pub trait ValeurDeLaCharge<Sorte> {
     const FORME: Forme;
     /// Faux : le champ peut manquer (`Option`), il est vide.
     const OBLIGATOIRE: bool = true;
+    /// Vrai : le champ porte les changements d'une carte (`engagement::carte::Changements`), et la fiche dit leurs cases.
+    const CARTE: bool = false;
 }
 
 /// La forme du type `T`, celle que sa charge lui donne : une case qu'une route rend pour un champ de ce type la porte.
@@ -57,9 +59,15 @@ impl<T: socle::liste::ListeFermee> ValeurDeLaCharge<ParLaListe> for T {
 impl<S, T: ValeurDeLaCharge<S>> ValeurDeLaCharge<Facultative<S>> for Option<T> {
     const FORME: Forme = T::FORME;
     const OBLIGATOIRE: bool = false;
+    const CARTE: bool = T::CARTE;
 }
 
 impl<S, T: ValeurDeLaCharge<S>> ValeurDeLaCharge<EnListe<S>> for Vec<T> {
+    const FORME: Forme = en_liste(T::FORME);
+}
+
+/// Une liste qui ne peut pas etre vide (`socle::forme::AuMoinsUn`) : la meme case, et une liste vide se refuse a la porte.
+impl<S, T: ValeurDeLaCharge<S>> ValeurDeLaCharge<EnListe<S>> for socle::forme::AuMoinsUn<T> {
     const FORME: Forme = en_liste(T::FORME);
 }
 
@@ -161,7 +169,13 @@ formes! {
         // La profession de la deduction forfaitaire specifique : la route rend les libelles de la fiche du salarie.
         droit::fiche::ProfessionDfs,
     ],
-    Forme::Objet => [engagement::carte::Changements, socle::forme::Liste, droit::organismes::Saisies, documents::plan_comptable::ComptesSaisis],
+    Forme::Objet => [socle::forme::Liste, droit::organismes::Saisies, documents::plan_comptable::ComptesSaisis],
+}
+
+/// Les changements d'une carte : la fiche de la route qui les prend dit les natures d'une carte et leurs cases.
+impl ValeurDeLaCharge<ParSaForme> for engagement::carte::Changements {
+    const FORME: Forme = Forme::Objet;
+    const CARTE: bool = true;
 }
 
 /// CE QUE LE TYPE D'UN CHAMP NE PEUT PAS SAVOIR : son libelle (ce que l'ecran montre), son sens (ce que le LLM lit), s'il
@@ -222,6 +236,8 @@ pub mod legendes {
 pub struct ChampDuType {
     pub champ: Champ,
     pub obligatoire: bool,
+    /// Il porte les changements d'une carte (`ValeurDeLaCharge::CARTE`).
+    pub carte: bool,
 }
 
 impl ChampDuType {
@@ -237,7 +253,7 @@ impl ChampDuType {
                 _ => panic!("seul un texte se précise (`rendue`, `longue`, `fichier`, `dossier`) : les autres formes, leur type les dit"),
             },
         };
-        ChampDuType { champ: Champ { nom, libelle: l.libelle, forme, sens: l.sens, avance: l.avance }, obligatoire: T::OBLIGATOIRE }
+        ChampDuType { champ: Champ { nom, libelle: l.libelle, forme, sens: l.sens, avance: l.avance }, obligatoire: T::OBLIGATOIRE, carte: T::CARTE }
     }
 }
 

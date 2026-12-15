@@ -155,7 +155,7 @@ pub fn nom_de_la_ligne(catalogues: &Catalogues, e: &Carte, k: RangDeLigne, mois:
     Ok(rubrique_de(catalogues, l, mois)?.libelle)
 }
 
-const SANS_CETTE_LIGNE: &str = "Cet engagement n'a pas cette ligne : rechargez le mois.";
+const SANS_CETTE_LIGNE: &str = "Cet engagement n'a pas cette ligne : relire le mois pour reprendre ses lignes telles qu'elles sont.";
 
 /// Une ligne dont le taux est une case vide.
 fn taux_vide(l: &LignePaie) -> bool {

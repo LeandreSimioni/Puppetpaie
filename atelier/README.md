@@ -464,7 +464,7 @@ echo '{"route":"etat-du-mois","charge":{"mois":"2026-10"}}' | moteur route --tex
 Dans ce texte, « route NOM {charge} » se lit `echo '{"route":"NOM","charge":{…}}' | moteur route`. Un acte réel
 (dépôt, envoi, signature) demande le mot de passe du logiciel à un humain, dans la fenêtre du moteur ou dans son
 terminal, sans écho : il n'entre jamais par l'entrée standard. Un refus reste une réponse —
-`{"ok": false, "ecrit": …, "refus": {"classe": "AnnuleRemplaceHorsDelai", "phrase": "…", "corriger": "…"}}` — sur
+`{"ok": false, "relire": …, "refus": {"classe": "AnnuleRemplaceHorsDelai", "phrase": "…", "corriger": "…"}}` — sur
 la classe de laquelle un appelant branche son comportement. Restent des commandes : `moteur coffre` (ce qui est posé, et la séance), `moteur restaurer` (un poste
 neuf : la route `drive-reprendre`, rien d'autre), `moteur interface` ; `moteur --aide` les liste. Un secret (le mot de passe du logiciel, celui d'un organisme)
 ne se lit jamais dans la charge : la route le fait taper par le moteur.
@@ -1501,17 +1501,16 @@ seuls la période et le format changent.
 
 ### Le dossier d'un salarié
 
-Tous les documents d'un salarié — ou de chacun —, sur un mois, une année ou
-toute la période, en une fois. Dans l'onglet **Exports**, « Le dossier d'un
-salarié » : on coche ce qu'on sort.
+Tous les documents des salariés cochés, sur un mois, une année ou toute la
+période, en une fois. Dans l'onglet **Exports**, « Les documents d'un
+salarié » : on coche qui, et ce qu'on sort ; rien de coché, rien ne sort.
 
 ```
-route dossier-formes                                                     # les gestes, les salariés et les périodes offertes
-route dossier-salarie {"salaries":["CELI"],"periode":"toutes"}           # un ZIP
-route dossier-salarie {"periode":"2025","categories":["bulletins"]}      # un PDF par salarié
-route dossier-salarie {"periode":"2026-08","ensemble":true}              # tous dans un fichier
-route dossier-envoyer {"salaries":["CELI"],"periode":"2026"}             # et l'envoyer (mot de passe)
-route dossier-salarie {"periode":"toutes","apercu":true}                 # compter les pages
+route dossier-formes                                                                         # les gestes, les salariés et les périodes offertes
+route dossier-salarie {"salaries":["CELI"],"periode":"toutes","categories":["bulletins","contrats"]}  # le PDF de CELI
+route dossier-salarie {"salaries":["CELI","DUPONT"],"periode":"2025","categories":["bulletins"]}      # un ZIP, un dossier chacun
+route dossier-envoyer {"salaries":["CELI"],"periode":"2026","categories":["bulletins"]}               # et l'envoyer (mot de passe)
+route dossier-salarie {"salaries":["CELI"],"periode":"toutes","categories":["bulletins"],"apercu":true}  # compter les pages
 ```
 
 | catégorie | d'où |

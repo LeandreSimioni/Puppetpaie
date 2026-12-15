@@ -345,10 +345,15 @@ pub fn journal_des_declarations(ctx: &Contexte, d: &Demande, journal: &[ActeDuJo
         x.ot(C::Fichier, l.fichier.clone()).t(C::Destinataire, l.destinataire.clone()).t(C::Reponse, reponse(&l.reponse)).t(C::Origine, l.origine.clone());
         lignes.push(x);
     }
-    if lignes.is_empty() {
-        return Err(refus(format!("Aucun acte au journal sur la période ({}).", p.libelle)));
+    // Rien sur la periode : l'apercu le montre, vide, et le dit ; seul le fichier, qui n'aurait rien a porter, se refuse.
+    let vide = format!("Aucun acte au journal sur la période ({}).", p.libelle);
+    if lignes.is_empty() && d.ecrire {
+        return Err(refus(vide));
     }
     let mut t = Tableau::nouveau(EtatDExport::JournalDesDeclarations, "Journal des déclarations et envois", p.libelle.clone());
+    if lignes.is_empty() {
+        t.avertissements.push(vide);
+    }
     t.mois = lignes.iter().filter_map(|l| l.mois(C::Mois)).collect::<BTreeSet<_>>().into_iter().collect();
     t.avec_total = false;
     t.sections = sections_de(lignes, |l| l.mois(C::Mois), section_du_mois, Some(&|l| vec![l.texte(C::Quand)]))?;

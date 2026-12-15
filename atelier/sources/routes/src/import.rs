@@ -1494,7 +1494,7 @@ impl CompteRenduDeLImport {
         let mut clot = |titre: &str, phrase: String| {
             let mut e = info(titre, phrase);
             if let Some(c) = couleur {
-                e.couleur = c;
+                e.couleur = c.into();
             }
             encarts.push(e);
         };

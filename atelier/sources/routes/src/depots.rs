@@ -717,6 +717,33 @@ pub(crate) fn dpae(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, le_mois: 
     if retenues.is_empty() {
         return Ok(Dpae::Rien(format!("Aucune DPAE à faire en {}. Rien n'est écrit.", le_mois.libelle(Graphie::Accentuee))));
     }
+    // LA FICHE D'UN SALARIE NE FERME PAS LA DPAE DES AUTRES : la DPAE se fait par personne, avant son embauche (code du
+    // travail, L. 1221-10). Sans selection, l'embauche d'un salarie dont la fiche n'a pas ce que la DPAE exige attend, et
+    // la phrase dit ce qui lui manque ; les autres partent, sous un nom a la minute (ce qui reste partira a cote). Quand
+    // aucune ne peut partir, l'ecriture refuse et nomme tout ce qui manque (`dpae::enregistrements`).
+    let mut attendent = String::new();
+    if selection.is_none() {
+        let manque = |p: &Paie| -> R<bool> {
+            Ok(declarations::champs::refus_des_manques(declarations::champs::ActeExigeant::Dpae, &[declarations::dpae::fiche_a_juger(&p.salarie)], &[])?.is_some())
+        };
+        let mut sans: Vec<&Paie> = Vec::new();
+        let mut avec: Vec<&Paie> = Vec::new();
+        for p in retenues.iter().copied() {
+            if manque(p)? {
+                sans.push(p);
+            } else {
+                avec.push(p);
+            }
+        }
+        if !sans.is_empty() && !avec.is_empty() {
+            let fiches: Vec<_> = sans.iter().map(|p| declarations::dpae::fiche_a_juger(&p.salarie)).collect();
+            if let Some((_, dit)) = declarations::champs::manques_dits(declarations::champs::ActeExigeant::Dpae, &fiches, &[])? {
+                attendent = format!(" En attente, il manque {}.", dit);
+            }
+            retenues = avec;
+            marque = marque_a_la_minute();
+        }
+    }
 
     // RETOURS WINDOWS, D : DEUX LIGNES IDENTIQUES d'une saisie declareraient deux fois la meme embauche : la DPAE ne se
     // produit pas, le refus dit lesquelles (salarie, jour) et qu'il faut corriger la saisie. Ni le numero de contrat ni
@@ -823,7 +850,7 @@ pub(crate) fn dpae(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, le_mois: 
     let n = retenues.len();
     Ok(Dpae::Ecrite(DpaeEcrite {
         chemin: f,
-        phrase: socle::phrase!("DPAE {} écrite : {} embauche{}.", socle::texte::de(&le_mois.libelle(Graphie::Accentuee)), n, if n > 1 { "s" } else { "" }),
+        phrase: socle::phrase!("DPAE {} écrite : {} embauche{}.{}", socle::texte::de(&le_mois.libelle(Graphie::Accentuee)), n, if n > 1 { "s" } else { "" }, attendent),
     }))
     })?;
     // Elle se note au journal des pieces ecrites une fois rangee.

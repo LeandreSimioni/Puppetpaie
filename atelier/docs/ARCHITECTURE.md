@@ -1709,7 +1709,7 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | ce qu'une case écrit | `MotEcrit` | `socle/src/ecriture.rs` |
 | valeur d'une case d'une fiche | `ValeurDeCase` | `socle/src/ecriture.rs` |
 | liste lue élément par élément | `socle::forme::Liste` | `socle/src/forme.rs` |
-| liste qu'un fichier ne peut pas laisser vide (une liste vide se refuse à sa lecture : les paliers des heures complémentaires, les paliers annuels des heures supplémentaires d'une convention, ses tranches de préavis communes à toutes les catégories, ses suppléments et majorations selon l'âge, les paliers et tranches de ses indemnités de retraite, les changements d'une carte ; une forme qui le dit en ses mots la fait de sa liste, `AuMoinsUn::de`) | `socle::forme::AuMoinsUn` | `socle/src/forme.rs` |
+| liste qu'un fichier ne peut pas laisser vide (une liste vide se refuse à sa lecture : les paliers des heures complémentaires, les paliers annuels des heures supplémentaires d'une convention, ses tranches de préavis communes à toutes les catégories, ses suppléments et majorations selon l'âge, les paliers et tranches de ses indemnités de retraite, les changements d'une carte ; dans une charge, les salariés et les sortes de pièces d'un dossier, que rien de coché ne remplace par « tous » ; une forme qui le dit en ses mots la fait de sa liste, `AuMoinsUn::de`) | `socle::forme::AuMoinsUn` | `socle/src/forme.rs` |
 | clé d'échéance | `CleDEcheance` | `routes/src/rappels.rs` |
 | échéance de l'année | `CleDAnnuelle` | `routes/src/rappels.rs` |
 | genre d'une échéance | `GenreDEcheance` | `routes/src/rappels.rs` |
@@ -3018,7 +3018,8 @@ version passée ; `engagement::paies` seul lit et écrit ce fichier, dans le mê
 - **Modifier…** : une case changée sur la carte d'un engagement validé s'écrit dans son brouillon
   (`enregistrer-saisie`, `stock::CarteEnBrouillon`), posé par-dessus lui : l'écran le montre et le calcule à sa place,
   avec les autres cartes telles qu'elles sont validées (`routes::mois::apercu`, Léandre, 11/12/2026), et les totaux du
-  mois le comptent ; l'engagement reste validé, et seul compte pour les autres cartes, ce qui s'écrit et ce qui part. « Annuler » (`annuler-modification`) l'efface ;
+  mois comptent sa paie validée (« Ce qui n'est pas validé n'existe pas » : le net à virer est celui que « Préparer les
+  virements » vire) ; l'engagement reste validé, et seul compte pour les autres cartes, ce qui s'écrit et ce qui part. « Annuler » (`annuler-modification`) l'efface ;
   « Modifier l'engagement » (`modifier-engagement`) l'écrit à sa place et revalide. Si ce qui est parti le demande, la route rend un avertissement et n'écrit rien sans `confirme` ; la
   revalidation garde telles qu'elles sont écrites les pages des chapitres que le changement ne touche pas, et fait une
   version si quelque chose est parti sur elle.

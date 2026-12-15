@@ -792,15 +792,16 @@ fn ecrire_livre(ctx: &Contexte, livre: &LivreDePaie, quand: &PeriodeDemandee) ->
 // --------------------------------------------------- les ecrivains du livre de paie
 
 /// Les colonnes qui portent un montant : elles s'alignent a droite au PDF et se formatent en euros au classeur.
-const MONTANTS: [&str; 7] = ["Brut", "Cotisations salariales", "Cotisations patronales", "Net imposable", "Net a payer", "PAS", "Cout employeur"];
+const MONTANTS: [&str; 7] = ["Brut", "Cotisations salariales", "Cotisations patronales", "Net imposable", "Net à payer avant impôt", "PAS", "Coût employeur"];
 
 /// `colonnes(livre)` : l'en-tete, dans l'ordre.
 fn colonnes_livre(livre: &LivreDePaie) -> Vec<&'static str> {
-    let mut c = vec!["Mois", "Salarie"];
+    let mut c = vec!["Mois", "Salarié"];
     if livre.coordonnees {
         c.extend(["NIR", "Date de naissance", "Adresse"]);
     }
-    c.extend(["Contrat", "Nature", "Spectacle", "Brut", "Cotisations salariales", "Cotisations patronales", "Net imposable", "Net a payer", "PAS", "Cout employeur"]);
+    c.extend(["Contrat", "Nature", "Spectacle"]);
+    c.extend(MONTANTS);
     c
 }
 
@@ -847,12 +848,12 @@ fn rangees_livre(livre: &LivreDePaie) -> Vec<(Vec<CelL>, SorteDeRangee)> {
         }
         out.push((cellules_totaux(&g.totaux, &format!("Total {}", g.libelle), livre.coordonnees), SorteDeRangee::SousTotal));
     }
-    out.push((cellules_totaux(&livre.totaux, "TOTAL GENERAL", livre.coordonnees), SorteDeRangee::TotalGeneral));
+    out.push((cellules_totaux(&livre.totaux, TOTAL_GENERAL, livre.coordonnees), SorteDeRangee::TotalGeneral));
     out
 }
 
 fn titre_livre(livre: &LivreDePaie) -> String {
-    format!("Livre de paie -- {}, {}", livre.periode, regroupement_lisible(livre.regroupement))
+    format!("Livre de paie — {}, {}", livre.periode, regroupement_lisible(livre.regroupement))
 }
 
 /// `csv_livre` : point-virgule, virgule decimale, UTF-8 avec BOM.
@@ -876,7 +877,7 @@ pub fn csv_livre(livre: &LivreDePaie) -> Vec<u8> {
         ligne(&mut s, &cellules_totaux(&g.totaux, &format!("Total {}", g.libelle), livre.coordonnees).iter().map(texte).collect::<Vec<_>>());
         ligne(&mut s, &[]);
     }
-    ligne(&mut s, &cellules_totaux(&livre.totaux, "TOTAL GENERAL", livre.coordonnees).iter().map(texte).collect::<Vec<_>>());
+    ligne(&mut s, &cellules_totaux(&livre.totaux, TOTAL_GENERAL, livre.coordonnees).iter().map(texte).collect::<Vec<_>>());
     for a in &livre.avertissements {
         ligne(&mut s, &[]);
         ligne(&mut s, &[format!("! {}", a)]);
@@ -919,7 +920,7 @@ pub fn xlsx_livre(livre: &LivreDePaie) -> R<Vec<u8>> {
         ecrire_rang(&mut ws, &cellules_totaux(&g.totaux, &format!("Total {}", g.libelle), livre.coordonnees), true, CORPS_DU_CLASSEUR, ligne);
         ligne += 2;
     }
-    ecrire_rang(&mut ws, &cellules_totaux(&livre.totaux, "TOTAL GENERAL", livre.coordonnees), true, 12, ligne);
+    ecrire_rang(&mut ws, &cellules_totaux(&livre.totaux, TOTAL_GENERAL, livre.coordonnees), true, 12, ligne);
     ligne += 1;
     for a in &livre.avertissements {
         ligne += 1;
@@ -927,7 +928,7 @@ pub fn xlsx_livre(livre: &LivreDePaie) -> R<Vec<u8>> {
         ligne += 1;
     }
     for (i, nom) in cl.iter().enumerate() {
-        ws.largeur(i as u16, i as u16, if ["Salarie", "Adresse", "Spectacle"].contains(nom) { 34 } else { 16 });
+        ws.largeur(i as u16, i as u16, if ["Salarié", "Adresse", "Spectacle"].contains(nom) { 34 } else { 16 });
     }
     ws.figer(3);
     ws.octets()
@@ -944,16 +945,7 @@ pub fn pdf_livre(ctx: &Contexte, livre: &LivreDePaie) -> R<Vec<u8>> {
         }
     };
     let rangs: Vec<(Vec<String>, SorteDeRangee)> = rangees_livre(livre).iter().map(|(c, g)| (c.iter().map(cel).collect(), *g)).collect();
-    let etiquette = |c: &str| -> String {
-        match c {
-            "Salarie" => "Salarié",
-            "Net a payer" => "Net à payer",
-            "Cout employeur" => "Coût employeur",
-            autre => autre,
-        }
-        .to_string()
-    };
-    let entetes: Vec<(String, bool)> = colonnes_livre(livre).iter().map(|c| (etiquette(c), MONTANTS.contains(c))).collect();
+    let entetes: Vec<(String, bool)> = colonnes_livre(livre).iter().map(|c| (c.to_string(), MONTANTS.contains(c))).collect();
     // Le nom d'usage (pas la raison sociale).
     let nom = ctx.entreprise.nom_affichage.remplie();
     let sous = format!("{} — {}{}", livre.periode, regroupement_lisible(livre.regroupement), if livre.coordonnees { " — avec les coordonnées des salariés" } else { "" });
@@ -1194,7 +1186,7 @@ pub fn recapitulatif_annuel(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         C::Brut.titree("Brut annuel"),
         C::NetImposable.colonne(),
         C::Pas.colonne(),
-        C::NetAPayer.titree("Net payé"),
+        C::NetAPayer.colonne(),
         C::CoutEmployeur.colonne(),
         C::Bulletins.colonne(),
     ]);
@@ -1409,13 +1401,13 @@ pub fn etat_des_virements(ctx: &Contexte, d: &Demande, ecarts_verses_avec: Ecart
                     .iter()
                     .map(|l| {
                         let mut paie = Ligne::nouvelle();
-                        paie.ot(C::Contrat, l.contrat.clone()).ot(C::Spectacle, Some(l.spectacle.clone()).filter(|s| !s.is_empty())).om(C::NetAPayer, l.net);
+                        paie.ot(C::Contrat, l.contrat.clone()).ot(C::Spectacle, Some(l.spectacle.clone()).filter(|s| !s.is_empty())).om(C::NetPaye, l.net);
                         paie
                     })
                     .collect();
                 x.detaillee(detail);
             }
-            x.om(C::NetAPayer, v.net).ot(C::VerseLe, premiere.verse_le.map(|j| j.jj_mm_aaaa())).ot(C::Motif, motif);
+            x.om(C::NetPaye, v.net).ot(C::VerseLe, premiere.verse_le.map(|j| j.jj_mm_aaaa())).ot(C::Motif, motif);
             rangs.push(x);
         }
         sections.push(Section::nouvelle(libelle_mois(m), rangs));
@@ -1436,7 +1428,7 @@ pub fn etat_des_virements(ctx: &Contexte, d: &Demande, ecarts_verses_avec: Ecart
         C::Salarie.colonne(),
         C::Contrat.colonne(),
         C::Spectacle.colonne(),
-        C::NetAPayer.titree("Net versé"),
+        C::NetPaye.colonne(),
         C::VerseLe.colonne(),
         C::Motif.colonne(),
     ];
@@ -1685,11 +1677,17 @@ pub fn heures_et_cachets(ctx: &Contexte, d: &Demande) -> R<Tableau> {
             lignes.push(l);
         }
     }
-    // Des paies que l'etat ne compte pas encore (`PaieDeCote`) : il repond, vide s'il le faut, et dit pourquoi.
-    if lignes.is_empty() && lecture.avertissements().is_empty() {
-        return Err(refus(format!("Aucun contrat validé sur la période ({}).", p.libelle)));
+    // Des paies que l'etat ne compte pas encore (`PaieDeCote`) : il repond, vide s'il le faut, et dit pourquoi. Rien du
+    // tout sur la periode : l'apercu le montre, vide, et le dit ; seul le fichier, qui n'aurait rien a porter, se refuse.
+    let rien = lignes.is_empty() && lecture.avertissements().is_empty();
+    let vide = format!("Aucun contrat validé sur la période ({}).", p.libelle);
+    if rien && d.ecrire {
+        return Err(refus(vide));
     }
     let mut t = Tableau::nouveau(EtatDExport::HeuresEtCachets, "Heures et cachets (annexes 8 et 10)", p.libelle.clone());
+    if rien {
+        t.avertissements.push(vide);
+    }
     t.mois = lignes.iter().filter_map(|l| l.mois(C::Mois)).collect::<BTreeSet<_>>().into_iter().collect();
     t.sections = sections_de(lignes, |l| (l.texte(C::Salarie), l.texte(C::CleSalarie)), |k| Ok(k.0.clone()), Some(&|l| cle_tri(l, &[C::Mois, C::Debut, C::Contrat])))?;
     t.colonnes = vec![
@@ -1746,7 +1744,7 @@ pub fn cout_par_spectacle(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         C::Brut.colonne(),
         C::CotisationsPatronales.titree("Charges patronales"),
         C::CoutEmployeur.colonne(),
-        C::NetAPayer.titree("Net versé"),
+        C::NetAPayer.colonne(),
     ];
     t.sources = vec!["bulletins rattachés au spectacle de leur engagement".to_string()];
     finir(ctx, &mut t, Some(&p), "cout-par-spectacle", d.format,d.ecrire)?;

@@ -55,7 +55,7 @@ const NON_SIGNES: Legende = dit("Papiers non signés", "les contrats dont le pap
 /// Un contrat ecrit refuse de se faire quand une case qu'il appelle est vide : elle se dit dans la saisie de l'engagement.
 const CONTRAT_ECRIT: Refus = Refus {
     classe: Classe::Refuse,
-    corriger: "ce que la phrase dit ; une case du contrat écrit vide (`contrat.ecrits` de la route apercu) se remplit sur la carte de l'engagement (enregistrer-saisie), puis modifier-engagement ; rien n'est écrit",
+    corriger: "ce que la phrase dit ; une case du contrat écrit vide (parmi `carte.cases` de sa paie dans la route apercu) se remplit sur la carte de l'engagement (enregistrer-saisie), puis modifier-engagement ; rien n'est écrit",
 };
 
 /// Les routes de ce module, et leurs fiches.
@@ -1513,9 +1513,9 @@ pub(crate) fn demander_signature(ctx: &Contexte, compagnie: &VariablesDeLaCompag
     // Un avenant sans objet ou une date d'effet illisible refuse le tout, avant que rien ne parte ; de meme un contrat
     // signe a renvoyer dont le dossier ou l'adresse manque.
     avenants_a_envoyer(ctx, compagnie, avenants, &etats_des_contrats)?;
-    let renvoi = match c.renvois().is_empty() {
-        true => None,
-        false => Some(crate::archives::renvoi_des_contrats_signes(ctx, c.renvois().to_vec(), c.mois)?),
+    let renvoi = match socle::forme::AuMoinsUn::de(c.renvois().to_vec()) {
+        None => None,
+        Some(qui) => Some(crate::archives::renvoi_des_contrats_signes(ctx, qui, c.mois)?),
     };
     let mut r = ContratsEnvoyes::default();
     if des_contrats {

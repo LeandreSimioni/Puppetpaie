@@ -1069,6 +1069,14 @@ impl FicheAJuger<'_> {
 /// refus d'une case de fiche, qui dit aussi tout ce qui manque encore pour demarrer (`routes`, `demarrage::a_la_suite`).
 #[track_caller]
 pub fn refus_des_manques(acte: ActeExigeant, fiches: &[(FicheAJuger<'_>, droit::fiche::OuRemplir)], sauf: &[CaseDeFiche]) -> R<Option<Echec>> {
+    let Some((premiere, manque)) = manques_dits(acte, fiches, sauf)? else { return Ok(None) };
+    Ok(Some(premiere.refus(socle::echec::Classe::CaseExigee, format!("Pour {}, il manque {}. Rien n'est écrit.", acte.en_clair(), manque))))
+}
+
+/// CE QUI MANQUE AUX FICHES `fiches` POUR L'ACTE `acte` (`refus_des_manques`) : la premiere case a remplir, et ce qui
+/// manque, a qui (« à VIDE Luc « Date de naissance » ») ; `None` : rien. Ce que dit aussi un acte qui part pour les
+/// autres (la DPAE du mois, sans l'embauche d'un salarie dont la fiche n'a pas ce qu'elle exige).
+pub fn manques_dits(acte: ActeExigeant, fiches: &[(FicheAJuger<'_>, droit::fiche::OuRemplir)], sauf: &[CaseDeFiche]) -> R<Option<(droit::fiche::CaseARemplir, String)>> {
     use droit::fiche::OuRemplir;
     let mut lignes = Vec::new();
     let mut premiere: Option<droit::fiche::CaseARemplir> = None;
@@ -1096,11 +1104,7 @@ pub fn refus_des_manques(acte: ActeExigeant, fiches: &[(FicheAJuger<'_>, droit::
         let cases: Vec<String> = manquent.iter().map(|m| format!("« {} »", m.libelle)).collect();
         lignes.push(format!("{} {}", a_qui, cases.join(", ")));
     }
-    let Some(premiere) = premiere else { return Ok(None) };
-    Ok(Some(premiere.refus(
-        socle::echec::Classe::CaseExigee,
-        format!("Pour {}, il manque {}. Rien n'est écrit.", acte.en_clair(), lignes.join(" ; ")),
-    )))
+    Ok(premiere.map(|p| (p, lignes.join(" ; "))))
 }
 
 // ------------------------------------------------------- les outils de texte
