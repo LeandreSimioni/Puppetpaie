@@ -1331,10 +1331,11 @@ pub(crate) fn decimal_opt<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Opti
 pub struct TexteDit(String);
 
 /// CE QUE DIT LE REFUS D'UNE CASE ECRITE SANS RIEN DEDANS (`""`, des espaces) : la seule phrase de ce refus, pour un
-/// texte dit (`TexteDit`), une heure facultative, la valeur d'un changement de fiche. La porte la met apres le libelle de
-/// la case (`case_refusee` : « Prénom : rien n'y est écrit… ») ; la case qu'une charge exige se dit « à remplir »
-/// (`routes::case_nommee`).
-pub const RIEN_D_ECRIT: &str = "rien n'y est écrit ; remplissez-la, ou videz-la";
+/// texte dit (`TexteDit`), une heure facultative, la valeur d'un changement de fiche. Elle dit ce qui est, sans
+/// s'adresser a personne, et vaut ainsi pour toute case : la porte la met apres le libelle de la case (`case_refusee` :
+/// « Prénom : rien n'y est écrit ») ; une case qu'une charge exige, ecrite ainsi, se dit comme une case exigee vide,
+/// « à remplir » (`routes::case_nommee`) ; dans une donnee livree, elle dit au developpeur quelle valeur est vide.
+pub const RIEN_D_ECRIT: &str = "rien n'y est écrit";
 
 impl TexteDit {
     /// Le texte `t`, dit ; vide ou blanc, il se refuse.
