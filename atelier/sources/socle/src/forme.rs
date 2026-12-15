@@ -492,7 +492,7 @@ impl Objet {
     pub fn ecrite_vide(&self, cle: &str) -> bool {
         match self.0.get(cle) {
             Some(Value::Null) => true,
-            Some(Value::String(s)) => s.trim().is_empty(),
+            Some(Value::String(s)) => s.chars().all(blanc),
             None | Some(_) => false,
         }
     }
@@ -1324,20 +1324,26 @@ pub(crate) fn decimal_opt<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Opti
     <Option<Nombre> as serde::Deserialize>::deserialize(d).map(|n| n.map(|n| n.0))
 }
 
-/// UN TEXTE DIT : jamais vide. `Option<TexteDit>` est la case facultative d'une charge : absente ou nulle, elle est vide
-/// (`None`) ; un texte vide `""` ne dit rien et se refuse a la porte.
+/// UN TEXTE DIT : jamais vide ni blanc. `Option<TexteDit>` est la case facultative d'une charge : absente ou nulle, elle
+/// est vide (`None`) ; un texte vide ou blanc (`""`, des espaces, des separateurs) ne dit rien et se refuse a la porte.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize)]
 #[serde(transparent)]
 pub struct TexteDit(String);
 
 impl TexteDit {
-    /// Le texte `t`, dit ; vide, il se refuse.
+    /// Le texte `t`, dit ; vide ou blanc, il se refuse.
     pub fn lire(t: &str) -> R<TexteDit> {
-        if t.is_empty() {
+        if t.chars().all(blanc) {
             return Err(crate::refus!("un texte vide ne dit rien : le vide s'écrit absent ou null"));
         }
         Ok(TexteDit(t.to_string()))
     }
+}
+
+/// Un caractere qui ne dit rien : un blanc, ou un separateur d'information (U+001C a U+001F, que `char::is_whitespace`
+/// ne compte pas).
+pub fn blanc(c: char) -> bool {
+    c.is_whitespace() || ('\u{1c}'..='\u{1f}').contains(&c)
 }
 
 impl<'de> serde::Deserialize<'de> for TexteDit {

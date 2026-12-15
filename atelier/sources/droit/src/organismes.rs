@@ -731,7 +731,7 @@ fn rangee(texte: &str) -> Option<String> {
 
 /// Ce que l'ecran saisit d'un contrat (`organismes-enregistrer`, `contrats` : cle -> saisie) : sa reference chez
 /// l'organisme et le code de l'organisme, chacun lu dans son type a la porte (`Saisie::lue`). Une case vide est absente
-/// ou nulle ; `""` se refuse a la porte (`TexteDit`) ; des blancs seuls ne disent rien.
+/// ou nulle ; `""` et des blancs seuls se refusent a la porte (`TexteDit`).
 #[derive(Debug, Clone, Default)]
 pub struct Saisie {
     pub libelle: Option<ReferenceDeContrat>,

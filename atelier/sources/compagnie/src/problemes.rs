@@ -261,11 +261,9 @@ pub struct CaptureMontree {
 }
 
 /// Le corps exact qui part, si le caviardage a retire quelque chose, et les captures lues.
-fn corps_signalement(racine: &Path, texte: &str, ecran: Option<&str>, captures: &[CaptureDeLaPage]) -> R<(Corps<CaptureQuiPart>, bool, Vec<Octets>)> {
-    let texte = texte.trim_matches(|c: char| c.is_whitespace() || ('\u{1c}'..='\u{1f}').contains(&c)).to_string();
-    if texte.is_empty() {
-        return Err(refus("Écrivez votre message avant d'envoyer."));
-    }
+fn corps_signalement(racine: &Path, texte: &socle::forme::TexteDit, ecran: Option<&str>, captures: &[CaptureDeLaPage]) -> R<(Corps<CaptureQuiPart>, bool, Vec<Octets>)> {
+    // Le texte est dit (`TexteDit` : jamais blanc) ; ses blancs autour ne partent pas.
+    let texte = texte.trim_matches(socle::forme::blanc).to_string();
     if texte.chars().count() > TEXTE_MAX {
         return Err(refus(&format!("Le texte dépasse {} caractères.", TEXTE_MAX)));
     }
@@ -313,7 +311,7 @@ pub struct Apercu {
 /// `signalement_apercu` : ce qui partira, au mot pres (les octets des captures
 /// mis a part). On peut envoyer sans l'avoir regarde. Ce qui part se prend dans `compagnie` (sans compagnie, dans la
 /// boite), comme a l'envoi (`envoyer`) ; le serveur est celui ou le message part : celui de la boite (`partir`).
-pub fn apercu(boite: &BoiteDuPoste, compagnie: Option<&Path>, texte: &str, ecran: Option<&str>, captures: &[CaptureDeLaPage]) -> R<Apercu> {
+pub fn apercu(boite: &BoiteDuPoste, compagnie: Option<&Path>, texte: &socle::forme::TexteDit, ecran: Option<&str>, captures: &[CaptureDeLaPage]) -> R<Apercu> {
     let source = match compagnie {
         Some(r) => r,
         None => boite.dossier(),
@@ -585,7 +583,7 @@ pub struct Enregistre {
 ///
 /// `compagnie` : la racine de la compagnie d'ou il s'ecrit ; ce qui part avec lui s'y prend (`corps_signalement`) et sa
 /// ligne garde son dossier. Sans compagnie, rien d'une compagnie ne part : ce qui part se prend dans la boite.
-pub fn envoyer(boite: &BoiteDuPoste, compagnie: Option<&Path>, texte: &str, ecran: Option<&str>, captures: &[CaptureDeLaPage]) -> R<Enregistre> {
+pub fn envoyer(boite: &BoiteDuPoste, compagnie: Option<&Path>, texte: &socle::forme::TexteDit, ecran: Option<&str>, captures: &[CaptureDeLaPage]) -> R<Enregistre> {
     let (source, dossier) = match compagnie {
         Some(r) => (r, Some(dossier_dans(boite, r)?)),
         None => (boite.dossier(), None),
