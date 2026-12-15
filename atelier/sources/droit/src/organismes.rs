@@ -867,7 +867,8 @@ pub struct Attendu {
     pub contribution: Option<crate::forme_bareme::ContributionDeBranche>,
     pub note: Option<String>,
     /// Ce qui empeche de savoir si la compagnie doit la contribution (l'effectif, son CSE : `bareme::contributions_dues`) :
-    /// la lecture montre le contrat avec cette demande, l'enregistrement le refuse (`composer`).
+    /// la ligne de l'ecran montre le contrat avec cette demande ; il ne se compose que si une adhesion le nomme deja
+    /// (`composer`), et la DSN refuse (`dsn::contributions_dsn`).
     pub demande: Option<socle::echec::Echec>,
 }
 
@@ -1186,13 +1187,13 @@ pub fn composer(
     // Chaque contrat retenu, avec sa reference quand le texte ou la saisie la disent.
     let mut retenus: Vec<(Attendu, Option<ReferenceDAdhesion>, ReferenceDeContrat, IdentifiantDOrganisme)> = Vec::new();
     for spec in attendus(ctx)? {
-        // Une contribution dont on ne sait pas si elle est due : l'enregistrement la refuse, avec ce qui manque ; la
-        // lecture ne la compose pas (la DSN la refuse a son tour, `bareme::contributions_dues`).
-        if let Some(e) = &spec.demande {
-            match exiger {
-                Some(_) => return Err(e.clone()),
-                None => continue,
-            }
+        // Une contribution dont on ne sait pas si elle est due (sa demande reste sur la ligne de l'ecran) ne se compose
+        // pas, a l'enregistrement comme a la lecture : enregistrer n'en a pas besoin, et la DSN la refuse a son tour
+        // (`bareme::contributions_dues`). L'adhesion que le fichier en porte deja, ou que la compagnie y saisit, se garde
+        // telle quelle, avec son identifiant.
+        let nommee = en_place(&spec, saisi).is_some() || saisies.get(&spec.cle).is_some_and(|s| s.libelle.is_some());
+        if spec.demande.is_some() && !nommee {
+            continue;
         }
         let l = ligne(&spec, saisi);
         let maintenant = saisies.get(&spec.cle);
