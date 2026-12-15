@@ -1513,9 +1513,9 @@ pub(crate) fn demander_signature(ctx: &Contexte, compagnie: &VariablesDeLaCompag
     // Un avenant sans objet ou une date d'effet illisible refuse le tout, avant que rien ne parte ; de meme un contrat
     // signe a renvoyer dont le dossier ou l'adresse manque.
     avenants_a_envoyer(ctx, compagnie, avenants, &etats_des_contrats)?;
-    let renvoi = match c.renvois().is_empty() {
-        true => None,
-        false => Some(crate::archives::renvoi_des_contrats_signes(ctx, c.renvois().to_vec(), c.mois)?),
+    let renvoi = match socle::forme::AuMoinsUn::de(c.renvois().to_vec()) {
+        None => None,
+        Some(qui) => Some(crate::archives::renvoi_des_contrats_signes(ctx, qui, c.mois)?),
     };
     let mut r = ContratsEnvoyes::default();
     if des_contrats {

@@ -40,6 +40,10 @@ const ANNEE: Legende = dit("Année", "l'année, AAAA");
 const PERIODE_D_EXPORT: Legende = dit("Quand", "un mois, une année, ou toutes les années : une de celles que exports-periodes offre pour l'état");
 /// La periode d'un dossier, que `dossier-formes` offre (`catalogue::Forme::Periode`).
 pub(crate) const PERIODE: Legende = dit("Quand", "un mois, une année, ou toutes les années : une de celles que dossier-formes offre");
+/// Les salaries d'un dossier : ceux qu'on coche, au moins un ; rien de coche ne vaut pas tous.
+pub(crate) const SALARIES_DU_DOSSIER: Legende = dit("Salariés", "les clés des salariés cochés, au moins un, parmi ceux que dossier-formes offre");
+/// Ce que porte un dossier : les sortes cochees, au moins une ; toutes le sont d'avance.
+pub(crate) const SORTES_DU_DOSSIER: Legende = dit("Sortes de documents", "les sortes de documents cochées (bulletins, contrats…), au moins une").avancee();
 const ANALYTIQUE: Legende = dit("Par spectacle", "vrai : par spectacle").avancee();
 const REGROUPEMENT_D_EXPORT: Legende = dit("Regroupement", "le regroupement des lignes, parmi ceux que l'état propose (exports-periodes)").avancee();
 const FORMAT_D_EXPORT: Legende = dit("Format", "le format du fichier, parmi ceux que l'état propose (exports-periodes)").avancee();
@@ -112,7 +116,7 @@ pub const ROUTES: &[Fiche] = &[
         route: Route::DossierEnvoyer,
         geste: "Refaire le dossier de chaque salarié choisi et le lui envoyer par courriel.",
         charge: &ChargeDossierEnvoyer::CHARGE,
-        exemple: r#"{"salaries":["FULLER"],"periode":"2026-11"}"#,
+        exemple: r#"{"salaries":["FULLER"],"periode":"2026-11","categories":["bulletins"]}"#,
         rend: "le dossier, et envoi (partis)",
         refus: &[
             Refus { classe: Classe::PreuveInsuffisante, corriger: "le mot de passe du logiciel, tapé par un humain au moment de l'envoi ; rien n'est écrit" },
@@ -238,16 +242,15 @@ pub(crate) struct CeQueLeGesteFixe {
     apercu: Option<bool>,
 }
 
-/// Ce que les cases du dossier montrent d'abord : la derniere annee qu'il y a matiere a exporter, et le salarie dont on
-/// vient (« Exporter ses documents » de sa fiche), coche ; apres un geste, ce qu'il vient de faire.
+/// Ce que les cases du dossier montrent d'abord : la derniere annee qu'il y a matiere a exporter, le salarie dont on
+/// vient (« Exporter ses documents » de sa fiche) coche, aucun sinon, et toutes les sortes de pieces cochees ; apres
+/// un geste, ce qu'il vient de faire.
 #[derive(Debug, Clone, Serialize)]
 pub(crate) struct ValeursDuDossier {
     #[serde(skip_serializing_if = "Option::is_none")]
     periode: Option<socle::mois::PeriodeDemandee>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    salaries: Option<Vec<droit::contexte::IdSalarie>>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    categories: Option<Vec<documents::CategorieDeDocument>>,
+    salaries: Vec<droit::contexte::IdSalarie>,
+    categories: Vec<documents::CategorieDeDocument>,
 }
 
 charge! {
@@ -348,8 +351,8 @@ fn gestes_du_dossier(ctx: &Contexte, mois: &[Mois], valeurs: ValeursDuDossier) -
 
 /// Les gestes du dossier apres l'un d'eux, leurs cases montrant ce qu'il vient de faire : `salaries`, `periode`,
 /// `categories`.
-pub(crate) fn gestes_apres_le_dossier(ctx: &Contexte, salaries: Option<Vec<droit::contexte::IdSalarie>>, periode: socle::mois::PeriodeDemandee, categories: Option<Vec<documents::CategorieDeDocument>>) -> R<Vec<GesteDuDossier>> {
-    gestes_du_dossier(ctx, &mois_disponibles(ctx)?, ValeursDuDossier { periode: Some(periode), salaries, categories })
+pub(crate) fn gestes_apres_le_dossier(ctx: &Contexte, salaries: socle::forme::AuMoinsUn<droit::contexte::IdSalarie>, periode: socle::mois::PeriodeDemandee, categories: socle::forme::AuMoinsUn<documents::CategorieDeDocument>) -> R<Vec<GesteDuDossier>> {
+    gestes_du_dossier(ctx, &mois_disponibles(ctx)?, ValeursDuDossier { periode: Some(periode), salaries: salaries.into_iter().collect(), categories: categories.into_iter().collect() })
 }
 
 /// `dossier-formes` : l'ecran du dossier d'un salarie, ses gestes, leurs cases montrant la derniere annee et `salarie`
@@ -361,7 +364,11 @@ fn dossier_formes(ctx: &Contexte, salarie: Option<droit::contexte::IdSalarie>) -
     }
     let mois = mois_disponibles(ctx)?;
     let n = ctx.salaries.len();
-    let valeurs = ValeursDuDossier { periode: annees_de(&mois).first().map(|a| socle::mois::PeriodeDemandee::Annee(*a)), salaries: salarie.map(|s| vec![s]), categories: None };
+    let valeurs = ValeursDuDossier {
+        periode: annees_de(&mois).first().map(|a| socle::mois::PeriodeDemandee::Annee(*a)),
+        salaries: salarie.into_iter().collect(),
+        categories: documents::CategorieDeDocument::TOUTES.to_vec(),
+    };
     let gestes = gestes_du_dossier(ctx, &mois, valeurs)?;
     Ok(FormesDuDossier {
         phrase: socle::phrase!("Dossiers possibles : {} ; sortes de pièces : {}.", socle::ecran::compte(n, "salarié", "salariés"), documents::CategorieDeDocument::TOUTES.len()),
@@ -1046,11 +1053,11 @@ const GESTE_DOSSIER: &str = "envoyer par courriel à chaque salarié choisi son 
 /// LES CONTRATS SIGNES DU MOIS `mois` A RENVOYER PAR COURRIEL A CHACUN DE `salaries` (le courriel perdu, efface) : son
 /// dossier de ce mois, rien que les contrats signes, et l'adresse de chacun, lus avant que rien ne parte ; un refus
 /// ici n'ecrit rien.
-pub(crate) fn renvoi_des_contrats_signes(ctx: &Contexte, salaries: Vec<droit::contexte::IdSalarie>, mois: socle::mois::Mois) -> R<Dossier<UnFichierParSalarie>> {
+pub(crate) fn renvoi_des_contrats_signes(ctx: &Contexte, salaries: socle::forme::AuMoinsUn<droit::contexte::IdSalarie>, mois: socle::mois::Mois) -> R<Dossier<UnFichierParSalarie>> {
     let demande = DemandeDeDossier {
-        salaries: Some(salaries),
+        salaries,
         periode: socle::mois::PeriodeDemandee::Mois(mois),
-        categories: Some(vec![documents::CategorieDeDocument::ContratsSignes]),
+        categories: socle::forme::AuMoinsUn::un(documents::CategorieDeDocument::ContratsSignes),
         apercu: Some(false),
     };
     let d = construire::<UnFichierParSalarie>(ctx, &demande)?;
@@ -1222,13 +1229,14 @@ const REEDITION_CONTRATS: &str = "Les contrats ont été réédités par notre l
 
 charge! {
     motdepasse = crate::declaration::dit("Mot de passe du logiciel", "le mot de passe du logiciel ; sans lui, le moteur le demande à un humain");
-    /// La charge de `dossier-envoyer` : les salaries (aucun : chacun), la periode, ce que le dossier porte (tout sinon).
+    /// La charge de `dossier-envoyer` : les salaries nommes, la periode, les sortes de pieces nommees : rien ne part a
+    /// qui n'est pas coche.
     /// L'envoi refait le dossier de chacun : ni apercu, ni dossier d'ensemble.
     #[derive(Debug, Clone, Serialize)]
     pub(crate) struct ChargeDossierEnvoyer {
-        salaries: Option<Vec<droit::contexte::IdSalarie>> = dit("Salariés", "les clés de leurs fiches"),
+        salaries: socle::forme::AuMoinsUn<droit::contexte::IdSalarie> = SALARIES_DU_DOSSIER,
         periode: socle::mois::PeriodeDemandee = PERIODE,
-        categories: Option<Vec<documents::CategorieDeDocument>> = dit("Ce que le dossier porte", "ce que le dossier porte ; tout sinon").avancee(),
+        categories: socle::forme::AuMoinsUn<documents::CategorieDeDocument> = SORTES_DU_DOSSIER,
     }
 }
 
@@ -1248,7 +1256,7 @@ fn dossier_envoyer(ctx: &Contexte, c: ChargeDossierEnvoyer, motdepasse: Option<&
     let forme = verifier_preuve(ctx, Some(&Preuve::du_mot_de_passe(motdepasse.cloned())), &crate::coffre::demande(&ctx.racine, GESTE_DOSSIER)?)?;
     let d = construire::<UnFichierParSalarie>(ctx, &demande(false))?;
     let envoi = envoyer_dossier(ctx, &d, &Preuve { donnee: Some(forme), ..Preuve::default() }, INTERFACE, ouvrir)?;
-    let phrase = socle::phrase!("Dossier de {} ({}) : {}.", d.salaries.iter().map(|c| c.as_str()).collect::<Vec<_>>().join(", "), d.periode, socle::ecran::compte(d.ecrit.fichiers().len(), "fichier joint", "fichiers joints"));
+    let phrase = socle::phrase!("Dossier de {} ({}) : {}.", d.salaries.iter().map(|c| ctx.nomme(c)).collect::<Vec<_>>().join(", "), d.periode, socle::ecran::compte(d.ecrit.fichiers().len(), "fichier joint", "fichiers joints"));
     let gestes = gestes_apres_le_dossier(ctx, c.salaries, c.periode, c.categories)?;
     DossierRendu::de(d, phrase, Some(envoi), None, gestes)
 }

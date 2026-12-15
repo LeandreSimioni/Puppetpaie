@@ -1501,17 +1501,16 @@ seuls la période et le format changent.
 
 ### Le dossier d'un salarié
 
-Tous les documents d'un salarié — ou de chacun —, sur un mois, une année ou
-toute la période, en une fois. Dans l'onglet **Exports**, « Le dossier d'un
-salarié » : on coche ce qu'on sort.
+Tous les documents des salariés cochés, sur un mois, une année ou toute la
+période, en une fois. Dans l'onglet **Exports**, « Les documents d'un
+salarié » : on coche qui, et ce qu'on sort ; rien de coché, rien ne sort.
 
 ```
-route dossier-formes                                                     # les gestes, les salariés et les périodes offertes
-route dossier-salarie {"salaries":["CELI"],"periode":"toutes"}           # un ZIP
-route dossier-salarie {"periode":"2025","categories":["bulletins"]}      # un PDF par salarié
-route dossier-salarie {"periode":"2026-08","ensemble":true}              # tous dans un fichier
-route dossier-envoyer {"salaries":["CELI"],"periode":"2026"}             # et l'envoyer (mot de passe)
-route dossier-salarie {"periode":"toutes","apercu":true}                 # compter les pages
+route dossier-formes                                                                         # les gestes, les salariés et les périodes offertes
+route dossier-salarie {"salaries":["CELI"],"periode":"toutes","categories":["bulletins","contrats"]}  # le PDF de CELI
+route dossier-salarie {"salaries":["CELI","DUPONT"],"periode":"2025","categories":["bulletins"]}      # un ZIP, un dossier chacun
+route dossier-envoyer {"salaries":["CELI"],"periode":"2026","categories":["bulletins"]}               # et l'envoyer (mot de passe)
+route dossier-salarie {"salaries":["CELI"],"periode":"toutes","categories":["bulletins"],"apercu":true}  # compter les pages
 ```
 
 | catégorie | d'où |

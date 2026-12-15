@@ -63,6 +63,11 @@ impl<S, T: ValeurDeLaCharge<S>> ValeurDeLaCharge<EnListe<S>> for Vec<T> {
     const FORME: Forme = en_liste(T::FORME);
 }
 
+/// Une liste qui ne peut pas etre vide (`socle::forme::AuMoinsUn`) : la meme case, et une liste vide se refuse a la porte.
+impl<S, T: ValeurDeLaCharge<S>> ValeurDeLaCharge<EnListe<S>> for socle::forme::AuMoinsUn<T> {
+    const FORME: Forme = en_liste(T::FORME);
+}
+
 /// La forme d'une liste dont chaque valeur a la forme `f` : des textes, des jours, des objets, plusieurs valeurs d'une
 /// liste fermee, des rangees (chacune une valeur faite des memes parties). Une autre n'a pas encore de case qui la
 /// saisisse en liste : elle ne compile pas.

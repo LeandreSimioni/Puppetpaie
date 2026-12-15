@@ -22,6 +22,7 @@ use std::path::{Path, PathBuf};
 
 use serde::Serialize;
 use socle::fichiers::NomDeFichier;
+use socle::forme::AuMoinsUn;
 use socle::mois::{Mois, PeriodeDemandee};
 
 use crate::enveloppe::{en_json, Charge, Dite, Phrase, Porte, Rendu};
@@ -50,7 +51,7 @@ pub const ROUTES: &[Fiche] = &[Fiche {
     route: Route::DossierSalarie,
     geste: "Assembler les documents de salariés en un ZIP, un dossier chacun.",
     charge: &DemandeDeDossier::CHARGE,
-    exemple: r#"{"salaries":["FULLER"],"periode":"2026-11","apercu":true}"#,
+    exemple: r#"{"salaries":["FULLER"],"periode":"2026-11","categories":["bulletins"],"apercu":true}"#,
     rend: "les pages, par salarié et par sorte (rien d'écrit en aperçu) ; le ZIP écrit et sa boîte (fichier_ecrit : le télécharger, ou ouvrir son dossier)",
     refus: &[OPERATION, MANQUE, ILLISIBLE, FORME],
     pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
@@ -78,7 +79,7 @@ impl Dite for DossierRendu {
 /// ou d'ouvrir son dossier.
 fn dossier_salarie(ctx: &Contexte, demande: &DemandeDeDossier) -> R<DossierRendu> {
     let d = construire::<UnFichierPourTous>(ctx, demande)?;
-    let qui = d.salaries.iter().map(IdSalarie::as_str).collect::<Vec<_>>().join(", ");
+    let qui = d.salaries.iter().map(|c| ctx.nomme(c)).collect::<Vec<_>>().join(", ");
     let ecrit = match &d.ecrit.0 {
         None => None,
         Some(f) => Some(socle::ecran::FichierEcrit::de(
@@ -152,14 +153,14 @@ fn ecrire_le_sien(dossier: &Path, cle: &IdSalarie, contenus: &Contenus, preuves:
 // ------------------------------------------------------------------ les formes
 
 charge! {
-    /// La demande d'un dossier (la charge de `dossier-salarie` ; `dossier-envoyer` la compose) : les salaries (aucun :
-    /// chacun), la periode, ce qu'il porte (rien : tout), et `apercu` pour dire
-    /// ce qui s'ecrirait sans rien ecrire.
+    /// La demande d'un dossier (la charge de `dossier-salarie` ; `dossier-envoyer` la compose) : les salaries nommes, la
+    /// periode, les sortes de pieces nommees, et `apercu` pour dire ce qui s'ecrirait sans rien ecrire. Rien de coche
+    /// ne vaut pas tout : une liste vide se refuse a la porte.
     #[derive(Debug, Clone)]
     pub(crate) struct DemandeDeDossier {
-        pub(crate) salaries: Option<Vec<IdSalarie>> = dit("Salariés", "les clés des salariés ; aucun : chacun"),
+        pub(crate) salaries: AuMoinsUn<IdSalarie> = crate::archives::SALARIES_DU_DOSSIER,
         pub(crate) periode: socle::mois::PeriodeDemandee = crate::archives::PERIODE,
-        pub(crate) categories: Option<Vec<CategorieDeDocument>> = dit("Sortes de documents", "les sortes de documents (bulletins, contrats…) ; toutes par défaut").avancee(),
+        pub(crate) categories: AuMoinsUn<CategorieDeDocument> = crate::archives::SORTES_DU_DOSSIER,
         pub(crate) apercu: Option<bool> = dit("Aperçu seulement", "vrai : dire ce qui serait assemblé, sans rien écrire").avancee(),
     }
 }
@@ -1204,23 +1205,13 @@ pub(crate) fn construire<E: RangementDuDossier>(ctx: &Contexte, demande: &Demand
     let p = demande.periode;
     // Le jour reel de Paris, pas `ctx.aujourdhui`.
     let aujourdhui = socle::temps::jour_de_paris();
-    // Les categories dites ; aucune dite, toutes.
-    let cats: Vec<CategorieDeDocument> = CategorieDeDocument::TOUTES.iter().copied().filter(|c| demande.categories.as_ref().is_none_or(|l| l.contains(c))).collect();
-    let demandes: Option<&Vec<IdSalarie>> = demande.salaries.as_ref();
-    let cles: Vec<IdSalarie> = match demandes {
-        Some(liste) => {
-            let absents: Vec<&str> = liste.iter().filter(|s| !ctx.salaries.contains_key(*s)).map(IdSalarie::as_str).collect();
-            if !absents.is_empty() {
-                return Err(erreur_operation(format!("Salarié inconnu : {} (les clés de config/salaries.json).", absents.join(", "))));
-            }
-            liste.clone()
-        }
-        None => {
-            let mut tous: Vec<IdSalarie> = ctx.salaries.keys().cloned().collect();
-            tous.sort();
-            tous
-        }
-    };
+    // Les categories dites, dans l'ordre de la liste.
+    let cats: Vec<CategorieDeDocument> = CategorieDeDocument::TOUTES.iter().copied().filter(|c| demande.categories.iter().any(|d| d == c)).collect();
+    let absents: Vec<&str> = demande.salaries.iter().filter(|s| !ctx.salaries.contains_key(*s)).map(IdSalarie::as_str).collect();
+    if !absents.is_empty() {
+        return Err(erreur_operation(format!("Salarié inconnu : {} (les clés de config/salaries.json).", absents.join(", "))));
+    }
+    let cles: Vec<IdSalarie> = demande.salaries.iter().cloned().collect();
     let mut d = Dossier {
         salaries: Vec::new(),
         categories: cats.clone(),
@@ -1285,7 +1276,7 @@ pub(crate) fn construire<E: RangementDuDossier>(ctx: &Contexte, demande: &Demand
         return Err(erreur(Classe::AucunDocument, format!(
             "Aucun document sur la période ({}) pour {}.",
             libelle_de(&p),
-            if demandes.is_some() { cles.iter().map(IdSalarie::as_str).collect::<Vec<_>>().join(", ") } else { "aucun salarié".to_string() }
+            cles.iter().map(|c| ctx.nomme(c)).collect::<Vec<_>>().join(", ")
         )));
     }
 
