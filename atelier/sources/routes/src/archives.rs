@@ -953,9 +953,9 @@ fn refus_des_cases(manques: Vec<(&'static str, String)>) -> R<()> {
 }
 
 /// CE QUE REND `exporter` : sa phrase, l'etat tel que son module le rend (le livre de paie, un tableau, la
-/// regularisation CASC-SVP), ce qu'il dit de lui-meme sous la phrase (`phrases` : ses avertissements, ce qui est du, ce
-/// qui est infere), et ce qui se pose sous les gestes de l'ecran des etats (`apres`) : ce que l'etat dit et son tableau
-/// (pour la CASC-SVP, ses etapes et ce qui s'y fait).
+/// regularisation CASC-SVP), et ce qui se pose sous les gestes de l'ecran des etats (`apres`) : ce que l'etat dit (ses
+/// avertissements, dans le rang de son titre, et nulle part ailleurs dans la reponse) et son tableau (pour la CASC-SVP,
+/// ses etapes et ce qui s'y fait).
 #[derive(Serialize)]
 pub(crate) struct EtatExporte {
     phrase: Phrase,
@@ -965,7 +965,6 @@ pub(crate) struct EtatExporte {
     /// aucun en apercu, ni pour la CASC-SVP (ses fichiers sont plusieurs, et partent par ses etapes).
     #[serde(skip_serializing_if = "Option::is_none")]
     fichier_ecrit: Option<socle::ecran::FichierEcrit>,
-    phrases: Vec<String>,
     apres: ApresLeGeste,
     #[serde(flatten)]
     ecran: EcranDesEtats,
@@ -1111,15 +1110,15 @@ fn exporter(ctx: &Contexte, c: &ChargeExporter, ecrire: bool) -> R<EtatExporte> 
     // Ce que l'etat dit et montre ; l'ecran des etats, ses cases et ses gestes, reste au-dessus.
     let mut ecran = EcranDesEtats::vide();
     let mut fichier_ecrit = None;
-    // (l'etat, son titre, les fichiers ecrits, ses avertissements)
-    let (titre, ecrits, avertissements, etat) = match exporte {
+    // (l'etat, son titre, les fichiers ecrits)
+    let (titre, ecrits, etat) = match exporte {
         Exporte::Casc(r) => {
             let ecrits = r.fichiers.iter().map(|f| NomDeFichier::du(f).map(String::from)).collect::<R<Vec<_>>>()?;
             let (rangs, replis, detail) = ecran_de_la_casc(ctx, &r)?;
             ecran.rangs.extend(rangs);
             ecran.replis.extend(replis);
             ecran.tableaux.push(detail);
-            (r.periode.clone(), ecrits, r.avertissements.clone(), EtatRendu::Casc(r))
+            (r.periode.clone(), ecrits, EtatRendu::Casc(r))
         }
         Exporte::Livre(l) => {
             let bulletins = l.totaux.bulletins();
@@ -1140,7 +1139,7 @@ fn exporter(ctx: &Contexte, c: &ChargeExporter, ecrire: bool) -> R<EtatExporte> 
             ecran.rangs.push(RangDeLEcran::dit(titre, dit));
             ecran.tableaux.push(ecran_du_livre(&l));
             fichier_ecrit = propose(&l.fichier, &l.periode)?;
-            (l.periode.clone(), nom(&l.fichier)?.into_iter().collect(), l.avertissements.clone(), EtatRendu::Livre(l))
+            (l.periode.clone(), nom(&l.fichier)?.into_iter().collect(), EtatRendu::Livre(l))
         }
         Exporte::Tableau(mut t) => {
             // Ce qu'une case regle (le compte a ajouter au plan comptable) se dit une fois, dans un encart qui y mene.
@@ -1158,7 +1157,7 @@ fn exporter(ctx: &Contexte, c: &ChargeExporter, ecrire: bool) -> R<EtatExporte> 
                 ecran.replis.push(crate::ecran::Depliant::de("Sources".to_string(), lignes));
             }
             fichier_ecrit = propose(&t.fichier, &t.titre)?;
-            (t.titre.clone(), nom(&t.fichier)?.into_iter().collect(), t.avertissements.clone(), EtatRendu::Tableau(t))
+            (t.titre.clone(), nom(&t.fichier)?.into_iter().collect(), EtatRendu::Tableau(t))
         }
     };
     // Le nom de chaque fichier ecrit part dans la reponse (`fichier`, `fichiers`) : la phrase le dit en mots.
@@ -1168,7 +1167,7 @@ fn exporter(ctx: &Contexte, c: &ChargeExporter, ecrire: bool) -> R<EtatExporte> 
         (true, 1) => socle::phrase!("{} : le fichier est écrit.", titre),
         (true, n) => socle::phrase!("{} : {} fichiers écrits.", titre, n),
     };
-    Ok(EtatExporte { phrase, etat, fichier_ecrit, phrases: avertissements, apres: ApresLeGeste::PoserDessous, ecran })
+    Ok(EtatExporte { phrase, etat, fichier_ecrit, apres: ApresLeGeste::PoserDessous, ecran })
 }
 
 /// Ce qu'un export rend, avant d'etre mis en JSON (le chemin ecrit en entier, chaque montant dans sa grandeur).

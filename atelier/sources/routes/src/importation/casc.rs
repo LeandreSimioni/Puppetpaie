@@ -203,6 +203,8 @@ pub struct Regularisation {
     pub a_faire: Vec<String>,
     pub courriel_audiens: Courriel,
     pub courriel_casc: Courriel,
+    /// Dit une fois, dans le rang du titre de son ecran (`routes::archives::ecran_de_la_casc`).
+    #[serde(skip)]
     pub avertissements: Vec<String>,
     #[serde(serialize_with = "socle::fichiers::ecrire_chemin")]
     pub fichiers: Vec<std::path::PathBuf>,

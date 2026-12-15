@@ -820,6 +820,9 @@ pub struct Tableau {
     pub colonnes: Vec<Colonne>,
     pub sections: Vec<Section>,
     pub total: Option<Ligne>,
+    /// Ce que le tableau dit : la route le dit une fois, dans le rang du titre de son ecran (`routes::archives::exporter`) ;
+    /// le fichier l'ecrit sous lui (`a_dire`).
+    #[serde(skip)]
     pub avertissements: Vec<String>,
     /// Les avertissements qu'une case regle (`AvertissementSitue`), hors d'`avertissements` : la route les rend une fois,
     /// chacun avec sa case (`routes::archives::exporter`) ; le fichier les ecrit apres les autres (`a_dire`).

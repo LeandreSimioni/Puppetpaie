@@ -599,7 +599,9 @@ pub struct LivreDePaie {
     pub format: FormatDExport,
     #[serde(serialize_with = "crate::tableaux_export::nom_du_fichier")]
     pub fichier: Option<PathBuf>,
-    /// Ce que le livre dit, dont chaque paie qu'il ne compte pas (`engagement::etats::PaieDeCote::phrase`).
+    /// Ce que le livre dit, dont chaque paie qu'il ne compte pas (`engagement::etats::PaieDeCote::phrase`) : la route le
+    /// dit une fois, dans le rang du titre de son ecran (`routes::archives::exporter`).
+    #[serde(skip)]
     pub avertissements: Vec<String>,
 }
 
