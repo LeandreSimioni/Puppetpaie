@@ -662,8 +662,9 @@ table.tableau tr.total-general td.discret, table.tableau tr.sous-total td.discre
 table.tableau tr:has(+ tr.detail) td { border-bottom: 0; }
 table.tableau tr.detail td { padding-top: 0; }
 /* Un mot plus long que sa colonne (un chemin de fichier dans un message) passe à la ligne, dans la première colonne,
-   celle du texte libre : le tableau ne sort pas de sa boîte, et une date ou un montant ne se coupent pas. */
-table.tableau td:first-child { overflow-wrap: anywhere; }
+   celle du texte libre : le tableau ne sort pas de sa boîte, et une date ou un montant ne se coupent pas. Elle garde la
+   largeur d'un nom (`min-width`) : un tableau serré ne la réduit pas à quelques lettres, un nom ne s'y casse pas. */
+table.tableau td:first-child { overflow-wrap: anywhere; min-width: 14ch; }
 .tableau-defile { max-height: 50vh; overflow: auto; }
 
 
