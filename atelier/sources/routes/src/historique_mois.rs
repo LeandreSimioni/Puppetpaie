@@ -1506,11 +1506,19 @@ fn dsn_partie(ctx: &Contexte, mois: Mois) -> R<DsnPartie> {
         Mode::Test => format!("{} — test", acte(ctx, l)),
         Mode::Reel => acte(ctx, l),
     })?;
-    let e = declarations::echeance_dsn::de_la_compagnie(ctx, mois)?;
-    let premier = e.premier_depot()?;
-    let a_partir_du = (premier > ctx.aujourdhui).then(|| format!("Elle se dépose à partir du {}.", premier.jj_mm_aaaa()));
     let information = |x: String| crate::Encart::de(socle::ecran::EtatDEcran::Information, "", x);
-    let encarts = std::iter::once(information(format!("Échéance : {}.", e.phrase()))).chain(a_partir_du.map(information)).chain(rien_n_est_parti(&depots)).collect();
+    // L'echeance lit des cases de la fiche Employeur (l'effectif, la premiere embauche) : pendant qu'une valeur attend,
+    // elle se tait et le dit, sur elle seule ; les depots, ecrits, se lisent.
+    let echeance = match crate::redire::preuve(ctx) {
+        Ok(_) => {
+            let e = declarations::echeance_dsn::de_la_compagnie(ctx, mois)?;
+            let premier = e.premier_depot()?;
+            let a_partir_du = (premier > ctx.aujourdhui).then(|| format!("Elle se dépose à partir du {}.", premier.jj_mm_aaaa()));
+            std::iter::once(information(format!("Échéance : {}.", e.phrase()))).chain(a_partir_du.map(information)).collect::<Vec<_>>()
+        }
+        Err(attend) => vec![crate::Encart::de(socle::ecran::EtatDEcran::AFaire, "", attend.phrase.to_string())],
+    };
+    let encarts = echeance.into_iter().chain(rien_n_est_parti(&depots)).collect();
     let libelle = mois.libelle(socle::mois::Graphie::Accentuee);
     let phrase = match depots.len() {
         0 => socle::phrase!("DSN de {} : rien n'est parti.", libelle),

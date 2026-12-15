@@ -2271,7 +2271,9 @@ async function demanderSiEnregistrer() {
     document.getElementById("q-enregistrer").onclick = () => { repondre("enregistrer"); fermerBoite(); };
     document.getElementById("q-jeter").onclick = () => { repondre("jeter"); fermerBoite(); };
   });
-  if (rendre && choix !== "jeter") rendre();
+  // La boîte mise de côté revient, quel que soit le choix, avec son rappel de fermeture : celui qui la quitte la ferme
+  // ensuite (`fermerBoite`), et ce qui attendait sa fermeture reçoit sa réponse.
+  if (rendre) rendre();
   return choix;
 }
 

@@ -5562,13 +5562,15 @@ fn apercu_des_paies(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &V
             None => apercu_de(ctx, compagnie, data, montrees, ids, lignes, rendues),
         };
     }
-    let pour_toutes = sans_valeur.is_some();
+    // Pendant qu'une valeur attend, une carte validee qu'on modifie ne reste pas non plus dans le mois complet : sans
+    // paie ecrite du mois, elle s'y calculerait et ferait tomber l'apercu entier.
+    let pour_toutes = sans_valeur.is_some() || crate::redire::preuve(ctx).is_err();
     // La valeur a saisir de nouveau qui empeche une carte de se calculer se dit aussi pour le mois.
     let attente = manques.iter().flatten().find(|m| crate::redire::demande_du_refus(m).is_some()).map(|m| m.phrase.clone());
     let tous = &data.engagements;
     // Le mois que les cartes completes lisent : une carte validee qu'on modifie y reste, telle qu'elle est validee, quand
     // son brouillon est a completer (les autres la comptent validee) ; elle n'y montre rien (plus bas). Quand aucune paie
-    // du mois ne se calcule (`sans_valeur`), aucune n'y reste : elle s'y calculerait.
+    // du mois ne se calcule (`sans_valeur`), ou qu'une valeur attend, aucune n'y reste : elle s'y calculerait.
     let garde: Vec<bool> = manques.iter().zip(montrees).map(|(m, montree)| m.is_none() || (montree.is_some() && !pour_toutes)).collect();
     let gardes = |n: usize| garde.get(n).copied().is_some_and(|g| g);
     let complete = VueDuMois { engagements: tous.iter().enumerate().filter(|(n, _)| gardes(*n)).map(|(_, e)| e.clone()).collect(), ..data.clone() };
