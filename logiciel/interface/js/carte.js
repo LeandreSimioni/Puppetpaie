@@ -702,7 +702,7 @@ function peindreLesMontants(div) {
   // La paie de la carte dit ce qui lui manque ; une carte sans paie (jamais calculée) garde ce que sa lecture en a dit.
   const manque = p ? p.a_completer : div._aCompleter;
   if (manque) {
-    cible.innerHTML = `<div class="encart attention"><b>${echapper(manque.titre)}</b> ${erreurEnClair(manque.phrase)}${htmlDeLaCaseARemplir(manque.remplir)}</div>`;
+    cible.innerHTML = `<div class="encart attention"><b>${echapper(manque.titre)}</b> ${erreurEnClair(manque.phrase)}${htmlDeLaCaseARemplir(manque.remplir)}${htmlDeLaDemande(manque.redire)}</div>`;
     return;
   }
   if (!p) { cible.innerHTML = ""; return; }

@@ -10,7 +10,8 @@ function erreurEnClair(e) {
   const refus = e !== null && typeof e === "object" ? refusDe(e) : null;
   return `${echapper(tete)}${lignes.length ? `<details class="discret"><summary>${echapper(motDe("en_savoir_plus"))}</summary>
     ${lignes.map((l) => `<div>${echapper(l)}</div>`).join("")}</details>` : ""}${
-    htmlDeLaCaseARemplir(refus && refus.a_part ? refus.a_part.remplir : null)}`;
+    htmlDeLaCaseARemplir(refus && refus.a_part ? refus.a_part.remplir : null)}${
+    htmlDeLaDemande(refus && refus.a_part ? refus.a_part.redire : null)}`;
 }
 
 /** Un net payé : vide tant que le prélèvement à la source ne l'est pas (la paie n'est pas encore validée). */
