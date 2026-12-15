@@ -81,7 +81,7 @@
   let OUVERTE = null;
 
   /** Les choix d'une liste ouverte, celui qui est fait en tête de flèche. */
-  const choixDeLaListe = (select) => [...select.options].filter((o) => o.value !== "" || select.value === "")
+  const choixDeLaListe = (select) => [...select.options].filter((o) => !o.disabled && (o.value !== "" || select.value === ""))
     .map((o) => `${o.value === select.value ? "▶ " : ""}${net(o.textContent)}${o.value !== net(o.textContent) && o.value !== "" ? ` (${o.value})` : ""}`).join(" ; ");
 
   /** Ce qu'une case porte : sa valeur, le choix fait dans sa liste, cochée ou non ; une liste ouverte, ses choix. */
@@ -91,7 +91,8 @@
     if (el.type === "checkbox" || el.type === "radio") return el.checked ? "cochée" : "pas cochée";
     if (el.classList.contains("liste-tape")) {
       if (el === OUVERTE) return `liste ouverte : ${choixDeLaListe(el.nextElementSibling)}`;
-      return el.value ? `liste : « ${el.value} »` : "liste : vide";
+      // Rien de choisi dans une liste que la charge exige : son invite, comme la personne la voit (`inviteDuChoix`).
+      return el.value ? `liste : « ${el.value} »` : el.placeholder ? `liste : vide, « ${net(el.placeholder)} »` : "liste : vide";
     }
     if (el.tagName === "SELECT") {
       if (el === OUVERTE) return `liste ouverte : ${choixDeLaListe(el)}`;

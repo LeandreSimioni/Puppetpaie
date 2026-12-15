@@ -118,6 +118,7 @@ const MOTS_DE_LA_PAGE: &[(&str, &str)] = &[
     ("compris", "Compris"),
     ("avance", "Avancé"),
     ("a_remplir", "À remplir."),
+    ("choisir", "Choisir…"),
     ("non_enregistre", "Non enregistré :"),
     ("en_savoir_plus", "en savoir plus"),
     ("voir_la_suite", "Voir la suite"),

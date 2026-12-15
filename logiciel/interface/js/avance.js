@@ -17,9 +17,11 @@ const tape = (x) => (x.value.trim() === "" ? null : x.value.trim());
  *  de code vide, quand la route en offre une : « à son terme », « modèle de base »), puis chaque valeur offerte, sous
  *  son groupe quand elle en dit un (`groupe`, dans l'ordre où ils viennent) ; une valeur posée que la liste n'offre pas
  *  reste offerte telle quelle (une fiche mise de côté). Une case vide que le moteur pré-remplit (`prerempli`) porte
- *  le libellé de ce qu'il prend : rien n'est choisi, et choisir cette valeur dans la liste l'écrit. */
-function optionsDuChoix(v, choix, prerempli) {
-  if (estUneListeLongue(choix)) return optionsDUneListeLongue(v, choix);
+ *  le libellé de ce qu'il prend : rien n'est choisi, et choisir cette valeur dans la liste l'écrit. Une case que la
+ *  charge exige (`obligatoire` : son type n'est pas `Option`) n'offre pas le vide, qui n'est pas une de ses valeurs : tant
+ *  que rien n'est choisi, une invite (`inviteDuChoix`), et plus rien une fois un choix fait. */
+function optionsDuChoix(v, choix, prerempli, obligatoire = false) {
+  if (estUneListeLongue(choix)) return optionsDUneListeLongue(v, choix, obligatoire);
   const offerts = choix || [];
   const vide = offerts.find((o) => o.code === "");
   const pleins = offerts.filter((o) => o.code !== "");
@@ -31,7 +33,17 @@ function optionsDuChoix(v, choix, prerempli) {
   const corps = groupes.map((g) => (g == null ? pleins.filter((o) => o.groupe == null).map(option).join("")
     : `<optgroup label="${echapper(g)}">${pleins.filter((o) => o.groupe === g).map(option).join("")}</optgroup>`)).join("");
   const libelleDuVide = montre != null ? montre : vide ? vide.libelle : "";
-  return `<option value="">${echapper(libelleDuVide)}</option>${corps}${garde.map(option).join("")}`;
+  // Un choix au code vide que la route offre est une de ses valeurs : il reste, obligatoire ou non.
+  const tete = obligatoire && !vide ? inviteDuChoix(v, montre) : `<option value="">${echapper(libelleDuVide)}</option>`;
+  return `${tete}${corps}${garde.map(option).join("")}`;
+}
+
+/** L'INVITE D'UNE LISTE QUE LA CHARGE EXIGE, tant que rien n'y est choisi (`v` vide) : ce que le moteur prend pour elle
+ *  (`montre`), sinon « Choisir… » ; elle n'est pas une valeur et ne se choisit pas (la zone où l'on tape la montre en
+ *  filigrane, la liste ouverte ne l'offre pas). Un choix fait, plus d'invite. */
+function inviteDuChoix(v, montre) {
+  if (v != null && v !== "") return "";
+  return `<option value="" disabled selected>${echapper(montre != null ? montre : motDe("choisir"))}</option>`;
 }
 
 /** UNE LISTE LONGUE (`liste` : son nom, `choisi` : ce qui y est choisi, la valeur de la case, sinon ce que le moteur
@@ -41,7 +53,7 @@ const estUneListeLongue = (choix) => !!(choix && !Array.isArray(choix) && choix.
 
 /** Les options d'une liste longue fermée : la case vide (son libellé : ce que le moteur prend pour elle, quand rien
  *  n'est choisi), et ce qui est choisi. */
-function optionsDUneListeLongue(v, choix) {
+function optionsDUneListeLongue(v, choix, obligatoire = false) {
   // Une partie de rangées : ce que chaque rangée a choisi (`choisis`) ; une case : ce qui y est choisi (`choisi`).
   const c = choix.choisis ? choix.choisis.find((x) => x.code === (v == null ? "" : String(v))) : choix.choisi;
   const vide = v == null && c ? c.libelle : "";
@@ -49,11 +61,14 @@ function optionsDUneListeLongue(v, choix) {
   const lu = v != null && v !== "" ? (LISTES_LUES.get(JSON.stringify(choix.liste)) || []).find((x) => x.code === String(v)) : null;
   const libelle = c && c.code === String(v) ? c.libelle : (lu ? lu.libelle : String(v));
   const choisi = v != null && v !== "" ? `<option value="${echapper(String(v))}" selected>${echapper(libelle)}</option>` : "";
-  return `<option value="">${echapper(vide)}</option>${choisi}`;
+  const tete = obligatoire ? inviteDuChoix(v, vide || null) : `<option value="">${echapper(vide)}</option>`;
+  return `${tete}${choisi}`;
 }
 
-/** Ce qu'une liste porte en plus de ses options : le nom de sa liste longue, que `lireLaListeLongue` lit. */
-const attributsDuChoix = (choix) => (estUneListeLongue(choix) ? ` data-liste="${echapper(JSON.stringify(choix.liste))}"` : "");
+/** Ce qu'une liste porte en plus de ses options : le nom de sa liste longue, que `lireLaListeLongue` lit ; exigée par
+ *  la charge (`obligatoire`), de quoi garder son invite quand ses choix se lisent (`poserLaListeLongue`). */
+const attributsDuChoix = (choix, obligatoire) => `${estUneListeLongue(choix) ? ` data-liste="${echapper(JSON.stringify(choix.liste))}"` : ""}${
+  obligatoire ? " data-obligatoire" : ""}`;
 
 /** Les choix des listes longues, tels que leur dernière lecture les a rendus, sous le nom de leur liste : un geste dont
  *  une case en prend une sait, une fois qu'on l'a ouverte, ce que chacun de ses choix ouvre (`choixDuGeste`). */
@@ -78,7 +93,11 @@ async function poserLaListeLongue(select) {
   const nomme = r.choix.find((c) => c.code === "");
   const vide = nomme ? nomme.libelle : select.options[0] ? select.options[0].text : "";
   const garde = v !== "" && !r.choix.some((c) => c.code === v) ? [{ code: v, libelle: select.options[select.selectedIndex].text }] : [];
-  select.innerHTML = optionsDuChoix(v === "" ? null : v, [{ code: "", libelle: vide }, ...r.choix, ...garde], null);
+  // Une case que la charge exige garde son invite tant que rien n'est choisi, et n'offre pas le vide (`optionsDuChoix`).
+  const exigee = select.dataset.obligatoire != null && !nomme;
+  select.innerHTML = optionsDuChoix(v === "" ? null : v, exigee ? [...r.choix, ...garde] : [{ code: "", libelle: vide }, ...r.choix, ...garde], null, exigee);
+  // L'invite dit ce qu'elle disait (ce que le moteur prend pour la case, s'il le disait).
+  if (exigee && v === "" && select.options[0]) select.options[0].text = vide;
   select.value = v;
 }
 
@@ -147,7 +166,10 @@ function accorderLaListe(select) {
   if (!LISTE_OUVERTE || LISTE_OUVERTE.tape !== tape) {
     // La zone qu'on vient de prendre (tout son texte choisi) le reste quand ses choix se relisent : la frappe remplace.
     const toutChoisi = document.activeElement === tape && tape.selectionStart === 0 && tape.selectionEnd === tape.value.length;
-    tape.value = o ? o.text : "";
+    // L'invite d'une case exigée (`inviteDuChoix`) n'est pas une valeur : elle se montre en filigrane.
+    const invite = !!(o && o.disabled);
+    tape.value = o && !invite ? o.text : "";
+    tape.placeholder = invite ? o.text : "";
     if (toutChoisi) tape.select();
   }
   tape.disabled = select.disabled;
@@ -181,6 +203,8 @@ function ouvrirLaListe(tape, filtre) {
   const q = commeCherche(filtre.trim());
   l.rangs = [];
   const rang = (o) => {
+    // L'invite d'une case exigée ne se choisit pas.
+    if (o.disabled) return "";
     if (q && (o.value === "" || !commeCherche(o.text).includes(q))) return "";
     // Un choix que la route sépare des précédents (`trait_avant`) : un trait, quand quelque chose le précède.
     const trait = o.dataset.trait != null && l.rangs.length ? `<div class="liste-trait"></div>` : "";
@@ -560,11 +584,12 @@ const CASES = {
   get plusieurs_choix_rendus() { return CASES.plusieurs_choix; },
   // Une période (un mois, une année, toutes les années) : une liste déroulante des périodes que la route offre, les
   // mois sous leur année.
-  periode: { html: (v, o) => listeQuiSeCherche("data-case", optionsDuChoix(v, o.choix)), lire: (x) => x.value || null },
+  periode: { html: (v, o) => listeQuiSeCherche(`data-case${attributsDuChoix(o.choix, o.obligatoire)}`, optionsDuChoix(v, o.choix, null, o.obligatoire)), lire: (x) => x.value || null },
   // Un choix vide que le moteur pré-remplit (`o.prerempli` : le métier que la paie applique) montre ce qu'il prend dans
   // sa case vide ; choisir une valeur de la liste l'écrit, celle qui est montrée comprise ; le vide n'écrit aucune valeur : la carte n'en dit pas, et le pré-rempli se montre.
-  choix: { html: (v, o) => listeQuiSeCherche(`data-case${attributsDuChoix(o.choix)}`, optionsDuChoix(v, o.choix, o.prerempli)), lire: (x) => x.value || null },
-  choix_rendu: { html: (v, o) => listeQuiSeCherche(`data-case${attributsDuChoix(o.choix)}`, optionsDuChoix(v, o.choix, o.prerempli)), lire: (x) => x.value || null },
+  // Une case que la charge exige (`o.obligatoire`) n'offre pas le vide (`optionsDuChoix`).
+  choix: { html: (v, o) => listeQuiSeCherche(`data-case${attributsDuChoix(o.choix, o.obligatoire)}`, optionsDuChoix(v, o.choix, o.prerempli, o.obligatoire)), lire: (x) => x.value || null },
+  choix_rendu: { html: (v, o) => listeQuiSeCherche(`data-case${attributsDuChoix(o.choix, o.obligatoire)}`, optionsDuChoix(v, o.choix, o.prerempli, o.obligatoire)), lire: (x) => x.value || null },
   // Une valeur composée que le moteur décrit par son sens : elle se lit, elle ne se saisit pas d'une case.
   objet: { html: (v) => `<span class="case-objet" data-case>${echapper(objetEnClair(v))}</span>`, lire: () => undefined },
   // UNE VALEUR FAITE DE PARTIES (`partiesDe`, `lireLesParties`). Vide de tout ce qu'elle dit, la valeur est vide.
@@ -617,7 +642,7 @@ const CASES = {
   },
   // UN OUI-NON QUI SE CHOISIT DANS UNE LISTE (« true », « false ») : il écrit vrai ou faux.
   choix_oui_non: {
-    html: (v, o) => listeQuiSeCherche("data-case", optionsDuChoix(v == null ? null : String(v), o.choix, null)),
+    html: (v, o) => listeQuiSeCherche(`data-case${attributsDuChoix(o.choix, o.obligatoire)}`, optionsDuChoix(v == null ? null : String(v), o.choix, null, o.obligatoire)),
     lire: (x) => (x.value === "" ? null : x.value === "true"),
   },
   // DU HTML COLLÉ (la signature des courriels), tel que le moteur le rend, nettoyé ; vide, son exemple. Le navigateur
