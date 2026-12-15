@@ -155,7 +155,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Trouver le taux qui donne un net, un brut ou un coût voulu, carte ou ligne.",
         charge: &ChargeAjuster::CHARGE,
         exemple: r#"{"mois":"2026-11","engagement":{"salarie":"FULLER","debut":"2026-11-27","rang":0},"cible":"brut","montant":200}"#,
-        rend: "phrase (sans montant : d'où l'on part, « Coût employeur 428,94 € · net 213,46 € » ; avec : ce qui est atteint, et le taux qu'il faudrait), depart (ce que la carte, ou la ligne, offre de viser, le premier choisi d'avance : cible, libelle, et ce qu'il est aujourd'hui, montant ; pour une ligne, ce qu'elle ajoute à la carte), viser (sans montant, les mots de la boîte autour de sa case et de sa liste : avant, entre), trouve (avec un montant : cible, vise, atteint, ecart, changements, ceux qui l'écrivent, à ajouter à enregistrer-saisie sur la carte : le taux de chaque ligne qui change, {\"case\": \"ligne\", \"valeur\": {\"geste\": \"taux\", ligne, taux}}, puis le salaire du mois s'il change ; engagements, les taux qui changent, et paies) ; rien n'est écrit",
+        rend: "phrase (sans montant : d'où l'on part, « Coût employeur 428,94 € · net 213,46 € » ; avec : ce qui est atteint, et le taux qu'il faudrait), depart (ce que la carte, ou la ligne, offre de viser, le premier choisi d'avance : cible, libelle, et ce qu'il est aujourd'hui, montant ; pour une ligne, ce qu'elle ajoute à la carte), viser (sans montant, les mots de la boîte autour de sa case et de sa liste : avant, entre, et son bouton), trouve (avec un montant : cible, vise, atteint, ecart, changements, ceux qui l'écrivent, à ajouter à enregistrer-saisie sur la carte : le taux de chaque ligne qui change, {\"case\": \"ligne\", \"valeur\": {\"geste\": \"taux\", ligne, taux}}, puis le salaire du mois s'il change ; engagements, les taux qui changent, et paies) ; rien n'est écrit",
         refus: &[OPERATION, FORME, SAISIE_INCOMPLETE],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
@@ -600,13 +600,14 @@ struct Ajuste {
     trouve: Option<Trouve>,
 }
 
-/// LES MOTS DE LA BOÎTE DU MONTANT VISÉ : avant sa case, et entre sa case et la liste de ce qui se vise.
+/// LES MOTS DE LA BOÎTE DU MONTANT VISÉ : avant sa case, entre sa case et la liste de ce qui se vise, et son bouton.
 #[derive(Debug, Serialize)]
 struct MotsDeLaVisee {
     avant: &'static str,
     entre: &'static str,
+    bouton: &'static str,
 }
-const MOTS_DE_LA_VISEE: MotsDeLaVisee = MotsDeLaVisee { avant: "Viser", entre: "€ de" };
+const MOTS_DE_LA_VISEE: MotsDeLaVisee = MotsDeLaVisee { avant: "Viser", entre: "€ de", bouton: "OK" };
 
 /// UN MONTANT QUI SE VISE, D'OU L'ON PART : ce qu'il est (`Cible`, son code et son libelle), et combien il fait
 /// aujourd'hui ; pour une ligne, ce qu'elle ajoute a la carte.

@@ -2860,8 +2860,13 @@ function poserLEcranRendu(cible, r, relire) {
   // Ce que la page fait chaque fois que cet écran se pose (le bouton du bandeau, la boîte du message : `quandPose`).
   if (cible.quandPose) cible.quandPose(r);
   const zoneGestes = cible.querySelector("[data-gestes-ecran]");
-  // La zone sous ses gestes, prise avant que rien ne se pose dans l'écran : la sienne.
+  // La zone sous ses gestes, ses rangs, ses cases, leur bouton et la liste de ses marqueurs, pris avant que rien ne se
+  // pose dans l'écran (les écrans de dessous, `dessous`, ont les leurs) : les siens.
   const sousLesGestes = cible.querySelector("[data-sous-les-gestes]");
+  const lesRangsPoses = [...cible.querySelectorAll("[data-rang]")];
+  const bloc = cible.querySelector("[data-ecran-cases]");
+  const boutonEnregistrer = cible.querySelector("[data-enregistrer]");
+  const listeDesMarqueurs = cible.querySelector("[data-marqueurs-liste]");
   // Un geste de l'écran entier ou d'un rang dont la route dit que sa réponse est l'écran (`apres` : `poser_l_ecran`) le
   // pose ; un autre le relit. L'état de la compagnie, lui, ne se relit qu'à la porte (`appelerMoteur`), après une écriture.
   // Un geste qui a écrit un fichier le propose (`fichier_ecrit`) ; si l'écran reste (`garder`), rien d'autre.
@@ -2893,7 +2898,6 @@ function poserLEcranRendu(cible, r, relire) {
   const refusSousLesGestes = (e) => {
     if (!sousLesGestes) return false;
     sousLesGestes.innerHTML = `<div class="encart erreur">${htmlDuRefus(e)}</div>`;
-    const bloc = cible.querySelector("[data-ecran-cases]");
     if (bloc) marquerLaCaseRefusee(bloc, e);
     return true;
   };
@@ -2909,7 +2913,7 @@ function poserLEcranRendu(cible, r, relire) {
     zoneGestes.querySelectorAll("[data-geste]").forEach((b) => {
       const x = gestes[+b.dataset.geste];
       b.onclick = () => {
-        const lu = lireLesCases(cible.querySelector("[data-ecran-cases]"));
+        const lu = lireLesCases(bloc);
         const charge = { ...x.charge, ...Object.fromEntries(champsDuGeste(x).map((c) => [c.nom, lu[c.nom] ?? null])) };
         return faireLeGeste({ ...x, charge, cases: [], phrases: [] }, { refus: refusSousLesGestes }, ensuite, b);
       };
@@ -2935,7 +2939,7 @@ function poserLEcranRendu(cible, r, relire) {
       if (cible.isConnected && n === cible.lectureDemandee) relire();
     }, r.attendre.relire_ms);
   }
-  cible.querySelectorAll("[data-rang]").forEach((b) => {
+  lesRangsPoses.forEach((b) => {
     const x = tousLesRangs[+b.dataset.rang];
     brancherLesGestes(b, x.gestes, { titre: x.titre, quitter: cible }, ensuite);
     if (x.deplie) brancherLeDepliant(b, x.deplie);
@@ -2984,11 +2988,10 @@ function poserLEcranRendu(cible, r, relire) {
     PRENEURS_DE_LA_PAGE.delete(cible);
   }
   if (!r.cases) return;
-  const bloc = cible.querySelector("[data-ecran-cases]");
   rangerLesColonnes(bloc, disposition.en_tableau);
   chercherDansLesBlocs(bloc);
   brancherLesCases(bloc);
-  if (ins) marqueursAInserer(bloc, cible.querySelector("[data-marqueurs-liste]"), ins);
+  if (ins) marqueursAInserer(bloc, listeDesMarqueurs, ins);
   // UN ÉCRAN QUI SE RELIT À CHAQUE CASE CHANGÉE (`se_relit_a_chaque_case`) : sa route, avec ce que disent ses cases,
   // le rend de nouveau ; une réponse dépassée par une case changée depuis ne se pose pas.
   if (r.se_relit_a_chaque_case) {
@@ -3013,10 +3016,9 @@ function poserLEcranRendu(cible, r, relire) {
     return true;
   };
   // Le bouton se tient pendant que la route répond : un second clic ne refait pas le geste.
-  const bouton = cible.querySelector("[data-enregistrer]");
-  bouton.onclick = async () => {
-    bouton.disabled = true;
-    try { await enregistrer(); } finally { bouton.disabled = false; }
+  boutonEnregistrer.onclick = async () => {
+    boutonEnregistrer.disabled = true;
+    try { await enregistrer(); } finally { boutonEnregistrer.disabled = false; }
   };
   retenirLEcran(bloc, { enregistrer });
 }

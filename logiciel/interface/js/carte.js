@@ -812,7 +812,6 @@ function poserLaVisee(div) {
   if (!v || !ancre) { if (v) fermerLaVisee(div); return; }
   let boite = div.querySelector(":scope > .boite-viser");
   if (!boite) {
-    const f = CATALOGUE.ajuster;
     boite = document.createElement("div");
     boite.className = "boite-viser";
     boite.innerHTML = `<p class="visee-depart">${echapper(v.phrase)}</p>
@@ -820,7 +819,7 @@ function poserLaVisee(div) {
         <input type="text" inputmode="decimal" class="visee-montant" value="${echapper(v.valeur)}"> ${echapper(v.mots.entre)}
         <select class="visee-cible">${v.depart.map((d) => `<option value="${echapper(d.cible)}"${d.cible === v.cible ? " selected" : ""}>${
           echapper(d.libelle)}</option>`).join("")}</select>
-        <button type="button" class="secondaire visee-ok">${echapper(f.bouton)}</button></p>
+        <button type="button" class="secondaire visee-ok">${echapper(v.mots.bouton)}</button></p>
       ${v.erreur ? `<p class="erreur">${htmlDuRefus(v.erreur)}</p>` : ""}`;
     // Ses cases ne sont pas celles de la carte : leur changement n'écrit rien, un clic dedans ne la ferme pas.
     boite.onchange = (ev) => ev.stopPropagation();
