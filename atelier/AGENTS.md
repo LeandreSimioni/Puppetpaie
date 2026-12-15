@@ -21,12 +21,15 @@ Trois rôles, trois méthodes (`journal/methodes/` du privé).
 - **Une seule vérification, à l'arrivée** : l'exécutant code et ne vérifie que les types (`cargo check`, `--tests`
   compris) ; il ne compile pas le programme, ne lance aucun test, ne livre aucune fictive. L'orchestrateur, à l'arrivée
   de chaque lot, **relit d'abord, compile ensuite** (Léandre, 15/12/2026 : « pourquoi tu compiles à chaque fois, c'est
-  ça qui fait perdre un temps fou », « on pourrait attendre au moins l'arrivée du relecteur ») : 1. il relit le diff
-  lui-même et le fait lire par un agent neuf, en lecture seule, qui y cherche un repli ou une erreur avalée déguisés,
-  sans rien compiler ; 2. il **corrige lui-même** tout ce qu'ils ont trouvé, sans renvoyer le lot (une grosse casse
-  devient un lot) ; 3. il compile alors ce que le lot touche et lance une seule fois les tests des crates touchées (et
-  le rejeu des fictives si le lot touche au calcul ou aux déclarations) ; 4. un rouge se corrige, et seul ce qui était
-  rouge se relance. Le lot suivant ne part que si tout est propre. **Une consigne ne parle ni de
+  ça qui fait perdre un temps fou », « on compile que quand on est sûr du truc », « il faudrait laisser au moins 1h30
+  de code avant de compiler […] Tu peux déjà mettre 1 heure ») : 1. il relit le diff lui-même et le fait lire par un
+  agent neuf, en lecture seule, qui y cherche un repli ou une erreur avalée déguisés, sans rien compiler ; 2. ce qu'ils
+  trouvent se fait aussitôt, par lui ou par une passe de plus de l'exécutant (une grosse casse devient un lot), et l'on
+  relit de nouveau, toujours sans compiler, jusqu'à être sûr du lot ; 3. alors seulement il compile ce que le lot touche
+  et lance une seule fois les tests des crates touchées (et le rejeu des fictives si le lot touche au calcul ou aux
+  déclarations) ; une petite erreur de compilation se règle là ; 4. un rouge se corrige, et seul ce qui était rouge se
+  relance. **Au moins une heure de code entre deux compilations** de l'orchestrateur : les passes, les relectures et
+  ses corrections d'un même lot ne se compilent pas une à une. Le lot suivant ne part que si tout est propre. **Une consigne ne parle ni de
   compilation ni de preuve** (modèle : `journal/methodes/CONSIGNE-EXECUTANT.md` du privé) ; si elle demande de compiler, de tester ou de livrer, c'est une faute de
   l'orchestrateur : l'exécutant suit cette règle, pas la consigne.
 
