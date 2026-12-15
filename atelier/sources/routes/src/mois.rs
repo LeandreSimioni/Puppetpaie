@@ -2075,8 +2075,12 @@ pub(crate) fn manques_de_la_saisie(ctx: &Contexte, compagnie: &VariablesDeLaComp
             manques.push(manque);
             continue;
         }
+        // Son affiche est un calcul : tant qu'une valeur attend, elle ne montre pas le net qu'elle garde.
         if let Some(a) = &affichees[j] {
-            manques.push(a.clone().err());
+            manques.push(match &preuve {
+                Ok(_) => a.clone().err(),
+                Err(m) => Some(m.clone()),
+            });
             continue;
         }
         let rang = gardes.partition_point(|g| *g < j);
@@ -2087,6 +2091,23 @@ pub(crate) fn manques_de_la_saisie(ctx: &Contexte, compagnie: &VariablesDeLaComp
             },
             (Err(m), _) | (_, Err(m)) => Some(m.clone()),
         });
+    }
+    // Une carte validee sans paie ecrite du mois se calcule pour l'ecran (`paies_de_l_ecran`) : tant qu'une valeur attend
+    // d'etre saisie de nouveau, elle porte le refus qui la nomme, et les autres se montrent ; celle dont la paie est
+    // ecrite se lit.
+    if let Err(m) = &preuve {
+        if tous.iter().zip(&manques).any(|(e, x)| e.est_validee() && x.is_none()) {
+            let ecrites = paies_ecrites(ctx, compagnie, data, mois);
+            for (j, (e, x)) in tous.iter().zip(manques.iter_mut()).enumerate() {
+                if !e.est_validee() || x.is_some() {
+                    continue;
+                }
+                *x = match &ecrites {
+                    Ok(ecrites) => ecrites.get(j).is_none_or(Option::is_none).then(|| m.clone()),
+                    Err(illisible) => Some(illisible.clone()),
+                };
+            }
+        }
     }
     manques
 }
@@ -5517,9 +5538,15 @@ fn apercu_des_paies(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &V
     let lignes = &lignes_preremplies(ctx, data);
     // Ce qui est ecrit se lit (une paie validee) ; seule une carte qui se calcule refuse, sur elle (une valeur d'une
     // fiche a saisir de nouveau, `redire::preuve`, comme ce qui lui manque).
-    let refus = match apercu_de(ctx, compagnie, data, montrees, ids, lignes, rendues) {
-        Ok(c) => return Ok(c),
-        Err(refus) => refus,
+    // Une carte en saisie est un calcul, son affiche aussi : tant qu'une valeur attend, chacune porte la demande
+    // (`manques_de_la_saisie`), sans montrer le net qu'elle garde ; le mois ne s'essaie pas entier.
+    let attend = crate::redire::preuve(ctx).is_err() && data.engagements.iter().any(|e| !e.est_validee());
+    let refus = match attend {
+        true => None,
+        false => match apercu_de(ctx, compagnie, data, montrees, ids, lignes, rendues) {
+            Ok(c) => return Ok(c),
+            Err(refus) => Some(refus),
+        },
     };
     // Le bareme livre sans valeur au premier jour du mois (`droit::contexte::SansValeur`) : aucune paie du mois ne se
     // calcule ; chaque carte le dit, et le mois aussi. Une surcouche illisible ne ferme pas l'apercu : chaque carte dit ce
@@ -5530,7 +5557,10 @@ fn apercu_des_paies(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &V
         None => manques_vus(ctx, compagnie, data, montrees),
     };
     if manques.iter().all(Option::is_none) {
-        return Err(refus);
+        return match refus {
+            Some(refus) => Err(refus),
+            None => apercu_de(ctx, compagnie, data, montrees, ids, lignes, rendues),
+        };
     }
     let pour_toutes = sans_valeur.is_some();
     // La valeur a saisir de nouveau qui empeche une carte de se calculer se dit aussi pour le mois.
