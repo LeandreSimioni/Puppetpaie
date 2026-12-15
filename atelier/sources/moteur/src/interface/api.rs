@@ -77,16 +77,11 @@ fn route_seule(racine: &Path, nom: Route, charge: &Charge, lacher: Option<Lacher
     routes::dans_la_fenetre(&o, nom, charge)
 }
 
-/// « Un probleme, une idee ? » part en fond : `signalement-envoyer` a enregistre le message et
-/// rendu la main ; `signalements-partir` le fait partir, le temps du serveur de l'editeur, sans que la page attende. Ce
-/// qui ne part pas attend sa ligne, et la veille suivante reessaie.
+/// « Un probleme, une idee ? » part en fond : `signalement-envoyer` a enregistre le message et rendu la main ; il part,
+/// le temps du serveur de l'editeur, sans que la page attende (`routes::filet::faire_partir_les_messages`).
 fn signalements_en_fond(racine: &Path) {
-    let r = racine.to_path_buf();
-    routes::en_fond(move || {
-        if let Some(x) = route(&r, Route::SignalementsPartir, &Charge::vide()).refus() {
-            compagnie::diagnostic::noter_moteur(&format!("Les messages au développeur ne partent pas : {}", x.phrase));
-        }
-    });
+    let o = routes::enveloppe::Options::de_la_compagnie(racine);
+    routes::en_fond(move || routes::filet::faire_partir_les_messages(&o));
 }
 
 /// LA PAGE D'UNE COMPAGNIE OUVERTE : chaque route, l'ecran d'un mois et l'ouverture compris, servie comme `moteur route`
@@ -209,11 +204,7 @@ pub fn route_de_l_installation(nom: Route, charge: &Charge) -> Reponse {
     let r = routes::dans_la_fenetre(&o, nom, charge);
     // Un message ecrit a l'accueil part en fond, comme celui d'une compagnie (`signalements_en_fond`).
     if nom == Route::SignalementEnvoyer && r.est_rendue() {
-        routes::en_fond(move || {
-            if let Some(x) = routes::dans_la_fenetre(&o, Route::SignalementsPartir, &Charge::vide()).refus() {
-                compagnie::diagnostic::noter_moteur(&format!("Les messages au développeur ne partent pas : {}", x.phrase));
-            }
-        });
+        routes::en_fond(move || routes::filet::faire_partir_les_messages(&o));
     }
     r
 }

@@ -156,7 +156,7 @@ fn l_apercu_annonce_ce_que_l_ecriture_trouvera() {
 
     // LES ECARTS DE CALCUL DE L'IMPORT PARTENT SANS RIEN QUI DESIGNE UNE PERSONNE : ni nom, prenom, NIR, naissance ou
     // adresse des fiches, ni brut, net ou cout d'une paie importee, dans ce qui partirait chez l'editeur.
-    let partiraient: Vec<String> = compagnie::incidents::lire(&racine, None, false)
+    let partiraient: Vec<String> = compagnie::incidents::lire(&racine)
         .unwrap()
         .iter()
         .filter(|l| l.ou == import::ecarts::OU)

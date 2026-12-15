@@ -278,7 +278,7 @@ fn corps_signalement(racine: &Path, texte: &str, ecran: Option<&str>, captures: 
         (true, Some(_)) => Some(socle::fichiers::NomDeFichier::du(racine)?),
         (true, None) | (false, _) => None,
     };
-    let lues = incidents::lire(racine, None, false)?;
+    let lues = incidents::lire(racine)?;
     let debut = lues.len().saturating_sub(INCIDENTS_JOINTS);
     let maintenant = socle::temps::maintenant_ms();
     let corps = Corps {
@@ -665,7 +665,7 @@ pub struct BilanMessages {
     pub occupe: bool,
 }
 
-/// `signalements-partir` : fait partir chez l'editeur ce qui attend, du plus ancien au plus recent, et ne leve jamais.
+/// FAIT PARTIR chez l'editeur ce qui attend, du plus ancien au plus recent, et ne leve jamais.
 /// UN SEUL PASSAGE A LA FOIS (`journal/.signalements-envoi.verrou`) : un autre en cours, celui-ci rend `occupe` -- et
 /// l'autre prend aussi ce qui s'est enregistre pendant qu'il tournait. Arrive, un message passe a `depose` avec le numero
 /// que le serveur lui a donne, et son fichier d'attente s'efface (les captures ne restent pas sur le poste). Une panne

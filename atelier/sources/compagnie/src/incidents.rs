@@ -786,90 +786,22 @@ pub fn depuis_navigateur(racine: &Path, rapport: &RapportNavigateur) -> R<Option
 
 // ------------------------------------------------------------------------- lire
 
-/// `lire` : les lignes, les plus recentes en dernier ; d'une seule nature, ou celles qui attendent seulement.
-pub fn lire(racine: &Path, nature: Option<Nature>, en_attente_seulement: bool) -> R<Vec<Ligne>> {
-    Ok(lignes(&chemin(racine))?
-        .into_iter()
-        .filter(|l| nature.is_none_or(|n| l.quoi == n))
-        .filter(|l| !en_attente_seulement || l.envoi.etat == EN_ATTENTE)
-        .collect())
+/// `lire` : les lignes, les plus recentes en dernier.
+pub fn lire(racine: &Path) -> R<Vec<Ligne>> {
+    lignes(&chemin(racine))
 }
 
-/// Un paquet d'incidents semblables (`regrouper`).
-#[derive(Debug, Clone, Serialize)]
-pub struct Paquet {
-    pub empreinte: CleDIncident,
-    pub quoi: Nature,
-    pub ou: String,
-    pub genre: String,
-    pub resume: String,
-    pub combien: u64,
-    #[serde(with = "socle::paris::ecrit::seconde")]
-    pub premiere: Moment,
-    #[serde(with = "socle::paris::ecrit::seconde")]
-    pub derniere: Moment,
-    /// Les versions ou il a ete vu (celles qui se lisaient).
-    pub versions: Vec<crate::maj::VersionDuLogiciel>,
-    pub caviarde: Vec<EtiquetteDeCaviardage>,
+/// Les lignes qui attendent de partir chez l'editeur.
+fn en_attente(racine: &Path) -> R<Vec<Ligne>> {
+    Ok(lire(racine)?.into_iter().filter(|l| l.envoi.etat == EN_ATTENTE).collect())
 }
 
-/// `regrouper` : les incidents regroupes par empreinte, le plus frequent en
-/// tete. Les natures qui ne se regroupent pas rendent une entree par ligne.
-pub fn regrouper(racine: &Path, nature: Option<Nature>) -> R<Vec<Paquet>> {
-    // (cle de regroupement, paquet) dans l'ordre d'insertion.
-    let mut paquets: Vec<(Option<CleDIncident>, Paquet)> = Vec::new();
-    for l in lire(racine, nature, false)? {
-        let cle = l.quoi.se_regroupe().then(|| l.empreinte.clone());
-        let existant = match &cle {
-            Some(c) => paquets.iter().position(|(k, _)| k.as_ref() == Some(c)),
-            None => None,
-        };
-        match existant {
-            None => paquets.push((
-                cle,
-                Paquet {
-                    empreinte: l.empreinte.clone(),
-                    quoi: l.quoi,
-                    ou: l.ou.clone(),
-                    genre: l.genre.clone(),
-                    resume: l.resume.clone(),
-                    combien: l.fois,
-                    premiere: l.quand,
-                    derniere: l.quand,
-                    versions: l.version.iter().cloned().collect(),
-                    caviarde: l.caviarde.clone(),
-                },
-            )),
-            Some(i) => {
-                let p = &mut paquets[i].1;
-                p.combien += l.fois;
-                p.derniere = l.quand;
-                if let Some(v) = l.version.as_ref().filter(|v| !p.versions.contains(v)) {
-                    p.versions.push(v.clone());
-                }
-                for c in &l.caviarde {
-                    if !p.caviarde.contains(c) {
-                        p.caviarde.push(*c);
-                    }
-                }
-            }
-        }
-    }
-    // Les plus fréquents d'abord, puis les plus récents ; tri stable.
-    let mut v: Vec<Paquet> = paquets.into_iter().map(|(_, p)| p).collect();
-    v.sort_by(|a, b| (b.combien, &b.derniere).cmp(&(a.combien, &a.derniere)));
-    Ok(v)
-}
-
-/// `oublier` : vide le journal, en entier ou d'une nature. Rend le nombre retire.
-pub fn oublier(racine: &Path, nature: Option<Nature>) -> R<usize> {
+/// `oublier` : vide le journal. Rend le nombre retire.
+pub fn oublier(racine: &Path) -> R<usize> {
     let p = chemin(racine);
-    let toutes = lignes(&p)?;
-    let n = toutes.len();
-    // Sans nature, tout s'efface ; avec, ce qui est d'une autre nature reste.
-    let gardees: Vec<Ligne> = toutes.into_iter().filter(|l| nature.is_some_and(|q| l.quoi != q)).collect();
-    ecrire_lignes(&p, &gardees)?;
-    Ok(n - gardees.len())
+    let n = lignes(&p)?.len();
+    ecrire_lignes(&p, &[])?;
+    Ok(n)
 }
 
 // -------------------------------------------------------- ce qui part chez l'editeur
@@ -1342,7 +1274,7 @@ pub struct BilanIncidents {
 }
 
 fn passage(racine: &Path, bilan: &mut BilanIncidents) -> R<()> {
-    let attente = lire(racine, None, true)?;
+    let attente = en_attente(racine)?;
     bilan.reste = attente.len();
     if attente.is_empty() {
         return Ok(());
@@ -1383,7 +1315,7 @@ fn passage(racine: &Path, bilan: &mut BilanIncidents) -> R<()> {
         let cles: Vec<(CleDIncident, Moment)> = r.recus.into_iter().chain(r.ecartes).collect();
         bilan.envoyes += marquer(racine, &cles)?;
     }
-    bilan.reste = lire(racine, None, true)?.len();
+    bilan.reste = en_attente(racine)?.len();
     Ok(())
 }
 
