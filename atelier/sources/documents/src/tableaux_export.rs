@@ -270,7 +270,12 @@ macro_rules! colonnes_des_etats {
             pub fn entete(self) -> Cow<'static, str> {
                 match self {
                     $( $( ColonneDEtat::$var => Cow::Borrowed($entete), )* )*
-                    ColonneDEtat::DuMois(m) => Cow::Owned(format!("{}.", m.nom(socle::mois::Graphie::Titre).chars().take(4).collect::<String>())),
+                    // L'abreviation du mois (« janv. », « mars »), sa premiere lettre en capitale.
+                    ColonneDEtat::DuMois(m) => {
+                        let abrege = m.nom(socle::mois::Graphie::Abregee);
+                        let mut lettres = abrege.chars();
+                        Cow::Owned(lettres.next().into_iter().flat_map(char::to_uppercase).chain(lettres).collect())
+                    }
                     ColonneDEtat::DeLAssiette(a) => Cow::Borrowed(a.nom()),
                 }
             }
@@ -476,7 +481,10 @@ colonnes_des_etats! {
         Masse = "masse", "Masse salariale";
         MassePermanents = "masse_permanents", "Masse hors intermittents";
         Montant = "montant", "Montant";
-        NetAPayer = "net_a_payer", "Net à payer";
+        /// Le net avant l'impot (`Paie::net_a_payer`), sous le nom que le bulletin lui donne.
+        NetAPayer = "net_a_payer", "Net à payer avant impôt";
+        /// Le net verse, l'impot preleve a la source deduit : le « MONTANT NET À PAYER » du bulletin.
+        NetPaye = "net_paye", "Net à payer";
         NetImposable = "net_imposable", "Net imposable";
         PartPat = "part_pat", "Part patronale";
         PartSal = "part_sal", "Part salariale";
@@ -1073,13 +1081,19 @@ fn lire_nom(ctx: Option<&Contexte>) -> Option<&str> {
 // ---------------------------------------------------------------------- csv
 
 /// L'en-tete de la colonne qui dit, en tete du CSV et du TSV d'un etat qui detaille ses lignes, la sorte de chaque
-/// rangee (`SorteDeRangee::code` : « ligne », « detail », « sous_total », « total_general ») : qui additionne une
-/// colonne n'y prend que les lignes.
+/// rangee, en mots (« Ligne », « Détail », « Sous-total », « Total général ») : qui additionne une colonne n'y prend que
+/// les lignes.
 const COLONNE_DE_LA_SORTE: &str = "Rangée";
 
 /// La case de la sorte d'une rangee, en tete, quand le tableau detaille ses lignes (`Tableau::detaille`) ; rien sinon.
 fn case_de_la_sorte(t: &Tableau, sorte: SorteDeRangee) -> Option<String> {
-    t.detaille().then(|| sorte.code().to_string())
+    let mot = match sorte {
+        SorteDeRangee::Ligne => "Ligne",
+        SorteDeRangee::Detail => "Détail",
+        SorteDeRangee::SousTotal => "Sous-total",
+        SorteDeRangee::TotalGeneral => "Total général",
+    };
+    t.detaille().then(|| mot.to_string())
 }
 
 /// `csv_tableau` : point-virgule, virgule decimale, UTF-8 avec BOM.
