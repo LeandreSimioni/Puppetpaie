@@ -1,5 +1,6 @@
-//! Les corrections des mois deja deposes, telles que la DSN d'un mois suivant les embarque : `corrections_dues`,
-//! `regularisations_pour`, `resume_regularisations`.
+//! Les corrections des mois deja deposes, telles que la DSN d'un mois suivant les embarque : `regularisations_pour`,
+//! `resume_regularisations` ; ce qui est du se choisit dans l'engagement (`engagement::etats::corrections_dues`,
+//! `engagement::etats::annulations_dues`), la seule selection.
 //!
 //! Corriger, c'est modifier l'engagement et le revalider. Ce qui est a corriger se tire de la comparaison entre la
 //! version presente de chaque engagement valide et celle sur laquelle les DSN parties l'ont declare
@@ -63,31 +64,6 @@ pub fn se_corrige_ailleurs(ctx: &Contexte, departs: &engagement::departs::Depart
     Ok(ctx.aujourdhui > limite)
 }
 
-/// Une correction due d'un mois (`corrections_dues`) : l'engagement valide, son rang dans l'ecran du mois, et ce qui a
-/// ete declare pour lui (vide : rien).
-pub struct Due {
-    pub valide: engagement::etats::Valide,
-    pub rang: engagement::saisie::RangDansLeMois,
-    pub declarees: Vec<engagement::etats::Declaree>,
-}
-
-/// LES CORRECTIONS DUES DE `mois` dans la DSN de `porteur` : chaque engagement valide du mois dont la paie presente n'est
-/// plus celle que les DSN anterieures a `porteur` ont declaree (`None` : toutes les DSN parties), ou qu'aucune n'a
-/// declare (`engagement::etats::correction_due`). Corriger, c'est modifier l'engagement et le revalider : rien ne s'ecrit
-/// a cote de lui, et un engagement en saisie n'est pas encore une correction (ce qui n'est pas valide n'est pas paye).
-pub fn corrections_dues(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, porteur: Option<Mois>, departs: &engagement::departs::Departs, rien_n_attend: RienNAttend) -> R<Vec<Due>> {
-    let mut out = Vec::new();
-    for (rang, e) in engagement::saisie::RangDansLeMois::de_chacun(engagement::etats::tels_qu_ecrits(ctx, mois, departs)?) {
-        let Some(v) = e.valide().cloned() else { continue };
-        if let Some(declarees) =
-            engagement::etats::correction_due(ctx, compagnie, &v, departs, mois, porteur, rien_n_attend).map_err(|m| m.reclasser(Classe::MoisNonRegularisable))?
-        {
-            out.push(Due { valide: v, rang, declarees });
-        }
-    }
-    Ok(out)
-}
-
 /// `regularisations_pour` : les corrections que la DSN de `mois_courant` porte, de chaque mois anterieur qui se corrige
 /// ailleurs que dans sa DSN (`se_corrige_ailleurs`), chacune avec le versement DECLARE (`versement_declare::dernier_declare`), sa paie
 /// d'avant (telle que declaree, ou telle que la correction portee precedente l'a laissee) et sa paie d'apres (la paie
@@ -103,16 +79,17 @@ pub fn regularisations_pour(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
         }
         out.extend(annulations(ctx, compagnie, departs, mois, mois_courant, rien_n_attend)?);
         let Some(data) = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.vue_du_mois(mois)? else { continue };
-        for d in corrections_dues(ctx, compagnie, mois, Some(mois_courant), departs, rien_n_attend)? {
-            let apres = d.valide.paie(ctx, compagnie, &data, d.rang)?;
-            let version = d.valide.version().ok_or_else(|| {
+        for c in engagement::etats::corrections_dues(ctx, compagnie, mois, Some(mois_courant), departs, rien_n_attend)? {
+            let Some(declarees) = c.due.map_err(|m| m.reclasser(Classe::MoisNonRegularisable))? else { continue };
+            let apres = c.valide.paie(ctx, compagnie, &data, c.rang)?;
+            let version = c.valide.version().ok_or_else(|| {
                 erreur(
                     Classe::MoisNonRegularisable,
                     format!("Correction de {} pour {} : la validation de l'engagement ne porte pas son numéro de version, ce qu'elle déclare ne se dit pas. La revalider.", mois, documents::tableaux_export::qui_souple(&apres.salarie)),
                 )
             })?;
-            let decidee_le = Some(d.valide.le().jour_de_paris());
-            if d.declarees.is_empty() {
+            let decidee_le = Some(c.valide.le().jour_de_paris());
+            if declarees.is_empty() {
                 out.push(ajout(mois, version, decidee_le, apres)?);
                 continue;
             }
@@ -133,7 +110,7 @@ pub fn regularisations_pour(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
             if numero.is_none() {
                 return Err(refus("le numero sous lequel le contrat a ete declare (S21.G00.40.009) n'est pas connu"));
             }
-            let lu = versement_declare::dernier_declare(ctx, compagnie, d.valide.objet(), departs, mois, mois_courant)
+            let lu = versement_declare::dernier_declare(ctx, compagnie, c.valide.objet(), departs, mois, mois_courant)
                 .map_err(|e| Echec { a_part: e.a_part, ..refus(&e.phrase) })?
                 .ok_or_else(|| refus(&format!("aucune DSN partie n'a declare ce contrat pour {}", mois)))?;
             out.push(Reg {
@@ -200,10 +177,11 @@ fn versements_a_corriger(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, moi
 /// « annulation de la declaration initiale accompagnee si opportun d'une declaration corrective » ; ici, aucune).
 fn annulations(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, departs: &engagement::departs::Departs, mois: Mois, mois_courant: Mois, rien_n_attend: RienNAttend) -> R<Vec<Reg>> {
     let mut out = Vec::new();
-    for n in engagement::etats::non_actifs_du_mois(ctx, mois).map_err(|e| e.reclasser(Classe::Illisible))? {
-        if n.correction_due(ctx, compagnie, departs, mois, mois_courant, rien_n_attend)?.is_none() {
+    for a in engagement::etats::annulations_dues(ctx, compagnie, mois, mois_courant, departs, rien_n_attend).map_err(|e| e.reclasser(Classe::Illisible))? {
+        if a.due?.is_none() {
             continue;
         }
+        let n = a.non_actif;
         let lu = versement_declare::dernier_declare(ctx, compagnie, n.objet(), departs, mois, mois_courant)?
             .ok_or_else(|| {
                 let numero = engagement::numeros::numero_dit(n.objet().carte().numero.as_ref(), "le contrat ", "", "un contrat sans numero");

@@ -2562,7 +2562,7 @@ impl<'a> Moteur<'a> {
         }
         // Apres la limite : les contrats dont la paie validee n'est plus celle que la DSN a declaree ; la DSN suivante
         // porte leur correction d'elle-meme (`engagement::etats::correction_due`, comme
-        // `produire_regularisations::corrections_dues`), ceux de cet etablissement seuls.
+        // `engagement::etats::corrections_dues`), ceux de cet etablissement seuls.
         let corriges = if admis {
             0
         } else {
