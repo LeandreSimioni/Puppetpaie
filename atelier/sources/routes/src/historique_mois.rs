@@ -45,7 +45,7 @@ use socle::paris::Moment;
 
 use crate::catalogue::{Acte, Affiche, Ecran, Fiche, Place, Refus, Route, FORME};
 use crate::enveloppe::{en_json, route_inconnue, Charge, Dite, Phrase, Porte, Rendu};
-use crate::ecran::{DossierDuRang, EcranRendu, RangDeLEcran};
+use crate::ecran::{DossierDuRang, EcranRendu, OuEstLeDossier, RangDeLEcran};
 use crate::etapes::{Action, ChargeDuGeste, ChargeMois};
 use crate::imprevus::GesteDeRoute;
 use crate::SansCharge;
@@ -209,12 +209,13 @@ impl Dite for Historique {
     }
 }
 
-/// Un document du mois : son nom lisible, sa sorte, son chemin, et, quand le journal le dit parti et qu'il manque, le
+/// Un document du mois : son nom lisible, sa sorte, ou il est (un document des sorties du mois, qui se telecharge aussi ;
+/// un bulletin que l'import garde, qui s'ouvre sur le poste), et, quand le journal le dit parti et qu'il manque, le
 /// geste qui le refait (`refaire` : `piece-partie`).
 struct Document {
     nom: String,
     sorte: RubriqueDeLHistorique,
-    chemin: CheminRelatif,
+    ou: OuEstLeDossier,
     refaire: Option<GesteDeRoute<ChargeDuGeste, SansCharge, SansCharge>>,
 }
 
@@ -224,7 +225,7 @@ impl Document {
         let rang = RangDeLEcran::dit(self.nom, Vec::new()).dans(self.sorte.libelle());
         match self.refaire {
             Some(g) => RangDeLEcran { gestes: vec![g], ..rang },
-            None => RangDeLEcran { dossiers: vec![DossierDuRang::fichier(self.chemin, OUVRIR)], ..rang },
+            None => RangDeLEcran { dossiers: vec![DossierDuRang { dit: String::new(), ou: self.ou, ouvrir: OUVRIR }], ..rang },
         }
     }
 }
@@ -586,10 +587,10 @@ fn documents(ctx: &Contexte, mois: Mois, lignes: &[Ligne]) -> R<Vec<Document>> {
     let envoi = DossierDuMois::Envoi.chemin(mois);
     let noms = crate::ouverture::mois_connus(&ctx.lu, Mois::du_jour(&ctx.aujourdhui))?.into_iter().filter(|(m, _)| *m == mois).flat_map(|(_, n)| n);
     for nom in noms.filter(|n| !n.texte().ends_with(".zip")) {
-        out.push(Document { sorte: rubrique_de(nom.texte()), chemin: sorties.joint(&nom), refaire: None, nom: nom.into() });
+        out.push(Document { sorte: rubrique_de(nom.texte()), ou: OuEstLeDossier::document_du_mois(sorties.joint(&nom)), refaire: None, nom: nom.into() });
     }
     for nom in crate::archives::pieces_de_l_envoi(ctx, mois)? {
-        out.push(Document { sorte: rubrique_de(&nom), chemin: envoi.joint(&NomDeFichier::lire(&nom)?), refaire: None, nom });
+        out.push(Document { sorte: rubrique_de(&nom), ou: OuEstLeDossier::document_du_mois(envoi.joint(&NomDeFichier::lire(&nom)?)), refaire: None, nom });
     }
     // CE QUE LE JOURNAL DIT PARTI, meme si son fichier manque : son geste (`refaire`) appelle `piece-partie`, qui le
     // refait (`depart::piece_partie`) et rend son chemin.
@@ -598,14 +599,15 @@ fn documents(ctx: &Contexte, mois: Mois, lignes: &[Ligne]) -> R<Vec<Document>> {
             continue;
         }
         // Le dossier du mois de ce qu'il est : sa piece, ou les sorties du mois pour le fichier d'un depot ou un fichier pose.
-        let chemin = quoi.dossier().chemin(mois).joint(&nom);
+        let ou = OuEstLeDossier::document_du_mois(quoi.dossier().chemin(mois).joint(&nom));
         let refaire = GesteDeRoute::avec_cases(Route::PiecePartie, ChargeDuGeste::from(crate::documents::ChargePiecePartie { mois, fichier: nom.clone() }), REFAIRE, Vec::new(), SansCharge {}, SansCharge {});
-        out.push(Document { sorte: rubrique_de(nom.texte()), chemin, refaire: Some(refaire), nom: nom.into() });
+        out.push(Document { sorte: rubrique_de(nom.texte()), ou, refaire: Some(refaire), nom: nom.into() });
     }
-    // LES BULLETINS QUE L'ANCIEN LOGICIEL A FAITS, tels que l'import les garde : ce sont les bulletins du mois.
+    // LES BULLETINS QUE L'ANCIEN LOGICIEL A FAITS, tels que l'import les garde : ce sont les bulletins du mois. Ils
+    // restent dans `import/`, que `/fichier-ecrit` ne sert pas : ils s'ouvrent sur le poste.
     for b in import::mois::bulletins_repris(&ctx.lu, mois)? {
         let nom = format!("Bulletin de {} (ancien logiciel)", qui_de_la_cle(ctx, &b.salarie));
-        out.push(Document { nom, sorte: RubriqueDeLHistorique::Bulletins, chemin: b.chemin, refaire: None });
+        out.push(Document { nom, sorte: RubriqueDeLHistorique::Bulletins, ou: OuEstLeDossier::Fichier { fichier: b.chemin }, refaire: None });
     }
     for d in out.iter_mut() {
         d.nom = nom_lisible(ctx, &d.nom);

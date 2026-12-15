@@ -2274,22 +2274,25 @@ function gestesDuFichier(f) {
     fenetreDuPoste() ? `<button class="secondaire" data-fichier-dossier>${echapper(f.ouvrir)}</button>` : ""}`;
 }
 
-/** Télécharger : la page prend le fichier à son adresse, avec le jeton (la démo ne relaie que ce qui le porte), et le
- *  donne au navigateur sous son nom ; une adresse qui ne le sert pas dit pourquoi. */
+/** Télécharger : la page prend le fichier à son adresse (celle que la route rend), avec le jeton (la démo ne relaie que
+ *  ce qui le porte), et le donne au navigateur sous son nom ; une adresse qui ne le sert pas dit pourquoi. */
+async function telechargerLeFichier(adresse, nom) {
+  let r;
+  try { r = await fetch(adresseDuDocument({ adresse })); } catch (e) { dire(e, "erreur"); return; }
+  if (!r.ok) { dire(await r.text() || String(r.status), "erreur"); return; }
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(await r.blob());
+  a.download = nom;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+
+/** Les deux gestes d'un fichier écrit (`gestesDuFichier`), branchés. */
 function brancherLeFichier(bloc, f) {
   const t = bloc.querySelector("[data-fichier-telecharger]");
-  if (t) t.onclick = async () => {
-    let r;
-    try { r = await fetch(adresseDuDocument(f)); } catch (e) { dire(e, "erreur"); return; }
-    if (!r.ok) { dire(await r.text() || String(r.status), "erreur"); return; }
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(await r.blob());
-    a.download = f.nom;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-  };
+  if (t) t.onclick = () => telechargerLeFichier(f.adresse, f.nom);
   const o = bloc.querySelector("[data-fichier-dossier]");
   if (o) o.onclick = () => ouvrirEtDire(f.dossier);
 }
@@ -2814,7 +2817,8 @@ function poserLEcranRendu(cible, r, relire) {
           ${g.titre ? `<b class="rang-nom">${echapper(g.titre)}</b>` : ""}
           ${(g.dossiers || []).map((d, j) => `<span class="discret">${echapper(d.dit)} ${d.adresse
             ? `<a class="lien" href="${echapper(d.adresse)}" target="_blank" rel="noopener">${echapper(d.ouvrir)}</a>`
-            : fenetreDuPoste() ? `<button class="lien" data-ouvrir-dossier="${j}">${echapper(d.ouvrir)}</button>` : ""}</span>`).join("")}
+            : fenetreDuPoste() ? `<button class="lien" data-ouvrir-dossier="${j}">${echapper(d.ouvrir)}</button>`
+            : d.telecharger_a ? `<button class="lien" data-telecharger-dossier="${j}">${echapper(d.telecharger)}</button>` : ""}</span>`).join("")}
           ${g.dit.map((l) => `<div class="discret">${echapper(l)}</div>`).join("")}
           ${ouvreAussi(g)}
           <div>${pastilleDeLEtat(g.pastille)}${g.etat ? ` <span class="discret">${echapper(g.etat)}</span>` : ""}</div>
@@ -2961,6 +2965,11 @@ function poserLEcranRendu(cible, r, relire) {
     b.querySelectorAll("[data-ouvrir-dossier]").forEach((o) => {
       const d = x.dossiers[+o.dataset.ouvrirDossier];
       o.onclick = () => (d.fichier ? ouvrirEtDire(d.fichier) : ouvrirEtDire(d.chemin, "", true));
+    });
+    // Sans la fenêtre, un document du mois se télécharge, à l'adresse que la route rend.
+    b.querySelectorAll("[data-telecharger-dossier]").forEach((o) => {
+      const d = x.dossiers[+o.dataset.telechargerDossier];
+      o.onclick = () => telechargerLeFichier(d.telecharger_a, d.nom);
     });
     // Un fichier déposé sur le rang ouvre le geste du rang qui prend un fichier (quand il n'y en a qu'un), le fichier
     // déjà choisi dans sa case.

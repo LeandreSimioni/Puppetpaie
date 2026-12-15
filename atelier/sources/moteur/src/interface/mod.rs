@@ -1396,8 +1396,10 @@ impl Fenetre {
         }
     }
 
-    /// UN FICHIER QUE LE LOGICIEL A ECRIT, a telecharger (`socle::ecran::FichierEcrit`) : son chemin sous la compagnie
-    /// (`f`), pris seulement dans les dossiers ou le logiciel ecrit ce qui se telecharge (les exports, les exercices).
+    /// UN FICHIER QUE LE LOGICIEL A ECRIT, a telecharger (`socle::ecran::FichierEcrit`, le document d'un mois de
+    /// l'Historique) : son chemin sous la compagnie (`f`), pris seulement dans les dossiers ou le logiciel ecrit ce qui se
+    /// telecharge : les exports, les exercices, et les documents de chaque mois (`sorties/<mois>/`, son envoi compris).
+    /// Les fiches des salaries et les apercus, sous `sorties/` mais hors d'un mois, ne s'y servent pas.
     fn fichier_ecrit(&self, r: &Requete) -> Reponse {
         let dit = |statut: u16, phrase: String| Reponse::nouvelle(statut, "text/plain; charset=utf-8", phrase.into_bytes());
         let interdit = || dit(403, "Ce fichier ne se télécharge pas d'ici.".to_string());
@@ -1408,8 +1410,16 @@ impl Fenetre {
         }
         let Some(Ok(chemin)) = r.param("f").map(socle::fichiers::CheminRelatif::lire) else { return introuvable() };
         // Sous l'un des dossiers permis, avant de rien demander au disque : un chemin d'ailleurs ne dit pas s'il existe.
-        let permis = [documents::DossierDeTravail::Exports.sous(&racine), documents::DossierHorsDuMois::Exercices.sous(&racine)];
+        let mut permis = vec![documents::DossierDeTravail::Exports.sous(&racine), documents::DossierHorsDuMois::Exercices.sous(&racine)];
         let fichier = racine.join(chemin.texte());
+        // Sous les sorties, les dossiers qui portent le nom d'un mois, et eux seuls.
+        let des_mois = documents::DossierDuMois::des_mois(&racine);
+        if fichier.starts_with(&des_mois) {
+            match socle::fichiers::nommes_d_un_mois(&des_mois, None) {
+                Ok(mois) => permis.extend(mois.into_iter().map(|m| m.chemin)),
+                Err(e) => return dit(500, e.phrase),
+            }
+        }
         let Some(sien) = permis.iter().find(|d| fichier.starts_with(d)) else { return interdit() };
         let panne = |e: std::io::Error| dit(500, socle::fichiers::panne_fichier(&e, std::path::Path::new(chemin.texte())));
         // Puis tel qu'il est sur le disque, liens suivis, et son dossier aussi : un lien pose dans `exports/` vers un
