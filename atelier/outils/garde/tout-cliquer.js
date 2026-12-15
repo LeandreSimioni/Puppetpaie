@@ -139,7 +139,7 @@ async function principal() {
           if (!(await cible.count())) continue;
           await cible.click({ timeout: 3000 }).catch(() => {});
           await posee(page);
-          await suivreLaBoite(page, engage, ou, (x) => { ou = x; });
+          if (!(await suivreLaBoite(page, engage, ou, (x) => { ou = x; }))) fautes.push(`${ou} : sa boîte ne se ferme pas d'un clic à côté`);
         }
       }
     }
@@ -169,17 +169,23 @@ async function suivreLaBoite(page, engage, ou, poser) {
       await posee(page);
     }
   }
-  await fermerLesBoites(page);
+  return fermerLesBoites(page);
 }
 
 async function fermerLesBoites(page) {
-  for (let i = 0; i < 3 && (await page.isVisible("#boite") || await page.isVisible(".liste-ouverte")); i++) {
-    await page.keyboard.press("Escape");
+  // Une liste ouverte se ferme par Échap ; une boîte, d'un clic à côté, sur le voile (`js/boites.js`), comme la personne.
+  for (let i = 0; i < 4 && (await page.isVisible("#voile:not(.cachee)") || await page.isVisible(".liste-ouverte")); i++) {
+    if (await page.isVisible(".liste-ouverte")) await page.keyboard.press("Escape");
+    else await page.click("#voile", { position: { x: 5, y: 5 }, timeout: 2000 }).catch(() => {});
     // Quitter une saisie demande : on jette (`demanderSiEnregistrer`).
     const jeter = page.locator("#boite button", { hasText: /^Jeter/ }).first();
     if (await jeter.isVisible().catch(() => false)) await jeter.click().catch(() => {});
     await posee(page);
   }
+  // Une boîte qu'un clic à côté ne ferme pas retient la personne : c'est une faute, et le garde la ferme pour continuer.
+  if (!(await page.isVisible("#voile:not(.cachee)"))) return true;
+  await page.evaluate(() => fermerBoite()).catch(() => {});
+  return false;
 }
 
 principal().catch((e) => { process.stderr.write(String(e && e.stack || e) + "\n"); process.exit(1); });
