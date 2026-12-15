@@ -18,7 +18,8 @@
             "csg": "298.08",
             "t1_annuelle": "300",
             "t1_journaliere": "300",
-            "t2_annuelle": "0"
+            "t2_annuelle": "0",
+            "t2_prevoyance_journaliere": "0"
           },
           "brut": "300",
           "cout_employeur": "471.85",
@@ -128,10 +129,21 @@
             {
               "id": "thalie",
               "famille": "AUTRES CONTRIBUTIONS DUES PAR L'EMPLOYEUR",
-              "libelle": "Thalie Santé, santé au travail (Audiens)",
+              "libelle": "Thalie Santé, santé au travail, tranche A (Audiens)",
               "base": "300",
               "taux_pat": "0.42",
               "montant_pat": "1.26",
+              "taux_sal": null,
+              "montant_sal": "0",
+              "masquer_base_et_taux": false
+            },
+            {
+              "id": "thalie_tb",
+              "famille": "AUTRES CONTRIBUTIONS DUES PAR L'EMPLOYEUR",
+              "libelle": "Thalie Santé, santé au travail, tranche B (Audiens)",
+              "base": "0",
+              "taux_pat": "0.42",
+              "montant_pat": "0",
               "taux_sal": null,
               "montant_sal": "0",
               "masquer_base_et_taux": false
@@ -2092,7 +2104,8 @@
                 "csg": "298.08",
                 "t1_annuelle": "300",
                 "t1_journaliere": "300",
-                "t2_annuelle": "0"
+                "t2_annuelle": "0",
+                "t2_prevoyance_journaliere": "0"
               },
               "brut": "300",
               "cout_employeur": "471.85",
@@ -2202,10 +2215,21 @@
                 {
                   "id": "thalie",
                   "famille": "AUTRES CONTRIBUTIONS DUES PAR L'EMPLOYEUR",
-                  "libelle": "Thalie Santé, santé au travail (Audiens)",
+                  "libelle": "Thalie Santé, santé au travail, tranche A (Audiens)",
                   "base": "300",
                   "taux_pat": "0.42",
                   "montant_pat": "1.26",
+                  "taux_sal": null,
+                  "montant_sal": "0",
+                  "masquer_base_et_taux": false
+                },
+                {
+                  "id": "thalie_tb",
+                  "famille": "AUTRES CONTRIBUTIONS DUES PAR L'EMPLOYEUR",
+                  "libelle": "Thalie Santé, santé au travail, tranche B (Audiens)",
+                  "base": "0",
+                  "taux_pat": "0.42",
+                  "montant_pat": "0",
                   "taux_sal": null,
                   "montant_sal": "0",
                   "masquer_base_et_taux": false
@@ -2574,7 +2598,8 @@
                   "csg": "298.08",
                   "t1_annuelle": "300",
                   "t1_journaliere": "300",
-                  "t2_annuelle": "0"
+                  "t2_annuelle": "0",
+                  "t2_prevoyance_journaliere": "0"
                 },
                 "brut": "300",
                 "cout_employeur": "471.85",
@@ -2684,10 +2709,21 @@
                   {
                     "id": "thalie",
                     "famille": "AUTRES CONTRIBUTIONS DUES PAR L'EMPLOYEUR",
-                    "libelle": "Thalie Santé, santé au travail (Audiens)",
+                    "libelle": "Thalie Santé, santé au travail, tranche A (Audiens)",
                     "base": "300",
                     "taux_pat": "0.42",
                     "montant_pat": "1.26",
+                    "taux_sal": null,
+                    "montant_sal": "0",
+                    "masquer_base_et_taux": false
+                  },
+                  {
+                    "id": "thalie_tb",
+                    "famille": "AUTRES CONTRIBUTIONS DUES PAR L'EMPLOYEUR",
+                    "libelle": "Thalie Santé, santé au travail, tranche B (Audiens)",
+                    "base": "0",
+                    "taux_pat": "0.42",
+                    "montant_pat": "0",
                     "taux_sal": null,
                     "montant_sal": "0",
                     "masquer_base_et_taux": false
@@ -3617,6 +3653,8 @@
       "S21.G00.78.005,'202'",
       "S21.G00.79.001,'11'",
       "S21.G00.79.004,'300.00'",
+      "S21.G00.79.001,'13'",
+      "S21.G00.79.004,'0.00'",
       "S21.G00.81.001,'059'",
       "S21.G00.81.004,'1.26'",
       "S21.G00.78.001,'31'",
@@ -3652,7 +3690,7 @@
       "S21.G00.86.002,'01'",
       "S21.G00.86.003,'29'",
       "S21.G00.86.005,'FU1.26.01'",
-      "S90.G00.90.001,'374'",
+      "S90.G00.90.001,'376'",
       "S90.G00.90.002,'1'"
     ],
     "sorties/2026-11/envoi/AER_FULLER_Novembre2026.pdf": [
