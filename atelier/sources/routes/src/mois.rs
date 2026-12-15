@@ -5519,9 +5519,11 @@ fn apercu_des_paies(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &V
                 } else {
                     None
                 };
+                // Une carte a completer n'a pas de total ; validee, le mois la compte telle qu'elle est validee.
+                if validee.is_none() {
+                    r.a_completer += 1;
+                }
                 r.sous_les_brouillons.push(validee);
-                // Une carte a completer n'a pas de total.
-                r.a_completer += 1;
                 r.chiffres.push(None);
                 r.archivees.push(Vec::new());
                 if !rendues.rend(id) {
