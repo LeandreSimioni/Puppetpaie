@@ -89,7 +89,18 @@ impl EtatDsn {
 pub fn du_mois(ctx: &Contexte, le_mois: Mois, nic: Option<&Nic>) -> R<EtatDsn> {
     let mois = le_mois;
     let lignes = envois::journal::lu(&ctx.racine).map(|j| j.lignes)?;
-    if let Some(e) = etats::etat_dsn_du_mois(&lignes, le_mois, nic, ctx.entreprise.nic_principal()) {
+    let principal = ctx.entreprise.nic_principal();
+    // UNE DSN PARTIE QUI NOMME SON ETABLISSEMENT ne se range sous le siege que par le NIC de la fiche Employeur. Vide, la
+    // fiche n'a que le siege (`etats::de_l_etablissement`) ; illisible, il attend d'etre saisi de nouveau, et l'etat de ce
+    // mois ne se dit pas d'ici la : pris pour vide, il dirait « a deposer » une DSN partie.
+    let nommee = || envois::journal::filtrer(&lignes, Some(documents::Acte::Dsn), Some(le_mois), None).any(|l| l.etablissement().is_some());
+    if nic.is_none() && principal.is_none() && nommee() && ctx.rien_n_attend().is_err() {
+        return Err(socle::echec::erreur(
+            socle::echec::Classe::ValeurARedire,
+            format!("L'état de la DSN de {} attend le NIC de la fiche Employeur, à saisir de nouveau.", le_mois.libelle(socle::mois::Graphie::Accentuee)),
+        ));
+    }
+    if let Some(e) = etats::etat_dsn_du_mois(&lignes, le_mois, nic, principal) {
         let quand = e.quand.dit();
         let (etat, courte, phrase) = if e.refusee {
             (Etat::Refusee, "refusée".to_string(), format!("DSN déposée le {} — REFUSÉE par la plate-forme", quand))

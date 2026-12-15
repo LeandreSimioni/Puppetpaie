@@ -97,7 +97,7 @@ pub fn mois_importes(lu: &droit::contexte::LuDeLaCompagnie) -> R<Vec<Mois>> {
 /// (`produire_regularisations::regularisations_pour` : cahier technique DSN 2026.1, § 2.1.2.1,
 /// `atelier/reference/norme-dsn/texte/chapitre-2-principes-de-constitution.txt`). La DSN de l'ancien logiciel ne se
 /// refait pas ici (regle 4).
-pub fn dsn_de_l_ancien_logiciel(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois) -> R<Option<DsnDeLAncienLogiciel>> {
+pub fn dsn_de_l_ancien_logiciel(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, rien_n_attend: droit::contexte::RienNAttend) -> R<Option<DsnDeLAncienLogiciel>> {
     if engagement::importe::dsn_deposee(&ctx.lu, mois)?.is_none() {
         return Ok(None);
     }
@@ -107,7 +107,7 @@ pub fn dsn_de_l_ancien_logiciel(ctx: &Contexte, compagnie: &VariablesDeLaCompagn
     for e in engagement::etats::tels_qu_ecrits(ctx, mois, &departs)? {
         // Un engagement valide ne s'y declare que si sa correction est due ; un engagement en saisie, toujours.
         if let Some(v) = e.valide() {
-            if engagement::etats::correction_due(ctx, compagnie, v, &departs, mois, Some(porteur))?.is_none() {
+            if engagement::etats::correction_due(ctx, compagnie, v, &departs, mois, Some(porteur), rien_n_attend)?.is_none() {
                 continue;
             }
         }
@@ -135,8 +135,8 @@ pub struct DsnDeLAncienLogiciel {
 /// ce logiciel (`importe` : `compagnie::etat_dsn` le dit « aucune trace de sa DSN ») -- l'ancien logiciel a calcule ces
 /// paies, sa DSN est la sienne, et elle se garde en l'important (la route `importer`). Le refus que `fabriquer_dsn`
 /// oppose avant d'ecrire quoi que ce soit, le seul.
-pub fn refuser_la_dsn_de_l_ancien_logiciel(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois) -> R<()> {
-    let phrase = match dsn_de_l_ancien_logiciel(ctx, compagnie, mois)? {
+pub fn refuser_la_dsn_de_l_ancien_logiciel(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, rien_n_attend: droit::contexte::RienNAttend) -> R<()> {
+    let phrase = match dsn_de_l_ancien_logiciel(ctx, compagnie, mois, rien_n_attend)? {
         Some(d) => format!("{} Elle ne se refait pas ici.", d.phrase),
         None if compagnie::etat_dsn::importe(&ctx.lu, mois)? => "mois tenu avant PuppetPaie, sa DSN est celle de l'ancien logiciel et ne se fait pas ici. Pour la garder, mettez son fichier dans le dossier d'import, puis « Importer » (Configuration › Reprendre l'historique).".to_string(),
         None => return Ok(()),

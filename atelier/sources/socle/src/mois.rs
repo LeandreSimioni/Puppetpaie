@@ -153,8 +153,9 @@ impl Mois {
     }
 
     /// Le mois que nomme un fichier ou un dossier du disque, sans son extension (`engagements/2026-11.json`,
-    /// `sorties/2026-11/`), lu par `fichiers::nommes_d_un_mois` ; `None` : ce nom n'est pas un mois.
-    pub(crate) fn du_nom(nom: &std::ffi::OsStr) -> Option<Mois> {
+    /// `sorties/2026-11/`), lu par `fichiers::nommes_d_un_mois` et par ce que la fenetre sert (`/fichier-ecrit`) ; `None` :
+    /// ce nom n'est pas un mois.
+    pub fn du_nom(nom: &std::ffi::OsStr) -> Option<Mois> {
         nom.to_str().and_then(Mois::du_texte)
     }
 

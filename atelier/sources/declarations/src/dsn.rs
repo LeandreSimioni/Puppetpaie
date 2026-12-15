@@ -3137,7 +3137,8 @@ n'a pas où s'écrire. C'est un défaut du logiciel : le signaler au développeu
                 qui_contrat(p)
             ),
             "S21.G00.81.001",
-        ));
+        )
+        .reclasser(socle::echec::Classe::DefautDuLogiciel));
     }
     if part_taxee.is_some() && !base_91_ecrite {
         return Err(socle::echec::cle(
@@ -3147,7 +3148,8 @@ n'a pas où s'écrire. C'est un défaut du logiciel : le signaler au développeu
                 qui_contrat(p)
             ),
             "S21.G00.79.001",
-        ));
+        )
+        .reclasser(socle::echec::Classe::DefautDuLogiciel));
     }
     Ok(())
 }

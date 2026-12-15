@@ -45,7 +45,7 @@ use socle::paris::Moment;
 
 use crate::catalogue::{Acte, Affiche, Ecran, Fiche, Place, Refus, Route, FORME};
 use crate::enveloppe::{en_json, route_inconnue, Charge, Dite, Phrase, Porte, Rendu};
-use crate::ecran::{DossierDuRang, EcranRendu, RangDeLEcran};
+use crate::ecran::{DossierDuRang, EcranRendu, OuEstLeDossier, RangDeLEcran};
 use crate::etapes::{Action, ChargeDuGeste, ChargeMois};
 use crate::imprevus::GesteDeRoute;
 use crate::SansCharge;
@@ -58,7 +58,7 @@ pub const ROUTES: &[Fiche] = &[Fiche {
     exemple: r#"{"mois":"2026-11","salarie":"FULLER","numero":"FU1.26.01"}"#,
     rend: "un écran qui s'ouvre en boîte : titre (le salarié, l'embauche), fermer ; encarts (rien n'est parti) ; rangs, un par dépôt, du plus ancien au plus récent (titre, dit : quand, puis chaque pièce reçue sans fichier ; pastille ; dossiers : chaque pièce reçue, qui s'ouvre ; actions : le fichier envoyé, piece-partie), puis le taux de PAS (titre ; dit : reçu le, ou pas encore reçu ; pastille : le dernier reçu ; gestes : le redemander, demande du mot de passe)",
     refus: &[FORME, Refus { classe: Classe::Disque, corriger: "le journal des envois, que la phrase dit illisible" }],
-    pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
+    pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
     acte: Acte::Lit,
     phrase: 200,
     ecran: Ecran::Boite(Place::Paie),
@@ -69,7 +69,7 @@ pub const ROUTES: &[Fiche] = &[Fiche {
     exemple: r#"{"mois":"2026-11"}"#,
     rend: "un écran qui s'ouvre en boîte : titre (le mois), fermer ; encarts (l'échéance, le jour où elle commence à se déposer s'il n'est pas venu, rien n'est parti) ; rangs, un par dépôt, du plus ancien au plus récent (titre, dit : quand, puis chaque pièce reçue sans fichier ; pastille ; dossiers : chaque pièce reçue, qui s'ouvre ; actions : le fichier envoyé, piece-partie)",
     refus: &[FORME, Refus { classe: Classe::Disque, corriger: "le journal des envois, que la phrase dit illisible" }],
-    pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
+    pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
     acte: Acte::Lit,
     phrase: 200,
     ecran: Ecran::Boite(Place::Paie),
@@ -80,7 +80,7 @@ pub const ROUTES: &[Fiche] = &[Fiche {
     exemple: r#"{"mois":"2026-11","salarie":"FULLER"}"#,
     rend: "un écran qui s'ouvre en boîte : titre (le salarié, le mois), fermer ; encarts (rien n'est parti) ; rangs, un par envoi, du plus ancien au plus récent (titre, dit : quand ; pastille ; actions : chaque fichier parti, piece-partie)",
     refus: &[FORME, Refus { classe: Classe::Disque, corriger: "le journal des envois, que la phrase dit illisible" }],
-    pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
+    pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
     acte: Acte::Lit,
     phrase: 200,
     ecran: Ecran::Boite(Place::Paie),
@@ -91,7 +91,7 @@ pub const ROUTES: &[Fiche] = &[Fiche {
     exemple: r#"{"mois":"2026-11"}"#,
     rend: "mois, et l'écran du mois : ses documents, un rang chacun sous sa sorte (son chemin à ouvrir ; s'il manque, le geste piece-partie qui le refait), ses gestes (déposer dans le Drive), ses envois du plus récent au plus ancien, chacun suivi de ses retours (ce qu'ils disent, leurs anomalies, la pièce à ouvrir, l'adresse où s'acquitte un mandat SEPA)",
     refus: &[FORME, Refus { classe: Classe::Disque, corriger: "le journal des envois ou une liste des bulletins repris, que la phrase dit illisible" }],
-    pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
+    pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
     acte: Acte::Lit,
     phrase: 0,
     // Un mois de l'ecran de l'Historique (`historique-ecran`) se deplie sur elle.
@@ -209,12 +209,13 @@ impl Dite for Historique {
     }
 }
 
-/// Un document du mois : son nom lisible, sa sorte, son chemin, et, quand le journal le dit parti et qu'il manque, le
+/// Un document du mois : son nom lisible, sa sorte, ou il est (un document des sorties du mois, qui se telecharge aussi ;
+/// un bulletin que l'import garde, qui s'ouvre sur le poste), et, quand le journal le dit parti et qu'il manque, le
 /// geste qui le refait (`refaire` : `piece-partie`).
 struct Document {
     nom: String,
     sorte: RubriqueDeLHistorique,
-    chemin: CheminRelatif,
+    ou: OuEstLeDossier,
     refaire: Option<GesteDeRoute<ChargeDuGeste, SansCharge, SansCharge>>,
 }
 
@@ -224,7 +225,7 @@ impl Document {
         let rang = RangDeLEcran::dit(self.nom, Vec::new()).dans(self.sorte.libelle());
         match self.refaire {
             Some(g) => RangDeLEcran { gestes: vec![g], ..rang },
-            None => RangDeLEcran { dossiers: vec![DossierDuRang::fichier(self.chemin, OUVRIR)], ..rang },
+            None => RangDeLEcran { dossiers: vec![DossierDuRang { dit: String::new(), ou: self.ou, ouvrir: OUVRIR }], ..rang },
         }
     }
 }
@@ -586,10 +587,10 @@ fn documents(ctx: &Contexte, mois: Mois, lignes: &[Ligne]) -> R<Vec<Document>> {
     let envoi = DossierDuMois::Envoi.chemin(mois);
     let noms = crate::ouverture::mois_connus(&ctx.lu, Mois::du_jour(&ctx.aujourdhui))?.into_iter().filter(|(m, _)| *m == mois).flat_map(|(_, n)| n);
     for nom in noms.filter(|n| !n.texte().ends_with(".zip")) {
-        out.push(Document { sorte: rubrique_de(nom.texte()), chemin: sorties.joint(&nom), refaire: None, nom: nom.into() });
+        out.push(Document { sorte: rubrique_de(nom.texte()), ou: OuEstLeDossier::document_du_mois(sorties.joint(&nom)), refaire: None, nom: nom.into() });
     }
     for nom in crate::archives::pieces_de_l_envoi(ctx, mois)? {
-        out.push(Document { sorte: rubrique_de(&nom), chemin: envoi.joint(&NomDeFichier::lire(&nom)?), refaire: None, nom });
+        out.push(Document { sorte: rubrique_de(&nom), ou: OuEstLeDossier::document_du_mois(envoi.joint(&NomDeFichier::lire(&nom)?)), refaire: None, nom });
     }
     // CE QUE LE JOURNAL DIT PARTI, meme si son fichier manque : son geste (`refaire`) appelle `piece-partie`, qui le
     // refait (`depart::piece_partie`) et rend son chemin.
@@ -598,14 +599,15 @@ fn documents(ctx: &Contexte, mois: Mois, lignes: &[Ligne]) -> R<Vec<Document>> {
             continue;
         }
         // Le dossier du mois de ce qu'il est : sa piece, ou les sorties du mois pour le fichier d'un depot ou un fichier pose.
-        let chemin = quoi.dossier().chemin(mois).joint(&nom);
+        let ou = OuEstLeDossier::document_du_mois(quoi.dossier().chemin(mois).joint(&nom));
         let refaire = GesteDeRoute::avec_cases(Route::PiecePartie, ChargeDuGeste::from(crate::documents::ChargePiecePartie { mois, fichier: nom.clone() }), REFAIRE, Vec::new(), SansCharge {}, SansCharge {});
-        out.push(Document { sorte: rubrique_de(nom.texte()), chemin, refaire: Some(refaire), nom: nom.into() });
+        out.push(Document { sorte: rubrique_de(nom.texte()), ou, refaire: Some(refaire), nom: nom.into() });
     }
-    // LES BULLETINS QUE L'ANCIEN LOGICIEL A FAITS, tels que l'import les garde : ce sont les bulletins du mois.
+    // LES BULLETINS QUE L'ANCIEN LOGICIEL A FAITS, tels que l'import les garde : ce sont les bulletins du mois. Ils
+    // restent dans `import/`, que `/fichier-ecrit` ne sert pas : ils s'ouvrent sur le poste.
     for b in import::mois::bulletins_repris(&ctx.lu, mois)? {
         let nom = format!("Bulletin de {} (ancien logiciel)", qui_de_la_cle(ctx, &b.salarie));
-        out.push(Document { nom, sorte: RubriqueDeLHistorique::Bulletins, chemin: b.chemin, refaire: None });
+        out.push(Document { nom, sorte: RubriqueDeLHistorique::Bulletins, ou: OuEstLeDossier::Fichier { fichier: b.chemin }, refaire: None });
     }
     for d in out.iter_mut() {
         d.nom = nom_lisible(ctx, &d.nom);
@@ -1504,11 +1506,19 @@ fn dsn_partie(ctx: &Contexte, mois: Mois) -> R<DsnPartie> {
         Mode::Test => format!("{} — test", acte(ctx, l)),
         Mode::Reel => acte(ctx, l),
     })?;
-    let e = declarations::echeance_dsn::de_la_compagnie(ctx, mois)?;
-    let premier = e.premier_depot()?;
-    let a_partir_du = (premier > ctx.aujourdhui).then(|| format!("Elle se dépose à partir du {}.", premier.jj_mm_aaaa()));
     let information = |x: String| crate::Encart::de(socle::ecran::EtatDEcran::Information, "", x);
-    let encarts = std::iter::once(information(format!("Échéance : {}.", e.phrase()))).chain(a_partir_du.map(information)).chain(rien_n_est_parti(&depots)).collect();
+    // L'echeance lit des cases de la fiche Employeur (l'effectif, la premiere embauche) : pendant qu'une valeur attend,
+    // elle se tait et le dit, sur elle seule ; les depots, ecrits, se lisent.
+    let echeance = match crate::redire::preuve(ctx) {
+        Ok(_) => {
+            let e = declarations::echeance_dsn::de_la_compagnie(ctx, mois)?;
+            let premier = e.premier_depot()?;
+            let a_partir_du = (premier > ctx.aujourdhui).then(|| format!("Elle se dépose à partir du {}.", premier.jj_mm_aaaa()));
+            std::iter::once(information(format!("Échéance : {}.", e.phrase()))).chain(a_partir_du.map(information)).collect::<Vec<_>>()
+        }
+        Err(attend) => vec![crate::Encart::de(socle::ecran::EtatDEcran::AFaire, "", attend.phrase.to_string())],
+    };
+    let encarts = echeance.into_iter().chain(rien_n_est_parti(&depots)).collect();
     let libelle = mois.libelle(socle::mois::Graphie::Accentuee);
     let phrase = match depots.len() {
         0 => socle::phrase!("DSN de {} : rien n'est parti.", libelle),

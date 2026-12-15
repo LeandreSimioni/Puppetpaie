@@ -1036,8 +1036,9 @@ fn regulariser(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, salarie: &Sal
     let cle = cle_du_nom(ctx, salarie)?;
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
     let mut dit = Vec::new();
-    for v in engagement::etats::rouvrir(ctx, compagnie, &cle, Mois::du_jour(&range_le), &departs)? {
-        let lignes = crate::engagement::ce_que_le_changement_entraine(ctx, compagnie, &v, &departs)?;
+    let rien_n_attend = crate::redire::preuve(ctx)?;
+    for v in engagement::etats::rouvrir(ctx, compagnie, &cle, Mois::du_jour(&range_le), &departs, rien_n_attend)? {
+        let lignes = crate::engagement::ce_que_le_changement_entraine(ctx, compagnie, &v, &departs, rien_n_attend)?;
         if !lignes.is_empty() {
             dit.push(format!("La paie partie change : {}.", lignes.join(", ")));
         }

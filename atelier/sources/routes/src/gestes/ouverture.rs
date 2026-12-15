@@ -1136,7 +1136,11 @@ fn ouvrir(ctx: &Contexte, opt: &Options, mut clients: Clients<'_>, passage: Deci
     // LES ECARTS DE CALCUL DES PAIES IMPORTEES qui ne sont pas encore comparees (`import::ecarts::noter`) : une
     // compagnie completee depuis l'import compare celles que le calcul refusait. Ils partent avec les autres incidents.
     // L'ouverture a pu ecrire (les retours ranges, les fiches relevees) : elles se comparent sur ce qu'elle a ecrit.
-    if let Err(e) = mur::relu(ctx).and_then(|ecrit| import::ecarts::noter(&ecrit)) {
+    // Tant qu'une valeur attend d'etre saisie de nouveau, rien ne se calcule : elles se comparent a l'ouverture qui suit.
+    if let Err(e) = mur::relu(ctx).and_then(|ecrit| match ecrit.rien_n_attend() {
+        Ok(rien_n_attend) => import::ecarts::noter(&ecrit, rien_n_attend),
+        Err(_) => Ok(0),
+    }) {
         r.incidents.push(format!("Écarts de calcul de l'import : {}", nomme(&ctx.racine, &e)));
     }
 
@@ -1235,7 +1239,7 @@ fn rouvrir_le_livre(ctx: &Contexte, deja: Option<&compagnie::maj::VersionDuLogic
     }
     let variables = engagement::variables::variables_de_la_compagnie(&ctx.lu);
     let departs = envois::journal::lu(&ctx.racine)?.departs;
-    let echecs = engagement::etats::apres_une_mise_a_jour(ctx, &variables, &departs)?;
+    let echecs = engagement::etats::apres_une_mise_a_jour(ctx, &variables, &departs, crate::redire::preuve(ctx)?)?;
     Ok(Some((courante, echecs)))
 }
 

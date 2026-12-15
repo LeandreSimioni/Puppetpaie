@@ -321,8 +321,6 @@ async function appelerMoteur(route, charge = {}) {
     await relireEtatApresUneEcriture();
   }
   if (!d.ok && d.refus.classe === "EnvoiBride") montrerEnvoiRefuse(d.refus);
-  // Une valeur d'une fiche à saisir de nouveau : la route refuse et renvoie à la demande, que la page montre (js/demarrage.js).
-  if (!d.ok && d.refus.classe === "ValeurARedire") montrerLaDemande();
   // Les gestes que la réponse porte arrivent avec la fiche de leur route : leurs cases se dessinent depuis elle.
   if (d.ok && route !== PORTES?.routes) await lireLesFiches(routesDesGestes(d.resultat, []));
   return lireReponse(d);

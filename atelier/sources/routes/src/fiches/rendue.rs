@@ -597,6 +597,8 @@ fn rendre<F: SorteDeFiche>(ctx: &Contexte, cle: Option<F::Cle>, changements: Opt
     } else {
         anomalies_enregistrees::<F>(&enregistree)?
     };
+    // Une valeur que le fichier porte et qui ne se lit plus se montre sur sa case, sa seule anomalie.
+    let anomalies = super::ecriture::avec_les_illisibles::<F>(ctx, cle.as_ref(), anomalies);
     let (phrase, phrases) = verdict(F::NOM, &anomalies)?;
     // L'entreprise d'une fiche de salarie ou de spectacle est celle de la compagnie ; celle de la fiche Employeur, la
     // fiche elle-meme, telle qu'on la saisit.

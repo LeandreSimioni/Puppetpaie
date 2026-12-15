@@ -40,7 +40,7 @@ mod ecriture;
 mod rendue;
 pub(crate) use rendue::{case_a_redire, case_a_remplir, CaseARemplirVue, CaseDeLaFiche, HistoireDUneCase, ListesDuSalarie, PartieDeLaFiche};
 pub(crate) use rendue::{valeur_en_mots, choix_de_la_case, metiers_d_une_fiche, pays_de_naissance, pays_de_nationalite};
-pub(crate) use ecriture::{anomalies_enregistrees, avec_libelles, case_vide, comblee, ecrire_fiche, ecrire_fichier, inscrire_etablissements, inscrire_taux_atmp, lire_fichier, poser, poser_au, preparer, ChangementDit, Forcer, SorteDeFiche};
+pub(crate) use ecriture::{anomalies_enregistrees, avec_les_illisibles, avec_libelles, case_vide, comblee, ecrire_fiche, ecrire_fichier, inscrire_etablissements, inscrire_taux_atmp, lire_fichier, poser, poser_au, preparer, ChangementDit, Forcer, SorteDeFiche};
 
 const NOM_FICHE: Legende = dit("Fiche", "la fiche ; seuls un salarié et un spectacle s'archivent");
 const CLE_FICHE: Legende = dit("Clé", "la clé d'un salarié ou d'un spectacle ; absente pour une fiche neuve ou celle de l'employeur");
@@ -87,9 +87,9 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Dire une fiche telle qu'on la saisit : ses cases ouvertes et leurs fautes.",
         charge: &CHARGE_FICHE,
         exemple: r#"{"nom":"spectacle","changements":[{"case":"titre","valeur":"Les Bancs publics"}],"changees":["titre"]}"#,
-        rend: "titre et sous_titre de l'en-tête, annuler (« Annuler » ramène à la liste), exporter (d'un salarié enregistré : où mènent ses documents), entete (l'écran de l'en-tête : encarts — une note ; d'un salarié neuf, la demande qui fait remplir sa fiche, ou ce qui lui manque, ou les demandes en cours d'envoi —, gestes — supprimer un salarié que rien ne lie, envoyer la demande, sous « Avancé » demander le taux, sauvegarder et supprimer la compagnie —, dessous — le coût de l'année et de la précédente, les droits d'un salarié) ; enregistrer (la route enregistrer-fiche et sa charge) ; erreurs_titre et erreurs_note (l'encart ; erreurs_titre null sans erreur) ; cases (les cases ouvertes, dans l'ordre : cle, bloc, libelle, forme, place, aide, valeur, prerempli, choix, parties, dit, renvoi, temps, anomalie) ; avance_ouvert (une case sous « Avancé » s'écarte du cas ordinaire) ; reecrites (les cases dont la route a récrit la saisie) ; historique (chaque case datée : libelle, valeurs en mots) ; phrase",
+        rend: "titre et sous_titre de l'en-tête, annuler (« Annuler » ramène à la liste), exporter (d'un salarié enregistré : où mènent ses documents), entete (l'écran de l'en-tête : encarts — une note ; d'un salarié neuf, la demande qui fait remplir sa fiche, ou ce qui lui manque, ou les demandes en cours d'envoi —, gestes — supprimer un salarié que rien ne lie, envoyer la demande, sous « Avancé » demander le taux, sauvegarder et supprimer la compagnie —, dessous — le coût de l'année et de la précédente, les droits d'un salarié) ; enregistrer (la route enregistrer-fiche et sa charge) ; erreurs_titre et erreurs_note (l'encart ; erreurs_titre null sans erreur) ; cases (les cases ouvertes, dans l'ordre : cle, bloc, libelle, forme, place, aide, valeur, prerempli, choix, parties, dit, renvoi, temps, anomalie) ; avance_ouvert (une case sous « Avancé » s'écarte du cas ordinaire) ; reecrites (les cases dont la route a récrit la saisie) ; historique (chaque case datée : libelle, valeurs en mots) ; phrase ; une valeur que la fiche porte et qui ne se lit plus est une anomalie de sa case, qui dit ce qui est écrit, et la saisir de nouveau l'enregistre",
         refus: &[MANQUE, FORME],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
+        pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Lit,
         phrase: 0,
         // Une liste de fiches l'ouvre a cote d'elle (`liste_des_fiches`, `ouvrir`) ; la page de sa place la pose.
@@ -1326,7 +1326,7 @@ pub fn exemple_dfs() -> R<Option<fq::ExempleDfs>> {
     }
     let saisie = engagement::saisie::VueDuMois { mois, taux_cachet: None, engagements };
     let ctx = mur::contexte(&racine, Some(jour))?;
-    let paies = engagement::pour_l_ecran(&ctx, &engagement::variables::variables_de_la_compagnie(&ctx.lu), &saisie, &[])?.paies;
+    let paies = engagement::pour_l_ecran(&ctx, &engagement::variables::variables_de_la_compagnie(&ctx.lu), &saisie, &[], crate::redire::preuve(&ctx)?)?.paies;
     let (avec, sans): (Vec<_>, Vec<_>) = paies.iter().partition(|p| p.deduction_forfaitaire.is_some());
     // Deux paies du meme cachet, l'une sans la deduction, l'autre avec : le gabarit ne dit rien d'autre.
     let ([sans], [avec]) = (sans.as_slice(), avec.as_slice()) else {

@@ -392,8 +392,8 @@ pub(crate) struct RemplacementDuFichier {
 
 /// L'annule-et-remplace du mois de l'etablissement du fichier. Le fichier remplace la DSN partie quand il est un
 /// annule-et-remplace (type 03 ou 05) d'un ordre plus grand que le dernier depose.
-fn remplacement_du_fichier(m: &mut Moteur, trace: &TraceDeLaDsn) -> R<RemplacementDuFichier> {
-    let r = m.etat_remplacement(trace.mois(), Some(&trace.etablissement))?;
+fn remplacement_du_fichier(m: &mut Moteur, trace: &TraceDeLaDsn, rien_n_attend: droit::contexte::RienNAttend) -> R<RemplacementDuFichier> {
+    let r = m.etat_remplacement(trace.mois(), Some(&trace.etablissement), rien_n_attend)?;
     // Une declaration qui ne remplace pas, ou rien de depose : le fichier ne remplace rien.
     let remplace = trace.type_declaration.remplace() && r.deposee && r.dernier_ordre.is_none_or(|d| trace.ordre > d);
     Ok(RemplacementDuFichier { etat: r, fichier_remplace: remplace })
@@ -547,7 +547,7 @@ pub(crate) fn apercu_depot_dsn(ctx: &Contexte, compagnie: &engagement::variables
     let signalement = trace.est_signalement();
     let mois = trace.mois();
     let nic = Some(&trace.etablissement);
-    let remplacement = if signalement { None } else { Some(remplacement_du_fichier(&mut m, &trace)?) };
+    let remplacement = if signalement { None } else { Some(remplacement_du_fichier(&mut m, &trace, crate::redire::preuve(ctx)?)?) };
     let recapitulatif = if signalement {
         None
     } else {
@@ -564,7 +564,7 @@ pub(crate) fn apercu_depot_dsn(ctx: &Contexte, compagnie: &engagement::variables
     let (ordres, ordres_phrase) = if signalement {
         (Vec::new(), AUCUN_ORDRE)
     } else {
-        match crate::gestes::depart::refabriquer(ctx, compagnie, std::path::Path::new(&chemin), mois, nic)? {
+        match crate::gestes::depart::refabriquer(ctx, compagnie, std::path::Path::new(&chemin), mois, nic, crate::redire::preuve(ctx)?)? {
             Some(f) => {
                 let ordres = declarations::ordres_paiement::decrire(&f.ordres, mois, ctx.echeance_dsn()?)?;
                 let phrase = if ordres.is_empty() { AUCUN_ORDRE } else { "Chaque organisme prélèvera ce montant sur le compte de la compagnie ; la date se lit dans la DSN ou dans le texte qui la fixe (au survol)." };

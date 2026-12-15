@@ -116,6 +116,14 @@ pub struct TableauRendu {
 /// L'ADRESSE OU LA FENETRE SERT UN FICHIER ECRIT (`FichierEcrit`), le chemin sous la compagnie en parametre `f`.
 pub const ADRESSE_D_UN_FICHIER_ECRIT: &str = "/fichier-ecrit";
 
+/// Le bouton qui telecharge un fichier ecrit.
+pub const TELECHARGER_LE_FICHIER: &str = "Télécharger le fichier";
+
+/// L'adresse ou la fenetre sert le fichier `chemin`, ecrit sous la compagnie (`ADRESSE_D_UN_FICHIER_ECRIT`).
+pub fn adresse_du_fichier_ecrit(chemin: &crate::fichiers::CheminRelatif) -> String {
+    format!("{}?f={}", ADRESSE_D_UN_FICHIER_ECRIT, crate::html::pourcent(chemin.texte(), "/"))
+}
+
 /// UN FICHIER QUE LE LOGICIEL VIENT D'ECRIRE, tel que l'ecran le propose (Leandre, 13/12/2026 : « un pop-up ou on
 /// telecharge le zip ou on ouvre le dossier ») : ce que la boite dit (son titre, sa phrase, ce qu'il faut savoir), le
 /// fichier sous la compagnie et son nom, l'adresse ou la fenetre le sert et le bouton qui le telecharge, le dossier ou il
@@ -146,9 +154,9 @@ impl FichierEcrit {
             dit,
             a_savoir: Vec::new(),
             nom: crate::fichiers::NomDeFichier::du(fichier)?,
-            adresse: format!("{}?f={}", ADRESSE_D_UN_FICHIER_ECRIT, crate::html::pourcent(chemin.texte(), "/")),
+            adresse: adresse_du_fichier_ecrit(&chemin),
             chemin,
-            telecharger: if zip { "Télécharger le zip" } else { "Télécharger le fichier" },
+            telecharger: if zip { "Télécharger le zip" } else { TELECHARGER_LE_FICHIER },
             dossier,
             ouvrir: "Ouvrir le dossier",
         })

@@ -102,10 +102,13 @@ impl ApportALAnnee {
             let km = match l.frais().and_then(|f| f.quantite) {
                 Some(crate::ligne::QuantiteDeLigne::Unites(u)) => u,
                 _ => {
-                    return Err(socle::refus!(
-                        "Indemnité kilométrique de {} : la paie de {} ne dit pas les kilomètres qu'elle a payés : le signaler au développeur.",
-                        p.engagement.qui(),
-                        mois.libelle(socle::mois::Graphie::Accentuee)
+                    return Err(socle::echec::erreur(
+                        socle::echec::Classe::DefautDuLogiciel,
+                        format!(
+                            "Indemnité kilométrique de {} : la paie de {} ne dit pas les kilomètres qu'elle a payés : le signaler au développeur.",
+                            p.engagement.qui(),
+                            mois.libelle(socle::mois::Graphie::Accentuee)
+                        ),
                     ))
                 }
             };

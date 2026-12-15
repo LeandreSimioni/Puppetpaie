@@ -47,6 +47,7 @@ function peindreEtatGlobal() {
     ${c.compagnie ? `<div><strong>${echapper(c.compagnie)}</strong></div>` : ""}
     ${pastilleDeLEtat(c.erreurs)}
     ${c.pour_payer ? `<div>${echapper(c.pour_payer)}</div>` : ""}
+    ${c.a_redire ? `<div>${echapper(c.a_redire)}${htmlDeLaDemande(c.redire, "secondaire")}</div>` : ""}
     ${c.compteurs_dit ? `<div>${echapper(c.compteurs_dit)}</div>` : ""}`;
   const el = document.getElementById("etat-global");
   if (el.dataset.peint !== html) { el.dataset.peint = html; el.innerHTML = html; }
@@ -111,25 +112,33 @@ function finirChargement() {
 
 demarrer().catch((e) => {
   finirChargement();
-  // Une valeur à saisir de nouveau : sa boîte le dit déjà (`montrerLaDemande`).
-  if (e.detail && e.detail.classe === "ValeurARedire") return;
   dire(e, "erreur");
 });
 
-/* UNE VALEUR D'UNE FICHE QUI NE SE LIT PLUS : toute route que le moteur ne sert pas d'ici là refuse en renvoyant à la
-   demande (`ValeurARedire`). La boîte montre la première valeur que la route `valeurs-illisibles` rend — sa phrase, sa
-   case dessinée comme dans sa fiche (`caseDeRoute`) — et la redit par `enregistrer-fiche`, avec la charge que la route
-   donne : la case saisie, ou vide exprès. Puis la suivante ; quand il n'en reste aucune, la page se recharge. La boîte
-   ne se ferme pas d'un clic à côté : rien d'autre ne se fait d'ici là. */
+/* UNE VALEUR D'UNE FICHE QUI NE SE LIT PLUS : ce qui la demande refuse là où il tombe, avec le geste qui ouvre la
+   demande (`redire` : le bandeau, la pièce à part d'un refus, une carte à compléter, un rang), et ce geste seul l'ouvre.
+   La boîte lit la route et la charge que ce geste porte (`redire.route`, `redire.charge`), et montre la première valeur
+   qu'elle rend — sa phrase, sa case dessinée comme dans sa fiche (`caseDeRoute`) — et la redit par `enregistrer-fiche`,
+   avec la charge que la route donne : la case saisie, ou vide exprès. Puis la suivante ; quand il n'en reste aucune, la
+   page se recharge. Elle se pose par-dessus la boîte ouverte, qui revient quand elle se ferme (`mettreDeCote`). Elle se
+   ferme comme toute boîte : on continue de regarder ; une case saisie et pas enregistrée se demande d'abord
+   (`demanderSiEnregistrer`, par `retenirLEcran`). */
 let DEMANDE_MONTREE = false;
-async function montrerLaDemande() {
+document.addEventListener("click", (e) => {
+  const b = e.target.closest && e.target.closest("[data-redire]");
+  if (!b) return;
+  e.preventDefault();
+  e.stopPropagation();
+  montrerLaDemande({ route: b.dataset.route, charge: JSON.parse(b.dataset.charge) });
+}, true);
+async function montrerLaDemande(geste) {
   if (DEMANDE_MONTREE) return;
   DEMANDE_MONTREE = true;
-  finirChargement();
   let d;
-  try { d = await appelerMoteur(PORTES.valeurs_illisibles); } catch (e) { DEMANDE_MONTREE = false; dire(e, "erreur"); return; }
+  try { d = await appelerMoteur(geste.route, geste.charge); } catch (e) { DEMANDE_MONTREE = false; dire(e, "erreur"); return; }
   if (!d.valeurs.length) { location.reload(); return; }
   const v = d.valeurs[0];
+  const dessous = mettreDeCote();
   ouvrirBoite(`
     <h3>${echapper(d.titre)}</h3>
     <p>${echapper(v.phrase)}</p>
@@ -138,8 +147,8 @@ async function montrerLaDemande() {
     <div class="actions">
       <button class="secondaire" id="redire-vide">${echapper(d.vide)}</button>
       ${v.case ? `<button class="primaire" id="redire-ok">${echapper(d.enregistrer)}</button>` : ""}
-    </div>`);
-  CLIC_DEHORS = () => {};
+    </div>`, () => { DEMANDE_MONTREE = false; if (dessous) dessous(); });
+  const boite = document.getElementById("boite");
   const bloc = document.getElementById("redire-case");
   brancherLesCases(bloc);
   const dit = document.getElementById("redire-dit");
@@ -149,8 +158,10 @@ async function montrerLaDemande() {
     if (confirme) charge.confirme = true;
     let r;
     try { r = await appelerMoteur(PORTES.enregistrer_fiche, charge); } catch (e) {
-      dit.innerHTML = `<div class="encart erreur">${htmlDuRefus(e)}</div>`;
-      return;
+      // Son refus, sans le geste qui ouvre la demande : c'est elle qui est ouverte.
+      const refus = refusDe(e);
+      dit.innerHTML = `<div class="encart erreur">${echapper(refus.phrase)}${htmlDeLaCaseARemplir(refus.a_part ? refus.a_part.remplir : null)}</div>`;
+      return false;
     }
     // Un avertissement (une phrase à confirmer) : rien n'est écrit ; « Confirmer » renvoie la même charge, confirmée.
     if (r.avertissement) {
@@ -158,21 +169,26 @@ async function montrerLaDemande() {
       confirme = true;
       const ok = document.getElementById("redire-ok");
       if (ok) ok.textContent = d.confirmer;
-      return;
+      return false;
     }
     fermerBoite();
-    DEMANDE_MONTREE = false;
-    montrerLaDemande();
+    montrerLaDemande(geste);
+    // La demande suivante est ouverte : quitter ne la referme pas.
+    return ENREGISTRE_PUIS_SUITE;
+  };
+  const saisie = () => {
+    const x = bloc.querySelector("[data-case]");
+    // Une case à cocher dit oui ou non telle qu'elle est ; toute autre, ce que sa forme lit.
+    const lu = x.dataset.forme === "oui_non" ? x.checked : lireLaCase(x);
+    return lu === undefined ? null : lu;
   };
   document.getElementById("redire-vide").onclick = () => redire(null);
   const ok = document.getElementById("redire-ok");
   if (ok) {
-    ok.onclick = () => {
-      const x = bloc.querySelector("[data-case]");
-      // Une case à cocher dit oui ou non telle qu'elle est ; toute autre, ce que sa forme lit.
-      const lu = x.dataset.forme === "oui_non" ? x.checked : lireLaCase(x);
-      redire(lu === undefined ? null : lu);
-    };
+    ok.onclick = () => redire(saisie());
+    // QUITTER SANS ENREGISTRER SE DEMANDE : la case saisie est un écran retenu ; « enregistrer » la redit.
+    retenirLEcran(bloc, { enregistrer: () => redire(saisie()) });
+    CLIC_DEHORS = async () => { if (await quitterLEcran(boite)) fermerBoite(); };
   }
 }
 

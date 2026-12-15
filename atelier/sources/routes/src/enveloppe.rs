@@ -14,7 +14,9 @@
 //! rien ecrit, mais la route aurait pu) ; et une lecture qui a ecrit au journal des envois (un releve qui range des
 //! retours). Ce qui s'est ecrit, la phrase le dit. L'ecran oublie alors ce qu'il a lu. La `classe` d'un refus est un mot du logiciel (`socle::echec::Classe`), absente pour un refus ordinaire ;
 //! `corriger`, ce que la fiche de la route dit de corriger pour cette classe, quand elle le dit ; `a_part`, ce que le
-//! refus porte hors de sa phrase (un chemin, une cle, l'etat d'un mois, les anomalies d'une fiche : `socle::echec::APart`).
+//! refus porte hors de sa phrase (un chemin, une cle, l'etat d'un mois, les anomalies d'une fiche, et `redire`, le geste
+//! qui ouvre la demande quand une valeur d'une fiche attend d'etre saisie de nouveau : `socle::echec::APart`,
+//! `redire::refus_d_attente`).
 //!
 //! LA PORTE DU MOTEUR, SANS JSON A ELLE : la demande, la charge et le rendu passent la porte en objets du socle
 //! (`socle::forme::Objet`), qui ne se lisent qu'en une forme ; ce que l'enveloppe en lit a cote de la forme de la route
@@ -436,10 +438,13 @@ pub struct APart {
     /// Ce qui a ete lu, ou ce que le systeme a dit.
     #[serde(skip_serializing_if = "Option::is_none")]
     detail: Option<String>,
-    /// Le nom d'une route qu'aucune fiche ne porte (`route_inconnue`), ou celle de la demande qui repare (une valeur a
-    /// saisir de nouveau : `valeurs-illisibles`, `redire::refus_de_la_demande`).
+    /// Le nom d'une route qu'aucune fiche ne porte (`route_inconnue`).
     #[serde(skip_serializing_if = "Option::is_none")]
     route: Option<String>,
+    /// Le geste qui ouvre la demande, quand le refus attend une valeur a saisir de nouveau (`redire::la_demande`) : ce
+    /// qui le dit, sa route (`valeurs-illisibles`) et sa charge.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    redire: Option<crate::ecran::AOuvrir<crate::SansCharge>>,
     /// Le rang d'un engagement dans son fichier (`engagement::stock`).
     #[serde(skip_serializing_if = "Option::is_none")]
     rang: Option<usize>,

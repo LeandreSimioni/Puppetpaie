@@ -1079,8 +1079,8 @@ struct PortesDeLaPage {
     propositions: Route,
     formes_des_rubriques: Route,
     d_ou_vient_la_rubrique: Route,
-    /// Une valeur qui ne se lit plus : la demander de nouveau, puis l'écrire.
-    valeurs_illisibles: Route,
+    /// Une valeur d'une fiche qu'on écrit : la redite d'une valeur qui ne se lit plus (la demande, elle, vient du geste
+    /// `redire` d'une réponse).
     enregistrer_fiche: Route,
     /// Une fiche qu'on ouvre (`fiche`), et celles qu'une compagnie fictive relève.
     fiche: Route,
@@ -1117,7 +1117,6 @@ const PORTES: PortesDeLaPage = PortesDeLaPage {
     propositions: Route::Propositions,
     formes_des_rubriques: Route::FormesDesRubriques,
     d_ou_vient_la_rubrique: Route::DOuVientLaRubrique,
-    valeurs_illisibles: Route::ValeursIllisibles,
     enregistrer_fiche: Route::EnregistrerFiche,
     fiche: Route::Fiche,
     fiches_relever: Route::FichesRelever,

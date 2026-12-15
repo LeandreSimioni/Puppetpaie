@@ -2568,7 +2568,9 @@ fn pieces_parties(ctx: &Contexte, c: ChargePieces) -> R<PiecesParties> {
     // quand meme. Une panne n'est pas un manque : elle remonte.
     let compagnie = variables_de_la_compagnie(&ctx.lu);
     let mut ecran = crate::ecran::EcranRendu::vide();
-    let titre = match Moteur::nouveau(ctx, &compagnie).ligne_d_un_engagement(c.mois, &numero, le_salarie.as_ref()) {
+    // La route ne se sert pas pendant la demande (`PendantLaDemande::Refusee`) : rien n'attend, le barrage l'a dit.
+    let rien_n_attend = crate::redire::preuve(ctx)?;
+    let titre = match Moteur::nouveau(ctx, &compagnie).ligne_d_un_engagement(c.mois, &numero, le_salarie.as_ref(), rien_n_attend) {
         Ok(ligne) => match ligne.and_then(|l| crate::etapes::boite_du_carre(&l, &crate::envois_en_fond::EnvoisDuMois::de(&ctx.racine, c.mois), c.acte)) {
             Some(b) => {
                 let titre = b.titre.clone();

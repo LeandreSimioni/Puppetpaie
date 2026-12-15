@@ -57,6 +57,10 @@ classes! {
     FichierAbsent,
     /// Le disque refuse un fichier (interdit, un dossier a sa place, plein).
     Disque,
+    /// Un fichier de la compagnie se lit mais ne se relit pas : son JSON coupe, un texte qui n'est pas de l'UTF-8, une
+    /// forme que son type refuse (`du_disque`, `abime`, `forme::lire_fichier`). Il se montre a sa place comme un refus
+    /// ordinaire (`Echec::dit_un_manque`), et part a l'editeur comme une panne.
+    Abime,
     /// Un XML (un retour d'organisme) ne se lit pas.
     XmlIllisible,
     /// Une archive zip ne se lit pas : ce n'en est pas une.
@@ -234,9 +238,10 @@ impl Echec {
     /// CE REFUS DIT-IL UNE CHOSE QUE LA COMPAGNIE N'A PAS ENCORE DITE (une case d'une fiche, l'effectif, le taux AT/MP,
     /// une saisie pas finie, un refus ordinaire du metier), et non une panne (le disque, un fichier livre, une valeur
     /// illisible, un calcul impossible) ? Une route qui lit rend le premier a sa place, dans sa reponse, et laisse
-    /// remonter la seconde : regarder n'est jamais refuse, une panne ne se deguise pas en manque.
+    /// remonter la seconde : regarder n'est jamais refuse, une panne ne se deguise pas en manque. Un fichier de la
+    /// compagnie abime (`Classe::Abime`) se rend aussi a sa place : il ne ferme que ce qui le lit.
     pub fn dit_un_manque(&self) -> bool {
-        matches!(self.classe, None | Some(Classe::Refuse | Classe::Manque | Classe::TauxAtmpAbsent | Classe::EffectifAbsent | Classe::SaisieIncomplete | Classe::CaseExigee | Classe::BaremeSansValeur | Classe::ChapitreARecalculer))
+        matches!(self.classe, None | Some(Classe::Abime | Classe::Refuse | Classe::Manque | Classe::TauxAtmpAbsent | Classe::EffectifAbsent | Classe::SaisieIncomplete | Classe::CaseExigee | Classe::BaremeSansValeur | Classe::ChapitreARecalculer))
     }
 
     /// CE REFUS S'ECRIT-IL A LA PLACE DE LA PAGE D'UN CHAPITRE (`engagement::paies::RefusDuChapitre`) ? Une case que la
@@ -534,7 +539,7 @@ pub struct Lieu {
 /// phrase, `String`) garde sa phrase, et le chemin va a part. LA PORTE DIT CE QUI EST ARRIVE : le disque qui refuse
 /// d'ouvrir ou de lire (une erreur d'entree-sortie) est une panne, de sa classe (`Classe::du_disque` : `FichierAbsent`,
 /// `Disque`), qui ne se deguise pas en manque (`Echec::dit_un_manque`) ; un fichier lu dont le contenu ne se lit pas (un
-/// JSON coupe, un texte qui n'est pas de l'UTF-8) est abime, sans classe, comme une forme que son type refuse.
+/// JSON coupe, un texte qui n'est pas de l'UTF-8) est abime (`Classe::Abime`), comme une forme que son type refuse.
 #[track_caller]
 pub fn du_disque<E: std::fmt::Display + 'static>(chemin: &std::path::Path, e: &E) -> Echec {
     let a_part = |detail: Option<String>| Lieu { chemin: Some(chemin.to_string_lossy().into_owned()), detail, ..Lieu::default() };
@@ -554,7 +559,7 @@ pub fn du_disque<E: std::fmt::Display + 'static>(chemin: &std::path::Path, e: &E
     let echec = refus_avec(phrase, a_part(Some(e.to_string())));
     match io {
         Some(io) => echec.reclasser(Classe::du_disque(io)),
-        None => echec,
+        None => echec.reclasser(Classe::Abime),
     }
 }
 
@@ -614,4 +619,5 @@ pub fn abime(chemin: &std::path::Path, detail: impl std::fmt::Display) -> Echec 
         "Un fichier de la compagnie ne se lit pas : il est abîmé.",
         Lieu { chemin: Some(chemin.to_string_lossy().into_owned()), detail: Some(detail.to_string()), ..Lieu::default() },
     )
+    .reclasser(Classe::Abime)
 }

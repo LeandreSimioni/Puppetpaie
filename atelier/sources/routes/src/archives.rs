@@ -63,6 +63,7 @@ pub const ROUTES: &[Fiche] = &[
     Fiche {
         charge: &ChargeDossierFormes::CHARGE,
         ecran: Ecran::Rendu(Place::Exports),
+        pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         ..lecture(Route::ExportsEcran, "L'écran des exports : un état, les documents, les heures et cachets.", "trois rangs, chacun se dépliant sur sa lecture : exports-periodes, dossier-formes (le salarié dit coché), droits")
     },
     Fiche {
@@ -71,7 +72,8 @@ pub const ROUTES: &[Fiche] = &[
     },
     Fiche {
         charge: &ChargeDesEtats::CHARGE,
-        ..lecture(Route::ExportsPeriodes, "Dire ce qui s'exporte : les états d'une famille, leurs périodes et formats.", "l'écran des états : la liste des familles ; la famille choisie, celle de ses états ; l'état choisi, ses cases (période, regroupement, logiciel du comptable et analytique, format quand aucun logiciel ne le fixe, coordonnées), montrant ce que la charge en dit, sinon ce qu'il propose, et relues à chaque case changée ; ce que le plan comptable ne tient pas dans le format du logiciel ; les libellés trop longs pour le format, quand il y en a, en un rang qui se déplie sur libelles-courts ; son aperçu (exporter-apercu) et le geste qui l'écrit (exporter), qui partent avec les cases ; aucun mois payé : rien à exporter")
+        pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
+        ..lecture(Route::ExportsPeriodes, "Dire ce qui s'exporte : les états d'une famille, leurs périodes et formats.", "l'écran des états : la liste des familles ; la famille choisie, celle de ses états ; l'état choisi, ses cases (période, regroupement, logiciel du comptable et analytique, format quand aucun logiciel ne le fixe, coordonnées), montrant ce que la charge en dit, sinon ce qu'il propose, et relues à chaque case changée ; ce que le plan comptable ne tient pas dans le format du logiciel ; les libellés trop longs pour le format, quand il y en a, en un rang qui se déplie sur libelles-courts ; son aperçu (exporter-apercu) et le geste qui l'écrit (exporter), qui partent avec les cases et portent ce qu'elles montrent (valeurs) ; aucun mois payé : rien à exporter")
     },
     Fiche {
         route: Route::CascRegularise,
@@ -479,12 +481,14 @@ struct ExportFixe {
     etat: EtatDExport,
 }
 
-/// Ce que les cases d'un geste de l'ecran des etats montrent d'abord : celles d'un etat, ou le montant d'une annee de la
-/// CASC-SVP.
+/// Ce que les cases d'un geste de l'ecran des etats montrent d'abord : la famille et l'etat choisis, les cases de l'etat
+/// (celles de la charge de `exports-periodes`, sans famille ni etat : ce que l'export choisi enverra), ou le montant
+/// d'une annee de la CASC-SVP.
 #[derive(Debug, Clone, Serialize)]
 #[serde(untagged)]
 enum ValeursDesEtats {
     Etat(ValeursDUnEtat),
+    Cases(ChargeDesEtats),
     Casc(ValeursDeLaCasc),
     Rien(SansCharge),
 }
@@ -740,15 +744,19 @@ fn questions_d_un_etat(ctx: &Contexte, e: &EtatPropose, c: &ChargeDesEtats, ecra
     let livres = &tables().logiciels;
     let mut cases = Vec::new();
     let mut cles: Vec<&'static str> = Vec::new();
+    // Ce que chaque case montre, sous sa cle : les valeurs des gestes qui partent avec elles.
+    let mut montre = ChargeDesEtats::default();
     if demande("periode") {
         let cle = cle!(ChargeDesEtats, periode);
         let periode = if c.rien_de_ses_cases() { Some(e.periode_proposee) } else { offerte(cle, c.periode, &e.periodes_offertes)? };
         cases.push(case_de_l_etat(cle, ValeurDeCase::de(&periode))?.offrant(e.periodes_offertes.clone()));
         cles.push(cle);
+        montre.periode = periode;
     }
     if demande("regroupement") {
         let cle = cle!(ChargeDesEtats, regroupement);
         let regroupement = if c.rien_de_ses_cases() { e.livre.regroupements.first().copied() } else { offerte(cle, c.regroupement, &e.regroupements_offerts)? };
+        montre.regroupement = regroupement;
         let case = case_de_l_etat(cle, ValeurDeCase::de(&regroupement))?.offrant(e.regroupements_offerts.clone());
         cases.push(match e.regroupement_dit {
             Some(d) => case.informant(d.to_string()),
@@ -776,6 +784,7 @@ fn questions_d_un_etat(ctx: &Contexte, e: &EtatPropose, c: &ChargeDesEtats, ecra
         };
         cases.push(case_de_l_etat(cle, ValeurDeCase::de(&dit))?.offrant(offerts).disant(trop));
         cles.push(cle);
+        montre.logiciel = dit;
     }
     // LE FORMAT : celui du logiciel choisi ; sans logiciel, celui que la charge dit (l'etat qui vient d'etre choisi : celui qu'il propose).
     let format_dit = if c.rien_de_ses_cases() { e.format_propose } else { offerte(cle!(ChargeDesEtats, format), c.format, &e.formats_offerts)? };
@@ -791,18 +800,22 @@ fn questions_d_un_etat(ctx: &Contexte, e: &EtatPropose, c: &ChargeDesEtats, ecra
             let analytique = if c.rien_de_ses_cases() { retenu.analytique } else { c.analytique == Some(true) };
             cases.push(case_de_l_etat(cle, ValeurDeCase::de(&analytique))?.informant(ANALYTIQUE_DITE.to_string()));
             cles.push(cle);
+            montre.analytique = Some(analytique);
         }
     }
     if demande("format") && logiciel.is_none() {
         let cle = cle!(ChargeDesEtats, format);
         cases.push(case_de_l_etat(cle, ValeurDeCase::de(&format_dit))?.offrant(e.formats_offerts.clone()));
         cles.push(cle);
+        montre.format = format_dit;
     }
     if demande("coordonnees") {
         // Une coche que la charge ne dit pas n'est pas cochee.
         let cle = cle!(ChargeDesEtats, coordonnees);
-        cases.push(case_de_l_etat(cle, ValeurDeCase::de(&(c.coordonnees == Some(true))))?.informant(COORDONNEES.to_string()));
+        let coordonnees = c.coordonnees == Some(true);
+        cases.push(case_de_l_etat(cle, ValeurDeCase::de(&coordonnees))?.informant(COORDONNEES.to_string()));
         cles.push(cle);
+        montre.coordonnees = Some(coordonnees);
     }
     // LES LIBELLES TROP LONGS POUR LE FORMAT DES ECRITURES COMPTABLES, quand il y en a : un rang qui se deplie sur eux. Ce
     // qui empeche de les compter (une paie d'un mois qui ne se calcule pas) se dit a leur place : l'export le dira aussi.
@@ -819,7 +832,8 @@ fn questions_d_un_etat(ctx: &Contexte, e: &EtatPropose, c: &ChargeDesEtats, ecra
             }
         }
     }
-    let geste = |route: Route, libelle: Affiche| GesteDeRoute::avec_cases(route, GesteDesEtats::Export(ExportFixe { etat: e.livre.etat }), libelle, cles.clone(), ValeursDesEtats::default(), ChoixDUnEtat::default());
+    // Chaque geste porte ce que ses cases montrent (`valeurs`) : joue avec elles, il fait ce que la personne voit.
+    let geste = |route: Route, libelle: Affiche| GesteDeRoute::avec_cases(route, GesteDesEtats::Export(ExportFixe { etat: e.livre.etat }), libelle, cles.clone(), ValeursDesEtats::Cases(montre.clone()), ChoixDUnEtat::default());
     if e.livre.apercu {
         ecran.gestes.push(geste(Route::ExporterApercu, APERCU_DE_L_ETAT).secondaire());
     }
@@ -1175,8 +1189,11 @@ pub(crate) fn exporter_objet(ctx: &Contexte, c: &ChargeExporter, ecrire: bool) -
     // Le logiciel du comptable, quand l'etat le demande et que la charge le dit, fixe le format.
     let du_logiciel = if demande("logiciel") { c.logiciel.and_then(|l| tables().logiciels.iter().find(|x| x.logiciel == l)).map(|l| l.format) } else { None };
     let format = if forme.formats.is_empty() { None } else { Some(choisi("format", du_logiciel.or(c.format), &forme.formats)?) };
-    // Ce qui manque se refuse ensemble, en un appel.
+    // Ce qui manque se refuse ensemble, en un appel : la periode d'abord, quand l'etat la demande (rien ne la devine).
     let mut manques = Vec::new();
+    if demande("periode") && c.periode.is_none() {
+        manques.push(("periode", "choisir la période : un mois, une année, ou toutes les années".to_string()));
+    }
     let regroupement = match regroupement {
         None => None,
         Some(Ok(r)) => Some(r),
