@@ -1131,7 +1131,7 @@ fn ecrire_l_avenant(ctx: &Contexte, salarie: &IdSalarie, a: &UnAvenant, p: &Paie
 // ------------------------------------------------------------------ le papier qui partirait
 
 /// Le dossier ou se fait le papier qu'on regarde avant l'envoi : celui des apercus, hors des sorties.
-fn dossier_des_apercus(ctx: &Contexte) -> R<PathBuf> {
+pub(crate) fn dossier_des_apercus(ctx: &Contexte) -> R<PathBuf> {
     let d = documents::DossierDeTravail::Apercus.sous(&ctx.racine);
     std::fs::create_dir_all(&d).map_err(|e| erreur(Classe::Disque, format!("{} : {}", d.display(), e)))?;
     Ok(d)

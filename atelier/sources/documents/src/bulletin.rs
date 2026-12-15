@@ -1056,8 +1056,8 @@ fn blocs_un(j: &Jeu, ent: &ChampsEntreprise) -> R<Vec<Bloc>> {
         ),
     ];
     let titre_rectif = if j.rectificatif.is_some() { " — RECTIFICATIF" } else { "" };
-    // Un bulletin sans numero (un apercu) ne le dit pas.
-    let titre = if let Some(n) = j.numero { format!("Bulletin de paie n° {}{}", n, titre_rectif) } else { format!("Bulletin de paie{}", titre_rectif) };
+    // Un bulletin sans numero est un apercu (`apercu-du-bulletin`) : il le dit la ou il porterait son numero.
+    let titre = if let Some(n) = j.numero { format!("Bulletin de paie n° {}{}", n, titre_rectif) } else { format!("Bulletin de paie — aperçu{}", titre_rectif) };
     blocs.push(para(
         vec![m(
             titre,

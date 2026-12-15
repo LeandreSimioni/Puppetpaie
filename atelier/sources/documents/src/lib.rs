@@ -447,7 +447,7 @@ impl DossierHorsDuMois {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DossierDeTravail {
     /// Ce qui se regarde avant de partir : l'apercu d'un modele de contrat, et le contrat ou l'avenant tel qu'il
-    /// partirait (`papier-apercu`). Rien n'en part.
+    /// partirait (`papier-apercu`), le bulletin d'une paie validee (`apercu-du-bulletin`). Rien n'en part.
     Apercus,
     /// Les etats exportes (et le dossier de leur annee : `etats_paie::dossier_exports`).
     Exports,

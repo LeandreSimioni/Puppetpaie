@@ -476,7 +476,7 @@ pub(crate) fn cle_de(p: &Paie) -> IdSalarie {
 /// Le chapitre refuse d'un salarie ne ferme pas le dossier des autres : il se rend a part (`PaieDeCote`).
 pub(crate) fn charger(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois) -> R<(engagement::saisie::VueDuMois, Vec<Paie>, Vec<engagement::etats::PaieDeCote>)> {
     let vide = engagement::saisie::VueDuMois::vide(mois);
-    Ok(match engagement::etats::validees_du_mois_et_de_cote(ctx, compagnie, vide.mois, &envois::journal::lu(&ctx.racine).map(|j| j.departs)?)? {
+    Ok(match engagement::etats::validees_du_mois_et_de_cote(ctx, compagnie, vide.mois, &envois::journal::lu(&ctx.racine).map(|j| j.departs)?, &|_| true)? {
         Some(x) => x,
         None => (vide, Vec::new(), Vec::new()),
     })
