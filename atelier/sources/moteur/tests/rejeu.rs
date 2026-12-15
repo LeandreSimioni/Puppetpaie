@@ -823,7 +823,7 @@ fn un_mois_declare_se_montre_tel_qu_il_est_parti_et_sa_correction_dans_le_mois_q
     }
     let depots: Vec<Value> = std::fs::read_to_string(racine.join("journal/depots.jsonl")).unwrap().lines().map(|l| serde_json::from_str(l).unwrap()).collect();
     assert!(
-        depots.iter().any(|l| l["quoi"] == json!("dsn") && l["mode"] == json!("reel") && l["accepte"] == json!(true) && l["fichier"] == json!("DSN_Novembre2026.dsn")),
+        depots.iter().map(|l| &l["ligne"]).any(|l| l["quoi"] == json!("dsn") && l["mode"] == json!("reel") && l["accepte"] == json!(true) && l["fichier"] == json!("DSN_Novembre2026.dsn")),
         "la DSN de novembre est partie : {:?}",
         depots
     );
