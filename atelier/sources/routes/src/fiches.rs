@@ -1113,7 +1113,7 @@ charge! {
     /// La charge de `fiche-oublier-demande` : le courriel a qui la fiche a ete demandee.
     #[derive(Debug)]
     struct ChargeOublier {
-        adresse: String = dit("Courriel", "le courriel à qui la fiche a été demandée"),
+        adresse: droit::fiche::Courriel = dit("Courriel", "le courriel à qui la fiche a été demandée"),
     }
 }
 

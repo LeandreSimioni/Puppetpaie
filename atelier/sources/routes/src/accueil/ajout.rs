@@ -51,7 +51,7 @@ charge! {
     /// La charge de `compagnie-ajouter` : son nom, et d'ou elle vient.
     #[derive(Debug)]
     pub struct ChargeAjouter {
-        pub nom: String = dit("Nom de la compagnie", "le nom de la compagnie"),
+        pub nom: socle::forme::TexteDit = dit("Nom de la compagnie", "le nom de la compagnie"),
         pub venue: compagnies::Venue = dit("Venue", "d'où elle vient : venue d'un autre logiciel, elle commence par reprendre son passé"),
     }
 }
