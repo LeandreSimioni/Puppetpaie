@@ -137,16 +137,17 @@ fn de_l_ecart<'a>(ctx: &Contexte, orgs: &Organismes, paie: &'a PaieDuMois, x: &c
     }
     // Une part dont la difference n'est pas nulle et que l'ecart n'a pas de ligne pour porter (`rappel::lignes_en_difference`
     // retire une ligne sans base ni montant, quand ses parts par organisme different pourtant) serait perdue : un defaut,
-    // qui nomme sa cotisation.
+    // qui dit a la personne de le signaler ; la cotisation (ou la ligne importee sans cotisation) va a part.
     if let Some((cle, _)) = par_cle.iter().find(|(_, parts)| parts.iter().any(non_nulle)) {
-        let cle = match cle {
-            Some(c) => c.to_string(),
-            None => "d'une ligne que l'import n'a pas qualifiée".to_string(),
+        let detail = match cle {
+            Some(c) => format!("parts de la cotisation {} sans ligne de l'écart pour les porter", c),
+            None => "parts d'une ligne importée sans cotisation, sans ligne de l'écart pour les porter".to_string(),
         };
-        return Err(erreur(
-            Classe::DefautDuLogiciel,
-            format!("{} : l'écart de {} porte des parts de la cotisation {} sans ligne pour les porter", ctx.nomme(&paie.engagement().salarie), x.mois_origine, cle),
-        ));
+        return Err(socle::echec::refus_avec(
+            format!("{} : l'écart de {} ne se compte pas. Le signaler au développeur.", ctx.nomme(&paie.engagement().salarie), x.mois_origine),
+            socle::echec::Lieu { detail: Some(detail), ..socle::echec::Lieu::default() },
+        )
+        .reclasser(Classe::DefautDuLogiciel));
     }
     Ok(out)
 }
