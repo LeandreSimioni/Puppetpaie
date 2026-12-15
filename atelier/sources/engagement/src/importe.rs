@@ -1464,20 +1464,22 @@ impl PaieVersee {
     /// de ce code le fonde (`CodePcsEse::statut_de_sa_fiche`). Un libelle d'emploi vide n'en est pas un. Rien si les
     /// pieces ne disent rien. Jamais la fiche du salarie : le metier appartient a l'engagement (`atelier/AGENTS.md`).
     pub fn emploi_des_pieces(&self) -> Option<droit::emplois::EmploiEcrit> {
-        let vide = droit::emplois::EmploiEcrit::default();
-        let b = self.emploi_imprime.as_ref().map_or(&vide, |i| &i.ecrit);
-        let d = self.emploi_declare.as_ref().unwrap_or(&vide);
-        let dit = |v: &Option<String>| v.clone().filter(|x| !x.is_empty());
-        let pcs_ese = b.pcs_ese.clone().or_else(|| d.pcs_ese.clone());
-        Some(droit::emplois::EmploiEcrit {
-            emploi: dit(&b.emploi).or_else(|| dit(&d.emploi)),
-            statut: b.statut.or(d.statut).or_else(|| pcs_ese.as_ref().and_then(droit::fiche::CodePcsEse::statut_de_sa_fiche)),
+        use droit::emplois::EmploiEcrit;
+        let (b, d) = (self.emploi_imprime.as_ref().map(|i| &i.ecrit), self.emploi_declare.as_ref());
+        // Le champ que le bulletin dit, sinon celui que la DSN dit.
+        fn premier<T>(b: Option<&EmploiEcrit>, d: Option<&EmploiEcrit>, f: impl Fn(&EmploiEcrit) -> Option<T>) -> Option<T> {
+            b.and_then(&f).or_else(|| d.and_then(&f))
+        }
+        let pcs_ese = premier(b, d, |e| e.pcs_ese.clone());
+        Some(EmploiEcrit {
+            emploi: premier(b, d, |e| e.emploi.clone().filter(|x| !x.is_empty())),
+            statut: premier(b, d, |e| e.statut).or_else(|| pcs_ese.as_ref().and_then(droit::fiche::CodePcsEse::statut_de_sa_fiche)),
             pcs_ese,
-            code_emploi_ft: b.code_emploi_ft.clone().or_else(|| d.code_emploi_ft.clone()),
-            statut_conventionnel: b.statut_conventionnel.or(d.statut_conventionnel),
-            statut_categoriel_rc: b.statut_categoriel_rc.or(d.statut_categoriel_rc),
+            code_emploi_ft: premier(b, d, |e| e.code_emploi_ft.clone()),
+            statut_conventionnel: premier(b, d, |e| e.statut_conventionnel),
+            statut_categoriel_rc: premier(b, d, |e| e.statut_categoriel_rc),
         })
-        .filter(|e| *e != vide)
+        .filter(|e| *e != EmploiEcrit::default())
     }
 
     /// LE NUMERO DU CONTRAT QUE SA PIECE DIT, LE SEUL CALCUL DU NUMERO D'UNE PAIE REPRISE : celui que la DSN deposee
