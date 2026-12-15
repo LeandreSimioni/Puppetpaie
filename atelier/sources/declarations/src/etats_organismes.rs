@@ -543,8 +543,18 @@ pub fn fcap_svp(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         // La compagnie du mois : l'etablissement de chaque paie et son bareme (`dsn::bar_du`) lisent la meme fiche.
         let ctx_m = ctx.du_mois(m).map_err(|e| e.reclasser(Classe::Refuse))?;
         for q in &paies {
-            let nic = droit::bareme::etablissement_de(&ctx_m.entreprise, q.salarie()).map_err(|e| e.reclasser(Classe::Refuse))?;
-            let bar = crate::dsn::bar_du(&ctx_m, &orgs, &nic, m).map_err(|e| e.reclasser(Classe::Refuse))?;
+            // Le bareme de la periode de la paie : celui du mois, ou, d'un ecart que la DSN du mois porte, celui de son
+            // mois d'origine (le plafond de la tranche A est celui de la paie, pas du mois qui porte l'ecart).
+            let periode = q.ecart().map_or(m, |x| x.mois_origine);
+            let ctx_d_origine;
+            let ctx_p = if periode == m {
+                &ctx_m
+            } else {
+                ctx_d_origine = ctx.du_mois(periode).map_err(|e| e.reclasser(Classe::Refuse))?;
+                &ctx_d_origine
+            };
+            let nic = droit::bareme::etablissement_de(&ctx_p.entreprise, q.salarie()).map_err(|e| e.reclasser(Classe::Refuse))?;
+            let bar = crate::dsn::bar_du(ctx_p, &orgs, &nic, periode).map_err(|e| e.reclasser(Classe::Refuse))?;
             let plafonnee = droit::base_assujettie::BaseAssujettie::BrutePlafonnee;
             match q {
                 engagement::etats::PaieDuMois::Validee(v) => {
@@ -562,7 +572,8 @@ pub fn fcap_svp(ctx: &Contexte, d: &Demande) -> R<Tableau> {
                     };
                     ta += base;
                 }
-                // Un ecart : la base de la paie que la DSN declare, moins celle de la precedente.
+                // Un ecart : la base de la paie que la DSN declare, moins celle de la precedente, toutes deux au bareme de
+                // leur mois d'origine ; la difference compte dans le mois porteur.
                 engagement::etats::PaieDuMois::Ecart(x) => {
                     for e in x.apres.elementaires() {
                         ta += crate::dsn::base_declaree(e, &bar, plafonnee).map_err(|e| e.reclasser(Classe::Refuse))?;

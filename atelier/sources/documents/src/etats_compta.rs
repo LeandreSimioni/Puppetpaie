@@ -195,7 +195,10 @@ fn cp1252(lignes: &[String]) -> Vec<u8> {
 // ------------------------------------------------------------------ les ecritures
 
 /// Le libelle d'un compte, lu dans le plan : organismes, brut, net, PAS, retenues, puis les charges
-/// (le premier libelle de ligne qui le porte) ; aucun pour un compte que le plan ne nomme pas.
+/// (le premier libelle de ligne qui le porte) ; aucun pour un compte que le plan ne nomme pas. Le compte de ce qui est a
+/// recuperer (`Plan::a_recuperer`) se nomme avant les retenues : le plan livre lui donne le libelle du 425 au plan
+/// comptable general, « Personnel - Avances et acomptes et autres comptes débiteurs », juste pour l'acompte retenu
+/// (`retenues.acompte`) comme pour le trop-verse, qui partagent ce compte.
 fn libelle_compte(plan: &Plan, compte: &NumeroDeCompte) -> Option<String> {
     if let Some(nom) = plan.nom_du_compte_d_organismes(compte) {
         return Some(nom);

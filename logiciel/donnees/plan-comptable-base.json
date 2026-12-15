@@ -20,7 +20,7 @@
     "afdas":          {"compte": "437500", "libelle": "Afdas (contribution conventionnelle des intermittents)"}
   },
   "a_repartir": {"compte": "471000", "libelle": "Cotisations à répartir"},
-  "a_recuperer": {"compte": "425000", "libelle": "Personnel - trop-versé à récupérer"},
+  "a_recuperer": {"compte": "425000", "libelle": "Personnel - Avances et acomptes et autres comptes débiteurs"},
   "lignes": {"versement_mobilite": {"charge": "645100", "libelle": "Cotisations Urssaf — versement mobilité"},
     "maladie":      {"charge": "645100", "libelle": "Cotisations Urssaf — maladie"},
     "regime_local": {"charge": "645100", "libelle": "Cotisations Urssaf — régime local Alsace-Moselle"},

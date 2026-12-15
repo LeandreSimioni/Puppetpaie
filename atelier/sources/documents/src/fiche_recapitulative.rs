@@ -50,6 +50,10 @@ pub struct CoutsDeLAnnee {
 #[derive(Debug, Serialize)]
 pub struct Cout {
     pub bulletins: usize,
+    /// Ses lignes du livre (`etats_paie::CumulDuLivre::lignes`) : ses bulletins et les ecarts que la DSN d'un mois porte ;
+    /// un salarie qui n'a dans l'annee qu'un ecart a un cout.
+    #[serde(skip)]
+    pub lignes: usize,
     #[serde(serialize_with = "socle::grandeurs::ecrit::texte::serialize")]
     pub brut: Montant,
     #[serde(serialize_with = "socle::grandeurs::ecrit::texte::serialize")]
@@ -117,8 +121,8 @@ impl<'a> Recapitulatifs<'a> {
                 .into_iter()
                 .map(|(k, _)| {
                     let (f, prevu) = (cumul_de(&faits, &k), cumul_de(&prevus, &k).cout_employeur.montant);
-                    let incomplet = f.cout_employeur.dite < f.bulletins;
-                    (k, Cout { bulletins: f.bulletins, brut: f.brut.montant, charges: f.cotisations_patronales.montant, cout: f.cout_employeur.montant, prevu, incomplet, de_cote: Vec::new() })
+                    let incomplet = f.cout_employeur.dite < f.lignes;
+                    (k, Cout { bulletins: f.bulletins, lignes: f.lignes, brut: f.brut.montant, charges: f.cotisations_patronales.montant, cout: f.cout_employeur.montant, prevu, incomplet, de_cote: Vec::new() })
                 })
                 .collect()
         };
@@ -131,7 +135,7 @@ impl<'a> Recapitulatifs<'a> {
                 Some((_, c)) => c.de_cote.push(d.clone()),
                 None => lignes.push((
                     cle,
-                    Cout { bulletins: 0, brut: Montant::ZERO, charges: Montant::ZERO, cout: Montant::ZERO, prevu: Montant::ZERO, incomplet: false, de_cote: vec![d.clone()] },
+                    Cout { bulletins: 0, lignes: 0, brut: Montant::ZERO, charges: Montant::ZERO, cout: Montant::ZERO, prevu: Montant::ZERO, incomplet: false, de_cote: vec![d.clone()] },
                 )),
             }
         }

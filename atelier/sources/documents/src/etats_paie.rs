@@ -336,12 +336,15 @@ impl SommeDuLivre {
     }
 }
 
-/// LE CUMUL DE LIGNES DU LIVRE DE PAIE : combien de bulletins, et la somme de chacun de ses montants (`CUMULABLES`). Le
+/// LE CUMUL DE LIGNES DU LIVRE DE PAIE : combien de lignes (`lignes` : les paies et les ecarts que la DSN du mois porte,
+/// ce que chaque somme compte, et ce qu'elle tait), combien de bulletins (`bulletins` : les paies seules, un ecart n'est
+/// pas un bulletin), et la somme de chacun de ses montants (`CUMULABLES`). Le
 /// seul cumul des etats : le livre, le recapitulatif annuel, la masse salariale, le cout par spectacle, le cout de
 /// l'annee d'une fiche, la masse des contributions de branche, le taux patronal reel ; ce qui les distingue (la cle,
 /// les lignes retenues) se dit a leur porte.
 #[derive(Clone, Debug)]
 pub struct CumulDuLivre {
+    pub lignes: usize,
     pub bulletins: usize,
     pub brut: SommeDuLivre,
     pub cotisations_salariales: SommeDuLivre,
@@ -355,6 +358,7 @@ pub struct CumulDuLivre {
 impl CumulDuLivre {
     /// Le cumul d'aucune ligne.
     pub const VIDE: CumulDuLivre = CumulDuLivre {
+        lignes: 0,
         bulletins: 0,
         brut: SommeDuLivre::RIEN,
         cotisations_salariales: SommeDuLivre::RIEN,
@@ -366,7 +370,10 @@ impl CumulDuLivre {
     };
 
     fn ajouter(&mut self, l: &LigneLivre) {
-        self.bulletins += 1;
+        self.lignes += 1;
+        if l.ecart_de.is_none() {
+            self.bulletins += 1;
+        }
         self.brut.ajouter(l.brut);
         self.cotisations_salariales.ajouter(l.cotisations_salariales);
         self.cotisations_patronales.ajouter(l.cotisations_patronales);
@@ -437,6 +444,11 @@ pub struct LigneLivre {
     pub net_a_payer: Option<Montant>,
     #[serde(serialize_with = "socle::grandeurs::ecrit::texte::option::serialize")]
     pub pas: Option<Montant>,
+    /// CE QUI PART AU SALARIE : d'une paie, son net a payer, son prelevement deduit (vide quand le bulletin ne dit pas
+    /// son net) ; d'un ecart, ce qu'il verse (`engagement::etats::EcartDeclare::a_verser`, le meme que le bulletin
+    /// rectificatif), negatif pour un trop-verse. L'etat des virements le lit ; il ne s'ecrit pas au livre.
+    #[serde(skip)]
+    pub a_verser: Option<Montant>,
     #[serde(serialize_with = "socle::grandeurs::ecrit::texte::option::serialize")]
     pub cout_employeur: Option<Montant>,
     /// Le jour du versement (`Engagement::versement_dit`) ; vide pour une paie importee dont les pieces ne le disent pas.
@@ -480,12 +492,12 @@ impl Totaux {
 
     /// Combien de lignes taisent chaque colonne qu'une ligne au moins tait, dans l'ordre ou on l'a vu.
     pub fn inconnus(&self) -> Vec<(ColonneDEtat, usize)> {
-        self.taisent.iter().map(|(c, somme)| ((*c).into(), self.cumul.bulletins - somme(&self.cumul).dite)).collect()
+        self.taisent.iter().map(|(c, somme)| ((*c).into(), self.cumul.lignes - somme(&self.cumul).dite)).collect()
     }
 
     /// Le total de la somme `s` de ce cumul, ou `None` quand AUCUNE de ses lignes ne la dit.
     fn total(&self, s: SommeDuLivre) -> Option<Montant> {
-        (s.dite > 0 || self.cumul.bulletins == 0).then_some(s.montant)
+        (s.dite > 0 || self.cumul.lignes == 0).then_some(s.montant)
     }
 }
 
@@ -615,6 +627,15 @@ fn lignes_du_mois(ctx: &Contexte, compagnie: &engagement::variables::VariablesDe
         let s = p.salarie();
         let (nir, date_naissance, adresse) = coordonnees_de(s, coordonnees);
         let e = p.engagement();
+        let pas_retenu = r.as_ref().map(|v| v.impot_retenu().au_centime());
+        let net_a_payer = p.net_a_payer().map(Montant::au_centime);
+        let a_verser = match p.ecart() {
+            Some(x) => Some(x.a_verser().au_centime()),
+            None => net_a_payer.map(|n| match pas_retenu {
+                Some(pr) => n - pr,
+                None => n,
+            }),
+        };
         lignes.push(LigneLivre {
             mois,
             salarie: qui(s)?,
@@ -627,8 +648,9 @@ fn lignes_du_mois(ctx: &Contexte, compagnie: &engagement::variables::VariablesDe
             cotisations_salariales: p.total_sal().map(Montant::au_centime),
             cotisations_patronales: p.total_pat().map(Montant::au_centime),
             net_imposable: p.net_imposable().map(Montant::au_centime),
-            net_a_payer: p.net_a_payer().map(Montant::au_centime),
-            pas: r.as_ref().map(|v| v.impot_retenu().au_centime()),
+            net_a_payer,
+            pas: pas_retenu,
+            a_verser,
             cout_employeur: p.cout_employeur().map(Montant::au_centime),
             // Une paie importee : ce que ses pieces disent ; un ecart, le dernier jour du mois de la DSN qui le porte,
             // celui que cette DSN declare pour son versement (`declarations::dsn`, `bloc_regularisation`) ; une paie du
@@ -1275,21 +1297,13 @@ pub fn masse_salariale(ctx: &Contexte, d: &Demande) -> R<Tableau> {
 
 // ===================================================== 4. l'etat des virements
 
-/// Ce qui part au salarie pour une paie : le net a payer du bulletin, son prelevement a la source deduit quand il en
-/// porte un ; vide quand le bulletin ne dit pas son net.
-fn net_verse(l: &LigneLivre) -> Option<Montant> {
-    l.net_a_payer.map(|n| match l.pas {
-        Some(p) => n - p,
-        None => n,
-    })
-}
-
 /// CE QU'UN VIREMENT VERSE : une ligne du livre du mois, une paie ou un ecart que la DSN du mois porte d'un mois d'avant
 /// (`LigneLivre::ecart_de`) ; son salarie (sa cle, pas son nom), son contrat, son spectacle (et l'ecart qu'il verse),
-/// son net verse et son jour. Le jour d'un ecart est celui que la DSN qui le porte declare pour son versement, le dernier
-/// du mois (S21.G00.50.001, `declarations::dsn::bloc_regularisation`). UN ECART QUI BAISSE LE NET (un trop-verse) n'est
-/// pas un virement : ni virement negatif ni retenue, il se dit « à récupérer sur le salarié », son montant positif
-/// (`a_recuperer`), sans jour.
+/// ce qui part au salarie (`LigneLivre::a_verser`) et son jour. Le jour d'un ecart est celui que la DSN qui le porte
+/// declare pour son versement, le dernier du mois (S21.G00.50.001, `declarations::dsn::bloc_regularisation`). UN ECART
+/// QUI BAISSE LE NET (un trop-verse, `engagement::etats::EcartDeclare::indu`) n'est pas un virement : ni net, ni jour, ni
+/// motif ; ce que le salarie doit se dit dans sa colonne, « À récupérer sur le salarié » (`a_recuperer`, positif), hors du
+/// total des virements.
 struct AVerser {
     salarie: String,
     cle_salarie: droit::contexte::IdSalarie,
@@ -1297,27 +1311,26 @@ struct AVerser {
     spectacle: String,
     net: Option<Montant>,
     verse_le: Option<Jour>,
-    a_recuperer: bool,
+    a_recuperer: Option<Montant>,
 }
 
 impl AVerser {
     /// Une ligne du livre du mois : une paie, ou un ecart.
     fn de_la_ligne(l: &LigneLivre) -> AVerser {
-        let net = net_verse(l);
         let Some(origine) = l.ecart_de else {
-            return AVerser { salarie: l.salarie.clone(), cle_salarie: l.cle_salarie.clone(), contrat: l.contrat.clone(), spectacle: l.spectacle.clone(), net, verse_le: l.verse_le, a_recuperer: false };
+            return AVerser { salarie: l.salarie.clone(), cle_salarie: l.cle_salarie.clone(), contrat: l.contrat.clone(), spectacle: l.spectacle.clone(), net: l.a_verser, verse_le: l.verse_le, a_recuperer: None };
         };
         let rectificatif = format!("écart du bulletin rectificatif {}", socle::texte::de(&origine.libelle(socle::mois::Graphie::Accentuee)));
         let spectacle = if l.spectacle.is_empty() { rectificatif } else { format!("{}, {}", l.spectacle, rectificatif) };
-        let a_recuperer = net.is_some_and(|n| n < Montant::ZERO);
+        let indu = l.a_verser.filter(|n| *n < Montant::ZERO);
         AVerser {
             salarie: l.salarie.clone(),
             cle_salarie: l.cle_salarie.clone(),
             contrat: l.contrat.clone(),
             spectacle,
-            net: if a_recuperer { net.map(|n| Montant::ZERO - n) } else { net },
-            verse_le: if a_recuperer { None } else { l.verse_le },
-            a_recuperer,
+            net: if indu.is_some() { None } else { l.a_verser },
+            verse_le: if indu.is_some() { None } else { l.verse_le },
+            a_recuperer: indu.map(|n| Montant::ZERO - n),
         }
     }
 }
@@ -1370,7 +1383,7 @@ pub fn etat_des_virements(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     // Le nom de la compagnie tel que le bulletin l'imprime (`bulletin`, `nom_affichage`).
     let compagnie = ctx.entreprise.nom_affichage.remplie();
     let mut motif_refuse: Option<socle::echec::Echec> = None;
-    let (mut sections, mut virements) = (Vec::new(), 0usize);
+    let (mut sections, mut virements, mut a_recuperer) = (Vec::new(), 0usize, false);
     let mut sans_date = Vec::new();
     for &m in &p.mois {
         let paies_du_mois: Vec<&LigneLivre> = lignes.iter().filter(|l| l.mois == m).collect();
@@ -1405,13 +1418,12 @@ pub fn etat_des_virements(ctx: &Contexte, d: &Demande) -> R<Tableau> {
                         }
                     }
                 }
-                // Un trop-verse n'est pas un virement : il se recupere sur le salarie.
-                _ if premiere.a_recuperer => Some("À récupérer sur le salarié".to_string()),
                 _ => None,
             };
             if v.compte {
                 virements += 1;
             }
+            a_recuperer |= premiere.a_recuperer.is_some();
             let mut x = Ligne::nouvelle();
             x.t(C::Salarie, premiere.salarie.clone());
             if let [seule] = v.paies.as_slice() {
@@ -1428,7 +1440,7 @@ pub fn etat_des_virements(ctx: &Contexte, d: &Demande) -> R<Tableau> {
                     .collect();
                 x.detaillee(detail);
             }
-            x.om(C::NetPaye, v.net).ot(C::VerseLe, premiere.verse_le.map(|j| j.jj_mm_aaaa())).ot(C::Motif, motif);
+            x.om(C::NetPaye, v.net).om(C::ARecuperer, premiere.a_recuperer).ot(C::VerseLe, premiere.verse_le.map(|j| j.jj_mm_aaaa())).ot(C::Motif, motif);
             rangs.push(x);
         }
         sections.push(Section::nouvelle(libelle_mois(m), rangs));
@@ -1450,10 +1462,13 @@ pub fn etat_des_virements(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         C::Contrat.colonne(),
         C::Spectacle.colonne(),
         C::NetPaye.colonne(),
-        C::VerseLe.colonne(),
-        C::Motif.colonne(),
     ];
-    t.sources = vec!["net à payer de chaque bulletin, prélèvement à la source déduit, et date de paiement de la paie validée (la date de versement que la DSN déclare, S21.G00.50.001) ; l'écart de chaque bulletin rectificatif que la DSN du mois porte, au dernier jour du mois, et à récupérer sur le salarié quand il baisse le net ; un virement par salarié et par date de paiement".to_string()];
+    // La colonne de ce qui est a recuperer n'est la que si un ecart du mois baisse le net.
+    if a_recuperer {
+        t.colonnes.push(C::ARecuperer.colonne());
+    }
+    t.colonnes.extend([C::VerseLe.colonne(), C::Motif.colonne()]);
+    t.sources = vec!["net à payer de chaque bulletin, prélèvement à la source déduit, et date de paiement de la paie validée (la date de versement que la DSN déclare, S21.G00.50.001) ; l'écart de chaque bulletin rectificatif que la DSN du mois porte, au dernier jour du mois, ou, quand il baisse le net, ce qui est à récupérer sur le salarié, hors des virements ; un virement par salarié et par date de paiement".to_string()];
     let total = format!("{} · {} {}", TOTAL_GENERAL, virements, if virements == 1 { "virement" } else { "virements" });
     finir_sous(ctx, &mut t, Some(&p), "etat-des-virements", d.format, d.ecrire, &total)?;
     Ok(t)
@@ -1554,6 +1569,23 @@ pub fn reduction_generale(ctx: &Contexte, d: &Demande) -> R<Tableau> {
             // Les cases du tableau : leur porte.
             l.montant(C::Brut, paie.brut.au_centime()).grandeur(C::Heures, ou_zero(rg.heures)).montant(C::Smic, rg.smic_reference.au_centime()).grandeur(C::Coefficient, ou_zero(rg.coefficient));
             l.montant(C::Montant, rg.montant.au_centime()).montant(C::Urssaf, rg.urssaf.au_centime()).montant(C::Chomage, rg.chomage.au_centime()).montant(C::Retraite, rg.agirc_arrco.au_centime());
+            lignes.push(l);
+        }
+        // UN ECART QUE LA DSN DU MOIS PORTE (`engagement::etats::EcartDeclare`) compte dans ce mois-la la difference de sa
+        // reduction generale, entre ce que la DSN declare et ce qu'elle avait declare (BOI-IR-PAS-30-10-50, § 1, le
+        // mois du versement) ; ni SMIC de reference ni coefficient : ils sont ceux du mois d'origine, que l'ecart ne
+        // refait pas.
+        for e in lecture.paies(m)?.iter().filter_map(PaieDuMois::ecart) {
+            let (avant, apres) = (e.avant.reduction_generale.as_ref(), e.apres.reduction_generale.as_ref());
+            if avant.is_none() && apres.is_none() {
+                continue;
+            }
+            // Une paie sans reduction generale n'en porte aucune (le calcul ne l'applique pas) : sa part est nulle.
+            let part = |f: fn(&droit::reduction::ReductionGenerale) -> Montant| apres.map(f).unwrap_or(Montant::ZERO) - avant.map(f).unwrap_or(Montant::ZERO);
+            let mut l = Ligne::nouvelle();
+            l.m(C::Mois, m).t(C::Salarie, format!("{}, {}", qui(&e.apres.salarie)?, e.dit())).ot(C::Contrat, e.apres.engagement.numero.clone());
+            l.montant(C::Brut, (e.apres.brut - e.avant.brut).au_centime());
+            l.montant(C::Montant, part(|r| r.montant).au_centime()).montant(C::Urssaf, part(|r| r.urssaf).au_centime()).montant(C::Chomage, part(|r| r.chomage).au_centime()).montant(C::Retraite, part(|r| r.agirc_arrco).au_centime());
             lignes.push(l);
         }
     }
@@ -1683,7 +1715,9 @@ pub fn heures_et_cachets(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     let mut lecture = Lecture::nouvelle(ctx, &d.departs, &d.porteurs);
     let avert = Vec::new();
     for m in p.mois.clone() {
-        for paie in lecture.paies(m)?.iter() {
+        // Une activite se date par ses jours : l'ecart que la DSN du mois porte d'un mois d'avant
+        // (`engagement::etats::EcartDeclare`) n'en est pas une de ce mois-la.
+        for paie in lecture.paies(m)?.iter().filter(|p| p.ecart().is_none()) {
             let e = paie.engagement();
             // Les cachets et les jours que la paie compte (`PaieDuMois::activite` : pour une paie importee, ce que les
             // pieces disent du mois, une mesure tue restant vide) ; les heures pour les annexes, celles de ses lignes

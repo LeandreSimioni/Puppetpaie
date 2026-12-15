@@ -37,11 +37,12 @@ struct ContratMois {
 }
 
 /// Chaque contrat de la periode, une ligne par mois de paie, lu dans les paies du mois (`Lecture::paies` : la paie
-/// ecrite d'un engagement valide, ou celle que l'import a lue).
+/// ecrite d'un engagement valide, ou celle que l'import a lue). Un contrat se date par sa periode : l'ecart que la DSN
+/// d'un mois porte d'un mois d'avant (`engagement::etats::EcartDeclare`) n'en fait pas un contrat de ce mois-la.
 fn contrats_de(p: &Periode, lecture: &mut Lecture) -> R<Vec<ContratMois>> {
     let mut out = Vec::new();
     for m in p.mois.clone() {
-        for paie in lecture.paies(m)?.iter() {
+        for paie in lecture.paies(m)?.iter().filter(|p| p.ecart().is_none()) {
             let e = paie.engagement();
             let s = paie.salarie();
             let emploi = e.emploi.ecrit.emploi.clone().filter(|x| !x.is_empty()).or_else(|| s.emploi.en_texte());

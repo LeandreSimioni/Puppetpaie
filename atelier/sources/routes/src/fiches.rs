@@ -2005,13 +2005,13 @@ fn couts(ctx: &Contexte, c: ChargeCouts) -> R<CoutsDits> {
     let dit = |liste: Vec<(String, documents::fiche_recapitulative::Cout)>| -> R<Vec<(String, CoutDit)>> {
         liste
             .into_iter()
-            .filter(|(_, x)| x.bulletins > 0 || !x.prevu.est_nul() || !x.de_cote.is_empty())
+            .filter(|(_, x)| x.lignes > 0 || !x.prevu.est_nul() || !x.de_cote.is_empty())
             .map(|(k, x)| {
                 // Rien de saisi pour la suite de l'annee : la phrase n'en dit rien.
                 let prevu: String = (!x.prevu.est_nul()).then(|| format!(" · + {} déjà saisis pour la suite de l'année", euros(x.prevu))).into_iter().collect();
                 // Les paies de ce salarie que le cout ne compte pas, et ce qu'il faut dire pour qu'elles comptent.
                 let de_cote: String = (!x.de_cote.is_empty()).then(|| format!(" · {}", engagement::etats::PaieDeCote::non_comptees(&x.de_cote))).into_iter().collect();
-                let phrase = match x.bulletins == 0 && x.prevu.est_nul() {
+                let phrase = match x.lignes == 0 && x.prevu.est_nul() {
                     true => socle::phrase!("aucune paie comptée{}", de_cote),
                     false => socle::phrase!(
                         "coût employeur {} — brut {}, charges {}, {}{}{}{}",
