@@ -296,7 +296,7 @@ pub struct Comparaison {
     pub logiciel: Option<LogicielDUnBulletin>,
     pub nature: NatureDeContrat,
     pub statut: Option<droit::fiche::Statut>,
-    /// Cadre (`true`) ou non cadre, quand le bulletin ou la fiche le dit.
+    /// Cadre (`true`) ou non cadre, quand le bulletin le dit.
     pub cadre: Option<bool>,
     /// D'ou vient le taux AT/MP du calcul.
     pub taux_atmp: Option<OrigineDuTauxAtmp>,
@@ -739,16 +739,25 @@ fn refaire<'a>(
             ));
         }
     }
-    // LE STATUT ET L'EMPLOI DE CETTE PAIE sont ceux que son bulletin imprime (`emploi_imprime`) ; ce qu'il ne dit pas
-    // se lit dans la fiche. Un salarie artiste sur un contrat, non cadre au regime general sur un autre, se calcule
-    // chaque fois sous le sien.
+    // LE STATUT ET LA QUALITE DE CADRE DE CETTE PAIE sont ceux que son bulletin imprime (`emploi_imprime`) : le metier
+    // appartient a l'engagement, pas au salarie (`atelier/AGENTS.md`), et un salarie artiste sur un contrat, non cadre au
+    // regime general sur un autre, se calcule chaque fois sous le sien. La fiche du salarie ne les dit pas a sa place.
     let dit = |v: &Option<String>| v.clone().filter(|x| !x.is_empty());
     let imprimes = p.emploi_imprime.as_ref().map(|i| &i.ecrit);
-    c.statut = imprimes.and_then(|i| i.statut).or_else(|| fiche.statut.dite().copied());
-    c.cadre = imprimes.and_then(|i| i.statut_categoriel_rc).map(|s| s == droit::fiche::StatutCategorielRc::Cadre).or_else(|| fiche.statut_categoriel_rc.dite().map(|s| *s == droit::fiche::StatutCategorielRc::Cadre));
+    c.statut = imprimes.and_then(|i| i.statut);
+    c.cadre = imprimes.and_then(|i| i.statut_categoriel_rc).map(|s| s == droit::fiche::StatutCategorielRc::Cadre);
     let Some(cotisations) = &p.cotisations else {
         return Err(refus("la paie importée n'a pas de bulletin : la DSN seule ne porte pas ses lignes de cotisation"));
     };
+    // Ce que le bulletin n'imprime pas, aucune piece de la paie importee ne le dit (l'import ne garde du contrat que
+    // l'emploi de son bulletin) : la paie ne se refait pas, et le dit.
+    let taits: Vec<&str> = [(c.statut.is_none(), "si le salarié est artiste ou technicien"), (c.cadre.is_none(), "s'il est cadre ou non cadre")]
+        .into_iter()
+        .filter_map(|(manque, quoi)| manque.then_some(quoi))
+        .collect();
+    if !taits.is_empty() {
+        return Err(socle::refus!("le bulletin n'imprime pas {} sur ce contrat : sa paie ne se refait pas", taits.join(", ni ")));
+    }
     // LE TAUX AT/MP est celui de l'etablissement, notifie par l'Assurance Maladie. Une compagnie qui n'a pas encore pose
     // le sien pour l'annee lit celui que le bulletin applique (son taux employeur, sinon son montant sur sa base ; un
     // bulletin qui n'imprime que le montant, sur l'assiette de la ligne AT/MP calculee ici), ramene au taux notifie par
