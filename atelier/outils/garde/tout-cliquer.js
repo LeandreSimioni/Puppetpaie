@@ -28,6 +28,9 @@ const JOUR = "2026-12-12";
 /** Les classes d'un refus qui disent que la page a mal demandé ou que le moteur a failli (`socle::echec::Classe`). */
 const FAUTES = new Set(["MalFormee", "DemandeIllisible", "DefautDuLogiciel", "Panique"]);
 
+/** Combien d'ouvertures (un repli, une carte) un chemin traverse au plus avant son clic. */
+const PROFONDEUR = 3;
+
 /** Les boutons qui ne sont pas des gestes : la navigation que le garde fait lui-même, et la boîte du bandeau. */
 const PAS_UN_GESTE = "button[data-vue], [data-place], .avance-ouvrir, #signaler, .v-reduire";
 
@@ -115,30 +118,33 @@ async function principal() {
       for (const p of [null, ...places]) {
         await aller(p);
         const lieu = p ? p.place : nomDeLOnglet;
-        // Les boutons de la place, relevés à l'arrivée : chacun se retrouve par son libellé et son rang parmi ceux qui
-        // portent le même.
-        const boutons = await page.$$eval(`#vue-${vue} button`, (b, [pas]) => {
-          const vus = new Map();
-          return b.filter((x) => x.checkVisibility() && !x.disabled && !x.matches(pas)).map((x) => {
-            const libelle = x.innerText.trim();
-            const rang = vus.get(libelle) || 0;
-            vus.set(libelle, rang + 1);
-            return { libelle, rang, route: x.dataset.route || null };
-          });
-        }, [PAS_UN_GESTE]);
-        process.stderr.write(`— ${lieu} : ${boutons.length} bouton(s)\n`);
-        if (!boutons.length && process.env.TOUT_CLIQUER_IMAGES) {
+        // CE QUI SE CLIQUE, ET CE QUI S'OUVRE : un bouton va jusqu'au bout ; un repli (« Avancé », un état des Exports) et
+        // une ligne qui s'ouvre (une carte) s'ouvrent, et ce qu'ils montrent de neuf se clique à son tour, jusqu'à
+        // `PROFONDEUR` ouvertures. Un chemin se rejoue depuis la place à chaque clic : la place, puis chaque ouverture.
+        const depart = await releve(page, vue);
+        process.stderr.write(`— ${lieu} : ${depart.length} chose(s) à cliquer\n`);
+        if (!depart.length && process.env.TOUT_CLIQUER_IMAGES) {
           await page.screenshot({ path: path.join(process.env.TOUT_CLIQUER_IMAGES, `${lieu.replace(/[^\p{L}\d]+/gu, "-")}.png`) }).catch(() => {});
         }
-        for (const b of boutons) {
-          if (!b.libelle || (b.route && engage.has(b.route))) continue;
+        const file = depart.map((c) => ({ chemin: [], cible: c, connus: depart }));
+        while (file.length) {
+          const { chemin, cible, connus } = file.shift();
+          if (!cible.libelle || (cible.route && engage.has(cible.route))) continue;
           await aller(p);
-          ou = `${lieu} › « ${b.libelle} »`;
+          let rejoue = true;
+          for (const c of chemin) rejoue = rejoue && await cliquer(page, vue, c);
+          if (!rejoue) continue;
+          ou = [lieu, ...chemin.map((c) => `« ${c.libelle} »`), `« ${cible.libelle} »`].join(" › ");
           process.stderr.write(`${ou}\n`);
-          const cible = page.locator(`#vue-${vue} button:visible`, { hasText: b.libelle }).nth(b.rang);
-          if (!(await cible.count())) continue;
-          await cible.click({ timeout: 3000 }).catch(() => {});
-          await posee(page);
+          if (!(await cliquer(page, vue, cible))) continue;
+          if (cible.ouvre) {
+            if (chemin.length + 1 >= PROFONDEUR) continue;
+            const vus = await releve(page, vue);
+            const cle = (c) => `${c.sorte}|${c.libelle}|${c.rang}`;
+            const deja = new Set(connus.map(cle));
+            for (const n of vus.filter((c) => !deja.has(cle(c)))) file.push({ chemin: [...chemin, cible], cible: n, connus: vus });
+            continue;
+          }
           if (!(await suivreLaBoite(page, engage, ou, (x) => { ou = x; }))) fautes.push(`${ou} : sa boîte ne se ferme pas d'un clic à côté`);
         }
       }
@@ -152,6 +158,39 @@ async function principal() {
     process.exit(1);
   }
   process.stdout.write("Chaque bouton va jusqu'au bout.\n");
+}
+
+/** Ce qui se clique dans la vue `vue`, visible : chacun par sa sorte (`bouton`, ou ce qui s'ouvre : `repli`, `ligne`),
+ *  son libellé (sa première ligne) et son rang parmi ceux de même sorte et de même libellé. */
+async function releve(page, vue) {
+  return page.evaluate(([vue, pas]) => {
+    const vus = new Map();
+    const sorte = (x) => (x.matches("summary") ? "repli" : x.matches(".ouvrable") ? "ligne" : "bouton");
+    return [...document.querySelectorAll(`#vue-${vue} :is(button, summary, .ouvrable)`)]
+      .filter((x) => x.checkVisibility() && !x.disabled && !x.matches(pas) && !(x.matches("summary") && x.parentElement.open))
+      .map((x) => {
+        const s = sorte(x);
+        const libelle = (x.innerText.trim().split("\n")[0] || "").trim();
+        const cle = `${s}|${libelle}`;
+        const rang = vus.get(cle) || 0;
+        vus.set(cle, rang + 1);
+        return { sorte: s, libelle, rang, route: x.dataset.route || null, ouvre: s !== "bouton" };
+      });
+  }, [vue, PAS_UN_GESTE]);
+}
+
+/** Clique la chose `c` (relevée par `releve`) ; rend faux si elle n'est plus là. */
+async function cliquer(page, vue, c) {
+  const h = await page.evaluateHandle(([vue, c]) => {
+    const sel = c.sorte === "repli" ? "summary" : c.sorte === "ligne" ? ".ouvrable" : "button";
+    return [...document.querySelectorAll(`#vue-${vue} ${sel}`)]
+      .filter((x) => x.checkVisibility() && (x.innerText.trim().split("\n")[0] || "").trim() === c.libelle)[c.rang] || null;
+  }, [vue, c]);
+  const el = h.asElement();
+  if (!el) return false;
+  await el.click({ timeout: 3000 }).catch(() => {});
+  await posee(page);
+  return true;
 }
 
 /** CE QU'UN CLIC A OUVERT : la boîte d'un geste qui demande ses cases se valide telle qu'elle est pré-remplie ; la
