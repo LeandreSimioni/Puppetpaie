@@ -185,7 +185,7 @@ const PIECES = [
   ["nom du mois", ".choix-mois-nom"],
   ["mois de l'année", ".choix-mois-douze button"],
   ["jour du calendrier", ".cal button"],
-  ["bouton de la fenêtre", ".fenetre-boutons button, .engagement > .v-reduire, .retour-accueil"],
+  ["bouton de la fenêtre", ".fenetre-boutons button, .retour-accueil"],
   ["tuile", ".tuile[data-tuile]"],
   ["fil : message", ".fil-message"],
   ["fil : réponse", ".fil-reponse:not(.attente)"],

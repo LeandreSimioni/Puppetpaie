@@ -32,7 +32,7 @@ const FAUTES = new Set(["MalFormee", "DemandeIllisible", "DefautDuLogiciel", "Pa
 const PROFONDEUR = 3;
 
 /** Les boutons qui ne sont pas des gestes : la navigation que le garde fait lui-même, et la boîte du bandeau. */
-const PAS_UN_GESTE = "button[data-vue], [data-place], .avance-ouvrir, #signaler, .v-reduire";
+const PAS_UN_GESTE = "button[data-vue], [data-place], .avance-ouvrir, #signaler";
 
 /** La page posée : plus rien ne bouge depuis 300 ms (au plus 3 s), comme dans `cliquable.js`. */
 async function posee(page) {
@@ -138,8 +138,9 @@ async function principal() {
           process.stderr.write(`${ou}\n`);
           if (!(await cliquer(page, vue, cible))) continue;
           if (cible.ouvre) {
-            if (chemin.length + 1 >= PROFONDEUR) continue;
-            const vus = await releve(page, vue);
+            const vus = chemin.length + 1 < PROFONDEUR ? await releve(page, vue) : null;
+            if (vue === "paie" && cible.sorte === "ligne" && !(await seReduitDUnClicACote(page))) fautes.push(`${ou} : la carte ouverte ne se réduit pas d'un clic à côté`);
+            if (!vus) continue;
             const cle = (c) => `${c.sorte}|${c.libelle}|${c.rang}`;
             const deja = new Set(connus.map(cle));
             for (const n of vus.filter((c) => !deja.has(cle(c)))) file.push({ chemin: [...chemin, cible], cible: n, connus: vus });
@@ -209,6 +210,17 @@ async function suivreLaBoite(page, engage, ou, poser) {
     }
   }
   return fermerLesBoites(page);
+}
+
+/** UNE CARTE VALIDÉE OUVERTE SE RÉDUIT D'UN CLIC À CÔTÉ (`js/carte.js`, `reduireLaCarte`), comme la personne : un clic
+ *  sur le titre des engagements ; modifiée, la boîte demande, et l'on jette. Rend faux si elle reste ouverte. */
+async function seReduitDUnClicACote(page) {
+  const ouvertes = () => page.locator("#engagements .engagement.validee.en-modification").count();
+  if (!(await ouvertes())) return true;
+  await page.click("#vue-paie h2", { timeout: 3000 }).catch(() => {});
+  await posee(page);
+  await fermerLesBoites(page);
+  return (await ouvertes()) === 0;
 }
 
 async function fermerLesBoites(page) {

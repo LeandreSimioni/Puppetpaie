@@ -144,15 +144,14 @@ body.accueil-possible .retour-accueil:hover { color: var(--texte); }
    ce qui ne tient pas a cote passe a la ligne dessous. */
 body.fenetre .bandeau { padding-right: 122px; }
 body.fenetre .fenetre-boutons { display: flex; gap: 2px; position: absolute; top: 4px; right: 8px; }
-/* Le trait « Réduire » d'une carte validée ouverte est le même bouton. */
-.fenetre-boutons button, .engagement > .v-reduire {
+.fenetre-boutons button {
   width: 34px; height: 26px; border: 0; background: transparent; color: var(--discret);
   font: var(--t-detail)/1 Arial, sans-serif; border-radius: var(--rayon); cursor: default;
   /* Le glyphe au centre, et pas sur la ligne de base : avec un tiret et une croix, il ne serait pas centre. La marge du
      retour a l'accueil, dans la boite de taille fixe (`border-box`) : la piece n'a qu'un dessin. */
   display: inline-flex; align-items: center; justify-content: center; padding: 4px 8px;
 }
-.fenetre-boutons button:hover, .engagement > .v-reduire:hover { background: var(--fond); color: var(--texte); }
+.fenetre-boutons button:hover { background: var(--fond); color: var(--texte); }
 .fenetre-boutons button.fermer:hover { background: var(--action); color: var(--blanc); }
 .etat b { color: var(--texte); }
 
@@ -632,8 +631,6 @@ button.montant-vise { border: 0; padding: 0; background: transparent; color: inh
 }
 .chevron-pluri.avant { left: -10px; }
 .chevron-pluri.apres { right: -10px; }
-/* « Réduire » une carte validée ouverte : le trait des boutons de la fenêtre (`.fenetre-boutons`), en haut à droite. */
-.engagement > .v-reduire { position: absolute; top: 8px; right: 8px; z-index: 1; cursor: pointer; }
 
 .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
 .note { font-size: var(--t-detail); color: var(--discret); margin: 10px 0 0; }
@@ -1238,6 +1235,9 @@ button.pastille { border: 0; font-family: inherit; cursor: pointer; text-decorat
   border-color: var(--succes);
   border-left: 4px solid var(--succes);
 }
+/* Un brouillon porte le même liseré, de la couleur « à faire » : une paie à finir, ni DSN ni paiement tant qu'elle
+   n'est pas validée. Une carte validée qu'on modifie reste verte : son brouillon ne compte qu'une fois écrit. */
+.engagement:not(.validee) { border-left: 4px solid var(--alerte); }
 .engagement.validee input:disabled,
 .engagement.validee select:disabled {
   background: var(--carte); color: var(--texte); opacity: 1;
