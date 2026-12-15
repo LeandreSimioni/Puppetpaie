@@ -754,11 +754,10 @@ fn la_fictive_de_l_hotel_de_bourgogne_tient_son_annee_et_se_livre() {
 
 /// UN MOIS DECLARE SE MONTRE TEL QU'IL A ETE DECLARE ET PAYE ; SA CORRECTION SE COMPTE DANS LE MOIS DE LA DSN QUI LA
 /// PORTE (BOI-IR-PAS-30-10-50, § 1 : un rappel est « porte dans la declaration souscrite au titre du mois au cours duquel
-/// est intervenu le versement », `atelier/reference/sources/bofip/BOI-IR-PAS-30-10-50-extrait-regularisation.md`). Le
-/// bug : au Fil de Fer, septembre declare, le cachet de Solene Marchetot du 18/09 passe de 140 a 150 € et l'engagement de
-/// Basile Ferrand du 18/09 est retire ; l'etat des virements et le journal de septembre se reecrivaient (528,20 € vires
-/// au 30/09, le prelevement de l'ecart perdu) et novembre, le mois de la DSN qui porte les corrections, refusait.
-/// Septembre reste ce qui est parti : 504,96 € vires a Solene Marchetot, au 421000, et 43,67 € de prelevement au 442100.
+/// est intervenu le versement », `atelier/reference/sources/bofip/BOI-IR-PAS-30-10-50-extrait-regularisation.md`). Au
+/// Fil de Fer, septembre declare, le cachet de Solene Marchetot du 18/09 passe de 140 a 150 € et l'engagement de Basile
+/// Ferrand du 18/09 est retire. Septembre reste ce qui est parti : 504,96 € vires a Solene Marchetot, au 421000, et
+/// 43,67 € de prelevement au 442100.
 /// Novembre porte l'ecart : 22,69 € a verser (son prelevement, 0,55 €), et les 452,96 € que Basile Ferrand a recus de
 /// trop, a recuperer sur lui, hors du total des virements ; son journal s'equilibre. Les memes, la DSN de novembre partie.
 #[test]
@@ -820,7 +819,11 @@ fn un_mois_declare_se_montre_tel_qu_il_est_parti_et_sa_correction_dans_le_mois_q
     verifier(jour);
     // La DSN de novembre partie (l'horloge de la fictive la depose apres son versement), rien ne change.
     outils::reussi(&outils::route(&racine, "horloge-rattraper", json!({}), "2026-12-02"));
-    let depots = std::fs::read_to_string(racine.join("journal/depots.jsonl")).unwrap();
-    assert!(depots.lines().any(|l| l.contains("DSN_Novembre2026.dsn") && l.contains("\"reel\"")), "la DSN de novembre est partie : {}", depots);
+    let depots: Vec<Value> = std::fs::read_to_string(racine.join("journal/depots.jsonl")).unwrap().lines().map(|l| serde_json::from_str(l).unwrap()).collect();
+    assert!(
+        depots.iter().any(|l| l["quoi"] == json!("dsn") && l["mode"] == json!("reel") && l["accepte"] == json!(true) && l["fichier"] == json!("DSN_Novembre2026.dsn")),
+        "la DSN de novembre est partie : {:?}",
+        depots
+    );
     verifier("2026-12-02");
 }

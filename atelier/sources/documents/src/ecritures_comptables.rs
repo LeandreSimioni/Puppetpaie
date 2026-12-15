@@ -88,8 +88,8 @@ fn date_et_libelle(mois: Mois) -> (socle::date::Jour, String) {
 /// CE QUE LE MOIS VERSE ET DECLARE (`engagement::etats::verses_du_mois`) : un mois deja declare garde ses ecritures ; un
 /// ecart que la DSN de ce mois porte d'un mois d'avant (`engagement::etats::EcartDeclare`) s'ecrit dans ce mois, a part,
 /// chacune de ses lignes nommant son mois d'origine et son salarie (« écart — septembre 2026, MARCHETOT ») : la
-/// difference de ses charges, de ses cotisations, de son prelevement et de son net. Un ecart qui baisse le net (un
-/// trop-verse) ne se paie pas a rebours : son net est une creance sur le salarie, au debit du compte `a_recuperer` du
+/// difference de ses charges, de ses cotisations, de son prelevement et de son net. Un ecart qui est un trop-verse
+/// (`engagement::etats::EcartDeclare::indu`) ne se paie pas a rebours : son net est une creance sur le salarie, au debit du compte `a_recuperer` du
 /// plan (`Plan::a_recuperer`).
 pub fn ecritures_du_mois(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, mois: Mois, plan: &Plan, departs: &engagement::departs::Departs, porteurs: &engagement::etats::PorteursDesCorrections) -> R<(Vec<Ecriture>, Vec<String>)> {
     let engagement::etats::VersesDuMois { paies, de_cote: a_dire } = engagement::etats::verses_du_mois(ctx, compagnie, mois, departs, porteurs).map_err(en_refus)?;
@@ -124,7 +124,7 @@ pub fn ecritures_du_mois(ctx: &Contexte, compagnie: &engagement::variables::Vari
             Some(e) => e.as_str(),
             None => lib_mois.as_str(),
         };
-        ecritures_du_groupe(ctx, plan, mois, nomme, etiquette.is_some(), membres, &orgs, &mut a_repartir, &mut out)?;
+        ecritures_du_groupe(ctx, plan, mois, nomme, membres, &orgs, &mut a_repartir, &mut out)?;
     }
 
     let zero = Montant::ZERO;
@@ -142,14 +142,14 @@ pub fn ecritures_du_mois(ctx: &Contexte, compagnie: &engagement::variables::Vari
 }
 
 /// LES LIGNES D'UN GROUPE DE PAIES DU MOIS `mois` (ses paies ensemble, ou un ecart), chacune nommee par `nomme` (le mois,
-/// ou l'ecart) : `ecritures_du_mois`. Le net d'un ecart (`ecart`) qui baisse est a recuperer sur le salarie.
+/// ou l'ecart) : `ecritures_du_mois`. Le net d'un ecart qui est un trop-verse (`EcartDeclare::indu`) est a recuperer sur
+/// le salarie.
 #[allow(clippy::too_many_arguments)]
 fn ecritures_du_groupe(
     ctx: &Contexte,
     plan: &Plan,
     mois: Mois,
     nomme: &str,
-    ecart: bool,
     membres: &[(&engagement::etats::PaieDuMois, &Option<crate::prelevement::Prelevement>)],
     orgs: &droit::organismes::Organismes,
     a_repartir: &mut std::collections::BTreeSet<String>,
@@ -166,6 +166,8 @@ fn ecritures_du_groupe(
     let mut charge: BTreeMap<(NumeroDeCompte, String), Montant> = BTreeMap::new();
     let mut tiers: BTreeMap<NumeroDeCompte, Montant> = BTreeMap::new();
     let mut pas_du_mois = zero;
+    // Les salaries a qui un ecart reprend un trop-verse (`EcartDeclare::indu`).
+    let mut indus: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
     // LES RETENUES (une ligne hors assiette de nature `retenue` : acompte, avance, saisie) ne sont pas une charge : un
     // acompte solde une avance deja versee (425 « Personnel - Avances et acomptes et autres comptes debiteurs »), une
     // saisie est due a un tiers (427 « Personnel - Oppositions »), plan de comptes de l'ANC (meme LISEZ-MOI). Le plan
@@ -254,18 +256,33 @@ fn ecritures_du_groupe(
         // CE QUE LE NET PORTE EN PLUS DU BRUT : les indemnites non soumises (repas, defraiements) sont payees
         // sans etre du brut ; sans leur ligne au debit, l'ecriture ne s'equilibrerait pas. Les retenues en sont
         // otees : elles ont leur compte ; les avantages en nature, que le net ne paie pas, y sont rendus : ils ont le leur.
-        let net_a_payer = dit(p.net_a_payer(), "le net à payer")?;
+        // Le net paye est le net a payer moins l'impot retenu (le « MONTANT NET À PAYER » du bulletin) ; l'impot va
+        // a l'Etat. Une paie sans prelevement ne retient rien. Un ecart verse ce que son calcul dit
+        // (`EcartDeclare::a_verser`, le meme que le bulletin rectificatif) et retient son prelevement
+        // (`EcartDeclare::pas`) : son net a payer est leur somme, et l'ecriture s'equilibre par construction.
+        let (net_a_payer, net) = match p.ecart() {
+            Some(e) => {
+                let prelevement = e.pas().impot_retenu().au_centime();
+                let net = e.a_verser().au_centime();
+                pas_du_mois += prelevement;
+                if e.indu() {
+                    indus.insert(qui.clone());
+                }
+                (net + prelevement, net)
+            }
+            None => {
+                let net_a_payer = dit(p.net_a_payer(), "le net à payer")?;
+                let prelevement = match pas {
+                    Some(v) => v.impot_retenu().au_centime(),
+                    None => zero,
+                };
+                pas_du_mois += prelevement;
+                (net_a_payer, net_a_payer - prelevement)
+            }
+        };
         let hors_brut = net_a_payer - (brut - dit(p.total_sal(), "les cotisations salariales")?) - retenu + en_nature;
         if !hors_brut.est_nul() {
             ajouter(&mut frais_par_spectacle, titre.clone(), hors_brut);
-        }
-        // Le net paye est le net a payer moins l'impot retenu (le « MONTANT NET À PAYER » du bulletin) ; l'impot va
-        // a l'Etat. Une paie sans prelevement ne retient rien.
-        let mut net = net_a_payer;
-        if let Some(v) = pas {
-            let prelevement = v.impot_retenu().au_centime();
-            pas_du_mois += prelevement;
-            net -= prelevement;
         }
         ajouter(&mut net_par_salarie, qui.clone(), net);
         let compte = compte_du_salarie(plan, p.salarie(), &p.salarie().id).map_err(|r| match r {
@@ -393,8 +410,8 @@ fn ecritures_du_groupe(
         ligne(c, lib, *m, zero, Some(qui), None);
     }
     for (qui, m) in &net_par_salarie {
-        // Le net qu'un ecart baisse ne se paie pas a rebours : il est a recuperer sur le salarie, au debit.
-        if ecart && *m < zero {
+        // Le trop-verse d'un ecart ne se paie pas a rebours : il est a recuperer sur le salarie, au debit.
+        if indus.contains(qui) {
             ligne(&plan.a_recuperer.compte, &plan.a_recuperer.libelle, -*m, zero, Some(qui), None);
             continue;
         }

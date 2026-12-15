@@ -259,13 +259,6 @@ impl Echec {
         matches!(self.classe, Some(Classe::Disque | Classe::FichierAbsent))
     }
 
-    /// CE REFUS REMONTE-T-IL D'UNE LECTURE QUI MET DE COTE CE QUI NE SE LIT PAS (`engagement::etats::verses_du_mois`) ?
-    /// Le disque (`vient_du_disque`) et un defaut du logiciel remontent ; le reste se met de cote sur la chose qu'il
-    /// concerne, avec sa phrase, et la lecture rend les autres (« Le logiciel est doux »).
-    pub fn remonte_d_une_lecture(&self) -> bool {
-        self.vient_du_disque() || matches!(self.classe, Some(Classe::DefautDuLogiciel))
-    }
-
     /// CE REFUS DIT-IL UNE CASE QUE LA COMPAGNIE N'A PAS ENCORE DITE (une case d'une fiche, l'effectif, le taux AT/MP,
     /// une saisie pas finie) ? Plus etroit que `dit_un_manque` : un refus ordinaire (sans classe, `Refuse`) peut dire une
     /// donnee livree qui manque ou un bareme incomplet, une panne qu'aucune case ne repare. Ce qui met une chose de cote

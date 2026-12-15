@@ -132,10 +132,28 @@ fn de_l_ecart<'a>(ctx: &Contexte, orgs: &Organismes, paie: &'a PaieDuMois, x: &c
             Some((_, parts)) => std::mem::take(parts),
             None => Vec::new(),
         };
-        let parts = parts.into_iter().filter(|p| [p.salarie, p.employeur].into_iter().flatten().any(|m| !m.au_centime().est_nul())).collect();
+        let parts = parts.into_iter().filter(non_nulle).collect();
         out.push(LigneEncaissee { cle, ligne: l, parts });
     }
+    // Une part dont la difference n'est pas nulle et que l'ecart n'a pas de ligne pour porter (`rappel::lignes_en_difference`
+    // retire une ligne sans base ni montant, quand ses parts par organisme different pourtant) serait perdue : un defaut,
+    // qui nomme sa cotisation.
+    if let Some((cle, _)) = par_cle.iter().find(|(_, parts)| parts.iter().any(non_nulle)) {
+        let cle = match cle {
+            Some(c) => c.to_string(),
+            None => "d'une ligne que l'import n'a pas qualifiée".to_string(),
+        };
+        return Err(erreur(
+            Classe::DefautDuLogiciel,
+            format!("{} : l'écart de {} porte des parts de la cotisation {} sans ligne pour les porter", ctx.nomme(&paie.engagement().salarie), x.mois_origine, cle),
+        ));
+    }
     Ok(out)
+}
+
+/// Une part qui encaisse quelque chose, d'un cote au moins.
+fn non_nulle(p: &PartEncaissee) -> bool {
+    [p.salarie, p.employeur].into_iter().flatten().any(|m| !m.au_centime().est_nul())
 }
 
 /// La part `p` reunie a celle du meme organisme et de la meme part dans `dans`, de son signe (`moins` : retranchee). Un

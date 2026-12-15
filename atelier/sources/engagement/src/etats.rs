@@ -673,11 +673,11 @@ impl PaieDeCote {
 
     /// LA PAIE DE `mois` DE L'ENGAGEMENT `o` MISE DE COTE (`pourquoi`), sur son contrat : son salarie, son spectacle, son
     /// etablissement, son numero et les dates de son contrat du mois (`contrat_du_mois` ; qui ne se lisent pas restent
-    /// vides, seul le disque remonte).
+    /// vides quand le refus dit un manque, `Echec::dit_un_manque` ; une panne remonte).
     fn de_l_objet(ctx: &Contexte, o: &Objet, mois: Mois, pourquoi: PourquoiDeCote) -> R<PaieDeCote> {
         let dates = match contrat_du_mois(o, mois, &ctx.lu.catalogues) {
             Ok(d) => d,
-            Err(e) if e.remonte_d_une_lecture() => return Err(e),
+            Err(e) if !e.dit_un_manque() => return Err(e),
             Err(_) => None,
         };
         Ok(PaieDeCote {
@@ -759,13 +759,31 @@ impl PaieDeCote {
 /// l'engagement (l'echeance, l'etat des DSN) : il le construit (`compagnie::etat_dsn::porteurs_des_corrections`) et le
 /// passe a ce qui lit ce qui est verse dans un mois (`verses_du_mois`). Un mois dont on ne sait pas dire s'il se corrige
 /// ailleurs (son echeance ne se calcule pas, le NIC de la fiche Employeur attend) le dit, avec sa phrase : il ne ferme
-/// pas la lecture des autres (« Le logiciel est doux »), ses paies que sa DSN n'a pas declarees se mettent de cote.
-#[derive(Debug, Clone, Default)]
+/// pas la lecture des autres (« Le logiciel est doux »), ses paies que sa DSN n'a pas declarees se mettent de cote. Il ne
+/// sait que les mois jusqu'a `jusqu_a` (`None` : tous), et les corrections qui attendent des seuls porteurs de ces mois
+/// (`attentes`, calculees une fois par geste, `corrections_qui_attendent`) : un mois d'apres ne se lit pas avec lui.
+#[derive(Debug, Clone)]
 pub struct PorteursDesCorrections {
+    jusqu_a: Option<Mois>,
     porteurs: BTreeMap<Mois, Mois>,
     inconnus: BTreeMap<Mois, String>,
-    /// Les porteurs a qui une correction qui attend est due (`une_correction_attend`).
-    dus: std::collections::BTreeSet<Mois>,
+    /// Les corrections de chaque mois qui attendent d'etre portees, quand son porteur est un mois lu.
+    attentes: BTreeMap<Mois, CorrectionsQuiAttendent>,
+}
+
+/// LES CORRECTIONS D'UN MOIS QUI ATTENDENT D'ETRE PORTEES PAR LA DSN D'UN MOIS SUIVANT (`corrections_qui_attendent`) :
+/// les ecarts qu'elle portera, et ceux qui ne se calculent pas (chacun sur son contrat).
+#[derive(Debug, Clone)]
+pub struct CorrectionsQuiAttendent {
+    ecarts: Vec<EcartDeclare>,
+    de_cote: Vec<PaieDeCote>,
+}
+
+impl CorrectionsQuiAttendent {
+    /// Rien n'attend : ni ecart, ni ecart qui ne se calcule pas.
+    fn vide(&self) -> bool {
+        self.ecarts.is_empty() && self.de_cote.is_empty()
+    }
 }
 
 /// Ou se corrige un mois (`PorteursDesCorrections::de`).
@@ -779,17 +797,25 @@ pub enum OuSeCorrige<'a> {
 }
 
 impl PorteursDesCorrections {
-    /// Aucun mois ne se corrige ailleurs.
-    pub fn aucun() -> PorteursDesCorrections {
-        PorteursDesCorrections::default()
+    /// Aucun mois lu jusqu'a `jusqu_a` (`None` : tous) ne se corrige encore ailleurs.
+    pub fn jusqu_a(jusqu_a: Option<Mois>) -> PorteursDesCorrections {
+        PorteursDesCorrections { jusqu_a, porteurs: BTreeMap::new(), inconnus: BTreeMap::new(), attentes: BTreeMap::new() }
     }
 
-    /// `mois` se corrige dans la DSN de `porteur` ; `du` : une correction de `mois` attend d'y etre portee.
-    pub fn porte(&mut self, mois: Mois, porteur: Mois, du: bool) {
+    /// Le dernier mois lu (`None` : tous).
+    pub fn dernier_lu(&self) -> Option<Mois> {
+        self.jusqu_a
+    }
+
+    /// `mois` se corrige dans la DSN de `porteur`, un mois d'apres ceux qui se lisent.
+    pub fn porte_plus_loin(&mut self, mois: Mois, porteur: Mois) {
         self.porteurs.insert(mois, porteur);
-        if du {
-            self.dus.insert(porteur);
-        }
+    }
+
+    /// `mois` se corrige dans la DSN de `porteur`, un mois lu ; `attente` : ce qui attend d'y etre porte.
+    pub fn porte(&mut self, mois: Mois, porteur: Mois, attente: CorrectionsQuiAttendent) {
+        self.porteurs.insert(mois, porteur);
+        self.attentes.insert(mois, attente);
     }
 
     /// On ne sait pas dire ou `mois` se corrige : `phrase` dit ce qui manque.
@@ -809,41 +835,110 @@ impl PorteursDesCorrections {
     }
 
     /// LES MOIS DONT LA DSN PORTE DES ECARTS : ceux dont la DSN a porte une correction d'un mois d'avant (le `par` d'un
-    /// depart), et ceux dont la DSN portera une correction qui attend (`porte`, `du`). Un porteur a qui rien n'est du n'en
-    /// est pas un : il n'a rien a montrer. Chacun a des ecarts a montrer (`verses_du_mois`), meme sans paie a lui.
+    /// depart), et ceux dont la DSN portera une correction qui attend (`porte`, `attentes`). Un porteur a qui rien
+    /// n'attend n'en est pas un : il n'a rien a montrer. Chacun a des ecarts a montrer (`verses_du_mois`), meme sans paie a
+    /// lui.
     pub fn mois_qui_portent(&self, departs: &Departs) -> std::collections::BTreeSet<Mois> {
         let partis = departs.engagements().flat_map(|(cle, numero)| departs.de(cle, numero).iter()).filter(|d| d.envoi == Envoi::Dsn).filter_map(|d| d.par);
-        partis.chain(self.dus.iter().copied()).collect()
+        let attendus = self.attentes.iter().filter(|(_, a)| !a.vide()).filter_map(|(m, _)| self.porteurs.get(m).copied());
+        partis.chain(attendus).collect()
     }
 
-    /// Les mois que la DSN de `porteur` corrige, pour ce qui attend encore.
-    fn corriges_par(&self, porteur: Mois) -> impl Iterator<Item = Mois> + '_ {
-        self.porteurs.iter().filter(move |(_, p)| **p == porteur).map(|(m, _)| *m)
+    /// Ce que la DSN de `porteur` portera des mois d'avant, dans l'ordre des mois. Un mois dont elle porte les corrections
+    /// sans qu'elles aient ete calculees : un defaut (`porte` les garde pour chaque porteur lu).
+    fn attentes_de(&self, porteur: Mois) -> R<Vec<&CorrectionsQuiAttendent>> {
+        self.porteurs
+            .iter()
+            .filter(|(m, p)| **p == porteur && **m < porteur)
+            .map(|(m, _)| {
+                self.attentes.get(m).ok_or_else(|| socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, format!("les corrections de {} que la DSN de {} porte n'ont pas été calculées", m, porteur)))
+            })
+            .collect()
     }
 }
 
-/// UNE CORRECTION DE `mois` ATTEND-ELLE D'ETRE PORTEE PAR LA DSN DE `porteur` ? La meme question que la DSN se pose
-/// (`declarations::produire_regularisations::regularisations_pour`) : un engagement valide dont la paie presente n'est plus
-/// celle que les DSN d'avant `porteur` ont declaree (`correction_due`), un engagement retire que la derniere a declare
-/// actif (`NonActif::correction_due`), un versement de rappels qui a change (`versements_a_corriger`). Ce que
-/// `compagnie::etat_dsn::porteurs_des_corrections` lit pour ne garder que les porteurs a qui une correction est due
-/// (`PorteursDesCorrections::mois_qui_portent`). Une valeur qui attend d'etre saisie de nouveau refuse : l'appelant le dit
-/// sur le mois.
-pub fn une_correction_attend(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, porteur: Mois, departs: &Departs) -> R<bool> {
+/// LES CORRECTIONS DE `mois` QUI ATTENDENT D'ETRE PORTEES PAR LA DSN DE `porteur`, la meme question que la DSN se pose
+/// et dans le meme ordre (`declarations::produire_regularisations::regularisations_pour`) : la paie annulee de chaque
+/// engagement retire que la derniere DSN a declare actif (`NonActif::correction_due`), la paie presente de chaque
+/// engagement valide dont la paie n'est plus celle que les DSN d'avant `porteur` ont declaree (`correction_due`), l'etat
+/// present de chaque versement de rappels qui a change (`versement_a_corriger`). Ce qui ne se calcule pas se met de cote
+/// sur son contrat (`ou_de_cote`). Calculees une fois par geste, par qui construit `PorteursDesCorrections`
+/// (`compagnie::etat_dsn::porteurs_des_corrections`), et relues par `ecarts_portes`. Une valeur qui attend d'etre saisie de
+/// nouveau refuse : l'appelant le dit sur le mois.
+pub fn corrections_qui_attendent(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, porteur: Mois, departs: &Departs) -> R<CorrectionsQuiAttendent> {
     let preuve = ctx.rien_n_attend().map_err(|_| socle::refus!("Une valeur des fiches attend d'être saisie de nouveau : les corrections de {} ne se lisent pas tant qu'elle attend.", mois.libelle(Graphie::Accentuee)))?;
-    for e in tels_qu_ecrits(ctx, mois, departs)? {
-        if let Some(v) = e.valide() {
-            if correction_due(ctx, compagnie, v, departs, mois, Some(porteur), preuve)?.is_some() {
-                return Ok(true);
+    let stock = stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
+    let (mut ecarts, mut de_cote) = (Vec::new(), Vec::new());
+    // Les annulations d'abord, avant que la vue du mois ne se lise : un mois que plus rien ne montre peut encore avoir un
+    // engagement retire a annuler (le meme ordre que la DSN).
+    for n in non_actifs_du_mois(ctx, mois)? {
+        let qui = qui_de(ctx, n.objet());
+        let lu = (|| -> R<Option<EcartDeclare>> {
+            let Some(declarees) = n.correction_due(ctx, compagnie, departs, mois, porteur, preuve)? else { return Ok(None) };
+            let Some(avant) = declarees.last().map(|d| d.paie.clone()) else { return Ok(None) };
+            let apres = avant.annulee();
+            EcartDeclare::entre(ctx, &qui, mois, porteur, avant, apres, taux_de_pas_initial(&declarees)).map(Some)
+        })();
+        if let Some(Some(e)) = ou_de_cote(lu, &mut de_cote, |phrase| Ok(de_cote_d_un_ecart(porteur, qui.clone(), mois, Some(n.objet()), phrase)))? {
+            ecarts.push(e);
+        }
+    }
+    if let Some(data) = stock.vue_du_mois(mois)? {
+        let etats = tels_qu_ecrits(ctx, mois, departs)?;
+        for (rang, e) in RangDansLeMois::de_chacun(&etats) {
+            let Some(v) = e.valide() else { continue };
+            let qui = qui_de(ctx, &v.objet);
+            let lu = (|| -> R<Option<EcartDeclare>> {
+                let Some(declarees) = correction_due(ctx, compagnie, v, departs, mois, Some(porteur), preuve)? else { return Ok(None) };
+                let apres = v.paie(ctx, compagnie, &data, rang)?;
+                let avant = match declarees.last() {
+                    Some(d) => d.paie.clone(),
+                    None => apres.annulee(),
+                };
+                EcartDeclare::entre(ctx, &qui, mois, porteur, avant, apres, taux_de_pas_initial(&declarees)).map(Some)
+            })();
+            if let Some(Some(e)) = ou_de_cote(lu, &mut de_cote, |phrase| Ok(de_cote_d_un_ecart(porteur, qui.clone(), mois, Some(&v.objet), phrase)))? {
+                ecarts.push(e);
             }
         }
     }
-    for n in non_actifs_du_mois(ctx, mois)? {
-        if n.correction_due(ctx, compagnie, departs, mois, porteur, preuve)?.is_some() {
-            return Ok(true);
+    for (salarie, numero, v) in compagnie.versements_du_mois(mois)? {
+        let objet = stock.du_contrat(&salarie, &numero);
+        let qui = match &objet {
+            Some(o) => qui_de(ctx, o),
+            None => format!("{} (contrat n° {})", ctx.nomme(&salarie), numero),
+        };
+        let lu = (|| -> R<Option<EcartDeclare>> {
+            let Some(c) = versement_a_corriger(ctx, compagnie, &salarie, &numero, &v, mois, porteur, departs)? else { return Ok(None) };
+            let (avant, taux) = match c.declare {
+                Some(a) => {
+                    let taux = a.pas.as_ref().map(|p| p.taux);
+                    (a, taux)
+                }
+                None => (c.present.annulee(), None),
+            };
+            EcartDeclare::entre(ctx, &qui, mois, porteur, avant, c.present, taux).map(Some)
+        })();
+        if let Some(Some(e)) = ou_de_cote(lu, &mut de_cote, |phrase| Ok(de_cote_d_un_ecart(porteur, qui.clone(), mois, objet.as_ref(), phrase)))? {
+            ecarts.push(e);
         }
     }
-    Ok(!versements_a_corriger(ctx, compagnie, mois, porteur, departs)?.is_empty())
+    Ok(CorrectionsQuiAttendent { ecarts, de_cote })
+}
+
+/// UN ECART DE `mois` QUE LA DSN DE `porteur` PORTE ET QUI NE SE LIT PAS, mis de cote sur son contrat (`objet`, quand il
+/// est encore parmi les engagements) avec la phrase de son refus.
+fn de_cote_d_un_ecart(porteur: Mois, qui: String, mois: Mois, objet: Option<&Objet>, phrase: String) -> PaieDeCote {
+    PaieDeCote {
+        mois: porteur,
+        salarie: objet.and_then(|o| o.carte().salarie.clone()),
+        spectacle: objet.and_then(|o| o.carte().spectacle.clone()),
+        etablissement: objet.and_then(|o| o.carte().etablissement.clone()),
+        numero: objet.and_then(|o| o.carte().numero.clone()),
+        dates: None,
+        qui,
+        pourquoi: PourquoiDeCote::Ecart { origine: mois, phrase },
+    }
 }
 
 /// CE QUI EST VERSE ET DECLARE DANS UN MOIS, CE QUE LISENT TOUS LES ETATS (le livre, la masse salariale, les virements,
@@ -934,11 +1029,12 @@ impl EcartDeclare {
 }
 
 /// CE QUI NE SE LIT PAS SE MET DE COTE (« Le logiciel est doux ») : `r` lu, ou mis de cote sur la chose qu'il concerne
-/// (`poser`, avec la phrase du refus) ; le disque et un defaut du logiciel remontent (`Echec::remonte_d_une_lecture`).
+/// (`poser`, avec la phrase du refus) quand le refus dit un manque (`Echec::dit_un_manque`) ; une panne remonte avec sa
+/// classe, elle ne se deguise pas en manque.
 fn ou_de_cote<T>(r: R<T>, de_cote: &mut Vec<PaieDeCote>, poser: impl FnOnce(String) -> R<PaieDeCote>) -> R<Option<T>> {
     match r {
         Ok(x) => Ok(Some(x)),
-        Err(e) if e.remonte_d_une_lecture() => Err(e),
+        Err(e) if !e.dit_un_manque() => Err(e),
         Err(e) => {
             de_cote.push(poser(e.phrase)?);
             Ok(None)
@@ -962,8 +1058,10 @@ fn ecart_d_un_versement_porte(
     ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, salarie: &IdSalarie, numero: &crate::numeros::NumeroContrat, v: &crate::rappel::Versement, mois: Mois, porteur: Mois, departs: &Departs,
 ) -> R<EcartDeclare> {
     let siens: Vec<&Depart> = departs.de(salarie, numero).iter().filter(|d| d.envoi == Envoi::Dsn && d.mois == Some(mois)).collect();
-    let premier = siens.iter().position(|d| d.par == Some(porteur)).ok_or_else(|| refus("aucune DSN de ce mois n'a porté ce versement"))?;
-    let dernier = siens.iter().rposition(|d| d.par == Some(porteur)).ok_or_else(|| refus("aucune DSN de ce mois n'a porté ce versement"))?;
+    // L'appel ne se fait que pour un contrat qu'un depart par `porteur` porte (`ecarts_portes`) : sans lui, un defaut.
+    let defaut = || socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, format!("{} : aucune DSN de {} n'a porté le versement de rappels de {}", ctx.nomme(salarie), porteur, mois));
+    let premier = siens.iter().position(|d| d.par == Some(porteur)).ok_or_else(defaut)?;
+    let dernier = siens.iter().rposition(|d| d.par == Some(porteur)).ok_or_else(defaut)?;
     let illisible = || socle::refus!("{} : ce que la DSN a déclaré du versement des rappels de salaire de {} ne se relit pas dans son entrée.", ctx.nomme(salarie), mois.libelle(Graphie::Accentuee));
     let apres_etat = etat_emporte(v, siens[dernier]).ok_or_else(illisible)?;
     let avant_etat = match premier.checked_sub(1) {
@@ -984,31 +1082,17 @@ fn ecart_d_un_versement_porte(
 /// son contrat) : ceux qu'elle a declares, quand elle est partie (chaque contrat qu'un depart par elle porte, `par ==
 /// porteur` : la paie qu'elle declare comparee a la precedente declaree, `paies_declarees`, que l'engagement soit
 /// valide, remis en saisie ou retire depuis ; l'etat d'un versement de rappels qu'elle a emporte, `ecart_d_un_versement_porte`) ;
-/// et, tant qu'elle n'est pas partie, ceux des mois dont elle portera les corrections qui attendent
-/// (`PorteursDesCorrections`) : la paie annulee de chaque engagement retire qu'elle declare encore
-/// (`NonActif::correction_due`), la paie presente de chaque engagement valide qu'elle ne declare plus
-/// (`correction_due`), l'etat present de chaque versement de rappels qui a change (`versements_a_corriger`) ; les memes,
-/// dans le meme ordre, que la DSN (`declarations::produire_regularisations::regularisations_pour`).
+/// et, tant qu'elle n'est pas partie, les corrections qui attendent des mois dont elle les portera, telles que
+/// `PorteursDesCorrections` les a calculees une fois pour le geste (`corrections_qui_attendent`).
 fn ecarts_portes(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, porteur: Mois, departs: &Departs, porteurs: &PorteursDesCorrections, de_cote: &mut Vec<PaieDeCote>) -> R<Vec<EcartDeclare>> {
     let mut out = Vec::new();
     let stock = stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
-    let de_cote_pour = |qui: String, mois: Mois, objet: Option<&Objet>, phrase: String| -> PaieDeCote {
-        PaieDeCote {
-            mois: porteur,
-            salarie: objet.and_then(|o| o.carte().salarie.clone()),
-            spectacle: objet.and_then(|o| o.carte().spectacle.clone()),
-            etablissement: objet.and_then(|o| o.carte().etablissement.clone()),
-            numero: objet.and_then(|o| o.carte().numero.clone()),
-            dates: None,
-            qui,
-            pourquoi: PourquoiDeCote::Ecart { origine: mois, phrase },
-        }
-    };
     // Ce qu'elle a deja declare : les contrats qu'un depart par elle porte, et rien d'autre.
     let mut portes: Vec<(Mois, IdSalarie, crate::numeros::NumeroContrat)> = Vec::new();
     for (cle, numero) in departs.engagements() {
         for d in departs.de(cle, numero).iter().filter(|d| d.envoi == Envoi::Dsn && d.par == Some(porteur)) {
-            let Some(mois) = d.mois else { continue };
+            // Un depart de DSN dit toujours son mois (`Depart::mois`) : sans lui, un defaut.
+            let mois = d.mois.ok_or_else(|| socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, format!("{} : un départ de DSN porté par {} ne dit pas son mois", ctx.nomme(cle), porteur)))?;
             let porte = (mois, cle.clone(), numero.clone());
             if !portes.contains(&porte) {
                 portes.push(porte);
@@ -1040,63 +1124,14 @@ fn ecarts_portes(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, porteur: Mo
             })(),
             (None, None) => Err(socle::refus!("{} : le contrat que la DSN de {} a corrigé n'est plus parmi les engagements.", qui, porteur.libelle(Graphie::Accentuee))),
         };
-        if let Some(ecarts) = ou_de_cote(lus, de_cote, |phrase| Ok(de_cote_pour(qui.clone(), mois, objet.as_ref(), phrase)))? {
+        if let Some(ecarts) = ou_de_cote(lus, de_cote, |phrase| Ok(de_cote_d_un_ecart(porteur, qui.clone(), mois, objet.as_ref(), phrase)))? {
             out.extend(ecarts);
         }
     }
-    // Ce qu'elle portera, tant qu'elle n'est pas partie.
-    let en_attente: Vec<Mois> = porteurs.corriges_par(porteur).filter(|m| *m < porteur).collect();
-    for mois in en_attente {
-        let preuve = ctx.rien_n_attend().map_err(|_| socle::refus!("Une valeur des fiches attend d'être saisie de nouveau : les corrections de {} ne se comptent pas tant qu'elle attend.", mois.libelle(Graphie::Accentuee)));
-        // Les annulations d'abord, avant que la vue du mois ne se lise : un mois que plus rien ne montre peut encore avoir
-        // un engagement retire a annuler (le meme ordre que la DSN).
-        for n in non_actifs_du_mois(ctx, mois)? {
-            let qui = qui_de(ctx, n.objet());
-            let lu = (|| -> R<Option<EcartDeclare>> {
-                let Some(declarees) = n.correction_due(ctx, compagnie, departs, mois, porteur, preuve.clone()?)? else { return Ok(None) };
-                let Some(avant) = declarees.last().map(|d| d.paie.clone()) else { return Ok(None) };
-                let apres = avant.annulee();
-                EcartDeclare::entre(ctx, &qui, mois, porteur, avant, apres, taux_de_pas_initial(&declarees)).map(Some)
-            })();
-            if let Some(Some(e)) = ou_de_cote(lu, de_cote, |phrase| Ok(de_cote_pour(qui.clone(), mois, Some(n.objet()), phrase)))? {
-                out.push(e);
-            }
-        }
-        if let Some(data) = stock.vue_du_mois(mois)? {
-            let etats = tels_qu_ecrits(ctx, mois, departs)?;
-            for (rang, e) in RangDansLeMois::de_chacun(&etats) {
-                let Some(v) = e.valide() else { continue };
-                let qui = qui_de(ctx, &v.objet);
-                let lu = (|| -> R<Option<EcartDeclare>> {
-                    let Some(declarees) = correction_due(ctx, compagnie, v, departs, mois, Some(porteur), preuve.clone()?)? else { return Ok(None) };
-                    let apres = v.paie(ctx, compagnie, &data, rang)?;
-                    let avant = match declarees.last() {
-                        Some(d) => d.paie.clone(),
-                        None => apres.annulee(),
-                    };
-                    EcartDeclare::entre(ctx, &qui, mois, porteur, avant, apres, taux_de_pas_initial(&declarees)).map(Some)
-                })();
-                if let Some(Some(e)) = ou_de_cote(lu, de_cote, |phrase| Ok(de_cote_pour(qui.clone(), mois, Some(&v.objet), phrase)))? {
-                    out.push(e);
-                }
-            }
-        }
-        let qui_des_versements = format!("Les versements de rappels de salaire {}", socle::texte::de(&mois.libelle(Graphie::Accentuee)));
-        let versements = ou_de_cote(versements_a_corriger(ctx, compagnie, mois, porteur, departs), de_cote, |phrase| Ok(de_cote_pour(qui_des_versements.clone(), mois, None, phrase)))?;
-        for c in versements.into_iter().flatten() {
-            let qui = qui_de(ctx, c.valide.objet());
-            let (avant, taux) = match c.declare {
-                Some(a) => {
-                    let taux = a.pas.as_ref().map(|p| p.taux);
-                    (a, taux)
-                }
-                None => (c.present.annulee(), None),
-            };
-            let lu = EcartDeclare::entre(ctx, &qui, mois, porteur, avant, c.present, taux);
-            if let Some(e) = ou_de_cote(lu, de_cote, |phrase| Ok(de_cote_pour(qui.clone(), mois, Some(c.valide.objet()), phrase)))? {
-                out.push(e);
-            }
-        }
+    // Ce qu'elle portera, tant qu'elle n'est pas partie : calcule une fois pour le geste, relu ici.
+    for attente in porteurs.attentes_de(porteur)? {
+        out.extend(attente.ecarts.iter().cloned());
+        de_cote.extend(attente.de_cote.iter().cloned());
     }
     Ok(out)
 }
@@ -1115,6 +1150,10 @@ fn ecarts_portes(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, porteur: Mo
 /// declare et qui ne se relit pas, un ecart qui ne se calcule pas) n'y est pas : elle se rend a part, et l'etat qui lit
 /// le mois la dit sans refuser le reste ; seuls le disque et un defaut du logiciel remontent.
 pub fn verses_du_mois(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, departs: &Departs, porteurs: &PorteursDesCorrections) -> R<VersesDuMois> {
+    // Les porteurs ne savent que les mois jusqu'au dernier lu : un mois d'apres, un defaut de l'appelant.
+    if let Some(dernier) = porteurs.dernier_lu().filter(|d| mois > *d) {
+        return Err(socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, format!("{} se lit avec des corrections lues jusqu'à {} seulement", mois, dernier)));
+    }
     let ou = porteurs.de(mois);
     let mut de_cote_ici: Vec<PaieDeCote> = Vec::new();
     // Les paies que la DSN de ce mois a declarees sur une autre version que la presente, et les engagements dont la paie
@@ -1195,25 +1234,34 @@ enum SaDeclaration {
 /// CE QUE LA DSN DE `mois` ELLE-MEME A DECLARE pour l'engagement `o` (le dernier depart de sa DSN, `par` vide : un
 /// annule-et-remplace remplace le precedent), sans relire les corrections qu'une DSN suivante a portees : c'est ce que le
 /// mois a paye (`verses_du_mois`). `presente` : la version presente de l'engagement valide, dont la paie ecrite se lit
-/// telle quelle. Refus : la version declaree n'a pas de paie de ce mois.
+/// telle quelle. Une version declaree sans paie de ce mois est un defaut du logiciel : une DSN ne part que d'une paie
+/// ecrite.
 fn sa_declaration(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, o: &Objet, departs: &Departs, mois: Mois, presente: Option<VersionDeLEngagement>) -> R<SaDeclaration> {
-    let siens = || ses_departs(o, departs).iter().filter(|d| d.envoi == Envoi::Dsn && d.mois == Some(mois));
-    let Some(d) = siens().filter(|d| d.par.is_none()).last() else {
-        return Ok(if siens().next().is_some() { SaDeclaration::DAbordAilleurs } else { SaDeclaration::Aucune });
+    let siens = ses_departs(o, departs);
+    let Some(d) = depart_de_sa_dsn(siens, mois) else {
+        let ailleurs = siens.iter().any(|d| d.envoi == Envoi::Dsn && d.mois == Some(mois));
+        return Ok(if ailleurs { SaDeclaration::DAbordAilleurs } else { SaDeclaration::Aucune });
     };
     if Some(d.version) == presente {
         return Ok(SaDeclaration::Presente);
     }
-    paie_de_la_version_n(ctx, compagnie, o, d.version, mois)?
-        .map(SaDeclaration::Declaree)
-        .ok_or_else(|| socle::refus!("{} : la version {} sur laquelle la DSN de {} est partie n'a pas de paie de ce mois", qui_de(ctx, o), d.version, mois.libelle(Graphie::Accentuee)))
+    paie_de_la_version_n(ctx, compagnie, o, d.version, mois)?.map(SaDeclaration::Declaree).ok_or_else(|| {
+        socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, format!("{} : la version {} sur laquelle la DSN de {} est partie n'a pas de paie de ce mois", qui_de(ctx, o), d.version, mois.libelle(Graphie::Accentuee)))
+    })
+}
+
+/// LE DEPART DE LA DSN DE `mois` ELLE-MEME parmi les departs `siens` d'un contrat : le dernier (un annule-et-remplace
+/// remplace le precedent), `par` vide (une DSN suivante qui porte une correction n'est pas la DSN du mois). Le seul
+/// endroit qui le dit : `sa_declaration`, `paie_de_sa_dsn`, `versements_verses`.
+fn depart_de_sa_dsn(siens: &[Depart], mois: Mois) -> Option<&Depart> {
+    siens.iter().filter(|d| d.envoi == Envoi::Dsn && d.mois == Some(mois) && d.par.is_none()).last()
 }
 
 /// LA PAIE QUE LA DSN DE `mois` ELLE-MEME A DECLAREE pour l'engagement `o` (`sa_declaration`), telle que sa version l'a
 /// ecrite ; `None` : aucune DSN de ce mois ne l'a declare. Ce qu'un bulletin du mois a retenu d'impot se lit la (CGI art.
 /// 1671 : `documents::prelevement`).
 pub fn paie_de_sa_dsn(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, o: &Objet, departs: &Departs, mois: Mois) -> R<Option<Paie>> {
-    match ses_departs(o, departs).iter().filter(|d| d.envoi == Envoi::Dsn && d.mois == Some(mois) && d.par.is_none()).last() {
+    match depart_de_sa_dsn(ses_departs(o, departs), mois) {
         Some(d) => paie_de_la_version_n(ctx, compagnie, o, d.version, mois),
         None => Ok(None),
     }
@@ -1227,7 +1275,7 @@ fn versements_verses(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: M
     let mut out = Vec::new();
     for (salarie, numero, v) in compagnie.versements_du_mois(mois)? {
         let lu = (|| -> R<Option<Paie>> {
-            let sa_dsn = departs.de(&salarie, &numero).iter().filter(|d| d.envoi == Envoi::Dsn && d.mois == Some(mois) && d.par.is_none()).last();
+            let sa_dsn = depart_de_sa_dsn(departs.de(&salarie, &numero), mois);
             let etat = match (sa_dsn, ou) {
                 (Some(d), _) => Some(etat_emporte(&v, d).ok_or_else(|| {
                     socle::refus!("{} : ce que la DSN de {} a déclaré du versement des rappels de salaire ne se relit pas dans son entrée.", ctx.nomme(&salarie), mois.libelle(Graphie::Accentuee))
@@ -3039,27 +3087,35 @@ pub struct VersementACorriger {
 pub fn versements_a_corriger(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, porteur: Mois, departs: &Departs) -> R<Vec<VersementACorriger>> {
     let mut out = Vec::new();
     for (salarie, numero, v) in compagnie.versements_du_mois(mois)? {
-        let Some(fait) = &v.valide else { continue };
-        if crate::rappel::Versement::declare_par(fait, departs, &salarie, &numero, mois, Some(porteur)) {
-            continue;
-        }
-        let dernier = v.declares.last();
-        if dernier.is_some_and(|d| d.memes_chiffres(fait)) {
-            continue;
-        }
-        if dernier.is_none() && crate::rappel::Versement::une_dsn_l_a_declare(departs, &salarie, &numero, mois, Some(porteur)) {
-            return Err(socle::refus!(
-                "{} : le versement des rappels de salaire de {} a été déclaré, et ce qui l'a été ne se relit pas dans son entrée. Le signaler au développeur.",
-                ctx.nomme(&salarie),
-                mois.libelle(Graphie::Accentuee)
-            ));
-        }
-        let o = contrat_fini(ctx, crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.du_contrat(&salarie, &numero), &salarie, &numero, mois)?;
-        let base = derniere_paie(ctx, compagnie, &o, mois)?;
-        let valide = Valide::de(o).ok_or_else(|| socle::refus!("{} : le contrat n° {} n'est pas validé.", ctx.nomme(&salarie), numero))?;
-        out.push(VersementACorriger { valide, le: fait.le, declare: dernier.map(|d| d.en_paie(&base, mois)), present: fait.en_paie(&base, mois) });
+        out.extend(versement_a_corriger(ctx, compagnie, &salarie, &numero, &v, mois, porteur, departs)?);
     }
     Ok(out)
+}
+
+/// LE VERSEMENT DE RAPPELS `v` (contrat fini `numero` de `salarie`, dans `mois`) A CORRIGER DANS LA DSN DE `porteur`
+/// (`versements_a_corriger`) ; `None` : rien n'est a corriger.
+fn versement_a_corriger(
+    ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, salarie: &IdSalarie, numero: &crate::numeros::NumeroContrat, v: &crate::rappel::Versement, mois: Mois, porteur: Mois, departs: &Departs,
+) -> R<Option<VersementACorriger>> {
+    let Some(fait) = &v.valide else { return Ok(None) };
+    if crate::rappel::Versement::declare_par(fait, departs, salarie, numero, mois, Some(porteur)) {
+        return Ok(None);
+    }
+    let dernier = v.declares.last();
+    if dernier.is_some_and(|d| d.memes_chiffres(fait)) {
+        return Ok(None);
+    }
+    if dernier.is_none() && crate::rappel::Versement::une_dsn_l_a_declare(departs, salarie, numero, mois, Some(porteur)) {
+        return Err(socle::refus!(
+            "{} : le versement des rappels de salaire de {} a été déclaré, et ce qui l'a été ne se relit pas dans son entrée. Le signaler au développeur.",
+            ctx.nomme(salarie),
+            mois.libelle(Graphie::Accentuee)
+        ));
+    }
+    let o = contrat_fini(ctx, crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.du_contrat(salarie, numero), salarie, numero, mois)?;
+    let base = derniere_paie(ctx, compagnie, &o, mois)?;
+    let valide = Valide::de(o).ok_or_else(|| socle::refus!("{} : le contrat n° {} n'est pas validé.", ctx.nomme(salarie), numero))?;
+    Ok(Some(VersementACorriger { valide, le: fait.le, declare: dernier.map(|d| d.en_paie(&base, mois)), present: fait.en_paie(&base, mois) }))
 }
 
 /// LE CONTRAT FINI `numero` DE `salarie` DANS `mois` (`rappel::contrat_fini_au_mois`) : ce que lit le bloc 40 de la DSN

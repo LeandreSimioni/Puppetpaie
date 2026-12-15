@@ -529,8 +529,9 @@ pub struct Plan {
     /// ne dit l'organisme (`engagement::encaissements::Encaisseur::ARepartir`), ou d'un organisme sans compte de tiers,
     /// et le dit ; il porte en charge une ligne d'un bulletin importe que rien ne qualifie.
     pub a_repartir: Compte,
-    /// LE COMPTE DE CE QUI EST A RECUPERER SUR UN SALARIE : le net qu'un ecart porte en trop-verse (un bulletin rectificatif
-    /// qui baisse le net, `engagement::etats::EcartDeclare::indu`) y est debite, une creance sur le salarie. 425
+    /// LE COMPTE DE CE QUI EST A RECUPERER SUR UN SALARIE : ce qu'un ecart reprend au salarie y est debite, une creance
+    /// sur lui -- un trop-verse, quand ce que l'ecart verse apres son prelevement est negatif
+    /// (`engagement::etats::EcartDeclare::a_verser`, `EcartDeclare::indu`). 425
     /// « Personnel - Avances et acomptes et autres comptes debiteurs » du plan comptable general (art. 1214-42 : « debite
     /// [...] des autres operations debitrices liees aux charges de personnel »,
     /// `atelier/reference/sources/plan-comptable-general/anc-plan-comptable-general-20260101.txt`) ; que le trop-verse en

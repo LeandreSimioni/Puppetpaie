@@ -449,6 +449,10 @@ pub struct LigneLivre {
     /// rectificatif), negatif pour un trop-verse. L'etat des virements le lit ; il ne s'ecrit pas au livre.
     #[serde(skip)]
     pub a_verser: Option<Montant>,
+    /// La ligne est un ecart qui reprend un trop-verse (`engagement::etats::EcartDeclare::indu`) : ce qu'elle verse est a
+    /// recuperer sur le salarie. L'etat des virements le lit ; il ne s'ecrit pas au livre.
+    #[serde(skip)]
+    pub indu: bool,
     #[serde(serialize_with = "socle::grandeurs::ecrit::texte::option::serialize")]
     pub cout_employeur: Option<Montant>,
     /// Le jour du versement (`Engagement::versement_dit`) ; vide pour une paie importee dont les pieces ne le disent pas.
@@ -651,6 +655,7 @@ fn lignes_du_mois(ctx: &Contexte, compagnie: &engagement::variables::VariablesDe
             net_a_payer,
             pas: pas_retenu,
             a_verser,
+            indu: p.ecart().is_some_and(engagement::etats::EcartDeclare::indu),
             cout_employeur: p.cout_employeur().map(Montant::au_centime),
             // Une paie importee : ce que ses pieces disent ; un ecart, le dernier jour du mois de la DSN qui le porte,
             // celui que cette DSN declare pour son versement (`declarations::dsn`, `bloc_regularisation`) ; une paie du
@@ -1301,7 +1306,8 @@ pub fn masse_salariale(ctx: &Contexte, d: &Demande) -> R<Tableau> {
 /// (`LigneLivre::ecart_de`) ; son salarie (sa cle, pas son nom), son contrat, son spectacle (et l'ecart qu'il verse),
 /// ce qui part au salarie (`LigneLivre::a_verser`) et son jour. Le jour d'un ecart est celui que la DSN qui le porte
 /// declare pour son versement, le dernier du mois (S21.G00.50.001, `declarations::dsn::bloc_regularisation`). UN ECART
-/// QUI BAISSE LE NET (un trop-verse, `engagement::etats::EcartDeclare::indu`) n'est pas un virement : ni net, ni jour, ni
+/// QUI REPREND UN TROP-VERSE (`LigneLivre::indu`, ce que l'ecart dit : `engagement::etats::EcartDeclare::indu`) n'est
+/// pas un virement : ni net, ni jour, ni
 /// motif ; ce que le salarie doit se dit dans sa colonne, « À récupérer sur le salarié » (`a_recuperer`, positif), hors du
 /// total des virements.
 struct AVerser {
@@ -1322,16 +1328,11 @@ impl AVerser {
         };
         let rectificatif = format!("écart du bulletin rectificatif {}", socle::texte::de(&origine.libelle(socle::mois::Graphie::Accentuee)));
         let spectacle = if l.spectacle.is_empty() { rectificatif } else { format!("{}, {}", l.spectacle, rectificatif) };
-        let indu = l.a_verser.filter(|n| *n < Montant::ZERO);
-        AVerser {
-            salarie: l.salarie.clone(),
-            cle_salarie: l.cle_salarie.clone(),
-            contrat: l.contrat.clone(),
-            spectacle,
-            net: if indu.is_some() { None } else { l.a_verser },
-            verse_le: if indu.is_some() { None } else { l.verse_le },
-            a_recuperer: indu.map(|n| Montant::ZERO - n),
-        }
+        let (net, verse_le, a_recuperer) = match l.indu {
+            true => (None, None, l.a_verser.map(|n| Montant::ZERO - n)),
+            false => (l.a_verser, l.verse_le, None),
+        };
+        AVerser { salarie: l.salarie.clone(), cle_salarie: l.cle_salarie.clone(), contrat: l.contrat.clone(), spectacle, net, verse_le, a_recuperer }
     }
 }
 
