@@ -545,7 +545,10 @@ pub fn fcap_svp(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         for q in &paies {
             // Le bareme de la periode de la paie : celui du mois, ou, d'un ecart que la DSN du mois porte, celui de son
             // mois d'origine (le plafond de la tranche A est celui de la paie, pas du mois qui porte l'ecart).
-            let periode = q.ecart().map_or(m, |x| x.mois_origine);
+            let periode = match q.ecart() {
+                Some(x) => x.mois_origine,
+                None => m,
+            };
             let ctx_d_origine;
             let ctx_p = if periode == m {
                 &ctx_m

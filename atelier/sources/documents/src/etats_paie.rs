@@ -1609,7 +1609,7 @@ pub fn reduction_generale(ctx: &Contexte, d: &Demande) -> R<Tableau> {
                 continue;
             }
             // Une paie sans reduction generale n'en porte aucune (le calcul ne l'applique pas) : sa part est nulle.
-            let part = |f: fn(&droit::reduction::ReductionGenerale) -> Montant| apres.map(f).unwrap_or(Montant::ZERO) - avant.map(f).unwrap_or(Montant::ZERO);
+            let part = |f: fn(&droit::reduction::ReductionGenerale) -> Montant| apres.into_iter().map(f).sum::<Montant>() - avant.into_iter().map(f).sum::<Montant>();
             let mut l = Ligne::nouvelle();
             l.m(C::Mois, m).t(C::Salarie, format!("{}, {}", qui(&e.apres.salarie)?, e.dit())).ot(C::Contrat, e.apres.engagement.numero.clone());
             l.montant(C::Brut, (e.apres.brut - e.avant.brut).au_centime());

@@ -817,8 +817,8 @@ fn un_mois_declare_se_montre_tel_qu_il_est_parti_et_sa_correction_dans_le_mois_q
         assert_eq!(somme(&recuperer, "debit"), montant(&json!("452.96")), "{} : l'indu au debit du 425000 : {:?}", jour, recuperer);
     };
     verifier(jour);
-    // La DSN de novembre partie (l'horloge de la fictive la depose apres son versement), rien ne change.
-    outils::reussi(&outils::route(&racine, "horloge-rattraper", json!({}), "2026-12-02"));
+    // La DSN de novembre partie (deposee comme le scenario de la fictive la depose, le 1er decembre), rien ne change.
+    outils::reussi(&outils::route(&racine, "deposer", json!({"quoi": "dsn", "mois": "2026-11"}), "2026-12-01"));
     let depots: Vec<Value> = std::fs::read_to_string(racine.join("journal/depots.jsonl")).unwrap().lines().map(|l| serde_json::from_str(l).unwrap()).collect();
     assert!(
         depots.iter().any(|l| l["quoi"] == json!("dsn") && l["mode"] == json!("reel") && l["accepte"] == json!(true) && l["fichier"] == json!("DSN_Novembre2026.dsn")),
