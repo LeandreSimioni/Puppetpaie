@@ -440,8 +440,23 @@ fn pastille_de_la_fiche<F: SorteDeFiche>(l: &LigneDeLaFiche<F::Plate>) -> R<socl
         }
         Ok(cases.join(", "))
     };
+    // CE QU'UN ACTE EXIGERA ET QUI EST VIDE, la liste meme que « Pour demarrer » dit de la fiche
+    // (`demarrage::manquants_de_la_fiche`) : une fiche ne se dit pas complete si le contrat ou la DSN la refuseront.
+    let mut a_remplir: Vec<String> = Vec::new();
+    for m in declarations::demarrage::manquants_de_la_fiche(F::a_juger(&l.retenue))? {
+        if !matches!(m.sert, champs::Sert::Exigee(_)) {
+            continue;
+        }
+        let mut lettres = m.libelle.chars();
+        let libelle: String = lettres.next().into_iter().flat_map(char::to_lowercase).chain(lettres).collect();
+        if !a_remplir.contains(&libelle) {
+            a_remplir.push(libelle);
+        }
+    }
     Ok(if erreurs > 0 {
         socle::ecran::Pastille::de(socle::ecran::EtatDEcran::AFaire, &format!("{} erreur{} : {}", erreurs, pluriel(erreurs), nommer(true)?))
+    } else if !a_remplir.is_empty() {
+        socle::ecran::Pastille::de(socle::ecran::EtatDEcran::AFaire, &format!("à remplir : {}", a_remplir.join(", ")))
     } else if a_verifier > 0 {
         socle::ecran::Pastille::de(socle::ecran::EtatDEcran::AFaire, &format!("à vérifier : {}", nommer(false)?))
     } else {
