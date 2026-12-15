@@ -257,8 +257,8 @@ function suivreLesMessages(boite, cible, charge, depuis) {
     try { x = await api(PORTES.signalements, charge); } catch (e) { dire(e.message, "erreur"); return; }
     // Seul « Vos messages » change : la saisie, le merci et le reste de l'écran restent tels quels.
     const neuf = document.createElement("div");
-    poserLEcranRendu(neuf, { tableaux: x.tableaux }, () => {});
-    const avant = cible.querySelector("table.tableau"), apres = neuf.querySelector("table.tableau");
+    poserLEcranRendu(neuf, { fil: x.fil }, () => {});
+    const avant = cible.querySelector(".fil"), apres = neuf.querySelector(".fil");
     if (avant && apres) avant.replaceWith(apres);
     dessinerPastilleReponses(x);
     if (x.en_cours) suivreLesMessages(boite, cible, charge, depuis);

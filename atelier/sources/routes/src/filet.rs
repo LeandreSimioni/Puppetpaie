@@ -19,8 +19,7 @@ use crate::catalogue::{Acte, Affiche, Fiche, FORME, OPERATION};
 use crate::catalogue::Route;
 use crate::catalogue::{Ecran, Place};
 use crate::declaration::{charge, dit, ChampDuType, ChargeDuType, Legende};
-use crate::ecran::{EcranRendu, EnregistrerLEcran};
-use socle::ecran::{ColonneRendue, RangeeRendue, SorteDeRangee, TableauRendu};
+use crate::ecran::{EcranRendu, EnregistrerLEcran, FilRendu, MessageDuFil, ReponseDuFil};
 use crate::enveloppe::{en_json, Charge, Dite, Phrase, Porte, Rendu};
 use crate::fiches::CaseDeLaFiche;
 use crate::SansCharge;
@@ -78,7 +77,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "La boîte « Un problème, une idée ? » : le message, ses captures, vos messages.",
         charge: &ChargeDeLaBoite::CHARGE,
         exemple: r#"{"ecran":"Engagements"}"#,
-        rend: "titre, les cases du message et des captures, le geste qui l'envoie (sa charge porte ecran), le tableau de vos messages, les plus récents d'abord, une poignée (chacun son texte, son jour, où en est son départ, et sous lui la réponse de l'éditeur et son jour), et s'il y en a d'autres, le rang « Voir les autres » qui se déplie sur eux (autres : ces messages seuls), en_se_montrant (signalements-lus, quand des réponses ne sont pas lues), reponses_dit, en_cours",
+        rend: "titre, les cases du message et des captures, le geste qui l'envoie (sa charge porte ecran), le fil de vos messages, les plus récents d'abord, une poignée (chacun sa question et son jour, et sous elle la réponse de l'éditeur, son jour et « Nouvelle » tant qu'elle n'est pas lue, ou où en est son départ), et s'il y en a d'autres, le rang « Voir les autres » qui se déplie sur eux (autres : ces messages seuls), en_se_montrant (signalements-lus, quand des réponses ne sont pas lues), reponses_dit, en_cours",
         refus: &[OPERATION, FORME],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Lit,
@@ -683,6 +682,9 @@ fn mot_pour_mot<T: Serialize>(t: &T) -> Vec<String> {
 /// Les cles des cases de la boite, celles de la charge de `signalement-envoyer` (`ChargeMessage`).
 const ENVOYER: Affiche = Affiche::new("Envoyer");
 const VOS_MESSAGES: Affiche = Affiche::new("Vos messages");
+/// Le libelle d'une reponse dans le fil, et la pastille d'une reponse pas encore lue.
+const REPONSE_DE_L_EDITEUR: &str = "Réponse de l'éditeur";
+const NOUVELLE: &str = "Nouvelle";
 const FERMER: Affiche = Affiche::new("Fermer");
 const REDUIRE: Affiche = Affiche::new("Réduire");
 const REPRENDRE: Affiche = Affiche::new("Message en cours — reprendre");
@@ -714,7 +716,7 @@ pub(crate) fn signalements_route(boite: &problemes::BoiteDuPoste, sans_compagnie
     let n = liste.len();
     // VOS MESSAGES, les plus recents d'abord, une poignee ; les autres se deplient dessous, lus quand on l'ouvre.
     let d_abord = crate::ecran::MONTRES_D_ABORD.min(n);
-    let tableaux = tableau_des_messages(&liste[..d_abord], soude).into_iter().collect();
+    let fil = fil_des_messages(&liste[..d_abord], soude);
     let suite = (n > d_abord).then(|| crate::ecran::RangDeLEcran::les_autres(n - d_abord, Route::Signalements, ChargeDeLaBoiteRendue::Autres(ChargeDeLaBoite { ecran: None, autres: Some(true) })));
     let captures = CaseDesCaptures {
         nombre: problemes::CAPTURES_MAX,
@@ -757,7 +759,7 @@ pub(crate) fn signalements_route(boite: &problemes::BoiteDuPoste, sans_compagnie
         ecran: EcranRendu {
             encarts: merci.into_iter().collect(),
             cases,
-            tableaux,
+            fil,
             suite,
             // SOUS « AVANCÉ » (sa lecture est avancee : `diagnostic-etat`), ce qui part chez l'editeur, lu quand on l'ouvre.
             rangs: vec![crate::ecran::RangDeLEcran::qui_deplie(
@@ -779,41 +781,42 @@ pub(crate) fn signalements_route(boite: &problemes::BoiteDuPoste, sans_compagnie
     })
 }
 
-/// « VOS MESSAGES » (`liste`), chacun en question et reponse : sa question (son texte et son jour : qui l'a ecrit, c'est
-/// toujours la compagnie, la boite ne le redit pas), puis, rattachee a elle (`SorteDeRangee::Detail`), la reponse de
-/// l'editeur et son jour, neuve tant qu'elle n'est pas lue ; sans reponse, ou en est le message (pas encore de reponse,
-/// il part, ce qui l'a arrete). Aucun message : aucun tableau. `soude` : le paquet soude, qui ne promet ni reponse ni
-/// renvoi.
-fn tableau_des_messages(liste: &[problemes::SignalementVu], soude: bool) -> Option<TableauRendu> {
-    let mut rangees: Vec<RangeeRendue> = Vec::with_capacity(liste.len() * 2);
-    for vu in liste {
-        let question = match (&vu.garde.ticket, vu.garde.ticket_numero) {
-            (_, Some(t)) => format!("{} (ticket n° {})", vu.garde.texte, t),
-            (Some(_), None) => format!("{} (ticket)", vu.garde.texte),
-            (None, None) => vu.garde.texte.clone(),
-        };
-        let (reponse, le) = match (&vu.garde.reponse, vu.etat, &vu.raison) {
-            (Some(r), _, _) if vu.garde.lu != Some(true) => (format!("Nouvelle réponse de l'éditeur : {}", r), vu.garde.repondu_le.map(|q| q.dit())),
-            (Some(r), _, _) => (format!("Réponse de l'éditeur : {}", r), vu.garde.repondu_le.map(|q| q.dit())),
-            (None, EtatDuMessage::Arrive, _) if soude => (String::from("Il est arrivé chez l'éditeur."), None),
-            (None, EtatDuMessage::Arrive, _) => (String::from("Pas encore de réponse."), None),
-            (None, EtatDuMessage::EnCours, _) => (String::from("Pas encore de réponse : il part."), None),
-            (None, EtatDuMessage::PasParti, Some(raison)) if soude => (raison.clone(), None),
-            (None, EtatDuMessage::PasParti, Some(raison)) => (format!("Pas encore parti : {}", raison), None),
-            (None, EtatDuMessage::PasParti, None) if soude => (String::from("Il n'est pas parti."), None),
-            (None, EtatDuMessage::PasParti, None) => (String::from("Pas encore parti."), None),
-        };
-        rangees.push(RangeeRendue::de(SorteDeRangee::Ligne, vec![Some(question), Some(vu.garde.quand.dit())]));
-        rangees.push(RangeeRendue::de(SorteDeRangee::Detail, vec![Some(reponse), le]));
-    }
-    if rangees.is_empty() {
-        return None;
-    }
-    let colonnes = vec![ColonneRendue::de_texte("Message"), ColonneRendue::discrete("Le")];
-    Some(TableauRendu::de(colonnes, rangees).intitule(VOS_MESSAGES.texte()))
+/// « VOS MESSAGES » (`liste`), LE FIL (`FilRendu`) : chaque message sa question (son texte et son jour : qui l'a ecrit,
+/// c'est toujours la compagnie, la boite ne le redit pas), puis la reponse de l'editeur et son jour, « Nouvelle » tant
+/// qu'elle n'est pas lue ; sans reponse, ou en est le message (pas encore de reponse, il part, ce qui l'a arrete). Aucun
+/// message : aucun fil. `soude` : le paquet soude, qui ne promet ni reponse ni renvoi.
+fn fil_des_messages(liste: &[problemes::SignalementVu], soude: bool) -> Option<FilRendu> {
+    let attente = |t: &str| ReponseDuFil::Attente { texte: t.to_string() };
+    let messages: Vec<MessageDuFil> = liste
+        .iter()
+        .map(|vu| {
+            let question = match (&vu.garde.ticket, vu.garde.ticket_numero) {
+                (_, Some(t)) => format!("{} (ticket n° {})", vu.garde.texte, t),
+                (Some(_), None) => format!("{} (ticket)", vu.garde.texte),
+                (None, None) => vu.garde.texte.clone(),
+            };
+            let reponse = match (&vu.garde.reponse, vu.etat, &vu.raison) {
+                (Some(r), _, _) => ReponseDuFil::Reponse {
+                    qui: REPONSE_DE_L_EDITEUR,
+                    texte: r.to_string(),
+                    le: vu.garde.repondu_le.map(|q| q.dit()),
+                    nouvelle: (vu.garde.lu != Some(true)).then(|| Pastille::de(socle::ecran::EtatDEcran::Information, NOUVELLE)),
+                },
+                (None, EtatDuMessage::Arrive, _) if soude => attente("Il est arrivé chez l'éditeur."),
+                (None, EtatDuMessage::Arrive, _) => attente("Pas encore de réponse."),
+                (None, EtatDuMessage::EnCours, _) => attente("Pas encore de réponse : il part."),
+                (None, EtatDuMessage::PasParti, Some(raison)) if soude => attente(raison),
+                (None, EtatDuMessage::PasParti, Some(raison)) => attente(&format!("Pas encore parti : {}", raison)),
+                (None, EtatDuMessage::PasParti, None) if soude => attente("Il n'est pas parti."),
+                (None, EtatDuMessage::PasParti, None) => attente("Pas encore parti."),
+            };
+            MessageDuFil { question, le: vu.garde.quand.dit(), reponse }
+        })
+        .collect();
+    (!messages.is_empty()).then(|| FilRendu { intitule: VOS_MESSAGES.texte(), messages })
 }
 
-/// Ce que rend `signalements` pour les autres messages : sa phrase, et leur tableau.
+/// Ce que rend `signalements` pour les autres messages : sa phrase, et leur fil.
 #[derive(Debug, Serialize)]
 struct AutresMessages {
     phrase: Phrase,
@@ -831,8 +834,8 @@ impl Dite for AutresMessages {
 fn autres_signalements(boite: &problemes::BoiteDuPoste) -> R<AutresMessages> {
     let liste = problemes::signalements(boite)?;
     let anciens = &liste[crate::ecran::MONTRES_D_ABORD.min(liste.len())..];
-    let tableaux = tableau_des_messages(anciens, compagnie::bridage::paquet_soude()).into_iter().collect();
-    Ok(AutresMessages { phrase: socle::phrase!("Messages à l'éditeur : {} plus anciens.", anciens.len()), ecran: EcranRendu { tableaux, ..EcranRendu::vide() } })
+    let fil = fil_des_messages(anciens, compagnie::bridage::paquet_soude());
+    Ok(AutresMessages { phrase: socle::phrase!("Messages à l'éditeur : {} plus anciens.", anciens.len()), ecran: EcranRendu { fil, ..EcranRendu::vide() } })
 }
 
 /// LE MERCI D'UN MESSAGE QU'ON VIENT D'ENVOYER, en tete de la boite : enregistre, il part seul ; deja enregistre (un
@@ -844,7 +847,7 @@ fn merci_du_message(deja: bool) -> crate::Encart {
 }
 
 
-/// LES MESSAGES AU DEVELOPPEUR PARTENT, juste apres que `signalement-envoyer` les a enregistres (la fenetre le fait en
+/// LES MESSAGES A L'EDITEUR PARTENT, juste apres que `signalement-envoyer` les a enregistres (la fenetre le fait en
 /// fond, la ligne de commande en attend la fin) : ceux de la boite de la compagnie que nomme `o`, ou, sans compagnie,
 /// ceux de la boite du poste. Ce qui ne part pas garde sa ligne et part a l'ouverture suivante ; la panne se note au
 /// journal du moteur. Ranger ce qui est parti est une marche.

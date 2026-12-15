@@ -2535,6 +2535,20 @@ function dessinerUnTableau(t) {
       classe(t.colonnes[k])}>${v == null ? "" : t.colonnes[k].pastille && x.couleur ? pastilleDeLEtat({ couleur: x.couleur, mots: v }) : echapper(v)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
 }
 
+/** LE FIL, la pièce de la charte (`routes::ecran::FilRendu` : « Vos messages ») : son intitulé, puis chaque message, sa
+ *  question et son jour, et dessous ce qui lui répond. Une réponse (`sorte` : `reponse`) se pose en retrait, son libellé,
+ *  son jour et la pastille « Nouvelle » que la route lui donne au-dessus de son texte ; ce qui en tient lieu (`attente`)
+ *  s'écrit en discret. La page ne décide rien : ce qui est neuf, c'est la pastille rendue. */
+function dessinerLeFil(f) {
+  if (!f) return "";
+  const le = (x) => (x ? `<span class="fil-le">${echapper(x)}</span>` : "");
+  const reponse = (r) => r.sorte === "reponse"
+    ? `<div class="fil-reponse${r.nouvelle ? " neuve" : ""}"><div class="fil-qui">${echapper(r.qui)}${pastilleDeLEtat(r.nouvelle)}${le(r.le)}</div><div>${echapper(r.texte)}</div></div>`
+    : `<div class="fil-reponse attente">${echapper(r.texte)}</div>`;
+  return `<div class="fil"><h3 class="bloc-titre">${echapper(f.intitule)}</h3>${f.messages.map((m) =>
+    `<div class="fil-message"><div class="fil-question"><span>${echapper(m.question)}</span>${le(m.le)}</div>${reponse(m.reponse)}</div>`).join("")}</div>`;
+}
+
 /** POSE DANS `cible` L'ÉCRAN RENDU `r` (`routes::ecran::EcranRendu`) ; ce qu'il n'a pas, la route ne l'écrit pas.
  *  - Ce qu'il dit en tête : ses encarts.
  *  - Ses rangs : chacun ce qui s'y regarde (`montre`, le document que la route nomme : à gauche, la place gardée sur
@@ -2891,8 +2905,8 @@ function poserLEcranRendu(cible, r, relire) {
   const dessinGestes = gestes.length || ouvrir.length ? `<div data-gestes-ecran>${gestesDansLOrdre(gestes, dansLAvance, sansListe)}${ouvrir
     .map((o, k) => `<button class="secondaire" data-ouvrir-ecran="${k}">${echapper(o.dit)}</button>`).join("")}</div><div data-sous-les-gestes></div>` : "";
   const dessinListes = !prennent ? "" : `<div data-gestes-listes>${gestesDansLOrdre(gestes, dansLAvance, (x) => !!x.en_case)}</div>`;
-  // Ses tableaux (la pièce de la charte, `dessinerUnTableau`), puis ce qui se lit replié (`unDepliant`, plus haut).
-  const dessinTableaux = (r.tableaux || []).map(dessinerUnTableau).join("");
+  // Ses tableaux (la pièce de la charte, `dessinerUnTableau`) et son fil (`dessinerLeFil`), puis ce qui se lit replié (`unDepliant`, plus haut).
+  const dessinTableaux = (r.tableaux || []).map(dessinerUnTableau).join("") + dessinerLeFil(r.fil);
   const dessinReplis = (r.replis || []).filter((d) => d.sous == null).map(unDepliant).join("");
   // Ses tuiles (`dessinDesTuiles`), sous ce qu.il dit en tête ; ce qu.il pose sous lui (`dessous`), à la fin.
   const tuiles = r.tuiles || [];

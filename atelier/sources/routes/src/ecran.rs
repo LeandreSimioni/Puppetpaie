@@ -125,6 +125,9 @@ pub(crate) struct EcranRendu<C, K = CaseDeFiche, V = SansCharge, X = SansCharge>
     /// Ses tableaux, sous ses rangs (le tableau de la charte, `socle::ecran::TableauRendu`) : ce qui se lit en colonnes.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub(crate) tableaux: Vec<socle::ecran::TableauRendu>,
+    /// Son fil, sous ses tableaux (la piece « fil » de la charte, `FilRendu`) : des messages et ce qui leur repond.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) fil: Option<FilRendu>,
     /// LA SUITE D'UNE LISTE LONGUE, sous ses tableaux : le rang qui se deplie sur le reste (`RangDeLEcran::les_autres`) ;
     /// aucune : la liste est toute la.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -151,8 +154,8 @@ pub(crate) struct EcranRendu<C, K = CaseDeFiche, V = SansCharge, X = SansCharge>
     /// relisent seuls apres leurs gestes. Aucune : rien.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub(crate) dessous: Vec<LectureDessous<C>>,
-    /// CE QUE L'ECRAN FAIT EN SE MONTRANT : la route qu'il appelle sans charge quand il se pose (les reponses du
-    /// developpeur, lues en ouvrant « Un problème, une idée ? ») ; aucune : rien. En ligne de commande, on l'appelle
+    /// CE QUE L'ECRAN FAIT EN SE MONTRANT : la route qu'il appelle sans charge quand il se pose (les reponses de
+    /// l'editeur, lues en ouvrant « Un problème, une idée ? ») ; aucune : rien. En ligne de commande, on l'appelle
     /// apres avoir lu l'ecran.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) en_se_montrant: Option<Route>,
@@ -165,6 +168,41 @@ pub(crate) struct EcranRendu<C, K = CaseDeFiche, V = SansCharge, X = SansCharge>
     /// CE QU'IL ATTEND (`AttenteDeLEcran`) ; rien : il n'attend rien.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) attendre: Option<AttenteDeLEcran<C>>,
+}
+
+/// LE FIL D'UN ECRAN (« Vos messages », dans « Un problème, une idée ? ») : son intitule, et chaque message, la question
+/// posee et ce qui y repond. La page le dessine avec la piece « fil » de la charte (`dessinerLeFil`, `js/avance.js`) et
+/// n'y decide rien : ce qui est neuf, c'est la route qui le dit.
+#[derive(Debug, Clone, Serialize)]
+pub(crate) struct FilRendu {
+    pub(crate) intitule: &'static str,
+    pub(crate) messages: Vec<MessageDuFil>,
+}
+
+/// UN MESSAGE DU FIL : la question (son texte), son jour, et ce qui y repond.
+#[derive(Debug, Clone, Serialize)]
+pub(crate) struct MessageDuFil {
+    pub(crate) question: String,
+    pub(crate) le: String,
+    pub(crate) reponse: ReponseDuFil,
+}
+
+/// CE QUI REPOND A UN MESSAGE DU FIL : la reponse, son libelle, son texte, son jour quand on le sait, et la pastille
+/// « Nouvelle » tant qu'elle n'est pas lue ; ou, sans reponse, ce qui en tient lieu (« Pas encore de réponse. »).
+#[derive(Debug, Clone, Serialize)]
+#[serde(tag = "sorte", rename_all = "snake_case")]
+pub(crate) enum ReponseDuFil {
+    Reponse {
+        qui: &'static str,
+        texte: String,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        le: Option<String>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        nouvelle: Option<socle::ecran::Pastille>,
+    },
+    Attente {
+        texte: String,
+    },
 }
 
 /// UN ECRAN QUI S'OUVRE EN BOITE (`catalogue::Ecran::Boite` : les pieces d'un carre) : son titre, le mot qui la referme, et
@@ -219,6 +257,7 @@ impl<C, K, V, X> EcranRendu<C, K, V, X> {
             cases: Vec::new(),
             disposition: DispositionDesCases::EnGrille,
             tableaux: Vec::new(),
+            fil: None,
             suite: None,
             replis: Vec::new(),
             a_inserer: None,
