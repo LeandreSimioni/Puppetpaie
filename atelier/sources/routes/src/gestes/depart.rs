@@ -1006,7 +1006,7 @@ pub(crate) fn fabriquer_documents(ctx: &Contexte, compagnie: &VariablesDeLaCompa
     // Dans le brouillon du geste, pose une fois les documents fabriques : un refus n'ecrit rien. Les engagements en cours
     // ce mois-la recoivent leurs chapitres jusqu'a douze mois apres lui.
     let brouillon = engagement::stock::Brouillon::au_besoin(&ctx.racine);
-    engagement::etats::prolonger_les_chapitres(ctx, compagnie, mois)?;
+    engagement::etats::prolonger_les_chapitres(ctx, compagnie, mois, crate::redire::preuve(ctx)?)?;
     let garder = lus_pour(ctx, mois, cles);
     let validees = engagement::etats::validees_du_mois_parmi(ctx, compagnie, mois, &departs, &garder)?;
     let ent = ctx.pour_un_modele(&ctx.entreprise_du_mois(mois));

@@ -645,10 +645,11 @@ fn calculer(racine: &Path, catalogues: &Arc<droit::catalogue::Catalogues>, c: &C
     let vue = VueDuMois { mois: l.mois, taux_cachet: None, engagements: vec![carte] };
     let ctx = Contexte::de(lu.clone(), aujourdhui, aujourdhui);
     let compagnie = engagement::variables::variables_de_la_compagnie(&lu);
+    let rien_n_attend = crate::redire::preuve(&ctx)?;
     let calcule = match l.vise {
-        Cible::Brut => engagement::pour_l_ecran(&ctx, &compagnie, &vue, &[]).map(|s| s.paies),
+        Cible::Brut => engagement::pour_l_ecran(&ctx, &compagnie, &vue, &[], rien_n_attend).map(|s| s.paies),
         Cible::Net | Cible::Cout => match RangDansLeMois::du_premier(&vue.engagements, |_| true) {
-            Some(i) => match engagement::viser::viser(&ctx, &compagnie, &vue, i, None, l.vise, montant) {
+            Some(i) => match engagement::viser::viser(&ctx, &compagnie, &vue, i, None, l.vise, montant, rien_n_attend) {
                 Ok(v) => Ok(v.paies),
                 Err(engagement::viser::RefusVisee::Refus(e) | engagement::viser::RefusVisee::Calcul(e)) => Err(e),
             },

@@ -514,7 +514,7 @@ fn ecran_de_l_identite(ctx: &Contexte, v: &Identite) -> R<EcranDeLIdentite> {
                 .disant(vec![INTRO.to_string()])
                 .montrant(Route::IdentiteAllegement),
         );
-        RangDeLEcran { bloc: None, titre, dit: vec![dit], pastille: Some(pastille_de(quoi, e)), etat, montre, dossiers: Vec::new(), gestes, deplie: None, ouvre: None, actions: Vec::new(), coche: None }
+        RangDeLEcran { bloc: None, titre, dit: vec![dit], pastille: Some(pastille_de(quoi, e)), etat, montre, dossiers: Vec::new(), gestes, deplie: None, ouvre: None, actions: Vec::new(), coche: None, redire: None }
     });
     let intro = Encart::de(socle::ecran::EtatDEcran::Information, "", INTRO);
     Ok(EcranRendu { encarts: vec![intro], rangs: rangs.collect(), ..EcranRendu::vide() })

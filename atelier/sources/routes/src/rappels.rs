@@ -349,8 +349,10 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
 }
 
 /// LES DEUX LECTURES DE L'OUVERTURE QUI DISENT « POUR DÉMARRER » (`etat_garde`), d'un seul calcul de sa liste : `rappels`
-/// (qu'elle ouvre la boite, ou son refus) et `pour-demarrer`.
-pub(crate) fn rappels_et_pour_demarrer(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie) -> (R<Rendu>, R<Rendu>) {
+/// (qu'elle ouvre la boite, ou son refus) et `pour-demarrer`. `_rien_n_attend` : la preuve qu'aucune valeur d'une fiche
+/// n'attend d'etre saisie de nouveau (`redire::preuve`) ; sans elle, une case illisible s'y lirait vide et se dirait a
+/// remplir.
+pub(crate) fn rappels_et_pour_demarrer(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, _rien_n_attend: droit::contexte::RienNAttend) -> (R<Rendu>, R<Rendu>) {
     let demarrage = pour_demarrer(ctx);
     let rappels = rappels(ctx, compagnie, &demarrage).and_then(en_json);
     (rappels, demarrage.and_then(|d| pour_demarrer_vu(ctx, d)).and_then(en_json))
@@ -898,7 +900,7 @@ impl Echeance {
 
     /// L'echeance en rang de l'echeancier, disant `dit`.
     fn en_rang(&self, dit: Vec<String>) -> R<RangDEcheance> {
-        Ok(RangDeLEcran { bloc: None, titre: self.titre.clone(), dit, pastille: Some(self.pastille()), etat: None, montre: None, dossiers: Vec::new(), gestes: self.gestes()?, deplie: None, ouvre: None, actions: Vec::new(), coche: None })
+        Ok(RangDeLEcran { bloc: None, titre: self.titre.clone(), dit, pastille: Some(self.pastille()), etat: None, montre: None, dossiers: Vec::new(), gestes: self.gestes()?, deplie: None, ouvre: None, actions: Vec::new(), coche: None, redire: None })
     }
 }
 

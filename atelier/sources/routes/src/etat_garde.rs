@@ -359,10 +359,10 @@ fn lire_le_mois(o: &Options, ctx: &Contexte, mois: Mois) -> R<EtatDuMois> {
     if engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.a_une_saisie(mois)? || !engagement::paies::versements_du_mois(&ctx.racine, mois)?.is_empty() {
         lectures.push((Route::Apercu, lecture(o, Route::Apercu, &charge)));
     }
-    // Les deux etats se font ici, sous le barrage de leur route, comme les lectures sous le leur (`servir_la_route`) :
-    // pendant qu'une valeur attend, leur refus reste sur leurs pieces, le mois se lit.
-    let etats = match crate::redire::barrage(ctx, Route::EtatDuMois) {
-        Ok(()) => Ok(crate::etapes::les_deux_etats(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.lu), mois)?),
+    // Les deux etats se font ici, sur la preuve que rien n'attend (`redire::preuve`) : pendant qu'une valeur attend,
+    // leur refus reste sur leurs pieces, le mois se lit.
+    let etats = match crate::redire::preuve(ctx) {
+        Ok(rien_n_attend) => Ok(crate::etapes::les_deux_etats(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.lu), mois, rien_n_attend)?),
         Err(e) => Err(e),
     };
     Ok(EtatDuMois { mois, etats, lectures })
@@ -376,15 +376,16 @@ fn lire_l_ouverture(o: &Options, ctx: &Contexte) -> R<EtatDeLOuverture> {
         lectures.insert(route.nom().to_string(), lecture(o, route, &c));
     }
     let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.lu);
-    // Celles qui se font ici passent le barrage de leur route, comme celles que les routes servent.
-    let (rappels, pour_demarrer) = match crate::redire::barrage(ctx, Route::Rappels).and_then(|()| crate::redire::barrage(ctx, Route::PourDemarrer)) {
-        Ok(()) => crate::rappels::rappels_et_pour_demarrer(ctx, compagnie),
-        Err(e) => (Err(e.clone()), Err(e)),
+    // Celles qui se font ici prennent la preuve que rien n'attend (`redire::preuve`) : sans elle, chacune rend son refus.
+    let preuve = crate::redire::preuve(ctx);
+    let (rappels, pour_demarrer) = match &preuve {
+        Ok(rien_n_attend) => crate::rappels::rappels_et_pour_demarrer(ctx, compagnie, *rien_n_attend),
+        Err(e) => (Err(e.clone()), Err(e.clone())),
     };
     for (route, rendu) in [(Route::Rappels, rappels), (Route::PourDemarrer, pour_demarrer)] {
         lectures.insert(route.nom().to_string(), socle::ecriture::json_en_ligne(&Reponse::de(route, rendu)));
     }
-    let (ouvre, reponse) = match crate::redire::barrage(ctx, Route::MoisAOuvrir).and_then(|()| crate::etapes::le_mois_a_ouvrir(ctx, compagnie)) {
+    let (ouvre, reponse) = match preuve.and_then(|rien_n_attend| crate::etapes::le_mois_a_ouvrir(ctx, compagnie, rien_n_attend)) {
         Ok((m, rendu)) => (Some(m), Reponse::de(Route::MoisAOuvrir, Ok(rendu))),
         Err(e) => (None, Reponse::de(Route::MoisAOuvrir, Err(e))),
     };
@@ -398,20 +399,20 @@ pub fn route(o: &Options, porte: &Porte, charge: &Charge) -> R<Rendu> {
     match porte.route {
         Route::EtatParEngagement => {
             let ChargeEtatParEngagement { mois, engagement } = charge.lire()?;
-            let etats = crate::etapes::les_deux_etats(porte.ctx, &engagement::variables::variables_de_la_compagnie(&porte.ctx.lu), mois)?;
-            let par: crate::etapes::EtatParEngagement = etats.par_engagement(&crate::envois_en_fond::EnvoisDuMois::de(&porte.ctx.racine, mois), engagement.as_ref())?;
+            let etats = crate::etapes::les_deux_etats(porte.ctx, &engagement::variables::variables_de_la_compagnie(&porte.ctx.lu), mois, crate::redire::preuve(porte.ctx)?)?;
+            let par:crate::etapes::EtatParEngagement = etats.par_engagement(&crate::envois_en_fond::EnvoisDuMois::de(&porte.ctx.racine, mois), engagement.as_ref())?;
             en_json(par)
         }
         Route::EmbauchesDuMois => {
             let ChargeMois { mois } = charge.lire()?;
-            let etats = crate::etapes::les_deux_etats(porte.ctx, &engagement::variables::variables_de_la_compagnie(&porte.ctx.lu), mois)?;
-            let boite: crate::etapes::EmbauchesDuMois = etats.embauches(&crate::envois_en_fond::EnvoisDuMois::de(&porte.ctx.racine, mois))?;
+            let etats = crate::etapes::les_deux_etats(porte.ctx, &engagement::variables::variables_de_la_compagnie(&porte.ctx.lu), mois, crate::redire::preuve(porte.ctx)?)?;
+            let boite:crate::etapes::EmbauchesDuMois = etats.embauches(&crate::envois_en_fond::EnvoisDuMois::de(&porte.ctx.racine, mois))?;
             en_json(boite)
         }
         Route::EtatDuMois => {
             let ChargeMois { mois } = charge.lire()?;
-            let etats = crate::etapes::les_deux_etats(porte.ctx, &engagement::variables::variables_de_la_compagnie(&porte.ctx.lu), mois)?;
-            let dit: DuMois = du_mois(&porte.ctx.racine, &etats, crate::envois_en_fond::EnvoisDuMois::de(&porte.ctx.racine, mois))?;
+            let etats = crate::etapes::les_deux_etats(porte.ctx, &engagement::variables::variables_de_la_compagnie(&porte.ctx.lu), mois, crate::redire::preuve(porte.ctx)?)?;
+            let dit:DuMois = du_mois(&porte.ctx.racine, &etats, crate::envois_en_fond::EnvoisDuMois::de(&porte.ctx.racine, mois))?;
             en_json(dit)
         }
         Route::Mois => {

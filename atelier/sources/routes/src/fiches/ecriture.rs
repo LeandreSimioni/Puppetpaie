@@ -1675,12 +1675,15 @@ pub(crate) fn enregistrer_fiche(ctx: &Contexte, charge: ChargeEnregistrer) -> R<
     rendu
 }
 
-/// `engagement::etats::reessayer_les_refus`, sur la compagnie relue : ce que le geste vient d'ecrire s'y lit.
+/// `engagement::etats::reessayer_les_refus`, sur la compagnie relue : ce que le geste vient d'ecrire s'y lit. Tant qu'une
+/// valeur d'une fiche attend d'etre saisie de nouveau (`redire`), rien ne se calcule : les chapitres refuses se
+/// reessaient au geste qui redit la derniere.
 pub(crate) fn reessayer_les_refus(ctx: &Contexte, salarie: Option<&IdSalarie>) -> R<()> {
     let relu = mur::relu(ctx)?;
+    let Ok(rien_n_attend) = relu.rien_n_attend() else { return Ok(()) };
     let compagnie = engagement::variables::variables_de_la_compagnie(&relu.lu);
     let departs = envois::journal::lu(&relu.racine)?.departs;
-    engagement::etats::reessayer_les_refus(&relu, &compagnie, salarie, &departs)
+    engagement::etats::reessayer_les_refus(&relu, &compagnie, salarie, &departs, rien_n_attend)
 }
 
 fn enregistrer<F: SorteDeFiche>(ctx: &Contexte, e: Enregistrement<F::Cle>) -> R<FicheEnregistree<F::Cle>> {
@@ -1692,7 +1695,8 @@ fn enregistrer<F: SorteDeFiche>(ctx: &Contexte, e: Enregistrement<F::Cle>) -> R<
     }
     // PENDANT LA DEMANDE (`crate::redire`), la saisie ne sert qu'a y repondre : chaque changement redit une case
     // illisible de cette fiche, sinon elle refuse comme le barrage, et aucun ecrivain du moteur ne tourne.
-    if let Some(attente) = crate::redire::refus_de_la_demande(ctx)? {
+    if let Err(v) = ctx.rien_n_attend() {
+        let attente = crate::redire::refus_d_attente(ctx, v)?;
         let illisibles = match F::brute(ctx, cle.as_ref()) {
             Some(b) => droit::fiche::cases_illisibles(b),
             None => Vec::new(),
@@ -1847,6 +1851,17 @@ pub(crate) fn anomalies_saisies<F: SorteDeFiche>(ctx: &Contexte, t: &Tapee<F::Pl
 /// (`ouverture::configuration`) et la fiche ouverte sans saisie (`fiches::rendue`) les comptent ensemble.
 pub(crate) fn anomalies_enregistrees<F: SorteDeFiche>(plate: &F::Plate) -> R<Vec<Anomalie>> {
     champs::verifier_fiche(F::a_juger(plate))
+}
+
+/// LES ANOMALIES `anomalies` DE LA FICHE `cle`, AVEC CE QUI NE SE LIT PLUS : une valeur que son fichier porte et que le
+/// type de sa case ne lit plus se montre sur sa case, jamais vide (`redire::anomalies_de`), et y porte sa seule anomalie :
+/// la verification, qui la lirait vide, ne dit rien de cette case. La fiche rendue (`rendue`) et les erreurs du bandeau
+/// (`ouverture`) les comptent ainsi.
+pub(crate) fn avec_les_illisibles<F: SorteDeFiche>(ctx: &Contexte, cle: Option<&F::Cle>, anomalies: Vec<Anomalie>) -> Vec<Anomalie> {
+    let Some(brute) = F::brute(ctx, cle) else { return anomalies };
+    let illisibles = crate::redire::anomalies_de(brute);
+    let autres: Vec<Anomalie> = anomalies.into_iter().filter(|a| !illisibles.iter().any(|i| i.champ == a.champ)).collect();
+    illisibles.into_iter().chain(autres).collect()
 }
 
 /// CE QUE L'ECRAN DIT D'UNE ANOMALIE `a` DE LA FICHE `nom` : sa case, nommee comme la fiche la montre (son libelle), et

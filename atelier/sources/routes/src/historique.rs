@@ -133,7 +133,7 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
         }
         Route::Regularisations => {
             let SansCharge {} = charge.lire()?;
-            en_json(regularisations(ctx)?)
+            en_json(regularisations(ctx, crate::redire::preuve(ctx)?)?)
         }
         Route::Cloture => en_json(cloture(ctx, charge.lire()?)?),
         Route::ExportCompta => en_json(crate::gestes::exercice_ecrit::export_compta_route(ctx, charge.lire()?)?),
@@ -279,12 +279,13 @@ fn ecran_de_l_historique(ctx: &Contexte, c: &ChargeDeLEcran) -> R<EcranDeLHistor
     }
     let dossier = crate::ecran::DossierDuRang { dit: String::new(), ou: crate::ecran::OuEstLeDossier::Poste { chemin: documents::DossierHorsDuMois::Exercices.sous(&ctx.racine) }, ouvrir: DOSSIER_DES_ARCHIVES };
     rangs.push(RangDeLEcran { dossiers: vec![dossier], ..RangDeLEcran::dit(ARCHIVES_DES_EXERCICES.to_string(), Vec::new()).dans(L_ANNEE) });
-    // Les corrections, par mois d'origine : elles recalculent des paies, donc refusent comme leur route tant qu'une
-    // valeur d'une fiche attend, et le refus reste sur leur rang.
-    let corrections = match crate::redire::barrage(ctx, Route::Regularisations) {
-        Ok(()) => regularisations(ctx)?.corrections,
+    // Les corrections, par mois d'origine : elles recalculent des paies, donc prennent la preuve que rien n'attend
+    // (`redire::preuve`) ; sans elle, le refus reste sur leur rang, avec le geste qui ouvre la demande.
+    let corrections = match crate::redire::preuve(ctx) {
+        Ok(rien_n_attend) => regularisations(ctx, rien_n_attend)?.corrections,
         Err(e) => {
-            rangs.push(RangDeLEcran::dit(e.phrase, Vec::new()).dans(LES_CORRECTIONS));
+            let redire = crate::redire::demande_du_refus(&e);
+            rangs.push(RangDeLEcran { redire, ..RangDeLEcran::dit(e.phrase, Vec::new()).dans(LES_CORRECTIONS) });
             Vec::new()
         }
     };
@@ -433,7 +434,9 @@ struct CorrectionDite {
 
 /// La route `regularisations` : par mois d'origine, les corrections que la page montre
 /// (`crate::regularisation::corrections_du_mois`) : celles deja portees par la DSN d'un mois suivant, puis celles a porter.
-fn regularisations(ctx: &Contexte) -> R<Regularisations> {
+/// `_rien_n_attend` : la preuve qu'aucune valeur d'une fiche n'attend d'etre saisie de nouveau (`redire::preuve`) ; les
+/// corrections recalculent des paies.
+fn regularisations(ctx: &Contexte, _rien_n_attend: droit::contexte::RienNAttend) -> R<Regularisations> {
     let mut out = Vec::new();
     let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.lu);
     for mois in engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.mois_saisis(socle::mois::Mois::du_jour(&ctx.aujourdhui))? {

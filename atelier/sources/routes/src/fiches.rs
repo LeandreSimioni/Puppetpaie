@@ -40,7 +40,7 @@ mod ecriture;
 mod rendue;
 pub(crate) use rendue::{case_a_redire, case_a_remplir, CaseARemplirVue, CaseDeLaFiche, HistoireDUneCase, ListesDuSalarie, PartieDeLaFiche};
 pub(crate) use rendue::{valeur_en_mots, choix_de_la_case, metiers_d_une_fiche, pays_de_naissance, pays_de_nationalite};
-pub(crate) use ecriture::{anomalies_enregistrees, avec_libelles, case_vide, comblee, ecrire_fiche, ecrire_fichier, inscrire_etablissements, inscrire_taux_atmp, lire_fichier, poser, poser_au, preparer, ChangementDit, Forcer, SorteDeFiche};
+pub(crate) use ecriture::{anomalies_enregistrees, avec_les_illisibles, avec_libelles, case_vide, comblee, ecrire_fiche, ecrire_fichier, inscrire_etablissements, inscrire_taux_atmp, lire_fichier, poser, poser_au, preparer, ChangementDit, Forcer, SorteDeFiche};
 
 const NOM_FICHE: Legende = dit("Fiche", "la fiche ; seuls un salarié et un spectacle s'archivent");
 const CLE_FICHE: Legende = dit("Clé", "la clé d'un salarié ou d'un spectacle ; absente pour une fiche neuve ou celle de l'employeur");
@@ -1326,7 +1326,7 @@ pub fn exemple_dfs() -> R<Option<fq::ExempleDfs>> {
     }
     let saisie = engagement::saisie::VueDuMois { mois, taux_cachet: None, engagements };
     let ctx = mur::contexte(&racine, Some(jour))?;
-    let paies = engagement::pour_l_ecran(&ctx, &engagement::variables::variables_de_la_compagnie(&ctx.lu), &saisie, &[])?.paies;
+    let paies = engagement::pour_l_ecran(&ctx, &engagement::variables::variables_de_la_compagnie(&ctx.lu), &saisie, &[], crate::redire::preuve(&ctx)?)?.paies;
     let (avec, sans): (Vec<_>, Vec<_>) = paies.iter().partition(|p| p.deduction_forfaitaire.is_some());
     // Deux paies du meme cachet, l'une sans la deduction, l'autre avec : le gabarit ne dit rien d'autre.
     let ([sans], [avec]) = (sans.as_slice(), avec.as_slice()) else {

@@ -1173,6 +1173,19 @@ impl std::ops::Deref for EntrepriseDuDocument {
     }
 }
 
+/// LA PREUVE QUE RIEN N'ATTEND D'ETRE SAISI DE NOUVEAU : aucune valeur des fiches de la compagnie n'est illisible
+/// (`fiche::NonLu::Valeur`). Ce qui calcule la prend en argument (une paie, `engagement::calcul` ; les etats du mois,
+/// les rappels, le mois a ouvrir, les corrections, `routes`) : sans elle, cela ne compile pas. Seul
+/// `Contexte::rien_n_attend` la fabrique, apres avoir regarde les fiches.
+#[derive(Debug, Clone, Copy)]
+pub struct RienNAttend(());
+
+/// LES VALEURS QUI ATTENDENT D'ETRE SAISIES DE NOUVEAU (chacune une `fiche::NonLu::Valeur`, dans l'ordre des fichiers) :
+/// ce que rend `Contexte::rien_n_attend` a la place de la preuve, de quoi composer le refus qui renvoie a la demande
+/// (`routes::redire`).
+#[derive(Debug, Clone)]
+pub struct ValeursEnAttente(pub Vec<crate::fiche::NonLu>);
+
 /// Les donnees de la compagnie, lues une fois, et resolues a une date (`lue_au`).
 #[derive(Debug, Clone)]
 pub struct Contexte {
@@ -1984,6 +1997,17 @@ PSS_H_METROP).",
             out.extend(non_lus(s, &FicheNommee::Spectacle(k.clone())));
         }
         out
+    }
+
+    /// RIEN N'ATTEND-IL D'ETRE SAISI DE NOUVEAU ? La seule fabrique de la preuve que ce qui calcule exige
+    /// (`RienNAttend`) : aucune valeur des fiches n'est illisible. Sinon, les valeurs qui attendent, dans l'ordre des
+    /// fichiers, de quoi composer le refus (`routes::redire`).
+    pub fn rien_n_attend(&self) -> Result<RienNAttend, ValeursEnAttente> {
+        let valeurs: Vec<crate::fiche::NonLu> = self.non_lus().into_iter().filter(|n| matches!(n, crate::fiche::NonLu::Valeur { .. })).collect();
+        match valeurs.is_empty() {
+            true => Ok(RienNAttend(())),
+            false => Err(ValeursEnAttente(valeurs)),
+        }
     }
 
     /// La fiche Employeur telle qu'ecrite, datee.

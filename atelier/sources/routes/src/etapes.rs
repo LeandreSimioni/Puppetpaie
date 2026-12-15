@@ -47,7 +47,7 @@ use crate::catalogue::{Ecran, Place};
 use crate::SansCharge;
 use crate::declaration::{charge, legendes};
 use socle::ecran::couleur_de_l_etat;
-use crate::enveloppe::{en_json, Charge, Dite, Phrase, Porte, Rendu};
+use crate::enveloppe::{Charge, Dite, Phrase, Porte, Rendu};
 use crate::depots::{Designation, EmbaucheDesignee, Quoi};
 use crate::gestes::signature::ContratSigneDit;
 
@@ -2051,7 +2051,7 @@ impl<'a> Moteur<'a> {
         identites.retain(|_| m.next().is_some_and(Option::is_none));
         let mut m = manques.iter();
         data.engagements.retain(|_| m.next().is_some_and(Option::is_none));
-        let mut paies = engagement::lue_sans_paie(self.ctx, self.compagnie, &data).map_err(classer_saisie)?;
+        let mut paies = engagement::lue_sans_paie(self.ctx, self.compagnie, &data, crate::redire::preuve(self.ctx)?).map_err(classer_saisie)?;
         engagement::numeros::numeroter_les_contrats(self.ctx, &mut paies, &self.departs()?)?;
         Ok(SaisieMois { paies, identites, manques })
     }
@@ -2066,7 +2066,7 @@ impl<'a> Moteur<'a> {
         let manques = super::mois::manques_de_la_saisie(self.ctx, self.compagnie, &data);
         let mut m = manques.iter();
         data.engagements.retain(|_| m.next().is_some_and(Option::is_none));
-        engagement::lue_sans_paie(self.ctx, self.compagnie, &data).map_err(classer_saisie)
+        engagement::lue_sans_paie(self.ctx, self.compagnie, &data, crate::redire::preuve(self.ctx)?).map_err(classer_saisie)
     }
 
     // --------------------------------------------- ce que le journal et la saisie disent
@@ -2526,8 +2526,10 @@ impl<'a> Moteur<'a> {
 
     /// Ou en est le mois vis-a-vis de
     /// l'annule-et-remplace.
-    /// `nic` : l'etablissement dont on parle (`Null` : le principal).
-    pub(crate) fn etat_remplacement(&mut self, le_mois: Mois, nic: Option<&Nic>) -> R<Remplacement> {
+    /// `nic` : l'etablissement dont on parle (`Null` : le principal). `_rien_n_attend` : la preuve qu'aucune valeur d'une
+    /// fiche n'attend d'etre saisie de nouveau (`redire::preuve`) : il compare des paies et lit l'etablissement de la
+    /// fiche, ou l'illisible se lirait vide.
+    pub(crate) fn etat_remplacement(&mut self, le_mois: Mois, nic: Option<&Nic>, _rien_n_attend: droit::contexte::RienNAttend) -> R<Remplacement> {
         let faits = self.depots_reels(le_mois, nic)?;
         let lim = self.limite(le_mois)?;
         let mois = le_mois;
@@ -2987,7 +2989,7 @@ impl<'a> Moteur<'a> {
             return Ok(Groupe::de(EtatCase::Refuse, None, String::new(), "refusée · l'éditeur est prévenu".into(), Some(au_depot), Some(historique(le_mois))));
         }
         // Partie : faite, tant qu'aucun retour ne revient KO. Ce qui la rouvre : une paie modifiee depuis.
-        let r = self.etat_remplacement(le_mois, nic)?;
+        let r = self.etat_remplacement(le_mois, nic, crate::redire::preuve(self.ctx)?)?;
         let libelle = format!("Refaire la DSN (annule-et-remplace, ordre {})…", r.prochain_ordre);
         let veille = echeance_dsn(echeance.limite_de_l_annule_et_remplace()?, "Cahier technique DSN 2026.1, § 1.4.2 (atelier/reference/norme-dsn/texte/chapitre-1-la-norme.txt)");
         let modifiee = r.saisie_modifiee == Some(true);
@@ -3665,7 +3667,7 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
     match porte.route {
         Route::MoisAOuvrir => {
             let SansCharge {} = charge.lire()?;
-            en_json(Moteur::nouveau(porte.ctx, &engagement::variables::variables_de_la_compagnie(&porte.ctx.lu)).mois_a_ouvrir()?)
+            Ok(le_mois_a_ouvrir(porte.ctx, &engagement::variables::variables_de_la_compagnie(&porte.ctx.lu), crate::redire::preuve(porte.ctx)?)?.1)
         }
         autre => Err(crate::enveloppe::route_inconnue(autre.nom())),
     }
@@ -3771,7 +3773,10 @@ pub(crate) fn boite_du_carre(l: &Ligne, envois: &crate::envois_en_fond::EnvoisDu
     Some(BoiteDUnCarre { titre, dit: (!dit.is_empty()).then(|| dit.join(", ")), etat: c.phrase, pieces })
 }
 
-pub(crate) fn les_deux_etats(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, mois: Mois) -> R<LesDeuxEtats> {
+/// LES DEUX ETATS DU MOIS `mois` (`etat-par-engagement`, `etat-du-mois`, la piece de l'ecran du mois). `_rien_n_attend` :
+/// la preuve qu'aucune valeur d'une fiche n'attend d'etre saisie de nouveau (`redire::preuve`) ; sans elle, ce qu'ils
+/// lisent des fiches y prendrait l'illisible pour vide.
+pub(crate) fn les_deux_etats(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, mois: Mois, _rien_n_attend: droit::contexte::RienNAttend) -> R<LesDeuxEtats> {
     let mut m = Moteur::nouveau(ctx, compagnie);
     let lignes = m.etat_par_engagement(mois)?;
     let non_actifs = non_actifs(ctx, mois)?;
@@ -3780,7 +3785,8 @@ pub(crate) fn les_deux_etats(ctx: &Contexte, compagnie: &engagement::variables::
 }
 
 /// LE MOIS A OUVRIR (`mois-a-ouvrir`), tel que l'ouverture le lit (`etat_garde`) : le mois, et la reponse rendue.
-pub(crate) fn le_mois_a_ouvrir(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie) -> R<(Mois, Rendu)> {
+/// `_rien_n_attend` : la preuve qu'aucune valeur d'une fiche n'attend d'etre saisie de nouveau (`redire::preuve`).
+pub(crate) fn le_mois_a_ouvrir(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, _rien_n_attend: droit::contexte::RienNAttend) -> R<(Mois, Rendu)> {
     let m = Moteur::nouveau(ctx, compagnie).mois_a_ouvrir()?;
     Ok((m.mois, Rendu::de(&m)?))
 }

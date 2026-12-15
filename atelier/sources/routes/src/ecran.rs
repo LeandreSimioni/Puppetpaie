@@ -183,8 +183,10 @@ pub(crate) struct EcranEnBoite<E> {
 
 /// CE QU'UN ECRAN OUVRE A COTE DE LUI, sans rien ecrire (la fiche d'un salarie, que la page pose sous la liste ; une
 /// fiche neuve) : ce qui le dit, et la lecture qui le rend (sa route et sa charge). La page de cette place le pose ou elle
-/// le montre (`quandOuvre`) ; en ligne de commande, on appelle la route avec la charge.
-#[derive(Debug, Clone, Serialize)]
+/// le montre (`quandOuvre`) ; en ligne de commande, on appelle la route avec la charge. Un refus le porte a part (la
+/// demande d'une valeur a saisir de nouveau, `redire::la_demande`) : il s'y relit (`enveloppe::APart`).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub(crate) struct AOuvrir<C> {
     pub(crate) dit: String,
     pub(crate) route: Route,
@@ -359,6 +361,10 @@ pub(crate) struct RangDeLEcran<C, V, X> {
     /// Sa case a cocher, quand les gestes de l'ecran prennent les rangs coches (`CocheDuRang`) ; aucune : il ne se coche pas.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) coche: Option<CocheDuRang<V>>,
+    /// Le geste qui ouvre la demande, quand ce que le rang dit est le refus d'une valeur a saisir de nouveau
+    /// (`redire::la_demande`) ; aucun : rien n'attend pour lui.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) redire: Option<AOuvrir<SansCharge>>,
 }
 
 /// UN RANG QUI SE COCHE (les contrats a faire signer) : ce qui le designe d'une lecture de l'ecran a la suivante (`cle`),
@@ -411,7 +417,7 @@ impl<C, V, X> RangDeLEcran<C, V, X> {
     /// Un rang `titre`, qui dit `dit`, sans pastille, sans rien a regarder ni geste : ce qui lui manque s'y pose par son
     /// nom (`..RangDeLEcran::dit`).
     pub(crate) fn dit(titre: String, dit: Vec<String>) -> Self {
-        RangDeLEcran { bloc: None, titre, dit, pastille: None, etat: None, montre: None, dossiers: Vec::new(), gestes: Vec::new(), deplie: None, ouvre: None, actions: Vec::new(), coche: None }
+        RangDeLEcran { bloc: None, titre, dit, pastille: None, etat: None, montre: None, dossiers: Vec::new(), gestes: Vec::new(), deplie: None, ouvre: None, actions: Vec::new(), coche: None, redire: None }
     }
 
     /// Le meme, dans le bloc `bloc`.

@@ -375,7 +375,7 @@ fn liste<F: SorteListee>(ctx: &Contexte, c: ListeDemandee) -> R<ListeDesFiches<F
         Ok(RangDeLEcran {
             bloc: bloc.map(str::to_string),
             ouvre: Some(CeQueLeRangOuvre { fiche: ouvrir(l, "Ouvrir la fiche".to_string()), aussi }),
-            pastille: Some(pastille_de_la_fiche::<F>(&l.ligne)?),
+            pastille: Some(pastille_de_la_fiche::<F>(ctx, &l.cle, &l.ligne)?),
             gestes: vec![activer],
             ..RangDeLEcran::dit(titre, dit)
         })

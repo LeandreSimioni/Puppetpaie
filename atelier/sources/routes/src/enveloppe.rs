@@ -436,10 +436,13 @@ pub struct APart {
     /// Ce qui a ete lu, ou ce que le systeme a dit.
     #[serde(skip_serializing_if = "Option::is_none")]
     detail: Option<String>,
-    /// Le nom d'une route qu'aucune fiche ne porte (`route_inconnue`), ou celle de la demande qui repare (une valeur a
-    /// saisir de nouveau : `valeurs-illisibles`, `redire::refus_de_la_demande`).
+    /// Le nom d'une route qu'aucune fiche ne porte (`route_inconnue`).
     #[serde(skip_serializing_if = "Option::is_none")]
     route: Option<String>,
+    /// Le geste qui ouvre la demande, quand le refus attend une valeur a saisir de nouveau (`redire::la_demande`) : ce
+    /// qui le dit, sa route (`valeurs-illisibles`) et sa charge.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    redire: Option<crate::ecran::AOuvrir<crate::SansCharge>>,
     /// Le rang d'un engagement dans son fichier (`engagement::stock`).
     #[serde(skip_serializing_if = "Option::is_none")]
     rang: Option<usize>,

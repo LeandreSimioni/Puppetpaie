@@ -400,17 +400,29 @@ fn sans_les_cases_vides<S: serde::Serializer>(vue: &VueDuMois, s: S) -> Result<S
 /// (`fiches::CaseARemplirVue`).
 #[derive(Debug, Clone, Serialize)]
 pub(crate) struct ACompleter {
-    /// Son titre, devant la phrase : « À compléter ».
+    /// Son titre, devant la phrase : « À compléter » ; « Ne se lit plus » quand c'est une valeur d'une fiche, a saisir
+    /// de nouveau, qui l'empeche de se calculer.
     titre: &'static str,
     phrase: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     remplir: Option<crate::fiches::CaseARemplirVue>,
+    /// Le geste qui ouvre la demande, quand c'est une valeur a saisir de nouveau (`redire::la_demande`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    redire: Option<crate::ecran::AOuvrir<crate::SansCharge>>,
 }
 
 impl ACompleter {
-    /// Ce que le refus `e` dit qu'il manque : sa phrase, et la case qu'il porte a part.
+    /// Ce que le refus `e` dit qu'il manque : sa phrase, et ce qu'il porte a part (la case a remplir, ou le geste qui
+    /// ouvre la demande d'une valeur a saisir de nouveau).
     pub(crate) fn de(e: &Echec) -> R<ACompleter> {
-        Ok(ACompleter { titre: "À compléter", phrase: e.phrase.clone(), remplir: crate::fiches::CaseARemplirVue::du_refus(e)? })
+        let redire = crate::redire::demande_du_refus(e);
+        let titre = if redire.is_some() { "Ne se lit plus" } else { "À compléter" };
+        Ok(ACompleter { titre, phrase: e.phrase.clone(), remplir: crate::fiches::CaseARemplirVue::du_refus(e)?, redire })
+    }
+
+    /// Une valeur a saisir de nouveau l'empeche-t-elle de se calculer ?
+    pub(crate) fn attend_une_valeur(&self) -> bool {
+        self.redire.is_some()
     }
 
     /// La phrase seule.
@@ -690,19 +702,30 @@ dites!(SaisieDuMois, TrousseDesCartes, ContratsEnCours, ContratsPasses, CarteEcr
 /// saisie pas finie, une case de la fiche de son salarie) se rend tel qu'il est ecrit, avec sa phrase : ouvrir le mois
 /// n'est pas payer, et le refus vient au calcul de sa paie (`apercu`, `valider-engagement`), pas aux autres.
 fn avec_les_lignes_calculees_des_permanents(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, saisie: VueDuMois) -> R<(VueDuMois, Vec<Option<ACompleter>>)> {
-    // Pendant qu'une valeur d'une fiche attend d'etre saisie de nouveau, rien ne se calcule : chaque carte se lit telle
-    // qu'elle est ecrite, a completer par la phrase qui nomme la valeur (`redire::refus_de_la_demande`).
-    if let Some(attente) = crate::redire::refus_de_la_demande(ctx)? {
-        let a_completer = saisie.engagements.iter().map(|_| ACompleter::de(&attente).map(Some)).collect::<R<Vec<_>>>()?;
-        return Ok((saisie, a_completer));
-    }
+    // Pendant qu'une valeur d'une fiche attend d'etre saisie de nouveau, rien ne se calcule (`redire::preuve`) : chaque
+    // carte se lit telle qu'elle est ecrite ; une carte en saisie porte la phrase qui nomme la valeur, une carte validee
+    // n'a rien a completer.
+    let preuve = crate::redire::preuve(ctx);
     let sans_engagement = VueDuMois { engagements: Vec::new(), ..saisie.clone() };
     let mut engagements = Vec::new();
     let mut a_completer = Vec::new();
     for e in &saisie.engagements {
         let seul = VueDuMois { engagements: vec![e.clone()], ..sans_engagement.clone() };
         let mut resolu = e.clone();
-        match engagement::lue_sans_paie(ctx, compagnie, &seul) {
+        let rien_n_attend = match &preuve {
+            Ok(p) => *p,
+            Err(_) if e.est_validee() => {
+                a_completer.push(None);
+                engagements.push(resolu);
+                continue;
+            }
+            Err(attente) => {
+                a_completer.push(Some(ACompleter::de(attente)?));
+                engagements.push(resolu);
+                continue;
+            }
+        };
+        match engagement::lue_sans_paie(ctx, compagnie, &seul, rien_n_attend) {
             Ok(paies) => {
                 for p in &paies {
                     // Les lignes d'un permanent sont CALCULEES, pas saisies.
@@ -2043,6 +2066,9 @@ pub(crate) fn manques_de_la_saisie(ctx: &Contexte, compagnie: &VariablesDeLaComp
     let gardes: Vec<usize> = (0..tous.len()).filter(|j| !tous[*j].est_validee() || valides[*j].is_none()).collect();
     let lue = VueDuMois { engagements: gardes.iter().map(|j| tous[*j].clone()).collect(), ..data.clone() };
     let relues = if tous.iter().zip(&affichees).all(|(e, a)| e.est_validee() || a.is_some()) { Ok(Vec::new()) } else { paies_ecrites(ctx, compagnie, &lue, mois) };
+    // Une carte en saisie se calcule : tant qu'une valeur attend d'etre saisie de nouveau, elle porte le refus qui la
+    // nomme (`redire::preuve`) ; ce qui est ecrit se lit.
+    let preuve = crate::redire::preuve(ctx);
     let mut manques = Vec::new();
     for (j, (e, manque)) in tous.iter().zip(valides).enumerate() {
         if e.est_validee() {
@@ -2054,12 +2080,12 @@ pub(crate) fn manques_de_la_saisie(ctx: &Contexte, compagnie: &VariablesDeLaComp
             continue;
         }
         let rang = gardes.partition_point(|g| *g < j);
-        manques.push(match &relues {
-            Ok(relues) => match engagement::affiches::la_carte_seule(ctx, compagnie, &lue, rang, relues) {
+        manques.push(match (&relues, &preuve) {
+            (Ok(relues), Ok(rien_n_attend)) => match engagement::affiches::la_carte_seule(ctx, compagnie, &lue, rang, relues, *rien_n_attend) {
                 Ok(s) => s.paie.as_ref().err().cloned(),
                 Err(m) => Some(m),
             },
-            Err(m) => Some(m.clone()),
+            (Err(m), _) | (_, Err(m)) => Some(m.clone()),
         });
     }
     manques
@@ -2120,7 +2146,7 @@ fn salaire_qui_change<S: serde::Serializer>(s: &Option<Option<MontantUnitaire>>,
 fn la_facture(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeLaFacture) -> R<LaFacture> {
     let (data, ids) = mois_vu_par(ctx, c.mois, Some(&c.engagement))?;
     let i = RangDansLeMois::du_premier(&ids, |x| *x == c.engagement).ok_or_else(|| engagement::stock::hors_du_mois(c.mois, &c.engagement))?;
-    let f = engagement::viser::la_facture(ctx, compagnie, &data, i, c.ligne).map_err(|r| match r {
+    let f = engagement::viser::la_facture(ctx, compagnie, &data, i, c.ligne, crate::redire::preuve(ctx)?).map_err(|r| match r {
         engagement::viser::RefusVisee::Refus(m) => m,
         engagement::viser::RefusVisee::Calcul(m) => refus_du_calcul_de(ctx, compagnie, &data, i, m),
     })?;
@@ -2148,9 +2174,10 @@ fn ajuster(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeAjuster)
         engagement::viser::RefusVisee::Refus(m) => m,
         engagement::viser::RefusVisee::Calcul(m) => refus_du_calcul_de(ctx, compagnie, &data, i, m),
     };
+    let rien_n_attend = crate::redire::preuve(ctx)?;
     let offertes = engagement::viser::offertes(c.ligne);
     let mut depart = Vec::new();
-    for (&cible, montant) in offertes.iter().zip(engagement::viser::depart(ctx, compagnie, &data, i, c.ligne, offertes).map_err(du_moteur)?) {
+    for (&cible, montant) in offertes.iter().zip(engagement::viser::depart(ctx, compagnie, &data, i, c.ligne, offertes, rien_n_attend).map_err(du_moteur)?) {
         depart.push(Depart { cible, libelle: socle::liste::ListeFermee::libelle(&cible)?, montant: montant.au_centime() });
     }
     let (cible, montant) = match (c.cible, c.montant) {
@@ -2167,7 +2194,7 @@ fn ajuster(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeAjuster)
     if vise <= Montant::ZERO {
         return Err(refus(format!("Un montant vise se dit en euros et il est positif (recu : {}).", socle::grandeurs::ecrit::texte::dit(vise))));
     }
-    let v = engagement::viser::viser(ctx, compagnie, &data, i, c.ligne, cible, vise).map_err(du_moteur)?;
+    let v = engagement::viser::viser(ctx, compagnie, &data, i, c.ligne, cible, vise, rien_n_attend).map_err(du_moteur)?;
     // Le calcul rend une paie par engagement de la saisie visee, dans son ordre.
     let apres_et_paie = RangDansLeMois::de_chacun(&v.saisie.engagements).zip(&v.paies).find(|((j, _), _)| *j == i).map(|((_, e), p)| (e, p));
     let (avant, apres, paie) = match (i.dans(&data.engagements), apres_et_paie) {
@@ -2349,7 +2376,7 @@ fn manques_vus(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &VueDuM
     let relues = paies_ecrites(ctx, compagnie, data, data.mois);
     for (i, (manque, montree)) in manques.iter_mut().zip(montrees).enumerate() {
         let Some(montree) = montree else { continue };
-        let calcul = relues.as_ref().map_err(Clone::clone).and_then(|relues| engagement::affiches::la_carte_seule(ctx, compagnie, &vu_par_la_carte(data, i, montree)?, i, relues));
+        let calcul = relues.as_ref().map_err(Clone::clone).and_then(|relues| engagement::affiches::la_carte_seule(ctx, compagnie, &vu_par_la_carte(data, i, montree)?, i, relues, crate::redire::preuve(ctx)?));
         *manque = match calcul {
             Ok(s) => s.paie.as_ref().err().cloned(),
             Err(m) => Some(m),
@@ -2434,7 +2461,7 @@ pub(crate) fn paies_de_l_ecran(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
     let mut des_brouillons: Vec<Option<Paie>> = vec![None; data.engagements.len()];
     for (i, e) in data.engagements.iter().enumerate() {
         if let Some(vu) = vus.get(i).and_then(Option::as_ref) {
-            let s = engagement::affiches::la_carte_seule(ctx, compagnie, vu, i, &relues)?;
+            let s = engagement::affiches::la_carte_seule(ctx, compagnie, vu, i, &relues, crate::redire::preuve(ctx)?)?;
             match &s.paie {
                 Ok(p) => des_brouillons[i] = Some(p.clone()),
                 Err(m) => return Err(refus_du_calcul(ctx, compagnie, vu, m.clone())),
@@ -2447,7 +2474,7 @@ pub(crate) fn paies_de_l_ecran(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
         if let Some(Some(m)) = refus.get(i) {
             return Err(refus_du_calcul(ctx, compagnie, data, m.clone()));
         }
-        let s = engagement::affiches::la_carte_seule(ctx, compagnie, data, i, &relues)?;
+        let s = engagement::affiches::la_carte_seule(ctx, compagnie, data, i, &relues, crate::redire::preuve(ctx)?)?;
         match &s.paie {
             Ok(p) => lues[i] = Some(p.clone()),
             Err(m) => return Err(refus_du_calcul(ctx, compagnie, data, m.clone())),
@@ -2455,7 +2482,7 @@ pub(crate) fn paies_de_l_ecran(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
     }
     // Restent les cartes validees sans paie ecrite du mois.
     let calculees = if lues.iter().any(Option::is_none) {
-        engagement::pour_l_ecran(ctx, compagnie, data, &lues).map_err(|m| refus_du_calcul(ctx, compagnie, data, m))?.paies
+        engagement::pour_l_ecran(ctx, compagnie, data, &lues, crate::redire::preuve(ctx)?).map_err(|m| refus_du_calcul(ctx, compagnie, data, m))?.paies
     } else {
         Vec::new()
     };
@@ -2492,11 +2519,16 @@ pub(crate) fn refaire_les_affiches(ctx: &Contexte, mois: Mois, ecrite: Option<&I
         Some(id) => engagement::stock::identites(&stock.du_mois(mois)?).iter().position(|x| x == id),
         None => None,
     };
+    // Tant qu'une valeur attend d'etre saisie de nouveau, rien ne se calcule : les affiches se refont apres le geste qui
+    // redit la derniere (`enregistrer-fiche`, qui en est un).
+    let Ok(rien_n_attend) = ctx.rien_n_attend() else {
+        return Ok(());
+    };
     let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.lu);
     // Sans carte en saisie, aucune affiche ne se calcule : les paies ecrites ne se lisent pas.
     let relues = if data.engagements.iter().all(engagement::saisie::Carte::est_validee) { Vec::new() } else { paies_ecrites(ctx, compagnie, &data, mois)? };
     let commun = engagement::affiches::Commun::de(ctx, env!("PAIE_SOURCES"))?;
-    engagement::affiches::refaire(ctx, compagnie, &commun, &data, ecrite, &relues)
+    engagement::affiches::refaire(ctx, compagnie, &commun, &data, ecrite, &relues, rien_n_attend)
 }
 
 /// AU RANG DE CHAQUE CARTE VALIDEE DE `data` qui a sa paie ecrite du mois, cette paie, lue ; `None` aux autres rangs.
@@ -4861,11 +4893,9 @@ fn vue_du_versement(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mo
     let propose = Propose::de(engagement::proposees::de_la_carte(ctx, carte, &jour)?, &jour);
     let ecrite = match (&v.versement.valide, carte == &v.carte) {
         (Some(_), true) => v.paie(ctx, compagnie, mois),
-        // Pendant qu'une valeur d'une fiche attend d'etre saisie de nouveau, rien ne se calcule : il est a completer.
-        _ => match crate::redire::refus_de_la_demande(ctx)? {
-            Some(attente) => Err(attente),
-            None => v.paie_calculee(ctx, compagnie, mois, carte).map(Some),
-        },
+        // Pendant qu'une valeur d'une fiche attend d'etre saisie de nouveau, rien ne se calcule (`redire::preuve`) : il
+        // porte la phrase qui nomme la valeur.
+        _ => crate::redire::preuve(ctx).and_then(|rien_n_attend| v.paie_calculee(ctx, compagnie, mois, carte, rien_n_attend)).map(Some),
     };
     let p = match ecrite {
         Ok(Some(p)) => p,
@@ -5250,6 +5280,9 @@ fn carte_qu_on_ouvre(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: &
 /// Les paies de la saisie, et ce que le mois en compte.
 struct Calcul {
     phrase_du_mois: Option<String>,
+    /// LA PHRASE QUI VAUT POUR LE MOIS, devant ce que les chiffres ne comptent pas : le bareme livre sans valeur au mois,
+    /// ou la valeur d'une fiche a saisir de nouveau qui empeche une carte (un versement compris) de se calculer.
+    phrase_qui_prime: Option<String>,
     mois: Mois,
     libelle: String,
     /// Au rang de chaque carte, sa paie vue ; vide pour une carte que l'apercu ne rend pas (`Rendues`).
@@ -5357,7 +5390,7 @@ fn apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, rendue
         }
     }
     if !versements.is_empty() {
-        r.phrase_du_mois = phrase_des_cartes(r.a_completer, r.par_salarie.is_empty());
+        r.dire_le_mois();
     }
     let phrase = match &r.phrase_du_mois {
         Some(p) => socle::phrase!("{}", p),
@@ -5395,6 +5428,12 @@ fn apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, rendue
 fn compter_le_versement(ctx: &Contexte, r: &mut Calcul, paie: &PaieVue) -> Option<Trois> {
     let PaieVue::Calculee(v) = paie else {
         r.a_completer += 1;
+        // La valeur a saisir de nouveau qui l'empeche de se calculer se dit pour le mois.
+        if let PaieVue::ACompleter(p) = paie {
+            if p.a_completer.attend_une_valeur() && r.phrase_qui_prime.is_none() {
+                r.phrase_qui_prime = Some(p.a_completer.phrase().to_string());
+            }
+        }
         return None;
     };
     let nom = match ctx.salaries.get(&v.salarie.cle) {
@@ -5476,38 +5515,26 @@ fn dire_l_entree(ctx: &Contexte, mois: Mois, brut: &SaisieCarte, v: &mut VuePaie
 /// Les paies de l'apercu de `data`, une par engagement, dans son ordre ; `ids` : l'identite de chacun, au meme rang.
 fn apercu_des_paies(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &VueDuMois, montrees: &[Option<SaisieCarte>], ids: &[Identite], rendues: Rendues) -> R<Calcul> {
     let lignes = &lignes_preremplies(ctx, data);
-    // UNE VALEUR D'UNE FICHE A SAISIR DE NOUVEAU (`redire::refus_de_la_demande`) : rien ne se calcule tant qu'elle attend ;
-    // chaque carte le dit, et le mois aussi, comme pour un bareme sans valeur. Un mois sans carte n'a rien a calculer.
-    let attente = match data.engagements.is_empty() {
-        true => None,
-        false => crate::redire::refus_de_la_demande(ctx)?,
+    // Ce qui est ecrit se lit (une paie validee) ; seule une carte qui se calcule refuse, sur elle (une valeur d'une
+    // fiche a saisir de nouveau, `redire::preuve`, comme ce qui lui manque).
+    let refus = match apercu_de(ctx, compagnie, data, montrees, ids, lignes, rendues) {
+        Ok(c) => return Ok(c),
+        Err(refus) => refus,
     };
-    let pour_chacune = |refus: &Echec| vec![Some(refus.clone()); data.engagements.len()];
-    let (sans_valeur, manques) = match attente {
-        Some(a) => {
-            let manques = pour_chacune(&a);
-            (Some(a), manques)
-        }
-        None => {
-            let refus = match apercu_de(ctx, compagnie, data, montrees, ids, lignes, rendues) {
-                Ok(c) => return Ok(c),
-                Err(refus) => refus,
-            };
-            // Le bareme livre sans valeur au premier jour du mois (`droit::contexte::SansValeur`) : aucune paie du mois ne
-            // se calcule ; chaque carte le dit, et le mois aussi. Une surcouche illisible ne ferme pas l'apercu : chaque
-            // carte dit ce qui lui manque (`manques_de_la_saisie`).
-            let sans_valeur = droit::contexte::socle_livre_au(&data.mois.premier_jour())?.err().map(Echec::from);
-            let manques = match &sans_valeur {
-                Some(s) => pour_chacune(s),
-                None => manques_vus(ctx, compagnie, data, montrees),
-            };
-            if manques.iter().all(Option::is_none) {
-                return Err(refus);
-            }
-            (sans_valeur, manques)
-        }
+    // Le bareme livre sans valeur au premier jour du mois (`droit::contexte::SansValeur`) : aucune paie du mois ne se
+    // calcule ; chaque carte le dit, et le mois aussi. Une surcouche illisible ne ferme pas l'apercu : chaque carte dit ce
+    // qui lui manque (`manques_de_la_saisie`).
+    let sans_valeur = droit::contexte::socle_livre_au(&data.mois.premier_jour())?.err().map(Echec::from);
+    let manques = match &sans_valeur {
+        Some(s) => vec![Some(s.clone()); data.engagements.len()],
+        None => manques_vus(ctx, compagnie, data, montrees),
     };
+    if manques.iter().all(Option::is_none) {
+        return Err(refus);
+    }
     let pour_toutes = sans_valeur.is_some();
+    // La valeur a saisir de nouveau qui empeche une carte de se calculer se dit aussi pour le mois.
+    let attente = manques.iter().flatten().find(|m| crate::redire::demande_du_refus(m).is_some()).map(|m| m.phrase.clone());
     let tous = &data.engagements;
     // Le mois que les cartes completes lisent : une carte validee qu'on modifie y reste, telle qu'elle est validee, quand
     // son brouillon est a completer (les autres la comptent validee) ; elle n'y montre rien (plus bas). Quand aucune paie
@@ -5609,10 +5636,8 @@ fn apercu_des_paies(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &V
         }
     }
     r.compter();
-    r.phrase_du_mois = match sans_valeur {
-        Some(refus) => Some(refus.phrase),
-        None => phrase_des_cartes(r.a_completer, r.par_salarie.is_empty()),
-    };
+    r.phrase_qui_prime = sans_valeur.map(|s| s.phrase).or(attente);
+    r.dire_le_mois();
     Ok(r)
 }
 
@@ -5676,6 +5701,7 @@ fn apercu_de(
     }
     let mut c = Calcul {
         phrase_du_mois: None,
+        phrase_qui_prime: None,
         mois: lu,
         libelle: lu.libelle(socle::mois::Graphie::TitreAccentue),
         paies: vues
@@ -5699,11 +5725,17 @@ fn apercu_de(
         informations: Vec::new(),
     };
     c.compter();
-    c.phrase_du_mois = phrase_des_cartes(0, c.par_salarie.is_empty());
+    c.dire_le_mois();
     Ok(c)
 }
 
 impl Calcul {
+    /// LA PHRASE DU MOIS (`phrase_du_mois`) : celle qui prime (`phrase_qui_prime`), sinon ce que les chiffres ne comptent
+    /// pas (`phrase_des_cartes`).
+    fn dire_le_mois(&mut self) {
+        self.phrase_du_mois = self.phrase_qui_prime.clone().or_else(|| phrase_des_cartes(self.a_completer, self.par_salarie.is_empty()));
+    }
+
     /// LES CHIFFRES DU MOIS, SOMMES DE CEUX DE SES CARTES (`chiffres`) : par carte (une carte, un engagement), par salarie
     /// (la colonne « Le mois ») et pour le mois ; ses avertissements et informations, ceux des cartes rendues.
     fn compter(&mut self) {
