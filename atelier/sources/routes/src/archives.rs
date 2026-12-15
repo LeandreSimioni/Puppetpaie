@@ -1189,7 +1189,7 @@ pub(crate) fn exporter_objet(ctx: &Contexte, c: &ChargeExporter, ecrire: bool) -
         E::LivreDePaieDetaille => documents::etats_paie::livre_detaille(ctx, &d),
         E::RecapitulatifAnnuel => documents::etats_paie::recapitulatif_annuel(ctx, &d),
         E::MasseSalariale => documents::etats_paie::masse_salariale(ctx, &d),
-        E::EtatDesVirements => documents::etats_paie::etat_des_virements(ctx, &d, &crate::gestes::depart::ecarts_verses_avec),
+        E::EtatDesVirements => documents::etats_paie::etat_des_virements(ctx, &d, &crate::gestes::depart::rectificatifs_a_ecart),
         E::PrelevementALaSource => documents::etats_paie::prelevement_a_la_source(ctx, &d),
         E::CotisationsParOrganisme => declarations::etats_organismes::cotisations_par_organisme(ctx, &d),
         E::VersementsOrganismes => declarations::etats_organismes::versements_organismes(ctx, &d, &crate::gestes::depart::dsn_du_mois),

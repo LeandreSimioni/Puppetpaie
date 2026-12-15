@@ -139,9 +139,19 @@ impl Periode {
 
     /// La periode `quand`, et les mois qu'il y a matiere a exporter.
     pub fn pour(ctx: &Contexte, quand: PeriodeDemandee, obligatoire: bool) -> R<Periode> {
+        Periode::pour_avec(ctx, quand, obligatoire, &BTreeSet::new())
+    }
+
+    /// La periode d'une demande (`de`), dont les mois sont ceux que la compagnie a et ceux de `aussi` : les mois sans
+    /// paie ou l'etat a matiere (l'etat des virements : ceux ou se verse l'ecart d'un rectificatif).
+    pub fn de_avec(ctx: &Contexte, d: &Demande, aussi: &BTreeSet<Mois>) -> R<Periode> {
+        Periode::pour_avec(ctx, PeriodeDemandee::des_trois(d.mois, d.annee, d.toutes, UNE_PERIODE)?, true, aussi)
+    }
+
+    fn pour_avec(ctx: &Contexte, quand: PeriodeDemandee, obligatoire: bool, aussi: &BTreeSet<Mois>) -> R<Periode> {
         let dispo = mois_disponibles(ctx)?;
         let pris: Vec<Mois> = if obligatoire {
-            mois_pris(&dispo, &quand)?
+            mois_pris(&dispo, aussi, &quand)?
         } else {
             match &quand {
                 PeriodeDemandee::Mois(m) => vec![*m],
@@ -181,23 +191,25 @@ impl Periode {
     }
 }
 
-/// Les mois demandes qu'on sait exporter -- et le refus qui dit lequel manque.
-fn mois_pris(dispo: &BTreeMap<Mois, OrigineDuMois>, quand: &PeriodeDemandee) -> R<Vec<Mois>> {
+/// Les mois demandes qu'on sait exporter, ceux que la compagnie a (`dispo`) et ceux de `aussi` -- et le refus qui dit
+/// lequel manque.
+fn mois_pris(dispo: &BTreeMap<Mois, OrigineDuMois>, aussi: &BTreeSet<Mois>, quand: &PeriodeDemandee) -> R<Vec<Mois>> {
+    let tous: BTreeSet<Mois> = dispo.keys().copied().chain(aussi.iter().copied()).collect();
     match quand {
         PeriodeDemandee::Toutes => {
-            if dispo.is_empty() {
+            if tous.is_empty() {
                 return Err(refus("Aucun engagement : il n'y a pas de livre de paie à faire."));
             }
-            Ok(dispo.keys().copied().collect())
+            Ok(tous.into_iter().collect())
         }
         PeriodeDemandee::Mois(m) => {
-            if !dispo.contains_key(m) {
+            if !tous.contains(m) {
                 return Err(refus(format!("Aucune paie en {} : aucun engagement ne touche ce mois.", m)));
             }
             Ok(vec![*m])
         }
         PeriodeDemandee::Annee(_) => {
-            let pris: Vec<Mois> = dispo.keys().copied().filter(|m| quand.contient(*m)).collect();
+            let pris: Vec<Mois> = tous.into_iter().filter(|m| quand.contient(*m)).collect();
             if pris.is_empty() {
                 return Err(refus(format!("Aucune paie en {} : aucun engagement ne touche cette année.", quand.nom())));
             }
@@ -1265,13 +1277,13 @@ fn net_verse(l: &LigneLivre) -> Option<Montant> {
     })
 }
 
-/// LES ECARTS VERSES AVEC LA PAIE D'UN MOIS, que l'etat des virements de ce mois verse en plus de ses paies : l'ecart de
-/// chaque bulletin rectificatif d'un mois d'avant « versé avec la paie » de ce mois (`bulletin::Ecart`, son
-/// `mois_versement`), avec la paie refaite qu'il rectifie. Le fournit qui fabrique les rectificatifs
-/// (`routes::gestes::depart::ecarts_verses_avec`).
-pub type EcartsVersesAvec<'a> = &'a dyn Fn(&Contexte, &engagement::variables::VariablesDeLaCompagnie, Mois, &engagement::departs::Departs) -> R<(Vec<(Paie, crate::bulletin::Ecart)>, Vec<String>)>;
+/// LES RECTIFICATIFS QUI PORTENT UN ECART, que l'etat des virements lit : chaque bulletin rectificatif d'un mois clos
+/// (`bulletin::Rectificatif`, son `ecart`), avec la paie refaite qu'il rectifie. Le mois d'origine a verse ce que le
+/// bulletin parti payait ; l'ecart se verse « avec la paie » de son `mois_versement`. Le fournit qui fabrique les
+/// rectificatifs (`routes::gestes::depart::rectificatifs_a_ecart`).
+pub type RectificatifsAEcart<'a> = &'a dyn Fn(&Contexte, &engagement::variables::VariablesDeLaCompagnie, &engagement::departs::Departs) -> R<(Vec<(Paie, crate::bulletin::Rectificatif)>, Vec<String>)>;
 
-/// CE QU'UN VIREMENT VERSE : une paie du mois, ou l'ecart d'un rectificatif verse avec elle (`EcartsVersesAvec`) ; son
+/// CE QU'UN VIREMENT VERSE : une paie du mois, ou l'ecart d'un rectificatif verse avec elle (`RectificatifsAEcart`) ; son
 /// salarie (sa cle, pas son nom), son contrat, son spectacle, son net verse et son jour. Le jour de l'ecart est celui que
 /// la DSN qui porte la correction declare pour son versement, le dernier du mois (S21.G00.50.001,
 /// `declarations::dsn::bloc_regularisation`).
@@ -1285,9 +1297,20 @@ struct AVerser {
 }
 
 impl AVerser {
-    /// Une paie du mois, telle que le livre la dit.
-    fn de_la_paie(l: &LigneLivre) -> AVerser {
-        AVerser { salarie: l.salarie.clone(), cle_salarie: l.cle_salarie.clone(), contrat: l.contrat.clone(), spectacle: l.spectacle.clone(), net: net_verse(l), verse_le: l.verse_le }
+    /// Une paie du mois, telle que le livre la dit. Rectifiee apres le depart de sa DSN (`rectifiee`, l'ecart de son
+    /// rectificatif), elle a verse ce que le bulletin parti payait : son net avant impot (`Ecart::net_avant`), moins le
+    /// prelevement retenu a ce paiement, celui que la DSN du mois a declare (CGI art. 1671 : la retenue « est effectuée
+    /// par le débiteur lors du paiement », `prelevement::des_paies`) ; l'ecart se verse avec la paie de son mois de
+    /// versement (`de_l_ecart`).
+    fn de_la_paie(l: &LigneLivre, rectifiee: Option<&crate::bulletin::Ecart>) -> AVerser {
+        let net = match rectifiee {
+            Some(e) => Some(match l.pas {
+                Some(p) => e.net_avant - p,
+                None => e.net_avant,
+            }),
+            None => net_verse(l),
+        };
+        AVerser { salarie: l.salarie.clone(), cle_salarie: l.cle_salarie.clone(), contrat: l.contrat.clone(), spectacle: l.spectacle.clone(), net, verse_le: l.verse_le }
     }
 
     /// L'ecart `ecart` du rectificatif de la paie `apres`, verse avec la paie de `mois` : ce qui reste a verser, ou a
@@ -1343,14 +1366,29 @@ fn virements_du_mois<'l>(lignes: &[&'l AVerser]) -> Vec<Virement<'l>> {
 
 /// L'ETAT DES VIREMENTS DE SALAIRES : un virement par salarie et par date de paiement (`Virement`), son net, sa date et
 /// son motif (`MotifDeVirement`) ; sous un virement de plusieurs paies, une ligne par paie (son contrat, son spectacle,
-/// son net verse). Avec les paies d'un mois, il verse l'ecart de chaque rectificatif d'un mois d'avant qui se verse avec
-/// elles (`EcartsVersesAvec`), une fois, au salarie et au jour de son versement. Le total dit combien de virements il
-/// compte.
-pub fn etat_des_virements(ctx: &Contexte, d: &Demande, ecarts_verses_avec: EcartsVersesAvec) -> R<Tableau> {
-    let p = Periode::de(ctx, d, true)?;
-    let mut avert = Vec::new();
+/// son net verse). Une paie rectifiee apres le depart de sa DSN y verse ce que son bulletin parti payait ; l'ecart de
+/// son rectificatif se verse avec les paies de son mois de versement (`RectificatifsAEcart`), une fois, au salarie et au
+/// jour de son versement, meme dans un mois sans paie. Le total dit combien de virements il compte.
+pub fn etat_des_virements(ctx: &Contexte, d: &Demande, rectificatifs_a_ecart: RectificatifsAEcart) -> R<Tableau> {
     let porte = variables_de_la_compagnie(&ctx.lu);
-    let lignes = lignes_livre(ctx, &porte, &p, &mut avert, &d.departs)?;
+    let (rectificatifs, en_attente) = rectificatifs_a_ecart(ctx, &porte, &d.departs)?;
+    let ecarts: Vec<(&Paie, Mois, &crate::bulletin::Ecart)> = rectificatifs.iter().filter_map(|(apres, r)| r.ecart.as_ref().map(|e| (apres, r.mois_origine, e))).collect();
+    let versements: BTreeSet<Mois> = ecarts.iter().map(|(_, _, e)| e.mois_versement).collect();
+    let p = Periode::de_avec(ctx, d, &versements)?;
+    let mut avert = en_attente;
+    // Un mois qui ne verse que des ecarts n'a pas de livre.
+    let lignes = match p.mois.iter().any(|m| p.dispo.contains_key(m)) {
+        true => lignes_livre(ctx, &porte, &p, &mut avert, &d.departs)?,
+        false => Vec::new(),
+    };
+    // L'ecart du rectificatif de la paie `l`, quand elle est rectifiee apres le depart de sa DSN : son salarie, son
+    // contrat et son mois.
+    let rectifiee = |l: &LigneLivre| {
+        ecarts
+            .iter()
+            .find(|(apres, mois, _)| *mois == l.mois && apres.salarie.id == l.cle_salarie && l.contrat.is_some() && apres.engagement.numero == l.contrat)
+            .map(|(_, _, e)| *e)
+    };
     // Le nom de la compagnie tel que le bulletin l'imprime (`bulletin`, `nom_affichage`).
     let compagnie = ctx.entreprise.nom_affichage.remplie();
     let mut motif_refuse: Option<socle::echec::Echec> = None;
@@ -1358,12 +1396,10 @@ pub fn etat_des_virements(ctx: &Contexte, d: &Demande, ecarts_verses_avec: Ecart
     let mut sans_date = Vec::new();
     for &m in &p.mois {
         let paies_du_mois: Vec<&LigneLivre> = lignes.iter().filter(|l| l.mois == m).collect();
-        let mut a_verser: Vec<AVerser> = paies_du_mois.iter().map(|l| AVerser::de_la_paie(l)).collect();
-        let (ecarts, en_attente) = ecarts_verses_avec(ctx, &porte, m, &d.departs)?;
-        for (apres, ecart) in ecarts {
-            a_verser.push(AVerser::de_l_ecart(&apres, &ecart, m)?);
+        let mut a_verser: Vec<AVerser> = paies_du_mois.iter().map(|l| AVerser::de_la_paie(l, rectifiee(l))).collect();
+        for (apres, _, ecart) in ecarts.iter().filter(|(_, _, e)| e.mois_versement == m) {
+            a_verser.push(AVerser::de_l_ecart(apres, ecart, m)?);
         }
-        avert.extend(en_attente);
         if a_verser.is_empty() {
             continue;
         }
