@@ -698,6 +698,127 @@ fn chaque_ligne_du_bareme_dit_a_qui_elle_va() {
     assert!(orphelines.is_empty(), "lignes du barème que rien ne donne à un organisme : {:?}", orphelines);
 }
 
+/// CHAQUE LIGNE QU'UNE COTISATION DE BASE 31 NOMME DIT SON COMPOSANT (S21.G00.79.001), UN SEUL, AVEC SA SOURCE, ET UNE
+/// COTISATION NE NOMME PAS DEUX LIGNES DU MEME TYPE : `dsn::composants_79` declare un composant par ligne, du type que le
+/// bareme livre lui donne (`Rubrique::composant_79`), et la norme refuse deux composants du meme type sous une base
+/// assujettie (CCH-16). Une ligne prend le composant que la couche de sa convention lui donne, sinon celui du corps et de
+/// ses couches ; la tranche 2 d'un permanent (`prevoyance_t2`), celui de chaque regime du catalogue qui la porte
+/// (`t2_composant_79`, `composant_79` de l'extension, `prevoyance-conventionnelle-base.json`). Les cotisations de base 31 :
+/// `bloc78` « 31 » ou un code 059 (une couche de convention), les contributions de branche (`contributions_dsn`) et la
+/// CASC-SVP (`lignes_bulletin`) ; une cotisation a son taux (`paie_la_ligne`) n'a pas de ligne.
+#[test]
+fn chaque_ligne_d_une_base_31_dit_son_composant() {
+    use std::collections::BTreeMap;
+    type Portee = Option<String>;
+    struct Releve {
+        composants: BTreeMap<(Portee, String), BTreeSet<String>>,
+        cotisations: Vec<(Portee, Vec<String>)>,
+        fautes: Vec<String>,
+    }
+    fn lu(nom: &str) -> Value {
+        serde_json::from_str(&std::fs::read_to_string(espace().join("../../logiciel/donnees").join(nom)).unwrap()).unwrap()
+    }
+    fn type_du_composant(c: &Value, ou: &str, fautes: &mut Vec<String>) -> Option<String> {
+        if c.get("source").is_none() {
+            fautes.push(format!("{} : son composant n'a pas de source", ou));
+        }
+        let t = c.get("type").and_then(Value::as_str).map(str::to_string);
+        if t.is_none() {
+            fautes.push(format!("{} : son composant n'a pas de type", ou));
+        }
+        t
+    }
+    fn parcourir(v: &Value, cle: Option<&str>, sous_convention: bool, portee: &Portee, r: &mut Releve) {
+        match v {
+            Value::Array(a) => {
+                for e in a {
+                    parcourir(e, cle, sous_convention, portee, r);
+                }
+            }
+            Value::Object(o) => {
+                if let (Some(id), Some("valeur" | "rubriques_bulletin" | "rubriques_ajoutees" | "contributions_conventionnelles")) = (o.get("id").and_then(Value::as_str), cle) {
+                    if let Some(c) = o.get("composant_79") {
+                        if let Some(t) = type_du_composant(c, id, &mut r.fautes) {
+                            r.composants.entry((portee.clone(), id.to_string())).or_default().insert(t);
+                        }
+                    }
+                }
+                if cle == Some("rubriques") {
+                    for (id, m) in o {
+                        if let Some(c) = m.get("composant_79") {
+                            if let Some(t) = type_du_composant(c, id, &mut r.fautes) {
+                                r.composants.entry((portee.clone(), id.clone())).or_default().insert(t);
+                            }
+                        }
+                    }
+                }
+                let base_31 = o.get("bloc78").and_then(Value::as_str) == Some("31") || cle.is_some_and(|k| k.starts_with("059")) || cle == Some("contributions_dsn");
+                if let (true, Some(lignes)) = (base_31, o.get("lignes").and_then(Value::as_array)) {
+                    r.cotisations.push((portee.clone(), lignes.iter().filter_map(Value::as_str).map(str::to_string).collect()));
+                }
+                for (k, x) in o {
+                    let idcc = sous_convention && k.len() == 4 && k.chars().all(|c| c.is_ascii_digit());
+                    let p = if idcc { Some(k.clone()) } else { portee.clone() };
+                    parcourir(x, Some(k), sous_convention || k == "par_convention", &p, r);
+                }
+            }
+            _ => {}
+        }
+    }
+    let mut r = Releve { composants: BTreeMap::new(), cotisations: Vec::new(), fautes: Vec::new() };
+    parcourir(&lu("bareme.json"), None, false, &None, &mut r);
+    for l in lu("casc-svp-base.json").pointer("/dsn/lignes_bulletin").and_then(Value::as_array).unwrap() {
+        r.cotisations.push((None, vec![l.as_str().unwrap().to_string()]));
+    }
+    // La tranche 2 d'un permanent : le composant de chaque regime qui la porte.
+    fn tranches_2(v: &Value, t2: &mut BTreeSet<String>, fautes: &mut Vec<String>) {
+        match v {
+            Value::Array(a) => a.iter().for_each(|e| tranches_2(e, t2, fautes)),
+            Value::Object(o) => {
+                if o.contains_key("t2_base") {
+                    match o.get("t2_composant_79") {
+                        Some(c) => t2.extend(type_du_composant(c, "prevoyance_t2", fautes)),
+                        None => fautes.push("un regime du catalogue porte `t2_base` sans `t2_composant_79`".into()),
+                    }
+                }
+                if let Some(e) = o.get("extension_t2") {
+                    match e.get("composant_79") {
+                        Some(c) => t2.extend(type_du_composant(c, "prevoyance_t2 (extension)", fautes)),
+                        None => fautes.push("une extension du catalogue n'a pas de `composant_79`".into()),
+                    }
+                }
+                o.values().for_each(|x| tranches_2(x, t2, fautes));
+            }
+            _ => {}
+        }
+    }
+    let mut t2 = BTreeSet::new();
+    tranches_2(&lu("prevoyance-conventionnelle-base.json"), &mut t2, &mut r.fautes);
+    assert!(!t2.is_empty() && !r.cotisations.is_empty());
+    let mut fautes = std::mem::take(&mut r.fautes);
+    for (portee, lignes) in &r.cotisations {
+        let mut vus: BTreeMap<String, &String> = BTreeMap::new();
+        for id in lignes {
+            let types = if id == "prevoyance_t2" {
+                t2.clone()
+            } else {
+                r.composants.get(&(portee.clone(), id.clone())).or_else(|| r.composants.get(&(None, id.clone()))).cloned().unwrap_or_default()
+            };
+            if types.is_empty() {
+                fautes.push(format!("{:?} : la ligne `{}` n'a pas de composant", portee, id));
+            } else if types.len() > 1 && id != "prevoyance_t2" {
+                fautes.push(format!("{:?} : la ligne `{}` a plusieurs composants, {:?}", portee, id, types));
+            }
+            for t in types {
+                if let Some(autre) = vus.insert(t.clone(), id) {
+                    fautes.push(format!("{:?} : les lignes `{}` et `{}` d'une cotisation ont le même composant {}", portee, autre, id, t));
+                }
+            }
+        }
+    }
+    assert!(fautes.is_empty(), "composants des bases 31 : {:#?}", fautes);
+}
+
 /// UNE LISTE DE LA NORME QUE LE LOGICIEL DECLARE (`droit::natures::ListeDeLaNorme`) EST CELLE DES VERSIONS LIVREES, ni
 /// plus ni moins : pour chaque version (`norme-dsn-base.json`), la liste de valeurs que sa table des formats a relevee
 /// pour la rubrique (`formats-dsn-*-base.json`, `moteur-atelier extraire formats`) est exactement l'ensemble des

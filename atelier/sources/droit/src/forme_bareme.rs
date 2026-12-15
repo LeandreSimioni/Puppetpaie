@@ -957,8 +957,11 @@ forme! {
         /// propre ligne, `CET`, de `par_nature.permanent`).
         pub cet_si_depasse: Option<Cet>,
         pub masquer_base_et_taux: Option<bool>,
-        /// Le type de composant de la base 31 de la DSN (S21.G00.79.001) que la sante pose (`bareme::bareme_sante`).
-        pub composant_79: Option<crate::base_assujettie::TypeDeComposant>,
+        /// LE TYPE DE COMPOSANT DE LA BASE 31 de la DSN (S21.G00.79.001) que declare une cotisation de base 31 qui nomme
+        /// la ligne (`CotisationDsn::lignes`, `ContributionDsn::lignes`), avec sa source ; la sante de la 3090 le pose de
+        /// son releve (`bareme::bareme_sante`), la tranche 2 d'un permanent de son regime (`bareme::bareme_prevoyance`).
+        /// Une ligne qu'une telle cotisation nomme le porte (test de structure du bareme livre).
+        pub composant_79: Option<Composant79>,
         /// Le facteur du taux AT/MP de la compagnie (`bareme::bareme_atmp`) : 0,7 pour un artiste (abattement de 30 %).
         #[serde(default, deserialize_with = "socle::grandeurs::lu::court::option::deserialize")]
         pub facteur_atmp: Option<Coefficient>,
@@ -1063,6 +1066,8 @@ forme! {
 }
 
 forme! {
+    /// Un type de composant de base assujettie (S21.G00.79.001), et le texte qui le dit (`source`).
+    #[derive(PartialEq)]
     pub struct Composant79 {
         #[serde(rename = "type")]
         pub genre: crate::base_assujettie::TypeDeComposant,
@@ -1088,6 +1093,7 @@ forme! {
         #[serde(default, deserialize_with = "socle::grandeurs::lu::court::liste_option::deserialize")]
         pub composants_sal: Option<Vec<Taux>>,
         pub cet_si_depasse: Option<Cet>,
+        pub composant_79: Option<Composant79>,
         pub rempli_par: Option<String>,
         pub a_confirmer: Option<String>,
     }
@@ -1930,6 +1936,8 @@ forme! {
         pub efface: Option<Vec<Part>>,
         pub masquer_base_et_taux: Option<bool>,
         pub par_representation: Option<BTreeMap<String, TauxParPopulation>>,
+        /// Le composant de la base 31 de la ligne (`Rubrique::composant_79`), quand une contribution de branche la declare.
+        pub composant_79: Option<Composant79>,
         pub apres: Option<IdDeCotisation>,
     }
 }

@@ -671,16 +671,16 @@ pub struct Cotisation {
     pub taux: Option<Taux>,
     pub montant: Option<Montant>,
     /// Les composants d'une base 31 (S21.G00.79.001, et chaque montant 79.004), un par assiette de la cotisation
-    /// (`composants_79`) : le type que le bareme donne a chacune de ses lignes, sinon `type_79_non_dit`, sur la base que
-    /// la ligne a retenue ; pour une cotisation a son taux, `type_79_non_dit` sur sa base. Vide hors d'une base 31.
+    /// (`composants_79`) : le type que le bareme donne a chacune de ses lignes, sur la base que la ligne a retenue ; pour
+    /// une cotisation a son taux, `type_79_non_dit` sur sa base. Vide hors d'une base 31.
     pub composants79: Vec<(TypeDeComposant, Montant)>,
     /// La part patronale de la CET (`parts_patronales_agirc_arrco`) : son code se lit dans la version de la norme du
     /// fichier (`Norme::cotisation_cet_patronale`), pas dans `code81`.
     pub cet: bool,
 }
 
-/// LE TYPE DU COMPOSANT D'UNE BASE 31 QUE LE BAREME NE DIT PAS (ni la ligne, `Rubrique::composant_79`, ni une cotisation
-/// a son taux, qui n'a pas de ligne) : « 11 - Tranche A » (S21.G00.79.001), au montant de la base que la cotisation a
+/// LE TYPE DU COMPOSANT DE LA BASE 31 D'UNE COTISATION A SON TAUX, qui n'a pas de ligne (la prevoyance des
+/// intermittents, adhesion INTERBRANCHE) : « 11 - Tranche A » (S21.G00.79.001), au montant de la base que la cotisation a
 /// retenue (`Cotisation::composants79`), le seul endroit ou il s'ecrit. La prevoyance et la sante des intermittents :
 /// « La base de calcul de ces cotisations est le salaire brut dans la limite de la tranche A journalière » (Parametres
 /// Audiens 2026, § 3, `atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt` l. 197) ; la
@@ -1232,53 +1232,38 @@ duquel le 142 que l'Urssaf attend sous le même versement (SIG-18) se déclare. 
 /// (Composants de base assujettie) que d'assiettes entrant dans le calcul de la cotisation » (FAQ DSN des organismes
 /// complementaires, `atelier/reference/sources/faq-dsn-organismes-complementaires/net-entreprises-faq-dsn-oc-declarants-
 /// v4-202310.txt` l. 1509-1510, et son exemple : un 79 de type 11 et un de type 13 sous un seul 81). Pour chaque ligne
-/// que la pile de la paie porte, dans leur ordre : le type que le bareme lui donne (`Rubrique::composant_79`), sinon
-/// `type_79_non_dit`, et sa base au bulletin ; une ligne que le bulletin n'imprime pas (nulle : `calcul::calculer`) a
-/// une assiette nulle, son composant se declare a 0 (« Il convient de déclarer les mêmes Composants de base assujettie
-/// 79 que pour une cotisation non nulle », meme FAQ, l. 1691-1694). Une ligne que la pile n'a pas n'est pas une assiette
-/// de la cotisation pour cette paie (la tranche 2 d'un permanent que sa convention ne porte pas,
-/// `bareme::bareme_prevoyance`). Deux lignes du meme type sur deux bases, ou aucune ligne dans la pile : un defaut du
-/// bareme, refuse.
+/// que la pile de la paie porte, dans leur ordre : le type que le bareme lui donne (`Rubrique::composant_79`, que porte
+/// toute ligne d'une cotisation de base 31, et sans deux lignes du meme type : test de structure du bareme livre), et sa
+/// base au bulletin ; une ligne que le bulletin n'imprime pas (nulle : `calcul::calculer`) a une assiette nulle, son
+/// composant se declare a 0 (« Il convient de déclarer les mêmes Composants de base assujettie 79 que pour une
+/// cotisation non nulle », meme FAQ, l. 1691-1694). Une ligne que la pile n'a pas n'est pas une assiette de la
+/// cotisation pour cette paie (la tranche 2 d'un permanent que sa convention ne porte pas, `bareme::bareme_prevoyance`).
+/// Aucune ligne dans la pile : un defaut du bareme, refuse.
 fn composants_79(p: &Paie, pile: &Pile, lignes: &[IdDeCotisation], adhesion: Option<&AdhesionDeLaCotisation>) -> R<Vec<(TypeDeComposant, Montant)>> {
-    let cotisation = || match adhesion {
-        Some(a) => format!("la cotisation de prévoyance de l'adhésion {}", a),
-        None => "une cotisation de prévoyance".to_string(),
-    };
-    let mut out: Vec<(TypeDeComposant, Montant, &IdDeCotisation)> = Vec::new();
+    let mut out: Vec<(TypeDeComposant, Montant)> = Vec::new();
     for id in lignes {
         let Some(r) = pile.rubrique(id) else { continue };
-        let type_79 = r.composant_79.unwrap_or_else(type_79_non_dit);
+        let type_79 = r.composant_79.as_ref().map(|c| c.genre).ok_or_else(|| socle::echec::livree(&droit::contexte::BAREME, &format!("{}.composant_79", id)))?;
         let base = match p.lignes.iter().find(|l| l.est(id)) {
             // Le montant d'un composant (79.004) compte des euros : une base en heures se refuse.
             Some(l) => l.base.montant().ok_or_else(|| refus!("La ligne « {} » du bulletin a une base en heures : le composant de sa base 31 (S21.G00.79.004) ne se déclare pas. Rien n'est écrit.", l.id))?,
             None => Montant::ZERO,
         };
-        match out.iter().find(|(t, _, _)| *t == type_79) {
-            Some((_, deja, autre)) if *deja != base => {
-                return Err(refus!(
-                    "{} : dans {}, les lignes « {} » et « {} » du bulletin déclarent le même composant {} (S21.G00.79.001) sur deux bases ({} et {}). C'est un défaut du barème : le signaler au développeur. Rien n'est écrit.",
-                    qui_contrat(p),
-                    cotisation(),
-                    autre,
-                    id,
-                    type_79,
-                    norme::montant(*deja),
-                    norme::montant(base)
-                ));
-            }
-            Some(_) => {}
-            None => out.push((type_79, base, id)),
-        }
+        out.push((type_79, base));
     }
     if out.is_empty() {
+        let cotisation = match adhesion {
+            Some(a) => format!("la cotisation de l'adhésion {}", a),
+            None => "une cotisation".to_string(),
+        };
         return Err(refus!(
             "{} : {} nomme les lignes {}, dont aucune n'est au barème de la paie : sa base 31 n'a aucun composant (S21.G00.79). C'est un défaut du barème : le signaler au développeur. Rien n'est écrit.",
             qui_contrat(p),
-            cotisation(),
+            cotisation,
             lignes.iter().map(IdDeCotisation::as_str).collect::<Vec<_>>().join(", ")
         ));
     }
-    Ok(out.into_iter().map(|(t, b, _)| (t, b)).collect())
+    Ok(out)
 }
 
 /// Les composants qu'une base 31 declare (`Cotisation::composants79`) : une cotisation de base 31 en a toujours un
@@ -1863,6 +1848,15 @@ fn contributions_dsn(ctx: &Contexte, orgs: &Organismes, mois: Mois, bar: &Bareme
         a_placer.push(c);
     }
     for spec in bar.contributions_dsn.iter().flatten().filter(|c| mois >= c.en_dsn_depuis) {
+        // Une contribution dont aucune ligne n'a de part pour la compagnie n'est pas due : elle n'a pas d'adhesion, et la
+        // DSN ne la declare pas, ni son bloc 15, ni ses blocs 70 (`bareme::contribution_sans_part_pour_la_compagnie`).
+        let mut sans_part = true;
+        for id in &spec.lignes {
+            sans_part = sans_part && droit::bareme::contribution_sans_part_pour_la_compagnie(bar, &bar.entreprise, id)?;
+        }
+        if sans_part {
+            continue;
+        }
         let nom = spec.contribution.clone();
         let adh = match orgs.adhesion_de_la_contribution(&nom) {
             Some(a) => a,

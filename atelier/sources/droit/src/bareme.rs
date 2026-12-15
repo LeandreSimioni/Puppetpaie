@@ -7,11 +7,11 @@
 //! ci-dessous) et l'etablissement du salarie (`etablissement_de`, `surcharger`).
 
 use crate::forme_bareme::{
-    CotisationDsn, CotisationModifiee, CotisationSupplementaire, FamilleDeCotisation, IdDeCotisation, ParametresDeLaReduction, Part, Pile, Rubrique, RubriqueModifiee,
+    Composant79, Contribution, CotisationDsn, CotisationModifiee, CotisationSupplementaire, FamilleDeCotisation, IdDeCotisation, ParametresDeLaReduction, Part, Pile, Rubrique, RubriqueModifiee,
     TauxDate, VersementMobiliteEcrit, CADRE, CADRE_PERMANENT, CCN, MALADIE, MUTUELLE, PREVOYANCE, PREVOYANCE_T2, REGIME_LOCAL, RETRAITE_T1, VERSEMENT_MOBILITE,
 };
 use crate::assiette::Assiette;
-use crate::base_assujettie::{BaseAssujettie, TypeDeComposant};
+use crate::base_assujettie::BaseAssujettie;
 use crate::code_cotisation::CodeCotisation81;
 use crate::natures::{AuMois, Nature};
 use crate::fiche::{CaseARemplir, CaseEntreprise, ChampsEntreprise, Lue, ChampsSalarie, Etablissement, Nic, SalarieDuContrat, Siret, Statut, StatutCategorielRc, IDCC_3090};
@@ -71,7 +71,7 @@ pub(crate) fn modifier(r: &mut Rubrique, m: &RubriqueModifiee) {
     macro_rules! si {
         ($($c:ident),*) => { $( if let Some(x) = &m.$c { r.$c = Some(x.clone()); } )* };
     }
-    si!(famille, libelle, base, cet_si_depasse, rempli_par, a_confirmer, source, note);
+    si!(famille, libelle, base, cet_si_depasse, composant_79, rempli_par, a_confirmer, source, note);
     // Un autre taux patronal remplace celui que les composants encaisses faisaient : ils ne disent plus la part.
     if let Some(t) = m.taux_pat {
         r.taux_pat = Some(t);
@@ -106,7 +106,7 @@ pub(crate) fn par_dessus(base: &mut RubriqueModifiee, m: &RubriqueModifiee) {
     macro_rules! si {
         ($($c:ident),*) => { $( if m.$c.is_some() { base.$c = m.$c.clone(); } )* };
     }
-    si!(famille, libelle, base, taux_pat, taux_sal, composants, composants_pat, composants_sal, cet_si_depasse, rempli_par, a_confirmer, source, note);
+    si!(famille, libelle, base, taux_pat, taux_sal, composants, composants_pat, composants_sal, cet_si_depasse, composant_79, rempli_par, a_confirmer, source, note);
     // La derniere couche dit chaque part : celle qu'elle pose n'est plus effacee, celle qu'elle efface n'est plus posee.
     let mut efface: Vec<Part> = base.efface.take().into_iter().flatten().collect();
     efface.retain(|p| !matches!((p, m.taux_pat.is_some(), m.taux_sal.is_some()), (Part::TauxPat, true, _) | (Part::TauxSal, _, true)));
@@ -842,15 +842,15 @@ ou sa dispense s'il en a une.",
     // Au moins la moitie a la charge de l'employeur (L911-7) : le releve du bareme dit la part.
     let part_pat = releve.part_employeur.en_coefficient();
     let bar = poser_mutuelle(bar, None, total, part_pat, None);
-    Ok(composant_79(bar, &MUTUELLE, releve.composant_79.as_ref().map(|c| c.genre)))
+    Ok(composant_79(bar, &MUTUELLE, releve.composant_79.clone()))
 }
 
-/// Le type de composant de base assujettie (S21.G00.79.001) que la base 31 de la ligne `id` declare, quand la source de
-/// son taux le dit (`composant_79` sur la ligne ; `dsn::cotisations` le lit) : sans lui, la DSN garde la tranche A.
-fn composant_79(mut bar: Pile, id: &IdDeCotisation, type_79: Option<TypeDeComposant>) -> Pile {
-    if let Some(type_79) = type_79 {
+/// Le composant de base assujettie (S21.G00.79.001) que la base 31 de la ligne `id` declare, quand le releve de son taux
+/// le dit (`composant_79` sur la ligne ; `dsn::cotisations` le lit) : sans lui, la ligne garde celui du bareme.
+fn composant_79(mut bar: Pile, id: &IdDeCotisation, composant: Option<Composant79>) -> Pile {
+    if let Some(composant) = composant {
         for r in bar.rubriques_bulletin.iter_mut().filter(|r| r.id == *id) {
-            r.composant_79 = Some(type_79);
+            r.composant_79 = Some(composant.clone());
         }
     }
     bar
@@ -923,18 +923,16 @@ pub fn bareme_prevoyance(mut bar: Pile, ent: &ChampsEntreprise, sal: &SalarieDuC
                 rr.taux_sal = Some(t1.taux_sal);
                 rr.base = Some(t1.base.clone());
                 rubriques.push(rr);
-                if let Some(t2) = t2 {
+                if let Some((t2, composant)) = t2 {
                     rubriques.push(Rubrique {
                         famille: famille.clone(),
                         libelle: Some(if t2.obligatoire { "Prévoyance Tranche 2" } else { "Prévoyance Tranche 2 (extension conventionnelle)" }.into()),
                         base: Some(t2.base.clone()),
                         taux_pat: Some(TauxDate(t2.taux_pat)),
                         taux_sal: Some(t2.taux_sal),
-                        // Sa base, `t2_conventionnelle`, va d'un a quatre plafonds (CCNEAC, en-tete de XII.2 ; notes du
-                        // catalogue `prevoyance-conventionnelle-base.json`) : la specification des fiches de parametrage
-                        // nomme cette tranche la tranche B de la prevoyance (TBPrev, « salaire brut comprise entre 1 et
-                        // 4 PMSS », `fpoc-format/fpoc-specification-r1.4.0-20260721.txt` l. 321-322), composant 13.
-                        composant_79: Some(TypeDeComposant::TrancheBPrevoyance),
+                        // Le composant que le regime de la convention dit de sa tranche 2 (`t2_composant_79`, ou celui
+                        // de l'extension), avec sa source.
+                        composant_79: Some(composant.clone()),
                         ..Rubrique::nommee(PREVOYANCE_T2)
                     });
                 }
@@ -1123,10 +1121,64 @@ pub fn libelle_convention(idcc: &crate::fiche::Idcc, jour: &Jour) -> R<String> {
     }
 }
 
+/// LA PART PATRONALE D'UNE CONTRIBUTION CONVENTIONNELLE pour la population `permanent` (`mensuelle`) : le taux pose, si
+/// la part est effacee, et si la contribution est sans taux. Les taux d'une paie importee se lisent sur ses pieces
+/// (`EntrepriseLue::taux_lus`) : la contribution qui depend de la representation du personnel garde sa rubrique et sa
+/// base, sans taux, et la representation ne se demande pas. `representation` garde celle qu'une contribution a deja lue.
+fn part_patronale_de_la_contribution(c: &Contribution, ent: &EntrepriseLue, permanent: bool, representation: &mut Option<String>) -> R<(Option<Taux>, bool, bool)> {
+    use crate::forme_bareme::TauxParPopulation;
+    let par_representation = c.par_representation.as_ref().is_some_and(|p| !p.is_empty());
+    if ent.taux_lus && par_representation {
+        return Ok((None, true, true));
+    }
+    if !par_representation {
+        return Ok((c.taux_pat, c.efface.iter().flatten().any(|e| *e == Part::TauxPat), false));
+    }
+    let rep = match representation {
+        Some(r) => r.clone(),
+        None => representation_du_personnel(ent)?,
+    };
+    *representation = Some(rep.clone());
+    let t = c.par_representation.as_ref().and_then(|p| p.get(&rep)).ok_or_else(|| socle::fichiers::absent(&rep))?;
+    let t = match t {
+        TauxParPopulation::Un(x) => *x,
+        TauxParPopulation::Par { intermittent, permanent: p } => if permanent { *p } else { *intermittent },
+    };
+    Ok((Some(t), false, false))
+}
+
+/// La contribution n'a aucune part : ni taux patronal ni taux salarial non nul, et elle n'est pas sans taux (une paie
+/// importee). Sa ligne n'est pas au bulletin (`bareme_convention`).
+fn contribution_sans_part(c: &Contribution, taux_pat: Option<Taux>, sans_taux: bool) -> bool {
+    let vaut = |t: Option<Taux>| t.is_some_and(|x| !x.est_nul());
+    !sans_taux && !vaut(taux_pat) && !vaut(c.taux_sal)
+}
+
+/// LA CONTRIBUTION CONVENTIONNELLE DE LIGNE `id` N'A AUCUNE PART POUR CETTE COMPAGNIE, ni pour ses intermittents ni pour
+/// ses permanents (`contribution_sans_part`) : aucune paie ne porte sa ligne. Le FNAS d'une compagnie de la CCNEAC dont le
+/// CSE n'adhere pas au FNAS (III.2.1, `kali-1285-titres-ii-iii-x-xi-xii-20260923.md` l. 383 : « Un comité social et
+/// économique peut, s'il le souhaite, adhérer volontairement au FNAS ») : la compagnie ne verse rien au FNAS et n'y a
+/// pas d'adhesion ; la DSN ne declare pas la contribution (`dsn::contributions_dsn`). Faux pour une ligne qui n'est pas
+/// une contribution conventionnelle de la pile `pile` (la pile du mois, dont les contributions ne sont pas encore
+/// posees : `bareme_convention` les pose sur la pile de chaque paie).
+pub fn contribution_sans_part_pour_la_compagnie(pile: &Pile, ent: &EntrepriseLue, id: &IdDeCotisation) -> R<bool> {
+    let Some(c) = pile.contributions_conventionnelles.iter().flatten().find(|c| c.id == *id) else {
+        return Ok(false);
+    };
+    let mut representation = None;
+    for permanent in [false, true] {
+        let (taux_pat, _, sans_taux) = part_patronale_de_la_contribution(c, ent, permanent, &mut representation)?;
+        if !contribution_sans_part(c, taux_pat, sans_taux) {
+            return Ok(false);
+        }
+    }
+    Ok(true)
+}
+
 /// Les contributions de la convention collective, posees sur les rubriques
 /// que le statut et la nature ont laissees.
 pub fn bareme_convention(mut bar: Pile, ent: &EntrepriseLue, nat: Option<&Nature>) -> R<Pile> {
-    use crate::forme_bareme::{BaseParPopulation, TauxParPopulation};
+    use crate::forme_bareme::BaseParPopulation;
     let Some(contributions) = bar.contributions_conventionnelles.take().filter(|l| !l.is_empty()) else {
         return Ok(bar);
     };
@@ -1134,36 +1186,14 @@ pub fn bareme_convention(mut bar: Pile, ent: &EntrepriseLue, nat: Option<&Nature
     let mut representation: Option<String> = None;
     let mut rubriques = std::mem::take(&mut bar.rubriques_bulletin);
     for c in &contributions {
-        // Les taux d'une paie importee se lisent sur ses pieces (`EntrepriseLue::taux_lus`) : la contribution garde sa
-        // rubrique et sa base, sans taux, et la representation du personnel ne se demande pas.
-        let par_representation = c.par_representation.as_ref().is_some_and(|p| !p.is_empty());
-        let sans_taux = ent.taux_lus && par_representation;
         let efface = |p: Part| c.efface.iter().flatten().any(|e| *e == p);
-        // La part patronale : (le taux pose, la part effacee).
-        let (taux_pat, efface_pat): (Option<Taux>, bool) = if sans_taux {
-            (None, true)
-        } else if par_representation {
-            let rep = match &representation {
-                Some(r) => r.clone(),
-                None => representation_du_personnel(ent)?,
-            };
-            representation = Some(rep.clone());
-            let t = c.par_representation.as_ref().and_then(|p| p.get(&rep)).ok_or_else(|| socle::fichiers::absent(&rep))?;
-            let t = match t {
-                TauxParPopulation::Un(x) => *x,
-                TauxParPopulation::Par { intermittent, permanent: p } => if permanent { *p } else { *intermittent },
-            };
-            (Some(t), false)
-        } else {
-            (c.taux_pat, efface(Part::TauxPat))
-        };
+        let (taux_pat, efface_pat, sans_taux) = part_patronale_de_la_contribution(c, ent, permanent, &mut representation)?;
         let base = c.base.as_ref().map(|b| match b {
             BaseParPopulation::Une(x) => x.clone(),
             BaseParPopulation::Par { intermittent, permanent: p } => if permanent { p.clone() } else { intermittent.clone() },
         });
         let i = rang(&rubriques, &c.id);
-        let vaut = |t: Option<Taux>| t.is_some_and(|x| !x.est_nul());
-        if !sans_taux && !vaut(taux_pat) && !vaut(c.taux_sal) {
+        if contribution_sans_part(c, taux_pat, sans_taux) {
             if let Some(i) = i {
                 rubriques.remove(i);
             }
@@ -1174,7 +1204,7 @@ pub fn bareme_convention(mut bar: Pile, ent: &EntrepriseLue, nat: Option<&Nature
             macro_rules! si {
                 ($($ch:ident),*) => { $( if c.$ch.is_some() { r.$ch = c.$ch.clone(); } )* };
             }
-            si!(famille, libelle, source, note);
+            si!(famille, libelle, composant_79, source, note);
             if base.is_some() {
                 r.base = base;
             }
@@ -1197,6 +1227,7 @@ pub fn bareme_convention(mut bar: Pile, ent: &EntrepriseLue, nat: Option<&Nature
             taux_pat: taux_pat.map(TauxDate),
             taux_sal: c.taux_sal,
             masquer_base_et_taux: c.masquer_base_et_taux,
+            composant_79: c.composant_79.clone(),
             source: c.source.clone(),
             note: c.note.clone(),
             ..Rubrique::nommee(c.id.clone())

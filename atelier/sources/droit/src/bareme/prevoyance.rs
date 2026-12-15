@@ -8,6 +8,7 @@ use socle::date::Anciennete;
 use socle::echec::R;
 use crate::assiette::Assiette;
 use crate::fiche::{ExtensionT2, Idcc, Lue};
+use crate::forme_bareme::Composant79;
 use crate::natures::AuMois;
 use socle::echec::Lieu;
 use socle::grandeurs::{Montant, Taux};
@@ -78,6 +79,9 @@ forme! {
         #[serde(default, deserialize_with = "socle::grandeurs::lu::court::option::deserialize")]
         pub t2: Option<Taux>,
         pub t2_base: Option<Assiette>,
+        /// Le composant de la base 31 de la DSN (S21.G00.79.001) que declare la tranche 2 sur `t2_base`, avec sa source :
+        /// un bloc qui a une tranche 2 le dit (test de structure du catalogue livre).
+        pub t2_composant_79: Option<Composant79>,
         #[serde(default, deserialize_with = "socle::grandeurs::lu::court::option::deserialize")]
         pub t2_part_patronale: Option<Taux>,
         pub ventilation: Option<Ventilation>,
@@ -132,6 +136,8 @@ forme! {
         #[serde(default, deserialize_with = "socle::grandeurs::lu::court::option::deserialize")]
         pub cadres: Option<Taux>,
         pub base: Assiette,
+        /// Le composant de la base 31 de la DSN (S21.G00.79.001) que declare l'extension sur `base`, avec sa source.
+        pub composant_79: Composant79,
         #[serde(deserialize_with = "socle::grandeurs::lu::court::deserialize")]
         pub part_patronale: Taux,
     }
@@ -473,7 +479,7 @@ pub enum Cotisation {
     /// Le regime existe, l'anciennete qui l'ouvre n'est pas atteinte (`ouverture`) : la ligne est a taux nul.
     PasDue,
     /// La tranche 1, et la tranche 2 quand le regime ou son extension la porte.
-    Due { t1: Part, t2: Option<Part> },
+    Due { t1: Part, t2: Option<(Part, Composant79)> },
 }
 
 /// `part_patronale` : la part du taux a la charge de l'employeur, en pourcent du taux.
@@ -587,14 +593,15 @@ l'employeur (ANI du 17/11/2017, art. 1er).",
     }
 
     let t1 = repartir(taux, part_pat, obl.base.clone().ok_or_else(|| socle::fichiers::absent("obligatoire.base"))?, false);
-    let mut t2: Option<Part> = None;
+    let mut t2: Option<(Part, Composant79)> = None;
     let obligatoire_t2 = match oc.filter(|b| cadre && b.t2.is_some()) {
         Some(b) => Some(b),
         None => Some(obl).filter(|b| b.t2.is_some()),
     };
     if let Some((b, t2_taux)) = obligatoire_t2.filter(|_| !contrat).and_then(|b| b.t2.map(|t| (b, t))) {
         let base_t2 = b.t2_base.clone().ok_or_else(|| socle::fichiers::absent("t2_base"))?;
-        t2 = Some(repartir(t2_taux, part_t2(b), base_t2, true));
+        let composant = b.t2_composant_79.clone().ok_or_else(|| socle::fichiers::absent("t2_composant_79"))?;
+        t2 = Some((repartir(t2_taux, part_t2(b), base_t2, true), composant));
     }
     let ext = ent.and_then(|p| p.extension_t2.dite());
     if let Some(ext) = ext.filter(|e| **e == ExtensionT2::Tous || cadre) {
@@ -615,7 +622,7 @@ convention {}.",
             Some(p) => socle::grandeurs::courte(*p),
             None => opt.part_patronale,
         };
-        t2 = Some(repartir(propre, part, opt.base.clone(), false));
+        t2 = Some((repartir(propre, part, opt.base.clone(), false), opt.composant_79.clone()));
     }
     Ok(Cotisation::Due { t1, t2 })
 }
