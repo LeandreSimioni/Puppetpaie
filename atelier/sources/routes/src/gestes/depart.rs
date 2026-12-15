@@ -902,16 +902,17 @@ fn rectificatifs_du_mois(
     Ok(rectificatifs)
 }
 
-/// LES ECARTS VERSES AVEC LA PAIE DE `mois` : l'ecart de chaque rectificatif d'un mois d'avant qui le porte
-/// (`rectificatifs_du_mois`, `Ecart::mois_versement`), avec la paie refaite qu'il rectifie. Ce que l'etat des virements
-/// de `mois` verse en plus de ses paies (`documents::etats_paie::etat_des_virements`) : le bulletin rectificatif le dit
-/// « versé avec la paie » de ce mois. Un mois d'avant dont aucune paie n'est rectifiee, ou dont la DSN se refait encore
-/// (son rectificatif remplace le bulletin parti, sans ecart), n'en porte aucun. Le chapitre refuse d'un mois qui porte des
+/// LES RECTIFICATIFS QUI PORTENT UN ECART : celui de chaque paie partie puis refaite d'un mois qui se corrige ailleurs
+/// que dans sa DSN (`rectificatifs_du_mois`, `Rectificatif::ecart`), avec la paie refaite qu'il rectifie. Ce que l'etat
+/// des virements lit (`documents::etats_paie::etat_des_virements`) : le mois d'origine a verse ce que le bulletin parti
+/// payait (`Ecart::net_avant`), et l'ecart se verse « avec la paie » de son mois de versement (`Ecart::mois_versement`),
+/// comme le bulletin rectificatif le dit. Un mois dont aucune paie n'est rectifiee, ou dont la DSN se refait encore (son
+/// rectificatif remplace le bulletin parti, sans ecart), n'en porte aucun. Le chapitre refuse d'un mois qui porte des
 /// rectificatifs ne se compte pas : sa phrase le dit, a cote.
-pub(crate) fn ecarts_verses_avec(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, departs: &engagement::departs::Departs) -> R<(Vec<(Paie, documents::bulletin::Ecart)>, Vec<String>)> {
+pub(crate) fn rectificatifs_a_ecart(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, departs: &engagement::departs::Departs) -> R<(Vec<(Paie, documents::bulletin::Rectificatif)>, Vec<String>)> {
     let mut out = Vec::new();
     let mut en_attente = Vec::new();
-    for avant in engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.mois_saisis(socle::mois::Mois::du_jour(&ctx.aujourdhui))?.into_iter().filter(|m| *m < mois) {
+    for avant in engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.mois_saisis(socle::mois::Mois::du_jour(&ctx.aujourdhui))? {
         let garder = lus_pour(ctx, avant, &[]);
         let ecrits = engagement::etats::numeros_des_documents(ctx, avant, departs, &garder)?;
         if ecrits.iter().all(|e| e.rectifie.is_none()) || !regularisations::se_corrige_ailleurs(ctx, departs, avant)? {
@@ -924,9 +925,11 @@ pub(crate) fn ecarts_verses_avec(ctx: &Contexte, compagnie: &VariablesDeLaCompag
         let mut rectificatifs: Vec<(usize, documents::bulletin::Rectificatif)> = rectificatifs_du_mois(ctx, compagnie, avant, departs, &paies, &ecrits, &garder)?.into_iter().collect();
         rectificatifs.sort_by_key(|(i, _)| *i);
         for (i, r) in rectificatifs {
-            let Some(ecart) = r.ecart.filter(|e| e.mois_versement == mois) else { continue };
+            if r.ecart.is_none() {
+                continue;
+            }
             let apres = paies.get(i).cloned().ok_or_else(|| erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : un rectificatif n'a pas sa paie.".to_string()))?;
-            out.push((apres, ecart));
+            out.push((apres, r));
         }
     }
     Ok((out, en_attente))
