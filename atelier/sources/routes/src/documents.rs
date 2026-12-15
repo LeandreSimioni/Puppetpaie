@@ -101,7 +101,7 @@ pub const ROUTES: &[Fiche] = &[
     },
     Fiche {
         route: Route::ApercuDuBulletin,
-        geste: "Montrer le bulletin d'un salarié pour un mois, depuis sa paie validée, sans rien envoyer.",
+        geste: "Montrer le bulletin d'un salarié pour un mois, sans rien envoyer.",
         charge: &crate::etapes::ChargeDuSalarieDuMois::CHARGE,
         exemple: r#"{"mois":"2026-11","salarie":"SVOBODA"}"#,
         rend: "phrase, fichier_ecrit (le PDF, marqué aperçu à la place du numéro, dans le dossier des aperçus, hors des sorties du mois : son chemin, son adresse, qui se télécharge ; aucun numéro pris, rien au journal, rien ne part)",
