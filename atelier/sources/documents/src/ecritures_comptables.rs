@@ -221,32 +221,33 @@ pub fn ecritures_du_mois(ctx: &Contexte, compagnie: &engagement::variables::Vari
         // l'encaisse, et chacune de ses parts le sien (`engagement::encaissements`).
         for e in lignes {
             let l = &e.ligne;
-            // Le compte de charge de la ligne : celui de sa cotisation ou de son regroupement ; une ligne d'un bulletin
-            // importe que rien ne qualifie (ou qu'il range parmi ses totaux), le compte d'attente.
-            let (compte_de_charge, libelle) = match &e.cle {
-                Some(id @ (RegroupementDeComparaison::Cotisation(_) | RegroupementDeComparaison::Autres | RegroupementDeComparaison::Convention | RegroupementDeComparaison::Apec)) => {
-                    let Some(regle) = plan.regle(id) else {
-                        let parmi = match id {
-                            RegroupementDeComparaison::Cotisation(_) => "les lignes",
-                            _ => "les regroupements",
-                        };
-                        return Err(manque_au_plan(
-                            format!(
-                                "La ligne de bulletin « {} » ({}) n'a pas de compte dans le plan comptable. L'y ajouter parmi {}, avec son compte de charge.",
-                                id, l.libelle(), parmi
-                            ),
-                            crate::plan_comptable::cle_dans_le_plan(id),
-                        ));
-                    };
-                    // Le libelle du plan, sinon celui du bulletin.
-                    let libelle = match &regle.libelle {
-                        Some(x) => x.clone(),
-                        None => l.libelle().to_string(),
-                    };
-                    (regle.charge.clone(), libelle)
-                }
-                Some(RegroupementDeComparaison::Total(_)) | None => (plan.a_repartir.compte.clone(), plan.a_repartir.libelle.clone()),
+            // Le compte de charge de la ligne : celui de sa cotisation ou de son regroupement. Une ligne d'un bulletin
+            // importe que rien ne qualifie (ou qu'il range parmi ses totaux) est une charge sociale que le bulletin ne
+            // ventile pas : elle prend celle des autres contributions ; seul son tiers attend d'etre reparti
+            // (`Encaisseur::ARepartir`, plus bas).
+            let id = match &e.cle {
+                Some(RegroupementDeComparaison::Total(_)) | None => RegroupementDeComparaison::Autres,
+                Some(id) => id.clone(),
             };
+            let Some(regle) = plan.regle(&id) else {
+                let parmi = match id {
+                    RegroupementDeComparaison::Cotisation(_) => "les lignes",
+                    _ => "les regroupements",
+                };
+                return Err(manque_au_plan(
+                    format!(
+                        "La ligne de bulletin « {} » ({}) n'a pas de compte dans le plan comptable. L'y ajouter parmi {}, avec son compte de charge.",
+                        id, l.libelle(), parmi
+                    ),
+                    crate::plan_comptable::cle_dans_le_plan(&id),
+                ));
+            };
+            // Le libelle du plan, sinon celui du bulletin.
+            let libelle = match &regle.libelle {
+                Some(x) => x.clone(),
+                None => l.libelle().to_string(),
+            };
+            let compte_de_charge = regle.charge.clone();
             // La part patronale de la ligne est une charge (la reduction generale, une charge negative) ; la colonne
             // qu'un bulletin importe laisse vide n'en porte pas.
             if let Some(pat) = l.montant_employeur().map(Montant::au_centime).filter(|x| !x.est_nul()) {
