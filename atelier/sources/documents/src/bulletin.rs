@@ -71,8 +71,13 @@ fn fmt_taux_de_ligne(t: engagement::ligne::TauxDeLigne) -> String {
 /// des versements et retenues autres que celles mentionnées au a effectués sur la période, notamment au titre de la prise
 /// en charge des frais de transport public », `atelier/reference/sources/code-du-travail/xml/R3243-1.xml`).
 fn ligne_au_bulletin(j: &Jeu, i: usize) -> String {
-    let l = &j.paie.remuneration[i];
-    if j.sans_taux.contains(&i) {
+    designation_au_bulletin(&j.paie.remuneration[i], j.sans_taux.contains(&i))
+}
+
+/// La designation d'une ligne de remuneration telle que le bulletin l'imprime (`ligne_au_bulletin`), « à » son taux,
+/// sauf une ligne `sans_taux`.
+fn designation_au_bulletin(l: &engagement::calcul::LigneBrut, sans_taux: bool) -> String {
+    if sans_taux {
         l.designation()
     } else {
         format!("{} à {}", l.designation(), fmt_taux_de_ligne(l.paiement.taux()))
@@ -404,7 +409,7 @@ fn rectificatif_lignes(r: &engagement::etats::EcartDeNet, colonnes: usize) -> R<
 ///
 /// Le salarie domicilie hors de France n'a ni taux ni prelevement (CGI 204 D) : sa ligne est la retenue a la source
 /// de CGI 182 A ou 182 A bis (`droit::pas::retenue_du_mois`), que la paie retient comme le prelevement.
-fn lignes_pas_tableau(net_a_payer: Montant, pas: &Versement, colonnes: usize) -> R<Vec<Ligne>> {
+fn lignes_pas_tableau(p: &Paie, pas: &Versement, colonnes: usize) -> R<Vec<Ligne>> {
     let impot = match pas.retenue_non_resident {
         Some(r) => ligne(vec![s("IMPÔT SUR LE REVENU RETENU À LA SOURCE (NON-RÉSIDENT)"), s(""), s(""), s(chiffres_en_euros(r))], vec![]),
         None => ligne(
@@ -417,7 +422,100 @@ fn lignes_pas_tableau(net_a_payer: Montant, pas: &Versement, colonnes: usize) ->
             vec![],
         ),
     };
-    Ok(vec![impot, ligne_net("MONTANT NET À PAYER (en Euros)", net_a_payer - pas.impot_retenu(), colonnes)])
+    Ok(vec![impot, ligne_net("MONTANT NET À PAYER (en Euros)", p.net_paye(pas), colonnes)])
+}
+
+// ------------------------------------------------------------ ce que dit le renvoi des documents
+
+/// UNE LIGNE DU BULLETIN DONT LE MONTANT CHANGE d'une version de l'engagement a l'autre, sous le libelle que le bulletin
+/// lui imprime : une ligne de remuneration (`lignes_changees`), ou un net du bas du bulletin (`net_paye_change`,
+/// `nets_du_rectificatif`). C'est ce que dit « Ce qui a changé » du renvoi des documents : ce que la paie compte,
+/// jamais ce qui est ecrit dans les cases de la saisie.
+#[derive(Debug, Clone, PartialEq)]
+pub enum LigneChangee {
+    /// Elle est dans les deux paies, a deux montants : sous la designation de la paie presente.
+    Change { libelle: String, avant: Montant, apres: Montant },
+    /// Elle n'est que dans la paie presente.
+    EnPlus { libelle: String, montant: Montant },
+    /// Elle n'est que dans la paie partie.
+    EnMoins { libelle: String, montant: Montant },
+    /// Un montant que seul le bulletin refait imprime : ce qu'un rectificatif verse, ou reprend.
+    Seul { libelle: &'static str, montant: Montant },
+    /// Un montant que le bulletin refait imprime « non calculé ».
+    NonCalcule { libelle: &'static str },
+}
+
+impl LigneChangee {
+    /// « 3 cachets de représentation à 150,000 : 420,00 € → 450,00 € », « Repas : en plus (17,85 €) »,
+    /// « Nuitée : en moins (70,28 €) », « Net à verser : 22,69 € ».
+    pub fn dit(&self) -> String {
+        match self {
+            LigneChangee::Change { libelle, avant, apres } => format!("{} : {} → {}", libelle, euros(*avant), euros(*apres)),
+            LigneChangee::EnPlus { libelle, montant } => format!("{} : en plus ({})", libelle, euros(*montant)),
+            LigneChangee::EnMoins { libelle, montant } => format!("{} : en moins ({})", libelle, euros(*montant)),
+            LigneChangee::Seul { libelle, montant } => format!("{} : {}", libelle, euros(*montant)),
+            LigneChangee::NonCalcule { libelle } => format!("{} : non calculé", libelle),
+        }
+    }
+}
+
+/// LES LIGNES DE REMUNERATION DONT LE MONTANT CHANGE de la paie partie (`avant`) a la paie presente (`apres`) d'un meme
+/// mois, rapprochees par leur rubrique, dans l'ordre (la deuxieme ligne de cachets de l'une va avec la deuxieme de
+/// l'autre), chacune sous la designation que son bulletin lui imprime (`designation_au_bulletin`). Une ligne au meme
+/// montant ne se dit pas. Une paie absente (`None`) n'a aucune ligne.
+pub fn lignes_changees(ctx: &Contexte, avant: Option<&Paie>, apres: Option<&Paie>) -> R<Vec<LigneChangee>> {
+    // Les lignes d'une paie, chacune avec sa designation au bulletin.
+    fn dites<'p>(ctx: &Contexte, p: Option<&'p Paie>) -> R<Vec<(&'p engagement::calcul::LigneBrut, String)>> {
+        let Some(p) = p else { return Ok(Vec::new()) };
+        let sans = sans_taux(ctx, p)?;
+        Ok(p.remuneration.iter().enumerate().map(|(i, l)| (l, designation_au_bulletin(l, sans.contains(&i)))).collect())
+    }
+    let (la, lb) = (dites(ctx, avant)?, dites(ctx, apres)?);
+    let mut codes: Vec<&droit::catalogue::CodeDeRubrique> = Vec::new();
+    for (l, _) in la.iter().chain(lb.iter()) {
+        if !codes.contains(&&l.code) {
+            codes.push(&l.code);
+        }
+    }
+    let mut out = Vec::new();
+    for c in codes {
+        let xs: Vec<&(&engagement::calcul::LigneBrut, String)> = la.iter().filter(|(l, _)| &l.code == c).collect();
+        let ys: Vec<&(&engagement::calcul::LigneBrut, String)> = lb.iter().filter(|(l, _)| &l.code == c).collect();
+        for k in 0..xs.len().max(ys.len()) {
+            match (xs.get(k), ys.get(k)) {
+                (Some((x, _)), Some((y, dite))) if x.montant != y.montant => out.push(LigneChangee::Change { libelle: dite.clone(), avant: x.montant, apres: y.montant }),
+                (Some((x, dite)), None) => out.push(LigneChangee::EnMoins { libelle: dite.clone(), montant: x.montant }),
+                (None, Some((y, dite))) => out.push(LigneChangee::EnPlus { libelle: dite.clone(), montant: y.montant }),
+                _ => {}
+            }
+        }
+    }
+    Ok(out)
+}
+
+/// LE NET A PAYER APRES IMPOT, s'il change, de la paie partie a la paie presente, chacune avec le prelevement que son
+/// bulletin imprime (`prelevement::des_paies`) : « MONTANT NET À PAYER (en Euros) », le meme calcul (`Paie::net_paye`).
+/// C'est le net d'un bulletin refait qui remplace en entier celui qui est parti (`Rectificatif::ecart` vide).
+pub fn net_paye_change(avant: &Paie, pas_avant: &Versement, apres: &Paie, pas_apres: &Versement) -> Option<LigneChangee> {
+    let (a, b) = (avant.net_paye(pas_avant), apres.net_paye(pas_apres));
+    (a != b).then(|| LigneChangee::Change { libelle: "Net à payer".to_string(), avant: a, apres: b })
+}
+
+/// LES NETS D'UN BULLETIN RECTIFICATIF qui porte l'ecart (`rectificatif_lignes`, le meme `EcartDeNet`) : le net a payer
+/// avant impot du bulletin rectifie et le rectifie, s'ils different, puis ce qu'il verse, ou reprend, ou que son impot
+/// n'est pas calcule.
+pub fn nets_du_rectificatif(r: &engagement::etats::EcartDeNet) -> Vec<LigneChangee> {
+    let mut out = Vec::new();
+    if r.net_avant != r.net_apres {
+        out.push(LigneChangee::Change { libelle: "Net à payer avant impôt".to_string(), avant: r.net_avant, apres: r.net_apres });
+    }
+    match r.a_verser() {
+        Some(a) if a > Montant::ZERO => out.push(LigneChangee::Seul { libelle: "Net à verser", montant: a }),
+        Some(a) if a < Montant::ZERO => out.push(LigneChangee::Seul { libelle: "À récupérer sur le salarié", montant: a.abs() }),
+        Some(_) => {}
+        None => out.push(LigneChangee::NonCalcule { libelle: "Impôt prélevé à la source sur la différence" }),
+    }
+    out
 }
 
 /// Une colonne de libelles, une par fenetre.
@@ -1264,7 +1362,7 @@ fn blocs_un(j: &Jeu, ent: &ChampsEntreprise) -> R<Vec<Bloc>> {
     corps.push(ligne(vec![cel("Montant net imposable", 3), s(chiffres_en_euros(p.net_imposable + des_rappels(|r| r.net_imposable)))], vec![]));
     match j.rectificatif.and_then(|r| r.ecart.as_ref()) {
         Some(ecart) => corps.extend(rectificatif_lignes(ecart, n)?),
-        None => corps.extend(lignes_pas_tableau(net_a_payer, j.pas, n)?),
+        None => corps.extend(lignes_pas_tableau(p, j.pas, n)?),
     }
     // « TOTAL VERSÉ PAR L'EMPLOYEUR » (art. 1, I ; C. trav. R. 3243-1, 14° : le brut et les cotisations patronales,
     // exonerations deduites) : le cout employeur de la paie, imprime au pied du bulletin

@@ -707,6 +707,13 @@ impl Paie {
         self.net_a_payer + crate::rappel::RappelCotise::net_a_payer_de(&self.rappels)
     }
 
+    /// LE NET A PAYER APRES IMPOT, « MONTANT NET À PAYER (en Euros) » du bulletin (`documents::bulletin`) : le net avant
+    /// impot que la paie verse, rappels compris (`net_a_payer_verse`), moins l'impot que retient le prelevement `pas`
+    /// imprime sur son bulletin (`documents::prelevement::des_paies`).
+    pub fn net_paye(&self, pas: &droit::pas::Versement) -> Montant {
+        self.net_a_payer_verse() - pas.impot_retenu()
+    }
+
     pub fn net_social_verse(&self) -> Montant {
         self.net_social + crate::rappel::RappelCotise::net_social_de(&self.rappels)
     }

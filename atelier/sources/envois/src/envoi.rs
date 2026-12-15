@@ -46,7 +46,6 @@ use documents::{PieceDuMois, SorteDePieceProduite};
 use engagement::calcul::Paie;
 use crate::courriel::Courriel;
 use socle::echec::{refus, Classe, Echec, R};
-use socle::grandeurs::Montant;
 
 /// Un courriel, sans le piece jointe lue : `pieces` sont des chemins. `pour` : celui a qui il s'adresse, tel que
 /// l'envoyeur le retrouve apres l'envoi, du type de ce qu'il est (un salarie : `IdSalarie`) ; l'envoi ne le lit pas.
@@ -249,38 +248,16 @@ pub struct Renvoi {
     pub declaration: String,
 }
 
-/// Le resume de la paie d'UN salarie pour le mois, tel que ses documents la disent : son brut et son net a payer, sur
-/// tous ses contrats du mois. Le journal le garde a chaque envoi des documents (`routes::documents::expedier_envoi`) ;
-/// ce qui a change depuis, l'engagement le dit en comparant les paies (`engagement::versions::depuis`).
-pub fn resume_de(paies: &[&Paie]) -> ResumeDePaie {
-    let (mut brut, mut net) = (Montant::ZERO, Montant::ZERO);
-    for p in paies {
-        brut += p.brut;
-        net += p.net_a_payer;
-    }
-    ResumeDePaie { brut, net }
-}
-
-/// LE RESUME DE LA PAIE D'UN SALARIE (`resume_de`), tel que le journal le garde avec l'envoi de ses documents.
-#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct ResumeDePaie {
-    #[serde(with = "socle::grandeurs::ecrit::texte")]
-    pub brut: Montant,
-    #[serde(with = "socle::grandeurs::ecrit::texte")]
-    pub net: Montant,
-}
-
 /// CE QUI A CHANGE depuis l'envoi des documents, en lignes pretes pour le courriel : ce que la paie du salarie compte
-/// autrement depuis la version sur laquelle ils sont partis (`faits`, dits par l'engagement,
-/// `engagement::versions::depuis` : « Cachet de représentation : 420,00 € → 450,00 € », « Net à payer : … »). Vide
-/// quand rien de cela n'a bouge (le detail du bulletin seul a change).
+/// autrement depuis la version sur laquelle ils sont partis (`faits`, `routes::documents::bulletins_a_refaire` : les
+/// bornes du contrat, les lignes du bulletin dont le montant change, ses nets). Vide quand rien de cela n'a bouge.
 pub fn ce_qui_a_change(faits: &[String]) -> Vec<String> {
     faits.iter().map(|f| format!("  - {}", f)).collect()
 }
 
-/// Ce que le courriel de renvoi dit quand le resume n'a pas bouge.
-pub const RIEN_DANS_LE_RESUME: &str = "  - le détail de ton bulletin ; tes jours, tes cachets, tes heures, ton brut et ton net à payer restent les mêmes";
+/// Ce que le courriel de renvoi dit quand aucun montant n'a bouge : le bulletin est refait (un jour deplace, un detail),
+/// et ce que le renvoi compare (les montants du bulletin, ses nets) reste le meme.
+pub const MONTANTS_INCHANGES: &str = "  - ton bulletin est refait ; tes montants et ton net à payer restent les mêmes";
 
 /// Un `Message` par salarie du mois, a partir des pieces individuelles deja ecrites. Un salarie peut avoir plusieurs
 /// contrats dans le mois : ses pieces sont ecrites une fois, sous sa cle, et il ne recoit qu'un seul message.
@@ -376,7 +353,7 @@ pub fn preparer_avec(
             Some(r) => {
                 champs.push(("envoye_le", r.envoye_le.jj_mm_aaaa()));
                 champs.push(("declaration", r.declaration.clone()));
-                champs.push(("changements", if r.changements.is_empty() { RIEN_DANS_LE_RESUME.to_string() } else { r.changements.join("\n") }));
+                champs.push(("changements", if r.changements.is_empty() { MONTANTS_INCHANGES.to_string() } else { r.changements.join("\n") }));
                 (format!("{} {} — documents corrigés : {}", capitaliser(nom_mois), an, enumerer(&courts)), formater(CORPS_RENVOI, &champs))
             }
             None => (format!("{} {} — {}", capitaliser(nom_mois), an, enumerer(&courts)), formater(CORPS, &champs)),

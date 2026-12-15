@@ -841,7 +841,7 @@ impl DocumentsFabriques {
 /// Un trop-verse se reprend au taux initialement utilise, celui que la DSN du mois d'origine a declare
 /// (`engagement::etats::taux_de_pas_initial`, que `departs` disent) : le meme que la DSN qui porte la correction, pas
 /// celui du dernier bulletin parti.
-fn ecart_avec_le_bulletin_parti(
+pub(crate) fn ecart_avec_le_bulletin_parti(
     ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, v: &engagement::etats::Valide, departs: &engagement::departs::Departs, mois: Mois, apres: &Paie, parti: &Paie,
     rien_n_attend: RienNAttend,
 ) -> R<engagement::etats::EcartDeNet> {
