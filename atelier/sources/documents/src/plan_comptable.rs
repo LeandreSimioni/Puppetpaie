@@ -656,6 +656,19 @@ impl Plan {
         self.organismes.get(o)
     }
 
+    /// LE NOM DU COMPTE DE TIERS `de` (le compte d'un organisme, ou le compte d'attente) : son libelle et celui de chaque
+    /// compte du plan qui porte le meme numero, dans l'ordre du plan, chacun une fois. Il en a toujours un : le journal
+    /// comptable n'a aucun compte de tiers sans nom.
+    pub fn nom_du_tiers(&self, de: &Compte) -> String {
+        let mut noms: Vec<&str> = Vec::new();
+        for c in self.organismes.iter().map(|(_, c)| c).chain(std::iter::once(&self.a_repartir)).chain(std::iter::once(de)) {
+            if c.compte == de.compte && !noms.contains(&c.libelle.as_str()) {
+                noms.push(c.libelle.as_str());
+            }
+        }
+        noms.join(" ; ")
+    }
+
     /// LE NOM DU COMPTE DE TIERS `compte` : celui de chaque organisme qui l'a, dans l'ordre du plan ; `None` : aucun
     /// organisme ne l'a.
     pub fn nom_du_compte_d_organismes(&self, compte: &NumeroDeCompte) -> Option<String> {

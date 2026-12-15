@@ -29,6 +29,7 @@ use socle::paris::Moment;
 use socle::echec::{Echec, R};
 use crate::dossier_salarie::{entree_ecrite, entree_fichier, entree_tel_quel, zip, Entree};
 use documents::ecritures_comptables::{csv_compta, ecritures_du_mois, Ecriture};
+use documents::tableaux_export::AvertissementSitue;
 use documents::plan_comptable::plan_comptable;
 use crate::rappels::mois_de_l_annee;
 use crate::declaration::{charge, dit};
@@ -78,6 +79,8 @@ pub(crate) struct ExportCompta {
     pub(crate) fichier: Option<PathBuf>,
     pub(crate) plan: String,
     pub(crate) avertissements: Vec<String>,
+    /// Les avertissements qu'un endroit regle (le compte a ajouter au plan comptable), avec leur lieu.
+    pub(crate) a_completer: Vec<AvertissementSitue>,
 }
 
 /// Ce que rend `export-compta` : sa phrase (l'annee, le nombre d'ecritures), l'annee et ses mois (de `du` a `au`), les
@@ -100,6 +103,9 @@ pub(crate) struct ExportComptaRendu {
     plan: String,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     avertissements: Vec<String>,
+    /// Ceux des avertissements qu'un endroit regle, chacun avec sa phrase et son lieu (le fichier et la cle).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    a_completer: Vec<AvertissementSitue>,
 }
 
 impl crate::enveloppe::Dite for ExportComptaRendu {
@@ -146,6 +152,7 @@ impl ExportCompta {
             fichier_ecrit,
             plan: self.plan,
             avertissements,
+            a_completer: self.a_completer,
         })
     }
 }
@@ -181,6 +188,7 @@ pub(crate) fn export_compta(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
         )));
     }
     let mut avert: Vec<String> = Vec::new();
+    let mut a_completer: Vec<AvertissementSitue> = Vec::new();
     let mut ecritures: Vec<Ecriture> = Vec::new();
     let ecrits = documents::sorties_du_mois::mois_des_sorties(&ctx.racine)?;
     for &m in &mois {
@@ -191,7 +199,12 @@ pub(crate) fn export_compta(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
         }
         let (du_mois, non_portees) = ecritures_du_mois(ctx, compagnie, m, &plan, &departs, &porteurs)?;
         ecritures.extend(du_mois);
-        avert.extend(non_portees);
+        for n in non_portees {
+            avert.push(n.phrase.clone());
+            if n.lieu.is_some() {
+                a_completer.push(n);
+            }
+        }
     }
     if !propre.exists() {
         avert.push("Plan comptable : celui livré avec le logiciel, à faire valider par le comptable (Configuration › Plan comptable).".to_string());
@@ -215,7 +228,7 @@ pub(crate) fn export_compta(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
         compagnie::pieces_ecrites::noter_piece_ecrite(&ctx.racine, &compagnie::pieces_ecrites::cle_de_piece(&f), lues, None, None, None)?;
         fichier = Some(f);
     }
-    Ok(ExportCompta { annee, du, au, mois, ecritures, total_debit, total_credit, fichier, plan: origine, avertissements: avert })
+    Ok(ExportCompta { annee, du, au, mois, ecritures, total_debit, total_credit, fichier, plan: origine, avertissements: avert, a_completer })
 }
 
 /// LES SAISIES DE L'ANNEE, PAR LEUR EMPREINTE : `{"AAAA-MM": empreinte}` pour chaque mois saisi de l'annee, l'empreinte

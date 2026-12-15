@@ -17,6 +17,7 @@ use socle::grandeurs::ecrit::texte;
 use socle::grandeurs::Montant;
 
 use crate::plan_comptable::{compte_du_salarie, Plan, Refus};
+use crate::tableaux_export::AvertissementSitue;
 
 fn refus(m: String) -> Echec {
     erreur(Classe::Refuse, m)
@@ -81,11 +82,12 @@ fn date_et_libelle(mois: Mois) -> (socle::date::Jour, String) {
 /// Le brut par spectacle, la charge patronale par ligne de bulletin et, a l'organisme qui l'encaisse, ce qu'elle doit
 /// (`engagement::encaissements` : chaque part d'une ligne a son organisme), le prelevement a la source retenu
 /// (une dette envers l'Etat, au compte `pas` du plan), le net par salarie -- le net PAYE, apres l'impot, celui du
-/// bulletin. On ne devine pas un compte : une paie dont une ligne manque au plan, ou dont les ecritures ne se font pas
-/// pour une autre raison (un montant que ses pieces taisent), reste hors du journal, et le journal s'equilibre sans
-/// elle : le mois rassemble et ne refuse jamais en bloc (`atelier/AGENTS.md`), comme l'etat des organismes. Rend aussi
-/// ce qu'elle ne porte pas : une phrase par paie mise de cote (`engagement::etats::PaieDeCote`), par paie restee hors
-/// du journal, et par montant au compte d'attente, que l'export dit sans refuser le reste.
+/// bulletin. On ne devine pas un compte : une paie dont une ligne manque au plan, ou dont les ecritures se refusent pour
+/// une autre raison (un montant que ses pieces taisent, son salarie sans nom, son prelevement qu'elle ne porte pas),
+/// reste hors du journal : le mois rassemble et ne refuse jamais en bloc (`atelier/AGENTS.md`), comme l'etat des
+/// organismes. Une panne remonte. Rend aussi ce qu'elle ne porte pas (`AvertissementSitue`) : une phrase par paie mise
+/// de cote (`engagement::etats::PaieDeCote`), par paie restee hors du journal (avec, a part, le compte a ajouter au plan
+/// comptable), et par montant au compte d'attente, que l'export dit sans refuser le reste.
 ///
 /// CE QUE LE MOIS VERSE ET DECLARE (`engagement::etats::verses_du_mois`) : un mois deja declare garde ses ecritures ; un
 /// ecart que la DSN de ce mois porte d'un mois d'avant (`engagement::etats::EcartDeclare`) s'ecrit dans ce mois, a part,
@@ -93,94 +95,81 @@ fn date_et_libelle(mois: Mois) -> (socle::date::Jour, String) {
 /// difference de ses charges, de ses cotisations, de son prelevement et de son net. Un ecart qui est un trop-verse
 /// (`engagement::etats::EcartDeclare::indu`) ne se paie pas a rebours : son net est une creance sur le salarie, au debit du compte `a_recuperer` du
 /// plan (`Plan::a_recuperer`).
-pub fn ecritures_du_mois(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, mois: Mois, plan: &Plan, departs: &engagement::departs::Departs, porteurs: &engagement::etats::PorteursDesCorrections) -> R<(Vec<Ecriture>, Vec<String>)> {
+pub fn ecritures_du_mois(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, mois: Mois, plan: &Plan, departs: &engagement::departs::Departs, porteurs: &engagement::etats::PorteursDesCorrections) -> R<(Vec<Ecriture>, Vec<AvertissementSitue>)> {
     let engagement::etats::VersesDuMois { paies, de_cote: a_dire } = engagement::etats::verses_du_mois(ctx, compagnie, mois, departs, porteurs).map_err(socle::echec::Echec::refus_du_mois)?;
     let (_, lib_mois) = date_et_libelle(mois);
-    // LE PRELEVEMENT A LA SOURCE : celui du bulletin (`prelevement::des_paies`, la meme lecture, la meme position), retenu sur
-    // le net et du a la DGFiP (compte 4421 « Prelevements a la source (Impot sur le revenu) » du plan
-    // comptable general, atelier/reference/sources/plan-comptable-general/LISEZ-MOI.md), tel que la paie le porte. Le PAS d'un
-    // mois declare est celui que la DSN du mois a declare (`engagement::etats::verses_du_mois` le porte sur sa paie), lu
-    // et non recalcule au taux du jour (CGI art. 1671 : `prelevement::du_mois`) ; celui d'un ecart, celui que la DSN qui
-    // le porte declare.
-    let pas_des_paies = crate::prelevement::du_mois(&paies).map_err(socle::echec::Echec::refus_du_mois)?;
     // L'ORGANISME DE CHAQUE MONTANT : celui que la DSN lui donne (`engagement::encaissements`). Ce dont rien ne dit
     // l'organisme, et ce qu'encaisse un organisme sans compte de tiers, va au compte d'attente (`Plan::a_repartir`), et
     // se dit.
     let orgs = mur::organismes(ctx).map_err(socle::echec::Echec::refus_du_mois)?;
-    let mut a_repartir: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
-    let mut out: Vec<Ecriture> = Vec::new();
+    let mut notes: Vec<AvertissementSitue> = a_dire.iter().map(|p| AvertissementSitue::sans_lieu(p.phrase())).collect();
     // Les paies du mois ensemble, puis chaque ecart a part, avec ce que ses lignes disent de lui.
-    let mut groupes: Vec<(Option<String>, Vec<(&engagement::etats::PaieDuMois, &Option<crate::prelevement::Prelevement>)>)> = vec![(None, Vec::new())];
-    for (p, pas) in paies.iter().zip(&pas_des_paies) {
-        match p.ecart() {
-            None => groupes[0].1.push((p, pas)),
-            Some(e) => groupes.push((
-                Some(format!("écart — {}, {}", e.mois_origine.libelle(socle::mois::Graphie::Accentuee), crate::tableaux_export::qui(p.salarie())?)),
-                vec![(p, pas)],
-            )),
+    let mut du_mois = PartsDuJournal::vides();
+    let mut ecarts: Vec<(String, PartsDuJournal)> = Vec::new();
+    for p in &paies {
+        let nom = crate::tableaux_export::qui_souple(p.salarie());
+        let etiquette = p.ecart().map(|e| format!("écart — {}, {}", e.mois_origine.libelle(socle::mois::Graphie::Accentuee), nom));
+        match de_la_paie(ctx, plan, p, &orgs) {
+            Ok(parts) => match etiquette {
+                None => du_mois.fondre(parts),
+                Some(e) => ecarts.push((e, parts)),
+            },
+            // UNE PAIE DONT LES ECRITURES SE REFUSENT reste hors du journal, nommee avec sa phrase et ce qu'elle porte a
+            // part (le compte a ajouter au plan comptable) ; le mois rassemble les autres et ne refuse jamais en bloc
+            // (`atelier/AGENTS.md`). Une panne (le disque, un defaut du logiciel, une forme que le moteur ne porte pas)
+            // n'est pas le refus d'une paie : elle remonte avec sa classe.
+            Err(e) if e.dit_un_manque() => {
+                let qui = match etiquette {
+                    Some(ecart) => ecart,
+                    None => format!("{}, {}", lib_mois, nom),
+                };
+                let lieu = match e.a_part {
+                    Some(socle::echec::APart::Lieu(l)) => Some(l),
+                    _ => None,
+                };
+                notes.push(AvertissementSitue { phrase: format!("{} : {} Ses écritures restent hors du journal.", qui, avec_son_point(&e.phrase)), lieu });
+            }
+            Err(e) => return Err(e),
         }
     }
-    // Les paies dont les ecritures ne se font pas : chacune reste hors du journal, dite par sa phrase.
-    let mut dehors: Vec<String> = Vec::new();
-    for (etiquette, membres) in &groupes {
-        ecritures_du_groupe(ctx, plan, mois, etiquette.as_deref(), &lib_mois, membres, &orgs, &mut a_repartir, &mut dehors, &mut out)?;
+    let mut a_repartir: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
+    let mut out: Vec<Ecriture> = Vec::new();
+    for (nomme, parts) in std::iter::once((lib_mois.clone(), du_mois)).chain(ecarts) {
+        a_repartir.extend(parts.a_repartir.iter().cloned());
+        ecrire_les_lignes(plan, mois, &nomme, parts, &mut out);
     }
-    // L'ecriture du mois s'equilibre : chaque paie qui y entre s'equilibre seule (`de_la_paie`), et ses montants, au
-    // centime, s'y ajoutent sans arrondi.
-    Ok((out, a_dire.iter().map(engagement::etats::PaieDeCote::phrase).chain(dehors).chain(a_repartir).collect()))
+    // Par construction brut + frais + charges + retenues = tiers + prelevement + avantages en nature + net, paie par paie,
+    // au centime : une ecriture qui ne tombe pas est un defaut du logiciel, qui ne se livre pas.
+    let zero = Montant::ZERO;
+    let d = out.iter().fold(zero, |a, e| a + e.debit);
+    let c = out.iter().fold(zero, |a, e| a + e.credit);
+    if d != c {
+        return Err(erreur(
+            Classe::DefautDuLogiciel,
+            format!("Défaut du logiciel : l'écriture de {} n'est pas équilibrée (débit {}, crédit {}).", lib_mois, texte::dit(d), texte::dit(c)),
+        ));
+    }
+    notes.extend(a_repartir.into_iter().map(AvertissementSitue::sans_lieu));
+    Ok((out, notes))
 }
 
-/// LES LIGNES D'UN GROUPE DE PAIES DU MOIS `mois` (ses paies ensemble, ou un ecart `etiquette`), chacune nommee par le
-/// mois `lib_mois`, ou par l'ecart : `ecritures_du_mois`. Le net d'un ecart qui est un trop-verse (`EcartDeclare::indu`)
-/// est a recuperer sur le salarie. Une paie dont les ecritures ne se font pas reste hors du groupe, dite dans `dehors` ;
-/// seul un defaut du disque remonte, comme dans l'etat des organismes.
-#[allow(clippy::too_many_arguments)]
-fn ecritures_du_groupe(
-    ctx: &Contexte,
-    plan: &Plan,
-    mois: Mois,
-    etiquette: Option<&str>,
-    lib_mois: &str,
-    membres: &[(&engagement::etats::PaieDuMois, &Option<crate::prelevement::Prelevement>)],
-    orgs: &droit::organismes::Organismes,
-    a_repartir: &mut std::collections::BTreeSet<String>,
-    dehors: &mut Vec<String>,
-    out: &mut Vec<Ecriture>,
-) -> R<()> {
+/// Une phrase finie par son point : celle d'un refus qu'un avertissement reprend avant de poursuivre.
+fn avec_son_point(phrase: &str) -> String {
+    let p = phrase.trim_end();
+    match p.ends_with(['.', '!', '?', '…']) {
+        true => p.to_string(),
+        false => format!("{}.", p),
+    }
+}
+
+/// LES LIGNES D'UN GROUPE DE PAIES DU MOIS `mois` (ses paies ensemble, ou un ecart), chacune nommee par `nomme` (le
+/// mois, ou l'ecart) : `ecritures_du_mois`. Le net d'un ecart qui est un trop-verse (`EcartDeclare::indu`) est a
+/// recuperer sur le salarie.
+fn ecrire_les_lignes(plan: &Plan, mois: Mois, nomme: &str, parts: PartsDuJournal, out: &mut Vec<Ecriture>) {
     let (date, _) = date_et_libelle(mois);
     let jrn = plan.journal.clone();
     let zero = Montant::ZERO;
-    // Chaque ligne dit son mois, ou l'ecart qu'elle porte.
-    let nomme = match etiquette {
-        Some(e) => e,
-        None => lib_mois,
-    };
-    let mut cumuls = Cumuls::vide();
-    for &(p, pas) in membres {
-        let qui = crate::tableaux_export::qui(p.salarie())?;
-        match de_la_paie(ctx, plan, p, pas, orgs, &qui) {
-            Ok(c) => cumuls.fondre(c),
-            Err(e) if e.vient_du_disque() => return Err(e),
-            Err(e) => dehors.push(match etiquette {
-                Some(ecart) => format!("{} : {} Ses écritures restent hors du journal.", ecart, e.phrase),
-                None => format!("{}, {} : {} Ses écritures restent hors du journal.", lib_mois, qui, e.phrase),
-            }),
-        }
-    }
-    let Cumuls {
-        brut_par_spectacle,
-        net_par_salarie,
-        compte_de,
-        frais_par_spectacle,
-        avantages_par_spectacle,
-        charge,
-        tiers,
-        pas_du_mois,
-        indus,
-        retenues,
-        a_repartir: a_repartir_du_groupe,
-    } = cumuls;
-    a_repartir.extend(a_repartir_du_groupe);
+    let PartsDuJournal { brut_par_spectacle, net_par_salarie, compte_de, frais_par_spectacle, avantages_par_spectacle, charge, tiers, pas_du_mois, indus, retenues, a_repartir: _ } = parts;
     let mut ligne = |compte: &NumeroDeCompte, libelle: &str, debit: Montant, credit: Montant, analytique: Option<&str>, auxiliaire: Option<&NumeroDeCompte>| {
         if debit.est_nul() && credit.est_nul() {
             return;
@@ -222,9 +211,8 @@ fn ecritures_du_groupe(
     for ((c, lib), m) in &charge {
         ligne(c, lib, *m, zero, None, None);
     }
-    for (c, m) in &tiers {
-        let nom = plan.nom_du_compte_d_organismes(c).ok_or_else(|| socle::fichiers::manque(c.as_str()))?;
-        ligne(c, &nom, zero, *m, None, None);
+    for ((c, nom), m) in &tiers {
+        ligne(c, nom, zero, *m, None, None);
     }
     // Au credit, une ligne pour le mois : la dette envers la DGFiP, qui la preleve sur la declaration du mois.
     if !pas_du_mois.est_nul() {
@@ -243,20 +231,20 @@ fn ecritures_du_groupe(
         let aux = compte_de.get(qui).and_then(Option::as_ref);
         ligne(&plan.net.compte, &plan.net.libelle, zero, *m, Some(qui), aux);
     }
-    Ok(())
 }
 
-/// CE QU'UN GROUPE DE PAIES PORTE AU JOURNAL, compte par compte, avant d'en faire les lignes : `ecritures_du_groupe`.
-/// Chaque paie fait le sien (`de_la_paie`) ; il ne rejoint celui du groupe (`fondre`) que si toutes ses ecritures se
-/// font, de sorte qu'une paie restee dehors n'y laisse rien et que le groupe s'equilibre sans elle.
-struct Cumuls {
+/// CE QUE DES PAIES PORTENT AU JOURNAL COMPTABLE, compte par compte, avant d'en faire les lignes (`ecrire_les_lignes`).
+/// Chaque paie fait les siennes (`de_la_paie`) ; elles ne rejoignent celles du mois, ou de leur ecart (`fondre`), que si
+/// toutes ses ecritures se font : une paie restee dehors n'y laisse rien. Ce n'est pas un cumul de paie.
+struct PartsDuJournal {
     brut_par_spectacle: BTreeMap<String, Montant>,
     net_par_salarie: BTreeMap<String, Montant>,
     compte_de: BTreeMap<String, Option<NumeroDeCompte>>,
     frais_par_spectacle: BTreeMap<String, Montant>,
     avantages_par_spectacle: BTreeMap<String, Montant>,
     charge: BTreeMap<(NumeroDeCompte, String), Montant>,
-    tiers: BTreeMap<NumeroDeCompte, Montant>,
+    /// Ce que doit chaque compte de tiers, avec son nom (`Plan::nom_du_tiers`).
+    tiers: BTreeMap<(NumeroDeCompte, String), Montant>,
     pas_du_mois: Montant,
     /// Les salaries a qui un ecart reprend un trop-verse (`EcartDeclare::indu`).
     indus: std::collections::BTreeSet<String>,
@@ -265,10 +253,10 @@ struct Cumuls {
     a_repartir: std::collections::BTreeSet<String>,
 }
 
-impl Cumuls {
-    /// Un groupe qui ne porte encore rien.
-    fn vide() -> Cumuls {
-        Cumuls {
+impl PartsDuJournal {
+    /// Rien encore.
+    fn vides() -> PartsDuJournal {
+        PartsDuJournal {
             brut_par_spectacle: BTreeMap::new(),
             net_par_salarie: BTreeMap::new(),
             compte_de: BTreeMap::new(),
@@ -283,8 +271,8 @@ impl Cumuls {
         }
     }
 
-    /// Ajoute ce qu'une paie porte a ce que porte le groupe.
-    fn fondre(&mut self, de: Cumuls) {
+    /// Ajoute ce qu'une paie porte.
+    fn fondre(&mut self, de: PartsDuJournal) {
         fn sommer<K: Ord>(dans: &mut BTreeMap<K, Montant>, de: BTreeMap<K, Montant>) {
             for (k, v) in de {
                 *dans.entry(k).or_insert(Montant::ZERO) += v;
@@ -304,25 +292,26 @@ impl Cumuls {
     }
 }
 
-/// CE QU'UNE PAIE DU MOIS PORTE AU JOURNAL (`Cumuls`), ou le refus qui la laisse hors du journal, avec sa phrase.
-/// `qui` est le salarie, tel que ses lignes le nomment.
-fn de_la_paie(
-    ctx: &Contexte,
-    plan: &Plan,
-    p: &engagement::etats::PaieDuMois,
-    pas: &Option<crate::prelevement::Prelevement>,
-    orgs: &droit::organismes::Organismes,
-    qui: &str,
-) -> R<Cumuls> {
+/// CE QU'UNE PAIE DU MOIS PORTE AU JOURNAL (`PartsDuJournal`), ou le refus qui la laisse hors du journal, avec sa
+/// phrase et, a part, le compte a ajouter au plan comptable : `ecritures_du_mois`.
+fn de_la_paie(ctx: &Contexte, plan: &Plan, p: &engagement::etats::PaieDuMois, orgs: &droit::organismes::Organismes) -> R<PartsDuJournal> {
     let zero = Montant::ZERO;
-    let qui = qui.to_string();
+    // Le salarie, tel que ses lignes le nomment (son nom est exige).
+    let qui = crate::tableaux_export::qui(p.salarie())?;
+    // LE PRELEVEMENT A LA SOURCE : celui du bulletin (`prelevement::des_paies`, la meme lecture, la meme position), retenu sur
+    // le net et du a la DGFiP (compte 4421 « Prelevements a la source (Impot sur le revenu) » du plan
+    // comptable general, atelier/reference/sources/plan-comptable-general/LISEZ-MOI.md), tel que la paie le porte. Le PAS d'un
+    // mois declare est celui que la DSN du mois a declare (`engagement::etats::verses_du_mois` le porte sur sa paie), lu
+    // et non recalcule au taux du jour (CGI art. 1671 : `prelevement::de_la_paie_du_mois`) ; celui d'un ecart, celui que
+    // la DSN qui le porte declare.
+    let pas = &crate::prelevement::de_la_paie_du_mois(p)?;
     let mut brut_par_spectacle: BTreeMap<String, Montant> = BTreeMap::new();
     let mut net_par_salarie: BTreeMap<String, Montant> = BTreeMap::new();
     let mut compte_de: BTreeMap<String, Option<NumeroDeCompte>> = BTreeMap::new();
     let mut frais_par_spectacle: BTreeMap<String, Montant> = BTreeMap::new();
     let mut avantages_par_spectacle: BTreeMap<String, Montant> = BTreeMap::new();
     let mut charge: BTreeMap<(NumeroDeCompte, String), Montant> = BTreeMap::new();
-    let mut tiers: BTreeMap<NumeroDeCompte, Montant> = BTreeMap::new();
+    let mut tiers: BTreeMap<(NumeroDeCompte, String), Montant> = BTreeMap::new();
     let mut pas_du_mois = zero;
     // Les salaries a qui un ecart reprend un trop-verse (`EcartDeclare::indu`).
     let mut indus: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
@@ -338,7 +327,7 @@ fn de_la_paie(
     };
     let mut a_repartir: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
     {
-        let lignes = p.encaissements(ctx, orgs).map_err(socle::echec::Echec::refus_du_mois)?;
+        let lignes = p.encaissements(ctx, orgs)?;
         // UN PERMANENT N'A PAS DE SPECTACLE : son brut va a sa propre section.
         let titre = match p.spectacle().and_then(|s| s.titre.dite()).filter(|t| !t.is_empty()) {
             Some(t) => t.clone(),
@@ -365,7 +354,7 @@ fn de_la_paie(
                 RemunerationDuMois::Rattachee(l) if l.soumis => (&l.code, l.montant),
                 _ => continue,
             };
-            if ctx.lu.catalogues().and_then(|c| c.rubrique(code, &ctx.lue_au)).map_err(|m| m.reclasser(Classe::Refuse))?.nature == catalogue::NatureDeRubrique::AvantageNature {
+            if ctx.lu.catalogues().and_then(|c| c.rubrique(code, &ctx.lue_au))?.nature == catalogue::NatureDeRubrique::AvantageNature {
                 en_nature += montant.au_centime();
             }
         }
@@ -388,8 +377,8 @@ fn de_la_paie(
                 }
                 RemunerationDuMois::Imprimee(_) => continue,
             };
-            let rubrique = ctx.lu.catalogues().and_then(|c| c.rubrique(code, &ctx.lue_au)).map_err(|m| m.reclasser(Classe::Refuse))?;
-            if rubrique.hors_assiette().map_err(|m| m.reclasser(Classe::Refuse))? != HorsAssiette::Mouvement {
+            let rubrique = ctx.lu.catalogues().and_then(|c| c.rubrique(code, &ctx.lue_au))?;
+            if rubrique.hors_assiette()? != HorsAssiette::Mouvement {
                 continue;
             }
             // Une copie va au compte de son originale.
@@ -493,7 +482,7 @@ fn de_la_paie(
                 }
                 let compte = match &e.organisme {
                     Encaisseur::Organisme(o) => match plan.organisme(o) {
-                        Some(c) => c.compte.clone(),
+                        Some(c) => c,
                         None => {
                             a_repartir.insert(format!(
                                 "{} ({}) n'a pas de compte de tiers : ses montants vont au compte {} ; donnez-lui le sien parmi les organismes du plan comptable.",
@@ -501,34 +490,19 @@ fn de_la_paie(
                                 o,
                                 plan.a_repartir.compte
                             ));
-                            plan.a_repartir.compte.clone()
+                            &plan.a_repartir
                         }
                     },
                     Encaisseur::ARepartir(phrase) => {
                         a_repartir.insert(format!("{} Le montant va au compte {}.", phrase, plan.a_repartir.compte));
-                        plan.a_repartir.compte.clone()
+                        &plan.a_repartir
                     }
                 };
-                *tiers.entry(compte).or_insert(zero) += du;
+                *tiers.entry((compte.compte.clone(), plan.nom_du_tiers(compte))).or_insert(zero) += du;
             }
         }
     }
-    // Par construction brut + frais + charges + retenues = tiers + prelevement + avantages en nature + net ; si ca ne
-    // tombe pas, une ligne du bulletin manque au plan ou a change de nature. On ne livre pas une ecriture desequilibree :
-    // la paie reste dehors, et le journal du mois s'equilibre sans elle.
-    fn total<K>(m: &BTreeMap<K, Montant>) -> Montant {
-        m.values().fold(Montant::ZERO, |a, v| a + *v)
-    }
-    let debit = total(&brut_par_spectacle) + total(&frais_par_spectacle) + total(&charge) + total(&retenues);
-    let credit = total(&tiers) + pas_du_mois + total(&avantages_par_spectacle) + total(&net_par_salarie);
-    if debit != credit {
-        return Err(refus(format!(
-            "ses écritures ne sont pas équilibrées (débit {}, crédit {}) : une ligne de son bulletin n'est pas portée comme il faut par le plan comptable.",
-            texte::dit(debit),
-            texte::dit(credit)
-        )));
-    }
-    Ok(Cumuls {
+    Ok(PartsDuJournal {
         brut_par_spectacle,
         net_par_salarie,
         compte_de,

@@ -105,7 +105,8 @@ pub fn cotisations_par_organisme(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     // Des organismes qui ne se lisent pas ne ferment pas l'etat : il le dit, et ne ventile rien.
     let orgs = match mur::organismes(ctx) {
         Ok(o) => Some(o),
-        Err(e) if e.vient_du_disque() => return Err(e),
+        // Une panne (le disque, un defaut du logiciel, une forme que le moteur ne porte pas) remonte avec sa classe.
+        Err(e) if !e.dit_un_manque() => return Err(e),
         Err(e) => {
             avert.push(format!("Les organismes de la compagnie ne se lisent pas (Configuration › Organismes et contrats) : {} Aucune cotisation n'est ventilée.", e.phrase));
             None
@@ -167,7 +168,8 @@ pub fn cotisations_par_organisme(ctx: &Contexte, d: &Demande) -> R<Tableau> {
             // salaire suivent celles de la paie.
             let lignes = match paie.encaissements(ctx, orgs) {
                 Ok(l) => l,
-                Err(e) if e.vient_du_disque() => return Err(e),
+                // Une panne n'est pas le refus d'une paie : elle remonte avec sa classe.
+                Err(e) if !e.dit_un_manque() => return Err(e),
                 Err(e) => {
                     avert.push(format!("{}, {} : {}", libelle_mois(m), qui(paie.salarie())?, e.phrase));
                     continue;

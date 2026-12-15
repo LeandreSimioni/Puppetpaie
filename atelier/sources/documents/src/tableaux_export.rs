@@ -794,6 +794,24 @@ impl Section {
     }
 }
 
+/// UN AVERTISSEMENT ET L'ENDROIT QUI LE REGLE : ce qu'un etat dit sans refuser (sa phrase), et, quand le refus qu'il
+/// reprend le portait a part, le fichier et la cle ou le regler (`socle::echec::Lieu` : le compte qui manque au plan
+/// comptable, `config/plan-comptable.json` et sa cle). Le journal comptable du mois les rend
+/// (`ecritures_comptables::ecritures_du_mois`) ; la route en dit chaque phrase, et rend a part ceux qu'un endroit regle.
+#[derive(Clone, Debug, Serialize)]
+pub struct AvertissementSitue {
+    pub phrase: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub lieu: Option<socle::echec::Lieu>,
+}
+
+impl AvertissementSitue {
+    /// Un avertissement qu'aucun endroit ne regle.
+    pub fn sans_lieu(phrase: String) -> AvertissementSitue {
+        AvertissementSitue { phrase, lieu: None }
+    }
+}
+
 /// UN TABLEAU, tel que la route le rend : son fichier ne s'ecrit que par son nom.
 #[derive(Clone, Debug, Serialize)]
 pub struct Tableau {
@@ -804,6 +822,10 @@ pub struct Tableau {
     pub sections: Vec<Section>,
     pub total: Option<Ligne>,
     pub avertissements: Vec<String>,
+    /// Les avertissements qu'un endroit regle (`AvertissementSitue`, son lieu), chacun avec sa phrase, aussi dite dans
+    /// `avertissements`.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub a_completer: Vec<AvertissementSitue>,
     pub sources: Vec<String>,
     pub mois: Vec<Mois>,
     pub format: FormatDExport,
@@ -853,6 +875,7 @@ impl Tableau {
             sections: Vec::new(),
             total: None,
             avertissements: Vec::new(),
+            a_completer: Vec::new(),
             sources: Vec::new(),
             mois: Vec::new(),
             format: FormatDExport::Csv,

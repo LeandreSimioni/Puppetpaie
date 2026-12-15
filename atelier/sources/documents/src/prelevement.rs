@@ -120,13 +120,16 @@ impl Prelevement {
 /// une autre celui que l'engagement a ecrit ; rien ne se relit), celui que les pieces d'une paie importee disent, et
 /// celui que la DSN qui porte un ecart declare pour lui.
 pub fn du_mois(paies: &[engagement::etats::PaieDuMois]) -> R<Vec<Option<Prelevement>>> {
-    paies
-        .iter()
-        .map(|pa| match pa {
-            engagement::etats::PaieDuMois::Validee(p) => Ok(porte(p)?.map(Prelevement::Calcule)),
-            engagement::etats::PaieDuMois::Importee(p) => Ok(p.pas.clone().map(Prelevement::Importe)),
-            // Un ecart : le prelevement que la DSN qui le porte declare pour lui (`engagement::etats::EcartDeclare::pas`).
-            engagement::etats::PaieDuMois::Ecart(e) => Ok(Some(Prelevement::Calcule(e.pas().clone()))),
-        })
-        .collect()
+    paies.iter().map(de_la_paie_du_mois).collect()
+}
+
+/// Le prelevement d'une paie du mois (`du_mois`) : le journal comptable le lit paie par paie, et laisse dehors celle qui
+/// n'en porte pas.
+pub fn de_la_paie_du_mois(pa: &engagement::etats::PaieDuMois) -> R<Option<Prelevement>> {
+    match pa {
+        engagement::etats::PaieDuMois::Validee(p) => Ok(porte(p)?.map(Prelevement::Calcule)),
+        engagement::etats::PaieDuMois::Importee(p) => Ok(p.pas.clone().map(Prelevement::Importe)),
+        // Un ecart : le prelevement que la DSN qui le porte declare pour lui (`engagement::etats::EcartDeclare::pas`).
+        engagement::etats::PaieDuMois::Ecart(e) => Ok(Some(Prelevement::Calcule(e.pas().clone()))),
+    }
 }
