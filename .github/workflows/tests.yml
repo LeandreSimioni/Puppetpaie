@@ -89,7 +89,8 @@ jobs:
   # CHAQUE ROUTE SE CLIQUE (`atelier/outils/garde/cliquable.js`) : la vraie fenetre, parcourue comme une personne (l'accueil,
   # les choix du « + », chaque onglet et chaque place d'une compagnie fictive, leur « Avancé ») ; tout ce qui s'y voit
   # doit recevoir le clic, et chaque route qui a une place doit s'y trouver. Le 11/12/2026, un voile couvrait les choix
-  # du « + » : on ne pouvait plus creer de compagnie, et aucun test ne cliquait.
+  # du « + » : on ne pouvait plus creer de compagnie, et aucun test ne cliquait. Puis chaque bouton va jusqu'au bout
+  # (`tout-cliquer.js`) : chaque geste se fait, sa boite et son fichier compris (#938).
   fenetre:
     runs-on: ubuntu-latest
     steps:
@@ -105,3 +106,5 @@ jobs:
         run: npm install -g playwright && playwright install --with-deps chromium
       - name: Chaque route se clique
         run: PUPPETPAIE_ATELIER="$PWD/atelier/sources/target-atelier/essais/moteur-atelier" node atelier/outils/garde/cliquable.js "$RUNNER_TEMP/garde"
+      - name: Chaque bouton va jusqu'au bout
+        run: PUPPETPAIE_ATELIER="$PWD/atelier/sources/target-atelier/essais/moteur-atelier" node atelier/outils/garde/tout-cliquer.js "$RUNNER_TEMP/tout-cliquer"
