@@ -169,7 +169,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Dire ce que la page montre en s'ouvrant : le bandeau, l'auteur.",
         charge: &super::SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "bandeau (compagnie : son nom, ou null tant que sa fiche ne le dit pas ; erreurs : les erreurs de configuration, toutes fiches comptées ; pour_payer : ce qui manque encore pour payer, ou null ; a_redire : la valeur d'une fiche à saisir de nouveau, ou null, et redire : ce qui ouvre la demande, valeurs-illisibles ; compteurs_dit : les compteurs de la dernière année), auteur (phrase, nom, adresse) ; ce qui dessine une carte ouverte se lit quand elle s'ouvre (trousse-des-cartes)",
+        rend: "bandeau (compagnie : son nom, ou null tant que sa fiche ne le dit pas ; erreurs : les erreurs de configuration, toutes fiches comptées ; pour_payer : ce qui manque encore pour payer, ou null ; a_redire : la valeur d'une fiche à saisir de nouveau, ou null, et redire : ce qui ouvre la demande, valeurs-illisibles), auteur (phrase, nom, adresse) ; ce qui dessine une carte ouverte se lit quand elle s'ouvre (trousse-des-cartes)",
         refus: &[OPERATION],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Lit,
@@ -193,7 +193,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Dire la compagnie, le compte de ses fiches et leurs erreurs.",
         charge: &super::SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "phrase (la compagnie, le compte de ses fiches, ses erreurs), bandeau (comme la route etat le rend : compagnie, erreurs, pour_payer, a_redire, redire, compteurs_dit) ; elle lit tout ce que la compagnie a écrit : la mise à jour la demande au programme neuf",
+        rend: "phrase (la compagnie, le compte de ses fiches, ses erreurs), bandeau (comme la route etat le rend : compagnie, erreurs, pour_payer, a_redire, redire) ; elle lit tout ce que la compagnie a écrit : la mise à jour la demande au programme neuf",
         refus: &[OPERATION],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Lit,
@@ -276,7 +276,7 @@ pub(crate) struct HistoriqueDeLaCompagnie {
 
 /// CE QUE LE BANDEAU DE LA PAGE MONTRE de la configuration : le nom de la compagnie ouverte (`compagnie`, aucun tant que
 /// sa fiche ne le dit pas : qui en gère plusieurs sait dans laquelle il valide), ses erreurs, toutes fiches comptées, ce
-/// qui manque pour payer aujourd'hui, et les compteurs de la dernière année. Les fiches se lisent quand on les ouvre
+/// qui manque pour payer aujourd'hui. Les fiches se lisent quand on les ouvre
 /// (`fiche`, `liste_des_fiches`).
 #[derive(Debug, Clone, serde::Serialize)]
 pub(crate) struct BandeauDeLaPage {
@@ -287,7 +287,6 @@ pub(crate) struct BandeauDeLaPage {
     /// (`redire` : la route `valeurs-illisibles`) ; `null` l'un et l'autre quand rien n'attend.
     a_redire: Option<String>,
     redire: Option<crate::ecran::AOuvrir<crate::SansCharge>>,
-    compteurs_dit: Option<String>,
 }
 
 impl BandeauDeLaPage {
@@ -298,7 +297,6 @@ impl BandeauDeLaPage {
             pour_payer: c.pour_payer.clone(),
             a_redire: c.a_redire.clone(),
             redire: c.a_redire.as_ref().map(|_| crate::redire::la_demande()),
-            compteurs_dit: c.compteurs_dit.clone(),
         }
     }
 }
@@ -729,8 +727,8 @@ pub(crate) fn boite_liee(ctx: &Contexte) -> R<bool> {
 }
 
 /// CE QUE LA CONFIGURATION DIT D'ELLE-MEME, dans la phrase et le bandeau de `etat` et de `configuration` : le nom de la
-/// compagnie, le compte de ses fiches, leurs erreurs (toutes fiches comptees), ce qui manque pour payer aujourd'hui, et
-/// les compteurs de la derniere annee. Une fiche ne se lit ici que pour ses erreurs ; ses cases se lisent quand on
+/// compagnie, le compte de ses fiches, leurs erreurs (toutes fiches comptees), ce qui manque pour payer aujourd'hui. Une
+/// fiche ne se lit ici que pour ses erreurs ; ses cases se lisent quand on
 /// l'ouvre (`fiche`), les listes quand on les ouvre (`liste_des_fiches`).
 pub(crate) struct ConfigurationDeLaPage {
     nom: Option<String>,
@@ -743,7 +741,6 @@ pub(crate) struct ConfigurationDeLaPage {
     pour_payer: Option<String>,
     /// LA VALEUR D'UNE FICHE A SAISIR DE NOUVEAU (`redire::en_attente`), tant qu'elle attend.
     a_redire: Option<String>,
-    compteurs_dit: Option<String>,
 }
 
 /// La route `configuration` : sa phrase, et ce que le bandeau en montre.
@@ -819,19 +816,6 @@ fn configuration(ctx: &Contexte) -> R<ConfigurationDeLaPage> {
         erreurs,
         pour_payer,
         a_redire: crate::redire::en_attente(ctx)?,
-        // Les compteurs de la derniere annee, en une ligne : ce que l'en-tete de la Paie montre.
-        compteurs_dit: compteurs_dits(&documents::ecrire_documents::compteurs(&ctx.racine)?),
-    })
-}
-
-/// Les compteurs de la derniere annee, en une ligne.
-fn compteurs_dits(compteurs: &documents::ecrire_documents::Compteurs) -> Option<String> {
-    compteurs.iter().next_back().map(|(an, c)| {
-        let n = |x: Option<String>| match x {
-            Some(n) => n,
-            None => "aucun".to_string(),
-        };
-        format!("compteurs {} — bulletin {} · CS {}", an, n(c.bulletin.map(|b| b.to_string())), n(c.certificat_cs.map(|c| c.to_string())))
     })
 }
 

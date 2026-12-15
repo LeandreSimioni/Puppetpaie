@@ -33,7 +33,7 @@ async function relireEtatApresUneEcriture() {
   poserEtat(await appelerMoteur(PORTES.etat));
 }
 
-/** Le bandeau : les erreurs de configuration, ce qui manque pour payer aujourd'hui, et les compteurs. */
+/** Le bandeau : les erreurs de configuration, et ce qui manque pour payer aujourd'hui. */
 function peindreEtatGlobal() {
   // Une option VIDE en tete, et c'est elle le defaut. Un deroulant montre
   // toujours quelque chose : sans elle, le premier spectacle de la liste a
@@ -47,8 +47,7 @@ function peindreEtatGlobal() {
     ${c.compagnie ? `<div><strong>${echapper(c.compagnie)}</strong></div>` : ""}
     ${pastilleDeLEtat(c.erreurs)}
     ${c.pour_payer ? `<div>${echapper(c.pour_payer)}</div>` : ""}
-    ${c.a_redire ? `<div>${echapper(c.a_redire)}${htmlDeLaDemande(c.redire, "secondaire")}</div>` : ""}
-    ${c.compteurs_dit ? `<div>${echapper(c.compteurs_dit)}</div>` : ""}`;
+    ${c.a_redire ? `<div>${echapper(c.a_redire)}${htmlDeLaDemande(c.redire, "secondaire")}</div>` : ""}`;
   const el = document.getElementById("etat-global");
   if (el.dataset.peint !== html) { el.dataset.peint = html; el.innerHTML = html; }
 }

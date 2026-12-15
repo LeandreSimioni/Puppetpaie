@@ -502,7 +502,8 @@ pub fn page_logiciel(racine: &Path, jeton: &socle::secret::Secret, noms: &[&str]
         .replace("{{COPIE_TEXTE}}", &installation::texte_copie(racine)?)
         .replace("{{STYLE_COMPAGNIE}}", &style_de_la_compagnie(racine)?)
         .replace("{{PHRASES}}", &socle::ecriture::json_en_ligne(&PHRASES_DE_LA_FENETRE))
-        .replace("{{VERSION_DITE}}", &format!("version {}{}", version(), if compagnie::bridage::est_bride() { " &middot; d&eacute;mo" } else { "" }));
+        // La version se lit a cote de « Logiciel a jour » (`maj::Recherche::etat`) ; sous le nom, la demo seule.
+        .replace("{{VERSION_DITE}}", if compagnie::bridage::est_bride() { "d&eacute;mo" } else { "" });
     let cale = CALE.replace("{{JETON}}", jeton.devoiler()).replace("{{NOMS}}", &socle::ecriture::json_en_ligne(noms)).replace("{{EMPREINTE}}", &empreinte()).replace("{{MOTS}}", &json_dans_la_page(&routes::ouverture::mots_de_la_page()));
     // Avant le PREMIER script de la page (`/js/montrer.js`, puis `/js/tuyau.js`, qui definit `api`) : la cale doit exister
     // avant eux.

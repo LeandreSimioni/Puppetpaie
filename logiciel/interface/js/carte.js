@@ -1140,7 +1140,7 @@ function poserLesCartes(r, quitte, pose) {
   const neuves = [];
   if (quitte === pose) {
     cible.querySelectorAll(".engagement").forEach((div) => {
-      if (div.dataset.engagement && div._ligne?.gestes?.modifier) {
+      if (div.dataset.engagement && div._ligne?.gestes?.modifier && !carteFermee(div)) {
         gardees.set(div.dataset.engagement, { _ouverte: true, ...commeElleEtaitOuverte(div) });
       } else if (!div.dataset.engagement && div._proposee) {
         neuves.push(div);
@@ -1153,7 +1153,9 @@ function poserLesCartes(r, quitte, pose) {
     const div = carteDEngagement(e, r.identites[i], r.ouvertes[i], { _fermee: r.fermees[i], _aCompleter: r.a_completer[i], _seRevalide: r.se_revalide_en_partant[i] });
     if (garde) {
       Object.assign(div, garde);
-      dessinerCarte(div);
+      // Le mois ne rend d'une carte fermée que sa validation : rouverte, elle se lit entière avant de se dessiner.
+      if (div._fermee) lireLaCarteOuverte(div).then((lue) => { if (lue) dessinerCarte(div); });
+      else dessinerCarte(div);
     }
     cible.appendChild(div);
     if (div.dataset.engagement) retenirLaCarte(div);

@@ -2044,8 +2044,10 @@ impl Recherche {
                 None,
             ),
         };
-        let texte = match p.mot {
-            Some(m) if p.etape == Etape::Echec => format!("Mise à jour : {}", m.mot()),
+        // A jour, la version en place se lit a cote : c'est la derniere publiee.
+        let texte = match (p.mot, &lue) {
+            (Some(m), _) if p.etape == Etape::Echec => format!("Mise à jour : {}", m.mot()),
+            (_, Some(v)) if p.etape == Etape::AJour => format!("{} · version {}", texte, v),
             _ => texte.to_string(),
         };
         let en_cours = matches!(p.etape, Etape::Recherche | Etape::Telechargement | Etape::Preparation);
