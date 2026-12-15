@@ -841,19 +841,7 @@ ou sa dispense s'il en a une.",
     total = total + taux.enfant.fois(ayants.enfants);
     // Au moins la moitie a la charge de l'employeur (L911-7) : le releve du bareme dit la part.
     let part_pat = releve.part_employeur.en_coefficient();
-    let bar = poser_mutuelle(bar, None, total, part_pat, None);
-    Ok(composant_79(bar, &MUTUELLE, releve.composant_79.clone()))
-}
-
-/// Le composant de base assujettie (S21.G00.79.001) que la base 31 de la ligne `id` declare, quand le releve de son taux
-/// le dit (`composant_79` sur la ligne ; `dsn::cotisations` le lit) : sans lui, la ligne garde celui du bareme.
-fn composant_79(mut bar: Pile, id: &IdDeCotisation, composant: Option<Composant79>) -> Pile {
-    if let Some(composant) = composant {
-        for r in bar.rubriques_bulletin.iter_mut().filter(|r| r.id == *id) {
-            r.composant_79 = Some(composant.clone());
-        }
-    }
-    bar
+    Ok(poser_mutuelle(bar, None, total, part_pat, None))
 }
 
 /// Le taux AT/MP : un seul endroit ou l'ecrire, les rubriques s'en deduisent. Le taux que la case de la configuration

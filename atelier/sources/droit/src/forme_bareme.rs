@@ -1051,7 +1051,6 @@ forme! {
 pub struct ReleveSante {
     pub niveaux: BTreeMap<NiveauDeGarantie, NiveauSante>,
     pub part_employeur: Taux,
-    pub composant_79: Option<Composant79>,
     pub source: Option<Fondement>,
     pub note: Option<String>,
 }

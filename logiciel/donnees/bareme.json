@@ -8116,23 +8116,23 @@
           "libelle": "Complémentaire santé (mutuelle)",
           "base": "pss_periode",
           "composant_79": {
-            "type": "11",
+            "type": "18",
             "source": {
               "sources": [
                 {
-                  "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.79.txt",
-                  "emetteur": "gip_mds",
-                  "article": "S21.G00.79.001",
-                  "citation": "11 - Tranche A Prévoyance"
-                },
-                {
                   "fichier": "atelier/reference/sources/fpoc-format/fpoc-specification-r1.4.0-20260721.txt",
                   "emetteur": "net_entreprises",
-                  "article": "spécification FPOC 1.4.0, TAPrev (l. 311-312)",
-                  "citation": "salaire brut comprise entre 0 et 1 PMSS"
+                  "article": "spécification FPOC 1.4.0, code nature de la base ou montant spécifique (l. 467)",
+                  "citation": "18=Base forfaitaire Prévoyance (par exemple PMSS ...)"
+                },
+                {
+                  "fichier": "atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
+                  "emetteur": "audiens",
+                  "article": "fiche 139, groupes 00003-00008 (santé des permanents)",
+                  "citation": "<BaseMontantSpecifique LibelleCodeNature=\"ISOLE PSS\" ValeurCodeNature=\"18\">"
                 }
               ],
-              "raisonnement": "INFERENCE : aucun texte déposé ne dit le composant de la santé d'un permanent hors du contrat de la 3090 (celui-ci, `releve_svp_sante.composant_79`, dit « 18 », base forfaitaire, d'après la fiche de paramétrage d'Audiens), notamment pour le contrat de l'entreprise (fiche Employeur, « Santé des permanents ») ; le type gardé est celui que la DSN déclarait jusqu'ici, la tranche A. Sa base est une part du plafond mensuel (`pss_periode`), comme celle du contrat de la 3090 : « 18 - Base forfaitaire Prévoyance » est l'analogue le plus probable, à lire sur la fiche de paramétrage de l'assureur de l'entreprise."
+              "raisonnement": "La santé d'un permanent se compte sur une part du plafond mensuel (`pss_periode`, `bareme_sante`) : la spécification des fiches de paramétrage (net-entreprises) nomme une telle base « 18=Base forfaitaire Prévoyance (par exemple PMSS ...) », et la fiche de paramétrage d'Audiens déclare la santé des permanents en base de nature 18, d'assiette PMSS."
             }
           },
           "taux_pat": null,
@@ -8156,39 +8156,6 @@
               }
             },
             "part_employeur": 50,
-            "composant_79": {
-              "type": "18",
-              "source": {
-                "sources": [
-                  {
-                    "fichier": "atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
-                    "emetteur": "audiens",
-                    "article": "groupes 00003-00008",
-                    "citation": "<BaseMontantSpecifique LibelleCodeNature=\"ISOLE PSS\" ValeurCodeNature=\"18\">"
-                  },
-                  {
-                    "fichier": "atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
-                    "emetteur": "audiens",
-                    "article": "groupes 00003-00008",
-                    "citation": "<Assiette>PMSS</Assiette>"
-                  },
-                  {
-                    "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.79.txt",
-                    "emetteur": "gip_mds",
-                    "article": "S21.G00.79.001",
-                    "citation": "18 - Base forfaitaire Prévoyance"
-                  },
-                  {
-                    "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.79.txt",
-                    "emetteur": "gip_mds",
-                    "article": "S21.G00.79",
-                    "citation": "Pour la Prévoyance, ce bloc est à alimenter par les éléments constituant les paramètres qui entrent dans le calcul de la"
-                  }
-                ],
-                "raisonnement": "Audiens (fiche 139 : éléments de calcul en base forfaitaire de nature 18, assiette PMSS) et la norme DSN (« 18 - Base forfaitaire Prévoyance » ; le bloc 79 porte les éléments du calcul de la cotisation)."
-              },
-              "note": "La mutuelle des permanents déclare ses éléments de calcul en S21.G00.79 de type 18 (base forfaitaire prévoyance), le plafond mensuel du mois en montant."
-            },
             "source": {
               "sources": [
                 {
@@ -9287,23 +9254,23 @@
           "libelle": "Complémentaire santé (mutuelle)",
           "base": "pss_periode",
           "composant_79": {
-            "type": "11",
+            "type": "18",
             "source": {
               "sources": [
                 {
-                  "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.79.txt",
-                  "emetteur": "gip_mds",
-                  "article": "S21.G00.79.001",
-                  "citation": "11 - Tranche A Prévoyance"
-                },
-                {
                   "fichier": "atelier/reference/sources/fpoc-format/fpoc-specification-r1.4.0-20260721.txt",
                   "emetteur": "net_entreprises",
-                  "article": "spécification FPOC 1.4.0, TAPrev (l. 311-312)",
-                  "citation": "salaire brut comprise entre 0 et 1 PMSS"
+                  "article": "spécification FPOC 1.4.0, code nature de la base ou montant spécifique (l. 467)",
+                  "citation": "18=Base forfaitaire Prévoyance (par exemple PMSS ...)"
+                },
+                {
+                  "fichier": "atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
+                  "emetteur": "audiens",
+                  "article": "fiche 139, groupes 00003-00008 (santé des permanents)",
+                  "citation": "<BaseMontantSpecifique LibelleCodeNature=\"ISOLE PSS\" ValeurCodeNature=\"18\">"
                 }
               ],
-              "raisonnement": "INFERENCE : aucun texte déposé ne dit le composant de la santé d'un permanent hors du contrat de la 3090 (celui-ci, `releve_svp_sante.composant_79`, dit « 18 », base forfaitaire, d'après la fiche de paramétrage d'Audiens), notamment pour le contrat de l'entreprise (fiche Employeur, « Santé des permanents ») ; le type gardé est celui que la DSN déclarait jusqu'ici, la tranche A. Sa base est une part du plafond mensuel (`pss_periode`), comme celle du contrat de la 3090 : « 18 - Base forfaitaire Prévoyance » est l'analogue le plus probable, à lire sur la fiche de paramétrage de l'assureur de l'entreprise."
+              "raisonnement": "La santé d'un permanent se compte sur une part du plafond mensuel (`pss_periode`, `bareme_sante`) : la spécification des fiches de paramétrage (net-entreprises) nomme une telle base « 18=Base forfaitaire Prévoyance (par exemple PMSS ...) », et la fiche de paramétrage d'Audiens déclare la santé des permanents en base de nature 18, d'assiette PMSS."
             }
           },
           "taux_pat": null,
@@ -9359,27 +9326,6 @@
               }
             },
             "part_employeur": 50,
-            "composant_79": {
-              "type": "18",
-              "source": {
-                "sources": [
-                  {
-                    "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.79.txt",
-                    "emetteur": "gip_mds",
-                    "article": "cahier technique DSN 2026.1, bloc S21.G00.79, code 18",
-                    "citation": "18 - Base forfaitaire Prévoyance"
-                  },
-                  {
-                    "fichier": "atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
-                    "emetteur": "audiens",
-                    "article": "fiche 139, groupes 00003-00008",
-                    "citation": "<BaseMontantSpecifique LibelleCodeNature=\"ISOLE PSS\" ValeurCodeNature=\"18\">"
-                  }
-                ],
-                "raisonnement": "Audiens (nature 18, PMSS) et la norme DSN (18 - base forfaitaire prévoyance)."
-              },
-              "note": "La mutuelle déclare ses éléments de calcul en S21.G00.79 de type 18."
-            },
             "source": {
               "sources": [
                 {

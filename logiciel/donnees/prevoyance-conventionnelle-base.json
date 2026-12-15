@@ -420,17 +420,17 @@
         "t2": 0.65,
         "t2_base": "t2_conventionnelle",
         "t2_composant_79": {
-          "type": "12",
+          "type": "13",
           "source": {"sources": [
-            {"idcc": "1790", "emetteur": "convention", "article": "KALIARTI000045129944", "citation": "et 3 Pass pour les non cadres de la filière spectacle"},
-            {"fichier": "atelier/reference/sources/fpoc-format/fpoc-specification-r1.4.0-20260721.txt", "emetteur": "net_entreprises", "article": "spécification FPOC 1.4.0, T2Prev (l. 316-317)", "citation": "\"12\" salaire brut comprise entre 1 et 3 PMSS"}
-          ], "raisonnement": "L'avenant n° 68 de la 1790 arrête la tranche 1 et la tranche 2 à trois plafonds pour les non-cadres de la filière spectacle ; la spécification des fiches de paramétrage (net-entreprises) nomme la tranche d'un à trois plafonds la tranche 2 de la prévoyance, composant 12. Le régime ne distingue pas encore ces non-cadres des autres salariés de la 1790 (pour qui la tranche 2 va à quatre plafonds, composant 13), et sa base reste `t2_conventionnelle`, à quatre plafonds."}
+            {"idcc": "1790", "emetteur": "convention", "article": "KALIARTI000045129944", "citation": "limité au total T1 + T2 à 4 Pass"},
+            {"fichier": "atelier/reference/sources/fpoc-format/fpoc-specification-r1.4.0-20260721.txt", "emetteur": "net_entreprises", "article": "spécification FPOC 1.4.0, TBPrev (l. 321-322)", "citation": "salaire brut comprise entre 1 et 4 PMSS"}
+          ], "raisonnement": "L'avenant n° 68 de la 1790 arrête la tranche 1 et la tranche 2 à quatre plafonds ; la spécification des fiches de paramétrage (net-entreprises) nomme la tranche d'un à quatre plafonds la tranche B de la prévoyance (TBPrev), composant 13."}
         },
         "ventilation": {
           "deces": 0.22,
           "incapacite_invalidite": 0.43
         },
-        "note": "Avenant n° 68, article 1er : la T1 et la T2, 60 % employeur, 40 % salarie, pour l'ensemble des salaries permanents, filiere spectacle comprise. Un cadre : sa T1 portee a 1,50 % tout patronal par l'obligation nationale (les 0,65 % s'y imputent), sa T2 a 0,65 %, 60/40. Pour un non cadre de la filiere spectacle, T1 + T2 s'arretent a TROIS plafonds, pas quatre ; le moteur prend quatre (`t2_conventionnelle`) : l'ecart ne touche qu'un salaire mensuel au-dela de trois plafonds (plus de 12 000 EUR en 2026).",
+        "note": "Avenant n° 68, article 1er : la T1 et la T2, 60 % employeur, 40 % salarie, pour l'ensemble des salaries permanents, filiere spectacle comprise. Un cadre : sa T1 portee a 1,50 % tout patronal par l'obligation nationale (les 0,65 % s'y imputent), sa T2 a 0,65 %, 60/40. Pour un non cadre de la filiere spectacle, T1 + T2 s'arretent a TROIS plafonds, pas quatre ; le moteur prend quatre (`t2_conventionnelle`), et declare la tranche 2 en composant 13 (TBPrev, 1 a 4 plafonds) ; leur texte la veut de 1 a 3 plafonds, composant 12 (T2Prev). L'ecart ne touche qu'un salaire mensuel au-dela de trois plafonds (plus de 12 000 EUR en 2026) : pour 15 000 EUR en 2026 (PMSS 4 005 EUR), le moteur compte 10 995 EUR de T2 au lieu de 8 010, soit 71,47 EUR de cotisation au lieu de 52,07, 19,40 EUR de trop par mois. Les distinguer demande une population a part dans le regime, une assiette de 1 a 3 plafonds et son composant 12.",
         "source": {"idcc": "1790", "emetteur": "convention", "article": "KALIARTI000045129944", "citation": "Montant des cotisations : 0,65 % des salaires bruts tranche 1 et tranche 2 (limité au total T1 + T2 à 4 Pass), répartis de la façon suivante […] – 40 % à la charge des salariés ; […] – 60 % à la charge de l'employeur. […] les entreprises de la branche doivent se conformer à l'obligation résultant de la convention collective nationale des cadres du 14 mars 1947."}
       },
       "beneficiaires": {
