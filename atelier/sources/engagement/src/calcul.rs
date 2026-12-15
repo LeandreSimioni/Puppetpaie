@@ -1345,6 +1345,7 @@ impl DebutDeLAnciennete {
 pub(crate) fn statut_de(sal: &ChampsSalarie) -> R<Statut> {
     sal.statut.dite().copied().ok_or_else(|| {
         socle::echec::cle("Cet engagement ne dit pas le métier du salarié, artiste ou technicien : le choisir sur la carte de l'engagement.", "metier")
+            .reclasser(socle::echec::Classe::SaisieIncomplete)
     })
 }
 

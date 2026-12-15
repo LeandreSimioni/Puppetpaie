@@ -183,7 +183,7 @@ pub const ROUTES: &[Fiche] = &[
 
 // ------------------------------------------------------------------ les charges
 
-/// LA CARTE QU'UN CHANGEMENT VISE : une carte neuve, nee dans sa nature (`nouvelle_carte` de la route saisie, ou la
+/// LA CARTE QU'UN CHANGEMENT VISE : une carte neuve, nee dans sa nature (`nouvelle_carte` de la route trousse-des-cartes, ou la
 /// carte proposee de `copier-engagement`), ou celle d'un engagement ecrit, par son identite.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case", deny_unknown_fields)]
@@ -1405,7 +1405,7 @@ pub(crate) fn refuser_si_avant_la_premiere_embauche(ctx: &Contexte, mois: Mois) 
 /// puis s'ecrit entier (`ecrire_une_carte`). Rend l'identite de l'engagement ecrit, le brouillon tel qu'il est ecrit, et
 /// ce qui lui manque pour etre valide.
 /// LES METIERS QU'UNE CARTE CHOISIT : ceux de la compagnie (Configuration › Métiers, `metiers::metiers`), la liste que
-/// la route saisie rend (`nouvelle_carte.choix.metier`).
+/// la route trousse-des-cartes rend (`nouvelle_carte.choix.metier`).
 pub(crate) fn metiers_de_la_compagnie(ctx: &Contexte) -> engagement::carte::MetiersDeLaCompagnie<'_> {
     engagement::carte::MetiersDeLaCompagnie::par(move || crate::metiers::codes(ctx))
 }

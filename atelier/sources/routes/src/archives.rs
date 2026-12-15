@@ -310,7 +310,7 @@ pub(crate) type EcranDuDossier = EcranRendu<CeQueLeGesteFixe, droit::fiche::Case
 
 const APERCU_DU_DOSSIER: Affiche = Affiche::new("Aperçu");
 const ECRIRE_LE_DOSSIER: Affiche = Affiche::new("Écrire le dossier");
-const ENVOYER_LE_DOSSIER: Affiche = Affiche::new("Envoyer à chacun");
+const ENVOYER_LE_DOSSIER: Affiche = Affiche::new("Envoyer à chacun des cochés");
 
 /// Les salaries qu'offrent les cases du dossier : ceux en activite, puis les archives ; chacun par sa cle, sous son nom.
 fn salaries_offerts(ctx: &Contexte) -> Vec<crate::ouverture::Choix> {
@@ -402,7 +402,7 @@ enum LectureDesExports {
 fn ecran_des_exports(salarie: Option<droit::contexte::IdSalarie>) -> EcranDesExports {
     let rangs = vec![
         RangDeLEcran::qui_deplie("Un état".to_string(), vec!["Un tableau des paies.".to_string()], Route::ExportsPeriodes, LectureDesExports::Etats(ChargeDesEtats::default())),
-        RangDeLEcran::qui_deplie("Les documents d'un salarié".to_string(), vec!["Choisir le salarié et ses pièces, puis l'aperçu ou le PDF.".to_string()], Route::DossierFormes, LectureDesExports::Dossier(ChargeDossierFormes { salarie })),
+        RangDeLEcran::qui_deplie("Les documents d'un salarié".to_string(), vec!["Choisir les salariés et leurs pièces, puis « Aperçu » ou « Écrire le dossier ».".to_string()], Route::DossierFormes, LectureDesExports::Dossier(ChargeDossierFormes { salarie })),
         RangDeLEcran::qui_deplie("Heures et cachets".to_string(), vec!["Annexes 8 et 10.".to_string()], Route::Droits, LectureDesExports::Rien(SansCharge {})),
     ];
     EcranDesExports { phrase: Phrase::fixe("Exports : un état, les documents d'un salarié, les heures et cachets."), ecran: EcranRendu { rangs, ..EcranRendu::vide() } }

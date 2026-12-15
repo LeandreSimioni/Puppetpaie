@@ -1271,6 +1271,11 @@ pub(crate) fn construire<E: RangementDuDossier>(ctx: &Contexte, demande: &Demand
     }
     let preuves: Vec<(IdSalarie, Vec<PathBuf>)> =if cats.contains(&CategorieDeDocument::ContratsSignes) { par.iter().map(|(c, _)| Ok((c.clone(), signatures(ctx, c, &p)?))).collect::<R<Vec<_>>>()? } else { Vec::new() };
     d.salaries = cles.iter().filter(|c| par.iter().any(|(x, _)| x == *c)).cloned().collect();
+    // Un salarie coche sans document sur la periode ne part pas : on le dit, pour qu'il ne disparaisse pas en silence.
+    let sans_document: Vec<String> = cles.iter().filter(|c| !d.salaries.contains(*c)).map(|c| ctx.nomme(c)).collect();
+    if !d.salaries.is_empty() && !sans_document.is_empty() {
+        d.avertissements.push(format!("Aucun document sur la période pour {}.", sans_document.join(", ")));
+    }
     if d.salaries.is_empty() {
         // `AucunDocument` : une reponse, pas un incident.
         return Err(erreur(Classe::AucunDocument, format!(

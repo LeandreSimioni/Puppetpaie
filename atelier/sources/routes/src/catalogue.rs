@@ -535,9 +535,9 @@ pub enum Forme {
     /// Une liste de textes.
     Liste,
     /// UNE QUANTITE D'UNE LIGNE DE PAIE, dans l'unite de sa rubrique : `{"cachets": 2}`, la cle que dit `quantite` de la
-    /// rubrique (route etat) ; la grandeur s'ecrit elle-meme (des cachets en entier).
+    /// rubrique (route formes-des-rubriques) ; la grandeur s'ecrit elle-meme (des cachets en entier).
     Quantite,
-    /// DES LIGNES DE PAIE : chacune dit les cles de sa rubrique (`rubriques[].cles` de la route etat), chaque cle sa forme ;
+    /// DES LIGNES DE PAIE : chacune dit les cles de sa rubrique (`rubriques[].cles` de la route formes-des-rubriques), chaque cle sa forme ;
     /// l'ecran les montre en lignes, une colonne par cle.
     Lignes,
     /// Une valeur composee (un objet, une liste d'objets) : le `sens` la decrit ; l'ecran ne la saisit pas d'une case.
@@ -550,7 +550,7 @@ pub enum Forme {
     /// de la liste.
     PlusieursChoix(ListeDeChoix),
     /// Une valeur d'une liste fermee que la route rend a cote, tiree des donnees, sous la cle de la case : les salaries,
-    /// les spectacles, les metiers et les etablissements d'une carte (`nouvelle_carte.choix` de la route saisie), le genre d'un avantage en
+    /// les spectacles, les metiers et les etablissements d'une carte (`nouvelle_carte.choix` de la route trousse-des-cartes), le genre d'un avantage en
     /// nature et le lieu d'une ligne de frais (`rubriques[].choix`), la rubrique d'une ligne (celles que la carte propose,
     /// `propose`) ; l'ecran la fait choisir.
     ChoixRendu,
@@ -718,8 +718,8 @@ impl Forme {
 
     /// LA FORME D'UNE CASE DE LA CARTE, tiree du type de son champ (`engagement::saisie::Carte`) : un jour se choisit
     /// dans le calendrier, un nombre se tape, un oui-non se coche, une fiche (salarie, spectacle, metier, etablissement)
-    /// se choisit dans ce que la route saisie rend (`nouvelle_carte.choix`) ; les lignes sont des lignes (`rubriques[].cles` de la route
-    /// etat) ; une autre valeur composee (les conges, le preavis) est un objet. Chaque champ y est classe : un
+    /// se choisit dans ce que la route trousse-des-cartes rend (`nouvelle_carte.choix`) ; les lignes sont des lignes (`rubriques[].cles` de la route
+    /// formes-des-rubriques) ; une autre valeur composee (les conges, le preavis) est un objet. Chaque champ y est classe : un
     /// champ neuf de la carte ne compile pas tant que sa forme n'est pas dite. C'est la seule declaration de la forme d'une
     /// case de la carte.
     pub const fn de_la_case(c: engagement::saisie::Champ) -> Forme {

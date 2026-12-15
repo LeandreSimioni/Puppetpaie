@@ -49,7 +49,7 @@ function serveurPerdu() {
  * les fonctions qui dessinent n'ont pas changé. Les routes que la demande `mois` sert sont celles qu'elle rend (les
  * clés de `lectures`), retenues à chaque lecture.
  *
- * Une route qui écrit le dit dans sa réponse (`ecrit`) : ce qui a été lu part
+ * Une route qui a pu changer la compagnie le dit dans sa réponse (`relire`) : ce qui a été lu part
  * alors — on n'affiche jamais un état qu'on aurait pu changer soi-même. */
 const LECTURES_DU_MOIS = new Set();
 function retenirLesLectures(lectures) { Object.keys(lectures).forEach((k) => LECTURES_DU_MOIS.add(k)); }
