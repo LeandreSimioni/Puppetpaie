@@ -2410,7 +2410,10 @@ pub(crate) fn qui_de_la_carte(ctx: &Contexte, c: &SaisieCarte) -> String {
 ///
 /// L'ecran rend chaque engagement valide tel que le moteur le lui a montre (`valide` pose) : il retrouve le sien, sur le
 /// disque, par son salarie et son numero de contrat (ecrit a la validation).
-pub(crate) fn paies_de_l_ecran(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &VueDuMois, mois: Mois, ecrite: Option<usize>, vus: &[Option<VueDuMois>]) -> R<Vec<Paie>> {
+///
+/// Rend aussi, au rang de chaque carte validee qu'on modifie (`vus`), sa paie telle qu'elle est validee : ce que le mois
+/// compte (« Ce qui n'est pas validé n'existe pas »), la carte montrant son brouillon.
+pub(crate) fn paies_de_l_ecran(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &VueDuMois, mois: Mois, ecrite: Option<usize>, vus: &[Option<VueDuMois>]) -> R<(Vec<Paie>, Vec<Option<Paie>>)> {
     let relues = paies_ecrites(ctx, compagnie, data, mois)?;
     let mut lues = relues.clone();
     // Une carte en saisie dont l'affiche dit encore vrai se lit (`engagement::affiches`) ; les autres se calculent
@@ -2450,14 +2453,24 @@ pub(crate) fn paies_de_l_ecran(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
         Vec::new()
     };
     let mut out = Vec::new();
+    let mut sous_les_brouillons = Vec::new();
     for (i, (l, b)) in lues.into_iter().zip(des_brouillons).enumerate() {
-        match (b, l) {
-            (Some(b), _) => out.push(b),
-            (None, Some(l)) => out.push(l),
-            (None, None) => out.push(calculees.get(i).cloned().ok_or_else(|| socle::echec::refus("le calcul du mois n'a pas cette paie"))?),
+        let validee = match l {
+            Some(l) => l,
+            None => calculees.get(i).cloned().ok_or_else(|| socle::echec::refus("le calcul du mois n'a pas cette paie"))?,
+        };
+        match b {
+            Some(b) => {
+                out.push(b);
+                sous_les_brouillons.push(Some(validee));
+            }
+            None => {
+                out.push(validee);
+                sous_les_brouillons.push(None);
+            }
         }
     }
-    Ok(out)
+    Ok((out, sous_les_brouillons))
 }
 
 /// LES AFFICHES DU MOIS `mois`, REFAITES celles qui ne disent plus vrai (`engagement::affiches::refaire`), sur la saisie
@@ -5236,6 +5249,10 @@ struct Calcul {
     total_net: Option<Montant>,
     /// Au rang de chaque carte, ses chiffres ; vide pour une carte a completer. Ceux du mois s'en somment (`compter`).
     chiffres: Vec<Option<Chiffres>>,
+    /// Au rang de chaque carte validee qu'on modifie, les chiffres de sa paie validee : la carte montre son brouillon, le
+    /// mois compte ce qui est valide (« Ce qui n'est pas validé n'existe pas » : le net a virer est celui que
+    /// « Préparer les virements » vire). Vide pour toute autre carte.
+    sous_les_brouillons: Vec<Option<Chiffres>>,
     /// Au rang de chaque carte, ses trois nombres ; vide pour une carte a completer.
     blocs: Vec<Option<Trois>>,
     par_salarie: Vec<ParSalarie>,
@@ -5292,8 +5309,8 @@ fn apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, rendue
     let un_valide = data.engagements.iter().any(|e| e.est_validee()) || versements.iter().any(|v| v.versement.valide.is_some());
     let gestes = if un_valide { vec![crate::archives::geste_des_virements(mois)] } else { Vec::new() };
     // Le mois tel qu'il est valide, en un tour : chaque carte validee qu'on modifie s'y calcule et s'y montre par son
-    // brouillon, les autres la comptent telle qu'elle est validee (Leandre, 11/12/2026) ; le mois additionne ce que
-    // montrent ses cartes.
+    // brouillon, les autres la comptent telle qu'elle est validee (Leandre, 11/12/2026) ; le mois additionne ce qui
+    // est valide (`Calcul::sous_les_brouillons`).
     let (montrees, appliquees): (Vec<Option<SaisieCarte>>, Vec<Option<Brouillon>>) = modifiees.into_iter().map(|m| m.map(|m| (m.montree, m.brouillon)).unzip()).unzip();
     let mut r = apercu_des_paies(ctx, compagnie, &data, &montrees, &identites, rendues)?;
     // Chaque carte du mois compte, rendue ou non : la phrase du mois les nomme toutes.
@@ -5475,6 +5492,7 @@ fn apercu_des_paies(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &V
     let regles = ctx.lu.regles()?;
     let mut calculees = std::mem::take(&mut r.paies).into_iter();
     let mut calcules = std::mem::take(&mut r.chiffres).into_iter();
+    let mut validees = std::mem::take(&mut r.sous_les_brouillons).into_iter();
     let mut archivees = std::mem::take(&mut r.archivees).into_iter();
     let mois = data.mois;
     for (n, ((rang, _), (m, id))) in RangDansLeMois::de_chacun(tous).zip(manques.iter().zip(ids)).enumerate() {
@@ -5482,18 +5500,25 @@ fn apercu_des_paies(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &V
             None => {
                 r.paies.extend(calculees.next());
                 r.chiffres.push(calcules.next().flatten());
+                r.sous_les_brouillons.push(validees.next().flatten());
                 r.archivees.push(archivees.next().ok_or_else(|| erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : une paie de l'aperçu n'a pas son rang."))?);
             }
             Some(m) => {
                 // Une carte validee qu'on modifie, gardee validee pour les autres (`garde`) : sa paie validee ne se
-                // montre pas.
-                if gardes(n) {
+                // montre pas ; le mois la compte (`sous_les_brouillons`).
+                let validee = if gardes(n) {
                     calculees.next();
-                    calcules.next();
+                    validees.next();
                     archivees.next().ok_or_else(|| erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : une paie de l'aperçu n'a pas son rang."))?;
+                    calcules.next().flatten()
+                } else {
+                    None
+                };
+                // Une carte a completer n'a pas de total ; validee, le mois la compte telle qu'elle est validee.
+                if validee.is_none() {
+                    r.a_completer += 1;
                 }
-                // Une carte a completer n'a pas de total.
-                r.a_completer += 1;
+                r.sous_les_brouillons.push(validee);
                 r.chiffres.push(None);
                 r.archivees.push(Vec::new());
                 if !rendues.rend(id) {
@@ -5587,7 +5612,7 @@ fn apercu_de(
         Some(Some(v)) => v,
         _ => data,
     };
-    let mut paies = paies_de_l_ecran(ctx, compagnie, data, mois, rendues.ecrite(ids), &vus)?;
+    let (mut paies, sous_les_brouillons) = paies_de_l_ecran(ctx, compagnie, data, mois, rendues.ecrite(ids), &vus)?;
     documents::ecrire_documents::numeroter(ctx, &mut paies, lu.annee(), &envois::journal::lu(&ctx.racine).map(|j| j.departs)?)?;
     // Chaque paie de l'apercu est celle d'une carte de la saisie, au meme rang.
     let carte = |i: usize| vu(i).engagements.get(i).ok_or_else(|| erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : une paie de l'aperçu n'a pas sa carte."));
@@ -5636,6 +5661,7 @@ fn apercu_de(
         total_cout: Montant::ZERO,
         total_net: None,
         chiffres: chiffres.into_iter().map(Some).collect(),
+        sous_les_brouillons: sous_les_brouillons.iter().map(|p| p.as_ref().map(Chiffres::de).transpose()).collect::<R<Vec<_>>>()?,
         blocs: Vec::new(),
         par_salarie: Vec::new(),
         archivees: paies.iter().map(|p| Ok(archives_employees(std::slice::from_ref(p))?.into_iter().map(AvisVu::phrase).collect())).collect::<R<Vec<_>>>()?,
@@ -5651,7 +5677,16 @@ impl Calcul {
     /// LES CHIFFRES DU MOIS, SOMMES DE CEUX DE SES CARTES (`chiffres`) : par carte (une carte, un engagement), par salarie
     /// (la colonne « Le mois ») et pour le mois ; ses avertissements et informations, ceux des cartes rendues.
     fn compter(&mut self) {
-        let comptees: Vec<&Chiffres> = self.chiffres.iter().flatten().collect();
+        // Une carte validee qu'on modifie compte au mois telle qu'elle est validee (`sous_les_brouillons`).
+        let comptees: Vec<&Chiffres> = self
+            .chiffres
+            .iter()
+            .enumerate()
+            .filter_map(|(n, c)| match self.sous_les_brouillons.get(n) {
+                Some(Some(validee)) => Some(validee),
+                _ => c.as_ref(),
+            })
+            .collect();
         self.total_cout = comptees.iter().fold(Montant::ZERO, |t, c| t + c.cout_employeur).au_centime();
         self.total_net = net_paye_de(comptees.iter().copied());
         self.blocs = self.chiffres.iter().map(|c| c.as_ref().map(|c| Trois::de(&[c]))).collect();

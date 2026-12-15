@@ -463,15 +463,14 @@ pub struct APart {
     a_ecrire: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     apres: Option<String>,
-    /// Les anomalies d'une fiche refusee, et leur nombre en mots (`routes::fiches`) : la page les montre.
+    /// Les anomalies d'une fiche refusee, ses erreurs et leur nombre en mots, si elles se forcent et pourquoi
+    /// (`routes::fiches::ecriture::FicheRefusee`) : la boite du refus les montre.
     #[serde(skip_serializing_if = "Option::is_none")]
     anomalies: Option<Vec<declarations::champs::Anomalie>>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    erreurs_dit: Option<String>,
-    /// Ce que montre la boite d'une fiche refusee (`routes::fiches`) : ses erreurs, si elles se passent outre
-    /// (`forcable`), et pourquoi.
-    #[serde(skip_serializing_if = "Option::is_none")]
     erreurs: Option<Vec<declarations::champs::Anomalie>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    erreurs_dit: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     forcable: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]

@@ -200,7 +200,13 @@ fn libelle_compte(plan: &Plan, compte: &NumeroDeCompte) -> Option<String> {
     if let Some(n) = plan.tiers.get(compte) {
         return Some(n.clone());
     }
-    for (c, libelle) in [(&plan.brut.compte, &plan.brut.libelle), (&plan.net.compte, &plan.net.libelle), (&plan.pas.compte, &plan.pas.libelle)] {
+    for (c, libelle) in [
+        (&plan.brut.compte, &plan.brut.libelle),
+        (&plan.frais.compte, &plan.frais.libelle),
+        (&plan.avantages_en_nature.compte, &plan.avantages_en_nature.libelle),
+        (&plan.net.compte, &plan.net.libelle),
+        (&plan.pas.compte, &plan.pas.libelle),
+    ] {
         if c == compte {
             return Some(libelle.clone());
         }
