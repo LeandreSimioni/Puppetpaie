@@ -158,6 +158,32 @@ impl From<SaisieEcrite> for Saisie {
 }
 
 impl Saisie {
+    /// Deux saisies du meme engagement comparent-elles leur emploi (`etats::CLAUSES`, `versions::termes_changes`) :
+    /// toutes deux l'ont ecrit tel que la case « Métier » le montrait (`saisie::Carte::emploi_fige`, un contrat d'usage,
+    /// d'un seul tenant), ou aucune. Sinon l'emploi ecrit de l'une est la fiche que l'autre lisait : il ne se compare
+    /// pas, et chacune se lit sans lui (`sans_l_emploi`).
+    pub fn emploi_comparable(a: &Saisie, b: &Saisie) -> bool {
+        a.carte.emploi_fige() == b.carte.emploi_fige()
+    }
+
+    /// La saisie sans les cases de son emploi (`saisie::Carte::sans_l_emploi`), dans sa carte, ses avenants et ses
+    /// faits ; un avenant qui ne changeait que lui s'en va.
+    pub fn sans_l_emploi(&self) -> Saisie {
+        let emploi = Carte::CHAMPS_DE_L_EMPLOI;
+        let avenants = self
+            .avenants
+            .iter()
+            .map(|a| Avenant { termes: a.termes.sans_l_emploi(), retires: a.retires.iter().copied().filter(|c| !emploi.contains(c)).collect(), ..a.clone() })
+            .filter(|a| !a.vide())
+            .collect();
+        Saisie {
+            carte: self.carte.sans_l_emploi(),
+            avenants,
+            faits: self.faits.iter().map(|(m, f)| (*m, f.sans_l_emploi())).collect(),
+            metiers_crees: self.metiers_crees.clone(),
+        }
+    }
+
     /// LA LIGNE CHOISIE DU METIER `code`, s'il est un metier cree que cette saisie porte.
     pub fn ligne_choisie(&self, code: &droit::emplois::CodeEmploi) -> Option<&droit::emplois::MetierCree> {
         self.metiers_crees.iter().find(|m| m.code == *code)

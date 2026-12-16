@@ -3293,7 +3293,30 @@ pub(crate) fn saisie_des_rangs(
 /// Deux paies ecrites disent-elles les memes chiffres : tout sauf ce qu'elles disent en mots ? Rien ne se recopie : ce
 /// qui est a refaire se compare a chaque lecture de l'etat d'un mois, pour chaque envoi parti.
 fn chiffres_egaux(a: &PaieEcrite, b: &PaieEcrite) -> bool {
-    egales_sans_avis(&a.paie, &b.paie) && a.pas == b.pas && a.conges_sans_avis() == b.conges_sans_avis()
+    egales_sans_avis(&a.paie, &b.paie) && emplois_declares(a) == emplois_declares(b) && a.pas == b.pas && a.conges_sans_avis() == b.conges_sans_avis()
+}
+
+/// L'EMPLOI QU'UNE PAIE ECRITE DECLARE, sur la fiche de sa paie puis sur celle de chaque periode (`FichesDuCalcul`) : la
+/// fiche du salarie sous l'emploi de l'engagement (`droit::emplois::emploi_de`). C'est lui qui se compare, et pas la forme
+/// de l'emploi de l'engagement (`FormeDEngagement::emploi`, que `egales_sans_avis` laisse de cote) : une carte qui a
+/// ecrit l'emploi que sa case montrait (`engagement::emploi_montre`) le porte tout entier, et sa paie recalculee declare
+/// le meme emploi que celle qui le lisait a la fiche. Ses six champs declares se comparent, pas son libelle lisible
+/// (`emploi_affichage`), que la DSN ne declare pas : il ne fait pas de rectificatif.
+fn emplois_declares(p: &PaieEcrite) -> Vec<droit::emplois::EmploiEcrit> {
+    std::iter::once(&p.fiches.paie)
+        .chain(&p.fiches.periodes)
+        .map(|s| {
+            let f = &s.fiche;
+            droit::emplois::EmploiEcrit {
+                emploi: f.emploi.clone(),
+                pcs_ese: f.pcs_ese.clone(),
+                code_emploi_ft: f.code_emploi_ft.clone(),
+                statut: f.statut,
+                statut_conventionnel: f.statut_conventionnel,
+                statut_categoriel_rc: f.statut_categoriel_rc,
+            }
+        })
+        .collect()
 }
 
 /// Deux paies egales hors de leurs avertissements, ceux de leurs periodes compris, et hors de la part que l'abattement de
@@ -3323,7 +3346,12 @@ fn egales_sans_avis(a: &FormeDePaie<Avis>, b: &FormeDePaie<Avis>) -> bool {
             // Le libelle d'une ligne est un mot, que le catalogue livre peut renommer (« Cachet de représentation ») : une
             // paie deja declaree dont seul un libelle change ne se rectifie pas.
             remuneration: p.remuneration.iter().map(|l| crate::calcul::LigneBrut { heures_faites: None, libelle: String::new(), ..l.clone() }).collect(),
-            engagement: crate::paie_ecrite::FormeDEngagement { lignes: p.engagement.lignes.iter().map(crate::ligne::LignePaie::sans_le_detail).collect(), ..p.engagement.clone() },
+            // L'emploi se compare tel que la paie le declare (`emplois_declares`).
+            engagement: crate::paie_ecrite::FormeDEngagement {
+                lignes: p.engagement.lignes.iter().map(crate::ligne::LignePaie::sans_le_detail).collect(),
+                emploi: Default::default(),
+                ..p.engagement.clone()
+            },
             lignes: p
                 .lignes
                 .iter()
@@ -3483,6 +3511,7 @@ fn valider_dans_le_brouillon(
     let avant = o.clone();
     let le = maintenant();
     crate::numeros::a_la_validation(ctx, &mut o, le, departs)?;
+    avec_l_emploi_montre(ctx, &mut o)?;
     if o.brut != avant.brut {
         stock::ecrire_a_sa_place(ctx, &mut o)?;
     }
@@ -3531,6 +3560,24 @@ fn valider_dans_le_brouillon(
         le_compteur_suit(ctx, compagnie, &o, m, departs, rien_n_attend)?;
     }
     Valide::de(o).ok_or_else(|| refus("validation illisible"))
+}
+
+/// L'EMPLOI QUE LA CASE « Métier » MONTRE S'ECRIT A LA VALIDATION (Leandre, 16/12/2026 : « ce qu'on voit dans la case est
+/// ce qui est enregistré ») : un engagement en saisie (jamais valide, ou rouvert par « Modifier l'engagement ») dont la
+/// carte ne choisit pas de metier ecrit sur sa saisie l'emploi que sa paie declare et son libelle
+/// (`crate::emploi_montre`), dans la meme ecriture que sa validation ; il ne relit plus la fiche de son salarie. Un
+/// engagement deja valide qu'on revalide sans le rouvrir (un imprevu, le compteur de conges qui suit) garde sa saisie.
+/// Ce qui ne se lit pas n'ecrit rien : le calcul qui suit le dit ; le disque qui refuse remonte.
+fn avec_l_emploi_montre(ctx: &Contexte, o: &mut Objet) -> R<()> {
+    if o.brut.valide.is_some() {
+        return Ok(());
+    }
+    let qui = qui_de(ctx, o);
+    let Some((emploi, libelle)) = socle::echec::de_cote(crate::emploi_montre(ctx, o.carte(), &qui))?.flatten() else { return Ok(()) };
+    let carte = &mut o.brut_mut().saisie.carte;
+    carte.emploi = Some(emploi);
+    carte.emploi_affichage = Some(libelle);
+    Ok(())
 }
 
 /// LE COMPTEUR DE CONGES SUIT LE SALARIE D'UN ENGAGEMENT A L'AUTRE (un CDD puis un CDI) : le compteur ecrit de `o` a
@@ -3923,8 +3970,15 @@ pub fn mois_du_changement(lu: &droit::contexte::LuDeLaCompagnie, v: &Valide, pas
     mois.dedup();
     // Ce que le contrat voit de chaque mois (`carte_du_contrat`), ses clauses.
     let garder = |x: Option<Carte>| -> R<Option<Carte>> { x.map(|c| carte_du_contrat(&regles, &c).map(|c| clauses_de(&c, mensuel))).transpose() };
+    // L'emploi qu'un mois a ecrit et que l'autre lisait a la fiche ne se compare pas (`stock::Saisie::emploi_comparable`).
+    let comparable = stock::Saisie::emploi_comparable(&v.objet.brut.saisie, saisie);
     for m in mois {
-        if garder(v.objet.vue(m, &lu.catalogues)?)? != garder(ancien.vue(m, &lu.catalogues)?)? {
+        let (mut a, mut b) = (v.objet.vue(m, &lu.catalogues)?, ancien.vue(m, &lu.catalogues)?);
+        if !comparable {
+            a = a.map(|c| c.sans_l_emploi());
+            b = b.map(|c| c.sans_l_emploi());
+        }
+        if garder(a)? != garder(b)? {
             return Ok(Some(m));
         }
     }
@@ -4128,6 +4182,23 @@ fn clauses_de(c: &Carte, mensuel: bool) -> Carte {
 /// celles que les faits de chaque mois d'apres disent. Une version sans saisie n'en dit aucune.
 fn clauses(saisie: Option<&stock::Saisie>, mensuel: bool) -> Option<stock::Saisie> {
     saisie.map(|s| clauses_de_la_saisie(s, mensuel))
+}
+
+/// LES CLAUSES DE DEUX SAISIES DU MEME ENGAGEMENT, telles qu'elles se comparent (`clauses`) : l'emploi ecrit de l'une
+/// qui est la fiche que l'autre lisait ne se compare pas (`stock::Saisie::emploi_comparable`).
+fn deux_clauses(a: Option<&stock::Saisie>, b: Option<&stock::Saisie>, mensuel: bool) -> (Option<stock::Saisie>, Option<stock::Saisie>) {
+    match (a, b) {
+        (Some(x), Some(y)) if !stock::Saisie::emploi_comparable(x, y) => {
+            (Some(clauses_de_la_saisie(&x.sans_l_emploi(), mensuel)), Some(clauses_de_la_saisie(&y.sans_l_emploi(), mensuel)))
+        }
+        _ => (clauses(a, mensuel), clauses(b, mensuel)),
+    }
+}
+
+/// Les clauses de deux saisies du meme engagement different-elles (`deux_clauses`) ?
+fn clauses_differentes(a: Option<&stock::Saisie>, b: Option<&stock::Saisie>, mensuel: bool) -> bool {
+    let (x, y) = deux_clauses(a, b, mensuel);
+    x != y
 }
 
 fn clauses_de_la_saisie(s: &stock::Saisie, mensuel: bool) -> stock::Saisie {
@@ -4430,7 +4501,7 @@ fn accord_des_parties(regles: &R<droit::catalogue::Regles>, v: &Valide, du_signe
 
 /// LE CONTRAT DE `dite` DIT-IL AUTRE CHOSE QUE CELUI DE `partie` : ses clauses, sauf une rupture seule (`seule_la_rupture`).
 fn dit_autre_chose(partie: Option<&stock::Saisie>, dite: Option<&stock::Saisie>, mensuel: bool) -> bool {
-    clauses(partie, mensuel) != clauses(dite, mensuel) && !partie.zip(dite).is_some_and(|(partie, dite)| seule_la_rupture(partie, dite))
+    clauses_differentes(partie, dite, mensuel) && !partie.zip(dite).is_some_and(|(partie, dite)| seule_la_rupture(partie, dite))
 }
 
 /// La version sur laquelle le papier `p` du contrat de `v` est parti. Une ancienne ligne du journal qui ne la dit pas :
@@ -4560,7 +4631,7 @@ fn change_depuis(
     let passee = version_du_papier(v, depuis)?;
     let partie = passee.saisie().map(|s| saisie_du_contrat(regles, s)).transpose()?;
     let partie = partie.as_ref();
-    if clauses(partie, mensuel) != clauses(presente, mensuel) {
+    if clauses_differentes(partie, presente, mensuel) {
         return Ok(!partie.zip(presente).is_some_and(|(partie, presente)| seule_la_rupture(partie, presente)));
     }
     if mensuel || !remuneration_changee(&v.objet, &ctx.lu, passee, v.objet.brut.valide.as_ref())? {

@@ -67,13 +67,14 @@
               "2026-11-21": "Salle fictive de Rezé"
             },
             "emploi": {
-              "emploi": null,
-              "emploi_affichage": null,
-              "pcs_ese": null,
-              "code_emploi_ft": null,
-              "statut": null,
-              "statut_conventionnel": null,
-              "statut_categoriel_rc": null
+              "emploi": "COMEDIEN",
+              "emploi_affichage": "Comédien",
+              "pcs_ese": "354c",
+              "code_emploi_ft": "COM010",
+              "statut": "artiste",
+              "statut_conventionnel": "05",
+              "statut_categoriel_rc": "04",
+              "entier": true
             },
             "etablissement": null,
             "nature": "cddu_spectacle",
@@ -624,7 +625,7 @@
       "quoi": "L'horloge de la compagnie fictive : le dernier jour joue, ce qui n'est plus a regarder, et ce qu'elle a fait en dernier (le bandeau le dit).",
       "le": "2026-12-16",
       "mois_faits": {
-        "2026-11": "9a69d7d48c6dc869"
+        "2026-11": "9a458f741dffea4f"
       },
       "annees_faites": [
         2026
@@ -1260,7 +1261,15 @@
               "quotite_reference": null,
               "modalite_temps_travail": null,
               "salaire_mensuel": null,
-              "emploi": null,
+              "emploi": {
+                "emploi": "COMEDIEN",
+                "pcs_ese": "354c",
+                "code_emploi_ft": "COM010",
+                "statut": "artiste",
+                "statut_conventionnel": "05",
+                "statut_categoriel_rc": "04"
+              },
+              "emploi_affichage": "Comédien",
               "periode_essai_jours": null,
               "personne_remplacee": null,
               "repartition_horaire": null,
@@ -1333,7 +1342,15 @@
                 "quotite_reference": null,
                 "modalite_temps_travail": null,
                 "salaire_mensuel": null,
-                "emploi": null,
+                "emploi": {
+                  "emploi": "COMEDIEN",
+                  "pcs_ese": "354c",
+                  "code_emploi_ft": "COM010",
+                  "statut": "artiste",
+                  "statut_conventionnel": "05",
+                  "statut_categoriel_rc": "04"
+                },
+                "emploi_affichage": "Comédien",
                 "periode_essai_jours": null,
                 "personne_remplacee": null,
                 "repartition_horaire": null,
@@ -1411,7 +1428,15 @@
                   "quotite_reference": null,
                   "modalite_temps_travail": null,
                   "salaire_mensuel": null,
-                  "emploi": null,
+                  "emploi": {
+                    "emploi": "COMEDIEN",
+                    "pcs_ese": "354c",
+                    "code_emploi_ft": "COM010",
+                    "statut": "artiste",
+                    "statut_conventionnel": "05",
+                    "statut_categoriel_rc": "04"
+                  },
+                  "emploi_affichage": "Comédien",
                   "periode_essai_jours": null,
                   "personne_remplacee": null,
                   "repartition_horaire": null,
@@ -2138,13 +2163,14 @@
                   "2026-11-21": "Salle fictive de Rezé"
                 },
                 "emploi": {
-                  "emploi": null,
-                  "emploi_affichage": null,
-                  "pcs_ese": null,
-                  "code_emploi_ft": null,
-                  "statut": null,
-                  "statut_conventionnel": null,
-                  "statut_categoriel_rc": null
+                  "emploi": "COMEDIEN",
+                  "emploi_affichage": "Comédien",
+                  "pcs_ese": "354c",
+                  "code_emploi_ft": "COM010",
+                  "statut": "artiste",
+                  "statut_conventionnel": "05",
+                  "statut_categoriel_rc": "04",
+                  "entier": true
                 },
                 "etablissement": null,
                 "nature": "cddu_spectacle",
@@ -2621,13 +2647,14 @@
                     "2026-11-21": "Salle fictive de Rezé"
                   },
                   "emploi": {
-                    "emploi": null,
-                    "emploi_affichage": null,
-                    "pcs_ese": null,
-                    "code_emploi_ft": null,
-                    "statut": null,
-                    "statut_conventionnel": null,
-                    "statut_categoriel_rc": null
+                    "emploi": "COMEDIEN",
+                    "emploi_affichage": "Comédien",
+                    "pcs_ese": "354c",
+                    "code_emploi_ft": "COM010",
+                    "statut": "artiste",
+                    "statut_conventionnel": "05",
+                    "statut_categoriel_rc": "04",
+                    "entier": true
                   },
                   "etablissement": null,
                   "nature": "cddu_spectacle",

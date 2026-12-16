@@ -162,8 +162,6 @@ pub enum FaitQuiOuvre {
     /// Le preavis de la fin n'est pas effectue (`declarations::fctu::preavis_non_effectue`) : le dernier jour paye
     /// precede la fin.
     PreavisNonEffectue,
-    /// La carte est celle d'une paie importee d'un ancien logiciel (`Carte::importe`) : ce que son bulletin imprime s'y lit.
-    Importee,
     /// Un contrat paye au mois a temps plein : ses heures supplementaires du mois (L. 3121-28).
     TempsPlein,
     /// Un contrat paye au mois a temps plein, sous une convention qui ne fixe pas les paliers des heures supplementaires :
@@ -329,8 +327,10 @@ nature! {
     /// lie a l'engagement, pas a la personne : une carte qui nomme son salarie l'ecrit, celui de son dernier contrat ou de
     /// sa fiche, et il se change) ; la PCS-ESE, le code France Travail, les statuts et le cadre se lisent du metier
     /// (`droit::emplois::resoudre`) : la carte n'a pas de case « Cadre », un metier cadre se cree dans Configuration ›
-    /// Métiers (`droit::emplois::MetierCree`) ; l'emploi ecrit ne vient que du bulletin d'une paie importee
-    /// (`ecarts::refaire`). La fin d'un contrat qui se rompt passe par la porte « Imprévu… » : son motif, la fin du
+    /// Métiers (`droit::emplois::MetierCree`). L'emploi ecrit et son libelle (`emploi_affichage`) sont rendus : ceux du
+    /// bulletin d'une paie importee (`ecarts::refaire`), ou ceux que la case « Métier » montrait quand la carte s'est
+    /// validee sans metier choisi (Leandre, 16/12/2026 : « ce qu'on voit dans la case est ce qui est enregistré »,
+    /// `engagement::emploi_montre`) : la carte ne relit plus la fiche de son salarie. La fin d'un contrat qui se rompt passe par la porte « Imprévu… » : son motif, la fin du
     /// contrat (le dernier jour d'appartenance a l'entreprise, S21.G00.62.001 ; le motif ecrit le dernier jour joue, `la_fin_que_le_motif_ecrit`),
     /// puis ce que le motif appelle. Ce que rien ne lit pour un CDDU n'est pas sur sa carte : ni lieu (celui des lignes le dit), ni
     /// taux du cachet (celui de sa ligne), ni primes (une ligne de rubrique `prime`), ni ce que seul le solde de tout
@@ -350,7 +350,8 @@ nature! {
             etablissement: droit::fiche::Nic = Etablissement si Ouverture::Si(F::PlusieursEtablissements) => Base,
             metier: droit::emplois::CodeEmploi = Metier si TOUJOURS => Base,
             niveau: droit::minima::CleDeGrille = Niveau si Ouverture::Si(F::NiveauADire) => Base,
-            emploi: droit::emplois::EmploiEcrit = Emploi + PcsEse + CodeEmploiFt + Statut + StatutConventionnel + StatutCategorielRc lue("droit::emplois::EmploiEcrit::dit") si Ouverture::Si(F::Importee) => Rendue,
+            emploi: droit::emplois::EmploiEcrit = Emploi + PcsEse + CodeEmploiFt + Statut + StatutConventionnel + StatutCategorielRc lue("droit::emplois::EmploiEcrit::dit") si TOUJOURS => Rendue,
+            emploi_affichage: String = EmploiAffichage si TOUJOURS => Rendue,
             periode_essai_jours: Duree<EnJours> = PeriodeEssaiJours ecrite("socle::date::Duree::ecrite_en_jours_opt") lue("socle::date::Duree::en_jours_opt") si Ouverture::Si(F::ContratEcrit) => Avance,
             clauses_particulieres: String = ClausesParticulieres si Ouverture::Si(F::ContratEcrit) => Avance,
             modele_contrat: IdDeModele = ModeleContrat si Ouverture::Si(F::ModelesAuChoix) => Base,
@@ -881,6 +882,18 @@ impl Brouillon {
                 return Err(refus(phrase));
             }
         }
+        // L'EMPLOI QUE LA CARTE REND SANS LE FAIRE SAISIR (celui d'un contrat d'usage, `PlaceDeLaCase::Rendue`) et son
+        // libelle sont ceux que sa case « Métier » montrait a sa validation (`etats::avec_l_emploi_montre`), jamais ceux
+        // d'une charge. Renvoyer ceux qu'elle porte ne dit rien. Les bornes et les jours, rendus aussi, s'ecrivent par
+        // leurs gestes.
+        let change_l_emploi = match &ch {
+            Changement::Emploi(e) => Some(*e != c.emploi),
+            Changement::EmploiAffichage(a) => Some(*a != c.emploi_affichage),
+            _ => None,
+        };
+        if change_l_emploi == Some(true) && CarteValide::ouvertures_de(self.nature()).iter().any(|(k, _, p)| *k == x && *p == PlaceDeLaCase::Rendue) {
+            return Err(refus(format!("{} : l'emploi se choisit par la case « Métier ». Rien n'est écrit.", qui)));
+        }
         ch.poser(&mut c);
         *self = Brouillon::de_la_carte(&c, qui)?;
         Ok(())
@@ -944,6 +957,7 @@ fn se_copie(n: NatureDeContrat, x: Champ) -> bool {
             | Champ::DatePaiement => true,
             Champ::Salarie
             | Champ::Metier
+            | Champ::EmploiAffichage
             | Champ::Niveau
             | Champ::Numero
             | Champ::CongesPris
@@ -1104,12 +1118,14 @@ pub fn dernier_contrat(stock: &crate::stock::Stock, s: &IdSalarie, sauf: Option<
 /// LE METIER DU CONTRAT `o` a son dernier avenant (`dernier_contrat`) : le metier et l'emploi sont des termes du contrat
 /// (`saisie::Groupe::Terme`), qui valent jusqu'a ce qu'un avenant les change (`stock::Objet::derniers_termes`). Celui
 /// d'un contrat repris, qui n'ecrit pas de metier, est celui que nomme le code emploi que son bulletin imprime
-/// (`CodeEmploi::du_code_declare`), quand il en nomme un. `None` s'il ne dit pas de metier. Le metier qui ne se lit pas
-/// est une erreur : elle dit pourquoi rien ne se pre-remplit (l'appelant ne refuse rien pour elle), et un contrat plus
-/// ancien n'est pas lu a sa place.
+/// (`CodeEmploi::du_code_declare`), quand il en nomme un. L'emploi qu'un contrat sans metier choisi a ecrit a sa
+/// validation (`saisie::Carte::emploi_fige`) est celui de la fiche de son salarie, pas un metier choisi : il n'en dit
+/// pas. `None` s'il ne dit pas de metier. Le metier qui ne se lit pas est une erreur : elle dit pourquoi rien ne se
+/// pre-remplit (l'appelant ne refuse rien pour elle), et un contrat plus ancien n'est pas lu a sa place.
 pub fn metier_de(o: &crate::stock::Objet) -> R<Option<droit::emplois::CodeEmploi>> {
     let v = o.derniers_termes();
-    Ok(match (v.metier, v.emploi.and_then(|e| e.code_emploi_ft)) {
+    let ecrit = if v.emploi_fige() { None } else { v.emploi.and_then(|e| e.code_emploi_ft) };
+    Ok(match (v.metier, ecrit) {
         (Some(m), _) => Some(m),
         (None, Some(ft)) => droit::emplois::CodeEmploi::du_code_declare(&ft)?,
         (None, None) => None,
@@ -1445,6 +1461,9 @@ changements! {
     /// aucun vide la case.
     #[serde(deserialize_with = "droit::emplois::EmploiEcrit::dit")]
     Emploi(droit::emplois::EmploiEcrit) = "emploi" => emploi,
+    /// Le libelle de l'emploi qu'une carte rend avec lui (`Carte::emploi_affichage`) : une carte lue se renvoie telle
+    /// quelle ; seule la validation l'ecrit (`Brouillon::changer` refuse de le changer).
+    EmploiAffichage(String) = "emploi_affichage" => emploi_affichage,
     #[serde(deserialize_with = "socle::date::Duree::en_jours_opt")]
     PeriodeEssaiJours(Duree<EnJours>) ="periode_essai_jours" => periode_essai_jours,
     PersonneRemplacee(String) = "personne_remplacee" => personne_remplacee,
@@ -1928,6 +1947,7 @@ pub fn libelle(c: Champ) -> &'static str {
         Champ::Statut => "Statut",
         Champ::StatutConventionnel => "Statut conventionnel",
         Champ::StatutCategorielRc => "Statut catégoriel",
+        Champ::EmploiAffichage => "Libellé du métier",
         Champ::PeriodeEssaiJours => "Période d'essai",
         Champ::PersonneRemplacee => "Personne remplacée",
         Champ::RepartitionHoraire => "Répartition des horaires",

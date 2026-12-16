@@ -1567,9 +1567,10 @@ fn enregistrer_saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: Cha
     };
     // Une carte de CDDU qui nomme son salarie ecrit le metier de son dernier contrat, si elle n'en dit pas, et le niveau de
     // ce contrat avec lui (`Brouillon::preremplir_le_metier`) ; seulement un metier de la compagnie (`metiers` : ceux que
-    // la carte offre au choix). Sans dernier contrat qui en dise un, RIEN NE S'ECRIT : la paie applique l'emploi de la
-    // fiche du salarie, tel que la fiche le dit (ses statuts, sa PCS-ESE), et la case le montre (`Prerempli::metier`).
-    // Ecrire a sa place le metier du catalogue que nomme son code changerait la paie : le rejeu des fictives le montre.
+    // la carte offre au choix). Sans dernier contrat qui en dise un, aucun metier ne s'ecrit : la paie applique l'emploi de
+    // la fiche du salarie, tel que la fiche le dit (ses statuts, sa PCS-ESE), la case le montre (`Prerempli::metier`), et
+    // la validation l'ecrit (`engagement::etats`). Ecrire a sa place le metier du catalogue que nomme son code changerait
+    // la paie.
     if let (Some(o), true) = (&dernier, brouillon.salarie_sans_metier().is_some()) {
         let du_dernier = socle::echec::de_cote(engagement::carte::metier_de(o))?.flatten();
         if let Some(m) = match du_dernier {
@@ -1606,6 +1607,8 @@ fn enregistrer_saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: Cha
             None => false,
         }
     };
+    let qui = qui_de_la_carte(ctx, &brouillon.en_carte());
+    sans_l_emploi_d_avant(&avant, &mut brouillon, &qui)?;
     let a_venir = heures_a_venir(&brouillon)?;
     // UNE CARTE EN SAISIE QUI NE VERSE PLUS QUE DES RAPPELS D'UN CONTRAT FINI devient son versement de rappels
     // (`engagement::etats::versement_de_la_carte`, Leandre, 03/12/2026, decision B : le contrat ne se rouvre pas) : son
@@ -1714,6 +1717,9 @@ fn brouillon_d_une_carte_validee(ctx: &Contexte, compagnie: &VariablesDeLaCompag
         PorteurValide::Versement(_) => None,
     };
     let applique = changements.appliquer(ctx, mois, objet, &mut b, &metiers_de_la_compagnie(ctx), &|c, code| ligne_neuve(ctx, mois, c, code), |b| qui_de_la_carte(ctx, &b.en_carte()));
+    if applique.is_ok() {
+        sans_l_emploi_d_avant(&avant, &mut b, &qui)?;
+    }
     let carte = b.en_carte();
     let change = applique.is_err() || carte != avant;
     let modifiee = if change {
@@ -4049,7 +4055,7 @@ pub(crate) fn ligne_neuve(ctx: &Contexte, mois: Mois, c: &SaisieCarte, code: &dr
         };
         let metier = match &c.metier {
             Some(m) => Some(m.clone()),
-            None => metier_de_la_fiche(c.salarie.as_ref().and_then(|s| ctx.salaries.get(s)).and_then(|x| x.code_emploi_ft.dite()))?,
+            None => metier_de_la_fiche(code_montre(ctx, c))?,
         };
         avec_les_pourcentages(ctx, &lignes_preremplies(ctx, &vue)?, c, metier.as_ref(), mois)
     })())?;
@@ -4080,6 +4086,34 @@ fn bornes_dites(debut: Jour, fin: Option<Jour>, sans_terme: bool, jours: Option<
         t.push_str(&format!(" · {} {}", socle::texte::virgule(j), mot));
     }
     t
+}
+
+/// LE CODE EMPLOI QUE MONTRE LA CASE « Métier » D'UNE CARTE SANS METIER CHOISI (`Prerempli::metier`) : celui qu'elle a
+/// ecrit avec son libelle a sa validation (`SaisieCarte::emploi_affichage`), sinon celui de la fiche de son salarie.
+fn code_montre<'a>(ctx: &'a Contexte, c: &'a SaisieCarte) -> Option<&'a droit::fiche::CodeEmploiFt> {
+    match (&c.emploi_affichage, &c.emploi) {
+        (Some(_), Some(e)) => e.code_emploi_ft.as_ref(),
+        (Some(_), None) => None,
+        (None, _) => c.salarie.as_ref().and_then(|s| ctx.salaries.get(s)).and_then(|x| x.code_emploi_ft.dite()),
+    }
+}
+
+/// L'EMPLOI QU'UNE CARTE A ECRIT A SA VALIDATION S'EN VA AVEC CE QUI LE DECIDAIT (`engagement::etats`, l'emploi montre) :
+/// `avant`, la carte telle qu'elle etait avant les changements ; `b`, telle qu'elle s'ecrit. Un metier ou un niveau
+/// choisi ou change, ou un autre salarie, retire l'emploi ecrit avec son libelle, si la charge ne l'a pas change
+/// elle-meme : la carte relit la fiche de son salarie, et sa prochaine validation ecrit l'emploi qu'elle montre alors.
+/// Le niveau d'une carte sans metier decide de la PCS-ESE et des statuts que sa case montre
+/// (`engagement::emploi_de_la_carte`). Une carte importee garde l'emploi de son bulletin.
+fn sans_l_emploi_d_avant(avant: &SaisieCarte, b: &mut Brouillon, qui: &str) -> R<()> {
+    let mut c = b.en_carte();
+    let autre = c.metier != avant.metier || c.salarie != avant.salarie || c.niveau != avant.niveau;
+    if c.importe == Some(true) || !autre || avant.emploi_affichage.is_none() || c.emploi != avant.emploi || c.emploi_affichage != avant.emploi_affichage {
+        return Ok(());
+    }
+    c.emploi = None;
+    c.emploi_affichage = None;
+    *b = Brouillon::de_la_carte(&c, qui)?;
+    Ok(())
 }
 
 /// Le metier que nomme le code emploi `code` d'une fiche (`Prerempli::metier`).
@@ -4350,7 +4384,6 @@ fn carte_lue(
             F::MotifAvantTerme => fin_ce_mois && e.motif_rupture.is_some_and(|m| Some(m) != nat.motif_rupture_par_defaut()),
             F::DuMotif(fait) => fin_ce_mois && faits.contains(&fait),
             F::PreavisNonEffectue => fin_ce_mois && non_effectue,
-            F::Importee => e.importe == Some(true),
             F::TempsPlein => plein,
             F::HeuresDecompteesParSemaine => par_semaine,
             F::TempsPartiel => partiel,
@@ -5623,13 +5656,13 @@ fn apercu_des_paies(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &V
                 let e = rang.dans(cartes).ok_or_else(|| erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : une carte modifiée n'est pas dans le mois."))?;
                 let rupture = rupture_en_saisie(ctx, e, id, mois);
                 // Rien ne pre-remplit le jour du versement tant que la paie ne se calcule pas : le debut est celui que
-                // ses jours coches disent ; le metier, celui de la fiche du salarie qu'elle nomme.
+                // ses jours coches disent ; le metier, celui que la carte a ecrit, sinon celui de la fiche du salarie
+                // qu'elle nomme (`code_montre`).
                 let mut ne_se_preremplit = Vec::new();
                 let f = &mut ne_se_preremplit;
-                let fiche = e.salarie.as_ref().and_then(|s| ctx.salaries.get(s));
                 let prerempli = Prerempli {
                     debut: if e.debut.is_none() { e.debut_lu() } else { None },
-                    metier: if e.metier.is_none() { ou_vide(metier_de_la_fiche(fiche.and_then(|x| x.code_emploi_ft.dite())), f) } else { None },
+                    metier: if e.metier.is_none() { ou_vide(metier_de_la_fiche(code_montre(ctx, e)), f) } else { None },
                     ..Prerempli::default()
                 };
                 let du_mois = lignes_ou_vide(lignes, f);

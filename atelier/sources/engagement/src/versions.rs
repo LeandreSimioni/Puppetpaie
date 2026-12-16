@@ -126,6 +126,16 @@ fn taux_en_mots(t: Option<TauxDeLigne>) -> String {
 }
 
 /// Une version, ou un mois d'une version, que l'autre n'a pas (avant la premiere, un mois de plus) ne dit rien : `rien`.
+/// Deux saisies du meme engagement telles qu'elles se comparent : sans leur emploi quand l'emploi ecrit de l'une est la
+/// fiche que l'autre lisait (`Saisie::emploi_comparable`).
+fn comparables(a: &Saisie, b: &Saisie) -> (Saisie, Saisie) {
+    if Saisie::emploi_comparable(a, b) {
+        (a.clone(), b.clone())
+    } else {
+        (a.sans_l_emploi(), b.sans_l_emploi())
+    }
+}
+
 fn ou_rien<'a, T>(x: Option<&'a T>, rien: &'a T) -> &'a T {
     match x {
         Some(x) => x,
@@ -139,6 +149,7 @@ fn ou_rien<'a, T>(x: Option<&'a T>, rien: &'a T) -> &'a T {
 pub fn changements(ctx: &Contexte, avant: Option<&Saisie>, apres: Option<&Saisie>) -> R<Vec<String>> {
     let vide = Saisie::default();
     let (a, b) = (ou_rien(avant, &vide), ou_rien(apres, &vide));
+    let (a, b) = &comparables(a, b);
     let mut out = changements_du_mois(ctx, &a.carte, &b.carte)?;
     // Les termes au `jour` : ceux du premier mois, et chaque avenant venu jusqu'a lui.
     let au = |s: &Saisie, jour: &Jour| {
@@ -201,6 +212,7 @@ pub struct TermeChange {
 /// vaut pas ce qui etait convenu. L'ancienne valeur est celle que le contrat disait ce jour-la, ou celle qu'un changement
 /// plus tot du meme terme vient de poser ; un changement qui ne change rien ne se dit pas.
 pub fn termes_changes(convenue: &Saisie, presente: &Saisie) -> Vec<TermeChange> {
+    let (convenue, presente) = &comparables(convenue, presente);
     // Les jours ou un avenant de `s` change le terme `k`, et la valeur qu'il lui donne.
     let datees = |s: &Saisie, k: Champ| -> Vec<(Jour, Option<Valeur>)> {
         s.avenants.iter().filter(|x| x.termes.dit(k) || x.retires.contains(&k)).map(|x| (x.depuis, x.termes.valeur_du(k))).collect()

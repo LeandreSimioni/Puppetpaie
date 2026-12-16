@@ -745,6 +745,7 @@ impl Forme {
             | C::Statut
             | C::StatutConventionnel
             | C::StatutCategorielRc
+            | C::EmploiAffichage
             | C::PersonneRemplacee
             | C::RepartitionHoraire
             | C::ClausesParticulieres
