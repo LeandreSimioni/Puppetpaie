@@ -4055,7 +4055,7 @@ pub(crate) fn ligne_neuve(ctx: &Contexte, mois: Mois, c: &SaisieCarte, code: &dr
         };
         let metier = match &c.metier {
             Some(m) => Some(m.clone()),
-            None => metier_de_la_fiche(code_montre(ctx, c))?,
+            None => metier_propose(ctx, c)?,
         };
         avec_les_pourcentages(ctx, &lignes_preremplies(ctx, &vue)?, c, metier.as_ref(), mois)
     })())?;
@@ -4088,13 +4088,26 @@ fn bornes_dites(debut: Jour, fin: Option<Jour>, sans_terme: bool, jours: Option<
     t
 }
 
-/// LE CODE EMPLOI QUE MONTRE LA CASE « Métier » D'UNE CARTE SANS METIER CHOISI (`Prerempli::metier`) : celui qu'elle a
-/// ecrit avec son libelle a sa validation (`SaisieCarte::emploi_affichage`), sinon celui de la fiche de son salarie.
-fn code_montre<'a>(ctx: &'a Contexte, c: &'a SaisieCarte) -> Option<&'a droit::fiche::CodeEmploiFt> {
-    match (&c.emploi_affichage, &c.emploi) {
-        (Some(_), Some(e)) => e.code_emploi_ft.as_ref(),
-        (Some(_), None) => None,
-        (None, _) => c.salarie.as_ref().and_then(|s| ctx.salaries.get(s)).and_then(|x| x.code_emploi_ft.dite()),
+/// LE METIER QUE PROPOSE LA CASE « Métier » D'UNE CARTE (`Prerempli::metier`), le seul : aucun quand la carte en choisit
+/// un (le metier appartient a l'engagement) ; sinon celui que nomme l'emploi qu'elle a ecrit avec son libelle a sa
+/// validation (`SaisieCarte::emploi_affichage`), ou a defaut celui de la fiche de son salarie. Seulement s'il a de quoi
+/// etre paye : un statut, artiste ou technicien, dit avec lui, sans quoi la paie le refuse (`engagement::calcul::statut_de`)
+/// et la carte ne le propose pas. La case, sa ligne neuve et sa paie le lisent ici.
+fn metier_propose(ctx: &Contexte, c: &SaisieCarte) -> R<Option<droit::emplois::CodeEmploi>> {
+    if c.metier.is_some() {
+        return Ok(None);
+    }
+    let (code, statut) = match (&c.emploi_affichage, &c.emploi) {
+        (Some(_), Some(e)) => (e.code_emploi_ft.as_ref(), e.statut),
+        (Some(_), None) => return Ok(None),
+        (None, _) => match c.salarie.as_ref().and_then(|s| ctx.salaries.get(s)) {
+            Some(f) => (f.code_emploi_ft.dite(), f.statut.dite().copied()),
+            None => return Ok(None),
+        },
+    };
+    match (code, statut) {
+        (Some(code), Some(_)) => droit::emplois::CodeEmploi::du_code_declare(code),
+        _ => Ok(None),
     }
 }
 
@@ -4114,14 +4127,6 @@ fn sans_l_emploi_d_avant(avant: &SaisieCarte, b: &mut Brouillon, qui: &str) -> R
     c.emploi_affichage = None;
     *b = Brouillon::de_la_carte(&c, qui)?;
     Ok(())
-}
-
-/// Le metier que nomme le code emploi `code` d'une fiche (`Prerempli::metier`).
-fn metier_de_la_fiche(code: Option<&droit::fiche::CodeEmploiFt>) -> R<Option<droit::emplois::CodeEmploi>> {
-    match code {
-        Some(c) => droit::emplois::CodeEmploi::du_code_declare(c),
-        None => Ok(None),
-    }
 }
 
 /// CE QUE LE MOTEUR SAIT D'UN ENGAGEMENT ET QUE SA CARTE LIT (`carte_rendue`), chaque chose telle qu'elle se lit : une qui
@@ -4790,8 +4795,7 @@ pub(crate) fn vue_paie(ctx: &Contexte, p: &Paie, rang: RangDansLeMois, id: &Iden
     let prerempli = Prerempli {
         date_paiement: if brut.date_paiement.is_none() { ou_vide(e.date_du_versement().map(Some), f) } else { None },
         debut: brut.debut.is_none().then(|| e.contrat().debut()),
-        // Sans metier sur la carte, la paie prend l'emploi de la fiche (`s`, qu'aucune case de la carte ne change).
-        metier: if brut.metier.is_none() { ou_vide(metier_de_la_fiche(s.code_emploi_ft.dite()), f) } else { None },
+        metier: ou_vide(metier_propose(ctx, brut), f),
         ..Prerempli::default()
     };
     let du_mois = lignes_ou_vide(lignes, f);
@@ -5657,13 +5661,12 @@ fn apercu_des_paies(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &V
                 let e = rang.dans(cartes).ok_or_else(|| erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : une carte modifiée n'est pas dans le mois."))?;
                 let rupture = rupture_en_saisie(ctx, e, id, mois);
                 // Rien ne pre-remplit le jour du versement tant que la paie ne se calcule pas : le debut est celui que
-                // ses jours coches disent ; le metier, celui que la carte a ecrit, sinon celui de la fiche du salarie
-                // qu'elle nomme (`code_montre`).
+                // ses jours coches disent ; le metier, celui que la carte propose (`metier_propose`).
                 let mut ne_se_preremplit = Vec::new();
                 let f = &mut ne_se_preremplit;
                 let prerempli = Prerempli {
                     debut: if e.debut.is_none() { e.debut_lu() } else { None },
-                    metier: if e.metier.is_none() { ou_vide(metier_de_la_fiche(code_montre(ctx, e)), f) } else { None },
+                    metier: ou_vide(metier_propose(ctx, e), f),
                     ..Prerempli::default()
                 };
                 let du_mois = lignes_ou_vide(lignes, f);
