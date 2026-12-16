@@ -1,7 +1,6 @@
 //! Configuration › Employeur, Salariés, Spectacles : les fiches des salaries, des spectacles et de l'entreprise
 //! (`fiche`, la fiche rendue telle qu'on la saisit : `rendue` ; `activer-fiche`, `enregistrer-fiche`, leur avertissement ; `supprimer-salarie`), leur demande par courriel
-//! (`fiche-demander`, `fiches-relever`, `fiche-oublier-demande`), le taux AT/MP (`taux-atmp`), le regime de la taxe sur
-//! les salaires, le cout de l'annee (`couts`), la sauvegarde et la suppression de la compagnie.
+//! (`fiche-demander`, `fiches-relever`, `fiche-oublier-demande`), le taux AT/MP (`taux-atmp`), le cout de l'annee (`couts`), la sauvegarde et la suppression de la compagnie.
 //!
 //! Les refus portent leur classe (`Manque`, `MalFormee`, `Refuse`...), que la page releve.
 

@@ -249,7 +249,7 @@ pour rien, il ne porte que le Drive.
 
 ## Le compte Google : le Drive, rien d'autre
 
-La sauvegarde du dossier privé et l'archivage d'un mois vont dans le Drive
+La sauvegarde du dossier privé va dans le Drive
 d'un compte Google lié **une fois** : Configuration › Mots de passe ›
 **Lier le Drive**, ou la route `google-autoriser` (un humain dans le navigateur, dans les deux cas : le moteur ouvre la
 fenêtre de Google et dit son adresse sur la sortie d'erreur).

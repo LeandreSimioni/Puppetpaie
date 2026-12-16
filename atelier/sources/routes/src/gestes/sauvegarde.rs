@@ -103,7 +103,7 @@ pub fn sauvegarder(
     let la_sienne = LaMain { poste: ce_poste.clone(), depuis: socle::temps::secondes().a_la_minute() };
     // Ce qui ne se lit pas dans la main : dit plus bas, avec son detail.
     let mut main_illisible: Option<socle::echec::Echec> = None;
-    let trouve = match compagnie::sauvegarde::dossier_de_la_compagnie(client, racine_drive, &identite, &nom, connu.as_ref(), Some(&la_sienne)) {
+    let trouve = match compagnie::sauvegarde::dossier_de_la_compagnie(client, racine_drive, &identite, &nom, connu.as_ref(), &la_sienne) {
         Ok((id, marque)) => match LaMain::de(marque.as_ref()) {
             Ok(Some(m)) if m.poste == *ce_poste => Ok(Ok(id)),
             Ok(Some(m)) => Ok(Err(SansLaMain::AutrePoste { depuis: m.depuis })),

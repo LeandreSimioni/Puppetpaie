@@ -214,7 +214,7 @@ pub fn route_de_l_installation(nom: Route, charge: &Charge) -> Reponse {
                 let a: routes::accueil::ajout::ChargeAjouter = charge.lire().map_err(|e| routes::case_nommee(nom, e))?;
                 let r = routes::dans_la_fenetre(&o, nom, charge);
                 let ajoutee: routes::accueil::ajout::CompagnieQuiSOuvre = r.lire().map_err(|x| socle::echec::refus(x.phrase.to_string()))?;
-                let geste = Geste { nom: Some(a.nom), venue: Some(a.venue), compagnie: Some(e.compagnie(&ajoutee.chemin)?), ..Geste::du_banc(Genre::Ajouter) };
+                let geste = Geste { nom: Some(a.nom.to_string()), venue: Some(a.venue), compagnie: Some(e.compagnie(&ajoutee.chemin)?), ..Geste::du_banc(Genre::Ajouter) };
                 Ok((r, geste))
             });
             return match rendu {

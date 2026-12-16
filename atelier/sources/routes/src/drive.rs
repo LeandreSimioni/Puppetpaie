@@ -339,7 +339,7 @@ fn prendre_la_main(racine: &std::path::Path, mdp: Option<&socle::secret::Secret>
     // Le dossier que remplit la sauvegarde qui suit (`ensuite` : `sauvegarde-maintenant`, un passage ordinaire), sous la
     // racine du Drive de ses options.
     let racine_drive = crate::gestes::ouverture::Options::entiere().racine_drive;
-    let (id, marque) = compagnie::sauvegarde::dossier_de_la_compagnie(&mut client, &racine_drive, &identite, &nom, connu.as_ref(), Some(&main)).map_err(|e| e.echec)?;
+    let (id, marque) = compagnie::sauvegarde::dossier_de_la_compagnie(&mut client, &racine_drive, &identite, &nom, connu.as_ref(), &main).map_err(|e| e.echec)?;
     // Qui la tenait, avant ce geste : ce que la phrase en dit.
     let avant = compagnie::sauvegarde::LaMain::de(marque.as_ref());
     if let Some(sans) = a_recuperer(&avant, &main.poste) {
