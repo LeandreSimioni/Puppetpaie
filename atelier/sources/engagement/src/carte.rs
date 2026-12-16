@@ -1118,12 +1118,14 @@ pub fn dernier_contrat(stock: &crate::stock::Stock, s: &IdSalarie, sauf: Option<
 /// LE METIER DU CONTRAT `o` a son dernier avenant (`dernier_contrat`) : le metier et l'emploi sont des termes du contrat
 /// (`saisie::Groupe::Terme`), qui valent jusqu'a ce qu'un avenant les change (`stock::Objet::derniers_termes`). Celui
 /// d'un contrat repris, qui n'ecrit pas de metier, est celui que nomme le code emploi que son bulletin imprime
-/// (`CodeEmploi::du_code_declare`), quand il en nomme un. `None` s'il ne dit pas de metier. Le metier qui ne se lit pas
-/// est une erreur : elle dit pourquoi rien ne se pre-remplit (l'appelant ne refuse rien pour elle), et un contrat plus
-/// ancien n'est pas lu a sa place.
+/// (`CodeEmploi::du_code_declare`), quand il en nomme un. L'emploi qu'un contrat sans metier choisi a ecrit a sa
+/// validation (`saisie::Carte::emploi_fige`) est celui de la fiche de son salarie, pas un metier choisi : il n'en dit
+/// pas. `None` s'il ne dit pas de metier. Le metier qui ne se lit pas est une erreur : elle dit pourquoi rien ne se
+/// pre-remplit (l'appelant ne refuse rien pour elle), et un contrat plus ancien n'est pas lu a sa place.
 pub fn metier_de(o: &crate::stock::Objet) -> R<Option<droit::emplois::CodeEmploi>> {
     let v = o.derniers_termes();
-    Ok(match (v.metier, v.emploi.and_then(|e| e.code_emploi_ft)) {
+    let ecrit = if v.emploi_fige() { None } else { v.emploi.and_then(|e| e.code_emploi_ft) };
+    Ok(match (v.metier, ecrit) {
         (Some(m), _) => Some(m),
         (None, Some(ft)) => droit::emplois::CodeEmploi::du_code_declare(&ft)?,
         (None, None) => None,
