@@ -181,7 +181,7 @@ impl EnteteDeLaFiche {
 /// demandant le mot de passe du logiciel d'une compagnie reelle.
 pub(super) fn entete_de_l_employeur(ctx: &Contexte) -> R<EnteteDeLaFiche> {
     let mut e = EnteteDeLaFiche { annuler: false, ..EnteteDeLaFiche::aucun() };
-    let valeurs = ValeursDeLaDemande { annee: ctx.aujourdhui.annee().precedente().ok(), ..ValeursDeLaDemande::default() };
+    let valeurs = ValeursDeLaDemande { annee: Some(ctx.aujourdhui.annee().precedente()?), ..ValeursDeLaDemande::default() };
     e.avance.gestes.push(GesteDeRoute::avec_cases(
         crate::catalogue::Route::Effectif,
         ChargeDeLEntete::Effectif(super::ChargeEffectif { annee: None, valeur: None }),
