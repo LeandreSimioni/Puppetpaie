@@ -478,7 +478,7 @@ pub struct APart {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) apres: Option<String>,
     /// Les anomalies d'une fiche refusee, ses erreurs et leur nombre en mots, si elles se forcent et pourquoi
-    /// (`routes::fiches::ecriture::FicheRefusee`) : la boite du refus les montre.
+    /// (`routes::fiches::ecriture::fiche_refusee`) : la boite du refus les montre.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) anomalies: Option<Vec<declarations::champs::Anomalie>>,
     #[serde(skip_serializing_if = "Option::is_none")]
