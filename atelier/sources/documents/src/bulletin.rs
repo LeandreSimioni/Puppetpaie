@@ -1376,7 +1376,11 @@ fn blocs_un(j: &Jeu, ent: &ChampsEntreprise) -> R<Vec<Bloc>> {
     let date_paiement = e.date_du_versement()?;
     // Un contrat sans numero (un apercu avant la validation) ne le dit pas.
     let contrat = if let Some(n) = e.numero.as_ref() { format!("Contrat n° {} — {}", n, nat.libelle) } else { format!("Contrat — {}", nat.libelle) };
-    let smic_rg = smic_de_la_reduction(p).map(|s| format!("SMIC retenu pour la réduction générale : {}{}", s, barre)).unwrap_or_default();
+    // Une paie sans réduction générale n'en dit aucun SMIC.
+    let smic_rg = match smic_de_la_reduction(p) {
+        Some(s) => format!("SMIC retenu pour la réduction générale : {}{}", s, barre),
+        None => String::new(),
+    };
     blocs.push(para(
         vec![mt(format!(
             "Plafond Urssaf de la période : {}{}{}Règlement le {} \
