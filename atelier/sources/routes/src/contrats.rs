@@ -1021,18 +1021,21 @@ fn versions_du_contrat(ctx: &Contexte, c: ChargeVersions) -> R<VersionsDuContrat
     let v = valide_du_vise(ctx, &c.salarie, &c.numero)?;
     let present = v.objet().brut.valide.as_ref();
     // Toutes les versions, de la plus ancienne a la presente : (son numero, quand elle a ete validee, sa saisie).
-    let toutes: Vec<(Option<engagement::stock::VersionDeLEngagement>, Moment, Option<&engagement::stock::Saisie>)> = v
+    // Chaque saisie se lit comme a la porte (`engagement::stock::Objet::saisie_lue`) : l'emploi qu'une version d'avant
+    // lisait a sa paie est celui que la suivante a ecrit.
+    let toutes: Vec<(Option<engagement::stock::VersionDeLEngagement>, Moment, Option<engagement::stock::Saisie>)> = v
         .versions()
         .iter()
         .map(|x| (Some(x.version), x.valide_le, x.saisie.as_ref()))
         .chain(present.map(|p| (p.version, v.le(), p.saisie.as_ref())))
-        .collect();
+        .map(|(n, le, s)| Ok((n, le, s.map(|s| v.objet().saisie_lue(s)).transpose()?)))
+        .collect::<R<_>>()?;
     // Celles qui se montrent : la premiere, puis chacune ou un terme change ; (son rang dans `toutes`, ses changements).
     let mut montrees: Vec<(usize, Vec<String>)> = Vec::new();
     for (i, (_, _, saisie)) in toutes.iter().enumerate() {
         let changements = match i {
             0 => Vec::new(),
-            _ => engagement::versions::changements(ctx, toutes[i - 1].2, *saisie)?,
+            _ => engagement::versions::changements(ctx, toutes[i - 1].2.as_ref(), saisie.as_ref())?,
         };
         if i == 0 || !changements.is_empty() {
             montrees.push((i, changements));
@@ -2360,7 +2363,8 @@ fn avenant_compare_a(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: &Cha
             let sans_saisie = || erreur(Classe::Illisible, format!("La version validée du contrat {} ne garde pas sa saisie : l'avenant ne se compare pas.", numero_parti));
             let convenue = passee.saisie().ok_or_else(sans_saisie)?;
             let presente = o.brut.valide.as_ref().and_then(|x| x.saisie.as_ref()).ok_or_else(sans_saisie)?;
-            let changes = engagement::versions::termes_changes(convenue, presente);
+            // Les deux versions se lisent comme a la porte (`engagement::stock::Objet::saisie_lue`) : le meme emploi.
+            let changes = engagement::versions::termes_changes(&o.saisie_lue(convenue)?, &o.saisie_lue(presente)?);
             documents::avenant::changements_en_clair(ctx, &*p.engagement.nat()?, &changes)?
                 .into_iter()
                 .map(|m| ArticleModifie { numero: None, article: m.article, avant: m.avant, apres: m.apres, blocs: Vec::new(), phrase: Some(m.phrase), jour: Some(m.jour) })
@@ -2429,7 +2433,8 @@ fn avenant_d_un_contrat_signe_ailleurs(ctx: &Contexte, compagnie: &VariablesDeLa
         None => engagement::stock::Saisie { avenants: Vec::new(), ..presente.clone() },
     };
     let nat = p.engagement.nat()?;
-    let changes = engagement::versions::termes_changes(&convenue, &presente);
+    // Les deux versions se lisent comme a la porte (`engagement::stock::Objet::saisie_lue`) : le meme emploi.
+    let changes = engagement::versions::termes_changes(&v.objet().saisie_lue(&convenue)?, &v.objet().saisie_lue(&presente)?);
     let modifications = documents::avenant::changements_en_clair(ctx, &nat, &changes)
         ?
         .into_iter()

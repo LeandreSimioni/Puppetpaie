@@ -3534,9 +3534,15 @@ fn valider_dans_le_brouillon(
         c.and_then(crate::paies::Chapitre::ecrite).map(|p| (&p.conges, &p.conges_avant)).filter(|(c, a)| c.is_some() || a.is_some())
     }
     let compteur_change_en = anciennes.keys().chain(paies.keys()).copied().filter(|m| compteur_de(anciennes.get(m)) != compteur_de(paies.get(m))).min();
-    // Une validation qui ne change rien garde sa version et la date de celle-ci : la version est la meme.
+    // Une validation qui ne change rien garde sa version et la date de celle-ci : la version est la meme. Les deux
+    // saisies se lisent comme a la porte (`stock::Objet::saisie_lue`) : l'emploi qu'une carte rouverte a ecrit en
+    // s'enregistrant est celui que sa validation lisait a sa paie.
+    let saisie_changee = match precedente.as_ref().and_then(|p| p.saisie.as_ref()) {
+        Some(s) => o.saisie_lue(s)? != o.saisie_lue(&saisie)?,
+        None => true,
+    };
     let (version, le) = match precedente.as_ref().and_then(|p| Some((p, p.version?))) {
-        Some((p, n)) if p.saisie.as_ref() != Some(&saisie) || !memes_chiffres(&gardees, &paies) => (nouvelle_version(racine, &mut o, p, n, &siens, le, &paies)?, le),
+        Some((p, n)) if saisie_changee || !memes_chiffres(&gardees, &paies) => (nouvelle_version(racine, &mut o, p, n, &siens, le, &paies)?, le),
         Some((p, n)) => (n, p.le),
         None => (VersionDeLEngagement::premiere(), le),
     };
@@ -3930,9 +3936,15 @@ pub fn apres_une_mise_a_jour(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie,
 /// chose que sa validation mise de cote, ou celle-ci ne dit pas tout ce qu'un envoi emporte (`a_revalider`). Faux pour un
 /// engagement qui n'a pas ete rouvert.
 pub fn a_revalider_rouvert(ctx: &Contexte, mois: Mois, rang: RangDansLeMois) -> R<bool> {
-    Ok(stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.objet_du_mois(mois, rang)?.is_some_and(|o| {
-        o.brut.precedente.as_ref().is_some_and(|p| p.saisie.as_ref() != Some(&saisie_de(&o)) || a_revalider(ctx, &o, stock::Version::Presente(p)).is_some())
-    }))
+    let Some(o) = stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.objet_du_mois(mois, rang)? else { return Ok(false) };
+    let Some(p) = o.brut.precedente.as_ref() else { return Ok(false) };
+    // Les deux saisies se lisent comme a la porte (`stock::Objet::saisie_lue`) : l'emploi que la carte rouverte a ecrit
+    // en s'enregistrant est celui que sa validation lisait a sa paie.
+    let autre = match &p.saisie {
+        Some(s) => o.saisie_lue(s)? != o.saisie_lue(&saisie_de(&o))?,
+        None => true,
+    };
+    Ok(autre || a_revalider(ctx, &o, stock::Version::Presente(p)).is_some())
 }
 
 /// LE MOIS OU LE CONTRAT CHANGE entre la version `passee` d'un engagement valide (sa saisie gardee) et son present : le
@@ -4134,8 +4146,10 @@ fn carte_du_contrat(regles: &R<droit::catalogue::Regles>, c: &Carte) -> R<Carte>
 }
 
 /// LA SAISIE TELLE QUE LE CONTRAT LA VOIT (`carte_du_contrat`) : sa carte et les faits de chaque mois ; ses avenants ne
-/// datent que des termes (`saisie::Groupe::Terme`), jamais des lignes, un fait.
-fn saisie_du_contrat(regles: &R<droit::catalogue::Regles>, s: &stock::Saisie) -> R<stock::Saisie> {
+/// datent que des termes (`saisie::Groupe::Terme`), jamais des lignes, un fait. Elle se lit comme la carte de `o` a sa
+/// porte (`stock::Objet::saisie_lue`) : son emploi est celui que l'autre version compare.
+fn saisie_du_contrat(regles: &R<droit::catalogue::Regles>, o: &Objet, s: &stock::Saisie) -> R<stock::Saisie> {
+    let s = &o.saisie_lue(s)?;
     let mut faits = BTreeMap::new();
     for (m, f) in &s.faits {
         faits.insert(*m, carte_du_contrat(regles, f)?);
@@ -4323,7 +4337,7 @@ pub fn etat_des_papiers(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, v: &
     let decision = (|| -> R<(AFaire, Option<&Papier>)> {
         let actuelle = v.objet.brut.valide.as_ref().and_then(|a| a.saisie.as_ref());
         let regles = ctx.lu.regles();
-        let presente = actuelle.map(|s| saisie_du_contrat(&regles, s)).transpose()?;
+        let presente = actuelle.map(|s| saisie_du_contrat(&regles, &v.objet, s)).transpose()?;
         let mensuel = v.objet.mensuel()?;
         let change = |depuis: Option<VersionDeLEngagement>| change_depuis(ctx, compagnie, &regles, v, depuis, presente.as_ref(), mensuel);
         // Le papier qui attend est-il a jour ? Parti sur une version qui ne se retrouve pas, il ne l'est pas : il se refait.
@@ -4437,11 +4451,11 @@ pub fn papier_qui_peut_attendre(papiers: &[Papier], signe_ailleurs: bool) -> Opt
 /// mois (`change_depuis`). INFERENCE : la validation date l'accord.
 fn accord_des_parties(regles: &R<droit::catalogue::Regles>, v: &Valide, du_signe: Option<VersionDeLEngagement>, mensuel: bool) -> R<Moment> {
     let signee = match du_signe {
-        Some(n) => version_du_papier(v, n)?.saisie().map(|s| saisie_du_contrat(regles, s)).transpose()?,
+        Some(n) => version_du_papier(v, n)?.saisie().map(|s| saisie_du_contrat(regles, &v.objet, s)).transpose()?,
         None => None,
     };
     let change = |s: Option<&stock::Saisie>| -> R<bool> {
-        let dite = s.map(|s| saisie_du_contrat(regles, s)).transpose()?;
+        let dite = s.map(|s| saisie_du_contrat(regles, &v.objet, s)).transpose()?;
         Ok(match du_signe {
             Some(_) => dit_autre_chose(signee.as_ref(), dite.as_ref(), mensuel),
             None => clauses(dite.as_ref(), mensuel).is_some_and(|c| !c.avenants.is_empty()),
@@ -4586,7 +4600,7 @@ fn change_depuis(
         return Ok(false);
     }
     let passee = version_du_papier(v, depuis)?;
-    let partie = passee.saisie().map(|s| saisie_du_contrat(regles, s)).transpose()?;
+    let partie = passee.saisie().map(|s| saisie_du_contrat(regles, &v.objet, s)).transpose()?;
     let partie = partie.as_ref();
     if clauses(partie, mensuel) != clauses(presente, mensuel) {
         return Ok(!partie.zip(presente).is_some_and(|(partie, presente)| seule_la_rupture(partie, presente)));

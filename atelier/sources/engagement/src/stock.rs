@@ -870,6 +870,17 @@ impl Objet {
         Ok(())
     }
 
+    /// LA SAISIE GARDEE `s` DE CET ENGAGEMENT (sa validation, la version qu'un papier a emportee), LUE COMME SA CARTE SE
+    /// LIT A LA PORTE (`vue`) : sa carte ecrite avant que son emploi s'ecrive lit celui de la paie ecrite de son premier
+    /// mois (`emploi_de_sa_paie`). Elle ne se reecrit pas : ce qui compare deux versions (les clauses d'un avenant, ses
+    /// termes changes) voit le meme emploi des deux cotes.
+    pub fn saisie_lue(&self, s: &Saisie) -> R<Saisie> {
+        let elle = self.d_apres_la_saisie(s);
+        let mut out = s.clone();
+        elle.emploi_de_sa_paie(&mut out.carte, elle.fichier)?;
+        Ok(out)
+    }
+
     /// Ce que l'engagement ecrit dit de `mois`, sans rien lire d'autre que lui (`vue`) : ce qu'un demenagement prend pour
     /// sa carte (`demenager`), qui ne recopie rien d'une paie.
     fn vue_ecrite(&self, mois: Mois, catalogues: &R<std::sync::Arc<droit::catalogue::Catalogues>>) -> R<Option<Carte>> {
