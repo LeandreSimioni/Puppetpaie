@@ -11,7 +11,7 @@
 //!   `apercu` (champ `conseil` de la vue d'une paie) : ni dans les avertissements de la paie, ni sur le bulletin, ni
 //!   dans `produire`. Une phrase courte (`texte`), et le detail (`detail` : les deux faces, les chiffres) que l'ecran
 //!   deplie derriere « pourquoi ? » avec la reference ;
-//! - les conseils sur l'historique (`conseils-salarie`, `conseils-resume`) : ce que la compagnie a reellement fait pour
+//! - les conseils sur l'historique (`conseils-salarie`, et le résumé que `conseil-du-jour` montre) : ce que la compagnie a reellement fait pour
 //!   un salarie, sur la fenetre de ses droits : son affiliation a sa derniere fin de contrat
 //!   (`allocation::affiliation_des_droits`), la readmission quand sa fiche porte la date anniversaire, comparee aux
 //!   heures qu'elle exige (507, davantage quand la fenetre s'allonge).
@@ -84,19 +84,6 @@ pub const ROUTES: &[Fiche] = &[
         phrase: 0,
         // L'en-tete de la fiche du salarie la pose dessous (`fiches::rendue::entete_du_salarie`).
         ecran: Ecran::Piece(Place::Fiches),
-    },
-    Fiche {
-        route: Route::ConseilsResume,
-        geste: "Dire les conseils qui valent pour la compagnie, en résumé.",
-        charge: &crate::SansCharge::CHARGE,
-        exemple: r#"{}"#,
-        rend: "conseils (chacun titre, texte, reference, detail et pourquoi : le mot qui déplie son détail)",
-        refus: &[OPERATION],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
-        acte: Acte::Lit,
-        phrase: 0,
-        // L'ecran des conseils (`conseil-du-jour`) les montre ; la ligne de commande les lit seuls.
-        ecran: Ecran::LectureAvancee,
     },
 ];
 
@@ -1129,7 +1116,7 @@ fn conseils_de(ctx: &Contexte, cle: &droit::contexte::IdSalarie, fiche: &droit::
     Ok(out)
 }
 
-/// `conseils-resume` : a l'accueil, les salaries dont nos seuls contrats font les heures qu'exige leur affiliation, la
+/// LE RESUME (`conseil-du-jour`) : les salaries dont nos seuls contrats font les heures qu'exige leur affiliation, la
 /// meme que leur fiche (`position`) : a leur derniere fin de contrat, la readmission (pour le reexamen a leur date
 /// anniversaire) si la fiche la porte, sinon les 12 mois qui la precedent. La phrase dit l'une, l'autre, ou les deux
 /// quand la liste les mele : la banque essaie
@@ -1264,7 +1251,7 @@ fn encart(c: &ConseilVu) -> crate::Encart {
     crate::Encart::de(socle::ecran::EtatDEcran::Information, c.titre, format!("{} ({})", c.texte, c.reference))
 }
 
-/// Ce que rendent `conseils-salarie` et `conseils-resume` : les conseils, et le texte de chacun, une phrase par conseil.
+/// Ce que rend `conseils-salarie` : les conseils, et le texte de chacun, une phrase par conseil.
 #[derive(Serialize)]
 struct Conseils {
     phrase: Phrase,
@@ -1333,11 +1320,6 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
             let conseils = Conseils::de(du_salarie(ctx, &salarie)?);
             let encarts = conseils.conseils.iter().map(|c| crate::Encart::de(socle::ecran::EtatDEcran::Information, "Ses droits", format!("{} ({})", c.texte, c.reference))).collect();
             en_json(ConseilsDuSalarie { conseils, ecran: crate::ecran::EcranRendu { encarts, ..crate::ecran::EcranRendu::vide() } })
-        }
-        Route::ConseilsResume => {
-            let crate::SansCharge {} = charge.lire()?;
-            let rendus: Conseils = Conseils::de(resume(ctx)?);
-            en_json(rendus)
         }
         autre => Err(route_inconnue(autre.nom())),
     }

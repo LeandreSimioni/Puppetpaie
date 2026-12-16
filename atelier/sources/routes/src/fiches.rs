@@ -96,19 +96,6 @@ pub const ROUTES: &[Fiche] = &[
         ecran: Ecran::Piece(Place::Fiches),
     },
     Fiche {
-        route: Route::TaxeSurLesSalairesRegime,
-        geste: "Dire le régime de la taxe sur les salaires d'après les réponses de la fiche.",
-        charge: &ChargeTaxeSurLesSalaires::CHARGE,
-        exemple: r#"{}"#,
-        rend: "franchise (la question et ses plafonds), champs à montrer, consequence en clair, complet, due, part_taxee",
-        refus: &[FORME, ILLISIBLE],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
-        acte: Acte::Lit,
-        phrase: 0,
-        // Aucun ecran ne l'appelle : la fiche de l'employeur pose ses cases, la ligne de commande lit le regime.
-        ecran: Ecran::LectureAvancee,
-    },
-    Fiche {
         route: Route::EnregistrerFiche,
         geste: "Écrire une fiche (employeur, salarié, spectacle) ; ce qui change se date.",
         charge: &CHARGE_ENREGISTRER,
@@ -278,7 +265,6 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
     let ctx = porte.ctx;
     match porte.route {
         Route::Fiche => en_json(rendue::fiche(ctx, charge.lire()?)?),
-        Route::TaxeSurLesSalairesRegime => en_json(taxe_sur_les_salaires_regime(ctx, charge.lire()?)?),
         Route::TauxAtmp => {
             let super::SansCharge {} = charge.lire()?;
             en_json(crate::atmp::route(ctx)?)
@@ -367,7 +353,7 @@ macro_rules! dites {
         })*
     };
 }
-dites!(FicheActivee, SalarieSupprime, SauvegardeFaite, FichesRelevees, RegimeDeLaTaxe, DemandeDeFiche, TauxDemande);
+dites!(FicheActivee, SalarieSupprime, SauvegardeFaite, FichesRelevees, DemandeDeFiche, TauxDemande);
 
 /// La sauvegarde seule, comme la seconde moitie d'un passage de la veille (`gestes::ouverture`).
 fn sauvegarde_maintenant(ctx: &Contexte) -> R<SauvegardeFaite> {
@@ -661,104 +647,8 @@ fn paye_au_mois(s: &engagement::stock::Saisie) -> R<bool> {
     Ok(false)
 }
 
-// ------------------------------------------------------- taxe-sur-les-salaires-regime
-
-/// Les reponses de la taxe sur les salaires, dans une charge : un objet, tel que la fiche Employeur l'ecrit.
-impl ValeurDeLaCharge<ParSaForme> for droit::fiche::AssujettissementALaTaxe {
-    const FORME: Forme = Forme::Objet;
-}
-
-charge! {
-    /// La charge de `taxe-sur-les-salaires-regime` : les reponses en cours de saisie (absentes ou nulles : celles de la
-    /// compagnie ; `{}` : aucune), et l'annee des salaires (absente : l'annee en cours).
-    #[derive(Debug, Default)]
-    pub(crate) struct ChargeTaxeSurLesSalaires {
-        taxe_sur_les_salaires: Option<droit::fiche::AssujettissementALaTaxe> = dit("Réponses", "les réponses en cours de saisie ; sans elles, celles de la compagnie"),
-        #[serde(default)]
-        annee: Option<Annee> = dit("Année", "l'année des salaires (ses plafonds) ; l'année en cours sinon").avancee(),
-    }
-}
-
-/// Les plafonds de la franchise en base de TVA, au bareme de l'annee.
-#[derive(Debug, Clone, serde::Serialize)]
-struct PlafondsDeLaFranchise {
-    #[serde(serialize_with = "socle::grandeurs::ecrit::sans_zero::serialize")]
-    prestations_de_services: Montant,
-    #[serde(serialize_with = "socle::grandeurs::ecrit::sans_zero::serialize")]
-    total: Montant,
-}
-
-/// Les deux reponses a la question de la franchise : sous les plafonds (`true`), au-dessus (`false`).
-#[derive(Debug, Clone, serde::Serialize)]
-struct ChoixDeLaFranchise {
-    #[serde(rename = "true")]
-    sous: String,
-    #[serde(rename = "false")]
-    dessus: String,
-}
-
-/// La question de la franchise : son aide, ses reponses, ses plafonds et l'annee.
-#[derive(Debug, Clone, serde::Serialize)]
-struct Franchise {
-    aide: String,
-    choix: ChoixDeLaFranchise,
-    plafonds: Option<PlafondsDeLaFranchise>,
-    annee: Annee,
-}
-
-/// Ce que rend `taxe-sur-les-salaires-regime` : la phrase (la consequence), la question de la franchise, les cases a
-/// montrer, la consequence, si la reponse est complete, si la taxe est due et sur quelle part.
-#[derive(Debug, Clone, serde::Serialize)]
-pub(crate) struct RegimeDeLaTaxe {
-    phrase: Phrase,
-    franchise: Franchise,
-    champs: Vec<&'static str>,
-    consequence: Phrase,
-    complet: bool,
-    due: bool,
-    #[serde(serialize_with = "socle::grandeurs::ecrit::sans_zero::option::serialize")]
-    part_taxee: Option<socle::grandeurs::Taux>,
-}
-
-/// `taxe-sur-les-salaires-regime` : ce que la fiche en cours de saisie dit -- sans lui, celle de la compagnie. Rend la
-/// conclusion du moteur (`taxe_sur_les_salaires::regime_taxe_sur_les_salaires`, CGI art. 231, 1) : les cases a montrer,
-/// la consequence en clair, et si la reponse est complete. La page n'en decide rien.
-fn taxe_sur_les_salaires_regime(ctx: &Contexte, charge: ChargeTaxeSurLesSalaires) -> R<RegimeDeLaTaxe> {
-    let ent = match charge.taxe_sur_les_salaires {
-        Some(t) => droit::fiche::ChampsEntreprise { taxe_sur_les_salaires: Some(t), ..Default::default() },
-        None => ctx.entreprise.clone(),
-    };
-    // LES PLAFONDS DE LA FRANCHISE, CHIFFRES : ceux du bareme de l'annee des salaires -- `annee` dans la
-    // charge, sinon l'annee en cours. Une annee sans socle livre ne fait pas refuser : la question se pose sans montants ;
-    // de meme tant que le bareme attend ce que la compagnie n'a pas encore dit (son effectif, son taux AT/MP).
-    let annee = match charge.annee {
-        None => ctx.aujourdhui.annee(),
-        Some(a) if (socle::annee!("1900")..=socle::annee!("2999")).contains(&a) => a,
-        Some(a) => return Err(erreur(Classe::Illisible, socle::date::annee_impossible(a))),
-    };
-    let (q, r) = regime_de_la_taxe(ctx, &ent, annee)?;
-    use documents::taxe_sur_les_salaires::Decision;
-    Ok(RegimeDeLaTaxe {
-        phrase: r.consequence.clone(),
-        franchise: Franchise {
-            aide: q.aide,
-            choix: ChoixDeLaFranchise { sous: q.sous, dessus: q.dessus },
-            plafonds: q.plafonds.map(|(prestations_de_services, total)| PlafondsDeLaFranchise { prestations_de_services, total }),
-            annee,
-        },
-        champs: r.champs,
-        consequence: r.consequence,
-        complet: !matches!(r.decision, Decision::ADire(_)),
-        due: matches!(r.decision, Decision::DueSur(_)),
-        part_taxee: match r.decision {
-            Decision::DueSur(p) => Some(p),
-            _ => None,
-        },
-    })
-}
-
 /// LA QUESTION DE LA FRANCHISE ET LA CONCLUSION DU MOTEUR pour la fiche `ent` (CGI art. 231, 1), les salaires de
-/// `annee` : `taxe-sur-les-salaires-regime`, et la case de la taxe que rend la route `fiche`.
+/// `annee` : la case de la taxe que rend la route `fiche`.
 pub(crate) fn regime_de_la_taxe(ctx: &Contexte, ent: &ChampsEntreprise, annee: Annee) -> R<(documents::taxe_sur_les_salaires::QuestionFranchise, documents::taxe_sur_les_salaires::RegimeTaxeSalaires)> {
     let jour = annee.premier_jour();
     // Le bareme avant son controle : les plafonds de la franchise n'attendent pas l'effectif. Un bareme sans valeur au

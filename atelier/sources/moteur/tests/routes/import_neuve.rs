@@ -272,7 +272,7 @@ fn apres_l_import_les_lectures_repondent_sans_l_effectif() {
         ("saisie", json!({"mois": "2026-10"})),
         ("pour-demarrer", json!({})),
         ("importation-etat", json!({})),
-        ("taxe-sur-les-salaires-regime", json!({})),
+        ("fiche", json!({"nom": "entreprise"})),
     ] {
         let r = route(&racine, nom, charge);
         assert_eq!(r["ok"], json!(true), "{} : {}", nom, r);
