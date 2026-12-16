@@ -2142,9 +2142,6 @@ pub enum Piece {
     /// Les cases d'un salarie au mois, et celles de l'entreprise que seul son calcul lit : seul le calcul d'un engagement
     /// paye au mois les ouvre (`natures::AuMois`).
     Permanent,
-    /// Les cases d'une compagnie qui emploie des permanents : seule la case « emploie des permanents » cochee les ouvre
-    /// (`EmploieDesPermanents`).
-    EmploieDesPermanents,
     /// Les cases que seule une grille qui vise le metier d'un engagement lit (`minima::ParLaGrille`).
     Metier,
     /// Les cases que seule la grille du metier d'un engagement paye au mois lit (`minima::ParLaGrille` et
@@ -2185,11 +2182,6 @@ impl RepriseDesCumuls {
 /// (`contexte::CinquanteSalaries`, `contexte::UnCsePossible`) et un comite dit la donnent.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ExemptionCasc(());
-
-/// LA CLE DES CASES D'UNE COMPAGNIE QUI EMPLOIE DES PERMANENTS (`ChampsEntreprise::avec_permanents`) : seule sa case
-/// « emploie des permanents », cochee a la date lue, la donne.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct EmploieDesPermanents(());
 
 /// UNE PIECE FERMEE : ses cases (`C`) ne se lisent qu'avec sa cle (`K`), qu'un calcul ne tient que s'il est celui qui
 /// les lit (`natures::AuMois` : la nature d'un engagement paye au mois). Une case rangee ici et lue par un calcul qui
@@ -3882,11 +3874,6 @@ fiche! {
             SantePermanents(SantePermanents) = "sante_permanents" => sante_permanents,
             SanteSuspensionNonIndemnisee(SanteSuspension) = "sante_suspension_non_indemnisee" => sante_suspension_non_indemnisee,
         }
-        /// LES CASES D'UNE COMPAGNIE QUI EMPLOIE DES PERMANENTS : « au moins cinquante salaries », que seule la case
-        /// « emploie des permanents » cochee ouvre (`ChampsEntreprise::avec_permanents`).
-        avec_permanents: EmploieDesPermanents, CasesAvecPermanents, EmploieDesPermanents {
-            CinquanteSalariesEtPlus(bool) = "cinquante_salaries_et_plus" => cinquante_salaries_et_plus,
-        }
         /// LA JAUGE DE LA SALLE, que seule la prime d'anciennete d'un technicien de l'annexe I paye au mois lit
         /// (`clauses::prime_anciennete`, que seul le calcul d'un engagement au mois appelle) : la cle de sa grille
         /// (`minima::ParLaGrille`) et celle d'un salarie au mois (`natures::AuMois`).
@@ -3915,6 +3902,10 @@ fiche! {
         affiliation_france_travail = "affiliation_france_travail",
         /// LA CAISSE DE RETRAITE COMPLEMENTAIRE, une case retiree : aucun calcul, document ni declaration ne la lisait.
         retraite_complementaire = "retraite_complementaire",
+        /// « AU MOINS 50 SALARIES », une case retiree : un seuil d'effectif se lit de l'effectif annuel moyen, franchi
+        /// cinq annees civiles consecutives (CSS L. 130-1, I et II, `atelier/reference/sources/code-de-la-securite-sociale/
+        /// xml/L130-1.xml`), que le moteur lit (`contexte::EffectifsParAnnee::atteint`).
+        cinquante_salaries_et_plus = "cinquante_salaries_et_plus",
     }
 }
 
@@ -4210,11 +4201,6 @@ impl ChampsEntreprise {
     /// Les feries qu'elle chome, tels que `crate::feries::chomes` les lit ; `None` : la fiche n'en dit rien.
     pub fn feries_chomes(&self) -> Option<JoursFeriesChomes> {
         self.jours_feries_chomes.dite().copied()
-    }
-
-    /// La cle des cases d'une compagnie qui emploie des permanents : sa case « emploie des permanents » cochee.
-    pub fn avec_permanents(&self) -> Option<EmploieDesPermanents> {
-        self.emploie_des_permanents.oui().then_some(EmploieDesPermanents(()))
     }
 
     /// LA CLE DE L'EXEMPTION DE LA CASC-SVP : la compagnie compte au moins cinquante salaries, un comite peut exister, et

@@ -78,8 +78,7 @@ que par la structure :
   (`droit::fiche::PieceFermee`), qui ne s'ouvre que par sa clé. Les cases d'un salarié au mois
   (`ChampsSalarie::permanent`), et celles de l'entreprise que seul son calcul lit (`ChampsEntreprise::permanent`), ne
   s'ouvrent que par `droit::natures::AuMois`, que seule la nature d'un engagement payé au mois donne : un calcul qui n'a
-  pas cette nature en main ne les lit pas, il ne compile pas. « Au moins cinquante salariés »
-  (`ChampsEntreprise::avec_permanents`) ne s'ouvre que par la case « emploie des permanents » cochée. Les cases du
+  pas cette nature en main ne les lit pas, il ne compile pas. Les cases du
   métier (l'échelon de la CCNEAC, le poste, l'artiste stagiaire, l'expérience de la 3241) ne s'ouvrent que par
   `droit::minima::ParLaGrille`, que seule une grille trouvée donne (`grille_au`, et la prime d'ancienneté d'un
   technicien de l'annexe I) ; la jauge de la salle de l'annexe I, sur la fiche Employeur, par cette clé et

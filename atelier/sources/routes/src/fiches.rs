@@ -504,7 +504,6 @@ pub(crate) fn montres(ctx: &Contexte, donnees: FicheAJuger<'_>, cle: Option<&IdS
         // Un spectacle n'a pas la piece d'un permanent.
         NomDeFiche::Spectacle => false,
     };
-    let avec_permanents = nom == NomDeFiche::Entreprise && permanents_de(entreprise);
     let code_emploi = match donnees {
         FicheAJuger::Salarie(s) => s.code_emploi_ft.clone(),
         FicheAJuger::Entreprise(_) | FicheAJuger::Spectacle(_) => None,
@@ -517,7 +516,6 @@ pub(crate) fn montres(ctx: &Contexte, donnees: FicheAJuger<'_>, cle: Option<&IdS
     };
     let ouverte = |piece: Piece, case: CaseDeFiche| match piece {
         Piece::Permanent => au_mois,
-        Piece::EmploieDesPermanents => avec_permanents,
         Piece::Metier | Piece::MetierAuMois => du_metier.contains(&case),
         Piece::Cse => cse,
         Piece::Casc => casc,

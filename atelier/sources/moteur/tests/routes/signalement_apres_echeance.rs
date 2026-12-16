@@ -24,13 +24,18 @@ fn la_fin_signalee_apres_l_echeance_de_la_dsn_part_le_jour_de_son_delai() {
         .take_while(|l| !l.contains("\"enregistrer-saisie\""))
         // La fiche dit aussi sa TVA (assujettie sur toutes ses recettes : la taxe sur les salaires n'est pas due) : sans
         // elle, la DSN d'un mois qui a des paies ne se fait pas.
-        .map(|l| l.replacen("{\"case\":\"declarant_dsn\",\"valeur\":{", "{\"case\":\"cinquante_salaries_et_plus\",\"valeur\":true},{\"case\":\"taxe_sur_les_salaires\",\"valeur\":{\"tva\":\"assujettie\",\"part_tva\":100}},{\"case\":\"declarant_dsn\",\"valeur\":{\"civilite\":\"01\",", 1))
+        .map(|l| l.replacen("{\"case\":\"declarant_dsn\",\"valeur\":{", "{\"case\":\"taxe_sur_les_salaires\",\"valeur\":{\"tva\":\"assujettie\",\"part_tva\":100}},{\"case\":\"declarant_dsn\",\"valeur\":{\"civilite\":\"01\",", 1))
         .map(|l| if l.contains("\"cle\":\"CRAIG\"") { l.replacen("{\"case\":\"date_anciennete\",\"valeur\":\"2026-02-02\"}", "{\"case\":\"date_anciennete\",\"valeur\":\"2026-01-29\"}", 1) } else { l })
         .collect();
     std::fs::write(sc.join("gestes.jsonl"), gestes.join("\n") + "\n").unwrap();
     let (_, c) = rejouer_dossier(&sc, &d);
 
-    // Cinquante salaries et plus depuis cinq ans (CSS L. 130-1, II), et la fiche le dit : la DSN est due le 5. La surcouche dit ce que le
+    // La fiche porte encore la case retiree « Au moins 50 salariés », telle qu'une installation l'ecrivait : elle se lit
+    // et ne dit rien (`droit::fiche`, `non_lues`).
+    let mut entreprise = crate::outils::lire(&c, "config/entreprise.json");
+    entreprise["cinquante_salaries_et_plus"] = json!([{"valeur": true}]);
+    ecrire(&c, "config/entreprise.json", &entreprise);
+    // Cinquante salaries et plus depuis cinq ans (CSS L. 130-1, II) : la DSN est due le 5. La surcouche dit ce que le
     // bareme exige a cet effectif (`seuils_effectif` du socle 2026).
     ecrire(&c, "config/effectifs.json", &json!({"quoi": "effectifs du banc", "annees": (2021..=2025).map(|a| (a.to_string(), json!({"A01": {"valeur": 60}}))).collect::<serde_json::Map<String, Value>>()}));
     let mut bareme = json!({"annee": 2026, "socle": 2026});
