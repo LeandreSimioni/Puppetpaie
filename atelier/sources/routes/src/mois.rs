@@ -4122,7 +4122,7 @@ fn code_montre<'a>(ctx: &'a Contexte, c: &'a SaisieCarte) -> Option<&'a droit::f
 
 /// L'EMPLOI QUE LA CASE « Métier » MONTRE S'ECRIT AVEC LA CARTE (Leandre, 16/12/2026 : « ce qu'on voit dans la case est ce
 /// qui est enregistré ») : `avant`, la carte telle qu'elle etait avant les changements ; `b`, telle qu'elle s'ecrit. Un
-/// metier choisi ou change, ou un autre salarie, remplace l'emploi qu'elle avait ecrit (s'il n'est pas lui-meme change
+/// metier ou un niveau choisi ou change, ou un autre salarie, remplace l'emploi qu'elle avait ecrit (s'il n'est pas lui-meme change
 /// par la charge) ; puis une carte sans metier choisi ni emploi ecrit ecrit celui que sa case montre
 /// (`engagement::emploi_montre`). Une carte importee garde l'emploi de son bulletin. `a_dire` : la carte validee dont le
 /// metier ne se lit pas dans sa paie (`SaisieCarte::metier_a_dire`) n'ecrit rien de la fiche du jour, qui n'est pas la
@@ -4134,12 +4134,14 @@ fn avec_l_emploi_montre(ctx: &Contexte, mois: Mois, avant: &SaisieCarte, b: &mut
     if c.importe == Some(true) {
         return Ok(());
     }
-    let autre = c.metier != avant.metier || c.salarie != avant.salarie;
+    // Le niveau d'une carte sans metier decide de la PCS-ESE et des statuts que sa case montre
+    // (`engagement::emploi_de_la_carte`) : qu'il change, l'emploi montre change avec lui.
+    let autre = c.metier != avant.metier || c.salarie != avant.salarie || c.niveau != avant.niveau;
     if autre && c.emploi == avant.emploi && c.emploi_affichage == avant.emploi_affichage {
         c.emploi = None;
         c.emploi_affichage = None;
     }
-    if !a_dire || autre {
+    if !a_dire || c.salarie != avant.salarie {
         if let Some((emploi, libelle)) = socle::echec::de_cote(engagement::emploi_montre(ctx, mois, &c, qui))?.flatten() {
             c.emploi = Some(emploi);
             c.emploi_affichage = Some(libelle);
