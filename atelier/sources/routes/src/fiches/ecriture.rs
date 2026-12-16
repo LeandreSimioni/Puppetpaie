@@ -409,7 +409,7 @@ pub(crate) fn ecrire_ligne_atmp(brute: &mut FicheEntrepriseDatee, t: droit::fich
     if deja.as_ref() == Some(&t) || (t.provenance == Some(droit::fiche::ProvenanceAtmp::Saisie) && deja.as_ref().is_some_and(|d| droit::bareme::meme_taux_atmp(d, &t))) {
         return Ok(false);
     }
-    droit::fiche::FicheDatee::changer(brute, droit::fiche::ChangementEntreprise::TauxAtmp(Some(t)), Some(&depuis), true, note);
+    droit::fiche::FicheDatee::changer(brute, droit::fiche::ChangementEntreprise::TauxAtmp(Some(t)), Some(&depuis), true, note, None);
     Ok(true)
 }
 
@@ -1037,7 +1037,8 @@ fn changements_a_dater<F: SorteDeFiche>(avant: &F::Plate, apres: &F::Plate, cles
 /// ECRIRE UNE FICHE DATEE, la seule fonction qui choisit ce qui se date dans une fiche : chaque case qui change de
 /// `avant` (la fiche a `lue_au`, celle que l'ecran a montree) a `apres` s'ecrit dans la fiche datee `brute` (`FicheDatee::changer`,
 /// `droit::fiche::dater`). Ce qui change une valeur existante vaut a partir de `depuis`, et sans lui se refuse : ce qui
-/// precede garde l'ancienne valeur (`changements_a_dater`). Une case vide qu'on remplit prend sa valeur de tout temps,
+/// precede garde l'ancienne valeur (`changements_a_dater`) ; ce qui suit, jusqu'a `lue_au`, prend la nouvelle (une valeur
+/// a venir apres lui reste). Une case vide qu'on remplit prend sa valeur de tout temps,
 /// `depuis` ou non ; une valeur `premiere_datee` (le taux de PAS recu) vaut a partir de `depuis` meme dans une case vide :
 /// avant lui, la fiche ne disait rien. Les notes s'ecrivent telles quelles. Les cases `a_part` s'ecrivent a part. Rend
 /// les cases ecrites. Une valeur illisible ne se redit pas ici : par `redire` seulement.
@@ -1077,8 +1078,10 @@ pub(crate) fn ecrire_datee<F: SorteDeFiche>(
         ecritures.push((ch, jour, datee));
         ecrites.push(k);
     }
+    // Datee, elle remplace aussi ce qui s'ecrivait entre `depuis` et `lue_au` : c'est la valeur montree a ce jour qu'on
+    // change (`droit::fiche::dater`, `montree_au`).
     for (ch, jour, datee) in ecritures {
-        droit::fiche::FicheDatee::changer(brute, ch, jour.as_ref(), datee, note);
+        droit::fiche::FicheDatee::changer(brute, ch, jour.as_ref(), datee, note, datee.then_some(lue_au));
     }
     brute.noter(apres);
     Ok(ecrites)
@@ -1805,7 +1808,7 @@ fn redire<F: SorteDeFiche>(ctx: &Contexte, cle: Option<F::Cle>, changements: Vec
         usages.extend(F::usage(ctx, &avant, &apres)?);
         for c in &cases {
             let ch = F::changement(&apres, *c).ok_or_else(|| plain(format!("La case {} n'est pas de la fiche {}.", c, F::NOM)))?;
-            FicheDatee::changer(brute, ch, sienne.as_ref(), false, note);
+            FicheDatee::changer(brute, ch, sienne.as_ref(), false, note, None);
         }
         if droit::fiche::premiere_illisible(&*brute, k) == Some(sienne) {
             return Err(refus(format!(

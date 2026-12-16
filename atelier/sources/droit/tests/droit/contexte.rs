@@ -20,15 +20,15 @@ fn une_valeur_changee_a_une_date_ne_touche_pas_ce_qui_precede() {
     let e = |texte: &str| lu::<ChampsEntreprise>(texte);
     let mut ent = FicheEntrepriseDatee::neuve(&e(plate));
     let ce = |texte: &str| lu::<ChangementEntreprise>(texte);
-    ent.changer(ce(r#"{"case": "idcc", "valeur": "1285"}"#), Some(&j("2026-11-01")), false, Some("passage en CCNEAC"));
-    ent.changer(ce(r#"{"case": "annexe_convention", "valeur": null}"#), Some(&j("2026-11-01")), false, None);
-    ent.changer(ce(r#"{"case": "adresse", "valeur": "8 PLACE DU MARCHE"}"#), Some(&j("2026-11-01")), false, None);
+    ent.changer(ce(r#"{"case": "idcc", "valeur": "1285"}"#), Some(&j("2026-11-01")), false, Some("passage en CCNEAC"), None);
+    ent.changer(ce(r#"{"case": "annexe_convention", "valeur": null}"#), Some(&j("2026-11-01")), false, None, None);
+    ent.changer(ce(r#"{"case": "adresse", "valeur": "8 PLACE DU MARCHE"}"#), Some(&j("2026-11-01")), false, None, None);
     let s = |texte: &str| lu::<ChampsSalarie>(texte);
     let mut sal = FicheSalarieDatee::neuve(&s(r#"{"nom": "BRIOCHE", "prenom": "FANCHON"}"#));
-    sal.changer(lu::<ChangementSalarie>(r#"{"case": "emploi", "valeur": "COMEDIENNE"}"#), Some(&j("2026-10-15")), false, None);
+    sal.changer(lu::<ChangementSalarie>(r#"{"case": "emploi", "valeur": "COMEDIENNE"}"#), Some(&j("2026-10-15")), false, None, None);
     // Elle part au Portugal le 06/10 : le mois du depart reste au prelevement a la source (fiche net-entreprises 2981,
     // l. 108-118), l'adresse d'octobre est celle du 1er octobre ; novembre est le premier mois hors de France.
-    sal.changer(lu::<ChangementSalarie>(r#"{"case": "residence_a_l_etranger", "valeur": {"pays": "PT", "code_distribution": "1100-148"}}"#), Some(&j("2026-10-06")), true, None);
+    sal.changer(lu::<ChangementSalarie>(r#"{"case": "residence_a_l_etranger", "valeur": {"pays": "PT", "code_distribution": "1100-148"}}"#), Some(&j("2026-10-06")), true, None, None);
     let mut salaries = droit::fiche::Salaries::default();
     salaries.fiches.insert(droit::contexte::IdSalarie::lire("BRIOCHE").unwrap(), sal);
     let lue = LuDeLaCompagnie {
