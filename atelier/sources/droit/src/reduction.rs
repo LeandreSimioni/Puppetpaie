@@ -8,11 +8,18 @@ use serde::Serialize;
 use crate::fiche::Statut;
 use crate::forme_bareme::ParametresDeLaReduction;
 use socle::echec::R;
-use socle::grandeurs::{Coefficient, Heures, Montant, Taux};
+use socle::grandeurs::{Coefficient, Heures, Montant, MontantUnitaire, Taux};
 
 /// Un parametre exige de la section.
 fn requis<T>(v: Option<T>, cle: &str) -> R<T> {
     v.ok_or_else(|| socle::fichiers::absent(cle))
+}
+
+/// LE SMIC HORAIRE DE REFERENCE DE LA REDUCTION, la seule lecture de `smic_horaire_reference` : celui que D. 241-7, II,
+/// prend pour le « salaire minimum calculé pour un an », a la date de la pile (une valeur par annee des periodes
+/// d'emploi, datee au bareme avec son texte). `None` : la section n'en porte pas.
+pub fn smic_horaire_de_reference(rg: Option<&ParametresDeLaReduction>) -> Option<MontantUnitaire> {
+    rg.and_then(|r| r.smic_horaire_reference).map(|g| g.0)
 }
 
 /// Le refus d'une division par zero : `a_nul`, le dividende est nul aussi.
@@ -63,7 +70,7 @@ pub fn reduction_generale(
     if !rg.statuts.iter().flatten().any(|s| *s == statut) || brut <= Montant::ZERO || heures <= Heures::ZERO {
         return Ok(None);
     }
-    let smic_ref = (heures * requis(rg.smic_horaire_reference, "smic_horaire_reference")?).au_centime();
+    let smic_ref = (heures * requis(smic_horaire_de_reference(Some(rg)), "smic_horaire_reference")?).au_centime();
     let plafond = requis(rg.plafond_smic, "plafond_smic")?;
     let fillon = rg.formule == Some(crate::forme_bareme::FormuleDeReduction::Fillon);
     let mut coefficient;
@@ -100,7 +107,7 @@ pub fn reduction_generale(
 /// La reduction d'un coefficient deja fixe (celui de la regularisation annuelle d'un permanent).
 pub fn reduction_au_coefficient(rg: Option<&ParametresDeLaReduction>, coefficient: Coefficient, brut: Montant, heures: Heures) -> R<ReductionGenerale> {
     let rg = rg.ok_or_else(|| socle::echec::a_la_cle("Le barème de l'année ne porte pas la réduction générale des cotisations : le signaler au développeur.", "reduction_generale", ""))?;
-    let smic_ref = (heures * requis(rg.smic_horaire_reference, "smic_horaire_reference")?).au_centime();
+    let smic_ref = (heures * requis(smic_horaire_de_reference(Some(rg)), "smic_horaire_reference")?).au_centime();
     let montant = (brut * coefficient).au_centime();
     repartir_la_reduction(rg, coefficient, montant, smic_ref, heures)
 }
@@ -181,7 +188,7 @@ pub fn reduction_generale_sous_dfs(
 pub fn au_dela_du_seuil(
     rg: Option<&ParametresDeLaReduction>, remuneration: Montant, deduction_forfaitaire: Option<Montant>, heures: Heures, seuil: Coefficient,
 ) -> R<bool> {
-    let smic = requis(rg.and_then(|r| r.smic_horaire_reference), "reduction_generale.smic_horaire_reference")?;
+    let smic = requis(smic_horaire_de_reference(rg), "reduction_generale.smic_horaire_reference")?;
     if heures <= Heures::ZERO {
         return Err(socle::echec::refus("Un seuil de SMIC se compare à des heures rémunérées : la paie n'en porte aucune."));
     }

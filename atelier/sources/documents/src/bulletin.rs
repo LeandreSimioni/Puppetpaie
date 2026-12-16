@@ -256,22 +256,15 @@ fn ligne_net(libelle: &str, montant: Montant, colonnes: usize) -> Ligne {
 
 // ------------------------------------------------------------ ce que le bulletin dit
 
-/// Le SMIC de la reduction
-/// generale, celui du CALCUL (gele a 12,02 en 2026), pas le SMIC du jour.
-pub fn smic_de_la_reduction(p: &Paie) -> R<String> {
-    if let Some(rg) = &p.reduction_generale {
-        // Des heures nulles n'ont pas de SMIC horaire.
-        if let Some(horaire) = rg.smic_reference.par_heure(rg.heures) {
-            // La phrase cite les trois nombres : sa porte.
-            return Ok(format!(
-                "{} ({} h à {})",
-                euros(rg.smic_reference),
-                socle::texte::virgule(rg.heures),
-                euros(horaire)
-            ));
-        }
-    }
-    Ok(format!("{} ({} h à {})", euros(p.plafond), socle::texte::virgule(p.heures), euros(p.smic)))
+/// Le SMIC de la reduction generale, celui que son calcul a retenu (`ReductionGenerale::smic_reference`, sur le SMIC de
+/// reference de D. 241-7, II), pas le SMIC du jour ; `None` : la paie n'a pas de reduction generale (un artiste), ou
+/// pas d'heures, et le bulletin n'en dit aucun.
+pub fn smic_de_la_reduction(p: &Paie) -> Option<String> {
+    let rg = p.reduction_generale.as_ref()?;
+    // Des heures nulles n'ont pas de SMIC horaire.
+    let horaire = rg.smic_reference.par_heure(rg.heures)?;
+    // La phrase cite les trois nombres : sa porte.
+    Some(format!("{} ({} h à {})", euros(rg.smic_reference), socle::texte::virgule(rg.heures), euros(horaire)))
 }
 
 /// (IDCC, libellé) de la convention d'un contrat, pour ce qui s'imprime : le libellé se lit au catalogue des conventions
@@ -1383,15 +1376,15 @@ fn blocs_un(j: &Jeu, ent: &ChampsEntreprise) -> R<Vec<Bloc>> {
     let date_paiement = e.date_du_versement()?;
     // Un contrat sans numero (un apercu avant la validation) ne le dit pas.
     let contrat = if let Some(n) = e.numero.as_ref() { format!("Contrat n° {} — {}", n, nat.libelle) } else { format!("Contrat — {}", nat.libelle) };
+    let smic_rg = smic_de_la_reduction(p).map(|s| format!("SMIC retenu pour la réduction générale : {}{}", s, barre)).unwrap_or_default();
     blocs.push(para(
         vec![mt(format!(
-            "Plafond Urssaf de la période : {}{}SMIC retenu pour la réduction générale : {}{}Règlement le {} \
+            "Plafond Urssaf de la période : {}{}{}Règlement le {} \
              par virement.\n{}, convention collective IDCC {}. Conservez ce bulletin sans limitation \
              de durée.",
             euros(p.plafond_urssaf),
             barre,
-            smic_de_la_reduction(p)?,
-            barre,
+            smic_rg,
             date_paiement.jj_mm_aaaa(),
             contrat,
             conv.0
