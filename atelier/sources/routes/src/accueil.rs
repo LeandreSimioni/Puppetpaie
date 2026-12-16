@@ -289,11 +289,14 @@ struct RechercheDite {
 }
 
 impl RechercheDite {
-    /// La phrase est le texte de l'indicateur ; un programme qui ne cherche pas (`Etape::Aucune`) le dit.
+    /// La phrase est ce que le pied montre : le texte de l'indicateur, sinon ce que la version en place vient de changer
+    /// (`installee`) ; un programme qui ne cherche pas (`Etape::Aucune`) et n'a rien a dire le dit.
     fn de(etat: compagnie::maj::EtatDeLaRecherche) -> RechercheDite {
-        let phrase = match etat.texte.is_empty() {
-            true => Phrase::fixe("Ce programme ne cherche pas de mise à jour."),
-            false => socle::phrase!("{}.", etat.texte.trim_end_matches('…')),
+        let phrase = match (etat.texte.is_empty(), &etat.installee) {
+            (false, _) => socle::phrase!("{}.", etat.texte.trim_end_matches('…')),
+            // « PuppetPaie X est en place. » : ce qu'elle change d'un calcul suit dans `installee`, entier.
+            (true, Some(installee)) => socle::phrase!("{}.", installee.split_once(". ").map_or(installee.as_str(), |(premiere, _)| premiere).trim_end_matches('.')),
+            (true, None) => Phrase::fixe("Ce programme ne cherche pas de mise à jour."),
         };
         RechercheDite { phrase, etat }
     }

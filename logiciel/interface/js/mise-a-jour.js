@@ -68,12 +68,21 @@
     barre.firstElementChild.style.width = e.progression == null ? "" : (e.progression * 100).toFixed(1) + "%";
   }
 
+  // Un refus de la route se dit dans l'indicateur, a la place de ce qu'il montrait.
+  function montrerLeRefus(texte) {
+    boite.hidden = false;
+    boite.removeAttribute("title");
+    for (const c of [".maj-installee", ".maj-texte", ".maj-redemarrer", ".maj-exigee", ".maj-barre"]) boite.querySelector(c).hidden = true;
+    boite.querySelector(".maj-refus").textContent = texte;
+  }
+
   async function lire() {
-    // A l'accueil, le plan arrive pendant que la page se pose (`PLAN_LU`) ; dans une compagnie, il est lu avant
-    // l'ouverture, qui porte le premier etat.
+    // A l'accueil, le plan arrive pendant que la page se pose (`PLAN_LU`, dont le refus se dit deja : cadre_bas.html) ;
+    // dans une compagnie, il est lu avant que la page demande l'indicateur (js/demarrage.js).
     if (typeof PLAN_LU !== "undefined") { try { await PLAN_LU; } catch (e) { return; } }
     const r = await window.appel(PORTES.maj, {});
-    if (!r || !r.ok) return;
+    if (!r.ok) { montrerLeRefus(r.refus.phrase); return; }
+    boite.querySelector(".maj-refus").textContent = "";
     montrer(r.resultat);
     if (r.resultat.relire_ms) setTimeout(lire, r.resultat.relire_ms);
   }
@@ -94,18 +103,16 @@
     refus.textContent = r.refus.phrase;
   }
 
-  /* Dans la page d'une compagnie, l'état arrive avec l'ouverture (
-     js/demarrage.js : un seul appel peint la page) ; la relecture suit le
-     moteur comme ailleurs. */
-  window.miseAJourMontrer = (etat) => {
+  /* Dans la page d'une compagnie, la page demande l'indicateur une fois son
+     plan lu (js/demarrage.js) ; la relecture suit le moteur comme ailleurs. */
+  window.miseAJourLire = () => {
     if (!boite) construire();
-    montrer(etat);
-    if (etat && etat.relire_ms) setTimeout(lire, etat.relire_ms);
+    return lire();
   };
 
   function demarrer() {
     if (!boite) construire();
-    // La page d'une compagnie (son voile de demarrage) recoit l'etat avec l'ouverture.
+    // La page d'une compagnie (son voile de demarrage) le demande une fois son plan lu.
     if (!document.getElementById("chargement")) lire();
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", demarrer);

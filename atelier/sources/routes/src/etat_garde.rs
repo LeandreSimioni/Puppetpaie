@@ -59,7 +59,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Lire d'un coup ce que l'écran d'une compagnie montre en s'ouvrant.",
         charge: &SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "le mois à ouvrir et son écran, aujourdhui, les lectures de l'ouverture (etat, echeancier, rappels…), la mise à jour, signalements (le bouton « Un problème, une idée ? » : titre, survol, reponses_dit ; sa boîte se lit quand il se clique) ; pendant qu'une valeur d'une fiche attend d'être saisie de nouveau, chaque lecture répond ou refuse comme sa route, et le refus reste sur sa pièce",
+        rend: "le mois à ouvrir et son écran, aujourdhui, les lectures de l'ouverture (etat, echeancier, rappels…), signalements (le bouton « Un problème, une idée ? » : titre, survol, reponses_dit ; sa boîte se lit quand il se clique) ; pendant qu'une valeur d'une fiche attend d'être saisie de nouveau, chaque lecture répond ou refuse comme sa route, et le refus reste sur sa pièce",
         refus: &[ILLISIBLE],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Lit,
@@ -114,8 +114,8 @@ const LECTURES: [Route; 4] = [Route::Saisie, Route::ContratsEnCours, Route::Fins
 
 /// Ce que la page lit en s'ouvrant, hors de l'ecran d'un mois (`js/demarrage.js`) : la route et sa charge. Chacune est
 /// rendue telle quelle (resultat ou refus), au format d'une reponse de la page. Le mois a ouvrir y est aussi, lu en sa
-/// forme (`etapes::le_mois_a_ouvrir`). La mise a jour, qui vit dans la memoire du programme, et la boite des messages,
-/// qui est celle du poste et non de la compagnie (`problemes::boite_de`), se lisent a cote (`ACote::de`) ; la veille, qui
+/// forme (`etapes::le_mois_a_ouvrir`). La boite des messages, qui est celle du poste et non de la compagnie
+/// (`problemes::boite_de`), se lit a cote (`signalements_du_poste`) ; la mise a jour, par sa route (`maj-recherche`) ; la veille, qui
 /// n'est que dans la fenetre, la page la lit par la fenetre (`js/veille.js`).
 /// `rappels` et `pour-demarrer` y sont aussi, faites ensemble : la liste de « Pour démarrer » ne se calcule qu'une fois
 /// (`rappels::rappels_et_pour_demarrer`).
@@ -300,7 +300,8 @@ impl EtatDeLOuverture {
 }
 
 /// CE QUE L'ECRAN D'UNE COMPAGNIE LIT EN S'OUVRANT (`demarrage`), d'un coup : le mois a ouvrir et son ecran, le jour du
-/// moteur, les lectures de l'ouverture (`LECTURES_OUVERTURE`), et ce qui se lit a cote (`ACote`).
+/// moteur, les lectures de l'ouverture (`LECTURES_OUVERTURE`), et ce qui se lit a cote (`signalements_du_poste`). La mise
+/// a jour n'y est pas : la page la lit par sa porte (`maj-recherche`).
 ///
 /// `aujourdhui` : LE JOUR DU MOTEUR, celui que la page prend pour tout ce qu'elle date ou presente au jour (une date
 /// d'effet proposee, l'annee du taux AT/MP, le mois en cours de la grille) -- jamais l'horloge du navigateur : au banc
@@ -312,7 +313,6 @@ pub struct Demarrage<'a> {
     aujourdhui: String,
     lectures: BTreeMap<&'a str, ALaPage<'a>>,
     ecran: EcranDuMois<'a>,
-    maj: compagnie::maj::EtatDeLaRecherche,
     signalements: Reponse,
 }
 
@@ -322,18 +322,9 @@ impl Dite for Demarrage<'_> {
     }
 }
 
-/// CE QUI SE LIT A COTE DE L'OUVERTURE : la recherche de la mise a jour, dans la memoire du programme, et le bouton des
-/// signalements (`filet::BoutonDuFilet`), depuis la boite du poste.
-struct ACote {
-    maj: compagnie::maj::EtatDeLaRecherche,
-    signalements: Reponse,
-}
-
-impl ACote {
-    fn de(racine: &Path) -> ACote {
-        let signalements = Reponse::de(Route::Signalements, crate::filet::bouton_du_filet(&compagnie::problemes::boite_de(racine)).and_then(en_json));
-        ACote { maj: compagnie::maj::RECHERCHE.etat(), signalements }
-    }
+/// CE QUI SE LIT A COTE DE L'OUVERTURE : le bouton des signalements (`filet::BoutonDuFilet`), depuis la boite du poste.
+fn signalements_du_poste(racine: &Path) -> Reponse {
+    Reponse::de(Route::Signalements, crate::filet::bouton_du_filet(&compagnie::problemes::boite_de(racine)).and_then(en_json))
 }
 
 // ------------------------------------------------------------------------------------------------- lire
@@ -426,8 +417,8 @@ pub fn route(o: &Options, porte: &Porte, charge: &Charge) -> R<Rendu> {
             let ouv = lire_l_ouverture(o, porte.ctx)?;
             let etat = lire_le_mois(o, porte.ctx, ouv.mois(&jour))?;
             let ecran = etat.ecran(&porte.ctx.racine)?;
-            let a_cote = ACote::de(&porte.ctx.racine);
-            let r = Demarrage { phrase: ecran.phrase.clone(), mois: etat.mois, aujourdhui: jour.iso(), lectures: ouv.a_la_page(), ecran, maj: a_cote.maj, signalements: a_cote.signalements };
+            let signalements = signalements_du_poste(&porte.ctx.racine);
+            let r = Demarrage { phrase: ecran.phrase.clone(), mois: etat.mois, aujourdhui: jour.iso(), lectures: ouv.a_la_page(), ecran, signalements };
             en_json(r)
         }
         autre => Err(route_inconnue(autre.nom())),

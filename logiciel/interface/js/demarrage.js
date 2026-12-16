@@ -64,7 +64,7 @@ async function demarrer() {
   if (window.poserAuteur) window.poserAuteur(ETAT.auteur);
   try { dessinerVeille((await fenetre("veille")).etat); } catch (e) { direLeRefusDuSuivi("veille", e); }
   try { dessinerPastilleReponses(lireReponse(o.signalements)); } catch (e) { dire(e, "erreur"); }
-  if (window.miseAJourMontrer) window.miseAJourMontrer(o.maj);
+  if (window.miseAJourLire) window.miseAJourLire();
   // Le conseil du jour, quand la compagnie a coché l'option : il ne retient rien.
   // Une lecture refusée se dit, et les conseils ne se montrent pas.
   try { dessinerConseils(lectureDe(o, PORTES.conseil_du_jour)); } catch (e) { dire(e, "erreur"); }
