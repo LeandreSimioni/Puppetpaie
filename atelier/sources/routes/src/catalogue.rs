@@ -116,6 +116,7 @@ routes! {
         SupprimerModeleContrat = "supprimer-modele-contrat",
         ModeleContratParDefaut = "modele-contrat-par-defaut",
         DepotApercu = "depot-apercu",
+        FichierDeLaDeclaration = "fichier-de-la-declaration",
         Deposer = "deposer",
         SuivreDepot = "suivre-depot",
         BilanRepetition = "bilan-repetition",

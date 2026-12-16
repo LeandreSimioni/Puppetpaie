@@ -65,6 +65,23 @@ pub const ROUTES: &[Fiche] = &[
         ecran: Ecran::Boite(Place::Paie),
     },
     Fiche {
+        route: Route::FichierDeLaDeclaration,
+        geste: "Montrer le fichier d'une DSN ou d'une DPAE tel qu'il part, sans rien y changer.",
+        charge: &ChargeDuFichier::CHARGE,
+        // La DPAE de novembre, que l'exemple de `depot-apercu` vient d'ecrire.
+        exemple: r#"{"fichier":"sorties/2026-11/DPAE_Novembre2026.txt"}"#,
+        rend: "phrase ; la boîte : titre (le nom du fichier), fermer, texte_du_fichier (le fichier tel qu'il part, lu en latin-1, fins de ligne comprises)",
+        refus: &[
+            Refus { classe: Classe::FichierAbsent, corriger: "le fichier : celui que depot-apercu a rendu" },
+            Refus { classe: Classe::Disque, corriger: "le fichier, que la phrase dit illisible" },
+        ],
+        pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
+        acte: Acte::Lit,
+        phrase: 120,
+        // La boîte du dépôt la rend en geste (« Voir le fichier »), qui l'ouvre en boîte.
+        ecran: Ecran::Boite(Place::Paie),
+    },
+    Fiche {
         route: Route::Deposer,
         geste: "Déposer la DSN ou la DPAE du mois : en test, ou en réel après son test.",
         charge: &ChargeDeposer::CHARGE,
@@ -333,15 +350,67 @@ pub(crate) type EcranDuDepot = crate::ecran::EcranRendu<ChargeDuDepot, droit::fi
 pub(crate) enum ChargeDuDepot {
     Deposer(ChargeDeposer),
     Designation(Designation),
+    Fichier(ChargeDuFichier),
+}
+
+charge! {
+    /// La charge de `fichier-de-la-declaration` : le fichier d'une DSN ou d'une DPAE, tel que `depot-apercu` le rend.
+    #[derive(Debug, Clone, Serialize)]
+    pub(crate) struct ChargeDuFichier {
+        fichier: PathBuf = dit("Fichier", "la déclaration, telle que depot-apercu la rend ; un chemin relatif se lit depuis la compagnie"),
+    }
+}
+
+/// « Voir le fichier » : le geste de la boite du depot qui ouvre le fichier tel qu'il part (`fichier-de-la-declaration`).
+const VOIR_LE_FICHIER: crate::catalogue::Affiche = crate::catalogue::Affiche::new("Voir le fichier");
+
+/// Le geste « Voir le fichier » du fichier `chemin`, tel que `designee` l'a resolu (le chemin que `depot-apercu` rend
+/// aussi), en bouton secondaire.
+fn voir_le_fichier(chemin: &Path) -> crate::imprevus::GesteDeRoute<ChargeDuFichier> {
+    crate::imprevus::GesteDeRoute::sans_cases(Route::FichierDeLaDeclaration, ChargeDuFichier { fichier: chemin.to_path_buf() }, VOIR_LE_FICHIER).secondaire()
+}
+
+/// La reponse de `fichier-de-la-declaration` : sa phrase, et la boite qui montre le fichier tel qu'il part.
+#[derive(Debug, Serialize)]
+pub(crate) struct FichierDeLaDeclaration {
+    phrase: Phrase,
+    #[serde(flatten)]
+    boite: crate::ecran::EcranEnBoite<crate::ecran::EcranRendu<crate::SansCharge>>,
+}
+
+impl Dite for FichierDeLaDeclaration {
+    fn phrase(&self) -> &Phrase {
+        &self.phrase
+    }
+}
+
+/// `fichier-de-la-declaration` : le fichier, resolu a la porte (`resoudre`), lu tel qu'il est, rien n'y change. Une DSN
+/// et une DPAE s'ecrivent en latin-1 (`declarations::dsn`, en tete : « ecrites en latin-1 » ; la DPAE, `latin1`) : chaque
+/// octet est son caractere, fins de ligne comprises.
+fn fichier_de_la_declaration(ctx: &Contexte, c: ChargeDuFichier) -> R<FichierDeLaDeclaration> {
+    let chemin = resoudre(&ctx.racine, &c.fichier)?;
+    let nom = NomDeFichier::du(&chemin)?;
+    let texte = socle::texte::texte_latin1(&lire_octets(&chemin)?);
+    Ok(FichierDeLaDeclaration {
+        phrase: socle::phrase!("{}, tel qu'il part.", nom.texte()),
+        boite: crate::ecran::EcranEnBoite {
+            titre: nom.texte().to_string(),
+            fermer: crate::FERMER,
+            se_ferme_apres_un_geste: false,
+            ecran: crate::ecran::EcranRendu { texte_du_fichier: Some(texte), ..crate::ecran::EcranRendu::vide() },
+        },
+    })
 }
 
 /// LA BOITE DU DEPOT, telle qu'elle se montre : son titre (la declaration et son mois), ce que le fichier declare (ses
-/// encarts, ses tableaux, ses rangs), ce que l'ecriture a dit (avertissements, puis informations), les encarts du depot,
-/// ou en est son test (et, revenu conforme d'une DPAE, ce que le certificat dit de chaque personne) ; les depots ouverts
-/// (`depots_ouverts`, le reel sans test en dernier) et pourquoi le reel ne l'est pas. Un test qui attend son compte
+/// encarts, ses tableaux, ses rangs), ce que l'ecriture a dit (avertissements, puis informations), les encarts du depot
+/// (ou en est le test d'une DPAE ; celui d'une DSN est dans l'encart de son etat) ; revenu conforme d'une DPAE, ce que le
+/// certificat dit de chaque personne ; et, a la fin, ses gestes : voir le fichier `fichier`, puis les depots ouverts
+/// (`depots_ouverts`, le reel sans test en dernier), et pourquoi le reel ne l'est pas. Un test qui attend son compte
 /// rendu le fait chercher (`attendre`, `bilan-repetition`) tant que son suivi n'a pas passe son delai.
 #[allow(clippy::too_many_arguments)]
 fn ecran_du_depot(
+    fichier: &Path,
     titre: String,
     declare: crate::apercu_dsn::CeQuElleDeclare<ChargeDuDepot, crate::imprevus::ValeursDeDepart, crate::imprevus::ChoixDesCases>,
     avis: (&[crate::mois::AvisVu], &[crate::mois::AvisVu]),
@@ -355,14 +424,6 @@ fn ecran_du_depot(
     encarts.extend(avis.0.iter().map(|a| a.en_encart(EtatDEcran::AFaire)));
     encarts.extend(avis.1.iter().map(|a| a.en_encart(EtatDEcran::Information)));
     encarts.extend(encarts_du_depot);
-    // Sa couleur, telle que le test la dit (`etats::repetition`).
-    let etat = match repetition.couleur.as_str() {
-        "vert" => EtatDEcran::Fait,
-        "orange" => EtatDEcran::AFaire,
-        "rouge" => EtatDEcran::Refuse,
-        _ => EtatDEcran::Information,
-    };
-    encarts.push(Encart::de(etat, repetition.titre.clone(), repetition.phrase.to_string()));
     if let Some(l) = repetition.test_conforme() {
         for x in l.retours_organisme().iter().filter_map(|r| r.dpae.as_ref()).flatten() {
             let nom = [x.nom.as_deref(), x.prenom.as_deref()].into_iter().flatten().collect::<Vec<_>>().join(" ");
@@ -371,12 +432,16 @@ fn ecran_du_depot(
     }
     let (gestes, sans_test, reel_ferme) = depots;
     encarts.extend(reel_ferme.map(|p| Encart::de(EtatDEcran::Information, "", p.to_string())));
-    let gestes = gestes.into_iter().chain(sans_test).map(|g| g.parmi(ChargeDuDepot::Deposer, |v| v, |x| x)).collect();
+    // « Voir le fichier » d'abord, puis les depots.
+    let gestes = std::iter::once(voir_le_fichier(fichier).parmi(ChargeDuDepot::Fichier, |v| v, |x| x))
+        .chain(gestes.into_iter().chain(sans_test).map(|g| g.parmi(ChargeDuDepot::Deposer, |v| v, |x| x)))
+        .collect();
     crate::ecran::EcranEnBoite {
         titre,
         fermer: "Annuler",
         se_ferme_apres_un_geste: false,
-        ecran: crate::ecran::EcranRendu { encarts, gestes, rangs, tableaux, attendre, ..crate::ecran::EcranRendu::vide() },
+        // On lit ce qui partirait, puis on agit : les gestes viennent a la fin.
+        ecran: crate::ecran::EcranRendu { encarts, gestes, gestes_a_la_fin: true, rangs, tableaux, attendre, ..crate::ecran::EcranRendu::vide() },
     }
 }
 
@@ -465,6 +530,7 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
     let ctx = porte.ctx;
     match porte.route {
         Route::DepotApercu => en_json(depot_apercu(ctx, charge.lire()?)?),
+        Route::FichierDeLaDeclaration => en_json(fichier_de_la_declaration(ctx, charge.lire()?)?),
         autre => Err(super::enveloppe::route_inconnue(autre.nom())),
     }
 }
@@ -503,39 +569,13 @@ enum ApercuLu<'a> {
     Dpae(&'a ApercuDpae),
 }
 
-/// CE QUE LA BOITE DU DEPOT DIT DU FICHIER, encart par encart, dans l'ordre ou elle les montre : l'annule-et-remplace
-/// qu'il porte, le prelevement a la source sur la grille par defaut (CGI, art. 204 H), les embauches deja declarees, le
-/// fichier deja depose, le fichier code envoi de test.
+/// CE QUE LA BOITE DU DEPOT DIT DU FICHIER, encart par encart, dans l'ordre ou elle les montre : d'une DPAE, les
+/// embauches deja declarees, le fichier deja depose et ou en est son test (d'une DSN, l'encart de son etat dit tout cela :
+/// `ApercuDsn::encart_d_etat`) ; de l'une et de l'autre, le fichier code envoi de test.
 fn encarts_du_depot(apercu: ApercuLu<'_>) -> Vec<Encart> {
     let mut e = Vec::new();
-    let (deja_depose, mode) = match apercu {
-        ApercuLu::Dsn(a) => {
-            if let Some(remplace) = &a.remplace {
-                e.push(Encart::de(socle::ecran::EtatDEcran::Information, "Annule et remplace", format!("Ce fichier remplace la déclaration {}.", remplace)));
-            }
-            // Un fichier qui remplace la DSN partie porte son ordre (`apercu_dsn::remplacement_du_fichier`).
-            if let (Some(r), Some(ordre)) = (a.remplacement.as_ref().filter(|r| r.fichier_remplace), &a.ordre) {
-                let partie: String = r.etat.dernier_ordre.iter().map(|o| format!(" (ordre {})", o)).collect();
-                e.push(Encart::de(
-                    socle::ecran::EtatDEcran::AFaire,
-                    format!("Annule-et-remplace intégral — ordre {}", ordre),
-                    format!(
-                        "Il remplace la DSN réelle déjà partie pour ce mois{}, ordres de télépaiement compris : c'est lui qui vaudra. Admis jusqu'au {} à minuit.",
-                        partie,
-                        r.etat.limite.jj_mm_aaaa()
-                    ),
-                ));
-            }
-            if a.pas_bareme > 0 {
-                let n = a.pas_bareme;
-                e.push(Encart::de(
-                    socle::ecran::EtatDEcran::AFaire,
-                    format!("Prélèvement à la source : {} versement{} sur {} sur la grille par défaut", n, if n > 1 { "s" } else { "" }, a.pas_versements),
-                    "Sans taux transmis par la DGFiP, la grille de l'article 204 H du CGI s'applique ; le dépôt n'est pas bloqué. Elle prélève souvent plus que le taux réel, et le salarié ne récupère la différence qu'à sa déclaration de revenus. Relever les retours avant de déposer peut changer cela.",
-                ));
-            }
-            (&a.deja_depose, a.mode)
-        }
+    let mode = match apercu {
+        ApercuLu::Dsn(a) => a.mode,
         ApercuLu::Dpae(a) => {
             let deja = a.embauches.iter().filter(|x| x.deja_declaree).count();
             if deja > 0 {
@@ -545,19 +585,13 @@ fn encarts_du_depot(apercu: ApercuLu<'_>) -> Vec<Encart> {
                     "Une embauche ne se déclare qu'une fois : écrivez les DPAE du mois de nouveau, pour celles qui restent à déclarer.",
                 ));
             }
-            (&a.deja_depose, a.mode)
+            if let Some(deja) = &a.deja_depose {
+                let (titre, phrase) = crate::apercu_dsn::deja_depose_dit(deja);
+                e.push(Encart::de(socle::ecran::EtatDEcran::AFaire, titre, phrase));
+            }
+            a.mode
         }
     };
-    if let Some(deja) = deja_depose {
-        e.push(Encart::de(
-            socle::ecran::EtatDEcran::AFaire,
-            "Ce fichier a déjà été déposé",
-            format!("Le {}, en mode {}. Redéposer le même fichier ne remplace rien : un annule-et-remplace se produit, il ne se redépose pas.", deja.quand().dit(), match deja.mode() {
-                Mode::Reel => "réel",
-                Mode::Test => "test",
-            }),
-        ));
-    }
     if mode != Some(Mode::Reel) {
         e.push(Encart::de(socle::ecran::EtatDEcran::Information, "Envoi de test", "Le fichier est codé envoi de test : déposé pour de vrai, il ne déclarerait rien et rien ne serait conservé."));
     }
@@ -1555,14 +1589,13 @@ fn depot_apercu(ctx: &Contexte, d: Designation) -> R<DepotApercu> {
             let depots = depots_ouverts(&d, a.mode, a.repetition.ouvre_le_reel(), &demande, false);
             let mut encarts = encarts_du_depot(ApercuLu::Dsn(&a));
             encarts.extend(joue.then(crate::ouverture::encart_fictive));
-            let recap = match &a.recapitulatif {
-                Some(crate::apercu_dsn::Recapitulatif::Lu(r)) => Some(socle::phrase!("{}", r.phrase)),
-                _ => None,
-            };
+            // L'encart de son etat dit la comparaison a la paie, le remplacement, le test : sa ligne a la suite de la phrase
+            // du remplacement.
+            let etat = socle::phrase!("{}", a.encart_d_etat().en_ligne());
             let remplacement = a.remplacement.as_ref().and_then(|r| r.etat.phrase.as_ref()).map(|p| socle::phrase!("{}", p));
-            let phrases = phrases(vec![remplacement, recap, Some(a.repetition.phrase.clone())], &encarts, &depots.2);
+            let phrases = phrases(vec![remplacement, Some(etat)], &encarts, &depots.2);
             let titre = format!("Déposer la DSN — {}", a.mois.libelle(Graphie::Accentuee));
-            let boite = ecran_du_depot(titre, a.ce_qu_elle_declare(), (&avertissements, &informations), encarts, &a.repetition, depots, attendre(&a.repetition));
+            let boite = ecran_du_depot(&fichier, titre, a.ce_qu_elle_declare(), (&avertissements, &informations), encarts, &a.repetition, depots, attendre(&a.repetition));
             DepotApercu::Dsn(Dit { phrase, demande, phrases, apercu: a, boite })
         }
         Quoi::Dpae => {
@@ -1579,6 +1612,14 @@ fn depot_apercu(ctx: &Contexte, d: Designation) -> R<DepotApercu> {
             let mut encarts = encarts_du_depot(ApercuLu::Dpae(&a));
             encarts.extend(joue.then(crate::ouverture::encart_fictive));
             let phrases = phrases(vec![Some(a.repetition.phrase.clone())], &encarts, &depots.2);
+            // Ou en est son test, de la couleur que le test dit (`etats::repetition`), apres les autres encarts du depot.
+            let etat_du_test = match a.repetition.couleur.as_str() {
+                "vert" => socle::ecran::EtatDEcran::Fait,
+                "orange" => socle::ecran::EtatDEcran::AFaire,
+                "rouge" => socle::ecran::EtatDEcran::Refuse,
+                _ => socle::ecran::EtatDEcran::Information,
+            };
+            encarts.push(Encart::de(etat_du_test, a.repetition.titre.clone(), a.repetition.phrase.to_string()));
             let titre = match a.mois {
                 Some(m) => format!("Déposer la DPAE — {}", m.libelle(Graphie::Accentuee)),
                 None => "Déposer la DPAE".to_string(),
@@ -1588,7 +1629,7 @@ fn depot_apercu(ctx: &Contexte, d: Designation) -> R<DepotApercu> {
                 tableaux: vec![a.tableau.clone()],
                 rangs: Vec::new(),
             };
-            let boite = ecran_du_depot(titre, declare, (&avertissements, &informations), encarts, &a.repetition, depots, attendre(&a.repetition));
+            let boite = ecran_du_depot(&fichier, titre, declare, (&avertissements, &informations), encarts, &a.repetition, depots, attendre(&a.repetition));
             DepotApercu::Dpae(Dit { phrase, demande, phrases, apercu: a, boite })
         }
     })

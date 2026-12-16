@@ -264,27 +264,40 @@ pub struct RangeeRendue {
     /// rangee n'a pas d'etat.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub couleur: Option<&'static str>,
+    /// LE « i » DE SES CELLULES, une par colonne : ce qui fonde ce que la cellule dit (le texte qui fixe la date d'un
+    /// prelevement), que la page pose dans la bulle « i » de la case ; aucun : rien a dire.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub infos: Vec<Option<String>>,
 }
 
 impl RangeeRendue {
     /// Une rangee qui ne se saisit pas.
     pub fn de(sorte: SorteDeRangee, cellules: Vec<Option<String>>) -> RangeeRendue {
-        RangeeRendue { sorte, cellules, saisie: None, corrige: None, couleur: None }
+        RangeeRendue { sorte, cellules, saisie: None, corrige: None, couleur: None, infos: Vec::new() }
     }
 
     /// Une ligne, la rangee `rang` de la case du tableau.
     pub fn saisie(cellules: Vec<Option<String>>, rang: usize) -> RangeeRendue {
-        RangeeRendue { sorte: SorteDeRangee::Ligne, cellules, saisie: Some(rang), corrige: None, couleur: None }
+        RangeeRendue { sorte: SorteDeRangee::Ligne, cellules, saisie: Some(rang), corrige: None, couleur: None, infos: Vec::new() }
     }
 
     /// Une ligne deja lue, qui se corrige (`corrige`).
     pub fn a_corriger(cellules: Vec<Option<String>>, corrige: RangeeACorriger) -> RangeeRendue {
-        RangeeRendue { sorte: SorteDeRangee::Ligne, cellules, saisie: None, corrige: Some(corrige), couleur: None }
+        RangeeRendue { sorte: SorteDeRangee::Ligne, cellules, saisie: None, corrige: Some(corrige), couleur: None, infos: Vec::new() }
     }
 
     /// La meme, dans l'etat que dit la pastille `p` : sa couleur ; ses mots sont la cellule de la colonne de l'etat.
     pub fn en_etat(self, p: &Pastille) -> RangeeRendue {
         RangeeRendue { couleur: Some(p.couleur), ..self }
+    }
+
+    /// La meme, la cellule de la colonne `colonne` disant `dit` dans sa bulle « i ».
+    pub fn avec_le_i(mut self, colonne: usize, dit: String) -> RangeeRendue {
+        if self.infos.len() <= colonne {
+            self.infos.resize(colonne + 1, None);
+        }
+        self.infos[colonne] = Some(dit);
+        self
     }
 }
 
