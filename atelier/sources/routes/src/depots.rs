@@ -66,7 +66,7 @@ pub const ROUTES: &[Fiche] = &[
     },
     Fiche {
         route: Route::FichierDeLaDeclaration,
-        geste: "Montrer le fichier d'une DSN, d'une DPAE ou d'un signalement tel qu'il part, sans rien y changer.",
+        geste: "Montrer une DSN, une DPAE ou un signalement tel qu'il part.",
         charge: &ChargeDuFichier::CHARGE,
         // La DPAE de novembre, sous le nom que lui donne l'exemple de `depot-apercu` (celui que lit aussi l'exemple de
         // `piece-partie`).
@@ -399,7 +399,7 @@ fn fichier_de_la_declaration(ctx: &Contexte, c: ChargeDuFichier) -> R<FichierDeL
     let texte = socle::texte::texte_latin1(&lire_octets(&d.ouvrir(&ctx.racine)?)?);
     let nom = d.nom;
     Ok(FichierDeLaDeclaration {
-        phrase: socle::phrase!("{}, tel qu'il part.", nom.texte()),
+        phrase: socle::phrase!("Le fichier tel qu'il part : rien n'y change."),
         boite: crate::ecran::EcranEnBoite {
             titre: nom.texte().to_string(),
             fermer: crate::FERMER,

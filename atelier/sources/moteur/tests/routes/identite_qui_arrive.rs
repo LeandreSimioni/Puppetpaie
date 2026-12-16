@@ -84,13 +84,13 @@ fn le_nir_qui_arrive_vaut_de_tout_temps_et_le_signalement_porte_le_ntt_declare()
     reel["ligne"]["mode"] = json!("reel");
     reel["id"] = json!(format!("{}-9", reel["id"].as_str().unwrap()));
     std::fs::write(&journal, format!("{}{}\n", lignes, reel)).unwrap();
-    let parti = std::fs::read(&f).unwrap();
+    let parti = std::fs::read(c.join(&f)).unwrap();
     reussi(&route(&c, "arret-prolonger", json!({"salarie": "SANSNIR", "dernier_jour": "2026-02-06", "fin": "2026-02-10"}), jour));
     let r = route(&c, "arret-signaler", json!({"salarie": "SANSNIR", "dernier_jour": "2026-02-06", "nature": "04"}), jour);
     assert_eq!(r["ok"], json!(false), "{}", r);
-    assert_eq!(std::fs::read(&f).unwrap(), parti, "le signalement parti a ete reecrit");
+    assert_eq!(std::fs::read(c.join(&f)).unwrap(), parti, "le signalement parti a ete reecrit");
     // Effacé, il se refait tel qu'il est parti : d'après l'arrêt d'avant la prolongation.
-    std::fs::remove_file(&f).unwrap();
+    std::fs::remove_file(c.join(&f)).unwrap();
     reussi(&route(&c, "piece-partie", json!({"mois": "2026-02", "fichier": std::path::Path::new(&f).file_name().unwrap().to_str().unwrap()}), jour));
-    assert_eq!(std::fs::read(&f).unwrap(), parti, "le signalement parti ne se refait pas tel qu'il est parti");
+    assert_eq!(std::fs::read(c.join(&f)).unwrap(), parti, "le signalement parti ne se refait pas tel qu'il est parti");
 }
