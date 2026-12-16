@@ -66,8 +66,8 @@ fn le_nir_qui_arrive_vaut_de_tout_temps_et_le_signalement_porte_le_ntt_declare()
     reussi(&route(&c, "arret-enregistrer", json!({"salarie": "SANSNIR", "dernier_jour": "2026-02-06", "debut": "2026-02-07", "fin": "2026-02-08",
         "motif": "01"}), jour));
     // Le fichier rendu est relatif a la compagnie.
-    let f = c.join(reussi(&route(&c, "arret-signaler", json!({"salarie": "SANSNIR", "dernier_jour": "2026-02-06", "nature": "04"}), jour))["fichier"].as_str().unwrap());
-    let texte = std::fs::read_to_string(&f).unwrap();
+    let f = reussi(&route(&c, "arret-signaler", json!({"salarie": "SANSNIR", "dernier_jour": "2026-02-06", "nature": "04"}), jour))["fichier"].as_str().unwrap().to_string();
+    let texte = std::fs::read_to_string(c.join(&f)).unwrap();
     assert!(texte.contains("S21.G00.30.001,'1900571123456'"), "le signalement porte le NIR :\n{}", texte);
     assert!(texte.contains("S21.G00.30.020,'1"), "le signalement porte le NTT declare en janvier a cote du NIR :\n{}", texte);
     // Son apercu se range au mois de l'evenement, et dit son jour.
@@ -84,13 +84,13 @@ fn le_nir_qui_arrive_vaut_de_tout_temps_et_le_signalement_porte_le_ntt_declare()
     reel["ligne"]["mode"] = json!("reel");
     reel["id"] = json!(format!("{}-9", reel["id"].as_str().unwrap()));
     std::fs::write(&journal, format!("{}{}\n", lignes, reel)).unwrap();
-    let parti = std::fs::read(&f).unwrap();
+    let parti = std::fs::read(c.join(&f)).unwrap();
     reussi(&route(&c, "arret-prolonger", json!({"salarie": "SANSNIR", "dernier_jour": "2026-02-06", "fin": "2026-02-10"}), jour));
     let r = route(&c, "arret-signaler", json!({"salarie": "SANSNIR", "dernier_jour": "2026-02-06", "nature": "04"}), jour);
     assert_eq!(r["ok"], json!(false), "{}", r);
-    assert_eq!(std::fs::read(&f).unwrap(), parti, "le signalement parti a ete reecrit");
+    assert_eq!(std::fs::read(c.join(&f)).unwrap(), parti, "le signalement parti a ete reecrit");
     // Effacé, il se refait tel qu'il est parti : d'après l'arrêt d'avant la prolongation.
-    std::fs::remove_file(&f).unwrap();
+    std::fs::remove_file(c.join(&f)).unwrap();
     reussi(&route(&c, "piece-partie", json!({"mois": "2026-02", "fichier": std::path::Path::new(&f).file_name().unwrap().to_str().unwrap()}), jour));
-    assert_eq!(std::fs::read(&f).unwrap(), parti, "le signalement parti ne se refait pas tel qu'il est parti");
+    assert_eq!(std::fs::read(c.join(&f)).unwrap(), parti, "le signalement parti ne se refait pas tel qu'il est parti");
 }

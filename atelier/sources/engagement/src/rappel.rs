@@ -377,7 +377,7 @@ pub fn contrat_fini_au_mois(contrat: &Paie, mois: Mois) -> Paie {
 /// Les lignes de cotisation de `avec` moins celles de `sans`, appariees par cotisation, la k-ieme de l'une avec la
 /// k-ieme de l'autre ; une ligne de l'une seule s'y prend entiere, de son signe. Le taux reste quand il est le meme des
 /// deux cotes : sinon la difference n'est pas la base par un taux.
-fn lignes_en_difference(avec: &[LigneCotisation], sans: &[LigneCotisation]) -> R<Vec<LigneCotisation>> {
+pub(crate) fn lignes_en_difference(avec: &[LigneCotisation], sans: &[LigneCotisation]) -> R<Vec<LigneCotisation>> {
     let rang = |lignes: &[LigneCotisation], i: usize| lignes[..i].iter().filter(|l| l.id == lignes[i].id).count();
     let trouvee = |lignes: &[LigneCotisation], l: &LigneCotisation, k: usize| lignes.iter().filter(|x| x.id == l.id).nth(k).cloned();
     let meme = |a: Option<Taux>, b: Option<Taux>| a.filter(|_| a == b);

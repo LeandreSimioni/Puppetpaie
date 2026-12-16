@@ -11,7 +11,7 @@ qui les citent : `dfs/`, `plafond-intermittents/`, `majoration-caisses-conges/`�
 entrepôt construit avant qu'il les garde) : chaque version datée d'un article suivi, en vigueur ou non, sous le jour où elle
 commence (`D241-7-20260615.xml`), et `releve.json` les liste sous `versions`. `xml/` porte toujours la dernière version ; un
 barème d'une année cite celle de son année dans `xml-versions/` (le barème 2026 : `xml-versions/D241-7-20260615.xml`, la
-version du 15/06/2026 au 11/11/2026), et le test des sources vérifie qu'elle est en vigueur cette année-là.
+version du 15/06/2026 au 11/11/2026 ; le SMIC de référence de la réduction générale daté du 01/01/2027 : `xml-versions/D241-7-20261111.xml`, issue du décret n° 2026-1037, qui vaut pour les périodes d’emploi à compter du 1er janvier 2027), et le test des sources vérifie qu'elle est en vigueur cette année-là.
 
 ## Les signalements d'événement de la DSN et leur délai (relevé du 15/10/2026)
 

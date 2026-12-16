@@ -19,7 +19,7 @@ use crate::catalogue::{Acte, Fiche, Refus, CASE_EXIGEE, ILLISIBLE, MANQUE, OPERA
 use crate::declaration::{charge, dit, legendes, Legende};
 use crate::catalogue::Route;
 use crate::enveloppe::{en_json, Charge, Dite, Phrase, Porte, Rendu};
-use crate::etapes::{ChargeMois, Moteur};
+use crate::etapes::Moteur;
 use compagnie::INTERFACE;
 use socle::ecran::Pastille;
 use droit::contexte::{Contexte, IdSalarie};
@@ -46,9 +46,9 @@ pub const ROUTES: &[Fiche] = &[
     Fiche {
         route: Route::EnvoiApercu,
         geste: "Montrer les documents du mois de chaque salarié, et à qui ils partiraient.",
-        charge: &ChargeMois::CHARGE,
+        charge: &ChargeEnvoiApercu::CHARGE,
         exemple: r#"{"mois":"2026-11"}"#,
-        rend: "un écran qui s'ouvre en boîte : titre (le mois), fermer ; encarts (d'où partent les courriels ; ce qui empêche les documents de partir ; ce qui est mis de côté, l'adresse qui part, qui n'a pas de courriel ; une compagnie fictive ; comment la liste se lit) ; rangs, un par salarié du mois (titre : son nom ; dit : son courriel quand la boîte est posée, ses pièces, et pour des documents corrigés, ce qui a changé ; pastille : à envoyer, envoyés le, ou corrigés à renvoyer ; actions : ce qui est parti pour lui, documents-partis ; coche : sa case, cle, cochee d'avance quand ses documents ne sont pas partis ou plus à jour, part : salaries) ; gestes (les boutons du bas, sur les salariés cochés, leur case salaries remplie de leur part : imprimer, et envoyer par courriel quand la boîte est posée, principal, demande du mot de passe ; aucun tant que rien n'est prêt)",
+        rend: "un écran qui s'ouvre en boîte, du mois, ou d'un salarié depuis sa carte (salarie : ses seules paies, ce qui empêche les autres ne l'empêche pas) : titre (le mois, et le nom du salarié d'une carte), fermer ; encarts (d'où partent les courriels ; ce qui empêche les documents de partir ; ce qui est mis de côté, l'adresse qui part, qui n'a pas de courriel ; une compagnie fictive ; comment la liste se lit) ; rangs, un par salarié du mois (titre : son nom ; dit : son courriel quand la boîte est posée, ses pièces, et pour des documents corrigés, ce qui a changé ; pastille : à envoyer, envoyés le, ou corrigés à renvoyer ; actions : ce qui est parti pour lui, documents-partis ; coche : sa case, cle, cochee d'avance quand ses documents ne sont pas partis ou plus à jour, part : salaries) ; gestes (les boutons du bas, sur les salariés cochés, leur case salaries remplie de leur part : imprimer, et envoyer par courriel quand la boîte est posée, principal, demande du mot de passe ; aucun tant que rien n'est prêt)",
         refus: &[MANQUE, ILLISIBLE, CASE_EXIGEE],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
@@ -97,7 +97,21 @@ pub const ROUTES: &[Fiche] = &[
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
         phrase: 0,
-        ecran: Ecran::GesteAvance(Place::Paie),
+        // Le clic sur le nom de toute pièce partie, partout où elle se nomme (la frise, l'historique d'un mois, les contrats).
+        ecran: Ecran::Lecture,
+    },
+    Fiche {
+        route: Route::ApercuDuBulletin,
+        geste: "Montrer le bulletin d'un salarié pour un mois, sans rien envoyer.",
+        charge: &crate::etapes::ChargeDuSalarieDuMois::CHARGE,
+        exemple: r#"{"mois":"2026-11","salarie":"SVOBODA"}"#,
+        rend: "phrase, fichier_ecrit (le PDF, marqué aperçu à la place du numéro, dans le dossier des aperçus, hors des sorties du mois : son chemin, son adresse, qui se télécharge ; aucun numéro pris, rien au journal, rien ne part)",
+        refus: &[Refus { classe: Classe::AucunDocument, corriger: "valider un engagement de ce salarié pour ce mois" }, MANQUE, ILLISIBLE, CASE_EXIGEE],
+        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
+        acte: Acte::Lit,
+        phrase: 0,
+        // La carte d'un engagement valide la rend sur son carre Documents (`etapes::carres`).
+        ecran: Ecran::Geste(Place::Paie),
     },
 ];
 
@@ -106,10 +120,11 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
     let ctx = porte.ctx;
     let compagnie = || variables_de_la_compagnie(&ctx.lu);
     match porte.route {
-        Route::EnvoiApercu => en_json(envoi_apercu(ctx, &compagnie(), charge.lire::<ChargeMois>()?.mois)?),
+        Route::EnvoiApercu => en_json(envoi_apercu(ctx, &compagnie(), charge.lire()?)?),
         Route::EnvoyerDocuments => en_json(envoyer_documents(ctx, &compagnie(), charge.lire()?, charge.mot_de_passe(), &mut || client_courriel(ctx))?),
         Route::DocumentsImprimer => en_json(documents_imprimer(ctx, &compagnie(), charge.lire()?, INTERFACE)?),
         Route::PiecePartie => en_json(piece_partie(ctx, &compagnie(), charge.lire()?)?),
+        Route::ApercuDuBulletin => en_json(apercu_du_bulletin(ctx, &compagnie(), charge.lire()?)?),
         autre => Err(crate::enveloppe::route_inconnue(autre.nom())),
     }
 }
@@ -138,7 +153,23 @@ impl Dite for PiecePartie {
     }
 }
 
+impl Dite for BulletinVu {
+    fn phrase(&self) -> &Phrase {
+        &self.phrase
+    }
+}
+
 // ------------------------------------------------------------------ les formes
+
+charge! {
+    /// La charge de `envoi-apercu` : le mois ; depuis une carte, son salarie (absent : tout le mois).
+    #[derive(Debug, Clone, Serialize)]
+    pub(crate) struct ChargeEnvoiApercu {
+        pub(crate) mois: Mois = legendes::MOIS,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub(crate) salarie: Option<IdSalarie> = dit("Salarié", "la clé du salarié d'une carte : ses seuls documents ; tout le mois sinon"),
+    }
+}
 
 charge! {
     /// La charge de `documents-imprimer` (et de l'horloge d'une compagnie fictive, pour ceux qui n'ont pas de courriel) :
@@ -191,6 +222,14 @@ struct PiecePartie {
     a_regarder: CheminRelatif,
 }
 
+/// Ce que rend `apercu-du-bulletin` : sa phrase, et le PDF ecrit (`fichier_ecrit` : la page le propose, a telecharger ou a
+/// ouvrir).
+#[derive(Debug, Serialize)]
+struct BulletinVu {
+    phrase: Phrase,
+    fichier_ecrit: socle::ecran::FichierEcrit,
+}
+
 /// Un message de l'apercu : a qui, la sorte de chaque piece (ce que l'ecran en dit), et, pour un
 /// renvoi de documents corriges, sa pastille et ce qui a change. Il se montre en rang de la boite (`en_rang`).
 struct MessageVu {
@@ -207,6 +246,9 @@ struct MessageVu {
     /// Ce qui est parti pour lui ce mois-ci (`documents-partis`) ; aucun : rien.
     parti: Option<crate::etapes::Action>,
     changements: Vec<String>,
+    /// Ses documents sont partis et ce qui a change ne se lit pas (`Choix::empeches`) : la phrase de son refus. Rien
+    /// ne repart pour lui ; sa case n'est pas cochee.
+    empeche: Option<String>,
 }
 
 /// Un depart des documents que la boite ouvre : imprimer, ou envoyer par courriel. Sa case `salaries` se coche parmi les
@@ -259,6 +301,9 @@ impl MessageVu {
             dit.push("Ce qui a changé :".to_string());
             dit.extend(self.changements);
         }
+        if let Some(phrase) = self.empeche {
+            dit.push(format!("Ses documents corrigés ne partent pas, ce qui a changé ne se lit pas. {}", phrase));
+        }
         let coche = crate::ecran::CocheDuRang { cle: self.cle.to_string(), cochee: self.coche, part: ValeursDesDocuments { salaries: vec![self.cle] }, question: None };
         RangDesDocuments { pastille: Some(self.pastille), actions: self.parti.into_iter().collect(), coche: Some(coche), ..RangDesDocuments::dit(self.nom, dit) }
     }
@@ -271,6 +316,17 @@ impl MessageVu {
 fn piece_partie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargePiecePartie) -> R<PiecePartie> {
     let chemin = crate::gestes::depart::piece_partie(ctx, compagnie, c.mois, &c.fichier)?;
     Ok(PiecePartie { phrase: Phrase::fixe("La pièce partie, telle qu'elle est partie."), a_regarder: chemin })
+}
+
+// ------------------------------------------------------------------ apercu-du-bulletin
+
+/// `apercu-du-bulletin` : le bulletin du salarie pour le mois, fait depuis sa paie validee (`depart::bulletin_a_part`) ;
+/// rien n'est numerote, note ni envoye.
+fn apercu_du_bulletin(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: crate::etapes::ChargeDuSalarieDuMois) -> R<BulletinVu> {
+    let pdf = crate::gestes::depart::bulletin_a_part(ctx, compagnie, c.mois, &c.salarie)?;
+    let phrase = socle::phrase!("Bulletin {} de {}, en aperçu : rien ne part.", socle::texte::de(&c.mois.libelle(Graphie::Accentuee)), ctx.nomme(&c.salarie));
+    let fichier_ecrit = socle::ecran::FichierEcrit::de(&ctx.racine, &pdf, "Aperçu du bulletin".to_string(), phrase.to_string())?;
+    Ok(BulletinVu { phrase, fichier_ecrit })
 }
 
 // ------------------------------------------------------------------ les outils
@@ -360,13 +416,14 @@ fn attestations_archivees(ctx: &Contexte, mois: Option<Mois>, seulement: Option<
 }
 
 /// `aer_manquantes` : les salaries dont France Travail a renvoye l'AER du mois, mais dont le PDF signe
-/// n'est pas dans `sorties/<mois>/envoi/`. Une archive qui ne se lit pas ne nomme personne : le releve la note.
-fn aer_manquantes(ctx: &Contexte, mois: Mois) -> R<Vec<String>> {
+/// n'est pas dans `sorties/<mois>/envoi/`. Une archive qui ne se lit pas ne nomme personne : le releve la note. `seul` :
+/// le salarie d'une carte, et son attestation seule.
+fn aer_manquantes(ctx: &Contexte, mois: Mois, seul: Option<&IdSalarie>) -> R<Vec<String>> {
     let sorties = documents::sorties_du_mois::SortiesDuMois::du_mois(&ctx.racine, mois)?;
     let (etiquette, aer) = (mois.etiquette(), documents::PieceDuMois::Aer);
     let mut out: Vec<String> = Vec::new();
     for groupe in attestations_archivees(ctx, Some(mois), None)?.vues.values() {
-        let Some(att) = groupe.first() else { continue };
+        let Some(att) = groupe.first().filter(|a| seul.is_none_or(|s| a.cle.as_ref() == Some(s))) else { continue };
         let rangee = match &att.cle {
             Some(cle) => sorties.existe(aer.dossier(), &envoi::nom_de_la_piece(aer, cle, &etiquette)?)?,
             None => false,
@@ -555,12 +612,17 @@ struct Prets {
     boite_liee: bool,
 }
 
-/// `documents_prets` : peut-on envoyer les documents du mois ? Le moteur repond, et dit pourquoi.
-fn documents_prets(ctx: &Contexte, mois: Mois, paies: &[engagement::calcul::Paie]) -> R<Prets> {
+/// `documents_prets` : peut-on envoyer les documents du mois (ceux du salarie `seul`, d'une carte) ? Le moteur repond, et
+/// dit pourquoi.
+fn documents_prets(ctx: &Contexte, mois: Mois, paies: &[engagement::calcul::Paie], seul: Option<&IdSalarie>) -> R<Prets> {
     // LES DOCUMENTS PARTENT DES QU'UN ENGAGEMENT EST VALIDE : ils se fabriquent a leur envoi, depuis sa paie ecrite.
     let mut empechements: Vec<String> = Vec::new();
     if paies.is_empty() {
-        empechements.push("Aucun engagement valide ce mois-ci : rien ne part d'un engagement en saisie.".to_string());
+        // D'une carte, son engagement est valide mais sa paie peut etre mise de cote : la phrase de cote dit pourquoi.
+        empechements.push(match seul {
+            Some(cle) => format!("Aucune paie de {} ne peut partir ce mois-ci.", ctx.nomme(cle)),
+            None => "Aucun engagement valide ce mois-ci : rien ne part d'un engagement en saisie.".to_string(),
+        });
     }
     // L'AER NE SE FABRIQUE PAS : France Travail la renvoie apres la DSN, et elle part avec les documents quand elle est la.
     let mut informations: Vec<String> = Vec::new();
@@ -570,7 +632,7 @@ fn documents_prets(ctx: &Contexte, mois: Mois, paies: &[engagement::calcul::Paie
                 .to_string(),
         );
     }
-    let manquent = aer_manquantes(ctx, mois)?;
+    let manquent = aer_manquantes(ctx, mois, seul)?;
     if !manquent.is_empty() {
         informations.push(format!(
             "L'attestation employeur (AER) est revenue de France Travail, mais elle n'est pas signee pour {} : la paie ne confirme pas ce qu'elle affiche, ou le nom n'est pas reconnu. Voir les messages de l'ouverture.",
@@ -635,17 +697,20 @@ fn preparer(ctx: &Contexte, paies: &[engagement::calcul::Paie], mois: Mois, sort
 /// Ce qui peut partir de `mois` (`engagement::etats::validees_du_mois` : la saisie des engagements valides et leurs paies
 /// ecrites), numerote. L'envoi des documents (`envoyer_documents`) prepare ses messages sur les memes paies que l'apercu.
 /// `departs` : ce qui est parti, lu une fois par le geste. Le chapitre refuse d'un salarie ne ferme pas les documents des
-/// autres : il se rend a part, et sa phrase se dit (`phrases_de_cote`).
-pub(crate) fn charger_le_mois(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, departs: &engagement::departs::Departs) -> R<(Vec<engagement::calcul::Paie>, Vec<engagement::etats::PaieDeCote>)> {
+/// autres : il se rend a part, et sa phrase se dit (`phrases_de_cote`). `parmi` : les salaries choisis (celui d'une
+/// carte, ceux qu'un envoi coche), dont seules les paies se lisent (« On ne charge que ce qu'on ouvre ») ; aucun : tout
+/// le mois.
+pub(crate) fn charger_le_mois(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, departs: &engagement::departs::Departs, parmi: Option<&[IdSalarie]>) -> R<(Vec<engagement::calcul::Paie>, Vec<engagement::etats::PaieDeCote>)> {
+    let de_lui = |s: Option<&IdSalarie>| parmi.is_none_or(|choisis| s.is_some_and(|x| choisis.contains(x)));
     // Un mois sans engagement valide n'a aucune paie.
-    let (mut paies, de_cote) = match engagement::etats::validees_du_mois_et_de_cote(ctx, compagnie, mois, departs)? {
+    let (mut paies, de_cote) = match engagement::etats::validees_du_mois_et_de_cote(ctx, compagnie, mois, departs, &|v| de_lui(v.objet().carte().salarie.as_ref()))? {
         Some((_, paies, de_cote)) => (paies, de_cote),
         None => (Vec::new(), Vec::new()),
     };
     documents::ecrire_documents::numeroter(ctx, &mut paies, mois.annee(), departs)?;
     // Les versements de rappels des contrats finis ont leur bulletin du mois, apres les paies des engagements, a leur
     // numero d'entree (`gestes::depart::fabriquer_documents`).
-    paies.extend(engagement::etats::versements_valides_du_mois(ctx, compagnie, mois)?);
+    paies.extend(engagement::etats::versements_valides_du_mois_parmi(ctx, compagnie, mois, &|s| de_lui(Some(s)))?);
     Ok((paies, de_cote))
 }
 
@@ -654,18 +719,20 @@ fn phrases_de_cote(de_cote: &[engagement::etats::PaieDeCote]) -> Vec<String> {
     de_cote.iter().map(|d| format!("{} Ses documents ne partent pas.", d.phrase())).collect()
 }
 
-/// `apercu_envoi` : ce que chaque salarie recevrait, sans rien envoyer.
-fn envoi_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, le_mois: Mois) -> R<ApercuEnvoi> {
+/// `apercu_envoi` : ce que chaque salarie recevrait, sans rien envoyer ; depuis une carte (`salarie`), ce que lui seul
+/// recevrait : seules ses paies se lisent, et ce qui empeche les autres ne l'empeche pas.
+fn envoi_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeEnvoiApercu) -> R<ApercuEnvoi> {
+    let (le_mois, seul) = (c.mois, c.salarie.as_ref());
     let mois = le_mois;
     // Ce qui peut partir du mois, numerote ; ce qui est parti, lu une fois.
     let departs = envois::journal::lu(&ctx.racine)?.departs;
-    let (paies, de_cote) = charger_le_mois(ctx, compagnie, mois, &departs)?;
+    let (paies, de_cote) = charger_le_mois(ctx, compagnie, mois, &departs, seul.map(std::slice::from_ref))?;
     let m = Moteur::nouveau(ctx, compagnie);
-    let prets = documents_prets(ctx, mois, &paies)?;
+    let prets = documents_prets(ctx, mois, &paies, seul)?;
     let pret = prets.empechements.is_empty();
     let sorties = documents::DossierDuMois::Sorties.dans(&ctx.racine, mois);
     // A QUI ILS PARTENT : le meme choix que l'envoi (`choisir`).
-    let choix = choisir(ctx, compagnie, mois, &paies)?;
+    let choix = choisir(ctx, compagnie, mois, &paies, crate::redire::preuve(ctx)?)?;
     // CE QUI PARTIRA, nomme sans etre fabrique : les documents s'ecrivent, numerotes, a l'envoi (`envoyer_documents`).
     let messages = if pret { preparer(ctx, &paies, mois, &sorties)? } else { Vec::new() };
     let (mut expediteur, mut avertissements) = (String::new(), phrases_de_cote(&de_cote));
@@ -686,32 +753,35 @@ fn envoi_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, le_mois: Moi
             avertissements.push(sans_courriel_dit(&sans.join(", ")));
         }
     }
-    let lignes = m.lignes()?;
     // Ce qui est deja parti : la meme lecture que la case Documents de l'engagement (`etapes::documents_partis`).
-    let partis = crate::etapes::documents_partis(ctx, mois, &m.etats_du_mois(le_mois)?, &lignes)?;
+    let partis = crate::etapes::documents_partis(ctx, mois, &m.etats_du_mois(le_mois)?)?;
     let messages: Vec<MessageVu> = messages
         .into_iter()
         .map(|x| {
             let renvoi = choix.renvois.get(&x.cle);
+            let empeche = choix.empeches.get(&x.cle).cloned();
             let parti = partis.get(&x.cle);
             let pieces = x.pieces.iter().map(|p| NomDeFichier::du(p)).collect::<R<Vec<_>>>()?;
-            let pastille = match (renvoi, parti) {
+            let pastille = match (renvoi, &empeche, parti) {
                 // Un renvoi : des documents corriges, qui remplacent ceux deja partis (a faire partir).
-                (Some(r), _) => Pastille::de(socle::ecran::EtatDEcran::AFaire, &format!("documents corrigés — remplacent ceux du {}", r.envoye_le.jj_mm_aaaa())),
-                (None, Some(p)) => Pastille::de(socle::ecran::EtatDEcran::Fait, &format!("envoyés le {}", p.quand.jour().jj_mm())),
-                (None, None) => Pastille::de(socle::ecran::EtatDEcran::AFaire, "à envoyer"),
+                (Some(r), _, _) => Pastille::de(socle::ecran::EtatDEcran::AFaire, &format!("documents corrigés — remplacent ceux du {}", r.envoye_le.jj_mm_aaaa())),
+                // Ce qui a change ne se lit pas : rien ne repart, la phrase de son rang dit pourquoi.
+                (None, Some(_), _) => Pastille::de(socle::ecran::EtatDEcran::Refuse, "ne repartent pas"),
+                (None, None, Some(p)) => Pastille::de(socle::ecran::EtatDEcran::Fait, &format!("envoyés le {}", p.quand.jour().jj_mm())),
+                (None, None, None) => Pastille::de(socle::ecran::EtatDEcran::AFaire, "à envoyer"),
             };
             // Ce qui est deja parti pour lui ce mois-ci, envoi par envoi.
-            let charge = crate::historique_mois::ChargeDocumentsPartis { mois, salarie: x.cle.clone() };
+            let charge = crate::etapes::ChargeDuSalarieDuMois { mois, salarie: x.cle.clone() };
             let parti = (renvoi.is_some() || parti.is_some()).then(|| crate::etapes::action(Route::DocumentsPartis, charge, None, "Ce qui est parti…".into()));
             Ok(MessageVu {
                 // Ce que l'ecran en dit : la sorte de chaque piece, pas son nom de fichier.
                 sortes: pieces.iter().map(|p| crate::historique_mois::rubrique_de(p.texte())).collect(),
                 renvoi: renvoi.is_some(),
-                coche: !choix.a_jour.contains(&x.cle),
+                coche: !choix.a_jour.contains(&x.cle) && empeche.is_none(),
                 pastille,
                 parti,
                 changements: renvoi.into_iter().flat_map(changements_dits).collect(),
+                empeche,
                 cle: x.cle,
                 nom: x.nom,
                 destinataire: x.destinataire,
@@ -752,7 +822,10 @@ fn envoi_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, le_mois: Moi
     }
     let phrase = socle::phrase!("Documents à envoyer par courriel, de {} : {}.", expediteur, socle::ecran::compte(messages.len(), "message", "messages"));
     let rangs = messages.into_iter().map(|x| x.en_rang(prets.boite_liee)).collect();
-    let titre = format!("Les documents — {}", mois.libelle(Graphie::Accentuee));
+    let titre = match seul {
+        Some(cle) => format!("Les documents de {} — {}", ctx.nomme(cle), mois.libelle(Graphie::Accentuee)),
+        None => format!("Les documents — {}", mois.libelle(Graphie::Accentuee)),
+    };
     Ok(ApercuEnvoi { phrase, boite: crate::ecran::EcranEnBoite { titre, fermer: crate::FERMER, se_ferme_apres_un_geste: false, ecran: EcranDesDocuments { encarts, gestes, rangs, ..EcranDesDocuments::vide() } } })
 }
 
@@ -762,15 +835,10 @@ fn demande_documents(ctx: &Contexte, mois: Mois) -> R<compagnie::demande::Demand
     crate::coffre::demande(&ctx.racine, &format!("envoyer par courriel aux salariés cochés leurs documents {}", socle::texte::de(&mois.libelle(Graphie::Accentuee))))
 }
 
-/// Le resume de la paie de `cle` que `choisir` a fait pour chaque salarie servi, a garder au journal avec l'envoi.
-fn resume_choisi(choix: &Choix, cle: &IdSalarie) -> R<envoi::ResumeDePaie> {
-    choix.resumes.get(cle).cloned().ok_or_else(|| socle::refus!("La paie de {} n'a pas de résumé : ses documents ne se servent pas.", cle))
-}
-
-/// Ce que l'ecran dit d'un renvoi : chaque ligne de ce qui a change, ou que le resume de la paie n'a pas bouge.
+/// Ce que l'ecran dit d'un renvoi : chaque ligne de ce qui a change, ou qu'aucun montant n'a bouge.
 fn changements_dits(r: &envoi::Renvoi) -> Vec<String> {
     if r.changements.is_empty() {
-        vec![envois::envoi::RIEN_DANS_LE_RESUME.trim_start_matches([' ', '-']).to_string()]
+        vec![envois::envoi::MONTANTS_INCHANGES.trim_start_matches([' ', '-']).to_string()]
     } else {
         r.changements.iter().map(|l| l.trim_start().trim_start_matches("- ").to_string()).collect()
     }
@@ -858,7 +926,7 @@ const PIECES_A_IMPRIMER: [documents::PieceDuMois; 3] = [documents::PieceDuMois::
 pub(crate) fn documents_imprimer(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeDocumentsImprimer, qui: &str) -> R<DocumentsImprimes> {
     let mois = c.mois;
     let departs = envois::journal::lu(&ctx.racine)?.departs;
-    let (paies, de_cote) = charger_le_mois(ctx, compagnie, mois, &departs)?;
+    let (paies, de_cote) = charger_le_mois(ctx, compagnie, mois, &departs, None)?;
     if paies.is_empty() {
         return Err(erreur(
             Classe::AucunDocument,
@@ -878,7 +946,12 @@ pub(crate) fn documents_imprimer(ctx: &Contexte, compagnie: &VariablesDeLaCompag
     if cles.is_empty() {
         return Err(refus("Aucun salarié coché. Rien n'est imprimé."));
     }
-    let choix = choisir(ctx, compagnie, mois, &paies)?;
+    let choix = choisir(ctx, compagnie, mois, &paies, crate::redire::preuve(ctx)?)?;
+    // Un salarie empeche (ce qui a change ne se lit pas) ne s'imprime pas : l'acte le dit ; les autres s'impriment.
+    let (cles, empeches) = choix.sans_les_empeches(cles, |c| nom_de_la_paie(&paies, c));
+    if cles.is_empty() {
+        return Err(refus(format!("{} Rien n'est imprimé.", empeches.join(" "))));
+    }
     // Les paies que la fabrication ecrit, et leurs numeros, se tiennent dans le brouillon du geste, pose une fois ses
     // refus passes : un refus n'ecrit aucune paie.
     let brouillon = engagement::stock::Brouillon::au_besoin(&ctx.racine);
@@ -898,7 +971,7 @@ pub(crate) fn documents_imprimer(ctx: &Contexte, compagnie: &VariablesDeLaCompag
             cle: cle.clone(),
             nom: noms.get(cle).cloned(),
             pieces: siennes.iter().map(|p| NomDeFichier::du(p)).collect::<R<_>>()?,
-            resume: resume_choisi(&choix, cle)?,
+            resume: std::marker::PhantomData,
             renvoi: choix.renvois.contains_key(cle),
         });
         pieces.extend(siennes);
@@ -910,6 +983,7 @@ pub(crate) fn documents_imprimer(ctx: &Contexte, compagnie: &VariablesDeLaCompag
     let impression = sorties.ecrire(|s| crate::gestes::signature::reunir_pour_imprimer(s, "documents", &etiq, &pieces))?;
     let nom_impression = NomDeFichier::du(&impression)?;
     let mut avertissements = phrases_de_cote(&de_cote);
+    avertissements.extend(empeches);
     avertissements.extend(documents.avertissements.iter().cloned());
     documents.engager(ctx, mois)?;
     if let Some(b) = brouillon {
@@ -958,13 +1032,15 @@ pub(crate) struct EnvoiPrepare {
     /// La duree de la preparation (lecture du mois, messages, boite) : le journal la garde.
     preparation: std::time::Duration,
 }
-/// A QUI LES DOCUMENTS DU MOIS PARTENT. Chaque salarie du mois est dans l'un de trois cas, lus dans le journal
+/// A QUI LES DOCUMENTS DU MOIS PARTENT. Chaque salarie du mois est dans l'un de quatre cas, lus dans le journal
 /// (`crate::etapes::documents_partis` : ce que l'engagement sait de ce qui est parti) et dans ses engagements :
 ///
 /// * ses documents ne sont jamais partis : ils partent, avec le premier courriel ;
 /// * ils sont partis, et la paie d'un de ses engagements a change depuis la version sur laquelle ils sont partis
 ///   (`engagement::etats::a_refaire`, un bulletin rectificatif) : ils repartent refaits, avec le courriel qui dit ce qui
-///   a change (`envoi::CORPS_RENVOI`, `envoi::ce_qui_a_change` : ce que dit la frise, puis le brut et le net) ;
+///   a change (`envoi::CORPS_RENVOI`, `envoi::ce_qui_a_change` : ce que la paie compte, `bulletins_a_refaire`) ;
+/// * ils sont partis et ce qui a change ne se lit pas (`CeQuiAChange::Empeche`) : rien ne repart pour lui, la phrase
+///   de son refus le dit, et les autres partent ;
 /// * ils sont partis et sa paie n'a pas bouge : ils ne repartent pas.
 ///
 /// Quand TOUS sont a jour, l'envoi est un renvoi voulu, a l'identique : tous repartent, avec le premier courriel.
@@ -972,83 +1048,201 @@ pub(crate) struct EnvoiPrepare {
 pub(crate) struct Choix {
     /// Ceux dont la paie a change depuis l'envoi de leurs documents : le jour de l'envoi, ce qui a change.
     pub(crate) renvois: HashMap<IdSalarie, envoi::Renvoi>,
+    /// Ceux dont les documents sont partis et dont ce qui a change ne se lit pas : la phrase de son refus.
+    pub(crate) empeches: HashMap<IdSalarie, String>,
     /// Ceux dont les documents sont partis et dont la paie n'a pas change.
     pub(crate) a_jour: std::collections::HashSet<IdSalarie>,
-    /// Le resume de la paie de chaque salarie du mois, a noter au journal avec l'envoi.
-    pub(crate) resumes: HashMap<IdSalarie, envoi::ResumeDePaie>,
 }
 
 impl Choix {
-    /// Ce qui part, parmi les messages de tout le mois : ceux qui ne sont pas a jour ; s'ils le sont tous, tous.
+    /// Ce qui part, parmi les messages de tout le mois sans les empeches (`sans_les_empeches`) : ceux qui ne sont pas a
+    /// jour ; s'ils le sont tous, tous.
     pub(crate) fn garder<T>(&self, messages: Vec<T>, cle: impl Fn(&T) -> &IdSalarie) -> Vec<T> {
         if messages.iter().all(|m| self.a_jour.contains(cle(m))) {
             return messages;
         }
         messages.into_iter().filter(|m| !self.a_jour.contains(cle(m))).collect()
     }
+
+    /// Ce que l'acte dit d'un salarie empeche parmi `cles`, nomme par `nom` : ses documents ne partent pas, et
+    /// pourquoi. Rend les autres cles, et ces phrases.
+    pub(crate) fn sans_les_empeches(&self, cles: Vec<IdSalarie>, nom: impl Fn(&IdSalarie) -> String) -> (Vec<IdSalarie>, Vec<String>) {
+        let (empeches, autres): (Vec<IdSalarie>, Vec<IdSalarie>) = cles.into_iter().partition(|c| self.empeches.contains_key(c));
+        let phrases = empeches.iter().filter_map(|c| self.empeches.get(c).map(|p| empeche_dit(&nom(c), p))).collect();
+        (autres, phrases)
+    }
+}
+
+/// Ce que l'ecran et l'acte disent d'un salarie dont ce qui a change ne se lit pas.
+fn empeche_dit(nom: &str, phrase: &str) -> String {
+    format!("{} : ses documents corrigés ne partent pas, ce qui a changé ne se lit pas. {}", nom, phrase)
+}
+
+/// CE QUI A CHANGE POUR UN SALARIE dont les documents du mois sont partis et dont un bulletin est a refaire : ce que
+/// le courriel de renvoi dit (`envoi::ce_qui_a_change`), ou la phrase du refus qui empeche de le lire ; un empechement
+/// ne fait jamais un renvoi et ne s'ecrit dans aucun courriel.
+enum CeQuiAChange {
+    Change(Vec<String>),
+    Empeche(String),
+}
+
+/// Les bulletins a refaire du mois (`bulletins_a_refaire`), et si le mois se corrige ailleurs quand il a fallu le lire
+/// (`declarations::produire_regularisations::se_corrige_ailleurs`, lu au premier bulletin a refaire, une fois).
+struct BulletinsARefaire {
+    par_salarie: HashMap<IdSalarie, CeQuiAChange>,
+    clos: Option<bool>,
 }
 
 /// Les salaries de `mois` dont un engagement a un bulletin a refaire (la paie de ce mois a change depuis la version sur
-/// laquelle ses documents sont partis, `engagement::etats::a_refaire`), et ce qui a change dans leurs engagements depuis
-/// cette version (`engagement::versions::depuis`, ce que dit la frise) ; un salarie a plusieurs engagements nomme
-/// chacun par son contrat.
-pub(crate) fn bulletins_a_refaire(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, departs: &engagement::departs::Departs) -> R<HashMap<IdSalarie, Vec<String>>> {
-    let mut par_salarie: HashMap<IdSalarie, Vec<(Option<engagement::numeros::NumeroContrat>, Vec<String>)>> = HashMap::new();
-    for e in engagement::etats::tels_qu_ecrits(ctx, mois, departs)? {
-        let Some(v) = e.valide() else { continue };
-        let depuis = engagement::etats::a_refaire(ctx, compagnie, v, departs)?.into_iter().find_map(|a| match a {
-            engagement::etats::ARefaire::Bulletin { mois: m, depuis } if m == mois => Some(depuis),
-            _ => None,
-        });
-        let Some(depuis) = depuis else { continue };
-        let brut = &*v.objet().brut;
-        if let Some(c) = &brut.saisie.carte.salarie {
-            let contrat = brut.saisie.carte.numero.clone();
-            par_salarie.entry(c.clone()).or_default().push((contrat, engagement::versions::depuis(ctx, v, depuis)?));
+/// laquelle ses documents sont partis, `engagement::etats::a_refaire`), et ce qui a change pour chacun
+/// (`ce_qui_a_change_pour`). Un salarie qui a plusieurs engagements valides dans le mois nomme chacun par son contrat :
+/// chaque net dit est celui d'un contrat. Un engagement dont ce qui a change ne se lit pas (son bulletin a refaire
+/// compris) empeche son salarie (`CeQuiAChange::Empeche`), et les autres se lisent ; seule une panne remonte
+/// (`Echec::refuse_un_mois`). Seuls ceux de `parmi` se lisent. `journal` : ou se lit ce que le bulletin
+/// parti a imprime.
+fn bulletins_a_refaire(
+    ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, journal: &envois::journal::Journal, parmi: &[IdSalarie], rien_n_attend: droit::contexte::RienNAttend,
+) -> R<BulletinsARefaire> {
+    let departs = &journal.departs;
+    let mut clos: Option<bool> = None;
+    let etats = engagement::etats::tels_qu_ecrits(ctx, mois, departs)?;
+    let mut valides: HashMap<&IdSalarie, usize> = HashMap::new();
+    for v in etats.iter().filter_map(|e| e.valide()) {
+        if let Some(c) = &v.objet().carte().salarie {
+            *valides.entry(c).or_default() += 1;
         }
     }
-    Ok(par_salarie
-        .into_iter()
-        .map(|(c, engs)| {
-            let plusieurs = engs.len() > 1;
-            let faits = engs
-                .into_iter()
-                .flat_map(|(contrat, faits)| {
-                    faits.into_iter().map(move |f| match (&contrat, plusieurs) {
-                        (Some(n), true) => format!("contrat n° {} : {}", n, f),
-                        _ => f,
-                    })
-                })
-                .collect();
-            (c, faits)
-        })
-        .collect())
+    let mut par_salarie: HashMap<IdSalarie, CeQuiAChange> = HashMap::new();
+    for v in etats.iter().filter_map(|e| e.valide()) {
+        let Some(cle) = v.objet().carte().salarie.as_ref().filter(|s| parmi.contains(s)) else { continue };
+        let contrat = v.objet().carte().numero.clone();
+        let nomme = |f: String| match (&contrat, valides.get(cle).is_some_and(|n| *n > 1)) {
+            (Some(n), true) => format!("contrat n° {} : {}", n, f),
+            _ => f,
+        };
+        let lu = match ce_qui_a_change_pour(ctx, compagnie, v, journal, mois, &mut clos, rien_n_attend) {
+            Ok(None) => continue,
+            Ok(Some(faits)) => CeQuiAChange::Change(faits.into_iter().map(nomme).collect()),
+            Err(e) if e.refuse_un_mois() => CeQuiAChange::Empeche(nomme(e.phrase)),
+            Err(e) => return Err(e),
+        };
+        // Un engagement empeche empeche son salarie : ses autres changements ne partent pas sans lui.
+        let siens = par_salarie.remove(cle);
+        par_salarie.insert(cle.clone(), match (siens, lu) {
+            (None, lu) => lu,
+            (Some(CeQuiAChange::Change(mut a)), CeQuiAChange::Change(b)) => {
+                a.extend(b);
+                CeQuiAChange::Change(a)
+            }
+            (Some(CeQuiAChange::Empeche(a)), CeQuiAChange::Empeche(b)) => CeQuiAChange::Empeche(format!("{} {}", a, b)),
+            (Some(CeQuiAChange::Empeche(p)), CeQuiAChange::Change(_)) | (Some(CeQuiAChange::Change(_)), CeQuiAChange::Empeche(p)) => CeQuiAChange::Empeche(p),
+        });
+    }
+    Ok(BulletinsARefaire { par_salarie, clos })
 }
 
-/// Le choix, pour le mois `mois`, sur ses paies validees (`crate::documents::charger_le_mois`).
-pub(crate) fn choisir(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, paies: &[engagement::calcul::Paie]) -> R<Choix> {
-    let journal = envois::journal::lu(&ctx.racine)?;
-    let partis = crate::etapes::documents_partis(ctx, mois, &engagement::etats::tels_qu_ecrits(ctx, mois, &journal.departs)?, &journal.lignes)?;
-    let cles: Vec<IdSalarie> = paies.iter().map(|p| p.salarie.id.clone()).collect();
-    let mut resumes: HashMap<IdSalarie, envoi::ResumeDePaie> = HashMap::new();
-    for cle in &cles {
-        if resumes.contains_key(cle) {
-            continue;
+/// Les departs tels qu'ils etaient quand les documents de `mois` sont partis sur la version `n` de l'engagement
+/// (`cle`, `numero`) : le journal jusqu'a la ligne de cet envoi (`envois::journal::departs_des_lignes`, comme
+/// `gestes::depart::refaire_les_documents`). Le prelevement que le bulletin parti a imprime se lit dans ces departs.
+fn departs_a_l_envoi_des_documents(
+    journal: &envois::journal::Journal, cle: &IdSalarie, numero: &engagement::numeros::NumeroContrat, mois: Mois, n: engagement::stock::VersionDeLEngagement,
+) -> R<engagement::departs::Departs> {
+    let parti = journal.departs.de(cle, numero).iter().rev().find(|d| d.envoi == engagement::departs::Envoi::Documents && d.mois == Some(mois) && d.version == n);
+    let ligne = parti.and_then(|d| {
+        journal.lignes.iter().rposition(|l| l.documents().is_some() && l.quand() == d.le && l.versions().into_iter().flatten().any(|x| x.salarie == *cle && x.numero == *numero && x.version == n))
+    });
+    let Some(rang) = ligne else {
+        return Err(socle::refus!("L'envoi des documents de ce mois sur la version {} de cet engagement ne se trouve pas dans le journal : le signaler au développeur.", n));
+    };
+    Ok(envois::journal::departs_des_lignes(&journal.lignes[..=rang]))
+}
+
+/// CE QUI A CHANGE DANS LA PAIE DE `mois` de l'engagement valide `v` depuis la version sur laquelle ses documents sont
+/// partis, tel que le bulletin refait l'imprime : les bornes du contrat (`engagement::versions::depuis`), les lignes de
+/// remuneration dont le montant change (`documents::bulletin::lignes_changees`), puis ses nets : ceux du rectificatif
+/// qui porte l'ecart quand le mois se corrige ailleurs (`clos`, lu au premier bulletin a refaire et garde pour les
+/// suivants ; le meme calcul que le bulletin, `gestes::depart::ecart_avec_le_bulletin_parti`), sinon le net a payer
+/// apres impot, chaque paie au prelevement que son bulletin imprime (`documents::prelevement::des_paies`) : la paie
+/// partie au prelevement des departs d'alors (`departs_a_l_envoi_des_documents`), la presente a celui d'aujourd'hui.
+/// `None` : son bulletin n'est pas a refaire.
+fn ce_qui_a_change_pour(
+    ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, v: &engagement::etats::Valide, journal: &envois::journal::Journal, mois: Mois, clos: &mut Option<bool>,
+    rien_n_attend: droit::contexte::RienNAttend,
+) -> R<Option<Vec<String>>> {
+    let departs = &journal.departs;
+    let depuis = engagement::etats::a_refaire(ctx, compagnie, v, departs)?.into_iter().find_map(|a| match a {
+        engagement::etats::ARefaire::Bulletin { mois: m, depuis } if m == mois => Some(depuis),
+        _ => None,
+    });
+    let Some(n) = depuis else { return Ok(None) };
+    let clos = match *clos {
+        Some(c) => c,
+        None => *clos.insert(declarations::produire_regularisations::se_corrige_ailleurs(ctx, departs, mois)?),
+    };
+    let mut faits = engagement::versions::depuis(ctx, v, n)?;
+    let presente = v.version().ok_or_else(|| socle::refus!("La validation de cet engagement ne porte pas son numéro de version : le signaler au développeur."))?;
+    let paie = |x| engagement::etats::paie_de_la_version_n(ctx, compagnie, v.objet(), x, mois);
+    let (avant, apres) = (paie(n)?, paie(presente)?);
+    let mut lignes = documents::bulletin::lignes_changees(ctx, avant.as_ref(), apres.as_ref())?;
+    if let (Some(a), Some(p)) = (&avant, &apres) {
+        if clos {
+            let ecart = crate::gestes::depart::ecart_avec_le_bulletin_parti(ctx, compagnie, v, departs, mois, p, a, rien_n_attend)?;
+            lignes.extend(documents::bulletin::nets_du_rectificatif(&ecart));
+        } else {
+            // Une paie sans bulletin (un mois sans paie) n'a pas de prelevement ; une paie qui en a un bulletin et pas
+            // de prelevement ecrit se refuse (`prelevement::des_paies`).
+            let pas = |x: &engagement::calcul::Paie, d: &engagement::departs::Departs| -> R<Option<droit::pas::Versement>> {
+                Ok(documents::prelevement::des_paies(ctx, compagnie, std::slice::from_ref(x), d)?.into_iter().flatten().next())
+            };
+            let (cle, numero) = match (&v.objet().carte().salarie, &v.objet().carte().numero) {
+                (Some(c), Some(n)) => (c, n),
+                _ => return Err(socle::refus!("Cet engagement, dont les documents sont partis, ne porte pas son salarié ou son numéro de contrat : le signaler au développeur.")),
+            };
+            let alors = departs_a_l_envoi_des_documents(journal, cle, numero, mois, n)?;
+            if let (Some(pa), Some(pp)) = (pas(a, &alors)?, pas(p, departs)?) {
+                lignes.extend(documents::bulletin::net_paye_change(a, &pa, p, &pp));
+            }
         }
-        let siennes: Vec<&engagement::calcul::Paie> = paies.iter().zip(&cles).filter(|(_, c)| *c == cle).map(|(p, _)| p).collect();
-        resumes.insert(cle.clone(), envoi::resume_de(&siennes));
     }
-    let changes = bulletins_a_refaire(ctx, compagnie, mois, &journal.departs)?;
-    let mut choix = Choix { resumes, ..Choix::default() };
-    let declaration = declaration_de_la_correction(ctx, compagnie, mois)?;
-    for (cle, parti) in &partis {
-        let Some(faits) = changes.get(cle) else {
-            choix.a_jour.insert(cle.clone());
-            continue;
+    faits.extend(lignes.iter().map(documents::bulletin::LigneChangee::dit));
+    Ok(Some(faits))
+}
+
+/// Le choix, pour le mois `mois`, sur ses paies validees (`crate::documents::charger_le_mois`) : il ne regarde que les
+/// salaries de ces paies (celui d'une carte, quand elles ne sont que les siennes).
+pub(crate) fn choisir(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, paies: &[engagement::calcul::Paie], rien_n_attend: droit::contexte::RienNAttend) -> R<Choix> {
+    let journal = envois::journal::lu(&ctx.racine)?;
+    let partis = crate::etapes::documents_partis(ctx, mois, &engagement::etats::tels_qu_ecrits(ctx, mois, &journal.departs)?)?;
+    let cles: Vec<IdSalarie> = paies.iter().map(|p| p.salarie.id.clone()).collect();
+    let BulletinsARefaire { par_salarie, clos } = bulletins_a_refaire(ctx, compagnie, mois, &journal, &cles, rien_n_attend)?;
+    let mut choix = Choix::default();
+    // Ou la correction se declare ne se lit que pour un renvoi, et le mois clos n'est lu qu'une fois.
+    let mut declaration: Option<Option<DeclarationDUneCorrection>> = None;
+    for (cle, parti) in partis.iter().filter(|(c, _)| cles.contains(c)) {
+        let faits = match par_salarie.get(cle) {
+            None => {
+                choix.a_jour.insert(cle.clone());
+                continue;
+            }
+            Some(CeQuiAChange::Empeche(phrase)) => {
+                choix.empeches.insert(cle.clone(), phrase.clone());
+                continue;
+            }
+            Some(CeQuiAChange::Change(faits)) => faits,
+        };
+        let d = match &mut declaration {
+            Some(d) => d,
+            None => {
+                let clos = match clos {
+                    Some(c) => c,
+                    None => declarations::produire_regularisations::se_corrige_ailleurs(ctx, &journal.departs, mois)?,
+                };
+                declaration.insert(if clos { Some(declaration_de_la_correction(ctx, compagnie, mois, rien_n_attend)?) } else { None })
+            }
         };
         let envoye_le = parti.quand.jour();
-        let changements = envoi::ce_qui_a_change(faits, parti.resume.as_ref(), choix.resumes.get(cle));
-        let declaration = declaration.as_ref().map(|d| d(cle)).into_iter().collect();
+        let changements = envoi::ce_qui_a_change(faits);
+        let declaration = d.as_ref().map(|d| d(cle)).into_iter().collect();
         choix.renvois.insert(cle.clone(), envoi::Renvoi { envoye_le, changements, declaration });
     }
     Ok(choix)
@@ -1061,14 +1255,11 @@ type DeclarationDUneCorrection = Box<dyn Fn(&IdSalarie) -> String>;
 /// sera declaree avec la paie d'un mois suivant. La DSN du mois ne se refait pas (`se_corrige_ailleurs` : sa DSN est
 /// partie et l'annule-et-remplace n'est plus admis, ou c'est celle de l'ancien logiciel) ; une correction deja portee
 /// par une DSN partie se lit dans ce qui est parti (`corrections_du_mois`), une correction a porter part dans la DSN
-/// qui porte le mois (`compagnie::etat_dsn::dsn_qui_porte`). `None` : le mois se corrige dans sa propre DSN.
-fn declaration_de_la_correction(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois) -> R<Option<DeclarationDUneCorrection>> {
-    let departs = journal::lu(&ctx.racine).map(|j| j.departs)?;
-    if !declarations::produire_regularisations::se_corrige_ailleurs(ctx, &departs, mois)? {
-        return Ok(None);
-    }
+/// qui porte le mois (`compagnie::etat_dsn::dsn_qui_porte`). Ne se lit que pour un mois clos (`choisir`) : un mois
+/// qui se corrige dans sa propre DSN n'ajoute rien au courriel.
+fn declaration_de_la_correction(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, rien_n_attend: droit::contexte::RienNAttend) -> R<DeclarationDUneCorrection> {
     let porteur = compagnie::etat_dsn::dsn_qui_porte(ctx, mois)?;
-    let (a_porter, portees) = crate::regularisation::corrections_du_mois(ctx, compagnie, mois)?;
+    let (a_porter, portees) = crate::regularisation::corrections_du_mois(ctx, compagnie, mois, rien_n_attend)?;
     let mut porteurs: HashMap<IdSalarie, Mois> = HashMap::new();
     for c in portees {
         if let Some(par) = c.portee_par {
@@ -1079,7 +1270,7 @@ fn declaration_de_la_correction(ctx: &Contexte, compagnie: &VariablesDeLaCompagn
         porteurs.remove(&c.salarie);
     }
     let de = crate::regularisation::de_mois_en_clair(mois);
-    Ok(Some(Box::new(move |cle: &IdSalarie| {
+    Ok(Box::new(move |cle: &IdSalarie| {
         format!(
             "Ta paie {} était déjà déclarée : la correction sera déclarée avec la paie {}.\n\n",
             de,
@@ -1088,7 +1279,7 @@ fn declaration_de_la_correction(ctx: &Contexte, compagnie: &VariablesDeLaCompagn
                 None => porteur,
             })
         )
-    })))
+    }))
 }
 
 /// La saisie du mois, la boite, la preuve (`preuve` : un envoi ; `None` : ce qui partirait, sans rien envoyer), puis les
@@ -1096,7 +1287,8 @@ fn declaration_de_la_correction(ctx: &Contexte, compagnie: &VariablesDeLaCompagn
 pub(crate) fn preparer_envoi(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, seulement: Option<&[IdSalarie]>, preuve: Option<&Preuve>, ouvrir: Ouvrir) -> R<EnvoiPrepare> {
     let debut = std::time::Instant::now();
     let departs = envois::journal::lu(&ctx.racine)?.departs;
-    let (paies, de_cote) = charger_le_mois(ctx, compagnie, mois, &departs)?;
+    // Les salaries coches seuls se lisent : un envoi parti de la boite d'une carte ne calcule que lui.
+    let (paies, de_cote) = charger_le_mois(ctx, compagnie, mois, &departs, seulement)?;
     if paies.is_empty() {
         return Err(erreur(
             Classe::AucunDocument,
@@ -1104,7 +1296,7 @@ pub(crate) fn preparer_envoi(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie,
         ));
     }
     let sorties = documents::sorties_du_mois::SortiesDuMois::du_mois(&ctx.racine, mois)?;
-    let choix = choisir(ctx, compagnie, mois, &paies)?;
+    let choix = choisir(ctx, compagnie, mois, &paies, crate::redire::preuve(ctx)?)?;
     // LES DOCUMENTS SE FABRIQUENT ICI, pour ceux a qui ils partent : depuis les paies ecrites, a leurs numeros.
     let mut cles: Vec<IdSalarie> = Vec::new();
     for p in &paies {
@@ -1112,13 +1304,23 @@ pub(crate) fn preparer_envoi(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie,
             cles.push(p.salarie.id.clone());
         }
     }
-    // Les salaries coches partent, a jour ou non (un renvoi voulu) ; aucun coche dit : ceux qui ne sont pas a jour.
+    // UN SALARIE EMPECHE (ce qui a change ne se lit pas) ne part pas, coche ou non, et sa phrase ne s'ecrit dans aucun
+    // courriel : l'acte la dit ; les autres partent. Les salaries coches partent, a jour ou non (un renvoi voulu) ;
+    // aucun coche dit : ceux qui ne sont pas a jour.
     let cles: Vec<IdSalarie> = match seulement {
         Some(s) => cles.into_iter().filter(|c| s.iter().any(|x| c == x)).collect(),
+        None => cles,
+    };
+    let (cles, empeches) = choix.sans_les_empeches(cles, |c| nom_de_la_paie(&paies, c));
+    let cles = match seulement {
+        Some(_) => cles,
         None => choix.garder(cles, |c| c),
     };
     if cles.is_empty() {
-        return Err(refus("Aucun salarié coché. Rien n'est parti."));
+        return Err(refus(match empeches.is_empty() {
+            true => "Aucun salarié coché. Rien n'est parti.".to_string(),
+            false => format!("{} Rien n'est parti.", empeches.join(" ")),
+        }));
     }
     // UN SALARIE SANS COURRIEL n'empeche pas les autres : ses documents ne partent pas par courriel, ils s'impriment
     // (`documents-imprimer`) ; les autres partent.
@@ -1150,6 +1352,7 @@ pub(crate) fn preparer_envoi(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie,
     // Les cles sont deja choisies (plus haut) : leurs messages partent tous.
     let messages: Vec<envoi::Message<IdSalarie>> = messages.into_iter().filter(|m| cles.contains(&m.pour)).collect();
     let mut avertissements: Vec<String> = phrases_de_cote(&de_cote);
+    avertissements.extend(empeches);
     avertissements.extend(documents.avertissements.iter().cloned());
     if !sans.is_empty() {
         avertissements.push(sans_courriel_dit(&noms_sans));
@@ -1174,15 +1377,15 @@ pub(crate) fn expedier_envoi(ctx: &Contexte, prepare: EnvoiPrepare, mois: Mois, 
     let servis: Vec<&IdSalarie> = messages.iter().map(|m| &m.pour).collect();
     let versions = journal::versions_du_mois(ctx, mois, &envois::journal::lu(&ctx.racine)?.departs, |cle, _, _| servis.contains(&cle))?;
     // CE QUI SERT APRES L'ACTE SE CALCULE AVANT LUI : une fois les courriels partis, rien ne peut plus echouer avant que
-    // les numeros et la ligne du journal ne s'ecrivent. Ce que chaque salarie servi recoit : ses pieces, le resume de sa
-    // paie (ce qui dira, si elle change, ce qui a change), et si c'est un renvoi ; son nom a l'ecran.
+    // les numeros et la ligne du journal ne s'ecrivent. Ce que chaque salarie servi recoit : ses pieces, et si c'est un
+    // renvoi ; son nom a l'ecran.
     let recus: Vec<journal::Servi> = messages
         .iter()
         .map(|m| {
             Ok(journal::Servi {
                 nom: Some(m.nom.clone()),
                 pieces: m.pieces.iter().map(|p| NomDeFichier::du(p)).collect::<R<_>>()?,
-                resume: resume_choisi(&choix, &m.pour)?,
+                resume: std::marker::PhantomData,
                 renvoi: choix.renvois.contains_key(&m.pour),
                 cle: m.pour.clone(),
             })
@@ -1268,7 +1471,7 @@ fn sans_courriel_dit(noms: &str) -> String {
 /// Ceux a qui les documents du mois sont a faire partir (`choisir`) et qui n'ont pas de courriel dans leur fiche : leurs
 /// documents s'impriment. Leur cle, et leur nom.
 pub(crate) fn sans_courriel(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois) -> R<Vec<(IdSalarie, String)>> {
-    let (paies, _) = charger_le_mois(ctx, compagnie, mois, &envois::journal::lu(&ctx.racine)?.departs)?;
+    let (paies, _) = charger_le_mois(ctx, compagnie, mois, &envois::journal::lu(&ctx.racine)?.departs, None)?;
     let mut cles: Vec<IdSalarie> = Vec::new();
     for p in &paies {
         let c = p.salarie.id.clone();
@@ -1276,7 +1479,7 @@ pub(crate) fn sans_courriel(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
             cles.push(c);
         }
     }
-    let choix = choisir(ctx, compagnie, mois, &paies)?;
-    Ok(cles.into_iter().filter(|c| !choix.a_jour.contains(c) && !a_un_courriel(&paies, c)).map(|c| { let nom = nom_de_la_paie(&paies, &c); (c, nom) }).collect())
+    let choix = choisir(ctx, compagnie, mois, &paies, crate::redire::preuve(ctx)?)?;
+    Ok(cles.into_iter().filter(|c| !choix.a_jour.contains(c) && !choix.empeches.contains_key(c) && !a_un_courriel(&paies, c)).map(|c| { let nom = nom_de_la_paie(&paies, &c); (c, nom) }).collect())
 }
 

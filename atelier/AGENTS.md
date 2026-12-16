@@ -20,10 +20,16 @@ Trois rôles, trois méthodes (`journal/methodes/` du privé).
   la suite complète, un push, une PR, une fusion, un ticket, le journal, un mot à Léandre. Au doute, sa consigne tranche.
 - **Une seule vérification, à l'arrivée** : l'exécutant code et ne vérifie que les types (`cargo check`, `--tests`
   compris) ; il ne compile pas le programme, ne lance aucun test, ne livre aucune fictive. L'orchestrateur, à l'arrivée
-  de chaque lot, compile ce que le lot touche, lance les tests des crates touchées (et le rejeu des fictives si le lot
-  touche au calcul ou aux déclarations), relit le diff lui-même, puis le fait lire par un agent neuf, en lecture seule,
-  qui y cherche un repli ou une erreur avalée déguisés ; il **corrige lui-même** les petits écarts, sans renvoyer le
-  lot ; une grosse casse devient un lot. Le lot suivant ne part que si tout est propre. **Une consigne ne parle ni de
+  de chaque lot, **relit d'abord, compile ensuite** (Léandre, 15/12/2026 : « pourquoi tu compiles à chaque fois, c'est
+  ça qui fait perdre un temps fou », « on compile que quand on est sûr du truc », « il faudrait laisser au moins 1h30
+  de code avant de compiler […] Tu peux déjà mettre 1 heure ») : 1. il relit le diff lui-même et le fait lire par un
+  agent neuf, en lecture seule, qui y cherche un repli ou une erreur avalée déguisés, sans rien compiler ; 2. ce qu'ils
+  trouvent se fait aussitôt, par lui ou par une passe de plus de l'exécutant (une grosse casse devient un lot), et l'on
+  relit de nouveau, toujours sans compiler, jusqu'à être sûr du lot ; 3. alors seulement il compile ce que le lot touche
+  et lance une seule fois les tests des crates touchées (et le rejeu des fictives si le lot touche au calcul ou aux
+  déclarations) ; une petite erreur de compilation se règle là ; 4. un rouge se corrige, et seul ce qui était rouge se
+  relance. **Au moins une heure de code entre deux compilations** de l'orchestrateur : les passes, les relectures et
+  ses corrections d'un même lot ne se compilent pas une à une. Le lot suivant ne part que si tout est propre. **Une consigne ne parle ni de
   compilation ni de preuve** (modèle : `journal/methodes/CONSIGNE-EXECUTANT.md` du privé) ; si elle demande de compiler, de tester ou de livrer, c'est une faute de
   l'orchestrateur : l'exécutant suit cette règle, pas la consigne.
 
@@ -296,9 +302,7 @@ l'arrivée tient la page, et c'est prouvé en jouant (tout cliquer ; une compagn
 se voit, c'est sa fiche qui le dit** (`Fiche::ecran`, obligatoire, `routes/src/catalogue.rs`) : `Rendu(place)` (la lecture qui rend l'écran de cette place, ce qu'il dit, ses
 rangs, ses cases et le geste qui les enregistre : `js/avance.js` le pose depuis sa réponse, `poserLEcranRendu`),
 `Boite(place)` (la route qui rend un écran qui s'ouvre en boîte, d'un geste de cette place : le même
-dessinateur l'y pose, parce que sa fiche le dit, `ouvrirLEcranEnBoite`),
-`Auto(place, bouton)` (sous « Avancé » de sa place, `js/avance.js` la dessine
-depuis sa fiche : son nom n'est écrit dans aucun JS), `Geste(place)` (une route de cette place la rend en geste : route,
+dessinateur l'y pose, parce que sa fiche le dit, `ouvrirLEcranEnBoite`), `Geste(place)` (une route de cette place la rend en geste : route,
 charge, libellé, cases ; `js/avance.js` en dessine le bouton et la boîte depuis sa fiche), `Piece(place)` (une lecture qui
 nourrit une pièce de l'écran de cette place : la page l'appelle par la route et la charge qu'une autre réponse lui
 donne, les `pieces` de `mois`, les `routes_des_cartes` de `saisie`), `Lecture` (elle nourrit plusieurs écrans, n'écrit
@@ -308,15 +312,15 @@ simple. L'avancé se calcule depuis l'écran (`Ecran::avance()`), nulle part ail
 `plan-des-routes`** (Léandre, 14/12/2026 : « léger et solide ») : le catalogue, et les portes de la page (`portes`,
 `routes::catalogue::PortesDeLaPage` : les routes qu'elle appelle d'elle-même) ; toute autre lui vient d'une réponse
 (une pièce, une route des cartes, un geste, une action). Le garde « chaque route se clique » relève les routes que les
-réponses donnent et refuse un appel qu'aucune n'a donné ; seule une route `Rendu` ou `Auto` se trouve par sa place.
+réponses donnent et refuse un appel qu'aucune n'a donné ; seule une route `Rendu` se trouve par sa place.
 
 ## La preuve d'un lot
 
 - **Un lot dit ce qu'il touche** : chaque fonction, clé, format changés, et **chaque lecteur** trouvé par `grep`.
 - **La preuve joue chaque lecteur** (route ou banc, avant et après), par l'orchestrateur à l'arrivée, notée avec ce
   qu'elle n'a pas joué. **Ce n'est pas un test de plus.**
-- **La vérification se fait à l'arrivée de chaque lot**, pas à la fin : compilé, testé, relu par l'orchestrateur puis
-  par un agent neuf (« Une seule vérification, à l'arrivée ») : une passation crue sur parole cache ses replis, et des
+- **La vérification se fait à l'arrivée de chaque lot**, pas à la fin : relu par l'orchestrateur puis par un agent
+  neuf, corrigé, puis compilé et testé une fois (« Une seule vérification, à l'arrivée ») : une passation crue sur parole cache ses replis, et des
   lots compilés ensemble à la fin empilent les rouges. Le lot propre se fusionne sur la branche de séance, et la
   branche se pousse aussitôt, **comme sauvegarde** (le conteneur est éphémère), sans rien recompiler : ce push passe
   le garde (`git push --no-verify`), puisque le binaire de l'atelier n'est pas encore refait (Léandre, 04/12/2026).
@@ -597,7 +601,12 @@ refait après chaque fusion sur `main`). **Et chaque route se clique**, en quinz
 refait : `PUPPETPAIE_ATELIER=<moteur-atelier> node atelier/outils/garde/cliquable.js <dossier neuf>` parcourt la vraie
 fenêtre comme une personne (l'accueil, le « + », chaque place d'une fictive) ; tout ce qui s'y voit doit recevoir le clic,
 et chaque route qui a une place doit s'y trouver (le 11/12/2026, un voile couvrait les choix du « + ») ; le flux « Tests »
-le refait (son passage `fenetre`). **Toute compilation et tout test de l'orchestrateur se lancent en arrière-plan**, sans exception
+le refait (son passage `fenetre`). **Et chaque bouton va jusqu'au bout** (Léandre, 15/12/2026 : « on peut pas verifier tous
+les boutons ? »), avec le même binaire : `PUPPETPAIE_ATELIER=<moteur-atelier> node atelier/outils/garde/tout-cliquer.js
+<dossier neuf>` clique, sur une copie du Fil de Fer, chaque bouton de chaque place, ouvre ses replis et ses cartes, valide
+chaque boîte pré-remplie et le fichier qu'elle écrit ; un geste de la fenêtre qu'elle ne sait pas lire, un refus d'une
+classe de faute, une erreur de la page ou une boîte qui ne se ferme pas sont des fautes (le 14/12/2026, « Préparer les
+virements » montrait une erreur de plomberie, #938) ; le passage `fenetre` le refait aussi. **Toute compilation et tout test de l'orchestrateur se lancent en arrière-plan**, sans exception
 (Léandre : « en tant qu'orchestrateur, il faut que tu sois disponible ») : il attend leur fin en parlant avec Léandre.
 
 - **On compile peu** (Léandre : « on code et après on compile », pas « tout le temps parce qu'on peut ») : l'exécutant,

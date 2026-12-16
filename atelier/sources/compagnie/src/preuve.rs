@@ -152,10 +152,11 @@ fn verifier_preuve_du_logiciel(ctx: &Contexte, preuve: Option<&Preuve>, demande:
 pub fn motdepasse_organisme(ctx: &Contexte, service: &str, ouverture: Option<&socle::secret::Secret>) -> R<Option<socle::secret::Secret>> {
     let coffre = crate::coffre::Coffre::du_poste(&ctx.racine);
     if !coffre.disponible(service)? {
-        return Err(erreur(
-            Classe::Refuse,
-            format!("Mot de passe {} absent : ni dans l'environnement, ni au coffre.\n  route coffre-poser, service {}", service, service),
-        ));
+        // L'organisme se nomme comme l'ecran des mots de passe le nomme (`coffre::SERVICES`).
+        let Some(s) = crate::coffre::SERVICES.iter().find(|s| s.nom == service) else {
+            return Err(erreur(Classe::DefautDuLogiciel, format!("Défaut du logiciel : le service « {} » n'est pas au coffre.", service)));
+        };
+        return Err(erreur(Classe::Refuse, format!("Le mot de passe {} n'est pas posé : le poser dans Configuration › Mots de passe. Rien n'est parti.", s.libelle)));
     }
     coffre.lire(service, crate::coffre::DEPOT, true, ouverture)
 }

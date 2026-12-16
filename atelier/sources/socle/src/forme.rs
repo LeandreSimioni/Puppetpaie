@@ -217,7 +217,7 @@ pub fn refus_a_la_case(classe: crate::echec::Classe, cle: &str, chemin: String, 
 /// (`echec::CaseRefusee`), et c'est elle que la memoire des echecs note, la ou la route la fait
 /// (`routes::case_nommee`) ; `phrase` est celle d'un appel qui ne la nomme pas.
 fn case_refusee_a(phrase: &str, case: crate::echec::CaseDeLaSaisie, cle: String, detail: String) -> Echec {
-    Echec { classe: None, phrase: phrase.to_string(), a_part: Some(crate::echec::APart::Case(crate::echec::CaseRefusee { case, cle, detail })) }
+    Echec { classe: None, phrase: phrase.to_string(), a_part: Some(crate::echec::APart::Case(crate::echec::CaseRefusee { case, cle, detail, ecrite_vide: false })) }
 }
 
 /// Lit-on une saisie (`lire_saisie`) ?
@@ -485,6 +485,16 @@ impl Objet {
     /// Ses cles, dans l'ordre ecrit.
     pub fn cles(&self) -> Vec<&str> {
         self.0.keys().map(String::as_str).collect()
+    }
+
+    /// LA CASE `cle` EST-ELLE ECRITE VIDE ? Ecrite nulle, ou un texte blanc. Absente, elle n'est pas ecrite : une charge
+    /// qui ne la porte pas est mal faite, pas laissee vide.
+    pub fn ecrite_vide(&self, cle: &str) -> bool {
+        match self.0.get(cle) {
+            Some(Value::Null) => true,
+            Some(Value::String(s)) => s.chars().all(blanc),
+            None | Some(_) => false,
+        }
     }
 
     /// LA VALEUR DE LA SEULE CLE `cle`, LUE EN SA FORME `T` comme une saisie (`lire_saisie`) ; absente, aucune.
@@ -828,7 +838,7 @@ pub fn lire_fichier<T: DeserializeOwned>(fichier: &Path, phrase: &str) -> R<T> {
         return Ok(t);
     }
     let mut d = serde_json::Deserializer::from_str(&texte);
-    match serde_path_to_error::deserialize(&mut d) { Ok(t) => Ok(t), Err(e) => Err(refus(phrase, Some(fichier), &e, &texte, true)) }
+    match serde_path_to_error::deserialize(&mut d) { Ok(t) => Ok(t), Err(e) => Err(refus(phrase, Some(fichier), &e, &texte, true).reclasser(crate::echec::Classe::Abime)) }
 }
 
 /// UNE DONNEE DONT LES VALEURS NE S'AFFICHENT JAMAIS (l'identite d'une vraie compagnie, `compagnie::essai`) : le
@@ -1036,6 +1046,8 @@ fn attendu_en_clair(a: &str) -> Option<String> {
         _ if forme.strip_prefix('f').is_some_and(|l| l == "32" || l == "64") => "un nombre",
         "a sequence" => "une liste",
         "an empty array" => "une liste vide",
+        // `AuMoinsUn`, lue vide.
+        "au moins un élément" => "une liste d'au moins un élément",
         "fewer elements in array" => "une liste plus courte",
         "a map" => "un objet",
         "map with a single key" => "un objet d'une seule clé",
@@ -1312,20 +1324,33 @@ pub(crate) fn decimal_opt<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Opti
     <Option<Nombre> as serde::Deserialize>::deserialize(d).map(|n| n.map(|n| n.0))
 }
 
-/// UN TEXTE DIT : jamais vide. `Option<TexteDit>` est la case facultative d'une charge : absente ou nulle, elle est vide
-/// (`None`) ; un texte vide `""` ne dit rien et se refuse a la porte.
+/// UN TEXTE DIT : jamais vide ni blanc. `Option<TexteDit>` est la case facultative d'une charge : absente ou nulle, elle
+/// est vide (`None`) ; un texte vide ou blanc (`""`, des espaces, des separateurs) ne dit rien et se refuse a la porte.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize)]
 #[serde(transparent)]
 pub struct TexteDit(String);
 
+/// CE QUE DIT LE REFUS D'UNE CASE ECRITE SANS RIEN DEDANS (`""`, des espaces) : la seule phrase de ce refus, pour un
+/// texte dit (`TexteDit`), une heure facultative, la valeur d'un changement de fiche. Elle dit ce qui est, sans
+/// s'adresser a personne, et vaut ainsi pour toute case : la porte la met apres le libelle de la case (`case_refusee` :
+/// « Prénom : rien n'y est écrit ») ; une case qu'une charge exige, ecrite ainsi, se dit comme une case exigee vide,
+/// « à remplir » (`routes::case_nommee`) ; dans une donnee livree, elle dit au developpeur quelle valeur est vide.
+pub const RIEN_D_ECRIT: &str = "rien n'y est écrit";
+
 impl TexteDit {
-    /// Le texte `t`, dit ; vide, il se refuse.
+    /// Le texte `t`, dit ; vide ou blanc, il se refuse.
     pub fn lire(t: &str) -> R<TexteDit> {
-        if t.is_empty() {
-            return Err(crate::refus!("un texte vide ne dit rien : le vide s'écrit absent ou null"));
+        if t.chars().all(blanc) {
+            return Err(crate::refus!("{}", RIEN_D_ECRIT));
         }
         Ok(TexteDit(t.to_string()))
     }
+}
+
+/// Un caractere qui ne dit rien : un blanc, ou un separateur d'information (U+001C a U+001F, que `char::is_whitespace`
+/// ne compte pas).
+pub fn blanc(c: char) -> bool {
+    c.is_whitespace() || ('\u{1c}'..='\u{1f}').contains(&c)
 }
 
 impl<'de> serde::Deserialize<'de> for TexteDit {
@@ -1494,6 +1519,11 @@ impl<T> AuMoinsUn<T> {
         Some(AuMoinsUn { avant: liste, dernier })
     }
 
+    /// La liste d'un seul element.
+    pub fn un(seul: T) -> AuMoinsUn<T> {
+        AuMoinsUn { avant: Vec::new(), dernier: seul }
+    }
+
     /// Ses elements, dans l'ordre.
     pub fn iter(&self) -> impl Iterator<Item = &T> + Clone {
         self.avant.iter().chain(std::iter::once(&self.dernier))
@@ -1517,6 +1547,13 @@ impl<T> IntoIterator for AuMoinsUn<T> {
 impl<'de, T: serde::Deserialize<'de>> serde::Deserialize<'de> for AuMoinsUn<T> {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         AuMoinsUn::de(Vec::<T>::deserialize(d)?).ok_or_else(|| serde::de::Error::invalid_length(0, &"au moins un élément"))
+    }
+}
+
+/// Elle s'ecrit en tableau, ses elements dans l'ordre : la forme qu'elle lit.
+impl<T: serde::Serialize> serde::Serialize for AuMoinsUn<T> {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        s.collect_seq(self.iter())
     }
 }
 
@@ -1834,7 +1871,7 @@ pub(crate) fn ecrite<T: Send + Sync + 'static>(chemin: &Path, octets: Vec<u8>, f
 /// le geste ecrit ou efface (`ecriture::ecrire_json`, `ecriture::effacer`) se relit. `None` s'il n'existe pas.
 /// Partage : on ne la modifie pas ; deux lectures du meme contenu rendent la meme forme (`Arc::ptr_eq`). Le disque qui
 /// refuse le fichier est une panne, de sa classe (`fichiers::panne`) ; un JSON illisible se dit par `echec::du_disque`,
-/// une forme fausse par `phrase`, la cle et le detail a part (`lire`), sans classe : le fichier est abime.
+/// une forme fausse par `phrase`, la cle et le detail a part (`lire`) : le fichier est abime (`Classe::Abime`).
 #[track_caller]
 pub fn partagee<T: DeserializeOwned + Send + Sync + 'static>(chemin: &Path, phrase: &str) -> R<Option<Arc<T>>> {
     let cle = (chemin.to_path_buf(), TypeId::of::<T>());
@@ -1875,7 +1912,7 @@ fn des_octets<T: DeserializeOwned>(chemin: &Path, octets: &[u8], phrase: &str) -
     let mut d = serde_json::Deserializer::from_slice(octets);
     let t = match serde_path_to_error::deserialize(&mut d) {
         Ok(t) => t,
-        Err(e) if e.inner().classify() == serde_json::error::Category::Data => return Err(refus(phrase, None, &e, &String::from_utf8_lossy(octets), true)),
+        Err(e) if e.inner().classify() == serde_json::error::Category::Data => return Err(refus(phrase, None, &e, &String::from_utf8_lossy(octets), true).reclasser(crate::echec::Classe::Abime)),
         Err(e) => return Err(crate::echec::du_disque(&chemin, e.inner())),
     };
     match d.end() { Ok(()) => Ok(t), Err(e) => Err(crate::echec::du_disque(&chemin, &e)) }

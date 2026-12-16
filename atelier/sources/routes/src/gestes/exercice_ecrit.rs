@@ -29,6 +29,7 @@ use socle::paris::Moment;
 use socle::echec::{Echec, R};
 use crate::dossier_salarie::{entree_ecrite, entree_fichier, entree_tel_quel, zip, Entree};
 use documents::ecritures_comptables::{csv_compta, ecritures_du_mois, Ecriture};
+use documents::tableaux_export::AvertissementSitue;
 use documents::plan_comptable::plan_comptable;
 use crate::rappels::mois_de_l_annee;
 use crate::declaration::{charge, dit};
@@ -48,7 +49,7 @@ fn en_os(e: &std::io::Error, p: &Path) -> Echec {
 /// Une erreur d'operation, que l'appelant rattrape : celles que le moteur nomme, et
 /// les refus du calcul (sans classe, `SaisieIncomplete`, une case qui manque), qui en sont.
 fn est_une_erreur_d_operation(e: &Echec) -> bool {
-    matches!(e.classe, None | Some(Classe::Refuse | Classe::SaisieIncomplete | Classe::Manque | Classe::CaseExigee))
+    matches!(e.classe, None | Some(Classe::Abime | Classe::Refuse | Classe::SaisieIncomplete | Classe::Manque | Classe::CaseExigee))
 }
 
 /// L'heure de Paris, a la seconde.
@@ -78,12 +79,25 @@ pub(crate) struct ExportCompta {
     pub(crate) fichier: Option<PathBuf>,
     pub(crate) plan: String,
     pub(crate) avertissements: Vec<String>,
+    /// Les avertissements qu'une case regle (le compte a ajouter au plan comptable), hors d'`avertissements`.
+    pub(crate) a_completer: Vec<AvertissementSitue>,
+}
+
+/// LE FICHIER ECRIT DE L'EXPORT COMPTABLE, tel que sa boite le propose (`socle::ecran::FichierEcrit` : ce qu'il faut
+/// savoir, le telecharger, ouvrir son dossier), et, sous ce qu'il faut savoir, chaque avertissement qu'une case regle,
+/// en encart qui y mene (`Encart::de_l_avertissement`).
+#[derive(Debug, Serialize)]
+struct FichierDeLExport {
+    #[serde(flatten)]
+    fichier: socle::ecran::FichierEcrit,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    encarts: Vec<crate::Encart>,
 }
 
 /// Ce que rend `export-compta` : sa phrase (l'annee, le nombre d'ecritures), l'annee et ses mois (de `du` a `au`), les
-/// totaux, et le fichier ecrit tel que sa boite le propose (ce qu'il faut savoir, le telecharger, ouvrir son dossier) ;
-/// en apercu, rien n'est ecrit, et ce qu'il faut savoir se dit a part (`avertissements`). Les ecritures elles-memes se
-/// lisent dans l'etat « Journal de paie — écritures comptables » (`exporter`).
+/// totaux, et le fichier ecrit tel que sa boite le propose (`FichierDeLExport`) ; en apercu, rien n'est ecrit, et ce
+/// qu'il faut savoir se dit a part (`avertissements`, et `encarts` pour ce qu'une case regle). Chaque avertissement se dit
+/// une fois. Les ecritures elles-memes se lisent dans l'etat « Journal de paie — écritures comptables » (`exporter`).
 #[derive(Debug, Serialize)]
 pub(crate) struct ExportComptaRendu {
     phrase: socle::texte::Phrase,
@@ -96,10 +110,12 @@ pub(crate) struct ExportComptaRendu {
     #[serde(serialize_with = "socle::grandeurs::ecrit::texte::serialize")]
     total_credit: Montant,
     #[serde(skip_serializing_if = "Option::is_none")]
-    fichier_ecrit: Option<socle::ecran::FichierEcrit>,
+    fichier_ecrit: Option<FichierDeLExport>,
     plan: String,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     avertissements: Vec<String>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    encarts: Vec<crate::Encart>,
 }
 
 impl crate::enveloppe::Dite for ExportComptaRendu {
@@ -112,6 +128,7 @@ impl ExportCompta {
     /// Ce que la route rend, et le fichier ecrit sous la compagnie `racine`, tel que sa boite le propose.
     pub(crate) fn rendu(self, racine: &Path) -> R<ExportComptaRendu> {
         let n = socle::ecran::compte(self.ecritures.len(), "écriture", "écritures");
+        let encarts = self.a_completer.iter().map(crate::Encart::de_l_avertissement).collect::<R<Vec<_>>>()?;
         let fichier_ecrit = match &self.fichier {
             Some(p) => Some(
                 socle::ecran::FichierEcrit::de(
@@ -131,9 +148,9 @@ impl ExportCompta {
             ),
             None => None,
         };
-        let (phrase, avertissements) = match &fichier_ecrit {
-            Some(_) => (socle::phrase!("Export comptable de {} : {}, écrit.", self.annee, n), Vec::new()),
-            None => (socle::phrase!("Export comptable de {} : {}, rien n'est écrit.", self.annee, n), self.avertissements),
+        let (phrase, fichier_ecrit, avertissements, encarts) = match fichier_ecrit {
+            Some(fichier) => (socle::phrase!("Export comptable de {} : {}, écrit.", self.annee, n), Some(FichierDeLExport { fichier, encarts }), Vec::new(), Vec::new()),
+            None => (socle::phrase!("Export comptable de {} : {}, rien n'est écrit.", self.annee, n), None, self.avertissements, encarts),
         };
         Ok(ExportComptaRendu {
             phrase,
@@ -146,6 +163,7 @@ impl ExportCompta {
             fichier_ecrit,
             plan: self.plan,
             avertissements,
+            encarts,
         })
     }
 }
@@ -158,14 +176,18 @@ fn dossier_exercices(ctx: &Contexte) -> PathBuf {
 /// Les mois pris sont ceux qui ont une saisie.
 pub(crate) fn export_compta(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, annee: Annee, du: u32, au: u32, ecrire: bool) -> R<ExportCompta> {
     let plan = plan_comptable(ctx)?;
-    let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
+    let journal = envois::journal::lu(&ctx.racine)?;
+    let porteurs = compagnie::etat_dsn::porteurs_des_corrections(ctx, &journal, socle::mois::PeriodeDemandee::Annee(annee).dernier_mois())?;
+    let departs = journal.departs;
     let propre = documents::plan_comptable::PLAN_COMPTABLE.dans(&ctx.racine);
     let origine = documents::plan_comptable::origine(ctx)?;
     let mut mois: Vec<Mois> = Vec::new();
     let stock = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues).map_err(|e| e.reclasser(Classe::Refuse))?;
+    // Un mois dont la DSN porte des ecarts d'un mois d'avant a ses ecritures, meme sans paie a lui.
+    let qui_portent = porteurs.mois_qui_portent(&departs);
     for m in mois_de_l_annee(ctx, annee)? {
         let n = m.numero();
-        if du <= n && n <= au && stock.a_une_saisie(m).map_err(|e| e.reclasser(Classe::Refuse))? {
+        if du <= n && n <= au && (qui_portent.contains(&m) || stock.a_une_saisie(m).map_err(|e| e.reclasser(Classe::Refuse))?) {
             mois.push(m);
         }
     }
@@ -177,6 +199,7 @@ pub(crate) fn export_compta(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
         )));
     }
     let mut avert: Vec<String> = Vec::new();
+    let mut a_completer: Vec<AvertissementSitue> = Vec::new();
     let mut ecritures: Vec<Ecriture> = Vec::new();
     let ecrits = documents::sorties_du_mois::mois_des_sorties(&ctx.racine)?;
     for &m in &mois {
@@ -185,9 +208,14 @@ pub(crate) fn export_compta(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
         } else if !dsn_acceptee(ctx, m)? {
             avert.push(format!("{} : pas de DSN réelle acceptée au journal.", m));
         }
-        let (du_mois, non_portees) = ecritures_du_mois(ctx, compagnie, m, &plan, &departs)?;
+        let (du_mois, non_portees) = ecritures_du_mois(ctx, compagnie, m, &plan, &departs, &porteurs)?;
         ecritures.extend(du_mois);
-        avert.extend(non_portees);
+        for n in non_portees {
+            match n.remplir {
+                Some(_) => a_completer.push(n),
+                None => avert.push(n.phrase),
+            }
+        }
     }
     if !propre.exists() {
         avert.push("Plan comptable : celui livré avec le logiciel, à faire valider par le comptable (Configuration › Plan comptable).".to_string());
@@ -211,7 +239,7 @@ pub(crate) fn export_compta(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
         compagnie::pieces_ecrites::noter_piece_ecrite(&ctx.racine, &compagnie::pieces_ecrites::cle_de_piece(&f), lues, None, None, None)?;
         fichier = Some(f);
     }
-    Ok(ExportCompta { annee, du, au, mois, ecritures, total_debit, total_credit, fichier, plan: origine, avertissements: avert })
+    Ok(ExportCompta { annee, du, au, mois, ecritures, total_debit, total_credit, fichier, plan: origine, avertissements: avert, a_completer })
 }
 
 /// LES SAISIES DE L'ANNEE, PAR LEUR EMPREINTE : `{"AAAA-MM": empreinte}` pour chaque mois saisi de l'annee, l'empreinte
@@ -259,9 +287,9 @@ charge! {
     #[derive(Debug)]
     pub(crate) struct ChargeExportCompta {
         annee: Annee = ANNEE,
-        du: Option<u32> = dit("Du mois", "le premier mois, 1 à 12").avancee(),
-        au: Option<u32> = dit("Au mois", "le dernier mois, 1 à 12").avancee(),
-        apercu: Option<bool> = dit("Aperçu seulement", "vrai : dire ce qui s'écrirait, sans écrire").avancee(),
+        du: Option<u32> = dit("Du mois", "le premier mois, 1 à 12"),
+        au: Option<u32> = dit("Au mois", "le dernier mois, 1 à 12"),
+        apercu: Option<bool> = dit("Aperçu seulement", "vrai : dire ce qui s'écrirait, sans écrire"),
     }
 }
 
@@ -502,11 +530,11 @@ charge! {
     pub(crate) struct ChargeCloture {
         annee: Annee = ANNEE,
         #[serde(skip_serializing_if = "Option::is_none")]
-        forcer: Option<bool> = dit("Clore malgré tout", "vrai : clore malgré un mois sans DSN réelle acceptée").avancee(),
+        forcer: Option<bool> = dit("Clore malgré tout", "vrai : clore malgré un mois sans DSN réelle acceptée"),
         #[serde(skip_serializing_if = "Option::is_none")]
-        rouvrir: Option<bool> = dit("Rouvrir l'année", "vrai : rouvrir l'année close (son archive reste)").avancee(),
+        rouvrir: Option<bool> = dit("Rouvrir l'année", "vrai : rouvrir l'année close (son archive reste)"),
         #[serde(skip_serializing_if = "Option::is_none")]
-        qui: Option<socle::forme::TexteDit> = dit("Qui", "qui clôt : la ligne de commande écrit cli ; la page ne le dit pas (interface)").avancee(),
+        qui: Option<socle::forme::TexteDit> = dit("Qui", "qui clôt : la ligne de commande écrit cli ; la page ne le dit pas (interface)"),
     }
 }
 

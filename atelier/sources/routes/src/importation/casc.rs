@@ -71,7 +71,9 @@ fn versees_du_mois(ctx: &Contexte, mois: Mois) -> R<Vec<Versee>> {
         // L'activite du mois que les pieces disent, la seule regle (`Importe::activite_du_mois`).
         let activite = i.activite_du_mois(mois).non_nulle();
         let numero = p.paie.contrat.numero_declare().cloned();
-        let statut = p.paie.emploi_imprime.as_ref().and_then(|e| e.ecrit.statut).or_else(|| salarie.champs.statut.dite().copied());
+        // Le statut que les pieces de la paie disent (`PaieVersee::emploi_des_pieces`), jamais la fiche du salarie : le
+        // metier appartient a l'engagement.
+        let statut = p.paie.emploi_des_pieces().and_then(|e| e.statut);
         out.push(Versee { salarie, brut, numero, periode, activite, statut });
     }
     Ok(out)
@@ -201,6 +203,8 @@ pub struct Regularisation {
     pub a_faire: Vec<String>,
     pub courriel_audiens: Courriel,
     pub courriel_casc: Courriel,
+    /// Dit une fois, dans le rang du titre de son ecran (`routes::archives::ecran_de_la_casc`).
+    #[serde(skip)]
     pub avertissements: Vec<String>,
     #[serde(serialize_with = "socle::fichiers::ecrire_chemin")]
     pub fichiers: Vec<std::path::PathBuf>,
@@ -395,12 +399,14 @@ pub fn regularisation(ctx: &Contexte, d: &Demande) -> R<ARegulariser> {
                 }
             };
             par_salarie[pos].1.masse += brut;
-            // La colonne « A » ou « T » de la liste nominative : un statut que rien ne dit se demande.
+            // La colonne « A » ou « T » de la liste nominative : celle que les pieces de la paie disent ; sans elle, la
+            // liste ne se fait pas.
             let statut = p.statut.ok_or_else(|| {
-                droit::fiche::CaseARemplir::du_salarie(&p.salarie.id, &ctx.nomme(&p.salarie.id), droit::fiche::CaseSalarie::Statut).refus(
-                    Classe::Refuse,
-                    format!("{} : la fiche du salarié « {} » ne dit pas son statut, artiste ou technicien ; la liste nominative de la régularisation le demande.", m, p.salarie.id),
-                )
+                refus(format!(
+                    "{} : ni le bulletin ni la DSN de la paie de {} ne disent s'il est artiste ou technicien ; la liste nominative de la régularisation le demande.",
+                    m,
+                    ctx.nomme(&p.salarie.id)
+                ))
             })?;
             let contrat = ContratReg { numero: p.numero.clone(), periode: p.periode, statut, emploi: dit(f.emploi.portee()) };
             emplois.push(EmploiReg {

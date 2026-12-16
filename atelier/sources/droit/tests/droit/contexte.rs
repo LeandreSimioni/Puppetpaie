@@ -20,15 +20,15 @@ fn une_valeur_changee_a_une_date_ne_touche_pas_ce_qui_precede() {
     let e = |texte: &str| lu::<ChampsEntreprise>(texte);
     let mut ent = FicheEntrepriseDatee::neuve(&e(plate));
     let ce = |texte: &str| lu::<ChangementEntreprise>(texte);
-    ent.changer(ce(r#"{"case": "idcc", "valeur": "1285"}"#), Some(&j("2026-11-01")), false, Some("passage en CCNEAC"));
-    ent.changer(ce(r#"{"case": "annexe_convention", "valeur": null}"#), Some(&j("2026-11-01")), false, None);
-    ent.changer(ce(r#"{"case": "adresse", "valeur": "8 PLACE DU MARCHE"}"#), Some(&j("2026-11-01")), false, None);
+    ent.changer(ce(r#"{"case": "idcc", "valeur": "1285"}"#), Some(&j("2026-11-01")), false, Some("passage en CCNEAC"), None);
+    ent.changer(ce(r#"{"case": "annexe_convention", "valeur": null}"#), Some(&j("2026-11-01")), false, None, None);
+    ent.changer(ce(r#"{"case": "adresse", "valeur": "8 PLACE DU MARCHE"}"#), Some(&j("2026-11-01")), false, None, None);
     let s = |texte: &str| lu::<ChampsSalarie>(texte);
     let mut sal = FicheSalarieDatee::neuve(&s(r#"{"nom": "BRIOCHE", "prenom": "FANCHON"}"#));
-    sal.changer(lu::<ChangementSalarie>(r#"{"case": "emploi", "valeur": "COMEDIENNE"}"#), Some(&j("2026-10-15")), false, None);
+    sal.changer(lu::<ChangementSalarie>(r#"{"case": "emploi", "valeur": "COMEDIENNE"}"#), Some(&j("2026-10-15")), false, None, None);
     // Elle part au Portugal le 06/10 : le mois du depart reste au prelevement a la source (fiche net-entreprises 2981,
     // l. 108-118), l'adresse d'octobre est celle du 1er octobre ; novembre est le premier mois hors de France.
-    sal.changer(lu::<ChangementSalarie>(r#"{"case": "residence_a_l_etranger", "valeur": {"pays": "PT", "code_distribution": "1100-148"}}"#), Some(&j("2026-10-06")), true, None);
+    sal.changer(lu::<ChangementSalarie>(r#"{"case": "residence_a_l_etranger", "valeur": {"pays": "PT", "code_distribution": "1100-148"}}"#), Some(&j("2026-10-06")), true, None, None);
     let mut salaries = droit::fiche::Salaries::default();
     salaries.fiches.insert(droit::contexte::IdSalarie::lire("BRIOCHE").unwrap(), sal);
     let lue = LuDeLaCompagnie {
@@ -58,4 +58,29 @@ fn une_valeur_changee_a_une_date_ne_touche_pas_ce_qui_precede() {
     let domicile = |jour: &str| ctx.salarie_au(&droit::contexte::IdSalarie::lire("BRIOCHE").unwrap(), &j(jour)).unwrap().domicile_fiscal();
     assert_eq!(domicile("2026-10-20"), droit::fiche::DomicileFiscal::EnFrance);
     assert_eq!(domicile("2026-11-05"), droit::fiche::DomicileFiscal::HorsDeFrance(droit::fiche::RetenueALaSource::Due));
+}
+
+/// CE QU'ON CHANGE EST CE QU'ON A VU (#937) : la fiche porte 9001Z, puis 9039G à partir du 01/02/2027 ; vue le 10/02, on
+/// saisit 9020Y « à partir du 01/01/2027 ». La valeur montrée (9039G) est remplacée jusqu'au jour montré, ce qui précède
+/// garde l'ancienne ; une valeur à venir après ce jour reste.
+#[test]
+fn une_valeur_datee_avant_celle_montree_la_remplace_jusqu_au_jour_montre() {
+    use droit::fiche::{dater, Datee};
+    use crate::outils::le_jour as j;
+    let mut liste: Option<Vec<Datee<String>>> = Some(vec![
+        Datee::dite(None, Some("9001Z".to_string()), None),
+        Datee::dite(Some(j("2027-02-01")), Some("9039G".to_string()), None),
+        Datee::dite(Some(j("2027-06-01")), Some("9002Z".to_string()), None),
+    ]);
+    dater(&mut liste, Some("9020Y".to_string()), Some(&j("2027-01-01")), false, None, Some(&j("2027-02-10")));
+    let vues: Vec<(Option<String>, Option<String>)> =
+        liste.unwrap().into_iter().map(|d| (d.depuis.map(|x| x.jj_mm_aaaa()), d.valeur)).collect();
+    assert_eq!(
+        vues,
+        vec![
+            (None, Some("9001Z".to_string())),
+            (Some("01/01/2027".to_string()), Some("9020Y".to_string())),
+            (Some("01/06/2027".to_string()), Some("9002Z".to_string())),
+        ]
+    );
 }

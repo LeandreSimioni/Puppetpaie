@@ -62,11 +62,11 @@ pub(crate) enum FicheARendre {
 
 /// CE QUE L'EN-TETE D'UNE FICHE RENDUE DIT D'ELLE (`SorteDeFiche::entete`) : son titre, ce qui suit le titre, si
 /// « Annuler » ramene a la liste (`annuler` : l'entreprise n'a pas de liste), ou mene « Exporter ses documents »
-/// (`exporter` : un salarie enregistre), et l'ecran de l'en-tete (`entete`), que la page pose par le dessinateur commun :
+/// (`exporter` : un salarie enregistre), l'ecran de l'en-tete (`entete`), que la page pose par le dessinateur commun :
 /// ce qu'il dit (une note ; la demande qui fait remplir la fiche d'un salarie neuf), ses gestes (supprimer un salarie que
-/// rien ne lie, envoyer la demande ; sous « Avancé », demander le taux, sauvegarder et supprimer la compagnie), et ce qui
-/// se lit dessous (le cout de l'annee et de la precedente, les droits d'un salarie). Une fiche qui n'en dit rien n'a que
-/// son « Annuler ».
+/// rien ne lie, envoyer la demande), et ce qui se lit dessous (le cout de l'annee et de la precedente, les droits d'un
+/// salarie) ; et les gestes de son « Avancé » (`avance` : demander le taux, l'effectif d'une annee, supprimer la
+/// compagnie), poses dans le tiroir de ses cases avancees. Une fiche qui n'en dit rien n'a que son « Annuler ».
 #[derive(Debug, Serialize)]
 pub(crate) struct EnteteDeLaFiche {
     titre: Option<String>,
@@ -79,6 +79,15 @@ pub(crate) struct EnteteDeLaFiche {
     #[serde(skip_serializing_if = "Option::is_none")]
     imprevus: Option<crate::ecran::LectureDUnePiece<crate::imprevus::ImprevusDUnSalarie>>,
     entete: EcranDeLEntete,
+    /// LES GESTES DE L'« AVANCÉ » DE LA FICHE (#986 : un seul « Avancé » par chose, dans son cadre) : ils se rangent avec
+    /// ses cases avancees, dans le meme tiroir, sous la fiche ; aucun : la fiche n'en a pas.
+    #[serde(skip_serializing_if = "sans_geste")]
+    avance: EcranDeLEntete,
+}
+
+/// L'« Avancé » d'une fiche qui n'a aucun geste ne se rend pas.
+fn sans_geste(e: &EcranDeLEntete) -> bool {
+    e.gestes.is_empty()
 }
 
 /// L'ecran de l'en-tete d'une fiche : ses encarts, ses gestes, et ce qui se lit dessous ; les cases d'un geste montrent
@@ -86,12 +95,14 @@ pub(crate) struct EnteteDeLaFiche {
 pub(crate) type EcranDeLEntete = EcranRendu<ChargeDeLEntete, CaseDeFiche, ValeursDeLaDemande, crate::imprevus::ChoixDesCases>;
 
 /// CE QUE DESIGNE UN GESTE OU UNE LECTURE DE L'EN-TETE D'UNE FICHE : le salarie a supprimer ou dont on demande le taux,
-/// l'annee et la fiche d'un cout, le salarie dont on lit les droits, la compagnie a supprimer, ou rien.
+/// l'annee et la fiche d'un cout, le salarie dont on lit les droits, l'effectif d'une annee, la compagnie a supprimer, ou
+/// rien.
 #[derive(Debug, Clone, Serialize)]
 #[serde(untagged)]
 pub(crate) enum ChargeDeLEntete {
     Supprimer(super::ChargeSupprimerSalarie),
     Taux(super::ChargeDemanderTaux),
+    Effectif(super::ChargeEffectif),
     Couts(super::ChargeCouts),
     Conseils(crate::gestes::conseils::ChargeConseilsSalarie),
     SupprimerLaCompagnie(crate::accueil::suppression::ChargeSupprimer),
@@ -106,19 +117,22 @@ const A_FAIRE_REMPLIR_DIT: &str = "Elle reçoit un courriel avec un bouton : une
 const SUPPRIMER_LE_SALARIE: crate::catalogue::Affiche = crate::catalogue::Affiche::new("Supprimer ce salarié");
 
 /// Le libelle du geste qui demande le taux de PAS d'un salarie, et ce que sa boite dit.
-const DEMANDER_LE_TAUX: crate::catalogue::Affiche = crate::catalogue::Affiche::new("Demander le taux");
+const DEMANDER_LE_TAUX: crate::catalogue::Affiche = crate::catalogue::Affiche::new("Demander son taux d'impôt à la source");
 const DEMANDER_LE_TAUX_DIT: &str = "Normalement, la demande de taux part toute seule avec la DPAE : ce bouton ne sert que si elle n'est pas partie.";
 
-/// Les gestes de l'en-tete de l'employeur, sous « Avancé ».
+/// Les gestes de l'« Avancé » de la fiche de l'employeur.
 const SUPPRIMER_LA_COMPAGNIE: crate::catalogue::Affiche = crate::catalogue::Affiche::new("Supprimer la compagnie");
 const SUPPRIMER_DEFINITIVEMENT: crate::catalogue::Affiche = crate::catalogue::Affiche::new("Supprimer définitivement");
-const SAUVEGARDER_MAINTENANT: crate::catalogue::Affiche = crate::catalogue::Affiche::new("Sauvegarder maintenant");
+const EFFECTIF_DE_L_ANNEE: crate::catalogue::Affiche = crate::catalogue::Affiche::new("Effectif moyen de l'année (Urssaf)");
 
-/// CE QUE LES CASES DE LA DEMANDE DE FICHE MONTRENT D'ABORD : le courriel que la fiche dit deja, quand elle le dit.
+/// CE QUE LES CASES D'UN GESTE DE LA FICHE MONTRENT D'ABORD : le courriel que la fiche dit deja, quand elle le dit (la
+/// demande de fiche) ; l'annee finie la plus recente (l'effectif d'une annee).
 #[derive(Debug, Clone, Default, Serialize)]
 pub(crate) struct ValeursDeLaDemande {
     #[serde(skip_serializing_if = "Option::is_none")]
     adresse: Option<droit::fiche::Courriel>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    annee: Option<socle::mois::Annee>,
 }
 
 /// OU UNE CASE RENVOIE, que la route rend sous elle (`renvoi`) : le sous-onglet des metiers, ou la case d'une autre fiche
@@ -135,7 +149,7 @@ pub(crate) enum RenvoiDeLaFiche {
 impl EnteteDeLaFiche {
     /// Un en-tete qui ne dit rien, « Annuler » ramenant a la liste.
     pub(crate) fn aucun() -> EnteteDeLaFiche {
-        EnteteDeLaFiche { titre: None, sous_titre: None, annuler: true, exporter: None, imprevus: None, entete: EcranRendu::vide() }
+        EnteteDeLaFiche { titre: None, sous_titre: None, annuler: true, exporter: None, imprevus: None, entete: EcranRendu::vide(), avance: EcranRendu::vide() }
     }
 
     /// Un titre, ce qui le suit, et sa note ; « Annuler » ramene a la liste.
@@ -160,23 +174,31 @@ impl EnteteDeLaFiche {
     }
 }
 
-/// L'EN-TETE DE L'EMPLOYEUR : aucun titre, aucune liste ou revenir (pas d'« Annuler ») ; sous « Avancé », supprimer la
-/// compagnie quand elle se supprime (une fictive livree se remet a zero, a l'accueil), sa boite disant ce qui s'efface
-/// et demandant le mot de passe du logiciel d'une compagnie reelle ; et sauvegarder maintenant quand un Drive est lie.
+/// L'EN-TETE DE L'EMPLOYEUR : aucun titre, aucune liste ou revenir (pas d'« Annuler ») ; dans l'« Avancé » de la fiche,
+/// l'effectif moyen d'une annee (le meme geste que « Pour démarrer » : sans valeur, il dit l'effectif de l'annee ; avec,
+/// il le pose quand l'Urssaf ne l'a pas renvoye), l'annee finie la plus recente montree d'abord ; puis supprimer la
+/// compagnie quand elle se supprime (une fictive livree se remet a zero, a l'accueil), sa boite disant ce qui s'efface et
+/// demandant le mot de passe du logiciel d'une compagnie reelle.
 pub(super) fn entete_de_l_employeur(ctx: &Contexte) -> R<EnteteDeLaFiche> {
     let mut e = EnteteDeLaFiche { annuler: false, ..EnteteDeLaFiche::aucun() };
+    let valeurs = ValeursDeLaDemande { annee: Some(ctx.aujourdhui.annee().precedente()?), ..ValeursDeLaDemande::default() };
+    e.avance.gestes.push(GesteDeRoute::avec_cases(
+        crate::catalogue::Route::Effectif,
+        ChargeDeLEntete::Effectif(super::ChargeEffectif { annee: None, valeur: None }),
+        EFFECTIF_DE_L_ANNEE,
+        vec![crate::declaration::cle!(super::ChargeEffectif, annee), crate::declaration::cle!(super::ChargeEffectif, valeur)],
+        valeurs,
+        crate::imprevus::ChoixDesCases::default(),
+    ));
     // REGARDER N'EST JAMAIS REFUSE : une question qui ne se lit pas ne ferme pas la fiche ; le geste n'est pas offert.
     if let Ok(Some(q)) = crate::accueil::suppression::ce_qu_on_supprime(&ctx.racine) {
-        if q.drive_lie {
-            e.entete.gestes.push(GesteDeRoute::sans_cases(crate::catalogue::Route::SauvegardeMaintenant, ChargeDeLEntete::Rien(crate::SansCharge {}), SAUVEGARDER_MAINTENANT).parmi(|c| c, |_| ValeursDeLaDemande::default(), |x| x));
-        }
         let charge = ChargeDeLEntete::SupprimerLaCompagnie(crate::accueil::suppression::ChargeSupprimer { confirme: Some(true) });
         let geste = GesteDeRoute::sans_cases(crate::catalogue::Route::CompagnieSupprimer, charge, SUPPRIMER_LA_COMPAGNIE)
             .disant(q.dit)
             .exigeant(q.demande)
             .parti_par(SUPPRIMER_DEFINITIVEMENT)
             .parmi(|c| c, |_| ValeursDeLaDemande::default(), |x| x);
-        e.entete.gestes.push(geste);
+        e.avance.gestes.push(geste);
     }
     Ok(e)
 }
@@ -198,7 +220,7 @@ pub(super) fn entete_du_salarie(ctx: &Contexte, cle: Option<&IdSalarie>, p: &dro
             e.entete.encarts.extend(en_cours.into_iter().map(|p| crate::Encart::de(socle::ecran::EtatDEcran::EnAttente, "", p)));
         } else if lie {
             // La case adresse du geste montre d'abord le courriel que la fiche dit deja.
-            let valeurs = ValeursDeLaDemande { adresse: p.email.dite().cloned() };
+            let valeurs = ValeursDeLaDemande { adresse: p.email.dite().cloned(), ..ValeursDeLaDemande::default() };
             let geste = GesteDeRoute::avec_cases(
                 crate::catalogue::Route::FicheDemander,
                 ChargeDeLEntete::Rien(crate::SansCharge {}),
@@ -238,7 +260,7 @@ pub(super) fn entete_du_salarie(ctx: &Contexte, cle: Option<&IdSalarie>, p: &dro
     // De meme, une demande du mot de passe qui ne se lit pas ne ferme pas la fiche : le geste n'est pas offert.
     if let Ok(demande) = crate::coffre::demande_d_un_acte(&ctx.racine, super::GESTE_DEMANDER_TAUX) {
         let charge = ChargeDeLEntete::Taux(super::ChargeDemanderTaux { salarie: cle.clone(), mode: socle::mode::Mode::Reel });
-        e.entete.gestes.push(
+        e.avance.gestes.push(
             GesteDeRoute::sans_cases(crate::catalogue::Route::DemanderTaux, charge, DEMANDER_LE_TAUX)
                 .disant(vec![DEMANDER_LE_TAUX_DIT.to_string()])
                 .exigeant(demande)
@@ -299,6 +321,23 @@ pub(crate) struct CaseDeLaFiche<K = CaseDeFiche> {
     /// CE QUE DIT UNE CASE DE CAPTURES (`catalogue::Forme::Captures`) : ses limites et les mots de ses gestes.
     #[serde(skip_serializing_if = "Option::is_none")]
     captures: Option<crate::filet::CaseDesCaptures>,
+    /// CE QUE LA CASE FAIT LIRE AVEC LES CASES DE SON ECRAN (ce qui part avec un message) : un lien sous elle, qui appelle
+    /// la route avec sa charge et ce que les cases de l'ecran disent, et pose dessous l'ecran qu'elle rend.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    voir: Option<LectureDeLaCase>,
+    /// LES PAGES QUE CE QUE LA CASE DIT FAIT LIRE (`dit`), en liens sous elle : la page de l'INSEE ou lire le code APE
+    /// en NAF 2025 (`declarations::naf::SIRENE`).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    lire: Vec<droit::source::TexteALire>,
+}
+
+/// UNE LECTURE QU'UNE CASE FAIT AVEC LES CASES DE SON ECRAN (`CaseDeLaFiche::faisant_lire`) : son libelle (le lien), sa
+/// route et sa charge, a laquelle s'ajoute ce que disent les cases de l'ecran, sous leurs cles ; la route rend un ecran.
+#[derive(Debug, Clone, Serialize)]
+pub(crate) struct LectureDeLaCase {
+    pub(crate) libelle: &'static str,
+    pub(crate) route: crate::catalogue::Route,
+    pub(crate) charge: crate::enveloppe::Charge,
 }
 
 /// UNE PARTIE D'UNE CASE FAITE DE CASES (le signataire, le compte bancaire, le taux AT/MP, une rangee d'un autre
@@ -353,6 +392,8 @@ impl<K> CaseDeLaFiche<K> {
             fermee: None,
             info: None,
             captures: None,
+            voir: None,
+            lire: Vec::new(),
         }
     }
 
@@ -395,6 +436,8 @@ impl<K> CaseDeLaFiche<K> {
             fermee: None,
             info: None,
             captures: None,
+            voir: None,
+            lire: Vec::new(),
         }
     }
 
@@ -449,6 +492,11 @@ impl<K> CaseDeLaFiche<K> {
     /// La meme case, qui dit `info` dans son « i ».
     pub(crate) fn informant(self, info: String) -> CaseDeLaFiche<K> {
         CaseDeLaFiche { info: Some(info), ..self }
+    }
+
+    /// La meme case, qui fait lire `voir` avec les cases de son ecran.
+    pub(crate) fn faisant_lire(self, voir: LectureDeLaCase) -> CaseDeLaFiche<K> {
+        CaseDeLaFiche { voir: Some(voir), ..self }
     }
 
     /// La meme case de captures, avec ses limites.
@@ -597,6 +645,8 @@ fn rendre<F: SorteDeFiche>(ctx: &Contexte, cle: Option<F::Cle>, changements: Opt
     } else {
         anomalies_enregistrees::<F>(&enregistree)?
     };
+    // Une valeur que le fichier porte et qui ne se lit plus se montre sur sa case, sa seule anomalie.
+    let anomalies = super::ecriture::avec_les_illisibles::<F>(ctx, cle.as_ref(), anomalies);
     let (phrase, phrases) = verdict(F::NOM, &anomalies)?;
     // L'entreprise d'une fiche de salarie ou de spectacle est celle de la compagnie ; celle de la fiche Employeur, la
     // fiche elle-meme, telle qu'on la saisit.
@@ -810,6 +860,11 @@ fn case_du_champ(ctx: &Contexte, nom: NomDeFiche, c: &Champ, valeur: Option<Vale
     if c.cle == CaseDeFiche::Case(droit::fiche::NomDeCase::HISTORIQUE) {
         return Ok(None);
     }
+    // Une case fermee pour l'instant ne se montre pas : elle promettrait ce qui n'est pas encore (AGENTS, « Ce que les
+    // gens lisent »). Ouverte (une fictive), elle se montre comme les autres.
+    if super::ecriture::fermee(ctx, c)?.is_some() {
+        return Ok(None);
+    }
     let sorte = sorte_de_la_case(c)?;
     let valeurs = c.declaree.as_ref().map(|d| d.valeurs).filter(|v| !v.is_empty());
     let forme = match (sorte, parties_decrites, &c.ligne, valeurs) {
@@ -867,9 +922,11 @@ fn case_du_champ(ctx: &Contexte, nom: NomDeFiche, c: &Champ, valeur: Option<Vale
         renvoi: None,
         temps: None,
         anomalie: None,
-        fermee: super::ecriture::fermee(ctx, c)?.map(|f| f.pourquoi().to_string()),
+        fermee: None,
         info: None,
         captures: None,
+        voir: None,
+        lire: Vec::new(),
     };
     if let Some(choix) = longue {
         a_la_liste(&mut case, ListeLongue::DeLaFiche { fiche: nom, case: c.cle }, &choix, &|code: &str| Ok(code.to_string()))?;
@@ -1301,9 +1358,10 @@ struct CaseTapee {
 
 /// CE QUE LE MOTEUR SAIT DE PLUS SUR UNE CASE DE LA FICHE ENTREPRISE `e` (telle qu'on la saisit), qu'il rend avec elle :
 /// les conventions qu'il sait servir (l'IDCC se choisit dans leur liste) ; les organismes Urssaf (le code se choisit, et
-/// le vide dit celui que le code postal tape donne) ; sous le taux AT/MP, ce que `taux-atmp` dit, et la date qu'une ligne
-/// neuve propose ; pour la taxe sur les salaires, les questions que sa conclusion ouvre, l'aide et les reponses de la
-/// franchise chiffrees au bareme de l'annee, et ce qui en decoule (`fiches::regime_de_la_taxe`, CGI art. 231, 1) ; les
+/// le vide dit celui que le code postal tape donne) ; sous le taux AT/MP et dans son « i », ce que `atmp::dit_de_la_case` dit, et la date qu'une ligne
+/// neuve propose ; sous un code APE de l'ancienne nomenclature, ce qu'il faut en faire et la page de l'INSEE ou lire le
+/// nouveau (`declarations::naf::a_changer`) ; pour la taxe sur les salaires, les questions que sa conclusion ouvre,
+/// l'aide et les reponses de la franchise chiffrees au bareme de l'annee, et ce qui en decoule (`fiches::regime_de_la_taxe`, CGI art. 231, 1) ; les
 /// deux modeles du bulletin en boutons, chacun avec son bulletin d'exemple, et sans choix ecrit celui que le moteur
 /// applique.
 fn completer_l_entreprise(ctx: &Contexte, e: &ChampsEntreprise, case: &mut CaseDeLaFiche) -> R<()> {
@@ -1327,10 +1385,21 @@ fn completer_l_entreprise(ctx: &Contexte, e: &ChampsEntreprise, case: &mut CaseD
         let liste = urssaf.organismes.iter().map(|o| Choix::de(&o.code, format!("{} — {}", o.code, o.nom)));
         case.choix = Some(ChoixDeLaCase::Liste(std::iter::once(Choix::de("", vide)).chain(liste).collect()));
     } else if est(CaseEntreprise::TauxAtmp) {
-        let (dit, propose) = crate::atmp::dit_sous_la_case(ctx)?;
-        case.dit = dit;
+        let d = crate::atmp::dit_de_la_case(ctx)?;
+        case.dit = d.dit;
+        case.info = Some(d.info);
         if let Some(p) = case.parties.iter_mut().flatten().find(|p| p.cle == DATE_D_UNE_VALEUR_DATEE) {
-            p.prerempli = ValeurDeCase::de(&propose);
+            p.prerempli = ValeurDeCase::de(&d.propose_depuis);
+        }
+    } else if est(CaseEntreprise::Etablissements) {
+        case.info = crate::atmp::info_des_etablissements(ctx)?;
+    } else if est(CaseEntreprise::Naf) {
+        // Le code que la fiche portera en dernier, une valeur a venir comprise : un code NAF 2025 deja saisi pour plus
+        // tard ne se signale plus.
+        let dernier = ctx.entreprise_brute().naf.iter().flatten().filter(|d| !d.est_illisible()).max_by_key(|d| d.depuis).and_then(|d| d.valeur.as_ref());
+        if let Some(dit) = dernier.map(|c| declarations::naf::a_changer(c, &ctx.aujourdhui)).transpose()?.flatten() {
+            case.dit.push(dit);
+            case.lire.push(droit::source::TexteALire::page(declarations::naf::SIRENE_LIBELLE, &declarations::naf::SIRENE));
         }
     } else if est(CaseEntreprise::TaxeSurLesSalaires) {
         let (q, r) = super::regime_de_la_taxe(ctx, e, ctx.aujourdhui.annee())?;

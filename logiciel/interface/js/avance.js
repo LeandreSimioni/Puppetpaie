@@ -17,9 +17,11 @@ const tape = (x) => (x.value.trim() === "" ? null : x.value.trim());
  *  de code vide, quand la route en offre une : « à son terme », « modèle de base »), puis chaque valeur offerte, sous
  *  son groupe quand elle en dit un (`groupe`, dans l'ordre où ils viennent) ; une valeur posée que la liste n'offre pas
  *  reste offerte telle quelle (une fiche mise de côté). Une case vide que le moteur pré-remplit (`prerempli`) porte
- *  le libellé de ce qu'il prend : rien n'est choisi, et choisir cette valeur dans la liste l'écrit. */
-function optionsDuChoix(v, choix, prerempli) {
-  if (estUneListeLongue(choix)) return optionsDUneListeLongue(v, choix);
+ *  le libellé de ce qu'il prend : rien n'est choisi, et choisir cette valeur dans la liste l'écrit. Une case que la
+ *  charge exige (`obligatoire` : son type n'est pas `Option`) n'offre pas le vide, qui n'est pas une de ses valeurs : tant
+ *  que rien n'est choisi, une invite (`inviteDuChoix`), et plus rien une fois un choix fait. */
+function optionsDuChoix(v, choix, prerempli, obligatoire = false) {
+  if (estUneListeLongue(choix)) return optionsDUneListeLongue(v, choix, obligatoire);
   const offerts = choix || [];
   const vide = offerts.find((o) => o.code === "");
   const pleins = offerts.filter((o) => o.code !== "");
@@ -31,7 +33,17 @@ function optionsDuChoix(v, choix, prerempli) {
   const corps = groupes.map((g) => (g == null ? pleins.filter((o) => o.groupe == null).map(option).join("")
     : `<optgroup label="${echapper(g)}">${pleins.filter((o) => o.groupe === g).map(option).join("")}</optgroup>`)).join("");
   const libelleDuVide = montre != null ? montre : vide ? vide.libelle : "";
-  return `<option value="">${echapper(libelleDuVide)}</option>${corps}${garde.map(option).join("")}`;
+  // Un choix au code vide que la route offre est une de ses valeurs : il reste, obligatoire ou non.
+  const tete = obligatoire && !vide ? inviteDuChoix(v, montre) : `<option value="">${echapper(libelleDuVide)}</option>`;
+  return `${tete}${corps}${garde.map(option).join("")}`;
+}
+
+/** L'INVITE D'UNE LISTE QUE LA CHARGE EXIGE, tant que rien n'y est choisi (`v` vide) : ce que le moteur prend pour elle
+ *  (`montre`), sinon « Choisir… » ; elle n'est pas une valeur et ne se choisit pas (la zone où l'on tape la montre en
+ *  filigrane, la liste ouverte ne l'offre pas). Un choix fait, plus d'invite. */
+function inviteDuChoix(v, montre) {
+  if (v != null && v !== "") return "";
+  return `<option value="" disabled selected>${echapper(montre != null ? montre : motDe("choisir"))}</option>`;
 }
 
 /** UNE LISTE LONGUE (`liste` : son nom, `choisi` : ce qui y est choisi, la valeur de la case, sinon ce que le moteur
@@ -41,7 +53,7 @@ const estUneListeLongue = (choix) => !!(choix && !Array.isArray(choix) && choix.
 
 /** Les options d'une liste longue fermée : la case vide (son libellé : ce que le moteur prend pour elle, quand rien
  *  n'est choisi), et ce qui est choisi. */
-function optionsDUneListeLongue(v, choix) {
+function optionsDUneListeLongue(v, choix, obligatoire = false) {
   // Une partie de rangées : ce que chaque rangée a choisi (`choisis`) ; une case : ce qui y est choisi (`choisi`).
   const c = choix.choisis ? choix.choisis.find((x) => x.code === (v == null ? "" : String(v))) : choix.choisi;
   const vide = v == null && c ? c.libelle : "";
@@ -49,11 +61,14 @@ function optionsDUneListeLongue(v, choix) {
   const lu = v != null && v !== "" ? (LISTES_LUES.get(JSON.stringify(choix.liste)) || []).find((x) => x.code === String(v)) : null;
   const libelle = c && c.code === String(v) ? c.libelle : (lu ? lu.libelle : String(v));
   const choisi = v != null && v !== "" ? `<option value="${echapper(String(v))}" selected>${echapper(libelle)}</option>` : "";
-  return `<option value="">${echapper(vide)}</option>${choisi}`;
+  const tete = obligatoire ? inviteDuChoix(v, vide || null) : `<option value="">${echapper(vide)}</option>`;
+  return `${tete}${choisi}`;
 }
 
-/** Ce qu'une liste porte en plus de ses options : le nom de sa liste longue, que `lireLaListeLongue` lit. */
-const attributsDuChoix = (choix) => (estUneListeLongue(choix) ? ` data-liste="${echapper(JSON.stringify(choix.liste))}"` : "");
+/** Ce qu'une liste porte en plus de ses options : le nom de sa liste longue, que `lireLaListeLongue` lit ; exigée par
+ *  la charge (`obligatoire`), de quoi garder son invite quand ses choix se lisent (`poserLaListeLongue`). */
+const attributsDuChoix = (choix, obligatoire) => `${estUneListeLongue(choix) ? ` data-liste="${echapper(JSON.stringify(choix.liste))}"` : ""}${
+  obligatoire ? " data-obligatoire" : ""}`;
 
 /** Les choix des listes longues, tels que leur dernière lecture les a rendus, sous le nom de leur liste : un geste dont
  *  une case en prend une sait, une fois qu'on l'a ouverte, ce que chacun de ses choix ouvre (`choixDuGeste`). */
@@ -78,7 +93,11 @@ async function poserLaListeLongue(select) {
   const nomme = r.choix.find((c) => c.code === "");
   const vide = nomme ? nomme.libelle : select.options[0] ? select.options[0].text : "";
   const garde = v !== "" && !r.choix.some((c) => c.code === v) ? [{ code: v, libelle: select.options[select.selectedIndex].text }] : [];
-  select.innerHTML = optionsDuChoix(v === "" ? null : v, [{ code: "", libelle: vide }, ...r.choix, ...garde], null);
+  // Une case que la charge exige garde son invite tant que rien n'est choisi, et n'offre pas le vide (`optionsDuChoix`).
+  const exigee = select.dataset.obligatoire != null && !nomme;
+  select.innerHTML = optionsDuChoix(v === "" ? null : v, exigee ? [...r.choix, ...garde] : [{ code: "", libelle: vide }, ...r.choix, ...garde], null, exigee);
+  // L'invite dit ce qu'elle disait (ce que le moteur prend pour la case, s'il le disait).
+  if (exigee && v === "" && select.options[0]) select.options[0].text = vide;
   select.value = v;
 }
 
@@ -103,7 +122,16 @@ function refusDe(e) {
 }
 function htmlDuRefus(e) {
   const r = refusDe(e);
-  return echapper(r.phrase) + htmlDeLaCaseARemplir(r.a_part ? r.a_part.remplir : null);
+  return echapper(r.phrase) + htmlDeLaCaseARemplir(r.a_part ? r.a_part.remplir : null) + htmlDeLaDemande(r.a_part ? r.a_part.redire : null);
+}
+
+/** LE GESTE QUI OUVRE LA DEMANDE d'une valeur à saisir de nouveau (`redire` : son libellé, sa route, sa charge), que le
+ *  moteur pose sur ce qui l'attend (le bandeau, la pièce à part d'un refus, une carte à compléter, un rang) : un bouton,
+ *  qui porte la route et la charge que la réponse donne, que `montrerLaDemande` (`js/demarrage.js`) entend, et lui seul
+ *  ouvre la demande. */
+function htmlDeLaDemande(g, classe = "lien") {
+  return g ? ` <button type="button" class="${classe}" data-redire data-route="${echapper(g.route)}" data-charge="${
+    echapper(JSON.stringify(g.charge))}">${echapper(g.dit)}</button>` : "";
 }
 
 /** LA CASE À REMPLIR qu'un manque nomme (`remplir`, du moteur : où elle vit, sa case, la case de sa structure qui
@@ -138,7 +166,12 @@ function accorderLaListe(select) {
   if (!LISTE_OUVERTE || LISTE_OUVERTE.tape !== tape) {
     // La zone qu'on vient de prendre (tout son texte choisi) le reste quand ses choix se relisent : la frappe remplace.
     const toutChoisi = document.activeElement === tape && tape.selectionStart === 0 && tape.selectionEnd === tape.value.length;
-    tape.value = o ? o.text : "";
+    // L'invite d'une case exigée (`inviteDuChoix`) n'est pas une valeur : elle se montre en filigrane.
+    const invite = !!(o && o.disabled);
+    tape.value = o && !invite ? o.text : "";
+    // Seule l'invite pose le filigrane, et le retire quand un choix est fait : la zone n'en a pas d'autre.
+    if (invite) { tape.placeholder = o.text; tape.dataset.invite = ""; }
+    else if (tape.dataset.invite != null) { tape.removeAttribute("placeholder"); delete tape.dataset.invite; }
     if (toutChoisi) tape.select();
   }
   tape.disabled = select.disabled;
@@ -172,6 +205,8 @@ function ouvrirLaListe(tape, filtre) {
   const q = commeCherche(filtre.trim());
   l.rangs = [];
   const rang = (o) => {
+    // L'invite d'une case exigée ne se choisit pas.
+    if (o.disabled) return "";
     if (q && (o.value === "" || !commeCherche(o.text).includes(q))) return "";
     // Un choix que la route sépare des précédents (`trait_avant`) : un trait, quand quelque chose le précède.
     const trait = o.dataset.trait != null && l.rangs.length ? `<div class="liste-trait"></div>` : "";
@@ -232,6 +267,13 @@ window.addEventListener("input", (ev) => {
   if (!ev.target.classList || !ev.target.classList.contains("liste-tape")) return;
   ev.stopImmediatePropagation();
   ouvrirLaListe(ev.target, ev.target.value);
+  // La zone vidée : le choix vide de la liste (celle d'une case facultative en a un) devient l'actif, et Entrée ou la
+  // quitter le prend (`videe`). Une case exigée n'en a pas : elle garde ce qui y était choisi.
+  const l = LISTE_OUVERTE && LISTE_OUVERTE.tape === ev.target ? LISTE_OUVERTE : null;
+  if (!l) return;
+  const vide = ev.target.value.trim() === "" ? l.rangs.findIndex((o) => o.value === "") : -1;
+  l.videe = vide >= 0;
+  if (l.videe) { l.actif = vide; marquerLActif(); }
 }, true);
 window.addEventListener("change", (ev) => {
   if (ev.target.classList && ev.target.classList.contains("liste-tape")) ev.stopImmediatePropagation();
@@ -272,7 +314,11 @@ window.addEventListener("focusin", (ev) => {
   if (select) select.dispatchEvent(new FocusEvent("focus"));
 }, true);
 window.addEventListener("focusout", (ev) => {
-  if (LISTE_OUVERTE && LISTE_OUVERTE.tape === ev.target) fermerLaListe();
+  if (!LISTE_OUVERTE || LISTE_OUVERTE.tape !== ev.target) return;
+  // Quitter une zone qu'on a vidée prend le choix vide ; sinon rien ne change.
+  const vide = LISTE_OUVERTE.videe ? LISTE_OUVERTE.rangs.find((o) => o.value === "") : null;
+  if (vide) choisirDansLaListe(vide);
+  else fermerLaListe();
 }, true);
 // La liste se pose sous sa zone à l'écran : la page qui défile la referme (pas la liste qui défile en elle-même).
 window.addEventListener("scroll", (ev) => {
@@ -551,11 +597,12 @@ const CASES = {
   get plusieurs_choix_rendus() { return CASES.plusieurs_choix; },
   // Une période (un mois, une année, toutes les années) : une liste déroulante des périodes que la route offre, les
   // mois sous leur année.
-  periode: { html: (v, o) => listeQuiSeCherche("data-case", optionsDuChoix(v, o.choix)), lire: (x) => x.value || null },
+  periode: { html: (v, o) => listeQuiSeCherche(`data-case${attributsDuChoix(o.choix, o.obligatoire)}`, optionsDuChoix(v, o.choix, null, o.obligatoire)), lire: (x) => x.value || null },
   // Un choix vide que le moteur pré-remplit (`o.prerempli` : le métier que la paie applique) montre ce qu'il prend dans
   // sa case vide ; choisir une valeur de la liste l'écrit, celle qui est montrée comprise ; le vide n'écrit aucune valeur : la carte n'en dit pas, et le pré-rempli se montre.
-  choix: { html: (v, o) => listeQuiSeCherche(`data-case${attributsDuChoix(o.choix)}`, optionsDuChoix(v, o.choix, o.prerempli)), lire: (x) => x.value || null },
-  choix_rendu: { html: (v, o) => listeQuiSeCherche(`data-case${attributsDuChoix(o.choix)}`, optionsDuChoix(v, o.choix, o.prerempli)), lire: (x) => x.value || null },
+  // Une case que la charge exige (`o.obligatoire`) n'offre pas le vide (`optionsDuChoix`).
+  choix: { html: (v, o) => listeQuiSeCherche(`data-case${attributsDuChoix(o.choix, o.obligatoire)}`, optionsDuChoix(v, o.choix, o.prerempli, o.obligatoire)), lire: (x) => x.value || null },
+  choix_rendu: { html: (v, o) => listeQuiSeCherche(`data-case${attributsDuChoix(o.choix, o.obligatoire)}`, optionsDuChoix(v, o.choix, o.prerempli, o.obligatoire)), lire: (x) => x.value || null },
   // Une valeur composée que le moteur décrit par son sens : elle se lit, elle ne se saisit pas d'une case.
   objet: { html: (v) => `<span class="case-objet" data-case>${echapper(objetEnClair(v))}</span>`, lire: () => undefined },
   // UNE VALEUR FAITE DE PARTIES (`partiesDe`, `lireLesParties`). Vide de tout ce qu'elle dit, la valeur est vide.
@@ -608,7 +655,7 @@ const CASES = {
   },
   // UN OUI-NON QUI SE CHOISIT DANS UNE LISTE (« true », « false ») : il écrit vrai ou faux.
   choix_oui_non: {
-    html: (v, o) => listeQuiSeCherche("data-case", optionsDuChoix(v == null ? null : String(v), o.choix, null)),
+    html: (v, o) => listeQuiSeCherche(`data-case${attributsDuChoix(o.choix, o.obligatoire)}`, optionsDuChoix(v == null ? null : String(v), o.choix, null, o.obligatoire)),
     lire: (x) => (x.value === "" ? null : x.value === "true"),
   },
   // DU HTML COLLÉ (la signature des courriels), tel que le moteur le rend, nettoyé ; vide, son exemple. Le navigateur
@@ -1500,15 +1547,35 @@ function caseDeRoute(c) {
   // Des choix que la route dit en boutons à cocher (`boutons`) se cochent.
   const forme = c.boutons && c.choix ? "boutons" : c.forme;
   // Une case faite de plusieurs contrôles n'est pas un <label> : un clic n'y vise pas le premier.
-  const balise = ["parties", "rangees", "html", "boutons", "plusieurs_choix", "plusieurs_choix_rendus", "captures"].includes(forme) ? "div" : "label";
+  const balise = c.voir || ["parties", "rangees", "html", "boutons", "plusieurs_choix", "plusieurs_choix_rendus", "captures"].includes(forme) ? "div" : "label";
   // UNE CASE FERMÉE POUR L'INSTANT (`fermee` : pourquoi) se montre grisée, ne se coche pas, et dit pourquoi sous elle.
   const bulle = c.aide;
   const dessin = caseDeForme(forme, c.valeur, { cle: c.cle, choix: c.choix, prerempli: c.prerempli, exemple: c.exemple, parties: c.parties, ajouter: c.ajouter, temps: c.temps, admis: c.admis, obligatoire: c.obligatoire, captures: c.captures });
   return `<${balise} class="case${c.largeur === "pleine" ? " pleine" : ""}${c.fermee ? " fermee" : ""}" data-cle="${echapper(c.cle)}"${bulle ? ` title="${echapper(bulle)}"` : ""}><span class="case-libelle"${c.info ? ` data-info="${echapper(c.info)}"` : ""}>${echapper(c.libelle)}${
     infoDeLaCase(c.info, choisi && choisi.dit)}</span>
     ${c.fermee ? dessin.replace("data-case", "data-case disabled") : dessin}${c.fermee ? `<small class="case-dit">${echapper(c.fermee)}</small>` : ""}${temps}<span class="case-dits" data-dits>${ditsDe(c)}</span>${
-    c.renvoi ? `<button type="button" class="lien case-renvoi" data-renvoi="${echapper(JSON.stringify(c.renvoi))}">${echapper(c.renvoi.libelle)}</button>` : ""}</${balise}>`;
+    c.renvoi ? `<button type="button" class="lien case-renvoi" data-renvoi="${echapper(JSON.stringify(c.renvoi))}">${echapper(c.renvoi.libelle)}</button>` : ""}${
+    c.voir ? `<button type="button" class="lien case-renvoi" data-voir="${echapper(JSON.stringify(c.voir))}">${echapper(c.voir.libelle)}</button><div data-voir-rendu></div>` : ""}</${balise}>`;
 }
+
+/* CE QU'UNE CASE FAIT LIRE AVEC LES CASES DE SON ÉCRAN (`voir` : sa route, sa charge, son libellé) : la route, appelée
+ * avec sa charge et ce que les cases de l'écran disent, pose son écran sous la case ; un second clic le referme. Un refus
+ * se dit là, et sur la case qu'il nomme. */
+document.addEventListener("click", async (e) => {
+  const b = e.target instanceof Element && e.target.closest("[data-voir]");
+  if (!b) return;
+  e.preventDefault();
+  const zone = b.parentElement.querySelector(":scope > [data-voir-rendu]");
+  if (zone.innerHTML) { zone.innerHTML = ""; return; }
+  const voir = JSON.parse(b.dataset.voir);
+  const bloc = b.closest("[data-ecran-cases]") || b.closest(".case");
+  try {
+    poserLEcranRendu(zone, await api(voir.route, { ...voir.charge, ...lireLesCases(bloc) }), null);
+  } catch (x) {
+    zone.innerHTML = `<div class="encart erreur">${htmlDuRefus(x)}</div>`;
+    marquerLaCaseRefusee(bloc, x);
+  }
+});
 
 /** CE QUE DIT UNE CASE (`info` : ce que la route en dit, `dits` d'un geste) ET SON CHOIX (`dit` d'un choix) : dans le
  *  « i » de son libellé (`infoDuChamp`), jamais sous la case, qui décalerait les cases de sa rangée ; il suit le choix
@@ -1528,8 +1595,9 @@ document.addEventListener("change", (ev) => {
   lib.insertAdjacentHTML("beforeend", infoDeLaCase(lib.dataset.info, o && o.dataset.dit));
 });
 
-/** Ce que le moteur dit sous une case (`dit`), une ligne chacune. */
-const ditsDe = (c) => (c.dit || []).map((l) => `<small class="case-dit">${echapper(l)}</small>`).join("");
+/** Ce que le moteur dit sous une case (`dit`), une ligne chacune, puis les pages qu'elle fait lire (`lire`), en liens. */
+const ditsDe = (c) => (c.dit || []).map((l) => `<small class="case-dit">${echapper(l)}</small>`).join("")
+  + (c.lire ? `<small class="case-dit">${textesALire(c.lire)}</small>` : "");
 
 /** Une case d'une chose qui existe (une fiche, la boîte qui modifie) : un oui-non y montre comme un pré-rempli sa valeur
  *  d'avant la saisie (`depart`, par défaut celle qu'elle montre) : le changer l'écrit, y revenir n'écrit rien
@@ -1538,10 +1606,11 @@ const modifiable = (c, depart = c.valeur) => (c.forme === "oui_non" && depart !=
   ? { ...c, valeur: c.valeur === depart ? null : c.valeur, prerempli: depart } : c);
 
 /** Les cases en grille, comme sur la carte (`.e-cases` ; `classe` : celle d'une fiche, deux par ligne) : celles de base,
- *  puis celles que la route place sous « Avancé », repliées, ouvertes d'elles-mêmes quand `ouvert`. */
-function grilleDesCases(base, avancees, ouvert, classe = "") {
-  return `<div class="e-cases ${classe}">${base}</div>${avancees ? `<details class="e-avance"${ouvert ? " open" : ""}><summary>${echapper(motDe("avance"))}</summary>
-    <div class="e-cases ${classe}">${avancees}</div></details>` : ""}`;
+ *  puis celles que la route place sous « Avancé », repliées, ouvertes d'elles-mêmes quand `ouvert` ; sous elles, dans
+ *  le même tiroir, ce qui y va encore (`aussi` : la place des gestes de l'« Avancé » d'une fiche, #986). */
+function grilleDesCases(base, avancees, ouvert, classe = "", aussi = "") {
+  return `<div class="e-cases ${classe}">${base}</div>${avancees || aussi ? `<details class="e-avance"${ouvert ? " open" : ""}><summary>${echapper(motDe("avance"))}</summary>
+    ${avancees ? `<div class="e-cases ${classe}">${avancees}</div>` : ""}${aussi}</details>` : ""}`;
 }
 
 /** CE QUE LES CASES DE `bloc` DISENT, sous la clé de chacune (une case vidée : `null`). Comme sur la carte, une case qui
@@ -1599,7 +1668,7 @@ function marquerLaCaseRefusee(bloc, e) {
  *  de la case), et pour une case vide l'exemple que la fiche de la route
  *  donne de ce champ (`o.exemple`, l'exemple de la fiche : une valeur simple), ou ce que le moteur prend pour elle
  *  (`o.preremplis`, sous la clé de la case, montré sans être écrit). `o.modifie` : la boîte modifie une chose
- *  qui existe (`modifiable`), et les champs que la fiche dit avancés (`avance`) se rangent sous « Avancé ». */
+ *  qui existe (`modifiable`). */
 function casesDesChamps(champs, valeurs, choix, o = {}) {
   const exemple = (nom) => {
     const x = o.exemple ? o.exemple[nom] : undefined;
@@ -1611,8 +1680,7 @@ function casesDesChamps(champs, valeurs, choix, o = {}) {
       info: o.dits ? o.dits[c.nom] : undefined, prerempli: o.preremplis ? o.preremplis[c.nom] : undefined };
     return caseDeRoute(o.modifie ? modifiable(d) : d);
   };
-  const avance = (c) => !!o.modifie && !!c.avance;
-  return grilleDesCases(champs.filter((c) => !avance(c)).map(une).join(""), champs.filter(avance).map(une).join(""), false);
+  return grilleDesCases(champs.map(une).join(""), "", false);
 }
 
 /** Ce que les cases de `champs` disent, dans `bloc` : un champ vide ne part pas. */
@@ -1630,57 +1698,8 @@ function marquerLesManquantes(bloc, champs, charge) {
   return champs.some(manque);
 }
 
-/** Dessine dans `cible` (porteuse de `data-auto`, le nom d'une place) les routes automatiques de cette place, chacune
- *  depuis sa fiche (`ecran`, `affichage: "auto"`, `bouton`, ses champs). Une place sans route automatique ne montre rien. */
-function dessinerAvance(cible) {
-  if (!cible) return;
-  const place = cible.dataset.auto;
-  const auPlan = Object.values(CATALOGUE).filter((f) => f.affichage === "auto" && f.ecran === place);
-  const enveloppe = cible.closest(".avance-auto") || cible;
-  enveloppe.hidden = !auPlan.length;
-  if (auPlan.length && enveloppe.tagName === "DETAILS") enveloppe.querySelector(":scope > summary").textContent = motDe("avance");
-  cible.innerHTML = "";
-  // Ses routes se dessinent quand on l'ouvre, depuis leur fiche, lue alors.
-  const remplir = async () => {
-    try { await lireLesFiches(auPlan.map((f) => f.nom)); } catch (e) { dire(e, "erreur"); return; }
-    if (cible.dataset.auto === place && !cible.innerHTML) remplirLAvance(cible, auPlan.map((f) => CATALOGUE[f.nom]));
-  };
-  if (enveloppe.tagName === "DETAILS" && !enveloppe.open) enveloppe.ontoggle = () => { if (enveloppe.open) remplir(); };
-  else remplir();
-}
-
-/** Les routes automatiques `routes` (leurs fiches), dessinées dans `cible`. */
-function remplirLAvance(cible, routes) {
-  cible.innerHTML = routes.map((f, i) => `
-    <div class="carte avance-route" data-i="${i}">
-      ${casesDesChamps(f.charge, {}, {}, { exemple: f.exemple })}
-      <p><button class="secondaire" data-faire>${echapper(f.bouton)}</button></p>
-      <div data-rendu></div>
-    </div>`).join("");
-  cible.querySelectorAll(".avance-route").forEach((bloc) => {
-    const f = routes[+bloc.dataset.i];
-    brancherLesCases(bloc);
-    bloc.querySelector("[data-faire]").onclick = async () => {
-      const rendu = bloc.querySelector("[data-rendu]");
-      const charge = lireLesChamps(bloc, f.charge);
-      if (marquerLesManquantes(bloc, f.charge, charge)) return;
-      try {
-        const r = await api(f.nom, charge);
-        rendu.innerHTML = phrasesDe(r).map((p) => `<p>${echapper(p)}</p>`).join("");
-      } catch (e) {
-        rendu.innerHTML = `<div class="encart erreur">${htmlDuRefus(e)}</div>`;
-      }
-    };
-  });
-}
-
-/** Les places dessinées une fois pour toutes (`data-auto` dans la page) : à l'ouverture, le catalogue lu. */
-function dessinerLesAvances() {
-  document.querySelectorAll("[data-auto]").forEach(dessinerAvance);
-}
-
 /** LES FICHES DES ROUTES `noms`, lues de la route `routes` pour celles dont la page n'a que le plan (`plan-des-routes`) :
- *  la page ne les lit qu'à l'arrivée d'un geste qui les appelle, ou d'une place « Avancé » qu'on ouvre. */
+ *  la page ne les lit qu'à l'arrivée d'un geste qui les appelle. */
 async function lireLesFiches(noms) {
   const manquent = [...new Set(noms)].filter((n) => CATALOGUE[n] && !CATALOGUE[n].charge);
   if (!manquent.length) return;
@@ -1731,11 +1750,27 @@ const caseDuGeste = (g, k) => (g.en_case === "couleur" ? `<label class="lien ges
   : coche(`<input type="checkbox" data-geste="${k}"${g.en_case.coche ? " checked" : ""}>`, echapper(g.libelle), { classe: "espace-haut" }));
 
 /** LES GESTES DE L'ÉCRAN ENTIER, dans l'ordre où la route les rend, boutons et cases ensemble (choisir l'état avant de
- *  l'exporter) ; ceux dont la route est avancée, sous « Avancé », sauf dans un écran où l'on est arrivé par lui. */
-function gestesDansLOrdre(gestes, dansLAvance, garder = () => true) {
+ *  l'exporter) ; ceux dont la route est avancée, sous « Avancé », sauf dans un écran où l'on est arrivé par lui. Un écran
+ *  posé dans le tiroir « Avancé » d'une chose (`dansUnTiroir` : les gestes de l'« Avancé » d'une fiche) n'en ouvre pas un
+ *  second : tous ses gestes s'y dessinent comme sous « Avancé ». */
+function gestesDansLOrdre(gestes, dansLAvance, garder = () => true, dansUnTiroir = false) {
+  if (dansUnTiroir) return gestesEnTiroir(gestes, (g) => garder(g) && !g.en_case) + gestes.map((g, k) => (garder(g) && g.en_case ? caseDuGeste(g, k) : "")).join("");
   const range = (g) => garder(g) && !dansLAvance && !g.en_case && gesteAvance(g);
   return gestes.map((g, k) => (!garder(g) ? "" : g.en_case ? caseDuGeste(g, k) : range(g) ? "" : boutonDuGeste(g, k))).join("")
-    + (gestes.some(range) ? `<details class="ligne-avance"><summary>${echapper(motDe("avance"))}</summary>${boutonsDesGestes(gestes, range)}</details>` : "");
+    + gestesSousLAvance(gestes, range);
+}
+
+/** LES GESTES RANGÉS SOUS « AVANCÉ » (#982), repliés sous leur « Avancé » (`gestesEnTiroir`). Rien si aucun geste n'y va. */
+function gestesSousLAvance(gestes, range) {
+  if (!gestes.some(range)) return "";
+  return `<details class="ligne-avance"><summary>${echapper(motDe("avance"))}</summary>${gestesEnTiroir(gestes, range)}</details>`;
+}
+
+/** LES GESTES D'UN « AVANCÉ » : chacun la pièce de la charte du bouton secondaire, à part des autres, avec son « i » qui
+ *  dit ce qu'il fait, la phrase de la fiche de sa route (`geste`, lue avec la réponse qui le porte, `routesDesGestes`). */
+function gestesEnTiroir(gestes, range) {
+  const un = (g, k) => `<span class="colonne"><button class="secondaire${g.demande ? " envoi" : ""}" data-geste="${k}" data-route="${echapper(g.route)}">${echapper(g.libelle)}</button>${infoDuChamp(CATALOGUE[g.route].geste)}</span>`;
+  return `<div class="actions">${gestes.map((g, k) => (range(g) && !g.en_case ? un(g, k) : "")).join("")}</div>`;
 }
 
 /** Un geste dont la route est avancée (sa fiche : `avance`) se range sous « Avancé ». */
@@ -1750,8 +1785,7 @@ const gesteAvance = (g) => !!CATALOGUE[g.route].avance;
  *  est déjà arrivé par « Avancé » (`dansLAvance`) : on n'y cache rien une seconde fois. */
 function boutonsRanges(gestes, dansLAvance = false) {
   if (dansLAvance) return boutonsDesGestes(gestes);
-  return `${boutonsDesGestes(gestes, (x) => !gesteAvance(x))}${gestes.some(gesteAvance)
-    ? `<details class="ligne-avance"><summary>${echapper(motDe("avance"))}</summary>${boutonsDesGestes(gestes, gesteAvance)}</details>` : ""}`;
+  return `${boutonsDesGestes(gestes, (x) => !gesteAvance(x))}${gestesSousLAvance(gestes, gesteAvance)}`;
 }
 
 /** Les champs de la fiche de la route du geste que sa boîte fait saisir (`cases`), dans l'ordre de la fiche. */
@@ -2009,6 +2043,9 @@ async function confirmerLeGeste(c, e) {
 }
 
 async function faireLeGeste(g, entete, apres, bouton) {
+  // UN GESTE DONT LA ROUTE S'OUVRE EN BOÎTE (sa fiche : `affichage` boîte ; « Voir le fichier » de la boîte du dépôt) :
+  // sans case à saisir, il ouvre l'écran qu'elle rend, par-dessus, avec le même dessinateur.
+  if (CATALOGUE[g.route].affichage === "boite" && !g.cases.length) return ouvrirLEcranEnBoite({ route: g.route, charge: g.charge });
   if (g.cases_de_fiche && g.cases_de_fiche.length) return corrigerLaFiche(g, entete, apres);
   if (g.lacher) return prendreLesFichiers(g, entete, apres, bouton);
   // UN DOSSIER À CHOISIR (une case de forme `dossier`, et la question que la route rend, `g.dossier`) : quand la fenêtre a
@@ -2262,7 +2299,9 @@ async function demanderSiEnregistrer() {
     document.getElementById("q-enregistrer").onclick = () => { repondre("enregistrer"); fermerBoite(); };
     document.getElementById("q-jeter").onclick = () => { repondre("jeter"); fermerBoite(); };
   });
-  if (rendre && choix !== "jeter") rendre();
+  // La boîte mise de côté revient, quel que soit le choix, avec son rappel de fermeture : celui qui la quitte la ferme
+  // ensuite (`fermerBoite`), et ce qui attendait sa fermeture reçoit sa réponse.
+  if (rendre) rendre();
   return choix;
 }
 
@@ -2274,32 +2313,37 @@ function gestesDuFichier(f) {
     fenetreDuPoste() ? `<button class="secondaire" data-fichier-dossier>${echapper(f.ouvrir)}</button>` : ""}`;
 }
 
-/** Télécharger : la page prend le fichier à son adresse, avec le jeton (la démo ne relaie que ce qui le porte), et le
- *  donne au navigateur sous son nom ; une adresse qui ne le sert pas dit pourquoi. */
+/** Télécharger : la page prend le fichier à son adresse (celle que la route rend), avec le jeton (la démo ne relaie que
+ *  ce qui le porte), et le donne au navigateur sous son nom ; une adresse qui ne le sert pas dit pourquoi. */
+async function telechargerLeFichier(adresse, nom) {
+  let r;
+  try { r = await fetch(adresseDuDocument({ adresse })); } catch (e) { dire(e, "erreur"); return; }
+  if (!r.ok) { dire(await r.text() || String(r.status), "erreur"); return; }
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(await r.blob());
+  a.download = nom;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+
+/** Les deux gestes d'un fichier écrit (`gestesDuFichier`), branchés. */
 function brancherLeFichier(bloc, f) {
   const t = bloc.querySelector("[data-fichier-telecharger]");
-  if (t) t.onclick = async () => {
-    let r;
-    try { r = await fetch(adresseDuDocument(f)); } catch (e) { dire(e, "erreur"); return; }
-    if (!r.ok) { dire(await r.text() || String(r.status), "erreur"); return; }
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(await r.blob());
-    a.download = f.nom;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-  };
+  if (t) t.onclick = () => telechargerLeFichier(f.adresse, f.nom);
   const o = bloc.querySelector("[data-fichier-dossier]");
   if (o) o.onclick = () => ouvrirEtDire(f.dossier);
 }
 
 /** UN FICHIER QUE LE LOGICIEL VIENT D'ÉCRIRE, dans sa boîte (Léandre, 13/12/2026 : « un pop-up ou on télécharge le zip
- *  ou on ouvre le dossier ») : ce que la route en dit, ce qu'il faut en savoir, et ses deux gestes. */
+ *  ou on ouvre le dossier ») : ce que la route en dit, ce qu'il faut en savoir, ce qui reste à régler et sa case
+ *  (`encarts`), et ses deux gestes. */
 function proposerLeFichier(f) {
   ouvrirBoite(`<h3>${echapper(f.titre)}</h3>
     <p>${echapper(f.dit)}</p>
     ${(f.a_savoir || []).map((a) => `<div class="encart info">${echapper(a)}</div>`).join("")}
+    ${encarts(f.encarts || [])}
     <div class="actions">${gestesDuFichier(f)}</div>`);
   brancherLeFichier(document.getElementById("boite"), f);
 }
@@ -2426,6 +2470,8 @@ function brancherLeDepliant(rang, lecture) {
   const d = rang.parentElement;
   const dedans = d.querySelector(":scope > .rang-dedans");
   dedans.routeDeLEcran = lecture.route;
+  // Déplié sur une lecture avancée, il est dans l'Avancé : ses rangs et ses gestes y restent à leur place.
+  dedans.dataset.avance = CATALOGUE[lecture.route].avance ? "1" : "";
   rang.addEventListener("click", (e) => { if (e.target.closest("button, a, input, select, label")) e.preventDefault(); });
   const lire = async (_, saisi, encore) => {
     if (!d.open) return null;
@@ -2496,7 +2542,23 @@ function dessinerUnTableau(t) {
   return `<table class="tableau">${t.titre ? `<caption>${echapper(t.titre)}</caption>` : ""}
     <thead><tr>${t.colonnes.map((c) => `<th${classe(c)}>${echapper(c.libelle)}</th>`).join("")}</tr></thead>
     <tbody>${t.rangees.map((x) => `<tr${sorte[x.sorte] ? ` class="${sorte[x.sorte]}"` : ""}>${x.cellules.map((v, k) => `<td${
-      classe(t.colonnes[k])}>${v == null ? "" : t.colonnes[k].pastille && x.couleur ? pastilleDeLEtat({ couleur: x.couleur, mots: v }) : echapper(v)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+      classe(t.colonnes[k])}>${v == null ? "" : t.colonnes[k].pastille && x.couleur ? pastilleDeLEtat({ couleur: x.couleur, mots: v }) : echapper(v)}${
+      // Ce qui fonde la cellule (`infos`), dans son « i ».
+      x.infos && x.infos[k] ? ` ${infoDuChamp(x.infos[k])}` : ""}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+}
+
+/** LE FIL, la pièce de la charte (`routes::ecran::FilRendu` : « Vos messages ») : son intitulé, puis chaque message, sa
+ *  question et son jour, et dessous ce qui lui répond. Une réponse (`sorte` : `reponse`) se pose en retrait, son libellé,
+ *  son jour et la pastille « Nouvelle » que la route lui donne au-dessus de son texte ; ce qui en tient lieu (`attente`)
+ *  s'écrit en discret. La page ne décide rien : ce qui est neuf, c'est la pastille rendue. */
+function dessinerLeFil(f) {
+  if (!f) return "";
+  const le = (x) => (x ? `<span class="fil-le">${echapper(x)}</span>` : "");
+  const reponse = (r) => r.sorte === "reponse"
+    ? `<div class="fil-reponse${r.nouvelle ? " neuve" : ""}"><div class="fil-qui">${echapper(r.qui)}${pastilleDeLEtat(r.nouvelle)}${le(r.le)}</div><div>${echapper(r.texte)}</div></div>`
+    : `<div class="fil-reponse attente">${echapper(r.texte)}</div>`;
+  return `<div class="fil"><h3 class="bloc-titre">${echapper(f.intitule)}</h3>${f.messages.map((m) =>
+    `<div class="fil-message"><div class="fil-question"><span>${echapper(m.question)}</span>${le(m.le)}</div>${reponse(m.reponse)}</div>`).join("")}</div>`;
 }
 
 /** POSE DANS `cible` L'ÉCRAN RENDU `r` (`routes::ecran::EcranRendu`) ; ce qu'il n'a pas, la route ne l'écrit pas.
@@ -2784,6 +2846,8 @@ function poserLEcranRendu(cible, r, relire) {
   cible.lectureDemandee = (cible.lectureDemandee || 0) + 1;
   // Un écran où l'on est arrivé par « Avancé » (sa route est avancée, `dessinerLEcranRendu`) montre tous ses gestes.
   const dansLAvance = cible.dataset.avance === "1";
+  // Un écran posé dans le tiroir « Avancé » d'une chose (les gestes de l'« Avancé » d'une fiche) n'en ouvre pas un second.
+  const dansUnTiroir = !!cible.closest("details.e-avance");
   const rangs = r.rangs || [];
   // Ses cases en grille (rien ne le dit), en tableau, ou en blocs repliés.
   const disposition = r.disposition || {};
@@ -2814,15 +2878,22 @@ function poserLEcranRendu(cible, r, relire) {
           ${g.titre ? `<b class="rang-nom">${echapper(g.titre)}</b>` : ""}
           ${(g.dossiers || []).map((d, j) => `<span class="discret">${echapper(d.dit)} ${d.adresse
             ? `<a class="lien" href="${echapper(d.adresse)}" target="_blank" rel="noopener">${echapper(d.ouvrir)}</a>`
-            : fenetreDuPoste() ? `<button class="lien" data-ouvrir-dossier="${j}">${echapper(d.ouvrir)}</button>` : ""}</span>`).join("")}
+            : fenetreDuPoste() ? `<button class="lien" data-ouvrir-dossier="${j}">${echapper(d.ouvrir)}</button>`
+            : d.telecharger_a ? `<button class="lien" data-telecharger-dossier="${j}">${echapper(d.telecharger)}</button>` : ""}</span>`).join("")}
           ${g.dit.map((l) => `<div class="discret">${echapper(l)}</div>`).join("")}
-          ${ouvreAussi(g)}
+          ${ouvreAussi(g)}${htmlDeLaDemande(g.redire)}
           <div>${pastilleDeLEtat(g.pastille)}${g.etat ? ` <span class="discret">${echapper(g.etat)}</span>` : ""}</div>
           ${casesDesGestes(g.gestes)}
         </div>
         <div class="rang-actions">${(g.actions || []).map((a, k) => `<button class="${classeDuGeste(a)}" data-etape="${k}"${a.titre ? ` title="${echapper(a.titre)}"` : ""}>${echapper(a.libelle)}</button>`).join("")}${boutonsRanges(g.gestes, dansLAvance)}</div>
       </${g.deplie ? "summary" : "div"}>${g.deplie ? `<div class="rang-dedans"></div></details>` : ""}${replisSous(i)}`;
-  const dessinRangs = !rangs.length ? "" : `<div class="rangs${cochables ? " liste-choix" : ""}">${rangs.map(unRang).join("")}</div>`;
+  // UN RANG QUI SE DÉPLIE SUR UNE LECTURE AVANCÉE (sa fiche le dit, `Ecran::avance()`) se range sous « Avancé », à la fin
+  // de l'écran ; dans un écran où l'on est arrivé par « Avancé », il reste à sa place.
+  const rangAvance = (x) => !dansLAvance && !!x.deplie && !!CATALOGUE[x.deplie.route].avance;
+  const lesRangs = (avances) => rangs.map((x, i) => (rangAvance(x) === avances ? unRang(x, i) : "")).join("");
+  const dessinRangs = !rangs.some((x) => !rangAvance(x)) ? "" : `<div class="rangs${cochables ? " liste-choix" : ""}">${lesRangs(false)}</div>`;
+  const dessinRangsAvances = !rangs.some(rangAvance) ? ""
+    : `<details class="ligne-avance"><summary>${echapper(motDe("avance"))}</summary><div class="rangs">${lesRangs(true)}</div></details>`;
   // LA SUITE D'UNE LISTE LONGUE (`suite` : « Voir les autres »), sous ses tableaux : un rang comme les autres, le dernier.
   const tousLesRangs = r.suite ? [...rangs, r.suite] : rangs;
   const dessinSuite = r.suite ? `<div class="rangs">${unRang(r.suite, rangs.length)}</div>` : "";
@@ -2845,23 +2916,35 @@ function poserLEcranRendu(cible, r, relire) {
   // Ce que l'écran ouvre à côté de lui (`ouvrir` : une fiche neuve), chacun son bouton, avec ses gestes.
   const ouvrir = r.ouvrir || [];
   const sansListe = (x) => !prennent || !x.en_case;
-  const dessinGestes = gestes.length || ouvrir.length ? `<div data-gestes-ecran>${gestesDansLOrdre(gestes, dansLAvance, sansListe)}${ouvrir
+  const dessinGestes = gestes.length || ouvrir.length ? `<div data-gestes-ecran>${gestesDansLOrdre(gestes, dansLAvance, sansListe, dansUnTiroir)}${ouvrir
     .map((o, k) => `<button class="secondaire" data-ouvrir-ecran="${k}">${echapper(o.dit)}</button>`).join("")}</div><div data-sous-les-gestes></div>` : "";
   const dessinListes = !prennent ? "" : `<div data-gestes-listes>${gestesDansLOrdre(gestes, dansLAvance, (x) => !!x.en_case)}</div>`;
-  // Ses tableaux (la pièce de la charte, `dessinerUnTableau`), puis ce qui se lit replié (`unDepliant`, plus haut).
-  const dessinTableaux = (r.tableaux || []).map(dessinerUnTableau).join("");
+  // Ses tableaux (la pièce de la charte, `dessinerUnTableau`) et son fil (`dessinerLeFil`), puis ce qui se lit replié (`unDepliant`, plus haut).
+  // Le fil a sa place même vide (`data-fil`) : une relecture qui ne change que lui l'y redessine (`js/filet.js`).
+  const dessinTableaux = (r.tableaux || []).map(dessinerUnTableau).join("") + `<div data-fil>${dessinerLeFil(r.fil)}</div>`;
   const dessinReplis = (r.replis || []).filter((d) => d.sous == null).map(unDepliant).join("");
   // Ses tuiles (`dessinDesTuiles`), sous ce qu.il dit en tête ; ce qu.il pose sous lui (`dessous`), à la fin.
   const tuiles = r.tuiles || [];
   // Ce qu'il pose d'une autre lecture (`dessous`) : à sa fin, ou en tête quand la route le dit (`en_tete`).
   const zonesDessous = (enTete) => (r.dessous || []).map((d, k) => (!!d.en_tete === enTete ? `<div class="ecran-dessous" data-dessous="${k}"></div>` : "")).join("");
-  const dedans = `${zonesDessous(true)}${encarts(r.encarts || [])}${cochables || prennent ? "" : dessinGestes}${dessinListes}${dessinDesTuiles(tuiles)}${dessinRangs}${cochables ? dessinGestes : ""}${cases}${prennent ? dessinGestes : ""}${dessinTableaux}${dessinSuite}${dessinReplis}${zonesDessous(false)}`;
+  // LE TEXTE D'UN FICHIER TEL QU'IL EST (`texte_du_fichier` : une déclaration telle qu'elle part), en lecture seule,
+  // sans rien en changer (la pièce de la charte du texte tel quel, `pre.reponse`).
+  const dessinTexte = r.texte_du_fichier == null ? "" : `<pre class="reponse">${echapper(r.texte_du_fichier)}</pre>`;
+  // SES GESTES À LA FIN (`gestes_a_la_fin` : la boîte du dépôt, où l'on lit avant d'agir), sous ses tableaux.
+  const gestesALaFin = !cochables && !prennent && !!r.gestes_a_la_fin;
+  const gestesEnTete = !cochables && !prennent && !r.gestes_a_la_fin;
+  const dedans = `${zonesDessous(true)}${encarts(r.encarts || [])}${gestesEnTete ? dessinGestes : ""}${dessinListes}${dessinDesTuiles(tuiles)}${dessinRangs}${cochables ? dessinGestes : ""}${cases}${prennent ? dessinGestes : ""}${dessinTexte}${dessinTableaux}${dessinSuite}${dessinReplis}${dessinRangsAvances}${gestesALaFin ? dessinGestes : ""}${zonesDessous(false)}`;
   cible.innerHTML = r.cases ? `<div class="carte">${dedans}</div>` : dedans;
   // Ce que la page fait chaque fois que cet écran se pose (le bouton du bandeau, la boîte du message : `quandPose`).
   if (cible.quandPose) cible.quandPose(r);
   const zoneGestes = cible.querySelector("[data-gestes-ecran]");
-  // La zone sous ses gestes, prise avant que rien ne se pose dans l'écran : la sienne.
+  // La zone sous ses gestes, ses rangs, ses cases, leur bouton et la liste de ses marqueurs, pris avant que rien ne se
+  // pose dans l'écran (les écrans de dessous, `dessous`, ont les leurs) : les siens.
   const sousLesGestes = cible.querySelector("[data-sous-les-gestes]");
+  const lesRangsPoses = [...cible.querySelectorAll("[data-rang]")];
+  const bloc = cible.querySelector("[data-ecran-cases]");
+  const boutonEnregistrer = cible.querySelector("[data-enregistrer]");
+  const listeDesMarqueurs = cible.querySelector("[data-marqueurs-liste]");
   // Un geste de l'écran entier ou d'un rang dont la route dit que sa réponse est l'écran (`apres` : `poser_l_ecran`) le
   // pose ; un autre le relit. L'état de la compagnie, lui, ne se relit qu'à la porte (`appelerMoteur`), après une écriture.
   // Un geste qui a écrit un fichier le propose (`fichier_ecrit`) ; si l'écran reste (`garder`), rien d'autre.
@@ -2893,7 +2976,6 @@ function poserLEcranRendu(cible, r, relire) {
   const refusSousLesGestes = (e) => {
     if (!sousLesGestes) return false;
     sousLesGestes.innerHTML = `<div class="encart erreur">${htmlDuRefus(e)}</div>`;
-    const bloc = cible.querySelector("[data-ecran-cases]");
     if (bloc) marquerLaCaseRefusee(bloc, e);
     return true;
   };
@@ -2909,7 +2991,7 @@ function poserLEcranRendu(cible, r, relire) {
     zoneGestes.querySelectorAll("[data-geste]").forEach((b) => {
       const x = gestes[+b.dataset.geste];
       b.onclick = () => {
-        const lu = lireLesCases(cible.querySelector("[data-ecran-cases]"));
+        const lu = lireLesCases(bloc);
         const charge = { ...x.charge, ...Object.fromEntries(champsDuGeste(x).map((c) => [c.nom, lu[c.nom] ?? null])) };
         return faireLeGeste({ ...x, charge, cases: [], phrases: [] }, { refus: refusSousLesGestes }, ensuite, b);
       };
@@ -2922,7 +3004,7 @@ function poserLEcranRendu(cible, r, relire) {
   if (cochables) ajouterToutCocher(cible);
   brancherLesTuiles(cible, tuiles, ensuite, ouvrirACote);
   cible.querySelectorAll(":scope [data-dessous]").forEach((z) => poserLEcranDessous(z, r.dessous[+z.dataset.dessous]));
-  // Ce que l'écran fait en se montrant (`en_se_montrant` : lire les réponses du développeur) ; fait, la place le sait
+  // Ce que l'écran fait en se montrant (`en_se_montrant` : lire les réponses de l'éditeur) ; fait, la place le sait
   // (`quandVu`).
   if (r.en_se_montrant) api(r.en_se_montrant).then(() => cible.quandVu && cible.quandVu(), (e) => dire(e, "erreur"));
   // UN ÉCRAN QUI ATTEND (`attendre` : le bilan d'un dépôt de test) : dans le délai qu'il dit, sa route d'attente se lit,
@@ -2935,7 +3017,7 @@ function poserLEcranRendu(cible, r, relire) {
       if (cible.isConnected && n === cible.lectureDemandee) relire();
     }, r.attendre.relire_ms);
   }
-  cible.querySelectorAll("[data-rang]").forEach((b) => {
+  lesRangsPoses.forEach((b) => {
     const x = tousLesRangs[+b.dataset.rang];
     brancherLesGestes(b, x.gestes, { titre: x.titre, quitter: cible }, ensuite);
     if (x.deplie) brancherLeDepliant(b, x.deplie);
@@ -2957,6 +3039,11 @@ function poserLEcranRendu(cible, r, relire) {
     b.querySelectorAll("[data-ouvrir-dossier]").forEach((o) => {
       const d = x.dossiers[+o.dataset.ouvrirDossier];
       o.onclick = () => (d.fichier ? ouvrirEtDire(d.fichier) : ouvrirEtDire(d.chemin, "", true));
+    });
+    // Sans la fenêtre, un document du mois se télécharge, à l'adresse que la route rend.
+    b.querySelectorAll("[data-telecharger-dossier]").forEach((o) => {
+      const d = x.dossiers[+o.dataset.telechargerDossier];
+      o.onclick = () => telechargerLeFichier(d.telecharger_a, d.nom);
     });
     // Un fichier déposé sur le rang ouvre le geste du rang qui prend un fichier (quand il n'y en a qu'un), le fichier
     // déjà choisi dans sa case.
@@ -2984,11 +3071,10 @@ function poserLEcranRendu(cible, r, relire) {
     PRENEURS_DE_LA_PAGE.delete(cible);
   }
   if (!r.cases) return;
-  const bloc = cible.querySelector("[data-ecran-cases]");
   rangerLesColonnes(bloc, disposition.en_tableau);
   chercherDansLesBlocs(bloc);
   brancherLesCases(bloc);
-  if (ins) marqueursAInserer(bloc, cible.querySelector("[data-marqueurs-liste]"), ins);
+  if (ins) marqueursAInserer(bloc, listeDesMarqueurs, ins);
   // UN ÉCRAN QUI SE RELIT À CHAQUE CASE CHANGÉE (`se_relit_a_chaque_case`) : sa route, avec ce que disent ses cases,
   // le rend de nouveau ; une réponse dépassée par une case changée depuis ne se pose pas.
   if (r.se_relit_a_chaque_case) {
@@ -3013,10 +3099,9 @@ function poserLEcranRendu(cible, r, relire) {
     return true;
   };
   // Le bouton se tient pendant que la route répond : un second clic ne refait pas le geste.
-  const bouton = cible.querySelector("[data-enregistrer]");
-  bouton.onclick = async () => {
-    bouton.disabled = true;
-    try { await enregistrer(); } finally { bouton.disabled = false; }
+  boutonEnregistrer.onclick = async () => {
+    boutonEnregistrer.disabled = true;
+    try { await enregistrer(); } finally { boutonEnregistrer.disabled = false; }
   };
   retenirLEcran(bloc, { enregistrer });
 }
@@ -3095,7 +3180,10 @@ function casesDeLaFiche(f, depart = {}, enTableau = null) {
       return titre + dessin(c);
     }).join("");
   };
-  return grilleDesCases(de("base"), de("avance"), f.avance_ouvert, "fiche-cases") + historiqueDeLaFiche(f.historique);
+  // Les gestes de l'« Avancé » de la fiche (`avance`, rendus par la route) ont leur place dans le même tiroir que ses
+  // cases avancées : `poserLaFiche` les y pose.
+  return grilleDesCases(de("base"), de("avance"), f.avance_ouvert, "fiche-cases", f.avance ? "<div data-avance-gestes></div>" : "")
+    + historiqueDeLaFiche(f.historique);
 }
 
 /** CE QUI DESSINE UNE FICHE RENDUE, sans ce qui change en tapant : ses cases, leurs parties ouvertes et leurs choix. */
@@ -3133,6 +3221,10 @@ function poserLaFiche(cible, f) {
       else if (x.tagName === "INPUT" || x.tagName === "SELECT" || x.tagName === "TEXTAREA") x.value = t.value;
     });
     brancherLesCases(cible);
+    // Les gestes de son « Avancé », dans son tiroir, posés comme tout écran rendu ; après un geste, ce que la page de la
+    // fiche dit (`apresUnGeste`).
+    const lieu = cible.querySelector("[data-avance-gestes]");
+    if (lieu) poserLEcranRendu(lieu, f.avance, cible.apresUnGeste);
     const garde = actif ? controles().find(([k]) => k === actif[0]) : null;
     if (garde) zoneDeLaCase(garde[1]).focus();
   } else {

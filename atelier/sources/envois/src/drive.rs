@@ -4,7 +4,7 @@
 //! sur le poste (`Autorisation` : les identifiants de l'application, le jeton scelle,
 //! l'adresse du compte ; `routes::coffre::client_drive`) : il n'ouvre jamais le coffre.
 //!
-//! LE TRAIT `Drive` : la sauvegarde et l'archivage ne connaissent que lui (comme
+//! LE TRAIT `Drive` : la sauvegarde et la restauration ne connaissent que lui (comme
 //! `Courriel` pour la messagerie). Le vrai `Client` l'implemente ; la preuve met a sa
 //! place un faux, ou le vrai `Client` pointe sur un serveur local (`Adresses`).
 //!
@@ -472,7 +472,7 @@ pub struct Depose {
     pub remplace: bool,
 }
 
-/// Ce que la sauvegarde, l'archivage, la restauration et la vue du Drive demandent a Drive. Il n'efface rien : la seule
+/// Ce que la sauvegarde, la restauration et la vue du Drive demandent a Drive. Il n'efface rien : la seule
 /// suppression est a part (`Corbeille`), et ce qui recoit un `Drive` ne l'a pas.
 pub trait Drive {
     /// `Client.compte` : l'adresse du compte autorise, lue sans reseau.
@@ -505,7 +505,7 @@ pub trait Drive {
     fn en_place(&mut self, id: &IdDrive) -> Result<DossierEnPlace, ErreurGoogle>;
 }
 
-/// LA CORBEILLE DU DRIVE, A PART DU CLIENT : un `Client` (la sauvegarde, l'archivage, la restauration, la vue) n'a pas de
+/// LA CORBEILLE DU DRIVE, A PART DU CLIENT : un `Client` (la sauvegarde, la restauration, la vue) n'a pas de
 /// quoi effacer, et aucun `use` ne le lui donne. Une corbeille se fait d'une `Autorisation` (le jeton scelle, que seul
 /// `routes::coffre` lit), et `routes::coffre` ne la fait qu'apres le mot de passe du logiciel, pour le seul geste qui
 /// supprime un dossier (`routes::drive`).

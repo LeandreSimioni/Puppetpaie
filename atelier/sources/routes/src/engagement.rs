@@ -25,12 +25,12 @@ pub(crate) const IDENTITE: Legende = dit("Carte", "l'identité de la carte, tell
 /// Les changements des cases du brouillon d'une carte, dans l'ordre.
 pub(crate) const CHANGEMENTS: Legende = dit(
     "Cases qui changent",
-    "[{case, valeur}, …], au moins un, appliqués dans l'ordre, tout ou rien (un refus nomme sa case et rien n'est écrit) : chacun une case de la nature de la carte (`natures` de cette fiche : chacune obligatoire ou facultative à la validation, et les motifs d'un CDD ; une case qu'elle n'a pas se refuse), valeur null pour la vider ; {\"case\": \"nature\", \"valeur\": \"cdi\"} change sa nature (les cases des deux natures gardent ce qu'elles disent, les autres naissent vides). Les cases : salarie (la clé de sa fiche), spectacle, debut, fin, motif_recours (un CDD), lignes [{rubrique, et exactement les clés que sa rubrique demande, `rubriques[].cles[].cle` de la route etat, null pour une case vide : quantite (dans l'unité de sa rubrique, {\"cachets\": 2} : la clé `rubriques[].quantite` de la route etat), taux, heures (par unité : 4 pour des services de 4 h), lieu, dates (tous ses jours : le moteur range ceux des mois suivants au planning ; un jour du mois s'écrit seul, ou {jour, quantite, heures, lieu, cases}, sa quantité dans l'unité de la ligne, ses heures par unité (une ligne qui les dit jour par jour), son lieu et les cases qu'il coche, chacun facultatif ; un jour d'un mois suivant ne porte pas d'heures : elles se saisissent sur la carte de son mois, et la réponse dit celles qui ne s'écrivent pas ; cases, par leur code, celles que le Détail de sa ligne rend pour ce jour : amplitude d'une ligne d'heures, restaurant et justificatif d'un repas), planning (facultatifs : absents, ils sont vides) ; base et taux_majoration (un pourcentage) ; montant, genre ; territoire (un repas, une nuitée, une double résidence ; facultatif) ; pays (une journée à l'étranger, parmi `rubriques[].choix.pays`) ; affectation (facultative : un repas, une nuitée, une double résidence, une journée à l'étranger) ; cases (facultatives : une ligne de frais qui les a, parmi celles que `cases` de sa paie offre ; un repas coche les siennes jour par jour, dans les cases de ses jours, et ne les dit sur la ligne que sans jour : elles valent alors pour chacun des jours qu'il prendra) ; une ligne qui se compte jour par jour : quand aucun jour ne dit sa quantité, celle de la ligne se répartit sur ses jours du mois, le reste sur les premiers (10 heures sur 3 jours : 4, 3, 3) ; quand des jours disent la leur et que sa quantité est absente ou leur somme, sa quantité est cette somme, un jour qui n'en dit pas restant vide (5, 3, 2 avec 10 restent 5, 3, 2) ; quand sa quantité en diffère, elle a été tapée et se répartit sur tous ses jours (5, 3, 2 avec 12 : 4, 4, 4) ; en cachets, en journées, en services, et en nuitées, en doubles résidences, en jours d'installation ou en journées à l'étranger, la quantité que personne ne dit est d'une par jour coché (un repas se tape : un jour en compte un ou deux), et un jour qui n'en dit pas en prend une (16 jours cochés sans quantité : 16 cachets) ; une ligne lue et renvoyée telle quelle ne change donc pas}]  ; ligne, un geste sur les lignes telles qu'elles sont, par le rang de la ligne (`lignes[].ligne` de sa paie) : {\"case\": \"ligne\", \"valeur\": {\"geste\": …}}, geste ajouter (une ligne neuve, de rubrique si elle est dite, sinon de celle que la carte propose, avec ce qu'une ligne neuve prend : le taux du cachet du mois), retirer {ligne}, rubrique {ligne, rubrique} (la ligne devient une ligne neuve de cette rubrique, qui garde ses jours, son planning et sa quantité), taux {ligne, taux} (le taux qu'elle prend, celui que rend ajuster), retirer_un_jour {ligne, jour}, deplacer {ligne, vers} (son rang compté sans elle), poser {ligne, rang} (une ligne donnée comme dans lignes, au rang dit, sinon au bout) ; la route rend ceux de chaque carte (`gestes_des_lignes`, et `retirer` de chaque jour); les cases que la carte ouvre, et leur place (dont celles de la fin, celles que son contrat écrit appelle, et numero, le numéro déjà déclaré en DSN d'un contrat commencé avant PuppetPaie) : `carte.cases` de sa paie dans la route apercu (leur sens : `aides` de la route etat) ; le préavis : {type, debut, fin}, ses parties `parties.preavis` de la route etat, son type parmi `choix.preavis`",
+    "[{case, valeur}, …], au moins un, appliqués dans l'ordre, tout ou rien (un refus nomme sa case et rien n'est écrit) : chacun une case de la nature de la carte (`natures` de cette fiche : chacune obligatoire ou facultative à la validation, et les motifs d'un CDD ; une case qu'elle n'a pas se refuse), valeur null pour la vider ; {\"case\": \"nature\", \"valeur\": \"cdi\"} change sa nature (les cases des deux natures gardent ce qu'elles disent, les autres naissent vides). Les cases : salarie (la clé de sa fiche), spectacle, debut, fin, motif_recours (un CDD), lignes [{rubrique, et exactement les clés que sa rubrique demande, `rubriques[].cles[].cle` de la route formes-des-rubriques, null pour une case vide : quantite (dans l'unité de sa rubrique, {\"cachets\": 2} : la clé `rubriques[].quantite` de la route formes-des-rubriques), taux, heures (par unité : 4 pour des services de 4 h), lieu, dates (tous ses jours : le moteur range ceux des mois suivants au planning ; un jour du mois s'écrit seul, ou {jour, quantite, heures, lieu, cases}, sa quantité dans l'unité de la ligne, ses heures par unité (une ligne qui les dit jour par jour), son lieu et les cases qu'il coche, chacun facultatif ; un jour d'un mois suivant ne porte pas d'heures : elles se saisissent sur la carte de son mois, et la réponse dit celles qui ne s'écrivent pas ; cases, par leur code, celles que le Détail de sa ligne rend pour ce jour : amplitude d'une ligne d'heures, restaurant et justificatif d'un repas), planning (facultatifs : absents ou null, ils sont vides) ; base et taux_majoration (un pourcentage) ; montant, genre ; territoire (un repas, une nuitée, une double résidence ; facultatif) ; pays (une journée à l'étranger, parmi `rubriques[].choix.pays` de la route formes-des-rubriques) ; affectation (facultative : un repas, une nuitée, une double résidence, une journée à l'étranger) ; cases (facultatives : une ligne de frais qui les a, parmi celles que `cases` de sa paie offre ; un repas coche les siennes jour par jour, dans les cases de ses jours, et ne les dit sur la ligne que sans jour : elles valent alors pour chacun des jours qu'il prendra) ; une ligne qui se compte jour par jour : quand aucun jour ne dit sa quantité, celle de la ligne se répartit sur ses jours du mois, le reste sur les premiers (10 heures sur 3 jours : 4, 3, 3) ; quand des jours disent la leur et que sa quantité est absente ou leur somme, sa quantité est cette somme, un jour qui n'en dit pas restant vide (5, 3, 2 avec 10 restent 5, 3, 2) ; quand sa quantité en diffère, elle a été tapée et se répartit sur tous ses jours (5, 3, 2 avec 12 : 4, 4, 4) ; en cachets, en journées, en services, et en nuitées, en doubles résidences, en jours d'installation ou en journées à l'étranger, la quantité que personne ne dit est d'une par jour coché (un repas se tape : un jour en compte un ou deux), et un jour qui n'en dit pas en prend une (16 jours cochés sans quantité : 16 cachets) ; une ligne lue et renvoyée telle quelle ne change donc pas}]  ; ligne, un geste sur les lignes telles qu'elles sont, par le rang de la ligne (`carte.lignes[].ligne` de sa paie dans la route apercu) : {\"case\": \"ligne\", \"valeur\": {\"geste\": …}}, geste ajouter (une ligne neuve, de rubrique si elle est dite, sinon de celle que la carte propose, avec ce qu'une ligne neuve prend : le taux du cachet du mois), retirer {ligne}, rubrique {ligne, rubrique} (la ligne devient une ligne neuve de cette rubrique, qui garde ses jours, son planning et sa quantité), taux {ligne, taux} (le taux qu'elle prend, celui que rend ajuster), retirer_un_jour {ligne, jour}, deplacer {ligne, vers} (son rang compté sans elle), poser {ligne, rang} (une ligne donnée comme dans lignes, au rang dit, sinon au bout) ; la route rend ceux de chaque carte (`gestes_des_lignes`, et `retirer` de chaque jour); les cases que la carte ouvre, et leur place (dont celles de la fin, celles que son contrat écrit appelle, et numero, le numéro déjà déclaré en DSN d'un contrat commencé avant PuppetPaie) : `carte.cases` de sa paie dans la route apercu (leur sens : `aides` de la route trousse-des-cartes) ; le préavis : {type, debut, fin}, ses parties `parties.preavis` de la route trousse-des-cartes, son type parmi `choix.preavis` de la même route",
 );
 pub(crate) const SAISIE_INCOMPLETE: RefusDit = RefusDit { classe: Classe::SaisieIncomplete, corriger: "le fait que la phrase nomme, sur la carte ou la fiche du salarié" };
 const OPERATION: RefusDit = RefusDit {
     classe: Classe::Refuse,
-    corriger: "ce que la phrase dit : un mois importé ou clos, une carte que l'écran ne montre pas, un contrat au mois déjà engagé (sa carte le modifie), une saisie hors de ses bornes",
+    corriger: "ce que la phrase dit : un mois importé ou clos, un engagement que le mois n'a pas ou plus (relire le mois), un contrat au mois déjà engagé (sa carte le modifie), une saisie hors de ses bornes",
 };
 
 /// Ou ces routes se voient a l'ecran : chacune un geste de la carte, que la ligne de son engagement rend
@@ -147,7 +147,7 @@ const CHARGE_MODIFIER: ChargeDuType = ChargeDuType {
         ChampDuType::du_type::<_, Mois>("mois", legendes::MOIS),
         ChampDuType::du_type::<_, Identite>("engagement", IDENTITE),
         ChampDuType::du_type::<_, bool>("confirme", dit("Avertissement lu", "vrai : l'avertissement rendu a été lu et accepté")),
-        ChampDuType::du_type::<_, Option<u32>>("jour", dit("Jour d'effet", "le jour du mois (un nombre, de 1 à 31) où un terme changé prend effet, quand ce n'est pas le 1er").avancee()),
+        ChampDuType::du_type::<_, Option<u32>>("jour", dit("Jour d'effet", "le jour du mois (un nombre, de 1 à 31) où un terme changé prend effet, quand ce n'est pas le 1er")),
     ],
 };
 
@@ -171,16 +171,15 @@ charge! {
 }
 
 /// LES GESTES DE LA CARTE D'UN ENGAGEMENT, tels que la ligne de l'engagement les rend (`etat-par-engagement`) : en
-/// brouillon, le valider ou le retirer ; valide, ouvert pour etre modifie, le retirer et, tant qu'il n'a pas de
-/// brouillon, le reduire (`reduire` : relire le mois, rien ne s'ecrit, la carte se referme) ; des qu'une case a change
-/// (son brouillon), effacer ce brouillon (`annuler`) ou l'ecrire (`modifier`). Un engagement valide n'a pas de geste
-/// qui le valide.
+/// brouillon, le valider ou le retirer ; valide, ouvert pour etre modifie, le retirer et, des qu'une case a change
+/// (son brouillon), effacer ce brouillon (`annuler`) ou l'ecrire (`modifier`). L'ouvrir et la reduire ne sont pas des
+/// gestes : rien ne s'ecrit, la page la referme d'un clic a cote. Un engagement valide n'a pas de geste qui le valide.
 /// Valide, il a aussi la porte des imprevus (`imprevu`, son mot) : un arret, une absence, la fin avant terme quand
 /// l'apercu dit qu'elle a un sens (`contrat.rupture`) ; ce que la porte ouvre, la route `imprevus` le rend (`porte`).
 /// Une carte en saisie (brouillon ou neuve) ne l'a pas : son engagement n'a encore ni DPAE ni contrat (Leandre,
 /// 01/12/2026), et ses jours se changent sur la carte.
 /// Une carte neuve, que rien n'a encore ecrite (`nouvelle_carte` de la route `saisie`), n'a qu'un geste, « Retirer cet
-/// engagement » : comme « Réduire », il relit le mois, qui ne la montre pas, et rien ne s'ecrit (`annuler`).
+/// engagement » : il relit le mois, qui ne la montre pas, et rien ne s'ecrit (`annuler`).
 #[derive(Debug, Clone, Serialize)]
 #[serde(untagged)]
 pub(crate) enum GestesDeLaCarte {
@@ -189,14 +188,14 @@ pub(crate) enum GestesDeLaCarte {
         retirer: Action,
         imprevu: PorteDeLaCarte,
         #[serde(flatten)]
-        ouvert: GestesDuValide,
+        modifie: Option<GestesDuValideModifie>,
     },
     /// Un versement de rappels d'un contrat fini valide (`engagement::etats::CarteDeVersement`) : les gestes d'un
     /// engagement valide, sans la porte des imprevus (le contrat est fini).
     Versement {
         retirer: Action,
         #[serde(flatten)]
-        ouvert: GestesDuValide,
+        modifie: Option<GestesDuValideModifie>,
     },
     Neuve { annuler: Action },
 }
@@ -217,13 +216,12 @@ pub(crate) struct ChargeDeLaPorte {
     carte_debut: Option<socle::date::Jour>,
 }
 
-/// Ce qu'une carte validee ouverte offre selon qu'elle a, ce mois-ci, un brouillon par-dessus elle
-/// (`engagement::stock::CarteEnBrouillon`) : sans lui, la reduire ; avec lui, l'effacer ou l'ecrire.
+/// Ce qu'une carte validee ouverte offre quand elle a, ce mois-ci, un brouillon par-dessus elle
+/// (`engagement::stock::CarteEnBrouillon`) : l'effacer ou l'ecrire. Sans lui, rien de plus que le retrait.
 #[derive(Debug, Clone, Serialize)]
-#[serde(untagged)]
-pub(crate) enum GestesDuValide {
-    Telle { reduire: Action },
-    Modifiee { annuler: Action, modifier: Action },
+pub(crate) struct GestesDuValideModifie {
+    annuler: Action,
+    modifier: Action,
 }
 
 impl GestesDeLaCarte {
@@ -240,23 +238,19 @@ impl GestesDeLaCarte {
             let valider = action(Route::ValiderEngagement, ChargeValider { mois, engagement: engagement.clone() }, None, "Valider l'engagement".into()).principale();
             return GestesDeLaCarte::Brouillon { retirer, valider };
         }
-        let ouvert = if modifiee {
-            GestesDuValide::Modifiee {
-                annuler: action(Route::AnnulerModification, ChargeAnnuler { mois, engagement: engagement.clone() }, None, "Annuler".into()).secondaire(),
-                modifier: action(Route::ModifierEngagement, ChargeModifier { mois, engagement: engagement.clone(), confirme: false }, None, "Modifier l'engagement".into()).principale(),
-            }
-        } else {
-            GestesDuValide::Telle { reduire: action(Route::Saisie, ChargeMois { mois }, None, "Réduire".into()).secondaire() }
-        };
+        let modifie = modifiee.then(|| GestesDuValideModifie {
+            annuler: action(Route::AnnulerModification, ChargeAnnuler { mois, engagement: engagement.clone() }, None, "Annuler".into()).secondaire(),
+            modifier: action(Route::ModifierEngagement, ChargeModifier { mois, engagement: engagement.clone(), confirme: false }, None, "Modifier l'engagement".into()).principale(),
+        });
         let imprevu = PorteDeLaCarte { libelle: crate::imprevus::PORTE_DIT, charge: ChargeDeLaPorte { salarie: engagement.salarie.clone(), carte_debut: engagement.debut } };
-        GestesDeLaCarte::Valide { retirer, imprevu, ouvert }
+        GestesDeLaCarte::Valide { retirer, imprevu, modifie }
     }
 
     /// Les gestes de la carte du versement de rappels `engagement` de l'ecran de `mois` : ceux d'un engagement en saisie,
     /// ou valide sans la porte des imprevus.
     pub(crate) fn du_versement(mois: Mois, engagement: &Identite, valide: bool, modifiee: bool) -> GestesDeLaCarte {
         match GestesDeLaCarte::de(mois, engagement, valide, modifiee) {
-            GestesDeLaCarte::Valide { retirer, ouvert, .. } => GestesDeLaCarte::Versement { retirer, ouvert },
+            GestesDeLaCarte::Valide { retirer, modifie, .. } => GestesDeLaCarte::Versement { retirer, modifie },
             g => g,
         }
     }
@@ -288,12 +282,12 @@ type Avertissement = crate::ecran::ConfirmerLeGeste;
 /// l'engagement » renvoie avec `confirme`.
 fn avertir(engagements: Vec<Touche>, depuis: Option<socle::date::Jour>) -> Avertissement {
     Avertissement {
-        titre: "Modifier l'engagement",
+        titre: "Modifier l'engagement".into(),
         encarts: engagements.into_iter().map(|t| crate::Encart::de(socle::ecran::EtatDEcran::AFaire, t.qui, t.consequences.join(" ; "))).collect(),
-        jour: depuis.map(|j| crate::ecran::JourDEffet { dit: vaut_a_partir_du(&j), libelle: "le", propose: j.quantieme_ecrit(), cle: "jour" }),
-        non: "Annuler",
-        oui: "Modifier l'engagement",
-        cle: crate::declaration::cle!(ChargeModifier, confirme),
+        jour: depuis.map(|j| crate::ecran::JourDEffet { dit: vaut_a_partir_du(&j), libelle: "le".into(), propose: j.quantieme_ecrit(), cle: "jour".into() }),
+        non: "Annuler".into(),
+        oui: "Modifier l'engagement".into(),
+        cle: crate::declaration::cle!(ChargeModifier, confirme).into(),
     }
 }
 
@@ -322,7 +316,7 @@ pub(super) fn refus(m: impl Into<String>) -> Echec {
 /// L'ENGAGEMENT QU'UNE CARTE MONTRE : celui que designe son identite, que le moteur lui a rendue
 /// (`engagement::stock::identites`). Refus : une identite que l'ecran de `mois` ne montre pas.
 fn designe(ctx: &Contexte, mois: Mois, id: &Identite) -> R<(RangDansLeMois, engagement::stock::Objet)> {
-    engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.designe(mois, id).map_err(|e| e.reclasser(Classe::Refuse))
+    engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.designe(mois, id, id.nommee(ctx).as_deref()).map_err(|e| e.reclasser(Classe::Refuse))
 }
 
 
@@ -353,17 +347,18 @@ pub(crate) fn valider_engagement(ctx: &Contexte, carte: ChargeValider) -> R<Vali
 /// valide les engagements d'un mois apres un seul passage de ces refus, avec la porte de son pas.
 pub(crate) fn valider_la_carte(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, carte: ChargeValider) -> R<Validation> {
     let ChargeValider { mois, engagement: id } = carte;
+    let rien_n_attend = crate::redire::preuve(ctx)?;
     let brouillon = engagement::stock::Brouillon::ouvrir(&ctx.racine);
     // LE VERSEMENT DE RAPPELS D'UN CONTRAT FINI se valide par son chemin (`engagement::etats::valider_le_versement`).
     if let Some(v) = engagement::etats::versement_designe(ctx, mois, &id)? {
-        engagement::etats::valider_le_versement(ctx, compagnie, &v.salarie, &v.numero, mois).map_err(|m| m.reclasser(Classe::Refuse))?;
+        engagement::etats::valider_le_versement(ctx, compagnie, &v.salarie, &v.numero, mois, rien_n_attend).map_err(|m| m.reclasser(Classe::Refuse))?;
         brouillon.ecrire()?;
         return Ok(Validation { engagement: id, phrase: Phrase::fixe("Engagement validé.") });
     }
     // Ce qui se valide est le brouillon ecrit, lu en sa forme (`engagement::carte::Brouillon`).
     crate::mois::brouillon_ecrit(ctx, mois, &id)?;
     let stock = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
-    let (i, o) = stock.designe(mois, &id)?;
+    let (i, o) = stock.designe(mois, &id, id.nommee(ctx).as_deref())?;
     // VALIDER CE QUI L'EST DEJA ne change rien et n'est pas une faute : rien ne s'ecrit (AGENTS, « Enregistrer sans rien
     // changer n'est jamais une faute »).
     if o.est_valide() {
@@ -372,11 +367,11 @@ pub(crate) fn valider_la_carte(ctx: &Contexte, compagnie: &engagement::variables
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
     let data = stock.vue_du_mois(mois)
         ?
-        .ok_or_else(|| refus(format!("{} : l'écran ne montre pas cet engagement ; rechargez le mois. Rien n'est écrit.", engagement::etats::qui_de(ctx, &o))))?;
+        .ok_or_else(|| engagement::stock::hors_de_ce_mois(&engagement::etats::qui_de(ctx, &o)))?;
     if let Some(manque) = crate::mois::manque_de(ctx, compagnie, &data, i) {
         return Err(manque);
     }
-    engagement::etats::valider(ctx, compagnie, mois, i, &departs).map_err(|m| crate::mois::refus_du_calcul_de(ctx, compagnie, &data, i, m))?;
+    engagement::etats::valider(ctx, compagnie, mois, i, &departs, rien_n_attend).map_err(|m| crate::mois::refus_du_calcul_de(ctx, compagnie, &data, i, m))?;
     brouillon.ecrire()?;
     if let Some(e) = i.dans(&data.engagements) {
         if let Some(cle) = &e.salarie {
@@ -513,9 +508,10 @@ fn modifier_le_versement(ctx: &Contexte, compagnie: &engagement::variables::Vari
         )));
     }
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
+    let rien_n_attend = crate::redire::preuve(ctx)?;
     if !confirme && engagement::etats::versement_declare(ctx, &v.salarie, &v.numero, mois, &departs)? {
         let mut m = crate::etapes::Moteur::nouveau(ctx, compagnie);
-        let touche = Touche { qui, consequences: vec![la_dsn_qui_change(&mut m, ctx, mois)?] };
+        let touche = Touche { qui, consequences: vec![la_dsn_qui_change(&mut m, ctx, mois, rien_n_attend)?] };
         let a = avertir(vec![touche], None);
         let phrases = avertissement_en_phrases(&a);
         return Ok(Modification::Avertie { avertissement: a, phrase: Phrase::fixe("Ce qui est parti le demande : rien n'est écrit sans confirme."), phrases });
@@ -523,7 +519,7 @@ fn modifier_le_versement(ctx: &Contexte, compagnie: &engagement::variables::Vari
     let brouillon = engagement::stock::Brouillon::ouvrir(&ctx.racine);
     engagement::etats::modifier_le_versement(ctx, &v.salarie, &v.numero, mois, &departs)?;
     engagement::etats::ecrire_le_versement(ctx, &v.salarie, &v.numero, mois, apres.lignes().to_vec(), apres.date_paiement).map_err(|e| e.reclasser(Classe::Refuse))?;
-    engagement::etats::valider_le_versement(ctx, compagnie, &v.salarie, &v.numero, mois).map_err(|e| e.reclasser(Classe::Refuse))?;
+    engagement::etats::valider_le_versement(ctx, compagnie, &v.salarie, &v.numero, mois, rien_n_attend).map_err(|e| e.reclasser(Classe::Refuse))?;
     brouillon.ecrire()?;
     Ok(Modification::Faite { change: true, mois, engagement: id, phrase: Phrase::fixe("Engagement modifié.") })
 }
@@ -591,10 +587,11 @@ fn modifier_puis_revalider(ctx: &Contexte, compagnie: &engagement::variables::Va
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
     let depuis = a_partir_de(o, &devenu, lu)?;
     let mut m = crate::etapes::Moteur::nouveau(ctx, compagnie);
-    if let Some(texte) = crate::regularisation::refus_non_declarable(&mut m, ctx, o, &devenu, &departs)? {
+    let rien_n_attend = crate::redire::preuve(ctx)?;
+    if let Some(texte) = crate::regularisation::refus_non_declarable(&mut m, ctx, o, &devenu, &departs, rien_n_attend)? {
         return Err(erreur(Classe::ModificationNonDeclarable, texte));
     }
-    let v = engagement::etats::valider(ctx, compagnie, ecran, k, &departs).map_err(|m| {
+    let v = engagement::etats::valider(ctx, compagnie, ecran, k, &departs, rien_n_attend).map_err(|m| {
         match engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues).and_then(|s| s.vue_du_mois(ecran)) {
             Ok(Some(data)) => crate::mois::refus_du_calcul_de(ctx, compagnie, &data, k, m),
             Ok(None) => m,
@@ -603,7 +600,7 @@ fn modifier_puis_revalider(ctx: &Contexte, compagnie: &engagement::variables::Va
     })?;
     // L'AVERTISSEMENT : l'engagement touche, nomme (`qui`), une ligne par ce que le changement entraine pour lui, et le
     // jour d'ou vaut un terme change, qui se dit quand ce n'est pas le 1er.
-    let lignes = ce_que_le_changement_entraine(ctx, compagnie, &v, &departs)?;
+    let lignes = ce_que_le_changement_entraine(ctx, compagnie, &v, &departs, rien_n_attend)?;
     if !confirme && !lignes.is_empty() {
         let touche = Touche { qui: engagement::etats::qui_de(ctx, v.objet()), consequences: lignes };
         return Ok(Issue::Avertir(avertir(vec![touche], depuis)));
@@ -630,7 +627,7 @@ const LE_CONTRAT_A_REFAIRE: &str = "le contrat à refaire signer : le nouveau an
 /// CE QUE LE CHANGEMENT ENTRAINE, une ligne par consequence, pour l'engagement revalide `v` : chaque envoi parti sur une
 /// version qui n'est plus la sienne (`engagement::etats::a_refaire`). Une embauche reportee ne refait pas la DPAE
 /// (`crate::regularisation::dpae_d_une_date_changee`).
-pub(crate) fn ce_que_le_changement_entraine(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, v: &engagement::etats::Valide, departs: &engagement::departs::Departs) -> R<Vec<String>> {
+pub(crate) fn ce_que_le_changement_entraine(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, v: &engagement::etats::Valide, departs: &engagement::departs::Departs, rien_n_attend: droit::contexte::RienNAttend) -> R<Vec<String>> {
     use engagement::etats::ARefaire;
     let presente = v
         .objet()
@@ -655,7 +652,7 @@ pub(crate) fn ce_que_le_changement_entraine(ctx: &Contexte, compagnie: &engageme
                 }
             }
             ARefaire::Bulletin { mois, .. } => out.push(un_bulletin_rectificatif(mois)),
-            ARefaire::Dsn { mois, .. } => out.push(la_dsn_qui_change(&mut m, ctx, mois)?),
+            ARefaire::Dsn { mois, .. } => out.push(la_dsn_qui_change(&mut m, ctx, mois, rien_n_attend)?),
         }
     }
     Ok(out)
@@ -669,10 +666,10 @@ fn un_bulletin_rectificatif(mois: Mois) -> String {
 /// Ce qui arrive a la DSN deposee de `mois` quand sa paie change, comme toute modification d'un mois declare
 /// (`crate::regularisation::modification_de_l_engagement`) : un annule-et-remplace jusqu'a la limite, ensuite la correction
 /// dans la DSN qui porte (`compagnie::etat_dsn::dsn_qui_porte`).
-fn la_dsn_qui_change(m: &mut crate::etapes::Moteur, ctx: &Contexte, mois: Mois) -> R<String> {
+fn la_dsn_qui_change(m: &mut crate::etapes::Moteur, ctx: &Contexte, mois: Mois, rien_n_attend: droit::contexte::RienNAttend) -> R<String> {
     use crate::regularisation::{de_mois_en_clair, DsnDeposee};
     let de = de_mois_en_clair(mois);
-    Ok(match crate::regularisation::modification_de_l_engagement(m, ctx, mois)? {
+    Ok(match crate::regularisation::modification_de_l_engagement(m, ctx, mois, rien_n_attend)? {
         Some(DsnDeposee::Corrigee { porteur }) => {
             format!("la correction dans la DSN {} (celle {}, déposée, ne se remplace plus)", de_mois_en_clair(porteur), de)
         }
@@ -710,12 +707,12 @@ fn retirer_engagement(ctx: &Contexte, charge: ChargeRetirer) -> R<Retrait> {
             Err(m) if parti => Ok(Retrait {
                 phrase: socle::phrase!("{}", m.phrase),
                 avertissement: Some(Avertissement {
-                    titre: "Retirer cet engagement ?",
+                    titre: "Retirer cet engagement ?".into(),
                     encarts: vec![crate::Encart::de(socle::ecran::EtatDEcran::AFaire, "", m.phrase)],
                     jour: None,
-                    non: "Garder l'engagement",
-                    oui: "Le rendre non actif",
-                    cle: crate::declaration::cle!(ChargeRetirer, confirme),
+                    non: "Garder l'engagement".into(),
+                    oui: "Le rendre non actif".into(),
+                    cle: crate::declaration::cle!(ChargeRetirer, confirme).into(),
                 }),
             }),
             Err(m) => Err(m),

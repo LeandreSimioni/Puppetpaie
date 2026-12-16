@@ -581,7 +581,7 @@ impl Matricules {
             let brute = fichier.fiches.get_mut(&c.salarie).ok_or_else(|| {
                 erreur(Classe::DefautDuLogiciel, format!("Défaut du logiciel : la fiche {} que l'import a lue n'est plus dans le fichier des salariés.", c.salarie))
             })?;
-            brute.changer(ChangementSalarie::CodeSalarie(Some(c.matricule.clone())), None, false, Some(note));
+            brute.changer(ChangementSalarie::CodeSalarie(Some(c.matricule.clone())), None, false, Some(note), None);
             brute.matricule_d_office = c.d_office.then(|| c.matricule.clone());
         }
         crate::fiches::ecrire_fichier::<FicheSalarieDatee>(ctx, &fichier)

@@ -92,6 +92,7 @@ fn est_agirc_arrco(v: Option<&Versement>) -> bool {
 
 /// Les ordres d'une DSN fabriquee (`dsn::fabriquer`), mois principal declare `mois`, en clair : `organisme`
 /// (le nom propre, ou l'identifiant quand rien ne le connait), `identifiant`, `objet`, `montant`, `periode` (du, au),
+/// `regularisation` (sa periode commence avant le mois declare : l'objet le dit, la boite du depot aussi),
 /// `date` (ISO, ou `null` quand aucun texte ne la dit), `quand` (la phrase de la page), `source` (d'ou vient la date) et
 /// `credit` (le trop-verse que l'ordre ne reprend pas ou reprend, et ce que la compagnie en fait ; `null` sans
 /// trop-verse). `jour_echeance` : 5 ou 15 (`Contexte::echeance_dsn`).
@@ -151,6 +152,7 @@ pub fn decrire(ordres: &[crate::dsn::OrdreDePaiement], mois: Mois, jour_echeance
             objet,
             montant: o.montant.au_centime(),
             periode: o.periode,
+            regularisation,
             date,
             quand_dit,
             source,
@@ -169,6 +171,8 @@ pub struct OrdreEnClair {
     #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::serialize")]
     pub montant: Montant,
     pub periode: Periode,
+    /// Vrai : l'ordre regularise un mois deja declare (sa periode commence avant le mois principal declare).
+    pub regularisation: bool,
     pub date: Option<Jour>,
     /// La phrase de la page (« le 15/11/2026 », « date non dite par la DSN »).
     #[serde(rename = "quand")]

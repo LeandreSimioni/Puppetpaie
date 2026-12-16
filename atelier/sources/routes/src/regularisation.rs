@@ -3,7 +3,7 @@
 //!
 //! Corriger, c'est modifier l'engagement et le revalider. Ce qui est a corriger se tire de la comparaison entre la
 //! version presente de l'engagement valide et celle sur laquelle la DSN est partie
-//! (`produire_regularisations::corrections_dues`).
+//! (`engagement::etats::corrections_dues`).
 
 use serde::Serialize;
 
@@ -157,8 +157,8 @@ pub(crate) fn de_mois_en_clair(mois: Mois) -> String {
 /// qui porte (`dsn_qui_porte` : la premiere d'un mois suivant qui n'est pas partie), des que l'engagement modifie est
 /// revalide (`produire_regularisations::regularisations_pour`). Celle que l'ancien logiciel a deposee ne se remplace
 /// jamais ici (regle 4, `import::mois::dsn_de_l_ancien_logiciel`).
-pub(crate) fn modification_de_l_engagement(m: &mut Moteur, ctx: &Contexte, mois: socle::mois::Mois) -> R<Option<DsnDeposee>> {
-    if let Some(porteur) = import::mois::dsn_de_l_ancien_logiciel(ctx, m.compagnie(), mois)?.map(|d| d.porteur) {
+pub(crate) fn modification_de_l_engagement(m: &mut Moteur, ctx: &Contexte, mois: socle::mois::Mois, rien_n_attend: droit::contexte::RienNAttend) -> R<Option<DsnDeposee>> {
+    if let Some(porteur) = import::mois::dsn_de_l_ancien_logiciel(ctx, m.compagnie(), mois, rien_n_attend)?.map(|d| d.porteur) {
         return Ok(Some(DsnDeposee::Corrigee { porteur }));
     }
     let dsn = compagnie::etat_dsn::du_mois(ctx, mois, None)?;
@@ -226,6 +226,7 @@ pub(crate) fn refus_non_declarable(
     avant: &engagement::stock::Objet,
     apres: &engagement::stock::Objet,
     departs: &engagement::departs::Departs,
+    rien_n_attend: droit::contexte::RienNAttend,
 ) -> R<Option<String>> {
     let brut = |o: &engagement::stock::Objet| o.brut.clone();
     let (b_avant, b_apres) = (brut(avant), brut(apres));
@@ -238,7 +239,7 @@ pub(crate) fn refus_non_declarable(
         if meme_salarie && apres.couvre(lu)? {
             continue;
         }
-        if !matches!(modification_de_l_engagement(m, ctx, lu)?, Some(DsnDeposee::Corrigee { .. })) {
+        if !matches!(modification_de_l_engagement(m, ctx, lu, rien_n_attend)?, Some(DsnDeposee::Corrigee { .. })) {
             continue;
         }
         let nom = cle.to_string();
@@ -375,24 +376,41 @@ impl Correction {
 }
 
 /// Ce que la page montre des corrections de `mois` : celles a porter (la paie presente de chaque contrat dont la DSN
-/// partie ne declare plus la paie, `produire_regularisations::corrections_dues`, comparee a la derniere declaree) et
-/// celles deja portees par la DSN d'un mois suivant (chaque paie declaree par une correction, comparee a celle qu'elle
-/// corrigeait). Vide quand le mois ne se corrige pas ailleurs que dans sa DSN (`se_corrige_ailleurs`).
-pub(crate) fn corrections_du_mois(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, mois: Mois) -> R<(Vec<Correction>, Vec<Correction>)> {
+/// partie ne declare plus la paie, `engagement::etats::corrections_dues`, comparee a la derniere declaree ; et
+/// chaque engagement retire que la DSN declare encore, sa paie declaree annulee) et celles deja portees par la DSN d'un
+/// mois suivant (chaque paie declaree par une correction, comparee a celle qu'elle corrigeait, retraits compris). Vide quand le mois ne se corrige pas ailleurs que dans sa DSN (`se_corrige_ailleurs`).
+pub(crate) fn corrections_du_mois(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, mois: Mois, rien_n_attend: droit::contexte::RienNAttend) -> R<(Vec<Correction>, Vec<Correction>)> {
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
     if !declarations::produire_regularisations::se_corrige_ailleurs(ctx, &departs, mois)? {
         return Ok((Vec::new(), Vec::new()));
     }
     let Some(data) = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.vue_du_mois(mois)? else { return Ok((Vec::new(), Vec::new())) };
     let mut a_porter = Vec::new();
-    for d in declarations::produire_regularisations::corrections_dues(ctx, compagnie, mois, None, &departs)? {
-        let apres = d.valide.paie(ctx, compagnie, &data, d.rang)?;
-        a_porter.push(avant_apres(mois, d.declarees.last().map(|x| &x.paie), &apres)?);
+    for c in engagement::etats::corrections_dues(ctx, compagnie, mois, None, &departs, rien_n_attend, engagement::etats::tout_le_mois)? {
+        let c = c?;
+        let Some(declarees) = c.due.map_err(|m| m.reclasser(Classe::MoisNonRegularisable))? else { continue };
+        let apres = c.valide.paie(ctx, compagnie, &data, c.rang)?;
+        a_porter.push(avant_apres(mois, declarees.last().map(|x| &x.paie), &apres)?);
+    }
+    // UN ENGAGEMENT RETIRE que la derniere DSN de ce mois a declare actif : la DSN qui porte annule ce qui a ete declare
+    // pour lui, et rien ne le remplace (`engagement::etats::annulations_dues`, la meme selection que la DSN).
+    // Lus une fois : pour leurs annulations, puis pour ce qui a deja ete porte pour eux. La DSN qui porte ne se cherche
+    // que s'il y en a.
+    let non_actifs = engagement::etats::non_actifs_du_mois(ctx, mois)?;
+    if !non_actifs.is_empty() {
+        let porteur = compagnie::etat_dsn::dsn_qui_porte(ctx, mois)?;
+        for a in engagement::etats::annulations_dues(ctx, compagnie, mois, &non_actifs, porteur, &departs, rien_n_attend, engagement::etats::tout_le_mois) {
+            let a = a?;
+            let Some(declarees) = a.due.map_err(|e| e.reclasser(Classe::MoisNonRegularisable))? else { continue };
+            let Some(avant) = declarees.last().map(|x| &x.paie) else { continue };
+            a_porter.push(avant_apres(mois, Some(avant), &avant.annulee())?);
+        }
     }
     let mut portees = Vec::new();
-    for e in engagement::etats::tels_qu_ecrits(ctx, mois, &departs)? {
-        let Some(v) = e.valide() else { continue };
-        let declarees = engagement::etats::paies_declarees(ctx, compagnie, v.objet(), &departs, mois, None).map_err(|e| e.reclasser(Classe::MoisNonRegularisable))?;
+    let valides = engagement::etats::tels_qu_ecrits(ctx, mois, &departs)?;
+    let objets = valides.iter().filter_map(|e| e.valide().map(|v| v.objet())).chain(non_actifs.iter().map(|n| n.objet()));
+    for objet in objets {
+        let declarees = engagement::etats::paies_declarees(ctx, compagnie, objet, &departs, mois, None).map_err(|e| e.reclasser(Classe::MoisNonRegularisable))?;
         for (i, x) in declarees.iter().enumerate() {
             let Some(par) = x.par else { continue };
             let mut c = avant_apres(mois, i.checked_sub(1).map(|j| &declarees[j].paie), &x.paie)?;

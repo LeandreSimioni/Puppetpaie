@@ -42,11 +42,14 @@ l'open data DILA, `JORFTEXT000052019213`, art. 1 à 7 + annexe, confirme les art
 NAF 2025 et la table de correspondance de l'INSEE sont déposées (11/10/2026) : `../insee-naf-2025/` (`90.01Z` →
 `90.20Y` ou `90.39G`, selon l'INSEE).
 
-Où le moteur s'en sert : `logiciel/donnees/norme-dsn-base.json`, P27V01, `regles.code_naf_en_naf_2025` (lot R5b,
-11/10/2026) : « Il convient néanmoins de s'assurer que le code NAF soit modifié en adéquation avec cette nouvelle
-nomenclature » et « la nomenclature NAF 2025 s'applique quelle que soit la version de norme » après la mise en production ;
-`paie/src/naf.rs`, `verifier_pour` : un fichier P27V01 refuse un code NAF rév. 2 de la fiche entreprise. INFÉRENCE : un
-fichier P27V01 n'existe qu'après la mise en production (le schéma « Pour résumer » ne montre P27 qu'après la « MEP P27 »).
+Où le moteur s'en sert : nulle part dans une déclaration depuis le 16/12/2026 (ticket #937). L'actualité dit « Il
+convient néanmoins de s'assurer que le code NAF soit modifié en adéquation avec cette nouvelle nomenclature » : c'est
+la fiche Employeur qui le demande (`declarations/src/naf.rs`, `a_changer`, à partir de décembre 2026, avec le lien vers
+`https://sirene.gouv.fr/`, `../insee-naf-2025/`). Aucun fichier DSN ne refuse un code NAF rév. 2 : la norme P27V01 ne
+porte plus le code APE (S21.G00.06.003 et S21.G00.11.002 retirés des usages), et le logiciel n'écrit pas le bloc
+S21.G00.85. Ce que l'actualité dit d'un fichier P26V01 déposé après la mise en production (« la nomenclature NAF 2025
+s'applique quelle que soit la version de norme ») n'est pas contrôlé : la date de la mise en production n'est pas
+publiée, et la DSN de décembre 2026 écrit le code que la fiche porte au 31/12/2026.
 
 ## Empreintes
 

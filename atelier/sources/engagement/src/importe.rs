@@ -24,7 +24,7 @@
 //!
 //! Ce qui le lit : les cumuls des annexes 8 et 10 (`cumul`, par ce que le contrat atteste), le mois tenu avant
 //! PuppetPaie (`contrats_lus`, `paies_lues` : un contrat atteste, une paie versee), les etats, qui lisent chacune de
-//! ses paies dans les mots du moteur (`Importe::paie`, par `etats::paies_du_mois`), et les calculs qui lisent le
+//! ses paies dans les mots du moteur (`Importe::paie`, par `etats::verses_du_mois`), et les calculs qui lisent le
 //! salaire d'un autre mois, qui lisent ses paies telles que les pieces les disent, sans rien en calculer
 //! (`reprises_du_salarie`, par `variables::VariablesDUnePaie::versees`). L'import manipule les memes formes,
 //! avec les bornes de leur engagement (`ContratLu`, `PaieLue`), de la lecture des pieces a l'ecriture (`Neuf`).
@@ -313,6 +313,12 @@ pub struct PaieVersee {
     /// L'emploi que CE bulletin imprime, en champs de la fiche (`import::bulletins::statut_et_metier`) : celui de
     /// l'engagement importe.
     pub emploi_imprime: Option<droit::emplois::EmploiEngagement>,
+    /// L'EMPLOI QUE LA DSN DEPOSEE DECLARE POUR LE CONTRAT (bloc S21.G00.40, `declarations::dsn_lue::EmploiDeclare::du_salarie` :
+    /// sans ce que la nature du contrat fixe), en champs de la fiche ; la DSN ne dit pas le statut d'artiste ou de
+    /// technicien, qui reste vide (`statut`). Vide : aucune DSN lue ne declare la paie (un bulletin seul), ou elle ne dit
+    /// rien de l'emploi ; un nouvel import des pieces restees dans `import/` le relit.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub emploi_declare: Option<droit::emplois::EmploiEcrit>,
     pub bulletin: Option<BulletinSource>,
     pub importe_le: Option<Jour>,
 }
@@ -557,8 +563,8 @@ impl PaieVersee {
     }
 
     /// SA GRAINE (`GraineDUnePaie`) : ce qui la reconnait, champ par champ ; ce que l'import lui ajoute ensuite
-    /// (`abattement`, les heures que ses lignes impriment, l'`etablissement` de sa DSN, qu'une paie rangee avant ne porte
-    /// pas) et la date de l'import en sont ecartes.
+    /// (`abattement`, les heures que ses lignes impriment, l'`etablissement` et l'`emploi_declare` de sa DSN, qu'une paie
+    /// rangee avant ne porte pas) et la date de l'import en sont ecartes.
     pub fn graine(&self) -> GraineDUnePaie {
         let PaieVersee {
             contrat,
@@ -594,6 +600,7 @@ impl PaieVersee {
             dates,
             cotisations,
             emploi_imprime,
+            emploi_declare: _,
             bulletin,
             importe_le: _,
         } = self.clone();
@@ -811,6 +818,7 @@ impl PaieVersee {
             dates: Vec::new(),
             cotisations: None,
             emploi_imprime: None,
+            emploi_declare: None,
             bulletin: None,
             importe_le: None,
         }
@@ -1151,6 +1159,21 @@ impl Importe {
     }
 }
 
+/// LA PILE DU BAREME D'UNE PAIE IMPORTEE (`calcul::bareme_pour_ranger`) : elle range ses bases, et dit l'organisme de
+/// chacune de ses lignes (`encaissements`). `None` : le logiciel ne livre pas le bareme de son annee, ou la couche de sa
+/// convention (`RienDeLivre`).
+pub(crate) fn pile_de_la_paie_importee(ctx: &Contexte, engagement: &crate::Engagement, sal: &droit::fiche::SalarieDuContrat, nat: &droit::natures::Nature) -> R<Option<std::sync::Arc<droit::forme_bareme::Pile>>> {
+    let fin_periode = engagement.periode_payee()?.fin();
+    Ok(match ctx.de_quoi_calculer(&fin_periode)? {
+        Ok(()) => {
+            let caisse = droit::caisse_conges::affilie(nat, sal, &engagement.contrat())?;
+            let majoree = droit::majoration_chomage::due(nat, engagement.motif_recours, &engagement.contrat())?;
+            Some(crate::calcul::bareme_pour_ranger(ctx, sal, nat, &fin_periode, caisse, majoree)?)
+        }
+        Err(droit::contexte::RienDeLivre::Bareme(_) | droit::contexte::RienDeLivre::SansCouche { .. } | droit::contexte::RienDeLivre::NonConfirmee { .. }) => None,
+    })
+}
+
 /// LA PAIE D'UN ENGAGEMENT IMPORTE, DANS LES MOTS DU MOTEUR (`Importe::paie`) : ce que les pieces de l'ancien logiciel
 /// disent de ce qui a ete verse, et rien de calcule. Un montant qu'elles taisent est vide (`None`) : non dit, jamais zero.
 #[derive(Debug, Clone)]
@@ -1192,6 +1215,9 @@ pub struct PaieImportee {
     pub numero_bulletin: Option<String>,
     /// Le prelevement a la source que les pieces disent ; `None` : elles n'en disent pas.
     pub pas: Option<PasImporte>,
+    /// La pile du bareme de sa periode, celle qui a range ses bases (`pile_de_la_paie_importee`) : elle dit l'organisme
+    /// de chacune de ses lignes (`encaissements`). `None` : le logiciel ne livre pas le bareme de son annee.
+    pub pile: Option<std::sync::Arc<droit::forme_bareme::Pile>>,
 }
 
 /// Le prelevement a la source d'une paie importee : l'impot preleve, et le taux, son type et son identifiant que les
@@ -1334,15 +1360,7 @@ impl Importe {
         // d'une annee dont le logiciel ne livre pas le bareme (ou la couche de la convention, `RienDeLivre`) entre dans
         // l'historique telle que le bulletin la dit : seules ses bases restent sans assiette (AGENTS.md, « L'import » :
         // avant 2026, on ne compare que ce que le logiciel sait calculer).
-        let fin_periode = engagement.periode_payee()?.fin();
-        let bar = match ctx.de_quoi_calculer(&fin_periode)? {
-            Ok(()) => {
-                let caisse = droit::caisse_conges::affilie(&nat, &sal, &engagement.contrat())?;
-                let majoree = droit::majoration_chomage::due(&nat, engagement.motif_recours, &engagement.contrat())?;
-                Some(crate::calcul::bareme_pour_ranger(&ctx, &sal, &nat, &fin_periode, caisse, majoree)?)
-            }
-            Err(droit::contexte::RienDeLivre::Bareme(_) | droit::contexte::RienDeLivre::SansCouche { .. } | droit::contexte::RienDeLivre::NonConfirmee { .. }) => None,
-        };
+        let bar = pile_de_la_paie_importee(&ctx, &engagement, &sal, &nat)?;
         // Un regroupement n'est pas une rubrique du bareme : sa base ne se range pas.
         fn de_cotisation(l: &CotisationImprimee) -> Option<&droit::forme_bareme::IdDeCotisation> {
             match &l.cotisation {
@@ -1419,6 +1437,7 @@ impl Importe {
                 identifiant: n.identifiant_pas.clone(),
                 prelevement,
             }),
+            pile: bar,
         })
     }
 }
@@ -1439,6 +1458,30 @@ impl Importe {
 }
 
 impl PaieVersee {
+    /// L'EMPLOI QUE LES PIECES DE LA PAIE DISENT, champ par champ, la seule lecture de l'emploi d'une paie reprise : ce
+    /// que son bulletin imprime (`emploi_imprime`) d'abord, puis ce que sa DSN declare pour le contrat (`emploi_declare`).
+    /// Quand aucune ne dit le statut d'artiste ou de technicien, il se lit du code PCS-ESE des pieces si la fiche deposee
+    /// de ce code le fonde (`CodePcsEse::statut_de_sa_fiche`). Un libelle d'emploi vide n'en est pas un. Rien si les
+    /// pieces ne disent rien. Jamais la fiche du salarie : le metier appartient a l'engagement (`atelier/AGENTS.md`).
+    pub fn emploi_des_pieces(&self) -> Option<droit::emplois::EmploiEcrit> {
+        use droit::emplois::EmploiEcrit;
+        let (b, d) = (self.emploi_imprime.as_ref().map(|i| &i.ecrit), self.emploi_declare.as_ref());
+        // Le champ que le bulletin dit, sinon celui que la DSN dit.
+        fn premier<T>(b: Option<&EmploiEcrit>, d: Option<&EmploiEcrit>, f: impl Fn(&EmploiEcrit) -> Option<T>) -> Option<T> {
+            b.and_then(&f).or_else(|| d.and_then(&f))
+        }
+        let pcs_ese = premier(b, d, |e| e.pcs_ese.clone());
+        Some(EmploiEcrit {
+            emploi: premier(b, d, |e| e.emploi.clone().filter(|x| !x.is_empty())),
+            statut: premier(b, d, |e| e.statut).or_else(|| pcs_ese.as_ref().and_then(droit::fiche::CodePcsEse::statut_de_sa_fiche)),
+            pcs_ese,
+            code_emploi_ft: premier(b, d, |e| e.code_emploi_ft.clone()),
+            statut_conventionnel: premier(b, d, |e| e.statut_conventionnel),
+            statut_categoriel_rc: premier(b, d, |e| e.statut_categoriel_rc),
+        })
+        .filter(|e| *e != EmploiEcrit::default())
+    }
+
     /// LE NUMERO DU CONTRAT QUE SA PIECE DIT, LE SEUL CALCUL DU NUMERO D'UNE PAIE REPRISE : celui que la DSN deposee
     /// declare, sinon celui que son bulletin imprime ; `None` : aucune ne le dit. L'import le lit avant que l'engagement
     /// existe (`routes::importation::bulletins`), ce qui lit les paies reprises apres (`Importe::numero_de_la_paie`).

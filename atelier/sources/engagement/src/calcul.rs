@@ -707,6 +707,13 @@ impl Paie {
         self.net_a_payer + crate::rappel::RappelCotise::net_a_payer_de(&self.rappels)
     }
 
+    /// LE NET A PAYER APRES IMPOT, « MONTANT NET À PAYER (en Euros) » du bulletin (`documents::bulletin`) : le net avant
+    /// impot que la paie verse, rappels compris (`net_a_payer_verse`), moins l'impot que retient le prelevement `pas`
+    /// imprime sur son bulletin (`documents::prelevement::des_paies`).
+    pub fn net_paye(&self, pas: &droit::pas::Versement) -> Montant {
+        self.net_a_payer_verse() - pas.impot_retenu()
+    }
+
     pub fn net_social_verse(&self) -> Montant {
         self.net_social + crate::rappel::RappelCotise::net_social_de(&self.rappels)
     }
@@ -1344,7 +1351,8 @@ impl DebutDeLAnciennete {
 /// l'un ni l'autre ne le dit : refus, rien ne le devine ; le metier se choisit a l'engagement, c'est la qu'on le demande.
 pub(crate) fn statut_de(sal: &ChampsSalarie) -> R<Statut> {
     sal.statut.dite().copied().ok_or_else(|| {
-        socle::echec::cle("Cet engagement ne dit pas le métier du salarié, artiste ou technicien : le choisir sur la carte de l'engagement.", "statut")
+        socle::echec::cle("Cet engagement ne dit pas le métier du salarié, artiste ou technicien : le choisir sur la carte de l'engagement.", "metier")
+            .reclasser(socle::echec::Classe::SaisieIncomplete)
     })
 }
 
@@ -1363,7 +1371,10 @@ pub(crate) fn statut_de(sal: &ChampsSalarie) -> R<Statut> {
 /// reconstitution le trouve positif, ils sont maintenus (BOSS, assiette generale, § 820), le plafond les rend, et la
 /// reconstitution se refait sur ce plafond. Sa garantie, calculee sur le mois sans les jours d'arret parmi les jours sans
 /// remuneration (`maintien::Reconstitution::arrets`), est la meme aux deux passages ; les jours rendus le restent.
-pub(crate) fn calculer_apres(ctx: &Contexte, eng: &Engagement, v: &VariablesDUnePaie) -> R<Paie> {
+///
+/// `_rien_n_attend` : aucune valeur des fiches n'attend d'etre saisie de nouveau (`droit::contexte::RienNAttend`) ; sans
+/// cette preuve, rien ne se calcule.
+pub(crate) fn calculer_apres(ctx: &Contexte, eng: &Engagement, v: &VariablesDUnePaie, _rien_n_attend: droit::contexte::RienNAttend) -> R<Paie> {
     // Ce qui manque a son indemnite kilometrique ferme sa paie, et elle seule (`crate::kilometres_au_bareme`).
     if let Some(manque) = &eng.kilometres_a_dire {
         return Err(manque.clone());
@@ -2013,6 +2024,13 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
     if let Some(pj) = plafond_journalier.filter(|_| !nat.mensuelle()) {
         let t1 = t1_du_contrat(pj);
         bases.insert(Assiette::T1Journaliere, brut.min(t1));
+        // La tranche B de la prevoyance, de un a quatre plafonds (« Tranche du salaire brut comprise entre 1 et 4 PMSS »,
+        // specification FPOC 1.4.0, `atelier/reference/sources/fpoc-format/fpoc-specification-r1.4.0-20260721.txt`
+        // l. 321-322 ; la CCNEAC, titre XII.2, « l'equivalent de 4 plafonds » : `tranches_du_plafond.t2_conventionnelle`),
+        // sur le plafond journalier de tout intermittent (Parametres Audiens 2026, p. 1 : « le plafond applicable est le
+        // plafond journalier - dans la limite du plafond mensuel »). Thalie Sante la prend pour tous (fiche Audiens 139,
+        // `<TBPrev>`), la tranche B d'un cadre technicien de la CCNEAC aussi (XII.2.2.2).
+        bases.insert(Assiette::T2PrevoyanceJournaliere, zero.max(brut.min(jusqu_a(pj, Some(bar.tranches_du_plafond.t2_conventionnelle), |d| d.t1_et_tranche_b)) - t1));
     }
     // Les tranches d'un cadre intermittent, au-dela de la T1 (`bareme_cadre`).
     if let Some(pj) = plafond_journalier.filter(|_| !nat.mensuelle() && droit::bareme::est_cadre(&sal)) {
@@ -2025,9 +2043,6 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
         // L'Apec, sur le brut dans la limite de quatre plafonds : en tout, et au-dela de la T1.
         bases.insert(Assiette::Apec, brut.min(quatre_apec));
         bases.insert(Assiette::ApecT2Journaliere, zero.max(brut.min(quatre_apec) - t1));
-        // La tranche B de la prevoyance d'un cadre technicien de la CCNEAC (XII.2.2.2) : la tranche 2 de son titre XII.2,
-        // « l'equivalent de 4 plafonds » (`tranches_du_plafond.t2_conventionnelle`).
-        bases.insert(Assiette::T2PrevoyanceJournaliere, zero.max(brut.min(jusqu_a(pj, Some(bar.tranches_du_plafond.t2_conventionnelle), |d| d.t1_et_tranche_b)) - t1));
         // La CET, due quand le brut depasse la T1, sur T1 + T2 : huit plafonds au plus (Agirc-Arrco, « jusqu'a 8 PSS »).
         bases.insert(Assiette::Cet, if brut > t1 { brut.min(huit) } else { zero });
     }
@@ -2212,13 +2227,15 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
     // Une tranche au-dela du plafond, et la CET qui n'est pas due (la remuneration sous le plafond), ne sont pas au
     // bulletin quand elles sont nulles : le bareme les porte pour tout permanent, la paie seulement pour qui les doit. De
     // meme la tranche 1 de l'annee d'un intermittent (`t1_annuelle`) quand l'annee a deja passe le plafond annuel : la
-    // paie est toute en tranche 2. La tranche 1 d'un mois sans brut d'un permanent (`t1_mensuelle`) reste.
+    // paie est toute en tranche 2. La tranche B de Thalie Santé, nulle sous le plafond journalier : la DSN la declare a
+    // 0 depuis les lignes de sa cotisation, sans la lire au bulletin. La tranche 1 d'un mois sans brut d'un permanent
+    // (`t1_mensuelle`) reste.
     lignes.retain(|l| {
         let sans_t1 = retraite_sur_l_annee && l.est(&droit::forme_bareme::RETRAITE_T1);
         !(l.base.est_nulle()
             && l.montant_pat.est_nul()
             && l.montant_sal.est_nul()
-            && (sans_t1 || [droit::forme_bareme::RETRAITE_T2, droit::forme_bareme::APEC_T2, droit::forme_bareme::CET].iter().any(|id| l.est(id))))
+            && (sans_t1 || [droit::forme_bareme::RETRAITE_T2, droit::forme_bareme::APEC_T2, droit::forme_bareme::CET, droit::forme_bareme::THALIE_TB].iter().any(|id| l.est(id))))
     });
 
     // 7.9 : la reduction generale, apres les cotisations.
@@ -2228,7 +2245,7 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
     // les frais reintegres (BOSS, allegements generaux, § 350 ; `deduction_forfaitaire.limite_reduction_generale`,
     // `reduction_generale_sous_dfs`).
     // Le SMIC horaire de la reduction (`smic_horaire_reference`) ; sans lui, pas de reduction.
-    let smic_horaire_rg = bar.reduction_generale.as_ref().and_then(|r| r.smic_horaire_reference);
+    let smic_horaire_rg = droit::reduction::smic_horaire_de_reference(bar.reduction_generale.as_ref());
     let absence = smic_d_une_absence(&lb, smic_horaire_rg);
     let heures_rg = match absence.as_ref().and_then(|a| a.heures) {
         Some(h) => h,
@@ -2389,17 +2406,16 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
     // La CET d'un intermittent est sur l'annee de sa retraite (7.5 ter), qu'il se regularise ou non pour le plafond de la
     // Securite sociale : c'est elle que son avis juge ; celle d'un salarie au mois, sur sa regularisation. Un cadre
     // intermittent, qui cotise sur ses tranches journalieres, n'a pas d'annee de la CET.
-    let t2 = bar.tranches_du_plafond.t2;
     let annee = match (retraite_de_l_annee, plafonnement) {
         (Some((avant, _)), _) => {
             let mut apres = avant;
             ajouter_a_la_retraite_de_l_annee(&mut apres, &paie)?;
-            Some(AnneeDeLaPeriode { avant, apres, t2, plafond: PlafondDeLAnnee::Annuel })
+            Some(AnneeDeLaPeriode { avant, apres })
         }
         (None, droit::plafond::Plafonnement::Regularise(avant)) if nat.mensuelle() => {
             let mut apres = avant;
             ajouter_a_l_annee(&mut apres, &paie)?;
-            Some(AnneeDeLaPeriode { avant, apres, t2, plafond: PlafondDeLAnnee::SommeDesPlafonds })
+            Some(AnneeDeLaPeriode { avant, apres })
         }
         (None, _) => None,
     };
@@ -2407,26 +2423,12 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
 }
 
 /// L'ANNEE DE PART ET D'AUTRE D'UNE PERIODE (`calculer_periode`), quand elle se regularise ou que sa retraite se compte
-/// sur le plafond de l'annee : ce qui la precede (`avant`), l'annee jusqu'a elle comprise (`apres`), la limite de la
-/// tranche 2 de son bareme, en plafonds (`t2`), et le plafond auquel sa remuneration se compare (`plafond`). La paie du
-/// mois en tire la bascule de la CET (`droit::plafond::BasculeDeLaCet::entre`) : entre l'annee avant sa premiere periode
-/// et l'annee apres sa derniere.
+/// sur le plafond de l'annee : ce qui la precede (`avant`), l'annee jusqu'a elle comprise (`apres`). La paie du mois en
+/// tire la bascule de la CET (`droit::plafond::BasculeDeLaCet::entre`) : entre l'annee avant sa premiere periode et
+/// l'annee apres sa derniere.
 pub(crate) struct AnneeDeLaPeriode {
     avant: droit::plafond::AnneeAnterieure,
     apres: droit::plafond::AnneeAnterieure,
-    t2: Coefficient,
-    plafond: PlafondDeLAnnee,
-}
-
-/// LE PLAFOND AUQUEL LA REMUNERATION DE L'ANNEE SE COMPARE POUR LA CET (`AnneeDeLaPeriode`) : la somme des plafonds des
-/// paies d'un salarie au mois, proratises, depuis l'embauche ou le premier mois paye ici (`SommeDesPlafonds`, CSS
-/// R. 242-2, II) ; le plafond annuel de la retraite complementaire d'un intermittent, le meme des le 1er janvier
-/// (`Annuel` : Audiens, Parametres, « ce sont les plafonds annuels qui doivent etre retenus » ;
-/// `droit::plafond::tranches_sous_le_plafond_annuel`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum PlafondDeLAnnee {
-    SommeDesPlafonds,
-    Annuel,
 }
 
 /// L'avis de la bascule de la CET de la paie du mois `p` (`avis_de_la_bascule`), entre l'annee avant sa premiere
@@ -2436,37 +2438,24 @@ fn avis_du_mois(eng: &Engagement, p: &Paie, annees: &[AnneeDeLaPeriode]) -> Opti
     let (premiere, derniere) = (annees.first()?, annees.last()?);
     let bascule = droit::plafond::BasculeDeLaCet::entre(&premiere.avant, &derniere.apres)?;
     let cet = p.lignes.iter().find(|l| l.est(&droit::forme_bareme::CET))?;
-    Some(avis_de_la_bascule(eng, bascule, cet, derniere))
+    Some(avis_de_la_bascule(eng, bascule, cet))
 }
 
 /// L'AVIS DE LA PAIE OU LA CONTRIBUTION D'EQUILIBRE TECHNIQUE DE L'ANNEE BASCULE (`droit::plafond::BasculeDeLaCet`), avec
 /// ce que sa ligne `cet` en tire ce mois : toute celle de l'annee quand elle devient due, sa restitution quand elle se rend.
-/// Le plafond compare est celui que dit `annee.plafond` : pour un salarie au mois, la somme des plafonds des paies de
-/// l'annee, proratises, depuis l'embauche ou le premier mois paye ici (`droit::plafond::Regularisees`), pas le plafond
-/// annuel ; pour un intermittent, le plafond annuel de sa retraite complementaire, quelle que soit la duree de ses
-/// contrats. La remuneration due l'est dans la limite de la tranche 2 (`annee.t2` : `tranches_du_plafond.t2` du bareme,
-/// en plafonds).
-fn avis_de_la_bascule(eng: &Engagement, bascule: droit::plafond::BasculeDeLaCet, cet: &LigneCotisation, annee: &AnneeDeLaPeriode) -> Avis {
+/// La phrase dit ce que la paie porte, pas comment la bascule se juge : celle-ci vit dans `droit::plafond`.
+fn avis_de_la_bascule(eng: &Engagement, bascule: droit::plafond::BasculeDeLaCet, cet: &LigneCotisation) -> Avis {
     let euros = socle::texte::euros;
     let parts = |sal: Montant, pat: Montant| format!("{} ({} salariale, {} patronale)", euros(sal + pat), euros(sal), euros(pat));
-    let plafond = match annee.plafond {
-        PlafondDeLAnnee::SommeDesPlafonds => "la somme de ses plafonds de l'année".to_string(),
-        PlafondDeLAnnee::Annuel => format!("le plafond annuel de sa retraite complémentaire ({})", euros(annee.apres.plafonds())),
-    };
     let texte = match bascule {
-        droit::plafond::BasculeDeLaCet::Due { depassement } => format!(
-            "{} : la rémunération de l'année dépasse de {} {} ; la contribution d'équilibre technique devient due sur toute la rémunération de l'année, dans la limite de {} plafonds : {}.",
+        droit::plafond::BasculeDeLaCet::Due => format!(
+            "{} : la contribution d'équilibre technique de l'année est due sur cette paie : {}.",
             eng.qui(),
-            euros(depassement),
-            plafond,
-            socle::texte::virgule(annee.t2),
             parts(cet.montant_sal, cet.montant_pat)
         ),
-        droit::plafond::BasculeDeLaCet::Rendue { ecart } => format!(
-            "{} : la rémunération de l'année repasse de {} sous {} ; la contribution d'équilibre technique de l'année n'est plus due et lui est remboursée sur cette paie : {}.",
+        droit::plafond::BasculeDeLaCet::Rendue => format!(
+            "{} : la contribution d'équilibre technique de l'année n'est plus due, elle est remboursée sur cette paie : {}.",
             eng.qui(),
-            euros(ecart),
-            plafond,
             parts(cet.montant_sal.abs(), cet.montant_pat.abs())
         ),
     };

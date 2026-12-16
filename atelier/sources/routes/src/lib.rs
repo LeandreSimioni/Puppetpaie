@@ -332,10 +332,21 @@ fn repondre(o: &Options, route: Route, rendu: R<Rendu>, journal_avant: u64) -> R
 
 /// LE REFUS `e` DE LA ROUTE `route`, s'il est celui d'une case de sa charge (`Charge::lire`, `CaseRefusee`) : sa phrase
 /// dit la case comme l'ecran la montre, et pourquoi (`socle::forme::case_refusee`), et la memoire des echecs la note ;
-/// tout autre refus, tel quel. La seule fabrique de cette phrase, quelle que soit l'entree qui lit la charge (la route
-/// servie, la fenetre qui lit une charge avant elle).
+/// tout autre refus, tel quel. La case ecrite vide (`CaseRefusee::ecrite_vide`) que la charge de la route exige (son
+/// champ n'est pas `Option` : `ChampDuType::obligatoire`) est une saisie a finir, un refus ordinaire qui dit de la
+/// remplir (`SaisieIncomplete`) ; ailleurs, la faute reste celle de la demande. La seule fabrique de cette phrase, quelle
+/// que soit l'entree qui lit la charge (la route servie, la fenetre qui lit une charge avant elle).
 #[track_caller]
 pub fn case_nommee(route: Route, e: Echec) -> Echec {
+    use socle::echec::{APart, CaseDeLaSaisie};
+    let Some(APart::Case(c)) = &e.a_part else { return e };
+    let exigee = c.ecrite_vide && matches!(&c.case, CaseDeLaSaisie::Cle(k) if champ_de_la_charge(route, k).is_some_and(|x| x.obligatoire));
+    let e = if exigee {
+        let case = socle::echec::CaseRefusee { detail: A_REMPLIR.to_string(), ..c.clone() };
+        Echec { classe: Some(socle::echec::Classe::SaisieIncomplete), a_part: Some(APart::Case(case)), ..e }
+    } else {
+        e
+    };
     let phrase = match e.case_refusee() {
         Some(c) => socle::forme::case_refusee(&libelle_de_la_case(route, &c.case), &c.detail),
         None => return e,
@@ -344,13 +355,22 @@ pub fn case_nommee(route: Route, e: Echec) -> Echec {
     Echec { phrase, ..e }
 }
 
+/// Ce qu'un refus dit d'une case exigee que la charge laisse vide (`case_nommee`), apres son libelle.
+const A_REMPLIR: &str = "à remplir";
+
+/// Le champ `cle` de la charge de `route`, tel que sa fiche le declare.
+fn champ_de_la_charge(route: Route, cle: &str) -> Option<&'static crate::declaration::ChampDuType> {
+    let fiche = catalogue::FICHES.iter().copied().find_map(|l: &'static [catalogue::Fiche]| l.iter().find(|f| f.route == route))?;
+    fiche.charge.champs.iter().find(|c| c.champ.nom == cle)
+}
+
 /// LE LIBELLE D'UNE CASE DE LA CHARGE DE `route`, tel que l'ecran le montre : une cle, par le champ de sa fiche
 /// (`catalogue::Champ`) ; la case que nomme un changement (`{"case": "salaire_mensuel", …}`), par la carte
 /// (`engagement::carte::libelle_de_la_case`). Sans libelle, la case se dit par sa cle.
 fn libelle_de_la_case(route: Route, case: &socle::echec::CaseDeLaSaisie) -> String {
     use socle::echec::CaseDeLaSaisie;
     let libelle = match case {
-        CaseDeLaSaisie::Cle(cle) => catalogue::FICHES.iter().find_map(|l| catalogue::dans(l, route)).and_then(|f| f.charge.champs.iter().find(|c| c.champ.nom == cle)).map(|c| c.champ.libelle.texte()),
+        CaseDeLaSaisie::Cle(cle) => champ_de_la_charge(route, cle).map(|c| c.champ.libelle.texte()),
         CaseDeLaSaisie::DUnChangement(cle) => ::engagement::carte::libelle_de_la_case(cle),
     };
     match (libelle, case) {
@@ -602,26 +622,39 @@ declaration::charge! {
 pub(crate) const FERMER: &str = "Fermer";
 
 /// UN ENCART, tel que la page le dessine (`encart` de js/tuyau.js) : un titre en gras, sa phrase, la couleur de l'etat.
-/// La page n'ecrit aucune phrase : ce qu'une boite dit d'un cas, la route le rend ainsi.
-#[derive(Debug, Clone, serde::Serialize)]
+/// La page n'ecrit aucune phrase : ce qu'une boite dit d'un cas, la route le rend ainsi. Il se relit aussi dans ce qu'un
+/// refus porte a part (`enveloppe::APart`, la boite qui confirme un geste).
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
 pub(crate) struct Encart {
-    pub couleur: &'static str,
+    pub couleur: std::borrow::Cow<'static, str>,
     pub titre: String,
     pub phrase: String,
     /// Les textes qu'il cite, a lire a cote de sa phrase (le passage d'une convention qu'un avis du depot nomme) ;
     /// aucun : rien a lire.
-    #[serde(skip_serializing_if = "Vec::is_empty")]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub lire: Vec<droit::source::TexteALire>,
+    /// La case qui regle ce qu'il dit, dessinee comme sous un refus (`fiches::CaseARemplirVue`) : la page du plan
+    /// comptable ou ajouter le compte d'une paie restee hors du journal ; aucune : rien a remplir.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub remplir: Option<fiches::CaseARemplirVue>,
 }
 
 impl Encart {
     pub(crate) fn de(etat: socle::ecran::EtatDEcran, titre: impl Into<String>, phrase: impl Into<String>) -> Encart {
-        Encart { couleur: couleur_de_l_etat(etat), titre: titre.into(), phrase: phrase.into(), lire: Vec::new() }
+        Encart { couleur: couleur_de_l_etat(etat).into(), titre: titre.into(), phrase: phrase.into(), lire: Vec::new(), remplir: None }
     }
 
     /// Le meme encart, avec les textes qu'il cite.
     pub(crate) fn lisant(self, lire: Vec<droit::source::TexteALire>) -> Encart {
         Encart { lire, ..self }
+    }
+
+    /// L'AVERTISSEMENT D'UN ETAT QU'UNE CASE REGLE (`documents::tableaux_export::AvertissementSitue`) : sa phrase, a
+    /// faire, et sa case a remplir ; sans case, sa phrase seule.
+    pub(crate) fn de_l_avertissement(a: &::documents::tableaux_export::AvertissementSitue) -> socle::echec::R<Encart> {
+        let remplir = a.remplir.as_ref().map(fiches::CaseARemplirVue::de).transpose()?;
+        Ok(Encart { remplir, ..Encart::de(socle::ecran::EtatDEcran::AFaire, "", a.phrase.clone()) })
     }
 
     /// L'encart en une ligne pour `moteur route --texte` : « titre : phrase ».

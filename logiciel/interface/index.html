@@ -176,8 +176,8 @@
     <button data-fiche="entreprise" data-place="Configuration › Employeur, Salariés, Spectacles" class="actif">Employeur</button>
     <button data-fiche="salarie" data-place="Configuration › Salariés">Salariés</button>
     <button data-fiche="spectacle" data-place="Configuration › Spectacles">Spectacles</button>
-    <!-- LES PORTES QUI SUIVENT ONT UNE ROUTE (`data-route`) : celle dont la fiche est avancée va, dans cet ordre, dans la
-         liste « Avancé ▾ » (`rangerLAvance`, js/tuyau.js). -->
+    <!-- LES PORTES QUI SUIVENT ONT UNE ROUTE (`data-route`) : celles que le groupe des réglages porte vont, dans cet ordre, dans la
+         liste du groupe que `plan-des-routes` nomme (« Réglages de la paie ▾ », `rangerLAvance`, js/tuyau.js). -->
     <!-- LES MÉTIERS : la liste que la compagnie coche, et que
          la fiche d'un salarié et un engagement proposent. -->
     <button data-fiche="metiers" data-route="metiers-catalogue" data-place="Configuration › Métiers">Métiers</button>
@@ -197,7 +197,7 @@
     <button data-fiche="importer" data-route="importation-etat" data-place="Configuration › Reprendre l'historique">Reprendre l'historique</button>
     <!-- LA PORTE D'AVANCÉ QU'ON REGARDE, sous son nom, soulignée (`montrerLaPorteAvancee`, js/tuyau.js). -->
     <button type="button" class="avance-montree actif" hidden></button>
-    <!-- AVANCÉ : un mot ; un clic ouvre la liste des portes rangées là, un clic ailleurs la ferme (js/tuyau.js). -->
+    <!-- LE GROUPE DES RÉGLAGES : son nom, rendu par `plan-des-routes` ; un clic ouvre la liste des portes rangées là, un clic ailleurs la ferme (js/tuyau.js). -->
     <span class="sous-onglets-avance" hidden>
       <button type="button" class="avance-ouvrir" aria-haspopup="menu" aria-expanded="false"></button>
       <span class="avance-liste" role="menu" hidden></span>
@@ -216,24 +216,18 @@
   </nav>
   <div id="config-liste"></div>
   <div id="config-formulaire"></div>
-  <!-- Avancé : les routes de ce sous-onglet sans écran dessiné, montrées depuis leur fiche (js/avance.js). -->
-  <details class="avance-auto" hidden><summary></summary><div id="config-avance" data-auto=""></div></details>
 </section>
 
 <!-- ------------------------------------------------------- HISTORIQUE -->
 <section id="vue-historique" class="vue cachee">
   <!-- L'HISTORIQUE : l'écran que rend la route `historique-ecran` (js/historique.js, le dessinateur commun). -->
   <div id="historique-ecran"></div>
-  <!-- Avancé : les routes de l'Historique sans écran dessiné, montrées depuis leur fiche (js/avance.js). -->
-  <details class="avance-auto" hidden><summary></summary><div data-auto="Historique"></div></details>
 </section>
 
 <!-- ---------------------------------------------------------- EXPORTS -->
 <section id="vue-exports" class="vue cachee">
   <!-- L'écran des Exports, que rend la route `exports-ecran` (js/exports.js). -->
   <div id="exports-ecran"></div>
-  <!-- Avancé : les routes des Exports sans écran dessiné, montrées depuis leur fiche (js/avance.js). -->
-  <details class="avance-auto" hidden><summary></summary><div data-auto="Exports"></div></details>
 </section>
 
 </main>

@@ -37,11 +37,12 @@ struct ContratMois {
 }
 
 /// Chaque contrat de la periode, une ligne par mois de paie, lu dans les paies du mois (`Lecture::paies` : la paie
-/// ecrite d'un engagement valide, ou celle que l'import a lue).
+/// ecrite d'un engagement valide, ou celle que l'import a lue). Un contrat se date par sa periode : l'ecart que la DSN
+/// d'un mois porte d'un mois d'avant (`engagement::etats::EcartDeclare`) n'en fait pas un contrat de ce mois-la.
 fn contrats_de(p: &Periode, lecture: &mut Lecture) -> R<Vec<ContratMois>> {
     let mut out = Vec::new();
     for m in p.mois.clone() {
-        for paie in lecture.paies(m)?.iter() {
+        for paie in lecture.paies(m)?.iter().filter(|p| p.ecart().is_none()) {
             let e = paie.engagement();
             let s = paie.salarie();
             let emploi = e.emploi.ecrit.emploi.clone().filter(|x| !x.is_empty()).or_else(|| s.emploi.en_texte());
@@ -68,7 +69,7 @@ fn contrats_de(p: &Periode, lecture: &mut Lecture) -> R<Vec<ContratMois>> {
 pub fn liste_des_contrats(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     let p = Periode::de(ctx, d, true)?;
     let mut avert = Vec::new();
-    let mut lecture = Lecture::nouvelle(ctx, &d.departs);
+    let mut lecture = Lecture::nouvelle(ctx, &d.departs, &d.porteurs);
     let contrats = contrats_de(&p, &mut lecture)?;
     let mut lignes = Vec::new();
     for c in &contrats {
@@ -132,7 +133,7 @@ pub fn registre_du_personnel(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     let mut a_preciser: BTreeSet<String> = BTreeSet::new();
     // (entree, nom, contrat) : l'ordre des embauches.
     let mut rangees: Vec<((Jour, Option<String>, Option<engagement::numeros::NumeroContrat>), Ligne)> = Vec::new();
-    let mut lecture = Lecture::nouvelle(ctx, &d.departs);
+    let mut lecture = Lecture::nouvelle(ctx, &d.departs, &d.porteurs);
     for c in contrats_de(&p, &mut lecture)? {
         // Un contrat qui deborde du mois apparait une fois par mois de paie : c'est UNE embauche.
         if !vus.insert((c.cle.clone(), c.contrat.clone(), c.debut, c.fin)) {
@@ -345,10 +346,15 @@ pub fn journal_des_declarations(ctx: &Contexte, d: &Demande, journal: &[ActeDuJo
         x.ot(C::Fichier, l.fichier.clone()).t(C::Destinataire, l.destinataire.clone()).t(C::Reponse, reponse(&l.reponse)).t(C::Origine, l.origine.clone());
         lignes.push(x);
     }
-    if lignes.is_empty() {
-        return Err(refus(format!("Aucun acte au journal sur la période ({}).", p.libelle)));
+    // Rien sur la periode : l'apercu le montre, vide, et le dit ; seul le fichier, qui n'aurait rien a porter, se refuse.
+    let vide = format!("Aucun acte au journal sur la période ({}).", p.libelle);
+    if lignes.is_empty() && d.ecrire {
+        return Err(refus(vide));
     }
     let mut t = Tableau::nouveau(EtatDExport::JournalDesDeclarations, "Journal des déclarations et envois", p.libelle.clone());
+    if lignes.is_empty() {
+        t.avertissements.push(vide);
+    }
     t.mois = lignes.iter().filter_map(|l| l.mois(C::Mois)).collect::<BTreeSet<_>>().into_iter().collect();
     t.avec_total = false;
     t.sections = sections_de(lignes, |l| l.mois(C::Mois), section_du_mois, Some(&|l| vec![l.texte(C::Quand)]))?;

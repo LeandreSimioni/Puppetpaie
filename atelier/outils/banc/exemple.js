@@ -61,9 +61,6 @@ function etape(t) { console.log(`\n== ${t}`); }
   for (const [k, v] of Object.entries({ siret: "32520440200011", naf: "9001Z", licence_spectacle: "PLATESV-D-2024-000352",
     premiere_embauche: "2026-11-20", adresse_affichage: "12 quai de la Fosse", code_postal: "44000", commune_affichage: "Nantes",
     urssaf_compte: "5200000000", congesspectacles_adherent: "0000052000F" })) await champ(page, k, v);
-  // Sous « Avancé » : le tiroir s'ouvre.
-  await page.$eval('#config-formulaire .case[data-cle="affiliation_france_travail"]', (c) => { const d = c.closest("details"); if (d) d.open = true; });
-  await champ(page, "affiliation_france_travail", "80000052008");
   for (const [k, v] of Object.entries({ prenom_affichage: "Adolphe", nom_affichage: "Appia", fonction: "Gérant", tel: "0100000052", email: "direction@les-treteaux.invalid" })) await sous(page, "signataire", k, v);
   await sous(page, "declarant_dsn", "civilite", "01");
   for (const [k, v] of Object.entries({ nom_prenom_affichage: "Appia Adolphe", tel: "0100000052", email: "direction@les-treteaux.invalid" })) await sous(page, "declarant_dsn", k, v);

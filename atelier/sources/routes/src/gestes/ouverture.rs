@@ -41,15 +41,16 @@ use envois::suites::ADire;
 use crate::guichet::{AChercher, Escalier};
 use envois::releve_signatures::ReleveDite;
 use crate::gestes::releve_signatures::{self, ReleveSignatures};
-use crate::catalogue::{Acte, Affiche, Forme, Fiche, OPERATION};
+use crate::catalogue::{Acte, Forme, Fiche, OPERATION};
 use crate::declaration::{charge, dit, ParSaForme, ValeurDeLaCharge};
 use crate::catalogue::Route;
 use crate::enveloppe::{en_json, Charge, Dite, Phrase, Rendu};
 use crate::fiches::{FicheRecue, ReleveFiches};
 use compagnie::sauvegarde::{self, Sauvegarde};
 
-/// Ou ces routes se voient a l'ecran (une place par module).
-const ECRAN: Ecran = Ecran::Auto(Place::Historique, Affiche::new("Relever maintenant"));
+/// Ou ces routes se voient a l'ecran : aucun ecran ne la montre ; elle tourne seule a l'ouverture et dans la veille, et
+/// « relever maintenant » du bandeau la fait tourner d'un clic (par le pont de la fenetre, `veille_maintenant`).
+const ECRAN: Ecran = Ecran::SansEcran;
 
 /// Les routes de ce module, et leurs fiches.
 pub const ROUTES: &[Fiche] = &[
@@ -70,7 +71,7 @@ pub const ROUTES: &[Fiche] = &[
 /// `compagnies.MARQUEUR`.
 use socle::fichiers::{NomDeFichier, MARQUEUR_COPIE};
 use std::path::PathBuf;
-use crate::catalogue::{Ecran, Place};
+use crate::catalogue::Ecran;
 use socle::fichiers::{ETAPE_DE_L_OUVERTURE, TRACE_DE_L_OUVERTURE};
 
 // ------------------------------------------------------------------ les options et les clients
@@ -98,7 +99,7 @@ pub struct Options {
     pub veille: bool,
     /// Envoyer chez l'editeur ce que le journal des incidents a note, et relever ses reponses, avant de rendre la main ;
     /// un processus `moteur route` ne peut pas attendre un fil. Mettre `false` quand l'appelant le lance lui-meme
-    /// (route `incidents-envoyer`, dans son propre fil).
+    /// (dans son propre fil).
     pub incidents_editeur: bool,
     /// La SECONDE moitie de la veille : ne fait que la sauvegarde, et met la trace du premier appel a
     /// jour (sauvegarde, hors ligne, incidents, manque `google`) sans rien effacer de ce qu'il a ecrit. Le premier appel
@@ -146,25 +147,25 @@ charge! {
     #[derive(Debug, Default, Serialize)]
     pub struct ChargeOuverture {
         #[serde(skip_serializing_if = "Option::is_none")]
-        pub sauvegarder: Option<bool> = dit("Sauvegarder", "faux : ne pas sauvegarder dans le Drive").avancee(),
+        pub sauvegarder: Option<bool> = dit("Sauvegarder", "faux : ne pas sauvegarder dans le Drive"),
         #[serde(skip_serializing_if = "Option::is_none")]
-        pub retours: Option<bool> = dit("Relever les retours", "faux : ne pas relever les retours des organismes").avancee(),
+        pub retours: Option<bool> = dit("Relever les retours", "faux : ne pas relever les retours des organismes"),
         #[serde(skip_serializing_if = "Option::is_none")]
-        pub signatures: Option<bool> = dit("Relever les signatures", "faux : ne pas relever les signatures").avancee(),
+        pub signatures: Option<bool> = dit("Relever les signatures", "faux : ne pas relever les signatures"),
         #[serde(skip_serializing_if = "Option::is_none")]
-        pub filet: Option<bool> = dit("Envoyer à l'éditeur", "faux : rien ne part chez l'éditeur (incidents, réponses aux signalements)").avancee(),
+        pub filet: Option<bool> = dit("Envoyer à l'éditeur", "faux : rien ne part chez l'éditeur (incidents, réponses aux signalements)"),
         #[serde(skip_serializing_if = "Option::is_none")]
-        pub veille: Option<bool> = dit("Un tour de veille", "vrai : un tour de veille").avancee(),
+        pub veille: Option<bool> = dit("Un tour de veille", "vrai : un tour de veille"),
         #[serde(skip_serializing_if = "Option::is_none")]
-        pub incidents_editeur: Option<bool> = dit("Incidents à l'éditeur", "faux : ne pas envoyer chez l'éditeur les incidents notés, ni relever ses réponses").avancee(),
+        pub incidents_editeur: Option<bool> = dit("Incidents à l'éditeur", "faux : ne pas envoyer chez l'éditeur les incidents notés, ni relever ses réponses"),
         #[serde(skip_serializing_if = "Option::is_none")]
-        pub sauvegarde_seule: Option<bool> = dit("Sauvegarde seule", "vrai : seulement la sauvegarde, après un premier passage qui a relevé sans elle").avancee(),
+        pub sauvegarde_seule: Option<bool> = dit("Sauvegarde seule", "vrai : seulement la sauvegarde, après un premier passage qui a relevé sans elle"),
         #[serde(default, skip_serializing_if = "Option::is_none", with = "socle::temps::ecrit::jours_opt")]
-        pub jours: Option<Duration> = dit("Jours de retours", "jusqu'où chercher les retours, en jours avant maintenant ; 90 sinon").avancee(),
+        pub jours: Option<Duration> = dit("Jours de retours", "jusqu'où chercher les retours, en jours avant maintenant ; 90 sinon"),
         #[serde(default, skip_serializing_if = "Option::is_none", with = "socle::temps::ecrit::minutes_opt")]
-        pub pas_avant: Option<Duration> = dit("Pas avant", "en minutes : rien ne se refait si la dernière ouverture est plus récente ; zéro sinon").avancee(),
+        pub pas_avant: Option<Duration> = dit("Pas avant", "en minutes : rien ne se refait si la dernière ouverture est plus récente ; zéro sinon"),
         #[serde(skip_serializing_if = "Option::is_none")]
-        pub racine_drive: Option<String> = dit("Dossier du Drive", "le dossier racine de la sauvegarde dans le Drive").avancee(),
+        pub racine_drive: Option<String> = dit("Dossier du Drive", "le dossier racine de la sauvegarde dans le Drive"),
     }
 }
 
@@ -1136,7 +1137,11 @@ fn ouvrir(ctx: &Contexte, opt: &Options, mut clients: Clients<'_>, passage: Deci
     // LES ECARTS DE CALCUL DES PAIES IMPORTEES qui ne sont pas encore comparees (`import::ecarts::noter`) : une
     // compagnie completee depuis l'import compare celles que le calcul refusait. Ils partent avec les autres incidents.
     // L'ouverture a pu ecrire (les retours ranges, les fiches relevees) : elles se comparent sur ce qu'elle a ecrit.
-    if let Err(e) = mur::relu(ctx).and_then(|ecrit| import::ecarts::noter(&ecrit)) {
+    // Tant qu'une valeur attend d'etre saisie de nouveau, rien ne se calcule : elles se comparent a l'ouverture qui suit.
+    if let Err(e) = mur::relu(ctx).and_then(|ecrit| match ecrit.rien_n_attend() {
+        Ok(rien_n_attend) => import::ecarts::noter(&ecrit, rien_n_attend),
+        Err(_) => Ok(0),
+    }) {
         r.incidents.push(format!("Écarts de calcul de l'import : {}", nomme(&ctx.racine, &e)));
     }
 
@@ -1235,7 +1240,7 @@ fn rouvrir_le_livre(ctx: &Contexte, deja: Option<&compagnie::maj::VersionDuLogic
     }
     let variables = engagement::variables::variables_de_la_compagnie(&ctx.lu);
     let departs = envois::journal::lu(&ctx.racine)?.departs;
-    let echecs = engagement::etats::apres_une_mise_a_jour(ctx, &variables, &departs)?;
+    let echecs = engagement::etats::apres_une_mise_a_jour(ctx, &variables, &departs, crate::redire::preuve(ctx)?)?;
     Ok(Some((courante, echecs)))
 }
 

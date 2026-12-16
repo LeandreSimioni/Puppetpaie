@@ -270,7 +270,12 @@ macro_rules! colonnes_des_etats {
             pub fn entete(self) -> Cow<'static, str> {
                 match self {
                     $( $( ColonneDEtat::$var => Cow::Borrowed($entete), )* )*
-                    ColonneDEtat::DuMois(m) => Cow::Owned(format!("{}.", m.nom(socle::mois::Graphie::Titre).chars().take(4).collect::<String>())),
+                    // L'abreviation du mois (« janv. », « mars »), sa premiere lettre en capitale.
+                    ColonneDEtat::DuMois(m) => {
+                        let abrege = m.nom(socle::mois::Graphie::Abregee);
+                        let mut lettres = abrege.chars();
+                        Cow::Owned(lettres.next().into_iter().flat_map(char::to_uppercase).chain(lettres).collect())
+                    }
                     ColonneDEtat::DeLAssiette(a) => Cow::Borrowed(a.nom()),
                 }
             }
@@ -476,7 +481,10 @@ colonnes_des_etats! {
         Masse = "masse", "Masse salariale";
         MassePermanents = "masse_permanents", "Masse hors intermittents";
         Montant = "montant", "Montant";
-        NetAPayer = "net_a_payer", "Net à payer";
+        /// Le net avant l'impot (`Paie::net_a_payer`), sous le nom que le bulletin lui donne.
+        NetAPayer = "net_a_payer", "Net à payer avant impôt";
+        /// Le net verse, l'impot preleve a la source deduit : le « MONTANT NET À PAYER » du bulletin.
+        NetPaye = "net_paye", "Net à payer";
         NetImposable = "net_imposable", "Net imposable";
         PartPat = "part_pat", "Part patronale";
         PartSal = "part_sal", "Part salariale";
@@ -533,6 +541,9 @@ colonnes_des_etats! {
     ColonneDeMontantSansTotal, [Montant], None, Montant {
         /// Le net imposable et le net a payer d'un bulletin, au livre de paie detaille.
         NetDuBulletin = "net", "Net";
+        /// Ce qu'un ecart qui baisse le net laisse a recuperer sur le salarie (`engagement::etats::EcartDeclare::indu`),
+        /// a l'etat des virements : ni un virement, ni un net, hors du total.
+        ARecuperer = "a_recuperer", "À récupérer sur le salarié";
     }
 }
 
@@ -783,6 +794,23 @@ impl Section {
     }
 }
 
+/// UN AVERTISSEMENT ET LA CASE QUI LE REGLE : ce qu'un etat dit sans refuser (sa phrase), et, quand le refus qu'il
+/// reprend la portait a part, la case a remplir (`droit::fiche::CaseARemplir` : la page du plan comptable ou ajouter un
+/// compte, la case d'une fiche). Le journal comptable du mois les rend (`ecritures_comptables::ecritures_du_mois`) ; la
+/// route dit chacun une fois : sa phrase seule, ou, avec sa case, comme un refus qui mene a sa case.
+#[derive(Clone, Debug)]
+pub struct AvertissementSitue {
+    pub phrase: String,
+    pub remplir: Option<droit::fiche::CaseARemplir>,
+}
+
+impl AvertissementSitue {
+    /// Un avertissement qu'aucune case ne regle.
+    pub fn sans_case(phrase: String) -> AvertissementSitue {
+        AvertissementSitue { phrase, remplir: None }
+    }
+}
+
 /// UN TABLEAU, tel que la route le rend : son fichier ne s'ecrit que par son nom.
 #[derive(Clone, Debug, Serialize)]
 pub struct Tableau {
@@ -792,7 +820,14 @@ pub struct Tableau {
     pub colonnes: Vec<Colonne>,
     pub sections: Vec<Section>,
     pub total: Option<Ligne>,
+    /// Ce que le tableau dit : la route le dit une fois, dans le rang du titre de son ecran (`routes::archives::exporter`) ;
+    /// le fichier l'ecrit sous lui (`a_dire`).
+    #[serde(skip)]
     pub avertissements: Vec<String>,
+    /// Les avertissements qu'une case regle (`AvertissementSitue`), hors d'`avertissements` : la route les rend une fois,
+    /// chacun avec sa case (`routes::archives::exporter`) ; le fichier les ecrit apres les autres (`a_dire`).
+    #[serde(skip)]
+    pub a_completer: Vec<AvertissementSitue>,
     pub sources: Vec<String>,
     pub mois: Vec<Mois>,
     pub format: FormatDExport,
@@ -833,6 +868,11 @@ pub fn nom_du_fichier<S: Serializer>(f: &Option<PathBuf>, s: S) -> Result<S::Ok,
 }
 
 impl Tableau {
+    /// Ce que le fichier du tableau dit sous lui : ses avertissements, puis ceux qu'une case regle.
+    fn a_dire(&self) -> impl Iterator<Item = &str> {
+        self.avertissements.iter().map(String::as_str).chain(self.a_completer.iter().map(|a| a.phrase.as_str()))
+    }
+
     pub fn nouveau(etat: EtatDExport, titre: impl Into<String>, periode: impl Into<String>) -> Tableau {
         Tableau {
             etat,
@@ -842,6 +882,7 @@ impl Tableau {
             sections: Vec::new(),
             total: None,
             avertissements: Vec::new(),
+            a_completer: Vec::new(),
             sources: Vec::new(),
             mois: Vec::new(),
             format: FormatDExport::Csv,
@@ -1073,13 +1114,13 @@ fn lire_nom(ctx: Option<&Contexte>) -> Option<&str> {
 // ---------------------------------------------------------------------- csv
 
 /// L'en-tete de la colonne qui dit, en tete du CSV et du TSV d'un etat qui detaille ses lignes, la sorte de chaque
-/// rangee (`SorteDeRangee::code` : « ligne », « detail », « sous_total », « total_general ») : qui additionne une
-/// colonne n'y prend que les lignes.
+/// rangee, en mots (« Ligne », « Détail », « Sous-total », « Total général ») : qui additionne une colonne n'y prend que
+/// les lignes.
 const COLONNE_DE_LA_SORTE: &str = "Rangée";
 
 /// La case de la sorte d'une rangee, en tete, quand le tableau detaille ses lignes (`Tableau::detaille`) ; rien sinon.
 fn case_de_la_sorte(t: &Tableau, sorte: SorteDeRangee) -> Option<String> {
-    t.detaille().then(|| sorte.code().to_string())
+    t.detaille().then(|| sorte.libelle().to_string())
 }
 
 /// `csv_tableau` : point-virgule, virgule decimale, UTF-8 avec BOM.
@@ -1103,7 +1144,7 @@ pub fn csv_tableau(t: &Tableau, ctx: Option<&Contexte>) -> R<Vec<u8>> {
         }
         precedent = genre;
     }
-    for a in &t.avertissements {
+    for a in t.a_dire() {
         ligne(&mut s, &[]);
         ligne(&mut s, &[format!("! {}", a)]);
     }
@@ -1150,7 +1191,7 @@ struct FichierTableau<'a> {
     colonnes: &'a [Colonne],
     sections: &'a [Section],
     total: Option<&'a Ligne>,
-    avertissements: &'a [String],
+    avertissements: Vec<&'a str>,
     sources: &'a [String],
     donnees_personnelles: bool,
     format: FormatDExport,
@@ -1167,7 +1208,7 @@ pub fn json_tableau(t: &Tableau, _ctx: Option<&Contexte>) -> R<Vec<u8>> {
         colonnes: &t.colonnes,
         sections: &t.sections,
         total: t.total.as_ref(),
-        avertissements: &t.avertissements,
+        avertissements: t.a_dire().collect(),
         sources: &t.sources,
         donnees_personnelles: t.donnees_personnelles,
         format: t.format,
@@ -1247,7 +1288,7 @@ pub fn xlsx_tableau(t: &Tableau, ctx: Option<&Contexte>) -> R<Vec<u8>> {
         ligne += 1;
     }
     let simple = Style::CLASSEUR;
-    for a in &t.avertissements {
+    for a in t.a_dire() {
         ligne += 1;
         ws.texte(ligne, 0, format!("! {}", a), &simple);
         ligne += 1;
@@ -1298,7 +1339,7 @@ pub fn html_tableau(t: &Tableau, ctx: Option<&Contexte>) -> R<Vec<u8>> {
         echapper(&t.periode),
         if t.donnees_personnelles { " &mdash; porte des données personnelles" } else { "" }
     );
-    let pied: String = t.avertissements.iter().map(|a| format!("<p class='note'>! {}</p>", echapper(a))).collect::<String>()
+    let pied: String = t.a_dire().map(|a| format!("<p class='note'>! {}</p>", echapper(a))).collect::<String>()
         + &t.sources.iter().map(|s| format!("<p class='source'>Source : {}</p>", echapper(s))).collect::<String>();
     let page = format!(
         "<!DOCTYPE html><html lang='fr'><head><meta charset='utf-8'><title>{} — {}</title><style>{} body{{font-size:10pt;margin:24px}}td,th{{font-size:9pt}}</style></head><body>{}<table><tr>{}</tr>{}</table>{}</body></html>",
@@ -1539,7 +1580,7 @@ pub fn pdf_tableau(t: &Tableau, ctx: Option<&Contexte>) -> R<Vec<u8>> {
     let rangs: Vec<(Vec<String>, SorteDeRangee)> = rangees(t).into_iter().map(|(d, genre)| (t.colonnes.iter().map(|c| cellule_lisible(d, c, genre)).collect(), genre)).collect();
     let rangs: Vec<(Vec<String>, SorteDeRangee)> = rangs.into_iter().map(|(cellules, genre)| (en_retrait(cellules, genre), genre)).collect();
     let entetes: Vec<(String, bool)> = t.colonnes.iter().map(|c| (c.libelle.clone(), c.a_droite())).collect();
-    let d = description_pdf(&t.titre, &t.periode, lire_nom(ctx), &sous, &format!("{} — {}", t.titre, t.periode), &entetes, &rangs, &t.avertissements, &t.sources, t.orientation);
+    let d = description_pdf(&t.titre, &t.periode, lire_nom(ctx), &sous, &format!("{} — {}", t.titre, t.periode), &entetes, &rangs, &t.a_dire().map(str::to_string).collect::<Vec<_>>(), &t.sources, t.orientation);
     pdf_fabrique(&d)
 }
 

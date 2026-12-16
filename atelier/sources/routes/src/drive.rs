@@ -33,6 +33,7 @@ const SUPPRIMER: Affiche = Affiche::new("Supprimer…");
 const GESTE_MAIN: &str = "prendre la main sur le Drive de cette compagnie";
 const PRENDRE_LA_MAIN: Affiche = Affiche::new("Prendre la main…");
 const ACTUALISER: Affiche = Affiche::new("Actualiser");
+const SAUVEGARDER_MAINTENANT: Affiche = Affiche::new("Sauvegarder maintenant");
 
 /// Les routes de ce module, et leurs fiches.
 pub const ROUTES: &[Fiche] = &[
@@ -41,7 +42,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Dire chaque dossier du Drive lié, tel que le moteur l'a lu pour la session.",
         charge: &SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "phrase, encarts, rangs : d'abord le Drive lu (le compte, l'heure de la lecture, le geste « Actualiser »), puis chaque dossier sous PuppetPaie (le dossier de cette compagnie, celui d'une autre, l'ancienne sauvegarde commune, un dossier d'une ancienne version), sa dernière sauvegarde, son volume, et le geste qui le supprime quand le mot de passe du logiciel est posé (sinon un encart dit pourquoi) ; ce qui ne se lit pas se dit en encart. Le Drive se lit une fois pour la session (en fond à l'ouverture de la compagnie) : une lecture en cours se fait attendre",
+        rend: "phrase, encarts, rangs : d'abord le Drive lu (le compte, l'heure de la lecture, les gestes « Actualiser » et « Sauvegarder maintenant »), puis chaque dossier sous PuppetPaie (le dossier de cette compagnie, celui d'une autre, l'ancienne sauvegarde commune, un dossier d'une ancienne version), sa dernière sauvegarde, son volume, et le geste qui le supprime quand le mot de passe du logiciel est posé (sinon un encart dit pourquoi) ; ce qui ne se lit pas se dit en encart. Le Drive se lit une fois pour la session (en fond à l'ouverture de la compagnie) : une lecture en cours se fait attendre",
         refus: &[OPERATION],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
@@ -93,7 +94,53 @@ pub const ROUTES: &[Fiche] = &[
         phrase: 400,
         ecran: Ecran::Geste(Place::Drive),
     },
+    Fiche {
+        route: Route::SauvegardeMaintenant,
+        geste: "Envoie tout de suite la sauvegarde de la compagnie au Drive.",
+        charge: &SansCharge::CHARGE,
+        exemple: r#"{}"#,
+        rend: "apres (garder), sauvegarde (la dernière : quand, ce qui est parti), erreur (ce qui l'a empêchée), phrase ; ne refuse jamais",
+        refus: &[OPERATION],
+        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
+        acte: Acte::Ecrit,
+        phrase: 0,
+        // L'ecran du Drive la rend en geste, sur le rang du Drive lie (`etat`).
+        ecran: Ecran::Geste(Place::Drive),
+    },
 ];
+
+/// Ce que rend `sauvegarde-maintenant` : la derniere sauvegarde (`compagnie::sauvegarde`), et ce qui l'a empechee.
+#[derive(Debug, Serialize)]
+struct SauvegardeFaite {
+    phrase: Phrase,
+    /// L'ecran ou elle s'est faite reste : sa phrase se dit.
+    apres: crate::ecran::ApresLeGeste,
+    sauvegarde: Option<compagnie::sauvegarde::Derniere>,
+    erreur: Option<String>,
+}
+
+impl Dite for SauvegardeFaite {
+    fn phrase(&self) -> &Phrase {
+        &self.phrase
+    }
+}
+
+/// La sauvegarde seule, comme la seconde moitie d'un passage de la veille (`gestes::ouverture`).
+fn sauvegarde_maintenant(ctx: &droit::contexte::Contexte) -> R<SauvegardeFaite> {
+    use crate::gestes::ouverture::{ouverture, Clients, Options};
+    let opt = Options { sauvegarde_seule: true, incidents_editeur: false, ..Options::entiere() };
+    let r = ouverture(ctx, &opt, Clients::default(), None, std::time::Instant::now())?;
+    // Sans la main sur le Drive, rien n'est parti : la phrase le dit (`SansLaMain`).
+    let sans_la_main = r.sauvegarde.as_ref().and_then(|s| s.sans_la_main.as_ref()).map(|s| s.phrase());
+    let erreurs: Vec<String> = sans_la_main.into_iter().chain(r.manquants).chain(r.incidents).collect();
+    let s = compagnie::sauvegarde::derniere(&ctx.racine).map_err(|e| e.echec)?;
+    let phrase = match (erreurs.is_empty(), &s) {
+        (false, _) => socle::phrase!("Sauvegarde : {}", erreurs.join(" ")),
+        (true, None) => Phrase::fixe("Aucune sauvegarde faite."),
+        (true, Some(d)) => socle::phrase!("Dernière sauvegarde : {}, {} fichiers.", socle::paris::ecrit::saisie::texte(d.quand), d.fichiers),
+    };
+    Ok(SauvegardeFaite { phrase, apres: crate::ecran::ApresLeGeste::Garder, sauvegarde: s, erreur: (!erreurs.is_empty()).then(|| erreurs.join(" ")) })
+}
 
 charge! {
     motdepasse = dit("Mot de passe du logiciel", "le mot de passe du logiciel, tapé dans la page ; par moteur route, le moteur le demande lui-même à un humain");
@@ -120,6 +167,7 @@ enum GesteDuDrive {
     Supprimer(ChargeSupprimer),
     PrendreLaMain(SansCharge),
     Actualiser(SansCharge),
+    Sauvegarder(SansCharge),
 }
 
 type EcranDuDrive = EcranRendu<GesteDuDrive>;
@@ -209,6 +257,10 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
         Route::DrivePrendreLaMain => {
             let ChargePrendreLaMain {} = charge.lire()?;
             en_json(prendre_la_main(&porte.ctx.racine, charge.mot_de_passe(), porte.options.lacher.as_ref())?)
+        }
+        Route::SauvegardeMaintenant => {
+            let SansCharge {} = charge.lire()?;
+            en_json(sauvegarde_maintenant(porte.ctx)?)
         }
         autre => Err(crate::enveloppe::route_inconnue(autre.nom())),
     }
@@ -339,7 +391,7 @@ fn prendre_la_main(racine: &std::path::Path, mdp: Option<&socle::secret::Secret>
     // Le dossier que remplit la sauvegarde qui suit (`ensuite` : `sauvegarde-maintenant`, un passage ordinaire), sous la
     // racine du Drive de ses options.
     let racine_drive = crate::gestes::ouverture::Options::entiere().racine_drive;
-    let (id, marque) = compagnie::sauvegarde::dossier_de_la_compagnie(&mut client, &racine_drive, &identite, &nom, connu.as_ref(), Some(&main)).map_err(|e| e.echec)?;
+    let (id, marque) = compagnie::sauvegarde::dossier_de_la_compagnie(&mut client, &racine_drive, &identite, &nom, connu.as_ref(), &main).map_err(|e| e.echec)?;
     // Qui la tenait, avant ce geste : ce que la phrase en dit.
     let avant = compagnie::sauvegarde::LaMain::de(marque.as_ref());
     if let Some(sans) = a_recuperer(&avant, &main.poste) {
@@ -496,9 +548,16 @@ fn geste_actualiser() -> GesteDeRoute<GesteDuDrive, SansCharge, SansCharge> {
     GesteDeRoute::avec_cases(Route::DriveActualiser, GesteDuDrive::Actualiser(SansCharge {}), ACTUALISER, Vec::new(), SansCharge {}, SansCharge {})
 }
 
+/// Envoyer la sauvegarde au Drive tout de suite, sans attendre la veille : un geste du Drive lie, a cote d'« Actualiser »,
+/// la ou le Drive se lie et se lit.
+fn geste_sauvegarder() -> GesteDeRoute<GesteDuDrive, SansCharge, SansCharge> {
+    GesteDeRoute::avec_cases(Route::SauvegardeMaintenant, GesteDuDrive::Sauvegarder(SansCharge {}), SAUVEGARDER_MAINTENANT, Vec::new(), SansCharge {}, SansCharge {})
+}
+
 // ------------------------------------------------------------------ drive-etat
 
-/// L'ECRAN DU DRIVE : d'abord le Drive lu (le compte, l'heure de la lecture, et « Actualiser »), puis un rang par dossier
+/// L'ECRAN DU DRIVE : d'abord le Drive lu (le compte, l'heure de la lecture, « Actualiser » et « Sauvegarder
+/// maintenant »), puis un rang par dossier
 /// sous `PuppetPaie/`, et son geste « Supprimer… » quand le mot de passe du logiciel est pose (sa demande ; sans lui, le
 /// geste ne se propose pas et un encart dit pourquoi). Le Drive est celui que le moteur garde pour la session
 /// (`le_drive`) ; `relire` (`drive-actualiser`) le relit d'abord. Doux : une compagnie fictive, un Drive non lie, un Drive
@@ -537,11 +596,12 @@ fn etat(ctx: &droit::contexte::Contexte, relire: bool) -> R<DriveDit> {
         etat: None,
         montre: None,
         dossiers: Vec::new(),
-        gestes: vec![geste_actualiser()],
+        gestes: vec![geste_actualiser(), geste_sauvegarder()],
         deplie: None,
         ouvre: None,
         actions: Vec::new(),
         coche: None,
+        redire: None,
     };
     let vus = match vus {
         Ok(v) => v,
@@ -634,7 +694,7 @@ fn etat(ctx: &droit::contexte::Contexte, relire: bool) -> R<DriveDit> {
         if le_sien {
             dossiers.push(DossierDuRang { dit: format!("Sur ce poste : {}.", ctx.racine.display()), ou: OuEstLeDossier::Poste { chemin: ctx.racine.clone() }, ouvrir: "Ouvrir le dossier" });
         }
-        rangs.push(RangDeLEcran { bloc: None, titre: vu.nom.clone(), dit, pastille: Some(pastille), etat: None, montre: None, dossiers, gestes, deplie: None, ouvre: None, actions: Vec::new(), coche: None });
+        rangs.push(RangDeLEcran { bloc: None, titre: vu.nom.clone(), dit, pastille: Some(pastille), etat: None, montre: None, dossiers, gestes, deplie: None, ouvre: None, actions: Vec::new(), coche: None, redire: None });
     }
     let phrase = socle::phrase!("Le Drive de {} : {} dossier(s). {}", compte, vus.len(), lu);
     Ok(DriveDit { phrase, ecran: EcranRendu { encarts, rangs, ..EcranRendu::vide() } })

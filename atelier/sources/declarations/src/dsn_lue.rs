@@ -298,6 +298,14 @@ impl EmploiDeclare {
             emploi: garder(&natures, S21_40_006, &self.emploi),
         })
     }
+
+    /// CE QUE CET EMPLOI DIT, en emploi ecrit (`droit::emplois::EmploiEcrit`) : ses cinq champs tels qu'ils sont
+    /// declares ; le bloc 40 ne dit pas le statut d'artiste ou de technicien, qui reste vide. Rien s'il ne dit rien.
+    pub fn ecrit(&self) -> Option<droit::emplois::EmploiEcrit> {
+        let EmploiDeclare { statut_conventionnel, statut_categoriel_rc, pcs_ese, code_emploi_ft, emploi } = self.clone();
+        Some(droit::emplois::EmploiEcrit { emploi, pcs_ese, code_emploi_ft, statut: None, statut_conventionnel, statut_categoriel_rc })
+            .filter(|e| *e != droit::emplois::EmploiEcrit::default())
+    }
 }
 
 /// UN INDIVIDU (bloc S21.G00.30), sous les cles de la fiche salarie. Le sexe (30.005, « 01 - masculin », « 02 -

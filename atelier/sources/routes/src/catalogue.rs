@@ -77,7 +77,6 @@ routes! {
         LaFacture = "la-facture",
         MoisAOuvrir = "mois-a-ouvrir",
         Imprevus = "imprevus",
-        Arrets = "arrets",
         FinsDeContrat = "fins-de-contrat",
         ArretEnregistrer = "arret-enregistrer",
         ArretProlonger = "arret-prolonger",
@@ -116,6 +115,7 @@ routes! {
         SupprimerModeleContrat = "supprimer-modele-contrat",
         ModeleContratParDefaut = "modele-contrat-par-defaut",
         DepotApercu = "depot-apercu",
+        FichierDeLaDeclaration = "fichier-de-la-declaration",
         Deposer = "deposer",
         SuivreDepot = "suivre-depot",
         BilanRepetition = "bilan-repetition",
@@ -123,6 +123,7 @@ routes! {
         EnvoyerDocuments = "envoyer-documents",
         DocumentsImprimer = "documents-imprimer",
         PiecePartie = "piece-partie",
+        ApercuDuBulletin = "apercu-du-bulletin",
         CoffreEtat = "coffre-etat",
         GoogleEtat = "google-etat",
         CoffrePoser = "coffre-poser",
@@ -170,13 +171,11 @@ routes! {
         Regularisations = "regularisations",
         Cloture = "cloture",
         ExportCompta = "export-compta",
-        Archiver = "archiver",
         JournalReprise = "journal-reprise",
         JournalReprendre = "journal-reprendre",
         JournalDesGestes = "journal-des-gestes",
         HistoriqueEcran = "historique-ecran",
         Fiche = "fiche",
-        TaxeSurLesSalairesRegime = "taxe-sur-les-salaires-regime",
         EnregistrerFiche = "enregistrer-fiche",
         ActiverFiche = "activer-fiche",
         SupprimerSalarie = "supprimer-salarie",
@@ -186,7 +185,6 @@ routes! {
         ListeSpectacles = "liste-spectacles",
         FichesRelever = "fiches-relever",
         FicheOublierDemande = "fiche-oublier-demande",
-        TauxAtmp = "taux-atmp",
         Effectif = "effectif",
         Couts = "couts",
         SauvegardeMaintenant = "sauvegarde-maintenant",
@@ -215,15 +213,9 @@ routes! {
         SignalementEnvoyer = "signalement-envoyer",
         Signalements = "signalements",
         SignalementsLus = "signalements-lus",
-        SignalementsPartir = "signalements-partir",
         IncidentNavigateur = "incident-navigateur",
         DiagnosticEtat = "diagnostic-etat",
-        DiagnosticEnvoyer = "diagnostic-envoyer",
         DiagnosticRegler = "diagnostic-regler",
-        IncidentsLire = "incidents-lire",
-        IncidentTelQuIlPart = "incident-tel-qu-il-part",
-        IncidentsRegrouper = "incidents-regrouper",
-        IncidentsEnvoyer = "incidents-envoyer",
         IncidentsOublier = "incidents-oublier",
         HistoriqueMois = "historique-mois",
         Historique = "historique",
@@ -239,7 +231,6 @@ routes! {
         MessageLu = "message-lu",
         ConseilDuJour = "conseil-du-jour",
         ConseilsSalarie = "conseils-salarie",
-        ConseilsResume = "conseils-resume",
         Ouverture = "ouverture",
         ArretObligations = "arret-obligations",
         ArretConnaissance = "arret-connaissance",
@@ -259,6 +250,7 @@ routes! {
         LogicielDeplacer = "logiciel-deplacer",
         LogicielRendrePortable = "logiciel-rendre-portable",
         Basculer = "basculer",
+        MajRecherche = "maj-recherche",
         Routes = "routes",
         PlanDesRoutes = "plan-des-routes",
         MotsDeLaPage = "mots-de-la-page",
@@ -411,7 +403,7 @@ impl Place {
 }
 
 /// OU LA ROUTE SE VOIT A L'ECRAN, et si elle est « avancee » : hors du chemin simple (le catalogue sans `avance` ne la
-/// dit pas ; la porte qui l'ouvre va dans le groupe « Avancé » de sa barre, `js/tuyau.js`). L'ecran seul le dit.
+/// dit pas ; la porte d'un ecran rendu va dans le groupe « Réglages de la paie » de sa barre, `GroupeDesPortes`). L'ecran seul le dit.
 /// AUCUN ECRAN N'EST FAIT MAIN : chaque route se montre par ce que rend une route (son ecran, un geste), ou nourrit un
 /// ecran (une piece, une lecture) ; il n'y a pas de sorte d'ecran qu'une page dessine seule (Leandre, 12/12/2026 : « un
 /// seul logiciel, un seul dessin »).
@@ -422,7 +414,7 @@ pub enum Ecran {
     /// pose depuis sa reponse (`js/avance.js`, `poserLEcranRendu`), sans la nommer.
     Rendu(Place),
     /// Avancee : la lecture qui rend l'ecran de cette place, comme `Rendu`, hors du chemin simple (la porte de sa place
-    /// va dans le groupe « Avancé » de sa barre).
+    /// va dans le groupe « Réglages de la paie » de sa barre, `GroupeDesPortes`).
     RenduAvance(Place),
     /// Le chemin simple : la route qui rend un ecran (`ecran::EcranEnBoite` : son titre, le mot qui la referme, l'ecran ;
     /// elle lit, ou fait d'abord ce que s'ouvrir demande : la boite des contrats releve la boite courriel)
@@ -434,9 +426,6 @@ pub enum Ecran {
     Geste(Place),
     /// Avancee : rendue en geste, comme `Geste`, hors du chemin simple.
     GesteAvance(Place),
-    /// Avancee, sans ecran dessine : sous « Avancé » de sa place, la page l'affiche depuis sa fiche (`js/avance.js`),
-    /// avec ce bouton (le `geste` est pour le LLM).
-    Auto(Place, Affiche),
     /// Le chemin simple : une lecture qui nourrit l'ecran de cette place (une de ses pieces : l'etat d'un mois, la
     /// configuration, l'image d'une signature) ; la fenetre qui la sert a la ligne de commande y va.
     Piece(Place),
@@ -454,17 +443,9 @@ pub enum Ecran {
 }
 
 impl Ecran {
-    /// Le libellé du bouton d'une route qui en a un.
-    pub fn bouton(self) -> Option<&'static str> {
-        match self {
-            Ecran::Auto(_, b) => Some(b.texte()),
-            Ecran::Rendu(_) | Ecran::RenduAvance(_) | Ecran::Boite(_) | Ecran::Geste(_) | Ecran::GesteAvance(_) | Ecran::Piece(_) | Ecran::PieceAvancee(_) | Ecran::Lecture | Ecran::LectureAvancee | Ecran::SansEcran => None,
-        }
-    }
-
     pub fn place(self) -> Option<Place> {
         match self {
-            Ecran::Rendu(p) | Ecran::RenduAvance(p) | Ecran::Boite(p) | Ecran::Geste(p) | Ecran::GesteAvance(p) | Ecran::Auto(p, _) | Ecran::Piece(p) | Ecran::PieceAvancee(p) => Some(p),
+            Ecran::Rendu(p) | Ecran::RenduAvance(p) | Ecran::Boite(p) | Ecran::Geste(p) | Ecran::GesteAvance(p) | Ecran::Piece(p) | Ecran::PieceAvancee(p) => Some(p),
             Ecran::Lecture | Ecran::LectureAvancee | Ecran::SansEcran => None,
         }
     }
@@ -473,7 +454,7 @@ impl Ecran {
     pub fn avance(self) -> bool {
         match self {
             Ecran::Rendu(_) | Ecran::Boite(_) | Ecran::Geste(_) | Ecran::Piece(_) | Ecran::Lecture => false,
-            Ecran::RenduAvance(_) | Ecran::GesteAvance(_) | Ecran::Auto(..) | Ecran::PieceAvancee(_) | Ecran::LectureAvancee | Ecran::SansEcran => true,
+            Ecran::RenduAvance(_) | Ecran::GesteAvance(_) | Ecran::PieceAvancee(_) | Ecran::LectureAvancee | Ecran::SansEcran => true,
         }
     }
 
@@ -482,7 +463,6 @@ impl Ecran {
             Ecran::Rendu(_) | Ecran::RenduAvance(_) => "rendu",
             Ecran::Boite(_) => "boite",
             Ecran::Geste(_) | Ecran::GesteAvance(_) => "geste",
-            Ecran::Auto(..) => "auto",
             Ecran::Piece(_) | Ecran::PieceAvancee(_) | Ecran::Lecture | Ecran::LectureAvancee => "lecture",
             Ecran::SansEcran => "sans-ecran",
         }
@@ -494,7 +474,6 @@ impl Ecran {
             Ecran::Rendu(p) | Ecran::RenduAvance(p) => format!("{} (l'écran que la route rend)", p.nom()),
             Ecran::Boite(p) => format!("{} (l'écran que la route rend, en boîte, d'un geste)", p.nom()),
             Ecran::Geste(p) | Ecran::GesteAvance(p) => format!("{} (un geste qu'une route rend)", p.nom()),
-            Ecran::Auto(p, _) => format!("{} › Avancé", p.nom()),
             Ecran::Piece(p) | Ecran::PieceAvancee(p) => format!("{} (une lecture de cet écran)", p.nom()),
             Ecran::Lecture | Ecran::LectureAvancee => "(une lecture de plusieurs écrans)".to_string(),
             Ecran::SansEcran => "(aucun écran : la page l'appelle d'elle-même, ou d'un geste qui ne se montre pas)".to_string(),
@@ -535,9 +514,9 @@ pub enum Forme {
     /// Une liste de textes.
     Liste,
     /// UNE QUANTITE D'UNE LIGNE DE PAIE, dans l'unite de sa rubrique : `{"cachets": 2}`, la cle que dit `quantite` de la
-    /// rubrique (route etat) ; la grandeur s'ecrit elle-meme (des cachets en entier).
+    /// rubrique (route formes-des-rubriques) ; la grandeur s'ecrit elle-meme (des cachets en entier).
     Quantite,
-    /// DES LIGNES DE PAIE : chacune dit les cles de sa rubrique (`rubriques[].cles` de la route etat), chaque cle sa forme ;
+    /// DES LIGNES DE PAIE : chacune dit les cles de sa rubrique (`rubriques[].cles` de la route formes-des-rubriques), chaque cle sa forme ;
     /// l'ecran les montre en lignes, une colonne par cle.
     Lignes,
     /// Une valeur composee (un objet, une liste d'objets) : le `sens` la decrit ; l'ecran ne la saisit pas d'une case.
@@ -550,7 +529,7 @@ pub enum Forme {
     /// de la liste.
     PlusieursChoix(ListeDeChoix),
     /// Une valeur d'une liste fermee que la route rend a cote, tiree des donnees, sous la cle de la case : les salaries,
-    /// les spectacles, les metiers et les etablissements d'une carte (`nouvelle_carte.choix` de la route saisie), le genre d'un avantage en
+    /// les spectacles, les metiers et les etablissements d'une carte (`nouvelle_carte.choix` de la route trousse-des-cartes), le genre d'un avantage en
     /// nature et le lieu d'une ligne de frais (`rubriques[].choix`), la rubrique d'une ligne (celles que la carte propose,
     /// `propose`) ; l'ecran la fait choisir.
     ChoixRendu,
@@ -718,8 +697,8 @@ impl Forme {
 
     /// LA FORME D'UNE CASE DE LA CARTE, tiree du type de son champ (`engagement::saisie::Carte`) : un jour se choisit
     /// dans le calendrier, un nombre se tape, un oui-non se coche, une fiche (salarie, spectacle, metier, etablissement)
-    /// se choisit dans ce que la route saisie rend (`nouvelle_carte.choix`) ; les lignes sont des lignes (`rubriques[].cles` de la route
-    /// etat) ; une autre valeur composee (les conges, le preavis) est un objet. Chaque champ y est classe : un
+    /// se choisit dans ce que la route trousse-des-cartes rend (`nouvelle_carte.choix`) ; les lignes sont des lignes (`rubriques[].cles` de la route
+    /// formes-des-rubriques) ; une autre valeur composee (les conges, le preavis) est un objet. Chaque champ y est classe : un
     /// champ neuf de la carte ne compile pas tant que sa forme n'est pas dite. C'est la seule declaration de la forme d'une
     /// case de la carte.
     pub const fn de_la_case(c: engagement::saisie::Champ) -> Forme {
@@ -749,6 +728,7 @@ impl Forme {
             | C::Statut
             | C::StatutConventionnel
             | C::StatutCategorielRc
+            | C::EmploiAffichage
             | C::PersonneRemplacee
             | C::RepartitionHoraire
             | C::ClausesParticulieres
@@ -782,15 +762,13 @@ pub fn natures_des_cartes() -> R<Vec<NatureDecrite<Forme>>> {
     CarteValide::natures(Forme::de_la_case)
 }
 
-/// Un champ de la charge : son nom, ce que l'ecran en montre (`libelle`) et sa forme, son sens pour le LLM, et s'il est
-/// « avance » (l'ecran le range sous Avancé, ou seul un fait l'appelle).
+/// Un champ de la charge : son nom, ce que l'ecran en montre (`libelle`) et sa forme, son sens pour le LLM.
 #[derive(Clone, Copy, Debug)]
 pub struct Champ {
     pub nom: &'static str,
     pub libelle: Affiche,
     pub forme: Forme,
     pub sens: &'static str,
-    pub avance: bool,
 }
 
 /// Un champ de la charge, tel que le catalogue l'ecrit.
@@ -805,20 +783,19 @@ pub struct ChampEcrit {
     #[serde(skip_serializing_if = "Option::is_none")]
     admis: Option<&'static [&'static str]>,
     sens: &'static str,
-    avance: bool,
     /// Vrai : la route ne se fait pas sans lui (son type n'est pas `Option`).
     obligatoire: bool,
 }
 
 impl Champ {
     pub fn ecrit(&self, obligatoire: bool) -> R<ChampEcrit> {
-        Ok(ChampEcrit { nom: self.nom, libelle: self.libelle.texte(), forme: self.forme, choix: self.forme.choix()?, admis: self.forme.admis(), sens: self.sens, avance: self.avance, obligatoire })
+        Ok(ChampEcrit { nom: self.nom, libelle: self.libelle.texte(), forme: self.forme, choix: self.forme.choix()?, admis: self.forme.admis(), sens: self.sens, obligatoire })
     }
 }
 
 /// La charge de la fiche porte-t-elle les changements d'une carte (`changements`) ?
 fn porte_une_carte(charge: &ChargeDuType) -> bool {
-    charge.champs.iter().any(|c| c.champ.nom == "changements")
+    charge.champs.iter().any(|c| c.carte)
 }
 
 /// LES NATURES D'UNE CARTE ET LEURS CASES, tirees du type (`engagement::carte::CarteValide::natures`), pour une fiche dont
@@ -858,7 +835,6 @@ pub struct FicheEcrite {
     longueur_de_phrase: usize,
     ecran: Option<&'static str>,
     affichage: &'static str,
-    bouton: Option<&'static str>,
     /// Vrai : elle se sert pendant qu'une valeur attend d'etre saisie de nouveau (`Fiche::pendant_la_demande`).
     servie_pendant_la_demande: bool,
 }
@@ -894,6 +870,9 @@ pub struct Fiche {
 pub const MANQUE: Refus = Refus { classe: Classe::Manque, corriger: "le champ de la charge, ou la fiche, que la phrase nomme" };
 pub(crate) const ILLISIBLE: Refus = Refus { classe: Classe::Illisible, corriger: "la date ou la valeur que la phrase dit illisible" };
 pub const FORME: Refus = Refus { classe: Classe::MalFormee, corriger: "le champ de la charge que la phrase nomme" };
+/// Le refus d'une charge qui laisse vide une case qu'elle exige (`case_nommee`) : un refus ordinaire. Toute fiche dont
+/// la charge exige un champ le porte (`Fiche::tous_les_refus`).
+pub const CASE_VIDE: Refus = Refus { classe: Classe::SaisieIncomplete, corriger: "la case que la phrase nomme, à remplir" };
 pub const OPERATION: Refus = Refus { classe: Classe::Refuse, corriger: "ce que la phrase dit ; rien n'est écrit" };
 /// Le refus d'un acte ou d'un calcul qui attend une case de la configuration (`Classe::CaseExigee`).
 pub const CASE_EXIGEE: Refus = Refus { classe: Classe::CaseExigee, corriger: "les cases que la phrase nomme, dans Configuration" };
@@ -902,6 +881,13 @@ impl Fiche {
     /// Le nom de la route.
     pub const fn nom(&self) -> &'static str {
         self.route.nom()
+    }
+
+    /// SES REFUS : ceux que sa fiche declare, et celui d'une case exigee laissee vide (`CASE_VIDE`) des que sa charge
+    /// exige un champ (`ChampDuType::obligatoire`), si elle n'en declare pas deja un : il se tire de la charge.
+    pub fn tous_les_refus(&self) -> Vec<Refus> {
+        let exige = self.charge.champs.iter().any(|c| c.obligatoire) && !self.refus.iter().any(|r| r.classe == Classe::SaisieIncomplete);
+        self.refus.iter().copied().chain(exige.then_some(CASE_VIDE)).collect()
     }
 
     /// La fiche telle que le catalogue l'ecrit. Un exemple qui n'est pas une charge est un defaut du logiciel.
@@ -915,20 +901,19 @@ impl Fiche {
             natures: natures_de_la_carte(self.charge)?,
             exemple,
             rend: self.rend,
-            refus: self.refus.iter().map(|r| RefusEcrit { classe: r.classe, corriger: r.corriger }).collect(),
+            refus: self.tous_les_refus().iter().map(|r| RefusEcrit { classe: r.classe, corriger: r.corriger }).collect(),
             acte: self.acte.mot_ecrit(),
             avance: self.ecran.avance(),
             longueur_de_phrase: self.phrase,
             ecran: self.ecran.place().map(Place::nom),
             affichage: self.ecran.mot(),
-            bouton: self.ecran.bouton(),
             servie_pendant_la_demande: self.pendant_la_demande == PendantLaDemande::Servie,
         })
     }
 
     pub fn en_texte(&self) -> R<String> {
         let mut t = format!("{}{} : {}\n  Acte : {}\n  Charge :\n", self.nom(), if self.ecran.avance() { " (avancé)" } else { "" }, self.geste, self.acte.mot());
-        for ChampDuType { champ: c, obligatoire } in self.charge.champs {
+        for ChampDuType { champ: c, obligatoire, .. } in self.charge.champs {
             let admis = match c.forme.admis() {
                 Some(a) => format!(" (un fichier : {})", a.join(", ")),
                 None => String::new(),
@@ -938,15 +923,8 @@ impl Fiche {
                 Some(v) => format!(" ; au choix : {}", v.iter().map(|x| format!("{} ({})", x.code(), x.libelle())).collect::<Vec<_>>().join(", ")),
                 None => String::new(),
             };
-            // Ce que la ligne dit du champ, comme d'une case d'une carte : sa forme, s'il est obligatoire, s'il est avance.
-            let dit: Vec<&str> = [
-                Some(c.forme.mot()),
-                Some(if *obligatoire { "obligatoire" } else { "facultatif" }),
-                c.avance.then_some("avancé"),
-            ]
-            .into_iter()
-            .flatten()
-            .collect();
+            // Ce que la ligne dit du champ, comme d'une case d'une carte : sa forme, s'il est obligatoire.
+            let dit = [c.forme.mot(), if *obligatoire { "obligatoire" } else { "facultatif" }];
             t.push_str(&format!("    {} ({}) : {}{}{}\n", c.nom, dit.join(", "), c.sens, admis, choix));
         }
         for n in natures_de_la_carte(self.charge)? {
@@ -972,7 +950,7 @@ impl Fiche {
             t.push_str(&format!("  Phrase : au plus {} caractères\n", self.phrase));
         }
         t.push_str("  Refus :\n");
-        for r in self.refus {
+        for r in self.tous_les_refus() {
             t.push_str(&format!("    {} : {}\n", r.classe, r.corriger));
         }
         Ok(t)
@@ -1004,7 +982,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Dire où chaque route se voit, et son acte.",
         charge: &crate::SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "routes : chacune son nom, son acte, avance, sa place (ecran), son affichage et son bouton ; sa charge se lit par la route routes, avec noms ; portes : les routes que la page appelle d'elle-même (demarrage, mois, etat, liste…)",
+        rend: "routes : chacune son nom, son acte, avance, sa place (ecran), et son affichage ; sa charge se lit par la route routes, avec noms ; portes : les routes que la page appelle d'elle-même (demarrage, mois, etat, liste…) ; reglages : le nom du groupe des portes de la Configuration hors du chemin simple, et ses routes",
         refus: &[FORME],
         acte: Acte::Lit,
         phrase: 0,
@@ -1048,7 +1026,6 @@ struct RouteAuPlan {
     avance: bool,
     ecran: Option<&'static str>,
     affichage: &'static str,
-    bouton: Option<&'static str>,
 }
 
 /// Ce que rend `plan-des-routes`.
@@ -1057,7 +1034,20 @@ struct LePlan {
     phrase: socle::texte::Phrase,
     routes: Vec<RouteAuPlan>,
     portes: PortesDeLaPage,
+    reglages: GroupeDesPortes,
 }
+
+/// LE GROUPE DES PORTES HORS DU CHEMIN SIMPLE DE LA CONFIGURATION, dans sa barre : son nom, et les routes dont il porte
+/// la porte (`Ecran::RenduAvance`), dans l'ordre du catalogue ; la page le dessine en liste repliee sous ce nom.
+#[derive(serde::Serialize)]
+struct GroupeDesPortes {
+    nom: &'static str,
+    routes: Vec<&'static str>,
+}
+
+/// Le nom du groupe des portes avancees de la Configuration : ce qu'il contient (les metiers, les organismes et contrats,
+/// les modeles de contrat, les rubriques, le plan comptable), et non « Avancé ».
+const REGLAGES_DE_LA_PAIE: &str = "Réglages de la paie";
 
 /// LES PORTES DE LA PAGE : les routes que la page appelle d'elle-même, et elles seules. `plan-des-routes` est la seule
 /// route que la page nomme ; toute autre lui est donnée par une réponse : ici, celles qu'elle appelle sans qu'un écran
@@ -1079,8 +1069,8 @@ struct PortesDeLaPage {
     propositions: Route,
     formes_des_rubriques: Route,
     d_ou_vient_la_rubrique: Route,
-    /// Une valeur qui ne se lit plus : la demander de nouveau, puis l'écrire.
-    valeurs_illisibles: Route,
+    /// Une valeur d'une fiche qu'on écrit : la redite d'une valeur qui ne se lit plus (la demande, elle, vient du geste
+    /// `redire` d'une réponse).
     enregistrer_fiche: Route,
     /// Une fiche qu'on ouvre (`fiche`), et celles qu'une compagnie fictive relève.
     fiche: Route,
@@ -1106,6 +1096,8 @@ struct PortesDeLaPage {
     /// poser.
     basculer: Route,
     mot_de_passe_changer: Route,
+    /// Au pied, à l'accueil comme dans une compagnie : où en est la recherche de la mise à jour, relue quand elle le dit.
+    maj: Route,
 }
 
 const PORTES: PortesDeLaPage = PortesDeLaPage {
@@ -1117,7 +1109,6 @@ const PORTES: PortesDeLaPage = PortesDeLaPage {
     propositions: Route::Propositions,
     formes_des_rubriques: Route::FormesDesRubriques,
     d_ou_vient_la_rubrique: Route::DOuVientLaRubrique,
-    valeurs_illisibles: Route::ValeursIllisibles,
     enregistrer_fiche: Route::EnregistrerFiche,
     fiche: Route::Fiche,
     fiches_relever: Route::FichesRelever,
@@ -1134,6 +1125,7 @@ const PORTES: PortesDeLaPage = PortesDeLaPage {
     courriels_fictifs: Route::CourrielsFictifs,
     basculer: Route::Basculer,
     mot_de_passe_changer: Route::MotDePasseChanger,
+    maj: Route::MajRecherche,
 };
 
 impl Dite for LePlan {
@@ -1145,8 +1137,8 @@ impl Dite for LePlan {
 crate::declaration::charge! {
     /// La charge de `routes` : toutes les routes (`avance`), ou le chemin simple.
     struct ChargeDuCatalogue {
-        avance: Option<bool> = crate::declaration::dit("Toutes les routes", "vrai : toutes les routes, les avancées comprises").avancee(),
-        noms: Option<Vec<Route>> = crate::declaration::dit("Routes", "les routes dont on veut la fiche, et elles seules").avancee(),
+        avance: Option<bool> = crate::declaration::dit("Toutes les routes", "vrai : toutes les routes, les avancées comprises"),
+        noms: Option<Vec<Route>> = crate::declaration::dit("Routes", "les routes dont on veut la fiche, et elles seules"),
     }
 }
 
@@ -1175,9 +1167,13 @@ pub fn route(route: Route, charge: &Charge) -> R<Rendu> {
             let crate::SansCharge {} = charge.lire()?;
             let routes: Vec<RouteAuPlan> = catalogue()
                 .iter()
-                .map(|f| RouteAuPlan { nom: f.nom(), acte: f.acte.mot_ecrit(), avance: f.ecran.avance(), ecran: f.ecran.place().map(Place::nom), affichage: f.ecran.mot(), bouton: f.ecran.bouton() })
+                .map(|f| RouteAuPlan { nom: f.nom(), acte: f.acte.mot_ecrit(), avance: f.ecran.avance(), ecran: f.ecran.place().map(Place::nom), affichage: f.ecran.mot() })
                 .collect();
-            en_json(LePlan { phrase: socle::phrase!("Routes : {}.", routes.len()), routes, portes: PORTES })
+            let reglages = GroupeDesPortes {
+                nom: REGLAGES_DE_LA_PAIE,
+                routes: catalogue().iter().filter(|f| matches!(f.ecran, Ecran::RenduAvance(_))).map(Fiche::nom).collect(),
+            };
+            en_json(LePlan { phrase: socle::phrase!("Routes : {}.", routes.len()), routes, portes: PORTES, reglages })
         }
         Route::MotsDeLaPage => {
             let crate::SansCharge {} = charge.lire()?;

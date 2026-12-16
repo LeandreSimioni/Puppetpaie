@@ -13,11 +13,11 @@
 //! rien : le passage suivant le refait.
 //!
 //! PAR OU : le canal des incidents (`incidents::canal`, l'identite du poste de `config/diagnostic.json`, la cle dans
-//! l'en-tete), action `vie` du serveur de l'editeur ; SOUS LE MEME INTERRUPTEUR (`incidents::envoi`) : coupe, rien ne
-//! part. L'ecran « Ce qui est parti chez l'editeur » le dit (`routes::filet::diagnostic_etat`).
+//! l'en-tete), action `vie` du serveur de l'editeur ; SOUS LE MEME INTERRUPTEUR (`incidents::ConfigDiagnostic::envoi_lu`) : coupe ou
+//! illisible, rien ne part. L'ecran « Ce qui est parti chez l'editeur » le dit (`routes::filet::diagnostic_etat`).
 //!
 //! JAMAIS : depuis une compagnie fictive ni depuis la copie de developpement, ni depuis le binaire de l'atelier
-//! (`nombre_de_paies::empechement`, le meme empechement). Un logiciel bride, lui, envoie : une installation en demo est
+//! (`nombre_de_paies::empechement_de`, le meme empechement). Un logiciel bride, lui, envoie : une installation en demo est
 //! une installation.
 
 use std::sync::Mutex;
@@ -32,13 +32,17 @@ use crate::incidents::{self, Canal, NumeroDePoste};
 static PARTIS: Mutex<Option<(Jour, Vec<NumeroDePoste>)>> = Mutex::new(None);
 
 /// Ce que l'ecran « Ce qui est parti chez l'editeur » dit du signal de vie de la compagnie de `racine`, selon ce qui
-/// l'empeche (`nombre_de_paies::empechement`, le meme qu'a l'envoi) : l'interrupteur coupe, ou une compagnie qui ne
-/// compte pas (fictive, copie de developpement).
-pub fn ce_qui_part(racine: &std::path::Path) -> socle::echec::R<&'static str> {
-    Ok(match crate::nombre_de_paies::empechement(racine)? {
+/// l'empeche (`nombre_de_paies::empechement_de`, le meme qu'a l'envoi) : l'interrupteur coupe ou illisible, ou une
+/// compagnie qui ne compte pas (fictive, copie de developpement). `envoi` : l'interrupteur, deja lu (`None` : il ne se
+/// lit pas).
+pub fn ce_qui_part(racine: &std::path::Path, envoi: Option<bool>) -> socle::echec::R<&'static str> {
+    Ok(match crate::nombre_de_paies::empechement_de(racine, envoi)? {
         None => "Chaque jour d'ouverture : le numéro de ce poste, pour que l'éditeur sache combien de postes se servent du logiciel.",
         Some(crate::nombre_de_paies::ENVOI_COUPE) => {
             "Chaque jour d'ouverture, le numéro de ce poste partirait, pour que l'éditeur sache combien de postes se servent du logiciel : l'envoi est coupé, rien ne part."
+        }
+        Some(crate::nombre_de_paies::ENVOI_ILLISIBLE) => {
+            "Chaque jour d'ouverture, le numéro de ce poste partirait, pour que l'éditeur sache combien de postes se servent du logiciel : le réglage de l'envoi ne se lit pas, rien ne part."
         }
         Some(_) => "Depuis cette compagnie d'essai, rien ne part : seule une compagnie réelle est comptée par l'éditeur.",
     })
@@ -53,7 +57,12 @@ pub fn envoyer_si_du(ctx: &Contexte) -> BilanDeVie {
         raison: (!raison.is_empty()).then(|| raison.to_string()),
         erreur: (!erreur.is_empty()).then(|| erreur.to_string()),
     };
-    match crate::nombre_de_paies::empechement(&ctx.racine) {
+    // La configuration du signalement, lue une fois : l'interrupteur, puis le client.
+    let c = match incidents::lire_config(&ctx.racine) {
+        Ok(c) => c,
+        Err(e) => return bilan(false, "", &e.phrase),
+    };
+    match crate::nombre_de_paies::empechement_de(&ctx.racine, c.envoi_lu()) {
         Ok(Some(r)) => return bilan(false, r, ""),
         Ok(None) => {}
         Err(e) => return bilan(false, "", &e.phrase),
@@ -67,7 +76,7 @@ pub fn envoyer_si_du(ctx: &Contexte) -> BilanDeVie {
     if partis.as_ref().is_some_and(|(jour, _)| *jour != ctx.aujourdhui) {
         *partis = None;
     }
-    let client = match incidents::canal(&ctx.racine) {
+    let client = match incidents::canal_de(&ctx.racine, &c) {
         Ok(Canal::Pret(c)) => c,
         Ok(Canal::Panne(e)) => return bilan(false, "", &e.dite()),
         Err(e) => return bilan(false, "", &e.phrase),

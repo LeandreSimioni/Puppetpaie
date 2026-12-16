@@ -442,7 +442,7 @@ fn compte_de_la_carte(
     let en_cours = match carte {
         crate::mois::CarteVisee::Neuve(n) => engagement::minima::CarteDuCompte::Neuve(*n),
         crate::mois::CarteVisee::Ecrite(id) => {
-            let ecran = || socle::echec::refus(format!("{} : l'écran ne montre pas cet engagement ; rechargez le mois.", mois.libelle(socle::mois::Graphie::Accentuee)));
+            let ecran = || engagement::stock::hors_du_mois(mois, id, id.nommee(ctx).as_deref());
             let i = engagement::saisie::RangDansLeMois::du_premier(&ids, |x| x == id).ok_or_else(ecran)?;
             engagement::minima::CarteDuCompte::Ecrite(i.dans(&vue.engagements).ok_or_else(ecran)?)
         }
@@ -554,7 +554,7 @@ pub(crate) fn aide_d_un_contrat(
     let lu = LuPour::Contrat { catalogues, idcc, jour };
     let (grille, _) = match f.grille(&lu) {
         Ok(g) => g,
-        Err(e) if matches!(e.classe, None | Some(socle::echec::Classe::BaremeSansValeur)) => return Ok(ConventionDuMetier { manque: Some(e.phrase), ..rien() }),
+        Err(e) if matches!(e.classe, None | Some(socle::echec::Classe::Abime | socle::echec::Classe::BaremeSansValeur)) => return Ok(ConventionDuMetier { manque: Some(e.phrase), ..rien() }),
         Err(e) => return Err(e),
     };
     let sans_minimum = match f.releve.ne_fixe_rien() {

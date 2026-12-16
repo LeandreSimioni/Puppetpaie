@@ -12,7 +12,9 @@ let FERMETURE_BOITE = null;
  * doit pas se perdre). */
 let CLIC_DEHORS = null;
 function ouvrirBoite(html, auFermer) {
+  // Une boîte s'ouvre en haut : son titre, ce qu'elle dit d'abord ; elle ne garde pas où l'on était dans la précédente.
   document.getElementById("boite").innerHTML = html;
+  document.getElementById("boite").scrollTop = 0;
   document.getElementById("voile").classList.remove("cachee");
   FERMETURE_BOITE = auFermer || null;
   CLIC_DEHORS = null;
@@ -28,12 +30,13 @@ function mettreDeCote() {
   const voile = document.getElementById("voile"), boite = document.getElementById("boite");
   if (voile.classList.contains("cachee") || !boite.childNodes.length) return null;
   const noeuds = [...boite.childNodes];
-  const fermeture = FERMETURE_BOITE, clic = CLIC_DEHORS;
+  const fermeture = FERMETURE_BOITE, clic = CLIC_DEHORS, defile = boite.scrollTop;
   noeuds.forEach((n) => n.remove());
   FERMETURE_BOITE = null;
   const rendre = () => {
     document.getElementById("boite").innerHTML = "";
     document.getElementById("boite").append(...noeuds);
+    document.getElementById("boite").scrollTop = defile;
     voile.classList.remove("cachee");
     FERMETURE_BOITE = fermeture;
     CLIC_DEHORS = clic;

@@ -57,6 +57,10 @@ classes! {
     FichierAbsent,
     /// Le disque refuse un fichier (interdit, un dossier a sa place, plein).
     Disque,
+    /// Un fichier de la compagnie se lit mais ne se relit pas : son JSON coupe, un texte qui n'est pas de l'UTF-8, une
+    /// forme que son type refuse (`du_disque`, `abime`, `forme::lire_fichier`). Il se montre a sa place comme un refus
+    /// ordinaire (`Echec::dit_un_manque`), et part a l'editeur comme une panne.
+    Abime,
     /// Un XML (un retour d'organisme) ne se lit pas.
     XmlIllisible,
     /// Une archive zip ne se lit pas : ce n'en est pas une.
@@ -159,6 +163,81 @@ classes! {
 }
 
 impl Classe {
+    /// LE REFUS D'UN MOIS, pour l'etat qui lit ce mois parmi d'autres (`Echec::refus_du_mois`) : une case que la compagnie
+    /// n'a pas dite, une valeur que le bareme n'a pas encore, un mois qui ne se lit pas (illisible, abime) ou qui ne se
+    /// regularise pas. Il se dit sur ce mois et ne ferme pas les autres. Tout le reste remonte avec sa classe : une panne
+    /// (le disque, un defaut du logiciel), une valeur a saisir de nouveau (`ValeurARedire`, que sa route demande), une
+    /// forme, un calcul ou une piece que le moteur ne sait pas faire (qui part a l'editeur). Chaque classe est rangee ici,
+    /// sans cas par defaut : une classe neuve ne compile pas tant qu'elle ne l'est pas. Ce n'est pas la nature d'un
+    /// incident (`compagnie::incidents::nature_de`), qui repond a une autre question (part-il a l'editeur ?) : un barème
+    /// sans valeur part a l'editeur et n'est pourtant que le refus de son mois ; un fichier absent ou le reseau coupe n'y
+    /// partent pas et ne sont pourtant pas le refus d'un mois.
+    pub const fn refuse_un_mois(self) -> bool {
+        match self {
+            Classe::Refuse
+            | Classe::Manque
+            | Classe::TauxAtmpAbsent
+            | Classe::EffectifAbsent
+            | Classe::BaremeSansValeur
+            | Classe::ChapitreARecalculer
+            | Classe::Illisible
+            | Classe::Abime
+            | Classe::SaisieIncomplete
+            | Classe::CaseExigee
+            | Classe::MoisNonRegularisable => true,
+            Classe::MalFormee
+            | Classe::FormeNonPortee
+            | Classe::CalculImpossible
+            | Classe::FichierAbsent
+            | Classe::Disque
+            | Classe::XmlIllisible
+            | Classe::ArchiveIllisible
+            | Classe::ArchiveNonLue
+            | Classe::Reseau
+            | Classe::DelaiDepasse
+            | Classe::Coffre
+            | Classe::CoffreIllisible
+            | Classe::Organisme
+            | Classe::DepotRefuse
+            | Classe::Google
+            | Classe::Courriel
+            | Classe::CourrielAvecAvertissement
+            | Classe::Filet
+            | Classe::PreuveInsuffisante
+            | Classe::AucunDocument
+            | Classe::FicheRefusee
+            | Classe::ValeurARedire
+            | Classe::DsnDejaDeposee
+            | Classe::RepetitionManquante
+            | Classe::ModificationNonDeclarable
+            | Classe::FabriqueRefus
+            | Classe::VersionExigee
+            | Classe::HorsDeLaVersion
+            | Classe::DsnDeLAncienLogiciel
+            | Classe::CompteursVerrouilles
+            | Classe::AmorcageImpossible
+            | Classe::ActeReelRefuse
+            | Classe::ModeleIncomplet
+            | Classe::EnvoiBride
+            | Classe::CopieDeDeveloppement
+            | Classe::EditionBridee
+            | Classe::BoiteAbsente
+            | Classe::SortieAbsente
+            | Classe::OrdreTropPetit
+            | Classe::AnnuleRemplaceHorsDelai
+            | Classe::ExerciceClos
+            | Classe::SauvegardeAmbigue
+            | Classe::SauvegardeAbsente
+            | Classe::DossierNonVide
+            | Classe::EngagementEnSaisie
+            | Classe::DefautDuLogiciel
+            | Classe::RouteInconnue
+            | Classe::DemandeIllisible
+            | Classe::NonAutorise
+            | Classe::RequeteRefusee => false,
+        }
+    }
+
     /// La classe d'un fichier que le disque refuse : absent, ou refuse.
     pub fn du_disque(e: &std::io::Error) -> Classe {
         match e.kind() {
@@ -234,9 +313,26 @@ impl Echec {
     /// CE REFUS DIT-IL UNE CHOSE QUE LA COMPAGNIE N'A PAS ENCORE DITE (une case d'une fiche, l'effectif, le taux AT/MP,
     /// une saisie pas finie, un refus ordinaire du metier), et non une panne (le disque, un fichier livre, une valeur
     /// illisible, un calcul impossible) ? Une route qui lit rend le premier a sa place, dans sa reponse, et laisse
-    /// remonter la seconde : regarder n'est jamais refuse, une panne ne se deguise pas en manque.
+    /// remonter la seconde : regarder n'est jamais refuse, une panne ne se deguise pas en manque. Un fichier de la
+    /// compagnie abime (`Classe::Abime`) se rend aussi a sa place : il ne ferme que ce qui le lit.
     pub fn dit_un_manque(&self) -> bool {
-        matches!(self.classe, None | Some(Classe::Refuse | Classe::Manque | Classe::TauxAtmpAbsent | Classe::EffectifAbsent | Classe::SaisieIncomplete | Classe::CaseExigee | Classe::BaremeSansValeur | Classe::ChapitreARecalculer))
+        matches!(self.classe, None | Some(Classe::Abime | Classe::Refuse | Classe::Manque | Classe::TauxAtmpAbsent | Classe::EffectifAbsent | Classe::SaisieIncomplete | Classe::CaseExigee | Classe::BaremeSansValeur | Classe::ChapitreARecalculer))
+    }
+
+    /// EST-CE LE REFUS D'UN MOIS, que l'etat qui le lit pour son compte (les paies d'un mois, ses ecritures) dit sur ce
+    /// mois et met de cote (`Classe::refuse_un_mois`) ? Un refus sans classe l'est aussi. Le reste remonte avec sa classe.
+    pub fn refuse_un_mois(&self) -> bool {
+        self.classe.is_none_or(Classe::refuse_un_mois)
+    }
+
+    /// CE QUE DIT LE REFUS D'UN MOIS A L'ETAT QUI LE LIT POUR SON COMPTE : un refus ordinaire (`Classe::Refuse`), que
+    /// l'etat dit sur ce mois ou met de cote (`refuse_un_mois`) ; tout autre echec reste ce qu'il est et remonte avec sa
+    /// classe (une panne, une valeur a saisir de nouveau, un defaut qui part a l'editeur).
+    pub fn refus_du_mois(self) -> Echec {
+        match self.refuse_un_mois() {
+            true => self.reclasser(Classe::Refuse),
+            false => self,
+        }
     }
 
     /// CE REFUS S'ECRIT-IL A LA PLACE DE LA PAGE D'UN CHAPITRE (`engagement::paies::RefusDuChapitre`) ? Une case que la
@@ -459,6 +555,10 @@ pub struct CaseRefusee {
     pub case: CaseDeLaSaisie,
     pub cle: String,
     pub detail: String,
+    /// La case est ecrite vide (nulle, ou un texte blanc : `forme::Objet::ecrite_vide`) : si la forme l'exige, la
+    /// personne ne l'a pas remplie (`routes::case_nommee`).
+    #[serde(skip)]
+    pub ecrite_vide: bool,
 }
 
 /// LA CASE D'UNE SAISIE OU UNE FAUTE EST : la cle de la saisie qui la porte, ou la case que nomme le changement qui la
@@ -534,7 +634,7 @@ pub struct Lieu {
 /// phrase, `String`) garde sa phrase, et le chemin va a part. LA PORTE DIT CE QUI EST ARRIVE : le disque qui refuse
 /// d'ouvrir ou de lire (une erreur d'entree-sortie) est une panne, de sa classe (`Classe::du_disque` : `FichierAbsent`,
 /// `Disque`), qui ne se deguise pas en manque (`Echec::dit_un_manque`) ; un fichier lu dont le contenu ne se lit pas (un
-/// JSON coupe, un texte qui n'est pas de l'UTF-8) est abime, sans classe, comme une forme que son type refuse.
+/// JSON coupe, un texte qui n'est pas de l'UTF-8) est abime (`Classe::Abime`), comme une forme que son type refuse.
 #[track_caller]
 pub fn du_disque<E: std::fmt::Display + 'static>(chemin: &std::path::Path, e: &E) -> Echec {
     let a_part = |detail: Option<String>| Lieu { chemin: Some(chemin.to_string_lossy().into_owned()), detail, ..Lieu::default() };
@@ -554,7 +654,7 @@ pub fn du_disque<E: std::fmt::Display + 'static>(chemin: &std::path::Path, e: &E
     let echec = refus_avec(phrase, a_part(Some(e.to_string())));
     match io {
         Some(io) => echec.reclasser(Classe::du_disque(io)),
-        None => echec,
+        None => echec.reclasser(Classe::Abime),
     }
 }
 
@@ -614,4 +714,5 @@ pub fn abime(chemin: &std::path::Path, detail: impl std::fmt::Display) -> Echec 
         "Un fichier de la compagnie ne se lit pas : il est abîmé.",
         Lieu { chemin: Some(chemin.to_string_lossy().into_owned()), detail: Some(detail.to_string()), ..Lieu::default() },
     )
+    .reclasser(Classe::Abime)
 }

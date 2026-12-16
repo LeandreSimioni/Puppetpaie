@@ -398,12 +398,6 @@ impl AnneeAnterieure {
             c.ajouter(a.remunerations, a.plafonds, a.appliquee);
         }
     }
-
-    /// La somme des plafonds a laquelle la remuneration de l'annee se compare pour la contribution d'equilibre technique
-    /// (le plafond de l'annee, sous `sous_le_plafond_annuel`).
-    pub fn plafonds(&self) -> Montant {
-        self.cet.plafonds
-    }
 }
 
 /// COMMENT LE PLAFOND D'UNE PAIE TIENT COMPTE DE L'ANNEE : il se regularise sur ce qui la precede (`Regularise`, CSS
@@ -451,13 +445,13 @@ pub fn chomage(remuneration: Montant, plafond: Montant, tranches: &TranchesDuPla
 }
 
 /// LA PAIE OU LA CONTRIBUTION D'EQUILIBRE TECHNIQUE DE L'ANNEE BASCULE : le critere de `Regularisees::sous` (la somme des
-/// remunerations de l'annee depasse la somme des plafonds, celles du cumul de la CET) change avec elle. `Due` : la somme passe au-dessus, de
-/// `depassement` ; la CET devient due sur toute la remuneration de l'annee. `Rendue` : elle repasse au plus a la somme
-/// des plafonds, `ecart` en dessous ; la CET de l'annee se rend.
+/// remunerations de l'annee depasse la somme des plafonds, celles du cumul de la CET) change avec elle. `Due` : la somme passe au-dessus ;
+/// la CET devient due sur toute la remuneration de l'annee. `Rendue` : elle repasse au plus a la somme des plafonds ;
+/// la CET de l'annee se rend.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum BasculeDeLaCet {
-    Due { depassement: Montant },
-    Rendue { ecart: Montant },
+    Due,
+    Rendue,
 }
 
 impl BasculeDeLaCet {
@@ -466,8 +460,8 @@ impl BasculeDeLaCet {
     pub fn entre(avant: &AnneeAnterieure, apres: &AnneeAnterieure) -> Option<BasculeDeLaCet> {
         let (avant, apres) = (&avant.cet, &apres.cet);
         match (avant.remunerations > avant.plafonds, apres.remunerations > apres.plafonds) {
-            (false, true) => Some(BasculeDeLaCet::Due { depassement: apres.remunerations - apres.plafonds }),
-            (true, false) => Some(BasculeDeLaCet::Rendue { ecart: apres.plafonds - apres.remunerations }),
+            (false, true) => Some(BasculeDeLaCet::Due),
+            (true, false) => Some(BasculeDeLaCet::Rendue),
             _ => None,
         }
     }

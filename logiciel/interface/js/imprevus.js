@@ -262,7 +262,7 @@ async function provenance(ou) {
   if (ou.div) {
     // Ce qui est tapé dans la carte part d'abord : les contrats se lisent sur la saisie enregistrée.
     clearTimeout(MINUTEUR_SAISIE);
-    await enregistrerSaisie(true);
+    await enregistrerSaisie();
     return { charge: ou.charge, apres: ou.apres || rafraichirImprevus };
   }
   return { charge: { salarie: ou.salarie }, apres: ou.apres || rafraichirImprevus };

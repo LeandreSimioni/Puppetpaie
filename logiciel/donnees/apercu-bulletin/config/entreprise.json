@@ -17,8 +17,6 @@
   "code_urssaf": [{"valeur": "117"}],
   "licence_spectacle": [{"valeur": "PLATESV-R-2023-000000"}],
   "congesspectacles_adherent": [{"valeur": "0000000000F"}],
-  "affiliation_france_travail": [{"valeur": "80000000008"}],
-  "retraite_complementaire": [{"valeur": "AUDIENS"}],
   "emploie_des_permanents": [{"valeur": false}],
   "jours_feries_chomes": [{"valeur": "tous"}],
   "deduction_forfaitaire_option": [{"valeur": "accord_collectif", "note": "Pour l'exemple de la deduction forfaitaire (`routes::fiches::exemple_dfs`) : la compagnie fictive l'exerce, et seul le salarie EXEMPLE-AVEC dit une profession qui y ouvre droit. Le salarie APERCU du bulletin n'en dit pas : sa paie n'en change pas."}],

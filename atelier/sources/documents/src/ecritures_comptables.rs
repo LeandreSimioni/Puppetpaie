@@ -1,14 +1,15 @@
 //! Les ecritures comptables d'un mois : le journal de paie en ecritures (`ecritures_du_mois`, le plan comptable livre
 //! recouvert par `config/plan-comptable.json`) et leur CSV (`Compta_AAAA.csv`) : point-virgule, virgule decimale,
-//! UTF-8 avec BOM, fins de ligne CRLF. Tout part des paies du mois (`engagement::etats::paies_du_mois` : ecrites ou importees).
+//! UTF-8 avec BOM, fins de ligne CRLF. Tout part de ce que le mois verse et declare (`engagement::etats::verses_du_mois` : les paies ecrites ou
+//! importees, et les ecarts que sa DSN porte).
 
 use droit::fiche::Lue as _;
 use std::collections::BTreeMap;
 
 use droit::catalogue::{self, HorsAssiette};
 use droit::contexte::Contexte;
-use droit::forme_bareme::{CHOMAGE, MALADIE, REDUCTION_GENERALE, RETRAITE_T1};
 use engagement::ecarts::RegroupementDeComparaison;
+use engagement::encaissements::Encaisseur;
 use engagement::etats::RemunerationDuMois;
 use socle::echec::{erreur, Classe, Echec, R};
 use socle::mois::Mois;
@@ -16,15 +17,16 @@ use socle::grandeurs::ecrit::texte;
 use socle::grandeurs::Montant;
 
 use crate::plan_comptable::{compte_du_salarie, Plan, Refus};
+use crate::tableaux_export::AvertissementSitue;
 
 fn refus(m: String) -> Echec {
     erreur(Classe::Refuse, m)
 }
 
-/// Un compte qui manque au plan comptable de la compagnie : le fichier et la cle a remplir vont a part.
-fn manque_au_plan(m: String, cle: String) -> Echec {
-    socle::echec::refus_avec(m, socle::echec::Lieu { fichier: Some(crate::plan_comptable::PLAN_COMPTABLE), cle: Some(cle), ..Default::default() })
-        .reclasser(Classe::Refuse)
+/// Un compte qui manque au plan comptable de la compagnie : la phrase dit lequel, et la page ou l'ajouter va a part
+/// (`droit::fiche::CaseARemplir`), comme toute case a remplir.
+fn manque_au_plan(m: String) -> Echec {
+    droit::fiche::CaseARemplir::page(droit::fiche::OuRemplir::PlanComptable).refus(Classe::Refuse, m)
 }
 
 droit::cle_opaque! {
@@ -77,190 +79,85 @@ fn date_et_libelle(mois: Mois) -> (socle::date::Jour, String) {
 }
 
 /// Une ecriture pour le mois, depuis les paies validees.
-/// Le brut par spectacle, la charge patronale et le tiers par ligne de bulletin, le prelevement a la source retenu
+/// Le brut par spectacle, la charge patronale par ligne de bulletin et, a l'organisme qui l'encaisse, ce qu'elle doit
+/// (`engagement::encaissements` : chaque part d'une ligne a son organisme), le prelevement a la source retenu
 /// (une dette envers l'Etat, au compte `pas` du plan), le net par salarie -- le net PAYE, apres l'impot, celui du
-/// bulletin. Un identifiant de ligne absent du plan fait refuser : on ne devine pas un compte. Rend aussi ce qu'elle ne
-/// porte pas : une phrase par paie mise de cote (`engagement::etats::PaieDeCote`),
-/// que l'export dit sans refuser le reste.
-pub fn ecritures_du_mois(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, mois: Mois, plan: &Plan, departs: &engagement::departs::Departs) -> R<(Vec<Ecriture>, Vec<String>)> {
-    let (paies, a_dire) = engagement::etats::paies_du_mois(ctx, compagnie, mois, departs).map_err(en_refus)?;
-    let (date, lib_mois) = date_et_libelle(mois);
-    let jrn = plan.journal.clone();
-    let zero = Montant::ZERO;
-
-    let mut brut_par_spectacle: BTreeMap<String, Montant> = BTreeMap::new();
-    let mut net_par_salarie: BTreeMap<String, Montant> = BTreeMap::new();
-    let mut compte_de: BTreeMap<String, Option<NumeroDeCompte>> = BTreeMap::new();
-    let mut frais_par_spectacle: BTreeMap<String, Montant> = BTreeMap::new();
-    let mut avantages_par_spectacle: BTreeMap<String, Montant> = BTreeMap::new();
-    let mut charge: BTreeMap<(NumeroDeCompte, String), Montant> = BTreeMap::new();
-    let mut tiers: BTreeMap<NumeroDeCompte, Montant> = BTreeMap::new();
-    // LE PRELEVEMENT A LA SOURCE : celui du bulletin (`prelevement::des_paies`, la meme lecture, la meme position), retenu sur
-    // le net et du a la DGFiP (compte 4421 « Prelevements a la source (Impot sur le revenu) » du plan
-    // comptable general, atelier/reference/sources/plan-comptable-general/LISEZ-MOI.md), tel que la paie le porte. Le PAS d'un
-    // mois declare est celui de la paie declaree (`engagement::etats::paie_declaree`), lu et non recalcule au taux du
-    // jour (CGI art. 1671 : `prelevement::des_paies`).
-    let pas_des_paies = crate::prelevement::du_mois(ctx, compagnie, &paies, departs).map_err(en_refus)?;
-    let mut pas_du_mois = zero;
-    // LES RETENUES (une ligne hors assiette de nature `retenue` : acompte, avance, saisie) ne sont pas une charge : un
-    // acompte solde une avance deja versee (425 « Personnel - Avances et acomptes et autres comptes debiteurs »), une
-    // saisie est due a un tiers (427 « Personnel - Oppositions »), plan de comptes de l'ANC (meme LISEZ-MOI). Le plan
-    // dit le compte de chaque rubrique (`retenues`) ; une retenue qu'il ne nomme pas fait refuser. Par (compte,
-    // libelle, salarie).
-    let mut retenues: BTreeMap<(NumeroDeCompte, String, String), Montant> = BTreeMap::new();
-    let ajouter = |m: &mut BTreeMap<String, Montant>, k: String, v: Montant| {
-        let e = m.entry(k).or_insert(zero);
-        *e += v;
-    };
-    for (p, pas) in paies.iter().zip(&pas_des_paies) {
-        // UN PERMANENT N'A PAS DE SPECTACLE : son brut va a sa propre section.
-        let titre = match p.spectacle().and_then(|s| s.titre.dite()).filter(|t| !t.is_empty()) {
-            Some(t) => t.clone(),
-            None => match p.engagement().spectacle.as_deref().filter(|s| !s.is_empty()) {
-                Some(s) => s.to_string(),
-                None => "Salariés au mois".to_string(),
+/// bulletin. On ne devine pas un compte : une paie dont une ligne manque au plan, ou dont les ecritures se refusent pour
+/// une autre raison (un montant que ses pieces taisent, son salarie sans nom, son prelevement qu'elle ne porte pas),
+/// reste hors du journal : le mois rassemble et ne refuse jamais en bloc (`atelier/AGENTS.md`), comme l'etat des
+/// organismes. Une panne remonte. Rend aussi ce qu'elle ne porte pas (`AvertissementSitue`) : une phrase par paie mise
+/// de cote (`engagement::etats::PaieDeCote`), par paie restee hors du journal (avec la case a remplir que son refus porte :
+/// la page du plan comptable ou ajouter un compte), et par montant au compte d'attente, que l'export dit sans refuser le reste.
+///
+/// CE QUE LE MOIS VERSE ET DECLARE (`engagement::etats::verses_du_mois`) : un mois deja declare garde ses ecritures ; un
+/// ecart que la DSN de ce mois porte d'un mois d'avant (`engagement::etats::EcartDeclare`) s'ecrit dans ce mois, a part,
+/// chacune de ses lignes nommant son mois d'origine et son salarie (« écart — septembre 2026, MARCHETOT ») : la
+/// difference de ses charges, de ses cotisations, de son prelevement et de son net. Un ecart qui est un trop-verse
+/// (`engagement::etats::EcartDeclare::indu`) ne se paie pas a rebours : son net est une creance sur le salarie, au debit du compte `a_recuperer` du
+/// plan (`Plan::a_recuperer`).
+pub fn ecritures_du_mois(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, mois: Mois, plan: &Plan, departs: &engagement::departs::Departs, porteurs: &engagement::etats::PorteursDesCorrections) -> R<(Vec<Ecriture>, Vec<AvertissementSitue>)> {
+    let engagement::etats::VersesDuMois { paies, de_cote: a_dire } = engagement::etats::verses_du_mois(ctx, compagnie, mois, departs, porteurs).map_err(socle::echec::Echec::refus_du_mois)?;
+    let (_, lib_mois) = date_et_libelle(mois);
+    // L'ORGANISME DE CHAQUE MONTANT : celui que la DSN lui donne (`engagement::encaissements`). Ce dont rien ne dit
+    // l'organisme, et ce qu'encaisse un organisme sans compte de tiers, va au compte d'attente (`Plan::a_repartir`), et
+    // se dit.
+    let orgs = mur::organismes(ctx).map_err(socle::echec::Echec::refus_du_mois)?;
+    let mut notes: Vec<AvertissementSitue> = a_dire.iter().map(|p| AvertissementSitue::sans_case(p.phrase())).collect();
+    // Les paies du mois ensemble, puis chaque ecart a part, avec ce que ses lignes disent de lui.
+    let mut du_mois = PartsDuJournal::vides();
+    let mut ecarts: Vec<(String, PartsDuJournal)> = Vec::new();
+    for p in &paies {
+        let nom = crate::tableaux_export::qui_souple(p.salarie());
+        let etiquette = p.ecart().map(|e| format!("écart — {}, {}", e.mois_origine.libelle(socle::mois::Graphie::Accentuee), nom));
+        match de_la_paie(ctx, plan, p, &orgs) {
+            Ok(parts) => match etiquette {
+                None => du_mois.fondre(parts),
+                Some(e) => ecarts.push((e, parts)),
             },
-        };
-        let qui = crate::tableaux_export::qui(p.salarie())?;
-        // Une ecriture ne s'equilibre qu'avec chacun de ses montants : celui que les pieces d'une paie importee taisent
-        // ne s'invente pas, l'ecriture se refuse en le nommant.
-        let dit = |m: Option<Montant>, quoi: &str| -> R<Montant> {
-            m.map(Montant::au_centime).ok_or_else(|| refus(format!("{}, {} : les pièces importées ne disent pas {} ; les écritures comptables du mois ne s'écrivent pas sans lui.", qui, mois, quoi)))
-        };
-        let brut = dit(p.brut(), "le brut")?;
-        ajouter(&mut brut_par_spectacle, titre.clone(), brut);
-        // LES AVANTAGES EN NATURE : du salaire, dans le brut (au compte `brut`), que le net ne paie pas (`engagement::calcul`,
-        // 7.10) ; leur valeur va au credit de leur compte (`avantages_en_nature` du plan), par spectacle, et ne se compense
-        // pas avec les frais. Une ligne qu'un bulletin importe imprime sans rattachement ne dit pas sa rubrique : elle reste
-        // ou les pieces la mettent.
-        let mut en_nature = zero;
-        for r in p.remuneration() {
-            let (code, montant) = match r {
-                RemunerationDuMois::Calculee(l) if l.soumis => (&l.code, l.montant),
-                RemunerationDuMois::Rattachee(l) if l.soumis => (&l.code, l.montant),
-                _ => continue,
-            };
-            if ctx.lu.catalogues().and_then(|c| c.rubrique(code, &ctx.lue_au)).map_err(|m| m.reclasser(Classe::Refuse))?.nature == catalogue::NatureDeRubrique::AvantageNature {
-                en_nature += montant.au_centime();
-            }
-        }
-        if !en_nature.est_nul() {
-            ajouter(&mut avantages_par_spectacle, titre.clone(), en_nature);
-        }
-        let mut retenu = zero;
-        for r in p.remuneration() {
-            let (code, l_libelle, l_montant) = match r {
-                RemunerationDuMois::Calculee(l) if !l.soumis => (&l.code, &l.libelle, l.montant),
-                RemunerationDuMois::Rattachee(l) if !l.soumis => (&l.code, &l.libelle, l.montant),
-                RemunerationDuMois::Calculee(_) | RemunerationDuMois::Rattachee(_) => continue,
-                // Une ligne que l'import n'a pas rattachee : sans rubrique, ou sans montant.
-                RemunerationDuMois::Imprimee(i) if !i.soumis => {
-                    let manque = match i.rubrique {
-                        Some(_) => "son montant : rien ne dit ce qu'elle retient",
-                        None => "sa rubrique : rien ne dit si c'est une retenue",
-                    };
-                    return Err(refus(format!("La ligne de bulletin « {} » ({}) ne dit pas {}, elle n'a pas de compte dans le plan comptable.", i.libelle, qui, manque)));
-                }
-                RemunerationDuMois::Imprimee(_) => continue,
-            };
-            let rubrique = ctx.lu.catalogues().and_then(|c| c.rubrique(code, &ctx.lue_au)).map_err(|m| m.reclasser(Classe::Refuse))?;
-            if rubrique.hors_assiette().map_err(|m| m.reclasser(Classe::Refuse))? != HorsAssiette::Mouvement {
-                continue;
-            }
-            // Une copie va au compte de son originale.
-            let Some(regle) = plan.retenues.get(&rubrique.regle()) else {
-                return Err(manque_au_plan(
-                    format!(
-                        "La retenue « {} » ({}) n'a pas de compte dans le plan comptable. L'y ajouter parmi les retenues : un compte 425 pour un acompte ou une avance, 427 pour une saisie ou une opposition.",
-                        code, l_libelle
-                    ),
-                    format!("retenues.{}", rubrique.regle()),
-                ));
-            };
-            // Le libelle du plan, sinon celui de la rubrique.
-            let libelle = match &regle.libelle {
-                Some(x) => x.clone(),
-                None => l_libelle.clone(),
-            };
-            let montant = l_montant.au_centime();
-            *retenues.entry((regle.compte.clone(), libelle, qui.clone())).or_insert(zero) += montant;
-            retenu += montant;
-        }
-        // CE QUE LE NET PORTE EN PLUS DU BRUT : les indemnites non soumises (repas, defraiements) sont payees
-        // sans etre du brut ; sans leur ligne au debit, l'ecriture ne s'equilibrerait pas. Les retenues en sont
-        // otees : elles ont leur compte ; les avantages en nature, que le net ne paie pas, y sont rendus : ils ont le leur.
-        let net_a_payer = dit(p.net_a_payer(), "le net à payer")?;
-        let hors_brut = net_a_payer - (brut - dit(p.total_sal(), "les cotisations salariales")?) - retenu + en_nature;
-        if !hors_brut.est_nul() {
-            ajouter(&mut frais_par_spectacle, titre.clone(), hors_brut);
-        }
-        // Le net paye est le net a payer moins l'impot retenu (le « MONTANT NET À PAYER » du bulletin) ; l'impot va
-        // a l'Etat. Une paie sans prelevement ne retient rien.
-        let mut net = net_a_payer;
-        if let Some(v) = pas {
-            let prelevement = v.impot_retenu().au_centime();
-            pas_du_mois += prelevement;
-            net -= prelevement;
-        }
-        ajouter(&mut net_par_salarie, qui.clone(), net);
-        let compte = compte_du_salarie(plan, p.salarie(), &p.salarie().id).map_err(|r| match r {
-            Refus::Operation(m) => refus(m),
-            Refus::Autre(e) => e,
-        })?;
-        compte_de.insert(qui.clone(), compte);
-        // Les lignes de la paie, avec la ventilation de sa reduction generale ; puis celles de ses rappels de salaire (en
-        // difference, `engagement::rappel::RappelCotise`), que son brut et ses nets comptent deja : sans elles,
-        // l'ecriture ne s'equilibrerait pas. Le rappel ne porte pas de ventilation.
-        let rg_de_la_paie = p.validee().and_then(|v| v.reduction_generale.as_ref());
-        for (l, reduction_generale) in p.cotisations().into_iter().map(|l| (l, rg_de_la_paie)).chain(p.cotisations_des_rappels().into_iter().map(|l| (l, None))) {
-            let Some(id) = l.cotisation() else {
-                return Err(refus(format!("La ligne de bulletin « {} » ne dit pas sa cotisation : elle n'a pas de compte dans le plan comptable.", l.libelle())));
-            };
-            let id = &id;
-            let Some(regle) = plan.regle(id) else {
-                let parmi = match id {
-                    RegroupementDeComparaison::Cotisation(_) => "les lignes",
-                    _ => "les regroupements",
+            // UNE PAIE DONT LES ECRITURES SE REFUSENT reste hors du journal, nommee avec sa phrase et la case a remplir
+            // que son refus porte (la page du plan comptable ou ajouter un compte) ; le mois rassemble les autres et ne refuse jamais en bloc
+            // (`atelier/AGENTS.md`). Une panne (le disque, un defaut du logiciel, une forme que le moteur ne porte pas)
+            // n'est pas le refus d'une paie : elle remonte avec sa classe.
+            Err(e) if e.dit_un_manque() => {
+                let qui = match etiquette {
+                    Some(ecart) => ecart,
+                    None => format!("{}, {}", lib_mois, nom),
                 };
-                return Err(manque_au_plan(
-                    format!(
-                        "La ligne de bulletin « {} » ({}) n'a pas de compte dans le plan comptable. L'y ajouter parmi {}, avec un compte de charge et un compte de tiers.",
-                        id, l.libelle(), parmi
-                    ),
-                    crate::plan_comptable::cle_dans_le_plan(id),
-                ));
-            };
-            // Le libelle du plan, sinon celui du bulletin.
-            let libelle = match &regle.libelle {
-                Some(x) => x.clone(),
-                None => l.libelle().to_string(),
-            };
-            // Les parts que la ligne porte ; la colonne qu'un bulletin importe laisse vide n'en porte pas.
-            let (pat, sal) = (l.montant_employeur().map(Montant::au_centime), l.montant_salarie().map(Montant::au_centime));
-            if *id == RegroupementDeComparaison::Cotisation(REDUCTION_GENERALE) {
-                if let (Some(rg), Some(pat)) = (reduction_generale, pat) {
-                    // La RGDU : une charge negative, ventilee au tiers de chaque part telle que la paie l'a calculee.
-                    *charge.entry((regle.charge.clone(), libelle)).or_insert(zero) += pat;
-                    for (part, id_tiers) in [(rg.urssaf, MALADIE), (rg.chomage, CHOMAGE), (rg.agirc_arrco, RETRAITE_T1)] {
-                        if !part.est_nul() {
-                            let r = plan.lignes.get(&id_tiers).ok_or_else(|| socle::fichiers::manque(id_tiers.as_str()))?;
-                            *tiers.entry(r.tiers.clone()).or_insert(zero) -= part;
-                        }
-                    }
-                    continue;
-                }
+                let remplir = e.forme_a_part::<droit::fiche::CaseARemplir>().cloned();
+                notes.push(AvertissementSitue { phrase: format!("{} : {} Ses écritures restent hors du journal.", qui, socle::texte::avec_son_point(&e.phrase)), remplir });
             }
-            let parts: Vec<Montant> = [pat, sal].into_iter().flatten().filter(|x| !x.est_nul()).collect();
-            if let Some(pat) = pat.filter(|x| !x.est_nul()) {
-                *charge.entry((regle.charge.clone(), libelle)).or_insert(zero) += pat;
-            }
-            if !parts.is_empty() {
-                *tiers.entry(regle.tiers.clone()).or_insert(zero) += parts.into_iter().fold(zero, |a, x| a + x);
-            }
+            Err(e) => return Err(e),
         }
     }
-
+    let mut a_repartir: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
     let mut out: Vec<Ecriture> = Vec::new();
+    for (nomme, parts) in std::iter::once((lib_mois.clone(), du_mois)).chain(ecarts) {
+        a_repartir.extend(parts.a_repartir.iter().cloned());
+        ecrire_les_lignes(plan, mois, &nomme, parts, &mut out);
+    }
+    // Par construction brut + frais + charges + retenues = tiers + prelevement + avantages en nature + net, paie par paie,
+    // au centime : une ecriture qui ne tombe pas est un defaut du logiciel, qui ne se livre pas.
+    let zero = Montant::ZERO;
+    let d = out.iter().fold(zero, |a, e| a + e.debit);
+    let c = out.iter().fold(zero, |a, e| a + e.credit);
+    if d != c {
+        return Err(erreur(
+            Classe::DefautDuLogiciel,
+            format!("Défaut du logiciel : l'écriture de {} n'est pas équilibrée (débit {}, crédit {}).", lib_mois, texte::dit(d), texte::dit(c)),
+        ));
+    }
+    notes.extend(a_repartir.into_iter().map(AvertissementSitue::sans_case));
+    Ok((out, notes))
+}
+
+/// LES LIGNES D'UN GROUPE DE PAIES DU MOIS `mois` (ses paies ensemble, ou un ecart), chacune nommee par `nomme` (le
+/// mois, ou l'ecart) : `ecritures_du_mois`. Le net d'un ecart qui est un trop-verse (`EcartDeclare::indu`) est a
+/// recuperer sur le salarie.
+fn ecrire_les_lignes(plan: &Plan, mois: Mois, nomme: &str, parts: PartsDuJournal, out: &mut Vec<Ecriture>) {
+    let (date, _) = date_et_libelle(mois);
+    let jrn = plan.journal.clone();
+    let zero = Montant::ZERO;
+    let PartsDuJournal { brut_par_spectacle, net_par_salarie, compte_de, frais_par_spectacle, avantages_par_spectacle, charge, tiers, pas_du_mois, indus, retenues, a_repartir: _ } = parts;
     let mut ligne = |compte: &NumeroDeCompte, libelle: &str, debit: Montant, credit: Montant, analytique: Option<&str>, auxiliaire: Option<&NumeroDeCompte>| {
         if debit.est_nul() && credit.est_nul() {
             return;
@@ -279,7 +176,7 @@ pub fn ecritures_du_mois(ctx: &Contexte, compagnie: &engagement::variables::Vari
             journal: jrn.clone(),
             date,
             compte: compte.clone(),
-            libelle: format!("{} -- {}", libelle, lib_mois),
+            libelle: format!("{} -- {}", libelle, nomme),
             debit: debit.au_centime(),
             credit: credit.au_centime(),
             analytique: analytique.map(str::to_string),
@@ -302,12 +199,8 @@ pub fn ecritures_du_mois(ctx: &Contexte, compagnie: &engagement::variables::Vari
     for ((c, lib), m) in &charge {
         ligne(c, lib, *m, zero, None, None);
     }
-    for (c, m) in &tiers {
-        let nom = match plan.nom_du_tiers(c) {
-            Some(n) => n.to_string(),
-            None => format!("Organisme {}", c),
-        };
-        ligne(c, &nom, zero, *m, None, None);
+    for ((c, nom), m) in &tiers {
+        ligne(c, nom, zero, *m, None, None);
     }
     // Au credit, une ligne pour le mois : la dette envers la DGFiP, qui la preleve sur la declaration du mois.
     if !pas_du_mois.est_nul() {
@@ -318,21 +211,296 @@ pub fn ecritures_du_mois(ctx: &Contexte, compagnie: &engagement::variables::Vari
         ligne(c, lib, *m, zero, Some(qui), None);
     }
     for (qui, m) in &net_par_salarie {
+        // Le trop-verse d'un ecart ne se paie pas a rebours : il est a recuperer sur le salarie, au debit.
+        if indus.contains(qui) {
+            ligne(&plan.a_recuperer.compte, &plan.a_recuperer.libelle, -*m, zero, Some(qui), None);
+            continue;
+        }
         let aux = compte_de.get(qui).and_then(Option::as_ref);
         ligne(&plan.net.compte, &plan.net.libelle, zero, *m, Some(qui), aux);
     }
+}
 
-    let d = out.iter().fold(zero, |a, e| a + e.debit);
-    let c = out.iter().fold(zero, |a, e| a + e.credit);
-    if d != c {
-        // Par construction brut + frais + charges = tiers + prelevement + retenues + avantages en nature + net ; si ca ne tombe pas, une ligne du bulletin
-        // manque au plan ou a change de nature. On ne livre pas une ecriture desequilibree.
-        return Err(refus(format!(
-            "L'écriture de {} n'est pas équilibrée (débit {}, crédit {}) : une ligne de bulletin n'est pas portée comme il faut par le plan comptable.",
-            lib_mois, texte::dit(d), texte::dit(c)
-        )));
+/// CE QUE DES PAIES PORTENT AU JOURNAL COMPTABLE, compte par compte, avant d'en faire les lignes (`ecrire_les_lignes`).
+/// Chaque paie fait les siennes (`de_la_paie`) ; elles ne rejoignent celles du mois, ou de leur ecart (`fondre`), que si
+/// toutes ses ecritures se font : une paie restee dehors n'y laisse rien. Ce n'est pas un cumul de paie.
+struct PartsDuJournal {
+    brut_par_spectacle: BTreeMap<String, Montant>,
+    net_par_salarie: BTreeMap<String, Montant>,
+    compte_de: BTreeMap<String, Option<NumeroDeCompte>>,
+    frais_par_spectacle: BTreeMap<String, Montant>,
+    avantages_par_spectacle: BTreeMap<String, Montant>,
+    charge: BTreeMap<(NumeroDeCompte, String), Montant>,
+    /// Ce que doit chaque compte de tiers, avec son nom (`Plan::nom_du_tiers`).
+    tiers: BTreeMap<(NumeroDeCompte, String), Montant>,
+    pas_du_mois: Montant,
+    /// Les salaries a qui un ecart reprend un trop-verse (`EcartDeclare::indu`).
+    indus: std::collections::BTreeSet<String>,
+    retenues: BTreeMap<(NumeroDeCompte, String, String), Montant>,
+    /// Ce qui va au compte d'attente, une phrase chacun.
+    a_repartir: std::collections::BTreeSet<String>,
+}
+
+impl PartsDuJournal {
+    /// Rien encore.
+    fn vides() -> PartsDuJournal {
+        PartsDuJournal {
+            brut_par_spectacle: BTreeMap::new(),
+            net_par_salarie: BTreeMap::new(),
+            compte_de: BTreeMap::new(),
+            frais_par_spectacle: BTreeMap::new(),
+            avantages_par_spectacle: BTreeMap::new(),
+            charge: BTreeMap::new(),
+            tiers: BTreeMap::new(),
+            pas_du_mois: Montant::ZERO,
+            indus: std::collections::BTreeSet::new(),
+            retenues: BTreeMap::new(),
+            a_repartir: std::collections::BTreeSet::new(),
+        }
     }
-    Ok((out, a_dire.iter().map(engagement::etats::PaieDeCote::phrase).collect()))
+
+    /// Ajoute ce qu'une paie porte.
+    fn fondre(&mut self, de: PartsDuJournal) {
+        fn sommer<K: Ord>(dans: &mut BTreeMap<K, Montant>, de: BTreeMap<K, Montant>) {
+            for (k, v) in de {
+                *dans.entry(k).or_insert(Montant::ZERO) += v;
+            }
+        }
+        sommer(&mut self.brut_par_spectacle, de.brut_par_spectacle);
+        sommer(&mut self.net_par_salarie, de.net_par_salarie);
+        self.compte_de.extend(de.compte_de);
+        sommer(&mut self.frais_par_spectacle, de.frais_par_spectacle);
+        sommer(&mut self.avantages_par_spectacle, de.avantages_par_spectacle);
+        sommer(&mut self.charge, de.charge);
+        sommer(&mut self.tiers, de.tiers);
+        self.pas_du_mois += de.pas_du_mois;
+        self.indus.extend(de.indus);
+        sommer(&mut self.retenues, de.retenues);
+        self.a_repartir.extend(de.a_repartir);
+    }
+}
+
+/// CE QU'UNE PAIE DU MOIS PORTE AU JOURNAL (`PartsDuJournal`), ou le refus qui la laisse hors du journal, avec sa
+/// phrase et, a part, la page du plan comptable ou ajouter le compte qui manque : `ecritures_du_mois`.
+fn de_la_paie(ctx: &Contexte, plan: &Plan, p: &engagement::etats::PaieDuMois, orgs: &droit::organismes::Organismes) -> R<PartsDuJournal> {
+    let zero = Montant::ZERO;
+    // Le salarie, tel que ses lignes le nomment (son nom est exige).
+    let qui = crate::tableaux_export::qui(p.salarie())?;
+    // LE PRELEVEMENT A LA SOURCE : celui du bulletin (`prelevement::des_paies`, la meme lecture, la meme position), retenu sur
+    // le net et du a la DGFiP (compte 4421 « Prelevements a la source (Impot sur le revenu) » du plan
+    // comptable general, atelier/reference/sources/plan-comptable-general/LISEZ-MOI.md), tel que la paie le porte. Le PAS d'un
+    // mois declare est celui que la DSN du mois a declare (`engagement::etats::verses_du_mois` le porte sur sa paie), lu
+    // et non recalcule au taux du jour (CGI art. 1671 : `prelevement::de_la_paie_du_mois`) ; celui d'un ecart, celui que
+    // la DSN qui le porte declare.
+    let pas = &crate::prelevement::de_la_paie_du_mois(p)?;
+    let mut brut_par_spectacle: BTreeMap<String, Montant> = BTreeMap::new();
+    let mut net_par_salarie: BTreeMap<String, Montant> = BTreeMap::new();
+    let mut compte_de: BTreeMap<String, Option<NumeroDeCompte>> = BTreeMap::new();
+    let mut frais_par_spectacle: BTreeMap<String, Montant> = BTreeMap::new();
+    let mut avantages_par_spectacle: BTreeMap<String, Montant> = BTreeMap::new();
+    let mut charge: BTreeMap<(NumeroDeCompte, String), Montant> = BTreeMap::new();
+    let mut tiers: BTreeMap<(NumeroDeCompte, String), Montant> = BTreeMap::new();
+    let mut pas_du_mois = zero;
+    // Les salaries a qui un ecart reprend un trop-verse (`EcartDeclare::indu`).
+    let mut indus: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
+    // LES RETENUES (une ligne hors assiette de nature `retenue` : acompte, avance, saisie) ne sont pas une charge : un
+    // acompte solde une avance deja versee (425 « Personnel - Avances et acomptes et autres comptes debiteurs »), une
+    // saisie est due a un tiers (427 « Personnel - Oppositions »), plan de comptes de l'ANC (meme LISEZ-MOI). Le plan
+    // dit le compte de chaque rubrique (`retenues`) ; une retenue qu'il ne nomme pas laisse la paie dehors. Par (compte,
+    // libelle, salarie).
+    let mut retenues: BTreeMap<(NumeroDeCompte, String, String), Montant> = BTreeMap::new();
+    let ajouter = |m: &mut BTreeMap<String, Montant>, k: String, v: Montant| {
+        let e = m.entry(k).or_insert(zero);
+        *e += v;
+    };
+    let mut a_repartir: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
+    {
+        let lignes = p.encaissements(ctx, orgs)?;
+        // UN PERMANENT N'A PAS DE SPECTACLE : son brut va a sa propre section.
+        let titre = match p.spectacle().and_then(|s| s.titre.dite()).filter(|t| !t.is_empty()) {
+            Some(t) => t.clone(),
+            None => match p.engagement().spectacle.as_deref().filter(|s| !s.is_empty()) {
+                Some(s) => s.to_string(),
+                None => "Salariés au mois".to_string(),
+            },
+        };
+        // Une ecriture ne s'equilibre qu'avec chacun de ses montants : celui que les pieces d'une paie importee taisent
+        // ne s'invente pas, la paie reste hors du journal en le nommant.
+        let dit = |m: Option<Montant>, quoi: &str| -> R<Montant> {
+            m.map(Montant::au_centime).ok_or_else(|| refus(format!("les pièces importées ne disent pas {}.", quoi)))
+        };
+        let brut = dit(p.brut(), "le brut")?;
+        ajouter(&mut brut_par_spectacle, titre.clone(), brut);
+        // LES AVANTAGES EN NATURE : du salaire, dans le brut (au compte `brut`), que le net ne paie pas (`engagement::calcul`,
+        // 7.10) ; leur valeur va au credit de leur compte (`avantages_en_nature` du plan), par spectacle, et ne se compense
+        // pas avec les frais. Une ligne qu'un bulletin importe imprime sans rattachement ne dit pas sa rubrique : elle reste
+        // ou les pieces la mettent.
+        let mut en_nature = zero;
+        for r in p.remuneration() {
+            let (code, montant) = match r {
+                RemunerationDuMois::Calculee(l) if l.soumis => (&l.code, l.montant),
+                RemunerationDuMois::Rattachee(l) if l.soumis => (&l.code, l.montant),
+                _ => continue,
+            };
+            if ctx.lu.catalogues().and_then(|c| c.rubrique(code, &ctx.lue_au))?.nature == catalogue::NatureDeRubrique::AvantageNature {
+                en_nature += montant.au_centime();
+            }
+        }
+        if !en_nature.est_nul() {
+            ajouter(&mut avantages_par_spectacle, titre.clone(), en_nature);
+        }
+        let mut retenu = zero;
+        for r in p.remuneration() {
+            let (code, l_libelle, l_montant) = match r {
+                RemunerationDuMois::Calculee(l) if !l.soumis => (&l.code, &l.libelle, l.montant),
+                RemunerationDuMois::Rattachee(l) if !l.soumis => (&l.code, &l.libelle, l.montant),
+                RemunerationDuMois::Calculee(_) | RemunerationDuMois::Rattachee(_) => continue,
+                // Une ligne que l'import n'a pas rattachee : sans rubrique, ou sans montant.
+                RemunerationDuMois::Imprimee(i) if !i.soumis => {
+                    let manque = match i.rubrique {
+                        Some(_) => "son montant : rien ne dit ce qu'elle retient",
+                        None => "sa rubrique : rien ne dit si c'est une retenue",
+                    };
+                    return Err(refus(format!("La ligne de bulletin « {} » ne dit pas {}, elle n'a pas de compte dans le plan comptable.", i.libelle, manque)));
+                }
+                RemunerationDuMois::Imprimee(_) => continue,
+            };
+            let rubrique = ctx.lu.catalogues().and_then(|c| c.rubrique(code, &ctx.lue_au))?;
+            if rubrique.hors_assiette()? != HorsAssiette::Mouvement {
+                continue;
+            }
+            // Une copie va au compte de son originale.
+            let Some(regle) = plan.retenues.get(&rubrique.regle()) else {
+                return Err(manque_au_plan(
+                    format!(
+                        "La retenue « {} » ({}) n'a pas de compte dans le plan comptable. L'y ajouter parmi les retenues : un compte 425 pour un acompte ou une avance, 427 pour une saisie ou une opposition.",
+                        code, l_libelle
+                    ),
+                ));
+            };
+            // Le libelle du plan, sinon celui de la rubrique.
+            let libelle = match &regle.libelle {
+                Some(x) => x.clone(),
+                None => l_libelle.clone(),
+            };
+            let montant = l_montant.au_centime();
+            *retenues.entry((regle.compte.clone(), libelle, qui.clone())).or_insert(zero) += montant;
+            retenu += montant;
+        }
+        // CE QUE LE NET PORTE EN PLUS DU BRUT : les indemnites non soumises (repas, defraiements) sont payees
+        // sans etre du brut ; sans leur ligne au debit, l'ecriture ne s'equilibrerait pas. Les retenues en sont
+        // otees : elles ont leur compte ; les avantages en nature, que le net ne paie pas, y sont rendus : ils ont le leur.
+        // Le net paye est le net a payer moins l'impot retenu (le « MONTANT NET À PAYER » du bulletin) ; l'impot va
+        // a l'Etat. Une paie sans prelevement ne retient rien. Un ecart verse ce que son calcul dit
+        // (`EcartDeclare::a_verser`, le meme que le bulletin rectificatif) et retient son prelevement
+        // (`EcartDeclare::pas`) : son net a payer est leur somme, et l'ecriture s'equilibre par construction.
+        let (net_a_payer, net) = match p.ecart() {
+            Some(e) => {
+                let prelevement = e.pas().impot_retenu().au_centime();
+                let net = e.a_verser().au_centime();
+                pas_du_mois += prelevement;
+                if e.indu() {
+                    indus.insert(qui.clone());
+                }
+                (net + prelevement, net)
+            }
+            None => {
+                let net_a_payer = dit(p.net_a_payer(), "le net à payer")?;
+                let prelevement = match pas {
+                    Some(v) => v.impot_retenu().au_centime(),
+                    None => zero,
+                };
+                pas_du_mois += prelevement;
+                (net_a_payer, net_a_payer - prelevement)
+            }
+        };
+        let hors_brut = net_a_payer - (brut - dit(p.total_sal(), "les cotisations salariales")?) - retenu + en_nature;
+        if !hors_brut.est_nul() {
+            ajouter(&mut frais_par_spectacle, titre.clone(), hors_brut);
+        }
+        ajouter(&mut net_par_salarie, qui.clone(), net);
+        let compte = compte_du_salarie(plan, p.salarie(), &p.salarie().id).map_err(|r| match r {
+            Refus::Operation(m) => refus(m),
+            Refus::Autre(e) => e,
+        })?;
+        compte_de.insert(qui.clone(), compte);
+        // Les lignes de la paie, avec la ventilation de sa reduction generale ; puis celles de ses rappels de salaire (en
+        // difference, `engagement::rappel::RappelCotise`), que son brut et ses nets comptent deja : sans elles,
+        // l'ecriture ne s'equilibrerait pas. Le rappel ne porte pas de ventilation. Chaque ligne credite l'organisme qui
+        // l'encaisse, et chacune de ses parts le sien (`engagement::encaissements`).
+        for e in lignes {
+            let l = &e.ligne;
+            // Le compte de charge de la ligne : celui de sa cotisation ou de son regroupement. Une ligne d'un bulletin
+            // importe que rien ne qualifie (ou qu'il range parmi ses totaux) est une charge sociale que le bulletin ne
+            // ventile pas : elle prend celle des autres contributions ; seul son tiers attend d'etre reparti
+            // (`Encaisseur::ARepartir`, plus bas).
+            let id = match &e.cle {
+                Some(RegroupementDeComparaison::Total(_)) | None => RegroupementDeComparaison::Autres,
+                Some(id) => id.clone(),
+            };
+            let Some(regle) = plan.regle(&id) else {
+                let parmi = match id {
+                    RegroupementDeComparaison::Cotisation(_) => "les lignes",
+                    _ => "les regroupements",
+                };
+                return Err(manque_au_plan(
+                    format!(
+                        "La ligne de bulletin « {} » ({}) n'a pas de compte dans le plan comptable. L'y ajouter parmi {}, avec son compte de charge.",
+                        id, l.libelle(), parmi
+                    ),
+                ));
+            };
+            // Le libelle du plan, sinon celui du bulletin.
+            let libelle = match &regle.libelle {
+                Some(x) => x.clone(),
+                None => l.libelle().to_string(),
+            };
+            let compte_de_charge = regle.charge.clone();
+            // La part patronale de la ligne est une charge (la reduction generale, une charge negative) ; la colonne
+            // qu'un bulletin importe laisse vide n'en porte pas.
+            if let Some(pat) = l.montant_employeur().map(Montant::au_centime).filter(|x| !x.est_nul()) {
+                *charge.entry((compte_de_charge, libelle)).or_insert(zero) += pat;
+            }
+            for e in &e.parts {
+                let du = [e.salarie, e.employeur].into_iter().flatten().filter(|x| !x.est_nul()).fold(zero, |a, x| a + x);
+                if du.est_nul() {
+                    continue;
+                }
+                let compte = match &e.organisme {
+                    Encaisseur::Organisme(o) => match plan.organisme(o) {
+                        Some(c) => c,
+                        None => {
+                            a_repartir.insert(format!(
+                                "{} ({}) n'a pas de compte de tiers : ses montants vont au compte {} ; donnez-lui le sien parmi les organismes du plan comptable.",
+                                orgs.nom(o),
+                                o,
+                                plan.a_repartir.compte
+                            ));
+                            &plan.a_repartir
+                        }
+                    },
+                    Encaisseur::ARepartir(phrase) => {
+                        a_repartir.insert(format!("{} Le montant va au compte {}.", phrase, plan.a_repartir.compte));
+                        &plan.a_repartir
+                    }
+                };
+                *tiers.entry((compte.compte.clone(), plan.nom_du_tiers(compte))).or_insert(zero) += du;
+            }
+        }
+    }
+    Ok(PartsDuJournal {
+        brut_par_spectacle,
+        net_par_salarie,
+        compte_de,
+        frais_par_spectacle,
+        avantages_par_spectacle,
+        charge,
+        tiers,
+        pas_du_mois,
+        indus,
+        retenues,
+        a_repartir,
+    })
 }
 
 /// Un champ qui porte le delimiteur, un guillemet ou un
@@ -363,10 +531,4 @@ pub fn csv_compta(ecritures: &[Ecriture]) -> Vec<u8> {
         rang(&[Some(e.journal.to_string()), Some(date), Some(compte), Some(e.libelle.clone()), montant(e.debit), montant(e.credit), e.analytique.clone()]);
     }
     t.into_bytes()
-}
-
-/// Ce qui empeche de faire les ecritures d'un mois (une paie qui ne se calcule pas) est un refus de l'export ; une panne du
-/// disque reste une panne, et remonte telle quelle.
-fn en_refus(m: socle::echec::Echec) -> socle::echec::Echec {
-    if m.vient_du_disque() { m } else { m.reclasser(Classe::Refuse) }
 }

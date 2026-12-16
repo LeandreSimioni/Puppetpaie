@@ -230,6 +230,13 @@ carte! {
         /// il est dit ; l'engagement le resout sous son metier, avec son libelle lisible (`Engagement::nouveau`).
         #[serde(default, deserialize_with = "droit::emplois::EmploiEcrit::dit")]
         pub emploi: Option<droit::emplois::EmploiEcrit>,
+        #[champ(Terme, EmploiAffichage)]
+        /// LE LIBELLE DU METIER QUE LA CASE « Métier » D'UN CONTRAT D'USAGE MONTRAIT quand sa validation a ecrit son emploi
+        /// (`etats::avec_l_emploi_montre`) : une carte qui le porte a son emploi entier (`emploi`, ce qu'il ne dit pas reste
+        /// vide), et ne relit plus la fiche de son salarie pour lui (`droit::emplois::EmploiEngagement::entier`). Une
+        /// carte ecrite avant ne le dit pas : vide, il ne s'ecrit pas, et elle se relit de meme empreinte.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub emploi_affichage: Option<String>,
         #[champ(Terme, PeriodeEssaiJours)]
         #[serde(default, serialize_with = "socle::date::Duree::ecrite_en_jours_opt", deserialize_with = "socle::date::Duree::en_jours_opt")]
         pub periode_essai_jours: Option<socle::date::Duree<socle::date::EnJours>>,
@@ -519,6 +526,26 @@ impl Carte {
         for x in Champ::TOUS.iter().copied().filter(|x| de.dit(*x)) {
             self.prendre(de, x);
         }
+    }
+
+    /// Les cases de l'emploi que la carte ecrit (`emploi`, ses six champs) et de son libelle (`emploi_affichage`).
+    pub const CHAMPS_DE_L_EMPLOI: [Champ; 7] =
+        [Champ::Emploi, Champ::PcsEse, Champ::CodeEmploiFt, Champ::Statut, Champ::StatutConventionnel, Champ::StatutCategorielRc, Champ::EmploiAffichage];
+
+    /// LA CARTE A-T-ELLE ECRIT L'EMPLOI QUE SA CASE « Métier » MONTRAIT (`engagement::emploi_montre`) : son libelle le
+    /// dit. Une carte ecrite avant lui lit la fiche de son salarie.
+    pub fn emploi_fige(&self) -> bool {
+        self.emploi_affichage.is_some()
+    }
+
+    /// La carte sans les cases de son emploi (`CHAMPS_DE_L_EMPLOI`) : ce que deux formes de la meme carte, l'une qui lit
+    /// la fiche de son salarie, l'autre qui a ecrit l'emploi que sa case montrait, comparent (`etats::CLAUSES`).
+    pub fn sans_l_emploi(&self) -> Carte {
+        let mut out = self.clone();
+        for k in Self::CHAMPS_DE_L_EMPLOI {
+            out.ote(k);
+        }
+        out
     }
 
     /// Une carte qui ne dit rien (une liste vide ne dit rien : `socle::ecriture::comparable`) ?

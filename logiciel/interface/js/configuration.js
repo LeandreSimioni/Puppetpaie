@@ -30,17 +30,19 @@ function revenirALEmployeur() {
   FICHE_NEUVE = false;
 }
 
+/* La place du sous-onglet ouvert (`data-place`), telle que les fiches des routes la nomment. */
+function placeDuSousOnglet() {
+  return document.querySelector(`.sous-onglets button[data-fiche="${FICHE_ACTIVE}"]`).dataset.place;
+}
+
 function dessinerConfig() {
   // Une fiche que la route `fiche` n'a pas encore rendue ne se pose plus : c'est ce dessin qui occupe l'écran.
   FICHE_COURANTE = null;
   const liste = document.getElementById("config-liste");
-  // Avancé : la place du sous-onglet ouvert (`data-place`), ses routes sans écran dessiné.
-  const avance = document.getElementById("config-avance");
-  avance.dataset.auto = document.querySelector(`.sous-onglets button[data-fiche="${FICHE_ACTIVE}"]`).dataset.place;
-  dessinerAvance(avance);
-  // Un sous-onglet dont une route rend l'écran (sa fiche : `affichage: "rendu"`, sa place) : le dessinateur le pose ; la
-  // liste des salariés ou des spectacles ouvre sa fiche dessous (`quandOuvre`). La fiche ouverte reste.
-  const rendu = routeQuiRend(avance.dataset.auto);
+  // Un sous-onglet dont une route rend l'écran (sa fiche : `affichage: "rendu"`, la place du sous-onglet, `data-place`) :
+  // le dessinateur le pose ; la liste des salariés ou des spectacles ouvre sa fiche dessous (`quandOuvre`). La fiche
+  // ouverte reste.
+  const rendu = routeQuiRend(placeDuSousOnglet());
   if (rendu) {
     if (!CLE_ACTIVE && !FICHE_NEUVE) document.getElementById("config-formulaire").innerHTML = "";
     liste.quandOuvre = ouvrirDeLaListe;
@@ -107,8 +109,10 @@ async function ouvrirFicheImportee(nom, cle) {
   // Un numéro que l'import a lu peut être archivé : la liste s'ouvre cette fois avec les archivées montrées.
   document.getElementById("config-liste").lectureUnique = { archives: true };
   dessinerConfig();
-  if (nom !== "entreprise") dessinerFormulaire({ cle });
+  // La fiche ouverte arrive par sa route : qui l'a demandée attend qu'elle soit posée (`allerAuManque`).
+  const posee = nom !== "entreprise" ? dessinerFormulaire({ cle }) : null;
   document.getElementById("config-formulaire").scrollIntoView({ behavior: "smooth" });
+  await posee;
 }
 
 /* La fiche que le formulaire montre en ce moment : une réponse de la route `fiche` qui arrive pour une autre ne se

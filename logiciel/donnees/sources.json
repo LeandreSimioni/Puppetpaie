@@ -813,7 +813,7 @@
       "fichier": "insee-naf-2025/insee-naf-2025-correspondances-naf-rev2-vers-naf-2025-20260107.xlsx",
       "sha256": "8746ed6b5ec70dca426a158a9b43b91e97fd71cf34bc0d8094b982b7260397ab",
       "verification": "manuelle",
-      "verification_comment": "Releve depuis la page INSEE sur un poste qui l'atteint : ouvrir la page de veille, retelecharger, comparer le condensat ; s'il a bouge, relancer `moteur extraire naf <structure.xlsx> <correspondances.xlsx> logiciel/donnees/naf-base.json --remplacer` et lire ce qui change (une correspondance qui se precise change la phrase du refus, jamais le code d'une compagnie).",
+      "verification_comment": "Releve depuis la page INSEE sur un poste qui l'atteint : ouvrir la page de veille, retelecharger, comparer le condensat ; s'il a bouge, relancer `moteur extraire naf <structure.xlsx> <correspondances.xlsx> logiciel/donnees/naf-base.json --remplacer` et lire ce qui change (une correspondance qui se precise ne change jamais le code d'une compagnie).",
       "nourrit": [
         "naf-base.json"
       ]

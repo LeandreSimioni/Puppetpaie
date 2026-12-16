@@ -133,7 +133,7 @@ pub const ROUTES: &[Fiche] = &[
     },
     Fiche {
         route: Route::MotDePasseRetirer,
-        geste: "Retirer le mot de passe du logiciel.",
+        geste: "Retire le mot de passe du logiciel : il ne se demandera plus.",
         charge: &SeulLeMotDePasse::CHARGE,
         exemple: r#"{}"#,
         rend: ETAT,
@@ -181,7 +181,7 @@ pub const ROUTES: &[Fiche] = &[
     },
     Fiche {
         route: Route::GoogleOublier,
-        geste: "Délier le compte Google de la sauvegarde : le jeton du poste s'efface.",
+        geste: "Délie le compte Google de la sauvegarde : ce poste oublie son accès.",
         charge: &SeulLeMotDePasse::CHARGE,
         exemple: r#"{}"#,
         rend: "l'état du compte Google",
@@ -1304,7 +1304,7 @@ pub(crate) fn refus_de_copie(racine: &Path) -> Option<Echec> {
     Path::new(racine).join(MARQUEUR_COPIE).is_file().then(|| {
         erreur(
             Classe::CopieDeDeveloppement,
-            "Copie de developpement : la sauvegarde ou l'archivage Drive ne part jamais d'ici. Les essais se font en \
+            "Copie de developpement : la sauvegarde Drive ne part jamais d'ici. Les essais se font en \
              test ; pour le faire en vrai, ouvrir la vraie compagnie.",
         )
     })
@@ -1395,7 +1395,7 @@ fn identifiant_du_compte(ent: &droit::fiche::ChampsEntreprise, service: &str) ->
             let manque: Vec<&'static str> = cases.iter().filter(|(_, _, v)| v.is_none()).map(|(c, _, _)| *c).collect();
             // Ce qui manque, dit : le compte de la DPAE ne part pas sans lui.
             let noms_manquants: Vec<&str> = cases.iter().filter(|(_, _, v)| v.is_none()).map(|(_, dit, _)| *dit).collect();
-            let manque_dit = (!manque.is_empty()).then(|| format!("le compte Urssaf n'est pas dit ({}) : la DPAE ne partira pas", noms_manquants.join(", ")));
+            let manque_dit = (!manque.is_empty()).then(|| format!("Il manque {} du compte Urssaf, à dire avec son mot de passe (« Poser… ») : sans eux, la DPAE ne partira pas", noms_manquants.join(" et ")));
             let texte = match (prenom, nom, siret) {
                 (Some(prenom), Some(nom), Some(siret)) => Some(format!("compte de {} {}, SIRET {}", prenom, nom, siret)),
                 _ => None,
@@ -1520,9 +1520,9 @@ struct CoffreDit {
 // Les mots de l'ecran, en constantes : un texte fautif ne compile pas (`Affiche::new`).
 const POSER: Affiche = Affiche::new("Poser…");
 const CHANGER: Affiche = Affiche::new("Changer…");
-const RETIRER: Affiche = Affiche::new("Retirer…");
+const RETIRER: Affiche = Affiche::new("Retirer le mot de passe du logiciel…");
 const VERIFIER: Affiche = Affiche::new("Vérifier");
-const OUBLIER: Affiche = Affiche::new("Oublier…");
+const OUBLIER: Affiche = Affiche::new("Délier ce compte Google…");
 const LIER: Affiche = Affiche::new("Lier le Drive");
 const RELIER: Affiche = Affiche::new("Relier le Drive");
 const AUX_ACTES: Affiche = Affiche::new("Le demander à chaque acte réel");
@@ -1588,7 +1588,7 @@ fn ecran_du_coffre(ctx: &Contexte, e: &EtatDuCoffre) -> R<EcranDuCoffre> {
             gestes.push(case.en_coche(!sans_aux_actes));
         }
     }
-    rangs.push(RangDeLEcran { bloc: None, titre: "Le mot de passe du logiciel".to_string(), dit: vec![dit], pastille: Some(e.pastille_mot_de_passe.clone()), etat: None, montre: None, dossiers: Vec::new(), gestes, deplie: None, ouvre: None, actions: Vec::new(), coche: None });
+    rangs.push(RangDeLEcran { bloc: None, titre: "Le mot de passe du logiciel".to_string(), dit: vec![dit], pastille: Some(e.pastille_mot_de_passe.clone()), etat: None, montre: None, dossiers: Vec::new(), gestes, deplie: None, ouvre: None, actions: Vec::new(), coche: None, redire: None });
 
     // CHAQUE SERVICE DU COFFRE : a quoi il sert, le compte qu'il ouvre, l'adresse posee ; le verifier (une tentative, une
     // seule), le poser ou le changer (pour l'Urssaf avec le compte des DPAE, pour la boite avec son adresse), l'oublier.
@@ -1677,12 +1677,12 @@ fn ecran_du_coffre(ctx: &Contexte, e: &EtatDuCoffre) -> R<EcranDuCoffre> {
                 gestes.push(geste(Route::CoffreOublier, Some(s.service), OUBLIER, Vec::new()).disant(vec![oublier]).exigeant(exigee(&geste_oublier(s.libelle))?));
             }
         }
-        rangs.push(RangDeLEcran { bloc: None, titre: s.libelle.to_string(), dit, pastille: Some(s.pastille.clone()), etat, montre: None, dossiers: Vec::new(), gestes, deplie: None, ouvre: None, actions: Vec::new(), coche: None });
+        rangs.push(RangDeLEcran { bloc: None, titre: s.libelle.to_string(), dit, pastille: Some(s.pastille.clone()), etat, montre: None, dossiers: Vec::new(), gestes, deplie: None, ouvre: None, actions: Vec::new(), coche: None, redire: None });
     }
 
     // LE COMPTE GOOGLE, dit sans reseau : le lier (le moteur ouvre Google dans le navigateur et attend qu'on y accepte),
     // le verifier (une tentative), l'oublier.
-    let dit = vec!["La sauvegarde du dossier privé et l'archivage des mois, dans son Drive ; rien d'autre.".to_string()];
+    let dit = vec!["La sauvegarde du dossier privé, dans son Drive ; rien d'autre.".to_string()];
     let mut dit = dit;
     // Un jeton qui ne se lit pas n'est pas « aucun Drive lié » : il se dit, et se relie. Un coffre fermé ne se relie pas :
     // sa phrase dit comment l'ouvrir.
@@ -1705,11 +1705,11 @@ fn ecran_du_coffre(ctx: &Contexte, e: &EtatDuCoffre) -> R<EcranDuCoffre> {
         gestes.push(geste(Route::GoogleAutoriser, None, if connu { RELIER } else { LIER }, Vec::new()).disant(ouvrir_google_dit()).exigeant(exigee(GESTE_GOOGLE_LIER)?));
         if connu {
             gestes.push(geste(Route::GoogleEtat, None, VERIFIER, Vec::new()));
-            let oublier = "Oublier le compte Google ? Le jeton local est effacé : plus de sauvegarde ni d'archivage jusqu'à ce qu'un Drive soit relié. L'accès accordé côté Google, lui, se retire sur myaccount.google.com › Sécurité › Vos connexions à des applications tierces.";
+            let oublier = "Oublier le compte Google ? Le jeton local est effacé : plus de sauvegarde jusqu'à ce qu'un Drive soit relié. L'accès accordé côté Google, lui, se retire sur myaccount.google.com › Sécurité › Vos connexions à des applications tierces.";
             gestes.push(geste(Route::GoogleOublier, None, OUBLIER, Vec::new()).disant(vec![oublier.to_string()]).exigeant(exigee(GESTE_GOOGLE_OUBLIER)?));
         }
     }
-    rangs.push(RangDeLEcran { bloc: None, titre: "Compte Google".to_string(), dit, pastille: Some(pastille), etat: lie, montre: None, dossiers: Vec::new(), gestes, deplie: None, ouvre: None, actions: Vec::new(), coche: None });
+    rangs.push(RangDeLEcran { bloc: None, titre: "Compte Google".to_string(), dit, pastille: Some(pastille), etat: lie, montre: None, dossiers: Vec::new(), gestes, deplie: None, ouvre: None, actions: Vec::new(), coche: None, redire: None });
 
     // L'APPLI CLAUDE DU POSTE : son agent se sert de cette fenetre (`compagnie::claude`). Des reglages qui ne se lisent
     // pas se disent sur la ligne, et ne ferment pas l'ecran.
@@ -1724,7 +1724,7 @@ fn ecran_du_coffre(ctx: &Contexte, e: &EtatDuCoffre) -> R<EcranDuCoffre> {
             }
         };
         let gestes = vec![geste(Route::ClaudeInstaller, None, INSTALLER_POUR_CLAUDE, Vec::new())];
-        rangs.push(RangDeLEcran { bloc: None, titre: "Claude".to_string(), dit, pastille: Some(pastille), etat: None, montre: None, dossiers: Vec::new(), gestes, deplie: None, ouvre: None, actions: Vec::new(), coche: None });
+        rangs.push(RangDeLEcran { bloc: None, titre: "Claude".to_string(), dit, pastille: Some(pastille), etat: None, montre: None, dossiers: Vec::new(), gestes, deplie: None, ouvre: None, actions: Vec::new(), coche: None, redire: None });
     }
 
     Ok(EcranRendu { encarts, rangs, ..EcranRendu::vide() })

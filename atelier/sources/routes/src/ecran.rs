@@ -4,6 +4,7 @@
 //! la reponse en ligne de commande voit la meme chose.
 
 use serde::{Deserialize, Serialize};
+use std::borrow::Cow;
 
 use crate::catalogue::{Affiche, Route};
 use crate::fiches::{CaseDeLaFiche, HistoireDUneCase};
@@ -66,26 +67,29 @@ impl Attente {
 /// qu'on retire ou qu'on modifie) : sa boite, son titre, ce qu'elle dit (`encarts` ; un refus, sa phrase), quand un
 /// terme vaut d'un autre jour, la case de ce jour (`jour`), le choix par defaut (`non`), et celui qui refait le meme
 /// geste, la case `cle` de sa charge vraie (`oui`). En ligne de commande, on rappelle la route avec cette case vraie.
-#[derive(Debug, Serialize)]
+/// Porte par un refus (la DSN deja partie), il se relit dans ce qu'il porte a part (`enveloppe::APart`).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub(crate) struct ConfirmerLeGeste {
-    pub(crate) titre: &'static str,
-    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub(crate) titre: Cow<'static, str>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub(crate) encarts: Vec<Encart>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) jour: Option<JourDEffet>,
-    pub(crate) non: &'static str,
-    pub(crate) oui: &'static str,
-    pub(crate) cle: &'static str,
+    pub(crate) non: Cow<'static, str>,
+    pub(crate) oui: Cow<'static, str>,
+    pub(crate) cle: Cow<'static, str>,
 }
 
 /// LE JOUR D'OU VAUT CE QU'ON CONFIRME (un terme qui change en cours de mois) : d'ou il vaut, en une phrase (`dit`), et
 /// sa case : son libelle, ce qu'elle montre d'abord (`propose`), la cle de la charge sous laquelle il part.
-#[derive(Debug, Serialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub(crate) struct JourDEffet {
     pub(crate) dit: String,
-    pub(crate) libelle: &'static str,
+    pub(crate) libelle: Cow<'static, str>,
     pub(crate) propose: String,
-    pub(crate) cle: &'static str,
+    pub(crate) cle: Cow<'static, str>,
 }
 
 /// CE QU'UN ECRAN ATTEND (le compte rendu d'un test) : la route qui va le chercher et sa charge, et quand ; la page
@@ -111,6 +115,14 @@ pub(crate) struct EcranRendu<C, K = CaseDeFiche, V = SansCharge, X = SansCharge>
     /// moteur ouvre.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub(crate) gestes: Vec<GesteDeRoute<C, V, X>>,
+    /// SES GESTES VIENNENT A SA FIN, sous ses tableaux, et non sous ce qu'il dit en tete (la boite du depot : on lit ce
+    /// qui partirait, puis on agit) ; non : sous ce qu'il dit en tete.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub(crate) gestes_a_la_fin: bool,
+    /// LE TEXTE D'UN FICHIER, TEL QU'IL EST (une declaration telle qu'elle part) : la page le montre en lecture seule,
+    /// sans rien en changer, fins de ligne comprises ; aucun : rien.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) texte_du_fichier: Option<String>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub(crate) rangs: Vec<RangDeLEcran<C, V, X>>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -121,6 +133,9 @@ pub(crate) struct EcranRendu<C, K = CaseDeFiche, V = SansCharge, X = SansCharge>
     /// Ses tableaux, sous ses rangs (le tableau de la charte, `socle::ecran::TableauRendu`) : ce qui se lit en colonnes.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub(crate) tableaux: Vec<socle::ecran::TableauRendu>,
+    /// Son fil, sous ses tableaux (la piece « fil » de la charte, `FilRendu`) : des messages et ce qui leur repond.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) fil: Option<FilRendu>,
     /// LA SUITE D'UNE LISTE LONGUE, sous ses tableaux : le rang qui se deplie sur le reste (`RangDeLEcran::les_autres`) ;
     /// aucune : la liste est toute la.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -147,8 +162,8 @@ pub(crate) struct EcranRendu<C, K = CaseDeFiche, V = SansCharge, X = SansCharge>
     /// relisent seuls apres leurs gestes. Aucune : rien.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub(crate) dessous: Vec<LectureDessous<C>>,
-    /// CE QUE L'ECRAN FAIT EN SE MONTRANT : la route qu'il appelle sans charge quand il se pose (les reponses du
-    /// developpeur, lues en ouvrant « Un problème, une idée ? ») ; aucune : rien. En ligne de commande, on l'appelle
+    /// CE QUE L'ECRAN FAIT EN SE MONTRANT : la route qu'il appelle sans charge quand il se pose (les reponses de
+    /// l'editeur, lues en ouvrant « Un problème, une idée ? ») ; aucune : rien. En ligne de commande, on l'appelle
     /// apres avoir lu l'ecran.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) en_se_montrant: Option<Route>,
@@ -161,6 +176,41 @@ pub(crate) struct EcranRendu<C, K = CaseDeFiche, V = SansCharge, X = SansCharge>
     /// CE QU'IL ATTEND (`AttenteDeLEcran`) ; rien : il n'attend rien.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) attendre: Option<AttenteDeLEcran<C>>,
+}
+
+/// LE FIL D'UN ECRAN (« Vos messages », dans « Un problème, une idée ? ») : son intitule, et chaque message, la question
+/// posee et ce qui y repond. La page le dessine avec la piece « fil » de la charte (`dessinerLeFil`, `js/avance.js`) et
+/// n'y decide rien : ce qui est neuf, c'est la route qui le dit.
+#[derive(Debug, Clone, Serialize)]
+pub(crate) struct FilRendu {
+    pub(crate) intitule: &'static str,
+    pub(crate) messages: Vec<MessageDuFil>,
+}
+
+/// UN MESSAGE DU FIL : la question (son texte), son jour, et ce qui y repond.
+#[derive(Debug, Clone, Serialize)]
+pub(crate) struct MessageDuFil {
+    pub(crate) question: String,
+    pub(crate) le: String,
+    pub(crate) reponse: ReponseDuFil,
+}
+
+/// CE QUI REPOND A UN MESSAGE DU FIL : la reponse, son libelle, son texte, son jour quand on le sait, et la pastille
+/// « Nouvelle » tant qu'elle n'est pas lue ; ou, sans reponse, ce qui en tient lieu (« Pas encore de réponse. »).
+#[derive(Debug, Clone, Serialize)]
+#[serde(tag = "sorte", rename_all = "snake_case")]
+pub(crate) enum ReponseDuFil {
+    Reponse {
+        qui: &'static str,
+        texte: String,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        le: Option<String>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        nouvelle: Option<socle::ecran::Pastille>,
+    },
+    Attente {
+        texte: String,
+    },
 }
 
 /// UN ECRAN QUI S'OUVRE EN BOITE (`catalogue::Ecran::Boite` : les pieces d'un carre) : son titre, le mot qui la referme, et
@@ -179,8 +229,10 @@ pub(crate) struct EcranEnBoite<E> {
 
 /// CE QU'UN ECRAN OUVRE A COTE DE LUI, sans rien ecrire (la fiche d'un salarie, que la page pose sous la liste ; une
 /// fiche neuve) : ce qui le dit, et la lecture qui le rend (sa route et sa charge). La page de cette place le pose ou elle
-/// le montre (`quandOuvre`) ; en ligne de commande, on appelle la route avec la charge.
-#[derive(Debug, Clone, Serialize)]
+/// le montre (`quandOuvre`) ; en ligne de commande, on appelle la route avec la charge. Un refus le porte a part (la
+/// demande d'une valeur a saisir de nouveau, `redire::la_demande`) : il s'y relit (`enveloppe::APart`).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub(crate) struct AOuvrir<C> {
     pub(crate) dit: String,
     pub(crate) route: Route,
@@ -209,10 +261,13 @@ impl<C, K, V, X> EcranRendu<C, K, V, X> {
         EcranRendu {
             encarts: Vec::new(),
             gestes: Vec::new(),
+            gestes_a_la_fin: false,
+            texte_du_fichier: None,
             rangs: Vec::new(),
             cases: Vec::new(),
             disposition: DispositionDesCases::EnGrille,
             tableaux: Vec::new(),
+            fil: None,
             suite: None,
             replis: Vec::new(),
             a_inserer: None,
@@ -341,7 +396,8 @@ pub(crate) struct RangDeLEcran<C, V, X> {
     pub(crate) dossiers: Vec<DossierDuRang>,
     pub(crate) gestes: Vec<GesteDeRoute<C, V, X>>,
     /// La lecture dont l'ecran se pose sous le rang quand on le deplie (sa route et sa charge, sans case) ; aucune : le
-    /// rang ne se deplie pas.
+    /// rang ne se deplie pas. Une lecture avancee (sa fiche, `Ecran::avance()`) range le rang sous « Avance », en fin
+    /// d'ecran (`poserLEcranRendu`).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) deplie: Option<GesteDeRoute<C, V, X>>,
     /// Ce que le rang ouvre a cote de l'ecran d'un clic sur lui (sa fiche) ; aucun : le clic ne l'ouvre pas.
@@ -355,6 +411,10 @@ pub(crate) struct RangDeLEcran<C, V, X> {
     /// Sa case a cocher, quand les gestes de l'ecran prennent les rangs coches (`CocheDuRang`) ; aucune : il ne se coche pas.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) coche: Option<CocheDuRang<V>>,
+    /// Le geste qui ouvre la demande, quand ce que le rang dit est le refus d'une valeur a saisir de nouveau
+    /// (`redire::la_demande`) ; aucun : rien n'attend pour lui.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) redire: Option<AOuvrir<SansCharge>>,
 }
 
 /// UN RANG QUI SE COCHE (les contrats a faire signer) : ce qui le designe d'une lecture de l'ecran a la suivante (`cle`),
@@ -407,7 +467,7 @@ impl<C, V, X> RangDeLEcran<C, V, X> {
     /// Un rang `titre`, qui dit `dit`, sans pastille, sans rien a regarder ni geste : ce qui lui manque s'y pose par son
     /// nom (`..RangDeLEcran::dit`).
     pub(crate) fn dit(titre: String, dit: Vec<String>) -> Self {
-        RangDeLEcran { bloc: None, titre, dit, pastille: None, etat: None, montre: None, dossiers: Vec::new(), gestes: Vec::new(), deplie: None, ouvre: None, actions: Vec::new(), coche: None }
+        RangDeLEcran { bloc: None, titre, dit, pastille: None, etat: None, montre: None, dossiers: Vec::new(), gestes: Vec::new(), deplie: None, ouvre: None, actions: Vec::new(), coche: None, redire: None }
     }
 
     /// Le meme, dans le bloc `bloc`.
@@ -446,8 +506,10 @@ pub(crate) struct DossierDuRang {
 }
 
 /// OU EST CE QU'UN RANG DIT : un dossier sur ce poste (son chemin : la page le cree s'il n'existe pas encore), un fichier
-/// de la compagnie (son chemin sous elle : il s'ouvre tel qu'il est), ou une page en ligne (son adresse : le Drive, le
-/// site ou s'acquitte un mandat).
+/// de la compagnie (son chemin sous elle : il s'ouvre tel qu'il est), un document d'un mois (le meme, qui se telecharge
+/// aussi : l'adresse ou la fenetre le sert, `socle::ecran::adresse_du_fichier_ecrit`, et le bouton qui le telecharge ; la
+/// fenetre du poste l'ouvre, un navigateur le telecharge), ou une page en ligne (son adresse : le Drive, le site ou
+/// s'acquitte un mandat).
 #[derive(Debug, Clone, Serialize)]
 #[serde(untagged)]
 pub(crate) enum OuEstLeDossier {
@@ -456,6 +518,7 @@ pub(crate) enum OuEstLeDossier {
         chemin: std::path::PathBuf,
     },
     Fichier { fichier: socle::fichiers::CheminRelatif },
+    DocumentDuMois { fichier: socle::fichiers::CheminRelatif, nom: socle::fichiers::NomDeFichier, telecharger_a: String, telecharger: &'static str },
     EnLigne { adresse: String },
 }
 
@@ -463,6 +526,13 @@ impl OuEstLeDossier {
     /// Le dossier `id` du Drive, a l'adresse ou Google le montre.
     pub(crate) fn sur_le_drive(id: &envois::drive::IdDrive) -> OuEstLeDossier {
         OuEstLeDossier::EnLigne { adresse: format!("https://drive.google.com/drive/folders/{}", id) }
+    }
+
+    /// Le document `fichier` d'un mois (`documents::DossierDuMois::chemin` : sous `sorties/<mois>/`, ce que
+    /// `/fichier-ecrit` sert), qui s'ouvre ou se telecharge.
+    pub(crate) fn document_du_mois(fichier: socle::fichiers::CheminRelatif) -> OuEstLeDossier {
+        let telecharger_a = socle::ecran::adresse_du_fichier_ecrit(&fichier);
+        OuEstLeDossier::DocumentDuMois { nom: fichier.nom(), fichier, telecharger_a, telecharger: socle::ecran::TELECHARGER_LE_FICHIER }
     }
 }
 

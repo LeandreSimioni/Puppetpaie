@@ -42,7 +42,7 @@ charge! {
         #[serde(skip_serializing_if = "Option::is_none")]
         pub(crate) depuis: Option<Jour> = dit("Depuis le", "le premier jour à lire ; sans lui, tout le journal"),
         #[serde(skip_serializing_if = "Option::is_none")]
-        pub(crate) autres: Option<bool> = dit("Les autres", "vrai : les gestes plus anciens que ceux montrés d'abord").avancee(),
+        pub(crate) autres: Option<bool> = dit("Les autres", "vrai : les gestes plus anciens que ceux montrés d'abord"),
     }
 }
 

@@ -91,7 +91,7 @@ pub const SERVICES: [Service; 3] = [
     },
     Service {
         nom: "courriel",
-        libelle: "Boîte courriel (IMAP et SMTP)",
+        libelle: "Boîte courriel",
         variable: "COURRIEL_MOTDEPASSE",
         sert_a: "envoyer les documents et les contrats, relever les signatures",
         avec_compte: true,

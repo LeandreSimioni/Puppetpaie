@@ -1,4 +1,4 @@
-//! Un faux Drive en memoire (le trait `drive::Drive`), pour `fichiers/sauvegarde.rs`, `fichiers/archivage.rs`, `ouverture.rs` et
+//! Un faux Drive en memoire (le trait `drive::Drive`), pour `fichiers/sauvegarde.rs`, `ouverture.rs` et
 //! `routes/ouverture.rs`.
 //!
 //! AUCUN RESEAU : il ne tient que des dossiers (et leur marque) et des fichiers en memoire, et un journal des appels.

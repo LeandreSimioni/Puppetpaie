@@ -1,14 +1,14 @@
 //! Les routes de l'Historique, hors du detail d'un mois (`historique-mois`) : les annees (leurs DSN, leur cloture, leur
-//! export comptable), les corrections par mois d'origine, l'archive d'un mois dans le Drive, et la reprise du journal
+//! export comptable), les corrections par mois d'origine, et la reprise du journal
 //! depuis ce que les retours attestent.
 
 use std::collections::BTreeSet;
 
 use serde::Serialize;
 
-use crate::catalogue::{Acte, Affiche, Ecran, Fiche, Place, Refus, MANQUE, OPERATION};
+use crate::catalogue::{Acte, Affiche, Ecran, Fiche, Place, MANQUE, OPERATION};
 use crate::catalogue::Route;
-use crate::declaration::{charge, dit, legendes, Legende};
+use crate::declaration::{charge, dit, Legende};
 use crate::etapes::{action, Action, ChargeAnnee};
 use crate::gestes::exercice_ecrit::{ChargeCloture, ChargeExportCompta};
 use crate::enveloppe::{en_json, Charge, Dite, Phrase, Porte, Rendu};
@@ -19,7 +19,7 @@ use crate::SansCharge;
 use droit::contexte::Contexte;
 use socle::mode::Mode;
 use envois::reprise_journal::DepotVu;
-use socle::echec::{Classe, R};
+use socle::echec::R;
 
 pub(crate) const ANNEE: Legende = dit("Année", "l'année, AAAA");
 
@@ -35,18 +35,21 @@ pub const ROUTES: &[Fiche] = &[
         geste: "L'écran de l'Historique : les mois, les années, les corrections, le journal.",
         charge: &ChargeDeLEcran::CHARGE,
         exemple: "{}",
-        rend: "l'écran : la reprise du journal (s'il reste des dépôts à reprendre), qui se déplie ; les mois, les plus récents d'abord, une poignée, un rang chacun (sa pastille, sa DSN, ses documents ; actions : le reprendre ; déplié, historique-mois), et s'il y en a d'autres, le rang « Voir les autres » qui se déplie sur eux (mois_anciens : ces mois seuls) ; les années (gestes : l'export compta, clore ou rouvrir ; le dossier des archives) ; les corrections, par mois d'origine ; à la fin, le journal des gestes, qui se déplie",
+        rend: "l'écran : la reprise du journal (s'il reste des dépôts à reprendre), qui se déplie ; les mois, les plus récents d'abord, une poignée, un rang chacun (sa pastille, sa DSN, ses documents ; actions : le reprendre ; déplié, historique-mois ; tant qu'une valeur d'une fiche attend, ce qui est écrit s'y lit, sa pastille, son dépôt, ses documents, et ce qui se calcule, le reprendre, cède la place à la phrase qui dit ce que le mois attend et à redire, le geste qui ouvre la demande : dit, route valeurs-illisibles, charge), et s'il y en a d'autres, le rang « Voir les autres » qui se déplie sur eux (mois_anciens : ces mois seuls) ; les années (gestes : l'export compta, clore ou rouvrir ; le dossier des archives) ; les corrections, par mois d'origine (tant qu'une valeur d'une fiche attend, un rang qui dit le refus de regularisations à leur place, et son redire) ; à la fin, le journal des gestes, qui se déplie",
         refus: &[OPERATION],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
+        pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Lit,
         phrase: 0,
         ecran: Ecran::Rendu(Place::Historique),
     },
-    lecture(
-        Route::Exercices,
-        "Lister les années : leurs DSN, leur clôture, leur export comptable.",
-        "exercices (chacune : DSN, clôture, export ; actions : l'export compta, comme une action des étapes ; gestes : clôturer une année ouverte, rouvrir une année close) et exercices_dit (aucune année), dossier des archives et dossier_dit (son bouton)",
-    ),
+    Fiche {
+        pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
+        ..lecture(
+            Route::Exercices,
+            "Lister les années : leurs DSN, leur clôture, leur export comptable.",
+            "exercices (chacune : DSN, clôture, export ; actions : l'export compta, comme une action des étapes ; gestes : clôturer une année ouverte, rouvrir une année close) et exercices_dit (aucune année), dossier des archives et dossier_dit (son bouton)",
+        )
+    },
     lecture(Route::Regularisations, "Lister les corrections à porter et portées, par mois d'origine.", "titre (s'il y a des corrections), les corrections, mois par mois (chacun son titre)"),
     Fiche {
         route: Route::Cloture,
@@ -66,7 +69,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Écrire l'export comptable d'une année, du mois du au mois au.",
         charge: &ChargeExportCompta::CHARGE,
         exemple: r#"{"annee":2026,"apercu":true}"#,
-        rend: "l'année, ses mois, les totaux ; le fichier écrit et sa boîte (fichier_ecrit : ce qu'il faut savoir, le télécharger, ouvrir son dossier) ; en aperçu, avertissements",
+        rend: "l'année, ses mois, les totaux ; le fichier écrit et sa boîte (fichier_ecrit : ce qu'il faut savoir, le télécharger, ouvrir son dossier, et encarts : chaque paie restée hors du journal, avec la case qui la règle, remplir) ; en aperçu, avertissements et encarts",
         refus: &[MANQUE, OPERATION],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
@@ -75,31 +78,13 @@ pub const ROUTES: &[Fiche] = &[
         ecran: Ecran::Geste(Place::Historique),
     },
     Fiche {
-        route: Route::Archiver,
-        geste: "Déposer les documents d'un mois dans le Drive de la compagnie.",
-        charge: &ChargeArchiver::CHARGE,
-        exemple: r#"{"mois":"2026-11"}"#,
-        rend: "mois, dossier (dans le Drive), compte, fichiers (nom, octets, remplace), phrase ; une fictive joue le dépôt, rien ne part",
-        refus: &[
-            Refus { classe: Classe::SortieAbsente, corriger: "un mois dont les documents sont écrits (une paie validée)" },
-            Refus { classe: Classe::Google, corriger: "lier le Drive (route google-autoriser), ou ce que la phrase de Google dit" },
-            Refus { classe: Classe::CopieDeDeveloppement, corriger: "rien : une copie de développement n'écrit jamais dans le Drive" },
-            OPERATION,
-        ],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
-        acte: Acte::Ecrit,
-        phrase: 0,
-        // `historique-mois` la rend en geste, sur un mois qui a des documents.
-        ecran: Ecran::GesteAvance(Place::Historique),
-    },
-    Fiche {
         route: Route::JournalReprise,
         geste: "Dire ce qui se reprendrait au journal des envois d'après les retours relevés.",
         charge: &SansCharge::CHARGE,
         exemple: r#"{}"#,
         rend: "ce qui se reprend, ligne par ligne ; l'écran : ce qu'est la reprise, un rang par dépôt à reprendre (quand, son mois, qui l'a déposé, sa pastille), le geste qui les reprend (journal-reprendre)",
         refus: &[OPERATION],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
+        pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Lit,
         phrase: 0,
         // `historique-ecran` la deplie sous le rang de la reprise.
@@ -107,7 +92,7 @@ pub const ROUTES: &[Fiche] = &[
     },
     Fiche {
         route: Route::JournalReprendre,
-        geste: "Reprendre le journal des envois d'après les retours relevés.",
+        geste: "Ajoute au journal les dépôts que les retours attestent et qu'il n'a pas.",
         charge: &SansCharge::CHARGE,
         exemple: r#"{}"#,
         rend: "ce qui a été repris, ligne par ligne (la forme de journal-reprise)",
@@ -116,7 +101,7 @@ pub const ROUTES: &[Fiche] = &[
         acte: Acte::Ecrit,
         phrase: 0,
         // `journal-reprise` la rend en geste, tant qu'il reste à reprendre.
-        ecran: Ecran::GesteAvance(Place::Historique),
+        ecran: Ecran::Geste(Place::Historique),
     },
 ];
 
@@ -130,11 +115,10 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
         }
         Route::Regularisations => {
             let SansCharge {} = charge.lire()?;
-            en_json(regularisations(ctx)?)
+            en_json(regularisations(ctx, crate::redire::preuve(ctx)?)?)
         }
         Route::Cloture => en_json(cloture(ctx, charge.lire()?)?),
         Route::ExportCompta => en_json(crate::gestes::exercice_ecrit::export_compta_route(ctx, charge.lire()?)?),
-        Route::Archiver => en_json(archiver(ctx, charge.lire()?)?),
         Route::JournalReprise => {
             let SansCharge {} = charge.lire()?;
             en_json(reprise(ctx, false)?)
@@ -161,12 +145,6 @@ impl Dite for Regularisations {
 }
 
 impl Dite for ClotureDite {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
-    }
-}
-
-impl Dite for Archive {
     fn phrase(&self) -> &Phrase {
         &self.phrase
     }
@@ -202,7 +180,7 @@ charge! {
     #[derive(Debug, Default, Serialize)]
     struct ChargeDeLEcran {
         #[serde(skip_serializing_if = "Option::is_none")]
-        mois_anciens: Option<bool> = dit("Mois anciens", "vrai : les mois plus anciens que ceux que l'écran montre d'abord, seuls").avancee(),
+        mois_anciens: Option<bool> = dit("Mois anciens", "vrai : les mois plus anciens que ceux que l'écran montre d'abord, seuls"),
     }
 }
 
@@ -276,8 +254,17 @@ fn ecran_de_l_historique(ctx: &Contexte, c: &ChargeDeLEcran) -> R<EcranDeLHistor
     }
     let dossier = crate::ecran::DossierDuRang { dit: String::new(), ou: crate::ecran::OuEstLeDossier::Poste { chemin: documents::DossierHorsDuMois::Exercices.sous(&ctx.racine) }, ouvrir: DOSSIER_DES_ARCHIVES };
     rangs.push(RangDeLEcran { dossiers: vec![dossier], ..RangDeLEcran::dit(ARCHIVES_DES_EXERCICES.to_string(), Vec::new()).dans(L_ANNEE) });
-    // Les corrections, par mois d'origine.
-    for c in regularisations(ctx)?.corrections {
+    // Les corrections, par mois d'origine : elles recalculent des paies, donc prennent la preuve que rien n'attend
+    // (`redire::preuve`) ; sans elle, le refus reste sur leur rang, avec le geste qui ouvre la demande.
+    let corrections = match crate::redire::preuve(ctx) {
+        Ok(rien_n_attend) => regularisations(ctx, rien_n_attend)?.corrections,
+        Err(e) => {
+            let redire = crate::redire::demande_du_refus(&e);
+            rangs.push(RangDeLEcran { redire, ..RangDeLEcran::dit(e.phrase, Vec::new()).dans(LES_CORRECTIONS) });
+            Vec::new()
+        }
+    };
+    for c in corrections {
         let bloc = format!("{} · {}", LES_CORRECTIONS, c.titre);
         for x in c.corrections {
             let (titre, dit) = x.correction.dite();
@@ -319,7 +306,7 @@ struct RepriseDite {
     ecran: EcranRendu<SansCharge>,
 }
 
-const REPRENDRE_CES_DEPOTS: Affiche = Affiche::new("Reprendre ces dépôts");
+const AJOUTER_AU_JOURNAL: Affiche = Affiche::new("Ajouter ces dépôts au journal");
 
 
 /// `journal-reprise` : la reprise du journal d'apres les retours (`envois::reprise_journal::reprise`), ses incidents
@@ -344,7 +331,7 @@ fn reprise(ctx: &Contexte, ecrire: bool) -> R<RepriseDite> {
     ];
     // Ce qui reste a reprendre s'ecrit par `journal-reprendre`.
     let gestes = if n > 0 && !r.ecrit {
-        vec![GesteDeRoute::avec_cases(Route::JournalReprendre, SansCharge {}, REPRENDRE_CES_DEPOTS, Vec::new(), SansCharge {}, SansCharge {})]
+        vec![GesteDeRoute::avec_cases(Route::JournalReprendre, SansCharge {}, AJOUTER_AU_JOURNAL, Vec::new(), SansCharge {}, SansCharge {})]
     } else {
         Vec::new()
     };
@@ -422,11 +409,13 @@ struct CorrectionDite {
 
 /// La route `regularisations` : par mois d'origine, les corrections que la page montre
 /// (`crate::regularisation::corrections_du_mois`) : celles deja portees par la DSN d'un mois suivant, puis celles a porter.
-fn regularisations(ctx: &Contexte) -> R<Regularisations> {
+/// `rien_n_attend` : la preuve qu'aucune valeur d'une fiche n'attend d'etre saisie de nouveau, que les corrections exigent
+/// (`corrections_du_mois`).
+fn regularisations(ctx: &Contexte, rien_n_attend: droit::contexte::RienNAttend) -> R<Regularisations> {
     let mut out = Vec::new();
     let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.lu);
     for mois in engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.mois_saisis(socle::mois::Mois::du_jour(&ctx.aujourdhui))? {
-        let (a_porter, portees) = crate::regularisation::corrections_du_mois(ctx, compagnie, mois)?;
+        let (a_porter, portees) = crate::regularisation::corrections_du_mois(ctx, compagnie, mois, rien_n_attend)?;
         let dite = |correction, etat: &'static str, fait: bool| CorrectionDite { correction, etat, pastille: socle::ecran::Pastille::de(if fait { socle::ecran::EtatDEcran::Fait } else { socle::ecran::EtatDEcran::AFaire }, etat) };
         let mut corrections: Vec<CorrectionDite> = portees.into_iter().map(|c| dite(c, "portée", true)).collect();
         corrections.extend(a_porter.into_iter().map(|c| dite(c, "à porter", false)));
@@ -573,50 +562,4 @@ fn etat_exercices(ctx: &Contexte) -> R<Vec<ExerciceDit>> {
     Ok(out)
 }
 
-/// DEPOSER LES DOCUMENTS D'UN MOIS DANS LE DRIVE (`archivage::archiver`) : `PuppetPaie/<la compagnie>/archives/<mois>`
-/// du compte lie. Une
-/// compagnie fictive joue le depot (`archivage::DriveJoue`) : la meme liste, rien ne part.
-fn archiver(ctx: &Contexte, charge: ChargeArchiver) -> R<Archive> {
-    use crate::gestes::archivage;
-    let joue = compagnie::bridage::branchement(&ctx.racine)?.joue();
-    let mut drive_joue = archivage::DriveJoue;
-    let client: Option<&mut dyn envois::drive::Drive> = if joue { Some(&mut drive_joue) } else { None };
-    let r = archivage::archiver(&ctx.racine, charge.mois, compagnie::sauvegarde::RACINE_DRIVE, client).map_err(|e| e.echec)?;
-    let dossier = format!("{}/{}/{}/{}", r.racine_drive, r.compagnie, compagnie::sauvegarde::ARCHIVES, r.mois);
-    // Le dossier du Drive tel que l'écran le dit : ses dossiers séparés comme les places de l'écran.
-    let ou = format!("{} › {} › {} › {}", r.racine_drive, r.compagnie, compagnie::sauvegarde::ARCHIVES, r.mois);
-    let phrase = if joue {
-        socle::phrase!("Compagnie fictive : rien ne part au Drive. {} fichier(s) iraient dans le dossier {}.", r.fichiers.len(), ou)
-    } else {
-        socle::phrase!("{} fichier(s) déposé(s) dans le Drive, dossier {}.", r.fichiers.len(), ou)
-    };
-    let fichiers = r.fichiers.into_iter().map(|f| FichierDepose { nom: f.nom.into(), octets: f.octets, remplace: f.remplace }).collect();
-    Ok(Archive { phrase, mois: r.mois, dossier, compte: r.compte, fichiers })
-}
-
-charge! {
-    /// La charge d'`archiver` : le mois.
-    #[derive(Debug)]
-    struct ChargeArchiver {
-        mois: socle::mois::Mois = legendes::MOIS,
-    }
-}
-
-/// Ce que rend `archiver` : sa phrase, le mois, le dossier du Drive, le compte lie, et chaque fichier depose.
-#[derive(Debug, Serialize)]
-struct Archive {
-    phrase: Phrase,
-    mois: socle::mois::Mois,
-    dossier: String,
-    compte: Option<String>,
-    fichiers: Vec<FichierDepose>,
-}
-
-/// Un fichier depose dans le Drive : son nom, ses octets, s'il en remplace un.
-#[derive(Debug, Serialize)]
-struct FichierDepose {
-    nom: String,
-    octets: socle::grandeurs::Octets,
-    remplace: bool,
-}
 

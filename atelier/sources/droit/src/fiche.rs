@@ -112,7 +112,7 @@ pub fn nulle_ou_dite<'de, D: Deserializer<'de>, T: DeserializeOwned + FormeDeCas
     };
     match lue {
         socle::forme::Remplie::Nulle => Ok(None),
-        socle::forme::Remplie::Vide => Err(serde::de::Error::custom("un texte vide ne dit rien : le vide s'écrit null")),
+        socle::forme::Remplie::Vide => Err(serde::de::Error::custom(socle::forme::RIEN_D_ECRIT)),
         socle::forme::Remplie::Dite(v) => Ok(Some(v)),
     }
 }
@@ -1474,6 +1474,8 @@ pub enum OuRemplir {
     Coffre,
     #[serde(rename = "importer")]
     Import,
+    #[serde(rename = "plan-comptable")]
+    PlanComptable,
 }
 
 impl OuRemplir {
@@ -1483,7 +1485,7 @@ impl OuRemplir {
             OuRemplir::Entreprise => Some(FicheNommee::Entreprise),
             OuRemplir::Salarie { cle, .. } => Some(FicheNommee::Salarie(cle.clone())),
             OuRemplir::Spectacle { cle, .. } => Some(FicheNommee::Spectacle(cle.clone())),
-            OuRemplir::Metiers | OuRemplir::Organismes | OuRemplir::ModelesContrat | OuRemplir::Rubriques | OuRemplir::Identite | OuRemplir::Coffre | OuRemplir::Import => None,
+            OuRemplir::Metiers | OuRemplir::Organismes | OuRemplir::ModelesContrat | OuRemplir::Rubriques | OuRemplir::Identite | OuRemplir::Coffre | OuRemplir::Import | OuRemplir::PlanComptable => None,
         }
     }
 
@@ -1500,6 +1502,7 @@ impl OuRemplir {
             OuRemplir::Identite => "identite",
             OuRemplir::Coffre => "coffre",
             OuRemplir::Import => "importer",
+            OuRemplir::PlanComptable => "plan-comptable",
         }
     }
 
@@ -1517,6 +1520,7 @@ impl OuRemplir {
             OuRemplir::Identite => "Configuration › Signature & tampon".to_string(),
             OuRemplir::Coffre => "Configuration › Mots de passe".to_string(),
             OuRemplir::Import => "Configuration › Reprendre l'historique".to_string(),
+            OuRemplir::PlanComptable => "Configuration › Plan comptable".to_string(),
         }
     }
 }
@@ -2625,10 +2629,10 @@ macro_rules! fiche {
                 $datee::depuis(self, cle)
             }
 
-            fn changer(&mut self, ch: $ch, depuis: Option<&Jour>, premiere_datee: bool, note: Option<&str>) {
+            fn changer(&mut self, ch: $ch, depuis: Option<&Jour>, premiere_datee: bool, note: Option<&str>, montree_au: Option<&Jour>) {
                 match ch {
-                    $( $ch::$var(x) => dater(&mut self.$champ, x, depuis, premiere_datee, note), )*
-                    $( $( $ch::$pvar(x) => dater(&mut self.$pchamp, x, depuis, premiere_datee, note), )* )*
+                    $( $ch::$var(x) => dater(&mut self.$champ, x, depuis, premiere_datee, note, montree_au), )*
+                    $( $( $ch::$pvar(x) => dater(&mut self.$pchamp, x, depuis, premiere_datee, note, montree_au), )* )*
                 }
             }
 
@@ -2663,10 +2667,10 @@ macro_rules! fiche {
             fn neuve(plate: &$plate) -> $datee {
                 let mut f = $datee::default();
                 $( if plate.$champ.is_some() {
-                    dater(&mut f.$champ, plate.$champ.clone(), None, false, None);
+                    dater(&mut f.$champ, plate.$champ.clone(), None, false, None, None);
                 } )*
                 $( $( if plate.$piece.cases.$pchamp.is_some() {
-                    dater(&mut f.$pchamp, plate.$piece.cases.$pchamp.clone(), None, false, None);
+                    dater(&mut f.$pchamp, plate.$piece.cases.$pchamp.clone(), None, false, None, None);
                 } )* )*
                 f.noter(plate);
                 f
@@ -2701,8 +2705,8 @@ pub trait FicheDatee: Clone + Default + PartialEq + Serialize + DeserializeOwned
     /// que la fiche ne dit pas, ou que la forme ne declare pas.
     fn depuis(&self, cle: CaseDeFiche) -> Vec<Option<Jour>>;
 
-    /// LA CASE QUE `ch` CHANGE S'ECRIT DATEE (`dater`, `premiere_datee` compris) : sa valeur, ou vide.
-    fn changer(&mut self, ch: Self::Changement, depuis: Option<&Jour>, premiere_datee: bool, note: Option<&str>);
+    /// LA CASE QUE `ch` CHANGE S'ECRIT DATEE (`dater`, `premiere_datee` et `montree_au` compris) : sa valeur, ou vide.
+    fn changer(&mut self, ch: Self::Changement, depuis: Option<&Jour>, premiere_datee: bool, note: Option<&str>, montree_au: Option<&Jour>);
 
     /// La case que `ch` change, posee dans la fiche a un jour `plate` : sa valeur, ou vide.
     fn appliquer(plate: &mut Self::Plate, ch: Self::Changement);
@@ -2977,13 +2981,22 @@ pub fn temps_au<T: Clone>(liste: &[Datee<T>], jour: &Jour, meme: impl Fn(&T, &T)
 /// jour (le taux de PAS recu, BOI-IR-PAS-30-10-50 § 20 ; une ligne du taux AT/MP, a la date de sa notification) ; dans une
 /// liste vide, elle vaut a partir de `depuis`, et avant lui la case est vide. Une valeur deja ecrite au meme jour est
 /// remplacee (une correction du meme jour d'effet). `note` dit pourquoi.
-pub fn dater<T>(liste: &mut Option<Vec<Datee<T>>>, valeur: Option<T>, depuis: Option<&Jour>, premiere_datee: bool, note: Option<&str>) {
+///
+/// `montree_au` : le jour de la fiche ou l'on a vu la valeur qu'on remplace (l'ecran l'a montree a ce jour). Ce qu'on
+/// change est ce qu'on a vu : une valeur ecrite apres `depuis` et au plus tard ce jour-la se remplace aussi, sinon la
+/// fiche montrerait encore, a ce jour, la valeur qu'on vient de changer. Une valeur a venir, apres lui, reste ; une valeur
+/// illisible ne se remplace que redite (`premiere_illisible`). `None` : seule la valeur du jour `depuis` se remplace.
+pub fn dater<T>(liste: &mut Option<Vec<Datee<T>>>, valeur: Option<T>, depuis: Option<&Jour>, premiere_datee: bool, note: Option<&str>, montree_au: Option<&Jour>) {
     let liste = liste.get_or_insert_with(Vec::new);
     if liste.is_empty() && premiere_datee && depuis.is_some() {
         liste.push(Datee::dite(None, None, None));
     }
     let depuis = if liste.is_empty() { None } else { depuis.copied() };
-    liste.retain(|e| e.depuis != depuis);
+    let remplacee = |e: &Datee<T>| match montree_au {
+        Some(jour) => !e.est_illisible() && e.depuis > depuis && e.depuis.is_some_and(|j| j <= *jour),
+        None => false,
+    };
+    liste.retain(|e| e.depuis != depuis && !remplacee(e));
     liste.push(Datee::dite(depuis, valeur, note.map(str::trim).filter(|n| !n.is_empty()).map(str::to_string)));
     liste.sort_by_key(|e| e.depuis); // stable : a meme date, la derniere ecrite gagne
 }
@@ -3836,8 +3849,6 @@ fiche! {
         LicenceSpectacle(String) = "licence_spectacle" => licence_spectacle,
         FranceTravailDossierRecouvrement(String) = "france_travail_dossier_recouvrement" => france_travail_dossier_recouvrement,
         CongesspectaclesAdherent(String) = "congesspectacles_adherent" => congesspectacles_adherent,
-        AffiliationFranceTravail(String) = "affiliation_france_travail" => affiliation_france_travail,
-        RetraiteComplementaire(String) = "retraite_complementaire" => retraite_complementaire,
         OrganisationPatronale(crate::forme_bareme::OrganisationPatronale) = "organisation_patronale" => organisation_patronale,
         OrganisationPatronaleDepuis(Jour) = "organisation_patronale_depuis" => organisation_patronale_depuis,
         EmploieDesPermanents(bool) = "emploie_des_permanents" => emploie_des_permanents,
@@ -3896,6 +3907,14 @@ fiche! {
     notes {
         /// D'ou vient le fichier (une compagnie d'essai le dit).
         note,
+    }
+    memoires {}
+    non_lues {
+        /// LE NUMERO D'AFFILIATION FRANCE TRAVAIL SPECTACLE, une case retiree : aucun calcul, document ni declaration
+        /// ne le lisait.
+        affiliation_france_travail = "affiliation_france_travail",
+        /// LA CAISSE DE RETRAITE COMPLEMENTAIRE, une case retiree : aucun calcul, document ni declaration ne la lisait.
+        retraite_complementaire = "retraite_complementaire",
     }
 }
 
@@ -4547,5 +4566,22 @@ mod tests {
         let j = |ecrit: &str| -> Jour { socle::forme::lire_texte(&format!("\"{}\"", ecrit), "le jour du test").unwrap() };
         assert_eq!(f.au(&j("2026-11-01")).actif, None);
         assert!(f.au(&j("2026-11-02")).actif.oui());
+    }
+
+    /// UNE FICHE EMPLOYEUR ECRITE AVANT LE RETRAIT DE DEUX CASES (le numero France Travail Spectacle, la caisse de retraite
+    /// complementaire) s'ouvre encore : ses cles se lisent et ne disent rien, et la fiche reecrite ne les porte plus.
+    #[test]
+    fn une_fiche_employeur_qui_porte_des_cases_retirees_s_ouvre() {
+        let texte = r#"{
+            "siret": [{"valeur": "73282932000074"}],
+            "affiliation_france_travail": [{"valeur": "80000052008"}],
+            "retraite_complementaire": [{"valeur": "AUDIENS"}]
+        }"#;
+        let f: FicheEntrepriseDatee = socle::forme::lire_texte(texte, "config/entreprise.json").unwrap();
+        let ecrit = socle::ecriture::json_en_ligne(&f);
+        assert!(ecrit.contains("73282932000074"), "{}", ecrit);
+        for retiree in ["affiliation_france_travail", "retraite_complementaire"] {
+            assert!(!ecrit.contains(retiree), "{} se réécrit : {}", retiree, ecrit);
+        }
     }
 }

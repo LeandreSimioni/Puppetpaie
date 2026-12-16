@@ -615,12 +615,12 @@ charge! {
     pub(crate) struct ChargeNature {
         pub(crate) salarie: IdSalarie = legendes::SALARIE,
         pub(crate) nature: droit::natures::NatureDeContrat = dit("Nature du contrat", "une nature que ses pièces permettent (cdi, cdd, cddu_spectacle…)"),
-        pub(crate) debut: Option<Jour> = dit("Début du contrat", "le contrat court encore : son début").avancee(),
-        pub(crate) fin: Option<Jour> = dit("Fin prévue", "son terme, s'il en a un").avancee(),
-        pub(crate) numero: Option<engagement::numeros::NumeroContrat> = dit("Numéro du contrat", "son numéro, tel que la DSN de l'ancien logiciel l'a déclaré").avancee(),
+        pub(crate) debut: Option<Jour> = dit("Début du contrat", "le contrat court encore : son début"),
+        pub(crate) fin: Option<Jour> = dit("Fin prévue", "son terme, s'il en a un"),
+        pub(crate) numero: Option<engagement::numeros::NumeroContrat> = dit("Numéro du contrat", "son numéro, tel que la DSN de l'ancien logiciel l'a déclaré"),
         /// Le salaire, un nombre, ou tel que la personne l'a tape (« 1 850,00 »), converti a la porte (`Charge::lire`).
-        pub(crate) salaire: Option<socle::grandeurs::MontantUnitaire> = dit("Salaire mensuel brut", "son salaire mensuel").avancee(),
-        pub(crate) quotite: Option<socle::grandeurs::Heures> = dit("Heures par mois", "sa durée du travail, en heures par mois").avancee(),
+        pub(crate) salaire: Option<socle::grandeurs::MontantUnitaire> = dit("Salaire mensuel brut", "son salaire mensuel"),
+        pub(crate) quotite: Option<socle::grandeurs::Heures> = dit("Heures par mois", "sa durée du travail, en heures par mois"),
         pub(crate) motif: Option<droit::natures::MotifDeRecours> = dit("Motif du CDD", "pourquoi ce CDD a été conclu, que la DSN déclare"),
     }
 }

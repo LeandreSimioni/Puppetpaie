@@ -116,6 +116,14 @@ pub struct TableauRendu {
 /// L'ADRESSE OU LA FENETRE SERT UN FICHIER ECRIT (`FichierEcrit`), le chemin sous la compagnie en parametre `f`.
 pub const ADRESSE_D_UN_FICHIER_ECRIT: &str = "/fichier-ecrit";
 
+/// Le bouton qui telecharge un fichier ecrit.
+pub const TELECHARGER_LE_FICHIER: &str = "Télécharger le fichier";
+
+/// L'adresse ou la fenetre sert le fichier `chemin`, ecrit sous la compagnie (`ADRESSE_D_UN_FICHIER_ECRIT`).
+pub fn adresse_du_fichier_ecrit(chemin: &crate::fichiers::CheminRelatif) -> String {
+    format!("{}?f={}", ADRESSE_D_UN_FICHIER_ECRIT, crate::html::pourcent(chemin.texte(), "/"))
+}
+
 /// UN FICHIER QUE LE LOGICIEL VIENT D'ECRIRE, tel que l'ecran le propose (Leandre, 13/12/2026 : « un pop-up ou on
 /// telecharge le zip ou on ouvre le dossier ») : ce que la boite dit (son titre, sa phrase, ce qu'il faut savoir), le
 /// fichier sous la compagnie et son nom, l'adresse ou la fenetre le sert et le bouton qui le telecharge, le dossier ou il
@@ -146,9 +154,9 @@ impl FichierEcrit {
             dit,
             a_savoir: Vec::new(),
             nom: crate::fichiers::NomDeFichier::du(fichier)?,
-            adresse: format!("{}?f={}", ADRESSE_D_UN_FICHIER_ECRIT, crate::html::pourcent(chemin.texte(), "/")),
+            adresse: adresse_du_fichier_ecrit(&chemin),
             chemin,
-            telecharger: if zip { "Télécharger le zip" } else { "Télécharger le fichier" },
+            telecharger: if zip { "Télécharger le zip" } else { TELECHARGER_LE_FICHIER },
             dossier,
             ouvrir: "Ouvrir le dossier",
         })
@@ -256,27 +264,40 @@ pub struct RangeeRendue {
     /// rangee n'a pas d'etat.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub couleur: Option<&'static str>,
+    /// LE « i » DE SES CELLULES, une par colonne : ce qui fonde ce que la cellule dit (le texte qui fixe la date d'un
+    /// prelevement), que la page pose dans la bulle « i » de la case ; aucun : rien a dire.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub infos: Vec<Option<String>>,
 }
 
 impl RangeeRendue {
     /// Une rangee qui ne se saisit pas.
     pub fn de(sorte: SorteDeRangee, cellules: Vec<Option<String>>) -> RangeeRendue {
-        RangeeRendue { sorte, cellules, saisie: None, corrige: None, couleur: None }
+        RangeeRendue { sorte, cellules, saisie: None, corrige: None, couleur: None, infos: Vec::new() }
     }
 
     /// Une ligne, la rangee `rang` de la case du tableau.
     pub fn saisie(cellules: Vec<Option<String>>, rang: usize) -> RangeeRendue {
-        RangeeRendue { sorte: SorteDeRangee::Ligne, cellules, saisie: Some(rang), corrige: None, couleur: None }
+        RangeeRendue { sorte: SorteDeRangee::Ligne, cellules, saisie: Some(rang), corrige: None, couleur: None, infos: Vec::new() }
     }
 
     /// Une ligne deja lue, qui se corrige (`corrige`).
     pub fn a_corriger(cellules: Vec<Option<String>>, corrige: RangeeACorriger) -> RangeeRendue {
-        RangeeRendue { sorte: SorteDeRangee::Ligne, cellules, saisie: None, corrige: Some(corrige), couleur: None }
+        RangeeRendue { sorte: SorteDeRangee::Ligne, cellules, saisie: None, corrige: Some(corrige), couleur: None, infos: Vec::new() }
     }
 
     /// La meme, dans l'etat que dit la pastille `p` : sa couleur ; ses mots sont la cellule de la colonne de l'etat.
     pub fn en_etat(self, p: &Pastille) -> RangeeRendue {
         RangeeRendue { couleur: Some(p.couleur), ..self }
+    }
+
+    /// La meme, la cellule de la colonne `colonne` disant `dit` dans sa bulle « i ».
+    pub fn avec_le_i(mut self, colonne: usize, dit: String) -> RangeeRendue {
+        if self.infos.len() <= colonne {
+            self.infos.resize(colonne + 1, None);
+        }
+        self.infos[colonne] = Some(dit);
+        self
     }
 }
 
@@ -293,14 +314,23 @@ pub enum SorteDeRangee {
 }
 
 impl SorteDeRangee {
-    /// Son code, tel que le JSON l'ecrit (« ligne », « detail », « sous_total », « total_general ») : la colonne d'un
-    /// fichier CSV qui dit la sorte de chaque rangee le porte.
+    /// Son code, tel que le JSON l'ecrit (« ligne », « detail », « sous_total », « total_general »).
     pub fn code(self) -> &'static str {
         match self {
             SorteDeRangee::Ligne => "ligne",
             SorteDeRangee::Detail => "detail",
             SorteDeRangee::SousTotal => "sous_total",
             SorteDeRangee::TotalGeneral => "total_general",
+        }
+    }
+
+    /// Son nom, en mots : la colonne d'un fichier CSV qui dit la sorte de chaque rangee le porte.
+    pub fn libelle(self) -> &'static str {
+        match self {
+            SorteDeRangee::Ligne => "Ligne",
+            SorteDeRangee::Detail => "Détail",
+            SorteDeRangee::SousTotal => "Sous-total",
+            SorteDeRangee::TotalGeneral => "Total général",
         }
     }
 

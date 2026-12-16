@@ -95,8 +95,8 @@ const CALE: &str = r#"<script>
 ///   cette fenetre par son mot de passe (en ligne de commande, `--racine` et la seance du coffre) ; `accueil` : revenir
 ///   aux tuiles ;
 /// - `ligne_de_commande` : la ligne de commande a-t-elle fait prendre une compagnie a la fenetre (la page revient sur `/`) ;
-/// - `fermer`, `redemarrer` : fermer la fenetre, la rouvrir sur la version prete ; `maj` : ou en est la recherche que la
-///   fenetre mene en fond (la version, elle, est la route `maj-etat`) ; `site` : ouvrir dans le navigateur du poste le site
+/// - `fermer`, `redemarrer` : fermer la fenetre, la rouvrir sur la version prete (ou en est sa recherche, c'est la route
+///   `maj-recherche`) ; `site` : ouvrir dans le navigateur du poste le site
 ///   de l'editeur (le lien de l'auteur, `poste::ouvrir_site`, qui refuse toute autre adresse) ; `ouvrir` : ouvrir dans
 ///   l'explorateur un dossier de l'installation qu'une route a rendu (« Où est le logiciel »).
 /// Dans l'une et l'autre page, quand la fenetre sait faire choisir un dossier (`Fenetre::choisir_un_dossier`, posee par la
@@ -104,10 +104,10 @@ const CALE: &str = r#"<script>
 /// Dans l'une et l'autre page : `ecran_attendre` et `ecran_rendre`, l'ecran partage avec l'agent (`EcranPartage`).
 /// Le parametre de l'adresse qui porte le jeton de la fenetre (`autorise`), la premiere fois : ensuite, un cookie.
 const JETON: &str = "jeton";
-const NOMS_ACCUEIL: &[&str] = &["choisir", "verifier", "accueil", "fermer", "redemarrer", "maj", "site", "ouvrir", "ligne_de_commande", "ecran_attendre", "ecran_rendre"];
-/// Dans la page d'une compagnie : revenir aux compagnies, la mise a jour (`js/mise-a-jour.js`), ouvrir ce qu'une route a
+const NOMS_ACCUEIL: &[&str] = &["choisir", "verifier", "accueil", "fermer", "redemarrer", "site", "ouvrir", "ligne_de_commande", "ecran_attendre", "ecran_rendre"];
+/// Dans la page d'une compagnie : revenir aux compagnies, redemarrer sur la version prete (`js/mise-a-jour.js`), ouvrir ce qu'une route a
 /// rendu (`poste.rs`), le site de l'editeur (`site`), la veille de la fenetre (`js/veille.js`).
-const NOMS_LOGICIEL: &[&str] = &["accueil", "maj", "redemarrer", "site", "ouvrir", "veille", "veille_etape", "veille_maintenant", "servies", "ecran_attendre", "ecran_rendre"];
+const NOMS_LOGICIEL: &[&str] = &["accueil", "redemarrer", "site", "ouvrir", "veille", "veille_etape", "veille_maintenant", "servies", "ecran_attendre", "ecran_rendre"];
 /// Le selecteur de dossier du systeme, quand la fenetre en a un.
 const CHOISIR_DOSSIER: &str = "choisir_dossier";
 
@@ -155,7 +155,6 @@ enum Geste {
     },
     Veille { ok: bool, etat: Box<EtatDeLaVeille> },
     Etape { ok: bool, etat: veille::EtapeDeLaVeille },
-    Maj { ok: bool, etat: compagnie::maj::EtatDeLaRecherche },
     /// Les routes que la ligne de commande a fait servir par la fenetre apres le numero que la page a vu
     /// (`Fenetre::de_la_ligne_de_commande`), et le dernier numero.
     Servies { ok: bool, dernier: u64, servies: Vec<RouteServie> },
@@ -502,7 +501,8 @@ pub fn page_logiciel(racine: &Path, jeton: &socle::secret::Secret, noms: &[&str]
         .replace("{{COPIE_TEXTE}}", &installation::texte_copie(racine)?)
         .replace("{{STYLE_COMPAGNIE}}", &style_de_la_compagnie(racine)?)
         .replace("{{PHRASES}}", &socle::ecriture::json_en_ligne(&PHRASES_DE_LA_FENETRE))
-        .replace("{{VERSION_DITE}}", &format!("version {}{}", version(), if compagnie::bridage::est_bride() { " &middot; d&eacute;mo" } else { "" }));
+        // La version se lit a cote de « Logiciel a jour » (`maj::Recherche::etat`) ; sous le nom, la demo seule.
+        .replace("{{VERSION_DITE}}", if compagnie::bridage::est_bride() { "d&eacute;mo" } else { "" });
     let cale = CALE.replace("{{JETON}}", jeton.devoiler()).replace("{{NOMS}}", &socle::ecriture::json_en_ligne(noms)).replace("{{EMPREINTE}}", &empreinte()).replace("{{MOTS}}", &json_dans_la_page(&routes::ouverture::mots_de_la_page()));
     // Avant le PREMIER script de la page (`/js/montrer.js`, puis `/js/tuyau.js`, qui definit `api`) : la cale doit exister
     // avant eux.
@@ -971,8 +971,6 @@ impl Fenetre {
             ("veille", Phase::Ouverte { veille, .. }) => Ok(Geste::Veille { ok: true, etat: Box::new(veille.suivie()) }),
             ("veille_etape", Phase::Ouverte { veille, .. }) => Ok(Geste::Etape { ok: true, etat: veille.etape() }),
             ("veille_maintenant", Phase::Ouverte { veille, .. }) => Ok(Geste::Veille { ok: true, etat: Box::new(veille.tour(false, false)) }),
-            // Ou en est la recherche de la mise a jour : l'accueil et la page d'une compagnie l'affichent.
-            ("maj", _) => Ok(Geste::Maj { ok: true, etat: compagnie::maj::RECHERCHE.etat() }),
             // Le site de l'editeur, dans le navigateur du poste : la fenetre ne quitte jamais sa page.
             ("site", _) => {
                 poste::ouvrir_site(&socle::garde_reseau::Url::lire(texte(args, 0)?)?)?;
@@ -1396,8 +1394,11 @@ impl Fenetre {
         }
     }
 
-    /// UN FICHIER QUE LE LOGICIEL A ECRIT, a telecharger (`socle::ecran::FichierEcrit`) : son chemin sous la compagnie
-    /// (`f`), pris seulement dans les dossiers ou le logiciel ecrit ce qui se telecharge (les exports, les exercices).
+    /// UN FICHIER QUE LE LOGICIEL A ECRIT, a telecharger (`socle::ecran::FichierEcrit`, le document d'un mois de
+    /// l'Historique) : son chemin sous la compagnie (`f`), pris seulement dans les dossiers ou le logiciel ecrit ce qui se
+    /// telecharge : les exports, les exercices, les apercus (celui d'un bulletin, d'un modele de contrat) et les documents
+    /// de chaque mois (`sorties/<mois>/`, son envoi compris). Les fiches des salaries, sous `sorties/` mais hors d'un mois,
+    /// ne s'y servent pas.
     fn fichier_ecrit(&self, r: &Requete) -> Reponse {
         let dit = |statut: u16, phrase: String| Reponse::nouvelle(statut, "text/plain; charset=utf-8", phrase.into_bytes());
         let interdit = || dit(403, "Ce fichier ne se télécharge pas d'ici.".to_string());
@@ -1408,8 +1409,18 @@ impl Fenetre {
         }
         let Some(Ok(chemin)) = r.param("f").map(socle::fichiers::CheminRelatif::lire) else { return introuvable() };
         // Sous l'un des dossiers permis, avant de rien demander au disque : un chemin d'ailleurs ne dit pas s'il existe.
-        let permis = [documents::DossierDeTravail::Exports.sous(&racine), documents::DossierHorsDuMois::Exercices.sous(&racine)];
+        let mut permis = vec![
+            documents::DossierDeTravail::Exports.sous(&racine),
+            documents::DossierHorsDuMois::Exercices.sous(&racine),
+            documents::DossierDeTravail::Apercus.sous(&racine),
+        ];
         let fichier = racine.join(chemin.texte());
+        // Sous les sorties, le dossier qui porte le nom d'un mois, et lui seul : lu dans le chemin, sans rien demander au disque.
+        let des_mois = documents::DossierDuMois::des_mois(&racine);
+        if let Ok(sous) = fichier.strip_prefix(&des_mois) {
+            let du_mois = sous.components().next().map(|c| c.as_os_str()).filter(|n| socle::mois::Mois::du_nom(n).is_some());
+            permis.extend(du_mois.map(|n| des_mois.join(n)));
+        }
         let Some(sien) = permis.iter().find(|d| fichier.starts_with(d)) else { return interdit() };
         let panne = |e: std::io::Error| dit(500, socle::fichiers::panne_fichier(&e, std::path::Path::new(chemin.texte())));
         // Puis tel qu'il est sur le disque, liens suivis, et son dossier aussi : un lien pose dans `exports/` vers un
@@ -1420,10 +1431,12 @@ impl Fenetre {
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => return introuvable(),
             Err(e) => return panne(e),
         };
-        match sien.canonicalize() {
-            Ok(d) if vrai.starts_with(&d) => {}
-            Ok(_) => return interdit(),
-            Err(e) => return panne(e),
+        // Le dossier permis, tel qu'il est sur le disque, est lui-meme dans la compagnie : un dossier permis qui serait un
+        // lien vers ailleurs ne se sert pas.
+        match (sien.canonicalize(), racine.canonicalize()) {
+            (Ok(d), Ok(r)) if vrai.starts_with(&d) && d.starts_with(&r) => {}
+            (Ok(_), Ok(_)) => return interdit(),
+            (Err(e), _) | (_, Err(e)) => return panne(e),
         }
         let sorte = match vrai.extension().and_then(|e| e.to_str()).map(str::to_ascii_lowercase).as_deref() {
             Some("zip") => "application/zip",

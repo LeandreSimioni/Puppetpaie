@@ -40,11 +40,15 @@ const ANNEE: Legende = dit("Année", "l'année, AAAA");
 const PERIODE_D_EXPORT: Legende = dit("Quand", "un mois, une année, ou toutes les années : une de celles que exports-periodes offre pour l'état");
 /// La periode d'un dossier, que `dossier-formes` offre (`catalogue::Forme::Periode`).
 pub(crate) const PERIODE: Legende = dit("Quand", "un mois, une année, ou toutes les années : une de celles que dossier-formes offre");
-const ANALYTIQUE: Legende = dit("Par spectacle", "vrai : par spectacle").avancee();
-const REGROUPEMENT_D_EXPORT: Legende = dit("Regroupement", "le regroupement des lignes, parmi ceux que l'état propose (exports-periodes)").avancee();
-const FORMAT_D_EXPORT: Legende = dit("Format", "le format du fichier, parmi ceux que l'état propose (exports-periodes)").avancee();
-const COORDONNEES_D_EXPORT: Legende = dit("Coordonnées", "vrai : les coordonnées des salariés, quand l'état les propose").avancee();
-const LOGICIEL_D_EXPORT: Legende = dit("Logiciel du comptable", "le logiciel du comptable, pour les écritures comptables : il fixe le format").avancee();
+/// Les salaries d'un dossier : ceux qu'on coche, au moins un ; rien de coche ne vaut pas tous.
+pub(crate) const SALARIES_DU_DOSSIER: Legende = dit("Salariés", "les clés des salariés cochés, au moins un, parmi ceux que dossier-formes offre");
+/// Ce que porte un dossier : les sortes cochees, au moins une ; toutes le sont d'avance.
+pub(crate) const SORTES_DU_DOSSIER: Legende = dit("Sortes de documents", "les sortes de documents cochées (bulletins, contrats…), au moins une");
+const ANALYTIQUE: Legende = dit("Par spectacle", "vrai : par spectacle");
+const REGROUPEMENT_D_EXPORT: Legende = dit("Regroupement", "le regroupement des lignes, parmi ceux que l'état propose (exports-periodes)");
+const FORMAT_D_EXPORT: Legende = dit("Format", "le format du fichier, parmi ceux que l'état propose (exports-periodes)");
+const COORDONNEES_D_EXPORT: Legende = dit("Coordonnées", "vrai : les coordonnées des salariés, quand l'état les propose");
+const LOGICIEL_D_EXPORT: Legende = dit("Logiciel du comptable", "le logiciel du comptable, pour les écritures comptables : il fixe le format");
 
 /// Une lecture des Exports, sans charge : un rang de l'ecran des exports se deplie sur elle.
 const fn lecture(route: Route, geste: &'static str, rend: &'static str) -> Fiche {
@@ -59,6 +63,7 @@ pub const ROUTES: &[Fiche] = &[
     Fiche {
         charge: &ChargeDossierFormes::CHARGE,
         ecran: Ecran::Rendu(Place::Exports),
+        pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         ..lecture(Route::ExportsEcran, "L'écran des exports : un état, les documents, les heures et cachets.", "trois rangs, chacun se dépliant sur sa lecture : exports-periodes, dossier-formes (le salarié dit coché), droits")
     },
     Fiche {
@@ -67,7 +72,8 @@ pub const ROUTES: &[Fiche] = &[
     },
     Fiche {
         charge: &ChargeDesEtats::CHARGE,
-        ..lecture(Route::ExportsPeriodes, "Dire ce qui s'exporte : les états d'une famille, leurs périodes et formats.", "l'écran des états : la liste des familles ; la famille choisie, celle de ses états ; l'état choisi, ses cases (période, regroupement, logiciel du comptable et analytique, format quand aucun logiciel ne le fixe, coordonnées), montrant ce que la charge en dit, sinon ce qu'il propose, et relues à chaque case changée ; ce que le plan comptable ne tient pas dans le format du logiciel ; les libellés trop longs pour le format, quand il y en a, en un rang qui se déplie sur libelles-courts ; son aperçu (exporter-apercu) et le geste qui l'écrit (exporter), qui partent avec les cases ; aucun mois payé : rien à exporter")
+        pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
+        ..lecture(Route::ExportsPeriodes, "Dire ce qui s'exporte : les états d'une famille, leurs périodes et formats.", "l'écran des états : la liste des familles ; la famille choisie, celle de ses états ; l'état choisi, ses cases (période, regroupement, logiciel du comptable et analytique, format quand aucun logiciel ne le fixe, coordonnées), montrant ce que la charge en dit, sinon ce qu'il propose, et relues à chaque case changée ; ce que le plan comptable ne tient pas dans le format du logiciel ; les libellés trop longs pour le format, quand il y en a, en un rang qui se déplie sur libelles-courts ; son aperçu (exporter-apercu) et le geste qui l'écrit (exporter), qui partent avec les cases et portent ce qu'elles montrent (valeurs) ; aucun mois payé : rien à exporter")
     },
     Fiche {
         route: Route::CascRegularise,
@@ -80,14 +86,14 @@ pub const ROUTES: &[Fiche] = &[
         acte: Acte::Ecrit,
         phrase: 0,
         // `exporter` la rend en geste, une annee par geste, dans la regularisation CASC-SVP.
-        ecran: Ecran::GesteAvance(Place::Exports),
+        ecran: Ecran::Geste(Place::Exports),
     },
     Fiche {
         route: Route::Exporter,
         geste: "Exporter un état (livre de paie, charges…) en tableau ou en fichier.",
         charge: &ChargeExporter::CHARGE,
         exemple: r#"{"etat":"livre-de-paie","periode":"2026-11","regroupement":"salarie","format":"csv"}"#,
-        rend: "l'état, et le fichier écrit (fichier_ecrit : celui du livre ou du tableau, et sa boîte : le télécharger, ou ouvrir son dossier) ; l'écran de ce qu'il dit et de son tableau (la régularisation CASC-SVP : ses étapes, ses gestes, dont l'envoi, une date par année), qui se pose sous les gestes de l'écran des états (apres : poser_dessous)",
+        rend: "l'état, et le fichier écrit (fichier_ecrit : celui du livre ou du tableau, et sa boîte : le télécharger, ou ouvrir son dossier) ; l'écran de ce qu'il dit et de son tableau (la régularisation CASC-SVP : ses étapes, ses gestes, dont l'envoi, une date par année ; encarts : chaque paie restée hors du journal comptable, avec la case qui la règle, remplir), qui se pose sous les gestes de l'écran des états (apres : poser_dessous)",
         refus: &[OPERATION, MANQUE],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
@@ -112,7 +118,7 @@ pub const ROUTES: &[Fiche] = &[
         route: Route::DossierEnvoyer,
         geste: "Refaire le dossier de chaque salarié choisi et le lui envoyer par courriel.",
         charge: &ChargeDossierEnvoyer::CHARGE,
-        exemple: r#"{"salaries":["FULLER"],"periode":"2026-11"}"#,
+        exemple: r#"{"salaries":["FULLER"],"periode":"2026-11","categories":["bulletins"]}"#,
         rend: "le dossier, et envoi (partis)",
         refus: &[
             Refus { classe: Classe::PreuveInsuffisante, corriger: "le mot de passe du logiciel, tapé par un humain au moment de l'envoi ; rien n'est écrit" },
@@ -151,7 +157,7 @@ pub const ROUTES: &[Fiche] = &[
         acte: Acte::Engage,
         phrase: 0,
         // `exporter` la rend en geste dans la regularisation CASC-SVP, la boite posee : une date par annee.
-        ecran: Ecran::GesteAvance(Place::Exports),
+        ecran: Ecran::Geste(Place::Exports),
     },
 ];
 
@@ -215,7 +221,9 @@ pub(crate) fn piece_etrangere(chemin: &str) -> socle::echec::Echec {
 
 /// Les mois qu'il y a matiere a exporter (`documents::etats_paie::mois_disponibles`), dans l'ordre.
 fn mois_disponibles(ctx: &Contexte) -> R<Vec<Mois>> {
-    Ok(documents::etats_paie::mois_disponibles(ctx)?.into_keys().collect())
+    let journal = envois::journal::lu(&ctx.racine)?;
+    let porteurs = compagnie::etat_dsn::porteurs_des_corrections(ctx, &journal, None)?;
+    Ok(documents::etats_paie::mois_disponibles(ctx, &journal.departs, &porteurs)?.into_keys().collect())
 }
 
 /// Les années des mois, de la plus récente à la plus ancienne.
@@ -238,16 +246,15 @@ pub(crate) struct CeQueLeGesteFixe {
     apercu: Option<bool>,
 }
 
-/// Ce que les cases du dossier montrent d'abord : la derniere annee qu'il y a matiere a exporter, et le salarie dont on
-/// vient (« Exporter ses documents » de sa fiche), coche ; apres un geste, ce qu'il vient de faire.
+/// Ce que les cases du dossier montrent d'abord : la derniere annee qu'il y a matiere a exporter, le salarie dont on
+/// vient (« Exporter ses documents » de sa fiche) coche, aucun sinon, et toutes les sortes de pieces cochees ; apres
+/// un geste, ce qu'il vient de faire.
 #[derive(Debug, Clone, Serialize)]
 pub(crate) struct ValeursDuDossier {
     #[serde(skip_serializing_if = "Option::is_none")]
     periode: Option<socle::mois::PeriodeDemandee>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    salaries: Option<Vec<droit::contexte::IdSalarie>>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    categories: Option<Vec<documents::CategorieDeDocument>>,
+    salaries: Vec<droit::contexte::IdSalarie>,
+    categories: Vec<documents::CategorieDeDocument>,
 }
 
 charge! {
@@ -307,7 +314,7 @@ pub(crate) type EcranDuDossier = EcranRendu<CeQueLeGesteFixe, droit::fiche::Case
 
 const APERCU_DU_DOSSIER: Affiche = Affiche::new("Aperçu");
 const ECRIRE_LE_DOSSIER: Affiche = Affiche::new("Écrire le dossier");
-const ENVOYER_LE_DOSSIER: Affiche = Affiche::new("Envoyer à chacun");
+const ENVOYER_LE_DOSSIER: Affiche = Affiche::new("Envoyer à chacun des cochés");
 
 /// Les salaries qu'offrent les cases du dossier : ceux en activite, puis les archives ; chacun par sa cle, sous son nom.
 fn salaries_offerts(ctx: &Contexte) -> Vec<crate::ouverture::Choix> {
@@ -348,8 +355,8 @@ fn gestes_du_dossier(ctx: &Contexte, mois: &[Mois], valeurs: ValeursDuDossier) -
 
 /// Les gestes du dossier apres l'un d'eux, leurs cases montrant ce qu'il vient de faire : `salaries`, `periode`,
 /// `categories`.
-pub(crate) fn gestes_apres_le_dossier(ctx: &Contexte, salaries: Option<Vec<droit::contexte::IdSalarie>>, periode: socle::mois::PeriodeDemandee, categories: Option<Vec<documents::CategorieDeDocument>>) -> R<Vec<GesteDuDossier>> {
-    gestes_du_dossier(ctx, &mois_disponibles(ctx)?, ValeursDuDossier { periode: Some(periode), salaries, categories })
+pub(crate) fn gestes_apres_le_dossier(ctx: &Contexte, salaries: socle::forme::AuMoinsUn<droit::contexte::IdSalarie>, periode: socle::mois::PeriodeDemandee, categories: socle::forme::AuMoinsUn<documents::CategorieDeDocument>) -> R<Vec<GesteDuDossier>> {
+    gestes_du_dossier(ctx, &mois_disponibles(ctx)?, ValeursDuDossier { periode: Some(periode), salaries: salaries.into_iter().collect(), categories: categories.into_iter().collect() })
 }
 
 /// `dossier-formes` : l'ecran du dossier d'un salarie, ses gestes, leurs cases montrant la derniere annee et `salarie`
@@ -361,7 +368,11 @@ fn dossier_formes(ctx: &Contexte, salarie: Option<droit::contexte::IdSalarie>) -
     }
     let mois = mois_disponibles(ctx)?;
     let n = ctx.salaries.len();
-    let valeurs = ValeursDuDossier { periode: annees_de(&mois).first().map(|a| socle::mois::PeriodeDemandee::Annee(*a)), salaries: salarie.map(|s| vec![s]), categories: None };
+    let valeurs = ValeursDuDossier {
+        periode: annees_de(&mois).first().map(|a| socle::mois::PeriodeDemandee::Annee(*a)),
+        salaries: salarie.into_iter().collect(),
+        categories: documents::CategorieDeDocument::TOUTES.to_vec(),
+    };
     let gestes = gestes_du_dossier(ctx, &mois, valeurs)?;
     Ok(FormesDuDossier {
         phrase: socle::phrase!("Dossiers possibles : {} ; sortes de pièces : {}.", socle::ecran::compte(n, "salarié", "salariés"), documents::CategorieDeDocument::TOUTES.len()),
@@ -395,7 +406,7 @@ enum LectureDesExports {
 fn ecran_des_exports(salarie: Option<droit::contexte::IdSalarie>) -> EcranDesExports {
     let rangs = vec![
         RangDeLEcran::qui_deplie("Un état".to_string(), vec!["Un tableau des paies.".to_string()], Route::ExportsPeriodes, LectureDesExports::Etats(ChargeDesEtats::default())),
-        RangDeLEcran::qui_deplie("Les documents d'un salarié".to_string(), vec!["En PDF.".to_string()], Route::DossierFormes, LectureDesExports::Dossier(ChargeDossierFormes { salarie })),
+        RangDeLEcran::qui_deplie("Les documents d'un salarié".to_string(), vec!["Choisir les salariés et leurs pièces, puis « Aperçu » ou « Écrire le dossier ».".to_string()], Route::DossierFormes, LectureDesExports::Dossier(ChargeDossierFormes { salarie })),
         RangDeLEcran::qui_deplie("Heures et cachets".to_string(), vec!["Annexes 8 et 10.".to_string()], Route::Droits, LectureDesExports::Rien(SansCharge {})),
     ];
     EcranDesExports { phrase: Phrase::fixe("Exports : un état, les documents d'un salarié, les heures et cachets."), ecran: EcranRendu { rangs, ..EcranRendu::vide() } }
@@ -472,12 +483,14 @@ struct ExportFixe {
     etat: EtatDExport,
 }
 
-/// Ce que les cases d'un geste de l'ecran des etats montrent d'abord : celles d'un etat, ou le montant d'une annee de la
-/// CASC-SVP.
+/// Ce que les cases d'un geste de l'ecran des etats montrent d'abord : la famille et l'etat choisis, les cases de l'etat
+/// (celles de la charge de `exports-periodes`, sans famille ni etat : ce que l'export choisi enverra), ou le montant
+/// d'une annee de la CASC-SVP.
 #[derive(Debug, Clone, Serialize)]
 #[serde(untagged)]
 enum ValeursDesEtats {
     Etat(ValeursDUnEtat),
+    Cases(ChargeDesEtats),
     Casc(ValeursDeLaCasc),
     Rien(SansCharge),
 }
@@ -733,15 +746,19 @@ fn questions_d_un_etat(ctx: &Contexte, e: &EtatPropose, c: &ChargeDesEtats, ecra
     let livres = &tables().logiciels;
     let mut cases = Vec::new();
     let mut cles: Vec<&'static str> = Vec::new();
+    // Ce que chaque case montre, sous sa cle : les valeurs des gestes qui partent avec elles.
+    let mut montre = ChargeDesEtats::default();
     if demande("periode") {
         let cle = cle!(ChargeDesEtats, periode);
         let periode = if c.rien_de_ses_cases() { Some(e.periode_proposee) } else { offerte(cle, c.periode, &e.periodes_offertes)? };
         cases.push(case_de_l_etat(cle, ValeurDeCase::de(&periode))?.offrant(e.periodes_offertes.clone()));
         cles.push(cle);
+        montre.periode = periode;
     }
     if demande("regroupement") {
         let cle = cle!(ChargeDesEtats, regroupement);
         let regroupement = if c.rien_de_ses_cases() { e.livre.regroupements.first().copied() } else { offerte(cle, c.regroupement, &e.regroupements_offerts)? };
+        montre.regroupement = regroupement;
         let case = case_de_l_etat(cle, ValeurDeCase::de(&regroupement))?.offrant(e.regroupements_offerts.clone());
         cases.push(match e.regroupement_dit {
             Some(d) => case.informant(d.to_string()),
@@ -769,6 +786,7 @@ fn questions_d_un_etat(ctx: &Contexte, e: &EtatPropose, c: &ChargeDesEtats, ecra
         };
         cases.push(case_de_l_etat(cle, ValeurDeCase::de(&dit))?.offrant(offerts).disant(trop));
         cles.push(cle);
+        montre.logiciel = dit;
     }
     // LE FORMAT : celui du logiciel choisi ; sans logiciel, celui que la charge dit (l'etat qui vient d'etre choisi : celui qu'il propose).
     let format_dit = if c.rien_de_ses_cases() { e.format_propose } else { offerte(cle!(ChargeDesEtats, format), c.format, &e.formats_offerts)? };
@@ -784,18 +802,22 @@ fn questions_d_un_etat(ctx: &Contexte, e: &EtatPropose, c: &ChargeDesEtats, ecra
             let analytique = if c.rien_de_ses_cases() { retenu.analytique } else { c.analytique == Some(true) };
             cases.push(case_de_l_etat(cle, ValeurDeCase::de(&analytique))?.informant(ANALYTIQUE_DITE.to_string()));
             cles.push(cle);
+            montre.analytique = Some(analytique);
         }
     }
     if demande("format") && logiciel.is_none() {
         let cle = cle!(ChargeDesEtats, format);
         cases.push(case_de_l_etat(cle, ValeurDeCase::de(&format_dit))?.offrant(e.formats_offerts.clone()));
         cles.push(cle);
+        montre.format = format_dit;
     }
     if demande("coordonnees") {
         // Une coche que la charge ne dit pas n'est pas cochee.
         let cle = cle!(ChargeDesEtats, coordonnees);
-        cases.push(case_de_l_etat(cle, ValeurDeCase::de(&(c.coordonnees == Some(true))))?.informant(COORDONNEES.to_string()));
+        let coordonnees = c.coordonnees == Some(true);
+        cases.push(case_de_l_etat(cle, ValeurDeCase::de(&coordonnees))?.informant(COORDONNEES.to_string()));
         cles.push(cle);
+        montre.coordonnees = Some(coordonnees);
     }
     // LES LIBELLES TROP LONGS POUR LE FORMAT DES ECRITURES COMPTABLES, quand il y en a : un rang qui se deplie sur eux. Ce
     // qui empeche de les compter (une paie d'un mois qui ne se calcule pas) se dit a leur place : l'export le dira aussi.
@@ -812,7 +834,8 @@ fn questions_d_un_etat(ctx: &Contexte, e: &EtatPropose, c: &ChargeDesEtats, ecra
             }
         }
     }
-    let geste = |route: Route, libelle: Affiche| GesteDeRoute::avec_cases(route, GesteDesEtats::Export(ExportFixe { etat: e.livre.etat }), libelle, cles.clone(), ValeursDesEtats::default(), ChoixDUnEtat::default());
+    // Chaque geste porte ce que ses cases montrent (`valeurs`) : joue avec elles, il fait ce que la personne voit.
+    let geste = |route: Route, libelle: Affiche| GesteDeRoute::avec_cases(route, GesteDesEtats::Export(ExportFixe { etat: e.livre.etat }), libelle, cles.clone(), ValeursDesEtats::Cases(montre.clone()), ChoixDUnEtat::default());
     if e.livre.apercu {
         ecran.gestes.push(geste(Route::ExporterApercu, APERCU_DE_L_ETAT).secondaire());
     }
@@ -904,25 +927,35 @@ pub(crate) fn geste_des_virements(mois: Mois) -> GesteDeRoute<ChargeDesVirements
     GesteDeRoute::avec_cases(Route::Exporter, charge, PREPARER_LES_VIREMENTS, Vec::new(), SansCharge {}, SansCharge {}).secondaire()
 }
 
-/// Ce que l'etat `forme` demande et que la charge ne dit pas, ou dit hors de ce qu'il permet : le refus qui le nomme, sur
-/// sa case (`quoi`, la cle de la charge).
-fn choisi<T: Copy + PartialEq + std::fmt::Display>(quoi: &str, dit: Option<T>, permis: &[T]) -> R<T> {
-    let permis_dits = || permis.iter().map(ToString::to_string).collect::<Vec<_>>().join(", ");
-    let refuse = |phrase: String| {
-        let lieu = socle::echec::Lieu { cle: Some(quoi.to_string()), detail: Some(phrase.clone()), ..Default::default() };
-        Err(socle::echec::refus_avec(phrase, lieu).reclasser(Classe::SaisieIncomplete))
-    };
-    match dit {
-        Some(v) if permis.contains(&v) => Ok(v),
-        Some(v) => refuse(format!("{} « {} » : cet état se fait en {}.", quoi, v, permis_dits())),
-        None => refuse(format!("Choisir le {} de cet état : {}.", quoi, permis_dits())),
+/// Ce que l'etat `forme` demande et que la charge ne dit pas, ou dit hors de ce qu'il permet : sa case (`quoi`, la cle
+/// de la charge) et la phrase qui la nomme, ses choix par leur libelle (ceux que la liste de la case montre).
+fn choisi<T: Copy + PartialEq + socle::liste::ListeFermee>(quoi: &'static str, dit: Option<T>, permis: &[T]) -> R<Result<T, (&'static str, String)>> {
+    let mut libelles = Vec::new();
+    for p in permis {
+        libelles.push(format!("« {} »", p.libelle()?));
     }
+    let permis_dits = libelles.join(", ");
+    Ok(match dit {
+        Some(v) if permis.contains(&v) => Ok(v),
+        Some(v) => Err((quoi, format!("{} « {} » : cet état se fait en {}", quoi, v.libelle()?, permis_dits))),
+        None => Err((quoi, format!("choisir le {} : {}", quoi, permis_dits))),
+    })
+}
+
+/// LES CASES QUE L'ETAT DEMANDE ET QUE LA CHARGE NE DIT PAS, refusees ensemble : la phrase les nomme toutes, la premiere
+/// porte la case marquee (`a_part.cle`).
+fn refus_des_cases(manques: Vec<(&'static str, String)>) -> R<()> {
+    let Some((cle, _)) = manques.first() else { return Ok(()) };
+    let phrases: Vec<&str> = manques.iter().map(|(_, p)| p.as_str()).collect();
+    let phrase = format!("Pour cet état, {}.", phrases.join(" ; "));
+    let lieu = socle::echec::Lieu { cle: Some(cle.to_string()), detail: Some(phrase.clone()), ..Default::default() };
+    Err(socle::echec::refus_avec(phrase, lieu).reclasser(Classe::SaisieIncomplete))
 }
 
 /// CE QUE REND `exporter` : sa phrase, l'etat tel que son module le rend (le livre de paie, un tableau, la
-/// regularisation CASC-SVP), ce qu'il dit de lui-meme sous la phrase (`phrases` : ses avertissements, ce qui est du, ce
-/// qui est infere), et ce qui se pose sous les gestes de l'ecran des etats (`apres`) : ce que l'etat dit et son tableau
-/// (pour la CASC-SVP, ses etapes et ce qui s'y fait).
+/// regularisation CASC-SVP), et ce qui se pose sous les gestes de l'ecran des etats (`apres`) : ce que l'etat dit (ses
+/// avertissements, dans le rang de son titre, et nulle part ailleurs dans la reponse) et son tableau (pour la CASC-SVP,
+/// ses etapes et ce qui s'y fait).
 #[derive(Serialize)]
 pub(crate) struct EtatExporte {
     phrase: Phrase,
@@ -932,7 +965,6 @@ pub(crate) struct EtatExporte {
     /// aucun en apercu, ni pour la CASC-SVP (ses fichiers sont plusieurs, et partent par ses etapes).
     #[serde(skip_serializing_if = "Option::is_none")]
     fichier_ecrit: Option<socle::ecran::FichierEcrit>,
-    phrases: Vec<String>,
     apres: ApresLeGeste,
     #[serde(flatten)]
     ecran: EcranDesEtats,
@@ -959,7 +991,7 @@ const MONTANT_TU: &str = "—";
 /// colonne.
 fn ecran_du_livre(l: &documents::etats_paie::LivreDePaie) -> TableauRendu {
     let mut colonnes = vec![ColonneRendue::de_texte("Mois"), ColonneRendue::de_texte("Salarié"), ColonneRendue::discrete("Spectacle")];
-    colonnes.extend(["Brut", "Part salariale", "Part patronale", "Net imposable", "Net à payer", "PAS", "Coût employeur"].map(ColonneRendue::de_nombres));
+    colonnes.extend(["Brut", "Part salariale", "Part patronale", "Net imposable", "Net à payer avant impôt", "PAS", "Coût employeur"].map(ColonneRendue::de_nombres));
     let total = |sorte, titre: &str, t: &documents::etats_paie::Totaux| {
         // Un total n'a pas de mois.
         let mut cellules = vec![None, Some(titre.to_string()), Some(t.bulletins_dit())];
@@ -1046,11 +1078,11 @@ const GESTE_DOSSIER: &str = "envoyer par courriel à chaque salarié choisi son 
 /// LES CONTRATS SIGNES DU MOIS `mois` A RENVOYER PAR COURRIEL A CHACUN DE `salaries` (le courriel perdu, efface) : son
 /// dossier de ce mois, rien que les contrats signes, et l'adresse de chacun, lus avant que rien ne parte ; un refus
 /// ici n'ecrit rien.
-pub(crate) fn renvoi_des_contrats_signes(ctx: &Contexte, salaries: Vec<droit::contexte::IdSalarie>, mois: socle::mois::Mois) -> R<Dossier<UnFichierParSalarie>> {
+pub(crate) fn renvoi_des_contrats_signes(ctx: &Contexte, salaries: socle::forme::AuMoinsUn<droit::contexte::IdSalarie>, mois: socle::mois::Mois) -> R<Dossier<UnFichierParSalarie>> {
     let demande = DemandeDeDossier {
-        salaries: Some(salaries),
+        salaries,
         periode: socle::mois::PeriodeDemandee::Mois(mois),
-        categories: Some(vec![documents::CategorieDeDocument::ContratsSignes]),
+        categories: socle::forme::AuMoinsUn::un(documents::CategorieDeDocument::ContratsSignes),
         apercu: Some(false),
     };
     let d = construire::<UnFichierParSalarie>(ctx, &demande)?;
@@ -1078,15 +1110,15 @@ fn exporter(ctx: &Contexte, c: &ChargeExporter, ecrire: bool) -> R<EtatExporte> 
     // Ce que l'etat dit et montre ; l'ecran des etats, ses cases et ses gestes, reste au-dessus.
     let mut ecran = EcranDesEtats::vide();
     let mut fichier_ecrit = None;
-    // (l'etat, son titre, les fichiers ecrits, ses avertissements)
-    let (titre, ecrits, avertissements, etat) = match exporte {
+    // (l'etat, son titre, les fichiers ecrits)
+    let (titre, ecrits, etat) = match exporte {
         Exporte::Casc(r) => {
             let ecrits = r.fichiers.iter().map(|f| NomDeFichier::du(f).map(String::from)).collect::<R<Vec<_>>>()?;
             let (rangs, replis, detail) = ecran_de_la_casc(ctx, &r)?;
             ecran.rangs.extend(rangs);
             ecran.replis.extend(replis);
             ecran.tableaux.push(detail);
-            (r.periode.clone(), ecrits, r.avertissements.clone(), EtatRendu::Casc(r))
+            (r.periode.clone(), ecrits, EtatRendu::Casc(r))
         }
         Exporte::Livre(l) => {
             let bulletins = l.totaux.bulletins();
@@ -1107,9 +1139,13 @@ fn exporter(ctx: &Contexte, c: &ChargeExporter, ecrire: bool) -> R<EtatExporte> 
             ecran.rangs.push(RangDeLEcran::dit(titre, dit));
             ecran.tableaux.push(ecran_du_livre(&l));
             fichier_ecrit = propose(&l.fichier, &l.periode)?;
-            (l.periode.clone(), nom(&l.fichier)?.into_iter().collect(), l.avertissements.clone(), EtatRendu::Livre(l))
+            (l.periode.clone(), nom(&l.fichier)?.into_iter().collect(), EtatRendu::Livre(l))
         }
-        Exporte::Tableau(t) => {
+        Exporte::Tableau(mut t) => {
+            // Ce qu'une case regle (le compte a ajouter au plan comptable) se dit une fois, dans un encart qui y mene.
+            for a in std::mem::take(&mut t.a_completer) {
+                ecran.encarts.push(crate::Encart::de_l_avertissement(&a)?);
+            }
             let mut dit = t.avertissements.clone();
             if t.donnees_personnelles {
                 dit.push(PERSONNELLES.to_string());
@@ -1121,7 +1157,7 @@ fn exporter(ctx: &Contexte, c: &ChargeExporter, ecrire: bool) -> R<EtatExporte> 
                 ecran.replis.push(crate::ecran::Depliant::de("Sources".to_string(), lignes));
             }
             fichier_ecrit = propose(&t.fichier, &t.titre)?;
-            (t.titre.clone(), nom(&t.fichier)?.into_iter().collect(), t.avertissements.clone(), EtatRendu::Tableau(t))
+            (t.titre.clone(), nom(&t.fichier)?.into_iter().collect(), EtatRendu::Tableau(t))
         }
     };
     // Le nom de chaque fichier ecrit part dans la reponse (`fichier`, `fichiers`) : la phrase le dit en mots.
@@ -1131,7 +1167,7 @@ fn exporter(ctx: &Contexte, c: &ChargeExporter, ecrire: bool) -> R<EtatExporte> 
         (true, 1) => socle::phrase!("{} : le fichier est écrit.", titre),
         (true, n) => socle::phrase!("{} : {} fichiers écrits.", titre, n),
     };
-    Ok(EtatExporte { phrase, etat, fichier_ecrit, phrases: avertissements, apres: ApresLeGeste::PoserDessous, ecran })
+    Ok(EtatExporte { phrase, etat, fichier_ecrit, apres: ApresLeGeste::PoserDessous, ecran })
 }
 
 /// Ce qu'un export rend, avant d'etre mis en JSON (le chemin ecrit en entier, chaque montant dans sa grandeur).
@@ -1158,11 +1194,42 @@ pub(crate) fn exporter_objet(ctx: &Contexte, c: &ChargeExporter, ecrire: bool) -
     // Le logiciel du comptable, quand l'etat le demande et que la charge le dit, fixe le format.
     let du_logiciel = if demande("logiciel") { c.logiciel.and_then(|l| tables().logiciels.iter().find(|x| x.logiciel == l)).map(|l| l.format) } else { None };
     let format = if forme.formats.is_empty() { None } else { Some(choisi("format", du_logiciel.or(c.format), &forme.formats)?) };
+    // Ce qui manque se refuse ensemble, en un appel : la periode d'abord, quand l'etat la demande (rien ne la devine).
+    let mut manques = Vec::new();
+    if demande("periode") && c.periode.is_none() {
+        manques.push(("periode", "choisir la période : un mois, une année, ou toutes les années".to_string()));
+    }
+    let regroupement = match regroupement {
+        None => None,
+        Some(Ok(r)) => Some(r),
+        Some(Err(m)) => {
+            manques.push(m);
+            None
+        }
+    };
+    let format = match format {
+        None => None,
+        Some(Ok(f)) => Some(f),
+        Some(Err(m)) => {
+            manques.push(m);
+            None
+        }
+    };
+    refus_des_cases(manques)?;
     // Une periode non dite n'est ni un mois, ni une annee, ni toutes : l'etat qui en a besoin la demande.
     let (mois, annee, toutes) = match c.periode {
         Some(p) => p.en_trois(),
         None => (None, None, false),
     };
+    let journal = envois::journal::lu(&ctx.racine)?;
+    // Les porteurs des mois que l'etat lit, jusqu'au dernier de sa periode.
+    let jusqu_a = match (mois, annee) {
+        (Some(m), _) => Some(m),
+        (None, Some(a)) => socle::mois::PeriodeDemandee::Annee(a).dernier_mois(),
+        (None, None) => None,
+    };
+    let porteurs = compagnie::etat_dsn::porteurs_des_corrections(ctx, &journal, jusqu_a)?;
+    let departs = journal.departs;
     let d = Demande {
         mois,
         annee,
@@ -1173,7 +1240,8 @@ pub(crate) fn exporter_objet(ctx: &Contexte, c: &ChargeExporter, ecrire: bool) -
         ecrire,
         logiciel: c.logiciel,
         analytique: demande("logiciel") && c.analytique == Some(true),
-        departs: envois::journal::lu(&ctx.racine).map(|j| j.departs)?,
+        departs,
+        porteurs: std::rc::Rc::new(porteurs),
     };
     use EtatDExport as E;
     let tableau = match etat {
@@ -1189,7 +1257,7 @@ pub(crate) fn exporter_objet(ctx: &Contexte, c: &ChargeExporter, ecrire: bool) -
         E::LivreDePaieDetaille => documents::etats_paie::livre_detaille(ctx, &d),
         E::RecapitulatifAnnuel => documents::etats_paie::recapitulatif_annuel(ctx, &d),
         E::MasseSalariale => documents::etats_paie::masse_salariale(ctx, &d),
-        E::EtatDesVirements => documents::etats_paie::etat_des_virements(ctx, &d, &crate::gestes::depart::ecarts_verses_avec),
+        E::EtatDesVirements => documents::etats_paie::etat_des_virements(ctx, &d),
         E::PrelevementALaSource => documents::etats_paie::prelevement_a_la_source(ctx, &d),
         E::CotisationsParOrganisme => declarations::etats_organismes::cotisations_par_organisme(ctx, &d),
         E::VersementsOrganismes => declarations::etats_organismes::versements_organismes(ctx, &d, &crate::gestes::depart::dsn_du_mois),
@@ -1222,13 +1290,14 @@ const REEDITION_CONTRATS: &str = "Les contrats ont été réédités par notre l
 
 charge! {
     motdepasse = crate::declaration::dit("Mot de passe du logiciel", "le mot de passe du logiciel ; sans lui, le moteur le demande à un humain");
-    /// La charge de `dossier-envoyer` : les salaries (aucun : chacun), la periode, ce que le dossier porte (tout sinon).
+    /// La charge de `dossier-envoyer` : les salaries nommes, la periode, les sortes de pieces nommees : rien ne part a
+    /// qui n'est pas coche.
     /// L'envoi refait le dossier de chacun : ni apercu, ni dossier d'ensemble.
     #[derive(Debug, Clone, Serialize)]
     pub(crate) struct ChargeDossierEnvoyer {
-        salaries: Option<Vec<droit::contexte::IdSalarie>> = dit("Salariés", "les clés de leurs fiches"),
+        salaries: socle::forme::AuMoinsUn<droit::contexte::IdSalarie> = SALARIES_DU_DOSSIER,
         periode: socle::mois::PeriodeDemandee = PERIODE,
-        categories: Option<Vec<documents::CategorieDeDocument>> = dit("Ce que le dossier porte", "ce que le dossier porte ; tout sinon").avancee(),
+        categories: socle::forme::AuMoinsUn<documents::CategorieDeDocument> = SORTES_DU_DOSSIER,
     }
 }
 
@@ -1248,7 +1317,7 @@ fn dossier_envoyer(ctx: &Contexte, c: ChargeDossierEnvoyer, motdepasse: Option<&
     let forme = verifier_preuve(ctx, Some(&Preuve::du_mot_de_passe(motdepasse.cloned())), &crate::coffre::demande(&ctx.racine, GESTE_DOSSIER)?)?;
     let d = construire::<UnFichierParSalarie>(ctx, &demande(false))?;
     let envoi = envoyer_dossier(ctx, &d, &Preuve { donnee: Some(forme), ..Preuve::default() }, INTERFACE, ouvrir)?;
-    let phrase = socle::phrase!("Dossier de {} ({}) : {}.", d.salaries.iter().map(|c| c.as_str()).collect::<Vec<_>>().join(", "), d.periode, socle::ecran::compte(d.ecrit.fichiers().len(), "fichier joint", "fichiers joints"));
+    let phrase = socle::phrase!("Dossier de {} ({}) : {}.", d.salaries.iter().map(|c| ctx.nomme(c)).collect::<Vec<_>>().join(", "), d.periode, socle::ecran::compte(d.ecrit.fichiers().len(), "fichier joint", "fichiers joints"));
     let gestes = gestes_apres_le_dossier(ctx, c.salaries, c.periode, c.categories)?;
     DossierRendu::de(d, phrase, Some(envoi), None, gestes)
 }

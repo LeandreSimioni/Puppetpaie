@@ -373,6 +373,20 @@ impl SorteDePieceProduite {
     pub fn du_nom(nom: &str) -> Option<(SorteDePieceProduite, &str)> {
         SorteDePieceProduite::TOUTES.iter().find_map(|s| nom.strip_prefix(s.prefixe()).map(|reste| (*s, reste)))
     }
+
+    /// UNE DECLARATION : ce qu'un depot envoie tel quel a un organisme (une DSN, une DPAE, un signalement d'arret, de
+    /// reprise ou de fin de contrat, un amorcage), avec ce qui s'ecrit a cote d'elle sous son nom (son recapitulatif).
+    pub const fn est_une_declaration(self) -> bool {
+        matches!(
+            self,
+            SorteDePieceProduite::Dsn
+                | SorteDePieceProduite::Dpae
+                | SorteDePieceProduite::Amorcage
+                | SorteDePieceProduite::SignalementArret
+                | SorteDePieceProduite::SignalementReprise
+                | SorteDePieceProduite::SignalementFinContrat
+        )
+    }
 }
 
 /// CE QU'EST UN FICHIER QU'UNE LIGNE DU JOURNAL NOMME, dit par l'acte de la ligne, jamais par le nom seul : le fichier
@@ -447,7 +461,7 @@ impl DossierHorsDuMois {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DossierDeTravail {
     /// Ce qui se regarde avant de partir : l'apercu d'un modele de contrat, et le contrat ou l'avenant tel qu'il
-    /// partirait (`papier-apercu`). Rien n'en part.
+    /// partirait (`papier-apercu`), le bulletin d'une paie validee (`apercu-du-bulletin`). Rien n'en part.
     Apercus,
     /// Les etats exportes (et le dossier de leur annee : `etats_paie::dossier_exports`).
     Exports,

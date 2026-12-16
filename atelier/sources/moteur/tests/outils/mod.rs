@@ -324,7 +324,7 @@ pub fn bac_a_sable(c: &mut Command, racine: &Path, jour: &str) {
     }
 }
 
-/// `moteur route` dans un sous-processus : la réponse entière (`{"ok", "ecrit", "resultat"}` ou `{"ok": false, "ecrit", "refus"}`).
+/// `moteur route` dans un sous-processus : la réponse entière (`{"ok", "relire", "resultat"}` ou `{"ok": false, "relire", "refus"}`).
 pub fn route(racine: &Path, nom: &str, charge: Value, jour: &str) -> Value {
     route_avec(racine, nom, charge, jour, &[])
 }

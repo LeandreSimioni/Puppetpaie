@@ -267,25 +267,25 @@ fn a_des_spectacles(ctx: &Contexte) -> bool {
     ctx.spectacles.values().any(|s| !s.archivee())
 }
 
-/// Les spectacles (leur cle) que porte un engagement actif, ni importe, dont la nature declare le numero d'objet. Un
-/// engagement dont le spectacle ne se retrouve pas n'en dit aucun : sa carte le dit.
-fn spectacles_declares(ctx: &Contexte) -> R<Vec<droit::contexte::IdSpectacle>> {
-    let mut out: Vec<droit::contexte::IdSpectacle> = Vec::new();
-    let Some(stock) = de_cote(engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues))? else { return Ok(out) };
-    let objets = stock.objets();
-    for o in objets {
-        if o.est_non_actif() || o.importe_seul() {
-            continue;
-        }
-        let nature = o.carte().nature;
-        let Some(sp) = o.carte().spectacle.as_deref().filter(|s| !s.trim().is_empty()) else { continue };
-        let Some(cle) = de_cote(ctx.spectacle(sp))?.map(|s| s.cle) else { continue };
-        let declare = nature.map(droit::natures::NatureDeContrat::proprietes).transpose()?.is_some_and(|n| n.ecrit(droit::rubrique!("S21.G00.40.050")));
-        if declare && !out.contains(&cle) {
-            out.push(cle);
-        }
-    }
-    Ok(out)
+/// CE QUI MANQUE A LA FICHE D'UN SALARIE OU D'UN SPECTACLE (`champs::manquants`) : la liste que « Pour demarrer » dit
+/// d'elle, et la seule que sa pastille lit (`routes::ouverture`). Elle ne dit « complet » que si aucun acte ne la
+/// refusera ensuite.
+///
+/// LE METIER SE CHOISIT A CHAQUE ENGAGEMENT, par l'employeur (Leandre, 22/11/2026 : « le métier, c'est choisi à
+/// l'engagement ») : celui de la fiche d'un salarie n'est que le metier habituel, propose sur une carte neuve
+/// (`engagement::proposees`). La fiche ne reclame donc pas les cases que le metier decide
+/// (`emplois::ChampsDuMetier::CASES`) ; la DSN les exige de la fiche que la paie lit, le metier de l'engagement
+/// par-dessus (`dsn::exiges`, `emplois::emploi_de`).
+///
+/// Un spectacle ne se rattache qu'a un contrat d'usage qui declare son numero d'objet (S21.G00.40.050 : « n'est
+/// autorisée que si la Nature du contrat est 02 ou 10 », et un CDD ordinaire ne se rattache a aucun spectacle :
+/// `contrats-base.json`) : ce que sa fiche exige se demande des qu'elle est active, avant le premier engagement.
+pub fn manquants_de_la_fiche(f: crate::champs::FicheAJuger<'_>) -> R<Vec<crate::champs::Manquant>> {
+    let du_metier = |m: &crate::champs::Manquant| droit::emplois::ChampsDuMetier::CASES.iter().any(|k| droit::fiche::CaseDeFiche::from(*k) == m.cle.champ);
+    Ok(match f {
+        crate::champs::FicheAJuger::Salarie(s) => crate::champs::manquants(s)?.into_iter().filter(|m| !du_metier(m)).collect(),
+        f => f.manquants()?,
+    })
 }
 
 /// Une suspension saisie (un imprevu du bloc 65) dont le motif n'est pas remunere, d'un salarie dont un engagement est
@@ -324,7 +324,8 @@ fn ligne(m: crate::champs::Manquant, piece: PieceQuiLaPorte, ou: OuRemplir) -> M
         | OuRemplir::Rubriques
         | OuRemplir::Identite
         | OuRemplir::Coffre
-        | OuRemplir::Import => (m.ecran.to_string(), None),
+        | OuRemplir::Import
+        | OuRemplir::PlanComptable => (m.ecran.to_string(), None),
     };
     Manque {
         cle,
@@ -385,26 +386,17 @@ pub fn manques(ctx: &Contexte) -> R<Vec<Manque>> {
         // L'import rattache un salarie a sa DSN par son NIR (`routes::import`, « Les salaries, par NIR ») : une fiche
         // sans NIR ne recoit rien d'une DSN, ce qui lui manque se saisit.
         let rattache = s.nir.dite().is_some();
-        // LE METIER SE CHOISIT A CHAQUE ENGAGEMENT, par l'employeur (Leandre, 22/11/2026 : « le métier, c'est choisi à
-        // l'engagement ») : celui de la fiche n'est que le metier habituel, propose sur une carte neuve
-        // (`engagement::proposees`). La fiche ne reclame donc pas les cases que le metier decide
-        // (`emplois::ChampsDuMetier::CASES`) ; la DSN les exige de la fiche que la paie lit, le metier de l'engagement
-        // par-dessus (`dsn::exiges`, `emplois::emploi_de`).
-        let du_metier = |m: &crate::champs::Manquant| droit::emplois::ChampsDuMetier::CASES.iter().any(|k| droit::fiche::CaseDeFiche::from(*k) == m.cle.champ);
-        for m in crate::champs::manquants(&s.champs)?.into_iter().filter(|m| !du_metier(m)) {
+        for m in manquants_de_la_fiche(crate::champs::FicheAJuger::Salarie(&s.champs))? {
             let piece = if rattache { piece_de(&s.champs, &m) } else { PieceQuiLaPorte::Aucune };
             out.push(ligne(m, piece, OuRemplir::Salarie { cle: cle.clone(), nom: nom.clone() }));
         }
     }
-    // Un spectacle ne se dit que si un engagement dont la nature declare le numero d'objet (S21.G00.40.050, `champs` de
-    // sa nature dans `contrats-base.json`) le porte : rien de remplissable s'il n'y a pas a le remplir.
-    for cle in spectacles_declares(ctx)? {
-        let Some(sp) = ctx.spectacles.get(&cle) else { continue };
+    for (cle, sp) in ctx.spectacles.iter().filter(|(_, s)| !s.archivee()) {
         let titre = match sp.titre.remplie() {
             Some(t) => t.to_string(),
             None => cle.to_string(),
         };
-        for m in crate::champs::manquants(sp)? {
+        for m in manquants_de_la_fiche(crate::champs::FicheAJuger::Spectacle(sp))? {
             let piece = piece_de(sp, &m);
             out.push(ligne(m, piece, OuRemplir::Spectacle { cle: cle.clone(), nom: titre.clone() }));
         }
@@ -889,8 +881,9 @@ fn natures_par_une_dsn(ctx: &Contexte, salaries: &[droit::contexte::IdSalarie]) 
 /// ligne qu'une DSN deposee porte (`Manque::piece`) y passe, sous la phrase qui dit de l'ajouter au dossier et de
 /// relancer l'import ; `manques` ne garde que ce qui se saisit. Sans import, avec une DSN reprise, ou quand ce que l'import
 /// a repris ne se lit pas (`repris` vide), tout se saisit.
-/// Le titre compte toutes les cases exigees, ou qu'elles soient rangees.
-pub fn route(ctx: &Contexte, proposes: Vec<Manque>, pose: Option<Pose>, repris: Option<CeQueLImportARepris>) -> R<PourDemarrer> {
+/// Le titre compte toutes les cases exigees, ou qu'elles soient rangees. `_rien_n_attend` : aucune valeur des fiches
+/// n'attend d'etre saisie de nouveau ; sans elle, une case illisible s'y lirait vide et se dirait a remplir.
+pub fn route(ctx: &Contexte, proposes: Vec<Manque>, pose: Option<Pose>, repris: Option<CeQueLImportARepris>, _rien_n_attend: droit::contexte::RienNAttend) -> R<PourDemarrer> {
     let mut lignes = manques(ctx)?;
     lignes.extend(proposes);
     if let Some(CeQueLImportARepris::SansDsn { annees, natures_a_dire }) = &repris {

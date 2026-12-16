@@ -62,15 +62,15 @@ charge! {
         rubrique: Option<CodeDeRubrique> = legende("Rubrique", "la rubrique de salaire de la ligne (un cachet, une heure, une journée, un service), parmi les choix de la case").rendue(),
         quantite: Option<Nombre> = legende("Quantité", "le nombre de cachets, d'heures, de journées ou de services ; des cachets se comptent entiers"),
         montant: Option<Montant> = legende("Montant", "en euros : le brut d'une unité ; avec « Le montant est » net ou coût, le net ou le coût de toute la paie"),
-        vise: Option<Cible> = legende("Le montant est", "brut (le brut d'une unité, de base), net (le net de la paie) ou coût (ce que la compagnie paie)").avancee(),
-        convention: Option<Idcc> = legende("Convention", "la convention collective de la compagnie, parmi les choix de la case ; vide : celle que la route suppose").rendue().avancee(),
-        metier: Option<CodeEmploi> = legende("Métier", "le métier de la personne, parmi ceux de la convention ; vide : celui que la route suppose, s'il est de la convention").rendue().avancee(),
-        cadre: Option<bool> = legende("Cadre", "coché : un emploi de cadre ; absent : ce que le métier dit").avancee(),
-        mois: Option<Mois> = legende("Mois", "le mois de la paie ; vide : le mois en cours").avancee(),
-        abattement: Option<ProfessionDfs> = legende("Abattement pour frais", "la profession de l'abattement pour frais professionnels, parmi les choix de la case ; vide : aucun").avancee(),
-        taux_at: Option<Taux> = legende("Taux accidents du travail", "en pourcent ; vide : le taux collectif des intermittents du spectacle").avancee(),
-        taux_impot: Option<Taux> = legende("Taux d'impôt", "le taux du prélèvement à la source de la personne, en pourcent ; vide : la paie se dit avant l'impôt").avancee(),
-        ouvrir: Option<ListeOuverte> = legende("Ouvrir", "la liste qu'on ouvre (metiers : la case Métier rend tous ses choix) ; absente : une liste longue ne rend que ce qui y est choisi").avancee(),
+        vise: Option<Cible> = legende("Le montant est", "brut (le brut d'une unité, de base), net (le net de la paie) ou coût (ce que la compagnie paie)"),
+        convention: Option<Idcc> = legende("Convention", "la convention collective de la compagnie, parmi les choix de la case ; vide : celle que la route suppose").rendue(),
+        metier: Option<CodeEmploi> = legende("Métier", "le métier de la personne, parmi ceux de la convention ; vide : celui que la route suppose, s'il est de la convention").rendue(),
+        cadre: Option<bool> = legende("Cadre", "coché : un emploi de cadre ; absent : ce que le métier dit"),
+        mois: Option<Mois> = legende("Mois", "le mois de la paie ; vide : le mois en cours"),
+        abattement: Option<ProfessionDfs> = legende("Abattement pour frais", "la profession de l'abattement pour frais professionnels, parmi les choix de la case ; vide : aucun"),
+        taux_at: Option<Taux> = legende("Taux accidents du travail", "en pourcent ; vide : le taux collectif des intermittents du spectacle"),
+        taux_impot: Option<Taux> = legende("Taux d'impôt", "le taux du prélèvement à la source de la personne, en pourcent ; vide : la paie se dit avant l'impôt"),
+        ouvrir: Option<ListeOuverte> = legende("Ouvrir", "la liste qu'on ouvre (metiers : la case Métier rend tous ses choix) ; absente : une liste longue ne rend que ce qui y est choisi"),
     }
 }
 
@@ -645,10 +645,11 @@ fn calculer(racine: &Path, catalogues: &Arc<droit::catalogue::Catalogues>, c: &C
     let vue = VueDuMois { mois: l.mois, taux_cachet: None, engagements: vec![carte] };
     let ctx = Contexte::de(lu.clone(), aujourdhui, aujourdhui);
     let compagnie = engagement::variables::variables_de_la_compagnie(&lu);
+    let rien_n_attend = crate::redire::preuve(&ctx)?;
     let calcule = match l.vise {
-        Cible::Brut => engagement::pour_l_ecran(&ctx, &compagnie, &vue, &[]).map(|s| s.paies),
+        Cible::Brut => engagement::pour_l_ecran(&ctx, &compagnie, &vue, &[], rien_n_attend).map(|s| s.paies),
         Cible::Net | Cible::Cout => match RangDansLeMois::du_premier(&vue.engagements, |_| true) {
-            Some(i) => match engagement::viser::viser(&ctx, &compagnie, &vue, i, None, l.vise, montant) {
+            Some(i) => match engagement::viser::viser(&ctx, &compagnie, &vue, i, None, l.vise, montant, rien_n_attend) {
                 Ok(v) => Ok(v.paies),
                 Err(engagement::viser::RefusVisee::Refus(e) | engagement::viser::RefusVisee::Calcul(e)) => Err(e),
             },

@@ -24,6 +24,7 @@ pub mod duree;
 pub mod departs;
 pub mod ecarts;
 pub mod ecarts_connus;
+pub mod encaissements;
 pub mod effectif_repris;
 pub mod heures_en_plus;
 pub mod etats;
@@ -1184,8 +1185,24 @@ pub type LignesPermanent<'a> =
 /// autrement (`saisie::Carte.cadre`). Une carte qui dit un niveau sans metier le dit du metier de la fiche de son salarie
 /// (celui que la paie applique), quand ce metier a un niveau a dire (`emplois::Metier::niveau_a_dire`) : il se resout de
 /// meme, et n'en prend que ce que le niveau decide, la PCS-ESE et les statuts conventionnel et categoriel ; l'emploi et son
-/// libelle restent ceux de la fiche. L'engagement (`engagements`) et le solde de tout compte (`solde`) le lisent ici.
+/// libelle restent ceux de la fiche. Une carte sans metier choisi qui a ecrit l'emploi que sa case montrait
+/// (`emploi_montre`) le fait declarer tout entier (`EmploiEngagement::entier`) ; une carte ecrite avant lui (sans emploi
+/// ni libelle ecrits) lit la fiche de son salarie, comme elle l'a toujours fait. L'engagement (`engagements`) et le
+/// solde de tout compte (`solde`) le lisent ici.
 pub(crate) fn emploi_de_la_carte(ctx: &Contexte, carte: &saisie::Carte, qui: &str) -> R<droit::emplois::EmploiEngagement> {
+    // Une carte enregistree sans metier choisi a ecrit ce que sa case « Métier » montrait (`emploi_montre`), l'emploi et
+    // son libelle ensemble : l'emploi de l'engagement est celui-la, tout entier, et rien ne se relit de la fiche de son
+    // salarie. Un libelle sans emploi ne dit pas quel metier declarer : le calcul refuse en nommant le metier.
+    if let (None, Some(affichage)) = (&carte.metier, &carte.emploi_affichage) {
+        let Some(ecrit) = carte.emploi.clone() else {
+            return Err(socle::echec::cle(
+                format!("{} : le métier « {} » ne dit pas l'emploi à déclarer ; le choisir sur la carte.", qui, affichage),
+                saisie::Champ::Metier.nom(),
+            )
+            .reclasser(socle::echec::Classe::SaisieIncomplete));
+        };
+        return Ok(droit::emplois::EmploiEngagement { ecrit, emploi_affichage: Some(affichage.clone()), entier: true });
+    }
     let nomme = |m: socle::echec::Echec| m.reformuler(|p| format!("{} : {}", qui, p));
     let resolu = |m: emplois::Metier, salarie: &droit::fiche::FicheSalarie| -> R<emplois::ChampsDuMetier> {
         let feminin = salarie.sexe() == Some(droit::fiche::Sexe::Feminin);
@@ -1262,7 +1279,50 @@ pub(crate) fn emploi_de_la_carte(ctx: &Contexte, carte: &saisie::Carte, qui: &st
             statut_categoriel_rc: a_la_main.and_then(|e| e.statut_categoriel_rc).or_else(|| n.map(|d| d.statut_categoriel_rc)),
             emploi: emploi_ecrit.or_else(|| m.map(|d| d.emploi.clone())),
         },
+        entier: false,
     })
+}
+
+/// CE QUE LA CASE « Métier » D'UN CONTRAT D'USAGE SANS METIER CHOISI MONTRE, et que sa validation ecrit sur lui
+/// (Leandre, 16/12/2026 : « ce qu'on voit dans la case est ce qui est enregistré » ; `etats::avec_l_emploi_montre`) :
+/// l'emploi que sa paie declare, la fiche de son salarie sous ce que la carte ecrit (`emploi_de_la_carte`,
+/// `emplois::emploi_de`), lue au jour ou la paie la lit (le premier jour du contrat, `calcul::fiche_de_l_engagement`),
+/// et son libelle : celui de cet emploi, sinon celui du metier que nomme son code, sinon l'emploi que la fiche fait
+/// declarer. `None` : la carte choisit un metier, a deja ecrit le sien, est importee (elle garde l'emploi de son
+/// bulletin), est payee au mois, ne nomme ni salarie ni nature, n'a pas encore de jour, ou la fiche ne dit aucun des six
+/// champs ni aucun libelle (la case est vide, rien ne s'ecrit).
+pub(crate) fn emploi_montre(ctx: &Contexte, carte: &saisie::Carte, qui: &str) -> R<Option<(emplois::EmploiEcrit, String)>> {
+    if carte.metier.is_some() || carte.emploi_affichage.is_some() || carte.importe == Some(true) {
+        return Ok(None);
+    }
+    let (Some(cle), Some(nature)) = (&carte.salarie, carte.nature) else { return Ok(None) };
+    // Un contrat paye au mois declare chaque mois la fiche de sa derniere periode (`calcul::fiche_de_l_engagement`,
+    // norme DSN 2026.1, § 2.1.2.4) : aucun emploi d'un seul jour n'est le sien, il n'en fige pas.
+    if nature.proprietes()?.mensuelle() {
+        return Ok(None);
+    }
+    let Some(jour) = carte.debut_lu() else { return Ok(None) };
+    let fiche = emplois::emploi_de(&ctx.salarie_au(cle, &jour)?, &emploi_de_la_carte(ctx, carte, qui)?)?;
+    let dit = |v: &Option<String>| v.as_ref().filter(|s| !s.trim().is_empty()).cloned();
+    let ecrit = emplois::EmploiEcrit {
+        emploi: dit(&fiche.emploi),
+        pcs_ese: fiche.pcs_ese.clone(),
+        code_emploi_ft: fiche.code_emploi_ft.clone(),
+        statut: fiche.statut,
+        statut_conventionnel: fiche.statut_conventionnel,
+        statut_categoriel_rc: fiche.statut_categoriel_rc,
+    };
+    // L'emploi se fige des que la fiche en dit l'un des six champs : un CDI ou un CDD hors intermittence n'a pas de code
+    // emploi (la DSN ecrit 999SPT, `declarations::dsn`), et son emploi n'en est pas moins celui que la case montre.
+    if ecrit == emplois::EmploiEcrit::default() {
+        return Ok(None);
+    }
+    let du_catalogue = match ecrit.code_emploi_ft.as_ref().map(emplois::CodeEmploi::du_code_declare).transpose()?.flatten() {
+        Some(c) => Some(c.metier(&ctx.lu)?.libelle()),
+        None => None,
+    };
+    let Some(libelle) = dit(&fiche.emploi_affichage).or(du_catalogue).or_else(|| dit(&fiche.emploi)) else { return Ok(None) };
+    Ok(Some((ecrit, libelle)))
 }
 
 /// Les engagements d'un fichier de mois,
@@ -1880,10 +1940,14 @@ pub fn se_saisit_au_mois(code: &RegleDeRubrique) -> bool {
 /// (`se_saisit_au_mois`), et un avantage en nature (la nature `avantage_nature` de sa rubrique) : un logement, un vehicule
 /// que la compagnie fournit a un permanent ne se dit dans aucune case de sa carte, et le BOSS en tient le maintien pendant
 /// une absence pour une absence remuneree (assiette generale, § 830 : `conges::plafond_du_mois`). Il reste sous la barre
-/// de sa liste (`proposees`) : aucun texte ne le cite pour tout salarie. Lu par le refus d'une autre ligne
+/// de sa liste (`proposees`) : aucun texte ne le cite pour tout salarie. Et une prime (la nature `prime` de sa rubrique),
+/// que la carte porte en ligne, sauf la prime d'anciennete, que son calcul compose
+/// (`conges::lignes_du_mois`). Lu par le refus d'une autre ligne
 /// (`frais_d_un_mois_paye`) et ce qu'une carte au mois emploie (`proposees`).
 pub fn se_porte_au_mois(r: &droit::catalogue::Rubrique) -> bool {
-    se_saisit_au_mois(&r.regle()) || r.nature == droit::catalogue::NatureDeRubrique::AvantageNature
+    se_saisit_au_mois(&r.regle())
+        || r.nature == droit::catalogue::NatureDeRubrique::AvantageNature
+        || (r.nature == droit::catalogue::NatureDeRubrique::Prime && r.regle() != droit::clauses::RUBRIQUE_PRIME_ANCIENNETE)
 }
 
 /// LA LIGNE `l`, DE RUBRIQUE `r`, EST-ELLE UN AVANTAGE EN NATURE QUI VAUT POUR LE MOIS ? Un avantage en nature (la nature
@@ -3153,7 +3217,7 @@ fn journees_a_l_etranger(lignes: &mut [LignePaie], journees: &[usize], qui: &str
 }
 
 /// LES LIGNES DE LA CARTE D'UN CONTRAT PAYE AU MOIS : ses frais a limite (`a_une_limite`), son abonnement de transport,
-/// son forfait mobilites durables, ses avantages en nature (`se_porte_au_mois`), et ses rappels de salaire
+/// son forfait mobilites durables, ses avantages en nature et ses primes (`se_porte_au_mois`), et ses rappels de salaire
 /// (`ligne::RappelDeSalaire`). Le reste de sa paie se compose de ses faits (`conges::lignes_du_mois`) : une autre ligne se
 /// refuse comme une saisie pas finie (`a_finir`), pour sa carte seule ; la relecture d'une paie ecrite ne la refuse pas
 /// (`LectureDesCartes::Relecture`).
@@ -3171,7 +3235,7 @@ fn frais_d_un_mois_paye(ctx: &Contexte, lignes: &[LignePaie], qui: &str) -> R<()
         return Err(a_finir(format!(
             "{} : retirez sa ligne {} (« {} ») : un contrat payé au mois ne porte en ligne que ses frais (repas, nuitée, restauration, double \
              résidence, installation, journée à l'étranger, abonnement de transport, forfait mobilités durables), ses \
-             avantages en nature et ses rappels de salaire ; son salaire, ses congés et ses primes se disent dans ses cases.",
+             avantages en nature, ses primes et ses rappels de salaire ; son salaire et ses congés se disent dans ses cases.",
             qui,
             i + 1,
             r.libelle
@@ -3481,12 +3545,12 @@ pub fn vue_requise(lu: &droit::contexte::LuDeLaCompagnie, mois: Mois) -> R<saisi
 /// d'une paie importee (`ecarts::refaire`) ; `lecture` : qui lit les cartes (`LectureDesCartes`). `relues` : au rang d'une
 /// carte validee, sa paie ecrite deja relue, qui ne se recalcule pas : elle entre telle quelle dans le calcul des cartes
 /// qui la suivent, et rien ne s'y ajoute ; vide, chaque carte se calcule.
-pub(crate) fn charger_donnees(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &saisie::VueDuMois, lecture: LectureDesCartes<'_>, relues: &[Option<calcul::Paie>]) -> R<Saisie> {
+pub(crate) fn charger_donnees(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &saisie::VueDuMois, lecture: LectureDesCartes<'_>, relues: &[Option<calcul::Paie>], rien_n_attend: droit::contexte::RienNAttend) -> R<Saisie> {
     let relue = |i: usize| relues.get(i).and_then(Option::as_ref);
     // Un engagement en saisie se calcule comme sa validation le calculera : ses propres mois d'avant comptent, pour le
     // calcul de sa carte seule (`etats::CommeLeurValidation`, ici et dans `engagements`).
     let mois = data.mois;
-    let en_saisie = crate::etats::CommeLeurValidation::calculer(ctx, compagnie, data)?;
+    let en_saisie = crate::etats::CommeLeurValidation::calculer(ctx, compagnie, data, rien_n_attend)?;
     let lignes: LignesPermanent = &crate::conges::lignes_du_mois;
     let (engs, dits) = engagements(ctx, compagnie, data, &en_saisie, lignes, lecture)?;
     // Chaque paie compte les paies des cartes valides qui la precedent dans le mois (`calcul::calculer_apres` : le
@@ -3501,7 +3565,7 @@ pub(crate) fn charger_donnees(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie
             None => {
                 let de_la_carte = en_saisie.pour_la_carte(compagnie, carte)?;
                 let panier = crate::variables::panier_de_l_annee(ctx, &de_la_carte, &e.salarie, mois).apres(&valides);
-                crate::calcul::calculer_apres(ctx, e, &panier)?
+                crate::calcul::calculer_apres(ctx, e, &panier, rien_n_attend)?
             }
         };
         if carte.valide.is_some() {
@@ -3622,9 +3686,9 @@ pub(crate) fn charger_donnees(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie
 /// d'une carte validee, sa paie ecrite deja relue, qui ne se recalcule pas (`charger_donnees`) ; vide, chaque carte se
 /// calcule.
 #[cfg(feature = "ecran")]
-pub fn pour_l_ecran(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &saisie::VueDuMois, relues: &[Option<calcul::Paie>]) -> R<Saisie> {
+pub fn pour_l_ecran(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &saisie::VueDuMois, relues: &[Option<calcul::Paie>], rien_n_attend: droit::contexte::RienNAttend) -> R<Saisie> {
     let data = &compagnie.avec_les_paies_ecrites(data)?;
-    let mut s = charger_donnees(ctx, compagnie, data, LectureDesCartes::Saisie, relues)?;
+    let mut s = charger_donnees(ctx, compagnie, data, LectureDesCartes::Saisie, relues, rien_n_attend)?;
     let relue = |i: usize| relues.get(i).is_some_and(Option::is_some);
     // LES RAPPELS DE SALAIRE D'UNE CARTE se calculent comme la validation les calculera (`etats::rappels_verses`) : la
     // paie montree est celle qui s'ecrira, son prelevement compris. Seule une carte qui porte un rappel les lit.
@@ -3646,10 +3710,10 @@ pub fn pour_l_ecran(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &s
         // Une carte que le mois n'a pas encore ecrite n'a pas d'engagement : ses rappels sont ceux d'un autre contrat,
         // qu'ils nomment (`etats::rappels_des_lignes`, sans porteur), ou ils se refusent en le disant.
         p.ecrire().rappels = match objets.iter().find(|o| Some(o.place) == carte.place) {
-            Some(o) => etats::rappels_verses(ctx, compagnie, o, data.mois, carte)?,
+            Some(o) => etats::rappels_verses(ctx, compagnie, o, data.mois, carte, rien_n_attend)?,
             None => {
                 let salarie = carte.salarie.clone().ok_or_else(|| socle::fichiers::absent("salarie"))?;
-                etats::rappels_des_lignes(ctx, compagnie, None, &salarie, data.mois, carte.lignes())?
+                etats::rappels_des_lignes(ctx, compagnie, None, &salarie, data.mois, carte.lignes(), rien_n_attend)?
             }
         };
     }
@@ -3699,10 +3763,10 @@ pub fn embauche(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, eng: &Engage
 /// (`embauche`), dans l'ordre de l'ecran ; et les lignes de remuneration de chaque engagement paye au cachet telles que
 /// le calcul les comprend (elles ne dependent que de l'engagement). Rien ne se calcule au-dela.
 #[cfg(feature = "ecran")]
-pub fn lue_sans_paie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &saisie::VueDuMois) -> R<Vec<calcul::Paie>> {
+pub fn lue_sans_paie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &saisie::VueDuMois, rien_n_attend: droit::contexte::RienNAttend) -> R<Vec<calcul::Paie>> {
     // Les lignes d'un permanent en saisie se deduisent de ses mois d'avant tels que sa validation les calculera, comme
     // dans sa paie (`charger_donnees`).
-    let en_saisie = crate::etats::CommeLeurValidation::calculer(ctx, compagnie, data)?;
+    let en_saisie = crate::etats::CommeLeurValidation::calculer(ctx, compagnie, data, rien_n_attend)?;
     let mut paies = Vec::new();
     for e in &engagements(ctx, compagnie, data, &en_saisie, &conges::lignes_du_mois, LectureDesCartes::Saisie)?.0 {
         paies.push(embauche(ctx, compagnie, e)?);

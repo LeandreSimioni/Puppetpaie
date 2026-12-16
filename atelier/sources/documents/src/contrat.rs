@@ -68,11 +68,11 @@ pub fn valeurs_de_paie(ctx: &Contexte, ent: &EntrepriseDuDocument, p: &Paie) -> 
 
 /// Ce qu'un refus de modele porte a part : le modele, le marqueur en cause, et ce qu'il faut ecrire a sa place.
 #[derive(Serialize)]
-struct MarqueurAPart {
-    modele: String,
-    marqueur: String,
+pub struct MarqueurAPart {
+    pub modele: String,
+    pub marqueur: String,
     #[serde(skip_serializing_if = "Option::is_none")]
-    a_ecrire: Option<String>,
+    pub a_ecrire: Option<String>,
 }
 
 /// Les contrats qui en annulent un autre : `{(salarie, premier jour, numero du contrat): (numero remplace, date)}`.

@@ -10,7 +10,8 @@ function erreurEnClair(e) {
   const refus = e !== null && typeof e === "object" ? refusDe(e) : null;
   return `${echapper(tete)}${lignes.length ? `<details class="discret"><summary>${echapper(motDe("en_savoir_plus"))}</summary>
     ${lignes.map((l) => `<div>${echapper(l)}</div>`).join("")}</details>` : ""}${
-    htmlDeLaCaseARemplir(refus && refus.a_part ? refus.a_part.remplir : null)}`;
+    htmlDeLaCaseARemplir(refus && refus.a_part ? refus.a_part.remplir : null)}${
+    htmlDeLaDemande(refus && refus.a_part ? refus.a_part.redire : null)}`;
 }
 
 /** Un net payé : vide tant que le prélèvement à la source ne l'est pas (la paie n'est pas encore validée). */
@@ -40,11 +41,11 @@ function vueApercu(a) {
     </ul>${phrase}${gestes}`;
 }
 
-/** Les gestes du mois sous ses nombres (`gestes` : « Préparer les virements ») ; ce qu'un geste écrit (`chemin`)
- *  s'ouvre. */
+/** Les gestes du mois sous ses nombres (`gestes` : « Préparer les virements ») ; le fichier qu'un geste écrit
+ *  (`fichier_ecrit`) se propose comme partout (`proposerLeFichier`), sinon sa phrase se dit. */
 function brancherLesGestesDuMois(cible, a) {
   const zone = cible.querySelector(".mois-gestes");
-  if (zone) brancherLesGestes(zone, a.gestes, {}, (r) => ouvrirEtDire(r.chemin, r.phrase));
+  if (zone) brancherLesGestes(zone, a.gestes, {}, (r) => (r.fichier_ecrit ? proposerLeFichier(r.fichier_ecrit) : dire(r.phrase)));
 }
 
 /** L'APERÇU DU MOIS (`apercu`), et la paie de chaque carte (`poserLesPaies`). `lu` : l'aperçu tel que la lecture du

@@ -2,7 +2,7 @@
 //! la route lit (`serde`, `deny_unknown_fields`) et les champs que sa fiche dit (`ChargeDuType`) : le nom de chaque champ
 //! est celui de la structure ; sa forme, son type la dit (`ValeurDeLaCharge`) : une liste fermee est un `choix`, un jour
 //! une date, un `bool` un oui-non… ; il est obligatoire s'il n'est pas `Option`. Ne s'ecrit a la main que ce que le type
-//! ne peut pas savoir : son libelle, la phrase de son sens, s'il est « avance » (`Legende`). Un champ ne peut donc ni
+//! ne peut pas savoir : son libelle et la phrase de son sens (`Legende`). Un champ ne peut donc ni
 //! manquer a la fiche, ni s'y dire autrement que son type : le compilateur le tient. Une charge que la macro ne declare
 //! pas (une enumeration, une structure d'une autre crate, une cle lue hors de la structure) s'ecrit champ par champ
 //! (`ChampDuType::du_type`) : son nom seul y est a la main, sa forme et son obligation viennent du type.
@@ -15,7 +15,7 @@
 //!         quoi: Quoi = QUOI,
 //!         #[serde(skip_serializing_if = "Option::is_none")]
 //!         mois: Option<Mois> = legendes::MOIS,
-//!         forcer: Option<bool> = dit("Annule et remplace", "vrai : l'annule-et-remplace …").avancee(),
+//!         forcer: Option<bool> = dit("Annule et remplace", "vrai : l'annule-et-remplace …"),
 //!     }
 //! }
 //! // la fiche : `charge: &ChargeDeposer::CHARGE`
@@ -34,6 +34,8 @@ pub trait ValeurDeLaCharge<Sorte> {
     const FORME: Forme;
     /// Faux : le champ peut manquer (`Option`), il est vide.
     const OBLIGATOIRE: bool = true;
+    /// Vrai : le champ porte les changements d'une carte (`engagement::carte::Changements`), et la fiche dit leurs cases.
+    const CARTE: bool = false;
 }
 
 /// La forme du type `T`, celle que sa charge lui donne : une case qu'une route rend pour un champ de ce type la porte.
@@ -57,9 +59,15 @@ impl<T: socle::liste::ListeFermee> ValeurDeLaCharge<ParLaListe> for T {
 impl<S, T: ValeurDeLaCharge<S>> ValeurDeLaCharge<Facultative<S>> for Option<T> {
     const FORME: Forme = T::FORME;
     const OBLIGATOIRE: bool = false;
+    const CARTE: bool = T::CARTE;
 }
 
 impl<S, T: ValeurDeLaCharge<S>> ValeurDeLaCharge<EnListe<S>> for Vec<T> {
+    const FORME: Forme = en_liste(T::FORME);
+}
+
+/// Une liste qui ne peut pas etre vide (`socle::forme::AuMoinsUn`) : la meme case, et une liste vide se refuse a la porte.
+impl<S, T: ValeurDeLaCharge<S>> ValeurDeLaCharge<EnListe<S>> for socle::forme::AuMoinsUn<T> {
     const FORME: Forme = en_liste(T::FORME);
 }
 
@@ -95,6 +103,7 @@ formes! {
         std::path::PathBuf,
         socle::forme::TexteDit,
         socle::fichiers::NomDeFichier,
+        socle::fichiers::CheminRelatif,
         compagnie::incidents::CleDIncident,
         socle::paris::HeureDuJour,
         droit::contexte::SalarieDesigne,
@@ -136,6 +145,8 @@ formes! {
         // Une quantite tapee avant que sa rubrique dise son unite (la simulation d'une paie) ; un taux, en pourcent.
         socle::forme::Nombre,
         socle::grandeurs::Taux,
+        // L'instant d'un incident qui ne se regroupe pas (un rejet de DPAE ou de DSN : `filet::ChargeCeQuiPart`), en secondes.
+        socle::paris::Moment,
     ],
     Forme::Montant => [socle::grandeurs::Montant, socle::grandeurs::MontantUnitaire],
     Forme::OuiNon => [bool],
@@ -161,30 +172,30 @@ formes! {
         // La profession de la deduction forfaitaire specifique : la route rend les libelles de la fiche du salarie.
         droit::fiche::ProfessionDfs,
     ],
-    Forme::Objet => [engagement::carte::Changements, socle::forme::Liste, droit::organismes::Saisies, documents::plan_comptable::ComptesSaisis],
+    Forme::Objet => [socle::forme::Liste, droit::organismes::Saisies, documents::plan_comptable::ComptesSaisis],
 }
 
-/// CE QUE LE TYPE D'UN CHAMP NE PEUT PAS SAVOIR : son libelle (ce que l'ecran montre), son sens (ce que le LLM lit), s'il
-/// est « avance » (l'ecran le range sous Avancé). Un texte peut se preciser (`rendue`, `longue`, `fichier`, `dossier`) ; aucune autre forme.
+/// Les changements d'une carte : la fiche de la route qui les prend dit les natures d'une carte et leurs cases.
+impl ValeurDeLaCharge<ParSaForme> for engagement::carte::Changements {
+    const FORME: Forme = Forme::Objet;
+    const CARTE: bool = true;
+}
+
+/// CE QUE LE TYPE D'UN CHAMP NE PEUT PAS SAVOIR : son libelle (ce que l'ecran montre), son sens (ce que le LLM lit). Un
+/// texte peut se preciser (`rendue`, `longue`, `fichier`, `dossier`) ; aucune autre forme.
 #[derive(Clone, Copy, Debug)]
 pub struct Legende {
     libelle: Affiche,
     sens: &'static str,
-    avance: bool,
     precise: Option<Forme>,
 }
 
 /// La legende d'un champ : son libelle et son sens.
 pub const fn dit(libelle: &'static str, sens: &'static str) -> Legende {
-    Legende { libelle: Affiche::new(libelle), sens, avance: false, precise: None }
+    Legende { libelle: Affiche::new(libelle), sens, precise: None }
 }
 
 impl Legende {
-    /// Le champ est « avance ».
-    pub const fn avancee(self) -> Legende {
-        Legende { avance: true, ..self }
-    }
-
     /// Un texte dont la route rend les valeurs a cote, sous la cle du champ (`Forme::ChoixRendu`) ; une liste de textes,
     /// plusieurs d'entre elles (`Forme::PlusieursChoixRendus`).
     pub const fn rendue(self) -> Legende {
@@ -222,6 +233,8 @@ pub mod legendes {
 pub struct ChampDuType {
     pub champ: Champ,
     pub obligatoire: bool,
+    /// Il porte les changements d'une carte (`ValeurDeLaCharge::CARTE`).
+    pub carte: bool,
 }
 
 impl ChampDuType {
@@ -237,7 +250,7 @@ impl ChampDuType {
                 _ => panic!("seul un texte se précise (`rendue`, `longue`, `fichier`, `dossier`) : les autres formes, leur type les dit"),
             },
         };
-        ChampDuType { champ: Champ { nom, libelle: l.libelle, forme, sens: l.sens, avance: l.avance }, obligatoire: T::OBLIGATOIRE }
+        ChampDuType { champ: Champ { nom, libelle: l.libelle, forme, sens: l.sens }, obligatoire: T::OBLIGATOIRE, carte: T::CARTE }
     }
 }
 

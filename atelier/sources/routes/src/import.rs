@@ -49,13 +49,13 @@ pub const ROUTES: &[Fiche] = &[
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
         phrase: 0,
-        // La porte de « Reprendre l'historique », sous « Avancé » de la barre ; une compagnie qui commence par l'import
-        // y arrive d'elle-même (`commencer_par_l_import`).
-        ecran: Ecran::RenduAvance(Place::Import),
+        // La porte de « Reprendre l'historique », visible dans la barre : c'est par la qu'une compagnie commence (AGENTS,
+        // « L'import ») ; une compagnie qui commence par l'import y arrive d'elle-même (`commencer_par_l_import`).
+        ecran: Ecran::Rendu(Place::Import),
     },
     Fiche {
         route: Route::ImportationApercu,
-        geste: "Dire ce qu'un import reprendrait (bulletins, DSN, AEM), sans rien écrire.",
+        geste: "Montre ce que l'import reprendrait (bulletins, DSN, AEM), sans rien écrire.",
         charge: &super::SansCharge::CHARGE,
         exemple: r#"{}"#,
         rend: "apres (poser_l_ecran), le tri des pièces de la boîte import/ en son tableau (chacune son sort, les pages d'un PDF en détail), entreprise et salaries (les fiches à créer ou compléter, leurs fautes), les écarts, et leurs pastilles ; dsn_fait_foi (ce que l'import ferait des matricules que la DSN qui arrive déclare) ; l'écran de importation-etat, et sous lui le compte rendu : encarts (ce que chaque pièce donne, ce qui le clôt), rangs (ce qui n'est pas repris, les fiches), tableaux (fichier par fichier, les écarts des bulletins), gestes (« Reprendre », tant que rien n'est écrit)",
@@ -607,6 +607,11 @@ fn paie_declaree(p: &dsn_aem::PaieDeclaree, periode: Option<socle::date::Periode
         x.nets = n.clone();
     }
     (x.depose_le, x.fichier, x.etablissement) = (p.depot, p.fichier.clone(), p.etablissement.clone());
+    // L'emploi que la DSN declare pour ce contrat, sans ce que sa nature fixe (`EmploiDeclare::du_salarie`).
+    x.emploi_declare = match c {
+        Some(c) => c.emploi.du_salarie()?.ecrit(),
+        None => None,
+    };
     Ok(x)
 }
 
@@ -1073,7 +1078,7 @@ fn etat_importation(ctx: &Contexte, lues: Option<&BTreeMap<droit::fiche::Siren, 
     // POUR DÉMARRER, UNE FOIS L'HISTORIQUE REPRIS : ce qui reste a remplir pour faire des paies. Les cases d'une fiche se
     // remplissent ici, dans la boite de « Remplir » ; une autre ligne dit ou elle se remplit.
     if repris {
-        let (ici, dits) = crate::rappels::a_remplir(ctx)?;
+        let (ici, dits) = crate::rappels::a_remplir(ctx, crate::redire::preuve(ctx)?)?;
         if !dits.is_empty() {
             let remplir = (!ici.is_empty()).then(|| crate::imprevus::GesteDeRoute::corrigeant(REMPLIR, ici).parmi(ChargeDUnGesteDeLImport::Sans, ValeursDUnGesteDeLImport::Depart, ChoixDUnGesteDeLImport::Cases));
             rangs.push(rang(None, POUR_DEMARRER.to_string(), dits, Pastille::de(EtatDEcran::AFaire, "à remplir"), remplir.into_iter().collect()));
@@ -1106,7 +1111,7 @@ const NATURES: &str = "Nature de ces contrats";
 
 /// Un rang de l'ecran de l'import, dans le groupe `bloc` : rien ne s'y regarde, aucun dossier.
 fn rang(bloc: Option<&str>, titre: String, dit: Vec<String>, pastille: Pastille, gestes: Vec<GesteDeLEcranDeLImport>) -> RangDeLEcran<ChargeDUnGesteDeLImport, ValeursDUnGesteDeLImport, ChoixDUnGesteDeLImport> {
-    RangDeLEcran { bloc: bloc.map(String::from), titre, dit, pastille: Some(pastille), etat: None, montre: None, dossiers: Vec::new(), gestes, deplie: None, ouvre: None, actions: Vec::new(), coche: None }
+    RangDeLEcran { bloc: bloc.map(String::from), titre, dit, pastille: Some(pastille), etat: None, montre: None, dossiers: Vec::new(), gestes, deplie: None, ouvre: None, actions: Vec::new(), coche: None, redire: None }
 }
 
 /// LE GUIDE DE L'IMPORT, replie (`import::guide`) : les pieces essentielles, chacune ce qu'elle est, ou la trouver et ce
@@ -1494,7 +1499,7 @@ impl CompteRenduDeLImport {
         let mut clot = |titre: &str, phrase: String| {
             let mut e = info(titre, phrase);
             if let Some(c) = couleur {
-                e.couleur = c;
+                e.couleur = c.into();
             }
             encarts.push(e);
         };
@@ -1870,7 +1875,7 @@ fn attend_l_editeur(racine: &Path) -> R<Vec<MessageEditeur>> {
         t.contains("import") || t.contains("repris")
     };
     let mut out = Vec::new();
-    for l in compagnie::incidents::lire(racine, None, false)? {
+    for l in compagnie::incidents::lire(racine)? {
         // Les ecarts de calcul de l'import sont l'etude de l'editeur (`import::ecarts`) : rien n'y attend la compagnie.
         if l.ou == import::ecarts::OU {
             continue;

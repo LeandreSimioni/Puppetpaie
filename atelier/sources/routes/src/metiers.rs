@@ -73,7 +73,7 @@ pub const ROUTES: &[Fiche] = &[
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
         phrase: 0,
-        ecran: Ecran::GesteAvance(Place::Metiers),
+        ecran: Ecran::Geste(Place::Metiers),
     },
 ];
 
@@ -428,7 +428,7 @@ fn ecran_des_metiers(ctx: &Contexte, autres: bool, fait: Option<String>) -> R<Me
                 true => Pastille::de(EtatDEcran::Fait, "proposé"),
                 false => Pastille::de(EtatDEcran::Information, "pas proposé"),
             };
-            rangs.push(RangDeLEcran { bloc: Some(CREES.to_string()), titre: m.libelle.clone(), dit: Vec::new(), pastille: Some(pastille), etat: None, montre: None, dossiers: Vec::new(), gestes: vec![geste_qui_modifie(cree, &classements, idcc)], deplie: None, ouvre: None, actions: Vec::new(), coche: None });
+            rangs.push(RangDeLEcran { bloc: Some(CREES.to_string()), titre: m.libelle.clone(), dit: Vec::new(), pastille: Some(pastille), etat: None, montre: None, dossiers: Vec::new(), gestes: vec![geste_qui_modifie(cree, &classements, idcc)], deplie: None, ouvre: None, actions: Vec::new(), coche: None, redire: None });
         }
         // Chaque famille montree a ses comptes : la boucle d'avant les a faits sur ces memes metiers.
         let (coches, dans) = par_famille[&m.famille];
@@ -629,11 +629,11 @@ charge! {
         code: emplois::CodeEmploi = dit("Métier", "le code du métier créé (CIE-1…)"),
         libelle: Option<socle::forme::TexteDit> = LIBELLE,
         cadre: Option<bool> = dit("Cadre", "vrai : cadre ; faux : non cadre ; absent : inchangé"),
-        feminin: Option<socle::forme::TexteDit> = dit("Au féminin", "son nom au féminin").avancee(),
-        emploi: Option<socle::forme::TexteDit> = dit("Emploi déclaré", "le libellé de l'emploi que la DSN déclare (S21.G00.40.006)").avancee(),
-        pcs_ese: Option<droit::fiche::CodePcsEse> = dit("PCS-ESE", "le code PCS-ESE, quatre caractères (S21.G00.40.004)").avancee(),
-        code_declare: Option<emplois::CodeEmploi> = dit("Code France Travail", "le code de la nomenclature des emplois du spectacle qu'il déclare (S21.G00.40.005) ; l'annexe et le statut le suivent").avancee(),
-        statut_conventionnel: Option<droit::fiche::StatutConventionnel> = dit("Classement conventionnel", "le classement que la DSN déclare quand il n'est pas cadre (S21.G00.40.002) : 05, 06 ou 07").avancee(),
+        feminin: Option<socle::forme::TexteDit> = dit("Au féminin", "son nom au féminin"),
+        emploi: Option<socle::forme::TexteDit> = dit("Emploi déclaré", "le libellé de l'emploi que la DSN déclare (S21.G00.40.006)"),
+        pcs_ese: Option<droit::fiche::CodePcsEse> = dit("PCS-ESE", "le code PCS-ESE, quatre caractères (S21.G00.40.004)"),
+        code_declare: Option<emplois::CodeEmploi> = dit("Code France Travail", "le code de la nomenclature des emplois du spectacle qu'il déclare (S21.G00.40.005) ; l'annexe et le statut le suivent"),
+        statut_conventionnel: Option<droit::fiche::StatutConventionnel> = dit("Classement conventionnel", "le classement que la DSN déclare quand il n'est pas cadre (S21.G00.40.002) : 05, 06 ou 07"),
     }
 }
 

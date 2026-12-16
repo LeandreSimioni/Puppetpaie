@@ -49,7 +49,7 @@ function serveurPerdu() {
  * les fonctions qui dessinent n'ont pas changé. Les routes que la demande `mois` sert sont celles qu'elle rend (les
  * clés de `lectures`), retenues à chaque lecture.
  *
- * Une route qui écrit le dit dans sa réponse (`ecrit`) : ce qui a été lu part
+ * Une route qui a pu changer la compagnie le dit dans sa réponse (`relire`) : ce qui a été lu part
  * alors — on n'affiche jamais un état qu'on aurait pu changer soi-même. */
 const LECTURES_DU_MOIS = new Set();
 function retenirLesLectures(lectures) { Object.keys(lectures).forEach((k) => LECTURES_DU_MOIS.add(k)); }
@@ -61,24 +61,25 @@ let CATALOGUE = {};
  *  la seule route qu'elle nomme ; toute autre lui vient d'une réponse. */
 let PORTES = null;
 const acteDe = (route) => CATALOGUE[route].acte;
-/** « AVANCÉ » EST LE MÊME POUR LES DEUX ACTEURS : une porte de l'écran (`data-route`, la route qu'elle ouvre) dont la fiche
- *  est marquée avancée va dans la liste « Avancé ▾ » de sa barre, dans l'ordre de la barre. */
-function rangerLAvance() {
+/** LE GROUPE DES PORTES HORS DU CHEMIN SIMPLE, tel que `plan-des-routes` le rend (`reglages` : son nom, ses routes) : une
+ *  porte de l'écran (`data-route`, la route qu'elle ouvre) que le groupe porte va dans sa liste, sous son nom, dans
+ *  l'ordre de la barre. */
+function rangerLAvance(reglages) {
   document.querySelectorAll("[data-route]").forEach((porte) => {
     const groupe = porte.parentElement && porte.parentElement.querySelector(":scope > .sous-onglets-avance");
-    if (!groupe || !CATALOGUE[porte.dataset.route].avance) return;
+    if (!groupe || !reglages.routes.includes(porte.dataset.route)) return;
     porte.setAttribute("role", "menuitem");
     groupe.querySelector(":scope > .avance-liste").appendChild(porte);
     groupe.hidden = false;
   });
   document.querySelectorAll(".sous-onglets-avance").forEach((groupe) => {
-    groupe.querySelector(":scope > .avance-ouvrir").textContent = `${motDe("avance")} ▾`;
+    groupe.querySelector(":scope > .avance-ouvrir").textContent = `${reglages.nom} ▾`;
     new MutationObserver(() => montrerLaPorteAvancee(groupe))
       .observe(groupe.querySelector(":scope > .avance-liste"), { subtree: true, attributes: true, attributeFilter: ["class"] });
     montrerLaPorteAvancee(groupe);
   });
 }
-/** LA PORTE DE « AVANCÉ ▾ » QU'ON REGARDE se montre dans sa barre, juste avant « Avancé ▾ », sous le nom que la liste
+/** LA PORTE DU GROUPE QU'ON REGARDE se montre dans sa barre, juste avant le nom du groupe, sous le nom que la liste
  *  lui donne : c'est elle qui est soulignée. Aucune ouverte (on regarde une porte de la barre) : rien ne se montre. */
 function montrerLaPorteAvancee(groupe) {
   const montree = groupe.parentElement.querySelector(":scope > .avance-montree");
@@ -86,7 +87,7 @@ function montrerLaPorteAvancee(groupe) {
   montree.hidden = !ouverte;
   montree.textContent = ouverte ? ouverte.textContent : "";
 }
-/* La liste « Avancé ▾ » : son mot l'ouvre ou la ferme ; tout autre clic (une porte de la liste comprise) ou Échap la
+/* La liste du groupe : son nom l'ouvre ou la ferme ; tout autre clic (une porte de la liste comprise) ou Échap la
  * ferme. */
 function fermerLesListesAvancees(sauf) {
   document.querySelectorAll(".sous-onglets-avance").forEach((groupe) => {
@@ -313,16 +314,14 @@ async function appelerMoteur(route, charge = {}) {
   }
   // Une route qui a pu écrire (toute route qui écrit, même refusée ; une lecture qui a rangé des retours) : ce qui a été
   // lu part.
-  if (d.ecrit) oublierLeMois();
+  if (d.relire) oublierLeMois();
   // ET L'ÉTAT SE RELIT ICI, ET NULLE PART AILLEURS : après une route qui a écrit dans la compagnie, une fois. Pas après un
   // brouillon (la touche du piano ne touche rien autour d'elle), ni après une lecture. Le garde « chaque route se
   // clique » compte les appels de chaque clic.
-  if (d.ecrit && route !== PORTES?.etat && acteDe(route) !== "brouillon" && typeof relireEtatApresUneEcriture === "function") {
+  if (d.relire && route !== PORTES?.etat && acteDe(route) !== "brouillon" && typeof relireEtatApresUneEcriture === "function") {
     await relireEtatApresUneEcriture();
   }
   if (!d.ok && d.refus.classe === "EnvoiBride") montrerEnvoiRefuse(d.refus);
-  // Une valeur d'une fiche à saisir de nouveau : la route refuse et renvoie à la demande, que la page montre (js/demarrage.js).
-  if (!d.ok && d.refus.classe === "ValeurARedire") montrerLaDemande();
   // Les gestes que la réponse porte arrivent avec la fiche de leur route : leurs cases se dessinent depuis elle.
   if (d.ok && route !== PORTES?.routes) await lireLesFiches(routesDesGestes(d.resultat, []));
   return lireReponse(d);
@@ -578,7 +577,7 @@ document.querySelectorAll(".onglets button").forEach((b) => {
         // La convention ou l'annexe ont pu changer dans Configuration : une carte qui se redessine redemande sa bulle.
         oublierLesBulles();
         const enAttente = !toutEstEcrit();
-        if (enAttente) await enregistrerSaisie(true);
+        if (enAttente) await enregistrerSaisie();
         else await rafraichirActions();
       }
     }

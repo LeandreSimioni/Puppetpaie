@@ -13,7 +13,7 @@
 //! groupe par ordre alphabetique de son libelle.
 //!
 //! Les faits qui decident de celles que ce genre de carte emploie sont ceux que le calcul lit : la nature du contrat (la
-//! forme de paie : un contrat d'usage paie son activite, une carte au mois ne porte que ses frais et ses avantages en
+//! forme de paie : un contrat d'usage paie son activite, une carte au mois ne porte que ses frais, ses primes et ses avantages en
 //! nature, `se_porte_au_mois`, dont seuls ceux que la loi cite pour tout salarie montent au-dessus, `se_saisit_au_mois` ;
 //! `Rubrique::reservee_a`), le statut que son metier lui donne (le service et le cachet, unites des seuls artistes :
 //! `Rubrique::reservee_au_statut`, que `unites_du_statut` refuse sinon), et, pour la prime d'anciennete, la convention et

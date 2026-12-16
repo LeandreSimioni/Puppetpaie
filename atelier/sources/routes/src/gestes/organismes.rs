@@ -195,6 +195,9 @@ fn dire(lu: Lus, enregistre: bool, mut temps: Vec<TempsDeLaCase<ContratSaisi>>) 
         if let Some(note) = &ligne.note {
             dit.push(note.clone());
         }
+        if let Some(demande) = &ligne.demande {
+            dit.push(demande.clone());
+        }
         dit.push(format!("Bénéficiaires : {}.", ligne.beneficiaires));
         // Ce que les textes donnent se dit sous le contrat, et ne se saisit pas ; le reste est une partie a saisir.
         let mut parties = Vec::new();

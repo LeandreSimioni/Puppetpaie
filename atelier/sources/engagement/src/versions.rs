@@ -126,6 +126,16 @@ fn taux_en_mots(t: Option<TauxDeLigne>) -> String {
 }
 
 /// Une version, ou un mois d'une version, que l'autre n'a pas (avant la premiere, un mois de plus) ne dit rien : `rien`.
+/// Deux saisies du meme engagement telles qu'elles se comparent : sans leur emploi quand l'emploi ecrit de l'une est la
+/// fiche que l'autre lisait (`Saisie::emploi_comparable`).
+fn comparables(a: &Saisie, b: &Saisie) -> (Saisie, Saisie) {
+    if Saisie::emploi_comparable(a, b) {
+        (a.clone(), b.clone())
+    } else {
+        (a.sans_l_emploi(), b.sans_l_emploi())
+    }
+}
+
 fn ou_rien<'a, T>(x: Option<&'a T>, rien: &'a T) -> &'a T {
     match x {
         Some(x) => x,
@@ -139,6 +149,7 @@ fn ou_rien<'a, T>(x: Option<&'a T>, rien: &'a T) -> &'a T {
 pub fn changements(ctx: &Contexte, avant: Option<&Saisie>, apres: Option<&Saisie>) -> R<Vec<String>> {
     let vide = Saisie::default();
     let (a, b) = (ou_rien(avant, &vide), ou_rien(apres, &vide));
+    let (a, b) = &comparables(a, b);
     let mut out = changements_du_mois(ctx, &a.carte, &b.carte)?;
     // Les termes au `jour` : ceux du premier mois, et chaque avenant venu jusqu'a lui.
     let au = |s: &Saisie, jour: &Jour| {
@@ -201,6 +212,7 @@ pub struct TermeChange {
 /// vaut pas ce qui etait convenu. L'ancienne valeur est celle que le contrat disait ce jour-la, ou celle qu'un changement
 /// plus tot du meme terme vient de poser ; un changement qui ne change rien ne se dit pas.
 pub fn termes_changes(convenue: &Saisie, presente: &Saisie) -> Vec<TermeChange> {
+    let (convenue, presente) = &comparables(convenue, presente);
     // Les jours ou un avenant de `s` change le terme `k`, et la valeur qu'il lui donne.
     let datees = |s: &Saisie, k: Champ| -> Vec<(Jour, Option<Valeur>)> {
         s.avenants.iter().filter(|x| x.termes.dit(k) || x.retires.contains(&k)).map(|x| (x.depuis, x.termes.valeur_du(k))).collect()
@@ -235,21 +247,34 @@ pub fn termes_changes(convenue: &Saisie, presente: &Saisie) -> Vec<TermeChange> 
     out
 }
 
-/// CE QUI A CHANGE DEPUIS LA VERSION `n` de l'engagement valide `v` jusqu'a son present, en mots (`changements`) : ce
-/// que dit la frise, et ce que dit le renvoi des documents partis sur la version `n`. Vide si `n` est le present ; une
-/// version que l'engagement n'a pas se refuse.
+/// LES BORNES DU CONTRAT QUI CHANGENT DEPUIS LA VERSION `n` de l'engagement valide `v` jusqu'a son present (« Début :
+/// 14/11 → 16/11 ») : de la saisie, le renvoi des documents partis sur la version `n` ne dit que cela ; ce que la paie
+/// compte, le bulletin le compare (`documents::bulletin::lignes_changees`). Vide si `n` est le present. Une version que
+/// l'engagement n'a pas, ou que sa validation n'ecrit pas entiere (son numero, sa saisie), se refuse en le disant.
 pub fn depuis(ctx: &Contexte, v: &Valide, n: crate::stock::VersionDeLEngagement) -> R<Vec<String>> {
-    match (v.version_numero(n), &v.objet().brut.valide) {
-        (Some(passee), Some(present)) if v.version() != Some(n) => changements(ctx, passee.saisie(), present.saisie.as_ref()),
-        (Some(_), Some(_)) => Ok(Vec::new()),
-        (None, _) | (Some(_), None) => Err(socle::refus!(
-            "Un document parti nomme la version {} d'un engagement validé qui ne l'a pas : le signaler au développeur.",
+    if let Some(phrase) = v.a_revalider(ctx) {
+        return Err(socle::refus!("{}", phrase));
+    }
+    if v.version() == Some(n) {
+        return Ok(Vec::new());
+    }
+    let presente = v.objet().brut.valide.as_ref().and_then(|p| p.saisie.as_ref());
+    match (v.version_numero(n).map(|x| x.saisie()), presente) {
+        (Some(Some(passee)), Some(presente)) => bornes_changees(&passee.carte, &presente.carte),
+        (None, _) => Err(socle::refus!(
+            "Les documents de ce mois sont partis sur la version {} de cet engagement, qu'il ne garde pas : le signaler au développeur.",
             n
         )),
+        (Some(None), _) => Err(socle::refus!(
+            "La version {} de cet engagement, sur laquelle ses documents sont partis, ne garde pas sa saisie : le signaler au développeur.",
+            n
+        )),
+        (Some(Some(_)), None) => Err(socle::refus!("La validation de cet engagement ne garde pas sa saisie : le signaler au développeur.")),
     }
 }
 
-fn changements_du_mois(ctx: &Contexte, a: &Carte, b: &Carte) -> R<Vec<String>> {
+/// Les bornes du contrat qui changent d'une carte a l'autre : « Début : 14/11 → 16/11 », « Fin : … ».
+fn bornes_changees(a: &Carte, b: &Carte) -> R<Vec<String>> {
     let mut out = Vec::new();
     let (ca, cb) = (a.contrat()?, b.contrat()?);
     let (debut, fin) = (|c: Option<PeriodeOuverte>| c.map(|c| c.debut()), |c: Option<PeriodeOuverte>| c.and_then(|c| c.fin()));
@@ -259,6 +284,11 @@ fn changements_du_mois(ctx: &Contexte, a: &Carte, b: &Carte) -> R<Vec<String>> {
     if fin(ca) != fin(cb) {
         out.push(format!("Fin : {} → {}", borne_courte(fin(ca)), borne_courte(fin(cb))));
     }
+    Ok(out)
+}
+
+fn changements_du_mois(ctx: &Contexte, a: &Carte, b: &Carte) -> R<Vec<String>> {
+    let mut out = bornes_changees(a, b)?;
     let (la, lb) = (a.lignes(), b.lignes());
     let code = |l: &LignePaie| l.rubrique().clone();
     // Les lignes se rapprochent par leur rubrique, dans l'ordre : la deuxieme ligne de cachets de l'une va avec la
@@ -340,6 +370,19 @@ pub(crate) fn quoi_du_depart(d: &Depart) -> String {
         },
         (Envoi::Signalement, _) => "un signalement".to_string(),
         (_, None) => "un envoi".to_string(),
+    }
+}
+
+/// La sorte d'un depart, sans son mois ni son numero : « le contrat », « un avenant », « la DPAE », « la DSN », « les
+/// documents », « un signalement ». Six au plus : une liste des sortes d'un engagement tient en une phrase courte.
+pub(crate) fn sorte_du_depart(d: &Depart) -> &'static str {
+    match d.envoi {
+        Envoi::Contrat if d.avenant.is_some() => "un avenant",
+        Envoi::Contrat => "le contrat",
+        Envoi::Dpae => "la DPAE",
+        Envoi::Documents => "les documents",
+        Envoi::Dsn => "la DSN",
+        Envoi::Signalement => "un signalement",
     }
 }
 

@@ -1,5 +1,5 @@
 //! LES OBLIGATIONS QU'UN ARRET ET UNE FIN DE CONTRAT FONT NAITRE : ce qu'il faut faire, ou, dans quel delai,
-//! a compter de quoi, jusqu'a quand, et ou on en est. UN SEUL ENDROIT les calcule ; les routes `arrets` et
+//! a compter de quoi, jusqu'a quand, et ou on en est. UN SEUL ENDROIT les calcule ; les routes `imprevus` et
 //! `fins-de-contrat` (`routes::imprevus`) et le rappel de l'accueil (`routes::rappels`) ne font que les rendre, l'ecran ne
 //! fait que les afficher (regle 2).
 //!
@@ -127,7 +127,7 @@ pub const ROUTES: &[Fiche] = &[
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
         phrase: 0,
-        ecran: Ecran::GesteAvance(Place::Paie),
+        ecran: Ecran::Geste(Place::Paie),
     },
     Fiche {
         route: Route::AccidentRecapitulatif,
@@ -1525,7 +1525,7 @@ charge! {
         #[serde(skip_serializing_if = "Option::is_none")]
         jour: Option<Jour> = dit("Jour", "le jour ; vide : le moteur reprend sa présomption (avec une heure, pour l'accident : le jour de l'accident)"),
         #[serde(default, deserialize_with = "jour_et_heure::saisie", skip_serializing_if = "Option::is_none")]
-        heure: Option<HeureDuJour> = dit("Heure", "l'heure, HH:MM").avancee(),
+        heure: Option<HeureDuJour> = dit("Heure", "l'heure, HH:MM"),
     }
 }
 
@@ -1740,8 +1740,8 @@ charge! {
         le: Option<Jour> = dit("Fait le", "le jour où elle a été faite ; vide : la retirer"),
         depot: Option<LieuHorsDsn> = dit("Où", "où elle a été faite : un des lieux que l'obligation propose (ou, dans ce que rend obligations)"),
         #[serde(default, deserialize_with = "jour_et_heure::saisie")]
-        heure: Option<HeureDuJour> = dit("Heure", "l'heure, HH:MM").avancee(),
-        reference: Option<TexteDit> = dit("Référence de l'accusé", "la référence de l'accusé").avancee(),
+        heure: Option<HeureDuJour> = dit("Heure", "l'heure, HH:MM"),
+        reference: Option<TexteDit> = dit("Référence de l'accusé", "la référence de l'accusé"),
     }
 }
 
@@ -1858,14 +1858,14 @@ charge! {
         debut: Option<Jour> = dit("Début de l'arrêt", "le premier jour que l'avis prescrit"),
         fin: Option<Jour> = dit("Fin prescrite", "la fin prescrite"),
         motif: Option<MotifDArret> = dit("Motif", "le motif de l'arrêt (les choix de sa case)"),
-        date_accident: Option<Jour> = dit("Jour de l'accident", "le jour de l'accident").avancee(),
-        connu: Option<ConnaissanceDite> = dit("Su le", "{jour, heure} où la compagnie a su l'accident ; vide : le jour de l'accident, à minuit").avancee(),
-        contrat: Option<engagement::numeros::NumeroContrat> = dit("Contrat", "le contrat suspendu, quand plusieurs couvrent le jour").avancee(),
-        note: Option<String> = dit("Note", "une note libre").avancee(),
+        date_accident: Option<Jour> = dit("Jour de l'accident", "le jour de l'accident"),
+        connu: Option<ConnaissanceDite> = dit("Su le", "{jour, heure} où la compagnie a su l'accident ; vide : le jour de l'accident, à minuit"),
+        contrat: Option<engagement::numeros::NumeroContrat> = dit("Contrat", "le contrat suspendu, quand plusieurs couvrent le jour"),
+        note: Option<String> = dit("Note", "une note libre"),
         carte_numero: Option<engagement::numeros::NumeroContrat> = crate::imprevus::CARTE_NUMERO,
         carte_debut: Option<Jour> = crate::imprevus::CARTE_DEBUT,
-        reprise: Option<Jour> = dit("Reprise", "le jour de la reprise, s'il est connu").avancee(),
-        connaissance_arret: Option<Jour> = dit("Arrêt connu le", "le jour où la compagnie a connu l'arrêt").avancee(),
+        reprise: Option<Jour> = dit("Reprise", "le jour de la reprise, s'il est connu"),
+        connaissance_arret: Option<Jour> = dit("Arrêt connu le", "le jour où la compagnie a connu l'arrêt"),
     }
 }
 

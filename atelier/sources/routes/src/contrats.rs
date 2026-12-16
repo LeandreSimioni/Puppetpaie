@@ -51,11 +51,11 @@ const AVENANTS: Legende = dit("Avenants", "les avenants cochés : [{salarie, deb
 const DEBUT: Legende = dit("Début de l'engagement", "le premier jour de l'engagement, AAAA-MM-JJ");
 /// LA REPONSE « NON » A LA QUESTION DU PAPIER IMPRIME (`QuestionDuPapier`) : le papier remis en main propre qui attend n'a
 /// pas ete signe, il se refait. Sans elle, un papier qui pose sa question ne se refait pas.
-const NON_SIGNES: Legende = dit("Papiers non signés", "les contrats dont le papier imprimé qui attend n'a pas été signé : il se refait ; [{salarie, debut, numero}]").avancee();
+const NON_SIGNES: Legende = dit("Papiers non signés", "les contrats dont le papier imprimé qui attend n'a pas été signé : il se refait ; [{salarie, debut, numero}]");
 /// Un contrat ecrit refuse de se faire quand une case qu'il appelle est vide : elle se dit dans la saisie de l'engagement.
 const CONTRAT_ECRIT: Refus = Refus {
     classe: Classe::Refuse,
-    corriger: "ce que la phrase dit ; une case du contrat écrit vide (`contrat.ecrits` de la route apercu) se remplit sur la carte de l'engagement (enregistrer-saisie), puis modifier-engagement ; rien n'est écrit",
+    corriger: "ce que la phrase dit ; une case du contrat écrit vide (parmi `carte.cases` de sa paie dans la route apercu) se remplit sur la carte de l'engagement (enregistrer-saisie), puis modifier-engagement ; rien n'est écrit",
 };
 
 /// Les routes de ce module, et leurs fiches.
@@ -110,7 +110,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Lister ce qui est parti pour un contrat : DPAE, contrat envoyé, signé, preuve.",
         charge: &ChargePieces::CHARGE,
         exemple: r#"{"mois":"2026-11","salarie":"FULLER","numero":"FU1.26.01","acte":"contrat-signature"}"#,
-        rend: "la boîte du carré de l'acte, un écran qui s'ouvre en boîte : phrase (chaque pièce partie et son jour), titre, fermer ; encarts (un contrat qui n'est plus le bon) ; rangs : d'abord celui du carré, quand le mois montre l'engagement (dit : son spectacle ou la nature de son contrat, sa période, et, quand rien n'est parti, ce qui se dit sans pièce ; etat : la phrase du carré ; dossiers : celui d'un contrat signé ailleurs, ce qu'on y dépose et ce qui l'ouvre ; actions : ses gestes, chacun son libellé, son survol (titre), sa route, sa charge et son rang), ou, quand il manque de quoi calculer l'état du mois, son etat dit ce qui manque et les pièces se montrent quand même ; puis un rang par fichier parti, lu au journal : titre (ce qu'il est), dit (quand, et absente : la phrase d'un fichier qui n'est plus là), actions (Ouvrir, le geste qui l'ouvre)",
+        rend: "la boîte du carré de l'acte, un écran qui s'ouvre en boîte : phrase (chaque pièce partie et son jour), titre, fermer ; encarts (un contrat qui n'est plus le bon) ; rangs : d'abord celui du carré, quand le mois montre l'engagement (dit : son spectacle ou la nature de son contrat, sa période, et, quand rien n'est parti, ce qui se dit sans pièce ; etat : la phrase du carré ; dossiers : celui d'un contrat signé ailleurs, ce qu'on y dépose et ce qui l'ouvre ; actions : ses gestes, chacun son libellé, son survol (titre), sa route, sa charge et son rang), ou, quand il manque de quoi calculer l'état du mois, son etat dit ce qui manque et les pièces se montrent quand même ; puis un rang par fichier parti, lu au journal : titre (ce qu'il est), dit (quand ; pour une DPAE, ce qu'elle a déclaré pour ce salarié, relu du fichier : quand elle a été écrite, l'embauche et son contrat, son NIR ou son absence, ou que le fichier ne se relit pas ou ne le déclare pas ; et absente : la phrase d'un fichier qui n'est plus là), actions (Ouvrir, le geste second qui ouvre la pièce telle qu'elle est partie)",
         refus: &[MANQUE],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
@@ -242,7 +242,7 @@ charge! {
         #[serde(skip_serializing_if = "Option::is_none")]
         pub(crate) avenants: Option<Vec<AvenantVoulu>> = AVENANTS,
         #[serde(skip_serializing_if = "Option::is_none")]
-        pub(crate) salaries: Option<Vec<droit::contexte::IdSalarie>> = dit("Salariés", "tous les contrats de ces salariés").avancee(),
+        pub(crate) salaries: Option<Vec<droit::contexte::IdSalarie>> = dit("Salariés", "tous les contrats de ces salariés"),
         #[serde(skip_serializing_if = "Option::is_none")]
         pub(crate) non_signes: Option<Vec<ContratVise>> = NON_SIGNES,
         #[serde(skip_serializing_if = "Option::is_none")]
@@ -357,7 +357,7 @@ charge! {
     pub(crate) struct ChargeApercuSignature {
         pub(crate) mois: Mois = legendes::MOIS,
         #[serde(skip_serializing_if = "Option::is_none")]
-        pub(crate) salaries: Option<Vec<IdSalarie>> = dit("Salariés", "seuls leurs contrats sont cochés d'abord ; tous ceux à envoyer sinon").avancee(),
+        pub(crate) salaries: Option<Vec<IdSalarie>> = dit("Salariés", "seuls leurs contrats sont cochés d'abord ; tous ceux à envoyer sinon"),
     }
 }
 
@@ -428,7 +428,7 @@ charge! {
         pub(crate) salarie: droit::contexte::IdSalarie = legendes::SALARIE,
         pub(crate) debut: Jour = DEBUT,
         pub(crate) numero: Option<NumeroContrat> = dit("Numéro du contrat", "le numéro du contrat, tel que signature-apercu le rend"),
-        pub(crate) mois: Option<Mois> = dit("Mois", "le mois de l'écran, où se lit un contrat signé hors du logiciel (le mois présent sinon)").avancee(),
+        pub(crate) mois: Option<Mois> = dit("Mois", "le mois de l'écran, où se lit un contrat signé hors du logiciel (le mois présent sinon)"),
     }
 }
 
@@ -513,7 +513,7 @@ charge! {
     pub(crate) struct ChargePieces {
         mois: Mois = legendes::MOIS,
         numero: Option<NumeroContrat> = dit("Numéro du contrat", "le numéro du contrat, tel que signature-apercu le rend"),
-        salarie: Option<IdSalarie> = dit("Salarié", "la clé de la fiche du salarié ; le numéro suffit").avancee(),
+        salarie: Option<IdSalarie> = dit("Salarié", "la clé de la fiche du salarié ; le numéro suffit"),
         acte: crate::etapes::ActeDuCarre = dit("Acte", "le carré dont s'ouvre la boîte : la DPAE, ou le contrat parti à la signature"),
     }
 }
@@ -904,14 +904,17 @@ struct PiecePartie {
     quoi: String,
     quand: InstantOuJour,
     quand_dit: String,
+    /// Ce qu'elle a declare pour le salarie, relu du fichier parti (une DPAE : `dpae_en_clair`) ; rien pour une autre.
+    declare: Vec<String>,
     ouvrir: Option<crate::etapes::Action>,
     absente: Option<&'static str>,
 }
 
 impl PiecePartie {
-    /// Son rang dans la boite : ce qu'elle est, quand, la phrase d'un fichier qui n'y est plus, et le geste qui l'ouvre.
+    /// Son rang dans la boite : ce qu'elle est, quand, ce qu'elle a declare pour le salarie, la phrase d'un fichier qui
+    /// n'y est plus, et le geste qui l'ouvre (la piece telle qu'elle est partie).
     fn en_rang(self) -> RangDeLaBoite {
-        let dit = std::iter::once(self.quand_dit).chain(self.absente.map(String::from)).collect();
+        let dit = std::iter::once(self.quand_dit).chain(self.declare).chain(self.absente.map(String::from)).collect();
         crate::ecran::RangDeLEcran { actions: self.ouvrir.into_iter().collect(), ..crate::ecran::RangDeLEcran::dit(self.quoi, dit) }
     }
 }
@@ -1513,9 +1516,9 @@ pub(crate) fn demander_signature(ctx: &Contexte, compagnie: &VariablesDeLaCompag
     // Un avenant sans objet ou une date d'effet illisible refuse le tout, avant que rien ne parte ; de meme un contrat
     // signe a renvoyer dont le dossier ou l'adresse manque.
     avenants_a_envoyer(ctx, compagnie, avenants, &etats_des_contrats)?;
-    let renvoi = match c.renvois().is_empty() {
-        true => None,
-        false => Some(crate::archives::renvoi_des_contrats_signes(ctx, c.renvois().to_vec(), c.mois)?),
+    let renvoi = match socle::forme::AuMoinsUn::de(c.renvois().to_vec()) {
+        None => None,
+        Some(qui) => Some(crate::archives::renvoi_des_contrats_signes(ctx, qui, c.mois)?),
     };
     let mut r = ContratsEnvoyes::default();
     if des_contrats {
@@ -2486,7 +2489,41 @@ fn piece(racine: &Path, quoi: String, quand: InstantOuJour, mois: Option<Mois>, 
         Some(_) => None,
         None => Some(crate::ouverture::aide("piece_absente")?),
     };
-    Ok(PiecePartie { quoi, quand, quand_dit: quand.dit(), ouvrir, absente })
+    Ok(PiecePartie { quoi, quand, quand_dit: quand.dit(), declare: Vec::new(), ouvrir, absente })
+}
+
+/// CE QUE LA DPAE PARTIE `fichier` (rangee sous `mois`) A DECLARE POUR L'EMBAUCHE `x`, en clair : le fichier relu
+/// (`dpae::relire`), l'enregistrement dont l'identite declaree est celle de la fiche du salarie
+/// (`depots::declare_la_fiche`) et l'embauche son premier jour. L'embauche et son contrat,
+/// son NIR ou son absence. Un fichier absent ne dit rien ici (la piece le dit) ; un fichier qui ne se relit pas, ou qui
+/// ne declare pas ce salarie, le dit : rien ne se refuse.
+fn dpae_en_clair(ctx: &Contexte, mois: Option<Mois>, fichier: &NomDeFichier, x: &journal::EmbaucheDeclaree) -> R<Vec<String>> {
+    let Some(mois) = mois else { return Ok(Vec::new()) };
+    let sorties = documents::sorties_du_mois::SortiesDuMois::du_mois(&ctx.racine, mois)?;
+    let Some(d) = sorties.chercher(fichier)? else { return Ok(Vec::new()) };
+    let Some(octets) = sorties.octets(d, fichier)? else { return Ok(Vec::new()) };
+    let relus = match declarations::dpae::relire(&socle::texte::texte_latin1(&octets)) {
+        Ok(r) => r,
+        Err(e) => return Ok(vec![format!("Le fichier parti ne se relit pas : {}", e.phrase)]),
+    };
+    let fiche = ctx.salaries.get(&x.salarie);
+    let debut = x.contrat.debut();
+    let Some(e) = relus.iter().find(|e| e.date_embauche == Some(debut) && fiche.is_some_and(|f| crate::depots::declare_la_fiche(&e.identite, &f.champs))) else {
+        return Ok(vec![format!("Aucune embauche du fichier parti au {} ne porte l'identité que la fiche de {} dit aujourd'hui.", debut.jj_mm_aaaa(), ctx.nomme(&x.salarie))])
+    };
+    // L'heure du depot, le rang la dit deja (le journal) : celle ou le fichier s'est ecrit ne s'y ajoute pas.
+    let mut dit: Vec<String> = Vec::new();
+    let contrat = match (e.type_contrat, e.date_fin) {
+        (Some(t), Some(fin)) => format!(", {} jusqu'au {}", t.libelle(), fin.jj_mm_aaaa()),
+        (Some(t), None) => format!(", {}", t.libelle()),
+        (None, _) => String::new(),
+    };
+    dit.push(format!("Embauche le {}{}", debut.jj_mm_aaaa(), contrat));
+    dit.push(match &e.identite.nir {
+        Some(nir) => format!("NIR {}", nir),
+        None => "Sans NIR (demande d'immatriculation)".to_string(),
+    });
+    Ok(dit)
 }
 
 /// Le titre de la boite quand le mois ne montre pas l'engagement, ou qu'il manque de quoi calculer son etat.
@@ -2515,7 +2552,9 @@ fn pieces_parties(ctx: &Contexte, c: ChargePieces) -> R<PiecesParties> {
         }
         if let Some(x) = e.detail.embauches.iter().find(|x| ce_contrat(&x.salarie, x.numero.as_ref())) {
             qui.get_or_insert_with(|| x.salarie.clone());
-            dpae.push(piece(racine, "DPAE déposée".into(), e.quand(), e.mois, fichier)?);
+            // Ce qu'elle a declare ne se relit que dans la boite de la DPAE.
+            let declare = if c.acte == crate::etapes::ActeDuCarre::Dpae { dpae_en_clair(ctx, e.mois, fichier, x)? } else { Vec::new() };
+            dpae.push(PiecePartie { declare, ..piece(racine, "DPAE déposée".into(), e.quand(), e.mois, fichier)? });
         }
     }
 
@@ -2568,7 +2607,9 @@ fn pieces_parties(ctx: &Contexte, c: ChargePieces) -> R<PiecesParties> {
     // quand meme. Une panne n'est pas un manque : elle remonte.
     let compagnie = variables_de_la_compagnie(&ctx.lu);
     let mut ecran = crate::ecran::EcranRendu::vide();
-    let titre = match Moteur::nouveau(ctx, &compagnie).ligne_d_un_engagement(c.mois, &numero, le_salarie.as_ref()) {
+    // La route ne se sert pas pendant la demande (`PendantLaDemande::Refusee`) : rien n'attend, le barrage l'a dit.
+    let rien_n_attend = crate::redire::preuve(ctx)?;
+    let titre = match Moteur::nouveau(ctx, &compagnie).ligne_d_un_engagement(c.mois, &numero, le_salarie.as_ref(), rien_n_attend) {
         Ok(ligne) => match ligne.and_then(|l| crate::etapes::boite_du_carre(&l, &crate::envois_en_fond::EnvoisDuMois::de(&ctx.racine, c.mois), c.acte)) {
             Some(b) => {
                 let titre = b.titre.clone();

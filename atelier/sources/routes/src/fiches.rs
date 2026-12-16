@@ -1,7 +1,6 @@
 //! Configuration › Employeur, Salariés, Spectacles : les fiches des salaries, des spectacles et de l'entreprise
 //! (`fiche`, la fiche rendue telle qu'on la saisit : `rendue` ; `activer-fiche`, `enregistrer-fiche`, leur avertissement ; `supprimer-salarie`), leur demande par courriel
-//! (`fiche-demander`, `fiches-relever`, `fiche-oublier-demande`), le taux AT/MP (`taux-atmp`), le regime de la taxe sur
-//! les salaires, le cout de l'annee (`couts`), la sauvegarde et la suppression de la compagnie.
+//! (`fiche-demander`, `fiches-relever`, `fiche-oublier-demande`), le cout de l'annee (`couts`), la sauvegarde et la suppression de la compagnie.
 //!
 //! Les refus portent leur classe (`Manque`, `MalFormee`, `Refuse`...), que la page releve.
 
@@ -9,7 +8,7 @@ use droit::fiche::Lue as _;
 use std::path::Path;
 
 use compagnie::preuve::{verifier_preuve, Preuve};
-use crate::catalogue::{Acte, Affiche, Forme, Fiche, Refus, FORME, ILLISIBLE, MANQUE, OPERATION};
+use crate::catalogue::{Acte, Forme, Fiche, Refus, FORME, ILLISIBLE, MANQUE, OPERATION};
 use crate::declaration::{charge, dit, ChampDuType, ChargeDuType, Legende, ParSaForme, ValeurDeLaCharge};
 use crate::catalogue::Route;
 use crate::documents::client_courriel;
@@ -38,9 +37,9 @@ use socle::texte::{capitaliser, strip};
 
 mod ecriture;
 mod rendue;
-pub(crate) use rendue::{case_a_redire, case_a_remplir, CaseARemplirVue, CaseDeLaFiche, HistoireDUneCase, ListesDuSalarie, PartieDeLaFiche};
+pub(crate) use rendue::{case_a_redire, case_a_remplir, CaseARemplirVue, CaseDeLaFiche, HistoireDUneCase, LectureDeLaCase, ListesDuSalarie, PartieDeLaFiche};
 pub(crate) use rendue::{valeur_en_mots, choix_de_la_case, metiers_d_une_fiche, pays_de_naissance, pays_de_nationalite};
-pub(crate) use ecriture::{anomalies_enregistrees, avec_libelles, case_vide, comblee, ecrire_fiche, ecrire_fichier, inscrire_etablissements, inscrire_taux_atmp, lire_fichier, poser, poser_au, preparer, ChangementDit, Forcer, SorteDeFiche};
+pub(crate) use ecriture::{anomalies_enregistrees, avec_les_illisibles, avec_libelles, case_vide, comblee, ecrire_fiche, ecrire_fichier, inscrire_etablissements, inscrire_taux_atmp, lire_fichier, poser, poser_au, preparer, ChangementDit, Forcer, SorteDeFiche};
 
 const NOM_FICHE: Legende = dit("Fiche", "la fiche ; seuls un salarié et un spectacle s'archivent");
 const CLE_FICHE: Legende = dit("Clé", "la clé d'un salarié ou d'un spectacle ; absente pour une fiche neuve ou celle de l'employeur");
@@ -53,7 +52,7 @@ const CHARGE_FICHE: ChargeDuType = ChargeDuType {
         ChampDuType::du_type::<_, NomDeFiche>("nom", NOM_FICHE),
         ChampDuType::du_type::<_, Option<IdSalarie>>("cle", dit("Clé", "la clé d'un salarié ou d'un spectacle enregistré ; absente pour une fiche neuve ou celle de l'employeur")),
         ChampDuType::du_type::<_, Option<socle::forme::Liste>>("changements", dit("Cases saisies", "[{case, valeur}, …] : ce qui est saisi, posé sur la fiche enregistrée comme à l'écriture (une case non nommée garde sa valeur, null la vide) ; absents : la fiche telle qu'elle est enregistrée")),
-        ChampDuType::du_type::<_, Option<Vec<CaseDeFiche>>>("changees", dit("Cases qui viennent de changer", "[case, …], de la plus ancienne à la plus récente : le métier qu'on vient de choisir remplit les cases qu'il décide, sauf celles changées après lui ; absentes : aucune").avancee()),
+        ChampDuType::du_type::<_, Option<Vec<CaseDeFiche>>>("changees", dit("Cases qui viennent de changer", "[case, …], de la plus ancienne à la plus récente : le métier qu'on vient de choisir remplit les cases qu'il décide, sauf celles changées après lui ; absentes : aucune")),
     ],
 };
 const CHARGE_ENREGISTRER: ChargeDuType = ChargeDuType {
@@ -63,8 +62,8 @@ const CHARGE_ENREGISTRER: ChargeDuType = ChargeDuType {
         ChampDuType::du_type::<_, socle::forme::Liste>("changements", dit("Cases qui changent", "[{case, valeur}, …], au moins un, dans l'ordre, tout ou rien : chacun une case de la fiche (les cases que la route fiche rend : clé, forme, choix ; une case inconnue se refuse), null pour la vider (\"\" se refuse) ; une structure se donne entière ; une case non nommée garde sa valeur")),
         ChampDuType::du_type::<_, Option<bool>>("confirme", dit("Avertissement lu", "vrai : l'avertissement rendu (ce qui change) a été lu ; la fiche s'écrit")),
         ChampDuType::du_type::<_, Option<Jour>>("depuis", dit("Depuis le", "la date d'effet de ce qui change, AAAA-MM-JJ ; la date proposée sinon")),
-        ChampDuType::du_type::<_, Option<String>>("note", dit("Pourquoi", "pourquoi cela change (correction, déménagement…)").avancee()),
-        ChampDuType::du_type::<_, Option<bool>>("forcer", dit("Écrire malgré une erreur de forme", "vrai : écrire malgré une erreur de forme").avancee()),
+        ChampDuType::du_type::<_, Option<String>>("note", dit("Pourquoi", "pourquoi cela change (correction, déménagement…)")),
+        ChampDuType::du_type::<_, Option<bool>>("forcer", dit("Écrire malgré une erreur de forme", "vrai : écrire malgré une erreur de forme")),
     ],
 };
 const CHARGE_ACTIVER: ChargeDuType = ChargeDuType {
@@ -87,26 +86,13 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Dire une fiche telle qu'on la saisit : ses cases ouvertes et leurs fautes.",
         charge: &CHARGE_FICHE,
         exemple: r#"{"nom":"spectacle","changements":[{"case":"titre","valeur":"Les Bancs publics"}],"changees":["titre"]}"#,
-        rend: "titre et sous_titre de l'en-tête, annuler (« Annuler » ramène à la liste), exporter (d'un salarié enregistré : où mènent ses documents), entete (l'écran de l'en-tête : encarts — une note ; d'un salarié neuf, la demande qui fait remplir sa fiche, ou ce qui lui manque, ou les demandes en cours d'envoi —, gestes — supprimer un salarié que rien ne lie, envoyer la demande, sous « Avancé » demander le taux, sauvegarder et supprimer la compagnie —, dessous — le coût de l'année et de la précédente, les droits d'un salarié) ; enregistrer (la route enregistrer-fiche et sa charge) ; erreurs_titre et erreurs_note (l'encart ; erreurs_titre null sans erreur) ; cases (les cases ouvertes, dans l'ordre : cle, bloc, libelle, forme, place, aide, valeur, prerempli, choix, parties, dit, renvoi, temps, anomalie) ; avance_ouvert (une case sous « Avancé » s'écarte du cas ordinaire) ; reecrites (les cases dont la route a récrit la saisie) ; historique (chaque case datée : libelle, valeurs en mots) ; phrase",
+        rend: "titre et sous_titre de l'en-tête, annuler (« Annuler » ramène à la liste), exporter (d'un salarié enregistré : où mènent ses documents), entete (l'écran de l'en-tête : encarts — une note ; d'un salarié neuf, la demande qui fait remplir sa fiche, ou ce qui lui manque, ou les demandes en cours d'envoi —, gestes — supprimer un salarié que rien ne lie, envoyer la demande, sous « Avancé » demander le taux, sauvegarder et supprimer la compagnie —, dessous — le coût de l'année et de la précédente, les droits d'un salarié) ; enregistrer (la route enregistrer-fiche et sa charge) ; erreurs_titre et erreurs_note (l'encart ; erreurs_titre null sans erreur) ; cases (les cases ouvertes, dans l'ordre : cle, bloc, libelle, forme, place, aide, valeur, prerempli, choix, parties, dit, renvoi, temps, anomalie) ; avance_ouvert (une case sous « Avancé » s'écarte du cas ordinaire) ; reecrites (les cases dont la route a récrit la saisie) ; historique (chaque case datée : libelle, valeurs en mots) ; phrase ; une valeur que la fiche porte et qui ne se lit plus est une anomalie de sa case, qui dit ce qui est écrit, et la saisir de nouveau l'enregistre",
         refus: &[MANQUE, FORME],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
+        pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Lit,
         phrase: 0,
         // Une liste de fiches l'ouvre a cote d'elle (`liste_des_fiches`, `ouvrir`) ; la page de sa place la pose.
         ecran: Ecran::Piece(Place::Fiches),
-    },
-    Fiche {
-        route: Route::TaxeSurLesSalairesRegime,
-        geste: "Dire le régime de la taxe sur les salaires d'après les réponses de la fiche.",
-        charge: &ChargeTaxeSurLesSalaires::CHARGE,
-        exemple: r#"{}"#,
-        rend: "franchise (la question et ses plafonds), champs à montrer, consequence en clair, complet, due, part_taxee",
-        refus: &[FORME, ILLISIBLE],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
-        acte: Acte::Lit,
-        phrase: 0,
-        // Aucun ecran ne l'appelle : la fiche de l'employeur pose ses cases, la ligne de commande lit le regime.
-        ecran: Ecran::LectureAvancee,
     },
     Fiche {
         route: Route::EnregistrerFiche,
@@ -150,7 +136,7 @@ pub const ROUTES: &[Fiche] = &[
     },
     Fiche {
         route: Route::DemanderTaux,
-        geste: "Demander le taux de PAS d'un salarié, quand il n'est pas parti avec sa DPAE.",
+        geste: "Demande le taux de prélèvement à la source, s'il n'est pas venu avec la DPAE.",
         charge: &ChargeDemanderTaux::CHARGE,
         exemple: r#"{"salarie":"FULLER","mode":"test"}"#,
         rend: "phrase : ce qu'est devenue la demande (partie, en test ou en réel ; non demandée, et pourquoi ; restée à faire, et pourquoi)",
@@ -163,7 +149,7 @@ pub const ROUTES: &[Fiche] = &[
         acte: Acte::Engage,
         // Elle reprend le refus du depot et ce que le releve a a dire, tels qu'ils sont.
         phrase: 800,
-        // La fiche d'un salarie enregistre la rend en geste, sous « Avancé » de son en-tete (`rendue::entete_du_salarie`).
+        // La fiche d'un salarie enregistre la rend en geste, dans son « Avancé » (`rendue::entete_du_salarie`).
         ecran: Ecran::GesteAvance(Place::Fiches),
     },
     Fiche {
@@ -206,21 +192,8 @@ pub const ROUTES: &[Fiche] = &[
         ecran: Ecran::Geste(Place::Fiches),
     },
     Fiche {
-        route: Route::TauxAtmp,
-        geste: "Dire le taux AT/MP d'avant, en vigueur et à venir, et d'où ils viennent.",
-        charge: &super::SansCharge::CHARGE,
-        exemple: r#"{}"#,
-        rend: "phrase du taux de l’année et, quand il manque, explication (ce qui manque et où le lire), avant, maintenant et a_venir (code, taux, date, provenance, phrase), le risque tel que l'arrêté l'écrit, la date proposée pour une ligne neuve, les codes que le socle connaît, les mêmes choses pour chaque autre établissement",
-        refus: &[FORME, ILLISIBLE],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
-        acte: Acte::Lit,
-        phrase: 60,
-        // Aucun ecran ne l'appelle : la fiche de l'employeur dit le taux en une ligne, la ligne de commande lit le detail.
-        ecran: Ecran::LectureAvancee,
-    },
-    Fiche {
         route: Route::Effectif,
-        geste: "Dire l'effectif d'une année ; le poser quand l'Urssaf ne l'a pas renvoyé.",
+        geste: "Donne l'effectif moyen d'une année, si l'Urssaf ne l'a pas renvoyé.",
         charge: &ChargeEffectif::CHARGE,
         exemple: r#"{"annee":2024,"valeur":6.5}"#,
         rend: "annee, valeur et d'où elle vient (l'Urssaf, la compagnie, la première embauche), a_dire (les années qui manquent pour payer cette année), phrase",
@@ -228,10 +201,10 @@ pub const ROUTES: &[Fiche] = &[
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
         phrase: 300,
-        // Sous « Avancé », d'ou l'effectif d'une annee se dit et se corrige toujours ; « Pour démarrer » (`pour-demarrer`,
-        // `routes::rappels::ManqueVu`) la rend aussi, une case par annee sur la ligne qui demande l'effectif, que son
-        // « Enregistrer » joue.
-        ecran: Ecran::Auto(Place::Fiches, Affiche::new("Dire ou poser l'effectif")),
+        // La fiche de l'employeur la rend en geste, dans son « Avancé », d'ou l'effectif d'une annee se dit et se corrige
+        // toujours (`rendue::entete_de_l_employeur`) ; « Pour démarrer » (`pour-demarrer`, `routes::rappels::ManqueVu`) la rend
+        // aussi, une case par annee sur la ligne qui demande l'effectif, que son « Enregistrer » joue.
+        ecran: Ecran::Geste(Place::Fiches),
     },
     Fiche {
         route: Route::Couts,
@@ -247,21 +220,8 @@ pub const ROUTES: &[Fiche] = &[
         ecran: Ecran::Piece(Place::Fiches),
     },
     Fiche {
-        route: Route::SauvegardeMaintenant,
-        geste: "Sauvegarder maintenant le dossier de la compagnie dans le Drive.",
-        charge: &super::SansCharge::CHARGE,
-        exemple: r#"{}"#,
-        rend: "apres (garder), sauvegarde (la dernière : quand, ce qui est parti), erreur (ce qui l'a empêchée), phrase ; ne refuse jamais",
-        refus: &[OPERATION],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
-        acte: Acte::Ecrit,
-        phrase: 0,
-        // La fiche de l'employeur la rend en geste, sous « Avancé » de son en-tete, quand un Drive est lie.
-        ecran: Ecran::GesteAvance(Place::Fiches),
-    },
-    Fiche {
         route: Route::CompagnieSupprimer,
-        geste: "Supprimer la compagnie de ce poste : avertir, puis effacer tout son dossier.",
+        geste: "Efface de ce poste tout le dossier de la compagnie.",
         charge: &crate::accueil::suppression::ChargeSupprimer::CHARGE,
         exemple: r#"{"confirme": true}"#,
         rend: "sans confirme : nom, genre (ajoutee ou reelle), avertissement, conservation et sauvegarde à proposer, ou la phrase qui dit pourquoi elle ne se supprime pas ; avec : supprimee, phrase, apres (rouvrir : la fenêtre revient à l'accueil)",
@@ -269,7 +229,7 @@ pub const ROUTES: &[Fiche] = &[
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
         phrase: 0,
-        // La fiche de l'employeur la rend en geste, sous « Avancé » de son en-tete, quand la compagnie se supprime.
+        // La fiche de l'employeur la rend en geste, dans son « Avancé », quand la compagnie se supprime.
         ecran: Ecran::GesteAvance(Place::Fiches),
     },
 ];
@@ -278,11 +238,6 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
     let ctx = porte.ctx;
     match porte.route {
         Route::Fiche => en_json(rendue::fiche(ctx, charge.lire()?)?),
-        Route::TaxeSurLesSalairesRegime => en_json(taxe_sur_les_salaires_regime(ctx, charge.lire()?)?),
-        Route::TauxAtmp => {
-            let super::SansCharge {} = charge.lire()?;
-            en_json(crate::atmp::route(ctx)?)
-        }
         Route::FicheDemander => en_json(fiche_demander(ctx, charge.lire()?, charge.mot_de_passe())?),
         Route::FicheOublierDemande => en_json(oublier_demande(ctx, charge.lire()?)?),
         Route::Effectif => en_json(effectif(ctx, charge.lire()?)?),
@@ -295,11 +250,6 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
         }
         Route::ActiverFiche => en_json(activer_fiche_route(ctx, charge.lire()?)?),
         Route::SupprimerSalarie => en_json(supprimer_salarie(ctx, charge.lire()?)?),
-        Route::SauvegardeMaintenant => {
-            let super::SansCharge {} = charge.lire()?;
-            let faite: SauvegardeFaite = sauvegarde_maintenant(ctx)?;
-            en_json(faite)
-        }
         Route::FichesRelever => {
             let super::SansCharge {} = charge.lire()?;
             let r = relever_fiches(ctx, None, "interface")?;
@@ -327,16 +277,6 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
 struct FicheActivee {
     phrase: Phrase,
     etat: crate::ouverture::EtatDeLaPage,
-}
-
-/// Ce que rend `sauvegarde-maintenant` : la derniere sauvegarde (`compagnie::sauvegarde`), et ce qui l'a empechee.
-#[derive(Debug, serde::Serialize)]
-struct SauvegardeFaite {
-    phrase: Phrase,
-    /// L'ecran ou elle s'est faite reste : sa phrase se dit.
-    apres: crate::ecran::ApresLeGeste,
-    sauvegarde: Option<compagnie::sauvegarde::Derniere>,
-    erreur: Option<String>,
 }
 
 /// Ce que rend `fiches-relever` : les fiches attendues, celles recues (`ReleveFiches`), et ce qui a manque.
@@ -367,24 +307,7 @@ macro_rules! dites {
         })*
     };
 }
-dites!(FicheActivee, SalarieSupprime, SauvegardeFaite, FichesRelevees, RegimeDeLaTaxe, DemandeDeFiche, TauxDemande);
-
-/// La sauvegarde seule, comme la seconde moitie d'un passage de la veille (`gestes::ouverture`).
-fn sauvegarde_maintenant(ctx: &Contexte) -> R<SauvegardeFaite> {
-    use crate::gestes::ouverture::{ouverture, Clients, Options};
-    let opt = Options { sauvegarde_seule: true, incidents_editeur: false, ..Options::entiere() };
-    let r = ouverture(ctx, &opt, Clients::default(), None, std::time::Instant::now())?;
-    // Sans la main sur le Drive, rien n'est parti : la phrase le dit (`SansLaMain`).
-    let sans_la_main = r.sauvegarde.as_ref().and_then(|s| s.sans_la_main.as_ref()).map(|s| s.phrase());
-    let erreurs: Vec<String> = sans_la_main.into_iter().chain(r.manquants).chain(r.incidents).collect();
-    let s = compagnie::sauvegarde::derniere(&ctx.racine).map_err(|e| e.echec)?;
-    let phrase = match (erreurs.is_empty(), &s) {
-        (false, _) => socle::phrase!("Sauvegarde : {}", erreurs.join(" ")),
-        (true, None) => Phrase::fixe("Aucune sauvegarde faite."),
-        (true, Some(d)) => socle::phrase!("Dernière sauvegarde : {}, {} fichiers.", socle::paris::ecrit::saisie::texte(d.quand), d.fichiers),
-    };
-    Ok(SauvegardeFaite { phrase, apres: crate::ecran::ApresLeGeste::Garder, sauvegarde: s, erreur: (!erreurs.is_empty()).then(|| erreurs.join(" ")) })
-}
+dites!(FicheActivee, SalarieSupprime, FichesRelevees, DemandeDeFiche, TauxDemande);
 
 // ------------------------------------------------------------------ l'effectif
 
@@ -416,7 +339,11 @@ fn effectif(ctx: &Contexte, charge: ChargeEffectif) -> R<EffectifDit> {
     let Some(an) = charge.annee else {
         let manquent = a_dire(ctx)?;
         let phrase = if manquent.is_empty() {
-            socle::phrase!("L'effectif de la paie de {} est connu.", an_paie)
+            // La valeur que la paie de l'annee lit (`EffectifsParAnnee::valeur`), dite avec elle.
+            match ctx.effectif()?.valeur(an_paie) {
+                Some(v) => socle::phrase!("Effectif pour payer en {} : {}.", an_paie, socle::texte::virgule(v.a_deux_decimales())),
+                None => socle::phrase!("Les seuils d'effectif de la paie de {} sont connus.", an_paie),
+            }
         } else {
             socle::phrase!(
                 "Pour payer en {}, il manque l'effectif de {}. {}",
@@ -657,104 +584,8 @@ fn paye_au_mois(s: &engagement::stock::Saisie) -> R<bool> {
     Ok(false)
 }
 
-// ------------------------------------------------------- taxe-sur-les-salaires-regime
-
-/// Les reponses de la taxe sur les salaires, dans une charge : un objet, tel que la fiche Employeur l'ecrit.
-impl ValeurDeLaCharge<ParSaForme> for droit::fiche::AssujettissementALaTaxe {
-    const FORME: Forme = Forme::Objet;
-}
-
-charge! {
-    /// La charge de `taxe-sur-les-salaires-regime` : les reponses en cours de saisie (absentes ou nulles : celles de la
-    /// compagnie ; `{}` : aucune), et l'annee des salaires (absente : l'annee en cours).
-    #[derive(Debug, Default)]
-    pub(crate) struct ChargeTaxeSurLesSalaires {
-        taxe_sur_les_salaires: Option<droit::fiche::AssujettissementALaTaxe> = dit("Réponses", "les réponses en cours de saisie ; sans elles, celles de la compagnie"),
-        #[serde(default)]
-        annee: Option<Annee> = dit("Année", "l'année des salaires (ses plafonds) ; l'année en cours sinon").avancee(),
-    }
-}
-
-/// Les plafonds de la franchise en base de TVA, au bareme de l'annee.
-#[derive(Debug, Clone, serde::Serialize)]
-struct PlafondsDeLaFranchise {
-    #[serde(serialize_with = "socle::grandeurs::ecrit::sans_zero::serialize")]
-    prestations_de_services: Montant,
-    #[serde(serialize_with = "socle::grandeurs::ecrit::sans_zero::serialize")]
-    total: Montant,
-}
-
-/// Les deux reponses a la question de la franchise : sous les plafonds (`true`), au-dessus (`false`).
-#[derive(Debug, Clone, serde::Serialize)]
-struct ChoixDeLaFranchise {
-    #[serde(rename = "true")]
-    sous: String,
-    #[serde(rename = "false")]
-    dessus: String,
-}
-
-/// La question de la franchise : son aide, ses reponses, ses plafonds et l'annee.
-#[derive(Debug, Clone, serde::Serialize)]
-struct Franchise {
-    aide: String,
-    choix: ChoixDeLaFranchise,
-    plafonds: Option<PlafondsDeLaFranchise>,
-    annee: Annee,
-}
-
-/// Ce que rend `taxe-sur-les-salaires-regime` : la phrase (la consequence), la question de la franchise, les cases a
-/// montrer, la consequence, si la reponse est complete, si la taxe est due et sur quelle part.
-#[derive(Debug, Clone, serde::Serialize)]
-pub(crate) struct RegimeDeLaTaxe {
-    phrase: Phrase,
-    franchise: Franchise,
-    champs: Vec<&'static str>,
-    consequence: Phrase,
-    complet: bool,
-    due: bool,
-    #[serde(serialize_with = "socle::grandeurs::ecrit::sans_zero::option::serialize")]
-    part_taxee: Option<socle::grandeurs::Taux>,
-}
-
-/// `taxe-sur-les-salaires-regime` : ce que la fiche en cours de saisie dit -- sans lui, celle de la compagnie. Rend la
-/// conclusion du moteur (`taxe_sur_les_salaires::regime_taxe_sur_les_salaires`, CGI art. 231, 1) : les cases a montrer,
-/// la consequence en clair, et si la reponse est complete. La page n'en decide rien.
-fn taxe_sur_les_salaires_regime(ctx: &Contexte, charge: ChargeTaxeSurLesSalaires) -> R<RegimeDeLaTaxe> {
-    let ent = match charge.taxe_sur_les_salaires {
-        Some(t) => droit::fiche::ChampsEntreprise { taxe_sur_les_salaires: Some(t), ..Default::default() },
-        None => ctx.entreprise.clone(),
-    };
-    // LES PLAFONDS DE LA FRANCHISE, CHIFFRES : ceux du bareme de l'annee des salaires -- `annee` dans la
-    // charge, sinon l'annee en cours. Une annee sans socle livre ne fait pas refuser : la question se pose sans montants ;
-    // de meme tant que le bareme attend ce que la compagnie n'a pas encore dit (son effectif, son taux AT/MP).
-    let annee = match charge.annee {
-        None => ctx.aujourdhui.annee(),
-        Some(a) if (socle::annee!("1900")..=socle::annee!("2999")).contains(&a) => a,
-        Some(a) => return Err(erreur(Classe::Illisible, socle::date::annee_impossible(a))),
-    };
-    let (q, r) = regime_de_la_taxe(ctx, &ent, annee)?;
-    use documents::taxe_sur_les_salaires::Decision;
-    Ok(RegimeDeLaTaxe {
-        phrase: r.consequence.clone(),
-        franchise: Franchise {
-            aide: q.aide,
-            choix: ChoixDeLaFranchise { sous: q.sous, dessus: q.dessus },
-            plafonds: q.plafonds.map(|(prestations_de_services, total)| PlafondsDeLaFranchise { prestations_de_services, total }),
-            annee,
-        },
-        champs: r.champs,
-        consequence: r.consequence,
-        complet: !matches!(r.decision, Decision::ADire(_)),
-        due: matches!(r.decision, Decision::DueSur(_)),
-        part_taxee: match r.decision {
-            Decision::DueSur(p) => Some(p),
-            _ => None,
-        },
-    })
-}
-
 /// LA QUESTION DE LA FRANCHISE ET LA CONCLUSION DU MOTEUR pour la fiche `ent` (CGI art. 231, 1), les salaires de
-/// `annee` : `taxe-sur-les-salaires-regime`, et la case de la taxe que rend la route `fiche`.
+/// `annee` : la case de la taxe que rend la route `fiche`.
 pub(crate) fn regime_de_la_taxe(ctx: &Contexte, ent: &ChampsEntreprise, annee: Annee) -> R<(documents::taxe_sur_les_salaires::QuestionFranchise, documents::taxe_sur_les_salaires::RegimeTaxeSalaires)> {
     let jour = annee.premier_jour();
     // Le bareme avant son controle : les plafonds de la franchise n'attendent pas l'effectif. Un bareme sans valeur au
@@ -1109,7 +940,7 @@ charge! {
     /// La charge de `fiche-oublier-demande` : le courriel a qui la fiche a ete demandee.
     #[derive(Debug)]
     struct ChargeOublier {
-        adresse: String = dit("Courriel", "le courriel à qui la fiche a été demandée"),
+        adresse: droit::fiche::Courriel = dit("Courriel", "le courriel à qui la fiche a été demandée"),
     }
 }
 
@@ -1322,7 +1153,7 @@ pub fn exemple_dfs() -> R<Option<fq::ExempleDfs>> {
     }
     let saisie = engagement::saisie::VueDuMois { mois, taux_cachet: None, engagements };
     let ctx = mur::contexte(&racine, Some(jour))?;
-    let paies = engagement::pour_l_ecran(&ctx, &engagement::variables::variables_de_la_compagnie(&ctx.lu), &saisie, &[])?.paies;
+    let paies = engagement::pour_l_ecran(&ctx, &engagement::variables::variables_de_la_compagnie(&ctx.lu), &saisie, &[], crate::redire::preuve(&ctx)?)?.paies;
     let (avec, sans): (Vec<_>, Vec<_>) = paies.iter().partition(|p| p.deduction_forfaitaire.is_some());
     // Deux paies du meme cachet, l'une sans la deduction, l'autre avec : le gabarit ne dit rien d'autre.
     let ([sans], [avec]) = (sans.as_slice(), avec.as_slice()) else {
@@ -1990,7 +1821,10 @@ fn cout_d_une_fiche(ctx: &Contexte, c: ChargeCouts) -> R<CoutDUneFiche> {
 /// `couts` : le cout de l'annee, au jour du contexte (`documents::fiche_recapitulative::Recapitulatifs::couts_de_l_annee`).
 fn couts(ctx: &Contexte, c: ChargeCouts) -> R<CoutsDits> {
     use socle::texte::euros;
-    let mut r = documents::fiche_recapitulative::Recapitulatifs::nouveau(ctx, socle::mois::PeriodeDemandee::Annee(c.annee), envois::journal::lu(&ctx.racine).map(|j| j.departs)?);
+    let journal = envois::journal::lu(&ctx.racine)?;
+    let periode = socle::mois::PeriodeDemandee::Annee(c.annee);
+    let porteurs = compagnie::etat_dsn::porteurs_des_corrections(ctx, &journal, periode.dernier_mois())?;
+    let mut r = documents::fiche_recapitulative::Recapitulatifs::nouveau(ctx, periode, journal.departs, porteurs);
     let couts = r.couts_de_l_annee()?;
     let bulletins = |x: &documents::fiche_recapitulative::Cout| socle::ecran::compte(x.bulletins, "bulletin", "bulletins");
     // La ligne de chaque spectacle et de chaque salarie, telle que sa fiche la montre.
@@ -1998,13 +1832,13 @@ fn couts(ctx: &Contexte, c: ChargeCouts) -> R<CoutsDits> {
     let dit = |liste: Vec<(String, documents::fiche_recapitulative::Cout)>| -> R<Vec<(String, CoutDit)>> {
         liste
             .into_iter()
-            .filter(|(_, x)| x.bulletins > 0 || !x.prevu.est_nul() || !x.de_cote.is_empty())
+            .filter(|(_, x)| x.lignes > 0 || !x.prevu.est_nul() || !x.de_cote.is_empty())
             .map(|(k, x)| {
                 // Rien de saisi pour la suite de l'annee : la phrase n'en dit rien.
                 let prevu: String = (!x.prevu.est_nul()).then(|| format!(" · + {} déjà saisis pour la suite de l'année", euros(x.prevu))).into_iter().collect();
                 // Les paies de ce salarie que le cout ne compte pas, et ce qu'il faut dire pour qu'elles comptent.
                 let de_cote: String = (!x.de_cote.is_empty()).then(|| format!(" · {}", engagement::etats::PaieDeCote::non_comptees(&x.de_cote))).into_iter().collect();
-                let phrase = match x.bulletins == 0 && x.prevu.est_nul() {
+                let phrase = match x.lignes == 0 && x.prevu.est_nul() {
                     true => socle::phrase!("aucune paie comptée{}", de_cote),
                     false => socle::phrase!(
                         "coût employeur {} — brut {}, charges {}, {}{}{}{}",

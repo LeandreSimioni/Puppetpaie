@@ -249,7 +249,7 @@ pour rien, il ne porte que le Drive.
 
 ## Le compte Google : le Drive, rien d'autre
 
-La sauvegarde du dossier privé et l'archivage d'un mois vont dans le Drive
+La sauvegarde du dossier privé va dans le Drive
 d'un compte Google lié **une fois** : Configuration › Mots de passe ›
 **Lier le Drive**, ou la route `google-autoriser` (un humain dans le navigateur, dans les deux cas : le moteur ouvre la
 fenêtre de Google et dit son adresse sur la sortie d'erreur).
@@ -265,7 +265,6 @@ passe du logiciel, comme tout acte.
 route google-autoriser        # lie le compte : la fenêtre de Google s'ouvre
 route google-etat             # vérifie que l'autorisation tient
 route google-oublier          # efface le jeton local
-route archiver {"mois":"2026-03"}   # dépose les documents d'un mois dans PuppetPaie/2026-03 (Historique, le mois, « Avancé »)
 ```
 
 Deux permissions demandées, toutes deux *non sensibles* au sens de Google :
@@ -464,7 +463,7 @@ echo '{"route":"etat-du-mois","charge":{"mois":"2026-10"}}' | moteur route --tex
 Dans ce texte, « route NOM {charge} » se lit `echo '{"route":"NOM","charge":{…}}' | moteur route`. Un acte réel
 (dépôt, envoi, signature) demande le mot de passe du logiciel à un humain, dans la fenêtre du moteur ou dans son
 terminal, sans écho : il n'entre jamais par l'entrée standard. Un refus reste une réponse —
-`{"ok": false, "ecrit": …, "refus": {"classe": "AnnuleRemplaceHorsDelai", "phrase": "…", "corriger": "…"}}` — sur
+`{"ok": false, "relire": …, "refus": {"classe": "AnnuleRemplaceHorsDelai", "phrase": "…", "corriger": "…"}}` — sur
 la classe de laquelle un appelant branche son comportement. Restent des commandes : `moteur coffre` (ce qui est posé, et la séance), `moteur restaurer` (un poste
 neuf : la route `drive-reprendre`, rien d'autre), `moteur interface` ; `moteur --aide` les liste. Un secret (le mot de passe du logiciel, celui d'un organisme)
 ne se lit jamais dans la charge : la route le fait taper par le moteur.
@@ -720,8 +719,8 @@ déclarations le disent, et ce ne sont pas la même :
   est reporté par **chaque** DSN dont le mois croise l'arrêt.
 
 ```bash
-route arrets                      ce qui est saisi, et ce qui attend
-route imprevus                    les motifs de la norme
+route imprevus                    tous les imprévus : ce qui est saisi, et ce qui attend
+route imprevus {"mois": "2026-10"} les imprévus d'un mois
 route arret-obligations           la boîte d'un arrêt : ses cases, le contrat, ce qu'il fera naître
 route arret-enregistrer {"salarie": "Celi", "dernier_jour": "2026-10-07", "debut": "2026-10-08", \
                                   "fin": "2026-10-20", "motif": "01"}
@@ -778,7 +777,7 @@ Ce que le moteur refuse plutôt que de le deviner :
   pas déclaré ce mois-là : le bloc `S21.G00.60` se déclare sous le contrat
   suspendu, et un arrêt qui disparaît en silence est un arrêt non déclaré.
 
-**Ce que chaque arrêt fait naître, et pour quand** : la route `arrets` le rend
+**Ce que chaque arrêt fait naître, et pour quand** : la route `imprevus` le rend
 sous chaque arrêt (`routes/src/obligations.rs`, règles dans
 `logiciel/donnees/obligations-base.json`, chacune avec son texte déposé) — le
 signalement et son délai, la déclaration d'accident du travail (hors DSN,
@@ -1501,17 +1500,16 @@ seuls la période et le format changent.
 
 ### Le dossier d'un salarié
 
-Tous les documents d'un salarié — ou de chacun —, sur un mois, une année ou
-toute la période, en une fois. Dans l'onglet **Exports**, « Le dossier d'un
-salarié » : on coche ce qu'on sort.
+Tous les documents des salariés cochés, sur un mois, une année ou toute la
+période, en une fois. Dans l'onglet **Exports**, « Les documents d'un
+salarié » : on coche qui, et ce qu'on sort ; rien de coché, rien ne sort.
 
 ```
-route dossier-formes                                                     # les gestes, les salariés et les périodes offertes
-route dossier-salarie {"salaries":["CELI"],"periode":"toutes"}           # un ZIP
-route dossier-salarie {"periode":"2025","categories":["bulletins"]}      # un PDF par salarié
-route dossier-salarie {"periode":"2026-08","ensemble":true}              # tous dans un fichier
-route dossier-envoyer {"salaries":["CELI"],"periode":"2026"}             # et l'envoyer (mot de passe)
-route dossier-salarie {"periode":"toutes","apercu":true}                 # compter les pages
+route dossier-formes                                                                         # les gestes, les salariés et les périodes offertes
+route dossier-salarie {"salaries":["CELI"],"periode":"toutes","categories":["bulletins","contrats"]}  # le PDF de CELI
+route dossier-salarie {"salaries":["CELI","DUPONT"],"periode":"2025","categories":["bulletins"]}      # un ZIP, un dossier chacun
+route dossier-envoyer {"salaries":["CELI"],"periode":"2026","categories":["bulletins"]}               # et l'envoyer (mot de passe)
+route dossier-salarie {"salaries":["CELI"],"periode":"toutes","categories":["bulletins"],"apercu":true}  # compter les pages
 ```
 
 | catégorie | d'où |

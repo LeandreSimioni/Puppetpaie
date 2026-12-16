@@ -308,14 +308,14 @@ pub struct Revue {
 /// paies qui ne sont plus a comparer : comparees, ou que leurs pieces empechent de comparer (une paie que le calcul a
 /// refusee se compare de nouveau la fois suivante), et les ecarts connus constates. UN REGISTRE ILLISIBLE ne dit
 /// d'aucune paie qu'elle est deja comparee : toutes se comparent.
-fn rapports(ctx: &Contexte, deja: &RegistreLu<BTreeSet<EmpreinteCourte>>) -> R<Revue> {
+fn rapports(ctx: &Contexte, deja: &RegistreLu<BTreeSet<EmpreinteCourte>>, rien_n_attend: droit::contexte::RienNAttend) -> R<Revue> {
     let importes = engagement::importe::tous(&ctx.lu)?;
     let comparee = |e: &EmpreinteCourte| match deja {
         RegistreLu::Lu(s) => s.contains(e),
         RegistreLu::Illisible(_) => false,
     };
     let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.lu);
-    let comparaisons: Vec<Comparaison> = importes.iter().flat_map(|i| engagement::ecarts::comparer(&ctx.lu, ctx.aujourdhui, compagnie, i, &comparee)).collect();
+    let comparaisons: Vec<Comparaison> = importes.iter().flat_map(|i| engagement::ecarts::comparer(&ctx.lu, ctx.aujourdhui, compagnie, i, &comparee, rien_n_attend)).collect();
     // UNE PAIE COMPAREE AVEC CE QUI N'EST QUE PROPOSE (l'effectif d'une annee que la compagnie n'a pas dit :
     // `Comparaison::effectif_propose`) n'entre pas au registre pour de bon : elle se compare de nouveau tant que la
     // compagnie n'a pas ecrit sa valeur, et ses rapports deja notes ne se notent pas deux fois (leur registre).
@@ -390,7 +390,7 @@ fn rapports_de(ctx: &Contexte, comparaisons: &[Comparaison]) -> R<Vec<Rapport>> 
     }
     let mut sortie = Vec::new();
     for ((cotisation, grandeur, logiciel), (libelles, cas)) in ecarts {
-        // CE QUE LE RESUME DIT SE LIT EN MOTS (il se montre a l'ecran, `incidents-lire`) : les libelles que le bulletin
+        // CE QUE LE RESUME DIT SE LIT EN MOTS (il se montre a l'ecran, `diagnostic-etat`) : les libelles que le bulletin
         // imprime, ou le nom du total ; la cle de la cotisation reste dans le genre et le detail.
         let nommee = match (&cotisation, libelles.is_empty()) {
             (RegroupementDeComparaison::Total(t), _) => t.dit().to_string(),
@@ -443,8 +443,8 @@ fn genre_d_un_ecart(cotisation: &RegroupementDeComparaison, grandeur: CeQuiDiffe
 
 /// A la fin d'un import : les rapports notes, puis l'envoi ordinaire. Ne dit rien a l'ecran : rend le nombre de rapports
 /// notes.
-pub fn rapporter(ctx: &Contexte) -> R<usize> {
-    let notes = noter(ctx)?;
+pub fn rapporter(ctx: &Contexte, rien_n_attend: droit::contexte::RienNAttend) -> R<usize> {
+    let notes = noter(ctx, rien_n_attend)?;
     if notes > 0 {
         incidents::envoyer(&ctx.racine);
     }
@@ -456,7 +456,7 @@ pub fn rapporter(ctx: &Contexte) -> R<usize> {
 /// la fin d'un import : une paie qu'une configuration incomplete empechait de calculer (l'effectif de l'entreprise...)
 /// se compare des que la compagnie est complete. Rend le nombre de rapports notes ; un incident qui ne s'ecrit pas ne se
 /// compte pas.
-pub fn noter(ctx: &Contexte) -> R<usize> {
+pub fn noter(ctx: &Contexte, rien_n_attend: droit::contexte::RienNAttend) -> R<usize> {
     let racine = &ctx.racine;
     if engagement::importe::tous(&ctx.lu)?.is_empty() {
         return Ok(0);
@@ -466,7 +466,7 @@ pub fn noter(ctx: &Contexte) -> R<usize> {
     let comparees = RegistreLu::de(comparees(racine)).dit_a_l_editeur(racine, REGISTRE_DES_COMPAREES);
     let signees = RegistreLu::de(signatures_notees(racine)).dit_a_l_editeur(racine, REGISTRE_DES_NOTES);
     let connus_notes = ecarts_connus_lus(racine).dit_a_l_editeur(racine, REGISTRE_DES_CONNUS);
-    let Revue { rapports, mut faites, connus } = rapports(ctx, &comparees)?;
+    let Revue { rapports, mut faites, connus } = rapports(ctx, &comparees, rien_n_attend)?;
     // Les signatures des rapports notes ici. UN REGISTRE DES RAPPORTS NOTES ILLISIBLE ne dit d'aucun rapport qu'il est
     // deja note : tous se notent (le journal des incidents compte ses doublons).
     let mut neuves: BTreeSet<EmpreinteCourte> = BTreeSet::new();

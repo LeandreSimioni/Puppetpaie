@@ -8,7 +8,7 @@
 //! d'une identite qui ne depend pas du nom (`IdentiteSurLeDrive`, posee en `appProperties` du dossier et gardee dans la
 //! compagnie, `config/drive.json`, que la sauvegarde envoie). La sauvegarde retrouve son dossier par cette identite,
 //! jamais par le nom ; deux compagnies d'un meme compte Google ne se melent plus. Dedans : `sauvegarde/` (l'arbre de la
-//! compagnie) et `archives/<mois>` (`routes::gestes::archivage`). L'ancien dossier commun (`PuppetPaie/sauvegarde/`, ou
+//! compagnie). L'ancien dossier commun (`PuppetPaie/sauvegarde/`, ou
 //! toutes les compagnies du compte ecrivaient) ne se recopie pas : la premiere sauvegarde remplit le dossier neuf.
 //!
 //! CE QU'ELLE SAUVE : tout le dossier des donnees (`config/`, `engagements/`, `sorties/`, `retours/`,
@@ -39,8 +39,6 @@ pub const RACINE_DRIVE: &str = "PuppetPaie";
 /// Sous le dossier d'une compagnie, l'arbre de sa sauvegarde ; c'etait aussi le nom de l'ancien dossier commun, sous la
 /// racine.
 pub const SAUVEGARDE: &str = "sauvegarde";
-/// Sous le dossier d'une compagnie, les mois archives (`routes::gestes::archivage`).
-pub const ARCHIVES: &str = "archives";
 /// L'index local de la sauvegarde, sous la compagnie (`chemin_index`).
 pub const INDEX: CheminRelatif = CheminRelatif::du_moteur("config/.sauvegarde.json");
 /// L'identite de la compagnie sur le Drive (`IdentiteSurLeDrive`), sous la compagnie : elle part avec la sauvegarde, et
@@ -635,10 +633,9 @@ pub fn marque(identite: &IdentiteSurLeDrive, quand: socle::paris::Moment, octets
 /// LE DOSSIER DE LA COMPAGNIE `identite` DANS LE DRIVE, sous la racine `racine_drive`, et sa marque telle que le Drive la
 /// rend : `connu` (celui que l'index garde) s'il est encore en place ; sinon celui que sa marque designe sous la racine
 /// (le premier, s'il y en a deux : la vue du Drive les montre tous) ; sinon un dossier neuf, nomme `nom` et marque de son
-/// identite, et de `main` quand l'appelant la prend (la sauvegarde ; l'archivage n'en prend pas). La marque est `None`
-/// quand le dossier n'en porte aucune. Un dossier mis a la corbeille n'est plus en place : la sauvegarde suivante renvoie
-/// tout dans un dossier neuf.
-pub fn dossier_de_la_compagnie(client: &mut dyn Drive, racine_drive: &str, identite: &IdentiteSurLeDrive, nom: &str, connu: Option<&IdDrive>, main: Option<&LaMain>) -> Result<(IdDrive, Option<MarqueDuDossier>), ErreurGoogle> {
+/// identite et de `main`. La marque est `None` quand le dossier n'en porte aucune. Un dossier mis a la corbeille n'est
+/// plus en place : la sauvegarde suivante renvoie tout dans un dossier neuf.
+pub fn dossier_de_la_compagnie(client: &mut dyn Drive, racine_drive: &str, identite: &IdentiteSurLeDrive, nom: &str, connu: Option<&IdDrive>, main: &LaMain) -> Result<(IdDrive, Option<MarqueDuDossier>), ErreurGoogle> {
     if let Some(id) = connu {
         match client.en_place(id)? {
             envois::drive::DossierEnPlace::EnPlace(marque) => return Ok((id.clone(), marque)),
@@ -649,10 +646,7 @@ pub fn dossier_de_la_compagnie(client: &mut dyn Drive, racine_drive: &str, ident
     if let Some(d) = client.sous_dossiers(&racine)?.into_iter().find(|d| d.marque.as_ref().and_then(|m| m.compagnie.as_deref()) == Some(identite.texte())) {
         return Ok((d.id, d.marque));
     }
-    let marque = match main {
-        Some(m) => m.marque(identite),
-        None => MarqueDuDossier { compagnie: Some(identite.texte().to_string()), ..MarqueDuDossier::default() },
-    };
+    let marque = main.marque(identite);
     let id = client.creer_dossier(nom, &racine, &marque)?;
     Ok((id, Some(marque)))
 }

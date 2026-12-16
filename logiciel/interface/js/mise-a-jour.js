@@ -5,9 +5,9 @@
    Le moteur cherche la mise a jour au lancement, en fond, et tient ou il en
    est (`maj::Recherche`) ; lance sans reseau, il reprend de lui-meme, et a
    jour, il recherche toutes les 5 minutes tant qu'il tourne. Cette page le
-   lui demande par le geste `maj` du lanceur (`window.pywebview.api.maj`, la
-   cale du serveur : la meme sur l'accueil et dans la page d'une compagnie)
-   et affiche ce qu'il rend : la phrase, la bulle, la barre, et deux phrases
+   lui demande par la route que le plan lui donne (`PORTES.maj`, la route
+   `maj-recherche` : la meme sur l'accueil et dans la page d'une compagnie)
+   et affiche ce qu'elle rend : la phrase, la bulle, la barre, et deux phrases
    qui se lisent sans survol : `exigee` (la version prete est indispensable
    avant de declarer) et `installee` (ce que la version en place, installee
    juste avant ce lancement, change d'un calcul de paie). Elle relit quand le
@@ -68,13 +68,23 @@
     barre.firstElementChild.style.width = e.progression == null ? "" : (e.progression * 100).toFixed(1) + "%";
   }
 
+  // Un refus de la route se dit dans l'indicateur, a la place de ce qu'il montrait.
+  function montrerLeRefus(texte) {
+    boite.hidden = false;
+    boite.removeAttribute("title");
+    for (const c of [".maj-installee", ".maj-texte", ".maj-redemarrer", ".maj-exigee", ".maj-barre"]) boite.querySelector(c).hidden = true;
+    boite.querySelector(".maj-refus").textContent = texte;
+  }
+
   async function lire() {
-    const api = window.pywebview && window.pywebview.api;
-    if (!api || typeof api.maj !== "function") return;
-    const r = await api.maj();
-    if (!r || !r.ok) return;
-    montrer(r.etat);
-    if (r.etat && r.etat.relire_ms) setTimeout(lire, r.etat.relire_ms);
+    // A l'accueil, le plan arrive pendant que la page se pose (`PLAN_LU`, dont le refus se dit deja : cadre_bas.html) ;
+    // dans une compagnie, il est lu avant que la page demande l'indicateur (js/demarrage.js).
+    if (typeof PLAN_LU !== "undefined") { try { await PLAN_LU; } catch (e) { return; } }
+    const r = await window.appel(PORTES.maj, {});
+    if (!r.ok) { montrerLeRefus(r.refus.phrase); return; }
+    boite.querySelector(".maj-refus").textContent = "";
+    montrer(r.resultat);
+    if (r.resultat.relire_ms) setTimeout(lire, r.resultat.relire_ms);
   }
 
   async function redemarrer() {
@@ -93,18 +103,16 @@
     refus.textContent = r.refus.phrase;
   }
 
-  /* Dans la page d'une compagnie, l'état arrive avec l'ouverture (
-     js/demarrage.js : un seul appel peint la page) ; la relecture suit le
-     moteur comme ailleurs. */
-  window.miseAJourMontrer = (etat) => {
+  /* Dans la page d'une compagnie, la page demande l'indicateur une fois son
+     plan lu (js/demarrage.js) ; la relecture suit le moteur comme ailleurs. */
+  window.miseAJourLire = () => {
     if (!boite) construire();
-    montrer(etat);
-    if (etat && etat.relire_ms) setTimeout(lire, etat.relire_ms);
+    return lire();
   };
 
   function demarrer() {
     if (!boite) construire();
-    // La page d'une compagnie (son voile de demarrage) recoit l'etat avec l'ouverture.
+    // La page d'une compagnie (son voile de demarrage) le demande une fois son plan lu.
     if (!document.getElementById("chargement")) lire();
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", demarrer);

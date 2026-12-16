@@ -398,7 +398,6 @@ annule-et-remplace (type 03)."
 
     // La version de la norme d'un signalement suit le jour ou il est constitue (`norme-dsn-base.json`, une inference).
     let norme = crate::norme::du_signalement(&constitution)?;
-    crate::naf::verifier_pour(&norme, ent)?;
     let mut f = Fichier::en_norme(norme);
     // ------------------------------------------------------------ S10 envoi
     f.add(droit::rubrique!("S10.G00.00.001"), LOGICIEL);

@@ -134,7 +134,7 @@ fn tete(s: &str, n: usize) -> String {
 pub(crate) fn noter_les_non_lus(ctx: &Contexte, lu: &DossierLu) -> socle::echec::R<usize> {
     let voc = vocabulaire()?;
     let cr = &lu.ap.reponse.tri.fichiers;
-    let deja: BTreeSet<incidents::CleDIncident> = incidents::lire(&ctx.racine, None, false)?
+    let deja: BTreeSet<incidents::CleDIncident> = incidents::lire(&ctx.racine)?
         .iter()
         .map(|l| l.empreinte.clone())
         .collect();
@@ -254,7 +254,7 @@ pub(crate) fn noter_les_contrats_dits_autrement(ctx: &Contexte, dits: &[ContratD
     if dits.is_empty() {
         return 0;
     }
-    let deja: BTreeSet<incidents::CleDIncident> = match incidents::lire(&ctx.racine, None, false) {
+    let deja: BTreeSet<incidents::CleDIncident> = match incidents::lire(&ctx.racine) {
         Ok(lignes) => lignes.iter().map(|l| l.empreinte.clone()).collect(),
         Err(e) => {
             eprintln!("Le journal des incidents ne se lit pas : un contrat daté autrement ne s'y note pas : {}", e.en_lignes());

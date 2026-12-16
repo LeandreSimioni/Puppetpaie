@@ -559,14 +559,17 @@ pub struct Durees {
     pub envoi: std::time::Duration,
 }
 
-/// Un salarie que des documents ont servi : ses pieces, le resume de sa paie, et si c'etait un renvoi.
+/// Un salarie que des documents ont servi : ses pieces, et si c'etait un renvoi.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Servi {
     pub cle: IdSalarie,
     pub nom: Option<String>,
     pub pieces: Vec<NomDeFichier>,
-    pub resume: crate::envoi::ResumeDePaie,
+    /// Le brut et le net de sa paie, qu'un envoi ecrivait : ce qui a change se lit dans les paies des versions
+    /// (`engagement::versions`) ; la cle se lit dans un journal deja ecrit et ne dit rien ; elle ne se reecrit pas.
+    #[serde(default, skip_serializing, deserialize_with = "socle::forme::non_lue")]
+    pub resume: socle::forme::NonLue,
     pub renvoi: bool,
 }
 

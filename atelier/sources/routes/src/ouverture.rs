@@ -27,7 +27,7 @@ use socle::echec::{erreur, Classe, R};
 use socle::fichiers::NomDeFichier;
 use socle::mois::Mois;
 use crate::catalogue::{Ecran, Place};
-use crate::fiches::{anomalies_enregistrees, comblee, SorteDeFiche};
+use crate::fiches::{anomalies_enregistrees, avec_les_illisibles, comblee, SorteDeFiche};
 use crate::temps::TempsDeLaCase;
 
 pub(crate) mod liste_des_fiches;
@@ -118,6 +118,7 @@ const MOTS_DE_LA_PAGE: &[(&str, &str)] = &[
     ("compris", "Compris"),
     ("avance", "Avancé"),
     ("a_remplir", "À remplir."),
+    ("choisir", "Choisir…"),
     ("non_enregistre", "Non enregistré :"),
     ("en_savoir_plus", "en savoir plus"),
     ("voir_la_suite", "Voir la suite"),
@@ -169,7 +170,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Dire ce que la page montre en s'ouvrant : le bandeau, l'auteur.",
         charge: &super::SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "bandeau (erreurs : les erreurs de configuration, toutes fiches comptées ; pour_payer : ce qui manque encore pour payer, ou null ; compteurs_dit : les compteurs de la dernière année), auteur (phrase, nom, adresse) ; ce qui dessine une carte ouverte se lit quand elle s'ouvre (trousse-des-cartes)",
+        rend: "bandeau (compagnie : son nom, ou null tant que sa fiche ne le dit pas ; erreurs : les erreurs de configuration, toutes fiches comptées ; pour_payer : ce qui manque encore pour payer, ou null ; a_redire : la valeur d'une fiche à saisir de nouveau, ou null, et redire : ce qui ouvre la demande, valeurs-illisibles), auteur (phrase, nom, adresse) ; ce qui dessine une carte ouverte se lit quand elle s'ouvre (trousse-des-cartes)",
         refus: &[OPERATION],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Lit,
@@ -181,7 +182,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Dire les mois de la compagnie, chacun son bilan.",
         charge: &super::SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "historique (les mois, chacun son titre, sa pastille, ses phrases, saisi_dit et, s'il reste à faire, le geste qui le reprend : reprendre, comme une action des étapes), phrase (aucun mois, quand il n'y en a pas)",
+        rend: "historique (les mois, chacun son titre, sa pastille, ses phrases, saisi_dit, son dépôt (depose_le, depose_dit), ses documents (documents_dit, sortes, fichiers), son exercice clos (clos, clos_dit), son échéance (echeance, echeance_depot), s'il se corrige (corrigeable) et, s'il reste à faire, le geste qui le reprend : reprendre, comme une action des étapes ; tant qu'une valeur d'une fiche attend d'être saisie de nouveau, ce qui est écrit se lit, et ce qui se calcule (l'échéance, corrigeable, reprendre) cède la place à attend, la phrase qui dit ce qu'il attend, et à redire, le geste qui ouvre la demande : dit, route valeurs-illisibles, charge), phrase (aucun mois, quand il n'y en a pas)",
         refus: &[OPERATION],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Lit,
@@ -193,7 +194,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Dire la compagnie, le compte de ses fiches et leurs erreurs.",
         charge: &super::SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "phrase (la compagnie, le compte de ses fiches, ses erreurs), bandeau (comme la route etat le rend : erreurs, pour_payer, compteurs_dit) ; elle lit tout ce que la compagnie a écrit : la mise à jour la demande au programme neuf",
+        rend: "phrase (la compagnie, le compte de ses fiches, ses erreurs), bandeau (comme la route etat le rend : compagnie, erreurs, pour_payer, a_redire, redire) ; elle lit tout ce que la compagnie a écrit : la mise à jour la demande au programme neuf",
         refus: &[OPERATION],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Lit,
@@ -210,7 +211,8 @@ pub const ROUTES: &[Fiche] = &[
         pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Lit,
         phrase: 0,
-        ecran: Ecran::Auto(Place::Fiches, Affiche::new("Dire la version")),
+        // Aucun bouton : ce que le pied montre de la mise a jour, a l'accueil comme ici, est la route `maj-recherche`.
+        ecran: Ecran::Lecture,
     },
     Fiche {
         route: Route::CourrielsFictifs,
@@ -274,18 +276,30 @@ pub(crate) struct HistoriqueDeLaCompagnie {
     historique: Vec<MoisDuBilan>,
 }
 
-/// CE QUE LE BANDEAU DE LA PAGE MONTRE de la configuration : ses erreurs, toutes fiches comptées, ce qui manque pour payer
-/// aujourd'hui, et les compteurs de la dernière année. Les fiches se lisent quand on les ouvre (`fiche`, `liste_des_fiches`).
+/// CE QUE LE BANDEAU DE LA PAGE MONTRE de la configuration : le nom de la compagnie ouverte (`compagnie`, aucun tant que
+/// sa fiche ne le dit pas : qui en gère plusieurs sait dans laquelle il valide), ses erreurs, toutes fiches comptées, ce
+/// qui manque pour payer aujourd'hui. Les fiches se lisent quand on les ouvre
+/// (`fiche`, `liste_des_fiches`).
 #[derive(Debug, Clone, serde::Serialize)]
 pub(crate) struct BandeauDeLaPage {
+    compagnie: Option<String>,
     erreurs: Option<socle::ecran::Pastille>,
     pour_payer: Option<String>,
-    compteurs_dit: Option<String>,
+    /// La valeur d'une fiche a saisir de nouveau, tant qu'elle attend (sa fiche, sa case), et ce qui ouvre la demande
+    /// (`redire` : la route `valeurs-illisibles`) ; `null` l'un et l'autre quand rien n'attend.
+    a_redire: Option<String>,
+    redire: Option<crate::ecran::AOuvrir<crate::SansCharge>>,
 }
 
 impl BandeauDeLaPage {
     fn de(c: &ConfigurationDeLaPage) -> BandeauDeLaPage {
-        BandeauDeLaPage { erreurs: c.erreurs.clone(), pour_payer: c.pour_payer.clone(), compteurs_dit: c.compteurs_dit.clone() }
+        BandeauDeLaPage {
+            compagnie: c.nom.clone(),
+            erreurs: c.erreurs.clone(),
+            pour_payer: c.pour_payer.clone(),
+            a_redire: c.a_redire.clone(),
+            redire: c.a_redire.as_ref().map(|_| crate::redire::la_demande()),
+        }
     }
 }
 
@@ -324,8 +338,8 @@ pub(crate) fn temps_de<F: SorteDeFiche>(brute: Option<&F>, jour: &socle::date::J
 
 /// LES TEMPS DES CASES DE CHAQUE AUTRE ETABLISSEMENT a `jour`, rangees par NIC, sous la case `etablissements` : la case de
 /// chacun se lit dans les versions datees de la liste (sa valeur a chaque version ou il figure, une fois tant qu'elle ne
-/// change pas, avec la note de la version qui l'a changee). Son taux AT/MP a sa case a lui, que `taux-atmp` dit
-/// (`atmp::case_d_un_etablissement`).
+/// change pas, avec la note de la version qui l'a changee). Son taux AT/MP a sa case a lui, que le « i » de la case dit (`atmp::info_des_etablissements`,
+/// `atmp::case_d_un_etablissement`).
 pub(crate) fn temps_des_etablissements(ctx: &Contexte, jour: &socle::date::Jour) -> R<Option<TempsDeLaCase<ValeurDeCase>>> {
     type Cases = Vec<(CaseDeFiche, Vec<droit::fiche::Datee<ValeurDeCase>>)>;
     let Some(liste) = ctx.entreprise_brute().etablissements.as_deref() else { return Ok(None) };
@@ -412,13 +426,14 @@ fn ligne_de_la_fiche<F: SorteDeFiche>(plate: F::Plate) -> R<LigneDeLaFiche<F::Pl
 
 /// LA PASTILLE DE LA LIGNE `l`, quand elle se montre : archivee (une information), ses erreurs (a corriger, la compagnie
 /// le peut), ce qui est a verifier, ou complete. La fiche se verifie telle qu'elle est ; sa forme lisible comblee
-/// n'est qu'un depart pour l'ecran.
-fn pastille_de_la_fiche<F: SorteDeFiche>(l: &LigneDeLaFiche<F::Plate>) -> R<socle::ecran::Pastille> {
+/// n'est qu'un depart pour l'ecran ; une valeur qui ne se lit plus y compte par sa seule anomalie
+/// (`fiches::avec_les_illisibles`).
+fn pastille_de_la_fiche<F: SorteDeFiche>(ctx: &Contexte, cle: &F::Cle, l: &LigneDeLaFiche<F::Plate>) -> R<socle::ecran::Pastille> {
     let nom = F::NOM;
     if l.archivee {
         return Ok(socle::ecran::Pastille::de(socle::ecran::EtatDEcran::Information, "archivé"));
     }
-    let anomalies = anomalies_enregistrees::<F>(&l.retenue)?;
+    let anomalies = avec_les_illisibles::<F>(ctx, Some(cle), anomalies_enregistrees::<F>(&l.retenue)?);
     let grave = |a: &champs::Anomalie| a.gravite == champs::Gravite::Erreur;
     let erreurs = anomalies.iter().filter(|a| grave(a)).count();
     let a_verifier = anomalies.len() - erreurs;
@@ -440,8 +455,23 @@ fn pastille_de_la_fiche<F: SorteDeFiche>(l: &LigneDeLaFiche<F::Plate>) -> R<socl
         }
         Ok(cases.join(", "))
     };
+    // CE QU'UN ACTE EXIGERA ET QUI EST VIDE, la liste meme que « Pour demarrer » dit de la fiche
+    // (`demarrage::manquants_de_la_fiche`) : une fiche ne se dit pas complete si le contrat ou la DSN la refuseront.
+    let mut a_remplir: Vec<String> = Vec::new();
+    for m in declarations::demarrage::manquants_de_la_fiche(F::a_juger(&l.retenue))? {
+        if !matches!(m.sert, champs::Sert::Exigee(_)) {
+            continue;
+        }
+        let mut lettres = m.libelle.chars();
+        let libelle: String = lettres.next().into_iter().flat_map(char::to_lowercase).chain(lettres).collect();
+        if !a_remplir.contains(&libelle) {
+            a_remplir.push(libelle);
+        }
+    }
     Ok(if erreurs > 0 {
         socle::ecran::Pastille::de(socle::ecran::EtatDEcran::AFaire, &format!("{} erreur{} : {}", erreurs, pluriel(erreurs), nommer(true)?))
+    } else if !a_remplir.is_empty() {
+        socle::ecran::Pastille::de(socle::ecran::EtatDEcran::AFaire, &format!("à remplir : {}", a_remplir.join(", ")))
     } else if a_verifier > 0 {
         socle::ecran::Pastille::de(socle::ecran::EtatDEcran::AFaire, &format!("à vérifier : {}", nommer(false)?))
     } else {
@@ -699,8 +729,8 @@ pub(crate) fn boite_liee(ctx: &Contexte) -> R<bool> {
 }
 
 /// CE QUE LA CONFIGURATION DIT D'ELLE-MEME, dans la phrase et le bandeau de `etat` et de `configuration` : le nom de la
-/// compagnie, le compte de ses fiches, leurs erreurs (toutes fiches comptees), ce qui manque pour payer aujourd'hui, et
-/// les compteurs de la derniere annee. Une fiche ne se lit ici que pour ses erreurs ; ses cases se lisent quand on
+/// compagnie, le compte de ses fiches, leurs erreurs (toutes fiches comptees), ce qui manque pour payer aujourd'hui. Une
+/// fiche ne se lit ici que pour ses erreurs ; ses cases se lisent quand on
 /// l'ouvre (`fiche`), les listes quand on les ouvre (`liste_des_fiches`).
 pub(crate) struct ConfigurationDeLaPage {
     nom: Option<String>,
@@ -711,7 +741,8 @@ pub(crate) struct ConfigurationDeLaPage {
     /// taux AT/MP...), que le bandeau montre ; « Pour démarrer » demande la case (`declarations::demarrage`). Lire
     /// l'etat de la compagnie n'est pas payer : la paie refuse a son calcul.
     pour_payer: Option<String>,
-    compteurs_dit: Option<String>,
+    /// LA VALEUR D'UNE FICHE A SAISIR DE NOUVEAU (`redire::en_attente`), tant qu'elle attend.
+    a_redire: Option<String>,
 }
 
 /// La route `configuration` : sa phrase, et ce que le bandeau en montre.
@@ -750,27 +781,35 @@ fn configuration(ctx: &Contexte) -> R<ConfigurationDeLaPage> {
     let jour = ctx.aujourdhui;
     // LES ERREURS DE CONFIGURATION, toutes fiches comptees, que le bandeau montre (orange) : une valeur saisie et fausse,
     // les memes que la pastille de chaque fiche. Une case vide n'en est jamais une : ce qu'un acte exige, « Pour demarrer »
-    // le dit. La fiche de l'employeur se juge avec ses autres etablissements, tels que la fiche les dit en dernier.
-    fn erreurs_de<F: SorteDeFiche>(plate: F::Plate) -> R<usize> {
-        Ok(anomalies_enregistrees::<F>(&F::retenue(plate))?.iter().filter(|a| a.gravite == champs::Gravite::Erreur).count())
+    // le dit. La fiche de l'employeur se juge avec ses autres etablissements, tels que la fiche les dit en dernier. Une
+    // valeur qui ne se lit plus y compte par sa seule anomalie (`fiches::avec_les_illisibles`).
+    fn erreurs_de<F: SorteDeFiche>(ctx: &Contexte, cle: &F::Cle, plate: F::Plate) -> R<usize> {
+        Ok(avec_les_illisibles::<F>(ctx, Some(cle), anomalies_enregistrees::<F>(&F::retenue(plate))?).iter().filter(|a| a.gravite == champs::Gravite::Erreur).count())
     }
     let autres = ctx.etablissements_dits();
     let employeur = droit::fiche::ChampsEntreprise { etablissements: (!autres.is_empty()).then_some(autres), ..ctx.entreprise.clone() };
     // La compagnie se nomme comme sa fiche la montre (comblee : son nom d'affichage se deduit de sa raison sociale).
     let nom = comblee::<droit::fiche::FicheEntrepriseDatee>(&<droit::fiche::FicheEntrepriseDatee as SorteDeFiche>::retenue(employeur.clone()))?.nommee().map(str::to_string);
-    let mut erreurs = erreurs_de::<droit::fiche::FicheEntrepriseDatee>(employeur)?;
-    for v in ctx.salaries.values() {
-        erreurs += erreurs_de::<droit::fiche::FicheSalarieDatee>(v.champs.clone())?;
+    let mut erreurs = erreurs_de::<droit::fiche::FicheEntrepriseDatee>(ctx, &(), employeur)?;
+    for (k, v) in ctx.salaries.iter() {
+        erreurs += erreurs_de::<droit::fiche::FicheSalarieDatee>(ctx, k, v.champs.clone())?;
     }
-    for v in ctx.spectacles.values() {
-        erreurs += erreurs_de::<droit::fiche::FicheSpectacleDatee>(v.clone())?;
+    for (k, v) in ctx.spectacles.iter() {
+        erreurs += erreurs_de::<droit::fiche::FicheSpectacleDatee>(ctx, k, v.clone())?;
     }
     let erreurs = (erreurs > 0).then(|| socle::ecran::Pastille::de(socle::ecran::EtatDEcran::AFaire, &format!("{} erreur{} de configuration", erreurs, if erreurs > 1 { "s" } else { "" })));
-    let pour_payer = match ctx.bareme(&jour) {
-        Ok(_) => None,
-        Err(e) if e.dit_un_manque() => Some(e.phrase),
-        // Une panne (le disque, le socle livre) n'est pas ce qui manque pour payer : elle remonte.
-        Err(e) => return Err(e),
+    // Ce qui manque pour payer se lit sur le bareme du jour, qui ne lit que la fiche Employeur (`Contexte::bareme`) : une
+    // valeur de cette fiche qui ne se lit plus le fait attendre, le bandeau la dit a saisir de nouveau (`a_redire`) ; une
+    // valeur d'une autre fiche ne lui manque pas, et ce qui manque pour payer se dit.
+    let employeur_attend = ctx.rien_n_attend().err().is_some_and(|v| v.0.iter().any(|n| matches!(n.fiche(), droit::fiche::FicheNommee::Entreprise)));
+    let pour_payer = match employeur_attend {
+        true => None,
+        false => match ctx.bareme(&jour) {
+            Ok(_) => None,
+            Err(e) if e.dit_un_manque() => Some(e.phrase),
+            // Une panne (le disque, le socle livre) n'est pas ce qui manque pour payer : elle remonte.
+            Err(e) => return Err(e),
+        },
     };
     Ok(ConfigurationDeLaPage {
         nom,
@@ -778,19 +817,7 @@ fn configuration(ctx: &Contexte) -> R<ConfigurationDeLaPage> {
         spectacles: ctx.spectacles.len(),
         erreurs,
         pour_payer,
-        // Les compteurs de la derniere annee, en une ligne : ce que l'en-tete de la Paie montre.
-        compteurs_dit: compteurs_dits(&documents::ecrire_documents::compteurs(&ctx.racine)?),
-    })
-}
-
-/// Les compteurs de la derniere annee, en une ligne.
-fn compteurs_dits(compteurs: &documents::ecrire_documents::Compteurs) -> Option<String> {
-    compteurs.iter().next_back().map(|(an, c)| {
-        let n = |x: Option<String>| match x {
-            Some(n) => n,
-            None => "aucun".to_string(),
-        };
-        format!("compteurs {} — bulletin {} · CS {}", an, n(c.bulletin.map(|b| b.to_string())), n(c.certificat_cs.map(|c| c.to_string())))
+        a_redire: crate::redire::en_attente(ctx)?,
     })
 }
 
@@ -900,7 +927,9 @@ pub(crate) struct MoisDuBilan {
     echeance: Option<socle::date::Jour>,
     #[serde(skip_serializing_if = "Option::is_none")]
     echeance_depot: Option<declarations::echeance_dsn::EcheanceDite>,
-    corrigeable: bool,
+    /// S'il se corrige ; aucun tant que son calcul attend la demande (`redire`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    corrigeable: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     importe: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -913,6 +942,14 @@ pub(crate) struct MoisDuBilan {
     clos: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     clos_dit: Option<&'static str>,
+    /// Ce que son calcul (l'echeance, ce qui reste a faire) attend, dit en une phrase, tant qu'une valeur d'une fiche est
+    /// a saisir de nouveau ; aucun : rien n'attend.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    attend: Option<String>,
+    /// Le geste qui ouvre la demande, quand une valeur d'une fiche a saisir de nouveau l'empeche de se calculer ou de se
+    /// lire (`redire::la_demande`) ; aucun : rien n'attend.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    redire: Option<crate::ecran::AOuvrir<crate::SansCharge>>,
 }
 
 /// Ce que l'Historique dit d'un mois ou il reste a faire, a cote du geste qui le reprend.
@@ -958,7 +995,7 @@ impl MoisDuBilan {
             documents_dit: None,
             echeance: None,
             echeance_depot: None,
-            corrigeable: false,
+            corrigeable: None,
             importe: None,
             reprendre: Some(reprendre_le_mois(mois, false)),
             reste_dit: Some(RESTE_A_FAIRE),
@@ -966,7 +1003,15 @@ impl MoisDuBilan {
             fichiers: fichiers.to_vec(),
             clos: None,
             clos_dit: None,
+            attend: None,
+            redire: None,
         }
+    }
+
+    /// Le mois qu'une valeur d'une fiche a saisir de nouveau empeche de se lire (le refus `e`, `redire::preuve`) : sa
+    /// pastille dit la valeur, son geste ouvre la demande ; il n'y a rien d'autre a y reprendre d'ici la.
+    fn en_attente(mois: Mois, fichiers: &[NomDeFichier], e: &socle::echec::Echec, redire: crate::ecran::AOuvrir<crate::SansCharge>) -> MoisDuBilan {
+        MoisDuBilan { reprendre: None, reste_dit: None, redire: Some(redire), ..MoisDuBilan::nu(mois, fichiers, e.phrase.clone()) }
     }
 }
 
@@ -985,7 +1030,10 @@ pub(crate) fn bilan_des_mois(m: &mut Moteur, ctx: &Contexte, mois: &[(Mois, Vec<
         out.push(match bilan_du_mois(m, ctx, *le_mois, noms) {
             Ok(b) => b,
             Err(e) if e.classe == Some(Classe::Disque) => return Err(e),
-            Err(e) => MoisDuBilan::nu(*le_mois, noms, format!("Ce mois ne se lit pas : {}", e.phrase)),
+            Err(e) => match crate::redire::demande_du_refus(&e) {
+                Some(redire) => MoisDuBilan::en_attente(*le_mois, noms, &e, redire),
+                None => MoisDuBilan::nu(*le_mois, noms, format!("Ce mois ne se lit pas : {}", e.phrase)),
+            },
         });
     }
     Ok(out)
@@ -994,14 +1042,23 @@ pub(crate) fn bilan_des_mois(m: &mut Moteur, ctx: &Contexte, mois: &[(Mois, Vec<
 /// Le bilan du mois `le_mois` (`bilan_des_mois`), dont `noms` sont les fichiers.
 fn bilan_du_mois(m: &mut Moteur, ctx: &Contexte, le_mois: Mois, noms: &[NomDeFichier]) -> R<MoisDuBilan> {
     {
-        let echeance = declarations::echeance_dsn::de_la_compagnie(ctx, le_mois)?;
-        let limite = echeance.jour;
-        let en_retard = echeance.passee_au(&ctx.aujourdhui);
-        // L'ETAT DE LA DSN, lu une fois (`compagnie::etat_dsn`) ; une DSN a deposer passee l'echeance est en retard.
+        // CE QUI EST ECRIT SE LIT TOUJOURS : l'etat de la DSN au journal (`compagnie::etat_dsn`, lu une fois), le jour de
+        // son depot, les documents du mois, l'exercice clos.
         let importe = compagnie::etat_dsn::importe(&ctx.lu, le_mois)?;
         let lu = compagnie::etat_dsn::du_mois(ctx, le_mois, None)?;
-        let retard = lu.etat == Etat::ADeposer && en_retard;
         let depose = lu.deposee();
+        // CE QUI SE CALCULE (`calcul_du_mois` : l'echeance, que l'effectif de la fiche Employeur fixe ; ce qui reste a
+        // faire) attend qu'aucune valeur des fiches n'attende d'etre saisie de nouveau : d'ici la, la demande reste sur
+        // ce calcul (`redire`), et le reste du mois se lit.
+        let calcule = match crate::redire::preuve(ctx) {
+            Ok(rien_n_attend) => Ok(calcul_du_mois(m, ctx, le_mois, &lu, importe, rien_n_attend)?),
+            Err(e) => match crate::redire::demande_du_refus(&e) {
+                Some(redire) => Err((redire, e.phrase)),
+                None => return Err(e),
+            },
+        };
+        let calcul = calcule.as_ref().ok();
+        let retard = calcul.is_some_and(|c| c.retard);
         let de_la_sorte = |s: documents::SorteDePieceProduite| noms.iter().any(|n| documents::SorteDePieceProduite::du_nom(n.texte()).is_some_and(|(x, _)| x == s));
         let mut sortes: Vec<&'static str> = SORTES.iter().filter(|(s, _)| de_la_sorte(*s)).map(|(_, l)| *l).collect();
         let (aem, mot_aem) = AEM_DE_L_ANCIEN_LOGICIEL;
@@ -1024,18 +1081,7 @@ fn bilan_du_mois(m: &mut Moteur, ctx: &Contexte, le_mois: Mois, noms: &[NomDeFic
             };
             sortes.insert(rang, "attestations AER");
         }
-        // CE QUI RESTE A FAIRE DANS LA PAGE PAIE (Historique) : une DSN a deposer, refusee ou en
-        // retard, ou une DSN passee dont la paie a change depuis, tant que l'annule-et-remplace est admis. Le reste se
-        // lit dans l'Historique : un mois fini n'a plus de chemin vers la page Paie.
-        let a_faire = match lu.etat {
-            _ if importe => false,
-            // La DSN de l'ancien logiciel, et la saisie qui ajoute au mois : ce qui reste a declarer va dans une DSN
-            // suivante (`import::mois::dsn_de_l_ancien_logiciel`).
-            Etat::Importee => import::mois::dsn_de_l_ancien_logiciel(ctx, m.compagnie(), le_mois)?.is_some_and(|d| d.engagements > 0),
-            Etat::Passee => m.etat_remplacement(le_mois, None)?.a_envoyer,
-            Etat::Attente => false,
-            Etat::Refusee | Etat::SansTrace | Etat::ADeposer => true,
-        };
+        let a_faire = calcul.is_some_and(|c| c.a_faire);
         // CE QUE LA PASTILLE DIT, et sa couleur (`socle::ecran::couleur_de_l_etat`) : une DSN qui attend son bilan, ou dont
         // l'ancien logiciel garde la trace, n'est rien que la compagnie ait a faire -- une information, en gris.
         let (couleur, mots) = match lu.etat {
@@ -1062,11 +1108,11 @@ fn bilan_du_mois(m: &mut Moteur, ctx: &Contexte, le_mois: Mois, noms: &[NomDeFic
             },
             depose_le: quand,
             documents_dit: Some(if sortes.is_empty() { "aucun document".to_string() } else { sortes.join(" · ") }),
-            echeance: Some(limite),
-            echeance_depot: Some(echeance.dite()?),
+            echeance: calcul.map(|c| c.echeance.jour),
+            echeance_depot: calcul.map(|c| c.echeance.dite()).transpose()?,
             // Deposee, passee, et l'echeance derriere : la correction part dans
             // la DSN du mois courant.
-            corrigeable: lu.partie() && en_retard && !importe,
+            corrigeable: calcul.map(|c| lu.partie() && c.en_retard && !importe),
             importe: Some(importe),
             reprendre: a_faire.then(|| reprendre_le_mois(le_mois, retard)),
             reste_dit: a_faire.then_some(RESTE_A_FAIRE),
@@ -1074,8 +1120,39 @@ fn bilan_du_mois(m: &mut Moteur, ctx: &Contexte, le_mois: Mois, noms: &[NomDeFic
             fichiers: noms.to_vec(),
             clos: Some(clos),
             clos_dit: clos.then_some(CLOS),
+            attend: calcule.as_ref().err().map(|(_, phrase)| phrase.clone()),
+            redire: calcule.err().map(|(redire, _)| redire),
         })
     }
+}
+
+/// CE QUE LE BILAN D'UN MOIS CALCULE (`calcul_du_mois`), quand rien n'attend : l'echeance de sa DSN, si elle est
+/// passee (`en_retard`), si la DSN a deposer est en retard (`retard`), et s'il reste a faire (`a_faire`).
+struct CalculDuMois {
+    echeance: declarations::echeance_dsn::Echeance,
+    en_retard: bool,
+    retard: bool,
+    a_faire: bool,
+}
+
+/// LE CALCUL DU BILAN DE `le_mois` (`bilan_du_mois`), sur l'etat de sa DSN `lu`. L'echeance, que l'effectif de la fiche
+/// Employeur fixe (`echeance_dsn::de_la_compagnie`) ; une DSN a deposer passee l'echeance est en retard. CE QUI RESTE A
+/// FAIRE DANS LA PAGE PAIE : une DSN a deposer, refusee ou en retard, ou une DSN passee dont la paie a change depuis, tant
+/// que l'annule-et-remplace est admis (`etat_remplacement`). Le reste se lit dans l'Historique : un mois fini n'a plus de
+/// chemin vers la page Paie.
+fn calcul_du_mois(m: &mut Moteur, ctx: &Contexte, le_mois: Mois, lu: &compagnie::etat_dsn::EtatDsn, importe: bool, rien_n_attend: droit::contexte::RienNAttend) -> R<CalculDuMois> {
+    let echeance = declarations::echeance_dsn::de_la_compagnie(ctx, le_mois)?;
+    let en_retard = echeance.passee_au(&ctx.aujourdhui);
+    let a_faire = match lu.etat {
+        _ if importe => false,
+        // La DSN de l'ancien logiciel, et la saisie qui ajoute au mois : ce qui reste a declarer va dans une DSN
+        // suivante (`import::mois::dsn_de_l_ancien_logiciel`).
+        Etat::Importee => import::mois::dsn_de_l_ancien_logiciel(ctx, m.compagnie(), le_mois, rien_n_attend)?.is_some_and(|d| d.engagements > 0),
+        Etat::Passee => m.etat_remplacement(le_mois, None, rien_n_attend)?.a_envoyer,
+        Etat::Attente => false,
+        Etat::Refusee | Etat::SansTrace | Etat::ADeposer => true,
+    };
+    Ok(CalculDuMois { echeance, en_retard, retard: lu.etat == Etat::ADeposer && en_retard, a_faire })
 }
 
 impl MoisDuBilan {
@@ -1083,13 +1160,14 @@ impl MoisDuBilan {
     /// cloture ; le geste qui le reprend quand il reste a faire (`actions`), et dessous, deplie, ce qu'il a produit,
     /// envoye et recu (`historique-mois`, sur la charge que `charge` fait du mois).
     pub(crate) fn en_rang<C, V: Default, X: Default>(self, bloc: &str, charge: impl FnOnce(crate::etapes::ChargeMois) -> C) -> crate::ecran::RangDeLEcran<C, V, X> {
-        let mut dit: Vec<String> = self.documents_dit.into_iter().collect();
+        let mut dit: Vec<String> = self.documents_dit.into_iter().chain(self.attend).collect();
         dit.extend(self.reprendre.is_some().then_some(self.reste_dit).flatten().map(String::from));
         let etat = [self.depose_dit, self.clos_dit.map(String::from)].into_iter().flatten().collect::<Vec<_>>().join(" · ");
         crate::ecran::RangDeLEcran {
             pastille: self.pastille,
             etat: (!etat.is_empty()).then_some(etat),
             actions: self.reprendre.into_iter().collect(),
+            redire: self.redire,
             ..crate::ecran::RangDeLEcran::qui_deplie(self.titre, dit, Route::HistoriqueMois, charge(crate::etapes::ChargeMois { mois: self.mois })).dans(bloc)
         }
     }

@@ -232,7 +232,6 @@ fn valeurs_reelles(racine: &Path) -> R<Vec<(String, String)>> {
             ("siren", portees(&ent.siren)),
             ("urssaf_compte", portees(&ent.urssaf_compte)),
             ("congesspectacles_adherent", portees(&ent.congesspectacles_adherent)),
-            ("affiliation_france_travail", portees(&ent.affiliation_france_travail)),
         ];
         for (cle, valeurs) in cles {
             for v in valeurs {

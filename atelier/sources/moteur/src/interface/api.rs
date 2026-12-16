@@ -77,16 +77,18 @@ fn route_seule(racine: &Path, nom: Route, charge: &Charge, lacher: Option<Lacher
     routes::dans_la_fenetre(&o, nom, charge)
 }
 
-/// « Un probleme, une idee ? » part en fond : `signalement-envoyer` a enregistre le message et
-/// rendu la main ; `signalements-partir` le fait partir, le temps du serveur de l'editeur, sans que la page attende. Ce
-/// qui ne part pas attend sa ligne, et la veille suivante reessaie.
+/// « Un probleme, une idee ? » part en fond : `signalement-envoyer` a enregistre le message et rendu la main ; il part,
+/// le temps du serveur de l'editeur, sans que la page attende (`routes::filet::faire_partir_les_messages`).
 fn signalements_en_fond(racine: &Path) {
+    let o = routes::enveloppe::Options::de_la_compagnie(racine);
+    routes::en_fond(move || routes::filet::faire_partir_les_messages(&o));
+}
+
+/// Un incident note pendant la seance part aussitot, en fond, sans que la page attende
+/// (`routes::filet::faire_partir_les_incidents`).
+fn incidents_en_fond(racine: &Path) {
     let r = racine.to_path_buf();
-    routes::en_fond(move || {
-        if let Some(x) = route(&r, Route::SignalementsPartir, &Charge::vide()).refus() {
-            compagnie::diagnostic::noter_moteur(&format!("Les messages au développeur ne partent pas : {}", x.phrase));
-        }
-    });
+    routes::en_fond(move || routes::filet::faire_partir_les_incidents(&r));
 }
 
 /// LA PAGE D'UNE COMPAGNIE OUVERTE : chaque route, l'ecran d'un mois et l'ouverture compris, servie comme `moteur route`
@@ -148,6 +150,18 @@ pub fn repondre(racine: &Path, nom: Route, charge: &Charge, lacher: Option<Lache
             Err(e) => format!("erreur JS, son rapport ne se lit pas : {}", e.phrase),
         };
         compagnie::diagnostic::noter_moteur(&dit);
+        // L'incident que la route a note sur une ligne neuve part aussitot, en fond, si l'envoi est coche ; un doublon se
+        // compte sur sa ligne et ne relance aucun envoi (`routes::filet::IncidentNote`, relu en sa forme). Une route qui a
+        // refuse n'a rien note.
+        let neuve = match rendu.refus() {
+            Some(_) => Ok(false),
+            None => rendu.lire::<routes::filet::IncidentNote>().map(|n| n.neuve),
+        };
+        match neuve {
+            Ok(true) => incidents_en_fond(racine),
+            Ok(false) => {}
+            Err(r) => compagnie::diagnostic::noter_moteur(&format!("Ce que l'incident de la page a noté ne se relit pas : {}", r.phrase)),
+        }
     } else {
         compagnie::diagnostic::noter_route(racine, compagnie::diagnostic::OrigineDeLAppel::Page, nom.nom(), routes::est_une_ecriture(nom), &*notee, duree, compteurs.as_ref(), issue(&rendu));
     }
@@ -173,9 +187,12 @@ pub fn repondre(racine: &Path, nom: Route, charge: &Charge, lacher: Option<Lache
                 refus: r.a_part.as_ref(),
             };
             let trace = compagnie::diagnostic::trace_du_refus(racine, &r.phrase, debut_ms);
-            // Noter l'incident ecrit dans la compagnie : une marche.
-            if let Err(e) = routes::marche(|| compagnie::incidents::depuis_exception(racine, r.classe, &r.phrase, None, nom.nom(), detail, trace.as_deref())) {
-                compagnie::diagnostic::noter_moteur(&format!("Le refus de {} ne se note pas au journal des incidents : {}", nom, e.phrase));
+            // Noter l'incident ecrit dans la compagnie : une marche ; il part aussitot, en fond, si l'envoi est coche.
+            match routes::marche(|| compagnie::incidents::depuis_exception(racine, r.classe, &r.phrase, None, nom.nom(), detail, trace.as_deref())) {
+                // Un incident qui se repete se compte sur sa ligne (`incidents::Notee`) : il ne relance aucun envoi.
+                Ok(Some(n)) if n.neuve => incidents_en_fond(racine),
+                Ok(Some(_) | None) => {}
+                Err(e) => compagnie::diagnostic::noter_moteur(&format!("Le refus de {} ne se note pas au journal des incidents : {}", nom, e.phrase)),
             }
         }
     }
@@ -196,8 +213,8 @@ pub fn route_de_l_installation(nom: Route, charge: &Charge) -> Reponse {
             let rendu = e.geste(|| {
                 let a: routes::accueil::ajout::ChargeAjouter = charge.lire().map_err(|e| routes::case_nommee(nom, e))?;
                 let r = routes::dans_la_fenetre(&o, nom, charge);
-                let ajoutee: routes::accueil::ajout::CompagnieQuiSOuvre = r.lire().map_err(|x| socle::echec::refus(x.phrase))?;
-                let geste = Geste { nom: Some(a.nom), venue: Some(a.venue), compagnie: Some(e.compagnie(&ajoutee.chemin)?), ..Geste::du_banc(Genre::Ajouter) };
+                let ajoutee: routes::accueil::ajout::CompagnieQuiSOuvre = r.lire().map_err(|x| socle::echec::refus(x.phrase.to_string()))?;
+                let geste = Geste { nom: Some(a.nom.to_string()), venue: Some(a.venue), compagnie: Some(e.compagnie(&ajoutee.chemin)?), ..Geste::du_banc(Genre::Ajouter) };
                 Ok((r, geste))
             });
             return match rendu {
@@ -209,11 +226,7 @@ pub fn route_de_l_installation(nom: Route, charge: &Charge) -> Reponse {
     let r = routes::dans_la_fenetre(&o, nom, charge);
     // Un message ecrit a l'accueil part en fond, comme celui d'une compagnie (`signalements_en_fond`).
     if nom == Route::SignalementEnvoyer && r.est_rendue() {
-        routes::en_fond(move || {
-            if let Some(x) = routes::dans_la_fenetre(&o, Route::SignalementsPartir, &Charge::vide()).refus() {
-                compagnie::diagnostic::noter_moteur(&format!("Les messages au développeur ne partent pas : {}", x.phrase));
-            }
-        });
+        routes::en_fond(move || routes::filet::faire_partir_les_messages(&o));
     }
     r
 }

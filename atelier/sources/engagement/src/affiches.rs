@@ -515,7 +515,7 @@ struct SeulesDuGeste(Mutex<std::collections::HashMap<String, Arc<CarteSeule>>>);
 /// lisent ce meme calcul. Sa cle : la carte et les cartes validees de son mois, les rangs dont la paie est relue (le
 /// geste les relit telles qu'elles sont ecrites) et ce que le contexte du mois prend au calcul.
 #[cfg(feature = "ecran")]
-pub fn la_carte_seule(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &VueDuMois, i: usize, relues: &[Option<Paie>]) -> R<Arc<CarteSeule>> {
+pub fn la_carte_seule(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &VueDuMois, i: usize, relues: &[Option<Paie>], rien_n_attend: droit::contexte::RienNAttend) -> R<Arc<CarteSeule>> {
     let (lue, place) = seule(data, i);
     let rangs: Vec<usize> = (0..data.engagements.len()).filter(|j| lue_par(data, i, *j)).collect();
     let relues_lue: Vec<Option<Paie>> = rangs.iter().map(|j| if *j == i { None } else { relues.get(*j).cloned().flatten() }).collect();
@@ -527,7 +527,7 @@ pub fn la_carte_seule(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: 
         return Ok(s.clone());
     }
     let (porte, carnet) = compagnie.notant();
-    let paie = crate::pour_l_ecran(ctx, &porte, &lue, &relues_lue).and_then(|s| s.paies.into_iter().nth(place).ok_or_else(|| socle::echec::refus("le calcul de la carte n'a pas sa paie")));
+    let paie = crate::pour_l_ecran(ctx, &porte, &lue, &relues_lue, rien_n_attend).and_then(|s| s.paies.into_iter().nth(place).ok_or_else(|| socle::echec::refus("le calcul de la carte n'a pas sa paie")));
     let s = Arc::new(CarteSeule { paie, notes: carnet.notes(ctx, compagnie)? });
     let gardee = socle::memoire::tenu(&geste.0).entry(cle).or_insert(s).clone();
     Ok(gardee)
@@ -540,7 +540,7 @@ pub fn la_carte_seule(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: 
 /// a ecrite, dont seul le fichier se refait ; `None` : le dossier du mois ne garde ensuite que les affiches de sa
 /// saisie (`ranger`).
 #[cfg(feature = "ecran")]
-pub fn refaire(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, commun: &Commun, data: &VueDuMois, ecrite: Option<usize>, relues: &[Option<Paie>]) -> R<()> {
+pub fn refaire(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, commun: &Commun, data: &VueDuMois, ecrite: Option<usize>, relues: &[Option<Paie>], rien_n_attend: droit::contexte::RienNAttend) -> R<()> {
     let cartes = empreintes_des_cartes(ctx)?;
     let mut gardees = Vec::new();
     for (i, carte) in data.engagements.iter().enumerate() {
@@ -553,7 +553,7 @@ pub fn refaire(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, commun: &Comm
             gardees.push(p);
             continue;
         }
-        let s = la_carte_seule(ctx, compagnie, data, i, relues)?;
+        let s = la_carte_seule(ctx, compagnie, data, i, relues, rien_n_attend)?;
         // Ce que la carte n'a pas su noter de ses questions, ou un refus qui ne s'ecrit pas (le disque, une forme a part
         // inconnue de `RefusDuChapitre`) : pas d'affiche, la lecture recalcule la carte et dit ce refus.
         let Some(notes) = s.notes.clone() else {

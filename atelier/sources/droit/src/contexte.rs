@@ -312,7 +312,8 @@ impl EffectifsParAnnee {
         }
         let manquent: Vec<String> = fenetre.into_iter().filter(|a| !connues.contains_key(a)).map(|a| a.to_string()).collect();
         // Ce qui manque : la date de la premiere embauche tant qu'elle n'est pas dite ; dite, l'effectif des annees qui
-        // manquent, que la fiche Employeur demande (« Dire ou poser l'effectif »), comme la ligne de « Pour démarrer ».
+        // manquent, que la fiche Employeur demande (« Effectif moyen de l'année (Urssaf) »), comme la ligne de « Pour
+        // démarrer ».
         let a_remplir = match self.premiere_embauche {
             None => crate::fiche::CaseARemplir::de_l_entreprise(crate::fiche::CaseEntreprise::PremiereEmbauche),
             Some(_) => crate::fiche::CaseARemplir::page(crate::fiche::OuRemplir::Entreprise),
@@ -334,7 +335,7 @@ ou poser l'effectif »). Le compte rendu de nature 118 de l'Urssaf le remplace �
             sans_zero::dit(seuil),
             manquent.join(", "),
             if grand {
-                " Une compagnie de moins de cinquante salariés décoche « Au moins 50 salariés » (Avancé)."
+                " Une compagnie de moins de cinquante salariés décoche « Effectif moyen Urssaf de 50 salariés ou plus » (Avancé)."
             } else {
                 ""
             }
@@ -1173,6 +1174,20 @@ impl std::ops::Deref for EntrepriseDuDocument {
     }
 }
 
+/// LA PREUVE QUE RIEN N'ATTEND D'ETRE SAISI DE NOUVEAU : aucune valeur des fiches de la compagnie n'est illisible
+/// (`fiche::NonLu::Valeur`). Ce qui calcule la prend en argument (une paie, `engagement::calcul` ; les etats du mois,
+/// les rappels, le mois a ouvrir, les corrections, `routes`) : sans elle, cela ne compile pas. Seul
+/// `Contexte::rien_n_attend` la fabrique, apres avoir regarde les fiches. Elle vit le temps du `Contexte` qu'elle a
+/// regarde (`'c`) : elle ne lui survit pas, et ne passe pas a une compagnie relue apres lui.
+#[derive(Debug, Clone, Copy)]
+pub struct RienNAttend<'c>(std::marker::PhantomData<&'c Contexte>);
+
+/// LES VALEURS QUI ATTENDENT D'ETRE SAISIES DE NOUVEAU (chacune une `fiche::NonLu::Valeur`, dans l'ordre des fichiers) :
+/// ce que rend `Contexte::rien_n_attend` a la place de la preuve, de quoi composer le refus qui renvoie a la demande
+/// (`routes::redire`).
+#[derive(Debug, Clone)]
+pub struct ValeursEnAttente(pub Vec<crate::fiche::NonLu>);
+
 /// Les donnees de la compagnie, lues une fois, et resolues a une date (`lue_au`).
 #[derive(Debug, Clone)]
 pub struct Contexte {
@@ -1834,12 +1849,24 @@ impl Contexte {
         Ok(out)
     }
 
-    /// LES CONTRIBUTIONS DE BRANCHE QUE LA DSN DECLARE A CE JOUR : `contributions_dsn` de la couche de la convention que
-    /// la fiche Employeur nomme ce jour-la, dans le socle de l'annee (la meme liste que le bareme fondu porte). Elles ne
-    /// dependent que de la convention : un bareme que l'effectif ou le taux AT/MP rendent illisible les a quand meme.
-    /// Une annee sans socle, ou une fiche sans convention couverte, n'en a aucune (le refus se dit au bareme).
-    pub fn contributions_dsn(&self, jour: &Jour) -> R<Vec<crate::forme_bareme::ContributionDsn>> {
-        Ok(self.dans_la_couche(jour, |couche| couche.contributions_dsn.iter().flatten().cloned().collect::<Vec<_>>())?.into_iter().flatten().collect())
+    /// LES CONTRIBUTIONS DE BRANCHE QUE LA COMPAGNIE DOIT EN DSN A CE JOUR (`bareme::contributions_dues`) : celles de la
+    /// couche de la convention que la fiche Employeur nomme ce jour-la, dans le socle de l'annee (la meme liste que le
+    /// bareme fondu porte), sauf celle qui n'a aucune part pour la compagnie. Un bareme que l'effectif ou le taux AT/MP
+    /// rendent illisible les a quand meme : seule celle qui depend de la representation du personnel porte alors ce qui
+    /// empeche de la savoir due. Une annee sans socle, ou une fiche sans convention couverte, n'en a aucune (le refus se
+    /// dit au bareme).
+    pub fn contributions_dues(&self, jour: &Jour) -> R<Vec<(crate::forme_bareme::ContributionDsn, Option<socle::echec::Echec>)>> {
+        let lire = |couche: &CoucheConvention| {
+            (couche.contributions_dsn.iter().flatten().cloned().collect::<Vec<_>>(), couche.contributions_conventionnelles.iter().flatten().cloned().collect::<Vec<_>>())
+        };
+        let Some((dsn, conventionnelles)) = self.dans_la_couche(jour, lire)? else {
+            return Ok(Vec::new());
+        };
+        if dsn.is_empty() {
+            return Ok(Vec::new());
+        }
+        let lue = self.entreprise_lue(jour);
+        Ok(crate::bareme::contributions_dues(&dsn, &conventionnelles, lue.as_ref()))
     }
 
     /// Ce que `lire` tire de la couche de la convention que la fiche Employeur nomme a `jour`, dans le socle de ce jour ;
@@ -1984,6 +2011,17 @@ PSS_H_METROP).",
             out.extend(non_lus(s, &FicheNommee::Spectacle(k.clone())));
         }
         out
+    }
+
+    /// RIEN N'ATTEND-IL D'ETRE SAISI DE NOUVEAU ? La seule fabrique de la preuve que ce qui calcule exige
+    /// (`RienNAttend`) : aucune valeur des fiches n'est illisible. Sinon, les valeurs qui attendent, dans l'ordre des
+    /// fichiers, de quoi composer le refus (`routes::redire`).
+    pub fn rien_n_attend(&self) -> Result<RienNAttend<'_>, ValeursEnAttente> {
+        let valeurs: Vec<crate::fiche::NonLu> = self.non_lus().into_iter().filter(|n| matches!(n, crate::fiche::NonLu::Valeur { .. })).collect();
+        match valeurs.is_empty() {
+            true => Ok(RienNAttend(std::marker::PhantomData)),
+            false => Err(ValeursEnAttente(valeurs)),
+        }
     }
 
     /// La fiche Employeur telle qu'ecrite, datee.

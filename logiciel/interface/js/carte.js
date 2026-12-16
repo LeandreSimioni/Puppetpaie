@@ -293,12 +293,15 @@ function lignesChoixDe(div) {
 }
 
 /** UNE CARTE NEUVE OU LUE : son élément, sa carte (`c`, ce qu'elle écrit), son identité (`id`, absente : jamais écrite),
- *  et les cases qu'elle ouvre tant qu'elle n'a pas de paie, quand la route qui l'ouvre les dit (`ouvertes`). */
-function carteDEngagement(c, id, ouvertes) {
+ *  les cases qu'elle ouvre tant qu'elle n'a pas de paie, quand la route qui l'ouvre les dit (`ouvertes`), et ce que la
+ *  route `saisie` dit d'elle (`dit` : fermée, à compléter, se revalide en partant), su avant qu'elle se dessine : une
+ *  carte validée et fermée n'est que sa ligne, sans nature à lire. */
+function carteDEngagement(c, id, ouvertes, dit = {}) {
   const div = document.createElement("div");
   div.className = "engagement";
   div._carte = c;
   div._ouvertes = ouvertes;
+  Object.assign(div, dit);
   if (id) div.dataset.engagement = JSON.stringify(id);
   dessinerCarte(div);
   return div;
@@ -308,6 +311,13 @@ function carteDEngagement(c, id, ouvertes) {
  *  dit fermé (`fermees`), et ne rend de lui que sa validation. */
 function carteFermee(div) {
   return !!(div._fermee && !div._ouverte);
+}
+
+/** Une carte validée dont le brouillon vient d'être écrit ou jeté n'a plus de brouillon : la route `saisie` la dira
+ *  fermée. Elle se referme avant que le mois se relise : `poserLesCartes` ne rouvre que les autres cartes modifiées. */
+function refermerLaCarte(div) {
+  div._ouverte = false;
+  div._fermee = true;
 }
 
 /** UN ENGAGEMENT VALIDÉ QU'ON OUVRE SE LIT SEUL, avec son `engagement` : ses cases et sa paie entière
@@ -342,9 +352,21 @@ function dessinerCarte(div) {
   }
 }
 
+/** L'ÉTAT QUE LA CARTE MONTRE, tel que les routes le disent, jamais par ce qu'elles taisent. Validée (le liseré vert) :
+ *  la route `saisie` la dit fermée (`fermees`), ou sa ligne d'`etat-par-engagement` la dit validée (`valide`). En saisie
+ *  (le liseré orange) : sa ligne la dit non validée, ou c'est la carte neuve que la route rend en brouillon
+ *  (`nouvelle_carte.brouillon`, une copie, une reprise : `_enSaisie`). Ni l'un ni l'autre tant qu'aucune ne l'a dit (sa
+ *  ligne pas encore lue, ou refusée). Un engagement validé qu'on modifie reste validé : son brouillon ne compte qu'écrit. */
+function poserLEtatDeLaCarte(div) {
+  const validee = !!div._fermee || !!(div._ligne && div._ligne.valide);
+  const enSaisie = !validee && (div._enSaisie === true || !!(div._ligne && !div._ligne.valide));
+  div.classList.toggle("validee", validee);
+  div.classList.toggle("brouillon", enSaisie);
+  div.classList.toggle("en-modification", validee && !carteFermee(div));
+}
+
 function dessinerLaCarte(div) {
-  div.classList.toggle("validee", !!(div._ligne && div._ligne.valide));
-  div.classList.toggle("en-modification", !!(div._ligne && div._ligne.valide && !carteFermee(div)));
+  poserLEtatDeLaCarte(div);
   if (carteFermee(div)) { dessinerLaLigne(div); return; }
   if (!trousseDuMois()) { lireLaTrousse().then((lue) => lue && div.isConnected && dessinerCarte(div), (e) => dire(e, "erreur")); return; }
   if (!carteDeLaNature(div._carte.nature)) { lireLaNatureDeLaCarte(div); return; }
@@ -491,7 +513,7 @@ function poserLaCarteEcrite(div, r) {
   // jusqu'à la paie que l'aperçu rendra. Sinon (`null`), la carte garde ce qu'elle montrait.
   if (r.ouvertes) div._ouvertes = r.ouvertes;
   div._aCompleter = r.a_completer;
-  // Validée : ses gestes, tels que son brouillon les laisse (« Réduire », ou « Annuler » et « Modifier l'engagement »).
+  // Validée : ses gestes, tels que son brouillon les laisse (« Annuler » et « Modifier l'engagement » avec lui).
   // On y travaille : elle reste ouverte, même revenue telle qu'elle est validée.
   if (r.gestes && div._ligne) {
     div._ligne = { ...div._ligne, gestes: r.gestes };
@@ -699,7 +721,7 @@ function peindreLesMontants(div) {
   // La paie de la carte dit ce qui lui manque ; une carte sans paie (jamais calculée) garde ce que sa lecture en a dit.
   const manque = p ? p.a_completer : div._aCompleter;
   if (manque) {
-    cible.innerHTML = `<div class="encart attention"><b>${echapper(manque.titre)}</b> ${erreurEnClair(manque.phrase)}${htmlDeLaCaseARemplir(manque.remplir)}</div>`;
+    cible.innerHTML = `<div class="encart attention"><b>${echapper(manque.titre)}</b> ${erreurEnClair(manque.phrase)}${htmlDeLaCaseARemplir(manque.remplir)}${htmlDeLaDemande(manque.redire)}</div>`;
     return;
   }
   if (!p) { cible.innerHTML = ""; return; }
@@ -812,7 +834,6 @@ function poserLaVisee(div) {
   if (!v || !ancre) { if (v) fermerLaVisee(div); return; }
   let boite = div.querySelector(":scope > .boite-viser");
   if (!boite) {
-    const f = CATALOGUE.ajuster;
     boite = document.createElement("div");
     boite.className = "boite-viser";
     boite.innerHTML = `<p class="visee-depart">${echapper(v.phrase)}</p>
@@ -820,7 +841,7 @@ function poserLaVisee(div) {
         <input type="text" inputmode="decimal" class="visee-montant" value="${echapper(v.valeur)}"> ${echapper(v.mots.entre)}
         <select class="visee-cible">${v.depart.map((d) => `<option value="${echapper(d.cible)}"${d.cible === v.cible ? " selected" : ""}>${
           echapper(d.libelle)}</option>`).join("")}</select>
-        <button type="button" class="secondaire visee-ok">${echapper(f.bouton)}</button></p>
+        <button type="button" class="secondaire visee-ok">${echapper(v.mots.bouton)}</button></p>
       ${v.erreur ? `<p class="erreur">${htmlDuRefus(v.erreur)}</p>` : ""}`;
     // Ses cases ne sont pas celles de la carte : leur changement n'écrit rien, un clic dedans ne la ferme pas.
     boite.onchange = (ev) => ev.stopPropagation();
@@ -922,23 +943,10 @@ function peindreLesEtats(div) {
   const replie = div.querySelector(":scope > .e-avance");
   const avance = replie ? `<button type="button" class="lien e-avance-btn" aria-expanded="${replie.open}">${echapper(titreDeLAvance(div))}</button>` : "";
   const bouton = (a, classe) => (a ? `<button class="${classeDuGeste(a)} ${classe}">${echapper(a.libelle)}</button>` : "");
-  // Validé et ouvert, sans brouillon (`reduire` rendu) : « Réduire », en bas et en trait en haut à droite de la carte ;
+  // Validé et ouvert : il se réduit d'un clic à côté (`reduireLaCarte`) ;
   // avec un brouillon, « Annuler » et « Modifier l'engagement », en bas.
-  const rien = !!(g && g.reduire);
-  const annuler = g ? (g.reduire || g.annuler) : null;
-  div.querySelectorAll(":scope > .v-reduire").forEach((b) => b.remove());
-  if (rien) {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.className = "v-reduire";
-    b.textContent = "\u2014";
-    b.title = g.reduire.libelle;
-    b.setAttribute("aria-label", g.reduire.libelle);
-    b.onclick = (ev) => { ev.preventDefault(); annulerLaCarte(div, g.reduire); };
-    div.prepend(b);
-  }
   const gestes = g
-    ? [bouton(g.retirer, "retirer-engagement"), bouton(annuler, "v-annuler"), rien ? "" : bouton(g.modifier, "v-modifier"),
+    ? [bouton(g.retirer, "retirer-engagement"), bouton(g.annuler, "v-annuler"), bouton(g.modifier, "v-modifier"),
       bouton(g.valider, "v-valider")].join("")
     : div.dataset.engagement && ETATS_REFUS ? `<span class="encart erreur">${htmlDuRefus(ETATS_REFUS)}</span>` : "";
   const valide = !!(ligne && ligne.valide);
@@ -952,7 +960,7 @@ function peindreLesEtats(div) {
   const sur = (s, f) => { const b = cible.querySelector(s); if (b) b.onclick = (ev) => { ev.preventDefault(); f(ev); }; };
   sur(".v-valider", () => validerLaCarte(g.valider));
   sur(".v-modifier", () => modifierLaCarte(div, g.modifier));
-  sur(".v-annuler", () => annulerLaCarte(div, annuler));
+  sur(".v-annuler", () => annulerLaCarte(div, g.annuler));
   sur(".retirer-engagement", () => retirerLaCarte(div, g.retirer));
   sur(".e-imprevu-btn", (ev) => { ev.stopPropagation(); menuImprevu(ev.currentTarget, { div, charge: g.imprevu.charge }); });
   sur(".e-avance-btn", () => { if (replie) replie.open = !replie.open; });
@@ -969,6 +977,7 @@ function peindreEtats() {
     if (div._ouverte && ligne && !ligne.gestes) { lireLaCarteOuverte(div).then((lue) => { if (lue) dessinerCarte(div); }); return; }
     const avant = !!(div._ligne && div._ligne.valide);
     div._ligne = ligne;
+    poserLEtatDeLaCarte(div);
     try {
       if (avant !== !!(ligne && ligne.valide)) dessinerCarte(div);
       else if (carteFermee(div)) dessinerLaLigne(div);
@@ -985,7 +994,7 @@ function peindreEtats() {
 async function validerLaCarte(geste) {
   const mois = geste.charge.mois;
   try {
-    await enregistrerSaisie(true);
+    await enregistrerSaisie();
     const r = await aSonTour(() => api(geste.route, geste.charge));
     dire(r.phrase);
     // Une carte validée compte au palier des autres cartes de son salarié : leur aide se redemande.
@@ -996,14 +1005,14 @@ async function validerLaCarte(geste) {
   } catch (e) { dire(e, "erreur"); }
 }
 
-/** « Annuler » et « Réduire » (`geste`, de la carte validée `div`), et « Retirer cet engagement » d'une carte neuve
+/** « Annuler » (`geste`, de la carte validée `div`), et « Retirer cet engagement » d'une carte neuve
  *  jamais écrite : la route du geste joue (« Annuler » efface le brouillon, la carte validée reste telle qu'elle est ;
  *  les autres relisent le mois), puis le mois se relit (`chargerMois`) : la carte validée se referme en sa ligne, la
  *  carte neuve n'y est plus. */
 async function annulerLaCarte(div, geste) {
   try {
     await aSonTour(() => api(geste.route, geste.charge));
-    div._ouverte = false;
+    refermerLaCarte(div);
     await chargerMois(geste.charge.mois, true);
   } catch (e) { dire(e, "erreur"); }
 }
@@ -1014,7 +1023,7 @@ async function retirerLaCarte(div, geste) {
   const mois = geste.charge.mois;
   const charge = geste.charge;
   try {
-    await enregistrerSaisie(true);
+    await enregistrerSaisie();
     let r = await api(geste.route, charge);
     if (r.avertissement) {
       const oui = await confirmerLeGeste(r.avertissement);
@@ -1031,12 +1040,131 @@ async function retirerLaCarte(div, geste) {
  *  brouillon, et l'engagement validé ne change qu'à « Modifier l'engagement ». Fermé, il n'est que sa ligne (`saisie`,
  *  `apercu` et `etat-par-engagement` du mois) : le reste se lit à l'ouverture (`lireLaCarteOuverte`). */
 async function ouvrirEnModification(div) {
+  // Une seule ouverte à la fois : celle qui l'était se réduit d'abord (« rester » la garde, et rien ne s'ouvre). Jetée
+  // ou écrite, le mois s'est relu : la carte à ouvrir est celle de même identité qu'il a posée.
+  const id = div.dataset.engagement;
+  for (const autre of cartesOuvertes()) {
+    if (autre !== div && !(await reduireLaCarte(autre))) return null;
+  }
+  if (!div.isConnected) div = [...document.querySelectorAll("#engagements .engagement")].find((d) => d.dataset.engagement === id);
+  if (!div) return null;
   if (carteFermee(div)) {
-    if (!(await lireLaCarteOuverte(div))) return;
-  } else if (!div._ligne || !div._ligne.valide) return;
+    if (!(await lireLaCarteOuverte(div))) return null;
+  } else if (!div._ligne || !div._ligne.valide) return null;
   div._ouverte = true;
   dessinerCarte(div);
+  return div;
 }
+
+/** Les cartes validées ouvertes (`carteFermee` faux) : d'un clic, ou avec un brouillon par-dessus elles. Celles qui se
+ *  réduisent. */
+function cartesOuvertes() {
+  return [...document.querySelectorAll("#engagements .engagement")].filter((d) => d._ligne && d._ligne.valide && !carteFermee(d));
+}
+
+/** RÉDUIRE UNE CARTE VALIDÉE OUVERTE (d'un clic à côté, d'Échap, ou en en ouvrant une autre) : ce qui s'écrit encore
+ *  s'écrit d'abord ; modifiée, elle se quitte comme tout écran retenu (`quitterLEcran` : « Modifier l'engagement »,
+ *  « Annuler », ou rester, et elle reste ouverte) ; puis elle n'est plus que sa ligne. Rien ne s'écrit pour la réduire.
+ *  `sansBoite` : le clic qui la réduit fait aussi un geste, qui peut ouvrir sa boîte ; modifiée, elle ne demande rien
+ *  et reste ouverte (deux boîtes ne se posent jamais l'une sur l'autre). Une carte qui se réduit déjà ne se réduit pas
+ *  une seconde fois (deux clics à côté, ou un clic puis Échap, n'ouvrent qu'une boîte). Rend vrai quand elle est
+ *  réduite. */
+async function reduireLaCarte(div, sansBoite = false) {
+  if (div._seReduit) return false;
+  div._seReduit = true;
+  try {
+    // La case où l'on tape encore dit son changement (`caseChangee`) avant que la carte se quitte.
+    if (div.contains(document.activeElement)) document.activeElement.blur();
+    await enregistrerSaisie();
+    const modifiee = ecranModifie(div);
+    if (modifiee && sansBoite) return false;
+    if (!(await quitterLEcran(div))) return false;
+    // « Modifier l'engagement » a relu le mois, qui l'a posée fermée.
+    if (!div.isConnected) return true;
+    // Non modifiée, ses gestes n'ont ni « Annuler » ni « Modifier l'engagement » : elle n'a pas de brouillon (revenue
+    // telle qu'elle est validée, la route l'a effacé). Jetée, son brouillon est effacé (`retenirLaCarte`). Dans les deux
+    // cas, la route `saisie` la dirait fermée.
+    refermerLaCarte(div);
+    if (!modifiee) { dessinerCarte(div); return true; }
+    // Son brouillon jeté, sans rien relire, le mois se relit, une fois : la carte s'y montre telle qu'elle est validée.
+    try { await chargerMois(MOIS_AFFICHE, true); } catch (e) { dire(e, "erreur"); }
+    return true;
+  } finally {
+    div._seReduit = false;
+  }
+}
+
+/** CE QUI S'OUVRE DEPUIS UNE CARTE MAIS VIT HORS D'ELLE dans la page : les boîtes, les menus, les listes, la bulle d'un
+ *  « i », le calendrier, une ligne qu'on porte, une image en grand. Un clic là n'est pas à côté de la carte. */
+const HORS_DE_LA_CARTE_MAIS_A_ELLE = ".voile, #voile, #voile-mdp, .liste-ouverte, .menu-ligne, .menu-imprevu, .bulle-du-i, .cal, .flottante, .image-en-grand";
+
+/** L'onglet des engagements est-il à l'écran ? Ailleurs, ses cartes ne se réduisent pas. */
+function engagementsALEcran() {
+  return !document.getElementById("vue-paie").classList.contains("cachee");
+}
+
+/** Le clic sur `cible` est-il à côté de la carte ouverte `div` ? */
+function aCoteDe(div, cible) {
+  return cible instanceof Element && cible.isConnected && !div.contains(cible) && !cible.closest(HORS_DE_LA_CARTE_MAIS_A_ELLE);
+}
+
+/** QUELQUE CHOSE EST OUVERT AU-DESSUS DES CARTES : une boîte, le mot de passe, une liste, ses propositions, le
+ *  calendrier, un menu, une ligne qu'on porte, une image en grand, un montant visé, les portes « Avancé », les douze
+ *  mois. Un clic à côté ou Échap le ferme, lui, et ne réduit pas la carte. */
+function quelqueChoseDessus() {
+  return !document.getElementById("voile").classList.contains("cachee")
+    || !document.getElementById("voile-mdp").classList.contains("cachee")
+    || !!(LISTE_OUVERTE || PROPOSITIONS_OUVERTES || CALENDRIER_OUVERT || MENU_DE_LIGNE || MENU_IMPREVU || LIGNE_PORTEE)
+    || !!document.querySelector(".image-en-grand, .boite-viser, .avance-liste:not([hidden])")
+    || !document.getElementById("mois-grille").hidden;
+}
+
+/* UN CLIC À CÔTÉ D'UNE CARTE OUVERTE LA RÉDUIT, comme une boîte se ferme d'un clic à côté : il compte s'il commence et
+ * finit hors d'elle (un glissé qui sélectionne du texte et sort de la carte ne la réduit pas), et rien n'est ouvert
+ * au-dessus quand il commence. Un clic qui ouvre une autre carte la laisse à celle-ci (`ouvrirEnModification`, qui
+ * réduit d'abord). Un clic qui tombe sur un geste (un bouton, un lien, un carré) la réduit sans rien demander : modifiée,
+ * elle reste ouverte, et la boîte du geste s'ouvre seule (`reduireLaCarte`, `sansBoite`). */
+{
+  // Les cartes à côté desquelles l'appui a commencé (`debut`), puis celles à côté desquelles il s'est aussi relâché
+  // (`relache`) : la fin se juge sous le pointeur au relâcher, et non sur la cible du `click`, qui est le parent commun
+  // d'un appui relâché ailleurs (une ligne qu'on porte, du texte qu'on sélectionne). Un clic du clavier n'a ni l'un ni
+  // l'autre : il ne réduit rien.
+  let debut = null;
+  let relache = null;
+  document.addEventListener("pointerdown", (ev) => {
+    relache = null;
+    debut = quelqueChoseDessus() || !engagementsALEcran() ? [] : cartesOuvertes().filter((div) => aCoteDe(div, ev.target));
+  }, true);
+  document.addEventListener("pointerup", (ev) => {
+    const fin = document.elementFromPoint(ev.clientX, ev.clientY);
+    relache = (debut || []).filter((div) => aCoteDe(div, fin));
+    debut = null;
+  }, true);
+  document.addEventListener("pointercancel", () => { debut = null; relache = null; }, true);
+  document.addEventListener("keydown", () => { relache = null; }, true);
+  document.addEventListener("click", (ev) => {
+    const aReduire = relache || [];
+    relache = null;
+    const cible = ev.target;
+    if (!aReduire.length) return;
+    const ouvre = ouvrableDe(ev);
+    if (ouvre && ouvre.closest("#engagements .engagement")) return;
+    // Ce qui, sous le clic, fait un geste : ce que `rendreOuvrable` laisse à son geste (`AUTRE_GESTE`, js/boites.js,
+    // chargé après ce fichier : lu ici, au clic) et ce qui s'ouvre.
+    const sansBoite = !!cible.closest(`${AUTRE_GESTE}, .ouvrable`);
+    (async () => {
+      for (const div of aReduire) if (cartesOuvertes().includes(div) && !(await reduireLaCarte(div, sansBoite))) return;
+    })();
+  }, true);
+}
+
+/* ÉCHAP RÉDUIT LA CARTE OUVERTE, sauf quand quelque chose est ouvert au-dessus (`quelqueChoseDessus`) : c'est lui qui
+ * se ferme. */
+window.addEventListener("keydown", (ev) => {
+  if (ev.key !== "Escape" || !engagementsALEcran() || quelqueChoseDessus()) return;
+  const ouverts = cartesOuvertes();
+  (async () => { for (const div of ouverts) if (!(await reduireLaCarte(div))) return; })();
+}, true);
 
 /** « MODIFIER L'ENGAGEMENT » : la route écrit le brouillon de la carte à la place de l'engagement validé, dit que rien
  *  n'a changé, ou rend son avertissement quand ce qui est parti le demande. Rend vrai quand c'est écrit (ou que rien
@@ -1044,7 +1172,7 @@ async function ouvrirEnModification(div) {
 async function modifierLaCarte(div, geste) {
   const mois = geste.charge.mois;
   try {
-    await enregistrerSaisie(true);
+    await enregistrerSaisie();
     const charge = geste.charge;
     let r = await api(geste.route, charge);
     while (r && r.avertissement) {
@@ -1054,7 +1182,7 @@ async function modifierLaCarte(div, geste) {
     }
     if (r && r.change) dire(r.phrase);
     // Écrite, elle se referme ; les autres cartes modifiées restent ouvertes (leur brouillon).
-    div._ouverte = false;
+    refermerLaCarte(div);
     // Ses dates l'ont fait passer dans un autre mois : l'écran le suit (`suivreLaCarte`).
     if (r && r.mois !== mois) { await suivreLaCarte(div, r, true); return true; }
     // L'engagement modifié change le palier des autres cartes de son salarié : leur aide se redemande.
@@ -1070,7 +1198,8 @@ async function modifierLaCarte(div, geste) {
  *  s'ouvre (rouverte à la modification si elle est validée), sa branche de fin aussi, et la case `champ` (sinon la
  *  première de la fin) vient sous le curseur ; une case que la carte n'ouvre pas ne se trouve pas (rend `false`). */
 async function ouvrirLaFin(div, champ) {
-  if (carteFermee(div)) await ouvrirEnModification(div);
+  if (carteFermee(div)) div = await ouvrirEnModification(div);
+  if (!div) return false;
   div._finOuverte = true;
   dessinerCarte(div);
   const cas = champ ? div.querySelector(`.case[data-cle="${champ}"]`) : div.querySelector(".e-fin .case");
@@ -1107,7 +1236,7 @@ function ruptureDuBloc(div) {
 /* ------------------------------------------------ les cartes du mois */
 
 /** UNE CARTE VALIDÉE MODIFIÉE SANS ÊTRE ÉCRITE (sa ligne offre « Annuler » et « Modifier l'engagement »,
- *  `GestesDuValide::Modifiee`) SE QUITTE COMME TOUT ÉCRAN RETENU (`quitterLEcran`) : la boîte demande (enregistrer :
+ *  `GestesDuValideModifie`) SE QUITTE COMME TOUT ÉCRAN RETENU (`quitterLEcran`) : la boîte demande (enregistrer :
  *  « Modifier l'engagement » ; jeter : « Annuler » ; rester) ; celle que la route dit se revalider d'elle-même
  *  (`se_revalide_en_partant` de la route saisie : un contrat payé au mois) passe par « Modifier l'engagement » sans rien
  *  demander, et la boîte ne s'ouvre que s'il refuse. */
@@ -1118,7 +1247,12 @@ function retenirLaCarte(div) {
     seul: () => !!div._seRevalide,
     enregistrer: () => { const g = modifiee(); return g ? modifierLaCarte(div, g.modifier) : false; },
     // Jeter efface le brouillon ; l'écran qu'on rejoint se lit ensuite.
-    jeter: () => { const g = modifiee(); return g ? aSonTour(() => api(g.annuler.route, g.annuler.charge)) : null; },
+    jeter: async () => {
+      const g = modifiee();
+      if (!g) return;
+      await aSonTour(() => api(g.annuler.route, g.annuler.charge));
+      refermerLaCarte(div);
+    },
   });
 }
 
@@ -1138,7 +1272,7 @@ function poserLesCartes(r, quitte, pose) {
   const neuves = [];
   if (quitte === pose) {
     cible.querySelectorAll(".engagement").forEach((div) => {
-      if (div.dataset.engagement && div._ligne?.gestes?.modifier) {
+      if (div.dataset.engagement && div._ligne?.gestes?.modifier && !carteFermee(div)) {
         gardees.set(div.dataset.engagement, { _ouverte: true, ...commeElleEtaitOuverte(div) });
       } else if (!div.dataset.engagement && div._proposee) {
         neuves.push(div);
@@ -1148,13 +1282,12 @@ function poserLesCartes(r, quitte, pose) {
   cible.innerHTML = "";
   r.saisie.engagements.forEach((e, i) => {
     const garde = r.identites[i] ? gardees.get(JSON.stringify(r.identites[i])) : null;
-    const div = carteDEngagement(e, r.identites[i], r.ouvertes[i]);
-    div._fermee = r.fermees[i];
-    div._aCompleter = r.a_completer[i];
-    div._seRevalide = r.se_revalide_en_partant[i];
+    const div = carteDEngagement(e, r.identites[i], r.ouvertes[i], { _fermee: r.fermees[i], _aCompleter: r.a_completer[i], _seRevalide: r.se_revalide_en_partant[i] });
     if (garde) {
       Object.assign(div, garde);
-      dessinerCarte(div);
+      // Le mois ne rend d'une carte fermée que sa validation : rouverte, elle se lit entière avant de se dessiner.
+      if (div._fermee) lireLaCarteOuverte(div).then((lue) => { if (lue) dessinerCarte(div); });
+      else dessinerCarte(div);
     }
     cible.appendChild(div);
     if (div.dataset.engagement) retenirLaCarte(div);
@@ -1169,7 +1302,7 @@ document.getElementById("ajouter-engagement").onclick = async () => {
   let lue;
   try { lue = await lireLaTrousse(); } catch (e) { dire(e, "erreur"); return; }
   if (!lue) return;
-  const div = carteDEngagement(NOUVELLE_CARTE.brouillon, null);
+  const div = carteDEngagement(NOUVELLE_CARTE.brouillon, null, undefined, { _enSaisie: true });
   div._proposee = NOUVELLE_CARTE.enregistrer;
   document.getElementById("engagements").appendChild(div);
 };
@@ -1185,7 +1318,7 @@ async function copierLEngagement(geste) {
     dire(`${r.phrase} ${motDe("copie_ailleurs")}`, "erreur");
     return;
   }
-  const div = carteDEngagement(r.brouillon, null, r.ouvertes);
+  const div = carteDEngagement(r.brouillon, null, r.ouvertes, { _enSaisie: true });
   div._proposee = r.enregistrer;
   document.getElementById("engagements").appendChild(div);
   noteSaisie(r.phrase);
@@ -1207,7 +1340,7 @@ async function poserContratsEnCours(mois) {
       <p><button class="secondaire">${echapper(c.reprendre.libelle)}</button></p>`;
     div.querySelector("button").onclick = async () => {
       // Le geste que la route rend écrit la carte neuve, ses changements d'abord (`_proposee`, comme une copie).
-      const neuve = carteDEngagement({ nature: c.reprendre.charge.carte.neuve }, null);
+      const neuve = carteDEngagement({ nature: c.reprendre.charge.carte.neuve }, null, undefined, { _enSaisie: true });
       neuve._proposee = c.reprendre;
       div.replaceWith(neuve);
       await changer(neuve, []);

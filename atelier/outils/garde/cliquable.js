@@ -6,7 +6,7 @@
  * vraie fenêtre comme une personne : l'accueil et les choix du « + », puis, dans une compagnie fictive, chaque onglet,
  * chaque place (`data-place`), son « Avancé ». À chaque arrêt, tout ce qui se clique et se voit (bouton, lien, case,
  * liste) doit recevoir le clic : le point au centre de la chose (`elementFromPoint`) est elle, ou dedans. Et chaque
- * route dont la fiche dit qu'elle se voit à une place (`rendu` : sa porte ; `auto` : son bouton sous « Avancé ») y
+ * route dont la fiche dit qu'elle se voit à une place (`rendu` : sa porte) y
  * est trouvée et cliquable. Et tout ce qui s'y voit suit la charte (le plan, étape 2) : chaque couleur,
  * taille de texte et arrondi est une valeur que `:root` déclare (`horsCharte`).
  *
@@ -20,7 +20,7 @@
  * ne nomme qu'une route, `plan-des-routes` ; ses portes (`portes`), les pièces du mois, les routes des cartes, chaque
  * geste et chaque lecture lui viennent d'une réponse. Le garde relève chaque nom de route que les réponses portent
  * (hors de la liste des fiches du catalogue, qui les nomme toutes) et refuse un appel qu'aucune n'a donné ; seule une
- * route `rendu` ou `auto` se trouve sans cela, par sa place.
+ * route `rendu` se trouve sans cela, par sa place.
  *
  *   PUPPETPAIE_ATELIER=<moteur-atelier> node atelier/outils/garde/cliquable.js <dossier de travail neuf>
  *
@@ -185,8 +185,11 @@ const PIECES = [
   ["nom du mois", ".choix-mois-nom"],
   ["mois de l'année", ".choix-mois-douze button"],
   ["jour du calendrier", ".cal button"],
-  ["bouton de la fenêtre", ".fenetre-boutons button, .engagement > .v-reduire, .retour-accueil"],
+  ["bouton de la fenêtre", ".fenetre-boutons button, .retour-accueil"],
   ["tuile", ".tuile[data-tuile]"],
+  ["fil : message", ".fil-message"],
+  ["fil : réponse", ".fil-reponse:not(.attente)"],
+  ["fil : en attente", ".fil-reponse.attente"],
   ["pastille", ".pastille"],
   ["petit bouton", "button.petit"],
   ["bouton", "button"],
@@ -391,18 +394,14 @@ async function principal() {
           fautes.push(`${p.place} : on y arrive par « Avancé », et des gestes s'y cachent encore sous un second « Avancé »`);
         }
         await lecturesDeLaPlace(page, `#vue-${vue}`, p.place, porte, actes, appels, fautes);
-        for (const f of plan.filter((f) => f.affichage === "auto" && f.ecran === p.place)) await bouton(page, f, fautes, vues);
       }
-      // Les places qui sont l'onglet lui-même (Historique, Exports) : leur « Avancé » est dans l'onglet, et l'écran que
-      // leur route rend s'y pose (`poserLEcranRendu`).
+      // Les places qui sont l'onglet lui-même (Historique, Exports) : l'écran que leur route rend s'y pose
+      // (`poserLEcranRendu`).
       await page.click(`button[data-vue="${vue}"]`).catch(() => {});
       const nomDeLOnglet = (await page.textContent(`button[data-vue="${vue}"]`)).trim();
       const rendues = plan.filter((f) => f.affichage === "rendu" && f.ecran === nomDeLOnglet);
       if (rendues.length && await page.locator(`#vue-${vue} :is(.rangs, table.tableau, [data-ecran-cases], [data-gestes-ecran])`).first()
         .waitFor({ state: "visible", timeout: 10000 }).then(() => true, () => false)) rendues.forEach((f) => vues.add(f.nom));
-      for (const f of plan.filter((f) => f.affichage === "auto" && !places.some((p) => p.place === f.ecran))) {
-        await bouton(page, f, fautes, vues);
-      }
     }
     // « UN PROBLÈME, UNE IDÉE ? », la boîte du bandeau.
     await page.click("#signaler").catch((e) => fautes.push(`Un problème, une idée ? : ne se clique pas (${e.message.split("\n")[0]})`));
@@ -412,11 +411,10 @@ async function principal() {
     if (await page.locator("#sg-boite [data-ecran-cases]:visible").count()) {
       for (const f of plan.filter((f) => f.affichage === "rendu" && f.ecran === "Un problème, une idée ?")) vues.add(f.nom);
     }
-    for (const f of plan.filter((f) => f.affichage === "auto" && f.ecran === "Un problème, une idée ?")) await bouton(page, f, fautes, vues);
     await page.click("#sg-fermer").catch(() => {});
     // Chaque relecture se dit avec ce que la page a demandé juste avant : c'est là qu'est le clic qui l'a faite.
     await Promise.all(releves);
-    const parSaPlace = new Set(plan.filter((f) => f.affichage === "rendu" || f.affichage === "auto").map((f) => f.nom));
+    const parSaPlace = new Set(plan.filter((f) => f.affichage === "rendu").map((f) => f.nom));
     for (const r of new Set(appels)) {
       if (r !== "plan-des-routes" && !donnees.has(r) && !parSaPlace.has(r)) fautes.push(`${r} : la page l'appelle sans qu'aucune réponse la lui donne`);
     }
@@ -427,7 +425,7 @@ async function principal() {
     for (const [piece, f] of formes) if (f.size > 1) {
       fautes.push(`« ${piece} » a ${f.size} dessins :${[...f].map(([forme, ou]) => `\n      ${forme} (${ou})`).join("")}`);
     }
-    for (const f of plan.filter((f) => (f.affichage === "rendu" || f.affichage === "auto") && !vues.has(f.nom))) {
+    for (const f of plan.filter((f) => f.affichage === "rendu" && !vues.has(f.nom))) {
       fautes.push(`${f.nom} (${f.affichage}, ${f.ecran}) : on ne la trouve nulle part dans la fenêtre`);
     }
   } finally {
@@ -466,7 +464,8 @@ async function lecturesDeLaPlace(page, vue, place, porte, actes, appels, fautes)
     await b.click({ timeout: 3000 }).catch((e) => fautes.push(`${place} › « ${libelle} » : ne se clique pas (${e.message.split("\n")[0]})`));
     await posee(page);
     if (await page.isVisible("#geste-ok")) { await page.click("#boite .actions button.secondaire").catch(() => page.keyboard.press("Escape")); continue; }
-    const faits = appels.slice(avant).filter((r) => r !== "routes" && r !== "liste");
+    // L'indicateur de la mise à jour se relit de lui-même, au délai que sa réponse dit (`relire_ms`) : il n'est pas du clic.
+    const faits = appels.slice(avant).filter((r) => r !== "routes" && r !== "liste" && r !== "maj-recherche");
     if (faits.length !== 1 || faits[0] !== route) {
       fautes.push(`${place} › « ${libelle} » : un clic qui lit appelle ${faits.join(", ") || "rien"} au lieu de ${route} seule`);
     }
@@ -475,18 +474,6 @@ async function lecturesDeLaPlace(page, vue, place, porte, actes, appels, fautes)
     await porte.click({ timeout: 2000 }).catch(() => {});
     await posee(page);
   }
-}
-
-/** Le bouton d'une route `auto` sous « Avancé » de sa place : on ouvre « Avancé », il doit s'y voir et se cliquer. */
-async function bouton(page, f, fautes, vues) {
-  const tiroir = page.locator(`details.avance-auto:has([data-auto="${f.ecran}"])`).first();
-  if (!(await tiroir.isVisible())) return;
-  if (!(await tiroir.evaluate((d) => d.open))) await tiroir.locator("summary").click();
-  const b = tiroir.getByRole("button", { name: f.bouton, exact: true });
-  await b.waitFor({ state: "visible", timeout: 2000 }).catch(() => {});
-  if (!(await b.count())) return;
-  vues.add(f.nom);
-  await b.click({ trial: true, timeout: 3000 }).catch((e) => fautes.push(`${f.nom} : « ${f.bouton} » ne se clique pas (${e.message.split("\n")[0]})`));
 }
 
 principal().catch((e) => { process.stderr.write(String(e && e.stack || e) + "\n"); process.exit(1); });

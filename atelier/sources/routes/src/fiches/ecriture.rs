@@ -409,7 +409,7 @@ pub(crate) fn ecrire_ligne_atmp(brute: &mut FicheEntrepriseDatee, t: droit::fich
     if deja.as_ref() == Some(&t) || (t.provenance == Some(droit::fiche::ProvenanceAtmp::Saisie) && deja.as_ref().is_some_and(|d| droit::bareme::meme_taux_atmp(d, &t))) {
         return Ok(false);
     }
-    droit::fiche::FicheDatee::changer(brute, droit::fiche::ChangementEntreprise::TauxAtmp(Some(t)), Some(&depuis), true, note);
+    droit::fiche::FicheDatee::changer(brute, droit::fiche::ChangementEntreprise::TauxAtmp(Some(t)), Some(&depuis), true, note, None);
     Ok(true)
 }
 
@@ -420,9 +420,10 @@ pub(crate) fn inscrire_taux_atmp(ctx: &Contexte, t: droit::fiche::TauxAtmp, note
     let ecrit = ecrire_ligne_atmp(&mut contenu, t, Some(note))?;
     if ecrit {
         ecrire_fichier::<FicheEntrepriseDatee>(ctx, &contenu)?;
-        // Le taux qui manquait a un chapitre refuse : ceux de tous se reessaient.
+        // Le taux qui manquait a un chapitre refuse : ceux de tous se reessaient ; ce qui n'est pas parti prend le taux.
         let brouillon = engagement::stock::Brouillon::au_besoin(&ctx.racine);
         reessayer_les_refus(ctx, None)?;
+        crate::atmp::recalculer_ce_qui_n_est_pas_parti(ctx)?;
         if let Some(b) = brouillon {
             b.ecrire()?;
         }
@@ -773,17 +774,29 @@ pub(crate) struct Tapee<P> {
 // ------------------------------------------------------------------ la derivation
 
 /// LA FORME DECLAREE DE CHAQUE LIGNE DE `champs-base.json` QUI SE DEDUIT D'UNE FORME LISIBLE (`derive_de`) dont la case
-/// est une `source` : le texte lisible normalise (`champs::normaliser`), lu par le type de la case declaree (la porte
+/// est une `source` : le texte lisible normalise (`champs::normaliser`) ; une forme declaree saisie elle-meme (celle-la, ou
+/// une case `Officiel` sans forme lisible, le nom d'usage) se normalise de ce qu'on y a tape. Le resultat est lu par le type de la case declaree (la porte
 /// d'un changement, `FauteDeCase::pose`). Sans `forcer`, seul ce qui est vide ou ne respecte pas sa norme se refait. Ce que
 /// le type refuse est la faute de la case declaree, dite sur sa forme lisible (`champs::des_fautes`).
 fn deriver_par_la_table<F: SorteDeFiche>(p: &mut F::Plate, forcer: bool, source: &dyn Fn(CaseDeFiche) -> bool) -> R<Vec<FauteDeCase>> {
     let mut fautes = Vec::new();
     for c in champs::fiche(F::NOM)? {
-        let Some(src) = c.derive_de.filter(|s| source(*s)) else { continue };
-        let MotEcrit::Mot(lisible) = p.ecrite(src) else { continue };
-        if lisible.is_empty() {
-            continue;
-        }
+        // La forme declaree saisie elle-meme, comme on l'ecrit (« Louise », « Dupont-Lévy ») : c'est elle qui se declare
+        // normalisee, en capitales sans accents ; la saisie ne se refuse pas pour cela. Sinon, la forme lisible qu'on vient
+        // de saisir, dont elle se deduit (`derive_de`).
+        let se_normalise = c.derive_de.is_some() || c.sorte() == Some(droit::fiche::SorteDeCase::Officiel);
+        let saisie = match (se_normalise && source(c.cle), p.ecrite(c.cle)) {
+            (true, MotEcrit::Mot(d)) if !d.is_empty() => Some(d),
+            _ => None,
+        };
+        let lisible = match (saisie, c.derive_de) {
+            (Some(d), _) => d,
+            (None, Some(src)) => match (source(src), p.ecrite(src)) {
+                (true, MotEcrit::Mot(l)) if !l.is_empty() => l,
+                _ => continue,
+            },
+            (None, None) => continue,
+        };
         let attendu = champs::normaliser(&c, &lisible)?;
         match p.ecrite(c.cle) {
             MotEcrit::Mot(t) if t == attendu => continue,
@@ -1037,7 +1050,8 @@ fn changements_a_dater<F: SorteDeFiche>(avant: &F::Plate, apres: &F::Plate, cles
 /// ECRIRE UNE FICHE DATEE, la seule fonction qui choisit ce qui se date dans une fiche : chaque case qui change de
 /// `avant` (la fiche a `lue_au`, celle que l'ecran a montree) a `apres` s'ecrit dans la fiche datee `brute` (`FicheDatee::changer`,
 /// `droit::fiche::dater`). Ce qui change une valeur existante vaut a partir de `depuis`, et sans lui se refuse : ce qui
-/// precede garde l'ancienne valeur (`changements_a_dater`). Une case vide qu'on remplit prend sa valeur de tout temps,
+/// precede garde l'ancienne valeur (`changements_a_dater`) ; ce qui suit, jusqu'a `lue_au`, prend la nouvelle (une valeur
+/// a venir apres lui reste). Une case vide qu'on remplit prend sa valeur de tout temps,
 /// `depuis` ou non ; une valeur `premiere_datee` (le taux de PAS recu) vaut a partir de `depuis` meme dans une case vide :
 /// avant lui, la fiche ne disait rien. Les notes s'ecrivent telles quelles. Les cases `a_part` s'ecrivent a part. Rend
 /// les cases ecrites. Une valeur illisible ne se redit pas ici : par `redire` seulement.
@@ -1077,8 +1091,10 @@ pub(crate) fn ecrire_datee<F: SorteDeFiche>(
         ecritures.push((ch, jour, datee));
         ecrites.push(k);
     }
+    // Datee, elle remplace aussi ce qui s'ecrivait entre `depuis` et `lue_au` : c'est la valeur montree a ce jour qu'on
+    // change (`droit::fiche::dater`, `montree_au`).
     for (ch, jour, datee) in ecritures {
-        droit::fiche::FicheDatee::changer(brute, ch, jour.as_ref(), datee, note);
+        droit::fiche::FicheDatee::changer(brute, ch, jour.as_ref(), datee, note, datee.then_some(lue_au));
     }
     brute.noter(apres);
     Ok(ecrites)
@@ -1150,20 +1166,11 @@ impl Forcer {
     }
 }
 
-/// CE QU'UN REFUS DE FICHE PORTE A PART : ses anomalies (posees sur leurs cases), et ce que sa boite montre : ses
-/// erreurs, leur nombre en mots, si l'ecran peut les passer outre (`forcable` : toutes sont des erreurs de forme,
-/// `Forcer::Forme`), et pourquoi (celles qui bloquent si l'une bloque, sinon celles qui se forcent ; chacune une fois).
-#[derive(Serialize)]
-struct FicheRefusee {
-    anomalies: Vec<Anomalie>,
-    erreurs: Vec<Anomalie>,
-    erreurs_dit: String,
-    forcable: bool,
-    pourquoi: Vec<String>,
-}
-
 /// La fiche porte au moins une erreur : elle n'est pas ecrite. Chaque anomalie porte le libelle de sa case
-/// (`avec_libelles`), que la boite du refus nomme.
+/// (`avec_libelles`), que la boite du refus nomme. Le refus porte a part ses anomalies (posees sur leurs cases), et ce
+/// que sa boite montre : ses erreurs, leur nombre en mots, si l'ecran peut les passer outre (`forcable` : toutes sont des
+/// erreurs de forme, `Forcer::Forme`), et pourquoi (celles qui bloquent si l'une bloque, sinon celles qui se forcent ;
+/// chacune une fois).
 fn fiche_refusee(nom: NomDeFiche, anomalies: &[Anomalie]) -> R<Echec> {
     let mut anomalies = anomalies.to_vec();
     avec_libelles(nom, &mut anomalies)?;
@@ -1181,7 +1188,8 @@ fn fiche_refusee(nom: NomDeFiche, anomalies: &[Anomalie]) -> R<Echec> {
             pourquoi.push(a.pourquoi.clone());
         }
     }
-    Ok(Echec { a_part: Some(socle::echec::APart::forme(FicheRefusee { anomalies, erreurs, erreurs_dit, forcable, pourquoi })), ..erreur(Classe::FicheRefusee, message) })
+    let a_part = crate::enveloppe::APart { anomalies: Some(anomalies), erreurs: Some(erreurs), erreurs_dit: Some(erreurs_dit), forcable: Some(forcable), pourquoi: Some(pourquoi), ..Default::default() };
+    Ok(a_part.refus(erreur(Classe::FicheRefusee, message)))
 }
 
 /// Pose sur chaque anomalie le libelle de sa case, celui que la fiche montre.
@@ -1245,8 +1253,8 @@ pub(crate) fn preparer<F: SorteDeFiche>(ctx: &Contexte, cle: Option<&F::Cle>, ch
 /// LA CASE `c` EST-ELLE FERMEE DANS CETTE COMPAGNIE ? Seulement dans une compagnie reelle (Leandre, 27/11/2026 : « on
 /// accepte en mode démo mais pas en mode réel ») : une fictive, livree ou ajoutee (son marqueur,
 /// `compagnie::installation::est_fictive`), garde la case ouverte, qu'importe que le logiciel soit bride ou non. La
-/// seule lecture de la regle : la route `fiche` (`rendue::case_du_champ`) et l'ecriture (`refuser_les_fermees`) la
-/// prennent ici.
+/// seule lecture de la regle : la route `fiche` (`rendue::case_du_champ`, qui ne montre pas une case fermee) et
+/// l'ecriture (`refuser_les_fermees`) la prennent ici.
 pub(crate) fn fermee<'c>(ctx: &Contexte, c: &'c champs::Champ) -> R<Option<&'c champs::CaseFermee>> {
     match &c.fermee {
         Some(f) if !compagnie::installation::est_fictive(&ctx.racine)? => Ok(Some(f)),
@@ -1653,6 +1661,7 @@ pub(crate) fn enregistrer_fiche(ctx: &Contexte, charge: ChargeEnregistrer) -> R<
         ChargeEnregistrer::Entreprise(e) => {
             let r = enregistrer::<FicheEntrepriseDatee>(ctx, e)?;
             reessayer_les_refus(ctx, None)?;
+            crate::atmp::recalculer_ce_qui_n_est_pas_parti(ctx)?;
             en_json(r)
         }
         ChargeEnregistrer::Salarie(e) => {
@@ -1675,12 +1684,15 @@ pub(crate) fn enregistrer_fiche(ctx: &Contexte, charge: ChargeEnregistrer) -> R<
     rendu
 }
 
-/// `engagement::etats::reessayer_les_refus`, sur la compagnie relue : ce que le geste vient d'ecrire s'y lit.
+/// `engagement::etats::reessayer_les_refus`, sur la compagnie relue : ce que le geste vient d'ecrire s'y lit. Tant qu'une
+/// valeur d'une fiche attend d'etre saisie de nouveau (`redire`), rien ne se calcule : les chapitres refuses se
+/// reessaient au geste qui redit la derniere.
 pub(crate) fn reessayer_les_refus(ctx: &Contexte, salarie: Option<&IdSalarie>) -> R<()> {
     let relu = mur::relu(ctx)?;
+    let Ok(rien_n_attend) = relu.rien_n_attend() else { return Ok(()) };
     let compagnie = engagement::variables::variables_de_la_compagnie(&relu.lu);
     let departs = envois::journal::lu(&relu.racine)?.departs;
-    engagement::etats::reessayer_les_refus(&relu, &compagnie, salarie, &departs)
+    engagement::etats::reessayer_les_refus(&relu, &compagnie, salarie, &departs, rien_n_attend)
 }
 
 fn enregistrer<F: SorteDeFiche>(ctx: &Contexte, e: Enregistrement<F::Cle>) -> R<FicheEnregistree<F::Cle>> {
@@ -1692,7 +1704,8 @@ fn enregistrer<F: SorteDeFiche>(ctx: &Contexte, e: Enregistrement<F::Cle>) -> R<
     }
     // PENDANT LA DEMANDE (`crate::redire`), la saisie ne sert qu'a y repondre : chaque changement redit une case
     // illisible de cette fiche, sinon elle refuse comme le barrage, et aucun ecrivain du moteur ne tourne.
-    if let Some(attente) = crate::redire::refus_de_la_demande(ctx)? {
+    if let Err(v) = ctx.rien_n_attend() {
+        let attente = crate::redire::refus_d_attente(ctx, v)?;
         let illisibles = match F::brute(ctx, cle.as_ref()) {
             Some(b) => droit::fiche::cases_illisibles(b),
             None => Vec::new(),
@@ -1729,6 +1742,18 @@ fn enregistrer<F: SorteDeFiche>(ctx: &Contexte, e: Enregistrement<F::Cle>) -> R<
     };
     let neuve = F::NOM != NomDeFiche::Entreprise && cle.is_none();
     let note = note.as_deref().map(str::trim).filter(|n| !n.is_empty());
+    // UNE DATE DANS UN MOIS DEJA PARTI se dit, sans rien refuser : ce qui est parti (une DSN, des documents) dit encore
+    // l'ancienne valeur. Une date d'apres n'en dit rien.
+    let touche_le_parti = match depuis {
+        Some(d) => super::dernier_mois_parti(ctx, F::NOM, p.cle.as_ref().and_then(F::salarie))?.filter(|m| d.mois_civil() <= *m).map(|m| {
+            format!(
+                "À partir du {}, cela touche ce qui est déjà parti, jusqu'à {} compris : ce qui est parti dit encore l'ancienne valeur.",
+                d.jj_mm_aaaa(),
+                m.libelle(socle::mois::Graphie::Accentuee)
+            )
+        }),
+        None => None,
+    };
     let e = ecrire_fiche::<F>(ctx, p, if forcer { Forcer::Forme } else { Forcer::Rien }, depuis, note)?;
     let en_erreur = e.anomalies.iter().any(|a| a.gravite == Gravite::Erreur);
     // Une fiche creee se nomme ensuite par sa cle (la saisie d'une carte, `cle` d'une autre ecriture) : la reponse la rend.
@@ -1741,7 +1766,8 @@ fn enregistrer<F: SorteDeFiche>(ctx: &Contexte, e: Enregistrement<F::Cle>) -> R<
     let enregistre_a = e.ecrit.then(|| socle::temps::secondes().a_la_seconde());
     let enregistre_dit = crate::enveloppe::enregistre_dit(enregistre_a);
     let inscrit = if e.ecrit { F::apres_ecriture(ctx, &e.champs)? } else { Vec::new() };
-    let phrase = socle::phrase!("{}", std::iter::once(phrase.to_string()).chain(inscrit).collect::<Vec<_>>().join(" "));
+    let touche_le_parti = if e.ecrit { touche_le_parti } else { None };
+    let phrase = socle::phrase!("{}", std::iter::once(phrase.to_string()).chain(touche_le_parti).chain(inscrit).collect::<Vec<_>>().join(" "));
     Ok(FicheEnregistree::Ecrite { cle: e.cle, ecrits: e.champs, enregistre_a, enregistre_dit, phrase })
 }
 
@@ -1801,7 +1827,7 @@ fn redire<F: SorteDeFiche>(ctx: &Contexte, cle: Option<F::Cle>, changements: Vec
         usages.extend(F::usage(ctx, &avant, &apres)?);
         for c in &cases {
             let ch = F::changement(&apres, *c).ok_or_else(|| plain(format!("La case {} n'est pas de la fiche {}.", c, F::NOM)))?;
-            FicheDatee::changer(brute, ch, sienne.as_ref(), false, note);
+            FicheDatee::changer(brute, ch, sienne.as_ref(), false, note, None);
         }
         if droit::fiche::premiere_illisible(&*brute, k) == Some(sienne) {
             return Err(refus(format!(
@@ -1847,6 +1873,17 @@ pub(crate) fn anomalies_saisies<F: SorteDeFiche>(ctx: &Contexte, t: &Tapee<F::Pl
 /// (`ouverture::configuration`) et la fiche ouverte sans saisie (`fiches::rendue`) les comptent ensemble.
 pub(crate) fn anomalies_enregistrees<F: SorteDeFiche>(plate: &F::Plate) -> R<Vec<Anomalie>> {
     champs::verifier_fiche(F::a_juger(plate))
+}
+
+/// LES ANOMALIES `anomalies` DE LA FICHE `cle`, AVEC CE QUI NE SE LIT PLUS : une valeur que son fichier porte et que le
+/// type de sa case ne lit plus se montre sur sa case, jamais vide (`redire::anomalies_de`), et y porte sa seule anomalie :
+/// la verification, qui la lirait vide, ne dit rien de cette case. La fiche rendue (`rendue`) et les erreurs du bandeau
+/// (`ouverture`) les comptent ainsi.
+pub(crate) fn avec_les_illisibles<F: SorteDeFiche>(ctx: &Contexte, cle: Option<&F::Cle>, anomalies: Vec<Anomalie>) -> Vec<Anomalie> {
+    let Some(brute) = F::brute(ctx, cle) else { return anomalies };
+    let illisibles = crate::redire::anomalies_de(brute);
+    let autres: Vec<Anomalie> = anomalies.into_iter().filter(|a| !illisibles.iter().any(|i| i.champ == a.champ)).collect();
+    illisibles.into_iter().chain(autres).collect()
 }
 
 /// CE QUE L'ECRAN DIT D'UNE ANOMALIE `a` DE LA FICHE `nom` : sa case, nommee comme la fiche la montre (son libelle), et

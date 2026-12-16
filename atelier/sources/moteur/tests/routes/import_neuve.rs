@@ -156,7 +156,7 @@ fn l_apercu_annonce_ce_que_l_ecriture_trouvera() {
 
     // LES ECARTS DE CALCUL DE L'IMPORT PARTENT SANS RIEN QUI DESIGNE UNE PERSONNE : ni nom, prenom, NIR, naissance ou
     // adresse des fiches, ni brut, net ou cout d'une paie importee, dans ce qui partirait chez l'editeur.
-    let partiraient: Vec<String> = compagnie::incidents::lire(&racine, None, false)
+    let partiraient: Vec<String> = compagnie::incidents::lire(&racine)
         .unwrap()
         .iter()
         .filter(|l| l.ou == import::ecarts::OU)
@@ -272,7 +272,7 @@ fn apres_l_import_les_lectures_repondent_sans_l_effectif() {
         ("saisie", json!({"mois": "2026-10"})),
         ("pour-demarrer", json!({})),
         ("importation-etat", json!({})),
-        ("taxe-sur-les-salaires-regime", json!({})),
+        ("fiche", json!({"nom": "entreprise"})),
     ] {
         let r = route(&racine, nom, charge);
         assert_eq!(r["ok"], json!(true), "{} : {}", nom, r);
@@ -669,7 +669,7 @@ fn le_bulletin_d_un_mois_ne_remplace_que_ce_mois_du_certificat_et_l_emporte_sur_
 
 /// LES COTISATIONS IMPRIMEES APRES LE TOTAL (les facultatives, la prevoyance) sont des cotisations de la paie : le net en
 /// est ote comme des autres. Le journal de paie d'un mois importe s'equilibre donc avec elles : sans elles au total du
-/// salarie, ses lignes comptaient plus que ce total, et l'ecriture se refusait.
+/// salarie, ses lignes comptaient plus que ce total, et l'ecriture ne s'equilibrait pas.
 #[test]
 fn le_journal_comptable_d_un_bulletin_importe_compte_ses_cotisations_facultatives() {
     let racine = neuve("facultatives");
@@ -683,4 +683,6 @@ fn le_journal_comptable_d_un_bulletin_importe_compte_ses_cotisations_facultative
     reussi(&route(&racine, "enregistrer-fiche", json!({"nom": "entreprise", "cle": null, "changements": [{"case": "premiere_embauche", "valeur": "2025-01-02"}]})));
     let r = route(&racine, "exporter-apercu", json!({"etat": "ecritures-comptables", "periode": "2026", "format": "csv"}));
     assert_eq!(r["ok"], json!(true), "{}", r);
+    // La paie est dans le journal : aucune n'en reste dehors (`ecritures_comptables::ecritures_du_mois`).
+    assert!(!r.to_string().contains("restent hors du journal"), "{}", r);
 }

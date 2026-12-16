@@ -76,7 +76,7 @@ pub fn motifs_mnata() -> R<Vec<(MotifNonAssujettissement, String)>> {
 
 /// Ou la fiche Employeur dit le motif de non-assujettissement a la taxe d'apprentissage.
 pub fn champ_du_motif() -> String {
-    format!("Configuration › Employeur, « Taxe d'apprentissage : motif de non-assujettissement » (`{}`)", crate::fiche::NomDeCase::from(CHAMP_MOTIF_TAXE_APPRENTISSAGE))
+    format!("Configuration › Employeur, « Pas soumise à la taxe d'apprentissage : pourquoi » (`{}`)", crate::fiche::NomDeCase::from(CHAMP_MOTIF_TAXE_APPRENTISSAGE))
 }
 
 /// Le motif MNATA que dit la fiche Employeur, avec son libelle, lu dans la table livree : `None` quand la fiche n'en dit

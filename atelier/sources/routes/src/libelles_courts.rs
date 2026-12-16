@@ -17,7 +17,7 @@ use crate::declaration::{charge, dit, Legende, ParSaForme, ValeurDeLaCharge};
 use crate::ecran::{ApresLeGeste, EcranRendu};
 use crate::enveloppe::{en_json, Charge, Dite, Phrase, Porte, Rendu};
 
-const FORMAT: Legende = dit("Format", "le format des écritures, celui d'un logiciel du comptable ; absent : celui du logiciel que les écritures proposent").avancee();
+const FORMAT: Legende = dit("Format", "le format des écritures, celui d'un logiciel du comptable ; absent : celui du logiciel que les écritures proposent");
 
 
 /// Les routes de ce module, et leurs fiches.
@@ -228,8 +228,9 @@ fn format_de(ctx: &Contexte, format: Option<FormatDExport>) -> R<Option<FormatDE
 
 /// Ce qui depasse les zones de `format`, sur tous les mois de la compagnie.
 fn depasses(ctx: &Contexte, format: FormatDExport) -> R<Vec<Depasse>> {
-    let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
-    documents::etats_compta::trop_longs(ctx, format, &departs)
+    let journal = envois::journal::lu(&ctx.racine)?;
+    let porteurs = compagnie::etat_dsn::porteurs_des_corrections(ctx, &journal, None)?;
+    documents::etats_compta::trop_longs(ctx, format, &journal.departs, &porteurs)
 }
 
 fn zone(d: &Depasse) -> String {
@@ -252,17 +253,32 @@ fn libelles_courts(ctx: &Contexte, c: ChargeLire) -> R<Libelles> {
             }
         },
     };
-    let libelles: Vec<Ligne> = depasses(ctx, format)?
-        .into_iter()
-        .map(|d| {
-            // Ce que la case montre : le court que la compagnie a ecrit, ou ce que le logiciel propose.
-            let valeur = match &d.court {
-                Some(court) => court.clone(),
-                None => lc::proposer(&d.long, d.largeur),
-            };
-            Ligne { quoi: d.quoi, zone: zone(&d), cle: d.cle, long: d.long, court: d.court, valeur }
-        })
-        .collect();
+    let trop = depasses(ctx, format)?;
+    // Ce que la case montre : le court que la compagnie a ecrit, ou ce que le logiciel propose, sans redire une autre
+    // valeur de la meme sorte (deux lignes d'ecriture, deux comptes, ne se confondent pas).
+    let mut par_sorte: BTreeMap<Quoi, Vec<(usize, Depasse)>> = BTreeMap::new();
+    for (i, d) in trop.into_iter().enumerate() {
+        par_sorte.entry(d.quoi).or_default().push((i, d));
+    }
+    let mut rangees: Vec<(usize, Ligne)> = Vec::new();
+    for (_, sorte) in par_sorte {
+        let mut ecrits: Vec<(usize, Depasse, String)> = Vec::new();
+        let mut a_proposer: Vec<(usize, Depasse)> = Vec::new();
+        for (i, d) in sorte {
+            match d.court.clone() {
+                Some(court) => ecrits.push((i, d, court)),
+                None => a_proposer.push((i, d)),
+            }
+        }
+        let prises: Vec<&str> = ecrits.iter().map(|(_, _, c)| c.as_str()).collect();
+        let longs: Vec<(&str, usize)> = a_proposer.iter().map(|(_, d)| (d.long.as_str(), d.largeur)).collect();
+        let proposees = lc::proposer_sans_doublon(&longs, &prises);
+        let ligne = |d: Depasse, valeur: String| Ligne { quoi: d.quoi, zone: zone(&d), cle: d.cle, long: d.long, court: d.court, valeur };
+        rangees.extend(ecrits.into_iter().map(|(i, d, c)| (i, ligne(d, c))));
+        rangees.extend(a_proposer.into_iter().zip(proposees).map(|((i, d), p)| (i, ligne(d, p))));
+    }
+    rangees.sort_by_key(|(i, _)| *i);
+    let libelles: Vec<Ligne> = rangees.into_iter().map(|(_, l)| l).collect();
     let reste = libelles.iter().filter(|l| l.court.is_none()).count();
     let phrase = if libelles.is_empty() {
         socle::phrase!("Tous les libellés tiennent dans le format {}.", borne.nom())

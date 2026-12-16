@@ -134,6 +134,19 @@ pub const ROUTES: &[Fiche] = &[
         // Le geste secret de l'accueil (appuyer 5 secondes sur le logo) : il ne se montre pas.
         ecran: Ecran::SansEcran,
     },
+    Fiche {
+        route: Route::MajRecherche,
+        geste: "Dire où en est la recherche de la mise à jour.",
+        charge: &crate::SansCharge::CHARGE,
+        exemple: r#"{}"#,
+        rend: "phrase, etape, texte, detail, barre, progression, en_cours, relire_ms (la relire dans ce délai ; null : elle se tait), redemarrer (le clic est offert : le geste redemarrer de la fenêtre), version, exigee, installee ; un programme qui ne cherche pas (moteur route) n'a rien à dire",
+        refus: &[OPERATION],
+        pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
+        acte: Acte::Lit,
+        phrase: 80,
+        // L'indicateur du pied, a l'accueil comme dans une compagnie (`js/mise-a-jour.js`, par la porte `maj` du plan).
+        ecran: Ecran::Lecture,
+    },
 ];
 
 /// LES ROUTES DE L'INSTALLATION, chaque module de l'accueil sa liste (sa place) : celles-ci, ajouter une compagnie (`ajout::ROUTES`), reprendre une compagnie de
@@ -266,6 +279,41 @@ struct Bascule {
     phrase: Phrase,
 }
 
+/// Ce que rend `maj-recherche` : ou en est la recherche que CE programme mene en fond (`compagnie::maj::RECHERCHE`), telle
+/// que l'indicateur du pied la montre, et sa phrase.
+#[derive(Debug, Serialize)]
+struct RechercheDite {
+    phrase: Phrase,
+    #[serde(flatten)]
+    etat: compagnie::maj::EtatDeLaRecherche,
+}
+
+impl RechercheDite {
+    /// La phrase est ce que le pied montre : le texte de l'indicateur, sinon ce que la version en place vient de changer
+    /// (`installee`) ; un programme qui ne cherche pas (`Etape::Aucune`) et n'a rien a dire le dit.
+    fn de(etat: compagnie::maj::EtatDeLaRecherche) -> RechercheDite {
+        let phrase = match (etat.texte.is_empty(), &etat.installee) {
+            (false, _) => socle::phrase!("{}.", etat.texte.trim_end_matches('…')),
+            // « PuppetPaie X est en place. » : ce qu'elle change d'un calcul suit dans `installee`, entier.
+            (true, Some(installee)) => {
+                let premiere = match installee.split_once(". ") {
+                    Some((premiere, _)) => premiere,
+                    None => installee.as_str(),
+                };
+                socle::phrase!("{}.", premiere.trim_end_matches('.'))
+            }
+            (true, None) => Phrase::fixe("Ce programme ne cherche pas de mise à jour."),
+        };
+        RechercheDite { phrase, etat }
+    }
+}
+
+impl Dite for RechercheDite {
+    fn phrase(&self) -> &Phrase {
+        &self.phrase
+    }
+}
+
 /// Ce que rend `compagnies-garder`.
 #[derive(Debug, Serialize)]
 struct Gardees {
@@ -370,6 +418,10 @@ pub fn route(o: &Options, nom: Route, charge: &Charge) -> R<Rendu> {
             let bride = compagnie::bridage::est_bride_de(&inst);
             let phrase = Phrase::fixe(if bride { "Le logiciel est bridé : c'est la démo." } else { "Le logiciel est débloqué." });
             en_json(Bascule { bride, phrase })
+        }
+        Route::MajRecherche => {
+            let super::SansCharge {} = charge.lire()?;
+            en_json(RechercheDite::de(compagnie::maj::RECHERCHE.etat()))
         }
         autre => Err(super::enveloppe::route_inconnue(autre.nom())),
     }
