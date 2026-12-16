@@ -369,6 +369,12 @@ impl TexteALire {
     pub fn la_convention_gardee(adresse: &socle::garde_reseau::Url) -> TexteALire {
         TexteALire { libelle: VOIR_LA_CONVENTION.to_string(), adresse: Some(adresse.texte().to_string()) }
     }
+
+    /// UNE PAGE D'UN ORGANISME, par son libelle et son adresse (la page de l'INSEE ou lire son code APE en NAF 2025,
+    /// `declarations::naf::SIRENE`).
+    pub fn page(libelle: &str, adresse: &socle::garde_reseau::Url) -> TexteALire {
+        TexteALire { libelle: libelle.to_string(), adresse: Some(adresse.texte().to_string()) }
+    }
 }
 
 /// LES PASSAGES CITES `cites`, dans leur ordre, chacun avec la convention qui le lit (aucune : la loi seule), tels qu'on

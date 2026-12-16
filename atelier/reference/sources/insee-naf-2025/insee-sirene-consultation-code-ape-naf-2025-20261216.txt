@@ -1,0 +1,32 @@
+Transcription de la page https://sirene.gouv.fr/ (INSEE), relevée le 16/12/2026.
+
+La page servie (`insee-sirene-consultation-code-ape-naf-2025-20261216.html`) n'a qu'un titre ; son texte est dans
+l'application qu'elle charge (`/assets/index-CNpmmJaa.js`, déposée telle que servie :
+`insee-sirene-consultation-code-ape-naf-2025-application-20261216.js`). Ci-dessous, les phrases de l'application qui
+disent ce qu'on y trouve, prises telles quelles (chaînes entre accents graves du fichier).
+
+Titre de la page (`<title>`, et `<meta name="description">`) :
+  Consultation et rectification du code APE en NAF 2025 - Insee
+
+Le numéro à saisir :
+  Numéro SIREN
+  Le numéro SIREN est un identifiant à 9 chiffres attribué à chaque entreprise. Il figure sur vos documents officiels (extrait Kbis, bulletins Urssaf, factures...).
+  Le SIREN doit être constitué de 9 chiffres.
+
+Ce que montre la fiche de l'entreprise, et de chaque établissement :
+  Consultation et vérification des informations
+  Code APE actuel        (valeur : activitePrincipaleUniteLegale, ou activitePrincipaleEtablissement)
+  Libellé actuel
+  Code APE NAF 2025      (valeur : activitePrincipaleNAF25UniteLegale, ou activitePrincipaleNAF25Etablissement ; sinon « Non renseigné »)
+  Libellé 2025
+
+La rectification :
+  Consultation et rectification
+  Le code APE de votre entreprise doit être mis à jour
+  Mettre à jour le code APE de votre entreprise
+  Choix du nouveau code APE 2025
+  Rectification des codes APE 2025 pour vos établissements
+  Le code APE de votre entreprise doit correspondre à celui d’un de vos établissements.
+  Valider les rectifications
+
+Adresse de l'application de rectification que la page nomme : https://rectification-ape.sirene.gouv.fr/

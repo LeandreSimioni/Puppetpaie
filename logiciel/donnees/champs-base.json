@@ -80,7 +80,7 @@
   {
    "cle": "naf", "bloc": "La compagnie", "largeur": "demie",
    "exige_par": ["dsn", "dpae"],
-   "libelle": "Code APE (NAF)",   "aide": "5 caractères, quatre chiffres et une lettre, sans point, sur votre avis de situation Sirene. Une compagnie de spectacle vivant est le plus souvent en 9001Z (arts du spectacle vivant). Au 1er janvier 2027, la NAF 2025 remplace ce code : saisir celui que l'INSEE notifie (9020Y, activités de spectacle, ou 9039G, production de spectacle).",
+   "libelle": "Code APE (NAF)",   "aide": "5 caractères, quatre chiffres et une lettre, sans point, sur votre avis de situation Sirene. Une compagnie de spectacle vivant est le plus souvent en 9001Z (arts du spectacle vivant). Au 1er janvier 2027, la NAF 2025 remplace ce code : saisir le « Code APE NAF 2025 » que l'Insee donne sur sirene.gouv.fr (souvent 9020Y, activités de spectacle, ou 9039G, production de spectacle).",
    "longueur": 5,
    "exemple": "9001Z",
    "choix": [],

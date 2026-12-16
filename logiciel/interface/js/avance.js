@@ -1595,8 +1595,9 @@ document.addEventListener("change", (ev) => {
   lib.insertAdjacentHTML("beforeend", infoDeLaCase(lib.dataset.info, o && o.dataset.dit));
 });
 
-/** Ce que le moteur dit sous une case (`dit`), une ligne chacune. */
-const ditsDe = (c) => (c.dit || []).map((l) => `<small class="case-dit">${echapper(l)}</small>`).join("");
+/** Ce que le moteur dit sous une case (`dit`), une ligne chacune, puis les pages qu'elle fait lire (`lire`), en liens. */
+const ditsDe = (c) => (c.dit || []).map((l) => `<small class="case-dit">${echapper(l)}</small>`).join("")
+  + (c.lire ? `<small class="case-dit">${textesALire(c.lire)}</small>` : "");
 
 /** Une case d'une chose qui existe (une fiche, la boîte qui modifie) : un oui-non y montre comme un pré-rempli sa valeur
  *  d'avant la saisie (`depart`, par défaut celle qu'elle montre) : le changer l'écrit, y revenir n'écrit rien
