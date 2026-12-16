@@ -1243,7 +1243,9 @@ forme! {
         pub puissance: Option<Coefficient>,
         pub t: Option<GrandeurDatee<Coefficient>>,
         pub plafond_smic: Option<Coefficient>,
-        pub smic_horaire_reference: Option<MontantUnitaire>,
+        /// Le SMIC horaire du « salaire minimum calculé pour un an » (D. 241-7, II), une valeur par annee des periodes
+        /// d'emploi ; il ne se lit que par `reduction::smic_horaire_de_reference`.
+        pub smic_horaire_reference: Option<GrandeurDatee<MontantUnitaire>>,
         pub imputation: Option<Imputation>,
         pub dsn: Option<CodesDeLaReductionEnDsn>,
         /// La fraction du coefficient d'un salarie declare a la caisse des Conges Spectacles (`100/90`).
