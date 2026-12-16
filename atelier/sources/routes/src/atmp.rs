@@ -233,7 +233,9 @@ fn inscrire_selon(ctx: &Contexte, an: Annee, socle: &droit::forme_bareme::Pile) 
             let depuis = ouverture.max(janvier);
             let neuf = bareme::etablissement_neuf(&e, an);
             let alsace = bareme::en_alsace_moselle(e.code_postal.portee());
-            if let Some(t) = e.taux_atmp.as_ref().and_then(|l| de_l_arrete(std::slice::from_ref(l), alsace, neuf, depuis)) {
+            // La même ligne, déjà écrite, n'écrit rien (comme au siège, `fiches::inscrire_taux_atmp`).
+            let de_l_arrete_neuve = e.taux_atmp.as_ref().and_then(|l| de_l_arrete(std::slice::from_ref(l), alsace, neuf, depuis)).filter(|t| e.taux_atmp.as_ref() != Some(t));
+            if let Some(t) = de_l_arrete_neuve {
                 dit.push(format!("Taux AT/MP {}, établissement {} : {}.", an, nom_de(&e), ligne_dite(&t).dit));
                 e.taux_atmp = Some(t);
                 changee = true;

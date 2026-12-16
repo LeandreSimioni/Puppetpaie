@@ -59,3 +59,28 @@ fn une_valeur_changee_a_une_date_ne_touche_pas_ce_qui_precede() {
     assert_eq!(domicile("2026-10-20"), droit::fiche::DomicileFiscal::EnFrance);
     assert_eq!(domicile("2026-11-05"), droit::fiche::DomicileFiscal::HorsDeFrance(droit::fiche::RetenueALaSource::Due));
 }
+
+/// CE QU'ON CHANGE EST CE QU'ON A VU (#937) : la fiche porte 9001Z, puis 9039G à partir du 01/02/2027 ; vue le 10/02, on
+/// saisit 9020Y « à partir du 01/01/2027 ». La valeur montrée (9039G) est remplacée jusqu'au jour montré, ce qui précède
+/// garde l'ancienne ; une valeur à venir après ce jour reste.
+#[test]
+fn une_valeur_datee_avant_celle_montree_la_remplace_jusqu_au_jour_montre() {
+    use droit::fiche::{dater, Datee};
+    use crate::outils::le_jour as j;
+    let mut liste: Option<Vec<Datee<String>>> = Some(vec![
+        Datee::dite(None, Some("9001Z".to_string()), None),
+        Datee::dite(Some(j("2027-02-01")), Some("9039G".to_string()), None),
+        Datee::dite(Some(j("2027-06-01")), Some("9002Z".to_string()), None),
+    ]);
+    dater(&mut liste, Some("9020Y".to_string()), Some(&j("2027-01-01")), false, None, Some(&j("2027-02-10")));
+    let vues: Vec<(Option<String>, Option<String>)> =
+        liste.unwrap().into_iter().map(|d| (d.depuis.map(|x| x.jj_mm_aaaa()), d.valeur)).collect();
+    assert_eq!(
+        vues,
+        vec![
+            (None, Some("9001Z".to_string())),
+            (Some("01/01/2027".to_string()), Some("9020Y".to_string())),
+            (Some("01/06/2027".to_string()), Some("9002Z".to_string())),
+        ]
+    );
+}
