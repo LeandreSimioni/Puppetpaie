@@ -1245,8 +1245,8 @@ pub(crate) fn preparer<F: SorteDeFiche>(ctx: &Contexte, cle: Option<&F::Cle>, ch
 /// LA CASE `c` EST-ELLE FERMEE DANS CETTE COMPAGNIE ? Seulement dans une compagnie reelle (Leandre, 27/11/2026 : « on
 /// accepte en mode démo mais pas en mode réel ») : une fictive, livree ou ajoutee (son marqueur,
 /// `compagnie::installation::est_fictive`), garde la case ouverte, qu'importe que le logiciel soit bride ou non. La
-/// seule lecture de la regle : la route `fiche` (`rendue::case_du_champ`) et l'ecriture (`refuser_les_fermees`) la
-/// prennent ici.
+/// seule lecture de la regle : la route `fiche` (`rendue::case_du_champ`, qui ne montre pas une case fermee) et
+/// l'ecriture (`refuser_les_fermees`) la prennent ici.
 pub(crate) fn fermee<'c>(ctx: &Contexte, c: &'c champs::Champ) -> R<Option<&'c champs::CaseFermee>> {
     match &c.fermee {
         Some(f) if !compagnie::installation::est_fictive(&ctx.racine)? => Ok(Some(f)),

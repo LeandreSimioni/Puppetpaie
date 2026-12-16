@@ -524,11 +524,6 @@
           "valeur": "0000052000F"
         }
       ],
-      "affiliation_france_travail": [
-        {
-          "valeur": "80000052008"
-        }
-      ],
       "emploie_des_permanents": [
         {
           "valeur": false

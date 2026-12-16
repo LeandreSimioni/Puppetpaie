@@ -3840,8 +3840,6 @@ fiche! {
         LicenceSpectacle(String) = "licence_spectacle" => licence_spectacle,
         FranceTravailDossierRecouvrement(String) = "france_travail_dossier_recouvrement" => france_travail_dossier_recouvrement,
         CongesspectaclesAdherent(String) = "congesspectacles_adherent" => congesspectacles_adherent,
-        AffiliationFranceTravail(String) = "affiliation_france_travail" => affiliation_france_travail,
-        RetraiteComplementaire(String) = "retraite_complementaire" => retraite_complementaire,
         OrganisationPatronale(crate::forme_bareme::OrganisationPatronale) = "organisation_patronale" => organisation_patronale,
         OrganisationPatronaleDepuis(Jour) = "organisation_patronale_depuis" => organisation_patronale_depuis,
         EmploieDesPermanents(bool) = "emploie_des_permanents" => emploie_des_permanents,
@@ -3900,6 +3898,14 @@ fiche! {
     notes {
         /// D'ou vient le fichier (une compagnie d'essai le dit).
         note,
+    }
+    memoires {}
+    non_lues {
+        /// LE NUMERO D'AFFILIATION FRANCE TRAVAIL SPECTACLE, une case retiree : aucun calcul, document ni declaration
+        /// ne le lisait.
+        affiliation_france_travail = "affiliation_france_travail",
+        /// LA CAISSE DE RETRAITE COMPLEMENTAIRE, une case retiree : aucun calcul, document ni declaration ne la lisait.
+        retraite_complementaire = "retraite_complementaire",
     }
 }
 

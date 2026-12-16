@@ -832,6 +832,11 @@ fn case_du_champ(ctx: &Contexte, nom: NomDeFiche, c: &Champ, valeur: Option<Vale
     if c.cle == CaseDeFiche::Case(droit::fiche::NomDeCase::HISTORIQUE) {
         return Ok(None);
     }
+    // Une case fermee pour l'instant ne se montre pas : elle promettrait ce qui n'est pas encore (AGENTS, « Ce que les
+    // gens lisent »). Ouverte (une fictive), elle se montre comme les autres.
+    if super::ecriture::fermee(ctx, c)?.is_some() {
+        return Ok(None);
+    }
     let sorte = sorte_de_la_case(c)?;
     let valeurs = c.declaree.as_ref().map(|d| d.valeurs).filter(|v| !v.is_empty());
     let forme = match (sorte, parties_decrites, &c.ligne, valeurs) {
@@ -889,7 +894,7 @@ fn case_du_champ(ctx: &Contexte, nom: NomDeFiche, c: &Champ, valeur: Option<Vale
         renvoi: None,
         temps: None,
         anomalie: None,
-        fermee: super::ecriture::fermee(ctx, c)?.map(|f| f.pourquoi().to_string()),
+        fermee: None,
         info: None,
         captures: None,
         voir: None,
