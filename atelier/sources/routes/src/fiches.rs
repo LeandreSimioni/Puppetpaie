@@ -8,7 +8,7 @@ use droit::fiche::Lue as _;
 use std::path::Path;
 
 use compagnie::preuve::{verifier_preuve, Preuve};
-use crate::catalogue::{Acte, Affiche, Forme, Fiche, Refus, FORME, ILLISIBLE, MANQUE, OPERATION};
+use crate::catalogue::{Acte, Forme, Fiche, Refus, FORME, ILLISIBLE, MANQUE, OPERATION};
 use crate::declaration::{charge, dit, ChampDuType, ChargeDuType, Legende, ParSaForme, ValeurDeLaCharge};
 use crate::catalogue::Route;
 use crate::documents::client_courriel;
@@ -136,7 +136,7 @@ pub const ROUTES: &[Fiche] = &[
     },
     Fiche {
         route: Route::DemanderTaux,
-        geste: "Demander le taux de PAS d'un salarié, quand il n'est pas parti avec sa DPAE.",
+        geste: "Demande le taux de prélèvement à la source, s'il n'est pas venu avec la DPAE.",
         charge: &ChargeDemanderTaux::CHARGE,
         exemple: r#"{"salarie":"FULLER","mode":"test"}"#,
         rend: "phrase : ce qu'est devenue la demande (partie, en test ou en réel ; non demandée, et pourquoi ; restée à faire, et pourquoi)",
@@ -149,7 +149,7 @@ pub const ROUTES: &[Fiche] = &[
         acte: Acte::Engage,
         // Elle reprend le refus du depot et ce que le releve a a dire, tels qu'ils sont.
         phrase: 800,
-        // La fiche d'un salarie enregistre la rend en geste, sous « Avancé » de son en-tete (`rendue::entete_du_salarie`).
+        // La fiche d'un salarie enregistre la rend en geste, dans son « Avancé » (`rendue::entete_du_salarie`).
         ecran: Ecran::GesteAvance(Place::Fiches),
     },
     Fiche {
@@ -206,7 +206,7 @@ pub const ROUTES: &[Fiche] = &[
     },
     Fiche {
         route: Route::Effectif,
-        geste: "Dire l'effectif d'une année ; le poser quand l'Urssaf ne l'a pas renvoyé.",
+        geste: "Dit l'effectif moyen d'une année ; à donner si l'Urssaf ne l'a pas renvoyé.",
         charge: &ChargeEffectif::CHARGE,
         exemple: r#"{"annee":2024,"valeur":6.5}"#,
         rend: "annee, valeur et d'où elle vient (l'Urssaf, la compagnie, la première embauche), a_dire (les années qui manquent pour payer cette année), phrase",
@@ -214,10 +214,10 @@ pub const ROUTES: &[Fiche] = &[
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
         phrase: 300,
-        // Sous « Avancé », d'ou l'effectif d'une annee se dit et se corrige toujours ; « Pour démarrer » (`pour-demarrer`,
-        // `routes::rappels::ManqueVu`) la rend aussi, une case par annee sur la ligne qui demande l'effectif, que son
-        // « Enregistrer » joue.
-        ecran: Ecran::Auto(Place::Fiches, Affiche::new("Effectif d'une année")),
+        // La fiche de l'employeur la rend en geste, dans son « Avancé », d'ou l'effectif d'une annee se dit et se corrige
+        // toujours (`rendue::entete_de_l_employeur`) ; « Pour démarrer » (`pour-demarrer`, `routes::rappels::ManqueVu`) la rend
+        // aussi, une case par annee sur la ligne qui demande l'effectif, que son « Enregistrer » joue.
+        ecran: Ecran::Geste(Place::Fiches),
     },
     Fiche {
         route: Route::Couts,
@@ -234,7 +234,7 @@ pub const ROUTES: &[Fiche] = &[
     },
     Fiche {
         route: Route::SauvegardeMaintenant,
-        geste: "Sauvegarder maintenant le dossier de la compagnie dans le Drive.",
+        geste: "Envoie tout de suite la sauvegarde de la compagnie au Drive.",
         charge: &super::SansCharge::CHARGE,
         exemple: r#"{}"#,
         rend: "apres (garder), sauvegarde (la dernière : quand, ce qui est parti), erreur (ce qui l'a empêchée), phrase ; ne refuse jamais",
@@ -242,12 +242,12 @@ pub const ROUTES: &[Fiche] = &[
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
         phrase: 0,
-        // La fiche de l'employeur la rend en geste, sous « Avancé » de son en-tete, quand un Drive est lie.
-        ecran: Ecran::GesteAvance(Place::Fiches),
+        // L'ecran du Drive la rend en geste, sur le rang du Drive lie (`drive::etat`).
+        ecran: Ecran::Geste(Place::Drive),
     },
     Fiche {
         route: Route::CompagnieSupprimer,
-        geste: "Supprimer la compagnie de ce poste : avertir, puis effacer tout son dossier.",
+        geste: "Efface de ce poste tout le dossier de la compagnie.",
         charge: &crate::accueil::suppression::ChargeSupprimer::CHARGE,
         exemple: r#"{"confirme": true}"#,
         rend: "sans confirme : nom, genre (ajoutee ou reelle), avertissement, conservation et sauvegarde à proposer, ou la phrase qui dit pourquoi elle ne se supprime pas ; avec : supprimee, phrase, apres (rouvrir : la fenêtre revient à l'accueil)",
@@ -255,7 +255,7 @@ pub const ROUTES: &[Fiche] = &[
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
         phrase: 0,
-        // La fiche de l'employeur la rend en geste, sous « Avancé » de son en-tete, quand la compagnie se supprime.
+        // La fiche de l'employeur la rend en geste, dans son « Avancé », quand la compagnie se supprime.
         ecran: Ecran::GesteAvance(Place::Fiches),
     },
 ];

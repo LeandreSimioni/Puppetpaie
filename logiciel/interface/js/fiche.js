@@ -50,14 +50,17 @@ async function ouvrirLaFicheRendue(fiche) {
       </div>
     </div>`;
   const cases = form.querySelector("[data-fiche-cases]");
-  // L'EN-TÊTE, tel que la route le rend : un geste qui ne garde pas la fiche (supprimer un salarié, envoyer la demande
-  // de sa fiche) la referme, et la liste se relit.
-  poserLEcranRendu(form.querySelector("[data-fiche-entete]"), r.entete, () => {
+  // L'EN-TÊTE, tel que la route le rend, et les gestes de l'« Avancé » de la fiche, dans le tiroir de ses cases
+  // (`poserLaFiche`) : un geste qui ne garde pas la fiche (supprimer un salarié, envoyer la demande de sa fiche) la
+  // referme, et la liste se relit.
+  const apresUnGeste = () => {
     oublierLEcran(cases);
     CLE_ACTIVE = null;
     FICHE_NEUVE = false;
     dessinerConfig();
-  });
+  };
+  poserLEcranRendu(form.querySelector("[data-fiche-entete]"), r.entete, apresUnGeste);
+  cases.apresUnGeste = apresUnGeste;
   poserLaFiche(cases, r);
   let tour = 0;
   let minuterie = null;
@@ -143,7 +146,7 @@ function relireFichesAttendues() {
   const liste = document.getElementById("config-liste");
   // La liste n'est à l'écran que sous l'onglet Configuration ouvert.
   if (FICHE_ACTIVE !== "salarie" || !liste.offsetParent) return;
-  const rendu = routeQuiRend(document.getElementById("config-avance").dataset.auto);
+  const rendu = routeQuiRend(placeDuSousOnglet());
   if (rendu) dessinerLEcranRendu(liste, rendu);
 }
 

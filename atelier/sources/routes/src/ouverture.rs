@@ -211,7 +211,9 @@ pub const ROUTES: &[Fiche] = &[
         pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Lit,
         phrase: 0,
-        ecran: Ecran::Auto(Place::Fiches, Affiche::new("Version du logiciel")),
+        // Aucun bouton : la version se lit au pied (« Logiciel à jour · version … »), par le pont `maj` de la fenetre, qui
+        // la dit aussi sur l'accueil, ou aucune compagnie n'ouvre de route.
+        ecran: Ecran::Lecture,
     },
     Fiche {
         route: Route::CourrielsFictifs,

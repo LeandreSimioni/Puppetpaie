@@ -41,15 +41,16 @@ use envois::suites::ADire;
 use crate::guichet::{AChercher, Escalier};
 use envois::releve_signatures::ReleveDite;
 use crate::gestes::releve_signatures::{self, ReleveSignatures};
-use crate::catalogue::{Acte, Affiche, Forme, Fiche, OPERATION};
+use crate::catalogue::{Acte, Forme, Fiche, OPERATION};
 use crate::declaration::{charge, dit, ParSaForme, ValeurDeLaCharge};
 use crate::catalogue::Route;
 use crate::enveloppe::{en_json, Charge, Dite, Phrase, Rendu};
 use crate::fiches::{FicheRecue, ReleveFiches};
 use compagnie::sauvegarde::{self, Sauvegarde};
 
-/// Ou ces routes se voient a l'ecran (une place par module).
-const ECRAN: Ecran = Ecran::Auto(Place::Historique, Affiche::new("Relever maintenant"));
+/// Ou ces routes se voient a l'ecran : aucun ecran ne la montre ; elle tourne seule a l'ouverture et dans la veille, et
+/// « relever maintenant » du bandeau la fait tourner d'un clic (par le pont de la fenetre, `veille_maintenant`).
+const ECRAN: Ecran = Ecran::SansEcran;
 
 /// Les routes de ce module, et leurs fiches.
 pub const ROUTES: &[Fiche] = &[
@@ -70,7 +71,7 @@ pub const ROUTES: &[Fiche] = &[
 /// `compagnies.MARQUEUR`.
 use socle::fichiers::{NomDeFichier, MARQUEUR_COPIE};
 use std::path::PathBuf;
-use crate::catalogue::{Ecran, Place};
+use crate::catalogue::Ecran;
 use socle::fichiers::{ETAPE_DE_L_OUVERTURE, TRACE_DE_L_OUVERTURE};
 
 // ------------------------------------------------------------------ les options et les clients

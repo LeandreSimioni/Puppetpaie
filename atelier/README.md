@@ -719,8 +719,8 @@ déclarations le disent, et ce ne sont pas la même :
   est reporté par **chaque** DSN dont le mois croise l'arrêt.
 
 ```bash
-route arrets                      ce qui est saisi, et ce qui attend
-route imprevus                    les motifs de la norme
+route imprevus                    tous les imprévus : ce qui est saisi, et ce qui attend
+route imprevus {"mois": "2026-10"} les imprévus d'un mois
 route arret-obligations           la boîte d'un arrêt : ses cases, le contrat, ce qu'il fera naître
 route arret-enregistrer {"salarie": "Celi", "dernier_jour": "2026-10-07", "debut": "2026-10-08", \
                                   "fin": "2026-10-20", "motif": "01"}
@@ -777,7 +777,7 @@ Ce que le moteur refuse plutôt que de le deviner :
   pas déclaré ce mois-là : le bloc `S21.G00.60` se déclare sous le contrat
   suspendu, et un arrêt qui disparaît en silence est un arrêt non déclaré.
 
-**Ce que chaque arrêt fait naître, et pour quand** : la route `arrets` le rend
+**Ce que chaque arrêt fait naître, et pour quand** : la route `imprevus` le rend
 sous chaque arrêt (`routes/src/obligations.rs`, règles dans
 `logiciel/donnees/obligations-base.json`, chacune avec son texte déposé) — le
 signalement et son délai, la déclaration d'accident du travail (hors DSN,

@@ -33,6 +33,7 @@ const SUPPRIMER: Affiche = Affiche::new("Supprimer…");
 const GESTE_MAIN: &str = "prendre la main sur le Drive de cette compagnie";
 const PRENDRE_LA_MAIN: Affiche = Affiche::new("Prendre la main…");
 const ACTUALISER: Affiche = Affiche::new("Actualiser");
+const SAUVEGARDER_MAINTENANT: Affiche = Affiche::new("Sauvegarder maintenant");
 
 /// Les routes de ce module, et leurs fiches.
 pub const ROUTES: &[Fiche] = &[
@@ -41,7 +42,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Dire chaque dossier du Drive lié, tel que le moteur l'a lu pour la session.",
         charge: &SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "phrase, encarts, rangs : d'abord le Drive lu (le compte, l'heure de la lecture, le geste « Actualiser »), puis chaque dossier sous PuppetPaie (le dossier de cette compagnie, celui d'une autre, l'ancienne sauvegarde commune, un dossier d'une ancienne version), sa dernière sauvegarde, son volume, et le geste qui le supprime quand le mot de passe du logiciel est posé (sinon un encart dit pourquoi) ; ce qui ne se lit pas se dit en encart. Le Drive se lit une fois pour la session (en fond à l'ouverture de la compagnie) : une lecture en cours se fait attendre",
+        rend: "phrase, encarts, rangs : d'abord le Drive lu (le compte, l'heure de la lecture, les gestes « Actualiser » et « Sauvegarder maintenant »), puis chaque dossier sous PuppetPaie (le dossier de cette compagnie, celui d'une autre, l'ancienne sauvegarde commune, un dossier d'une ancienne version), sa dernière sauvegarde, son volume, et le geste qui le supprime quand le mot de passe du logiciel est posé (sinon un encart dit pourquoi) ; ce qui ne se lit pas se dit en encart. Le Drive se lit une fois pour la session (en fond à l'ouverture de la compagnie) : une lecture en cours se fait attendre",
         refus: &[OPERATION],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
@@ -120,6 +121,7 @@ enum GesteDuDrive {
     Supprimer(ChargeSupprimer),
     PrendreLaMain(SansCharge),
     Actualiser(SansCharge),
+    Sauvegarder(SansCharge),
 }
 
 type EcranDuDrive = EcranRendu<GesteDuDrive>;
@@ -496,9 +498,16 @@ fn geste_actualiser() -> GesteDeRoute<GesteDuDrive, SansCharge, SansCharge> {
     GesteDeRoute::avec_cases(Route::DriveActualiser, GesteDuDrive::Actualiser(SansCharge {}), ACTUALISER, Vec::new(), SansCharge {}, SansCharge {})
 }
 
+/// Envoyer la sauvegarde au Drive tout de suite, sans attendre la veille : un geste du Drive lie, a cote d'« Actualiser »,
+/// la ou le Drive se lie et se lit.
+fn geste_sauvegarder() -> GesteDeRoute<GesteDuDrive, SansCharge, SansCharge> {
+    GesteDeRoute::avec_cases(Route::SauvegardeMaintenant, GesteDuDrive::Sauvegarder(SansCharge {}), SAUVEGARDER_MAINTENANT, Vec::new(), SansCharge {}, SansCharge {})
+}
+
 // ------------------------------------------------------------------ drive-etat
 
-/// L'ECRAN DU DRIVE : d'abord le Drive lu (le compte, l'heure de la lecture, et « Actualiser »), puis un rang par dossier
+/// L'ECRAN DU DRIVE : d'abord le Drive lu (le compte, l'heure de la lecture, « Actualiser » et « Sauvegarder
+/// maintenant »), puis un rang par dossier
 /// sous `PuppetPaie/`, et son geste « Supprimer… » quand le mot de passe du logiciel est pose (sa demande ; sans lui, le
 /// geste ne se propose pas et un encart dit pourquoi). Le Drive est celui que le moteur garde pour la session
 /// (`le_drive`) ; `relire` (`drive-actualiser`) le relit d'abord. Doux : une compagnie fictive, un Drive non lie, un Drive
@@ -537,7 +546,7 @@ fn etat(ctx: &droit::contexte::Contexte, relire: bool) -> R<DriveDit> {
         etat: None,
         montre: None,
         dossiers: Vec::new(),
-        gestes: vec![geste_actualiser()],
+        gestes: vec![geste_actualiser(), geste_sauvegarder()],
         deplie: None,
         ouvre: None,
         actions: Vec::new(),

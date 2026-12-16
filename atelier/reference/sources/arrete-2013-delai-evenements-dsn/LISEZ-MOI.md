@@ -25,7 +25,7 @@ LEGI l'a confirmé (`xml/1.xml`).
 
 `atelier/sources/paie/src/obligations.rs` (`de_l_arret`, `de_la_fin`, `socle::date::JoursOuvres::apres`) et
 `logiciel/donnees/obligations-base.json` (`signalement_arret`, `signalement_reprise`, `signalement_fin_contrat`) : la date
-butoir des signalements DSN d'arrêt, de reprise et de fin de contrat, rendue par les routes `arrets` et `fins-de-contrat` et par
+butoir des signalements DSN d'arrêt, de reprise et de fin de contrat, rendue par les routes `imprevus` et `fins-de-contrat` et par
 le rappel de l'accueil (`routes_ouverture.rs`, `rappels_fin_de_contrat`). Deux conseils de `logiciel/donnees/conseils.json`
 citent l'article 1 dans `articles-20261110.md`.
 

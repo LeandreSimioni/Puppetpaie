@@ -1606,10 +1606,11 @@ const modifiable = (c, depart = c.valeur) => (c.forme === "oui_non" && depart !=
   ? { ...c, valeur: c.valeur === depart ? null : c.valeur, prerempli: depart } : c);
 
 /** Les cases en grille, comme sur la carte (`.e-cases` ; `classe` : celle d'une fiche, deux par ligne) : celles de base,
- *  puis celles que la route place sous « Avancé », repliées, ouvertes d'elles-mêmes quand `ouvert`. */
-function grilleDesCases(base, avancees, ouvert, classe = "") {
-  return `<div class="e-cases ${classe}">${base}</div>${avancees ? `<details class="e-avance"${ouvert ? " open" : ""}><summary>${echapper(motDe("avance"))}</summary>
-    <div class="e-cases ${classe}">${avancees}</div></details>` : ""}`;
+ *  puis celles que la route place sous « Avancé », repliées, ouvertes d'elles-mêmes quand `ouvert` ; sous elles, dans
+ *  le même tiroir, ce qui y va encore (`aussi` : la place des gestes de l'« Avancé » d'une fiche, #986). */
+function grilleDesCases(base, avancees, ouvert, classe = "", aussi = "") {
+  return `<div class="e-cases ${classe}">${base}</div>${avancees || aussi ? `<details class="e-avance"${ouvert ? " open" : ""}><summary>${echapper(motDe("avance"))}</summary>
+    ${avancees ? `<div class="e-cases ${classe}">${avancees}</div>` : ""}${aussi}</details>` : ""}`;
 }
 
 /** CE QUE LES CASES DE `bloc` DISENT, sous la clé de chacune (une case vidée : `null`). Comme sur la carte, une case qui
@@ -1697,57 +1698,8 @@ function marquerLesManquantes(bloc, champs, charge) {
   return champs.some(manque);
 }
 
-/** Dessine dans `cible` (porteuse de `data-auto`, le nom d'une place) les routes automatiques de cette place, chacune
- *  depuis sa fiche (`ecran`, `affichage: "auto"`, `bouton`, ses champs). Une place sans route automatique ne montre rien. */
-function dessinerAvance(cible) {
-  if (!cible) return;
-  const place = cible.dataset.auto;
-  const auPlan = Object.values(CATALOGUE).filter((f) => f.affichage === "auto" && f.ecran === place);
-  const enveloppe = cible.closest(".avance-auto") || cible;
-  enveloppe.hidden = !auPlan.length;
-  if (auPlan.length && enveloppe.tagName === "DETAILS") enveloppe.querySelector(":scope > summary").textContent = motDe("avance");
-  cible.innerHTML = "";
-  // Ses routes se dessinent quand on l'ouvre, depuis leur fiche, lue alors.
-  const remplir = async () => {
-    try { await lireLesFiches(auPlan.map((f) => f.nom)); } catch (e) { dire(e, "erreur"); return; }
-    if (cible.dataset.auto === place && !cible.innerHTML) remplirLAvance(cible, auPlan.map((f) => CATALOGUE[f.nom]));
-  };
-  if (enveloppe.tagName === "DETAILS" && !enveloppe.open) enveloppe.ontoggle = () => { if (enveloppe.open) remplir(); };
-  else remplir();
-}
-
-/** Les routes automatiques `routes` (leurs fiches), dessinées dans `cible`. */
-function remplirLAvance(cible, routes) {
-  cible.innerHTML = routes.map((f, i) => `
-    <div class="carte avance-route" data-i="${i}">
-      ${casesDesChamps(f.charge, {}, {}, { exemple: f.exemple })}
-      <p><button class="secondaire" data-faire>${echapper(f.bouton)}</button></p>
-      <div data-rendu></div>
-    </div>`).join("");
-  cible.querySelectorAll(".avance-route").forEach((bloc) => {
-    const f = routes[+bloc.dataset.i];
-    brancherLesCases(bloc);
-    bloc.querySelector("[data-faire]").onclick = async () => {
-      const rendu = bloc.querySelector("[data-rendu]");
-      const charge = lireLesChamps(bloc, f.charge);
-      if (marquerLesManquantes(bloc, f.charge, charge)) return;
-      try {
-        const r = await api(f.nom, charge);
-        rendu.innerHTML = phrasesDe(r).map((p) => `<p>${echapper(p)}</p>`).join("");
-      } catch (e) {
-        rendu.innerHTML = `<div class="encart erreur">${htmlDuRefus(e)}</div>`;
-      }
-    };
-  });
-}
-
-/** Les places dessinées une fois pour toutes (`data-auto` dans la page) : à l'ouverture, le catalogue lu. */
-function dessinerLesAvances() {
-  document.querySelectorAll("[data-auto]").forEach(dessinerAvance);
-}
-
 /** LES FICHES DES ROUTES `noms`, lues de la route `routes` pour celles dont la page n'a que le plan (`plan-des-routes`) :
- *  la page ne les lit qu'à l'arrivée d'un geste qui les appelle, ou d'une place « Avancé » qu'on ouvre. */
+ *  la page ne les lit qu'à l'arrivée d'un geste qui les appelle. */
 async function lireLesFiches(noms) {
   const manquent = [...new Set(noms)].filter((n) => CATALOGUE[n] && !CATALOGUE[n].charge);
   if (!manquent.length) return;
@@ -1798,21 +1750,27 @@ const caseDuGeste = (g, k) => (g.en_case === "couleur" ? `<label class="lien ges
   : coche(`<input type="checkbox" data-geste="${k}"${g.en_case.coche ? " checked" : ""}>`, echapper(g.libelle), { classe: "espace-haut" }));
 
 /** LES GESTES DE L'ÉCRAN ENTIER, dans l'ordre où la route les rend, boutons et cases ensemble (choisir l'état avant de
- *  l'exporter) ; ceux dont la route est avancée, sous « Avancé », sauf dans un écran où l'on est arrivé par lui. */
-function gestesDansLOrdre(gestes, dansLAvance, garder = () => true) {
+ *  l'exporter) ; ceux dont la route est avancée, sous « Avancé », sauf dans un écran où l'on est arrivé par lui. Un écran
+ *  posé dans le tiroir « Avancé » d'une chose (`dansUnTiroir` : les gestes de l'« Avancé » d'une fiche) n'en ouvre pas un
+ *  second : tous ses gestes s'y dessinent comme sous « Avancé ». */
+function gestesDansLOrdre(gestes, dansLAvance, garder = () => true, dansUnTiroir = false) {
+  if (dansUnTiroir) return gestesEnTiroir(gestes, (g) => garder(g) && !g.en_case) + gestes.map((g, k) => (garder(g) && g.en_case ? caseDuGeste(g, k) : "")).join("");
   const range = (g) => garder(g) && !dansLAvance && !g.en_case && gesteAvance(g);
   return gestes.map((g, k) => (!garder(g) ? "" : g.en_case ? caseDuGeste(g, k) : range(g) ? "" : boutonDuGeste(g, k))).join("")
     + gestesSousLAvance(gestes, range);
 }
 
-/** LES GESTES RANGÉS SOUS « AVANCÉ » (#982) : chacun la pièce de la charte du bouton secondaire, à part des autres,
- *  avec son « i » qui dit ce qu'il fait, la phrase de la fiche de sa route (`geste`, lue avec la réponse qui le porte,
- *  `routesDesGestes`). Rien si aucun geste n'y va. */
+/** LES GESTES RANGÉS SOUS « AVANCÉ » (#982), repliés sous leur « Avancé » (`gestesEnTiroir`). Rien si aucun geste n'y va. */
 function gestesSousLAvance(gestes, range) {
   if (!gestes.some(range)) return "";
+  return `<details class="ligne-avance"><summary>${echapper(motDe("avance"))}</summary>${gestesEnTiroir(gestes, range)}</details>`;
+}
+
+/** LES GESTES D'UN « AVANCÉ » : chacun la pièce de la charte du bouton secondaire, à part des autres, avec son « i » qui
+ *  dit ce qu'il fait, la phrase de la fiche de sa route (`geste`, lue avec la réponse qui le porte, `routesDesGestes`). */
+function gestesEnTiroir(gestes, range) {
   const un = (g, k) => `<span class="colonne"><button class="secondaire${g.demande ? " envoi" : ""}" data-geste="${k}" data-route="${echapper(g.route)}">${echapper(g.libelle)}</button>${infoDuChamp(CATALOGUE[g.route].geste)}</span>`;
-  return `<details class="ligne-avance"><summary>${echapper(motDe("avance"))}</summary><div class="actions">${gestes
-    .map((g, k) => (range(g) && !g.en_case ? un(g, k) : "")).join("")}</div></details>`;
+  return `<div class="actions">${gestes.map((g, k) => (range(g) && !g.en_case ? un(g, k) : "")).join("")}</div>`;
 }
 
 /** Un geste dont la route est avancée (sa fiche : `avance`) se range sous « Avancé ». */
@@ -2888,6 +2846,8 @@ function poserLEcranRendu(cible, r, relire) {
   cible.lectureDemandee = (cible.lectureDemandee || 0) + 1;
   // Un écran où l'on est arrivé par « Avancé » (sa route est avancée, `dessinerLEcranRendu`) montre tous ses gestes.
   const dansLAvance = cible.dataset.avance === "1";
+  // Un écran posé dans le tiroir « Avancé » d'une chose (les gestes de l'« Avancé » d'une fiche) n'en ouvre pas un second.
+  const dansUnTiroir = !!cible.closest("details.e-avance");
   const rangs = r.rangs || [];
   // Ses cases en grille (rien ne le dit), en tableau, ou en blocs repliés.
   const disposition = r.disposition || {};
@@ -2956,7 +2916,7 @@ function poserLEcranRendu(cible, r, relire) {
   // Ce que l'écran ouvre à côté de lui (`ouvrir` : une fiche neuve), chacun son bouton, avec ses gestes.
   const ouvrir = r.ouvrir || [];
   const sansListe = (x) => !prennent || !x.en_case;
-  const dessinGestes = gestes.length || ouvrir.length ? `<div data-gestes-ecran>${gestesDansLOrdre(gestes, dansLAvance, sansListe)}${ouvrir
+  const dessinGestes = gestes.length || ouvrir.length ? `<div data-gestes-ecran>${gestesDansLOrdre(gestes, dansLAvance, sansListe, dansUnTiroir)}${ouvrir
     .map((o, k) => `<button class="secondaire" data-ouvrir-ecran="${k}">${echapper(o.dit)}</button>`).join("")}</div><div data-sous-les-gestes></div>` : "";
   const dessinListes = !prennent ? "" : `<div data-gestes-listes>${gestesDansLOrdre(gestes, dansLAvance, (x) => !!x.en_case)}</div>`;
   // Ses tableaux (la pièce de la charte, `dessinerUnTableau`) et son fil (`dessinerLeFil`), puis ce qui se lit replié (`unDepliant`, plus haut).
@@ -3220,7 +3180,10 @@ function casesDeLaFiche(f, depart = {}, enTableau = null) {
       return titre + dessin(c);
     }).join("");
   };
-  return grilleDesCases(de("base"), de("avance"), f.avance_ouvert, "fiche-cases") + historiqueDeLaFiche(f.historique);
+  // Les gestes de l'« Avancé » de la fiche (`avance`, rendus par la route) ont leur place dans le même tiroir que ses
+  // cases avancées : `poserLaFiche` les y pose.
+  return grilleDesCases(de("base"), de("avance"), f.avance_ouvert, "fiche-cases", f.avance ? "<div data-avance-gestes></div>" : "")
+    + historiqueDeLaFiche(f.historique);
 }
 
 /** CE QUI DESSINE UNE FICHE RENDUE, sans ce qui change en tapant : ses cases, leurs parties ouvertes et leurs choix. */
@@ -3258,6 +3221,10 @@ function poserLaFiche(cible, f) {
       else if (x.tagName === "INPUT" || x.tagName === "SELECT" || x.tagName === "TEXTAREA") x.value = t.value;
     });
     brancherLesCases(cible);
+    // Les gestes de son « Avancé », dans son tiroir, posés comme tout écran rendu ; après un geste, ce que la page de la
+    // fiche dit (`apresUnGeste`).
+    const lieu = cible.querySelector("[data-avance-gestes]");
+    if (lieu) poserLEcranRendu(lieu, f.avance, cible.apresUnGeste);
     const garde = actif ? controles().find(([k]) => k === actif[0]) : null;
     if (garde) zoneDeLaCase(garde[1]).focus();
   } else {

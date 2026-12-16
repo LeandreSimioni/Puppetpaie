@@ -30,17 +30,19 @@ function revenirALEmployeur() {
   FICHE_NEUVE = false;
 }
 
+/* La place du sous-onglet ouvert (`data-place`), telle que les fiches des routes la nomment. */
+function placeDuSousOnglet() {
+  return document.querySelector(`.sous-onglets button[data-fiche="${FICHE_ACTIVE}"]`).dataset.place;
+}
+
 function dessinerConfig() {
   // Une fiche que la route `fiche` n'a pas encore rendue ne se pose plus : c'est ce dessin qui occupe l'écran.
   FICHE_COURANTE = null;
   const liste = document.getElementById("config-liste");
-  // Avancé : la place du sous-onglet ouvert (`data-place`), ses routes sans écran dessiné.
-  const avance = document.getElementById("config-avance");
-  avance.dataset.auto = document.querySelector(`.sous-onglets button[data-fiche="${FICHE_ACTIVE}"]`).dataset.place;
-  dessinerAvance(avance);
-  // Un sous-onglet dont une route rend l'écran (sa fiche : `affichage: "rendu"`, sa place) : le dessinateur le pose ; la
-  // liste des salariés ou des spectacles ouvre sa fiche dessous (`quandOuvre`). La fiche ouverte reste.
-  const rendu = routeQuiRend(avance.dataset.auto);
+  // Un sous-onglet dont une route rend l'écran (sa fiche : `affichage: "rendu"`, la place du sous-onglet, `data-place`) :
+  // le dessinateur le pose ; la liste des salariés ou des spectacles ouvre sa fiche dessous (`quandOuvre`). La fiche
+  // ouverte reste.
+  const rendu = routeQuiRend(placeDuSousOnglet());
   if (rendu) {
     if (!CLE_ACTIVE && !FICHE_NEUVE) document.getElementById("config-formulaire").innerHTML = "";
     liste.quandOuvre = ouvrirDeLaListe;

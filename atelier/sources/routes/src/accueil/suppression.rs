@@ -482,12 +482,11 @@ pub(crate) fn sortir_de_la_demo(racine: &Path, mois: Mois) -> R<()> {
 
 /// CE QUE DIT LE GESTE « Supprimer la compagnie » de l'en-tete de la fiche de l'employeur, tire de la question
 /// (`question`) : ce que sa boite dit (ce qui sera efface ; une compagnie reelle, la conservation des bulletins
-/// et sa derniere sauvegarde), le mot de passe qu'elle demande, et si un Drive est lie (une compagnie reelle : la
-/// sauvegarde se refait d'abord). Une compagnie qui ne se supprime pas (une fictive livree) : rien.
+/// et sa derniere sauvegarde quand un Drive est lie), et le mot de passe qu'elle demande. Une compagnie qui ne se
+/// supprime pas (une fictive livree) : rien.
 pub(crate) struct CeQuOnSupprime {
     pub(crate) dit: Vec<String>,
     pub(crate) demande: Option<compagnie::demande::DemandeDuMotDePasse>,
-    pub(crate) drive_lie: bool,
 }
 
 /// `CeQuOnSupprime` de la compagnie `racine`.
@@ -498,8 +497,6 @@ pub(crate) fn ce_qu_on_supprime(racine: &Path) -> R<Option<CeQuOnSupprime>> {
     }
     let mut dit: Vec<String> = q.avertissement.into_iter().collect();
     dit.extend(q.conservation.map(str::to_string));
-    let liee = q.sauvegarde.filter(|s| s.liee);
-    let drive_lie = liee.is_some();
-    dit.extend(liee.map(|s| s.phrase));
-    Ok(Some(CeQuOnSupprime { dit, demande: q.demande, drive_lie }))
+    dit.extend(q.sauvegarde.filter(|s| s.liee).map(|s| s.phrase));
+    Ok(Some(CeQuOnSupprime { dit, demande: q.demande }))
 }

@@ -601,15 +601,13 @@ fn les_niveaux_des_lints_tiennent() {
     }
 }
 
-/// LE CATALOGUE EST RANGE (lu dans `catalogue()` et `FICHES`, et joue par `moteur route`) : une route sous « Avancé »
-/// n'a aucun champ objet, que la page ne saisit pas d'une case ; une lecture n'ecrit pas ; les routes qui ecrivent d'un
-/// module ont une seule place ; une route inconnue se refuse en se nommant a part.
+/// LE CATALOGUE EST RANGE (lu dans `catalogue()` et `FICHES`, et joue par `moteur route`) : une lecture n'ecrit pas ;
+/// les routes qui ecrivent d'un module ont une seule place ; une route inconnue se refuse en se nommant a part.
 #[test]
 fn le_catalogue_est_range() {
-    use routes::catalogue::{Acte, Ecran, Forme, FICHES};
+    use routes::catalogue::{Acte, Ecran, FICHES};
     for f in catalogue() {
         match f.ecran {
-            Ecran::Auto(..) => assert!(f.charge.champs.iter().all(|c| c.champ.forme != Forme::Objet), "{} s'affiche sous « Avancé » : aucun champ de sa charge n'est un objet", f.nom()),
             Ecran::Rendu(_) | Ecran::RenduAvance(_) | Ecran::Piece(_) | Ecran::PieceAvancee(_) | Ecran::Lecture | Ecran::LectureAvancee => assert!(f.acte == Acte::Lit, "{} est une lecture et écrit", f.nom()),
             _ => {}
         }

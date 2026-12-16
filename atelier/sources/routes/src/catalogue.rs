@@ -77,7 +77,6 @@ routes! {
         LaFacture = "la-facture",
         MoisAOuvrir = "mois-a-ouvrir",
         Imprevus = "imprevus",
-        Arrets = "arrets",
         FinsDeContrat = "fins-de-contrat",
         ArretEnregistrer = "arret-enregistrer",
         ArretProlonger = "arret-prolonger",
@@ -427,9 +426,6 @@ pub enum Ecran {
     Geste(Place),
     /// Avancee : rendue en geste, comme `Geste`, hors du chemin simple.
     GesteAvance(Place),
-    /// Avancee, sans ecran dessine : sous « Avancé » de sa place, la page l'affiche depuis sa fiche (`js/avance.js`),
-    /// avec ce bouton (le `geste` est pour le LLM).
-    Auto(Place, Affiche),
     /// Le chemin simple : une lecture qui nourrit l'ecran de cette place (une de ses pieces : l'etat d'un mois, la
     /// configuration, l'image d'une signature) ; la fenetre qui la sert a la ligne de commande y va.
     Piece(Place),
@@ -447,17 +443,9 @@ pub enum Ecran {
 }
 
 impl Ecran {
-    /// Le libellé du bouton d'une route qui en a un.
-    pub fn bouton(self) -> Option<&'static str> {
-        match self {
-            Ecran::Auto(_, b) => Some(b.texte()),
-            Ecran::Rendu(_) | Ecran::RenduAvance(_) | Ecran::Boite(_) | Ecran::Geste(_) | Ecran::GesteAvance(_) | Ecran::Piece(_) | Ecran::PieceAvancee(_) | Ecran::Lecture | Ecran::LectureAvancee | Ecran::SansEcran => None,
-        }
-    }
-
     pub fn place(self) -> Option<Place> {
         match self {
-            Ecran::Rendu(p) | Ecran::RenduAvance(p) | Ecran::Boite(p) | Ecran::Geste(p) | Ecran::GesteAvance(p) | Ecran::Auto(p, _) | Ecran::Piece(p) | Ecran::PieceAvancee(p) => Some(p),
+            Ecran::Rendu(p) | Ecran::RenduAvance(p) | Ecran::Boite(p) | Ecran::Geste(p) | Ecran::GesteAvance(p) | Ecran::Piece(p) | Ecran::PieceAvancee(p) => Some(p),
             Ecran::Lecture | Ecran::LectureAvancee | Ecran::SansEcran => None,
         }
     }
@@ -466,7 +454,7 @@ impl Ecran {
     pub fn avance(self) -> bool {
         match self {
             Ecran::Rendu(_) | Ecran::Boite(_) | Ecran::Geste(_) | Ecran::Piece(_) | Ecran::Lecture => false,
-            Ecran::RenduAvance(_) | Ecran::GesteAvance(_) | Ecran::Auto(..) | Ecran::PieceAvancee(_) | Ecran::LectureAvancee | Ecran::SansEcran => true,
+            Ecran::RenduAvance(_) | Ecran::GesteAvance(_) | Ecran::PieceAvancee(_) | Ecran::LectureAvancee | Ecran::SansEcran => true,
         }
     }
 
@@ -475,7 +463,6 @@ impl Ecran {
             Ecran::Rendu(_) | Ecran::RenduAvance(_) => "rendu",
             Ecran::Boite(_) => "boite",
             Ecran::Geste(_) | Ecran::GesteAvance(_) => "geste",
-            Ecran::Auto(..) => "auto",
             Ecran::Piece(_) | Ecran::PieceAvancee(_) | Ecran::Lecture | Ecran::LectureAvancee => "lecture",
             Ecran::SansEcran => "sans-ecran",
         }
@@ -487,7 +474,6 @@ impl Ecran {
             Ecran::Rendu(p) | Ecran::RenduAvance(p) => format!("{} (l'écran que la route rend)", p.nom()),
             Ecran::Boite(p) => format!("{} (l'écran que la route rend, en boîte, d'un geste)", p.nom()),
             Ecran::Geste(p) | Ecran::GesteAvance(p) => format!("{} (un geste qu'une route rend)", p.nom()),
-            Ecran::Auto(p, _) => format!("{} › Avancé", p.nom()),
             Ecran::Piece(p) | Ecran::PieceAvancee(p) => format!("{} (une lecture de cet écran)", p.nom()),
             Ecran::Lecture | Ecran::LectureAvancee => "(une lecture de plusieurs écrans)".to_string(),
             Ecran::SansEcran => "(aucun écran : la page l'appelle d'elle-même, ou d'un geste qui ne se montre pas)".to_string(),
@@ -849,7 +835,6 @@ pub struct FicheEcrite {
     longueur_de_phrase: usize,
     ecran: Option<&'static str>,
     affichage: &'static str,
-    bouton: Option<&'static str>,
     /// Vrai : elle se sert pendant qu'une valeur attend d'etre saisie de nouveau (`Fiche::pendant_la_demande`).
     servie_pendant_la_demande: bool,
 }
@@ -922,7 +907,6 @@ impl Fiche {
             longueur_de_phrase: self.phrase,
             ecran: self.ecran.place().map(Place::nom),
             affichage: self.ecran.mot(),
-            bouton: self.ecran.bouton(),
             servie_pendant_la_demande: self.pendant_la_demande == PendantLaDemande::Servie,
         })
     }
@@ -998,7 +982,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Dire où chaque route se voit, et son acte.",
         charge: &crate::SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "routes : chacune son nom, son acte, avance, sa place (ecran), son affichage et son bouton ; sa charge se lit par la route routes, avec noms ; portes : les routes que la page appelle d'elle-même (demarrage, mois, etat, liste…)",
+        rend: "routes : chacune son nom, son acte, avance, sa place (ecran), et son affichage ; sa charge se lit par la route routes, avec noms ; portes : les routes que la page appelle d'elle-même (demarrage, mois, etat, liste…)",
         refus: &[FORME],
         acte: Acte::Lit,
         phrase: 0,
@@ -1042,7 +1026,6 @@ struct RouteAuPlan {
     avance: bool,
     ecran: Option<&'static str>,
     affichage: &'static str,
-    bouton: Option<&'static str>,
 }
 
 /// Ce que rend `plan-des-routes`.
@@ -1168,7 +1151,7 @@ pub fn route(route: Route, charge: &Charge) -> R<Rendu> {
             let crate::SansCharge {} = charge.lire()?;
             let routes: Vec<RouteAuPlan> = catalogue()
                 .iter()
-                .map(|f| RouteAuPlan { nom: f.nom(), acte: f.acte.mot_ecrit(), avance: f.ecran.avance(), ecran: f.ecran.place().map(Place::nom), affichage: f.ecran.mot(), bouton: f.ecran.bouton() })
+                .map(|f| RouteAuPlan { nom: f.nom(), acte: f.acte.mot_ecrit(), avance: f.ecran.avance(), ecran: f.ecran.place().map(Place::nom), affichage: f.ecran.mot() })
                 .collect();
             en_json(LePlan { phrase: socle::phrase!("Routes : {}.", routes.len()), routes, portes: PORTES })
         }
