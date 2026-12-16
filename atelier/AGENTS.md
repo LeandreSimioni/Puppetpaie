@@ -302,9 +302,7 @@ l'arrivée tient la page, et c'est prouvé en jouant (tout cliquer ; une compagn
 se voit, c'est sa fiche qui le dit** (`Fiche::ecran`, obligatoire, `routes/src/catalogue.rs`) : `Rendu(place)` (la lecture qui rend l'écran de cette place, ce qu'il dit, ses
 rangs, ses cases et le geste qui les enregistre : `js/avance.js` le pose depuis sa réponse, `poserLEcranRendu`),
 `Boite(place)` (la route qui rend un écran qui s'ouvre en boîte, d'un geste de cette place : le même
-dessinateur l'y pose, parce que sa fiche le dit, `ouvrirLEcranEnBoite`),
-`Auto(place, bouton)` (sous « Avancé » de sa place, `js/avance.js` la dessine
-depuis sa fiche : son nom n'est écrit dans aucun JS), `Geste(place)` (une route de cette place la rend en geste : route,
+dessinateur l'y pose, parce que sa fiche le dit, `ouvrirLEcranEnBoite`), `Geste(place)` (une route de cette place la rend en geste : route,
 charge, libellé, cases ; `js/avance.js` en dessine le bouton et la boîte depuis sa fiche), `Piece(place)` (une lecture qui
 nourrit une pièce de l'écran de cette place : la page l'appelle par la route et la charge qu'une autre réponse lui
 donne, les `pieces` de `mois`, les `routes_des_cartes` de `saisie`), `Lecture` (elle nourrit plusieurs écrans, n'écrit
@@ -314,7 +312,7 @@ simple. L'avancé se calcule depuis l'écran (`Ecran::avance()`), nulle part ail
 `plan-des-routes`** (Léandre, 14/12/2026 : « léger et solide ») : le catalogue, et les portes de la page (`portes`,
 `routes::catalogue::PortesDeLaPage` : les routes qu'elle appelle d'elle-même) ; toute autre lui vient d'une réponse
 (une pièce, une route des cartes, un geste, une action). Le garde « chaque route se clique » relève les routes que les
-réponses donnent et refuse un appel qu'aucune n'a donné ; seule une route `Rendu` ou `Auto` se trouve par sa place.
+réponses donnent et refuse un appel qu'aucune n'a donné ; seule une route `Rendu` se trouve par sa place.
 
 ## La preuve d'un lot
 
