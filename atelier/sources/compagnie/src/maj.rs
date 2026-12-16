@@ -1849,7 +1849,7 @@ fn verifier_en(inst: &Path, telecharger_aussi: bool, cles: &[&str], suivi: &Rech
 
 /// LA RECHERCHE EN FOND, DITE A L'ECRAN : en bas a gauche, des l'accueil, « Recherche de mise a jour », « Aucune mise a
 /// jour », « Mise a jour en cours » (avec une barre de progression), « Redemarrer pour mettre a jour ». Le moteur tient ou en est la recherche de CE processus (`chercher_en_fond` pose `RECHERCHE`) ;
-/// l'accueil et la page d'une compagnie la lisent par le geste `maj` du lanceur (`interface::Fenetre::lanceur`) et
+/// l'accueil et la page d'une compagnie la lisent par la route `maj-recherche` (`routes::accueil`) et
 /// n'affichent que ce que `etat` leur dit : la phrase, la barre, et s'il faut relire (`en_cours`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]

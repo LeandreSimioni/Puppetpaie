@@ -211,8 +211,7 @@ pub const ROUTES: &[Fiche] = &[
         pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Lit,
         phrase: 0,
-        // Aucun bouton : la version se lit au pied (« Logiciel à jour · version … »), par le pont `maj` de la fenetre, qui
-        // la dit aussi sur l'accueil, ou aucune compagnie n'ouvre de route.
+        // Aucun bouton : ce que le pied montre de la mise a jour, a l'accueil comme ici, est la route `maj-recherche`.
         ecran: Ecran::Lecture,
     },
     Fiche {

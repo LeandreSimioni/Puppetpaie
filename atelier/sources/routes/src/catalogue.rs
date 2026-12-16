@@ -250,6 +250,7 @@ routes! {
         LogicielDeplacer = "logiciel-deplacer",
         LogicielRendrePortable = "logiciel-rendre-portable",
         Basculer = "basculer",
+        MajRecherche = "maj-recherche",
         Routes = "routes",
         PlanDesRoutes = "plan-des-routes",
         MotsDeLaPage = "mots-de-la-page",
@@ -1095,6 +1096,8 @@ struct PortesDeLaPage {
     /// poser.
     basculer: Route,
     mot_de_passe_changer: Route,
+    /// Au pied, à l'accueil comme dans une compagnie : où en est la recherche de la mise à jour, relue quand elle le dit.
+    maj: Route,
 }
 
 const PORTES: PortesDeLaPage = PortesDeLaPage {
@@ -1122,6 +1125,7 @@ const PORTES: PortesDeLaPage = PortesDeLaPage {
     courriels_fictifs: Route::CourrielsFictifs,
     basculer: Route::Basculer,
     mot_de_passe_changer: Route::MotDePasseChanger,
+    maj: Route::MajRecherche,
 };
 
 impl Dite for LePlan {

@@ -95,8 +95,8 @@ const CALE: &str = r#"<script>
 ///   cette fenetre par son mot de passe (en ligne de commande, `--racine` et la seance du coffre) ; `accueil` : revenir
 ///   aux tuiles ;
 /// - `ligne_de_commande` : la ligne de commande a-t-elle fait prendre une compagnie a la fenetre (la page revient sur `/`) ;
-/// - `fermer`, `redemarrer` : fermer la fenetre, la rouvrir sur la version prete ; `maj` : ou en est la recherche que la
-///   fenetre mene en fond (la version, elle, est la route `maj-etat`) ; `site` : ouvrir dans le navigateur du poste le site
+/// - `fermer`, `redemarrer` : fermer la fenetre, la rouvrir sur la version prete (ou en est sa recherche, c'est la route
+///   `maj-recherche`) ; `site` : ouvrir dans le navigateur du poste le site
 ///   de l'editeur (le lien de l'auteur, `poste::ouvrir_site`, qui refuse toute autre adresse) ; `ouvrir` : ouvrir dans
 ///   l'explorateur un dossier de l'installation qu'une route a rendu (« Où est le logiciel »).
 /// Dans l'une et l'autre page, quand la fenetre sait faire choisir un dossier (`Fenetre::choisir_un_dossier`, posee par la
@@ -104,10 +104,10 @@ const CALE: &str = r#"<script>
 /// Dans l'une et l'autre page : `ecran_attendre` et `ecran_rendre`, l'ecran partage avec l'agent (`EcranPartage`).
 /// Le parametre de l'adresse qui porte le jeton de la fenetre (`autorise`), la premiere fois : ensuite, un cookie.
 const JETON: &str = "jeton";
-const NOMS_ACCUEIL: &[&str] = &["choisir", "verifier", "accueil", "fermer", "redemarrer", "maj", "site", "ouvrir", "ligne_de_commande", "ecran_attendre", "ecran_rendre"];
-/// Dans la page d'une compagnie : revenir aux compagnies, la mise a jour (`js/mise-a-jour.js`), ouvrir ce qu'une route a
+const NOMS_ACCUEIL: &[&str] = &["choisir", "verifier", "accueil", "fermer", "redemarrer", "site", "ouvrir", "ligne_de_commande", "ecran_attendre", "ecran_rendre"];
+/// Dans la page d'une compagnie : revenir aux compagnies, redemarrer sur la version prete (`js/mise-a-jour.js`), ouvrir ce qu'une route a
 /// rendu (`poste.rs`), le site de l'editeur (`site`), la veille de la fenetre (`js/veille.js`).
-const NOMS_LOGICIEL: &[&str] = &["accueil", "maj", "redemarrer", "site", "ouvrir", "veille", "veille_etape", "veille_maintenant", "servies", "ecran_attendre", "ecran_rendre"];
+const NOMS_LOGICIEL: &[&str] = &["accueil", "redemarrer", "site", "ouvrir", "veille", "veille_etape", "veille_maintenant", "servies", "ecran_attendre", "ecran_rendre"];
 /// Le selecteur de dossier du systeme, quand la fenetre en a un.
 const CHOISIR_DOSSIER: &str = "choisir_dossier";
 
@@ -155,7 +155,6 @@ enum Geste {
     },
     Veille { ok: bool, etat: Box<EtatDeLaVeille> },
     Etape { ok: bool, etat: veille::EtapeDeLaVeille },
-    Maj { ok: bool, etat: compagnie::maj::EtatDeLaRecherche },
     /// Les routes que la ligne de commande a fait servir par la fenetre apres le numero que la page a vu
     /// (`Fenetre::de_la_ligne_de_commande`), et le dernier numero.
     Servies { ok: bool, dernier: u64, servies: Vec<RouteServie> },
@@ -972,8 +971,6 @@ impl Fenetre {
             ("veille", Phase::Ouverte { veille, .. }) => Ok(Geste::Veille { ok: true, etat: Box::new(veille.suivie()) }),
             ("veille_etape", Phase::Ouverte { veille, .. }) => Ok(Geste::Etape { ok: true, etat: veille.etape() }),
             ("veille_maintenant", Phase::Ouverte { veille, .. }) => Ok(Geste::Veille { ok: true, etat: Box::new(veille.tour(false, false)) }),
-            // Ou en est la recherche de la mise a jour : l'accueil et la page d'une compagnie l'affichent.
-            ("maj", _) => Ok(Geste::Maj { ok: true, etat: compagnie::maj::RECHERCHE.etat() }),
             // Le site de l'editeur, dans le navigateur du poste : la fenetre ne quitte jamais sa page.
             ("site", _) => {
                 poste::ouvrir_site(&socle::garde_reseau::Url::lire(texte(args, 0)?)?)?;

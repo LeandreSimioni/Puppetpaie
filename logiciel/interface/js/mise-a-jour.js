@@ -5,9 +5,9 @@
    Le moteur cherche la mise a jour au lancement, en fond, et tient ou il en
    est (`maj::Recherche`) ; lance sans reseau, il reprend de lui-meme, et a
    jour, il recherche toutes les 5 minutes tant qu'il tourne. Cette page le
-   lui demande par le geste `maj` du lanceur (`window.pywebview.api.maj`, la
-   cale du serveur : la meme sur l'accueil et dans la page d'une compagnie)
-   et affiche ce qu'il rend : la phrase, la bulle, la barre, et deux phrases
+   lui demande par la route que le plan lui donne (`PORTES.maj`, la route
+   `maj-recherche` : la meme sur l'accueil et dans la page d'une compagnie)
+   et affiche ce qu'elle rend : la phrase, la bulle, la barre, et deux phrases
    qui se lisent sans survol : `exigee` (la version prete est indispensable
    avant de declarer) et `installee` (ce que la version en place, installee
    juste avant ce lancement, change d'un calcul de paie). Elle relit quand le
@@ -69,12 +69,13 @@
   }
 
   async function lire() {
-    const api = window.pywebview && window.pywebview.api;
-    if (!api || typeof api.maj !== "function") return;
-    const r = await api.maj();
+    // A l'accueil, le plan arrive pendant que la page se pose (`PLAN_LU`) ; dans une compagnie, il est lu avant
+    // l'ouverture, qui porte le premier etat.
+    if (typeof PLAN_LU !== "undefined") { try { await PLAN_LU; } catch (e) { return; } }
+    const r = await window.appel(PORTES.maj, {});
     if (!r || !r.ok) return;
-    montrer(r.etat);
-    if (r.etat && r.etat.relire_ms) setTimeout(lire, r.etat.relire_ms);
+    montrer(r.resultat);
+    if (r.resultat.relire_ms) setTimeout(lire, r.resultat.relire_ms);
   }
 
   async function redemarrer() {
