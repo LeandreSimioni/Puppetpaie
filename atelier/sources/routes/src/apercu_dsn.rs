@@ -306,7 +306,6 @@ fn recapitulatif_dsn(ctx: &Contexte, compagnie: &engagement::variables::Variable
         compare,
         conforme,
         etat,
-        couleur: socle::ecran::couleur_de_l_etat(etat),
     })
 }
 
@@ -314,7 +313,7 @@ fn recapitulatif_dsn(ctx: &Contexte, compagnie: &engagement::variables::Variable
 
 /// CE QUE LA DSN DECLARE, CONTRAT PAR CONTRAT, compare aux contrats saisis (`recapitulatif_dsn`) : ses salaries, les
 /// contrats de la paie absents du fichier, combien de contrats du mois et de corrections d'un mois deja declare il porte,
-/// la phrase de la comparaison et sa couleur.
+/// la phrase de la comparaison et son etat.
 #[derive(Debug, Serialize)]
 pub(crate) struct RecapDsn {
     /// Les colonnes de son tableau, un contrat par rangee.
@@ -326,10 +325,9 @@ pub(crate) struct RecapDsn {
     pub(crate) phrase: String,
     compare: bool,
     conforme: bool,
-    /// L'etat de la comparaison, d'ou sa couleur se deduit.
+    /// L'etat de la comparaison, d'ou l'encart de l'etat tire sa couleur.
     #[serde(skip)]
     etat: socle::ecran::EtatDEcran,
-    couleur: &'static str,
 }
 
 /// Le recapitulatif, ou pourquoi il ne se lit pas.
