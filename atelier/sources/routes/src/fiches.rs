@@ -220,19 +220,6 @@ pub const ROUTES: &[Fiche] = &[
         ecran: Ecran::Piece(Place::Fiches),
     },
     Fiche {
-        route: Route::SauvegardeMaintenant,
-        geste: "Envoie tout de suite la sauvegarde de la compagnie au Drive.",
-        charge: &super::SansCharge::CHARGE,
-        exemple: r#"{}"#,
-        rend: "apres (garder), sauvegarde (la dernière : quand, ce qui est parti), erreur (ce qui l'a empêchée), phrase ; ne refuse jamais",
-        refus: &[OPERATION],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
-        acte: Acte::Ecrit,
-        phrase: 0,
-        // L'ecran du Drive la rend en geste, sur le rang du Drive lie (`drive::etat`).
-        ecran: Ecran::Geste(Place::Drive),
-    },
-    Fiche {
         route: Route::CompagnieSupprimer,
         geste: "Efface de ce poste tout le dossier de la compagnie.",
         charge: &crate::accueil::suppression::ChargeSupprimer::CHARGE,
@@ -263,11 +250,6 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
         }
         Route::ActiverFiche => en_json(activer_fiche_route(ctx, charge.lire()?)?),
         Route::SupprimerSalarie => en_json(supprimer_salarie(ctx, charge.lire()?)?),
-        Route::SauvegardeMaintenant => {
-            let super::SansCharge {} = charge.lire()?;
-            let faite: SauvegardeFaite = sauvegarde_maintenant(ctx)?;
-            en_json(faite)
-        }
         Route::FichesRelever => {
             let super::SansCharge {} = charge.lire()?;
             let r = relever_fiches(ctx, None, "interface")?;
@@ -295,16 +277,6 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
 struct FicheActivee {
     phrase: Phrase,
     etat: crate::ouverture::EtatDeLaPage,
-}
-
-/// Ce que rend `sauvegarde-maintenant` : la derniere sauvegarde (`compagnie::sauvegarde`), et ce qui l'a empechee.
-#[derive(Debug, serde::Serialize)]
-struct SauvegardeFaite {
-    phrase: Phrase,
-    /// L'ecran ou elle s'est faite reste : sa phrase se dit.
-    apres: crate::ecran::ApresLeGeste,
-    sauvegarde: Option<compagnie::sauvegarde::Derniere>,
-    erreur: Option<String>,
 }
 
 /// Ce que rend `fiches-relever` : les fiches attendues, celles recues (`ReleveFiches`), et ce qui a manque.
@@ -335,24 +307,7 @@ macro_rules! dites {
         })*
     };
 }
-dites!(FicheActivee, SalarieSupprime, SauvegardeFaite, FichesRelevees, DemandeDeFiche, TauxDemande);
-
-/// La sauvegarde seule, comme la seconde moitie d'un passage de la veille (`gestes::ouverture`).
-fn sauvegarde_maintenant(ctx: &Contexte) -> R<SauvegardeFaite> {
-    use crate::gestes::ouverture::{ouverture, Clients, Options};
-    let opt = Options { sauvegarde_seule: true, incidents_editeur: false, ..Options::entiere() };
-    let r = ouverture(ctx, &opt, Clients::default(), None, std::time::Instant::now())?;
-    // Sans la main sur le Drive, rien n'est parti : la phrase le dit (`SansLaMain`).
-    let sans_la_main = r.sauvegarde.as_ref().and_then(|s| s.sans_la_main.as_ref()).map(|s| s.phrase());
-    let erreurs: Vec<String> = sans_la_main.into_iter().chain(r.manquants).chain(r.incidents).collect();
-    let s = compagnie::sauvegarde::derniere(&ctx.racine).map_err(|e| e.echec)?;
-    let phrase = match (erreurs.is_empty(), &s) {
-        (false, _) => socle::phrase!("Sauvegarde : {}", erreurs.join(" ")),
-        (true, None) => Phrase::fixe("Aucune sauvegarde faite."),
-        (true, Some(d)) => socle::phrase!("Dernière sauvegarde : {}, {} fichiers.", socle::paris::ecrit::saisie::texte(d.quand), d.fichiers),
-    };
-    Ok(SauvegardeFaite { phrase, apres: crate::ecran::ApresLeGeste::Garder, sauvegarde: s, erreur: (!erreurs.is_empty()).then(|| erreurs.join(" ")) })
-}
+dites!(FicheActivee, SalarieSupprime, FichesRelevees, DemandeDeFiche, TauxDemande);
 
 // ------------------------------------------------------------------ l'effectif
 

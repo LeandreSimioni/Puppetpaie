@@ -94,7 +94,53 @@ pub const ROUTES: &[Fiche] = &[
         phrase: 400,
         ecran: Ecran::Geste(Place::Drive),
     },
+    Fiche {
+        route: Route::SauvegardeMaintenant,
+        geste: "Envoie tout de suite la sauvegarde de la compagnie au Drive.",
+        charge: &SansCharge::CHARGE,
+        exemple: r#"{}"#,
+        rend: "apres (garder), sauvegarde (la dernière : quand, ce qui est parti), erreur (ce qui l'a empêchée), phrase ; ne refuse jamais",
+        refus: &[OPERATION],
+        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
+        acte: Acte::Ecrit,
+        phrase: 0,
+        // L'ecran du Drive la rend en geste, sur le rang du Drive lie (`etat`).
+        ecran: Ecran::Geste(Place::Drive),
+    },
 ];
+
+/// Ce que rend `sauvegarde-maintenant` : la derniere sauvegarde (`compagnie::sauvegarde`), et ce qui l'a empechee.
+#[derive(Debug, Serialize)]
+struct SauvegardeFaite {
+    phrase: Phrase,
+    /// L'ecran ou elle s'est faite reste : sa phrase se dit.
+    apres: crate::ecran::ApresLeGeste,
+    sauvegarde: Option<compagnie::sauvegarde::Derniere>,
+    erreur: Option<String>,
+}
+
+impl Dite for SauvegardeFaite {
+    fn phrase(&self) -> &Phrase {
+        &self.phrase
+    }
+}
+
+/// La sauvegarde seule, comme la seconde moitie d'un passage de la veille (`gestes::ouverture`).
+fn sauvegarde_maintenant(ctx: &droit::contexte::Contexte) -> R<SauvegardeFaite> {
+    use crate::gestes::ouverture::{ouverture, Clients, Options};
+    let opt = Options { sauvegarde_seule: true, incidents_editeur: false, ..Options::entiere() };
+    let r = ouverture(ctx, &opt, Clients::default(), None, std::time::Instant::now())?;
+    // Sans la main sur le Drive, rien n'est parti : la phrase le dit (`SansLaMain`).
+    let sans_la_main = r.sauvegarde.as_ref().and_then(|s| s.sans_la_main.as_ref()).map(|s| s.phrase());
+    let erreurs: Vec<String> = sans_la_main.into_iter().chain(r.manquants).chain(r.incidents).collect();
+    let s = compagnie::sauvegarde::derniere(&ctx.racine).map_err(|e| e.echec)?;
+    let phrase = match (erreurs.is_empty(), &s) {
+        (false, _) => socle::phrase!("Sauvegarde : {}", erreurs.join(" ")),
+        (true, None) => Phrase::fixe("Aucune sauvegarde faite."),
+        (true, Some(d)) => socle::phrase!("Dernière sauvegarde : {}, {} fichiers.", socle::paris::ecrit::saisie::texte(d.quand), d.fichiers),
+    };
+    Ok(SauvegardeFaite { phrase, apres: crate::ecran::ApresLeGeste::Garder, sauvegarde: s, erreur: (!erreurs.is_empty()).then(|| erreurs.join(" ")) })
+}
 
 charge! {
     motdepasse = dit("Mot de passe du logiciel", "le mot de passe du logiciel, tapé dans la page ; par moteur route, le moteur le demande lui-même à un humain");
@@ -211,6 +257,10 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
         Route::DrivePrendreLaMain => {
             let ChargePrendreLaMain {} = charge.lire()?;
             en_json(prendre_la_main(&porte.ctx.racine, charge.mot_de_passe(), porte.options.lacher.as_ref())?)
+        }
+        Route::SauvegardeMaintenant => {
+            let SansCharge {} = charge.lire()?;
+            en_json(sauvegarde_maintenant(porte.ctx)?)
         }
         autre => Err(crate::enveloppe::route_inconnue(autre.nom())),
     }

@@ -340,7 +340,11 @@ const OU_LE_LIRE: &str = "La CARSAT notifie à la compagnie son code risque et s
 
 /// Le risque tel que l'arrete de l'annee l'ecrit : son code, son libelle et ses precisions.
 fn risque_dit(r: &RisqueAtmp) -> String {
-    let code = r.code_arrete.as_ref().map(CodeRisqueAt::a_l_arrete).unwrap_or_else(|| r.code.to_string());
+    // L'arrete ecrit certains codes autrement que la DSN (`code_arrete`) ; les autres, il les ecrit tels quels.
+    let code = match &r.code_arrete {
+        Some(c) => c.a_l_arrete(),
+        None => r.code.to_string(),
+    };
     let precisions: String = r.precisions.iter().map(|p| format!(" ({})", p)).collect();
     format!("Risque {} : {}{}.", code, r.libelle, precisions)
 }
@@ -386,7 +390,11 @@ pub(crate) fn dit_de_la_case(ctx: &Contexte) -> R<DitDeLaCase> {
     let (nom, risque) = risques.nom_de(&code);
     let (phrase, explication) = dire(ctx.taux_atmp_de(an), an, &nom);
     Ok(DitDeLaCase {
-        dit: explication.map(|e| vec![phrase, e]).unwrap_or_default(),
+        // Le taux de l'annee lu, la case ne dit rien sous elle : ses cases le montrent.
+        dit: match explication {
+            Some(e) => vec![phrase, e],
+            None => Vec::new(),
+        },
         info: info(lignes, risque),
         propose_depuis: an.suivante()?.premier_jour(),
     })

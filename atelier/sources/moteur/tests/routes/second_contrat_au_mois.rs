@@ -57,7 +57,9 @@ fn les_primes_d_un_cdi_ecrit_avant_se_lisent_en_lignes() {
     let (_, c) = rejouer_dossier(&sc, &d);
 
     let saisie = json!({"salarie": "SVOBODA", "nature": "cdi", "debut": "2026-01-05", "salaire_mensuel": 3400, "quotite_contrat": nombre("151.67")});
-    let neuve = reussi(&saisir(&c, "2026-01", None, &saisie, "2026-01-05"))["engagement"].clone();
+    reussi(&saisir(&c, "2026-01", None, &saisie, "2026-01-05"));
+    // La carte telle que ses fichiers la disent au moment du geste : son identite suit ce qui y est ecrit.
+    let ecrite = || json!({"ecrite": crate::outils::identite(&c, crate::outils::le_mois("2026-01"), "SVOBODA", None)});
     let fichier = "engagements/2026-01.json";
     let carte_ecrite = |f: &serde_json::Value| -> serde_json::Value {
         f["engagements"].as_array().unwrap().iter().find(|e| e["saisie"]["carte"]["salarie"] == "SVOBODA").expect("le CDI de SVOBODA")["saisie"]["carte"].clone()
@@ -83,12 +85,12 @@ fn les_primes_d_un_cdi_ecrit_avant_se_lisent_en_lignes() {
     assert!(ouverte.to_string().contains("« Rubrique » de la prime de 20"), "{}", ouverte);
 
     // Un enregistrement les reecrit telles quelles.
-    reussi(&route(&c, "enregistrer-saisie", json!({"mois": "2026-01", "carte": {"ecrite": neuve}, "changements": [{"case": "lieu", "valeur": "Nantes"}]}), "2026-01-05"));
+    reussi(&route(&c, "enregistrer-saisie", json!({"mois": "2026-01", "carte": ecrite(), "changements": [{"case": "lieu", "valeur": "Nantes"}]}), "2026-01-05"));
     deux_primes(&carte_ecrite(&crate::outils::lire(&c, fichier))["primes"]);
 
     // Sa rubrique dite, la carte se calcule : chaque prime est la ligne que le calcul posait, son libelle compris.
     let dite = json!([nommee, {"montant": 20, "rubrique": "prime", "libelle": null}]);
-    reussi(&route(&c, "enregistrer-saisie", json!({"mois": "2026-01", "carte": {"ecrite": neuve}, "changements": [{"case": "primes", "valeur": dite}]}), "2026-01-05"));
+    reussi(&route(&c, "enregistrer-saisie", json!({"mois": "2026-01", "carte": ecrite(), "changements": [{"case": "primes", "valeur": dite}]}), "2026-01-05"));
     let ouverte = crate::outils::carte_ouverte(&c, "2026-01", "SVOBODA", "2026-01-05");
     let lignes = ouverte["remuneration"].as_array().unwrap_or_else(|| panic!("sa paie : {}", ouverte));
     let primes: Vec<&serde_json::Value> = lignes.iter().filter(|l| l["rubrique"] == "prime").collect();
