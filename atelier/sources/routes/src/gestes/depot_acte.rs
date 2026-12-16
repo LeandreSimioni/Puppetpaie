@@ -333,10 +333,10 @@ fn remplacement_en_regle(m: &mut crate::etapes::Moteur, le_mois: Mois, a: &Trace
 }
 
 /// CE QUI PART D'UN DEPOT REEL (`envois_en_fond::partir`) : `quoi`, a sa place `place`, et le depot du fichier `chemin`,
-/// rouvert s'il n'est pas alle au bout ; le fichier s'y designe par le chemin absolu de celui qui part : une charge de
-/// `deposer` lit un chemin absolu tel quel (`depots::resoudre`), quel que soit le dossier d'ou l'on a ouvert la compagnie.
-fn ce_qui_part(chemin: &Path, sorte: crate::depots::Quoi, place: crate::envois_en_fond::PlaceDeLEnvoi, quoi: String) -> R<crate::envois_en_fond::EnvoiQuiPart> {
-    let d = crate::depots::Designation { quoi: sorte, ..crate::depots::Designation::du_fichier(compagnie::installation::absolu(chemin)?) };
+/// rouvert s'il n'est pas alle au bout ; le fichier s'y designe par son chemin dans les sorties de son mois, relatif a la
+/// compagnie `racine` (`depots::DeclarationEcrite`) : une charge ne nomme jamais un chemin absolu.
+fn ce_qui_part(racine: &Path, chemin: &Path, sorte: crate::depots::Quoi, place: crate::envois_en_fond::PlaceDeLEnvoi, quoi: String) -> R<crate::envois_en_fond::EnvoiQuiPart> {
+    let d = crate::depots::Designation { quoi: sorte, ..crate::depots::Designation::du_fichier(crate::depots::DeclarationEcrite::du_fichier(racine, chemin)?.chemin()) };
     Ok(crate::envois_en_fond::EnvoiQuiPart { quoi, place, refaire: Some(crate::etapes::refaire_le_depot(d)), avertissements: Vec::new() })
 }
 
@@ -788,7 +788,7 @@ fn poster_dsn(ctx: &Contexte, fichier: &Path, mode: Mode, preuve: Option<&Preuve
         } else {
             ("DSN", crate::envois_en_fond::PlaceDeLEnvoi::Etape { mois: le_mois, etape: crate::etapes::QuelleEtape::Dsn, part: crate::envois_en_fond::CeQuiPartDeLEtape::Dsn(nic.cloned()) })
         };
-        crate::envois_en_fond::partir(ctx, || ce_qui_part(&chemin, crate::depots::Quoi::Dsn, place, format!("{} {}", quoi, socle::texte::de(&le_mois.libelle(socle::mois::Graphie::Accentuee)))))?;
+        crate::envois_en_fond::partir(ctx, || ce_qui_part(&ctx.racine, &chemin, crate::depots::Quoi::Dsn, place, format!("{} {}", quoi, socle::texte::de(&le_mois.libelle(socle::mois::Graphie::Accentuee)))))?;
     }
     // L'empreinte du fichier lu pour partir (un test est basculé ou renuméroté avant d'être porté), prise ici : la
     // ligne du journal la portera.
@@ -984,7 +984,7 @@ fn poster_dpae(ctx: &Contexte, fichier: &Path, mode: Mode, preuve: Option<&Preuv
     if mode == Mode::Reel {
         let part = crate::envois_en_fond::CeQuiPartDeLEtape::Contrats(embauches.iter().map(|x| (x.salarie.clone(), x.numero.clone())).collect());
         let place = crate::envois_en_fond::PlaceDeLEnvoi::Etape { mois: le_mois, etape: crate::etapes::QuelleEtape::Dpae, part };
-        crate::envois_en_fond::partir(ctx, || ce_qui_part(&chemin, crate::depots::Quoi::Dpae, place, format!("DPAE {}", socle::texte::de(&le_mois.libelle(socle::mois::Graphie::Accentuee)))))?;
+        crate::envois_en_fond::partir(ctx, || ce_qui_part(&ctx.racine, &chemin, crate::depots::Quoi::Dpae, place, format!("DPAE {}", socle::texte::de(&le_mois.libelle(socle::mois::Graphie::Accentuee)))))?;
     }
     // L'empreinte de ce qui part, prise ici, sur les octets lus du fichier (avant la bascule d'un test) : la ligne du
     // journal la portera.

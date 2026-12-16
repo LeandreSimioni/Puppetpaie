@@ -1249,6 +1249,24 @@ mod enregistreur {
     use std::io::Write;
     use std::sync::{Mutex, OnceLock};
 
+    /// Un chemin POSIX normalisé : les `//` et les `.` intermédiaires s'en vont, un `/`
+    /// de tete reste (deux, s'il y en a exactement deux).
+    fn normaliser(t: &str) -> String {
+        let tete = if t.starts_with("//") && !t.starts_with("///") {
+            "//"
+        } else if t.starts_with('/') {
+            "/"
+        } else {
+            ""
+        };
+        let morceaux: Vec<&str> = t.split('/').filter(|m| !m.is_empty() && *m != ".").collect();
+        let corps = morceaux.join("/");
+        if tete.is_empty() && corps.is_empty() {
+            return ".".to_string();
+        }
+        format!("{}{}", tete, corps)
+    }
+
     /// L'enregistreur de la fenetre de l'atelier : un seul par processus, pose au lancement (`demarrer`).
     pub struct Enregistreur {
         dossier: PathBuf,
@@ -1417,7 +1435,7 @@ mod enregistreur {
             for &cle in CleDeDepot::TOUTES {
                 let chemin = match depots.get(&cle).and_then(Option::as_deref).map(Path::to_string_lossy) {
                     Some(s) if !s.trim().is_empty() => {
-                        let p = PathBuf::from(crate::depots::normaliser(s.trim()));
+                        let p = PathBuf::from(normaliser(s.trim()));
                         if p.is_absolute() {
                             p
                         } else {

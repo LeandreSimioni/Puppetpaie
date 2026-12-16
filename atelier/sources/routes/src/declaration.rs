@@ -103,6 +103,7 @@ formes! {
         std::path::PathBuf,
         socle::forme::TexteDit,
         socle::fichiers::NomDeFichier,
+        socle::fichiers::CheminRelatif,
         compagnie::incidents::CleDIncident,
         socle::paris::HeureDuJour,
         droit::contexte::SalarieDesigne,

@@ -373,6 +373,20 @@ impl SorteDePieceProduite {
     pub fn du_nom(nom: &str) -> Option<(SorteDePieceProduite, &str)> {
         SorteDePieceProduite::TOUTES.iter().find_map(|s| nom.strip_prefix(s.prefixe()).map(|reste| (*s, reste)))
     }
+
+    /// UNE DECLARATION : ce qu'un depot envoie tel quel a un organisme (une DSN, une DPAE, un signalement d'arret, de
+    /// reprise ou de fin de contrat, un amorcage), avec ce qui s'ecrit a cote d'elle sous son nom (son recapitulatif).
+    pub const fn est_une_declaration(self) -> bool {
+        matches!(
+            self,
+            SorteDePieceProduite::Dsn
+                | SorteDePieceProduite::Dpae
+                | SorteDePieceProduite::Amorcage
+                | SorteDePieceProduite::SignalementArret
+                | SorteDePieceProduite::SignalementReprise
+                | SorteDePieceProduite::SignalementFinContrat
+        )
+    }
 }
 
 /// CE QU'EST UN FICHIER QU'UNE LIGNE DU JOURNAL NOMME, dit par l'acte de la ligne, jamais par le nom seul : le fichier

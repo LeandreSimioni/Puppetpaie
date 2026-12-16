@@ -27,7 +27,7 @@ use envois::suites::ADire;
 use socle::date::{Jour, PeriodeOuverte};
 use socle::paris::Moment;
 use socle::echec::{erreur, Classe, Echec, R};
-use socle::fichiers::{dossier_du_code, NomDeFichier};
+use socle::fichiers::{dossier_du_code, CheminRelatif, NomDeFichier};
 use socle::mode::Mode;
 use socle::mois::{Graphie, Mois};
 use socle::texte::Phrase;
@@ -45,7 +45,7 @@ use crate::catalogue::{Ecran, Place};
 const QUOI: Legende = dit("DPAE ou DSN", "la déclaration (un signalement est une DSN)");
 const ETABLISSEMENT: Legende = dit("Établissement", "le NIC de l'établissement (DSN), le principal sinon").avancee();
 const ENGAGEMENTS: Legende = dit("Embauches", "seulement ces embauches (DPAE) : [{salarie, numero}]").avancee();
-const SIGNALEMENT: Legende = dit("Signalement", "un signalement écrit, tel que sa route le rend, à la place du mois ; un chemin relatif se lit depuis la compagnie").avancee();
+const SIGNALEMENT: Legende = dit("Signalement", "un signalement écrit, tel que sa route le rend (sorties/<mois>/<nom>), à la place du mois").avancee();
 /// L'exemple : la DPAE de novembre, que `depot-apercu` ecrit.
 const DPAE_DE_L_EXEMPLE: &str = r#"{"quoi":"dpae","mois":"2026-11"}"#;
 const ILLISIBLE_FICHIER: Refus = Refus { classe: Classe::FichierAbsent, corriger: "le signalement : le fichier que sa route a rendu" };
@@ -66,13 +66,17 @@ pub const ROUTES: &[Fiche] = &[
     },
     Fiche {
         route: Route::FichierDeLaDeclaration,
-        geste: "Montrer le fichier d'une DSN ou d'une DPAE tel qu'il part, sans rien y changer.",
+        geste: "Montrer le fichier d'une DSN, d'une DPAE ou d'un signalement tel qu'il part, sans rien y changer.",
         charge: &ChargeDuFichier::CHARGE,
-        // La DPAE de novembre, que l'exemple de `depot-apercu` vient d'ecrire.
-        exemple: r#"{"fichier":"sorties/2026-11/DPAE_Novembre2026.txt"}"#,
+        // La DPAE de novembre, sous le nom que lui donne l'exemple de `depot-apercu` (celui que lit aussi l'exemple de
+        // `piece-partie`).
+        exemple: r#"{"mois":"2026-11","fichier":"DPAE_Novembre2026.txt"}"#,
         rend: "phrase ; la boîte : titre (le nom du fichier), fermer, texte_du_fichier (le fichier tel qu'il part, lu en latin-1, fins de ligne comprises)",
         refus: &[
-            Refus { classe: Classe::FichierAbsent, corriger: "le fichier : celui que depot-apercu a rendu" },
+            crate::catalogue::FORME,
+            Refus { classe: Classe::Refuse, corriger: "le fichier : une DSN, une DPAE ou un signalement des sorties du mois ; rien n'est lu" },
+            Refus { classe: Classe::FichierAbsent, corriger: "le fichier et son mois : ceux que rend le geste « Voir le fichier »" },
+            Refus { classe: Classe::Illisible, corriger: "l'archive de l'exercice, que la phrase dit illisible" },
             Refus { classe: Classe::Disque, corriger: "le fichier, que la phrase dit illisible" },
         ],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
@@ -191,7 +195,7 @@ charge! {
         #[serde(skip_serializing_if = "Option::is_none")]
         pub(crate) engagements: Option<Vec<EmbaucheDesignee>> = ENGAGEMENTS,
         #[serde(skip_serializing_if = "Option::is_none")]
-        pub(crate) fichier: Option<PathBuf> = SIGNALEMENT,
+        pub(crate) fichier: Option<CheminRelatif> = SIGNALEMENT,
     }
 }
 
@@ -202,7 +206,7 @@ impl Designation {
     }
 
     /// Le signalement ecrit `fichier`.
-    pub(crate) fn du_fichier(fichier: PathBuf) -> Designation {
+    pub(crate) fn du_fichier(fichier: CheminRelatif) -> Designation {
         Designation { quoi: Quoi::Dsn, mois: None, etablissement: None, engagements: None, fichier: Some(fichier) }
     }
 
@@ -226,7 +230,7 @@ charge! {
         #[serde(skip_serializing_if = "Option::is_none")]
         engagements: Option<Vec<EmbaucheDesignee>> = ENGAGEMENTS,
         #[serde(skip_serializing_if = "Option::is_none")]
-        fichier: Option<PathBuf> = SIGNALEMENT,
+        fichier: Option<CheminRelatif> = SIGNALEMENT,
         #[serde(skip_serializing_if = "Option::is_none")]
         mode: Option<Mode> = dit("Test ou réel", "le réel demande le mot de passe du logiciel, tapé par un humain au moment de l'acte"),
         #[serde(skip_serializing_if = "Option::is_none")]
@@ -354,20 +358,23 @@ pub(crate) enum ChargeDuDepot {
 }
 
 charge! {
-    /// La charge de `fichier-de-la-declaration` : le fichier d'une DSN ou d'une DPAE, tel que `depot-apercu` le rend.
+    /// La charge de `fichier-de-la-declaration` : une declaration des sorties d'un mois, son mois et son nom seul, comme
+    /// la piece partie d'un mois (`documents::ChargePiecePartie`) ; un nom ne mene a rien d'autre (`DeclarationEcrite`).
     #[derive(Debug, Clone, Serialize)]
     pub(crate) struct ChargeDuFichier {
-        fichier: PathBuf = dit("Fichier", "la déclaration, telle que depot-apercu la rend ; un chemin relatif se lit depuis la compagnie"),
+        mois: Mois = legendes::MOIS,
+        #[serde(deserialize_with = "socle::fichiers::ecrit_ailleurs::nom")]
+        fichier: NomDeFichier = dit("Fichier", "le nom de la DSN, de la DPAE ou du signalement, dans les sorties du mois"),
     }
 }
 
 /// « Voir le fichier » : le geste de la boite du depot qui ouvre le fichier tel qu'il part (`fichier-de-la-declaration`).
 const VOIR_LE_FICHIER: crate::catalogue::Affiche = crate::catalogue::Affiche::new("Voir le fichier");
 
-/// Le geste « Voir le fichier » du fichier `chemin`, tel que `designee` l'a resolu (le chemin que `depot-apercu` rend
-/// aussi), en bouton secondaire.
-fn voir_le_fichier(chemin: &Path) -> crate::imprevus::GesteDeRoute<ChargeDuFichier> {
-    crate::imprevus::GesteDeRoute::sans_cases(Route::FichierDeLaDeclaration, ChargeDuFichier { fichier: chemin.to_path_buf() }, VOIR_LE_FICHIER).secondaire()
+/// Le geste « Voir le fichier » de la declaration `d`, en bouton secondaire : son mois et son nom, jamais un chemin.
+fn voir_le_fichier(d: &DeclarationEcrite) -> crate::imprevus::GesteDeRoute<ChargeDuFichier> {
+    let charge = ChargeDuFichier { mois: d.mois, fichier: d.nom.clone() };
+    crate::imprevus::GesteDeRoute::sans_cases(Route::FichierDeLaDeclaration, charge, VOIR_LE_FICHIER).secondaire()
 }
 
 /// La reponse de `fichier-de-la-declaration` : sa phrase, et la boite qui montre le fichier tel qu'il part.
@@ -384,13 +391,13 @@ impl Dite for FichierDeLaDeclaration {
     }
 }
 
-/// `fichier-de-la-declaration` : le fichier, resolu a la porte (`resoudre`), lu tel qu'il est, rien n'y change. Une DSN
-/// et une DPAE s'ecrivent en latin-1 (`declarations::dsn`, en tete : « ecrites en latin-1 » ; la DPAE, `latin1`) : chaque
-/// octet est son caractere, fins de ligne comprises.
+/// `fichier-de-la-declaration` : la declaration, trouvee a la porte des sorties de son mois (`DeclarationEcrite::ouvrir`),
+/// lue telle qu'elle est, rien n'y change. Une DSN et une DPAE s'ecrivent en latin-1 (`declarations::dsn`, en tete :
+/// « ecrites en latin-1 » ; la DPAE, `latin1`) : chaque octet est son caractere, fins de ligne comprises.
 fn fichier_de_la_declaration(ctx: &Contexte, c: ChargeDuFichier) -> R<FichierDeLaDeclaration> {
-    let chemin = resoudre(&ctx.racine, &c.fichier)?;
-    let nom = NomDeFichier::du(&chemin)?;
-    let texte = socle::texte::texte_latin1(&lire_octets(&chemin)?);
+    let d = DeclarationEcrite::de(c.mois, c.fichier)?;
+    let texte = socle::texte::texte_latin1(&lire_octets(&d.ouvrir(&ctx.racine)?)?);
+    let nom = d.nom;
     Ok(FichierDeLaDeclaration {
         phrase: socle::phrase!("{}, tel qu'il part.", nom.texte()),
         boite: crate::ecran::EcranEnBoite {
@@ -410,7 +417,7 @@ fn fichier_de_la_declaration(ctx: &Contexte, c: ChargeDuFichier) -> R<FichierDeL
 /// rendu le fait chercher (`attendre`, `bilan-repetition`) tant que son suivi n'a pas passe son delai.
 #[allow(clippy::too_many_arguments)]
 fn ecran_du_depot(
-    fichier: &Path,
+    fichier: &DeclarationEcrite,
     titre: String,
     declare: crate::apercu_dsn::CeQuElleDeclare<ChargeDuDepot, crate::imprevus::ValeursDeDepart, crate::imprevus::ChoixDesCases>,
     avis: (&[crate::mois::AvisVu], &[crate::mois::AvisVu]),
@@ -975,15 +982,15 @@ pub struct DitALEcriture {
 /// qui dit la meme chose : le test vaut pour le reel, regle 10) ; partie en reel, celle qui est partie, sauf si elle est
 /// a corriger. La DPAE du mois (`quoi` : dpae, `mois`, `engagements`) : celle de ces embauches, ou de celles qui restent
 /// a declarer (`dpae`, meme reprise) ; une fois partie, il n'en reste aucune a declarer, et c'est celle qui est partie
-/// (`partie`), jamais refaite (regle 4). `fichier` : un signalement ecrit, resolu ici (`resoudre`). Le chemin rendu est
+/// (`partie`), jamais refaite (regle 4). `fichier` : un signalement ecrit, resolu ici (`DeclarationEcrite`). Le chemin rendu est
 /// resolu : ce qui suit le lit tel quel. `pour` : la DSN de son depot, qui fabrique d'abord les bulletins du mois
 /// qui manquent, ou de son apercu, qui n'en fabrique aucun (`depart::DsnPour`).
 pub fn designee(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, d: &Designation, pour: crate::gestes::depart::DsnPour) -> R<(PathBuf, DitALEcriture)> {
     // Un signalement se nomme par son fichier, la declaration du mois par son mois : les deux ne designent pas la meme.
-    let (le_mois, fichier) = (d.mois, d.fichier.as_deref().filter(|f| !f.as_os_str().is_empty()));
+    let (le_mois, fichier) = (d.mois, d.fichier.as_ref());
     let Some(le_mois) = le_mois else {
         let f = fichier.ok_or_else(|| socle::fichiers::manque("fichier"))?;
-        return Ok((resoudre(&ctx.racine, f)?, DitALEcriture::default()));
+        return Ok((DeclarationEcrite::du_chemin(f)?.ouvrir(&ctx.racine)?, DitALEcriture::default()));
     };
     if fichier.is_some() {
         return Err(socle::echec::a_la_cle(
@@ -1281,57 +1288,59 @@ pub(crate) fn bilan_repetition_route(escalier: &crate::guichet::Escalier, charge
 
 // ------------------------------------------------------------------ les chemins
 
-/// Un chemin POSIX normalisé : les `//` et les `.` intermédiaires s'en vont, un `/`
-/// de tete reste (deux, s'il y en a exactement deux).
-pub(crate) fn normaliser(t: &str) -> String {
-    let tete = if t.starts_with("//") && !t.starts_with("///") {
-        "//"
-    } else if t.starts_with('/') {
-        "/"
-    } else {
-        ""
-    };
-    let morceaux: Vec<&str> = t.split('/').filter(|m| !m.is_empty() && *m != ".").collect();
-    let corps = morceaux.join("/");
-    if tete.is_empty() && corps.is_empty() {
-        return ".".to_string();
-    }
-    format!("{}{}", tete, corps)
+/// UNE DECLARATION ECRITE DANS LES SORTIES D'UN MOIS (`sorties/<mois>/<nom>`) : la seule chose qu'une charge designe par
+/// son fichier (le signalement de `deposer`, `depot-apercu`, `bilan-repetition` ; le fichier que montre
+/// `fichier-de-la-declaration`). Un nom d'une autre sorte (`SorteDePieceProduite::est_une_declaration`), un chemin hors
+/// des sorties d'un mois, absolu ou qui remonte, ne designe rien : une charge ne fait lire aucun autre fichier.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct DeclarationEcrite {
+    mois: Mois,
+    nom: NomDeFichier,
 }
 
-fn existe(t: &str) -> bool {
-    !t.contains('\0') && Path::new(t).exists()
-}
-
-/// LE FICHIER D'UNE CHARGE (le signalement de `deposer`, `depot-apercu`, `bilan-repetition`), et le seul endroit qui le
-/// trouve : un chemin absolu se lit tel quel ; un chemin relatif se lit depuis la compagnie, par la porte des sorties
-/// d'un mois (`SortiesDuMois::a_ouvrir` : la piece d'un mois d'une annee close se lit dans l'archive de son exercice),
-/// jamais depuis le dossier ou l'on a lance la commande. Il se resout une fois, a la porte de la route
-/// (`designee`, `fichier_du_test`) ; ce qui suit prend le chemin resolu. Un fichier qui n'y est pas se dit introuvable
-/// (`FichierAbsent`). Rend le chemin, normalisé. La declaration d'un mois se designe par le mois de la charge
-/// (`Designation::mois`), jamais par un chemin.
-pub fn resoudre(racine: &Path, chemin: &Path) -> R<PathBuf> {
-    let t = chemin.to_string_lossy();
-    if t.chars().all(socle::texte::blanc) {
-        return Err(erreur(Classe::FichierAbsent, "Aucun fichier indiqué."));
-    }
-    let p = normaliser(&t);
-    let tel_quel = Path::new(&p);
-    let candidat = if tel_quel.is_absolute() || p.starts_with('/') {
-        tel_quel.to_path_buf()
-    } else {
-        // Un chemin qui n'est pas un chemin relatif a la compagnie (`..`, un lecteur) ne mene a aucune piece d'un mois :
-        // il se joint tel quel a la compagnie.
-        match socle::fichiers::CheminRelatif::du(tel_quel) {
-            Ok(rel) => documents::sorties_du_mois::SortiesDuMois::a_ouvrir(racine, &rel)?,
-            Err(_) => racine.join(&p),
+impl DeclarationEcrite {
+    /// La declaration `nom` des sorties du mois `mois` ; un nom qui n'est pas celui d'une declaration se refuse.
+    pub(crate) fn de(mois: Mois, nom: NomDeFichier) -> R<DeclarationEcrite> {
+        match SorteDePieceProduite::du_nom(nom.texte()) {
+            Some((s, _)) if s.est_une_declaration() => Ok(DeclarationEcrite { mois, nom }),
+            _ => Err(socle::refus!("{} n'est pas une déclaration : une DSN, une DPAE ou un signalement.", nom)),
         }
-    };
-    if existe(&candidat.to_string_lossy()) {
-        return Ok(candidat);
     }
-    // La phrase en mots, le chemin a part : un nom de piece porte des tirets bas, que l'ecran ne montre pas.
-    Err(socle::echec::au_chemin("Ce fichier n'est pas dans la compagnie.", &candidat).reclasser(Classe::FichierAbsent))
+
+    /// La declaration du chemin `chemin`, relatif a la compagnie : `sorties/<mois>/<nom>`, et rien d'autre.
+    pub(crate) fn du_chemin(chemin: &CheminRelatif) -> R<DeclarationEcrite> {
+        let hors = || socle::refus!("{} n'est pas une déclaration des sorties d'un mois (sorties/<mois>/<nom>).", chemin);
+        let dossier = chemin.parent().ok_or_else(hors)?;
+        let mois = Mois::du_nom(std::ffi::OsStr::new(dossier.nom().texte())).ok_or_else(hors)?;
+        if dossier != documents::DossierDuMois::Sorties.chemin(mois) {
+            return Err(hors());
+        }
+        DeclarationEcrite::de(mois, chemin.nom())
+    }
+
+    /// La declaration du fichier `p` que la porte des sorties d'un mois a donne (`SortiesDuMois::rendu`).
+    pub(crate) fn du_fichier(racine: &Path, p: &Path) -> R<DeclarationEcrite> {
+        DeclarationEcrite::du_chemin(&documents::sorties_du_mois::SortiesDuMois::rendu(racine, p)?)
+    }
+
+    /// Son chemin, relatif a la compagnie.
+    pub(crate) fn chemin(&self) -> CheminRelatif {
+        documents::DossierDuMois::Sorties.chemin(self.mois).joint(&self.nom)
+    }
+
+    /// LE FICHIER A LIRE, et le seul endroit qui le trouve : par la porte des sorties de son mois
+    /// (`SortiesDuMois::a_ouvrir` : la piece d'un mois d'une annee close se lit dans l'archive de son exercice), jamais
+    /// depuis le dossier ou l'on a lance la commande. Il se resout une fois, a la porte de la route (`designee`,
+    /// `fichier_du_test`, `fichier_de_la_declaration`) ; ce qui suit prend le chemin resolu. Un fichier qui n'y est pas
+    /// se dit introuvable (`FichierAbsent`).
+    pub(crate) fn ouvrir(&self, racine: &Path) -> R<PathBuf> {
+        let p = documents::sorties_du_mois::SortiesDuMois::a_ouvrir(racine, &self.chemin())?;
+        if p.is_file() {
+            return Ok(p);
+        }
+        // La phrase en mots, le chemin a part : un nom de piece porte des tirets bas, que l'ecran ne montre pas.
+        Err(socle::echec::au_chemin("Ce fichier n'est pas dans la compagnie.", &p).reclasser(Classe::FichierAbsent))
+    }
 }
 
 /// `read_bytes`, l'erreur du disque sous sa classe.
@@ -1550,6 +1559,8 @@ fn tableau_des_embauches(embauches: &[EmbaucheDuFichier]) -> socle::ecran::Table
 fn depot_apercu(ctx: &Contexte, d: Designation) -> R<DepotApercu> {
     let compagnie = &variables_de_la_compagnie(&ctx.lu);
     let (fichier, dit) = designee(ctx, compagnie, &d, crate::gestes::depart::DsnPour::Apercu)?;
+    // Ce que « Voir le fichier » nomme : son mois et son nom, jamais le chemin resolu.
+    let declaration = DeclarationEcrite::du_fichier(&ctx.racine, &fichier)?;
     let une_fois = |l: Vec<crate::mois::AvisVu>| {
         let mut vus: Vec<crate::mois::AvisVu> = Vec::new();
         l.into_iter().filter(|x| if vus.contains(x) { false } else { vus.push(x.clone()); true }).collect::<Vec<_>>()
@@ -1595,7 +1606,7 @@ fn depot_apercu(ctx: &Contexte, d: Designation) -> R<DepotApercu> {
             let remplacement = a.remplacement.as_ref().and_then(|r| r.etat.phrase.as_ref()).map(|p| socle::phrase!("{}", p));
             let phrases = phrases(vec![remplacement, Some(etat)], &encarts, &depots.2);
             let titre = format!("Déposer la DSN — {}", a.mois.libelle(Graphie::Accentuee));
-            let boite = ecran_du_depot(&fichier, titre, a.ce_qu_elle_declare(), (&avertissements, &informations), encarts, &a.repetition, depots, attendre(&a.repetition));
+            let boite = ecran_du_depot(&declaration, titre, a.ce_qu_elle_declare(), (&avertissements, &informations), encarts, &a.repetition, depots, attendre(&a.repetition));
             DepotApercu::Dsn(Dit { phrase, demande, phrases, apercu: a, boite })
         }
         Quoi::Dpae => {
@@ -1629,18 +1640,18 @@ fn depot_apercu(ctx: &Contexte, d: Designation) -> R<DepotApercu> {
                 tableaux: vec![a.tableau.clone()],
                 rangs: Vec::new(),
             };
-            let boite = ecran_du_depot(&fichier, titre, declare, (&avertissements, &informations), encarts, &a.repetition, depots, attendre(&a.repetition));
+            let boite = ecran_du_depot(&declaration, titre, declare, (&avertissements, &informations), encarts, &a.repetition, depots, attendre(&a.repetition));
             DepotApercu::Dpae(Dit { phrase, demande, phrases, apercu: a, boite })
         }
     })
 }
 
 /// Le fichier dont on suit le test : ce qui est parti pour la designation (`partie`), ou le signalement nomme, resolu
-/// ici (`resoudre`).
+/// ici (`DeclarationEcrite`).
 fn fichier_du_test(ctx: &Contexte, d: &Designation) -> R<PathBuf> {
     match d.mois {
         Some(m) => partie(ctx, d, m)?.ok_or_else(|| refus(format!("Rien n'est parti pour {} : le déposer d'abord en test.", m))),
-        None => resoudre(&ctx.racine, d.fichier.as_deref().filter(|f| !f.as_os_str().is_empty()).ok_or_else(|| socle::fichiers::manque("fichier"))?),
+        None => DeclarationEcrite::du_chemin(d.fichier.as_ref().ok_or_else(|| socle::fichiers::manque("fichier"))?)?.ouvrir(&ctx.racine),
     }
 }
 
