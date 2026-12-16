@@ -1801,7 +1801,17 @@ const caseDuGeste = (g, k) => (g.en_case === "couleur" ? `<label class="lien ges
 function gestesDansLOrdre(gestes, dansLAvance, garder = () => true) {
   const range = (g) => garder(g) && !dansLAvance && !g.en_case && gesteAvance(g);
   return gestes.map((g, k) => (!garder(g) ? "" : g.en_case ? caseDuGeste(g, k) : range(g) ? "" : boutonDuGeste(g, k))).join("")
-    + (gestes.some(range) ? `<details class="ligne-avance"><summary>${echapper(motDe("avance"))}</summary>${boutonsDesGestes(gestes, range)}</details>` : "");
+    + gestesSousLAvance(gestes, range);
+}
+
+/** LES GESTES RANGÉS SOUS « AVANCÉ » (#982) : chacun la pièce de la charte du bouton secondaire, à part des autres,
+ *  avec son « i » qui dit ce qu'il fait, la phrase de la fiche de sa route (`geste`, lue avec la réponse qui le porte,
+ *  `routesDesGestes`). Rien si aucun geste n'y va. */
+function gestesSousLAvance(gestes, range) {
+  if (!gestes.some(range)) return "";
+  const un = (g, k) => `<span class="colonne"><button class="secondaire${g.demande ? " envoi" : ""}" data-geste="${k}" data-route="${echapper(g.route)}">${echapper(g.libelle)}</button>${infoDuChamp(CATALOGUE[g.route].geste)}</span>`;
+  return `<details class="ligne-avance"><summary>${echapper(motDe("avance"))}</summary><div class="actions">${gestes
+    .map((g, k) => (range(g) && !g.en_case ? un(g, k) : "")).join("")}</div></details>`;
 }
 
 /** Un geste dont la route est avancée (sa fiche : `avance`) se range sous « Avancé ». */
@@ -1816,8 +1826,7 @@ const gesteAvance = (g) => !!CATALOGUE[g.route].avance;
  *  est déjà arrivé par « Avancé » (`dansLAvance`) : on n'y cache rien une seconde fois. */
 function boutonsRanges(gestes, dansLAvance = false) {
   if (dansLAvance) return boutonsDesGestes(gestes);
-  return `${boutonsDesGestes(gestes, (x) => !gesteAvance(x))}${gestes.some(gesteAvance)
-    ? `<details class="ligne-avance"><summary>${echapper(motDe("avance"))}</summary>${boutonsDesGestes(gestes, gesteAvance)}</details>` : ""}`;
+  return `${boutonsDesGestes(gestes, (x) => !gesteAvance(x))}${gestesSousLAvance(gestes, gesteAvance)}`;
 }
 
 /** Les champs de la fiche de la route du geste que sa boîte fait saisir (`cases`), dans l'ordre de la fiche. */
