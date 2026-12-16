@@ -3921,6 +3921,16 @@ pub fn apres_une_mise_a_jour(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie,
     if let Err(e) = crate::proposees::RubriquesDesPaies::classer(&ctx.lu) {
         echecs.push(e.reformuler(|p| format!("Classement des rubriques : {}", p)));
     }
+    echecs.extend(rouvrir_ce_qui_n_est_pas_parti(ctx, compagnie, None, departs, rien_n_attend)?);
+    Ok(echecs)
+}
+
+/// CE QUI N'EST PAS PARTI SE RECALCULE : chaque engagement valide de chaque salarie se rouvre (`rouvrir`) depuis le premier
+/// mois dont ni le bulletin ni la DSN ne sont partis, et pas avant `a_partir_de` s'il est dit (le mois d'effet d'un taux
+/// AT/MP qui change : tant que la DSN n'est pas partie, la paie prend le taux en vigueur). Chaque salarie dans sa
+/// marche ; rend le refus de chaque salarie qui a echoue, son nom dit.
+pub fn rouvrir_ce_qui_n_est_pas_parti(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, a_partir_de: Option<Mois>, departs: &Departs, rien_n_attend: RienNAttend) -> R<Vec<Echec>> {
+    let mut echecs = Vec::new();
     let mut premiers: BTreeMap<IdSalarie, Mois> = BTreeMap::new();
     let mut partis: BTreeMap<IdSalarie, Mois> = BTreeMap::new();
     for o in crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.objets() {
@@ -3936,10 +3946,21 @@ pub fn apres_une_mise_a_jour(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie,
             Some(p) => premier.max(p.suivant()),
             None => premier,
         };
-        let brouillon = stock::Brouillon::ouvrir(&ctx.racine);
-        match rouvrir(ctx, compagnie, &s, depuis, departs, rien_n_attend) {
-            Ok(_) => brouillon.ecrire()?,
-            Err(e) => echecs.push(e.reformuler(|p| format!("{} : {}", ctx.nomme(&s), p))),
+        let depuis = match a_partir_de {
+            Some(m) => depuis.max(m),
+            None => depuis,
+        };
+        let nomme = |e: Echec| e.reformuler(|p| format!("{} : {}", ctx.nomme(&s), p));
+        // Sous le brouillon d'un geste deja ouvert (l'enregistrement d'une fiche), un refus fait tomber tout le geste : le
+        // brouillon est a celui qui l'a ouvert.
+        match stock::Brouillon::au_besoin(&ctx.racine) {
+            Some(brouillon) => match rouvrir(ctx, compagnie, &s, depuis, departs, rien_n_attend) {
+                Ok(_) => brouillon.ecrire()?,
+                Err(e) => echecs.push(nomme(e)),
+            },
+            None => {
+                rouvrir(ctx, compagnie, &s, depuis, departs, rien_n_attend).map_err(nomme)?;
+            }
         }
     }
     Ok(echecs)

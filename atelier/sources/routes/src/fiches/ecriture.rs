@@ -420,9 +420,10 @@ pub(crate) fn inscrire_taux_atmp(ctx: &Contexte, t: droit::fiche::TauxAtmp, note
     let ecrit = ecrire_ligne_atmp(&mut contenu, t, Some(note))?;
     if ecrit {
         ecrire_fichier::<FicheEntrepriseDatee>(ctx, &contenu)?;
-        // Le taux qui manquait a un chapitre refuse : ceux de tous se reessaient.
+        // Le taux qui manquait a un chapitre refuse : ceux de tous se reessaient ; ce qui n'est pas parti prend le taux.
         let brouillon = engagement::stock::Brouillon::au_besoin(&ctx.racine);
         reessayer_les_refus(ctx, None)?;
+        crate::atmp::recalculer_ce_qui_n_est_pas_parti(ctx)?;
         if let Some(b) = brouillon {
             b.ecrire()?;
         }
@@ -1660,6 +1661,7 @@ pub(crate) fn enregistrer_fiche(ctx: &Contexte, charge: ChargeEnregistrer) -> R<
         ChargeEnregistrer::Entreprise(e) => {
             let r = enregistrer::<FicheEntrepriseDatee>(ctx, e)?;
             reessayer_les_refus(ctx, None)?;
+            crate::atmp::recalculer_ce_qui_n_est_pas_parti(ctx)?;
             en_json(r)
         }
         ChargeEnregistrer::Salarie(e) => {

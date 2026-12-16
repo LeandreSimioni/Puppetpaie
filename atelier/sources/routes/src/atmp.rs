@@ -423,3 +423,35 @@ pub(crate) fn info_des_etablissements(ctx: &Contexte) -> R<Option<String>> {
     }
     Ok((!dits.is_empty()).then(|| dits.join(" ")))
 }
+
+/// CE QUI N'EST PAS PARTI PREND LE TAUX AT/MP QUI CHANGE : tant que la DSN d'un mois n'est pas partie, sa paie se
+/// recalcule au taux en vigueur, validee ou non. Apres l'ecriture de la fiche Employeur, ses lignes AT/MP (le siege et
+/// chaque autre etablissement) se comparent a celles qu'`avant` lisait ; si l'une a change, chaque salarie rouvre ce qui
+/// n'est pas parti a partir du mois de la plus ancienne (`engagement::etats::rouvrir_ce_qui_n_est_pas_parti`), dans la
+/// meme marche. Ce qui est parti ne bouge pas : l'avertissement de l'enregistrement le dit. Tant qu'une valeur d'une fiche
+/// attend d'etre saisie de nouveau (`redire`), rien ne se calcule.
+pub(crate) fn recalculer_ce_qui_n_est_pas_parti(avant: &Contexte) -> R<()> {
+    let relu = mur::relu(avant)?;
+    let Some(depuis) = premier_changement(avant.entreprise_brute(), relu.entreprise_brute()) else { return Ok(()) };
+    let Ok(rien_n_attend) = relu.rien_n_attend() else { return Ok(()) };
+    let compagnie = engagement::variables::variables_de_la_compagnie(&relu.lu);
+    let departs = envois::journal::lu(&relu.racine)?.departs;
+    let a_partir_de = depuis.map(|j| socle::mois::Mois::du_jour(&j));
+    match engagement::etats::rouvrir_ce_qui_n_est_pas_parti(&relu, &compagnie, a_partir_de, &departs, rien_n_attend)?.into_iter().next() {
+        Some(e) => Err(e),
+        None => Ok(()),
+    }
+}
+
+/// LE PREMIER JOUR OU UNE LIGNE AT/MP DIFFERE entre deux etats de la fiche Employeur : `None`, aucune ; `Some(None)`, une
+/// ligne de tout temps (sans date).
+fn premier_changement(a: &FicheEntrepriseDatee, b: &FicheEntrepriseDatee) -> Option<Option<Jour>> {
+    fn ecart<T: PartialEq>(a: &[(Option<Jour>, T)], b: &[(Option<Jour>, T)]) -> Option<Option<Jour>> {
+        a.iter().filter(|x| !b.contains(x)).chain(b.iter().filter(|x| !a.contains(x))).map(|(d, _)| *d).min()
+    }
+    let siege = |f: &FicheEntrepriseDatee| -> Vec<(Option<Jour>, Option<TauxAtmp>)> { f.taux_atmp.iter().flatten().map(|d| (d.depuis, d.valeur.clone())).collect() };
+    let autres = |f: &FicheEntrepriseDatee| -> Vec<(Option<Jour>, Vec<_>)> {
+        f.etablissements.iter().flatten().map(|d| (d.depuis, d.valeur.iter().flatten().map(|e: &Etablissement| (e.nic.clone(), e.taux_atmp.clone())).collect())).collect()
+    };
+    [ecart(&siege(a), &siege(b)), ecart(&autres(a), &autres(b))].into_iter().flatten().min()
+}
