@@ -86,7 +86,7 @@ pub const ROUTES: &[Fiche] = &[
         acte: Acte::Ecrit,
         phrase: 0,
         // `exporter` la rend en geste, une annee par geste, dans la regularisation CASC-SVP.
-        ecran: Ecran::GesteAvance(Place::Exports),
+        ecran: Ecran::Geste(Place::Exports),
     },
     Fiche {
         route: Route::Exporter,
@@ -157,7 +157,7 @@ pub const ROUTES: &[Fiche] = &[
         acte: Acte::Engage,
         phrase: 0,
         // `exporter` la rend en geste dans la regularisation CASC-SVP, la boite posee : une date par annee.
-        ecran: Ecran::GesteAvance(Place::Exports),
+        ecran: Ecran::Geste(Place::Exports),
     },
 ];
 

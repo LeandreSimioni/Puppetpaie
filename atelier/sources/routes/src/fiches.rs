@@ -193,7 +193,7 @@ pub const ROUTES: &[Fiche] = &[
     },
     Fiche {
         route: Route::Effectif,
-        geste: "Dit l'effectif moyen d'une année ; à donner si l'Urssaf ne l'a pas renvoyé.",
+        geste: "Donne l'effectif moyen d'une année, si l'Urssaf ne l'a pas renvoyé.",
         charge: &ChargeEffectif::CHARGE,
         exemple: r#"{"annee":2024,"valeur":6.5}"#,
         rend: "annee, valeur et d'où elle vient (l'Urssaf, la compagnie, la première embauche), a_dire (les années qui manquent pour payer cette année), phrase",

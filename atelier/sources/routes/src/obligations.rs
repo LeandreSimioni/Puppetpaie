@@ -127,7 +127,7 @@ pub const ROUTES: &[Fiche] = &[
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
         phrase: 0,
-        ecran: Ecran::GesteAvance(Place::Paie),
+        ecran: Ecran::Geste(Place::Paie),
     },
     Fiche {
         route: Route::AccidentRecapitulatif,

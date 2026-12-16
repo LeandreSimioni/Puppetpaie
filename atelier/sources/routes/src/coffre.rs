@@ -133,7 +133,7 @@ pub const ROUTES: &[Fiche] = &[
     },
     Fiche {
         route: Route::MotDePasseRetirer,
-        geste: "Retirer le mot de passe du logiciel.",
+        geste: "Retire le mot de passe du logiciel : il ne se demandera plus.",
         charge: &SeulLeMotDePasse::CHARGE,
         exemple: r#"{}"#,
         rend: ETAT,
@@ -181,7 +181,7 @@ pub const ROUTES: &[Fiche] = &[
     },
     Fiche {
         route: Route::GoogleOublier,
-        geste: "Délier le compte Google de la sauvegarde : le jeton du poste s'efface.",
+        geste: "Délie le compte Google de la sauvegarde : ce poste oublie son accès.",
         charge: &SeulLeMotDePasse::CHARGE,
         exemple: r#"{}"#,
         rend: "l'état du compte Google",
@@ -1520,9 +1520,9 @@ struct CoffreDit {
 // Les mots de l'ecran, en constantes : un texte fautif ne compile pas (`Affiche::new`).
 const POSER: Affiche = Affiche::new("Poser…");
 const CHANGER: Affiche = Affiche::new("Changer…");
-const RETIRER: Affiche = Affiche::new("Retirer…");
+const RETIRER: Affiche = Affiche::new("Retirer le mot de passe du logiciel…");
 const VERIFIER: Affiche = Affiche::new("Vérifier");
-const OUBLIER: Affiche = Affiche::new("Oublier…");
+const OUBLIER: Affiche = Affiche::new("Délier ce compte Google…");
 const LIER: Affiche = Affiche::new("Lier le Drive");
 const RELIER: Affiche = Affiche::new("Relier le Drive");
 const AUX_ACTES: Affiche = Affiche::new("Le demander à chaque acte réel");

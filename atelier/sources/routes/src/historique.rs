@@ -92,7 +92,7 @@ pub const ROUTES: &[Fiche] = &[
     },
     Fiche {
         route: Route::JournalReprendre,
-        geste: "Reprendre le journal des envois d'après les retours relevés.",
+        geste: "Ajoute au journal les dépôts que les retours attestent et qu'il n'a pas.",
         charge: &SansCharge::CHARGE,
         exemple: r#"{}"#,
         rend: "ce qui a été repris, ligne par ligne (la forme de journal-reprise)",
@@ -101,7 +101,7 @@ pub const ROUTES: &[Fiche] = &[
         acte: Acte::Ecrit,
         phrase: 0,
         // `journal-reprise` la rend en geste, tant qu'il reste à reprendre.
-        ecran: Ecran::GesteAvance(Place::Historique),
+        ecran: Ecran::Geste(Place::Historique),
     },
 ];
 
@@ -306,7 +306,7 @@ struct RepriseDite {
     ecran: EcranRendu<SansCharge>,
 }
 
-const REPRENDRE_CES_DEPOTS: Affiche = Affiche::new("Reprendre ces dépôts");
+const AJOUTER_AU_JOURNAL: Affiche = Affiche::new("Ajouter ces dépôts au journal");
 
 
 /// `journal-reprise` : la reprise du journal d'apres les retours (`envois::reprise_journal::reprise`), ses incidents
@@ -331,7 +331,7 @@ fn reprise(ctx: &Contexte, ecrire: bool) -> R<RepriseDite> {
     ];
     // Ce qui reste a reprendre s'ecrit par `journal-reprendre`.
     let gestes = if n > 0 && !r.ecrit {
-        vec![GesteDeRoute::avec_cases(Route::JournalReprendre, SansCharge {}, REPRENDRE_CES_DEPOTS, Vec::new(), SansCharge {}, SansCharge {})]
+        vec![GesteDeRoute::avec_cases(Route::JournalReprendre, SansCharge {}, AJOUTER_AU_JOURNAL, Vec::new(), SansCharge {}, SansCharge {})]
     } else {
         Vec::new()
     };

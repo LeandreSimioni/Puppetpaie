@@ -97,7 +97,8 @@ pub const ROUTES: &[Fiche] = &[
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
         phrase: 0,
-        ecran: Ecran::GesteAvance(Place::Paie),
+        // Le clic sur le nom de toute pièce partie, partout où elle se nomme (la frise, l'historique d'un mois, les contrats).
+        ecran: Ecran::Lecture,
     },
     Fiche {
         route: Route::ApercuDuBulletin,
