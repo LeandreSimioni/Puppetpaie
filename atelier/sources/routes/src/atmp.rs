@@ -25,16 +25,13 @@
 
 use droit::fiche::Lue as _;
 
-use serde::Serialize;
 
-use crate::enveloppe::{Dite, Phrase};
 use droit::bareme::{self, CodeRisqueAt, RisqueAtmp};
 use droit::contexte::Contexte;
 use droit::fiche::{Etablissement, FicheEntrepriseDatee, NotificationAtmp, ProvenanceAtmp, TauxAtmp};
 use socle::date::Jour;
 use socle::mois::Annee;
 use socle::echec::{Classe, R};
-use socle::grandeurs::Taux;
 use socle::texte::pourcent;
 
 /// Le bareme livre en vigueur au 1er janvier de l'annee, celui de l'arrete de l'annee (`droit::contexte::socle_livre_au`) ;
@@ -97,9 +94,9 @@ fn recue_au_siege(ctx: &Contexte, t: TauxAtmp, n: &envois::retours::TauxAtmpNoti
 fn conflit(d: &TauxAtmp, t: &TauxAtmp, source: &str, ou: &str) -> String {
     format!(
         "Conflit sur le taux AT/MP : vous avez inscrit {} ; la notification de la CARSAT ({}) dit {}. Rien n'est changé : c'est à vous de choisir. Pour prendre celui de la notification, inscrivez-le dans {}.",
-        ligne_dite(d).dit,
+        ligne_dite(d),
         source,
-        ligne_dite(t).dit,
+        ligne_dite(t),
         ou
     )
 }
@@ -213,7 +210,7 @@ fn inscrire_selon(ctx: &Contexte, an: Annee, socle: &droit::forme_bareme::Pile) 
     let siege: Vec<TauxAtmp> = fiche.taux_atmp.as_deref().filter(|l| !droit::fiche::porte_un_illisible(Some(l))).into_iter().flatten().filter_map(|d| d.valeur.clone()).collect();
     let alsace = bareme::en_alsace_moselle(ctx.entreprise_au(&janvier).code_postal.portee());
     if let Some(t) = de_l_arrete(&siege, alsace, false, janvier) {
-        let phrase = format!("Taux AT/MP {}, siège : {}.", an, ligne_dite(&t).dit);
+        let phrase = format!("Taux AT/MP {}, siège : {}.", an, ligne_dite(&t));
         if crate::fiches::inscrire_taux_atmp(ctx, t, &note)? {
             dit.push(phrase);
         }
@@ -236,7 +233,7 @@ fn inscrire_selon(ctx: &Contexte, an: Annee, socle: &droit::forme_bareme::Pile) 
             // La même ligne, déjà écrite, n'écrit rien (comme au siège, `fiches::inscrire_taux_atmp`).
             let de_l_arrete_neuve = e.taux_atmp.as_ref().and_then(|l| de_l_arrete(std::slice::from_ref(l), alsace, neuf, depuis)).filter(|t| e.taux_atmp.as_ref() != Some(t));
             if let Some(t) = de_l_arrete_neuve {
-                dit.push(format!("Taux AT/MP {}, établissement {} : {}.", an, nom_de(&e), ligne_dite(&t).dit));
+                dit.push(format!("Taux AT/MP {}, établissement {} : {}.", an, nom_de(&e), ligne_dite(&t)));
                 e.taux_atmp = Some(t);
                 changee = true;
             }
@@ -273,46 +270,10 @@ fn nom_de(e: &Etablissement) -> String {
         (None, None) => "sans nom".to_string(),
     }
 }
+// ------------------------------------------------------------------ ce que la fiche Employeur en dit
 
-// ------------------------------------------------------------------ ce que l'ecran et le LLM lisent
-
-/// Un risque du socle, tel que l'ecran le montre.
-#[derive(Debug, Serialize)]
-struct RisqueDit {
-    code: CodeRisqueAt,
-    /// Le code tel que l'arrete l'ecrit (`92.3AD`).
-    code_arrete: Option<String>,
-    libelle: String,
-    precisions: Option<String>,
-    #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
-    taux: Option<Taux>,
-    tc: bool,
-}
-
-fn risque_dit(r: &RisqueAtmp) -> RisqueDit {
-    RisqueDit { code: r.code.clone(), code_arrete: r.code_arrete.as_ref().map(CodeRisqueAt::a_l_arrete), libelle: r.libelle.clone(), precisions: r.precisions.clone(), taux: r.taux, tc: r.tc }
-}
-
-/// UNE LIGNE DE LA CASE, telle que l'ecran et le LLM la lisent : son code, son taux, sa date, d'ou elle vient, et la
-/// phrase qui la dit.
-#[derive(Debug, Serialize)]
-struct LigneDite {
-    code_risque: Option<CodeRisqueAt>,
-    #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
-    taux: Option<Taux>,
-    depuis: Option<Jour>,
-    /// Pour la ligne d'avant : son dernier jour.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    jusqu_au: Option<Jour>,
-    provenance: Option<ProvenanceAtmp>,
-    dit: String,
-    /// La note de la ligne datee (d'ou elle vient) ; sans note, rien n'est dit.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    note: Option<String>,
-}
-
-fn ligne_dite(t: &TauxAtmp) -> LigneDite {
-    let valeur = t.valeur;
+/// UNE LIGNE DE LA CASE en mots : son taux, son code, sa date, et d'ou elle vient.
+fn ligne_dite(t: &TauxAtmp) -> String {
     let d_ou = match (t.provenance, &t.notification) {
         (Some(ProvenanceAtmp::Notification), n) => {
             let le: String = n.as_ref().and_then(|n| n.calcul.or(n.le)).iter().map(|j| format!(" du {}", j.jj_mm_aaaa())).collect();
@@ -323,158 +284,134 @@ fn ligne_dite(t: &TauxAtmp) -> LigneDite {
         (Some(ProvenanceAtmp::Saisie), _) => "inscrit dans PuppetPaie".to_string(),
         (None, _) => "inscrit".to_string(),
     };
-    let taux = match valeur {
+    let taux = match t.valeur {
         Some(v) => pourcent(v),
         None => "sans taux".to_string(),
     };
     let code: String = t.code_risque.iter().map(|c| format!(", code risque {}", c)).collect();
     let depuis: String = t.depuis.iter().map(|j| format!(" à partir du {}", j.jj_mm_aaaa())).collect();
-    LigneDite { code_risque: t.code_risque.clone(), taux: valeur, depuis: t.depuis, jusqu_au: None, provenance: t.provenance, dit: format!("{}{}{} : {}", taux, code, depuis, d_ou), note: None }
+    format!("{}{}{} : {}", taux, code, depuis, d_ou)
 }
 
-/// LA LIGNE D'AVANT, CELLE EN VIGUEUR `aujourdhui`, ET CELLE A VENIR d'une case du taux AT/MP, telles que
+/// LA LIGNE D'AVANT, CELLE EN VIGUEUR `aujourdhui` ET CELLE A VENIR d'une case du taux AT/MP, en mots, telles que
 /// `droit::fiche::temps_au` les lit, chacune avec sa note ; une ligne qui ne dit rien est vide, et une ligne du meme
 /// code et du meme taux que celle en vigueur, d'ou qu'elle vienne, n'est pas un changement.
-fn trois(liste: &[droit::fiche::Datee<TauxAtmp>], aujourdhui: &Jour) -> R<(Option<LigneDite>, Option<LigneDite>, Option<LigneDite>)> {
+fn trois(liste: &[droit::fiche::Datee<TauxAtmp>], aujourdhui: &Jour) -> R<Vec<String>> {
     let liste: Vec<droit::fiche::Datee<TauxAtmp>> = liste.iter().map(|d| droit::fiche::Datee { valeur: d.valeur.clone().filter(|t| !t.est_vide()), ..d.clone() }).collect();
     let taux = |t: &TauxAtmp| t.valeur.map(socle::grandeurs::sans_zero);
     let temps = droit::fiche::temps_au(&liste, aujourdhui, |a, b| a.code_risque == b.code_risque && taux(a) == taux(b)).map_err(|m| m.reclasser(Classe::Illisible))?;
-    let dite = |devant: &str, t: Option<&TauxAtmp>, depuis: Option<Jour>, jusqu_au: Option<Jour>, note: Option<String>| -> R<LigneDite> {
-        let mut l = match t.filter(|t| !t.est_vide()) {
+    let dite = |devant: &str, t: Option<&TauxAtmp>, depuis: Option<Jour>, jusqu_au: Option<Jour>, note: Option<String>| -> String {
+        let ligne = match t.filter(|t| !t.est_vide()) {
             Some(t) => ligne_dite(t),
-            None => LigneDite {
-                code_risque: None,
-                taux: None,
-                depuis,
-                jusqu_au: None,
-                provenance: None,
-                dit: format!("aucun taux{}", depuis.iter().map(|j| format!(" à partir du {}", j.jj_mm_aaaa())).collect::<String>()),
-                note: None,
-            },
+            None => format!("aucun taux{}", depuis.iter().map(|j| format!(" à partir du {}", j.jj_mm_aaaa())).collect::<String>()),
         };
         let jusqu: String = jusqu_au.iter().map(|j| format!(", jusqu'au {}", j.jj_mm_aaaa())).collect();
-        l.dit = format!("{}{}{}", devant, l.dit, jusqu);
-        l.jusqu_au = jusqu_au;
-        l.note = note;
-        Ok(l)
+        let note: String = note.iter().map(|n| format!(" ({})", n)).collect();
+        format!("{}{}{}{}.", devant, ligne, jusqu, note)
     };
-    let avant = temps.avant.map(|a| dite("Avant : ", Some(&a.valeur), None, Some(a.jusqu_au), a.note)).transpose()?;
-    let maintenant = temps.en_vigueur.filter(|e| e.valeur.as_ref().is_some_and(|t| !t.est_vide())).map(|e| dite("En vigueur : ", e.valeur.as_ref(), e.depuis, None, e.note)).transpose()?;
-    let a_venir = temps.a_venir.map(|a| dite("À venir : ", a.valeur.as_ref(), Some(a.depuis), None, a.note)).transpose()?;
-    Ok((avant, maintenant, a_venir))
+    let mut lignes = Vec::new();
+    lignes.extend(temps.avant.map(|a| dite("Avant : ", Some(&a.valeur), None, Some(a.jusqu_au), a.note)));
+    lignes.extend(temps.en_vigueur.filter(|e| e.valeur.as_ref().is_some_and(|t| !t.est_vide())).map(|e| dite("En vigueur : ", e.valeur.as_ref(), e.depuis, None, e.note)));
+    lignes.extend(temps.a_venir.map(|a| dite("À venir : ", a.valeur.as_ref(), Some(a.depuis), None, a.note)));
+    Ok(lignes)
 }
 
 /// La phrase du taux de l'annee lu par la paie (`lu` : `bareme::taux_atmp_de_l_annee`), et, quand il manque, ce qui
 /// manque et ou le lire (aucune explication : la paie le lit).
-fn dire(lu: Option<socle::echec::R<TauxAtmp>>, an: Annee, nom: &Option<String>) -> (Phrase, Option<String>) {
+fn dire(lu: Option<socle::echec::R<TauxAtmp>>, an: Annee, nom: &Option<String>) -> (String, Option<String>) {
     match lu {
         Some(Ok(t)) => match t.valeur {
-            Some(v) => (socle::phrase!("Taux AT/MP {} : {}{}.", an, pourcent(v), nom.iter().map(|n| format!(", code risque {}", n)).collect::<String>()), None),
+            Some(v) => (format!("Taux AT/MP {} : {}{}.", an, pourcent(v), nom.iter().map(|n| format!(", code risque {}", n)).collect::<String>()), None),
             None => (
-                socle::phrase!("Taux AT/MP {} : pas encore de notification (999ZZ).", an),
+                format!("Taux AT/MP {} : pas encore de notification (999ZZ).", an),
                 Some(format!("999ZZ : la compagnie n'a pas encore reçu de notification de la CARSAT. La DSN le déclare ainsi, sans taux. Aucun texte ne dit quel taux le bulletin cotise en attendant : le logiciel ne calcule pas la paie de {} tant que le code et le taux notifiés ne sont pas inscrits.", an)),
             ),
         },
-        Some(Err(m)) => (socle::phrase!("Taux AT/MP {} : à inscrire.", an), Some(m.phrase)),
+        Some(Err(m)) => (format!("Taux AT/MP {} : à inscrire.", an), Some(m.phrase.to_string())),
         None => (
-            socle::phrase!("Taux AT/MP {} : pas encore dit.", an),
+            format!("Taux AT/MP {} : pas encore dit.", an),
             Some(format!("Le code risque et le taux AT/MP de {} ne sont pas dits : ils sont sur la notification de la CARSAT, et s'inscrivent ici avec la date à partir de laquelle ils valent.", an)),
         ),
     }
 }
 
-/// Le code et le taux d'un autre etablissement, tels que l'ecran les dit, sous sa ligne.
-#[derive(Debug, Serialize)]
-struct EtablissementDit {
-    nic: Option<droit::fiche::Nic>,
-    libelle: Option<String>,
-    phrase: Phrase,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    explication: Option<String>,
-    risque: Option<RisqueDit>,
-    avant: Option<LigneDite>,
-    maintenant: Option<LigneDite>,
-    a_venir: Option<LigneDite>,
+/// Ou se lit la notification de la CARSAT.
+const OU_LE_LIRE: &str = "La CARSAT notifie à la compagnie son code risque et son taux : la notification se lit dans le compte AT/MP de net-entreprises (compte entreprise › Accidents du travail et maladies professionnelles).";
+
+/// Le risque tel que l'arrete de l'annee l'ecrit : son code, son libelle et ses precisions.
+fn risque_dit(r: &RisqueAtmp) -> String {
+    let code = r.code_arrete.as_ref().map(CodeRisqueAt::a_l_arrete).unwrap_or_else(|| r.code.to_string());
+    let precisions: String = r.precisions.iter().map(|p| format!(" ({})", p)).collect();
+    format!("Risque {} : {}{}.", code, r.libelle, precisions)
 }
 
-/// CE QUE REND `taux-atmp` : pour le siege, la ligne d'avant, celle en vigueur et celle a venir ; la phrase du taux de
-/// l'annee tel que la paie le lit, et ce qui manque ; le risque tel que l'arrete l'ecrit ; ou le lire ; la date que
-/// l'ecran propose pour une ligne neuve ; les codes que le socle connait ; les memes choses pour chaque autre
-/// etablissement.
-#[derive(Debug, Serialize)]
-pub(crate) struct TauxAtmpDit {
-    phrase: Phrase,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    explication: Option<String>,
-    avant: Option<LigneDite>,
-    maintenant: Option<LigneDite>,
-    a_venir: Option<LigneDite>,
-    risque: Option<RisqueDit>,
-    ou_le_lire: &'static str,
-    /// Le nom du geste qui inscrit une ligne (le geste ordinaire de la fiche, a la date tapee).
-    inscrire: &'static str,
-    propose_depuis: Jour,
-    codes: Vec<RisqueDit>,
-    etablissements: Vec<EtablissementDit>,
+/// CE QUE DIT LA CASE DU TAUX AT/MP DU SIEGE, sur la fiche Employeur (route `fiche`) : sous elle, rien quand la paie lit
+/// le taux de l'annee (les cases le montrent), et quand il manque, sa phrase et ce qui manque (`dit`) ; dans son « i »,
+/// la ligne d'avant, celle en vigueur et celle a venir avec d'ou elles viennent, le risque tel que l'arrete l'ecrit, et
+/// ou lire la notification (`info`) ; la date qu'une ligne neuve propose (`propose_depuis`).
+pub(crate) struct DitDeLaCase {
+    pub(crate) dit: Vec<String>,
+    pub(crate) info: String,
+    pub(crate) propose_depuis: Jour,
 }
 
-impl Dite for TauxAtmpDit {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
+/// Les risques que le socle de l'annee connait, et le nom d'un code tel que l'arrete l'ecrit avec son risque.
+struct Risques(Vec<RisqueAtmp>);
+
+impl Risques {
+    fn de(socle: Option<&droit::forme_bareme::Pile>) -> Risques {
+        Risques(socle.iter().flat_map(|s| bareme::risques_de(s)).collect())
+    }
+
+    fn nom_de(&self, code: &Option<CodeRisqueAt>) -> (Option<String>, Option<&RisqueAtmp>) {
+        let r = code.as_ref().and_then(|c| self.0.iter().find(|r| r.code == *c));
+        (r.and_then(|r| r.code_arrete.as_ref().map(CodeRisqueAt::a_l_arrete)).or_else(|| code.as_ref().map(CodeRisqueAt::to_string)), r)
     }
 }
 
-/// CE QUE LA CASE DU TAUX AT/MP DU SIEGE DIT SOUS ELLE, sur la fiche Employeur (route `fiche`) : rien quand la paie lit
-/// le taux de l'annee (les cases le montrent) ; quand il manque, sa phrase et ce qui manque, qui dit ou le lire. La date
-/// qu'une ligne neuve propose.
-pub(crate) fn dit_sous_la_case(ctx: &Contexte) -> R<(Vec<String>, Jour)> {
-    let r = route(ctx)?;
-    let dit = match r.explication {
-        None => Vec::new(),
-        Some(e) => vec![r.phrase.to_string(), e],
-    };
-    Ok((dit, r.propose_depuis))
+/// Ce qu'une case du taux AT/MP dit dans son « i » : ses trois lignes, son risque, et ou le lire.
+fn info(lignes: Vec<String>, risque: Option<&RisqueAtmp>) -> String {
+    lignes.into_iter().chain(risque.map(risque_dit)).chain(std::iter::once(OU_LE_LIRE.to_string())).collect::<Vec<_>>().join(" ")
 }
 
-/// `taux-atmp` : la case du siege et celles des autres etablissements, aujourd'hui (voir `TauxAtmpDit`).
-pub(crate) fn route(ctx: &Contexte) -> R<TauxAtmpDit> {
+/// Ce que dit la case du taux AT/MP du siege, aujourd'hui (voir `DitDeLaCase`).
+pub(crate) fn dit_de_la_case(ctx: &Contexte) -> R<DitDeLaCase> {
     let aujourdhui = ctx.aujourdhui;
     let an = aujourdhui.annee();
     let socle = socle_de(an)?;
-    let risques: Vec<RisqueAtmp> = socle.iter().flat_map(|s| bareme::risques_de(s)).collect();
-    let nom_de_code = |code: &Option<CodeRisqueAt>| -> (Option<String>, Option<&RisqueAtmp>) {
-        let r = code.as_ref().and_then(|c| risques.iter().find(|r| r.code == *c));
-        (r.and_then(|r| r.code_arrete.as_ref().map(CodeRisqueAt::a_l_arrete)).or_else(|| code.as_ref().map(CodeRisqueAt::to_string)), r)
-    };
-    let brute = ctx.entreprise_brute();
-    let siege: Vec<droit::fiche::Datee<TauxAtmp>> = brute.taux_atmp.iter().flatten().cloned().collect();
-    let (avant, maintenant, a_venir) = trois(&siege, &aujourdhui)?;
+    let risques = Risques::de(socle.as_deref());
+    let siege: Vec<droit::fiche::Datee<TauxAtmp>> = ctx.entreprise_brute().taux_atmp.iter().flatten().cloned().collect();
+    let lignes = trois(&siege, &aujourdhui)?;
     let code = ctx.entreprise.taux_atmp.as_ref().and_then(|t| t.code_risque.clone());
-    let (nom, risque) = nom_de_code(&code);
+    let (nom, risque) = risques.nom_de(&code);
     let (phrase, explication) = dire(ctx.taux_atmp_de(an), an, &nom);
-    // Les autres etablissements : chaque ligne de chaque version de la liste, par NIC.
+    Ok(DitDeLaCase {
+        dit: explication.map(|e| vec![phrase, e]).unwrap_or_default(),
+        info: info(lignes, risque),
+        propose_depuis: an.suivante()?.premier_jour(),
+    })
+}
+
+/// CE QUE DIT LA CASE DES AUTRES ETABLISSEMENTS, dans son « i » : pour chacun, son nom, la phrase du taux de l'annee que la
+/// paie lit et ce qui manque, ses trois lignes et son risque (un code laisse vide prend celui de la compagnie,
+/// `routes::etablissements`). Rien sans autre etablissement.
+pub(crate) fn info_des_etablissements(ctx: &Contexte) -> R<Option<String>> {
+    let aujourdhui = ctx.aujourdhui;
+    let an = aujourdhui.annee();
+    let socle = socle_de(an)?;
+    let risques = Risques::de(socle.as_deref());
+    let brute = ctx.entreprise_brute();
+    // Chaque ligne de chaque version de la liste, par NIC.
     let versions: Vec<&droit::fiche::Datee<Vec<Etablissement>>> = brute.etablissements.iter().flat_map(|l| droit::fiche::valeurs_datees(l)).collect();
-    let mut etablissements = Vec::new();
+    let mut dits = Vec::new();
     for e in ctx.etablissements_dits() {
-        let n = e.nic.dite().cloned();
-        let (avant, maintenant, a_venir) = trois(&case_d_un_etablissement(&versions, n.as_ref()), &aujourdhui)?;
+        let lignes = trois(&case_d_un_etablissement(&versions, e.nic.dite()), &aujourdhui)?;
         let code = e.taux_atmp.as_ref().and_then(|t| t.code_risque.clone());
-        let (nom, r) = nom_de_code(&code);
+        let (nom, r) = risques.nom_de(&code);
         let lu = e.taux_atmp.as_ref().and_then(|t| bareme::taux_atmp_de_l_annee(t, an, socle.as_deref(), bareme::en_alsace_moselle(e.code_postal.portee())));
         let (phrase, explication) = dire(lu, an, &nom);
-        etablissements.push(EtablissementDit { nic: n, libelle: e.libelle.portee().map(String::from), phrase, explication, risque: r.map(risque_dit), avant, maintenant, a_venir });
+        let tete: Vec<String> = std::iter::once(format!("{} — {}", nom_de(&e), phrase)).chain(explication).chain(lignes).chain(r.map(risque_dit)).collect();
+        dits.push(tete.join(" "));
     }
-    Ok(TauxAtmpDit {
-        phrase,
-        explication,
-        avant,
-        maintenant,
-        a_venir,
-        risque: risque.map(risque_dit),
-        ou_le_lire: "La CARSAT notifie à la compagnie son code risque et son taux : la notification se lit dans le compte AT/MP de net-entreprises (compte entreprise › Accidents du travail et maladies professionnelles).",
-        inscrire: "Inscrire le taux d'une notification",
-        propose_depuis: an.suivante()?.premier_jour(),
-        codes: risques.iter().map(risque_dit).collect(),
-        etablissements,
-    })
+    Ok((!dits.is_empty()).then(|| dits.join(" ")))
 }

@@ -12,7 +12,7 @@
 //! `atelier/reference/sources/code-de-la-securite-sociale/xml/D242-6-1.xml` ; arrete du 17/10/1995, art. 1, I, 1°,
 //! `tarification-atmp/`). Un code laisse vide prend celui que la compagnie a pour l'annee de l'ouverture (INFERENCE :
 //! l'activite de l'etablissement est celle de la compagnie tant que la notification de la CARSAT ne dit pas autre chose),
-//! et l'ecran le dit (`taux-atmp`, `atmp::route`). Le taux AT/MP est une ligne comme celle du siege (`routes::atmp`) : il
+//! et la fiche Employeur le dit, dans le « i » de la case des autres etablissements (`atmp::info_des_etablissements`). Le taux AT/MP est une ligne comme celle du siege (`routes::atmp`) : il
 //! vaut a partir de sa date (`depuis`, celle de la notification), et la ligne qui le change se date a ce jour-la
 //! (`jour_du_changement`) ; la paie le lit par la meme regle que celui du siege (`droit::bareme::surcharger`).
 

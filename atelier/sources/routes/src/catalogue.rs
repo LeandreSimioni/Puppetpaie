@@ -185,7 +185,6 @@ routes! {
         ListeSpectacles = "liste-spectacles",
         FichesRelever = "fiches-relever",
         FicheOublierDemande = "fiche-oublier-demande",
-        TauxAtmp = "taux-atmp",
         Effectif = "effectif",
         Couts = "couts",
         SauvegardeMaintenant = "sauvegarde-maintenant",

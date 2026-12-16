@@ -872,7 +872,7 @@
    "ecran": true
   },
   {
-   "note": "LE CODE RISQUE ET LE TAUX AT/MP DU SIEGE, une case datee comme toute la configuration (`moteur::routes::atmp`) : chaque ligne vaut a partir de sa date (`depuis`, celle de la notification) et dit d'ou elle vient (`provenance`) : l'import (les DSN reprises), la notification recue de la CARSAT (avec `notification`), le taux collectif de l'arrete pour un risque « TC » (inscrit a l'ouverture), la saisie (« Inscrire le taux d'une notification », qui avertit quand elle change un taux recu). La route `fiche` la rend comme les autres cases (code risque, taux, a partir du), avec dessous ce que dit `taux-atmp` (`routes::atmp::dit_sous_la_case`). Le seul lecteur de la paie : `droit::bareme::taux_atmp_de_l_annee`.",
+   "note": "LE CODE RISQUE ET LE TAUX AT/MP DU SIEGE, une case datee comme toute la configuration (`moteur::routes::atmp`) : chaque ligne vaut a partir de sa date (`depuis`, celle de la notification) et dit d'ou elle vient (`provenance`) : l'import (les DSN reprises), la notification recue de la CARSAT (avec `notification`), le taux collectif de l'arrete pour un risque « TC » (inscrit a l'ouverture), la saisie (« Inscrire le taux d'une notification », qui avertit quand elle change un taux recu). La route `fiche` la rend comme les autres cases (code risque, taux, a partir du), avec dessous ce qui manque et dans son « i » ses lignes, son risque et où lire la notification (`routes::atmp::dit_de_la_case`). Le seul lecteur de la paie : `droit::bareme::taux_atmp_de_l_annee`.",
    "cle": "taux_atmp", "bloc": "Numéros chez les organismes", "largeur": "pleine",
    "libelle": "Taux AT/MP",   "aide": "Le code risque et le taux que la CARSAT notifie, et la date à partir de laquelle ils valent.",
    "champs": [

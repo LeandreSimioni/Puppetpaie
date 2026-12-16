@@ -339,8 +339,8 @@ pub(crate) fn temps_de<F: SorteDeFiche>(brute: Option<&F>, jour: &socle::date::J
 
 /// LES TEMPS DES CASES DE CHAQUE AUTRE ETABLISSEMENT a `jour`, rangees par NIC, sous la case `etablissements` : la case de
 /// chacun se lit dans les versions datees de la liste (sa valeur a chaque version ou il figure, une fois tant qu'elle ne
-/// change pas, avec la note de la version qui l'a changee). Son taux AT/MP a sa case a lui, que `taux-atmp` dit
-/// (`atmp::case_d_un_etablissement`).
+/// change pas, avec la note de la version qui l'a changee). Son taux AT/MP a sa case a lui, que le « i » de la case dit (`atmp::info_des_etablissements`,
+/// `atmp::case_d_un_etablissement`).
 pub(crate) fn temps_des_etablissements(ctx: &Contexte, jour: &socle::date::Jour) -> R<Option<TempsDeLaCase<ValeurDeCase>>> {
     type Cases = Vec<(CaseDeFiche, Vec<droit::fiche::Datee<ValeurDeCase>>)>;
     let Some(liste) = ctx.entreprise_brute().etablissements.as_deref() else { return Ok(None) };

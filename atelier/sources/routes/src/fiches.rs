@@ -1,6 +1,6 @@
 //! Configuration › Employeur, Salariés, Spectacles : les fiches des salaries, des spectacles et de l'entreprise
 //! (`fiche`, la fiche rendue telle qu'on la saisit : `rendue` ; `activer-fiche`, `enregistrer-fiche`, leur avertissement ; `supprimer-salarie`), leur demande par courriel
-//! (`fiche-demander`, `fiches-relever`, `fiche-oublier-demande`), le taux AT/MP (`taux-atmp`), le cout de l'annee (`couts`), la sauvegarde et la suppression de la compagnie.
+//! (`fiche-demander`, `fiches-relever`, `fiche-oublier-demande`), le cout de l'annee (`couts`), la sauvegarde et la suppression de la compagnie.
 //!
 //! Les refus portent leur classe (`Manque`, `MalFormee`, `Refuse`...), que la page releve.
 
@@ -192,19 +192,6 @@ pub const ROUTES: &[Fiche] = &[
         ecran: Ecran::Geste(Place::Fiches),
     },
     Fiche {
-        route: Route::TauxAtmp,
-        geste: "Dire le taux AT/MP d'avant, en vigueur et à venir, et d'où ils viennent.",
-        charge: &super::SansCharge::CHARGE,
-        exemple: r#"{}"#,
-        rend: "phrase du taux de l’année et, quand il manque, explication (ce qui manque et où le lire), avant, maintenant et a_venir (code, taux, date, provenance, phrase), le risque tel que l'arrêté l'écrit, la date proposée pour une ligne neuve, les codes que le socle connaît, les mêmes choses pour chaque autre établissement",
-        refus: &[FORME, ILLISIBLE],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
-        acte: Acte::Lit,
-        phrase: 60,
-        // Aucun ecran ne l'appelle : la fiche de l'employeur dit le taux en une ligne, la ligne de commande lit le detail.
-        ecran: Ecran::LectureAvancee,
-    },
-    Fiche {
         route: Route::Effectif,
         geste: "Dit l'effectif moyen d'une année ; à donner si l'Urssaf ne l'a pas renvoyé.",
         charge: &ChargeEffectif::CHARGE,
@@ -264,10 +251,6 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
     let ctx = porte.ctx;
     match porte.route {
         Route::Fiche => en_json(rendue::fiche(ctx, charge.lire()?)?),
-        Route::TauxAtmp => {
-            let super::SansCharge {} = charge.lire()?;
-            en_json(crate::atmp::route(ctx)?)
-        }
         Route::FicheDemander => en_json(fiche_demander(ctx, charge.lire()?, charge.mot_de_passe())?),
         Route::FicheOublierDemande => en_json(oublier_demande(ctx, charge.lire()?)?),
         Route::Effectif => en_json(effectif(ctx, charge.lire()?)?),

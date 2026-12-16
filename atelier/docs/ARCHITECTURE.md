@@ -2809,7 +2809,7 @@ et la route rend un montant, un taux, un nombre écrits à la française (« 29 
 ainsi. Une case faite de cases rend ses parties (`routes::fiches::PartieDeLaFiche` : chacune ses
 choix, son aide, si elle est ouverte ; une clé que la route ne décrit pas se garde à l'écriture), une liste de cases
 ses rangées ; ce que le moteur sait d'une case vient avec elle (`dit`, `prerempli`, ses choix) : la convention et
-l'Urssaf se choisissent dans les listes du moteur, le taux AT/MP dit sous lui ce que dit `taux-atmp`, la taxe sur les
+l'Urssaf se choisissent dans les listes du moteur, le taux AT/MP dit sous lui ce qui manque et, dans son « i », ses lignes, son risque et où lire la notification (`routes::atmp::dit_de_la_case`), la taxe sur les
 salaires n'ouvre que les questions que sa conclusion pose et dit ce qui en découle, le modèle du bulletin se coche
 entre ses deux modèles (`boutons`), chacun avec son bulletin d'exemple, que la route nomme par la route qui le rend, sa charge et son adresse
 (`routes::ouverture::DocumentMontre`), et sans choix écrit montre coché le simplifié, qu'il n'écrit pas tant qu'on
@@ -3680,7 +3680,7 @@ garde l'ancienne valeur, et ce qui suit, jusqu'au jour où l'écran l'a montrée
 ce qu'on change est ce qu'on a vu ; une valeur à venir après ce jour reste). Ce qu'une case datée dit à un jour (sa valeur en vigueur, la dernière d'avant, la prochaine à
 venir, chacune avec sa note, et toutes) se lit par `fiche::temps_au`, seule (la valeur d'avant dit un changement : jamais une case vide, ni la même valeur
 réécrite) : la route de chaque fiche le rend à la date du jour sous chaque case (`historique` de la fiche, les autres
-établissements case par case), les contrats de la DSN saisis (`organismes-contrats`) et le taux AT/MP (`taux-atmp`) de
+établissements case par case), les contrats de la DSN saisis (`organismes-contrats`) et le taux AT/MP (dans le « i » de sa case, `routes::atmp`) de
 même, mis en phrases par `routes::temps`.
 
 Trois subtilités, chacune trouvée en cherchant pourquoi un centime manquait.
