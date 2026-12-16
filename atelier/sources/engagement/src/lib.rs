@@ -1185,7 +1185,10 @@ pub type LignesPermanent<'a> =
 /// autrement (`saisie::Carte.cadre`). Une carte qui dit un niveau sans metier le dit du metier de la fiche de son salarie
 /// (celui que la paie applique), quand ce metier a un niveau a dire (`emplois::Metier::niveau_a_dire`) : il se resout de
 /// meme, et n'en prend que ce que le niveau decide, la PCS-ESE et les statuts conventionnel et categoriel ; l'emploi et son
-/// libelle restent ceux de la fiche. L'engagement (`engagements`) et le solde de tout compte (`solde`) le lisent ici.
+/// libelle restent ceux de la fiche. Une carte sans metier choisi qui a ecrit l'emploi que sa case montrait
+/// (`emploi_montre`) le fait declarer tout entier (`EmploiEngagement::entier`) ; une carte validee dont le metier ne se
+/// lit pas dans sa paie (`saisie::Carte::metier_a_dire`) refuse en le nommant. L'engagement (`engagements`) et le solde
+/// de tout compte (`solde`) le lisent ici.
 pub(crate) fn emploi_de_la_carte(ctx: &Contexte, carte: &saisie::Carte, qui: &str) -> R<droit::emplois::EmploiEngagement> {
     // Une carte validee ecrite avant que son emploi s'ecrive, et dont la paie ecrite ne le dit pas (`stock::Objet::vue`) :
     // le metier de cet engagement ne se lit nulle part, et la fiche du jour n'est pas la sienne.
