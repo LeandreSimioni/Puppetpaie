@@ -528,6 +528,26 @@ impl Carte {
         }
     }
 
+    /// Les cases de l'emploi que la carte ecrit (`emploi`, ses six champs) et de son libelle (`emploi_affichage`).
+    pub const CHAMPS_DE_L_EMPLOI: [Champ; 7] =
+        [Champ::Emploi, Champ::PcsEse, Champ::CodeEmploiFt, Champ::Statut, Champ::StatutConventionnel, Champ::StatutCategorielRc, Champ::EmploiAffichage];
+
+    /// LA CARTE A-T-ELLE ECRIT L'EMPLOI QUE SA CASE « Métier » MONTRAIT (`engagement::emploi_montre`) : son libelle le
+    /// dit. Une carte ecrite avant lui lit la fiche de son salarie.
+    pub fn emploi_fige(&self) -> bool {
+        self.emploi_affichage.is_some()
+    }
+
+    /// La carte sans les cases de son emploi (`CHAMPS_DE_L_EMPLOI`) : ce que deux formes de la meme carte, l'une qui lit
+    /// la fiche de son salarie, l'autre qui a ecrit l'emploi que sa case montrait, comparent (`etats::CLAUSES`).
+    pub fn sans_l_emploi(&self) -> Carte {
+        let mut out = self.clone();
+        for k in Self::CHAMPS_DE_L_EMPLOI {
+            out.ote(k);
+        }
+        out
+    }
+
     /// Une carte qui ne dit rien (une liste vide ne dit rien : `socle::ecriture::comparable`) ?
     pub fn muette(&self) -> bool {
         socle::ecriture::comparable(self) == socle::ecriture::comparable(&Carte::default())

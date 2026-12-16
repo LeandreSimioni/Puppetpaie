@@ -884,6 +884,15 @@ impl Brouillon {
                 return Err(refus(phrase));
             }
         }
+        // L'EMPLOI QUE LA CARTE REND SANS LE FAIRE SAISIR (celui d'un contrat d'usage, `PlaceDeLaCase::Rendue`) est celui que
+        // sa case « Métier » montre : il s'ecrit avec elle (`routes::mois::avec_l_emploi_montre`), jamais d'une charge.
+        // Renvoyer celui qu'elle porte ne dit rien. Les bornes et les jours, rendus aussi, s'ecrivent par leurs gestes.
+        if let Changement::Emploi(e) = &ch {
+            let rendue = CarteValide::ouvertures_de(self.nature()).iter().any(|(k, _, p)| *k == Champ::Emploi && *p == PlaceDeLaCase::Rendue);
+            if rendue && *e != c.emploi {
+                return Err(refus(format!("{} : l'emploi se choisit par la case « Métier ». Rien n'est écrit.", qui)));
+            }
+        }
         ch.poser(&mut c);
         *self = Brouillon::de_la_carte(&c, qui)?;
         Ok(())

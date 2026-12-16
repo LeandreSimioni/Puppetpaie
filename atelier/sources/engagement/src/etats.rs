@@ -3298,23 +3298,23 @@ fn chiffres_egaux(a: &PaieEcrite, b: &PaieEcrite) -> bool {
 
 /// L'EMPLOI QU'UNE PAIE ECRITE DECLARE, sur la fiche de sa paie puis sur celle de chaque periode (`FichesDuCalcul`) : la
 /// fiche du salarie sous l'emploi de l'engagement (`droit::emplois::emploi_de`). C'est lui qui se compare, et pas la forme
-/// de l'emploi de l'engagement (`FormeDEngagement::emploi`, que `egales_sans_avis` laisse de cote) : une carte validee
-/// ecrite avant que son emploi s'ecrive lit celui de sa paie (`stock::Objet::vue`), tout entier, et sa paie recalculee
-/// declare le meme emploi sous une autre forme.
-fn emplois_declares(p: &PaieEcrite) -> Vec<(droit::emplois::EmploiEcrit, Option<String>)> {
+/// de l'emploi de l'engagement (`FormeDEngagement::emploi`, que `egales_sans_avis` laisse de cote) : une carte qui a
+/// ecrit l'emploi que sa case montrait (`engagement::emploi_montre`) le porte tout entier, et sa paie recalculee declare
+/// le meme emploi que celle qui le lisait a la fiche. Ses six champs declares se comparent, pas son libelle lisible
+/// (`emploi_affichage`), que la DSN ne declare pas : il ne fait pas de rectificatif.
+fn emplois_declares(p: &PaieEcrite) -> Vec<droit::emplois::EmploiEcrit> {
     std::iter::once(&p.fiches.paie)
         .chain(&p.fiches.periodes)
         .map(|s| {
             let f = &s.fiche;
-            let ecrit = droit::emplois::EmploiEcrit {
+            droit::emplois::EmploiEcrit {
                 emploi: f.emploi.clone(),
                 pcs_ese: f.pcs_ese.clone(),
                 code_emploi_ft: f.code_emploi_ft.clone(),
                 statut: f.statut,
                 statut_conventionnel: f.statut_conventionnel,
                 statut_categoriel_rc: f.statut_categoriel_rc,
-            };
-            (ecrit, f.emploi_affichage.clone())
+            }
         })
         .collect()
 }
@@ -3951,8 +3951,15 @@ pub fn mois_du_changement(lu: &droit::contexte::LuDeLaCompagnie, v: &Valide, pas
     mois.dedup();
     // Ce que le contrat voit de chaque mois (`carte_du_contrat`), ses clauses.
     let garder = |x: Option<Carte>| -> R<Option<Carte>> { x.map(|c| carte_du_contrat(&regles, &c).map(|c| clauses_de(&c, mensuel))).transpose() };
+    // L'emploi qu'un mois a ecrit et que l'autre lisait a la fiche ne se compare pas (`stock::Saisie::emploi_comparable`).
+    let comparable = stock::Saisie::emploi_comparable(&v.objet.brut.saisie, saisie);
     for m in mois {
-        if garder(v.objet.vue(m, &lu.catalogues)?)? != garder(ancien.vue(m, &lu.catalogues)?)? {
+        let (mut a, mut b) = (v.objet.vue(m, &lu.catalogues)?, ancien.vue(m, &lu.catalogues)?);
+        if !comparable {
+            a = a.map(|c| c.sans_l_emploi());
+            b = b.map(|c| c.sans_l_emploi());
+        }
+        if garder(a)? != garder(b)? {
             return Ok(Some(m));
         }
     }
@@ -4155,7 +4162,24 @@ fn clauses_de(c: &Carte, mensuel: bool) -> Carte {
 /// Les clauses d'une saisie gardee (`saisie_de`) : celles de son premier mois, chaque changement d'une clause, et
 /// celles que les faits de chaque mois d'apres disent. Une version sans saisie n'en dit aucune.
 fn clauses(saisie: Option<&stock::Saisie>, mensuel: bool) -> Option<stock::Saisie> {
-    saisie.map(|s| clauses_de_la_saisie(s, mensuel))
+    saisie.map(|s| if s.emploi_d_une_forme() { clauses_de_la_saisie(s, mensuel) } else { clauses_de_la_saisie(&s.sans_l_emploi(), mensuel) })
+}
+
+/// LES CLAUSES DE DEUX SAISIES DU MEME ENGAGEMENT, telles qu'elles se comparent (`clauses`) : l'emploi ecrit de l'une
+/// qui est la fiche que l'autre lisait ne se compare pas (`stock::Saisie::emploi_comparable`).
+fn deux_clauses(a: Option<&stock::Saisie>, b: Option<&stock::Saisie>, mensuel: bool) -> (Option<stock::Saisie>, Option<stock::Saisie>) {
+    match (a, b) {
+        (Some(x), Some(y)) if !stock::Saisie::emploi_comparable(x, y) => {
+            (Some(clauses_de_la_saisie(&x.sans_l_emploi(), mensuel)), Some(clauses_de_la_saisie(&y.sans_l_emploi(), mensuel)))
+        }
+        _ => (clauses(a, mensuel), clauses(b, mensuel)),
+    }
+}
+
+/// Les clauses de deux saisies du meme engagement different-elles (`deux_clauses`) ?
+fn clauses_differentes(a: Option<&stock::Saisie>, b: Option<&stock::Saisie>, mensuel: bool) -> bool {
+    let (x, y) = deux_clauses(a, b, mensuel);
+    x != y
 }
 
 fn clauses_de_la_saisie(s: &stock::Saisie, mensuel: bool) -> stock::Saisie {
@@ -4458,7 +4482,7 @@ fn accord_des_parties(regles: &R<droit::catalogue::Regles>, v: &Valide, du_signe
 
 /// LE CONTRAT DE `dite` DIT-IL AUTRE CHOSE QUE CELUI DE `partie` : ses clauses, sauf une rupture seule (`seule_la_rupture`).
 fn dit_autre_chose(partie: Option<&stock::Saisie>, dite: Option<&stock::Saisie>, mensuel: bool) -> bool {
-    clauses(partie, mensuel) != clauses(dite, mensuel) && !partie.zip(dite).is_some_and(|(partie, dite)| seule_la_rupture(partie, dite))
+    clauses_differentes(partie, dite, mensuel) && !partie.zip(dite).is_some_and(|(partie, dite)| seule_la_rupture(partie, dite))
 }
 
 /// La version sur laquelle le papier `p` du contrat de `v` est parti. Une ancienne ligne du journal qui ne la dit pas :
@@ -4588,7 +4612,7 @@ fn change_depuis(
     let passee = version_du_papier(v, depuis)?;
     let partie = passee.saisie().map(|s| saisie_du_contrat(regles, s)).transpose()?;
     let partie = partie.as_ref();
-    if clauses(partie, mensuel) != clauses(presente, mensuel) {
+    if clauses_differentes(partie, presente, mensuel) {
         return Ok(!partie.zip(presente).is_some_and(|(partie, presente)| seule_la_rupture(partie, presente)));
     }
     if mensuel || !remuneration_changee(&v.objet, &ctx.lu, passee, v.objet.brut.valide.as_ref())? {
