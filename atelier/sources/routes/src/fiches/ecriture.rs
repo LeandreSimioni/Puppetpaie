@@ -779,11 +779,16 @@ pub(crate) struct Tapee<P> {
 fn deriver_par_la_table<F: SorteDeFiche>(p: &mut F::Plate, forcer: bool, source: &dyn Fn(CaseDeFiche) -> bool) -> R<Vec<FauteDeCase>> {
     let mut fautes = Vec::new();
     for c in champs::fiche(F::NOM)? {
-        let Some(src) = c.derive_de.filter(|s| source(*s)) else { continue };
-        let MotEcrit::Mot(lisible) = p.ecrite(src) else { continue };
-        if lisible.is_empty() {
-            continue;
-        }
+        let Some(src) = c.derive_de else { continue };
+        // La forme lisible qu'on vient de saisir, sinon la forme declaree elle-meme, saisie comme on l'ecrit (« Louise ») :
+        // l'une ou l'autre se declare normalisee, en capitales sans accents ; la saisie ne se refuse pas pour cela.
+        let lisible = match (source(src), p.ecrite(src)) {
+            (true, MotEcrit::Mot(l)) if !l.is_empty() => l,
+            _ => match (source(c.cle), p.ecrite(c.cle)) {
+                (true, MotEcrit::Mot(d)) if !d.is_empty() => d,
+                _ => continue,
+            },
+        };
         let attendu = champs::normaliser(&c, &lisible)?;
         match p.ecrite(c.cle) {
             MotEcrit::Mot(t) if t == attendu => continue,
