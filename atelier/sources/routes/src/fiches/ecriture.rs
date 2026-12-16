@@ -773,21 +773,28 @@ pub(crate) struct Tapee<P> {
 // ------------------------------------------------------------------ la derivation
 
 /// LA FORME DECLAREE DE CHAQUE LIGNE DE `champs-base.json` QUI SE DEDUIT D'UNE FORME LISIBLE (`derive_de`) dont la case
-/// est une `source` : le texte lisible normalise (`champs::normaliser`), lu par le type de la case declaree (la porte
+/// est une `source` : le texte lisible normalise (`champs::normaliser`) ; une forme declaree saisie elle-meme (celle-la, ou
+/// une case `Officiel` sans forme lisible, le nom d'usage) se normalise de ce qu'on y a tape. Le resultat est lu par le type de la case declaree (la porte
 /// d'un changement, `FauteDeCase::pose`). Sans `forcer`, seul ce qui est vide ou ne respecte pas sa norme se refait. Ce que
 /// le type refuse est la faute de la case declaree, dite sur sa forme lisible (`champs::des_fautes`).
 fn deriver_par_la_table<F: SorteDeFiche>(p: &mut F::Plate, forcer: bool, source: &dyn Fn(CaseDeFiche) -> bool) -> R<Vec<FauteDeCase>> {
     let mut fautes = Vec::new();
     for c in champs::fiche(F::NOM)? {
-        let Some(src) = c.derive_de else { continue };
-        // La forme lisible qu'on vient de saisir, sinon la forme declaree elle-meme, saisie comme on l'ecrit (« Louise ») :
-        // l'une ou l'autre se declare normalisee, en capitales sans accents ; la saisie ne se refuse pas pour cela.
-        let lisible = match (source(src), p.ecrite(src)) {
-            (true, MotEcrit::Mot(l)) if !l.is_empty() => l,
-            _ => match (source(c.cle), p.ecrite(c.cle)) {
-                (true, MotEcrit::Mot(d)) if !d.is_empty() => d,
+        // La forme declaree saisie elle-meme, comme on l'ecrit (« Louise », « Dupont-Lévy ») : c'est elle qui se declare
+        // normalisee, en capitales sans accents ; la saisie ne se refuse pas pour cela. Sinon, la forme lisible qu'on vient
+        // de saisir, dont elle se deduit (`derive_de`).
+        let se_normalise = c.derive_de.is_some() || c.sorte() == Some(droit::fiche::SorteDeCase::Officiel);
+        let saisie = match (se_normalise && source(c.cle), p.ecrite(c.cle)) {
+            (true, MotEcrit::Mot(d)) if !d.is_empty() => Some(d),
+            _ => None,
+        };
+        let lisible = match (saisie, c.derive_de) {
+            (Some(d), _) => d,
+            (None, Some(src)) => match (source(src), p.ecrite(src)) {
+                (true, MotEcrit::Mot(l)) if !l.is_empty() => l,
                 _ => continue,
             },
+            (None, None) => continue,
         };
         let attendu = champs::normaliser(&c, &lisible)?;
         match p.ecrite(c.cle) {

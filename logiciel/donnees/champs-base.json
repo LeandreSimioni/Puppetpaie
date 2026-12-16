@@ -2078,7 +2078,7 @@
   {
    "note": "Le nom d'usage (S21.G00.30.003, « la possibilité pour une personne de porter un nom qu'elle n'a pas acquis selon les règles d'acquisition du nom de famille », usage C : `atelier/reference/norme-dsn/texte/bloc-S21.G00.30.txt`, l. 138-144 ; l'éditorial des identités, `texte/chapitre-4-controles.txt`, § 4.4.8, préfère « nom d'usage » à « nom d'époux »). La DSN l'écrit quand il est dit ; le certificat Congés Spectacles l'imprime, le nom déclaré sinon. Une DSN importée le porte à la fiche.",
    "cle": "nom_usage", "bloc": "Cas particuliers", "largeur": "demie",   "avance": "cas_particulier",
-   "libelle": "Nom d'usage",   "aide": "Seulement s'il porte un autre nom que son nom de famille (celui d'un conjoint, par exemple). En capitales, sans accents, 80 caractères au plus, ce que la DSN écrit.",
+   "libelle": "Nom d'usage",   "aide": "Seulement s'il porte un autre nom que son nom de famille (celui d'un conjoint, par exemple). 80 caractères au plus, ce que la DSN écrit.",
    "longueur": null,
    "exemple": "",
    "choix": [],
