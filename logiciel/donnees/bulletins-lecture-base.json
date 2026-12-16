@@ -102,7 +102,7 @@
   "logiciels": {
     "coolpaie": {"signature": ["coolpaie"], "catalogue": false},
     "spaiectacle": {"signature": ["GHS - sPAIEctacle"], "catalogue": false},
-    "puppetpaie": {"signature": ["SMIC retenu pour la réduction générale"], "catalogue": true}
+    "puppetpaie": {"signature": ["Plafond Urssaf de la période", "Conservez ce bulletin sans limitation de durée"], "catalogue": true}
   },
 
   "lignes": {

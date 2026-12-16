@@ -6345,7 +6345,56 @@
         "tdelta": 0.3781,
         "puissance": 1.75,
         "plafond_smic": 3,
-        "smic_horaire_reference": 12.02,
+        "smic_horaire_reference": [
+          {
+            "depuis": "2026-01-01",
+            "valeur": 12.02,
+            "source": {
+              "sources": [
+                {
+                  "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml-versions/D241-7-20260615.xml",
+                  "emetteur": "loi",
+                  "article": "CSS D. 241-7, II (version du 15/06/2026), salaire minimum calculé pour un an",
+                  "citation": "le “salaire minimum calculé pour un an” correspond au montant annuel brut applicable au […] janvier 2026 du salaire minimum de croissance"
+                },
+                {
+                  "fichier": "atelier/reference/sources/boss/boss-assiette-generale-20260801.txt",
+                  "emetteur": "boss",
+                  "article": "BOSS, assiette générale, SMIC au 1er janvier 2026",
+                  "citation": "à savoir 12,02€ de l’heure"
+                }
+              ],
+              "raisonnement": "D. 241-7, II (loi), dans sa version applicable à 2026, prend le SMIC applicable au 1er janvier 2026 ; le BOSS en donne la valeur horaire, 12,02 €."
+            }
+          },
+          {
+            "depuis": "2027-01-01",
+            "valeur": 12.02,
+            "source": {
+              "sources": [
+                {
+                  "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml-versions/D241-7-20261111.xml",
+                  "emetteur": "loi",
+                  "article": "CSS D. 241-7, II (version du 11/11/2026, décret n° 2026-1037), salaire minimum calculé pour un an",
+                  "citation": "sous réserve de l'application des dispositions du II bis, le “salaire minimum calculé pour un an” correspond au montant annuel brut applicable au […] janvier 2026 du salaire minimum de croissance"
+                },
+                {
+                  "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml-versions/D241-7-20261111.xml",
+                  "emetteur": "loi",
+                  "article": "CSS D. 241-7, note d'entrée en vigueur (décret n° 2026-1037, art. 3, II)",
+                  "citation": "s'appliquent aux cotisations et contributions dues au titre des périodes d'emploi courant à compter du 1er janvier 2027"
+                },
+                {
+                  "fichier": "atelier/reference/sources/boss/boss-assiette-generale-20260801.txt",
+                  "emetteur": "boss",
+                  "article": "BOSS, assiette générale, SMIC au 1er janvier 2026",
+                  "citation": "à savoir 12,02€ de l’heure"
+                }
+              ],
+              "raisonnement": "D. 241-7, II (loi), dans sa version issue du décret n° 2026-1037, applicable aux périodes d'emploi à compter du 1er janvier 2027, garde le SMIC applicable au 1er janvier 2026 (et non celui du 1er janvier 2027) ; le BOSS en donne la valeur horaire, 12,02 €. Le II bis (salaire minimum de branche, pour les branches qu'un arrêté inscrit sur la liste de D. 241-6) attend cet arrêté de 2027."
+            }
+          }
+        ],
         "source": {
           "sources": [
             {
