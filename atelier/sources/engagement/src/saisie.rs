@@ -230,6 +230,18 @@ carte! {
         /// il est dit ; l'engagement le resout sous son metier, avec son libelle lisible (`Engagement::nouveau`).
         #[serde(default, deserialize_with = "droit::emplois::EmploiEcrit::dit")]
         pub emploi: Option<droit::emplois::EmploiEcrit>,
+        #[champ(Terme, EmploiAffichage)]
+        /// LE LIBELLE DU METIER QUE LA CASE « Métier » MONTRAIT quand « Enregistrer » a ecrit son emploi
+        /// (`engagement::emploi_montre`) : une carte qui le porte a son emploi entier (`emploi`, ce qu'il ne dit pas reste
+        /// vide), et ne relit plus la fiche de son salarie pour lui (`droit::emplois::EmploiEngagement::entier`). Une
+        /// carte ecrite avant ne le dit pas : vide, il ne s'ecrit pas, et elle se relit de meme empreinte.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub emploi_affichage: Option<String>,
+        #[portee]
+        /// CE QUI MANQUE A UNE CARTE VALIDEE ECRITE AVANT QUE SON EMPLOI S'ECRIVE POUR LE LIRE A SA PAIE ECRITE (`stock::Objet::vue`,
+        /// seul endroit ou elle se pose) : la phrase de ce qui manque ; le calcul qui lit son emploi refuse avec elle, en
+        /// nommant le metier de l'engagement (`engagement::emploi_de_la_carte`). Rien ne l'ecrit.
+        pub metier_a_dire: Option<String>,
         #[champ(Terme, PeriodeEssaiJours)]
         #[serde(default, serialize_with = "socle::date::Duree::ecrite_en_jours_opt", deserialize_with = "socle::date::Duree::en_jours_opt")]
         pub periode_essai_jours: Option<socle::date::Duree<socle::date::EnJours>>,

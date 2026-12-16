@@ -1187,6 +1187,20 @@ pub type LignesPermanent<'a> =
 /// meme, et n'en prend que ce que le niveau decide, la PCS-ESE et les statuts conventionnel et categoriel ; l'emploi et son
 /// libelle restent ceux de la fiche. L'engagement (`engagements`) et le solde de tout compte (`solde`) le lisent ici.
 pub(crate) fn emploi_de_la_carte(ctx: &Contexte, carte: &saisie::Carte, qui: &str) -> R<droit::emplois::EmploiEngagement> {
+    // Une carte validee ecrite avant que son emploi s'ecrive, et dont la paie ecrite ne le dit pas (`stock::Objet::vue`) :
+    // le metier de cet engagement ne se lit nulle part, et la fiche du jour n'est pas la sienne.
+    if let Some(phrase) = &carte.metier_a_dire {
+        return Err(socle::echec::cle(format!("{} : {}", qui, phrase), saisie::Champ::Metier.nom()).reclasser(socle::echec::Classe::SaisieIncomplete));
+    }
+    // Une carte enregistree sans metier choisi a ecrit ce que sa case « Métier » montrait (`emploi_montre`) : l'emploi
+    // de l'engagement est celui-la, tout entier, et rien ne se relit de la fiche de son salarie.
+    if let (None, Some(affichage)) = (&carte.metier, &carte.emploi_affichage) {
+        let ecrit = match &carte.emploi {
+            Some(e) => e.clone(),
+            None => droit::emplois::EmploiEcrit::default(),
+        };
+        return Ok(droit::emplois::EmploiEngagement { ecrit, emploi_affichage: Some(affichage.clone()), entier: true });
+    }
     let nomme = |m: socle::echec::Echec| m.reformuler(|p| format!("{} : {}", qui, p));
     let resolu = |m: emplois::Metier, salarie: &droit::fiche::FicheSalarie| -> R<emplois::ChampsDuMetier> {
         let feminin = salarie.sexe() == Some(droit::fiche::Sexe::Feminin);
@@ -1263,7 +1277,50 @@ pub(crate) fn emploi_de_la_carte(ctx: &Contexte, carte: &saisie::Carte, qui: &st
             statut_categoriel_rc: a_la_main.and_then(|e| e.statut_categoriel_rc).or_else(|| n.map(|d| d.statut_categoriel_rc)),
             emploi: emploi_ecrit.or_else(|| m.map(|d| d.emploi.clone())),
         },
+        entier: false,
     })
+}
+
+/// CE QUE LA CASE « Métier » D'UNE CARTE SANS METIER CHOISI MONTRE, et qu'« Enregistrer » ecrit sur elle (Leandre,
+/// 16/12/2026 : « ce qu'on voit dans la case est ce qui est enregistré ») : l'emploi que sa paie declare, la fiche de son
+/// salarie sous ce que la carte ecrit a la main (`emploi_de_la_carte`, `emplois::emploi_de`), lue au jour ou la paie la
+/// lit (`calcul::fiche_de_l_engagement` : le premier jour d'un contrat d'usage, le dernier jour du contrat dans le mois
+/// `mois` pour un contrat paye au mois), et son libelle : celui de cet emploi, sinon celui du metier que nomme son code,
+/// sinon l'emploi que la fiche fait declarer. `None` : la carte choisit un metier, a deja ecrit le sien, est importee
+/// (elle garde l'emploi de son bulletin), ne nomme ni salarie ni nature, n'a pas encore de jour, ou la fiche ne dit pas
+/// de code emploi (la case est vide, rien ne s'ecrit).
+pub fn emploi_montre(ctx: &Contexte, mois: Mois, carte: &saisie::Carte, qui: &str) -> R<Option<(emplois::EmploiEcrit, String)>> {
+    if carte.metier.is_some() || carte.emploi_affichage.is_some() || carte.importe == Some(true) {
+        return Ok(None);
+    }
+    let (Some(cle), Some(nature)) = (&carte.salarie, carte.nature) else { return Ok(None) };
+    let jour = if nature.proprietes()?.mensuelle() {
+        let fin_du_mois = mois.dernier_jour();
+        Some(match carte.fin_lue() {
+            Some(f) if f < fin_du_mois => f,
+            _ => fin_du_mois,
+        })
+    } else {
+        carte.debut_lu()
+    };
+    let Some(jour) = jour else { return Ok(None) };
+    let fiche = emplois::emploi_de(&ctx.salarie_au(cle, &jour)?, &emploi_de_la_carte(ctx, carte, qui)?)?;
+    let Some(code) = fiche.code_emploi_ft.clone() else { return Ok(None) };
+    let du_catalogue = match emplois::CodeEmploi::du_code_declare(&code)? {
+        Some(c) => Some(c.metier(&ctx.lu)?.libelle()),
+        None => None,
+    };
+    let dit = |v: &Option<String>| v.as_ref().filter(|s| !s.trim().is_empty()).cloned();
+    let Some(libelle) = dit(&fiche.emploi_affichage).or(du_catalogue).or_else(|| dit(&fiche.emploi)) else { return Ok(None) };
+    let ecrit = emplois::EmploiEcrit {
+        emploi: fiche.emploi.clone(),
+        pcs_ese: fiche.pcs_ese.clone(),
+        code_emploi_ft: Some(code),
+        statut: fiche.statut,
+        statut_conventionnel: fiche.statut_conventionnel,
+        statut_categoriel_rc: fiche.statut_categoriel_rc,
+    };
+    Ok(Some((ecrit, libelle)))
 }
 
 /// Les engagements d'un fichier de mois,

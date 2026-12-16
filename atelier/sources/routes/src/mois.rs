@@ -4350,7 +4350,6 @@ fn carte_lue(
             F::MotifAvantTerme => fin_ce_mois && e.motif_rupture.is_some_and(|m| Some(m) != nat.motif_rupture_par_defaut()),
             F::DuMotif(fait) => fin_ce_mois && faits.contains(&fait),
             F::PreavisNonEffectue => fin_ce_mois && non_effectue,
-            F::Importee => e.importe == Some(true),
             F::TempsPlein => plein,
             F::HeuresDecompteesParSemaine => par_semaine,
             F::TempsPartiel => partiel,

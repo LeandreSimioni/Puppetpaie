@@ -1365,17 +1365,23 @@ impl EmploiEcrit {
 /// L'EMPLOI D'UN ENGAGEMENT : ce qu'il dit de l'emploi qu'il fait declarer, le metier de sa carte resolu (`resoudre`)
 /// sous ce que la carte ecrit a la main (`engagement::engagements`), ou ce qu'un bulletin importe imprime (`ecrit`) ; et
 /// le libelle lisible de son metier, que l'engagement resout (`emploi_affichage`). Chaque champ seulement quand il est
-/// dit, le reste vient de la fiche du salarie (`emploi_de`). Ce n'est pas un metier du catalogue (`Metier`). Il s'ecrit
-/// en un objet a plat, dans la paie ecrite et ce dont un engagement se fabrique (`EmploiEngagementEcrit`).
+/// dit, le reste vient de la fiche du salarie (`emploi_de`), sauf quand il est entier (`entier`). Ce n'est pas un metier
+/// du catalogue (`Metier`). Il s'ecrit en un objet a plat, dans la paie ecrite et ce dont un engagement se fabrique
+/// (`EmploiEngagementEcrit`).
 #[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(from = "EmploiEngagementEcrit", into = "EmploiEngagementEcrit")]
 pub struct EmploiEngagement {
     pub ecrit: EmploiEcrit,
     /// Le libelle lisible que l'engagement a resolu.
     pub emploi_affichage: Option<String>,
+    /// L'EMPLOI EST TOUT ENTIER CELUI DE L'ENGAGEMENT : sa carte a ecrit l'emploi que sa case « Métier » montrait
+    /// (`engagement::saisie::Carte::emploi_affichage`), et la fiche du salarie n'en dit plus rien (`emploi_de`) ; un champ
+    /// qu'il ne dit pas reste vide (AGENTS : « le métier appartient à l'engagement, pas au salarié »).
+    pub entier: bool,
 }
 
-/// La forme ecrite d'un `EmploiEngagement` : ses sept champs a plat.
+/// La forme ecrite d'un `EmploiEngagement` : ses champs a plat. `entier` ne s'ecrit que vrai : une paie ecrite sans lui
+/// lisait la fiche pour ce que son engagement ne disait pas.
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 struct EmploiEngagementEcrit {
@@ -1386,28 +1392,41 @@ struct EmploiEngagementEcrit {
     statut: Option<Statut>,
     statut_conventionnel: Option<StatutConventionnel>,
     statut_categoriel_rc: Option<StatutCategorielRc>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    entier: bool,
 }
 
 impl From<EmploiEngagementEcrit> for EmploiEngagement {
     fn from(e: EmploiEngagementEcrit) -> EmploiEngagement {
-        let EmploiEngagementEcrit { emploi, emploi_affichage, pcs_ese, code_emploi_ft, statut, statut_conventionnel, statut_categoriel_rc } = e;
-        EmploiEngagement { ecrit: EmploiEcrit { emploi, pcs_ese, code_emploi_ft, statut, statut_conventionnel, statut_categoriel_rc }, emploi_affichage }
+        let EmploiEngagementEcrit { emploi, emploi_affichage, pcs_ese, code_emploi_ft, statut, statut_conventionnel, statut_categoriel_rc, entier } = e;
+        EmploiEngagement { ecrit: EmploiEcrit { emploi, pcs_ese, code_emploi_ft, statut, statut_conventionnel, statut_categoriel_rc }, emploi_affichage, entier }
     }
 }
 
 impl From<EmploiEngagement> for EmploiEngagementEcrit {
     fn from(e: EmploiEngagement) -> EmploiEngagementEcrit {
-        let EmploiEngagement { ecrit: EmploiEcrit { emploi, pcs_ese, code_emploi_ft, statut, statut_conventionnel, statut_categoriel_rc }, emploi_affichage } = e;
-        EmploiEngagementEcrit { emploi, emploi_affichage, pcs_ese, code_emploi_ft, statut, statut_conventionnel, statut_categoriel_rc }
+        let EmploiEngagement { ecrit: EmploiEcrit { emploi, pcs_ese, code_emploi_ft, statut, statut_conventionnel, statut_categoriel_rc }, emploi_affichage, entier } = e;
+        EmploiEngagementEcrit { emploi, emploi_affichage, pcs_ese, code_emploi_ft, statut, statut_conventionnel, statut_categoriel_rc, entier }
     }
 }
 
 /// La fiche salarie `sal` (lue a la date de la periode) telle qu'elle vaut POUR CET ENGAGEMENT : ce que l'engagement
-/// dit l'emporte ; le reste vient de la fiche.
+/// dit l'emporte ; le reste vient de la fiche. Un emploi entier (`EmploiEngagement::entier`) remplace les sept champs de
+/// l'emploi de la fiche, ceux qu'il ne dit pas compris : vides, le calcul qui en a besoin refuse en les nommant.
 pub fn emploi_de(sal: &FicheSalarie, emploi: &EmploiEngagement) -> R<FicheSalarie> {
     let mut out = sal.clone();
     let dit = |v: &Option<String>| v.as_ref().filter(|s| !s.is_empty()).cloned();
     let eng = &emploi.ecrit;
+    if emploi.entier {
+        out.emploi = dit(&eng.emploi);
+        out.emploi_affichage = dit(&emploi.emploi_affichage);
+        out.pcs_ese = eng.pcs_ese.clone();
+        out.code_emploi_ft = eng.code_emploi_ft.clone();
+        out.statut = eng.statut;
+        out.statut_conventionnel = eng.statut_conventionnel;
+        out.statut_categoriel_rc = eng.statut_categoriel_rc;
+        return Ok(out);
+    }
     let pcs_ese = eng.pcs_ese.clone();
     let affichage = dit(&emploi.emploi_affichage);
     let statuts_dits = eng.statut.is_some() || eng.statut_conventionnel.is_some() || eng.statut_categoriel_rc.is_some();

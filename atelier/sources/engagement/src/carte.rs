@@ -162,8 +162,6 @@ pub enum FaitQuiOuvre {
     /// Le preavis de la fin n'est pas effectue (`declarations::fctu::preavis_non_effectue`) : le dernier jour paye
     /// precede la fin.
     PreavisNonEffectue,
-    /// La carte est celle d'une paie importee d'un ancien logiciel (`Carte::importe`) : ce que son bulletin imprime s'y lit.
-    Importee,
     /// Un contrat paye au mois a temps plein : ses heures supplementaires du mois (L. 3121-28).
     TempsPlein,
     /// Un contrat paye au mois a temps plein, sous une convention qui ne fixe pas les paliers des heures supplementaires :
@@ -329,8 +327,10 @@ nature! {
     /// lie a l'engagement, pas a la personne : une carte qui nomme son salarie l'ecrit, celui de son dernier contrat ou de
     /// sa fiche, et il se change) ; la PCS-ESE, le code France Travail, les statuts et le cadre se lisent du metier
     /// (`droit::emplois::resoudre`) : la carte n'a pas de case « Cadre », un metier cadre se cree dans Configuration ›
-    /// Métiers (`droit::emplois::MetierCree`) ; l'emploi ecrit ne vient que du bulletin d'une paie importee
-    /// (`ecarts::refaire`). La fin d'un contrat qui se rompt passe par la porte « Imprévu… » : son motif, la fin du
+    /// Métiers (`droit::emplois::MetierCree`). L'emploi ecrit et son libelle (`emploi_affichage`) sont rendus : ceux du
+    /// bulletin d'une paie importee (`ecarts::refaire`), ou ceux que la case « Métier » montrait quand la carte s'est
+    /// enregistree sans metier choisi (Leandre, 16/12/2026 : « ce qu'on voit dans la case est ce qui est enregistré »,
+    /// `engagement::emploi_montre`) : la carte ne relit plus la fiche de son salarie. La fin d'un contrat qui se rompt passe par la porte « Imprévu… » : son motif, la fin du
     /// contrat (le dernier jour d'appartenance a l'entreprise, S21.G00.62.001 ; le motif ecrit le dernier jour joue, `la_fin_que_le_motif_ecrit`),
     /// puis ce que le motif appelle. Ce que rien ne lit pour un CDDU n'est pas sur sa carte : ni lieu (celui des lignes le dit), ni
     /// taux du cachet (celui de sa ligne), ni primes (une ligne de rubrique `prime`), ni ce que seul le solde de tout
@@ -350,7 +350,8 @@ nature! {
             etablissement: droit::fiche::Nic = Etablissement si Ouverture::Si(F::PlusieursEtablissements) => Base,
             metier: droit::emplois::CodeEmploi = Metier si TOUJOURS => Base,
             niveau: droit::minima::CleDeGrille = Niveau si Ouverture::Si(F::NiveauADire) => Base,
-            emploi: droit::emplois::EmploiEcrit = Emploi + PcsEse + CodeEmploiFt + Statut + StatutConventionnel + StatutCategorielRc lue("droit::emplois::EmploiEcrit::dit") si Ouverture::Si(F::Importee) => Rendue,
+            emploi: droit::emplois::EmploiEcrit = Emploi + PcsEse + CodeEmploiFt + Statut + StatutConventionnel + StatutCategorielRc lue("droit::emplois::EmploiEcrit::dit") si TOUJOURS => Rendue,
+            emploi_affichage: String = EmploiAffichage si TOUJOURS => Rendue,
             periode_essai_jours: Duree<EnJours> = PeriodeEssaiJours ecrite("socle::date::Duree::ecrite_en_jours_opt") lue("socle::date::Duree::en_jours_opt") si Ouverture::Si(F::ContratEcrit) => Avance,
             clauses_particulieres: String = ClausesParticulieres si Ouverture::Si(F::ContratEcrit) => Avance,
             modele_contrat: IdDeModele = ModeleContrat si Ouverture::Si(F::ModelesAuChoix) => Base,
@@ -386,6 +387,7 @@ nature! {
             quotite_reference: Heures = QuotiteReference ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si TOUJOURS => Avance,
             modalite_temps_travail: ModaliteDuTempsDeTravail = ModaliteTempsTravail si TOUJOURS => Avance,
             emploi: droit::emplois::EmploiEcrit = Emploi + PcsEse + CodeEmploiFt + Statut + StatutConventionnel + StatutCategorielRc lue("droit::emplois::EmploiEcrit::dit") si TOUJOURS => Avance,
+            emploi_affichage: String = EmploiAffichage si TOUJOURS => Avance,
             periode_essai_jours: Duree<EnJours> = PeriodeEssaiJours ecrite("socle::date::Duree::ecrite_en_jours_opt") lue("socle::date::Duree::en_jours_opt") si TOUJOURS => Avance,
             repartition_horaire: String = RepartitionHoraire si Ouverture::Si(F::TempsPartiel) => Avance,
             clauses_particulieres: String = ClausesParticulieres si TOUJOURS => Avance,
@@ -438,6 +440,7 @@ nature! {
             quotite_reference: Heures = QuotiteReference ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si TOUJOURS => Avance,
             modalite_temps_travail: ModaliteDuTempsDeTravail = ModaliteTempsTravail si TOUJOURS => Avance,
             emploi: droit::emplois::EmploiEcrit = Emploi + PcsEse + CodeEmploiFt + Statut + StatutConventionnel + StatutCategorielRc lue("droit::emplois::EmploiEcrit::dit") si TOUJOURS => Avance,
+            emploi_affichage: String = EmploiAffichage si TOUJOURS => Avance,
             periode_essai_jours: Duree<EnJours> = PeriodeEssaiJours ecrite("socle::date::Duree::ecrite_en_jours_opt") lue("socle::date::Duree::en_jours_opt") si TOUJOURS => Avance,
             repartition_horaire: String = RepartitionHoraire si Ouverture::Si(F::TempsPartiel) => Avance,
             clauses_particulieres: String = ClausesParticulieres si TOUJOURS => Avance,
@@ -907,7 +910,8 @@ impl Brouillon {
 
 /// UNE CASE D'UNE CARTE DE NATURE `n` QUI SE COPIE POUR UN AUTRE SALARIE (`Brouillon::proposee_a_un_autre_salarie`) :
 /// ce que l'engagement fait faire (le spectacle, les lignes, leurs rubriques et leurs dates, les termes du contrat, la
-/// date du paiement). Ne se copie pas ce qui appartient au salarie ou a un acte : le salarie, son metier et son niveau
+/// date du paiement). Ne se copie pas ce qui appartient au salarie ou a un acte : le salarie, son metier, l'emploi que
+/// la carte a ecrit avec son libelle (`Carte::emploi_affichage` : celui du metier de l'ancien salarie) et son niveau
 /// (Leandre, 04/12/2026 : « tu copies tout sauf le salarié et son métier et ce qui est attaché », « oui pour le
 /// niveau » ; la carte qui nomme le nouveau salarie prend ceux de son dernier contrat, `routes::mois`) ; le numero
 /// (celui d'un contrat deja declare) ; ce que la carte rend sans le faire saisir (`PlaceDeLaCase::Rendue` : les bornes, les jours et
@@ -929,12 +933,6 @@ fn se_copie(n: NatureDeContrat, x: Champ) -> bool {
             | Champ::QuotiteReference
             | Champ::ModaliteTempsTravail
             | Champ::SalaireMensuel
-            | Champ::Emploi
-            | Champ::PcsEse
-            | Champ::CodeEmploiFt
-            | Champ::Statut
-            | Champ::StatutConventionnel
-            | Champ::StatutCategorielRc
             | Champ::PeriodeEssaiJours
             | Champ::PersonneRemplacee
             | Champ::RepartitionHoraire
@@ -944,6 +942,13 @@ fn se_copie(n: NatureDeContrat, x: Champ) -> bool {
             | Champ::DatePaiement => true,
             Champ::Salarie
             | Champ::Metier
+            | Champ::Emploi
+            | Champ::PcsEse
+            | Champ::CodeEmploiFt
+            | Champ::Statut
+            | Champ::StatutConventionnel
+            | Champ::StatutCategorielRc
+            | Champ::EmploiAffichage
             | Champ::Niveau
             | Champ::Numero
             | Champ::CongesPris
@@ -1928,6 +1933,7 @@ pub fn libelle(c: Champ) -> &'static str {
         Champ::Statut => "Statut",
         Champ::StatutConventionnel => "Statut conventionnel",
         Champ::StatutCategorielRc => "Statut catégoriel",
+        Champ::EmploiAffichage => "Libellé du métier",
         Champ::PeriodeEssaiJours => "Période d'essai",
         Champ::PersonneRemplacee => "Personne remplacée",
         Champ::RepartitionHoraire => "Répartition des horaires",

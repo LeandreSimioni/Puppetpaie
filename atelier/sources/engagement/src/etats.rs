@@ -3293,7 +3293,30 @@ pub(crate) fn saisie_des_rangs(
 /// Deux paies ecrites disent-elles les memes chiffres : tout sauf ce qu'elles disent en mots ? Rien ne se recopie : ce
 /// qui est a refaire se compare a chaque lecture de l'etat d'un mois, pour chaque envoi parti.
 fn chiffres_egaux(a: &PaieEcrite, b: &PaieEcrite) -> bool {
-    egales_sans_avis(&a.paie, &b.paie) && a.pas == b.pas && a.conges_sans_avis() == b.conges_sans_avis()
+    egales_sans_avis(&a.paie, &b.paie) && emplois_declares(a) == emplois_declares(b) && a.pas == b.pas && a.conges_sans_avis() == b.conges_sans_avis()
+}
+
+/// L'EMPLOI QU'UNE PAIE ECRITE DECLARE, sur la fiche de sa paie puis sur celle de chaque periode (`FichesDuCalcul`) : la
+/// fiche du salarie sous l'emploi de l'engagement (`droit::emplois::emploi_de`). C'est lui qui se compare, et pas la forme
+/// de l'emploi de l'engagement (`FormeDEngagement::emploi`, que `egales_sans_avis` laisse de cote) : une carte validee
+/// ecrite avant que son emploi s'ecrive lit celui de sa paie (`stock::Objet::vue`), tout entier, et sa paie recalculee
+/// declare le meme emploi sous une autre forme.
+fn emplois_declares(p: &PaieEcrite) -> Vec<(droit::emplois::EmploiEcrit, Option<String>)> {
+    std::iter::once(&p.fiches.paie)
+        .chain(&p.fiches.periodes)
+        .map(|s| {
+            let f = &s.fiche;
+            let ecrit = droit::emplois::EmploiEcrit {
+                emploi: f.emploi.clone(),
+                pcs_ese: f.pcs_ese.clone(),
+                code_emploi_ft: f.code_emploi_ft.clone(),
+                statut: f.statut,
+                statut_conventionnel: f.statut_conventionnel,
+                statut_categoriel_rc: f.statut_categoriel_rc,
+            };
+            (ecrit, f.emploi_affichage.clone())
+        })
+        .collect()
 }
 
 /// Deux paies egales hors de leurs avertissements, ceux de leurs periodes compris, et hors de la part que l'abattement de
@@ -3323,7 +3346,12 @@ fn egales_sans_avis(a: &FormeDePaie<Avis>, b: &FormeDePaie<Avis>) -> bool {
             // Le libelle d'une ligne est un mot, que le catalogue livre peut renommer (« Cachet de représentation ») : une
             // paie deja declaree dont seul un libelle change ne se rectifie pas.
             remuneration: p.remuneration.iter().map(|l| crate::calcul::LigneBrut { heures_faites: None, libelle: String::new(), ..l.clone() }).collect(),
-            engagement: crate::paie_ecrite::FormeDEngagement { lignes: p.engagement.lignes.iter().map(crate::ligne::LignePaie::sans_le_detail).collect(), ..p.engagement.clone() },
+            // L'emploi se compare tel que la paie le declare (`emplois_declares`).
+            engagement: crate::paie_ecrite::FormeDEngagement {
+                lignes: p.engagement.lignes.iter().map(crate::ligne::LignePaie::sans_le_detail).collect(),
+                emploi: Default::default(),
+                ..p.engagement.clone()
+            },
             lignes: p
                 .lignes
                 .iter()
