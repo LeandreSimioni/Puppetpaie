@@ -40,3 +40,44 @@ fn une_carte_neuve_ne_refait_pas_le_cdi_qui_court() {
     assert_eq!(classe, "Refuse", "{}", phrase);
     assert!(ecrits() == avant, "le refus a ecrit : {}", phrase);
 }
+
+/// LES PRIMES D'UN CDI ECRIT AVANT QU'ELLES SOIENT DES LIGNES (la case « Primes » de la carte au mois, telle qu'une
+/// installation l'ecrivait) se lisent en lignes au montant de leur rubrique, et la carte se reecrit ainsi a son premier
+/// enregistrement (AGENTS, regle de travail 2 ; `engagement::carte::primes_en_lignes`). Une prime sans rubrique, que le
+/// calcul refusait, ne fait pas de ligne.
+#[test]
+fn les_primes_d_un_cdi_ecrit_avant_se_lisent_en_lignes() {
+    let d = dossier_de_test("second_contrat_au_mois", "primes_d_avant");
+    let sc = d.join("scenario");
+    std::fs::create_dir_all(&sc).unwrap();
+    let gestes = std::fs::read_to_string(scenario("faisceaux-sans-civilite").join("gestes.jsonl")).unwrap();
+    let gestes: Vec<&str> = gestes.lines().take_while(|l| !l.contains("\"geste\":\"jour\"")).collect();
+    std::fs::write(sc.join("gestes.jsonl"), gestes.join("\n") + "\n").unwrap();
+    let (_, c) = rejouer_dossier(&sc, &d);
+
+    let saisie = json!({"salarie": "SVOBODA", "nature": "cdi", "debut": "2026-01-05", "salaire_mensuel": 3400, "quotite_contrat": nombre("151.67")});
+    let neuve = reussi(&saisir(&c, "2026-01", None, &saisie, "2026-01-05"))["engagement"].clone();
+    let fichier = "engagements/2026-01.json";
+    let carte_ecrite = |f: &serde_json::Value| -> serde_json::Value {
+        f["engagements"].as_array().unwrap().iter().find(|e| e["saisie"]["carte"]["salarie"] == "SVOBODA").expect("le CDI de SVOBODA")["saisie"]["carte"].clone()
+    };
+    let mut f = crate::outils::lire(&c, fichier);
+    let e = f["engagements"].as_array_mut().unwrap().iter_mut().find(|e| e["saisie"]["carte"]["salarie"] == "SVOBODA").unwrap();
+    e["saisie"]["carte"]["primes"] = json!([{"montant": 150, "rubrique": "prime", "libelle": "Prime de fin d'année"}, {"montant": 20, "rubrique": null, "libelle": null}]);
+    crate::outils::ecrire(&c, fichier, &f);
+
+    let une_prime = |lignes: &serde_json::Value| {
+        let l = lignes.as_array().expect("des lignes");
+        assert_eq!(l.len(), 1, "{}", lignes);
+        assert_eq!((&l[0]["forme"], &l[0]["rubrique"]), (&json!("montant"), &json!("prime")), "{}", lignes);
+        assert_eq!(crate::outils::grandeur::<socle::grandeurs::Montant>(l[0]["montant"].as_str().unwrap()), crate::outils::grandeur("150"), "{}", lignes);
+    };
+    let vue = crate::outils::saisie(&c, crate::outils::le_mois("2026-01"));
+    let lue = vue["engagements"].as_array().unwrap().iter().find(|e| e["salarie"] == "SVOBODA").expect("la carte de SVOBODA").clone();
+    une_prime(&lue["lignes"]);
+
+    reussi(&route(&c, "enregistrer-saisie", json!({"mois": "2026-01", "carte": {"ecrite": neuve}, "changements": [{"case": "lieu", "valeur": "Nantes"}]}), "2026-01-05"));
+    let ecrite = carte_ecrite(&crate::outils::lire(&c, fichier));
+    assert!(ecrite.get("primes").is_none_or(|p| p.is_null()), "{}", ecrite);
+    une_prime(&ecrite["lignes"]);
+}

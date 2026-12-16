@@ -378,29 +378,28 @@ nature! {
             quotite_contrat: Heures = QuotiteContrat ecrite("socle::grandeurs::ecrit::nombre_json::serialize", "socle::grandeurs::ecrit::nombre_json::option::serialize") si TOUJOURS => Base,
         }
         facultatif {
-            fin: Jour = Fin si TOUJOURS => Avance,
+            fin: Jour = Fin si TOUJOURS => Imprevu,
             numero: crate::numeros::NumeroContrat = Numero si TOUJOURS => Avance,
-            etablissement: droit::fiche::Nic = Etablissement si TOUJOURS => Avance,
-            metier: droit::emplois::CodeEmploi = Metier si TOUJOURS => Avance,
-            niveau: droit::minima::CleDeGrille = Niveau si Ouverture::Si(F::NiveauADire) => Avance,
+            etablissement: droit::fiche::Nic = Etablissement si Ouverture::Si(F::PlusieursEtablissements) => Base,
+            metier: droit::emplois::CodeEmploi = Metier si TOUJOURS => Base,
+            niveau: droit::minima::CleDeGrille = Niveau si Ouverture::Si(F::NiveauADire) => Base,
             lieu: String = Lieu si TOUJOURS => Avance,
             quotite_reference: Heures = QuotiteReference ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si TOUJOURS => Avance,
             modalite_temps_travail: ModaliteDuTempsDeTravail = ModaliteTempsTravail si TOUJOURS => Avance,
-            emploi: droit::emplois::EmploiEcrit = Emploi + PcsEse + CodeEmploiFt + Statut + StatutConventionnel + StatutCategorielRc lue("droit::emplois::EmploiEcrit::dit") si TOUJOURS => Avance,
+            emploi: droit::emplois::EmploiEcrit = Emploi + PcsEse + CodeEmploiFt + Statut + StatutConventionnel + StatutCategorielRc lue("droit::emplois::EmploiEcrit::dit") si TOUJOURS => Rendue,
             periode_essai_jours: Duree<EnJours> = PeriodeEssaiJours ecrite("socle::date::Duree::ecrite_en_jours_opt") lue("socle::date::Duree::en_jours_opt") si TOUJOURS => Avance,
             repartition_horaire: String = RepartitionHoraire si Ouverture::Si(F::TempsPartiel) => Avance,
             clauses_particulieres: String = ClausesParticulieres si TOUJOURS => Avance,
-            modele_contrat: IdDeModele = ModeleContrat si TOUJOURS => Avance,
+            modele_contrat: IdDeModele = ModeleContrat si Ouverture::Si(F::ModelesAuChoix) => Base,
             lignes: Vec<LignePaie> = Lignes si TOUJOURS => Avance,
             conges_pris: Vec<CongePris> = CongesPris si TOUJOURS => Avance,
-            primes: Vec<Prime> = Primes si TOUJOURS => Avance,
             date_paiement: Jour = DatePaiement si TOUJOURS => Avance,
             jours: Jours = Jours ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si TOUJOURS => Avance,
             heures_supplementaires: Heures = HeuresSupplementaires ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::TempsPlein) => Avance,
             heures_supplementaires_a_50: Heures = HeuresSupplementairesA50 ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::HeuresDecompteesParSemaine) => Avance,
             heures_complementaires: Heures = HeuresComplementaires ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::TempsPartiel) => Avance,
-            indemnite_licenciement: Montant = IndemniteLicenciement ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si TOUJOURS => Avance,
-            faute_grave: bool = FauteGrave si TOUJOURS => Avance,
+            indemnite_licenciement: Montant = IndemniteLicenciement ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::FinCeMois) => Imprevu,
+            faute_grave: bool = FauteGrave si Ouverture::Si(F::FinCeMois) => Imprevu,
             motif_rupture: MotifDeRupture = MotifRupture si Ouverture::Si(F::FinCeMois) => Imprevu,
             notification_rupture: Jour = NotificationRupture si Ouverture::Si(F::DuMotif(D::NotificationRupture)) => Imprevu,
             engagement_licenciement: Jour = EngagementLicenciement si Ouverture::Si(F::DuMotif(D::EngagementLicenciement)) => Imprevu,
@@ -432,27 +431,26 @@ nature! {
         }
         facultatif {
             numero: crate::numeros::NumeroContrat = Numero si TOUJOURS => Avance,
-            etablissement: droit::fiche::Nic = Etablissement si TOUJOURS => Avance,
-            metier: droit::emplois::CodeEmploi = Metier si TOUJOURS => Avance,
-            niveau: droit::minima::CleDeGrille = Niveau si Ouverture::Si(F::NiveauADire) => Avance,
+            etablissement: droit::fiche::Nic = Etablissement si Ouverture::Si(F::PlusieursEtablissements) => Base,
+            metier: droit::emplois::CodeEmploi = Metier si TOUJOURS => Base,
+            niveau: droit::minima::CleDeGrille = Niveau si Ouverture::Si(F::NiveauADire) => Base,
             lieu: String = Lieu si TOUJOURS => Avance,
             quotite_reference: Heures = QuotiteReference ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si TOUJOURS => Avance,
             modalite_temps_travail: ModaliteDuTempsDeTravail = ModaliteTempsTravail si TOUJOURS => Avance,
-            emploi: droit::emplois::EmploiEcrit = Emploi + PcsEse + CodeEmploiFt + Statut + StatutConventionnel + StatutCategorielRc lue("droit::emplois::EmploiEcrit::dit") si TOUJOURS => Avance,
+            emploi: droit::emplois::EmploiEcrit = Emploi + PcsEse + CodeEmploiFt + Statut + StatutConventionnel + StatutCategorielRc lue("droit::emplois::EmploiEcrit::dit") si TOUJOURS => Rendue,
             periode_essai_jours: Duree<EnJours> = PeriodeEssaiJours ecrite("socle::date::Duree::ecrite_en_jours_opt") lue("socle::date::Duree::en_jours_opt") si TOUJOURS => Avance,
             repartition_horaire: String = RepartitionHoraire si Ouverture::Si(F::TempsPartiel) => Avance,
             clauses_particulieres: String = ClausesParticulieres si TOUJOURS => Avance,
-            modele_contrat: IdDeModele = ModeleContrat si TOUJOURS => Avance,
+            modele_contrat: IdDeModele = ModeleContrat si Ouverture::Si(F::ModelesAuChoix) => Base,
             lignes: Vec<LignePaie> = Lignes si TOUJOURS => Avance,
             conges_pris: Vec<CongePris> = CongesPris si TOUJOURS => Avance,
-            primes: Vec<Prime> = Primes si TOUJOURS => Avance,
             date_paiement: Jour = DatePaiement si TOUJOURS => Avance,
             jours: Jours = Jours ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si TOUJOURS => Avance,
             heures_supplementaires: Heures = HeuresSupplementaires ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::TempsPlein) => Avance,
             heures_supplementaires_a_50: Heures = HeuresSupplementairesA50 ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::HeuresDecompteesParSemaine) => Avance,
             heures_complementaires: Heures = HeuresComplementaires ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::TempsPartiel) => Avance,
-            indemnite_licenciement: Montant = IndemniteLicenciement ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si TOUJOURS => Avance,
-            faute_grave: bool = FauteGrave si TOUJOURS => Avance,
+            indemnite_licenciement: Montant = IndemniteLicenciement ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::FinCeMois) => Imprevu,
+            faute_grave: bool = FauteGrave si Ouverture::Si(F::FinCeMois) => Imprevu,
             motif_rupture: MotifDeRupture = MotifRupture si Ouverture::Si(F::FinCeMois) => Imprevu,
             notification_rupture: Jour = NotificationRupture si Ouverture::Si(F::DuMotif(D::NotificationRupture)) => Imprevu,
             engagement_licenciement: Jour = EngagementLicenciement si Ouverture::Si(F::DuMotif(D::EngagementLicenciement)) => Imprevu,
@@ -740,6 +738,27 @@ pub(crate) fn sans_les_cases_retirees(c: &mut Carte, natures: &[NatureDeContrat]
         if !natures.iter().any(|n| CarteValide::a_la_case(*n, x)) {
             c.ote(x);
         }
+    }
+}
+
+/// LES PRIMES D'UNE CARTE PAYEE AU MOIS ECRITE AVANT QU'ELLES SOIENT DES LIGNES, LUES : chaque prime qui dit sa rubrique
+/// devient une ligne au montant de cette rubrique (`ligne::AuMontant`), a la suite des lignes de la carte, et se paie
+/// comme elle se payait (`LignePaie::paiement` : une fois son montant, dans l'unite de sa rubrique) ; la saisie se
+/// reecrit ainsi au premier enregistrement. Le libelle qu'elle portait ne se garde pas : une ligne au montant porte
+/// celui de sa rubrique. Une prime sans rubrique, que le calcul refusait (une saisie a finir), ne fait pas de ligne. Seule
+/// la lecture d'une saisie ecrite le fait (`stock::SaisieEcrite`), pour un engagement qui a ete un CDI ou un CDD : le
+/// contrat d'usage n'a jamais paye de prime hors d'une ligne.
+pub(crate) fn primes_en_lignes(c: &mut Carte, natures: &[NatureDeContrat]) {
+    if !natures.iter().any(|n| matches!(n, NatureDeContrat::Cdi | NatureDeContrat::Cdd)) {
+        return;
+    }
+    let Some(primes) = c.primes.take() else { return };
+    let lignes = primes.into_iter().filter_map(|p| {
+        p.rubrique.map(|rubrique| LignePaie::Montant(crate::ligne::AuMontant { rubrique, montant: Some(socle::grandeurs::courte(p.montant)) }))
+    });
+    let lignes: Vec<LignePaie> = lignes.collect();
+    if !lignes.is_empty() {
+        c.lignes.get_or_insert_with(Vec::new).extend(lignes);
     }
 }
 
@@ -1938,7 +1957,7 @@ pub fn libelle(c: Champ) -> &'static str {
         Champ::Lieu => "Lieu",
         Champ::MotifRecours => "Motif du CDD",
         Champ::QuotiteContrat => "Heures par mois",
-        Champ::QuotiteReference => "Heures de référence",
+        Champ::QuotiteReference => "Heures d'un temps plein, par mois",
         Champ::ModaliteTempsTravail => "Temps de travail",
         Champ::SalaireMensuel => "Salaire mensuel brut",
         Champ::Emploi => "Emploi",

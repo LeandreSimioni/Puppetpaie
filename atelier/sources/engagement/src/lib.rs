@@ -1940,10 +1940,14 @@ pub fn se_saisit_au_mois(code: &RegleDeRubrique) -> bool {
 /// (`se_saisit_au_mois`), et un avantage en nature (la nature `avantage_nature` de sa rubrique) : un logement, un vehicule
 /// que la compagnie fournit a un permanent ne se dit dans aucune case de sa carte, et le BOSS en tient le maintien pendant
 /// une absence pour une absence remuneree (assiette generale, § 830 : `conges::plafond_du_mois`). Il reste sous la barre
-/// de sa liste (`proposees`) : aucun texte ne le cite pour tout salarie. Lu par le refus d'une autre ligne
+/// de sa liste (`proposees`) : aucun texte ne le cite pour tout salarie. Et une prime (la nature `prime` de sa rubrique),
+/// que la carte porte en ligne (`carte::primes_en_lignes`), sauf la prime d'anciennete, que son calcul compose
+/// (`conges::lignes_du_mois`). Lu par le refus d'une autre ligne
 /// (`frais_d_un_mois_paye`) et ce qu'une carte au mois emploie (`proposees`).
 pub fn se_porte_au_mois(r: &droit::catalogue::Rubrique) -> bool {
-    se_saisit_au_mois(&r.regle()) || r.nature == droit::catalogue::NatureDeRubrique::AvantageNature
+    se_saisit_au_mois(&r.regle())
+        || r.nature == droit::catalogue::NatureDeRubrique::AvantageNature
+        || (r.nature == droit::catalogue::NatureDeRubrique::Prime && r.regle() != droit::clauses::RUBRIQUE_PRIME_ANCIENNETE)
 }
 
 /// LA LIGNE `l`, DE RUBRIQUE `r`, EST-ELLE UN AVANTAGE EN NATURE QUI VAUT POUR LE MOIS ? Un avantage en nature (la nature
@@ -3213,7 +3217,7 @@ fn journees_a_l_etranger(lignes: &mut [LignePaie], journees: &[usize], qui: &str
 }
 
 /// LES LIGNES DE LA CARTE D'UN CONTRAT PAYE AU MOIS : ses frais a limite (`a_une_limite`), son abonnement de transport,
-/// son forfait mobilites durables, ses avantages en nature (`se_porte_au_mois`), et ses rappels de salaire
+/// son forfait mobilites durables, ses avantages en nature et ses primes (`se_porte_au_mois`), et ses rappels de salaire
 /// (`ligne::RappelDeSalaire`). Le reste de sa paie se compose de ses faits (`conges::lignes_du_mois`) : une autre ligne se
 /// refuse comme une saisie pas finie (`a_finir`), pour sa carte seule ; la relecture d'une paie ecrite ne la refuse pas
 /// (`LectureDesCartes::Relecture`).
@@ -3231,7 +3235,7 @@ fn frais_d_un_mois_paye(ctx: &Contexte, lignes: &[LignePaie], qui: &str) -> R<()
         return Err(a_finir(format!(
             "{} : retirez sa ligne {} (« {} ») : un contrat payé au mois ne porte en ligne que ses frais (repas, nuitée, restauration, double \
              résidence, installation, journée à l'étranger, abonnement de transport, forfait mobilités durables), ses \
-             avantages en nature et ses rappels de salaire ; son salaire, ses congés et ses primes se disent dans ses cases.",
+             avantages en nature, ses primes et ses rappels de salaire ; son salaire et ses congés se disent dans ses cases.",
             qui,
             i + 1,
             r.libelle
