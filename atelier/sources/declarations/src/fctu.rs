@@ -460,7 +460,6 @@ ou un annule.",
     // La version de la norme d'un signalement suit le jour ou il est constitue (`norme-dsn-base.json`, une inference :
     // `note`) ; un jour que la donnee ne couvre pas refuse.
     let norme = crate::norme::du_signalement(&constitution)?;
-    crate::naf::verifier_pour(&norme, ent0)?;
     let mut f = Fichier::en_norme(norme);
     // ------------------------------------------------------------ S10 envoi
     f.add(droit::rubrique!("S10.G00.00.001"), LOGICIEL);

@@ -10611,6 +10611,7 @@
       "depuis": "2025-01-01",
       "valeur": {
     "arrete": "l'arrêté du 29 avril 2025 relatif à la tarification des risques d'accidents du travail et de maladies professionnelles pour l'année 2025",
+    "annee": 2025,
     "codes": [
       {
         "code": "923AD",
@@ -10679,6 +10680,7 @@
       "depuis": "2026-01-01",
       "valeur": {
     "arrete": "l'arrêté du 30 décembre 2025 relatif à la tarification des risques d'accidents du travail et de maladies professionnelles pour l'année 2026",
+    "annee": 2026,
     "codes": [
       {
         "code": "923AD",

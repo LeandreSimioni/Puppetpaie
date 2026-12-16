@@ -2629,10 +2629,10 @@ macro_rules! fiche {
                 $datee::depuis(self, cle)
             }
 
-            fn changer(&mut self, ch: $ch, depuis: Option<&Jour>, premiere_datee: bool, note: Option<&str>) {
+            fn changer(&mut self, ch: $ch, depuis: Option<&Jour>, premiere_datee: bool, note: Option<&str>, montree_au: Option<&Jour>) {
                 match ch {
-                    $( $ch::$var(x) => dater(&mut self.$champ, x, depuis, premiere_datee, note), )*
-                    $( $( $ch::$pvar(x) => dater(&mut self.$pchamp, x, depuis, premiere_datee, note), )* )*
+                    $( $ch::$var(x) => dater(&mut self.$champ, x, depuis, premiere_datee, note, montree_au), )*
+                    $( $( $ch::$pvar(x) => dater(&mut self.$pchamp, x, depuis, premiere_datee, note, montree_au), )* )*
                 }
             }
 
@@ -2667,10 +2667,10 @@ macro_rules! fiche {
             fn neuve(plate: &$plate) -> $datee {
                 let mut f = $datee::default();
                 $( if plate.$champ.is_some() {
-                    dater(&mut f.$champ, plate.$champ.clone(), None, false, None);
+                    dater(&mut f.$champ, plate.$champ.clone(), None, false, None, None);
                 } )*
                 $( $( if plate.$piece.cases.$pchamp.is_some() {
-                    dater(&mut f.$pchamp, plate.$piece.cases.$pchamp.clone(), None, false, None);
+                    dater(&mut f.$pchamp, plate.$piece.cases.$pchamp.clone(), None, false, None, None);
                 } )* )*
                 f.noter(plate);
                 f
@@ -2705,8 +2705,8 @@ pub trait FicheDatee: Clone + Default + PartialEq + Serialize + DeserializeOwned
     /// que la fiche ne dit pas, ou que la forme ne declare pas.
     fn depuis(&self, cle: CaseDeFiche) -> Vec<Option<Jour>>;
 
-    /// LA CASE QUE `ch` CHANGE S'ECRIT DATEE (`dater`, `premiere_datee` compris) : sa valeur, ou vide.
-    fn changer(&mut self, ch: Self::Changement, depuis: Option<&Jour>, premiere_datee: bool, note: Option<&str>);
+    /// LA CASE QUE `ch` CHANGE S'ECRIT DATEE (`dater`, `premiere_datee` et `montree_au` compris) : sa valeur, ou vide.
+    fn changer(&mut self, ch: Self::Changement, depuis: Option<&Jour>, premiere_datee: bool, note: Option<&str>, montree_au: Option<&Jour>);
 
     /// La case que `ch` change, posee dans la fiche a un jour `plate` : sa valeur, ou vide.
     fn appliquer(plate: &mut Self::Plate, ch: Self::Changement);
@@ -2981,13 +2981,22 @@ pub fn temps_au<T: Clone>(liste: &[Datee<T>], jour: &Jour, meme: impl Fn(&T, &T)
 /// jour (le taux de PAS recu, BOI-IR-PAS-30-10-50 § 20 ; une ligne du taux AT/MP, a la date de sa notification) ; dans une
 /// liste vide, elle vaut a partir de `depuis`, et avant lui la case est vide. Une valeur deja ecrite au meme jour est
 /// remplacee (une correction du meme jour d'effet). `note` dit pourquoi.
-pub fn dater<T>(liste: &mut Option<Vec<Datee<T>>>, valeur: Option<T>, depuis: Option<&Jour>, premiere_datee: bool, note: Option<&str>) {
+///
+/// `montree_au` : le jour de la fiche ou l'on a vu la valeur qu'on remplace (l'ecran l'a montree a ce jour). Ce qu'on
+/// change est ce qu'on a vu : une valeur ecrite apres `depuis` et au plus tard ce jour-la se remplace aussi, sinon la
+/// fiche montrerait encore, a ce jour, la valeur qu'on vient de changer. Une valeur a venir, apres lui, reste ; une valeur
+/// illisible ne se remplace que redite (`premiere_illisible`). `None` : seule la valeur du jour `depuis` se remplace.
+pub fn dater<T>(liste: &mut Option<Vec<Datee<T>>>, valeur: Option<T>, depuis: Option<&Jour>, premiere_datee: bool, note: Option<&str>, montree_au: Option<&Jour>) {
     let liste = liste.get_or_insert_with(Vec::new);
     if liste.is_empty() && premiere_datee && depuis.is_some() {
         liste.push(Datee::dite(None, None, None));
     }
     let depuis = if liste.is_empty() { None } else { depuis.copied() };
-    liste.retain(|e| e.depuis != depuis);
+    let remplacee = |e: &Datee<T>| match montree_au {
+        Some(jour) => !e.est_illisible() && e.depuis > depuis && e.depuis.is_some_and(|j| j <= *jour),
+        None => false,
+    };
+    liste.retain(|e| e.depuis != depuis && !remplacee(e));
     liste.push(Datee::dite(depuis, valeur, note.map(str::trim).filter(|n| !n.is_empty()).map(str::to_string)));
     liste.sort_by_key(|e| e.depuis); // stable : a meme date, la derniere ecrite gagne
 }

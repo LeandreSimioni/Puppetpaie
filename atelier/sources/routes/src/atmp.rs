@@ -11,8 +11,8 @@
 //!   sa provenance s'inscrit. Si la personne a inscrit pour cette annee un autre taux, rien ne s'ecrit : le conflit se dit
 //!   a l'ouverture, et c'est a elle de choisir ;
 //! - le taux collectif de l'arrete de l'annee, pour un risque « TC » (annexe 1, D. 242-6-14, I ; et pour un autre
-//!   etablissement nouvellement cree, D. 242-6-17) : a l'ouverture, au 1er janvier, des que le bareme de l'annee est livre
-//!   (`inscrire_l_arrete`), si aucun taux ne vaut deja a partir de ce jour ; et aussitot qu'un code TC s'inscrit sans
+//!   etablissement nouvellement cree, D. 242-6-17) : a l'ouverture, au 1er janvier, des que l'arrete de l'annee est livre
+//!   (`inscrire_l_arrete` ; un arrete ne tarifie que l'annee qu'il nomme), si aucun taux ne vaut deja a partir de ce jour ; et aussitot qu'un code TC s'inscrit sans
 //!   taux ;
 //! - la personne : « Inscrire le taux d'une notification », le geste ordinaire de la fiche (`enregistrer-fiche`) ; la
 //!   date qu'elle tape fait foi. Si elle change un taux recu par la DSN, l'avertissement le dit.
@@ -149,16 +149,18 @@ fn recue_par_un_etablissement(ctx: &Contexte, t: TauxAtmp, n: &envois::retours::
     }
 }
 
-/// LE TAUX COLLECTIF DE L'ARRETE DE L'ANNEE `an` s'inscrit au 1er janvier, des que le socle de l'annee est livre (en
-/// decembre, la ligne est a venir), pour le siege et pour chaque autre etablissement dont le risque est « TC » (annexe 1,
+/// LE TAUX COLLECTIF DE L'ARRETE DE L'ANNEE `an` s'inscrit au 1er janvier, des que le socle livre porte l'arrete qui
+/// tarifie cette annee (`bareme::arrete_de_l_annee` ; en decembre, la ligne est a venir), pour le siege et pour chaque autre etablissement dont le risque est « TC » (annexe 1,
 /// D. 242-6-14, I), ou qui est nouvellement cree (D. 242-6-17, `bareme::etablissement_neuf`) ; hors de l'Alsace-Moselle
 /// (art. 4 de l'arrete : l'annexe 3 y vaut, `bareme::taux_de_l_arrete`). Seulement si aucun taux ne vaut deja a partir
 /// de ce 1er janvier ou apres (la notification de l'annee, deja recue, ou la saisie) ; une ligne de l'annee qui ne dit que
 /// le code se complete a sa date. Le code est celui de la derniere ligne. Appele a l'ouverture, a l'import, et apres
 /// l'enregistrement de la case (`SorteDeFiche::apres_ecriture`). Rend ce qui s'est inscrit, en phrases.
 pub(crate) fn inscrire_l_arrete(ctx: &Contexte, an: Annee) -> R<Vec<String>> {
-    // Une annee sans socle livre n'a pas d'arrete a inscrire.
-    Ok(socle_de(an)?.map(|socle| inscrire_selon(ctx, an, &socle)).transpose()?.into_iter().flatten().collect())
+    // Une annee sans socle livre n'a pas d'arrete a inscrire ; une annee dont le socle porte encore l'arrete d'une autre
+    // non plus : le taux collectif ne vaut que pour l'annee que son arrete nomme (« pour l'année 2026 »).
+    let socle = socle_de(an)?.filter(|s| bareme::arrete_de_l_annee(s, an));
+    Ok(socle.map(|socle| inscrire_selon(ctx, an, &socle)).transpose()?.into_iter().flatten().collect())
 }
 
 fn inscrire_selon(ctx: &Contexte, an: Annee, socle: &droit::forme_bareme::Pile) -> R<Vec<String>> {
@@ -171,12 +173,24 @@ fn inscrire_selon(ctx: &Contexte, an: Annee, socle: &droit::forme_bareme::Pile) 
     // La note dit d'où vient la ligne, en mots ; le texte (annexe 1, code de la sécurité sociale, art. D. 242-6-14) est
     // dans `atelier/reference/sources/tarification-atmp/`.
     let note = format!("Taux collectif de {}.", arrete);
-    // La ligne de l'arrete pour la derniere ligne `l` d'une case, si elle lui revient.
-    // Une ligne de cette annee qui ne dit que le code (la personne l'a inscrit sans taux) se complete a sa propre date.
-    let de_l_arrete = |l: &TauxAtmp, alsace: bool, neuf: bool, depuis: Jour| -> Option<TauxAtmp> {
-        let de_l_annee = l.depuis.filter(|d| *d >= janvier);
-        if de_l_annee.is_some_and(|d| d.annee() > an || l.valeur.is_some()) {
-            return None;
+    // La ligne de l'arrete pour une case dont les lignes sont `lignes` (le siege : toutes ; un autre etablissement : la
+    // sienne), si elle lui revient ; le code est celui de la derniere. Rien quand une ligne de cette annee ou d'apres
+    // dit un taux, ou est d'une annee d'apres ; une ligne de cette annee qui ne dit que le code (la personne l'a inscrit
+    // sans taux) se complete a sa propre date. Une ligne que l'arrete a ecrite ne retient rien : l'arrete de son annee
+    // la refait a la meme date, et la meme ligne n'ecrit rien (`fiches::inscrire_taux_atmp`).
+    let de_l_arrete = |lignes: &[TauxAtmp], alsace: bool, neuf: bool, depuis: Jour| -> Option<TauxAtmp> {
+        // A meme date, la derniere ecrite.
+        let l = lignes.iter().filter(|t| !t.est_vide()).max_by_key(|t| t.depuis)?;
+        let mut a_completer: Option<Jour> = None;
+        for t in lignes.iter().filter(|t| !t.est_vide() && t.provenance != Some(ProvenanceAtmp::Arrete)) {
+            let Some(d) = t.depuis.filter(|d| *d >= janvier) else { continue };
+            if d.annee() > an || t.valeur.is_some() {
+                return None;
+            }
+            a_completer = Some(match a_completer {
+                Some(x) => x.max(d),
+                None => d,
+            });
         }
         let code = l.code_risque.clone()?;
         let r = risques.iter().find(|r| r.code == code)?;
@@ -184,7 +198,7 @@ fn inscrire_selon(ctx: &Contexte, an: Annee, socle: &droit::forme_bareme::Pile) 
         Some(TauxAtmp {
             code_risque: Some(code),
             valeur: Some(socle::grandeurs::courte(t)),
-            depuis: Some(match de_l_annee {
+            depuis: Some(match a_completer {
                 Some(d) => d.max(depuis),
                 None => depuis,
             }),
@@ -196,9 +210,9 @@ fn inscrire_selon(ctx: &Contexte, an: Annee, socle: &droit::forme_bareme::Pile) 
     let fiche = crate::fiches::lire_fichier::<FicheEntrepriseDatee>(ctx)?;
     // Le siege. Une case qui porte encore une valeur illisible ne s'ecrit pas : seule sa reponse la remplace
     // (`routes::redire`) ; l'arrete ne s'y inscrit qu'une fois toutes ses valeurs redites.
-    let siege = fiche.taux_atmp.as_deref().filter(|l| !droit::fiche::porte_un_illisible(Some(l))).and_then(derniere);
+    let siege: Vec<TauxAtmp> = fiche.taux_atmp.as_deref().filter(|l| !droit::fiche::porte_un_illisible(Some(l))).into_iter().flatten().filter_map(|d| d.valeur.clone()).collect();
     let alsace = bareme::en_alsace_moselle(ctx.entreprise_au(&janvier).code_postal.portee());
-    if let Some(t) = siege.and_then(|l| de_l_arrete(&l, alsace, false, janvier)) {
+    if let Some(t) = de_l_arrete(&siege, alsace, false, janvier) {
         let phrase = format!("Taux AT/MP {}, siège : {}.", an, ligne_dite(&t).dit);
         if crate::fiches::inscrire_taux_atmp(ctx, t, &note)? {
             dit.push(phrase);
@@ -219,7 +233,9 @@ fn inscrire_selon(ctx: &Contexte, an: Annee, socle: &droit::forme_bareme::Pile) 
             let depuis = ouverture.max(janvier);
             let neuf = bareme::etablissement_neuf(&e, an);
             let alsace = bareme::en_alsace_moselle(e.code_postal.portee());
-            if let Some(t) = e.taux_atmp.clone().and_then(|l| de_l_arrete(&l, alsace, neuf, depuis)) {
+            // La même ligne, déjà écrite, n'écrit rien (comme au siège, `fiches::inscrire_taux_atmp`).
+            let de_l_arrete_neuve = e.taux_atmp.as_ref().and_then(|l| de_l_arrete(std::slice::from_ref(l), alsace, neuf, depuis)).filter(|t| e.taux_atmp.as_ref() != Some(t));
+            if let Some(t) = de_l_arrete_neuve {
                 dit.push(format!("Taux AT/MP {}, établissement {} : {}.", an, nom_de(&e), ligne_dite(&t).dit));
                 e.taux_atmp = Some(t);
                 changee = true;
@@ -232,12 +248,6 @@ fn inscrire_selon(ctx: &Contexte, an: Annee, socle: &droit::forme_bareme::Pile) 
         crate::fiches::inscrire_etablissements(ctx, &liste, janvier, &note)?;
     }
     Ok(dit)
-}
-
-/// La derniere ligne d'une case du taux AT/MP (la plus tardive par sa date), d'ou qu'elle vienne.
-fn derniere(liste: &[droit::fiche::Datee<TauxAtmp>]) -> Option<TauxAtmp> {
-    // A meme date, la derniere ecrite.
-    liste.iter().filter_map(|d| d.valeur.clone()).filter(|t| !t.est_vide()).max_by_key(|t| t.depuis)
 }
 
 /// LA CASE DU TAUX AT/MP D'UN AUTRE ETABLISSEMENT `nic`, en liste datee comme celle du siege : chaque ligne que porte une

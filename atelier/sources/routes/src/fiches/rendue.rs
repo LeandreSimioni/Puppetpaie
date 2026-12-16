@@ -303,6 +303,10 @@ pub(crate) struct CaseDeLaFiche<K = CaseDeFiche> {
     /// la route avec sa charge et ce que les cases de l'ecran disent, et pose dessous l'ecran qu'elle rend.
     #[serde(skip_serializing_if = "Option::is_none")]
     voir: Option<LectureDeLaCase>,
+    /// LES PAGES QUE CE QUE LA CASE DIT FAIT LIRE (`dit`), en liens sous elle : la page de l'INSEE ou lire le code APE
+    /// en NAF 2025 (`declarations::naf::SIRENE`).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    lire: Vec<droit::source::TexteALire>,
 }
 
 /// UNE LECTURE QU'UNE CASE FAIT AVEC LES CASES DE SON ECRAN (`CaseDeLaFiche::faisant_lire`) : son libelle (le lien), sa
@@ -367,6 +371,7 @@ impl<K> CaseDeLaFiche<K> {
             info: None,
             captures: None,
             voir: None,
+            lire: Vec::new(),
         }
     }
 
@@ -410,6 +415,7 @@ impl<K> CaseDeLaFiche<K> {
             info: None,
             captures: None,
             voir: None,
+            lire: Vec::new(),
         }
     }
 
@@ -898,6 +904,7 @@ fn case_du_champ(ctx: &Contexte, nom: NomDeFiche, c: &Champ, valeur: Option<Vale
         info: None,
         captures: None,
         voir: None,
+        lire: Vec::new(),
     };
     if let Some(choix) = longue {
         a_la_liste(&mut case, ListeLongue::DeLaFiche { fiche: nom, case: c.cle }, &choix, &|code: &str| Ok(code.to_string()))?;
@@ -1330,8 +1337,9 @@ struct CaseTapee {
 /// CE QUE LE MOTEUR SAIT DE PLUS SUR UNE CASE DE LA FICHE ENTREPRISE `e` (telle qu'on la saisit), qu'il rend avec elle :
 /// les conventions qu'il sait servir (l'IDCC se choisit dans leur liste) ; les organismes Urssaf (le code se choisit, et
 /// le vide dit celui que le code postal tape donne) ; sous le taux AT/MP, ce que `taux-atmp` dit, et la date qu'une ligne
-/// neuve propose ; pour la taxe sur les salaires, les questions que sa conclusion ouvre, l'aide et les reponses de la
-/// franchise chiffrees au bareme de l'annee, et ce qui en decoule (`fiches::regime_de_la_taxe`, CGI art. 231, 1) ; les
+/// neuve propose ; sous un code APE de l'ancienne nomenclature, ce qu'il faut en faire et la page de l'INSEE ou lire le
+/// nouveau (`declarations::naf::a_changer`) ; pour la taxe sur les salaires, les questions que sa conclusion ouvre,
+/// l'aide et les reponses de la franchise chiffrees au bareme de l'annee, et ce qui en decoule (`fiches::regime_de_la_taxe`, CGI art. 231, 1) ; les
 /// deux modeles du bulletin en boutons, chacun avec son bulletin d'exemple, et sans choix ecrit celui que le moteur
 /// applique.
 fn completer_l_entreprise(ctx: &Contexte, e: &ChampsEntreprise, case: &mut CaseDeLaFiche) -> R<()> {
@@ -1359,6 +1367,14 @@ fn completer_l_entreprise(ctx: &Contexte, e: &ChampsEntreprise, case: &mut CaseD
         case.dit = dit;
         if let Some(p) = case.parties.iter_mut().flatten().find(|p| p.cle == DATE_D_UNE_VALEUR_DATEE) {
             p.prerempli = ValeurDeCase::de(&propose);
+        }
+    } else if est(CaseEntreprise::Naf) {
+        // Le code que la fiche portera en dernier, une valeur a venir comprise : un code NAF 2025 deja saisi pour plus
+        // tard ne se signale plus.
+        let dernier = ctx.entreprise_brute().naf.iter().flatten().filter(|d| !d.est_illisible()).max_by_key(|d| d.depuis).and_then(|d| d.valeur.as_ref());
+        if let Some(dit) = dernier.map(|c| declarations::naf::a_changer(c, &ctx.aujourdhui)).transpose()?.flatten() {
+            case.dit.push(dit);
+            case.lire.push(droit::source::TexteALire::page(declarations::naf::SIRENE_LIBELLE, &declarations::naf::SIRENE));
         }
     } else if est(CaseEntreprise::TaxeSurLesSalaires) {
         let (q, r) = super::regime_de_la_taxe(ctx, e, ctx.aujourdhui.annee())?;

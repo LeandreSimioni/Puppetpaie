@@ -30,9 +30,9 @@ use socle::echec::R;
 
 const QUOI: &str = "La NAF 2025 (sous-classes) et la correspondance de chaque sous-classe NAF rev. 2 vers la NAF 2025. \
                     La fiche Employeur porte le code APE sans point (`9020Y`). Le moteur s'en sert pour reconnaitre un \
-                    code saisi et pour refuser, dans un fichier DSN P27V01, un code NAF rev. 2 qui n'a plus cours, en \
-                    disant vers quels codes NAF 2025 il passe : il ne choisit jamais entre eux, c'est l'INSEE qui \
-                    attribue le code (`declarations/src/naf.rs`).";
+                    code saisi et pour signaler sur la fiche, a partir du mois qui precede l'entree en vigueur, un code \
+                    NAF rev. 2 a changer : il ne deduit jamais le nouveau code de l'ancien, c'est l'INSEE qui \
+                    l'attribue (`declarations/src/naf.rs`).";
 
 /// Le referentiel `naf-base.json`, apres `quoi` et `note`.
 #[derive(Serialize)]

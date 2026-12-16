@@ -70,7 +70,8 @@ la sécurité sociale qu'ils appliquent (D. 242-6-2, D. 242-6-14) sont relevés 
   (`taux_atmp` : code, taux, `depuis`, `provenance` ; `routes::atmp`) : chaque ligne vaut à partir de sa date,
   écrite par l'import, la notification reçue, la saisie, et le taux collectif de l'annexe 1 de l'arrêté pour un risque
   « TC » (D. 242-6-14, I), que `routes::atmp::inscrire_l_arrete` inscrit au 1er janvier, à l'ouverture, dès que
-  le socle de l'année est livré. La paie ne lit que la case (`droit::bareme::taux_atmp_de_l_annee`) ; la ligne d'un
+  le socle livré porte l'arrêté de cette année : l'arrêté est « pour l'année » qu'il nomme (son titre), et `risques_atmp`
+  porte cette année (`annee`, lue par `droit::bareme::arrete_de_l_annee`) ; l'arrêté de 2026 ne s'inscrit pas en 2027. La paie ne lit que la case (`droit::bareme::taux_atmp_de_l_annee`) ; la ligne d'un
   risque sans TC (ou en Alsace-Moselle) ne vaut pas au-delà de son année, et le taux notifié se demande. La route
   `taux-atmp` dit le taux en vigueur, celui d'avant et celui à venir (Configuration › Entreprise),
   `declarations::demarrage::poses` dans « Pour démarrer ».

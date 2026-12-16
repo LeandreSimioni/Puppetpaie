@@ -21,6 +21,14 @@ Et le texte qui les porte : `legifrance-decret-2025-736-naf-2025-20250731.mht` (
 droits ou des obligations » ; art. 6, le décret de 2007 (NAF rév. 2) abrogé au 01/01/2027 pour la nomenclature
 d'activités.
 
+Et la page où une entreprise lit son nouveau code : **`https://sirene.gouv.fr/`** (INSEE, « Consultation et
+rectification du code APE en NAF 2025 »), relevée le 16/12/2026 depuis le nuage : la page servie
+(`insee-sirene-consultation-code-ape-naf-2025-20261216.html`, qui n'a qu'un titre), l'application qu'elle charge
+(`/assets/index-CNpmmJaa.js`, déposée telle que servie : `insee-sirene-consultation-code-ape-naf-2025-application-20261216.js`)
+et la transcription de ses phrases (`insee-sirene-consultation-code-ape-naf-2025-20261216.txt`) : on y saisit son
+« Numéro SIREN », et la fiche de l'entreprise (et de chaque établissement) montre le « Code APE actuel » et le **« Code
+APE NAF 2025 »** ; une entreprise peut y demander à le rectifier.
+
 ## Ce qu'on en lit
 
 - **Les codes NAF 2025 du spectacle** (structure, division 90) : `90.11Y` création littéraire et composition musicale,
@@ -49,13 +57,14 @@ codes sans point, comme la fiche entreprise les porte ; aucun code commun aux de
 paie extraire naf atelier/reference/sources/insee-naf-2025/insee-naf-2025-structure-20241004.xlsx atelier/reference/sources/insee-naf-2025/insee-naf-2025-correspondances-naf-rev2-vers-naf-2025-20260107.xlsx logiciel/donnees/naf-base.json --remplacer
 ```
 
-`atelier/sources/paie/src/naf.rs` s'en sert : à la saisie (`champs.rs`, `verifier_champ`), un code APE de l'une ou l'autre
-nomenclature passe, un code inconnu des deux refuse (et « 90.20Y » dit de l'écrire sans le point) ; un fichier DSN en
-norme P27V01 (`regles.code_naf_en_naf_2025` de `norme-dsn-base.json` ; mensuelle, FCTU, arrêt, amorçage) refuse un code
-NAF rév. 2 de la fiche entreprise ou d'un établissement, avec la phrase qui dit vers quels codes NAF 2025 il passe (pour
-`9001Z` : 90.20Y ou 90.39G, et ce qui va dans chacun) et que c'est l'INSEE qui attribue le code ; le moteur ne choisit
-pas. Un fichier P26V01 ne se contrôle pas (la date de la mise en production de janvier 2027 n'est pas publiée, D1).
-Tests : `paie/tests/naf_2025.rs`. Références dans `logiciel/donnees/sources.json` (`insee-naf-2025-structure`,
+`atelier/sources/declarations/src/naf.rs` s'en sert : à la saisie (`champs.rs`, `faute_de_saisie`), un code APE de l'une
+ou l'autre nomenclature passe, un code inconnu des deux refuse (et « 90.20Y » dit de l'écrire sans le point) ; à partir
+du mois qui précède l'entrée en vigueur (`en_vigueur_naf_2025` de `naf-base.json`, le 01/12/2026), la fiche Employeur
+signale sous sa case un code NAF rév. 2 qu'elle portera en dernier (`a_changer`, rendu par `routes/src/fiches/rendue.rs`,
+`completer_l_entreprise`), sans rien fermer, avec le lien vers `https://sirene.gouv.fr/` (`naf::SIRENE`) : le moteur ne
+déduit pas le nouveau code de l'ancien. Aucune déclaration ne refuse plus un code NAF rév. 2 (16/12/2026, ticket #937) :
+la norme P27V01 ne porte plus le code APE (S21.G00.06.003 et S21.G00.11.002 retirés), et le logiciel n'écrit pas le bloc
+S21.G00.85 qui le garde. Références dans `logiciel/donnees/sources.json` (`insee-naf-2025-structure`,
 `insee-naf-rev2-vers-naf-2025`). Reste ouvert : le bulletin, le contrat et la DPAE impriment ou écrivent le code de la
 fiche tel quel (aucun texte déposé ne dit quelle nomenclature la DPAE accepte en janvier 2027).
 
@@ -72,5 +81,8 @@ Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier em
 - `insee-naf-2025-correspondances-naf-rev2-vers-naf-2025-20260107.xlsx` : `8746ed6b5ec70dca426a158a9b43b91e97fd71cf34bc0d8094b982b7260397ab`
 - `insee-naf-2025-structure-20241004.xlsx` : `6bbb9b9affc7d547f7b2b4a790043d6c942362d743bf38377d5e32bd7ceba2d7`
 - `insee-naf-2025-structure-divisions-59-60-90-91-20241004.txt` : `40d47bb12c23d9ff4f1a43a0aa86e790b8a151be2a3b9853d6b81fc16c3c0101`
+- `insee-sirene-consultation-code-ape-naf-2025-20261216.html` : `4c347bcb23055fb3bb73ec87091c91b2be60043994cb74b99b12bd278be5b2ac`
+- `insee-sirene-consultation-code-ape-naf-2025-20261216.txt` : `21d737c471c3b7e3cfadd9eaf528871622f00744c6b89f1381fb5467ab09f462`
+- `insee-sirene-consultation-code-ape-naf-2025-application-20261216.js` : `ea729bd572de57e4ae2c09d6f00f2bc942c58f80db81ea1d9b12352109b2fd3a`
 - `legifrance-decret-2025-736-naf-2025-20250731.mht` : `151a69440762f1246008707948ef73391c8af9faeebbbca738d4d1c8073c596b`
 - `legifrance-decret-2025-736-naf-2025-20250731.txt` : `2e901a99223e9ff0d17a126d4db3b4852231ab0a7403c8638d84e9bb505b57b3`
