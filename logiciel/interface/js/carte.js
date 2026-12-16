@@ -345,9 +345,21 @@ function dessinerCarte(div) {
   }
 }
 
+/** L'ÉTAT QUE LA CARTE MONTRE, tel que les routes le disent, jamais par ce qu'elles taisent. Validée (le liseré vert) :
+ *  la route `saisie` la dit fermée (`fermees`), ou sa ligne d'`etat-par-engagement` la dit validée (`valide`). En saisie
+ *  (le liseré orange) : sa ligne la dit non validée, ou c'est la carte neuve que la route rend en brouillon
+ *  (`nouvelle_carte.brouillon`, une copie, une reprise : `_enSaisie`). Ni l'un ni l'autre tant qu'aucune ne l'a dit (sa
+ *  ligne pas encore lue, ou refusée). Un engagement validé qu'on modifie reste validé : son brouillon ne compte qu'écrit. */
+function poserLEtatDeLaCarte(div) {
+  const validee = !!div._fermee || !!(div._ligne && div._ligne.valide);
+  const enSaisie = !validee && (div._enSaisie === true || !!(div._ligne && !div._ligne.valide));
+  div.classList.toggle("validee", validee);
+  div.classList.toggle("brouillon", enSaisie);
+  div.classList.toggle("en-modification", validee && !carteFermee(div));
+}
+
 function dessinerLaCarte(div) {
-  div.classList.toggle("validee", !!(div._ligne && div._ligne.valide));
-  div.classList.toggle("en-modification", !!(div._ligne && div._ligne.valide && !carteFermee(div)));
+  poserLEtatDeLaCarte(div);
   if (carteFermee(div)) { dessinerLaLigne(div); return; }
   if (!trousseDuMois()) { lireLaTrousse().then((lue) => lue && div.isConnected && dessinerCarte(div), (e) => dire(e, "erreur")); return; }
   if (!carteDeLaNature(div._carte.nature)) { lireLaNatureDeLaCarte(div); return; }
@@ -958,6 +970,7 @@ function peindreEtats() {
     if (div._ouverte && ligne && !ligne.gestes) { lireLaCarteOuverte(div).then((lue) => { if (lue) dessinerCarte(div); }); return; }
     const avant = !!(div._ligne && div._ligne.valide);
     div._ligne = ligne;
+    poserLEtatDeLaCarte(div);
     try {
       if (avant !== !!(ligne && ligne.valide)) dessinerCarte(div);
       else if (carteFermee(div)) dessinerLaLigne(div);
@@ -974,7 +987,7 @@ function peindreEtats() {
 async function validerLaCarte(geste) {
   const mois = geste.charge.mois;
   try {
-    await enregistrerSaisie(true);
+    await enregistrerSaisie();
     const r = await aSonTour(() => api(geste.route, geste.charge));
     dire(r.phrase);
     // Une carte validée compte au palier des autres cartes de son salarié : leur aide se redemande.
@@ -1003,7 +1016,7 @@ async function retirerLaCarte(div, geste) {
   const mois = geste.charge.mois;
   const charge = geste.charge;
   try {
-    await enregistrerSaisie(true);
+    await enregistrerSaisie();
     let r = await api(geste.route, charge);
     if (r.avertissement) {
       const oui = await confirmerLeGeste(r.avertissement);
@@ -1045,20 +1058,37 @@ function cartesOuvertes() {
 /** RÉDUIRE UNE CARTE VALIDÉE OUVERTE (d'un clic à côté, d'Échap, ou en en ouvrant une autre) : ce qui s'écrit encore
  *  s'écrit d'abord ; modifiée, elle se quitte comme tout écran retenu (`quitterLEcran` : « Modifier l'engagement »,
  *  « Annuler », ou rester, et elle reste ouverte) ; puis elle n'est plus que sa ligne. Rien ne s'écrit pour la réduire.
- *  Rend vrai quand elle est réduite. */
-async function reduireLaCarte(div) {
-  // La case où l'on tape encore dit son changement (`caseChangee`) avant que la carte se quitte.
-  if (div.contains(document.activeElement)) document.activeElement.blur();
-  await enregistrerSaisie(true);
-  const modifiee = ecranModifie(div);
-  if (!(await quitterLEcran(div))) return false;
-  // « Modifier l'engagement » a relu le mois, qui l'a posée fermée.
-  if (!div.isConnected) return true;
-  div._ouverte = false;
-  if (!modifiee) { dessinerCarte(div); return true; }
-  // Son brouillon jeté, le mois se relit : la carte s'y montre telle qu'elle est validée.
-  try { await chargerMois(MOIS_AFFICHE, true); } catch (e) { dire(e, "erreur"); }
-  return true;
+ *  `sansBoite` : le clic qui la réduit fait aussi un geste, qui peut ouvrir sa boîte ; modifiée, elle ne demande rien
+ *  et reste ouverte (deux boîtes ne se posent jamais l'une sur l'autre). Une carte qui se réduit déjà ne se réduit pas
+ *  une seconde fois (deux clics à côté, ou un clic puis Échap, n'ouvrent qu'une boîte). Rend vrai quand elle est
+ *  réduite. */
+async function reduireLaCarte(div, sansBoite = false) {
+  if (div._seReduit) return false;
+  div._seReduit = true;
+  try {
+    // La case où l'on tape encore dit son changement (`caseChangee`) avant que la carte se quitte.
+    if (div.contains(document.activeElement)) document.activeElement.blur();
+    await enregistrerSaisie();
+    const modifiee = ecranModifie(div);
+    if (modifiee && sansBoite) return false;
+    if (!(await quitterLEcran(div))) return false;
+    // « Modifier l'engagement » a relu le mois, qui l'a posée fermée.
+    if (!div.isConnected) return true;
+    div._ouverte = false;
+    if (!modifiee) {
+      // Ses gestes n'ont ni « Annuler » ni « Modifier l'engagement » : elle n'a pas de brouillon (revenue telle qu'elle
+      // est validée, la route l'a effacé), et la route `saisie` la dirait fermée. Elle n'est plus que sa ligne.
+      div._fermee = true;
+      dessinerCarte(div);
+      return true;
+    }
+    // Son brouillon jeté (`retenirLaCarte` : « Annuler » efface, sans rien relire), le mois se relit, une fois : la
+    // carte s'y montre telle qu'elle est validée.
+    try { await chargerMois(MOIS_AFFICHE, true); } catch (e) { dire(e, "erreur"); }
+    return true;
+  } finally {
+    div._seReduit = false;
+  }
 }
 
 /** CE QUI S'OUVRE DEPUIS UNE CARTE MAIS VIT HORS D'ELLE dans la page : les boîtes, les menus, les listes, la bulle d'un
@@ -1075,14 +1105,26 @@ function aCoteDe(div, cible) {
   return cible instanceof Element && cible.isConnected && !div.contains(cible) && !cible.closest(HORS_DE_LA_CARTE_MAIS_A_ELLE);
 }
 
+/** QUELQUE CHOSE EST OUVERT AU-DESSUS DES CARTES : une boîte, le mot de passe, une liste, ses propositions, le
+ *  calendrier, un menu, une ligne qu'on porte, une image en grand, un montant visé, les portes « Avancé », les douze
+ *  mois. Un clic à côté ou Échap le ferme, lui, et ne réduit pas la carte. */
+function quelqueChoseDessus() {
+  return !document.getElementById("voile").classList.contains("cachee")
+    || !document.getElementById("voile-mdp").classList.contains("cachee")
+    || !!(LISTE_OUVERTE || PROPOSITIONS_OUVERTES || CALENDRIER_OUVERT || MENU_DE_LIGNE || MENU_IMPREVU || LIGNE_PORTEE)
+    || !!document.querySelector(".image-en-grand, .boite-viser, .avance-liste:not([hidden])")
+    || !document.getElementById("mois-grille").hidden;
+}
+
 /* UN CLIC À CÔTÉ D'UNE CARTE OUVERTE LA RÉDUIT, comme une boîte se ferme d'un clic à côté : il compte s'il commence et
- * finit hors d'elle (un glissé qui sélectionne du texte et sort de la carte ne la réduit pas). Un clic qui ouvre une
- * autre carte la laisse à celle-ci (`ouvrirEnModification`) ; un clic qui ouvre une boîte la laisse ouverte : la boîte
- * parle d'abord. */
+ * finit hors d'elle (un glissé qui sélectionne du texte et sort de la carte ne la réduit pas), et rien n'est ouvert
+ * au-dessus quand il commence. Un clic qui ouvre une autre carte la laisse à celle-ci (`ouvrirEnModification`, qui
+ * réduit d'abord). Un clic qui tombe sur un geste (un bouton, un lien, un carré) la réduit sans rien demander : modifiée,
+ * elle reste ouverte, et la boîte du geste s'ouvre seule (`reduireLaCarte`, `sansBoite`). */
 {
   let debut = null;
   document.addEventListener("pointerdown", (ev) => {
-    debut = cartesOuvertes().filter((div) => aCoteDe(div, ev.target));
+    debut = quelqueChoseDessus() || !engagementsALEcran() ? [] : cartesOuvertes().filter((div) => aCoteDe(div, ev.target));
   }, true);
   document.addEventListener("click", (ev) => {
     const parties = debut || [];
@@ -1092,25 +1134,20 @@ function aCoteDe(div, cible) {
     if (!aReduire.length) return;
     const ouvre = ouvrableDe(ev);
     if (ouvre && ouvre.closest("#engagements .engagement")) return;
-    setTimeout(async () => {
-      if (!document.getElementById("voile").classList.contains("cachee") || !engagementsALEcran()) return;
-      for (const div of aReduire) if (cartesOuvertes().includes(div) && !(await reduireLaCarte(div))) return;
-    }, 0);
+    // Ce qui, sous le clic, fait un geste : ce que `rendreOuvrable` laisse à son geste (`AUTRE_GESTE`, js/boites.js,
+    // chargé après ce fichier : lu ici, au clic) et ce qui s'ouvre.
+    const sansBoite = !!cible.closest(`${AUTRE_GESTE}, .ouvrable`);
+    (async () => {
+      for (const div of aReduire) if (cartesOuvertes().includes(div) && !(await reduireLaCarte(div, sansBoite))) return;
+    })();
   }, true);
 }
 
-/* ÉCHAP RÉDUIT LA CARTE OUVERTE, sauf quand une boîte, une liste, un menu ou le calendrier est ouvert au-dessus :
- * c'est lui qui se ferme. */
+/* ÉCHAP RÉDUIT LA CARTE OUVERTE, sauf quand quelque chose est ouvert au-dessus (`quelqueChoseDessus`) : c'est lui qui
+ * se ferme. */
 window.addEventListener("keydown", (ev) => {
-  if (ev.key !== "Escape" || ev.defaultPrevented || !engagementsALEcran()) return;
+  if (ev.key !== "Escape" || !engagementsALEcran() || quelqueChoseDessus()) return;
   const ouverts = cartesOuvertes();
-  if (!ouverts.length) return;
-  const dessus = !document.getElementById("voile").classList.contains("cachee")
-    || !document.getElementById("voile-mdp").classList.contains("cachee")
-    || LISTE_OUVERTE || PROPOSITIONS_OUVERTES || CALENDRIER_OUVERT || MENU_DE_LIGNE || MENU_IMPREVU || LIGNE_PORTEE
-    || document.querySelector(".image-en-grand, .boite-viser, .avance-liste:not([hidden])")
-    || !document.getElementById("mois-grille").hidden;
-  if (dessus) return;
   (async () => { for (const div of ouverts) if (!(await reduireLaCarte(div))) return; })();
 }, true);
 
@@ -1120,7 +1157,7 @@ window.addEventListener("keydown", (ev) => {
 async function modifierLaCarte(div, geste) {
   const mois = geste.charge.mois;
   try {
-    await enregistrerSaisie(true);
+    await enregistrerSaisie();
     const charge = geste.charge;
     let r = await api(geste.route, charge);
     while (r && r.avertissement) {
@@ -1245,7 +1282,7 @@ document.getElementById("ajouter-engagement").onclick = async () => {
   let lue;
   try { lue = await lireLaTrousse(); } catch (e) { dire(e, "erreur"); return; }
   if (!lue) return;
-  const div = carteDEngagement(NOUVELLE_CARTE.brouillon, null);
+  const div = carteDEngagement(NOUVELLE_CARTE.brouillon, null, undefined, { _enSaisie: true });
   div._proposee = NOUVELLE_CARTE.enregistrer;
   document.getElementById("engagements").appendChild(div);
 };
@@ -1261,7 +1298,7 @@ async function copierLEngagement(geste) {
     dire(`${r.phrase} ${motDe("copie_ailleurs")}`, "erreur");
     return;
   }
-  const div = carteDEngagement(r.brouillon, null, r.ouvertes);
+  const div = carteDEngagement(r.brouillon, null, r.ouvertes, { _enSaisie: true });
   div._proposee = r.enregistrer;
   document.getElementById("engagements").appendChild(div);
   noteSaisie(r.phrase);
@@ -1283,7 +1320,7 @@ async function poserContratsEnCours(mois) {
       <p><button class="secondaire">${echapper(c.reprendre.libelle)}</button></p>`;
     div.querySelector("button").onclick = async () => {
       // Le geste que la route rend écrit la carte neuve, ses changements d'abord (`_proposee`, comme une copie).
-      const neuve = carteDEngagement({ nature: c.reprendre.charge.carte.neuve }, null);
+      const neuve = carteDEngagement({ nature: c.reprendre.charge.carte.neuve }, null, undefined, { _enSaisie: true });
       neuve._proposee = c.reprendre;
       div.replaceWith(neuve);
       await changer(neuve, []);

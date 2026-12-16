@@ -169,7 +169,9 @@ function accorderLaListe(select) {
     // L'invite d'une case exigée (`inviteDuChoix`) n'est pas une valeur : elle se montre en filigrane.
     const invite = !!(o && o.disabled);
     tape.value = o && !invite ? o.text : "";
-    tape.placeholder = invite ? o.text : "";
+    // Seule l'invite pose le filigrane, et le retire quand un choix est fait : la zone n'en a pas d'autre.
+    if (invite) { tape.placeholder = o.text; tape.dataset.invite = ""; }
+    else if (tape.dataset.invite != null) { tape.removeAttribute("placeholder"); delete tape.dataset.invite; }
     if (toutChoisi) tape.select();
   }
   tape.disabled = select.disabled;

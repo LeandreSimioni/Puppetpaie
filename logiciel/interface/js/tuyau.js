@@ -576,7 +576,7 @@ document.querySelectorAll(".onglets button").forEach((b) => {
         // La convention ou l'annexe ont pu changer dans Configuration : une carte qui se redessine redemande sa bulle.
         oublierLesBulles();
         const enAttente = !toutEstEcrit();
-        if (enAttente) await enregistrerSaisie(true);
+        if (enAttente) await enregistrerSaisie();
         else await rafraichirActions();
       }
     }

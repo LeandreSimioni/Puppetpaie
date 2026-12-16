@@ -1236,8 +1236,9 @@ button.pastille { border: 0; font-family: inherit; cursor: pointer; text-decorat
   border-left: 4px solid var(--succes);
 }
 /* Un brouillon porte le même liseré, de la couleur « à faire » : une paie à finir, ni DSN ni paiement tant qu'elle
-   n'est pas validée. Une carte validée qu'on modifie reste verte : son brouillon ne compte qu'une fois écrit. */
-.engagement:not(.validee) { border-left: 4px solid var(--alerte); }
+   n'est pas validée. Une carte validée qu'on modifie reste verte : son brouillon ne compte qu'une fois écrit. La classe
+   vient de ce que les routes disent de la carte (`poserLEtatDeLaCarte`, js/carte.js). */
+.engagement.brouillon { border-left: 4px solid var(--alerte); }
 .engagement.validee input:disabled,
 .engagement.validee select:disabled {
   background: var(--carte); color: var(--texte); opacity: 1;

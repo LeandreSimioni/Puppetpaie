@@ -236,7 +236,7 @@ function fenetreNative() {
 async function avantDeQuitter() {
   if (!(await quitterLEcran())) return false;
   clearTimeout(MINUTEUR_SAISIE);
-  await enregistrerSaisie(false);
+  await enregistrerSaisie();
   return toutEstEcrit();
 }
 window.avantDeQuitter = avantDeQuitter;
