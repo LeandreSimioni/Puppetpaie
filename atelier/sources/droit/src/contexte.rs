@@ -335,7 +335,7 @@ ou poser l'effectif »). Le compte rendu de nature 118 de l'Urssaf le remplace �
             sans_zero::dit(seuil),
             manquent.join(", "),
             if grand {
-                " Une compagnie de moins de cinquante salariés décoche « Au moins 50 salariés » (Avancé)."
+                " Une compagnie de moins de cinquante salariés décoche « Effectif moyen Urssaf de 50 salariés ou plus » (Avancé)."
             } else {
                 ""
             }

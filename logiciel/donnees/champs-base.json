@@ -859,7 +859,7 @@
    "note": "LES GRANDS SEUILS D'EFFECTIF (cinquante salaries et plus) : le FNAL a 0,50 % et le tdelta de la reduction\ngenerale (bareme, seuils_effectif), la DSN due le 5 (R. 243-6 CSS), la PEEC (CCH L. 313-1) et la contribution\nsupplementaire a l'apprentissage (C. trav. L. 6242-1, 250 salaries). Decochee, aucun n'est atteint et l'effectif ne se\nlit pas pour eux ; cochee, l'effectif de l'Urssaf les decide (regle des cinq ans, CSS L. 130-1, II). Seulement avec des\npermanents : une compagnie d'intermittents n'y arrive pas. Ses lecteurs : `droit::contexte::EffectifsParAnnee::atteint`, et\n`EffectifsParAnnee::cinquante`, la cle de l'exemption de la CASC-SVP (3090, art. 4.22 B : `droit::bareme::casc_exemptee`).",
    "cle": "cinquante_salaries_et_plus", "bloc": "Vos salariés", "largeur": "pleine",
    "avance": "cas_particulier",
-   "libelle": "Au moins 50 salariés",   "aide": "À cocher si l'effectif annuel moyen calculé par l'Urssaf atteint 50 salariés : le logiciel lit alors l'effectif pour le FNAL, la date de la DSN, la participation à l'effort de construction et, à 250, la contribution supplémentaire à l'apprentissage. Sinon, laisser décoché.",
+   "libelle": "Effectif moyen Urssaf de 50 salariés ou plus",   "aide": "À cocher si l'effectif annuel moyen que calcule l'Urssaf (CSS, art. L. 130-1) atteint 50 salariés. Le logiciel demande alors l'effectif de chacune des cinq dernières années : il décide le FNAL, la date de la DSN, la participation à l'effort de construction et, à 250, la contribution supplémentaire à l'apprentissage. Sinon, laisser décoché.",
    "longueur": null,
    "exemple": "",
    "choix": [],
