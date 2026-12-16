@@ -295,7 +295,13 @@ impl RechercheDite {
         let phrase = match (etat.texte.is_empty(), &etat.installee) {
             (false, _) => socle::phrase!("{}.", etat.texte.trim_end_matches('…')),
             // « PuppetPaie X est en place. » : ce qu'elle change d'un calcul suit dans `installee`, entier.
-            (true, Some(installee)) => socle::phrase!("{}.", installee.split_once(". ").map_or(installee.as_str(), |(premiere, _)| premiere).trim_end_matches('.')),
+            (true, Some(installee)) => {
+                let premiere = match installee.split_once(". ") {
+                    Some((premiere, _)) => premiere,
+                    None => installee.as_str(),
+                };
+                socle::phrase!("{}.", premiere.trim_end_matches('.'))
+            }
             (true, None) => Phrase::fixe("Ce programme ne cherche pas de mise à jour."),
         };
         RechercheDite { phrase, etat }
