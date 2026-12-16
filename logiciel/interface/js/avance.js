@@ -267,6 +267,13 @@ window.addEventListener("input", (ev) => {
   if (!ev.target.classList || !ev.target.classList.contains("liste-tape")) return;
   ev.stopImmediatePropagation();
   ouvrirLaListe(ev.target, ev.target.value);
+  // La zone vidée : le choix vide de la liste (celle d'une case facultative en a un) devient l'actif, et Entrée ou la
+  // quitter le prend (`videe`). Une case exigée n'en a pas : elle garde ce qui y était choisi.
+  const l = LISTE_OUVERTE && LISTE_OUVERTE.tape === ev.target ? LISTE_OUVERTE : null;
+  if (!l) return;
+  const vide = ev.target.value.trim() === "" ? l.rangs.findIndex((o) => o.value === "") : -1;
+  l.videe = vide >= 0;
+  if (l.videe) { l.actif = vide; marquerLActif(); }
 }, true);
 window.addEventListener("change", (ev) => {
   if (ev.target.classList && ev.target.classList.contains("liste-tape")) ev.stopImmediatePropagation();
@@ -307,7 +314,11 @@ window.addEventListener("focusin", (ev) => {
   if (select) select.dispatchEvent(new FocusEvent("focus"));
 }, true);
 window.addEventListener("focusout", (ev) => {
-  if (LISTE_OUVERTE && LISTE_OUVERTE.tape === ev.target) fermerLaListe();
+  if (!LISTE_OUVERTE || LISTE_OUVERTE.tape !== ev.target) return;
+  // Quitter une zone qu'on a vidée prend le choix vide ; sinon rien ne change.
+  const vide = LISTE_OUVERTE.videe ? LISTE_OUVERTE.rangs.find((o) => o.value === "") : null;
+  if (vide) choisirDansLaListe(vide);
+  else fermerLaListe();
 }, true);
 // La liste se pose sous sa zone à l'écran : la page qui défile la referme (pas la liste qui défile en elle-même).
 window.addEventListener("scroll", (ev) => {
