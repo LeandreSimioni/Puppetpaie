@@ -158,19 +158,12 @@ impl From<SaisieEcrite> for Saisie {
 }
 
 impl Saisie {
-    /// L'EMPLOI DE CETTE SAISIE SE DIT-IL D'UNE SEULE FORME : ecrit des son premier mois tel que la case « Métier » le
-    /// montrait (`saisie::Carte::emploi_fige`), ou jamais fige (sa paie lit la fiche de son salarie, comme toute carte
-    /// ecrite avant). Un contrat au mois enregistre apres son premier mois fige son emploi par un avenant date
-    /// (`dater`) : ses mois d'avant lisent la fiche, et ce changement de forme ne change pas l'emploi convenu.
-    pub fn emploi_d_une_forme(&self) -> bool {
-        self.carte.emploi_fige() || !self.avenants.iter().any(|a| a.termes.emploi_fige())
-    }
-
     /// Deux saisies du meme engagement comparent-elles leur emploi (`etats::CLAUSES`, `versions::termes_changes`) :
-    /// chacune d'une seule forme (`emploi_d_une_forme`), et la meme. Sinon l'emploi ecrit de l'une est la fiche que
-    /// l'autre lisait : il ne se compare pas, et chacune se lit sans lui (`sans_l_emploi`).
+    /// toutes deux l'ont ecrit tel que la case « Métier » le montrait (`saisie::Carte::emploi_fige`, un contrat d'usage,
+    /// d'un seul tenant), ou aucune. Sinon l'emploi ecrit de l'une est la fiche que l'autre lisait : il ne se compare
+    /// pas, et chacune se lit sans lui (`sans_l_emploi`).
     pub fn emploi_comparable(a: &Saisie, b: &Saisie) -> bool {
-        a.emploi_d_une_forme() && b.emploi_d_une_forme() && a.carte.emploi_fige() == b.carte.emploi_fige()
+        a.carte.emploi_fige() == b.carte.emploi_fige()
     }
 
     /// La saisie sans les cases de son emploi (`saisie::Carte::sans_l_emploi`), dans sa carte, ses avenants et ses

@@ -231,8 +231,8 @@ carte! {
         #[serde(default, deserialize_with = "droit::emplois::EmploiEcrit::dit")]
         pub emploi: Option<droit::emplois::EmploiEcrit>,
         #[champ(Terme, EmploiAffichage)]
-        /// LE LIBELLE DU METIER QUE LA CASE « Métier » MONTRAIT quand « Enregistrer » a ecrit son emploi
-        /// (`engagement::emploi_montre`) : une carte qui le porte a son emploi entier (`emploi`, ce qu'il ne dit pas reste
+        /// LE LIBELLE DU METIER QUE LA CASE « Métier » D'UN CONTRAT D'USAGE MONTRAIT quand sa validation a ecrit son emploi
+        /// (`etats::avec_l_emploi_montre`) : une carte qui le porte a son emploi entier (`emploi`, ce qu'il ne dit pas reste
         /// vide), et ne relit plus la fiche de son salarie pour lui (`droit::emplois::EmploiEngagement::entier`). Une
         /// carte ecrite avant ne le dit pas : vide, il ne s'ecrit pas, et elle se relit de meme empreinte.
         #[serde(skip_serializing_if = "Option::is_none")]

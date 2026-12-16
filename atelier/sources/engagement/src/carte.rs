@@ -329,7 +329,7 @@ nature! {
     /// (`droit::emplois::resoudre`) : la carte n'a pas de case « Cadre », un metier cadre se cree dans Configuration ›
     /// Métiers (`droit::emplois::MetierCree`). L'emploi ecrit et son libelle (`emploi_affichage`) sont rendus : ceux du
     /// bulletin d'une paie importee (`ecarts::refaire`), ou ceux que la case « Métier » montrait quand la carte s'est
-    /// enregistree sans metier choisi (Leandre, 16/12/2026 : « ce qu'on voit dans la case est ce qui est enregistré »,
+    /// validee sans metier choisi (Leandre, 16/12/2026 : « ce qu'on voit dans la case est ce qui est enregistré »,
     /// `engagement::emploi_montre`) : la carte ne relit plus la fiche de son salarie. La fin d'un contrat qui se rompt passe par la porte « Imprévu… » : son motif, la fin du
     /// contrat (le dernier jour d'appartenance a l'entreprise, S21.G00.62.001 ; le motif ecrit le dernier jour joue, `la_fin_que_le_motif_ecrit`),
     /// puis ce que le motif appelle. Ce que rien ne lit pour un CDDU n'est pas sur sa carte : ni lieu (celui des lignes le dit), ni
@@ -387,7 +387,6 @@ nature! {
             quotite_reference: Heures = QuotiteReference ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si TOUJOURS => Avance,
             modalite_temps_travail: ModaliteDuTempsDeTravail = ModaliteTempsTravail si TOUJOURS => Avance,
             emploi: droit::emplois::EmploiEcrit = Emploi + PcsEse + CodeEmploiFt + Statut + StatutConventionnel + StatutCategorielRc lue("droit::emplois::EmploiEcrit::dit") si TOUJOURS => Avance,
-            emploi_affichage: String = EmploiAffichage si TOUJOURS => Avance,
             periode_essai_jours: Duree<EnJours> = PeriodeEssaiJours ecrite("socle::date::Duree::ecrite_en_jours_opt") lue("socle::date::Duree::en_jours_opt") si TOUJOURS => Avance,
             repartition_horaire: String = RepartitionHoraire si Ouverture::Si(F::TempsPartiel) => Avance,
             clauses_particulieres: String = ClausesParticulieres si TOUJOURS => Avance,
@@ -440,7 +439,6 @@ nature! {
             quotite_reference: Heures = QuotiteReference ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si TOUJOURS => Avance,
             modalite_temps_travail: ModaliteDuTempsDeTravail = ModaliteTempsTravail si TOUJOURS => Avance,
             emploi: droit::emplois::EmploiEcrit = Emploi + PcsEse + CodeEmploiFt + Statut + StatutConventionnel + StatutCategorielRc lue("droit::emplois::EmploiEcrit::dit") si TOUJOURS => Avance,
-            emploi_affichage: String = EmploiAffichage si TOUJOURS => Avance,
             periode_essai_jours: Duree<EnJours> = PeriodeEssaiJours ecrite("socle::date::Duree::ecrite_en_jours_opt") lue("socle::date::Duree::en_jours_opt") si TOUJOURS => Avance,
             repartition_horaire: String = RepartitionHoraire si Ouverture::Si(F::TempsPartiel) => Avance,
             clauses_particulieres: String = ClausesParticulieres si TOUJOURS => Avance,
@@ -884,14 +882,17 @@ impl Brouillon {
                 return Err(refus(phrase));
             }
         }
-        // L'EMPLOI QUE LA CARTE REND SANS LE FAIRE SAISIR (celui d'un contrat d'usage, `PlaceDeLaCase::Rendue`) est celui que
-        // sa case « Métier » montre : il s'ecrit avec elle (`routes::mois::avec_l_emploi_montre`), jamais d'une charge.
-        // Renvoyer celui qu'elle porte ne dit rien. Les bornes et les jours, rendus aussi, s'ecrivent par leurs gestes.
-        if let Changement::Emploi(e) = &ch {
-            let rendue = CarteValide::ouvertures_de(self.nature()).iter().any(|(k, _, p)| *k == Champ::Emploi && *p == PlaceDeLaCase::Rendue);
-            if rendue && *e != c.emploi {
-                return Err(refus(format!("{} : l'emploi se choisit par la case « Métier ». Rien n'est écrit.", qui)));
-            }
+        // L'EMPLOI QUE LA CARTE REND SANS LE FAIRE SAISIR (celui d'un contrat d'usage, `PlaceDeLaCase::Rendue`) et son
+        // libelle sont ceux que sa case « Métier » montrait a sa validation (`etats::avec_l_emploi_montre`), jamais ceux
+        // d'une charge. Renvoyer ceux qu'elle porte ne dit rien. Les bornes et les jours, rendus aussi, s'ecrivent par
+        // leurs gestes.
+        let change_l_emploi = match &ch {
+            Changement::Emploi(e) => Some(*e != c.emploi),
+            Changement::EmploiAffichage(a) => Some(*a != c.emploi_affichage),
+            _ => None,
+        };
+        if change_l_emploi == Some(true) && CarteValide::ouvertures_de(self.nature()).iter().any(|(k, _, p)| *k == x && *p == PlaceDeLaCase::Rendue) {
+            return Err(refus(format!("{} : l'emploi se choisit par la case « Métier ». Rien n'est écrit.", qui)));
         }
         ch.poser(&mut c);
         *self = Brouillon::de_la_carte(&c, qui)?;
@@ -919,8 +920,7 @@ impl Brouillon {
 
 /// UNE CASE D'UNE CARTE DE NATURE `n` QUI SE COPIE POUR UN AUTRE SALARIE (`Brouillon::proposee_a_un_autre_salarie`) :
 /// ce que l'engagement fait faire (le spectacle, les lignes, leurs rubriques et leurs dates, les termes du contrat, la
-/// date du paiement). Ne se copie pas ce qui appartient au salarie ou a un acte : le salarie, son metier, l'emploi que
-/// la carte a ecrit avec son libelle (`Carte::emploi_affichage` : celui du metier de l'ancien salarie) et son niveau
+/// date du paiement). Ne se copie pas ce qui appartient au salarie ou a un acte : le salarie, son metier et son niveau
 /// (Leandre, 04/12/2026 : « tu copies tout sauf le salarié et son métier et ce qui est attaché », « oui pour le
 /// niveau » ; la carte qui nomme le nouveau salarie prend ceux de son dernier contrat, `routes::mois`) ; le numero
 /// (celui d'un contrat deja declare) ; ce que la carte rend sans le faire saisir (`PlaceDeLaCase::Rendue` : les bornes, les jours et
@@ -942,6 +942,12 @@ fn se_copie(n: NatureDeContrat, x: Champ) -> bool {
             | Champ::QuotiteReference
             | Champ::ModaliteTempsTravail
             | Champ::SalaireMensuel
+            | Champ::Emploi
+            | Champ::PcsEse
+            | Champ::CodeEmploiFt
+            | Champ::Statut
+            | Champ::StatutConventionnel
+            | Champ::StatutCategorielRc
             | Champ::PeriodeEssaiJours
             | Champ::PersonneRemplacee
             | Champ::RepartitionHoraire
@@ -951,12 +957,6 @@ fn se_copie(n: NatureDeContrat, x: Champ) -> bool {
             | Champ::DatePaiement => true,
             Champ::Salarie
             | Champ::Metier
-            | Champ::Emploi
-            | Champ::PcsEse
-            | Champ::CodeEmploiFt
-            | Champ::Statut
-            | Champ::StatutConventionnel
-            | Champ::StatutCategorielRc
             | Champ::EmploiAffichage
             | Champ::Niveau
             | Champ::Numero
@@ -1459,6 +1459,9 @@ changements! {
     /// aucun vide la case.
     #[serde(deserialize_with = "droit::emplois::EmploiEcrit::dit")]
     Emploi(droit::emplois::EmploiEcrit) = "emploi" => emploi,
+    /// Le libelle de l'emploi qu'une carte rend avec lui (`Carte::emploi_affichage`) : une carte lue se renvoie telle
+    /// quelle ; seule la validation l'ecrit (`Brouillon::changer` refuse de le changer).
+    EmploiAffichage(String) = "emploi_affichage" => emploi_affichage,
     #[serde(deserialize_with = "socle::date::Duree::en_jours_opt")]
     PeriodeEssaiJours(Duree<EnJours>) ="periode_essai_jours" => periode_essai_jours,
     PersonneRemplacee(String) = "personne_remplacee" => personne_remplacee,

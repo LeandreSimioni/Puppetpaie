@@ -1283,29 +1283,25 @@ pub(crate) fn emploi_de_la_carte(ctx: &Contexte, carte: &saisie::Carte, qui: &st
     })
 }
 
-/// CE QUE LA CASE « Métier » D'UNE CARTE SANS METIER CHOISI MONTRE, et qu'« Enregistrer » ecrit sur elle (Leandre,
-/// 16/12/2026 : « ce qu'on voit dans la case est ce qui est enregistré ») : l'emploi que sa paie declare, la fiche de son
-/// salarie sous ce que la carte ecrit a la main (`emploi_de_la_carte`, `emplois::emploi_de`), lue au jour ou la paie la
-/// lit (`calcul::fiche_de_l_engagement` : le premier jour d'un contrat d'usage, le dernier jour du contrat dans le mois
-/// `mois` pour un contrat paye au mois), et son libelle : celui de cet emploi, sinon celui du metier que nomme son code,
-/// sinon l'emploi que la fiche fait declarer. `None` : la carte choisit un metier, a deja ecrit le sien, est importee
-/// (elle garde l'emploi de son bulletin), ne nomme ni salarie ni nature, n'a pas encore de jour, ou la fiche ne dit
-/// aucun des six champs ni aucun libelle (la case est vide, rien ne s'ecrit).
-pub fn emploi_montre(ctx: &Contexte, mois: Mois, carte: &saisie::Carte, qui: &str) -> R<Option<(emplois::EmploiEcrit, String)>> {
+/// CE QUE LA CASE « Métier » D'UN CONTRAT D'USAGE SANS METIER CHOISI MONTRE, et que sa validation ecrit sur lui
+/// (Leandre, 16/12/2026 : « ce qu'on voit dans la case est ce qui est enregistré » ; `etats::avec_l_emploi_montre`) :
+/// l'emploi que sa paie declare, la fiche de son salarie sous ce que la carte ecrit (`emploi_de_la_carte`,
+/// `emplois::emploi_de`), lue au jour ou la paie la lit (le premier jour du contrat, `calcul::fiche_de_l_engagement`),
+/// et son libelle : celui de cet emploi, sinon celui du metier que nomme son code, sinon l'emploi que la fiche fait
+/// declarer. `None` : la carte choisit un metier, a deja ecrit le sien, est importee (elle garde l'emploi de son
+/// bulletin), est payee au mois, ne nomme ni salarie ni nature, n'a pas encore de jour, ou la fiche ne dit aucun des six
+/// champs ni aucun libelle (la case est vide, rien ne s'ecrit).
+pub(crate) fn emploi_montre(ctx: &Contexte, carte: &saisie::Carte, qui: &str) -> R<Option<(emplois::EmploiEcrit, String)>> {
     if carte.metier.is_some() || carte.emploi_affichage.is_some() || carte.importe == Some(true) {
         return Ok(None);
     }
     let (Some(cle), Some(nature)) = (&carte.salarie, carte.nature) else { return Ok(None) };
-    let jour = if nature.proprietes()?.mensuelle() {
-        let fin_du_mois = mois.dernier_jour();
-        Some(match carte.fin_lue() {
-            Some(f) if f < fin_du_mois => f,
-            _ => fin_du_mois,
-        })
-    } else {
-        carte.debut_lu()
-    };
-    let Some(jour) = jour else { return Ok(None) };
+    // Un contrat paye au mois declare chaque mois la fiche de sa derniere periode (`calcul::fiche_de_l_engagement`,
+    // norme DSN 2026.1, § 2.1.2.4) : aucun emploi d'un seul jour n'est le sien, il n'en fige pas.
+    if nature.proprietes()?.mensuelle() {
+        return Ok(None);
+    }
+    let Some(jour) = carte.debut_lu() else { return Ok(None) };
     let fiche = emplois::emploi_de(&ctx.salarie_au(cle, &jour)?, &emploi_de_la_carte(ctx, carte, qui)?)?;
     let dit = |v: &Option<String>| v.as_ref().filter(|s| !s.trim().is_empty()).cloned();
     let ecrit = emplois::EmploiEcrit {

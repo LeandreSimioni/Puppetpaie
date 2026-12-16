@@ -364,17 +364,12 @@ pub(crate) fn valider_la_carte(ctx: &Contexte, compagnie: &engagement::variables
     // Ce qui se valide est le brouillon ecrit, lu en sa forme (`engagement::carte::Brouillon`).
     crate::mois::brouillon_ecrit(ctx, mois, &id)?;
     let stock = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
-    let (_, o) = stock.designe(mois, &id)?;
+    let (i, o) = stock.designe(mois, &id)?;
     // VALIDER CE QUI L'EST DEJA ne change rien et n'est pas une faute : rien ne s'ecrit (AGENTS, « Enregistrer sans rien
     // changer n'est jamais une faute »).
     if o.est_valide() {
         return Ok(Validation { engagement: id, phrase: Phrase::fixe("Engagement validé.") });
     }
-    // Ce que la case « Métier » montre est ce qui se valide (Leandre, 16/12/2026 : « ce qu'on voit dans la case est ce qui
-    // est enregistré ») : la carte l'ecrit d'abord, par le chemin d'« Enregistrer », puis se valide telle qu'elle s'ecrit.
-    let id = crate::mois::ecrire_l_emploi_montre(ctx, mois, &id)?;
-    let stock = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
-    let (i, o) = stock.designe(mois, &id)?;
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
     let data = stock.vue_du_mois(mois)
         ?

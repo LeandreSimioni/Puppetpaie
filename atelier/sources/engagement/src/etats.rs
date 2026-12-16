@@ -3511,6 +3511,7 @@ fn valider_dans_le_brouillon(
     let avant = o.clone();
     let le = maintenant();
     crate::numeros::a_la_validation(ctx, &mut o, le, departs)?;
+    avec_l_emploi_montre(ctx, &mut o)?;
     if o.brut != avant.brut {
         stock::ecrire_a_sa_place(ctx, &mut o)?;
     }
@@ -3559,6 +3560,24 @@ fn valider_dans_le_brouillon(
         le_compteur_suit(ctx, compagnie, &o, m, departs, rien_n_attend)?;
     }
     Valide::de(o).ok_or_else(|| refus("validation illisible"))
+}
+
+/// L'EMPLOI QUE LA CASE « Métier » MONTRE S'ECRIT A LA VALIDATION (Leandre, 16/12/2026 : « ce qu'on voit dans la case est
+/// ce qui est enregistré ») : un engagement en saisie (jamais valide, ou rouvert par « Modifier l'engagement ») dont la
+/// carte ne choisit pas de metier ecrit sur sa saisie l'emploi que sa paie declare et son libelle
+/// (`crate::emploi_montre`), dans la meme ecriture que sa validation ; il ne relit plus la fiche de son salarie. Un
+/// engagement deja valide qu'on revalide sans le rouvrir (un imprevu, le compteur de conges qui suit) garde sa saisie.
+/// Ce qui ne se lit pas n'ecrit rien : le calcul qui suit le dit ; le disque qui refuse remonte.
+fn avec_l_emploi_montre(ctx: &Contexte, o: &mut Objet) -> R<()> {
+    if o.brut.valide.is_some() {
+        return Ok(());
+    }
+    let qui = qui_de(ctx, o);
+    let Some((emploi, libelle)) = socle::echec::de_cote(crate::emploi_montre(ctx, o.carte(), &qui))?.flatten() else { return Ok(()) };
+    let carte = &mut o.brut_mut().saisie.carte;
+    carte.emploi = Some(emploi);
+    carte.emploi_affichage = Some(libelle);
+    Ok(())
 }
 
 /// LE COMPTEUR DE CONGES SUIT LE SALARIE D'UN ENGAGEMENT A L'AUTRE (un CDD puis un CDI) : le compteur ecrit de `o` a
@@ -4162,7 +4181,7 @@ fn clauses_de(c: &Carte, mensuel: bool) -> Carte {
 /// Les clauses d'une saisie gardee (`saisie_de`) : celles de son premier mois, chaque changement d'une clause, et
 /// celles que les faits de chaque mois d'apres disent. Une version sans saisie n'en dit aucune.
 fn clauses(saisie: Option<&stock::Saisie>, mensuel: bool) -> Option<stock::Saisie> {
-    saisie.map(|s| if s.emploi_d_une_forme() { clauses_de_la_saisie(s, mensuel) } else { clauses_de_la_saisie(&s.sans_l_emploi(), mensuel) })
+    saisie.map(|s| clauses_de_la_saisie(s, mensuel))
 }
 
 /// LES CLAUSES DE DEUX SAISIES DU MEME ENGAGEMENT, telles qu'elles se comparent (`clauses`) : l'emploi ecrit de l'une
