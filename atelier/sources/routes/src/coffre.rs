@@ -1304,7 +1304,7 @@ pub(crate) fn refus_de_copie(racine: &Path) -> Option<Echec> {
     Path::new(racine).join(MARQUEUR_COPIE).is_file().then(|| {
         erreur(
             Classe::CopieDeDeveloppement,
-            "Copie de developpement : la sauvegarde ou l'archivage Drive ne part jamais d'ici. Les essais se font en \
+            "Copie de developpement : la sauvegarde Drive ne part jamais d'ici. Les essais se font en \
              test ; pour le faire en vrai, ouvrir la vraie compagnie.",
         )
     })
@@ -1682,7 +1682,7 @@ fn ecran_du_coffre(ctx: &Contexte, e: &EtatDuCoffre) -> R<EcranDuCoffre> {
 
     // LE COMPTE GOOGLE, dit sans reseau : le lier (le moteur ouvre Google dans le navigateur et attend qu'on y accepte),
     // le verifier (une tentative), l'oublier.
-    let dit = vec!["La sauvegarde du dossier privé et l'archivage des mois, dans son Drive ; rien d'autre.".to_string()];
+    let dit = vec!["La sauvegarde du dossier privé, dans son Drive ; rien d'autre.".to_string()];
     let mut dit = dit;
     // Un jeton qui ne se lit pas n'est pas « aucun Drive lié » : il se dit, et se relie. Un coffre fermé ne se relie pas :
     // sa phrase dit comment l'ouvrir.
@@ -1705,7 +1705,7 @@ fn ecran_du_coffre(ctx: &Contexte, e: &EtatDuCoffre) -> R<EcranDuCoffre> {
         gestes.push(geste(Route::GoogleAutoriser, None, if connu { RELIER } else { LIER }, Vec::new()).disant(ouvrir_google_dit()).exigeant(exigee(GESTE_GOOGLE_LIER)?));
         if connu {
             gestes.push(geste(Route::GoogleEtat, None, VERIFIER, Vec::new()));
-            let oublier = "Oublier le compte Google ? Le jeton local est effacé : plus de sauvegarde ni d'archivage jusqu'à ce qu'un Drive soit relié. L'accès accordé côté Google, lui, se retire sur myaccount.google.com › Sécurité › Vos connexions à des applications tierces.";
+            let oublier = "Oublier le compte Google ? Le jeton local est effacé : plus de sauvegarde jusqu'à ce qu'un Drive soit relié. L'accès accordé côté Google, lui, se retire sur myaccount.google.com › Sécurité › Vos connexions à des applications tierces.";
             gestes.push(geste(Route::GoogleOublier, None, OUBLIER, Vec::new()).disant(vec![oublier.to_string()]).exigeant(exigee(GESTE_GOOGLE_OUBLIER)?));
         }
     }

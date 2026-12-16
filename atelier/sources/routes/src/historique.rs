@@ -1,14 +1,14 @@
 //! Les routes de l'Historique, hors du detail d'un mois (`historique-mois`) : les annees (leurs DSN, leur cloture, leur
-//! export comptable), les corrections par mois d'origine, l'archive d'un mois dans le Drive, et la reprise du journal
+//! export comptable), les corrections par mois d'origine, et la reprise du journal
 //! depuis ce que les retours attestent.
 
 use std::collections::BTreeSet;
 
 use serde::Serialize;
 
-use crate::catalogue::{Acte, Affiche, Ecran, Fiche, Place, Refus, MANQUE, OPERATION};
+use crate::catalogue::{Acte, Affiche, Ecran, Fiche, Place, MANQUE, OPERATION};
 use crate::catalogue::Route;
-use crate::declaration::{charge, dit, legendes, Legende};
+use crate::declaration::{charge, dit, Legende};
 use crate::etapes::{action, Action, ChargeAnnee};
 use crate::gestes::exercice_ecrit::{ChargeCloture, ChargeExportCompta};
 use crate::enveloppe::{en_json, Charge, Dite, Phrase, Porte, Rendu};
@@ -19,7 +19,7 @@ use crate::SansCharge;
 use droit::contexte::Contexte;
 use socle::mode::Mode;
 use envois::reprise_journal::DepotVu;
-use socle::echec::{Classe, R};
+use socle::echec::R;
 
 pub(crate) const ANNEE: Legende = dit("Année", "l'année, AAAA");
 
@@ -78,24 +78,6 @@ pub const ROUTES: &[Fiche] = &[
         ecran: Ecran::Geste(Place::Historique),
     },
     Fiche {
-        route: Route::Archiver,
-        geste: "Déposer les documents d'un mois dans le Drive de la compagnie.",
-        charge: &ChargeArchiver::CHARGE,
-        exemple: r#"{"mois":"2026-11"}"#,
-        rend: "mois, dossier (dans le Drive), compte, fichiers (nom, octets, remplace), phrase ; une fictive joue le dépôt, rien ne part",
-        refus: &[
-            Refus { classe: Classe::SortieAbsente, corriger: "un mois dont les documents sont écrits (une paie validée)" },
-            Refus { classe: Classe::Google, corriger: "lier le Drive (route google-autoriser), ou ce que la phrase de Google dit" },
-            Refus { classe: Classe::CopieDeDeveloppement, corriger: "rien : une copie de développement n'écrit jamais dans le Drive" },
-            OPERATION,
-        ],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
-        acte: Acte::Ecrit,
-        phrase: 0,
-        // `historique-mois` la rend en geste, sur un mois qui a des documents.
-        ecran: Ecran::GesteAvance(Place::Historique),
-    },
-    Fiche {
         route: Route::JournalReprise,
         geste: "Dire ce qui se reprendrait au journal des envois d'après les retours relevés.",
         charge: &SansCharge::CHARGE,
@@ -137,7 +119,6 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
         }
         Route::Cloture => en_json(cloture(ctx, charge.lire()?)?),
         Route::ExportCompta => en_json(crate::gestes::exercice_ecrit::export_compta_route(ctx, charge.lire()?)?),
-        Route::Archiver => en_json(archiver(ctx, charge.lire()?)?),
         Route::JournalReprise => {
             let SansCharge {} = charge.lire()?;
             en_json(reprise(ctx, false)?)
@@ -164,12 +145,6 @@ impl Dite for Regularisations {
 }
 
 impl Dite for ClotureDite {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
-    }
-}
-
-impl Dite for Archive {
     fn phrase(&self) -> &Phrase {
         &self.phrase
     }
@@ -587,50 +562,4 @@ fn etat_exercices(ctx: &Contexte) -> R<Vec<ExerciceDit>> {
     Ok(out)
 }
 
-/// DEPOSER LES DOCUMENTS D'UN MOIS DANS LE DRIVE (`archivage::archiver`) : `PuppetPaie/<la compagnie>/archives/<mois>`
-/// du compte lie. Une
-/// compagnie fictive joue le depot (`archivage::DriveJoue`) : la meme liste, rien ne part.
-fn archiver(ctx: &Contexte, charge: ChargeArchiver) -> R<Archive> {
-    use crate::gestes::archivage;
-    let joue = compagnie::bridage::branchement(&ctx.racine)?.joue();
-    let mut drive_joue = archivage::DriveJoue;
-    let client: Option<&mut dyn envois::drive::Drive> = if joue { Some(&mut drive_joue) } else { None };
-    let r = archivage::archiver(&ctx.racine, charge.mois, compagnie::sauvegarde::RACINE_DRIVE, client).map_err(|e| e.echec)?;
-    let dossier = format!("{}/{}/{}/{}", r.racine_drive, r.compagnie, compagnie::sauvegarde::ARCHIVES, r.mois);
-    // Le dossier du Drive tel que l'écran le dit : ses dossiers séparés comme les places de l'écran.
-    let ou = format!("{} › {} › {} › {}", r.racine_drive, r.compagnie, compagnie::sauvegarde::ARCHIVES, r.mois);
-    let phrase = if joue {
-        socle::phrase!("Compagnie fictive : rien ne part au Drive. {} fichier(s) iraient dans le dossier {}.", r.fichiers.len(), ou)
-    } else {
-        socle::phrase!("{} fichier(s) déposé(s) dans le Drive, dossier {}.", r.fichiers.len(), ou)
-    };
-    let fichiers = r.fichiers.into_iter().map(|f| FichierDepose { nom: f.nom.into(), octets: f.octets, remplace: f.remplace }).collect();
-    Ok(Archive { phrase, mois: r.mois, dossier, compte: r.compte, fichiers })
-}
-
-charge! {
-    /// La charge d'`archiver` : le mois.
-    #[derive(Debug)]
-    struct ChargeArchiver {
-        mois: socle::mois::Mois = legendes::MOIS,
-    }
-}
-
-/// Ce que rend `archiver` : sa phrase, le mois, le dossier du Drive, le compte lie, et chaque fichier depose.
-#[derive(Debug, Serialize)]
-struct Archive {
-    phrase: Phrase,
-    mois: socle::mois::Mois,
-    dossier: String,
-    compte: Option<String>,
-    fichiers: Vec<FichierDepose>,
-}
-
-/// Un fichier depose dans le Drive : son nom, ses octets, s'il en remplace un.
-#[derive(Debug, Serialize)]
-struct FichierDepose {
-    nom: String,
-    octets: socle::grandeurs::Octets,
-    remplace: bool,
-}
 

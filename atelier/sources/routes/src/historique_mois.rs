@@ -201,8 +201,6 @@ const OUVRIR_LA_PIECE: &str = "Ouvrir la pièce";
 const ACQUITTER_LE_MANDAT: &str = "Acquitter le mandat";
 const REFAIRE: Affiche = Affiche::new("Refaire");
 
-const DEPOSER_DANS_LE_DRIVE: Affiche = Affiche::new("Déposer dans le Drive");
-
 impl Dite for Historique {
     fn phrase(&self) -> &Phrase {
         &self.phrase
@@ -1623,12 +1621,6 @@ fn historique(ctx: &Contexte, le_mois: Mois) -> R<Historique> {
     envois.sort_by(|a, b| (&b.quand, b.mode).cmp(&(&a.quand, a.mode)));
     let documents = documents(ctx, le_mois, &lignes)?;
     let phrase = socle::phrase!("Historique de {} : {} documents, {} envois.", le_mois.libelle(socle::mois::Graphie::Accentuee), documents.len(), envois.len());
-    // Les documents d'un mois se deposent dans le Drive de la compagnie (`archiver`, qui refuse un mois sans documents).
-    let gestes = if documents.is_empty() {
-        Vec::new()
-    } else {
-        vec![GesteDeRoute::avec_cases(Route::Archiver, ChargeDuGeste::from(ChargeMois { mois: le_mois }), DEPOSER_DANS_LE_DRIVE, Vec::new(), SansCharge {}, SansCharge {})]
-    };
     // Rien a montrer se dit sous le titre de ce qui manque.
     let mut rangs: Vec<RangDuMois> = match documents.is_empty() {
         true => vec![RangDeLEcran::dit("Aucun document".to_string(), Vec::new()).dans(LES_DOCUMENTS)],
@@ -1638,5 +1630,5 @@ fn historique(ctx: &Contexte, le_mois: Mois) -> R<Historique> {
         true => rangs.push(RangDeLEcran::dit("Rien n'est parti".to_string(), Vec::new()).dans(ENVOIS_ET_RETOURS)),
         false => rangs.extend(envois.into_iter().flat_map(Envoi::en_rangs)),
     }
-    Ok(Historique { phrase, mois: le_mois, ecran: EcranRendu { gestes, rangs, ..EcranRendu::vide() } })
+    Ok(Historique { phrase, mois: le_mois, ecran: EcranRendu { rangs, ..EcranRendu::vide() } })
 }

@@ -1142,12 +1142,12 @@ un libellé, chacun sa forme.
 - **identité d'une compagnie sur le Drive** : ce qui marque le dossier d'une compagnie sous `PuppetPaie/` sans dépendre
   de son nom ni d'aucune donnée de la compagnie : `cie:<32 hexadécimaux>` tiré au hasard à sa première sauvegarde ;
   gardée dans `config/drive.json`, qui part avec la sauvegarde et revient avec une reprise, et elle ne change plus. La
-  sauvegarde et l'archivage retrouvent leur dossier par elle (`sauvegarde::dossier_de_la_compagnie`).
+  sauvegarde retrouve son dossier par elle (`sauvegarde::dossier_de_la_compagnie`).
 - **fichiers d'un dossier du Drive** : ce que `Drive::lister` rend, par nom, homonymes compris ; deux fichiers du même
   nom ne se départagent pas (`FichiersDuDossier::le_seul` les refuse en les nommant : la sauvegarde reporte le fichier,
-  l'archivage refuse, la restauration le dit en incident).
+  la restauration le dit en incident).
 - **corbeille du Drive** : mettre un dossier à la corbeille de Google, à part du client (`Corbeille`) : un `Client` (la
-  sauvegarde, l'archivage, la restauration, la vue) n'a pas de quoi effacer ; une corbeille se fait d'une autorisation
+  sauvegarde, la restauration, la vue) n'a pas de quoi effacer ; une corbeille se fait d'une autorisation
   que seul `routes::coffre` lit, et il ne la fait qu'après le mot de passe du logiciel, pour le geste qui supprime un
   dossier (`routes::drive`).
 - **reprise en cours** : la marque qu'une reprise du Drive à l'accueil pose d'abord dans le dossier neuf qu'elle remplit

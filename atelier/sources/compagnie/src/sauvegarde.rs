@@ -8,7 +8,7 @@
 //! d'une identite qui ne depend pas du nom (`IdentiteSurLeDrive`, posee en `appProperties` du dossier et gardee dans la
 //! compagnie, `config/drive.json`, que la sauvegarde envoie). La sauvegarde retrouve son dossier par cette identite,
 //! jamais par le nom ; deux compagnies d'un meme compte Google ne se melent plus. Dedans : `sauvegarde/` (l'arbre de la
-//! compagnie) et `archives/<mois>` (`routes::gestes::archivage`). L'ancien dossier commun (`PuppetPaie/sauvegarde/`, ou
+//! compagnie). L'ancien dossier commun (`PuppetPaie/sauvegarde/`, ou
 //! toutes les compagnies du compte ecrivaient) ne se recopie pas : la premiere sauvegarde remplit le dossier neuf.
 //!
 //! CE QU'ELLE SAUVE : tout le dossier des donnees (`config/`, `engagements/`, `sorties/`, `retours/`,
@@ -39,8 +39,6 @@ pub const RACINE_DRIVE: &str = "PuppetPaie";
 /// Sous le dossier d'une compagnie, l'arbre de sa sauvegarde ; c'etait aussi le nom de l'ancien dossier commun, sous la
 /// racine.
 pub const SAUVEGARDE: &str = "sauvegarde";
-/// Sous le dossier d'une compagnie, les mois archives (`routes::gestes::archivage`).
-pub const ARCHIVES: &str = "archives";
 /// L'index local de la sauvegarde, sous la compagnie (`chemin_index`).
 pub const INDEX: CheminRelatif = CheminRelatif::du_moteur("config/.sauvegarde.json");
 /// L'identite de la compagnie sur le Drive (`IdentiteSurLeDrive`), sous la compagnie : elle part avec la sauvegarde, et

@@ -172,7 +172,6 @@ routes! {
         Regularisations = "regularisations",
         Cloture = "cloture",
         ExportCompta = "export-compta",
-        Archiver = "archiver",
         JournalReprise = "journal-reprise",
         JournalReprendre = "journal-reprendre",
         JournalDesGestes = "journal-des-gestes",
