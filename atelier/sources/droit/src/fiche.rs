@@ -4558,4 +4558,21 @@ mod tests {
         assert_eq!(f.au(&j("2026-11-01")).actif, None);
         assert!(f.au(&j("2026-11-02")).actif.oui());
     }
+
+    /// UNE FICHE EMPLOYEUR ECRITE AVANT LE RETRAIT DE DEUX CASES (le numero France Travail Spectacle, la caisse de retraite
+    /// complementaire) s'ouvre encore : ses cles se lisent et ne disent rien, et la fiche reecrite ne les porte plus.
+    #[test]
+    fn une_fiche_employeur_qui_porte_des_cases_retirees_s_ouvre() {
+        let texte = r#"{
+            "siret": [{"valeur": "73282932000074"}],
+            "affiliation_france_travail": [{"valeur": "80000052008"}],
+            "retraite_complementaire": [{"valeur": "AUDIENS"}]
+        }"#;
+        let f: FicheEntrepriseDatee = socle::forme::lire_texte(texte, "config/entreprise.json").unwrap();
+        let ecrit = socle::ecriture::json_en_ligne(&f);
+        assert!(ecrit.contains("73282932000074"), "{}", ecrit);
+        for retiree in ["affiliation_france_travail", "retraite_complementaire"] {
+            assert!(!ecrit.contains(retiree), "{} se réécrit : {}", retiree, ecrit);
+        }
+    }
 }
