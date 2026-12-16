@@ -316,7 +316,7 @@ pub(super) fn refus(m: impl Into<String>) -> Echec {
 /// L'ENGAGEMENT QU'UNE CARTE MONTRE : celui que designe son identite, que le moteur lui a rendue
 /// (`engagement::stock::identites`). Refus : une identite que l'ecran de `mois` ne montre pas.
 fn designe(ctx: &Contexte, mois: Mois, id: &Identite) -> R<(RangDansLeMois, engagement::stock::Objet)> {
-    engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.designe(mois, id).map_err(|e| e.reclasser(Classe::Refuse))
+    engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.designe(ctx, mois, id).map_err(|e| e.reclasser(Classe::Refuse))
 }
 
 
@@ -358,7 +358,7 @@ pub(crate) fn valider_la_carte(ctx: &Contexte, compagnie: &engagement::variables
     // Ce qui se valide est le brouillon ecrit, lu en sa forme (`engagement::carte::Brouillon`).
     crate::mois::brouillon_ecrit(ctx, mois, &id)?;
     let stock = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
-    let (i, o) = stock.designe(mois, &id)?;
+    let (i, o) = stock.designe(ctx, mois, &id)?;
     // VALIDER CE QUI L'EST DEJA ne change rien et n'est pas une faute : rien ne s'ecrit (AGENTS, « Enregistrer sans rien
     // changer n'est jamais une faute »).
     if o.est_valide() {
