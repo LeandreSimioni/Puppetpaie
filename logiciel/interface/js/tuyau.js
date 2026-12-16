@@ -61,24 +61,25 @@ let CATALOGUE = {};
  *  la seule route qu'elle nomme ; toute autre lui vient d'une réponse. */
 let PORTES = null;
 const acteDe = (route) => CATALOGUE[route].acte;
-/** « AVANCÉ » EST LE MÊME POUR LES DEUX ACTEURS : une porte de l'écran (`data-route`, la route qu'elle ouvre) dont la fiche
- *  est marquée avancée va dans la liste « Avancé ▾ » de sa barre, dans l'ordre de la barre. */
-function rangerLAvance() {
+/** LE GROUPE DES PORTES HORS DU CHEMIN SIMPLE, tel que `plan-des-routes` le rend (`reglages` : son nom, ses routes) : une
+ *  porte de l'écran (`data-route`, la route qu'elle ouvre) que le groupe porte va dans sa liste, sous son nom, dans
+ *  l'ordre de la barre. */
+function rangerLAvance(reglages) {
   document.querySelectorAll("[data-route]").forEach((porte) => {
     const groupe = porte.parentElement && porte.parentElement.querySelector(":scope > .sous-onglets-avance");
-    if (!groupe || !CATALOGUE[porte.dataset.route].avance) return;
+    if (!groupe || !reglages.routes.includes(porte.dataset.route)) return;
     porte.setAttribute("role", "menuitem");
     groupe.querySelector(":scope > .avance-liste").appendChild(porte);
     groupe.hidden = false;
   });
   document.querySelectorAll(".sous-onglets-avance").forEach((groupe) => {
-    groupe.querySelector(":scope > .avance-ouvrir").textContent = `${motDe("avance")} ▾`;
+    groupe.querySelector(":scope > .avance-ouvrir").textContent = `${reglages.nom} ▾`;
     new MutationObserver(() => montrerLaPorteAvancee(groupe))
       .observe(groupe.querySelector(":scope > .avance-liste"), { subtree: true, attributes: true, attributeFilter: ["class"] });
     montrerLaPorteAvancee(groupe);
   });
 }
-/** LA PORTE DE « AVANCÉ ▾ » QU'ON REGARDE se montre dans sa barre, juste avant « Avancé ▾ », sous le nom que la liste
+/** LA PORTE DU GROUPE QU'ON REGARDE se montre dans sa barre, juste avant le nom du groupe, sous le nom que la liste
  *  lui donne : c'est elle qui est soulignée. Aucune ouverte (on regarde une porte de la barre) : rien ne se montre. */
 function montrerLaPorteAvancee(groupe) {
   const montree = groupe.parentElement.querySelector(":scope > .avance-montree");
@@ -86,7 +87,7 @@ function montrerLaPorteAvancee(groupe) {
   montree.hidden = !ouverte;
   montree.textContent = ouverte ? ouverte.textContent : "";
 }
-/* La liste « Avancé ▾ » : son mot l'ouvre ou la ferme ; tout autre clic (une porte de la liste comprise) ou Échap la
+/* La liste du groupe : son nom l'ouvre ou la ferme ; tout autre clic (une porte de la liste comprise) ou Échap la
  * ferme. */
 function fermerLesListesAvancees(sauf) {
   document.querySelectorAll(".sous-onglets-avance").forEach((groupe) => {
