@@ -58,6 +58,8 @@ async function principal() {
   const plan = JSON.parse(atelier(["route", "--racine", fil, "--date", JOUR], JSON.stringify({ route: "plan-des-routes", charge: {} }))).resultat.routes;
   const engage = new Set(plan.filter((f) => f.acte && f.acte.startsWith("engage")).map((f) => f.nom));
   const fautes = [];
+  // Les cartes validées ouvertes de leur ligne, puis réduites d'un clic à côté (`seReduitDUnClicACote`).
+  let cartesVerifiees = 0;
   let ou = "l'ouverture";
   let page, fermer;
   try {
@@ -131,17 +133,25 @@ async function principal() {
           const { chemin, cible, connus } = file.shift();
           if (!cible.libelle || (cible.route && engage.has(cible.route))) continue;
           await aller(p);
-          let rejoue = true;
-          for (const c of chemin) rejoue = rejoue && await cliquer(page, vue, c);
-          if (!rejoue) continue;
+          let perdu = null;
+          for (const c of chemin) if (!perdu && !(await cliquer(page, vue, c))) perdu = c;
+          if (perdu) {
+            // La ligne d'une carte qu'on a déjà ouverte une fois ne se perd pas en chemin.
+            if (perdu.carte) fautes.push(`${lieu} › « ${perdu.libelle} » : la ligne de la carte n'est plus là pour l'ouvrir`);
+            continue;
+          }
           ou = [lieu, ...chemin.map((c) => `« ${c.libelle} »`), `« ${cible.libelle} »`].join(" › ");
           process.stderr.write(`${ou}\n`);
-          if (!(await cliquer(page, vue, cible))) continue;
+          if (!(await cliquer(page, vue, cible))) {
+            if (cible.carte) fautes.push(`${ou} : la ligne de la carte n'est plus là pour l'ouvrir`);
+            continue;
+          }
           if (cible.ouvre) {
             const vus = chemin.length + 1 < PROFONDEUR ? await releve(page, vue) : null;
             if (cible.carte) {
               const faute = await seReduitDUnClicACote(page);
               if (faute) fautes.push(`${ou} : ${faute}`);
+              else cartesVerifiees += 1;
             }
             if (!vus) continue;
             const cle = (c) => `${c.sorte}|${c.libelle}|${c.rang}`;
@@ -153,6 +163,9 @@ async function principal() {
         }
       }
     }
+    // Le Fil de Fer a des engagements validés : aucune carte ouverte puis réduite d'un clic à côté, c'est que le garde ne
+    // l'a pas vérifié.
+    if (onglets.includes("paie") && !cartesVerifiees) fautes.push("Engagements : aucune carte validée ouverte puis réduite d'un clic à côté");
   } finally {
     if (fermer) await fermer();
     banc.arreter(dossier);
@@ -219,8 +232,9 @@ async function suivreLaBoite(page, engage, ou, poser) {
 
 /** UNE CARTE VALIDÉE OUVERTE SE RÉDUIT D'UN CLIC À CÔTÉ (`js/carte.js`, `reduireLaCarte`), comme la personne, après
  *  un clic sur sa ligne : un clic sur le texte du titre « Les engagements », hors de toute carte et de tout geste ;
- *  modifiée, la boîte demande, et l'on jette. Rend la faute : la ligne n'a pas ouvert sa carte, le clic à côté n'a pas
- *  pu se faire, ou la carte reste ouverte ; `null` quand elle s'est réduite. */
+ *  ouverte d'un clic, rien n'y est modifié, et aucune boîte ne s'ouvre. Rend la faute : la ligne n'a pas ouvert sa
+ *  carte, le clic à côté n'a pas pu se faire, une boîte s'est ouverte, ou la carte reste ouverte ; `null` quand elle
+ *  s'est réduite. */
 async function seReduitDUnClicACote(page) {
   const ouvertes = () => page.locator("#engagements .engagement.validee.en-modification").count();
   if (!(await ouvertes())) return "sa ligne n'ouvre pas sa carte";
@@ -230,7 +244,11 @@ async function seReduitDUnClicACote(page) {
     return `le clic à côté de la carte ouverte ne se fait pas (${String(e.message).split("\n")[0]})`;
   }
   await posee(page);
-  await fermerLesBoites(page);
+  // Ouverte d'un clic, elle n'a rien de modifié : le clic à côté n'ouvre aucune boîte.
+  if (await page.isVisible("#voile:not(.cachee)")) {
+    await fermerLesBoites(page);
+    return "le clic à côté d'une carte ouverte sans rien changer ouvre une boîte";
+  }
   return (await ouvertes()) === 0 ? null : "la carte ouverte ne se réduit pas d'un clic à côté";
 }
 
