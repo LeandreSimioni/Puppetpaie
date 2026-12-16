@@ -3999,18 +3999,18 @@ pub fn modifier(ctx: &Contexte, mois: Mois, rang: RangDansLeMois) -> R<EnSaisie>
 
 // ------------------------------------------------------------------ supprimer, ou ne plus etre actif
 
-/// CE QUI EST PARTI de l'engagement `o`, dit en mots (« la DPAE », « la DSN de novembre 2026 »), chaque chose une fois :
-/// ce que la couche des envois dit (`departs`), et une version gardee parce qu'un envoi l'avait emportee. Vide : rien
-/// n'est parti, il se supprime.
-pub fn ce_qui_est_parti(o: &Objet, departs: &Departs) -> Vec<String> {
-    let mut out: Vec<String> = Vec::new();
-    for quoi in ses_departs(o, departs).iter().map(crate::versions::quoi_du_depart) {
-        if !out.contains(&quoi) {
-            out.push(quoi);
+/// CE QUI EST PARTI de l'engagement `o`, dit par sorte (« le contrat », « la DPAE », « la DSN »), chaque sorte une fois,
+/// sans son mois : ce que la couche des envois dit (`departs`), et une version gardee parce qu'un envoi l'avait emportee.
+/// Vide : rien n'est parti, il se supprime.
+pub fn ce_qui_est_parti(o: &Objet, departs: &Departs) -> Vec<&'static str> {
+    let mut out: Vec<&'static str> = Vec::new();
+    for sorte in ses_departs(o, departs).iter().map(crate::versions::sorte_du_depart) {
+        if !out.contains(&sorte) {
+            out.push(sorte);
         }
     }
     if out.is_empty() && !o.brut.versions.is_empty() {
-        out.push("une version qu'un envoi a emportée".to_string());
+        out.push("une version qu'un envoi a emportée");
     }
     out
 }
@@ -4023,7 +4023,7 @@ pub fn supprimer(ctx: &Contexte, o: &Objet, departs: &Departs) -> R<()> {
     let partis = ce_qui_est_parti(o, departs);
     if !partis.is_empty() {
         return Err(socle::refus!(
-            "{} : déjà parti : {}. Il ne se supprime plus ; non actif, il ne compte plus ni en paie ni en déclaration.",
+            "{} : déjà parti : {}. Il ne se supprime plus ; non actif, il ne compte plus en paie ni en déclaration.",
             qui_de(ctx, o),
             partis.join(", "),
         ));

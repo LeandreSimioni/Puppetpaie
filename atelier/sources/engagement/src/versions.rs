@@ -373,6 +373,19 @@ pub(crate) fn quoi_du_depart(d: &Depart) -> String {
     }
 }
 
+/// La sorte d'un depart, sans son mois ni son numero : « le contrat », « un avenant », « la DPAE », « la DSN », « les
+/// documents », « un signalement ». Six au plus : une liste des sortes d'un engagement tient en une phrase courte.
+pub(crate) fn sorte_du_depart(d: &Depart) -> &'static str {
+    match d.envoi {
+        Envoi::Contrat if d.avenant.is_some() => "un avenant",
+        Envoi::Contrat => "le contrat",
+        Envoi::Dpae => "la DPAE",
+        Envoi::Documents => "les documents",
+        Envoi::Dsn => "la DSN",
+        Envoi::Signalement => "un signalement",
+    }
+}
+
 /// « du contrat », « de la DPAE », « des documents de novembre 2026 », « d'un signalement », « de l'avenant n° 1 » :
 /// le complement d'« après l'envoi », élidé devant une voyelle.
 fn complement(quoi: &str) -> String {
