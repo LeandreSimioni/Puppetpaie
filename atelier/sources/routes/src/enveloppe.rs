@@ -81,13 +81,7 @@ fn illisible(detail: String) -> Echec {
 
 /// Le refus d'un nom qui n'est celui d'aucune route servie ici : le nom va a part.
 pub fn route_inconnue(nom: &str) -> Echec {
-    Echec { a_part: Some(socle::echec::APart::forme(Nomme { route: nom.to_string() })), ..erreur(Classe::RouteInconnue, catalogue::ROUTE_INCONNUE) }
-}
-
-/// Ce que le refus d'une route inconnue porte a part : le nom demande.
-#[derive(Serialize)]
-struct Nomme {
-    route: String,
+    APart { route: Some(nom.to_string()), ..APart::default() }.refus(erreur(Classe::RouteInconnue, catalogue::ROUTE_INCONNUE))
 }
 
 // ------------------------------------------------------------------------------------------------- la charge
@@ -443,93 +437,99 @@ pub struct APart {
     /// Un chemin : un fichier ou un dossier de la compagnie ou du poste (le socle, `engagement::stock`,
     /// le modele d'un contrat).
     #[serde(skip_serializing_if = "Option::is_none")]
-    chemin: Option<String>,
+    pub(crate) chemin: Option<String>,
     /// Un fichier livre, ou celui que le refus vise (le socle, la mise a jour, le plan comptable, les natures).
     #[serde(skip_serializing_if = "Option::is_none")]
-    fichier: Option<String>,
+    pub(crate) fichier: Option<String>,
     /// La cle d'une donnee (le socle, le calcul d'un engagement).
     #[serde(skip_serializing_if = "Option::is_none")]
-    cle: Option<String>,
+    pub(crate) cle: Option<String>,
     /// Ce qui a ete lu, ou ce que le systeme a dit.
     #[serde(skip_serializing_if = "Option::is_none")]
-    detail: Option<String>,
+    pub(crate) detail: Option<String>,
     /// Le nom d'une route qu'aucune fiche ne porte (`route_inconnue`).
     #[serde(skip_serializing_if = "Option::is_none")]
-    route: Option<String>,
+    pub(crate) route: Option<String>,
     /// Le geste qui ouvre la demande, quand le refus attend une valeur a saisir de nouveau (`redire::la_demande`) : ce
     /// qui le dit, sa route (`valeurs-illisibles`) et sa charge.
     #[serde(skip_serializing_if = "Option::is_none")]
-    redire: Option<crate::ecran::AOuvrir<crate::SansCharge>>,
+    pub(crate) redire: Option<crate::ecran::AOuvrir<crate::SansCharge>>,
     /// Le rang d'un engagement dans son fichier (`engagement::stock`).
     #[serde(skip_serializing_if = "Option::is_none")]
-    rang: Option<usize>,
+    pub(crate) rang: Option<usize>,
     /// Le condensat d'une archive alteree, et celui qu'annonce la version publiee (`compagnie::maj`).
     #[serde(skip_serializing_if = "Option::is_none")]
-    condensat: Option<String>,
+    pub(crate) condensat: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    attendu: Option<String>,
+    pub(crate) attendu: Option<String>,
     /// La zone d'un export comptable trop longue (`documents::etats_compta`).
     #[serde(skip_serializing_if = "Option::is_none")]
-    zone: Option<String>,
+    pub(crate) zone: Option<String>,
     /// Le format des libelles courts a poser, et combien (`documents::etats_compta`) : la page y mene.
     #[serde(skip_serializing_if = "Option::is_none")]
-    libelles_courts: Option<String>,
+    pub(crate) libelles_courts: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    nombre: Option<usize>,
+    pub(crate) nombre: Option<usize>,
     /// Le marqueur d'un modele de contrat en cause, ce qu'il faut ecrire, ou apres quoi (`documents::contrat`).
     #[serde(skip_serializing_if = "Option::is_none")]
-    marqueur: Option<String>,
+    pub(crate) marqueur: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    a_ecrire: Option<String>,
+    pub(crate) a_ecrire: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    apres: Option<String>,
+    pub(crate) apres: Option<String>,
     /// Les anomalies d'une fiche refusee, ses erreurs et leur nombre en mots, si elles se forcent et pourquoi
     /// (`routes::fiches::ecriture::FicheRefusee`) : la boite du refus les montre.
     #[serde(skip_serializing_if = "Option::is_none")]
-    anomalies: Option<Vec<declarations::champs::Anomalie>>,
+    pub(crate) anomalies: Option<Vec<declarations::champs::Anomalie>>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    erreurs: Option<Vec<declarations::champs::Anomalie>>,
+    pub(crate) erreurs: Option<Vec<declarations::champs::Anomalie>>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    erreurs_dit: Option<String>,
+    pub(crate) erreurs_dit: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    forcable: Option<bool>,
+    pub(crate) forcable: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pourquoi: Option<Vec<String>>,
+    pub(crate) pourquoi: Option<Vec<String>>,
     /// La boite d'un envoi refuse : son titre et le bouton qui la ferme (`envois::branchement::BoiteDuRefus`).
     #[serde(skip_serializing_if = "Option::is_none")]
-    titre: Option<String>,
+    pub(crate) titre: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    fermer: Option<String>,
+    pub(crate) fermer: Option<String>,
     /// La boite qui confirme le geste refuse, et « oui » le refait (la DSN deja partie, `gestes::depot_acte`).
     #[serde(skip_serializing_if = "Option::is_none")]
-    confirmer: Option<crate::ecran::ConfirmerLeGeste>,
+    pub(crate) confirmer: Option<crate::ecran::ConfirmerLeGeste>,
     /// Le modele de contrat dont un marqueur est en cause (`documents::contrat`).
     #[serde(skip_serializing_if = "Option::is_none")]
-    modele: Option<String>,
+    pub(crate) modele: Option<String>,
     /// Le dossier ou la compagnie devait revenir, et les fichiers qui y sont deja (`compagnie::restauration`).
     #[serde(skip_serializing_if = "Option::is_none")]
-    dossier: Option<String>,
+    pub(crate) dossier: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    fichiers: Option<Vec<String>>,
+    pub(crate) fichiers: Option<Vec<String>>,
     /// Ou en est ce qui refuse un depot (`gestes::depot_acte`) : la DSN du mois, ou le test du fichier.
     #[serde(skip_serializing_if = "Option::is_none")]
-    etat: Option<EtatAPart>,
+    pub(crate) etat: Option<EtatAPart>,
     /// La case d'une fiche ou la page de la Configuration a remplir, quand le refus manque d'elle
     /// (`droit::fiche::CaseARemplir`), avec l'endroit en mots et le lien qui y mene.
     #[serde(skip_serializing_if = "Option::is_none")]
-    remplir: Option<crate::fiches::CaseARemplirVue>,
+    pub(crate) remplir: Option<crate::fiches::CaseARemplirVue>,
 }
 
 /// L'ETAT QU'UN REFUS DE DEPOT PORTE A PART : celui de la DSN du mois (une seconde DSN normale), ou celui du test du
 /// fichier (un depot reel sans test conforme). Chacun se reconnait a ses cases.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(untagged)]
-enum EtatAPart {
+pub(crate) enum EtatAPart {
     Dsn(compagnie::etat_dsn::EtatDsn),
     Test(Box<envois::etats::Repetition>),
 }
 
 impl APart {
+    /// LE REFUS `e` QUI PORTE CECI A PART : un refus des routes porte cette forme-ci, la meme qui le relit
+    /// (`APart::de`) ; ce qu'il ecrit se relit donc par construction.
+    pub(crate) fn refus(self, e: Echec) -> Echec {
+        Echec { a_part: Some(socle::echec::APart::forme(self)), ..e }
+    }
+
     /// Le refus ne porte-t-il rien a part ?
     pub(crate) fn est_vide(&self) -> bool {
         socle::ecriture::json_en_ligne(self) == "{}"
@@ -752,6 +752,32 @@ impl Reponse {
                 std::iter::once(t.phrase).chain(t.phrases.into_iter().flatten()).chain(ensuite).map(|p| format!("{}\n", p)).collect()
             }
             Err(e) => format!("Refus : {} (route {})\n", e.phrase, route),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// CHAQUE FORME QU'UNE COUCHE AU-DESSOUS DES ROUTES MET A PART D'UN REFUS SE RELIT DANS `APart` : un refus des routes
+    /// porte `APart` meme (`APart::refus`), qui se relit par construction ; une couche au-dessous ne connait pas ce type
+    /// et ecrit le sien, que ce test relit. Le lieu du socle (`Lieu`) et la case a remplir (`CaseARemplir`) ont leur
+    /// propre lecture (`APart::de`).
+    #[test]
+    fn chaque_forme_a_part_des_couches_se_relit() {
+        let formes = [
+            socle::echec::APart::forme(envois::branchement::BoiteDuRefus { titre: "Envoi refusé", fermer: "Fermer" }),
+            socle::echec::APart::forme(compagnie::restauration::FichiersDejaLa { dossier: std::path::PathBuf::from("compagnie"), fichiers: vec!["a.json".into()] }),
+            socle::echec::APart::forme(compagnie::maj::Alteree { fichier: "f".into(), condensat: "c".into(), attendu: "a".into() }),
+            socle::echec::APart::forme(documents::etats_paie::RienSurLaPeriode {}),
+            socle::echec::APart::forme(documents::etats_compta::Zone { zone: "compte".into(), fichier: documents::plan_comptable::PLAN_COMPTABLE }),
+            socle::echec::APart::forme(documents::etats_compta::APoser { libelles_courts: documents::plan_comptable::FormatDExport::Csv, nombre: 2 }),
+            socle::echec::APart::forme(documents::contrat::MarqueurAPart { modele: "m".into(), marqueur: "k".into(), a_ecrire: Some("e".into()) }),
+        ];
+        for f in formes {
+            let refus = Refus::de(None, Echec { a_part: Some(f), ..erreur(Classe::Refuse, "Refusé.") });
+            assert!(refus.classe != Some(Classe::DefautDuLogiciel), "{} : {:?}", refus.phrase, refus.a_part);
         }
     }
 }

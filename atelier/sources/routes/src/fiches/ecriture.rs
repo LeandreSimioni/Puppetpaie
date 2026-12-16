@@ -1158,20 +1158,11 @@ impl Forcer {
     }
 }
 
-/// CE QU'UN REFUS DE FICHE PORTE A PART : ses anomalies (posees sur leurs cases), et ce que sa boite montre : ses
-/// erreurs, leur nombre en mots, si l'ecran peut les passer outre (`forcable` : toutes sont des erreurs de forme,
-/// `Forcer::Forme`), et pourquoi (celles qui bloquent si l'une bloque, sinon celles qui se forcent ; chacune une fois).
-#[derive(Serialize)]
-struct FicheRefusee {
-    anomalies: Vec<Anomalie>,
-    erreurs: Vec<Anomalie>,
-    erreurs_dit: String,
-    forcable: bool,
-    pourquoi: Vec<String>,
-}
-
 /// La fiche porte au moins une erreur : elle n'est pas ecrite. Chaque anomalie porte le libelle de sa case
-/// (`avec_libelles`), que la boite du refus nomme.
+/// (`avec_libelles`), que la boite du refus nomme. Le refus porte a part ses anomalies (posees sur leurs cases), et ce
+/// que sa boite montre : ses erreurs, leur nombre en mots, si l'ecran peut les passer outre (`forcable` : toutes sont des
+/// erreurs de forme, `Forcer::Forme`), et pourquoi (celles qui bloquent si l'une bloque, sinon celles qui se forcent ;
+/// chacune une fois).
 fn fiche_refusee(nom: NomDeFiche, anomalies: &[Anomalie]) -> R<Echec> {
     let mut anomalies = anomalies.to_vec();
     avec_libelles(nom, &mut anomalies)?;
@@ -1189,7 +1180,8 @@ fn fiche_refusee(nom: NomDeFiche, anomalies: &[Anomalie]) -> R<Echec> {
             pourquoi.push(a.pourquoi.clone());
         }
     }
-    Ok(Echec { a_part: Some(socle::echec::APart::forme(FicheRefusee { anomalies, erreurs, erreurs_dit, forcable, pourquoi })), ..erreur(Classe::FicheRefusee, message) })
+    let a_part = crate::enveloppe::APart { anomalies: Some(anomalies), erreurs: Some(erreurs), erreurs_dit: Some(erreurs_dit), forcable: Some(forcable), pourquoi: Some(pourquoi), ..Default::default() };
+    Ok(a_part.refus(erreur(Classe::FicheRefusee, message)))
 }
 
 /// Pose sur chaque anomalie le libelle de sa case, celui que la fiche montre.

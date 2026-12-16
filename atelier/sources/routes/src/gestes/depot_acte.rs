@@ -45,28 +45,17 @@ use socle::echec::Echec;
 use compagnie::preuve::{motdepasse_organisme, verifier_preuve, Preuve};
 use crate::guichet::{AuGuichet, DeclarationAuGuichet, Escalier};
 
-/// UN REFUS DE DEPOT QUI PORTE OU EN EST CE QUI LE REFUSE (la DSN du mois, le test du fichier) : sa phrase, et l'etat a
-/// part (`routes::enveloppe::APart`, case `etat`).
+/// UN REFUS DE DEPOT QUI PORTE OU EN EST LE TEST DU FICHIER : sa phrase, et l'etat a part (`routes::enveloppe::APart`,
+/// case `etat`).
 #[track_caller]
-fn avec_etat<T: serde::Serialize + Clone + Send + Sync + 'static>(classe: Classe, message: impl Into<String>, etat: &T) -> Echec {
-    /// Ce que le refus porte a part : l'etat.
-    #[derive(serde::Serialize)]
-    struct Etat<T> {
-        etat: T,
-    }
-    Echec { a_part: Some(socle::echec::APart::forme(Etat { etat: etat.clone() })), ..erreur(classe, message) }
+fn avec_etat(classe: Classe, message: impl Into<String>, etat: &etats::Repetition) -> Echec {
+    crate::enveloppe::APart { etat: Some(crate::enveloppe::EtatAPart::Test(Box::new(etat.clone()))), ..Default::default() }.refus(erreur(classe, message))
 }
 
 /// LE REFUS D'UNE DSN REELLE DEJA PARTIE POUR LE MOIS (`DsnDejaDeposee`) : l'etat du mois, et ce qui le confirme (son
 /// titre ; ne pas renvoyer, le choix par defaut ; renvoyer quand meme, qui repart avec `forcer`).
 #[track_caller]
 fn dsn_deja_partie(message: impl Into<String>, etat: &compagnie::etat_dsn::EtatDsn) -> Echec {
-    /// Ce que le refus porte a part : l'etat du mois et ce qui le confirme.
-    #[derive(serde::Serialize)]
-    struct DsnDejaPartie {
-        etat: compagnie::etat_dsn::EtatDsn,
-        confirmer: crate::ecran::ConfirmerLeGeste,
-    }
     let confirmer = crate::ecran::ConfirmerLeGeste {
         titre: "DSN déjà partie".into(),
         encarts: Vec::new(),
@@ -75,8 +64,8 @@ fn dsn_deja_partie(message: impl Into<String>, etat: &compagnie::etat_dsn::EtatD
         oui: "Renvoyer quand même".into(),
         cle: crate::declaration::cle!(crate::depots::ChargeDeposer, forcer).into(),
     };
-    let a_part = DsnDejaPartie { etat: etat.clone(), confirmer };
-    Echec { a_part: Some(socle::echec::APart::forme(a_part)), ..erreur(Classe::DsnDejaDeposee, message) }
+    let a_part = crate::enveloppe::APart { etat: Some(crate::enveloppe::EtatAPart::Dsn(etat.clone())), confirmer: Some(confirmer), ..Default::default() };
+    a_part.refus(erreur(Classe::DsnDejaDeposee, message))
 }
 
 // -------------------------------------------------------- la repetition avant l'irreversible

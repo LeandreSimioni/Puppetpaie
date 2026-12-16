@@ -161,10 +161,10 @@ pub enum OrigineDuCoffre {
 /// CE QU'UN REFUS « DOSSIER NON VIDE » PORTE A PART : le dossier ou la compagnie devait revenir, et chaque fichier deja
 /// la qui n'est pas la copie du Drive (son chemin depuis ce dossier, et pourquoi).
 #[derive(Debug, Clone, serde::Serialize)]
-struct FichiersDejaLa {
+pub struct FichiersDejaLa {
     #[serde(serialize_with = "socle::fichiers::ecrire_chemin")]
-    dossier: PathBuf,
-    fichiers: Vec<String>,
+    pub dossier: PathBuf,
+    pub fichiers: Vec<String>,
 }
 
 /// LE NOM VENU DU DRIVE, s'il peut etre un nom de fichier ici sans sortir du dossier : un `NomDeFichier`, et sous

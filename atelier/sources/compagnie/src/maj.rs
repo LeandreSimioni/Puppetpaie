@@ -891,10 +891,10 @@ fn archive_verifiee(depot: &DepotDesMisesAJour, (nom, attendu, signature): (&Nom
 
 /// Ce que le refus d'une archive alteree porte a part : le fichier, son condensat, celui qu'annonce `derniere.json`.
 #[derive(Serialize)]
-struct Alteree {
-    fichier: String,
-    condensat: String,
-    attendu: String,
+pub struct Alteree {
+    pub fichier: String,
+    pub condensat: String,
+    pub attendu: String,
 }
 
 /// LES SYSTEMES D'UNE INSTALLATION : celui de ce programme, puis ceux dont la fenetre est posee dans `logiciel/`

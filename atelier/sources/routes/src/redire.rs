@@ -217,15 +217,9 @@ pub(crate) fn preuve(ctx: &Contexte) -> R<RienNAttend<'_>> {
 /// Le refus qui renvoie a la demande, des valeurs `v` qui attendent (`preuve`).
 pub(crate) fn refus_d_attente(ctx: &Contexte, v: ValeursEnAttente) -> R<socle::echec::Echec> {
     let phrase = phrase_d_attente(ctx, &attentes(v))?.ok_or_else(|| erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : une valeur attend sans se nommer."))?;
-    Ok(socle::echec::Echec { a_part: Some(socle::echec::APart::forme(LaDemande { redire: la_demande() })), ..erreur(Classe::ValeurARedire, phrase) })
-}
-
-/// CE QUE LE REFUS QUI RENVOIE A LA DEMANDE PORTE A PART (`refus_d_attente`) : le geste qui l'ouvre. Il le garde
-/// jusqu'a la page, ou qu'il tombe : sous le refus d'une route (`enveloppe::APart`), sur une carte a completer
-/// (`mois::ACompleter`), sur un rang (`historique`).
-#[derive(serde::Serialize)]
-struct LaDemande {
-    redire: crate::ecran::AOuvrir<crate::SansCharge>,
+    // Ce qu'il porte a part, le geste qui ouvre la demande, il le garde jusqu'a la page, ou qu'il tombe : sous le refus
+    // d'une route, sur une carte a completer (`mois::ACompleter`), sur un rang (`historique`).
+    Ok(crate::enveloppe::APart { redire: Some(la_demande()), ..Default::default() }.refus(erreur(Classe::ValeurARedire, phrase)))
 }
 
 /// LE GESTE QUI OUVRE LA DEMANDE (`valeurs-illisibles`), le meme au bandeau et sous chaque refus qui y renvoie.
@@ -236,8 +230,8 @@ pub(crate) fn la_demande() -> crate::ecran::AOuvrir<crate::SansCharge> {
 /// Le geste qui ouvre la demande, si le refus `e` y renvoie : celui de `refus_d_attente`, ou tout refus de sa classe
 /// (`Classe::ValeurARedire`), comme l'etat de la DSN d'un mois qui attend le NIC (`compagnie::etat_dsn::du_mois`).
 pub(crate) fn demande_du_refus(e: &socle::echec::Echec) -> Option<crate::ecran::AOuvrir<crate::SansCharge>> {
-    match e.forme_a_part::<LaDemande>() {
-        Some(d) => Some(d.redire.clone()),
+    match e.forme_a_part::<crate::enveloppe::APart>().and_then(|a| a.redire.as_ref()) {
+        Some(d) => Some(d.clone()),
         None => (e.classe == Some(Classe::ValeurARedire)).then(la_demande),
     }
 }
