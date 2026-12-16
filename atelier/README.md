@@ -265,7 +265,6 @@ passe du logiciel, comme tout acte.
 route google-autoriser        # lie le compte : la fenêtre de Google s'ouvre
 route google-etat             # vérifie que l'autorisation tient
 route google-oublier          # efface le jeton local
-route archiver {"mois":"2026-03"}   # dépose les documents d'un mois dans PuppetPaie/2026-03 (Historique, le mois, « Avancé »)
 ```
 
 Deux permissions demandées, toutes deux *non sensibles* au sens de Google :
