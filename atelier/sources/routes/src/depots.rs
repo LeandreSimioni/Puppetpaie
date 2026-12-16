@@ -206,7 +206,7 @@ impl Designation {
     }
 
     /// Le signalement ecrit `fichier`.
-    pub(crate) fn du_fichier(fichier: CheminRelatif) -> Designation {
+    pub fn du_fichier(fichier: CheminRelatif) -> Designation {
         Designation { quoi: Quoi::Dsn, mois: None, etablissement: None, engagements: None, fichier: Some(fichier) }
     }
 
