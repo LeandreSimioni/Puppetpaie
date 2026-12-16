@@ -2076,6 +2076,9 @@ async function confirmerLeGeste(c, e) {
 }
 
 async function faireLeGeste(g, entete, apres, bouton) {
+  // UN GESTE DONT LA ROUTE S'OUVRE EN BOÎTE (sa fiche : `affichage` boîte ; « Voir le fichier » de la boîte du dépôt) :
+  // sans case à saisir, il ouvre l'écran qu'elle rend, par-dessus, avec le même dessinateur.
+  if (CATALOGUE[g.route].affichage === "boite" && !g.cases.length) return ouvrirLEcranEnBoite({ route: g.route, charge: g.charge });
   if (g.cases_de_fiche && g.cases_de_fiche.length) return corrigerLaFiche(g, entete, apres);
   if (g.lacher) return prendreLesFichiers(g, entete, apres, bouton);
   // UN DOSSIER À CHOISIR (une case de forme `dossier`, et la question que la route rend, `g.dossier`) : quand la fenêtre a
@@ -2572,7 +2575,9 @@ function dessinerUnTableau(t) {
   return `<table class="tableau">${t.titre ? `<caption>${echapper(t.titre)}</caption>` : ""}
     <thead><tr>${t.colonnes.map((c) => `<th${classe(c)}>${echapper(c.libelle)}</th>`).join("")}</tr></thead>
     <tbody>${t.rangees.map((x) => `<tr${sorte[x.sorte] ? ` class="${sorte[x.sorte]}"` : ""}>${x.cellules.map((v, k) => `<td${
-      classe(t.colonnes[k])}>${v == null ? "" : t.colonnes[k].pastille && x.couleur ? pastilleDeLEtat({ couleur: x.couleur, mots: v }) : echapper(v)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+      classe(t.colonnes[k])}>${v == null ? "" : t.colonnes[k].pastille && x.couleur ? pastilleDeLEtat({ couleur: x.couleur, mots: v }) : echapper(v)}${
+      // Ce qui fonde la cellule (`infos`), dans son « i ».
+      x.infos && x.infos[k] ? ` ${infoDuChamp(x.infos[k])}` : ""}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
 }
 
 /** LE FIL, la pièce de la charte (`routes::ecran::FilRendu` : « Vos messages ») : son intitulé, puis chaque message, sa
@@ -2953,7 +2958,13 @@ function poserLEcranRendu(cible, r, relire) {
   const tuiles = r.tuiles || [];
   // Ce qu'il pose d'une autre lecture (`dessous`) : à sa fin, ou en tête quand la route le dit (`en_tete`).
   const zonesDessous = (enTete) => (r.dessous || []).map((d, k) => (!!d.en_tete === enTete ? `<div class="ecran-dessous" data-dessous="${k}"></div>` : "")).join("");
-  const dedans = `${zonesDessous(true)}${encarts(r.encarts || [])}${cochables || prennent ? "" : dessinGestes}${dessinListes}${dessinDesTuiles(tuiles)}${dessinRangs}${cochables ? dessinGestes : ""}${cases}${prennent ? dessinGestes : ""}${dessinTableaux}${dessinSuite}${dessinReplis}${dessinRangsAvances}${zonesDessous(false)}`;
+  // LE TEXTE D'UN FICHIER TEL QU'IL EST (`texte_du_fichier` : une déclaration telle qu'elle part), en lecture seule,
+  // sans rien en changer (la pièce de la charte du texte tel quel, `pre.reponse`).
+  const dessinTexte = r.texte_du_fichier == null ? "" : `<pre class="reponse">${echapper(r.texte_du_fichier)}</pre>`;
+  // SES GESTES À LA FIN (`gestes_a_la_fin` : la boîte du dépôt, où l'on lit avant d'agir), sous ses tableaux.
+  const gestesALaFin = !cochables && !prennent && !!r.gestes_a_la_fin;
+  const gestesEnTete = !cochables && !prennent && !r.gestes_a_la_fin;
+  const dedans = `${zonesDessous(true)}${encarts(r.encarts || [])}${gestesEnTete ? dessinGestes : ""}${dessinListes}${dessinDesTuiles(tuiles)}${dessinRangs}${cochables ? dessinGestes : ""}${cases}${prennent ? dessinGestes : ""}${dessinTexte}${dessinTableaux}${dessinSuite}${dessinReplis}${dessinRangsAvances}${gestesALaFin ? dessinGestes : ""}${zonesDessous(false)}`;
   cible.innerHTML = r.cases ? `<div class="carte">${dedans}</div>` : dedans;
   // Ce que la page fait chaque fois que cet écran se pose (le bouton du bandeau, la boîte du message : `quandPose`).
   if (cible.quandPose) cible.quandPose(r);

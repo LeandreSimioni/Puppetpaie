@@ -1141,7 +1141,8 @@ input.x-court { width: auto; }
 }
 
 
-/* La réponse de l'organisme, telle quelle. */
+/* UN TEXTE TEL QUEL, en lecture seule : la réponse d'un organisme, le fichier d'une déclaration tel qu'il part
+   (`texte_du_fichier`). */
 pre.reponse {
   font: var(--t-detail)/1.45 Consolas, monospace; white-space: pre-wrap;
   word-break: break-word; max-height: 260px; overflow: auto;
