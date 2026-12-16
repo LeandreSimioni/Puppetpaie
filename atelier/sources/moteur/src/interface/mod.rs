@@ -1396,8 +1396,9 @@ impl Fenetre {
 
     /// UN FICHIER QUE LE LOGICIEL A ECRIT, a telecharger (`socle::ecran::FichierEcrit`, le document d'un mois de
     /// l'Historique) : son chemin sous la compagnie (`f`), pris seulement dans les dossiers ou le logiciel ecrit ce qui se
-    /// telecharge : les exports, les exercices, et les documents de chaque mois (`sorties/<mois>/`, son envoi compris).
-    /// Les fiches des salaries et les apercus, sous `sorties/` mais hors d'un mois, ne s'y servent pas.
+    /// telecharge : les exports, les exercices, les apercus (celui d'un bulletin, d'un modele de contrat) et les documents
+    /// de chaque mois (`sorties/<mois>/`, son envoi compris). Les fiches des salaries, sous `sorties/` mais hors d'un mois,
+    /// ne s'y servent pas.
     fn fichier_ecrit(&self, r: &Requete) -> Reponse {
         let dit = |statut: u16, phrase: String| Reponse::nouvelle(statut, "text/plain; charset=utf-8", phrase.into_bytes());
         let interdit = || dit(403, "Ce fichier ne se télécharge pas d'ici.".to_string());
@@ -1408,7 +1409,11 @@ impl Fenetre {
         }
         let Some(Ok(chemin)) = r.param("f").map(socle::fichiers::CheminRelatif::lire) else { return introuvable() };
         // Sous l'un des dossiers permis, avant de rien demander au disque : un chemin d'ailleurs ne dit pas s'il existe.
-        let mut permis = vec![documents::DossierDeTravail::Exports.sous(&racine), documents::DossierHorsDuMois::Exercices.sous(&racine)];
+        let mut permis = vec![
+            documents::DossierDeTravail::Exports.sous(&racine),
+            documents::DossierHorsDuMois::Exercices.sous(&racine),
+            documents::DossierDeTravail::Apercus.sous(&racine),
+        ];
         let fichier = racine.join(chemin.texte());
         // Sous les sorties, le dossier qui porte le nom d'un mois, et lui seul : lu dans le chemin, sans rien demander au disque.
         let des_mois = documents::DossierDuMois::des_mois(&racine);

@@ -464,7 +464,8 @@ async function lecturesDeLaPlace(page, vue, place, porte, actes, appels, fautes)
     await b.click({ timeout: 3000 }).catch((e) => fautes.push(`${place} › « ${libelle} » : ne se clique pas (${e.message.split("\n")[0]})`));
     await posee(page);
     if (await page.isVisible("#geste-ok")) { await page.click("#boite .actions button.secondaire").catch(() => page.keyboard.press("Escape")); continue; }
-    const faits = appels.slice(avant).filter((r) => r !== "routes" && r !== "liste");
+    // L'indicateur de la mise à jour se relit de lui-même, au délai que sa réponse dit (`relire_ms`) : il n'est pas du clic.
+    const faits = appels.slice(avant).filter((r) => r !== "routes" && r !== "liste" && r !== "maj-recherche");
     if (faits.length !== 1 || faits[0] !== route) {
       fautes.push(`${place} › « ${libelle} » : un clic qui lit appelle ${faits.join(", ") || "rien"} au lieu de ${route} seule`);
     }

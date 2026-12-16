@@ -137,7 +137,11 @@ async function principal() {
           for (const c of chemin) if (!perdu && !(await cliquer(page, vue, c))) perdu = c;
           if (perdu) {
             // La ligne d'une carte qu'on a déjà ouverte une fois ne se perd pas en chemin.
-            if (perdu.carte) fautes.push(`${lieu} › « ${perdu.libelle} » : la ligne de la carte n'est plus là pour l'ouvrir`);
+            // Un geste déjà cliqué (« Retirer cet engagement ») a pu l'ôter : il y a alors moins de lignes qu'au départ.
+            const lignes = (await releve(page, vue)).filter((c) => c.carte).length;
+            if (perdu.carte && lignes >= depart.filter((c) => c.carte).length) {
+              fautes.push(`${lieu} › « ${perdu.libelle} » : la ligne de la carte n'est plus là pour l'ouvrir`);
+            }
             continue;
           }
           ou = [lieu, ...chemin.map((c) => `« ${c.libelle} »`), `« ${cible.libelle} »`].join(" › ");
@@ -255,11 +259,11 @@ async function seReduitDUnClicACote(page) {
 async function fermerLesBoites(page) {
   // Une liste ouverte se ferme par Échap ; une boîte, d'un clic à côté, sur le voile (`js/boites.js`), comme la personne.
   for (let i = 0; i < 4 && (await page.isVisible("#voile:not(.cachee)") || await page.isVisible(".liste-ouverte")); i++) {
-    if (await page.isVisible(".liste-ouverte")) await page.keyboard.press("Escape");
-    else await page.click("#voile", { position: { x: 5, y: 5 }, timeout: 2000 }).catch(() => {});
-    // Quitter une saisie demande : on jette (`demanderSiEnregistrer`).
-    const jeter = page.locator("#boite button", { hasText: /^Jeter/ }).first();
+    // Quitter une saisie demande (`demanderSiEnregistrer`) : on jette ; un clic à côté y voudrait dire « rester ».
+    const jeter = page.locator("#boite #q-jeter").first();
     if (await jeter.isVisible().catch(() => false)) await jeter.click().catch(() => {});
+    else if (await page.isVisible(".liste-ouverte")) await page.keyboard.press("Escape");
+    else await page.click("#voile", { position: { x: 5, y: 5 }, timeout: 2000 }).catch(() => {});
     await posee(page);
   }
   // Une boîte qu'un clic à côté ne ferme pas retient la personne : c'est une faute, et le garde la ferme pour continuer.
