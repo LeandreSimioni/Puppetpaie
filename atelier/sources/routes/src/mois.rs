@@ -4056,7 +4056,7 @@ pub(crate) fn ligne_neuve(ctx: &Contexte, mois: Mois, c: &SaisieCarte, code: &dr
         };
         let metier = match &c.metier {
             Some(m) => Some(m.clone()),
-            None => metier_propose(ctx, c)?,
+            None => metier_propose(c, fiche_de_la_carte(ctx, c))?,
         };
         avec_les_pourcentages(ctx, &lignes_preremplies(ctx, &vue)?, c, metier.as_ref(), mois)
     })())?;
@@ -4091,17 +4091,18 @@ fn bornes_dites(debut: Jour, fin: Option<Jour>, sans_terme: bool, jours: Option<
 
 /// LE METIER QUE PROPOSE LA CASE « Métier » D'UNE CARTE (`Prerempli::metier`), le seul : aucun quand la carte en choisit
 /// un (le metier appartient a l'engagement) ; sinon celui que nomme l'emploi qu'elle a ecrit avec son libelle a sa
-/// validation (`SaisieCarte::emploi_affichage`), ou a defaut celui de la fiche de son salarie. Seulement s'il a de quoi
+/// validation (`SaisieCarte::emploi_affichage`), ou a defaut celui de `fiche`, celle de son salarie : la paie donne celle
+/// qu'elle a lue (`Paie::salarie`), la case et sa ligne neuve celle du jour (`fiche_de_la_carte`). Seulement s'il a de quoi
 /// etre paye : un statut, artiste ou technicien, dit avec lui, sans quoi la paie le refuse (`engagement::calcul::statut_de`)
 /// et la carte ne le propose pas. La case, sa ligne neuve et sa paie le lisent ici.
-fn metier_propose(ctx: &Contexte, c: &SaisieCarte) -> R<Option<droit::emplois::CodeEmploi>> {
+fn metier_propose(c: &SaisieCarte, fiche: Option<&droit::fiche::FicheSalarie>) -> R<Option<droit::emplois::CodeEmploi>> {
     if c.metier.is_some() {
         return Ok(None);
     }
     let (code, statut) = match (&c.emploi_affichage, &c.emploi) {
         (Some(_), Some(e)) => (e.code_emploi_ft.as_ref(), e.statut),
         (Some(_), None) => return Ok(None),
-        (None, _) => match c.salarie.as_ref().and_then(|s| ctx.salaries.get(s)) {
+        (None, _) => match fiche {
             Some(f) => (f.code_emploi_ft.dite(), f.statut.dite().copied()),
             None => return Ok(None),
         },
@@ -4110,6 +4111,11 @@ fn metier_propose(ctx: &Contexte, c: &SaisieCarte) -> R<Option<droit::emplois::C
         (Some(code), Some(_)) => droit::emplois::CodeEmploi::du_code_declare(code),
         _ => Ok(None),
     }
+}
+
+/// La fiche du jour du salarie que la carte `c` nomme ; aucune s'il n'est pas nomme.
+fn fiche_de_la_carte<'a>(ctx: &'a Contexte, c: &SaisieCarte) -> Option<&'a droit::fiche::FicheSalarie> {
+    c.salarie.as_ref().and_then(|s| ctx.salaries.get(s))
 }
 
 /// L'EMPLOI QU'UNE CARTE A ECRIT A SA VALIDATION S'EN VA AVEC CE QUI LE DECIDAIT (`engagement::etats`, l'emploi montre) :
@@ -4796,7 +4802,7 @@ pub(crate) fn vue_paie(ctx: &Contexte, p: &Paie, rang: RangDansLeMois, id: &Iden
     let prerempli = Prerempli {
         date_paiement: if brut.date_paiement.is_none() { ou_vide(e.date_du_versement().map(Some), f) } else { None },
         debut: brut.debut.is_none().then(|| e.contrat().debut()),
-        metier: ou_vide(metier_propose(ctx, brut), f),
+        metier: ou_vide(metier_propose(brut, Some(&s.fiche)), f),
         ..Prerempli::default()
     };
     let du_mois = lignes_ou_vide(lignes, f);
@@ -5667,7 +5673,7 @@ fn apercu_des_paies(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &V
                 let f = &mut ne_se_preremplit;
                 let prerempli = Prerempli {
                     debut: if e.debut.is_none() { e.debut_lu() } else { None },
-                    metier: ou_vide(metier_propose(ctx, e), f),
+                    metier: ou_vide(metier_propose(e, fiche_de_la_carte(ctx, e)), f),
                     ..Prerempli::default()
                 };
                 let du_mois = lignes_ou_vide(lignes, f);
