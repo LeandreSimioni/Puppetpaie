@@ -633,8 +633,8 @@ impl ApercuDsn {
             Some(ordres) if !ordres.is_empty() => {
                 let mut rangees = Vec::new();
                 for o in ordres {
-                    // Une regularisation d'un mois deja declare se dit a cote de l'organisme (`ordres_paiement::decrire`).
-                    let organisme = if o.periode.debut().mois_civil() != self.mois { format!("{} (régularisation)", o.organisme) } else { o.organisme.clone() };
+                    // Une regularisation d'un mois deja declare se dit a cote de l'organisme (`OrdreEnClair::regularisation`).
+                    let organisme = if o.regularisation { format!("{} (régularisation)", o.organisme) } else { o.organisme.clone() };
                     rangees.push(
                         RangeeRendue::de(SorteDeRangee::Ligne, vec![Some(organisme), Some(socle::texte::euros(o.montant)), Some(o.quand_dit.clone())])
                             .avec_le_i(0, o.objet.clone())
