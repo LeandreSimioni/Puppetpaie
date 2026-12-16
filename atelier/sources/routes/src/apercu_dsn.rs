@@ -279,6 +279,15 @@ fn recapitulatif_dsn(ctx: &Contexte, compagnie: &engagement::variables::Variable
     } else {
         "Aucune paie validée ce mois-ci : le fichier ne se compare à rien.".to_string()
     };
+    // L'etat de la comparaison : conforme, fait ; un ecart, un absent, ou une paie qui ne se compare pas (ce qui lui
+    // manque se corrige), a faire ; rien a comparer (aucune paie validee, aucun salarie), une information.
+    let etat = if conforme {
+        socle::ecran::EtatDEcran::Fait
+    } else if compare || sans_comparaison.is_some() {
+        socle::ecran::EtatDEcran::AFaire
+    } else {
+        socle::ecran::EtatDEcran::Information
+    };
     Ok(RecapDsn {
         colonnes: vec![
             socle::ecran::ColonneRendue::de_texte("Salarié"),
@@ -296,8 +305,8 @@ fn recapitulatif_dsn(ctx: &Contexte, compagnie: &engagement::variables::Variable
         phrase,
         compare,
         conforme,
-        // La couleur du bilan : conforme, vert ; un ecart ou un absent, orange ; rien a comparer, gris.
-        couleur: if conforme { "vert" } else if compare { "orange" } else { "gris" },
+        etat,
+        couleur: socle::ecran::couleur_de_l_etat(etat),
     })
 }
 
@@ -317,6 +326,9 @@ pub(crate) struct RecapDsn {
     pub(crate) phrase: String,
     compare: bool,
     conforme: bool,
+    /// L'etat de la comparaison, d'ou sa couleur se deduit.
+    #[serde(skip)]
+    etat: socle::ecran::EtatDEcran,
     couleur: &'static str,
 }
 
@@ -478,24 +490,19 @@ pub(crate) fn deja_depose_dit(deja: &envois::ligne::Ligne) -> (&'static str, Str
 
 impl ApercuDsn {
     /// L'ENCART DE SON ETAT, en tete de la boite, le seul qui ait une couleur d'etat : vert, pret a envoyer (le test de ce
-    /// contenu revenu conforme, et rien a faire) ; orange, quelque chose a faire ; rouge, bloque (le test refuse). Son
-    /// titre dit ce qu'elle est (le mois, ses salaries, ses contrats) ; sa phrase, chaque chose vraie, dans l'ordre : ce
-    /// que le fichier dit compare a la paie, un fichier qui ne dit plus ce que disent les paies, le remplacement qu'il
-    /// porte, le prelevement a la source sur la grille par defaut, le fichier deja depose, ou en est son test. Une chose
-    /// sans rien a faire ne colore rien.
-    pub(crate) fn encart_d_etat(&self) -> crate::Encart {
+    /// contenu revenu conforme, le reel ouvert, et rien a faire) ; orange, quelque chose a faire ; rouge, bloque (le test
+    /// refuse) ; sans couleur, rien a faire et pas encore pret (un test qui attend son compte rendu, un fichier code envoi
+    /// de test). Son titre dit ce qu'elle est (le mois, ses salaries, ses contrats) ; sa phrase, chaque chose vraie, dans
+    /// l'ordre : ce que le fichier dit compare a la paie, un fichier qui ne dit plus ce que disent les paies, le
+    /// remplacement qu'il porte, le prelevement a la source sur la grille par defaut, le fichier deja depose, chaque
+    /// avertissement de son ecriture (`avertissements`, avec les textes qu'il cite), ou en est son test, et ce qui ferme
+    /// le reel (un fichier code envoi de test, `self.mode` ; la raison que les depots ouverts donnent, `reel_ferme`).
+    pub(crate) fn encart_d_etat(&self, avertissements: &[crate::mois::AvisVu], reel_ferme: Option<&socle::texte::Phrase>) -> crate::Encart {
         use socle::ecran::EtatDEcran;
         let mut dit: Vec<CeQueDitLEtat> = Vec::new();
+        let mut lire = Vec::new();
         match &self.recapitulatif {
-            Some(Recapitulatif::Lu(r)) => {
-                // La couleur de la comparaison : conforme, faite ; un ecart ou un absent, a faire ; rien a comparer, une information.
-                let etat = match r.couleur {
-                    "vert" => EtatDEcran::Fait,
-                    "orange" => EtatDEcran::AFaire,
-                    _ => EtatDEcran::Information,
-                };
-                dit.push(CeQueDitLEtat::de(etat, r.phrase.clone()));
-            }
+            Some(Recapitulatif::Lu(r)) => dit.push(CeQueDitLEtat::de(r.etat, r.phrase.clone())),
             Some(Recapitulatif::Illisible { titre, erreur }) => dit.push(CeQueDitLEtat::titree(EtatDEcran::AFaire, titre, erreur)),
             None => {}
         }
@@ -518,17 +525,24 @@ impl ApercuDsn {
                 ),
             ));
         }
+        // Sans taux transmis par la DGFiP, la grille de l'article 204 H du CGI s'applique (le depot n'est pas bloque) ; un
+        // taux transmis arrive par les retours, qu'on releve.
         if self.pas_bareme > 0 {
             let n = self.pas_bareme;
             dit.push(CeQueDitLEtat::titree(
                 EtatDEcran::AFaire,
-                &format!("Prélèvement à la source : {} versement{} sur {} sur la grille par défaut", n, if n > 1 { "s" } else { "" }, self.pas_versements),
-                "Sans taux transmis par la DGFiP, la grille de l'article 204 H du CGI s'applique ; le dépôt n'est pas bloqué. Elle prélève souvent plus que le taux réel, et le salarié ne récupère la différence qu'à sa déclaration de revenus. Relever les retours avant de déposer peut changer cela.",
+                &format!("Prélèvement à la source : {} versement{} sur {} sans taux transmis", n, if n > 1 { "s" } else { "" }, self.pas_versements),
+                "Relever les retours avant de déposer ; sinon, la grille par défaut s'applique.",
             ));
         }
         if let Some(deja) = &self.deja_depose {
             let (titre, phrase) = deja_depose_dit(deja);
             dit.push(CeQueDitLEtat::titree(EtatDEcran::AFaire, titre, &phrase));
+        }
+        for a in avertissements {
+            let e = a.en_encart(EtatDEcran::AFaire);
+            lire.extend(e.lire);
+            dit.push(CeQueDitLEtat::de(EtatDEcran::AFaire, e.phrase));
         }
         // Ou en est le test (`etats::repetition`) : conforme, fait ; en test, on attend ; refuse, bloque ; a faire.
         let test = match self.repetition.etat {
@@ -539,11 +553,17 @@ impl ApercuDsn {
         };
         let phrase_du_test = if test == EtatDEcran::Refuse { format!("{}. {}", self.repetition.titre, self.repetition.phrase) } else { self.repetition.phrase.to_string() };
         dit.push(CeQueDitLEtat::de(test, phrase_du_test));
+        // Ce qui ferme le reel : un fichier code envoi de test ne part qu'en test ; sinon, la raison des depots ouverts.
+        let reel_ouvert = self.mode == Some(Mode::Reel) && reel_ferme.is_none();
+        if self.mode != Some(Mode::Reel) {
+            dit.push(CeQueDitLEtat::titree(EtatDEcran::Information, crate::depots::ENVOI_DE_TEST.0, crate::depots::ENVOI_DE_TEST.1));
+        }
+        dit.extend(reel_ferme.map(|p| CeQueDitLEtat::de(EtatDEcran::Information, p.to_string())));
         let etat = if dit.iter().any(|d| d.etat == EtatDEcran::Refuse) {
             EtatDEcran::Refuse
         } else if dit.iter().any(|d| d.etat == EtatDEcran::AFaire) {
             EtatDEcran::AFaire
-        } else if test == EtatDEcran::Fait {
+        } else if test == EtatDEcran::Fait && reel_ouvert {
             EtatDEcran::Fait
         } else {
             EtatDEcran::Information
@@ -555,7 +575,7 @@ impl ApercuDsn {
             _ => "",
         };
         let titre = format!("{}{}", devant, self.ce_qu_elle_est());
-        crate::Encart::de(etat, titre, dit.into_iter().map(|d| d.phrase).collect::<Vec<_>>().join(" "))
+        crate::Encart::de(etat, titre, dit.into_iter().map(|d| d.phrase).collect::<Vec<_>>().join(" ")).lisant(lire)
     }
 
     /// CE QU'ELLE EST, en mots : son mois (un signalement, sa nature et le jour de son evenement), ses salaries, et ses
@@ -575,18 +595,18 @@ impl ApercuDsn {
         l.join(", ")
     }
 
-    /// CE QU'ELLE DECLARE, A L'ECRAN : l'encart de son etat (`encart_d_etat`) ; le recapitulatif, contrat par contrat (un
+    /// CE QU'ELLE DECLARE, A L'ECRAN : l'encart de son etat `etat` (`encart_d_etat`), en tete ; le recapitulatif, contrat par contrat (un
     /// nombre a la francaise, une correction signee d'un vrai moins : « −184 h » s'ajoute a ce qui a deja ete declare ; les
     /// ecarts d'un contrat a la paie, sous lui), et chaque contrat de la paie absent du fichier ; puis les prelevements :
     /// chaque ordre de telepaiement, son organisme (ce qu'il paie dans son « i »), son montant, la date du prelevement (ce
     /// qui la fixe dans son « i »), son credit sous lui, et leur total.
-    pub(crate) fn ce_qu_elle_declare<C, V, X>(&self) -> CeQuElleDeclare<C, V, X> {
+    pub(crate) fn ce_qu_elle_declare<C, V, X>(&self, etat: crate::Encart) -> CeQuElleDeclare<C, V, X> {
         use socle::ecran::{ColonneRendue, EtatDEcran, RangeeRendue, SorteDeRangee, TableauRendu};
         let signe = |s: String| match s.strip_prefix('-') {
             Some(r) => format!("−{}", r),
             None => s,
         };
-        let mut encarts = vec![self.encart_d_etat()];
+        let mut encarts = vec![etat];
         let (mut tableaux, mut rangs) = (Vec::new(), Vec::new());
         if let Some(Recapitulatif::Lu(r)) = &self.recapitulatif {
             let vides = r.colonnes.len().saturating_sub(2);
