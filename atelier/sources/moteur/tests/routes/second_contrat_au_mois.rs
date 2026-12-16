@@ -57,7 +57,9 @@ fn les_primes_d_un_cdi_ecrit_avant_se_lisent_en_lignes() {
     let (_, c) = rejouer_dossier(&sc, &d);
 
     let saisie = json!({"salarie": "SVOBODA", "nature": "cdi", "debut": "2026-01-05", "salaire_mensuel": 3400, "quotite_contrat": nombre("151.67")});
-    reussi(&saisir(&c, "2026-01", None, &saisie, "2026-01-05"));
+    // Le scenario a deja la carte de son CDI : elle se saisit depuis elle.
+    let id = json!(identite(&c, crate::outils::le_mois("2026-01"), "SVOBODA", None));
+    reussi(&saisir(&c, "2026-01", Some(&id), &saisie, "2026-01-05"));
     // La carte telle que ses fichiers la disent au moment du geste : son identite suit ce qui y est ecrit.
     let ecrite = || json!({"ecrite": crate::outils::identite(&c, crate::outils::le_mois("2026-01"), "SVOBODA", None)});
     let fichier = "engagements/2026-01.json";
