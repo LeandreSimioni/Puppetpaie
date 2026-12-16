@@ -1736,6 +1736,18 @@ fn enregistrer<F: SorteDeFiche>(ctx: &Contexte, e: Enregistrement<F::Cle>) -> R<
     };
     let neuve = F::NOM != NomDeFiche::Entreprise && cle.is_none();
     let note = note.as_deref().map(str::trim).filter(|n| !n.is_empty());
+    // UNE DATE DANS UN MOIS DEJA PARTI se dit, sans rien refuser : ce qui est parti (une DSN, des documents) dit encore
+    // l'ancienne valeur. Une date d'apres n'en dit rien.
+    let touche_le_parti = match depuis {
+        Some(d) => super::dernier_mois_parti(ctx, F::NOM, p.cle.as_ref().and_then(F::salarie))?.filter(|m| d.mois_civil() <= *m).map(|m| {
+            format!(
+                "À partir du {}, cela touche ce qui est déjà parti, jusqu'à {} compris : ce qui est parti dit encore l'ancienne valeur.",
+                d.jj_mm_aaaa(),
+                m.libelle(socle::mois::Graphie::Accentuee)
+            )
+        }),
+        None => None,
+    };
     let e = ecrire_fiche::<F>(ctx, p, if forcer { Forcer::Forme } else { Forcer::Rien }, depuis, note)?;
     let en_erreur = e.anomalies.iter().any(|a| a.gravite == Gravite::Erreur);
     // Une fiche creee se nomme ensuite par sa cle (la saisie d'une carte, `cle` d'une autre ecriture) : la reponse la rend.
@@ -1748,7 +1760,8 @@ fn enregistrer<F: SorteDeFiche>(ctx: &Contexte, e: Enregistrement<F::Cle>) -> R<
     let enregistre_a = e.ecrit.then(|| socle::temps::secondes().a_la_seconde());
     let enregistre_dit = crate::enveloppe::enregistre_dit(enregistre_a);
     let inscrit = if e.ecrit { F::apres_ecriture(ctx, &e.champs)? } else { Vec::new() };
-    let phrase = socle::phrase!("{}", std::iter::once(phrase.to_string()).chain(inscrit).collect::<Vec<_>>().join(" "));
+    let touche_le_parti = if e.ecrit { touche_le_parti } else { None };
+    let phrase = socle::phrase!("{}", std::iter::once(phrase.to_string()).chain(touche_le_parti).chain(inscrit).collect::<Vec<_>>().join(" "));
     Ok(FicheEnregistree::Ecrite { cle: e.cle, ecrits: e.champs, enregistre_a, enregistre_dit, phrase })
 }
 
