@@ -1492,11 +1492,11 @@ fn enregistrer_saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: Cha
             return enregistrer_le_versement(ctx, compagnie, mois, refus_du_mois, fichiers, id.clone(), v, c.changements);
         }
     }
-    let (mut brouillon, id, ecrit, a_dire) = match c.carte {
-        CarteVisee::Neuve(n) => (Brouillon::neuf(n), None, None, false),
+    let (mut brouillon, id, ecrit) = match c.carte {
+        CarteVisee::Neuve(n) => (Brouillon::neuf(n), None, None),
         CarteVisee::Ecrite(id) => {
-            let (b, _, o, a_dire) = brouillon_et_qui(ctx, mois, &id)?;
-            (b, Some(id), Some(o), a_dire)
+            let (b, _, o) = brouillon_et_qui(ctx, mois, &id)?;
+            (b, Some(id), Some(o))
         }
     };
     // Les heures que la charge dit sur un jour d'un mois suivant celui ou la carte vit (`b`, les changements appliques)
@@ -1607,7 +1607,7 @@ fn enregistrer_saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: Cha
         }
     };
     let qui = qui_de_la_carte(ctx, &brouillon.en_carte());
-    avec_l_emploi_montre(ctx, mois, &avant, &mut brouillon, a_dire, &qui)?;
+    avec_l_emploi_montre(ctx, mois, &avant, &mut brouillon, &qui)?;
     let a_venir = heures_a_venir(&brouillon)?;
     // UNE CARTE EN SAISIE QUI NE VERSE PLUS QUE DES RAPPELS D'UN CONTRAT FINI devient son versement de rappels
     // (`engagement::etats::versement_de_la_carte`, Leandre, 03/12/2026, decision B : le contrat ne se rouvre pas) : son
@@ -1664,21 +1664,7 @@ pub(crate) fn carte_validee(ctx: &Contexte, mois: Mois, id: &Identite) -> R<Opti
     }
     let qui = engagement::etats::qui_de(ctx, &o);
     let ecrite = o.vue(mois, &ctx.lu.catalogues)?.ok_or_else(|| engagement::stock::hors_de_ce_mois(&qui))?;
-    let brouillon = o.brut.brouillon.clone().map(|b| engagement::stock::CarteEnBrouillon { carte: avec_l_emploi_de_la_validee(b.carte, &ecrite), ..b });
-    Ok(Some(CarteValidee { ecrite, brouillon, porteur: PorteurValide::Engagement(o) }))
-}
-
-/// LE BROUILLON `carte` D'UNE CARTE VALIDEE, ECRIT AVANT QUE SON EMPLOI S'ECRIVE, se lit avec l'emploi que la carte
-/// validee `ecrite` lit a sa paie (`engagement::stock::Objet::vue`) quand il nomme le meme salarie et ne choisit pas plus
-/// qu'elle de metier : c'est le meme engagement, et la fiche du jour n'est pas la sienne.
-fn avec_l_emploi_de_la_validee(mut carte: SaisieCarte, ecrite: &SaisieCarte) -> SaisieCarte {
-    let ancien = carte.metier.is_none() && carte.emploi_affichage.is_none() && carte.importe != Some(true);
-    if ancien && ecrite.metier.is_none() && carte.salarie == ecrite.salarie {
-        carte.emploi = ecrite.emploi.clone();
-        carte.emploi_affichage = ecrite.emploi_affichage.clone();
-        carte.metier_a_dire = ecrite.metier_a_dire.clone();
-    }
-    carte
+    Ok(Some(CarteValidee { ecrite, brouillon: o.brut.brouillon.clone(), porteur: PorteurValide::Engagement(o) }))
 }
 
 impl CarteValidee {
@@ -1731,7 +1717,7 @@ fn brouillon_d_une_carte_validee(ctx: &Contexte, compagnie: &VariablesDeLaCompag
     };
     let applique = changements.appliquer(ctx, mois, objet, &mut b, &metiers_de_la_compagnie(ctx), &|c, code| ligne_neuve(ctx, mois, c, code), |b| qui_de_la_carte(ctx, &b.en_carte()));
     if applique.is_ok() {
-        avec_l_emploi_montre(ctx, mois, &avant, &mut b, sur.montree(mois).metier_a_dire.is_some(), &qui)?;
+        avec_l_emploi_montre(ctx, mois, &avant, &mut b, &qui)?;
     }
     let carte = b.en_carte();
     let change = applique.is_err() || carte != avant;
@@ -1932,15 +1918,14 @@ pub(crate) fn brouillon_ecrit(ctx: &Contexte, mois: Mois, id: &Identite) -> R<Br
 }
 
 /// Le brouillon qu'ecrit l'engagement `id` de l'ecran de `mois` (`brouillon_ecrit`), son salarie tel qu'un refus le
-/// nomme, l'engagement lui-meme, et si le metier de sa carte validee ne se lit pas dans sa paie
-/// (`SaisieCarte::metier_a_dire`, que le brouillon ne porte pas).
-fn brouillon_et_qui(ctx: &Contexte, mois: Mois, id: &Identite) -> R<(Brouillon, String, engagement::stock::Objet, bool)> {
+/// nomme, et l'engagement lui-meme.
+fn brouillon_et_qui(ctx: &Contexte, mois: Mois, id: &Identite) -> R<(Brouillon, String, engagement::stock::Objet)> {
     let stock = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
     let (_, o) = stock.designe(mois, id).map_err(|m| m.reclasser(Classe::Refuse))?;
     let qui = engagement::etats::qui_de(ctx, &o);
     let vue = o.vue(mois, &ctx.lu.catalogues)?.ok_or_else(|| engagement::stock::hors_de_ce_mois(&qui))?;
     let b = Brouillon::de_la_carte(&vue, &qui).map_err(|m| m.reclasser(Classe::Refuse))?;
-    Ok((b, qui, o, vue.metier_a_dire.is_some()))
+    Ok((b, qui, o))
 }
 
 /// CE QUE LA CARTE D'UN ENGAGEMENT PROPOSE (`engagement::proposees::Proposees`) : la rubrique d'une ligne neuve
@@ -1986,7 +1971,7 @@ fn copier_engagement(ctx: &Contexte, c: ChargeCarteProposee) -> R<CarteProposee>
                 (Brouillon::de_la_carte(sur.montree(mois), &qui).map_err(|m| m.reclasser(Classe::Refuse))?, qui)
             }
             None => {
-                let (source, qui, _, _) = brouillon_et_qui(ctx, mois, &c.engagement)?;
+                let (source, qui, _) = brouillon_et_qui(ctx, mois, &c.engagement)?;
                 (source, qui)
             }
         },
@@ -4122,30 +4107,29 @@ fn code_montre<'a>(ctx: &'a Contexte, c: &'a SaisieCarte) -> Option<&'a droit::f
 
 /// L'EMPLOI QUE LA CASE « Métier » MONTRE S'ECRIT AVEC LA CARTE (Leandre, 16/12/2026 : « ce qu'on voit dans la case est ce
 /// qui est enregistré ») : `avant`, la carte telle qu'elle etait avant les changements ; `b`, telle qu'elle s'ecrit. Un
-/// metier ou un niveau choisi ou change, ou un autre salarie, remplace l'emploi qu'elle avait ecrit (s'il n'est pas lui-meme change
-/// par la charge) ; puis une carte sans metier choisi ni emploi ecrit ecrit celui que sa case montre
-/// (`engagement::emploi_montre`). Une carte importee garde l'emploi de son bulletin. `a_dire` : la carte validee dont le
-/// metier ne se lit pas dans sa paie (`SaisieCarte::metier_a_dire`) n'ecrit rien de la fiche du jour, qui n'est pas la
-/// sienne. Un pre-remplissage ne refuse jamais l'ecriture : ce qui ne se lit pas n'ecrit rien, et la carte rendue le dit ;
-/// le disque qui refuse remonte.
-fn avec_l_emploi_montre(ctx: &Contexte, mois: Mois, avant: &SaisieCarte, b: &mut Brouillon, a_dire: bool, qui: &str) -> R<()> {
+/// metier ou un niveau choisi ou change, ou un autre salarie, remplace l'emploi qu'elle avait ecrit avec son libelle
+/// (s'il n'est pas lui-meme change par la charge) ; puis une carte sans metier choisi ni libelle ecrit ecrit celui que sa
+/// case montre (`engagement::emploi_montre`), sous ce qu'elle ecrit a la main. Une carte importee garde l'emploi de son
+/// bulletin. « Enregistrer », la validation et le versement qui redevient une carte passent par lui, et lui seul ecrit
+/// l'emploi d'un contrat d'usage (sa case est rendue, `engagement::carte`). Un pre-remplissage ne refuse jamais
+/// l'ecriture : ce qui ne se lit pas n'ecrit rien, et la carte rendue le dit ; le disque qui refuse remonte.
+pub(crate) fn avec_l_emploi_montre(ctx: &Contexte, mois: Mois, avant: &SaisieCarte, b: &mut Brouillon, qui: &str) -> R<()> {
     let ecrite = b.en_carte();
     let mut c = ecrite.clone();
     if c.importe == Some(true) {
         return Ok(());
     }
     // Le niveau d'une carte sans metier decide de la PCS-ESE et des statuts que sa case montre
-    // (`engagement::emploi_de_la_carte`) : qu'il change, l'emploi montre change avec lui.
+    // (`engagement::emploi_de_la_carte`) : qu'il change, l'emploi montre change avec lui. Un emploi ecrit a la main sans
+    // libelle n'est pas celui que la case montrait : il reste.
     let autre = c.metier != avant.metier || c.salarie != avant.salarie || c.niveau != avant.niveau;
-    if autre && c.emploi == avant.emploi && c.emploi_affichage == avant.emploi_affichage {
+    if autre && avant.emploi_affichage.is_some() && c.emploi == avant.emploi && c.emploi_affichage == avant.emploi_affichage {
         c.emploi = None;
         c.emploi_affichage = None;
     }
-    if !a_dire || c.salarie != avant.salarie {
-        if let Some((emploi, libelle)) = socle::echec::de_cote(engagement::emploi_montre(ctx, mois, &c, qui))?.flatten() {
-            c.emploi = Some(emploi);
-            c.emploi_affichage = Some(libelle);
-        }
+    if let Some((emploi, libelle)) = socle::echec::de_cote(engagement::emploi_montre(ctx, mois, &c, qui))?.flatten() {
+        c.emploi = Some(emploi);
+        c.emploi_affichage = Some(libelle);
     }
     if c != ecrite {
         *b = Brouillon::de_la_carte(&c, qui)?;

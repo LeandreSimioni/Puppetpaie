@@ -658,9 +658,6 @@ pub struct Objet {
     /// L'engagement tel que sa place le porte, lu : ce qu'un retrait de cette place verifie (`effacer`,
     /// `ecrire_a_sa_place`).
     lu: std::sync::Arc<Ecrit>,
-    /// La compagnie qui l'ecrit : sa carte validee ecrite avant que son emploi s'ecrive le lit a sa paie ecrite
-    /// (`emploi_de_sa_paie`).
-    racine: std::sync::Arc<Path>,
 }
 
 impl Objet {
@@ -807,83 +804,7 @@ impl Objet {
     ///
     /// `catalogues` : le catalogue des rubriques de la compagnie, tel que le mur l'a lu (`LuDeLaCompagnie::catalogues`) ;
     /// seule une ligne qui a besoin de sa rubrique le lit, et son refus ne ferme qu'elle.
-    ///
-    /// C'est la porte de la carte d'un engagement : une carte validee ecrite avant que son emploi s'ecrive y lit celui de
-    /// sa paie ecrite (`emploi_de_sa_paie`), et tout ce qui lit la carte (l'ecran, « Modifier l'engagement », la
-    /// revalidation, le solde, la prime, le preavis, la regularisation, la version gardee qu'un avenant compare) voit le
-    /// meme emploi.
     pub fn vue(&self, mois: Mois, catalogues: &R<std::sync::Arc<droit::catalogue::Catalogues>>) -> R<Option<Carte>> {
-        let Some(mut v) = self.vue_ecrite(mois, catalogues)? else { return Ok(None) };
-        self.emploi_de_sa_paie(&mut v, mois)?;
-        Ok(Some(v))
-    }
-
-    /// L'EMPLOI D'UNE CARTE VALIDEE ECRITE AVANT QU'« Enregistrer » ECRIVE CE QUE SA CASE « Métier » MONTRE (Leandre,
-    /// 16/12/2026 : « ce qu'on voit dans la case est ce qui est enregistré » ; `engagement::emploi_montre`) : une carte
-    /// sans metier choisi ni emploi ecrit, d'un engagement valide ou rouvert (`lu`, tel que sa place le porte), lit
-    /// l'emploi que sa paie ecrite a declare (`relire::FichesDuCalcul::paie`, la fiche de la paie sous l'emploi de
-    /// l'engagement) : celle du mois `mois`, sinon la derniere d'avant lui ; jamais la fiche du jour. Le premier
-    /// enregistrement de la carte l'ecrit dans sa forme neuve (`Carte::emploi`, `Carte::emploi_affichage`) ; une version
-    /// gardee se lit de meme et ne se reecrit jamais. Sans paie ecrite (elle se calcule encore), la carte reste telle
-    /// qu'elle est ecrite, et sa paie lit la fiche, comme elle l'a toujours fait. Une paie ecrite qui ne se relit pas, ou
-    /// qui ne dit pas de code emploi : le metier de cet engagement ne se lit nulle part, et le calcul qui en a besoin
-    /// refuse en le nommant (`Carte::metier_a_dire`, `engagement::emploi_de_la_carte`). Le disque qui refuse remonte.
-    fn emploi_de_sa_paie(&self, v: &mut Carte, mois: Mois) -> R<()> {
-        let validee = self.lu.valide.is_some() || self.lu.precedente.is_some();
-        if !validee || self.est_importe() || v.importe == Some(true) || v.salarie.is_none() || v.metier.is_some() || v.emploi_affichage.is_some() {
-            return Ok(());
-        }
-        const ILLISIBLE: &str = "le métier de cet engagement ne se lit pas dans sa paie validée ; le choisir sur la carte, puis « Modifier l'engagement ».";
-        let page = match socle::echec::ou_son_refus(crate::paies::presente(&self.racine, self, mois))? {
-            Ok(Some(p)) => Ok(p),
-            Ok(None) => match crate::paies::presentes(&self.racine, self)?.range(..mois).next_back() {
-                Some((_, c)) => c.page().map(|p| std::sync::Arc::new(p.clone())),
-                None => return Ok(()),
-            },
-            Err(e) => Err(e),
-        };
-        let Ok(page) = page else {
-            v.metier_a_dire = Some(ILLISIBLE.to_string());
-            return Ok(());
-        };
-        let s = &page.fiches.paie;
-        let dit = |t: &Option<String>| t.as_ref().filter(|x| !x.trim().is_empty()).cloned();
-        let du_metier = match socle::echec::de_cote(s.metier_de_la_paie())? {
-            Some(Some(m)) => Some(m.libelle()),
-            _ => None,
-        };
-        let libelle = dit(&s.fiche.emploi_affichage).or(du_metier).or_else(|| dit(&s.fiche.emploi));
-        match (s.fiche.code_emploi_ft.clone(), libelle) {
-            (Some(code), Some(libelle)) => {
-                v.emploi = Some(droit::emplois::EmploiEcrit {
-                    emploi: s.fiche.emploi.clone(),
-                    pcs_ese: s.fiche.pcs_ese.clone(),
-                    code_emploi_ft: Some(code),
-                    statut: s.fiche.statut,
-                    statut_conventionnel: s.fiche.statut_conventionnel,
-                    statut_categoriel_rc: s.fiche.statut_categoriel_rc,
-                });
-                v.emploi_affichage = Some(libelle);
-            }
-            _ => v.metier_a_dire = Some(ILLISIBLE.to_string()),
-        }
-        Ok(())
-    }
-
-    /// LA SAISIE GARDEE `s` DE CET ENGAGEMENT (sa validation, la version qu'un papier a emportee), LUE COMME SA CARTE SE
-    /// LIT A LA PORTE (`vue`) : sa carte ecrite avant que son emploi s'ecrive lit celui de la paie ecrite de son premier
-    /// mois (`emploi_de_sa_paie`). Elle ne se reecrit pas : ce qui compare deux versions (les clauses d'un avenant, ses
-    /// termes changes) voit le meme emploi des deux cotes.
-    pub fn saisie_lue(&self, s: &Saisie) -> R<Saisie> {
-        let elle = self.d_apres_la_saisie(s);
-        let mut out = s.clone();
-        elle.emploi_de_sa_paie(&mut out.carte, elle.fichier)?;
-        Ok(out)
-    }
-
-    /// Ce que l'engagement ecrit dit de `mois`, sans rien lire d'autre que lui (`vue`) : ce qu'un demenagement prend pour
-    /// sa carte (`demenager`), qui ne recopie rien d'une paie.
-    fn vue_ecrite(&self, mois: Mois, catalogues: &R<std::sync::Arc<droit::catalogue::Catalogues>>) -> R<Option<Carte>> {
         if !self.dans_ses_bornes(mois)? {
             return Ok(None);
         }
@@ -1169,8 +1090,7 @@ impl Stock {
     /// LE STOCK TIRE DES FICHIERS `fichiers` ET DU CATALOGUE `catalogues` : chaque engagement de chaque fichier, au mois
     /// de ses dates. Les engagements d'un fichier que le stock `avant` a tires des memes octets (`Arc::ptr_eq`) avec le
     /// meme catalogue sont ceux qu'il a tires. Il ne lit rien.
-    fn tirer(racine: &Path, fichiers: Lus, catalogues: R<std::sync::Arc<droit::catalogue::Catalogues>>, avant: Option<&Stock>) -> Stock {
-        let racine: std::sync::Arc<Path> = std::sync::Arc::from(racine);
+    fn tirer(fichiers: Lus, catalogues: R<std::sync::Arc<droit::catalogue::Catalogues>>, avant: Option<&Stock>) -> Stock {
         let mut tires: Vec<(Objet, R<Option<Mois>>)> = Vec::new();
         for (f, m) in &fichiers {
             let inchange = avant.filter(|v| v.fichiers.iter().any(|(n, y)| n == f && std::sync::Arc::ptr_eq(m, y)));
@@ -1180,7 +1100,7 @@ impl Stock {
             }
             for (rang, e) in m.engagements.iter().enumerate() {
                 let e = std::sync::Arc::new(e.clone());
-                let mut o = Objet { fichier: *f, place: PlaceEcrite { fichier: *f, rang }, brut: e.clone(), lu: e, racine: racine.clone() };
+                let mut o = Objet { fichier: *f, place: PlaceEcrite { fichier: *f, rang }, brut: e.clone(), lu: e };
                 au_mois_de_ses_dates(&mut o, &catalogues);
                 let dernier = o.dernier_mois();
                 tires.push((o, dernier));
@@ -1211,7 +1131,7 @@ impl Stock {
         let out = match avant.as_ref().filter(|s| memes(&s.fichiers, &fichiers)) {
             Some(s) => s.clone(),
             None => {
-                let out = std::sync::Arc::new(Stock::tirer(racine, fichiers, catalogues.clone(), avant.as_deref()));
+                let out = std::sync::Arc::new(Stock::tirer(fichiers, catalogues.clone(), avant.as_deref()));
                 socle::fichiers::ranger(gardes, racine.to_path_buf(), out.clone());
                 out
             }
@@ -1594,10 +1514,9 @@ fn au_mois_de_ses_dates(o: &mut Objet, catalogues: &R<std::sync::Arc<droit::cata
     let ecrit_a = o.place.fichier;
     let Some(d) = o.carte().debut_lu().map(|j| j.mois_civil()).filter(|d| *d > ecrit_a) else { return };
     let mut lu = o.clone();
-    let racine = o.racine.clone();
     let gardees = {
         let e = lu.brut_mut();
-        e.valide.iter_mut().chain(e.precedente.iter_mut()).filter_map(|v| v.saisie.as_mut()).chain(e.versions.iter_mut().filter_map(|v| v.saisie.as_mut())).try_for_each(|s| saisie_au_mois_de_ses_dates(&racine, ecrit_a, s, catalogues))
+        e.valide.iter_mut().chain(e.precedente.iter_mut()).filter_map(|v| v.saisie.as_mut()).chain(e.versions.iter_mut().filter_map(|v| v.saisie.as_mut())).try_for_each(|s| saisie_au_mois_de_ses_dates(ecrit_a, s, catalogues))
     };
     if gardees.is_ok() && demenager(&mut lu, d, catalogues).is_ok() {
         *o = lu;
@@ -1606,10 +1525,10 @@ fn au_mois_de_ses_dates(o: &mut Objet, catalogues: &R<std::sync::Arc<droit::cata
 
 /// La saisie gardee `s` d'un engagement ecrit au fichier de `ecrit_a`, passee au mois de son debut s'il tombe apres
 /// (`au_mois_de_ses_dates`).
-fn saisie_au_mois_de_ses_dates(racine: &std::sync::Arc<Path>, ecrit_a: Mois, s: &mut Saisie, catalogues: &R<std::sync::Arc<droit::catalogue::Catalogues>>) -> R<()> {
+fn saisie_au_mois_de_ses_dates(ecrit_a: Mois, s: &mut Saisie, catalogues: &R<std::sync::Arc<droit::catalogue::Catalogues>>) -> R<()> {
     let Some(d) = s.carte.debut_lu().map(|j| j.mois_civil()).filter(|d| *d > ecrit_a) else { return Ok(()) };
     let e = std::sync::Arc::new(Ecrit { saisie: s.clone(), ..Ecrit::default() });
-    let mut x = Objet { fichier: ecrit_a, place: PlaceEcrite { fichier: ecrit_a, rang: 0 }, brut: e.clone(), lu: e, racine: racine.clone() };
+    let mut x = Objet { fichier: ecrit_a, place: PlaceEcrite { fichier: ecrit_a, rang: 0 }, brut: e.clone(), lu: e };
     demenager(&mut x, d, catalogues)?;
     *s = x.brut.saisie.clone();
     Ok(())
@@ -1922,7 +1841,7 @@ fn demenager(o: &mut Objet, vers: Mois, catalogues: &R<std::sync::Arc<droit::cat
         let carte = if deja {
             o.carte().clone()
         } else {
-            let vue = o.vue_ecrite(vers, catalogues)?.ok_or_else(|| {
+            let vue = o.vue(vers, catalogues)?.ok_or_else(|| {
                 socle::refus!(
                     "Le contrat commencerait en {} et finirait avant : corriger sa fin. Rien n'est écrit.",
                     vers.libelle(Graphie::Accentuee)
@@ -2303,7 +2222,6 @@ impl Objet {
             place: self.place,
             brut: std::sync::Arc::new(Ecrit { saisie: saisie.clone(), ..Ecrit::default() }),
             lu: self.lu.clone(),
-            racine: self.racine.clone(),
         }
     }
 }

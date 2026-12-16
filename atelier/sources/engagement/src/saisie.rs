@@ -237,11 +237,6 @@ carte! {
         /// carte ecrite avant ne le dit pas : vide, il ne s'ecrit pas, et elle se relit de meme empreinte.
         #[serde(skip_serializing_if = "Option::is_none")]
         pub emploi_affichage: Option<String>,
-        #[portee]
-        /// CE QUI MANQUE A UNE CARTE VALIDEE ECRITE AVANT QUE SON EMPLOI S'ECRIVE POUR LE LIRE A SA PAIE ECRITE (`stock::Objet::vue`,
-        /// seul endroit ou elle se pose) : la phrase de ce qui manque ; le calcul qui lit son emploi refuse avec elle, en
-        /// nommant le metier de l'engagement (`engagement::emploi_de_la_carte`). Rien ne l'ecrit.
-        pub metier_a_dire: Option<String>,
         #[champ(Terme, PeriodeEssaiJours)]
         #[serde(default, serialize_with = "socle::date::Duree::ecrite_en_jours_opt", deserialize_with = "socle::date::Duree::en_jours_opt")]
         pub periode_essai_jours: Option<socle::date::Duree<socle::date::EnJours>>,

@@ -1186,21 +1186,20 @@ pub type LignesPermanent<'a> =
 /// (celui que la paie applique), quand ce metier a un niveau a dire (`emplois::Metier::niveau_a_dire`) : il se resout de
 /// meme, et n'en prend que ce que le niveau decide, la PCS-ESE et les statuts conventionnel et categoriel ; l'emploi et son
 /// libelle restent ceux de la fiche. Une carte sans metier choisi qui a ecrit l'emploi que sa case montrait
-/// (`emploi_montre`) le fait declarer tout entier (`EmploiEngagement::entier`) ; une carte validee dont le metier ne se
-/// lit pas dans sa paie (`saisie::Carte::metier_a_dire`) refuse en le nommant. L'engagement (`engagements`) et le solde
-/// de tout compte (`solde`) le lisent ici.
+/// (`emploi_montre`) le fait declarer tout entier (`EmploiEngagement::entier`) ; une carte ecrite avant lui (sans emploi
+/// ni libelle ecrits) lit la fiche de son salarie, comme elle l'a toujours fait. L'engagement (`engagements`) et le
+/// solde de tout compte (`solde`) le lisent ici.
 pub(crate) fn emploi_de_la_carte(ctx: &Contexte, carte: &saisie::Carte, qui: &str) -> R<droit::emplois::EmploiEngagement> {
-    // Une carte validee ecrite avant que son emploi s'ecrive, et dont la paie ecrite ne le dit pas (`stock::Objet::vue`) :
-    // le metier de cet engagement ne se lit nulle part, et la fiche du jour n'est pas la sienne.
-    if let Some(phrase) = &carte.metier_a_dire {
-        return Err(socle::echec::cle(format!("{} : {}", qui, phrase), saisie::Champ::Metier.nom()).reclasser(socle::echec::Classe::SaisieIncomplete));
-    }
-    // Une carte enregistree sans metier choisi a ecrit ce que sa case « Métier » montrait (`emploi_montre`) : l'emploi
-    // de l'engagement est celui-la, tout entier, et rien ne se relit de la fiche de son salarie.
+    // Une carte enregistree sans metier choisi a ecrit ce que sa case « Métier » montrait (`emploi_montre`), l'emploi et
+    // son libelle ensemble : l'emploi de l'engagement est celui-la, tout entier, et rien ne se relit de la fiche de son
+    // salarie. Un libelle sans emploi ne dit pas quel metier declarer : le calcul refuse en nommant le metier.
     if let (None, Some(affichage)) = (&carte.metier, &carte.emploi_affichage) {
-        let ecrit = match &carte.emploi {
-            Some(e) => e.clone(),
-            None => droit::emplois::EmploiEcrit::default(),
+        let Some(ecrit) = carte.emploi.clone() else {
+            return Err(socle::echec::cle(
+                format!("{} : le métier « {} » ne dit pas l'emploi à déclarer ; le choisir sur la carte.", qui, affichage),
+                saisie::Champ::Metier.nom(),
+            )
+            .reclasser(socle::echec::Classe::SaisieIncomplete));
         };
         return Ok(droit::emplois::EmploiEngagement { ecrit, emploi_affichage: Some(affichage.clone()), entier: true });
     }
@@ -1290,8 +1289,8 @@ pub(crate) fn emploi_de_la_carte(ctx: &Contexte, carte: &saisie::Carte, qui: &st
 /// lit (`calcul::fiche_de_l_engagement` : le premier jour d'un contrat d'usage, le dernier jour du contrat dans le mois
 /// `mois` pour un contrat paye au mois), et son libelle : celui de cet emploi, sinon celui du metier que nomme son code,
 /// sinon l'emploi que la fiche fait declarer. `None` : la carte choisit un metier, a deja ecrit le sien, est importee
-/// (elle garde l'emploi de son bulletin), ne nomme ni salarie ni nature, n'a pas encore de jour, ou la fiche ne dit pas
-/// de code emploi (la case est vide, rien ne s'ecrit).
+/// (elle garde l'emploi de son bulletin), ne nomme ni salarie ni nature, n'a pas encore de jour, ou la fiche ne dit
+/// aucun des six champs ni aucun libelle (la case est vide, rien ne s'ecrit).
 pub fn emploi_montre(ctx: &Contexte, mois: Mois, carte: &saisie::Carte, qui: &str) -> R<Option<(emplois::EmploiEcrit, String)>> {
     if carte.metier.is_some() || carte.emploi_affichage.is_some() || carte.importe == Some(true) {
         return Ok(None);
@@ -1308,21 +1307,25 @@ pub fn emploi_montre(ctx: &Contexte, mois: Mois, carte: &saisie::Carte, qui: &st
     };
     let Some(jour) = jour else { return Ok(None) };
     let fiche = emplois::emploi_de(&ctx.salarie_au(cle, &jour)?, &emploi_de_la_carte(ctx, carte, qui)?)?;
-    let Some(code) = fiche.code_emploi_ft.clone() else { return Ok(None) };
-    let du_catalogue = match emplois::CodeEmploi::du_code_declare(&code)? {
-        Some(c) => Some(c.metier(&ctx.lu)?.libelle()),
-        None => None,
-    };
     let dit = |v: &Option<String>| v.as_ref().filter(|s| !s.trim().is_empty()).cloned();
-    let Some(libelle) = dit(&fiche.emploi_affichage).or(du_catalogue).or_else(|| dit(&fiche.emploi)) else { return Ok(None) };
     let ecrit = emplois::EmploiEcrit {
-        emploi: fiche.emploi.clone(),
+        emploi: dit(&fiche.emploi),
         pcs_ese: fiche.pcs_ese.clone(),
-        code_emploi_ft: Some(code),
+        code_emploi_ft: fiche.code_emploi_ft.clone(),
         statut: fiche.statut,
         statut_conventionnel: fiche.statut_conventionnel,
         statut_categoriel_rc: fiche.statut_categoriel_rc,
     };
+    // L'emploi se fige des que la fiche en dit l'un des six champs : un CDI ou un CDD hors intermittence n'a pas de code
+    // emploi (la DSN ecrit 999SPT, `declarations::dsn`), et son emploi n'en est pas moins celui que la case montre.
+    if ecrit == emplois::EmploiEcrit::default() {
+        return Ok(None);
+    }
+    let du_catalogue = match ecrit.code_emploi_ft.as_ref().map(emplois::CodeEmploi::du_code_declare).transpose()?.flatten() {
+        Some(c) => Some(c.metier(&ctx.lu)?.libelle()),
+        None => None,
+    };
+    let Some(libelle) = dit(&fiche.emploi_affichage).or(du_catalogue).or_else(|| dit(&fiche.emploi)) else { return Ok(None) };
     Ok(Some((ecrit, libelle)))
 }
 
