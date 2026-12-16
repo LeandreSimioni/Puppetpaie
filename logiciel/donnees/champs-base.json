@@ -856,6 +856,22 @@
    "ecran": true
   },
   {
+   "note": "LES GRANDS SEUILS D'EFFECTIF (cinquante salaries et plus) : le FNAL a 0,50 % et le tdelta de la reduction\ngenerale (bareme, seuils_effectif), la DSN due le 5 (R. 243-6 CSS), la PEEC (CCH L. 313-1) et la contribution\nsupplementaire a l'apprentissage (C. trav. L. 6242-1, 250 salaries). Decochee, aucun n'est atteint et l'effectif ne se\nlit pas pour eux ; cochee, l'effectif de l'Urssaf les decide (regle des cinq ans, CSS L. 130-1, II). Seulement avec des\npermanents : une compagnie d'intermittents n'y arrive pas. Ses lecteurs : `droit::contexte::EffectifsParAnnee::atteint`, et\n`EffectifsParAnnee::cinquante`, la cle de l'exemption de la CASC-SVP (3090, art. 4.22 B : `droit::bareme::casc_exemptee`).",
+   "cle": "cinquante_salaries_et_plus", "bloc": "Vos salariés", "largeur": "pleine",
+   "avance": "cas_particulier",
+   "libelle": "Au moins 50 salariés",   "aide": "À cocher si l'effectif annuel moyen calculé par l'Urssaf atteint 50 salariés : le logiciel lit alors l'effectif pour le FNAL, la date de la DSN, la participation à l'effort de construction et, à 250, la contribution supplémentaire à l'apprentissage. Sinon, laisser décoché.",
+   "longueur": null,
+   "exemple": "",
+   "choix": [],
+   "declare": true,
+   "derive_de": null,
+   "rubrique": null,
+   "si": null,
+   "si_etablissements": false,
+   "si_entreprise": null,
+   "ecran": true
+  },
+  {
    "note": "LE CODE RISQUE ET LE TAUX AT/MP DU SIEGE, une case datee comme toute la configuration (`moteur::routes::atmp`) : chaque ligne vaut a partir de sa date (`depuis`, celle de la notification) et dit d'ou elle vient (`provenance`) : l'import (les DSN reprises), la notification recue de la CARSAT (avec `notification`), le taux collectif de l'arrete pour un risque « TC » (inscrit a l'ouverture), la saisie (« Inscrire le taux d'une notification », qui avertit quand elle change un taux recu). La route `fiche` la rend comme les autres cases (code risque, taux, a partir du), avec dessous ce qui manque et dans son « i » ses lignes, son risque et où lire la notification (`routes::atmp::dit_de_la_case`). Le seul lecteur de la paie : `droit::bareme::taux_atmp_de_l_annee`.",
    "cle": "taux_atmp", "bloc": "Numéros chez les organismes", "largeur": "pleine",
    "libelle": "Taux AT/MP",   "aide": "Le code risque et le taux que la CARSAT notifie, et la date à partir de laquelle ils valent.",

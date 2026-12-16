@@ -162,6 +162,9 @@ pub struct EffectifsParAnnee {
     pub annees: BTreeMap<Annee, socle::grandeurs::Effectif>,
     /// L'annee de la premiere embauche (fiche Employeur) : avant elle, zero.
     pub premiere_embauche: Option<Annee>,
+    /// La fiche dit la compagnie d'au moins cinquante salaries (`cinquante_salaries_et_plus`, une compagnie qui emploie des
+    /// permanents) : sans elle, aucun seuil de cinquante et plus n'est atteint, et l'effectif ne se lit pas pour eux.
+    pub cinquante_salaries: bool,
 }
 
 /// LA CLE DE LA REPRESENTATION DU PERSONNEL (`fiche::Piece::Cse`) : seul l'effectif de la compagnie la donne
@@ -190,6 +193,13 @@ const ANNEES_DU_CSE: Duree<EnMois> =Duree::annees(5);
 /// `seuils_effectif`), l'echeance du 5 (R. 243-6 CSS), la PEEC (CCH L. 313-1), puis la contribution supplementaire a
 /// l'apprentissage a 250 (C. trav. L. 6242-1, I).
 pub const GRAND_SEUIL: socle::grandeurs::Effectif = socle::grandeurs::Effectif::personnes(50);
+
+/// La case est-elle cochee ? Elle est rangee avec les cases d'une compagnie qui emploie des permanents, la seule voie
+/// vers cinquante salaries (`fiche::EmploieDesPermanents`) : une compagnie d'intermittents ne la voit pas, et un seuil
+/// de cinquante et plus ne l'atteint pas.
+pub fn cinquante_salaries_et_plus(fiche: &ChampsEntreprise) -> bool {
+    fiche.avec_permanents().is_some_and(|cle| fiche.avec_permanents.ouvrir(&cle).cinquante_salaries_et_plus.oui())
+}
 
 /// LE FICHIER DES EFFECTIFS (`config/effectifs.json`), sa seule forme : les effectifs par annee civile et par code, ceux
 /// que l'Urssaf renvoie en 118 (`calcule_le`, `source`) et ceux que la compagnie a dits (`dit_le`). Ecrit par
@@ -235,7 +245,7 @@ impl EffectifsParAnnee {
                 annees.insert(*an, a01.valeur);
             }
         }
-        EffectifsParAnnee { annees, premiere_embauche: fiche.premiere_embauche.dite().map(Jour::annee) }
+        EffectifsParAnnee { annees, premiere_embauche: fiche.premiere_embauche.dite().map(Jour::annee), cinquante_salaries: cinquante_salaries_et_plus(fiche) }
     }
 
     pub fn annee(&self, a: Annee) -> Option<socle::grandeurs::Effectif> {
@@ -265,10 +275,10 @@ impl EffectifsParAnnee {
         annee.les_precedentes(ANNEES_DU_CSE).into_iter().any(|a| self.annee(a).is_some_and(|v| v >= SEUIL_DU_CSE)).then_some(UnCsePossible(()))
     }
 
-    /// LA CLE DE CINQUANTE SALARIES pour `annee` (`CinquanteSalaries`) : l'effectif connu le plus recent (`valeur`)
-    /// l'atteint.
+    /// LA CLE DE CINQUANTE SALARIES pour `annee` (`CinquanteSalaries`) : la fiche dit la compagnie d'au moins cinquante
+    /// salaries (`cinquante_salaries`), et l'effectif connu le plus recent (`valeur`) l'atteint.
     pub fn cinquante(&self, annee: Annee) -> Option<CinquanteSalaries> {
-        self.valeur(annee).is_some_and(|v| v >= GRAND_SEUIL).then_some(CinquanteSalaries(()))
+        (self.cinquante_salaries && self.valeur(annee).is_some_and(|v| v >= GRAND_SEUIL)).then_some(CinquanteSalaries(()))
     }
 
     /// LES ANNEES DONT L'EFFECTIF MANQUE POUR LES TAUX DE LA PAIE EN `annee_paie` : celles des cinq dernieres que le plus
@@ -286,7 +296,12 @@ impl EffectifsParAnnee {
 
     /// Le seuil est-il franchi pour payer en `annee_paie` ? (L. 130-1, II, CSS :
     /// cinq annees civiles consecutives.)
+    /// Un grand seuil (`GRAND_SEUIL` et plus) n'est atteint que si la fiche dit la compagnie d'au moins cinquante salaries.
     pub fn atteint(&self, seuil: socle::grandeurs::Effectif, annee_paie: Annee) -> R<bool> {
+        let grand = seuil >= GRAND_SEUIL;
+        if grand && !self.cinquante_salaries {
+            return Ok(false);
+        }
         let fenetre = annee_paie.les_precedentes(ANNEES_CONSECUTIVES);
         let connues: BTreeMap<Annee, socle::grandeurs::Effectif> = fenetre.iter().filter_map(|a| self.annee(*a).map(|v| (*a, v))).collect();
         if connues.values().any(|v| *v < seuil) {
@@ -305,8 +320,8 @@ impl EffectifsParAnnee {
         Err(a_remplir.refus(socle::echec::Classe::EffectifAbsent, format!(
             "Effectif de l'entreprise pour payer en {} : {}. Le seuil de {} salariés ne se franchit qu'après cinq années civiles \
 consécutives au-dessus (CSS, art. L. 130-1, II) : il manque l'effectif de {}. Une compagnie de moins de cinq ans dit la date \
-de sa première embauche ; une plus ancienne dit l'effectif de chacune de ces années, tel que l'Urssaf l'a calculé (« Effectif \
-moyen de l'année (Urssaf) »). Le compte rendu de nature 118 de l'Urssaf le remplace à son arrivée.",
+de sa première embauche ; une plus ancienne dit l'effectif de chacune de ces années, tel que l'Urssaf l'a calculé (« Dire \
+ou poser l'effectif »). Le compte rendu de nature 118 de l'Urssaf le remplace à son arrivée.{}",
             annee_paie,
             if connues.is_empty() {
                 "rien de connu".to_string()
@@ -318,6 +333,11 @@ moyen de l'année (Urssaf) »). Le compte rendu de nature 118 de l'Urssaf le rem
             },
             sans_zero::dit(seuil),
             manquent.join(", "),
+            if grand {
+                " Une compagnie de moins de cinquante salariés décoche « Au moins 50 salariés » (Avancé)."
+            } else {
+                ""
+            }
         )))
     }
 }
