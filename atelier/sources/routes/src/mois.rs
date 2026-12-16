@@ -4389,6 +4389,7 @@ fn carte_lue(
             F::TempsPartiel => partiel,
             F::NiveauADire => !niveaux.is_empty(),
             F::LignesASaisir => engagement::carte::lignes_a_saisir(e),
+            F::PrimesEcrites => engagement::carte::primes_ecrites(e),
         })
     };
     let cases = engagement::carte::CarteValide::cases_ouvertes(n, &vrai)?;

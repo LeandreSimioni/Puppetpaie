@@ -179,6 +179,10 @@ pub enum FaitQuiOuvre {
     /// son salarie, et sa premiere ligne nait quand elle le nomme (Leandre, 04/12/2026 : « pas de ligne avant le
     /// salarié ») ; une carte au mois garde ses lignes ouvertes (elles sont sous « Avancé », son salaire se calcule).
     LignesASaisir,
+    /// La carte d'un contrat paye au mois porte des primes, telles qu'une installation les ecrivait avant que les primes
+    /// soient des lignes de leur rubrique (AGENTS, regle de travail 2) : elles se lisent, se montrent et se paient
+    /// (`conges::lignes_du_mois`), et aucune carte n'en ouvre la case sans en porter.
+    PrimesEcrites,
 }
 
 /// QUAND UNE CASE EXISTE POUR UN ENGAGEMENT : toujours, ou si un fait est vrai pour lui.
@@ -196,6 +200,11 @@ const TOUJOURS: Ouverture = Ouverture::Toujours;
 /// deja des lignes.
 pub fn lignes_a_saisir(c: &Carte) -> bool {
     c.salarie.is_some() || c.lignes.as_ref().is_some_and(|l| !l.is_empty())
+}
+
+/// LA CARTE `c` PORTE-T-ELLE DES PRIMES ECRITES AVANT (`FaitQuiOuvre::PrimesEcrites`).
+pub fn primes_ecrites(c: &Carte) -> bool {
+    c.primes.as_ref().is_some_and(|p| !p.is_empty())
 }
 
 use droit::permanents::FaitDeRupture as D;
@@ -393,6 +402,7 @@ nature! {
             modele_contrat: IdDeModele = ModeleContrat si Ouverture::Si(F::ModelesAuChoix) => Base,
             lignes: Vec<LignePaie> = Lignes si TOUJOURS => Avance,
             conges_pris: Vec<CongePris> = CongesPris si TOUJOURS => Avance,
+            primes: Vec<Prime> = Primes si Ouverture::Si(F::PrimesEcrites) => Avance,
             date_paiement: Jour = DatePaiement si TOUJOURS => Avance,
             jours: Jours = Jours ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si TOUJOURS => Avance,
             heures_supplementaires: Heures = HeuresSupplementaires ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::TempsPlein) => Avance,
@@ -444,6 +454,7 @@ nature! {
             modele_contrat: IdDeModele = ModeleContrat si Ouverture::Si(F::ModelesAuChoix) => Base,
             lignes: Vec<LignePaie> = Lignes si TOUJOURS => Avance,
             conges_pris: Vec<CongePris> = CongesPris si TOUJOURS => Avance,
+            primes: Vec<Prime> = Primes si Ouverture::Si(F::PrimesEcrites) => Avance,
             date_paiement: Jour = DatePaiement si TOUJOURS => Avance,
             jours: Jours = Jours ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si TOUJOURS => Avance,
             heures_supplementaires: Heures = HeuresSupplementaires ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::TempsPlein) => Avance,
@@ -594,11 +605,12 @@ impl CarteValide {
     }
 
     /// LES CASES QUE LA CARTE `c` DE NATURE `n` OUVRE SANS RIEN LIRE DU MOTEUR : celles de toute carte
-    /// (`Ouverture::Toujours`), et ses lignes quand elle nomme son salarie ou en porte (`lignes_a_saisir`). Ce que rend
-    /// une carte qui n'a pas encore de paie (une carte neuve, une copie), ou dont un fait ne se lit pas.
+    /// (`Ouverture::Toujours`), ses lignes quand elle nomme son salarie ou en porte (`lignes_a_saisir`), et ses primes
+    /// ecrites avant quand elle en porte (`primes_ecrites`). Ce que rend une carte qui n'a pas encore de paie (une carte
+    /// neuve, une copie), ou dont un fait ne se lit pas.
     pub fn cases_de_la_saisie(n: NatureDeContrat, c: &Carte) -> R<Vec<CaseOuverte>> {
-        let lignes = lignes_a_saisir(c);
-        CarteValide::cases_ouvertes(n, &|f| Ok(f == FaitQuiOuvre::LignesASaisir && lignes))
+        let (lignes, primes) = (lignes_a_saisir(c), primes_ecrites(c));
+        CarteValide::cases_ouvertes(n, &|f| Ok((f == FaitQuiOuvre::LignesASaisir && lignes) || (f == FaitQuiOuvre::PrimesEcrites && primes)))
     }
 
     /// Les cases qu'un motif de recours de la nature `n` porte en plus des siennes.
@@ -738,27 +750,6 @@ pub(crate) fn sans_les_cases_retirees(c: &mut Carte, natures: &[NatureDeContrat]
         if !natures.iter().any(|n| CarteValide::a_la_case(*n, x)) {
             c.ote(x);
         }
-    }
-}
-
-/// LES PRIMES D'UNE CARTE PAYEE AU MOIS ECRITE AVANT QU'ELLES SOIENT DES LIGNES, LUES : chaque prime qui dit sa rubrique
-/// devient une ligne au montant de cette rubrique (`ligne::AuMontant`), a la suite des lignes de la carte, et se paie
-/// comme elle se payait (`LignePaie::paiement` : une fois son montant, dans l'unite de sa rubrique) ; la saisie se
-/// reecrit ainsi au premier enregistrement. Le libelle qu'elle portait ne se garde pas : une ligne au montant porte
-/// celui de sa rubrique. Une prime sans rubrique, que le calcul refusait (une saisie a finir), ne fait pas de ligne. Seule
-/// la lecture d'une saisie ecrite le fait (`stock::SaisieEcrite`), pour un engagement qui a ete un CDI ou un CDD : le
-/// contrat d'usage n'a jamais paye de prime hors d'une ligne.
-pub(crate) fn primes_en_lignes(c: &mut Carte, natures: &[NatureDeContrat]) {
-    if !natures.iter().any(|n| matches!(n, NatureDeContrat::Cdi | NatureDeContrat::Cdd)) {
-        return;
-    }
-    let Some(primes) = c.primes.take() else { return };
-    let lignes = primes.into_iter().filter_map(|p| {
-        p.rubrique.map(|rubrique| LignePaie::Montant(crate::ligne::AuMontant { rubrique, montant: Some(socle::grandeurs::courte(p.montant)) }))
-    });
-    let lignes: Vec<LignePaie> = lignes.collect();
-    if !lignes.is_empty() {
-        c.lignes.get_or_insert_with(Vec::new).extend(lignes);
     }
 }
 

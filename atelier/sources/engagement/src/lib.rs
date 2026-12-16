@@ -1941,7 +1941,7 @@ pub fn se_saisit_au_mois(code: &RegleDeRubrique) -> bool {
 /// que la compagnie fournit a un permanent ne se dit dans aucune case de sa carte, et le BOSS en tient le maintien pendant
 /// une absence pour une absence remuneree (assiette generale, § 830 : `conges::plafond_du_mois`). Il reste sous la barre
 /// de sa liste (`proposees`) : aucun texte ne le cite pour tout salarie. Et une prime (la nature `prime` de sa rubrique),
-/// que la carte porte en ligne (`carte::primes_en_lignes`), sauf la prime d'anciennete, que son calcul compose
+/// que la carte porte en ligne, sauf la prime d'anciennete, que son calcul compose
 /// (`conges::lignes_du_mois`). Lu par le refus d'une autre ligne
 /// (`frais_d_un_mois_paye`) et ce qu'une carte au mois emploie (`proposees`).
 pub fn se_porte_au_mois(r: &droit::catalogue::Rubrique) -> bool {

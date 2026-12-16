@@ -133,8 +133,7 @@ pub struct Saisie {
 
 /// LA FORME ECRITE D'UNE SAISIE, telle qu'une installation l'a ecrite : une case qu'aucune nature de l'engagement n'a
 /// plus (le lieu, les primes, la faute grave d'un CDDU ecrit avant que sa carte les perde) se lit et ne dit rien
-/// (`carte::sans_les_cases_retirees`), sauf les primes d'un CDI ou d'un CDD, qui deviennent ses lignes
-/// (`carte::primes_en_lignes`), dans sa carte, ses avenants et ses faits ; la saisie se reecrit sans elle au
+/// (`carte::sans_les_cases_retirees`), dans sa carte, ses avenants et ses faits ; la saisie se reecrit sans elle au
 /// premier enregistrement. Ce qu'une carte d'aujourd'hui ecrit se refuse toujours (`Brouillon::de_la_carte`,
 /// `CarteValide::depuis`).
 #[derive(Deserialize)]
@@ -152,7 +151,6 @@ impl From<SaisieEcrite> for Saisie {
         let natures: Vec<droit::natures::NatureDeContrat> = std::iter::once(&e.carte).chain(e.avenants.iter().map(|a| &a.termes)).filter_map(|c| c.nature).collect();
         let mut s = Saisie { carte: e.carte, avenants: e.avenants, faits: e.faits, metiers_crees: e.metiers_crees };
         for c in std::iter::once(&mut s.carte).chain(s.avenants.iter_mut().map(|a| &mut a.termes)).chain(s.faits.values_mut()) {
-            crate::carte::primes_en_lignes(c, &natures);
             crate::carte::sans_les_cases_retirees(c, &natures);
         }
         s

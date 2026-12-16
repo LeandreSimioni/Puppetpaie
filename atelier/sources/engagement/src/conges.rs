@@ -1288,7 +1288,8 @@ pub(crate) fn conges_pris_de_la_paie(catalogues: &droit::catalogue::Catalogues, 
 
 /// Les lignes de paie d'un mois de permanent, et ce qu'il y a a en dire.
 /// L'ordre des lignes est celui du bulletin : le salaire de base, les
-/// absences, les indemnites, le solde de tout compte, puis les lignes que la carte porte (ses primes, ses repas, ses nuitees),
+/// absences, les indemnites, les primes ecrites avant, le solde de tout compte, puis les lignes que la carte porte (ses
+/// primes, ses repas, ses nuitees),
 /// aux limites de tout salarie (`crate::frais_au_dela`). Et les jours travailles du mois.
 pub(crate) fn lignes_du_mois(
     ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, e: &Carte, mois: Mois,
@@ -1419,6 +1420,28 @@ pub(crate) fn lignes_du_mois(
     let reel = droit::periodes::part_du_mois(&presence, mois, droit::periodes::RegleDuMoisIncomplet::HoraireReel, &horaire)?;
     let jours_travailles = (reel.jours - absents).max(socle::grandeurs::Jours::ZERO);
 
+    // --- les primes ecrites avant que les primes soient des lignes (`carte::FaitQuiOuvre::PrimesEcrites`)
+    // Une prime de la carte versee ce mois (`plafond_du_mois` : BOSS, assiette generale, § 860 et 920).
+    let mut prime_versee = false;
+    // Sa rubrique, seule la compagnie la dit : une prime qui ne la dit pas est une saisie a finir, qui nomme la case.
+    for pr in e.primes.iter().flatten() {
+        let montant = courte(pr.montant);
+        prime_versee |= montant > Montant::ZERO;
+        let Some(rubrique) = pr.rubrique.clone() else {
+            return Err(crate::a_finir(format!(
+                "{}{}« Rubrique » de la prime de {}. Donnez-lui sa rubrique dans la case « Primes », ou retirez-la et ajoutez une ligne de sa rubrique.",
+                qui(ctx, e),
+                crate::carte::A_REMPLIR,
+                euros(montant)
+            )));
+        };
+        // Une prime se paie en une fois, dans l'unite de la rubrique que la compagnie dit ; le libelle qu'elle a saisi la
+        // nomme (deux primes d'une meme rubrique, deux lignes qu'on distingue au bulletin), vide celui de sa rubrique.
+        let unite = ctx.lu.catalogues()?.rubrique(&rubrique, &fin_mois)?.unite;
+        let libelle = pr.libelle.as_ref().map(|l| l.trim().to_string()).filter(|l| !l.is_empty());
+        lignes.push(LignePaie::composee_nommee(rubrique, PaiementDeLigne::une_fois(unite, montant), libelle));
+    }
+
     // --- les heures supplementaires d'un temps plein, complementaires d'un temps partiel
     // Le temps partiel comme la DSN le declare (`Engagement::modalite_temps_travail`) : une duree du contrat inferieure a
     // la plus courte de la duree legale et de la quotite de reference (C. trav. L3123-1).
@@ -1524,9 +1547,9 @@ pub(crate) fn lignes_du_mois(
     // Un avantage en nature qui vaut pour le mois, que la carte verse ce mois (`plafond_du_mois` : BOSS, assiette generale,
     // § 830). Son montant est ce que la ligne dit qu'elle paie (`LignePaie::montant_dit`) ; une ligne qui ne le dit pas
     // encore ne maintient rien. Une prime versee ce mois (`plafond_du_mois` : BOSS, assiette generale, § 860 et 920) : une
-    // ligne d'une rubrique de nature prime qui paie un montant ; un rappel de salaire n'en est pas (`ligne::RappelDeSalaire`).
+    // prime ecrite avant (ci-dessus), ou une ligne d'une rubrique de nature prime qui paie un montant ; un rappel de
+    // salaire n'en est pas (`ligne::RappelDeSalaire`).
     let mut avantage_maintenu = false;
-    let mut prime_versee = false;
     for l in e.lignes() {
         let r = ctx.lu.catalogues()?.rubrique(l.rubrique(), &fin_mois)?;
         let paye = l.montant_dit(r.unite).is_some_and(|m| m > Montant::ZERO);
