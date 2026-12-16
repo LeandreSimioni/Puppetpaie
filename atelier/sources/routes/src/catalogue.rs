@@ -776,15 +776,13 @@ pub fn natures_des_cartes() -> R<Vec<NatureDecrite<Forme>>> {
     CarteValide::natures(Forme::de_la_case)
 }
 
-/// Un champ de la charge : son nom, ce que l'ecran en montre (`libelle`) et sa forme, son sens pour le LLM, et s'il est
-/// « avance » (l'ecran le range sous Avancé, ou seul un fait l'appelle).
+/// Un champ de la charge : son nom, ce que l'ecran en montre (`libelle`) et sa forme, son sens pour le LLM.
 #[derive(Clone, Copy, Debug)]
 pub struct Champ {
     pub nom: &'static str,
     pub libelle: Affiche,
     pub forme: Forme,
     pub sens: &'static str,
-    pub avance: bool,
 }
 
 /// Un champ de la charge, tel que le catalogue l'ecrit.
@@ -799,14 +797,13 @@ pub struct ChampEcrit {
     #[serde(skip_serializing_if = "Option::is_none")]
     admis: Option<&'static [&'static str]>,
     sens: &'static str,
-    avance: bool,
     /// Vrai : la route ne se fait pas sans lui (son type n'est pas `Option`).
     obligatoire: bool,
 }
 
 impl Champ {
     pub fn ecrit(&self, obligatoire: bool) -> R<ChampEcrit> {
-        Ok(ChampEcrit { nom: self.nom, libelle: self.libelle.texte(), forme: self.forme, choix: self.forme.choix()?, admis: self.forme.admis(), sens: self.sens, avance: self.avance, obligatoire })
+        Ok(ChampEcrit { nom: self.nom, libelle: self.libelle.texte(), forme: self.forme, choix: self.forme.choix()?, admis: self.forme.admis(), sens: self.sens, obligatoire })
     }
 }
 
@@ -942,15 +939,8 @@ impl Fiche {
                 Some(v) => format!(" ; au choix : {}", v.iter().map(|x| format!("{} ({})", x.code(), x.libelle())).collect::<Vec<_>>().join(", ")),
                 None => String::new(),
             };
-            // Ce que la ligne dit du champ, comme d'une case d'une carte : sa forme, s'il est obligatoire, s'il est avance.
-            let dit: Vec<&str> = [
-                Some(c.forme.mot()),
-                Some(if *obligatoire { "obligatoire" } else { "facultatif" }),
-                c.avance.then_some("avancé"),
-            ]
-            .into_iter()
-            .flatten()
-            .collect();
+            // Ce que la ligne dit du champ, comme d'une case d'une carte : sa forme, s'il est obligatoire.
+            let dit = [c.forme.mot(), if *obligatoire { "obligatoire" } else { "facultatif" }];
             t.push_str(&format!("    {} ({}) : {}{}{}\n", c.nom, dit.join(", "), c.sens, admis, choix));
         }
         for n in natures_de_la_carte(self.charge)? {
@@ -1148,8 +1138,8 @@ impl Dite for LePlan {
 crate::declaration::charge! {
     /// La charge de `routes` : toutes les routes (`avance`), ou le chemin simple.
     struct ChargeDuCatalogue {
-        avance: Option<bool> = crate::declaration::dit("Toutes les routes", "vrai : toutes les routes, les avancées comprises").avancee(),
-        noms: Option<Vec<Route>> = crate::declaration::dit("Routes", "les routes dont on veut la fiche, et elles seules").avancee(),
+        avance: Option<bool> = crate::declaration::dit("Toutes les routes", "vrai : toutes les routes, les avancées comprises"),
+        noms: Option<Vec<Route>> = crate::declaration::dit("Routes", "les routes dont on veut la fiche, et elles seules"),
     }
 }
 

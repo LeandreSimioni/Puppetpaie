@@ -43,12 +43,12 @@ pub(crate) const PERIODE: Legende = dit("Quand", "un mois, une année, ou toutes
 /// Les salaries d'un dossier : ceux qu'on coche, au moins un ; rien de coche ne vaut pas tous.
 pub(crate) const SALARIES_DU_DOSSIER: Legende = dit("Salariés", "les clés des salariés cochés, au moins un, parmi ceux que dossier-formes offre");
 /// Ce que porte un dossier : les sortes cochees, au moins une ; toutes le sont d'avance.
-pub(crate) const SORTES_DU_DOSSIER: Legende = dit("Sortes de documents", "les sortes de documents cochées (bulletins, contrats…), au moins une").avancee();
-const ANALYTIQUE: Legende = dit("Par spectacle", "vrai : par spectacle").avancee();
-const REGROUPEMENT_D_EXPORT: Legende = dit("Regroupement", "le regroupement des lignes, parmi ceux que l'état propose (exports-periodes)").avancee();
-const FORMAT_D_EXPORT: Legende = dit("Format", "le format du fichier, parmi ceux que l'état propose (exports-periodes)").avancee();
-const COORDONNEES_D_EXPORT: Legende = dit("Coordonnées", "vrai : les coordonnées des salariés, quand l'état les propose").avancee();
-const LOGICIEL_D_EXPORT: Legende = dit("Logiciel du comptable", "le logiciel du comptable, pour les écritures comptables : il fixe le format").avancee();
+pub(crate) const SORTES_DU_DOSSIER: Legende = dit("Sortes de documents", "les sortes de documents cochées (bulletins, contrats…), au moins une");
+const ANALYTIQUE: Legende = dit("Par spectacle", "vrai : par spectacle");
+const REGROUPEMENT_D_EXPORT: Legende = dit("Regroupement", "le regroupement des lignes, parmi ceux que l'état propose (exports-periodes)");
+const FORMAT_D_EXPORT: Legende = dit("Format", "le format du fichier, parmi ceux que l'état propose (exports-periodes)");
+const COORDONNEES_D_EXPORT: Legende = dit("Coordonnées", "vrai : les coordonnées des salariés, quand l'état les propose");
+const LOGICIEL_D_EXPORT: Legende = dit("Logiciel du comptable", "le logiciel du comptable, pour les écritures comptables : il fixe le format");
 
 /// Une lecture des Exports, sans charge : un rang de l'ecran des exports se deplie sur elle.
 const fn lecture(route: Route, geste: &'static str, rend: &'static str) -> Fiche {

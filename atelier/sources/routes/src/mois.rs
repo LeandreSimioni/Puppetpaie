@@ -257,7 +257,7 @@ charge! {
     #[derive(Debug)]
     struct ChargeContratsPasses {
         mois: Mois = legendes::MOIS,
-        salarie: Option<IdSalarie> = dit("Salarié", "la clé d'un salarié, pour ne lire que les siens ; null : tous").avancee(),
+        salarie: Option<IdSalarie> = dit("Salarié", "la clé d'un salarié, pour ne lire que les siens ; null : tous"),
     }
 }
 

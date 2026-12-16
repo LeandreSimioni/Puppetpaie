@@ -161,7 +161,7 @@ charge! {
         pub(crate) salaries: AuMoinsUn<IdSalarie> = crate::archives::SALARIES_DU_DOSSIER,
         pub(crate) periode: socle::mois::PeriodeDemandee = crate::archives::PERIODE,
         pub(crate) categories: AuMoinsUn<CategorieDeDocument> = crate::archives::SORTES_DU_DOSSIER,
-        pub(crate) apercu: Option<bool> = dit("Aperçu seulement", "vrai : dire ce qui serait assemblé, sans rien écrire").avancee(),
+        pub(crate) apercu: Option<bool> = dit("Aperçu seulement", "vrai : dire ce qui serait assemblé, sans rien écrire"),
     }
 }
 

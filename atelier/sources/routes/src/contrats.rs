@@ -51,7 +51,7 @@ const AVENANTS: Legende = dit("Avenants", "les avenants cochés : [{salarie, deb
 const DEBUT: Legende = dit("Début de l'engagement", "le premier jour de l'engagement, AAAA-MM-JJ");
 /// LA REPONSE « NON » A LA QUESTION DU PAPIER IMPRIME (`QuestionDuPapier`) : le papier remis en main propre qui attend n'a
 /// pas ete signe, il se refait. Sans elle, un papier qui pose sa question ne se refait pas.
-const NON_SIGNES: Legende = dit("Papiers non signés", "les contrats dont le papier imprimé qui attend n'a pas été signé : il se refait ; [{salarie, debut, numero}]").avancee();
+const NON_SIGNES: Legende = dit("Papiers non signés", "les contrats dont le papier imprimé qui attend n'a pas été signé : il se refait ; [{salarie, debut, numero}]");
 /// Un contrat ecrit refuse de se faire quand une case qu'il appelle est vide : elle se dit dans la saisie de l'engagement.
 const CONTRAT_ECRIT: Refus = Refus {
     classe: Classe::Refuse,
@@ -242,7 +242,7 @@ charge! {
         #[serde(skip_serializing_if = "Option::is_none")]
         pub(crate) avenants: Option<Vec<AvenantVoulu>> = AVENANTS,
         #[serde(skip_serializing_if = "Option::is_none")]
-        pub(crate) salaries: Option<Vec<droit::contexte::IdSalarie>> = dit("Salariés", "tous les contrats de ces salariés").avancee(),
+        pub(crate) salaries: Option<Vec<droit::contexte::IdSalarie>> = dit("Salariés", "tous les contrats de ces salariés"),
         #[serde(skip_serializing_if = "Option::is_none")]
         pub(crate) non_signes: Option<Vec<ContratVise>> = NON_SIGNES,
         #[serde(skip_serializing_if = "Option::is_none")]
@@ -357,7 +357,7 @@ charge! {
     pub(crate) struct ChargeApercuSignature {
         pub(crate) mois: Mois = legendes::MOIS,
         #[serde(skip_serializing_if = "Option::is_none")]
-        pub(crate) salaries: Option<Vec<IdSalarie>> = dit("Salariés", "seuls leurs contrats sont cochés d'abord ; tous ceux à envoyer sinon").avancee(),
+        pub(crate) salaries: Option<Vec<IdSalarie>> = dit("Salariés", "seuls leurs contrats sont cochés d'abord ; tous ceux à envoyer sinon"),
     }
 }
 
@@ -428,7 +428,7 @@ charge! {
         pub(crate) salarie: droit::contexte::IdSalarie = legendes::SALARIE,
         pub(crate) debut: Jour = DEBUT,
         pub(crate) numero: Option<NumeroContrat> = dit("Numéro du contrat", "le numéro du contrat, tel que signature-apercu le rend"),
-        pub(crate) mois: Option<Mois> = dit("Mois", "le mois de l'écran, où se lit un contrat signé hors du logiciel (le mois présent sinon)").avancee(),
+        pub(crate) mois: Option<Mois> = dit("Mois", "le mois de l'écran, où se lit un contrat signé hors du logiciel (le mois présent sinon)"),
     }
 }
 
@@ -513,7 +513,7 @@ charge! {
     pub(crate) struct ChargePieces {
         mois: Mois = legendes::MOIS,
         numero: Option<NumeroContrat> = dit("Numéro du contrat", "le numéro du contrat, tel que signature-apercu le rend"),
-        salarie: Option<IdSalarie> = dit("Salarié", "la clé de la fiche du salarié ; le numéro suffit").avancee(),
+        salarie: Option<IdSalarie> = dit("Salarié", "la clé de la fiche du salarié ; le numéro suffit"),
         acte: crate::etapes::ActeDuCarre = dit("Acte", "le carré dont s'ouvre la boîte : la DPAE, ou le contrat parti à la signature"),
     }
 }

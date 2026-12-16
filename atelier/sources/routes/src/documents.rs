@@ -166,7 +166,7 @@ charge! {
     pub(crate) struct ChargeEnvoiApercu {
         pub(crate) mois: Mois = legendes::MOIS,
         #[serde(skip_serializing_if = "Option::is_none")]
-        pub(crate) salarie: Option<IdSalarie> = dit("Salarié", "la clé du salarié d'une carte : ses seuls documents ; tout le mois sinon").avancee(),
+        pub(crate) salarie: Option<IdSalarie> = dit("Salarié", "la clé du salarié d'une carte : ses seuls documents ; tout le mois sinon"),
     }
 }
 

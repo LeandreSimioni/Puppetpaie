@@ -287,9 +287,9 @@ charge! {
     #[derive(Debug)]
     pub(crate) struct ChargeExportCompta {
         annee: Annee = ANNEE,
-        du: Option<u32> = dit("Du mois", "le premier mois, 1 à 12").avancee(),
-        au: Option<u32> = dit("Au mois", "le dernier mois, 1 à 12").avancee(),
-        apercu: Option<bool> = dit("Aperçu seulement", "vrai : dire ce qui s'écrirait, sans écrire").avancee(),
+        du: Option<u32> = dit("Du mois", "le premier mois, 1 à 12"),
+        au: Option<u32> = dit("Au mois", "le dernier mois, 1 à 12"),
+        apercu: Option<bool> = dit("Aperçu seulement", "vrai : dire ce qui s'écrirait, sans écrire"),
     }
 }
 
@@ -530,11 +530,11 @@ charge! {
     pub(crate) struct ChargeCloture {
         annee: Annee = ANNEE,
         #[serde(skip_serializing_if = "Option::is_none")]
-        forcer: Option<bool> = dit("Clore malgré tout", "vrai : clore malgré un mois sans DSN réelle acceptée").avancee(),
+        forcer: Option<bool> = dit("Clore malgré tout", "vrai : clore malgré un mois sans DSN réelle acceptée"),
         #[serde(skip_serializing_if = "Option::is_none")]
-        rouvrir: Option<bool> = dit("Rouvrir l'année", "vrai : rouvrir l'année close (son archive reste)").avancee(),
+        rouvrir: Option<bool> = dit("Rouvrir l'année", "vrai : rouvrir l'année close (son archive reste)"),
         #[serde(skip_serializing_if = "Option::is_none")]
-        qui: Option<socle::forme::TexteDit> = dit("Qui", "qui clôt : la ligne de commande écrit cli ; la page ne le dit pas (interface)").avancee(),
+        qui: Option<socle::forme::TexteDit> = dit("Qui", "qui clôt : la ligne de commande écrit cli ; la page ne le dit pas (interface)"),
     }
 }
 

@@ -200,11 +200,11 @@ charge! {
     #[derive(Debug, Serialize)]
     pub(crate) struct ChargeCeQuiPart {
         #[serde(skip_serializing_if = "Option::is_none")]
-        empreinte: Option<incidents::CleDIncident> = dit("Incident", "l'empreinte d'un incident de la liste, que son rang donne : il s'ouvre, tel qu'il part").avancee(),
+        empreinte: Option<incidents::CleDIncident> = dit("Incident", "l'empreinte d'un incident de la liste, que son rang donne : il s'ouvre, tel qu'il part"),
         #[serde(skip_serializing_if = "Option::is_none")]
-        le: Option<Moment> = dit("Le", "l'instant d'un rejet de DPAE ou de DSN de la liste, que son rang donne avec son empreinte : ce rejet seul").avancee(),
+        le: Option<Moment> = dit("Le", "l'instant d'un rejet de DPAE ou de DSN de la liste, que son rang donne avec son empreinte : ce rejet seul"),
         #[serde(skip_serializing_if = "Option::is_none")]
-        autres: Option<bool> = dit("Les autres", "vrai : les incidents plus anciens que ceux que la liste montre d'abord, seuls").avancee(),
+        autres: Option<bool> = dit("Les autres", "vrai : les incidents plus anciens que ceux que la liste montre d'abord, seuls"),
     }
 }
 
@@ -229,7 +229,7 @@ charge! {
         #[serde(skip_serializing_if = "Option::is_none")]
         ecran: Option<String> = OU_L_ON_ETAIT,
         #[serde(skip_serializing_if = "Option::is_none")]
-        autres: Option<bool> = dit("Les autres", "vrai : les messages plus anciens que ceux que la boîte montre d'abord, seuls").avancee(),
+        autres: Option<bool> = dit("Les autres", "vrai : les messages plus anciens que ceux que la boîte montre d'abord, seuls"),
     }
 }
 

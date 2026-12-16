@@ -72,12 +72,12 @@ const fn fiche(route: Route, geste: &'static str, charge: &'static ChargeDuType,
     Fiche { route, geste, charge, exemple, rend, refus: &[OPERATION, MANQUE, ILLISIBLE, FORME], acte, phrase: 0, ecran, pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee }
 }
 
-const ORDRE: Legende = dit("Numéro d'ordre", "son numéro d'ordre ; sinon le suivant de ceux déjà partis").avancee();
-const REMPLACE: Legende = dit("Remplace", "le signalement qu'il remplace").avancee();
+const ORDRE: Legende = dit("Numéro d'ordre", "son numéro d'ordre ; sinon le suivant de ceux déjà partis");
+const REMPLACE: Legende = dit("Remplace", "le signalement qu'il remplace");
 /// LE MODE QU'UN SIGNALEMENT ECRIT (S10.G00.00.005) : le reel, toujours ; son depot de test le bascule en memoire
 /// (`envois::depot::basculer_dsn`), comme la demande de taux (`depot_acte::preparer_les_demandes`).
 const MODE_DU_FICHIER: Mode = Mode::Reel;
-const CONSTITUE_LE: Legende = dit("Constitué le", "le jour de constitution ; sinon aujourd'hui").avancee();
+const CONSTITUE_LE: Legende = dit("Constitué le", "le jour de constitution ; sinon aujourd'hui");
 
 /// La nature d'un signalement d'arret (`declarations::signalement::NatureSignalement`) : 04 l'arret, 05 la reprise.
 
@@ -145,7 +145,7 @@ charge! {
     #[derive(Debug)]
     struct ChargeImprevus {
         mois: Option<Mois> = legendes::MOIS,
-        salarie: Option<SalarieDesigne> = dit("Salarié", "à la place du mois : les imprévus de ce salarié").avancee(),
+        salarie: Option<SalarieDesigne> = dit("Salarié", "à la place du mois : les imprévus de ce salarié"),
     }
 }
 
@@ -174,12 +174,12 @@ charge! {
         pub(crate) debut: Jour = dit("Début de l'arrêt", "le premier jour que l'avis prescrit ; le dernier jour travaillé s'il a été prescrit ce jour-là"),
         pub(crate) fin: Jour = dit("Fin prescrite", "la fin prescrite"),
         pub(crate) motif: MotifDArret = dit("Motif", "le motif d'arrêt"),
-        pub(crate) date_accident: Option<Jour> = dit("Jour de l'accident", "le jour de l'accident, quand le motif l'appelle").avancee(),
-        pub(crate) connu: Option<crate::obligations::ConnaissanceDite> = dit("Su le", "{jour, heure} où la compagnie a su l'accident, quand le motif l'appelle").avancee(),
-        pub(crate) contrat: Option<NumeroContrat> = dit("Contrat", "le contrat suspendu, quand plusieurs couvrent le jour").avancee(),
+        pub(crate) date_accident: Option<Jour> = dit("Jour de l'accident", "le jour de l'accident, quand le motif l'appelle"),
+        pub(crate) connu: Option<crate::obligations::ConnaissanceDite> = dit("Su le", "{jour, heure} où la compagnie a su l'accident, quand le motif l'appelle"),
+        pub(crate) contrat: Option<NumeroContrat> = dit("Contrat", "le contrat suspendu, quand plusieurs couvrent le jour"),
         #[serde(default, deserialize_with = "socle::date::Duree::en_jours_opt")]
-        pub(crate) jours_deja_indemnises: Option<Duree<EnJours>> = dit("Jours déjà indemnisés", "pour le maintien d'un permanent").avancee(),
-        pub(crate) note: Option<String> = dit("Note", "une note libre").avancee(),
+        pub(crate) jours_deja_indemnises: Option<Duree<EnJours>> = dit("Jours déjà indemnisés", "pour le maintien d'un permanent"),
+        pub(crate) note: Option<String> = dit("Note", "une note libre"),
     }
 }
 
@@ -200,7 +200,7 @@ charge! {
         salarie: SalarieDesigne = legendes::SALARIE,
         dernier_jour: Jour = DERNIER_JOUR_TRAVAILLE,
         reprise: Option<Jour> = dit("Reprise le", "le jour de la reprise ; nul l'efface"),
-        motif_reprise: Option<MotifDeReprise> = dit("Motif de la reprise", "le motif de la reprise").avancee(),
+        motif_reprise: Option<MotifDeReprise> = dit("Motif de la reprise", "le motif de la reprise"),
     }
 }
 
@@ -214,10 +214,10 @@ charge! {
         dernier_jour: Jour = DERNIER_JOUR_TRAVAILLE,
         ij_brute: Option<MontantUnitaire> = dit("Indemnité brute d'un jour", "l'indemnité d'un jour, avant CSG et CRDS (relevé de la CPAM) ; absente, elle ne change pas"),
         ij_nette: Option<MontantUnitaire> = dit("Indemnité nette d'un jour", "la même, nette de CSG et CRDS"),
-        ij_brute_majoree: Option<MontantUnitaire> = dit("Indemnité brute majorée", "accident du travail, dès le 29e jour : brute").avancee(),
-        ij_nette_majoree: Option<MontantUnitaire> = dit("Indemnité nette majorée", "la même, nette").avancee(),
+        ij_brute_majoree: Option<MontantUnitaire> = dit("Indemnité brute majorée", "accident du travail, dès le 29e jour : brute"),
+        ij_nette_majoree: Option<MontantUnitaire> = dit("Indemnité nette majorée", "la même, nette"),
         #[serde(default, deserialize_with = "socle::date::Duree::en_jours_opt")]
-        jours_deja_indemnises: Option<Duree<EnJours>> = dit("Jours déjà indemnisés", "les jours indemnisés dans les douze mois qu'aucun arrêt saisi ne porte").avancee(),
+        jours_deja_indemnises: Option<Duree<EnJours>> = dit("Jours déjà indemnisés", "les jours indemnisés dans les douze mois qu'aucun arrêt saisi ne porte"),
         retirer: Option<Vec<JourARetirer>> = JOURS_A_RETIRER,
     }
 }
@@ -272,8 +272,8 @@ charge! {
         debut: Jour = DEBUT,
         fin: Jour = dit("Dernier jour", "son dernier jour"),
         motif: MotifDeSuspension = dit("Motif", "le code du motif"),
-        contrat: Option<NumeroContrat> = dit("Contrat", "le contrat, quand plusieurs couvrent le jour").avancee(),
-        note: Option<String> = dit("Note", "une note libre").avancee(),
+        contrat: Option<NumeroContrat> = dit("Contrat", "le contrat, quand plusieurs couvrent le jour"),
+        note: Option<String> = dit("Note", "une note libre"),
     }
 }
 
@@ -287,16 +287,16 @@ charge! {
         debut: Option<Jour> = dit("Premier jour d'absence", "le premier jour de l'absence"),
         fin: Option<Jour> = dit("Dernier jour", "son dernier jour"),
         motif: Option<MotifDeSuspension> = dit("Motif", "le code du motif"),
-        contrat: Option<NumeroContrat> = dit("Contrat", "le contrat, quand plusieurs couvrent le jour").avancee(),
-        note: Option<String> = dit("Note", "une note libre").avancee(),
+        contrat: Option<NumeroContrat> = dit("Contrat", "le contrat, quand plusieurs couvrent le jour"),
+        note: Option<String> = dit("Note", "une note libre"),
         carte_numero: Option<NumeroContrat> = CARTE_NUMERO,
         carte_debut: Option<Jour> = CARTE_DEBUT,
     }
 }
 
 /// La carte d'ou l'on vient, quand une boite de saisie s'ouvre depuis elle : le numero de son contrat, son premier jour.
-pub(crate) const CARTE_NUMERO: Legende = dit("Contrat de la carte", "le numéro du contrat de la carte d'où l'on vient").avancee();
-pub(crate) const CARTE_DEBUT: Legende = dit("Début de la carte", "le premier jour du contrat de la carte d'où l'on vient").avancee();
+pub(crate) const CARTE_NUMERO: Legende = dit("Contrat de la carte", "le numéro du contrat de la carte d'où l'on vient");
+pub(crate) const CARTE_DEBUT: Legende = dit("Début de la carte", "le premier jour du contrat de la carte d'où l'on vient");
 
 charge! {
     /// La charge de `suspension-modifier` : le debut la designe ; la fin et le motif, s'ils se disent, changent.
@@ -305,7 +305,7 @@ charge! {
         salarie: SalarieDesigne = legendes::SALARIE,
         debut: Jour = DEBUT,
         fin: Option<Jour> = dit("Nouvelle fin", "sa nouvelle fin"),
-        motif: Option<MotifDeSuspension> = dit("Nouveau motif", "son nouveau motif").avancee(),
+        motif: Option<MotifDeSuspension> = dit("Nouveau motif", "son nouveau motif"),
         retirer: Option<Vec<JourARetirer>> = JOURS_A_RETIRER,
     }
 }
@@ -367,7 +367,7 @@ charge! {
         mois: Mois = legendes::MOIS,
         salarie: SalarieDesigne = legendes::SALARIE,
         #[serde(skip_serializing_if = "Option::is_none")]
-        le: Option<Jour> = dit("Établis le", "le jour où ils s'établissent ; sinon aujourd'hui").avancee(),
+        le: Option<Jour> = dit("Établis le", "le jour où ils s'établissent ; sinon aujourd'hui"),
     }
 }
 

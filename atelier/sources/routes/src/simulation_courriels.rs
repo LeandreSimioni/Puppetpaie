@@ -10,8 +10,8 @@ crate::declaration::charge! {
     /// contresigne renvoye a cette adresse (`contresigne_a`, le retour d'une signature jouee ; vide : tous).
     #[derive(Debug, Default)]
     pub struct ChargeCourrielsFictifs {
-        pub apres: Option<String> = crate::declaration::dit("Depuis", "seulement ceux d'après cet instant").avancee(),
-        pub contresigne_a: Option<String> = crate::declaration::dit("Contresigné à", "seulement le contrat contresigné renvoyé à cette adresse").avancee(),
+        pub apres: Option<String> = crate::declaration::dit("Depuis", "seulement ceux d'après cet instant"),
+        pub contresigne_a: Option<String> = crate::declaration::dit("Contresigné à", "seulement le contrat contresigné renvoyé à cette adresse"),
     }
 }
 

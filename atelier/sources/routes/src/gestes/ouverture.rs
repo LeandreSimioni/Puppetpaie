@@ -146,25 +146,25 @@ charge! {
     #[derive(Debug, Default, Serialize)]
     pub struct ChargeOuverture {
         #[serde(skip_serializing_if = "Option::is_none")]
-        pub sauvegarder: Option<bool> = dit("Sauvegarder", "faux : ne pas sauvegarder dans le Drive").avancee(),
+        pub sauvegarder: Option<bool> = dit("Sauvegarder", "faux : ne pas sauvegarder dans le Drive"),
         #[serde(skip_serializing_if = "Option::is_none")]
-        pub retours: Option<bool> = dit("Relever les retours", "faux : ne pas relever les retours des organismes").avancee(),
+        pub retours: Option<bool> = dit("Relever les retours", "faux : ne pas relever les retours des organismes"),
         #[serde(skip_serializing_if = "Option::is_none")]
-        pub signatures: Option<bool> = dit("Relever les signatures", "faux : ne pas relever les signatures").avancee(),
+        pub signatures: Option<bool> = dit("Relever les signatures", "faux : ne pas relever les signatures"),
         #[serde(skip_serializing_if = "Option::is_none")]
-        pub filet: Option<bool> = dit("Envoyer à l'éditeur", "faux : rien ne part chez l'éditeur (incidents, réponses aux signalements)").avancee(),
+        pub filet: Option<bool> = dit("Envoyer à l'éditeur", "faux : rien ne part chez l'éditeur (incidents, réponses aux signalements)"),
         #[serde(skip_serializing_if = "Option::is_none")]
-        pub veille: Option<bool> = dit("Un tour de veille", "vrai : un tour de veille").avancee(),
+        pub veille: Option<bool> = dit("Un tour de veille", "vrai : un tour de veille"),
         #[serde(skip_serializing_if = "Option::is_none")]
-        pub incidents_editeur: Option<bool> = dit("Incidents à l'éditeur", "faux : ne pas envoyer chez l'éditeur les incidents notés, ni relever ses réponses").avancee(),
+        pub incidents_editeur: Option<bool> = dit("Incidents à l'éditeur", "faux : ne pas envoyer chez l'éditeur les incidents notés, ni relever ses réponses"),
         #[serde(skip_serializing_if = "Option::is_none")]
-        pub sauvegarde_seule: Option<bool> = dit("Sauvegarde seule", "vrai : seulement la sauvegarde, après un premier passage qui a relevé sans elle").avancee(),
+        pub sauvegarde_seule: Option<bool> = dit("Sauvegarde seule", "vrai : seulement la sauvegarde, après un premier passage qui a relevé sans elle"),
         #[serde(default, skip_serializing_if = "Option::is_none", with = "socle::temps::ecrit::jours_opt")]
-        pub jours: Option<Duration> = dit("Jours de retours", "jusqu'où chercher les retours, en jours avant maintenant ; 90 sinon").avancee(),
+        pub jours: Option<Duration> = dit("Jours de retours", "jusqu'où chercher les retours, en jours avant maintenant ; 90 sinon"),
         #[serde(default, skip_serializing_if = "Option::is_none", with = "socle::temps::ecrit::minutes_opt")]
-        pub pas_avant: Option<Duration> = dit("Pas avant", "en minutes : rien ne se refait si la dernière ouverture est plus récente ; zéro sinon").avancee(),
+        pub pas_avant: Option<Duration> = dit("Pas avant", "en minutes : rien ne se refait si la dernière ouverture est plus récente ; zéro sinon"),
         #[serde(skip_serializing_if = "Option::is_none")]
-        pub racine_drive: Option<String> = dit("Dossier du Drive", "le dossier racine de la sauvegarde dans le Drive").avancee(),
+        pub racine_drive: Option<String> = dit("Dossier du Drive", "le dossier racine de la sauvegarde dans le Drive"),
     }
 }
 

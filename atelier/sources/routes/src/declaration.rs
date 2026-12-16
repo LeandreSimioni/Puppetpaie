@@ -2,7 +2,7 @@
 //! la route lit (`serde`, `deny_unknown_fields`) et les champs que sa fiche dit (`ChargeDuType`) : le nom de chaque champ
 //! est celui de la structure ; sa forme, son type la dit (`ValeurDeLaCharge`) : une liste fermee est un `choix`, un jour
 //! une date, un `bool` un oui-non… ; il est obligatoire s'il n'est pas `Option`. Ne s'ecrit a la main que ce que le type
-//! ne peut pas savoir : son libelle, la phrase de son sens, s'il est « avance » (`Legende`). Un champ ne peut donc ni
+//! ne peut pas savoir : son libelle et la phrase de son sens (`Legende`). Un champ ne peut donc ni
 //! manquer a la fiche, ni s'y dire autrement que son type : le compilateur le tient. Une charge que la macro ne declare
 //! pas (une enumeration, une structure d'une autre crate, une cle lue hors de la structure) s'ecrit champ par champ
 //! (`ChampDuType::du_type`) : son nom seul y est a la main, sa forme et son obligation viennent du type.
@@ -15,7 +15,7 @@
 //!         quoi: Quoi = QUOI,
 //!         #[serde(skip_serializing_if = "Option::is_none")]
 //!         mois: Option<Mois> = legendes::MOIS,
-//!         forcer: Option<bool> = dit("Annule et remplace", "vrai : l'annule-et-remplace …").avancee(),
+//!         forcer: Option<bool> = dit("Annule et remplace", "vrai : l'annule-et-remplace …"),
 //!     }
 //! }
 //! // la fiche : `charge: &ChargeDeposer::CHARGE`
@@ -181,27 +181,21 @@ impl ValeurDeLaCharge<ParSaForme> for engagement::carte::Changements {
     const CARTE: bool = true;
 }
 
-/// CE QUE LE TYPE D'UN CHAMP NE PEUT PAS SAVOIR : son libelle (ce que l'ecran montre), son sens (ce que le LLM lit), s'il
-/// est « avance » (l'ecran le range sous Avancé). Un texte peut se preciser (`rendue`, `longue`, `fichier`, `dossier`) ; aucune autre forme.
+/// CE QUE LE TYPE D'UN CHAMP NE PEUT PAS SAVOIR : son libelle (ce que l'ecran montre), son sens (ce que le LLM lit). Un
+/// texte peut se preciser (`rendue`, `longue`, `fichier`, `dossier`) ; aucune autre forme.
 #[derive(Clone, Copy, Debug)]
 pub struct Legende {
     libelle: Affiche,
     sens: &'static str,
-    avance: bool,
     precise: Option<Forme>,
 }
 
 /// La legende d'un champ : son libelle et son sens.
 pub const fn dit(libelle: &'static str, sens: &'static str) -> Legende {
-    Legende { libelle: Affiche::new(libelle), sens, avance: false, precise: None }
+    Legende { libelle: Affiche::new(libelle), sens, precise: None }
 }
 
 impl Legende {
-    /// Le champ est « avance ».
-    pub const fn avancee(self) -> Legende {
-        Legende { avance: true, ..self }
-    }
-
     /// Un texte dont la route rend les valeurs a cote, sous la cle du champ (`Forme::ChoixRendu`) ; une liste de textes,
     /// plusieurs d'entre elles (`Forme::PlusieursChoixRendus`).
     pub const fn rendue(self) -> Legende {
@@ -256,7 +250,7 @@ impl ChampDuType {
                 _ => panic!("seul un texte se précise (`rendue`, `longue`, `fichier`, `dossier`) : les autres formes, leur type les dit"),
             },
         };
-        ChampDuType { champ: Champ { nom, libelle: l.libelle, forme, sens: l.sens, avance: l.avance }, obligatoire: T::OBLIGATOIRE, carte: T::CARTE }
+        ChampDuType { champ: Champ { nom, libelle: l.libelle, forme, sens: l.sens }, obligatoire: T::OBLIGATOIRE, carte: T::CARTE }
     }
 }
 

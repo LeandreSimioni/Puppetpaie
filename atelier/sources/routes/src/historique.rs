@@ -180,7 +180,7 @@ charge! {
     #[derive(Debug, Default, Serialize)]
     struct ChargeDeLEcran {
         #[serde(skip_serializing_if = "Option::is_none")]
-        mois_anciens: Option<bool> = dit("Mois anciens", "vrai : les mois plus anciens que ceux que l'écran montre d'abord, seuls").avancee(),
+        mois_anciens: Option<bool> = dit("Mois anciens", "vrai : les mois plus anciens que ceux que l'écran montre d'abord, seuls"),
     }
 }
 

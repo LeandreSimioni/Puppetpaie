@@ -1666,7 +1666,7 @@ function marquerLaCaseRefusee(bloc, e) {
  *  de la case), et pour une case vide l'exemple que la fiche de la route
  *  donne de ce champ (`o.exemple`, l'exemple de la fiche : une valeur simple), ou ce que le moteur prend pour elle
  *  (`o.preremplis`, sous la clé de la case, montré sans être écrit). `o.modifie` : la boîte modifie une chose
- *  qui existe (`modifiable`), et les champs que la fiche dit avancés (`avance`) se rangent sous « Avancé ». */
+ *  qui existe (`modifiable`). */
 function casesDesChamps(champs, valeurs, choix, o = {}) {
   const exemple = (nom) => {
     const x = o.exemple ? o.exemple[nom] : undefined;
@@ -1678,8 +1678,7 @@ function casesDesChamps(champs, valeurs, choix, o = {}) {
       info: o.dits ? o.dits[c.nom] : undefined, prerempli: o.preremplis ? o.preremplis[c.nom] : undefined };
     return caseDeRoute(o.modifie ? modifiable(d) : d);
   };
-  const avance = (c) => !!o.modifie && !!c.avance;
-  return grilleDesCases(champs.filter((c) => !avance(c)).map(une).join(""), champs.filter(avance).map(une).join(""), false);
+  return grilleDesCases(champs.map(une).join(""), "", false);
 }
 
 /** Ce que les cases de `champs` disent, dans `bloc` : un champ vide ne part pas. */

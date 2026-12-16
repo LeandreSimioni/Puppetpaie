@@ -17,7 +17,7 @@ use crate::declaration::{charge, dit, Legende, ParSaForme, ValeurDeLaCharge};
 use crate::ecran::{ApresLeGeste, EcranRendu};
 use crate::enveloppe::{en_json, Charge, Dite, Phrase, Porte, Rendu};
 
-const FORMAT: Legende = dit("Format", "le format des écritures, celui d'un logiciel du comptable ; absent : celui du logiciel que les écritures proposent").avancee();
+const FORMAT: Legende = dit("Format", "le format des écritures, celui d'un logiciel du comptable ; absent : celui du logiciel que les écritures proposent");
 
 
 /// Les routes de ce module, et leurs fiches.
