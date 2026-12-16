@@ -139,7 +139,10 @@ async function principal() {
           if (!(await cliquer(page, vue, cible))) continue;
           if (cible.ouvre) {
             const vus = chemin.length + 1 < PROFONDEUR ? await releve(page, vue) : null;
-            if (vue === "paie" && cible.sorte === "ligne" && !(await seReduitDUnClicACote(page))) fautes.push(`${ou} : la carte ouverte ne se réduit pas d'un clic à côté`);
+            if (cible.carte) {
+              const faute = await seReduitDUnClicACote(page);
+              if (faute) fautes.push(`${ou} : ${faute}`);
+            }
             if (!vus) continue;
             const cle = (c) => `${c.sorte}|${c.libelle}|${c.rang}`;
             const deja = new Set(connus.map(cle));
@@ -175,7 +178,9 @@ async function releve(page, vue) {
         const cle = `${s}|${libelle}`;
         const rang = vus.get(cle) || 0;
         vus.set(cle, rang + 1);
-        return { sorte: s, libelle, rang, route: x.dataset.route || null, ouvre: s !== "bouton" };
+        // La ligne d'un engagement validé : son clic ouvre sa carte, qu'un clic à côté réduit (`seReduitDUnClicACote`).
+        const carte = s === "ligne" && !!x.closest("#engagements .engagement");
+        return { sorte: s, libelle, rang, route: x.dataset.route || null, ouvre: s !== "bouton", carte };
       });
   }, [vue, PAS_UN_GESTE]);
 }
@@ -212,15 +217,21 @@ async function suivreLaBoite(page, engage, ou, poser) {
   return fermerLesBoites(page);
 }
 
-/** UNE CARTE VALIDÉE OUVERTE SE RÉDUIT D'UN CLIC À CÔTÉ (`js/carte.js`, `reduireLaCarte`), comme la personne : un clic
- *  sur le titre des engagements ; modifiée, la boîte demande, et l'on jette. Rend faux si elle reste ouverte. */
+/** UNE CARTE VALIDÉE OUVERTE SE RÉDUIT D'UN CLIC À CÔTÉ (`js/carte.js`, `reduireLaCarte`), comme la personne, après
+ *  un clic sur sa ligne : un clic sur le texte du titre « Les engagements », hors de toute carte et de tout geste ;
+ *  modifiée, la boîte demande, et l'on jette. Rend la faute : la ligne n'a pas ouvert sa carte, le clic à côté n'a pas
+ *  pu se faire, ou la carte reste ouverte ; `null` quand elle s'est réduite. */
 async function seReduitDUnClicACote(page) {
   const ouvertes = () => page.locator("#engagements .engagement.validee.en-modification").count();
-  if (!(await ouvertes())) return true;
-  await page.click("#vue-paie h2", { timeout: 3000 }).catch(() => {});
+  if (!(await ouvertes())) return "sa ligne n'ouvre pas sa carte";
+  try {
+    await page.click("#vue-paie .col-saisie > h2", { position: { x: 4, y: 4 }, timeout: 3000 });
+  } catch (e) {
+    return `le clic à côté de la carte ouverte ne se fait pas (${String(e.message).split("\n")[0]})`;
+  }
   await posee(page);
   await fermerLesBoites(page);
-  return (await ouvertes()) === 0;
+  return (await ouvertes()) === 0 ? null : "la carte ouverte ne se réduit pas d'un clic à côté";
 }
 
 async function fermerLesBoites(page) {
