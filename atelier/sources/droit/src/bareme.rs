@@ -2484,3 +2484,9 @@ pub fn taux_atmp_a_confirmer(recue: Option<&crate::fiche::TauxAtmp>, apres: &cra
 pub fn arrete_atmp(socle: &Pile) -> Option<String> {
     socle.risques_atmp.as_ref().map(|r| r.arrete.clone())
 }
+
+/// L'ARRETE DU SOCLE TARIFIE-T-IL L'ANNEE `an` (`risques_atmp.annee`) ? Il est « pour l'année » qu'il nomme : le socle
+/// livre d'une annee dont l'arrete n'est pas encore releve porte encore celui d'une autre, qui ne vaut pas pour elle.
+pub fn arrete_de_l_annee(socle: &Pile, an: Annee) -> bool {
+    socle.risques_atmp.as_ref().is_some_and(|r| r.annee == an)
+}

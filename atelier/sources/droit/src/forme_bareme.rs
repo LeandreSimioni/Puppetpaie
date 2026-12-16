@@ -1467,8 +1467,11 @@ forme! {
 }
 
 forme! {
+    /// LES RISQUES DE L'ARRETE DE TARIFICATION : son nom, l'annee qu'il tarifie (« pour l'année 2026 », son titre ; un
+    /// taux collectif ne vaut que pour elle), et ses codes.
     pub struct RisquesAtmp {
         pub arrete: String,
+        pub annee: Annee,
         pub codes: Vec<RisqueAtmp>,
     }
 }
