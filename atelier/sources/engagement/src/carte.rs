@@ -1041,11 +1041,15 @@ impl Brouillon {
     /// salarie le premier. Ce sont ceux qu'`enregistrer-saisie` ecrit, par le chemin d'une carte neuve. Les lignes se
     /// copient entieres, frais compris (Leandre, 24/11/2026 : « copie c'est copie, c'est plus facile de supprimer ») :
     /// la carte neuve les montre, et la personne retire ce qui n'est pas vrai du nouveau salarie.
+    /// Une nature que seul le metier fixe (le mannequin, `NatureDeContrat::au_choix`) ne se copie pas, puisque le metier
+    /// ne se copie pas : la carte neuve nait dans la nature ou s'ouvre une carte neuve, le CDDU (regle 6), et n'en prend
+    /// que les cases ; le metier choisi ensuite lui rend sa nature (`dans_la_nature_du_metier`).
     pub fn proposee_a_un_autre_salarie(&self, regles: &droit::catalogue::Regles) -> Changements {
         let n = self.nature();
+        let depart = n.au_choix().map(|a| a.nature()).unwrap_or(NatureDeContrat::CdduSpectacle);
         let de = self.en_carte();
-        let mut c = Carte { nature: Some(n), ..Carte::default() };
-        for x in Brouillon::cases(n).iter().copied().filter(|x| se_copie(n, *x)) {
+        let mut c = Carte { nature: Some(depart), ..Carte::default() };
+        for x in Brouillon::cases(n).iter().copied().filter(|x| se_copie(n, *x) && Brouillon::cases(depart).contains(x)) {
             c.prendre(&de, x);
         }
         Changements(Changement::qui_font(&c, regles).into_iter().map(Changement::en_charge).collect())
@@ -1814,7 +1818,11 @@ impl Changements {
             let ch = ch.ranger(&|l| ranger(l, &q),&|nom| salarie_nomme(ctx, nom), &|nom| Ok(ctx.spectacle(nom)?.cle))?;
             essai.changer(ch, &q)?;
         }
-        essai.dans_la_nature_du_metier(&ctx.lu, &qui(&essai))?;
+        // La nature qu'un metier fixe ne se relit que quand le metier ou la nature change : un autre changement ne lit pas
+        // le metier, qui peut ne plus se lire (un metier cree retire depuis, un code sorti du catalogue) sans fermer la carte.
+        if essai.en_carte().metier != avant.metier || essai.nature() != nature_avant {
+            essai.dans_la_nature_du_metier(&ctx.lu, &qui(&essai))?;
+        }
         let mut carte = essai.en_carte();
         // UN NUMERO DIT QUI EST DEJA CELUI D'UN AUTRE CONTRAT se refuse ici (`numeros::porteur`) : la validation ne le
         // remplacerait pas en silence (regle 4). Renvoyer celui que la carte porte ne dit rien.
