@@ -2058,41 +2058,68 @@ pub struct PhrasesRendues {
     phrase: Vec<PhraseRendue>,
     /// Les lignes des `phrases` et les textes des `aides`.
     autres: Vec<PhraseRendue>,
+    /// Les pas des chemins qui menent a une phrase, chacun une fois, avec celui qui le precede (`Noeud`) : seule une
+    /// cle qui mene a une phrase y entre, et le chemin ne s'ecrit que pour la phrase qu'on note (`PhraseSituee::chemin`).
+    noeuds: Vec<Noeud>,
 }
 
 impl PhrasesRendues {
     /// Toutes, chaque `phrase` d'abord.
-    pub fn toutes(&self) -> impl Iterator<Item = &PhraseRendue> {
-        self.phrase.iter().chain(&self.autres)
+    pub fn toutes(&self) -> impl Iterator<Item = PhraseSituee<'_>> {
+        self.phrase.iter().chain(&self.autres).map(|phrase| PhraseSituee { noeuds: &self.noeuds, phrase })
     }
 
     /// LA PLUS LONGUE DES `phrase` : chacune s'affiche dans la place de la route (`Fiche::phrase`). Aucune : rien.
-    pub fn plus_longue(&self) -> Option<&PhraseRendue> {
-        self.phrase.iter().max_by_key(|p| p.longueur())
+    pub fn plus_longue(&self) -> Option<PhraseSituee<'_>> {
+        self.phrase.iter().max_by_key(|p| p.texte.chars().count()).map(|phrase| PhraseSituee { noeuds: &self.noeuds, phrase })
     }
+}
+
+/// Une phrase que rend une route, et le dernier pas de son chemin (`PhrasesRendues::noeuds` ; aucun : la racine).
+#[derive(Clone, Debug)]
+struct PhraseRendue {
+    noeud: Option<usize>,
+    texte: String,
+}
+
+/// Un pas d'un chemin, et le pas qui le precede (aucun : la racine de la reponse).
+#[derive(Clone, Debug)]
+struct Noeud {
+    avant: Option<usize>,
+    pas: Pas,
 }
 
 /// UNE PHRASE QUE REND UNE ROUTE, et son chemin dans la reponse (`encarts[2].phrase`, `boite.rangs[0].phrases[1]`) : les
 /// cles traversees et le rang dans chaque liste. Le chemin n'est fait que des noms de la forme de la route : il dit au
 /// developpeur quelle phrase est fautive sans rien dire d'elle, ni de la compagnie (`Pas`).
-#[derive(Clone, Debug)]
-pub struct PhraseRendue {
-    chemin: String,
-    texte: String,
+#[derive(Clone, Copy, Debug)]
+pub struct PhraseSituee<'a> {
+    noeuds: &'a [Noeud],
+    phrase: &'a PhraseRendue,
 }
 
-impl PhraseRendue {
+impl PhraseSituee<'_> {
     pub fn texte(&self) -> &str {
-        &self.texte
+        &self.phrase.texte
     }
 
-    pub fn chemin(&self) -> &str {
-        &self.chemin
+    /// Son chemin, ecrit : `encarts[2].phrase`.
+    pub fn chemin(&self) -> String {
+        let mut pas = Vec::new();
+        let mut n = self.phrase.noeud;
+        // Chaque noeud ne nomme que des noeuds poses avant lui (`Parcours::poser`).
+        while let Some(i) = n {
+            let noeud = &self.noeuds[i];
+            pas.push(&noeud.pas);
+            n = noeud.avant;
+        }
+        pas.reverse();
+        chemin_ecrit(&pas)
     }
 
     /// Sa longueur, en caracteres.
     pub fn longueur(&self) -> usize {
-        self.texte.chars().count()
+        self.phrase.texte.chars().count()
     }
 }
 
@@ -2111,6 +2138,7 @@ impl<'de> serde::Deserialize<'de> for PhrasesRendues {
 /// salarie, un mois) : elle ne se dit pas, `*` la remplace. La cle d'un salarie que le logiciel donne est en capitales
 /// (`routes::fiches::ecriture`, `propre`) ; une cle importee tout en minuscules, d'un seul mot, passerait : le
 /// caviardage du journal des incidents (`compagnie::diagnostic`) la relit encore.
+#[derive(Clone, Debug)]
 enum Pas {
     Cle(String),
     /// Une cle qui peut etre une donnee : `*`.
@@ -2119,15 +2147,16 @@ enum Pas {
 }
 
 impl Pas {
-    fn de_la_cle(cle: &str) -> Pas {
+    /// La cle `cle`, que le parcours a lue : elle passe dans le pas sans copie.
+    fn de_la_cle(cle: String) -> Pas {
         let mut c = cle.chars();
         let nom = c.next().is_some_and(|p| p.is_ascii_lowercase()) && c.all(|x| x.is_ascii_lowercase() || x.is_ascii_digit() || x == '_');
-        if nom { Pas::Cle(cle.to_string()) } else { Pas::Masquee }
+        if nom { Pas::Cle(cle) } else { Pas::Masquee }
     }
 }
 
 /// Le chemin `pas`, ecrit : `encarts[2].phrase`.
-fn chemin_ecrit(pas: &[Pas]) -> String {
+fn chemin_ecrit(pas: &[&Pas]) -> String {
     let mut s = String::new();
     for p in pas {
         match p {
@@ -2149,22 +2178,59 @@ fn chemin_ecrit(pas: &[Pas]) -> String {
     s
 }
 
+/// Un pas du chemin present : pas encore pose (aucune phrase ne s'est trouvee au-dessous), ou pose, son noeud.
+enum Etape {
+    Libre(Pas),
+    Posee(usize),
+}
+
+/// Ce qu'une cle du rendu porte : une `phrase`, des `phrases`, une table de textes (`aides`, `mots_communs`), ou la
+/// forme de la route, qui se parcourt.
+enum SorteDeCle {
+    Phrase,
+    Phrases,
+    Table,
+    Forme,
+}
+
 /// Le parcours d'une valeur du rendu, qui range ses phrases dans `PhrasesRendues`, chacune avec le chemin qui y mene.
 struct Parcours<'a> {
     rendu: &'a mut PhrasesRendues,
-    chemin: &'a mut Vec<Pas>,
+    chemin: &'a mut Vec<Etape>,
 }
 
 impl Parcours<'_> {
-    /// La phrase `texte`, au chemin present suivi de `pas`.
-    fn situee(&mut self, pas: Option<Pas>, texte: String) -> PhraseRendue {
-        let un_pas = pas.is_some();
-        self.chemin.extend(pas);
-        let chemin = chemin_ecrit(self.chemin);
-        if un_pas {
-            self.chemin.pop();
+    /// LE CHEMIN PRESENT, POSE : chaque pas encore libre devient un noeud, a la suite de celui qui le precede ; son
+    /// dernier noeud (aucun : la racine).
+    fn poser(&mut self) -> Option<usize> {
+        let mut avant = None;
+        for e in self.chemin.iter_mut() {
+            let n = match e {
+                Etape::Posee(n) => *n,
+                Etape::Libre(pas) => {
+                    let pas = std::mem::replace(pas, Pas::Masquee);
+                    self.rendu.noeuds.push(Noeud { avant, pas });
+                    let n = self.rendu.noeuds.len() - 1;
+                    *e = Etape::Posee(n);
+                    n
+                }
+            };
+            avant = Some(n);
         }
-        PhraseRendue { chemin, texte }
+        avant
+    }
+
+    /// La phrase `texte`, au chemin present suivi de `pas` (aucun : la cle presente est la sienne).
+    fn situee(&mut self, pas: Option<Pas>, texte: String) -> PhraseRendue {
+        let avant = self.poser();
+        let noeud = match pas {
+            Some(pas) => {
+                self.rendu.noeuds.push(Noeud { avant, pas });
+                Some(self.rendu.noeuds.len() - 1)
+            }
+            None => avant,
+        };
+        PhraseRendue { noeud, texte }
     }
 }
 
@@ -2184,27 +2250,33 @@ impl<'de> serde::de::Visitor<'de> for Parcours<'_> {
 
     fn visit_map<A: serde::de::MapAccess<'de>>(mut self, mut m: A) -> Result<(), A::Error> {
         while let Some(cle) = m.next_key::<String>()? {
-            self.chemin.push(Pas::de_la_cle(&cle));
-            match cle.as_str() {
-                "phrase" => {
+            let sorte = match cle.as_str() {
+                "phrase" => SorteDeCle::Phrase,
+                "phrases" => SorteDeCle::Phrases,
+                "aides" | "mots_communs" => SorteDeCle::Table,
+                _ => SorteDeCle::Forme,
+            };
+            self.chemin.push(Etape::Libre(Pas::de_la_cle(cle)));
+            match sorte {
+                SorteDeCle::Phrase => {
                     if let Some(t) = m.next_value::<Option<String>>()? {
                         let p = self.situee(None, t);
                         self.rendu.phrase.push(p);
                     }
                 }
-                "phrases" => {
+                SorteDeCle::Phrases => {
                     for (n, t) in m.next_value::<Option<Vec<String>>>()?.into_iter().flatten().enumerate() {
                         let p = self.situee(Some(Pas::Rang(n)), t);
                         self.rendu.autres.push(p);
                     }
                 }
-                "aides" | "mots_communs" => {
+                SorteDeCle::Table => {
                     for (c, t) in m.next_value::<Option<std::collections::BTreeMap<String, String>>>()?.into_iter().flatten() {
-                        let p = self.situee(Some(Pas::de_la_cle(&c)), t);
+                        let p = self.situee(Some(Pas::de_la_cle(c)), t);
                         self.rendu.autres.push(p);
                     }
                 }
-                _ => m.next_value_seed(Parcours { rendu: &mut *self.rendu, chemin: &mut *self.chemin })?,
+                SorteDeCle::Forme => m.next_value_seed(Parcours { rendu: &mut *self.rendu, chemin: &mut *self.chemin })?,
             }
             self.chemin.pop();
         }
@@ -2214,7 +2286,7 @@ impl<'de> serde::de::Visitor<'de> for Parcours<'_> {
     fn visit_seq<A: serde::de::SeqAccess<'de>>(self, mut s: A) -> Result<(), A::Error> {
         let mut n = 0;
         loop {
-            self.chemin.push(Pas::Rang(n));
+            self.chemin.push(Etape::Libre(Pas::Rang(n)));
             let suite = s.next_element_seed(Parcours { rendu: &mut *self.rendu, chemin: &mut *self.chemin })?;
             self.chemin.pop();
             if suite.is_none() {

@@ -549,7 +549,7 @@ fn aiguillage(route: Route) -> Option<Service> {
 }
 
 /// Ce qu'un incident silencieux de la porte dit au developpeur d'une phrase : la route, et selon le cas le defaut, le
-/// chemin de la phrase dans la reponse (`socle::forme::PhraseRendue::chemin`), le signe qui l'a fait sonner et sa place
+/// chemin de la phrase dans la reponse (`socle::forme::PhraseSituee::chemin`), le signe qui l'a fait sonner et sa place
 /// (`affiche::defaut_de_la_phrase`), la place de la route et la longueur. Jamais la phrase, qui peut nommer un salarie.
 #[derive(serde::Serialize)]
 struct PhraseNotee<'a> {
@@ -629,14 +629,15 @@ fn phrase_a_sa_place(racine: &Path, route: Route, rendu: &Rendu) {
     // UNE PHRASE QUI N'EST PAS FAITE POUR L'ECRAN (un nom de fichier, un terme de code : `affiche::defaut`) : un
     // incident silencieux, sans la phrase.
     if let Some((p, d)) = rendu.phrases().toutes().find_map(|p| affiche::defaut_de_la_phrase(p.texte()).map(|d| (p, d))) {
-        let note = PhraseNotee::du_defaut(route.nom(), d, Some(p.chemin()));
+        let chemin = p.chemin();
+        let note = PhraseNotee::du_defaut(route.nom(), d, Some(&chemin));
         let resume = format!("Une phrase de la route {} n'est pas faite pour l'écran{} : {}.", route, note.ou(), d.defaut.corriger());
         note.noter(racine, "PhrasePasFaitePourLEcran", &resume);
     }
     let Some(place) = catalogue::catalogue().iter().find(|f| f.route == route).map(|f| f.phrase).filter(|p| *p > 0) else { return };
     let Some(p) = rendu.phrases().plus_longue().filter(|p| p.longueur() > place) else { return };
-    let longueur = p.longueur();
-    let note = PhraseNotee { place: Some(place), longueur: Some(longueur), chemin: Some(p.chemin()), ..PhraseNotee::de(route.nom()) };
+    let (longueur, chemin) = (p.longueur(), p.chemin());
+    let note = PhraseNotee { place: Some(place), longueur: Some(longueur), chemin: Some(&chemin), ..PhraseNotee::de(route.nom()) };
     let resume = format!("La phrase de la route {} passe sa place{} : {} caractères pour {}.", route, note.ou(), longueur, place);
     note.noter(racine, "PhraseTropLongue", &resume);
 }
