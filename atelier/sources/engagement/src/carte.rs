@@ -1015,7 +1015,20 @@ impl Brouillon {
         if change_l_emploi == Some(true) && CarteValide::ouvertures_de(self.nature()).iter().any(|(k, _, p)| *k == x && *p == PlaceDeLaCase::Rendue) {
             return Err(refus(format!("{} : l'emploi se choisit par la case « Métier ». Rien n'est écrit.", qui)));
         }
+        // UN AUTRE MOTIF DE RECOURS ferme les cases que l'ancien portait et que le nouveau ne porte pas (la personne
+        // remplacee, les mentions du CDD a objet defini) : elles quittent la carte avec lui, comme une case propre a
+        // une nature la quitte avec elle (`en_nature`) ; aucune case que l'ecran ne montre plus ne se refuse.
+        let portees_ailleurs: Vec<Champ> = match &ch {
+            Changement::MotifRecours(m) => {
+                let nat = self.nature().proprietes()?;
+                CarteValide::du_motif_de(self.nature()).iter().filter(|(_, porte)| !m.is_some_and(|m| porte(&nat, m))).map(|(k, _)| *k).collect()
+            }
+            _ => Vec::new(),
+        };
         ch.poser(&mut c);
+        for k in portees_ailleurs {
+            c.ote(k);
+        }
         *self = Brouillon::de_la_carte(&c, qui)?;
         Ok(())
     }
