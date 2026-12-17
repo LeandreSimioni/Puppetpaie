@@ -129,7 +129,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Changer des cases d'une carte ; validée, son brouillon se pose par-dessus elle.",
         charge: &ChargeCase::CHARGE,
         exemple: r#"{"mois":"2026-11","carte":{"neuve":"cddu_spectacle"},"changements":[{"case":"salarie","valeur":"FULLER"},{"case":"spectacle","valeur":"le-banc-des-menteurs"},{"case":"lignes","valeur":[{"rubrique":"cachet","quantite":{"cachets":1},"taux":150,"lieu":null,"dates":["2026-11-20"],"planning":[]}]}]}"#,
-        rend: "engagement (l'identité écrite, à passer à valider-engagement), brouillon (chacune des cases de sa nature, null tant qu'elle n'est pas remplie ; chaque grandeur écrite par elle-même), ouvertes (quand cette écriture a fait naître sa première ligne, ce que la carte montre jusqu'à ce que l'aperçu rende sa paie : cases, chacune sa place, sa ligne née comprise, et gestes_des_lignes ; null sinon), a_completer (ce qui lui manque pour être validé, ou null), apercu (la réponse de la route apercu sur le mois qui montre la carte, une fois écrite : le net de la carte et les nombres du mois), enregistre_a (vide si rien n'a changé), enregistre_dit (la note à montrer : l'heure de l'enregistrement, ou que rien n'a changé, et qu'il reste à compléter), gestes (pour une carte validée, ses gestes tels que son brouillon les laisse : annuler et modifier avec lui ; null pour une carte en saisie)",
+        rend: "engagement (l'identité écrite, à passer à valider-engagement), brouillon (chacune des cases de sa nature, null tant qu'elle n'est pas remplie ; chaque grandeur écrite par elle-même), ouvertes (quand cette écriture a fait naître sa première ligne, ce que la carte montre jusqu'à ce que l'aperçu rende sa paie : cases, chacune sa place, sa ligne née comprise, et gestes_des_lignes ; null sinon), a_completer (ce qui lui manque pour être validé, ou null), apercu (la réponse de la route apercu sur le mois qui montre la carte, une fois écrite : le net de la carte et les nombres du mois), enregistre_a (vide si rien n'a changé), enregistre_dit (la note à montrer : l'heure de l'enregistrement, ou que rien n'a changé, et qu'il reste à compléter), gestes (ceux de la carte, comme sa ligne les rend : en saisie, retirer et valider, dès la première écriture d'une carte neuve ; validée, tels que son brouillon les laisse : retirer, la porte des imprévus, et annuler et modifier avec lui)",
         refus: &[OPERATION, FORME, MANQUE],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Brouillon,
@@ -454,9 +454,10 @@ struct CarteEcrite {
     enregistre_a: Option<socle::paris::Moment>,
     /// La note que la page montre telle quelle (`enveloppe::enregistre_dit`).
     enregistre_dit: String,
-    /// Les gestes d'une carte validee, tels que son brouillon les laisse (`GestesDeLaCarte`) : « Annuler » et « Modifier
-    /// l'engagement » avec lui. `null` pour une carte en saisie : ses gestes ne changent pas.
-    gestes: Option<crate::engagement::GestesDeLaCarte>,
+    /// LES GESTES DE LA CARTE ECRITE (`GestesDeLaCarte`), les memes que sa ligne (`etat-par-engagement`) : en saisie,
+    /// « Retirer cet engagement » et « Valider l'engagement », des la premiere ecriture d'une carte neuve (#1005) ;
+    /// validee, tels que son brouillon les laisse, « Annuler » et « Modifier l'engagement » avec lui.
+    gestes: crate::engagement::GestesDeLaCarte,
 }
 
 /// LA NOTE D'UNE CARTE ECRITE (`enregistre_dit`) : l'heure, ou que rien n'a change, et, quand il lui manque un fait,
@@ -1522,7 +1523,7 @@ fn enregistrer_saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: Cha
         if refus_du_mois.is_err() {
             let (apercu, a_completer) = le_mois_de_la_carte(ctx, compagnie, mois, i);
             return Ok(CarteEcrite {
-                gestes: None,
+                gestes: crate::engagement::GestesDeLaCarte::de(mois, i, false, false),
                 phrase: avec_les_heures_a_venir(Phrase::fixe(crate::enveloppe::RIEN_N_A_CHANGE), heures_a_venir(&brouillon)?),
                 mois,
                 engagement: i.clone(),
@@ -1761,7 +1762,7 @@ fn brouillon_d_une_carte_validee(ctx: &Contexte, compagnie: &VariablesDeLaCompag
     let (apercu, a_completer) = le_mois_de_la_carte(ctx, compagnie, mois, id);
     let a = change.then(|| socle::temps::secondes().a_la_seconde());
     Ok(CarteEcrite {
-        gestes: Some(gestes),
+        gestes,
         phrase: match a_venir {
             Some(n) => socle::phrase!("{} {}", phrase, n),
             None => phrase,
@@ -1802,7 +1803,7 @@ fn carte_ecrite(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, 
     refaire_les_affiches(ctx, ecran, Some(&id))?;
     let a = socle::temps::secondes().a_la_seconde();
     Ok(CarteEcrite {
-        gestes: None,
+        gestes: crate::engagement::GestesDeLaCarte::de(ecran, &id, false, false),
         phrase: avec_les_heures_a_venir(
             match &a_completer {
                 Some(m) => socle::phrase!("Carte enregistrée ; à compléter avant de valider : {}", m.phrase()),
@@ -1853,7 +1854,7 @@ fn enregistrer_le_versement(
     if applique.is_ok() && brouillon.en_carte() == avant {
         let (apercu, a_completer) = le_mois_de_la_carte(ctx, compagnie, mois, &id);
         return Ok(CarteEcrite {
-            gestes: None,
+            gestes: crate::engagement::GestesDeLaCarte::du_versement(mois, &id, false, false),
             phrase: Phrase::fixe(crate::enveloppe::RIEN_N_A_CHANGE),
             mois,
             engagement: id,
@@ -1896,7 +1897,7 @@ fn versement_ecrit(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Moi
     let (apercu, a_completer) = le_mois_de_la_carte(ctx, compagnie, mois, &id);
     let a = socle::temps::secondes().a_la_seconde();
     Ok(CarteEcrite {
-        gestes: None,
+        gestes: crate::engagement::GestesDeLaCarte::du_versement(mois, &id, false, false),
         phrase: match &a_completer {
             Some(m) => socle::phrase!("Carte enregistrée ; à compléter avant de valider : {}", m.phrase()),
             None => Phrase::fixe("Carte enregistrée."),

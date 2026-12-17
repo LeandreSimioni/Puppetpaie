@@ -513,9 +513,12 @@ function poserLaCarteEcrite(div, r) {
   // jusqu'à la paie que l'aperçu rendra. Sinon (`null`), la carte garde ce qu'elle montrait.
   if (r.ouvertes) div._ouvertes = r.ouvertes;
   div._aCompleter = r.a_completer;
+  // SES GESTES, tels que la route les rend (`gestes`) : la carte que cette écriture a fait naître les montre aussitôt,
+  // avant que sa ligne soit lue.
+  div._gestes = r.gestes;
   // Validée : ses gestes, tels que son brouillon les laisse (« Annuler » et « Modifier l'engagement » avec lui).
   // On y travaille : elle reste ouverte, même revenue telle qu'elle est validée.
-  if (r.gestes && div._ligne) {
+  if (div._ligne && div._ligne.valide) {
     div._ligne = { ...div._ligne, gestes: r.gestes };
     if (ETATS_ENGAGEMENTS) ETATS_ENGAGEMENTS.set(div.dataset.engagement, div._ligne);
     div._ouverte = true;
@@ -932,11 +935,12 @@ function peindreLesEtats(div) {
   const cible = div.querySelector(".etats");
   if (!cible) return;
   const ligne = div._ligne;
-  // LES GESTES DE LA CARTE, tels que sa ligne les rend (`gestes`) ; une carte neuve jamais écrite, ceux que la route
-  // trousse des cartes rend pour elle (`nouvelle_carte.gestes`), une fois lue. Une carte écrite sans ligne : `etat-par-engagement` a refusé, et
-  // sa phrase se dit à la place des gestes ; pas encore lu, rien. La porte des imprévus (`imprevu` : son mot, et la
+  // LES GESTES DE LA CARTE, tels que sa ligne les rend (`gestes`) ; une carte écrite dont la ligne n'est pas lue, ceux
+  // que son écriture a rendus (`enregistrer-saisie`, `_gestes`) ; une carte neuve jamais écrite, ceux que la route
+  // trousse des cartes rend pour elle (`nouvelle_carte.gestes`), une fois lue. Une carte écrite sans ligne : si
+  // `etat-par-engagement` a refusé, sa phrase se dit aussi. La porte des imprévus (`imprevu` : son mot, et la
   // charge de la boîte qu'elle ouvre) : celle d'un engagement validé.
-  const g = ligne ? ligne.gestes : !div.dataset.engagement && trousseDuMois() ? NOUVELLE_CARTE.gestes : null;
+  const g = ligne ? ligne.gestes : div.dataset.engagement ? div._gestes : trousseDuMois() ? NOUVELLE_CARTE.gestes : null;
   const imprevu = g && g.imprevu ? `<button type="button" class="lien e-imprevu-btn">${echapper(g.imprevu.libelle)}</button>` : "";
   // « Avancé » (`titreDeLAvance`) s'ouvre par un geste de cette rangée, à côté des autres ; ses cases viennent au-dessus
   // d'elle.
@@ -945,10 +949,11 @@ function peindreLesEtats(div) {
   const bouton = (a, classe) => (a ? `<button class="${classeDuGeste(a)} ${classe}">${echapper(a.libelle)}</button>` : "");
   // Validé et ouvert : il se réduit d'un clic à côté (`reduireLaCarte`) ;
   // avec un brouillon, « Annuler » et « Modifier l'engagement », en bas.
-  const gestes = g
+  const refus = !ligne && div.dataset.engagement && ETATS_REFUS ? `<span class="encart erreur">${htmlDuRefus(ETATS_REFUS)}</span>` : "";
+  const gestes = refus + (g
     ? [bouton(g.retirer, "retirer-engagement"), bouton(g.annuler, "v-annuler"), bouton(g.modifier, "v-modifier"),
       bouton(g.valider, "v-valider")].join("")
-    : div.dataset.engagement && ETATS_REFUS ? `<span class="encart erreur">${htmlDuRefus(ETATS_REFUS)}</span>` : "";
+    : "");
   const valide = !!(ligne && ligne.valide);
   // Les pièces parties s'ouvrent par leur carré (`lien`, `bandeauEtats`) : la ligne de la validation ne les redit pas,
   // ni le nom et le spectacle, que les cases de la carte disent.
