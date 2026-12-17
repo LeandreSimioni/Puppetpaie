@@ -54,7 +54,9 @@ impl<'de> serde::Deserialize<'de> for NumeroContrat {
 impl droit::fiche::FormeDeCase for NumeroContrat {
     const SORTE: droit::fiche::SorteDeCase = droit::fiche::SorteDeCase::Texte;
     const RANGER: Option<fn(&str) -> String> = Some(NumeroContrat::rangee);
-    const CODE: bool = true;
+    // Pas un code : de 5 a 20 caracteres, espaces compris, il peut porter un nom (« Dupont Marie ») ; il part a
+    // l'editeur masque, sauf la ou la compagnie le connait deja (`routes::masque::connue`).
+    const CODE: bool = false;
 }
 
 /// Les caracteres accentues qu'un numero de contrat admet (§ 4.4.11).

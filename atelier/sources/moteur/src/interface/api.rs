@@ -43,7 +43,7 @@ pub fn route(racine: &Path, nom: Route, charge: &Charge) -> Reponse {
 /// et ce qui peut y designer une personne reduit a sa forme (`Charge::a_noter`). Une charge qui ne se masque pas (la
 /// table des fiches ne dit pas une case) se note sans charge, et sa panne se dit au fil.
 fn noter_au_fil(racine: &Path, origine: compagnie::diagnostic::OrigineDeLAppel, nom: Route, charge: &Charge, duree: std::time::Duration, compteurs: Option<&socle::compteurs::Compteurs>, issue: Result<(), (&str, &str)>) {
-    match charge.a_noter(nom) {
+    match charge.a_noter(nom, racine) {
         Ok(notee) => compagnie::diagnostic::noter_route(racine, origine, nom.nom(), routes::est_une_ecriture(nom), Some(&notee), duree, compteurs, issue),
         Err(e) => {
             compagnie::diagnostic::noter_moteur(&format!("La charge de {} ne se masque pas : {}", nom, e.phrase));

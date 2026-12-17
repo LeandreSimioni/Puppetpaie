@@ -1205,6 +1205,12 @@ impl Catalogues {
         RubriquesDeLaCompagnie { rubriques: self.lues.rubriques.clone() }
     }
 
+    /// LE CATALOGUE CONNAIT-IL LE CODE `code`, a une epoque quelconque : une rubrique livree, ou une que la compagnie
+    /// ecrit. Il ne construit aucune epoque.
+    pub fn connait(&self, code: &str) -> bool {
+        self.livree.rangees.iter().any(|(c, _, _)| c.as_str() == code) || self.lues.rubriques.iter().any(|(c, _)| c.as_str() == code)
+    }
+
     /// LA RUBRIQUE DU CODE `code`, telle qu'elle vaut a `jour` ; `None` : le catalogue ne l'a pas. Un catalogue qui ne se
     /// construit pas refuse. La seule recherche d'une rubrique par son code.
     pub fn rubrique_du_code(&self, code: &CodeDeRubrique, jour: &Jour) -> R<Option<Rubrique>> {

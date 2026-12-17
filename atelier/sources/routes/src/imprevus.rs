@@ -318,6 +318,8 @@ struct JourARetirer(Jour);
 
 impl crate::declaration::ValeurDeLaCharge<crate::declaration::ParSaForme> for JourARetirer {
     const FORME: crate::catalogue::Forme = crate::catalogue::Forme::ChoixRendu;
+    /// Un jour, que son type lit : en clair.
+    const MASQUE: crate::declaration::MasqueDuType = crate::declaration::MasqueDuType::Code;
 }
 
 charge! {

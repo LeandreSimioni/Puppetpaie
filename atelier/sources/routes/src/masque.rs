@@ -45,3 +45,17 @@ pub(crate) fn masquer_avec(texte: &str, vocabulaire: &HashSet<String>) -> String
 pub(crate) fn masquer(texte: &str) -> String {
     masquer_avec(texte, &HashSet::new())
 }
+
+/// LA COMPAGNIE `racine` A-T-ELLE DEJA `nom` DANS SES FICHIERS, comme `c` le dit (`socle::forme::Connue`) : un spectacle
+/// de sa fiche, une rubrique de son catalogue (livree ou la sienne), un numero de contrat d'un de ses engagements. Lu par
+/// le mur, une fois par geste (`mur::lu`, `engagement::stock::Stock::du_dossier`) ; ce qui ne se lit pas refuse, et la
+/// charge ne part pas a moitie masquee (`enveloppe::Charge::a_noter`).
+pub(crate) fn connue(racine: &std::path::Path, c: socle::forme::Connue, nom: &str) -> socle::echec::R<bool> {
+    use socle::forme::Connue;
+    let lu = mur::lu(racine)?;
+    match c {
+        Connue::Spectacle => Ok(lu.spectacles.fiches.contains_key(nom)),
+        Connue::Rubrique => Ok(lu.catalogues()?.connait(nom)),
+        Connue::Contrat => Ok(engagement::stock::Stock::du_dossier(racine, &lu.catalogues)?.porte_le_numero(nom)),
+    }
+}

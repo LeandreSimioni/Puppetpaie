@@ -256,7 +256,9 @@ impl Charge {
     /// clair, un objet cle par cle, sinon sa forme). Une cle que la charge ne declare pas se masque entiere. C'est le seul
     /// masque d'une charge : ce qui en part (`socle::forme::ObjetMasque`) ne repasse pas par le nom de ses cles a la
     /// frontiere. La table des fiches qui ne dit pas une case refuse : la panne remonte, rien ne part a moitie masque.
-    pub fn a_noter(&self, route: Route) -> R<socle::forme::ObjetMasque> {
+    /// Un texte qu'un type ouvert lit (la cle d'un spectacle, un code de rubrique, un numero de contrat) part en clair si la
+    /// compagnie `racine` l'a deja sous ce nom (`masque::connue`), entier sinon.
+    pub fn a_noter(&self, route: Route, racine: &std::path::Path) -> R<socle::forme::ObjetMasque> {
         let champs: Vec<&'static crate::declaration::ChampDuType> = catalogue::FICHES.iter().flat_map(|l| l.iter()).filter(|f| f.route == route).flat_map(|f| f.charge.champs.iter()).collect();
         // La fiche que la charge nomme : ses changements se lisent dans sa table. Un nom qui ne se lit pas (`Err`) ou qu'elle
         // ne donne pas ne dit aucune table : chaque valeur qui en depend se masque entiere (ci-dessous) ; la route, elle,
@@ -281,10 +283,13 @@ impl Charge {
                     },
                     Ok(None) | Err(_) => Masque::Entier,
                 },
-                // La cle d'une fiche : celle d'un spectacle, lue comme telle, en clair ; toute autre (un salarie, une fiche
-                // que la charge ne nomme pas lisiblement), entiere.
+                // La cle d'une fiche : celle d'un spectacle, lue comme telle, en clair si la compagnie a ce spectacle ;
+                // toute autre (un salarie, une fiche que la charge ne nomme pas lisiblement), entiere.
                 _ if matches!(c.masque, crate::declaration::MasqueDuType::CleDeLaFiche) => match &fiche {
-                    Ok(Some(droit::fiche::NomDeFiche::Spectacle)) => Masque::SiLisible { lu: socle::forme::se_lit::<Option<droit::contexte::IdSpectacle>>, si_lue: Box::new(Masque::Clair) },
+                    Ok(Some(droit::fiche::NomDeFiche::Spectacle)) => Masque::SiLisible {
+                        lu: socle::forme::se_lit::<Option<droit::contexte::IdSpectacle>>,
+                        si_lue: Box::new(Masque::SiConnue(socle::forme::Connue::Spectacle)),
+                    },
                     Ok(Some(droit::fiche::NomDeFiche::Salarie | droit::fiche::NomDeFiche::Entreprise) | None) | Err(_) => Masque::Entier,
                 },
                 _ if c.carte => Masque::ParCase {
@@ -297,7 +302,7 @@ impl Charge {
                 _ => Masque::SiLisible { lu: c.lu, si_lue: Box::new(c.masque.masque()) },
             })
         };
-        let mut objet = self.objet.masquer(&de_la_cle, &crate::masque::masquer)?;
+        let mut objet = self.objet.masquer(&de_la_cle, &crate::masque::masquer, &|c, nom| crate::masque::connue(racine, c, nom))?;
         for s in cases_secretes(route) {
             objet.taire(s, SECRET_MASQUE);
         }

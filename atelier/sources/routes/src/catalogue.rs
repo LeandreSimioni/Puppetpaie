@@ -760,6 +760,7 @@ impl Forme {
     pub(crate) const fn masque_de_la_case(c: engagement::saisie::Champ) -> crate::declaration::MasqueDuType {
         use crate::declaration::masque_de;
         use engagement::saisie::Champ as C;
+        use crate::declaration::MasqueDuType;
         match c {
             C::Numero => masque_de::<_, engagement::numeros::NumeroContrat>(),
             C::PcsEse => masque_de::<_, droit::fiche::CodePcsEse>(),
@@ -768,7 +769,17 @@ impl Forme {
             C::StatutConventionnel => masque_de::<_, droit::fiche::StatutConventionnel>(),
             C::StatutCategorielRc => masque_de::<_, droit::fiche::StatutCategorielRc>(),
             C::ModaliteTempsTravail => masque_de::<_, droit::natures::ModaliteDuTempsDeTravail>(),
-            c => crate::declaration::MasqueDuType::ParSaForme(Forme::de_la_case(c)),
+            C::Etablissement => masque_de::<_, droit::fiche::Nic>(),
+            C::Metier => masque_de::<_, droit::emplois::CodeEmploi>(),
+            C::Nature => masque_de::<_, droit::natures::NatureDeContrat>(),
+            C::MotifRecours => masque_de::<_, droit::natures::MotifDeRecours>(),
+            // Les types fermes de leur changement (`engagement::carte::Changement`) les ont lus.
+            C::MotifRupture | C::Transaction => MasqueDuType::Code,
+            // Le changement les lit en texte (`engagement::carte::Changements`) : le spectacle, en clair s'il est un de
+            // la compagnie ; le modele, en clair si son type, ferme, le lit.
+            C::Spectacle => MasqueDuType::Ouvert(socle::forme::Connue::Spectacle),
+            C::ModeleContrat => MasqueDuType::LuPar(socle::forme::se_lit::<engagement::carte::IdDeModele>),
+            c => MasqueDuType::ParSaForme(Forme::de_la_case(c)),
         }
     }
 
@@ -795,15 +806,17 @@ impl Forme {
     /// tape ou se colle en texte (un nom, un NIR, un IBAN, un courriel, un dossier du poste, un fichier, une capture) et le
     /// choix d'une personne (la cle d'un salarie, que son nom fait ; un NIR : `ChoixDUnePersonne`, `ChoixDePersonnes`)
     /// peuvent designer une personne : entiers. Un jour, un mois, une periode, un nombre, un montant, une quantite, un
-    /// oui-non, un choix d'une liste fermee ou de ce que la route rend (une rubrique, un metier, une nature, un spectacle,
-    /// une convention : l'editeur en a besoin pour corriger, et ils ne designent personne) : clairs. Une valeur faite de parties : partie par partie, par la forme de chacune ; des lignes de paie :
-    /// cle par cle, par la forme de chaque cle (`de_la_cle`). Une valeur composee que rien ne decrit (un objet, des rangees
-    /// dont la charge ne declare pas les parties), et une partie ou une cle qui n'est pas declaree : entieres.
+    /// oui-non, un choix d'une liste fermee (son type, `Choix`, la porte) : clairs. Un choix de ce que la route rend
+    /// (`ChoixRendu`) : la forme ne dit pas si son type est ferme ; entier, sauf ce que le type dit de plus (un code ferme,
+    /// `MasqueDuType::Code` ; un nom que la compagnie connait, `MasqueDuType::Ouvert`). Une valeur faite de parties :
+    /// partie par partie, par la forme de chacune ; des lignes de paie : cle par cle (`masque_de_la_cle`). Une valeur
+    /// composee que rien ne decrit (un objet, des rangees dont la charge ne declare pas les parties), et une partie ou une
+    /// cle qui n'est pas declaree : entieres.
     pub(crate) fn masque(self) -> socle::forme::Masque {
         use socle::forme::Masque;
         match self {
-            Forme::OuiNon | Forme::Nombre | Forme::Montant | Forme::Mois | Forme::Periode | Forme::Date | Forme::DateOuJourEtMois | Forme::Jours | Forme::Quantite | Forme::Choix(_) | Forme::PlusieursChoix(_) | Forme::ChoixRendu | Forme::PlusieursChoixRendus => Masque::Clair,
-            Forme::Texte | Forme::TextePropose | Forme::TexteLong | Forme::Liste | Forme::ChoixDUnePersonne | Forme::ChoixDePersonnes | Forme::Html | Forme::Fichier(_) | Forme::Fichiers | Forme::Dossier | Forme::MotDePasse | Forme::Captures | Forme::Objet => Masque::Entier,
+            Forme::OuiNon | Forme::Nombre | Forme::Montant | Forme::Mois | Forme::Periode | Forme::Date | Forme::DateOuJourEtMois | Forme::Jours | Forme::Quantite | Forme::Choix(_) | Forme::PlusieursChoix(_) => Masque::Clair,
+            Forme::Texte | Forme::TextePropose | Forme::TexteLong | Forme::Liste | Forme::ChoixRendu | Forme::PlusieursChoixRendus | Forme::ChoixDUnePersonne | Forme::ChoixDePersonnes | Forme::Html | Forme::Fichier(_) | Forme::Fichiers | Forme::Dossier | Forme::MotDePasse | Forme::Captures | Forme::Objet => Masque::Entier,
             Forme::Parties(parties) | Forme::Rangees(parties) if !parties.is_empty() => {
                 Masque::ParCle(Box::new(move |cle| Ok(parties.iter().find(|p| p.cle == cle).map_or(Masque::Entier, |p| p.forme.masque()))))
             }
@@ -812,10 +825,24 @@ impl Forme {
             // entiere.
             Forme::Lignes => Masque::ParCle(Box::new(|cle| {
                 Ok(match cle_de_ligne(cle) {
-                    Ok(c) => Forme::de_la_cle(c).masque(),
+                    Ok(c) => Forme::masque_de_la_cle(c),
                     Err(_) => Masque::Entier,
                 })
             })),
+        }
+    }
+
+    /// CE QUI SE MASQUE DE LA VALEUR D'UNE CLE D'UNE LIGNE DE PAIE (`engagement::ligne::Cle`), lue dans le type de la
+    /// ligne (`engagement::ligne::LigneDonnee`) : la rubrique (`CodeDeRubrique`, ouvert), en clair si la compagnie la
+    /// connait ; le genre, le territoire, le pays, le palier, le taux majore et le mois rappele, des choix que leurs types
+    /// ferment, en clair ; une autre cle, par sa forme (`de_la_cle`).
+    fn masque_de_la_cle(c: engagement::ligne::Cle) -> socle::forme::Masque {
+        use engagement::ligne::Cle as C;
+        use socle::forme::Masque;
+        match c {
+            C::Rubrique => Masque::SiConnue(socle::forme::Connue::Rubrique),
+            C::Genre | C::Territoire | C::Pays | C::Affectation | C::Majore | C::MoisRappele => Masque::Clair,
+            c => Forme::de_la_cle(c).masque(),
         }
     }
 }

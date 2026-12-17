@@ -554,10 +554,11 @@ impl Objet {
     /// L'OBJET, CHAQUE CLE MASQUEE SELON CE QUE `de_la_cle` DIT D'ELLE (`Masque` ; ce qui se note d'une charge,
     /// `routes::enveloppe::Charge::a_noter`), ses textes et ses nombres changes par `changer`. Ce que `de_la_cle` ne sait
     /// pas dire refuse, et rien n'est rendu masque a moitie : l'objet n'est change que si tout se dit.
-    pub fn masquer(&self, de_la_cle: &dyn Fn(&str) -> R<Masque>, changer: &dyn Fn(&str) -> String) -> R<ObjetMasque> {
+    /// `connue` dit si la compagnie a deja un texte sous ce nom dans ses fichiers (`Masque::SiConnue`).
+    pub fn masquer(&self, de_la_cle: &dyn Fn(&str) -> R<Masque>, changer: &dyn Fn(&str) -> String, connue: &dyn Fn(Connue, &str) -> R<bool>) -> R<ObjetMasque> {
         let mut o = self.0.clone();
         for (k, x) in o.iter_mut() {
-            masquer_dans(x, &de_la_cle(k)?, changer)?;
+            masquer_dans(x, &de_la_cle(k)?, changer, connue)?;
         }
         Ok(ObjetMasque(Objet(o)))
     }
@@ -811,6 +812,20 @@ pub enum Masque {
     /// Une valeur que son type lit (`lu`) se masque selon `si_lue` ; une valeur qu'il refuse peut tout porter (un nom tape
     /// dans la case d'un jour, d'un choix, d'un code), et part entiere.
     SiLisible { lu: SeLit, si_lue: Box<Masque> },
+    /// Un texte qu'un type ouvert lit (il accepte tout texte non vide : la cle d'un spectacle, un code de rubrique, un
+    /// numero de contrat) : en clair si la compagnie le connait deja sous ce nom dans ses fichiers (`Connue`), entier
+    /// sinon. Une valeur qui n'est ni texte ni nulle, entiere.
+    SiConnue(Connue),
+}
+
+/// CE QUE LA COMPAGNIE CONNAIT DEJA SOUS UN NOM DANS SES FICHIERS (`Masque::SiConnue`) : un spectacle de sa fiche, une
+/// rubrique de son catalogue, un numero de contrat d'un de ses engagements. Un tel nom ne designe personne de neuf : il
+/// part en clair ; un autre texte, que le type ouvert a lu, peut tout porter.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Connue {
+    Spectacle,
+    Rubrique,
+    Contrat,
 }
 
 /// CE QUI DIT SI UNE VALEUR SE LIT PAR UN TYPE (`se_lit::<T>`, que le type du champ ou du changement donne a
@@ -825,8 +840,9 @@ pub fn se_lit<T: serde::de::DeserializeOwned>(v: &Value) -> bool {
     T::deserialize(v).is_ok()
 }
 
-/// LA VALEUR `v` MASQUEE SELON `m` (`Masque`), ses textes et ses nombres changes par `changer` (`changer_les_textes_dans`).
-fn masquer_dans(v: &mut Value, m: &Masque, changer: &dyn Fn(&str) -> String) -> R<()> {
+/// LA VALEUR `v` MASQUEE SELON `m` (`Masque`), ses textes et ses nombres changes par `changer` (`changer_les_textes_dans`) ;
+/// `connues` dit ce que la compagnie a deja sous un nom (`Masque::SiConnue`).
+fn masquer_dans(v: &mut Value, m: &Masque, changer: &dyn Fn(&str) -> String, connues: &dyn Fn(Connue, &str) -> R<bool>) -> R<()> {
     match m {
         Masque::Clair => {}
         Masque::Entier => changer_les_textes_dans(v, &[], changer),
@@ -835,15 +851,24 @@ fn masquer_dans(v: &mut Value, m: &Masque, changer: &dyn Fn(&str) -> String) -> 
                 changer_les_textes_dans(v, chemin, changer);
             }
         }
+        Masque::SiConnue(c) => match v {
+            Value::String(t) => {
+                if !connues(*c, t)? {
+                    *t = changer(t);
+                }
+            }
+            Value::Null => {}
+            Value::Bool(_) | Value::Number(_) | Value::Array(_) | Value::Object(_) => changer_les_textes_dans(v, &[], changer),
+        },
         Masque::ParCle(de_la_cle) => match v {
             Value::Object(o) => {
                 for (k, x) in o.iter_mut() {
-                    masquer_dans(x, &de_la_cle(k)?, changer)?;
+                    masquer_dans(x, &de_la_cle(k)?, changer, connues)?;
                 }
             }
             Value::Array(l) => {
                 for x in l.iter_mut() {
-                    masquer_dans(x, m, changer)?;
+                    masquer_dans(x, m, changer, connues)?;
                 }
             }
             Value::Null => {}
@@ -864,7 +889,7 @@ fn masquer_dans(v: &mut Value, m: &Masque, changer: &dyn Fn(&str) -> String) -> 
                             for (k, y) in o.iter_mut() {
                                 match k.as_str() {
                                     "case" if lisible || connue(&case) => {}
-                                    "valeur" => masquer_dans(y, &de_la_valeur, changer)?,
+                                    "valeur" => masquer_dans(y, &de_la_valeur, changer, connues)?,
                                     _ => changer_les_textes_dans(y, &[], changer),
                                 }
                             }
@@ -877,7 +902,7 @@ fn masquer_dans(v: &mut Value, m: &Masque, changer: &dyn Fn(&str) -> String) -> 
             Value::Bool(_) | Value::Number(_) | Value::String(_) | Value::Object(_) => changer_les_textes_dans(v, &[], changer),
         },
         Masque::SiLisible { lu, si_lue } => match lu(v) {
-            true => masquer_dans(v, si_lue, changer)?,
+            true => masquer_dans(v, si_lue, changer, connues)?,
             false => changer_les_textes_dans(v, &[], changer),
         },
     }

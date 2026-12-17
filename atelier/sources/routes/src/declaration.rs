@@ -160,29 +160,43 @@ formes! {
     Forme::Mois => [socle::mois::Mois],
     Forme::Periode => [socle::mois::PeriodeDemandee],
     Forme::MotDePasse => [socle::secret::Secret],
-    // Une liste fermee de la norme, sans libelles dans son type : la route qui la fait choisir rend ses valeurs et
-    // leurs libelles a cote (les nomenclatures de `imprevus`, la nature d'une carte, le classement d'un metier, le lieu
-    // d'une obligation).
-    Forme::ChoixRendu => [
-        droit::arrets::MotifDArret,
-        droit::arrets::MotifDeReprise,
-        droit::permanents::MotifDeSuspension,
-        droit::natures::NatureDeContrat,
-        // Le motif de recours d'un CDD repris : `importation-nature` rend ceux que sa nature admet.
-        droit::natures::MotifDeRecours,
-        droit::fiche::StatutConventionnel,
-        declarations::obligations::LieuHorsDsn,
-        // Le niveau d'un metier dans la grille de fonctions de la convention : la carte rend ceux de sa grille.
-        droit::minima::CleDeGrille,
-        // La profession de la deduction forfaitaire specifique : la route rend les libelles de la fiche du salarie.
-        droit::fiche::ProfessionDfs,
-    ],
+    // Le niveau d'un metier dans la grille de fonctions de la convention : la carte rend ceux de sa grille. Une cle
+    // opaque, qui lit tout texte : elle part entiere (`Forme::ChoixRendu`).
+    Forme::ChoixRendu => [droit::minima::CleDeGrille],
     Forme::Objet => [socle::forme::Liste],
 }
 
-/// UN CODE QUI SE TAPE (un numero de contrat, un code emploi, une rubrique, un identifiant de la norme, un NIC, un IDCC, la
-/// cle d'un spectacle, d'une compagnie, d'un incident) : un texte que son type lit, qui ne designe personne et dont
-/// l'editeur a besoin pour corriger : il part en clair (`MasqueDuType::Code`), quand son type le lit.
+/// UNE LISTE FERMEE DE LA NORME, SANS LIBELLES DANS SON TYPE : la route qui la fait choisir rend ses valeurs et leurs
+/// libelles a cote (les nomenclatures de `imprevus`, la nature d'une carte, le classement d'un metier, le lieu d'une
+/// obligation). Son type ne lit qu'un de ses codes : il part en clair (`MasqueDuType::Code`).
+macro_rules! choix_rendus_fermes {
+    ($($t:ty),* $(,)?) => {
+        $(
+            impl ValeurDeLaCharge<ParSaForme> for $t {
+                const FORME: Forme = Forme::ChoixRendu;
+                const MASQUE: MasqueDuType = MasqueDuType::Code;
+            }
+        )*
+    };
+}
+
+choix_rendus_fermes!(
+    droit::arrets::MotifDArret,
+    droit::arrets::MotifDeReprise,
+    droit::permanents::MotifDeSuspension,
+    droit::natures::NatureDeContrat,
+    // Le motif de recours d'un CDD repris : `importation-nature` rend ceux que sa nature admet.
+    droit::natures::MotifDeRecours,
+    droit::fiche::StatutConventionnel,
+    declarations::obligations::LieuHorsDsn,
+    // La profession de la deduction forfaitaire specifique : la route rend les libelles de la fiche du salarie.
+    droit::fiche::ProfessionDfs,
+);
+
+/// UN CODE QUI SE TAPE (un code emploi, un identifiant de la norme, un NIC, un IDCC, la cle d'un incident) : un texte que
+/// son type ferme (une liste, ou la forme d'un code de la norme, courte et bornee) et qui ne peut donc porter ni un nom
+/// ni une phrase ; l'editeur en a besoin pour corriger : il part en clair (`MasqueDuType::Code`), quand son type le lit.
+/// Un type qui lit tout texte non vide, ou de longueur libre, n'est pas un code (`ouverts!`, `textes_libres!`).
 macro_rules! codes {
     ($($t:ty),* $(,)?) => {
         $(
@@ -197,7 +211,6 @@ macro_rules! codes {
 codes!(
     compagnie::incidents::CleDIncident,
     socle::paris::HeureDuJour,
-    droit::contexte::IdSpectacle,
     droit::fiche::Nic,
     droit::fiche::CodePcsEse,
     droit::fiche::CodeEmploiFt,
@@ -210,15 +223,48 @@ codes!(
     // Le nom d'une case d'une fiche : ses libelles sont dans la table des fiches, et propres a chacune.
     droit::fiche::CaseDeFiche,
     droit::emplois::CodeEmploi,
-    droit::catalogue::CodeDeRubrique,
-    documents::ecritures_comptables::NumeroDeCompte,
     droit::natures::IdentifiantDeDeclaration,
-    engagement::numeros::NumeroContrat,
     engagement::carte::IdDeModele,
+    compagnie::installation::CouleurDeCompagnie,
+);
+
+/// UN TEXTE QU'UN TYPE OUVERT LIT (il accepte tout texte non vide, ou de longueur libre, espaces compris : « Dupont
+/// Marie » est un numero de contrat de la norme) et que la compagnie peut deja avoir sous ce nom dans ses fichiers : en
+/// clair si elle l'a (`MasqueDuType::Ouvert`, `socle::forme::Connue`), entier sinon.
+macro_rules! ouverts {
+    ($($t:ty => $connue:expr),* $(,)?) => {
+        $(
+            impl ValeurDeLaCharge<ParSaForme> for $t {
+                const FORME: Forme = Forme::Texte;
+                const MASQUE: MasqueDuType = MasqueDuType::Ouvert($connue);
+            }
+        )*
+    };
+}
+
+ouverts!(
+    droit::contexte::IdSpectacle => socle::forme::Connue::Spectacle,
+    droit::catalogue::CodeDeRubrique => socle::forme::Connue::Rubrique,
+    engagement::numeros::NumeroContrat => socle::forme::Connue::Contrat,
+);
+
+/// UN TEXTE QU'UN TYPE OUVERT LIT, SANS LISTE DE LA COMPAGNIE QUI LE CONNAISSE (un identifiant d'un tiers, le nom d'un
+/// dossier, une cle opaque) : il peut tout porter, et part entier (sa forme, `Forme::Texte`).
+macro_rules! textes_libres {
+    ($($t:ty),* $(,)?) => {
+        $(
+            impl ValeurDeLaCharge<ParSaForme> for $t {
+                const FORME: Forme = Forme::Texte;
+            }
+        )*
+    };
+}
+
+textes_libres!(
+    documents::ecritures_comptables::NumeroDeCompte,
     envois::retours::IdDeFlux,
     envois::drive::IdDrive,
     compagnie::installation::IdDeCompagnie,
-    compagnie::installation::CouleurDeCompagnie,
 );
 
 /// Les contrats d'organismes saisis (`organismes-enregistrer`), sous la cle de chacun : sa reference et le code de son
@@ -241,10 +287,16 @@ impl ValeurDeLaCharge<ParSaForme> for documents::plan_comptable::ComptesSaisis {
 /// selon son type, une cle non declaree entiere) ; chaque valeur selon un type (une table sous des codes : ses cles
 /// restent) ; ou selon la fiche que la charge nomme (la cle d'une fiche, `fiches::CleDUneFiche` : en clair pour un
 /// spectacle, entiere pour un salarie ; `enveloppe::Charge::a_noter` lit la fiche, sans elle la cle part entiere).
+///
+/// Un type ouvert (`Ouvert`) part en clair seulement si la compagnie connait deja le texte sous ce nom dans ses fichiers.
+/// Une valeur qu'une case lit en texte (une carte ecrit son spectacle et son modele en `String`) se lit, pour le masque,
+/// dans le type de sa case (`LuPar`) : en clair si ce type, ferme, la lit ; entiere sinon.
 #[derive(Clone, Copy, Debug)]
 pub enum MasqueDuType {
     ParSaForme(Forme),
     Code,
+    Ouvert(socle::forme::Connue),
+    LuPar(socle::forme::SeLit),
     ParCle(&'static [(&'static str, MasqueDuType)]),
     ChaqueValeur(&'static MasqueDuType),
     CleDeLaFiche,
@@ -257,6 +309,8 @@ impl MasqueDuType {
         match self {
             MasqueDuType::ParSaForme(f) => f.masque(),
             MasqueDuType::Code => Masque::Clair,
+            MasqueDuType::Ouvert(c) => Masque::SiConnue(c),
+            MasqueDuType::LuPar(lu) => Masque::SiLisible { lu, si_lue: Box::new(Masque::Clair) },
             MasqueDuType::ParCle(cles) => Masque::ParCle(Box::new(move |cle| Ok(cles.iter().find(|(c, _)| *c == cle).map_or(Masque::Entier, |(_, m)| m.masque())))),
             MasqueDuType::ChaqueValeur(m) => Masque::ParCle(Box::new(move |_| Ok(m.masque()))),
             // Sans la fiche que la charge nomme, rien ne dit que la cle n'est pas celle d'un salarie.

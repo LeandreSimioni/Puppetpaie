@@ -1277,6 +1277,12 @@ impl Stock {
         self.objets.iter().find(|o| o.carte().salarie.as_ref() == Some(salarie) && o.carte().numero.as_ref() == Some(numero) && !o.importe_seul() && o.porte_son_numero()).cloned()
     }
 
+    /// UN ENGAGEMENT DE LA COMPAGNIE PORTE-T-IL LE NUMERO DE CONTRAT `numero`, quel qu'il soit (en saisie, valide,
+    /// importe) ? Ce qui part a l'editeur ne cite en clair qu'un numero que la compagnie a deja (`routes::masque`).
+    pub fn porte_le_numero(&self, numero: &str) -> bool {
+        self.objets.iter().any(|o| o.carte().numero.as_ref().is_some_and(|n| n.as_str() == numero))
+    }
+
     /// LES CONTRATS DU SALARIE `salarie` qui ont pu partir, chacun tel que `du_contrat` le trouve par son numero.
     pub fn contrats_du_salarie(&self, salarie: &IdSalarie) -> Vec<Objet> {
         self.objets.iter().filter(|o| o.carte().salarie.as_ref() == Some(salarie) && o.carte().numero.is_some() && !o.importe_seul() && o.porte_son_numero()).cloned().collect()
