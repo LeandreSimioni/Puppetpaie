@@ -120,6 +120,8 @@ charge! {
 /// Dans une charge, la cle d'une echeance se dit en texte (« quoi:AAAA »).
 impl ValeurDeLaCharge<ParSaForme> for CleDEcheance {
     const FORME: Forme = Forme::Texte;
+    /// Un code, en clair si son type le lit.
+    const MASQUE: crate::declaration::MasqueDuType = crate::declaration::MasqueDuType::Code(socle::forme::se_lit::<CleDEcheance>);
 }
 
 /// LA CLE D'UNE ECHEANCE : ce qui la nomme d'un rappel a l'autre, que la page renvoie pour la cocher

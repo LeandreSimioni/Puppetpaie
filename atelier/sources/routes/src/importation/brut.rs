@@ -20,12 +20,21 @@ use socle::echec::R;
 use socle::mois::{Graphie, Mois};
 
 use crate::catalogue::Forme;
-use crate::declaration::{charge, dit, legendes, ParSaForme, ValeurDeLaCharge};
+use crate::declaration::{charge, dit, legendes, masque_de, MasqueDuType, ParSaForme, ValeurDeLaCharge};
+use engagement::numeros::NumeroContrat;
+use socle::fichiers::NomDeFichier;
 
 /// Dans une charge, ce qui reconnait une paie reprise se dit de l'objet qu'elle ecrit (`{"dsn": "<numero>"}`,
 /// `{"bulletin": "<numero imprime>"}`, `{"copie": {"fichier", "page"}}`), tel que le geste de sa ligne le porte.
 impl ValeurDeLaCharge<ParSaForme> for CleDePaieVersee {
     const FORME: Forme = Forme::Objet;
+    /// Sa cle dit son origine, et sa valeur se masque par son type : le numero du contrat d'une DSN, en clair ; le numero
+    /// qu'un bulletin imprime (un texte d'autrui) et le nom de sa copie, masques ; la page, en clair.
+    const MASQUE: MasqueDuType = MasqueDuType::ParCle(&[
+        ("dsn", masque_de::<_, NumeroContrat>()),
+        ("bulletin", masque_de::<_, String>()),
+        ("copie", MasqueDuType::ParCle(&[("fichier", masque_de::<_, NomDeFichier>()), ("page", masque_de::<_, Option<u64>>())])),
+    ]);
 }
 
 charge! {

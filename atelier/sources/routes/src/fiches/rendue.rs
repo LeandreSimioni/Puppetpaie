@@ -1029,6 +1029,23 @@ pub(crate) fn parties_a_masquer(fiche: NomDeFiche, case: CaseDeFiche) -> R<Vec<V
     Ok(a_masquer)
 }
 
+/// CE QUI SE MASQUE DE LA VALEUR D'UN CHANGEMENT DE LA CASE `case` D'UNE FICHE `fiche` AVANT DE PARTIR A L'EDITEUR
+/// (`enveloppe::Charge::a_noter`) : un code que son type lit (un SIRET, un code APE, un IDCC : `FormeDeCase::CODE`), en
+/// clair ; un texte que le code refuse, et toute autre case, ce que `parties_a_masquer` en dit.
+pub(crate) fn masque_du_changement(fiche: NomDeFiche, case: CaseDeFiche) -> R<socle::forme::Masque> {
+    use socle::forme::Masque;
+    let declaree = champs::champ(fiche, case)?.and_then(|c| c.declaree);
+    let Some((lu, ranger)) = declaree.and_then(|d| d.code.map(|lu| (lu, d.ranger))) else {
+        return Ok(Masque::Chemins(parties_a_masquer(fiche, case)?));
+    };
+    Ok(Masque::SiLisible(Box::new(move |v| {
+        v.as_str().is_some_and(|texte| match ranger {
+            Some(r) => lu(&r(texte)),
+            None => lu(texte),
+        })
+    })))
+}
+
 /// LA VALEUR `v` D'UNE CASE, LA GRANDEUR AU BOUT DE `chemin` DE SORTE `sorte` ECRITE A LA FRANCAISE (`texte::dans_sa_case`),
 /// telle que la personne la lit et la retape : un montant et un taux a deux decimales au moins (« 29 848,68 », « 1,50 »),
 /// un nombre sans zero inutile (« 17,5 »). Une autre sorte reste telle qu'elle s'ecrit.

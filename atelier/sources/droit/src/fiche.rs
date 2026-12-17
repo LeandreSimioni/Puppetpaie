@@ -285,7 +285,7 @@ fn chiffres(t: &str) -> usize {
 /// courte des normes qui l'ecrivent. Hors de la borne, il se refuse a la lecture (`lire`, que la lecture du fichier
 /// appelle) et a la saisie (`FormeDeCase::FAUTE`, par `declarations::champs::fautes_des_types`), en une phrase qui dit
 /// quoi faire (`{texte}`, `{n}` sa mesure, `{max}` la borne) : rien ne le couperait. Un texte vide n'est pas le sien :
-/// la case vide s'ecrit nulle.
+/// la case vide s'ecrit nulle. `sorte … [code]` : un code (`FormeDeCase::CODE`).
 macro_rules! texte_borne {
     (@ranger) => {
         None
@@ -293,7 +293,7 @@ macro_rules! texte_borne {
     (@ranger $ranger:path) => {
         Some($ranger)
     };
-    (@commun $nom:ident, $sorte:ident, $unite:literal $(, rangee par $ranger:path)?) => {
+    (@commun $nom:ident, $sorte:ident $([$code:ident])?, $unite:literal $(, rangee par $ranger:path)?) => {
         impl $nom {
             /// Le texte `texte`, ou ce qui le refuse ; vide, il n'est pas une valeur (la case vide s'ecrit nulle).
             pub fn lire(texte: &str) -> R<$nom> {
@@ -343,9 +343,10 @@ macro_rules! texte_borne {
             const FAUTE: Option<fn(&str) -> Option<String>> = Some($nom::faute);
             const LONGUEUR: Option<(usize, &'static str)> = Some(($nom::LONGUEUR, $unite));
             const RANGER: Option<fn(&str) -> String> = texte_borne!(@ranger $($ranger)?);
+            const CODE: Option<fn(&str) -> bool> = code_lu!($nom $($code)?);
         }
     };
-    ($(#[$m:meta])* pub struct $nom:ident : $borne:ident $max:literal $unite:literal par $mesure:ident $(rangee par $ranger:path)?, sorte $sorte:ident, $phrase:literal;) => {
+    ($(#[$m:meta])* pub struct $nom:ident : $borne:ident $max:literal $unite:literal par $mesure:ident $(rangee par $ranger:path)?, sorte $sorte:ident $([$code:ident])?, $phrase:literal;) => {
         $(#[$m])*
         #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize)]
         #[serde(transparent)]
@@ -361,7 +362,18 @@ macro_rules! texte_borne {
             }
         }
 
-        texte_borne!(@commun $nom, $sorte, $unite $(, rangee par $ranger)?);
+        texte_borne!(@commun $nom, $sorte $([$code])?, $unite $(, rangee par $ranger)?);
+    };
+}
+
+/// CE QUI DIT SI UN TEXTE RANGE EST UN CODE DU TYPE `$nom` (`FormeDeCase::CODE`) : son lecteur le lit ; rien pour un type
+/// qui n'est pas un code.
+macro_rules! code_lu {
+    ($nom:ident) => {
+        None
+    };
+    ($nom:ident code) => {
+        Some(|texte: &str| $nom::lire(texte).is_ok())
     };
 }
 
@@ -400,7 +412,7 @@ texte_borne! {
     /// `atelier/reference/norme-dpae/v5.3_FormatDPAE_EMAIL.txt`, l. 397-403) ; la DSN aussi (S21.G00.06.003, S21.G00.11.002,
     /// X [5,5] : `logiciel/donnees/formats-dsn-base.json`). Saisi, il se range comme la DPAE et la DSN l'ecrivent
     /// (`CodeNaf::rangee`) : le « 90.39G » que le site de l'Insee affiche s'ecrit « 9039G ».
-    pub struct CodeNaf : Exactement 5 "caractères" par caracteres rangee par CodeNaf::rangee, sorte Texte,
+    pub struct CodeNaf : Exactement 5 "caractères" par caracteres rangee par CodeNaf::rangee, sorte Texte [code],
         "« {texte} » a {n} caractères : un code APE en a {max}, quatre chiffres et une lettre, ce que la DPAE et \
 la DSN écrivent (norme DPAE v5.3, zone « Code NAF » ; DSN, S21.G00.06.003). Corrigez-le";
 }
@@ -438,7 +450,7 @@ texte_borne! {
     /// l'engagement et le catalogue des metiers le portent.
     /// Saisi, il se range sans aucun blanc et en minuscules, comme la table l'ecrit (`table-PCSESE-20260924.txt` :
     /// « 465b ») : « 465B » s'ecrit « 465b ».
-    pub struct CodePcsEse : Exactement 4 "caractères" par caracteres rangee par CodePcsEse::rangee, sorte Texte,
+    pub struct CodePcsEse : Exactement 4 "caractères" par caracteres rangee par CodePcsEse::rangee, sorte Texte [code],
         "« {texte} » a {n} caractères : un code PCS-ESE en a {max} (465b), ce que la DSN écrit \
 (S21.G00.40.004). Corrigez-le";
 }
@@ -831,9 +843,10 @@ fn tel_quel(texte: &str) -> String {
 /// CE QU'UNE NOTION LUE PORTE AVEC SON TEXTE : elle se lit de son seul lecteur (`lire`, a la lecture du fichier comme a
 /// la porte) et se refuse a la saisie par sa faute (`FormeDeCase::FAUTE`) ; sa saisie se range d'abord dans sa forme
 /// (`$ranger`, `FormeDeCase::RANGER`), qu'elle soit la case d'une fiche ou la valeur d'une charge
-/// (`socle::forme::range_si_saisi`) ; elle s'ecrit telle qu'elle a ete lue.
+/// (`socle::forme::range_si_saisi`) ; elle s'ecrit telle qu'elle a ete lue. `sorte … [code]` : un code
+/// (`FormeDeCase::CODE`).
 macro_rules! notion_lue {
-    ($nom:ident rangee par $ranger:path, sorte $sorte:ident, faute a part) => {
+    ($nom:ident rangee par $ranger:path, sorte $sorte:ident $([$code:ident])?, faute a part) => {
         impl AsRef<str> for $nom {
             fn as_ref(&self) -> &str {
                 &self.0
@@ -863,6 +876,7 @@ macro_rules! notion_lue {
             const SORTE: SorteDeCase = SorteDeCase::$sorte;
             const FAUTE: Option<fn(&str) -> Option<String>> = Some($nom::faute);
             const RANGER: Option<fn(&str) -> String> = Some($nom::rangee);
+            const CODE: Option<fn(&str) -> bool> = code_lu!($nom $($code)?);
         }
 
         impl $nom {
@@ -872,8 +886,8 @@ macro_rules! notion_lue {
             }
         }
     };
-    ($nom:ident rangee par $ranger:path, sorte $sorte:ident) => {
-        notion_lue!($nom rangee par $ranger, sorte $sorte, faute a part);
+    ($nom:ident rangee par $ranger:path, sorte $sorte:ident $([$code:ident])?) => {
+        notion_lue!($nom rangee par $ranger, sorte $sorte $([$code])?, faute a part);
 
         impl $nom {
             /// Ce qui refuse `texte` a la saisie, en une phrase qui dit quoi faire ; rien pour un texte vide (la case vide
@@ -926,7 +940,7 @@ macro_rules! identifiant_de_chiffres {
             }
         }
 
-        notion_lue!($nom rangee par sans_blancs, sorte Chiffres);
+        notion_lue!($nom rangee par sans_blancs, sorte Chiffres [code]);
     };
 }
 
@@ -1020,7 +1034,7 @@ impl Idcc {
     }
 }
 
-notion_lue!(Idcc rangee par sans_blancs, sorte Chiffres);
+notion_lue!(Idcc rangee par sans_blancs, sorte Chiffres [code]);
 
 /// Les conventions que le moteur nomme lui-meme (une regle propre a l'une d'elles), par leur IDCC ; la CCNEAC :
 /// `clauses::IDCC_CCNEAC`.
@@ -1261,7 +1275,7 @@ impl NumeroObjetSpectacle {
     }
 }
 
-notion_lue!(NumeroObjetSpectacle rangee par sans_blancs_de_bord, sorte Texte);
+notion_lue!(NumeroObjetSpectacle rangee par sans_blancs_de_bord, sorte Texte [code]);
 
 /// LE CODE INSEE D'UNE COMMUNE : cinq caracteres, ce que dit la norme DSN, et rien d'autre (« Code INSEE commune »,
 /// « Nomenclature INSEE des communes de France », S21.G00.81.005, X [5,5] :
@@ -1289,9 +1303,9 @@ impl CodeInsee {
     }
 }
 
-notion_lue!(CodeInsee rangee par socle::texte::en_capitales, sorte Texte);
+notion_lue!(CodeInsee rangee par socle::texte::en_capitales, sorte Texte [code]);
 
-notion_lue!(CodeEmploiFt rangee par socle::texte::en_capitales, sorte Texte);
+notion_lue!(CodeEmploiFt rangee par socle::texte::en_capitales, sorte Texte [code]);
 notion_lue!(Matricule rangee par tel_quel, sorte Texte);
 
 /// L'ECHELON D'UN EMPLOI AUTRE QU'ARTISTIQUE DE LA CCNEAC : un entier de 1 a 12, « échelon 1 : coefficient 100 [...]
@@ -1829,6 +1843,8 @@ pub struct Declaree<K = NomDeCase> {
     pub ranger: Option<fn(&str) -> String>,
     /// Sa sorte (`FormeDeCase::SORTE`) : ce que sa valeur est.
     pub sorte: SorteDeCase,
+    /// Un code, et ce qui dit si un texte range en est un (`FormeDeCase::CODE`).
+    pub code: Option<fn(&str) -> bool>,
 }
 
 impl<K> Declaree<K> {
@@ -1935,6 +1951,10 @@ pub trait FormeDeCase {
     /// La forme que le type donne a un texte saisi avant de le lire (`Declaree::rangee`) : sans ses blancs de bord, en
     /// capitales ; aucune d'ordinaire (le texte se lit tel quel).
     const RANGER: Option<fn(&str) -> String> = None;
+    /// UN CODE (un SIRET, un code APE, un IDCC, un numero de contrat) : ce qui dit si un texte range en est un. Un code
+    /// que son type lit ne designe personne, et part en clair a l'editeur (`routes::fiches::masque_du_changement`) ;
+    /// aucun d'ordinaire (un nom, un NIR, un IBAN, un texte libre).
+    const CODE: Option<fn(&str) -> bool> = None;
     /// Les cases d'une structure ; aucune hors d'une structure.
     fn cases() -> Vec<Declaree> {
         Vec::new()
@@ -1942,17 +1962,17 @@ pub trait FormeDeCase {
 }
 
 fn declaree<T: FormeDeCase>(cle: &'static str) -> Declaree {
-    Declaree { cle: nom_ecrit(cle), valeurs: T::VALEURS, cases: T::cases(), faute: T::FAUTE, longueur: T::LONGUEUR, ranger: T::RANGER, sorte: T::SORTE }
+    Declaree { cle: nom_ecrit(cle), valeurs: T::VALEURS, cases: T::cases(), faute: T::FAUTE, longueur: T::LONGUEUR, ranger: T::RANGER, sorte: T::SORTE, code: T::CODE }
 }
 
 /// La case d'une fiche, hors de ses pieces.
 fn declaree_de_fiche<T: FormeDeCase>(cle: &'static str) -> Declaree<CaseDeFiche> {
-    Declaree { cle: CaseDeFiche::Case(nom_ecrit(cle)), valeurs: T::VALEURS, cases: T::cases(), faute: T::FAUTE, longueur: T::LONGUEUR, ranger: T::RANGER, sorte: T::SORTE }
+    Declaree { cle: CaseDeFiche::Case(nom_ecrit(cle)), valeurs: T::VALEURS, cases: T::cases(), faute: T::FAUTE, longueur: T::LONGUEUR, ranger: T::RANGER, sorte: T::SORTE, code: T::CODE }
 }
 
 /// La case d'une piece d'une fiche.
 fn declaree_de_piece<T: FormeDeCase>(cle: CaseDePiece) -> Declaree<CaseDeFiche> {
-    Declaree { cle: CaseDeFiche::Piece(cle), valeurs: T::VALEURS, cases: T::cases(), faute: T::FAUTE, longueur: T::LONGUEUR, ranger: T::RANGER, sorte: T::SORTE }
+    Declaree { cle: CaseDeFiche::Piece(cle), valeurs: T::VALEURS, cases: T::cases(), faute: T::FAUTE, longueur: T::LONGUEUR, ranger: T::RANGER, sorte: T::SORTE, code: T::CODE }
 }
 
 impl FormeDeCase for String {
@@ -3951,6 +3971,7 @@ crate::cle_opaque! {
 impl FormeDeCase for CodeAnalytique {
     const SORTE: SorteDeCase = SorteDeCase::Texte;
     const RANGER: Option<fn(&str) -> String> = Some(sans_blancs_de_bord);
+    const CODE: Option<fn(&str) -> bool> = Some(|texte: &str| CodeAnalytique::lire(texte).is_ok());
 }
 
 fiche! {

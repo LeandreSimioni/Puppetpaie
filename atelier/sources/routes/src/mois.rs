@@ -195,6 +195,11 @@ pub(crate) enum CarteVisee {
 /// Dans une charge, la carte visee se dit d'un objet.
 impl ValeurDeLaCharge<ParSaForme> for CarteVisee {
     const FORME: Forme = Forme::Objet;
+    /// Sa cle dit sa sorte : la nature d'une carte neuve, en clair ; l'identite d'une carte ecrite, cle par cle.
+    const MASQUE: crate::declaration::MasqueDuType = crate::declaration::MasqueDuType::ParCle(&[
+        ("neuve", crate::declaration::masque_de::<_, NatureDeContrat>()),
+        ("ecrite", crate::declaration::MasqueDuType::ParCle(crate::engagement::CLES_D_UNE_IDENTITE)),
+    ]);
 }
 
 charge! {

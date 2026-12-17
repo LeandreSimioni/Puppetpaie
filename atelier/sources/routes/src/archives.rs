@@ -1432,6 +1432,8 @@ fn actes_du_journal(ctx: &Contexte) -> R<Vec<documents::etats_personnel::ActeDuJ
 /// rend : `ecran_de_la_casc`) ; une annee sans jour (`null`) n'a pas de virement fait.
 impl ValeurDeLaCharge<ParSaForme> for std::collections::BTreeMap<Annee, Option<Jour>> {
     const FORME: Forme = Forme::Parties(&[]);
+    /// Sous chaque annee, un jour, en clair.
+    const MASQUE: crate::declaration::MasqueDuType = crate::declaration::MasqueDuType::ChaqueValeur(&crate::declaration::masque_de::<_, Option<Jour>>());
 }
 
 charge! {

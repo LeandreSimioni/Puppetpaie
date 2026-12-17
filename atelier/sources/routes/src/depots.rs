@@ -179,6 +179,11 @@ pub(crate) struct EmbaucheDesignee {
 /// Dans une charge, elle se dit d'un objet (`{salarie, numero}`).
 impl ValeurDeLaCharge<ParSaForme> for EmbaucheDesignee {
     const FORME: Forme = Forme::Objet;
+    /// Chaque cle masquee par son type : la cle du salarie, que son nom fait ; le numero du contrat, en clair.
+    const MASQUE: crate::declaration::MasqueDuType = crate::declaration::MasqueDuType::ParCle(&[
+        ("salarie", crate::declaration::masque_de::<_, IdSalarie>()),
+        ("numero", crate::declaration::masque_de::<_, NumeroContrat>()),
+    ]);
 }
 
 charge! {

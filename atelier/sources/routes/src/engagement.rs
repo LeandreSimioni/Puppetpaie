@@ -19,7 +19,16 @@ use crate::enveloppe::{en_json, Charge, Dite, Phrase, Porte, Rendu};
 /// Dans une charge, l'identite d'une carte se dit d'un objet (`{salarie, debut, rang}`).
 impl ValeurDeLaCharge<ParSaForme> for Identite {
     const FORME: Forme = Forme::Objet;
+    const MASQUE: crate::declaration::MasqueDuType = crate::declaration::MasqueDuType::ParCle(CLES_D_UNE_IDENTITE);
 }
+
+/// Les cles de l'identite d'une carte, chacune masquee par son type : la cle du salarie, que son nom fait ; son premier
+/// jour et son rang, en clair.
+pub(crate) const CLES_D_UNE_IDENTITE: &[(&str, crate::declaration::MasqueDuType)] = &[
+    ("salarie", crate::declaration::masque_de::<_, Option<droit::contexte::IdSalarie>>()),
+    ("debut", crate::declaration::masque_de::<_, Option<socle::date::Jour>>()),
+    ("rang", crate::declaration::masque_de::<_, usize>()),
+];
 
 pub(crate) const IDENTITE: Legende = dit("Carte", "l'identité de la carte, telle que le moteur l'a rendue : {salarie, debut, rang}");
 /// Les changements des cases du brouillon d'une carte, dans l'ordre.

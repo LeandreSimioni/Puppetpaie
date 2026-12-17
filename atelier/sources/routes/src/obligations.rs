@@ -1543,6 +1543,11 @@ pub(crate) struct ConnaissanceDite {
 /// Dans une charge, elle se dit d'un objet (`{jour, heure}`).
 impl crate::declaration::ValeurDeLaCharge<crate::declaration::ParSaForme> for ConnaissanceDite {
     const FORME: crate::catalogue::Forme = crate::catalogue::Forme::Objet;
+    /// Un jour et une heure, en clair, chacun par son type.
+    const MASQUE: crate::declaration::MasqueDuType = crate::declaration::MasqueDuType::ParCle(&[
+        ("jour", crate::declaration::masque_de::<_, Option<Jour>>()),
+        ("heure", crate::declaration::masque_de::<_, Option<HeureDuJour>>()),
+    ]);
 }
 
 /// `arret-connaissance` : le jour (et l'heure) ou la compagnie a connu l'arret ou l'accident ; un `jour` vide efface ce

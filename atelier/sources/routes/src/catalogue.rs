@@ -293,6 +293,8 @@ impl<'de> serde::Deserialize<'de> for Route {
 /// Dans une charge, une route se dit de son nom.
 impl crate::declaration::ValeurDeLaCharge<crate::declaration::ParSaForme> for Route {
     const FORME: Forme = Forme::Texte;
+    /// Le nom d'une route, en clair si c'en est un.
+    const MASQUE: crate::declaration::MasqueDuType = crate::declaration::MasqueDuType::Code(socle::forme::se_lit::<Route>);
 }
 
 /// Ce que fait la route.
@@ -752,6 +754,24 @@ impl Forme {
         }
     }
 
+    /// CE QUI SE MASQUE DE LA VALEUR D'UNE CASE D'UNE CARTE (`enveloppe::Charge::a_noter`) : ce que dit le type de sa
+    /// valeur (`engagement::saisie::Carte`) quand la case porte un code ou un choix d'une liste fermee que sa forme tait,
+    /// sa forme sinon.
+    pub(crate) const fn masque_de_la_case(c: engagement::saisie::Champ) -> crate::declaration::MasqueDuType {
+        use crate::declaration::masque_de;
+        use engagement::saisie::Champ as C;
+        match c {
+            C::Numero => masque_de::<_, engagement::numeros::NumeroContrat>(),
+            C::PcsEse => masque_de::<_, droit::fiche::CodePcsEse>(),
+            C::CodeEmploiFt => masque_de::<_, droit::fiche::CodeEmploiFt>(),
+            C::Statut => masque_de::<_, droit::fiche::Statut>(),
+            C::StatutConventionnel => masque_de::<_, droit::fiche::StatutConventionnel>(),
+            C::StatutCategorielRc => masque_de::<_, droit::fiche::StatutCategorielRc>(),
+            C::ModaliteTempsTravail => masque_de::<_, droit::natures::ModaliteDuTempsDeTravail>(),
+            c => crate::declaration::MasqueDuType::ParSaForme(Forme::de_la_case(c)),
+        }
+    }
+
     /// LA FORME D'UNE CLE D'UNE LIGNE DE PAIE (`engagement::ligne::Cle`) : ses jours (`dates`, et ceux des mois suivants,
     /// `planning`) se cochent dans le calendrier, ses nombres se tapent, ses cases de frais se cochent, son genre et son
     /// lieu hors de la metropole se choisissent dans ce que la route etat rend de sa rubrique.
@@ -769,7 +789,8 @@ impl Forme {
     }
 
     /// CE QUI SE MASQUE D'UNE VALEUR DE CETTE FORME AVANT DE PARTIR A L'EDITEUR (`socle::forme::Masque` ;
-    /// `enveloppe::Charge::a_noter`) : la forme seule le dit, faute d'une sorte qui dise ce que la case porte. Ce qui se
+    /// `enveloppe::Charge::a_noter`) : ce que dit la forme d'un type qui ne dit rien de plus (`declaration::MasqueDuType` :
+    /// un code, un objet qui declare ses cles). Ce qui se
     /// tape ou se colle en texte (un nom, un NIR, un IBAN, un courriel, un dossier du poste, un fichier, une capture) et le
     /// choix d'une personne (la cle d'un salarie, que son nom fait ; un NIR : `ChoixDUnePersonne`, `ChoixDePersonnes`)
     /// peuvent designer une personne : entiers. Un jour, un mois, une periode, un nombre, un montant, une quantite, un

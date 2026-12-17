@@ -791,6 +791,18 @@ pub enum Masque {
     /// selon ce que la fonction dit de sa case. Une autre cle d'un changement, un changement qui n'est pas un objet ou
     /// dont la case n'est pas un texte, et une valeur qui n'est ni liste ni nulle, entiers.
     ParCase(Box<dyn Fn(&str) -> R<Masque>>),
+    /// Un code (un numero de contrat, un SIRET, un IDCC) : il part tel quel si son type le lit (la fonction le dit), et ne
+    /// designe alors personne ; une valeur que son type refuse peut porter n'importe quoi, et part entiere. Une liste que
+    /// la fonction ne lit pas se juge valeur par valeur.
+    SiLisible(Box<dyn Fn(&Value) -> bool>),
+}
+
+/// CE QUI DIT SI UNE VALEUR SE LIT PAR UN TYPE (`se_lit`) : celle d'un code (`Masque::SiLisible`).
+pub type SeLit = fn(&Value) -> bool;
+
+/// LA VALEUR `v` SE LIT-ELLE PAR LE TYPE `T` (sa seule porte, `Deserialize`) ?
+pub fn se_lit<T: serde::de::DeserializeOwned>(v: &Value) -> bool {
+    T::deserialize(v).is_ok()
 }
 
 /// LA VALEUR `v` MASQUEE SELON `m` (`Masque`), ses textes et ses nombres changes par `changer` (`changer_les_textes_dans`).
@@ -839,6 +851,19 @@ fn masquer_dans(v: &mut Value, m: &Masque, changer: &dyn Fn(&str) -> String) -> 
             Value::Null => {}
             Value::Bool(_) | Value::Number(_) | Value::String(_) | Value::Object(_) => changer_les_textes_dans(v, &[], changer),
         },
+        Masque::SiLisible(se_lit) => {
+            if se_lit(v) {
+                return Ok(());
+            }
+            match v {
+                Value::Array(l) => {
+                    for x in l.iter_mut() {
+                        masquer_dans(x, m, changer)?;
+                    }
+                }
+                v => changer_les_textes_dans(v, &[], changer),
+            }
+        }
     }
     Ok(())
 }

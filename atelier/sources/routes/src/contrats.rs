@@ -14,7 +14,7 @@ use crate::enveloppe::{en_json, Charge, Dite, Phrase, Porte, Rendu};
 use compagnie::preuve::{verifier_preuve, Preuve};
 use crate::gestes::signature::{Choisis, Cible, ContratNomme, ContratSigneDit, ContratsEnvoyes, DejaParti, Impression, Repris, UnAvenant};
 use crate::catalogue::{Acte, Ecran, Fiche, Forme, Place, Refus, Route, CASE_EXIGEE, ILLISIBLE, MANQUE, OPERATION};
-use crate::declaration::{charge, dit, legendes, Legende, ParSaForme, ValeurDeLaCharge};
+use crate::declaration::{charge, dit, legendes, masque_de, Legende, MasqueDuType, ParSaForme, ValeurDeLaCharge};
 use crate::documents::{client_courriel, refus, Ouvrir};
 use crate::etapes::Moteur;
 use compagnie::INTERFACE;
@@ -223,10 +223,29 @@ const PARTIES_D_UN_AVENANT: &[crate::catalogue::Partie] =
 /// coches, des rangees).
 impl ValeurDeLaCharge<ParSaForme> for ContratVise {
     const FORME: Forme = Forme::Objet;
+    const MASQUE: MasqueDuType = MasqueDuType::ParCle(CLES_D_UN_CONTRAT_VISE);
 }
 impl ValeurDeLaCharge<ParSaForme> for AvenantVoulu {
     const FORME: Forme = Forme::Parties(PARTIES_D_UN_AVENANT);
+    const MASQUE: MasqueDuType = MasqueDuType::ParCle(CLES_D_UN_AVENANT_VOULU);
 }
+
+/// Les cles d'un contrat vise, chacune masquee par son type : la cle du salarie, que son nom fait ; le jour et le numero
+/// du contrat, en clair.
+const CLES_D_UN_CONTRAT_VISE: &[(&str, MasqueDuType)] = &[
+    ("salarie", masque_de::<_, droit::contexte::IdSalarie>()),
+    ("debut", masque_de::<_, Jour>()),
+    ("numero", masque_de::<_, Option<NumeroContrat>>()),
+];
+
+/// Les cles d'un avenant voulu, chacune masquee par son type.
+const CLES_D_UN_AVENANT_VOULU: &[(&str, MasqueDuType)] = &[
+    ("salarie", masque_de::<_, droit::contexte::IdSalarie>()),
+    ("debut", masque_de::<_, Jour>()),
+    ("numero", masque_de::<_, Option<NumeroContrat>>()),
+    ("mois", masque_de::<_, Option<Mois>>()),
+    ("effet", masque_de::<_, Option<Jour>>()),
+];
 
 charge! {
     motdepasse = crate::declaration::dit("Mot de passe du logiciel", "le mot de passe du logiciel ; sans lui, le moteur le demande à un humain");
@@ -394,6 +413,12 @@ pub(crate) struct PapierVise {
 
 impl ValeurDeLaCharge<ParSaForme> for PapierVise {
     const FORME: Forme = Forme::Objet;
+    const MASQUE: MasqueDuType = MasqueDuType::ParCle(&[
+        ("salarie", masque_de::<_, droit::contexte::IdSalarie>()),
+        ("debut", masque_de::<_, Jour>()),
+        ("numero", masque_de::<_, Option<NumeroContrat>>()),
+        ("avenant", masque_de::<_, Option<NumeroDAvenant>>()),
+    ]);
 }
 
 charge! {
