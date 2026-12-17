@@ -34,6 +34,7 @@ use socle::ecriture::ecrire_json;
 use socle::echec::R;
 use socle::echec::Classe;
 use socle::fichiers::{dossier_du_code, CheminRelatif};
+use socle::forme::ObjetMasque;
 use socle::paris::Moment;
 use socle::garde_reseau::Url;
 use regex::Regex;
@@ -456,8 +457,8 @@ pub fn version() -> Option<crate::maj::VersionDuLogiciel> {
     }
 }
 
-/// Ce que `noter` recoit. `detail` est la forme de ce que l'incident porte (la charge de la route, l'etat du mois) : il
-/// s'ecrit en texte, a travers la frontiere (`diagnostic::en_forme`).
+/// Ce que `noter` recoit. `detail` est la forme de ce que l'incident porte (l'etat du mois, ce que le refus portait a
+/// part) : il s'ecrit en texte, a travers la frontiere (`diagnostic::en_forme`), avec la charge deja masquee (`charge`).
 pub struct Note<'a, D: Serialize> {
     pub nature: Nature,
     pub resume: &'a str,
@@ -466,6 +467,9 @@ pub struct Note<'a, D: Serialize> {
     /// Le genre : le type d'exception, le code de controle, le motif du refus.
     pub quoi: &'a str,
     pub detail: D,
+    /// La charge de la route qui a refuse, deja masquee par ses types (`routes::enveloppe::Charge::a_noter`) : elle
+    /// s'ecrit dans le detail sans repasser par le nom de ses cles (`diagnostic::en_forme`).
+    pub charge: Option<&'a ObjetMasque>,
     pub trace: Option<&'a str>,
     /// Sans le fil des trois minutes d'avant ni les ecritures : un rapport qui ne vient d'aucun geste a deboguer, et dont
     /// les charges de routes (des saisies, leurs montants) n'ont rien a faire chez l'editeur.
@@ -502,7 +506,10 @@ pub fn noter<D: Serialize>(racine: &Path, n: &Note<D>) -> R<Option<Notee>> {
     let genre = texte(n.quoi, 200, &mut trouve);
     let resume = texte(n.resume, TEXTE_MAX, &mut trouve);
     nettoyer(&socle::ecriture::json_en_ligne(&n.detail), &mut trouve, usize::MAX);
-    let detail = nettoyer(&crate::diagnostic::en_forme(Some(racine), &n.detail), &mut trouve, usize::MAX);
+    if let Some(c) = n.charge {
+        nettoyer(&socle::ecriture::json_en_ligne(c), &mut trouve, usize::MAX);
+    }
+    let detail = nettoyer(&crate::diagnostic::en_forme(Some(racine), n.charge, &n.detail), &mut trouve, usize::MAX);
     let trace = match n.trace {
         Some(t) if !t.is_empty() => Some(texte(t, TRACE_MAX, &mut trouve)),
         Some(_) | None => None,
@@ -609,7 +616,7 @@ pub fn noter_ceux_des_retours<T>(racine: &Path, r: envois::etats::AvecIncidents<
             envois::releve_retours::CanalDesRetours::Dsn => DSN,
             envois::releve_retours::CanalDesRetours::Dpae => DPAE,
         };
-        noter(racine, &Note { nature: canal, ou: &i.ou, quoi: &i.quoi, resume: &i.resume, detail: &i.detail, trace: None, sans_contexte: false })?;
+        noter(racine, &Note { nature: canal, ou: &i.ou, quoi: &i.quoi, resume: &i.resume, detail: &i.detail, charge: None, trace: None, sans_contexte: false })?;
     }
     for p in &r.illisibles {
         noter_retour_illisible(racine, p)?;
@@ -630,7 +637,7 @@ pub fn noter_retour_illisible(racine: &Path, p: &envois::retours::PieceIllisible
         return Ok(());
     }
     let trace = crate::diagnostic::trace_du_refus(racine, Some(&p.echec.ne), None);
-    noter(racine, &Note { nature: LOGICIEL, ou: &ou, quoi, resume: &p.echec.phrase, detail: &p.echec.a_part, trace: trace.as_deref(), sans_contexte: true }).map(|_| ())
+    noter(racine, &Note { nature: LOGICIEL, ou: &ou, quoi, resume: &p.echec.phrase, detail: &p.echec.a_part, charge: None, trace: trace.as_deref(), sans_contexte: true }).map(|_| ())
 }
 
 /// UN RETOUR QUE L'ORGANISME A RETIRE : son telechargement a rendu HTTP 410 (guide de l'API DSN v6.9, § 9.1.7 « Codes
@@ -648,7 +655,7 @@ pub fn noter_retour_retire(racine: &Path, nature: envois::retours::NatureDuRetou
         return Ok(());
     }
     let trace = crate::diagnostic::trace_du_refus(racine, Some(&echec.ne), None);
-    noter(racine, &Note { nature: LOGICIEL, ou: &ou, quoi, resume: &echec.phrase, detail: &echec.a_part, trace: trace.as_deref(), sans_contexte: true }).map(|_| ())
+    noter(racine, &Note { nature: LOGICIEL, ou: &ou, quoi, resume: &echec.phrase, detail: &echec.a_part, charge: None, trace: trace.as_deref(), sans_contexte: true }).map(|_| ())
 }
 
 /// Le meme incident revu dans ce delai se compte dans sa ligne (`noter`).
@@ -735,10 +742,10 @@ pub fn nature_de(classe: Option<Classe>) -> Nature {
 /// l'a rencontre ; `ne` : ou son echec est ne, qu'il porte (aucun : il n'est pas ne d'un echec du moteur) ; le genre dit
 /// sa classe et le fichier ou il est ne (`genre_d_un_refus`), et la trace l'endroit et la chaine des echecs qui l'ont
 /// precede depuis `debut` (`diagnostic::trace_du_refus` : le debut de la route, quand on le sait). `nature` absente :
-/// elle se deduit de la classe. Les copies de developpement ne notent rien (« rien ne part d'ici », le moteur tient sa
-/// porte).
+/// elle se deduit de la classe ; `charge` : celle de la route qui a refuse, deja masquee par ses types (`Note::charge`).
+/// Les copies de developpement ne notent rien (« rien ne part d'ici », le moteur tient sa porte).
 #[allow(clippy::too_many_arguments)]
-pub fn depuis_exception<D: Serialize>(racine: &Path, classe: Option<Classe>, message: &str, nature: Option<Nature>, ou: &str, detail: D, ne: Option<&socle::echec::Naissance>, debut: Option<u64>) -> R<Option<Notee>> {
+pub fn depuis_exception<D: Serialize>(racine: &Path, classe: Option<Classe>, message: &str, nature: Option<Nature>, ou: &str, detail: D, charge: Option<&ObjetMasque>, ne: Option<&socle::echec::Naissance>, debut: Option<u64>) -> R<Option<Notee>> {
     if matches!(classe, Some(Classe::CopieDeDeveloppement | Classe::EditionBridee | Classe::EnvoiBride)) {
         return Ok(None);
     }
@@ -756,6 +763,7 @@ pub fn depuis_exception<D: Serialize>(racine: &Path, classe: Option<Classe>, mes
             quoi: &genre,
             resume: &format!("{}: {}", socle::echec::classe_notee(classe), message),
             detail,
+            charge,
             trace: trace.as_deref(),
             sans_contexte: false,
         },
@@ -863,7 +871,7 @@ pub fn depuis_navigateur(racine: &Path, rapport: &RapportNavigateur) -> R<Option
     let detail = DetailDeLaPage { face: "interface", canal: rapport.canal, colonne: rapport.colonne, ou_dans_la_page: tete(&rapport.ou_dans_la_page, 120) };
     let resume = format!("{}: {}", genre, rapport.message);
     let trace = rapport.pile.as_deref().filter(|p| !p.is_empty()).map(|p| tete(p, JS_PILE_MAX));
-    noter(racine, &Note { nature: LOGICIEL, ou: &ou, quoi: &genre, resume: &resume, detail, trace: trace.as_deref(), sans_contexte: false })
+    noter(racine, &Note { nature: LOGICIEL, ou: &ou, quoi: &genre, resume: &resume, detail, charge: None, trace: trace.as_deref(), sans_contexte: false })
 }
 
 // ------------------------------------------------------------------------- lire

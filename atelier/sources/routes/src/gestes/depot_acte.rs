@@ -1264,6 +1264,7 @@ fn noter_la_demande_restee(racine: &Path, mode: Mode, salarie: Option<&IdSalarie
         ou: "demande-de-taux",
         quoi: "demande de taux restée à faire",
         detail: DemandeDeTauxRestee { salarie, mois, raison },
+        charge: None,
         trace: trace.as_deref(),
         sans_contexte: false,
     };

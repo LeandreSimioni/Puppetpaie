@@ -554,12 +554,12 @@ impl Objet {
     /// L'OBJET, CHAQUE CLE MASQUEE SELON CE QUE `de_la_cle` DIT D'ELLE (`Masque` ; ce qui se note d'une charge,
     /// `routes::enveloppe::Charge::a_noter`), ses textes et ses nombres changes par `changer`. Ce que `de_la_cle` ne sait
     /// pas dire refuse, et rien n'est rendu masque a moitie : l'objet n'est change que si tout se dit.
-    pub fn masquer(&self, de_la_cle: &dyn Fn(&str) -> R<Masque>, changer: &dyn Fn(&str) -> String) -> R<Objet> {
+    pub fn masquer(&self, de_la_cle: &dyn Fn(&str) -> R<Masque>, changer: &dyn Fn(&str) -> String) -> R<ObjetMasque> {
         let mut o = self.0.clone();
         for (k, x) in o.iter_mut() {
             masquer_dans(x, &de_la_cle(k)?, changer)?;
         }
-        Ok(Objet(o))
+        Ok(ObjetMasque(Objet(o)))
     }
 
     /// L'OBJET SANS LES TEXTES DES CLES QUI COMMENCENT PAR `prefixe`, a toute profondeur : chacun vide.
@@ -594,6 +594,22 @@ impl Objet {
     /// `cle` › `nom` porte-t-il exactement `valeur` ?
     pub fn porte_dans<T: serde::Serialize + ?Sized>(&self, cle: &str, nom: &str, valeur: &T) -> bool {
         self.0.get(cle).and_then(|s| s.get(nom)) == Some(&crate::ecriture::en_valeur(valeur))
+    }
+}
+
+/// UN OBJET DEJA MASQUE PAR SES TYPES (`Objet::masquer`, son seul faiseur) : la charge d'une route telle qu'elle part a
+/// l'editeur (`routes::enveloppe::Charge::a_noter`). La frontiere (`compagnie::diagnostic`) ne le remasque pas par le nom
+/// de ses cles : elle n'y cherche que ce qu'elle seule connait, les noms des fiches dans un texte.
+#[derive(Clone, Debug, PartialEq, serde::Serialize)]
+#[serde(transparent)]
+pub struct ObjetMasque(Objet);
+
+impl ObjetMasque {
+    /// La case `cle`, si l'objet la porte, devient `marque` (un mot du logiciel, jamais une saisie) : une case secrete.
+    pub fn taire(&mut self, cle: &str, marque: &'static str) {
+        if let Some(x) = self.0 .0.get_mut(cle) {
+            *x = Value::String(marque.to_string());
+        }
     }
 }
 

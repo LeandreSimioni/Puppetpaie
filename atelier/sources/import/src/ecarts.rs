@@ -283,7 +283,7 @@ fn noter_registre_illisible(racine: &Path, registre: &str, e: &socle::echec::Ech
     let quoi = format!("registre illisible · {}", registre);
     let resume = format!("Le registre {} ne se lit pas : {}", registre, e.phrase);
     let trace = compagnie::diagnostic::trace_du_refus(racine, Some(&e.ne), None);
-    let note = incidents::Note { nature: incidents::LOGICIEL, resume: &resume, ou: OU, quoi: &quoi, detail: Illisible { registre, raison: &e.phrase }, trace: trace.as_deref(), sans_contexte: true };
+    let note = incidents::Note { nature: incidents::LOGICIEL, resume: &resume, ou: OU, quoi: &quoi, detail: Illisible { registre, raison: &e.phrase }, charge: None, trace: trace.as_deref(), sans_contexte: true };
     if let Err(x) = incidents::noter(racine, &note) {
         eprintln!("Un registre des écarts d'import illisible ne se note pas au journal des incidents : {}", x.phrase);
     }
@@ -485,7 +485,7 @@ pub fn noter(ctx: &Contexte, rien_n_attend: droit::contexte::RienNAttend) -> R<u
             continue;
         }
         let detail = DetailSigne { signature: signature.clone(), detail: &r.detail };
-        let note = incidents::Note { nature: incidents::LOGICIEL, resume: &r.resume, ou: OU, quoi: &r.genre, detail: &detail, trace: None, sans_contexte: true };
+        let note = incidents::Note { nature: incidents::LOGICIEL, resume: &r.resume, ou: OU, quoi: &r.genre, detail: &detail, charge: None, trace: None, sans_contexte: true };
         match incidents::noter(racine, &note) {
             Ok(Some(_)) => {
                 notes += 1;

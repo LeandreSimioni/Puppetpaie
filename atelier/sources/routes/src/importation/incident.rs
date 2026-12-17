@@ -141,6 +141,7 @@ pub(crate) fn noter_les_non_lus(ctx: &Contexte, lu: &DossierLu) -> socle::echec:
             ou: OU,
             quoi: &genre,
             detail,
+            charge: None,
             trace: Some(&trace),
             sans_contexte: true,
         };
@@ -169,7 +170,7 @@ pub(crate) fn noter_les_non_lus(ctx: &Contexte, lu: &DossierLu) -> socle::echec:
                 continue;
             }
             let detail = ValeurNonLue { ecrit: masquer_avec(n.ecrit(), voc), mois: f.mois };
-            let note = incidents::Note { nature: incidents::LOGICIEL, resume: &resume, ou: OU, quoi: &genre, detail, trace: None, sans_contexte: true };
+            let note = incidents::Note { nature: incidents::LOGICIEL, resume: &resume, ou: OU, quoi: &genre, detail, charge: None, trace: None, sans_contexte: true };
             match incidents::noter(&ctx.racine, &note) {
                 Ok(Some(_)) => notes += 1,
                 Ok(None) => {}
@@ -193,7 +194,7 @@ pub(crate) fn noter_les_non_lus(ctx: &Contexte, lu: &DossierLu) -> socle::echec:
         let trace = tete(&texte, TRACE_MAX);
         let resume = format!("Import : un fichier commence comme une DSN, mais ne porte pas {} ({}) ; il n'est pas lu. Sa forme, masquée.", quoi, rubrique);
         let detail = PasUneDsnNotee { manque: *rubrique };
-        let note = incidents::Note { nature: incidents::LOGICIEL, resume: &resume, ou: OU, quoi: &genre, detail, trace: Some(&trace), sans_contexte: true };
+        let note = incidents::Note { nature: incidents::LOGICIEL, resume: &resume, ou: OU, quoi: &genre, detail, charge: None, trace: Some(&trace), sans_contexte: true };
         match incidents::noter(&ctx.racine, &note) {
             Ok(Some(_)) => notes += 1,
             Ok(None) => {}
@@ -243,7 +244,7 @@ pub(crate) fn noter_les_contrats_dits_autrement(ctx: &Contexte, dits: &[ContratD
             continue;
         }
         let resume = format!("Import : {} et la DSN datent autrement un même contrat ; la DSN vaut.", piece);
-        let note = incidents::Note { nature: incidents::LOGICIEL, resume: &resume, ou: OU, quoi: &genre, detail: d, trace: None, sans_contexte: true };
+        let note = incidents::Note { nature: incidents::LOGICIEL, resume: &resume, ou: OU, quoi: &genre, detail: d, charge: None, trace: None, sans_contexte: true };
         match incidents::noter(&ctx.racine, &note) {
             Ok(Some(_)) => notes += 1,
             Ok(None) => {}

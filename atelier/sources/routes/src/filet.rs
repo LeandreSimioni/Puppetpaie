@@ -1004,13 +1004,14 @@ impl RefusANoter {
     }
 }
 
-/// CE QUE PORTE L'INCIDENT DU REFUS D'UNE ROUTE, de quoi la rejouer : sa charge (ses cases mot de passe masquees, et ce
-/// qui peut y designer une personne reduit a sa forme, `Charge::a_noter`, puis mise en forme par la frontiere quand l'incident se note), sa duree, l'etat
-/// du mois qu'elle touche (ou pourquoi il ne se lit pas), ce que le refus portait a part.
+/// CE QUE PORTE L'INCIDENT DU REFUS D'UNE ROUTE, de quoi la rejouer, a cote de sa charge deja masquee
+/// (`incidents::Note::charge`) : sa duree, l'etat du mois qu'elle touche (ou pourquoi il ne se lit pas), ce que le refus
+/// portait a part, et pourquoi la charge ne part pas quand elle ne s'est pas masquee.
 #[derive(Serialize)]
 struct RefusDUneRoute<'a> {
     route: Route,
-    charge: &'a Charge,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    charge_non_masquee: Option<String>,
     duree_ms: u64,
     #[serde(skip_serializing_if = "Option::is_none")]
     mois: Option<compagnie::diagnostic::EtatDuMois>,
@@ -1031,7 +1032,12 @@ pub fn noter_le_refus(racine: &Path, route: Route, charge: &Charge, reponse: &cr
     if route == Route::IncidentNavigateur || !quels.note(r) {
         return Ok(None);
     }
-    let notee = charge.a_noter(route)?;
+    // UNE CHARGE QUI NE SE MASQUE PAS (la table des fiches ne dit pas une case) ne part pas, et l'incident part quand
+    // meme, avec la panne du masque : comme au fil (`moteur::interface::api`).
+    let (notee, charge_non_masquee) = match charge.a_noter(route) {
+        Ok(n) => (Some(n), None),
+        Err(e) => (None, Some(e.phrase)),
+    };
     // LE MOIS DONT L'ETAT SE NOTE : celui de la paie que le refus vise (`engagement::etats::PaieARecalculer`, qu'il porte a
     // part : le mois entier, ou la paie d'un contrat), quel que soit celui de la charge : c'est elle qui refuse ; sans elle, celui
     // de la charge.
@@ -1048,6 +1054,6 @@ pub fn noter_le_refus(racine: &Path, route: Route, charge: &Charge, reponse: &cr
         Ok(None) => (None, None),
         Err(e) => (None, Some(e.en_lignes())),
     };
-    let detail = RefusDUneRoute { route, charge: &notee, duree_ms: duree.as_millis() as u64, mois, etat_illisible, refus: r.a_part.as_ref() };
-    crate::marche(|| incidents::depuis_exception(racine, r.classe, &r.phrase, None, route.nom(), detail, r.ne.as_ref(), Some(debut_ms)))
+    let detail = RefusDUneRoute { route, charge_non_masquee, duree_ms: duree.as_millis() as u64, mois, etat_illisible, refus: r.a_part.as_ref() };
+    crate::marche(|| incidents::depuis_exception(racine, r.classe, &r.phrase, None, route.nom(), detail, notee.as_ref(), r.ne.as_ref(), Some(debut_ms)))
 }

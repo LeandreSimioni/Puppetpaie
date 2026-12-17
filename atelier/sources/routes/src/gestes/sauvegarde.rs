@@ -257,7 +257,7 @@ pub fn sauvegarder(
             resultat.incidents.push(compagnie::sauvegarde::main_illisible_dite(e));
             let deja_dit = index.as_ref().is_some_and(|i| i.sans_la_main == Some(SansLaMain::Illisible));
             if !deja_dit {
-                if let Err(n) = compagnie::incidents::depuis_exception(racine, e.classe, &e.phrase, None, "sauvegarde", e.a_part.as_ref(), Some(&e.ne), None) {
+                if let Err(n) = compagnie::incidents::depuis_exception(racine, e.classe, &e.phrase, None, "sauvegarde", e.a_part.as_ref(), None, Some(&e.ne), None) {
                     resultat.incidents.push(format!("La main illisible : le journal des incidents ne l'a pas notée : {}", n.phrase));
                 }
             }
@@ -345,7 +345,7 @@ fn noter_les_echecs(racine: &Path, a_noter: &[(String, ErreurGoogle)], echecs: O
             continue;
         }
         let nature = (e.raison == Some(envois::drive::RaisonDeGoogle::DrivePlein)).then_some(compagnie::incidents::REFUS);
-        if let Err(n) = compagnie::incidents::depuis_exception(racine, e.echec.classe, &e.echec.phrase, nature, "sauvegarde", e.echec.a_part.as_ref(), Some(&e.echec.ne), None) {
+        if let Err(n) = compagnie::incidents::depuis_exception(racine, e.echec.classe, &e.echec.phrase, nature, "sauvegarde", e.echec.a_part.as_ref(), None, Some(&e.echec.ne), None) {
             resultat.incidents.push(format!("{} : le journal des incidents ne l'a pas noté : {}", cle, n.phrase));
         }
     }

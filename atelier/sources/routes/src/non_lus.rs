@@ -84,7 +84,7 @@ pub(crate) fn noter(ctx: &Contexte) {
         if !vus.insert(genre.clone()) || deja.contains(&incidents::empreinte(incidents::LOGICIEL, OU, &genre)) {
             continue;
         }
-        let note = incidents::Note { nature: incidents::LOGICIEL, resume: &resume, ou: OU, quoi: &genre, detail: &part, trace: None, sans_contexte: true };
+        let note = incidents::Note { nature: incidents::LOGICIEL, resume: &resume, ou: OU, quoi: &genre, detail: &part, charge: None, trace: None, sans_contexte: true };
         match incidents::noter(&ctx.racine, &note) {
             Ok(Some(_)) => notes += 1,
             Ok(None) => {}

@@ -254,9 +254,9 @@ impl Charge {
     /// carte, chacun lu dans le type d'un changement, selon le type de leur case (`Forme::masque_de_la_case`) ; un autre
     /// champ, lu dans son type (`ChampDuType::lu`), selon ce qu'il declare (`declaration::MasqueDuType` : un code en
     /// clair, un objet cle par cle, sinon sa forme). Une cle que la charge ne declare pas se masque entiere. C'est le seul
-    /// masque d'une charge : ce qui en part n'en a pas d'autre. La table des fiches qui ne dit pas une case refuse : la
-    /// panne remonte, rien ne part a moitie masque.
-    pub fn a_noter(&self, route: Route) -> R<Charge> {
+    /// masque d'une charge : ce qui en part (`socle::forme::ObjetMasque`) ne repasse pas par le nom de ses cles a la
+    /// frontiere. La table des fiches qui ne dit pas une case refuse : la panne remonte, rien ne part a moitie masque.
+    pub fn a_noter(&self, route: Route) -> R<socle::forme::ObjetMasque> {
         let champs: Vec<&'static crate::declaration::ChampDuType> = catalogue::FICHES.iter().flat_map(|l| l.iter()).filter(|f| f.route == route).flat_map(|f| f.charge.champs.iter()).collect();
         // La fiche que la charge nomme : ses changements se lisent dans sa table. Illisible, chaque valeur se masque entiere.
         let fiche: Option<droit::fiche::NomDeFiche> = self.objet.lire_une("nom", "la fiche").ok().flatten();
@@ -285,11 +285,10 @@ impl Charge {
             })
         };
         let mut objet = self.objet.masquer(&de_la_cle, &crate::masque::masquer)?;
-        let cles: Vec<String> = objet.cles().into_iter().map(str::to_string).collect();
-        for s in cases_secretes(route).filter(|s| cles.iter().any(|c| c == s)) {
-            objet.poser_texte(s, SECRET_MASQUE.to_string());
+        for s in cases_secretes(route) {
+            objet.taire(s, SECRET_MASQUE);
         }
-        Ok(Charge { objet, mot_de_passe: None })
+        Ok(objet)
     }
 }
 

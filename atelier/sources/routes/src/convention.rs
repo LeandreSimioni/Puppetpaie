@@ -569,6 +569,7 @@ pub(crate) fn noter_le_texte_qui_ne_se_pose_pas(racine: &std::path::Path, idcc: 
         ou: &ou,
         quoi: &quoi,
         detail: idcc,
+        charge: None,
         trace: trace.as_deref(),
         sans_contexte: true,
     };

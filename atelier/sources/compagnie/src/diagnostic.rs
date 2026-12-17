@@ -11,8 +11,10 @@
 //!   champ (`genre_de_cle`) et, dans tout texte, les personnes que la compagnie connait (`config/salaries.json`,
 //!   `config/entreprise.json`) et les motifs (NIR, IBAN, BIC, courriel, telephone, jeton). C'est ICI que la page et le
 //!   moteur sont mis en forme : la page envoie ce qu'elle a vu, le moteur decide (regle 2). La frontiere passe sur toute
-//!   forme (`serde::Serialize` : une charge de route, ce qu'un refus porte a part) au moment ou elle s'ecrit
-//!   (`en_frontiere`) : ce qui en sort est un texte, la trace de ce qui est arrive, que le moteur ne relit jamais.
+//!   forme (`serde::Serialize` : ce qu'un refus porte a part, l'etat d'un mois) au moment ou elle s'ecrit
+//!   (`en_frontiere`) : ce qui en sort est un texte, la trace de ce qui est arrive, que le moteur ne relit jamais. La
+//!   charge d'une route arrive deja masquee par ses types (`socle::forme::ObjetMasque`) : la cle d'un champ n'y change
+//!   rien, seuls les noms des fiches s'y cherchent dans un texte.
 //! - LE FIL (`noter_route`, `noter_gestes`, `noter_moteur`, `fil`) : les trois dernieres minutes de la fenetre, en memoire
 //!   seulement (rien ne s'ecrit sur le disque au-dela du journal des incidents, qui l'emporte) -- chaque geste de la page
 //!   (clic, champ modifie, boite ouverte, console), chaque route (sa charge mise en forme, sa duree, son issue), ce que la
@@ -38,6 +40,7 @@ use serde::Serialize;
 use droit::fiche::{CaseDeFiche, CaseEntreprise, CaseSalarie, NomDeCase};
 use socle::echec::{Echoue, R, FENETRE_MS};
 use socle::ecriture::Arbre;
+use socle::forme::ObjetMasque;
 use socle::temps::maintenant_ms;
 /// Au plus tant d'actions gardees en memoire, et rendues (les plus recentes).
 const FIL_MAX: usize = 600;
@@ -593,11 +596,37 @@ fn forme_de_genre(p: &Personnes, g: Genre, s: &str) -> String {
     }
 }
 
-/// LA FORME D'UNE DONNEE (une charge de route, ce qu'un refus porte a part, l'etat d'un mois) : la frontiere, en un seul
-/// endroit, ecrite en une ligne. C'est une trace : le moteur ne la relit jamais.
-pub fn en_forme<T: Serialize + ?Sized>(racine: Option<&Path>, v: &T) -> String {
+/// LA FORME D'UNE DONNEE (ce qu'un refus porte a part, l'etat d'un mois), et a cote la charge de la route deja masquee
+/// par ses types (`charge`, rangee sous `charge`) : la frontiere, en un seul endroit, ecrite en une ligne. C'est une
+/// trace : le moteur ne la relit jamais.
+pub fn en_forme<T: Serialize + ?Sized>(racine: Option<&Path>, charge: Option<&ObjetMasque>, v: &T) -> String {
     let p = personnes(racine);
-    socle::ecriture::json_en_ligne(&en_frontiere(&p, Arbre::de(v), None, 0))
+    let detail = en_frontiere(&p, Arbre::de(v), ParLaCle::Lue(None), 0);
+    let Some(c) = charge else { return socle::ecriture::json_en_ligne(&detail) };
+    let charge = ("charge".to_string(), en_frontiere(&p, Arbre::de(c), ParLaCle::DejaMasquee, 0));
+    socle::ecriture::json_en_ligne(&match detail {
+        Arbre::Table(mut t) => {
+            t.insert(0, charge);
+            Arbre::Table(t)
+        }
+        Arbre::Nul => Arbre::Table(vec![charge]),
+        autre => Arbre::Table(vec![charge, ("detail".to_string(), autre)]),
+    })
+}
+
+/// LA CHARGE D'UNE ROUTE, DEJA MASQUEE PAR SES TYPES (`routes::enveloppe::Charge::a_noter`), telle que le fil la dit :
+/// la frontiere n'y cherche que les noms des fiches dans un texte, jamais par le nom d'une cle.
+pub fn charge_en_forme(racine: Option<&Path>, charge: &ObjetMasque) -> String {
+    socle::ecriture::json_en_ligne(&en_frontiere(&personnes(racine), Arbre::de(charge), ParLaCle::DejaMasquee, 0))
+}
+
+/// CE QUE LA FRONTIERE LIT DES CLES D'UNE FORME. `Lue` : le genre que dit le nom d'une cle (`genre_de_cle`) vaut pour
+/// tout ce qu'elle porte, `genre` celui d'une cle au-dessus. `DejaMasquee` : la forme a ete masquee par ses types
+/// (`socle::forme::ObjetMasque`), et le nom d'une cle n'y change rien.
+#[derive(Clone, Copy)]
+enum ParLaCle {
+    Lue(Option<Genre>),
+    DejaMasquee,
 }
 
 /// La valeur d'un champ de la page, telle que le fil la dit : sa forme sous le nom du champ (`nom` : son `name`, son
@@ -631,12 +660,17 @@ pub fn compact(t: &str, limite: usize) -> String {
 }
 
 /// UNE FORME MISE EN FORME A LA FRONTIERE, de son arbre (`socle::ecriture::Arbre`) : chaque texte, chaque nombre sous
-/// une cle qui dit une personne (`genre`, qui vaut pour tout ce que la cle porte), et chaque cle de table, mis en forme ;
-/// une liste garde ses `LISTE_MAX` premiers elements ; au-dela de `PROFONDEUR_MAX`, « … ».
-fn en_frontiere(p: &Personnes, a: Arbre, genre: Option<Genre>, prof: usize) -> Arbre {
+/// une cle qui dit une personne (`ParLaCle::Lue`, qui vaut pour tout ce que la cle porte), et chaque cle de table, mis en
+/// forme ; dans une forme deja masquee, chaque texte et chaque cle seulement ; une liste garde ses `LISTE_MAX` premiers
+/// elements ; au-dela de `PROFONDEUR_MAX`, « … ».
+fn en_frontiere(p: &Personnes, a: Arbre, cles: ParLaCle, prof: usize) -> Arbre {
     if prof > PROFONDEUR_MAX {
         return Arbre::Texte("…".to_string());
     }
+    let genre = match cles {
+        ParLaCle::Lue(g) => g,
+        ParLaCle::DejaMasquee => None,
+    };
     match a {
         Arbre::Nul | Arbre::Booleen(_) => a,
         Arbre::Nombre(t) => match genre {
@@ -649,7 +683,7 @@ fn en_frontiere(p: &Personnes, a: Arbre, genre: Option<Genre>, prof: usize) -> A
         }),
         Arbre::Liste(l) => {
             let n = l.len();
-            let mut out: Vec<Arbre> = l.into_iter().take(LISTE_MAX).map(|x| en_frontiere(p, x, genre, prof + 1)).collect();
+            let mut out: Vec<Arbre> = l.into_iter().take(LISTE_MAX).map(|x| en_frontiere(p, x, cles, prof + 1)).collect();
             if n > LISTE_MAX {
                 out.push(Arbre::Texte(format!("… et {} de plus", n - LISTE_MAX)));
             }
@@ -660,8 +694,11 @@ fn en_frontiere(p: &Personnes, a: Arbre, genre: Option<Genre>, prof: usize) -> A
         Arbre::Table(o) => Arbre::Table(
             o.into_iter()
                 .map(|(k, x)| {
-                    let g = genre.or_else(|| genre_de_cle(&k));
-                    (texte_avec(p, &k, 80), en_frontiere(p, x, g, prof + 1))
+                    let sous = match cles {
+                        ParLaCle::Lue(g) => ParLaCle::Lue(g.or_else(|| genre_de_cle(&k))),
+                        ParLaCle::DejaMasquee => ParLaCle::DejaMasquee,
+                    };
+                    (texte_avec(p, &k, 80), en_frontiere(p, x, sous, prof + 1))
                 })
                 .collect(),
         ),
@@ -776,19 +813,24 @@ impl OrigineDeLAppel {
 }
 
 /// Une route servie par la fenetre : d'ou vient l'appel (`source`) ; son nom, si elle ecrit (`ecriture` : l'acte de sa
-/// fiche, `routes::est_une_ecriture`), sa charge mise en forme, sa duree, son issue.
-pub fn noter_route<C: Serialize + ?Sized>(
+/// fiche, `routes::est_une_ecriture`), sa charge deja masquee par ses types (`charge_en_forme` ; aucune quand elle ne se
+/// masque pas), sa duree, son issue.
+pub fn noter_route(
     racine: &Path,
     source: OrigineDeLAppel,
     nom: &str,
     ecriture: bool,
-    charge: &C,
+    charge: Option<&ObjetMasque>,
     duree: Duration,
     compteurs: Option<&socle::compteurs::Compteurs>,
     issue: Result<(), (&str, &str)>,
 ) {
-    let forme = en_forme(Some(racine), charge);
-    let ch = if forme == "{}" || forme == "null" { String::new() } else { format!(" {}", compact(&forme, CHARGE_LIGNE_MAX)) };
+    // Une charge qui ne s'est pas masquee ne se dit pas : sa ligne n'en a aucune.
+    let forme = match charge {
+        Some(c) => charge_en_forme(Some(racine), c),
+        None => String::new(),
+    };
+    let ch = if forme.is_empty() || forme == "{}" { String::new() } else { format!(" {}", compact(&forme, CHARGE_LIGNE_MAX)) };
     let ms = socle::temps::ecrit::millisecondes_dites(duree);
     // LES COMPTEURS DU GESTE (`socle::compteurs`), ceux qui ne sont pas nuls, apres la duree ; aucun quand rien ne s'est
     // fait sur le fil de la route (un ecran servi de l'etat garde).

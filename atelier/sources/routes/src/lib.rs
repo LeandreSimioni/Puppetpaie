@@ -635,6 +635,7 @@ impl<'a> PhraseNotee<'a> {
             ou: self.route,
             quoi,
             detail: self,
+            charge: None,
             trace: None,
             sans_contexte: true,
         };

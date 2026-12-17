@@ -358,7 +358,7 @@ pub fn verifier(racine: &Path) -> R<Ouverture> {
         Err(RefusDeLaBoite { echec: e, sorte }) => {
             let nature = (sorte == SorteDeRefusDeLaBoite::MotDePasseRefuse).then_some(crate::incidents::REFUS);
             let noter = sorte != SorteDeRefusDeLaBoite::Injoignable;
-            if let Err(n) = noter.then(|| crate::incidents::depuis_exception(racine, e.classe, &e.phrase, nature, "coffre-verifier", e.a_part.as_ref(), Some(&e.ne), None)).transpose() {
+            if let Err(n) = noter.then(|| crate::incidents::depuis_exception(racine, e.classe, &e.phrase, nature, "coffre-verifier", e.a_part.as_ref(), None, Some(&e.ne), None)).transpose() {
                 crate::diagnostic::noter_moteur(&format!("La vérification de la boîte courriel ne s'est pas notée au journal des incidents : {}", n.phrase));
             }
             Ok(Ouverture { ok: false, message: socle::texte::lignes_du_texte(&e.phrase).first().map(|l| l.to_string()).into_iter().collect(), conseil: None })

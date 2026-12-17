@@ -2876,7 +2876,7 @@ pub(crate) fn noter_les_minimums_non_compares(inst: &Path, pieces: &PiecesCompar
         if deja.iter().any(|(e, r)| *e == empreinte && *r == resume) {
             continue;
         }
-        let note = incidents::Note { nature: incidents::LOGICIEL, resume: &resume, ou, quoi: &genre, detail: n, trace: None, sans_contexte: true };
+        let note = incidents::Note { nature: incidents::LOGICIEL, resume: &resume, ou, quoi: &genre, detail: n, charge: None, trace: None, sans_contexte: true };
         match incidents::noter(racine, &note) {
             Ok(Some(_)) => notes += 1,
             Ok(None) => {}
