@@ -294,9 +294,12 @@ jobs:
     needs: relever
     if: github.repository == 'LeandreSimioni/PuppetPaie' && github.ref == 'refs/heads/main'
     runs-on: macos-latest
+    # Un poste par programme et par sorte de Mac : chaque programme recompile tout le moteur (la fenetre est hors de
+    # l'espace Cargo), en un seul trait (`lto = "fat"`, `codegen-units = 1`) : environ 25 minutes chacun (17/12/2026).
     strategy:
       matrix:
         cible: [x86_64-apple-darwin, aarch64-apple-darwin]
+        programme: [moteur, puppetpaie]
     env:
       CARGO_TARGET_DIR: ${{ github.workspace }}/../cible
     steps:
@@ -313,16 +316,19 @@ jobs:
           rustup toolchain install stable --profile minimal && rustup default stable
           rustup target add ${{ matrix.cible }}
 
-      - name: Le moteur et la fenetre Mac
+      - name: Le programme Mac
         run: |
-          cargo build --release --locked --target "${{ matrix.cible }}" --manifest-path atelier/sources/moteur/Cargo.toml --bin moteur
-          cargo build --release --locked --target "${{ matrix.cible }}" --manifest-path atelier/sources/fenetre/Cargo.toml
+          if [ "${{ matrix.programme }}" = moteur ]; then
+            cargo build --release --locked --target "${{ matrix.cible }}" --manifest-path atelier/sources/moteur/Cargo.toml --bin moteur
+          else
+            cargo build --release --locked --target "${{ matrix.cible }}" --manifest-path atelier/sources/fenetre/Cargo.toml
+          fi
           mkdir -p mac-${{ matrix.cible }}
-          cp "$CARGO_TARGET_DIR/${{ matrix.cible }}/release/moteur" "$CARGO_TARGET_DIR/${{ matrix.cible }}/release/puppetpaie" mac-${{ matrix.cible }}/
+          cp "$CARGO_TARGET_DIR/${{ matrix.cible }}/release/${{ matrix.programme }}" mac-${{ matrix.cible }}/
 
       - uses: actions/upload-artifact@v4
         with:
-          name: mac-${{ matrix.cible }}
+          name: mac-${{ matrix.cible }}-${{ matrix.programme }}
           path: mac-${{ matrix.cible }}
           retention-days: 1
           if-no-files-found: error
@@ -333,14 +339,17 @@ jobs:
     steps:
       # L'essai plus bas lance le moteur dans le checkout, comme avant (`logiciel/`).
       - uses: actions/checkout@v4
+      # Les quatre programmes, rassembles par sorte de Mac.
       - uses: actions/download-artifact@v4
         with:
-          name: mac-x86_64-apple-darwin
+          pattern: mac-x86_64-apple-darwin-*
           path: mac-x86_64-apple-darwin
+          merge-multiple: true
       - uses: actions/download-artifact@v4
         with:
-          name: mac-aarch64-apple-darwin
+          pattern: mac-aarch64-apple-darwin-*
           path: mac-aarch64-apple-darwin
+          merge-multiple: true
 
       # Un seul fichier pour les deux sortes de Mac : l'installation n'a pas a savoir quel processeur a le sien.
       # L'essai : la route `compagnies` (l'accueil, qui se sert sans compagnie : le checkout n'a pas de fictive livree).
