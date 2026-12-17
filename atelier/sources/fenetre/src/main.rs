@@ -112,6 +112,20 @@ fn a_cote(app: &tauri::AppHandle, poste: &Arc<moteur::interface::Fenetre>, origi
     NewWindowResponse::Deny
 }
 
+/// « ENREGISTRER SOUS » DU SYSTEME (`moteur::interface::EnregistrerSous`), devant la fenetre principale, le nom `nom`
+/// propose : il rend ou enregistrer, rien si l'on a annule. Il attend la personne : comme le selecteur de dossier, il ne
+/// s'appelle jamais sur le fil de la fenetre.
+fn enregistrer_sous(app: &tauri::AppHandle, nom: &str) -> socle::echec::R<Option<std::path::PathBuf>> {
+    let mut choix = app.dialog().file().set_file_name(nom);
+    if let Some(fenetre) = app.get_webview_window("principale") {
+        choix = choix.set_parent(&fenetre);
+    }
+    match choix.blocking_save_file() {
+        None => Ok(None),
+        Some(choisi) => choisi.into_path().map(Some).map_err(|e| socle::refus!("L'endroit choisi ne se lit pas comme un fichier du disque : {}.", e)),
+    }
+}
+
 /// LE SELECTEUR DE DOSSIER DU SYSTEME (`moteur::interface::ChoisirUnDossier`), devant la fenetre principale : sous
 /// Windows, la fenetre de l'explorateur en mode dossier. Il s'ouvre depuis `depuis` s'il est dit ; il rend le dossier
 /// choisi, rien si l'on a annule. Il attend la personne : il ne s'appelle jamais sur le fil de la fenetre (les gestes
@@ -238,6 +252,9 @@ fn main() -> std::process::ExitCode {
             // La page voit le selecteur de dossier (`choisir_dossier`) des que la fenetre Tauri est la.
             let poignee = app.handle().clone();
             *pour_choisir.choisir_un_dossier.lock().unwrap() = Some(Arc::new(move |depuis| choisir_un_dossier(&poignee, depuis)));
+            // Et « Enregistrer sous » (`enregistrer_sous`), pour un fichier que le logiciel a ecrit.
+            let poignee = app.handle().clone();
+            *pour_choisir.enregistrer_sous.lock().unwrap() = Some(Arc::new(move |nom| enregistrer_sous(&poignee, nom)));
             let url: Url = adresse.parse().map_err(|e| format!("adresse illisible : {}", e))?;
             let (pour_a_cote, poste_a_cote, origine, profil_a_cote) = (app.handle().clone(), poste.clone(), url.clone(), profil.clone());
             // UNE FENETRE SANS BARRE NOIRE, OUVERTE UNE FOIS. Pas de bordure systeme : le haut de la

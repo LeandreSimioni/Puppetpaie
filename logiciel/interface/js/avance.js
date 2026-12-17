@@ -2328,10 +2328,22 @@ async function telechargerLeFichier(adresse, nom) {
   setTimeout(() => URL.revokeObjectURL(a.href), 60000);
 }
 
-/** Les deux gestes d'un fichier écrit (`gestesDuFichier`), branchés. */
+/** « Enregistrer sous » : la fenêtre du poste ouvre la boîte du système et le moteur y copie le fichier (Léandre,
+ *  17/12/2026, #997 : le téléchargement le rangeait en silence dans « Téléchargements ») ; ce qu'il dit, ou rien si l'on
+ *  a annulé. */
+async function enregistrerLeFichier(chemin) {
+  try {
+    const r = await fenetre("enregistrer_sous", chemin);
+    if (r.phrase) dire(r.phrase, "envoye");
+  } catch (e) { dire(e, "erreur"); }
+}
+
+/** Les deux gestes d'un fichier écrit (`gestesDuFichier`), branchés : enregistrer sous, là où la fenêtre l'offre ;
+ *  sinon, télécharger. */
 function brancherLeFichier(bloc, f) {
   const t = bloc.querySelector("[data-fichier-telecharger]");
-  if (t) t.onclick = () => telechargerLeFichier(f.adresse, f.nom);
+  const enregistrer = window.pywebview && window.pywebview.api && window.pywebview.api.enregistrer_sous;
+  if (t) t.onclick = () => (enregistrer ? enregistrerLeFichier(f.chemin) : telechargerLeFichier(f.adresse, f.nom));
   const o = bloc.querySelector("[data-fichier-dossier]");
   if (o) o.onclick = () => ouvrirEtDire(f.dossier);
 }
