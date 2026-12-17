@@ -209,7 +209,7 @@ pub fn mot_de_passe_de_l_acte(racine: &Path, demande: &DemandeDuMotDePasse) -> R
 }
 
 /// LA SEANCE DE LA COMPAGNIE `racine`, que `motdepasse` ouvre : gardee `DUREE_DE_LA_SEANCE` sur ce poste, elle sert
-/// chaque processus qui ouvre cette compagnie (la fenetre, la ligne de commande, le serveur d'outils), qui ne
+/// chaque processus qui ouvre cette compagnie (la fenetre, la ligne de commande), qui ne
 /// redemande donc pas le mot de passe. Elle n'autorise aucun acte reel.
 pub fn garder_la_seance(racine: &Path, motdepasse: &Secret) -> R<()> {
     let coffre = Coffre::du_poste(racine);

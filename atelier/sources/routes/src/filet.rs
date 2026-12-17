@@ -981,12 +981,13 @@ const PAS_DES_INCIDENTS: [socle::echec::Classe; 8] = [
 ];
 
 impl RefusANoter {
-    /// LES REFUS QUE NOTE LA MAIN `main` DU GESTE (`journal_des_gestes::Main::du_geste`) : la personne dans la fenetre,
-    /// ceux de la page ; la ligne de commande, ses pannes. La main decide, pas le chemin : `moteur route` relaye par la
-    /// fenetre ouverte note ce qu'il noterait fenetre fermee.
+    /// LES REFUS QUE NOTE LA MAIN `main` DU GESTE (`journal_des_gestes::Main::du_geste`) : la personne dans la fenetre, et
+    /// l'agent qui y clique (l'ecran partage : la page fait son geste, et voit ses refus comme les siens), ceux de la
+    /// page ; la ligne de commande, ses pannes. La main decide, pas le chemin : `moteur route` relaye par la fenetre
+    /// ouverte note ce qu'il noterait fenetre fermee.
     pub fn de_la_main(main: crate::journal_des_gestes::Main) -> RefusANoter {
         match main {
-            crate::journal_des_gestes::Main::Fenetre => RefusANoter::DeLaPage,
+            crate::journal_des_gestes::Main::Fenetre | crate::journal_des_gestes::Main::EcranPartage => RefusANoter::DeLaPage,
             crate::journal_des_gestes::Main::LigneDeCommande => RefusANoter::Pannes,
         }
     }

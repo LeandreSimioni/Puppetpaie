@@ -26,7 +26,7 @@ pub const ROUTES: &[Fiche] = &[Fiche {
     geste: "Lire ce qui a été fait dans la compagnie, et par qui.",
     charge: &ChargeJournal::CHARGE,
     exemple: r#"{"depuis":"2026-12-01"}"#,
-    rend: "l'écran : un tableau, un geste par rangée (quand, qui : dans la fenêtre ou par l'agent, le geste, le refus, fait ou refusé), les plus récents d'abord, une poignée ; dessous, s'il y en a d'autres, le rang « Voir les autres » qui se déplie sur eux (autres) ; illisibles (les lignes qui ne se lisent pas)",
+    rend: "l'écran : un tableau, un geste par rangée (quand, qui : dans la fenêtre, par l'agent dans la fenêtre, ou par l'agent, le geste, le refus, fait ou refusé), les plus récents d'abord, une poignée ; dessous, s'il y en a d'autres, le rang « Voir les autres » qui se déplie sur eux (autres) ; illisibles (les lignes qui ne se lisent pas)",
     refus: &[OPERATION],
     pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
     acte: Acte::Lit,
@@ -58,47 +58,54 @@ struct GesteNote {
 }
 
 /// QUI A FAIT LE GESTE (Léandre, 11/12/2026 : « je trouve ça bien qu'on sache qui a fait […] si c'est l'agent ou si
-/// c'est l'utilisateur ») : le même logiciel sert les deux mains ; seule l'entrée diffère. La ligne de commande (`moteur
-/// route`, le serveur d'outils) est la main de l'agent ; la fenêtre, celle de la personne.
+/// c'est l'utilisateur ») : le même logiciel sert les deux mains ; seule l'entrée diffère. La fenêtre est la main de la
+/// personne ; la ligne de commande (`moteur route`), celle de l'agent ; l'écran partagé (le serveur d'outils,
+/// `routes::mcp`), l'agent qui clique dans la page comme la personne : le geste est le sien, la page le fait.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Main {
     Fenetre,
+    EcranPartage,
     LigneDeCommande,
 }
 
 impl Main {
-    /// LA MAIN DU GESTE EN COURS sur ce fil : la ligne de commande sous `par_la_ligne_de_commande`, la fenetre sinon.
+    /// LA MAIN DU GESTE EN COURS sur ce fil : celle que pose `par_la_main`, la fenetre sinon.
     pub fn du_geste() -> Main {
-        match PAR_LA_LIGNE_DE_COMMANDE.with(|c| c.get()) {
-            true => Main::LigneDeCommande,
-            false => Main::Fenetre,
-        }
+        MAIN_DU_GESTE.with(|c| c.get())
     }
 
     fn mots(self) -> &'static str {
         match self {
             Main::Fenetre => "dans la fenêtre",
+            Main::EcranPartage => "par l'agent, dans la fenêtre",
             Main::LigneDeCommande => "par l'agent",
         }
     }
 }
 
 thread_local! {
-    static PAR_LA_LIGNE_DE_COMMANDE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    static MAIN_DU_GESTE: std::cell::Cell<Main> = const { std::cell::Cell::new(Main::Fenetre) };
+}
+
+/// `f`, SERVI POUR LA MAIN `main` sur ce fil : les gestes qu'il note se disent faits par elle, et ses refus se notent
+/// comme ceux qu'elle voit (`filet::RefusANoter::de_la_main`). Un travail qui passe sur un autre fil y repose la main du
+/// geste qui l'a lance.
+pub fn par_la_main<T>(main: Main, f: impl FnOnce() -> T) -> T {
+    struct Rendre(Main);
+    impl Drop for Rendre {
+        fn drop(&mut self) {
+            MAIN_DU_GESTE.with(|c| c.set(self.0));
+        }
+    }
+    let _rendre = Rendre(MAIN_DU_GESTE.with(|c| c.replace(main)));
+    f()
 }
 
 /// `f`, SERVI POUR LA LIGNE DE COMMANDE (`service::servir_l_entree`, et la fenêtre qui sert une route qu'elle lui passe) :
 /// les gestes qu'il note se disent faits par l'agent.
 pub fn par_la_ligne_de_commande<T>(f: impl FnOnce() -> T) -> T {
-    struct Rendre(bool);
-    impl Drop for Rendre {
-        fn drop(&mut self) {
-            PAR_LA_LIGNE_DE_COMMANDE.with(|c| c.set(self.0));
-        }
-    }
-    let _rendre = Rendre(PAR_LA_LIGNE_DE_COMMANDE.with(|c| c.replace(true)));
-    f()
+    par_la_main(Main::LigneDeCommande, f)
 }
 
 /// Note le geste `route` à la porte : fait (`Ok`, sa phrase) ou refusé (`Err`, la phrase du refus). Seules les routes

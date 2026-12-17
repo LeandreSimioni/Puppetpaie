@@ -140,7 +140,7 @@ pub fn ligne_de_commande(args: &[Argument], de_l_atelier: Vec<Commande>) -> Opti
         Some("route") => routes::service::commande("route", &args[1..])?,
         // Le catalogue des routes, tire de leurs fiches.
         Some("routes") => routes::catalogue::commande(&args[1..]),
-        // Le serveur d'outils : chaque route est un outil ; la fenetre s'ouvre dans le navigateur du poste.
+        // Le serveur d'outils : l'agent regarde la page de la fenetre, y clique et y remplit des cases (`routes::mcp`).
         Some("mcp") => routes::mcp::commande(&args[1..], &lancer_l_interface),
         // La mise a jour : verifier, appliquer, revenir ; et la publication par GitHub.
         Some("maj") => match crate::publication::commande(&args[1..]) {

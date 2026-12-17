@@ -168,7 +168,8 @@ pub fn commande(quoi: &str, args: &[Argument]) -> Option<std::process::ExitCode>
     Some(if reponse.est_rendue() { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::FAILURE })
 }
 
-/// LA DEMANDE `entree` D'UN PROGRAMME (`moteur route`, le serveur d'outils `mcp`), SERVIE : par la fenetre ouverte sur
+/// LA DEMANDE `entree` D'UN PROGRAMME (`moteur route` ; le serveur d'outils `mcp` n'y passe pas : il clique dans la page
+/// de la fenetre, `routes::mcp`), SERVIE : par la fenetre ouverte sur
 /// cette compagnie (`par_la_fenetre`), sinon ici, la compagnie ouverte par son mot de passe comme dans la fenetre
 /// (`interface::prendre`) : une seule fois, puis la seance la garde ouverte ; un acte reel le redemande toujours. Seule
 /// `configuration`, la route du controle d'une mise a jour, se sert sans l'ouvrir (`se_sert_sans_ouvrir`). Rend la

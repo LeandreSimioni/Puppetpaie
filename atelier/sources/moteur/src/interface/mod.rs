@@ -1175,8 +1175,9 @@ impl Fenetre {
         let rendu = if en_fond && routes::envois_en_fond::part_en_fond(nom) {
             match routes::envois_en_fond::de_la_compagnie(&racine) {
                 Ok(envois) => {
-                    let (r, c) = (racine.clone(), charge.clone());
-                    envois.servir(nom, move || api::repondre(&r, nom, &c, None))
+                    // Sur son fil, la route garde la main du geste qui l'a lancee (`journal_des_gestes::par_la_main`).
+                    let (r, c, main) = (racine.clone(), charge.clone(), routes::journal_des_gestes::Main::du_geste());
+                    envois.servir(nom, move || routes::journal_des_gestes::par_la_main(main, || api::repondre(&r, nom, &c, None)))
                 }
                 Err(e) => RouteReponse::de(nom, Err(e)),
             }
@@ -1292,7 +1293,13 @@ impl Fenetre {
                 // (`suppression::route`) ; la fenetre lache d'abord ce qu'elle tient de la compagnie (sa veille, son
                 // journal), et ne note rien apres dans un dossier qui n'est plus. Un passage de la veille en
                 // cours ecrit dans ce dossier : on attend qu'il finisse.
-                return Reponse::json(200, &self.servir_dans_la_compagnie(racine, veille, nom, &charge, true));
+                // LA MAIN DU GESTE : la personne, ou l'agent qui clique dans la page (`EcranPartage`), tant que la page fait
+                // le geste qu'il a donne et ne l'a pas rendu.
+                let main = match tenu(&self.ecran).pris {
+                    Some(_) => routes::journal_des_gestes::Main::EcranPartage,
+                    None => routes::journal_des_gestes::Main::Fenetre,
+                };
+                return Reponse::json(200, &routes::journal_des_gestes::par_la_main(main, || self.servir_dans_la_compagnie(racine, veille, nom, &charge, true)));
             }
             return refus(404, Classe::RouteInconnue, "Cette adresse n'est ni une route ni un geste de la fenêtre.".into());
         }
