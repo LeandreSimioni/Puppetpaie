@@ -31,9 +31,10 @@ const SORTES = {
   ".woff2": "font/woff2", ".gz": "application/octet-stream",
 };
 const CSP_DE_LA_DEMO = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self'; connect-src 'self' https://filet.puppetpaie.fr; frame-src 'self' blob:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
-// Le temps que la démo se télécharge, se déballe et démarre ; puis chaque geste.
-const DEMARRAGE_MS = 180000;
-const GESTE_MS = 60000;
+// Le temps que la démo se télécharge, se déballe et démarre (7 s dans le nuage, le 17/12/2026), puis celui de chaque
+// geste : au-delà, elle est en panne.
+const DEMARRAGE_MS = 60000;
+const GESTE_MS = 30000;
 
 async function principal() {
   const archives = process.argv[2];
@@ -70,10 +71,11 @@ async function principal() {
   // Les derniers mots de la console, montrés si la démo ne marche pas : ils disent où elle s'est arrêtée.
   const derniers = [];
   const noter = (d, t) => { derniers.push(`${d} ${t.split("\n")[0].slice(0, 300)}`); if (derniers.length > 20) derniers.shift(); };
+  let page;
   const navigateur = await chromium.launch({ args: ["--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1", "--no-proxy-server"] });
   try {
     const contexte = await navigateur.newContext();
-    const page = await contexte.newPage();
+    page = await contexte.newPage();
     // Le moteur écrit ses pannes dans la console du worker, que la page relaie.
     contexte.on("console", (m) => { if (/panicked|RuntimeError/.test(m.text())) fautes.push(`le moteur tombe : ${m.text().split("\n")[0]}`); });
     page.on("console", (m) => { if (/panicked|RuntimeError/.test(m.text())) fautes.push(`le moteur tombe : ${m.text().split("\n")[0]}`); });
@@ -101,11 +103,10 @@ async function principal() {
     await page.goto(`${adresse}/demo/`);
     await attendre("l'accueil de la démo", async () => {
       const c = page.frameLocator("#cadre");
-      return (await page.isVisible("#cadre")) && (await c.locator(".tuiles-bloc summary").count()) > 0;
+      return (await page.isVisible("#cadre")) && (await c.locator(".tuile", { hasText: "Fil de Fer" }).count()) > 0;
     }, DEMARRAGE_MS);
     process.stderr.write("— l'accueil de la démo est là\n");
     const cadre = page.frameLocator("#cadre");
-    await cadre.locator(".tuiles-bloc summary").first().click();
     await cadre.locator(".tuile", { hasText: "Fil de Fer" }).first().click();
     await attendre("la compagnie du Fil de Fer", async () => (await cadre.locator("button[data-vue]").count()) > 0, DEMARRAGE_MS);
     process.stderr.write("— la compagnie du Fil de Fer est ouverte\n");
