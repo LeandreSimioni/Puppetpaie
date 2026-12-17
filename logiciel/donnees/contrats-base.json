@@ -561,6 +561,98 @@
         ],
         "absences": {"code": "10", "type": "02", "quoi": "02 - Durée d'absence partiellement ou pas du tout rémunérée, en heures."}
       }
+    },
+    "mannequin": {
+      "libelle": "Contrat de mannequin",
+      "aide": "Le contrat d'un mannequin, conclu pour une prestation : c'est son métier qui le donne à la carte.",
+      "source": "CCN 3252 (IDCC 3252), annexe V, art. 3.2.3, A (KALIARTI000051948473) : « contrat de travail sui generis » ; tronc commun, art. 4.3.1, A, 1° (KALIARTI000051948440) ; code du travail L. 7123-2 à L. 7123-12 (atelier/reference/sources/code-du-travail-numerique/).",
+      "contrat_ecrit": null,
+      "quoi": "Le contrat d'un mannequin, que l'agence embauche et rémunère pour le mettre à la disposition provisoire d'utilisateurs (C. trav. L. 7123-12) : un contrat sui generis, « conclu hors des motifs de droit commun du contrat de travail à durée déterminée, y compris d'usage » (CCN 3252, annexe V, art. 3.2.3, A), payé à ses lignes comme un CDDU, sans spectacle. Seul le métier le fixe (`emplois::FicheDuCatalogue::nature_du_contrat`, le mannequin du catalogue) : il ne se choisit pas (`droit::natures::NatureAuChoix`).",
+      "note": "Sa DSN : la fiche de spécificités retraite d'Audiens (NEODeS CT2020, atelier/reference/sources/audiens-dsn/audiens-fiche-specificites-retraite-ct2020-20191217.txt) range le MANNEQUIN avec les trois colonnes des intermittents : nature « 02 - CDD », motif « 05 - Contrat d'usage », unité « 12 - jour », bases Agirc-Arrco 23 et 43 ; elle l'en distingue par le SIRET (« Ne pas indiquer de pseudo-siret pour les mannequins »), le PCS-ESE 354f et le complément « 50 » (que le métier fait déclarer, `emplois::FicheDuCatalogue::complement_pcs_ese`). Le cahier DSN en vigueur (atelier/reference/norme-dsn/) n'a ni nature ni motif propre au mannequin. INFERENCE, écrite comme telle : la qualification de la convention (hors CDD d'usage) et la codification DSN (motif 05) se lisent ensemble, la seconde ne disant que la case où la norme range ce contrat. Ce que cette nature ne dit pas encore : son contrat écrit (`contrat_ecrit` : null ; L. 7123-5 et les mentions de l'annexe V, art. 3.2.3, A, 1° à 7°, n'ont pas de modèle).",
+      "paie": "activite",
+      "duree_indeterminee": false,
+      "bareme": {"section": null, "organismes": "intermittent", "note": "Le CORPS du barème, comme le CDDU : la retraite complémentaire par tranches annuelles par employeur, que la circulaire Agirc-Arrco 2018-09-DC applique aux mannequins avec les intermittents (fiche Audiens ci-dessus, bases 23 et 43), et les taux réduits du statut d'artiste (BOSS, assiette générale : les mannequins, 70 %), que pose le statut du métier avant la nature. La caisse des Congés Spectacles n'est pas la sienne (`caisse_conges::personnel_du_spectacle`) : la section `par_caisse_conges.non_affilie` du barème retire sa ligne et ses majorations."},
+      "unite_quotite": {
+        "valeur": "12",
+        "plafond": 31,
+        "quoi": "12 - journée, comme le CDDU : la fiche Audiens dit « Selon les termes du contrat de travail » (S21.G00.40.011) et « 12 - jour » pour son activité (S21.G00.53.003). CCH-12 du bloc 40 la plafonne à 31.00."
+      },
+      "codes": {
+        "S21.G00.40.007": {"valeur": "02", "quoi": "02 - Contrat de travail à durée déterminée de droit privé (fiche Audiens, colonne MANNEQUIN)."},
+        "S21.G00.40.008": {"valeur": "99", "quoi": "99 - Non concerné. Aucun dispositif de politique publique ou conventionnel."},
+        "S21.G00.40.014": {"valeur": "99", "quoi": "99 - Salarié non concerné. Le contrat est conclu pour une prestation, à des dates."},
+        "S21.G00.40.016": {"valeur": "99", "quoi": "99 - non applicable. Aucun complément de base au régime obligatoire."},
+        "S21.G00.40.018": {"valeur": "200", "quoi": "200 - Régime général. Code régime de base risque maladie."},
+        "S21.G00.40.020": {"valeur": "200", "quoi": "200 - Régime général. Code régime de base risque vieillesse."},
+        "S21.G00.40.021": {"valeur": "05", "quoi": "05 - Contrat d'usage : la case où la fiche Audiens range le MANNEQUIN, avec les intermittents. Voir la `note` de la nature."},
+        "S21.G00.40.024": {"valeur": "99", "quoi": "99 - Non concerné. Ni détaché, ni expatrié, ni frontalier."},
+        "S21.G00.40.026": {"valeur": "99", "quoi": "99 - Non concerné. Statut d'emploi du salarié (fonction publique, personnel médical)."},
+        "S21.G00.40.037": {"valeur": "03", "quoi": "03 - situation non connue. Code employeurs multiples : l'agence ne sait pas pour quels autres employeurs le mannequin travaille. INFERENCE, écrite comme telle : la même raison que pour l'intermittent."},
+        "S21.G00.40.039": {"valeur": "200", "quoi": "200 - Régime général. Code régime de base risque accident du travail."},
+        "S21.G00.71.002": {"valeur": "RUAA", "quoi": "RUAA - Régime unifié AGIRC-ARRCO (fiche Audiens, toutes colonnes)."},
+        "S21.G00.86.001": {"valeur": "07", "quoi": "07 - Ancienneté dans l'entreprise."},
+        "S21.G00.86.002": {"valeur": "01", "quoi": "01 - Jours. Unité de mesure de l'ancienneté."}
+      },
+      "champs": {
+        "S21.G00.40.017": {"source": "entreprise.idcc", "quoi": "Code convention collective applicable."},
+        "S21.G00.40.019": {"source": "entreprise.siret", "quoi": "Identifiant du lieu de travail : le SIRET (fiche Audiens : « Ne pas indiquer de pseudo-siret pour les mannequins »)."},
+        "S21.G00.40.036": {"source": "calcul : les emplois du salarié dans la période de paie (dsn::emplois_multiples)", "quoi": "Code emplois multiples, comme pour le CDDU."},
+        "S21.G00.40.040": {"source": "bareme.taux_atmp.code_risque", "quoi": "Code risque accident du travail, notifié à l'établissement."},
+        "S21.G00.40.043": {"source": "bareme.taux_atmp.valeur", "quoi": "Taux de cotisation accident du travail, notifié à l'établissement."}
+      },
+      "absents": {
+        "S21.G00.40.022": "Code caisse professionnelle de congés payés : la rubrique ne vaut que « dans le cas où les indemnités ne sont pas versées par l'employeur ». L'agence verse elle-même au mannequin son indemnité compensatrice de congé payé, à la fin de chaque prestation (C. trav. L. 7123-10 ; CCN 3252, annexe V, art. 3.4) : la caisse des Congés Spectacles, qui sert le personnel artistique et technique du spectacle (D. 7121-28, D. 7121-38), n'est pas la sienne.",
+        "S21.G00.40.025": "Motif d'exclusion DSN : comme pour le CDDU, la rubrique reste vide (voir `cddu_spectacle`).",
+        "S21.G00.40.049": "Numéro de licence d'entrepreneur de spectacles : une agence de mannequins n'organise pas de spectacle vivant (L. 7123-12), et la fiche Audiens ne le demande pas pour le MANNEQUIN.",
+        "S21.G00.40.050": "Numéro d'objet spectacle : un contrat de mannequin ne se rattache à aucun spectacle.",
+        "S21.G00.40.051": "Statut organisateur spectacle : « demandé dans le cadre d'emploi d'ouvriers et techniciens dans le domaine d'activité du spectacle vivant » (bloc-S21.G00.40.txt) ; un mannequin n'en est pas."
+      },
+      "interdits": {},
+      "dpae": {
+        "quoi": "Ce que la DPAE écrit de ce contrat : un CDD, avec son terme, comme le CDDU (le Format 120 ne connaît que 1 CDD, 2 CDI, 3 CTT).",
+        "source": {"sources": [{"fichier": "atelier/reference/norme-dpae/v5.3_FormatDPAE_EMAIL.txt", "emetteur": "urssaf", "article": "catégorie V « CONTRAT », C_TYPE_CONTRAT", "citation": "C_TYPE_CONTRAT 865 865 1 Code type de contrat (1, 2, 3) pour CDD, CDI, CTT"}, {"fichier": "atelier/reference/norme-dpae/v5.3_FormatDPAE_EMAIL.txt", "emetteur": "urssaf", "article": "catégorie V « CONTRAT », D_FIN_CDD", "citation": "D_FIN_CDD 866 873 8 Date de fin de CDD (format JJMMAAAA). AN Obligatoire pour les contrats de type CDD."}]},
+        "type_contrat": {"valeur": "1", "quoi": "CDD : la DSN déclare ce contrat en nature 02 (fiche Audiens).", "note": "Code retour 44 : « type de contrat invalide — différent de 1, 2 ou 3, ou non renseigné »."},
+        "date_fin": {"obligatoire": true, "quoi": "D_FIN_CDD, le terme du contrat signé.", "note": "Code retour 46 : « date de fin de CDD obligatoire pour un contrat CDD, ou invalide (antérieure à la date d'embauche) »."}
+      },
+      "fin_de_contrat": {
+        "quoi": "Le bloc S21.G00.62, écrit le mois où le contrat se termine et lui seul, comme pour le CDDU.",
+        "motif_par_defaut": {"valeur": "031", "quoi": "031 - fin de contrat à durée déterminée : la fin de la prestation."},
+        "motifs": [
+          {"code": "031", "libelle": "Fin de contrat à durée déterminée"},
+          {"code": "034", "libelle": "Fin de période d'essai à l'initiative de l'employeur"},
+          {"code": "035", "libelle": "Fin de période d'essai à l'initiative du salarié"},
+          {"code": "036", "libelle": "Rupture anticipée d'un CDD à l'initiative de l'employeur"},
+          {"code": "037", "libelle": "Rupture anticipée d'un CDD à l'initiative du salarié"},
+          {"code": "084", "libelle": "Rupture d'un commun accord du CDD"},
+          {"code": "095", "libelle": "Rupture anticipée pour faute grave"},
+          {"code": "096", "libelle": "Rupture anticipée pour faute lourde"},
+          {"code": "083", "libelle": "Rupture pour force majeure ou fait du prince"},
+          {"code": "033", "libelle": "Rupture anticipée d'un CDD en cas d'inaptitude physique constatée par le médecin du travail"}
+        ],
+        "note": "Ceux que la CCH-11 de S21.G00.62.002 autorise pour la nature 02 (cahier technique DSN 2026.1, p. 270-273, atelier/reference/norme-dsn/texte/bloc-S21.G00.62.txt), comme pour le CDDU.",
+        "signalement_fctu": {"valeur": true, "note": "Comme pour le CDDU (voir `cddu_spectacle`) : toute fin de contrat donne lieu à l'attestation employeur (R. 1234-9), obtenue par le signalement de fin de contrat, sauf par le circuit dérogatoire."},
+        "circuit_derogatoire": {
+          "rubrique": "S21.G00.62.017",
+          "motifs": ["031"],
+          "applique": "01",
+          "non_applique": "02",
+          "quoi": "La modalité de déclaration de la fin du contrat d'usage (S21.G00.62.017), obligatoire dès qu'un contrat de nature 02 et de motif 05 a un bloc 62 d'un motif autre que 099 (CCH-11) : ce contrat est déclaré ainsi (fiche Audiens), la règle du CDDU s'y applique (voir `cddu_spectacle`).",
+          "source": "Cahier technique DSN 2026.1, p. 277-278, S21.G00.62.017 (atelier/reference/norme-dsn/texte/bloc-S21.G00.62.txt, l. 481-493).",
+          "note": "Comme pour le CDDU."
+        }
+      },
+      "remunerations": {
+        "quoi": "Les blocs S21.G00.51 d'une paie : les quatre types 001, 002, 003 et 010, obligatoires en DSN mensuelle (cahier technique § 2.1.3.3).",
+        "types": ["001", "002", "003", "010"],
+        "toutes_au_brut": true,
+        "note": "Comme pour le CDDU : la rémunération est l'activité de la prestation, sans salaire de base distinct."
+      },
+      "activites": {
+        "quoi": "Les blocs S21.G00.53 sous la rémunération de type 002 : « 12 - jour » (fiche Audiens, colonne MANNEQUIN, S21.G00.53.003).",
+        "unites": [
+          {"code": "12", "quoi": "12 - journée : les jours distincts travaillés (fiche Audiens : « 12 - jour »).", "mesure": "jours", "type": "01"}
+        ]
+      }
     }
   }
 }

@@ -64,7 +64,9 @@ fn natures_permanentes() -> R<Vec<std::sync::Arc<droit::natures::Nature>>> {
 fn natures_permises(ctx: &Contexte, importes: &[Importe], salarie: &IdSalarie, dsn: &DsnReprises) -> R<Vec<std::sync::Arc<droit::natures::Nature>>> {
     let toutes = droit::natures::natures().map_err(|m| m.reclasser(Classe::Refuse))?;
     let nir = ctx.salaries.get(salarie).and_then(|f| f.nir.dite().cloned());
-    let mut permises: Vec<std::sync::Arc<droit::natures::Nature>> = toutes.iter().cloned().collect();
+    // Une nature qu'un metier fixe (le contrat de mannequin) ne se dit pas ici : elle ne se choisit pas
+    // (`droit::natures::NatureAuChoix`).
+    let mut permises: Vec<std::sync::Arc<droit::natures::Nature>> = toutes.iter().filter(|n| n.cle.au_choix().is_some()).cloned().collect();
     // Un contrat dont la nature est dite et le motif a dire (`Importe::motif_a_dire`) garde la sienne, quand aucun autre
     // contrat du salarie n'attend sa nature (celui-la se dit d'abord ; le motif, dans la ligne qui suit).
     let nature_a_dire = importes.iter().any(|i| i.a_dire() && i.objet().carte().salarie.as_ref() == Some(salarie));

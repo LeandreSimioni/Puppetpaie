@@ -78,9 +78,10 @@ impl Permanents {
     }
 
     /// Les natures qu'une carte NEUVE peut prendre : celles d'un contrat d'usage, et celles payees au mois quand un
-    /// permanent neuf se propose.
+    /// permanent neuf se propose ; jamais celle qu'un metier fixe (`NatureDeContrat::au_choix`) : la carte la prend du
+    /// metier qu'on y choisit.
     pub fn natures_neuves(&self) -> R<Vec<Arc<Nature>>> {
-        Ok(droit::natures::natures()?.iter().filter(|n| !n.mensuelle() || self.proposes).cloned().collect())
+        Ok(droit::natures::natures()?.iter().filter(|n| n.cle.au_choix().is_some() && (!n.mensuelle() || self.proposes)).cloned().collect())
     }
 }
 

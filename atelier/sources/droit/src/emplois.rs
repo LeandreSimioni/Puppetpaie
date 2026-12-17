@@ -434,6 +434,13 @@ pub struct FicheDuCatalogue {
     /// l'emploi n'est pas mis a disposition hors de l'etablissement.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub mise_a_disposition: Option<crate::natures::CasDeMiseADisposition>,
+    /// LA NATURE DE CONTRAT QUE CE METIER FIXE A LA CARTE QUI LE PREND : le mannequin, dont le contrat est « un contrat
+    /// de travail sui generis », « conclu hors des motifs de droit commun du contrat de travail à durée déterminée, y
+    /// compris d'usage » (CCN 3252, annexe V, art. 3.2.3, A, KALIARTI000051948473), `natures::NatureDeContrat::Mannequin`.
+    /// La `note` du metier le dit. La carte la prend avec le metier (`engagement::carte::Brouillon::dans_la_nature_du_metier`) ;
+    /// un autre metier rend a la carte sa nature de toujours. Absent : la nature se choisit (`natures::NatureAuChoix`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub nature_du_contrat: Option<crate::natures::NatureDeContrat>,
 }
 
 /// LE CODE VOISIN QUE DECLARE UN METIER DU CATALOGUE QUE LA NOMENCLATURE NE NOMME PAS, OU DONT LE CODE EST FERME

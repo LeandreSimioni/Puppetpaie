@@ -1197,6 +1197,21 @@ impl Termes {
                 objet_defini_taches: c.objet_defini_taches.clone(),
                 objet_defini_fin: c.objet_defini_fin.clone(),
             },
+            // Le mannequin est paye a la prestation, jour par jour (contrats-base.json, `mannequin`, `activites`) : ni
+            // spectacle, ni cachet, ni quotite.
+            carte::CarteValide::Mannequin(_) => Termes {
+                spectacle: None,
+                taux_cachet: None,
+                quotite_contrat: None,
+                quotite_reference: None,
+                modalite_temps_travail: None,
+                motif_recours: None,
+                personne_remplacee: None,
+                repartition_horaire: None,
+                objet_defini_projet: None,
+                objet_defini_taches: None,
+                objet_defini_fin: None,
+            },
         }
     }
 }

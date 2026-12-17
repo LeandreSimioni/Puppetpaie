@@ -921,10 +921,15 @@ pub enum NatureDeContrat {
     CdduSpectacle,
     Cdi,
     Cdd,
+    /// LE CONTRAT DE MANNEQUIN : un contrat sui generis, « conclu hors des motifs de droit commun du contrat de travail
+    /// à durée déterminée, y compris d'usage » (CCN 3252, annexe V, art. 3.2.3, A, KALIARTI000051948473 ; tronc commun,
+    /// art. 4.3.1, A, 1°, KALIARTI000051948440). Seul le metier le fixe (`emplois::FicheDuCatalogue::nature_du_contrat`) :
+    /// il ne se choisit pas (`NatureAuChoix`).
+    Mannequin,
 }
 
 impl NatureDeContrat {
-    pub const TOUTES: [NatureDeContrat; 3] = [NatureDeContrat::CdduSpectacle, NatureDeContrat::Cdi, NatureDeContrat::Cdd];
+    pub const TOUTES: [NatureDeContrat; 4] = [NatureDeContrat::CdduSpectacle, NatureDeContrat::Cdi, NatureDeContrat::Cdd, NatureDeContrat::Mannequin];
 
     /// Sa cle, le seul endroit ou elle s'ecrit.
     pub fn cle(self) -> &'static str {
@@ -932,12 +937,60 @@ impl NatureDeContrat {
             NatureDeContrat::CdduSpectacle => "cddu_spectacle",
             NatureDeContrat::Cdi => "cdi",
             NatureDeContrat::Cdd => "cdd",
+            NatureDeContrat::Mannequin => "mannequin",
         }
     }
 
     /// LA SEULE LECTURE D'UNE NATURE : ses proprietes, telles que `contrats-base.json` les dit.
     pub fn proprietes(self) -> R<Arc<Nature>> {
         Ok(lu()?.par_nature[self as usize].clone())
+    }
+
+    /// La nature telle que la case « Nature » d'une carte la choisit, ou `None` : seul un metier la fixe (le contrat de
+    /// mannequin).
+    pub fn au_choix(self) -> Option<NatureAuChoix> {
+        match self {
+            NatureDeContrat::CdduSpectacle => Some(NatureAuChoix::CdduSpectacle),
+            NatureDeContrat::Cdi => Some(NatureAuChoix::Cdi),
+            NatureDeContrat::Cdd => Some(NatureAuChoix::Cdd),
+            NatureDeContrat::Mannequin => None,
+        }
+    }
+}
+
+/// UNE NATURE QUI SE CHOISIT SUR LA CARTE, par sa case « Nature » (`engagement::carte::Changement::Nature`) : toutes sauf
+/// celle qu'un metier fixe (`NatureDeContrat::Mannequin`, `emplois::FicheDuCatalogue::nature_du_contrat`). Elle s'ecrit
+/// par la cle de sa nature ; la cle d'une nature qu'un metier fixe se refuse a la lecture : ce metier la donne a la carte.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum NatureAuChoix {
+    CdduSpectacle,
+    Cdi,
+    Cdd,
+}
+
+impl NatureAuChoix {
+    /// Sa nature.
+    pub fn nature(self) -> NatureDeContrat {
+        match self {
+            NatureAuChoix::CdduSpectacle => NatureDeContrat::CdduSpectacle,
+            NatureAuChoix::Cdi => NatureDeContrat::Cdi,
+            NatureAuChoix::Cdd => NatureDeContrat::Cdd,
+        }
+    }
+}
+
+impl Serialize for NatureAuChoix {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        self.nature().serialize(s)
+    }
+}
+
+impl<'de> Deserialize<'de> for NatureAuChoix {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let n = NatureDeContrat::deserialize(d)?;
+        n.au_choix().ok_or_else(|| {
+            serde::de::Error::custom(format!("La nature {} ne se choisit pas : c'est le métier de la carte qui la donne.", repr(n.cle())))
+        })
     }
 }
 
@@ -1966,7 +2019,7 @@ struct ArtisteNonCadre {
 /// categories d'emploi.
 struct Contrats {
     natures: Arc<Vec<Arc<Nature>>>,
-    par_nature: [Arc<Nature>; 3],
+    par_nature: [Arc<Nature>; 4],
     categories: CategoriesDEmploi,
 }
 
@@ -1988,7 +2041,7 @@ fn lu() -> R<Arc<Contrats>> {
                 None => Err(socle::echec::a_la_cle(ILLISIBLE, "natures", format!("la nature {} n'y est pas", n))),
             }
         };
-        let par_nature = [de(NatureDeContrat::TOUTES[0])?, de(NatureDeContrat::TOUTES[1])?, de(NatureDeContrat::TOUTES[2])?];
+        let par_nature = [de(NatureDeContrat::TOUTES[0])?, de(NatureDeContrat::TOUTES[1])?, de(NatureDeContrat::TOUTES[2])?, de(NatureDeContrat::TOUTES[3])?];
         Ok(Contrats { natures: Arc::new(natures), par_nature, categories: f.categories_d_emploi })
     })
 }
@@ -2028,7 +2081,10 @@ pub fn natures() -> R<Arc<Vec<Arc<Nature>>>> {
 pub fn d_usage_declaree(code: Option<&str>, motif: Option<MotifDeRecours>) -> R<Option<NatureDeContrat>> {
     let Some(code) = code else { return Ok(None) };
     let toutes = natures()?;
-    let designees: Vec<&Arc<Nature>> = toutes.iter().filter(|n| n.motif_recours_fixe().is_some() && n.declaree_par(code, motif)).collect();
+    // Une nature qu'un metier fixe (le contrat de mannequin, que la DSN declare comme le CDDU : 02 et 05, fiche de
+    // specificites retraite d'Audiens, `atelier/reference/sources/audiens-dsn/`) ne se lit pas du code seul : c'est le
+    // metier qui la donne a la carte.
+    let designees: Vec<&Arc<Nature>> = toutes.iter().filter(|n| n.cle.au_choix().is_some() && n.motif_recours_fixe().is_some() && n.declaree_par(code, motif)).collect();
     Ok(match designees.as_slice() {
         [n] => Some(n.cle),
         _ => None,

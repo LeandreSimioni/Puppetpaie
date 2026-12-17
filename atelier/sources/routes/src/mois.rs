@@ -32,7 +32,7 @@ use crate::fiches::refus;
 use crate::enveloppe::{en_json, Charge, Dite, Phrase, Porte, Rendu};
 use crate::etapes::ChargeMois;
 use engagement::calcul::Paie;
-use droit::natures::NatureDeContrat;
+use droit::natures::{NatureAuChoix, NatureDeContrat};
 use engagement::carte::{Brouillon, Changements};
 use engagement::saisie::{Carte as SaisieCarte, RangDansLeMois, VueDuMois};
 use engagement::stock::Identite;
@@ -184,11 +184,12 @@ pub const ROUTES: &[Fiche] = &[
 // ------------------------------------------------------------------ les charges
 
 /// LA CARTE QU'UN CHANGEMENT VISE : une carte neuve, nee dans sa nature (`nouvelle_carte` de la route trousse-des-cartes, ou la
-/// carte proposee de `copier-engagement`), ou celle d'un engagement ecrit, par son identite.
+/// carte proposee de `copier-engagement`), ou celle d'un engagement ecrit, par son identite. Une carte neuve nait dans une
+/// nature qui se choisit (`NatureAuChoix`) : celle qu'un metier fixe lui vient de son metier.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case", deny_unknown_fields)]
 pub(crate) enum CarteVisee {
-    Neuve(NatureDeContrat),
+    Neuve(NatureAuChoix),
     Ecrite(Identite),
 }
 
@@ -515,7 +516,7 @@ fn reprise(ctx: &Contexte, mois: Mois, salarie: &IdSalarie, spectacle: Option<&d
         Changement::Numero(Some(numero.clone())),
         Changement::Lignes(Some(vec![ligne])),
     ]);
-    Ok(crate::etapes::action(Route::EnregistrerSaisie, ChargeCase { mois, carte: CarteVisee::Neuve(NatureDeContrat::CdduSpectacle), changements }, None, "Reprendre".into()))
+    Ok(crate::etapes::action(Route::EnregistrerSaisie, ChargeCase { mois, carte: CarteVisee::Neuve(NatureAuChoix::CdduSpectacle), changements }, None, "Reprendre".into()))
 }
 
 #[derive(Debug, Serialize)]
@@ -951,7 +952,7 @@ fn nouvelle_carte(ctx: &Contexte, mois: Mois, p: &engagement::permanents::Perman
     if au_choix {
         choix.insert(nature.nom(), ChoixDeLaCase::Liste(offertes));
     }
-    let (brouillon, enregistrer) = carte_neuve(mois, NatureDeContrat::CdduSpectacle);
+    let (brouillon, enregistrer) = carte_neuve(mois, NatureAuChoix::CdduSpectacle);
     Ok(NouvelleCarte {
         brouillon,
         enregistrer,
@@ -1493,7 +1494,7 @@ fn enregistrer_saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: Cha
         }
     }
     let (mut brouillon, id, ecrit) = match c.carte {
-        CarteVisee::Neuve(n) => (Brouillon::neuf(n), None, None),
+        CarteVisee::Neuve(n) => (Brouillon::neuf(n.nature()), None, None),
         CarteVisee::Ecrite(id) => {
             let (b, _, o) = brouillon_et_qui(ctx, mois, &id)?;
             (b, Some(id), Some(o))
@@ -1947,9 +1948,9 @@ impl Propose {
 
 /// LA CARTE NEUVE DE NATURE `n` TELLE QU'ELLE S'OUVRE, et le geste qui l'ecrit : sans ligne, puisqu'elle ne nomme pas
 /// encore son salarie (sa premiere ligne nait quand elle le nomme, `enregistrer_saisie`).
-fn carte_neuve(mois: Mois, n: NatureDeContrat) -> (Brouillon, crate::etapes::Action) {
+fn carte_neuve(mois: Mois, n: NatureAuChoix) -> (Brouillon, crate::etapes::Action) {
     let enregistrer = crate::etapes::action(Route::EnregistrerSaisie, ChargeCase { mois, carte: CarteVisee::Neuve(n), changements: engagement::carte::Changements::aucun() }, None, "Enregistrer".into());
-    (Brouillon::neuf(n), enregistrer)
+    (Brouillon::neuf(n.nature()), enregistrer)
 }
 
 /// `copier-engagement` : la carte proposee a un autre salarie, copiee de l'engagement `c.engagement`
@@ -1977,9 +1978,11 @@ fn copier_engagement(ctx: &Contexte, c: ChargeCarteProposee) -> R<CarteProposee>
             }
         },
     };
-    let n = source.nature();
+    // Une nature qu'un metier fixe (le mannequin) ne nait pas sur la carte neuve : elle s'ouvre en CDDU (regle 6), et le
+    // metier copie la lui redonne (`Brouillon::dans_la_nature_du_metier`).
+    let n = source.nature().au_choix().unwrap_or(NatureAuChoix::CdduSpectacle);
     let changements = source.proposee_a_un_autre_salarie(&ctx.lu.regles()?);
-    let mut brouillon = Brouillon::neuf(n);
+    let mut brouillon = Brouillon::neuf(n.nature());
     let metiers = metiers_de_la_compagnie(ctx);
     changements.clone().appliquer(ctx, mois, None, &mut brouillon, &metiers, &|c, code| ligne_neuve(ctx, mois, c, code), |b| qui_de_la_carte(ctx, &b.en_carte())).map_err(|m| m.reclasser(Classe::Refuse))?;
     Ok(CarteProposee {

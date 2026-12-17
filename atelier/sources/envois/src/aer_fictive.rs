@@ -88,12 +88,15 @@ fn motif_de_fin(c: &ContratDeclare) -> R<droit::natures::MotifDeRupture> {
 
 /// LA NATURE DU CONTRAT DECLARE, lue sur ce que la DSN en ecrit (`contrats-base.json`, `cpf_cdd::codes_de` dans l'autre
 /// sens) : sa nature (S21.G00.40.007), et son motif de recours (S21.G00.40.021), celui que la nature fixe (le CDDU : 02
-/// et 05) ou l'un de ceux qu'elle accepte (le CDD : 02 et sa liste). Aucune nature, ou plus d'une : refus.
+/// et 05) ou l'un de ceux qu'elle accepte (le CDD : 02 et sa liste). Aucune nature, ou plus d'une : refus. Le contrat
+/// de mannequin se declare dans le couple du CDDU (02 et 05 : la fiche d'Audiens, colonne « MANNEQUIN »,
+/// `atelier/reference/sources/audiens-dsn/audiens-fiche-specificites-retraite-ct2020-20191217.txt`) : seule une nature
+/// qui se choisit (`NatureDeContrat::au_choix`) se lit d'une DSN, comme a l'import (`natures::d_usage_declaree`).
 fn nature_declaree(c: &ContratDeclare) -> R<droit::natures::NatureDeContrat> {
     let code = exigee(&c.nature_dsn, "la nature d'un contrat", droit::rubrique!("S21.G00.40.007"))?;
     let dite = droit::natures::NatureDuContratDsn::du_code(code);
     let mut lues = Vec::new();
-    for n in droit::natures::NatureDeContrat::TOUTES {
+    for n in droit::natures::NatureDeContrat::TOUTES.into_iter().filter(|n| n.au_choix().is_some()) {
         let p = n.proprietes()?;
         let motif = match p.motif_recours_fixe() {
             Some(fixe) => c.motif_recours == Some(fixe),

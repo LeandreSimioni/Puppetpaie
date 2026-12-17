@@ -1,5 +1,5 @@
 //! LA CARTE VALIDE : ce qu'un engagement dit, une variante par nature de contrat (`logiciel/donnees/contrats-base.json`,
-//! `natures` : `cddu_spectacle`, `cdi`, `cdd`). Chaque variante ne porte que ses cases : une case obligatoire y est une
+//! `natures` : `cddu_spectacle`, `cdi`, `cdd`, `mannequin`). Chaque variante ne porte que ses cases : une case obligatoire y est une
 //! valeur, une case facultative un `Option` (absent ou `null`, il est vide) ; ce
 //! qui n'appartient pas a une nature n'existe pas dans sa variante. Le motif de recours d'un CDD est une enum, et seul
 //! un motif de remplacement porte la personne remplacee (L. 1242-12, 1°).
@@ -20,7 +20,7 @@
 use serde::{Deserialize, Serialize};
 
 use droit::contexte::{IdSalarie, IdSpectacle};
-use droit::natures::{ModaliteDuTempsDeTravail, MotifDeRecours, MotifDeRupture, NatureDeContrat};
+use droit::natures::{ModaliteDuTempsDeTravail, MotifDeRecours, MotifDeRupture, NatureAuChoix, NatureDeContrat};
 use socle::date::{Duree, EnJours, Jour};
 use socle::grandeurs::{Coefficient, Heures, Jours, Montant, MontantUnitaire};
 use socle::echec::{refus, R};
@@ -494,6 +494,42 @@ nature! {
     }
 }
 
+nature! {
+    /// UN CONTRAT DE MANNEQUIN (CCN 3252, annexe V, art. 3.2.3, A : un contrat sui generis, hors des motifs du CDD, y
+    /// compris d'usage), que seul son metier donne a la carte (`droit::emplois::FicheDuCatalogue::nature_du_contrat`,
+    /// `Brouillon::dans_la_nature_du_metier`) : paye a ses lignes comme un CDDU, ses bornes et ses jours tires de ses
+    /// jours coches, et sans spectacle (L. 7123-2 : il presente un produit, un service ou un message, ou pose comme
+    /// modele). Ses autres cases sont celles du CDDU, pour les memes raisons.
+    Mannequin / BrouillonMannequin {
+        obligatoire {
+            salarie: IdSalarie = Salarie si TOUJOURS => Base,
+            lignes: Vec<LignePaie> = Lignes si Ouverture::Si(F::LignesASaisir) => Base,
+        }
+        facultatif {
+            debut: Jour = Debut si TOUJOURS => Rendue,
+            fin: Jour = Fin si TOUJOURS => Rendue puis Imprevu apres MotifRupture si F::FinCeMois,
+            numero: crate::numeros::NumeroContrat = Numero si Ouverture::Si(F::NumeroADire) => Base,
+            etablissement: droit::fiche::Nic = Etablissement si Ouverture::Si(F::PlusieursEtablissements) => Base,
+            metier: droit::emplois::CodeEmploi = Metier si TOUJOURS => Base,
+            niveau: droit::minima::CleDeGrille = Niveau si Ouverture::Si(F::NiveauADire) => Base,
+            emploi: droit::emplois::EmploiEcrit = Emploi + PcsEse + CodeEmploiFt + Statut + StatutConventionnel + StatutCategorielRc lue("droit::emplois::EmploiEcrit::dit") si TOUJOURS => Rendue,
+            emploi_affichage: String = EmploiAffichage si TOUJOURS => Rendue,
+            periode_essai_jours: Duree<EnJours> = PeriodeEssaiJours ecrite("socle::date::Duree::ecrite_en_jours_opt") lue("socle::date::Duree::en_jours_opt") si Ouverture::Si(F::ContratEcrit) => Avance,
+            clauses_particulieres: String = ClausesParticulieres si Ouverture::Si(F::ContratEcrit) => Avance,
+            modele_contrat: IdDeModele = ModeleContrat si Ouverture::Si(F::ModelesAuChoix) => Base,
+            date_paiement: Jour = DatePaiement si TOUJOURS => Avance,
+            jours: Jours = Jours ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si TOUJOURS => Rendue,
+            motif_rupture: MotifDeRupture = MotifRupture si Ouverture::Si(F::FinCeMois) => Imprevu,
+            notification_rupture: Jour = NotificationRupture si Ouverture::Si(F::DuMotif(D::NotificationRupture)) => Imprevu,
+            engagement_licenciement: Jour = EngagementLicenciement si Ouverture::Si(F::DuMotif(D::EngagementLicenciement)) => Imprevu,
+            preavis: Preavis = Preavis si Ouverture::Si(F::MotifAvantTerme) => Imprevu,
+            transaction: droit::preavis::TransactionEnCours = Transaction si Ouverture::Si(F::DuMotif(D::Transaction)) => Imprevu,
+            dernier_jour_paye: Jour = DernierJourPaye si Ouverture::Si(F::PreavisNonEffectue) => Imprevu,
+        }
+        du_motif {}
+    }
+}
+
 /// LA CARTE VALIDE : une variante par nature de contrat, du nom de la sienne (`NatureDeContrat`), la nature dite
 /// (`nature`).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -502,6 +538,7 @@ pub enum CarteValide {
     CdduSpectacle(Cddu),
     Cdi(Cdi),
     Cdd(Cdd),
+    Mannequin(Mannequin),
 }
 
 /// UNE NATURE DECRITE pour l'appelant (`natures` de la fiche des routes qui ecrivent une carte, et de la route etat) :
@@ -557,6 +594,7 @@ impl CarteValide {
             NatureDeContrat::CdduSpectacle => Cddu::CASES,
             NatureDeContrat::Cdi => Cdi::CASES,
             NatureDeContrat::Cdd => Cdd::CASES,
+            NatureDeContrat::Mannequin => Mannequin::CASES,
         }
     }
 
@@ -566,6 +604,7 @@ impl CarteValide {
             NatureDeContrat::CdduSpectacle => Cddu::OUVERTES,
             NatureDeContrat::Cdi => Cdi::OUVERTES,
             NatureDeContrat::Cdd => Cdd::OUVERTES,
+            NatureDeContrat::Mannequin => Mannequin::OUVERTES,
         }
     }
 
@@ -575,6 +614,7 @@ impl CarteValide {
             NatureDeContrat::CdduSpectacle => Cddu::DEPLACEES,
             NatureDeContrat::Cdi => Cdi::DEPLACEES,
             NatureDeContrat::Cdd => Cdd::DEPLACEES,
+            NatureDeContrat::Mannequin => Mannequin::DEPLACEES,
         }
     }
 
@@ -632,6 +672,7 @@ impl CarteValide {
             NatureDeContrat::CdduSpectacle => Cddu::DU_MOTIF,
             NatureDeContrat::Cdi => Cdi::DU_MOTIF,
             NatureDeContrat::Cdd => Cdd::DU_MOTIF,
+            NatureDeContrat::Mannequin => Mannequin::DU_MOTIF,
         }
     }
 
@@ -701,6 +742,7 @@ impl CarteValide {
                 }
                 CarteValide::Cdd(v)
             }
+            NatureDeContrat::Mannequin => CarteValide::Mannequin(Mannequin::tiree(c).ok_or_else(manquante)?),
         })
     }
 
@@ -747,6 +789,7 @@ impl CarteValide {
             CarteValide::CdduSpectacle(_) => NatureDeContrat::CdduSpectacle,
             CarteValide::Cdi(_) => NatureDeContrat::Cdi,
             CarteValide::Cdd(_) => NatureDeContrat::Cdd,
+            CarteValide::Mannequin(_) => NatureDeContrat::Mannequin,
         }
     }
 }
@@ -810,6 +853,7 @@ pub enum Brouillon {
     CdduSpectacle(BrouillonCddu),
     Cdi(BrouillonCdi),
     Cdd(BrouillonCdd),
+    Mannequin(BrouillonMannequin),
 }
 
 impl Brouillon {
@@ -819,6 +863,7 @@ impl Brouillon {
             NatureDeContrat::CdduSpectacle => Brouillon::CdduSpectacle(BrouillonCddu::vide()),
             NatureDeContrat::Cdi => Brouillon::Cdi(BrouillonCdi::vide()),
             NatureDeContrat::Cdd => Brouillon::Cdd(BrouillonCdd::vide()),
+            NatureDeContrat::Mannequin => Brouillon::Mannequin(BrouillonMannequin::vide()),
         }
     }
 
@@ -828,6 +873,7 @@ impl Brouillon {
             Brouillon::CdduSpectacle(_) => NatureDeContrat::CdduSpectacle,
             Brouillon::Cdi(_) => NatureDeContrat::Cdi,
             Brouillon::Cdd(_) => NatureDeContrat::Cdd,
+            Brouillon::Mannequin(_) => NatureDeContrat::Mannequin,
         }
     }
 
@@ -837,6 +883,7 @@ impl Brouillon {
             NatureDeContrat::CdduSpectacle => BrouillonCddu::CASES,
             NatureDeContrat::Cdi => BrouillonCdi::CASES,
             NatureDeContrat::Cdd => BrouillonCdd::CASES,
+            NatureDeContrat::Mannequin => BrouillonMannequin::CASES,
         }
     }
 
@@ -867,6 +914,7 @@ impl Brouillon {
             NatureDeContrat::CdduSpectacle => Brouillon::CdduSpectacle(BrouillonCddu::de_la_carte(c)),
             NatureDeContrat::Cdi => Brouillon::Cdi(BrouillonCdi::de_la_carte(c)),
             NatureDeContrat::Cdd => Brouillon::Cdd(BrouillonCdd::de_la_carte(c)),
+            NatureDeContrat::Mannequin => Brouillon::Mannequin(BrouillonMannequin::de_la_carte(c)),
         })
     }
 
@@ -877,23 +925,45 @@ impl Brouillon {
             Brouillon::CdduSpectacle(b) => b.sur_la_carte(&mut c),
             Brouillon::Cdi(b) => b.sur_la_carte(&mut c),
             Brouillon::Cdd(b) => b.sur_la_carte(&mut c),
+            Brouillon::Mannequin(b) => b.sur_la_carte(&mut c),
         }
         c
     }
 
-    /// LE CHANGEMENT D'UNE CASE `ch`, applique. Changer de nature change le brouillon de variante : les cases propres a
-    /// l'ancienne disparaissent, celles propres a la nouvelle naissent vides, et une case des deux (le salarie, le metier,
-    /// les bornes, les lignes...) garde ce qu'elle dit : c'est la meme case, et l'ecran la montre telle quelle. Refus :
+    /// LE BROUILLON DANS LA NATURE `n` : les cases propres a l'ancienne disparaissent, celles propres a la nouvelle
+    /// naissent vides, et une case des deux (le salarie, le metier, les bornes, les lignes...) garde ce qu'elle dit :
+    /// c'est la meme case, et l'ecran la montre telle quelle.
+    fn en_nature(&mut self, n: NatureDeContrat, qui: &str) -> R<()> {
+        let c = self.en_carte();
+        let mut neuve = Carte { nature: Some(n), metier_cree: c.metier_cree.clone(), ..Carte::default() };
+        for x in Brouillon::cases(n) {
+            neuve.prendre(&c, *x);
+        }
+        *self = Brouillon::de_la_carte(&neuve, qui)?;
+        Ok(())
+    }
+
+    /// LA NATURE QUE SON METIER FIXE (`droit::emplois::FicheDuCatalogue::nature_du_contrat` : le mannequin, CCN 3252,
+    /// annexe V, art. 3.2.3, A) : le metier de la carte la lui donne. Une carte dont le metier n'en fixe aucune et qui
+    /// est dans une nature qui ne se choisit pas (`NatureDeContrat::au_choix`) revient a celle ou s'ouvre une carte
+    /// neuve, le CDDU (regle 6) ; sinon sa nature reste celle qu'elle a. `lu` : ce que la compagnie a ecrit, ou se lit
+    /// le metier qu'elle a cree.
+    pub fn dans_la_nature_du_metier(&mut self, lu: &droit::contexte::LuDeLaCompagnie, qui: &str) -> R<()> {
+        let metier = self.en_carte().metier_lu(lu)?;
+        let fixee = metier.as_ref().and_then(|m| m.au_catalogue()).and_then(|f| f.nature_du_contrat);
+        match fixee {
+            Some(n) if n != self.nature() => self.en_nature(n, qui),
+            None if self.nature().au_choix().is_none() => self.en_nature(NatureDeContrat::CdduSpectacle, qui),
+            _ => Ok(()),
+        }
+    }
+
+    /// LE CHANGEMENT D'UNE CASE `ch`, applique. Changer de nature change le brouillon de variante (`en_nature`). Refus :
     /// une case que sa nature n'a pas, un motif de recours que sa nature n'offre pas ; rien ne change.
     pub fn changer(&mut self, ch: Changement, qui: &str) -> R<()> {
         let mut c = self.en_carte();
         if let Changement::Nature(n) = ch {
-            let mut neuve = Carte { nature: Some(n), metier_cree: c.metier_cree.clone(), ..Carte::default() };
-            for x in Brouillon::cases(n) {
-                neuve.prendre(&c, *x);
-            }
-            *self = Brouillon::de_la_carte(&neuve, qui)?;
-            return Ok(());
+            return self.en_nature(n.nature(), qui);
         }
         let x = ch.champ();
         if !Brouillon::cases(self.nature()).contains(&x) {
@@ -1318,7 +1388,8 @@ macro_rules! changements {
         #[serde(tag = "case", content = "valeur", deny_unknown_fields)]
         pub enum Changement<L = LignePaie, N = IdSalarie, P = IdSpectacle, M = IdDeModele, G = AucunGeste> {
             #[serde(rename = "nature")]
-            Nature(NatureDeContrat),
+            /// Une nature qui se choisit : celle qu'un metier fixe vient de lui (`Brouillon::dans_la_nature_du_metier`).
+            Nature(NatureAuChoix),
             #[serde(rename = "salarie")]
             Salarie(Option<N>),
             #[serde(rename = "spectacle")]
@@ -1458,7 +1529,7 @@ macro_rules! changements {
             /// Pose sur la carte `c` la valeur qu'il dit.
             fn poser(self, c: &mut Carte) {
                 match self {
-                    Changement::Nature(n) => c.nature = Some(n),
+                    Changement::Nature(n) => c.nature = Some(n.nature()),
                     Changement::Salarie(x) => c.salarie = x,
                     Changement::Spectacle(x) => c.spectacle = x,
                     Changement::Lignes(x) => c.lignes = x,
@@ -1695,6 +1766,7 @@ impl Changements {
             let ch = ch.ranger(&|l| ranger(l, &q),&|nom| salarie_nomme(ctx, nom), &|nom| Ok(ctx.spectacle(nom)?.cle))?;
             essai.changer(ch, &q)?;
         }
+        essai.dans_la_nature_du_metier(&ctx.lu, &qui(&essai))?;
         let mut carte = essai.en_carte();
         // UN NUMERO DIT QUI EST DEJA CELUI D'UN AUTRE CONTRAT se refuse ici (`numeros::porteur`) : la validation ne le
         // remplacerait pas en silence (regle 4). Renvoyer celui que la carte porte ne dit rien.

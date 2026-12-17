@@ -154,6 +154,13 @@ fn metier_du_spectacle(sal: &SalarieDuContrat) -> R<Option<emplois::Metier>> {
 /// (annexe 8), que la liste de la convention le nomme ou non. INFERENCE (ecrite) : un emploi de cette nomenclature est
 /// du personnel artistique ou technique du spectacle ; un emploi permanent (999SPT) ou sans code n'en dit rien : non.
 pub fn personnel_du_spectacle(nat: &Nature, sal: &SalarieDuContrat) -> R<bool> {
+    // Le mannequin (C. trav. L. 7123-2 a L. 7123-12, chapitre « Mannequins » et non « Artistes du spectacle ») recoit de
+    // son employeur une indemnite compensatrice de conge paye a la fin de chaque prestation (L. 7123-10 ; CCN 3252,
+    // annexe V, art. 3.4) : la caisse, qui sert le personnel artistique et technique du spectacle (D. 7121-28,
+    // D. 7121-38), n'est pas la sienne (`atelier/reference/sources/code-du-travail-numerique/`).
+    if nat.cle == crate::natures::NatureDeContrat::Mannequin {
+        return Ok(false);
+    }
     usage_refuse(nat, sal)?;
     if nat.duree_indeterminee {
         return Ok(false);

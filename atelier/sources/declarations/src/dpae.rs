@@ -506,7 +506,8 @@ pub fn enregistrement(e: &Embauche, p: &Parametres, gabarit: &[char]) -> R<Strin
     // le depart de la DPAE d'un contrat de six mois au plus ne la rend donc pas
     // fausse au sens de R. 1221-1, 4° : rien ne la redemande.
     let essai = match nat.cle {
-        natures::NatureDeContrat::CdduSpectacle => match e.periode_essai {
+        // La carte d'un mannequin porte aussi la case de l'essai que son contrat stipule (`engagement::carte::Mannequin`).
+        natures::NatureDeContrat::CdduSpectacle | natures::NatureDeContrat::Mannequin => match e.periode_essai {
             None => "000".to_string(),
             // Plus de trois chiffres ne tient pas dans la zone : son ecriture le refuse (`ecrire_zone`).
             Some(d) => format!("{:03}", d.jours_a_ecrire()),
