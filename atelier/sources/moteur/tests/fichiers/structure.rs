@@ -392,12 +392,13 @@ fn l_exemple_de_chaque_fiche_est_accepte() {
                 }
                 route(&reelle, f.nom(), exemple, "2026-11-02")
             }
-            // Le message de l'exemple, livre avec un code a part (le fichier livre part vide).
+            // Le message de l'exemple, garde dans la boite du poste comme le releve l'y pose (`problemes::relever_messages`).
             Route::MessageLu => {
-                let code = dossier_de_test("structure", "code-des-messages");
-                crate::outils::copier(&crate::outils::code_livre(), &code);
-                std::fs::write(code.join("messages.json"), json!({"quoi": "essai", "messages": [{"id": "exemple", "date": "2026-11-02", "titre": "Essai", "texte": "Un message d'essai."}]}).to_string()).unwrap();
-                route_avec(&c, f.nom(), exemple, "2026-11-02", &[(VARIABLE_ESSAIS, "exemple"), ("PUPPETPAIE_CODE", code.to_str().unwrap())])
+                let boite = compagnie::problemes::boite_de(&c);
+                let p = compagnie::incidents::INCIDENTS.dans(boite.dossier()).with_file_name("messages-editeur.json");
+                std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+                std::fs::write(&p, json!([{"numero": 1, "texte": "Un message d'essai.", "le": "2026-11-02", "lu": false}]).to_string()).unwrap();
+                route_avec(&c, f.nom(), exemple, "2026-11-02", &[(VARIABLE_ESSAIS, "exemple")])
             }
             _ => route_avec(&c, f.nom(), exemple, "2026-11-02", &[(VARIABLE_ESSAIS, "exemple")]),
         };

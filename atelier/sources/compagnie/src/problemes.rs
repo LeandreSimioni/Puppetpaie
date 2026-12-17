@@ -1,7 +1,8 @@
 //! Le bouton « Un probleme, une idee ? » : l'apercu de ce qui partira, l'envoi chez
 //! l'editeur, la boite des signalements faits depuis ce poste, la releve des
 //! reponses de l'editeur et leur lecture ; et les messages que l'editeur ecrit au poste (`relever_messages`,
-//! `MessageDeLEditeur`), gardes dans la meme boite et lus avec les reponses.
+//! `MessageDeLEditeur`), gardes dans la meme boite, montres par la boite de l'ouverture d'une compagnie
+//! (`routes::messages`) et notes lus un par un (`message_lu`).
 //!
 //! Ce qui part (`Corps`, la forme que le serveur lit, `retourner` de `infra/filet/`) : le texte (caviarde, mis en forme
 //! par `diagnostic`), la version, l'ecran, la machine (en entier, `diagnostic::machine`), le fil des trois minutes
@@ -965,9 +966,8 @@ fn noter_les_reponses(boite: &Path, recues: &[crate::editeur::ReponseDuServeur])
     n.ok_or_else(|| erreur(Classe::Refuse, "La boîte des messages est occupée : les réponses seront relevées au prochain passage."))
 }
 
-/// `signalements_lus` : la boite est ouverte, ce qu'elle montre est lu, les reponses de l'editeur comme ses messages.
-/// Rend le nombre marque. Les deux fichiers se relisent et se reecrivent sous un seul verrou : la boite occupee, rien ne
-/// s'ecrit. Les messages de l'editeur qui ne se lisent pas ne se montrent pas : il n'y a rien a marquer pour eux.
+/// `signalements_lus` : la boite est ouverte, les reponses de l'editeur qu'elle montre sont lues. Rend le nombre marque.
+/// Le fichier se relit et se reecrit sous le verrou : la boite occupee, rien ne s'ecrit.
 pub fn signalements_lus(boite: &BoiteDuPoste) -> R<usize> {
     let racine = boite.dossier();
     let Some(_verrou) = verrouiller(racine)? else {
@@ -979,21 +979,10 @@ pub fn signalements_lus(boite: &BoiteDuPoste) -> R<usize> {
         l.lu = Some(true);
         reponses += 1;
     }
-    let mut messages = 0;
-    let mut gardes = messages_lus(racine);
-    if let Some(gardes) = gardes.as_mut() {
-        for m in gardes.iter_mut().filter(|m| !m.lu) {
-            m.lu = true;
-            messages += 1;
-        }
-    }
     if reponses > 0 {
         ecrire_entier(&chemin_signalements(racine), &lignes)?;
     }
-    if let (Some(gardes), true) = (&gardes, messages > 0) {
-        ecrire_entier(&chemin_messages(racine), gardes)?;
-    }
-    Ok(reponses + messages)
+    Ok(reponses)
 }
 
 // ------------------------------------------------------------------ les messages de l'editeur
@@ -1059,15 +1048,35 @@ fn mettre_les_messages_de_cote(racine: &Path) -> R<()> {
     Ok(())
 }
 
-/// `messages_de_l_editeur` : ceux que garde la boite `boite`, du plus recent au plus ancien ; aucun quand leur fichier ne
-/// se lit pas (`messages_lus`).
-pub fn messages_de_l_editeur(boite: &BoiteDuPoste) -> Vec<MessageDeLEditeur> {
-    let mut m = match messages_lus(boite.dossier()) {
-        Some(m) => m,
+/// `messages_non_lus` : ceux que garde la boite `boite` et qu'aucun « Lu » n'a notes (`message_lu`), du plus ancien au
+/// plus recent, que montre la boite de l'ouverture (`routes::messages`) ; aucun quand leur fichier ne se lit pas
+/// (`messages_lus`).
+pub fn messages_non_lus(boite: &BoiteDuPoste) -> Vec<MessageDeLEditeur> {
+    match messages_lus(boite.dossier()) {
+        Some(m) => m.into_iter().filter(|m| !m.lu).collect(),
         None => Vec::new(),
+    }
+}
+
+/// `message_lu` : le message `numero` que garde la boite `boite` se note lu, sous le verrou de la boite ; il ne se montre
+/// plus. Deja lu, rien ne change. Un numero que la boite ne garde pas, ou un fichier qui ne se lit pas (le releve suivant
+/// le met de cote), se refuse : rien n'est ecrit.
+pub fn message_lu(boite: &BoiteDuPoste, numero: crate::editeur::NumeroDeMessage) -> R<()> {
+    let racine = boite.dossier();
+    let Some(_verrou) = verrouiller(racine)? else {
+        return Err(erreur(Classe::Refuse, "La boîte des messages est occupée : réessayez dans un instant."));
     };
-    m.reverse();
-    m
+    let Some(mut gardes) = messages_lus(racine) else {
+        return Err(erreur(Classe::Refuse, "Les messages de l'éditeur gardés sur ce poste ne se lisent pas : ils se relèveront à la prochaine ouverture. Rien n'est écrit."));
+    };
+    let Some(m) = gardes.iter_mut().find(|m| m.numero == numero) else {
+        return Err(erreur(Classe::Refuse, format!("Aucun message de l'éditeur ne porte le numéro {}. Rien n'est écrit.", numero)));
+    };
+    if !m.lu {
+        m.lu = true;
+        ecrire_entier(&chemin_messages(racine), &gardes)?;
+    }
+    Ok(())
 }
 
 /// Ce que l'ecran « Ce qui part chez l'éditeur » de `racine` dit de la demande des messages de l'editeur

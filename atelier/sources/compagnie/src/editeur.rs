@@ -219,6 +219,12 @@ pub struct Paies {
 #[serde(transparent)]
 pub struct NumeroDeMessage(u64);
 
+impl std::fmt::Display for NumeroDeMessage {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}", self.0)
+    }
+}
+
 /// `POST /messages` : les messages de l'editeur en diffusion pour ce poste, chaque fois tous (le poste retient ceux qu'il
 /// a deja).
 #[derive(Debug, Deserialize)]

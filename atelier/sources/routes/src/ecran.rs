@@ -187,14 +187,11 @@ pub(crate) struct FilRendu {
     pub(crate) messages: Vec<MessageDuFil>,
 }
 
-/// UN MESSAGE DU FIL : la question (son texte) et son jour, et ce qui y repond. Sans question : un message que l'editeur
-/// ecrit de lui-meme (`compagnie::problemes::MessageDeLEditeur`), qui n'est que sa reponse.
+/// UN MESSAGE DU FIL : la question (son texte) et son jour, et ce qui y repond.
 #[derive(Debug, Clone, Serialize)]
 pub(crate) struct MessageDuFil {
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub(crate) question: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub(crate) le: Option<String>,
+    pub(crate) question: String,
+    pub(crate) le: String,
     pub(crate) reponse: ReponseDuFil,
 }
 
