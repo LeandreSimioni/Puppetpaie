@@ -1920,7 +1920,7 @@ struct PhrasesDeLaFenetre {
 
 const PHRASES_DE_LA_FENETRE: PhrasesDeLaFenetre = PhrasesDeLaFenetre {
     perdu: "PuppetPaie s'est arrêté. Relancez-le, puis rechargez cette page : ce qui n'était pas encore enregistré sera à refaire.",
-    perdu_court: "PuppetPaie n'a pas répondu à l'instant : réessayez.",
+    perdu_court: "PuppetPaie n'a pas répondu à l'instant : regardez si c'est fait avant de recommencer.",
     illisible: "PuppetPaie a répondu sans dire pourquoi. Rien n'est sûr d'avoir été enregistré.",
     lecture_absente: "Lecture absente de l'état du mois.",
 };
