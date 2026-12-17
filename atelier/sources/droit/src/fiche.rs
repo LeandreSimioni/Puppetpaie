@@ -486,11 +486,33 @@ impl CodePcsEse {
     pub fn complements_de_la_norme(&self) -> Option<Vec<CodeEmploiFt>> {
         COMPLEMENTS_IMPOSES.iter().find(|(pcs, _)| *pcs == self.0.as_str()).map(|(_, complements)| complements.iter().map(|c| CodeEmploiFt(c.to_string())).collect())
     }
+
+    /// LES COMPLEMENTS PCS-ESE QUE LA NORME DONNE A UNE PROFESSION DU SPECTACLE QUE SA TABLE NE NOMME PAS, pour ce code :
+    /// CCH-18 du cahier 2026.1 (`atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt` l. 325-329), CCH-15 du cahier
+    /// 2027.1 (`texte-2027/bloc-S21.G00.40.txt` l. 273-277) : « Si la rubrique [...] S21.G00.40.004 est renseignée avec la
+    /// valeur "353b", "353c", "354b", "354c", "354e", "354f", "465b" ou "637c", la rubrique [...] S21.G00.40.005 doit être
+    /// renseignée avec une valeur présente dans la table de nomenclature des emplois du spectacle ou "999SPT" pour les
+    /// emplois permanents du spectacle ou "50" pour les mannequins ou "51" pour les artistes de corrida » ; l'enumeration
+    /// de la rubrique les nomme « 50 - mannequin », « 51 - artiste de corrida » (l. 269 ; 2027, l. 348). Le metier qui
+    /// est l'une de ces professions le dit (`emplois::FicheDuCatalogue::complement_pcs_ese`). `None` pour un autre code :
+    /// la phrase de la norme ne vaut que pour ces huit. Le controle ne dit pas « si et seulement si » : ces complements ne
+    /// sont pas reserves a ces codes (`CodeEmploiFt::reserve_par_la_norme` ne les nomme pas).
+    pub fn complements_du_spectacle(&self) -> Option<Vec<CodeEmploiFt>> {
+        PCS_DU_SPECTACLE.contains(&self.0.as_str()).then(|| COMPLEMENTS_DU_SPECTACLE.iter().map(|c| CodeEmploiFt(c.to_string())).collect())
+    }
 }
 
 /// LES COMPLEMENTS PCS-ESE QUE LA NORME RESERVE A UNE PCS (CCH-14, `CodePcsEse::complements_de_la_norme`) : chacun avec
 /// sa PCS ; la regle tient dans les deux sens (`CodeEmploiFt::reserve_par_la_norme`).
 const COMPLEMENTS_IMPOSES: [(&str, [&str; 2]); 1] = [("643a", ["C643", "L643"])];
+
+/// LES PCS DU SPECTACLE, dont la norme dit le complement (CCH-18 de 2026.1, CCH-15 de 2027.1 :
+/// `CodePcsEse::complements_du_spectacle`).
+const PCS_DU_SPECTACLE: [&str; 8] = ["353b", "353c", "354b", "354c", "354e", "354f", "465b", "637c"];
+
+/// « "50" pour les mannequins ou "51" pour les artistes de corrida » (meme controle) : les complements de ces PCS qui ne
+/// sont ni un code de la table des emplois du spectacle, ni « 999SPT ».
+const COMPLEMENTS_DU_SPECTACLE: [&str; 2] = ["50", "51"];
 
 /// LE CODE EMPLOI DECLARE d'un emploi (S21.G00.40.005, « Code complément PCS-ESE ») : « X [2,6] », d'une des tables
 /// « CCP - Code Complément PCS-ESE, NEHMED [...], NEHNMED [...], ART - Code détaillé des professions du spectacle

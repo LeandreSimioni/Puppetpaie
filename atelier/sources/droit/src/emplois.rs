@@ -418,10 +418,12 @@ pub struct FicheDuCatalogue {
     /// (`MetierCree::code_declare`).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub code_declare: Option<CodeVoisin>,
-    /// LE COMPLEMENT PCS-ESE (S21.G00.40.005) QUE LA NORME IMPOSE A SA PCS, quand elle en impose un
-    /// (`fiche::CodePcsEse::complements_de_la_norme` : CCH-14, la 643a), celui de ces complements que dit son emploi
-    /// (la `note` du metier dit pourquoi) : la DSN l'ecrit a la place du « 999SPT » de sa nature
-    /// (`declarations::dsn::blocs_du_contrat`). Absent : sa PCS n'en impose aucun (`BaseEmplois::tenue` le tient).
+    /// LE COMPLEMENT PCS-ESE (S21.G00.40.005) QUE LA NORME DONNE A SON EMPLOI : celui de ceux qu'elle impose a sa PCS
+    /// (`fiche::CodePcsEse::complements_de_la_norme` : CCH-14, la 643a) que dit son emploi, ou, pour une PCS du spectacle,
+    /// celui qu'elle donne a sa profession hors de la table des emplois du spectacle (`complements_du_spectacle` :
+    /// « "50" pour les mannequins »). La `note` du metier dit pourquoi. La DSN l'ecrit a la place du code que sa nature
+    /// ou sa fiche ferait declarer (`declarations::dsn::blocs_du_contrat`). Absent : la norme ne lui en donne aucun ; une
+    /// PCS qui en impose un l'exige (`BaseEmplois::tenue` le tient).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub complement_pcs_ese: Option<crate::fiche::CodeEmploiFt>,
 }
@@ -610,12 +612,14 @@ impl BaseEmplois {
             if f.annexe.is_none() && !code.propre_au_catalogue() {
                 return Err(socle::echec::livree(&BASE, &format!("emplois.{}.annexe", code)));
             }
-            // Le complement que la norme impose a sa PCS, et lui seul (CCH-14).
+            // Le complement que la norme impose a sa PCS, et lui seul (CCH-14) ; ou celui qu'elle donne a une profession
+            // du spectacle de sa PCS (CCH-15 de 2027.1).
             let impose = f.pcs_ese.complements_de_la_norme();
             let tenu = match (impose, &f.complement_pcs_ese) {
                 (None, None) => true,
                 (Some(permis), Some(c)) => permis.contains(c),
-                _ => false,
+                (None, Some(c)) => f.pcs_ese.complements_du_spectacle().is_some_and(|permis| permis.contains(c)),
+                (Some(_), None) => false,
             };
             if !tenu {
                 return Err(socle::echec::livree(&BASE, &format!("emplois.{}.complement_pcs_ese", code)));

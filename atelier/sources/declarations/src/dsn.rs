@@ -2223,6 +2223,15 @@ declare en S21.G00.40.043 ; il ne se devine pas.",
         },
     };
     droit::emplois::CodeEmploi::declarable_le(&complement, e.contrat().debut())?;
+    // Le complement que la norme donne a l'emploi du metier de la paie (`FicheDuCatalogue::complement_pcs_ese`) se declare
+    // a la place du code de sa nature ou de sa fiche : celui d'une profession du spectacle que la table des emplois du
+    // spectacle ne nomme pas (CCH-18 de 2026.1, CCH-15 de 2027.1 : « "50" pour les mannequins ou "51" pour les artistes
+    // de corrida », `CodePcsEse::complements_du_spectacle`), ou celui que sa PCS impose (CCH-14, ci-dessous, qui le
+    // controle contre la PCS de la fiche).
+    let complement = match metier_de_la_paie.as_ref().and_then(|m| m.au_catalogue()).and_then(|m| m.complement_pcs_ese.as_ref()) {
+        Some(c) => c.clone(),
+        None => complement,
+    };
     // Une PCS a qui la norme impose son complement (CCH-14, la 643a : `CodePcsEse::complements_de_la_norme`) ne prend
     // que lui, et le « 999SPT » d'un emploi permanent y est interdit : le metier de la paie dit lequel
     // (`FicheDuCatalogue::complement_pcs_ese`). Dans l'autre sens, ces complements sont interdits a toute autre PCS
