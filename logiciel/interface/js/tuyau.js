@@ -29,6 +29,11 @@ let SERVEUR_PERDU = false;
 /* Ce que la page dit quand le moteur ne répond plus : la fenêtre le pose dans la page qu'elle sert (`{{PHRASES}}`). */
 const PHRASES_FENETRE = JSON.parse(document.getElementById("phrases-fenetre").textContent);
 
+/* PuppetPaie répond-il encore ? Une feuille qu'il sert, prise sans cache : une lecture, qui n'écrit rien. */
+function serveurRepond() {
+  return fetch("/js/tuyau.js", { cache: "no-store" }).then((r) => r.ok, () => false);
+}
+
 function serveurPerdu() {
   if (SERVEUR_PERDU) return;
   SERVEUR_PERDU = true;
@@ -293,8 +298,10 @@ async function appelerMoteur(route, charge = {}) {
       body: JSON.stringify(charge),
     });
   } catch (e) {
-    // `fetch` ne rejette que sur un échec réseau — le serveur est parti.
-    serveurPerdu();
+    // `fetch` ne rejette que sur un échec réseau. Une demande sans réponse ne dit pas que PuppetPaie s'est arrêté (une
+    // connexion du poste qui coupe emporte parfois celle-là seule) : on le lui demande, et seul un PuppetPaie qui ne
+    // répond plus du tout se dit arrêté.
+    if (!(await serveurRepond())) serveurPerdu();
     const perdu = new Error(PHRASES_FENETRE.perdu_court);
     // Ce n'est pas un défaut de la page, et de toute façon le journal des
     // incidents vit derrière ce serveur-là : le rapport n'arriverait nulle
@@ -416,7 +423,7 @@ function noterIncident(rapport) {
       ou_dans_la_page: ouDansLaPage(),
     }),
   // Le rapport ne part pas : le serveur est parti, et la page le dit.
-  }).catch(() => serveurPerdu());
+  }).catch(() => serveurRepond().then((oui) => { if (!oui) serveurPerdu(); }));
 }
 
 /** Ce qu'on ne remonte pas : voir l'en-tête. */

@@ -61,7 +61,9 @@ const CALE: &str = r#"<script>
     try { return JSON.parse(t); }
     catch (e) { return { ok: false, refus: { phrase: "PuppetPaie a répondu " + r.status + " sans dire pourquoi." } }; }
   });
-  const parti = () => ({ ok: false, refus: { phrase: "PuppetPaie ne répond plus : relancez le logiciel." } });
+  // Une demande qui n'a pas eu de reponse : le plus souvent, la connexion du poste a coupe celle-la seule ; `injoignable`
+  // le dit a la page, qui peut redemander une lecture. Rien d'alarmant : la phrase dit quoi faire.
+  const parti = () => ({ ok: false, injoignable: true, refus: { phrase: "PuppetPaie n'a pas répondu à l'instant : réessayez." } });
   const appel = (nom, args) => fetch("/lanceur/" + nom, {
       method: "POST",
       headers: { "Content-Type": "application/json", "X-Jeton": JETON },
@@ -1901,8 +1903,8 @@ struct PhrasesDeLaFenetre {
 }
 
 const PHRASES_DE_LA_FENETRE: PhrasesDeLaFenetre = PhrasesDeLaFenetre {
-    perdu: "Le serveur ne répond plus : la fenêtre PuppetPaie a été fermée, ou le terminal qui la faisait tourner. Rien de ce qui est à l'écran n'est enregistré. Relancer PuppetPaie, puis recharger cette page.",
-    perdu_court: "Le serveur PuppetPaie ne répond plus. Rien n'a été enregistré.",
+    perdu: "PuppetPaie s'est arrêté. Relancez-le, puis rechargez cette page : ce qui n'était pas encore enregistré sera à refaire.",
+    perdu_court: "PuppetPaie n'a pas répondu à l'instant : réessayez.",
     illisible: "PuppetPaie a répondu sans dire pourquoi. Rien n'est sûr d'avoir été enregistré.",
     lecture_absente: "Lecture absente de l'état du mois.",
 };

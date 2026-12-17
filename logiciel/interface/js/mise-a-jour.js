@@ -80,7 +80,16 @@
     // A l'accueil, le plan arrive pendant que la page se pose (`PLAN_LU`, dont le refus se dit deja : cadre_bas.html) ;
     // dans une compagnie, il est lu avant que la page demande l'indicateur (js/demarrage.js).
     if (typeof PLAN_LU !== "undefined") { try { await PLAN_LU; } catch (e) { return; } }
-    const r = await window.appel(PORTES.maj, {});
+    let r = await window.appel(PORTES.maj, {});
+    // Une lecture restée sans réponse (`injoignable` : la connexion du poste a coupé celle-là) se redemande une fois ;
+    // si elle reste sans réponse, l'indicateur se tait et relit quand la fenêtre revient au premier plan : il ne fait
+    // qu'informer, et rien n'est en danger.
+    if (!r.ok && r.injoignable) r = await window.appel(PORTES.maj, {});
+    if (!r.ok && r.injoignable) {
+      boite.hidden = true;
+      window.addEventListener("focus", lire, { once: true });
+      return;
+    }
     if (!r.ok) { montrerLeRefus(r.refus.phrase); return; }
     boite.querySelector(".maj-refus").textContent = "";
     montrer(r.resultat);
