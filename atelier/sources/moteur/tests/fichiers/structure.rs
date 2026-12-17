@@ -411,13 +411,12 @@ fn l_exemple_de_chaque_fiche_est_accepte() {
         assert!(r["resultat"]["phrase"].as_str().is_some_and(|p| !p.trim().is_empty()), "{} : sa phrase manque (moteur route --texte ne rend que des phrases, celles que l'écran lit) : {}", f.nom(), r);
         let phrases: socle::forme::PhrasesRendues = socle::forme::lire(&r["resultat"], "les phrases que rend une route").unwrap();
         for p in phrases.toutes() {
-            if let Some(d) = routes::affiche::defaut(p, usize::MAX, false) {
-                phrases_fautives.push(format!("{} : « {} » : {}", f.nom(), p, d.corriger()));
+            if let Some(d) = routes::affiche::defaut(p.texte(), usize::MAX, false) {
+                phrases_fautives.push(format!("{} : {} : « {} » : {}", f.nom(), p.chemin(), p.texte(), d.corriger()));
             }
         }
-        if f.phrase > 0 {
-            let n = phrases.plus_longue();
-            assert!(n <= f.phrase, "{} : une phrase qu'elle rend (la sienne, ou celle d'une de ses lignes) passe sa place ({}) : {} caractères : {}", f.nom(), f.phrase, n, r);
+        if let Some(p) = phrases.plus_longue().filter(|p| f.phrase > 0 && p.longueur() > f.phrase) {
+            panic!("{} : une phrase qu'elle rend ({}) passe sa place ({}) : {} caractères : {}", f.nom(), p.chemin(), f.phrase, p.longueur(), r);
         }
     }
     assert!(phrases_fautives.is_empty(), "des phrases que rendent les routes ne sont pas faites pour l'écran (un fichier, un chemin, un terme de code) : récris-les en mots, dans le moteur :\n{}", phrases_fautives.join("\n"));

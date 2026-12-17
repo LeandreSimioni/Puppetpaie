@@ -1995,34 +1995,118 @@ impl Drop for Geste {
 #[derive(Clone, Debug, Default)]
 pub struct PhrasesRendues {
     /// Chaque `phrase` : la sienne, celle de chaque ligne (une carte, un carre, la frise d'un engagement).
-    phrase: Vec<String>,
+    phrase: Vec<PhraseRendue>,
     /// Les lignes des `phrases` et les textes des `aides`.
-    autres: Vec<String>,
+    autres: Vec<PhraseRendue>,
 }
 
 impl PhrasesRendues {
     /// Toutes, chaque `phrase` d'abord.
-    pub fn toutes(&self) -> impl Iterator<Item = &str> {
-        self.phrase.iter().chain(&self.autres).map(String::as_str)
+    pub fn toutes(&self) -> impl Iterator<Item = &PhraseRendue> {
+        self.phrase.iter().chain(&self.autres)
     }
 
-    /// LA PLUS LONGUE DES `phrase`, en caracteres : chacune s'affiche dans la place de la route (`Fiche::phrase`). Aucune :
-    /// zero caractere.
-    pub fn plus_longue(&self) -> usize {
-        self.phrase.iter().map(|p| p.chars().count()).max().into_iter().sum()
+    /// LA PLUS LONGUE DES `phrase` : chacune s'affiche dans la place de la route (`Fiche::phrase`). Aucune : rien.
+    pub fn plus_longue(&self) -> Option<&PhraseRendue> {
+        self.phrase.iter().max_by_key(|p| p.longueur())
+    }
+}
+
+/// UNE PHRASE QUE REND UNE ROUTE, et son chemin dans la reponse (`encarts[2].phrase`, `boite.rangs[0].phrases[1]`) : les
+/// cles traversees et le rang dans chaque liste. Le chemin n'est fait que des noms de la forme de la route : il dit au
+/// developpeur quelle phrase est fautive sans rien dire d'elle, ni de la compagnie (`Pas`).
+#[derive(Clone, Debug)]
+pub struct PhraseRendue {
+    chemin: String,
+    texte: String,
+}
+
+impl PhraseRendue {
+    pub fn texte(&self) -> &str {
+        &self.texte
+    }
+
+    pub fn chemin(&self) -> &str {
+        &self.chemin
+    }
+
+    /// Sa longueur, en caracteres.
+    pub fn longueur(&self) -> usize {
+        self.texte.chars().count()
     }
 }
 
 impl<'de> serde::Deserialize<'de> for PhrasesRendues {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<PhrasesRendues, D::Error> {
         let mut p = PhrasesRendues::default();
-        serde::de::DeserializeSeed::deserialize(Parcours(&mut p), d)?;
+        let mut chemin = Vec::new();
+        serde::de::DeserializeSeed::deserialize(Parcours { rendu: &mut p, chemin: &mut chemin }, d)?;
         Ok(p)
     }
 }
 
-/// Le parcours d'une valeur du rendu, qui range ses phrases dans `PhrasesRendues`.
-struct Parcours<'a>(&'a mut PhrasesRendues);
+/// UN PAS DU CHEMIN D'UNE PHRASE : une cle de la reponse, ou un rang dans une liste. Une cle qui n'a pas la forme d'un
+/// nom de la forme d'une route (des minuscules ASCII, des chiffres et des soulignes, une minuscule en tete : ce que
+/// `serde` ecrit d'un champ) peut etre une donnee, celle d'une table qu'une reponse range par une cle de la compagnie (un
+/// salarie, un mois) : elle ne se dit pas, `*` la remplace. La cle d'un salarie que le logiciel donne est en capitales
+/// (`routes::fiches::ecriture`, `propre`) ; une cle importee tout en minuscules, d'un seul mot, passerait : le
+/// caviardage du journal des incidents (`compagnie::diagnostic`) la relit encore.
+enum Pas {
+    Cle(String),
+    /// Une cle qui peut etre une donnee : `*`.
+    Masquee,
+    Rang(usize),
+}
+
+impl Pas {
+    fn de_la_cle(cle: &str) -> Pas {
+        let mut c = cle.chars();
+        let nom = c.next().is_some_and(|p| p.is_ascii_lowercase()) && c.all(|x| x.is_ascii_lowercase() || x.is_ascii_digit() || x == '_');
+        if nom { Pas::Cle(cle.to_string()) } else { Pas::Masquee }
+    }
+}
+
+/// Le chemin `pas`, ecrit : `encarts[2].phrase`.
+fn chemin_ecrit(pas: &[Pas]) -> String {
+    let mut s = String::new();
+    for p in pas {
+        match p {
+            Pas::Rang(n) => s.push_str(&format!("[{}]", n)),
+            Pas::Cle(c) => {
+                if !s.is_empty() {
+                    s.push('.');
+                }
+                s.push_str(c);
+            }
+            Pas::Masquee => {
+                if !s.is_empty() {
+                    s.push('.');
+                }
+                s.push('*');
+            }
+        }
+    }
+    s
+}
+
+/// Le parcours d'une valeur du rendu, qui range ses phrases dans `PhrasesRendues`, chacune avec le chemin qui y mene.
+struct Parcours<'a> {
+    rendu: &'a mut PhrasesRendues,
+    chemin: &'a mut Vec<Pas>,
+}
+
+impl Parcours<'_> {
+    /// La phrase `texte`, au chemin present suivi de `pas`.
+    fn situee(&mut self, pas: Option<Pas>, texte: String) -> PhraseRendue {
+        let un_pas = pas.is_some();
+        self.chemin.extend(pas);
+        let chemin = chemin_ecrit(self.chemin);
+        if un_pas {
+            self.chemin.pop();
+        }
+        PhraseRendue { chemin, texte }
+    }
+}
 
 impl<'de> serde::de::DeserializeSeed<'de> for Parcours<'_> {
     type Value = ();
@@ -2038,21 +2122,46 @@ impl<'de> serde::de::Visitor<'de> for Parcours<'_> {
         f.write_str("ce qu'une route rend")
     }
 
-    fn visit_map<A: serde::de::MapAccess<'de>>(self, mut m: A) -> Result<(), A::Error> {
+    fn visit_map<A: serde::de::MapAccess<'de>>(mut self, mut m: A) -> Result<(), A::Error> {
         while let Some(cle) = m.next_key::<String>()? {
+            self.chemin.push(Pas::de_la_cle(&cle));
             match cle.as_str() {
-                "phrase" => self.0.phrase.extend(m.next_value::<Option<String>>()?),
-                "phrases" => self.0.autres.extend(m.next_value::<Option<Vec<String>>>()?.into_iter().flatten()),
-                "aides" | "mots_communs" => self.0.autres.extend(m.next_value::<Option<std::collections::BTreeMap<String, String>>>()?.into_iter().flatten().map(|(_, t)| t)),
-                _ => m.next_value_seed(Parcours(&mut *self.0))?,
+                "phrase" => {
+                    if let Some(t) = m.next_value::<Option<String>>()? {
+                        let p = self.situee(None, t);
+                        self.rendu.phrase.push(p);
+                    }
+                }
+                "phrases" => {
+                    for (n, t) in m.next_value::<Option<Vec<String>>>()?.into_iter().flatten().enumerate() {
+                        let p = self.situee(Some(Pas::Rang(n)), t);
+                        self.rendu.autres.push(p);
+                    }
+                }
+                "aides" | "mots_communs" => {
+                    for (c, t) in m.next_value::<Option<std::collections::BTreeMap<String, String>>>()?.into_iter().flatten() {
+                        let p = self.situee(Some(Pas::de_la_cle(&c)), t);
+                        self.rendu.autres.push(p);
+                    }
+                }
+                _ => m.next_value_seed(Parcours { rendu: &mut *self.rendu, chemin: &mut *self.chemin })?,
             }
+            self.chemin.pop();
         }
         Ok(())
     }
 
     fn visit_seq<A: serde::de::SeqAccess<'de>>(self, mut s: A) -> Result<(), A::Error> {
-        while s.next_element_seed(Parcours(&mut *self.0))?.is_some() {}
-        Ok(())
+        let mut n = 0;
+        loop {
+            self.chemin.push(Pas::Rang(n));
+            let suite = s.next_element_seed(Parcours { rendu: &mut *self.rendu, chemin: &mut *self.chemin })?;
+            self.chemin.pop();
+            if suite.is_none() {
+                return Ok(());
+            }
+            n += 1;
+        }
     }
 
     fn visit_some<D: serde::Deserializer<'de>>(self, d: D) -> Result<(), D::Error> {

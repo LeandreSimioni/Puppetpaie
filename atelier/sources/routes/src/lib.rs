@@ -533,8 +533,9 @@ fn aiguillage(route: Route) -> Option<Service> {
     })
 }
 
-/// Ce qu'un incident silencieux de la porte dit au developpeur d'une phrase : la route, et selon le cas le defaut, la
-/// place et la longueur. Jamais la phrase, qui peut nommer un salarie.
+/// Ce qu'un incident silencieux de la porte dit au developpeur d'une phrase : la route, et selon le cas le defaut, le
+/// chemin de la phrase dans la reponse (`socle::forme::PhraseRendue::chemin`), le signe qui l'a fait sonner et sa place
+/// (`affiche::defaut_de_la_phrase`), la place de la route et la longueur. Jamais la phrase, qui peut nommer un salarie.
 #[derive(serde::Serialize)]
 struct PhraseNotee<'a> {
     route: &'a str,
@@ -543,6 +544,12 @@ struct PhraseNotee<'a> {
     #[serde(skip_serializing_if = "Option::is_none")]
     refus: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    chemin: Option<&'a str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    signe: Option<char>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    position: Option<usize>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     place: Option<usize>,
     #[serde(skip_serializing_if = "Option::is_none")]
     longueur: Option<usize>,
@@ -550,7 +557,25 @@ struct PhraseNotee<'a> {
 
 impl<'a> PhraseNotee<'a> {
     fn de(route: &'a str) -> PhraseNotee<'a> {
-        PhraseNotee { route, defaut: None, refus: None, place: None, longueur: None }
+        PhraseNotee { route, defaut: None, refus: None, chemin: None, signe: None, position: None, place: None, longueur: None }
+    }
+
+    /// Le defaut `d` d'une phrase de la route, au chemin `chemin` de sa reponse (aucun : un refus, sa seule phrase).
+    fn du_defaut(route: &'a str, d: affiche::DefautSitue, chemin: Option<&'a str>) -> PhraseNotee<'a> {
+        PhraseNotee { defaut: Some(format!("{:?}", d.defaut)), chemin, signe: d.signe, position: d.position, ..PhraseNotee::de(route) }
+    }
+
+    /// Ou est la phrase, en une parenthese du resume : son chemin, son signe et sa place. Le resume est ce que le ticket
+    /// deja ouvert d'un regroupement recoit d'un incident de plus (le serveur du filet n'y joint pas le detail).
+    fn ou(&self) -> String {
+        let mut l = Vec::new();
+        if let Some(c) = self.chemin {
+            l.push(format!("à {}", c));
+        }
+        if let (Some(s), Some(p)) = (self.signe, self.position) {
+            l.push(format!("signe « {} » au caractère {}", s, p));
+        }
+        if l.is_empty() { String::new() } else { format!(" ({})", l.join(", ")) }
     }
 
     /// L'incident silencieux `quoi`, resume par `resume`.
@@ -575,9 +600,10 @@ impl<'a> PhraseNotee<'a> {
 /// `affiche::defaut`) se lit quand meme, et note un incident silencieux au developpeur : la route et le defaut, jamais la
 /// phrase. On la corrige a la cause : la phrase en mots, ce qui n'est pas pour l'ecran a part (`socle::echec::APart`).
 fn refus_a_sa_place(racine: &Path, route: &str, phrase: &str) {
-    let Some(d) = affiche::defaut(phrase, usize::MAX, false) else { return };
-    let resume = format!("Un refus de la route {} n'est pas fait pour l'écran : {}.", route, d.corriger());
-    PhraseNotee { defaut: Some(format!("{:?}", d)), refus: Some(true), ..PhraseNotee::de(route) }.noter(racine, "PhrasePasFaitePourLEcran", &resume);
+    let Some(d) = affiche::defaut_de_la_phrase(phrase) else { return };
+    let note = PhraseNotee { refus: Some(true), ..PhraseNotee::du_defaut(route, d, None) };
+    let resume = format!("Un refus de la route {} n'est pas fait pour l'écran{} : {}.", route, note.ou(), d.defaut.corriger());
+    note.noter(racine, "PhrasePasFaitePourLEcran", &resume);
 }
 
 /// UNE PHRASE PLUS LONGUE QUE SA PLACE (la `phrase` de la fiche ; `PhrasesRendues::plus_longue`) se lit entiere, et note un
@@ -587,17 +613,17 @@ fn phrase_a_sa_place(racine: &Path, route: Route, rendu: &Rendu) {
     // Une reponse sans phrase ne passe pas la porte : `Rendu::de` la refuse.
     // UNE PHRASE QUI N'EST PAS FAITE POUR L'ECRAN (un nom de fichier, un terme de code : `affiche::defaut`) : un
     // incident silencieux, sans la phrase.
-    if let Some(d) = rendu.phrases().toutes().find_map(|p| affiche::defaut(p, usize::MAX, false)) {
-        let resume = format!("Une phrase de la route {} n'est pas faite pour l'écran : {}.", route, d.corriger());
-        PhraseNotee { defaut: Some(format!("{:?}", d)), ..PhraseNotee::de(route.nom()) }.noter(racine, "PhrasePasFaitePourLEcran", &resume);
+    if let Some((p, d)) = rendu.phrases().toutes().find_map(|p| affiche::defaut_de_la_phrase(p.texte()).map(|d| (p, d))) {
+        let note = PhraseNotee::du_defaut(route.nom(), d, Some(p.chemin()));
+        let resume = format!("Une phrase de la route {} n'est pas faite pour l'écran{} : {}.", route, note.ou(), d.defaut.corriger());
+        note.noter(racine, "PhrasePasFaitePourLEcran", &resume);
     }
     let Some(place) = catalogue::catalogue().iter().find(|f| f.route == route).map(|f| f.phrase).filter(|p| *p > 0) else { return };
-    let longueur = rendu.phrases().plus_longue();
-    if longueur <= place {
-        return;
-    }
-    let resume = format!("La phrase de la route {} passe sa place : {} caractères pour {}.", route, longueur, place);
-    PhraseNotee { place: Some(place), longueur: Some(longueur), ..PhraseNotee::de(route.nom()) }.noter(racine, "PhraseTropLongue", &resume);
+    let Some(p) = rendu.phrases().plus_longue().filter(|p| p.longueur() > place) else { return };
+    let longueur = p.longueur();
+    let note = PhraseNotee { place: Some(place), longueur: Some(longueur), chemin: Some(p.chemin()), ..PhraseNotee::de(route.nom()) };
+    let resume = format!("La phrase de la route {} passe sa place{} : {} caractères pour {}.", route, note.ou(), longueur, place);
+    note.noter(racine, "PhraseTropLongue", &resume);
 }
 
 /// Les routes qui ecrivent (un brouillon compris) ou engagent, d'apres l'acte de leur fiche : la reponse le dit

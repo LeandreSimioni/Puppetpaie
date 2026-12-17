@@ -108,9 +108,40 @@ const fn commence_par_une_capitale(b: &[u8]) -> bool {
 /// CE QUI NE VA PAS dans `t`, un texte de l'ecran, en `place` caracteres au plus ; `court` : un libelle ou un bouton
 /// (une capitale en tete). `None` : il est fait pour l'ecran.
 pub const fn defaut(t: &str, place: usize, court: bool) -> Option<Defaut> {
+    match examen(t, place, court) {
+        Some((d, _)) => Some(d),
+        None => None,
+    }
+}
+
+/// CE QUI NE VA PAS DANS UNE PHRASE QU'UNE ROUTE REND (`defaut`, sans place ni capitale), et ce qui l'a fait sonner : le
+/// signe (une contre-oblique, un souligne, une accolade, un accent grave, le tiret d'une option, la barre d'un chemin, le
+/// point d'une extension) et sa place, en caracteres depuis le debut. Rien d'autre de la phrase, qui peut nommer un
+/// salarie : l'incident qui le dit au developpeur (`routes::phrase_a_sa_place`) mene au `format!` qui l'a faite.
+pub fn defaut_de_la_phrase(t: &str) -> Option<DefautSitue> {
+    let (defaut, i) = examen(t, usize::MAX, false)?;
+    let signe = match defaut {
+        Defaut::Code | Defaut::Fichier | Defaut::Chemin => t.get(i..).and_then(|reste| reste.chars().next()),
+        Defaut::Vide | Defaut::TropLong | Defaut::Minuscule => None,
+    };
+    let position = signe.and_then(|_| t.get(..i)).map(|avant| avant.chars().count());
+    Some(DefautSitue { defaut, signe, position })
+}
+
+/// Un defaut d'une phrase, et le signe qui l'a fait sonner a sa place (`defaut_de_la_phrase`) : aucun pour une phrase
+/// vide.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct DefautSitue {
+    pub defaut: Defaut,
+    pub signe: Option<char>,
+    pub position: Option<usize>,
+}
+
+/// `defaut`, et l'octet de `t` ou il sonne (zero pour un texte vide, trop long, ou sans capitale).
+const fn examen(t: &str, place: usize, court: bool) -> Option<(Defaut, usize)> {
     let b = t.as_bytes();
     if b.is_empty() {
-        return Some(Defaut::Vide);
+        return Some((Defaut::Vide, 0));
     }
     let mut n = 0;
     let mut i = 0;
@@ -121,17 +152,17 @@ pub const fn defaut(t: &str, place: usize, court: bool) -> Option<Defaut> {
         i += 1;
     }
     if n > place {
-        return Some(Defaut::TropLong);
+        return Some((Defaut::TropLong, 0));
     }
     i = 0;
     while i < b.len() {
         let c = b[i];
         if c == b'`' || c == b'_' || c == b'\\' || c == b'{' || c == b'}' {
-            return Some(Defaut::Code);
+            return Some((Defaut::Code, i));
         }
         // Une option de ligne de commande (`--racine`).
         if c == b'-' && i + 2 < b.len() && b[i + 1] == b'-' && b[i + 2].is_ascii_lowercase() {
-            return Some(Defaut::Code);
+            return Some((Defaut::Code, i));
         }
         // Un chemin : une barre contre une minuscule (`sorties/2026-11`), ou en tete d'un mot (`/home`) ; un sigle
         // (« AT/MP ») n'en est pas un.
@@ -139,16 +170,16 @@ pub const fn defaut(t: &str, place: usize, court: bool) -> Option<Defaut> {
             let avant = if i > 0 { b[i - 1] } else { b' ' };
             let apres = if i + 1 < b.len() { b[i + 1] } else { b' ' };
             if avant.is_ascii_lowercase() || (apres.is_ascii_lowercase() && (avant == b' ' || avant.is_ascii_lowercase())) {
-                return Some(Defaut::Chemin);
+                return Some((Defaut::Chemin, i));
             }
         }
         if c == b'.' && i > 0 && alnum(b[i - 1]) && extension(b, i + 1) {
-            return Some(Defaut::Fichier);
+            return Some((Defaut::Fichier, i));
         }
         i += 1;
     }
     if court && !commence_par_une_capitale(b) {
-        return Some(Defaut::Minuscule);
+        return Some((Defaut::Minuscule, 0));
     }
     None
 }
