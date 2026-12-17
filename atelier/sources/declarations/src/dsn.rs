@@ -2373,6 +2373,14 @@ declare en S21.G00.40.043 ; il ne se devine pas.",
     if let Some(b) = s.statut_boeth.dite() {
         si_admise(f, nature_dsn, droit::rubrique!("S21.G00.40.072"), Some(b.as_str().to_string()))?;
     }
+    // Le cas de mise a disposition externe (S21.G00.40.074) que dit le metier de la paie
+    // (`FicheDuCatalogue::mise_a_disposition` : le mannequin d'une agence, « 04 ») : rubrique conditionnelle, interdite
+    // dans certains signalements (`norme-dsn/texte/tableaux-des-usages.txt` l. 318).
+    if let Some(cas) = metier_de_la_paie.as_ref().and_then(|m| m.au_catalogue()).and_then(|m| m.mise_a_disposition) {
+        if usage_admet(f, droit::natures::CasDeMiseADisposition::RUBRIQUE, nature_dsn)? {
+            f.ecrire_code(cas)?;
+        }
+    }
     proratisation_du_plafond(f, p, nature_dsn)?;
     // S21.G00.40.086 (« Adhesion a une caisse de conges payes a titre obligatoire ») ne s'ecrit pas : « A ne pas
     // renseigner pour la version de norme P27V01 » (journal de maintenance 2027.1.2, evolution 17,

@@ -928,6 +928,7 @@ fn une_liste_de_la_norme_est_celle_des_versions_livrees() {
     confronter::<droit::arrets::SubrogationDeLArret>(&mut fautes);
     confronter::<droit::permanents::MotifDeSuspension>(&mut fautes);
     confronter::<droit::natures::UniteDeQuotite>(&mut fautes);
+    confronter::<droit::natures::CasDeMiseADisposition>(&mut fautes);
     confronter::<droit::natures::NatureDuContratDsn>(&mut fautes);
     confronter::<droit::natures::DispositifDePolitiquePublique>(&mut fautes);
     confronter::<droit::natures::ModaliteDeDeclarationDeFin>(&mut fautes);

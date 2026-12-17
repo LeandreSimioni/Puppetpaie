@@ -747,6 +747,23 @@ codes_fermes! {
 }
 
 codes_fermes! {
+    /// LE CAS DE MISE A DISPOSITION EXTERNE D'UN INDIVIDU DE L'ETABLISSEMENT (S21.G00.40.074), la liste entiere de la
+    /// norme (cahier technique DSN 2026.1, `atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt` l. 1923-1929 ; 2027.1,
+    /// `texte-2027/bloc-S21.G00.40.txt` l. 1970-1976 ; relevee dans `formats-dsn-*-base.json`, la meme pour les deux
+    /// versions livrees). Le metier dont l'emploi est toujours mis a disposition le dit
+    /// (`emplois::FicheDuCatalogue::mise_a_disposition`) ; `declarations::dsn::blocs_du_contrat` l'ecrit.
+    CasDeMiseADisposition, "Cas de mise à disposition externe", "S21.G00.40.074" {
+        PortageSalarial = "01",
+        GroupementDEmployeurs = "02",
+        EntrepriseAdaptee = "03",
+        AgenceDeMannequins = "04",
+        TempsPartageEnCdiEmployabilite = "05",
+        AssociationIntermediaire = "06",
+        TempsPartageHorsCdiEmployabilite = "07",
+    }
+}
+
+codes_fermes! {
     /// LA NATURE DU CONTRAT DECLAREE (S21.G00.40.007), la liste entiere de la norme (cahier technique DSN 2026.1,
     /// `atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt` ; relevee dans `formats-dsn-*-base.json`, la meme pour les
     /// deux versions livrees). Celle de chaque nature, `contrats-base.json` la dit (`codes`, `Nature::nature_dsn`) ; le

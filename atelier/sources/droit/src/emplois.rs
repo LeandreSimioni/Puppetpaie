@@ -426,6 +426,14 @@ pub struct FicheDuCatalogue {
     /// PCS qui en impose un l'exige (`BaseEmplois::tenue` le tient).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub complement_pcs_ese: Option<crate::fiche::CodeEmploiFt>,
+    /// LE CAS DE MISE A DISPOSITION EXTERNE (S21.G00.40.074) D'UN EMPLOI QUI N'EXISTE QU'EN MISE A DISPOSITION : le
+    /// mannequin d'une agence de mannequins, que l'agence embauche et remunere pour le mettre « à la disposition
+    /// provisoire d'utilisateurs » (C. trav. L. 7123-12 ; CCN 3252, annexe V, art. 3.2.3 : « Lorsqu'une agence met un
+    /// mannequin à la disposition d'un utilisateur, un contrat de travail doit être conclu »), « 04 - Individu d'une agence
+    /// de mannequin mis à disposition ». La DSN l'ecrit dans le contrat (`declarations::dsn::blocs_du_contrat`). Absent :
+    /// l'emploi n'est pas mis a disposition hors de l'etablissement.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub mise_a_disposition: Option<crate::natures::CasDeMiseADisposition>,
 }
 
 /// LE CODE VOISIN QUE DECLARE UN METIER DU CATALOGUE QUE LA NOMENCLATURE NE NOMME PAS, OU DONT LE CODE EST FERME

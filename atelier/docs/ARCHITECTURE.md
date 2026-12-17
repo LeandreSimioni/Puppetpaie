@@ -1365,7 +1365,8 @@ en cours (62.008), `TransactionEnCours`, le mois de rattachement d'un FCTU (50.0
 les propriétés ; la case « subrogation » d'un permanent, `fiche::Subrogation`, et la subrogation qu'une convention donne, `clauses::Subrogation` (une pièce du maintien de salaire), sont deux autres notions). Le motif d'une
 suspension (65.001), `MotifDeSuspension` (`droit/src/permanents.rs`, ses propriétés : `ProprietesDeSuspension`). Le
 contrat et son activité (`droit/src/natures.rs`, `contrats-base.json` dit celles de chaque nature) : l'unité de la
-quotité (40.011), `UniteDeQuotite` ; la modalité de déclaration de la fin (62.017, le circuit dérogatoire),
+quotité (40.011), `UniteDeQuotite` ; le cas de mise à disposition externe (40.074),
+`CasDeMiseADisposition`, que porte le métier du catalogue (`FicheDuCatalogue::mise_a_disposition`) ; la modalité de déclaration de la fin (62.017, le circuit dérogatoire),
 `ModaliteDeDeclarationDeFin` ; le type d'une activité (53.001), `TypeDActivite`, et son unité de mesure (53.003),
 `UniteDeMesure`, que portent aussi les activités d'une DSN lue. Le type d'un composant de base assujettie (79.001),
 `TypeDeComposant` (`droit/src/base_assujettie.rs`) ; un composant que le barème déclare, son type et le texte qui le

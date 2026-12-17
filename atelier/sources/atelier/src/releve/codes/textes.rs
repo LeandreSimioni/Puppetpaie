@@ -219,6 +219,14 @@ pub static TEXTES: &[Texte] = &[
             // DSN, `demarrage::licence_exigee`, `dsn::licence_du_contrat`) ; la norme DSN y renvoie (« L.7122-3 et
             // suivants »). L7122-22 et L7122-23 : l'organisateur occasionnel, qui passe par le guichet unique.
             Domaine { cle: "licence_spectacles", titre: "L'entrepreneur de spectacles vivants et sa declaration", numeros: &["L7122-1", "L7122-2", "L7122-3", "L7122-4", "L7122-5", "L7122-6", "L7122-22", "L7122-23"] },
+            // LES MANNEQUINS ET LES AGENCES DE MANNEQUINS (le metier CAT-MANNEQUIN de la 3252, annexe V) : qui est
+            // mannequin (L7123-2), la presomption de contrat de travail (L7123-3, L7123-4), le contrat ecrit qui definit
+            // son objet (L7123-5), la remuneration de l'enregistrement hors salaire (L7123-6), le salaire au moins un
+            // pourcentage de ce que verse l'utilisateur (L7123-7), l'agence qui met ses mannequins a disposition
+            // (L7123-12 : S21.G00.40.074, « 04 », `emplois::FicheDuCatalogue::mise_a_disposition`) et son contrat avec
+            // chaque mannequin (R7123-1). L7121-2 : les artistes du spectacle, auxquels l'annexe X de l'assurance
+            // chomage renvoie pour ses beneficiaires (art. 1er, § 2) et dont il ne nomme pas le mannequin.
+            Domaine { cle: "mannequins", titre: "Les mannequins et les agences de mannequins", numeros: &["L7121-2", "L7123-2", "L7123-3", "L7123-4", "L7123-5", "L7123-6", "L7123-7", "L7123-12", "R7123-1"] },
             // LA PRISE EN CHARGE DE L'ABONNEMENT DE TRANSPORT PUBLIC (ticket #349) : obligatoire (L3261-2), sa part et
             // sa base (R3261-1 a R3261-3), ses justificatifs (R3261-4, R3261-5), le moment du remboursement (R3261-6,
             // R3261-7), le refus quand d'autres indemnites couvrent deja le trajet (R3261-8), le temps partiel
