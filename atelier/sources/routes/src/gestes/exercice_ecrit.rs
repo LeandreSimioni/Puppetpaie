@@ -201,6 +201,7 @@ pub(crate) fn export_compta(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
     let mut avert: Vec<String> = Vec::new();
     let mut a_completer: Vec<AvertissementSitue> = Vec::new();
     let mut ecritures: Vec<Ecriture> = Vec::new();
+    let mut a_repartir = engagement::encaissements::ARepartirDeLaPeriode::default();
     let ecrits = documents::sorties_du_mois::mois_des_sorties(&ctx.racine)?;
     for &m in &mois {
         if !ecrits.contains(&m) {
@@ -208,15 +209,19 @@ pub(crate) fn export_compta(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
         } else if !dsn_acceptee(ctx, m)? {
             avert.push(format!("{} : pas de DSN réelle acceptée au journal.", m));
         }
-        let (du_mois, non_portees) = ecritures_du_mois(ctx, compagnie, m, &plan, &departs, &porteurs)?;
+        let (du_mois, non_portees, a_repartir_du_mois) = ecritures_du_mois(ctx, compagnie, m, &plan, &departs, &porteurs)?;
         ecritures.extend(du_mois);
+        a_repartir.joindre(a_repartir_du_mois);
         for n in non_portees {
             match n.remplir {
                 Some(_) => a_completer.push(n),
+                // Une phrase que plusieurs mois disent (un organisme sans compte de tiers) ne se dit qu'une fois.
+                None if avert.contains(&n.phrase) => {}
                 None => avert.push(n.phrase),
             }
         }
     }
+    avert.extend(documents::ecritures_comptables::phrases_a_repartir(&a_repartir, &plan));
     if !propre.exists() {
         avert.push("Plan comptable : celui livré avec le logiciel, à faire valider par le comptable (Configuration › Plan comptable).".to_string());
     }

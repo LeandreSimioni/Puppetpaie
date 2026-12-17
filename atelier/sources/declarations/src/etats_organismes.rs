@@ -112,7 +112,7 @@ pub fn cotisations_par_organisme(ctx: &Contexte, d: &Demande) -> R<Tableau> {
             None
         }
     };
-    let mut a_repartir: BTreeSet<String> = BTreeSet::new();
+    let mut a_repartir = engagement::encaissements::ARepartirDeLaPeriode::default();
     let mut lecture = Lecture::nouvelle(ctx, &d.departs, &d.porteurs);
     let mut cumul: Vec<Cumul> = Vec::new();
     let mut partagees: BTreeSet<String> = BTreeSet::new();
@@ -203,8 +203,12 @@ pub fn cotisations_par_organisme(ctx: &Contexte, d: &Demande) -> R<Tableau> {
                 for e in parts {
                     let nom = match &e.organisme {
                         Encaisseur::Organisme(o) => orgs.nom(o),
-                        Encaisseur::ARepartir(phrase) => {
-                            a_repartir.insert(phrase.clone());
+                        Encaisseur::ARepartir(a) => {
+                            let du = [e.salarie, e.employeur].into_iter().flatten().fold(socle::grandeurs::Montant::ZERO, |s, x| s + x);
+                            // Comme le journal : une part nulle n'est pas une ligne a repartir.
+                            if !du.est_nul() {
+                                a_repartir.ajouter(a, du);
+                            }
                             "À répartir".to_string()
                         }
                     };
@@ -247,7 +251,7 @@ pub fn cotisations_par_organisme(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         avert.push(format!("Paies reprises de la seule DSN, sans leur bulletin, hors de l'état : {}.", mois_dits(&sans_bulletin)));
     }
     avert.extend(lecture.avertissements());
-    avert.extend(a_repartir);
+    avert.extend(a_repartir.phrases("reste « À répartir » dans cet état"));
     let mut lignes = Vec::new();
     for c in cumul {
         let mut l = Ligne::nouvelle();

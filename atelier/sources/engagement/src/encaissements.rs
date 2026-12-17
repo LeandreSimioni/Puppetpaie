@@ -14,7 +14,8 @@
 //! (`Organismes::lignes_au_bordereau_urssaf`), a l'Urssaf. Une ligne que plusieurs organismes encaissent
 //! (`Rubrique::composants_encaisses`) donne a chacun la part de ses composants.
 //!
-//! Ce que rien ne dit va a repartir (`Encaisseur::ARepartir`), dit en une phrase, et la paie reste comptee : une ligne
+//! Ce que rien ne dit va a repartir (`Encaisseur::ARepartir`), et la paie reste comptee ; une periode le dit en une phrase
+//! par origine de la paie et par raison (`ARepartirDeLaPeriode`). Ce sont : une ligne
 //! d'un bulletin importe dont le bulletin ne dit pas la part de chaque organisme (une ligne que plusieurs encaissent, la
 //! reduction generale), une ligne d'une paie validee sur d'autres taux que ceux de ses composants au bareme
 //! d'aujourd'hui, une paie importee d'une annee dont le logiciel n'a pas le bareme, une contribution que la compagnie
@@ -33,11 +34,105 @@ use crate::ecarts::RegroupementDeComparaison;
 use crate::etats::{CotisationDuMois, PaieDuMois};
 
 /// QUI ENCAISSE UNE PART D'UNE LIGNE DE COTISATION : un organisme, ou personne de dit (a repartir, au compte d'attente
-/// du plan), avec la phrase qui dit la paie, la ligne et pourquoi.
+/// du plan), avec ce qui dit la paie et pourquoi.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Encaisseur {
     Organisme(CleDOrganisme),
-    ARepartir(String),
+    ARepartir(ARepartir),
+}
+
+/// D'OU VIENT UNE PAIE dont une ligne est a repartir : importee d'un autre logiciel, ou faite ici.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum OrigineDeLaPaie {
+    Importee,
+    DuLogiciel,
+}
+
+/// UNE LIGNE QUE PERSONNE NE DIT ENCAISSER : la paie d'ou elle vient, son mois, et pourquoi (une phrase, son point
+/// compris).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ARepartir {
+    pub origine: OrigineDeLaPaie,
+    pub mois: Mois,
+    pub pourquoi: String,
+}
+
+/// CE QUI EST A REPARTIR SUR UNE PERIODE, dit en peu de phrases (Léandre, 17/12/2026 : « que pour les gens, il n'y ait
+/// pas autant de lignes là, qu'on comprenne plus simplement, synthétiquement ») : une par origine de la paie et par
+/// raison, avec ses mois, son nombre de lignes de bulletin et leur montant, plutot qu'une par contrat, mois et ligne.
+#[derive(Debug, Default)]
+pub struct ARepartirDeLaPeriode(std::collections::BTreeMap<(OrigineDeLaPaie, String), GroupeARepartir>);
+
+/// Les lignes d'une meme origine et d'une meme raison : du premier au dernier mois, combien, et leur montant.
+#[derive(Debug)]
+struct GroupeARepartir {
+    premier: Mois,
+    dernier: Mois,
+    lignes: usize,
+    montant: Montant,
+}
+
+impl ARepartirDeLaPeriode {
+    /// La ligne `a`, de montant `montant`.
+    pub fn ajouter(&mut self, a: &ARepartir, montant: Montant) {
+        let g = self.0.entry((a.origine, a.pourquoi.clone())).or_insert(GroupeARepartir { premier: a.mois, dernier: a.mois, lignes: 0, montant: Montant::ZERO });
+        g.premier = g.premier.min(a.mois);
+        g.dernier = g.dernier.max(a.mois);
+        g.lignes += 1;
+        g.montant += montant;
+    }
+
+    /// Ce que `autre` porte en plus (un autre mois).
+    pub fn joindre(&mut self, autre: ARepartirDeLaPeriode) {
+        for (cle, g) in autre.0 {
+            match self.0.get_mut(&cle) {
+                Some(d) => {
+                    d.premier = d.premier.min(g.premier);
+                    d.dernier = d.dernier.max(g.dernier);
+                    d.lignes += g.lignes;
+                    d.montant += g.montant;
+                }
+                None => {
+                    self.0.insert(cle, g);
+                }
+            }
+        }
+    }
+
+    /// Une phrase par origine et par raison ; `ou_va` dit ou va leur montant (« va au compte d'attente 471000 »).
+    pub fn phrases(&self, ou_va: &str) -> Vec<String> {
+        use socle::mois::Graphie::Accentuee;
+        self.0
+            .iter()
+            .map(|((origine, pourquoi), g)| {
+                let paies = match origine {
+                    OrigineDeLaPaie::Importee => "Paies importées de l'ancien logiciel",
+                    OrigineDeLaPaie::DuLogiciel => "Paies faites dans le logiciel",
+                };
+                let quand = if g.premier == g.dernier {
+                    format!("en {}", g.premier.libelle(Accentuee))
+                } else {
+                    format!("{} à {}", socle::texte::de(&g.premier.libelle(Accentuee)), g.dernier.libelle(Accentuee))
+                };
+                let (s, leur) = if g.lignes > 1 { ("s", "Leur") } else { ("", "Son") };
+                // La raison commence la phrase : sa premiere lettre seule s'eleve (un sigle qu'elle cite reste tel quel).
+                let mut c = pourquoi.chars();
+                let raison: String = c.next().into_iter().flat_map(char::to_uppercase).chain(c).collect();
+                let raison = socle::texte::avec_son_point(&raison);
+                format!(
+                    "{}, {} : {} ligne{} de bulletin à répartir. {} {} montant, {}, {}.",
+                    paies,
+                    quand,
+                    g.lignes,
+                    s,
+                    raison,
+                    leur,
+                    socle::texte::euros(g.montant),
+                    ou_va
+                )
+            })
+            .collect()
+    }
 }
 
 /// CE QU'UN ORGANISME ENCAISSE D'UNE LIGNE DE COTISATION : la ligne entiere, ou une de ses parts.
@@ -81,7 +176,6 @@ impl PaieDuMois {
             ctx,
             orgs,
             paie: self,
-            contrat: crate::numeros::le_contrat(e.numero.as_ref(), &e.salarie),
             mois: e.mois,
             periode: e.periode_payee()?,
         };
@@ -91,8 +185,8 @@ impl PaieDuMois {
             let cle = l.cotisation();
             let parts = match (&pile, &cle) {
                 (Some(pile), Some(cle)) => lecture.de_la_ligne(pile, cle, &l, rg)?,
-                (None, _) => lecture.entiere(&l, lecture.a_repartir(&l, "le logiciel n'a pas le barème de sa période, qui dit à quel organisme va chacune de ses lignes.")),
-                (_, None) => lecture.entiere(&l, lecture.a_repartir(&l, "les pièces importées ne disent pas sa cotisation.")),
+                (None, _) => lecture.entiere(&l, lecture.a_repartir("le logiciel n'a pas le barème de leur période, qui dit à quel organisme va chacune.")),
+                (_, None) => lecture.entiere(&l, lecture.a_repartir("les pièces importées ne disent pas leur cotisation.")),
             };
             out.push(LigneEncaissee { cle, ligne: l, parts });
         }
@@ -175,20 +269,23 @@ fn reunir(dans: &mut Vec<PartEncaissee>, p: PartEncaissee, moins: bool) {
     }
 }
 
-/// CE QUE LIT LA VENTILATION D'UNE PAIE : les organismes de la compagnie, la paie, son contrat, son mois et sa periode.
+/// CE QUE LIT LA VENTILATION D'UNE PAIE : les organismes de la compagnie, la paie, son mois et sa periode.
 struct Lecture<'a> {
     ctx: &'a Contexte,
     orgs: &'a Organismes,
     paie: &'a PaieDuMois,
-    contrat: String,
     mois: Mois,
     periode: socle::date::Periode,
 }
 
 impl Lecture<'_> {
-    /// A repartir : la phrase qui dit la paie, la ligne `l`, et `pourquoi`.
-    fn a_repartir(&self, l: &CotisationDuMois, pourquoi: &str) -> Encaisseur {
-        Encaisseur::ARepartir(format!("{}, {}, « {} » : à répartir : {}", self.contrat, self.mois.libelle(socle::mois::Graphie::Accentuee), l.libelle(), pourquoi))
+    /// A repartir : une ligne de cette paie, et `pourquoi`.
+    fn a_repartir(&self, pourquoi: &str) -> Encaisseur {
+        let origine = match self.paie {
+            PaieDuMois::Importee(_) => OrigineDeLaPaie::Importee,
+            PaieDuMois::Validee(_) | PaieDuMois::Ecart(_) => OrigineDeLaPaie::DuLogiciel,
+        };
+        Encaisseur::ARepartir(ARepartir { origine, mois: self.mois, pourquoi: pourquoi.to_string() })
     }
 
     /// La ligne `l` entiere, a `qui`.
@@ -286,7 +383,7 @@ impl Lecture<'_> {
         const PAR_ORGANISME: &str = "le bulletin ne dit pas la part de chaque organisme.";
         let id = match cle {
             RegroupementDeComparaison::Cotisation(id) => id.clone(),
-            RegroupementDeComparaison::Total(t) => return Ok(self.entiere(l, self.a_repartir(l, &format!("les pièces importées rangent {} parmi ses cotisations.", t.dit())))),
+            RegroupementDeComparaison::Total(t) => return Ok(self.entiere(l, self.a_repartir(&format!("les pièces importées rangent {} parmi les cotisations.", t.dit())))),
             regroupement => {
                 // Un regroupement qu'un bulletin importe imprime sur une ligne : ses cotisations au bareme vont toutes au
                 // meme organisme, sans composants, ou la ligne est a repartir.
@@ -299,27 +396,27 @@ impl Lecture<'_> {
                 for id in ids.iter() {
                     let Some(r) = pile.rubrique(id) else { continue };
                     if r.composants_encaisses.is_some() {
-                        return Ok(self.entiere(l, self.a_repartir(l, PAR_ORGANISME)));
+                        return Ok(self.entiere(l, self.a_repartir(PAR_ORGANISME)));
                     }
                     let o = match self.de_la_ligne_du_bareme(pile, id)? {
                         Ok(o) => o,
-                        Err(pourquoi) => return Ok(self.entiere(l, self.a_repartir(l, &pourquoi))),
+                        Err(pourquoi) => return Ok(self.entiere(l, self.a_repartir(&pourquoi))),
                     };
                     if seul.as_ref().is_some_and(|s| *s != o) {
-                        return Ok(self.entiere(l, self.a_repartir(l, PAR_ORGANISME)));
+                        return Ok(self.entiere(l, self.a_repartir(PAR_ORGANISME)));
                     }
                     seul = Some(o);
                 }
                 return Ok(match seul {
                     Some(o) => self.entiere(l, Encaisseur::Organisme(o)),
-                    None => self.entiere(l, self.a_repartir(l, "aucune des cotisations de la ligne n'est au barème de la paie.")),
+                    None => self.entiere(l, self.a_repartir("aucune des cotisations de la ligne n'est au barème de la paie.")),
                 });
             }
         };
         let validee = self.paie.validee();
         if id == REDUCTION_GENERALE {
             let (Some(rg), Some(_)) = (rg, validee) else {
-                return Ok(self.entiere(l, self.a_repartir(l, PAR_ORGANISME)));
+                return Ok(self.entiere(l, self.a_repartir(PAR_ORGANISME)));
             };
             let d = pile.dsn_de_la_reduction()?;
             let mut parts = Vec::new();
@@ -329,7 +426,7 @@ impl Lecture<'_> {
                 }
                 let organisme = match self.orgs.versement_de_la_cle(&cle) {
                     Some(v) => Encaisseur::Organisme(CleDOrganisme::Dsn(v.siret.clone())),
-                    None => self.a_repartir(l, &format!("aucun organisme ne reçoit la {} de la réduction générale ({}).", quoi, cle)),
+                    None => self.a_repartir(&format!("aucun organisme ne reçoit la {} de la réduction générale ({}).", quoi, cle)),
                 };
                 parts.push(PartEncaissee { organisme, part: Some(quoi.to_string()), taux: None, base: None, salarie: None, employeur: Some(-montant.au_centime()) });
             }
@@ -342,21 +439,21 @@ impl Lecture<'_> {
             let qui = match pile.cotisations_dsn.iter().find(|c| c.code81 == Some(code)) {
                 Some(c) => match self.de_la_cotisation(c) {
                     Ok(o) => Encaisseur::Organisme(o),
-                    Err(pourquoi) => self.a_repartir(l, &pourquoi),
+                    Err(pourquoi) => self.a_repartir(&pourquoi),
                 },
-                None => self.a_repartir(l, &format!("le barème de la paie n'a pas de cotisation {}.", code)),
+                None => self.a_repartir(&format!("le barème de la paie n'a pas de cotisation {}.", code)),
             };
             return Ok(self.entiere(l, qui));
         }
         if let Some(composants) = pile.rubrique(&id).and_then(|r| r.composants_encaisses.as_ref()) {
             return match validee {
                 Some(_) => self.des_composants(pile, &id, composants, l),
-                None => Ok(self.entiere(l, self.a_repartir(l, PAR_ORGANISME))),
+                None => Ok(self.entiere(l, self.a_repartir(PAR_ORGANISME))),
             };
         }
         let qui = match self.de_la_ligne_du_bareme(pile, &id)? {
             Ok(o) => Encaisseur::Organisme(o),
-            Err(pourquoi) => self.a_repartir(l, &pourquoi),
+            Err(pourquoi) => self.a_repartir(&pourquoi),
         };
         Ok(self.entiere(l, qui))
     }
@@ -372,7 +469,7 @@ impl Lecture<'_> {
         if l.taux_employeur() != Some(somme) {
             return Ok(self.entiere(
                 l,
-                self.a_repartir(l, "la paie a été validée avec d'autres taux que ceux du barème d'aujourd'hui, qui ne disent donc pas la part de chaque organisme."),
+                self.a_repartir("les paies ont été validées avec d'autres taux que ceux du barème d'aujourd'hui, qui ne disent donc pas la part de chaque organisme."),
             ));
         }
         let assiette_de_la_ligne = pile.rubrique(id).and_then(|r| r.base).ok_or_else(|| socle::fichiers::absent("rubriques_bulletin.base"))?;

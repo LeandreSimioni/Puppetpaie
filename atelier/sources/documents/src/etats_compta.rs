@@ -294,17 +294,22 @@ fn ecritures_de(ctx: &Contexte, p: &Periode, avert: &mut Vec<String>, d: &Demand
     let (plan, origine) = crate::plan_comptable::plan(ctx)?;
     let mut out = Vec::new();
     let mut a_completer = Vec::new();
+    let mut a_repartir = engagement::encaissements::ARepartirDeLaPeriode::default();
     let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.lu);
     for &m in &p.mois {
-        let (ecritures, non_portees) = ecritures_du_mois(ctx, compagnie, m, &plan, &d.departs, &d.porteurs)?;
+        let (ecritures, non_portees, du_mois) = ecritures_du_mois(ctx, compagnie, m, &plan, &d.departs, &d.porteurs)?;
         out.extend(ecritures);
+        a_repartir.joindre(du_mois);
         for n in non_portees {
             match n.remplir {
                 Some(_) => a_completer.push(n),
+                // Une phrase que plusieurs mois disent (un organisme sans compte de tiers) ne se dit qu'une fois.
+                None if avert.contains(&n.phrase) => {}
                 None => avert.push(n.phrase),
             }
         }
     }
+    avert.extend(crate::ecritures_comptables::phrases_a_repartir(&a_repartir, &plan));
     if !socle::fichiers::existe_lu(&crate::plan_comptable::PLAN_COMPTABLE.dans(&ctx.racine))? {
         avert.push("Plan comptable : celui livré avec le logiciel, à faire valider par le comptable (Configuration › Plan comptable).".to_string());
     }
@@ -1176,7 +1181,7 @@ pub fn trop_longs(ctx: &Contexte, format: FormatDExport, departs: &engagement::d
     let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.lu);
     for &m in &periode {
         match ecritures_du_mois(ctx, compagnie, m, &plan, departs, porteurs) {
-            Ok((e, _)) => ecr.extend(e),
+            Ok((e, _, _)) => ecr.extend(e),
             // Le refus d'un mois (`Echec::refuse_un_mois` : une case, un mois illisible ou qui ne se regularise pas) reste
             // sur lui ; le reste remonte avec sa classe.
             Err(e) if e.refuse_un_mois() => {}
