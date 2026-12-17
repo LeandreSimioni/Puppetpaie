@@ -108,6 +108,9 @@ const NOMS_ACCUEIL: &[&str] = &["choisir", "verifier", "accueil", "fermer", "red
 /// Dans la page d'une compagnie : revenir aux compagnies, redemarrer sur la version prete (`js/mise-a-jour.js`), ouvrir ce qu'une route a
 /// rendu (`poste.rs`), le site de l'editeur (`site`), la veille de la fenetre (`js/veille.js`).
 const NOMS_LOGICIEL: &[&str] = &["accueil", "redemarrer", "site", "ouvrir", "veille", "veille_etape", "veille_maintenant", "servies", "ecran_attendre", "ecran_rendre"];
+/// Les gestes qui attendent qu'un autre fil les reveille (l'agent qui partage l'ecran, la ligne de commande qui fait
+/// servir une route) : ils n'ont pas de sens la ou il n'y a qu'un fil (`Fenetre::noms`).
+const GESTES_QUI_ATTENDENT: &[&str] = &["ecran_attendre", "ecran_rendre", "servies"];
 /// Le selecteur de dossier du systeme, quand la fenetre en a un.
 const CHOISIR_DOSSIER: &str = "choisir_dossier";
 
@@ -811,9 +814,11 @@ impl Fenetre {
     }
 
     /// Les gestes de la fenetre qu'une page voit : les siens (`de_la_page`), et le selecteur de dossier quand la fenetre en
-    /// a un.
+    /// a un. Dans l'onglet du navigateur (la demo, `wasm32-wasip1`), un seul fil : un geste qui attend un autre fil
+    /// (`GESTES_QUI_ATTENDENT`) y arreterait le moteur, et l'onglet ne l'offre pas.
     fn noms(&self, de_la_page: &[&'static str]) -> Vec<&'static str> {
-        let mut noms = de_la_page.to_vec();
+        let mut noms: Vec<&'static str> =
+            de_la_page.iter().copied().filter(|n| !(cfg!(target_family = "wasm") && GESTES_QUI_ATTENDENT.contains(n))).collect();
         if tenu(&self.choisir_un_dossier).is_some() {
             noms.push(CHOISIR_DOSSIER);
         }
