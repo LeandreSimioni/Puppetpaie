@@ -92,6 +92,18 @@ qu'à la dernière DSN du trimestre (FAQ DSN des organismes complémentaires, `.
   de la question sur la déduction forfaitaire (`atelier/sources/documents/src/fiche_questionnaire.rs`). Ses taux par
   année ne sont pas lus ici : ceux du moteur viennent du BOSS.
 
+- `audiens-fiche-specificites-retraite-ct2020-20191217.txt` : la fiche Audiens « Paramétrage DSN Retraite
+  complémentaire Agirc-Arrco » (NEODeS CT2020, « DEC 2019 »), transcrite à la main depuis l'image de sa page (ses
+  cellules fusionnées ne se lisent pas par `pdftotext`) ; PDF servi par
+  `https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/DSN/DSN-P3-fiche-specificites-Audiens-retraite-2020.pdf`,
+  relevé le 17/12/2026 ; l'original est au privé (`reference-privee/sources/audiens-dsn/`). C'est le seul texte déposé
+  qui nomme une colonne « MANNEQUIN » de la DSN : elle partage avec les trois colonnes des intermittents la nature
+  « 02 - CDD » (S21.G00.40.007), le motif « 05 - Contrat d'usage » (S21.G00.40.021), l'unité « 12 - jour »
+  (S21.G00.53.003) et les bases 23 et 43 (S21.G00.78.001) ; elle s'en distingue par le SIRET (« Ne pas indiquer de
+  pseudo-siret pour les mannequins »), le PCS-ESE « 354f » et le complément « 50 ». Inférence : les codes qu'elle cite
+  sont ceux du cahier DSN en vigueur (`../dsn-nomenclatures/`), qui n'en a pas de propre au mannequin. Où le moteur
+  s'en sert : les codes DSN de la nature `mannequin` (`logiciel/donnees/contrats-base.json`).
+
 ## Empreintes
 
 Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
@@ -102,3 +114,4 @@ Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier em
 - `audiens-fiche-pratique-deduction-forfaitaire-specifique-20250601.txt` : `921679684cde79f9ead85d32d49be0b5085e03c7f2c754a418f3a3d92385441b`
 - `audiens-fiche-pratique-plafonds-conges-spectacles-202507.txt` : `1f42ff8769fc23615ed3263915686c16d197b0e2e422b1ce644b64acd005dd71`
 - `audiens-fiche-specificites-conges-spectacles-20261023.txt` : `00cc0df9b18296f09ccbbadcb0a14efeae091d8c0ef2c54044c1c136e43f6ecc`
+- `audiens-fiche-specificites-retraite-ct2020-20191217.txt` : `bfa53c48dc612cd2009ed8e673befb6cea5a2b6b723c2fa46807ad65bcf7852a`

@@ -1,0 +1,61 @@
+Audiens — « Paramétrage DSN Retraite complémentaire Agirc-Arrco », NEODeS CT2020 (fiche d'une page, datée « DEC 2019 »,
+pied de page « 17/12/2019 »).
+URL : https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/DSN/DSN-P3-fiche-specificites-Audiens-retraite-2020.pdf
+Relevée le 17/12/2026 par curl (HTTP 200, Last-Modified: Wed, 18 Dec 2019 08:37:11 GMT, 115 421 octets).
+Original (organisme privé) : dépôt privé, reference-privee/sources/audiens-dsn/audiens-fiche-specificites-retraite-ct2020-20191217.pdf,
+sha256 264b8006d8ad35abe42e4bc608f6ac69fbe612243e345f62669bcce43ad71f56.
+
+Transcription : la fiche est un tableau. Ses colonnes : MANNEQUIN, CADRE INTERMITTENT, NON CADRE INTERMITTENT, ARTISTE
+INTERMITTENT, JOURNALISTE PIGISTE, JOURNALISTE CADRE, JOURNALISTE STAGIAIRE, ARTISTE DE CORRIDA. Une cellule fusionnée
+sur plusieurs colonnes est transcrite « [colonnes …] » ; lue sur l'image de la page (pdftoppm), où les cellules
+fusionnées se voient. Seules les lignes du bloc Contrat, du bloc Activité et des bases sont transcrites ; le bloc
+Versement dit l'identifiant de l'organisme (44832375800038) pour toutes les colonnes.
+
+S21.G00.20.002 Entité d'affectation
+  [MANNEQUIN] « SIRET. Ne pas indiquer de pseudo-siret pour les mannequins. »
+  [CADRE INTERMITTENT, NON CADRE INTERMITTENT, ARTISTE INTERMITTENT] « PSEUDO-SIRET FILM attribué par l'Urssaf. »
+  [les quatre journalistes et l'artiste de corrida] « SIRET »
+
+S21.G00.40.003 Code statut catégoriel Agirc Arrco
+  [MANNEQUIN] « 04 - non cadre » ; [CADRE INTERMITTENT] « 01 - cadre » ; [NON CADRE INTERMITTENT] « 04 - non cadre » ;
+  [ARTISTE INTERMITTENT] « 04 - non cadre » ; [JOURNALISTE PIGISTE] « 04 - non cadre » ; [JOURNALISTE CADRE] « 01 - cadre » ;
+  [JOURNALISTE STAGIAIRE] « 04 - non cadre » ; [ARTISTE DE CORRIDA] « 04 - non cadre »
+
+S21.G00.40.004 Code PCS-ESE
+  [MANNEQUIN] « 354f - 9999 interdit »
+
+S21.G00.40.005 Code complément PCS-ESE
+  [MANNEQUIN] « 50 »
+  [CADRE INTERMITTENT] « Code correspondant de la nomenclature des emplois du spectacle vivant relevant de l'annexe 8 ou 10
+  de la convention d'assurance chômage 999SPT interdit »
+
+S21.G00.40.007 Nature du contrat
+  [MANNEQUIN, CADRE INTERMITTENT, NON CADRE INTERMITTENT, ARTISTE INTERMITTENT] « 02 - CDD »
+  [JOURNALISTE PIGISTE] « 01 - CDI » ; [JOURNALISTE CADRE] « 01 - CDI ou 02 - CDD » ; [JOURNALISTE STAGIAIRE] « 01 - CDI ou
+  02 - CDD » ; [ARTISTE DE CORRIDA] « 02 -CDD »
+
+S21.G00.40.011 Unité de mesure
+  [MANNEQUIN, CADRE INTERMITTENT, NON CADRE INTERMITTENT, ARTISTE INTERMITTENT] « Selon les termes du contrat de travail »
+
+S21.G00.40.019 Identifiant du lieu de travail
+  [MANNEQUIN] « SIRET. Ne pas indiquer de pseudo-siret pour les mannequins. »
+  [CADRE INTERMITTENT, NON CADRE INTERMITTENT, ARTISTE INTERMITTENT] « PSEUDO-SIRET FILM attribué par l'Urssaf »
+
+S21.G00.40.021 Motif de recours
+  [MANNEQUIN, CADRE INTERMITTENT, NON CADRE INTERMITTENT, ARTISTE INTERMITTENT] « 05 - Contrat d'usage »
+  [JOURNALISTE PIGISTE] (vide) ; [JOURNALISTE CADRE] « Indiquer le motif justifiant le recours au CDD » ;
+  [JOURNALISTE STAGIAIRE] « Indiquer le motif justifiant le recours au CDD » ; [ARTISTE DE CORRIDA] « 05 - Contrat d'usage »
+
+S21.G00.53.001 Type : [toutes] « 01 - Travail rémunéré »
+S21.G00.53.002 Mesure : [MANNEQUIN, CADRE INTERMITTENT, NON CADRE INTERMITTENT, ARTISTE INTERMITTENT] « volume d'activité »
+S21.G00.53.003 Unité de mesure : [MANNEQUIN] « 12 - jour » ; [CADRE INTERMITTENT, NON CADRE INTERMITTENT, ARTISTE
+  INTERMITTENT] « 12 - jour »
+
+S21.G00.71.002 Code régime retraite complémentaire : [toutes] « RUAA »
+
+S21.G00.78.001 Code Base assujettie Agirc-Arrco : [toutes] « Les codes à indiquer doivent correspondre aux bases brutes et
+  plafonnées appliquées particulièrement à ces populations spécifiques en retraite complémentaire : 23 - base
+  exceptionnelle Agirc Arrco (= base brute) et 43 - base plafonnée exceptionnelle Agirc Arrco »
+
+Pied de page : « Veuillez vous reporter au cahier d'aide à la codification de l'Agirc-Arrco en cas de réduction générale
+des cotisations patronales Agirc-Arrco disponible sur www.dsn-info.fr ou www.agirc-arrco.fr ou www.audiens.org »
