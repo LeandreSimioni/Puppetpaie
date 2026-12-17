@@ -343,7 +343,7 @@ macro_rules! texte_borne {
             const FAUTE: Option<fn(&str) -> Option<String>> = Some($nom::faute);
             const LONGUEUR: Option<(usize, &'static str)> = Some(($nom::LONGUEUR, $unite));
             const RANGER: Option<fn(&str) -> String> = texte_borne!(@ranger $($ranger)?);
-            const CODE: Option<fn(&str) -> bool> = code_lu!($nom $($code)?);
+            const CODE: bool = code_lu!($($code)?);
         }
     };
     ($(#[$m:meta])* pub struct $nom:ident : $borne:ident $max:literal $unite:literal par $mesure:ident $(rangee par $ranger:path)?, sorte $sorte:ident $([$code:ident])?, $phrase:literal;) => {
@@ -366,14 +366,13 @@ macro_rules! texte_borne {
     };
 }
 
-/// CE QUI DIT SI UN TEXTE RANGE EST UN CODE DU TYPE `$nom` (`FormeDeCase::CODE`) : son lecteur le lit ; rien pour un type
-/// qui n'est pas un code.
+/// UN CODE (`FormeDeCase::CODE`) : `[code]` apres la sorte d'un type.
 macro_rules! code_lu {
-    ($nom:ident) => {
-        None
+    () => {
+        false
     };
-    ($nom:ident code) => {
-        Some(|texte: &str| $nom::lire(texte).is_ok())
+    (code) => {
+        true
     };
 }
 
@@ -876,7 +875,7 @@ macro_rules! notion_lue {
             const SORTE: SorteDeCase = SorteDeCase::$sorte;
             const FAUTE: Option<fn(&str) -> Option<String>> = Some($nom::faute);
             const RANGER: Option<fn(&str) -> String> = Some($nom::rangee);
-            const CODE: Option<fn(&str) -> bool> = code_lu!($nom $($code)?);
+            const CODE: bool = code_lu!($($code)?);
         }
 
         impl $nom {
@@ -1843,8 +1842,8 @@ pub struct Declaree<K = NomDeCase> {
     pub ranger: Option<fn(&str) -> String>,
     /// Sa sorte (`FormeDeCase::SORTE`) : ce que sa valeur est.
     pub sorte: SorteDeCase,
-    /// Un code, et ce qui dit si un texte range en est un (`FormeDeCase::CODE`).
-    pub code: Option<fn(&str) -> bool>,
+    /// Un code (`FormeDeCase::CODE`).
+    pub code: bool,
 }
 
 impl<K> Declaree<K> {
@@ -1951,10 +1950,10 @@ pub trait FormeDeCase {
     /// La forme que le type donne a un texte saisi avant de le lire (`Declaree::rangee`) : sans ses blancs de bord, en
     /// capitales ; aucune d'ordinaire (le texte se lit tel quel).
     const RANGER: Option<fn(&str) -> String> = None;
-    /// UN CODE (un SIRET, un code APE, un IDCC, un numero de contrat) : ce qui dit si un texte range en est un. Un code
-    /// que son type lit ne designe personne, et part en clair a l'editeur (`routes::fiches::masque_du_changement`) ;
-    /// aucun d'ordinaire (un nom, un NIR, un IBAN, un texte libre).
-    const CODE: Option<fn(&str) -> bool> = None;
+    /// UN CODE (un SIRET, un code APE, un IDCC, un numero de contrat) : lu par son type, il ne designe personne, et part
+    /// en clair a l'editeur (`routes::fiches::masque_du_changement`) ; non d'ordinaire (un nom, un NIR, un IBAN, un texte
+    /// libre).
+    const CODE: bool = false;
     /// Les cases d'une structure ; aucune hors d'une structure.
     fn cases() -> Vec<Declaree> {
         Vec::new()
@@ -3971,7 +3970,7 @@ crate::cle_opaque! {
 impl FormeDeCase for CodeAnalytique {
     const SORTE: SorteDeCase = SorteDeCase::Texte;
     const RANGER: Option<fn(&str) -> String> = Some(sans_blancs_de_bord);
-    const CODE: Option<fn(&str) -> bool> = Some(|texte: &str| CodeAnalytique::lire(texte).is_ok());
+    const CODE: bool = true;
 }
 
 fiche! {

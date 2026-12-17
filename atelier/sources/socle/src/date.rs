@@ -156,14 +156,7 @@ impl Duree<EnJours> {
 
     /// `en_jours`, facultatif : `#[serde(default, deserialize_with = "socle::date::Duree::en_jours_opt")]`.
     pub fn en_jours_opt<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<Duree<EnJours>>, D::Error> {
-        /// Une duree lue par `en_jours`, la ou un champ ne se pose pas (un `Option`).
-        struct Lue(Duree<EnJours>);
-        impl<'de> serde::Deserialize<'de> for Lue {
-            fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Lue, D::Error> {
-                Duree::en_jours(d).map(Lue)
-            }
-        }
-        <Option<Lue> as serde::Deserialize>::deserialize(d).map(|l| l.map(|l| l.0))
+        <Option<Duree<EnJours>> as serde::Deserialize>::deserialize(d)
     }
 
     /// Ecrite en son nombre de jours (un champ `…jours` d'un fichier) : `#[serde(serialize_with =
@@ -186,6 +179,13 @@ impl Duree<EnJours> {
 impl crate::ecriture::EcritureDeCase for Duree<EnJours> {
     fn ecrire_la_case<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
         Duree::ecrite_en_jours(self, s)
+    }
+}
+
+/// Une duree en jours se lit par son seul lecteur (`Duree::en_jours`).
+impl<'de> serde::Deserialize<'de> for Duree<EnJours> {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        Duree::en_jours(d)
     }
 }
 

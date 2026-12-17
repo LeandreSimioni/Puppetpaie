@@ -107,7 +107,7 @@ impl ValeurDeLaCharge<ParSaForme> for ListeLongue {
     const FORME: Forme = Forme::Objet;
     /// Le nom d'une liste et ce dont elle depend (un jour, des codes de rubriques, une case d'une fiche, une nature), en
     /// clair si son type la lit.
-    const MASQUE: crate::declaration::MasqueDuType = crate::declaration::MasqueDuType::Code(socle::forme::se_lit::<ListeLongue>);
+    const MASQUE: crate::declaration::MasqueDuType = crate::declaration::MasqueDuType::Code;
 }
 
 /// UNE CASE QUI SE CHOISIT DANS UNE LISTE LONGUE, telle qu'un écran la rend : le nom de sa liste, et ce qui y est choisi

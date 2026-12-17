@@ -294,7 +294,7 @@ impl<'de> serde::Deserialize<'de> for Route {
 impl crate::declaration::ValeurDeLaCharge<crate::declaration::ParSaForme> for Route {
     const FORME: Forme = Forme::Texte;
     /// Le nom d'une route, en clair si c'en est un.
-    const MASQUE: crate::declaration::MasqueDuType = crate::declaration::MasqueDuType::Code(socle::forme::se_lit::<Route>);
+    const MASQUE: crate::declaration::MasqueDuType = crate::declaration::MasqueDuType::Code;
 }
 
 /// Ce que fait la route.
@@ -789,8 +789,9 @@ impl Forme {
     }
 
     /// CE QUI SE MASQUE D'UNE VALEUR DE CETTE FORME AVANT DE PARTIR A L'EDITEUR (`socle::forme::Masque` ;
-    /// `enveloppe::Charge::a_noter`) : ce que dit la forme d'un type qui ne dit rien de plus (`declaration::MasqueDuType` :
-    /// un code, un objet qui declare ses cles). Ce qui se
+    /// `enveloppe::Charge::a_noter`), une fois que son type l'a lue (une valeur qu'il refuse part entiere, quelle que soit
+    /// sa forme) : ce que dit la forme d'un type qui ne dit rien de plus (`declaration::MasqueDuType` : un code, un objet
+    /// qui declare ses cles). Ce qui se
     /// tape ou se colle en texte (un nom, un NIR, un IBAN, un courriel, un dossier du poste, un fichier, une capture) et le
     /// choix d'une personne (la cle d'un salarie, que son nom fait ; un NIR : `ChoixDUnePersonne`, `ChoixDePersonnes`)
     /// peuvent designer une personne : entiers. Un jour, un mois, une periode, un nombre, un montant, une quantite, un

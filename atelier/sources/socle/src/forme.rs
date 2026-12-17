@@ -750,17 +750,16 @@ impl PartialEq for ValeurIllisible {
 /// LES TEXTES DE `v` AU BOUT DE `chemin`, CHANGES PAR `changer` : une liste sur le chemin se parcourt valeur par valeur ;
 /// au bout du chemin, un texte change, et chaque texte d'une liste ou d'un objet (un texte libre ecrit dans une autre
 /// forme que la sienne ne garde pas ses mots). Un nombre au bout du chemin (un numero ecrit sans guillemets, un NIR en
-/// nombre) change aussi, par son texte, et devient ce texte change. Ce qui manque, ou ne porte ni texte ni nombre, reste
-/// tel quel.
+/// nombre) change aussi, par son texte, et devient ce texte change. Un texte ou un nombre trouve la ou le chemin attendait
+/// une structure (une ancienne forme, une saisie refusee) peut tout porter : il change entier. Ce qui manque, un oui-non
+/// et le vide restent tels quels.
 fn changer_les_textes_dans(v: &mut Value, chemin: &[&str], changer: &dyn Fn(&str) -> String) {
-    if chemin.is_empty() {
-        if let Value::Number(n) = v {
-            *v = Value::String(changer(&n.to_string()));
-            return;
-        }
+    if let Value::Number(n) = v {
+        *v = Value::String(changer(&n.to_string()));
+        return;
     }
     match (v, chemin.split_first()) {
-        (Value::String(t), None) => *t = changer(t),
+        (Value::String(t), _) => *t = changer(t),
         (Value::Array(l), _) => l.iter_mut().for_each(|x| changer_les_textes_dans(x, chemin, changer)),
         (Value::Object(o), None) => o.values_mut().for_each(|x| changer_les_textes_dans(x, &[], changer)),
         (Value::Object(o), Some((cle, reste))) => {
@@ -768,13 +767,14 @@ fn changer_les_textes_dans(v: &mut Value, chemin: &[&str], changer: &dyn Fn(&str
                 changer_les_textes_dans(x, reste, changer);
             }
         }
-        _ => {}
+        (Value::Number(_) | Value::Bool(_) | Value::Null, _) => {}
     }
 }
 
 /// CE QUI SE MASQUE D'UNE VALEUR AVANT DE PARTIR A L'EDITEUR (`masquer_dans` ; la charge d'un geste,
 /// `routes::enveloppe::Charge::a_noter`) : ce qui peut designer une personne (un nom, un NIR, un IBAN, un courriel) ne
-/// garde que sa forme ; ce qui ne le peut pas (un jour, un montant, un choix d'une liste fermee) part tel quel.
+/// garde que sa forme ; ce qui ne le peut pas (un jour, un montant, un choix d'une liste fermee, un code), si son type
+/// le lit, part tel quel.
 pub enum Masque {
     /// Elle part telle quelle : elle ne peut designer personne.
     Clair,
@@ -782,22 +782,22 @@ pub enum Masque {
     /// qu'elle porte.
     Entier,
     /// Ses textes et ses nombres au bout de chacun de ces chemins (le chemin vide : la valeur entiere ; une liste sur le
-    /// chemin se parcourt valeur par valeur), comme la valeur illisible d'une fiche (`ValeurIllisible::aux_textes_changes`).
+    /// chemin se parcourt valeur par valeur ; un texte ou un nombre la ou le chemin attendait une structure, entier).
     Chemins(Vec<Vec<&'static str>>),
     /// Un objet, ou chaque objet d'une liste : chaque cle selon ce que la fonction dit d'elle (une valeur faite de
     /// parties, une ligne de paie). Une valeur qui n'est ni objet, ni liste, ni nulle, entiere.
     ParCle(Box<dyn Fn(&str) -> R<Masque>>),
-    /// Une liste de changements `{"case", "valeur"}` (ceux d'une fiche, d'une carte) : la case reste, la valeur de chacun
-    /// selon ce que la fonction dit de sa case. Une autre cle d'un changement, un changement qui n'est pas un objet ou
-    /// dont la case n'est pas un texte, et une valeur qui n'est ni liste ni nulle, entiers.
-    ParCase(Box<dyn Fn(&str) -> R<Masque>>),
-    /// Un code (un numero de contrat, un SIRET, un IDCC) : il part tel quel si son type le lit (la fonction le dit), et ne
-    /// designe alors personne ; une valeur que son type refuse peut porter n'importe quoi, et part entiere. Une liste que
-    /// la fonction ne lit pas se juge valeur par valeur.
-    SiLisible(Box<dyn Fn(&Value) -> bool>),
+    /// Une liste de changements `{"case", "valeur"}` (ceux d'une fiche, d'une carte) : chacun que son type lit (`lu`), la
+    /// case reste et la valeur selon ce que la fonction dit de sa case ; un changement que son type refuse peut tout
+    /// porter, et part entier, sa case comprise. Une valeur qui n'est ni liste ni nulle, entiere.
+    ParCase { lu: SeLit, de_la_case: Box<dyn Fn(&str) -> R<Masque>> },
+    /// Une valeur que son type lit (`lu`) se masque selon `si_lue` ; une valeur qu'il refuse peut tout porter (un nom tape
+    /// dans la case d'un jour, d'un choix, d'un code), et part entiere.
+    SiLisible { lu: SeLit, si_lue: Box<Masque> },
 }
 
-/// CE QUI DIT SI UNE VALEUR SE LIT PAR UN TYPE (`se_lit`) : celle d'un code (`Masque::SiLisible`).
+/// CE QUI DIT SI UNE VALEUR SE LIT PAR UN TYPE (`se_lit::<T>`, que le type du champ ou du changement donne a
+/// `Masque::SiLisible` et `Masque::ParCase`).
 pub type SeLit = fn(&Value) -> bool;
 
 /// LA VALEUR `v` SE LIT-ELLE PAR LE TYPE `T` (sa seule porte, `Deserialize`) ?
@@ -829,10 +829,10 @@ fn masquer_dans(v: &mut Value, m: &Masque, changer: &dyn Fn(&str) -> String) -> 
             Value::Null => {}
             Value::Bool(_) | Value::Number(_) | Value::String(_) => changer_les_textes_dans(v, &[], changer),
         },
-        Masque::ParCase(de_la_case) => match v {
+        Masque::ParCase { lu, de_la_case } => match v {
             Value::Array(l) => {
                 for x in l.iter_mut() {
-                    let case = x.get("case").and_then(Value::as_str).map(str::to_string);
+                    let case = x.get("case").and_then(Value::as_str).map(str::to_string).filter(|_| lu(x));
                     match (x, case) {
                         (Value::Object(o), Some(case)) => {
                             let de_la_valeur = de_la_case(&case)?;
@@ -851,32 +851,21 @@ fn masquer_dans(v: &mut Value, m: &Masque, changer: &dyn Fn(&str) -> String) -> 
             Value::Null => {}
             Value::Bool(_) | Value::Number(_) | Value::String(_) | Value::Object(_) => changer_les_textes_dans(v, &[], changer),
         },
-        Masque::SiLisible(se_lit) => {
-            if se_lit(v) {
-                return Ok(());
-            }
-            match v {
-                Value::Array(l) => {
-                    for x in l.iter_mut() {
-                        masquer_dans(x, m, changer)?;
-                    }
-                }
-                v => changer_les_textes_dans(v, &[], changer),
-            }
-        }
+        Masque::SiLisible { lu, si_lue } => match lu(v) {
+            true => masquer_dans(v, si_lue, changer)?,
+            false => changer_les_textes_dans(v, &[], changer),
+        },
     }
     Ok(())
 }
 
 /// CE QU'UN TYPE A DIT EN REFUSANT UNE VALEUR, tel que la lecture de serde le rend : sa categorie
 /// (`serde_json::error::Category` : `Data`, une valeur d'une autre forme que le type, ou que le type refuse ; `Syntax`,
-/// `Eof`, `Io`) et sa phrase, qui dit pourquoi (celle du refus du type, `Echec` en `try_from`, ou celle de serde :
-/// « invalid type: integer `12`, expected a string »). La phrase peut citer la valeur, et pas toujours telle qu'ecrite :
-/// d'une valeur qui peut designer une personne, seule la categorie part (`routes::non_lus`).
+/// `Eof`, `Io`). Sa phrase n'en est pas gardee : celle de serde cite la valeur refusee, qui peut tout porter, et ne part
+/// donc pas a l'editeur (`routes::non_lus`).
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 pub struct RefusDuType {
     categorie: &'static str,
-    phrase: String,
 }
 
 impl RefusDuType {
@@ -889,12 +878,7 @@ impl RefusDuType {
             Category::Eof => "Eof",
             Category::Io => "Io",
         };
-        RefusDuType { categorie, phrase: e.to_string() }
-    }
-
-    /// Sa categorie (`Data`, `Syntax`, `Eof`, `Io`), sans la phrase.
-    pub fn categorie(&self) -> &'static str {
-        self.categorie
+        RefusDuType { categorie }
     }
 }
 
@@ -904,14 +888,11 @@ impl ValeurIllisible {
         &self.refus
     }
 
-    /// LA MEME VALEUR, SES TEXTES ET SES NOMBRES AU BOUT DE CHACUN DES `chemins` CHANGES PAR `changer` (ce qui peut
-    /// designer une personne masque, ce qui part a l'editeur, `routes::non_lus`) : le chemin vide, la valeur entiere ; un chemin, une partie d'une structure, liste parcourue
-    /// valeur par valeur (`changer_les_textes_dans`).
-    pub fn aux_textes_changes(&self, chemins: &[Vec<&str>], changer: &dyn Fn(&str) -> String) -> ValeurIllisible {
+    /// LA MEME VALEUR, TOUS SES TEXTES ET SES NOMBRES CHANGES PAR `changer` (ce qui part a l'editeur, `routes::non_lus`) :
+    /// son type la refuse, elle peut tout porter, quelle que soit la forme de sa case (`changer_les_textes_dans`).
+    pub fn masquee(&self, changer: &dyn Fn(&str) -> String) -> ValeurIllisible {
         let mut valeur = self.valeur.clone();
-        for chemin in chemins {
-            changer_les_textes_dans(&mut valeur, chemin, changer);
-        }
+        changer_les_textes_dans(&mut valeur, &[], changer);
         ValeurIllisible { valeur, refus: self.refus.clone() }
     }
 

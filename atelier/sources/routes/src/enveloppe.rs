@@ -248,11 +248,14 @@ impl Charge {
     /// quel que soit son nom ; le mot de passe du logiciel n'y est deja pas (`mot_de_passe`, que la charge n'ecrit pas).
     /// Chaque autre cle ne garde que sa forme (`masque::masquer` : lettres en `X`, chiffres en `9`, la ponctuation et la
     /// longueur) la ou elle peut designer une personne, par le meme masque que la valeur illisible d'une fiche
-    /// (`routes::non_lus`) : les changements d'une fiche, valeur par valeur, selon le type de leur case
-    /// (`fiches::masque_du_changement` : un code qu'il lit en clair, sinon comme la valeur illisible) ; ceux d'une carte,
-    /// selon le type de leur case (`Forme::masque_de_la_case`) ; un autre champ, selon son type
-    /// (`declaration::MasqueDuType` : un code qu'il lit en clair, un objet cle par cle, sinon sa forme). Une cle que la
-    /// charge ne declare pas se masque entiere. La table des fiches qui ne dit pas une case refuse : la panne remonte, rien ne part a moitie masque.
+    /// (`routes::non_lus`). Une valeur que son type refuse peut tout porter, et part entiere, quelle que soit sa forme ;
+    /// une valeur qu'il lit, selon son type : les changements d'une fiche, chacun lu dans le type de la fiche, valeur par
+    /// valeur selon sa case (`fiches::masque_du_changement` : un code en clair, sinon la sorte de la case) ; ceux d'une
+    /// carte, chacun lu dans le type d'un changement, selon le type de leur case (`Forme::masque_de_la_case`) ; un autre
+    /// champ, lu dans son type (`ChampDuType::lu`), selon ce qu'il declare (`declaration::MasqueDuType` : un code en
+    /// clair, un objet cle par cle, sinon sa forme). Une cle que la charge ne declare pas se masque entiere. C'est le seul
+    /// masque d'une charge : ce qui en part n'en a pas d'autre. La table des fiches qui ne dit pas une case refuse : la
+    /// panne remonte, rien ne part a moitie masque.
     pub fn a_noter(&self, route: Route) -> R<Charge> {
         let champs: Vec<&'static crate::declaration::ChampDuType> = catalogue::FICHES.iter().flat_map(|l| l.iter()).filter(|f| f.route == route).flat_map(|f| f.charge.champs.iter()).collect();
         // La fiche que la charge nomme : ses changements se lisent dans sa table. Illisible, chaque valeur se masque entiere.
@@ -262,14 +265,23 @@ impl Charge {
             Ok(match c.champ.forme {
                 // Deja masquee, par son nom (ci-dessous).
                 catalogue::Forme::MotDePasse => Masque::Clair,
-                _ if c.fiche => Masque::ParCase(Box::new(move |case| match (fiche, droit::fiche::CaseDeFiche::lire(case)) {
-                    (Some(f), Some(case)) => crate::fiches::masque_du_changement(f, case),
-                    (None, _) | (_, None) => Ok(Masque::Entier),
-                })),
-                _ if c.carte => Masque::ParCase(Box::new(|case| {
-                    Ok(engagement::saisie::Champ::TOUS.iter().find(|c| c.nom() == case).map_or(Masque::Entier, |c| catalogue::Forme::masque_de_la_case(*c).masque()))
-                })),
-                _ => c.masque.masque(),
+                _ if c.fiche => match fiche {
+                    Some(f) => Masque::ParCase {
+                        lu: crate::fiches::changement_lu(f),
+                        de_la_case: Box::new(move |case| match droit::fiche::CaseDeFiche::lire(case) {
+                            Some(case) => crate::fiches::masque_du_changement(f, case),
+                            None => Ok(Masque::Entier),
+                        }),
+                    },
+                    None => Masque::Entier,
+                },
+                _ if c.carte => Masque::ParCase {
+                    lu: engagement::carte::Changements::UN_SE_LIT,
+                    de_la_case: Box::new(|case| {
+                        Ok(engagement::saisie::Champ::TOUS.iter().find(|c| c.nom() == case).map_or(Masque::Entier, |c| catalogue::Forme::masque_de_la_case(*c).masque()))
+                    }),
+                },
+                _ => Masque::SiLisible { lu: c.lu, si_lue: Box::new(c.masque.masque()) },
             })
         };
         let mut objet = self.objet.masquer(&de_la_cle, &crate::masque::masquer)?;

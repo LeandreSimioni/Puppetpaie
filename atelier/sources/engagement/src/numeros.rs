@@ -54,7 +54,7 @@ impl<'de> serde::Deserialize<'de> for NumeroContrat {
 impl droit::fiche::FormeDeCase for NumeroContrat {
     const SORTE: droit::fiche::SorteDeCase = droit::fiche::SorteDeCase::Texte;
     const RANGER: Option<fn(&str) -> String> = Some(NumeroContrat::rangee);
-    const CODE: Option<fn(&str) -> bool> = Some(|texte: &str| NumeroContrat::lire(texte).is_ok());
+    const CODE: bool = true;
 }
 
 /// Les caracteres accentues qu'un numero de contrat admet (§ 4.4.11).

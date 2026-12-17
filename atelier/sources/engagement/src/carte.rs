@@ -1510,6 +1510,12 @@ changements! {
 #[serde(transparent)]
 pub struct Changements(Vec<Changement<LigneDonnee, String, String, String, GesteDeLigne>>);
 
+impl Changements {
+    /// Ce qui dit si un changement se lit dans son type (`socle::forme::se_lit`) : ce qui part a l'editeur d'un
+    /// changement qu'il refuse part entier (`routes::enveloppe::Charge::a_noter`).
+    pub const UN_SE_LIT: socle::forme::SeLit = socle::forme::se_lit::<Changement<LigneDonnee, String, String, String, GesteDeLigne>>;
+}
+
 /// LES METIERS DE LA COMPAGNIE, ceux qu'une carte choisit (Configuration › Métiers) : lus la premiere fois qu'une carte en
 /// choisit un autre que le sien (`Changements::appliquer`), et une fois seulement.
 pub struct MetiersDeLaCompagnie<'a> {

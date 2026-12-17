@@ -182,13 +182,13 @@ formes! {
 
 /// UN CODE QUI SE TAPE (un numero de contrat, un code emploi, une rubrique, un identifiant de la norme, un NIC, un IDCC, la
 /// cle d'un spectacle, d'une compagnie, d'un incident) : un texte que son type lit, qui ne designe personne et dont
-/// l'editeur a besoin pour corriger : il part en clair si son type le lit (`MasqueDuType::Code`).
+/// l'editeur a besoin pour corriger : il part en clair (`MasqueDuType::Code`), quand son type le lit.
 macro_rules! codes {
     ($($t:ty),* $(,)?) => {
         $(
             impl ValeurDeLaCharge<ParSaForme> for $t {
                 const FORME: Forme = Forme::Texte;
-                const MASQUE: MasqueDuType = MasqueDuType::Code(socle::forme::se_lit::<$t>);
+                const MASQUE: MasqueDuType = MasqueDuType::Code;
             }
         )*
     };
@@ -225,35 +225,36 @@ codes!(
 /// organisme, des codes.
 impl ValeurDeLaCharge<ParSaForme> for droit::organismes::Saisies {
     const FORME: Forme = Forme::Objet;
-    const MASQUE: MasqueDuType = MasqueDuType::Code(socle::forme::se_lit::<droit::organismes::Saisies>);
+    const MASQUE: MasqueDuType = MasqueDuType::Code;
 }
 
 /// Les comptes du plan comptable saisis, ligne par ligne : des lignes du plan et des numeros de compte, des codes.
 impl ValeurDeLaCharge<ParSaForme> for documents::plan_comptable::ComptesSaisis {
     const FORME: Forme = Forme::Objet;
-    const MASQUE: MasqueDuType = MasqueDuType::Code(socle::forme::se_lit::<documents::plan_comptable::ComptesSaisis>);
+    const MASQUE: MasqueDuType = MasqueDuType::Code;
 }
 
 /// CE QUI SE MASQUE D'UNE VALEUR D'UN TYPE AVANT DE PARTIR A L'EDITEUR (`enveloppe::Charge::a_noter` ; ni nom, ni NIR, ni
-/// IBAN, ni courriel, ni texte libre), tel que le type le declare (`ValeurDeLaCharge::MASQUE`) : par sa forme
-/// (`Forme::masque`, ce que disent la plupart) ; en clair si son type la lit (un code : une valeur qu'il refuse peut
-/// porter n'importe quoi, et part entiere) ; cle par cle (un objet qui vise un contrat, une carte : chaque cle selon son
-/// type, une cle non declaree entiere) ; ou chaque valeur selon un type (une table sous des codes : ses cles restent).
+/// IBAN, ni courriel, ni texte libre), tel que le type le declare (`ValeurDeLaCharge::MASQUE`), une fois que son type l'a
+/// lue (`ChampDuType::lu` : une valeur qu'il refuse peut tout porter, et part entiere) : par sa forme (`Forme::masque`,
+/// ce que disent la plupart) ; en clair (un code) ; cle par cle (un objet qui vise un contrat, une carte : chaque cle
+/// selon son type, une cle non declaree entiere) ; ou chaque valeur selon un type (une table sous des codes : ses cles
+/// restent).
 #[derive(Clone, Copy, Debug)]
 pub enum MasqueDuType {
     ParSaForme(Forme),
-    Code(socle::forme::SeLit),
+    Code,
     ParCle(&'static [(&'static str, MasqueDuType)]),
     ChaqueValeur(&'static MasqueDuType),
 }
 
 impl MasqueDuType {
-    /// Le masque qui s'applique (`socle::forme::Masque`).
+    /// Le masque qui s'applique a une valeur que son type a lue (`socle::forme::Masque`).
     pub(crate) fn masque(self) -> socle::forme::Masque {
         use socle::forme::Masque;
         match self {
             MasqueDuType::ParSaForme(f) => f.masque(),
-            MasqueDuType::Code(se_lit) => Masque::SiLisible(Box::new(se_lit)),
+            MasqueDuType::Code => Masque::Clair,
             MasqueDuType::ParCle(cles) => Masque::ParCle(Box::new(move |cle| Ok(cles.iter().find(|(c, _)| *c == cle).map_or(Masque::Entier, |(_, m)| m.masque())))),
             MasqueDuType::ChaqueValeur(m) => Masque::ParCle(Box::new(move |_| Ok(m.masque()))),
         }
@@ -343,15 +344,16 @@ pub struct ChampDuType {
     pub carte: bool,
     /// Il porte les changements d'une fiche (`ValeurDeLaCharge::FICHE`).
     pub fiche: bool,
-    /// Ce qui se masque de sa valeur avant de partir a l'editeur (`ValeurDeLaCharge::MASQUE`, par la forme du champ si
-    /// le type la laisse dire).
+    /// Ce qui se masque de sa valeur avant de partir a l'editeur, quand son type la lit (`ValeurDeLaCharge::MASQUE`).
     pub masque: MasqueDuType,
+    /// Ce qui dit si son type lit une valeur (`socle::forme::se_lit`) : une valeur qu'il refuse part entiere.
+    pub lu: socle::forme::SeLit,
 }
 
 impl ChampDuType {
     /// Le champ `nom`, de type `T`, et sa legende : sa forme est celle du type (precisee si c'est un texte), il est
     /// obligatoire si le type n'est pas `Option`.
-    pub const fn du_type<S, T: ValeurDeLaCharge<S>>(nom: &'static str, l: Legende) -> ChampDuType {
+    pub const fn du_type<S, T: ValeurDeLaCharge<S> + serde::de::DeserializeOwned>(nom: &'static str, l: Legende) -> ChampDuType {
         let forme = match l.precise {
             None => T::FORME,
             // Un choix rendu prend la forme que son type donne au choix (`ValeurDeLaCharge::RENDUE`).
@@ -366,11 +368,14 @@ impl ChampDuType {
                 },
             },
         };
-        let masque = match T::MASQUE {
-            MasqueDuType::ParSaForme(_) => MasqueDuType::ParSaForme(forme),
-            m => m,
-        };
-        ChampDuType { champ: Champ { nom, libelle: l.libelle, forme, sens: l.sens }, obligatoire: T::OBLIGATOIRE, carte: T::CARTE, fiche: T::FICHE, masque }
+        ChampDuType {
+            champ: Champ { nom, libelle: l.libelle, forme, sens: l.sens },
+            obligatoire: T::OBLIGATOIRE,
+            carte: T::CARTE,
+            fiche: T::FICHE,
+            masque: T::MASQUE,
+            lu: socle::forme::se_lit::<T>,
+        }
     }
 }
 

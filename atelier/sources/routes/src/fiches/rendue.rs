@@ -994,8 +994,8 @@ fn forme_de(s: SorteDeCase) -> Forme {
 
 /// UNE VALEUR DE CETTE SORTE PEUT-ELLE DESIGNER UNE PERSONNE ? Un texte, un texte declare (un nom, un NIR, un IBAN, un
 /// SIRET), des chiffres (un identifiant), un courriel, du HTML colle (une signature) : oui, et ce qui part a l'editeur
-/// n'en garde que la forme (`routes::non_lus`). Un jour, un mois, un moment, un montant, un taux, un nombre, un choix,
-/// un oui-non, un pays, un code risque : non, la valeur y est la cause et ne designe personne. Une structure se juge
+/// n'en garde que la forme. Un jour, un mois, un moment, un montant, un taux, un nombre, un choix, un oui-non, un pays,
+/// un code risque, que son type a lu : non, la valeur y est la cause et ne designe personne. Une structure se juge
 /// partie par partie (`parties_a_masquer`).
 fn peut_designer_une_personne(s: SorteDeCase) -> bool {
     use SorteDeCase as S;
@@ -1005,13 +1005,12 @@ fn peut_designer_une_personne(s: SorteDeCase) -> bool {
     }
 }
 
-/// CE QUI, DANS UNE VALEUR DE LA CASE `case` D'UNE FICHE `fiche`, PEUT DESIGNER UNE PERSONNE (`peut_designer_une_personne`),
-/// chacun par son chemin dans la valeur, a masquer avant de partir a l'editeur (la valeur illisible, `routes::non_lus` ;
-/// un changement de la fiche dans la charge d'un geste, `enveloppe::Charge::a_noter`) : la case elle-meme
-/// (le chemin vide), ou chaque partie d'une case faite de parties ou de rangees (son chemin dans la structure). Une
-/// structure dont la table ne decrit pas les parties, ou une case que la table ne declare pas, peut tout porter : elle
-/// se masque entiere.
-pub(crate) fn parties_a_masquer(fiche: NomDeFiche, case: CaseDeFiche) -> R<Vec<Vec<&'static str>>> {
+/// CE QUI, DANS UNE VALEUR DE LA CASE `case` D'UNE FICHE `fiche` QUE SON TYPE A LUE, PEUT DESIGNER UNE PERSONNE
+/// (`peut_designer_une_personne`), chacun par son chemin dans la valeur, a masquer avant de partir a l'editeur (un
+/// changement de la fiche dans la charge d'un geste, `masque_du_changement`) : la case elle-meme (le chemin vide), ou
+/// chaque partie d'une case faite de parties ou de rangees (son chemin dans la structure). Une structure dont la table ne
+/// decrit pas les parties, ou une case que la table ne declare pas, peut tout porter : elle se masque entiere.
+fn parties_a_masquer(fiche: NomDeFiche, case: CaseDeFiche) -> R<Vec<Vec<&'static str>>> {
     let Some(c) = champs::champ(fiche, case)? else {
         return Ok(vec![Vec::new()]);
     };
@@ -1029,21 +1028,25 @@ pub(crate) fn parties_a_masquer(fiche: NomDeFiche, case: CaseDeFiche) -> R<Vec<V
     Ok(a_masquer)
 }
 
-/// CE QUI SE MASQUE DE LA VALEUR D'UN CHANGEMENT DE LA CASE `case` D'UNE FICHE `fiche` AVANT DE PARTIR A L'EDITEUR
-/// (`enveloppe::Charge::a_noter`) : un code que son type lit (un SIRET, un code APE, un IDCC : `FormeDeCase::CODE`), en
-/// clair ; un texte que le code refuse, et toute autre case, ce que `parties_a_masquer` en dit.
+/// CE QUI SE MASQUE DE LA VALEUR D'UN CHANGEMENT DE LA CASE `case` D'UNE FICHE `fiche`, QUE SON TYPE A LUE, AVANT DE
+/// PARTIR A L'EDITEUR (`enveloppe::Charge::a_noter`, qui masque entier un changement que son type refuse) : un code (un
+/// SIRET, un code APE, un IDCC : `FormeDeCase::CODE`), en clair ; toute autre case, ce que `parties_a_masquer` en dit.
 pub(crate) fn masque_du_changement(fiche: NomDeFiche, case: CaseDeFiche) -> R<socle::forme::Masque> {
     use socle::forme::Masque;
-    let declaree = champs::champ(fiche, case)?.and_then(|c| c.declaree);
-    let Some((lu, ranger)) = declaree.and_then(|d| d.code.map(|lu| (lu, d.ranger))) else {
-        return Ok(Masque::Chemins(parties_a_masquer(fiche, case)?));
-    };
-    Ok(Masque::SiLisible(Box::new(move |v| {
-        v.as_str().is_some_and(|texte| match ranger {
-            Some(r) => lu(&r(texte)),
-            None => lu(texte),
-        })
-    })))
+    match champs::champ(fiche, case)?.and_then(|c| c.declaree).is_some_and(|d| d.code) {
+        true => Ok(Masque::Clair),
+        false => Ok(Masque::Chemins(parties_a_masquer(fiche, case)?)),
+    }
+}
+
+/// CE QUI DIT SI UN CHANGEMENT D'UNE FICHE `fiche` (`{case, valeur}`) SE LIT DANS SON TYPE (`ChangementEntreprise`,
+/// `ChangementSalarie`, `ChangementSpectacle`) : un changement qu'il refuse part entier a l'editeur.
+pub(crate) fn changement_lu(fiche: NomDeFiche) -> socle::forme::SeLit {
+    match fiche {
+        NomDeFiche::Entreprise => socle::forme::se_lit::<droit::fiche::ChangementEntreprise>,
+        NomDeFiche::Salarie => socle::forme::se_lit::<droit::fiche::ChangementSalarie>,
+        NomDeFiche::Spectacle => socle::forme::se_lit::<droit::fiche::ChangementSpectacle>,
+    }
 }
 
 /// LA VALEUR `v` D'UNE CASE, LA GRANDEUR AU BOUT DE `chemin` DE SORTE `sorte` ECRITE A LA FRANCAISE (`texte::dans_sa_case`),

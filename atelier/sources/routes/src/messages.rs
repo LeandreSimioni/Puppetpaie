@@ -48,7 +48,7 @@ impl From<IdDuMessage> for String {
 impl ValeurDeLaCharge<ParSaForme> for IdDuMessage {
     const FORME: Forme = Forme::Texte;
     /// Un code, en clair si son type le lit.
-    const MASQUE: crate::declaration::MasqueDuType = crate::declaration::MasqueDuType::Code(socle::forme::se_lit::<IdDuMessage>);
+    const MASQUE: crate::declaration::MasqueDuType = crate::declaration::MasqueDuType::Code;
 }
 
 /// UN MESSAGE DE L'EDITEUR, tel que `donnees/messages.json` le livre : son identifiant, sa date, son titre, son texte.
