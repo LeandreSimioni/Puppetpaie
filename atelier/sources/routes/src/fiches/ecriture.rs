@@ -132,6 +132,11 @@ pub(crate) trait SorteDeFiche: FicheDatee<Plate: FicheSaisie> {
     fn usage(_ctx: &Contexte, _avant: &Self::Plate, _apres: &Self::Plate) -> R<Option<String>> {
         Ok(None)
     }
+    /// LE PREMIER JOUR OU LA FICHE CHANGEE `apres` PEUT VALOIR, d'apres le texte qui le dit, et la phrase qui le dit :
+    /// la date proposee (`date_proposee`) n'est jamais avant lui. Aucun pour une fiche dont rien ne vaut plus tard.
+    fn au_plus_tot(_avant: &Self::Plate, _apres: &Self::Plate) -> R<Option<(Jour, String)>> {
+        Ok(None)
+    }
     /// Ce qui se date a part (`a_part`), pour la boite « Ce qui change ».
     fn a_dater_a_part(_avant: &Self::Plate, _apres: &Self::Plate) -> Vec<ChangementDit> {
         Vec::new()
@@ -321,6 +326,14 @@ impl SorteDeFiche for FicheEntrepriseDatee {
     }
     /// Le jour fixe du versement des intermittents ; le taux AT/MP recu par la DSN que la saisie change, a la date de la
     /// saisie (`droit::bareme::taux_atmp_a_confirmer`).
+    /// Un code APE de la NAF 2025 ne vaut qu'a partir de son entree en vigueur (`declarations::naf::vaut_a_partir_du`).
+    fn au_plus_tot(avant: &ChampsEntreprise, apres: &ChampsEntreprise) -> R<Option<(Jour, String)>> {
+        let Some(code) = apres.naf.as_ref().filter(|_| apres.naf != avant.naf) else { return Ok(None) };
+        Ok(declarations::naf::vaut_a_partir_du(code)?.map(|j| {
+            (j, format!("Proposé : le {}, quand la nomenclature NAF 2025 entre en vigueur ; avant, le code APE reste celui de l'ancienne nomenclature.", j.jj_mm_aaaa()))
+        }))
+    }
+
     fn usage(ctx: &Contexte, avant: &ChampsEntreprise, apres: &ChampsEntreprise) -> R<Option<String>> {
         let versement = apres
             .date_de_versement_intermittents
@@ -1485,9 +1498,19 @@ fn avertissement<F: SorteDeFiche>(ctx: &Contexte, p: &Preparee<F>) -> R<Option<A
     if changements.is_empty() {
         return Ok(usage.map(|u| Avertissement { changements, lignes: Vec::new(), depuis: None, pourquoi: None, usage: Some(u) }));
     }
-    let (depuis, pourquoi) = date_proposee(ctx, F::NOM, p.cle.as_ref().and_then(F::salarie))?;
+    let (depuis, pourquoi) = date_proposee_pour(ctx, p)?;
     let lignes = lignes_a_dater(&changements);
     Ok(Some(Avertissement { changements, lignes, depuis: Some(depuis), pourquoi: Some(pourquoi), usage }))
+}
+
+/// LA DATE QU'UN CHANGEMENT DE LA FICHE PREPAREE `p` PROPOSE, et pourquoi : celle de tout changement (`date_proposee`),
+/// jamais avant le jour ou la fiche changee peut valoir (`SorteDeFiche::au_plus_tot`).
+fn date_proposee_pour<F: SorteDeFiche>(ctx: &Contexte, p: &Preparee<F>) -> R<(Jour, String)> {
+    let proposee = date_proposee(ctx, F::NOM, p.cle.as_ref().and_then(F::salarie))?;
+    Ok(match F::au_plus_tot(&p.avant, &p.apres)? {
+        Some(plus_tot) if plus_tot.0 > proposee.0 => plus_tot,
+        _ => proposee,
+    })
 }
 
 /// Les cases d'une fiche preparee dont la valeur existante change et demande sa date d'effet (hors des cases a part).
@@ -1501,7 +1524,7 @@ fn cases_a_dater<F: SorteDeFiche>(p: &Preparee<F>) -> R<Vec<CaseDeFiche>> {
 fn date_d_un_changement_confirme<F: SorteDeFiche>(ctx: &Contexte, p: &Preparee<F>) -> R<Option<Jour>> {
     let se_date = !cases_a_dater(p)?.is_empty() || (!F::est_vide(&p.avant) && !F::a_dater_a_part(&p.avant, &p.apres).is_empty());
     match se_date {
-        true => Ok(Some(date_proposee(ctx, F::NOM, p.cle.as_ref().and_then(F::salarie))?.0)),
+        true => Ok(Some(date_proposee_pour(ctx, p)?.0)),
         false => Ok(None),
     }
 }

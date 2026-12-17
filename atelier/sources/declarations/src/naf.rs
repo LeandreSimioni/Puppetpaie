@@ -126,6 +126,13 @@ pub fn en_naf_rev2(code: &str) -> R<bool> {
     Ok(sous_classe(code).is_some_and(|c| b.naf_rev2.contains_key(&c)))
 }
 
+/// LE PREMIER JOUR OU LE CODE `code` PEUT VALOIR : un code de la NAF 2025 que la NAF rev. 2 n'a pas, le jour ou la
+/// NAF 2025 entre en vigueur (decret n° 2025-736 : `en_vigueur_naf_2025`) ; aucun pour un autre.
+pub fn vaut_a_partir_du(code: &str) -> R<Option<Jour>> {
+    let b = base()?;
+    Ok((en_naf_2025(code)? && !en_naf_rev2(code)?).then(|| b.en_vigueur_naf_2025.clone()))
+}
+
 /// Ce qu'on reproche a un code APE saisi, ou `None`.
 pub fn faute_de_saisie(code: &str) -> R<Option<String>> {
     let c = net(code);
