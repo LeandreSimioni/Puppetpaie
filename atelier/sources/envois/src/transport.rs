@@ -127,9 +127,9 @@ pub fn panne_dite(faisait: CeQuOnFaisait, classe_du_statut: Classe, url: &Url, p
             (e.classe, phrase, format!("{} : {}", sans_secret(url.texte()), e.phrase), None)
         }
     };
-    socle::echec::noter_echec(classe, &detail);
+    let ne = socle::echec::noter_et(classe, detail.as_str());
     let a_part = socle::echec::Lieu { detail: Some(detail), ..socle::echec::Lieu::default() };
-    EchecApi { echec: Echec { classe, phrase, a_part: Some(a_part.into()) }, code }
+    EchecApi { echec: Echec { phrase, a_part: Some(a_part.into()), ..ne }, code }
 }
 
 /// La phrase d'un statut hors 2xx, pour ce qu'on faisait. Les sens viennent du guide de l'API DSN v6.9, § 9.1.1

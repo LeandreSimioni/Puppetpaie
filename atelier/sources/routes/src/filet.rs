@@ -1024,5 +1024,5 @@ pub fn noter_le_refus(racine: &Path, route: Route, charge: &Charge, reponse: &cr
         Err(e) => (None, Some(e.en_lignes())),
     };
     let detail = RefusDUneRoute { route, charge: &notee, duree_ms: duree.as_millis() as u64, mois, etat_illisible, refus: r.a_part.as_ref() };
-    crate::marche(|| incidents::depuis_exception(racine, r.classe, &r.phrase, None, route.nom(), detail, Some(debut_ms)))
+    crate::marche(|| incidents::depuis_exception(racine, r.classe, &r.phrase, None, route.nom(), detail, r.ne.as_ref(), Some(debut_ms)))
 }

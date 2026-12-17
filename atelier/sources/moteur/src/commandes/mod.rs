@@ -53,7 +53,7 @@ impl Cadre {
     /// Un plantage : une ligne dans le journal des incidents (sa classe, sa nature, et la commande qui l'a rencontre,
     /// refus comme panne), puis la phrase seule a l'ecran (sortie d'erreur), code 1.
     pub fn plantage(&self, e: Echec) -> ExitCode {
-        if let Err(f) = ::compagnie::incidents::depuis_exception(&self.racine, e.classe, &e.en_lignes(), None, self.commande, DeLaCommande { commande: self.commande }, None) {
+        if let Err(f) = ::compagnie::incidents::depuis_exception(&self.racine, e.classe, &e.en_lignes(), None, self.commande, DeLaCommande { commande: self.commande }, Some(&e.ne), None) {
             eprintln!("(Ce refus ne se note pas au journal des incidents : {})", f.phrase);
         }
         eprintln!("{}", e.phrase);

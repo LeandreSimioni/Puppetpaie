@@ -96,9 +96,9 @@ pub struct Serveurs {
 #[track_caller]
 fn dite(phrase: &str, detail: impl std::fmt::Display) -> Echec {
     let detail = detail.to_string();
-    socle::echec::noter_echec(Some(Classe::Courriel), &detail);
+    let ne = socle::echec::noter_et(Some(Classe::Courriel), detail.as_str());
     let a_part = socle::echec::Lieu { detail: Some(detail), ..socle::echec::Lieu::default() };
-    Echec { classe: Some(Classe::Courriel), phrase: phrase.to_string(), a_part: Some(a_part.into()) }
+    Echec { phrase: phrase.to_string(), a_part: Some(a_part.into()), ..ne }
 }
 
 /// LA SORTE D'UN REFUS DE LA BOITE, posee la ou le refus se fabrique (`mot_de_passe_refuse`, `injoignable`) : ce que le

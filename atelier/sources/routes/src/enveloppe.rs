@@ -246,13 +246,14 @@ impl Charge {
     /// LA CHARGE TELLE QU'ELLE SE NOTE (le fil, l'incident d'un refus : ce qui part a l'editeur) : chaque case que la
     /// charge de `route` declare mot de passe (`cases_secretes`) y est masquee, quel que soit son nom ; le mot de passe
     /// du logiciel n'y est deja pas (`mot_de_passe`, que la charge n'ecrit pas). Chaque texte libre qu'elle declare
-    /// (`cases_libres` : une note, un motif, un message, tapes en phrases) n'y garde que sa forme (`masque::masquer` :
-    /// lettres en `X`, chiffres en `9`, la ponctuation et la longueur) ; un nom, une adresse, un numero, un montant
-    /// restent, que le refus peut citer. Sans case secrete ni texte libre donnes, la charge elle-meme.
+    /// (`cases_libres` : une note, un motif, un message, l'alinea d'un modele, tapes en phrases), case ou partie d'une
+    /// case, n'y garde que sa forme (`masque::masquer` : lettres en `X`, chiffres en `9`, la ponctuation et la longueur) ;
+    /// un nom, une adresse, un numero, un montant restent, que le refus peut citer. Sans case secrete ni texte libre
+    /// donnes, la charge elle-meme.
     pub fn a_noter(&self, route: Route) -> std::borrow::Cow<'_, Charge> {
         let cles = self.objet.cles();
         let secretes: Vec<&'static str> = cases_secretes(route).filter(|s| cles.contains(s)).collect();
-        let libres: Vec<&'static str> = cases_libres(route).filter(|s| cles.contains(s)).collect();
+        let libres: Vec<Vec<&'static str>> = cases_libres(route).into_iter().filter(|c| c.first().is_some_and(|s| cles.contains(s))).collect();
         if secretes.is_empty() && libres.is_empty() {
             return std::borrow::Cow::Borrowed(self);
         }
@@ -261,7 +262,7 @@ impl Charge {
             objet.poser_texte(s, SECRET_MASQUE.to_string());
         }
         for l in libres {
-            objet.changer_le_texte(l, crate::masque::masquer);
+            objet.changer_les_textes(&l, &crate::masque::masquer);
         }
         std::borrow::Cow::Owned(Charge { objet, mot_de_passe: None })
     }
@@ -282,17 +283,24 @@ fn cases_secretes(route: Route) -> impl Iterator<Item = &'static str> {
         .map(|c| c.champ.nom)
 }
 
-/// LES TEXTES LIBRES DE LA CHARGE DE `route` : celles que sa declaration dit texte long (`Forme::TexteLong`, la legende
-/// `longue`), ce qu'une personne tape en phrases. Un texte court (`Forme::Texte`, `TextePropose`) porte un nom, un lieu,
-/// un numero : il reste, comme le reste de la charge.
-fn cases_libres(route: Route) -> impl Iterator<Item = &'static str> {
+/// LES TEXTES LIBRES DE LA CHARGE DE `route`, chacun par son chemin : les cases que sa declaration dit texte long
+/// (`Forme::TexteLong`, la legende `longue`, `["note"]`), et les parties texte long d'une case faite de parties, seule
+/// ou en rangees (`Forme::Parties`, `Forme::Rangees` : l'alinea d'un modele, `["alineas", "texte"]`) ; ce qu'une
+/// personne tape en phrases. Un texte court (`Forme::Texte`, `TextePropose`) porte un nom, un lieu, un numero : il
+/// reste, comme le reste de la charge.
+fn cases_libres(route: Route) -> Vec<Vec<&'static str>> {
+    use catalogue::Forme;
     catalogue::FICHES
         .iter()
         .flat_map(|l| l.iter())
         .filter(move |f| f.route == route)
         .flat_map(|f| f.charge.champs.iter())
-        .filter(|c| c.champ.forme == catalogue::Forme::TexteLong)
-        .map(|c| c.champ.nom)
+        .flat_map(|c| match c.champ.forme {
+            Forme::TexteLong => vec![vec![c.champ.nom]],
+            Forme::Parties(p) | Forme::Rangees(p) => p.iter().filter(|x| x.forme == Forme::TexteLong).map(|x| vec![c.champ.nom, x.cle]).collect(),
+            _ => Vec::new(),
+        })
+        .collect()
 }
 
 // ------------------------------------------------------------------------------------------------- la porte
@@ -444,6 +452,10 @@ pub struct Refus {
     /// Absent quand le refus ne porte rien a part.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub a_part: Option<APart>,
+    /// OU SON ECHEC EST NE (`socle::echec::Naissance`), pour l'incident qui le note (`filet::noter_le_refus`) ; ni la page
+    /// ni le LLM ne le lisent. Aucun : un refus de la fenetre, qui n'est pas ne d'un echec (`Refus::nouveau`), ou relu.
+    #[serde(skip)]
+    pub ne: Option<socle::echec::Naissance>,
 }
 
 /// CE QU'UN REFUS PORTE A PART : ce que la couche qui refuse a mis hors de la phrase, porte par le refus
@@ -573,6 +585,7 @@ impl Refus {
     /// Ce qu'il porte a part et qui ne se lit pas en sa forme (`APart`) est un defaut du logiciel : le refus le dit, sa
     /// phrase gardee, la raison a part.
     pub fn de(route: Option<Route>, e: Echec) -> Refus {
+        let ne = Some(e.ne.clone());
         let (classe, phrase, a_part) = match e.a_part.as_ref().map(|a| APart::de(&e, a)) {
             None => (e.classe, e.phrase, None),
             Some(Ok(a)) => (e.classe, e.phrase, Some(a).filter(|a| !a.est_vide())),
@@ -586,12 +599,12 @@ impl Refus {
             (Some(r), Some(c)) => catalogue::catalogue().iter().filter(|f| f.route == r).flat_map(|f| f.tous_les_refus()).find(|x| x.classe == c).map(|x| x.corriger.to_string()),
             _ => None,
         };
-        Refus { classe, phrase, corriger, a_part }
+        Refus { classe, phrase, corriger, a_part, ne }
     }
 
     /// Un refus de classe `classe`, en une phrase, sans rien a part : celui de la fenetre, avant ou autour d'une route.
     pub fn nouveau(classe: Classe, phrase: impl Into<String>) -> Refus {
-        Refus { classe: Some(classe), phrase: phrase.into(), corriger: None, a_part: None }
+        Refus { classe: Some(classe), phrase: phrase.into(), corriger: None, a_part: None, ne: None }
     }
 }
 

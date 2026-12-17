@@ -209,6 +209,7 @@ impl Drop for EnSaisie {
 /// LE REFUS DU METIER A UNE CASE DE LA CHARGE, de classe `classe` : la case `cle`, au chemin `chemin` dans la saisie
 /// (« alineas[6].texte »), pour la raison `detail`. La route le dit par le libelle de sa case (`routes::case_nommee`),
 /// et l'ecran qui montre la case la marque (`js/avance.js`, `marquerLaCaseRefusee`).
+#[track_caller]
 pub fn refus_a_la_case(classe: crate::echec::Classe, cle: &str, chemin: String, detail: String) -> Echec {
     Echec { classe: Some(classe), ..case_refusee_a(&detail.clone(), crate::echec::CaseDeLaSaisie::Cle(cle.to_string()), chemin, detail) }
 }
@@ -216,8 +217,14 @@ pub fn refus_a_la_case(classe: crate::echec::Classe, cle: &str, chemin: String, 
 /// LE REFUS D'UNE SAISIE A SA CASE `case` (au chemin `cle`), pour la raison `detail` : la route en fait sa phrase
 /// (`echec::CaseRefusee`), et c'est elle que la memoire des echecs note, la ou la route la fait
 /// (`routes::case_nommee`) ; `phrase` est celle d'un appel qui ne la nomme pas.
+#[track_caller]
 fn case_refusee_a(phrase: &str, case: crate::echec::CaseDeLaSaisie, cle: String, detail: String) -> Echec {
-    Echec { classe: None, phrase: phrase.to_string(), a_part: Some(crate::echec::APart::Case(crate::echec::CaseRefusee { case, cle, detail, ecrite_vide: false })) }
+    Echec {
+        classe: None,
+        phrase: phrase.to_string(),
+        a_part: Some(crate::echec::APart::Case(crate::echec::CaseRefusee { case, cle, detail, ecrite_vide: false })),
+        ne: crate::echec::Naissance::ici(),
+    }
 }
 
 /// Lit-on une saisie (`lire_saisie`) ?
@@ -544,11 +551,25 @@ impl Objet {
         self.0.insert(cle.to_string(), Value::String(texte));
     }
 
-    /// LE TEXTE DE LA CASE `cle`, CHANGE PAR `changer` (ce qui se note d'une charge : un texte libre masque) ; une case
-    /// absente, ou qui ne porte pas un texte, reste telle quelle.
-    pub fn changer_le_texte(&mut self, cle: &str, changer: impl FnOnce(&str) -> String) {
-        if let Some(Value::String(t)) = self.0.get_mut(cle) {
-            *t = changer(t);
+    /// LES TEXTES AU BOUT DE `chemin`, CHANGES PAR `changer` (ce qui se note d'une charge : un texte libre masque) : une
+    /// case (`["note"]`), ou la partie d'une case faite de parties (`["alineas", "texte"]`) ; une liste sur le chemin se
+    /// parcourt valeur par valeur. Ce qui manque, ou ne porte pas un texte, reste tel quel.
+    pub fn changer_les_textes(&mut self, chemin: &[&str], changer: &dyn Fn(&str) -> String) {
+        fn changer_dans(v: &mut Value, chemin: &[&str], changer: &dyn Fn(&str) -> String) {
+            match (v, chemin.split_first()) {
+                (Value::String(t), None) => *t = changer(t),
+                (Value::Array(l), _) => l.iter_mut().for_each(|x| changer_dans(x, chemin, changer)),
+                (Value::Object(o), Some((cle, reste))) => {
+                    if let Some(x) = o.get_mut(*cle) {
+                        changer_dans(x, reste, changer);
+                    }
+                }
+                _ => {}
+            }
+        }
+        let Some((cle, reste)) = chemin.split_first() else { return };
+        if let Some(x) = self.0.get_mut(*cle) {
+            changer_dans(x, reste, changer);
         }
     }
 
@@ -723,7 +744,7 @@ pub fn en_fichier_pose() -> bool {
 
 /// UNE VALEUR ILLISIBLE : la valeur qu'une case d'un fichier pose porte et que son type ne lit pas, gardee telle
 /// qu'ecrite pour se reecrire telle quelle (rien ne s'ecrit par-dessus sans geste) ; elle ne dit rien au calcul. A
-/// cote d'elle, ce que son type a dit en la refusant (`refus_du_type`), pour l'editeur seul. Deux valeurs illisibles
+/// cote d'elle, ce que son type a dit en la refusant (`refus_du_type`), pour l'editeur. Deux valeurs illisibles
 /// sont la meme quand elles portent la meme valeur.
 #[derive(Debug, Clone)]
 pub struct ValeurIllisible {
@@ -737,27 +758,33 @@ impl PartialEq for ValeurIllisible {
     }
 }
 
-/// CE QU'UN TYPE A DIT EN REFUSANT UNE VALEUR, sans rien de la valeur : la classe de son refus et l'endroit du code ou il
-/// est ne, quand le refus est un echec du logiciel (`echec::ne_de`, « Illisible · socle/src/date.rs:212 ») ; sinon ce
-/// que la lecture de serde en dit, sa categorie (`serde_json::error::Category` : `Data`, une valeur d'une autre forme
-/// que le type ; `Syntax`, `Eof`, `Io`). La phrase du refus ne s'y garde pas : elle peut citer la valeur.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct RefusDuType(String);
+/// CE QU'UN TYPE A DIT EN REFUSANT UNE VALEUR, tel que la lecture de serde le rend : sa categorie
+/// (`serde_json::error::Category` : `Data`, une valeur d'une autre forme que le type, ou que le type refuse ; `Syntax`,
+/// `Eof`, `Io`) et sa phrase, qui dit pourquoi (celle du refus du type, `Echec` en `try_from`, ou celle de serde :
+/// « invalid type: integer `12`, expected a string »). La phrase peut citer la valeur : elle part avec elle, et se
+/// masque avec elle quand la valeur est un texte libre (`routes::non_lus`).
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct RefusDuType {
+    categorie: &'static str,
+    phrase: String,
+}
 
 impl RefusDuType {
-    /// Ce que le refus de serde `e` dit, sans la valeur.
+    /// Ce que le refus de serde `e` dit.
     fn de(e: &serde_json::Error) -> RefusDuType {
-        let dit = e.to_string();
-        let l = crate::echec::echecs_notes();
-        match crate::echec::ne_de(&l, &dit) {
-            Some(x) => RefusDuType(format!("{} · {}", x.classe, x.endroit())),
-            None => RefusDuType(format!("{:?}", e.classify())),
-        }
+        use serde_json::error::Category;
+        let categorie = match e.classify() {
+            Category::Data => "Data",
+            Category::Syntax => "Syntax",
+            Category::Eof => "Eof",
+            Category::Io => "Io",
+        };
+        RefusDuType { categorie, phrase: e.to_string() }
     }
 
-    /// Le refus, en texte.
-    pub fn texte(&self) -> &str {
-        &self.0
+    /// Le meme refus, sa phrase changee par `f` (un texte libre qu'elle cite, masque).
+    pub fn phrase_changee(&self, f: impl FnOnce(&str) -> String) -> RefusDuType {
+        RefusDuType { categorie: self.categorie, phrase: f(&self.phrase) }
     }
 }
 

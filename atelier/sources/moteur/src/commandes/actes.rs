@@ -58,14 +58,13 @@ pub fn refuser_si_pas_redirige(cadre: &super::Cadre, organisme: Organisme, quoi:
         Organisme::Dsn => "PUPPETPAIE_ATELIER_DSN",
         Organisme::Dpae => "PUPPETPAIE_ATELIER_DPAE",
     };
-    Err(Echec {
-        classe: Some(Classe::ActeReelRefuse),
-        a_part: None,
-        phrase: format!(
+    Err(socle::echec::erreur(
+        Classe::ActeReelRefuse,
+        format!(
             "Ceci est le binaire de l'atelier (moteur-atelier) : {} irait au vrai serveur, que l'atelier ne tient pas. Poser {} sur un faux serveur local. Rien n'a ete modifie.",
             quoi, variable
         ),
-    })
+    ))
 }
 
 /// Dans `moteur` : rien n'est redirige, rien n'est refuse ici (le texte de l'atelier n'est pas compile dans le binaire livre).

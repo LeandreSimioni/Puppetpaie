@@ -1,8 +1,8 @@
 //! Le refus du moteur, et la memoire de l'endroit ou il se construit.
 //!
-//! Un `Echec` porte sa phrase et, s'il y a lieu, sa classe (`Classe`) que les routes rendent a la page et au LLM. Chaque
-//! echec construit se note ici (l'endroit dans le code, le fil, l'instant) : la trace d'un refus de route
-//! (`diagnostic::trace_du_refus`) retrouve ou il est ne et ce qui l'a precede sur le meme fil.
+//! Un `Echec` porte sa phrase et, s'il y a lieu, sa classe (`Classe`) que les routes rendent a la page et au LLM, et ou
+//! il est ne (`Naissance`). Chaque echec construit se note aussi ici (l'endroit dans le code, le fil, l'instant) : la
+//! trace d'un refus (`diagnostic::trace_du_refus`) y lit ce qui l'a precede sur le fil ou il est ne.
 
 use std::collections::VecDeque;
 use std::sync::{Mutex, MutexGuard, OnceLock};
@@ -282,15 +282,56 @@ impl std::fmt::Display for ClasseNotee {
     }
 }
 
-/// UN REFUS : sa classe (`None` pour un refus ordinaire), sa phrase, en mots, pour l'ecran, et ce qu'il porte a part
-/// (`APart` : un lieu, ou la forme de la couche qui refuse), dans sa forme, jamais dans la phrase. Il ne
-/// se construit que par ses constructeurs (`refus`, `refus_avec`, `erreur`, `noter_et`, ceux de ce module), qui notent
-/// l'endroit ou il nait (`noter_echec`).
+/// UN REFUS : sa classe (`None` pour un refus ordinaire), sa phrase, en mots, pour l'ecran, ce qu'il porte a part
+/// (`APart` : un lieu, ou la forme de la couche qui refuse), dans sa forme, jamais dans la phrase, et ou il est ne
+/// (`Naissance`), qui voyage avec lui jusqu'a l'incident. Il ne se construit que par ses constructeurs (`refus`,
+/// `refus_avec`, `erreur`, `noter_et`, ceux de ce module) : seuls eux font une `Naissance`, et ils la notent
+/// (`noter_echec`). Le meme refus reformule ou reclasse (`..e`) garde la sienne.
 #[derive(Debug, Clone)]
 pub struct Echec {
     pub classe: Option<Classe>,
     pub phrase: String,
     pub a_part: Option<APart>,
+    pub ne: Naissance,
+}
+
+/// OU ET QUAND UN ECHEC EST NE : l'endroit du code que `#[track_caller]` donne a son constructeur, l'instant et le fil.
+/// L'incident d'un refus le lit sur l'echec meme (`incidents::genre_d_un_refus`, `diagnostic::trace_du_refus`), sans
+/// le chercher. Il ne se fait que dans le socle (`Naissance::ici`), par les constructeurs d'un echec.
+#[derive(Debug, Clone)]
+pub struct Naissance {
+    ou: &'static std::panic::Location<'static>,
+    t: u64,
+    fil: String,
+}
+
+impl Naissance {
+    /// L'endroit de l'appelant du constructeur (`#[track_caller]` jusqu'a lui), maintenant, sur ce fil.
+    #[track_caller]
+    pub(crate) fn ici() -> Naissance {
+        Naissance { ou: std::panic::Location::caller(), t: maintenant_ms(), fil: fil_courant() }
+    }
+
+    /// Son `fichier:ligne`, a partir de la crate qui le porte (`endroit_lisible`) : ce que dit la trace.
+    pub fn endroit(&self) -> String {
+        endroit_lisible(&format!("{}:{}", self.ou.file(), self.ou.line()))
+    }
+
+    /// Son fichier seul, a partir de la crate qui le porte (« envois/src/transport.rs ») : ce que dit le genre d'un
+    /// incident, qui ne change pas quand une ligne bouge dans le fichier.
+    pub fn fichier(&self) -> String {
+        endroit_lisible(self.ou.file())
+    }
+
+    /// L'instant ou il est ne, en millisecondes.
+    pub fn t(&self) -> u64 {
+        self.t
+    }
+
+    /// Le fil ou il est ne, tel que la memoire le nomme (`fil_courant`).
+    pub fn fil(&self) -> &str {
+        &self.fil
+    }
 }
 
 /// Le resultat d'une fonction qui peut refuser.
@@ -464,12 +505,20 @@ pub fn erreur(classe: Classe, phrase: impl Into<String>) -> Echec {
     noter_et(Some(classe), phrase)
 }
 
+/// UN REFUS RELU (un refus ecrit dans un fichier, `engagement::paies::RefusDuChapitre`) : il est ne la ou il se relit, et
+/// ne se note pas en memoire (`noter_echec`) : il n'est pas arrive maintenant, et sa trace ne dit rien.
+#[track_caller]
+pub fn relu(classe: Option<Classe>, phrase: impl Into<String>, a_part: Option<APart>) -> Echec {
+    Echec { classe, phrase: phrase.into(), a_part, ne: Naissance::ici() }
+}
+
 /// Un echec de classe quelconque (`None` : un refus ordinaire), son endroit note comme pour `erreur`.
 #[track_caller]
 pub fn noter_et(classe: Option<Classe>, phrase: impl Into<String>) -> Echec {
     let phrase = phrase.into();
-    noter_echec(classe, &phrase);
-    Echec { classe, phrase, a_part: None }
+    let ne = Naissance::ici();
+    garder(Echoue { t: ne.t, fil: ne.fil.clone(), ou: ne.endroit(), classe: ClasseNotee::du_refus(classe), message: phrase.chars().take(300).collect() });
+    Echec { classe, phrase, a_part: None, ne }
 }
 
 // ===================================================================================================== la memoire
@@ -479,7 +528,7 @@ pub const FENETRE_MS: u64 = 180_000;
 /// Au plus tant d'echecs gardes.
 const ECHECS_MAX: usize = 80;
 
-/// Un echec note : quand, sur quel fil, ou dans le code, sa classe et le debut de sa phrase.
+/// Un echec note : quand, sur quel fil, ou dans le code (`endroit_lisible`), sa classe et le debut de sa phrase.
 #[derive(Clone, Debug)]
 pub struct Echoue {
     pub t: u64,
@@ -513,13 +562,17 @@ pub fn noter_echec(classe: Option<Classe>, message: &str) {
 
 /// Un echec ne a l'endroit `ou` (une panique donne le sien), garde en memoire comme `noter_echec`.
 pub fn noter_echec_a(ou: &str, classe: ClasseNotee, message: &str) {
-    let e = Echoue {
+    garder(Echoue {
         t: maintenant_ms(),
         fil: fil_courant(),
-        ou: ou.to_string(),
+        ou: endroit_lisible(ou),
         classe,
         message: message.chars().take(300).collect(),
-    };
+    });
+}
+
+/// L'echec `e` garde en memoire (les 80 derniers, trois minutes).
+fn garder(e: Echoue) {
     let mut l = echecs_notes();
     while l.len() >= ECHECS_MAX || l.front().is_some_and(|x| x.t + FENETRE_MS < e.t) {
         l.pop_front();
@@ -532,31 +585,19 @@ pub fn echecs_notes() -> MutexGuard<'static, VecDeque<Echoue>> {
     crate::memoire::tenu(les_echecs())
 }
 
-/// L'ECHEC NOTE OU EST NE LE REFUS DE PHRASE `message`, parmi les echecs notes `l` (`echecs_notes`) : le plus recent
-/// dont la phrase est celle du refus, l'y contient, ou y est contenue (un refus reformule garde sa phrase dans la sienne,
-/// `Echec::reformuler` ; une lecture de serde ajoute la sienne). Aucun : il a ete construit hors des constructeurs qui
-/// notent, ou il y a plus de trois minutes.
-pub fn ne_de<'l>(l: &'l VecDeque<Echoue>, message: &str) -> Option<&'l Echoue> {
-    let tete: String = message.chars().take(300).collect();
-    let porte = |e: &Echoue| !e.message.is_empty() && (e.message == tete || tete.contains(&e.message) || e.message.contains(tete.as_str()));
-    l.iter().rev().find(|e| porte(e))
-}
-
-impl Echoue {
-    /// SON ENDROIT, TEL QU'IL SE LIT PAREIL SUR CHAQUE MACHINE QUI A COMPILE : le chemin que le compilateur donne
-    /// (`std::panic::Location::file`) est relatif sur un poste, absolu sur une autre machine
-    /// (« /home/runner/…/atelier/sources/engagement/src/etats.rs », « C:\…\engagement\src\etats.rs ») ; il se lit en
-    /// barres droites et a partir du dossier de sa crate, celui qui precede son dernier `src/`
-    /// (« engagement/src/etats.rs:1260 »), sans colonne.
-    pub fn endroit(&self) -> String {
-        let ou = self.ou.replace('\\', "/");
-        match ou.rfind("/src/") {
-            Some(i) => match ou[..i].rfind('/') {
-                Some(j) => ou[j + 1..].to_string(),
-                None => ou,
-            },
+/// UN ENDROIT DU CODE, TEL QU'IL SE LIT PAREIL SUR CHAQUE MACHINE QUI A COMPILE : le chemin que le compilateur donne
+/// (`std::panic::Location::file`) est relatif sur un poste, absolu sur une autre machine
+/// (« /home/runner/…/atelier/sources/engagement/src/etats.rs », « C:\…\engagement\src\etats.rs ») ; il se lit en
+/// barres droites et a partir du dossier de sa crate, celui qui precede son dernier `src/`
+/// (« engagement/src/etats.rs:1260 »).
+fn endroit_lisible(ou: &str) -> String {
+    let ou = ou.replace('\\', "/");
+    match ou.rfind("/src/") {
+        Some(i) => match ou[..i].rfind('/') {
+            Some(j) => ou[j + 1..].to_string(),
             None => ou,
-        }
+        },
+        None => ou,
     }
 }
 

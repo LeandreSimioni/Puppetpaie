@@ -234,7 +234,7 @@ fn appliquer_taux_atmp(
 /// refuse ce qu'on lui a envoye (`EchecApi::dit_un_refus`), un refus d'usage ; sinon la nature se lit de la classe.
 pub(crate) fn noter_la_panne(racine: &std::path::Path, ou: &str, e: &socle::echec::Echec, refus: bool) -> R<()> {
     let nature = refus.then_some(compagnie::incidents::REFUS);
-    compagnie::incidents::depuis_exception(racine, e.classe, &e.phrase, nature, ou, e.a_part.as_ref(), None).map(|_| ())
+    compagnie::incidents::depuis_exception(racine, e.classe, &e.phrase, nature, ou, e.a_part.as_ref(), Some(&e.ne), None).map(|_| ())
 }
 
 /// UN RELEVE QUI S'ARRETE dans une route qui ne refuse pas pour autant (`ouverture`, `suivre-depot`, `bilan-repetition`) :
@@ -266,10 +266,10 @@ fn noter_incident_depot(racine: &std::path::Path, d: &envois::suites::DepotRefus
         &compagnie::incidents::Note {
             nature: if d.quoi == documents::Acte::Dsn { compagnie::incidents::DSN } else { compagnie::incidents::DPAE },
             ou: &format!("depot-{}", d.quoi.nom()),
-            quoi: &compagnie::incidents::genre_d_un_refus(d.classe, &d.message),
+            quoi: &compagnie::incidents::genre_d_un_refus(d.classe, Some(&d.ne)),
             resume: &d.message,
             detail: DetailDuDepotRefuse { mode: d.mode, apres_test_conforme: apres_test, repetition: d.repetition.as_ref(), a_part: d.a_part.as_ref() },
-            trace: compagnie::diagnostic::trace_du_refus(racine, &d.message, None).as_deref(),
+            trace: compagnie::diagnostic::trace_du_refus(racine, Some(&d.ne), None).as_deref(),
             sans_contexte: false,
         },
     )?;

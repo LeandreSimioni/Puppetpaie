@@ -522,7 +522,7 @@ pub fn lire_aem(dossier: &Path) -> Result<(Vec<ContratAtteste>, Vec<NoteDUneAem>
             let brut_texte = champ(&l, 659, 668);
             // La zone ecrit le brut en centimes, un entier : il se lit en euros a sa porte.
             let Some(brut) = socle::grandeurs::lu::en_centimes(&brut_texte) else {
-                return Err(socle::echec::Echec { classe: Some(socle::echec::Classe::CalculImpossible), phrase: socle::forme::illisible(&brut_texte), a_part: None });
+                return Err(socle::echec::erreur(socle::echec::Classe::CalculImpossible, socle::forme::illisible(&brut_texte)));
             };
             let cle = vec![
                 nir_ecrit,

@@ -97,7 +97,7 @@ fn seance(cadre: &Cadre, args: &Args) -> Result<ExitCode, Echec> {
             let fin = coffre
                 .fin_ouverture_gardee()
 ?
-                .ok_or_else(|| Echec { classe: Some(socle::echec::Classe::Coffre), phrase: "La seance acceptee n'a pas ete gardee : rien ne la dit.".into(), a_part: None })?;
+                .ok_or_else(|| socle::echec::erreur(socle::echec::Classe::Coffre, "La seance acceptee n'a pas ete gardee : rien ne la dit."))?;
             dire!(
                 "Seance ouverte jusqu'au {} : le coffre s'ouvre sans redemander le mot de passe du logiciel. Un depot REEL le redemande toujours.",
                 socle::paris::ecrit::minute::texte(fin).replace('T', " a ")

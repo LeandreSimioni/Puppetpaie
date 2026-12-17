@@ -6,24 +6,25 @@
 //! (`importation::incident`).
 //!
 //! UN INCIDENT PAR SORTE DE FICHE ET PAR CASE (ou cle inconnue) : son genre ne dit que cela, et un genre deja au journal
-//! ne se note plus. CE QUI PART NE PORTE RIEN DE REEL (regle de fond 9) : ni la valeur, ni la cle de la fiche (un nom,
-//! un NIR peuvent s'y trouver), ni aucune empreinte calculee sur l'une ou l'autre, qui se retrouverait par essais ; la
-//! sorte de fiche, la case ou la cle inconnue, le rang de la valeur datee ; d'une valeur illisible, la classe du refus
-//! de son type et sa forme masquee (`masque` : toute lettre en `X`, tout chiffre en `9`).
+//! ne se note plus. CE QUI PART : la sorte de fiche, la case ou la cle inconnue, le rang de la valeur datee ; d'une
+//! valeur illisible, ce qui est ecrit, tel quel (un nom, un numero, une date, un montant : c'est lui qui a fait tomber le
+//! lecteur), et ce que son type a dit en la refusant ; d'un texte libre (`fiches::est_un_texte_libre`), sa forme seule
+//! (`masque` : toute lettre en `X`, tout chiffre en `9`), dans la valeur comme dans la phrase du refus. Jamais la cle de la
+//! fiche, qui ne dit rien du lecteur.
 
 use std::collections::BTreeSet;
 
 use compagnie::incidents;
 use droit::contexte::Contexte;
 use droit::fiche::NonLu;
+use socle::forme::{RefusDuType, ValeurIllisible};
 
 /// L'endroit, dans le journal des incidents.
 const OU: &str = "fiches";
 
 /// Ce que l'incident dit d'une chose non lue : la sorte de fiche, la case (ou la cle inconnue) et le rang de la valeur
-/// datee ; ni la valeur, ni la cle de la fiche. D'une valeur illisible, ce que son type a dit en la refusant
-/// (`refus` : la classe et l'endroit du code, ou la categorie du refus de serde), le genre JSON de ce qui est ecrit
-/// (`ecrit` : texte, nombre, liste…) et sa forme masquee (`forme` : lettres en `X`, chiffres en `9`, `masque`).
+/// datee. D'une valeur illisible, ce que son type a dit en la refusant (`refus` : la categorie et la phrase de serde), le
+/// genre JSON de ce qui est ecrit (`ecrit` : texte, nombre, liste…) et ce qui est ecrit (`valeur`).
 #[derive(serde::Serialize)]
 struct CeQuiPart<'a> {
     fiche: &'static str,
@@ -34,11 +35,33 @@ struct CeQuiPart<'a> {
     #[serde(skip_serializing_if = "Option::is_none")]
     cle_inconnue: Option<&'a str>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    refus: Option<&'a str>,
+    refus: Option<RefusDuType>,
     #[serde(skip_serializing_if = "Option::is_none")]
     ecrit: Option<&'static str>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    forme: Option<String>,
+    valeur: Option<Ecrite<'a>>,
+}
+
+/// CE QU'UNE CASE PORTE ET QUE SON TYPE NE LIT PAS, tel qu'il part : la valeur telle qu'elle est ecrite ; d'un texte libre,
+/// sa forme seule (`masque::masquer`).
+#[derive(serde::Serialize)]
+#[serde(untagged)]
+enum Ecrite<'a> {
+    Telle(&'a ValeurIllisible),
+    Forme(String),
+}
+
+/// La valeur illisible `valeur` et le refus de son type, tels qu'ils partent : tels quels, ou, d'un texte libre
+/// (`libre`), masques (chaque endroit ou la phrase cite la valeur, masque comme elle).
+fn ce_qui_part(valeur: &ValeurIllisible, libre: bool) -> (RefusDuType, Ecrite<'_>) {
+    match libre {
+        false => (valeur.refus_du_type().clone(), Ecrite::Telle(valeur)),
+        true => {
+            let ecrite = valeur.ecrite();
+            let forme = crate::masque::masquer(&ecrite);
+            (valeur.refus_du_type().phrase_changee(|p| p.replace(&ecrite, &forme)), Ecrite::Forme(forme))
+        }
+    }
 }
 
 /// A CHAQUE GESTE SUR UNE COMPAGNIE : chaque (sorte de fiche, case) que ses fiches portent et ne lisent pas
@@ -61,23 +84,20 @@ pub(crate) fn noter(ctx: &Contexte) {
     for n in &non_lus {
         let fiche = n.fiche().nom().nom();
         let (genre, resume, part) = match n {
-            NonLu::Valeur { case, rang, valeur, .. } => (
-                format!("valeur illisible : fiche {}, case {}", fiche, case),
-                format!("Une valeur de la case {} d'une fiche {} ne se lit pas : la compagnie la saisit de nouveau, rien ne se calcule d'ici là.", case, fiche),
-                CeQuiPart {
-                    fiche,
-                    case: Some(case.to_string()),
-                    rang: Some(*rang),
-                    cle_inconnue: None,
-                    refus: Some(valeur.refus_du_type().texte()),
-                    ecrit: Some(valeur.genre()),
-                    forme: Some(crate::masque::masquer(&valeur.ecrite())),
-                },
-            ),
+            NonLu::Valeur { case, rang, valeur, .. } => {
+                // La table des fiches qui ne se lit pas ne dit pas si la case est un texte libre : la valeur part masquee.
+                let libre = crate::fiches::est_un_texte_libre(n.fiche().nom(), *case).unwrap_or(true);
+                let (refus, ecrite) = ce_qui_part(valeur, libre);
+                (
+                    format!("valeur illisible : fiche {}, case {}", fiche, case),
+                    format!("Une valeur de la case {} d'une fiche {} ne se lit pas : la compagnie la saisit de nouveau, rien ne se calcule d'ici là.", case, fiche),
+                    CeQuiPart { fiche, case: Some(case.to_string()), rang: Some(*rang), cle_inconnue: None, refus: Some(refus), ecrit: Some(valeur.genre()), valeur: Some(ecrite) },
+                )
+            }
             NonLu::Cle { cle, .. } => (
                 format!("clé inconnue : fiche {}, {}", fiche, cle),
                 format!("Une fiche {} porte la clé {}, que sa forme ne connaît pas : gardée, elle ne dit rien.", fiche, cle),
-                CeQuiPart { fiche, case: None, rang: None, cle_inconnue: Some(cle), refus: None, ecrit: None, forme: None },
+                CeQuiPart { fiche, case: None, rang: None, cle_inconnue: Some(cle), refus: None, ecrit: None, valeur: None },
             ),
         };
         if !vus.insert(genre.clone()) || deja.contains(&incidents::empreinte(incidents::LOGICIEL, OU, &genre)) {

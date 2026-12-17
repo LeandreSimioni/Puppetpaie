@@ -629,7 +629,7 @@ pub fn noter_retour_illisible(racine: &Path, p: &envois::retours::PieceIllisible
     if lignes(&chemin(racine))?.iter().any(|l| l.empreinte == empreinte(LOGICIEL, &ou, quoi)) {
         return Ok(());
     }
-    let trace = crate::diagnostic::trace_du_refus(racine, &p.echec.phrase, None);
+    let trace = crate::diagnostic::trace_du_refus(racine, Some(&p.echec.ne), None);
     noter(racine, &Note { nature: LOGICIEL, ou: &ou, quoi, resume: &p.echec.phrase, detail: &p.echec.a_part, trace: trace.as_deref(), sans_contexte: true }).map(|_| ())
 }
 
@@ -647,7 +647,7 @@ pub fn noter_retour_retire(racine: &Path, nature: envois::retours::NatureDuRetou
     if lignes(&chemin(racine))?.iter().any(|l| l.empreinte == empreinte(LOGICIEL, &ou, quoi)) {
         return Ok(());
     }
-    let trace = crate::diagnostic::trace_du_refus(racine, &echec.phrase, None);
+    let trace = crate::diagnostic::trace_du_refus(racine, Some(&echec.ne), None);
     noter(racine, &Note { nature: LOGICIEL, ou: &ou, quoi, resume: &echec.phrase, detail: &echec.a_part, trace: trace.as_deref(), sans_contexte: true }).map(|_| ())
 }
 
@@ -732,11 +732,13 @@ pub fn nature_de(classe: Option<Classe>) -> Nature {
 }
 
 /// `depuis_exception` : note un refus (sa classe, l'endroit, sa trace). `ou` : la route, la commande ou le geste qui
-/// l'a rencontre ; le genre dit sa classe et l'endroit du code ou il est ne (`genre_d_un_refus`), et la trace la chaine
-/// des echecs qui l'ont precede depuis `debut` (`diagnostic::trace_du_refus` : le debut de la route, quand on le sait).
-/// `nature` absente : elle se deduit de la classe. Les copies de developpement ne notent rien (« rien ne part d'ici »,
-/// le moteur tient sa porte).
-pub fn depuis_exception<D: Serialize>(racine: &Path, classe: Option<Classe>, message: &str, nature: Option<Nature>, ou: &str, detail: D, debut: Option<u64>) -> R<Option<Notee>> {
+/// l'a rencontre ; `ne` : ou son echec est ne, qu'il porte (aucun : il n'est pas ne d'un echec du moteur) ; le genre dit
+/// sa classe et le fichier ou il est ne (`genre_d_un_refus`), et la trace l'endroit et la chaine des echecs qui l'ont
+/// precede depuis `debut` (`diagnostic::trace_du_refus` : le debut de la route, quand on le sait). `nature` absente :
+/// elle se deduit de la classe. Les copies de developpement ne notent rien (« rien ne part d'ici », le moteur tient sa
+/// porte).
+#[allow(clippy::too_many_arguments)]
+pub fn depuis_exception<D: Serialize>(racine: &Path, classe: Option<Classe>, message: &str, nature: Option<Nature>, ou: &str, detail: D, ne: Option<&socle::echec::Naissance>, debut: Option<u64>) -> R<Option<Notee>> {
     if matches!(classe, Some(Classe::CopieDeDeveloppement | Classe::EditionBridee | Classe::EnvoiBride)) {
         return Ok(None);
     }
@@ -744,8 +746,8 @@ pub fn depuis_exception<D: Serialize>(racine: &Path, classe: Option<Classe>, mes
         Some(n) => n,
         None => nature_de(classe),
     };
-    let genre = genre_d_un_refus(classe, message);
-    let trace = crate::diagnostic::trace_du_refus(racine, message, debut);
+    let genre = genre_d_un_refus(classe, ne);
+    let trace = crate::diagnostic::trace_du_refus(racine, ne, debut);
     noter(
         racine,
         &Note {
@@ -760,14 +762,14 @@ pub fn depuis_exception<D: Serialize>(racine: &Path, classe: Option<Classe>, mes
     )
 }
 
-/// LE GENRE D'UN REFUS OU D'UNE PANNE, tel que l'empreinte et le regroupement de l'editeur le lisent : sa classe, et
-/// l'endroit du code ou son echec est ne (`diagnostic::endroit_du_refus`, « Organisme · envois/src/transport.rs:118 ») ;
-/// deux causes d'un meme refus sur une meme route y font deux incidents. Sa classe seule quand aucun echec note ne s'y
-/// rattache.
-pub fn genre_d_un_refus(classe: Option<Classe>, message: &str) -> String {
+/// LE GENRE D'UN REFUS OU D'UNE PANNE, tel que l'empreinte et le regroupement de l'editeur le lisent : sa classe, et le
+/// fichier du code ou son echec est ne (`ne`, qu'il porte : « Organisme · envois/src/transport.rs ») ; deux causes d'un
+/// meme refus sur une meme route y font deux incidents. Sans la ligne, qui reste dans la trace : une ligne qui bouge ne
+/// change pas l'incident, et la cause corrigee qui revient se retrouve. Sa classe seule quand il n'est pas ne d'un echec.
+pub fn genre_d_un_refus(classe: Option<Classe>, ne: Option<&socle::echec::Naissance>) -> String {
     let classe = socle::echec::classe_notee(classe);
-    match crate::diagnostic::endroit_du_refus(message) {
-        Some(endroit) => format!("{} · {}", classe, endroit),
+    match ne {
+        Some(n) => format!("{} · {}", classe, n.fichier()),
         None => classe.to_string(),
     }
 }

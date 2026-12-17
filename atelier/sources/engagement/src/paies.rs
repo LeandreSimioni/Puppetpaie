@@ -220,7 +220,7 @@ impl RefusDuChapitre {
             (None, Some(c)) => Some(socle::echec::APart::forme(c.clone())),
             (None, None) => None,
         };
-        socle::echec::Echec { classe: self.classe, phrase: self.phrase.clone(), a_part }
+        socle::echec::relu(self.classe, self.phrase.clone(), a_part)
     }
 }
 

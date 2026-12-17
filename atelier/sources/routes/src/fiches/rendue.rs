@@ -513,7 +513,7 @@ impl<K> CaseDeLaFiche<K> {
     /// parties de chaque rangee. Elles ne s'ajoutent ni ne se retirent (l'avenant que son envoi fait partir : seules leurs
     /// parties se saisissent), sauf `ajoutant` (les alineas d'un paragraphe d'un modele de contrat).
     pub(crate) fn de_rangees(cle: K, libelle: crate::catalogue::Affiche, valeur: Option<ValeurDeCase>, parties: Vec<PartieDeLaFiche>) -> CaseDeLaFiche<K> {
-        CaseDeLaFiche { parties: Some(parties), ..CaseDeLaFiche::simple(cle, libelle, Forme::Rangees, valeur) }
+        CaseDeLaFiche { parties: Some(parties), ..CaseDeLaFiche::simple(cle, libelle, Forme::Rangees(&[]), valeur) }
     }
 }
 
@@ -868,7 +868,7 @@ fn case_du_champ(ctx: &Contexte, nom: NomDeFiche, c: &Champ, valeur: Option<Vale
     let sorte = sorte_de_la_case(c)?;
     let valeurs = c.declaree.as_ref().map(|d| d.valeurs).filter(|v| !v.is_empty());
     let forme = match (sorte, parties_decrites, &c.ligne, valeurs) {
-        (SorteDeCase::Structure, Some(_), Some(_), _) => Forme::Rangees,
+        (SorteDeCase::Structure, Some(_), Some(_), _) => Forme::Rangees(&[]),
         (SorteDeCase::Structure, Some(_), None, _) => Forme::Parties(&[]),
         (SorteDeCase::Structure, None, _, Some(_)) => Forme::Liste,
         (s, _, _, _) => forme_de(s),
@@ -990,6 +990,15 @@ fn forme_de(s: SorteDeCase) -> Forme {
         S::Html => Forme::Html,
         S::Structure => Forme::Objet,
     }
+}
+
+/// LA CASE `case` D'UNE FICHE `fiche` EST-ELLE UN TEXTE LIBRE (`Forme::TexteLong`, ce qu'une personne tape en phrases),
+/// par la forme qu'on la saisit (`forme_de`) ? Une case que la table ne declare pas n'en est pas un.
+pub(crate) fn est_un_texte_libre(fiche: NomDeFiche, case: CaseDeFiche) -> R<bool> {
+    Ok(match champs::champ(fiche, case)? {
+        Some(c) => forme_de(sorte_de_la_case(&c)?) == Forme::TexteLong,
+        None => false,
+    })
 }
 
 /// LA VALEUR `v` D'UNE CASE, LA GRANDEUR AU BOUT DE `chemin` DE SORTE `sorte` ECRITE A LA FRANCAISE (`texte::dans_sa_case`),

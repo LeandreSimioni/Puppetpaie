@@ -173,9 +173,9 @@ pub fn panne_de_google(faisait: CeQuOnFaisait, url: &Url, p: Panne) -> ErreurGoo
                 Ok(Some(raison)) => match raison.phrase() {
                     Some(phrase) => {
                         let detail = format!("HTTP {} : {}", code.as_str(), crate::transport::debut_lisible(&corps, 800));
-                        socle::echec::noter_echec(Some(Classe::Google), &detail);
+                        let ne = socle::echec::noter_et(Some(Classe::Google), detail.as_str());
                         let a_part = socle::echec::Lieu { detail: Some(detail), ..socle::echec::Lieu::default() };
-                        let echec = Echec { classe: Some(Classe::Google), phrase: phrase.to_string(), a_part: Some(a_part.into()) };
+                        let echec = Echec { phrase: phrase.to_string(), a_part: Some(a_part.into()), ..ne };
                         return ErreurGoogle { echec, statut: Some(code), raison: Some(raison), injoignable: false };
                     }
                     None => {

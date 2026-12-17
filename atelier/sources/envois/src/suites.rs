@@ -19,6 +19,8 @@ pub struct DepotRefuse {
     pub a_part: Option<socle::echec::APart>,
     /// Ce qui a ouvert le depot reel (`None` pour un test).
     pub repetition: Option<crate::journal::Ouverture>,
+    /// Ou le refus est ne (`socle::echec::Naissance`), que l'incident du depot lit.
+    pub ne: socle::echec::Naissance,
 }
 
 /// CE QU'UNE RELEVE A A DIRE, en phrases : ce qui n'a pas pu se faire (`incidents`), ce qu'un retour laisse a faire a

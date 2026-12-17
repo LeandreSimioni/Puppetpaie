@@ -1010,37 +1010,27 @@ pub fn page() -> Option<PageDite> {
 
 // ===================================================================================================== les echecs
 
-/// L'ENDROIT DU CODE OU EST NE LE REFUS DE PHRASE `message` (`socle::echec::ne_de`) : son `fichier:ligne`, tel que
-/// `#[track_caller]` le donne (`socle::echec::noter_echec`), a partir de la crate qui le porte (`Echoue::endroit`).
-/// `None` : aucun echec note ne s'y rattache. C'est lui qui separe deux causes d'un meme refus en deux incidents
-/// (`incidents::genre_d_un_refus`).
-pub fn endroit_du_refus(message: &str) -> Option<String> {
-    let l = socle::echec::echecs_notes();
-    socle::echec::ne_de(&l, message).map(Echoue::endroit)
-}
-
-/// La trace d'un refus : l'endroit ou son echec a ete construit (celui qui porte son message, sur quelque fil que ce
-/// soit, `socle::echec::ne_de`), et la chaine des echecs construits avant lui sur le meme fil, depuis `debut` (le debut
-/// de la route qui l'a rendu, quand on le sait) ou cinq secondes avant lui. `None` : aucun echec note ne s'y rattache.
-pub fn trace_du_refus(racine: &Path, message: &str, debut: Option<u64>) -> Option<String> {
+/// La trace d'un refus : l'endroit ou son echec est ne (`ne`, qu'il porte : `socle::echec::Naissance`), et la chaine des
+/// echecs construits avant lui sur le meme fil, depuis `debut` (le debut de la route qui l'a rendu, quand on le sait et
+/// qu'il est ne sur ce fil) ou cinq secondes avant lui. `None` : rien ne s'y rattache (ni naissance, ni debut).
+pub fn trace_du_refus(racine: &Path, ne: Option<&socle::echec::Naissance>, debut: Option<u64>) -> Option<String> {
     let l = socle::echec::echecs_notes();
     let ici = socle::echec::fil_courant();
-    let endroit = socle::echec::ne_de(&l, message);
-    let (fil, jusqu_a, depuis) = match (endroit, debut) {
-        (Some(e), Some(d)) if e.fil == ici => (e.fil.clone(), e.t, d.min(e.t)),
-        (Some(e), Some(_) | None) => (e.fil.clone(), e.t, e.t.saturating_sub(5_000)),
+    let (fil, jusqu_a, depuis) = match (ne, debut) {
+        (Some(n), Some(d)) if n.fil() == ici => (n.fil().to_string(), n.t(), d.min(n.t())),
+        (Some(n), Some(_) | None) => (n.fil().to_string(), n.t(), n.t().saturating_sub(5_000)),
         (None, Some(d)) => (ici, u64::MAX, d),
         (None, None) => return None,
     };
     let chaine: Vec<&Echoue> = l.iter().filter(|e| e.fil == fil && e.t >= depuis && e.t <= jusqu_a).collect();
-    if chaine.is_empty() && endroit.is_none() {
+    if chaine.is_empty() && ne.is_none() {
         return None;
     }
     let debut_chaine = chaine.len().saturating_sub(12);
     let mut t = String::new();
-    match endroit {
-        Some(e) => t.push_str(&format!("endroit : {} ({}), fil « {} »\n", e.ou, e.classe, e.fil)),
-        None => t.push_str("endroit : aucun echec note ne porte ce message (construit sans `erreur`)\n"),
+    match ne {
+        Some(n) => t.push_str(&format!("endroit : {}, fil « {} »\n", n.endroit(), n.fil())),
+        None => t.push_str("endroit : ce refus n'est pas ne d'un echec du moteur\n"),
     }
     t.push_str("echecs construits avant lui sur ce fil, du plus ancien au plus recent :\n");
     for e in &chaine[debut_chaine..] {

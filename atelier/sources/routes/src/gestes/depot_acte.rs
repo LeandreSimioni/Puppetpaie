@@ -850,7 +850,7 @@ fn suivre_la_dpae<T>(escalier: &Escalier, fichier: PathBuf, postee: Postee, preu
             // Sans la compagnie, les demandes de ses embauches ne s'examinent pas : cela se dit, une fois (ses suites ont
             // dit pourquoi), et se note.
             Err(pourquoi) => {
-                noter_la_demande_restee(&racine, mode, None, fait.mois, &pourquoi.phrase);
+                noter_la_demande_restee(&racine, mode, None, fait.mois, &pourquoi.phrase, Some(&pourquoi.ne));
                 fait.suites.push(DEMANDES_NON_EXAMINEES.to_string());
                 return puis(Err(pourquoi), &fichier, fait).map(Ensuite::Fait);
             }
@@ -858,7 +858,7 @@ fn suivre_la_dpae<T>(escalier: &Escalier, fichier: PathBuf, postee: Postee, preu
         // Les embauches que la copie agrafee declare ; sans elles, les demandes ne s'examinent pas, et la DPAE partie le dit.
         let Some(dpae) = fait.ligne.dpae() else {
             let defaut = "Défaut du logiciel : le dépôt d'une DPAE n'a pas noté de DPAE.";
-            noter_la_demande_restee(&racine, mode, None, fait.mois, defaut);
+            noter_la_demande_restee(&racine, mode, None, fait.mois, defaut, None);
             fait.suites.push(format!("{} {}", DEMANDES_NON_EXAMINEES, defaut));
             return puis(Ok(ctx), &fichier, fait).map(Ensuite::Fait);
         };
@@ -1011,7 +1011,7 @@ pub(crate) fn preparer_les_demandes(ctx: &Contexte, mois: Mois, paies: R<Vec<eng
     let (paies, lignes) = match paies.and_then(|paies| ad::a_combler(ctx, &paies, declarations::amorcage::EMBAUCHE, false).map(|l| (paies, l))) {
         Ok(x) => x,
         Err(e) => {
-            noter_la_demande_restee(&ctx.racine, mode, None, mois, &e.phrase);
+            noter_la_demande_restee(&ctx.racine, mode, None, mois, &e.phrase, Some(&e.ne));
             s.dit.push(format!("La demande de taux de prélèvement à la source n'est pas partie{} : {}", en, e.phrase));
             return s;
         }
@@ -1062,7 +1062,7 @@ pub(crate) fn preparer_les_demandes(ctx: &Contexte, mois: Mois, paies: R<Vec<eng
         Ok(fichiers) => s.restantes = retenues.into_iter().zip(fichiers).zip(marques).map(|((ligne, fichier), en_cours)| DemandeEcrite { qui: ctx.nomme(&ligne.salarie), ligne, fichier, _en_cours: en_cours }).collect(),
         Err(e) => {
             for l in &retenues {
-                noter_la_demande_restee(&ctx.racine, mode, Some(&l.salarie), mois, &e.phrase);
+                noter_la_demande_restee(&ctx.racine, mode, Some(&l.salarie), mois, &e.phrase, Some(&e.ne));
             }
             s.dit.push(format!("La demande de taux de prélèvement à la source n'est pas partie{} : {}", en, e.phrase));
         }
@@ -1172,7 +1172,7 @@ fn conclure(ctx: Result<&Contexte, &Echec>, s: &mut Demandes, d: &DemandeEcrite,
                     s.dit.push(format!("Ce qui suit la demande de taux de prélèvement à la source de {} n'a pas pu se faire : {}", qui_demande, pourquoi.phrase));
                 }
                 Err(e) => {
-                    noter_la_demande_restee(&s.racine, mode, Some(&l.salarie), mois, &e.phrase);
+                    noter_la_demande_restee(&s.racine, mode, Some(&l.salarie), mois, &e.phrase, Some(&e.ne));
                     s.dit.push(format!("La demande de taux de prélèvement à la source de {} n'est pas partie{} : {} Elle reste à demander.", qui_demande, s.en, e.phrase));
                 }
             }
@@ -1190,7 +1190,7 @@ fn conclure(ctx: Result<&Contexte, &Echec>, s: &mut Demandes, d: &DemandeEcrite,
                     (Some(_), _) => "son test n'a pas encore de réponse",
                     (None, true) => "son test n'a pas été fait",
                 };
-                noter_la_demande_restee(&ctx.racine, mode, Some(&l.salarie), mois, raison);
+                noter_la_demande_restee(&ctx.racine, mode, Some(&l.salarie), mois, raison, Some(&e.ne));
                 match s.en_attente.iter_mut().find(|(x, _)| *x == raison) {
                     Some((_, v)) => v.push(qui_demande),
                     None => s.en_attente.push((raison, vec![qui_demande])),
@@ -1198,12 +1198,12 @@ fn conclure(ctx: Result<&Contexte, &Echec>, s: &mut Demandes, d: &DemandeEcrite,
             }
             // Le test qui ne se relit pas se dit, avec ce qui a retenu la demande.
             Err(m) => {
-                noter_la_demande_restee(&ctx.racine, mode, Some(&l.salarie), mois, &m.phrase);
+                noter_la_demande_restee(&ctx.racine, mode, Some(&l.salarie), mois, &m.phrase, Some(&m.ne));
                 s.dit.push(format!("La demande de taux de prélèvement à la source de {} n'a pas pu partir : {} Elle reste à faire.", qui_demande, m.phrase));
             }
         },
         Err(e) => {
-            noter_la_demande_restee(&ctx.racine, mode, Some(&l.salarie), mois, &e.phrase);
+            noter_la_demande_restee(&ctx.racine, mode, Some(&l.salarie), mois, &e.phrase, Some(&e.ne));
             s.dit.push(format!("La demande de taux de prélèvement à la source de {} n'est pas partie{} : {} Elle reste à demander.", qui_demande, s.en, e.phrase));
         }
     }
@@ -1250,13 +1250,14 @@ fn en_test(mode: Mode) -> &'static str {
 /// UNE DEMANDE DE TAUX QUI NE PART PAS, EN REEL, est un defaut du logiciel (Leandre : une demande qui ne peut pas partir
 /// doit lui arriver en incident) et se note au journal des incidents : le salarie par sa cle, jamais son nom ni son NIR
 /// (aucun quand rien n'etait encore retenu), le mois, la raison. En test, rien ne se note. Une note qui ne s'ecrit pas ne
-/// fait rien echouer (la DPAE est partie, et la demande se dit dans la reponse) : elle se dit au journal du moteur.
-fn noter_la_demande_restee(racine: &Path, mode: Mode, salarie: Option<&IdSalarie>, mois: Mois, raison: &str) {
+/// fait rien echouer (la DPAE est partie, et la demande se dit dans la reponse) : elle se dit au journal du moteur. `ne` :
+/// ou est ne l'echec qui l'a retenue, quand un echec l'a retenue.
+fn noter_la_demande_restee(racine: &Path, mode: Mode, salarie: Option<&IdSalarie>, mois: Mois, raison: &str, ne: Option<&socle::echec::Naissance>) {
     if mode != Mode::Reel {
         return;
     }
     let resume = format!("La demande de taux de prélèvement à la source n'est pas partie : {}", raison);
-    let trace = compagnie::diagnostic::trace_du_refus(racine, raison, None);
+    let trace = compagnie::diagnostic::trace_du_refus(racine, ne, None);
     let note = compagnie::incidents::Note {
         nature: compagnie::incidents::LOGICIEL,
         resume: &resume,

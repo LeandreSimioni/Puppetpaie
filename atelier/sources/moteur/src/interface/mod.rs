@@ -589,7 +589,7 @@ impl Fenetre {
         eprintln!("{}", message);
         match self.phase() {
             Phase::Ouverte { racine, .. } => {
-                if let Err(e) = routes::marche(|| compagnie::incidents::depuis_exception(&racine, None, message, Some(compagnie::incidents::LOGICIEL), ou, (), None)) {
+                if let Err(e) = routes::marche(|| compagnie::incidents::depuis_exception(&racine, None, message, Some(compagnie::incidents::LOGICIEL), ou, (), None, None)) {
                     compagnie::diagnostic::noter_moteur(&format!("{} (le journal des incidents ne l'a pas noté : {})", message, e.phrase));
                 }
             }
