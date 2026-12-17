@@ -305,6 +305,11 @@ fn prouver(inst: &Path, geste: &str, mdp: Option<&Secret>) -> R<()> {
 /// portable, lui ajouter les systemes qui manquent). Ce qui
 /// ne se lit pas se dit en encart : regarder n'est jamais refuse.
 fn ou_est(inst: &Path) -> OuEstLeLogiciel {
+    // DANS LE NAVIGATEUR (la demo), le logiciel n'a ni dossier sur un poste, ni cle USB, ni systemes a ajouter : l'ecran
+    // ne montre rien (Leandre, 17/12/2026 : « retire-les de la démo »).
+    if cfg!(target_os = "wasi") {
+        return OuEstLeLogiciel { phrase: Phrase::fixe(""), ecran: EcranRendu::vide() };
+    }
     let mut encarts = Vec::new();
     let mut dit_du_rang = Vec::new();
     match dernier_ici(inst) {
@@ -359,7 +364,7 @@ fn ou_est(inst: &Path) -> OuEstLeLogiciel {
     if portable {
         dit_du_rang.push(format!("Il est portable. {}", COPIER_SOI_MEME));
     }
-    if !cfg!(target_os = "wasi") && en_cours.is_none() {
+    if en_cours.is_none() {
         let onedrive = racines_onedrive();
         dit_du_rang.extend(onedrive.iter().map(|r| format!("OneDrive synchronise : {}.", dit(r))));
         match qui_prouve(inst) {
