@@ -785,14 +785,41 @@ pub struct MontantRepris {
 /// recopier le montant, qui se date avec la grille (`grille_au`) ; une ligne que seule une grille porte (la base, ou
 /// l'accord qui la cree) ne vaut qu'aux jours ou cette grille lie la compagnie (`MinimumDeLAnnexe::peut_valoir`). Un minimum d'une heure que la grille fixe au mois le
 /// ramene a l'heure (`a_l_heure`), sur les heures du mois de cette grille (`Grille::heures_du_mois`), comme tout mensuel
-/// ramene a l'heure (`horaire_du_mensuel`) ; absent : il reprend le montant tel quel.
+/// ramene a l'heure (`horaire_du_mensuel`) ; absent : il reprend le montant tel quel. Un minimum d'une heure que le texte
+/// fixe par la ligne d'une grille d'une autre unite pour un nombre d'heures (« Lorsque le contrat est d'une durée comprise
+/// entre 5 heures et 8 heures, le mannequin est rémunéré conformément au salaire minimum journalier », CCN 3252, annexe V,
+/// art. 3.4.2, KALIARTI000051642282) la ramene a l'heure sur les heures que la reprise dit (`heures`), et sur elles
+/// seules : la grille garde son unite et ses propres heures (`Grille::heures_par_unite`). Des `heures` sans `a_l_heure`
+/// se refusent a la lecture ; sur une grille au mois, ou leur absence sur une grille d'une autre unite, a la lecture du
+/// minimum (`Convention::ligne_reprise`).
 #[derive(Debug, Clone, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[serde(try_from = "LigneRepriseEcrite")]
 pub struct LigneReprise {
     pub grille: String,
     pub ligne: CleDeGrille,
-    #[serde(default)]
     pub a_l_heure: bool,
+    pub heures: Option<HeuresParUnite>,
+}
+
+/// `LigneReprise` telle qu'elle s'ecrit, avant que sa lecture ne refuse des heures sans `a_l_heure`.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct LigneRepriseEcrite {
+    grille: String,
+    ligne: CleDeGrille,
+    #[serde(default)]
+    a_l_heure: bool,
+    heures: Option<HeuresParUnite>,
+}
+
+impl TryFrom<LigneRepriseEcrite> for LigneReprise {
+    type Error = &'static str;
+    fn try_from(l: LigneRepriseEcrite) -> Result<Self, &'static str> {
+        if l.heures.is_some() && !l.a_l_heure {
+            return Err("des `heures` ne servent qu'à ramener la ligne à l'heure : écrire `a_l_heure: true`, ou retirer `heures`");
+        }
+        Ok(LigneReprise { grille: l.grille, ligne: l.ligne, a_l_heure: l.a_l_heure, heures: l.heures })
+    }
 }
 
 /// UN MENSUEL RAMENE A L'HEURE, dans toute convention (le salaire de base d'un mois, la base mensuelle d'un CDDU de la
@@ -1139,7 +1166,8 @@ impl Convention {
 
     /// LE MONTANT DE LA LIGNE DE GRILLE QU'UN MINIMUM REPREND (`l`), pour le salarie `salarie` : la valeur de la ligne,
     /// majorations comprises (`Grille::valeurs_pour`, le meme calcul que pour la grille qui vise une ligne de paie ; sans
-    /// salarie, la valeur seule), ramenee a l'heure sur les heures du mois de la grille quand il le dit (`a_l_heure`), et
+    /// salarie, la valeur seule), ramenee a l'heure quand il le dit (`a_l_heure` : sur les heures du mois d'une grille au
+    /// mois, sur les `heures` de la reprise pour une grille d'une autre unite), et
     /// les majorations ajoutees. Une grille ou une ligne que la table n'a pas refuse (`livree`) : seul un minimum qui
     /// peut valoir dans cette grille se lit (`MinimumDeLAnnexe::peut_valoir`, `grille_de_la_ligne`).
     fn ligne_reprise(&self, l: &LigneReprise, salarie: Option<SalarieLu>) -> R<(MontantUnitaire, Vec<String>)> {
@@ -1150,14 +1178,23 @@ impl Convention {
         if !l.a_l_heure {
             return Ok((montant, majorees));
         }
-        // Seule une grille au mois se ramene a l'heure, sur ses heures du mois (`Grille::heures_du_mois`).
-        let heures = match grille.unite {
-            crate::catalogue::Unite::Mois => grille.heures_du_mois,
-            _ => None,
-        };
-        let faute = || socle::echec::livree(&BASE, &format!("grilles.{}.heures_du_mois", l.grille));
-        let heures = heures.ok_or_else(faute)?;
-        Ok((horaire_du_mensuel(montant, heures).ok_or_else(faute)?, majorees))
+        // Une grille au mois se ramene a l'heure sur ses heures du mois (`Grille::heures_du_mois`) ; une grille d'une
+        // autre unite, sur les heures que la reprise dit, au centime vers zero comme tout minimum ramene a l'heure depuis
+        // une unite (`engagement::minima::plancher_grilles`).
+        let dite = |cle: &str, quoi: &str| socle::echec::livree_dite(&BASE, cle, format!("{} : {}", ou(), quoi));
+        match (grille.unite, l.heures) {
+            (crate::catalogue::Unite::Mois, None) => {
+                let faute = || socle::echec::livree(&BASE, &format!("grilles.{}.heures_du_mois", l.grille));
+                let heures = grille.heures_du_mois.ok_or_else(faute)?;
+                Ok((horaire_du_mensuel(montant, heures).ok_or_else(faute)?, majorees))
+            }
+            (crate::catalogue::Unite::Mois, Some(_)) => Err(dite("heures", "une grille au mois se ramène à l'heure sur ses heures du mois : retirer `heures`")),
+            (unite, None) => Err(dite("heures", &format!("une grille qui paie {} se ramène à l'heure sur les heures que le texte donne à son unité : écrire `heures`", unite))),
+            (_, Some(h)) => {
+                let horaire = montant.par_heure_de_l_unite(h).ok_or_else(|| dite("heures", "des heures nulles ne ramènent rien à l'heure"))?;
+                Ok((horaire.au_centime_vers_zero(), majorees))
+            }
+        }
     }
 
     /// LA PARTIE DE LA CONVENTION QUE LA FICHE ENTREPRISE DIT (`annexe` : sa case « Annexe de la convention »), quand la
