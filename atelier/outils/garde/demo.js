@@ -37,7 +37,7 @@ const DEMARRAGE_MS = 60000;
 const GESTE_MS = 30000;
 
 async function principal() {
-  const archives = process.argv[2];
+  const archives = process.argv[2] && path.resolve(process.argv[2]);
   if (!archives || !fs.existsSync(path.join(archives, "onglet.wasm.gz"))) {
     process.stderr.write("usage : demo.js <dossier qui porte onglet.wasm.gz, demo.tar.gz et les archives des fictives>\n");
     process.exit(2);
@@ -50,7 +50,7 @@ async function principal() {
     if (chemin === "/logo-anime.svg") fichier = path.join(depot, "logiciel", "interface", "logo-anime.svg");
     else if (/^\/demo\/[^/]+\.(wasm|tar)\.gz$/.test(chemin)) fichier = path.join(archives, path.basename(chemin));
     else fichier = path.join(site, chemin.endsWith("/") ? chemin + "index.html" : chemin);
-    if (!fichier.startsWith(site) && !fichier.startsWith(path.resolve(archives)) && !fichier.endsWith("logo-anime.svg")) {
+    if (!fichier.startsWith(site) && !fichier.startsWith(archives) && !fichier.endsWith("logo-anime.svg")) {
       r.writeHead(403).end();
       return;
     }
