@@ -268,6 +268,7 @@ impl Charge {
                 _ if c.fiche => match fiche {
                     Some(f) => Masque::ParCase {
                         lu: crate::fiches::changement_lu(f),
+                        connue: |case| droit::fiche::CaseDeFiche::lire(case).is_some(),
                         de_la_case: Box::new(move |case| match droit::fiche::CaseDeFiche::lire(case) {
                             Some(case) => crate::fiches::masque_du_changement(f, case),
                             None => Ok(Masque::Entier),
@@ -283,6 +284,7 @@ impl Charge {
                 },
                 _ if c.carte => Masque::ParCase {
                     lu: engagement::carte::Changements::UN_SE_LIT,
+                    connue: |case| engagement::saisie::Champ::TOUS.iter().any(|c| c.nom() == case),
                     de_la_case: Box::new(|case| {
                         Ok(engagement::saisie::Champ::TOUS.iter().find(|c| c.nom() == case).map_or(Masque::Entier, |c| catalogue::Forme::masque_de_la_case(*c).masque()))
                     }),

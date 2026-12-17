@@ -805,8 +805,9 @@ pub enum Masque {
     ParCle(Box<dyn Fn(&str) -> R<Masque>>),
     /// Une liste de changements `{"case", "valeur"}` (ceux d'une fiche, d'une carte) : chacun que son type lit (`lu`), la
     /// case reste et la valeur selon ce que la fonction dit de sa case ; un changement que son type refuse peut tout
-    /// porter, et part entier, sa case comprise. Une valeur qui n'est ni liste ni nulle, entiere.
-    ParCase { lu: SeLit, de_la_case: Box<dyn Fn(&str) -> R<Masque>> },
+    /// porter : sa valeur et ses autres cles partent entieres, et sa case reste si elle est une case connue (`connue` :
+    /// un mot du logiciel, pris dans une liste fermee), entiere sinon. Une valeur qui n'est ni liste ni nulle, entiere.
+    ParCase { lu: SeLit, connue: fn(&str) -> bool, de_la_case: Box<dyn Fn(&str) -> R<Masque>> },
     /// Une valeur que son type lit (`lu`) se masque selon `si_lue` ; une valeur qu'il refuse peut tout porter (un nom tape
     /// dans la case d'un jour, d'un choix, d'un code), et part entiere.
     SiLisible { lu: SeLit, si_lue: Box<Masque> },
@@ -848,16 +849,21 @@ fn masquer_dans(v: &mut Value, m: &Masque, changer: &dyn Fn(&str) -> String) -> 
             Value::Null => {}
             Value::Bool(_) | Value::Number(_) | Value::String(_) => changer_les_textes_dans(v, &[], changer),
         },
-        Masque::ParCase { lu, de_la_case } => match v {
+        Masque::ParCase { lu, connue, de_la_case } => match v {
             Value::Array(l) => {
                 for x in l.iter_mut() {
-                    let case = x.get("case").and_then(Value::as_str).map(str::to_string).filter(|_| lu(x));
+                    let lisible = lu(x);
+                    let case = x.get("case").and_then(Value::as_str).map(str::to_string);
                     match (x, case) {
                         (Value::Object(o), Some(case)) => {
-                            let de_la_valeur = de_la_case(&case)?;
+                            // Lu par son type, la valeur selon sa case ; refuse, tout entier, sauf le nom d'une case connue.
+                            let de_la_valeur = match lisible {
+                                true => de_la_case(&case)?,
+                                false => Masque::Entier,
+                            };
                             for (k, y) in o.iter_mut() {
                                 match k.as_str() {
-                                    "case" => {}
+                                    "case" if lisible || connue(&case) => {}
                                     "valeur" => masquer_dans(y, &de_la_valeur, changer)?,
                                     _ => changer_les_textes_dans(y, &[], changer),
                                 }
