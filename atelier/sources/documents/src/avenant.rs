@@ -515,7 +515,7 @@ pub fn ent_du_mois(ctx: &Contexte, mois: Mois) -> droit::contexte::EntrepriseDuD
 /// l'archive), quand il differe de celui de son engagement. Le contrat d'un spectacle lit ses dates, ses cachets et son
 /// spectacle ; celui d'un permanent son salaire au mois et sa duree du travail (`contrat_ecrit::marqueurs_au_mois`) ;
 /// tous deux les mentions que la loi exige de tout contrat ecrit (`contrat_ecrit::poser_les_mentions`). `redaction` : le
-/// texte qu'on fabrique, ou celui qu'une version partie a fait signer (`contrat_ecrit::Redaction`).
+/// texte d'un contrat qu'on conclut, ou celui d'un contrat deja conclu que l'avenant redit (`contrat_ecrit::Redaction`).
 pub fn valeurs_de_la_paie(ctx: &Contexte, ent: &ChampsEntreprise, paie: &Paie, numero: Option<&NumeroContrat>, redaction: crate::contrat_ecrit::Redaction) -> R<Valeurs> {
     let eng = &paie.engagement;
     let nat = eng.nature.proprietes()?;

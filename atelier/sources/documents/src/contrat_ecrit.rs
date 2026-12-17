@@ -54,28 +54,30 @@ fn posee(m: &Valeurs, k: Marqueur) -> R<String> {
     m.get(&k).cloned().ok_or_else(|| socle::refus!("le contrat n'a pas de valeur {}", k))
 }
 
-/// QUEL TEXTE DU CONTRAT S'ECRIT : celui qu'on fabrique, ou qu'un avenant dit nouveau (`Neuve`) ; celui qu'une version
-/// partie a fait signer, qu'un avenant redit pour dire ce qui change (`Partie`, `routes::contrats`). Une version partie
-/// se redit telle qu'elle s'ecrivait quand elle est partie (AGENTS, « Une mise à jour ne ferme jamais une compagnie ») :
-/// rien de ce qu'elle n'avait pas ne lui est demande.
+/// QUEL TEXTE DU CONTRAT S'ECRIT : celui d'un contrat qu'on conclut (`Neuve`), ou celui d'un contrat deja conclu
+/// (`Conclu`, `routes::contrats`) : le texte qu'une version partie a fait signer, et le texte nouveau que son avenant
+/// lui donne. Un contrat conclu ne se reverifie pas contre ce qu'exige sa conclusion (l'accord qui l'institue, le
+/// cadre, sa duree, `poser_l_accord_du_cdd_a_objet_defini`) : il est signe, l'avenant ne change que ce qu'il change ; et
+/// il se redit tel qu'il s'ecrivait quand il est parti (AGENTS, « Une mise à jour ne ferme jamais une compagnie ») :
+/// rien de ce qu'il n'avait pas ne lui est demande.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Redaction {
     Neuve,
-    Partie,
+    Conclu,
 }
 
 /// LE CONTRAT EST-IL UN CDD A OBJET DEFINI, dont le texte porte les mentions de L1242-12-1 ? Son motif de recours le dit
-/// (`Nature::motif_a_objet_defini`). Une version partie dont la saisie ne dit aucune des trois cases de ces mentions
-/// (le projet, les taches, l'evenement de fin : un contrat de ce motif ne part pas sans elles, `marqueurs_au_mois`) est
-/// partie quand elles n'existaient pas : un CDD de ce motif s'ecrivait alors comme les autres, avec son terme, sans
-/// l'accord ni les trois cases, et c'est ce texte que l'avenant redit.
+/// (`Nature::motif_a_objet_defini`). Un contrat conclu dont la saisie ne dit aucune des trois cases de ces mentions
+/// (le projet, les taches, l'evenement de fin : un contrat de ce motif ne se conclut pas sans elles, `marqueurs_au_mois`)
+/// est parti quand elles n'existaient pas : un CDD de ce motif s'ecrivait alors comme les autres, avec son terme, sans
+/// l'accord ni les trois cases, et c'est ce texte que l'avenant redit et modifie.
 fn a_objet_defini(eng: &Engagement, nat: &Nature, redaction: Redaction) -> bool {
     if !eng.motif_recours.is_some_and(|c| nat.motif_a_objet_defini(c)) {
         return false;
     }
     let e = &eng.ecrit;
     let ecrite_sans_ses_mentions = e.objet_defini_projet.is_none() && e.objet_defini_taches.is_none() && e.objet_defini_fin.is_none();
-    !(redaction == Redaction::Partie && ecrite_sans_ses_mentions)
+    !(redaction == Redaction::Conclu && ecrite_sans_ses_mentions)
 }
 
 /// CE QUE LE CDD A OBJET DEFINI DEMANDE A LA CONVENTION ET A L'ENGAGEMENT, pose ou refuse en le nommant : l'accord de
@@ -85,16 +87,33 @@ fn a_objet_defini(eng: &Engagement, nat: &Nature, redaction: Redaction) -> bool 
 /// S21.G00.40.002) ; sa duree, de sa date de debut a sa fin previsible (L1242-8-2, `DureeDUnObjetDefini`) ; le numero de
 /// certification de l'employeur quand l'accord le met au contrat (3252, annexe IV, art. 2.3, 1°). Textes :
 /// `atelier/reference/sources/legi-extrait-20261217/legi-extrait-code-du-travail-cdd-objet-defini-20261217.md`.
+/// Un contrat deja conclu (`Redaction::Conclu`) ne se reverifie pas contre ces conditions, qui sont celles de sa
+/// conclusion : il redit l'accord et le numero de certification qu'il porte, et rien ne lui est refuse.
 fn poser_l_accord_du_cdd_a_objet_defini(
     eng: &Engagement,
     nat: &Nature,
     code: natures::MotifDeRecours,
     ent: &droit::fiche::ChampsEntreprise,
     sal: &droit::fiche::ChampsSalarie,
+    redaction: Redaction,
     nom: &str,
     m: &mut Valeurs,
 ) -> R<()> {
     let idcc = ent.idcc.dite();
+    if redaction == Redaction::Conclu {
+        if let Some(clause) = droit::clauses::cdd_a_objet_defini(idcc)? {
+            let annexe_juste = clause.annexe.is_none_or(|a| ent.annexe_convention.dite().copied() == Some(a));
+            if annexe_juste {
+                m.insert(Marqueur::ContratObjetDefiniAccord, clause.accord);
+                if clause.certification_au_contrat == Some(true) {
+                    if let Some(numero) = ent.certification_sociale.dite().map(|s| s.trim()).filter(|s| !s.is_empty()) {
+                        m.insert(Marqueur::EmployeurCertification, numero.to_string());
+                    }
+                }
+            }
+        }
+        return Ok(());
+    }
     let clause = droit::clauses::cdd_a_objet_defini(idcc)?.ok_or_else(|| {
         socle::refus!(
             "Le contrat de {} est un CDD à objet défini : il porte « l'intitulé et les références de l'accord collectif qui institue ce contrat » (L. 1242-12-1, 2°), et le logiciel ne connaît pas d'accord qui l'institue dans {} (L. 1242-2, 6° : un accord de branche étendu ou, à défaut, un accord d'entreprise). Choisir un autre motif de recours sur la carte. Rien n'est écrit.",
@@ -201,15 +220,22 @@ pub fn marqueurs_au_mois(paie: &Paie, regles: &droit::catalogue::Regles, nat: &N
         // ou le resultat qui y met fin (5°) ; sa duree previsible (3°) est sa fin, posee ci-dessus. Sa mention (1°) est
         // le libelle de son motif.
         if objet_defini {
-            poser_l_accord_du_cdd_a_objet_defini(eng, nat, code, ent, sal, &nom, m)?;
+            poser_l_accord_du_cdd_a_objet_defini(eng, nat, code, ent, sal, redaction, &nom, m)?;
             let mentions: [(Marqueur, Option<String>, &str, &str); 3] = [
                 (Marqueur::ContratObjetDefiniProjet, ecrit(eng, |c| c.objet_defini_projet.as_deref()), "une clause descriptive du projet » (L. 1242-12-1, 3°)", "Projet"),
                 (Marqueur::ContratObjetDefiniTaches, ecrit(eng, |c| c.objet_defini_taches.as_deref()), "la définition des tâches pour lesquelles le contrat est conclu » (L. 1242-12-1, 4°)", "Tâches"),
                 (Marqueur::ContratObjetDefiniFin, ecrit(eng, |c| c.objet_defini_fin.as_deref()), "l'évènement ou le résultat objectif déterminant la fin de la relation contractuelle » (L. 1242-12-1, 5°)", "Évènement de fin"),
             ];
             for (marqueur, valeur, quoi, case) in mentions {
-                let v = valeur.ok_or_else(|| socle::refus!("Le contrat de {} est un CDD à objet défini : il comporte « {} L'écrire sur la carte de l'engagement (case « {} »). Rien n'est écrit.", nom, quoi, case))?;
-                m.insert(marqueur, v);
+                match valeur {
+                    Some(v) => {
+                        m.insert(marqueur, v);
+                    }
+                    // Un contrat conclu redit les mentions qu'il porte ; il ne se refuse pas pour une mention que sa
+                    // conclusion n'a pas eue.
+                    None if redaction == Redaction::Conclu => {}
+                    None => return Err(socle::refus!("Le contrat de {} est un CDD à objet défini : il comporte « {} L'écrire sur la carte de l'engagement (case « {} »). Rien n'est écrit.", nom, quoi, case)),
+                }
             }
         }
     }
@@ -355,8 +381,8 @@ impl Organismes {
 /// d'un contrat d'usage, la periode d'essai (L1242-12, 6° ; R1221-34, 7°), les organismes de retraite complementaire et
 /// de prevoyance (L1242-12, 8° ; R1221-34, 14°), les mentions de renvoi (R1221-34, 8° a 10° et 14°, que R1221-35 permet
 /// de dire par un renvoi aux textes), et les clauses particulieres de l'engagement, s'il en dit (le modele les imprime
-/// par un alinea `[si contrat.clauses_particulieres]`). `redaction` : le texte qu'on fabrique, ou celui d'une version
-/// partie (`Redaction`).
+/// par un alinea `[si contrat.clauses_particulieres]`). `redaction` : le texte d'un contrat qu'on conclut, ou d'un
+/// contrat deja conclu (`Redaction`).
 pub fn poser_les_mentions(ctx: &Contexte, ent: &droit::fiche::ChampsEntreprise, sal: &droit::fiche::ChampsSalarie, eng: &Engagement, nat: &Nature, redaction: Redaction, m: &mut Valeurs) -> R<()> {
     let nom = qui(m)?;
     // LA CATEGORIE D'EMPLOI : le classement conventionnel (S21.G00.40.002), sinon le statut cadre ou non cadre de la
