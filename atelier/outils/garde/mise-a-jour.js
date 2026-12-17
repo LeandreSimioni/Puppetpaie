@@ -66,6 +66,14 @@ function principal() {
   // Les compagnies de l'installation d'avant, ouvertes par son code.
   const compagnies = fs.readdirSync(path.join(inst, "fictives"), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => path.join(inst, "fictives", d.name));
   if (compagnies.length < 2) throw new Error(`l'installation d'avant n'a pas ses deux fictives`);
+  // Une version d'avant qui ne démarre pas ici ne se met à jour nulle part : ce garde n'a rien à éprouver, et la
+  // bloquer retiendrait aussi la version qui la corrige. Il le dit, sans arrêter « Publier » ; tout ce qui suit est rouge.
+  try {
+    for (const c of compagnies) route(moteur, "configuration", c);
+  } catch (e) {
+    process.stdout.write(`::warning::La ${avant} ne démarre pas ici : sa mise à jour n'est pas éprouvée (${e.message.slice(0, 300)}).\n`);
+    return;
+  }
   for (const c of compagnies) route(moteur, "ouverture", c);
   process.stderr.write(`— la ${avant} ouvre ses ${compagnies.length} compagnies\n`);
 
@@ -85,7 +93,10 @@ function principal() {
   // La neuve, à la place de l'ancienne : l'accueil, puis chaque compagnie que l'ancienne a ouverte.
   for (const p of fs.readdirSync(dossier)) fs.chmodSync(path.join(dossier, p), 0o755);
   route(moteur, "compagnies");
-  for (const c of compagnies) route(moteur, "ouverture", c);
+  for (const c of compagnies) {
+    route(moteur, "ouverture", c);
+    route(moteur, "configuration", c);
+  }
   process.stdout.write(`La mise à jour de la ${avant} à la ${neuve} passe, et ses ${compagnies.length} compagnies s'ouvrent.\n`);
 }
 

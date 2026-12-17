@@ -99,8 +99,8 @@ jobs:
           retention-days: 1
 
   # LINUX SE COMPILE SUR UBUNTU 24.04, PAS SUR LA DERNIERE : un programme Linux exige la glibc de la machine qui le
-  # compile, au moins. Du 05 au 16/12/2026, `ubuntu-latest` etait Ubuntu 26.04 (glibc 2.43) : le moteur et la fenetre
-  # publies ne demarraient sur aucune Ubuntu 24.04. Le passage `publier` lance ce qui part sur cette meme Ubuntu.
+  # compile, au moins. Depuis au moins le 05/12/2026, `ubuntu-latest` est Ubuntu 26.04 (glibc 2.43) : le moteur et la
+  # fenetre publies jusqu'a la 2026.12.17 ne demarrent sur aucune Ubuntu 24.04. Le passage `publier` lance ce qui part sur cette meme Ubuntu.
   fabriquer:
     needs: relever
     if: github.repository == 'LeandreSimioni/PuppetPaie' && github.ref == 'refs/heads/main'

@@ -32,8 +32,10 @@ const SYSTEME = WINDOWS ? "windows" : process.platform === "darwin" ? "mac" : "l
 // La fenêtre qui démarre doit tenir ce temps sans s'arrêter.
 const TENUE_MS = 20000;
 
-// Décompresser : `unzip`, ou sous Windows le `tar` du système, qui lit le zip.
-const deballer = (archive, dans) => (WINDOWS ? execFileSync("tar", ["-xf", archive, "-C", dans]) : execFileSync("unzip", ["-q", "-o", archive, "-d", dans]));
+// Décompresser : `unzip`, ou sous Windows le `tar` du système, qui lit le zip (par son chemin : celui de Git, devant
+// dans le PATH d'un `bash`, ne le lit pas).
+const TAR_DE_WINDOWS = path.join(process.env.SystemRoot || "C:\\Windows", "System32", "tar.exe");
+const deballer = (archive, dans) => (WINDOWS ? execFileSync(TAR_DE_WINDOWS, ["-xf", archive, "-C", dans]) : execFileSync("unzip", ["-q", "-o", archive, "-d", dans]));
 
 const env = { ...process.env, PUPPETPAIE_ESSAIS_HORS_RESEAU: "1" };
 for (const v of ["PUPPETPAIE_CODE", "PUPPETPAIE_MOTDEPASSE"]) delete env[v];
@@ -63,7 +65,9 @@ function essayer(inst, fictives, quoi) {
   const catalogue = JSON.parse(fs.readFileSync(path.join(inst, "logiciel", "donnees", "fictives-livrees.json"), "utf8")).fictives;
   if (catalogue.length < 2) throw new Error(`${quoi} : le catalogue des fictives n'en nomme pas deux`);
   for (const f of catalogue) {
+    // `ouverture` ne refuse jamais ; `configuration` refuse si la compagnie ne se lit pas.
     route(programme, "ouverture", path.join(inst, "fictives", f.dossier));
+    route(programme, "configuration", path.join(inst, "fictives", f.dossier));
     process.stderr.write(`— ${quoi} : ${f.dossier} s'ouvre\n`);
   }
   return programme;
@@ -78,8 +82,12 @@ async function tenir(programme) {
     p.on("error", (e) => { clearTimeout(t); ok(`elle ne se lance pas (${e.message})`); });
   });
   if (fin) throw new Error(`la fenêtre de Windows : ${fin}`);
+  // Tenir ne suffit pas : sans sa fenêtre, le programme ouvre le navigateur et attend. La fenêtre, c'est WebView2 qui
+  // l'affiche (`msedgewebview2.exe`, lancé par elle).
+  const vues = execFileSync("tasklist", ["/FI", "IMAGENAME eq msedgewebview2.exe", "/FO", "CSV", "/NH"]).toString();
   try { execFileSync("taskkill", ["/F", "/T", "/PID", String(p.pid)]); } catch (e) { /* déjà partie */ }
-  process.stderr.write(`— la fenêtre de Windows tient ${TENUE_MS / 1000} s\n`);
+  if (!/msedgewebview2\.exe/i.test(vues)) throw new Error("la fenêtre de Windows : le programme tient, mais WebView2 n'affiche rien (pas de msedgewebview2.exe)");
+  process.stderr.write(`— la fenêtre de Windows s'affiche et tient ${TENUE_MS / 1000} s\n`);
 }
 
 async function principal() {
