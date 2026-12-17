@@ -2810,6 +2810,7 @@
     "indemnite_depart_retraite": {"source": {"fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail", "emetteur": "loi", "article": "L1237-9", "citation": "Titre III : Rupture du contrat de travail à durée indéterminée […] Sous-section 3 : Départ volontaire à la retraite."}},
     "indemnite_depart_retraite_conventionnelle": {"source": {"fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail", "emetteur": "loi", "article": "L1237-9", "citation": "Titre III : Rupture du contrat de travail à durée indéterminée […] Sous-section 3 : Départ volontaire à la retraite."}}
   },
+  "primes_annuelles": {},
   "repetitions": {
     "cachet_repetition": {"source": {"idcc": "3090", "emetteur": "convention", "article": "KALIARTI000028157829", "citation": "Le cachet de répétition est un cachet journalier indivisible, fixé au même montant, qu'il y ait 1 ou 2 services de répétition de 4 heures dans la même journée."}},
     "repetition": {"source": {"idcc": "3090", "emetteur": "convention", "article": "KALIARTI000028157526", "citation": "Une rémunération est due à tout artiste-interprète pour chaque service de répétition auquel il a été convoqué par lettre officielle ou par note au tableau de service et auquel il aura participé."}}

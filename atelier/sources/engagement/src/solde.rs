@@ -1410,8 +1410,7 @@ fn salaire_de_reference(
     if let Some(r) = lue {
         return Ok(r.clone());
     }
-    let (douze, trois) = bruts_precedents(ctx, compagnie, e, mois, arret_de_sante()?)?;
-    let r = permanents::salaire_de_reference(&douze, &trois)?;
+    let r = permanents::salaire_de_reference(&bruts_precedents(ctx, compagnie, e, mois, arret_de_sante()?)?)?;
     *lue = Some(r.clone());
     Ok(r)
 }
@@ -1426,8 +1425,9 @@ fn salaire_de_reference(
 /// compte pas, que d'autres salaries y soient payes ou non. Un salarie en arret pour sa sante a la fin du contrat prend
 /// les mois d'avant cet arret ; une autre suspension sans salaire ne deplace rien, et ses mois comptent pour ce qu'ils
 /// ont verse, zero s'ils n'ont rien verse (`droit::permanents::mois_du_salaire_de_reference`, qui cite les textes). Chaque
-/// mois se lit par `brut_d_un_mois_de_service`.
-fn bruts_precedents(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, e: &Carte, mois: Mois, arret: Option<socle::date::Jour>) -> R<(Vec<Montant>, Vec<Montant>)> {
+/// mois se lit par `brut_d_un_mois_de_service`, du plus recent au plus ancien : les trois premiers sont les trois derniers
+/// mois.
+fn bruts_precedents(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, e: &Carte, mois: Mois, arret: Option<socle::date::Jour>) -> R<Vec<permanents::BrutDuMoisDeReference>> {
     let salarie = salarie_de(e)?;
     let depuis = compagnie.debut_du_service(e)?;
     let refus = |pourquoi: String| {
@@ -1445,8 +1445,7 @@ fn bruts_precedents(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, e: &Cart
             bruts.push(brut_d_un_mois_de_service(ctx, &v, e, m, depuis)?.map_err(refus)?);
         }
     }
-    let trois = bruts.iter().take(3).copied().collect();
-    Ok((bruts, trois))
+    Ok(bruts)
 }
 
 /// LE PREMIER JOUR DE L'ARRET POUR SA SANTE EN COURS A LA FIN `fin` du contrat de la carte `e`
@@ -1486,7 +1485,7 @@ fn remuneration_du_contrat(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, e
     if !lus.is_empty() {
         let v = crate::variables::panier(ctx, compagnie, &ctx.fiche_de(salarie)?.id, lus.iter().copied().collect());
         for m in lus {
-            total += brut_d_un_mois_de_service(ctx, &v, e, m, debut)?.map_err(refus)?;
+            total += brut_d_un_mois_de_service(ctx, &v, e, m, debut)?.map_err(refus)?.total();
         }
     }
     Ok(total)
@@ -1502,13 +1501,17 @@ fn remuneration_du_contrat(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, e
 /// n'est pas un zero), et le refus dit les trois gestes qui la font connaitre (valider l'engagement d'ici qui le paie,
 /// importer la paie de l'ancien logiciel, ou corriger le debut du contrat) ; ou une paie reprise ne dit pas
 /// son brut.
+///
+/// Ses deux parts (`permanents::BrutDuMoisDeReference`) : ce que les lignes soumises d'une paie validee paient sous une
+/// rubrique de prime annuelle (`Rubrique::prime_annuelle`) est sa part de primes annuelles, le reste de son brut est
+/// ordinaire. Une paie reprise ne dit pas ses rubriques : son brut entier est ordinaire.
 fn brut_d_un_mois_de_service(
     ctx: &Contexte,
     v: &crate::variables::VariablesDUnePaie,
     e: &Carte,
     m: Mois,
     debut: socle::date::Jour,
-) -> R<Result<Montant, String>> {
+) -> R<Result<permanents::BrutDuMoisDeReference, String>> {
     let paies = v.versees(m)?;
     if paies.is_empty() {
         return Ok(Err(format!(
@@ -1520,6 +1523,18 @@ fn brut_d_un_mois_de_service(
             debut.jj_mm_aaaa()
         )));
     }
-    let brut: Option<Montant> = paies.iter().map(crate::etats::PaieAnterieure::brut).sum();
-    Ok(brut.ok_or_else(|| brut_non_dit(m)))
+    let Some(brut) = paies.iter().map(crate::etats::PaieAnterieure::brut).sum::<Option<Montant>>() else {
+        return Ok(Err(brut_non_dit(m)));
+    };
+    let catalogues = ctx.lu.catalogues()?;
+    let mut primes_annuelles = Montant::ZERO;
+    for p in &paies {
+        let crate::etats::PaieAnterieure::Validee(p) = p else { continue };
+        for l in p.remuneration.iter().filter(|l| l.soumis) {
+            if catalogues.rubrique(&l.code, &ctx.lue_au)?.prime_annuelle {
+                primes_annuelles += l.montant;
+            }
+        }
+    }
+    Ok(Ok(permanents::BrutDuMoisDeReference { ordinaire: brut - primes_annuelles, primes_annuelles }))
 }
