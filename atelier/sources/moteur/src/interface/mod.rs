@@ -69,13 +69,17 @@ const CALE: &str = r#"<script>
   window.serveurRepond = serveurRepond;
   // Une demande qui n'a pas eu de reponse : le plus souvent, la connexion du poste a coupe celle-la seule ; `injoignable`
   // le dit a la page, qui peut redemander une lecture, et la phrase dit seulement qu'il n'a pas repondu a l'instant.
-  // PuppetPaie qui ne repond plus du tout se dit arrete (`arrete`), avec ce qu'il y a a faire.
-  const parti = () => serveurRepond().then((oui) => ({ ok: false, injoignable: true, arrete: !oui, refus: { phrase: oui ? PHRASES.perdu_court : PHRASES.perdu } }));
+  // PuppetPaie qui ne repond plus du tout se dit arrete (`arrete`), avec ce qu'il y a a faire. « Regardez si c'est fait »
+  // ne se dit que d'une route qui ecrit : une lecture (son acte dans le catalogue de la page) et un geste de la fenetre
+  // n'ont rien pu faire.
+  const lit = (nom) => typeof CATALOGUE !== "undefined" && !!CATALOGUE[nom] && CATALOGUE[nom].acte === "lit";
+  window.phraseSansReponse = (nom) => (lit(nom) ? PHRASES.perdu_lecture : PHRASES.perdu_court);
+  const parti = (phrase) => () => serveurRepond().then((oui) => ({ ok: false, injoignable: true, arrete: !oui, refus: { phrase: oui ? phrase : PHRASES.perdu } }));
   const appel = (nom, args) => fetch("/lanceur/" + nom, {
       method: "POST",
       headers: { "Content-Type": "application/json", "X-Jeton": JETON },
       body: JSON.stringify(args),
-    }).then(lire, parti)
+    }).then(lire, parti(PHRASES.perdu_lecture))
       .then((d) => {
         if (d && d.recharger) location.replace("/");
         return d;
@@ -90,7 +94,7 @@ const CALE: &str = r#"<script>
       method: "POST",
       headers: { "Content-Type": "application/json", "X-Jeton": JETON },
       body: JSON.stringify(charge),
-    }).then(lire, parti);
+    }).then(lire, parti(window.phraseSansReponse(nom)));
   document.addEventListener("DOMContentLoaded", () => window.dispatchEvent(new Event("pywebviewready")));
 })();
 </script>
@@ -1913,7 +1917,11 @@ enum Signal {
 #[derive(Serialize)]
 struct PhrasesDeLaFenetre {
     perdu: &'static str,
+    /// Une demande sans reponse d'une route qui ecrit (son acte n'est pas `lit`, `routes::catalogue::Acte`) : elle a pu se
+    /// faire.
     perdu_court: &'static str,
+    /// Une demande sans reponse d'une lecture, ou d'un geste de la fenetre elle-meme : rien n'a pu s'ecrire.
+    perdu_lecture: &'static str,
     illisible: &'static str,
     lecture_absente: &'static str,
 }
@@ -1921,6 +1929,7 @@ struct PhrasesDeLaFenetre {
 const PHRASES_DE_LA_FENETRE: PhrasesDeLaFenetre = PhrasesDeLaFenetre {
     perdu: "PuppetPaie s'est arrêté. Relancez-le, puis rechargez cette page : ce qui n'était pas encore enregistré sera à refaire.",
     perdu_court: "PuppetPaie n'a pas répondu à l'instant : regardez si c'est fait avant de recommencer.",
+    perdu_lecture: "PuppetPaie n'a pas répondu à l'instant.",
     illisible: "PuppetPaie a répondu sans dire pourquoi. Rien n'est sûr d'avoir été enregistré.",
     lecture_absente: "Lecture absente de l'état du mois.",
 };

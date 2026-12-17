@@ -300,7 +300,7 @@ async function appelerMoteur(route, charge = {}) {
     // connexion du poste qui coupe emporte parfois celle-là seule) : on le lui demande, et seul un PuppetPaie qui ne
     // répond plus du tout se dit arrêté.
     if (!(await serveurRepond())) serveurPerdu();
-    const perdu = new Error(PHRASES_FENETRE.perdu_court);
+    const perdu = new Error(window.phraseSansReponse(route));
     // Ce n'est pas un défaut de la page, et de toute façon le journal des
     // incidents vit derrière ce serveur-là : le rapport n'arriverait nulle
     // part. Voir `noterIncident`.
