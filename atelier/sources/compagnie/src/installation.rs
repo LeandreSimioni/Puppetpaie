@@ -683,7 +683,8 @@ fn sous_dossiers(dossier: &Path) -> R<Vec<PathBuf>> {
 /// UN DOSSIER QUI NE PORTE PAS DE COMPAGNIE, sous le nom de l'une : ni fiche Employeur, ni reprise du Drive en cours.
 /// C'est ce que laisse le desinstalleur d'une version qui posait les fictives (il ne retire que les fichiers qu'il a
 /// poses, `atelier/installeur/puppetpaie.nsi`), ou une ecriture venue apres la compagnie. Ce n'est pas une compagnie
-/// (`sous_dossiers`) : la fictive du catalogue de ce nom n'est pas la (`fictive_posee`), et la recevoir le remplace.
+/// (`sous_dossiers`) : la fictive du catalogue de ce nom n'est pas la (`fictive_posee`), et la recevoir le met de cote
+/// (`maj::mettre_de_cote`).
 pub fn reste_sans_compagnie(d: &Path) -> bool {
     d.is_dir() && !droit::contexte::ENTREPRISE.dans(d).is_file() && !en_reprise(d)
 }

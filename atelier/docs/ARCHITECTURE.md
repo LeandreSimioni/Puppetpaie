@@ -5489,7 +5489,8 @@ une fictive déjà là. **« Là » se lit d'une seule fonction** (#1004,
 `installation::fictive_posee`) : la tuile, le clic et la pose la lisent ; un dossier
 sans fiche Employeur ni reprise en cours (`installation::reste_sans_compagnie`, ce que
 laisse le désinstalleur d'une version qui posait les fictives) n'est pas une compagnie,
-la tuile se montre et la fictive reçue le remplace. La route rend l'avancement (`AvancementDesFictives`), que la
+la tuile se montre et la fictive reçue prend sa place ; le reste se met de côté dans
+`maj/fictives-avant/` (`maj::mettre_de_cote`), comme ce qu'une livraison remplace. La route rend l'avancement (`AvancementDesFictives`), que la
 page relit jusqu'à `fini` ; `moteur route` attend la fin (`Options::au_terminal`).
 « Remettre à zéro » (`DemandeDeFictive::RemiseAZero`) retélécharge de même et
 remplace la fictive, en gardant ce qui appartient au poste (`PROPRES_AU_POSTE`) ;

@@ -1252,6 +1252,29 @@ fn version_de_l_archive(octets: &[u8]) -> R<VersionDuLogiciel> {
 /// (`maj/fictives-pretes/fictives/`) ; `poser_les_fictives_pretes` la met en place.
 const FICTIVES_PRETES: &str = "fictives-pretes";
 
+/// CE QUI EST MIS DE COTE DE `fictives/` (`maj/fictives-avant/`) : ce qu'une livraison remplace ou retire, et un reste
+/// sous le nom d'une fictive (`installation::reste_sans_compagnie`) que la fictive recue au clic remplace. Rien n'y est
+/// efface d'emblee ; la pose de la livraison suivante (`poser_les_fictives_pretes`) le vide.
+const FICTIVES_AVANT: &str = "fictives-avant";
+
+/// LE DOSSIER `nom` DE `fictives/` MIS DE COTE (`FICTIVES_AVANT`), s'il est la ; un dossier deja mis de cote sous ce nom
+/// garde sa place, et celui-ci prend le premier nom libre (`<nom>.2`, `<nom>.3`…).
+fn mettre_de_cote(inst: &Path, nom: &NomDeFichier) -> R<()> {
+    let d = dossier_des_fictives(inst).join(nom);
+    if !d.exists() {
+        return Ok(());
+    }
+    let avant = dossier_maj(inst).join(FICTIVES_AVANT);
+    std::fs::create_dir_all(&avant).map_err(|e| socle::echec::du_disque(&avant, &e))?;
+    let mut cible = avant.join(nom);
+    let mut rang = 2;
+    while cible.exists() {
+        cible = avant.join(format!("{nom}.{rang}"));
+        rang += 1;
+    }
+    std::fs::rename(&d, &cible).map_err(|e| socle::echec::du_disque(&d, &e))
+}
+
 /// LES FICTIVES RECUES AU CLIC (`fictive_au_clic`) : l'archive des fictives deballee dans `maj/fictives-recues/fictives/`,
 /// le temps de poser celle qu'on demande ; le dossier s'efface ensuite.
 const FICTIVES_RECUES: &str = "fictives-recues";
@@ -1640,13 +1663,10 @@ fn poser_les_recues(inst: &Path, recues: &Path, demande: &DemandeDeFictive) -> R
                 if crate::installation::fictive_posee(&cible) {
                     continue;
                 }
-                // Un reste sous son nom (`installation::reste_sans_compagnie`) n'est pas une compagnie : la fictive le
-                // remplace.
-                if cible.exists() {
-                    crate::installation::remplacer_la_fictive(&cible, &p)?;
-                } else {
-                    std::fs::rename(&p, &cible).map_err(|e| socle::echec::du_disque(&cible, &e))?;
-                }
+                // Un reste sous son nom (`installation::reste_sans_compagnie`) n'est pas une compagnie : il se met de
+                // cote, comme a la pose d'une livraison, et la fictive prend sa place.
+                mettre_de_cote(inst, &n)?;
+                std::fs::rename(&p, &cible).map_err(|e| socle::echec::du_disque(&cible, &e))?;
                 retenir(&n);
             }
             if !crate::installation::fictive_posee(&poste.join(demandee)) {
@@ -1700,7 +1720,7 @@ pub fn poser_les_fictives_pretes(inst: &Path) -> Option<String> {
     let Some(empreinte) = nouvelle.empreinte.clone() else {
         return Some("Compagnies fictives non posees : la livraison prete ne dit pas son empreinte.".to_string());
     };
-    let avant = dossier_maj(inst).join("fictives-avant");
+    let avant = dossier_maj(inst).join(FICTIVES_AVANT);
     if let Err(e) = socle::fichiers::effacer(&avant).and_then(|()| std::fs::create_dir_all(&poste).map_err(|e| socle::echec::du_disque(&poste, &e))) {
         return Some(format!("Compagnies fictives non posees : {}", e.phrase));
     }
@@ -1717,14 +1737,7 @@ pub fn poser_les_fictives_pretes(inst: &Path) -> Option<String> {
             None => marquee_comme_livree(&d, nom)?,
         })
     };
-    let ecarter = |nom: &NomDeFichier| -> R<()> {
-        let d = poste.join(nom);
-        if d.exists() {
-            std::fs::create_dir_all(&avant).map_err(|e| refus(e.to_string()))?;
-            std::fs::rename(&d, avant.join(nom)).map_err(|e| socle::echec::du_disque(&d, &e))?;
-        }
-        Ok(())
-    };
+    let ecarter = |nom: &NomDeFichier| mettre_de_cote(inst, nom);
     let mut posees = std::collections::BTreeMap::new();
     let mut dit = Vec::new();
     let mut manque = false;
