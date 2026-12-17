@@ -992,13 +992,25 @@ fn forme_de(s: SorteDeCase) -> Forme {
     }
 }
 
-/// LA CASE `case` D'UNE FICHE `fiche` EST-ELLE UN TEXTE LIBRE (`Forme::TexteLong`, ce qu'une personne tape en phrases),
-/// par la forme qu'on la saisit (`forme_de`) ? Une case que la table ne declare pas n'en est pas un.
-pub(crate) fn est_un_texte_libre(fiche: NomDeFiche, case: CaseDeFiche) -> R<bool> {
-    Ok(match champs::champ(fiche, case)? {
-        Some(c) => forme_de(sorte_de_la_case(&c)?) == Forme::TexteLong,
-        None => false,
-    })
+/// LES TEXTES LIBRES DE LA CASE `case` D'UNE FICHE `fiche` (`Forme::TexteLong`, ce qu'une personne tape en phrases), par
+/// la forme qu'on les saisit (`forme_de`), chacun par son chemin dans la valeur de la case, comme ceux d'une charge
+/// (`enveloppe::cases_libres`) : la case elle-meme (le chemin vide), ou une partie d'une case faite de parties ou de
+/// rangees (son chemin dans la structure). Aucun pour une case que la table ne declare pas.
+pub(crate) fn textes_libres(fiche: NomDeFiche, case: CaseDeFiche) -> R<Vec<Vec<&'static str>>> {
+    let Some(c) = champs::champ(fiche, case)? else {
+        return Ok(Vec::new());
+    };
+    let mut libres = Vec::new();
+    if forme_de(sorte_de_la_case(&c)?) == Forme::TexteLong {
+        libres.push(Vec::new());
+    }
+    for s in c.champs.iter().flatten() {
+        let sorte = s.sorte().ok_or_else(|| socle::echec::livree(&champs::BASE, &format!("{} : la case de la structure n'a pas de sorte", s.cle)))?;
+        if forme_de(sorte) == Forme::TexteLong {
+            libres.push(s.cle.noms().map(|n| n.nom()).collect());
+        }
+    }
+    Ok(libres)
 }
 
 /// LA VALEUR `v` D'UNE CASE, LA GRANDEUR AU BOUT DE `chemin` DE SORTE `sorte` ECRITE A LA FRANCAISE (`texte::dans_sa_case`),

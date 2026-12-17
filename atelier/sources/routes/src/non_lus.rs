@@ -8,10 +8,12 @@
 //! UN INCIDENT PAR SORTE DE FICHE ET PAR CASE (ou cle inconnue) : son genre ne dit que cela, et un genre deja au journal
 //! ne se note plus. CE QUI PART : la sorte de fiche, la case ou la cle inconnue, le rang de la valeur datee ; d'une
 //! valeur illisible, ce qui est ecrit, tel quel (un nom, un numero, une date, un montant : c'est lui qui a fait tomber le
-//! lecteur), et ce que son type a dit en la refusant ; d'un texte libre (`fiches::est_un_texte_libre`), sa forme seule
-//! (`masque` : toute lettre en `X`, tout chiffre en `9`), dans la valeur comme dans la phrase du refus. Jamais la cle de la
-//! fiche, qui ne dit rien du lecteur.
+//! lecteur), et ce que son type a dit en la refusant ; d'une case qui porte un texte libre (`fiches::textes_libres` : la
+//! case, ou une partie d'une case faite de parties ou de rangees), ce texte reduit a sa forme (`masque` : toute lettre en
+//! `X`, tout chiffre en `9`), et du refus sa seule categorie (sa phrase peut citer le texte autrement qu'en clair exact).
+//! Jamais la cle de la fiche, qui ne dit rien du lecteur.
 
+use std::borrow::Cow;
 use std::collections::BTreeSet;
 
 use compagnie::incidents;
@@ -23,8 +25,8 @@ use socle::forme::{RefusDuType, ValeurIllisible};
 const OU: &str = "fiches";
 
 /// Ce que l'incident dit d'une chose non lue : la sorte de fiche, la case (ou la cle inconnue) et le rang de la valeur
-/// datee. D'une valeur illisible, ce que son type a dit en la refusant (`refus` : la categorie et la phrase de serde), le
-/// genre JSON de ce qui est ecrit (`ecrit` : texte, nombre, liste…) et ce qui est ecrit (`valeur`).
+/// datee. D'une valeur illisible, ce que son type a dit en la refusant (`refus`), le genre JSON de ce qui est ecrit
+/// (`ecrit` : texte, nombre, liste…) et ce qui est ecrit (`valeur`, ses textes libres reduits a leur forme).
 #[derive(serde::Serialize)]
 struct CeQuiPart<'a> {
     fiche: &'static str,
@@ -35,38 +37,39 @@ struct CeQuiPart<'a> {
     #[serde(skip_serializing_if = "Option::is_none")]
     cle_inconnue: Option<&'a str>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    refus: Option<RefusDuType>,
+    refus: Option<RefusQuiPart<'a>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     ecrit: Option<&'static str>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    valeur: Option<Ecrite<'a>>,
+    valeur: Option<Cow<'a, ValeurIllisible>>,
 }
 
-/// CE QU'UNE CASE PORTE ET QUE SON TYPE NE LIT PAS, tel qu'il part : la valeur telle qu'elle est ecrite ; d'un texte libre,
-/// sa forme seule (`masque::masquer`).
+/// CE QUE LE TYPE D'UNE CASE A DIT EN REFUSANT SA VALEUR, tel qu'il part : entier (sa categorie et la phrase de serde),
+/// ou, d'une case qui porte un texte libre, sa seule categorie.
 #[derive(serde::Serialize)]
 #[serde(untagged)]
-enum Ecrite<'a> {
-    Telle(&'a ValeurIllisible),
-    Forme(String),
+enum RefusQuiPart<'a> {
+    Entier(&'a RefusDuType),
+    Categorie { categorie: &'static str },
 }
 
-/// La valeur illisible `valeur` et le refus de son type, tels qu'ils partent : tels quels, ou, d'un texte libre
-/// (`libre`), masques (chaque endroit ou la phrase cite la valeur, masque comme elle).
-fn ce_qui_part(valeur: &ValeurIllisible, libre: bool) -> (RefusDuType, Ecrite<'_>) {
-    match libre {
-        false => (valeur.refus_du_type().clone(), Ecrite::Telle(valeur)),
-        true => {
-            let ecrite = valeur.ecrite();
-            let forme = crate::masque::masquer(&ecrite);
-            (valeur.refus_du_type().phrase_changee(|p| p.replace(&ecrite, &forme)), Ecrite::Forme(forme))
-        }
+/// La valeur illisible `valeur` et le refus de son type, tels qu'ils partent : tels quels sans texte libre ; sinon chaque
+/// texte libre de la case (`libres`, ses chemins dans la valeur) reduit a sa forme, et du refus la categorie seule.
+fn ce_qui_part<'a>(valeur: &'a ValeurIllisible, libres: &[Vec<&'static str>]) -> (RefusQuiPart<'a>, Cow<'a, ValeurIllisible>) {
+    match libres.is_empty() {
+        true => (RefusQuiPart::Entier(valeur.refus_du_type()), Cow::Borrowed(valeur)),
+        false => (
+            RefusQuiPart::Categorie { categorie: valeur.refus_du_type().categorie() },
+            Cow::Owned(valeur.aux_textes_changes(libres, &crate::masque::masquer)),
+        ),
     }
 }
 
 /// A CHAQUE GESTE SUR UNE COMPAGNIE : chaque (sorte de fiche, case) que ses fiches portent et ne lisent pas
 /// (`Contexte::non_lus`), une fois au journal des incidents, puis l'envoi ordinaire. Rien ne refuse le geste : un journal
 /// qui ne se lit pas, ou un incident qui ne s'ecrit pas, se dit et le geste continue (comme `importation::incident`).
+/// La table des fiches qui ne dit pas les textes libres d'une case est une panne : elle se note comme telle, et la valeur
+/// de cette case ne part pas.
 pub(crate) fn noter(ctx: &Contexte) {
     let non_lus = ctx.non_lus();
     if non_lus.is_empty() {
@@ -83,11 +86,23 @@ pub(crate) fn noter(ctx: &Contexte) {
     let mut notes = 0;
     for n in &non_lus {
         let fiche = n.fiche().nom().nom();
+        let libres = match n {
+            NonLu::Valeur { case, .. } => match crate::fiches::textes_libres(n.fiche().nom(), *case) {
+                Ok(l) => l,
+                Err(e) => {
+                    match incidents::depuis_exception(&ctx.racine, e.classe, &e.phrase, None, OU, e.a_part.as_ref(), Some(&e.ne), None) {
+                        Ok(Some(_)) => notes += 1,
+                        Ok(None) => {}
+                        Err(e) => eprintln!("La table des fiches ne se lit pas, et sa panne ne se note pas au journal des incidents : {}", e.en_lignes()),
+                    }
+                    continue;
+                }
+            },
+            NonLu::Cle { .. } => Vec::new(),
+        };
         let (genre, resume, part) = match n {
             NonLu::Valeur { case, rang, valeur, .. } => {
-                // La table des fiches qui ne se lit pas ne dit pas si la case est un texte libre : la valeur part masquee.
-                let libre = crate::fiches::est_un_texte_libre(n.fiche().nom(), *case).unwrap_or(true);
-                let (refus, ecrite) = ce_qui_part(valeur, libre);
+                let (refus, ecrite) = ce_qui_part(valeur, &libres);
                 (
                     format!("valeur illisible : fiche {}, case {}", fiche, case),
                     format!("Une valeur de la case {} d'une fiche {} ne se lit pas : la compagnie la saisit de nouveau, rien ne se calcule d'ici là.", case, fiche),
