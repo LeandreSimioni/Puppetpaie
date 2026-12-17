@@ -43,6 +43,140 @@ pub fn lire<T: DeserializeOwned>(v: &Value, phrase: &str) -> R<T> {
 thread_local! {
     /// Vrai le temps de lire une saisie (`lire_saisie`).
     static EN_SAISIE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    /// La phrase du dernier refus qu'un type a fait d'une saisie en sachant ou il cite ce qu'on a tape
+    /// (`refus_qui_cite`) : la lecture de la saisie la reprend (`donnee_en_clair`), au lieu du texte que serde en garde.
+    static DERNIER_REFUS_CITANT: RefCell<Option<PhraseQuiCite>> = const { RefCell::new(None) };
+}
+
+/// Ce qu'une faute de forme dit quand elle ne peut pas dire ce qui est venu.
+const SANS_FORME: &str = "la valeur n'a pas la forme attendue";
+
+/// UNE PHRASE DE REFUS QUI SAIT OU ELLE CITE CE QUI A ETE TAPE : des mots du logiciel, et la valeur venue, a sa place.
+/// La personne la lit entiere (`dite`) ; ce qui part a l'editeur la porte avec la valeur masquee comme la charge
+/// (`sans_la_valeur`). Un message qu'un type a ecrit sans dire ou il cite (`Error::custom`, hors de `refus_qui_cite`)
+/// ne se dit qu'a la personne : a l'editeur, et la ou rien ne se cite, il devient « la valeur n'a pas la forme
+/// attendue ». Elle s'ecrit comme la personne la lit (le refus d'une route, que la page et le LLM lisent).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PhraseQuiCite(Vec<MorceauDePhrase>);
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+enum MorceauDePhrase {
+    /// Des mots du logiciel.
+    Mots(String),
+    /// Ce qui a ete tape, tel quel.
+    Citee(String),
+    /// Ce qui ne se dit que si l'on peut citer (« , pas le texte « x » »), et ce qui se dit sinon.
+    SiCitee { citant: PhraseQuiCite, sinon: String },
+    /// Le message d'un type, dont on ne sait pas ou il cite.
+    Libre(String),
+}
+
+/// Comment une `PhraseQuiCite` se dit.
+enum Dire<'a> {
+    Entiere,
+    Masquee(&'a dyn Fn(&str) -> String),
+    SansCiter,
+}
+
+impl PhraseQuiCite {
+    /// Des mots du logiciel, qui ne citent rien.
+    pub fn mots(t: impl Into<String>) -> PhraseQuiCite {
+        PhraseQuiCite(vec![MorceauDePhrase::Mots(t.into())])
+    }
+
+    /// Ce qui a ete tape, `valeur`, seul.
+    pub fn citee(valeur: impl Into<String>) -> PhraseQuiCite {
+        PhraseQuiCite(vec![MorceauDePhrase::Citee(valeur.into())])
+    }
+
+    /// La phrase suivie de `autre`.
+    pub fn puis(mut self, autre: PhraseQuiCite) -> PhraseQuiCite {
+        self.0.extend(autre.0);
+        self
+    }
+
+    /// La phrase suivie des mots `t`.
+    pub fn puis_mots(self, t: impl Into<String>) -> PhraseQuiCite {
+        self.puis(PhraseQuiCite::mots(t))
+    }
+
+    /// La phrase suivie de ce qui a ete tape, `valeur`.
+    pub fn puis_citee(self, valeur: impl Into<String>) -> PhraseQuiCite {
+        self.puis(PhraseQuiCite::citee(valeur))
+    }
+
+    /// `citant` la ou l'on cite, `sinon` la ou l'on ne cite pas.
+    fn si_citee(citant: PhraseQuiCite, sinon: &str) -> PhraseQuiCite {
+        PhraseQuiCite(vec![MorceauDePhrase::SiCitee { citant, sinon: sinon.to_string() }])
+    }
+
+    /// Le message `m` d'un type, dont on ne sait pas ou il cite.
+    fn libre(m: &str) -> PhraseQuiCite {
+        PhraseQuiCite(vec![MorceauDePhrase::Libre(m.to_string())])
+    }
+
+    /// LA PHRASE ENTIERE, telle que la personne qui a tape la lit.
+    pub fn dite(&self) -> String {
+        self.en(&Dire::Entiere)
+    }
+
+    /// LA PHRASE TELLE QU'ELLE PART A L'EDITEUR : ce qui a ete tape passe par `changer`, le masque de la charge ; un
+    /// message libre devient « la valeur n'a pas la forme attendue ».
+    pub fn sans_la_valeur(&self, changer: &dyn Fn(&str) -> String) -> String {
+        self.en(&Dire::Masquee(changer))
+    }
+
+    /// LA PHRASE D'UNE DONNEE DONT LES VALEURS NE SE DISENT JAMAIS (`lire_texte_sans_valeur`) : sans rien de ce qui est
+    /// venu. Une phrase qui cite sans le dire a part (`citee` hors d'un `si_citee`) ne se dit pas : « la valeur n'a pas
+    /// la forme attendue ».
+    fn sans_citer(&self) -> String {
+        match self.0.iter().any(|m| matches!(m, MorceauDePhrase::Citee(_))) {
+            true => SANS_FORME.to_string(),
+            false => self.en(&Dire::SansCiter),
+        }
+    }
+
+    fn en(&self, dire: &Dire) -> String {
+        let mut out = String::new();
+        for m in &self.0 {
+            match (m, dire) {
+                (MorceauDePhrase::Mots(t), _) => out.push_str(t),
+                (MorceauDePhrase::Citee(v), Dire::Entiere) => out.push_str(v),
+                (MorceauDePhrase::Citee(v), Dire::Masquee(changer)) => out.push_str(&changer(v)),
+                (MorceauDePhrase::Citee(_), Dire::SansCiter) => out.push_str(SANS_FORME),
+                (MorceauDePhrase::SiCitee { citant, .. }, Dire::Entiere | Dire::Masquee(_)) => out.push_str(&citant.en(dire)),
+                (MorceauDePhrase::SiCitee { sinon, .. }, Dire::SansCiter) => out.push_str(sinon),
+                (MorceauDePhrase::Libre(t), Dire::Entiere) => out.push_str(t),
+                (MorceauDePhrase::Libre(_), Dire::Masquee(_) | Dire::SansCiter) => out.push_str(SANS_FORME),
+            }
+        }
+        out
+    }
+}
+
+impl serde::Serialize for PhraseQuiCite {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        s.serialize_str(&self.dite())
+    }
+}
+
+/// LE REFUS QU'UN TYPE FAIT DE CE QU'ON A TAPE, en disant ou sa phrase `p` le cite : la lecture d'une saisie
+/// (`lire_saisie`) la reprend telle quelle, et ce qui en part a l'editeur la porte valeur masquee. La seule facon, pour
+/// un type, de citer sa saisie dans son refus. Hors d'une saisie, c'est le refus de serde de sa phrase entiere.
+pub fn refus_qui_cite<E: serde::de::Error>(p: PhraseQuiCite) -> E {
+    let m = p.dite();
+    if EN_SAISIE.get() {
+        DERNIER_REFUS_CITANT.with(|d| *d.borrow_mut() = Some(p));
+    }
+    E::custom(m)
+}
+
+/// Le refus citant que le message `m` d'un type a dit, s'il l'a dit par `refus_qui_cite` ; sinon, `m` libre.
+fn citant_du_message(m: &str) -> PhraseQuiCite {
+    match DERNIER_REFUS_CITANT.with(|d| d.borrow_mut().take()) {
+        Some(p) if p.dite() == m => p,
+        Some(_) | None => PhraseQuiCite::libre(m),
+    }
 }
 
 /// LA PHRASE D'UNE CASE TAPEE QUI SE REFUSE, la seule : la case, nommee comme l'ecran la montre, et pourquoi
@@ -104,18 +238,21 @@ fn lire_saisie_au_chemin<T: DeserializeOwned>(v: &Value, phrase: &str) -> Result
     if let Some(t) = vite(texte.as_bytes()) {
         return Ok(t);
     }
+    DERNIER_REFUS_CITANT.with(|d| *d.borrow_mut() = None);
     let mut d = serde_json::Deserializer::from_str(&texte);
     let e = match serde_path_to_error::deserialize(&mut d) {
         Ok(t) => return Ok(t),
         Err(e) => e,
     };
-    let detail = en_clair(e.inner(), true, &texte, false);
+    let detail = en_clair(e.inner(), &texte, false);
     let manque = cle_qui_manque(&e.inner().to_string());
     let chemin: Vec<serde_path_to_error::Segment> = e.path().iter().cloned().collect();
     let echec = match (case_au_chemin(v, e.path()), manque.clone()) {
         (Some(case), _) => case_refusee_a(phrase, case, e.path().to_string(), detail),
         (None, Some(cle)) => case_refusee_a(phrase, crate::echec::CaseDeLaSaisie::Cle(cle.clone()), cle, detail),
-        (None, None) => refus(phrase, None, &e, &texte, false),
+        // Une faute a la racine de la saisie n'a pas de case : sa raison part a part, et ne cite rien de ce qui a ete
+        // tape (elle n'a pas de case pour la masquer).
+        (None, None) => refus_au_detail(phrase, None, &e, detail.sans_citer()),
     };
     Err(((chemin, manque), echec))
 }
@@ -211,18 +348,18 @@ impl Drop for EnSaisie {
 /// et l'ecran qui montre la case la marque (`js/avance.js`, `marquerLaCaseRefusee`).
 #[track_caller]
 pub fn refus_a_la_case(classe: crate::echec::Classe, cle: &str, chemin: String, detail: String) -> Echec {
-    Echec { classe: Some(classe), ..case_refusee_a(&detail.clone(), crate::echec::CaseDeLaSaisie::Cle(cle.to_string()), chemin, detail) }
+    Echec { classe: Some(classe), ..case_refusee_a(&detail.clone(), crate::echec::CaseDeLaSaisie::Cle(cle.to_string()), chemin, PhraseQuiCite::mots(detail)) }
 }
 
 /// LE REFUS D'UNE SAISIE A SA CASE `case` (au chemin `cle`), pour la raison `detail` : la route en fait sa phrase
 /// (`echec::CaseRefusee`), et c'est elle que la memoire des echecs note, la ou la route la fait
 /// (`routes::case_nommee`) ; `phrase` est celle d'un appel qui ne la nomme pas.
 #[track_caller]
-fn case_refusee_a(phrase: &str, case: crate::echec::CaseDeLaSaisie, cle: String, detail: String) -> Echec {
+fn case_refusee_a(phrase: &str, case: crate::echec::CaseDeLaSaisie, cle: String, detail: PhraseQuiCite) -> Echec {
     Echec {
         classe: None,
         phrase: phrase.to_string(),
-        a_part: Some(crate::echec::APart::Case(crate::echec::CaseRefusee { case, cle, detail, ecrite_vide: false })),
+        a_part: Some(crate::echec::APart::Case(crate::echec::CaseRefusee { case, cle, detail, ecrite_vide: false, libelle: None })),
         ne: crate::echec::Naissance::ici(),
     }
 }
@@ -475,17 +612,18 @@ impl Objet {
     #[track_caller]
     pub fn jour_du_mois(&self, cle: &str, mois: crate::mois::Mois, phrase: &str) -> R<Option<crate::date::Jour>> {
         let Some(v) = self.0.get(cle).filter(|v| !v.is_null()) else { return Ok(None) };
-        let refusee = |detail: String| case_refusee_a(phrase, crate::echec::CaseDeLaSaisie::Cle(cle.to_string()), cle.to_string(), detail);
+        let refusee = |detail: PhraseQuiCite| case_refusee_a(phrase, crate::echec::CaseDeLaSaisie::Cle(cle.to_string()), cle.to_string(), detail);
         // Relu de son texte, comme `lire_saisie` : un nombre JSON (`3.0`) se lit comme le meme nombre tape (« 3,0 »).
         let n = {
             let _remise = EnSaisie::ouverte();
+            DERNIER_REFUS_CITANT.with(|d| *d.borrow_mut() = None);
             let texte = v.to_string();
             let mut d = serde_json::Deserializer::from_str(&texte);
-            crate::grandeurs::lu::entier(&mut d, "un jour du mois, de 1 à 31").map_err(|e| refusee(en_clair(&e, true, &texte, false)))?
+            crate::grandeurs::lu::entier(&mut d, "un jour du mois, de 1 à 31").map_err(|e| refusee(en_clair(&e, &texte, false)))?
         };
         match u32::try_from(n).ok().and_then(|n| mois.jour(n)) {
             Some(j) => Ok(Some(j)),
-            None => Err(refusee(format!("« {} » n'est pas un jour de {}", n, mois.libelle(crate::mois::Graphie::Accentuee)))),
+            None => Err(refusee(PhraseQuiCite::mots("« ").puis_citee(n.to_string()).puis_mots(format!(" » n'est pas un jour de {}", mois.libelle(crate::mois::Graphie::Accentuee))))),
         }
     }
 
@@ -632,7 +770,7 @@ fn une_entree<T: DeserializeOwned>(v: &Value, sous: &str) -> Result<T, (String, 
                 None if chemin == "." => String::new(),
                 None => chemin,
             };
-            Err((chemin, en_clair(e.inner(), true, &texte, false)))
+            Err((chemin, en_clair(e.inner(), &texte, false).dite()))
         }
     }
 }
@@ -1097,15 +1235,20 @@ pub fn lire_texte_sans_valeur<T: DeserializeOwned>(texte: &str, phrase: &str) ->
 
 #[track_caller]
 fn refus_sans_valeur(phrase: &str, chemin: &str, e: &serde_json::Error, texte: &str) -> Echec {
-    let detail = en_clair(e, false, texte, true);
+    let detail = en_clair(e, texte, true).sans_citer();
     refus_avec(phrase, Lieu { cle: Some(if chemin == "." { String::new() } else { chemin.to_string() }), detail: Some(detail), ..Lieu::default() })
 }
 
 /// Le refus d'une lecture du texte `texte` (`ecrit` : tel qu'il est ecrit ; sinon une `Value` relue, `en_clair`).
 #[track_caller]
 fn refus(phrase: &str, fichier: Option<&Path>, e: &serde_path_to_error::Error<serde_json::Error>, texte: &str, ecrit: bool) -> Echec {
+    refus_au_detail(phrase, fichier, e, en_clair(e.inner(), texte, ecrit).dite())
+}
+
+/// Le refus d'une lecture, sa raison `detail` deja dite.
+#[track_caller]
+fn refus_au_detail(phrase: &str, fichier: Option<&Path>, e: &serde_path_to_error::Error<serde_json::Error>, detail: String) -> Echec {
     let cle = e.path().to_string();
-    let detail = en_clair(e.inner(), true, texte, ecrit);
     refus_avec(
         phrase,
         Lieu {
@@ -1121,12 +1264,13 @@ fn refus(phrase: &str, fichier: Option<&Path>, e: &serde_path_to_error::Error<se
 /// puis ce qui est venu, dans les mots de qui saisit (« on attend un texte, pas le nombre 1 ») ; un texte qui n'est pas
 /// du JSON, avec sa ligne et sa colonne. Chaque forme que serde et serde_json ecrivent y est dite (serde_core 1.0.229,
 /// `de/mod.rs` et `de/impls.rs` ; serde_derive 1.0.229 ; serde_json 1.0.151, `error.rs` et `value/de.rs`) ; un message
-/// que le moteur ecrit lui-meme (`Error::custom`, un `expecting` du depot) est deja en francais et passe tel quel. Sans
-/// `dire_la_valeur` (une donnee dont les valeurs ne s'affichent jamais, `lire_texte_sans_valeur`), ce qui est venu ne
-/// se dit pas, ni aucun message libre. `texte` : le texte lu ; `ecrit`, s'il l'est tel qu'on l'a ecrit (un fichier, un
+/// que le moteur ecrit lui-meme (`Error::custom`, un `expecting` du depot) est deja en francais et passe tel quel. Ce qui
+/// est venu y est cite a sa place (`PhraseQuiCite`) : une donnee dont les valeurs ne s'affichent jamais
+/// (`lire_texte_sans_valeur`) la dit sans rien citer, ni aucun message libre ; ce qui part a l'editeur, la valeur
+/// masquee. `texte` : le texte lu ; `ecrit`, s'il l'est tel qu'on l'a ecrit (un fichier, un
 /// texte recu), sa faute se situe par sa ligne et sa colonne ; sinon c'est une `Value` relue (une charge), dont le texte
 /// n'a ete tape par personne : sa position ne dit rien.
-fn en_clair(e: &serde_json::Error, dire_la_valeur: bool, texte: &str, ecrit: bool) -> String {
+fn en_clair(e: &serde_json::Error, texte: &str, ecrit: bool) -> PhraseQuiCite {
     use serde_json::error::Category;
     let brut = e.to_string();
     let m = match brut.rsplit_once(" at line ") {
@@ -1141,93 +1285,93 @@ fn en_clair(e: &serde_json::Error, dire_la_valeur: bool, texte: &str, ecrit: boo
     // oui ou une liste la ou un choix s'attend (`deserialize_enum`, « expected value »), un element de plus que la liste
     // n'en lit (`end_seq`, « trailing characters »). Une `Value` relue est toujours un JSON lisible.
     let lisible = !ecrit || serde_json::from_str::<serde::de::IgnoredAny>(texte).is_ok();
+    let mots = |t: String| PhraseQuiCite::mots(t);
     match e.classify() {
-        Category::Data => donnee_en_clair(m, dire_la_valeur, nombre_avant(texte, e.line(), e.column())),
-        Category::Syntax | Category::Eof | Category::Io if lisible => match m {
+        Category::Data => donnee_en_clair(m, nombre_avant(texte, e.line(), e.column())),
+        Category::Syntax | Category::Eof | Category::Io if lisible => mots(match m {
             "expected value" => format!("la valeur n'est pas un des choix prévus{}", ou),
             "trailing characters" => format!("la liste a trop d'éléments{}", ou),
             _ => format!("la valeur n'a pas la forme attendue{}", ou),
-        },
-        Category::Eof => format!("le texte s'arrête avant sa fin{}", ou),
-        Category::Syntax | Category::Io => match m {
+        }),
+        Category::Eof => mots(format!("le texte s'arrête avant sa fin{}", ou)),
+        Category::Syntax | Category::Io => mots(match m {
             "trailing characters" => format!("il y a de trop après la fin{}", ou),
             "trailing comma" => format!("une virgule est de trop{}", ou),
             "number out of range" => format!("le nombre est trop grand{}", ou),
             _ => format!("ce n'est pas un JSON lisible{}", ou),
-        },
+        }),
     }
 }
 
-/// Une faute de forme (`en_clair`, `Category::Data`), sans sa position.
+/// Une faute de forme (`en_clair`, `Category::Data`), sans sa position, ce qui est venu cite a sa place.
 /// `nombre` : le nombre que serde_json venait de lire, quand il ne l'ecrit pas (`nombre_avant`).
-fn donnee_en_clair(m: &str, dire_la_valeur: bool, nombre: Option<&str>) -> String {
-    const SANS_FORME: &str = "la valeur n'a pas la forme attendue";
-    let pas = |recu: String| if dire_la_valeur { format!(", pas {}", recu) } else { String::new() };
+fn donnee_en_clair(m: &str, nombre: Option<&str>) -> PhraseQuiCite {
+    let mots = |t: String| PhraseQuiCite::mots(t);
+    // Ce qui est venu, apres ce qu'on attend : il ne se dit que la ou l'on cite.
+    let pas = |recu: PhraseQuiCite| PhraseQuiCite::si_citee(PhraseQuiCite::mots(", pas ").puis(recu), "");
     // Ce que serde n'attend pas sous un nom qu'on sait dire : la valeur venue, si elle se dit.
-    let sans_forme = |recu: String| if dire_la_valeur { format!("{} n'a pas la forme attendue", recu) } else { SANS_FORME.to_string() };
+    let sans_forme = |recu: PhraseQuiCite| PhraseQuiCite::si_citee(recu.puis_mots(" n'a pas la forme attendue"), SANS_FORME);
     if let Some(r) = m.strip_prefix("invalid type: ").or_else(|| m.strip_prefix("invalid value: ")) {
         return match r.rsplit_once(", expected ").map(|(recu, attendu)| (recu_en_clair(recu, nombre), attendu_en_clair(attendu))) {
-            Some((recu, Some(attendu))) => format!("on attend {}{}", attendu, pas(recu)),
+            Some((recu, Some(attendu))) => mots(format!("on attend {}", attendu)).puis(pas(recu)),
             Some((recu, None)) => sans_forme(recu),
-            None => SANS_FORME.to_string(),
+            None => mots(SANS_FORME.to_string()),
         };
     }
     if let Some(r) = m.strip_prefix("invalid length ") {
-        return match r.rsplit_once(", expected ").map(|(n, attendu)| (format!("une liste {}", d_elements(n)), attendu_en_clair(attendu))) {
-            Some((recu, Some(attendu))) => format!("on attend {}{}", attendu, pas(recu)),
+        return match r.rsplit_once(", expected ").map(|(n, attendu)| (mots(format!("une liste {}", d_elements(n))), attendu_en_clair(attendu))) {
+            Some((recu, Some(attendu))) => mots(format!("on attend {}", attendu)).puis(pas(recu)),
             Some((recu, None)) => sans_forme(recu),
-            None => "la liste n'a pas la longueur attendue".to_string(),
+            None => mots("la liste n'a pas la longueur attendue".to_string()),
         };
     }
     if let Some((valeur, reste)) = m.strip_prefix("unknown variant `").and_then(|r| r.split_once("`, ")) {
+        let citee = PhraseQuiCite::mots("« ").puis_citee(valeur).puis_mots(" »");
         return match reste.strip_prefix("expected ") {
-            Some(choix) => format!("on attend {}{}", liste_en_clair(&entre_accents(choix)), pas(format!("« {} »", valeur))),
-            None if dire_la_valeur => format!("« {} » n'est pas un choix possible ici", valeur),
-            None => "aucun choix n'est possible ici".to_string(),
+            Some(choix) => mots(format!("on attend {}", liste_en_clair(&entre_accents(choix)))).puis(pas(citee)),
+            None => PhraseQuiCite::si_citee(citee.puis_mots(" n'est pas un choix possible ici"), "aucun choix n'est possible ici"),
         };
     }
     if let Some((cle, reste)) = m.strip_prefix("unknown field `").and_then(|r| r.split_once("`, ")) {
-        return match reste.strip_prefix("expected ").map(entre_accents) {
+        return mots(match reste.strip_prefix("expected ").map(entre_accents) {
             Some(cles) if cles.len() == 1 => format!("la clé « {} » n'est pas connue ici (attendue : {})", cle, liste_en_clair(&cles)),
             Some(cles) => format!("la clé « {} » n'est pas connue ici (attendues : {})", cle, liste_en_clair(&cles)),
             None => format!("la clé « {} » n'est pas connue ici : aucune n'est attendue", cle),
-        };
+        });
     }
     // Sous `#[serde(flatten)]` et `deny_unknown_fields`, la cle de trop se dit seule (serde_derive, `de/struct_.rs`).
     if let Some(cle) = m.strip_prefix("unknown field `").and_then(|r| r.strip_suffix('`')) {
-        return format!("la clé « {} » n'est pas connue ici", cle);
+        return mots(format!("la clé « {} » n'est pas connue ici", cle));
     }
     if let Some(cle) = m.strip_prefix("missing field `").and_then(|r| r.strip_suffix('`')) {
-        return format!("la clé « {} » manque", cle);
+        return mots(format!("la clé « {} » manque", cle));
     }
     if let Some(cle) = m.strip_prefix("duplicate field `").and_then(|r| r.strip_suffix('`')) {
-        return format!("la clé « {} » est écrite deux fois", cle);
+        return mots(format!("la clé « {} » est écrite deux fois", cle));
     }
     if m.starts_with("data did not match any variant of untagged enum ") {
-        return "la valeur n'a aucune des formes admises ici".to_string();
+        return mots("la valeur n'a aucune des formes admises ici".to_string());
     }
     // Les autres messages de serde (serde `private/de.rs`, serde_core `de/mod.rs` et `de/impls.rs`, serde_derive).
     if m.starts_with("no variant of enum ") && m.ends_with(" found in flattened data") {
-        return "aucun des choix prévus n'est écrit".to_string();
+        return mots("aucun des choix prévus n'est écrit".to_string());
     }
     if m.starts_with("overflow deserializing ") {
-        return "le nombre est trop grand".to_string();
+        return mots("le nombre est trop grand".to_string());
     }
     match m {
-        "value is missing" => return "la valeur manque".to_string(),
-        "unexpected map key" => return "une clé n'est pas connue ici".to_string(),
+        "value is missing" => return mots("la valeur manque".to_string()),
+        "unexpected map key" => return mots("une clé n'est pas connue ici".to_string()),
         "can only flatten structs and maps"
         | "untagged and internally tagged enums do not support enum input"
         | "i128 is not supported"
         | "u128 is not supported"
-        | "cannot deserialize `!`" => return SANS_FORME.to_string(),
+        | "cannot deserialize `!`" => return mots(SANS_FORME.to_string()),
         _ => {}
     }
-    // Un message que le moteur ecrit lui-meme (`Error::custom`), en francais ; il peut citer la valeur.
-    match dire_la_valeur {
-        true => m.to_string(),
-        false => SANS_FORME.to_string(),
-    }
+    // Un message que le moteur ecrit lui-meme (`Error::custom`), en francais : il peut citer la valeur, et ne dit ou que
+    // s'il est passe par `refus_qui_cite`.
+    citant_du_message(m)
 }
 
 /// Les noms entre accents graves d'une liste de serde (« `a` », « `a` or `b` », « one of `a`, `b` »).
@@ -1409,19 +1553,20 @@ fn nombre_avant(texte: &str, ligne: usize, colonne: usize) -> Option<&str> {
 }
 
 /// Un nombre ecrit comme on le tape : entier s'il l'est (`3.0`, « 3 »), sinon a virgule (`1.5`, « 1,5 »).
-fn nombre_dit(x: &str) -> String {
-    match x.strip_suffix(".0") {
-        Some(entier) => format!("le nombre {}", entier),
-        None => format!("le nombre {}", x.replace('.', ",")),
-    }
+fn nombre_dit(x: &str) -> PhraseQuiCite {
+    let cite = match x.strip_suffix(".0") {
+        Some(entier) => entier.to_string(),
+        None => x.replace('.', ","),
+    };
+    PhraseQuiCite::mots("le nombre ").puis_citee(cite)
 }
 
 /// CE QUE SERDE A RECU (`de::Unexpected`, et `null` de serde_json), dit en francais ; `nombre`, le texte d'un nombre que
 /// serde_json ne cite pas (`number`). Une forme qu'on ne sait pas dire : « une autre valeur ».
-fn recu_en_clair(r: &str, nombre: Option<&str>) -> String {
+fn recu_en_clair(r: &str, nombre: Option<&str>) -> PhraseQuiCite {
     let entre = |prefixe: &str, fin: char| r.strip_prefix(prefixe).and_then(|v| v.strip_suffix(fin));
     if let Some(n) = entre("integer `", '`') {
-        return format!("le nombre {}", n);
+        return PhraseQuiCite::mots("le nombre ").puis_citee(n);
     }
     if let Some(x) = entre("floating point `", '`') {
         return nombre_dit(x);
@@ -1429,19 +1574,19 @@ fn recu_en_clair(r: &str, nombre: Option<&str>) -> String {
     if r == "number" {
         return match nombre {
             Some(x) => nombre_dit(x),
-            None => "un nombre".to_string(),
+            None => PhraseQuiCite::mots("un nombre"),
         };
     }
     if let Some(b) = entre("boolean `", '`') {
-        return if b == "true" { "la valeur vrai (true)" } else { "la valeur faux (false)" }.to_string();
+        return PhraseQuiCite::mots(if b == "true" { "la valeur vrai (true)" } else { "la valeur faux (false)" });
     }
     if let Some(c) = entre("character `", '`') {
-        return format!("le caractère « {} »", c);
+        return PhraseQuiCite::mots("le caractère « ").puis_citee(c).puis_mots(" »");
     }
     if let Some(t) = entre("string \"", '"') {
-        return format!("le texte « {} »", t);
+        return PhraseQuiCite::mots("le texte « ").puis_citee(t).puis_mots(" »");
     }
-    match r {
+    PhraseQuiCite::mots(match r {
         "byte array" => "des octets",
         "null" | "unit value" => "une case vide",
         "Option value" => "une valeur facultative",
@@ -1451,8 +1596,7 @@ fn recu_en_clair(r: &str, nombre: Option<&str>) -> String {
         "unit variant" => "un choix seul",
         "enum" | "newtype variant" | "tuple variant" | "struct variant" => "un choix",
         _ => "une autre valeur",
-    }
-    .to_string()
+    })
 }
 
 /// LE DECIMAL D'UN NOMBRE A VIRGULE D'UN FICHIER, lu exactement dans son texte (le lecteur JSON le garde en texte :
@@ -1507,13 +1651,13 @@ pub(crate) fn decimal<'de, D: serde::Deserializer<'de>>(d: D) -> Result<crate::n
 /// LA LECTURE D'UNE GRANDEUR (`grandeurs`) : un nombre JSON ; dans une saisie (`lire_saisie`, la charge d'une route), ce
 /// qu'une personne a tape, converti par `tapee` (`grandeurs::lu::tapee`, la seule conversion d'une saisie) ; dans un
 /// fichier, jamais un texte.
-pub(crate) fn decimal_en_nombre<'de, D: serde::Deserializer<'de>>(d: D, tapee: fn(&str) -> Result<crate::num::Decimal, String>) -> Result<crate::num::Decimal, D::Error> {
+pub(crate) fn decimal_en_nombre<'de, D: serde::Deserializer<'de>>(d: D, tapee: fn(&str) -> Result<crate::num::Decimal, PhraseQuiCite>) -> Result<crate::num::Decimal, D::Error> {
     d.deserialize_any(EnDecimal { texte: if EN_SAISIE.get() { TexteLu::Tape(tapee) } else { TexteLu::Refuse } })
 }
 
 /// `decimal` d'une grandeur qu'un fichier ecrit en texte (une ligne de paie) : dans une saisie, ce qu'une personne a tape,
 /// converti par `tapee`, comme `decimal_en_nombre`.
-pub(crate) fn decimal_ou_tape<'de, D: serde::Deserializer<'de>>(d: D, tapee: fn(&str) -> Result<crate::num::Decimal, String>) -> Result<crate::num::Decimal, D::Error> {
+pub(crate) fn decimal_ou_tape<'de, D: serde::Deserializer<'de>>(d: D, tapee: fn(&str) -> Result<crate::num::Decimal, PhraseQuiCite>) -> Result<crate::num::Decimal, D::Error> {
     d.deserialize_any(EnDecimal { texte: if EN_SAISIE.get() { TexteLu::Tape(tapee) } else { TexteLu::Ecrit } })
 }
 
@@ -1522,7 +1666,7 @@ pub(crate) fn decimal_ou_tape<'de, D: serde::Deserializer<'de>>(d: D, tapee: fn(
 enum TexteLu {
     Refuse,
     Ecrit,
-    Tape(fn(&str) -> Result<crate::num::Decimal, String>),
+    Tape(fn(&str) -> Result<crate::num::Decimal, PhraseQuiCite>),
 }
 
 /// Le visiteur de `decimal` ; `texte` : ce qu'un nombre ecrit en texte devient.
@@ -1545,7 +1689,7 @@ impl<'de> serde::de::Visitor<'de> for EnDecimal {
         let texte = texte_a_virgule(m)?;
         match self.texte {
             // Dans une saisie, un nombre se lit comme le meme nombre tape (`1e3` se refuse comme « 1e3 »).
-            TexteLu::Tape(tapee) => tapee(&texte).map_err(serde::de::Error::custom),
+            TexteLu::Tape(tapee) => tapee(&texte).map_err(refus_qui_cite),
             TexteLu::Refuse | TexteLu::Ecrit => decimal_ecrit(&texte).map_err(|e| serde::de::Error::custom(e.phrase)),
         }
     }
@@ -1553,7 +1697,7 @@ impl<'de> serde::de::Visitor<'de> for EnDecimal {
         match self.texte {
             TexteLu::Refuse => Err(E::custom(format!("« {} » est écrit en texte : écrire le nombre sans guillemets", s))),
             TexteLu::Ecrit => crate::num::dec_texte(s).map_err(|e| E::custom(e.phrase)),
-            TexteLu::Tape(tapee) => tapee(s).map_err(E::custom),
+            TexteLu::Tape(tapee) => tapee(s).map_err(refus_qui_cite),
         }
     }
 }
@@ -2076,7 +2220,7 @@ fn du_texte_en_phrase<T: DeserializeOwned>(texte: &str, phrase: impl Fn(&str, &s
 fn refus_en_phrase(phrase: &impl Fn(&str, &str) -> String, e: &serde_path_to_error::Error<serde_json::Error>, texte: &str) -> Echec {
     let chemin = e.path().to_string();
     let chemin = if chemin == "." { String::new() } else { chemin };
-    let detail = en_clair(e.inner(), true, texte, true);
+    let detail = en_clair(e.inner(), texte, true).dite();
     refus_avec(phrase(&chemin, &detail), Lieu { cle: Some(chemin), detail: Some(detail).filter(|d| !d.is_empty()), ..Lieu::default() })
 }
 
@@ -2642,7 +2786,7 @@ mod tests {
         let v: Value = serde_json::from_str(texte).unwrap();
         match lire_saisie::<T>(&v, "x").unwrap_err().a_part {
             Some(crate::echec::APart::Lieu(Lieu { detail: Some(d), .. })) => d,
-            Some(crate::echec::APart::Case(c)) => c.detail,
+            Some(crate::echec::APart::Case(c)) => c.detail.dite(),
             autre => panic!("{} : pas de detail ({:?})", texte, autre.is_some()),
         }
     }

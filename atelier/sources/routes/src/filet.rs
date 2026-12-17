@@ -1054,6 +1054,8 @@ pub fn noter_le_refus(racine: &Path, route: Route, charge: &Charge, reponse: &cr
         Ok(None) => (None, None),
         Err(e) => (None, Some(e.en_lignes())),
     };
-    let detail = RefusDUneRoute { route, charge_non_masquee, duree_ms: duree.as_millis() as u64, mois, etat_illisible, refus: r.a_part.as_ref() };
-    crate::marche(|| incidents::depuis_exception(racine, r.classe, &r.phrase, None, route.nom(), detail, notee.as_ref(), r.ne.as_ref(), Some(debut_ms)))
+    // Ce qui part a l'editeur : la phrase et ce qui est a part, ce qui a ete tape dans une case masque (`Refus::pour_l_editeur`).
+    let (phrase, a_part) = r.pour_l_editeur();
+    let detail = RefusDUneRoute { route, charge_non_masquee, duree_ms: duree.as_millis() as u64, mois, etat_illisible, refus: a_part.as_ref() };
+    crate::marche(|| incidents::depuis_exception(racine, r.classe, &phrase, None, route.nom(), detail, notee.as_ref(), r.ne.as_ref(), Some(debut_ms)))
 }

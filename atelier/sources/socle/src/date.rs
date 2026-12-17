@@ -1393,7 +1393,7 @@ impl<'de> serde::Deserialize<'de> for Jour {
         let s = String::deserialize(d)?;
         match Jour::lire(&s) {
             Ok(j) if j.iso() == s => Ok(j),
-            _ => Err(serde::de::Error::custom(format!("{} n'est pas une date AAAA-MM-JJ", repr_texte(&s)))),
+            _ => Err(crate::forme::refus_qui_cite(crate::forme::PhraseQuiCite::citee(repr_texte(&s)).puis_mots(" n'est pas une date AAAA-MM-JJ"))),
         }
     }
 }
@@ -1451,7 +1451,7 @@ impl<'de> serde::Deserialize<'de> for DateOuJourEtMois {
         match Jour::du_texte(&s) {
             Some(j) if j.iso() == s => Ok(DateOuJourEtMois::Date(j)),
             _ => DateOuJourEtMois::jour_et_mois(&s)
-                .ok_or_else(|| serde::de::Error::custom(format!("{} n'est pas une date AAAA-MM-JJ, ni un jour et un mois JJ/MM", repr_texte(&s)))),
+                .ok_or_else(|| crate::forme::refus_qui_cite(crate::forme::PhraseQuiCite::citee(repr_texte(&s)).puis_mots(" n'est pas une date AAAA-MM-JJ, ni un jour et un mois JJ/MM"))),
         }
     }
 }

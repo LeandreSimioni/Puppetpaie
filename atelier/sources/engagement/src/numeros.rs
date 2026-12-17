@@ -47,7 +47,7 @@ pub struct NumeroContrat(String);
 
 impl<'de> serde::Deserialize<'de> for NumeroContrat {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        NumeroContrat::lire(&socle::forme::range_si_saisi(String::deserialize(d)?, NumeroContrat::rangee)).map_err(|e| serde::de::Error::custom(e.phrase))
+        NumeroContrat::lu(&socle::forme::range_si_saisi(String::deserialize(d)?, NumeroContrat::rangee)).map_err(socle::forme::refus_qui_cite)
     }
 }
 
@@ -65,13 +65,17 @@ const ACCENTUES: [char; 8] = ['à', 'é', 'è', 'ê', 'ë', 'ï', 'ô', 'ç'];
 impl NumeroContrat {
     /// Un numero de contrat ecrit `texte` ; toute autre forme que celle de la norme se refuse.
     pub fn lire(texte: &str) -> R<NumeroContrat> {
+        NumeroContrat::lu(texte).map_err(|p| socle::echec::refus(p.dite()))
+    }
+
+    /// Un numero de contrat ecrit `texte`, ou la phrase qui le refuse, en le citant a sa place.
+    fn lu(texte: &str) -> Result<NumeroContrat, socle::forme::PhraseQuiCite> {
         let n = texte.chars().count();
         let admis = |c: char| c.is_ascii_alphanumeric() || "- .@/_".contains(c) || ACCENTUES.contains(&c);
         if !(5..=20).contains(&n) || !texte.chars().all(admis) || texte.starts_with(' ') || texte.ends_with(' ') {
-            return Err(socle::refus!(
-                "« {} » n'est pas un numéro de contrat de la DSN (S21.G00.40.009) : de 5 à 20 lettres, chiffres, points, \
+            return Err(socle::forme::PhraseQuiCite::mots("« ").puis_citee(texte).puis_mots(
+                " » n'est pas un numéro de contrat de la DSN (S21.G00.40.009) : de 5 à 20 lettres, chiffres, points, \
                  traits d'union, arobases, barres obliques, tirets bas ou espaces, sans espace au début ni à la fin.",
-                texte
             ));
         }
         Ok(NumeroContrat(texte.to_string()))

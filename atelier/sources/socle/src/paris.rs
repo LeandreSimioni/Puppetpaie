@@ -284,7 +284,7 @@ impl<'de> serde::Deserialize<'de> for HeureDuJour {
             },
             _ => None,
         };
-        lue.ok_or_else(|| serde::de::Error::custom(format!("{} n'est pas une heure HH:MM", crate::date::repr_texte(&t))))
+        lue.ok_or_else(|| crate::forme::refus_qui_cite(crate::forme::PhraseQuiCite::citee(crate::date::repr_texte(&t)).puis_mots(" n'est pas une heure HH:MM")))
     }
 }
 
@@ -833,11 +833,13 @@ pub mod ecrit {
         pub fn saisie<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<HeureDuJour>, D::Error> {
             let Some(t) = <Option<String> as serde::Deserialize>::deserialize(d)? else { return Ok(None) };
             if t.is_empty() {
-                return Err(serde::de::Error::custom(crate::forme::RIEN_D_ECRIT));
+                return Err(crate::forme::refus_qui_cite(crate::forme::PhraseQuiCite::mots(crate::forme::RIEN_D_ECRIT)));
             }
             match HeureDuJour::saisie(&t) {
                 Some(h) => Ok(Some(h)),
-                None => Err(serde::de::Error::custom(format!("Heure {} illisible : HH:MM, de 00:00 a 23:59.", crate::date::repr_texte(&t)))),
+                None => Err(crate::forme::refus_qui_cite(
+                    crate::forme::PhraseQuiCite::mots("Heure ").puis_citee(crate::date::repr_texte(&t)).puis_mots(" illisible : HH:MM, de 00:00 a 23:59."),
+                )),
             }
         }
     }

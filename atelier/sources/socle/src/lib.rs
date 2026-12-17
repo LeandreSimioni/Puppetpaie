@@ -149,7 +149,7 @@ macro_rules! noms_fermes {
                 let nom = <String as serde::Deserialize>::deserialize(d)?;
                 $nom::du_nom(&nom).ok_or_else(|| {
                     let connus: Vec<&str> = $nom::TOUTES.iter().map(|a| a.nom()).collect();
-                    serde::de::Error::custom($crate::liste::pas_de_la_liste($quoi, &nom, &connus))
+                    $crate::forme::refus_qui_cite($crate::liste::pas_de_la_liste_citee($quoi, &nom, &connus))
                 })
             }
         }

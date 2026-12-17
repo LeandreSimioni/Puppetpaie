@@ -22,7 +22,12 @@ pub trait ListeFermee: Sized + 'static {
 /// serde lit (`forme::en_clair`), precedee de ce que la liste nomme (`quoi`) : les valeurs qu'elle a, puis celle qui
 /// est venue (`forme::citee` : une espace en bord ou un retour a la ligne s'y voient).
 pub fn pas_de_la_liste(quoi: &str, valeur: &str, connues: &[&str]) -> String {
-    format!("{} : on attend {}, pas {}", quoi, crate::forme::liste_en_clair(connues), crate::forme::citee(valeur))
+    pas_de_la_liste_citee(quoi, valeur, connues).dite()
+}
+
+/// `pas_de_la_liste`, la valeur venue citee a sa place (`forme::refus_qui_cite`, a la lecture d'une saisie).
+pub fn pas_de_la_liste_citee(quoi: &str, valeur: &str, connues: &[&str]) -> crate::forme::PhraseQuiCite {
+    crate::forme::PhraseQuiCite::mots(format!("{} : on attend {}, pas ", quoi, crate::forme::liste_en_clair(connues))).puis_citee(crate::forme::citee(valeur))
 }
 
 /// LE CODE D'UNE VALEUR QUE SERDE ECRIT EN UN MOT : celui-la meme que sa lecture attend (`socle::ecriture::mot`).

@@ -389,18 +389,20 @@ pub fn case_nommee(route: Route, e: Echec) -> Echec {
     use socle::echec::{APart, CaseDeLaSaisie};
     let Some(APart::Case(c)) = &e.a_part else { return e };
     let exigee = c.ecrite_vide && matches!(&c.case, CaseDeLaSaisie::Cle(k) if champ_de_la_charge(route, k).is_some_and(|x| x.obligatoire));
-    let e = if exigee {
-        let case = socle::echec::CaseRefusee { detail: A_REMPLIR.to_string(), ..c.clone() };
-        Echec { classe: Some(socle::echec::Classe::SaisieIncomplete), a_part: Some(APart::Case(case)), ..e }
-    } else {
-        e
+    let detail = match exigee {
+        true => socle::forme::PhraseQuiCite::mots(A_REMPLIR),
+        false => c.detail.clone(),
     };
-    let phrase = match e.case_refusee() {
-        Some(c) => socle::forme::case_refusee(&libelle_de_la_case(route, &c.case), &c.detail),
-        None => return e,
+    let classe = match exigee {
+        true => Some(socle::echec::Classe::SaisieIncomplete),
+        false => e.classe,
     };
-    socle::echec::noter_echec(e.classe, &phrase);
-    Echec { phrase, ..e }
+    let libelle = libelle_de_la_case(route, &c.case);
+    let phrase = socle::forme::case_refusee(&libelle, &detail.dite());
+    // La memoire des echecs part a l'editeur avec un incident : la phrase y est, ce qui a ete tape masque comme la charge.
+    socle::echec::noter_echec(classe, &socle::forme::case_refusee(&libelle, &detail.sans_la_valeur(&masque::masquer)));
+    let case = socle::echec::CaseRefusee { detail, libelle: Some(libelle), ..c.clone() };
+    Echec { classe, phrase, a_part: Some(APart::Case(case)), ..e }
 }
 
 /// Ce qu'un refus dit d'une case exigee que la charge laisse vide (`case_nommee`), apres son libelle.

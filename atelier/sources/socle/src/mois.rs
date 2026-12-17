@@ -330,7 +330,7 @@ impl<'de> serde::Deserialize<'de> for MoisDeLAnnee {
         let n = <u32 as serde::Deserialize>::deserialize(d)?;
         match (1..=12).contains(&n) {
             true => Ok(MoisDeLAnnee(n)),
-            false => Err(serde::de::Error::custom(format!("{} n'est pas un mois de l'année (1 à 12)", n))),
+            false => Err(crate::forme::refus_qui_cite(crate::forme::PhraseQuiCite::citee(n.to_string()).puis_mots(" n'est pas un mois de l'année (1 à 12)"))),
         }
     }
 }
@@ -656,7 +656,7 @@ impl<'de> serde::Deserialize<'de> for MoisOuJour {
         }
         match crate::date::Jour::lire(&s) {
             Ok(j) if j.iso() == s => Ok(MoisOuJour::Jour(j)),
-            _ => Err(serde::de::Error::custom(format!("« {} » n'est ni un mois AAAA-MM ni un jour AAAA-MM-JJ", s))),
+            _ => Err(crate::forme::refus_qui_cite(crate::forme::PhraseQuiCite::mots("« ").puis_citee(s).puis_mots(" » n'est ni un mois AAAA-MM ni un jour AAAA-MM-JJ"))),
         }
     }
 }

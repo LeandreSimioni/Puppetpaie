@@ -42,7 +42,8 @@ pub fn route(racine: &Path, nom: Route, charge: &Charge) -> Reponse {
 /// LA ROUTE `nom` AU FIL (`diagnostic::noter_route`), sa charge telle qu'elle se note : ses cases mot de passe masquees,
 /// et ce qui peut y designer une personne reduit a sa forme (`Charge::a_noter`). Une charge qui ne se masque pas (la
 /// table des fiches ne dit pas une case) se note sans charge, et sa panne se dit au fil.
-fn noter_au_fil(racine: &Path, origine: compagnie::diagnostic::OrigineDeLAppel, nom: Route, charge: &Charge, duree: std::time::Duration, compteurs: Option<&socle::compteurs::Compteurs>, issue: Result<(), (&str, &str)>) {
+fn noter_au_fil(racine: &Path, origine: compagnie::diagnostic::OrigineDeLAppel, nom: Route, charge: &Charge, duree: std::time::Duration, compteurs: Option<&socle::compteurs::Compteurs>, issue: Result<(), (&str, String)>) {
+    let issue = issue.as_ref().map(|_| ()).map_err(|(classe, phrase)| (*classe, phrase.as_str()));
     match charge.a_noter(nom, racine) {
         Ok(notee) => compagnie::diagnostic::noter_route(racine, origine, nom.nom(), routes::est_une_ecriture(nom), Some(&notee), duree, compteurs, issue),
         Err(e) => {
@@ -52,10 +53,11 @@ fn noter_au_fil(racine: &Path, origine: compagnie::diagnostic::OrigineDeLAppel, 
     }
 }
 
-/// L'issue d'une reponse telle que le fil la note : rien, ou la classe et la phrase du refus.
-fn issue(r: &Reponse) -> Result<(), (&str, &str)> {
+/// L'issue d'une reponse telle que le fil la note : rien, ou la classe et la phrase du refus, telle qu'elle part a
+/// l'editeur (`Refus::pour_l_editeur` : ce qui a ete tape dans une case, masque).
+fn issue(r: &Reponse) -> Result<(), (&'static str, String)> {
     match r.refus() {
-        Some(x) => Err((socle::echec::classe_notee(x.classe), x.phrase.as_str())),
+        Some(x) => Err((socle::echec::classe_notee(x.classe), x.pour_l_editeur().0)),
         None => Ok(()),
     }
 }

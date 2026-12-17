@@ -312,7 +312,9 @@ pub mod ecrit {
 
         pub fn deserialize<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Duration, D::Error> {
             use rust_decimal::prelude::ToPrimitive;
-            let lu = crate::forme::decimal_en_nombre(d, |t| Err(format!("{} : une durée s'écrit en nombre de secondes", crate::fichiers::repr(t))))?;
+            let lu = crate::forme::decimal_en_nombre(d, |t| {
+                Err(crate::forme::PhraseQuiCite::citee(crate::fichiers::repr(t)).puis_mots(" : une durée s'écrit en nombre de secondes"))
+            })?;
             (lu * crate::num::Decimal::from(1_000_000_000u64))
                 .trunc()
                 .to_u64()

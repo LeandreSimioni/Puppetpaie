@@ -165,8 +165,15 @@ impl CodeEmploi {
     pub fn lire(texte: &str) -> R<CodeEmploi> {
         match CodeEmploi::du_texte(texte)? {
             Some(c) => Ok(c),
-            None => Err(socle::refus!("Métier {} inconnu : ni dans le catalogue des emplois, ni dans la nomenclature de France Travail.", repr(texte))),
+            None => Err(socle::echec::refus(CodeEmploi::inconnu(texte).dite())),
         }
+    }
+
+    /// La phrase qui refuse le code `texte`, qu'aucune liste n'a, en le citant a sa place.
+    fn inconnu(texte: &str) -> socle::forme::PhraseQuiCite {
+        socle::forme::PhraseQuiCite::mots("Métier ")
+            .puis_citee(repr(texte))
+            .puis_mots(" inconnu : ni dans le catalogue des emplois, ni dans la nomenclature de France Travail.")
     }
 
     /// Le code `texte`, s'il est de la nomenclature, celui d'un metier cree ou un code propre au catalogue ; `None` sinon
@@ -309,7 +316,13 @@ impl std::fmt::Display for CodeEmploi {
 
 impl<'de> Deserialize<'de> for CodeEmploi {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        CodeEmploi::lire(&socle::forme::range_si_saisi(String::deserialize(d)?, CodeEmploi::rangee)).map_err(|e| serde::de::Error::custom(e.phrase))
+        let texte = socle::forme::range_si_saisi(String::deserialize(d)?, CodeEmploi::rangee);
+        match CodeEmploi::du_texte(&texte) {
+            Ok(Some(c)) => Ok(c),
+            Ok(None) => Err(socle::forme::refus_qui_cite(CodeEmploi::inconnu(&texte))),
+            // La nomenclature ne se lit pas : une panne du logiciel, qui ne cite rien de ce qui a ete tape.
+            Err(e) => Err(serde::de::Error::custom(e.phrase)),
+        }
     }
 }
 

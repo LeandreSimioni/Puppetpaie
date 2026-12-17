@@ -512,12 +512,22 @@ pub fn relu(classe: Option<Classe>, phrase: impl Into<String>, a_part: Option<AP
     Echec { classe, phrase: phrase.into(), a_part, ne: Naissance::ici() }
 }
 
+/// Ce que la memoire des echecs garde d'un refus ne pendant la lecture d'une saisie (`noter_et`), a son endroit.
+const EN_LISANT_UNE_SAISIE: &str = "refus d'une valeur tapée (la route note sa case)";
+
 /// Un echec de classe quelconque (`None` : un refus ordinaire), son endroit note comme pour `erreur`.
 #[track_caller]
 pub fn noter_et(classe: Option<Classe>, phrase: impl Into<String>) -> Echec {
     let phrase = phrase.into();
     let ne = Naissance::ici();
-    garder(Echoue { t: ne.t, fil: ne.fil.clone(), ou: ne.endroit(), classe: ClasseNotee::du_refus(classe), message: phrase.chars().take(300).collect() });
+    // Un refus ne pendant qu'on lit une saisie (`forme::lire_saisie`) peut citer ce qu'on a tape, sans dire ou : la
+    // memoire, qui part a l'editeur avec un incident, n'en garde que l'endroit ; la route note la phrase de la case,
+    // valeur masquee (`routes::case_nommee`).
+    let message = match crate::forme::en_saisie() {
+        true => EN_LISANT_UNE_SAISIE.to_string(),
+        false => phrase.chars().take(300).collect(),
+    };
+    garder(Echoue { t: ne.t, fil: ne.fil.clone(), ou: ne.endroit(), classe: ClasseNotee::du_refus(classe), message });
     Echec { classe, phrase, a_part: None, ne }
 }
 
@@ -623,11 +633,16 @@ pub struct CaseRefusee {
     #[serde(skip)]
     pub case: CaseDeLaSaisie,
     pub cle: String,
-    pub detail: String,
+    /// Pourquoi, ce qui a ete tape cite a sa place : la personne le lit entier, l'editeur valeur masquee.
+    pub detail: crate::forme::PhraseQuiCite,
     /// La case est ecrite vide (nulle, ou un texte blanc : `forme::Objet::ecrite_vide`) : si la forme l'exige, la
     /// personne ne l'a pas remplie (`routes::case_nommee`).
     #[serde(skip)]
     pub ecrite_vide: bool,
+    /// La case comme l'ecran la montre, quand la route a fait la phrase du refus (`routes::case_nommee`) : ce qui part a
+    /// l'editeur refait cette phrase, la valeur masquee.
+    #[serde(skip)]
+    pub libelle: Option<String>,
 }
 
 /// LA CASE D'UNE SAISIE OU UNE FAUTE EST : la cle de la saisie qui la porte, ou la case que nomme le changement qui la

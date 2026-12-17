@@ -483,6 +483,11 @@ pub struct Refus {
     /// pas la panne d'un tiers.
     #[serde(skip)]
     pub tiers: Option<socle::echec::PanneDUnTiers>,
+    /// LA CASE TAPEE QU'IL REFUSE (`socle::echec::CaseRefusee`), prise a son echec : ce qui part a l'editeur refait sa
+    /// phrase et sa raison, ce qui a ete tape masque (`pour_l_editeur`) ; ni la page ni le LLM ne la lisent. Aucune : il
+    /// ne refuse pas une case tapee, ou il est relu.
+    #[serde(skip)]
+    pub case: Option<socle::echec::CaseRefusee>,
 }
 
 /// CE QU'UN REFUS PORTE A PART : ce que la couche qui refuse a mis hors de la phrase, porte par le refus
@@ -641,6 +646,7 @@ impl Refus {
     pub fn de(route: Option<Route>, e: Echec) -> Refus {
         let ne = Some(e.ne.clone());
         let tiers = e.forme_a_part::<socle::echec::PanneDUnTiers>().cloned();
+        let case = e.case_refusee().cloned();
         let (classe, phrase, a_part) = match e.a_part.as_ref().map(|a| APart::de(&e, a)) {
             None => (e.classe, e.phrase, None),
             Some(Ok(a)) => (e.classe, e.phrase, Some(a).filter(|a| !a.est_vide())),
@@ -654,12 +660,30 @@ impl Refus {
             (Some(r), Some(c)) => catalogue::catalogue().iter().filter(|f| f.route == r).flat_map(|f| f.tous_les_refus()).find(|x| x.classe == c).map(|x| x.corriger.to_string()),
             _ => None,
         };
-        Refus { classe, phrase, corriger, a_part, ne, tiers }
+        Refus { classe, phrase, corriger, a_part, ne, tiers, case }
     }
 
     /// Un refus de classe `classe`, en une phrase, sans rien a part : celui de la fenetre, avant ou autour d'une route.
     pub fn nouveau(classe: Classe, phrase: impl Into<String>) -> Refus {
-        Refus { classe: Some(classe), phrase: phrase.into(), corriger: None, a_part: None, ne: None, tiers: None }
+        Refus { classe: Some(classe), phrase: phrase.into(), corriger: None, a_part: None, ne: None, tiers: None, case: None }
+    }
+
+    /// SA PHRASE ET CE QU'IL PORTE A PART, TELS QU'ILS PARTENT A L'EDITEUR (l'incident, le fil) : ceux de l'ecran, sauf
+    /// le refus d'une case tapee, dont la phrase (la case nommee par la route, `case_nommee`) et la raison a part citent
+    /// ce qui a ete tape, masque comme la charge (`socle::forme::PhraseQuiCite::sans_la_valeur`).
+    pub fn pour_l_editeur(&self) -> (String, Option<APart>) {
+        let Some(c) = &self.case else { return (self.phrase.clone(), self.a_part.clone()) };
+        let raison = c.detail.sans_la_valeur(&crate::masque::masquer);
+        let phrase = match &c.libelle {
+            Some(l) => socle::forme::case_refusee(l, &raison),
+            // La route n'a pas nomme la case : la phrase est celle de l'appel, qui ne cite rien.
+            None => self.phrase.clone(),
+        };
+        let a_part = match &self.a_part {
+            Some(a) => APart { detail: Some(raison), ..a.clone() },
+            None => APart { detail: Some(raison), ..APart::default() },
+        };
+        (phrase, Some(a_part))
     }
 }
 

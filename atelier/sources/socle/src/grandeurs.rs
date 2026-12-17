@@ -71,20 +71,23 @@ pub(crate) fn du_decimal<G: Fractionnable>(d: Decimal) -> G {
 
 /// LA GRANDEUR QUE DIT LE DECIMAL `d` LU A UNE PORTE (un fichier, une saisie, une piece) ; `cite` : le nombre tel que le
 /// refus le cite. Des cachets a virgule se refusent : un nombre de cachets est entier.
-fn lue<G: Grandeur>(d: Decimal, cite: &str) -> Result<G, String> {
+fn lue<G: Grandeur>(d: Decimal, cite: &str) -> Result<G, crate::forme::PhraseQuiCite> {
+    use crate::forme::PhraseQuiCite;
     if G::ENTIERE && !d.fract().is_zero() {
-        return Err(format!("{} n'est pas un nombre entier : on attend {}", cite, G::ATTENDU));
+        return Err(PhraseQuiCite::citee(cite).puis_mots(format!(" n'est pas un nombre entier : on attend {}", G::ATTENDU)));
     }
     // LE PLAFOND NE TIENT QU'A LA SAISIE (`forme::en_saisie`) : ce qu'une installation a deja ecrit se relit tel quel
     // apres la mise a jour (AGENTS.md, « Une mise a jour ne ferme jamais une compagnie ») ; seul un montant neuf se refuse.
     match G::PLAFOND {
-        Some((p, dit)) if crate::forme::en_saisie() && d.abs() >= Decimal::from(p) => Err(format!("{} est trop grand : on attend {} de moins de {}", cite, G::ATTENDU, dit)),
+        Some((p, dit)) if crate::forme::en_saisie() && d.abs() >= Decimal::from(p) => {
+            Err(PhraseQuiCite::citee(cite).puis_mots(format!(" est trop grand : on attend {} de moins de {}", G::ATTENDU, dit)))
+        }
         _ => Ok(de_decimal::<G>(d)),
     }
 }
 
 /// `lue`, le nombre cite tel qu'il est ecrit.
-fn lue_du<G: Grandeur>(d: Decimal) -> Result<G, String> {
+fn lue_du<G: Grandeur>(d: Decimal) -> Result<G, crate::forme::PhraseQuiCite> {
     lue(d, &crate::fichiers::repr(&d.to_string()))
 }
 
@@ -187,7 +190,7 @@ macro_rules! grandeurs {
 
         impl<'de> serde::Deserialize<'de> for $nom {
             fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<$nom, D::Error> {
-                crate::forme::decimal_en_nombre(d, lu::tapee_en_decimal::<$nom>).and_then(|x| lue_du(x).map_err(serde::de::Error::custom))
+                crate::forme::decimal_en_nombre(d, lu::tapee_en_decimal::<$nom>).and_then(|x| lue_du(x).map_err(crate::forme::refus_qui_cite))
             }
         }
 
@@ -1245,7 +1248,9 @@ impl Octets {
         let ko = crate::forme::decimal_en_nombre(d, lu::ko_tapes)?;
         match rust_decimal::prelude::ToPrimitive::to_u64(&(ko * Decimal::from(1024)).trunc()) {
             Some(n) => Ok(Octets(n)),
-            None => Err(serde::de::Error::custom(format!("{} n'est pas un poids : on attend un nombre de Ko positif", crate::fichiers::repr(&ko.to_string())))),
+            None => Err(crate::forme::refus_qui_cite(
+                crate::forme::PhraseQuiCite::citee(crate::fichiers::repr(&ko.to_string())).puis_mots(" n'est pas un poids : on attend un nombre de Ko positif"),
+            )),
         }
     }
 
@@ -1366,7 +1371,7 @@ impl crate::forme::Nombre {
     /// LES CACHETS QU'IL DIT (la quantite qu'une ligne d'un bulletin imprime dans une rubrique qui compte des cachets) :
     /// la porte de leur lecture ; un nombre a virgule se refuse (`lue`), et le refus le cite tel qu'imprime.
     pub fn cachets(self) -> Result<Cachets, String> {
-        lue(self.0, &crate::fichiers::repr(&crate::texte::nombre_dit(self.0)))
+        lue(self.0, &crate::fichiers::repr(&crate::texte::nombre_dit(self.0))).map_err(|p| p.dite())
     }
 }
 
@@ -1460,7 +1465,7 @@ impl<const N: u8> RangDansUneGrille<N> {
     /// Le rang qu'une personne a tape (`texte`), ou le refus qui dit pourquoi ce n'en est pas un (`attendu` : ce que la
     /// case attend ; `hors` : la phrase d'un nombre hors de la grille).
     pub fn tape(texte: &str, attendu: &'static str, hors: fn(&str) -> String) -> crate::echec::R<RangDansUneGrille<N>> {
-        lu::entier_tape(texte, attendu).and_then(|n| RangDansUneGrille::de(n, hors)).map_err(crate::echec::refus)
+        lu::entier_tape(texte, attendu).map_err(|p| p.dite()).and_then(|n| RangDansUneGrille::de(n, hors)).map_err(crate::echec::refus)
     }
 
     /// Le rang qu'une forme lit (un fichier, la charge d'une route) : un nombre entier, ou dans une saisie le texte tape
@@ -1553,6 +1558,7 @@ impl crate::forme::Court {
 /// LES LECTURES D'UNE GRANDEUR AUTRES QUE LA SIENNE (`forme::decimal_en_nombre`) : un champ les dit par son attribut serde
 /// (`…::deserialize`, `…::option::deserialize` pour un `Option`).
 pub mod lu {
+    use crate::forme::{refus_qui_cite, PhraseQuiCite};
     use crate::grandeurs::Grandeur;
     use crate::num::{self, Decimal};
 
@@ -1564,25 +1570,26 @@ pub mod lu {
     /// seulement, un blanc avant lui permis (« 1,5 % ») ; des blancs autour. Le separateur est toujours decimal (« 1.500 »
     /// : `1.500`) : les milliers ne se separent que d'un blanc. Tout le reste se refuse et dit pourquoi (« 1 5 », « 1e3 »,
     /// « 1_000 », « %5 », « 1h30 », le signe d'une autre unite).
-    pub fn tapee<G: Grandeur>(t: &str) -> Result<G, String> {
+    pub fn tapee<G: Grandeur>(t: &str) -> Result<G, PhraseQuiCite> {
         nombre_tape(t, <G as crate::grandeurs::Scelle>::SIGNES, <G as crate::grandeurs::Scelle>::ATTENDU).and_then(|d| super::lue(d, &crate::fichiers::repr(t)))
     }
 
     /// LE NOMBRE QU'UNE PERSONNE A TAPE, LA SEULE LECTURE D'UN TEXTE TAPE (`tapee`, `entier_tape`) : les regles de
-    /// `tapee` ; `signes` : ceux de l'unite de la case ; `attendu` : ce qu'elle attend, dit dans le refus.
-    fn nombre_tape(t: &str, signes: &[&str], attendu: &str) -> Result<Decimal, String> {
-        let cite = crate::fichiers::repr(t);
+    /// `tapee` ; `signes` : ceux de l'unite de la case ; `attendu` : ce qu'elle attend, dit dans le refus, qui cite ce
+    /// qui a ete tape a sa place.
+    fn nombre_tape(t: &str, signes: &[&str], attendu: &str) -> Result<Decimal, PhraseQuiCite> {
+        let cite = |suite: String| PhraseQuiCite::citee(crate::fichiers::repr(t)).puis_mots(suite);
         let blanc = |c: char| c.is_whitespace() || matches!(c, '\u{a0}' | '\u{202f}');
-        let illisible = || format!("{} ne se lit pas : on attend {}, écrit en chiffres avec une virgule pour les décimales (« 1 500,50 »)", cite, attendu);
+        let illisible = || cite(format!(" ne se lit pas : on attend {}, écrit en chiffres avec une virgule pour les décimales (« 1 500,50 »)", attendu));
         let mut net = t.trim_matches(blanc);
         if let Some(sans) = signes.iter().find_map(|s| net.strip_suffix(s)) {
             net = sans.trim_end_matches(blanc);
         }
         if let Some(s) = signes.iter().find(|s| net.contains(**s)) {
-            return Err(format!("{} ne se lit pas : on attend {}, le signe « {} » à la fin seulement", cite, attendu, s));
+            return Err(cite(format!(" ne se lit pas : on attend {}, le signe « {} » à la fin seulement", attendu, s)));
         }
         if super::TOUS_LES_SIGNES.iter().any(|s| net.contains(s)) {
-            return Err(format!("{} porte le signe d'une autre unité : on attend {}", cite, attendu));
+            return Err(cite(format!(" porte le signe d'une autre unité : on attend {}", attendu)));
         }
         let (moins, net) = match net.strip_prefix('-') {
             Some(reste) => ("-", reste),
@@ -1590,7 +1597,7 @@ pub mod lu {
         };
         let separateurs = net.matches(['.', ',']).count();
         if separateurs > 1 {
-            return Err(format!("{} porte plus d'un séparateur : on attend {}, avec une seule virgule pour les décimales, les milliers séparés d'une espace (« 1 500,50 »)", cite, attendu));
+            return Err(cite(format!(" porte plus d'un séparateur : on attend {}, avec une seule virgule pour les décimales, les milliers séparés d'une espace (« 1 500,50 »)", attendu)));
         }
         let (entier, decimales) = match net.split_once(['.', ',']) {
             Some((e, d)) => (e, Some(d)),
@@ -1611,13 +1618,13 @@ pub mod lu {
             Some(d) => format!("{}{}.{}", moins, if entier.is_empty() { "0" } else { &entier }, d),
             None => format!("{}{}", moins, entier),
         };
-        Decimal::from_str_exact(&ecrit).map_err(|_| format!("{} est trop long : on attend {}", cite, attendu))
+        Decimal::from_str_exact(&ecrit).map_err(|_| cite(format!(" est trop long : on attend {}", attendu)))
     }
 
     /// UN NOMBRE ENTIER, JAMAIS NEGATIF, QU'UNE PERSONNE A TAPE (un compte, des jours de droit, une annee) : lu par
     /// `nombre_tape` (« 1 500 »), puis sa forme ; `attendu` : ce que la case attend. Aussi l'echelon tape d'une fiche
     /// (`droit::fiche::EchelonCcneac`).
-    pub(crate) fn entier_tape(t: &str, attendu: &str) -> Result<u64, String> {
+    pub(crate) fn entier_tape(t: &str, attendu: &str) -> Result<u64, PhraseQuiCite> {
         let d = nombre_tape(t, &[], attendu)?;
         match d.fract().is_zero().then(|| rust_decimal::prelude::ToPrimitive::to_u64(&d.trunc())).flatten() {
             Some(n) => Ok(n),
@@ -1626,13 +1633,13 @@ pub mod lu {
     }
 
     /// UN NOMBRE DE KO QU'UNE PERSONNE A TAPE (le poids vise d'une image, `Octets::ko`), lu par `nombre_tape`.
-    pub(crate) fn ko_tapes(t: &str) -> Result<Decimal, String> {
+    pub(crate) fn ko_tapes(t: &str) -> Result<Decimal, PhraseQuiCite> {
         nombre_tape(t, &["Ko", "ko"], "un nombre de Ko")
     }
 
     /// Le refus d'un nombre `ecrit` (tape, ou un nombre JSON) qui n'est pas un entier jamais negatif.
-    fn pas_entier(ecrit: &str, attendu: &str) -> String {
-        format!("{} n'est pas un nombre entier positif : on attend {}", crate::fichiers::repr(ecrit), attendu)
+    fn pas_entier(ecrit: &str, attendu: &str) -> PhraseQuiCite {
+        PhraseQuiCite::citee(crate::fichiers::repr(ecrit)).puis_mots(format!(" n'est pas un nombre entier positif : on attend {}", attendu))
     }
 
     /// LA LECTURE D'UN NOMBRE ENTIER, JAMAIS NEGATIF (un compte, des jours de droit, une annee, l'echelon d'une fiche) :
@@ -1650,18 +1657,18 @@ pub mod lu {
                 Ok(u)
             }
             fn visit_i64<E: serde::de::Error>(self, i: i64) -> Result<u64, E> {
-                u64::try_from(i).map_err(|_| E::custom(pas_entier(&i.to_string(), self.0)))
+                u64::try_from(i).map_err(|_| refus_qui_cite(pas_entier(&i.to_string(), self.0)))
             }
             fn visit_map<A: serde::de::MapAccess<'de>>(self, m: A) -> Result<u64, A::Error> {
                 let ecrit = crate::forme::texte_a_virgule(m)?;
                 match crate::forme::en_saisie() {
-                    true => entier_tape(&ecrit, self.0).map_err(serde::de::Error::custom),
-                    false => Err(serde::de::Error::custom(pas_entier(&ecrit, self.0))),
+                    true => entier_tape(&ecrit, self.0).map_err(refus_qui_cite),
+                    false => Err(refus_qui_cite(pas_entier(&ecrit, self.0))),
                 }
             }
             fn visit_str<E: serde::de::Error>(self, s: &str) -> Result<u64, E> {
                 match crate::forme::en_saisie() {
-                    true => entier_tape(s, self.0).map_err(E::custom),
+                    true => entier_tape(s, self.0).map_err(refus_qui_cite),
                     false => Err(E::custom(format!("« {} » est écrit en texte : écrire le nombre sans guillemets", s))),
                 }
             }
@@ -1688,7 +1695,7 @@ pub mod lu {
     }
 
     /// `tapee`, son decimal : la conversion que la lecture d'une saisie passe a `forme` (`forme::decimal_en_nombre`).
-    pub(crate) fn tapee_en_decimal<G: Grandeur>(t: &str) -> Result<Decimal, String> {
+    pub(crate) fn tapee_en_decimal<G: Grandeur>(t: &str) -> Result<Decimal, PhraseQuiCite> {
         tapee::<G>(t).map(crate::grandeurs::decimal::<G>)
     }
 
@@ -1702,7 +1709,7 @@ pub mod lu {
     /// LA GRANDEUR QU'UN FICHIER LIVRE ECRIT DANS UN TEXTE (l'operande d'un gabarit des conseils : `*12`, `/31`), le point
     /// decimal, son echelle gardee : la porte de sa lecture ; `Err` : pourquoi le texte n'est pas un nombre de sa grandeur.
     pub fn ecrite<G: Grandeur>(t: &str) -> Result<G, String> {
-        t.parse::<Decimal>().map_err(|e| e.to_string()).and_then(|d| super::lue(d, &crate::fichiers::repr(t)))
+        t.parse::<Decimal>().map_err(|e| e.to_string()).and_then(|d| super::lue(d, &crate::fichiers::repr(t)).map_err(|p| p.dite()))
     }
 
     /// LA GRANDEUR QU'UNE RUBRIQUE DE LA NORME ECRIT (une DSN : `151.67`), comme `forme::Nombre::de_la_norme` la lit, son
@@ -1732,7 +1739,7 @@ pub mod lu {
     /// son echelle gardee : la porte de sa lecture. Un texte illisible, ou qui n'est pas un nombre de sa grandeur (des
     /// cachets a virgule, `super::lue`), se refuse.
     pub fn en_texte<G: Grandeur>(t: &str) -> crate::echec::R<G> {
-        num::dec_texte(t).and_then(|d| super::lue(d, &crate::fichiers::repr(t)).map_err(crate::echec::refus))
+        num::dec_texte(t).and_then(|d| super::lue(d, &crate::fichiers::repr(t)).map_err(|p| crate::echec::refus(p.dite())))
     }
 
     /// Comme `forme::decimal` : un nombre, ou un nombre ecrit en texte (une ligne de paie, une paie ecrite : le moteur
@@ -1742,7 +1749,7 @@ pub mod lu {
         use crate::grandeurs::Grandeur;
 
         pub fn deserialize<'de, G: Grandeur, D: serde::Deserializer<'de>>(d: D) -> Result<G, D::Error> {
-            crate::forme::decimal_ou_tape(d, super::tapee_en_decimal::<G>).and_then(|x| crate::grandeurs::lue_du(x).map_err(serde::de::Error::custom))
+            crate::forme::decimal_ou_tape(d, super::tapee_en_decimal::<G>).and_then(|x| crate::grandeurs::lue_du(x).map_err(crate::forme::refus_qui_cite))
         }
 
         /// Une grandeur lue ainsi, la ou un champ ne se pose pas (un `Option`).
@@ -1770,7 +1777,7 @@ pub mod lu {
         use crate::grandeurs::Grandeur;
 
         pub fn deserialize<'de, G: Grandeur, D: serde::Deserializer<'de>>(d: D) -> Result<G, D::Error> {
-            crate::forme::court(d).and_then(|x| crate::grandeurs::lue_du(x).map_err(serde::de::Error::custom))
+            crate::forme::court(d).and_then(|x| crate::grandeurs::lue_du(x).map_err(crate::forme::refus_qui_cite))
         }
 
         /// Une grandeur lue ainsi, la ou un champ ne se pose pas (une valeur datee, un element d'une liste ou d'un
@@ -1853,7 +1860,7 @@ pub mod ecrit {
             use serde::Deserialize;
             let t = String::deserialize(d)?;
             match t.parse::<crate::num::Decimal>() {
-                Ok(x) => crate::grandeurs::lue(x, &crate::ecriture::json_en_ligne(&t)).map_err(serde::de::Error::custom),
+                Ok(x) => crate::grandeurs::lue(x, &crate::ecriture::json_en_ligne(&t)).map_err(crate::forme::refus_qui_cite),
                 Err(_) => Err(serde::de::Error::custom(format!("{} n'est pas un nombre", crate::ecriture::json_en_ligne(&t)))),
             }
         }

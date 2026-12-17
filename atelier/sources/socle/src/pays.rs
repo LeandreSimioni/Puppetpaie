@@ -39,10 +39,15 @@ pub struct CodePays(String);
 impl CodePays {
     /// Le code `texte`, ou la phrase qui le refuse.
     pub fn lire(texte: &str) -> R<CodePays> {
+        CodePays::lu(texte).map_err(|p| crate::echec::refus(p.dite()))
+    }
+
+    /// Le code `texte`, ou la phrase qui le refuse, en le citant a sa place.
+    fn lu(texte: &str) -> Result<CodePays, crate::forme::PhraseQuiCite> {
         if texte.len() == 2 && texte.bytes().all(|b| b.is_ascii_uppercase()) {
             Ok(CodePays(texte.to_string()))
         } else {
-            Err(crate::refus!("« {} » n'est pas un code de pays : deux lettres capitales, le code ISO 3166 (FR, DE, XK…)", texte))
+            Err(crate::forme::PhraseQuiCite::mots("« ").puis_citee(texte).puis_mots(" » n'est pas un code de pays : deux lettres capitales, le code ISO 3166 (FR, DE, XK…)"))
         }
     }
 
@@ -88,7 +93,7 @@ impl std::fmt::Display for CodePays {
 
 impl<'de> Deserialize<'de> for CodePays {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        CodePays::lire(&crate::forme::range_si_saisi(String::deserialize(d)?, CodePays::rangee)).map_err(|e| serde::de::Error::custom(e.phrase))
+        CodePays::lu(&crate::forme::range_si_saisi(String::deserialize(d)?, CodePays::rangee)).map_err(crate::forme::refus_qui_cite)
     }
 }
 
