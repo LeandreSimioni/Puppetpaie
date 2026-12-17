@@ -241,11 +241,12 @@ Rien de tout cela ne se devine : un taux se releve dans un texte depose, et entr
 // --------------------------------------------------- la nature du contrat
 
 /// LE BAREME D'UNE NATURE QUE LA PREVOYANCE DE L'ACCORD INTERBRANCHE DES INTERMITTENTS NE COUVRE PAS
-/// (`Nature::prevoyance_interbranche`, le mannequin : sa raison, avec ses textes, dans la `note` de la nature) : ses
-/// cotisations (l'adhesion `INTERBRANCHE`) quittent la DSN, et les lignes du bulletin qu'elles paient
-/// (`paie_la_ligne`) le bulletin. Une nature qu'elle couvre garde le bareme tel quel.
+/// (`Nature::hors_de_l_interbranche`, le mannequin, paye par le corps du bareme : sa raison, avec ses textes, dans la
+/// `note` de la nature) : ses cotisations (l'adhesion `INTERBRANCHE`) quittent la DSN, et les lignes du bulletin
+/// qu'elles paient (`paie_la_ligne`) le bulletin. Une autre nature garde le bareme tel quel : une nature d'une section
+/// (le permanent) n'a pas la question, sa section dit ses cotisations.
 fn sans_l_interbranche(mut bar: Pile, nat: &Nature) -> Pile {
-    if nat.prevoyance_interbranche() {
+    if !nat.hors_de_l_interbranche() {
         return bar;
     }
     let interbranche = |c: &CotisationDsn| c.adhesion == Some(crate::organismes::AdhesionDeLaCotisation::Contrat(crate::organismes::INTERBRANCHE));
@@ -307,7 +308,7 @@ Un taux se releve dans un texte depose et entre avec sa source ; il ne se devine
             ),
         ));
     }
-    Ok(empiler(
+    empiler(
         bar,
         Couche {
             retirees: sec.rubriques_retirees.as_deref(),
@@ -320,7 +321,7 @@ Un taux se releve dans un texte depose et entre avec sa source ; il ne se devine
             majoration_conges_110: sec.majoration_conges_110,
             reduction_generale: sec.reduction_generale.as_ref(),
         },
-    ))
+    )
 }
 
 /// Le bareme de la nature, avec ce qu'elle change pour le seul statut du salarie (`par_nature.<nature>.par_statut`,
@@ -451,7 +452,7 @@ de l'annexe 8 (art. 1er, § 2) : son chomage est celui du reglement general (4 %
             majoration_conges_110: None,
             reduction_generale: Some(&sec.reduction_generale),
         },
-    );
+    )?;
     bar.cotisations_dsn.retain(|c| !c.code81.is_some_and(|code| sec.cotisations_dsn_retirees.contains(&code)));
     for c in &sec.cotisations_dsn_ajoutees {
         // Dans l'ordre des blocs 78 : avant le premier bloc de type superieur.
@@ -551,10 +552,24 @@ struct Couche<'a> {
 }
 
 /// Applique une section de surcouche sur les rubriques du bulletin :
-/// remplacer par identifiant, retirer, ajouter apres une rubrique nommee.
-fn empiler(mut bar: Pile, sec: Couche) -> Pile {
+/// remplacer par identifiant, retirer, ajouter apres une rubrique nommee. Une rubrique modifiee que le bareme d'en
+/// dessous ne porte pas se refuse en la nommant : la modification ne s'appliquerait a rien, et le bulletin perdrait ce
+/// qu'elle dit sans que rien ne le signale.
+fn empiler(mut bar: Pile, sec: Couche) -> R<Pile> {
     if let Some(retirees) = sec.retirees {
         bar.rubriques_bulletin.retain(|r| !retirees.contains(&r.id));
+    }
+    let absentes: Vec<String> = sec.rubriques.into_iter().flatten().filter(|(id, _)| rang(&bar.rubriques_bulletin, id).is_none()).map(|(id, _)| id.to_string()).collect();
+    if !absentes.is_empty() {
+        return Err(refus(
+            format!("Le barème {} ne sait pas payer ce contrat : le signaler au développeur.", annee(&bar)),
+            format!(
+                "Bareme {} : la couche modifie {} que le bareme d'en dessous ne porte pas (retiree avant elle, ou jamais posee). \
+Refus : la modification ne s'appliquerait a rien.",
+                annee(&bar),
+                absentes.join(", ")
+            ),
+        ));
     }
     for r in &mut bar.rubriques_bulletin {
         if let Some(m) = sec.rubriques.and_then(|mods| mods.get(&r.id)) {
@@ -584,7 +599,7 @@ fn empiler(mut bar: Pile, sec: Couche) -> Pile {
     if let Some(s) = sec.reduction_generale {
         reduction_par_dessus(bar.reduction_generale.get_or_insert_with(ParametresDeLaReduction::default), s);
     }
-    bar
+    Ok(bar)
 }
 
 /// Ce qu'une couche ecrit de la reduction generale complete ce qu'elle portait, champ par champ, sa section `dsn`
@@ -1059,7 +1074,7 @@ par_caisse_conges['{}']. Le payer comme sa nature le decrit donnerait {}. Refus.
             majoration_conges_110: sec.majoration_conges_110,
             reduction_generale: None,
         },
-    );
+    )?;
     // Ce que la section reprend du corps (rien sans `du_corps`), lu dans le statut tel qu'avant la nature : sans lui, rien
     // ne s'y reprend.
     let (r_corps, c_corps): (&[IdDeCotisation], &[CodeCotisation81]) = match &sec.du_corps {

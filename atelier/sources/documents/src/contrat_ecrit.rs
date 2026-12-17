@@ -408,7 +408,7 @@ pub fn poser_les_mentions(ctx: &Contexte, ent: &droit::fiche::ChampsEntreprise, 
     // 3.2.3, A, 5°), et ses cotisations n'y vont pas.
     let (cle_prevoyance, cle_sante) = if nat.permanent() {
         (Some(&PREVOYANCE_PERMANENTS), Some(&SANTE_PERMANENTS))
-    } else if nat.prevoyance_interbranche() {
+    } else if !nat.hors_de_l_interbranche() {
         (Some(&INTERBRANCHE), Some(&TSINTERMITTENTS))
     } else {
         (None, None)

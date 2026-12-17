@@ -1163,18 +1163,50 @@ impl CategorieDeMannequin {
 /// La section `par_nature` du bareme a appliquer par-dessus le statut (`None` : le corps du bareme), et la section des
 /// organismes et des contributions de la nature (`organismes-base.json`, `par_nature` ; la cle `nature` d'une ligne).
 #[derive(Debug, Clone, PartialEq, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[serde(try_from = "BaremeEcrit")]
 struct Bareme {
+    section: SectionDuBareme,
+    organismes: Paie,
+}
+
+/// CE QUE LA NATURE PREND DU BAREME : une section `par_nature` par-dessus le statut, ou le corps du bareme (celui de
+/// l'intermittent). La prevoyance de l'accord interbranche des intermittents n'est une question que pour le corps : une
+/// section dit elle-meme ses cotisations.
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum SectionDuBareme {
+    Section(Paie),
+    /// Le corps, et si la prevoyance de l'accord interbranche des intermittents (l'adhesion `INTERBRANCHE`) couvre la
+    /// nature : `false`, le bareme perd ses cotisations et leurs lignes (`bareme::sans_l_interbranche`), la DSN ne l'y
+    /// rattache pas (`dsn::affiliations`). La raison, avec ses textes : la `note` de la nature.
+    Corps { prevoyance_interbranche: bool },
+}
+
+/// `bareme` d'une nature, tel que `contrats-base.json` l'ecrit : `prevoyance_interbranche` se dit pour le corps
+/// (`section` nulle) et seulement pour lui.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct BaremeEcrit {
     #[serde(default, deserialize_with = "population::option::deserialize")]
     section: Option<Paie>,
     #[serde(deserialize_with = "population::deserialize")]
     organismes: Paie,
-    /// La prevoyance de l'accord interbranche des intermittents (l'adhesion `INTERBRANCHE`) couvre-t-elle cette nature ?
-    /// `false` : le bareme perd ses cotisations et leurs lignes (`bareme::sans_l_interbranche`), la DSN ne l'y rattache
-    /// pas (`dsn::affiliations`). La raison, avec ses textes : la `note` de la nature.
-    prevoyance_interbranche: bool,
+    #[serde(default)]
+    prevoyance_interbranche: Option<bool>,
     #[serde(rename = "note")]
     _note: String,
+}
+
+impl TryFrom<BaremeEcrit> for Bareme {
+    type Error = String;
+    fn try_from(b: BaremeEcrit) -> Result<Bareme, String> {
+        let section = match (b.section, b.prevoyance_interbranche) {
+            (Some(s), None) => SectionDuBareme::Section(s),
+            (None, Some(p)) => SectionDuBareme::Corps { prevoyance_interbranche: p },
+            (Some(s), Some(_)) => return Err(format!("la section « {} » dit ses cotisations : prevoyance_interbranche ne se dit que pour le corps du barème (section nulle)", s.population())),
+            (None, None) => return Err("le corps du barème (section nulle) dit si la prévoyance interbranche des intermittents couvre la nature : prevoyance_interbranche manque".into()),
+        };
+        Ok(Bareme { section, organismes: b.organismes })
+    }
 }
 
 /// LA QUOTITE D'UN CONTRAT (S21.G00.40.012, .013), dans l'unite que dit S21.G00.40.011 (`Nature::unite_quotite`) : des
@@ -1747,7 +1779,10 @@ impl Proprietes {
 
     /// La section `par_nature` du bareme a appliquer par-dessus le statut, ou `None` : le corps du bareme.
     pub fn bareme(&self) -> Option<Paie> {
-        self.bareme.section
+        match self.bareme.section {
+            SectionDuBareme::Section(s) => Some(s),
+            SectionDuBareme::Corps { .. } => None,
+        }
     }
 
     /// La section des organismes et des contributions de la nature (`organismes-base.json`, `par_nature`), que
@@ -1756,10 +1791,11 @@ impl Proprietes {
         self.bareme.organismes
     }
 
-    /// La prevoyance de l'accord interbranche des intermittents couvre-t-elle cette nature (`contrats-base.json`,
-    /// `bareme.prevoyance_interbranche`) ?
-    pub fn prevoyance_interbranche(&self) -> bool {
-        self.bareme.prevoyance_interbranche
+    /// UNE NATURE PAYEE PAR LE CORPS DU BAREME QUE LA PREVOYANCE DE L'ACCORD INTERBRANCHE DES INTERMITTENTS NE COUVRE PAS
+    /// (`contrats-base.json`, `bareme.prevoyance_interbranche` : le mannequin) : ni ses cotisations, ni son rattachement.
+    /// Une nature d'une section (le permanent) n'a pas cette question : sa section dit ses cotisations.
+    pub fn hors_de_l_interbranche(&self) -> bool {
+        self.bareme.section == SectionDuBareme::Corps { prevoyance_interbranche: false }
     }
 
     /// S21.G00.40.011.
