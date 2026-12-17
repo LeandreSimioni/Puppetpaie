@@ -1963,6 +1963,13 @@ impl ConditionDAnciennete {
             _ => case,
         }
     }
+
+    /// L'ANCIENNETE NE PEUT-ELLE PAS ETRE ATTEINTE AU JOUR `au`, QUELLE QUE SOIT LA CASE ? Avec une borne, l'anciennete
+    /// se compte au plus tot depuis elle (`depuis`) : si les annees revolues depuis la borne n'atteignent pas `ans`,
+    /// aucune case ne les atteint, et la case n'a pas a etre lue.
+    pub fn hors_d_atteinte_au(&self, au: &Jour) -> bool {
+        self.au_plus_tot.as_ref().is_some_and(|b| socle::date::Anciennete::revolue(&b.jour, au) < self.ans)
+    }
 }
 
 /// LE JOUR AVANT LEQUEL UNE ANCIENNETE NE SE COMPTE PAS, que le texte fixe : l'anciennete d'un salarie embauche avant

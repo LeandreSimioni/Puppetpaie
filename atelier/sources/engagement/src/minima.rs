@@ -241,6 +241,11 @@ impl SalarieDuMinimum<'_> {
             }
         }
         if let Some(a) = c.anciennete {
+            // Le texte borne le jour d'ou elle se compte : avant que la borne ait les annees voulues, aucune case ne les
+            // donne, et la case ne se demande pas.
+            if a.hors_d_atteinte_au(&self.jour) {
+                return Ok(false);
+            }
             let Some(depuis) = a.champ.dans(self.fiche.metier.ouvrir(&self.par_la_grille)) else {
                 return Err(socle::echec::cle(
                     format!(
@@ -1740,7 +1745,8 @@ pub fn cases_du_metier(ctx: &Contexte, m: &emplois::Metier, jour: &Jour) -> R<BT
             && c.codes.is_none_or(|codes| codes.iter().any(|x| *x == m.code))
     };
     let nommees = |c: &Conditions, lues: &mut BTreeSet<CasePieceSalarie>| {
-        lues.extend(c.anciennete.map(|a| a.champ.cle()));
+        // Une anciennete que sa borne met hors d'atteinte a ce jour ne lit pas la case (`SalarieDuMinimum::conditions`).
+        lues.extend(c.anciennete.filter(|a| !a.hors_d_atteinte_au(jour)).map(|a| a.champ.cle()));
         lues.extend(c.si_salarie.into_iter().flat_map(|s| s.cases()));
     };
     // Ce que dit la fiche d'un salarie d'une categorie qu'un abattement vise (`droit::minima::AbattementDUneCategorie`),
