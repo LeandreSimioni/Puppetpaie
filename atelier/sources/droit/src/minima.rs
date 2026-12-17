@@ -1943,13 +1943,37 @@ forme_notee! {
     }
 }
 
-/// L'anciennete qu'une grille ou une majoration demande : `ans` revolus depuis la case `champ` de la fiche du salarie.
+/// L'anciennete qu'une grille ou une majoration demande : `ans` revolus depuis la case `champ` de la fiche du salarie,
+/// ou depuis le jour que le texte fixe (`au_plus_tot`) quand la case dit un jour d'avant.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ConditionDAnciennete {
     pub champ: ChampDAnciennete,
     #[serde(deserialize_with = "socle::date::Anciennete::en_annees_entieres")]
     pub ans: socle::date::Anciennete,
+    pub au_plus_tot: Option<BorneDAnciennete>,
+}
+
+impl ConditionDAnciennete {
+    /// LE JOUR D'OU L'ANCIENNETE SE COMPTE, pour un salarie dont la case `champ` dit `case` : ce jour, ou celui que le
+    /// texte fixe s'il vient apres.
+    pub fn depuis(&self, case: Jour) -> Jour {
+        match &self.au_plus_tot {
+            Some(b) if b.jour > case => b.jour,
+            _ => case,
+        }
+    }
+}
+
+/// LE JOUR AVANT LEQUEL UNE ANCIENNETE NE SE COMPTE PAS, que le texte fixe : l'anciennete d'un salarie embauche avant
+/// l'entree en vigueur de la convention se compte depuis cette entree en vigueur (CCN 3252, art. 11.1, II, 4°,
+/// KALIARTI000051948403 ; annexe V, art. 2.4, KALIARTI000055045281), avec sa source.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BorneDAnciennete {
+    pub jour: Jour,
+    pub source: crate::source::Fondement,
+    pub note: Option<String>,
 }
 
 /// LA CASE D'OU SE COMPTE UNE ANCIENNETE (`anciennete.champ`) : une date de la fiche du salarie, qu'une grille nomme.

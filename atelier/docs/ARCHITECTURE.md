@@ -436,7 +436,8 @@ un libellé, chacun sa forme.
   `droit::clauses`) ; dite en jours (S21.G00.86.003), elle est la durée de droit du jour d'arrivée au jour dit,
   compris (`Anciennete::en_jours`). D'où part l'ancienneté dans l'entreprise d'un salarié est un jour
   (`engagement::calcul::DebutDeLAnciennete`) ; une condition d'ancienneté d'une grille des minima est une forme
-  (`droit::minima::ConditionDAnciennete`).
+  (`droit::minima::ConditionDAnciennete`), qui peut dire le jour que le texte fixe avant lequel elle ne se compte pas
+  (`au_plus_tot`, une forme, `BorneDAnciennete` : l'entrée en vigueur de la 3252 pour qui était embauché avant).
 - **durée mesurée** : un temps écoulé, de la montre ou entre deux instants (`Moment::depuis`, `plus_duree`,
   `moins_duree`) ; ni une durée de droit (des jours de calendrier), ni des heures de travail. Des jours de 24 heures
   (la fenêtre des retours qu'un relevé remonte) en sont une (`socle::temps::jours_de_24_heures`), un délai d'attente
@@ -3347,7 +3348,8 @@ datée, vérifiable**.
   l'aide dit les douze, ou celui de la fiche et son minimum quand elle le dit.
   Sauf l'ancienneté, que seule la compagnie connaît : l'ancienneté dans le poste
   (`poste_depuis`) partout où un minimum en dépend (la grille administrative
-  de la 3090, les conditions `anciennete` des grilles) ; sans la case, le
+  de la 3090, les conditions `anciennete` des grilles, comptées au plus tôt du jour que le texte fixe,
+  `ConditionDAnciennete::depuis`) ; sans la case, le
   minimum refuse en la nommant, jamais « aucune ancienneté » : l'avertissement de la ligne le dit et la demande, le
   reste du mois se calcule (une aide ne ferme jamais le mois : `engagement::minima::minimum_dans`, un refus
   `Echec::manque_une_case` ; une panne remonte). Un salaire payé à une unité de temps (la journée, la semaine, le

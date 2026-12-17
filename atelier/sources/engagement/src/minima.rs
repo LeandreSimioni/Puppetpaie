@@ -252,7 +252,7 @@ impl SalarieDuMinimum<'_> {
                 )
                 .reclasser(socle::echec::Classe::CaseExigee));
             };
-            if socle::date::Anciennete::revolue(&depuis, &self.jour) < a.ans {
+            if socle::date::Anciennete::revolue(&a.depuis(depuis), &self.jour) < a.ans {
                 return Ok(false);
             }
         }
