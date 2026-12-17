@@ -816,8 +816,11 @@ pub enum Masque {
 /// `Masque::SiLisible` et `Masque::ParCase`).
 pub type SeLit = fn(&Value) -> bool;
 
-/// LA VALEUR `v` SE LIT-ELLE PAR LE TYPE `T` (sa seule porte, `Deserialize`) ?
+/// LA VALEUR `v` SE LIT-ELLE PAR LE TYPE `T` (sa seule porte, `Deserialize`), telle que la route la lit : en saisie
+/// (`EnSaisie`), le texte de chaque notion range d'abord dans sa forme (`range_si_saisi`), comme `lire_saisie`. Ce que la
+/// route accepte parce qu'elle le range (le point d'un code APE, les blancs de bord d'un SIRET colle) se lit ici aussi.
 pub fn se_lit<T: serde::de::DeserializeOwned>(v: &Value) -> bool {
+    let _remise = EnSaisie::ouverte();
     T::deserialize(v).is_ok()
 }
 
