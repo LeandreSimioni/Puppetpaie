@@ -664,6 +664,7 @@ un libellé, chacun sa forme.
 | qui ouvre le coffre d'une compagnie, donc le seul mot de passe du logiciel qu'elle accepte (la sienne, que dit son nom ; `routes::coffre::qui_ouvre` le dit) | `compagnie::demande::QuiOuvre` | `compagnie/src/demande.rs` |
 | demande du mot de passe du logiciel (lequel, de qui, pour quel geste ; la même dans la page et le terminal, et dans le refus d'un mot de passe faux ; composée par `routes::coffre::demande`) | `compagnie::demande::DemandeDuMotDePasse` | `compagnie/src/demande.rs` |
 | échec d'une mise à jour | `EchecDeMiseAJour` | `compagnie/src/maj.rs` |
+| ce que l'éditeur apprend d'une mise à jour qui n'aboutit pas (l'échec, la version visée ; l'écran n'en dit rien, l'ouverture le note en incident) | `EchecPourLEditeur` | `compagnie/src/maj.rs` |
 | catalogue des fictives d'une version (`logiciel/donnees/fictives-livrees.json`, que « Publier » écrit : le dossier, le nom et le lieu de chaque fictive livrée, qui fait sa tuile avant qu'elle soit là), une de ses fictives | `CatalogueDesFictives`, `FictiveDuCatalogue` | `compagnie/src/installation.rs` |
 | ce qu'un clic demande d'une fictive livrée (la recevoir, absente ; la remettre à zéro) | `DemandeDeFictive` | `compagnie/src/maj.rs` |
 | avancement d'une fictive qui se télécharge (la phrase, reçus, attendus, la progression ; `fini` une fois posée) | `AvancementDesFictives` | `compagnie/src/maj.rs` |

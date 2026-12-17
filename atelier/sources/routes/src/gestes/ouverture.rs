@@ -1193,6 +1193,24 @@ fn ouvrir(ctx: &Contexte, opt: &Options, mut clients: Clients<'_>, passage: Deci
     let bac_a_sable = matches!(std::env::var("PUPPETPAIE_INCIDENTS"), Ok(v) if !v.is_empty());
     if opt.filet && opt.incidents_editeur && !bac_a_sable && (!copie || fictive) {
         dire_l_etape(ctx, &mut r, "Serveur de l'éditeur : incidents, messages et réponses…")?;
+        // UNE MISE A JOUR QUI N'ABOUTIT PAS (hors l'absence de reseau) : l'ecran dit « Logiciel a jour », l'editeur l'apprend
+        // ici, une ligne par echec, comptee quand il revient (Leandre, 17/12/2026 : « c'est un incident pour l'editeur »,
+        // #1002). Rien de la compagnie : le mot de l'echec et la version visee.
+        if let Some(e) = compagnie::maj::RECHERCHE.echec_pour_l_editeur() {
+            let resume = format!("La mise à jour n'aboutit pas : {}.", e.echec);
+            let note = compagnie::incidents::Note {
+                nature: compagnie::incidents::LOGICIEL,
+                resume: &resume,
+                ou: "mise-a-jour",
+                quoi: e.echec,
+                detail: &e,
+                trace: None,
+                sans_contexte: true,
+            };
+            if let Err(n) = compagnie::incidents::noter(&ctx.racine, &note) {
+                compagnie::diagnostic::noter_moteur(&format!("Une mise à jour qui n'aboutit pas ne se note pas au journal des incidents : {}", n.phrase));
+            }
+        }
         // Ce qui echoue ici ne fait pas refuser l'ouverture : la veille suivante reessaie, et l'ouverture le dit.
         if let Some(e) = compagnie::incidents::envoyer(&ctx.racine).erreur {
             r.incidents.push(format!("Incidents chez l'éditeur : {}", e));

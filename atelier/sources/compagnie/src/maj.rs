@@ -488,8 +488,8 @@ pub fn lire_depot(depot: &DepotDesMisesAJour, nom: &NomDeFichier) -> R<Vec<u8>> 
     lire_depot_suivi(depot, nom, &|_, _| {}).map_err(|(_, e)| e)
 }
 
-/// CE QUI A FAIT ECHOUER UNE RECHERCHE DE MISE A JOUR, dit en un mot a l'ecran, sans alarme (`mot`) ; la phrase entiere
-/// va au journal de la mise a jour.
+/// CE QUI A FAIT ECHOUER UNE RECHERCHE DE MISE A JOUR, dit en un mot a l'editeur (`mot`) et jamais a l'ecran ; la phrase
+/// entiere va au journal de la mise a jour.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum EchecDeMiseAJour {
     HorsLigne,
@@ -501,8 +501,17 @@ pub enum EchecDeMiseAJour {
     ReglageIllisible,
 }
 
+/// CE QUE L'EDITEUR APPREND D'UNE MISE A JOUR QUI N'ABOUTIT PAS, dans un incident (`Recherche::echec_pour_l_editeur`) :
+/// ce qui l'a fait echouer, et la version visee quand on la connait. Rien de la compagnie ; la version en place est celle
+/// que porte tout incident.
+#[derive(Clone, Debug, Serialize)]
+pub struct EchecPourLEditeur {
+    pub echec: &'static str,
+    pub version_visee: Option<VersionDuLogiciel>,
+}
+
 impl EchecDeMiseAJour {
-    /// Le mot que l'ecran en dit.
+    /// Le mot qui le dit, a l'editeur.
     pub fn mot(self) -> &'static str {
         match self {
             EchecDeMiseAJour::HorsLigne => "hors ligne",
@@ -1979,6 +1988,19 @@ impl Recherche {
         p.etape == Etape::Echec && p.mot == Some(EchecDeMiseAJour::HorsLigne)
     }
 
+    /// Un echec de la recherche que l'editeur doit connaitre : tout echec, sauf l'absence de reseau (le poste qui ne capte
+    /// pas n'a rien de casse, la recherche reprend seule). L'ecran n'en montre rien (`etat`) ; l'ouverture le note en
+    /// incident (`routes::gestes::ouverture`).
+    pub fn echec_pour_l_editeur(&self) -> Option<EchecPourLEditeur> {
+        let p = self.tenu();
+        match p.mot {
+            Some(m) if p.etape == Etape::Echec && m != EchecDeMiseAJour::HorsLigne => {
+                Some(EchecPourLEditeur { echec: m.mot(), version_visee: p.version.clone() })
+            }
+            _ => None,
+        }
+    }
+
     /// Ce que l'indicateur montre, tout decide ici : `etape`, `texte` (vide : rien a montrer), `detail` (la bulle),
     /// `progression` (0 a 1, ou rien : pas de barre ; une barre sans fin connue est `null` avec `barre`), `en_cours`
     /// (une recherche se fait), `relire_ms` (dans combien la page relit : pendant une recherche, pendant qu'un nouvel essai
@@ -1990,14 +2012,6 @@ impl Recherche {
         let p = self.tenu();
         let lue = p.version.as_ref().map(VersionDuLogiciel::lue);
         let nommee = |t: &str| lue.as_ref().map(|v| format!("PuppetPaie {} {}", v, t));
-        let essai = p.nouvel_essai.map(|t| {
-            let d = t.saturating_duration_since(std::time::Instant::now());
-            match d.as_secs() {
-                0 => "nouvel essai maintenant".to_string(),
-                1..=59 => "nouvel essai dans moins d'une minute".to_string(),
-                _ => format!("nouvel essai dans {} min", socle::temps::ecrit::minutes_commencees_dites(d)),
-            }
-        });
         let (texte, detail, barre, progression): (&str, Option<String>, bool, Option<Coefficient>) = match p.etape {
             Etape::Aucune => ("", None, false, None),
             Etape::Recherche => ("Recherche de mise à jour…", None, false, None),
@@ -2032,26 +2046,15 @@ impl Recherche {
                 false,
                 None,
             ),
-            Etape::Echec => (
-                "",
-                Some(match (&lue, &essai) {
-                    (Some(v), Some(e)) => format!("Cette version reste en service ; PuppetPaie {} se prépare dès que le réseau revient : {}.", v, e),
-                    (None, Some(e)) => format!("Cette version reste en service ; la recherche reprend dès que le réseau revient : {}.", e),
-                    (Some(v), None) => format!("Cette version reste en service ; PuppetPaie {} se prépare de nouveau au prochain lancement.", v),
-                    (None, None) => "Cette version reste en service ; la recherche reprend au prochain lancement.".into(),
-                }),
-                false,
-                None,
-            ),
+            // L'ecran ne connait que deux etats, a jour ou une version a installer (Leandre, 17/12/2026 : « Si on ne capte
+            // pas, on est a jour », « c'est un incident pour l'editeur. La personne qui utilise le logiciel, elle n'a pas
+            // besoin de le lire », #1002) : la version en place reste en service, la recherche reprend seule, et ce qui a
+            // echoue part a l'editeur (`echec_pour_l_editeur`).
+            Etape::Echec => ("Logiciel à jour", None, false, None),
         };
         // A jour, la version en place se lit a cote : c'est la derniere publiee.
-        let texte = match (p.mot, &lue) {
-            // Sans reseau, le logiciel en place reste celui qu'on a : l'ecran ne connait que deux etats, a jour ou une
-            // version a installer (Leandre, 17/12/2026 : « Si on ne capte pas, on est a jour », #1002) ; la recherche
-            // reprend seule quand le reseau revient, et la bulle le dit.
-            (Some(EchecDeMiseAJour::HorsLigne), _) if p.etape == Etape::Echec => "Logiciel à jour".to_string(),
-            (Some(m), _) if p.etape == Etape::Echec => format!("Mise à jour : {}", m.mot()),
-            (_, Some(v)) if p.etape == Etape::AJour => format!("{} · version {}", texte, v),
+        let texte = match &lue {
+            Some(v) if p.etape == Etape::AJour => format!("{} · version {}", texte, v),
             _ => texte.to_string(),
         };
         let en_cours = matches!(p.etape, Etape::Recherche | Etape::Telechargement | Etape::Preparation);

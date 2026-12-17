@@ -3,7 +3,8 @@
 //! « on pourrait l'afficher sur la page du site » ; et « il y a quand meme un signal pour l'enlever si les gens veulent
 //! dans le logiciel »). Le serveur compte les postes vus dans les 30 derniers jours.
 //!
-//! CE QUI PART : le numero du poste que portent deja les incidents, et rien d'autre : ni version, ni compagnie, ni
+//! CE QUI PART : le numero du poste que portent deja les incidents, et la version installee (Leandre, 17/12/2026 : « j'ai
+//! besoin de savoir s'il y a un logiciel qui ne recoit pas la mise a jour », #1002) ; rien d'autre : ni compagnie, ni
 //! machine, ni nombre.
 //!
 //! QUAND : a l'ouverture ou au passage de la veille (`ouverture::ouverture`, avec les incidents et le nombre de paies),
@@ -37,12 +38,12 @@ static PARTIS: Mutex<Option<(Jour, Vec<NumeroDePoste>)>> = Mutex::new(None);
 /// lit pas).
 pub fn ce_qui_part(racine: &std::path::Path, envoi: Option<bool>) -> socle::echec::R<&'static str> {
     Ok(match crate::nombre_de_paies::empechement_de(racine, envoi)? {
-        None => "Chaque jour d'ouverture : le numéro de ce poste, pour que l'éditeur sache combien de postes se servent du logiciel.",
+        None => "Chaque jour d'ouverture : le numéro de ce poste et sa version, pour que l'éditeur sache combien de postes se servent du logiciel, et lesquels sont à jour.",
         Some(crate::nombre_de_paies::ENVOI_COUPE) => {
-            "Chaque jour d'ouverture, le numéro de ce poste partirait, pour que l'éditeur sache combien de postes se servent du logiciel : l'envoi est coupé, rien ne part."
+            "Chaque jour d'ouverture, le numéro de ce poste et sa version partiraient, pour que l'éditeur sache combien de postes se servent du logiciel, et lesquels sont à jour : l'envoi est coupé, rien ne part."
         }
         Some(crate::nombre_de_paies::ENVOI_ILLISIBLE) => {
-            "Chaque jour d'ouverture, le numéro de ce poste partirait, pour que l'éditeur sache combien de postes se servent du logiciel : le réglage de l'envoi ne se lit pas, rien ne part."
+            "Chaque jour d'ouverture, le numéro de ce poste et sa version partiraient, pour que l'éditeur sache combien de postes se servent du logiciel, et lesquels sont à jour : le réglage de l'envoi ne se lit pas, rien ne part."
         }
         Some(_) => "Depuis cette compagnie d'essai, rien ne part : seule une compagnie réelle est comptée par l'éditeur.",
     })
@@ -85,7 +86,7 @@ pub fn envoyer_si_du(ctx: &Contexte) -> BilanDeVie {
     if partis.as_ref().is_some_and(|(_, v)| v.contains(&numero)) {
         return bilan(false, "deja parti ce jour", "");
     }
-    match client.signaler_la_vie() {
+    match client.signaler_la_vie(incidents::version().as_ref()) {
         Ok(crate::editeur::Vie { ok: true }) => {
             partis.get_or_insert_with(|| (ctx.aujourdhui, Vec::new())).1.push(numero);
             bilan(true, "", "")

@@ -227,6 +227,13 @@ struct RefusDuServeur {
 
 // ------------------------------------------------------------------ ce qui part
 
+/// `POST /vie` porte la version installee ; elle ne s'ecrit pas quand `VERSION` ne se lit pas.
+#[derive(Serialize)]
+struct VieDuPoste<'a> {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    version: Option<&'a crate::maj::VersionDuLogiciel>,
+}
+
 /// `POST /poste` ne porte rien.
 #[derive(Serialize)]
 struct Rien {}
@@ -494,8 +501,8 @@ impl Client {
     }
 
     /// Le signal de vie du poste (`signal_de_vie`) : le numero du poste, rien d'autre.
-    pub fn signaler_la_vie(&self) -> Result<Vie, ErreurFilet> {
-        self.post_du_poste("vie", Rien {}, DELAI)
+    pub fn signaler_la_vie(&self, version: Option<&crate::maj::VersionDuLogiciel>) -> Result<Vie, ErreurFilet> {
+        self.post_du_poste("vie", VieDuPoste { version }, DELAI)
     }
 
     /// Un message au developpeur (`problemes::Corps`) : un texte, des incidents et des captures ; le delai est plus long.
