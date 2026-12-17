@@ -18,6 +18,11 @@
 //!   soient le nombre d'heures et la nature du travail effectues dans ladite journee. » Une journee, pas un cachet ;
 //!   « est egal », pas un plancher ; la duree de l'engagement, pas une suite de jours travailles. L'arrete ne vise que
 //!   les artistes (art. 1 : 15° de L. 311-3 CSS) ;
+//! - arrete du 24/05/1971, art. 1 (`arrete-1971-mannequins/jorf-arrete-mannequins-19710524.md`) : « Sont applicables
+//!   aux mannequins [...] les modalites particulieres de calcul des cotisations des artistes du spectacle concernant les
+//!   taux, les plafonds de remuneration » ; BOSS, assiette generale, § 1100 : « Pour les artistes du spectacle et les
+//!   mannequins dont la periode d'engagement est inferieure a 5 jours consecutifs ». Le mannequin a donc le plafond de
+//!   l'artiste : son metier porte le statut `artiste` (`emplois-base.json`, `CAT-MANNEQUIN`), que lit `artiste` ici ;
 //! - CSS R. 242-2, I, al. 2 et 3 (`code-de-la-securite-sociale/articles-20261010.md`) : le plafond « retenu pour
 //!   chaque paie », « reduit[s] a due proportion du nombre de jours de la periode pendant laquelle les personnes sont
 //!   employees » ; BOSS, assiette generale, version du 01/08/2026, § 690-750 (`boss/boss-assiette-generale-20260801.txt`,

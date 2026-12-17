@@ -1522,7 +1522,10 @@ pub fn surcharger(mut bar: Pile, fiche: &ChampsEntreprise, nic: &Nic) -> R<Pile>
 
 /// LA PART DES TAUX QU'UN ARTISTE PAIE : l'abattement de 30 % sur les taux de l'arrete du 24/01/1975, que le bareme cuit
 /// dans ses taux (`bareme_du_statut`) et que le moteur applique aux taux qu'il ne lit pas d'un bareme d'artiste : le
-/// versement mobilite (`bareme_vm`) et le taux AT/MP d'une ligne du bordereau Urssaf (`dsn::taux_at_du_ctp`).
+/// versement mobilite (`bareme_vm`) et le taux AT/MP d'une ligne du bordereau Urssaf (`dsn::taux_at_du_ctp`). Le
+/// mannequin a les memes taux : l'arrete du 24/05/1971, art. 1, lui rend applicables « les modalites particulieres de
+/// calcul des cotisations des artistes du spectacle concernant les taux, les plafonds de remuneration »
+/// (`arrete-1971-mannequins/jorf-arrete-mannequins-19710524.md`), et son metier porte le statut `artiste`.
 pub const PART_DES_TAUX_D_UN_ARTISTE: Taux = Taux::points(70);
 
 /// LE VERSEMENT MOBILITE D'UNE PAIE : son taux, la commune (code INSEE) de l'etablissement, l'autorite organisatrice qui
