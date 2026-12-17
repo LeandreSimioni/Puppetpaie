@@ -704,7 +704,7 @@ impl Forme {
     pub const fn de_la_case(c: engagement::saisie::Champ) -> Forme {
         use engagement::saisie::Champ as C;
         match c {
-            C::Debut | C::Fin | C::DatePaiement | C::NotificationRupture | C::EngagementLicenciement | C::SignatureConvention | C::DernierJourPaye | C::DateModification => Forme::Date,
+            C::Debut | C::Fin | C::DatePaiement | C::MiseADisposition | C::NotificationRupture | C::EngagementLicenciement | C::SignatureConvention | C::DernierJourPaye | C::DateModification => Forme::Date,
             C::QuotiteContrat
             | C::QuotiteReference
             | C::PeriodeEssaiJours
@@ -716,7 +716,7 @@ impl Forme {
             | C::JoursContrat => Forme::Nombre,
             C::SalaireMensuel | C::IndemniteLicenciement => Forme::Montant,
             C::FauteGrave | C::EnDroitALaRetraite | C::PreavisNonEffectue | C::PrecariteDue | C::Importe => Forme::OuiNon,
-            C::Salarie | C::Spectacle | C::Etablissement | C::Metier | C::Niveau | C::MotifRupture | C::Transaction | C::ModeleContrat | C::Nature | C::MotifRecours => {
+            C::Salarie | C::Spectacle | C::Etablissement | C::Metier | C::Niveau | C::MotifRupture | C::Transaction | C::ModeleContrat | C::Nature | C::MotifRecours | C::CategorieMannequin => {
                 Forme::ChoixRendu
             }
             C::Lieu => Forme::TextePropose,
@@ -733,6 +733,8 @@ impl Forme {
             | C::ObjetDefiniProjet
             | C::ObjetDefiniTaches
             | C::ObjetDefiniFin
+            | C::ObjetPrestation
+            | C::Preparations
             | C::RepartitionHoraire
             | C::ClausesParticulieres
             | C::PrecaritePourquoi => Forme::Texte,

@@ -254,6 +254,22 @@ carte! {
         #[champ(Terme, ObjetDefiniFin)]
         #[serde(skip_serializing_if = "Option::is_none")]
         pub objet_defini_fin: Option<String>,
+        #[champ(Terme, ObjetPrestation)]
+        /// CE QUE LE CONTRAT D'UN MANNEQUIN PORTE EN PLUS : la definition precise de son objet (L. 7123-5), la date du
+        /// contrat de mise a disposition, la categorie du mannequin, les essayages et preparations qui entrent dans son
+        /// temps de mise a disposition (CCN 3252, annexe V, art. 3.2.3, A, 1°, 2° et 7°). Une carte ecrite avant ne les
+        /// dit pas : vides, ils ne s'ecrivent pas, et une carte ecrite avant se relit de meme empreinte.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub objet_prestation: Option<String>,
+        #[champ(Terme, MiseADisposition)]
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub mise_a_disposition: Option<Jour>,
+        #[champ(Terme, CategorieMannequin)]
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub categorie_mannequin: Option<droit::natures::CategorieDeMannequin>,
+        #[champ(Terme, Preparations)]
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub preparations: Option<String>,
         #[champ(Terme, RepartitionHoraire)]
         pub repartition_horaire: Option<String>,
         #[champ(Terme, ClausesParticulieres)]
@@ -436,7 +452,7 @@ impl Simple for crate::carte::IdDeModele {
 macro_rules! code_simple {
     ($($t:ty),*) => { $( impl Simple for $t { fn simple(&self) -> Option<Valeur> { Some(Valeur::Texte(self.code().to_string())) } } )* };
 }
-code_simple!(droit::natures::MotifDeRecours, droit::natures::MotifDeRupture, droit::natures::ModaliteDuTempsDeTravail, droit::preavis::TransactionEnCours);
+code_simple!(droit::natures::MotifDeRecours, droit::natures::MotifDeRupture, droit::natures::ModaliteDuTempsDeTravail, droit::preavis::TransactionEnCours, droit::natures::CategorieDeMannequin);
 
 impl Simple for Coefficient {
     fn simple(&self) -> Option<Valeur> {

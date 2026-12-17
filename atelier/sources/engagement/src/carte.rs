@@ -525,6 +525,12 @@ nature! {
             preavis: Preavis = Preavis si Ouverture::Si(F::MotifAvantTerme) => Imprevu,
             transaction: droit::preavis::TransactionEnCours = Transaction si Ouverture::Si(F::DuMotif(D::Transaction)) => Imprevu,
             dernier_jour_paye: Jour = DernierJourPaye si Ouverture::Si(F::PreavisNonEffectue) => Imprevu,
+            // Ce que son contrat ecrit comporte en plus (L. 7123-5 ; CCN 3252, annexe V, art. 3.2.3, A, 1°, 2° et 7°,
+            // KALIARTI000051948473) : `documents::contrat_ecrit::marqueurs_du_mannequin` les lit.
+            objet_prestation: String = ObjetPrestation si Ouverture::Si(F::ContratEcrit) => Avance,
+            mise_a_disposition: Jour = MiseADisposition si Ouverture::Si(F::ContratEcrit) => Avance,
+            categorie_mannequin: droit::natures::CategorieDeMannequin = CategorieMannequin si Ouverture::Si(F::ContratEcrit) => Avance,
+            preparations: String = Preparations si Ouverture::Si(F::ContratEcrit) => Avance,
         }
         du_motif {}
     }
@@ -1068,6 +1074,10 @@ fn se_copie(n: NatureDeContrat, x: Champ) -> bool {
             | Champ::ObjetDefiniProjet
             | Champ::ObjetDefiniTaches
             | Champ::ObjetDefiniFin
+            | Champ::ObjetPrestation
+            | Champ::MiseADisposition
+            | Champ::CategorieMannequin
+            | Champ::Preparations
             | Champ::RepartitionHoraire
             | Champ::ClausesParticulieres
             | Champ::ModeleContrat
@@ -1589,6 +1599,10 @@ changements! {
     ObjetDefiniProjet(String) = "objet_defini_projet" => objet_defini_projet,
     ObjetDefiniTaches(String) = "objet_defini_taches" => objet_defini_taches,
     ObjetDefiniFin(String) = "objet_defini_fin" => objet_defini_fin,
+    ObjetPrestation(String) = "objet_prestation" => objet_prestation,
+    MiseADisposition(Jour) = "mise_a_disposition" => mise_a_disposition,
+    CategorieMannequin(droit::natures::CategorieDeMannequin) = "categorie_mannequin" => categorie_mannequin,
+    Preparations(String) = "preparations" => preparations,
     RepartitionHoraire(String) = "repartition_horaire" => repartition_horaire,
     ClausesParticulieres(String) = "clauses_particulieres" => clauses_particulieres,
     CongesPris(Vec<CongePris>) = "conges_pris" => conges_pris,
@@ -2076,6 +2090,10 @@ pub fn libelle(c: Champ) -> &'static str {
         Champ::ObjetDefiniProjet => "Projet",
         Champ::ObjetDefiniTaches => "Tâches",
         Champ::ObjetDefiniFin => "Évènement de fin",
+        Champ::ObjetPrestation => "Objet de la prestation",
+        Champ::MiseADisposition => "Mise à disposition du",
+        Champ::CategorieMannequin => "Catégorie du mannequin",
+        Champ::Preparations => "Essayages et préparations",
         Champ::RepartitionHoraire => "Répartition des horaires",
         Champ::ClausesParticulieres => "Clauses particulières",
         Champ::ModeleContrat => "Modèle de contrat",

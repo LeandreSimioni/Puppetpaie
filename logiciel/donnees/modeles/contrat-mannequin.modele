@@ -1,0 +1,88 @@
+# Modèle de contrat de travail d'un mannequin.
+#
+# CE FICHIER EST UNE DONNÉE, PAS DU CODE, comme contrat-cddu.modele : même
+# format, mêmes règles. C'est le modèle de base de sa nature : une compagnie
+# qui veut le sien le copie en modèle spécial (Configuration › Modèles de
+# contrat), qui sait de quelle base il part.
+#
+# Les champs {{...}} se remplissent d'eux-mêmes depuis l'engagement et la
+# configuration. Ceux que les textes exigent (code du travail L. 7123-5 :
+# l'écrit et son objet ; convention collective des entreprises au service de
+# la création et de l'événement, IDCC 3252, annexe V, article 3.2.3, A, 1° à
+# 7° ; R. 1221-34 pour tout salarié) doivent rester dans le texte : un modèle
+# qui en perd un est refusé, et le refus dit lequel.
+#
+# Le contrat du mannequin n'est pas un contrat à durée déterminée : il est
+# « conclu hors des motifs de droit commun du contrat de travail à durée
+# déterminée, y compris d'usage » (annexe V, article 3.2.3, A).
+#
+# **texte** met en gras. Une ligne vide sépare deux paragraphes.
+
+TITRE: Contrat de travail de mannequin
+
+SOUSTITRE: Contrat n° {{contrat.numero}}
+
+ANNULE:
+Le présent contrat annule et remplace le contrat n° {{remplace.numero}} du {{remplace.date}}, qui est réputé n'avoir jamais produit d'effet.
+
+PREAMBULE:
+**Entre les soussignés,**
+
+L'agence de mannequins : **{{employeur.raison_sociale}}**, {{employeur.adresse}}, {{employeur.code_postal}} {{employeur.commune}} — SIRET {{employeur.siret}}, code APE {{employeur.naf}}, représentée par {{employeur.signataire}}, en qualité {{employeur.qualite_de}}{{employeur.signataire_fonction}}, ci-après dénommée **l'agence**,
+
+**Et**
+
+Le mannequin : **{{salarie.nom_complet}}**, né(e) le {{salarie.date_naissance}} à {{salarie.lieu_naissance}}, demeurant {{salarie.adresse}}, {{salarie.code_postal}} {{salarie.commune}}, n° de sécurité sociale {{salarie.nir}}, ci-après dénommé(e) **le mannequin**,
+
+Il a été convenu et arrêté ce qui suit.
+
+ARTICLE: Objet et nature du contrat
+Le mannequin est engagé(e) en qualité {{salarie.qualite_de}}**{{salarie.emploi}}** pour la prestation suivante : {{contrat.objet_prestation}}.
+
+[si contrat.mise_a_disposition] Cette prestation fait l'objet du contrat de mise à disposition délivré le {{contrat.mise_a_disposition}}.
+
+Le mannequin relève de la {{salarie.categorie}} de la classification de la convention collective (annexe V, article 3.3.2).
+
+Le présent contrat est un contrat de travail de mannequin (articles L. 7123-3 et L. 7123-5 du code du travail), conclu pour une prestation déterminée, hors des motifs du contrat de travail à durée déterminée, y compris d'usage. La convention collective applicable est la convention collective nationale « {{employeur.convention}} » (IDCC {{employeur.idcc}}), et son annexe V.
+
+ARTICLE: Durée
+Le contrat prend effet le **{{contrat.debut}}** ; sa fin est prévue le **{{contrat.fin}}**. {{mentions.rupture}}
+
+Période d'essai : {{contrat.periode_essai}}.
+
+Dates de travail : {{contrat.dates_travail}}.
+
+[si contrat.preparations] Entrent dans le temps de mise à disposition les essayages, répétitions et préparations suivants : {{contrat.preparations}}.
+
+ARTICLE: Lieu de travail
+La prestation est exécutée {{contrat.lieu}}.
+
+{{mentions.rapatriement}}
+
+ARTICLE: Rémunération
+Le mannequin perçoit **{{remuneration.detail}} brut**, soit une rémunération brute totale de **{{remuneration.brut}} €**.
+
+[si remuneration.hors_brut] S'y ajoutent, hors brut, {{remuneration.hors_brut}}.
+
+Le net à payer estimé est de {{remuneration.net_estime}} €.
+
+[si remuneration.periode] Ce total et ce net sont ceux de la paie pour {{remuneration.periode}}, le contrat se poursuivant au-delà.
+
+Le paiement intervient par virement le {{contrat.date_paiement}}. {{mentions.conges}}
+
+ARTICLE: Enregistrement de la présentation
+{{mentions.enregistrement}}
+
+ARTICLE: Protection sociale
+L'agence procède à la déclaration préalable à l'embauche auprès de l'URSSAF. {{mentions.protection_sociale}}
+
+Caisse de retraite complémentaire : {{organismes.retraite}}. Organisme de prévoyance : {{organismes.prevoyance}}.
+
+ARTICLE: Formation
+{{mentions.formation}}
+
+ARTICLE: Clauses particulières
+[si contrat.clauses_particulieres] {{contrat.clauses_particulieres}}
+
+SIGNATURES:
+Fait en double exemplaire à {{employeur.commune}}, le {{contrat.debut}}.

@@ -257,14 +257,27 @@ pub fn poser_les_mentions(ctx: &Contexte, ent: &droit::fiche::ChampsEntreprise, 
     let nom = qui(m)?;
     // LA CATEGORIE D'EMPLOI : le classement conventionnel (S21.G00.40.002), sinon le statut cadre ou non cadre de la
     // retraite complementaire (S21.G00.40.003), sinon le statut du spectacle (artiste, technicien).
-    let categorie = match sal.statut_conventionnel.dite().map(|c| natures::categorie_d_emploi(*c, sal.statut.dite().copied())).transpose()?.flatten() {
-        Some(c) => c,
-        None => match sal.statut_categoriel_rc.dite() {
-            Some(droit::fiche::StatutCategorielRc::Cadre | droit::fiche::StatutCategorielRc::Extension) => "cadre".to_string(),
-            Some(droit::fiche::StatutCategorielRc::NonCadre) => "non cadre".to_string(),
-            None => sal.statut.code().map(str::to_string).ok_or_else(|| {
-                socle::refus!("La fiche de {} ne dit pas sa catégorie d'emploi, que le contrat écrit porte (R. 1221-34, 3°) : choisir son métier dans la liste, ou saisir son classement conventionnel sur sa fiche. Rien n'est écrit.", nom)
-            })?,
+    // Celle d'un mannequin : sa categorie dans la classification de la convention (CCN 3252, annexe V, art. 3.2.3, A, 2°,
+    // et 3.3.2), que sa carte dit.
+    let categorie_a_dire = engagement::carte::CarteValide::cases_de(nat.cle).iter().any(|(c, _)| *c == engagement::saisie::Champ::CategorieMannequin);
+    let categorie = match (eng.ecrit.categorie_mannequin, categorie_a_dire) {
+        (Some(c), _) => c.au_contrat(),
+        (None, true) => {
+            return Err(socle::refus!(
+                "Le contrat de {} comporte « la catégorie du mannequin au regard de la classification » de la convention (CCN 3252, annexe V, art. 3.2.3, A, 2°). La choisir sur la carte de l'engagement (case « {} »). Rien n'est écrit.",
+                nom,
+                engagement::carte::libelle(engagement::saisie::Champ::CategorieMannequin)
+            ))
+        }
+        (None, false) => match sal.statut_conventionnel.dite().map(|c| natures::categorie_d_emploi(*c, sal.statut.dite().copied())).transpose()?.flatten() {
+            Some(c) => c,
+            None => match sal.statut_categoriel_rc.dite() {
+                Some(droit::fiche::StatutCategorielRc::Cadre | droit::fiche::StatutCategorielRc::Extension) => "cadre".to_string(),
+                Some(droit::fiche::StatutCategorielRc::NonCadre) => "non cadre".to_string(),
+                None => sal.statut.code().map(str::to_string).ok_or_else(|| {
+                    socle::refus!("La fiche de {} ne dit pas sa catégorie d'emploi, que le contrat écrit porte (R. 1221-34, 3°) : choisir son métier dans la liste, ou saisir son classement conventionnel sur sa fiche. Rien n'est écrit.", nom)
+                })?,
+            },
         },
     };
     m.insert(Marqueur::SalarieCategorie, categorie);
@@ -286,8 +299,17 @@ pub fn poser_les_mentions(ctx: &Contexte, ent: &droit::fiche::ChampsEntreprise, 
     let manque_adresse = |o: &Organisme| socle::refus!("Le contrat de {} donne « le nom et l'adresse » de {} (L. 1242-12, 8°), et cette adresse n'est pas connue du logiciel. Rien n'est écrit.", nom, o.nom);
     m.insert(Marqueur::OrganismesRetraite, retraite.nom_et_adresse().ok_or_else(|| manque_adresse(&retraite))?);
     use droit::organismes::{INTERBRANCHE, PREVOYANCE_PERMANENTS, SANTE_PERMANENTS, TSINTERMITTENTS};
-    let (cle_prevoyance, cle_sante) = if nat.permanent() { (&PREVOYANCE_PERMANENTS, &SANTE_PERMANENTS) } else { (&INTERBRANCHE, &TSINTERMITTENTS) };
-    let prevoyance = org.adhesion(cle_prevoyance);
+    // Une nature hors de la prevoyance interbranche des intermittents (le mannequin, `Nature::prevoyance_interbranche`)
+    // n'en nomme aucune : son contrat dit l'organisme de prevoyance « le cas échéant » (CCN 3252, annexe V, art.
+    // 3.2.3, A, 5°), et ses cotisations n'y vont pas.
+    let (cle_prevoyance, cle_sante) = if nat.permanent() {
+        (Some(&PREVOYANCE_PERMANENTS), Some(&SANTE_PERMANENTS))
+    } else if nat.prevoyance_interbranche() {
+        (Some(&INTERBRANCHE), Some(&TSINTERMITTENTS))
+    } else {
+        (None, None)
+    };
+    let prevoyance = cle_prevoyance.and_then(|c| org.adhesion(c));
     m.insert(
         Marqueur::OrganismesPrevoyance,
         match &prevoyance {
@@ -317,7 +339,7 @@ pub fn poser_les_mentions(ctx: &Contexte, ent: &droit::fiche::ChampsEntreprise, 
     };
     let aupres = |nom: &str| format!("auprès {}{}", de_devant(nom), nom);
     let mut protection = format!("{} ; sa retraite complémentaire est celle du régime Agirc-Arrco, {}", regime, aupres(&retraite.nom));
-    let sante = org.adhesion(cle_sante);
+    let sante = cle_sante.and_then(|c| org.adhesion(c));
     let collectifs: Vec<String> = match (&prevoyance, &sante) {
         (Some(p), Some(s)) if p.nom == s.nom => vec![format!("de prévoyance et de frais de santé {}", aupres(&p.nom))],
         _ => [prevoyance.as_ref().map(|p| format!("de prévoyance {}", aupres(&p.nom))), sante.as_ref().map(|s| format!("de frais de santé {}", aupres(&s.nom)))].into_iter().flatten().collect(),
@@ -329,6 +351,49 @@ pub fn poser_les_mentions(ctx: &Contexte, ent: &droit::fiche::ChampsEntreprise, 
     m.insert(Marqueur::MentionsProtectionSociale, protection);
     if let Some(c) = ecrit(eng, |c| c.clauses_particulieres.as_deref()) {
         m.insert(Marqueur::ContratClausesParticulieres, c);
+    }
+    poser_ce_que_dit_le_contrat_d_un_mannequin(eng, nat, phrases, &nom, m)
+}
+
+/// CE QUE LE CONTRAT D'UN MANNEQUIN COMPORTE EN PLUS, pour une nature dont les mentions le demandent
+/// (`contrat_ecrit.mentions` de `contrats-base.json`) : la definition precise de son objet (L. 7123-5,
+/// `atelier/reference/sources/code-du-travail-numerique/ctn-L7123-5-20261217.txt`), la date de delivrance du contrat de
+/// mise a disposition, la clause de rapatriement, les conditions de la vente ou de l'exploitation de l'enregistrement de
+/// sa presentation, les essayages et preparations (CCN 3252, annexe V, art. 3.2.3, A, 1°, 4°, 6° et 7°,
+/// KALIARTI000051948473). Une valeur que la carte ne dit pas ne s'ecrit pas : une mention due (ni `si_dite`) se refuse
+/// alors en nommant sa case ; une mention `si_dite` ne s'imprime que dite.
+fn poser_ce_que_dit_le_contrat_d_un_mannequin(eng: &Engagement, nat: &Nature, phrases: &natures::Phrases, nom: &str, m: &mut Valeurs) -> R<()> {
+    use engagement::saisie::Champ;
+    let dues: Vec<Marqueur> = nat.mentions_obligatoires().into_iter().flatten().filter(|x| x.si_dite != Some(true)).map(|x| x.marqueur).collect();
+    let saisies: [(Marqueur, Option<String>, Champ, &str); 3] = [
+        (Marqueur::ContratObjetPrestation, ecrit(eng, |c| c.objet_prestation.as_deref()), Champ::ObjetPrestation, "la définition précise de son objet » (L. 7123-5)"),
+        (Marqueur::ContratMiseADisposition, eng.ecrit.mise_a_disposition.map(|j| j.jj_mm_aaaa()), Champ::MiseADisposition, "la date de délivrance du contrat de mise à disposition » (CCN 3252, annexe V, art. 3.2.3, A, 1°)"),
+        (Marqueur::ContratPreparations, ecrit(eng, |c| c.preparations.as_deref()), Champ::Preparations, "les essayages, les répétitions, les préparations » qui s'imposent au mannequin (CCN 3252, annexe V, art. 3.2.3, A, 7°)"),
+    ];
+    for (marqueur, valeur, case, quoi) in saisies {
+        match valeur {
+            Some(v) => {
+                m.insert(marqueur, v);
+            }
+            None if dues.contains(&marqueur) => {
+                return Err(socle::refus!("Le contrat de {} comporte « {} L'écrire sur la carte de l'engagement (case « {} »). Rien n'est écrit.", nom, quoi, engagement::carte::libelle(case)));
+            }
+            None => {}
+        }
+    }
+    let renvois: [(Marqueur, &Option<String>, &str); 2] = [
+        (Marqueur::MentionsRapatriement, &phrases.rapatriement, "contrat_ecrit.phrases.rapatriement"),
+        (Marqueur::MentionsEnregistrement, &phrases.enregistrement, "contrat_ecrit.phrases.enregistrement"),
+    ];
+    for (marqueur, phrase, cle) in renvois {
+        match phrase {
+            Some(p) => {
+                m.insert(marqueur, p.clone());
+            }
+            // Une nature qui exige la mention sans en dire la phrase : un defaut de la donnee livree.
+            None if dues.contains(&marqueur) => return Err(socle::echec::livree(&natures::BASE, cle)),
+            None => {}
+        }
     }
     Ok(())
 }
@@ -348,7 +413,9 @@ pub struct ModeleDuContrat {
 pub const EN_FRANCAIS: &str = "Le contrat de travail écrit est rédigé en français (code du travail, L. 1221-3) : une traduction peut s'ajouter au texte français, jamais le remplacer.";
 
 /// Les valeurs qui peuvent etre vides : un modele ne les cite que dans un alinea qui commence par `[si ce.marqueur]`.
-const PEUVENT_ETRE_VIDES: [Marqueur; 11] = [
+const PEUVENT_ETRE_VIDES: [Marqueur; 13] = [
+    Marqueur::ContratMiseADisposition,
+    Marqueur::ContratPreparations,
     Marqueur::SpectacleNumeroObjet,
     Marqueur::SpectaclePremiere,
     Marqueur::RemunerationPeriode,
@@ -492,8 +559,14 @@ pub fn refuser_un_modele_incomplet(m: &ModeleDuContrat, nat: &Nature, valeurs: &
 const TOUS: &[NatureDeContrat] = &NatureDeContrat::TOUTES;
 const CDDU: &[NatureDeContrat] = &[NatureDeContrat::CdduSpectacle];
 const CDD: &[NatureDeContrat] = &[NatureDeContrat::Cdd];
-const AU_TERME: &[NatureDeContrat] = &[NatureDeContrat::CdduSpectacle, NatureDeContrat::Cdd];
+const AU_TERME: &[NatureDeContrat] = &[NatureDeContrat::CdduSpectacle, NatureDeContrat::Cdd, NatureDeContrat::Mannequin];
+/// Les contrats a duree determinee, qui disent leur motif (L. 1242-12) ; le contrat du mannequin est conclu hors de ces
+/// motifs (CCN 3252, annexe V, art. 3.2.3, A).
+const A_DUREE_DETERMINEE: &[NatureDeContrat] = &[NatureDeContrat::CdduSpectacle, NatureDeContrat::Cdd];
 const PERMANENTS: &[NatureDeContrat] = &[NatureDeContrat::Cdd, NatureDeContrat::Cdi];
+/// Les natures payees a leurs lignes, jour par jour, dont le contrat dit les dates de travail.
+const AUX_LIGNES: &[NatureDeContrat] = &[NatureDeContrat::CdduSpectacle, NatureDeContrat::Mannequin];
+const MANNEQUIN: &[NatureDeContrat] = &[NatureDeContrat::Mannequin];
 
 /// LES CHAMPS QU'UN MODELE PEUT CITER, et ce que chacun imprime : ce que l'ecran montre a qui ecrit le modele de sa
 /// compagnie. `(marqueur, ce qu'il imprime, natures ou il vaut)`.
@@ -531,9 +604,14 @@ pub const CHAMPS: &[(Marqueur, &str, &[NatureDeContrat])] = &[
     (Marqueur::ContratObjetDefiniProjet, "le projet d'un CDD à objet défini ; vide sinon", CDD),
     (Marqueur::ContratObjetDefiniTaches, "les tâches pour lesquelles un CDD à objet défini est conclu ; vide sinon", CDD),
     (Marqueur::ContratObjetDefiniFin, "l'évènement ou le résultat qui met fin à un CDD à objet défini ; vide sinon", CDD),
-    (Marqueur::ContratMotif, "le motif du contrat à durée déterminée", AU_TERME),
+    (Marqueur::ContratMotif, "le motif du contrat à durée déterminée", A_DUREE_DETERMINEE),
     (Marqueur::ContratPersonneRemplacee, "le nom et la qualification de la personne remplacée, pour un remplacement ; vide sinon", CDD),
-    (Marqueur::ContratDatesTravail, "les dates de travail, et le lieu de chacune", CDDU),
+    (Marqueur::ContratDatesTravail, "les dates de travail, et le lieu de chacune", AUX_LIGNES),
+    (Marqueur::ContratObjetPrestation, "la définition précise de l'objet du contrat d'un mannequin", MANNEQUIN),
+    (Marqueur::ContratMiseADisposition, "la date du contrat de mise à disposition du mannequin ; vide sans mise à disposition", MANNEQUIN),
+    (Marqueur::ContratPreparations, "les essayages, répétitions et préparations qui s'imposent au mannequin ; vide sans eux", MANNEQUIN),
+    (Marqueur::MentionsRapatriement, "la clause de rapatriement du mannequin, pour une mission hors du territoire métropolitain", MANNEQUIN),
+    (Marqueur::MentionsEnregistrement, "les conditions de la vente ou de l'exploitation de l'enregistrement de la présentation du mannequin", MANNEQUIN),
     (Marqueur::ContratLieu, "le lieu de travail", TOUS),
     (Marqueur::ContratDatePaiement, "la date du paiement", TOUS),
     (Marqueur::ContratPaiement, "la périodicité et le mode de paiement", PERMANENTS),
@@ -544,7 +622,7 @@ pub const CHAMPS: &[(Marqueur, &str, &[NatureDeContrat])] = &[
     (Marqueur::RemunerationHorsBrut, "ce qui est versé en plus du brut (défraiements) ; vide sans eux", TOUS),
     (Marqueur::RemunerationBrut, "le brut du (premier) mois", TOUS),
     (Marqueur::RemunerationNetEstime, "le net à payer estimé du (premier) mois", TOUS),
-    (Marqueur::RemunerationPeriode, "« le mois de … » quand le contrat se poursuit après le mois ; vide sinon", CDDU),
+    (Marqueur::RemunerationPeriode, "« le mois de … » quand le contrat se poursuit après le mois ; vide sinon", AUX_LIGNES),
     (Marqueur::RemunerationCachets, "le nombre de cachets", CDDU),
     (Marqueur::RemunerationTauxCachet, "le taux du cachet, quand le contrat paie des cachets", CDDU),
     (Marqueur::SpectacleTitre, "le titre du spectacle", CDDU),

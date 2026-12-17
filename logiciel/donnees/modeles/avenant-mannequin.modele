@@ -1,0 +1,57 @@
+# Modèle d'avenant au contrat de travail d'un mannequin.
+#
+# CE FICHIER EST UNE DONNÉE, PAS DU CODE, comme avenant-cddu.modele : même
+# format, mêmes règles. C'est l'avenant du modèle de base
+# contrat-mannequin.modele ; un modèle spécial en copie un, qu'il écrit
+# comme son contrat (Configuration › Modèles de contrat).
+#
+# L'avenant cite l'ancien texte du contrat et le nouveau, article par
+# article. Le bloc MODIFICATION: s'écrit UNE FOIS PAR ARTICLE MODIFIÉ ; un
+# paragraphe qui porte {{modification.avant}} ou {{modification.apres}} se
+# répète pour chaque paragraphe cité. Un contrat signé hors du logiciel ne
+# voit que le paragraphe qui porte {{modification.phrase}}.
+#
+# Formulations d'usage, pas un texte de loi : aucune source officielle ne
+# fixe la forme d'un avenant. L'écrit est ce qui prouve l'accord du salarié
+# sur un élément de son contrat (Cass. soc. 10/07/1996, n° 93-41.137).
+#
+# Les marqueurs : ceux du contrat (voir contrat-mannequin.modele) et ceux de
+# l'avenant (voir avenant-cddu.modele).
+
+TITRE: Avenant n° {{avenant.numero}} au contrat de mannequin
+
+SOUSTITRE: Contrat de travail de mannequin {{avenant.reference}}
+
+ANNULE:
+Le présent avenant annule et remplace l'avenant n° {{remplace.numero}} du {{remplace.date}}, qui est réputé n'avoir jamais produit d'effet.
+
+PREAMBULE:
+**Entre les soussignés,**
+
+L'agence de mannequins : **{{employeur.raison_sociale}}**, {{employeur.adresse}}, {{employeur.code_postal}} {{employeur.commune}} — SIRET {{employeur.siret}}, représentée par {{employeur.signataire}}, en qualité {{employeur.qualite_de}}{{employeur.signataire_fonction}}, ci-après dénommée **l'agence**,
+
+**Et**
+
+Le mannequin : **{{salarie.nom_complet}}**, né(e) le {{salarie.date_naissance}} à {{salarie.lieu_naissance}}, ci-après dénommé(e) **le mannequin**,
+
+Les parties sont liées par le contrat de travail de mannequin {{avenant.reference}}. Elles conviennent de le modifier comme suit.
+
+MODIFICATION:
+L'article {{modification.numero}} « {{modification.article}} » du contrat stipulait :
+
+« {{modification.avant}} »
+
+Il est désormais rédigé ainsi :
+
+« {{modification.apres}} »
+
+{{modification.phrase}}
+
+ARTICLE: Autres clauses
+Les autres clauses du contrat {{avenant.reference}} demeurent inchangées, notamment la convention collective applicable — {{employeur.convention}}, IDCC {{employeur.idcc}}.
+
+ARTICLE: Date d'effet
+Le présent avenant prend effet le **{{avenant.effet}}**.
+
+SIGNATURES:
+Fait en double exemplaire à {{employeur.commune}}, le {{avenant.date}}.

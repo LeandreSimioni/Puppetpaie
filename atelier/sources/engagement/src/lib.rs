@@ -199,6 +199,17 @@ pub struct ContratEcrit {
     pub objet_defini_taches: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub objet_defini_fin: Option<String>,
+    /// Ce que le contrat d'un mannequin porte en plus (L. 7123-5 ; CCN 3252, annexe V, art. 3.2.3, A, 1°, 2° et 7°) :
+    /// l'objet de la prestation, la date du contrat de mise a disposition, la categorie du mannequin, les essayages et
+    /// preparations. Un engagement ecrit avant ne les dit pas : vides, ils ne s'ecrivent pas.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub objet_prestation: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mise_a_disposition: Option<Jour>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub categorie_mannequin: Option<droit::natures::CategorieDeMannequin>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub preparations: Option<String>,
 }
 
 impl ContratEcrit {
@@ -259,6 +270,14 @@ pub struct Assemble {
     pub objet_defini_taches: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub objet_defini_fin: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub objet_prestation: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mise_a_disposition: Option<Jour>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub categorie_mannequin: Option<droit::natures::CategorieDeMannequin>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub preparations: Option<String>,
 }
 
 /// Des jours que la carte dit, en nombre entier (`4`, `4.0`). Un autre nombre se refuse.
@@ -611,6 +630,10 @@ impl Engagement {
                 objet_defini_projet: v.objet_defini_projet.clone().filter(|t| !t.is_empty()),
                 objet_defini_taches: v.objet_defini_taches.clone().filter(|t| !t.is_empty()),
                 objet_defini_fin: v.objet_defini_fin.clone().filter(|t| !t.is_empty()),
+                objet_prestation: v.objet_prestation.clone().filter(|t| !t.is_empty()),
+                mise_a_disposition: v.mise_a_disposition,
+                categorie_mannequin: v.categorie_mannequin,
+                preparations: v.preparations.clone().filter(|t| !t.is_empty()),
             },
             sans_spectacle: None,
             kilometres_a_dire: None,
@@ -1139,6 +1162,10 @@ struct Termes {
     objet_defini_projet: Option<String>,
     objet_defini_taches: Option<String>,
     objet_defini_fin: Option<String>,
+    objet_prestation: Option<String>,
+    mise_a_disposition: Option<Jour>,
+    categorie_mannequin: Option<droit::natures::CategorieDeMannequin>,
+    preparations: Option<String>,
 }
 
 impl Termes {
@@ -1162,6 +1189,10 @@ impl Termes {
             objet_defini_projet: None,
             objet_defini_taches: None,
             objet_defini_fin: None,
+            objet_prestation: None,
+            mise_a_disposition: None,
+            categorie_mannequin: None,
+            preparations: None,
         };
         let v = match v {
             carte::CarteLue::CdduSansSpectacle(_) => return cddu(None),
@@ -1183,6 +1214,10 @@ impl Termes {
                 objet_defini_projet: None,
                 objet_defini_taches: None,
                 objet_defini_fin: None,
+                objet_prestation: None,
+                mise_a_disposition: None,
+                categorie_mannequin: None,
+                preparations: None,
             },
             carte::CarteValide::Cdd(c) => Termes {
                 spectacle: None,
@@ -1196,10 +1231,14 @@ impl Termes {
                 objet_defini_projet: c.objet_defini_projet.clone(),
                 objet_defini_taches: c.objet_defini_taches.clone(),
                 objet_defini_fin: c.objet_defini_fin.clone(),
+                objet_prestation: None,
+                mise_a_disposition: None,
+                categorie_mannequin: None,
+                preparations: None,
             },
             // Le mannequin est paye a la prestation, jour par jour (contrats-base.json, `mannequin`, `activites`) : ni
             // spectacle, ni cachet, ni quotite.
-            carte::CarteValide::Mannequin(_) => Termes {
+            carte::CarteValide::Mannequin(c) => Termes {
                 spectacle: None,
                 taux_cachet: None,
                 quotite_contrat: None,
@@ -1211,6 +1250,10 @@ impl Termes {
                 objet_defini_projet: None,
                 objet_defini_taches: None,
                 objet_defini_fin: None,
+                objet_prestation: c.objet_prestation.clone(),
+                mise_a_disposition: c.mise_a_disposition,
+                categorie_mannequin: c.categorie_mannequin,
+                preparations: c.preparations.clone(),
             },
         }
     }
@@ -1571,6 +1614,10 @@ pub(crate) fn engagements(
             objet_defini_projet: termes.objet_defini_projet,
             objet_defini_taches: termes.objet_defini_taches,
             objet_defini_fin: termes.objet_defini_fin,
+            objet_prestation: termes.objet_prestation,
+            mise_a_disposition: termes.mise_a_disposition,
+            categorie_mannequin: termes.categorie_mannequin,
+            preparations: termes.preparations,
             repartition_horaire: termes.repartition_horaire,
             clauses_particulieres: carte.clauses_particulieres.clone(),
             modele_contrat: carte.modele_contrat.clone(),

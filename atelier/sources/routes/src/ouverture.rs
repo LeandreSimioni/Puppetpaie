@@ -51,6 +51,10 @@ const AIDES: &[(&str, &str)] = &[
     ("objet_defini_projet", "Le contrat d'un CDD à objet défini décrit le projet (L. 1242-12-1, 3°) : par exemple, la conception et la réalisation de tel événement."),
     ("objet_defini_taches", "Les tâches pour lesquelles le CDD à objet défini est conclu (L. 1242-12-1, 4°)."),
     ("objet_defini_fin", "L'évènement ou le résultat qui met fin au CDD à objet défini (L. 1242-12-1, 5°) : par exemple, la livraison de tel événement. La date de fin de la carte est sa fin prévisible."),
+    ("objet_prestation", "Le contrat d'un mannequin définit précisément son objet (L. 7123-5) : par exemple, les prises de vues de la campagne de printemps de tel client."),
+    ("mise_a_disposition", "La date du contrat de mise à disposition que l'agence a conclu avec le client pour cette prestation (CCN 3252, annexe V, art. 3.2.3, A, 1°) ; vide sans mise à disposition."),
+    ("categorie_mannequin", "La catégorie du mannequin dans la classification de la convention (CCN 3252, annexe V, art. 3.3.2) ; son contrat la dit."),
+    ("preparations", "Les essayages, répétitions, préparations et changements d'apparence que la prestation impose, qui comptent dans le temps de mise à disposition (CCN 3252, annexe V, art. 3.2.3, A, 7°) ; vide : aucun."),
     ("repartition_horaire", "À temps partiel, le contrat dit la répartition des heures entre les jours de la semaine ou les semaines du mois (L. 3123-6) : par exemple, lundi, mardi et jeudi, de 9 h à 17 h."),
     ("clauses_particulieres", "Les clauses propres à ce contrat : le paragraphe « Clauses particulières » du modèle les imprime ; vide : il se tait."),
     ("modele_contrat", "Le modèle que suit le contrat de cet engagement ; vide : le modèle par défaut de sa nature (Configuration › Modèles de contrat)."),
@@ -1886,6 +1890,11 @@ fn natures() -> R<Vec<NatureDeLaPage>> {
         // libelle, le seul choix de sa case.
         if n.cle.au_choix().is_none() {
             choix.insert(engagement::saisie::Champ::Nature.nom(), vec![Choix::de(n.cle, &n.libelle)]);
+        }
+        // La categorie d'un mannequin, sur la carte de la nature qui la porte : les quatre de la convention.
+        let categorie = engagement::saisie::Champ::CategorieMannequin;
+        if engagement::carte::CarteValide::cases_de(n.cle).iter().any(|(c, _)| *c == categorie) {
+            choix.insert(categorie.nom(), droit::natures::CategorieDeMannequin::TOUTES.iter().map(|c| Choix::de(c.code(), &c.libelle())).collect());
         }
         sortie.push(NatureDeLaPage {
             cle: n.cle,

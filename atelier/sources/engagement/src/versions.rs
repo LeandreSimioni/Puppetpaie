@@ -71,7 +71,7 @@ fn nom_du_taux(libelle: &str, unite: Unite) -> String {
 }
 
 /// Les clauses de l'engagement hors lignes et bornes : leur nom a l'ecran.
-const CLAUSES: [(Champ, &str); 18] = [
+const CLAUSES: [(Champ, &str); 22] = [
     (Champ::Salarie, "Salarié"),
     (Champ::Spectacle, "Spectacle"),
     (Champ::Lieu, "Lieu"),
@@ -89,6 +89,10 @@ const CLAUSES: [(Champ, &str); 18] = [
     (Champ::ObjetDefiniProjet, "Projet"),
     (Champ::ObjetDefiniTaches, "Tâches"),
     (Champ::ObjetDefiniFin, "Évènement de fin"),
+    (Champ::ObjetPrestation, "Objet de la prestation"),
+    (Champ::MiseADisposition, "Mise à disposition du"),
+    (Champ::CategorieMannequin, "Catégorie du mannequin"),
+    (Champ::Preparations, "Essayages et préparations"),
     (Champ::ClausesParticulieres, "Clauses particulières"),
 ];
 

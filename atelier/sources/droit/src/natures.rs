@@ -1079,7 +1079,7 @@ pub struct Proprietes {
     contrat_ecrit: Option<ContratEcrit>,
     /// L'indemnite de conges payes que la paie ajoute a la fin de chaque contrat de cette nature, quand un texte la fixe
     /// (le mannequin : L. 7123-10).
-    pub indemnite_de_conges: Option<IndemniteDeConges>,
+    pub indemnite_de_conges: Option<IndemniteDeCongesDuContrat>,
     dpae: Dpae,
     fin_de_contrat: FinDeContrat,
     remunerations: Remunerations,
@@ -1091,7 +1091,7 @@ pub struct Proprietes {
 /// (`engagement::indemnite_de_conges_de_la_nature`). La regle et son texte : `source`.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct IndemniteDeConges {
+pub struct IndemniteDeCongesDuContrat {
     pub rubrique: crate::catalogue::CodeDeRubrique,
     /// La part de la remuneration totale, en coefficient (`0.10` : le dixieme).
     pub taux: socle::grandeurs::Coefficient,
@@ -1099,6 +1099,65 @@ pub struct IndemniteDeConges {
     _quoi: String,
     #[serde(rename = "source")]
     _source: crate::source::Fondement,
+}
+
+/// LA CATEGORIE D'UN MANNEQUIN au regard de la classification de la CCN 3252 (annexe V, art. 3.3.2,
+/// KALIARTI000051948471), que son contrat de travail comporte (art. 3.2.3, A, 2°, KALIARTI000051948473) : un tableau de
+/// quatre categories, du mannequin qui entre dans la profession a celui qui a une reconnaissance internationale.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Serialize, Deserialize)]
+pub enum CategorieDeMannequin {
+    #[serde(rename = "1")]
+    Un,
+    #[serde(rename = "2")]
+    Deux,
+    #[serde(rename = "3")]
+    Trois,
+    #[serde(rename = "4")]
+    Quatre,
+}
+
+impl CategorieDeMannequin {
+    pub const TOUTES: [CategorieDeMannequin; 4] = [CategorieDeMannequin::Un, CategorieDeMannequin::Deux, CategorieDeMannequin::Trois, CategorieDeMannequin::Quatre];
+
+    /// Son numero dans le tableau de l'art. 3.3.2, tel qu'il s'ecrit.
+    pub fn code(self) -> &'static str {
+        match self {
+            CategorieDeMannequin::Un => "1",
+            CategorieDeMannequin::Deux => "2",
+            CategorieDeMannequin::Trois => "3",
+            CategorieDeMannequin::Quatre => "4",
+        }
+    }
+
+    /// Sa definition, mot pour mot celle du tableau de l'art. 3.3.2.
+    pub fn definition(self) -> &'static str {
+        match self {
+            CategorieDeMannequin::Un => "Mannequin n'ayant pas d'expérience et entrant dans la profession de mannequin",
+            CategorieDeMannequin::Deux => "Mannequin ayant déjà réalisé plusieurs prestations",
+            CategorieDeMannequin::Trois => "Mannequin commençant à attirer l'attention et réalisant des prestations pour le compte de clients importants",
+            CategorieDeMannequin::Quatre => "Mannequin ayant acquis une reconnaissance internationale, ses qualités étant reconnues internationalement et réalisant des prestations pour le compte de clients prestigieux",
+        }
+    }
+
+    /// Sa definition, l'initiale en minuscule, pour la suite d'une phrase.
+    fn definition_dans_la_phrase(self) -> String {
+        let mut c = self.definition().chars();
+        match c.next() {
+            Some(p) => p.to_lowercase().chain(c).collect(),
+            None => String::new(),
+        }
+    }
+
+    /// Comme le choix de sa case la dit : « Catégorie 2 : mannequin ayant déjà réalisé plusieurs prestations ».
+    pub fn libelle(self) -> String {
+        format!("Catégorie {} : {}", self.code(), self.definition_dans_la_phrase())
+    }
+
+    /// Comme son contrat la dit, apres « relève de la » : « catégorie 2 (mannequin ayant déjà réalisé plusieurs
+    /// prestations) ».
+    pub fn au_contrat(self) -> String {
+        format!("catégorie {} ({})", self.code(), self.definition_dans_la_phrase())
+    }
 }
 
 /// La section `par_nature` du bareme a appliquer par-dessus le statut (`None` : le corps du bareme), et la section des
@@ -1407,6 +1466,12 @@ pub struct Phrases {
     /// Comment prend fin et se rompt le CDD a objet defini (L1243-5, L1243-1 al. 2 ; L1242-12-1, 6° et 7°), au lieu de
     /// `rupture`, pour un motif qui le dit (`RecoursOffert::objet_defini`).
     pub rupture_objet_defini: Option<String>,
+    /// Les conditions de la vente, de l'exploitation ou de la reproduction de l'enregistrement de la presentation d'un
+    /// mannequin (L. 7123-6 ; CCN 3252, annexe V, art. 3.2.3, A, 6°, et 3.2.4), pour une nature qui les dit.
+    pub enregistrement: Option<String>,
+    /// La clause de rapatriement d'un mannequin dont la mission s'effectue hors du territoire metropolitain (R. 7123-1,
+    /// 4° ; CCN 3252, annexe V, art. 3.2.3, A, 4°), pour une nature qui la dit.
+    pub rapatriement: Option<String>,
 }
 
 /// UNE MENTION que la loi exige du contrat ecrit : son marqueur, le texte qui l'exige, et si elle n'est due que dite.

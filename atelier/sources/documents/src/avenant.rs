@@ -297,35 +297,40 @@ fn dates_travail(catalogues: &droit::catalogue::Catalogues, regles: &droit::cata
     Ok(texte)
 }
 
-/// L'article « Lieu de travail », qui suit ce que les dates ont dit.
-fn lieu_du_contrat(e: &Engagement) -> String {
+/// L'article « Lieu de travail », qui suit ce que les dates ont dit ; sans lieu dit, celui de la representation d'un
+/// spectacle (`spectacle`), sinon celui de la prestation.
+fn lieu_du_contrat(e: &Engagement, spectacle: bool) -> String {
     let lieux = e.lieux_joues();
     match lieux.len() {
-        0 => "au lieu de la représentation".to_string(),
+        0 if spectacle => "au lieu de la représentation".to_string(),
+        0 => "au lieu de la prestation".to_string(),
         1 => format!("à {}", lieux[0]),
         _ => "aux lieux indiqués ci-dessus".to_string(),
     }
 }
 
-/// Les valeurs offertes au modele. `remuneration`, `brut` et `net` sont ceux
-/// de la paie calculee ; `fiche` celle du salarie telle qu'elle vaut pour cet engagement ; `numero`, celui que la paie
-/// porte vraiment.
-fn marqueurs(lu: &droit::contexte::LuDeLaCompagnie, ent: &ChampsEntreprise, fiche: &droit::fiche::ChampsSalarie, sp: &droit::fiche::Spectacle, paie: &Paie, numero: Option<&NumeroContrat>) -> R<Valeurs> {
+/// Les valeurs offertes au modele d'un contrat paye a ses lignes, jour par jour. `remuneration`, `brut` et `net` sont
+/// ceux de la paie calculee ; `fiche` celle du salarie telle qu'elle vaut pour cet engagement ; `numero`, celui que la
+/// paie porte vraiment. `sp` : le spectacle d'un contrat d'usage du spectacle, qui porte aussi la licence et l'adhesion
+/// aux Conges Spectacles de la compagnie ; aucun pour un contrat sans spectacle (le mannequin, L. 7123-2 : il presente
+/// un produit, un service ou un message), dont le contrat ne les cite pas (`contrat_ecrit::CHAMPS`).
+fn marqueurs(lu: &droit::contexte::LuDeLaCompagnie, ent: &ChampsEntreprise, fiche: &droit::fiche::ChampsSalarie, sp: Option<&droit::fiche::Spectacle>, paie: &Paie, numero: Option<&NumeroContrat>) -> R<Valeurs> {
     let e = &paie.engagement;
     let catalogues = lu.catalogues()?;
     let regles = &catalogues.regles();
     let remuneration: Vec<&LigneBrut> = paie.remuneration.iter().collect();
-    let licence = ent.licence_spectacle.ecrite("licence_spectacle")?.to_string();
-    let mut m = parties(ent, fiche, paie.salarie.metier_de_la_paie()?.as_ref(), Some(sp), e, numero)?;
+    let mut m = parties(ent, fiche, paie.salarie.metier_de_la_paie()?.as_ref(), sp, e, numero)?;
+    if sp.is_some() {
+        m.insert(Marqueur::EmployeurLicence, ent.licence_spectacle.ecrite("licence_spectacle")?.to_string());
+        // Le numero sous lequel la compagnie est affiliee a la Caisse : son numero d'adherent (`conges_spectacles::adherent`).
+        m.insert(Marqueur::EmployeurCongesspectacles, crate::conges_spectacles::adherent(ent)?);
+    }
     let mut poser = |k: Marqueur, v: String| {
         m.insert(k, v);
     };
-    poser(Marqueur::EmployeurLicence, licence);
-    // Le numero sous lequel la compagnie est affiliee a la Caisse : son numero d'adherent (`conges_spectacles::adherent`).
-    poser(Marqueur::EmployeurCongesspectacles, crate::conges_spectacles::adherent(ent)?);
     poser(Marqueur::ContratFin, e.contrat().fin().ok_or_else(|| refus("contrat sans fin"))?.jj_mm_aaaa());
     poser(Marqueur::ContratDatesTravail, dates_travail(catalogues, regles, e)?);
-    poser(Marqueur::ContratLieu, lieu_du_contrat(e));
+    poser(Marqueur::ContratLieu, lieu_du_contrat(e, sp.is_some()));
     // Le jour du versement que la paie dit (`engagement::Engagement::versement_dit`, que sa forme ecrite porte).
     let paiement = e.versement_dit()?.ok_or_else(|| socle::echec::cle("Un engagement ne se relit pas : le revalider.", "date_paiement"))?;
     poser(Marqueur::ContratDatePaiement, paiement.jj_mm_aaaa());
@@ -344,6 +349,9 @@ fn marqueurs(lu: &droit::contexte::LuDeLaCompagnie, ent: &ChampsEntreprise, fich
     }
     poser(Marqueur::RemunerationBrut, chiffres_en_euros(paie.brut));
     poser(Marqueur::RemunerationNetEstime, chiffres_en_euros(paie.net_a_payer));
+    let Some(sp) = sp else {
+        return Ok(m);
+    };
     poser(Marqueur::SpectacleTitre, case(&sp.titre, "titre")?);
     // LE NUMERO D'OBJET se reporte sur le contrat « a chaque fois que cela est possible » (annexes VIII et X, art. 47 § 3 :
     // atelier/reference/sources/plafond-intermittents/unedic-annexe8-convention-20241115.txt l. 1183-1184, et l'annexe X,
@@ -516,7 +524,14 @@ pub fn valeurs_de_la_paie(ctx: &Contexte, ent: &ChampsEntreprise, paie: &Paie, n
     let mut m = match &eng.spectacle {
         Some(s) => {
             let sp = ctx.spectacle(s.as_str())?;
-            marqueurs(&ctx.lu, ent, &lue, &sp, paie, numero)?
+            marqueurs(&ctx.lu, ent, &lue, Some(&sp), paie, numero)?
+        }
+        // Un contrat sans spectacle paye a ses lignes, jour par jour (le mannequin) : ses dates, sa remuneration et son
+        // terme comme un contrat d'usage, sans spectacle ; la case de sa signature, celle du salarie.
+        None if !nat.mensuelle() => {
+            let mut m = marqueurs(&ctx.lu, ent, &lue, None, paie, numero)?;
+            m.insert(Marqueur::SalarieCaseSignature, "Le salarié".into());
+            m
         }
         None => {
             let mut m = parties(ent, &lue, paie.salarie.metier_de_la_paie()?.as_ref(), None, eng, numero)?;
