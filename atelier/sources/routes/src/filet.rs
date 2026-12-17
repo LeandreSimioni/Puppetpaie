@@ -1031,7 +1031,10 @@ pub fn noter_le_refus(racine: &Path, route: Route, charge: &Charge, reponse: &cr
         return Ok(None);
     }
     let notee = charge.a_noter(route);
-    let (mois, etat_illisible) = match charge.mois() {
+    // LE MOIS DONT L'ETAT SE NOTE : celui de la charge, sinon celui de la paie que le refus vise
+    // (`engagement::etats::PaieARecalculer`, qu'il porte a part, avec la place de l'engagement).
+    let vise = r.a_part.as_ref().and_then(|a| a.paie).map(|p| p.mois);
+    let (mois, etat_illisible) = match charge.mois().map(|m| m.or(vise)) {
         Ok(Some(m)) => match compagnie::diagnostic::etat_du_mois(racine, m) {
             Ok(etat) => (Some(etat), None),
             Err(e) => (None, Some(e.en_lignes())),

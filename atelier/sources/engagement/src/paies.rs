@@ -164,6 +164,10 @@ pub struct RefusDuChapitre {
     lieu: Option<socle::echec::Lieu>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     case: Option<droit::fiche::CaseARemplir>,
+    /// La paie qu'un refus `ChapitreARecalculer` vise (`etats::PaieARecalculer`) ; absente d'un chapitre ecrit avant
+    /// qu'il la porte, qui se relit tel qu'il s'ecrivait.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    paie: Option<crate::etats::PaieARecalculer>,
     ecrit_le: socle::date::Jour,
 }
 
@@ -197,28 +201,31 @@ impl Chapitre {
 }
 
 impl RefusDuChapitre {
-    /// LE REFUS `e`, TEL QU'IL S'ECRIT le `jour` : sa phrase, sa classe et ce qu'il met a part, un lieu ou la case a remplir
-    /// (`droit::fiche::CaseARemplir`). Un refus qui met a part une autre forme ne s'ecrit pas : il se rend tel quel.
+    /// LE REFUS `e`, TEL QU'IL S'ECRIT le `jour` : sa phrase, sa classe et ce qu'il met a part, un lieu, la case a remplir
+    /// (`droit::fiche::CaseARemplir`) ou la paie a recalculer (`etats::PaieARecalculer`). Un refus qui met a part une
+    /// autre forme ne s'ecrit pas : il se rend tel quel.
     pub(crate) fn de(e: socle::echec::Echec, jour: socle::date::Jour) -> Result<RefusDuChapitre, socle::echec::Echec> {
         use socle::echec::APart;
-        let (lieu, case) = match &e.a_part {
-            None => (None, None),
-            Some(APart::Lieu(l)) => (Some(l.clone()), None),
-            Some(APart::Forme(_)) => match e.forme_a_part::<droit::fiche::CaseARemplir>() {
-                Some(c) => (None, Some(c.clone())),
-                None => return Err(e),
+        let (lieu, case, paie) = match &e.a_part {
+            None => (None, None, None),
+            Some(APart::Lieu(l)) => (Some(l.clone()), None, None),
+            Some(APart::Forme(_)) => match (e.forme_a_part::<droit::fiche::CaseARemplir>(), e.forme_a_part::<crate::etats::PaieARecalculer>()) {
+                (Some(c), _) => (None, Some(c.clone()), None),
+                (None, Some(p)) => (None, None, Some(*p)),
+                (None, None) => return Err(e),
             },
             Some(APart::Case(_)) => return Err(e),
         };
-        Ok(RefusDuChapitre { phrase: e.phrase, classe: e.classe, lieu, case, ecrit_le: jour })
+        Ok(RefusDuChapitre { phrase: e.phrase, classe: e.classe, lieu, case, paie, ecrit_le: jour })
     }
 
     /// Le refus, rendu tel qu'il s'est ecrit.
     pub(crate) fn echec(&self) -> socle::echec::Echec {
-        let a_part = match (&self.lieu, &self.case) {
-            (Some(l), _) => Some(socle::echec::APart::Lieu(l.clone())),
-            (None, Some(c)) => Some(socle::echec::APart::forme(c.clone())),
-            (None, None) => None,
+        let a_part = match (&self.lieu, &self.case, &self.paie) {
+            (Some(l), _, _) => Some(socle::echec::APart::Lieu(l.clone())),
+            (None, Some(c), _) => Some(socle::echec::APart::forme(c.clone())),
+            (None, None, Some(p)) => Some(socle::echec::APart::forme(*p)),
+            (None, None, None) => None,
         };
         socle::echec::relu(self.classe, self.phrase.clone(), a_part)
     }
