@@ -482,7 +482,7 @@ fn imprevus_declares(
         };
         avis.push(info(format!(
             "Arret de travail reporte dans la DSN : {}, {}, du {} au {}{}.",
-            a.salarie,
+            ctx.nomme(&a.salarie),
             motif_libelle,
             engagement::imprevus::dernier_jour_declare(a).map_err(|e| e.reclasser(Classe::Illisible))?.jj_mm_aaaa(),
             fin.jj_mm_aaaa(),
@@ -498,7 +498,7 @@ fn imprevus_declares(
         if !de_l_etablissement(fiche, nic, &engagement::imprevus::fiche_du_salarie(ctx, s)?)? {
             continue;
         }
-        avis.push(info(format!("Suspension declaree dans la DSN : {}, motif {}, du {} au {}.", s.salarie, s.motif, s.debut.jj_mm_aaaa(), s.fin.jj_mm_aaaa())));
+        avis.push(info(format!("Suspension declaree dans la DSN : {}, motif {}, du {} au {}.", ctx.nomme(&s.salarie), s.motif, s.debut.jj_mm_aaaa(), s.fin.jj_mm_aaaa())));
     }
     if non_signales > 0 {
         avis.push(avertissement(format!(

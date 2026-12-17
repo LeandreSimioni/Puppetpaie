@@ -458,11 +458,13 @@ pub(crate) struct CeQuElleDeclare<C, V, X> {
 struct CeQueDitLEtat {
     etat: socle::ecran::EtatDEcran,
     phrase: String,
+    /// Les textes qu'elle cite (un avertissement de l'ecriture) ; aucun : rien a lire.
+    lire: Vec<droit::source::TexteALire>,
 }
 
 impl CeQueDitLEtat {
     fn de(etat: socle::ecran::EtatDEcran, phrase: impl Into<String>) -> CeQueDitLEtat {
-        CeQueDitLEtat { etat, phrase: phrase.into() }
+        CeQueDitLEtat { etat, phrase: phrase.into(), lire: Vec::new() }
     }
 
     /// Une chose qui a un titre : « titre. phrase ».
@@ -487,18 +489,19 @@ pub(crate) fn deja_depose_dit(deja: &envois::ligne::Ligne) -> (&'static str, Str
 }
 
 impl ApercuDsn {
-    /// L'ENCART DE SON ETAT, en tete de la boite, le seul qui ait une couleur d'etat : vert, pret a envoyer (le test de ce
-    /// contenu revenu conforme, le reel ouvert, et rien a faire) ; orange, quelque chose a faire ; rouge, bloque (le test
-    /// refuse) ; sans couleur, rien a faire et pas encore pret (un test qui attend son compte rendu, un fichier code envoi
-    /// de test). Son titre dit ce qu'elle est (le mois, ses salaries, ses contrats) ; sa phrase, chaque chose vraie, dans
-    /// l'ordre : ce que le fichier dit compare a la paie, un fichier qui ne dit plus ce que disent les paies, le
-    /// remplacement qu'il porte, le prelevement a la source sur la grille par defaut, le fichier deja depose, chaque
-    /// avertissement de son ecriture (`avertissements`, avec les textes qu'il cite), ou en est son test, et ce qui ferme
-    /// le reel (un fichier code envoi de test, `self.mode` ; la raison que les depots ouverts donnent, `reel_ferme`).
-    pub(crate) fn encart_d_etat(&self, avertissements: &[crate::mois::AvisVu], reel_ferme: Option<&socle::texte::Phrase>) -> crate::Encart {
+    /// LES ENCARTS DE SON ETAT, en tete de la boite. Le premier est le seul qui ait une couleur d'etat : vert, pret a
+    /// envoyer (le test de ce contenu revenu conforme, le reel ouvert, et rien a faire) ; orange, quelque chose a faire ;
+    /// rouge, bloque (le test refuse) ; sans couleur, rien a faire et pas encore pret (un test qui attend son compte rendu,
+    /// un fichier code envoi de test). Son titre dit ce qu'elle est (le mois, ses salaries, ses contrats). Chaque chose
+    /// vraie a sa phrase, dans l'ordre : ce que le fichier dit compare a la paie, un fichier qui ne dit plus ce que disent
+    /// les paies, le remplacement qu'il porte, le prelevement a la source sur la grille par defaut, le fichier deja
+    /// depose, chaque avertissement de son ecriture (`avertissements`, avec les textes qu'il cite), ou en est son test, et
+    /// ce qui ferme le reel (un fichier code envoi de test, `self.mode` ; la raison que les depots ouverts donnent,
+    /// `reel_ferme`). La premiere chose qui donne sa couleur a l'etat est la phrase du premier encart ; chacune des autres,
+    /// sans couleur, a le sien, a la suite : jointes en une phrase, elles passaient la place de la route (#999).
+    pub(crate) fn encart_d_etat(&self, avertissements: &[crate::mois::AvisVu], reel_ferme: Option<&socle::texte::Phrase>) -> Vec<crate::Encart> {
         use socle::ecran::EtatDEcran;
         let mut dit: Vec<CeQueDitLEtat> = Vec::new();
-        let mut lire = Vec::new();
         match &self.recapitulatif {
             Some(Recapitulatif::Lu(r)) => dit.push(CeQueDitLEtat::de(r.etat, r.phrase.clone())),
             Some(Recapitulatif::Illisible { titre, erreur }) => dit.push(CeQueDitLEtat::titree(EtatDEcran::AFaire, titre, erreur)),
@@ -539,8 +542,7 @@ impl ApercuDsn {
         }
         for a in avertissements {
             let e = a.en_encart(EtatDEcran::AFaire);
-            lire.extend(e.lire);
-            dit.push(CeQueDitLEtat::de(EtatDEcran::AFaire, e.phrase));
+            dit.push(CeQueDitLEtat { lire: e.lire, ..CeQueDitLEtat::de(EtatDEcran::AFaire, e.phrase) });
         }
         // Ou en est le test (`etats::repetition`) : conforme, fait ; en test, on attend ; refuse, bloque ; a faire.
         let test = match self.repetition.etat {
@@ -573,7 +575,13 @@ impl ApercuDsn {
             _ => "",
         };
         let titre = format!("{}{}", devant, self.ce_qu_elle_est());
-        crate::Encart::de(etat, titre, dit.into_iter().map(|d| d.phrase).collect::<Vec<_>>().join(" ")).lisant(lire)
+        // La chose qui donne sa couleur a l'etat porte le titre ; l'etat se tire de ce que `dit` porte (le test y est
+        // toujours), et la couleur d'un etat « sans couleur » de la seule information qui le fait : elle s'y trouve.
+        let tete = dit.iter().position(|d| d.etat == etat);
+        let (tete, autres): (Vec<_>, Vec<_>) = dit.into_iter().enumerate().partition(|(i, _)| Some(*i) == tete);
+        let tete = tete.into_iter().map(|(_, d)| crate::Encart::de(etat, titre.clone(), d.phrase).lisant(d.lire));
+        let autres = autres.into_iter().map(|(_, d)| crate::Encart::de(EtatDEcran::Information, "", d.phrase).lisant(d.lire));
+        tete.chain(autres).collect()
     }
 
     /// CE QU'ELLE EST, en mots : son mois (un signalement, sa nature et le jour de son evenement), ses salaries, et ses
@@ -593,18 +601,18 @@ impl ApercuDsn {
         l.join(", ")
     }
 
-    /// CE QU'ELLE DECLARE, A L'ECRAN : l'encart de son etat `etat` (`encart_d_etat`), en tete ; le recapitulatif, contrat par contrat (un
+    /// CE QU'ELLE DECLARE, A L'ECRAN : les encarts de son etat `etat` (`encart_d_etat`), en tete ; le recapitulatif, contrat par contrat (un
     /// nombre a la francaise, une correction signee d'un vrai moins : « −184 h » s'ajoute a ce qui a deja ete declare ; les
     /// ecarts d'un contrat a la paie, sous lui), et chaque contrat de la paie absent du fichier ; puis les prelevements :
     /// chaque ordre de telepaiement, son organisme (ce qu'il paie dans son « i »), son montant, la date du prelevement (ce
     /// qui la fixe dans son « i »), son credit sous lui, et leur total.
-    pub(crate) fn ce_qu_elle_declare<C, V, X>(&self, etat: crate::Encart) -> CeQuElleDeclare<C, V, X> {
+    pub(crate) fn ce_qu_elle_declare<C, V, X>(&self, etat: Vec<crate::Encart>) -> CeQuElleDeclare<C, V, X> {
         use socle::ecran::{ColonneRendue, EtatDEcran, RangeeRendue, SorteDeRangee, TableauRendu};
         let signe = |s: String| match s.strip_prefix('-') {
             Some(r) => format!("−{}", r),
             None => s,
         };
-        let mut encarts = vec![etat];
+        let mut encarts = etat;
         let (mut tableaux, mut rangs) = (Vec::new(), Vec::new());
         if let Some(Recapitulatif::Lu(r)) = &self.recapitulatif {
             let vides = r.colonnes.len().saturating_sub(2);

@@ -655,19 +655,30 @@ pub fn deja_depose(lignes: &[Ligne], quoi: Acte, empreinte: &EmpreinteCourte) ->
     crate::journal::filtrer(lignes, Some(quoi), None, Some(Mode::Reel)).filter(|l| l.accepte() && l.empreinte() == Some(empreinte)).last().cloned()
 }
 
-/// Ce qui a fait echouer un depot de test, en une phrase : les anomalies des retours refuses, sinon la reponse du depot.
-pub fn pourquoi_rate(ligne: &Ligne) -> String {
+/// Les anomalies des retours qui refusent le depot `ligne`, chacune une fois, telles que l'organisme les ecrit.
+pub fn anomalies_du_refus(ligne: &Ligne) -> Vec<&str> {
     let mut anomalies: Vec<&str> = Vec::new();
     for a in ligne.retours_organisme().iter().filter(|r| r.ko()).flat_map(|r| r.anomalies().into_iter().flatten()) {
         if !anomalies.contains(&a.as_str()) {
             anomalies.push(a);
         }
     }
+    anomalies
+}
+
+/// CE QUI A FAIT ECHOUER UN DEPOT DE TEST : les anomalies des retours refuses ; sans elles, un depot que la plate-forme
+/// n'a pas pris dit ce qui l'en a empeche (sa reponse est la phrase du refus, `depot_acte::agrafer`) ; un depot pris
+/// puis refuse au bilan sans anomalie lue le dit. La reponse d'un depot pris est ce que la plate-forme a rendu, tel quel
+/// (un flux, du XML) : elle ne dit pas le refus, et ne se dit pas.
+pub fn pourquoi_rate(ligne: &Ligne) -> String {
+    let anomalies = anomalies_du_refus(ligne);
     if !anomalies.is_empty() {
         return anomalies.join(" ; ");
     }
     let rep = ligne.reponse().trim();
-    if rep.is_empty() {
+    if ligne.accepte() {
+        "refusée au bilan, sans anomalie lue".into()
+    } else if rep.is_empty() {
         "motif non lu".into()
     } else {
         rep.to_string()
@@ -709,6 +720,15 @@ impl Repetition {
     /// Le reel peut-il partir sur ce test ?
     pub fn ouvre_le_reel(&self) -> bool {
         self.test_conforme().is_some()
+    }
+
+    /// LES ANOMALIES DU TEST REFUSE, une ligne chacune sous l'encart du test (sa phrase dit combien) ; aucune hors d'un
+    /// test refuse.
+    pub fn anomalies(&self) -> Vec<&str> {
+        match (self.etat, self.ratees.last()) {
+            (EtatDuTest::TestRefuse, Some(l)) => anomalies_du_refus(l),
+            _ => Vec::new(),
+        }
     }
 }
 
@@ -785,14 +805,23 @@ pub fn repetition(lignes: &[Ligne], quoi: Acte, empreinte: &EmpreinteCourte, nom
             format!("{} est en test — son compte rendu est attendu", cette),
             socle::phrase!("Envoyée en test le {}. {}", c.quand().dit(), ENSUITE),
         ),
+        // Les anomalies, en nombre ni en longueur bornees, se disent chacune sur sa ligne (`Repetition::anomalies`) : la
+        // phrase dit combien.
         (None, Some(r), _) => (
             EtatDuTest::TestRefuse,
             "Le test est refusé".into(),
-            socle::phrase!(
-                "Essayé le {} : {}. Le même refus attendrait le dépôt réel : c'est cela qu'il faut corriger.",
-                r.quand().dit(),
-                pourquoi_rate(r).trim_end_matches('.')
-            ),
+            match anomalies_du_refus(r).len() {
+                0 => socle::phrase!(
+                    "Essayé le {} : {}. Le même refus attendrait le dépôt réel : c'est cela qu'il faut corriger.",
+                    r.quand().dit(),
+                    pourquoi_rate(r).trim_end_matches('.')
+                ),
+                n => socle::phrase!(
+                    "Essayé le {} : {}. Le même refus attendrait le dépôt réel : c'est cela qu'il faut corriger.",
+                    r.quand().dit(),
+                    socle::ecran::compte(n, "anomalie, ci-dessous", "anomalies, ci-dessous")
+                ),
+            },
         ),
         (None, None, Some(p)) => (
             EtatDuTest::Ecrite,

@@ -438,6 +438,10 @@ fn ecran_du_depot(
             rangs.push(crate::ecran::RangDeLEcran { pastille: x.pastille.clone(), ..crate::ecran::RangDeLEcran::dit(nom, Vec::new()) }.dans(&repetition.titre));
         }
     }
+    // Refuse, chaque anomalie de son test, telle que l'organisme l'ecrit, sur sa ligne : la phrase du test dit combien.
+    for a in repetition.anomalies() {
+        rangs.push(crate::ecran::RangDeLEcran::dit(a.to_string(), Vec::new()).dans(&repetition.titre));
+    }
     let (gestes, sans_test, reel_ferme) = depots;
     encarts.extend(reel_ferme.map(|p| Encart::de(EtatDEcran::Information, "", p.to_string())));
     // « Voir le fichier » d'abord, puis les depots.
@@ -1592,12 +1596,13 @@ fn depot_apercu(ctx: &Contexte, d: Designation) -> R<DepotApercu> {
             let demande = crate::coffre::demande_d_un_acte(&ctx.racine, &geste_dsn(a.nature_declaration, a.mois, a.evenement))?;
             let (gestes, sans_test, reel_ferme) = depots_ouverts(&d, a.mode, a.repetition.ouvre_le_reel(), &demande, false);
             let encarts: Vec<Encart> = joue.then(crate::ouverture::encart_fictive).into_iter().collect();
-            // L'encart de son etat dit la comparaison a la paie, le remplacement, les avertissements de son ecriture, le
-            // test, ce qui ferme le reel : sa ligne a la suite de la phrase du remplacement, et rien de cela ne se redit
-            // a cote.
+            // Les encarts de son etat disent la comparaison a la paie, le remplacement, les avertissements de son ecriture,
+            // le test, ce qui ferme le reel : leurs lignes a la suite de la phrase du remplacement, et rien de cela ne se
+            // redit a cote.
             let etat = a.encart_d_etat(&avertissements, reel_ferme.as_ref());
             let remplacement = a.remplacement.as_ref().and_then(|r| r.etat.phrase.as_ref()).map(|p| socle::phrase!("{}", p));
-            let phrases = phrases(vec![remplacement, Some(socle::phrase!("{}", etat.en_ligne()))], &encarts, &[], &None);
+            let parties = std::iter::once(remplacement).chain(etat.iter().map(|e| Some(socle::phrase!("{}", e.en_ligne())))).collect();
+            let phrases = phrases(parties, &encarts, &[], &None);
             let titre = format!("Déposer la DSN — {}", a.mois.libelle(Graphie::Accentuee));
             let declare = a.ce_qu_elle_declare(etat);
             let boite = ecran_du_depot(&declaration, titre, declare, (&[], &informations), encarts, &a.repetition, (gestes, sans_test, None), attendre(&a.repetition));
