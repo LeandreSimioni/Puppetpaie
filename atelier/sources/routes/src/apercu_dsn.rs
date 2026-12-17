@@ -325,7 +325,7 @@ pub(crate) struct RecapDsn {
     pub(crate) phrase: String,
     compare: bool,
     conforme: bool,
-    /// L'etat de la comparaison, d'ou l'encart de l'etat tire sa couleur.
+    /// L'etat de la comparaison, d'ou son encart tire sa couleur (`ApercuDsn::encart_d_etat`).
     #[serde(skip)]
     etat: socle::ecran::EtatDEcran,
 }
@@ -454,9 +454,11 @@ pub(crate) struct CeQuElleDeclare<C, V, X> {
     pub(crate) rangs: Vec<crate::ecran::RangDeLEcran<C, V, X>>,
 }
 
-/// Une chose que l'encart de l'etat dit (`ApercuDsn::encart_d_etat`) : son etat, et sa phrase.
+/// Une chose que les encarts de l'etat disent (`ApercuDsn::encart_d_etat`) : son etat, son titre (vide : elle n'en a pas), et
+/// sa phrase ; chacune a son encart.
 struct CeQueDitLEtat {
     etat: socle::ecran::EtatDEcran,
+    titre: String,
     phrase: String,
     /// Les textes qu'elle cite (un avertissement de l'ecriture) ; aucun : rien a lire.
     lire: Vec<droit::source::TexteALire>,
@@ -464,12 +466,17 @@ struct CeQueDitLEtat {
 
 impl CeQueDitLEtat {
     fn de(etat: socle::ecran::EtatDEcran, phrase: impl Into<String>) -> CeQueDitLEtat {
-        CeQueDitLEtat { etat, phrase: phrase.into(), lire: Vec::new() }
+        CeQueDitLEtat { etat, titre: String::new(), phrase: phrase.into(), lire: Vec::new() }
     }
 
-    /// Une chose qui a un titre : « titre. phrase ».
-    fn titree(etat: socle::ecran::EtatDEcran, titre: &str, phrase: &str) -> CeQueDitLEtat {
-        CeQueDitLEtat::de(etat, format!("{}. {}", titre.trim_end_matches('.'), phrase))
+    /// Une chose qui a un titre.
+    fn titree(etat: socle::ecran::EtatDEcran, titre: impl Into<String>, phrase: impl Into<String>) -> CeQueDitLEtat {
+        CeQueDitLEtat { titre: titre.into(), ..CeQueDitLEtat::de(etat, phrase) }
+    }
+
+    /// Son encart : sa couleur, son titre et sa phrase.
+    fn en_encart(self) -> crate::Encart {
+        crate::Encart::de(self.etat, self.titre, self.phrase).lisant(self.lire)
     }
 }
 
@@ -489,22 +496,23 @@ pub(crate) fn deja_depose_dit(deja: &envois::ligne::Ligne) -> (&'static str, Str
 }
 
 impl ApercuDsn {
-    /// LES ENCARTS DE SON ETAT, en tete de la boite. Le premier est le seul qui ait une couleur d'etat : vert, pret a
-    /// envoyer (le test de ce contenu revenu conforme, le reel ouvert, et rien a faire) ; orange, quelque chose a faire ;
-    /// rouge, bloque (le test refuse) ; sans couleur, rien a faire et pas encore pret (un test qui attend son compte rendu,
-    /// un fichier code envoi de test). Son titre dit ce qu'elle est (le mois, ses salaries, ses contrats). Chaque chose
-    /// vraie a sa phrase, dans l'ordre : ce que le fichier dit compare a la paie, un fichier qui ne dit plus ce que disent
-    /// les paies, le remplacement qu'il porte, le prelevement a la source sur la grille par defaut, le fichier deja
-    /// depose, chaque avertissement de son ecriture (`avertissements`, avec les textes qu'il cite), ou en est son test, et
-    /// ce qui ferme le reel (un fichier code envoi de test, `self.mode` ; la raison que les depots ouverts donnent,
-    /// `reel_ferme`). La premiere chose qui donne sa couleur a l'etat est la phrase du premier encart ; chacune des autres,
-    /// sans couleur, a le sien, a la suite : jointes en une phrase, elles passeraient la place de la route.
+    /// LES ENCARTS DE SON ETAT, en tete de la boite. Chaque chose vraie a son encart, sa couleur, son titre s'il en a un
+    /// et sa phrase, dans l'ordre : ce que le fichier dit compare a la paie, un fichier qui ne dit plus ce que disent les
+    /// paies, le remplacement qu'il porte, le prelevement a la source sur la grille par defaut, le fichier deja depose,
+    /// chaque avertissement de son ecriture (`avertissements`, avec les textes qu'il cite), ou en est son test, et ce qui
+    /// ferme le reel (un fichier code envoi de test, `self.mode` ; la raison que les depots ouverts donnent,
+    /// `reel_ferme`) : jointes en une phrase, elles passeraient la place de la route. La tete vient en premier : le
+    /// premier refus, sinon la premiere chose a faire, sinon le test. Elle seule porte le titre de l'etat de la DSN, ce
+    /// qu'elle est (le mois, ses salaries, ses contrats), et sa couleur le dit : vert, pret a envoyer (le test de ce
+    /// contenu revenu conforme, le reel ouvert, et rien a faire) ; orange, quelque chose a faire ; rouge, bloque (le test
+    /// refuse) ; sans couleur, rien a faire et pas encore pret (un test qui attend son compte rendu, un fichier code envoi
+    /// de test).
     pub(crate) fn encart_d_etat(&self, avertissements: &[crate::mois::AvisVu], reel_ferme: Option<&socle::texte::Phrase>) -> Vec<crate::Encart> {
         use socle::ecran::EtatDEcran;
         let mut dit: Vec<CeQueDitLEtat> = Vec::new();
         match &self.recapitulatif {
             Some(Recapitulatif::Lu(r)) => dit.push(CeQueDitLEtat::de(r.etat, r.phrase.clone())),
-            Some(Recapitulatif::Illisible { titre, erreur }) => dit.push(CeQueDitLEtat::titree(EtatDEcran::AFaire, titre, erreur)),
+            Some(Recapitulatif::Illisible { titre, erreur }) => dit.push(CeQueDitLEtat::titree(EtatDEcran::AFaire, *titre, erreur)),
             None => {}
         }
         if self.ordres.is_none() {
@@ -551,22 +559,28 @@ impl ApercuDsn {
             etats::EtatDuTest::TestRefuse => EtatDEcran::Refuse,
             etats::EtatDuTest::Ecrite => EtatDEcran::AFaire,
         };
-        let phrase_du_test = if test == EtatDEcran::Refuse { format!("{}. {}", self.repetition.titre, self.repetition.phrase) } else { self.repetition.phrase.to_string() };
-        dit.push(CeQueDitLEtat::de(test, phrase_du_test));
+        // Refuse, le test a son titre ; autrement, le titre de l'etat le dit deja.
+        let titre_du_test = if test == EtatDEcran::Refuse { self.repetition.titre.clone() } else { String::new() };
+        let du_test = dit.len();
+        dit.push(CeQueDitLEtat::titree(test, titre_du_test, self.repetition.phrase.to_string()));
         // Ce qui ferme le reel : un fichier code envoi de test ne part qu'en test ; sinon, la raison des depots ouverts.
         let reel_ouvert = self.mode == Some(Mode::Reel) && reel_ferme.is_none();
         if self.mode != Some(Mode::Reel) {
             dit.push(CeQueDitLEtat::titree(EtatDEcran::Information, crate::depots::ENVOI_DE_TEST.0, crate::depots::ENVOI_DE_TEST.1));
         }
         dit.extend(reel_ferme.map(|p| CeQueDitLEtat::de(EtatDEcran::Information, p.to_string())));
-        let etat = if dit.iter().any(|d| d.etat == EtatDEcran::Refuse) {
-            EtatDEcran::Refuse
-        } else if dit.iter().any(|d| d.etat == EtatDEcran::AFaire) {
-            EtatDEcran::AFaire
-        } else if test == EtatDEcran::Fait && reel_ouvert {
-            EtatDEcran::Fait
-        } else {
-            EtatDEcran::Information
+        // LA TETE : le premier refus, sinon la premiere chose a faire, sinon le test, toujours dit. Sa couleur est l'etat
+        // de la DSN : celle de la chose, sauf un test conforme quand le reel est ferme, qui n'est pas pret a envoyer.
+        let tete = match dit.iter().position(|d| d.etat == EtatDEcran::Refuse) {
+            Some(i) => i,
+            None => match dit.iter().position(|d| d.etat == EtatDEcran::AFaire) {
+                Some(i) => i,
+                None => du_test,
+            },
+        };
+        let etat = match dit[tete].etat {
+            EtatDEcran::Fait if !reel_ouvert => EtatDEcran::Information,
+            e => e,
         };
         let devant = match etat {
             EtatDEcran::Fait => "Prêt à envoyer : ",
@@ -574,14 +588,12 @@ impl ApercuDsn {
             EtatDEcran::Refuse => "Bloqué : ",
             _ => "",
         };
-        let titre = format!("{}{}", devant, self.ce_qu_elle_est());
-        // La chose qui donne sa couleur a l'etat porte le titre ; l'etat se tire de ce que `dit` porte (le test y est
-        // toujours), et la couleur d'un etat « sans couleur » de la seule information qui le fait : elle s'y trouve.
-        let tete = dit.iter().position(|d| d.etat == etat);
-        let (tete, autres): (Vec<_>, Vec<_>) = dit.into_iter().enumerate().partition(|(i, _)| Some(*i) == tete);
-        let tete = tete.into_iter().map(|(_, d)| crate::Encart::de(etat, titre.clone(), d.phrase).lisant(d.lire));
-        let autres = autres.into_iter().map(|(_, d)| crate::Encart::de(EtatDEcran::Information, "", d.phrase).lisant(d.lire));
-        tete.chain(autres).collect()
+        // Seule la tete porte le titre de l'etat, en premier ; le sien, si elle en a un, le suit. Les autres gardent leur
+        // couleur et leur titre, a la suite, dans l'ordre.
+        let d = dit.remove(tete);
+        let ce_qu_elle_est = format!("{}{}", devant, self.ce_qu_elle_est());
+        let titre = if d.titre.is_empty() { ce_qu_elle_est } else { format!("{} — {}", ce_qu_elle_est, d.titre) };
+        std::iter::once(CeQueDitLEtat { etat, titre, ..d }).chain(dit).map(CeQueDitLEtat::en_encart).collect()
     }
 
     /// CE QU'ELLE EST, en mots : son mois (un signalement, sa nature et le jour de son evenement), ses salaries, et ses

@@ -411,7 +411,7 @@ fn fichier_de_la_declaration(ctx: &Contexte, c: ChargeDuFichier) -> R<FichierDeL
 
 /// LA BOITE DU DEPOT, telle qu'elle se montre : son titre (la declaration et son mois), ce que le fichier declare (ses
 /// encarts, ses tableaux, ses rangs), ce que l'ecriture a dit (avertissements, puis informations), les encarts du depot
-/// (ou en est le test d'une DPAE), et pourquoi le reel n'est pas ouvert -- d'une DSN, l'encart de son etat dit les
+/// (ou en est le test d'une DPAE), et pourquoi le reel n'est pas ouvert -- d'une DSN, les encarts de son etat disent les
 /// avertissements, le test et le reel ferme, et le depot les passe vides ; revenu conforme d'une DPAE, ce que le
 /// certificat dit de chaque personne ; et, a la fin, ses gestes : voir le fichier `fichier`, puis les depots ouverts
 /// (`depots_ouverts`, le reel sans test en dernier). Un test qui attend son compte
@@ -438,8 +438,9 @@ fn ecran_du_depot(
             rangs.push(crate::ecran::RangDeLEcran { pastille: x.pastille.clone(), ..crate::ecran::RangDeLEcran::dit(nom, Vec::new()) }.dans(&repetition.titre));
         }
     }
-    // Refuse, chaque anomalie de son test, telle que l'organisme l'ecrit, sur sa ligne : la phrase du test dit combien.
-    for a in repetition.anomalies() {
+    // Refuse, chaque anomalie de son test, telle que l'organisme l'ecrit, sur sa ligne (la phrase du test dit combien) ;
+    // un depot que la plate-forme n'a pas pris, ce qui l'en a empeche, sur la sienne.
+    for a in repetition.anomalies().into_iter().chain(repetition.erreur_du_depot()) {
         rangs.push(crate::ecran::RangDeLEcran::dit(a.to_string(), Vec::new()).dans(&repetition.titre));
     }
     let (gestes, sans_test, reel_ferme) = depots;
@@ -575,8 +576,8 @@ impl Dite for BilanDuTest {
 }
 
 /// CE QUE LA BOITE DU DEPOT D'UNE DPAE DIT DU FICHIER, encart par encart, dans l'ordre ou elle les montre : les
-/// embauches deja declarees, le fichier deja depose, le fichier code envoi de test. Celle d'une DSN le dit dans l'encart
-/// de son etat (`ApercuDsn::encart_d_etat`).
+/// embauches deja declarees, le fichier deja depose, le fichier code envoi de test. Celle d'une DSN le dit dans les
+/// encarts de son etat (`ApercuDsn::encart_d_etat`).
 fn encarts_du_depot(a: &ApercuDpae) -> Vec<Encart> {
     let mut e = Vec::new();
     let deja = a.embauches.iter().filter(|x| x.deja_declaree).count();
@@ -598,7 +599,7 @@ fn encarts_du_depot(a: &ApercuDpae) -> Vec<Encart> {
 }
 
 /// CE QUE DIT UN FICHIER CODE ENVOI DE TEST, son titre et sa phrase : la boite d'une DPAE le dit en encart, celle d'une
-/// DSN dans l'encart de son etat.
+/// DSN dans les encarts de son etat.
 pub(crate) const ENVOI_DE_TEST: (&str, &str) =
     ("Envoi de test", "Le fichier est codé envoi de test : déposé pour de vrai, il ne déclarerait rien et rien ne serait conservé.");
 

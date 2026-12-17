@@ -730,6 +730,17 @@ impl Repetition {
             _ => Vec::new(),
         }
     }
+
+    /// CE QUI A EMPECHE LE DEPOT D'ETRE PRIS, sur sa ligne sous l'encart du test : la phrase de notre refus, gardee comme
+    /// reponse du depot (`depot_acte::agrafer`), qui peut porter une adresse et n'a pas de borne ; la phrase du test dit
+    /// seulement que la plate-forme ne l'a pas pris. Aucune hors d'un test refuse, d'un depot pris, ou d'un refus qui a
+    /// ses anomalies.
+    pub fn erreur_du_depot(&self) -> Option<&str> {
+        match (self.etat, self.ratees.last()) {
+            (EtatDuTest::TestRefuse, Some(l)) if !l.accepte() && anomalies_du_refus(l).is_empty() => Some(l.reponse().trim()).filter(|r| !r.is_empty()),
+            _ => None,
+        }
+    }
 }
 
 /// OU EN EST LE TEST, dit une fois : teste et conforme (le reel peut partir), en test (son compte rendu est attendu),
@@ -805,23 +816,22 @@ pub fn repetition(lignes: &[Ligne], quoi: Acte, empreinte: &EmpreinteCourte, nom
             format!("{} est en test — son compte rendu est attendu", cette),
             socle::phrase!("Envoyée en test le {}. {}", c.quand().dit(), ENSUITE),
         ),
-        // Les anomalies, en nombre ni en longueur bornees, se disent chacune sur sa ligne (`Repetition::anomalies`) : la
-        // phrase dit combien.
+        // Les anomalies, en nombre ni en longueur bornees, se disent chacune sur sa ligne (`Repetition::anomalies`), et
+        // l'erreur d'un depot que la plate-forme n'a pas pris sur la sienne (`Repetition::erreur_du_depot`) : la phrase dit
+        // combien, ou que le depot n'a pas ete pris. Elle ne dit pas « ci-dessous » : `bilan-repetition` la rend sans
+        // ecran.
         (None, Some(r), _) => (
             EtatDuTest::TestRefuse,
             "Le test est refusé".into(),
-            match anomalies_du_refus(r).len() {
-                0 => socle::phrase!(
-                    "Essayé le {} : {}. Le même refus attendrait le dépôt réel : c'est cela qu'il faut corriger.",
-                    r.quand().dit(),
-                    pourquoi_rate(r).trim_end_matches('.')
-                ),
-                n => socle::phrase!(
-                    "Essayé le {} : {}. Le même refus attendrait le dépôt réel : c'est cela qu'il faut corriger.",
-                    r.quand().dit(),
-                    socle::ecran::compte(n, "anomalie, ci-dessous", "anomalies, ci-dessous")
-                ),
-            },
+            socle::phrase!(
+                "Essayé le {} : {}. Le même refus attendrait le dépôt réel : c'est cela qu'il faut corriger.",
+                r.quand().dit(),
+                match anomalies_du_refus(r).len() {
+                    0 if r.accepte() => "refusée au bilan, sans anomalie lue".to_string(),
+                    0 => "la plate-forme n'a pas pris le dépôt".to_string(),
+                    n => socle::ecran::compte(n, "anomalie", "anomalies"),
+                }
+            ),
         ),
         (None, None, Some(p)) => (
             EtatDuTest::Ecrite,

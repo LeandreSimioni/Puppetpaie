@@ -2700,8 +2700,12 @@ impl<'a> Moteur<'a> {
         } else {
             EtapeDuDepot::Test(r.etat)
         };
-        // UN TEST REFUSE SE DIT AVEC SES ANOMALIES, la ou l'on propose d'envoyer : le code et le message du bilan.
-        let refus = r.motif.as_deref().filter(|_| etape == EtapeDuDepot::Test(etats::EtatDuTest::TestRefuse)).map(|m| m.trim_end_matches('.').to_string());
+        // UN TEST REFUSE SE DIT, la ou l'on propose d'envoyer, avec le compte de ses anomalies, comme la boite du depot
+        // (`Repetition::anomalies`, `etats::anomalies_du_refus`) : elles-memes se lisent dans la boite, une par ligne.
+        let refus = (etape == EtapeDuDepot::Test(etats::EtatDuTest::TestRefuse)).then(|| match r.anomalies().len() {
+            0 => "test refusé".to_string(),
+            n => format!("test refusé : {}", socle::ecran::compte(n, "anomalie", "anomalies")),
+        });
         Ok(Some((etape, premier, refus)))
     }
 
@@ -2733,7 +2737,7 @@ impl<'a> Moteur<'a> {
             EtapeDuDepot::Test(etats::EtatDuTest::Testee) => deposer(format!("Envoyer {} testée…", nom)),
             EtapeDuDepot::Test(etats::EtatDuTest::TestRefuse) => deposer("Voir le refus du test…".into()),
         };
-        Ok((Some(action), refus.map(|r| format!("test refusé : {}", r))))
+        Ok((Some(action), refus))
     }
 
     /// `bilan_du_mois` : LES ETAPES DU MOIS, dans l'ordre de l'habitude (DPAE, Contrats, DSN, Documents), chacune
