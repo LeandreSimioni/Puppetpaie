@@ -756,6 +756,35 @@ impl Forme {
             C::Lieu => Forme::TextePropose,
         }
     }
+
+    /// CE QUI SE MASQUE D'UNE VALEUR DE CETTE FORME AVANT DE PARTIR A L'EDITEUR (`socle::forme::Masque` ;
+    /// `enveloppe::Charge::a_noter`) : la forme seule le dit, faute d'une sorte qui dise ce que la case porte. Ce qui se
+    /// tape ou se colle en texte (un nom, un NIR, un IBAN, un courriel, un dossier du poste, un fichier, une capture) et ce
+    /// qu'on choisit dans ce que la route rend des donnees de la compagnie (un salarie, que sa cle nomme) peut designer une
+    /// personne : entier. Un jour, un mois, une periode, un nombre, un montant, une quantite, un oui-non, un choix d'une
+    /// liste fermee : clair. Une valeur faite de parties : partie par partie, par la forme de chacune ; des lignes de paie :
+    /// cle par cle, par la forme de chaque cle (`de_la_cle`). Une valeur composee que rien ne decrit (un objet, des rangees
+    /// dont la charge ne declare pas les parties), et une partie ou une cle qui n'est pas declaree : entieres.
+    pub(crate) fn masque(self) -> socle::forme::Masque {
+        use socle::forme::Masque;
+        match self {
+            Forme::OuiNon | Forme::Nombre | Forme::Montant | Forme::Mois | Forme::Periode | Forme::Date | Forme::DateOuJourEtMois | Forme::Jours | Forme::Quantite | Forme::Choix(_) | Forme::PlusieursChoix(_) => Masque::Clair,
+            Forme::Texte | Forme::TextePropose | Forme::TexteLong | Forme::Liste | Forme::ChoixRendu | Forme::PlusieursChoixRendus | Forme::Html | Forme::Fichier(_) | Forme::Fichiers | Forme::Dossier | Forme::MotDePasse | Forme::Captures | Forme::Objet => Masque::Entier,
+            Forme::Parties(parties) | Forme::Rangees(parties) if !parties.is_empty() => {
+                Masque::ParCle(Box::new(move |cle| Ok(parties.iter().find(|p| p.cle == cle).map_or(Masque::Entier, |p| p.forme.masque()))))
+            }
+            Forme::Parties(_) | Forme::Rangees(_) => Masque::Entier,
+            Forme::Lignes => Masque::ParCle(Box::new(|cle| Ok(cle_de_ligne(cle).map_or(Masque::Entier, |c| Forme::de_la_cle(c).masque())))),
+        }
+    }
+}
+
+/// LA CLE D'UNE LIGNE DE PAIE NOMMEE `nom`, telle que la ligne l'ecrit (`engagement::ligne::Cle`) ; aucune si elle n'en
+/// est pas une.
+fn cle_de_ligne(nom: &str) -> Option<engagement::ligne::Cle> {
+    use serde::de::IntoDeserializer;
+    let d: serde::de::value::StrDeserializer<'_, serde::de::value::Error> = nom.into_deserializer();
+    serde::Deserialize::deserialize(d).ok()
 }
 
 /// LES NATURES D'UNE CARTE ET LEURS CASES, chacune sa forme (`Forme::de_la_case`) : ce que le catalogue et la route etat

@@ -551,14 +551,15 @@ impl Objet {
         self.0.insert(cle.to_string(), Value::String(texte));
     }
 
-    /// LES TEXTES AU BOUT DE `chemin`, CHANGES PAR `changer` (ce qui se note d'une charge : un texte libre masque) : une
-    /// case (`["note"]`), ou la partie d'une case faite de parties (`["alineas", "texte"]`) ; une liste sur le chemin se
-    /// parcourt valeur par valeur (`changer_les_textes_dans`, qui change aussi un nombre). Ce qui manque reste tel quel.
-    pub fn changer_les_textes(&mut self, chemin: &[&str], changer: &dyn Fn(&str) -> String) {
-        let Some((cle, reste)) = chemin.split_first() else { return };
-        if let Some(x) = self.0.get_mut(*cle) {
-            changer_les_textes_dans(x, reste, changer);
+    /// L'OBJET, CHAQUE CLE MASQUEE SELON CE QUE `de_la_cle` DIT D'ELLE (`Masque` ; ce qui se note d'une charge,
+    /// `routes::enveloppe::Charge::a_noter`), ses textes et ses nombres changes par `changer`. Ce que `de_la_cle` ne sait
+    /// pas dire refuse, et rien n'est rendu masque a moitie : l'objet n'est change que si tout se dit.
+    pub fn masquer(&self, de_la_cle: &dyn Fn(&str) -> R<Masque>, changer: &dyn Fn(&str) -> String) -> R<Objet> {
+        let mut o = self.0.clone();
+        for (k, x) in o.iter_mut() {
+            masquer_dans(x, &de_la_cle(k)?, changer)?;
         }
+        Ok(Objet(o))
     }
 
     /// L'OBJET SANS LES TEXTES DES CLES QUI COMMENCENT PAR `prefixe`, a toute profondeur : chacun vide.
@@ -769,6 +770,77 @@ fn changer_les_textes_dans(v: &mut Value, chemin: &[&str], changer: &dyn Fn(&str
         }
         _ => {}
     }
+}
+
+/// CE QUI SE MASQUE D'UNE VALEUR AVANT DE PARTIR A L'EDITEUR (`masquer_dans` ; la charge d'un geste,
+/// `routes::enveloppe::Charge::a_noter`) : ce qui peut designer une personne (un nom, un NIR, un IBAN, un courriel) ne
+/// garde que sa forme ; ce qui ne le peut pas (un jour, un montant, un choix d'une liste fermee) part tel quel.
+pub enum Masque {
+    /// Elle part telle quelle : elle ne peut designer personne.
+    Clair,
+    /// Ses textes et ses nombres, a toute profondeur, changes : elle peut designer une personne, ou l'on ne sait pas ce
+    /// qu'elle porte.
+    Entier,
+    /// Ses textes et ses nombres au bout de chacun de ces chemins (le chemin vide : la valeur entiere ; une liste sur le
+    /// chemin se parcourt valeur par valeur), comme la valeur illisible d'une fiche (`ValeurIllisible::aux_textes_changes`).
+    Chemins(Vec<Vec<&'static str>>),
+    /// Un objet, ou chaque objet d'une liste : chaque cle selon ce que la fonction dit d'elle (une valeur faite de
+    /// parties, une ligne de paie). Une valeur qui n'est ni objet, ni liste, ni nulle, entiere.
+    ParCle(Box<dyn Fn(&str) -> R<Masque>>),
+    /// Une liste de changements `{"case", "valeur"}` (ceux d'une fiche, d'une carte) : la case reste, la valeur de chacun
+    /// selon ce que la fonction dit de sa case. Une autre cle d'un changement, un changement qui n'est pas un objet ou
+    /// dont la case n'est pas un texte, et une valeur qui n'est ni liste ni nulle, entiers.
+    ParCase(Box<dyn Fn(&str) -> R<Masque>>),
+}
+
+/// LA VALEUR `v` MASQUEE SELON `m` (`Masque`), ses textes et ses nombres changes par `changer` (`changer_les_textes_dans`).
+fn masquer_dans(v: &mut Value, m: &Masque, changer: &dyn Fn(&str) -> String) -> R<()> {
+    match m {
+        Masque::Clair => {}
+        Masque::Entier => changer_les_textes_dans(v, &[], changer),
+        Masque::Chemins(chemins) => {
+            for chemin in chemins {
+                changer_les_textes_dans(v, chemin, changer);
+            }
+        }
+        Masque::ParCle(de_la_cle) => match v {
+            Value::Object(o) => {
+                for (k, x) in o.iter_mut() {
+                    masquer_dans(x, &de_la_cle(k)?, changer)?;
+                }
+            }
+            Value::Array(l) => {
+                for x in l.iter_mut() {
+                    masquer_dans(x, m, changer)?;
+                }
+            }
+            Value::Null => {}
+            Value::Bool(_) | Value::Number(_) | Value::String(_) => changer_les_textes_dans(v, &[], changer),
+        },
+        Masque::ParCase(de_la_case) => match v {
+            Value::Array(l) => {
+                for x in l.iter_mut() {
+                    let case = x.get("case").and_then(Value::as_str).map(str::to_string);
+                    match (x, case) {
+                        (Value::Object(o), Some(case)) => {
+                            let de_la_valeur = de_la_case(&case)?;
+                            for (k, y) in o.iter_mut() {
+                                match k.as_str() {
+                                    "case" => {}
+                                    "valeur" => masquer_dans(y, &de_la_valeur, changer)?,
+                                    _ => changer_les_textes_dans(y, &[], changer),
+                                }
+                            }
+                        }
+                        (x, _) => changer_les_textes_dans(x, &[], changer),
+                    }
+                }
+            }
+            Value::Null => {}
+            Value::Bool(_) | Value::Number(_) | Value::String(_) | Value::Object(_) => changer_les_textes_dans(v, &[], changer),
+        },
+    }
+    Ok(())
 }
 
 /// CE QU'UN TYPE A DIT EN REFUSANT UNE VALEUR, tel que la lecture de serde le rend : sa categorie

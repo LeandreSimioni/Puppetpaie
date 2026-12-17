@@ -1004,8 +1004,8 @@ impl RefusANoter {
     }
 }
 
-/// CE QUE PORTE L'INCIDENT DU REFUS D'UNE ROUTE, de quoi la rejouer : sa charge (ses cases mot de passe et de texte
-/// libre masquees, `Charge::a_noter`, puis mise en forme par la frontiere quand l'incident se note), sa duree, l'etat
+/// CE QUE PORTE L'INCIDENT DU REFUS D'UNE ROUTE, de quoi la rejouer : sa charge (ses cases mot de passe masquees, et ce
+/// qui peut y designer une personne reduit a sa forme, `Charge::a_noter`, puis mise en forme par la frontiere quand l'incident se note), sa duree, l'etat
 /// du mois qu'elle touche (ou pourquoi il ne se lit pas), ce que le refus portait a part.
 #[derive(Serialize)]
 struct RefusDUneRoute<'a> {
@@ -1031,7 +1031,7 @@ pub fn noter_le_refus(racine: &Path, route: Route, charge: &Charge, reponse: &cr
     if route == Route::IncidentNavigateur || !quels.note(r) {
         return Ok(None);
     }
-    let notee = charge.a_noter(route);
+    let notee = charge.a_noter(route)?;
     // LE MOIS DONT L'ETAT SE NOTE : celui de la paie que le refus vise (`engagement::etats::PaieARecalculer`, qu'il porte a
     // part : le mois entier, ou la paie d'un contrat), quel que soit celui de la charge : c'est elle qui refuse ; sans elle, celui
     // de la charge.

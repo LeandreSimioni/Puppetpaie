@@ -36,6 +36,9 @@ pub trait ValeurDeLaCharge<Sorte> {
     const OBLIGATOIRE: bool = true;
     /// Vrai : le champ porte les changements d'une carte (`engagement::carte::Changements`), et la fiche dit leurs cases.
     const CARTE: bool = false;
+    /// Vrai : le champ porte les changements d'une fiche (`crate::fiches::ChangementsDeFiche`), chacun une case que la
+    /// table des fiches declare, de sa sorte (`droit::fiche::SorteDeCase`).
+    const FICHE: bool = false;
 }
 
 /// La forme du type `T`, celle que sa charge lui donne : une case qu'une route rend pour un champ de ce type la porte.
@@ -60,6 +63,7 @@ impl<S, T: ValeurDeLaCharge<S>> ValeurDeLaCharge<Facultative<S>> for Option<T> {
     const FORME: Forme = T::FORME;
     const OBLIGATOIRE: bool = false;
     const CARTE: bool = T::CARTE;
+    const FICHE: bool = T::FICHE;
 }
 
 impl<S, T: ValeurDeLaCharge<S>> ValeurDeLaCharge<EnListe<S>> for Vec<T> {
@@ -235,6 +239,8 @@ pub struct ChampDuType {
     pub obligatoire: bool,
     /// Il porte les changements d'une carte (`ValeurDeLaCharge::CARTE`).
     pub carte: bool,
+    /// Il porte les changements d'une fiche (`ValeurDeLaCharge::FICHE`).
+    pub fiche: bool,
 }
 
 impl ChampDuType {
@@ -250,7 +256,7 @@ impl ChampDuType {
                 _ => panic!("seul un texte se précise (`rendue`, `longue`, `fichier`, `dossier`) : les autres formes, leur type les dit"),
             },
         };
-        ChampDuType { champ: Champ { nom, libelle: l.libelle, forme, sens: l.sens }, obligatoire: T::OBLIGATOIRE, carte: T::CARTE }
+        ChampDuType { champ: Champ { nom, libelle: l.libelle, forme, sens: l.sens }, obligatoire: T::OBLIGATOIRE, carte: T::CARTE, fiche: T::FICHE }
     }
 }
 

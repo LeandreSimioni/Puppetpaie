@@ -36,7 +36,7 @@ pub(crate) enum FicheARendre {
     #[serde(rename = "entreprise")]
     Entreprise {
         #[serde(skip_serializing_if = "Option::is_none")]
-        changements: Option<socle::forme::Liste>,
+        changements: Option<super::ChangementsDeFiche>,
         #[serde(skip_serializing_if = "Option::is_none")]
         changees: Option<Vec<CaseDeFiche>>,
     },
@@ -45,7 +45,7 @@ pub(crate) enum FicheARendre {
         #[serde(skip_serializing_if = "Option::is_none")]
         cle: Option<IdSalarie>,
         #[serde(skip_serializing_if = "Option::is_none")]
-        changements: Option<socle::forme::Liste>,
+        changements: Option<super::ChangementsDeFiche>,
         #[serde(skip_serializing_if = "Option::is_none")]
         changees: Option<Vec<CaseDeFiche>>,
     },
@@ -54,7 +54,7 @@ pub(crate) enum FicheARendre {
         #[serde(skip_serializing_if = "Option::is_none")]
         cle: Option<IdSpectacle>,
         #[serde(skip_serializing_if = "Option::is_none")]
-        changements: Option<socle::forme::Liste>,
+        changements: Option<super::ChangementsDeFiche>,
         #[serde(skip_serializing_if = "Option::is_none")]
         changees: Option<Vec<CaseDeFiche>>,
     },
@@ -605,7 +605,7 @@ pub(crate) fn fiche(ctx: &Contexte, charge: FicheARendre) -> R<FicheRendue> {
 /// ses anomalies (sans saisie, la verification de sa pastille dans la liste, `anomalies_enregistrees` ; avec, comme a
 /// l'ecriture, `anomalies_saisies`), les cases que la fiche montre au jour de l'ecran (`fiches::montres`), dans l'ordre
 /// de la table, et ses temps. Ce que la route recrit de la saisie suit les cases qui viennent de changer (`changees`).
-fn rendre<F: SorteDeFiche>(ctx: &Contexte, cle: Option<F::Cle>, changements: Option<socle::forme::Liste>, changees: Option<Vec<CaseDeFiche>>) -> R<FicheRendue> {
+fn rendre<F: SorteDeFiche>(ctx: &Contexte, cle: Option<F::Cle>, changements: Option<super::ChangementsDeFiche>, changees: Option<Vec<CaseDeFiche>>) -> R<FicheRendue> {
     let jour = ctx.aujourdhui;
     let enregistree = match (F::montree(ctx, cle.as_ref()), &cle) {
         (Some(p), _) => p,
@@ -616,7 +616,7 @@ fn rendre<F: SorteDeFiche>(ctx: &Contexte, cle: Option<F::Cle>, changements: Opt
     let mut plate = depart.clone();
     let (mut reecrites, fautes, saisie) = match &changements {
         None => (Vec::new(), Vec::new(), false),
-        Some(liste) => {
+        Some(super::ChangementsDeFiche(liste)) => {
             let (lus, mut fautes) = Changements::<F::Changement>::lire(liste).map_err(|e| e.reclasser(Classe::MalFormee))?;
             for ch in lus.0 {
                 F::appliquer(&mut plate, ch);
@@ -1006,7 +1006,8 @@ fn peut_designer_une_personne(s: SorteDeCase) -> bool {
 }
 
 /// CE QUI, DANS UNE VALEUR DE LA CASE `case` D'UNE FICHE `fiche`, PEUT DESIGNER UNE PERSONNE (`peut_designer_une_personne`),
-/// chacun par son chemin dans la valeur, a masquer avant de partir a l'editeur (`routes::non_lus`) : la case elle-meme
+/// chacun par son chemin dans la valeur, a masquer avant de partir a l'editeur (la valeur illisible, `routes::non_lus` ;
+/// un changement de la fiche dans la charge d'un geste, `enveloppe::Charge::a_noter`) : la case elle-meme
 /// (le chemin vide), ou chaque partie d'une case faite de parties ou de rangees (son chemin dans la structure). Une
 /// structure dont la table ne decrit pas les parties, ou une case que la table ne declare pas, peut tout porter : elle
 /// se masque entiere.

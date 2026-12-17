@@ -27,7 +27,7 @@ use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
 use socle::echec::{erreur, Classe, Echec, Lieu, R};
-use socle::forme::{Objet, PhrasesRendues};
+use socle::forme::{Masque, Objet, PhrasesRendues};
 pub use socle::texte::Phrase;
 
 use super::catalogue::{self, Route};
@@ -243,29 +243,40 @@ impl Charge {
         }
     }
 
-    /// LA CHARGE TELLE QU'ELLE SE NOTE (le fil, l'incident d'un refus : ce qui part a l'editeur) : chaque case que la
-    /// charge de `route` declare mot de passe (`cases_secretes`) y est masquee, quel que soit son nom ; le mot de passe
-    /// du logiciel n'y est deja pas (`mot_de_passe`, que la charge n'ecrit pas). Chaque texte libre qu'elle declare
-    /// (`cases_libres` : une note, un motif, un message, l'alinea d'un modele, tapes en phrases), case ou partie d'une
-    /// case, n'y garde que sa forme (`masque::masquer` : lettres en `X`, chiffres en `9`, la ponctuation et la longueur),
-    /// par le meme masque que la valeur illisible d'une fiche (`routes::non_lus`). Le reste de la charge reste en clair
-    /// (un nom, une adresse, un numero, un montant que le geste a tapes et que le refus peut citer) : c'est le geste qui a
-    /// refuse, pas un fichier de la compagnie. Sans case secrete ni texte libre donnes, la charge elle-meme.
-    pub fn a_noter(&self, route: Route) -> std::borrow::Cow<'_, Charge> {
-        let cles = self.objet.cles();
-        let secretes: Vec<&'static str> = cases_secretes(route).filter(|s| cles.contains(s)).collect();
-        let libres: Vec<Vec<&'static str>> = cases_libres(route).into_iter().filter(|c| c.first().is_some_and(|s| cles.contains(s))).collect();
-        if secretes.is_empty() && libres.is_empty() {
-            return std::borrow::Cow::Borrowed(self);
-        }
-        let mut objet = self.objet.clone();
-        for s in secretes {
+    /// LA CHARGE TELLE QU'ELLE SE NOTE (le fil, l'incident d'un refus : ce qui part a l'editeur ; ni nom, ni NIR, ni
+    /// IBAN, ni courriel) : chaque case que la charge de `route` declare mot de passe (`cases_secretes`) y est masquee,
+    /// quel que soit son nom ; le mot de passe du logiciel n'y est deja pas (`mot_de_passe`, que la charge n'ecrit pas).
+    /// Chaque autre cle ne garde que sa forme (`masque::masquer` : lettres en `X`, chiffres en `9`, la ponctuation et la
+    /// longueur) la ou elle peut designer une personne, par le meme masque que la valeur illisible d'une fiche
+    /// (`routes::non_lus`) : les changements d'une fiche, valeur par valeur, selon la sorte de leur case
+    /// (`fiches::parties_a_masquer`, comme la valeur illisible) ; ceux d'une carte, selon la forme de leur case
+    /// (`Forme::de_la_case`) ; un autre champ, selon sa forme (`Forme::masque`). Une cle que la charge ne declare pas se
+    /// masque entiere. La table des fiches qui ne dit pas une case refuse : la panne remonte, rien ne part a moitie masque.
+    pub fn a_noter(&self, route: Route) -> R<Charge> {
+        let champs: Vec<&'static crate::declaration::ChampDuType> = catalogue::FICHES.iter().flat_map(|l| l.iter()).filter(|f| f.route == route).flat_map(|f| f.charge.champs.iter()).collect();
+        // La fiche que la charge nomme : ses changements se lisent dans sa table. Illisible, chaque valeur se masque entiere.
+        let fiche: Option<droit::fiche::NomDeFiche> = self.objet.lire_une("nom", "la fiche").ok().flatten();
+        let de_la_cle = |cle: &str| -> R<Masque> {
+            let Some(c) = champs.iter().find(|c| c.champ.nom == cle) else { return Ok(Masque::Entier) };
+            Ok(match c.champ.forme {
+                // Deja masquee, par son nom (ci-dessous).
+                catalogue::Forme::MotDePasse => Masque::Clair,
+                _ if c.fiche => Masque::ParCase(Box::new(move |case| match (fiche, droit::fiche::CaseDeFiche::lire(case)) {
+                    (Some(f), Some(case)) => Ok(Masque::Chemins(crate::fiches::parties_a_masquer(f, case)?)),
+                    (None, _) | (_, None) => Ok(Masque::Entier),
+                })),
+                _ if c.carte => Masque::ParCase(Box::new(|case| {
+                    Ok(engagement::saisie::Champ::TOUS.iter().find(|c| c.nom() == case).map_or(Masque::Entier, |c| catalogue::Forme::de_la_case(*c).masque()))
+                })),
+                f => f.masque(),
+            })
+        };
+        let mut objet = self.objet.masquer(&de_la_cle, &crate::masque::masquer)?;
+        let cles: Vec<String> = objet.cles().into_iter().map(str::to_string).collect();
+        for s in cases_secretes(route).filter(|s| cles.iter().any(|c| c == s)) {
             objet.poser_texte(s, SECRET_MASQUE.to_string());
         }
-        for l in libres {
-            objet.changer_les_textes(&l, &crate::masque::masquer);
-        }
-        std::borrow::Cow::Owned(Charge { objet, mot_de_passe: None })
+        Ok(Charge { objet, mot_de_passe: None })
     }
 }
 
@@ -282,27 +293,6 @@ fn cases_secretes(route: Route) -> impl Iterator<Item = &'static str> {
         .flat_map(|f| f.charge.champs.iter())
         .filter(|c| c.champ.forme == catalogue::Forme::MotDePasse)
         .map(|c| c.champ.nom)
-}
-
-/// LES TEXTES LIBRES DE LA CHARGE DE `route`, chacun par son chemin : les cases que sa declaration dit texte long
-/// (`Forme::TexteLong`, la legende `longue`, `["note"]`), et les parties texte long d'une case faite de parties, seule
-/// ou en rangees (`Forme::Parties`, `Forme::Rangees` : l'alinea d'un modele, `["alineas", "texte"]`) ; ce qu'une
-/// personne tape en phrases. Un texte court d'une charge (`Forme::Texte`, `TextePropose`) n'en est pas : il part tel
-/// que le geste l'a tape (`Charge::a_noter`). La valeur illisible d'une fiche suit sa propre regle
-/// (`fiches::parties_a_masquer`).
-fn cases_libres(route: Route) -> Vec<Vec<&'static str>> {
-    use catalogue::Forme;
-    catalogue::FICHES
-        .iter()
-        .flat_map(|l| l.iter())
-        .filter(move |f| f.route == route)
-        .flat_map(|f| f.charge.champs.iter())
-        .flat_map(|c| match c.champ.forme {
-            Forme::TexteLong => vec![vec![c.champ.nom]],
-            Forme::Parties(p) | Forme::Rangees(p) => p.iter().filter(|x| x.forme == Forme::TexteLong).map(|x| vec![c.champ.nom, x.cle]).collect(),
-            _ => Vec::new(),
-        })
-        .collect()
 }
 
 // ------------------------------------------------------------------------------------------------- la porte
