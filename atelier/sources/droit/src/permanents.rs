@@ -1053,8 +1053,8 @@ pub fn mois_du_salaire_de_reference(fin: socle::mois::Mois, debut_du_service: &J
 /// meme : `ordinaire`, tout ce qui a ete verse ce mois hors des primes annuelles, et `primes_annuelles`, ce que les lignes
 /// d'une rubrique de prime ou de gratification de caractere annuel ont verse ce mois (`catalogue::PrimeAnnuelle`, la
 /// place de la rubrique dans `rubriques-base.json`). La moyenne des douze derniers mois prend les deux telles quelles ; le
-/// tiers des trois derniers ne prend une prime annuelle qu'a due proportion (`salaire_de_reference`). Une paie reprise
-/// d'un ancien logiciel ne dit pas ses rubriques : son brut entier est ordinaire.
+/// tiers des trois derniers ne prend une prime annuelle qu'a due proportion (`salaire_de_reference`). La paie reprise
+/// d'un ancien logiciel, telle que l'import la rend au solde, ne garde pas ses lignes : son brut entier est ordinaire.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct BrutDuMoisDeReference {
     pub ordinaire: Montant,
@@ -1075,12 +1075,21 @@ impl BrutDuMoisDeReference {
 /// d'un montant calculé à due proportion. » L'accord des laboratoires cinematographiques de la convention 3252 le redit
 /// (21/02/2008, art. 7, `atelier/reference/sources/convention-3252-accords/legifrance-accord-laboratoires-20080221-
 /// 20261204.txt` : « toute prime ou gratification de caractère annuel ou exceptionnel qui aurait été versée au salarié
-/// pendant cette période ne serait prise en compte qu'au prorata du temps de travail »).
+/// pendant cette période ne serait prise en compte qu'au prorata du temps de travail »), et la convention 3252 elle-meme,
+/// pour l'indemnite de licenciement (art. 4.1.3, B, KALIARTI000051948399 : « toute prime ou gratification de caractère
+/// annuel ou exceptionnel, versée au salarié pendant cette période, n'est prise en compte que dans la limite d'un montant
+/// calculé à due proportion »). L'indemnite de depart a la retraite prend le meme salaire par le meme chemin (C. trav.
+/// D. 1237-2, `atelier/reference/sources/code-du-travail/articles-20260919.md` : « soit le douzième de la rémunération
+/// des douze derniers mois précédant le départ à la retraite, soit le tiers des trois derniers mois. Dans ce cas, toute
+/// prime ou autre élément de salaire annuel ou exceptionnel qui aurait été versé au salarié pendant cette période est
+/// pris en compte à due proportion »).
 ///
 /// `mois` : le brut de chaque mois qui compte (`mois_du_salaire_de_reference`), du plus recent au plus ancien ; les trois
 /// premiers sont « les trois derniers mois ». Une prime annuelle versee pendant ces trois mois n'y entre que pour la part
 /// de l'annee qu'ils couvrent, trois douziemes (INFERENCE : la « due proportion » d'une prime qui paie l'annee est la
-/// part de l'annee que la periode couvre ; aucun texte depose ne la chiffre autrement). Sans aucun mois, il ne se calcule
+/// part de l'annee que la periode couvre ; la convention 3252 la chiffre ainsi pour le depart volontaire a la retraite,
+/// art. 4.1.3, E, KALIARTI000051948399 : « en ajoutant au salaire de base mensuel un douzième de l'élément de
+/// rémunération annuel ou exceptionnel » ; aucun texte depose ne la chiffre autrement). Sans aucun mois, il ne se calcule
 /// pas : le refus le dit.
 pub fn salaire_de_reference(mois: &[BrutDuMoisDeReference]) -> R<SalaireDeReference> {
     if mois.is_empty() {
