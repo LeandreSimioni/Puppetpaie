@@ -329,9 +329,9 @@
    "ecran": true
   },
   {
-   "note": "LE LABORATOIRE CINEMATOGRAPHIQUE DE LA 3252 : l'annexe I,\nart. 7 (KALIARTI000050299543), renvoie les entreprises de tirage et\ndeveloppement de films photochimiques a l'accord du 21/02/2008, qui se\nsubstitue a la convention (nuit, dimanche, jours feries, gratification,\nindemnite de licenciement). Seule la compagnie sait si c'est son activite.",
+   "note": "LE LABORATOIRE CINEMATOGRAPHIQUE DE LA 3252 : l'annexe I,\nart. 7 (KALIARTI000050299543), renvoie les entreprises de tirage et\ndeveloppement de films photochimiques a l'accord du 21/02/2008, qui se\nsubstitue a la convention pour la nuit (art. 3), les jours feries\n(art. 6) et l'indemnite de licenciement (art. 7), ajoute une\ngratification (art. 5) et renvoie le dimanche a un accord d'entreprise\n(art. 4). Seule la compagnie sait si c'est son activite. Visible en\nannexe I, et tant que l'annexe n'est pas dite.",
    "cle": "laboratoire_3252", "bloc": "Convention collective", "largeur": "pleine",
-   "libelle": "Laboratoire cinématographique",   "aide": "Tirage et développement de films photochimiques, ou transfert d'un support photochimique sur un autre (annexe I, article 7). À cocher si c'est votre activité : l'accord des laboratoires remplace alors les règles de la convention pour la nuit, le dimanche, les jours fériés et l'indemnité de licenciement, et ajoute une gratification annuelle.",
+   "libelle": "Laboratoire cinématographique",   "aide": "Activités de tirage et développement de films photochimiques tout format et de transfert de support photochimique sur autre support (annexe I, article 7). À cocher si c'est votre activité : l'aide de chaque métier dit alors les règles de l'accord des laboratoires (la nuit et les jours fériés à la place de celles de la convention, la gratification annuelle), et l'indemnité de licenciement se calcule selon cet accord.",
    "longueur": null,
    "exemple": "",
    "choix": [],
@@ -341,6 +341,10 @@
    "si": {
     "idcc": [
      "3252"
+    ],
+    "annexe_convention": [
+     "I",
+     ""
     ]
    },
    "si_etablissements": false,
