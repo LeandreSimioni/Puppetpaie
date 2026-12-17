@@ -29,10 +29,8 @@ let SERVEUR_PERDU = false;
 /* Ce que la page dit quand le moteur ne répond plus : la fenêtre le pose dans la page qu'elle sert (`{{PHRASES}}`). */
 const PHRASES_FENETRE = JSON.parse(document.getElementById("phrases-fenetre").textContent);
 
-/* PuppetPaie répond-il encore ? Une feuille qu'il sert, prise sans cache : une lecture, qui n'écrit rien. */
-function serveurRepond() {
-  return fetch("/js/tuyau.js", { cache: "no-store" }).then((r) => r.ok, () => false);
-}
+/* PuppetPaie répond-il encore ? `serveurRepond`, la seule vérification de toutes les pages, est dans la cale que la
+ * fenêtre pose avant ce script (`CALE`, `moteur/src/interface/mod.rs`). */
 
 function serveurPerdu() {
   if (SERVEUR_PERDU) return;

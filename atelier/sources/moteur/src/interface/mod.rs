@@ -61,9 +61,16 @@ const CALE: &str = r#"<script>
     try { return JSON.parse(t); }
     catch (e) { return { ok: false, refus: { phrase: "PuppetPaie a répondu " + r.status + " sans dire pourquoi." } }; }
   });
+  // CE QUE LA PAGE DIT QUAND LE MOTEUR NE PEUT PLUS LE DIRE (`PhrasesDeLaFenetre`) : la page n'en ecrit aucune.
+  const PHRASES = {{PHRASES}};
+  // PUPPETPAIE REPOND-IL ENCORE ? Une feuille qu'il sert a toutes les pages, prise sans cache : une lecture, qui n'ecrit
+  // rien. La seule verification de toutes les pages (`js/tuyau.js` la prend ici).
+  const serveurRepond = () => fetch("/js/ecran-partage.js", { cache: "no-store" }).then((r) => r.ok, () => false);
+  window.serveurRepond = serveurRepond;
   // Une demande qui n'a pas eu de reponse : le plus souvent, la connexion du poste a coupe celle-la seule ; `injoignable`
-  // le dit a la page, qui peut redemander une lecture. Rien d'alarmant : la phrase dit quoi faire.
-  const parti = () => ({ ok: false, injoignable: true, refus: { phrase: "PuppetPaie n'a pas répondu à l'instant : réessayez." } });
+  // le dit a la page, qui peut redemander une lecture, et la phrase dit seulement qu'il n'a pas repondu a l'instant.
+  // PuppetPaie qui ne repond plus du tout se dit arrete (`arrete`), avec ce qu'il y a a faire.
+  const parti = () => serveurRepond().then((oui) => ({ ok: false, injoignable: true, arrete: !oui, refus: { phrase: oui ? PHRASES.perdu_court : PHRASES.perdu } }));
   const appel = (nom, args) => fetch("/lanceur/" + nom, {
       method: "POST",
       headers: { "Content-Type": "application/json", "X-Jeton": JETON },
@@ -469,8 +476,17 @@ fn json_dans_la_page(v: &impl serde::Serialize) -> String {
     socle::ecriture::json_en_ligne(v).replace('<', "\\u003c").replace('>', "\\u003e").replace('&', "\\u0026")
 }
 
+/// LA CALE d'une page, la meme pour toutes (`CALE`) : son jeton, les gestes de la fenetre qu'elle a (`noms`), et les mots
+/// et phrases qu'elle ne fait que montrer.
+fn cale(jeton: &socle::secret::Secret, noms: &[&str]) -> String {
+    CALE.replace("{{JETON}}", jeton.devoiler())
+        .replace("{{NOMS}}", &socle::ecriture::json_en_ligne(noms))
+        .replace("{{EMPREINTE}}", &empreinte())
+        .replace("{{PHRASES}}", &json_dans_la_page(&PHRASES_DE_LA_FENETRE))
+        .replace("{{MOTS}}", &json_dans_la_page(&routes::ouverture::mots_de_la_page()))
+}
+
 fn page(corps: &str, jeton: &socle::secret::Secret, noms: &[&str]) -> String {
-    let noms = socle::ecriture::json_en_ligne(noms);
     // Ce que l'accueil et les pages du mot de passe disent : les phrases de la fenetre (`{{P:...}}`), la page n'en ecrit aucune.
     let corps = PHRASES_DE_L_ACCUEIL.iter().fold(corps.to_string(), |c, (cle, phrase)| c.replace(&format!("{{{{P:{}}}}}", cle), phrase));
     // Le cadre autour ; ses marques se remplacent en lui seul. La version, sous le nom, dans les trois pages.
@@ -482,7 +498,7 @@ fn page(corps: &str, jeton: &socle::secret::Secret, noms: &[&str]) -> String {
     );
     format!(
         "<!doctype html>\n<html lang=\"fr\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>PuppetPaie</title>\n{}</head><body>\n{}\n</body></html>",
-        CALE.replace("{{JETON}}", jeton.devoiler()).replace("{{NOMS}}", &noms).replace("{{EMPREINTE}}", &empreinte()).replace("{{MOTS}}", &json_dans_la_page(&routes::ouverture::mots_de_la_page())),
+        cale(jeton, noms),
         corps
     )
 }
@@ -526,7 +542,7 @@ pub fn page_logiciel(racine: &Path, jeton: &socle::secret::Secret, noms: &[&str]
         .replace("{{PHRASES}}", &socle::ecriture::json_en_ligne(&PHRASES_DE_LA_FENETRE))
         // La version se lit a cote de « Logiciel a jour » (`maj::Recherche::etat`) ; sous le nom, la demo seule.
         .replace("{{VERSION_DITE}}", if compagnie::bridage::est_bride() { "d&eacute;mo" } else { "" });
-    let cale = CALE.replace("{{JETON}}", jeton.devoiler()).replace("{{NOMS}}", &socle::ecriture::json_en_ligne(noms)).replace("{{EMPREINTE}}", &empreinte()).replace("{{MOTS}}", &json_dans_la_page(&routes::ouverture::mots_de_la_page()));
+    let cale = cale(jeton, noms);
     // Avant le PREMIER script de la page (`/js/montrer.js`, puis `/js/tuyau.js`, qui definit `api`) : la cale doit exister
     // avant eux.
     p = p.replacen("<script src=\"/js/", &format!("{}<script src=\"/js/", cale), 1);
