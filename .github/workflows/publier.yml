@@ -302,6 +302,11 @@ jobs:
         programme: [moteur, puppetpaie]
     env:
       CARGO_TARGET_DIR: ${{ github.workspace }}/../cible
+      # LE MAC SE COMPILE EN PLUSIEURS TRAITS (Leandre, 17/12/2026 : « c'est pas grave si c'est plus gros pour Mac et
+      # qu'on perd pas 2 heures a chaque publication ») : `lto = "thin"` et seize morceaux au lieu d'un, sur les trois
+      # coeurs du Mac de GitHub. Les programmes Mac sont un peu plus gros ; le reste du profil (`panic = "unwind"`) reste.
+      CARGO_PROFILE_RELEASE_LTO: thin
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
     steps:
       - uses: actions/checkout@v4
 
