@@ -1745,8 +1745,9 @@ pub fn cases_du_metier(ctx: &Contexte, m: &emplois::Metier, jour: &Jour) -> R<BT
             && c.codes.is_none_or(|codes| codes.iter().any(|x| *x == m.code))
     };
     let nommees = |c: &Conditions, lues: &mut BTreeSet<CasePieceSalarie>| {
-        // Une anciennete que sa borne met hors d'atteinte a ce jour ne lit pas la case (`SalarieDuMinimum::conditions`).
-        lues.extend(c.anciennete.filter(|a| !a.hors_d_atteinte_au(jour)).map(|a| a.champ.cle()));
+        // Le jour d'ici est celui de l'ouverture de la carte : un engagement au mois qui dure atteint plus tard les annees
+        // de la condition, et le calcul lira alors la case ; elle se montre donc toujours.
+        lues.extend(c.anciennete.map(|a| a.champ.cle()));
         lues.extend(c.si_salarie.into_iter().flat_map(|s| s.cases()));
     };
     // Ce que dit la fiche d'un salarie d'une categorie qu'un abattement vise (`droit::minima::AbattementDUneCategorie`),
