@@ -540,12 +540,12 @@ const PEUVENT_ETRE_VIDES: [Marqueur; 14] = [
     Marqueur::ContratObjetDefiniFin,
 ];
 
-/// LA VALEUR `x` PEUT-ELLE ETRE VIDE dans un contrat de la nature `nat` ? Celles de `PEUVENT_ETRE_VIDES`, de toute
-/// nature ; et le terme (`contrat.fin`) d'une nature qui offre le CDD a objet defini, qui n'a pas de terme precis, mais
-/// une fin previsible (L1242-7, 6° ; `Nature::offre_un_objet_defini`). `None` : un modele d'avenant, que le verificateur
-/// lit sans sa nature.
-fn peut_etre_vide(nat: Option<&Nature>, x: Marqueur) -> bool {
-    PEUVENT_ETRE_VIDES.contains(&x) || (x == Marqueur::ContratFin && nat.is_some_and(|n| n.offre_un_objet_defini()))
+/// LA VALEUR `x` PEUT-ELLE ETRE VIDE dans ce contrat ? Celles de `PEUVENT_ETRE_VIDES`, de tout contrat ; et le terme
+/// (`contrat.fin`) quand il est vide (`sans_terme`) : celui d'un CDD a objet defini, qui n'a pas de terme precis, mais
+/// une fin previsible (L1242-7, 6°). Un modele qui cite le terme sans condition fait tous les autres contrats : il
+/// n'est refuse que pour celui-la (`sans_terme`, `manques`).
+fn peut_etre_vide(sans_terme: bool, x: Marqueur) -> bool {
+    PEUVENT_ETRE_VIDES.contains(&x) || (x == Marqueur::ContratFin && sans_terme)
 }
 
 /// Les mentions que la loi exige d'un contrat de cette nature (`Nature::mentions_obligatoires`), chacune par son
@@ -569,7 +569,10 @@ pub fn manques(nat: &Nature, texte: &str, valeurs: Option<&Valeurs>) -> R<Vec<St
         Ok(m) => m,
         Err(r) => return Ok(vec![format!("Ce modèle ne se lit pas : {}.", r.phrase)]),
     };
-    let (mut dits, ecrits) = champs_cites(&m, Some(nat), &crate::marqueurs::DU_REMPLACEMENT, &[]);
+    // Le terme est vide pour le contrat d'un CDD a objet defini (sa nature l'offre, et ses valeurs n'en disent pas) ; un
+    // modele qu'on ecrit (`None`) fait aussi les autres contrats, qui en ont un.
+    let sans_terme = nat.offre_un_objet_defini() && valeurs.is_some_and(|v| v.get(&Marqueur::ContratFin).is_none_or(|x| x.trim().is_empty()));
+    let (mut dits, ecrits) = champs_cites(&m, sans_terme, &crate::marqueurs::DU_REMPLACEMENT, &[]);
     for mention in nat.mentions_obligatoires().into_iter().flatten() {
         let (cle, pourquoi) = (mention.marqueur, &mention.texte);
         let due = match valeurs {
@@ -604,9 +607,9 @@ const CLAUSES_EXIGEES: &str = "les clauses particulières qu'un engagement dit n
 /// chaque article, les signatures) : les manques de grammaire des champs (un champ inconnu, ou que ce modele ne porte
 /// pas ; une condition sur un champ inconnu ; une valeur qui peut etre vide hors de son alinea `[si …]`), et chaque champ
 /// cite avec la condition de son alinea. Un contrat porte les champs de `CHAMPS` ; `annulation` : ceux que sa phrase
-/// d'annulation ajoute ; `partout` : ceux qu'un avenant ajoute. `nat` : la nature du contrat, qui dit ce qui peut etre
-/// vide (`peut_etre_vide`) ; `None`, un modele d'avenant.
-fn champs_cites(m: &fabrique_pdf::modele::Modele, nat: Option<&Nature>, annulation: &[Marqueur], partout: &[Marqueur]) -> (Vec<String>, Vec<(Marqueur, Option<Marqueur>)>) {
+/// d'annulation ajoute ; `partout` : ceux qu'un avenant ajoute. `sans_terme` : le contrat n'a pas de terme, qui peut
+/// alors etre vide (`peut_etre_vide`).
+fn champs_cites(m: &fabrique_pdf::modele::Modele, sans_terme: bool, annulation: &[Marqueur], partout: &[Marqueur]) -> (Vec<String>, Vec<(Marqueur, Option<Marqueur>)>) {
     let permis = |c: &Marqueur| CHAMPS.iter().any(|(k, _, _)| k == c) || partout.contains(c);
     let mut lieux: Vec<(String, &[String], &[Marqueur])> = vec![
         ("le titre".into(), m.titre.as_slice(), &[]),
@@ -635,7 +638,7 @@ fn champs_cites(m: &fabrique_pdf::modele::Modele, nat: Option<&Nature>, annulati
             for cite in crate::marqueurs::cites(corps) {
                 match cite {
                     Ok(x) if permis(&x) || en_plus.contains(&x) => {
-                        if peut_etre_vide(nat, x) && condition != Some(x) {
+                        if peut_etre_vide(sans_terme, x) && condition != Some(x) {
                             if x == Marqueur::ContratFin && !PEUVENT_ETRE_VIDES.contains(&x) {
                                 dits.push(format!(
                                     "Dans {}, {} est vide pour un CDD à objet défini, qui n'a pas de terme précis mais une fin prévisible ({{{{{}}}}}) : écrire {} dans un alinéa qui commence par [si {}].",
@@ -669,7 +672,7 @@ pub fn manques_de_l_avenant(texte: &str) -> Vec<String> {
         Ok(m) => m,
         Err(r) => return vec![format!("Ce modèle d'avenant ne se lit pas : {}.", r.phrase)],
     };
-    let (mut dits, _) = champs_cites(&m, None, &crate::marqueurs::DU_REMPLACEMENT, &CHAMPS_DE_L_AVENANT.map(|(c, _)| c));
+    let (mut dits, _) = champs_cites(&m, false, &crate::marqueurs::DU_REMPLACEMENT, &CHAMPS_DE_L_AVENANT.map(|(c, _)| c));
     if m.modification.is_empty() {
         dits.push("L'avenant n'a pas de bloc MODIFICATION: : c'est lui qui dit, article par article, ce qui change.".into());
     } else if !m.modification.iter().any(|b| crate::marqueurs::cites(b).contains(&Ok(Marqueur::ModificationPhrase))) {
