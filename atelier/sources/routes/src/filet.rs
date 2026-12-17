@@ -1033,9 +1033,9 @@ pub fn noter_le_refus(racine: &Path, route: Route, charge: &Charge, reponse: &cr
     }
     let notee = charge.a_noter(route);
     // LE MOIS DONT L'ETAT SE NOTE : celui de la paie que le refus vise (`engagement::etats::PaieARecalculer`, qu'il porte a
-    // part, avec le contrat de l'engagement), quel que soit celui de la charge : c'est elle qui refuse ; sans elle, celui
+    // part : le mois entier, ou la paie d'un contrat), quel que soit celui de la charge : c'est elle qui refuse ; sans elle, celui
     // de la charge.
-    let vise = r.a_part.as_ref().and_then(|a| a.paie.as_ref()).map(|p| p.mois);
+    let vise = r.a_part.as_ref().and_then(|a| a.paie.as_ref()).map(|p| p.mois());
     let mois_note = match vise {
         Some(m) => Ok(Some(m)),
         None => charge.mois(),

@@ -733,26 +733,26 @@ impl Repetition {
 
     /// CE QUI A EMPECHE LE DEPOT D'ETRE PRIS, sur sa ligne sous l'encart du test : la phrase de notre refus, gardee comme
     /// reponse du depot (`depot_acte::agrafer`), qui peut porter une adresse et n'a pas de borne ; la phrase du test dit
-    /// seulement que la plate-forme ne l'a pas pris, ou que l'essai n'a pas abouti. Aucune hors d'un test refuse ou a
-    /// refaire, d'un depot pris, ou d'un refus qui a ses anomalies.
+    /// seulement que la plate-forme ne l'a pas pris, ou que le test n'a pas abouti. Aucune hors d'un test refuse ou
+    /// inabouti, d'un depot pris, ou d'un refus qui a ses anomalies.
     pub fn erreur_du_depot(&self) -> Option<&str> {
         match (self.etat, self.ratees.last()) {
-            (EtatDuTest::TestRefuse | EtatDuTest::ARefaire, Some(l)) if !l.accepte() && anomalies_du_refus(l).is_empty() => Some(l.reponse().trim()).filter(|r| !r.is_empty()),
+            (EtatDuTest::TestRefuse | EtatDuTest::TestInabouti, Some(l)) if !l.accepte() && anomalies_du_refus(l).is_empty() => Some(l.reponse().trim()).filter(|r| !r.is_empty()),
             _ => None,
         }
     }
 }
 
 /// OU EN EST LE TEST, dit une fois : teste et conforme (le reel peut partir), en test (son compte rendu est attendu),
-/// refuse (ses anomalies : `motif`), a refaire (l'essai n'a pas abouti : `PanneDuDepot::Coupure`, rien n'est a
-/// corriger), ou a faire (jamais essaye, ou un test d'un contenu d'avant).
+/// refuse (ses anomalies : `motif`), inabouti (le test n'a pas abouti : `PanneDuDepot::Coupure`, rien n'est a
+/// corriger, il se refait), ou a faire (jamais teste, ou un test d'un contenu d'avant).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum EtatDuTest {
     Testee,
     EnTest,
     TestRefuse,
-    ARefaire,
+    TestInabouti,
     Ecrite,
 }
 
@@ -763,7 +763,7 @@ impl EtatDuTest {
             EtatDuTest::Testee => "testee",
             EtatDuTest::EnTest => "en_test",
             EtatDuTest::TestRefuse => "test_refuse",
-            EtatDuTest::ARefaire => "a_refaire",
+            EtatDuTest::TestInabouti => "test_inabouti",
             EtatDuTest::Ecrite => "ecrite",
         }
     }
@@ -823,20 +823,20 @@ pub fn repetition(lignes: &[Ligne], quoi: Acte, empreinte: &EmpreinteCourte, nom
         // l'erreur d'un depot que la plate-forme n'a pas pris sur la sienne (`Repetition::erreur_du_depot`) : la phrase dit
         // combien, ou que le depot n'a pas ete pris. Elle ne dit pas « ci-dessous » : `bilan-repetition` la rend sans
         // ecran.
-        // UN ESSAI QUI N'A PAS ABOUTI (une coupure, un delai depasse, la plate-forme injoignable ou en panne de son
+        // UN TEST QUI N'A PAS ABOUTI (une coupure, un delai depasse, la plate-forme injoignable ou en panne de son
         // service : `PanneDuDepot::Coupure`) n'a rien appris du fichier : ce n'est pas un refus, rien n'y est a corriger,
         // et il se refait. La plate-forme a pu etre jointe (un delai, une panne de son service) : la phrase ne dit pas
-        // que l'essai n'est pas parti.
+        // que le test n'est pas parti.
         (None, Some(r), _) if anomalies_du_refus(r).is_empty() && !r.accepte() && r.panne_du_depot() == Some(crate::ligne::PanneDuDepot::Coupure) => (
-            EtatDuTest::ARefaire,
-            "L'essai n'a pas abouti".into(),
-            socle::phrase!("Essayé le {} : l'essai n'a pas abouti. Il se refait tel quel.", r.quand().dit()),
+            EtatDuTest::TestInabouti,
+            "Le test n'a pas abouti".into(),
+            socle::phrase!("Testé le {} : le test n'a pas abouti. Refaites-le : rien n'est à corriger.", r.quand().dit()),
         ),
         (None, Some(r), _) => (
             EtatDuTest::TestRefuse,
             "Le test est refusé".into(),
             socle::phrase!(
-                "Essayé le {} : {}. Le même refus attendrait le dépôt réel : c'est cela qu'il faut corriger.",
+                "Testé le {} : {}. Le même refus attendrait le dépôt réel : c'est cela qu'il faut corriger.",
                 r.quand().dit(),
                 match anomalies_du_refus(r).len() {
                     0 if r.accepte() => "refusée au bilan, sans anomalie lue".to_string(),

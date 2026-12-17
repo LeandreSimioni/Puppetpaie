@@ -552,17 +552,17 @@ impl ApercuDsn {
             let e = a.en_encart(EtatDEcran::AFaire);
             dit.push(CeQueDitLEtat { lire: e.lire, ..CeQueDitLEtat::de(EtatDEcran::AFaire, e.phrase) });
         }
-        // Ou en est le test (`etats::repetition`) : conforme, fait ; en test, on attend ; refuse, bloque ; un essai qui
-        // n'a pas abouti se refait, a faire comme un test jamais essaye.
+        // Ou en est le test (`etats::repetition`) : conforme, fait ; en test, on attend ; refuse, bloque ; un test qui
+        // n'a pas abouti se refait, a faire comme un test jamais fait.
         let test = match self.repetition.etat {
             etats::EtatDuTest::Testee => EtatDEcran::Fait,
             etats::EtatDuTest::EnTest => EtatDEcran::Information,
             etats::EtatDuTest::TestRefuse => EtatDEcran::Refuse,
-            etats::EtatDuTest::ARefaire | etats::EtatDuTest::Ecrite => EtatDEcran::AFaire,
+            etats::EtatDuTest::TestInabouti | etats::EtatDuTest::Ecrite => EtatDEcran::AFaire,
         };
-        // Refuse ou a refaire, le test a son titre ; autrement, le titre de l'etat le dit deja.
+        // Refuse ou inabouti, le test a son titre ; autrement, le titre de l'etat le dit deja.
         let titre_du_test = match self.repetition.etat {
-            etats::EtatDuTest::TestRefuse | etats::EtatDuTest::ARefaire => self.repetition.titre.clone(),
+            etats::EtatDuTest::TestRefuse | etats::EtatDuTest::TestInabouti => self.repetition.titre.clone(),
             etats::EtatDuTest::Testee | etats::EtatDuTest::EnTest | etats::EtatDuTest::Ecrite => String::new(),
         };
         let du_test = dit.len();

@@ -247,9 +247,10 @@ impl Charge {
     /// charge de `route` declare mot de passe (`cases_secretes`) y est masquee, quel que soit son nom ; le mot de passe
     /// du logiciel n'y est deja pas (`mot_de_passe`, que la charge n'ecrit pas). Chaque texte libre qu'elle declare
     /// (`cases_libres` : une note, un motif, un message, l'alinea d'un modele, tapes en phrases), case ou partie d'une
-    /// case, n'y garde que sa forme (`masque::masquer` : lettres en `X`, chiffres en `9`, la ponctuation et la longueur) ;
-    /// un nom, une adresse, un numero, un montant restent, que le refus peut citer. Sans case secrete ni texte libre
-    /// donnes, la charge elle-meme.
+    /// case, n'y garde que sa forme (`masque::masquer` : lettres en `X`, chiffres en `9`, la ponctuation et la longueur),
+    /// par le meme masque que la valeur illisible d'une fiche (`routes::non_lus`). Le reste de la charge reste en clair
+    /// (un nom, une adresse, un numero, un montant que le geste a tapes et que le refus peut citer) : c'est le geste qui a
+    /// refuse, pas un fichier de la compagnie. Sans case secrete ni texte libre donnes, la charge elle-meme.
     pub fn a_noter(&self, route: Route) -> std::borrow::Cow<'_, Charge> {
         let cles = self.objet.cles();
         let secretes: Vec<&'static str> = cases_secretes(route).filter(|s| cles.contains(s)).collect();
@@ -286,8 +287,9 @@ fn cases_secretes(route: Route) -> impl Iterator<Item = &'static str> {
 /// LES TEXTES LIBRES DE LA CHARGE DE `route`, chacun par son chemin : les cases que sa declaration dit texte long
 /// (`Forme::TexteLong`, la legende `longue`, `["note"]`), et les parties texte long d'une case faite de parties, seule
 /// ou en rangees (`Forme::Parties`, `Forme::Rangees` : l'alinea d'un modele, `["alineas", "texte"]`) ; ce qu'une
-/// personne tape en phrases. Un texte court (`Forme::Texte`, `TextePropose`) porte un nom, un lieu, un numero : il
-/// reste, comme le reste de la charge.
+/// personne tape en phrases. Un texte court d'une charge (`Forme::Texte`, `TextePropose`) n'en est pas : il part tel
+/// que le geste l'a tape (`Charge::a_noter`). La valeur illisible d'une fiche suit sa propre regle
+/// (`fiches::parties_a_masquer`).
 fn cases_libres(route: Route) -> Vec<Vec<&'static str>> {
     use catalogue::Forme;
     catalogue::FICHES
@@ -552,7 +554,7 @@ pub struct APart {
     /// (`droit::fiche::CaseARemplir`), avec l'endroit en mots et le lien qui y mene.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) remplir: Option<crate::fiches::CaseARemplirVue>,
-    /// La paie qu'un refus `ChapitreARecalculer` vise : son mois, et le contrat de son engagement
+    /// Ce qu'un refus `ChapitreARecalculer` vise : le mois entier, ou la paie du mois d'un contrat
     /// (`engagement::etats::PaieARecalculer`).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) paie: Option<engagement::etats::PaieARecalculer>,
@@ -597,10 +599,14 @@ impl APart {
 impl Refus {
     /// LE REFUS D'UNE ROUTE APPELEE DE L'INTERIEUR (la fenetre qui sert un fichier, le banc), REDEVENU L'ECHEC de qui l'a
     /// appelee : sa classe, sa phrase, ce qu'il porte a part, et l'endroit ou son echec est ne ; un refus qui n'est pas ne
-    /// d'un echec (`Refus::nouveau`) nait ici.
+    /// d'un echec (`Refus::nouveau`) nait ici. Le refus qui est la panne d'un tiers (`tiers`) la porte a part, telle que
+    /// son echec la portait : `Echec::statut_du_tiers` la retrouve.
     #[track_caller]
     pub fn en_echec(self) -> Echec {
-        let a_part = self.a_part.map(socle::echec::APart::forme);
+        let a_part = match self.tiers {
+            Some(panne) => Some(socle::echec::APart::forme(panne)),
+            None => self.a_part.map(socle::echec::APart::forme),
+        };
         match self.ne {
             Some(ne) => Echec { classe: self.classe, phrase: self.phrase, a_part, ne },
             None => Echec { classe: self.classe, a_part, ..socle::echec::refus(self.phrase) },

@@ -553,7 +553,7 @@ impl Objet {
 
     /// LES TEXTES AU BOUT DE `chemin`, CHANGES PAR `changer` (ce qui se note d'une charge : un texte libre masque) : une
     /// case (`["note"]`), ou la partie d'une case faite de parties (`["alineas", "texte"]`) ; une liste sur le chemin se
-    /// parcourt valeur par valeur (`changer_les_textes_dans`). Ce qui manque, ou ne porte pas un texte, reste tel quel.
+    /// parcourt valeur par valeur (`changer_les_textes_dans`, qui change aussi un nombre). Ce qui manque reste tel quel.
     pub fn changer_les_textes(&mut self, chemin: &[&str], changer: &dyn Fn(&str) -> String) {
         let Some((cle, reste)) = chemin.split_first() else { return };
         if let Some(x) = self.0.get_mut(*cle) {
@@ -748,8 +748,16 @@ impl PartialEq for ValeurIllisible {
 
 /// LES TEXTES DE `v` AU BOUT DE `chemin`, CHANGES PAR `changer` : une liste sur le chemin se parcourt valeur par valeur ;
 /// au bout du chemin, un texte change, et chaque texte d'une liste ou d'un objet (un texte libre ecrit dans une autre
-/// forme que la sienne ne garde pas ses mots). Ce qui manque, ou ne porte pas de texte, reste tel quel.
+/// forme que la sienne ne garde pas ses mots). Un nombre au bout du chemin (un numero ecrit sans guillemets, un NIR en
+/// nombre) change aussi, par son texte, et devient ce texte change. Ce qui manque, ou ne porte ni texte ni nombre, reste
+/// tel quel.
 fn changer_les_textes_dans(v: &mut Value, chemin: &[&str], changer: &dyn Fn(&str) -> String) {
+    if chemin.is_empty() {
+        if let Value::Number(n) = v {
+            *v = Value::String(changer(&n.to_string()));
+            return;
+        }
+    }
     match (v, chemin.split_first()) {
         (Value::String(t), None) => *t = changer(t),
         (Value::Array(l), _) => l.iter_mut().for_each(|x| changer_les_textes_dans(x, chemin, changer)),
@@ -767,7 +775,7 @@ fn changer_les_textes_dans(v: &mut Value, chemin: &[&str], changer: &dyn Fn(&str
 /// (`serde_json::error::Category` : `Data`, une valeur d'une autre forme que le type, ou que le type refuse ; `Syntax`,
 /// `Eof`, `Io`) et sa phrase, qui dit pourquoi (celle du refus du type, `Echec` en `try_from`, ou celle de serde :
 /// « invalid type: integer `12`, expected a string »). La phrase peut citer la valeur, et pas toujours telle qu'ecrite :
-/// d'un texte libre, seule la categorie part (`routes::non_lus`).
+/// d'une valeur qui peut designer une personne, seule la categorie part (`routes::non_lus`).
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 pub struct RefusDuType {
     categorie: &'static str,
@@ -799,8 +807,8 @@ impl ValeurIllisible {
         &self.refus
     }
 
-    /// LA MEME VALEUR, SES TEXTES AU BOUT DE CHACUN DES `chemins` CHANGES PAR `changer` (un texte libre masque, ce qui
-    /// part a l'editeur) : le chemin vide, la valeur entiere ; un chemin, une partie d'une structure, liste parcourue
+    /// LA MEME VALEUR, SES TEXTES ET SES NOMBRES AU BOUT DE CHACUN DES `chemins` CHANGES PAR `changer` (ce qui peut
+    /// designer une personne masque, ce qui part a l'editeur, `routes::non_lus`) : le chemin vide, la valeur entiere ; un chemin, une partie d'une structure, liste parcourue
     /// valeur par valeur (`changer_les_textes_dans`).
     pub fn aux_textes_changes(&self, chemins: &[Vec<&str>], changer: &dyn Fn(&str) -> String) -> ValeurIllisible {
         let mut valeur = self.valeur.clone();

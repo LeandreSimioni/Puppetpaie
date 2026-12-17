@@ -992,25 +992,40 @@ fn forme_de(s: SorteDeCase) -> Forme {
     }
 }
 
-/// LES TEXTES LIBRES DE LA CASE `case` D'UNE FICHE `fiche` (`Forme::TexteLong`, ce qu'une personne tape en phrases), par
-/// la forme qu'on les saisit (`forme_de`), chacun par son chemin dans la valeur de la case, comme ceux d'une charge
-/// (`enveloppe::cases_libres`) : la case elle-meme (le chemin vide), ou une partie d'une case faite de parties ou de
-/// rangees (son chemin dans la structure). Aucun pour une case que la table ne declare pas.
-pub(crate) fn textes_libres(fiche: NomDeFiche, case: CaseDeFiche) -> R<Vec<Vec<&'static str>>> {
-    let Some(c) = champs::champ(fiche, case)? else {
-        return Ok(Vec::new());
-    };
-    let mut libres = Vec::new();
-    if forme_de(sorte_de_la_case(&c)?) == Forme::TexteLong {
-        libres.push(Vec::new());
+/// UNE VALEUR DE CETTE SORTE PEUT-ELLE DESIGNER UNE PERSONNE ? Un texte, un texte declare (un nom, un NIR, un IBAN, un
+/// SIRET), des chiffres (un identifiant), un courriel, du HTML colle (une signature) : oui, et ce qui part a l'editeur
+/// n'en garde que la forme (`routes::non_lus`). Un jour, un mois, un moment, un montant, un taux, un nombre, un choix,
+/// un oui-non, un pays, un code risque : non, la valeur y est la cause et ne designe personne. Une structure se juge
+/// partie par partie (`parties_a_masquer`).
+fn peut_designer_une_personne(s: SorteDeCase) -> bool {
+    use SorteDeCase as S;
+    match s {
+        S::Texte | S::Officiel | S::Chiffres | S::Courriel | S::Html => true,
+        S::Jour | S::Mois | S::Moment | S::Montant | S::Taux | S::Nombre | S::Choix | S::OuiNon | S::Pays | S::CodeRisque | S::Structure => false,
     }
+}
+
+/// CE QUI, DANS UNE VALEUR DE LA CASE `case` D'UNE FICHE `fiche`, PEUT DESIGNER UNE PERSONNE (`peut_designer_une_personne`),
+/// chacun par son chemin dans la valeur, a masquer avant de partir a l'editeur (`routes::non_lus`) : la case elle-meme
+/// (le chemin vide), ou chaque partie d'une case faite de parties ou de rangees (son chemin dans la structure). Une
+/// structure dont la table ne decrit pas les parties, ou une case que la table ne declare pas, peut tout porter : elle
+/// se masque entiere.
+pub(crate) fn parties_a_masquer(fiche: NomDeFiche, case: CaseDeFiche) -> R<Vec<Vec<&'static str>>> {
+    let Some(c) = champs::champ(fiche, case)? else {
+        return Ok(vec![Vec::new()]);
+    };
+    let sorte = sorte_de_la_case(&c)?;
+    if peut_designer_une_personne(sorte) || (sorte == SorteDeCase::Structure && c.champs.is_none()) {
+        return Ok(vec![Vec::new()]);
+    }
+    let mut a_masquer = Vec::new();
     for s in c.champs.iter().flatten() {
         let sorte = s.sorte().ok_or_else(|| socle::echec::livree(&champs::BASE, &format!("{} : la case de la structure n'a pas de sorte", s.cle)))?;
-        if forme_de(sorte) == Forme::TexteLong {
-            libres.push(s.cle.noms().map(|n| n.nom()).collect());
+        if peut_designer_une_personne(sorte) || sorte == SorteDeCase::Structure {
+            a_masquer.push(s.cle.noms().map(|n| n.nom()).collect());
         }
     }
-    Ok(libres)
+    Ok(a_masquer)
 }
 
 /// LA VALEUR `v` D'UNE CASE, LA GRANDEUR AU BOUT DE `chemin` DE SORTE `sorte` ECRITE A LA FRANCAISE (`texte::dans_sa_case`),

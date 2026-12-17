@@ -239,7 +239,7 @@ impl Valide {
             Some((m, p)) if *m == mois => p.clone()?.annee.clone(),
             _ => crate::paies::apport(racine, &self.objet, mois)?,
         };
-        apport.ok_or_else(|| page_a_recalculer(mois, self.objet.carte().numero.clone()))
+        apport.ok_or_else(|| page_de_l_engagement_a_recalculer(mois, &self.objet))
     }
 
     /// LA PAIE DE `mois` DE L'ENGAGEMENT VALIDE : ce que lit ce qui fabrique un document, telle qu'elle est ecrite. La
@@ -250,7 +250,7 @@ impl Valide {
     pub fn paie(&self, ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &crate::saisie::VueDuMois, i: RangDansLeMois) -> R<Paie> {
         socle::compteurs::compter(socle::compteurs::Compteur::PaiesValideesRelues);
         let mois = data.mois;
-        let x = self.paie_ecrite(&ctx.racine, mois)?.ok_or_else(|| page_a_recalculer(mois, self.objet.carte().numero.clone()))?;
+        let x = self.paie_ecrite(&ctx.racine, mois)?.ok_or_else(|| page_de_l_engagement_a_recalculer(mois, &self.objet))?;
         let une = relire::saisie_d_un_engagement(data, i)?;
         Ok(paie_sur_son_ecrite(relire::paies(ctx, compagnie, &une, &[&x.paie])?.pop().ok_or_else(|| socle::echec::paie_illisible("paie"))?, &x))
     }
@@ -1860,7 +1860,7 @@ fn lire_les_apports(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaC
     type Lus = (Vec<(Valide, R<crate::annee::ApportALAnnee>)>, Vec<(R<Objet>, crate::rappel::VersementDeRappels)>);
     let lus = (|| -> R<Lus> {
         if crate::paies::sans_apports(&ctx.racine, mois)? {
-            return Err(page_a_recalculer(mois, None));
+            return Err(page_a_recalculer(mois, Some(PaieARecalculer::LeMois { mois })));
         }
         let stock = stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
         let valides = match stock.vue_lue(mois)? {
@@ -1935,17 +1935,17 @@ fn lire_les_apports(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaC
 /// LA PAIE DU MOIS DE L'ENGAGEMENT VALIDE `v`, telle qu'elle est ecrite, ou son refus : le refus ecrit de son chapitre,
 /// ou sa page qui manque.
 fn ecrite(ctx: &Contexte, mois: Mois, v: &Valide) -> R<Arc<PaieEcrite>> {
-    v.paie_ecrite(&ctx.racine, mois)?.ok_or_else(|| page_a_recalculer(mois, v.objet().carte().numero.clone()))
+    v.paie_ecrite(&ctx.racine, mois)?.ok_or_else(|| page_de_l_engagement_a_recalculer(mois, v.objet()))
 }
 
 /// LA PAGE QUI MANQUE A UN CHAPITRE : celui d'une validation de l'ancienne forme, que la marche d'apres la mise a jour
 /// (`apres_une_mise_a_jour`) n'a pas encore ecrit. Son refus reste sur ce chapitre (`Echec::refuse_un_chapitre`) : la
 /// compagnie se lit, et les autres paies du mois partent.
-/// `contrat` : le contrat de l'engagement dont la page manque ; aucun quand c'est le mois entier (ses paies n'ont pas
-/// encore leur fichier des apports, `lire_les_apports`).
-fn page_a_recalculer(mois: Mois, contrat: Option<crate::numeros::NumeroContrat>) -> Echec {
+/// `paie` : ce qui est a recalculer, porte a part (`PaieARecalculer`) ; aucun pour un engagement qui n'a pas encore de
+/// numero de contrat, que rien d'autre ne designe hors du geste (`page_de_l_engagement_a_recalculer`).
+fn page_a_recalculer(mois: Mois, paie: Option<PaieARecalculer>) -> Echec {
     Echec {
-        a_part: Some(socle::echec::APart::forme(PaieARecalculer { mois, contrat })),
+        a_part: paie.map(socle::echec::APart::forme),
         ..socle::echec::erreur(
             socle::echec::Classe::ChapitreARecalculer,
             format!("Paie de {} : pas encore recalculée depuis la mise à jour du logiciel. Ouvrez le logiciel pour la recalculer.", mois.libelle(socle::mois::Graphie::Accentuee)),
@@ -1953,16 +1953,31 @@ fn page_a_recalculer(mois: Mois, contrat: Option<crate::numeros::NumeroContrat>)
     }
 }
 
-/// LA PAIE QU'UN REFUS `ChapitreARecalculer` VISE (`page_a_recalculer`), qu'il porte a part : son mois, et le contrat de
-/// son engagement (`numeros::NumeroContrat`, ce qui le designe durablement, regle 4 ; sa place, `stock::PlaceEcrite`, ne
-/// vaut que le temps d'un geste) ; aucun quand c'est le mois entier. Le refus d'un chapitre la garde ecrite
-/// (`paies::RefusDuChapitre`) ; le journal des incidents y lit le mois (`routes::filet::noter_le_refus`).
+/// LA PAGE QUI MANQUE A L'ENGAGEMENT `objet` POUR `mois` : son refus vise son contrat (`PaieARecalculer::LeContrat`),
+/// s'il a son numero ; sans numero, il ne porte rien a part (le mois entier n'est pas a recalculer).
+fn page_de_l_engagement_a_recalculer(mois: Mois, objet: &Objet) -> Echec {
+    page_a_recalculer(mois, objet.carte().numero.clone().map(|contrat| PaieARecalculer::LeContrat { mois, contrat }))
+}
+
+/// CE QU'UN REFUS `ChapitreARecalculer` VISE (`page_a_recalculer`), qu'il porte a part : le mois entier (ses paies n'ont
+/// pas encore leur fichier des apports, `lire_les_apports`), ou la paie du mois d'un contrat (`numeros::NumeroContrat`, ce
+/// qui designe l'engagement durablement, regle 4 ; sa place, `stock::PlaceEcrite`, ne vaut que le temps d'un geste). Le
+/// refus d'un chapitre le garde ecrit (`paies::RefusDuChapitre`) ; le journal des incidents y lit le mois
+/// (`routes::filet::noter_le_refus`).
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct PaieARecalculer {
-    pub mois: Mois,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub contrat: Option<crate::numeros::NumeroContrat>,
+#[serde(rename_all = "snake_case", deny_unknown_fields)]
+pub enum PaieARecalculer {
+    LeMois { mois: Mois },
+    LeContrat { mois: Mois, contrat: crate::numeros::NumeroContrat },
+}
+
+impl PaieARecalculer {
+    /// Le mois a recalculer.
+    pub fn mois(&self) -> Mois {
+        match self {
+            PaieARecalculer::LeMois { mois } | PaieARecalculer::LeContrat { mois, .. } => *mois,
+        }
+    }
 }
 
 /// LA PAIE DE `mois` DE L'ENGAGEMENT VALIDE `v`, DONT LE CHAPITRE EST ECRIT REFUSE (`Echec::refuse_un_chapitre`), SE
