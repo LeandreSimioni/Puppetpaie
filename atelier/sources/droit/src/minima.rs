@@ -1990,7 +1990,8 @@ impl SiSpectacle {
 }
 
 /// CE QU'UNE CONDITION DE GRILLE OU CE QU'UN TEXTE FIXE A TOUT UN PERSONNEL (`RubriqueDUnPersonnel::si_entreprise`)
-/// ATTEND DE LA FICHE ENTREPRISE (`si_entreprise`), dans sa forme (`droit::fiche::ChampsEntreprise`). Une case a cocher qui n'est pas cochee n'en remplit aucune qui l'attend cochee.
+/// ATTEND DE LA FICHE ENTREPRISE (`si_entreprise`), dans sa forme (`droit::fiche::ChampsEntreprise`). Une case a cocher qui n'est pas cochee, absente comme decochee,
+/// n'en remplit aucune qui l'attend cochee, et remplit celle qui l'attend non cochee (`coche_attendue`).
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SiEntreprise {
@@ -2002,9 +2003,16 @@ pub struct SiEntreprise {
 impl SiEntreprise {
     pub fn remplie(&self, ent: &crate::fiche::ChampsEntreprise) -> bool {
         vaut(&self.type_radio_1922, &ent.type_radio_1922)
-            && vaut(&self.cinquante_salaries_3241, &ent.cinquante_salaries_3241)
-            && vaut(&self.laboratoire_3252, &ent.laboratoire_3252)
+            && coche_attendue(self.cinquante_salaries_3241, ent.cinquante_salaries_3241)
+            && coche_attendue(self.laboratoire_3252, ent.laboratoire_3252)
     }
+}
+
+/// La case a cocher `case` de la fiche dit-elle ce que la condition attend (`attendu` : aucune attente, cochee, ou pas
+/// cochee) ? Une case a cocher n'a que deux etats (`crate::fiche::cochee`) : absente d'une fiche, elle n'est pas cochee,
+/// et remplit une condition qui l'attend non cochee.
+fn coche_attendue(attendu: Option<bool>, case: Option<bool>) -> bool {
+    attendu.is_none_or(|a| crate::fiche::cochee(case) == a)
 }
 
 /// CE QU'UNE CONDITION DE GRILLE, UN ABATTEMENT (`AbattementDUneCategorie::si_salarie`) OU UN MINIMUM
