@@ -1,0 +1,55 @@
+name: Relancer Publier
+
+# UN POSTE QUE GITHUB N'A PAS DONNE SE RELANCE SEUL (Leandre, 17/12/2026 : « des qu'il y a un serveur GitHub qui repond
+# pas pour faire le Mac, ca fait tout deconner », « On peut pas faire un truc qui relance automatiquement ») : quand
+# « Publier » echoue parce que GitHub n'a pas fourni ou a perdu un poste (le 17/12/2026, aucun Mac Apple libre en
+# quinze minutes : « The job was not acquired by Runner of type hosted even after multiple attempts »), ce flux relance
+# les postes tombes et ce qui les suit, rien d'autre : ce qui a deja reussi reste. Une vraie faute (une compilation, un
+# garde, une approbation refusee) ne se relance jamais : elle attend Leandre. Trois essais au plus ; une approbation
+# deja donnee se redemande, puisque la publication suit les Mac.
+on:
+  workflow_run:
+    workflows: [Publier]
+    types: [completed]
+
+permissions:
+  actions: write
+  checks: read
+
+jobs:
+  relancer:
+    if: >-
+      github.repository == 'LeandreSimioni/PuppetPaie' &&
+      (github.event.workflow_run.conclusion == 'failure' || github.event.workflow_run.conclusion == 'cancelled') &&
+      github.event.workflow_run.run_attempt < 3
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Les postes tombes, et pourquoi
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.event.workflow_run.id }}
+          ESSAI: ${{ github.event.workflow_run.run_attempt }}
+        run: |
+          set -euo pipefail
+          # Les seules fautes qui ne sont pas les notres : le poste n'est jamais venu, ou il s'est perdu en route. Un poste que
+          # GitHub n'a pas fourni finit « annule », comme ceux qui le suivent (ceux-la n'ont pas de raison a eux) ; une annulation
+          # de Leandre (« The run was canceled by @… ») est une autre raison : rien ne se relance.
+          POSTE='was not acquired by Runner|lost communication with the server|runner has received a shutdown signal'
+          ids=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/attempts/$ESSAI/jobs?per_page=100" \
+            --jq '.jobs[] | select(.conclusion == "failure" or .conclusion == "cancelled") | .id')
+          if [ -z "$ids" ]; then echo "Aucun poste tombe : rien a relancer."; exit 0; fi
+          tombes=0
+          for id in $ids; do
+            raisons=$(gh api "repos/$GITHUB_REPOSITORY/check-runs/$id/annotations" --jq '.[] | select(.annotation_level == "failure") | .message')
+            [ -z "$raisons" ] && continue
+            if ! printf '%s\n' "$raisons" | grep -Eq "$POSTE"; then
+              echo "Le poste $id a echoue pour une autre raison : rien ne se relance."
+              printf '%s\n' "$raisons"
+              exit 0
+            fi
+            echo "Le poste $id n'a pas ete fourni par GitHub : $raisons"
+            tombes=1
+          done
+          if [ "$tombes" = 0 ]; then echo "Aucun poste perdu par GitHub : rien a relancer."; exit 0; fi
+          gh api -X POST "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/rerun-failed-jobs"
+          echo "Relance de l'essai $ESSAI (les postes tombes et ce qui les suit)."

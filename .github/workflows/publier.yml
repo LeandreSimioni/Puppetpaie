@@ -116,6 +116,8 @@ jobs:
     runs-on: ubuntu-24.04
     continue-on-error: ${{ matrix.programme == 'onglet' }}
     strategy:
+      # Un poste qui tombe n'arrete pas les autres : seul le sien se relance (`relancer.yml`).
+      fail-fast: false
       matrix:
         programme: [moteur-linux, fenetre-linux, moteur-windows, fenetre-windows, onglet]
     env:
@@ -369,6 +371,9 @@ jobs:
     # Un poste par programme et par sorte de Mac : chaque programme recompile tout le moteur (la fenetre est hors de
     # l'espace Cargo), en un seul trait (`lto = "fat"`, `codegen-units = 1`) : environ 25 minutes chacun (17/12/2026).
     strategy:
+      # GitHub manque parfois de Mac Apple libres (17/12/2026 : « The job was not acquired by Runner […] even after
+      # multiple attempts ») : les autres Mac continuent, et seul le poste tombe se relance (`relancer.yml`).
+      fail-fast: false
       matrix:
         cible: [x86_64-apple-darwin, aarch64-apple-darwin]
         programme: [moteur, puppetpaie]
