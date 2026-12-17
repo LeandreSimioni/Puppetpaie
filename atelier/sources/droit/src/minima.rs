@@ -788,37 +788,63 @@ pub struct MontantRepris {
 /// ramene a l'heure (`horaire_du_mensuel`) ; absent : il reprend le montant tel quel. Un minimum d'une heure que le texte
 /// fixe par la ligne d'une grille d'une autre unite pour un nombre d'heures (« Lorsque le contrat est d'une durée comprise
 /// entre 5 heures et 8 heures, le mannequin est rémunéré conformément au salaire minimum journalier », CCN 3252, annexe V,
-/// art. 3.4.2, KALIARTI000051642282) la ramene a l'heure sur les heures que la reprise dit (`heures`), et sur elles
-/// seules : la grille garde son unite et ses propres heures (`Grille::heures_par_unite`). Des `heures` sans `a_l_heure`
-/// se refusent a la lecture ; sur une grille au mois, ou leur absence sur une grille d'une autre unite, a la lecture du
-/// minimum (`Convention::ligne_reprise`).
+/// art. 3.4.2, KALIARTI000051642282) la ramene a l'heure sur les heures que la reprise dit, et sur elles seules : la
+/// grille garde son unite et ses propres heures (`Grille::heures_par_unite`). Comment elle se ramene a l'heure est un
+/// seul champ (`RameneeALHeure`) : des heures sans « a l'heure » ne s'ecrivent pas. Ce que seule l'unite de la grille
+/// tranche (des heures sur une grille au mois, leur absence sur une grille d'une autre unite, une grille deja a l'heure
+/// ou qui ne paie pas une duree) se refuse a la lecture de la table, en disant quoi ecrire (`Convention::ligne_reprise`) :
+/// une forme lue sous `MontantDuMinimum`, sans etiquette, perd le message de son propre refus.
 #[derive(Debug, Clone, Deserialize)]
-#[serde(try_from = "LigneRepriseEcrite")]
+#[serde(from = "LigneRepriseEcrite")]
 pub struct LigneReprise {
     pub grille: String,
     pub ligne: CleDeGrille,
-    pub a_l_heure: bool,
-    pub heures: Option<HeuresParUnite>,
+    pub a_l_heure: RameneeALHeure,
 }
 
-/// `LigneReprise` telle qu'elle s'ecrit, avant que sa lecture ne refuse des heures sans `a_l_heure`.
+/// COMMENT UNE LIGNE REPRISE SE RAMENE A L'HEURE (`LigneReprise::a_l_heure`) : pas du tout, le montant de la ligne tel
+/// quel (`a_l_heure` absent) ; sur les heures du mois de sa grille (`"a_l_heure": true`, une grille au mois) ; sur les
+/// heures que le texte donne a l'unite de sa grille (`"a_l_heure": {"heures": 8}`, une journee, une semaine, un
+/// service, un cachet).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum RameneeALHeure {
+    Telle,
+    SurLeMois,
+    SurLesHeures(HeuresParUnite),
+}
+
+/// `LigneReprise` telle qu'elle s'ecrit.
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct LigneRepriseEcrite {
     grille: String,
     ligne: CleDeGrille,
-    #[serde(default)]
-    a_l_heure: bool,
-    heures: Option<HeuresParUnite>,
+    a_l_heure: Option<ALHeureEcrit>,
 }
 
-impl TryFrom<LigneRepriseEcrite> for LigneReprise {
-    type Error = &'static str;
-    fn try_from(l: LigneRepriseEcrite) -> Result<Self, &'static str> {
-        if l.heures.is_some() && !l.a_l_heure {
-            return Err("des `heures` ne servent qu'à ramener la ligne à l'heure : écrire `a_l_heure: true`, ou retirer `heures`");
-        }
-        Ok(LigneReprise { grille: l.grille, ligne: l.ligne, a_l_heure: l.a_l_heure, heures: l.heures })
+/// `RameneeALHeure` tel qu'il s'ecrit : `true` (ou `false`, le montant tel quel, comme l'absence), ou les heures.
+#[derive(Deserialize)]
+#[serde(untagged)]
+enum ALHeureEcrit {
+    Oui(bool),
+    Sur(SurLesHeures),
+}
+
+/// Les heures sur lesquelles une ligne d'une autre unite se ramene a l'heure.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct SurLesHeures {
+    heures: HeuresParUnite,
+}
+
+impl From<LigneRepriseEcrite> for LigneReprise {
+    fn from(l: LigneRepriseEcrite) -> Self {
+        let a_l_heure = match l.a_l_heure {
+            None | Some(ALHeureEcrit::Oui(false)) => RameneeALHeure::Telle,
+            Some(ALHeureEcrit::Oui(true)) => RameneeALHeure::SurLeMois,
+            Some(ALHeureEcrit::Sur(s)) => RameneeALHeure::SurLesHeures(s.heures),
+        };
+        LigneReprise { grille: l.grille, ligne: l.ligne, a_l_heure }
     }
 }
 
@@ -1166,8 +1192,9 @@ impl Convention {
 
     /// LE MONTANT DE LA LIGNE DE GRILLE QU'UN MINIMUM REPREND (`l`), pour le salarie `salarie` : la valeur de la ligne,
     /// majorations comprises (`Grille::valeurs_pour`, le meme calcul que pour la grille qui vise une ligne de paie ; sans
-    /// salarie, la valeur seule), ramenee a l'heure quand il le dit (`a_l_heure` : sur les heures du mois d'une grille au
-    /// mois, sur les `heures` de la reprise pour une grille d'une autre unite), et
+    /// salarie, la valeur seule), ramenee a l'heure quand il le dit (`RameneeALHeure` : sur les heures du mois d'une
+    /// grille au mois, sur les heures de la reprise pour une grille qui paie une journee, une semaine, un service ou un
+    /// cachet ; toute autre paire se refuse, en disant quoi ecrire), et
     /// les majorations ajoutees. Une grille ou une ligne que la table n'a pas refuse (`livree`) : seul un minimum qui
     /// peut valoir dans cette grille se lit (`MinimumDeLAnnexe::peut_valoir`, `grille_de_la_ligne`).
     fn ligne_reprise(&self, l: &LigneReprise, salarie: Option<SalarieLu>) -> R<(MontantUnitaire, Vec<String>)> {
@@ -1175,23 +1202,27 @@ impl Convention {
         let grille = self.grilles.iter().flatten().find(|g| g.nom == l.grille).ok_or_else(|| socle::echec::livree(&BASE, &ou()))?;
         let (valeurs, majorees) = grille.valeurs_pour(salarie)?;
         let montant = valeurs.iter().find(|(k, _)| k.as_str() == l.ligne.as_str()).map(|(_, v)| *v).ok_or_else(|| socle::echec::livree(&BASE, &ou()))?;
-        if !l.a_l_heure {
-            return Ok((montant, majorees));
-        }
-        // Une grille au mois se ramene a l'heure sur ses heures du mois (`Grille::heures_du_mois`) ; une grille d'une
-        // autre unite, sur les heures que la reprise dit, au centime vers zero comme tout minimum ramene a l'heure depuis
-        // une unite (`engagement::minima::plancher_grilles`).
-        let dite = |cle: &str, quoi: &str| socle::echec::livree_dite(&BASE, cle, format!("{} : {}", ou(), quoi));
-        match (grille.unite, l.heures) {
-            (crate::catalogue::Unite::Mois, None) => {
+        // Une grille au mois se ramene a l'heure sur ses heures du mois (`Grille::heures_du_mois`) ; une grille qui paie
+        // une journee, une semaine, un service ou un cachet, sur les heures que la reprise dit, au centime vers zero comme
+        // tout minimum ramene a l'heure depuis une unite (`engagement::minima::plancher_grilles`). Une grille a l'heure
+        // l'est deja ; un forfait ou un pourcentage ne paie pas une duree.
+        use crate::catalogue::Unite;
+        let dite = |quoi: String| socle::echec::livree_dite(&BASE, "a_l_heure", format!("{} : {}", ou(), quoi));
+        match (grille.unite, l.a_l_heure) {
+            (_, RameneeALHeure::Telle) => Ok((montant, majorees)),
+            (Unite::Mois, RameneeALHeure::SurLeMois) => {
                 let faute = || socle::echec::livree(&BASE, &format!("grilles.{}.heures_du_mois", l.grille));
                 let heures = grille.heures_du_mois.ok_or_else(faute)?;
                 Ok((horaire_du_mensuel(montant, heures).ok_or_else(faute)?, majorees))
             }
-            (crate::catalogue::Unite::Mois, Some(_)) => Err(dite("heures", "une grille au mois se ramène à l'heure sur ses heures du mois : retirer `heures`")),
-            (unite, None) => Err(dite("heures", &format!("une grille qui paie {} se ramène à l'heure sur les heures que le texte donne à son unité : écrire `heures`", unite))),
-            (_, Some(h)) => {
-                let horaire = montant.par_heure_de_l_unite(h).ok_or_else(|| dite("heures", "des heures nulles ne ramènent rien à l'heure"))?;
+            (Unite::Mois, RameneeALHeure::SurLesHeures(_)) => Err(dite("une grille au mois se ramène à l'heure sur ses heures du mois : écrire `a_l_heure: true`, sans heures".to_string())),
+            (Unite::Heure, _) => Err(dite("une grille à l'heure l'est déjà : retirer `a_l_heure`".to_string())),
+            (unite @ (Unite::Forfait | Unite::Pourcentage), _) => Err(dite(format!("une grille qui paie {} ne se ramène pas à l'heure : retirer `a_l_heure`", unite))),
+            (unite @ (Unite::Jour | Unite::Semaine | Unite::Service | Unite::Cachet), RameneeALHeure::SurLeMois) => {
+                Err(dite(format!("une grille qui paie {} se ramène à l'heure sur les heures que le texte donne à son unité : écrire `a_l_heure: {{\"heures\": …}}`", unite)))
+            }
+            (Unite::Jour | Unite::Semaine | Unite::Service | Unite::Cachet, RameneeALHeure::SurLesHeures(h)) => {
+                let horaire = montant.par_heure_de_l_unite(h).ok_or_else(|| dite("des heures nulles ne ramènent rien à l'heure : écrire les heures que le texte donne".to_string()))?;
                 Ok((horaire.au_centime_vers_zero(), majorees))
             }
         }
