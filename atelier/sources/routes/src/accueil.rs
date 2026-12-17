@@ -457,7 +457,7 @@ pub fn liste(inst: &std::path::Path) -> R<Liste> {
     };
     for f in catalogue {
         let chemin = fictives.join(&f.dossier);
-        if chemin.exists() {
+        if compagnies::fictive_posee(&chemin) {
             continue;
         }
         cies.push(Tuile {
@@ -494,7 +494,7 @@ fn fictive_du_catalogue(inst: &Path, id: &IdDeCompagnie) -> R<(NomDeFichier, Str
         return Err(socle::echec::refus("Seule une compagnie fictive livrée se télécharge : choisissez l'une de leurs tuiles."));
     };
     let racine = inst.join(compagnies::DOSSIER_FICTIVES).join(d);
-    if racine.is_dir() {
+    if compagnies::fictive_posee(&racine) {
         return Ok((d.clone(), entree(id.clone(), &racine, false)?.nom));
     }
     match compagnies::fictives_du_catalogue()?.into_iter().find(|f| f.dossier == *d) {

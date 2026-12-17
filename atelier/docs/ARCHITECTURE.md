@@ -5485,7 +5485,11 @@ un fil prend l'archive des fictives de la version installée (`derniere.json` do
 nommer cette version, sinon « mettez d'abord PuppetPaie à jour »), la vérifie
 (condensat, signature, puis l'empreinte de ce qu'elle porte), la déballe dans
 `maj/fictives-recues/` et pose les fictives qui manquent, sans jamais toucher à
-une fictive déjà là ; la route rend l'avancement (`AvancementDesFictives`), que la
+une fictive déjà là. **« Là » se lit d'une seule fonction** (#1004,
+`installation::fictive_posee`) : la tuile, le clic et la pose la lisent ; un dossier
+sans fiche Employeur ni reprise en cours (`installation::reste_sans_compagnie`, ce que
+laisse le désinstalleur d'une version qui posait les fictives) n'est pas une compagnie,
+la tuile se montre et la fictive reçue le remplace. La route rend l'avancement (`AvancementDesFictives`), que la
 page relit jusqu'à `fini` ; `moteur route` attend la fin (`Options::au_terminal`).
 « Remettre à zéro » (`DemandeDeFictive::RemiseAZero`) retélécharge de même et
 remplace la fictive, en gardant ce qui appartient au poste (`PROPRES_AU_POSTE`) ;

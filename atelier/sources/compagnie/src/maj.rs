@@ -1424,7 +1424,7 @@ fn dit_au_clic((mot, e): Rate) -> Echec {
 /// refont de leur scenario) ne recoit rien.
 pub fn fictive_au_clic(inst: &Path, demande: DemandeDeFictive, nom: &str, cles: Vec<&'static str>, attendre_la_fin: bool) -> R<AvancementDesFictives> {
     if let DemandeDeFictive::Venue(d) = &demande {
-        if dossier_des_fictives(inst).join(d).is_dir() {
+        if crate::installation::fictive_posee(&dossier_des_fictives(inst).join(d)) {
             oublier_l_issue(&demande);
             return Ok(AvancementDesFictives::fini(&demande, nom));
         }
@@ -1637,13 +1637,19 @@ fn poser_les_recues(inst: &Path, recues: &Path, demande: &DemandeDeFictive) -> R
                 }
                 let n = crate::installation::nom_dossier(&p)?;
                 let cible = poste.join(&n);
-                if cible.exists() {
+                if crate::installation::fictive_posee(&cible) {
                     continue;
                 }
-                std::fs::rename(&p, &cible).map_err(|e| socle::echec::du_disque(&cible, &e))?;
+                // Un reste sous son nom (`installation::reste_sans_compagnie`) n'est pas une compagnie : la fictive le
+                // remplace.
+                if cible.exists() {
+                    crate::installation::remplacer_la_fictive(&cible, &p)?;
+                } else {
+                    std::fs::rename(&p, &cible).map_err(|e| socle::echec::du_disque(&cible, &e))?;
+                }
                 retenir(&n);
             }
-            if !poste.join(demandee).is_dir() {
+            if !crate::installation::fictive_posee(&poste.join(demandee)) {
                 return Err(refus("Cette compagnie fictive ne vient pas avec cette version : mettez PuppetPaie à jour, puis cliquez de nouveau."));
             }
         }
@@ -1725,7 +1731,9 @@ pub fn poser_les_fictives_pretes(inst: &Path) -> Option<String> {
     let noms_neufs: Vec<NomDeFichier> = nouvelle.posees.keys().cloned().collect();
     for nom in &noms_neufs {
         let d = poste.join(nom);
-        if d.exists() {
+        // Un reste sous son nom (`installation::reste_sans_compagnie`) n'est pas une compagnie : il s'ecarte, et la
+        // fictive se pose.
+        if crate::installation::fictive_posee(&d) {
             match a_la_livraison(nom) {
                 Ok(true) => {}
                 Ok(false) => {
