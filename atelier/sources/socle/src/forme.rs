@@ -714,11 +714,63 @@ pub fn en_fichier_pose() -> bool {
 }
 
 /// UNE VALEUR ILLISIBLE : la valeur qu'une case d'un fichier pose porte et que son type ne lit pas, gardee telle
-/// qu'ecrite pour se reecrire telle quelle (rien ne s'ecrit par-dessus sans geste) ; elle ne dit rien au calcul.
-#[derive(Debug, Clone, PartialEq)]
-pub struct ValeurIllisible(Value);
+/// qu'ecrite pour se reecrire telle quelle (rien ne s'ecrit par-dessus sans geste) ; elle ne dit rien au calcul. A
+/// cote d'elle, ce que son type a dit en la refusant (`refus_du_type`), pour l'editeur seul. Deux valeurs illisibles
+/// sont la meme quand elles portent la meme valeur.
+#[derive(Debug, Clone)]
+pub struct ValeurIllisible {
+    valeur: Value,
+    refus: RefusDuType,
+}
+
+impl PartialEq for ValeurIllisible {
+    fn eq(&self, autre: &Self) -> bool {
+        self.valeur == autre.valeur
+    }
+}
+
+/// CE QU'UN TYPE A DIT EN REFUSANT UNE VALEUR, sans rien de la valeur : la classe de son refus et l'endroit du code ou il
+/// est ne, quand le refus est un echec du logiciel (`echec::ne_de`, « Illisible · socle/src/date.rs:212 ») ; sinon ce
+/// que la lecture de serde en dit, sa categorie (`serde_json::error::Category` : `Data`, une valeur d'une autre forme
+/// que le type ; `Syntax`, `Eof`, `Io`). La phrase du refus ne s'y garde pas : elle peut citer la valeur.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RefusDuType(String);
+
+impl RefusDuType {
+    /// Ce que le refus de serde `e` dit, sans la valeur.
+    fn de(e: &serde_json::Error) -> RefusDuType {
+        let dit = e.to_string();
+        let l = crate::echec::echecs_notes();
+        match crate::echec::ne_de(&l, &dit) {
+            Some(x) => RefusDuType(format!("{} · {}", x.classe, x.endroit())),
+            None => RefusDuType(format!("{:?}", e.classify())),
+        }
+    }
+
+    /// Le refus, en texte.
+    pub fn texte(&self) -> &str {
+        &self.0
+    }
+}
 
 impl ValeurIllisible {
+    /// Ce que son type a dit en la refusant (`RefusDuType`).
+    pub fn refus_du_type(&self) -> &RefusDuType {
+        &self.refus
+    }
+
+    /// LE GENRE JSON DE CE QUI EST ECRIT : « texte », « nombre », « oui-non », « liste », « objet », ou « null ».
+    pub fn genre(&self) -> &'static str {
+        match &self.valeur {
+            Value::Null => "null",
+            Value::Bool(_) => "oui-non",
+            Value::Number(_) => "nombre",
+            Value::String(_) => "texte",
+            Value::Array(_) => "liste",
+            Value::Object(_) => "objet",
+        }
+    }
+
     /// LA VALEUR TELLE QU'UN ADMINISTRATEUR LA LIT : un texte tel quel, un nombre ou un oui-non tel qu'il s'ecrit, une
     /// liste ou un objet par leurs valeurs, separees d'un point median (les cles d'un objet sont des noms internes : elles
     /// ne se montrent pas) ; rien d'ecrit, un tiret.
@@ -733,7 +785,7 @@ impl ValeurIllisible {
             }
         }
         let mut out = Vec::new();
-        feuilles(&self.0, &mut out);
+        feuilles(&self.valeur, &mut out);
         if out.is_empty() {
             return "—".to_string();
         }
@@ -742,7 +794,7 @@ impl ValeurIllisible {
 
     /// Combien elle porte d'elements, quand c'est une liste.
     pub fn elements(&self) -> Option<usize> {
-        match &self.0 {
+        match &self.valeur {
             Value::Array(l) => Some(l.len()),
             _ => None,
         }
@@ -750,14 +802,14 @@ impl ValeurIllisible {
 
     /// Est-ce un objet, des cases ecrites ensemble ?
     pub fn est_un_objet(&self) -> bool {
-        matches!(self.0, Value::Object(_))
+        matches!(self.valeur, Value::Object(_))
     }
 }
 
 /// Elle se reecrit telle qu'elle a ete lue.
 impl serde::Serialize for ValeurIllisible {
     fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
-        self.0.serialize(s)
+        self.valeur.serialize(s)
     }
 }
 
@@ -787,7 +839,7 @@ impl<'de, T: DeserializeOwned> serde::Deserialize<'de> for LueOuIllisible<T> {
         let mut lu = serde_json::Deserializer::from_str(&texte);
         match T::deserialize(&mut lu) {
             Ok(t) => Ok(LueOuIllisible::Lue(t)),
-            Err(_) => Ok(LueOuIllisible::Illisible(ValeurIllisible(v))),
+            Err(e) => Ok(LueOuIllisible::Illisible(ValeurIllisible { valeur: v, refus: RefusDuType::de(&e) })),
         }
     }
 }

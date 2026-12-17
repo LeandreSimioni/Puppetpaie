@@ -532,6 +532,34 @@ pub fn echecs_notes() -> MutexGuard<'static, VecDeque<Echoue>> {
     crate::memoire::tenu(les_echecs())
 }
 
+/// L'ECHEC NOTE OU EST NE LE REFUS DE PHRASE `message`, parmi les echecs notes `l` (`echecs_notes`) : le plus recent
+/// dont la phrase est celle du refus, l'y contient, ou y est contenue (un refus reformule garde sa phrase dans la sienne,
+/// `Echec::reformuler` ; une lecture de serde ajoute la sienne). Aucun : il a ete construit hors des constructeurs qui
+/// notent, ou il y a plus de trois minutes.
+pub fn ne_de<'l>(l: &'l VecDeque<Echoue>, message: &str) -> Option<&'l Echoue> {
+    let tete: String = message.chars().take(300).collect();
+    let porte = |e: &Echoue| !e.message.is_empty() && (e.message == tete || tete.contains(&e.message) || e.message.contains(tete.as_str()));
+    l.iter().rev().find(|e| porte(e))
+}
+
+impl Echoue {
+    /// SON ENDROIT, TEL QU'IL SE LIT PAREIL SUR CHAQUE MACHINE QUI A COMPILE : le chemin que le compilateur donne
+    /// (`std::panic::Location::file`) est relatif sur un poste, absolu sur une autre machine
+    /// (« /home/runner/…/atelier/sources/engagement/src/etats.rs », « C:\…\engagement\src\etats.rs ») ; il se lit en
+    /// barres droites et a partir du dossier de sa crate, celui qui precede son dernier `src/`
+    /// (« engagement/src/etats.rs:1260 »), sans colonne.
+    pub fn endroit(&self) -> String {
+        let ou = self.ou.replace('\\', "/");
+        match ou.rfind("/src/") {
+            Some(i) => match ou[..i].rfind('/') {
+                Some(j) => ou[j + 1..].to_string(),
+                None => ou,
+            },
+            None => ou,
+        }
+    }
+}
+
 // ============================================================================================ ce qui va a part
 
 /// CE QU'UN REFUS PORTE A PART, ecrit sans etiquette : l'objet rendu est celui de la variante. Un `Lieu` (un chemin, un

@@ -31,14 +31,13 @@
 use std::collections::{BTreeSet, HashSet};
 use std::sync::OnceLock;
 
-use regex::Regex;
 use sha2::{Digest, Sha256};
 
 use compagnie::incidents;
 use crate::importation::bulletins::DossierLu;
 use import::tri::Sorte;
 use droit::contexte::Contexte;
-use socle::texte::sans_accent;
+use crate::masque::{jeton, masquer_avec, plie};
 
 /// L'endroit, dans le journal des incidents.
 const OU: &str = "importation";
@@ -62,17 +61,6 @@ const MOTS_DES_PIECES: &[&str] = &[
     "VERSES", "VERSE", "CERTIFIE", "EXACTES", "INFORMATIONS", "FAIT", "LE", "CACHET",
 ];
 
-/// Un code de rubrique DSN, ou un mot (lettres et chiffres d'un seul tenant).
-fn jeton() -> &'static Regex {
-    static J: OnceLock<Regex> = OnceLock::new();
-    J.get_or_init(|| Regex::new(r"S\d{2}\.G\d{2}\.\d{2}(?:\.\d{3})?|[\p{L}\p{N}]+").expect("motif d'un mot"))
-}
-
-/// Un mot tel que le vocabulaire le compare : en capitales, sans accent.
-fn plie(mot: &str) -> String {
-    sans_accent(mot).to_uppercase()
-}
-
 /// Le vocabulaire : chaque mot des textes de la table de lecture livree (`bulletin_lu::textes_de_la_table`), et
 /// `MOTS_DES_PIECES`. Une table qui ne se lit pas se refuse : rien ne se masque sans elle.
 fn vocabulaire() -> socle::echec::R<&'static HashSet<String>> {
@@ -89,24 +77,6 @@ fn vocabulaire() -> socle::echec::R<&'static HashSet<String>> {
         }
     }
     Ok(V.get_or_init(|| v))
-}
-
-fn masquer_avec(texte: &str, vocabulaire: &HashSet<String>) -> String {
-    let mut sortie = String::with_capacity(texte.len());
-    let mut fin = 0;
-    for m in jeton().find_iter(texte) {
-        sortie.push_str(&texte[fin..m.start()]);
-        let mot = m.as_str();
-        let garde = (mot.starts_with('S') && mot.contains(".G")) || (mot.chars().all(char::is_alphabetic) && vocabulaire.contains(&plie(mot)));
-        if garde {
-            sortie.push_str(mot);
-        } else {
-            sortie.extend(mot.chars().map(|c| if c.is_numeric() { '9' } else { 'X' }));
-        }
-        fin = m.end();
-    }
-    sortie.push_str(&texte[fin..]);
-    sortie
 }
 
 /// La famille d'un document : la suite des mots du vocabulaire de sa premiere page, et le logiciel reconnu.

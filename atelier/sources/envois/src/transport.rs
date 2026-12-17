@@ -90,13 +90,17 @@ impl CeQuOnFaisait {
 pub fn panne_dite(faisait: CeQuOnFaisait, classe_du_statut: Classe, url: &Url, p: Panne) -> EchecApi {
     let qui = faisait.qui();
     let (classe, phrase, detail, code) = match p {
-        Panne::Statut { code, corps } => {
+        Panne::Statut { code, corps, authentifier } => {
             let motifs = match (faisait, &corps) {
                 (CeQuOnFaisait::Deposer(_), Ok(c)) if code == http::StatusCode::UNPROCESSABLE_ENTITY => motifs_du_rejet(c),
                 _ => Vec::new(),
             };
             let phrase = phrase_du_statut_dite(faisait, code, &motifs);
-            (Some(classe_du_statut), phrase, phrase_du_statut(code, &format!("sur {}", sans_secret(url.texte())), Some(debut_du_corps(corps, 800))), Some(code))
+            let mut detail = phrase_du_statut(code, &format!("sur {}", sans_secret(url.texte())), Some(debut_du_corps(corps, 800)));
+            if let Some(a) = authentifier {
+                detail.push_str(&format!("\n  WWW-Authenticate: {}", a));
+            }
+            (Some(classe_du_statut), phrase, detail, Some(code))
         }
         // « injoignable » : le mot que `sauvegarde::hors_ligne` lit pour dire que le reseau manque.
         Panne::Reseau(r) => {
@@ -229,8 +233,12 @@ fn phrase_du_statut(code: http::StatusCode, ou: &str, corps: Option<String>) -> 
 /// Ce qui peut mal tourner, en trois formes.
 #[derive(Debug)]
 pub enum Panne {
-    /// Un statut HTTP hors 2xx ; le corps, lu en entier (ou la panne de sa lecture).
-    Statut { code: http::StatusCode, corps: Result<Vec<u8>, Box<Panne>> },
+    /// Un statut HTTP hors 2xx ; le corps, lu en entier (ou la panne de sa lecture) ; l'en-tete `WWW-Authenticate` qui le
+    /// complete, quand la reponse en porte un : sur un 401, c'est lui qui distingue un mot de passe refuse ou expire d'un
+    /// declarant non inscrit au service (guide de l'API DSN v6.9, § 9.1.6 « Spécificités du code HTTP 401 »,
+    /// `atelier/reference/sources/gip-mds-api-dsn/gip-mds-guide-implementation-api-dsn-v6.9-20260904.txt`, l. 5338-5375 :
+    /// « Basic realm=«net-entreprises.fr» », « DSNLogin realm=«Utilisateur non-inscrit au service» »).
+    Statut { code: http::StatusCode, corps: Result<Vec<u8>, Box<Panne>>, authentifier: Option<String> },
     /// La connexion n'a pas abouti : la raison.
     Reseau(String),
     /// Une panne après l'envoi : son refus, né avec sa classe.
@@ -820,7 +828,7 @@ fn sur_le_reseau(r: &Requete) -> Result<(Vec<u8>, Entetes), Panne> {
     let attendu = entete(&entetes, "Content-Length").and_then(|v| Octets::ecrite(v.trim()));
     let brut = lire_corps(corps, r.delai, echeance, attendu, https);
     if !code.is_success() {
-        return Err(Panne::Statut { code, corps: brut.map_err(Box::new) });
+        return Err(Panne::Statut { code, corps: brut.map_err(Box::new), authentifier: entete(&entetes, "WWW-Authenticate").map(str::to_string) });
     }
     let mut brut = brut?;
     if entete(&entetes, "Content-Encoding") == Some("gzip") {

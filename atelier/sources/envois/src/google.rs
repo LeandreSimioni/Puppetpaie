@@ -159,7 +159,7 @@ pub fn panne_de_google(faisait: CeQuOnFaisait, url: &Url, p: Panne) -> ErreurGoo
     // Une raison sans phrase propre (`RaisonDeGoogle::phrase`) : la panne la dit, la raison reste.
     let mut raison_lue = None;
     let p = match p {
-        Panne::Statut { code, corps: Ok(corps) } => {
+        Panne::Statut { code, corps: Ok(corps), authentifier } => {
             // Le transport demande `gzip` : une reponse d'erreur peut arriver compressee.
             let corps = if corps.starts_with(&[0x1f, 0x8b]) {
                 match crate::transport::gunzip(&corps) {
@@ -180,10 +180,10 @@ pub fn panne_de_google(faisait: CeQuOnFaisait, url: &Url, p: Panne) -> ErreurGoo
                     }
                     None => {
                         raison_lue = Some(raison);
-                        Panne::Statut { code, corps: Ok(corps) }
+                        Panne::Statut { code, corps: Ok(corps), authentifier }
                     }
                 },
-                Ok(None) => Panne::Statut { code, corps: Ok(corps) },
+                Ok(None) => Panne::Statut { code, corps: Ok(corps), authentifier },
                 // Pas une erreur de Google : une panne brute, dans la classe de son refus, le statut garde.
                 Err(pas_de_google) => {
                     return ErreurGoogle { statut: Some(code), ..ErreurGoogle::from(crate::transport::panne_dite(faisait, Classe::Google, url, Panne::Brute(pas_de_google)).echec) };
@@ -191,7 +191,7 @@ pub fn panne_de_google(faisait: CeQuOnFaisait, url: &Url, p: Panne) -> ErreurGoo
             }
         }
         // Une reponse d'erreur dont le corps ne se lit pas : la panne de sa lecture, dans sa classe, et le statut.
-        Panne::Statut { code, corps: Err(illisible) } => {
+        Panne::Statut { code, corps: Err(illisible), .. } => {
             return ErreurGoogle { statut: Some(code), ..ErreurGoogle::from(crate::transport::panne_dite(faisait, Classe::Google, url, *illisible).echec) };
         }
         autre => autre,

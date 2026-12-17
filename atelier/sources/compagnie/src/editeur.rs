@@ -386,7 +386,7 @@ pub fn poster<C: Serialize + ?Sized, T: DeserializeOwned>(serveur: &Url, action:
             socle::forme::lire_texte::<T>(texte, "réponse illisible")
                 .map_err(|e| ErreurFilet::filet(format!("le serveur de l'éditeur est injoignable ({}).", e.phrase.trim_end_matches('.')), None))
         }
-        Err(Panne::Statut { code, corps }) => Err(ErreurFilet::filet(format!("le serveur de l'éditeur a répondu : {}", refus_dit(code, &corps)), Some(code))),
+        Err(Panne::Statut { code, corps, .. }) => Err(ErreurFilet::filet(format!("le serveur de l'éditeur a répondu : {}", refus_dit(code, &corps)), Some(code))),
         Err(Panne::Reseau(raison)) => Err(ErreurFilet::filet(format!("le serveur de l'éditeur est injoignable ({}).", raison.trim_end_matches('.')), None)),
         Err(Panne::Brute(e)) => match e.classe {
             // Une connexion rompue ou qui ne répond plus : le filet est injoignable.
@@ -424,7 +424,7 @@ fn post_au_filet(url: &Url, entetes: &[(&str, &str)], donnees: &[u8], delai: std
     let code = StatusCode::from_u16(r.code).map_err(|e| Panne::Reseau(format!("code HTTP {} illisible ({})", r.code, e)))?;
     match code.is_success() {
         true => Ok(r.corps),
-        false => Err(Panne::Statut { code, corps: Ok(r.corps) }),
+        false => Err(Panne::Statut { code, corps: Ok(r.corps), authentifier: None }),
     }
 }
 

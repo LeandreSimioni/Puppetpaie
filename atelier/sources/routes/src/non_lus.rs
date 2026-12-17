@@ -8,7 +8,8 @@
 //! UN INCIDENT PAR SORTE DE FICHE ET PAR CASE (ou cle inconnue) : son genre ne dit que cela, et un genre deja au journal
 //! ne se note plus. CE QUI PART NE PORTE RIEN DE REEL (regle de fond 9) : ni la valeur, ni la cle de la fiche (un nom,
 //! un NIR peuvent s'y trouver), ni aucune empreinte calculee sur l'une ou l'autre, qui se retrouverait par essais ; la
-//! sorte de fiche, la case ou la cle inconnue, le rang de la valeur datee.
+//! sorte de fiche, la case ou la cle inconnue, le rang de la valeur datee ; d'une valeur illisible, la classe du refus
+//! de son type et sa forme masquee (`masque` : toute lettre en `X`, tout chiffre en `9`).
 
 use std::collections::BTreeSet;
 
@@ -20,7 +21,9 @@ use droit::fiche::NonLu;
 const OU: &str = "fiches";
 
 /// Ce que l'incident dit d'une chose non lue : la sorte de fiche, la case (ou la cle inconnue) et le rang de la valeur
-/// datee ; ni la valeur, ni la cle de la fiche.
+/// datee ; ni la valeur, ni la cle de la fiche. D'une valeur illisible, ce que son type a dit en la refusant
+/// (`refus` : la classe et l'endroit du code, ou la categorie du refus de serde), le genre JSON de ce qui est ecrit
+/// (`ecrit` : texte, nombre, liste…) et sa forme masquee (`forme` : lettres en `X`, chiffres en `9`, `masque`).
 #[derive(serde::Serialize)]
 struct CeQuiPart<'a> {
     fiche: &'static str,
@@ -30,6 +33,12 @@ struct CeQuiPart<'a> {
     rang: Option<usize>,
     #[serde(skip_serializing_if = "Option::is_none")]
     cle_inconnue: Option<&'a str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    refus: Option<&'a str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    ecrit: Option<&'static str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    forme: Option<String>,
 }
 
 /// A CHAQUE GESTE SUR UNE COMPAGNIE : chaque (sorte de fiche, case) que ses fiches portent et ne lisent pas
@@ -52,15 +61,23 @@ pub(crate) fn noter(ctx: &Contexte) {
     for n in &non_lus {
         let fiche = n.fiche().nom().nom();
         let (genre, resume, part) = match n {
-            NonLu::Valeur { case, rang, .. } => (
+            NonLu::Valeur { case, rang, valeur, .. } => (
                 format!("valeur illisible : fiche {}, case {}", fiche, case),
                 format!("Une valeur de la case {} d'une fiche {} ne se lit pas : la compagnie la saisit de nouveau, rien ne se calcule d'ici là.", case, fiche),
-                CeQuiPart { fiche, case: Some(case.to_string()), rang: Some(*rang), cle_inconnue: None },
+                CeQuiPart {
+                    fiche,
+                    case: Some(case.to_string()),
+                    rang: Some(*rang),
+                    cle_inconnue: None,
+                    refus: Some(valeur.refus_du_type().texte()),
+                    ecrit: Some(valeur.genre()),
+                    forme: Some(crate::masque::masquer(&valeur.ecrite())),
+                },
             ),
             NonLu::Cle { cle, .. } => (
                 format!("clé inconnue : fiche {}, {}", fiche, cle),
                 format!("Une fiche {} porte la clé {}, que sa forme ne connaît pas : gardée, elle ne dit rien.", fiche, cle),
-                CeQuiPart { fiche, case: None, rang: None, cle_inconnue: Some(cle) },
+                CeQuiPart { fiche, case: None, rang: None, cle_inconnue: Some(cle), refus: None, ecrit: None, forme: None },
             ),
         };
         if !vus.insert(genre.clone()) || deja.contains(&incidents::empreinte(incidents::LOGICIEL, OU, &genre)) {
