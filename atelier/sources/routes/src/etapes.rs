@@ -2701,11 +2701,16 @@ impl<'a> Moteur<'a> {
             EtapeDuDepot::Test(r.etat)
         };
         // UN TEST REFUSE SE DIT, la ou l'on propose d'envoyer, avec le compte de ses anomalies, comme la boite du depot
-        // (`Repetition::anomalies`, `etats::anomalies_du_refus`) : elles-memes se lisent dans la boite, une par ligne.
-        let refus = (etape == EtapeDuDepot::Test(etats::EtatDuTest::TestRefuse)).then(|| match r.anomalies().len() {
-            0 => "test refusé".to_string(),
-            n => format!("test refusé : {}", socle::ecran::compte(n, "anomalie", "anomalies")),
-        });
+        // (`Repetition::anomalies`, `etats::anomalies_du_refus`) : elles-memes se lisent dans la boite, une par ligne. Un
+        // essai qui n'a pas abouti n'est pas un refus : la case le dit comme la boite (`etats::repetition`).
+        let refus = match etape {
+            EtapeDuDepot::Test(etats::EtatDuTest::TestRefuse) => Some(match r.anomalies().len() {
+                0 => "test refusé".to_string(),
+                n => format!("test refusé : {}", socle::ecran::compte(n, "anomalie", "anomalies")),
+            }),
+            EtapeDuDepot::Test(etats::EtatDuTest::ARefaire) => Some("l'essai n'a pas abouti".to_string()),
+            EtapeDuDepot::PaieChangee | EtapeDuDepot::Test(etats::EtatDuTest::Testee | etats::EtatDuTest::EnTest | etats::EtatDuTest::Ecrite) => None,
+        };
         Ok(Some((etape, premier, refus)))
     }
 
@@ -2736,6 +2741,7 @@ impl<'a> Moteur<'a> {
             EtapeDuDepot::Test(etats::EtatDuTest::EnTest) => deposer("Voir le test en cours…".into()),
             EtapeDuDepot::Test(etats::EtatDuTest::Testee) => deposer(format!("Envoyer {} testée…", nom)),
             EtapeDuDepot::Test(etats::EtatDuTest::TestRefuse) => deposer("Voir le refus du test…".into()),
+            EtapeDuDepot::Test(etats::EtatDuTest::ARefaire) => deposer(format!("Refaire le test de {}…", nom)),
         };
         Ok((Some(action), refus))
     }
