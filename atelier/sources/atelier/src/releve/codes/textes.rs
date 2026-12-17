@@ -195,6 +195,12 @@ pub static TEXTES: &[Texte] = &[
             // rupture d'un CDD pour inaptitude, 033) : le preavis de chaque
             // motif de rupture anticipee.
             Domaine { cle: "fin_de_cdd", titre: "La fin d'un CDD : a son terme, ou avant", numeros: &["L1243-1", "L1243-2", "L1243-3", "L1243-4", "L1243-5", "L1226-4-2", "L1226-4-3", "L1226-20"] },
+            // LE CDD A OBJET DEFINI (motif de recours « 06 », L1242-2, 6°) : sans terme precis, conclu pour une duree
+            // minimale (L1242-7, 6°), de 18 a 36 mois, non renouvelable (L1242-8-2), hors de la duree maximale des autres
+            // CDD (L1242-8-1, dernier alinea), et les mentions que son contrat porte en plus (L1242-12-1). Sa fin et sa
+            // rupture sont dans `fin_de_cdd` (L1243-1, al. 2 ; L1243-5). La 3252 l'ouvre aux cadres de son annexe IV
+            // (art. 2.1 a 2.7), la 1790 a ceux des sites de loisirs.
+            Domaine { cle: "cdd_objet_defini", titre: "Le CDD a objet defini", numeros: &["L1242-7", "L1242-8-1", "L1242-8-2", "L1242-12-1"] },
             // LE PREAVIS NON EFFECTUE, MOTIF PAR MOTIF.
             // L1234-5 est au chapitre du licenciement ; ce que les autres fins
             // de contrat en font est dans ces articles-ci : la demission
