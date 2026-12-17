@@ -820,6 +820,13 @@ pub fn repetition(lignes: &[Ligne], quoi: Acte, empreinte: &EmpreinteCourte, nom
         // l'erreur d'un depot que la plate-forme n'a pas pris sur la sienne (`Repetition::erreur_du_depot`) : la phrase dit
         // combien, ou que le depot n'a pas ete pris. Elle ne dit pas « ci-dessous » : `bilan-repetition` la rend sans
         // ecran.
+        // UN ESSAI QUI N'A PAS PU PARTIR (une coupure, la plate-forme injoignable ou en panne : `PanneDuDepot::Coupure`)
+        // n'a rien appris du fichier : rien n'y est a corriger, et il se refait.
+        (None, Some(r), _) if anomalies_du_refus(r).is_empty() && !r.accepte() && r.panne_du_depot() == Some(crate::ligne::PanneDuDepot::Coupure) => (
+            EtatDuTest::TestRefuse,
+            "Le test n'est pas parti".into(),
+            socle::phrase!("Essayé le {} : l'essai n'a pas pu partir jusqu'à la plate-forme. Il se refait tel quel.", r.quand().dit()),
+        ),
         (None, Some(r), _) => (
             EtatDuTest::TestRefuse,
             "Le test est refusé".into(),

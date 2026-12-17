@@ -238,9 +238,10 @@ pub fn agrafer(racine: &Path, d: Depot, detail: DetailDuDepot, recu: R<String>, 
     let reponse = match recu {
         Ok(r) => r,
         Err(e) => {
+            let panne = Some(crate::ligne::PanneDuDepot::de(&e));
             let ligne = match detail {
-                DetailDuDepot::Dsn { refuse, .. } => Ligne::Dsn(envoi_du_depot(&d, false, destinataire, None, &e.phrase, None, DetailDsn { erreur: Some(e.classe_notee().into()), ..refuse }, false)),
-                DetailDuDepot::Dpae { refuse, .. } => Ligne::Dpae(envoi_du_depot(&d, false, destinataire, None, &e.phrase, None, DetailDpae { erreur: Some(e.classe_notee().into()), ..refuse }, false)),
+                DetailDuDepot::Dsn { refuse, .. } => Ligne::Dsn(envoi_du_depot(&d, false, destinataire, None, &e.phrase, None, DetailDsn { erreur: Some(e.classe_notee().into()), panne, ..refuse }, false)),
+                DetailDuDepot::Dpae { refuse, .. } => Ligne::Dpae(envoi_du_depot(&d, false, destinataire, None, &e.phrase, None, DetailDpae { erreur: Some(e.classe_notee().into()), panne, ..refuse }, false)),
             };
             return Err(echec(racine, quoi, &d, ligne, e, suites));
         }

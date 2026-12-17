@@ -191,6 +191,15 @@ impl Ligne {
         }
     }
 
+    /// CE QUI A EMPECHE LE DEPOT d'une DSN ou d'une DPAE (`PanneDuDepot`), quand le journal le dit.
+    pub fn panne_du_depot(&self) -> Option<PanneDuDepot> {
+        match self {
+            Ligne::Dsn(e) => e.detail.panne,
+            Ligne::Dpae(e) => e.detail.panne,
+            _ => None,
+        }
+    }
+
     /// Le detail d'une DSN.
     pub fn dsn(&self) -> Option<&Envoi<DetailDsn, RetourOrganisme>> {
         match self {
@@ -333,6 +342,10 @@ pub struct DetailDsn {
     pub preuve: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub erreur: Option<String>,
+    /// Ce qui a empeche le depot (`PanneDuDepot`) ; vide pour un depot parti, ou pour un depot rate ecrit avant que le
+    /// journal le dise.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub panne: Option<PanneDuDepot>,
     pub reconstruit: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub logiciel: Option<String>,
@@ -380,6 +393,7 @@ impl DetailDsn {
         DetailDsn {
             preuve: None,
             erreur: None,
+            panne: None,
             reconstruit,
             logiciel: None,
             type_declaration: None,
@@ -420,6 +434,9 @@ pub struct DetailDpae {
     pub preuve: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub erreur: Option<String>,
+    /// Ce qui a empeche le depot (`PanneDuDepot`), comme pour une DSN.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub panne: Option<PanneDuDepot>,
     pub reconstruit: bool,
     pub repetition: Option<Ouverture>,
     pub embauches: Vec<EmbaucheDeclaree>,
@@ -429,7 +446,31 @@ pub struct DetailDpae {
 impl DetailDpae {
     /// Le detail d'un depot de ce logiciel (`reconstruit` faux) ou repris des certificats, sans embauche encore dite.
     pub fn nouveau(reconstruit: bool, certificat: bool) -> DetailDpae {
-        DetailDpae { preuve: None, erreur: None, reconstruit, repetition: None, embauches: Vec::new(), certificat }
+        DetailDpae { preuve: None, erreur: None, panne: None, reconstruit, repetition: None, embauches: Vec::new(), certificat }
+    }
+}
+
+/// CE QUI A EMPECHE UN DEPOT, dit une fois, quand il echoue (`depot_acte::agrafer`) : la plate-forme l'a refuse (le meme
+/// refus attendrait un autre depot du meme fichier), ou il n'a pas pu aller jusqu'a elle et revenir (une coupure, un
+/// delai depasse, la plate-forme injoignable ou en panne de son service : `PanneDuDepot::de`), et il se refait.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PanneDuDepot {
+    Refus,
+    Coupure,
+}
+
+impl PanneDuDepot {
+    /// La panne que dit l'echec `e` d'un depot : une coupure si c'est une panne de passage (`suites::panne_de_passage`)
+    /// ou celle d'un tiers qui ne dit rien du logiciel (`socle::echec::PanneDUnTiers::dit_quelque_chose_du_logiciel`) ;
+    /// un refus sinon.
+    pub fn de(e: &socle::echec::Echec) -> PanneDuDepot {
+        let muette = e.forme_a_part::<socle::echec::PanneDUnTiers>().is_some_and(|p| !p.dit_quelque_chose_du_logiciel());
+        if crate::suites::panne_de_passage(e) || muette {
+            PanneDuDepot::Coupure
+        } else {
+            PanneDuDepot::Refus
+        }
     }
 }
 
