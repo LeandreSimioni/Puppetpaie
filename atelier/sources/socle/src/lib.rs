@@ -34,7 +34,6 @@ pub mod piece;
 pub mod processus;
 pub mod secret;
 pub mod nfkd_ascii;
-#[cfg(any(windows, target_os = "wasi"))]
 pub mod systeme;
 pub mod tables_nfkc;
 pub mod temps;

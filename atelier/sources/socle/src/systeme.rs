@@ -1,7 +1,8 @@
 //! LES APPELS AU NOYAU DE WINDOWS : la memoire du poste, le disque libre, l'heritage d'une prise d'ecoute, l'attente de
 //! la fin d'un processus, la boite qui dit pourquoi le programme ne s'ouvre pas, le renommage ecrit sur le disque. C'est le seul endroit ou un entier signe est impose par l'exterieur (le `BOOL` de l'API, un
 //! `i32`) et le seul bloc `unsafe` du logiciel : chaque appel rend une valeur typee (des octets, un booleen), et le reste
-//! du logiciel ne voit ni l'API ni ses entiers. L'espace interdit `unsafe_code` (`deny`) : ce module le leve (et la
+//! du logiciel ne voit ni l'API ni ses entiers. Le meme vaut, hors Windows, du signal nul qui dit si un processus est
+//! parti (`processus_parti`, `kill` et son `pid_t`). L'espace interdit `unsafe_code` (`deny`) : ce module le leve (et la
 //! racine de la crate `onglet`, pour le seul attribut de ses exports).
 //!
 //! DANS LE NAVIGATEUR (WASI), l'hote JavaScript du module : la seule fonction qu'il lui fournit, le POST au filet
@@ -141,6 +142,58 @@ pub fn attendre_la_fin(pid: u32, delai: Duration) -> bool {
         CloseHandle(h);
         r == 0
     }
+}
+
+/// LE PROCESSUS `pid` EST-IL PARTI ? Vrai seulement si le noyau le dit : aucun processus ne porte ce numero
+/// (`ERROR_INVALID_PARAMETER` a l'ouverture), ou celui qui le porte est fini. Un processus qu'on n'a pas le droit
+/// d'ouvrir vit.
+#[cfg(windows)]
+pub fn processus_parti(pid: u32) -> bool {
+    extern "system" {
+        fn OpenProcess(acces: u32, heriter: i32, pid: u32) -> isize;
+        fn WaitForSingleObject(objet: isize, millisecondes: u32) -> u32;
+        fn CloseHandle(objet: isize) -> i32;
+        fn GetLastError() -> u32;
+    }
+    const SYNCHRONIZE: u32 = 0x0010_0000;
+    const ERROR_INVALID_PARAMETER: u32 = 87;
+    // SAFETY : appels du noyau sur un numero de processus ; la poignee ouverte est refermee.
+    unsafe {
+        let h = OpenProcess(SYNCHRONIZE, 0, pid);
+        if h == 0 {
+            return GetLastError() == ERROR_INVALID_PARAMETER;
+        }
+        let r = WaitForSingleObject(h, 0);
+        CloseHandle(h);
+        r == 0
+    }
+}
+
+/// LE PROCESSUS `pid` EST-IL PARTI ? Vrai seulement si le noyau le dit : le signal nul (`kill(pid, 0)`, qui ne
+/// signale rien) n'y trouve aucun processus (`ESRCH`). Un processus qu'on n'a pas le droit de signaler vit ; 0 et
+/// les numeros au-dela d'un `pid_t` ne designent aucun processus seul, et ne se disent pas partis.
+#[cfg(unix)]
+pub fn processus_parti(pid: u32) -> bool {
+    extern "C" {
+        fn kill(pid: i32, signal: i32) -> i32;
+    }
+    const ESRCH: i32 = 3;
+    let Ok(numero) = i32::try_from(pid) else { return false };
+    if numero <= 0 {
+        return false;
+    }
+    // SAFETY : le signal nul ne fait que demander au noyau si le processus existe.
+    match unsafe { kill(numero, 0) } {
+        0 => false,
+        _ => std::io::Error::last_os_error().raw_os_error() == Some(ESRCH),
+    }
+}
+
+/// Dans le navigateur (WASI), le logiciel est seul dans son onglet (`processus::numero`) : aucun autre processus ne se
+/// dit parti.
+#[cfg(target_os = "wasi")]
+pub fn processus_parti(_pid: u32) -> bool {
+    false
 }
 
 /// LE POST AU FILET PAR L'HOTE DU NAVIGATEUR : `demande` (la `DemandeALHote` de `garde_reseau`, en JSON) part par la

@@ -1,9 +1,8 @@
 //! Le verrou des compteurs : le fichier `config/.compteurs.verrou` qui exclut deux attributions de numeros
 //! simultanees ; son contenu dit qui le tient (`QUI pid N JJ/MM/AAAA HH:MM:SS`).
 //!
-//! Un verrou est un fichier cree en exclusif ; passe `delai` secondes le
-//! detenteur est tenu pour mort et on reprend la main ; le sortant ne retire
-//! que SA marque.
+//! Un verrou est un fichier cree en exclusif ; passe `delai` secondes, ou des que le noyau dit que le processus de sa
+//! marque est parti, le detenteur est tenu pour mort et on reprend la main ; le sortant ne retire que SA marque.
 
 use std::fs::OpenOptions;
 use std::io::{ErrorKind, Write};
@@ -95,7 +94,20 @@ fn lu(chemin: &Path) -> std::io::Result<Option<(AgeDuVerrou, String)>> {
     }
 }
 
-/// Prend le verrou, ou rend qui le tient. Un verrou plus vieux que `delai`
+/// LE NUMERO DU PROCESSUS QUI TIENT LE VERROU, lu dans sa marque (`marque` : `QUI pid N ...`) ; aucun si la marque
+/// n'en porte pas.
+fn pid_du_detenteur(detenteur: &str) -> Option<u32> {
+    let (_, apres) = detenteur.rsplit_once(" pid ")?;
+    apres.split(' ').next()?.parse().ok()
+}
+
+/// UN VERROU ABANDONNE : plus vieux que `delai`, ou tenu par un processus dont le noyau dit qu'il est parti
+/// (`systeme::processus_parti`) ; un detenteur mort ne rend jamais son verrou, on ne l'attend pas.
+fn abandonne(age: AgeDuVerrou, detenteur: &str, delai: Duration) -> bool {
+    !age.tient(delai) || pid_du_detenteur(detenteur).is_some_and(crate::systeme::processus_parti)
+}
+
+/// Prend le verrou, ou rend qui le tient. Un verrou abandonne (`abandonne` : trop vieux, ou son processus parti)
 /// est leve, une fois (`lever`), puis on retente. Une erreur d'ecriture (dossier
 /// absent...) est une erreur, pas un verrou tenu.
 pub fn prendre(chemin: &Path, marque: &str, delai: Duration) -> R<Result<(), Verrouille>> {
@@ -113,7 +125,7 @@ pub fn prendre(chemin: &Path, marque: &str, delai: Duration) -> R<Result<(), Ver
                     // Disparu entre-temps : on retente.
                     None => continue,
                 };
-                if age.tient(delai) || leve {
+                if !abandonne(age, &detenteur, delai) || leve {
                     return Ok(Err(Verrouille { chemin: chemin.to_path_buf(), detenteur, age }));
                 }
                 lever(chemin, &detenteur)?;
@@ -154,7 +166,7 @@ fn lever(chemin: &Path, abandonne: &str) -> R<()> {
 /// LE VERROU EST-IL TENU, sans le prendre : par qui, s'il est sur le disque et ne passe pas pour abandonne a ce `delai` ;
 /// aucun sinon (un verrou abandonne se levera a la prochaine prise).
 pub fn tenu(chemin: &Path, delai: Duration) -> R<Option<Verrouille>> {
-    Ok(lu(chemin).map_err(|e| crate::echec::du_disque(chemin, &e))?.filter(|(age, _)| age.tient(delai)).map(|(age, detenteur)| Verrouille { chemin: chemin.to_path_buf(), detenteur, age }))
+    Ok(lu(chemin).map_err(|e| crate::echec::du_disque(chemin, &e))?.filter(|(age, detenteur)| !abandonne(*age, detenteur, delai)).map(|(age, detenteur)| Verrouille { chemin: chemin.to_path_buf(), detenteur, age }))
 }
 
 /// Retire le verrou s'il porte encore NOTRE marque : si le delai a joue, un

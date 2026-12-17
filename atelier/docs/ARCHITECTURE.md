@@ -69,7 +69,8 @@ que par la structure :
   chaque racine le refuse (`#![forbid(unsafe_code)]`, qu'aucun `allow` ne lève : chaque bibliothèque, binaire, essai,
   exemple et script de construction de l'espace, sauf la bibliothèque du socle et celle de l'onglet ; la fenêtre et la
   fabrique, hors de l'espace, dans leur manifeste) ; seul `socle::systeme`, les
-  appels au noyau de Windows et à l'hôte du navigateur, le lève, et c'est le seul endroit où un entier signé est imposé
+  appels au noyau de Windows et à l'hôte du navigateur, et ailleurs le seul signal nul qui dit si un processus est
+  parti (`processus_parti`, que lit `socle::verrou`), le lève, et c'est le seul endroit où un entier signé est imposé
   par l'extérieur. La crate `onglet` le lève aussi, à sa racine, pour le seul attribut de ses exports (`no_mangle`),
   sans aucun bloc `unsafe` : rien ne la prend.
 - **L'ordre des crates** : chaque crate ne prend qu'à celles du dessous (« Les parties ») ; le calcul n'est que dans
