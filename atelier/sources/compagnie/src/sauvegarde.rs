@@ -147,6 +147,9 @@ pub struct Sauvegarde {
     pub persistant: Option<String>,
     /// Pas de reseau : arretee au premier dossier.
     pub hors_ligne: bool,
+    /// La compagnie quittee pendant le passage (`socle::laisser`) : arretee avant l'appel suivant au reseau, ce qui reste
+    /// part au passage suivant.
+    pub laissee: bool,
     /// Ce poste n'a pas la main sur le Drive de la compagnie : rien n'est parti.
     pub sans_la_main: Option<SansLaMain>,
 }
@@ -213,6 +216,9 @@ impl Sauvegarde {
         }
         if let Some(s) = &self.sans_la_main {
             return s.phrase();
+        }
+        if self.laissee {
+            return format!("Sauvegarde laissée en route ({} fichier(s) envoyé(s)) : la suite au prochain passage.", self.deposes.len());
         }
         let reporte = if self.reportes.is_empty() { String::new() } else { format!(" ; {} au prochain passage", combien(&self.reportes, "reporte", "reportes")) };
         if self.deposes.is_empty() {

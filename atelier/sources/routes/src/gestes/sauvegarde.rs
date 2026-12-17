@@ -62,6 +62,7 @@ pub fn sauvegarder(
         reportes: Vec::new(),
         persistant: None,
         hors_ligne: false,
+        laissee: false,
         sans_la_main: None,
     };
     // GOOGLE ABSENT POUR DE BON : le client a deja retente chaque appel (`drive::NOUVELLES_TENTATIVES`) ; apres
@@ -144,6 +145,11 @@ pub fn sauvegarder(
 
     for (dossier, fichiers) in par_dossier.iter().filter(|_| compagnie_id.is_some()) {
         let Some(cie) = compagnie_id.as_ref() else { break };
+        // LA COMPAGNIE QUITTEE (`socle::laisser`) : rien de ce qui reste n'entre a l'index, le passage suivant le reprend.
+        if socle::laisser::demande() {
+            resultat.laissee = true;
+            break;
+        }
         dire_l_avancement(&mut resultat);
         let segments = compagnie::sauvegarde::DossierDuDrive::segments(dossier.as_ref());
         let cle = compagnie::sauvegarde::DossierDuDrive::de(dossier.as_ref());
@@ -196,6 +202,10 @@ pub fn sauvegarder(
         let mut tries: Vec<&CheminRelatif> = fichiers.iter().collect();
         tries.sort();
         for relatif in tries {
+            if socle::laisser::demande() {
+                resultat.laissee = true;
+                break;
+            }
             if indisponibles_de_suite >= INDISPONIBLE_D_AFFILEE {
                 resultat.reportes.push(Reporte { quoi: relatif.to_string(), dossier: false, cause: GOOGLE_INDISPONIBLE.into() });
                 en_echec.insert(relatif.clone());
@@ -249,6 +259,11 @@ pub fn sauvegarder(
         }
     }
 
+    // LAISSEE EN ROUTE, le passage ne conclut rien : l'index reste celui d'avant, et le passage suivant retrouve dans le
+    // Drive, a leur empreinte, les fichiers deja partis.
+    if resultat.laissee {
+        return Ok(resultat);
+    }
     let maintenant = socle::temps::secondes();
     // SANS LA MAIN, rien n'est parti : l'index garde ce qu'il disait (sans index, un index qui ne dit aucun passage), et
     // note la main ailleurs. Une main illisible se dit avec son detail dans ce passage, et chez l'editeur la premiere fois.

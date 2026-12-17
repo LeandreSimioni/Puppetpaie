@@ -27,7 +27,9 @@ pub struct Veille {
     en_cours: AtomicBool,
     sauvegarde_en_cours: AtomicBool,
     tour_unique: Mutex<()>,
-    arretee: AtomicBool,
+    /// La compagnie quittee : plus de tour, et la sauvegarde en cours s'arrete avant son appel suivant au reseau
+    /// (`socle::laisser`, sous lequel elle part).
+    arretee: Arc<AtomicBool>,
     /// Sans fil (`routes::SANS_FIL`), le premier tour reste a faire : qui suit la veille le fait (`suivie`).
     du: AtomicBool,
     /// La sauvegarde qu'une reponse a dit suivre (`faire_suivre`), pas encore partie : le bandeau la dit en cours.
@@ -64,7 +66,7 @@ impl Veille {
             en_cours: AtomicBool::new(false),
             sauvegarde_en_cours: AtomicBool::new(false),
             tour_unique: Mutex::new(()),
-            arretee: AtomicBool::new(false),
+            arretee: Arc::new(AtomicBool::new(false)),
             du: AtomicBool::new(false),
             sauvegarde_due: Mutex::new(None),
             prochain: Mutex::new(None),
@@ -184,7 +186,8 @@ impl Veille {
         let releve = ChargeOuverture { jours: Some(self.jours), veille: Some(veille), incidents_editeur: Some(true), sauvegarder: Some(false), ..Default::default() };
         let mut erreur = self.passage(&releve).err();
         self.en_cours.store(false, Ordering::SeqCst);
-        if erreur.is_none() && sauvegarder {
+        // Quittee pendant la releve, la compagnie ne se sauvegarde pas : la sauvegarde part au passage suivant.
+        if erreur.is_none() && sauvegarder && !self.arretee.load(Ordering::SeqCst) {
             self.sauvegarde_en_cours.store(true, Ordering::SeqCst);
             let sauvegarde = ChargeOuverture {
                 jours: Some(self.jours),
@@ -194,7 +197,7 @@ impl Veille {
                 sauvegarde_seule: Some(true),
                 ..Default::default()
             };
-            erreur = self.passage(&sauvegarde).err();
+            erreur = socle::laisser::sur(&self.arretee, || self.passage(&sauvegarde)).err();
         }
         *tenu(&self.erreur) = erreur.map(|r| r.phrase);
         self.en_cours.store(false, Ordering::SeqCst);
@@ -281,7 +284,7 @@ impl Veille {
         let due = tenu(&self.sauvegarde_due).take();
         if let Some(s) = due {
             let erreur = match s.charge() {
-                Ok(c) => route(&self.racine, s.route(), &c).en_refus().err().map(|r| r.phrase),
+                Ok(c) => socle::laisser::sur(&self.arretee, || route(&self.racine, s.route(), &c)).en_refus().err().map(|r| r.phrase),
                 Err(e) => Some(e.phrase),
             };
             if let Some(e) = erreur {
@@ -300,8 +303,9 @@ impl Veille {
         self.en_cours.load(Ordering::SeqCst) || self.sauvegarde_en_cours()
     }
 
-    /// LA COMPAGNIE S'EN VA (`accueil::suppression`) : plus de tour, et celui qui aurait commence se finit avant qu'on
-    /// rende la main -- rien ne s'ecrit plus dans son dossier ensuite.
+    /// LA COMPAGNIE S'EN VA (le retour aux compagnies, `accueil::suppression`) : plus de tour ; la releve en cours se
+    /// finit, la sauvegarde en cours s'arrete avant son appel suivant au reseau (`socle::laisser`), avant qu'on rende la
+    /// main -- rien ne s'ecrit plus dans son dossier ensuite.
     pub fn arreter_et_attendre(&self) {
         self.arreter();
         // Hors de la marche : le tour en cours range ce qu'il a releve en une marche.

@@ -5344,7 +5344,10 @@ plusieurs compagnies entre dans chacune et y fait ses gestes, par les mêmes rou
   (`guichet::Escalier`) : la lettre d'un dépôt se porte, la boîte se relève (`releve_retours::ALaBoite::aller`, qui
   n'écrit rien), puis la marche suivante range ce qui est revenu, en jugeant sur ce qu'elle lit elle-même
   (`releve_retours::ranger`). Les autres sorties (la boîte courriel, le Drive, Google, le serveur de l'éditeur, la mise
-  à jour) se font hors d'elle (`marche::dehors`, que le transport prend, `transport::envoyer`).
+  à jour) se font hors d'elle (`marche::dehors`, que le transport prend, `transport::envoyer`). **Revenir aux compagnies
+  n'attend pas la sauvegarde** (#1003) : la veille quittée ne commence plus rien, sa relève en cours se finit, et sa
+  sauvegarde, partie sous son drapeau (`socle::laisser`), s'arrête avant son appel suivant au Drive, sans écrire d'index ;
+  le passage suivant reprend ce qui reste.
 - **Ce que la page lit est écrit** (#874) : chaque geste qui écrit refait, dans sa marche, ce qui dépend de lui (`routes::apres_l_ecriture`) ; `mois` et `demarrage` sont des routes comme les autres, qui lisent sans rien calculer, servies par le même chemin à la fenêtre et en ligne de commande. Une mise à jour ne réécrit rien d'elle-même : une paie validée reste telle qu'elle est écrite. La veille (réseau, coffre, relève, sauvegarde) ne démarre qu'à l'ouverture d'une compagnie.
 - **Les envois longs partent en fond** (#683 ; `routes::envois_en_fond`). Une route qui engage (sa fiche :
   `Acte::Engage` : la signature, les documents, le dépôt, la demande de fiche, le dossier, la régularisation CASC-SVP)

@@ -19,6 +19,7 @@ pub mod grandeurs;
 pub mod html;
 pub mod iban;
 pub mod json_ascii;
+pub mod laisser;
 pub mod lecture_xlsx;
 pub mod ligne;
 pub mod liste;
