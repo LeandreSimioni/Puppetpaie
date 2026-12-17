@@ -552,7 +552,7 @@ pub struct APart {
     /// (`droit::fiche::CaseARemplir`), avec l'endroit en mots et le lien qui y mene.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) remplir: Option<crate::fiches::CaseARemplirVue>,
-    /// La paie qu'un refus `ChapitreARecalculer` vise : son mois, et la place de son engagement
+    /// La paie qu'un refus `ChapitreARecalculer` vise : son mois, et le contrat de son engagement
     /// (`engagement::etats::PaieARecalculer`).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) paie: Option<engagement::etats::PaieARecalculer>,
@@ -585,7 +585,7 @@ impl APart {
     /// (`engagement::etats::PaieARecalculer`) se reprend typee.
     fn de(e: &Echec, a: &socle::echec::APart) -> R<APart> {
         if let Some(paie) = e.forme_a_part::<engagement::etats::PaieARecalculer>() {
-            return Ok(APart { paie: Some(*paie), ..APart::default() });
+            return Ok(APart { paie: Some(paie.clone()), ..APart::default() });
         }
         match crate::fiches::CaseARemplirVue::du_refus(e)? {
             Some(remplir) => Ok(APart { remplir: Some(remplir), ..APart::default() }),

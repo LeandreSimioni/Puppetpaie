@@ -211,7 +211,7 @@ impl RefusDuChapitre {
             Some(APart::Lieu(l)) => (Some(l.clone()), None, None),
             Some(APart::Forme(_)) => match (e.forme_a_part::<droit::fiche::CaseARemplir>(), e.forme_a_part::<crate::etats::PaieARecalculer>()) {
                 (Some(c), _) => (None, Some(c.clone()), None),
-                (None, Some(p)) => (None, None, Some(*p)),
+                (None, Some(p)) => (None, None, Some(p.clone())),
                 (None, None) => return Err(e),
             },
             Some(APart::Case(_)) => return Err(e),
@@ -224,7 +224,7 @@ impl RefusDuChapitre {
         let a_part = match (&self.lieu, &self.case, &self.paie) {
             (Some(l), _, _) => Some(socle::echec::APart::Lieu(l.clone())),
             (None, Some(c), _) => Some(socle::echec::APart::forme(c.clone())),
-            (None, None, Some(p)) => Some(socle::echec::APart::forme(*p)),
+            (None, None, Some(p)) => Some(socle::echec::APart::forme(p.clone())),
             (None, None, None) => None,
         };
         socle::echec::relu(self.classe, self.phrase.clone(), a_part)
