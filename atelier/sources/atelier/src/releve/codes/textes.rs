@@ -230,9 +230,10 @@ pub static TEXTES: &[Texte] = &[
             // son objet (L7123-5), la remuneration de l'enregistrement hors salaire (L7123-6), le salaire au moins un
             // pourcentage de ce que verse l'utilisateur (L7123-7), l'agence qui met ses mannequins a disposition
             // (L7123-12 : S21.G00.40.074, « 04 », `emplois::FicheDuCatalogue::mise_a_disposition`) et son contrat avec
-            // chaque mannequin (R7123-1). L7121-2 : les artistes du spectacle, auxquels l'annexe X de l'assurance
-            // chomage renvoie pour ses beneficiaires (art. 1er, § 2) et dont il ne nomme pas le mannequin.
-            Domaine { cle: "mannequins", titre: "Les mannequins et les agences de mannequins", numeros: &["L7121-2", "L7123-2", "L7123-3", "L7123-4", "L7123-5", "L7123-6", "L7123-7", "L7123-12", "R7123-1"] },
+            // chaque mannequin (R7123-1 ; R7123-2, signe par ses representants legaux s'il est mineur). L7121-2 : les
+            // artistes du spectacle, auxquels l'annexe X de l'assurance chomage renvoie pour ses beneficiaires
+            // (art. 1er, § 2) et dont il ne nomme pas le mannequin.
+            Domaine { cle: "mannequins", titre: "Les mannequins et les agences de mannequins", numeros: &["L7121-2", "L7123-2", "L7123-3", "L7123-4", "L7123-5", "L7123-6", "L7123-7", "L7123-12", "R7123-1", "R7123-2"] },
             // LA PRISE EN CHARGE DE L'ABONNEMENT DE TRANSPORT PUBLIC (ticket #349) : obligatoire (L3261-2), sa part et
             // sa base (R3261-1 a R3261-3), ses justificatifs (R3261-4, R3261-5), le moment du remboursement (R3261-6,
             // R3261-7), le refus quand d'autres indemnites couvrent deja le trajet (R3261-8), le temps partiel
