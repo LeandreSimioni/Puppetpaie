@@ -808,17 +808,24 @@ impl Forme {
                 Masque::ParCle(Box::new(move |cle| Ok(parties.iter().find(|p| p.cle == cle).map_or(Masque::Entier, |p| p.forme.masque()))))
             }
             Forme::Parties(_) | Forme::Rangees(_) => Masque::Entier,
-            Forme::Lignes => Masque::ParCle(Box::new(|cle| Ok(cle_de_ligne(cle).map_or(Masque::Entier, |c| Forme::de_la_cle(c).masque())))),
+            // Une cle que la ligne ne declare pas (son nom ne se lit pas en `engagement::ligne::Cle`) peut tout porter :
+            // entiere.
+            Forme::Lignes => Masque::ParCle(Box::new(|cle| {
+                Ok(match cle_de_ligne(cle) {
+                    Ok(c) => Forme::de_la_cle(c).masque(),
+                    Err(_) => Masque::Entier,
+                })
+            })),
         }
     }
 }
 
-/// LA CLE D'UNE LIGNE DE PAIE NOMMEE `nom`, telle que la ligne l'ecrit (`engagement::ligne::Cle`) ; aucune si elle n'en
-/// est pas une.
-fn cle_de_ligne(nom: &str) -> Option<engagement::ligne::Cle> {
+/// LA CLE D'UNE LIGNE DE PAIE NOMMEE `nom`, telle que la ligne l'ecrit (`engagement::ligne::Cle`), ou le refus d'un nom
+/// qu'elle ne declare pas.
+fn cle_de_ligne(nom: &str) -> Result<engagement::ligne::Cle, serde::de::value::Error> {
     use serde::de::IntoDeserializer;
     let d: serde::de::value::StrDeserializer<'_, serde::de::value::Error> = nom.into_deserializer();
-    serde::Deserialize::deserialize(d).ok()
+    serde::Deserialize::deserialize(d)
 }
 
 /// LES NATURES D'UNE CARTE ET LEURS CASES, chacune sa forme (`Forme::de_la_case`) : ce que le catalogue et la route etat

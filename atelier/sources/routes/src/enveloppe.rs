@@ -258,29 +258,34 @@ impl Charge {
     /// frontiere. La table des fiches qui ne dit pas une case refuse : la panne remonte, rien ne part a moitie masque.
     pub fn a_noter(&self, route: Route) -> R<socle::forme::ObjetMasque> {
         let champs: Vec<&'static crate::declaration::ChampDuType> = catalogue::FICHES.iter().flat_map(|l| l.iter()).filter(|f| f.route == route).flat_map(|f| f.charge.champs.iter()).collect();
-        // La fiche que la charge nomme : ses changements se lisent dans sa table. Illisible, chaque valeur se masque entiere.
-        let fiche: Option<droit::fiche::NomDeFiche> = self.objet.lire_une("nom", "la fiche").ok().flatten();
+        // La fiche que la charge nomme : ses changements se lisent dans sa table. Un nom qui ne se lit pas (`Err`) ou qu'elle
+        // ne donne pas ne dit aucune table : chaque valeur qui en depend se masque entiere (ci-dessous) ; la route, elle,
+        // refuse ce nom.
+        let fiche: R<Option<droit::fiche::NomDeFiche>> = self.objet.lire_une("nom", "la fiche");
         let de_la_cle = |cle: &str| -> R<Masque> {
             let Some(c) = champs.iter().find(|c| c.champ.nom == cle) else { return Ok(Masque::Entier) };
             Ok(match c.champ.forme {
                 // Deja masquee, par son nom (ci-dessous).
                 catalogue::Forme::MotDePasse => Masque::Clair,
-                _ if c.fiche => match fiche {
-                    Some(f) => Masque::ParCase {
-                        lu: crate::fiches::changement_lu(f),
+                _ if c.fiche => match &fiche {
+                    Ok(Some(f)) => Masque::ParCase {
+                        lu: crate::fiches::changement_lu(*f),
                         connue: |case| droit::fiche::CaseDeFiche::lire(case).is_some(),
-                        de_la_case: Box::new(move |case| match droit::fiche::CaseDeFiche::lire(case) {
-                            Some(case) => crate::fiches::masque_du_changement(f, case),
-                            None => Ok(Masque::Entier),
-                        }),
+                        de_la_case: {
+                            let f = *f;
+                            Box::new(move |case| match droit::fiche::CaseDeFiche::lire(case) {
+                                Some(case) => crate::fiches::masque_du_changement(f, case),
+                                None => Ok(Masque::Entier),
+                            })
+                        },
                     },
-                    None => Masque::Entier,
+                    Ok(None) | Err(_) => Masque::Entier,
                 },
                 // La cle d'une fiche : celle d'un spectacle, lue comme telle, en clair ; toute autre (un salarie, une fiche
                 // que la charge ne nomme pas lisiblement), entiere.
-                _ if matches!(c.masque, crate::declaration::MasqueDuType::CleDeLaFiche) => match fiche {
-                    Some(droit::fiche::NomDeFiche::Spectacle) => Masque::SiLisible { lu: socle::forme::se_lit::<Option<droit::contexte::IdSpectacle>>, si_lue: Box::new(Masque::Clair) },
-                    Some(droit::fiche::NomDeFiche::Salarie | droit::fiche::NomDeFiche::Entreprise) | None => Masque::Entier,
+                _ if matches!(c.masque, crate::declaration::MasqueDuType::CleDeLaFiche) => match &fiche {
+                    Ok(Some(droit::fiche::NomDeFiche::Spectacle)) => Masque::SiLisible { lu: socle::forme::se_lit::<Option<droit::contexte::IdSpectacle>>, si_lue: Box::new(Masque::Clair) },
+                    Ok(Some(droit::fiche::NomDeFiche::Salarie | droit::fiche::NomDeFiche::Entreprise) | None) | Err(_) => Masque::Entier,
                 },
                 _ if c.carte => Masque::ParCase {
                     lu: engagement::carte::Changements::UN_SE_LIT,
