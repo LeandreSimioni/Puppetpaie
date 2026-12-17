@@ -59,14 +59,12 @@ impl Verrouille {
     /// LA PHRASE D'UN VERROU TENU, ce que fait le geste qui le tient dit par `fait` (« numérote les documents »,
     /// « restaure ce dossier depuis le Drive ») : un geste de ce poste qui tient le verrou vit (parti, son verrou se
     /// serait leve) ; celui d'un autre poste, ou d'une marque sans poste (un dossier partage), vit peut-etre, et son
-    /// verrou se leve a son delai.
+    /// verrou se leve a son delai. La phrase ne nomme ni le poste (le nom d'une machine part avec un refus, dans un
+    /// incident) ni le nom interne de la marque (`marque`, « restauration du Drive ») : elle dit ce que fait le geste.
     pub fn message(&self, fait: &str) -> String {
         let d = detenteur_lu(&self.detenteur);
         if d.de_ce_poste() {
-            return format!(
-                "Un autre geste {} sur ce poste ({}), depuis {} s. Attendez qu'il finisse, puis refaites ce geste.",
-                fait, d.qui, self.age
-            );
+            return format!("Un autre geste {} sur ce poste, depuis {} s. Attendez qu'il finisse, puis refaites ce geste.", fait, self.age);
         }
         let reste = match self.age {
             AgeDuVerrou::Ecoule(e) => self.delai.saturating_sub(e),
@@ -74,12 +72,12 @@ impl Verrouille {
         };
         let minutes = reste.as_secs().div_ceil(60).max(1);
         let ou = match d.poste {
-            Some(p) => format!(" sur le poste « {} »", p),
-            None => String::new(),
+            Some(_) => " sur un autre poste",
+            None => "",
         };
         format!(
-            "Un autre geste {}{} ({}), depuis {} s. Attendez qu'il finisse, puis refaites ce geste. S'il a été interrompu, refaites-le dans {} min : la place sera libre.",
-            fait, ou, d.qui, self.age, minutes
+            "Un autre geste {}{}, depuis {} s. Attendez qu'il finisse, puis refaites ce geste. S'il a été interrompu, refaites-le dans {} min : la place sera libre.",
+            fait, ou, self.age, minutes
         )
     }
 }
@@ -102,11 +100,10 @@ pub fn marque(qui: &str, maintenant: &str) -> String {
     }
 }
 
-/// QUI TIENT LE VERROU, lu dans sa marque (`marque`) : son nom, le numero de son processus et son poste, quand elle les
-/// porte. Une marque d'avant le poste (`QUI pid N JJ/MM/AAAA HH:MM:SS`) se lit sans poste ; une marque sans numero
-/// est son nom entier.
+/// QUI TIENT LE VERROU, lu dans sa marque (`marque`) : le numero de son processus et son poste, quand elle les porte.
+/// Une marque d'avant le poste (`QUI pid N JJ/MM/AAAA HH:MM:SS`) se lit sans poste ; une marque sans numero, sans l'un
+/// ni l'autre.
 struct Detenteur<'a> {
-    qui: &'a str,
     pid: Option<u32>,
     poste: Option<&'a str>,
 }
@@ -126,15 +123,15 @@ impl Detenteur<'_> {
 }
 
 fn detenteur_lu(marque: &str) -> Detenteur<'_> {
-    let entier = Detenteur { qui: marque, pid: None, poste: None };
-    let Some((qui, apres)) = marque.rsplit_once(" pid ") else { return entier };
+    let entier = Detenteur { pid: None, poste: None };
+    let Some((_, apres)) = marque.rsplit_once(" pid ") else { return entier };
     let mut mots = apres.split(' ');
     let Some(pid) = mots.next().and_then(|n| n.parse().ok()) else { return entier };
     let poste = match mots.next() {
         Some("poste") => mots.next(),
         _ => None,
     };
-    Detenteur { qui, pid: Some(pid), poste }
+    Detenteur { pid: Some(pid), poste }
 }
 
 fn age_du_verrou(chemin: &Path) -> std::io::Result<AgeDuVerrou> {
