@@ -37,9 +37,18 @@
 #                     --publier-github`, compagnie/src/maj.rs) : une archive de mise a jour par systeme fabrique et celle de
 #                     tous, et celle des fictives, chacune verifiee contre CLE_PUBLIQUE_GITHUB, `derniere.json` qui les
 #                     nomme, et a cote les archives d'installation ; il refuse une version qui n'est pas plus recente que
-#                     la derniere Release. La forme de chacune est verifiee, puis une Release GitHub `v<version>` porte ces
-#                     archives, `derniere.json` et l'installeur : toutes les installations la lisent (maj.rs,
-#                     DEPOT_PAR_DEFAUT, `releases/latest/download`).
+#                     la derniere Release. Puis chaque archive d'installation de Linux s'ouvre (`garde/installations.js`).
+#
+# CE QUI PART S'OUVRE, OU RIEN NE PART (Leandre, 17/12/2026 : « il vaut mieux une version precedente qu'une nouvelle
+# version qui s'ouvre pas ») : trois gardes lancent ce qu'une compagnie recevra, et un rouge arrete tout avant la Release.
+#   essayer-windows   (Windows, apres fabriquer) : l'installeur sans clic, la fenetre qui sert l'accueil, ouvre les
+#                     fictives et tient lancee (`garde/installations.js`).
+#   publier           (ci-dessus) : les archives d'installation de Linux et le dossier portable.
+#   essayer-maj       (apres publier) : l'installation Linux de la derniere Release se met a jour par son propre code
+#                     vers ce qui vient d'etre signe, et ses compagnies s'ouvrent avec la neuve (`garde/mise-a-jour.js`).
+#   4. sortir         la forme de chaque archive est verifiee, puis une Release GitHub `v<version>` porte ces archives,
+#                     `derniere.json` et l'installeur : toutes les installations la lisent (maj.rs, DEPOT_PAR_DEFAUT,
+#                     `releases/latest/download`).
 #
 # Le numero de version est la date du jour (AAAA.MM.JJ, lue JJ.MM.AAAA), posee par le flux ; `.2`, `.3`... le meme jour.
 # Les programmes Mac ne sont pas signes par Apple (aucun texte depose ici ne dit ce que macOS en exige).
@@ -386,7 +395,7 @@ jobs:
     runs-on: ubuntu-24.04
     environment: publication
     permissions:
-      contents: write
+      contents: read
     steps:
       # Le garde de ce qui part, seul du depot : le reste vient des artefacts.
       - uses: actions/checkout@v4
@@ -435,6 +444,68 @@ jobs:
       # Rouge, pas de Release : toutes les installations gardent la version d'avant.
       - name: Ce qui part s'ouvre
         run: node depot/atelier/outils/garde/installations.js sortie
+
+      # Ce qui est signe, pour la Release (`sortir`) ; et, a part, ce dont la mise a jour a besoin (`essayer-maj`).
+      - name: Ce qui est signe
+        run: |
+          tar -cf signee.tar sortie publication logiciel/donnees/fictives-livrees.json
+          V="$(jq -r .version sortie/derniere.json)"
+          mkdir -p a-essayer
+          cp sortie/derniere.json "sortie/puppetpaie-$V-linux.zip" "sortie/puppetpaie-$V-fictives.zip" a-essayer/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: signee
+          path: signee.tar
+          retention-days: 7
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: a-essayer
+          path: a-essayer/
+          retention-days: 1
+          if-no-files-found: error
+
+  # LA MISE A JOUR POUR DE VRAI : l'installation Linux de la derniere Release, avec ses fictives, recoit la neuve par son
+  # propre code depuis ce qui vient d'etre signe (`maj/reglage.json`), la verifie, la controle, l'applique, et ses
+  # compagnies s'ouvrent avec la neuve (`atelier/outils/garde/mise-a-jour.js`). Sur la derniere Ubuntu : la version
+  # d'avant a pu etre compilee sur une Ubuntu plus recente que celle de `fabriquer` (jusqu'a la 2026.12.17), et la
+  # neuve demarre partout ou demarre la 24.04. WebKitGTK : le controle lance la fenetre neuve, comme sur un poste.
+  # Rouge, pas de Release : toutes les installations gardent la version d'avant.
+  essayer-maj:
+    needs: publier
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: atelier/outils/garde
+      - uses: actions/download-artifact@v4
+        with:
+          name: a-essayer
+          path: a-essayer
+      - name: La derniere Release, telle qu'une compagnie l'a
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q libwebkit2gtk-4.1-0
+          D="$(gh release list -R "$DEPOT" --limit 1 --exclude-drafts --exclude-pre-releases --json tagName --jq '.[0].tagName // ""')"
+          [ -n "$D" ] || { echo "::error::Aucune Release d'avant a mettre a jour."; exit 1; }
+          mkdir avant
+          gh release download "$D" -R "$DEPOT" --pattern '*-linux-installation.zip' --pattern '*-fictives.zip' --dir avant
+          ls -l avant
+      - name: La mise a jour de la derniere Release a la neuve
+        run: node atelier/outils/garde/mise-a-jour.js a-essayer avant/*-linux-installation.zip avant/*-fictives.zip
+
+  sortir:
+    needs: [fabriquer, publier, essayer-maj]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: signee
+      - name: Ce qui est signe
+        run: tar -xf signee.tar
 
       # Exactement les archives choisies, ou rien : le moteur fait l'archive d'un systeme quand sa fenetre est dans
       # `logiciel/`, et celle de tous dit sous `systemes` ce qu'elle porte.
