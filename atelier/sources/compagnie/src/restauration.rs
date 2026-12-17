@@ -220,7 +220,7 @@ impl VerrouDeRestauration {
     pub fn prendre(cible: &Path) -> socle::echec::R<VerrouDeRestauration> {
         let nom = NomDeFichier::du(cible)?;
         let p = cible.with_file_name(format!(".restauration-{}.verrou", nom));
-        let qui = socle::verrou::marque("restauration du Drive", socle::processus::numero(), &socle::paris::ecrit::seconde::texte(socle::temps::secondes()));
+        let qui = socle::verrou::marque("restauration du Drive", &socle::paris::ecrit::seconde::texte(socle::temps::secondes()));
         match socle::verrou::Verrou::prendre(&p, &qui, socle::verrou::DELAI_VERROU).map_err(|m| m.reclasser(socle::echec::Classe::Disque))? {
             Ok(verrou) => Ok(VerrouDeRestauration { cible: cible.to_path_buf(), verrou }),
             Err(_) => Err(socle::echec::erreur(socle::echec::Classe::Refuse, "Un autre geste tient déjà ce dossier sur ce poste (une reprise, un abandon) : réessayer quand il aura fini. Rien n'est fait.")),

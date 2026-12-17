@@ -1616,7 +1616,7 @@ pub fn envoyer(racine: &Path) -> BilanIncidents {
     // noter. Note juste apres sa derniere lecture, une ligne n'y serait plus : il relit donc l'attente une fois le verrou
     // rendu, et refait un tour s'il y trouve une ligne qu'il n'a pas tentee. Aucune ne reste ainsi en attente faute de
     // passage ; une panne la laisse attendre, et l'ouverture suivante (ou le prochain incident) la refait partir.
-    let marque = socle::verrou::marque("incidents", socle::processus::numero(), &socle::paris::ecrit::seconde::texte(socle::temps::secondes()));
+    let marque = socle::verrou::marque("incidents", &socle::paris::ecrit::seconde::texte(socle::temps::secondes()));
     let mut tentes: Vec<(CleDIncident, Moment)> = Vec::new();
     loop {
         match Verrou::prendre(&p.with_file_name(".envoi.verrou"), &marque, socle::verrou::DELAI_VERROU) {

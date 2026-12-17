@@ -28,14 +28,17 @@ fn ecrire_json_en_lf_avec_saut_final_et_dossiers() {
 fn le_verrou_se_prend_se_refuse_se_rend() {
     let d = dossier("verrou");
     let p = d.join(".compteurs.verrou");
-    assert_eq!(verrou::prendre(&p, "moi pid 1 x", verrou::DELAI_VERROU).unwrap(), Ok(()));
-    assert_eq!(std::fs::read_to_string(&p).unwrap(), "moi pid 1 x");
-    let refus = verrou::prendre(&p, "autre pid 2 y", verrou::DELAI_VERROU).unwrap().unwrap_err();
-    assert_eq!(refus.detenteur, "moi pid 1 x");
+    // La marque de ce processus, sur ce poste : il vit, son verrou tient.
+    let moi = verrou::marque("moi", "x");
+    let autre = verrou::marque("autre", "y");
+    assert_eq!(verrou::prendre(&p, &moi, verrou::DELAI_VERROU).unwrap(), Ok(()));
+    assert_eq!(std::fs::read_to_string(&p).unwrap(), moi);
+    let refus = verrou::prendre(&p, &autre, verrou::DELAI_VERROU).unwrap().unwrap_err();
+    assert_eq!(refus.detenteur, moi);
     // Le sortant ne retire que le sien.
-    verrou::rendre(&p, "autre pid 2 y").unwrap();
+    verrou::rendre(&p, &autre).unwrap();
     assert!(p.exists());
-    verrou::rendre(&p, "moi pid 1 x").unwrap();
+    verrou::rendre(&p, &moi).unwrap();
     assert!(!p.exists());
 }
 
@@ -45,6 +48,7 @@ fn un_verrou_perime_est_repris() {
     let p = d.join(".compteurs.verrou");
     std::fs::write(&p, "mort pid 9 z").unwrap();
     // Delai nul : tout verrou existant est deja abandonne.
-    assert_eq!(verrou::prendre(&p, "moi pid 1 x", std::time::Duration::ZERO).unwrap(), Ok(()));
-    assert_eq!(std::fs::read_to_string(&p).unwrap(), "moi pid 1 x");
+    let moi = verrou::marque("moi", "x");
+    assert_eq!(verrou::prendre(&p, &moi, std::time::Duration::ZERO).unwrap(), Ok(()));
+    assert_eq!(std::fs::read_to_string(&p).unwrap(), moi);
 }

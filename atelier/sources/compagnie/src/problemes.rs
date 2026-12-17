@@ -474,7 +474,7 @@ fn verrouiller(racine: &Path) -> R<Option<Verrou>> {
     if let Some(d) = p.parent() {
         std::fs::create_dir_all(d).map_err(|e| socle::echec::du_disque(&d, &e).reclasser(Classe::Disque))?;
     }
-    let marque = socle::verrou::marque("signalements", socle::processus::numero(), &socle::paris::ecrit::seconde::texte(socle::temps::secondes()));
+    let marque = socle::verrou::marque("signalements", &socle::paris::ecrit::seconde::texte(socle::temps::secondes()));
     let fin = std::time::Instant::now() + std::time::Duration::from_secs(10);
     loop {
         match Verrou::prendre(&p, &marque, socle::verrou::DELAI_VERROU).map_err(|e| e.reclasser(Classe::Disque))? {
@@ -685,7 +685,7 @@ fn passage(racine: &Path) -> R<BilanMessages> {
     if let Some(d) = p.parent() {
         std::fs::create_dir_all(d).map_err(|e| socle::echec::du_disque(&d, &e).reclasser(Classe::Disque))?;
     }
-    let marque = socle::verrou::marque("signalements-envoi", socle::processus::numero(), &socle::paris::ecrit::seconde::texte(socle::temps::secondes()));
+    let marque = socle::verrou::marque("signalements-envoi", &socle::paris::ecrit::seconde::texte(socle::temps::secondes()));
     let _envoi = match Verrou::prendre(&p, &marque, socle::verrou::DELAI_VERROU).map_err(|e| e.reclasser(Classe::Disque))? {
         Ok(v) => v,
         Err(socle::verrou::Verrouille { .. }) => return Ok(bilan(0, en_ordre(racine)?.iter().filter(|l| en_attente(l)).count(), None, true)),
@@ -827,7 +827,7 @@ pub fn reprendre_l_ancienne_boite(racine: &Path) -> R<usize> {
     for nom in [VERROU_BOITE, VERROU_ENVOI] {
         let p = chemin_signalements(racine).with_file_name(nom);
         if p.is_file() {
-            let marque = socle::verrou::marque("signalements-reprise", socle::processus::numero(), &socle::paris::ecrit::seconde::texte(socle::temps::secondes()));
+            let marque = socle::verrou::marque("signalements-reprise", &socle::paris::ecrit::seconde::texte(socle::temps::secondes()));
             let _pris = Verrou::prendre(&p, &marque, socle::verrou::DELAI_VERROU).map_err(|e| e.reclasser(Classe::Disque))?;
         }
     }

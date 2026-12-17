@@ -2,7 +2,7 @@
 //! la fin d'un processus, la boite qui dit pourquoi le programme ne s'ouvre pas, le renommage ecrit sur le disque. C'est le seul endroit ou un entier signe est impose par l'exterieur (le `BOOL` de l'API, un
 //! `i32`) et le seul bloc `unsafe` du logiciel : chaque appel rend une valeur typee (des octets, un booleen), et le reste
 //! du logiciel ne voit ni l'API ni ses entiers. Le meme vaut, hors Windows, du signal nul qui dit si un processus est
-//! parti (`processus_parti`, `kill` et son `pid_t`). L'espace interdit `unsafe_code` (`deny`) : ce module le leve (et la
+//! parti (`processus_parti`, `kill` et son `pid_t`), et du nom du poste (`nom_du_poste`, `gethostname`). L'espace interdit `unsafe_code` (`deny`) : ce module le leve (et la
 //! racine de la crate `onglet`, pour le seul attribut de ses exports).
 //!
 //! DANS LE NAVIGATEUR (WASI), l'hote JavaScript du module : la seule fonction qu'il lui fournit, le POST au filet
@@ -194,6 +194,42 @@ pub fn processus_parti(pid: u32) -> bool {
 #[cfg(target_os = "wasi")]
 pub fn processus_parti(_pid: u32) -> bool {
     false
+}
+
+/// LE NOM DE CE POSTE, tel que le noyau le donne (`GetComputerNameW`) ; aucun s'il ne le donne pas.
+#[cfg(windows)]
+pub fn nom_du_poste() -> Option<String> {
+    extern "system" {
+        fn GetComputerNameW(nom: *mut u16, longueur: *mut u32) -> i32;
+    }
+    let mut nom = [0u16; 256];
+    let mut longueur = nom.len() as u32;
+    // SAFETY : un tampon vivant et sa longueur en caracteres ; l'appel y ecrit le nom et pose sa longueur, sans le zero.
+    match unsafe { GetComputerNameW(nom.as_mut_ptr(), &mut longueur) } != 0 {
+        true => Some(String::from_utf16_lossy(&nom[..(longueur as usize).min(nom.len())])),
+        false => None,
+    }
+}
+
+/// LE NOM DE CE POSTE, tel que le noyau le donne (`gethostname`) ; aucun s'il ne le donne pas.
+#[cfg(unix)]
+pub fn nom_du_poste() -> Option<String> {
+    extern "C" {
+        fn gethostname(nom: *mut u8, longueur: usize) -> i32;
+    }
+    let mut nom = [0u8; 256];
+    // SAFETY : un tampon vivant et sa longueur ; l'appel y ecrit le nom, termine par zero s'il y tient.
+    if unsafe { gethostname(nom.as_mut_ptr(), nom.len()) } != 0 {
+        return None;
+    }
+    let fin = nom.iter().position(|&o| o == 0)?;
+    Some(String::from_utf8_lossy(&nom[..fin]).into_owned())
+}
+
+/// Dans le navigateur (WASI), le logiciel est seul dans son onglet : aucun poste ne se nomme.
+#[cfg(target_os = "wasi")]
+pub fn nom_du_poste() -> Option<String> {
+    None
 }
 
 /// LE POST AU FILET PAR L'HOTE DU NAVIGATEUR : `demande` (la `DemandeALHote` de `garde_reseau`, en JSON) part par la
