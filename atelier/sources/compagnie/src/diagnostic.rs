@@ -1010,17 +1010,52 @@ pub fn page() -> Option<PageDite> {
 
 // ===================================================================================================== les echecs
 
-/// La trace d'un refus de route : l'endroit ou son echec a ete construit (celui qui porte son message, sur quelque fil
-/// que ce soit), et la chaine des echecs construits avant lui sur le
-/// meme fil, depuis `debut` (le debut de la route) ou cinq secondes avant lui. `None` : aucun echec note ne s'y rattache.
-pub fn trace_du_refus(racine: &Path, message: &str, debut: u64) -> Option<String> {
-    let l = socle::echec::echecs_notes();
+/// L'ECHEC NOTE OU EST NE LE REFUS DE PHRASE `message`, parmi les echecs notes (`socle::echec::echecs_notes`) : le plus
+/// recent dont la phrase est celle du refus, l'y contient, ou y est contenue (un refus reformule garde sa phrase dans la
+/// sienne, `Echec::reformuler`). Aucun : il a ete construit hors des constructeurs qui notent, ou il y a plus de trois
+/// minutes.
+fn ne_dans<'l>(l: &'l VecDeque<Echoue>, message: &str) -> Option<&'l Echoue> {
     let tete: String = message.chars().take(300).collect();
     let porte = |e: &Echoue| !e.message.is_empty() && (e.message == tete || tete.contains(&e.message) || e.message.contains(tete.as_str()));
+    l.iter().rev().find(|e| porte(e))
+}
+
+/// L'ENDROIT DU CODE OU EST NE LE REFUS DE PHRASE `message` (`ne_dans`) : son `fichier:ligne`, tel que `#[track_caller]`
+/// le donne (`socle::echec::noter_echec`), sans colonne, a partir de la crate qui le porte (`endroit_du_code`). `None` :
+/// aucun echec note ne s'y rattache. C'est lui qui separe deux causes d'un meme refus en deux incidents
+/// (`incidents::genre_d_un_refus`).
+pub fn endroit_du_refus(message: &str) -> Option<String> {
+    let l = socle::echec::echecs_notes();
+    ne_dans(&l, message).map(|e| endroit_du_code(&e.ou))
+}
+
+/// UN ENDROIT DU CODE QUI SE LIT PAREIL SUR CHAQUE MACHINE QUI A COMPILE : le chemin que le compilateur donne
+/// (`std::panic::Location::file`) est relatif sur un poste, absolu sur une autre machine
+/// (« /home/runner/…/atelier/sources/engagement/src/etats.rs », « C:\…\engagement\src\etats.rs ») ; il se lit en barres
+/// droites et a partir du dossier de sa crate, celui qui precede son dernier `src/` (« engagement/src/etats.rs:1260 »).
+fn endroit_du_code(ou: &str) -> String {
+    let ou = ou.replace('\\', "/");
+    match ou.rfind("/src/") {
+        Some(i) => match ou[..i].rfind('/') {
+            Some(j) => ou[j + 1..].to_string(),
+            None => ou,
+        },
+        None => ou,
+    }
+}
+
+/// La trace d'un refus : l'endroit ou son echec a ete construit (celui qui porte son message, sur quelque fil que ce
+/// soit, `ne_dans`), et la chaine des echecs construits avant lui sur le meme fil, depuis `debut` (le debut de la route
+/// qui l'a rendu, quand on le sait) ou cinq secondes avant lui. `None` : aucun echec note ne s'y rattache.
+pub fn trace_du_refus(racine: &Path, message: &str, debut: Option<u64>) -> Option<String> {
+    let l = socle::echec::echecs_notes();
     let ici = socle::echec::fil_courant();
-    let (fil, jusqu_a, depuis, endroit) = match l.iter().rev().find(|e| porte(e)) {
-        Some(e) => (e.fil.clone(), e.t, if e.fil == ici { debut.min(e.t) } else { e.t.saturating_sub(5_000) }, Some(e)),
-        None => (ici, u64::MAX, debut, None),
+    let endroit = ne_dans(&l, message);
+    let (fil, jusqu_a, depuis) = match (endroit, debut) {
+        (Some(e), Some(d)) if e.fil == ici => (e.fil.clone(), e.t, d.min(e.t)),
+        (Some(e), Some(_) | None) => (e.fil.clone(), e.t, e.t.saturating_sub(5_000)),
+        (None, Some(d)) => (ici, u64::MAX, d),
+        (None, None) => return None,
     };
     let chaine: Vec<&Echoue> = l.iter().filter(|e| e.fil == fil && e.t >= depuis && e.t <= jusqu_a).collect();
     if chaine.is_empty() && endroit.is_none() {

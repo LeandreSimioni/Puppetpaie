@@ -562,13 +562,14 @@ pub(crate) fn noter_le_texte_qui_ne_se_pose_pas(racine: &std::path::Path, idcc: 
     let resume = format!("Le texte {} de la convention {} ne se pose pas dans le dossier de la compagnie : {}", quel, idcc, e.phrase);
     let ou = format!("convention/texte-{}", quel);
     let quoi = format!("texte {} qui ne se pose pas", quel);
+    let trace = compagnie::diagnostic::trace_du_refus(racine, &e.phrase, None);
     let note = compagnie::incidents::Note {
         nature: compagnie::incidents::LOGICIEL,
         resume: &resume,
         ou: &ou,
         quoi: &quoi,
         detail: idcc,
-        trace: None,
+        trace: trace.as_deref(),
         sans_contexte: true,
     };
     if let Err(n) = compagnie::incidents::noter(racine, &note) {

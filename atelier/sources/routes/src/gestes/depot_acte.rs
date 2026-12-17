@@ -1256,13 +1256,14 @@ fn noter_la_demande_restee(racine: &Path, mode: Mode, salarie: Option<&IdSalarie
         return;
     }
     let resume = format!("La demande de taux de prélèvement à la source n'est pas partie : {}", raison);
+    let trace = compagnie::diagnostic::trace_du_refus(racine, raison, None);
     let note = compagnie::incidents::Note {
         nature: compagnie::incidents::LOGICIEL,
         resume: &resume,
         ou: "demande-de-taux",
         quoi: "demande de taux restée à faire",
         detail: DemandeDeTauxRestee { salarie, mois, raison },
-        trace: None,
+        trace: trace.as_deref(),
         sans_contexte: false,
     };
     if let Err(e) = compagnie::incidents::noter(racine, &note) {

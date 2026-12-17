@@ -50,12 +50,10 @@ struct DeLaCommande {
 }
 
 impl Cadre {
-    /// Un plantage : une ligne dans le journal des incidents (sa classe et sa nature), puis la phrase seule a l'ecran
-    /// (sortie d'erreur), code 1.
+    /// Un plantage : une ligne dans le journal des incidents (sa classe, sa nature, et la commande qui l'a rencontre,
+    /// refus comme panne), puis la phrase seule a l'ecran (sortie d'erreur), code 1.
     pub fn plantage(&self, e: Echec) -> ExitCode {
-        let nature = ::compagnie::incidents::nature_de(e.classe);
-        let ou = if nature == ::compagnie::incidents::REFUS { self.commande } else { "" };
-        if let Err(f) = ::compagnie::incidents::depuis_exception(&self.racine, e.classe, &e.en_lignes(), Some(nature), ou, DeLaCommande { commande: self.commande }, None) {
+        if let Err(f) = ::compagnie::incidents::depuis_exception(&self.racine, e.classe, &e.en_lignes(), None, self.commande, DeLaCommande { commande: self.commande }, None) {
             eprintln!("(Ce refus ne se note pas au journal des incidents : {})", f.phrase);
         }
         eprintln!("{}", e.phrase);

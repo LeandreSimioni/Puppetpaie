@@ -266,10 +266,10 @@ fn noter_incident_depot(racine: &std::path::Path, d: &envois::suites::DepotRefus
         &compagnie::incidents::Note {
             nature: if d.quoi == documents::Acte::Dsn { compagnie::incidents::DSN } else { compagnie::incidents::DPAE },
             ou: &format!("depot-{}", d.quoi.nom()),
-            quoi: socle::echec::classe_notee(d.classe),
+            quoi: &compagnie::incidents::genre_d_un_refus(d.classe, &d.message),
             resume: &d.message,
             detail: DetailDuDepotRefuse { mode: d.mode, apres_test_conforme: apres_test, repetition: d.repetition.as_ref(), a_part: d.a_part.as_ref() },
-            trace: None,
+            trace: compagnie::diagnostic::trace_du_refus(racine, &d.message, None).as_deref(),
             sans_contexte: false,
         },
     )?;

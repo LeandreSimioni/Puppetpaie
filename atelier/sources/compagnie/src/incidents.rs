@@ -629,7 +629,8 @@ pub fn noter_retour_illisible(racine: &Path, p: &envois::retours::PieceIllisible
     if lignes(&chemin(racine))?.iter().any(|l| l.empreinte == empreinte(LOGICIEL, &ou, quoi)) {
         return Ok(());
     }
-    noter(racine, &Note { nature: LOGICIEL, ou: &ou, quoi, resume: &p.echec.phrase, detail: &p.echec.a_part, trace: None, sans_contexte: true }).map(|_| ())
+    let trace = crate::diagnostic::trace_du_refus(racine, &p.echec.phrase, None);
+    noter(racine, &Note { nature: LOGICIEL, ou: &ou, quoi, resume: &p.echec.phrase, detail: &p.echec.a_part, trace: trace.as_deref(), sans_contexte: true }).map(|_| ())
 }
 
 /// UN RETOUR QUE L'ORGANISME A RETIRE : son telechargement a rendu HTTP 410 (guide de l'API DSN v6.9, § 9.1.7 « Codes
@@ -646,7 +647,8 @@ pub fn noter_retour_retire(racine: &Path, nature: envois::retours::NatureDuRetou
     if lignes(&chemin(racine))?.iter().any(|l| l.empreinte == empreinte(LOGICIEL, &ou, quoi)) {
         return Ok(());
     }
-    noter(racine, &Note { nature: LOGICIEL, ou: &ou, quoi, resume: &echec.phrase, detail: &echec.a_part, trace: None, sans_contexte: true }).map(|_| ())
+    let trace = crate::diagnostic::trace_du_refus(racine, &echec.phrase, None);
+    noter(racine, &Note { nature: LOGICIEL, ou: &ou, quoi, resume: &echec.phrase, detail: &echec.a_part, trace: trace.as_deref(), sans_contexte: true }).map(|_| ())
 }
 
 /// Le meme incident revu dans ce delai se compte dans sa ligne (`noter`).
@@ -729,10 +731,12 @@ pub fn nature_de(classe: Option<Classe>) -> Nature {
     }
 }
 
-/// `depuis_exception` : note un refus (sa classe, l'endroit, sa trace).
-/// `nature` absente : elle se deduit de la classe. Les copies de developpement ne
-/// notent rien (« rien ne part d'ici », le moteur tient sa porte).
-pub fn depuis_exception<D: Serialize>(racine: &Path, classe: Option<Classe>, message: &str, nature: Option<Nature>, ou: &str, detail: D, trace: Option<&str>) -> R<Option<Notee>> {
+/// `depuis_exception` : note un refus (sa classe, l'endroit, sa trace). `ou` : la route, la commande ou le geste qui
+/// l'a rencontre ; le genre dit sa classe et l'endroit du code ou il est ne (`genre_d_un_refus`), et la trace la chaine
+/// des echecs qui l'ont precede depuis `debut` (`diagnostic::trace_du_refus` : le debut de la route, quand on le sait).
+/// `nature` absente : elle se deduit de la classe. Les copies de developpement ne notent rien (« rien ne part d'ici »,
+/// le moteur tient sa porte).
+pub fn depuis_exception<D: Serialize>(racine: &Path, classe: Option<Classe>, message: &str, nature: Option<Nature>, ou: &str, detail: D, debut: Option<u64>) -> R<Option<Notee>> {
     if matches!(classe, Some(Classe::CopieDeDeveloppement | Classe::EditionBridee | Classe::EnvoiBride)) {
         return Ok(None);
     }
@@ -740,19 +744,32 @@ pub fn depuis_exception<D: Serialize>(racine: &Path, classe: Option<Classe>, mes
         Some(n) => n,
         None => nature_de(classe),
     };
-    let classe = socle::echec::classe_notee(classe);
+    let genre = genre_d_un_refus(classe, message);
+    let trace = crate::diagnostic::trace_du_refus(racine, message, debut);
     noter(
         racine,
         &Note {
             nature,
             ou: if ou.is_empty() { "(endroit inconnu)" } else { ou },
-            quoi: classe,
-            resume: &format!("{}: {}", classe, message),
+            quoi: &genre,
+            resume: &format!("{}: {}", socle::echec::classe_notee(classe), message),
             detail,
-            trace,
+            trace: trace.as_deref(),
             sans_contexte: false,
         },
     )
+}
+
+/// LE GENRE D'UN REFUS OU D'UNE PANNE, tel que l'empreinte et le regroupement de l'editeur le lisent : sa classe, et
+/// l'endroit du code ou son echec est ne (`diagnostic::endroit_du_refus`, « Organisme · envois/src/transport.rs:118 ») ;
+/// deux causes d'un meme refus sur une meme route y font deux incidents. Sa classe seule quand aucun echec note ne s'y
+/// rattache.
+pub fn genre_d_un_refus(classe: Option<Classe>, message: &str) -> String {
+    let classe = socle::echec::classe_notee(classe);
+    match crate::diagnostic::endroit_du_refus(message) {
+        Some(endroit) => format!("{} · {}", classe, endroit),
+        None => classe.to_string(),
+    }
 }
 
 /// « http://hote:7331/interface.js?v=3 » -> « interface.js ».
