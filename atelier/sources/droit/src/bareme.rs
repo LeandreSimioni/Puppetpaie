@@ -240,9 +240,25 @@ Rien de tout cela ne se devine : un taux se releve dans un texte depose, et entr
 
 // --------------------------------------------------- la nature du contrat
 
+/// LE BAREME D'UNE NATURE QUE LA PREVOYANCE DE L'ACCORD INTERBRANCHE DES INTERMITTENTS NE COUVRE PAS
+/// (`Nature::prevoyance_interbranche`, le mannequin : sa raison, avec ses textes, dans la `note` de la nature) : ses
+/// cotisations (l'adhesion `INTERBRANCHE`) quittent la DSN, et les lignes du bulletin qu'elles paient
+/// (`paie_la_ligne`) le bulletin. Une nature qu'elle couvre garde le bareme tel quel.
+fn sans_l_interbranche(mut bar: Pile, nat: &Nature) -> Pile {
+    if nat.prevoyance_interbranche() {
+        return bar;
+    }
+    let interbranche = |c: &CotisationDsn| c.adhesion == Some(crate::organismes::AdhesionDeLaCotisation::Contrat(crate::organismes::INTERBRANCHE));
+    let lignes: Vec<IdDeCotisation> = bar.cotisations_dsn.iter().filter(|c| interbranche(c)).filter_map(|c| c.paie_la_ligne.clone()).collect();
+    bar.cotisations_dsn.retain(|c| !interbranche(c));
+    bar.rubriques_bulletin.retain(|r| !lignes.contains(&r.id));
+    bar
+}
+
 /// Le bareme du statut, avec la surcouche de la NATURE DU CONTRAT
 /// (`par_nature`). Sans section, ou avec un taux qui manque, on REFUSE.
 pub fn bareme_de_la_nature(bar: Pile, nat: &Nature) -> R<Pile> {
+    let bar = sans_l_interbranche(bar, nat);
     let Some(section) = nat.bareme() else { return Ok(bar) };
     let nom = section.population();
     let Some(sec) = bar.par_nature.get(&section).cloned() else {

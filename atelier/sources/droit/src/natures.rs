@@ -1092,6 +1092,10 @@ struct Bareme {
     section: Option<Paie>,
     #[serde(deserialize_with = "population::deserialize")]
     organismes: Paie,
+    /// La prevoyance de l'accord interbranche des intermittents (l'adhesion `INTERBRANCHE`) couvre-t-elle cette nature ?
+    /// `false` : le bareme perd ses cotisations et leurs lignes (`bareme::sans_l_interbranche`), la DSN ne l'y rattache
+    /// pas (`dsn::affiliations`). La raison, avec ses textes : la `note` de la nature.
+    prevoyance_interbranche: bool,
     #[serde(rename = "note")]
     _note: String,
 }
@@ -1651,6 +1655,12 @@ impl Proprietes {
     /// `contrats-base.json` dit pour chacune.
     pub fn section_des_organismes(&self) -> Paie {
         self.bareme.organismes
+    }
+
+    /// La prevoyance de l'accord interbranche des intermittents couvre-t-elle cette nature (`contrats-base.json`,
+    /// `bareme.prevoyance_interbranche`) ?
+    pub fn prevoyance_interbranche(&self) -> bool {
+        self.bareme.prevoyance_interbranche
     }
 
     /// S21.G00.40.011.

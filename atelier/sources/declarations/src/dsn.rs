@@ -1454,7 +1454,16 @@ population, ce que la plate-forme accepte sans rien dire. Rien n'est écrit.",
             ),
         ));
     }
-    let mut out: Vec<ReferenceDAdhesion> = sec.references.iter().filter(|r| orgs.adhesion_en_vigueur(r, periode)).cloned().collect();
+    // Une nature que la prevoyance interbranche ne couvre pas (`Nature::prevoyance_interbranche` : le mannequin) n'y est
+    // pas rattachee ; son bareme n'y cotise pas (`bareme::bareme_de_la_nature`).
+    let interbranche = droit::organismes::AdhesionDeLaCotisation::Contrat(droit::organismes::INTERBRANCHE);
+    let mut out: Vec<ReferenceDAdhesion> = sec
+        .references
+        .iter()
+        .filter(|r| orgs.adhesion_en_vigueur(r, periode))
+        .filter(|r| nat.prevoyance_interbranche() || !orgs.est_de(r, &interbranche))
+        .cloned()
+        .collect();
     for c in contributions {
         if c.natures.contains_key(&cle) {
             out.push(c.reference.clone());
