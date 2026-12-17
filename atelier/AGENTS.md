@@ -606,7 +606,12 @@ les boutons ? »), avec le même binaire : `PUPPETPAIE_ATELIER=<moteur-atelier> 
 <dossier neuf>` clique, sur une copie du Fil de Fer, chaque bouton de chaque place, ouvre ses replis et ses cartes, valide
 chaque boîte pré-remplie et le fichier qu'elle écrit ; un geste de la fenêtre qu'elle ne sait pas lire, un refus d'une
 classe de faute, une erreur de la page ou une boîte qui ne se ferme pas sont des fautes (le 14/12/2026, « Préparer les
-virements » montrait une erreur de plomberie, #938) ; le passage `fenetre` le refait aussi. **Toute compilation et tout test de l'orchestrateur se lancent en arrière-plan**, sans exception
+virements » montrait une erreur de plomberie, #938) ; le passage `fenetre` le refait aussi. **Et la démo s'ouvre**
+(Léandre, 17/12/2026 : « Pourquoi on est pas capable de faire un truc fonctionnel », la démo publiée s'arrêtait dès
+l'accueil et seule sa compilation était vérifiée) : `node atelier/outils/garde/demo.js <dossier>`, où le dossier porte
+`onglet.wasm.gz`, `demo.tar.gz` et les archives des fictives (`atelier/site/demo/LISEZ-MOI.md` dit comment les
+faire), ouvre la démo dans Chromium, entre dans le Fil de Fer et ouvre chaque onglet ; « Publier » le refait avant
+que la démo ne parte, et une démo qui ne s'ouvre pas ne remplace pas celle du site. **Toute compilation et tout test de l'orchestrateur se lancent en arrière-plan**, sans exception
 (Léandre : « en tant qu'orchestrateur, il faut que tu sois disponible ») : il attend leur fin en parlant avec Léandre.
 
 - **On compile peu** (Léandre : « on code et après on compile », pas « tout le temps parce qu'on peut ») : l'exécutant,

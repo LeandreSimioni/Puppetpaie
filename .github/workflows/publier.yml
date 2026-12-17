@@ -28,9 +28,9 @@
 #                     l'installeur Windows (les fichiers suivis de `logiciel/` et le catalogue, rien de `linux/` ni de
 #                     `mac/`, aucune fictive) ; et, si Linux est choisi, la fenetre Linux :
 #                     avec le moteur, dans `logiciel/linux/`. Aucun secret, hors l'application Google.
-#   2. fabriquer-mac  (macOS, seulement si `tous`) compile la fenetre et le moteur Mac pour Intel et pour Apple, et en
-#                     fait un seul programme de chaque, universel (`lipo`, comme l'ancien flux « Moteur Rust ») :
-#                     `logiciel/mac/`. Aucun secret.
+#   2. compiler-mac   (macOS, seulement si `tous`) compile la fenetre et le moteur Mac, un poste pour Intel et un pour
+#                     Apple, en meme temps ; fabriquer-mac en fait un seul programme de chaque, universel (`lipo`, comme
+#                     l'ancien flux « Moteur Rust ») : `logiciel/mac/`. Aucun secret.
 #   3. publier        ATTEND L'APPROBATION DE LEANDRE (environnement `publication` : approbateur Leandre, `main` seule),
 #                     puis seulement voit le secret PUPPETPAIE_CLE_SIGNATURE (la graine de la cle de GitHub). Il rassemble
 #                     `logiciel/` (les systemes choisis) et `fictives/`, et le moteur lui-meme signe (`moteur maj
@@ -223,11 +223,15 @@ jobs:
           tar -czf demo/demo.tar.gz -C arbre .
           "$CARGO_TARGET_DIR/release/moteur" maj --archiver-la-demo --logiciel logiciel --sortie demo
           ls -l demo
-      - name: La demo ne s'est pas fabriquee
+          # La demo s'ouvre et se parcourt (`atelier/outils/garde/demo.js`) : une demo qui s'arrete ne part pas, et le
+          # site garde celle qu'il a (le 17/12/2026, la demo publiee s'arretait des l'accueil).
+          npm install -g playwright && playwright install --with-deps chromium
+          node atelier/outils/garde/demo.js demo
+      - name: La demo ne s'est pas fabriquee, ou ne s'ouvre pas
         if: steps.demo.outcome == 'failure'
         run: |
           rm -rf demo
-          echo "::warning::La demo du navigateur ne s'est pas fabriquee : la version se publie sans elle, et le site garde la demo qu'il a."
+          echo "::warning::La demo du navigateur ne s'est pas fabriquee, ou elle ne s'ouvre pas (le garde de la demo le dit plus haut) : la version se publie sans elle, et le site garde la demo qu'il a."
 
       - name: La fenetre et le moteur Windows, l'installeur
         run: bash atelier/installeur/construire.sh
@@ -272,10 +276,15 @@ jobs:
   # LE MAC, seulement si les trois systemes sont publies : la fenetre et le moteur, chacun en un seul programme pour les
   # deux sortes de Mac (Intel et Apple : l'ancien flux « Moteur Rust », retire le 15/10/2026, faisait ainsi le moteur).
   # Ni secret ni version : le numero est dans `logiciel/VERSION`, que `fabriquer` ecrit et que `publier` rassemble.
-  fabriquer-mac:
+  # Les deux sortes de Mac se compilent chacune sur son poste, en meme temps : l'une apres l'autre, le moteur et la
+  # fenetre quatre fois de suite, le Mac etait passe d'une heure a pres de deux (17/12/2026).
+  compiler-mac:
     needs: relever
     if: github.repository == 'LeandreSimioni/PuppetPaie' && github.ref == 'refs/heads/main'
     runs-on: macos-latest
+    strategy:
+      matrix:
+        cible: [x86_64-apple-darwin, aarch64-apple-darwin]
     env:
       CARGO_TARGET_DIR: ${{ github.workspace }}/../cible
     steps:
@@ -287,17 +296,39 @@ jobs:
           name: missions
           path: logiciel/donnees/missions
 
-      - name: Chaine Rust et cibles Mac (Intel et Apple)
+      - name: Chaine Rust et cible Mac
         run: |
           rustup toolchain install stable --profile minimal && rustup default stable
-          rustup target add x86_64-apple-darwin aarch64-apple-darwin
+          rustup target add ${{ matrix.cible }}
 
       - name: Le moteur et la fenetre Mac
         run: |
-          for CIBLE in x86_64-apple-darwin aarch64-apple-darwin; do
-            cargo build --release --locked --target "$CIBLE" --manifest-path atelier/sources/moteur/Cargo.toml --bin moteur
-            cargo build --release --locked --target "$CIBLE" --manifest-path atelier/sources/fenetre/Cargo.toml
-          done
+          cargo build --release --locked --target "${{ matrix.cible }}" --manifest-path atelier/sources/moteur/Cargo.toml --bin moteur
+          cargo build --release --locked --target "${{ matrix.cible }}" --manifest-path atelier/sources/fenetre/Cargo.toml
+          mkdir -p mac-${{ matrix.cible }}
+          cp "$CARGO_TARGET_DIR/${{ matrix.cible }}/release/moteur" "$CARGO_TARGET_DIR/${{ matrix.cible }}/release/puppetpaie" mac-${{ matrix.cible }}/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac-${{ matrix.cible }}
+          path: mac-${{ matrix.cible }}
+          retention-days: 1
+          if-no-files-found: error
+
+  fabriquer-mac:
+    needs: compiler-mac
+    runs-on: macos-latest
+    steps:
+      # L'essai plus bas lance le moteur dans le checkout, comme avant (`logiciel/`).
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: mac-x86_64-apple-darwin
+          path: mac-x86_64-apple-darwin
+      - uses: actions/download-artifact@v4
+        with:
+          name: mac-aarch64-apple-darwin
+          path: mac-aarch64-apple-darwin
 
       # Un seul fichier pour les deux sortes de Mac : l'installation n'a pas a savoir quel processeur a le sien.
       # L'essai : la route `compagnies` (l'accueil, qui se sert sans compagnie : le checkout n'a pas de fictive livree).
@@ -305,9 +336,7 @@ jobs:
         run: |
           mkdir -p logiciel/mac
           for P in moteur puppetpaie; do
-            lipo -create -output "logiciel/mac/$P" \
-              "$CARGO_TARGET_DIR/x86_64-apple-darwin/release/$P" \
-              "$CARGO_TARGET_DIR/aarch64-apple-darwin/release/$P"
+            lipo -create -output "logiciel/mac/$P" "mac-x86_64-apple-darwin/$P" "mac-aarch64-apple-darwin/$P"
             lipo -info "logiciel/mac/$P"
           done
           chmod +x logiciel/mac/moteur logiciel/mac/puppetpaie
