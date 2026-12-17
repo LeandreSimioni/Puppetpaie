@@ -1426,7 +1426,7 @@ fn salaire_de_reference(
 /// les mois d'avant cet arret ; une autre suspension sans salaire ne deplace rien, et ses mois comptent pour ce qu'ils
 /// ont verse, zero s'ils n'ont rien verse (`droit::permanents::mois_du_salaire_de_reference`, qui cite les textes). Chaque
 /// mois se lit par `brut_d_un_mois_de_service`, du plus recent au plus ancien : les trois premiers sont les trois derniers
-/// mois.
+/// mois ; son brut se range en ses deux parts (`parts_du_mois_de_reference`).
 fn bruts_precedents(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, e: &Carte, mois: Mois, arret: Option<socle::date::Jour>) -> R<Vec<permanents::BrutDuMoisDeReference>> {
     let salarie = salarie_de(e)?;
     let depuis = compagnie.debut_du_service(e)?;
@@ -1442,7 +1442,8 @@ fn bruts_precedents(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, e: &Cart
     if !lus.is_empty() {
         let v = crate::variables::panier(ctx, compagnie, &ctx.fiche_de(salarie)?.id, lus.iter().copied().collect());
         for m in lus {
-            bruts.push(brut_d_un_mois_de_service(ctx, &v, e, m, depuis)?.map_err(refus)?);
+            let (paies, brut) = brut_d_un_mois_de_service(ctx, &v, e, m, depuis)?.map_err(refus)?;
+            bruts.push(parts_du_mois_de_reference(ctx, &paies, brut)?);
         }
     }
     Ok(bruts)
@@ -1485,7 +1486,7 @@ fn remuneration_du_contrat(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, e
     if !lus.is_empty() {
         let v = crate::variables::panier(ctx, compagnie, &ctx.fiche_de(salarie)?.id, lus.iter().copied().collect());
         for m in lus {
-            total += brut_d_un_mois_de_service(ctx, &v, e, m, debut)?.map_err(refus)?.total();
+            total += brut_d_un_mois_de_service(ctx, &v, e, m, debut)?.map_err(refus)?.1;
         }
     }
     Ok(total)
@@ -1500,18 +1501,15 @@ fn remuneration_du_contrat(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, e
 /// `Err(pourquoi)`, que le calcul qui le lit refuse avec sa raison : aucune paie de ce mois n'est connue (une absence
 /// n'est pas un zero), et le refus dit les trois gestes qui la font connaitre (valider l'engagement d'ici qui le paie,
 /// importer la paie de l'ancien logiciel, ou corriger le debut du contrat) ; ou une paie reprise ne dit pas
-/// son brut.
-///
-/// Ses deux parts (`permanents::BrutDuMoisDeReference`) : ce que les lignes soumises d'une paie validee paient sous une
-/// rubrique de prime annuelle (`Rubrique::prime_annuelle`) est sa part de primes annuelles, le reste de son brut est
-/// ordinaire. Une paie reprise ne dit pas ses rubriques : son brut entier est ordinaire.
+/// son brut. Rend les paies du mois et leur brut : la remuneration du contrat ne prend que le brut, le salaire de
+/// reference le range en ses deux parts (`parts_du_mois_de_reference`).
 fn brut_d_un_mois_de_service(
     ctx: &Contexte,
     v: &crate::variables::VariablesDUnePaie,
     e: &Carte,
     m: Mois,
     debut: socle::date::Jour,
-) -> R<Result<permanents::BrutDuMoisDeReference, String>> {
+) -> R<Result<(Vec<crate::etats::PaieAnterieure>, Montant), String>> {
     let paies = v.versees(m)?;
     if paies.is_empty() {
         return Ok(Err(format!(
@@ -1526,9 +1524,17 @@ fn brut_d_un_mois_de_service(
     let Some(brut) = paies.iter().map(crate::etats::PaieAnterieure::brut).sum::<Option<Montant>>() else {
         return Ok(Err(brut_non_dit(m)));
     };
+    Ok(Ok((paies, brut)))
+}
+
+/// LE BRUT `brut` DES PAIES `paies` D'UN MOIS DU SALAIRE DE REFERENCE, EN SES DEUX PARTS
+/// (`permanents::BrutDuMoisDeReference`) : ce que les lignes soumises d'une paie validee paient sous une rubrique de prime
+/// annuelle (`Rubrique::prime_annuelle`) est sa part de primes annuelles, le reste du brut est ordinaire. La paie reprise,
+/// telle que l'import la rend au solde (`importe::PaieReprise`), ne garde pas ses lignes : son brut entier est ordinaire.
+fn parts_du_mois_de_reference(ctx: &Contexte, paies: &[crate::etats::PaieAnterieure], brut: Montant) -> R<permanents::BrutDuMoisDeReference> {
     let catalogues = ctx.lu.catalogues()?;
     let mut primes_annuelles = Montant::ZERO;
-    for p in &paies {
+    for p in paies {
         let crate::etats::PaieAnterieure::Validee(p) = p else { continue };
         for l in p.remuneration.iter().filter(|l| l.soumis) {
             if catalogues.rubrique(&l.code, &ctx.lue_au)?.prime_annuelle {
@@ -1536,5 +1542,5 @@ fn brut_d_un_mois_de_service(
             }
         }
     }
-    Ok(Ok(permanents::BrutDuMoisDeReference { ordinaire: brut - primes_annuelles, primes_annuelles }))
+    Ok(permanents::BrutDuMoisDeReference { ordinaire: brut - primes_annuelles, primes_annuelles })
 }
