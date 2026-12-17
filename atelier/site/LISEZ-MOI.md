@@ -17,7 +17,7 @@ Le serveur est celui de la compagnie UEUEUE ; c'est le déploiement de son dép�
 `.github/workflows/deploy.yml`) qui prend ce dossier sur `main` de PuppetPaie et le pose tel quel sous
 `dist/puppetpaie/`, que nginx sert pour puppetpaie.fr. Il y joint le logo animé, `/logo-anime.svg`, pris dans
 `logiciel/interface/` (l'accueil du logiciel le joue aussi, pendant qu'une fictive se télécharge), et, sous `demo/`,
-les archives que la Release publie (le moteur, l'installation de démo, une archive par fictive du catalogue). Il passe chaque jour à 6 h (heure de Paris), ou quand Léandre
+les archives que la Release publie (le moteur, l'installation de démo, une archive par fictive du catalogue). Il passe à la fin de chaque « Publier » (`prevenir-le-site`), chaque jour à 6 h (heure de Paris), ou quand Léandre
 lance « Run workflow ». Rien ne se pose à la main sur le serveur : le déploiement suivant l'effacerait. Si la prise
 échoue, le site déjà en ligne est gardé.
 

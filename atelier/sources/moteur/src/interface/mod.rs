@@ -101,6 +101,8 @@ const CALE: &str = r#"<script>
 ///   l'explorateur un dossier de l'installation qu'une route a rendu (« Où est le logiciel »).
 /// Dans l'une et l'autre page, quand la fenetre sait faire choisir un dossier (`Fenetre::choisir_un_dossier`, posee par la
 /// fenetre Tauri) : `choisir_dossier`, le selecteur de dossier du systeme ; sans lui, la page ne le voit pas.
+/// Dans la page d'une compagnie, quand la fenetre sait l'ouvrir (`Fenetre::enregistrer_sous`) : `enregistrer_sous`, un
+/// fichier ecrit copie la ou la personne le choisit ; sans lui, la page le telecharge.
 /// Dans l'une et l'autre page : `ecran_attendre` et `ecran_rendre`, l'ecran partage avec l'agent (`EcranPartage`).
 /// Le parametre de l'adresse qui porte le jeton de la fenetre (`autorise`), la premiere fois : ensuite, un cookie.
 const JETON: &str = "jeton";
@@ -113,10 +115,18 @@ const NOMS_LOGICIEL: &[&str] = &["accueil", "redemarrer", "site", "ouvrir", "vei
 const GESTES_QUI_ATTENDENT: &[&str] = &["ecran_attendre", "ecran_rendre", "servies"];
 /// Le selecteur de dossier du systeme, quand la fenetre en a un.
 const CHOISIR_DOSSIER: &str = "choisir_dossier";
+/// « Enregistrer sous » du systeme, quand la fenetre en a un : dans la page d'une compagnie, un fichier ecrit
+/// (`socle::ecran::FichierEcrit`) s'enregistre la ou la personne le choisit.
+const ENREGISTRER_SOUS: &str = "enregistrer_sous";
 
 /// CE QUE FAIT « CHOISIR UN DOSSIER » : ouvrir le selecteur de dossier du systeme, depuis le dossier donne s'il en est
 /// un, et rendre le dossier choisi ; aucun : on a annule. `Err` : le systeme rend ce qui n'est pas un dossier du disque.
 pub type ChoisirUnDossier = Arc<dyn Fn(Option<&Path>) -> R<Option<PathBuf>> + Send + Sync>;
+
+/// CE QUE FAIT « ENREGISTRER SOUS » (Léandre, 17/12/2026, #997 : le téléchargement de la fenêtre rangeait le fichier
+/// dans « Téléchargements » sans rien montrer ; « moi je préfère que l'on ouvre la boîte enregistrer sous ») : ouvrir la
+/// boite du systeme, le nom du fichier propose, et rendre ou l'enregistrer ; aucun : on a annule.
+pub type EnregistrerSous = Arc<dyn Fn(&str) -> R<Option<PathBuf>> + Send + Sync>;
 
 /// UN ARGUMENT D'UN GESTE DE LA FENETRE (`window.pywebview.api.<nom>(...)`, poste en liste) : un texte, ou un oui-non.
 #[derive(Debug, Deserialize)]
@@ -150,6 +160,12 @@ enum Geste {
     /// Fait ; `recharger` : la fenetre revient sur `/`, le serveur sait quelle page montrer.
     Fait { ok: bool, recharger: bool },
     Dit { ok: bool, phrase: String },
+    /// Le fichier enregistre ou la personne l'a choisi, et la phrase qui le dit ; aucune : on a annule.
+    Enregistre {
+        ok: bool,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        phrase: Option<String>,
+    },
     /// Le dossier choisi dans le selecteur du systeme ; aucun : on a annule.
     Dossier {
         ok: bool,
@@ -267,6 +283,8 @@ pub struct Fenetre {
     pub fermer: Mutex<Option<Box<dyn Fn() -> bool + Send>>>,
     /// Le selecteur de dossier du systeme (la fenetre Tauri le pose) ; aucun : le navigateur, la demo, ou il n'y en a pas.
     pub choisir_un_dossier: Mutex<Option<ChoisirUnDossier>>,
+    /// « Enregistrer sous » du systeme (la fenetre Tauri le pose) ; aucun : le fichier se telecharge.
+    pub enregistrer_sous: Mutex<Option<EnregistrerSous>>,
     /// Les routes que la ligne de commande a fait servir par cette fenetre, pour la page (`Servies`).
     servies: Mutex<Servies>,
     servie: Condvar,
@@ -525,6 +543,7 @@ impl Fenetre {
             veille,
             fermer: Mutex::new(None),
             choisir_un_dossier: Mutex::new(None),
+            enregistrer_sous: Mutex::new(None),
             servies: Mutex::new(Servies::default()),
             servie: Condvar::new(),
             ecran: Mutex::new(EcranPartage::default()),
@@ -813,14 +832,18 @@ impl Fenetre {
         api::route_de_l_installation(nom, charge)
     }
 
-    /// Les gestes de la fenetre qu'une page voit : les siens (`de_la_page`), et le selecteur de dossier quand la fenetre en
-    /// a un. Dans l'onglet du navigateur (la demo, `wasm32-wasip1`), un seul fil : un geste qui attend un autre fil
+    /// Les gestes de la fenetre qu'une page voit : les siens (`de_la_page`), le selecteur de dossier quand la fenetre en
+    /// a un, et « Enregistrer sous » dans la page d'une compagnie (`d_une_compagnie`) quand elle l'a. Dans
+    /// l'onglet du navigateur (la demo, `wasm32-wasip1`), un seul fil : un geste qui attend un autre fil
     /// (`GESTES_QUI_ATTENDENT`) y arreterait le moteur, et l'onglet ne l'offre pas.
-    fn noms(&self, de_la_page: &[&'static str]) -> Vec<&'static str> {
+    fn noms(&self, de_la_page: &[&'static str], d_une_compagnie: bool) -> Vec<&'static str> {
         let mut noms: Vec<&'static str> =
             de_la_page.iter().copied().filter(|n| !(cfg!(target_family = "wasm") && GESTES_QUI_ATTENDENT.contains(n))).collect();
         if tenu(&self.choisir_un_dossier).is_some() {
             noms.push(CHOISIR_DOSSIER);
+        }
+        if d_une_compagnie && tenu(&self.enregistrer_sous).is_some() {
+            noms.push(ENREGISTRER_SOUS);
         }
         noms
     }
@@ -944,6 +967,27 @@ impl Fenetre {
                 };
                 let depuis = depuis.filter(|d| d.is_dir());
                 Ok(Geste::Dossier { ok: true, chemin: choisir(depuis.as_deref())?.map(|d| d.to_string_lossy().into_owned()) })
+            }
+            // « ENREGISTRER SOUS » : un fichier que le logiciel a ecrit sous la compagnie (`fichier_ecrit_sous`, comme
+            // `/fichier-ecrit` le sert), copie la ou la personne le choisit. La boite se prend hors du verrou.
+            (ENREGISTRER_SOUS, Phase::Ouverte { racine, .. }) => {
+                let chemin = socle::fichiers::CheminRelatif::lire(texte(args, 0)?)?;
+                let vrai = match fichier_ecrit_sous(&racine, &chemin) {
+                    Ok(v) => v,
+                    Err(PasPris::Interdit) => return Err(socle::echec::refus("Ce fichier ne s'enregistre pas d'ici.")),
+                    Err(PasPris::Introuvable) => return Err(socle::echec::refus("Ce fichier n'est plus dans son dossier : écrivez-le de nouveau.")),
+                    Err(PasPris::Panne(e)) => return Err(socle::echec::refus(socle::fichiers::panne_fichier(&e, Path::new(chemin.texte())))),
+                };
+                let enregistrer = tenu(&self.enregistrer_sous).clone();
+                let Some(enregistrer) = enregistrer else {
+                    return Err(socle::echec::refus("Cette fenêtre ne sait pas ouvrir « Enregistrer sous » : téléchargez le fichier."));
+                };
+                let Some(vers) = enregistrer(chemin.nom().texte())? else { return Ok(Geste::Enregistre { ok: true, phrase: None }) };
+                // Le fichier lui-meme, choisi dans son dossier : rien a copier (une copie sur soi-meme le viderait).
+                if vers.canonicalize().ok().as_ref() != Some(&vrai) {
+                    std::fs::copy(&vrai, &vers).map_err(|e| socle::echec::refus(socle::fichiers::panne_fichier(&e, &vers)))?;
+                }
+                Ok(Geste::Enregistre { ok: true, phrase: Some(format!("Enregistré : {}.", vers.display())) })
             }
             // LA VEILLE DE LA FENETRE : son etat, l'etape du passage en cours, un passage tout de suite (un passage appelle
             // la route `ouverture`, qui releve et sauvegarde).
@@ -1264,12 +1308,12 @@ impl Fenetre {
                         .avec("Set-Cookie", format!("{}={}; Path=/; HttpOnly; SameSite=Strict", self.nom_du_cookie(), self.jeton.devoiler()));
                 }
                 let html = match self.phase() {
-                    Phase::Accueil => page(&page_accueil(), &self.jeton, &self.noms(NOMS_ACCUEIL)),
+                    Phase::Accueil => page(&page_accueil(), &self.jeton, &self.noms(NOMS_ACCUEIL, false)),
                     Phase::MotDePasse { premiere, .. } => {
                         let gabarit = if premiere { CHOIX_MOT_DE_PASSE } else { MOT_DE_PASSE };
-                        page(gabarit, &self.jeton, &self.noms(NOMS_ACCUEIL))
+                        page(gabarit, &self.jeton, &self.noms(NOMS_ACCUEIL, false))
                     }
-                    Phase::Ouverte { racine, .. } => match page_logiciel(&racine, &self.jeton, &self.noms(NOMS_LOGICIEL)) {
+                    Phase::Ouverte { racine, .. } => match page_logiciel(&racine, &self.jeton, &self.noms(NOMS_LOGICIEL, true)) {
                         Ok(p) => p,
                         Err(e) => return Reponse::nouvelle(500, "text/plain; charset=utf-8", e.phrase),
                     },
@@ -1413,36 +1457,13 @@ impl Fenetre {
             return interdit();
         }
         let Some(Ok(chemin)) = r.param("f").map(socle::fichiers::CheminRelatif::lire) else { return introuvable() };
-        // Sous l'un des dossiers permis, avant de rien demander au disque : un chemin d'ailleurs ne dit pas s'il existe.
-        let mut permis = vec![
-            documents::DossierDeTravail::Exports.sous(&racine),
-            documents::DossierHorsDuMois::Exercices.sous(&racine),
-            documents::DossierDeTravail::Apercus.sous(&racine),
-        ];
-        let fichier = racine.join(chemin.texte());
-        // Sous les sorties, le dossier qui porte le nom d'un mois, et lui seul : lu dans le chemin, sans rien demander au disque.
-        let des_mois = documents::DossierDuMois::des_mois(&racine);
-        if let Ok(sous) = fichier.strip_prefix(&des_mois) {
-            let du_mois = sous.components().next().map(|c| c.as_os_str()).filter(|n| socle::mois::Mois::du_nom(n).is_some());
-            permis.extend(du_mois.map(|n| des_mois.join(n)));
-        }
-        let Some(sien) = permis.iter().find(|d| fichier.starts_with(d)) else { return interdit() };
         let panne = |e: std::io::Error| dit(500, socle::fichiers::panne_fichier(&e, std::path::Path::new(chemin.texte())));
-        // Puis tel qu'il est sur le disque, liens suivis, et son dossier aussi : un lien pose dans `exports/` vers un
-        // autre dossier ne s'y sert pas. Ce qui est lu est ce qui a ete verifie.
-        let vrai = match fichier.canonicalize() {
-            Ok(v) if v.is_file() => v,
-            Ok(_) => return introuvable(),
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return introuvable(),
-            Err(e) => return panne(e),
+        let vrai = match fichier_ecrit_sous(&racine, &chemin) {
+            Ok(v) => v,
+            Err(PasPris::Interdit) => return interdit(),
+            Err(PasPris::Introuvable) => return introuvable(),
+            Err(PasPris::Panne(e)) => return panne(e),
         };
-        // Le dossier permis, tel qu'il est sur le disque, est lui-meme dans la compagnie : un dossier permis qui serait un
-        // lien vers ailleurs ne se sert pas.
-        match (sien.canonicalize(), racine.canonicalize()) {
-            (Ok(d), Ok(r)) if vrai.starts_with(&d) && d.starts_with(&r) => {}
-            (Ok(_), Ok(_)) => return interdit(),
-            (Err(e), _) | (_, Err(e)) => return panne(e),
-        }
         let sorte = match vrai.extension().and_then(|e| e.to_str()).map(str::to_ascii_lowercase).as_deref() {
             Some("zip") => "application/zip",
             Some("csv") => "text/csv; charset=utf-8",
@@ -1895,3 +1916,48 @@ const PHRASES_DE_L_ACCUEIL: &[(&str, &str)] = &[
     ("mdp_logiciel", "Mot de passe du logiciel"),
     ("mdp_redemande", "Celui du logiciel, pas celui d'un organisme."),
 ];
+
+/// POURQUOI UN FICHIER ECRIT NE SE PREND PAS (`fichier_ecrit_sous`).
+enum PasPris {
+    /// Hors des dossiers ou la compagnie range ce qu'elle ecrit.
+    Interdit,
+    /// Plus dans son dossier.
+    Introuvable,
+    Panne(std::io::Error),
+}
+
+/// UN FICHIER QUE LE LOGICIEL A ECRIT SOUS LA COMPAGNIE `racine`, tel qu'il est sur le disque : seulement sous ses
+/// exports, ses exercices, ses apercus ou le dossier d'un mois de ses sorties. Le servir (`/fichier-ecrit`) et
+/// l'enregistrer ailleurs (`enregistrer_sous`) le prennent ici, et nulle part ailleurs.
+fn fichier_ecrit_sous(racine: &Path, chemin: &socle::fichiers::CheminRelatif) -> Result<PathBuf, PasPris> {
+    // Sous l'un des dossiers permis, avant de rien demander au disque : un chemin d'ailleurs ne dit pas s'il existe.
+    let mut permis = vec![
+        documents::DossierDeTravail::Exports.sous(racine),
+        documents::DossierHorsDuMois::Exercices.sous(racine),
+        documents::DossierDeTravail::Apercus.sous(racine),
+    ];
+    let fichier = racine.join(chemin.texte());
+    // Sous les sorties, le dossier qui porte le nom d'un mois, et lui seul : lu dans le chemin, sans rien demander au disque.
+    let des_mois = documents::DossierDuMois::des_mois(racine);
+    if let Ok(sous) = fichier.strip_prefix(&des_mois) {
+        let du_mois = sous.components().next().map(|c| c.as_os_str()).filter(|n| socle::mois::Mois::du_nom(n).is_some());
+        permis.extend(du_mois.map(|n| des_mois.join(n)));
+    }
+    let Some(sien) = permis.iter().find(|d| fichier.starts_with(d)) else { return Err(PasPris::Interdit) };
+    // Puis tel qu'il est sur le disque, liens suivis, et son dossier aussi : un lien pose dans `exports/` vers un
+    // autre dossier ne s'y sert pas. Ce qui est lu est ce qui a ete verifie.
+    let vrai = match fichier.canonicalize() {
+        Ok(v) if v.is_file() => v,
+        Ok(_) => return Err(PasPris::Introuvable),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Err(PasPris::Introuvable),
+        Err(e) => return Err(PasPris::Panne(e)),
+    };
+    // Le dossier permis, tel qu'il est sur le disque, est lui-meme dans la compagnie : un dossier permis qui serait un
+    // lien vers ailleurs ne se sert pas.
+    match (sien.canonicalize(), racine.canonicalize()) {
+        (Ok(d), Ok(r)) if vrai.starts_with(&d) && d.starts_with(&r) => {}
+        (Ok(_), Ok(_)) => return Err(PasPris::Interdit),
+        (Err(e), _) | (_, Err(e)) => return Err(PasPris::Panne(e)),
+    }
+    Ok(vrai)
+}

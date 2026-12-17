@@ -9,7 +9,7 @@ use std::collections::BTreeMap;
 use droit::catalogue::{self, HorsAssiette};
 use droit::contexte::Contexte;
 use engagement::ecarts::RegroupementDeComparaison;
-use engagement::encaissements::Encaisseur;
+use engagement::encaissements::{ARepartirDeLaPeriode, Encaisseur};
 use engagement::etats::RemunerationDuMois;
 use socle::echec::{erreur, Classe, Echec, R};
 use socle::mois::Mois;
@@ -87,7 +87,9 @@ fn date_et_libelle(mois: Mois) -> (socle::date::Jour, String) {
 /// reste hors du journal : le mois rassemble et ne refuse jamais en bloc (`atelier/AGENTS.md`), comme l'etat des
 /// organismes. Une panne remonte. Rend aussi ce qu'elle ne porte pas (`AvertissementSitue`) : une phrase par paie mise
 /// de cote (`engagement::etats::PaieDeCote`), par paie restee hors du journal (avec la case a remplir que son refus porte :
-/// la page du plan comptable ou ajouter un compte), et par montant au compte d'attente, que l'export dit sans refuser le reste.
+/// la page du plan comptable ou ajouter un compte), et par organisme sans compte de tiers ; ce qui va au compte d'attente
+/// faute d'organisme dit se rend a part (`ARepartirDeLaPeriode`), pour que la periode le dise en peu de phrases
+/// (`phrases_a_repartir`), sans refuser le reste.
 ///
 /// CE QUE LE MOIS VERSE ET DECLARE (`engagement::etats::verses_du_mois`) : un mois deja declare garde ses ecritures ; un
 /// ecart que la DSN de ce mois porte d'un mois d'avant (`engagement::etats::EcartDeclare`) s'ecrit dans ce mois, a part,
@@ -95,7 +97,7 @@ fn date_et_libelle(mois: Mois) -> (socle::date::Jour, String) {
 /// difference de ses charges, de ses cotisations, de son prelevement et de son net. Un ecart qui est un trop-verse
 /// (`engagement::etats::EcartDeclare::indu`) ne se paie pas a rebours : son net est une creance sur le salarie, au debit du compte `a_recuperer` du
 /// plan (`Plan::a_recuperer`).
-pub fn ecritures_du_mois(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, mois: Mois, plan: &Plan, departs: &engagement::departs::Departs, porteurs: &engagement::etats::PorteursDesCorrections) -> R<(Vec<Ecriture>, Vec<AvertissementSitue>)> {
+pub fn ecritures_du_mois(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, mois: Mois, plan: &Plan, departs: &engagement::departs::Departs, porteurs: &engagement::etats::PorteursDesCorrections) -> R<(Vec<Ecriture>, Vec<AvertissementSitue>, ARepartirDeLaPeriode)> {
     let engagement::etats::VersesDuMois { paies, de_cote: a_dire } = engagement::etats::verses_du_mois(ctx, compagnie, mois, departs, porteurs).map_err(socle::echec::Echec::refus_du_mois)?;
     let (_, lib_mois) = date_et_libelle(mois);
     // L'ORGANISME DE CHAQUE MONTANT : celui que la DSN lui donne (`engagement::encaissements`). Ce dont rien ne dit
@@ -129,10 +131,12 @@ pub fn ecritures_du_mois(ctx: &Contexte, compagnie: &engagement::variables::Vari
             Err(e) => return Err(e),
         }
     }
-    let mut a_repartir: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
+    let mut sans_compte_de_tiers: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
+    let mut a_repartir = ARepartirDeLaPeriode::default();
     let mut out: Vec<Ecriture> = Vec::new();
-    for (nomme, parts) in std::iter::once((lib_mois.clone(), du_mois)).chain(ecarts) {
-        a_repartir.extend(parts.a_repartir.iter().cloned());
+    for (nomme, mut parts) in std::iter::once((lib_mois.clone(), du_mois)).chain(ecarts) {
+        sans_compte_de_tiers.append(&mut parts.sans_compte_de_tiers);
+        a_repartir.joindre(std::mem::take(&mut parts.a_repartir));
         ecrire_les_lignes(plan, mois, &nomme, parts, &mut out);
     }
     // Par construction brut + frais + charges + retenues = tiers + prelevement + avantages en nature + net, paie par paie,
@@ -146,8 +150,14 @@ pub fn ecritures_du_mois(ctx: &Contexte, compagnie: &engagement::variables::Vari
             format!("Défaut du logiciel : l'écriture de {} n'est pas équilibrée (débit {}, crédit {}).", lib_mois, texte::dit(d), texte::dit(c)),
         ));
     }
-    notes.extend(a_repartir.into_iter().map(AvertissementSitue::sans_case));
-    Ok((out, notes))
+    notes.extend(sans_compte_de_tiers.into_iter().map(AvertissementSitue::sans_case));
+    Ok((out, notes, a_repartir))
+}
+
+/// CE QUI VA AU COMPTE D'ATTENTE SUR UNE PERIODE, en peu de phrases : une par origine de la paie et par raison
+/// (`ARepartirDeLaPeriode::phrases`).
+pub fn phrases_a_repartir(a: &ARepartirDeLaPeriode, plan: &Plan) -> Vec<String> {
+    a.phrases(&format!("va au compte d'attente {}", plan.a_repartir.compte))
 }
 
 /// LES LIGNES D'UN GROUPE DE PAIES DU MOIS `mois` (ses paies ensemble, ou un ecart), chacune nommee par `nomme` (le
@@ -157,7 +167,7 @@ fn ecrire_les_lignes(plan: &Plan, mois: Mois, nomme: &str, parts: PartsDuJournal
     let (date, _) = date_et_libelle(mois);
     let jrn = plan.journal.clone();
     let zero = Montant::ZERO;
-    let PartsDuJournal { brut_par_spectacle, net_par_salarie, compte_de, frais_par_spectacle, avantages_par_spectacle, charge, tiers, pas_du_mois, indus, retenues, a_repartir: _ } = parts;
+    let PartsDuJournal { brut_par_spectacle, net_par_salarie, compte_de, frais_par_spectacle, avantages_par_spectacle, charge, tiers, pas_du_mois, indus, retenues, sans_compte_de_tiers: _, a_repartir: _ } = parts;
     let mut ligne = |compte: &NumeroDeCompte, libelle: &str, debit: Montant, credit: Montant, analytique: Option<&str>, auxiliaire: Option<&NumeroDeCompte>| {
         if debit.est_nul() && credit.est_nul() {
             return;
@@ -237,8 +247,10 @@ struct PartsDuJournal {
     /// Les salaries a qui un ecart reprend un trop-verse (`EcartDeclare::indu`).
     indus: std::collections::BTreeSet<String>,
     retenues: BTreeMap<(NumeroDeCompte, String, String), Montant>,
-    /// Ce qui va au compte d'attente, une phrase chacun.
-    a_repartir: std::collections::BTreeSet<String>,
+    /// Les organismes sans compte de tiers, dont les montants vont au compte d'attente : une phrase chacun.
+    sans_compte_de_tiers: std::collections::BTreeSet<String>,
+    /// Ce qui va au compte d'attente faute d'organisme dit.
+    a_repartir: ARepartirDeLaPeriode,
 }
 
 impl PartsDuJournal {
@@ -255,7 +267,8 @@ impl PartsDuJournal {
             pas_du_mois: Montant::ZERO,
             indus: std::collections::BTreeSet::new(),
             retenues: BTreeMap::new(),
-            a_repartir: std::collections::BTreeSet::new(),
+            sans_compte_de_tiers: std::collections::BTreeSet::new(),
+            a_repartir: ARepartirDeLaPeriode::default(),
         }
     }
 
@@ -276,7 +289,8 @@ impl PartsDuJournal {
         self.pas_du_mois += de.pas_du_mois;
         self.indus.extend(de.indus);
         sommer(&mut self.retenues, de.retenues);
-        self.a_repartir.extend(de.a_repartir);
+        self.sans_compte_de_tiers.extend(de.sans_compte_de_tiers);
+        self.a_repartir.joindre(de.a_repartir);
     }
 }
 
@@ -313,7 +327,8 @@ fn de_la_paie(ctx: &Contexte, plan: &Plan, p: &engagement::etats::PaieDuMois, or
         let e = m.entry(k).or_insert(zero);
         *e += v;
     };
-    let mut a_repartir: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
+    let mut sans_compte_de_tiers: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
+    let mut a_repartir = ARepartirDeLaPeriode::default();
     {
         let lignes = p.encaissements(ctx, orgs)?;
         // UN PERMANENT N'A PAS DE SPECTACLE : son brut va a sa propre section.
@@ -470,7 +485,7 @@ fn de_la_paie(ctx: &Contexte, plan: &Plan, p: &engagement::etats::PaieDuMois, or
                     Encaisseur::Organisme(o) => match plan.organisme(o) {
                         Some(c) => c,
                         None => {
-                            a_repartir.insert(format!(
+                            sans_compte_de_tiers.insert(format!(
                                 "{} ({}) n'a pas de compte de tiers : ses montants vont au compte {} ; donnez-lui le sien parmi les organismes du plan comptable.",
                                 orgs.nom(o),
                                 o,
@@ -479,8 +494,8 @@ fn de_la_paie(ctx: &Contexte, plan: &Plan, p: &engagement::etats::PaieDuMois, or
                             &plan.a_repartir
                         }
                     },
-                    Encaisseur::ARepartir(phrase) => {
-                        a_repartir.insert(format!("{} Le montant va au compte {}.", phrase, plan.a_repartir.compte));
+                    Encaisseur::ARepartir(a) => {
+                        a_repartir.ajouter(a, du);
                         &plan.a_repartir
                     }
                 };
@@ -499,6 +514,7 @@ fn de_la_paie(ctx: &Contexte, plan: &Plan, p: &engagement::etats::PaieDuMois, or
         pas_du_mois,
         indus,
         retenues,
+        sans_compte_de_tiers,
         a_repartir,
     })
 }

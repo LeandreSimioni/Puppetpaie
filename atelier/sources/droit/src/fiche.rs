@@ -388,8 +388,9 @@ v5.3, zone « Commune de l'établissement »). Abrégez-la";
 texte_borne! {
     /// LE CODE POSTAL de l'entreprise ou d'un etablissement : 5 caracteres. La DPAE en ecrit 5 (C_POSTAL_EMP, positions
     /// 252-256 : `atelier/reference/norme-dpae/v5.3_FormatDPAE_EMAIL.txt`, l. 277-283) ; la DSN aussi (S10.G00.01.005,
-    /// S21.G00.06.005, S21.G00.11.004, X [5,5] : `logiciel/donnees/formats-dsn-base.json`).
-    pub struct CodePostal : Exactement 5 "caractères" par caracteres, sorte Chiffres,
+    /// S21.G00.06.005, S21.G00.11.004, X [5,5] : `logiciel/donnees/formats-dsn-base.json`). Saisi, il se range sans aucun
+    /// blanc (« 75 011 » s'ecrit « 75011 »).
+    pub struct CodePostal : Exactement 5 "caractères" par caracteres rangee par sans_blancs, sorte Chiffres,
         "« {texte} » a {n} caractères : un code postal en a {max}, ce que la DPAE et la DSN écrivent (norme DPAE v5.3, \
 zone « Code postal de l'établissement » ; DSN, S21.G00.11.004). Corrigez-le";
 }
@@ -397,9 +398,10 @@ zone « Code postal de l'établissement » ; DSN, S21.G00.11.004). Corrigez-le";
 texte_borne! {
     /// LE CODE APE (NAF) de l'entreprise : 5 caracteres. La DPAE en ecrit 5 (C_NAF_NN, positions 661-665 :
     /// `atelier/reference/norme-dpae/v5.3_FormatDPAE_EMAIL.txt`, l. 397-403) ; la DSN aussi (S21.G00.06.003, S21.G00.11.002,
-    /// X [5,5] : `logiciel/donnees/formats-dsn-base.json`).
-    pub struct CodeNaf : Exactement 5 "caractères" par caracteres, sorte Texte,
-        "« {texte} » a {n} caractères : un code APE en a {max}, quatre chiffres et une lettre, sans point, ce que la DPAE et \
+    /// X [5,5] : `logiciel/donnees/formats-dsn-base.json`). Saisi, il se range comme la DPAE et la DSN l'ecrivent
+    /// (`CodeNaf::rangee`) : le « 90.39G » que le site de l'Insee affiche s'ecrit « 9039G ».
+    pub struct CodeNaf : Exactement 5 "caractères" par caracteres rangee par CodeNaf::rangee, sorte Texte,
+        "« {texte} » a {n} caractères : un code APE en a {max}, quatre chiffres et une lettre, ce que la DPAE et \
 la DSN écrivent (norme DPAE v5.3, zone « Code NAF » ; DSN, S21.G00.06.003). Corrigez-le";
 }
 
@@ -418,12 +420,13 @@ impl CodeNaf {
     /// classeurs et son `LISEZ-MOI.md`) : la DPAE et la DSN l'ecrivent sans lui (« 9001Z »). Hors de sa forme, la faute
     /// qui le refuse : la case reste vide et se redemande (`Nir::d_une_piece`).
     pub fn d_une_piece(texte: &str) -> R<CodeNaf> {
-        let t = texte.trim();
-        let sans_point = match (t.get(..2), t.get(2..3), t.get(3..)) {
-            (Some(division), Some("."), Some(reste)) => format!("{}{}", division, reste),
-            _ => t.to_string(),
-        };
-        CodeNaf::lire(&sans_point)
+        CodeNaf::lire(&CodeNaf::rangee(texte))
+    }
+
+    /// Le texte saisi `texte` dans sa forme, avant d'etre lu (`FormeDeCase::RANGER`) : sans aucun blanc, sans le point
+    /// de la notation de l'Insee, en capitales.
+    pub fn rangee(texte: &str) -> String {
+        sans_blancs(texte).replace('.', "").to_uppercase()
     }
 }
 
@@ -433,12 +436,19 @@ texte_borne! {
     /// l. 200-215). La table est celle de l'Insee (`atelier/reference/sources/insee-pcs-ese-2017-liste.xls`), non livree :
     /// la forme est celle du cahier, quatre caracteres, et rien de plus (regle 7). La fiche du salarie, la carte,
     /// l'engagement et le catalogue des metiers le portent.
-    pub struct CodePcsEse : Exactement 4 "caractères" par caracteres, sorte Texte,
+    /// Saisi, il se range sans aucun blanc et en minuscules, comme la table l'ecrit (`table-PCSESE-20260924.txt` :
+    /// « 465b ») : « 465B » s'ecrit « 465b ».
+    pub struct CodePcsEse : Exactement 4 "caractères" par caracteres rangee par CodePcsEse::rangee, sorte Texte,
         "« {texte} » a {n} caractères : un code PCS-ESE en a {max} (465b), ce que la DSN écrit \
 (S21.G00.40.004). Corrigez-le";
 }
 
 impl CodePcsEse {
+    /// Le texte saisi `texte` dans sa forme, avant d'etre lu (`FormeDeCase::RANGER`).
+    pub fn rangee(texte: &str) -> String {
+        sans_blancs(texte).to_lowercase()
+    }
+
     /// LE STATUT QUE LA FICHE DEPOSEE DE CE CODE FONDE (Insee, PCS-ESE 2017, `atelier/reference/sources/
     /// insee-pcs-ese-2017-fiches/`), et lui seul :
     /// - artiste : 354b « Artistes de la musique et du chant », 354c « Artistes dramatiques », 354e « Artistes de la
@@ -708,8 +718,9 @@ v5.3, zone « Lieu de naissance du salarié »). Abrégez-le";
 texte_borne! {
     /// LE DEPARTEMENT DE NAISSANCE d'un salarie : 2 caracteres. La DPAE en ecrit 2 (C_DEPT_NAISS_SAL, positions 828-829 :
     /// `atelier/reference/norme-dpae/v5.3_FormatDPAE_EMAIL.txt`, l. 427-433) ; la DSN aussi (S21.G00.30.014, X [2,2] :
-    /// `logiciel/donnees/formats-dsn-base.json`).
-    pub struct DepartementNaissance : Exactement 2 "caractères" par caracteres, sorte Texte,
+    /// `logiciel/donnees/formats-dsn-base.json`). Saisi, il se range sans aucun blanc et en capitales (`Nir::rangee`) :
+    /// « 2a » s'ecrit « 2A ».
+    pub struct DepartementNaissance : Exactement 2 "caractères" par caracteres rangee par Nir::rangee, sorte Texte,
         "« {texte} » a {n} caractères : un département de naissance en a {max} (75, 2A, 99 pour une naissance à \
 l'étranger), ce que la DPAE et la DSN écrivent (norme DPAE v5.3, zone « Code du département de naissance » ; DSN, S21.G00.30.014). Corrigez-le";
 }

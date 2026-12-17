@@ -126,19 +126,22 @@ pub fn en_naf_rev2(code: &str) -> R<bool> {
     Ok(sous_classe(code).is_some_and(|c| b.naf_rev2.contains_key(&c)))
 }
 
+/// LE PREMIER JOUR OU LE CODE `code` PEUT VALOIR : un code de la NAF 2025 que la NAF rev. 2 n'a pas, le jour ou la
+/// NAF 2025 entre en vigueur (decret n° 2025-736 : `en_vigueur_naf_2025`) ; aucun pour un autre.
+pub fn vaut_a_partir_du(code: &str) -> R<Option<Jour>> {
+    let b = base()?;
+    Ok((en_naf_2025(code)? && !en_naf_rev2(code)?).then(|| b.en_vigueur_naf_2025.clone()))
+}
+
 /// Ce qu'on reproche a un code APE saisi, ou `None`.
 pub fn faute_de_saisie(code: &str) -> R<Option<String>> {
     let c = net(code);
     if en_naf_2025(&c)? || en_naf_rev2(&c)? {
         return Ok(None);
     }
-    let sans_point = c.replace('.', "");
-    if sans_point != c && (en_naf_2025(&sans_point)? || en_naf_rev2(&sans_point)?) {
-        return Ok(Some(format!("le code APE s'ecrit sans le point : {}", sans_point)));
-    }
     Ok(Some(format!(
-        "« {} » n'est un code ni de la NAF rev. 2 ni de la NAF 2025 (INSEE, {}) : quatre chiffres et une lettre, sans \
-point, tels que l'avis de situation Sirene les donne (9001Z en NAF rev. 2 ; 9020Y ou 9039G en NAF 2025, a partir du \
+        "« {} » n'est un code ni de la NAF rev. 2 ni de la NAF 2025 (INSEE, {}) : quatre chiffres et une lettre, \
+tels que l'avis de situation Sirene les donne (9001Z en NAF rev. 2 ; 9020Y ou 9039G en NAF 2025, a partir du \
 1er janvier 2027)",
         code.trim(),
         BASE
@@ -157,7 +160,7 @@ pub fn a_changer(code: &str, jour: &Jour) -> R<Option<String>> {
     let quand = if *jour < b.en_vigueur_naf_2025 { "ne vaut plus à partir du" } else { "ne vaut plus depuis le" };
     Ok(Some(format!(
         "« {} » est un code APE de l'ancienne nomenclature, qui {} {}. Votre nouveau code est sur le site de l'Insee : \
-saisissez-y votre SIREN, puis recopiez ici le « Code APE NAF 2025 », sans le point.",
+saisissez-y votre SIREN, puis recopiez ici le « Code APE NAF 2025 ».",
         net(code),
         quand,
         b.en_vigueur_naf_2025.jj_mm_aaaa()
