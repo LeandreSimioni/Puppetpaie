@@ -702,7 +702,7 @@ un libellé, chacun sa forme.
 | numéro de retour | `NumeroDeRetour` | `compagnie/src/editeur.rs` |
 | identifiant d'un message | `IdDeMessage` | `compagnie/src/problemes.rs` |
 | numéro d'un message de l'éditeur (celui du ticket `message` qui le porte chez l'éditeur ; le poste retient par lui ceux qu'il garde) | `NumeroDeMessage` | `compagnie/src/editeur.rs` |
-| message de l'éditeur à un poste (à tous, à ce poste, ou aux postes restés sur une vieille version), gardé dans la boîte du poste : son numéro, son texte entier, son jour, s'il est lu ; relevé avec les réponses (`problemes::relever_messages`), montré en tête du fil de la boîte, lu par `signalements-lus` | `MessageDeLEditeur` | `compagnie/src/problemes.rs` |
+| message de l'éditeur à un poste (à tous, à ce poste, ou aux postes restés sur une vieille version), gardé dans la boîte du poste : son numéro, son texte entier, son jour, s'il est lu ; relevé à l'ouverture d'une compagnie, sous son interrupteur, jamais au lancement (`problemes::relever_messages`), montré en tête du fil de la boîte, lu par `signalements-lus` | `MessageDeLEditeur` | `compagnie/src/problemes.rs` |
 | étiquette de caviardage | `EtiquetteDeCaviardage` | `compagnie/src/incidents.rs` |
 | identifiant de la DILA | `IdDila` | `droit/src/dila.rs` |
 | identifiant d'un article de LEGI (un `IdDila` de la seule famille LEGIARTI) | `Legiarti` | `droit/src/dila.rs` |

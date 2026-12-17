@@ -1091,7 +1091,7 @@ pub fn ce_qui_part_pour_les_messages(racine: &Path, envoi: Option<bool>) -> R<Op
 }
 
 /// `relever_messages` : demande a l'editeur ses messages pour ce poste et les garde dans la boite `poste`, non lus, ceux
-/// qu'elle n'a pas encore. `sous` : la compagnie ouverte, ou la boite elle-meme au lancement ; son interrupteur et ses
+/// qu'elle n'a pas encore. `sous` : la compagnie ouverte (et elle seule : au lancement, rien ne se demande) ; son interrupteur et ses
 /// empechements decident, les memes que pour le signal de vie (`nombre_de_paies::empechement_de` : l'envoi coupe ou
 /// illisible, une compagnie fictive, la copie de developpement, le binaire de l'atelier), et son identite de poste, deja
 /// posee, porte la demande (partent le

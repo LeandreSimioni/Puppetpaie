@@ -159,26 +159,23 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
 /// UNE ROUTE DE CE MODULE, SANS COMPAGNIE (l'accueil, la ligne de commande sans `--racine`) : la boite du poste de
 /// l'installation (`problemes::boite_du_poste`) ; aucune compagnie n'est lue, le message part sans ses renseignements.
 /// Les reponses de l'editeur ne se relevent pas ici (une route qui lit ne fait que lire) : a l'ouverture d'une compagnie,
-/// et au lancement de la fenetre (`relever_en_fond`).
+/// et au lancement de la fenetre (`relever_en_fond`) ; ses messages au poste, a l'ouverture d'une compagnie seulement.
 pub(crate) fn route_sans_compagnie(o: &super::enveloppe::Options, nom: Route, charge: &Charge) -> R<Rendu> {
     let boite = problemes::boite_du_poste(&super::accueil::installation(o));
     std::fs::create_dir_all(boite.dossier()).map_err(|e| socle::echec::du_disque(boite.dossier(), &e))?;
     route_de(&boite, None, nom, charge)
 }
 
-/// LES REPONSES DE L'EDITEUR A LA BOITE DU POSTE de l'installation, et ses messages au poste, releves en fond au lancement
-/// de la fenetre, comme la mise a jour se cherche (`compagnie::maj::chercher_en_fond`) : l'accueil n'ouvre aucune
-/// compagnie qui les releverait. Aucune reponse ne se demande s'il n'en attend aucune ; un releve qui echoue se note au
-/// journal du moteur.
+/// LES REPONSES DE L'EDITEUR A LA BOITE DU POSTE de l'installation, relevees en fond au lancement de la fenetre, comme la
+/// mise a jour se cherche (`compagnie::maj::chercher_en_fond`) : l'accueil n'ouvre aucune compagnie qui les releverait.
+/// Aucune reponse ne se demande s'il n'en attend aucune ; un releve qui echoue se note au journal du moteur. Les messages
+/// de l'editeur au poste ne se demandent pas ici : seulement a l'ouverture d'une compagnie, sous son interrupteur
+/// (`problemes::relever_messages`), ce que son ecran « Ce qui part » dit (« À chaque ouverture »).
 pub fn relever_en_fond() {
     let boite = problemes::boite_du_poste(&super::accueil::installation(&super::enveloppe::Options::sans_compagnie()));
     crate::en_fond(move || {
         if let Err(e) = crate::marche(|| problemes::relever_reponses(&boite)) {
             compagnie::diagnostic::noter_moteur(&format!("Réponses de l'éditeur, au lancement : {}", e));
-        }
-        // Sous l'interrupteur et l'identite de la boite elle-meme : aucune compagnie n'est ouverte.
-        if let Err(e) = crate::marche(|| problemes::relever_messages(&boite, boite.dossier())) {
-            compagnie::diagnostic::noter_moteur(&format!("Messages de l'éditeur, au lancement : {}", e));
         }
     });
 }
