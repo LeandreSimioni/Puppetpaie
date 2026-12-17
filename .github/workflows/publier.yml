@@ -30,9 +30,9 @@
 #                     fabrique l'installeur Windows (les fichiers suivis de `logiciel/` et le catalogue, rien de `linux/` ni de
 #                     `mac/`, aucune fictive) ; et, si Linux est choisi, la fenetre Linux :
 #                     avec le moteur, dans `logiciel/linux/`. Aucun secret, hors l'application Google.
-#   2. compiler-mac   (macOS, seulement si `tous`) compile la fenetre et le moteur Mac, un poste pour Intel et un pour
-#                     Apple, en meme temps ; fabriquer-mac en fait un seul programme de chaque, universel (`lipo`, comme
-#                     l'ancien flux « Moteur Rust ») : `logiciel/mac/`. Aucun secret.
+#   2. compiler-mac   (macOS) compile la fenetre et le moteur Mac, pour Intel et pour Apple, quatre postes en meme
+#                     temps ; fabriquer-mac (Linux, `llvm-lipo`) en fait un seul programme de chaque, universel :
+#                     `logiciel/mac/`. Aucun secret.
 #   3. publier        ATTEND L'APPROBATION DE LEANDRE (environnement `publication` : approbateur Leandre, `main` seule),
 #                     puis seulement voit le secret PUPPETPAIE_CLE_SIGNATURE (la graine de la cle de GitHub). Il rassemble
 #                     `logiciel/` (les systemes choisis) et `fictives/`, et le moteur lui-meme signe (`moteur maj
@@ -401,6 +401,11 @@ jobs:
           mkdir -p mac-${{ matrix.cible }}
           cp "$CARGO_TARGET_DIR/${{ matrix.cible }}/release/${{ matrix.programme }}" mac-${{ matrix.cible }}/
 
+      # L'essai, sur ce Mac (Apple) : la route `compagnies` (l'accueil, qui se sert sans compagnie).
+      - name: Le moteur Mac repond
+        if: matrix.programme == 'moteur' && matrix.cible == 'aarch64-apple-darwin'
+        run: echo '{"route":"compagnies","charge":{}}' | mac-${{ matrix.cible }}/moteur route | grep '"ok":true'
+
       - uses: actions/upload-artifact@v4
         with:
           name: mac-${{ matrix.cible }}-${{ matrix.programme }}
@@ -408,12 +413,13 @@ jobs:
           retention-days: 1
           if-no-files-found: error
 
+  # LE COLLAGE SE FAIT SOUS LINUX (`llvm-lipo`) : chaque travail a son poste neuf, et un Mac libre se fait attendre
+  # (le 17/12/2026, plus de dix minutes pour un collage de quelques secondes). Le moteur colle ainsi est le meme, octet
+  # pour octet, que celui de `lipo` sur un Mac ; chaque moitie est relue et comparee a celle qui a ete compilee.
   fabriquer-mac:
     needs: compiler-mac
-    runs-on: macos-latest
+    runs-on: ubuntu-24.04
     steps:
-      # L'essai plus bas lance le moteur dans le checkout, comme avant (`logiciel/`).
-      - uses: actions/checkout@v4
       # Les quatre programmes, rassembles par sorte de Mac.
       - uses: actions/download-artifact@v4
         with:
@@ -427,16 +433,20 @@ jobs:
           merge-multiple: true
 
       # Un seul fichier pour les deux sortes de Mac : l'installation n'a pas a savoir quel processeur a le sien.
-      # L'essai : la route `compagnies` (l'accueil, qui se sert sans compagnie : le checkout n'a pas de fictive livree).
       - name: Universels, dans logiciel/mac/
         run: |
-          mkdir -p logiciel/mac
+          ls /usr/bin/llvm-lipo* >/dev/null 2>&1 || { sudo apt-get update -qq && sudo apt-get install -y -qq llvm; }
+          LIPO="$(ls /usr/bin/llvm-lipo* | sort -V | tail -1)"
+          mkdir -p logiciel/mac moities
           for P in moteur puppetpaie; do
-            lipo -create -output "logiciel/mac/$P" "mac-x86_64-apple-darwin/$P" "mac-aarch64-apple-darwin/$P"
-            lipo -info "logiciel/mac/$P"
+            "$LIPO" -create -output "logiciel/mac/$P" "mac-x86_64-apple-darwin/$P" "mac-aarch64-apple-darwin/$P"
+            "$LIPO" -info "logiciel/mac/$P"
+            "$LIPO" -thin x86_64 "logiciel/mac/$P" -output "moities/$P-x86_64"
+            "$LIPO" -thin arm64 "logiciel/mac/$P" -output "moities/$P-arm64"
+            cmp "moities/$P-x86_64" "mac-x86_64-apple-darwin/$P"
+            cmp "moities/$P-arm64" "mac-aarch64-apple-darwin/$P"
           done
           chmod +x logiciel/mac/moteur logiciel/mac/puppetpaie
-          echo '{"route":"compagnies","charge":{}}' | logiciel/mac/moteur route | grep '"ok":true'
           tar -cf mac.tar logiciel/mac
           ls -l logiciel/mac
 
