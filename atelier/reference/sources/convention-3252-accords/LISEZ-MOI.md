@@ -14,8 +14,9 @@ citations lisent.
 
 **Où le moteur s'en sert.** Dans `logiciel/donnees/minima-conventionnels.json`, convention 3252, annexe I,
 `a_tout_un_personnel` : les règles des laboratoires (accord du 21/02/2008, art. 3 à 7, et l'avenant n° 1, art. 2),
-que l'aide de chaque métier de l'annexe I dit, sous « Dans un laboratoire cinématographique ». Le moteur ne sait pas
-qu'une compagnie est un laboratoire : il n'en calcule rien. Au même endroit, le genre `doublage` de l'annexe I : les
+chacune avec `si_entreprise` : `laboratoire_3252`. Seule une compagnie dont la fiche Employeur coche « Laboratoire
+cinématographique » (`champs-base.json`, `laboratoire_3252`) les voit dans l'aide de chaque métier de l'annexe I, sous
+« Dans un laboratoire cinématographique », et leurs rubriques au-dessus de la barre. Au même endroit, le genre `doublage` de l'annexe I : les
 règles de l'accord sur les conditions de travail des artistes interprètes du doublage (art. 6, 7, 9 à 12, 14, 16), que
 l'aide de l'artiste dramatique, du comédien et du chanteur dit dans l'annexe I.
 

@@ -329,6 +329,25 @@
    "ecran": true
   },
   {
+   "note": "LE LABORATOIRE CINEMATOGRAPHIQUE DE LA 3252 : l'annexe I,\nart. 7 (KALIARTI000050299543), renvoie les entreprises de tirage et\ndeveloppement de films photochimiques a l'accord du 21/02/2008, qui se\nsubstitue a la convention (nuit, dimanche, jours feries, gratification,\nindemnite de licenciement). Seule la compagnie sait si c'est son activite.",
+   "cle": "laboratoire_3252", "bloc": "Convention collective", "largeur": "pleine",
+   "libelle": "Laboratoire cinématographique",   "aide": "Tirage et développement de films photochimiques, ou transfert d'un support photochimique sur un autre (annexe I, article 7). À cocher si c'est votre activité : l'accord des laboratoires remplace alors les règles de la convention pour la nuit, le dimanche, les jours fériés et l'indemnité de licenciement, et ajoute une gratification annuelle.",
+   "longueur": null,
+   "exemple": "",
+   "choix": [],
+   "declare": false,
+   "derive_de": null,
+   "rubrique": null,
+   "si": {
+    "idcc": [
+     "3252"
+    ]
+   },
+   "si_etablissements": false,
+   "si_entreprise": null,
+   "ecran": true
+  },
+  {
    "note": "LE PLAFOND DE LA BASE CONGES SPECTACLES : l'accord du 4 mai 2017 de\nla 1285 (non etendu) le fixe par jour pour des emplois qu'il nomme\n(`clauses-conventionnelles-base.json`, `plafond_conges_spectacles`) ;\nnon etendu, il ne lie que les adherents des organisations signataires,\nce que seule la compagnie sait ; Audiens : son application << releve de\nsa responsabilite >>. Non cochee : la base est le brut.",
    "cle": "plafond_conges_spectacles", "bloc": "Convention collective", "largeur": "pleine",
    "libelle": "Plafond Congés Spectacles de l'accord du 4 mai 2017",   "aide": "À cocher si l'accord du 4 mai 2017 sur les plafonds des congés spectacles vous lie (vous adhérez à une organisation qui l'a signé) et que vous l'appliquez. La cotisation à la caisse se calcule alors, par jour travaillé, sur au plus 375 € pour un metteur en scène, un chorégraphe ou un maître de ballet, et 860 € pour un chef d'orchestre ou un concertiste soliste. Pour les autres emplois, la base reste le brut.",

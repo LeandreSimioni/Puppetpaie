@@ -9,7 +9,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use droit::minima::{CleDeGrille, PartieDeLaConvention};
+use droit::minima::{CleDeGrille, EntrepriseDuReleve, PartieDeLaConvention};
 use droit::fiche::{Idcc, IDCC_2642, IDCC_3090, IDCC_3097};
 use droit::fiche::{CasePieceSalarie, Lue, Statut};
 
@@ -972,7 +972,7 @@ fn avec_cx<T>(ctx: &Contexte, paie: &Paie, f: impl FnOnce(&Cx) -> R<Option<T>>) 
     // comme un metier qu'elle ne releve pas, qu'aux planchers : le SMIC, le plancher des cachets et celui d'un jour.
     // Son classement dans la convention (le groupe d'un emploi autre qu'artistique de la CCNEAC), celui du catalogue.
     let classement = m.cle_par_classement(&idcc)?;
-    let releve = t.convention(&idcc).and_then(|c| c.releve_du_metier(&m.code, m.niveau_de_l_aide(paie.engagement.niveau.as_ref()), classement.as_ref(), m.personnel())).filter(|r| !r.ne_fixe_rien());
+    let releve = t.convention(&idcc).and_then(|c| c.releve_du_metier(&m.code, m.niveau_de_l_aide(paie.engagement.niveau.as_ref()), classement.as_ref(), m.personnel(), EntrepriseDuReleve::Fiche(ent))).filter(|r| !r.ne_fixe_rien());
     // Les paliers comptent les representations du salarie dans le mois, ses cartes validees et celle de la paie : la paie les porte
     // une fois son mois lu (`charger_donnees`).
     let compte = paie.compte_du_mois.ok_or_else(|| refus("les représentations du mois d'une paie sont lues avant son mois : le signaler au développeur"))?;
@@ -1747,7 +1747,7 @@ pub fn cases_du_metier(ctx: &Contexte, m: &emplois::Metier, jour: &Jour) -> R<BT
     // sur un minimum que la convention releve pour ce metier (ses releves, sa grille par classement), et ce qu'un tel
     // minimum attend d'elle (`droit::minima::MinimumDeLAnnexe::si_salarie` : l'echelon de la CCNEAC, art. X.4.1).
     let classement = m.cle_par_classement(idcc)?;
-    let releve = t.convention(idcc).and_then(|c| c.releve_du_metier(&m.code, m.niveau_technique(), classement.as_ref(), m.personnel()));
+    let releve = t.convention(idcc).and_then(|c| c.releve_du_metier(&m.code, m.niveau_technique(), classement.as_ref(), m.personnel(), EntrepriseDuReleve::Fiche(&ent)));
     for minimum in releve.iter().flat_map(|r| &r.annexes).flat_map(|a| &a.rubriques).flat_map(|r| &r.minima) {
         lues.extend(grille.abattements_du(minimum).flat_map(|a| a.si_salarie.cases()));
         lues.extend(minimum.si_salarie.iter().flat_map(|s| s.cases()));
@@ -1971,7 +1971,11 @@ fn releve_au_metier(idcc: Idcc, metier: emplois::Metier, niveau: Option<&droit::
     let tab = table()?;
     let classement = metier.cle_par_classement(&idcc)?;
     let Some(c) = tab.convention(&idcc) else { return Ok(None) };
-    let Some(releve) = c.releve_du_metier(&metier.code, metier.niveau_de_l_aide(niveau), classement.as_ref(), metier.personnel()) else { return Ok(None) };
+    let pour = match &entreprise {
+        Some(ent) => EntrepriseDuReleve::Fiche(ent),
+        None => EntrepriseDuReleve::SansCompagnie,
+    };
+    let Some(releve) = c.releve_du_metier(&metier.code, metier.niveau_de_l_aide(niveau), classement.as_ref(), metier.personnel(), pour) else { return Ok(None) };
     let annexe = match &entreprise {
         Some(ent) => c.partie_de_l_entreprise(ent.annexe_convention.dite().copied()),
         None => None,
@@ -2337,7 +2341,7 @@ pub fn minimum_d_une_piece(
         return Ok(dit);
     }
     let classement = metier.cle_par_classement(idcc)?;
-    let Some(releve) = base.releve_du_metier(&metier.code, metier.niveau_de_l_aide(None), classement.as_ref(), metier.personnel()) else {
+    let Some(releve) = base.releve_du_metier(&metier.code, metier.niveau_de_l_aide(None), classement.as_ref(), metier.personnel(), EntrepriseDuReleve::SansCompagnie) else {
         dit.manques.push((None, ManqueAuMinimum::EmploiHorsDeLaGrille));
         return Ok(dit);
     };

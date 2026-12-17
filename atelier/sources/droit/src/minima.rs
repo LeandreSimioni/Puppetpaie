@@ -211,12 +211,15 @@ impl APersonnel {
 /// (`MetierDansLaConvention::generales` ; `Convention::releve_du_metier`).
 ///
 /// Ce que le texte ecarte de ce personnel (`sauf` : des metiers qu'il regle autrement, par le passage qui les en
-/// ecarte) ne vaut pas pour eux : le releve d'un metier ecarte ne la porte pas (`vise`).
+/// ecarte) ne vaut pas pour eux : le releve d'un metier ecarte ne la porte pas (`vise`). Ce qu'il ne fixe qu'aux
+/// entreprises d'une activite que seule la compagnie connait (`si_entreprise` : un laboratoire cinematographique de la
+/// 3252, annexe I, art. 7) ne vaut que pour celle dont la fiche Employeur le dit.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RubriqueDUnPersonnel {
     pub pour: APersonnel,
     pub sauf: Option<MetiersDuTexte>,
+    pub si_entreprise: Option<SiEntreprise>,
     pub rubrique: crate::catalogue::RegleDeRubrique,
     pub nom: String,
     pub regles: Vec<RegleDeLAnnexe>,
@@ -310,6 +313,7 @@ impl RubriqueDeGenres {
         Some(RubriqueDUnPersonnel {
             pour: self.pour.clone(),
             sauf: self.sauf.clone(),
+            si_entreprise: None,
             rubrique: self.rubrique.clone(),
             nom: self.nom.clone(),
             regles,
@@ -390,10 +394,16 @@ impl RubriqueDUnPersonnel {
         }
     }
 
-    /// Vaut-elle pour le metier `code`, du personnel `personnel` ? Il est d'un personnel qu'elle vise (`pour`), et le
-    /// texte ne l'en ecarte pas (`sauf`).
-    pub fn vise(&self, code: &crate::emplois::CodeEmploi, personnel: Option<Personnel>) -> bool {
-        self.pour.vise(personnel) && !self.sauf.as_ref().is_some_and(|s| s.compte(code))
+    /// Vaut-elle pour le metier `code`, du personnel `personnel`, dans l'entreprise `entreprise` ? Il est d'un personnel
+    /// qu'elle vise (`pour`), le texte ne l'en ecarte pas (`sauf`), et la fiche Employeur dit ce qu'elle attend d'elle
+    /// (`si_entreprise`). Sans fiche Employeur (`EntrepriseDuReleve::SansCompagnie` : une piece deposee), le releve porte
+    /// tout ce que le texte fixe, comme il dit toutes les annexes.
+    pub fn vise(&self, code: &crate::emplois::CodeEmploi, personnel: Option<Personnel>, entreprise: EntrepriseDuReleve) -> bool {
+        let pour_l_entreprise = match (entreprise, &self.si_entreprise) {
+            (EntrepriseDuReleve::Fiche(ent), Some(si)) => si.remplie(ent),
+            _ => true,
+        };
+        self.pour.vise(personnel) && !self.sauf.as_ref().is_some_and(|s| s.compte(code)) && pour_l_entreprise
     }
 
     /// Le libelle de ses regles quand une annexe la fixe, tel que l'aide et l'information d'une ligne le disent : a qui
@@ -419,6 +429,16 @@ impl RubriqueDUnPersonnel {
             None => String::new(),
         }
     }
+}
+
+/// L'ENTREPRISE POUR QUI UN METIER SE RELEVE (`Convention::releve_du_metier`) : une compagnie, par sa fiche Employeur, ou
+/// aucune (une piece deposee sur la page publique : un bulletin, un contrat). Ce qu'un texte fixe a tout un personnel
+/// des seules entreprises d'une activite (`RubriqueDUnPersonnel::si_entreprise`) ne se releve pour une compagnie que si
+/// sa fiche le dit ; sans compagnie, tout se releve, comme toutes les annexes.
+#[derive(Debug, Clone, Copy)]
+pub enum EntrepriseDuReleve<'a> {
+    Fiche(&'a crate::fiche::ChampsEntreprise),
+    SansCompagnie,
 }
 
 /// LE POURCENTAGE QUE DES TEXTES FIXENT ENSEMBLE a une rubrique (`fixes` : ce que fixe chacun de ceux qui en fixent un) :
@@ -934,11 +954,14 @@ impl Convention {
     /// le texte la pose : celles d'une annexe dans cette annexe, a part des siennes (`RubriqueDeLAnnexe::du_personnel`,
     /// apres ce qui le nomme), puis celles qu'elle fixe a ce personnel dans un genre de spectacle dont il est
     /// (`Annexe::genres`), avec ce genre ; celles de ses clauses generales une fois, au-dessus de ses annexes
-    /// (`MetierDansLaConvention::generales`).
-    pub fn releve_du_metier(&self, code: &crate::emplois::CodeEmploi, niveau: Option<&CleDeGrille>, classement: Option<&CleDeGrille>, personnel: Option<Personnel>) -> Option<MetierDansLaConvention> {
+    /// (`MetierDansLaConvention::generales`). Ce qu'un texte ne fixe qu'aux entreprises d'une activite, seulement pour
+    /// celle dont la fiche Employeur le dit (`entreprise`, `RubriqueDUnPersonnel::vise`).
+    pub fn releve_du_metier(
+        &self, code: &crate::emplois::CodeEmploi, niveau: Option<&CleDeGrille>, classement: Option<&CleDeGrille>, personnel: Option<Personnel>, entreprise: EntrepriseDuReleve,
+    ) -> Option<MetierDansLaConvention> {
         let mut releve = self.releve_nomme(code, niveau, classement)?;
         let du_personnel = |liste: Option<&Vec<RubriqueDUnPersonnel>>| -> Vec<RubriqueDUnPersonnel> {
-            liste.into_iter().flatten().filter(|r| r.vise(code, personnel)).cloned().collect()
+            liste.into_iter().flatten().filter(|r| r.vise(code, personnel, entreprise)).cloned().collect()
         };
         releve.generales = du_personnel(self.a_tout_un_personnel.as_ref());
         for a in releve.annexes.iter_mut() {
@@ -1975,18 +1998,21 @@ impl SiSpectacle {
     }
 }
 
-/// CE QU'UNE CONDITION DE GRILLE ATTEND DE LA FICHE ENTREPRISE (`si_entreprise`), dans sa forme
-/// (`droit::fiche::ChampsEntreprise`).
+/// CE QU'UNE CONDITION DE GRILLE OU CE QU'UN TEXTE FIXE A TOUT UN PERSONNEL (`RubriqueDUnPersonnel::si_entreprise`)
+/// ATTEND DE LA FICHE ENTREPRISE (`si_entreprise`), dans sa forme (`droit::fiche::ChampsEntreprise`). Une case a cocher qui n'est pas cochee n'en remplit aucune qui l'attend cochee.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SiEntreprise {
     pub type_radio_1922: Option<crate::fiche::TypeRadio1922>,
     pub cinquante_salaries_3241: Option<bool>,
+    pub laboratoire_3252: Option<bool>,
 }
 
 impl SiEntreprise {
     pub fn remplie(&self, ent: &crate::fiche::ChampsEntreprise) -> bool {
-        vaut(&self.type_radio_1922, &ent.type_radio_1922) && vaut(&self.cinquante_salaries_3241, &ent.cinquante_salaries_3241)
+        vaut(&self.type_radio_1922, &ent.type_radio_1922)
+            && vaut(&self.cinquante_salaries_3241, &ent.cinquante_salaries_3241)
+            && vaut(&self.laboratoire_3252, &ent.laboratoire_3252)
     }
 }
 
