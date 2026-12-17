@@ -1021,9 +1021,10 @@ fn chemin_messages(racine: &Path) -> PathBuf {
 
 /// LES MESSAGES DE L'EDITEUR QUE GARDE LA BOITE, dans l'ordre ou ils sont arrives : aucun sans fichier. Un fichier qui ne
 /// se lit pas ne ferme rien (`None`) : les messages ne se montrent pas, rien d'autre ne s'arrete, la panne se note au
-/// journal du moteur, et le releve suivant le refait depuis ce que le serveur rend (il rend chaque fois tous les messages
-/// en diffusion : `relever_messages`).
+/// journal du moteur une fois par lancement (chaque pose du bandeau le relit), et le releve suivant le met de cote puis
+/// le refait depuis ce que le serveur rend (`relever_messages`).
 fn messages_lus(racine: &Path) -> Option<Vec<MessageDeLEditeur>> {
+    static DIT: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
     let p = chemin_messages(racine);
     if !p.is_file() {
         return Some(Vec::new());
@@ -1031,10 +1032,31 @@ fn messages_lus(racine: &Path) -> Option<Vec<MessageDeLEditeur>> {
     match socle::forme::lire_fichier(&p, "Les messages de l'éditeur gardés sur ce poste ne se lisent pas.") {
         Ok(m) => Some(m),
         Err(e) => {
-            crate::diagnostic::noter_moteur(&format!("Messages de l'éditeur ({}) : {} Le prochain relevé les réécrit.", p.display(), e.phrase));
+            if !DIT.swap(true, std::sync::atomic::Ordering::Relaxed) {
+                crate::diagnostic::noter_moteur(&format!("Messages de l'éditeur ({}) : {} Le prochain relevé le met de côté.", p.display(), e.phrase));
+            }
             None
         }
     }
+}
+
+/// LE FICHIER DES MESSAGES QUI NE SE LIT PAS, MIS DE COTE a cote de lui (`messages-editeur-illisible.json`, `-2`… s'il y
+/// en a deja un), sans rien effacer, comme le coffre revenu qu'un poste n'ouvre pas (`restauration::ranger_le_coffre`) :
+/// le releve ecrit le neuf a sa place. Se note au journal du moteur.
+fn mettre_les_messages_de_cote(racine: &Path) -> R<()> {
+    let chemin = chemin_messages(racine);
+    let mut n = 1;
+    let de_cote = loop {
+        let nom = if n == 1 { "messages-editeur-illisible.json".to_string() } else { format!("messages-editeur-illisible-{}.json", n) };
+        let p = chemin.with_file_name(nom);
+        if !socle::fichiers::present(&p)? {
+            break p;
+        }
+        n += 1;
+    };
+    std::fs::rename(&chemin, &de_cote).map_err(|e| socle::echec::du_disque(&chemin, &e))?;
+    crate::diagnostic::noter_moteur(&format!("Messages de l'éditeur : le fichier qui ne se lisait pas est mis de côté ({}).", de_cote.display()));
+    Ok(())
 }
 
 /// `messages_de_l_editeur` : ceux que garde la boite `boite`, du plus recent au plus ancien ; aucun quand leur fichier ne
@@ -1075,7 +1097,7 @@ pub fn ce_qui_part_pour_les_messages(racine: &Path, envoi: Option<bool>) -> R<Op
 /// posee, porte la demande (partent le
 /// numero du poste et sa version, `editeur::Client::messages`) : aucune identite ne se demande pour cela. Rend le nombre
 /// garde. Le serveur injoignable ou qui refuse : rien ne change, et le releve suivant le refait. Un fichier des messages
-/// qui ne se lisait pas se reecrit depuis ce que le serveur rend.
+/// qui ne se lisait pas se met de cote (`mettre_les_messages_de_cote`) et se reecrit depuis ce que le serveur rend.
 pub fn relever_messages(poste: &BoiteDuPoste, sous: &Path) -> R<usize> {
     // Le paquet soudé (la démo) n'a pas cette action (`editeur::ACTIONS_BRIDEES`) : le serveur ne la lui sert pas.
     if crate::bridage::paquet_soude() {
@@ -1098,7 +1120,10 @@ pub fn relever_messages(poste: &BoiteDuPoste, sous: &Path) -> R<usize> {
     };
     let (mut gardes, a_reecrire) = match messages_lus(boite) {
         Some(g) => (g, false),
-        None => (Vec::new(), true),
+        None => {
+            mettre_les_messages_de_cote(boite)?;
+            (Vec::new(), true)
+        }
     };
     let mut n = 0;
     for m in recus.messages {
