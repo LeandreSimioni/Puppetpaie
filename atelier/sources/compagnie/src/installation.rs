@@ -410,12 +410,12 @@ pub enum IdDeCompagnie {
 impl IdDeCompagnie {
     /// L'identifiant ecrit `texte` ; refus s'il n'en a pas la forme.
     pub fn lire(texte: &str) -> R<IdDeCompagnie> {
-        let refus = |pourquoi: &str| socle::refus!("Identifiant de compagnie {} : {}", socle::fichiers::repr(texte), pourquoi);
+        let dire = |pourquoi: &str| format!("Identifiant de compagnie {} : {}", socle::fichiers::repr(texte), pourquoi);
         match (texte, texte.strip_prefix("cie:"), texte.strip_prefix("fictive:")) {
             ("reelle", _, _) => Ok(IdDeCompagnie::Reelle),
-            (_, Some(d), _) => NomDeFichier::lire(d).map(IdDeCompagnie::Cie).map_err(|e| refus(&e.phrase)),
-            (_, None, Some(d)) => NomDeFichier::lire(d).map(IdDeCompagnie::Fictive).map_err(|e| refus(&e.phrase)),
-            (_, None, None) => Err(refus("reelle, cie:<dossier> ou fictive:<dossier>.")),
+            (_, Some(d), _) => NomDeFichier::lire(d).map(IdDeCompagnie::Cie).map_err(|e| e.reformuler(dire)),
+            (_, None, Some(d)) => NomDeFichier::lire(d).map(IdDeCompagnie::Fictive).map_err(|e| e.reformuler(dire)),
+            (_, None, None) => Err(socle::echec::refus(dire("reelle, cie:<dossier> ou fictive:<dossier>."))),
         }
     }
 }

@@ -1431,7 +1431,7 @@ impl Fenetre {
         // La route, comme la page l'appellerait : sa charge et sa reponse lues par leur forme.
         let lire = || -> R<Vec<u8>> {
             let charge = Charge::de_forme(&routes::bulletin::ChargeModele { modele })?;
-            let a: routes::bulletin::ApercuModele = api::route(&racine, Route::BulletinModeleApercu, &charge).lire().map_err(|x| socle::echec::refus(x.phrase))?;
+            let a: routes::bulletin::ApercuModele = api::route(&racine, Route::BulletinModeleApercu, &charge).lire().map_err(routes::enveloppe::Refus::en_echec)?;
             socle::base64::lire(&a.pdf).map_err(|e| e.reformuler(|p| format!("L'aperçu du bulletin ne se lit pas : {}.", p)))
         };
         match lire() {
@@ -1513,7 +1513,7 @@ impl Fenetre {
         let lire = || -> R<(String, Vec<u8>)> {
             let quoi = documents::SorteDImage::du_nom(quoi).ok_or_else(|| socle::echec::refus("Cette image n'existe pas."))?;
             let charge = Charge::de_forme(&routes::identite::ChargeQuoi { quoi })?;
-            let i: routes::identite::ImageDeLIdentite = api::route(&racine, Route::IdentiteImage, &charge).lire().map_err(|x| socle::echec::refus(x.phrase))?;
+            let i: routes::identite::ImageDeLIdentite = api::route(&racine, Route::IdentiteImage, &charge).lire().map_err(routes::enveloppe::Refus::en_echec)?;
             let octets = socle::base64::lire(&i.image).map_err(|e| e.reformuler(|p| format!("L'image ne se lit pas : {}.", p)))?;
             Ok((i.media, octets))
         };

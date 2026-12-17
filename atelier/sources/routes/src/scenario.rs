@@ -745,8 +745,8 @@ fn rejouer_les_gestes(
                 // Ce que l'horloge de la fictive a joue (la route `horloge-rattraper`, ou la veille par `ouverture`), date du geste.
                 // Ces deux routes seules font jouer l'horloge ; une autre n'en dit rien, un refus non plus.
                 let jouees: Vec<String> = match (route, ok) {
-                    (Some(Route::HorlogeRattraper), true) => rep.lire_cles::<PasDeLHorloge>(&["phrases"]).map_err(|e| refus(e.phrase))?.phrases,
-                    (Some(Route::Ouverture), true) => rep.lire_cles::<HorlogeDeLOuverture>(&["horloge"]).map_err(|e| refus(e.phrase))?.horloge,
+                    (Some(Route::HorlogeRattraper), true) => rep.lire_cles::<PasDeLHorloge>(&["phrases"]).map_err(crate::enveloppe::Refus::en_echec)?.phrases,
+                    (Some(Route::Ouverture), true) => rep.lire_cles::<HorlogeDeLOuverture>(&["horloge"]).map_err(crate::enveloppe::Refus::en_echec)?.horloge,
                     (Some(_) | None, _) => Vec::new(),
                 };
                 r.horloge.extend(jouees.into_iter().map(|p| format!("{} {}", heure(t), p)));

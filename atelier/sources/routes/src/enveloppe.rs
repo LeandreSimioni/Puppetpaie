@@ -595,6 +595,18 @@ impl APart {
 }
 
 impl Refus {
+    /// LE REFUS D'UNE ROUTE APPELEE DE L'INTERIEUR (la fenetre qui sert un fichier, le banc), REDEVENU L'ECHEC de qui l'a
+    /// appelee : sa classe, sa phrase, ce qu'il porte a part, et l'endroit ou son echec est ne ; un refus qui n'est pas ne
+    /// d'un echec (`Refus::nouveau`) nait ici.
+    #[track_caller]
+    pub fn en_echec(self) -> Echec {
+        let a_part = self.a_part.map(socle::echec::APart::forme);
+        match self.ne {
+            Some(ne) => Echec { classe: self.classe, phrase: self.phrase, a_part, ne },
+            None => Echec { classe: self.classe, a_part, ..socle::echec::refus(self.phrase) },
+        }
+    }
+
     /// Le refus `e` de la route `route` (aucune : la demande ne s'est pas lue) : sa phrase, ce qu'il porte a part, lu en
     /// sa forme (`APart::de`), et ce que la fiche de la route dit de corriger pour sa classe.
     ///

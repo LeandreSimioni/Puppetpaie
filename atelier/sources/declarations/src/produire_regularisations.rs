@@ -20,7 +20,6 @@ use socle::texte::euros;
 use socle::echec::R;
 use socle::echec::{erreur, Classe};
 use socle::grandeurs::Montant;
-use socle::echec::Echec;
 use crate::versement_declare::{self, VersementDeclare};
 
 
@@ -95,24 +94,23 @@ pub fn regularisations_pour(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
                 continue;
             }
             let numero = apres.engagement.numero.clone();
-            let refus = |quoi: &str| {
-                erreur(
-                    Classe::MoisNonRegularisable,
-                    format!(
-                        "Correction de {} pour {} (contrat {}) : {}. Une regularisation annule ce qui a ete DECLARE : elle le lit dans la version de l'engagement sur laquelle la DSN est partie, elle ne le recalcule pas. La DSN de {} ne se produit pas tant que ce n'est pas regle.",
-                        mois,
-                        documents::tableaux_export::qui_souple(&apres.salarie),
-                        engagement::numeros::numero_dit(numero.as_ref(), "", "", "sans numero"),
-                        quoi,
-                        mois_courant
-                    ),
+            let phrase = |quoi: &str| {
+                format!(
+                    "Correction de {} pour {} (contrat {}) : {}. Une regularisation annule ce qui a ete DECLARE : elle le lit dans la version de l'engagement sur laquelle la DSN est partie, elle ne le recalcule pas. La DSN de {} ne se produit pas tant que ce n'est pas regle.",
+                    mois,
+                    documents::tableaux_export::qui_souple(&apres.salarie),
+                    engagement::numeros::numero_dit(numero.as_ref(), "", "", "sans numero"),
+                    quoi,
+                    mois_courant
                 )
             };
+            let refus = |quoi: &str| erreur(Classe::MoisNonRegularisable, phrase(quoi));
             if numero.is_none() {
                 return Err(refus("le numero sous lequel le contrat a ete declare (S21.G00.40.009) n'est pas connu"));
             }
             let lu = versement_declare::dernier_declare(ctx, compagnie, c.valide.objet(), departs, mois, mois_courant)
-                .map_err(|e| Echec { a_part: e.a_part, ..refus(&e.phrase) })?
+                // Ce qui empeche de lire le declare garde sa classe, ce qu'il porte a part et l'endroit ou il est ne.
+                .map_err(|e| e.reformuler(phrase))?
                 .ok_or_else(|| refus(&format!("aucune DSN partie n'a declare ce contrat pour {}", mois)))?;
             out.push(Reg {
                 mois,

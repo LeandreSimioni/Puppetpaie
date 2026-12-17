@@ -4439,7 +4439,7 @@ pub fn etat_des_papiers(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, v: &
         // UN PAPIER EST SIGNE : on ne compare qu'a lui. L'engagement dit ce qu'il dit : rien a signer, et l'avenant qui
         // attendait n'attend plus.
         // Le papier signe parti sur une version qui ne se retrouve pas : l'avenant n'a pas d'ancien texte ici.
-        let du_signe = version_dite(v, s).ok_or_else(|| { let e = papier_sans_version(v); refus(format!("{} L'avenant qui dit ce qui a changé depuis s'écrit hors du logiciel.", e.phrase)) })?;
+        let du_signe = version_dite(v, s).ok_or_else(|| papier_sans_version(v).reformuler(|p| format!("{} L'avenant qui dit ce qui a changé depuis s'écrit hors du logiciel.", p)))?;
         if !change(Some(du_signe))? {
             return Ok((AFaire::Rien, None));
         }
