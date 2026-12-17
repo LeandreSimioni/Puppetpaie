@@ -223,7 +223,9 @@ impl VerrouDeRestauration {
         let qui = socle::verrou::marque("restauration du Drive", &socle::paris::ecrit::seconde::texte(socle::temps::secondes()));
         match socle::verrou::Verrou::prendre(&p, &qui, socle::verrou::DELAI_VERROU).map_err(|m| m.reclasser(socle::echec::Classe::Disque))? {
             Ok(verrou) => Ok(VerrouDeRestauration { cible: cible.to_path_buf(), verrou }),
-            Err(_) => Err(socle::echec::erreur(socle::echec::Classe::Refuse, "Un autre geste tient déjà ce dossier sur ce poste (une reprise, un abandon) : réessayer quand il aura fini. Rien n'est fait.")),
+            // Le geste qui tient le verrou peut etre d'un autre poste, sur un dossier partage : la phrase le dit
+            // (`Verrouille::message`).
+            Err(v) => Err(socle::echec::erreur(socle::echec::Classe::Refuse, v.message("restaure ce dossier depuis le Drive"))),
         }
     }
 

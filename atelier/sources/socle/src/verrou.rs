@@ -56,14 +56,16 @@ impl std::fmt::Display for AgeDuVerrou {
 }
 
 impl Verrouille {
-    /// La phrase de `CompteursVerrouilles` : un geste de ce poste qui tient le verrou vit (parti, son verrou se serait
-    /// leve) ; celui d'un autre poste, ou d'une marque sans poste, vit peut-etre, et son verrou se leve a son delai.
-    pub fn message(&self) -> String {
+    /// LA PHRASE D'UN VERROU TENU, ce que fait le geste qui le tient dit par `fait` (« numérote les documents »,
+    /// « restaure ce dossier depuis le Drive ») : un geste de ce poste qui tient le verrou vit (parti, son verrou se
+    /// serait leve) ; celui d'un autre poste, ou d'une marque sans poste (un dossier partage), vit peut-etre, et son
+    /// verrou se leve a son delai.
+    pub fn message(&self, fait: &str) -> String {
         let d = detenteur_lu(&self.detenteur);
         if d.de_ce_poste() {
             return format!(
-                "Un autre geste numérote les documents sur ce poste ({}), depuis {} s. Attendez qu'il finisse, puis refaites ce geste.",
-                d.qui, self.age
+                "Un autre geste {} sur ce poste ({}), depuis {} s. Attendez qu'il finisse, puis refaites ce geste.",
+                fait, d.qui, self.age
             );
         }
         let reste = match self.age {
@@ -76,8 +78,8 @@ impl Verrouille {
             None => String::new(),
         };
         format!(
-            "Un autre geste numérote les documents{} ({}), depuis {} s. Attendez qu'il finisse, puis refaites ce geste. S'il a été interrompu, refaites-le dans {} min : la place sera libre.",
-            ou, d.qui, self.age, minutes
+            "Un autre geste {}{} ({}), depuis {} s. Attendez qu'il finisse, puis refaites ce geste. S'il a été interrompu, refaites-le dans {} min : la place sera libre.",
+            fait, ou, d.qui, self.age, minutes
         )
     }
 }

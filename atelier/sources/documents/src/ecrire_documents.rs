@@ -66,7 +66,7 @@ pub fn prendre_le_verrou(ctx: &Contexte, qui: &str) -> R<Verrou> {
     let marque = socle::verrou::marque(qui, &maintenant);
     match Verrou::prendre(&chemin, &marque, socle::verrou::DELAI_VERROU).map_err(|m| m.reclasser(Classe::Disque))? {
         Ok(v) => Ok(v),
-        Err(v) => Err(erreur(Classe::CompteursVerrouilles, v.message())),
+        Err(v) => Err(erreur(Classe::CompteursVerrouilles, v.message("numérote les documents"))),
     }
 }
 
