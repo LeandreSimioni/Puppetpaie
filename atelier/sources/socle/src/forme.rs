@@ -598,11 +598,12 @@ impl Objet {
 
     /// LES SEULES CLES `cles` DE L'OBJET (celles qu'il porte), LUES EN LEUR FORME `T` : ce que l'enveloppe lit a cote de
     /// la forme de la route (le mot de passe, le mois d'une charge ; ce qu'un rendu porte pour le banc). Strict comme
-    /// `lire` : une valeur d'une autre forme la refuse.
+    /// `lire` : une valeur d'une autre forme la refuse, et le refus ne la cite pas (`lire_texte_sans_valeur`) : il part
+    /// a l'editeur avec l'incident, et la valeur peut etre un mot de passe.
     #[track_caller]
     pub fn lire_cles<T: DeserializeOwned>(&self, cles: &[&str], phrase: &str) -> R<T> {
         let m: serde_json::Map<String, Value> = self.0.iter().filter(|(k, _)| cles.contains(&k.as_str())).map(|(k, v)| (k.clone(), v.clone())).collect();
-        lire(&Value::Object(m), phrase)
+        lire_texte_sans_valeur(&Value::Object(m).to_string(), phrase)
     }
 
     /// LE JOUR DU MOIS `mois` QUE CETTE SAISIE DIT A `cle` (le numero du jour, tape ou en nombre, lu par la lecture du
@@ -1222,7 +1223,7 @@ pub fn lire_fichier<T: DeserializeOwned>(fichier: &Path, phrase: &str) -> R<T> {
 /// texte JSON `texte` lu en `T`, comme `lire_texte`, jusqu'a sa fin. Son refus ne dit que le chemin de la cle fautive, et
 /// ce qui ne va pas sans la valeur : la cle qui manque, la cle inconnue (son nom), la forme attendue, la ligne et la
 /// colonne d'un texte qui n'est pas du JSON. Aucun message libre (celui de serde, celui du moteur), qui peut citer la
-/// valeur, ne sort : `en_clair` sans `dire_la_valeur`.
+/// valeur, ne sort : `en_clair`, dit sans rien citer (`PhraseQuiCite::sans_citer`).
 #[track_caller]
 pub fn lire_texte_sans_valeur<T: DeserializeOwned>(texte: &str, phrase: &str) -> R<T> {
     if let Some(t) = vite(texte.as_bytes()) {
