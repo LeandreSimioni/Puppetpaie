@@ -176,7 +176,8 @@ pub fn relever_en_fond() {
         if let Err(e) = crate::marche(|| problemes::relever_reponses(&boite)) {
             compagnie::diagnostic::noter_moteur(&format!("Réponses de l'éditeur, au lancement : {}", e));
         }
-        if let Err(e) = crate::marche(|| problemes::relever_messages(&boite)) {
+        // Sous l'interrupteur et l'identite de la boite elle-meme : aucune compagnie n'est ouverte.
+        if let Err(e) = crate::marche(|| problemes::relever_messages(&boite, boite.dossier())) {
             compagnie::diagnostic::noter_moteur(&format!("Messages de l'éditeur, au lancement : {}", e));
         }
     });
@@ -337,7 +338,7 @@ fn reponses_dit(reponses: usize, messages: usize) -> Option<String> {
 /// Le bouton du bandeau (`BoutonDuFilet`), depuis la boite du poste.
 pub(crate) fn bouton_du_filet(boite: &problemes::BoiteDuPoste) -> R<BoutonDuFilet> {
     let n = non_lues(&problemes::signalements(boite)?);
-    let m = messages_non_lus(&problemes::messages_de_l_editeur(boite)?);
+    let m = messages_non_lus(&problemes::messages_de_l_editeur(boite));
     Ok(BoutonDuFilet {
         phrase: socle::phrase!("Réponses non lues : {} ; messages de l'éditeur non lus : {}.", n, m),
         titre: Place::Signaler.nom(),
@@ -731,8 +732,11 @@ fn ce_qui_part(racine: &Path, autres: bool) -> R<CeQuiPart> {
         Ok(s) => s.to_string(),
         Err(p) => format!("Ce qui part chaque jour d'ouverture ne se lit pas : {}", p),
     });
-    // LA DEMANDE DES MESSAGES DE L'EDITEUR (`problemes::relever_messages`), et ce qui part pour elle.
-    dit.push(problemes::ce_qui_part_pour_les_messages());
+    // LA DEMANDE DES MESSAGES DE L'EDITEUR (`problemes::relever_messages`), et ce qui part pour elle, selon le meme
+    // empechement que le signal de vie : ce qui ne se lit pas pour elle, la ligne du signal de vie vient de le dire.
+    if let Ok(Some(s)) = si_lisible(problemes::ce_qui_part_pour_les_messages(racine, reglage))? {
+        dit.push(s);
+    }
     rangs.push(crate::ecran::RangDeLEcran::dit("Le numéro de ce poste".to_string(), dit));
     Ok(CeQuiPart {
         phrase: socle::phrase!(
@@ -816,7 +820,7 @@ fn case_du_message(nom: &'static str) -> R<CaseDeLaFiche<&'static str>> {
 /// l'on etait, que le message emportera. `merci` : ce que la boite dit en tete, juste apres un envoi.
 pub(crate) fn signalements_route(boite: &problemes::BoiteDuPoste, sans_compagnie: bool, ou: Option<String>, merci: Option<crate::Encart>) -> R<Signalements> {
     let liste = problemes::signalements(boite)?;
-    let de_l_editeur = problemes::messages_de_l_editeur(boite)?;
+    let de_l_editeur = problemes::messages_de_l_editeur(boite);
     // Le paquet soudé (la démo, la page des droits) ne garde rien d'une ouverture à l'autre, et rien ne repasse de
     // lui-même (pas de veille) : il ne promet ni réponse ni renvoi.
     let soude = compagnie::bridage::paquet_soude();

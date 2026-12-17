@@ -35,7 +35,7 @@ use ureq::http::StatusCode;
 use crate::incidents::{CleDIncident, NumeroDePoste};
 
 /// Ce que le paquet soude (bride pour toujours) peut poster.
-pub const ACTIONS_BRIDEES: [&str; 5] = ["poste", "rapport", "retour", "reponses", "messages"];
+pub const ACTIONS_BRIDEES: [&str; 4] = ["poste", "rapport", "retour", "reponses"];
 
 /// Ce que dit le moteur a un 401 du serveur sur une action du poste : l'identite se redemande.
 pub const REDEMANDER_IDENTITE: &str = "Le serveur ne reconnait plus ce poste : retirer \"cle\" de config/diagnostic.json pour lui redemander une identite.";

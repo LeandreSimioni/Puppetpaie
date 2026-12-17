@@ -1236,9 +1236,10 @@ fn ouvrir(ctx: &Contexte, opt: &Options, mut clients: Clients<'_>, passage: Deci
         if let Err(e) = compagnie::problemes::relever_reponses(&boite) {
             r.incidents.push(format!("Réponses de l'éditeur : {}", nomme(&ctx.racine, &e)));
         }
-        // LES MESSAGES DE L'EDITEUR A CE POSTE (#1002), sous le meme interrupteur que ses reponses : un releve qui echoue ne
-        // dit rien a la compagnie, il se note au journal du moteur, et le suivant le refait.
-        if let Err(e) = compagnie::problemes::relever_messages(&boite) {
+        // LES MESSAGES DE L'EDITEUR A CE POSTE (#1002) : `relever_messages` decide seul, comme le signal de vie (ni
+        // fictive, ni copie de developpement, ni envoi coupe), sous l'identite que la compagnie a deja. Un releve qui
+        // echoue ne dit rien a la compagnie, il se note au journal du moteur, et le suivant le refait.
+        if let Err(e) = compagnie::problemes::relever_messages(&boite, &ctx.racine) {
             compagnie::diagnostic::noter_moteur(&format!("Messages de l'éditeur : {}", e.phrase));
         }
         r.finir_l_etape();
