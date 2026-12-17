@@ -2046,6 +2046,10 @@ impl Recherche {
         };
         // A jour, la version en place se lit a cote : c'est la derniere publiee.
         let texte = match (p.mot, &lue) {
+            // Sans reseau, le logiciel en place reste celui qu'on a : l'ecran ne connait que deux etats, a jour ou une
+            // version a installer (Leandre, 17/12/2026 : « Si on ne capte pas, on est a jour », #1002) ; la recherche
+            // reprend seule quand le reseau revient, et la bulle le dit.
+            (Some(EchecDeMiseAJour::HorsLigne), _) if p.etape == Etape::Echec => "Logiciel à jour".to_string(),
             (Some(m), _) if p.etape == Etape::Echec => format!("Mise à jour : {}", m.mot()),
             (_, Some(v)) if p.etape == Etape::AJour => format!("{} · version {}", texte, v),
             _ => texte.to_string(),

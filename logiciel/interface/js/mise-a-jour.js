@@ -82,11 +82,10 @@
     if (typeof PLAN_LU !== "undefined") { try { await PLAN_LU; } catch (e) { return; } }
     let r = await window.appel(PORTES.maj, {});
     // Une lecture restée sans réponse (`injoignable` : la connexion du poste a coupé celle-là) se redemande une fois ;
-    // si elle reste sans réponse, l'indicateur se tait et relit quand la fenêtre revient au premier plan : il ne fait
-    // qu'informer, et rien n'est en danger.
+    // si elle reste sans réponse, l'indicateur garde ce qu'il montrait et relit quand la fenêtre revient au premier
+    // plan : il ne fait qu'informer.
     if (!r.ok && r.injoignable) r = await window.appel(PORTES.maj, {});
     if (!r.ok && r.injoignable) {
-      boite.hidden = true;
       window.addEventListener("focus", lire, { once: true });
       return;
     }
