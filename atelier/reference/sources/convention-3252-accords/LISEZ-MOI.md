@@ -17,7 +17,7 @@ citations lisent.
 chacune avec `si_entreprise` : `laboratoire_3252`. Seule une compagnie dont la fiche Employeur coche « Laboratoire
 cinématographique » (`champs-base.json`, `laboratoire_3252`) les voit dans l'aide de chaque métier de l'annexe I, sous
 « Dans un laboratoire cinématographique », et leurs rubriques au-dessus de la barre ; elle ne voit plus les règles de la
-convention que l'accord remplace (la nuit, art. 3 ; les jours fériés, art. 6), qui portent `laboratoire_3252: false`.
+convention que l'accord remplace (la nuit, art. 3), qui porte `laboratoire_3252: false`. Les majorations d'un jour férié travaillé (convention 6.2.2, annexe I art. 3.4) restent : l'art. 6 de l'accord ne règle que le chômage des jours fériés, et l'annexe I, art. 7, dit ses règles « en substitution ou complément ».
 Dans `logiciel/donnees/clauses-conventionnelles-base.json`, convention 3252, `indemnite_licenciement.variante` : l'art. 7
 (barème, majoration d'âge, plafond), que le solde de tout compte calcule pour cette compagnie à la place de 4.1.3 B
 (`droit::clauses::indemnite_licenciement`). Dans `minima-conventionnels.json`, annexe I, le genre `doublage` : les
