@@ -89,10 +89,13 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
+  # LINUX SE COMPILE SUR UBUNTU 24.04, PAS SUR LA DERNIERE : un programme Linux exige la glibc de la machine qui le
+  # compile, au moins. Du 05 au 16/12/2026, `ubuntu-latest` etait Ubuntu 26.04 (glibc 2.43) : le moteur et la fenetre
+  # publies ne demarraient sur aucune Ubuntu 24.04. Le passage `publier` lance ce qui part sur cette meme Ubuntu.
   fabriquer:
     needs: relever
     if: github.repository == 'LeandreSimioni/PuppetPaie' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     outputs:
       version: ${{ steps.version.outputs.version }}
       notes: ${{ steps.notes.outputs.notes }}
@@ -353,16 +356,44 @@ jobs:
 
   # Le Mac saute quand il n'est pas choisi : `publier` attend alors `fabriquer` seul (sans cette condition, un travail
   # dont un prealable a saute saute aussi).
+  # WINDOWS POUR DE VRAI : l'installeur pose PuppetPaie sans clic sur un Windows, la fenetre y sert l'accueil et ouvre
+  # chaque fictive livree, puis, lancee comme d'un clic, tient sans s'arreter (`atelier/outils/garde/installations.js`).
+  # Rouge, rien ne part : toutes les installations gardent la version d'avant. En meme temps que le Mac.
+  essayer-windows:
+    needs: fabriquer
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: atelier/outils/garde
+      - uses: actions/download-artifact@v4
+        with:
+          name: publication
+      - name: L'installeur, la fenetre, les fictives
+        shell: bash
+        run: |
+          tar -xf publication.tar
+          mkdir essai
+          cp publication/*-installeur.exe essai/
+          cp -r fictives essai/fictives
+          node atelier/outils/garde/installations.js essai
+
   publier:
-    needs: [fabriquer, fabriquer-mac]
+    needs: [fabriquer, fabriquer-mac, essayer-windows]
     if: >-
       !cancelled() && needs.fabriquer.result == 'success' &&
-      needs.fabriquer-mac.result == 'success'
-    runs-on: ubuntu-latest
+      needs.fabriquer-mac.result == 'success' && needs.essayer-windows.result == 'success'
+    runs-on: ubuntu-24.04
     environment: publication
     permissions:
       contents: write
     steps:
+      # Le garde de ce qui part, seul du depot : le reste vient des artefacts.
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: atelier/outils/garde
+          path: depot
+
       - uses: actions/download-artifact@v4
         with:
           name: publication
@@ -398,6 +429,12 @@ jobs:
           PUPPETPAIE_CLE_SIGNATURE: ${{ secrets.PUPPETPAIE_CLE_SIGNATURE }}
           NOTES: ${{ needs.fabriquer.outputs.notes }}
         run: ./publication/moteur maj --publier-github --logiciel logiciel --sortie sortie --notes "$NOTES" --calcul "" --exigee ""
+
+      # CE QUI PART S'OUVRE : chaque archive d'installation que ce Linux fait tourner (Linux, et le dossier portable),
+      # decompressee comme une compagnie la decompresse ; son moteur sert l'accueil et ouvre chaque fictive livree.
+      # Rouge, pas de Release : toutes les installations gardent la version d'avant.
+      - name: Ce qui part s'ouvre
+        run: node depot/atelier/outils/garde/installations.js sortie
 
       # Exactement les archives choisies, ou rien : le moteur fait l'archive d'un systeme quand sa fenetre est dans
       # `logiciel/`, et celle de tous dit sous `systemes` ce qu'elle porte.
