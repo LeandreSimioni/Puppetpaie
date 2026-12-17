@@ -1689,7 +1689,7 @@
    "note": "LA PROFESSION QUI OUVRE LA DEDUCTION FORFAITAIRE SPECIFIQUE. L'arrete du 4 septembre 2025\n(frais professionnels), art. 9, I, la reserve aux << professions, prevues a l'article 5 de l'annexe IV\ndu code general des impots dans sa redaction en vigueur au 31 decembre\n2000 >> : la profession donne la categorie et le taux de l'annee (bareme,\n`deduction_forfaitaire.professions`), et les frais que l'annexe de l'arrete\nlaisse hors de l'assiette. Ne se montre que si la compagnie exerce l'option\n(fiche Employeur). Declare : S21.G00.40.023 porte le taux.",
    "cle": "deduction_forfaitaire", "bloc": "Déduction forfaitaire spécifique", "largeur": "demie",
    "avance": "cas_particulier",
-   "libelles": {"": "Aucune — pas de déduction pour ce salarié", "musicien": "Artiste musicien (catégorie 20 %)", "choriste": "Choriste (catégorie 20 %)", "chef_orchestre": "Chef d'orchestre (catégorie 20 %)", "regisseur_theatre": "Régisseur de théâtre (catégorie 20 %)", "artiste_dramatique": "Artiste dramatique (catégorie 25 %)", "artiste_lyrique": "Artiste lyrique (catégorie 25 %)", "artiste_choregraphique": "Artiste chorégraphique (catégorie 25 %)", "artiste_cinematographique": "Artiste de cinéma (catégorie 25 %)", "mannequin_couture": "Mannequin d'une grande maison de couture (catégorie 10 %)"},
+   "libelles": {"": "Aucune — pas de déduction pour ce salarié", "musicien": "Artiste musicien (catégorie 20 %)", "choriste": "Choriste (catégorie 20 %)", "chef_orchestre": "Chef d'orchestre (catégorie 20 %)", "regisseur_theatre": "Régisseur de théâtre (catégorie 20 %)", "artiste_dramatique": "Artiste dramatique (catégorie 25 %)", "artiste_lyrique": "Artiste lyrique (catégorie 25 %)", "artiste_choregraphique": "Artiste chorégraphique (catégorie 25 %)", "artiste_cinematographique": "Artiste de cinéma (catégorie 25 %)", "mannequin_couture": "Mannequin d'une grande maison de couture (catégorie 10 %)", "autres_mannequins": "Autre mannequin (catégorie 25 %)"},
    "libelle": "Profession ouvrant la déduction forfaitaire spécifique",   "aide": "Seulement si la compagnie applique la déduction forfaitaire spécifique (fiche Employeur). La profession du salarié dans la liste de l'article 5 de l'annexe IV du code général des impôts : le taux de l'année en dépend (16 % ou 18 % en 2026 pour le spectacle vivant, zéro en 2032). Vide : pas de déduction pour ce salarié.",
    "longueur": null,
    "exemple": "",
@@ -1703,7 +1703,8 @@
     "artiste_lyrique",
     "artiste_choregraphique",
     "artiste_cinematographique",
-    "mannequin_couture"
+    "mannequin_couture",
+    "autres_mannequins"
    ],
    "declare": true,
    "derive_de": null,

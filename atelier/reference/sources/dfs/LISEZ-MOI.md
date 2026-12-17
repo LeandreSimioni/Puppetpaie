@@ -56,8 +56,9 @@ Les codes sont relevés à leur place : CSS R. 242-1, L. 241-13 et D. 241-7 (`..
   l'unité (0,5 compte pour 1). → l'artiste cinématographique (21 % en 2026) ; **inférence** : il ne relève pas du
   spectacle vivant. → Le mannequin d'une grande maison parisienne de couture (`mannequin_couture`, 10 % en 2025, 9 % en
   2026 : 8,5 arrondi), le seul mannequin de la rédaction de 2000 (« Couture (personnel des grandes maisons parisiennes
-  de) : […] Mannequins : 10 %. ») ; les « Autres mannequins » (25 %) de l'annexe 1 n'y sont pas et ne sont pas
-  proposés.
+  de) : […] Mannequins : 10 %. ») ; les « Autres mannequins » (`autres_mannequins`), que l'annexe 1 de l'arrêté (en
+  vigueur) dit à 25 % et que la rédaction de 2000 ne porte pas : 25 % en 2025, 21 % en 2026 (21,25 arrondi) ;
+  **inférence** : le III s'applique à eux, l'arrêté ne leur donnant aucun autre calendrier.
 
 **Arrêté du 4 septembre 2025, art. 3, 5 et 10** (`engagement::frais_au_dela`, barèmes `repas_deplacement` et
 `logement_grand_deplacement`) — le régime commun des frais de tournée, pour tout salarié qui n'est pas sous DFS, et sous
