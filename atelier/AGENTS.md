@@ -102,6 +102,11 @@ soient droits.
   cette compagnie tant qu'il attend la réponse. L'illisible ne passe donc jamais la porte : aucun calcul n'a de
   troisième état à connaître, et l'on n'en ajoute pas. Une case vide, elle, ne bloque que le calcul qui en a besoin
   (« je peux pas faire une tarte aux pommes si j'ai pas de pommes, mais je peux faire un gâteau au chocolat »).
+- **C'est au logiciel de mettre en forme, pas à la personne** (Léandre, 17/12/2026, devant le « 90.39G » que le site
+  de l'Insee affiche, refusé pour son point : « c'est pas à l'user à mettre la bonne mise en forme c'est au logiciel de
+  transformer si possible »). Ce qu'on tape ou colle tel qu'un organisme l'affiche (le point d'un code APE, les blancs
+  d'un code postal, une lettre dans la casse de la norme) se range dans la forme de son type avant d'être lu
+  (`FormeDeCase::RANGER`) ; ne se refuse que ce qu'aucune mise en forme ne rend juste sans rien deviner.
 - **Un geste, une route, qui obéit** : ni état, ni bouton, ni refus de plus pour une règle (le droit vit dans le calcul) ;
   un refus dit quoi corriger et n'écrit rien ; la route rend ce que la page lit, **phrases comprises** (la relecture du
   diff à l'arrivée le tient). **Enregistrer sans rien changer n'est jamais une faute** (Léandre : « on peut appuyer sur
