@@ -21,11 +21,13 @@
 # l'archive de tous les systemes le dit (`systemes`).
 #
 #   0. relever        (Linux) releve les tables des missions du jour, avant toute compilation (le moteur les range
-#                     dans le programme) ; fabriquer et fabriquer-mac les prennent.
-#   1. fabriquer      (Linux) compile le moteur Linux, qui refait et marque les fictives livrees et en ecrit le
-#                     catalogue (`moteur maj --marquer-fictives`) et signera (toujours) ; puis la fenetre et le moteur
-#                     Windows (atelier/installeur/construire.sh, MinGW), pose la fenetre neuve dans `logiciel/`, fabrique
-#                     l'installeur Windows (les fichiers suivis de `logiciel/` et le catalogue, rien de `linux/` ni de
+#                     dans le programme) ; compiler et compiler-mac les prennent.
+#   compiler          (Linux) compile en meme temps, chacun sur son poste, le moteur et la fenetre de Linux, ceux de
+#                     Windows (MinGW) et le module de la demo ; rien d'autre.
+#   1. fabriquer      (Linux) rassemble ces programmes sans rien compiler : le moteur Linux refait et marque les
+#                     fictives livrees et en ecrit le catalogue (`moteur maj --marquer-fictives`) et signera (toujours) ;
+#                     la fenetre Windows neuve se pose dans `logiciel/` et `atelier/installeur/construire.sh --programmes`
+#                     fabrique l'installeur Windows (les fichiers suivis de `logiciel/` et le catalogue, rien de `linux/` ni de
 #                     `mac/`, aucune fictive) ; et, si Linux est choisi, la fenetre Linux :
 #                     avec le moteur, dans `logiciel/linux/`. Aucun secret, hors l'application Google.
 #   2. compiler-mac   (macOS, seulement si `tous`) compile la fenetre et le moteur Mac, un poste pour Intel et un pour
@@ -101,8 +103,69 @@ jobs:
   # LINUX SE COMPILE SUR UBUNTU 24.04, PAS SUR LA DERNIERE : un programme Linux exige la glibc de la machine qui le
   # compile, au moins. Depuis au moins le 05/12/2026, `ubuntu-latest` est Ubuntu 26.04 (glibc 2.43) : le moteur et la
   # fenetre publies jusqu'a la 2026.12.17 ne demarrent sur aucune Ubuntu 24.04. Le passage `publier` lance ce qui part sur cette meme Ubuntu.
-  fabriquer:
+  # LES PROGRAMMES DE LINUX, DE WINDOWS ET DE LA DEMO, CHACUN SUR SON POSTE, EN MEME TEMPS (17/12/2026 : a la suite sur
+  # un seul poste, `fabriquer` prenait 56 minutes, dont 23 pour Windows et 12 pour la fenetre Linux). Comme le Mac,
+  # en plusieurs traits (Leandre, 17/12/2026 : « on perd pas 2 heures a chaque publication ») : `lto = "thin"` et
+  # seize morceaux, des programmes un peu plus gros. `fabriquer` les rassemble sans rien compiler.
+  # La demo seule peut manquer : la version part sans elle, et le site garde la sienne.
+  compiler:
     needs: relever
+    if: github.repository == 'LeandreSimioni/PuppetPaie' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    continue-on-error: ${{ matrix.programme == 'onglet' }}
+    strategy:
+      matrix:
+        programme: [moteur-linux, fenetre-linux, moteur-windows, fenetre-windows, onglet]
+    env:
+      CARGO_TARGET_DIR: ${{ github.workspace }}/../cible
+      CARGO_PROFILE_RELEASE_LTO: thin
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
+    steps:
+      - uses: actions/checkout@v4
+
+      # Les tables des missions du jour (`relever`) : le moteur les range dans le programme.
+      - uses: actions/download-artifact@v4
+        with:
+          name: missions
+          path: logiciel/donnees/missions
+
+      - name: Le programme
+        run: |
+          C="$CARGO_TARGET_DIR"; W=x86_64-pc-windows-gnu
+          mkdir -p programmes/linux programmes/windows
+          case "${{ matrix.programme }}" in
+            moteur-linux)
+              cargo build --release --locked --manifest-path atelier/sources/moteur/Cargo.toml --bin moteur
+              cp "$C/release/moteur" programmes/linux/ ;;
+            fenetre-linux)
+              sudo apt-get update -qq && sudo apt-get install -y -qq libwebkit2gtk-4.1-dev libsoup-3.0-dev librsvg2-dev
+              cargo build --release --locked --manifest-path atelier/sources/fenetre/Cargo.toml
+              cp "$C/release/puppetpaie" programmes/linux/ ;;
+            moteur-windows)
+              sudo apt-get update -qq && sudo apt-get install -y -qq gcc-mingw-w64-x86-64 && rustup target add $W
+              cargo build --release --locked --target $W --manifest-path atelier/sources/moteur/Cargo.toml
+              cp "$C/$W/release/moteur.exe" programmes/windows/ ;;
+            fenetre-windows)
+              sudo apt-get update -qq && sudo apt-get install -y -qq gcc-mingw-w64-x86-64 && rustup target add $W
+              cargo build --release --locked --target $W --manifest-path atelier/sources/fenetre/Cargo.toml
+              cp "$C/$W/release/puppetpaie.exe" programmes/windows/ ;;
+            onglet)
+              # Depuis `atelier/sources`, dont le `.cargo/config.toml` donne sa pile au module.
+              rustup target add wasm32-wasip1
+              (cd atelier/sources && cargo build --locked --profile navigateur --target wasm32-wasip1 -p onglet)
+              cp "$C/wasm32-wasip1/navigateur/onglet.wasm" programmes/ ;;
+          esac
+          ls -lR programmes
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: programme-${{ matrix.programme }}
+          path: programmes
+          retention-days: 1
+          if-no-files-found: error
+
+  fabriquer:
+    needs: [relever, compiler]
     if: github.repository == 'LeandreSimioni/PuppetPaie' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     outputs:
@@ -111,7 +174,8 @@ jobs:
       # L'issue de « La demo du navigateur » : la Release ne porte la demo que si elle s'est fabriquee.
       demo: ${{ steps.demo.outcome }}
     env:
-      CARGO_TARGET_DIR: ${{ github.workspace }}/../cible
+      # Les programmes que `compiler` a faits, rassembles : `linux/`, `windows/`, `onglet.wasm` (si la demo s'est compilee).
+      P: ${{ github.workspace }}/../programmes
     steps:
       - uses: actions/checkout@v4
         with:
@@ -149,9 +213,9 @@ jobs:
           echo "Version $V"
           echo "version=$V" >> "$GITHUB_OUTPUT"
 
-      # MinGW et NSIS pour Windows ; WebKitGTK, libsoup et librsvg pour la fenetre Tauri sous Linux.
-      - name: Les outils (MinGW, NSIS, WebKitGTK)
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq gcc-mingw-w64-x86-64 nsis libwebkit2gtk-4.1-dev libsoup-3.0-dev librsvg2-dev
+      # NSIS pour l'installeur Windows ; WebKitGTK pour l'essai de la fenetre Linux.
+      - name: Les outils (NSIS, WebKitGTK)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq nsis libwebkit2gtk-4.1-0
 
       # L'application Google du logiciel (`logiciel/donnees/google-application.json`, client_id et client_secret, le meme
       # pour toutes les compagnies : la fenetre « PuppetPaie veut acceder a votre Drive ») n'est pas dans le code public ;
@@ -171,10 +235,18 @@ jobs:
           name: missions
           path: logiciel/donnees/missions
 
-      # Le moteur Linux : il signe (toujours), il marque les fictives avant l'installeur, et il ouvre la page dans le
-      # navigateur sur un Linux sans WebKitGTK.
-      - name: Le moteur Linux
-        run: cargo build --release --locked --manifest-path atelier/sources/moteur/Cargo.toml --bin moteur
+      # Les programmes de `compiler` (un artefact perd les bits d'execution : ils se reposent ici). Le moteur Linux
+      # signe (toujours), marque les fictives avant l'installeur, et ouvre la page dans le navigateur sur un Linux sans
+      # WebKitGTK.
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: programme-*
+          path: ${{ env.P }}
+          merge-multiple: true
+      - name: Les programmes
+        run: |
+          chmod +x "$P/linux/moteur" "$P/linux/puppetpaie"
+          ls -lR "$P"
 
       # LE TABLEAU DES CONVENTIONS DE L'ACCUEIL DE PUPPETPAIE.FR (`moteur-atelier conventions-accueil`,
       # atelier/src/conventions_accueil.rs, par le meme binaire de l'atelier) : le titre et la liste de la section des
@@ -200,13 +272,13 @@ jobs:
       # (`moteur route`). Rien n'y est ecrit.
       - name: Les marques des fictives
         run: |
-          "$CARGO_TARGET_DIR/release/moteur" maj --marquer-fictives --logiciel logiciel
+          "$P/linux/moteur" maj --marquer-fictives --logiciel logiciel
           test -f fictives/.livraison.json
           C=logiciel/donnees/fictives-livrees.json
           [ "$(jq '.fictives | length' "$C")" -ge 2 ] || { echo "::error::Le catalogue des fictives n'en nomme pas deux."; exit 1; }
           for D in $(jq -r '.fictives[].dossier' "$C"); do
             test -f "fictives/$D/.livree.json" || { echo "::error::La fictive $D n'est pas marquee."; exit 1; }
-            echo '{"route":"maj-etat","charge":{}}' | "$CARGO_TARGET_DIR/release/moteur" route --racine "fictives/$D" | grep '"ok":true'
+            echo '{"route":"maj-etat","charge":{}}' | "$P/linux/moteur" route --racine "fictives/$D" | grep '"ok":true'
           done
 
       # LA DEMO DU NAVIGATEUR (atelier/site/demo/, « Essayer dans le navigateur » sur puppetpaie.fr) : le meme moteur,
@@ -223,17 +295,16 @@ jobs:
         id: demo
         continue-on-error: true
         run: |
-          rustup target add wasm32-wasip1
-          (cd atelier/sources && cargo build --locked --profile navigateur --target wasm32-wasip1 -p onglet)
+          test -f "$P/onglet.wasm" || { echo "Le module de la demo ne s'est pas compile (compiler, onglet)."; exit 1; }
           mkdir -p demo arbre/logiciel
-          gzip -9 -c "$CARGO_TARGET_DIR/wasm32-wasip1/navigateur/onglet.wasm" > demo/onglet.wasm.gz
+          gzip -9 -c "$P/onglet.wasm" > demo/onglet.wasm.gz
           cp -r logiciel/donnees logiciel/interface logiciel/VERSION arbre/logiciel/
           rm -f arbre/logiciel/donnees/google-application.json
           printf '{"edition": "bride"}\n' > arbre/logiciel/EDITION.json
           printf '{"_quoi": "La demo du navigateur est une installation portable : sa cle vit dans ce dossier, en memoire."}\n' > arbre/PORTABLE.json
           test -f arbre/logiciel/donnees/fictives-livrees.json
           tar -czf demo/demo.tar.gz -C arbre .
-          "$CARGO_TARGET_DIR/release/moteur" maj --archiver-la-demo --logiciel logiciel --sortie demo
+          "$P/linux/moteur" maj --archiver-la-demo --logiciel logiciel --sortie demo
           ls -l demo
           # La demo s'ouvre et se parcourt (`atelier/outils/garde/demo.js`) : une demo qui s'arrete ne part pas, et le
           # site garde celle qu'il a (le 17/12/2026, la demo publiee s'arretait des l'accueil).
@@ -246,13 +317,12 @@ jobs:
           echo "::warning::La demo du navigateur ne s'est pas fabriquee, ou elle ne s'ouvre pas (le garde de la demo le dit plus haut) : la version se publie sans elle, et le site garde la demo qu'il a."
 
       - name: La fenetre et le moteur Windows, l'installeur
-        run: bash atelier/installeur/construire.sh
+        run: bash atelier/installeur/construire.sh --programmes "$P/windows"
 
       # La fenetre Linux (Tauri, WebKitGTK), si Linux est publie.
       - name: La fenetre Linux
         run: |
-          cargo build --release --locked --manifest-path atelier/sources/fenetre/Cargo.toml
-          "$CARGO_TARGET_DIR/release/puppetpaie" --peut-ouvrir || echo "La fenetre Linux ne s'ouvre pas sur ce runner (pas d'ecran) : attendu."
+          "$P/linux/puppetpaie" --peut-ouvrir || echo "La fenetre Linux ne s'ouvre pas sur ce runner (pas d'ecran) : attendu."
 
       # Ce que les archives portent (maj::archiver, archiver_fictives, archiver_installation), moins le Mac (fabriquer-mac) :
       # les compagnies fictives livrees (`fictives/`, refaites de leur scenario, et leurs marques), les fichiers suivis de
@@ -264,16 +334,16 @@ jobs:
         run: |
           V="${{ steps.version.outputs.version }}"
           L="${V:8:2}.${V:5:2}.${V:0:4}"; [ "${#V}" -gt 10 ] && L="$L-${V:11}"
-          cp "$CARGO_TARGET_DIR/x86_64-pc-windows-gnu/release/puppetpaie.exe" logiciel/puppetpaie.exe
+          cp "$P/windows/puppetpaie.exe" logiciel/puppetpaie.exe
           if [ "$SYSTEMES" != windows ]; then
             mkdir -p logiciel/linux
-            cp "$CARGO_TARGET_DIR/release/puppetpaie" "$CARGO_TARGET_DIR/release/moteur" logiciel/linux/
+            cp "$P/linux/puppetpaie" "$P/linux/moteur" logiciel/linux/
             chmod +x logiciel/linux/puppetpaie logiciel/linux/moteur
             ls -l logiciel/linux
           fi
           mkdir -p publication
           cp "atelier/depot/installeur/PuppetPaie-$L-installeur.exe" publication/
-          cp "$CARGO_TARGET_DIR/release/moteur" publication/moteur
+          cp "$P/linux/moteur" publication/moteur
           if [ "${{ steps.demo.outcome }}" = success ]; then mkdir -p publication/demo && cp demo/*.gz publication/demo/; fi
           tar -cf publication.tar logiciel fictives publication
           ls -l publication logiciel/puppetpaie.exe

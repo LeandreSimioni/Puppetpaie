@@ -18,6 +18,9 @@
 #   atelier/installeur/construire.sh                     tout
 #   atelier/installeur/construire.sh --exe-du-logiciel   sans compiler la fenetre : l'installeur prend le
 #                                                        `logiciel/puppetpaie.exe` du depot (celui du poste)
+#   atelier/installeur/construire.sh --programmes DOSSIER sans rien compiler : `DOSSIER/moteur.exe` et
+#                                                        `DOSSIER/puppetpaie.exe`, compiles ailleurs en meme temps
+#                                                        (`compiler`, .github/workflows/publier.yml) ; ni MinGW ni Rust
 #
 # CARGO_TARGET_DIR : la cible de compilation (par defaut ~/puppetpaie-cible-windows). Rien n'est ecrit dans
 # `logiciel/` ni dans `atelier/sources/moteur/bin/` : le dossier de preparation est `<cible>/installeur/`.
@@ -34,10 +37,13 @@ PREPA="$CARGO_TARGET_DIR/installeur"
 SORTIE="$DEPOT/atelier/depot/installeur"
 
 EXE_DU_LOGICIEL=0
-for a in "$@"; do
+PROGRAMMES=
+while [ $# -gt 0 ]; do
+    a="$1"; shift
     case "$a" in
         --exe-du-logiciel) EXE_DU_LOGICIEL=1 ;;
-        -h|--aide|--help) sed -n '2,23p' "$0"; exit 0 ;;
+        --programmes) [ $# -gt 0 ] || { echo "--programmes attend un dossier." >&2; exit 2; }; PROGRAMMES="$(cd "$1" && pwd)"; shift ;;
+        -h|--aide|--help) sed -n '2,26p' "$0"; exit 0 ;;
         *) echo "Option inconnue : $a" >&2; exit 2 ;;
     esac
 done
@@ -47,7 +53,7 @@ dire() { printf '\n== %s\n' "$*"; }
 # --- 1. Les outils --------------------------------------------------------------------------------------------
 dire "Les outils"
 manque=()
-command -v x86_64-w64-mingw32-gcc >/dev/null || manque+=(gcc-mingw-w64-x86-64)
+[ -n "$PROGRAMMES" ] || command -v x86_64-w64-mingw32-gcc >/dev/null || manque+=(gcc-mingw-w64-x86-64)
 command -v makensis >/dev/null || manque+=(nsis)
 if [ ${#manque[@]} -gt 0 ]; then
     if command -v apt-get >/dev/null && [ "$(id -u)" = 0 ]; then
@@ -58,14 +64,25 @@ if [ ${#manque[@]} -gt 0 ]; then
         exit 1
     fi
 fi
-rustup target list --installed | grep -qx "$CIBLE_RUST" || rustup target add "$CIBLE_RUST"
-echo "MinGW   : $(x86_64-w64-mingw32-gcc --version | head -1)"
 echo "NSIS    : $(makensis -VERSION)"
-echo "Rust    : $(rustc --version)"
-echo "Cible   : $CARGO_TARGET_DIR"
+if [ -z "$PROGRAMMES" ]; then
+    rustup target list --installed | grep -qx "$CIBLE_RUST" || rustup target add "$CIBLE_RUST"
+    echo "MinGW   : $(x86_64-w64-mingw32-gcc --version | head -1)"
+    echo "Rust    : $(rustc --version)"
+    echo "Cible   : $CARGO_TARGET_DIR"
+else
+    echo "Programmes : $PROGRAMMES"
+fi
 
 # --- 2. et 3. Le moteur, puis la fenetre -------------------------------------------------------------------------
 SORTIE_RUST="$CARGO_TARGET_DIR/$CIBLE_RUST/release"
+MOTEUR_EXE="$SORTIE_RUST/moteur.exe"
+if [ -n "$PROGRAMMES" ]; then
+    dire "Le moteur et la fenetre : ceux de $PROGRAMMES, sans compiler"
+    MOTEUR_EXE="$PROGRAMMES/moteur.exe"
+    FENETRE="$PROGRAMMES/puppetpaie.exe"
+    test -f "$MOTEUR_EXE" || { echo "Le moteur est absent : $MOTEUR_EXE" >&2; exit 1; }
+else
 dire "Le moteur (moteur.exe)"
 cargo build --release --locked --target "$CIBLE_RUST" --manifest-path "$SOURCES/moteur/Cargo.toml"
 
@@ -76,6 +93,7 @@ else
     dire "La fenetre (puppetpaie.exe)"
     cargo build --release --locked --target "$CIBLE_RUST" --manifest-path "$SOURCES/fenetre/Cargo.toml"
     FENETRE="$SORTIE_RUST/puppetpaie.exe"
+fi
 fi
 test -f "$FENETRE" || { echo "La fenetre est absente : $FENETRE" >&2; exit 1; }
 
@@ -185,4 +203,4 @@ makensis -V2 -INPUTCHARSET UTF8 \
 
 dire "Fait"
 ls -l "$SORTIE/$NOM"
-sha256sum "$SORTIE/$NOM" "$PREPA/pose/logiciel/puppetpaie.exe" "$PREPA/pose/logiciel/WebView2Loader.dll" "$SORTIE_RUST/moteur.exe"
+sha256sum "$SORTIE/$NOM" "$PREPA/pose/logiciel/puppetpaie.exe" "$PREPA/pose/logiciel/WebView2Loader.dll" "$MOTEUR_EXE"
