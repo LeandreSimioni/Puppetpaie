@@ -498,7 +498,7 @@ impl ApercuDsn {
     /// depose, chaque avertissement de son ecriture (`avertissements`, avec les textes qu'il cite), ou en est son test, et
     /// ce qui ferme le reel (un fichier code envoi de test, `self.mode` ; la raison que les depots ouverts donnent,
     /// `reel_ferme`). La premiere chose qui donne sa couleur a l'etat est la phrase du premier encart ; chacune des autres,
-    /// sans couleur, a le sien, a la suite : jointes en une phrase, elles passaient la place de la route (#999).
+    /// sans couleur, a le sien, a la suite : jointes en une phrase, elles passeraient la place de la route.
     pub(crate) fn encart_d_etat(&self, avertissements: &[crate::mois::AvisVu], reel_ferme: Option<&socle::texte::Phrase>) -> Vec<crate::Encart> {
         use socle::ecran::EtatDEcran;
         let mut dit: Vec<CeQueDitLEtat> = Vec::new();
