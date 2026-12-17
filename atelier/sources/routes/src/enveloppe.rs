@@ -275,6 +275,12 @@ impl Charge {
                     },
                     None => Masque::Entier,
                 },
+                // La cle d'une fiche : celle d'un spectacle, lue comme telle, en clair ; toute autre (un salarie, une fiche
+                // que la charge ne nomme pas lisiblement), entiere.
+                _ if matches!(c.masque, crate::declaration::MasqueDuType::CleDeLaFiche) => match fiche {
+                    Some(droit::fiche::NomDeFiche::Spectacle) => Masque::SiLisible { lu: socle::forme::se_lit::<Option<droit::contexte::IdSpectacle>>, si_lue: Box::new(Masque::Clair) },
+                    Some(droit::fiche::NomDeFiche::Salarie | droit::fiche::NomDeFiche::Entreprise) | None => Masque::Entier,
+                },
                 _ if c.carte => Masque::ParCase {
                     lu: engagement::carte::Changements::UN_SE_LIT,
                     de_la_case: Box::new(|case| {

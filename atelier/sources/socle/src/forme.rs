@@ -2292,12 +2292,28 @@ enum Pas {
 }
 
 impl Pas {
-    /// La cle `cle`, que le parcours a lue : elle passe dans le pas sans copie.
+    /// La cle `cle`, que le parcours a lue : elle passe dans le pas sans copie. Le nom d'une cle de forme, un mois
+    /// (`crate::mois::Mois`, « 2026-11 ») ou un code de la norme DSN (« S21.G00.40.001 ») ne designent personne et
+    /// restent ; toute autre cle peut etre une donnee.
     fn de_la_cle(cle: String) -> Pas {
         let mut c = cle.chars();
         let nom = c.next().is_some_and(|p| p.is_ascii_lowercase()) && c.all(|x| x.is_ascii_lowercase() || x.is_ascii_digit() || x == '_');
-        if nom { Pas::Cle(cle) } else { Pas::Masquee }
+        let mois = || se_lit::<crate::mois::Mois>(&Value::String(cle.clone()));
+        if nom || mois() || code_de_la_norme(&cle) { Pas::Cle(cle) } else { Pas::Masquee }
     }
+}
+
+/// UN CODE DE LA NORME DSN : un bloc (`S21`), une rubrique (`S21.G00.40`) ou une donnee (`S21.G00.40.001`).
+fn code_de_la_norme(cle: &str) -> bool {
+    let chiffres = |s: &str, n: usize| s.len() == n && s.bytes().all(|o| o.is_ascii_digit());
+    let parties: Vec<&str> = cle.split('.').collect();
+    let attendu: [&dyn Fn(&str) -> bool; 4] = [
+        &|p| p.strip_prefix('S').is_some_and(|r| chiffres(r, 2)),
+        &|p| p.strip_prefix('G').is_some_and(|r| chiffres(r, 2)),
+        &|p| chiffres(p, 2),
+        &|p| chiffres(p, 3),
+    ];
+    parties.len() <= attendu.len() && parties.iter().zip(attendu.iter()).all(|(p, ok)| ok(p))
 }
 
 /// Le chemin `pas`, ecrit : `encarts[2].phrase`.

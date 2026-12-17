@@ -46,8 +46,8 @@ const CLE_FICHE: Legende = dit("Clé", "la clé d'un salarié ou d'un spectacle 
 
 /// LES CHANGEMENTS D'UNE FICHE QU'UNE CHARGE PORTE (`fiche`, `enregistrer-fiche`) : `[{case, valeur}, …]`, chacun une case
 /// de la fiche que la charge nomme (`nom`), lu seul dans le type de sa case (`droit::fiche::Changements::lire`). Sa charge
-/// le dit (`ValeurDeLaCharge::FICHE`) : ce qui se note d'elle masque chaque valeur selon la sorte de sa case
-/// (`parties_a_masquer`, `enveloppe::Charge::a_noter`).
+/// le dit (`ValeurDeLaCharge::FICHE`) : ce qui se note d'elle masque chaque valeur selon le type de sa case
+/// (`masque_du_changement`, `enveloppe::Charge::a_noter`).
 #[derive(Debug, Clone, serde::Deserialize, serde::Serialize)]
 #[serde(transparent)]
 pub(crate) struct ChangementsDeFiche(pub(crate) socle::forme::Liste);
@@ -57,13 +57,34 @@ impl ValeurDeLaCharge<ParSaForme> for ChangementsDeFiche {
     const FICHE: bool = true;
 }
 
+/// LA CLE DE LA FICHE QUE LA CHARGE NOMME (`nom`), telle que la charge de `fiche`, `enregistrer-fiche` et `activer-fiche`
+/// la declare : celle d'un salarie (`IdSalarie`) ou d'un spectacle (`IdSpectacle`), un texte de la meme forme, que la
+/// route lit sous le nom de sa fiche (`FicheARendre`, `ecriture::ChargeEnregistrer`, `ChargeActiver`). Ce qui en part a
+/// l'editeur suit sa fiche (`MasqueDuType::CleDeLaFiche`) : en clair pour un spectacle, entiere pour un salarie.
+pub(crate) struct CleDUneFiche;
+
+/// Un texte qui n'est pas vide, comme chacune des deux cles.
+impl<'de> serde::Deserialize<'de> for CleDUneFiche {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<CleDUneFiche, D::Error> {
+        let texte = String::deserialize(d)?;
+        match texte.is_empty() {
+            true => Err(serde::de::Error::custom("la clé d'une fiche ne peut pas être vide")),
+            false => Ok(CleDUneFiche),
+        }
+    }
+}
+
+impl ValeurDeLaCharge<ParSaForme> for CleDUneFiche {
+    const FORME: Forme = Forme::Texte;
+    const MASQUE: crate::declaration::MasqueDuType = crate::declaration::MasqueDuType::CleDeLaFiche;
+}
+
 // Les charges de `fiche`, `enregistrer-fiche` et `activer-fiche`, champ par champ : chacune est une enumeration etiquetee
-// par `nom` (`FicheARendre`, `ecriture::ChargeEnregistrer`, `ChargeActiver`), que `charge!` ne declare pas. La cle d'un
-// salarie et celle d'un spectacle ont la meme forme : `IdSalarie` les dit.
+// par `nom` (`FicheARendre`, `ecriture::ChargeEnregistrer`, `ChargeActiver`), que `charge!` ne declare pas.
 const CHARGE_FICHE: ChargeDuType = ChargeDuType {
     champs: &[
         ChampDuType::du_type::<_, NomDeFiche>("nom", NOM_FICHE),
-        ChampDuType::du_type::<_, Option<IdSalarie>>("cle", dit("Clé", "la clé d'un salarié ou d'un spectacle enregistré ; absente pour une fiche neuve ou celle de l'employeur")),
+        ChampDuType::du_type::<_, Option<CleDUneFiche>>("cle", dit("Clé", "la clé d'un salarié ou d'un spectacle enregistré ; absente pour une fiche neuve ou celle de l'employeur")),
         ChampDuType::du_type::<_, Option<ChangementsDeFiche>>("changements", dit("Cases saisies", "[{case, valeur}, …] : ce qui est saisi, posé sur la fiche enregistrée comme à l'écriture (une case non nommée garde sa valeur, null la vide) ; absents : la fiche telle qu'elle est enregistrée")),
         ChampDuType::du_type::<_, Option<Vec<CaseDeFiche>>>("changees", dit("Cases qui viennent de changer", "[case, …], de la plus ancienne à la plus récente : le métier qu'on vient de choisir remplit les cases qu'il décide, sauf celles changées après lui ; absentes : aucune")),
     ],
@@ -71,7 +92,7 @@ const CHARGE_FICHE: ChargeDuType = ChargeDuType {
 const CHARGE_ENREGISTRER: ChargeDuType = ChargeDuType {
     champs: &[
         ChampDuType::du_type::<_, NomDeFiche>("nom", NOM_FICHE),
-        ChampDuType::du_type::<_, Option<IdSalarie>>("cle", CLE_FICHE),
+        ChampDuType::du_type::<_, Option<CleDUneFiche>>("cle", CLE_FICHE),
         ChampDuType::du_type::<_, ChangementsDeFiche>("changements", dit("Cases qui changent", "[{case, valeur}, …], au moins un, dans l'ordre, tout ou rien : chacun une case de la fiche (les cases que la route fiche rend : clé, forme, choix ; une case inconnue se refuse), null pour la vider (\"\" se refuse) ; une structure se donne entière ; une case non nommée garde sa valeur")),
         ChampDuType::du_type::<_, Option<bool>>("confirme", dit("Avertissement lu", "vrai : l'avertissement rendu (ce qui change) a été lu ; la fiche s'écrit")),
         ChampDuType::du_type::<_, Option<Jour>>("depuis", dit("Depuis le", "la date d'effet de ce qui change, AAAA-MM-JJ ; la date proposée sinon")),
@@ -82,7 +103,7 @@ const CHARGE_ENREGISTRER: ChargeDuType = ChargeDuType {
 const CHARGE_ACTIVER: ChargeDuType = ChargeDuType {
     champs: &[
         ChampDuType::du_type::<_, NomDeFiche>("nom", NOM_FICHE),
-        ChampDuType::du_type::<_, IdSalarie>("cle", CLE_FICHE),
+        ChampDuType::du_type::<_, CleDUneFiche>("cle", CLE_FICHE),
         ChampDuType::du_type::<_, bool>("actif", dit("Active", "vrai : réactiver ; faux : archiver")),
     ],
 };

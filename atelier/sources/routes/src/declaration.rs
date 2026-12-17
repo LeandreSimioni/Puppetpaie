@@ -238,14 +238,16 @@ impl ValeurDeLaCharge<ParSaForme> for documents::plan_comptable::ComptesSaisis {
 /// IBAN, ni courriel, ni texte libre), tel que le type le declare (`ValeurDeLaCharge::MASQUE`), une fois que son type l'a
 /// lue (`ChampDuType::lu` : une valeur qu'il refuse peut tout porter, et part entiere) : par sa forme (`Forme::masque`,
 /// ce que disent la plupart) ; en clair (un code) ; cle par cle (un objet qui vise un contrat, une carte : chaque cle
-/// selon son type, une cle non declaree entiere) ; ou chaque valeur selon un type (une table sous des codes : ses cles
-/// restent).
+/// selon son type, une cle non declaree entiere) ; chaque valeur selon un type (une table sous des codes : ses cles
+/// restent) ; ou selon la fiche que la charge nomme (la cle d'une fiche, `fiches::CleDUneFiche` : en clair pour un
+/// spectacle, entiere pour un salarie ; `enveloppe::Charge::a_noter` lit la fiche, sans elle la cle part entiere).
 #[derive(Clone, Copy, Debug)]
 pub enum MasqueDuType {
     ParSaForme(Forme),
     Code,
     ParCle(&'static [(&'static str, MasqueDuType)]),
     ChaqueValeur(&'static MasqueDuType),
+    CleDeLaFiche,
 }
 
 impl MasqueDuType {
@@ -257,6 +259,8 @@ impl MasqueDuType {
             MasqueDuType::Code => Masque::Clair,
             MasqueDuType::ParCle(cles) => Masque::ParCle(Box::new(move |cle| Ok(cles.iter().find(|(c, _)| *c == cle).map_or(Masque::Entier, |(_, m)| m.masque())))),
             MasqueDuType::ChaqueValeur(m) => Masque::ParCle(Box::new(move |_| Ok(m.masque()))),
+            // Sans la fiche que la charge nomme, rien ne dit que la cle n'est pas celle d'un salarie.
+            MasqueDuType::CleDeLaFiche => Masque::Entier,
         }
     }
 }
