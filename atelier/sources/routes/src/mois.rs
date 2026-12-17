@@ -1979,8 +1979,9 @@ fn copier_engagement(ctx: &Contexte, c: ChargeCarteProposee) -> R<CarteProposee>
             }
         },
     };
-    // Une nature qu'un metier fixe (le mannequin) ne nait pas sur la carte neuve : elle s'ouvre en CDDU (regle 6), et le
-    // metier copie la lui redonne (`Brouillon::dans_la_nature_du_metier`).
+    // Une nature qu'un metier fixe (le mannequin) ne nait pas sur la carte neuve : elle s'ouvre en CDDU (regle 6), avec
+    // les seules cases du CDDU (`Brouillon::proposee_a_un_autre_salarie`) ; le metier qu'on y choisit lui rend sa nature
+    // (`Brouillon::dans_la_nature_du_metier`).
     let n = source.nature().au_choix().unwrap_or(NatureAuChoix::CdduSpectacle);
     let changements = source.proposee_a_un_autre_salarie(&ctx.lu.regles()?);
     let mut brouillon = Brouillon::neuf(n.nature());
