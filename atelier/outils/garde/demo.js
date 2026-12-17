@@ -125,6 +125,12 @@ async function principal() {
     if (a) fautes.push(`la démo s'est arrêtée : « ${a} »`);
   } catch (e) {
     fautes.push(e.message);
+    // Ce que l'écran montrait alors : son texte, et une capture à côté des archives.
+    const texte = async (f) => (await f.locator("body").innerText({ timeout: 2000 }).catch(() => "")).replace(/\s+/g, " ").trim().slice(0, 400);
+    derniers.push(`[écran] ${await texte(page)}`);
+    const cadre = page.frames().find((f) => f !== page.mainFrame());
+    if (cadre) derniers.push(`[cadre] ${cadre.url()} : ${await texte(cadre)}`);
+    await page.screenshot({ path: path.join(archives, "demo-echec.png") }).catch(() => {});
   } finally {
     await navigateur.close();
     serveur.close();
