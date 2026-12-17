@@ -245,16 +245,23 @@ impl Charge {
 
     /// LA CHARGE TELLE QU'ELLE SE NOTE (le fil, l'incident d'un refus : ce qui part a l'editeur) : chaque case que la
     /// charge de `route` declare mot de passe (`cases_secretes`) y est masquee, quel que soit son nom ; le mot de passe
-    /// du logiciel n'y est deja pas (`mot_de_passe`, que la charge n'ecrit pas). Sans case secrete donnee, la charge
-    /// elle-meme.
+    /// du logiciel n'y est deja pas (`mot_de_passe`, que la charge n'ecrit pas). Chaque texte libre qu'elle declare
+    /// (`cases_libres` : une note, un motif, un message, tapes en phrases) n'y garde que sa forme (`masque::masquer` :
+    /// lettres en `X`, chiffres en `9`, la ponctuation et la longueur) ; un nom, une adresse, un numero, un montant
+    /// restent, que le refus peut citer. Sans case secrete ni texte libre donnes, la charge elle-meme.
     pub fn a_noter(&self, route: Route) -> std::borrow::Cow<'_, Charge> {
-        let donnees: Vec<&'static str> = cases_secretes(route).filter(|s| self.objet.cles().contains(s)).collect();
-        if donnees.is_empty() {
+        let cles = self.objet.cles();
+        let secretes: Vec<&'static str> = cases_secretes(route).filter(|s| cles.contains(s)).collect();
+        let libres: Vec<&'static str> = cases_libres(route).filter(|s| cles.contains(s)).collect();
+        if secretes.is_empty() && libres.is_empty() {
             return std::borrow::Cow::Borrowed(self);
         }
         let mut objet = self.objet.clone();
-        for s in donnees {
+        for s in secretes {
             objet.poser_texte(s, SECRET_MASQUE.to_string());
+        }
+        for l in libres {
+            objet.changer_le_texte(l, crate::masque::masquer);
         }
         std::borrow::Cow::Owned(Charge { objet, mot_de_passe: None })
     }
@@ -272,6 +279,19 @@ fn cases_secretes(route: Route) -> impl Iterator<Item = &'static str> {
         .filter(move |f| f.route == route)
         .flat_map(|f| f.charge.champs.iter())
         .filter(|c| c.champ.forme == catalogue::Forme::MotDePasse)
+        .map(|c| c.champ.nom)
+}
+
+/// LES TEXTES LIBRES DE LA CHARGE DE `route` : celles que sa declaration dit texte long (`Forme::TexteLong`, la legende
+/// `longue`), ce qu'une personne tape en phrases. Un texte court (`Forme::Texte`, `TextePropose`) porte un nom, un lieu,
+/// un numero : il reste, comme le reste de la charge.
+fn cases_libres(route: Route) -> impl Iterator<Item = &'static str> {
+    catalogue::FICHES
+        .iter()
+        .flat_map(|l| l.iter())
+        .filter(move |f| f.route == route)
+        .flat_map(|f| f.charge.champs.iter())
+        .filter(|c| c.champ.forme == catalogue::Forme::TexteLong)
         .map(|c| c.champ.nom)
 }
 

@@ -1861,7 +1861,7 @@ charge! {
         date_accident: Option<Jour> = dit("Jour de l'accident", "le jour de l'accident"),
         connu: Option<ConnaissanceDite> = dit("Su le", "{jour, heure} où la compagnie a su l'accident ; vide : le jour de l'accident, à minuit"),
         contrat: Option<engagement::numeros::NumeroContrat> = dit("Contrat", "le contrat suspendu, quand plusieurs couvrent le jour"),
-        note: Option<String> = dit("Note", "une note libre"),
+        note: Option<String> = dit("Note", "une note libre").longue(),
         carte_numero: Option<engagement::numeros::NumeroContrat> = crate::imprevus::CARTE_NUMERO,
         carte_debut: Option<Jour> = crate::imprevus::CARTE_DEBUT,
         reprise: Option<Jour> = dit("Reprise", "le jour de la reprise, s'il est connu"),

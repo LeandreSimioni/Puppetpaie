@@ -544,6 +544,14 @@ impl Objet {
         self.0.insert(cle.to_string(), Value::String(texte));
     }
 
+    /// LE TEXTE DE LA CASE `cle`, CHANGE PAR `changer` (ce qui se note d'une charge : un texte libre masque) ; une case
+    /// absente, ou qui ne porte pas un texte, reste telle quelle.
+    pub fn changer_le_texte(&mut self, cle: &str, changer: impl FnOnce(&str) -> String) {
+        if let Some(Value::String(t)) = self.0.get_mut(cle) {
+            *t = changer(t);
+        }
+    }
+
     /// L'OBJET SANS LES TEXTES DES CLES QUI COMMENCENT PAR `prefixe`, a toute profondeur : chacun vide.
     pub fn vider_les_textes(&self, prefixe: &str) -> Objet {
         fn vider(v: &Value, prefixe: &str) -> Value {

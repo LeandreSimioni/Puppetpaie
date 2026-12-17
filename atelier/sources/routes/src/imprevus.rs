@@ -176,7 +176,7 @@ charge! {
         pub(crate) contrat: Option<NumeroContrat> = dit("Contrat", "le contrat suspendu, quand plusieurs couvrent le jour"),
         #[serde(default, deserialize_with = "socle::date::Duree::en_jours_opt")]
         pub(crate) jours_deja_indemnises: Option<Duree<EnJours>> = dit("Jours déjà indemnisés", "pour le maintien d'un permanent"),
-        pub(crate) note: Option<String> = dit("Note", "une note libre"),
+        pub(crate) note: Option<String> = dit("Note", "une note libre").longue(),
     }
 }
 
@@ -270,7 +270,7 @@ charge! {
         fin: Jour = dit("Dernier jour", "son dernier jour"),
         motif: MotifDeSuspension = dit("Motif", "le code du motif"),
         contrat: Option<NumeroContrat> = dit("Contrat", "le contrat, quand plusieurs couvrent le jour"),
-        note: Option<String> = dit("Note", "une note libre"),
+        note: Option<String> = dit("Note", "une note libre").longue(),
     }
 }
 
@@ -285,7 +285,7 @@ charge! {
         fin: Option<Jour> = dit("Dernier jour", "son dernier jour"),
         motif: Option<MotifDeSuspension> = dit("Motif", "le code du motif"),
         contrat: Option<NumeroContrat> = dit("Contrat", "le contrat, quand plusieurs couvrent le jour"),
-        note: Option<String> = dit("Note", "une note libre"),
+        note: Option<String> = dit("Note", "une note libre").longue(),
         carte_numero: Option<NumeroContrat> = CARTE_NUMERO,
         carte_debut: Option<Jour> = CARTE_DEBUT,
     }
