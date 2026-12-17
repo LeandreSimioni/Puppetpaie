@@ -39,6 +39,10 @@ pub trait ValeurDeLaCharge<Sorte> {
     /// Vrai : le champ porte les changements d'une fiche (`crate::fiches::ChangementsDeFiche`), chacun une case que la
     /// table des fiches declare, de sa sorte (`droit::fiche::SorteDeCase`).
     const FICHE: bool = false;
+    /// LA FORME D'UNE VALEUR DE CE TYPE QUI SE CHOISIT PARMI CE QUE LA ROUTE REND A COTE (la legende `rendue`) : un choix
+    /// rendu ; le choix d'une personne pour un type qui en designe une (la cle d'un salarie, un NIR :
+    /// `Forme::ChoixDUnePersonne`), qui ne part a l'editeur qu'a sa forme.
+    const RENDUE: Forme = Forme::ChoixRendu;
 }
 
 /// La forme du type `T`, celle que sa charge lui donne : une case qu'une route rend pour un champ de ce type la porte.
@@ -64,15 +68,19 @@ impl<S, T: ValeurDeLaCharge<S>> ValeurDeLaCharge<Facultative<S>> for Option<T> {
     const OBLIGATOIRE: bool = false;
     const CARTE: bool = T::CARTE;
     const FICHE: bool = T::FICHE;
+    const RENDUE: Forme = T::RENDUE;
 }
 
+/// Une liste : sa forme rendue est celle de chacune, que `ChampDuType::du_type` met en liste.
 impl<S, T: ValeurDeLaCharge<S>> ValeurDeLaCharge<EnListe<S>> for Vec<T> {
     const FORME: Forme = en_liste(T::FORME);
+    const RENDUE: Forme = T::RENDUE;
 }
 
 /// Une liste qui ne peut pas etre vide (`socle::forme::AuMoinsUn`) : la meme case, et une liste vide se refuse a la porte.
 impl<S, T: ValeurDeLaCharge<S>> ValeurDeLaCharge<EnListe<S>> for socle::forme::AuMoinsUn<T> {
     const FORME: Forme = en_liste(T::FORME);
+    const RENDUE: Forme = T::RENDUE;
 }
 
 /// La forme d'une liste dont chaque valeur a la forme `f` : des textes, des jours, des objets, plusieurs valeurs d'une
@@ -86,6 +94,7 @@ const fn en_liste(f: Forme) -> Forme {
         Forme::Parties(p) => Forme::Rangees(p),
         Forme::Choix(l) => Forme::PlusieursChoix(l),
         Forme::ChoixRendu => Forme::PlusieursChoixRendus,
+        Forme::ChoixDUnePersonne => Forme::ChoixDePersonnes,
         _ => panic!("une liste de cette forme n'a pas de case : la dire au développeur"),
     }
 }
@@ -110,13 +119,9 @@ formes! {
         socle::fichiers::CheminRelatif,
         compagnie::incidents::CleDIncident,
         socle::paris::HeureDuJour,
-        droit::contexte::SalarieDesigne,
-        droit::contexte::IdSalarie,
         droit::contexte::IdSpectacle,
         droit::fiche::Nic,
-        droit::fiche::Nir,
         droit::fiche::CodePcsEse,
-        droit::fiche::Courriel,
         droit::fiche::Idcc,
         droit::dila::Kaliarti,
         // Le nom d'une case d'une fiche : ses libelles sont dans la table des fiches, et propres a chacune.
@@ -178,6 +183,22 @@ formes! {
     ],
     Forme::Objet => [socle::forme::Liste, droit::organismes::Saisies, documents::plan_comptable::ComptesSaisis],
 }
+
+/// CE QUI DESIGNE UNE PERSONNE (la cle d'un salarie, que son nom fait : `fiches::cle_neuve` ; un salarie tel qu'on le
+/// designe, sa cle ou son nom ; un NIR ; un courriel) : un texte, et, choisi parmi ce que la route rend, le choix d'une
+/// personne (`Forme::ChoixDUnePersonne`), qui ne part a l'editeur qu'a sa forme.
+macro_rules! designe_une_personne {
+    ($($t:ty),* $(,)?) => {
+        $(
+            impl ValeurDeLaCharge<ParSaForme> for $t {
+                const FORME: Forme = Forme::Texte;
+                const RENDUE: Forme = Forme::ChoixDUnePersonne;
+            }
+        )*
+    };
+}
+
+designe_une_personne!(droit::contexte::IdSalarie, droit::contexte::SalarieDesigne, droit::fiche::Nir, droit::fiche::Courriel);
 
 /// Les changements d'une carte : la fiche de la route qui les prend dit les natures d'une carte et leurs cases.
 impl ValeurDeLaCharge<ParSaForme> for engagement::carte::Changements {
@@ -249,11 +270,16 @@ impl ChampDuType {
     pub const fn du_type<S, T: ValeurDeLaCharge<S>>(nom: &'static str, l: Legende) -> ChampDuType {
         let forme = match l.precise {
             None => T::FORME,
-            Some(p) => match T::FORME {
+            // Un choix rendu prend la forme que son type donne au choix (`ValeurDeLaCharge::RENDUE`).
+            Some(p) => match (T::FORME, p) {
+                (Forme::Texte, Forme::ChoixRendu) => T::RENDUE,
+                (Forme::Liste, Forme::ChoixRendu) => en_liste(T::RENDUE),
+                _ => match T::FORME {
                 Forme::Texte => p,
                 // Une liste de textes precisee l'est valeur par valeur (des salaries que la route rend a cote).
                 Forme::Liste => en_liste(p),
                 _ => panic!("seul un texte se précise (`rendue`, `longue`, `fichier`, `dossier`) : les autres formes, leur type les dit"),
+                },
             },
         };
         ChampDuType { champ: Champ { nom, libelle: l.libelle, forme, sens: l.sens }, obligatoire: T::OBLIGATOIRE, carte: T::CARTE, fiche: T::FICHE }

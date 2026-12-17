@@ -999,7 +999,7 @@ fn ce_qu_il_faut_y_mettre(e: &socle::forme::CaseEcartee) -> R<String> {
         (Forme::Nombre | Forme::Montant, Some(x)) if x.starts_with('-') || x.starts_with('−') => "un nombre positif.",
         (Forme::Nombre, _) => "en chiffres, par exemple 12 ou 7,5.",
         (Forme::Montant, _) => "en euros, par exemple 244,20.",
-        (Forme::Choix(_) | Forme::ChoixRendu, _) => "choisissez dans la liste.",
+        (Forme::Choix(_) | Forme::ChoixRendu | Forme::ChoixDUnePersonne, _) => "choisissez dans la liste.",
         _ => return Err(defaut()),
     };
     Ok(socle::forme::case_refusee(libelle, quoi))

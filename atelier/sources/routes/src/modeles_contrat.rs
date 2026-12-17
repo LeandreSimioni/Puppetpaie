@@ -747,9 +747,10 @@ impl<'de> Deserialize<'de> for EngagementVise {
     }
 }
 
-/// Dans une charge, l'engagement d'un apercu se choisit dans la liste que le geste rend (`ChoixDuModele`).
+/// Dans une charge, l'engagement d'un apercu se choisit dans la liste que le geste rend (`ChoixDuModele`) ; il porte la
+/// cle de son salarie, qui le nomme : le choix d'une personne.
 impl ValeurDeLaCharge<ParSaForme> for EngagementVise {
-    const FORME: Forme = Forme::ChoixRendu;
+    const FORME: Forme = Forme::ChoixDUnePersonne;
 }
 
 charge! {

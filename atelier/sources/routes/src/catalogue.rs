@@ -537,6 +537,15 @@ pub enum Forme {
     /// qui partent les documents du mois : `choix` d'un geste) : l'ecran les fait cocher, une case par valeur, comme
     /// `PlusieursChoix`, et la charge porte les codes coches.
     PlusieursChoixRendus,
+    /// UNE VALEUR QUI DESIGNE UNE PERSONNE, CHOISIE PARMI CELLES QUE LA ROUTE REND A COTE (la cle d'un salarie, que son
+    /// nom fait : `fiches::cle_neuve` ; un NIR que portent les pieces) : elle se choisit et se dessine comme un choix
+    /// rendu (son mot est le sien, `choix_rendu` : la page n'a qu'un dessin pour eux), et ne part jamais a l'editeur qu'a sa forme (`Forme::masque`). Son type la dit
+    /// (`ValeurDeLaCharge::RENDUE`) ; la case « Salarié » d'une carte aussi (`de_la_case`).
+    ChoixDUnePersonne,
+    /// PLUSIEURS VALEURS QUI DESIGNENT CHACUNE UNE PERSONNE, choisies parmi celles que la route rend a cote (les salaries
+    /// a qui partent les documents du mois) : elles se cochent comme `PlusieursChoixRendus` (son mot est le sien, `plusieurs_choix_rendus`), et ne
+    /// partent a l'editeur qu'a leur forme.
+    ChoixDePersonnes,
     /// UNE VALEUR FAITE DE PARTIES, chacune sa cle, son libelle et sa forme simple (`Partie`) : la route etat les rend
     /// sous la cle de la case (`parties`) ; la partie qui se choisit offre ce que la route rend sous la meme cle
     /// (`choix`), et chaque valeur offerte dit les parties qu'elle ouvre (`ouvre`) : une partie qui n'est pas de toujours
@@ -668,8 +677,8 @@ impl Forme {
             Forme::Objet => "objet",
             Forme::Choix(_) => "choix",
             Forme::PlusieursChoix(_) => "plusieurs_choix",
-            Forme::ChoixRendu => "choix_rendu",
-            Forme::PlusieursChoixRendus => "plusieurs_choix_rendus",
+            Forme::ChoixRendu | Forme::ChoixDUnePersonne => "choix_rendu",
+            Forme::PlusieursChoixRendus | Forme::ChoixDePersonnes => "plusieurs_choix_rendus",
             Forme::Parties(_) => "parties",
             Forme::Rangees(_) => "rangees",
             Forme::Html => "html",
@@ -685,7 +694,7 @@ impl Forme {
     fn choix(self) -> R<Option<Vec<Choix>>> {
         match self {
             Forme::Choix(c) | Forme::PlusieursChoix(c) => Ok(Some(c.ecrites()?)),
-            Forme::Texte | Forme::TextePropose | Forme::TexteLong | Forme::OuiNon | Forme::Nombre | Forme::Montant | Forme::Mois | Forme::Periode | Forme::Date | Forme::DateOuJourEtMois | Forme::Jours | Forme::Liste | Forme::Quantite | Forme::Lignes | Forme::Objet | Forme::ChoixRendu | Forme::PlusieursChoixRendus | Forme::Parties(_) | Forme::Rangees(_) | Forme::Html | Forme::Fichier(_) | Forme::Fichiers | Forme::Dossier | Forme::MotDePasse | Forme::Captures => Ok(None),
+            Forme::Texte | Forme::TextePropose | Forme::TexteLong | Forme::OuiNon | Forme::Nombre | Forme::Montant | Forme::Mois | Forme::Periode | Forme::Date | Forme::DateOuJourEtMois | Forme::Jours | Forme::Liste | Forme::Quantite | Forme::Lignes | Forme::Objet | Forme::ChoixRendu | Forme::PlusieursChoixRendus | Forme::ChoixDUnePersonne | Forme::ChoixDePersonnes | Forme::Parties(_) | Forme::Rangees(_) | Forme::Html | Forme::Fichier(_) | Forme::Fichiers | Forme::Dossier | Forme::MotDePasse | Forme::Captures => Ok(None),
         }
     }
 
@@ -693,7 +702,7 @@ impl Forme {
     fn admis(self) -> Option<&'static [&'static str]> {
         match self {
             Forme::Fichier(a) => Some(a),
-            Forme::Texte | Forme::TextePropose | Forme::TexteLong | Forme::OuiNon | Forme::Nombre | Forme::Montant | Forme::Mois | Forme::Periode | Forme::Date | Forme::DateOuJourEtMois | Forme::Jours | Forme::Liste | Forme::Quantite | Forme::Lignes | Forme::Objet | Forme::Choix(_) | Forme::PlusieursChoix(_) | Forme::ChoixRendu | Forme::PlusieursChoixRendus | Forme::Parties(_) | Forme::Rangees(_) | Forme::Html | Forme::Fichiers | Forme::Dossier | Forme::MotDePasse | Forme::Captures => None,
+            Forme::Texte | Forme::TextePropose | Forme::TexteLong | Forme::OuiNon | Forme::Nombre | Forme::Montant | Forme::Mois | Forme::Periode | Forme::Date | Forme::DateOuJourEtMois | Forme::Jours | Forme::Liste | Forme::Quantite | Forme::Lignes | Forme::Objet | Forme::Choix(_) | Forme::PlusieursChoix(_) | Forme::ChoixRendu | Forme::PlusieursChoixRendus | Forme::ChoixDUnePersonne | Forme::ChoixDePersonnes | Forme::Parties(_) | Forme::Rangees(_) | Forme::Html | Forme::Fichiers | Forme::Dossier | Forme::MotDePasse | Forme::Captures => None,
         }
     }
 
@@ -718,7 +727,9 @@ impl Forme {
             | C::JoursContrat => Forme::Nombre,
             C::SalaireMensuel | C::IndemniteLicenciement => Forme::Montant,
             C::FauteGrave | C::EnDroitALaRetraite | C::PreavisNonEffectue | C::PrecariteDue | C::Importe => Forme::OuiNon,
-            C::Salarie | C::Spectacle | C::Etablissement | C::Metier | C::Niveau | C::MotifRupture | C::Transaction | C::ModeleContrat | C::Nature | C::MotifRecours => {
+            // La cle d'un salarie se fait de son nom (`fiches::cle_neuve`).
+            C::Salarie => Forme::ChoixDUnePersonne,
+            C::Spectacle | C::Etablissement | C::Metier | C::Niveau | C::MotifRupture | C::Transaction | C::ModeleContrat | C::Nature | C::MotifRecours => {
                 Forme::ChoixRendu
             }
             C::Lieu => Forme::TextePropose,
@@ -759,17 +770,18 @@ impl Forme {
 
     /// CE QUI SE MASQUE D'UNE VALEUR DE CETTE FORME AVANT DE PARTIR A L'EDITEUR (`socle::forme::Masque` ;
     /// `enveloppe::Charge::a_noter`) : la forme seule le dit, faute d'une sorte qui dise ce que la case porte. Ce qui se
-    /// tape ou se colle en texte (un nom, un NIR, un IBAN, un courriel, un dossier du poste, un fichier, une capture) et ce
-    /// qu'on choisit dans ce que la route rend des donnees de la compagnie (un salarie, que sa cle nomme) peut designer une
-    /// personne : entier. Un jour, un mois, une periode, un nombre, un montant, une quantite, un oui-non, un choix d'une
-    /// liste fermee : clair. Une valeur faite de parties : partie par partie, par la forme de chacune ; des lignes de paie :
+    /// tape ou se colle en texte (un nom, un NIR, un IBAN, un courriel, un dossier du poste, un fichier, une capture) et le
+    /// choix d'une personne (la cle d'un salarie, que son nom fait ; un NIR : `ChoixDUnePersonne`, `ChoixDePersonnes`)
+    /// peuvent designer une personne : entiers. Un jour, un mois, une periode, un nombre, un montant, une quantite, un
+    /// oui-non, un choix d'une liste fermee ou de ce que la route rend (une rubrique, un metier, une nature, un spectacle,
+    /// une convention : l'editeur en a besoin pour corriger, et ils ne designent personne) : clairs. Une valeur faite de parties : partie par partie, par la forme de chacune ; des lignes de paie :
     /// cle par cle, par la forme de chaque cle (`de_la_cle`). Une valeur composee que rien ne decrit (un objet, des rangees
     /// dont la charge ne declare pas les parties), et une partie ou une cle qui n'est pas declaree : entieres.
     pub(crate) fn masque(self) -> socle::forme::Masque {
         use socle::forme::Masque;
         match self {
-            Forme::OuiNon | Forme::Nombre | Forme::Montant | Forme::Mois | Forme::Periode | Forme::Date | Forme::DateOuJourEtMois | Forme::Jours | Forme::Quantite | Forme::Choix(_) | Forme::PlusieursChoix(_) => Masque::Clair,
-            Forme::Texte | Forme::TextePropose | Forme::TexteLong | Forme::Liste | Forme::ChoixRendu | Forme::PlusieursChoixRendus | Forme::Html | Forme::Fichier(_) | Forme::Fichiers | Forme::Dossier | Forme::MotDePasse | Forme::Captures | Forme::Objet => Masque::Entier,
+            Forme::OuiNon | Forme::Nombre | Forme::Montant | Forme::Mois | Forme::Periode | Forme::Date | Forme::DateOuJourEtMois | Forme::Jours | Forme::Quantite | Forme::Choix(_) | Forme::PlusieursChoix(_) | Forme::ChoixRendu | Forme::PlusieursChoixRendus => Masque::Clair,
+            Forme::Texte | Forme::TextePropose | Forme::TexteLong | Forme::Liste | Forme::ChoixDUnePersonne | Forme::ChoixDePersonnes | Forme::Html | Forme::Fichier(_) | Forme::Fichiers | Forme::Dossier | Forme::MotDePasse | Forme::Captures | Forme::Objet => Masque::Entier,
             Forme::Parties(parties) | Forme::Rangees(parties) if !parties.is_empty() => {
                 Masque::ParCle(Box::new(move |cle| Ok(parties.iter().find(|p| p.cle == cle).map_or(Masque::Entier, |p| p.forme.masque()))))
             }
