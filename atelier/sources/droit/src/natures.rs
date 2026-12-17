@@ -1286,6 +1286,9 @@ pub struct RecoursOffert {
     /// Le CDD conclu au titre du 1° de L1242-2 nomme la personne remplacee (L1242-12, 1°).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub personne_remplacee: Option<bool>,
+    /// Le CDD conclu au titre du 6° de L1242-2, a objet defini, porte les mentions de L1242-12-1.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub objet_defini: Option<bool>,
 }
 
 /// UN MOTIF DE RUPTURE (S21.G00.62.002) que la CCH-11 autorise pour la nature, et ce qu'il ouvre (`dit`, sa `source`).
@@ -1326,6 +1329,9 @@ pub struct Phrases {
     pub formation: String,
     pub conges: String,
     pub rupture: String,
+    /// Comment prend fin et se rompt le CDD a objet defini (L1243-5, L1243-1 al. 2 ; L1242-12-1, 6° et 7°), au lieu de
+    /// `rupture`, pour un motif qui le dit (`RecoursOffert::objet_defini`).
+    pub rupture_objet_defini: Option<String>,
 }
 
 /// UNE MENTION que la loi exige du contrat ecrit : son marqueur, le texte qui l'exige, et si elle n'est due que dite.
@@ -1700,6 +1706,12 @@ impl Nature {
     /// le CDD conclu au titre du 1° de L1242-2.)
     pub fn motif_de_remplacement(&self, code: MotifDeRecours) -> bool {
         self.motifs_recours().into_iter().flatten().any(|m| m.code == code && m.personne_remplacee == Some(true))
+    }
+
+    /// Le motif de recours `code` fait-il un CDD a objet defini, dont le contrat porte les mentions de L1242-12-1 ? (Le
+    /// CDD conclu au titre du 6° de L1242-2.)
+    pub fn motif_a_objet_defini(&self, code: MotifDeRecours) -> bool {
+        self.motifs_recours().into_iter().flatten().any(|m| m.code == code && m.objet_defini == Some(true))
     }
 
     /// Le libelle du motif de recours `code`, tel que `contrats-base.json` le dit.

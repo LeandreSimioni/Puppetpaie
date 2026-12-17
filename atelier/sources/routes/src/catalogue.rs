@@ -730,6 +730,9 @@ impl Forme {
             | C::StatutCategorielRc
             | C::EmploiAffichage
             | C::PersonneRemplacee
+            | C::ObjetDefiniProjet
+            | C::ObjetDefiniTaches
+            | C::ObjetDefiniFin
             | C::RepartitionHoraire
             | C::ClausesParticulieres
             | C::PrecaritePourquoi => Forme::Texte,

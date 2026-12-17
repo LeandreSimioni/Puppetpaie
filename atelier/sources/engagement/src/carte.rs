@@ -244,13 +244,17 @@ pub enum PlaceDeLaCase {
 ///
 /// Elle declare aussi SON BROUILLON (`$brouillon`) : les memes cases, chacune un `Option` lu present (une case pas encore
 /// remplie s'ecrit `null`).
+/// CE QUI DIT QUEL MOTIF DE RECOURS PORTE UNE CASE (`du_motif` de `nature!`) : une question a la nature, motif par motif
+/// (`droit::natures::Nature::motif_de_remplacement`, `motif_a_objet_defini`), d'apres `contrats-base.json`.
+pub type PorteeParLeMotif = fn(&droit::natures::Nature, MotifDeRecours) -> bool;
+
 macro_rules! nature {
     (
         $(#[$a:meta])*
         $nom:ident / $brouillon:ident {
             obligatoire { $( $o:ident : $to:ty = $co:ident $( ecrite($eo:literal, $eoo:literal) )? si $oo:expr => $po:ident ),* $(,)? }
             facultatif { $( $f:ident : $tf:ty = $cf:ident $( + $cfx:ident )* $( ecrite($ef:literal) )? $( lue($lf:literal) )? si $of:expr => $pf:ident $( puis $pd:ident apres $pa:ident si $od:expr )? ),* $(,)? }
-            du_motif { $( $m:ident : $tm:ty = $cm:ident ),* $(,)? }
+            du_motif { $( $m:ident : $tm:ty = $cm:ident si $pm:expr ),* $(,)? }
         }
     ) => {
         /// LE BROUILLON de cette nature : chacune de ses cases, remplie ou non. Une case qui dit son ecriture
@@ -309,8 +313,14 @@ macro_rules! nature {
                 $( (Champ::$cf, $of, PlaceDeLaCase::$pf), $( (Champ::$cfx, $of, PlaceDeLaCase::$pf), )* )*
             ];
 
-            /// Les cases qu'un motif de recours porte en plus des siennes.
-            pub const DU_MOTIF: &'static [Champ] = &[ $( Champ::$cm, )* ];
+            /// Les cases qu'un motif de recours porte en plus des siennes, chacune avec ce qui dit quel motif la porte.
+            pub const DU_MOTIF: &'static [(Champ, PorteeParLeMotif)] = &[ $( (Champ::$cm, $pm as PorteeParLeMotif), )* ];
+
+            /// Les cases d'un motif que cette carte remplit sans que son motif `code` les porte.
+            pub fn hors_de_son_motif(&self, nat: &droit::natures::Nature, code: MotifDeRecours) -> Vec<Champ> {
+                let _ = (nat, code);
+                vec![ $( Champ::$cm, )* ].into_iter().zip([ $( self.$m.is_some() && !($pm as PorteeParLeMotif)(nat, code), )* ]).filter(|(_, hors)| *hors).map(|(c, _)| c).collect()
+            }
 
             /// Les cases qui passent a une autre place quand un fait est vrai pour l'engagement, chacune juste apres une
             /// case de cette place (`puis Place apres Case si fait`).
@@ -476,7 +486,10 @@ nature! {
             precarite_pourquoi: String = PrecaritePourquoi si Ouverture::Si(F::DuMotif(D::PrecariteDue)) => Imprevu,
         }
         du_motif {
-            personne_remplacee: String = PersonneRemplacee,
+            personne_remplacee: String = PersonneRemplacee si droit::natures::Nature::motif_de_remplacement,
+            objet_defini_projet: String = ObjetDefiniProjet si droit::natures::Nature::motif_a_objet_defini,
+            objet_defini_taches: String = ObjetDefiniTaches si droit::natures::Nature::motif_a_objet_defini,
+            objet_defini_fin: String = ObjetDefiniFin si droit::natures::Nature::motif_a_objet_defini,
         }
     }
 }
@@ -614,7 +627,7 @@ impl CarteValide {
     }
 
     /// Les cases qu'un motif de recours de la nature `n` porte en plus des siennes.
-    fn du_motif_de(n: NatureDeContrat) -> &'static [Champ] {
+    fn du_motif_de(n: NatureDeContrat) -> &'static [(Champ, PorteeParLeMotif)] {
         match n {
             NatureDeContrat::CdduSpectacle => Cddu::DU_MOTIF,
             NatureDeContrat::Cdi => Cdi::DU_MOTIF,
@@ -625,7 +638,7 @@ impl CarteValide {
     /// LA NATURE `n` A-T-ELLE LA CASE `x` ? Sa nature, ses cases, et ce que porte un de ses motifs de recours (son motif
     /// dit ensuite s'il la porte).
     fn a_la_case(n: NatureDeContrat, x: Champ) -> bool {
-        x == Champ::Nature || CarteValide::du_motif_de(n).contains(&x) || CarteValide::cases_de(n).iter().any(|(k, _)| *k == x)
+        x == Champ::Nature || CarteValide::du_motif_de(n).iter().any(|(k, _)| *k == x) || CarteValide::cases_de(n).iter().any(|(k, _)| *k == x)
     }
 
     /// Chaque nature et ses cases, tirees du type, chacune sa forme (`forme`) ; ses motifs de recours, et ce que chacun
@@ -648,15 +661,12 @@ impl CarteValide {
                 .flatten()
                 .map(|m| MotifDecrit {
                     code: m.code,
-                    cases: if nat.motif_de_remplacement(m.code) {
-                        // Ce que porte un motif de recours s'ouvre avec lui : il est de base sur la carte qui le choisit.
-                        CarteValide::du_motif_de(n)
-                            .iter()
-                            .map(|c| CaseDecrite { cle: c.nom(), libelle: libelle(*c), exige: Exige::Facultatif, forme: forme(*c), ouverte: TOUJOURS, place: PlaceDeLaCase::Base })
-                            .collect()
-                    } else {
-                        Vec::new()
-                    },
+                    // Ce que porte un motif de recours s'ouvre avec lui : il est de base sur la carte qui le choisit.
+                    cases: CarteValide::du_motif_de(n)
+                        .iter()
+                        .filter(|(_, porte)| porte(&nat, m.code))
+                        .map(|(c, _)| CaseDecrite { cle: c.nom(), libelle: libelle(*c), exige: Exige::Facultatif, forme: forme(*c), ouverte: TOUJOURS, place: PlaceDeLaCase::Base })
+                        .collect(),
                 })
                 .collect();
             let avance = titre_de_l_avance(CarteValide::cases_de(n).iter().zip(CarteValide::ouvertures_de(n)).filter(|(_, (_, o, _))| *o == TOUJOURS).map(|((c, _), (_, _, p))| (*c, *p)));
@@ -677,12 +687,16 @@ impl CarteValide {
             NatureDeContrat::Cdi => CarteValide::Cdi(Cdi::tiree(c).ok_or_else(manquante)?),
             NatureDeContrat::Cdd => {
                 let v = Cdd::tiree(c).ok_or_else(manquante)?;
-                if v.personne_remplacee.is_some() && !nat.motif_de_remplacement(v.motif_recours) {
+                let hors = v.hors_de_son_motif(&nat, v.motif_recours);
+                if !hors.is_empty() {
+                    let noms: Vec<&str> = hors.iter().map(|c| libelle(*c)).collect();
                     return Err(socle::refus!(
-                        "{} : {} n'est pas une case d'un CDD conclu pour ce motif ({}) ; retirez-la de sa carte. Rien n'est écrit.",
+                        "{} : {} n'{} pas une case d'un CDD conclu pour ce motif ({}) ; {} de sa carte. Rien n'est écrit.",
                         qui,
-                        guillemets(&[libelle(Champ::PersonneRemplacee)]),
-                        v.motif_recours
+                        guillemets(&noms),
+                        if noms.len() > 1 { "sont" } else { "est" },
+                        v.motif_recours,
+                        if noms.len() > 1 { "retirez-les" } else { "retirez-la" }
                     ));
                 }
                 CarteValide::Cdd(v)
@@ -960,6 +974,9 @@ fn se_copie(n: NatureDeContrat, x: Champ) -> bool {
             | Champ::StatutCategorielRc
             | Champ::PeriodeEssaiJours
             | Champ::PersonneRemplacee
+            | Champ::ObjetDefiniProjet
+            | Champ::ObjetDefiniTaches
+            | Champ::ObjetDefiniFin
             | Champ::RepartitionHoraire
             | Champ::ClausesParticulieres
             | Champ::ModeleContrat
@@ -1477,6 +1494,9 @@ changements! {
     #[serde(deserialize_with = "socle::date::Duree::en_jours_opt")]
     PeriodeEssaiJours(Duree<EnJours>) ="periode_essai_jours" => periode_essai_jours,
     PersonneRemplacee(String) = "personne_remplacee" => personne_remplacee,
+    ObjetDefiniProjet(String) = "objet_defini_projet" => objet_defini_projet,
+    ObjetDefiniTaches(String) = "objet_defini_taches" => objet_defini_taches,
+    ObjetDefiniFin(String) = "objet_defini_fin" => objet_defini_fin,
     RepartitionHoraire(String) = "repartition_horaire" => repartition_horaire,
     ClausesParticulieres(String) = "clauses_particulieres" => clauses_particulieres,
     CongesPris(Vec<CongePris>) = "conges_pris" => conges_pris,
@@ -1960,6 +1980,9 @@ pub fn libelle(c: Champ) -> &'static str {
         Champ::EmploiAffichage => "Libellé du métier",
         Champ::PeriodeEssaiJours => "Période d'essai",
         Champ::PersonneRemplacee => "Personne remplacée",
+        Champ::ObjetDefiniProjet => "Projet",
+        Champ::ObjetDefiniTaches => "Tâches",
+        Champ::ObjetDefiniFin => "Évènement de fin",
         Champ::RepartitionHoraire => "Répartition des horaires",
         Champ::ClausesParticulieres => "Clauses particulières",
         Champ::ModeleContrat => "Modèle de contrat",

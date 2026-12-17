@@ -191,6 +191,14 @@ pub struct ContratEcrit {
     pub clauses_particulieres: Option<String>,
     /// Le modele special de la compagnie que ce contrat suit (son `id`) ; `None` : le modele par defaut de sa nature.
     pub modele_contrat: Option<carte::IdDeModele>,
+    /// Ce que le contrat d'un CDD a objet defini porte en plus (L1242-12-1, 3° a 5°) : le projet, les taches, l'evenement
+    /// ou le resultat qui y met fin. Un engagement ecrit avant ne les dit pas : vides, ils ne s'ecrivent pas.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub objet_defini_projet: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub objet_defini_taches: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub objet_defini_fin: Option<String>,
 }
 
 impl ContratEcrit {
@@ -245,6 +253,12 @@ pub struct Assemble {
     pub repartition_horaire: Option<String>,
     pub clauses_particulieres: Option<String>,
     pub modele_contrat: Option<carte::IdDeModele>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub objet_defini_projet: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub objet_defini_taches: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub objet_defini_fin: Option<String>,
 }
 
 /// Des jours que la carte dit, en nombre entier (`4`, `4.0`). Un autre nombre se refuse.
@@ -594,6 +608,9 @@ impl Engagement {
                 repartition_horaire: v.repartition_horaire.clone().filter(|t| !t.is_empty()),
                 clauses_particulieres: v.clauses_particulieres.clone().filter(|t| !t.is_empty()),
                 modele_contrat: v.modele_contrat.clone(),
+                objet_defini_projet: v.objet_defini_projet.clone().filter(|t| !t.is_empty()),
+                objet_defini_taches: v.objet_defini_taches.clone().filter(|t| !t.is_empty()),
+                objet_defini_fin: v.objet_defini_fin.clone().filter(|t| !t.is_empty()),
             },
             sans_spectacle: None,
             kilometres_a_dire: None,
@@ -1119,6 +1136,9 @@ struct Termes {
     motif_recours: Option<MotifDeRecours>,
     personne_remplacee: Option<String>,
     repartition_horaire: Option<String>,
+    objet_defini_projet: Option<String>,
+    objet_defini_taches: Option<String>,
+    objet_defini_fin: Option<String>,
 }
 
 impl Termes {
@@ -1139,6 +1159,9 @@ impl Termes {
             motif_recours: None,
             personne_remplacee: None,
             repartition_horaire: None,
+            objet_defini_projet: None,
+            objet_defini_taches: None,
+            objet_defini_fin: None,
         };
         let v = match v {
             carte::CarteLue::CdduSansSpectacle(_) => return cddu(None),
@@ -1157,6 +1180,9 @@ impl Termes {
                 motif_recours: None,
                 personne_remplacee: None,
                 repartition_horaire: c.repartition_horaire.clone(),
+                objet_defini_projet: None,
+                objet_defini_taches: None,
+                objet_defini_fin: None,
             },
             carte::CarteValide::Cdd(c) => Termes {
                 spectacle: None,
@@ -1167,6 +1193,9 @@ impl Termes {
                 motif_recours: Some(c.motif_recours),
                 personne_remplacee: c.personne_remplacee.clone(),
                 repartition_horaire: c.repartition_horaire.clone(),
+                objet_defini_projet: c.objet_defini_projet.clone(),
+                objet_defini_taches: c.objet_defini_taches.clone(),
+                objet_defini_fin: c.objet_defini_fin.clone(),
             },
         }
     }
@@ -1520,6 +1549,9 @@ pub(crate) fn engagements(
             avant: carte.avant.clone(),
             periode_essai_jours: carte.periode_essai_jours,
             personne_remplacee: termes.personne_remplacee,
+            objet_defini_projet: termes.objet_defini_projet,
+            objet_defini_taches: termes.objet_defini_taches,
+            objet_defini_fin: termes.objet_defini_fin,
             repartition_horaire: termes.repartition_horaire,
             clauses_particulieres: carte.clauses_particulieres.clone(),
             modele_contrat: carte.modele_contrat.clone(),

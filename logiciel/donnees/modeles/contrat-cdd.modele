@@ -7,8 +7,9 @@
 #
 # Les champs {{...}} se remplissent d'eux-mêmes depuis l'engagement et la
 # configuration. Ceux que la loi exige (code du travail L. 1242-12 pour le
-# CDD, R. 1221-34 pour tout salarié) doivent rester dans le texte : un
-# modèle qui en perd un est refusé, et le refus dit lequel.
+# CDD, L. 1242-12-1 pour le CDD à objet défini, R. 1221-34 pour tout
+# salarié) doivent rester dans le texte : un modèle qui en perd un est
+# refusé, et le refus dit lequel.
 #
 # **texte** met en gras. Une ligne vide sépare deux paragraphes.
 
@@ -35,13 +36,25 @@ Le salarié est engagé par contrat de travail à durée déterminée pour le mo
 
 [si contrat.personne_remplacee] Il est engagé en remplacement de {{contrat.personne_remplacee}}.
 
+[si contrat.objet_defini_accord] Ce contrat à durée déterminée à objet défini (article L. 1242-2, 6°, du code du travail) est institué par {{contrat.objet_defini_accord}}.
+
+[si contrat.objet_defini_projet] Il est conclu pour la réalisation du projet suivant : {{contrat.objet_defini_projet}}.
+
 La convention collective applicable est la convention collective nationale « {{employeur.convention}} » (IDCC {{employeur.idcc}}).
 
 ARTICLE: Emploi
 Le salarié est engagé en qualité {{salarie.qualite_de}}**{{salarie.emploi}}**. Catégorie d'emploi : {{salarie.categorie}}.
 
+[si contrat.objet_defini_taches] Les tâches pour lesquelles le contrat est conclu : {{contrat.objet_defini_taches}}.
+
 ARTICLE: Durée du contrat
-Le contrat prend effet le **{{contrat.debut}}**, date de l'embauche, et prend fin le **{{contrat.fin}}**.
+Le contrat prend effet le **{{contrat.debut}}**, date de l'embauche.
+
+[si contrat.fin] Il prend fin le **{{contrat.fin}}**.
+
+[si contrat.fin_previsible] Conclu pour la réalisation d'un objet défini, il n'a pas de terme précis ; sa durée minimale est de dix-huit mois, il ne peut pas être renouvelé (article L. 1242-8-2 du code du travail), et sa durée prévisible court jusqu'au **{{contrat.fin_previsible}}**.
+
+[si contrat.objet_defini_fin] Il prend fin avec la réalisation de son objet (article L. 1243-5), que détermine l'évènement ou le résultat suivant : {{contrat.objet_defini_fin}}.
 
 Période d'essai : {{contrat.periode_essai}}.
 

@@ -520,7 +520,7 @@ pub fn valeurs_de_la_paie(ctx: &Contexte, ent: &ChampsEntreprise, paie: &Paie, n
         }
         None => {
             let mut m = parties(ent, &lue, paie.salarie.metier_de_la_paie()?.as_ref(), None, eng, numero)?;
-            crate::contrat_ecrit::marqueurs_au_mois(paie, &regles, &nat, &mut m)?;
+            crate::contrat_ecrit::marqueurs_au_mois(paie, &regles, &nat, ent.idcc.as_ref(), &mut m)?;
             m
         }
     };

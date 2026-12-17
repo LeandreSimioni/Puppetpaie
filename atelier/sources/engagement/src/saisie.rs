@@ -242,6 +242,18 @@ carte! {
         pub periode_essai_jours: Option<socle::date::Duree<socle::date::EnJours>>,
         #[champ(Terme, PersonneRemplacee)]
         pub personne_remplacee: Option<String>,
+        #[champ(Terme, ObjetDefiniProjet)]
+        /// CE QUE LE CONTRAT D'UN CDD A OBJET DEFINI PORTE EN PLUS (L1242-12-1, 3° a 5°) : le projet, les taches,
+        /// l'evenement ou le resultat qui y met fin. Une carte ecrite avant ne les dit pas : vides, ils ne s'ecrivent
+        /// pas, et une carte ecrite avant se relit de meme empreinte (`stock::empreinte_de_saisie`).
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub objet_defini_projet: Option<String>,
+        #[champ(Terme, ObjetDefiniTaches)]
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub objet_defini_taches: Option<String>,
+        #[champ(Terme, ObjetDefiniFin)]
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub objet_defini_fin: Option<String>,
         #[champ(Terme, RepartitionHoraire)]
         pub repartition_horaire: Option<String>,
         #[champ(Terme, ClausesParticulieres)]

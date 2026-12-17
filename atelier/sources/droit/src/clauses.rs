@@ -61,6 +61,7 @@ forme! {
         pub heures_complementaires: Option<HeuresComplementaires>,
         pub remise_du_contrat: Option<RemiseDuContrat>,
         pub avenant_ecrit: Option<AvenantEcrit>,
+        pub cdd_objet_defini: Option<CddAObjetDefini>,
         pub plafond_conges_spectacles: Option<PlafondCongesSpectacles>,
         pub amplitude_journaliere: Option<Vec<AmplitudeJournaliere>>,
         pub heures_supplementaires_de_la_semaine: Option<Vec<HeuresSupplementairesDeLaSemaine>>,
@@ -645,6 +646,23 @@ forme! {
         /// indéterminée ») ; sinon, tout contrat (1285, V.3).
         pub duree_indeterminee_seulement: bool,
     }
+}
+
+forme! {
+    /// L'ACCORD QUI INSTITUE LE CDD A OBJET DEFINI dans cette convention (C. trav. L1242-2, 6° : « lorsqu'un accord de
+    /// branche étendu ou, à défaut, un accord d'entreprise le prévoit »), tel que son contrat ecrit le nomme (L1242-12-1,
+    /// 2° : « L'intitulé et les références de l'accord collectif qui institue ce contrat ») : `accord`, la phrase que le
+    /// contrat imprime. Une convention sans cette clause ne l'institue pas, ou le relevé ne l'a pas trouvé.
+    pub struct CddAObjetDefini {
+        pub article: String,
+        pub accord: String,
+    }
+}
+
+/// L'intitule et les references de l'accord de branche qui institue le CDD a objet defini dans la convention `idcc`
+/// (`CddAObjetDefini::accord`) ; `None` : la convention n'en a pas de releve.
+pub fn accord_du_cdd_a_objet_defini(idcc: Option<&Idcc>) -> R<Option<String>> {
+    Ok(table()?.convention(idcc).and_then(|c| c.cdd_objet_defini.as_ref()).map(|c| c.accord.clone()))
 }
 
 /// Le catalogue livre, rangé dans le programme.

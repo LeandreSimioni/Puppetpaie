@@ -57,14 +57,22 @@ fn posee(m: &Valeurs, k: Marqueur) -> R<String> {
 /// Les valeurs du contrat d'un permanent, paye au mois, que les parties (`avenant::parties`) ne portent pas : le motif
 /// et le terme d'un CDD, le lieu, la remuneration, sa periodicite, la duree du travail ; la remuneration, le brut et le
 /// net sont ceux de la paie `paie` du mois.
-pub fn marqueurs_au_mois(paie: &Paie, regles: &droit::catalogue::Regles, nat: &Nature, m: &mut Valeurs) -> R<()> {
+pub fn marqueurs_au_mois(paie: &Paie, regles: &droit::catalogue::Regles, nat: &Nature, idcc: Option<&droit::fiche::Idcc>, m: &mut Valeurs) -> R<()> {
     let eng = &paie.engagement;
     let nom = qui(m)?;
+    // Le CDD a objet defini (L1242-2, 6°) n'a pas de terme precis : il « a pour terme [...] la réalisation de l'objet
+    // pour lequel il a été conclu » (L1242-7) ; sa date de fin est sa fin previsible, dont le contrat fait mention
+    // (L1242-12-1, 3°).
+    let objet_defini = eng.motif_recours.is_some_and(|c| nat.motif_a_objet_defini(c));
     // LE TERME (L1242-12, 2°) : un contrat a duree determinee le dit ; un CDI n'en a pas.
     match eng.contrat().fin() {
+        Some(f) if objet_defini => {
+            m.insert(Marqueur::ContratFinPrevisible, f.jj_mm_aaaa());
+        }
         Some(f) => {
             m.insert(Marqueur::ContratFin, f.jj_mm_aaaa());
         }
+        None if objet_defini => return Err(socle::refus!("Le contrat de {} est un CDD à objet défini sans date de fin : il dit la durée prévisible de son projet (L. 1242-12-1, 3°). Rien n'est écrit.", nom)),
         None if !nat.duree_indeterminee => return Err(socle::refus!("Le contrat de {} ({}) n'a pas de date de fin : un contrat à durée déterminée dit son terme (L. 1242-12, 2°). Rien n'est écrit.", nom, nat.libelle)),
         None => {}
     }
@@ -78,6 +86,28 @@ pub fn marqueurs_au_mois(paie: &Paie, regles: &droit::catalogue::Regles, nat: &N
                 socle::refus!("Le contrat de {} est conclu pour un remplacement : il comporte « le nom et la qualification professionnelle de la personne remplacée » (L. 1242-12, 1°). L'écrire dans l'engagement (Plus d'options › Personne remplacée). Rien n'est écrit.", nom)
             })?;
             m.insert(Marqueur::ContratPersonneRemplacee, qui_remplace);
+        }
+        // LE CDD A OBJET DEFINI (L1242-12-1) : l'accord qui l'institue (2°), le projet (3°), les taches (4°), l'evenement
+        // ou le resultat qui y met fin (5°) ; sa duree previsible (3°) est sa fin, posee ci-dessus. Sa mention (1°) est
+        // le libelle de son motif.
+        if nat.motif_a_objet_defini(code) {
+            let accord = droit::clauses::accord_du_cdd_a_objet_defini(idcc)?.ok_or_else(|| {
+                socle::refus!(
+                    "Le contrat de {} est un CDD à objet défini : il porte « l'intitulé et les références de l'accord collectif qui institue ce contrat » (L. 1242-12-1, 2°), et le logiciel ne connaît pas d'accord qui l'institue dans {} (L. 1242-2, 6° : un accord de branche étendu ou, à défaut, un accord d'entreprise). Rien n'est écrit.",
+                    nom,
+                    droit::clauses::nom(idcc)
+                )
+            })?;
+            m.insert(Marqueur::ContratObjetDefiniAccord, accord);
+            let mentions: [(Marqueur, Option<String>, &str, &str); 3] = [
+                (Marqueur::ContratObjetDefiniProjet, ecrit(eng, |c| c.objet_defini_projet.as_deref()), "une clause descriptive du projet » (L. 1242-12-1, 3°)", "Projet"),
+                (Marqueur::ContratObjetDefiniTaches, ecrit(eng, |c| c.objet_defini_taches.as_deref()), "la définition des tâches pour lesquelles le contrat est conclu » (L. 1242-12-1, 4°)", "Tâches"),
+                (Marqueur::ContratObjetDefiniFin, ecrit(eng, |c| c.objet_defini_fin.as_deref()), "l'évènement ou le résultat objectif déterminant la fin de la relation contractuelle » (L. 1242-12-1, 5°)", "Évènement de fin"),
+            ];
+            for (marqueur, valeur, quoi, case) in mentions {
+                let v = valeur.ok_or_else(|| socle::refus!("Le contrat de {} est un CDD à objet défini : il comporte « {} L'écrire sur la carte de l'engagement (case « {} »). Rien n'est écrit.", nom, quoi, case))?;
+                m.insert(marqueur, v);
+            }
         }
     }
     // LE LIEU DE TRAVAIL (R1221-34, 2°) : celui que l'engagement dit ; sans lui, le siege de l'employeur (INFERENCE : un
@@ -266,7 +296,14 @@ pub fn poser_les_mentions(ctx: &Contexte, ent: &droit::fiche::ChampsEntreprise, 
         },
     );
     m.insert(Marqueur::MentionsFormation, phrases.formation.clone());
-    m.insert(Marqueur::MentionsRupture, phrases.rupture.clone());
+    // LA FIN ET LA RUPTURE : celles du CDD a objet defini, qui prend fin avec la realisation de son objet apres un delai
+    // de prevenance (L1243-5) et peut se rompre a la date anniversaire (L1243-1, al. 2 ; L1242-12-1, 6° et 7°), sont les
+    // siennes ; une nature qui offre ce motif sans les dire se signale au developpeur.
+    let rupture = match eng.motif_recours.filter(|c| nat.motif_a_objet_defini(*c)) {
+        Some(_) => phrases.rupture_objet_defini.clone().ok_or_else(|| socle::echec::livree(&natures::BASE, "contrat_ecrit.phrases.rupture_objet_defini"))?,
+        None => phrases.rupture.clone(),
+    };
+    m.insert(Marqueur::MentionsRupture, rupture);
     let conges = phrases.conges.clone();
     let conges = if conges.contains("{congesspectacles}") { conges.replace("{congesspectacles}", &crate::conges_spectacles::adherent(ent)?) } else { conges };
     m.insert(Marqueur::MentionsConges, conges);
@@ -311,7 +348,19 @@ pub struct ModeleDuContrat {
 pub const EN_FRANCAIS: &str = "Le contrat de travail écrit est rédigé en français (code du travail, L. 1221-3) : une traduction peut s'ajouter au texte français, jamais le remplacer.";
 
 /// Les valeurs qui peuvent etre vides : un modele ne les cite que dans un alinea qui commence par `[si ce.marqueur]`.
-const PEUVENT_ETRE_VIDES: [Marqueur; 6] = [Marqueur::SpectacleNumeroObjet, Marqueur::SpectaclePremiere, Marqueur::RemunerationPeriode, Marqueur::RemunerationHorsBrut, Marqueur::ContratPersonneRemplacee, Marqueur::ContratClausesParticulieres];
+const PEUVENT_ETRE_VIDES: [Marqueur; 11] = [
+    Marqueur::SpectacleNumeroObjet,
+    Marqueur::SpectaclePremiere,
+    Marqueur::RemunerationPeriode,
+    Marqueur::RemunerationHorsBrut,
+    Marqueur::ContratPersonneRemplacee,
+    Marqueur::ContratClausesParticulieres,
+    Marqueur::ContratFinPrevisible,
+    Marqueur::ContratObjetDefiniAccord,
+    Marqueur::ContratObjetDefiniProjet,
+    Marqueur::ContratObjetDefiniTaches,
+    Marqueur::ContratObjetDefiniFin,
+];
 
 /// Les mentions que la loi exige d'un contrat de cette nature (`Nature::mentions_obligatoires`), chacune par son
 /// marqueur, le texte qui l'exige, et si elle n'est due que dite.
@@ -476,7 +525,12 @@ pub const CHAMPS: &[(Marqueur, &str, &[NatureDeContrat])] = &[
     (Marqueur::SalarieCategorie, "la catégorie d'emploi du salarié (son classement dans la convention)", TOUS),
     (Marqueur::ContratNumero, "le numéro du contrat", TOUS),
     (Marqueur::ContratDebut, "la date d'embauche", TOUS),
-    (Marqueur::ContratFin, "la date du terme", AU_TERME),
+    (Marqueur::ContratFin, "la date du terme ; vide pour un CDD à objet défini, qui n'a pas de terme précis", AU_TERME),
+    (Marqueur::ContratFinPrevisible, "la date de fin prévisible d'un CDD à objet défini ; vide sinon", CDD),
+    (Marqueur::ContratObjetDefiniAccord, "l'intitulé et les références de l'accord qui institue le CDD à objet défini, pour ce contrat ; vide sinon", CDD),
+    (Marqueur::ContratObjetDefiniProjet, "le projet d'un CDD à objet défini ; vide sinon", CDD),
+    (Marqueur::ContratObjetDefiniTaches, "les tâches pour lesquelles un CDD à objet défini est conclu ; vide sinon", CDD),
+    (Marqueur::ContratObjetDefiniFin, "l'évènement ou le résultat qui met fin à un CDD à objet défini ; vide sinon", CDD),
     (Marqueur::ContratMotif, "le motif du contrat à durée déterminée", AU_TERME),
     (Marqueur::ContratPersonneRemplacee, "le nom et la qualification de la personne remplacée, pour un remplacement ; vide sinon", CDD),
     (Marqueur::ContratDatesTravail, "les dates de travail, et le lieu de chacune", CDDU),
