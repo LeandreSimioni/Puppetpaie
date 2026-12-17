@@ -77,7 +77,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "La boîte « Un problème, une idée ? » : le message, ses captures, vos messages.",
         charge: &ChargeDeLaBoite::CHARGE,
         exemple: r#"{"ecran":"Engagements"}"#,
-        rend: "titre, les cases du message et des captures, le geste qui l'envoie (sa charge porte ecran), le fil de vos messages, les plus récents d'abord, une poignée (chacun sa question et son jour, et sous elle la réponse de l'éditeur, son jour et « Nouvelle » tant qu'elle n'est pas lue, ou où en est son départ), et s'il y en a d'autres, le rang « Voir les autres » qui se déplie sur eux (autres : ces messages seuls), en_se_montrant (signalements-lus, quand des réponses ne sont pas lues), reponses_dit, en_cours",
+        rend: "titre, les cases du message et des captures, le geste qui l'envoie (sa charge porte ecran), le fil : en tête les messages de l'éditeur à ce poste, tous, les plus récents d'abord (chacun son texte entier, son jour et « Nouvelle » tant qu'il n'est pas lu), puis vos messages, les plus récents d'abord, une poignée (chacun sa question et son jour, et sous elle la réponse de l'éditeur, son jour et « Nouvelle » tant qu'elle n'est pas lue, ou où en est son départ), et s'il y en a d'autres, le rang « Voir les autres » qui se déplie sur eux (autres : ces messages seuls), en_se_montrant (signalements-lus, quand des réponses ou des messages de l'éditeur ne sont pas lus), reponses_dit, en_cours",
         refus: &[OPERATION, FORME],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Lit,
@@ -86,7 +86,7 @@ pub const ROUTES: &[Fiche] = &[
     },
     Fiche {
         route: Route::SignalementsLus,
-        geste: "Marquer lues les réponses de l'éditeur.",
+        geste: "Marquer lus les réponses et les messages de l'éditeur.",
         charge: &SansCharge::CHARGE,
         exemple: r#"{}"#,
         rend: "lues (le nombre marqué)",
@@ -115,7 +115,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Montrer les incidents gardés sur ce poste, chacun tel qu'il part chez l'éditeur.",
         charge: &ChargeCeQuiPart::CHARGE,
         exemple: r#"{}"#,
-        rend: "l'écran « Ce qui part chez l'éditeur » : la case qui coupe ou rétablit l'envoi des incidents (diagnostic-regler), le geste qui les efface (incidents-oublier), un rang par sorte d'incident gardée, les plus récentes d'abord, une poignée (« Voir les autres » se déplie sur le reste : autres), chacun se dépliant sur ce qui part de lui (empreinte : un rang par incident, ce qui part, mot pour mot) ; le nombre de paies d'une année et le numéro du poste, tels qu'ils partent",
+        rend: "l'écran « Ce qui part chez l'éditeur » : la case qui coupe ou rétablit l'envoi des incidents (diagnostic-regler), le geste qui les efface (incidents-oublier), un rang par sorte d'incident gardée, les plus récentes d'abord, une poignée (« Voir les autres » se déplie sur le reste : autres), chacun se dépliant sur ce qui part de lui (empreinte : un rang par incident, ce qui part, mot pour mot) ; le nombre de paies d'une année et le numéro du poste, tels qu'ils partent, et ce qui part pour demander les messages de l'éditeur (le numéro du poste et sa version)",
         refus: &[OPERATION, FORME],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Lit,
@@ -166,14 +166,18 @@ pub(crate) fn route_sans_compagnie(o: &super::enveloppe::Options, nom: Route, ch
     route_de(&boite, None, nom, charge)
 }
 
-/// LES REPONSES DE L'EDITEUR A LA BOITE DU POSTE de l'installation, relevees en fond au lancement de la fenetre, comme la
-/// mise a jour se cherche (`compagnie::maj::chercher_en_fond`) : l'accueil n'ouvre aucune compagnie qui les releverait.
-/// Rien ne part s'il n'en attend aucune ; un releve qui echoue se note au journal du moteur.
+/// LES REPONSES DE L'EDITEUR A LA BOITE DU POSTE de l'installation, et ses messages au poste, releves en fond au lancement
+/// de la fenetre, comme la mise a jour se cherche (`compagnie::maj::chercher_en_fond`) : l'accueil n'ouvre aucune
+/// compagnie qui les releverait. Aucune reponse ne se demande s'il n'en attend aucune ; un releve qui echoue se note au
+/// journal du moteur.
 pub fn relever_en_fond() {
     let boite = problemes::boite_du_poste(&super::accueil::installation(&super::enveloppe::Options::sans_compagnie()));
     crate::en_fond(move || {
         if let Err(e) = crate::marche(|| problemes::relever_reponses(&boite)) {
             compagnie::diagnostic::noter_moteur(&format!("Réponses de l'éditeur, au lancement : {}", e));
+        }
+        if let Err(e) = crate::marche(|| problemes::relever_messages(&boite)) {
+            compagnie::diagnostic::noter_moteur(&format!("Messages de l'éditeur, au lancement : {}", e));
         }
     });
 }
@@ -313,15 +317,33 @@ fn non_lues(liste: &[problemes::SignalementVu]) -> usize {
     liste.iter().filter(|s| s.garde.reponse.is_some() && s.garde.lu != Some(true)).count()
 }
 
-/// Ce que dit le bouton du bandeau des reponses non lues : leur compte, aucune phrase sans elles.
-fn reponses_dit(non_lues: usize) -> Option<String> {
-    (non_lues > 0).then(|| socle::ecran::compte(non_lues, "réponse", "réponses"))
+/// Les messages de l'editeur non lus : ceux que la boite n'a pas encore montres.
+fn messages_non_lus(messages: &[problemes::MessageDeLEditeur]) -> usize {
+    messages.iter().filter(|m| !m.lu).count()
+}
+
+/// Ce que dit le bouton du bandeau des reponses et des messages de l'editeur non lus : leur compte, aucune phrase sans eux.
+fn reponses_dit(reponses: usize, messages: usize) -> Option<String> {
+    let mut dit = Vec::new();
+    if reponses > 0 {
+        dit.push(socle::ecran::compte(reponses, "réponse", "réponses"));
+    }
+    if messages > 0 {
+        dit.push(socle::ecran::compte(messages, "message de l'éditeur", "messages de l'éditeur"));
+    }
+    (!dit.is_empty()).then(|| dit.join(", "))
 }
 
 /// Le bouton du bandeau (`BoutonDuFilet`), depuis la boite du poste.
 pub(crate) fn bouton_du_filet(boite: &problemes::BoiteDuPoste) -> R<BoutonDuFilet> {
     let n = non_lues(&problemes::signalements(boite)?);
-    Ok(BoutonDuFilet { phrase: socle::phrase!("Réponses non lues : {}.", n), titre: Place::Signaler.nom(), survol: "Écrire à l'éditeur : un problème, ce qui vous manque.", reponses_dit: reponses_dit(n) })
+    let m = messages_non_lus(&problemes::messages_de_l_editeur(boite)?);
+    Ok(BoutonDuFilet {
+        phrase: socle::phrase!("Réponses non lues : {} ; messages de l'éditeur non lus : {}.", n, m),
+        titre: Place::Signaler.nom(),
+        survol: "Écrire à l'éditeur : un problème, ce qui vous manque.",
+        reponses_dit: reponses_dit(n, m),
+    })
 }
 
 /// CE QUE REND `signalements` : la boite « Un problème, une idée ? » telle qu'on la voit et la saisit (son titre, la case
@@ -494,7 +516,7 @@ fn route_de(boite: &problemes::BoiteDuPoste, compagnie: Option<&Path>, nom: Rout
         Route::SignalementsLus => {
             let SansCharge {} = charge.lire()?;
             let n = problemes::signalements_lus(boite)?;
-            en_json(Compte { phrase: socle::phrase!("Réponses marquées lues : {}.", n), retires: None, lues: Some(n) })
+            en_json(Compte { phrase: socle::phrase!("Réponses et messages de l'éditeur marqués lus : {}.", n), retires: None, lues: Some(n) })
         }
         autre => Err(super::enveloppe::route_inconnue(autre.nom())),
     }
@@ -709,6 +731,8 @@ fn ce_qui_part(racine: &Path, autres: bool) -> R<CeQuiPart> {
         Ok(s) => s.to_string(),
         Err(p) => format!("Ce qui part chaque jour d'ouverture ne se lit pas : {}", p),
     });
+    // LA DEMANDE DES MESSAGES DE L'EDITEUR (`problemes::relever_messages`), et ce qui part pour elle.
+    dit.push(problemes::ce_qui_part_pour_les_messages());
     rangs.push(crate::ecran::RangDeLEcran::dit("Le numéro de ce poste".to_string(), dit));
     Ok(CeQuiPart {
         phrase: socle::phrase!(
@@ -767,6 +791,8 @@ const ENVOYER: Affiche = Affiche::new("Envoyer");
 const VOS_MESSAGES: Affiche = Affiche::new("Vos messages");
 /// Le libelle d'une reponse dans le fil, et la pastille d'une reponse pas encore lue.
 const REPONSE_DE_L_EDITEUR: &str = "Réponse de l'éditeur";
+/// Le libelle d'un message que l'editeur ecrit de lui-meme, dans le fil.
+const MESSAGE_DE_L_EDITEUR: &str = "Message de l'éditeur";
 const NOUVELLE: &str = "Nouvelle";
 const FERMER: Affiche = Affiche::new("Fermer");
 const REDUIRE: Affiche = Affiche::new("Réduire");
@@ -790,16 +816,19 @@ fn case_du_message(nom: &'static str) -> R<CaseDeLaFiche<&'static str>> {
 /// l'on etait, que le message emportera. `merci` : ce que la boite dit en tete, juste apres un envoi.
 pub(crate) fn signalements_route(boite: &problemes::BoiteDuPoste, sans_compagnie: bool, ou: Option<String>, merci: Option<crate::Encart>) -> R<Signalements> {
     let liste = problemes::signalements(boite)?;
+    let de_l_editeur = problemes::messages_de_l_editeur(boite)?;
     // Le paquet soudé (la démo, la page des droits) ne garde rien d'une ouverture à l'autre, et rien ne repasse de
     // lui-même (pas de veille) : il ne promet ni réponse ni renvoi.
     let soude = compagnie::bridage::paquet_soude();
-    // Les reponses que la boite n'a pas encore montrees.
+    // Les reponses et les messages de l'editeur que la boite n'a pas encore montres.
     let non_lues = non_lues(&liste);
+    let messages_non_lus = messages_non_lus(&de_l_editeur);
     let en_cours = liste.iter().any(|s| matches!(s.etat, EtatDuMessage::EnCours));
     let n = liste.len();
-    // VOS MESSAGES, les plus recents d'abord, une poignee ; les autres se deplient dessous, lus quand on l'ouvre.
+    // LES MESSAGES DE L'EDITEUR, tous, les plus recents d'abord, puis VOS MESSAGES, une poignee ; les autres se deplient
+    // dessous, lus quand on l'ouvre.
     let d_abord = crate::ecran::MONTRES_D_ABORD.min(n);
-    let fil = fil_des_messages(&liste[..d_abord], soude);
+    let fil = fil_des_messages(&de_l_editeur, &liste[..d_abord], soude);
     let suite = (n > d_abord).then(|| crate::ecran::RangDeLEcran::les_autres(n - d_abord, Route::Signalements, ChargeDeLaBoiteRendue::Autres(ChargeDeLaBoite { ecran: None, autres: Some(true) })));
     let captures = CaseDesCaptures {
         nombre: problemes::CAPTURES_MAX,
@@ -835,9 +864,9 @@ pub(crate) fn signalements_route(boite: &problemes::BoiteDuPoste, sans_compagnie
             .informant(format!("{} au plus : collez-les (Ctrl+V), choisissez des images ou capturez l'écran.", problemes::CAPTURES_MAX))
             .limitee(captures),
     ];
-    let reponses_dit = reponses_dit(non_lues);
+    let reponses_dit = reponses_dit(non_lues, messages_non_lus);
     Ok(Signalements {
-        phrase: socle::phrase!("Messages à l'éditeur : {} ; réponses non lues : {}.", n, non_lues),
+        phrase: socle::phrase!("Messages à l'éditeur : {} ; réponses non lues : {} ; messages de l'éditeur non lus : {}.", n, non_lues, messages_non_lus),
         titre: Place::Signaler.nom(),
         ecran: EcranRendu {
             encarts: merci.into_iter().collect(),
@@ -852,8 +881,8 @@ pub(crate) fn signalements_route(boite: &problemes::BoiteDuPoste, sans_compagnie
                 ChargeDeLaBoiteRendue::CeQuiPart(ChargeCeQuiPart { empreinte: None, le: None, autres: None }),
             )],
             enregistrer: Some(EnregistrerLEcran::a_plat(Route::SignalementEnvoyer, ChargeDeLaBoiteRendue::Envoi(OuLOnEtait { ecran: ou }), ENVOYER)),
-            // Ouvrir la boite rend lues les reponses qui ne l'etaient pas.
-            en_se_montrant: (non_lues > 0).then_some(Route::SignalementsLus),
+            // Ouvrir la boite rend lus les reponses et les messages de l'editeur qui ne l'etaient pas.
+            en_se_montrant: (non_lues + messages_non_lus > 0).then_some(Route::SignalementsLus),
             ..EcranRendu::vide()
         },
         reponses_dit,
@@ -866,12 +895,24 @@ pub(crate) fn signalements_route(boite: &problemes::BoiteDuPoste, sans_compagnie
 
 /// « VOS MESSAGES » (`liste`), LE FIL (`FilRendu`) : chaque message sa question (son texte et son jour : qui l'a ecrit,
 /// c'est toujours la compagnie, la boite ne le redit pas), puis la reponse de l'editeur et son jour, « Nouvelle » tant
-/// qu'elle n'est pas lue ; sans reponse, ou en est le message (pas encore de reponse, il part, ce qui l'a arrete). Aucun
-/// message : aucun fil. `soude` : le paquet soude, qui ne promet ni reponse ni renvoi.
-fn fil_des_messages(liste: &[problemes::SignalementVu], soude: bool) -> Option<FilRendu> {
+/// qu'elle n'est pas lue ; sans reponse, ou en est le message (pas encore de reponse, il part, ce qui l'a arrete). En
+/// tete, les messages que l'editeur a ecrits de lui-meme (`de_l_editeur`), chacun sans question : son texte entier, son
+/// jour, « Nouvelle » tant qu'il n'est pas lu. Aucun message : aucun fil. `soude` : le paquet soude, qui ne promet ni
+/// reponse ni renvoi.
+fn fil_des_messages(de_l_editeur: &[problemes::MessageDeLEditeur], liste: &[problemes::SignalementVu], soude: bool) -> Option<FilRendu> {
     let attente = |t: &str| ReponseDuFil::Attente { texte: t.to_string() };
-    let messages: Vec<MessageDuFil> = liste
-        .iter()
+    let ecrits = de_l_editeur.iter().map(|m| MessageDuFil {
+        question: None,
+        le: None,
+        reponse: ReponseDuFil::Reponse {
+            qui: MESSAGE_DE_L_EDITEUR,
+            texte: m.texte.clone(),
+            le: Some(m.le.dit()),
+            nouvelle: (!m.lu).then(|| Pastille::de(socle::ecran::EtatDEcran::Information, NOUVELLE)),
+        },
+    });
+    let messages: Vec<MessageDuFil> = ecrits
+        .chain(liste.iter()
         .map(|vu| {
             let question = match (&vu.garde.ticket, vu.garde.ticket_numero) {
                 (_, Some(t)) => format!("{} (ticket n° {})", vu.garde.texte, t),
@@ -893,8 +934,8 @@ fn fil_des_messages(liste: &[problemes::SignalementVu], soude: bool) -> Option<F
                 (None, EtatDuMessage::PasParti, None) if soude => attente("Il n'est pas parti."),
                 (None, EtatDuMessage::PasParti, None) => attente("Pas encore parti."),
             };
-            MessageDuFil { question, le: vu.garde.quand.dit(), reponse }
-        })
+            MessageDuFil { question: Some(question), le: Some(vu.garde.quand.dit()), reponse }
+        }))
         .collect();
     (!messages.is_empty()).then(|| FilRendu { intitule: VOS_MESSAGES.texte(), messages })
 }
@@ -917,7 +958,8 @@ impl Dite for AutresMessages {
 fn autres_signalements(boite: &problemes::BoiteDuPoste) -> R<AutresMessages> {
     let liste = problemes::signalements(boite)?;
     let anciens = &liste[crate::ecran::MONTRES_D_ABORD.min(liste.len())..];
-    let fil = fil_des_messages(anciens, compagnie::bridage::paquet_soude());
+    // Les messages de l'editeur sont tous en tete de la boite : ils ne se redisent pas ici.
+    let fil = fil_des_messages(&[], anciens, compagnie::bridage::paquet_soude());
     Ok(AutresMessages { phrase: socle::phrase!("Messages à l'éditeur : {} plus anciens.", anciens.len()), ecran: EcranRendu { fil, ..EcranRendu::vide() } })
 }
 

@@ -696,11 +696,13 @@ un libellé, chacun sa forme.
 | la configuration du signalement d'un poste (`config/diagnostic.json` : l'envoi des incidents, l'identité du poste, son serveur, les années dont le nombre de paies est parti), lue une fois par geste et case par case : une case illisible garde ce qui y est écrit et ne touche qu'elle | `ConfigDiagnostic` | `compagnie/src/incidents.rs` |
 | origine d'un appel | `OrigineDeLAppel` | `compagnie/src/diagnostic.rs` |
 | numéro de poste | `NumeroDePoste` | `compagnie/src/incidents.rs` |
-| signal de vie d'un poste (son seul numéro, parti chez l'éditeur au plus une fois par jour d'ouverture, sous l'interrupteur des incidents, pour compter les postes qui se servent du logiciel) : ce qu'un passage en a fait (parti, pourquoi pas, l'erreur qui fera recommencer) | `compagnie::signal_de_vie::BilanDeVie` | `compagnie/src/signal_de_vie.rs` |
+| signal de vie d'un poste (son numéro et sa version, partis chez l'éditeur au plus une fois par jour d'ouverture, sous l'interrupteur des incidents, pour compter les postes qui se servent du logiciel) : ce qu'un passage en a fait (parti, pourquoi pas, l'erreur qui fera recommencer) | `compagnie::signal_de_vie::BilanDeVie` | `compagnie/src/signal_de_vie.rs` |
 | origine de l'identité du poste | `OrigineDeLIdentite` | `compagnie/src/editeur.rs` |
 | secret | `Secret` | `socle/src/secret.rs` |
 | numéro de retour | `NumeroDeRetour` | `compagnie/src/editeur.rs` |
 | identifiant d'un message | `IdDeMessage` | `compagnie/src/problemes.rs` |
+| numéro d'un message de l'éditeur (celui du ticket `message` qui le porte chez l'éditeur ; le poste retient par lui ceux qu'il garde) | `NumeroDeMessage` | `compagnie/src/editeur.rs` |
+| message de l'éditeur à un poste (à tous, à ce poste, ou aux postes restés sur une vieille version), gardé dans la boîte du poste : son numéro, son texte entier, son jour, s'il est lu ; relevé avec les réponses (`problemes::relever_messages`), montré en tête du fil de la boîte, lu par `signalements-lus` | `MessageDeLEditeur` | `compagnie/src/problemes.rs` |
 | étiquette de caviardage | `EtiquetteDeCaviardage` | `compagnie/src/incidents.rs` |
 | identifiant de la DILA | `IdDila` | `droit/src/dila.rs` |
 | identifiant d'un article de LEGI (un `IdDila` de la seule famille LEGIARTI) | `Legiarti` | `droit/src/dila.rs` |
@@ -959,7 +961,8 @@ un libellé, chacun sa forme.
   dont l'identité l'a fait partir (`problemes::Signalement`, `compagnie`, `parti_sous`).
 - **boîte du poste** : les messages « Un problème, une idée ? » d'une installation, d'où qu'ils s'écrivent (une compagnie,
   l'accueil, la ligne de commande) : le dossier `.accueil` de l'installation, son journal `journal/signalements.json`,
-  les corps qui attendent, l'identité sous laquelle ils partent et relèvent leurs réponses. Faite par
+  les corps qui attendent, l'identité sous laquelle ils partent et relèvent leurs réponses ; et les messages que
+  l'éditeur écrit au poste (`journal/messages-editeur.json`, `problemes::MessageDeLEditeur`). Faite par
   `problemes::boite_du_poste` (une installation) et `problemes::boite_de` (celle d'une compagnie) seulement : la racine
   d'une compagnie n'en est pas une. L'ancienne boîte d'une compagnie (son `journal/signalements.json`) ne se lit que par
   `problemes::reprendre_l_ancienne_boite`.
