@@ -87,7 +87,13 @@ pub struct Suites {
 /// suivant de la veille, ou le geste qu'on refait, la retente ; elle ne se note pas chez l'editeur (`Suites::arret`, et
 /// les releves arretes des routes, `routes::gestes::suites::noter_le_releve_arrete`).
 pub fn panne_de_passage(e: &socle::echec::Echec) -> bool {
-    matches!(e.classe, Some(socle::echec::Classe::DelaiDepasse | socle::echec::Classe::Reseau))
+    classe_de_passage(e.classe)
+}
+
+/// La classe d'une panne de passage (`panne_de_passage`) : un delai depasse, une coupure. Le refus d'une route, qui ne
+/// garde de l'echec que sa classe, se juge par elle (`routes::filet::RefusANoter`).
+pub fn classe_de_passage(classe: Option<socle::echec::Classe>) -> bool {
+    matches!(classe, Some(socle::echec::Classe::DelaiDepasse | socle::echec::Classe::Reseau))
 }
 
 impl Suites {
@@ -96,7 +102,7 @@ impl Suites {
     /// disent rien du logiciel, la veille les reessaie seule, et un organisme en panne ne fait pas un incident a chaque
     /// passage.
     pub fn panne(&mut self, p: crate::transport::EchecApi) {
-        if p.code.is_some_and(|c| !c.is_server_error()) {
+        if socle::echec::PanneDUnTiers::statut_parlant(p.code.map(|c| c.as_u16())) {
             self.pannes.push(p);
         }
     }

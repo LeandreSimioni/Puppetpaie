@@ -60,14 +60,22 @@ struct GesteNote {
 /// QUI A FAIT LE GESTE (Léandre, 11/12/2026 : « je trouve ça bien qu'on sache qui a fait […] si c'est l'agent ou si
 /// c'est l'utilisateur ») : le même logiciel sert les deux mains ; seule l'entrée diffère. La ligne de commande (`moteur
 /// route`, le serveur d'outils) est la main de l'agent ; la fenêtre, celle de la personne.
-#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-enum Main {
+pub enum Main {
     Fenetre,
     LigneDeCommande,
 }
 
 impl Main {
+    /// LA MAIN DU GESTE EN COURS sur ce fil : la ligne de commande sous `par_la_ligne_de_commande`, la fenetre sinon.
+    pub fn du_geste() -> Main {
+        match PAR_LA_LIGNE_DE_COMMANDE.with(|c| c.get()) {
+            true => Main::LigneDeCommande,
+            false => Main::Fenetre,
+        }
+    }
+
     fn mots(self) -> &'static str {
         match self {
             Main::Fenetre => "dans la fenêtre",
@@ -106,7 +114,7 @@ pub(crate) fn noter(racine: &Path, route: Route, issue: Result<String, String>) 
         Ok(p) => (true, p),
         Err(p) => (false, p),
     };
-    let par = if PAR_LA_LIGNE_DE_COMMANDE.with(|c| c.get()) { Main::LigneDeCommande } else { Main::Fenetre };
+    let par = Main::du_geste();
     let ligne = GesteNote { quand: socle::temps::secondes(), route: route.nom().to_string(), par, fait, phrase };
     if let Err(e) = ajouter(racine, &ligne) {
         compagnie::diagnostic::noter_moteur(&format!("Le journal des gestes ne s'écrit pas : {}", e.phrase));

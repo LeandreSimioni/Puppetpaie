@@ -1866,22 +1866,23 @@ fn copies_reprises(racine: &Path) -> R<usize> {
     Ok(n)
 }
 
-/// `editeur` de `importation-etat` : les incidents (`journal/incidents.json`) et les signalements partis de la compagnie
-/// (la boite du poste, `problemes::boite_de`) qui parlent de l'import -- un incident de nature `refus` n'en est pas : la
-/// phrase a ete dite a l'ecran. Rien que ce qu'ils portent deja (caviarde).
+/// `editeur` de `importation-etat` : les incidents de l'import (`journal/incidents.json`, ceux que son endroit dit de
+/// l'import : `de_l_import`) et les signalements partis de la compagnie (la boite du poste, `problemes::boite_de`) qui
+/// en parlent -- un incident de nature `refus` n'en est pas : la phrase a ete dite a l'ecran. Rien que ce qu'ils portent
+/// deja (caviarde).
 fn attend_l_editeur(racine: &Path) -> R<Vec<MessageEditeur>> {
     let parle_d_import = |t: &str| {
         let t = t.to_lowercase();
         t.contains("import") || t.contains("repris")
     };
+    // L'ENDROIT D'UN INCIDENT DE L'IMPORT : une piece qui ne se lit pas (`importation::incident::OU`), ou le refus d'une
+    // route de ce module (`ROUTES`). Les ecarts de calcul de l'import sont l'etude de l'editeur (`import::ecarts`) : rien
+    // n'y attend la compagnie.
+    let de_l_import = |ou: &str| ou == crate::importation::incident::OU || Route::lire(ou).is_some_and(|r| ROUTES.iter().any(|f| f.route == r));
     let mut out = Vec::new();
     for l in compagnie::incidents::lire(racine)? {
-        // Les ecarts de calcul de l'import sont l'etude de l'editeur (`import::ecarts`) : rien n'y attend la compagnie.
-        if l.ou == import::ecarts::OU {
-            continue;
-        }
         // Un refus (un dossier mal tape, un export absent) se dit a l'ecran ; il n'attend pas l'editeur.
-        if l.quoi == compagnie::incidents::REFUS || !parle_d_import(&format!("{} {}", l.ou, l.genre)) {
+        if l.quoi == compagnie::incidents::REFUS || !de_l_import(&l.ou) {
             continue;
         }
         if l.envoi.etat == compagnie::incidents::SANS_OBJET {

@@ -136,7 +136,9 @@ pub fn repondre(racine: &Path, nom: Route, charge: &Charge, lacher: Option<Lache
         // Sa charge telle qu'elle se note : ses cases mot de passe et de texte libre masquees (`Charge::a_noter`).
         compagnie::diagnostic::noter_route(racine, compagnie::diagnostic::OrigineDeLAppel::Page, nom.nom(), routes::est_une_ecriture(nom), &*charge.a_noter(nom), duree, compteurs.as_ref(), issue(&rendu));
     }
-    noter_le_refus(racine, nom, charge, &rendu, duree, debut_ms, routes::filet::RefusANoter::DeLaPage);
+    // La main decide de ce qui se note, pas le chemin : `moteur route` relaye par la fenetre ouverte
+    // (`par_la_ligne_de_commande`) note ce qu'il noterait fenetre fermee.
+    noter_le_refus(racine, nom, charge, &rendu, duree, debut_ms, routes::filet::RefusANoter::de_la_main(routes::journal_des_gestes::Main::du_geste()));
     rendu
 }
 

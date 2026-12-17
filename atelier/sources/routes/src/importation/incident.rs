@@ -40,7 +40,7 @@ use droit::contexte::Contexte;
 use crate::masque::{jeton, masquer_avec, plie};
 
 /// L'endroit, dans le journal des incidents.
-const OU: &str = "importation";
+pub(crate) const OU: &str = "importation";
 /// La trace d'un incident tient en 4 000 caracteres chez le serveur.
 const TRACE_MAX: usize = 4000;
 

@@ -80,7 +80,10 @@ impl ErreurFilet {
     #[track_caller]
     pub fn en_echec(self) -> Echec {
         match self {
-            ErreurFilet::Filet { message, .. } => socle::echec::erreur(Classe::Filet, message),
+            ErreurFilet::Filet { message, statut } => socle::echec::Echec {
+                a_part: Some(socle::echec::APart::forme(socle::echec::PanneDUnTiers { detail: None, statut: statut.map(|c| c.as_u16()) })),
+                ..socle::echec::erreur(Classe::Filet, message)
+            },
             ErreurFilet::Autre(e) => e,
         }
     }

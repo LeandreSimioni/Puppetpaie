@@ -433,13 +433,7 @@ impl Echec {
     /// LA FORME `T` QU'IL PORTE A PART, s'il en porte une de ce type (`APart::forme`) : la couche qui la connait la reprend
     /// typee. Une autre forme, un lieu, une case ou rien : aucune.
     pub fn forme_a_part<T: std::any::Any>(&self) -> Option<&T> {
-        match &self.a_part {
-            Some(APart::Forme(f)) => {
-                let quelconque: &dyn std::any::Any = f.as_ref();
-                quelconque.downcast_ref::<T>()
-            }
-            Some(APart::Lieu(_)) | Some(APart::Case(_)) | None => None,
-        }
+        self.a_part.as_ref().and_then(APart::forme_typee)
     }
 
     /// LA CASE D'UNE SAISIE QUI LE FAIT, s'il est le refus d'une saisie a l'une de ses cases (`forme::lire_saisie`).
@@ -644,6 +638,18 @@ impl APart {
         APart::Forme(std::sync::Arc::new(f))
     }
 
+    /// LA FORME `T`, si c'en est une de ce type (`APart::forme`) : la couche qui la connait la reprend typee. Une autre
+    /// forme, un lieu ou une case : aucune.
+    pub fn forme_typee<T: std::any::Any>(&self) -> Option<&T> {
+        match self {
+            APart::Forme(f) => {
+                let quelconque: &dyn std::any::Any = f.as_ref();
+                quelconque.downcast_ref::<T>()
+            }
+            APart::Lieu(_) | APart::Case(_) => None,
+        }
+    }
+
     /// Le lieu que le refus porte a part, s'il en porte un.
     pub fn lieu(&self) -> Option<&Lieu> {
         match self {
@@ -696,6 +702,32 @@ pub struct Lieu {
     pub cle: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub detail: Option<String>,
+}
+
+/// UNE PANNE D'UN TIERS (un organisme, Google, le serveur de l'editeur), ce qu'elle porte a part (`APart::forme`) : ce
+/// qu'il a dit ou ce que le systeme en a dit (`detail`), et son statut HTTP quand il a repondu. Elle voyage avec
+/// l'echec jusqu'au refus de la route, ou le journal des incidents la lit (`routes::filet::RefusANoter`).
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct PanneDUnTiers {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub detail: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub statut: Option<u16>,
+}
+
+impl PanneDUnTiers {
+    /// LA REPONSE D'UN TIERS DIT-ELLE QUELQUE CHOSE DU LOGICIEL ? Il a repondu (un `statut`), et ce n'est pas une erreur
+    /// de son service (5xx) : un tiers injoignable ou en panne ne dit rien du logiciel, la veille le reessaie seule, et
+    /// un tiers en panne ne fait pas un incident a chaque passage. Le seul critere, pour la releve
+    /// (`envois::suites::Suites::panne`) comme pour le refus d'une route.
+    pub fn statut_parlant(statut: Option<u16>) -> bool {
+        statut.is_some_and(|c| !(500..=599).contains(&c))
+    }
+
+    /// Cette panne dit-elle quelque chose du logiciel (`statut_parlant`) ?
+    pub fn dit_quelque_chose_du_logiciel(&self) -> bool {
+        PanneDUnTiers::statut_parlant(self.statut)
+    }
 }
 
 /// UN FICHIER QUE LE DISQUE REFUSE (absent, interdit, illisible, mal forme) : la phrase dit ce qui arrive, en mots ; le

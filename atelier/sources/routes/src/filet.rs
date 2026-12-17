@@ -957,9 +957,12 @@ pub enum RefusANoter {
     /// Ceux de la page (`interface::api::repondre`) : tout refus, sauf ceux qui ne sont pas des defauts du logiciel
     /// (`PAS_DES_INCIDENTS`).
     DeLaPage,
-    /// Ceux d'une route qu'aucune page ne regarde (la veille, le fond) ou qu'un programme demande (`moteur route`, le
-    /// serveur d'outils) : ses pannes seulement (`incidents::nature_de` : `LOGICIEL`), qu'aucun autre chemin ne
-    /// porterait a l'editeur ; un refus d'usage se lit dans la reponse.
+    /// Ceux d'une route qu'aucune page ne regarde (la veille, le fond) ou que la ligne de commande demande (`moteur
+    /// route`, servie ici ou relayee par la fenetre) : ses pannes seulement (`incidents::nature_de` : `LOGICIEL`),
+    /// qu'aucun autre chemin ne porterait a l'editeur ; un refus d'usage se lit dans la reponse. Ni une panne de passage
+    /// (`envois::suites::classe_de_passage`), ni un tiers qui ne dit rien du logiciel
+    /// (`socle::echec::PanneDUnTiers::dit_quelque_chose_du_logiciel` : injoignable, ou en panne de son service) : la
+    /// releve ne les note pas non plus.
     Pannes,
 }
 
@@ -978,11 +981,24 @@ const PAS_DES_INCIDENTS: [socle::echec::Classe; 8] = [
 ];
 
 impl RefusANoter {
-    /// Le refus de classe `classe` se note-t-il ?
-    fn note(self, classe: Option<socle::echec::Classe>) -> bool {
+    /// LES REFUS QUE NOTE LA MAIN `main` DU GESTE (`journal_des_gestes::Main::du_geste`) : la personne dans la fenetre,
+    /// ceux de la page ; la ligne de commande, ses pannes. La main decide, pas le chemin : `moteur route` relaye par la
+    /// fenetre ouverte note ce qu'il noterait fenetre fermee.
+    pub fn de_la_main(main: crate::journal_des_gestes::Main) -> RefusANoter {
+        match main {
+            crate::journal_des_gestes::Main::Fenetre => RefusANoter::DeLaPage,
+            crate::journal_des_gestes::Main::LigneDeCommande => RefusANoter::Pannes,
+        }
+    }
+
+    /// Le refus `r` se note-t-il ?
+    fn note(self, r: &crate::enveloppe::Refus) -> bool {
         match self {
-            RefusANoter::DeLaPage => !classe.is_some_and(|c| PAS_DES_INCIDENTS.contains(&c)),
-            RefusANoter::Pannes => incidents::nature_de(classe) == incidents::LOGICIEL,
+            RefusANoter::DeLaPage => !r.classe.is_some_and(|c| PAS_DES_INCIDENTS.contains(&c)),
+            RefusANoter::Pannes => {
+                let muette = r.tiers.as_ref().is_some_and(|p| !p.dit_quelque_chose_du_logiciel());
+                incidents::nature_de(r.classe) == incidents::LOGICIEL && !envois::suites::classe_de_passage(r.classe) && !muette
+            }
         }
     }
 }
@@ -1011,7 +1027,7 @@ struct RefusDUneRoute<'a> {
 pub fn noter_le_refus(racine: &Path, route: Route, charge: &Charge, reponse: &crate::enveloppe::Reponse, duree: std::time::Duration, debut_ms: u64, quels: RefusANoter) -> R<Option<incidents::Notee>> {
     let Some(r) = reponse.refus() else { return Ok(None) };
     // Une erreur de la page note son propre incident (la route `incident-navigateur`).
-    if route == Route::IncidentNavigateur || !quels.note(r.classe) {
+    if route == Route::IncidentNavigateur || !quels.note(r) {
         return Ok(None);
     }
     let notee = charge.a_noter(route);

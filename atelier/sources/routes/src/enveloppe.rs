@@ -456,6 +456,11 @@ pub struct Refus {
     /// ni le LLM ne le lisent. Aucun : un refus de la fenetre, qui n'est pas ne d'un echec (`Refus::nouveau`), ou relu.
     #[serde(skip)]
     pub ne: Option<socle::echec::Naissance>,
+    /// LA PANNE D'UN TIERS QU'IL EST (`socle::echec::PanneDUnTiers`), prise a son echec : le journal des incidents la
+    /// juge (`filet::RefusANoter`) ; ni la page ni le LLM ne la lisent (son statut est aussi a part). Aucune : il n'est
+    /// pas la panne d'un tiers.
+    #[serde(skip)]
+    pub tiers: Option<socle::echec::PanneDUnTiers>,
 }
 
 /// CE QU'UN REFUS PORTE A PART : ce que la couche qui refuse a mis hors de la phrase, porte par le refus
@@ -479,6 +484,9 @@ pub struct APart {
     /// Ce qui a ete lu, ou ce que le systeme a dit.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) detail: Option<String>,
+    /// Le statut HTTP d'un tiers qui a repondu en panne (`socle::echec::PanneDUnTiers`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) statut: Option<u16>,
     /// Le nom d'une route qu'aucune fiche ne porte (`route_inconnue`).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) route: Option<String>,
@@ -586,6 +594,7 @@ impl Refus {
     /// phrase gardee, la raison a part.
     pub fn de(route: Option<Route>, e: Echec) -> Refus {
         let ne = Some(e.ne.clone());
+        let tiers = e.forme_a_part::<socle::echec::PanneDUnTiers>().cloned();
         let (classe, phrase, a_part) = match e.a_part.as_ref().map(|a| APart::de(&e, a)) {
             None => (e.classe, e.phrase, None),
             Some(Ok(a)) => (e.classe, e.phrase, Some(a).filter(|a| !a.est_vide())),
@@ -599,12 +608,12 @@ impl Refus {
             (Some(r), Some(c)) => catalogue::catalogue().iter().filter(|f| f.route == r).flat_map(|f| f.tous_les_refus()).find(|x| x.classe == c).map(|x| x.corriger.to_string()),
             _ => None,
         };
-        Refus { classe, phrase, corriger, a_part, ne }
+        Refus { classe, phrase, corriger, a_part, ne, tiers }
     }
 
     /// Un refus de classe `classe`, en une phrase, sans rien a part : celui de la fenetre, avant ou autour d'une route.
     pub fn nouveau(classe: Classe, phrase: impl Into<String>) -> Refus {
-        Refus { classe: Some(classe), phrase: phrase.into(), corriger: None, a_part: None, ne: None }
+        Refus { classe: Some(classe), phrase: phrase.into(), corriger: None, a_part: None, ne: None, tiers: None }
     }
 }
 

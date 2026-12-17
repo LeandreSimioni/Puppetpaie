@@ -155,6 +155,36 @@ pub fn en_fond<F: FnOnce() + Send + 'static>(f: F) {
     }
 }
 
+/// LE DELAI QU'UN PROCESSUS QUI SE TERMINE (`moteur route`) laisse aux incidents pour partir (`partir_au_plus`) : assez
+/// pour un serveur qui repond, court devant les 15 s qu'un envoi peut attendre (`compagnie::editeur::DELAI`).
+pub const DELAI_AVANT_DE_FINIR: std::time::Duration = std::time::Duration::from_secs(3);
+
+/// UN TRAVAIL COURT AVANT QU'UN PROCESSUS NE SE TERMINE (un incident qui part, sous `moteur route`) : sur un fil a lui,
+/// attendu au plus `delai` ; passe ce delai, la commande rend la main et le fil meurt avec le processus. Sans fil
+/// (`SANS_FIL`), sur place.
+pub fn partir_au_plus<F: FnOnce() + Send + 'static>(delai: std::time::Duration, f: F) {
+    if SANS_FIL {
+        f();
+        return;
+    }
+    let (fait, attendu) = std::sync::mpsc::channel();
+    let lance = std::thread::Builder::new().name("avant-de-finir".into()).spawn(move || {
+        f();
+        // Apres le delai, plus personne n'attend : le signal ne trouve personne, et la commande a deja rendu la main.
+        if fait.send(()).is_err() {}
+    });
+    if let Err(e) = lance {
+        compagnie::diagnostic::noter_moteur(&format!("Le fil d'un travail avant de finir ne démarre pas : {}", e));
+        return;
+    }
+    match attendu.recv_timeout(delai) {
+        Ok(()) => {}
+        // Ce qui n'est pas parti reste au journal des incidents, en attente : le passage suivant l'emporte.
+        Err(std::sync::mpsc::RecvTimeoutError::Timeout) => compagnie::diagnostic::noter_moteur(&format!("Un travail avant de finir n'a pas fini en {} s : la commande rend la main sans lui.", delai.as_secs())),
+        Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => compagnie::diagnostic::noter_moteur("Un travail avant de finir s'est arrêté avant son bout."),
+    }
+}
+
 /// BRANCHE L'ENGAGEMENT SUR CE QUI L'ENTOURE, a l'entree de toute commande du moteur et de toute route servie : ce qui
 /// dit si l'avenant d'un contrat parti modifie un article (`contrats::avenant_modifie`, `engagement::etats::poser_l_avenant`).
 pub fn brancher() {
@@ -204,9 +234,10 @@ pub(crate) fn route_tombee(route: Route, panique: &(dyn std::any::Any + Send)) -
 }
 
 /// `moteur route [--racine R] [--date D]` : la demande lue en sa forme (`Demande::lire`), sans ses secrets
-/// (`Charge::sans_les_secrets` : l'entree standard est celle d'un programme), puis servie.
+/// (`Charge::sans_les_secrets` : l'entree standard est celle d'un programme), puis servie, de la main de la ligne de
+/// commande (`journal_des_gestes::par_la_ligne_de_commande`).
 pub fn commande(o: &Options, entree: &str) -> Reponse {
-    commande_et_route(o, entree).1
+    journal_des_gestes::par_la_ligne_de_commande(|| commande_et_route(o, entree).1)
 }
 
 /// LA DEMANDE D'UN PROGRAMME (`moteur route` : un LLM, un script), lue en sa forme (`Demande::lire`) et sans ses secrets
@@ -232,13 +263,15 @@ pub(crate) fn commande_et_route(o: &Options, entree: &str) -> (Option<Route>, Re
             let debut = std::time::Instant::now();
             let debut_ms = socle::temps::maintenant_ms();
             let reponse = servir_la_route(o, d.route, &d.charge);
-            // UNE PANNE QU'UN PROGRAMME RENCONTRE (un agent, `moteur route`) va a l'editeur comme celle de la page
-            // (`filet::noter_le_refus`), et part aussitot, le processus attendant son depart comme celui d'un message
-            // (`service::servir_l_entree`). Sans compagnie nommee, il n'y a pas de journal ou la noter.
+            // LE REFUS QUE NOTE LA MAIN DU GESTE (`filet::RefusANoter::de_la_main` : ici, la ligne de commande, ses
+            // pannes) va a l'editeur comme celui de la page (`filet::noter_le_refus`). Il part aussitot, sans retenir la
+            // commande plus de `DELAI_AVANT_DE_FINIR` (`partir_au_plus`) : ce qui n'est pas parti attend au journal le
+            // passage suivant. Sans compagnie nommee, il n'y a pas de journal ou la noter.
             if crate::service::compagnie_nommee(o) {
                 let racine = crate::service::racine_de(o);
-                match filet::noter_le_refus(&racine, d.route, &d.charge, &reponse, debut.elapsed(), debut_ms, filet::RefusANoter::Pannes) {
-                    Ok(Some(n)) if n.neuve => filet::faire_partir_les_incidents(&racine),
+                let quels = filet::RefusANoter::de_la_main(journal_des_gestes::Main::du_geste());
+                match filet::noter_le_refus(&racine, d.route, &d.charge, &reponse, debut.elapsed(), debut_ms, quels) {
+                    Ok(Some(n)) if n.neuve => partir_au_plus(DELAI_AVANT_DE_FINIR, move || filet::faire_partir_les_incidents(&racine)),
                     Ok(Some(_) | None) => {}
                     Err(e) => compagnie::diagnostic::noter_moteur(&format!("Le refus de {} ne se note pas au journal des incidents : {}", d.route, e.phrase)),
                 }
