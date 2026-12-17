@@ -102,7 +102,10 @@ function casesDeLaCarte(div) {
   const c = div._carte;
   const n = carteDeLaNature(c.nature);
   const m = n.motifs_recours.find((x) => x.code === c.motif_recours);
-  return [...NOUVELLE_CARTE.cases, ...n.cases, ...(m ? m.cases : [])];
+  // La nature que son métier fixe (`nature_fixee`) tient la place de la case « Nature » d'une carte neuve.
+  const fixee = n.nature_fixee ? [n.nature_fixee] : [];
+  const neuves = NOUVELLE_CARTE.cases.filter((d) => !fixee.some((f) => f.cle === d.cle));
+  return [...neuves, ...fixee, ...n.cases, ...(m ? m.cases : [])];
 }
 
 /** CE QUE LA ROUTE DIT DES CASES DE LA CARTE (`cases`, et `ajouter_une_ligne`, le geste qui ajoute une ligne), la
@@ -207,8 +210,10 @@ function caseDeLaCarte(div, d, choix) {
         parJour: joursOuverts(div), ajout: gestes && gestes.ajouter, retirer: gestes ? gestes.retirer : [] })}</div>`;
   }
   const r = rendueDe(div);
-  return caseDeRoute({ cle: d.cle, libelle: d.libelle, forme: d.forme, aide: TROUSSE.aides[d.cle], valeur: v, choix: choix[d.cle],
-    prerempli: r ? r.prerempli[d.cle] : null, parties: TROUSSE.parties[d.cle] });
+  // Une case fermée (`fermee`) offre le seul choix que sa nature rend pour elle (`choix` de la nature, route ouverture).
+  const n = d.fermee ? natureDe(div._carte.nature) : null;
+  return caseDeRoute({ cle: d.cle, libelle: d.libelle, forme: d.forme, aide: TROUSSE.aides[d.cle], valeur: v,
+    choix: n ? n.choix[d.cle] : choix[d.cle], prerempli: r ? r.prerempli[d.cle] : null, parties: TROUSSE.parties[d.cle], fermee: d.fermee });
 }
 
 /* ------------------------------------------------ ce que la convention fixe au métier */

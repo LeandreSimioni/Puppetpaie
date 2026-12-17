@@ -552,6 +552,10 @@ pub struct NatureDecrite<F> {
     /// Le libellé du geste qui ouvre le repli « Avancé » d'une carte de cette nature avant qu'une paie dise ses cases,
     /// quand une de ses cases de toujours y est (`titre_de_l_avance`).
     pub avance: Option<String>,
+    /// LA NATURE QUE LE METIER FIXE A LA CARTE (le contrat de mannequin : `NatureDeContrat::au_choix` n'en fait pas une
+    /// nature qui se choisit), montree en tete de la carte, remplie et fermee (`NATURE_FIXEE_PAR_LE_METIER`) ; elle
+    /// tient la place de la case « Nature » d'une carte neuve. Aucune pour une nature qui se choisit.
+    pub nature_fixee: Option<CaseDecrite<F>>,
 }
 
 /// LE GESTE QUI OUVRE LE REPLI « AVANCÉ » D'UNE CARTE, parmi ses autres gestes, quand une de ses cases `cases` y est
@@ -571,7 +575,15 @@ pub struct CaseDecrite<F> {
     pub forme: F,
     pub ouverte: Ouverture,
     pub place: PlaceDeLaCase,
+    /// Une case remplie qui ne se change pas sur la carte, et pourquoi (la piece « case fermee » de la charte) ; aucune
+    /// pour une case qui se saisit.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub fermee: Option<&'static str>,
 }
+
+/// POURQUOI LA NATURE D'UNE CARTE QUE SON METIER FIXE NE SE CHANGE PAS SUR ELLE (`NatureDecrite::nature_fixee`) : la
+/// personne change le metier pour changer de nature.
+pub const NATURE_FIXEE_PAR_LE_METIER: &str = "Son métier la fixe.";
 
 /// UNE CASE OUVERTE POUR UN ENGAGEMENT (`CarteValide::cases_ouvertes`) : sa cle et sa place.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -690,7 +702,7 @@ impl CarteValide {
             CarteValide::cases_de(n)
                 .iter()
                 .zip(CarteValide::ouvertures_de(n))
-                .map(|((c, e), (_, o, p))| CaseDecrite { cle: c.nom(), libelle: libelle(*c), exige: *e, forme: forme(*c), ouverte: *o, place: *p })
+                .map(|((c, e), (_, o, p))| CaseDecrite { cle: c.nom(), libelle: libelle(*c), exige: *e, forme: forme(*c), ouverte: *o, place: *p, fermee: None })
                 .collect()
         };
         let mut out = Vec::new();
@@ -706,12 +718,21 @@ impl CarteValide {
                     cases: CarteValide::du_motif_de(n)
                         .iter()
                         .filter(|(_, porte)| porte(&nat, m.code))
-                        .map(|(c, _)| CaseDecrite { cle: c.nom(), libelle: libelle(*c), exige: Exige::Facultatif, forme: forme(*c), ouverte: TOUJOURS, place: PlaceDeLaCase::Base })
+                        .map(|(c, _)| CaseDecrite { cle: c.nom(), libelle: libelle(*c), exige: Exige::Facultatif, forme: forme(*c), ouverte: TOUJOURS, place: PlaceDeLaCase::Base, fermee: None })
                         .collect(),
                 })
                 .collect();
             let avance = titre_de_l_avance(CarteValide::cases_de(n).iter().zip(CarteValide::ouvertures_de(n)).filter(|(_, (_, o, _))| *o == TOUJOURS).map(|((c, _), (_, _, p))| (*c, *p)));
-            out.push(NatureDecrite { nature: n, cases: decrire(n), motifs_recours, avance });
+            let nature_fixee = n.au_choix().is_none().then(|| CaseDecrite {
+                cle: Champ::Nature.nom(),
+                libelle: libelle(Champ::Nature),
+                exige: Exige::Facultatif,
+                forme: forme(Champ::Nature),
+                ouverte: TOUJOURS,
+                place: PlaceDeLaCase::Base,
+                fermee: Some(NATURE_FIXEE_PAR_LE_METIER),
+            });
+            out.push(NatureDecrite { nature: n, cases: decrire(n), motifs_recours, avance, nature_fixee });
         }
         Ok(out)
     }

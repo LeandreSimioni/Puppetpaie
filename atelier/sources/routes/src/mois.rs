@@ -965,6 +965,7 @@ fn nouvelle_carte(ctx: &Contexte, mois: Mois, p: &engagement::permanents::Perman
                 forme: crate::catalogue::Forme::de_la_case(nature),
                 ouverte: engagement::carte::Ouverture::Toujours,
                 place: engagement::carte::PlaceDeLaCase::Base,
+                fermee: None,
             }]
         } else {
             Vec::new()
