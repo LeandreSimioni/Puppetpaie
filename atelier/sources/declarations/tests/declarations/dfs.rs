@@ -29,7 +29,7 @@ fn la_fiche_salarie_dit_une_profession_et_son_accord_la_fiche_entreprise_l_optio
     };
     assert!(erreur(droit::fiche::NomDeFiche::Salarie, "deduction_forfaitaire", "25"), "une categorie n'est plus une profession");
     for profession in ["musicien", "choriste", "chef_orchestre", "regisseur_theatre", "artiste_dramatique", "artiste_lyrique",
-                       "artiste_choregraphique", "artiste_cinematographique", ""] {
+                       "artiste_choregraphique", "artiste_cinematographique", "mannequin_couture", ""] {
         assert!(!erreur(droit::fiche::NomDeFiche::Salarie, "deduction_forfaitaire", profession), "{}", profession);
     }
     for accord in ["contrat", "consentement_annuel", "refus", ""] {

@@ -6991,6 +6991,19 @@
           "citation": "Artistes dramatiques, lyriques, cinématographiques ou chorégraphiques : 25 %."
         },
         "note": "`taux` : Hors spectacle vivant : l'art. 9, II, ne le nomme pas ; l'art. 9, III, reduit a compter du 1er janvier 2026 le taux de 2025 (25 %) de 15 % de sa valeur chaque annee, << arrondis a l'unite la plus proche. Une fraction de 0,5 est comptee pour 1 >> : 21 en 2026 (21,25), 18 en 2027 (17,5), 14 (13,75), 10, 6 (6,25), 3 (2,5), nul en 2032. INFERENCE, ecrite comme telle : un artiste cinematographique ne releve pas du spectacle vivant ; en 2025, avant le III, 25 %."
+      },
+      "mannequin_couture": {
+        "libelle": "Mannequin d'une grande maison parisienne de couture",
+        "categorie": "10",
+        "frais_hors_assiette": [],
+        "taux": 10,
+        "source": {
+          "fichier": "atelier/reference/sources/dfs/cgi-annexe4-art5/legi-cgi-annexe4-art5-redaction-20000331.txt",
+          "emetteur": "loi",
+          "article": "CGI annexe IV, art. 5 (rédaction du 31/03/2000), « Couture (personnel des grandes maisons parisiennes de) » : le taux de 10 % des mannequins, avant le III de l'art. 9 de l'arrêté du 4 septembre 2025 (à compter du 1er janvier 2026)",
+          "citation": "Mannequins : 10 %."
+        },
+        "note": "`taux` : l'art. 9, I, de l'arrete du 4 septembre 2025 ouvre la deduction aux professions de l'art. 5 de l'annexe IV du CGI dans sa redaction au 31/12/2000, qui ne nomme les mannequins que sous << Couture (personnel des grandes maisons parisiennes de) >> ; l'annexe 1 de l'arrete les dit << Mannequins des grandes maisons parisiennes de couture, maisons de confection et de couture de gros de Paris dont l'activite est exclusivement consacree a la presentation de modeles >> (10 %) et y ajoute << Autres mannequins >> (25 %), que la redaction de 2000 ne porte pas et qui n'est pas proposee ici. Hors spectacle vivant, l'art. 9, II, ne les nomme pas ; l'art. 9, III, reduit a compter du 1er janvier 2026 le taux de 2025 (10 %) de 15 % de sa valeur chaque annee, << arrondis a l'unite la plus proche. Une fraction de 0,5 est comptee pour 1 >> : 9 en 2026 (8,5), 7 en 2027, 6 (5,5), 4, 3 (2,5), 1, nul en 2032. Aucun frais de l'annexe 2, I, ne les nomme : rien hors de l'assiette."
       }
     },
     "taux": {
@@ -7166,6 +7179,19 @@
           "citation": "d'une valeur équivalant à 15 % du taux applicable en 2025. Les pourcentages résultant de ce calcul sont arrondis à l'unité la plus proche. Une fraction de 0,5 est comptée pour 1."
         },
         "note": "`taux` : Hors spectacle vivant : l'art. 9, II, ne le nomme pas ; l'art. 9, III, reduit a compter du 1er janvier 2026 le taux de 2025 (25 %) de 15 % de sa valeur chaque annee, << arrondis a l'unite la plus proche. Une fraction de 0,5 est comptee pour 1 >> : 21 en 2026 (21,25), 18 en 2027 (17,5), 14 (13,75), 10, 6 (6,25), 3 (2,5), nul en 2032. INFERENCE, ecrite comme telle : un artiste cinematographique ne releve pas du spectacle vivant ; en 2025, avant le III, 25 %."
+      },
+      "mannequin_couture": {
+        "libelle": "Mannequin d'une grande maison parisienne de couture",
+        "categorie": "10",
+        "frais_hors_assiette": [],
+        "taux": 9,
+        "source": {
+          "fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md",
+          "emetteur": "loi",
+          "article": "arrêté du 4 septembre 2025, art. 9, III (10 % de 2025 réduit de 15 % de sa valeur : 8,5, arrondi à 9)",
+          "citation": "d'une valeur équivalant à 15 % du taux applicable en 2025. Les pourcentages résultant de ce calcul sont arrondis à l'unité la plus proche. Une fraction de 0,5 est comptée pour 1."
+        },
+        "note": "`taux` : hors spectacle vivant, l'art. 9, II, ne les nomme pas ; l'art. 9, III, reduit a compter du 1er janvier 2026 le taux de 2025 (10 %, CGI annexe IV, art. 5, redaction du 31/03/2000 : << Mannequins : 10 %. >>) de 15 % de sa valeur chaque annee, << arrondis a l'unite la plus proche. Une fraction de 0,5 est comptee pour 1 >> : 9 en 2026 (8,5), 7 en 2027, 6 (5,5), 4, 3 (2,5), 1, nul en 2032. Seuls les mannequins des grandes maisons parisiennes de couture sont dans la redaction de 2000 a laquelle renvoie l'art. 9, I ; les << Autres mannequins >> (25 %) de l'annexe 1 n'y sont pas et ne sont pas proposes ici."
       }
     },
     "taux": {

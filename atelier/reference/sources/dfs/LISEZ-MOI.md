@@ -54,7 +54,10 @@ Les codes sont relevés à leur place : CSS R. 242-1, L. 241-13 et D. 241-7 (`..
   12, 9, 6, 3, 0). → `taux` des barèmes, que la webconférence Audiens 2026 (p. 22) donnait déjà.
 - III : les autres professions de l'article 5 perdent, à compter de 2026, 15 % de leur taux de 2025 par an, arrondi à
   l'unité (0,5 compte pour 1). → l'artiste cinématographique (21 % en 2026) ; **inférence** : il ne relève pas du
-  spectacle vivant.
+  spectacle vivant. → Le mannequin d'une grande maison parisienne de couture (`mannequin_couture`, 10 % en 2025, 9 % en
+  2026 : 8,5 arrondi), le seul mannequin de la rédaction de 2000 (« Couture (personnel des grandes maisons parisiennes
+  de) : […] Mannequins : 10 %. ») ; les « Autres mannequins » (25 %) de l'annexe 1 n'y sont pas et ne sont pas
+  proposés.
 
 **Arrêté du 4 septembre 2025, art. 3, 5 et 10** (`engagement::frais_au_dela`, barèmes `repas_deplacement` et
 `logement_grand_deplacement`) — le régime commun des frais de tournée, pour tout salarié qui n'est pas sous DFS, et sous

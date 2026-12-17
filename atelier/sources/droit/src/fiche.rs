@@ -3102,6 +3102,7 @@ choix! {
         ArtisteLyrique = "artiste_lyrique",
         ArtisteChoregraphique = "artiste_choregraphique",
         ArtisteCinematographique = "artiste_cinematographique",
+        MannequinCouture = "mannequin_couture",
     }
 }
 
