@@ -9,7 +9,8 @@
 # configuration. Ceux que les textes exigent (code du travail L. 7123-5 :
 # l'écrit et son objet ; convention collective des entreprises au service de
 # la création et de l'événement, IDCC 3252, annexe V, article 3.2.3, A, 1° à
-# 7° ; R. 1221-34 pour tout salarié) doivent rester dans le texte : un modèle
+# 7°, que reprend R. 7123-1, 1° à 6° ; R. 1221-34 pour tout salarié ; R. 7123-2
+# pour la signature d'un mannequin mineur) doivent rester dans le texte : un modèle
 # qui en perd un est refusé, et le refus dit lequel.
 #
 # Le contrat du mannequin n'est pas un contrat à durée déterminée : il est
@@ -86,3 +87,5 @@ ARTICLE: Clauses particulières
 
 SIGNATURES:
 Fait en double exemplaire à {{employeur.commune}}, le {{contrat.debut}}.
+
+Lorsque le mannequin est mineur, le contrat est signé par ses représentants légaux ; il peut y apposer sa signature (article R. 7123-2 du code du travail).
