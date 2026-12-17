@@ -1505,8 +1505,12 @@ pub(crate) fn engagements(
                         let l = frais_au_dela(entrees_des_frais(ctx, carte, l.clone(), mois_dit, &qui)?)?;
                         // Les heures des journees de grande amplitude, majorees (`amplitude`).
                         let l = amplitude::avec_les_majorations(ctx, compagnie, &data.engagements, rang, l, mois_dit)?;
-                        let (l, manque) = kilometres_au_bareme(ctx, compagnie, carte, l, mois_dit, &mut kilometres, &qui)?;
+                        let (mut l, manque) = kilometres_au_bareme(ctx, compagnie, carte, l, mois_dit, &mut kilometres, &qui)?;
                         kilometres_a_dire = manque;
+                        // L'indemnite de conges payes que la nature verse a la fin du contrat (le mannequin : L. 7123-10).
+                        if let Some(conges) = solde::indemnite_de_conges_de_la_nature(ctx, compagnie, carte, mois_dit, &l)? {
+                            l.push(conges);
+                        }
                         Some(l)
                     }
                     None => None,

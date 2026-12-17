@@ -2427,6 +2427,32 @@
         "citation": "Lorsque, à l'issue d'un contrat de travail à durée déterminée, les relations contractuelles de travail ne se poursuivent pas par un contrat à durée indéterminée, le salarié a droit, à titre de complément de salaire, à une indemnité de fin de contrat destinée à compenser la précarité de sa situation."
       }
     },
+    "conges_payes_mannequin": {
+      "libelle": "Congés payés du mannequin",
+      "unite": "pourcentage",
+      "nature": "indemnite",
+      "sens": "+", "compte_pour": "droits_et_montant",
+      "salaire_de_base": false, "retabli": false, "suspension": false, "arret_de_travail": false, "conges_pris": false,
+      "saisie": [
+        "base",
+        "taux_majoration"
+      ],
+      "heures_forfait": null,
+      "plafond": null,
+      "aem": null,
+      "dsn_type": null,
+      "dsn_bloc52": "020",
+      "soumis": true,
+      "imposable": true,
+      "conges_spectacles": false,
+      "source": "Art. L7123-10 : le mannequin a droit, pour chaque prestation, a une indemnite compensatrice de conge paye d'au moins le dixieme de la remuneration totale due, versee a la fin de la prestation ; la 3252 la reprend (annexe V, art. 3.4, KALIARTI000051642282 : « La rémunération en salaire brut est majorée des congés payés conformément à l'article L. 7123-10 »). La paie du mois ou le contrat finit l'ajoute d'elle-meme, 10 % de la remuneration totale brute du contrat (contrats-base.json, `mannequin.indemnite_de_conges` ; `engagement::indemnite_de_conges_de_la_nature`). Une indemnite compensatrice de conges payes, soumise et imposable comme un salaire ; declaree en S21.G00.52.001 = « 020 - Indemnite compensatrice de conges payes », comme celle de L3141-28.",
+      "fondement": {
+        "fichier": "atelier/reference/sources/code-du-travail-numerique/ctn-L7123-10-20261217.txt",
+        "emetteur": "loi",
+        "legifrance": {"code": "travail", "article": "L7123-10", "id": "LEGIARTI000006904606"},
+        "citation": "Le montant de l'indemnité, calculé en fonction de cette durée, ne peut être inférieur au dixième de la rémunération totale due au salarié."
+      }
+    },
     "indemnite_preavis": {
       "libelle": "Indemnité compensatrice de préavis",
       "unite": "mois",

@@ -1077,10 +1077,28 @@ pub struct Proprietes {
     interdits: BTreeMap<RubriqueDeLaNorme, String>,
     /// Le contrat ecrit : son modele, celui de son avenant, ses mentions obligatoires.
     contrat_ecrit: Option<ContratEcrit>,
+    /// L'indemnite de conges payes que la paie ajoute a la fin de chaque contrat de cette nature, quand un texte la fixe
+    /// (le mannequin : L. 7123-10).
+    pub indemnite_de_conges: Option<IndemniteDeConges>,
     dpae: Dpae,
     fin_de_contrat: FinDeContrat,
     remunerations: Remunerations,
     activites: Activites,
+}
+
+/// L'INDEMNITE DE CONGES PAYES D'UNE NATURE (`contrats-base.json`, `indemnite_de_conges`) : a la fin de chaque contrat,
+/// la paie du mois ou il finit ajoute la ligne `rubrique`, `taux` de la remuneration totale du contrat
+/// (`engagement::indemnite_de_conges_de_la_nature`). La regle et son texte : `source`.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct IndemniteDeConges {
+    pub rubrique: crate::catalogue::CodeDeRubrique,
+    /// La part de la remuneration totale, en coefficient (`0.10` : le dixieme).
+    pub taux: socle::grandeurs::Coefficient,
+    #[serde(rename = "quoi")]
+    _quoi: String,
+    #[serde(rename = "source")]
+    _source: crate::source::Fondement,
 }
 
 /// La section `par_nature` du bareme a appliquer par-dessus le statut (`None` : le corps du bareme), et la section des

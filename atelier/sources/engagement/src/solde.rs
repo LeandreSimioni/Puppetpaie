@@ -454,7 +454,7 @@ pub(crate) fn solde_de_tout_compte(
                     e.precarite_pourquoi.as_deref().filter(|p| !p.is_empty()).map(|p| format!(" ({})", p)).into_iter().collect::<String>()
                 )));
             } else {
-                let total = remuneration_du_contrat(ctx, compagnie, e, mois, brut_des_lignes(ctx, deja)?)?;
+                let total = remuneration_du_contrat(ctx, compagnie, e, mois, brut_des_lignes(ctx, deja)?, "L'indemnité de fin de contrat (L1243-8)")?;
                 // Le taux de la loi : la fiche Employeur ne porte aucun accord qui le change.
                 let montant = permanents::indemnite_precarite(total)?;
                 if montant > Montant::ZERO {
@@ -1472,15 +1472,41 @@ fn brut_des_lignes(ctx: &Contexte, lignes: &[LignePaie]) -> R<Montant> {
     Ok(total)
 }
 
+/// L'INDEMNITE DE CONGES PAYES QUE LA NATURE DE LA CARTE `e` VERSE A LA FIN DE CHAQUE CONTRAT (`Nature::indemnite_de_conges`,
+/// le mannequin : C. trav. L. 7123-10, « L'indemnité est versée à la fin de la prestation » ; « ne peut être inférieur
+/// au dixième de la rémunération totale due au salarié »,
+/// `atelier/reference/sources/code-du-travail-numerique/ctn-L7123-10-20261217.txt`) : dans la paie du mois `mois` ou le
+/// contrat finit, une ligne en pourcentage, sa base la remuneration totale brute du contrat (ses mois d'avant et les
+/// lignes `deja` de ce mois), son taux celui de la nature. Rien hors de ce mois, ni pour une nature qui n'en a pas ; une
+/// ligne de cette rubrique deja saisie sur la carte est celle que la compagnie paie ; une remuneration nulle n'en ecrit pas
+/// (la norme refuse `0.00`).
+pub(crate) fn indemnite_de_conges_de_la_nature(
+    ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, e: &Carte, mois: Mois, deja: &[LignePaie],
+) -> R<Option<LignePaie>> {
+    let nat = e.nature_lue()?;
+    let Some(indemnite) = nat.indemnite_de_conges.as_ref() else {
+        return Ok(None);
+    };
+    if e.fin.is_none_or(|f| f.mois_civil() != mois) || deja.iter().any(|l| l.rubrique() == &indemnite.rubrique) {
+        return Ok(None);
+    }
+    let total = remuneration_du_contrat(ctx, compagnie, e, mois, brut_des_lignes(ctx, deja)?, "L'indemnité de congés payés (L7123-10)")?;
+    if total <= Montant::ZERO {
+        return Ok(None);
+    }
+    Ok(Some(LignePaie::en_pourcentage(indemnite.rubrique.clone(), courte(total), courte(indemnite.taux.en_taux()))))
+}
+
 /// La remuneration totale brute versee pendant le contrat (L1243-8, « la rémunération totale brute versée au salarié »,
 /// que l'employeur l'ait payee ici ou dans l'ancien logiciel) : le brut verse chaque mois d'avant depuis le debut du
-/// contrat (`brut_d_un_mois_de_service`), plus le mois courant, dont le brut arrive tout calcule.
-fn remuneration_du_contrat(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, e: &Carte, mois: Mois, ce_mois: Montant) -> R<Montant> {
+/// contrat (`brut_d_un_mois_de_service`), plus le mois courant, dont le brut arrive tout calcule. `indemnite` : celle qui
+/// la lit, que son refus nomme.
+fn remuneration_du_contrat(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, e: &Carte, mois: Mois, ce_mois: Montant, indemnite: &str) -> R<Montant> {
     let salarie = salarie_de(e)?;
     let mut total = ce_mois;
     let debut = debut_de(e)?;
     let refus = |pourquoi: String| {
-        socle::refus!("L'indemnité de fin de contrat (L1243-8) se calcule sur la rémunération totale brute du contrat : {}, puis refaire la fin du contrat.", pourquoi)
+        socle::refus!("{} se calcule sur la rémunération totale brute du contrat : {}, puis refaire la fin du contrat.", indemnite, pourquoi)
     };
     let lus: Vec<Mois> = debut.mois_civil().jusqu_a(mois).into_iter().filter(|m| *m != mois).collect();
     if !lus.is_empty() {
