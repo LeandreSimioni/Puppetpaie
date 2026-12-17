@@ -220,7 +220,7 @@ pub(crate) fn bloc_annexe(g: &Grilles, idcc: &str, annexe: &str) -> Vec<R<Option
 }
 
 pub(crate) fn indemnite(idcc: &str, annexe: &str, pr: &Prof, a: &str, r: &str, motif: Option<&str>, age: Option<&str>) -> R<Indemnite> {
-    c::indemnite_licenciement(idcc_dit(idcc).as_ref(), annexe_dite(annexe), &profil_de(pr), anc(a), &mut || Ok(reference_lue(r)), motif_lu(motif), age.map(age_lu))
+    c::indemnite_licenciement(idcc_dit(idcc).as_ref(), &droit::fiche::ChampsEntreprise::default(), annexe_dite(annexe), &profil_de(pr), anc(a), &mut || Ok(reference_lue(r)), motif_lu(motif), age.map(age_lu))
 }
 
 pub(crate) fn bloc_indemnite(g: &Grilles, idcc: &str, annexe: &str, pr: &Prof) -> Vec<R<Indemnite>> {

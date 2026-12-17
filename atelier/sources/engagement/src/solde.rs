@@ -1336,6 +1336,7 @@ fn indemnite_conventionnelle(
     annexe_dite(&prof)?;
     clauses::indemnite_licenciement(
         idcc(ctx),
+        &ctx.entreprise,
         ctx.entreprise.annexe_convention.dite().copied(),
         &prof,
         anciennete,

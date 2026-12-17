@@ -16,7 +16,11 @@ citations lisent.
 `a_tout_un_personnel` : les règles des laboratoires (accord du 21/02/2008, art. 3 à 7, et l'avenant n° 1, art. 2),
 chacune avec `si_entreprise` : `laboratoire_3252`. Seule une compagnie dont la fiche Employeur coche « Laboratoire
 cinématographique » (`champs-base.json`, `laboratoire_3252`) les voit dans l'aide de chaque métier de l'annexe I, sous
-« Dans un laboratoire cinématographique », et leurs rubriques au-dessus de la barre. Au même endroit, le genre `doublage` de l'annexe I : les
+« Dans un laboratoire cinématographique », et leurs rubriques au-dessus de la barre ; elle ne voit plus les règles de la
+convention que l'accord remplace (la nuit, art. 3 ; les jours fériés, art. 6), qui portent `laboratoire_3252: false`.
+Dans `logiciel/donnees/clauses-conventionnelles-base.json`, convention 3252, `indemnite_licenciement.variante` : l'art. 7
+(barème, majoration d'âge, plafond), que le solde de tout compte calcule pour cette compagnie à la place de 4.1.3 B
+(`droit::clauses::indemnite_licenciement`). Dans `minima-conventionnels.json`, annexe I, le genre `doublage` : les
 règles de l'accord sur les conditions de travail des artistes interprètes du doublage (art. 6, 7, 9 à 12, 14, 16), que
 l'aide de l'artiste dramatique, du comédien et du chanteur dit dans l'annexe I.
 

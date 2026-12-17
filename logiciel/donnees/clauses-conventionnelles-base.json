@@ -1031,6 +1031,34 @@
               { "jusqu_a_annees": null, "fraction_de_mois": 0.4, "annees_entieres": true }
             ]
           }
+        },
+        "variante": {
+          "si_entreprise": { "laboratoire_3252": true },
+          "indemnite": {
+            "article": "7 de l'accord des laboratoires du 21/02/2008",
+            "note": "Dans un laboratoire cinématographique (fiche Employeur, « Laboratoire cinématographique »), l'accord du 21/02/2008, auquel renvoie l'annexe I, art. 7, remplace le paragraphe « Indemnité de licenciement » de 4.1.3 : 3/10 de mois par année jusqu'à 10 ans, 5/10 au-delà, 10 mois au plus. L'art. 7 ne dit pas « années révolues », à la différence de 4.1.3 B (« De la 1re à la 10e année ») : une année entamée compte à son prorata, comme R1234-1 le dit de l'indemnité légale (une inférence). L'art. 7 ne pose aucune ancienneté minimale (« Il sera alloué aux salariés licenciés, sauf faute grave ou lourde ») : 0. Les motifs sans indemnité : la faute grave ou lourde (087, 088), par l'art. 7 ; la démission, le départ à la retraite et les fins d'essai (059, 039, 034, 035) ne sont pas des licenciements ; la rupture conventionnelle (043) reste à l'indemnité légale par 4.1.3 C, que l'accord ne remplace pas. « Âgé de plus de 50 ans » : 50 ans révolus à la fin du contrat, l'âge que le moteur compte en années révolues (à 50 ans et quelques mois, le salarié a plus de 50 ans). La majoration (3/10 de mois par année d'ancienneté, 3 mois au plus) ne vaut pas pour qui accepte un reclassement avec l'aide de l'employeur, peut bénéficier d'une préretraite ou liquider sa retraite sans abattement : aucune case ne le dit, le moteur montre l'indemnité avec et sans elle, et la compagnie retient la sienne. Les 10 mois valent majoration comprise. Le salaire de référence de l'accord (le plus favorable de 1/12 des 12 derniers mois et de 1/3 des 3 derniers, une prime annuelle ou exceptionnelle au prorata) est celui de R1234-4, que le moteur prend.",
+            "source": {
+              "sources": [
+                { "idcc": "3252", "emetteur": "convention", "article": "KALIARTI000050299543", "citation": "Les entreprises qui exercent des activités de tirage et développement de films photochimiques tout format et de transfert de support photochimique sur autre support doivent se référer à l'accord du 21 février 2008 portant diverses dispositions d'ordre social spécifiques aux laboratoires cinématographiques." },
+                { "fichier": "atelier/reference/sources/convention-3252-accords/legifrance-accord-laboratoires-20080221-20261204.txt", "emetteur": "convention", "idcc": "3252", "article": "accord du 21/02/2008, art. 7", "citation": "Les dispositions qui suivent se substituent à celles prévues à l'article 4. 1. 3 pour le paragraphe intitulé « Indemnité de licenciement » de la convention précitée à l'article 1er." },
+                { "fichier": "atelier/reference/sources/convention-3252-accords/legifrance-accord-laboratoires-20080221-20261204.txt", "emetteur": "convention", "idcc": "3252", "article": "accord du 21/02/2008, art. 7", "citation": "Il sera alloué aux salariés licenciés, sauf faute grave ou lourde de leur part, une indemnité distincte du préavis." },
+                { "fichier": "atelier/reference/sources/convention-3252-accords/legifrance-accord-laboratoires-20080221-20261204.txt", "emetteur": "convention", "idcc": "3252", "article": "accord du 21/02/2008, art. 7", "citation": "Le salaire à prendre en considération pour le calcul de l'indemnité est 1 / 12 de la rémunération des 12 derniers mois précédant le licenciement ou, selon la formule la plus avantageuse pour le salarié, 1 / 3 des 3 derniers mois, étant entendu que, dans ce cas, toute prime ou gratification de caractère annuel ou exceptionnel qui aurait été versée au salarié pendant cette période ne serait prise en compte qu'au prorata du temps de travail." },
+                { "fichier": "atelier/reference/sources/convention-3252-accords/legifrance-accord-laboratoires-20080221-20261204.txt", "emetteur": "convention", "idcc": "3252", "article": "accord du 21/02/2008, art. 7", "citation": "3 / 10 de mois de salaire par année d'ancienneté jusqu'à 10 ans d'ancienneté ; ― 5 / 10 de mois de salaire par année au-delà de 10 ans d'ancienneté." },
+                { "fichier": "atelier/reference/sources/convention-3252-accords/legifrance-accord-laboratoires-20080221-20261204.txt", "emetteur": "convention", "idcc": "3252", "article": "accord du 21/02/2008, art. 7", "citation": "En cas de licenciement, le salarié âgé de plus de 50 ans aura droit à une majoration égale à 3 / 10 de mois par année d'ancienneté en vertu des paragraphes précédents. Cette majoration sera plafonnée en tout état de cause à 3 mois de salaire." },
+                { "fichier": "atelier/reference/sources/convention-3252-accords/legifrance-accord-laboratoires-20080221-20261204.txt", "emetteur": "convention", "idcc": "3252", "article": "accord du 21/02/2008, art. 7", "citation": "Ne peut toutefois prétendre à cette majoration : ― le salarié acceptant un reclassement avec l'aide de son employeur ; ― le salarié qui a la possibilité de bénéficier d'une préretraite (FNE ; accord d'entreprise) ; ― le salarié qui peut faire liquider sans abattement d'âge une pension de retraite." },
+                { "fichier": "atelier/reference/sources/convention-3252-accords/legifrance-accord-laboratoires-20080221-20261204.txt", "emetteur": "convention", "idcc": "3252", "article": "accord du 21/02/2008, art. 7", "citation": "Dans tous les cas, l'indemnité versée aux salariés ne pourra excéder 10 mois de salaires majoration comprise." }
+              ]
+            },
+            "anciennete_minimale_mois": 0,
+            "motifs_sans_indemnite": ["087", "088", "059", "039", "034", "035", "043"],
+            "taux": [
+              { "jusqu_a_annees": 10, "fraction_de_mois": 0.3 },
+              { "jusqu_a_annees": null, "fraction_de_mois": 0.5 }
+            ],
+            "plafond_mois": 10,
+            "majoration_age_par_annee": { "age_min": 50, "fraction_de_mois": 0.3, "plafond_mois": 3 },
+            "plafond_majore_mois": 10
+          }
         }
       },
       "mise_a_la_retraite": {

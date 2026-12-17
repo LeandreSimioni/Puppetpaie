@@ -317,10 +317,26 @@ forme! {
         pub majoration_age: Option<MajorationAge>,
         /// Plusieurs ages, chacun son pourcentage et son plancher (la 2121), sous `plafond_majore_mois` ; au moins un.
         pub majorations_age: Option<socle::forme::AuMoinsUn<MajorationParAge>>,
+        /// Des mois de plus par annee d'anciennete a partir d'un age, plafonnes, sous `plafond_majore_mois` (la 3252,
+        /// dans un laboratoire cinematographique).
+        pub majoration_age_par_annee: Option<MajorationAgeParAnnee>,
         pub plafond_majore_mois: Option<MoisDeSalaire>,
         /// Les clauses de chaque annexe (« 1 », « 3 »).
         pub par_annexe: Option<BTreeMap<AnnexeConvention, ClausesDAnnexe>>,
+        /// L'indemnite qui remplace entiere celle-ci dans les entreprises qu'un texte vise, quand la fiche Employeur le
+        /// dit.
+        pub variante: Option<Box<VarianteDuLicenciement>>,
     }
+}
+
+/// L'INDEMNITE DE LICENCIEMENT D'UN TEXTE QUI REMPLACE ENTIERE CELLE DE LA CONVENTION dans les seules entreprises d'une
+/// activite que la compagnie connait (`si_entreprise`, ce que sa fiche Employeur en dit) : dans un laboratoire
+/// cinematographique, l'accord du 21/02/2008, art. 7, auquel renvoie l'annexe I de la 3252, art. 7.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct VarianteDuLicenciement {
+    pub si_entreprise: crate::minima::SiEntreprise,
+    pub indemnite: Licenciement,
 }
 
 /// Un bareme en mois de salaire : par tranches (`taux`, R1234-2), ou par bandes (`bandes` : la bande atteinte donne sa
@@ -375,6 +391,17 @@ pub struct MajorationAge {
     pub age_min: Anciennete,
     pub anciennete_mois_min: Anciennete,
     pub pourcentage: Taux,
+}
+
+/// Des mois de salaire de plus pour un salarie de `age_min` ans ou plus : `fraction_de_mois` par annee d'anciennete,
+/// `plafond_mois` au plus.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MajorationAgeParAnnee {
+    #[serde(deserialize_with = "Anciennete::en_annees")]
+    pub age_min: Anciennete,
+    pub fraction_de_mois: Coefficient,
+    pub plafond_mois: MoisDeSalaire,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -1111,11 +1138,12 @@ impl Bareme {
 /// GRILLE du metier.
 pub fn clause_d_annexe(idcc: Option<&Idcc>, annexe: Option<AnnexeConvention>, prof: &Profil, motif: Option<MotifDeRupture>) -> R<Option<ClauseDAnnexe>> {
     let t = table()?;
-    let par = t
-        .convention(idcc)
-        .and_then(|c| c.indemnite_licenciement.as_ref())
-        .and_then(|s| s.par_annexe.as_ref().zip(annexe).and_then(|(m, a)| m.get(&a)));
-    let Some(par) = par else { return Ok(None) };
+    Ok(t.convention(idcc).and_then(|c| c.indemnite_licenciement.as_ref()).and_then(|s| clause_de_la_section(s, annexe, prof, motif)))
+}
+
+/// La clause d'annexe de l'indemnite `sec` qui s'applique a ce salarie (`clause_d_annexe`), ou `None`.
+fn clause_de_la_section(sec: &Licenciement, annexe: Option<AnnexeConvention>, prof: &Profil, motif: Option<MotifDeRupture>) -> Option<ClauseDAnnexe> {
+    let par = sec.par_annexe.as_ref().zip(annexe).and_then(|(m, a)| m.get(&a))?;
     let cat = prof.categorie.as_ref();
     let choix = match (&par.cadre_de_direction, &par.technicien, &par.artiste) {
         (Some(c), _, _) if cat == Some(&CategorieConventionnelle::CadreDeDirection) => Some(c),
@@ -1123,7 +1151,7 @@ pub fn clause_d_annexe(idcc: Option<&Idcc>, annexe: Option<AnnexeConvention>, pr
         (_, _, Some(c)) if cat == Some(&CategorieConventionnelle::Artiste) => Some(c),
         _ => None,
     };
-    Ok(choix.filter(|c| !motif.is_some_and(|mo| c.motifs_legaux_seulement.iter().flatten().any(|m| *m == mo))).cloned())
+    choix.filter(|c| !motif.is_some_and(|mo| c.motifs_legaux_seulement.iter().flatten().any(|m| *m == mo))).cloned()
 }
 
 /// L'indemnite CONVENTIONNELLE de licenciement. `bas` et `haut` sont egaux quand le texte n'a qu'une lecture ; quand
@@ -1142,8 +1170,13 @@ pub struct Indemnite {
     pub pourquoi: Option<String>,
 }
 
+/// L'entreprise `entreprise` (sa fiche Employeur) choisit l'indemnite : celle d'un texte qui remplace entiere celle de
+/// la convention dans les entreprises qu'il vise, quand la fiche le dit (`Licenciement::variante`), sinon celle de la
+/// convention.
+#[allow(clippy::too_many_arguments)]
 pub fn indemnite_licenciement(
     idcc: Option<&Idcc>,
+    entreprise: &crate::fiche::ChampsEntreprise,
     annexe: Option<AnnexeConvention>,
     prof: &Profil,
     anciennete: Anciennete,
@@ -1159,6 +1192,10 @@ pub fn indemnite_licenciement(
     }
     let Some(sec) = conv.and_then(|c| c.indemnite_licenciement.as_ref()) else {
         return Ok(pas_releve(non_relevees(idcc)));
+    };
+    let sec = match sec.variante.as_deref().filter(|v| v.si_entreprise.remplie(entreprise)) {
+        Some(v) => &v.indemnite,
+        None => sec,
     };
     let dans = |l: &[MotifDeRupture]| motif.is_some_and(|m| l.contains(&m));
     let mut lectures: Vec<(String, Montant)> = Vec::new();
@@ -1240,12 +1277,37 @@ pub fn indemnite_licenciement(
                 Some(age) if age >= maj.age_min => commun = majore,
                 Some(_) => {}
             }
+        } else if let Some(maj) = &sec.majoration_age_par_annee {
+            // Des mois de plus par annee d'anciennete, plafonnes, puis le plafond de l'ensemble. Le moteur ne sait pas
+            // ce qui en prive un salarie de cet age (un reclassement accepte, une preretraite ou une retraite sans
+            // abattement possibles : des faits que seule la compagnie connait) : passe cet age, comme sans l'age, les
+            // deux lectures, et la compagnie retient la sienne.
+            let en_plus = anciennete.par_annee_dans_la_tranche(Anciennete::ZERO, None, maj.fraction_de_mois).min(maj.plafond_mois);
+            let mut total = mois_commun + en_plus;
+            if let Some(plafond) = sec.plafond_majore_mois {
+                total = total.min(plafond);
+            }
+            let majore = (ref_ * total)?;
+            let sans_l_age = match age {
+                None => Some(format!("la majoration d'age de {} depend de l'age du salarie, et sa date de naissance manque", article)),
+                Some(age) if age >= maj.age_min => Some(format!(
+                    "la majoration d'age de {} ne vaut pas pour un salarie qui accepte un reclassement avec l'aide de \
+                     l'employeur, peut beneficier d'une preretraite, ou peut liquider sa retraite sans abattement",
+                    article
+                )),
+                Some(_) => None,
+            };
+            if let Some(p) = sans_l_age {
+                set(&mut lectures, "sans_majoration_age", commun);
+                commun = majore;
+                pourquoi = Some(p);
+            }
         }
         set(&mut lectures, "convention", commun);
     }
     // Puis la clause de l'annexe, si elle vise ce salarie : elle REMPLACE la clause commune pour lui, et la loi reste
     // le plancher (l'appelant).
-    if let Some(c) = clause_d_annexe(idcc, annexe, prof, motif)? {
+    if let Some(c) = clause_de_la_section(sec, annexe, prof, motif) {
         article = format!("{}, {}", nom(idcc), c.article);
         hors_primes = c.hors_primes == Some(true);
         if anciennete < c.anciennete_minimale_mois {
