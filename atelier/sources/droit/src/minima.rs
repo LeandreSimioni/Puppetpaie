@@ -396,11 +396,11 @@ impl RubriqueDUnPersonnel {
 
     /// Vaut-elle pour le metier `code`, du personnel `personnel`, dans l'entreprise `entreprise` ? Il est d'un personnel
     /// qu'elle vise (`pour`), le texte ne l'en ecarte pas (`sauf`), et la fiche Employeur dit ce qu'elle attend d'elle
-    /// (`si_entreprise`). Sans fiche Employeur (`EntrepriseDuReleve::SansCompagnie` : une piece deposee), le releve porte
-    /// tout ce que le texte fixe, comme il dit toutes les annexes.
-    pub fn vise(&self, code: &crate::emplois::CodeEmploi, personnel: Option<Personnel>, entreprise: EntrepriseDuReleve) -> bool {
+    /// (`si_entreprise`). Sans fiche Employeur (`None` : une piece deposee, sans compagnie), le releve porte tout ce que
+    /// le texte fixe, comme il dit toutes les annexes.
+    pub fn vise(&self, code: &crate::emplois::CodeEmploi, personnel: Option<Personnel>, entreprise: Option<&crate::fiche::ChampsEntreprise>) -> bool {
         let pour_l_entreprise = match (entreprise, &self.si_entreprise) {
-            (EntrepriseDuReleve::Fiche(ent), Some(si)) => si.remplie(ent),
+            (Some(ent), Some(si)) => si.remplie(ent),
             _ => true,
         };
         self.pour.vise(personnel) && !self.sauf.as_ref().is_some_and(|s| s.compte(code)) && pour_l_entreprise
@@ -429,16 +429,6 @@ impl RubriqueDUnPersonnel {
             None => String::new(),
         }
     }
-}
-
-/// L'ENTREPRISE POUR QUI UN METIER SE RELEVE (`Convention::releve_du_metier`) : une compagnie, par sa fiche Employeur, ou
-/// aucune (une piece deposee sur la page publique : un bulletin, un contrat). Ce qu'un texte fixe a tout un personnel
-/// des seules entreprises d'une activite (`RubriqueDUnPersonnel::si_entreprise`) ne se releve pour une compagnie que si
-/// sa fiche le dit ; sans compagnie, tout se releve, comme toutes les annexes.
-#[derive(Debug, Clone, Copy)]
-pub enum EntrepriseDuReleve<'a> {
-    Fiche(&'a crate::fiche::ChampsEntreprise),
-    SansCompagnie,
 }
 
 /// LE POURCENTAGE QUE DES TEXTES FIXENT ENSEMBLE a une rubrique (`fixes` : ce que fixe chacun de ceux qui en fixent un) :
@@ -955,9 +945,10 @@ impl Convention {
     /// apres ce qui le nomme), puis celles qu'elle fixe a ce personnel dans un genre de spectacle dont il est
     /// (`Annexe::genres`), avec ce genre ; celles de ses clauses generales une fois, au-dessus de ses annexes
     /// (`MetierDansLaConvention::generales`). Ce qu'un texte ne fixe qu'aux entreprises d'une activite, seulement pour
-    /// celle dont la fiche Employeur le dit (`entreprise`, `RubriqueDUnPersonnel::vise`).
+    /// celle dont la fiche Employeur le dit (`entreprise`, `RubriqueDUnPersonnel::vise`) ; sans compagnie (`None` : une
+    /// piece deposee sur la page publique, un bulletin, un contrat), tout se releve, comme toutes les annexes.
     pub fn releve_du_metier(
-        &self, code: &crate::emplois::CodeEmploi, niveau: Option<&CleDeGrille>, classement: Option<&CleDeGrille>, personnel: Option<Personnel>, entreprise: EntrepriseDuReleve,
+        &self, code: &crate::emplois::CodeEmploi, niveau: Option<&CleDeGrille>, classement: Option<&CleDeGrille>, personnel: Option<Personnel>, entreprise: Option<&crate::fiche::ChampsEntreprise>,
     ) -> Option<MetierDansLaConvention> {
         let mut releve = self.releve_nomme(code, niveau, classement)?;
         let du_personnel = |liste: Option<&Vec<RubriqueDUnPersonnel>>| -> Vec<RubriqueDUnPersonnel> {
