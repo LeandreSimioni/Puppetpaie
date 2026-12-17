@@ -1535,7 +1535,10 @@ fn parts_du_mois_de_reference(ctx: &Contexte, paies: &[crate::etats::PaieAnterie
     let catalogues = ctx.lu.catalogues()?;
     let mut primes_annuelles = Montant::ZERO;
     for p in paies {
-        let crate::etats::PaieAnterieure::Validee(p) = p else { continue };
+        let p = match p {
+            crate::etats::PaieAnterieure::Validee(p) => p,
+            crate::etats::PaieAnterieure::Reprise(_) => continue,
+        };
         for l in p.remuneration.iter().filter(|l| l.soumis) {
             if catalogues.rubrique(&l.code, &ctx.lue_au)?.prime_annuelle {
                 primes_annuelles += l.montant;
