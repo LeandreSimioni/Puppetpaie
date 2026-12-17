@@ -85,9 +85,24 @@ impl CeQuOnFaisait {
 /// le journal des incidents porte a l'editeur ; il est aussi note dans la memoire des echecs
 /// (`socle::echec::noter_echec`). La classe est celle du statut (`classe_du_statut` : `Organisme`, `DepotRefuse` ou
 /// `Google`), ou celle de la panne brute (un delai depasse reste `DelaiDepasse`) : rien ne change de ce qui est tente,
-/// accepte ou refuse.
+/// accepte ou refuse. Le statut d'un tiers qui a repondu va dans sa panne (`socle::echec::PanneDUnTiers`), et nulle part
+/// ailleurs.
 #[track_caller]
 pub fn panne_dite(faisait: CeQuOnFaisait, classe_du_statut: Classe, url: &Url, p: Panne) -> EchecApi {
+    dire(faisait, classe_du_statut, url, p, None)
+}
+
+/// LA PANNE `p` RENCONTREE EN LISANT UNE REPONSE D'ERREUR DU TIERS, DE STATUT `statut` (son corps compresse qui ne se
+/// decompresse pas, un corps qui n'est pas de lui) : dite comme `panne_dite`, le tiers a repondu, et sa panne porte ce
+/// statut.
+#[track_caller]
+pub fn panne_dite_apres_reponse(faisait: CeQuOnFaisait, classe_du_statut: Classe, url: &Url, p: Panne, statut: http::StatusCode) -> EchecApi {
+    dire(faisait, classe_du_statut, url, p, Some(statut))
+}
+
+/// `panne_dite`, le statut d'une reponse deja lue (`repondu`) pour une panne qui ne le porte pas.
+#[track_caller]
+fn dire(faisait: CeQuOnFaisait, classe_du_statut: Classe, url: &Url, p: Panne, repondu: Option<http::StatusCode>) -> EchecApi {
     let qui = faisait.qui();
     let (classe, phrase, detail, code) = match p {
         Panne::Statut { code, corps, authentifier } => {
@@ -113,7 +128,7 @@ pub fn panne_dite(faisait: CeQuOnFaisait, classe_du_statut: Classe, url: &Url, p
                 ),
                 _ => format!("{} injoignable : vérifier la connexion internet ; nouvel essai plus tard.", qui),
             };
-            (Some(classe_du_statut), phrase, format!("Reseau injoignable pour {} : {}", sans_secret(url.texte()), r), None)
+            (Some(classe_du_statut), phrase, format!("Reseau injoignable pour {} : {}", sans_secret(url.texte()), r), repondu)
         }
         Panne::Brute(e) => {
             let phrase = match (faisait, e.classe) {
@@ -124,12 +139,12 @@ pub fn panne_dite(faisait: CeQuOnFaisait, classe_du_statut: Classe, url: &Url, p
                 (_, Some(Classe::Reseau)) => format!("{} a coupé sa réponse en chemin : nouvel essai plus tard.", qui),
                 _ => format!("{} a rendu une réponse que le logiciel ne lit pas : nouvel essai plus tard.", qui),
             };
-            (e.classe, phrase, format!("{} : {}", sans_secret(url.texte()), e.phrase), None)
+            (e.classe, phrase, format!("{} : {}", sans_secret(url.texte()), e.phrase), repondu)
         }
     };
     let ne = socle::echec::noter_et(classe, detail.as_str());
     let a_part = socle::echec::APart::forme(socle::echec::PanneDUnTiers { detail: Some(detail), statut: code.map(|c| c.as_u16()) });
-    EchecApi { echec: Echec { phrase, a_part: Some(a_part), ..ne }, code }
+    EchecApi { echec: Echec { phrase, a_part: Some(a_part), ..ne } }
 }
 
 /// La phrase d'un statut hors 2xx, pour ce qu'on faisait. Les sens viennent du guide de l'API DSN v6.9, § 9.1.1
@@ -253,17 +268,26 @@ impl Panne {
 }
 
 /// UNE PANNE D'UN ORGANISME, telle que la releve la note : son refus, de classe `Organisme`, `DepotRefuse`, ou celle
-/// d'une panne brute, et le statut HTTP quand l'organisme a repondu.
+/// d'une panne brute ; le statut HTTP quand l'organisme a repondu, sa panne le porte (`statut`).
 #[derive(Debug, Clone)]
 pub struct EchecApi {
     pub echec: Echec,
-    pub code: Option<http::StatusCode>,
 }
 
 impl EchecApi {
     #[track_caller]
-    fn nouveau(classe: Classe, erreur: String, code: Option<http::StatusCode>) -> EchecApi {
-        EchecApi { echec: socle::echec::erreur(classe, erreur), code }
+    fn nouveau(classe: Classe, erreur: String) -> EchecApi {
+        EchecApi { echec: socle::echec::erreur(classe, erreur) }
+    }
+
+    /// Le statut HTTP de l'organisme qui a repondu, que sa panne porte (`socle::echec::Echec::statut_du_tiers`).
+    pub fn statut(&self) -> Option<u16> {
+        self.echec.statut_du_tiers()
+    }
+
+    /// L'organisme a-t-il repondu le statut `s` ?
+    pub fn a_repondu(&self, s: http::StatusCode) -> bool {
+        self.statut() == Some(s.as_u16())
     }
 
     /// Un refus de la plate-forme elle-meme (`Organisme`, `DepotRefuse`) : la releve le note et continue.
@@ -274,10 +298,7 @@ impl EchecApi {
     /// L'organisme refuse ce qu'on lui a envoye (les identifiants, le compte bloque, des appels trop rapproches : 401, 403,
     /// 422, 429) : une situation d'usage, pas un defaut, pour le journal des incidents.
     pub fn dit_un_refus(&self) -> bool {
-        matches!(
-            self.code,
-            Some(http::StatusCode::UNAUTHORIZED | http::StatusCode::FORBIDDEN | http::StatusCode::UNPROCESSABLE_ENTITY | http::StatusCode::TOO_MANY_REQUESTS)
-        )
+        [http::StatusCode::UNAUTHORIZED, http::StatusCode::FORBIDDEN, http::StatusCode::UNPROCESSABLE_ENTITY, http::StatusCode::TOO_MANY_REQUESTS].into_iter().any(|s| self.a_repondu(s))
     }
 
     /// La panne comme un refus de route.
@@ -288,16 +309,17 @@ impl EchecApi {
 
 impl From<Echec> for EchecApi {
     fn from(echec: Echec) -> Self {
-        EchecApi { echec, code: None }
+        EchecApi { echec }
     }
 }
 
-fn echec_brut(p: Panne) -> EchecApi {
+/// Ce que dit la panne `p` d'une lecture, pour le detail d'une autre (`debut_du_corps`) : sa phrase, ce que le systeme
+/// a dit du reseau, ou son statut.
+fn phrase_brute(p: Panne) -> String {
     match p {
-        Panne::Brute(e) => EchecApi::from(e),
-        // Les appelants traduisent les deux autres avant d'arriver ici.
-        Panne::Reseau(r) => EchecApi::nouveau(Classe::Reseau, r, None),
-        Panne::Statut { code, .. } => EchecApi::nouveau(Classe::Reseau, format!("HTTP {}", code.as_str()), Some(code)),
+        Panne::Brute(e) => e.phrase,
+        Panne::Reseau(r) => r,
+        Panne::Statut { code, .. } => format!("HTTP {}", code.as_str()),
     }
 }
 
@@ -855,7 +877,7 @@ pub fn debut_lisible(o: &[u8], n: usize) -> String {
 fn debut_du_corps(corps: Result<Vec<u8>, Box<Panne>>, n: usize) -> String {
     match corps.and_then(|c| corps_d_erreur_lu(&c).map_err(Box::new)) {
         Ok(c) => debut_lisible(&c, n),
-        Err(illisible) => format!("Le corps de la reponse ne s'est pas lu : {}", echec_brut(*illisible).echec.phrase),
+        Err(illisible) => format!("Le corps de la reponse ne s'est pas lu : {}", phrase_brute(*illisible)),
     }
 }
 
@@ -955,7 +977,6 @@ pub fn authentifier(a: &Authentification) -> Result<Session, EchecApi> {
             return Err(EchecApi::nouveau(
                 Classe::Organisme,
                 format!("Le mot de passe de {} n'est pas posé : le poser dans Configuration › Mots de passe. Rien n'est parti.", a.canal.service_du_mot_de_passe()),
-                None,
             ))
         }
     };
@@ -967,7 +988,6 @@ pub fn authentifier(a: &Authentification) -> Result<Session, EchecApi> {
                 "Le compte qui se connecte est incomplet, il manque {} : ceux du compte ouvert pour ce service, sans accent. Rien n'est parti.",
                 decl.manquants().join(", ")
             ),
-            None,
         ));
     };
     let service = a.service.filter(|s| !s.is_empty());
@@ -1010,12 +1030,11 @@ pub fn depot(_au_jour: &crate::branchement::AuJourDuJour, url: &Url, jeton: &soc
             "dsn" => (crate::releve_retours::CanalDesRetours::Dsn, Classe::DepotRefuse),
             _ => (crate::releve_retours::CanalDesRetours::Dpae, Classe::Organisme),
         };
-        let p = match (forme, p) {
-            // Le refus d'un depot DSN dont le corps ne se lit pas : la panne de sa lecture, dans sa classe.
-            ("dsn", Panne::Statut { corps: Err(illisible), .. }) => *illisible,
-            (_, p) => p,
-        };
-        // Un depot ne rend pas le statut : il se juge a sa classe.
-        EchecApi { code: None, ..panne_dite(CeQuOnFaisait::Deposer(canal), classe, url, p) }
+        match (forme, p) {
+            // Le refus d'un depot DSN dont le corps ne se lit pas : la panne de sa lecture, dans sa classe, et le statut
+            // de la plate-forme, qui a repondu.
+            ("dsn", Panne::Statut { code, corps: Err(illisible), .. }) => panne_dite_apres_reponse(CeQuOnFaisait::Deposer(canal), classe, url, *illisible, code),
+            (_, p) => panne_dite(CeQuOnFaisait::Deposer(canal), classe, url, p),
+        }
     })
 }

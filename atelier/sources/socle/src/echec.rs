@@ -436,6 +436,12 @@ impl Echec {
         self.a_part.as_ref().and_then(APart::forme_typee)
     }
 
+    /// LE STATUT HTTP D'UN TIERS QUI A REPONDU, s'il est la panne d'un tiers (`PanneDUnTiers`) qui en porte un : le seul
+    /// statut d'un echec, que lisent la releve, la sauvegarde et le refus d'une route.
+    pub fn statut_du_tiers(&self) -> Option<u16> {
+        self.forme_a_part::<PanneDUnTiers>().and_then(|p| p.statut)
+    }
+
     /// LA CASE D'UNE SAISIE QUI LE FAIT, s'il est le refus d'une saisie a l'une de ses cases (`forme::lire_saisie`).
     pub fn case_refusee(&self) -> Option<&CaseRefusee> {
         match &self.a_part {
@@ -721,7 +727,12 @@ impl PanneDUnTiers {
     /// un tiers en panne ne fait pas un incident a chaque passage. Le seul critere, pour la releve
     /// (`envois::suites::Suites::panne`) comme pour le refus d'une route.
     pub fn statut_parlant(statut: Option<u16>) -> bool {
-        statut.is_some_and(|c| !(500..=599).contains(&c))
+        statut.is_some_and(|c| !PanneDUnTiers::erreur_de_son_service(c))
+    }
+
+    /// Le statut `statut` dit-il une erreur du service du tiers (5xx) ?
+    pub fn erreur_de_son_service(statut: u16) -> bool {
+        (500..=599).contains(&statut)
     }
 
     /// Cette panne dit-elle quelque chose du logiciel (`statut_parlant`) ?

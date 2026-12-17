@@ -102,7 +102,7 @@ impl Suites {
     /// disent rien du logiciel, la veille les reessaie seule, et un organisme en panne ne fait pas un incident a chaque
     /// passage.
     pub fn panne(&mut self, p: crate::transport::EchecApi) {
-        if socle::echec::PanneDUnTiers::statut_parlant(p.code.map(|c| c.as_u16())) {
+        if socle::echec::PanneDUnTiers::statut_parlant(p.statut()) {
             self.pannes.push(p);
         }
     }

@@ -1028,11 +1028,11 @@ impl Rapporte {
         for (t0, t1) in tranches(debut, fin)? {
             match client.lister_retours(t0, t1) {
                 Ok(trouves) => self.listes.extend(trouves.into_iter().filter(|r| nature.is_none_or(|n| r.nature_retour == n))),
-                Err(p) if p.est_api() && p.code == Some(ureq::http::StatusCode::NOT_FOUND) => {}
+                Err(p) if p.est_api() && p.a_repondu(ureq::http::StatusCode::NOT_FOUND) => {}
                 Err(p) if p.est_api() => {
                     self.plateforme_non_lue.push(p.echec.phrase.clone());
                     // UN HOTE QUI NE REPOND PAS (aucun statut HTTP) n'est plus appele dans cet aller (`telecharger`).
-                    if p.code.is_none() {
+                    if p.statut().is_none() {
                         muets.push((socle::garde_reseau::hote_de(client.adresses.retours.texte()), p.echec.phrase.clone()));
                     }
                     self.pannes.push(p);
@@ -1068,9 +1068,9 @@ impl Rapporte {
             }
             match client.telecharger(&url) {
                 Ok((contenu, ctype)) => self.pieces.push((r, contenu, ctype)),
-                Err(p) if p.est_api() && p.code == Some(ureq::http::StatusCode::GONE) => self.rates.push((r, PieceRatee::Retire(url, p.echec))),
+                Err(p) if p.est_api() && p.a_repondu(ureq::http::StatusCode::GONE) => self.rates.push((r, PieceRatee::Retire(url, p.echec))),
                 Err(p) if p.est_api() => {
-                    if p.code.is_none() {
+                    if p.statut().is_none() {
                         muets.push((hote, p.echec.phrase.clone()));
                     }
                     self.rates.push((r, PieceRatee::Panne(p)));

@@ -353,11 +353,11 @@ pub enum SorteDErreur {
 /// `google::traduire`), jamais par la phrase.
 pub fn sorte(e: &ErreurGoogle) -> SorteDErreur {
     use ureq::http::StatusCode;
-    match (e.raison, e.statut) {
+    match (e.raison, e.statut()) {
         (Some(RaisonDeGoogle::AutorisationPerdue | RaisonDeGoogle::PermissionManquante | RaisonDeGoogle::JetonRefuse), _) => SorteDErreur::Arret { autorisation: true },
         (Some(RaisonDeGoogle::FichierRefuse), _) => SorteDErreur::DuFichier,
         (Some(RaisonDeGoogle::LimiteDeDebit), _) | (_, None) => SorteDErreur::Passagere,
-        (_, Some(s)) if s.is_server_error() || s == StatusCode::REQUEST_TIMEOUT || s == StatusCode::TOO_MANY_REQUESTS => SorteDErreur::Passagere,
+        (_, Some(s)) if socle::echec::PanneDUnTiers::erreur_de_son_service(s) || s == StatusCode::REQUEST_TIMEOUT.as_u16() || s == StatusCode::TOO_MANY_REQUESTS.as_u16() => SorteDErreur::Passagere,
         (_, Some(_)) => SorteDErreur::Arret { autorisation: false },
     }
 }
@@ -369,7 +369,7 @@ pub fn sorte(e: &ErreurGoogle) -> SorteDErreur {
 pub fn passagere(e: &ErreurGoogle) -> bool {
     use ureq::http::StatusCode;
     let passagers = [StatusCode::INTERNAL_SERVER_ERROR, StatusCode::BAD_GATEWAY, StatusCode::SERVICE_UNAVAILABLE, StatusCode::GATEWAY_TIMEOUT, StatusCode::TOO_MANY_REQUESTS];
-    e.raison == Some(RaisonDeGoogle::LimiteDeDebit) || e.statut.is_some_and(|s| passagers.contains(&s))
+    e.raison == Some(RaisonDeGoogle::LimiteDeDebit) || passagers.into_iter().any(|s| e.a_repondu(s))
 }
 
 /// Une erreur de l'API ou de la configuration, avec sa classe (`Google` pour ce qui est deja traduit en francais ;
@@ -378,8 +378,6 @@ pub fn passagere(e: &ErreurGoogle) -> bool {
 #[derive(Debug, Clone)]
 pub struct ErreurGoogle {
     pub echec: Echec,
-    /// Le statut HTTP d'une reponse d'erreur de Google (rien d'autre n'en porte) : de quoi decider d'une nouvelle tentative.
-    pub statut: Option<ureq::http::StatusCode>,
     /// Ce que Google a dit de l'erreur par sa raison, quand il l'a dit (`google::panne_de_google`).
     pub raison: Option<RaisonDeGoogle>,
     /// LA CONNEXION N'A PAS ABOUTI (`transport::Panne::Reseau` : aucun reseau, le nom de Google qui ne se resout pas, la
@@ -428,6 +426,17 @@ impl RaisonDeGoogle {
 }
 
 impl ErreurGoogle {
+    /// Le statut HTTP d'une reponse d'erreur de Google, que sa panne porte (`socle::echec::Echec::statut_du_tiers`) : de
+    /// quoi decider d'une nouvelle tentative.
+    pub fn statut(&self) -> Option<u16> {
+        self.echec.statut_du_tiers()
+    }
+
+    /// Google a-t-il repondu le statut `s` ?
+    pub fn a_repondu(&self, s: ureq::http::StatusCode) -> bool {
+        self.statut() == Some(s.as_u16())
+    }
+
     #[track_caller]
     pub fn nouvelle(classe: Classe, message: impl Into<String>) -> ErreurGoogle {
         ErreurGoogle::from(socle::echec::erreur(classe, message))
@@ -448,7 +457,7 @@ impl ErreurGoogle {
 
 impl From<Echec> for ErreurGoogle {
     fn from(echec: Echec) -> Self {
-        ErreurGoogle { echec, statut: None, raison: None, injoignable: false }
+        ErreurGoogle { echec, raison: None, injoignable: false }
     }
 }
 
@@ -619,7 +628,7 @@ impl Client {
         let mut tentative = 0;
         loop {
             let r = match self.appel_une_fois(url, donnees, content_type, methode) {
-                Err(e) if e.statut == Some(ureq::http::StatusCode::UNAUTHORIZED) => {
+                Err(e) if e.a_repondu(ureq::http::StatusCode::UNAUTHORIZED) => {
                     self.acces = None;
                     self.appel_une_fois(url, donnees, content_type, methode)
                 }
@@ -863,7 +872,7 @@ impl Drive for Client {
         match self.appel::<EtatDuDossier>(&url, None, None, None) {
             Ok(f) if f.trashed => Ok(DossierEnPlace::Retire),
             Ok(f) => Ok(DossierEnPlace::EnPlace(f.marque)),
-            Err(e) if e.statut == Some(ureq::http::StatusCode::NOT_FOUND) => Ok(DossierEnPlace::Retire),
+            Err(e) if e.a_repondu(ureq::http::StatusCode::NOT_FOUND) => Ok(DossierEnPlace::Retire),
             Err(e) => Err(e),
         }
     }

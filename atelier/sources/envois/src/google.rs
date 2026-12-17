@@ -151,8 +151,9 @@ fn traduite(statut: ureq::http::StatusCode, corps: &str, code_g: Option<&str>, r
 /// telle que la compagnie la lit : une autorisation perdue, une permission qui manque ou le Drive plein, dits par
 /// `traduire` ; tout le reste par `transport::panne_dite` (« Google n'a pas répondu comme attendu », « Google
 /// injoignable », « Google n'a pas répondu à temps »). Le detail technique (le statut, le corps de Google, ce que le
-/// systeme a dit) va a part ; `statut` porte le code d'une reponse d'erreur, de quoi decider d'une nouvelle tentative
-/// (`drive::passagere`). Un statut ou un reseau injoignable est de classe `Google`, une panne brute garde la sienne (un
+/// systeme a dit) va a part, dans la panne d'un tiers (`socle::echec::PanneDUnTiers`), qui porte le statut d'une reponse
+/// d'erreur, Google ait-il dit une raison ou non, son corps se lise-t-il ou non : de quoi decider d'une nouvelle
+/// tentative (`drive::passagere`). Un statut ou un reseau injoignable est de classe `Google`, une panne brute garde la sienne (un
 /// delai depasse reste `DelaiDepasse`).
 #[track_caller]
 pub fn panne_de_google(faisait: CeQuOnFaisait, url: &Url, p: Panne) -> ErreurGoogle {
@@ -164,7 +165,7 @@ pub fn panne_de_google(faisait: CeQuOnFaisait, url: &Url, p: Panne) -> ErreurGoo
             let corps = if corps.starts_with(&[0x1f, 0x8b]) {
                 match crate::transport::gunzip(&corps) {
                     Ok(c) => c,
-                    Err(illisible) => return ErreurGoogle { statut: Some(code), ..ErreurGoogle::from(crate::transport::panne_dite(faisait, Classe::Google, url, illisible).echec) },
+                    Err(illisible) => return ErreurGoogle::from(crate::transport::panne_dite_apres_reponse(faisait, Classe::Google, url, illisible, code).echec),
                 }
             } else {
                 corps
@@ -174,9 +175,9 @@ pub fn panne_de_google(faisait: CeQuOnFaisait, url: &Url, p: Panne) -> ErreurGoo
                     Some(phrase) => {
                         let detail = format!("HTTP {} : {}", code.as_str(), crate::transport::debut_lisible(&corps, 800));
                         let ne = socle::echec::noter_et(Some(Classe::Google), detail.as_str());
-                        let a_part = socle::echec::Lieu { detail: Some(detail), ..socle::echec::Lieu::default() };
-                        let echec = Echec { phrase: phrase.to_string(), a_part: Some(a_part.into()), ..ne };
-                        return ErreurGoogle { echec, statut: Some(code), raison: Some(raison), injoignable: false };
+                        let a_part = socle::echec::APart::forme(socle::echec::PanneDUnTiers { detail: Some(detail), statut: Some(code.as_u16()) });
+                        let echec = Echec { phrase: phrase.to_string(), a_part: Some(a_part), ..ne };
+                        return ErreurGoogle { echec, raison: Some(raison), injoignable: false };
                     }
                     None => {
                         raison_lue = Some(raison);
@@ -186,20 +187,20 @@ pub fn panne_de_google(faisait: CeQuOnFaisait, url: &Url, p: Panne) -> ErreurGoo
                 Ok(None) => Panne::Statut { code, corps: Ok(corps), authentifier },
                 // Pas une erreur de Google : une panne brute, dans la classe de son refus, le statut garde.
                 Err(pas_de_google) => {
-                    return ErreurGoogle { statut: Some(code), ..ErreurGoogle::from(crate::transport::panne_dite(faisait, Classe::Google, url, Panne::Brute(pas_de_google)).echec) };
+                    return ErreurGoogle::from(crate::transport::panne_dite_apres_reponse(faisait, Classe::Google, url, Panne::Brute(pas_de_google), code).echec);
                 }
             }
         }
         // Une reponse d'erreur dont le corps ne se lit pas : la panne de sa lecture, dans sa classe, et le statut.
         Panne::Statut { code, corps: Err(illisible), .. } => {
-            return ErreurGoogle { statut: Some(code), ..ErreurGoogle::from(crate::transport::panne_dite(faisait, Classe::Google, url, *illisible).echec) };
+            return ErreurGoogle::from(crate::transport::panne_dite_apres_reponse(faisait, Classe::Google, url, *illisible, code).echec);
         }
         autre => autre,
     };
     // La connexion qui n'a pas abouti se reconnait a sa panne, jamais a sa phrase (`ErreurGoogle::injoignable`).
     let injoignable = matches!(p, Panne::Reseau(_));
     let e = crate::transport::panne_dite(faisait, Classe::Google, url, p);
-    ErreurGoogle { echec: e.echec, statut: e.code, raison: raison_lue, injoignable }
+    ErreurGoogle { echec: e.echec, raison: raison_lue, injoignable }
 }
 
 /// Le jeton d'acces que Google rend pour un jeton de rafraichissement : `Ok(Ok(jeton))`, `Ok(Err(..))` pour un refus
