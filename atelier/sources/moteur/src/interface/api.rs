@@ -7,24 +7,8 @@
 
 use std::path::Path;
 
-use socle::echec::Classe;
-
 use routes::catalogue::Route;
 use routes::enveloppe::{Charge, LacherLaCompagnie, Reponse};
-
-/// Les refus qui ne sont pas des defauts du logiciel : une saisie en cours, un mot de passe mal tape, un mois sans
-/// paie, et ceux que la page traite elle-meme (une fiche refusee, un depot deja fait...). On ne les compte pas en incidents.
-/// Une valeur a saisir de nouveau est deja chez l'editeur, une fois par case (`routes::non_lus`).
-const PAS_DES_INCIDENTS: [Classe; 8] = [
-    Classe::ValeurARedire,
-    Classe::SaisieIncomplete,
-    Classe::PreuveInsuffisante,
-    Classe::AucunDocument,
-    Classe::FicheRefusee,
-    Classe::DsnDejaDeposee,
-    Classe::RepetitionManquante,
-    Classe::ModificationNonDeclarable,
-];
 
 /// Une route du moteur, servie ICI, dans le processus de la fenetre :
 /// sous Windows, un processus par route coutait 120 a 260 ms de plus a chaque appel (l'antivirus inspecte chaque
@@ -44,10 +28,14 @@ pub fn route(racine: &Path, nom: Route, charge: &Charge) -> Reponse {
         return route_seule(racine, nom, charge, None);
     }
     let debut = std::time::Instant::now();
+    let debut_ms = socle::temps::maintenant_ms();
     let avant = socle::compteurs::du_dernier_geste().numero();
     let r = route_seule(racine, nom, charge, None);
     let compteurs = socle::compteurs::depuis(avant);
-    compagnie::diagnostic::noter_route(racine, compagnie::diagnostic::OrigineDeLAppel::Fond, nom.nom(), routes::est_une_ecriture(nom), &*charge.a_noter(nom), debut.elapsed(), compteurs.as_ref(), issue(&r));
+    let duree = debut.elapsed();
+    compagnie::diagnostic::noter_route(racine, compagnie::diagnostic::OrigineDeLAppel::Fond, nom.nom(), routes::est_une_ecriture(nom), &*charge.a_noter(nom), duree, compteurs.as_ref(), issue(&r));
+    // Une panne qu'aucune page ne regarde va a l'editeur, comme celle de la page.
+    noter_le_refus(racine, nom, charge, &r, duree, debut_ms, routes::filet::RefusANoter::Pannes);
     r
 }
 
@@ -102,22 +90,6 @@ fn traiter(racine: &Path, nom: Route, charge: &Charge, lacher: Option<LacherLaCo
     r
 }
 
-/// CE QUE PORTE L'INCIDENT D'UN REFUS DE LA PAGE, de quoi rejouer la route : sa charge (mise en forme par la frontiere
-/// quand l'incident se note), sa duree, l'etat du mois qu'elle touche (ou pourquoi il ne se lit pas), ce que le refus
-/// portait pour la page.
-#[derive(serde::Serialize)]
-struct RefusDeLaPage<'a> {
-    route: Route,
-    charge: &'a Charge,
-    duree_ms: u64,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    mois: Option<compagnie::diagnostic::EtatDuMois>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    etat_illisible: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    refus: Option<&'a routes::enveloppe::APart>,
-}
-
 /// La reponse a `/api/<nom>`, dans l'enveloppe des routes. `lacher` : ce par quoi la fenetre lache la compagnie ouverte,
 /// passe a la route par ses options (`LacherLaCompagnie`).
 pub fn repondre(racine: &Path, nom: Route, charge: &Charge, lacher: Option<LacherLaCompagnie>) -> Reponse {
@@ -130,8 +102,6 @@ pub fn repondre(racine: &Path, nom: Route, charge: &Charge, lacher: Option<Lache
     let compteurs = socle::compteurs::depuis(geste_avant);
     DANS_LA_PAGE.with(|d| d.set(avant));
     let duree = debut.elapsed();
-    // CE QUI SE NOTE de la charge (le fil, l'incident d'un refus) : ses cases mot de passe masquees (`Charge::a_noter`).
-    let notee = charge.a_noter(nom);
     // LE FIL : la route de la page, sa charge mise en forme, sa duree, son issue. Une erreur de la page (`incident-navigateur`)
     // s'y dit comme telle.
     if nom == Route::IncidentNavigateur {
@@ -163,39 +133,23 @@ pub fn repondre(racine: &Path, nom: Route, charge: &Charge, lacher: Option<Lache
             Err(r) => compagnie::diagnostic::noter_moteur(&format!("Ce que l'incident de la page a noté ne se relit pas : {}", r.phrase)),
         }
     } else {
-        compagnie::diagnostic::noter_route(racine, compagnie::diagnostic::OrigineDeLAppel::Page, nom.nom(), routes::est_une_ecriture(nom), &*notee, duree, compteurs.as_ref(), issue(&rendu));
+        // Sa charge telle qu'elle se note : ses cases mot de passe et de texte libre masquees (`Charge::a_noter`).
+        compagnie::diagnostic::noter_route(racine, compagnie::diagnostic::OrigineDeLAppel::Page, nom.nom(), routes::est_une_ecriture(nom), &*charge.a_noter(nom), duree, compteurs.as_ref(), issue(&rendu));
     }
-    if let Some(r) = rendu.refus() {
-        if !r.classe.is_some_and(|c| PAS_DES_INCIDENTS.contains(&c)) && nom != Route::IncidentNavigateur {
-            // DE QUOI REJOUER LA ROUTE : sa charge mise en forme,
-            // sa duree, l'etat du mois qu'elle touche, ce que le refus portait pour la page ; et la trace -- l'endroit du
-            // code et la chaine des echecs. Le fil et la machine s'y ajoutent dans `incidents::noter`.
-            let (mois, etat_illisible) = match charge.mois() {
-                Ok(Some(m)) => match compagnie::diagnostic::etat_du_mois(racine, m) {
-                    Ok(etat) => (Some(etat), None),
-                    Err(e) => (None, Some(e.en_lignes())),
-                },
-                Ok(None) => (None, None),
-                Err(e) => (None, Some(e.en_lignes())),
-            };
-            let detail = RefusDeLaPage {
-                route: nom,
-                charge: &notee,
-                duree_ms: duree.as_millis() as u64,
-                mois,
-                etat_illisible,
-                refus: r.a_part.as_ref(),
-            };
-            // Noter l'incident ecrit dans la compagnie : une marche ; il part aussitot, en fond, si l'envoi est coche.
-            match routes::marche(|| compagnie::incidents::depuis_exception(racine, r.classe, &r.phrase, None, nom.nom(), detail, Some(debut_ms))) {
-                // Un incident qui se repete se compte sur sa ligne (`incidents::Notee`) : il ne relance aucun envoi.
-                Ok(Some(n)) if n.neuve => incidents_en_fond(racine),
-                Ok(Some(_) | None) => {}
-                Err(e) => compagnie::diagnostic::noter_moteur(&format!("Le refus de {} ne se note pas au journal des incidents : {}", nom, e.phrase)),
-            }
-        }
-    }
+    noter_le_refus(racine, nom, charge, &rendu, duree, debut_ms, routes::filet::RefusANoter::DeLaPage);
     rendu
+}
+
+/// LE REFUS QUE LA ROUTE `nom` A RENDU, AU JOURNAL DES INCIDENTS, s'il est de ceux que `quels` note
+/// (`routes::filet::noter_le_refus`) ; une ligne neuve part aussitot, en fond, si l'envoi est coche ; un incident qui se
+/// repete se compte sur sa ligne (`incidents::Notee`) et ne relance aucun envoi. Un journal qui refuse la note le dit au
+/// fil du moteur.
+fn noter_le_refus(racine: &Path, nom: Route, charge: &Charge, rendu: &Reponse, duree: std::time::Duration, debut_ms: u64, quels: routes::filet::RefusANoter) {
+    match routes::filet::noter_le_refus(racine, nom, charge, rendu, duree, debut_ms, quels) {
+        Ok(Some(n)) if n.neuve => incidents_en_fond(racine),
+        Ok(Some(_) | None) => {}
+        Err(e) => compagnie::diagnostic::noter_moteur(&format!("Le refus de {} ne se note pas au journal des incidents : {}", nom, e.phrase)),
+    }
 }
 
 /// UNE ROUTE DE L'INSTALLATION (`routes::accueil` : l'accueil des compagnies), servie sans compagnie : l'installation est
@@ -218,7 +172,7 @@ pub fn route_de_l_installation(nom: Route, charge: &Charge) -> Reponse {
             });
             return match rendu {
                 Ok(r) => r,
-                Err(m) => Reponse::refusee_par(nom, routes::enveloppe::Refus::de(None, m.reclasser(Classe::Refuse))),
+                Err(m) => Reponse::refusee_par(nom, routes::enveloppe::Refus::de(None, m.reclasser(socle::echec::Classe::Refuse))),
             };
         }
     }

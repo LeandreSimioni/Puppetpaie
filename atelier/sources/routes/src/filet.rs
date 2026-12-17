@@ -950,3 +950,79 @@ pub fn faire_partir_les_incidents(racine: &Path) {
         compagnie::diagnostic::noter_moteur(&format!("Les incidents ne partent pas chez l'éditeur : {}", e));
     }
 }
+
+/// LES REFUS QU'UNE ROUTE NOTE AU JOURNAL DES INCIDENTS, selon qui l'a demandee.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum RefusANoter {
+    /// Ceux de la page (`interface::api::repondre`) : tout refus, sauf ceux qui ne sont pas des defauts du logiciel
+    /// (`PAS_DES_INCIDENTS`).
+    DeLaPage,
+    /// Ceux d'une route qu'aucune page ne regarde (la veille, le fond) ou qu'un programme demande (`moteur route`, le
+    /// serveur d'outils) : ses pannes seulement (`incidents::nature_de` : `LOGICIEL`), qu'aucun autre chemin ne
+    /// porterait a l'editeur ; un refus d'usage se lit dans la reponse.
+    Pannes,
+}
+
+/// Les refus qui ne sont pas des defauts du logiciel : une saisie en cours, un mot de passe mal tape, un mois sans
+/// paie, et ceux que la page traite elle-meme (une fiche refusee, un depot deja fait...). On ne les compte pas en
+/// incidents. Une valeur a saisir de nouveau est deja chez l'editeur, une fois par case (`routes::non_lus`).
+const PAS_DES_INCIDENTS: [socle::echec::Classe; 8] = [
+    socle::echec::Classe::ValeurARedire,
+    socle::echec::Classe::SaisieIncomplete,
+    socle::echec::Classe::PreuveInsuffisante,
+    socle::echec::Classe::AucunDocument,
+    socle::echec::Classe::FicheRefusee,
+    socle::echec::Classe::DsnDejaDeposee,
+    socle::echec::Classe::RepetitionManquante,
+    socle::echec::Classe::ModificationNonDeclarable,
+];
+
+impl RefusANoter {
+    /// Le refus de classe `classe` se note-t-il ?
+    fn note(self, classe: Option<socle::echec::Classe>) -> bool {
+        match self {
+            RefusANoter::DeLaPage => !classe.is_some_and(|c| PAS_DES_INCIDENTS.contains(&c)),
+            RefusANoter::Pannes => incidents::nature_de(classe) == incidents::LOGICIEL,
+        }
+    }
+}
+
+/// CE QUE PORTE L'INCIDENT DU REFUS D'UNE ROUTE, de quoi la rejouer : sa charge (ses cases mot de passe et de texte
+/// libre masquees, `Charge::a_noter`, puis mise en forme par la frontiere quand l'incident se note), sa duree, l'etat
+/// du mois qu'elle touche (ou pourquoi il ne se lit pas), ce que le refus portait a part.
+#[derive(Serialize)]
+struct RefusDUneRoute<'a> {
+    route: Route,
+    charge: &'a Charge,
+    duree_ms: u64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    mois: Option<compagnie::diagnostic::EtatDuMois>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    etat_illisible: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    refus: Option<&'a crate::enveloppe::APart>,
+}
+
+/// LE REFUS QU'UNE ROUTE A RENDU (`reponse`), AU JOURNAL DES INCIDENTS de la compagnie `racine`, s'il est de ceux que
+/// `quels` note : la route, de quoi la rejouer (`RefusDUneRoute`), la trace depuis `debut_ms` (le debut de la route,
+/// `diagnostic::trace_du_refus`) ; le fil et la machine s'y ajoutent dans `incidents::noter`. Le seul chemin du refus
+/// d'une route vers l'editeur, que la main soit la page, la veille ou un programme. Noter ecrit dans la compagnie : une
+/// marche. Rend la ligne notee (`Notee::neuve` : elle a a partir), rien si le refus ne se note pas.
+pub fn noter_le_refus(racine: &Path, route: Route, charge: &Charge, reponse: &crate::enveloppe::Reponse, duree: std::time::Duration, debut_ms: u64, quels: RefusANoter) -> R<Option<incidents::Notee>> {
+    let Some(r) = reponse.refus() else { return Ok(None) };
+    // Une erreur de la page note son propre incident (la route `incident-navigateur`).
+    if route == Route::IncidentNavigateur || !quels.note(r.classe) {
+        return Ok(None);
+    }
+    let notee = charge.a_noter(route);
+    let (mois, etat_illisible) = match charge.mois() {
+        Ok(Some(m)) => match compagnie::diagnostic::etat_du_mois(racine, m) {
+            Ok(etat) => (Some(etat), None),
+            Err(e) => (None, Some(e.en_lignes())),
+        },
+        Ok(None) => (None, None),
+        Err(e) => (None, Some(e.en_lignes())),
+    };
+    let detail = RefusDUneRoute { route, charge: &notee, duree_ms: duree.as_millis() as u64, mois, etat_illisible, refus: r.a_part.as_ref() };
+    crate::marche(|| incidents::depuis_exception(racine, r.classe, &r.phrase, None, route.nom(), detail, Some(debut_ms)))
+}

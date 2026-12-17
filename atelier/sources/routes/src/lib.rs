@@ -228,7 +228,21 @@ pub(crate) fn commande_et_route(o: &Options, entree: &str) -> (Option<Route>, Re
                     return (Some(d.route), Reponse::de(d.route, Err(e)));
                 }
             }
-            (Some(d.route), servir_la_route(o, d.route, &d.charge))
+            let debut = std::time::Instant::now();
+            let debut_ms = socle::temps::maintenant_ms();
+            let reponse = servir_la_route(o, d.route, &d.charge);
+            // UNE PANNE QU'UN PROGRAMME RENCONTRE (un agent, `moteur route`) va a l'editeur comme celle de la page
+            // (`filet::noter_le_refus`), et part aussitot, le processus attendant son depart comme celui d'un message
+            // (`service::servir_l_entree`). Sans compagnie nommee, il n'y a pas de journal ou la noter.
+            if crate::service::compagnie_nommee(o) {
+                let racine = crate::service::racine_de(o);
+                match filet::noter_le_refus(&racine, d.route, &d.charge, &reponse, debut.elapsed(), debut_ms, filet::RefusANoter::Pannes) {
+                    Ok(Some(n)) if n.neuve => filet::faire_partir_les_incidents(&racine),
+                    Ok(Some(_) | None) => {}
+                    Err(e) => compagnie::diagnostic::noter_moteur(&format!("Le refus de {} ne se note pas au journal des incidents : {}", d.route, e.phrase)),
+                }
+            }
+            (Some(d.route), reponse)
         }
         Err(e) => (None, Reponse::refusee(Refus::de(None, e))),
     }
