@@ -2330,7 +2330,7 @@ fn avenant_compare_a(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: &Cha
     // Le modele avec lequel le contrat est parti : l'avenant cite ses articles.
     let modele = crate::modeles_contrat::du_contrat_parti(ctx, parti.modele.as_ref(), p)?.lu.decoupe("le modèle du contrat").map_err(|m| m.reclasser(Classe::Illisible))?;
     let numero_porte = p.engagement.numero.as_ref();
-    let vals = documents::avenant::valeurs_de_la_paie(ctx, &ent, p, numero_porte)?;
+    let vals = documents::avenant::valeurs_de_la_paie(ctx, &ent, p, numero_porte, documents::contrat_ecrit::Redaction::Neuve)?;
     // L'ancien texte s'ecrit du modele avec les valeurs de la version partie, au mois compare (ou, pour un contrat sans
     // terme dont cette version n'avait pas encore ecrit ce mois, a son dernier mois d'avant : ses termes s'y reconduisent).
     // Ce que le contrat parti a dit est ecrit : la validation de la version sur laquelle il est parti a ecrit la page de
@@ -2350,7 +2350,8 @@ fn avenant_compare_a(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: &Cha
     }
     let modifications = match trouvee {
         Some(ancienne) => {
-            let avant = documents::avenant::valeurs_de_la_paie(ctx, &ent, &ancienne, numero_porte)?;
+            // Le texte de la version partie, tel qu'il s'ecrivait quand elle est partie (`Redaction::Partie`).
+            let avant = documents::avenant::valeurs_de_la_paie(ctx, &ent, &ancienne, numero_porte, documents::contrat_ecrit::Redaction::Partie)?;
             documents::avenant::modifications(&modele, &avant, &vals)?
                 .into_iter()
                 .map(|x| ArticleModifie { numero: Some(x.numero), article: x.article, avant: x.avant, apres: x.apres, blocs: x.blocs, phrase: None, jour: None })

@@ -522,6 +522,28 @@
    "ecran": true
   },
   {
+   "note": "LA CERTIFICATION SOCIALE DE L'EMPLOYEUR (CCN 3252, art. 4.3.1, A, 2° : celle de la CNCS pour la prestation technique cinéma, audiovisuel et multimédia, celle de la Commission nationale du label pour les autres secteurs). Le contrat d'un CDD à objet défini d'une agence évènementielle porte, dans l'identité des parties, « pour l'employeur, la référence du numéro de certification professionnelle délivrée en application du A de l'article 4.3.1 » (annexe IV, art. 2.3, 1°, KALIARTI000050299566) : `documents::contrat_ecrit::marqueurs_au_mois` l'ecrit (`employeur.certification`) et refuse ce contrat sans lui, en nommant la case. Rien d'autre ne la lit.",
+   "cle": "certification_sociale", "bloc": "Convention collective", "largeur": "demie",
+   "libelle": "Numéro de certification sociale",   "aide": "Le numéro de la certification sociale de la compagnie (Commission nationale du label). Le contrat d'un CDD à objet défini le porte.",
+   "longueur": null,
+   "exemple": "",
+   "choix": [],
+   "declare": true,
+   "derive_de": null,
+   "rubrique": null,
+   "si": {
+    "idcc": [
+     "3252"
+    ],
+    "annexe_convention": [
+     "IV"
+    ]
+   },
+   "si_etablissements": false,
+   "si_entreprise": null,
+   "ecran": true
+  },
+  {
    "note": "L'ADHESION A UNE ORGANISATION PATRONALE (21/09/2026). Un fait\nd'entreprise, comme la convention collective, et qui change des taux :\nun accord signe par une organisation d'employeurs s'applique d'abord a\nses adherents, avant toute extension. Le champ etait ecrit dans les\ncompagnies fictives et lu par personne ; il est declare ici, et le\nsocle porte une couche par organisation (`par_organisation_patronale`).",
    "cle": "organisation_patronale", "bloc": "Convention collective", "largeur": "demie",
    "avance": "cas_particulier",

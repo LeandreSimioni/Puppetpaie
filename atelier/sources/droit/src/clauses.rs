@@ -653,16 +653,28 @@ forme! {
     /// branche étendu ou, à défaut, un accord d'entreprise le prévoit »), tel que son contrat ecrit le nomme (L1242-12-1,
     /// 2° : « L'intitulé et les références de l'accord collectif qui institue ce contrat ») : `accord`, la phrase que le
     /// contrat imprime. Une convention sans cette clause ne l'institue pas, ou le relevé ne l'a pas trouvé.
+    /// `annexe` : l'annexe pour laquelle l'accord l'institue, seule (3252 : l'annexe IV, « salariés cadres couverts par
+    /// la présente annexe », art. 2.1) ; `None` : toute la convention. `reserve_a` : a qui le texte le reserve, tel qu'un
+    /// refus le dit (L1242-2, 6° : « ingénieurs et cadres, au sens des conventions collectives » ; la 1790 en exclut les
+    /// niveaux II a IV de son annexe spectacle, que ses cadres, des niveaux V a VIII, ne sont pas). `rupture` : la fin et
+    /// la rupture que l'accord fixe, telles que le contrat les imprime au lieu de celles de la loi
+    /// (`natures::Phrases::rupture_objet_defini`) ; `None` : l'accord n'en dit pas plus que la loi.
+    /// `certification_au_contrat` : le contrat porte, pour l'employeur, le numero de sa certification sociale (3252,
+    /// annexe IV, art. 2.3, 1°).
     pub struct CddAObjetDefini {
         pub article: String,
         pub accord: String,
+        pub annexe: Option<AnnexeConvention>,
+        pub reserve_a: String,
+        pub rupture: Option<String>,
+        pub certification_au_contrat: Option<bool>,
     }
 }
 
-/// L'intitule et les references de l'accord de branche qui institue le CDD a objet defini dans la convention `idcc`
-/// (`CddAObjetDefini::accord`) ; `None` : la convention n'en a pas de releve.
-pub fn accord_du_cdd_a_objet_defini(idcc: Option<&Idcc>) -> R<Option<String>> {
-    Ok(table()?.convention(idcc).and_then(|c| c.cdd_objet_defini.as_ref()).map(|c| c.accord.clone()))
+/// L'ACCORD DE BRANCHE QUI INSTITUE LE CDD A OBJET DEFINI dans la convention `idcc` (`CddAObjetDefini`) ; `None` : la
+/// convention n'en a pas de releve.
+pub fn cdd_a_objet_defini(idcc: Option<&Idcc>) -> R<Option<CddAObjetDefini>> {
+    Ok(table()?.convention(idcc).and_then(|c| c.cdd_objet_defini.as_ref()).cloned())
 }
 
 /// Le catalogue livre, rangé dans le programme.

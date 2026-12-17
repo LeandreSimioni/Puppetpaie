@@ -1420,9 +1420,22 @@ pub struct RecoursOffert {
     /// Le CDD conclu au titre du 1° de L1242-2 nomme la personne remplacee (L1242-12, 1°).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub personne_remplacee: Option<bool>,
-    /// Le CDD conclu au titre du 6° de L1242-2, a objet defini, porte les mentions de L1242-12-1.
+    /// Le CDD conclu au titre du 6° de L1242-2, a objet defini, porte les mentions de L1242-12-1, et sa duree
+    /// (`DureeDUnObjetDefini`).
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub objet_defini: Option<bool>,
+    pub objet_defini: Option<DureeDUnObjetDefini>,
+}
+
+/// LA DUREE D'UN CDD A OBJET DEFINI, en mois, de sa date de debut a sa fin previsible (L1242-8-2 : « conclu pour une
+/// durée minimale de dix-huit mois et une durée maximale de trente-six mois. Il ne peut pas être renouvelé. »,
+/// `atelier/reference/sources/legi-extrait-20261217/legi-extrait-code-du-travail-cdd-objet-defini-20261217.md`) ; `source`,
+/// le texte qui la dit.
+#[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct DureeDUnObjetDefini {
+    pub minimale_mois: u32,
+    pub maximale_mois: u32,
+    pub source: String,
 }
 
 /// UN MOTIF DE RUPTURE (S21.G00.62.002) que la CCH-11 autorise pour la nature, et ce qu'il ouvre (`dit`, sa `source`).
@@ -1481,6 +1494,9 @@ pub struct Mention {
     pub marqueur: crate::marqueurs::Marqueur,
     pub texte: String,
     pub si_dite: Option<bool>,
+    /// Elle ne vaut que pour le contrat d'un CDD a objet defini (L1242-12-1 ; `Nature::motif_a_objet_defini`) : un
+    /// modele qu'on ecrit ne la doit pas, le contrat de ce motif la doit (`documents::contrat_ecrit::manques`).
+    pub objet_defini: Option<bool>,
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -1857,7 +1873,18 @@ impl Nature {
     /// Le motif de recours `code` fait-il un CDD a objet defini, dont le contrat porte les mentions de L1242-12-1 ? (Le
     /// CDD conclu au titre du 6° de L1242-2.)
     pub fn motif_a_objet_defini(&self, code: MotifDeRecours) -> bool {
-        self.motifs_recours().into_iter().flatten().any(|m| m.code == code && m.objet_defini == Some(true))
+        self.duree_d_un_objet_defini(code).is_some()
+    }
+
+    /// La duree d'un CDD a objet defini (`DureeDUnObjetDefini`), quand le motif de recours `code` en fait un.
+    pub fn duree_d_un_objet_defini(&self, code: MotifDeRecours) -> Option<&DureeDUnObjetDefini> {
+        self.motifs_recours().into_iter().flatten().find(|m| m.code == code).and_then(|m| m.objet_defini.as_ref())
+    }
+
+    /// La nature offre-t-elle un motif de recours qui fait un CDD a objet defini ? Son contrat peut alors n'avoir pas de
+    /// terme (`contrat.fin`), seulement une fin previsible (L1242-7, 6°).
+    pub fn offre_un_objet_defini(&self) -> bool {
+        self.motifs_recours().into_iter().flatten().any(|m| m.objet_defini.is_some())
     }
 
     /// Le libelle du motif de recours `code`, tel que `contrats-base.json` le dit.

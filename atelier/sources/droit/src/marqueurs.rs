@@ -37,6 +37,7 @@ marqueurs! {
     EmployeurIdcc = "employeur.idcc",
     EmployeurConvention = "employeur.convention",
     EmployeurCongesspectacles = "employeur.congesspectacles",
+    EmployeurCertification = "employeur.certification",
     EmployeurSignataire = "employeur.signataire",
     EmployeurSignataireFonction = "employeur.signataire_fonction",
     EmployeurQualiteDe = "employeur.qualite_de",

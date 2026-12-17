@@ -514,8 +514,9 @@ pub fn ent_du_mois(ctx: &Contexte, mois: Mois) -> droit::contexte::EntrepriseDuD
 /// (`engagement::etats::paie_ecrite_relue`). `numero` : le numero de contrat que la paie porte VRAIMENT (lu dans
 /// l'archive), quand il differe de celui de son engagement. Le contrat d'un spectacle lit ses dates, ses cachets et son
 /// spectacle ; celui d'un permanent son salaire au mois et sa duree du travail (`contrat_ecrit::marqueurs_au_mois`) ;
-/// tous deux les mentions que la loi exige de tout contrat ecrit (`contrat_ecrit::poser_les_mentions`).
-pub fn valeurs_de_la_paie(ctx: &Contexte, ent: &ChampsEntreprise, paie: &Paie, numero: Option<&NumeroContrat>) -> R<Valeurs> {
+/// tous deux les mentions que la loi exige de tout contrat ecrit (`contrat_ecrit::poser_les_mentions`). `redaction` : le
+/// texte qu'on fabrique, ou celui qu'une version partie a fait signer (`contrat_ecrit::Redaction`).
+pub fn valeurs_de_la_paie(ctx: &Contexte, ent: &ChampsEntreprise, paie: &Paie, numero: Option<&NumeroContrat>, redaction: crate::contrat_ecrit::Redaction) -> R<Valeurs> {
     let eng = &paie.engagement;
     let nat = eng.nature.proprietes()?;
     let fiche = ctx.fiche_de(&eng.salarie)?;
@@ -535,11 +536,11 @@ pub fn valeurs_de_la_paie(ctx: &Contexte, ent: &ChampsEntreprise, paie: &Paie, n
         }
         None => {
             let mut m = parties(ent, &lue, paie.salarie.metier_de_la_paie()?.as_ref(), None, eng, numero)?;
-            crate::contrat_ecrit::marqueurs_au_mois(paie, &regles, &nat, ent.idcc.as_ref(), &mut m)?;
+            crate::contrat_ecrit::marqueurs_au_mois(paie, &regles, &nat, ent, &lue, redaction, &mut m)?;
             m
         }
     };
-    crate::contrat_ecrit::poser_les_mentions(ctx, ent, &lue, eng, &nat, &mut m)?;
+    crate::contrat_ecrit::poser_les_mentions(ctx, ent, &lue, eng, &nat, redaction, &mut m)?;
     Ok(m)
 }
 

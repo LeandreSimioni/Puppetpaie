@@ -38,6 +38,8 @@ Le salarié est engagé par contrat de travail à durée déterminée pour le mo
 
 [si contrat.objet_defini_accord] Ce contrat à durée déterminée à objet défini (article L. 1242-2, 6°, du code du travail) est institué par {{contrat.objet_defini_accord}}.
 
+[si employeur.certification] L'employeur est titulaire de la certification sociale n° {{employeur.certification}}.
+
 [si contrat.objet_defini_projet] Il est conclu pour la réalisation du projet suivant : {{contrat.objet_defini_projet}}.
 
 La convention collective applicable est la convention collective nationale « {{employeur.convention}} » (IDCC {{employeur.idcc}}).

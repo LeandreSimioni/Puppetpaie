@@ -63,7 +63,7 @@ pub fn document_modele(lu: &ModeleLu, valeurs: &Valeurs) -> forme::Modele {
 
 /// Les valeurs que le modele lit dans cette paie.
 pub fn valeurs_de_paie(ctx: &Contexte, ent: &EntrepriseDuDocument, p: &Paie) -> R<Valeurs> {
-    valeurs_de_la_paie(ctx, ent, p, None)
+    valeurs_de_la_paie(ctx, ent, p, None, crate::contrat_ecrit::Redaction::Neuve)
 }
 
 /// Ce qu'un refus de modele porte a part : le modele, le marqueur en cause, et ce qu'il faut ecrire a sa place.

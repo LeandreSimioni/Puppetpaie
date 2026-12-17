@@ -3884,6 +3884,7 @@ fiche! {
         LicenceSpectacle(String) = "licence_spectacle" => licence_spectacle,
         FranceTravailDossierRecouvrement(String) = "france_travail_dossier_recouvrement" => france_travail_dossier_recouvrement,
         CongesspectaclesAdherent(String) = "congesspectacles_adherent" => congesspectacles_adherent,
+        CertificationSociale(String) = "certification_sociale" => certification_sociale,
         OrganisationPatronale(crate::forme_bareme::OrganisationPatronale) = "organisation_patronale" => organisation_patronale,
         OrganisationPatronaleDepuis(Jour) = "organisation_patronale_depuis" => organisation_patronale_depuis,
         EmploieDesPermanents(bool) = "emploie_des_permanents" => emploie_des_permanents,

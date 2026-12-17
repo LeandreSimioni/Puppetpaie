@@ -54,16 +54,126 @@ fn posee(m: &Valeurs, k: Marqueur) -> R<String> {
     m.get(&k).cloned().ok_or_else(|| socle::refus!("le contrat n'a pas de valeur {}", k))
 }
 
+/// QUEL TEXTE DU CONTRAT S'ECRIT : celui qu'on fabrique, ou qu'un avenant dit nouveau (`Neuve`) ; celui qu'une version
+/// partie a fait signer, qu'un avenant redit pour dire ce qui change (`Partie`, `routes::contrats`). Une version partie
+/// se redit telle qu'elle s'ecrivait quand elle est partie (AGENTS, « Une mise à jour ne ferme jamais une compagnie ») :
+/// rien de ce qu'elle n'avait pas ne lui est demande.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Redaction {
+    Neuve,
+    Partie,
+}
+
+/// LE CONTRAT EST-IL UN CDD A OBJET DEFINI, dont le texte porte les mentions de L1242-12-1 ? Son motif de recours le dit
+/// (`Nature::motif_a_objet_defini`). Une version partie dont la saisie ne dit aucune des trois cases de ces mentions
+/// (le projet, les taches, l'evenement de fin : un contrat de ce motif ne part pas sans elles, `marqueurs_au_mois`) est
+/// partie quand elles n'existaient pas : un CDD de ce motif s'ecrivait alors comme les autres, avec son terme, sans
+/// l'accord ni les trois cases, et c'est ce texte que l'avenant redit.
+fn a_objet_defini(eng: &Engagement, nat: &Nature, redaction: Redaction) -> bool {
+    if !eng.motif_recours.is_some_and(|c| nat.motif_a_objet_defini(c)) {
+        return false;
+    }
+    let e = &eng.ecrit;
+    let ecrite_sans_ses_mentions = e.objet_defini_projet.is_none() && e.objet_defini_taches.is_none() && e.objet_defini_fin.is_none();
+    !(redaction == Redaction::Partie && ecrite_sans_ses_mentions)
+}
+
+/// CE QUE LE CDD A OBJET DEFINI DEMANDE A LA CONVENTION ET A L'ENGAGEMENT, pose ou refuse en le nommant : l'accord de
+/// branche qui l'institue (L1242-2, 6° ; son intitule, L1242-12-1, 2°), pour l'annexe de la compagnie quand il ne vaut
+/// que pour une (`CddAObjetDefini::annexe`) ; un emploi de cadre au sens de la convention (L1242-2, 6° : « Recrutement
+/// d'ingénieurs et de cadres, au sens des conventions collectives » ; le classement conventionnel de son metier,
+/// S21.G00.40.002) ; sa duree, de sa date de debut a sa fin previsible (L1242-8-2, `DureeDUnObjetDefini`) ; le numero de
+/// certification de l'employeur quand l'accord le met au contrat (3252, annexe IV, art. 2.3, 1°). Textes :
+/// `atelier/reference/sources/legi-extrait-20261217/legi-extrait-code-du-travail-cdd-objet-defini-20261217.md`.
+fn poser_l_accord_du_cdd_a_objet_defini(
+    eng: &Engagement,
+    nat: &Nature,
+    code: natures::MotifDeRecours,
+    ent: &droit::fiche::ChampsEntreprise,
+    sal: &droit::fiche::ChampsSalarie,
+    nom: &str,
+    m: &mut Valeurs,
+) -> R<()> {
+    let idcc = ent.idcc.dite();
+    let clause = droit::clauses::cdd_a_objet_defini(idcc)?.ok_or_else(|| {
+        socle::refus!(
+            "Le contrat de {} est un CDD à objet défini : il porte « l'intitulé et les références de l'accord collectif qui institue ce contrat » (L. 1242-12-1, 2°), et le logiciel ne connaît pas d'accord qui l'institue dans {} (L. 1242-2, 6° : un accord de branche étendu ou, à défaut, un accord d'entreprise). Choisir un autre motif de recours sur la carte. Rien n'est écrit.",
+            nom,
+            droit::clauses::nom(idcc)
+        )
+    })?;
+    if let Some(annexe) = clause.annexe {
+        match ent.annexe_convention.dite().copied() {
+            Some(a) if a == annexe => {}
+            Some(a) => {
+                return Err(socle::refus!(
+                    "Le contrat de {} est un CDD à objet défini, que {} n'institue que pour son annexe {} ({}) ; la fiche Employeur range la compagnie dans l'annexe {}. Choisir un autre motif de recours sur la carte. Rien n'est écrit.",
+                    nom,
+                    droit::clauses::nom(idcc),
+                    droit::fiche::Choix::code(&annexe),
+                    clause.article,
+                    droit::fiche::Choix::code(&a)
+                ))
+            }
+            None => {
+                return Err(socle::refus!(
+                    "Le contrat de {} est un CDD à objet défini, que {} n'institue que pour son annexe {} ({}) : dire l'annexe de la compagnie sur sa fiche Employeur (case « Annexe de la convention »). Rien n'est écrit.",
+                    nom,
+                    droit::clauses::nom(idcc),
+                    droit::fiche::Choix::code(&annexe),
+                    clause.article
+                ))
+            }
+        }
+    }
+    if !sal.statut_conventionnel.dite().is_some_and(|s| s.cadre()) {
+        return Err(socle::refus!(
+            "Le contrat de {} est un CDD à objet défini, réservé aux ingénieurs et cadres au sens des conventions collectives (L. 1242-2, 6°), et ici {} ; le métier de son engagement n'est pas classé cadre. Choisir un autre motif de recours, ou un métier cadre, sur la carte. Rien n'est écrit.",
+            nom,
+            clause.reserve_a
+        ));
+    }
+    let duree = nat.duree_d_un_objet_defini(code).ok_or_else(|| socle::echec::livree(&natures::BASE, "motifs_recours.objet_defini"))?;
+    if let Some(fin) = eng.contrat().fin() {
+        let debut = eng.contrat().debut();
+        let mois = socle::date::Anciennete::entre(&debut, &fin);
+        let (min, max) = (socle::date::Anciennete::mois_fixes(duree.minimale_mois), socle::date::Anciennete::mois_fixes(duree.maximale_mois));
+        if mois < min || mois > max {
+            return Err(socle::refus!(
+                "Le contrat de {} est un CDD à objet défini, conclu pour {} mois au moins et {} mois au plus (L. 1242-8-2) ; du {} à sa fin prévisible, le {}, il en compte {}. Corriger la date de fin de la carte. Rien n'est écrit.",
+                nom,
+                duree.minimale_mois,
+                duree.maximale_mois,
+                debut.jj_mm_aaaa(),
+                fin.jj_mm_aaaa(),
+                mois.mois_ecrits()
+            ));
+        }
+    }
+    m.insert(Marqueur::ContratObjetDefiniAccord, clause.accord);
+    if clause.certification_au_contrat == Some(true) {
+        let numero = ent.certification_sociale.dite().map(|s| s.trim()).filter(|s| !s.is_empty()).ok_or_else(|| {
+            socle::refus!(
+                "Le contrat de {} est un CDD à objet défini : il porte, pour l'employeur, « la référence du numéro de certification professionnelle » ({}, annexe IV, art. 2.3, 1°). Le saisir sur la fiche Employeur (case « Numéro de certification sociale »). Rien n'est écrit.",
+                nom,
+                droit::clauses::nom(idcc)
+            )
+        })?;
+        m.insert(Marqueur::EmployeurCertification, numero.to_string());
+    }
+    Ok(())
+}
+
 /// Les valeurs du contrat d'un permanent, paye au mois, que les parties (`avenant::parties`) ne portent pas : le motif
 /// et le terme d'un CDD, le lieu, la remuneration, sa periodicite, la duree du travail ; la remuneration, le brut et le
 /// net sont ceux de la paie `paie` du mois.
-pub fn marqueurs_au_mois(paie: &Paie, regles: &droit::catalogue::Regles, nat: &Nature, idcc: Option<&droit::fiche::Idcc>, m: &mut Valeurs) -> R<()> {
+pub fn marqueurs_au_mois(paie: &Paie, regles: &droit::catalogue::Regles, nat: &Nature, ent: &droit::fiche::ChampsEntreprise, sal: &droit::fiche::ChampsSalarie, redaction: Redaction, m: &mut Valeurs) -> R<()> {
     let eng = &paie.engagement;
     let nom = qui(m)?;
     // Le CDD a objet defini (L1242-2, 6°) n'a pas de terme precis : il « a pour terme [...] la réalisation de l'objet
     // pour lequel il a été conclu » (L1242-7) ; sa date de fin est sa fin previsible, dont le contrat fait mention
     // (L1242-12-1, 3°).
-    let objet_defini = eng.motif_recours.is_some_and(|c| nat.motif_a_objet_defini(c));
+    let objet_defini = a_objet_defini(eng, nat, redaction);
     // LE TERME (L1242-12, 2°) : un contrat a duree determinee le dit ; un CDI n'en a pas.
     match eng.contrat().fin() {
         Some(f) if objet_defini => {
@@ -90,15 +200,8 @@ pub fn marqueurs_au_mois(paie: &Paie, regles: &droit::catalogue::Regles, nat: &N
         // LE CDD A OBJET DEFINI (L1242-12-1) : l'accord qui l'institue (2°), le projet (3°), les taches (4°), l'evenement
         // ou le resultat qui y met fin (5°) ; sa duree previsible (3°) est sa fin, posee ci-dessus. Sa mention (1°) est
         // le libelle de son motif.
-        if nat.motif_a_objet_defini(code) {
-            let accord = droit::clauses::accord_du_cdd_a_objet_defini(idcc)?.ok_or_else(|| {
-                socle::refus!(
-                    "Le contrat de {} est un CDD à objet défini : il porte « l'intitulé et les références de l'accord collectif qui institue ce contrat » (L. 1242-12-1, 2°), et le logiciel ne connaît pas d'accord qui l'institue dans {} (L. 1242-2, 6° : un accord de branche étendu ou, à défaut, un accord d'entreprise). Rien n'est écrit.",
-                    nom,
-                    droit::clauses::nom(idcc)
-                )
-            })?;
-            m.insert(Marqueur::ContratObjetDefiniAccord, accord);
+        if objet_defini {
+            poser_l_accord_du_cdd_a_objet_defini(eng, nat, code, ent, sal, &nom, m)?;
             let mentions: [(Marqueur, Option<String>, &str, &str); 3] = [
                 (Marqueur::ContratObjetDefiniProjet, ecrit(eng, |c| c.objet_defini_projet.as_deref()), "une clause descriptive du projet » (L. 1242-12-1, 3°)", "Projet"),
                 (Marqueur::ContratObjetDefiniTaches, ecrit(eng, |c| c.objet_defini_taches.as_deref()), "la définition des tâches pour lesquelles le contrat est conclu » (L. 1242-12-1, 4°)", "Tâches"),
@@ -252,8 +355,9 @@ impl Organismes {
 /// d'un contrat d'usage, la periode d'essai (L1242-12, 6° ; R1221-34, 7°), les organismes de retraite complementaire et
 /// de prevoyance (L1242-12, 8° ; R1221-34, 14°), les mentions de renvoi (R1221-34, 8° a 10° et 14°, que R1221-35 permet
 /// de dire par un renvoi aux textes), et les clauses particulieres de l'engagement, s'il en dit (le modele les imprime
-/// par un alinea `[si contrat.clauses_particulieres]`).
-pub fn poser_les_mentions(ctx: &Contexte, ent: &droit::fiche::ChampsEntreprise, sal: &droit::fiche::ChampsSalarie, eng: &Engagement, nat: &Nature, m: &mut Valeurs) -> R<()> {
+/// par un alinea `[si contrat.clauses_particulieres]`). `redaction` : le texte qu'on fabrique, ou celui d'une version
+/// partie (`Redaction`).
+pub fn poser_les_mentions(ctx: &Contexte, ent: &droit::fiche::ChampsEntreprise, sal: &droit::fiche::ChampsSalarie, eng: &Engagement, nat: &Nature, redaction: Redaction, m: &mut Valeurs) -> R<()> {
     let nom = qui(m)?;
     // LA CATEGORIE D'EMPLOI : le classement conventionnel (S21.G00.40.002), sinon le statut cadre ou non cadre de la
     // retraite complementaire (S21.G00.40.003), sinon le statut du spectacle (artiste, technicien).
@@ -320,10 +424,16 @@ pub fn poser_les_mentions(ctx: &Contexte, ent: &droit::fiche::ChampsEntreprise, 
     m.insert(Marqueur::MentionsFormation, phrases.formation.clone());
     // LA FIN ET LA RUPTURE : celles du CDD a objet defini, qui prend fin avec la realisation de son objet apres un delai
     // de prevenance (L1243-5) et peut se rompre a la date anniversaire (L1243-1, al. 2 ; L1242-12-1, 6° et 7°), sont les
-    // siennes ; une nature qui offre ce motif sans les dire se signale au developpeur.
-    let rupture = match eng.motif_recours.filter(|c| nat.motif_a_objet_defini(*c)) {
-        Some(_) => phrases.rupture_objet_defini.clone().ok_or_else(|| socle::echec::livree(&natures::BASE, "contrat_ecrit.phrases.rupture_objet_defini"))?,
-        None => phrases.rupture.clone(),
+    // siennes ; une nature qui offre ce motif sans les dire se signale au developpeur. L'accord qui l'institue les fixe
+    // parfois autrement que la loi (3252, annexe IV, art. 2.6 : la rupture pour un motif reel et serieux a l'issue du 18e
+    // ou du 24e mois seulement) : le contrat dit alors les siennes (`CddAObjetDefini::rupture`).
+    let rupture = if a_objet_defini(eng, nat, redaction) {
+        match droit::clauses::cdd_a_objet_defini(ent.idcc.dite())?.and_then(|c| c.rupture) {
+            Some(r) => r,
+            None => phrases.rupture_objet_defini.clone().ok_or_else(|| socle::echec::livree(&natures::BASE, "contrat_ecrit.phrases.rupture_objet_defini"))?,
+        }
+    } else {
+        phrases.rupture.clone()
     };
     m.insert(Marqueur::MentionsRupture, rupture);
     let conges = phrases.conges.clone();
@@ -413,7 +523,8 @@ pub struct ModeleDuContrat {
 pub const EN_FRANCAIS: &str = "Le contrat de travail écrit est rédigé en français (code du travail, L. 1221-3) : une traduction peut s'ajouter au texte français, jamais le remplacer.";
 
 /// Les valeurs qui peuvent etre vides : un modele ne les cite que dans un alinea qui commence par `[si ce.marqueur]`.
-const PEUVENT_ETRE_VIDES: [Marqueur; 13] = [
+const PEUVENT_ETRE_VIDES: [Marqueur; 14] = [
+    Marqueur::EmployeurCertification,
     Marqueur::ContratMiseADisposition,
     Marqueur::ContratPreparations,
     Marqueur::SpectacleNumeroObjet,
@@ -429,6 +540,14 @@ const PEUVENT_ETRE_VIDES: [Marqueur; 13] = [
     Marqueur::ContratObjetDefiniFin,
 ];
 
+/// LA VALEUR `x` PEUT-ELLE ETRE VIDE dans un contrat de la nature `nat` ? Celles de `PEUVENT_ETRE_VIDES`, de toute
+/// nature ; et le terme (`contrat.fin`) d'une nature qui offre le CDD a objet defini, qui n'a pas de terme precis, mais
+/// une fin previsible (L1242-7, 6° ; `Nature::offre_un_objet_defini`). `None` : un modele d'avenant, que le verificateur
+/// lit sans sa nature.
+fn peut_etre_vide(nat: Option<&Nature>, x: Marqueur) -> bool {
+    PEUVENT_ETRE_VIDES.contains(&x) || (x == Marqueur::ContratFin && nat.is_some_and(|n| n.offre_un_objet_defini()))
+}
+
 /// Les mentions que la loi exige d'un contrat de cette nature (`Nature::mentions_obligatoires`), chacune par son
 /// marqueur, le texte qui l'exige, et si elle n'est due que dite.
 pub fn mentions(nat: &Nature) -> R<Vec<(Marqueur, String, bool)>> {
@@ -441,16 +560,23 @@ pub fn mentions(nat: &Nature) -> R<Vec<(Marqueur, String, bool)>> {
 /// que la loi exige de sa nature (`contrat_ecrit.mentions`) citee dans un alinea qui s'ecrit (sans condition, ou
 /// conditionne par elle-meme), et de meme les clauses particulieres de l'engagement (`CLAUSES_EXIGEES`). Une mention
 /// `si_dite` (la personne remplacee, les clauses) n'est due que si sa valeur est dite :
-/// `valeurs` celles d'un contrat ; `None`, un modele qu'on ecrit, ou chacune se demande comme si elle l'etait. Rend les
-/// manques, chacun une phrase qui nomme le paragraphe ou la donnee ; vide : le modele est bon.
+/// `valeurs` celles d'un contrat ; `None`, un modele qu'on ecrit, ou chacune se demande comme si elle l'etait, sauf
+/// celles qui ne valent que pour le CDD a objet defini (`natures::Mention::objet_defini` : un modele ne les doit qu'au
+/// contrat de ce motif, qui les dit). Rend les manques, chacun une phrase qui nomme le paragraphe ou la donnee ; vide :
+/// le modele est bon.
 pub fn manques(nat: &Nature, texte: &str, valeurs: Option<&Valeurs>) -> R<Vec<String>> {
     let m = match fabrique_pdf::modele::lire_modele(texte, "le modèle") {
         Ok(m) => m,
         Err(r) => return Ok(vec![format!("Ce modèle ne se lit pas : {}.", r.phrase)]),
     };
-    let (mut dits, ecrits) = champs_cites(&m, &crate::marqueurs::DU_REMPLACEMENT, &[]);
-    for (cle, pourquoi, si_dite) in mentions(nat)? {
-        let due = !si_dite || valeurs.is_none_or(|v| v.get(&cle).is_some_and(|x| !x.trim().is_empty()));
+    let (mut dits, ecrits) = champs_cites(&m, Some(nat), &crate::marqueurs::DU_REMPLACEMENT, &[]);
+    for mention in nat.mentions_obligatoires().into_iter().flatten() {
+        let (cle, pourquoi) = (mention.marqueur, &mention.texte);
+        let due = match valeurs {
+            None if mention.objet_defini == Some(true) => false,
+            None => true,
+            Some(v) => mention.si_dite != Some(true) || v.get(&cle).is_some_and(|x| !x.trim().is_empty()),
+        };
         if due && !ecrits.iter().any(|(x, c)| *x == cle && c.is_none_or(|c| c == cle)) {
             dits.push(format!("Il manque {}, que la loi exige d'un {} ({}).", ce_qu_il_imprime(cle)?, nat.nom_du_contrat(), pourquoi));
         }
@@ -478,8 +604,9 @@ const CLAUSES_EXIGEES: &str = "les clauses particulières qu'un engagement dit n
 /// chaque article, les signatures) : les manques de grammaire des champs (un champ inconnu, ou que ce modele ne porte
 /// pas ; une condition sur un champ inconnu ; une valeur qui peut etre vide hors de son alinea `[si …]`), et chaque champ
 /// cite avec la condition de son alinea. Un contrat porte les champs de `CHAMPS` ; `annulation` : ceux que sa phrase
-/// d'annulation ajoute ; `partout` : ceux qu'un avenant ajoute.
-fn champs_cites(m: &fabrique_pdf::modele::Modele, annulation: &[Marqueur], partout: &[Marqueur]) -> (Vec<String>, Vec<(Marqueur, Option<Marqueur>)>) {
+/// d'annulation ajoute ; `partout` : ceux qu'un avenant ajoute. `nat` : la nature du contrat, qui dit ce qui peut etre
+/// vide (`peut_etre_vide`) ; `None`, un modele d'avenant.
+fn champs_cites(m: &fabrique_pdf::modele::Modele, nat: Option<&Nature>, annulation: &[Marqueur], partout: &[Marqueur]) -> (Vec<String>, Vec<(Marqueur, Option<Marqueur>)>) {
     let permis = |c: &Marqueur| CHAMPS.iter().any(|(k, _, _)| k == c) || partout.contains(c);
     let mut lieux: Vec<(String, &[String], &[Marqueur])> = vec![
         ("le titre".into(), m.titre.as_slice(), &[]),
@@ -508,8 +635,19 @@ fn champs_cites(m: &fabrique_pdf::modele::Modele, annulation: &[Marqueur], parto
             for cite in crate::marqueurs::cites(corps) {
                 match cite {
                     Ok(x) if permis(&x) || en_plus.contains(&x) => {
-                        if PEUVENT_ETRE_VIDES.contains(&x) && condition != Some(x) {
-                            dits.push(format!("Dans {}, {} peut être vide : l'écrire dans un alinéa qui commence par [si {}].", ou, x, x.nom()));
+                        if peut_etre_vide(nat, x) && condition != Some(x) {
+                            if x == Marqueur::ContratFin && !PEUVENT_ETRE_VIDES.contains(&x) {
+                                dits.push(format!(
+                                    "Dans {}, {} est vide pour un CDD à objet défini, qui n'a pas de terme précis mais une fin prévisible ({{{{{}}}}}) : écrire {} dans un alinéa qui commence par [si {}].",
+                                    ou,
+                                    x,
+                                    Marqueur::ContratFinPrevisible.nom(),
+                                    x,
+                                    x.nom()
+                                ));
+                            } else {
+                                dits.push(format!("Dans {}, {} peut être vide : l'écrire dans un alinéa qui commence par [si {}].", ou, x, x.nom()));
+                            }
                         }
                         ecrits.push((x, condition));
                     }
@@ -531,7 +669,7 @@ pub fn manques_de_l_avenant(texte: &str) -> Vec<String> {
         Ok(m) => m,
         Err(r) => return vec![format!("Ce modèle d'avenant ne se lit pas : {}.", r.phrase)],
     };
-    let (mut dits, _) = champs_cites(&m, &crate::marqueurs::DU_REMPLACEMENT, &CHAMPS_DE_L_AVENANT.map(|(c, _)| c));
+    let (mut dits, _) = champs_cites(&m, None, &crate::marqueurs::DU_REMPLACEMENT, &CHAMPS_DE_L_AVENANT.map(|(c, _)| c));
     if m.modification.is_empty() {
         dits.push("L'avenant n'a pas de bloc MODIFICATION: : c'est lui qui dit, article par article, ce qui change.".into());
     } else if !m.modification.iter().any(|b| crate::marqueurs::cites(b).contains(&Ok(Marqueur::ModificationPhrase))) {
@@ -581,6 +719,7 @@ pub const CHAMPS: &[(Marqueur, &str, &[NatureDeContrat])] = &[
     (Marqueur::EmployeurIdcc, "le numéro (IDCC) de la convention collective de la compagnie", TOUS),
     (Marqueur::EmployeurConvention, "l'intitulé de la convention collective de la compagnie", TOUS),
     (Marqueur::EmployeurCongesspectacles, "le numéro d'adhérent de la compagnie aux Congés Spectacles", CDDU),
+    (Marqueur::EmployeurCertification, "le numéro de certification sociale de la compagnie, au contrat d'un CDD à objet défini quand l'accord qui l'institue le veut ; vide sinon", CDD),
     (Marqueur::EmployeurSignataire, "le prénom et le nom de qui signe pour la compagnie", TOUS),
     (Marqueur::EmployeurSignataireFonction, "la fonction de qui signe pour la compagnie", TOUS),
     (Marqueur::EmployeurQualiteDe, "« d' » ou « de », à écrire juste avant la fonction de qui signe (« en qualité d'administratrice »)", TOUS),

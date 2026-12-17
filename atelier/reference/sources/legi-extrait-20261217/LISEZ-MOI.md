@@ -22,7 +22,8 @@ la version en vigueur de l'entrepôt local, texte de `BLOC_TEXTUEL/CONTENU`, mis
 - **L1242-7, 6°** : il n'a pas de terme précis, une durée minimale, et prend fin à la réalisation de son objet : la
   date de fin de sa carte est sa fin prévisible (`contrat.fin_previsible`, `contrat.fin` vide).
 - **L1242-8-2** : de dix-huit à trente-six mois, non renouvelable : la fin prévisible se contrôle
-  (`droit::natures::DUREE_D_UN_CDD_A_OBJET_DEFINI`, `documents::contrat_ecrit`), et `modeles/contrat-cdd.modele` le dit.
+  (`droit::natures::DureeDUnObjetDefini`, lue au motif 06 de `contrats-base.json` ; `documents::contrat_ecrit`,
+  `poser_l_accord_du_cdd_a_objet_defini`), et `modeles/contrat-cdd.modele` le dit.
 - **L1242-8-1, dernier alinéa** : la durée maximale des autres CDD ne lui vaut pas.
 - **L1242-12-1** : ses mentions (1° à 5°, `contrats-base.json`, `contrat_ecrit.mentions` du CDD ; 6° et 7°, la phrase
   `rupture_objet_defini`), et leurs marqueurs (`droit::marqueurs`, `contrat.objet_defini_*`).
