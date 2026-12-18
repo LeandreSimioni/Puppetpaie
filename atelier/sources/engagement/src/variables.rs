@@ -152,7 +152,7 @@ impl VariablesDeLaCompagnie {
         self.noter(
             || Question::PremierEngagement { salarie: cle.clone() },
             || {
-                let objets = crate::stock::Stock::du_dossier(&self.lu.racine, &self.lu.catalogues)?.objets();
+                let objets = crate::stock::Stock::du_dossier(&self.lu.racine, &self.lu.catalogues)?.objets()?;
                 Ok(objets
                     .iter()
                     .filter_map(|o| match o.carte_validee() {
@@ -178,7 +178,7 @@ impl VariablesDeLaCompagnie {
         self.noter(
             || Question::MensuelAvant { salarie: cle.clone(), mois },
             || {
-                let objets: Vec<crate::stock::Objet> = crate::stock::Stock::du_dossier(&self.lu.racine, &self.lu.catalogues)?.objets().into_iter().filter(|o| self.existe(o)).collect();
+                let objets: Vec<crate::stock::Objet> = crate::stock::Stock::du_dossier(&self.lu.racine, &self.lu.catalogues)?.objets()?.into_iter().filter(|o| self.existe(o)).collect();
                 crate::conges::mensuel_avant(&objets, mois, cle)
             },
         )
@@ -188,7 +188,7 @@ impl VariablesDeLaCompagnie {
     pub(crate) fn debut_du_service(&self, e: &crate::saisie::Carte) -> R<socle::date::Jour> {
         self.noter(
             || Question::DebutDuService { carte: e.clone() },
-            || crate::solde::debut_du_service(&crate::stock::Stock::du_dossier(&self.lu.racine, &self.lu.catalogues)?.objets(), e, &*e.nature_lue()?),
+            || crate::solde::debut_du_service(&crate::stock::Stock::du_dossier(&self.lu.racine, &self.lu.catalogues)?.objets()?, e, &*e.nature_lue()?),
         )
     }
 
@@ -252,7 +252,7 @@ impl VariablesDeLaCompagnie {
     pub(crate) fn du_contrat(&self, salarie: &IdSalarie, numero: &crate::numeros::NumeroContrat) -> R<Option<crate::stock::Objet>> {
         self.noter(
             || Question::DuContrat { salarie: salarie.clone(), numero: numero.clone() },
-            || Ok(crate::stock::Stock::du_dossier(&self.lu.racine, &self.lu.catalogues)?.du_contrat(salarie, numero)),
+            || crate::stock::Stock::du_dossier(&self.lu.racine, &self.lu.catalogues)?.du_contrat(salarie, numero),
         )
     }
 

@@ -63,7 +63,7 @@ fn l_ecran_d_avant(racine: &Path, mois: Mois) -> R<Vec<(Option<String>, Option<S
         ecran.push((c.salarie.as_ref().map(|s| s.as_str().to_string()), c.debut_lu().map(|j| j.iso()), AdresseDeLaCarte::de_l_engagement(&o, mois)));
     }
     for (salarie, numero, _) in engagement::paies::versements_du_mois(racine, mois)? {
-        let contrat = stock.du_contrat(&salarie, &numero).ok_or_else(|| socle::refus!("{} : le versement de rappels de {} ({}) n'a pas son contrat.", mois, salarie.as_str(), numero.as_str()))?;
+        let contrat = stock.du_contrat(&salarie, &numero)?.ok_or_else(|| socle::refus!("{} : le versement de rappels de {} ({}) n'a pas son contrat.", mois, salarie.as_str(), numero.as_str()))?;
         ecran.push((Some(salarie.as_str().to_string()), contrat.carte().debut_lu().map(|j| j.iso()), AdresseDeLaCarte::du_versement(&contrat, mois)));
     }
     Ok(ecran)

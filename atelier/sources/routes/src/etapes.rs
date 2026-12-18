@@ -2245,7 +2245,7 @@ impl<'a> Moteur<'a> {
                 Ok(l) => out.lignes.push(l),
                 Err(e) if e.vient_du_disque() => return Err(e),
                 Err(refus) => {
-                    let objet = stock.du_contrat(&v.salarie, &v.numero).ok_or_else(|| erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : le contrat d'un versement de rappels du mois ne se trouve plus."))?;
+                    let objet = stock.du_contrat(&v.salarie, &v.numero)?.ok_or_else(|| erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : le contrat d'un versement de rappels du mois ne se trouve plus."))?;
                     let gestes = crate::mois::gestes_du_versement(&v, mois, &id);
                     out.refusees.push(LigneRefusee { carte: engagement::stock::CarteRefusee { objet, adresse: Some(id), refus }, gestes: Some(gestes) });
                 }

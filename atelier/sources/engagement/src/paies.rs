@@ -400,7 +400,7 @@ pub fn mois_rappelables_du_salarie(
     let racine = &lu.racine;
     let du_porteur = de_la_carte.and_then(|o| o.carte().numero.clone());
     let mut contrats: Vec<Objet> = de_la_carte.cloned().into_iter().collect();
-    for o in stock::Stock::du_dossier(&lu.racine, &lu.catalogues)?.contrats_du_salarie(salarie) {
+    for o in stock::Stock::du_dossier(&lu.racine, &lu.catalogues)?.contrats_du_salarie(salarie)? {
         if o.carte().numero != du_porteur {
             contrats.push(o);
         }

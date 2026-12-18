@@ -1514,7 +1514,7 @@ pub struct PaieReprise {
 /// eux-memes le refuse, `cle_ecrite`).
 pub fn reprises_du_salarie(lu: &LuDeLaCompagnie, mois: Mois, salarie: &IdSalarie) -> R<Vec<PaieReprise>> {
     let mut out = Vec::new();
-    for i in releves(lu)?.0.iter().filter(|i| i.mois().contains(&mois) && i.objet.carte().salarie.as_ref() == Some(salarie)) {
+    for i in releves_jusqu_a(lu, mois)?.importes.iter().filter(|i| i.mois().contains(&mois) && i.objet.carte().salarie.as_ref() == Some(salarie)) {
         if let Some(p) = i.paies().get(&mois) {
             out.push(PaieReprise { numero: i.numero_de_la_paie(p), paie: p.clone() });
         }
@@ -1528,7 +1528,7 @@ pub fn reprises_du_salarie(lu: &LuDeLaCompagnie, mois: Mois, salarie: &IdSalarie
 /// l'annee d'une paie de cet engagement lisent alors cette paie reprise, et la reprise des cumuls de la fiche quand elle
 /// ne dit pas ce qu'ils comptent (`conges::cumul_de_l_annee`). `None` : aucun calcul ne la lit.
 pub fn reprise_des_cumuls_de(lu: &LuDeLaCompagnie, salarie: &IdSalarie) -> R<Option<droit::fiche::RepriseDesCumuls>> {
-    let objets = stock::Stock::du_dossier(&lu.racine, &lu.catalogues)?.objets();
+    let objets = stock::Stock::du_dossier(&lu.racine, &lu.catalogues)?.objets()?;
     let siens = objets.iter().filter(|o| o.carte().salarie.as_ref() == Some(salarie));
     let mut reprises: Vec<(socle::mois::Annee, &PaieVersee)> = Vec::new();
     let mut ici: Vec<(socle::mois::Annee, Option<socle::mois::Annee>)> = Vec::new();
@@ -1572,23 +1572,38 @@ impl Importe {
 /// Tous les engagements importes, fichier par fichier. Ils se relevent une fois par geste (`socle::forme::une_fois_par_geste`,
 /// sur le dossier des engagements : ce que le geste y ecrit les fait relever).
 pub fn tous(lu: &LuDeLaCompagnie) -> R<Vec<Importe>> {
-    Ok(releves(lu)?.0.clone())
+    let r = releves(lu)?;
+    r.stock.tous_les_fichiers_se_lisent()?;
+    Ok(r.importes.clone())
 }
 
-/// Les engagements importes, tels que le geste les a releves.
-struct Releves(Vec<Importe>);
+/// Les engagements importes des fichiers qui se lisent, tels que le geste les a releves, et le stock d'ou ils viennent :
+/// chaque lecture juge son horizon (`Stock::tous_les_fichiers_se_lisent`, `Stock::les_fichiers_se_lisent_jusqu_a`).
+struct Releves {
+    importes: Vec<Importe>,
+    stock: std::sync::Arc<stock::Stock>,
+}
 
 /// Les engagements importes du geste, partages : qui n'en garde qu'une part ne copie que celle-la.
 fn releves(lu: &LuDeLaCompagnie) -> R<std::sync::Arc<Releves>> {
     let dossier = lu.racine.join(stock::Dossier::Engagements.nom());
     socle::forme::une_fois_par_geste(&dossier, || -> R<Releves> {
-        Ok(Releves(stock::Stock::du_dossier(&lu.racine, &lu.catalogues)?.objets().into_iter().map(Importe::de).collect::<R<Vec<_>>>()?.into_iter().flatten().collect()))
+        let stock = stock::Stock::du_dossier(&lu.racine, &lu.catalogues)?;
+        let importes = stock.objets_des_fichiers_lus().iter().cloned().map(Importe::de).collect::<R<Vec<_>>>()?.into_iter().flatten().collect();
+        Ok(Releves { importes, stock })
     })
+}
+
+/// Les releves, quand chaque fichier jusqu'a `mois` se lit : un engagement importe d'un fichier d'avant peut le toucher.
+fn releves_jusqu_a(lu: &LuDeLaCompagnie, mois: Mois) -> R<std::sync::Arc<Releves>> {
+    let r = releves(lu)?;
+    r.stock.les_fichiers_se_lisent_jusqu_a(mois)?;
+    Ok(r)
 }
 
 /// Les engagements importes qui touchent `mois`.
 pub fn du_mois(lu: &LuDeLaCompagnie, mois: Mois) -> R<Vec<Importe>> {
-    Ok(releves(lu)?.0.iter().filter(|i| i.mois().contains(&mois)).cloned().collect())
+    Ok(releves_jusqu_a(lu, mois)?.importes.iter().filter(|i| i.mois().contains(&mois)).cloned().collect())
 }
 
 /// LE NUMERO D'OBJET D'UNE PAIE IMPORTEE `p` : celui que sa piece imprime, ou celui que son contrat atteste (`contrat`) ;

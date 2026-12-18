@@ -1111,12 +1111,14 @@ fn lus(racine: &Path) -> R<(Lus, Illisibles)> {
     Ok((out, illisibles))
 }
 
-/// LE REFUS D'UN FICHIER D'ENGAGEMENTS QUI NE SE LIT PAS (celui de `mois`) : ce qui ne s'y lit pas, et quoi faire. Ses
-/// cartes ne se montrent pas et rien de ce mois ne se calcule tant qu'il ne se lit pas ; les autres mois se lisent.
+/// LE REFUS D'UN FICHIER D'ENGAGEMENTS QUI NE SE LIT PAS (celui de `mois`) : ce qui ne s'y lit pas, quoi faire, et ce qui
+/// l'attend. Ses cartes ne se montrent pas et rien de ce mois ne se calcule tant qu'il ne se lit pas ; ce qui a besoin
+/// de ses engagements attend aussi (`Stock::les_fichiers_se_lisent_jusqu_a`, `Stock::tous_les_fichiers_se_lisent`) ; les
+/// cartes des autres mois se lisent. Remis, il se relit au geste suivant.
 fn illisible(mois: Mois, e: socle::echec::Echec) -> socle::echec::Echec {
     e.reformuler(|p| {
         format!(
-            "{} : le fichier de ses engagements ({}/{}.json) ne se lit pas : {} Le remettre tel qu'il était (d'une sauvegarde), puis rouvrir le mois ; les autres mois se lisent.",
+            "{} : le fichier de ses engagements ({}/{}.json) ne se lit pas : {} Le remettre tel qu'il était, d'une sauvegarde. D'ici là, ce mois ne se montre pas, et ce qui a besoin de ses engagements attend : les déclarations et les totaux des mois d'après, un numéro de contrat à donner, l'historique d'un salarié. Les cartes des autres mois se lisent.",
             mois.libelle(Graphie::Accentuee),
             DOSSIER.texte(),
             mois,
@@ -1284,9 +1286,27 @@ impl Stock {
         Ok(out)
     }
 
-    /// Tous les engagements, fichier par fichier, du plus ancien au plus recent, dans l'ordre de chaque fichier.
-    pub fn objets(&self) -> Vec<Objet> {
-        self.objets.clone()
+    /// TOUS LES ENGAGEMENTS, fichier par fichier, du plus ancien au plus recent, dans l'ordre de chaque fichier. Refus :
+    /// un fichier ne se lit pas (`tous_les_fichiers_se_lisent`) ; ce qu'il porte ne se prend pas pour rien.
+    pub fn objets(&self) -> R<Vec<Objet>> {
+        self.tous_les_fichiers_se_lisent()?;
+        Ok(self.objets.clone())
+    }
+
+    /// Les engagements des fichiers qui se lisent, pour qui juge lui-meme son horizon : le releve des importes
+    /// (`importe::releves`), dont chaque lecture refuse quand un fichier de son horizon ne se lit pas.
+    pub(crate) fn objets_des_fichiers_lus(&self) -> &[Objet] {
+        &self.objets
+    }
+
+    /// CE QUI LIT LES ENGAGEMENTS DE TOUS LES MOIS (un numero de contrat a donner, un contrat a trouver par son numero,
+    /// l'anciennete d'un salarie) refuse tant qu'un fichier d'engagements ne se lit pas : ce qu'il porte ne se devine pas,
+    /// et un numero de contrat qu'il porte ne se redonne pas (regle 4). Le refus nomme le premier (`illisible`).
+    pub fn tous_les_fichiers_se_lisent(&self) -> R<()> {
+        match self.illisibles.first() {
+            Some((_, e)) => Err(e.clone()),
+            None => Ok(()),
+        }
     }
 
     /// LE DERNIER JOUR OU CHAQUE SPECTACLE EST ENGAGE, par les engagements actifs qui le nomment (leur carte, leurs
@@ -1446,14 +1466,20 @@ impl Stock {
     /// pas, il se lit), et ses dates ont pu le faire passer depuis dans le fichier d'un autre mois (`ou_s_ecrit`). Seul un
     /// engagement qui a une version (valide, en modification, ou non actif) a pu partir : une copie en saisie qui porte
     /// encore le numero de son original n'est pas ce contrat (`numeros::a_la_validation`), un contrat seulement importe
-    /// non plus (rien n'en part d'ici). `None` : aucun.
-    pub fn du_contrat(&self, salarie: &IdSalarie, numero: &crate::numeros::NumeroContrat) -> Option<Objet> {
-        self.objets.iter().find(|o| o.carte().salarie.as_ref() == Some(salarie) && o.carte().numero.as_ref() == Some(numero) && !o.importe_seul() && o.porte_son_numero()).cloned()
+    /// non plus (rien n'en part d'ici). `None` : aucun. Refus : il ne se trouve pas, et un fichier qui ne se lit pas
+    /// peut le porter (`tous_les_fichiers_se_lisent`).
+    pub fn du_contrat(&self, salarie: &IdSalarie, numero: &crate::numeros::NumeroContrat) -> R<Option<Objet>> {
+        match self.objets.iter().find(|o| o.carte().salarie.as_ref() == Some(salarie) && o.carte().numero.as_ref() == Some(numero) && !o.importe_seul() && o.porte_son_numero()) {
+            Some(o) => Ok(Some(o.clone())),
+            None => self.tous_les_fichiers_se_lisent().map(|()| None),
+        }
     }
 
-    /// LES CONTRATS DU SALARIE `salarie` qui ont pu partir, chacun tel que `du_contrat` le trouve par son numero.
-    pub fn contrats_du_salarie(&self, salarie: &IdSalarie) -> Vec<Objet> {
-        self.objets.iter().filter(|o| o.carte().salarie.as_ref() == Some(salarie) && o.carte().numero.is_some() && !o.importe_seul() && o.porte_son_numero()).cloned().collect()
+    /// LES CONTRATS DU SALARIE `salarie` qui ont pu partir, chacun tel que `du_contrat` le trouve par son numero. Refus :
+    /// un fichier ne se lit pas (`tous_les_fichiers_se_lisent`).
+    pub fn contrats_du_salarie(&self, salarie: &IdSalarie) -> R<Vec<Objet>> {
+        self.tous_les_fichiers_se_lisent()?;
+        Ok(self.objets.iter().filter(|o| o.carte().salarie.as_ref() == Some(salarie) && o.carte().numero.is_some() && !o.importe_seul() && o.porte_son_numero()).cloned().collect())
     }
 
     /// Le fichier de `mois` ne porte-t-il que des engagements importes seuls (`Objet::importe_seul`) ? Un tel mois n'a
@@ -1605,8 +1631,10 @@ impl Stock {
 
     /// L'HISTORIQUE DES ENGAGEMENTS VALIDES DE `salarie` JUSQU'AU MOIS `jusqu_a`, mois par mois : ceux qui touchent un
     /// mois de la saisie (`Objet::couvre`), comme la vue du mois les montre. Il se tire une fois pour ce stock : une autre
-    /// carte du meme salarie le reprend sans relire ses mois.
+    /// carte du meme salarie le reprend sans relire ses mois. Refus : le fichier d'un mois jusqu'a `jusqu_a` ne se lit pas
+    /// (`les_fichiers_se_lisent_jusqu_a`) : son historique ne se compte pas sans lui.
     pub(crate) fn mois_valides(&self, salarie: &IdSalarie, jusqu_a: Mois) -> R<std::sync::Arc<Vec<MoisValide>>> {
+        self.les_fichiers_se_lisent_jusqu_a(jusqu_a)?;
         let cle = (salarie.clone(), jusqu_a);
         if let Some(h) = verrouille(&self.historiques).get(&cle) {
             return Ok(h.clone());

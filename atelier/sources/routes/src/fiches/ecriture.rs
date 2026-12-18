@@ -1709,10 +1709,16 @@ pub(crate) fn enregistrer_fiche(ctx: &Contexte, charge: ChargeEnregistrer) -> R<
 
 /// `engagement::etats::reessayer_les_refus`, sur la compagnie relue : ce que le geste vient d'ecrire s'y lit. Tant qu'une
 /// valeur d'une fiche attend d'etre saisie de nouveau (`redire`), rien ne se calcule : les chapitres refuses se
-/// reessaient au geste qui redit la derniere.
+/// reessaient au geste qui redit la derniere. De meme tant qu'un fichier d'engagements ne se lit pas : un chapitre ne se
+/// recalcule pas sans les engagements de son salarie, et les refus se reessaient a la fiche enregistree d'apres.
 pub(crate) fn reessayer_les_refus(ctx: &Contexte, salarie: Option<&IdSalarie>) -> R<()> {
     let relu = mur::relu(ctx)?;
     let Ok(rien_n_attend) = relu.rien_n_attend() else { return Ok(()) };
+    match engagement::stock::Stock::du_dossier(&relu.racine, &relu.lu.catalogues)?.tous_les_fichiers_se_lisent() {
+        Err(e) if e.vient_du_disque() => return Err(e),
+        Err(_) => return Ok(()),
+        Ok(()) => {}
+    }
     let compagnie = engagement::variables::variables_de_la_compagnie(&relu.lu);
     let departs = envois::journal::lu(&relu.racine)?.departs;
     engagement::etats::reessayer_les_refus(&relu, &compagnie, salarie, &departs, rien_n_attend)

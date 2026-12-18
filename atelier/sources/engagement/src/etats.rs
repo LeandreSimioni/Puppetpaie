@@ -273,7 +273,7 @@ fn paie_sur_son_ecrite(mut paie: Paie, x: &PaieEcrite) -> Paie {
 /// numerotee ne change pas de numero.
 pub fn poser_numeros_des_documents(ctx: &Contexte, mois: Mois, cle: &IdSalarie, numero: &crate::numeros::NumeroContrat, bulletin: Option<&crate::numeros::NumeroDeBulletin>, ce: Option<crate::numeros::NumeroDeCertificat>) -> R<()> {
     let racine = &ctx.racine;
-    let o = stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.du_contrat(cle, numero).ok_or_else(|| socle::refus!("{} : pas d'engagement de {} au contrat {}", mois, cle, numero))?;
+    let o = stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.du_contrat(cle, numero)?.ok_or_else(|| socle::refus!("{} : pas d'engagement de {} au contrat {}", mois, cle, numero))?;
     // Un versement de rappels d'un contrat fini garde le numero de son bulletin dans son entree ; il n'a pas de certificat.
     if let Some(mut v) = crate::paies::versement(racine, &o, mois)?.filter(|_| o.est_valide()) {
         if let (Some(fait), Some(b)) = (v.valide.as_mut(), bulletin) {
@@ -369,7 +369,7 @@ fn etat(o: Objet, mois: Mois, departs: &Departs) -> Etat {
 /// L'ENGAGEMENT VALIDE DU CONTRAT `numero` DE `salarie`, ou qu'il soit ecrit (`Stock::du_contrat`) ; `None` : aucun
 /// engagement ne porte ce contrat, ou il n'est pas valide (en saisie, non actif).
 pub fn valide_du_contrat(ctx: &Contexte, salarie: &IdSalarie, numero: &crate::numeros::NumeroContrat) -> R<Option<Valide>> {
-    Ok(stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.du_contrat(salarie, numero).and_then(Valide::de))
+    Ok(stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.du_contrat(salarie, numero)?.and_then(Valide::de))
 }
 
 /// LA LECTURE DE L'ENGAGEMENT VALIDE : l'etat de chaque engagement que `mois` montre, dans l'ordre de l'ecran, tel qu'il
@@ -929,7 +929,7 @@ pub fn corrections_qui_attendent(ctx: &Contexte, compagnie: &VariablesDeLaCompag
         }
     }
     for (salarie, numero, v) in compagnie.versements_du_mois(mois)? {
-        let objet = stock.du_contrat(&salarie, &numero);
+        let objet = stock.du_contrat(&salarie, &numero)?;
         let qui = match &objet {
             Some(o) => qui_de(ctx, o),
             None => format!("{} (contrat n° {})", ctx.nomme(&salarie), numero),
@@ -1205,7 +1205,7 @@ fn ecarts_portes(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, porteur: Mo
     portes.sort_by_key(|(m, _, _)| *m);
     for (mois, cle, numero) in portes {
         let versement = compagnie.versements_du_mois(mois)?.into_iter().find(|(s, n, _)| *s == cle && *n == numero).map(|(_, _, v)| v);
-        let objet = stock.du_contrat(&cle, &numero);
+        let objet = stock.du_contrat(&cle, &numero)?;
         let qui = match &objet {
             Some(o) => qui_de(ctx, o),
             None => format!("{} (contrat n° {})", ctx.nomme(&cle), numero),
@@ -2858,14 +2858,14 @@ fn nomme(l: &crate::LignePaie, numero: &crate::numeros::NumeroContrat, r: Mois) 
 /// LE CONTRAT FINI `numero` DU SALARIE `salarie` QUE VERSENT EN `mois` DES RAPPELS (`rappel::Versement`) : son engagement
 /// valide, dont la derniere paie precede `mois`. Refus, en le disant : un contrat que le salarie n'a pas, qui n'est pas
 /// valide, ou qui paie encore en `mois` ou apres (ses rappels vont alors sur sa carte de ce mois). `trouve` : l'engagement
-/// que porte le contrat (`Stock::du_contrat`).
-fn contrat_fini(ctx: &Contexte, trouve: Option<Objet>, salarie: &IdSalarie, numero: &crate::numeros::NumeroContrat, mois: Mois) -> R<Objet> {
+/// que porte le contrat (`Stock::du_contrat`), ou le refus de sa recherche.
+fn contrat_fini(ctx: &Contexte, trouve: R<Option<Objet>>, salarie: &IdSalarie, numero: &crate::numeros::NumeroContrat, mois: Mois) -> R<Objet> {
     Ok(contrat_fini_valide(ctx, trouve, salarie, numero, mois)?.objet)
 }
 
 /// `contrat_fini`, en engagement valide (`Valide`) : le type porte la validation.
-fn contrat_fini_valide(ctx: &Contexte, trouve: Option<Objet>, salarie: &IdSalarie, numero: &crate::numeros::NumeroContrat, mois: Mois) -> R<Valide> {
-    let v = trouve
+fn contrat_fini_valide(ctx: &Contexte, trouve: R<Option<Objet>>, salarie: &IdSalarie, numero: &crate::numeros::NumeroContrat, mois: Mois) -> R<Valide> {
+    let v = trouve?
         .and_then(Valide::de)
         .ok_or_else(|| socle::refus!("{} : le contrat n° {} n'est pas un contrat validé du salarié. Rien n'est écrit.", ctx.nomme(salarie), numero))?;
     if v.objet.dernier_mois()?.is_none_or(|d| d >= mois) {
@@ -2959,7 +2959,7 @@ pub fn versement_de_la_carte(ctx: &Contexte, mois: Mois, carte: &crate::saisie::
         }
     }
     let [n] = nommes[..] else { return Ok(None) };
-    let fini = stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.du_contrat(salarie, n).filter(Objet::est_valide).map(|o| o.dernier_mois()).transpose()?.flatten().is_some_and(|d| d < mois);
+    let fini = stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.du_contrat(salarie, n)?.filter(Objet::est_valide).map(|o| o.dernier_mois()).transpose()?.flatten().is_some_and(|d| d < mois);
     Ok(fini.then(|| n.clone()))
 }
 
@@ -3195,7 +3195,7 @@ pub fn versement_a_l_adresse(ctx: &Contexte, mois: Mois, a: &stock::AdresseDeLaC
     let (Some(salarie), Some(numero)) = (c.salarie.clone(), c.numero.clone()) else {
         return Err(socle::refus!("{} : cette carte n'y est plus ; {}", mois.libelle(Graphie::Accentuee), stock::RELIRE_LE_MOIS));
     };
-    let o = contrat_fini(ctx, Some(o), &salarie, &numero, mois)?;
+    let o = contrat_fini(ctx, Ok(Some(o)), &salarie, &numero, mois)?;
     let v = crate::paies::versement(&ctx.racine, &o, mois)?
         .ok_or_else(|| socle::refus!("{} : le versement des rappels de salaire de {} n'y est plus ; {}", qui_de(ctx, &o), mois.libelle(Graphie::Accentuee), stock::RELIRE_LE_MOIS))?;
     Ok(Some(CarteDeVersement::de(&o, salarie, numero, v)))
@@ -3531,7 +3531,7 @@ fn pas_avant_un_solde_valide(ctx: &Contexte, o: &Objet) -> R<()> {
         return Ok(());
     }
     let Some(salarie) = o.carte().salarie.as_ref() else { return Ok(()) };
-    for x in stock.objets() {
+    for x in stock.objets()? {
         if x.place == o.place || !x.est_valide() || x.est_non_actif() || x.importe_seul() || x.carte().salarie.as_ref() != Some(salarie) || !x.mensuel()? {
             continue;
         }
@@ -3663,7 +3663,7 @@ fn avec_l_emploi_montre(ctx: &Contexte, o: &mut Objet) -> R<()> {
 fn le_compteur_suit(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, o: &Objet, mois: Mois, departs: &Departs, rien_n_attend: RienNAttend) -> R<()> {
     let Some(salarie) = o.carte().salarie.as_ref() else { return Ok(()) };
     let mut autres: Vec<Objet> = crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?
-        .objets()
+        .objets()?
         .into_iter()
         .filter(|x| x.place != o.place && x.est_valide() && !x.est_non_actif() && !x.importe_seul() && x.carte().salarie.as_ref() == Some(salarie))
         .collect();
@@ -3909,7 +3909,7 @@ fn rouvrir_ses_chapitres(
 ) -> R<Vec<Valide>> {
     let brouillon = stock::Brouillon::au_besoin(&ctx.racine);
     let mut out = Vec::new();
-    for o in crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.objets() {
+    for o in crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.objets()? {
         if !o.est_valide() || o.est_non_actif() || o.importe_seul() || o.carte().salarie.as_ref() != Some(salarie) {
             continue;
         }
@@ -3935,7 +3935,7 @@ fn rouvrir_ses_chapitres(
 /// (`rouvrir`) depuis le premier. Un salarie sans refus ne se calcule pas : changer un nom ne recalcule rien.
 pub fn reessayer_les_refus(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, salarie: Option<&IdSalarie>, departs: &Departs, rien_n_attend: RienNAttend) -> R<()> {
     let mut depuis: BTreeMap<IdSalarie, Mois> = BTreeMap::new();
-    for o in crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.objets() {
+    for o in crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.objets()? {
         let Some(s) = o.carte().salarie.clone().filter(|s| o.est_valide() && !o.est_non_actif() && !o.importe_seul() && salarie.is_none_or(|x| x == s)) else { continue };
         if let Some((m, _)) = crate::paies::presentes(&ctx.racine, &o)?.into_iter().find(|(_, c)| c.ecrite().is_none()) {
             depuis.entry(s).and_modify(|d| *d = (*d).min(m)).or_insert(m);
@@ -3956,7 +3956,7 @@ pub fn reessayer_les_refus(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, s
 fn donner_leur_apport_aux_pages(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie) -> R<Vec<Echec>> {
     let brouillon = stock::Brouillon::ouvrir(&ctx.racine);
     let mut echecs = Vec::new();
-    for o in crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.objets() {
+    for o in crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.objets()? {
         for (mois, c) in crate::paies::presentes(&ctx.racine, &o)? {
             let Some(f) = c.ecrite().filter(|f| f.annee.is_none()) else { continue };
             let apport = (|| {
@@ -4006,7 +4006,7 @@ pub fn rouvrir_ce_qui_n_est_pas_parti(ctx: &Contexte, compagnie: &VariablesDeLaC
     let mut echecs = Vec::new();
     let mut premiers: BTreeMap<IdSalarie, Mois> = BTreeMap::new();
     let mut partis: BTreeMap<IdSalarie, Mois> = BTreeMap::new();
-    for o in crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.objets() {
+    for o in crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.objets()? {
         let Some(s) = o.carte().salarie.clone().filter(|_| o.est_valide() && !o.est_non_actif() && !o.importe_seul()) else { continue };
         let premier = o.premier_mois();
         premiers.entry(s.clone()).and_modify(|d| *d = (*d).min(premier)).or_insert(premier);

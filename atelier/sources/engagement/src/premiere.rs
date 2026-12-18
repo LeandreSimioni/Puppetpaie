@@ -55,7 +55,9 @@ fn saisie_engagee(o: &Objet) -> Option<&Saisie> {
 /// bulletin en garde les lignes, sans leurs jours) : elle ne dit pas qu'il a ete joue. Le spectacle se lit sur la carte
 /// du premier mois, pas dans les avenants.
 fn joue_avant(stock: &crate::stock::Stock, regles: &Regles, spectacle: &IdSpectacle, jour: Jour) -> R<bool> {
-    for o in stock.objets().iter() {
+    // Un engagement s'ecrit au fichier du mois ou il commence : ceux des fichiers d'apres le `jour` n'ont rien joue avant.
+    stock.les_fichiers_se_lisent_jusqu_a(socle::mois::Mois::du_jour(&jour))?;
+    for o in stock.objets_des_fichiers_lus().iter() {
         let Some(s) = saisie_engagee(o) else { continue };
         if s.carte.spectacle.as_ref() != Some(spectacle) {
             continue;

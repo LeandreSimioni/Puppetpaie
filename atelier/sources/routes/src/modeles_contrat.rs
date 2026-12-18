@@ -990,7 +990,7 @@ fn ce_qui_a_change(avant: &str, maintenant: &str) -> Vec<String> {
 /// dans le logiciel, de cette nature, le plus recent d'abord, chacun avec son nom.
 fn engagements_de(ctx: &Contexte, nature: NatureDeContrat) -> R<Vec<(EngagementVise, String)>> {
     let mut v = Vec::new();
-    for o in engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.objets() {
+    for o in engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.objets()? {
         if !o.est_valide() || o.est_importe() || o.est_non_actif() || o.carte().nature != Some(nature) {
             continue;
         }
@@ -1217,7 +1217,7 @@ fn renommer(ctx: &Contexte, c: ChargeRenommer) -> R<Modeles> {
 
 /// Les engagements dont une carte choisit le special `id` (sa case `modele_contrat`, au premier mois ou a un avenant).
 fn choisi_par(ctx: &Contexte, id: &IdDeModele) -> R<Vec<String>> {
-    Ok(engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.objets()
+    Ok(engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.objets()?
         .iter()
         .filter(|o| o.carte().modele_contrat.as_ref() == Some(id) || o.avenants().iter().any(|a| a.termes.modele_contrat.as_ref() == Some(id)))
         .map(|o| engagement::etats::qui_de(ctx, o))

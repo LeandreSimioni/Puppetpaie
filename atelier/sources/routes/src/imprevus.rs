@@ -3711,7 +3711,7 @@ fn contrats_au(ctx: &Contexte, cle: &IdSalarie, jour: Jour) -> R<Vec<ContratAuJo
     let mut sorties: Vec<ContratAuJour> = Vec::new();
     let present = socle::mois::Mois::du_jour(&ctx.aujourdhui);
     let siens = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?
-        .objets()
+        .objets()?
         .into_iter()
         .filter(|o| o.carte().salarie.as_ref() == Some(cle) && !o.est_non_actif() && !o.importe_seul() && o.fichier <= present);
     for o in siens {
