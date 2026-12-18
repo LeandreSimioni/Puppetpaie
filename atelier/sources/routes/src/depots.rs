@@ -293,7 +293,8 @@ fn depots_ouverts(
             "Si le service de test est indisponible et que l'échéance ne peut pas attendre, le réel part avec un motif écrit (dix caractères au moins) : ce qui empêchait le test, noté au journal des dépôts.".to_string(),
         )
         .exigeant(demande.clone());
-        return (vec![test.principal()], Some(sans_test), Some(Phrase::fixe("Si l'échéance ne peut pas attendre le test, le réel part sans lui, avec un motif écrit.")));
+        // Le geste « Envoyer sans test » dit lui-meme quand le reel part sans test : rien ne le redit.
+        return (vec![test.principal()], Some(sans_test), None);
     }
     // Une DSN reelle deja partie pour ce mois : c'est `deposer` qui le refuse (`DsnDejaDeposee`), a lui seul ; le renvoi
     // ne s'offre jamais d'avance.

@@ -1012,16 +1012,11 @@ impl Coffre {
     fn refus_de_format(&self, detail: String) -> Echec {
         let a_part = Lieu { chemin: Some(affiche(&self.chemin())), detail: Some(detail), ..Lieu::default() };
         Echec { a_part: Some(a_part.into()), ..refus(
-            "Le coffre n'est pas au format de cette version -- il est plus \
-             ancien, ou abime. Il ne se convertit pas : le supprimer, avec \
-             le jeton Google et la cle de signature qui sont fermes de la \
-             meme facon, puis reposer ce qu'ils contenaient :\n\
-             \x20 route mot-de-passe-changer\n\
-             \x20 route coffre-poser, service net-entreprises\n\
-             \x20 route coffre-poser, service urssaf\n\
-             \x20 route coffre-poser, service courriel, compte <adresse> (et ses serveurs, hors des messageries connues)\n\
-             Puis relier le Drive, et refaire une cle de signature si ce poste \
-             publie les mises a jour.",
+            "Le coffre des mots de passe n'est pas au format de cette version : il est plus ancien, ou abîmé, et ne se \
+             convertit pas. Supprimer ce fichier, avec le jeton Google et la clé de signature, fermés de la même façon ; \
+             puis, dans Configuration › Mots de passe, reposer le mot de passe du logiciel, ceux de net-entreprises, de \
+             l'Urssaf et de la boîte courriel, et relier le compte Google. Si ce poste publie les mises à jour, refaire \
+             sa clé de signature.",
         ) }
     }
 
@@ -1164,17 +1159,16 @@ impl Coffre {
         let fiche = service_connu(service)?;
         let motdepasse = motdepasse.devoiler();
         if strip(motdepasse).is_empty() {
-            return Err(refus("Mot de passe vide : rien n'a ete pose."));
+            return Err(refus("Le mot de passe est vide : rien n'a été posé. Le saisir dans Configuration › Mots de passe."));
         }
         let longueur = motdepasse.chars().count();
         if longueur < LONGUEUR_MINIMALE {
             return Err(refus(format!(
-                "Mot de passe de {} caractere(s) : c'est trop court pour un compte \
-                 d'organisme, et c'est presque toujours le signe que la saisie \
-                 masquee n'a pas tout capture. Rien n'a ete pose.\n\
-                 Reessayer dans une fenetre, qui ne depend pas du terminal :\n\
-                 \x20 route coffre-poser, service {}",
-                longueur, service
+                "Le mot de passe « {} » n'a que {} caractère{} : c'est trop court pour un compte d'organisme. Rien n'a été \
+                 posé. Le saisir de nouveau, en entier, dans Configuration › Mots de passe.",
+                fiche.libelle,
+                longueur,
+                if longueur > 1 { "s" } else { "" }
             )));
         }
         // L'adresse de la boite, en minuscules ; une adresse qui ne dit rien n'en est pas une.
@@ -1187,8 +1181,7 @@ impl Coffre {
             };
             if let Some(manque) = manque {
                 return Err(refus(format!(
-                    "Ce service se pose avec l'adresse de la boite (compte@domaine) : \
-                     {}. Rien n'a ete pose.",
+                    "La boîte courriel se pose avec son adresse (compte@domaine) : {}. Rien n'a été posé.",
                     manque
                 )));
             }

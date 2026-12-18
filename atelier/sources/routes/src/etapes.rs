@@ -799,12 +799,14 @@ enum PointContrat {
     RienASigner,
 }
 
-/// Le point d'un engagement sur la ligne Documents.
+/// Le point d'un engagement sur la ligne Documents. `PasEncore` : le dernier jour travaille du mois n'est pas venu
+/// (`EtatDocuments::des_le`) : rien ne part encore, et aucun geste ne s'offre.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum PointDocuments {
     Fait,
     AEnvoyer,
     ARenvoyer,
+    PasEncore,
     ACompleter,
     AValider,
 }
@@ -834,7 +836,7 @@ impl PointDocuments {
         match self {
             PointDocuments::ACompleter => Attente::ACompleter,
             PointDocuments::AValider => Attente::AValider,
-            PointDocuments::Fait | PointDocuments::AEnvoyer | PointDocuments::ARenvoyer => Attente::Aucune,
+            PointDocuments::Fait | PointDocuments::AEnvoyer | PointDocuments::ARenvoyer | PointDocuments::PasEncore => Attente::Aucune,
         }
     }
 }
@@ -921,7 +923,10 @@ impl Point {
             DebutDansLeMois::CeMois => PointContrat::Fait,
         };
         let o = &p.etats.documents;
-        let documents = if o.caduc {
+        // Avant le dernier jour travaille du mois, rien ne part : ni les documents, ni ceux qui se renvoient.
+        let documents = if o.des_le.is_some() && (o.caduc || !o.parti()) {
+            PointDocuments::PasEncore
+        } else if o.caduc {
             PointDocuments::ARenvoyer
         } else if o.parti() {
             PointDocuments::Fait
@@ -1551,6 +1556,8 @@ struct EtatDocuments {
     fait: Option<InstantOuJour>,
     caduc: bool,
     pourquoi: &'static str,
+    /// Le jour a partir duquel ses documents partent, quand il n'est pas venu : rien ne part avant.
+    des_le: Option<Jour>,
 }
 
 impl EtatDocuments {
@@ -1573,7 +1580,7 @@ impl Etats {
         Etats {
             dpae: EtatDpae { date_changee: None, a_declarer: false, fait: None, passee: false, refusee: false, anomalies: None, certifiee: None },
             signature: Signature { fait: None, par: None, recu: None, caduc: false, contrat_a_refaire: false, pourquoi: "", inconnu: None, avenant: None, attend: None, a_demander: false, a_relever: false, cdi_en_cours: None },
-            documents: EtatDocuments { fait: None, caduc: false, pourquoi: "" },
+            documents: EtatDocuments { fait: None, caduc: false, pourquoi: "", des_le: None },
         }
     }
 }
@@ -1833,7 +1840,7 @@ struct CarreFerme {
     #[serde(skip_serializing_if = "Option::is_none")]
     coupee: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    reste: Option<&'static str>,
+    reste: Option<String>,
 }
 
 /// LA BOITE DES DPAE DU MOIS (`embauches-du-mois`) : sa phrase, son titre, sa note (ce qui est coche d'avance, ou que tout
@@ -1918,7 +1925,7 @@ struct Carre {
     #[serde(skip_serializing_if = "Option::is_none")]
     coupee: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    reste: Option<&'static str>,
+    reste: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     lien: Option<Option<Action>>,
     /// Le titre de sa boite (`boite_du_carre`).
@@ -2370,7 +2377,8 @@ impl<'a> Moteur<'a> {
                 _ => false,
             };
             let mut etats = Etats::sans_envoi();
-            etats.documents = etat_documents(documents_le, caduc);
+            // Le versement de rappels d'un contrat fini paie un travail deja fait : rien n'attend.
+            etats.documents = etat_documents(documents_le, caduc, None);
             let vue = Vue {
                 salarie: Some(v.salarie.clone()),
                 nom: self.ctx.salaries.get(&v.salarie).map(|f| super::nom_a_l_ecran(f, &v.salarie)),
@@ -2460,6 +2468,18 @@ impl<'a> Moteur<'a> {
             Some(_) => Rc::new(self.saisie_des_seules(mois, &cibles, rien_n_attend)?),
         };
 
+        // Les paies validees du mois, lues : le jour ou partent les documents de chaque salarie se lit sur elles toutes
+        // (`documents::pas_encore`). Ce qui n'est pas valide n'en fait pas partie ; une paie qui ne se lit pas non plus :
+        // son refus est sur sa propre ligne (`ligne_de_l_engagement`).
+        let validees: Vec<&Paie> = etats_eng
+            .iter()
+            .zip(&s.paies)
+            .filter(|(e, _)| e.valide().is_some())
+            .filter_map(|(_, p)| match p {
+                Some(Ok(p)) => Some(p),
+                Some(Err(_)) | None => None,
+            })
+            .collect();
         // Chaque ligne porte `engagement` : l'adresse de sa carte. Un engagement auquel il manque un fait a sa ligne a lui
         // (`ligne_a_completer`) ; les autres retrouvent leur paie dans la saisie du mois, a leur rang. UNE LIGNE QUI
         // REFUSE reste sur sa carte, avec son refus : les autres se lisent. Seul le disque qui refuse remonte.
@@ -2467,7 +2487,7 @@ impl<'a> Moteur<'a> {
             if !cibles.contains(&j) {
                 continue;
             }
-            match self.ligne_de_l_engagement(le_mois, j, e, id, &s, &departs, signee) {
+            match self.ligne_de_l_engagement(le_mois, j, e, id, &s, &validees, &departs, signee) {
                 Ok(l) => out.lignes.push(l),
                 Err(refus) if refus.vient_du_disque() => return Err(refus),
                 Err(refus) => out.refusees.push(LigneRefusee::Engagement(engagement::stock::CarteRefusee { objet: e.objet().clone(), adresse: Some(id.clone()), refus })),
@@ -2479,7 +2499,7 @@ impl<'a> Moteur<'a> {
     /// LA LIGNE DE L'ENGAGEMENT `e` (de rang `j` dans `le_mois`, d'adresse `id`), depuis la saisie du mois `s`
     /// (`lignes_des_engagements`) : ce qui la fait refuser n'est qu'a elle.
     #[allow(clippy::too_many_arguments)]
-    fn ligne_de_l_engagement(&mut self, le_mois: Mois, j: usize, e: &engagement::etats::Etat, id: &engagement::stock::AdresseDeLaCarte, s: &SaisieMois, departs: &engagement::departs::Departs, signee: bool) -> R<Ligne> {
+    fn ligne_de_l_engagement(&mut self, le_mois: Mois, j: usize, e: &engagement::etats::Etat, id: &engagement::stock::AdresseDeLaCarte, s: &SaisieMois, validees: &[&Paie], departs: &engagement::departs::Departs, signee: bool) -> R<Ligne> {
         let mois = le_mois;
         let g = self.globales()?;
         {
@@ -2621,7 +2641,10 @@ impl<'a> Moteur<'a> {
                 departs.de(&p.salarie.id, n).iter().filter(|d| d.envoi == engagement::departs::Envoi::Documents && d.mois == Some(le_mois) && d.par.is_none()).map(|d| d.le).max()
             });
             let bulletin = refaire.iter().any(|a| matches!(a, ARefaire::Bulletin { mois: m, .. } if *m == mois));
-            let documents = etat_documents(documents_le, bulletin);
+            // Le jour ou ses documents partent, s'il n'est pas venu : le dernier jour travaille de ses paies validees du
+            // mois (`documents::pas_encore`) ; celui d'un engagement pas encore valide ne repousse rien.
+            let des_le = crate::documents::pas_encore(self.ctx.aujourdhui, validees.iter().copied().filter(|v| v.salarie.id == cle))?.remove(&cle);
+            let documents = etat_documents(documents_le, bulletin, des_le);
             let vue = Vue {
                 salarie: Some(cle.clone()),
                 nom: Some(super::nom_a_l_ecran(sal, &cle)),
@@ -3166,15 +3189,23 @@ impl<'a> Moteur<'a> {
             })
             .collect();
 
-        // --- Documents : par salarie du mois, des que son engagement est valide, sans echeance : ils partent quand on veut.
+        // --- Documents : par salarie du mois, des que son engagement est valide et le dernier jour travaille du mois venu,
+        // sans echeance : ils partent quand on veut.
         let mut documents = Vec::new();
-        let ordre = [PointDocuments::ARenvoyer, PointDocuments::AEnvoyer, PointDocuments::ACompleter, PointDocuments::AValider];
+        let ordre = [PointDocuments::ARenvoyer, PointDocuments::AEnvoyer, PointDocuments::PasEncore, PointDocuments::ACompleter, PointDocuments::AValider];
         for (point, m, noms, _) in cases_de_la_ligne(&cols, |c| point_de(c, &points, |p| p.documents, &ordre, PointDocuments::Fait)) {
             let siens: Vec<&Vue> = de(&m).into_iter().zip(m.iter()).filter(|(_, i)| points[**i].documents == point).map(|(p, _)| p).collect();
             let n = siens.iter().map(|p| p.salarie.as_ref()).collect::<BTreeSet<Option<&IdSalarie>>>().len();
             let g = match point {
                 PointDocuments::ARenvoyer => Groupe::de(EtatCase::AFaire, Some(Compte::Nombre(n)), n.to_string(), "à renvoyer".into(), None, Some(envoyer_documents(le_mois, None, format!("Renvoyer les documents corrigés ({})…", n)))),
                 PointDocuments::AEnvoyer => Groupe::de(EtatCase::AFaire, Some(Compte::Nombre(n)), n.to_string(), "à envoyer".into(), None, Some(envoyer_documents(le_mois, None, "Envoyer les documents…".into()))),
+                // Le travail du mois n'est pas fini : le premier jour ou des documents de la case partent, et aucun geste.
+                PointDocuments::PasEncore => {
+                    let jour = siens.iter().filter_map(|p| p.etats.documents.des_le).min().ok_or_else(|| {
+                        erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : des documents qui ne partent pas encore ne disent pas à partir de quand.")
+                    })?;
+                    Groupe::de(EtatCase::EnAttente, Some(Compte::Nombre(n)), n.to_string(), format!("à partir du {}", jour.jj_mm()), None, None)
+                }
                 // Ce qui reste a completer se compte en engagements, comme a la DPAE.
                 PointDocuments::ACompleter => a_completer(siens.len()),
                 PointDocuments::AValider => a_valider(siens.len()),
@@ -3515,7 +3546,7 @@ fn le_jour_de(t: Option<Jour>) -> R<String> {
 
 /// Un carre, son etat et sa phrase.
 fn carre(cle: QuelleEtape, nom: impl Into<String>, etat: EtatCase, phrase: String, action: Option<Geste>, reste: Option<&'static str>) -> Carre {
-    Carre { cle, nom: nom.into(), etat, phrase, action, pieces: None, couleur: etat.couleur(), coupee: None, reste, lien: None, titre: if cle == QuelleEtape::Dpae { "DPAE" } else { "Contrat" } }
+    Carre { cle, nom: nom.into(), etat, phrase, action, pieces: None, couleur: etat.couleur(), coupee: None, reste: reste.map(str::to_string), lien: None, titre: if cle == QuelleEtape::Dpae { "DPAE" } else { "Contrat" } }
 }
 
 /// LES TROIS CARRES DE LA LIGNE D'UN ENGAGEMENT VALIDE (DPAE, Contrat, Documents), lus comme les cases du panneau
@@ -3613,6 +3644,11 @@ fn carres(p: &Vue, mois: Mois, signee: bool) -> R<Vec<Carre>> {
     let (etat, phrase, geste) = match pt.documents {
         PointDocuments::ARenvoyer => (EtatCase::AFaire, format!("Documents à renvoyer : {}", o.pourquoi), route(envoyer_documents(mois, p.salarie.clone(), "Renvoyer les documents corrigés…".into()))),
         PointDocuments::AEnvoyer => (EtatCase::AFaire, "Documents à envoyer".to_string(), route(envoyer_documents(mois, p.salarie.clone(), "Envoyer les documents…".into()))),
+        // Le travail du mois n'est pas fini : rien ne part encore, aucun geste.
+        PointDocuments::PasEncore => {
+            let jour = o.des_le.ok_or_else(|| erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : des documents qui ne partent pas encore ne disent pas à partir de quand."))?;
+            (EtatCase::EnAttente, format!("Documents à partir du {}, le dernier jour de son travail en {}", jour.jj_mm(), jour.mois_civil().nom(Graphie::Accentuee)), None)
+        }
         PointDocuments::Fait | PointDocuments::ACompleter | PointDocuments::AValider => (EtatCase::Fait, format!("Documents partis {}", le_jour_de(o.fait.map(InstantOuJour::jour))?), None),
     };
     let documents = carre(QuelleEtape::Documents, "Documents", etat, phrase, geste, None);
@@ -3622,17 +3658,20 @@ fn carres(p: &Vue, mois: Mois, signee: bool) -> R<Vec<Carre>> {
             PointDpae::Refuse => Some("refusée"),
             PointDpae::AFaire => Some("à déposer"),
             PointDpae::Fait | PointDpae::ACompleter | PointDpae::AValider | PointDpae::RienADeclarer => None,
-        },
+        }
+        .map(str::to_string),
         match pt.contrat {
             PointContrat::AEnvoyer => Some("à envoyer"),
             PointContrat::ARefaire => Some("à refaire signer"),
             PointContrat::EnAttente => Some("signature attendue"),
             PointContrat::Inconnu => Some("ne se compare pas"),
             PointContrat::Fait | PointContrat::ACompleter | PointContrat::AValider | PointContrat::RienASigner => None,
-        },
+        }
+        .map(str::to_string),
         match pt.documents {
-            PointDocuments::ARenvoyer => Some("à renvoyer"),
-            PointDocuments::AEnvoyer => Some("à envoyer"),
+            PointDocuments::ARenvoyer => Some("à renvoyer".to_string()),
+            PointDocuments::AEnvoyer => Some("à envoyer".to_string()),
+            PointDocuments::PasEncore => o.des_le.map(|j| format!("à partir du {}", j.jj_mm())),
             PointDocuments::Fait | PointDocuments::ACompleter | PointDocuments::AValider => None,
         },
     ];
@@ -3851,9 +3890,10 @@ pub(crate) const DOCUMENTS_CADUCS: &str = "la paie a changé depuis l'envoi";
 
 /// LA PASTILLE DOCUMENTS d'un engagement pour un mois. `parti_le` : le dernier envoi de ses documents ; `caduc` : ils
 /// sont partis, et sa paie a change depuis la version sur laquelle ils sont partis (`engagement::etats::a_refaire`) --
-/// ils ne sont plus les bons, ils sont a renvoyer.
-fn etat_documents(parti_le: Option<InstantOuJour>, caduc: bool) -> EtatDocuments {
-    let d = EtatDocuments { fait: parti_le, caduc: false, pourquoi: "" };
+/// ils ne sont plus les bons, ils sont a renvoyer ; `des_le` : le jour a partir duquel ils partent, quand il n'est pas
+/// venu (`documents::pas_encore`).
+fn etat_documents(parti_le: Option<InstantOuJour>, caduc: bool, des_le: Option<Jour>) -> EtatDocuments {
+    let d = EtatDocuments { fait: parti_le, caduc: false, pourquoi: "", des_le };
     let caduc = d.parti() && caduc;
     EtatDocuments { caduc, pourquoi: if caduc { DOCUMENTS_CADUCS } else { "" }, ..d }
 }

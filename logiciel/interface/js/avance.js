@@ -2967,7 +2967,7 @@ function poserLEcranRendu(cible, r, relire) {
   // Un geste de la route même de l'écran (`lu`) dit comment il se relit ensuite (`dessinerLEcranRendu`).
   const ensuite = (x, lu) => {
     if (x.fichier_ecrit) proposerLeFichier(x.fichier_ecrit);
-    // Le document que la réponse fait regarder (`a_regarder` : un papier tel qu'il partirait, des contrats à imprimer)
+    // Le document que la réponse fait regarder (`a_regarder` : un papier tel qu'il partirait, une pièce partie)
     // s'ouvre aussitôt.
     if (x.a_regarder) ouvrirEtDire(x.a_regarder);
     if (x.apres === "garder") return;

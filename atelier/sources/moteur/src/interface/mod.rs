@@ -1021,6 +1021,7 @@ impl Fenetre {
                     Err(PasPris::Interdit) => return Err(socle::echec::refus("Ce fichier ne s'enregistre pas d'ici.")),
                     Err(PasPris::Introuvable) => return Err(socle::echec::refus("Ce fichier n'est plus dans son dossier : écrivez-le de nouveau.")),
                     Err(PasPris::Panne(e)) => return Err(socle::echec::refus(socle::fichiers::panne_fichier(&e, Path::new(chemin.texte())))),
+                    Err(PasPris::Refuse(e)) => return Err(e),
                 };
                 let enregistrer = tenu(&self.enregistrer_sous).clone();
                 let Some(enregistrer) = enregistrer else {
@@ -1516,6 +1517,7 @@ impl Fenetre {
             Err(PasPris::Interdit) => return interdit(),
             Err(PasPris::Introuvable) => return introuvable(),
             Err(PasPris::Panne(e)) => return panne(e),
+            Err(PasPris::Refuse(e)) => return dit(404, e.phrase),
         };
         let sorte = match vrai.extension().and_then(|e| e.to_str()).map(str::to_ascii_lowercase).as_deref() {
             Some("zip") => "application/zip",
@@ -1999,11 +2001,15 @@ enum PasPris {
     /// Plus dans son dossier.
     Introuvable,
     Panne(std::io::Error),
+    /// La porte des sorties du mois ne le trouve pas (`SortiesDuMois::a_ouvrir`) : sa phrase.
+    Refuse(socle::echec::Echec),
 }
 
 /// UN FICHIER QUE LE LOGICIEL A ECRIT SOUS LA COMPAGNIE `racine`, tel qu'il est sur le disque : seulement sous ses
 /// exports, ses exercices, ses apercus ou le dossier d'un mois de ses sorties. Le servir (`/fichier-ecrit`) et
-/// l'enregistrer ailleurs (`enregistrer_sous`) le prennent ici, et nulle part ailleurs.
+/// l'enregistrer ailleurs (`enregistrer_sous`) le prennent ici, et nulle part ailleurs. Celui d'un mois passe par la
+/// porte des sorties du mois, comme tout ce qui s'en ouvre (`SortiesDuMois::a_ouvrir`) : un mois d'une annee close se
+/// prend dans la copie que cette porte tire de l'archive de son exercice.
 fn fichier_ecrit_sous(racine: &Path, chemin: &socle::fichiers::CheminRelatif) -> Result<PathBuf, PasPris> {
     // Sous l'un des dossiers permis, avant de rien demander au disque : un chemin d'ailleurs ne dit pas s'il existe.
     let mut permis = vec![
@@ -2019,6 +2025,17 @@ fn fichier_ecrit_sous(racine: &Path, chemin: &socle::fichiers::CheminRelatif) ->
         permis.extend(du_mois.map(|n| des_mois.join(n)));
     }
     let Some(sien) = permis.iter().find(|d| fichier.starts_with(d)) else { return Err(PasPris::Interdit) };
+    // D'un mois, par la porte de ses sorties : hors de la compagnie, c'est la copie qu'elle a tiree de l'archive.
+    let fichier = match fichier.strip_prefix(&des_mois) {
+        Ok(_) => documents::sorties_du_mois::SortiesDuMois::a_ouvrir(racine, chemin).map_err(PasPris::Refuse)?,
+        Err(_) => fichier,
+    };
+    if !fichier.starts_with(racine) {
+        return match fichier.is_file() {
+            true => Ok(fichier),
+            false => Err(PasPris::Introuvable),
+        };
+    }
     // Puis tel qu'il est sur le disque, liens suivis, et son dossier aussi : un lien pose dans `exports/` vers un
     // autre dossier ne s'y sert pas. Ce qui est lu est ce qui a ete verifie.
     let vrai = match fichier.canonicalize() {
