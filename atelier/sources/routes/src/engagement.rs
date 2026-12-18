@@ -98,48 +98,46 @@ pub const ROUTES: &[Fiche] = &[
 
 /// Une route de ce module, branchee sur l'enveloppe.
 pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
-    use crate::etapes::{CarteRendue, FaitsDeLaCarte, QuelleCarte};
+    use crate::etapes::{CarteRendue, QuelleCarte};
     let ctx = porte.ctx;
     let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.lu);
-    // Chaque geste d'une carte rend la carte telle qu'il l'a laissee (`AvecLaCarte`) : ce qu'on en savait avant lui
-    // (`FaitsDeLaCarte::lus`, lu avant qu'il n'ecrive), change de ce qu'il a fait ; avertie, la meme.
-    let ecrite = |mois: Mois, id: &Identite, faits: FaitsDeLaCarte| CarteRendue::de(ctx, mois, QuelleCarte::Ecrite { id, faits, compagnie });
+    // Chaque geste d'une carte rend la carte telle qu'il l'a laissee (`AvecLaCarte`) : ses gestes se tirent de ce que le
+    // geste a lu de sa carte pour agir (son engagement, ou son versement de rappels), et de ce qu'il a fait ; avertie,
+    // tels qu'ils etaient.
+    let ecrite = |mois: Mois, id: &Identite, gestes: GestesDeLaCarte| CarteRendue::de(ctx, mois, QuelleCarte::Ecrite { id, gestes, compagnie });
     match porte.route {
         Route::ValiderEngagement => {
             let c: ChargeValider = charge.lire()?;
             let (mois, id) = (c.mois, c.engagement.clone());
-            let avant = FaitsDeLaCarte::lus(ctx, mois, &id)?;
             let rendu = valider_engagement(ctx, c)?;
-            // Validee ; deja validee, rien n'a change, son brouillon compris.
-            let faits = FaitsDeLaCarte { valide: true, modifiee: avant.valide && avant.modifiee, ..avant };
-            en_json(AvecLaCarte { carte: ecrite(mois, &id, faits), rendu })
+            en_json(AvecLaCarte { carte: ecrite(mois, &id, rendu.gestes.clone()), rendu })
         }
         Route::ModifierEngagement => {
             let (c, jour) = charge.lire_avec_le_jour("jour", |c: &ChargeModifier| c.mois)?;
             let (mois, id) = (c.mois, c.engagement.clone());
-            let avant = FaitsDeLaCarte::lus(ctx, mois, &id)?;
-            let rendu = modifier_engagement(ctx, (c, jour))?;
-            // Faite (ecrite, ou rien n'avait change), son brouillon est parti, et la carte est celle de l'ecran ou ses
-            // dates l'ont mise ; avertie, rien n'est ecrit.
+            let (rendu, gestes) = modifier_engagement(ctx, (c, jour))?;
+            // Faite (ecrite, ou rien n'avait change), la carte est celle de l'ecran ou ses dates l'ont mise ; avertie,
+            // rien n'est ecrit.
             let carte = match &rendu {
-                Modification::Faite { mois, engagement, .. } => ecrite(*mois, engagement, FaitsDeLaCarte { modifiee: false, ..avant }),
-                Modification::Avertie { .. } => ecrite(mois, &id, avant),
+                Modification::Faite { mois, engagement, .. } => ecrite(*mois, engagement, gestes),
+                Modification::Avertie { .. } => ecrite(mois, &id, gestes),
             };
             en_json(AvecLaCarte { carte, rendu })
         }
         Route::AnnulerModification => {
             let c: ChargeAnnuler = charge.lire()?;
-            let avant = FaitsDeLaCarte::lus(ctx, c.mois, &c.engagement)?;
             let rendu = annuler_modification(ctx, c)?;
-            en_json(AvecLaCarte { carte: ecrite(rendu.mois, &rendu.engagement, FaitsDeLaCarte { modifiee: false, ..avant }), rendu })
+            en_json(AvecLaCarte { carte: ecrite(rendu.mois, &rendu.engagement, rendu.gestes.clone()), rendu })
         }
         Route::RetirerEngagement => {
             let c: ChargeRetirer = charge.lire()?;
             let (mois, id) = (c.mois, c.engagement.clone());
-            let avant = FaitsDeLaCarte::lus(ctx, mois, &id)?;
-            let rendu = retirer_engagement(ctx, c)?;
-            // Avertie, rien n'est ecrit ; sinon retiree, ou non active : l'ecran ne la montre plus.
-            let carte = if rendu.avertissement.is_some() { ecrite(mois, &id, avant) } else { CarteRendue::de(ctx, mois, QuelleCarte::Retiree) };
+            let (rendu, reste) = retirer_engagement(ctx, c)?;
+            // Avertie, rien n'est ecrit, la carte reste ; sinon retiree, ou non active : l'ecran ne la montre plus.
+            let carte = match reste {
+                Some(gestes) => ecrite(mois, &id, gestes),
+                None => CarteRendue::de(ctx, mois, QuelleCarte::Retiree),
+            };
             en_json(AvecLaCarte { carte, rendu })
         }
         autre => Err(crate::enveloppe::route_inconnue(autre.nom())),
@@ -307,13 +305,22 @@ impl GestesDeLaCarte {
             g => g,
         }
     }
+
+    /// Les gestes de la carte `id` de l'ecran de `mois` que porte l'engagement `o`, tel qu'il est ecrit : valide ou
+    /// non, et le brouillon de ce mois par-dessus lui.
+    pub(crate) fn de_l_engagement(mois: Mois, id: &Identite, o: &engagement::stock::Objet) -> GestesDeLaCarte {
+        GestesDeLaCarte::de(mois, id, o.est_valide(), o.brut.brouillon.as_ref().is_some_and(|b| b.mois == mois))
+    }
 }
 
-/// Ce que rend « Valider l'engagement » : l'identite de la carte ecrite, et la phrase.
+/// Ce que rend « Valider l'engagement » : l'identite de la carte ecrite, et la phrase ; et les gestes de la carte
+/// validee, que la route rend avec elle (`AvecLaCarte`).
 #[derive(Debug, Serialize)]
 pub(crate) struct Validation {
     pub(crate) engagement: Identite,
     pub(crate) phrase: Phrase,
+    #[serde(skip)]
+    pub(crate) gestes: GestesDeLaCarte,
 }
 
 /// Ce que rend « Modifier l'engagement » : fait (`change` dit si quelque chose s'est ecrit), ou l'avertissement a
@@ -406,7 +413,10 @@ pub(crate) fn valider_la_carte(ctx: &Contexte, compagnie: &engagement::variables
     if let Some(v) = engagement::etats::versement_designe(ctx, mois, &id)? {
         engagement::etats::valider_le_versement(ctx, compagnie, &v.salarie, &v.numero, mois, rien_n_attend).map_err(|m| m.reclasser(Classe::Refuse))?;
         brouillon.ecrire()?;
-        return Ok(Validation { engagement: id, phrase: Phrase::fixe("Engagement validé.") });
+        // Valide ; deja valide, rien n'a change, son brouillon compris.
+        let modifiee = v.versement.valide.is_some() && v.versement.brouillon.as_ref().is_some_and(|b| b.mois == mois);
+        let gestes = GestesDeLaCarte::du_versement(mois, &id, true, modifiee);
+        return Ok(Validation { engagement: id, phrase: Phrase::fixe("Engagement validé."), gestes });
     }
     // Ce qui se valide est le brouillon ecrit, lu en sa forme (`engagement::carte::Brouillon`).
     crate::mois::brouillon_ecrit(ctx, mois, &id)?;
@@ -415,7 +425,8 @@ pub(crate) fn valider_la_carte(ctx: &Contexte, compagnie: &engagement::variables
     // VALIDER CE QUI L'EST DEJA ne change rien et n'est pas une faute : rien ne s'ecrit (AGENTS, « Enregistrer sans rien
     // changer n'est jamais une faute »).
     if o.est_valide() {
-        return Ok(Validation { engagement: id, phrase: Phrase::fixe("Engagement validé.") });
+        let gestes = GestesDeLaCarte::de_l_engagement(mois, &id, &o);
+        return Ok(Validation { engagement: id, phrase: Phrase::fixe("Engagement validé."), gestes });
     }
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
     let data = stock.vue_du_mois(mois)
@@ -431,7 +442,9 @@ pub(crate) fn valider_la_carte(ctx: &Contexte, compagnie: &engagement::variables
             crate::fiches::poser_anciennete_a_l_embauche(ctx, cle, e.debut_lu())?;
         }
     }
-    Ok(Validation { engagement: id, phrase: Phrase::fixe("Engagement validé.") })
+    // Validee a l'instant : sans brouillon par-dessus elle.
+    let gestes = GestesDeLaCarte::de(mois, &id, true, false);
+    Ok(Validation { engagement: id, phrase: Phrase::fixe("Engagement validé."), gestes })
 }
 
 // ------------------------------------------------------------------ modifier-engagement
@@ -454,13 +467,27 @@ pub(crate) fn valider_la_carte(ctx: &Contexte, compagnie: &engagement::variables
 /// Refus, et rien n'est ecrit : un engagement qui n'est pas valide (il se saisit sur sa carte), importe, d'un mois tenu
 /// avant PuppetPaie, d'un exercice clos ; un jour qui n'est pas un jour du contrat dans ce mois ; un changement que la
 /// norme ne permet plus de declarer (`crate::regularisation::refus_non_declarable`) ; une saisie qui ne se calcule pas.
-fn modifier_engagement(ctx: &Contexte, (charge, jour): (ChargeModifier, Option<socle::date::Jour>)) -> R<Modification> {
-    let ChargeModifier { mois, engagement: id, confirme } = charge;
+///
+/// Rend aussi les gestes de la carte apres lui : faite (ecrite, ou rien n'avait change), elle est validee sans
+/// brouillon, sur l'ecran ou ses dates l'ont mise ; avertie, rien n'est ecrit et son brouillon reste.
+fn modifier_engagement(ctx: &Contexte, (charge, jour): (ChargeModifier, Option<socle::date::Jour>)) -> R<(Modification, GestesDeLaCarte)> {
+    let (mois, id) = (charge.mois, charge.engagement.clone());
     let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.lu);
     crate::mois::avant_d_ecrire(ctx, mois)?;
-    if let Some(v) = engagement::etats::versement_designe(ctx, mois, &id)? {
-        return modifier_le_versement(ctx, compagnie, mois, id, v, confirme);
-    }
+    let (m, gestes_de): (Modification, fn(Mois, &Identite, bool, bool) -> GestesDeLaCarte) = match engagement::etats::versement_designe(ctx, mois, &id)? {
+        Some(v) => (modifier_le_versement(ctx, compagnie, mois, id.clone(), v, charge.confirme)?, GestesDeLaCarte::du_versement),
+        None => (modifier_l_engagement(ctx, compagnie, (charge, jour))?, GestesDeLaCarte::de),
+    };
+    let gestes = match &m {
+        Modification::Faite { mois, engagement, .. } => gestes_de(*mois, engagement, true, false),
+        Modification::Avertie { .. } => gestes_de(mois, &id, true, true),
+    };
+    Ok((m, gestes))
+}
+
+/// `modifier-engagement` sur la carte d'un engagement (`modifier_engagement`), les refus du mois passes.
+fn modifier_l_engagement(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, (charge, jour): (ChargeModifier, Option<socle::date::Jour>)) -> R<Modification> {
+    let ChargeModifier { mois, engagement: id, confirme } = charge;
     let (i, o) = designe(ctx, mois, &id)?;
     if !o.est_valide() {
         return Err(refus(format!(
@@ -510,12 +537,15 @@ fn modifier_engagement(ctx: &Contexte, (charge, jour): (ChargeModifier, Option<s
     Ok(Modification::Faite { change: true, mois: ecran, engagement: id, phrase })
 }
 
-/// Ce que rend « Annuler » : la carte (l'ecran de `mois`, son identite), telle qu'elle est validee, et la phrase.
+/// Ce que rend « Annuler » : la carte (l'ecran de `mois`, son identite), telle qu'elle est validee, et la phrase ; et
+/// ses gestes, sans brouillon, que la route rend avec elle (`AvecLaCarte`).
 #[derive(Debug, Serialize)]
 struct Annulation {
     mois: Mois,
     engagement: Identite,
     phrase: Phrase,
+    #[serde(skip)]
+    gestes: GestesDeLaCarte,
 }
 
 impl Dite for Annulation {
@@ -528,9 +558,9 @@ impl Dite for Annulation {
 /// carte validee reste telle qu'elle est ; sans brouillon, rien ne change. Refus : une carte en saisie.
 fn annuler_modification(ctx: &Contexte, c: ChargeAnnuler) -> R<Annulation> {
     let ChargeAnnuler { mois, engagement } = c;
-    let efface = crate::mois::effacer_le_brouillon(ctx, mois, &engagement)?;
+    let (efface, gestes) = crate::mois::effacer_le_brouillon(ctx, mois, &engagement)?;
     let phrase = Phrase::fixe(if efface { "Modification annulée : la carte reste telle qu'elle est validée." } else { crate::enveloppe::RIEN_N_A_CHANGE });
-    Ok(Annulation { mois, engagement, phrase })
+    Ok(Annulation { mois, engagement, phrase, gestes })
 }
 
 /// « MODIFIER L'ENGAGEMENT » SUR LA CARTE D'UN VERSEMENT DE RAPPELS D'UN CONTRAT FINI (`v`, d'identite `id`) : sa carte
@@ -740,7 +770,10 @@ fn la_dsn_qui_change(m: &mut crate::etapes::Moteur, ctx: &Contexte, mois: Mois, 
 /// (`engagement::etats::supprimer`). Des qu'un envoi est parti, la route avertit sans rien ecrire (`avertissement` : ce
 /// qui est parti) ; renvoyee avec `confirme`, l'engagement devient non actif (`engagement::etats::desactiver`) et la
 /// phrase dit ce que cela rend a faire (la DSN d'un mois a corriger). Rien ne part de lui-meme.
-fn retirer_engagement(ctx: &Contexte, charge: ChargeRetirer) -> R<Retrait> {
+///
+/// Rend aussi les gestes de la carte quand elle reste a l'ecran (avertie, rien n'est ecrit), tels qu'ils etaient ;
+/// aucun quand elle n'y est plus (retiree, ou non active).
+fn retirer_engagement(ctx: &Contexte, charge: ChargeRetirer) -> R<(Retrait, Option<GestesDeLaCarte>)> {
     let mois = charge.mois;
     crate::mois::avant_d_ecrire(ctx, mois)?;
     // Le versement de rappels d'un contrat fini s'efface tant que rien ne l'a valide ni declare
@@ -749,32 +782,35 @@ fn retirer_engagement(ctx: &Contexte, charge: ChargeRetirer) -> R<Retrait> {
         let brouillon = engagement::stock::Brouillon::ouvrir(&ctx.racine);
         engagement::etats::retirer_le_versement(ctx, &v.salarie, &v.numero, mois).map_err(|m| m.reclasser(Classe::Refuse))?;
         brouillon.ecrire()?;
-        return Ok(Retrait { phrase: Phrase::fixe("Engagement retiré."), avertissement: None });
+        return Ok((Retrait { phrase: Phrase::fixe("Engagement retiré."), avertissement: None }, None));
     }
     let (i, o) = designe(ctx, mois, &charge.engagement)?;
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
     if !charge.confirme {
         let parti = !engagement::etats::ce_qui_est_parti(&o, &departs).is_empty();
         return match engagement::etats::supprimer(ctx, &o, &departs) {
-            Ok(()) => Ok(Retrait { phrase: Phrase::fixe("Engagement retiré."), avertissement: None }),
-            Err(m) if parti => Ok(Retrait {
-                phrase: socle::phrase!("{}", m.phrase),
-                avertissement: Some(Avertissement {
-                    titre: "Retirer cet engagement ?".into(),
-                    encarts: vec![crate::Encart::de(socle::ecran::EtatDEcran::AFaire, "", m.phrase)],
-                    jour: None,
-                    non: "Garder l'engagement".into(),
-                    oui: "Le rendre non actif".into(),
-                    cle: crate::declaration::cle!(ChargeRetirer, confirme).into(),
-                }),
-            }),
+            Ok(()) => Ok((Retrait { phrase: Phrase::fixe("Engagement retiré."), avertissement: None }, None)),
+            Err(m) if parti => Ok((
+                Retrait {
+                    phrase: socle::phrase!("{}", m.phrase),
+                    avertissement: Some(Avertissement {
+                        titre: "Retirer cet engagement ?".into(),
+                        encarts: vec![crate::Encart::de(socle::ecran::EtatDEcran::AFaire, "", m.phrase)],
+                        jour: None,
+                        non: "Garder l'engagement".into(),
+                        oui: "Le rendre non actif".into(),
+                        cle: crate::declaration::cle!(ChargeRetirer, confirme).into(),
+                    }),
+                },
+                Some(GestesDeLaCarte::de_l_engagement(mois, &charge.engagement, &o)),
+            )),
             Err(m) => Err(m),
         };
     }
     let n = engagement::etats::desactiver(ctx, charge.mois, i, &departs)?;
     let a_faire = a_faire_en_phrases(&n.a_refaire(&departs));
     let phrase = if a_faire.is_empty() { Phrase::fixe("Engagement non actif.") } else { socle::phrase!("Engagement non actif. À faire : {}.", a_faire.join(", ")) };
-    Ok(Retrait { phrase, avertissement: None })
+    Ok((Retrait { phrase, avertissement: None }, None))
 }
 
 /// Ce qu'un engagement non actif rend a faire, en phrases pour l'ecran.

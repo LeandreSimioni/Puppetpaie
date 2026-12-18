@@ -1524,7 +1524,7 @@ fn enregistrer_saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: Cha
         if refus_du_mois.is_err() {
             let (apercu, a_completer) = le_mois_de_la_carte(ctx, compagnie, mois, i);
             return Ok(CarteEcrite {
-                carte: ecrite_en_saisie(ctx, compagnie, mois, i, false),
+                carte: ecrite_en_saisie(ctx, compagnie, mois, i),
                 phrase: avec_les_heures_a_venir(Phrase::fixe(crate::enveloppe::RIEN_N_A_CHANGE), heures_a_venir(&brouillon)?),
                 mois,
                 engagement: i.clone(),
@@ -1678,17 +1678,32 @@ impl CarteValidee {
             _ => &self.ecrite,
         }
     }
+
+    /// A-t-elle un brouillon de `mois` par-dessus elle ?
+    pub(crate) fn modifiee_en(&self, mois: Mois) -> bool {
+        self.brouillon.as_ref().is_some_and(|b| b.mois == mois)
+    }
+
+    /// Les gestes de la carte `id` de l'ecran de `mois`, validee, par ce qui la porte : un engagement, ou un versement de
+    /// rappels (sans la porte des imprevus) ; `modifiee`, avec un brouillon de ce mois par-dessus elle.
+    pub(crate) fn gestes(&self, mois: Mois, id: &Identite, modifiee: bool) -> crate::engagement::GestesDeLaCarte {
+        match &self.porteur {
+            PorteurValide::Engagement(_) => crate::engagement::GestesDeLaCarte::de(mois, id, true, modifiee),
+            PorteurValide::Versement(_) => crate::engagement::GestesDeLaCarte::du_versement(mois, id, true, modifiee),
+        }
+    }
 }
 
 /// LE BROUILLON DE LA CARTE VALIDEE `id` DE L'ECRAN DE `mois` S'EFFACE (« Annuler », `annuler-modification`) ; la carte
-/// validee reste telle qu'elle est. Rend s'il y en avait un, de ce mois. Refus : une carte en saisie (elle n'a pas de brouillon par-dessus
-/// elle : elle est le brouillon).
-pub(crate) fn effacer_le_brouillon(ctx: &Contexte, mois: Mois, id: &Identite) -> R<bool> {
+/// validee reste telle qu'elle est. Rend s'il y en avait un, de ce mois, et les gestes de la carte, sans brouillon.
+/// Refus : une carte en saisie (elle n'a pas de brouillon par-dessus elle : elle est le brouillon).
+pub(crate) fn effacer_le_brouillon(ctx: &Contexte, mois: Mois, id: &Identite) -> R<(bool, crate::engagement::GestesDeLaCarte)> {
     let Some(sur) = carte_validee(ctx, mois, id)? else {
         return Err(refus(format!("{} : cette carte n'est pas validée ; elle se retire (« Retirer cet engagement »). Rien n'est écrit.", mois.libelle(Graphie::Accentuee))));
     };
-    if !sur.brouillon.as_ref().is_some_and(|b| b.mois == mois) {
-        return Ok(false);
+    let gestes = sur.gestes(mois, id, false);
+    if !sur.modifiee_en(mois) {
+        return Ok((false, gestes));
     }
     let fichiers = engagement::stock::Brouillon::ouvrir(&ctx.racine);
     match &sur.porteur {
@@ -1696,7 +1711,7 @@ pub(crate) fn effacer_le_brouillon(ctx: &Contexte, mois: Mois, id: &Identite) ->
         PorteurValide::Versement(v) => engagement::etats::poser_le_brouillon_du_versement(ctx, &v.salarie, &v.numero, mois, None)?,
     }
     fichiers.ecrire()?;
-    Ok(true)
+    Ok((true, gestes))
 }
 
 /// LES CHANGEMENTS D'UNE CARTE VALIDEE (`sur`, d'identite `id`) S'ECRIVENT DANS SON BROUILLON (Leandre, 11/12/2026 :
@@ -1747,7 +1762,7 @@ fn brouillon_d_une_carte_validee(ctx: &Contexte, compagnie: &VariablesDeLaCompag
         fichiers.ecrire()?;
         modifiee
     } else {
-        sur.brouillon.as_ref().is_some_and(|x| x.mois == mois)
+        sur.modifiee_en(mois)
     };
     let vit = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.mois_ou_vit(mois, &carte);
     let a_venir = engagement::ligne::heures_qui_ne_s_ecrivent_pas(jours_aux_heures.as_ref().map_err(Clone::clone)?, vit);
@@ -1764,7 +1779,7 @@ fn brouillon_d_une_carte_validee(ctx: &Contexte, compagnie: &VariablesDeLaCompag
             mois,
             crate::etapes::QuelleCarte::Ecrite {
                 id,
-                faits: crate::etapes::FaitsDeLaCarte { versement: matches!(sur.porteur, PorteurValide::Versement(_)), valide: true, modifiee },
+                gestes: sur.gestes(mois, id, modifiee),
                 compagnie,
             },
         ),
@@ -1805,7 +1820,7 @@ fn carte_ecrite(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, 
     // `engagement::affiches::la_carte_seule`) : la lecture du mois la trouve vraie. L'ecran d'abord : ecrire
     // les affiches defait ce que le geste a lu sous la compagnie, ce calcul compris.
     let (apercu, a_completer) = le_mois_de_la_carte(ctx, compagnie, ecran, &id);
-    let carte = ecrite_en_saisie(ctx, compagnie, ecran, &id, false);
+    let carte = ecrite_en_saisie(ctx, compagnie, ecran, &id);
     refaire_les_affiches(ctx, ecran, Some(&id))?;
     let a = socle::temps::secondes().a_la_seconde();
     Ok(CarteEcrite {
@@ -1829,10 +1844,11 @@ fn carte_ecrite(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, 
 }
 
 /// La carte `id` de l'ecran de `mois`, en saisie (ni validee, ni modifiee) : celle d'un engagement, ou d'un versement de
-/// rappels d'un contrat fini (`versement`), rendue telle que la compagnie l'a apres le geste (`etapes::CarteRendue`).
-fn ecrite_en_saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, id: &Identite, versement: bool) -> crate::etapes::CarteRendue {
-    let faits = crate::etapes::FaitsDeLaCarte { versement, valide: false, modifiee: false };
-    crate::etapes::CarteRendue::de(ctx, mois, crate::etapes::QuelleCarte::Ecrite { id, faits, compagnie })
+/// rappels d'un contrat fini, qui en saisie a les memes gestes ; rendue telle que la compagnie l'a apres le geste
+/// (`etapes::CarteRendue`).
+fn ecrite_en_saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, id: &Identite) -> crate::etapes::CarteRendue {
+    let gestes = crate::engagement::GestesDeLaCarte::de(mois, id, false, false);
+    crate::etapes::CarteRendue::de(ctx, mois, crate::etapes::QuelleCarte::Ecrite { id, gestes, compagnie })
 }
 
 /// LE MOIS `ecran` OU VIT LA CARTE `id` QU'ON VIENT D'ECRIRE, tel que l'ecran le montre (`apercu`) : ses chiffres, et cette seule carte avec sa paie (`Rendues::Seule`, les autres n'ont pas change) ; et ce qui
@@ -1867,7 +1883,7 @@ fn enregistrer_le_versement(
     if applique.is_ok() && brouillon.en_carte() == avant {
         let (apercu, a_completer) = le_mois_de_la_carte(ctx, compagnie, mois, &id);
         return Ok(CarteEcrite {
-            carte: ecrite_en_saisie(ctx, compagnie, mois, &id, true),
+            carte: ecrite_en_saisie(ctx, compagnie, mois, &id),
             phrase: Phrase::fixe(crate::enveloppe::RIEN_N_A_CHANGE),
             mois,
             engagement: id,
@@ -1910,7 +1926,7 @@ fn versement_ecrit(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Moi
     let (apercu, a_completer) = le_mois_de_la_carte(ctx, compagnie, mois, &id);
     let a = socle::temps::secondes().a_la_seconde();
     Ok(CarteEcrite {
-        carte: ecrite_en_saisie(ctx, compagnie, mois, &id, true),
+        carte: ecrite_en_saisie(ctx, compagnie, mois, &id),
         phrase: match &a_completer {
             Some(m) => socle::phrase!("Carte enregistrée ; à compléter avant de valider : {}", m.phrase()),
             None => Phrase::fixe("Carte enregistrée."),

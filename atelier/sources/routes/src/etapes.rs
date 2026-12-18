@@ -1615,7 +1615,7 @@ impl<'a> LigneLue<'a> {
             };
             return LigneLue::Fermee(ligne);
         }
-        LigneLue::Ouverte(CarteRendue::ecrite(mois, &l.engagement, FaitsDeLaCarte::de_la_ligne(l), Ok(LigneDePage::de(l, mois, envois))))
+        LigneLue::Ouverte(CarteRendue::Ecrite { engagement: l.engagement.clone(), gestes: gestes_de_la_ligne(l, mois), etats: Ok(LigneDePage::de(l, mois, envois)) })
     }
 }
 
@@ -3847,42 +3847,12 @@ pub(crate) fn les_deux_etats(ctx: &Contexte, compagnie: &engagement::variables::
     Ok(LesDeuxEtats { mois, lignes, non_actifs, bilan })
 }
 
-/// CE QUE L'ON SAIT D'UNE CARTE ECRITE SANS RIEN CALCULER : elle porte un engagement ou le versement de rappels d'un
-/// contrat fini (`versement`), validee ou non, et, validee, avec ou sans brouillon de son mois par-dessus elle
-/// (`modifiee`). Ses gestes s'en tirent sans echec (`FaitsDeLaCarte::gestes`).
-#[derive(Debug, Clone, Copy)]
-pub(crate) struct FaitsDeLaCarte {
-    pub(crate) versement: bool,
-    pub(crate) valide: bool,
-    pub(crate) modifiee: bool,
-}
-
-impl FaitsDeLaCarte {
-    /// Ce que l'ecran de `mois` montre de la carte `id`, lu dans la compagnie (`engagement::etats::cartes_de_l_ecran`).
-    /// Refus : l'ecran ne la montre pas, et la phrase le dit.
-    pub(crate) fn lus(ctx: &Contexte, mois: Mois, id: &engagement::stock::Identite) -> R<FaitsDeLaCarte> {
-        let (objets, versements, ids) = engagement::etats::cartes_de_l_ecran(ctx, mois)?;
-        let du_mois = |b: Option<&engagement::stock::CarteEnBrouillon>| b.is_some_and(|b| b.mois == mois);
-        let k = ids.iter().position(|x| x == id).ok_or_else(|| pas_a_l_ecran(mois))?;
-        if let Some(o) = objets.get(k) {
-            return Ok(FaitsDeLaCarte { versement: false, valide: o.est_valide(), modifiee: du_mois(o.brut.brouillon.as_ref()) });
-        }
-        let v = versements.get(k - objets.len()).ok_or_else(|| pas_a_l_ecran(mois))?;
-        Ok(FaitsDeLaCarte { versement: true, valide: v.versement.valide.is_some(), modifiee: du_mois(v.versement.brouillon.as_ref()) })
-    }
-
-    /// Ce que la ligne `l` de l'ecran du mois dit de sa carte.
-    fn de_la_ligne(l: &Ligne) -> FaitsDeLaCarte {
-        FaitsDeLaCarte { versement: matches!(l.vue.contrat, ContratDit::Fini(_)), valide: l.vue.valide(), modifiee: l.modifiee }
-    }
-
-    /// Les gestes de la carte `id` de l'ecran de `mois` (`GestesDeLaCarte`).
-    pub(crate) fn gestes(self, mois: Mois, id: &engagement::stock::Identite) -> crate::engagement::GestesDeLaCarte {
-        if self.versement {
-            crate::engagement::GestesDeLaCarte::du_versement(mois, id, self.valide, self.modifiee)
-        } else {
-            crate::engagement::GestesDeLaCarte::de(mois, id, self.valide, self.modifiee)
-        }
+/// Les gestes de la carte de la ligne `l` de l'ecran de `mois` : ceux d'un versement de rappels quand son contrat est
+/// fini (`ContratDit::Fini`), sinon ceux d'un engagement ; validee ou non, avec ou sans brouillon par-dessus elle.
+fn gestes_de_la_ligne(l: &Ligne, mois: Mois) -> crate::engagement::GestesDeLaCarte {
+    match l.vue.contrat {
+        ContratDit::Fini(_) => crate::engagement::GestesDeLaCarte::du_versement(mois, &l.engagement, l.vue.valide(), l.modifiee),
+        _ => crate::engagement::GestesDeLaCarte::de(mois, &l.engagement, l.vue.valide(), l.modifiee),
     }
 }
 
@@ -3892,18 +3862,17 @@ fn pas_a_l_ecran(mois: Mois) -> socle::echec::Echec {
 }
 
 /// QUELLE CARTE DE L'ECRAN D'UN MOIS on rend (`CarteRendue`) : retiree par le geste, neuve (rien ne l'a encore ecrite),
-/// ou ecrite, par son identite (celle d'un engagement, ou d'un versement de rappels), avec ce qu'on en sait
-/// (`FaitsDeLaCarte`) et les variables de la compagnie que ses etats calculent.
-#[derive(Clone, Copy)]
+/// ou ecrite, par son identite (celle d'un engagement, ou d'un versement de rappels), avec ses gestes, tires de ce que
+/// la route a lu de la carte pour agir, et les variables de la compagnie que ses etats calculent.
 pub(crate) enum QuelleCarte<'a> {
     Retiree,
     Neuve,
-    Ecrite { id: &'a engagement::stock::Identite, faits: FaitsDeLaCarte, compagnie: &'a engagement::variables::VariablesDeLaCompagnie },
+    Ecrite { id: &'a engagement::stock::Identite, gestes: crate::engagement::GestesDeLaCarte, compagnie: &'a engagement::variables::VariablesDeLaCompagnie },
 }
 
 /// LA CARTE RENDUE, LE SEUL TYPE QUI LA PORTE : retiree, neuve (ses gestes), ou ecrite (son identite, ses gestes, et ses
 /// etats : sa ligne entiere, ses carres, ou le refus de leur calcul). Les gestes sont un champ obligatoire, tires sans
-/// echec de ce qu'on sait de la carte (`FaitsDeLaCarte`) ; ce qui peut echouer (les etats, que prepare le mois) est un
+/// echec de ce que la route a lu de la carte (`GestesDeLaCarte`) ; ce qui peut echouer (les etats, que prepare le mois) est un
 /// champ a part, et un refus n'y remplace que les carres. Chaque route qui pose ou change une carte la rend
 /// (`etat-par-engagement` qui la lit, `trousse-des-cartes` et `copier-engagement` qui la posent neuve,
 /// `enregistrer-saisie`, `valider-engagement`, `modifier-engagement`, `annuler-modification`, `retirer-engagement`),
@@ -3923,16 +3892,11 @@ impl CarteRendue {
         match quelle {
             QuelleCarte::Retiree => CarteRendue::Retiree,
             QuelleCarte::Neuve => CarteRendue::Neuve { gestes: crate::engagement::GestesDeLaCarte::neuve(mois) },
-            QuelleCarte::Ecrite { id, faits, compagnie } => {
+            QuelleCarte::Ecrite { id, gestes, compagnie } => {
                 let etats = etats_de_la_carte(ctx, compagnie, mois, id).map_err(|e| crate::enveloppe::Refus::de(Some(Route::EtatParEngagement), e));
-                CarteRendue::ecrite(mois, id, faits, etats)
+                CarteRendue::Ecrite { engagement: id.clone(), gestes, etats }
             }
         }
-    }
-
-    /// Une carte ecrite : ses gestes, de ce qu'on en sait, et ses etats.
-    fn ecrite(mois: Mois, id: &engagement::stock::Identite, faits: FaitsDeLaCarte, etats: Result<LigneDePage, crate::enveloppe::Refus>) -> CarteRendue {
-        CarteRendue::Ecrite { engagement: id.clone(), gestes: faits.gestes(mois, id), etats }
     }
 }
 
@@ -3981,13 +3945,17 @@ impl Dite for UneCarte {
     }
 }
 
-/// La carte `id` de l'ecran de `mois`, lue (`UneCarte`). Refus : l'ecran ne la montre pas (`FaitsDeLaCarte::lus`).
+/// La carte `id` de l'ecran de `mois`, lue (`UneCarte`) : ses gestes viennent de sa seule carte (validee ou non,
+/// `mois::carte_validee`), ses etats de sa ligne.
 pub(crate) fn une_carte(ctx: &Contexte, mois: Mois, id: &engagement::stock::Identite) -> R<UneCarte> {
     let compagnie = engagement::variables::variables_de_la_compagnie(&ctx.lu);
-    let faits = FaitsDeLaCarte::lus(ctx, mois, id)?;
+    let gestes = match crate::mois::carte_validee(ctx, mois, id)? {
+        Some(sur) => sur.gestes(mois, id, sur.modifiee_en(mois)),
+        None => crate::engagement::GestesDeLaCarte::de(mois, id, false, false),
+    };
     Ok(UneCarte {
         phrase: socle::phrase!("Engagement de {}.", mois.libelle(Graphie::Accentuee)),
-        carte: CarteRendue::de(ctx, mois, QuelleCarte::Ecrite { id, faits, compagnie: &compagnie }),
+        carte: CarteRendue::de(ctx, mois, QuelleCarte::Ecrite { id, gestes, compagnie: &compagnie }),
     })
 }
 
