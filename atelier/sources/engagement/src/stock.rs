@@ -1458,7 +1458,7 @@ impl Stock {
     /// (`deux_fois`).
     fn du_numero(&self, mois: Mois, n: &NumeroDEngagement) -> R<Option<(usize, &Objet)>> {
         if self.doublons.contains(n) {
-            return Err(deux_fois(mois, n));
+            return Err(deux_fois(mois));
         }
         Ok(self.objets.iter().enumerate().find(|(_, o)| o.brut.numero_d_engagement.as_ref() == Some(n)))
     }
@@ -1651,7 +1651,7 @@ impl Stock {
                     }
                     (_, Ok(None)) => continue,
                     (Err(e), _) | (_, Err(e)) => e,
-                    (Ok(a), Ok(Some(_))) => deux_fois(mois, &a.engagement),
+                    (Ok(_), Ok(Some(_))) => deux_fois(mois),
                 },
             };
             let adresse = AdresseDeLaCarte::de_l_engagement(o, mois).ok().filter(|a| !self.doublons.contains(&a.engagement));
@@ -1847,7 +1847,7 @@ pub fn hors_de_ce_mois(mois: Mois, qui: &str) -> socle::echec::Echec {
 
 /// Ce qu'on dit d'une carte dont l'engagement n'a pas encore de numero (`NumeroDEngagement`) : la route `ouverture` les
 /// donne (`numero_d_engagement::numeroter_les_engagements`), et le mois relu la montre a son adresse (`a_relire`).
-const AVANT_LES_NUMEROS: &str = "cette carte vient d'avant la mise à jour et attend son numéro d'engagement, que l'ouverture de la compagnie lui donne";
+const AVANT_LES_NUMEROS: &str = "cette carte vient d'avant la mise à jour ; rouvrir la compagnie la met à jour";
 
 /// LA SORTE D'UNE CARTE : celle d'un engagement, ou celle du versement de rappels de salaire d'un contrat fini de cet
 /// engagement, au mois de son ecran (`etats::CarteDeVersement`).
@@ -1899,11 +1899,11 @@ fn numero_porte(o: &Objet, mois: Mois) -> R<NumeroDEngagement> {
     o.brut.numero_d_engagement.ok_or_else(|| a_relire(mois, format_args!("{} : {}", mois.libelle(Graphie::Accentuee), AVANT_LES_NUMEROS)))
 }
 
-/// LE REFUS D'UN NUMERO D'ENGAGEMENT `n` QUE DEUX ENGAGEMENTS PORTENT, a l'ecran de `mois` (un dossier recopie a la main,
+/// LE REFUS D'UN NUMERO D'ENGAGEMENT QUE DEUX ENGAGEMENTS PORTENT, a l'ecran de `mois` (un dossier recopie a la main,
 /// une sauvegarde remise en partie) : aucun des deux ne se prend pour l'autre ; la route `ouverture` donne un numero neuf
 /// au second (`numero_d_engagement::numeroter_les_engagements`).
-fn deux_fois(mois: Mois, n: &NumeroDEngagement) -> socle::echec::Echec {
-    socle::refus!("{} : deux engagements portent le numéro {} ; rouvrir la compagnie pour leur en donner un chacun. Rien n'est écrit.", mois.libelle(Graphie::Accentuee), n)
+fn deux_fois(mois: Mois) -> socle::echec::Echec {
+    socle::refus!("{} : deux cartes se confondent ; rouvrir la compagnie les sépare. Rien n'est écrit.", mois.libelle(Graphie::Accentuee))
 }
 
 /// L'ENGAGEMENT DE LA CARTE D'ADRESSE `a` A L'ECRAN DE `mois` (`Stock::a_l_adresse`), dans le stock que le geste lit.

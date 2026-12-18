@@ -379,7 +379,8 @@ fn le_contrat_d_usage_reimporte_de_puppetpaie_continue_au_mois_suivant() {
     assert!(paie.bulletin.is_some(), "le bulletin ne complete pas la paie de la DSN : {:?}", paie);
 
     let avant = engagements_ecrits(&racine);
-    let fuller = crate::outils::adresse_du(&racine, crate::outils::le_mois("2026-11"), "FULLER", Some("2026-11-21"));
+    // L'adresse du contrat importe a l'ecran de novembre : chaque geste d'une carte y est refuse, rien ne s'ecrit.
+    let fuller = engagement::stock::AdresseDeLaCarte::de_l_engagement(i.objet(), crate::outils::le_mois("2026-11")).expect("son numero");
     assert_eq!(route("enregistrer-saisie", json!({"mois": "2026-11", "carte": {"ecrite": fuller}, "changements": [{"case": "salarie", "valeur": "FULLER"}]}))["ok"], json!(false));
     assert_eq!(route("modifier-engagement", json!({"mois": "2026-11", "engagement": fuller, "confirme": false, "jour": null}))["ok"], json!(false));
     assert_eq!(route("retirer-engagement", json!({"mois": "2026-11", "engagement": fuller, "confirme": false}))["ok"], json!(false));

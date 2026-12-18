@@ -250,7 +250,7 @@ pub(crate) fn a_accepter(inst: &Path) -> R<Option<ConditionsAAccepter>> {
     rangs.extend(c.parties.into_iter().map(|(titre, ps)| RangDeLEcran::dit(titre, ps)));
     let accepter = GesteDeRoute::avec_cases(Route::ConditionsAccepter, ChargeDeLAccueil::Rien(SansCharge {}), J_ACCEPTE, Vec::new(), ValeursDeLAccueil::default(), ChoixDeLAccueil::default()).principal();
     Ok(Some(ConditionsAAccepter {
-        phrase: Phrase::fixe("Les conditions d'utilisation se lisent et s'acceptent avant d'utiliser le logiciel."),
+        phrase: Phrase::fixe("Lisez et acceptez les conditions d'utilisation avant d'utiliser le logiciel."),
         conditions: c.version,
         ecran: EcranRendu { rangs, gestes: vec![accepter], gestes_a_la_fin: true, ..EcranRendu::vide() },
     }))

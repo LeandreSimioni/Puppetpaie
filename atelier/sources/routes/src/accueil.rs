@@ -75,7 +75,7 @@ pub const ROUTES: &[Fiche] = &[
     },
     Fiche {
         route: Route::ConditionsAccepter,
-        geste: "Accepter, pour cette installation, les conditions d'utilisation que compagnies montre.",
+        geste: "Accepter, pour cette installation, les conditions d'utilisation.",
         charge: &crate::SansCharge::CHARGE,
         exemple: r#"{}"#,
         rend: "phrase, apres (rouvrir : l'accueil se relit, avec ses compagnies)",
