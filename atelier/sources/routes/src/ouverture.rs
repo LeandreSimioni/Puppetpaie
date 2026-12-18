@@ -737,8 +737,8 @@ pub(crate) struct ConfigurationDeLaPage {
     salaries: usize,
     spectacles: usize,
     erreurs: Option<socle::ecran::Pastille>,
-    /// CE QUI MANQUE POUR PAYER AUJOURD'HUI : le refus du bareme du jour, controle (`Contexte::bareme` : l'effectif, le
-    /// taux AT/MP...), que le bandeau montre ; « Pour démarrer » demande la case (`declarations::demarrage`). Lire
+    /// CE QUI MANQUE POUR PAYER AUJOURD'HUI : le refus du bareme du jour, controle (l'effectif, la convention...), que le
+    /// bandeau montre ; le taux AT/MP, non : sa case le demande. « Pour démarrer » demande la case (`declarations::demarrage`). Lire
     /// l'etat de la compagnie n'est pas payer : la paie refuse a son calcul.
     pour_payer: Option<String>,
     /// LA VALEUR D'UNE FICHE A SAISIR DE NOUVEAU (`redire::en_attente`), tant qu'elle attend.
@@ -804,7 +804,10 @@ fn configuration(ctx: &Contexte) -> R<ConfigurationDeLaPage> {
     let employeur_attend = ctx.rien_n_attend().err().is_some_and(|v| v.0.iter().any(|n| matches!(n.fiche(), droit::fiche::FicheNommee::Entreprise)));
     let pour_payer = match employeur_attend {
         true => None,
-        false => match ctx.bareme(&jour) {
+        // Le taux AT/MP qui manque se demande sur sa case, celle de la fiche Employeur, qui dit ce qui manque et ou le
+        // lire (`atmp::DitDeLaCase`) : le bareme du bandeau est celui du jour sans l'exiger (`Contexte::bareme_lu`), et
+        // la tete de l'ecran ne dit que ce qui manque d'autre.
+        false => match ctx.entreprise_lue(&jour).and_then(|lue| ctx.bareme_lu(&jour, &droit::bareme::EntrepriseLue { taux_lus: true, ..lue })) {
             Ok(_) => None,
             Err(e) if e.dit_un_manque() => Some(e.phrase),
             // Une panne (le disque, le socle livre) n'est pas ce qui manque pour payer : elle remonte.
