@@ -290,8 +290,8 @@ impl std::fmt::Debug for PhraseQuiCite {
 
 /// UNE PHRASE MASQUEE : ce qui part a l'editeur (un incident, le fil du moteur, un bilan, ce qu'un refus porte a part),
 /// et seulement cela. Elle ne se fait que par le masque : une phrase qui sait ce qu'elle cite, masquee
-/// (`PhraseQuiCite::masquee`) ; un texte dont on ne sait rien, masque tout entier (`du_texte`) ; des mots ecrits dans le
-/// code (`mots`). Chaque canal vers l'editeur ne prend qu'elle : une valeur en clair n'y entre pas.
+/// (`PhraseQuiCite::masquee` : ce que son type dit personnel) ; un texte, en clair (`du_texte`) ; des mots ecrits dans le
+/// code (`mots`). Chaque canal vers l'editeur ne prend qu'elle.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct PhraseMasquee(String);
 
@@ -301,13 +301,13 @@ impl PhraseMasquee {
         PhraseMasquee(t.to_string())
     }
 
-    /// UN TEXTE DONT ON NE SAIT PAS CE QU'IL CITE (le message d'une bibliotheque, ce qu'une page a vu casser, une ligne
-    /// relue) : masque tout entier (`masque::masquer`), seuls les codes de rubrique DSN gardes.
+    /// UN TEXTE (le message d'une bibliotheque, ce qu'une page a vu casser, une ligne relue) : en clair. Ne se masque que
+    /// ce qu'un type dit personnel (`Citable`), et un texte n'en est pas un.
     pub fn du_texte(t: &str) -> PhraseMasquee {
-        PhraseMasquee(crate::masque::masquer(t))
+        PhraseMasquee(t.to_string())
     }
 
-    /// Le message d'une erreur (`Display`), dont on ne sait pas ce qu'il cite : masque tout entier (`du_texte`).
+    /// Le message d'une erreur (`Display`) : en clair (`du_texte`).
     pub fn de_l_erreur(e: &dyn std::fmt::Display) -> PhraseMasquee {
         PhraseMasquee::du_texte(&e.to_string())
     }

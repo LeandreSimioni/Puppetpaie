@@ -269,8 +269,7 @@ fn corps_signalement(racine: &Path, texte: &socle::forme::TexteDit, ecran: Optio
     }
     let caps = captures_valides(captures)?;
     let (texte, _) = incidents::caviarder(&texte);
-    // La frontiere (`diagnostic`) vaut aussi pour ce que la personne ecrit : un salarie nomme devient son numero.
-    let texte = crate::diagnostic::texte_en_forme(Some(racine), &texte, TEXTE_MAX + 200);
+    let texte = crate::diagnostic::texte_borne(&texte, TEXTE_MAX + 200);
     let fictive = crate::installation::est_fictive(racine)?;
     let compagnie = match (fictive, racine.file_name()) {
         (true, Some(_)) => Some(socle::fichiers::NomDeFichier::du(racine)?),
@@ -291,7 +290,7 @@ fn corps_signalement(racine: &Path, texte: &socle::forme::TexteDit, ecran: Optio
         },
         fil: crate::diagnostic::fil(maintenant),
         ecritures: crate::diagnostic::ecritures(maintenant, 12),
-        incidents: lues[debut..].iter().map(|l| incidents::pour_l_editeur(racine, l)).collect(),
+        incidents: lues[debut..].iter().map(incidents::pour_l_editeur).collect(),
         captures: caps.iter().map(|c| c.part.clone()).collect(),
     };
     Ok((corps, caps.iter().map(|c| c.octets).collect()))

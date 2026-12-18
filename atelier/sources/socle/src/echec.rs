@@ -742,7 +742,7 @@ pub struct Lieu {
     /// clair vers l'editeur (`masque::en_clair`).
     #[serde(skip_serializing_if = "Option::is_none", serialize_with = "crate::masque::en_clair")]
     pub cle: Option<String>,
-    /// Ce qui a ete lu, ou ce que le systeme a dit : masque, il ne cite rien en clair.
+    /// Ce qui a ete lu, ou ce que le systeme a dit : en clair, sauf ce que son type dit personnel.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub detail: Option<crate::forme::PhraseMasquee>,
 }

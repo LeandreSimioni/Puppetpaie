@@ -747,7 +747,7 @@ fn incident_ouvert(racine: &Path, sorte: &(incidents::CleDIncident, Option<Momen
     let mut rangs = Vec::new();
     for l in &siens {
         let pastille = if l.envoi.etat == DEPOSE { Pastille::de(socle::ecran::EtatDEcran::Fait, "parti") } else { Pastille::de(socle::ecran::EtatDEcran::Information, "pas encore parti") };
-        rangs.push(crate::ecran::RangDeLEcran { pastille: Some(pastille), ..crate::ecran::RangDeLEcran::dit(format!("Le {}", l.quand.dit()), mot_pour_mot(&incidents::pour_l_editeur(racine, l))) });
+        rangs.push(crate::ecran::RangDeLEcran { pastille: Some(pastille), ..crate::ecran::RangDeLEcran::dit(format!("Le {}", l.quand.dit()), mot_pour_mot(&incidents::pour_l_editeur(l))) });
         if let Some(d) = &l.depuis_le_depart {
             rangs.push(crate::ecran::RangDeLEcran::dit(
                 "Revu depuis son départ".to_string(),
@@ -826,9 +826,9 @@ pub(crate) fn signalements_route(boite: &problemes::BoiteDuPoste, sans_compagnie
     let texte = if soude {
         texte
     } else if sans_compagnie {
-        texte.informant(String::from("Pour qu'on trouve la panne sans vous redemander, partent avec votre message : cet ordinateur (système, version, mémoire, disque, écran), tout ce que vous et PuppetPaie avez fait ces 3 dernières minutes, et les derniers dysfonctionnements notés. Les NIR, IBAN, courriels et téléphones y sont remplacés par leur forme ; noms, montants, dates et codes restent tels quels.")).faisant_lire(voir()?)
+        texte.informant(String::from("Pour qu'on trouve la panne sans vous redemander, partent avec votre message : cet ordinateur (système, version, mémoire, disque, écran), tout ce que vous et PuppetPaie avez fait ces 3 dernières minutes, et les derniers dysfonctionnements notés. Les NIR et IBAN y sont remplacés par leur forme ; noms, montants, dates et codes restent tels quels.")).faisant_lire(voir()?)
     } else {
-        texte.informant(String::from("Pour qu'on trouve la panne sans vous redemander, partent avec votre message : cet ordinateur (système, version, mémoire, disque, écran), tout ce que vous et PuppetPaie avez fait ces 3 dernières minutes, et les derniers dysfonctionnements notés. Les noms, NIR, adresses, IBAN, naissances, courriels et téléphones de vos salariés y sont remplacés par leur forme (« salarié n°2 ») et la compagnie n'est pas nommée ; montants, dates et codes restent tels quels.")).faisant_lire(voir()?)
+        texte.informant(String::from("Pour qu'on trouve la panne sans vous redemander, partent avec votre message : cet ordinateur (système, version, mémoire, disque, écran), tout ce que vous et PuppetPaie avez fait ces 3 dernières minutes, et les derniers dysfonctionnements notés. Les noms, NIR, adresses, IBAN, naissances, courriels et téléphones que vos fiches portent y sont remplacés par leur forme ; ce que vous écrivez, les montants, dates et codes restent tels quels.")).faisant_lire(voir()?)
     };
     let cases = vec![
         texte,

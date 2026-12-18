@@ -1,5 +1,5 @@
-//! CE QUI PART POUR DEBOGUER : le plus possible sur la machine, rien sur les salaries -- c'est le pacte avec
-//! l'utilisateur. Avec chaque envoi part l'historique des actions des trois dernieres minutes.
+//! CE QUI PART POUR DEBOGUER : le plus possible sur la machine, rien de ce qu'un type dit personnel (le NIR, le nom
+//! d'une personne...) -- c'est le pacte avec l'utilisateur. Avec chaque envoi part l'historique des actions des trois dernieres minutes.
 //!
 //! Un incident `{"route": "mois"}` seul ne dit ni la charge, ni ce que la page faisait, ni l'endroit du code. Ce module
 //! tient, en UN SEUL ENDROIT, tout ce qu'un retour (« Un probleme, une idee ? ») et chaque incident portent de plus :
@@ -7,10 +7,9 @@
 //! - CE QUI EST TYPE se masque par son type, avant d'arriver ici : une phrase (`socle::forme::PhraseMasquee`), une forme
 //!   (`socle::masque::DetailMasque`), une charge (`socle::forme::ObjetMasque`). Ici elles ne sont que bornees
 //!   (`detail_en_ligne`, `compact`).
-//! - LA FRONTIERE (`texte_en_forme`) passe sur ce qui n'est qu'un texte, et qu'aucun type ne masque : ce que la page dit
-//!   avoir fait, un retour qu'une personne ecrit, l'endroit et la trace d'un incident, un chemin de la machine. Les
-//!   personnes que la compagnie connait (`config/salaries.json`, `config/entreprise.json`) y deviennent leur numero
-//!   (« salarie n°2 », « [compagnie] »), et les motifs (NIR, IBAN, BIC, courriel, telephone, jeton) leur etiquette.
+//! - CE QUI N'EST QU'UN TEXTE (ce que la page dit avoir fait, un retour qu'une personne ecrit, l'endroit et la trace d'un
+//!   incident, un chemin de la machine) passe en clair, seulement borne (`texte_borne`) : ne se masque que ce qu'un type
+//!   designe (le NIR, le nom d'une personne, son adresse...), et un texte n'en est pas un.
 //! - LE FIL (`noter_route`, `noter_gestes`, `noter_moteur`, `fil`) : les trois dernieres minutes de la fenetre, en memoire
 //!   seulement (rien ne s'ecrit sur le disque au-dela du journal des incidents, qui l'emporte) -- chaque geste de la page
 //!   (clic, champ modifie, boite ouverte, console), chaque route (sa charge mise en forme, sa duree, son issue), ce que la
@@ -26,16 +25,13 @@
 //!   fuseau, moteur de rendu).
 //! - L'ETAT D'UN MOIS (`etat_du_mois`) : ses engagements et ses depots.
 
-use std::collections::{HashMap, VecDeque};
-use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, OnceLock};
-use std::time::{Duration, Instant, SystemTime};
+use std::collections::VecDeque;
+use std::path::Path;
+use std::sync::{Mutex, OnceLock};
+use std::time::{Duration, Instant};
 
-use regex::Regex;
 use serde::Deserialize;
-use serde::Serialize;
 
-use droit::fiche::{CaseDeFiche, CaseEntreprise, CaseSalarie, NomDeCase};
 use socle::echec::{Echoue, R, FENETRE_MS};
 use socle::ecriture::Arbre;
 use socle::forme::ObjetMasque;
@@ -83,246 +79,7 @@ pub fn installer() {
     });
 }
 
-// =================================================================================================== la frontiere
-
-/// Les personnes et la compagnie que la compagnie connait, et ce par quoi on les remplace.
-struct Personnes {
-    /// Une expression par personne (tout ce qui la nomme), et son remplacement : « salarie n°2 », « compagnie ».
-    une: Vec<(Regex, String)>,
-    /// Toutes a la fois : un texte qui ne s'y accroche pas n'a rien a remplacer.
-    toutes: Option<Regex>,
-    /// Pourquoi les personnes de la compagnie ne se connaissent pas (des fiches qui ne se lisent pas) : la frontiere ne
-    /// sait plus qui elle doit taire, et aucun texte ne passe.
-    inconnues: Option<String>,
-}
-
-/// Une lettre, sans regarder ses accents ni sa casse.
-fn classe_de(c: char) -> String {
-    let variantes = match c {
-        'a' => "aàâäáãå",
-        'e' => "eéèêë",
-        'i' => "iîïíì",
-        'o' => "oôöóòõ",
-        'u' => "uùûüú",
-        'c' => "cç",
-        'y' => "yÿý",
-        'n' => "nñ",
-        _ => return regex::escape(&c.to_string()),
-    };
-    format!("[{}]", variantes)
-}
-
-/// L'expression d'un nom : sans accents ni casse, les separateurs (espace, tiret, apostrophe) au choix.
-fn motif_de(nom: &str) -> Option<String> {
-    let base = declarations::champs::sans_accents(nom.trim()).to_lowercase();
-    let mut s = String::new();
-    let mut sep = false;
-    for c in base.chars() {
-        if c.is_whitespace() || c == '-' || c == '\'' || c == '\u{2019}' || c == '_' {
-            sep = true;
-            continue;
-        }
-        if sep && !s.is_empty() {
-            s.push_str(r"[\s\-'’_]+");
-        }
-        sep = false;
-        s.push_str(&classe_de(c));
-    }
-    // Deux caracteres au moins, et pas un nombre seul (un code salarie « 1 » ne se cherche pas dans les montants).
-    let lettres = base.chars().filter(|c| c.is_alphabetic()).count();
-    let chiffres = base.chars().filter(|c| c.is_ascii_digit()).count();
-    if base.chars().filter(|c| c.is_alphanumeric()).count() < 2 || (lettres == 0 && chiffres < 9) {
-        return None;
-    }
-    Some(s)
-}
-
-/// La date et la taille d'un fichier, pour savoir s'il a change ; `None` quand le fichier est absent, ou que le systeme
-/// ne les donne pas (le refus du disque se note) : il se relira.
-fn signature(p: &Path) -> Option<(SystemTime, u64)> {
-    match std::fs::metadata(p).and_then(|m| Ok((m.modified()?, m.len()))) {
-        Ok(s) => Some(s),
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
-        Err(e) => {
-            socle::echec::noter_echec(Some(socle::echec::Classe::du_disque(&e)), &socle::cite!("{} : {}", p.display(), e));
-            None
-        }
-    }
-}
-
-/// Les textes qu'une fiche datee a portes, champ par champ (`droit::fiche::VoirListe`) : tout ce qui peut nommer une
-/// personne, a quelque date que ce soit.
-struct TextesDeFiche(Vec<(CaseDeFiche, Vec<String>)>);
-
-impl droit::fiche::VoirListe for TextesDeFiche {
-    fn liste<T: socle::ecriture::EcritureDeCase>(&mut self, cle: CaseDeFiche, liste: &[droit::fiche::Datee<T>]) {
-        let textes: Vec<String> = liste.iter().filter_map(|e| texte_de(&socle::ecriture::CaseEcrite(&e.valeur))).collect();
-        if !textes.is_empty() {
-            self.0.push((cle, textes));
-        }
-    }
-}
-
-impl TextesDeFiche {
-    fn de<F: droit::fiche::FicheDatee>(f: &F) -> TextesDeFiche {
-        let mut t = TextesDeFiche(Vec::new());
-        f.voir_listes(&mut t);
-        t
-    }
-
-    /// Tous les textes que le champ `cle` a portes.
-    fn tous(&self, cle: impl Into<NomDeCase>) -> impl Iterator<Item = &String> {
-        let cle = CaseDeFiche::Case(cle.into());
-        self.0.iter().filter(move |(c, _)| *c == cle).flat_map(|(_, l)| l.iter())
-    }
-
-    /// Le dernier texte du champ `cle`, sans ses blancs de bord, s'il en a porte un qui dit quelque chose.
-    fn dernier(&self, cle: impl Into<NomDeCase>) -> Option<String> {
-        self.tous(cle).last().map(|t| t.trim().to_string()).filter(|t| !t.is_empty())
-    }
-}
-
-/// Le numero d'un salarie : son `code_salarie` (celui des bulletins), sinon son rang dans les fiches.
-fn numero_de(fiche: &TextesDeFiche, rang: usize) -> String {
-    match fiche.dernier(CaseSalarie::CodeSalarie) {
-        Some(code) => code,
-        None => format!("{}", rang + 1),
-    }
-}
-
-/// Les champs d'une fiche qui nomment la personne : ceux-la se cherchent dans tout texte.
-const CHAMPS_QUI_NOMMENT: [CaseSalarie; 8] = [
-    CaseSalarie::Nom,
-    CaseSalarie::Prenom,
-    CaseSalarie::NomAffichage,
-    CaseSalarie::PrenomAffichage,
-    CaseSalarie::Email,
-    CaseSalarie::Adresse,
-    CaseSalarie::AdresseAffichage,
-    CaseSalarie::Nir,
-];
-const CHAMPS_DE_LA_COMPAGNIE: [CaseEntreprise; 8] = [
-    CaseEntreprise::RaisonSociale,
-    CaseEntreprise::NomAffichage,
-    CaseEntreprise::Siren,
-    CaseEntreprise::Siret,
-    CaseEntreprise::Adresse,
-    CaseEntreprise::AdresseAffichage,
-    CaseEntreprise::UrssafCompte,
-    CaseEntreprise::LicenceSpectacle,
-];
-
-fn construire(racine: &Path) -> Personnes {
-    let mut une: Vec<(Regex, String)> = Vec::new();
-    let mut tous: Vec<String> = Vec::new();
-    let mut inconnues: Option<String> = None;
-    let mut ajouter = |noms: Vec<String>, quoi: String, inconnues: &mut Option<String>| {
-        let mut motifs: Vec<String> = noms.iter().filter_map(|n| motif_de(n)).collect();
-        motifs.sort_by_key(|m| std::cmp::Reverse(m.len()));
-        motifs.dedup();
-        if motifs.is_empty() {
-            return;
-        }
-        match Regex::new(&format!(r"(?i)\b(?:{})\b", motifs.join("|"))) {
-            Ok(r) => {
-                tous.extend(motifs);
-                une.push((r, quoi));
-            }
-            Err(e) => *inconnues = Some(format!("les noms de {} ne se cherchent pas ({})", quoi, e)),
-        }
-    };
-    let salaries = droit::contexte::SALARIES.dans(racine);
-    if salaries.is_file() {
-        match mur::lire_fiche_posee::<droit::fiche::Salaries>(&salaries, droit::fiche::NomDeFiche::Salarie) {
-            Ok(fiches) => {
-                for (rang, (cle, datee)) in fiches.fiches.iter().enumerate() {
-                    let fiche = TextesDeFiche::de(datee);
-                    let mut noms = vec![cle.to_string()];
-                    for c in CHAMPS_QUI_NOMMENT {
-                        noms.extend(fiche.tous(c).cloned());
-                    }
-                    // Le prenom et le nom ensemble, dans les deux ordres : « Fanchon Brioche » devient un seul « [salarie n°1] ».
-                    for (p, n) in [(CaseSalarie::Prenom, CaseSalarie::Nom), (CaseSalarie::PrenomAffichage, CaseSalarie::NomAffichage)] {
-                        if let (Some(p), Some(n)) = (fiche.dernier(p), fiche.dernier(n)) {
-                            noms.push(format!("{} {}", p, n));
-                            noms.push(format!("{} {}", n, p));
-                        }
-                    }
-                    ajouter(noms, format!("salarié n°{}", numero_de(&fiche, rang)), &mut inconnues);
-                }
-            }
-            Err(e) => inconnues = Some(format!("les fiches des salariés ne se lisent pas ({})", e.phrase.masquee())),
-        }
-    }
-    let entreprise = droit::contexte::ENTREPRISE.dans(racine);
-    if entreprise.is_file() {
-        match mur::lire_fiche_posee::<droit::fiche::FicheEntrepriseDatee>(&entreprise, droit::fiche::NomDeFiche::Entreprise) {
-            Ok(e) => {
-                let fiche = TextesDeFiche::de(&e);
-                let mut noms = Vec::new();
-                for c in CHAMPS_DE_LA_COMPAGNIE {
-                    for s in fiche.tous(c) {
-                        noms.push(s.clone());
-                        // « Compagnie du Fil de Fer (démonstration) » : le nom sans sa parenthese aussi.
-                        if let Some((avant, _)) = s.split_once(" (") {
-                            noms.push(avant.to_string());
-                        }
-                    }
-                }
-                ajouter(noms, "compagnie".to_string(), &mut inconnues);
-            }
-            Err(e) => inconnues = Some(format!("la fiche de l'employeur ne se lit pas ({})", e.phrase.masquee())),
-        }
-    }
-    tous.sort_by_key(|m| std::cmp::Reverse(m.len()));
-    let toutes = if tous.is_empty() {
-        None
-    } else {
-        match Regex::new(&format!(r"(?i)\b(?:{})\b", tous.join("|"))) {
-            Ok(r) => Some(r),
-            Err(e) => {
-                inconnues = Some(format!("les noms de la compagnie ne se cherchent pas ({})", e));
-                None
-            }
-        }
-    };
-    Personnes { une, toutes, inconnues }
-}
-
-type Signatures = (Option<(SystemTime, u64)>, Option<(SystemTime, u64)>);
-
-/// Les personnes de la compagnie `racine`, relues quand ses fiches changent. Sans compagnie, personne n'est connu.
-fn personnes(racine: Option<&Path>) -> Arc<Personnes> {
-    static CACHE: OnceLock<Mutex<HashMap<PathBuf, (Signatures, Arc<Personnes>)>>> = OnceLock::new();
-    let Some(racine) = racine else { return Arc::new(Personnes { une: Vec::new(), toutes: None, inconnues: None }) };
-    let sig = (signature(&droit::contexte::SALARIES.dans(racine)), signature(&droit::contexte::ENTREPRISE.dans(racine)));
-    let cache = CACHE.get_or_init(|| Mutex::new(HashMap::new()));
-    if let Some((s, p)) = socle::memoire::tenu(cache).get(racine) {
-        if *s == sig {
-            return p.clone();
-        }
-    }
-    let p = Arc::new(construire(racine));
-    socle::memoire::tenu(cache).insert(racine.to_path_buf(), (sig, p.clone()));
-    p
-}
-
-fn motif_courriel() -> &'static Regex {
-    static M: OnceLock<Regex> = OnceLock::new();
-    M.get_or_init(|| Regex::new(r#"[^\s<>()\[\]"',;:]+@[^\s<>()\[\]"',;:]+\.[A-Za-z]{2,}"#).expect("motif"))
-}
-
-/// Un IBAN en clair (lettres comprises, avec ou sans espaces) : le caviardage des incidents ne voit que les IBAN francais
-/// tout en chiffres.
-fn motif_iban() -> &'static Regex {
-    static M: OnceLock<Regex> = OnceLock::new();
-    M.get_or_init(|| Regex::new(r"\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){2,7}(?: ?[A-Z0-9]{1,4})?\b").expect("motif"))
-}
-
-fn motif_telephone() -> &'static Regex {
-    static M: OnceLock<Regex> = OnceLock::new();
-    M.get_or_init(|| Regex::new(r"(?:\+33[\s.\-]?|\b0)[1-9](?:[\s.\-]?\d{2}){4}\b").expect("motif"))
-}
+// ============================================================================================== les textes bornes
 
 /// « 12 car. », au singulier comme au pluriel.
 fn car(n: usize) -> String {
@@ -333,18 +90,11 @@ fn nb_car(s: &str) -> usize {
     s.chars().count()
 }
 
-/// Un texte libre, mis en forme : les donnees encodees (une capture, un fichier) deviennent leur taille ; NIR, IBAN, BIC,
-/// jeton, courriel et telephone deviennent ce qu'ils sont ; toute personne et la compagnie connues deviennent leur numero ;
-/// le reste passe, coupe a `limite` caracteres.
-pub fn texte_en_forme(racine: Option<&Path>, s: &str, limite: usize) -> String {
-    texte_avec(&personnes(racine), s, limite)
-}
-
-fn texte_avec(p: &Personnes, s: &str, limite: usize) -> String {
+/// Un texte libre, borne : une donnee encodee (une capture, un fichier) devient sa taille ; le reste passe, coupe a
+/// `limite` caracteres. Rien ne s'y masque : ce qui designe une personne se masque par son type, avant d'arriver ici
+/// (`socle::forme::Citable`).
+pub fn texte_borne(s: &str, limite: usize) -> String {
     let n = nb_car(s);
-    if let Some(pourquoi) = &p.inconnues {
-        return format!("(texte de {} retiré : {})", car(n), pourquoi);
-    }
     // UNE DONNEE ENCODEE (une capture en `data:`, un fichier en base64 ou en hexadecimal) : son en-tete `data:`, ou rien
     // que des caracteres de son alphabet. Un JSON compact (le detail d'un ecart d'import) a ses guillemets et ses
     // deux-points : il passe, mis en forme.
@@ -352,22 +102,7 @@ fn texte_avec(p: &Personnes, s: &str, limite: usize) -> String {
     if n > 200 && (tete.starts_with("data:") || tete.chars().all(|c| c.is_ascii_alphanumeric() || "+/=_-".contains(c))) {
         return format!("(données de {})", car(n));
     }
-    let (t, _) = crate::incidents::caviarder(s);
-    let t = motif_courriel().replace_all(&t, "[adresse courriel]").into_owned();
-    let t = motif_telephone().replace_all(&t, "[téléphone]").into_owned();
-    let mut t = motif_iban().replace_all(&t, "[IBAN]").into_owned();
-    // Un nom a des lettres : un texte qui n'en a pas (une date, un nombre) ne se cherche pas.
-    if t.chars().any(char::is_alphabetic) && p.toutes.as_ref().is_some_and(|r| r.is_match(&t)) {
-        for (r, quoi) in &p.une {
-            t = r.replace_all(&t, format!("[{}]", quoi).as_str()).into_owned();
-        }
-    }
-    let n = nb_car(&t);
-    if n > limite {
-        let coupe: String = t.chars().take(limite).collect();
-        return format!("{}… ({})", coupe, car(n));
-    }
-    t
+    compact(s, limite)
 }
 
 /// LE DETAIL D'UN INCIDENT (ce qu'un refus porte a part, l'etat d'un mois), masque par ses types (`DetailMasque`), et a
@@ -390,12 +125,6 @@ pub fn detail_en_ligne(charge: Option<&ObjetMasque>, v: &socle::masque::DetailMa
 /// LA CHARGE D'UNE ROUTE, MASQUEE PAR SES TYPES (`routes::enveloppe::Charge::a_noter`), telle que le fil la dit, bornee.
 fn charge_en_ligne(charge: &ObjetMasque) -> String {
     socle::ecriture::json_en_ligne(&bornee(Arbre::de(charge), 0))
-}
-
-/// Chaque texte deja mis en forme (une ligne du journal des incidents, au moment ou elle part), repasse sans etre coupe :
-/// une ligne notee avant qu'un salarie entre dans les fiches ne part pas avec son nom.
-pub fn texte_repasse(racine: Option<&Path>, s: &str) -> String {
-    texte_avec(&personnes(racine), s, usize::MAX)
 }
 
 /// Un texte en une ligne, coupe a `limite` caracteres.
@@ -427,16 +156,6 @@ fn bornee(a: Arbre, prof: usize) -> Arbre {
             Arbre::Liste(out)
         }
         Arbre::Table(o) => Arbre::Table(o.into_iter().map(|(k, x)| (k, bornee(x, prof + 1))).collect()),
-    }
-}
-
-/// Le texte d'une valeur simple (un texte, un nombre, un booleen, une variante sans donnee), ou `None` pour une forme
-/// composee ou nulle : la valeur d'un champ de fiche.
-fn texte_de<T: Serialize + ?Sized>(v: &T) -> Option<String> {
-    match Arbre::de(v) {
-        Arbre::Booleen(b) => Some(b.to_string()),
-        Arbre::Nombre(t) | Arbre::Texte(t) => Some(t),
-        Arbre::Nul | Arbre::Liste(_) | Arbre::Table(_) => None,
     }
 }
 
@@ -712,12 +431,12 @@ fn page_vue() -> &'static Mutex<Option<PageDite>> {
 /// Ce que la page a vu et fait depuis sa derniere demande (`X-Gestes`, le texte de l'en-tete decode) : chaque geste au
 /// fil, mis en forme ici. Un lot qui ne se lit pas se dit au fil. La valeur d'une case, et ce qu'elle coche, passent par
 /// `au_fil` (la forme de sa case, sa valeur : `routes::valeur_de_case_au_fil`), le meme masque que la charge.
-pub fn noter_gestes(racine: &Path, texte: &str, au_fil: &dyn Fn(Option<&str>, &str) -> String) {
+pub fn noter_gestes(texte: &str, au_fil: &dyn Fn(Option<&str>, &str) -> String) {
     let lot: LotDeGestes = match socle::forme::lire_texte(texte, "Les gestes de la page ne se lisent pas.") {
         Ok(l) => l,
         Err(e) => return noter_moteur(e.en_lignes_masquees()),
     };
-    let forme = |s: &str, limite: usize| texte_en_forme(Some(racine), s.trim(), limite);
+    let forme = |s: &str, limite: usize| texte_borne(s.trim(), limite);
     if let Some(p) = lot.page {
         let p = PageDite {
             ecran: forme(&p.ecran, 300),
@@ -966,7 +685,7 @@ pub fn machine(racine: &Path) -> Machine {
     let mises_a_jour: Vec<String> = match socle::fichiers::texte(&journal) {
         Ok(t) => {
             let l: Vec<&str> = t.lines().filter(|l| !l.trim().is_empty()).collect();
-            l[l.len().saturating_sub(6)..].iter().map(|x| texte_en_forme(None, &chemin_sans_session(Path::new(x)), 200)).collect()
+            l[l.len().saturating_sub(6)..].iter().map(|x| texte_borne(&chemin_sans_session(Path::new(x)), 200)).collect()
         }
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Vec::new(),
         Err(e) => vec![format!("(le journal des mises à jour ne se lit pas : {})", e)],

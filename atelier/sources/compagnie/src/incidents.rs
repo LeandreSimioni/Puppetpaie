@@ -500,14 +500,10 @@ pub fn noter(racine: &Path, n: &Note) -> R<Option<Notee>> {
         return Ok(None);
     }
     let mut trouve = Vec::new();
-    // LA FRONTIERE (`diagnostic`) passe sur ce que nul type ne masque, l'endroit, le genre et la trace, des textes : un
-    // salarie qu'ils nommeraient devient son numero, puis le caviardage. L'alarme (`caviarde`) se leve sur ce qui est
-    // ARRIVE : ce que la frontiere a deja remplace se dit quand meme. Le resume, le detail et la charge sont masques par
-    // leurs types (`PhraseMasquee`, `DetailMasque`, `ObjetMasque`) : ils ne sont que bornes.
-    let texte = |s: &str, limite: usize, trouve: &mut Vec<EtiquetteDeCaviardage>| {
-        nettoyer(s, trouve, limite);
-        nettoyer(&crate::diagnostic::texte_en_forme(Some(racine), s, limite), trouve, limite + 40)
-    };
+    // L'endroit, le genre et la trace sont des textes : le caviardage y leve l'alarme (`caviarde`) sur un NIR ou un IBAN
+    // qui y serait arrive. Le resume, le detail et la charge sont masques par leurs types (`PhraseMasquee`,
+    // `DetailMasque`, `ObjetMasque`) : ils ne sont que bornes.
+    let texte = |s: &str, limite: usize, trouve: &mut Vec<EtiquetteDeCaviardage>| nettoyer(&crate::diagnostic::texte_borne(s, limite), trouve, limite + 40);
     let ou = texte(n.ou, 200, &mut trouve);
     let genre = texte(n.quoi, 200, &mut trouve);
     let resume = crate::diagnostic::compact(n.resume.texte(), TEXTE_MAX);
@@ -908,14 +904,11 @@ pub fn oublier(racine: &Path) -> R<Option<usize>> {
 
 // -------------------------------------------------------- ce qui part chez l'editeur
 
-/// Ni le chemin du dossier de l'utilisateur (qui porte son nom de session), ni une adresse courriel ; puis la frontiere
-/// encore, au depart (`diagnostic::texte_repasse`) : une ligne notee avant qu'un salarie entre dans les fiches ne part
-/// pas avec son nom.
-fn pour_texte(racine: &Path, s: &str) -> String {
+/// Ni le chemin du dossier de l'utilisateur (qui porte son nom de session), ni une adresse courriel.
+fn pour_texte(s: &str) -> String {
     let s = sans_chemin(s);
     let s = motif_maison().replace_all(&s, "${1}[session]");
-    let s = motif_adresse().replace_all(&s, "[adresse]");
-    crate::diagnostic::texte_repasse(Some(racine), &s)
+    motif_adresse().replace_all(&s, "[adresse]").into_owned()
 }
 
 /// UN INCIDENT TEL QU'IL PART CHEZ L'EDITEUR (`POST /rapport`, `_ligne_de_rapport` du serveur) : la ligne moins son etat
@@ -944,8 +937,8 @@ pub struct PourLEditeur {
 }
 
 /// `pour_l_editeur` : ce qui part d'une ligne.
-pub fn pour_l_editeur(racine: &Path, l: &Ligne) -> PourLEditeur {
-    let t = |s: &str| pour_texte(racine, s);
+pub fn pour_l_editeur(l: &Ligne) -> PourLEditeur {
+    let t = pour_texte;
     let m = &l.machine_detail;
     let page = m.page.clone().map(|p| crate::diagnostic::PageDite {
         ecran: t(&p.ecran),
@@ -1550,7 +1543,7 @@ fn passage(racine: &Path, client: &Client, bilan: &mut BilanIncidents, tentes: &
         let mut lots: Vec<Vec<PourLEditeur>> = Vec::new();
         let mut taille = 0;
         for l in a_faire {
-            let mut c = pour_l_editeur(racine, l);
+            let mut c = pour_l_editeur(l);
             let n = alleger(&mut c);
             match lots.last_mut() {
                 Some(lot) if lot.len() < LOT && taille + n <= LOT_OCTETS => {
