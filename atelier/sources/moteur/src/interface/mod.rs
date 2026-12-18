@@ -1021,7 +1021,8 @@ impl Fenetre {
                     Err(PasPris::Interdit) => return Err(socle::echec::refus("Ce fichier ne s'enregistre pas d'ici.")),
                     Err(PasPris::Introuvable) => return Err(socle::echec::refus("Ce fichier n'est plus dans son dossier : écrivez-le de nouveau.")),
                     Err(PasPris::Panne(e)) => return Err(socle::echec::refus(socle::fichiers::panne_fichier(&e, Path::new(chemin.texte())))),
-                    Err(PasPris::PanneDeLaPorte(e) | PasPris::Refuse(e)) => return Err(e),
+                    Err(PasPris::PanneDeLaPorte(e)) => return Err(e),
+                    Err(PasPris::PasDansLArchive(pas_la)) => return Err(pas_la.refus()),
                 };
                 let enregistrer = tenu(&self.enregistrer_sous).clone();
                 let Some(enregistrer) = enregistrer else {
@@ -1518,7 +1519,7 @@ impl Fenetre {
             Err(PasPris::Introuvable) => return introuvable(),
             Err(PasPris::Panne(e)) => return panne(e),
             Err(PasPris::PanneDeLaPorte(e)) => return dit(500, e.phrase),
-            Err(PasPris::Refuse(e)) => return dit(404, e.phrase),
+            Err(PasPris::PasDansLArchive(pas_la)) => return dit(404, pas_la.refus().phrase),
         };
         let sorte = match vrai.extension().and_then(|e| e.to_str()).map(str::to_ascii_lowercase).as_deref() {
             Some("zip") => "application/zip",
@@ -2002,11 +2003,11 @@ enum PasPris {
     /// Plus dans son dossier.
     Introuvable,
     Panne(std::io::Error),
-    /// La porte des sorties du mois n'a pas pu lire ce qu'elle ouvre (l'archive d'un exercice clos, sa copie) : la
-    /// panne du disque, telle qu'elle la dit.
+    /// La porte des sorties du mois n'a pas pu lire ce qu'elle ouvre (la liste des exercices clos, l'archive d'un
+    /// exercice, sa copie, le disque) : sa panne, sa phrase dite par le nom du fichier et son exercice, sans chemin.
     PanneDeLaPorte(socle::echec::Echec),
-    /// La porte des sorties du mois ne le trouve pas (`SortiesDuMois::a_ouvrir`) : sa phrase.
-    Refuse(socle::echec::Echec),
+    /// L'archive de l'exercice clos ne le porte pas (`SortiesDuMois::a_ouvrir`).
+    PasDansLArchive(documents::sorties_du_mois::PasDansLArchive),
 }
 
 /// UN FICHIER QUE LE LOGICIEL A ECRIT SOUS LA COMPAGNIE `racine`, tel qu'il est sur le disque : seulement sous ses
@@ -2024,18 +2025,25 @@ fn fichier_ecrit_sous(racine: &Path, chemin: &socle::fichiers::CheminRelatif) ->
     let fichier = racine.join(chemin.texte());
     // Sous les sorties, le dossier qui porte le nom d'un mois, et lui seul : lu dans le chemin, sans rien demander au disque.
     let des_mois = documents::DossierDuMois::des_mois(racine);
+    let mut le_mois = None;
     if let Ok(sous) = fichier.strip_prefix(&des_mois) {
-        let du_mois = sous.components().next().map(|c| c.as_os_str()).filter(|n| socle::mois::Mois::du_nom(n).is_some());
-        permis.extend(du_mois.map(|n| des_mois.join(n)));
+        if let Some(n) = sous.components().next().map(|c| c.as_os_str()) {
+            le_mois = socle::mois::Mois::du_nom(n);
+            permis.extend(le_mois.map(|_| des_mois.join(n)));
+        }
     }
     let Some(sien) = permis.iter().find(|d| fichier.starts_with(d)) else { return Err(PasPris::Interdit) };
     // D'un mois, par la porte de ses sorties : hors de la compagnie, c'est la copie qu'elle a tiree de l'archive.
-    let fichier = match fichier.strip_prefix(&des_mois) {
-        Ok(_) => documents::sorties_du_mois::SortiesDuMois::a_ouvrir(racine, chemin).map_err(|e| match e.classe {
-            Some(socle::echec::Classe::Disque) => PasPris::PanneDeLaPorte(e),
-            _ => PasPris::Refuse(e),
-        })?,
-        Err(_) => fichier,
+    let fichier = match le_mois {
+        Some(m) => match documents::sorties_du_mois::SortiesDuMois::a_ouvrir(racine, chemin) {
+            Ok(Ok(f)) => f,
+            Ok(Err(pas_la)) => return Err(PasPris::PasDansLArchive(pas_la)),
+            Err(panne) => {
+                let dite = format!("Le fichier {} de l'exercice {} ne se lit pas.", chemin.nom(), m.annee());
+                return Err(PasPris::PanneDeLaPorte(panne.reformuler(|_| dite)));
+            }
+        },
+        None => fichier,
     };
     if !fichier.starts_with(racine) {
         return match fichier.is_file() {

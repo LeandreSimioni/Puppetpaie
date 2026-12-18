@@ -705,7 +705,7 @@ impl Engagement {
     /// (`rappel::contrat_fini_au_mois`). Son mois n'a pas de place dans le contrat (`place_du_mois` refuse) : ce mois ne
     /// le commence ni ne le finit, et rien de sa fin (bloc 62, certificat) ne s'y refait.
     pub fn fini_avant_son_mois(&self) -> bool {
-        self.contrat().fin().is_some_and(|f| f < self.mois.premier_jour())
+        contrat_fini_avant(&self.contrat(), self.mois)
     }
 
     /// La place de son mois dans le contrat (`PlaceDuMois`) : il y commence s'il debute ce mois-ci, il y finit si sa fin
@@ -3464,6 +3464,13 @@ fn unites_du_statut(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, eng: &En
 }
 
 // ------------------------------------------- le contrat qui deborde du mois
+
+/// LE CONTRAT `contrat` A-T-IL FINI AVANT LE `mois` : sa fin, dite, tombe avant le premier jour du mois. Le seul a le
+/// dire, pour l'engagement (`Engagement::fini_avant_son_mois`) comme pour sa paie ecrite
+/// (`PaieEcrite::dernier_jour_travaille`).
+pub fn contrat_fini_avant(contrat: &PeriodeOuverte, mois: Mois) -> bool {
+    contrat.fin().is_some_and(|f| f < mois.premier_jour())
+}
 
 /// LE CONTRAT `contrat` BORNE AU `mois` : la periode de paie ; refus, nommant `qui`, d'un contrat qui ne touche pas le mois.
 pub fn contrat_dans_le_mois(contrat: &PeriodeOuverte, mois: Mois, qui: &str) -> R<Periode> {

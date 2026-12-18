@@ -799,8 +799,8 @@ enum PointContrat {
     RienASigner,
 }
 
-/// Le point d'un engagement sur la ligne Documents. `PasEncore` : le dernier jour travaille du mois n'est pas venu
-/// (`EtatDocuments::des_le`) : rien ne part encore, et aucun geste ne s'offre.
+/// Le point d'un engagement sur la ligne Documents. `PasEncore` : les documents de son salarie attendent
+/// (`EtatDocuments::attente`) : rien ne part encore, seul « Voir les documents… » s'offre.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum PointDocuments {
     Fait,
@@ -924,7 +924,7 @@ impl Point {
         };
         let o = &p.etats.documents;
         // Avant le dernier jour travaille du mois, rien ne part : ni les documents, ni ceux qui se renvoient.
-        let documents = if o.des_le.is_some() && (o.caduc || !o.parti()) {
+        let documents = if o.attente.is_some() && (o.caduc || !o.parti()) {
             PointDocuments::PasEncore
         } else if o.caduc {
             PointDocuments::ARenvoyer
@@ -1556,9 +1556,8 @@ struct EtatDocuments {
     fait: Option<InstantOuJour>,
     caduc: bool,
     pourquoi: &'static str,
-    /// Le jour a partir duquel les documents de son salarie partent, quand il n'est pas venu, ou le refus d'une de ses
-    /// paies qui ne le dit pas (`documents::pas_encore`) : rien ne part avant.
-    des_le: Option<R<Jour>>,
+    /// L'attente des documents de son salarie (`documents::pas_encore`) : rien ne part tant qu'elle dure.
+    attente: Option<crate::documents::AttenteDesDocuments>,
 }
 
 impl EtatDocuments {
@@ -1581,7 +1580,7 @@ impl Etats {
         Etats {
             dpae: EtatDpae { date_changee: None, a_declarer: false, fait: None, passee: false, refusee: false, anomalies: None, certifiee: None },
             signature: Signature { fait: None, par: None, recu: None, caduc: false, contrat_a_refaire: false, pourquoi: "", inconnu: None, avenant: None, attend: None, a_demander: false, a_relever: false, cdi_en_cours: None },
-            documents: EtatDocuments { fait: None, caduc: false, pourquoi: "", des_le: None },
+            documents: EtatDocuments { fait: None, caduc: false, pourquoi: "", attente: None },
         }
     }
 }
@@ -2308,9 +2307,9 @@ impl<'a> Moteur<'a> {
     /// chaque carte dont la ligne refuse, a part, avec son refus.
     fn lignes_du_mois(&mut self, le_mois: Mois, rien_n_attend: RienNAttend) -> R<LignesDuMois> {
         // Le jour ou partent les documents de chaque salarie du mois, lu une fois : chacune de ses lignes le dit.
-        let des_le = crate::documents::pas_encore(self.ctx, le_mois, &self.departs()?, None)?;
-        let mut out = self.lignes_des_engagements(le_mois, None, rien_n_attend, Some(&des_le))?;
-        let versements = self.lignes_des_versements(le_mois, None, Some(&des_le))?;
+        let attentes = crate::documents::pas_encore(self.ctx, le_mois, &self.departs()?, None)?;
+        let mut out = self.lignes_des_engagements(le_mois, None, rien_n_attend, Some(&attentes))?;
+        let versements = self.lignes_des_versements(le_mois, None, Some(&attentes))?;
         out.lignes.extend(versements.lignes);
         out.refusees.extend(versements.refusees);
         Ok(out)
@@ -2320,9 +2319,9 @@ impl<'a> Moteur<'a> {
     /// carte se ferme et s'ouvre comme celle d'un engagement, avec ses gestes (`GestesDeLaCarte::du_versement`). Le contrat
     /// est fini : sa DPAE et son contrat sont d'avant ; ce qui part ce mois-ci est le bulletin du versement, avec les
     /// documents du mois (`envois::journal::versions_du_mois`), et sa DSN. Avec `seule`, celle de la carte de cette
-    /// adresse, lue seule (`engagement::etats::versement_a_l_adresse`). `du_mois` : le jour ou partent les documents de
-    /// chaque salarie du mois (`documents::pas_encore`), deja lu ; aucun : celui des seuls salaries de ces versements.
-    fn lignes_des_versements(&mut self, mois: Mois, seule: Option<&engagement::stock::AdresseDeLaCarte>, du_mois: Option<&HashMap<IdSalarie, R<Jour>>>) -> R<LignesDuMois> {
+    /// adresse, lue seule (`engagement::etats::versement_a_l_adresse`). `du_mois` : l'attente des documents de chaque
+    /// salarie du mois (`documents::pas_encore`), deja lue ; aucun : celle des seuls salaries de ces versements.
+    fn lignes_des_versements(&mut self, mois: Mois, seule: Option<&engagement::stock::AdresseDeLaCarte>, du_mois: Option<&HashMap<IdSalarie, crate::documents::AttenteDesDocuments>>) -> R<LignesDuMois> {
         let versements: Vec<(engagement::etats::CarteDeVersement, engagement::stock::AdresseDeLaCarte)> = match seule {
             Some(a) => engagement::etats::versement_a_l_adresse(self.ctx, mois, a)?.map(|v| (v, a.clone())).into_iter().collect(),
             None => engagement::etats::cartes_de_l_ecran(self.ctx, mois)?.versements,
@@ -2334,7 +2333,7 @@ impl<'a> Moteur<'a> {
         let departs = self.departs()?;
         let signee = crate::contrats::signature_posee(self.ctx)?;
         let leurs;
-        let des_le = match du_mois {
+        let attentes = match du_mois {
             Some(d) => d,
             None => {
                 let salaries: Vec<IdSalarie> = versements.iter().map(|(v, _)| v.salarie.clone()).collect();
@@ -2344,7 +2343,7 @@ impl<'a> Moteur<'a> {
         };
         for (v, id) in versements {
             // UNE LIGNE QUI REFUSE reste sur sa carte : les autres se lisent. Seul le disque qui refuse remonte.
-            match self.ligne_du_versement(mois, &v, &id, &departs, signee, des_le.get(&v.salarie).cloned()) {
+            match self.ligne_du_versement(mois, &v, &id, &departs, signee, attentes.get(&v.salarie).cloned()) {
                 Ok(l) => out.lignes.push(l),
                 Err(e) if e.vient_du_disque() => return Err(e),
                 Err(refus) => {
@@ -2360,9 +2359,9 @@ impl<'a> Moteur<'a> {
         Ok(out)
     }
 
-    /// La ligne du versement de rappels `v` de `mois`, d'adresse `id` (`lignes_des_versements`) ; `des_le` : ce qui fait
-    /// attendre les documents de son salarie (`documents::pas_encore`).
-    fn ligne_du_versement(&self, mois: Mois, v: &engagement::etats::CarteDeVersement, id: &engagement::stock::AdresseDeLaCarte, departs: &engagement::departs::Departs, signee: bool, des_le: Option<R<Jour>>) -> R<Ligne> {
+    /// La ligne du versement de rappels `v` de `mois`, d'adresse `id` (`lignes_des_versements`) ; `attente` : celle des
+    /// documents de son salarie (`documents::pas_encore`).
+    fn ligne_du_versement(&self, mois: Mois, v: &engagement::etats::CarteDeVersement, id: &engagement::stock::AdresseDeLaCarte, departs: &engagement::departs::Departs, signee: bool, attente: Option<crate::documents::AttenteDesDocuments>) -> R<Ligne> {
         {
             let c = &v.carte;
             // Un contrat fini a son debut et sa fin (`engagement::etats::cartes_de_l_ecran`) : sans eux, c'est un defaut.
@@ -2393,7 +2392,7 @@ impl<'a> Moteur<'a> {
             let mut etats = Etats::sans_envoi();
             // Le versement paie un travail deja fait, mais ses documents partent avec ceux de son salarie : s'ils attendent
             // le dernier jour de son travail du mois, il attend avec eux.
-            etats.documents = etat_documents(documents_le, caduc, des_le);
+            etats.documents = etat_documents(documents_le, caduc, attente);
             let vue = Vue {
                 salarie: Some(v.salarie.clone()),
                 nom: self.ctx.salaries.get(&v.salarie).map(|f| super::nom_a_l_ecran(f, &v.salarie)),
@@ -2431,10 +2430,10 @@ impl<'a> Moteur<'a> {
     }
 
     /// Les lignes des engagements de `le_mois`, et a part chaque carte qui ne se lit pas ou dont la ligne refuse, avec
-    /// son refus (`LignesDuMois`) ; avec `seul`, celle de ce contrat ou de cette carte, et elle seule. `du_mois` : le jour
-    /// ou partent les documents de chaque salarie du mois (`documents::pas_encore`), deja lu ; aucun : celui des seuls
+    /// son refus (`LignesDuMois`) ; avec `seul`, celle de ce contrat ou de cette carte, et elle seule. `du_mois` :
+    /// l'attente des documents de chaque salarie du mois (`documents::pas_encore`), deja lue ; aucun : celle des seuls
     /// salaries des lignes demandees.
-    fn lignes_des_engagements(&mut self, le_mois: Mois, seul: Option<Seule<'_>>, rien_n_attend: RienNAttend, du_mois: Option<&HashMap<IdSalarie, R<Jour>>>) -> R<LignesDuMois> {
+    fn lignes_des_engagements(&mut self, le_mois: Mois, seul: Option<Seule<'_>>, rien_n_attend: RienNAttend, du_mois: Option<&HashMap<IdSalarie, crate::documents::AttenteDesDocuments>>) -> R<LignesDuMois> {
         let mois = le_mois;
         let stock = engagement::stock::Stock::du_dossier(&self.ctx.racine, &self.ctx.lu.catalogues)?;
         let mut out = LignesDuMois::default();
@@ -2484,10 +2483,10 @@ impl<'a> Moteur<'a> {
             None => self.charger_saisie(mois, rien_n_attend)?,
             Some(_) => Rc::new(self.saisie_des_seules(mois, &cibles, rien_n_attend)?),
         };
-        // Le jour ou partent les documents de chaque salarie (`documents::pas_encore`) : celui du mois, deja lu ; pour une
-        // ligne seule, celui des seuls salaries de ses cartes, sur leurs paies validees du mois.
+        // L'attente des documents de chaque salarie (`documents::pas_encore`) : celle du mois, deja lue ; pour une ligne
+        // seule, celle des seuls salaries de ses cartes, sur leurs paies validees du mois.
         let leurs;
-        let des_le = match du_mois {
+        let attentes = match du_mois {
             Some(d) => d,
             None => {
                 let salaries: Vec<IdSalarie> = cibles.iter().filter_map(|j| etats_eng[*j].objet().carte().salarie.clone()).collect();
@@ -2502,7 +2501,7 @@ impl<'a> Moteur<'a> {
             if !cibles.contains(&j) {
                 continue;
             }
-            match self.ligne_de_l_engagement(le_mois, j, e, id, &s, des_le, &departs, signee) {
+            match self.ligne_de_l_engagement(le_mois, j, e, id, &s, attentes, &departs, signee) {
                 Ok(l) => out.lignes.push(l),
                 Err(refus) if refus.vient_du_disque() => return Err(refus),
                 Err(refus) => out.refusees.push(LigneRefusee::Engagement(engagement::stock::CarteRefusee { objet: e.objet().clone(), adresse: Some(id.clone()), refus })),
@@ -2514,7 +2513,7 @@ impl<'a> Moteur<'a> {
     /// LA LIGNE DE L'ENGAGEMENT `e` (de rang `j` dans `le_mois`, d'adresse `id`), depuis la saisie du mois `s`
     /// (`lignes_des_engagements`) : ce qui la fait refuser n'est qu'a elle.
     #[allow(clippy::too_many_arguments)]
-    fn ligne_de_l_engagement(&mut self, le_mois: Mois, j: usize, e: &engagement::etats::Etat, id: &engagement::stock::AdresseDeLaCarte, s: &SaisieMois, des_le: &HashMap<IdSalarie, R<Jour>>, departs: &engagement::departs::Departs, signee: bool) -> R<Ligne> {
+    fn ligne_de_l_engagement(&mut self, le_mois: Mois, j: usize, e: &engagement::etats::Etat, id: &engagement::stock::AdresseDeLaCarte, s: &SaisieMois, attentes: &HashMap<IdSalarie, crate::documents::AttenteDesDocuments>, departs: &engagement::departs::Departs, signee: bool) -> R<Ligne> {
         let mois = le_mois;
         let g = self.globales()?;
         {
@@ -2656,9 +2655,8 @@ impl<'a> Moteur<'a> {
                 departs.de(&p.salarie.id, n).iter().filter(|d| d.envoi == engagement::departs::Envoi::Documents && d.mois == Some(le_mois) && d.par.is_none()).map(|d| d.le).max()
             });
             let bulletin = refaire.iter().any(|a| matches!(a, ARefaire::Bulletin { mois: m, .. } if *m == mois));
-            // Le jour ou partent les documents de son salarie, s'il n'est pas venu, le meme pour toutes ses lignes du mois
-            // (`documents::pas_encore`).
-            let documents = etat_documents(documents_le, bulletin, des_le.get(&cle).cloned());
+            // L'attente des documents de son salarie, la meme pour toutes ses lignes du mois (`documents::pas_encore`).
+            let documents = etat_documents(documents_le, bulletin, attentes.get(&cle).cloned());
             let vue = Vue {
                 salarie: Some(cle.clone()),
                 nom: Some(super::nom_a_l_ecran(sal, &cle)),
@@ -3216,13 +3214,16 @@ impl<'a> Moteur<'a> {
                 // Le travail du mois n'est pas fini : le premier jour ou des documents de la case partent (« en attente » quand
                 // aucune ne dit le sien) ; rien ne part, mais la boite des documents se regarde.
                 PointDocuments::PasEncore => {
-                    let attentes: Vec<&R<Jour>> = siens.iter().filter_map(|p| p.etats.documents.des_le.as_ref()).collect();
-                    if attentes.is_empty() {
-                        return Err(erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : des documents qui ne partent pas encore ne disent pas pourquoi."));
-                    }
-                    let mots = match attentes.iter().filter_map(|a| a.as_ref().ok()).min() {
-                        Some(jour) => crate::documents::pas_encore_court(&Ok(*jour)),
-                        None => crate::documents::pas_encore_court(attentes[0]),
+                    use crate::documents::AttenteDesDocuments;
+                    let attentes: Vec<&AttenteDesDocuments> = siens.iter().filter_map(|p| p.etats.documents.attente.as_ref()).collect();
+                    let premier = attentes.iter().filter_map(|a| match a {
+                        AttenteDesDocuments::DesLe(jour) => Some(*jour),
+                        AttenteDesDocuments::Retenus(_) => None,
+                    });
+                    let mots = match (premier.min(), attentes.first()) {
+                        (Some(jour), _) => AttenteDesDocuments::DesLe(jour).court(),
+                        (None, Some(attente)) => attente.court(),
+                        (None, None) => return Err(erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : des documents qui ne partent pas encore ne disent pas pourquoi.")),
                     };
                     Groupe::de(EtatCase::EnAttente, Some(Compte::Nombre(n)), n.to_string(), mots, None, Some(envoyer_documents(le_mois, None, "Voir les documents…".into())))
                 }
@@ -3666,8 +3667,8 @@ fn carres(p: &Vue, mois: Mois, signee: bool) -> R<Vec<Carre>> {
         PointDocuments::AEnvoyer => (EtatCase::AFaire, "Documents à envoyer".to_string(), route(envoyer_documents(mois, p.salarie.clone(), "Envoyer les documents…".into()))),
         // Le travail du mois n'est pas fini : rien ne part encore, mais la boite des documents se regarde.
         PointDocuments::PasEncore => {
-            let attente = o.des_le.as_ref().ok_or_else(|| erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : des documents qui ne partent pas encore ne disent pas pourquoi."))?;
-            (EtatCase::EnAttente, format!("Ses documents {}", crate::documents::ses_documents(attente)), route(envoyer_documents(mois, p.salarie.clone(), "Voir les documents…".into())))
+            let attente = o.attente.as_ref().ok_or_else(|| erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : des documents qui ne partent pas encore ne disent pas pourquoi."))?;
+            (EtatCase::EnAttente, format!("Ses documents {}", attente.ses_documents(false)), route(envoyer_documents(mois, p.salarie.clone(), "Voir les documents…".into())))
         }
         PointDocuments::Fait | PointDocuments::ACompleter | PointDocuments::AValider => (EtatCase::Fait, format!("Documents partis {}", le_jour_de(o.fait.map(InstantOuJour::jour))?), None),
     };
@@ -3691,7 +3692,7 @@ fn carres(p: &Vue, mois: Mois, signee: bool) -> R<Vec<Carre>> {
         match pt.documents {
             PointDocuments::ARenvoyer => Some("à renvoyer".to_string()),
             PointDocuments::AEnvoyer => Some("à envoyer".to_string()),
-            PointDocuments::PasEncore => o.des_le.as_ref().map(crate::documents::pas_encore_court),
+            PointDocuments::PasEncore => o.attente.as_ref().map(crate::documents::AttenteDesDocuments::court),
             PointDocuments::Fait | PointDocuments::ACompleter | PointDocuments::AValider => None,
         },
     ];
@@ -3910,10 +3911,10 @@ pub(crate) const DOCUMENTS_CADUCS: &str = "la paie a changé depuis l'envoi";
 
 /// LA PASTILLE DOCUMENTS d'un engagement pour un mois. `parti_le` : le dernier envoi de ses documents ; `caduc` : ils
 /// sont partis, et sa paie a change depuis la version sur laquelle ils sont partis (`engagement::etats::a_refaire`) --
-/// ils ne sont plus les bons, ils sont a renvoyer ; `des_le` : le jour a partir duquel ceux de son salarie partent, quand
-/// il n'est pas venu, ou ce qui les fait attendre (`documents::pas_encore`).
-fn etat_documents(parti_le: Option<InstantOuJour>, caduc: bool, des_le: Option<R<Jour>>) -> EtatDocuments {
-    let d = EtatDocuments { fait: parti_le, caduc: false, pourquoi: "", des_le };
+/// ils ne sont plus les bons, ils sont a renvoyer ; `attente` : celle des documents de son salarie
+/// (`documents::pas_encore`).
+fn etat_documents(parti_le: Option<InstantOuJour>, caduc: bool, attente: Option<crate::documents::AttenteDesDocuments>) -> EtatDocuments {
+    let d = EtatDocuments { fait: parti_le, caduc: false, pourquoi: "", attente };
     let caduc = d.parti() && caduc;
     EtatDocuments { caduc, pourquoi: if caduc { DOCUMENTS_CADUCS } else { "" }, ..d }
 }

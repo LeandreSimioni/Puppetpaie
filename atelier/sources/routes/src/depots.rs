@@ -1328,7 +1328,7 @@ impl DeclarationEcrite {
     /// `fichier_du_test`, `fichier_de_la_declaration`) ; ce qui suit prend le chemin resolu. Un fichier qui n'y est pas
     /// se dit introuvable (`FichierAbsent`).
     pub(crate) fn ouvrir(&self, racine: &Path) -> R<PathBuf> {
-        let p = documents::sorties_du_mois::SortiesDuMois::a_ouvrir(racine, &self.chemin())?;
+        let p = documents::sorties_du_mois::SortiesDuMois::a_ouvrir(racine, &self.chemin())?.map_err(documents::sorties_du_mois::PasDansLArchive::refus)?;
         if p.is_file() {
             return Ok(p);
         }

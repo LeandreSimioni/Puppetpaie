@@ -66,27 +66,33 @@ impl PaieEcrite {
     /// remet « lors du paiement du salaire » (C. trav., L. 3243-2,
     /// `atelier/reference/sources/code-du-travail/articles-20261202.md`), et le salaire paie un travail fait.
     ///
-    /// Quand aucun jour dit ne tombe dans la periode payee (un permanent dont l'horaire ne programme aucun jour de sa
-    /// periode, un contrat dont la paie ne date pas son travail), le salaire se rapporte a sa periode (le bulletin dit
-    /// « la période […] auxquels se rapporte le salaire », R. 3243-1, 5°), et celui d'un salarie au mois la paie
-    /// « indépendante […] du nombre de jours travaillés dans le mois » (L. 3242-1, meme fichier) : le travail qu'elle
-    /// paie finit avec elle, a son dernier jour.
+    /// Un salarie au mois dont l'horaire ne programme aucun jour de sa periode payee : son salaire mensuel est
+    /// « indépendant […] du nombre de jours travaillés dans le mois » (L. 3242-1, meme fichier) et se rapporte a sa
+    /// periode (le bulletin dit « la période […] auxquels se rapporte le salaire », R. 3243-1, 5°) : le travail qu'il
+    /// paie finit avec elle, a son dernier jour. Ce fait ne vaut que pour la mensualisation, dont L. 3242-1 exclut
+    /// lui-meme les intermittents et les travailleurs temporaires : la paie d'un contrat d'usage ou a la tache qui ne
+    /// date aucun jour du mois ne dit pas quand son travail a fini, et rien ne se devine.
     ///
-    /// `None` : elle ne paie aucun travail du mois, et ne fait rien attendre : une paie sans ligne (un mois du contrat
-    /// sans paie, ou les seuls rappels d'un mois deja paye, qui paient un travail fait et n'ont pas de date a attendre),
-    /// une paie d'un contrat fini avant son mois. Refus : l'horaire que son calcul a lu ne se lit pas (sa phrase, que
-    /// le salarie seul porte).
+    /// `None` : elle ne date aucun travail du mois, et ne fait rien attendre, comme une paie de rappels : une paie sans
+    /// ligne (un mois du contrat sans paie, ou les seuls rappels d'un mois deja paye, qui paient un travail fait), une
+    /// paie d'un contrat fini avant son mois, la paie d'un contrat d'usage ou a la tache qui ne date aucun jour du mois.
+    /// Refus : l'horaire que son calcul a lu ne se lit pas, ou ses periodes et leurs fiches ne vont pas ensemble (une
+    /// paie illisible) ; sa phrase, que le salarie seul porte.
     pub fn dernier_jour_travaille(&self) -> R<Option<Jour>> {
         let e = &self.paie.engagement;
-        if e.sans_paie || e.contrat.fin().is_some_and(|f| f < e.mois.premier_jour()) {
+        if e.sans_paie || crate::contrat_fini_avant(&e.contrat, e.mois) {
             return Ok(None);
         }
-        let dit = match e.nature.proprietes()?.au_mois() {
+        Ok(match e.nature.proprietes()?.au_mois() {
             None => e.dates_travail.iter().filter(|j| j.mois_civil() == e.mois).max().copied(),
             Some(au) => {
-                // La periode et la fiche de chaque periode elementaire d'un mois decoupe, sinon celles de la paie.
+                // La periode et la fiche de chaque periode elementaire d'un mois decoupe, sinon celles de la paie : une
+                // fiche par periode, sinon la paie ne se relit pas.
                 let periodes: Vec<(socle::date::Periode, &droit::fiche::SalarieDuContrat)> = match self.paie.periodes.is_empty() {
                     true => vec![(e.periode, &self.fiches.paie)],
+                    false if self.paie.periodes.len() != self.fiches.periodes.len() => {
+                        return Err(socle::echec::paie_illisible("fiches"));
+                    }
                     false => self.paie.periodes.iter().map(|p| p.engagement.periode).zip(&self.fiches.periodes).collect(),
                 };
                 let mut dernier = None;
@@ -94,15 +100,11 @@ impl PaieEcrite {
                     let horaire = droit::conges::JoursTravailles::de_la_fiche(&sal.fiche, &au)?;
                     dernier = dernier.max(periode.jours().filter(|j| horaire.travaille(j)).last());
                 }
-                dernier
+                // Aucun jour de l'horaire dans sa periode : le salaire mensuel se rapporte a sa periode (L. 3242-1 ;
+                // R. 3243-1, 5°), et le travail qu'il paie finit avec elle.
+                Some(dernier.unwrap_or(e.periode.fin()))
             }
-        };
-        Ok(Some(match dit {
-            Some(j) => j,
-            // Aucun jour dit dans sa periode : le salaire se rapporte a sa periode (R. 3243-1, 5° ; L. 3242-1), et le
-            // travail qu'il paie finit avec elle.
-            None => e.periode.fin(),
-        }))
+        })
     }
 
     /// Le compteur de conges sans ses avertissements, pour comparer deux paies sur leurs chiffres.

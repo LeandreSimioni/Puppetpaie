@@ -409,7 +409,7 @@ pub(crate) fn reunir_pour_imprimer(sorties: &std::path::Path, quoi: &str, etiq: 
 pub(crate) fn pdf_a_imprimer(ctx: &Contexte, impression: &std::path::Path, titre: &str, dit: String) -> R<socle::ecran::FichierEcrit> {
     let chemin = documents::sorties_du_mois::SortiesDuMois::rendu(&ctx.racine, impression)?;
     let dossier = match chemin.parent() {
-        Some(d) => documents::sorties_du_mois::SortiesDuMois::a_ouvrir(&ctx.racine, &d)?,
+        Some(d) => documents::sorties_du_mois::SortiesDuMois::a_ouvrir(&ctx.racine, &d)?.map_err(documents::sorties_du_mois::PasDansLArchive::refus)?,
         None => return Err(erreur(Classe::DefautDuLogiciel, format!("Défaut du logiciel : {} n'est dans aucun dossier.", chemin))),
     };
     let dit = format!("{} : {}", chemin.nom(), dit);

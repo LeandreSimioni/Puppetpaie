@@ -230,6 +230,12 @@ impl Valide {
         }
     }
 
+    /// LA PAGE DE `mois`, EXIGEE : celle que sa validation a ecrite (`paie_ecrite`) ; une page qui ne se lit pas, ou le
+    /// refus ecrit a sa place, se refuse, et une page qui manque est a recalculer (`page_a_recalculer`).
+    pub fn page_ecrite(&self, racine: &Path, mois: Mois) -> R<Arc<PaieEcrite>> {
+        self.paie_ecrite(racine, mois)?.ok_or_else(|| page_a_recalculer(mois))
+    }
+
     /// CE QUE SA PAIE DE `mois` APPORTE A L'ANNEE (`annee::ApportALAnnee`), sans relire sa page : celui de la page que sa
     /// validation en cours vient de calculer, sinon celui que le fichier des apports du mois tient (`paies::apport`).
     /// Rien d'ecrit (une page d'avant la mise a jour, ou pas de chapitre) : la page est a recalculer
@@ -250,7 +256,7 @@ impl Valide {
     pub fn paie(&self, ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &crate::saisie::VueDuMois, i: RangDansLeMois) -> R<Paie> {
         socle::compteurs::compter(socle::compteurs::Compteur::PaiesValideesRelues);
         let mois = data.mois;
-        let x = self.paie_ecrite(&ctx.racine, mois)?.ok_or_else(|| page_a_recalculer(mois))?;
+        let x = self.page_ecrite(&ctx.racine, mois)?;
         let une = relire::saisie_d_un_engagement(data, i)?;
         Ok(paie_sur_son_ecrite(relire::paies(ctx, compagnie, &une, &[&x.paie])?.pop().ok_or_else(|| socle::echec::paie_illisible("paie"))?, &x))
     }
@@ -1964,7 +1970,7 @@ fn lire_les_apports(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaC
         for (v, a) in &lus.as_ref().map_err(Clone::clone)?.0 {
             let compte = match a {
                 Ok(crate::annee::ApportALAnnee { prevoyance: Some(c), .. }) => Ok(crate::annee::ALaLimite::Apport(*c)),
-                Ok(_) => ecrite(ctx, mois, v).and_then(|page| crate::annee::EcritALaLimite::de_la_page(&page.paie, mois.annee())).map(crate::annee::ALaLimite::Page),
+                Ok(_) => v.page_ecrite(&ctx.racine, mois).and_then(|page| crate::annee::EcritALaLimite::de_la_page(&page.paie, mois.annee())).map(crate::annee::ALaLimite::Page),
                 Err(e) => Err(e.clone()),
             };
             out.push(compte.map_err(|e| e.reformuler(|p| format!("la paie de {} : {}", qui_de(ctx, v.objet()), p))));
@@ -1974,16 +1980,10 @@ fn lire_les_apports(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaC
     crate::annee::ApportsDUnMois { versees, regularisees, intermittentes, prevoyance }
 }
 
-/// LA PAIE DU MOIS DE L'ENGAGEMENT VALIDE `v`, telle qu'elle est ecrite, ou son refus : le refus ecrit de son chapitre,
-/// ou sa page qui manque.
-fn ecrite(ctx: &Contexte, mois: Mois, v: &Valide) -> R<Arc<PaieEcrite>> {
-    v.paie_ecrite(&ctx.racine, mois)?.ok_or_else(|| page_a_recalculer(mois))
-}
-
 /// LA PAGE QUI MANQUE A UN CHAPITRE : celui d'une validation de l'ancienne forme, que la marche d'apres la mise a jour
 /// (`apres_une_mise_a_jour`) n'a pas encore ecrit. Son refus reste sur ce chapitre (`Echec::refuse_un_chapitre`) : la
 /// compagnie se lit, et les autres paies du mois partent.
-pub fn page_a_recalculer(mois: Mois) -> Echec {
+fn page_a_recalculer(mois: Mois) -> Echec {
     socle::echec::erreur(
         socle::echec::Classe::ChapitreARecalculer,
         format!("Paie de {} : pas encore recalculée depuis la mise à jour du logiciel. Ouvrez le logiciel pour la recalculer.", mois.libelle(socle::mois::Graphie::Accentuee)),
@@ -2032,7 +2032,7 @@ impl LuDUnMois {
                 None => Vec::new(),
             };
             let valides = valides.into_iter().map(|(i, v)| {
-                let e = ecrite(&ctx, mois, &v);
+                let e = v.page_ecrite(&ctx.racine, mois);
                 (i, v, e)
             });
             Ok((saisie, valides.collect()))
