@@ -1002,7 +1002,7 @@ fn ce_qu_il_faut_y_mettre(e: &socle::forme::CaseEcartee) -> R<String> {
         (Forme::Choix(_) | Forme::ChoixRendu | Forme::ChoixDUnePersonne, _) => "choisissez dans la liste.",
         _ => return Err(defaut()),
     };
-    Ok(socle::forme::case_refusee(libelle, quoi))
+    Ok(socle::forme::case_refusee(libelle, socle::forme::PhraseQuiCite::mots(quoi)).dite())
 }
 
 // ------------------------------------------------------------------ ce que les pieces attestent

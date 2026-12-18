@@ -283,7 +283,12 @@ fn ce_qu_il_faut_y_mettre(cle: &str, ecrit: Option<&str>) -> R<String> {
         Forme::OuiNon => "cochée ou non.",
         _ => "choisissez dans la liste.",
     };
-    Ok(socle::forme::case_refusee(c.champ.libelle.texte(), quoi))
+    Ok(refusee(c.champ.libelle.texte(), quoi))
+}
+
+/// La phrase d'une case refusee de la simulation (`socle::forme::case_refusee`), telle que la page la montre.
+fn refusee(libelle: &str, quoi: &'static str) -> String {
+    socle::forme::case_refusee(libelle, socle::forme::PhraseQuiCite::mots(quoi)).dite()
 }
 
 /// LES PHRASES SOUS CHAQUE CASE : ce qui ne s'y lit pas, ou ne s'y prend pas.
@@ -365,12 +370,12 @@ fn simuler(inst: &Path, s: socle::forme::SaisieDouce<ChargeSimulerUnePaie>) -> R
     let mut quantite = None;
     if let Some(q) = c.quantite {
         match StrictementPositif::<Unites>::lue(q.grandeur()) {
-            Err(_) => sous.dire(cle!(C, quantite), socle::forme::case_refusee(champ(cle!(C, quantite))?.libelle.texte(), "un nombre plus grand que zéro.")),
+            Err(_) => sous.dire(cle!(C, quantite), refusee(champ(cle!(C, quantite))?.libelle.texte(), "un nombre plus grand que zéro.")),
             Ok(_) => match &rubrique {
                 Some(r) => match QuantiteDeLigne::imprimee(r.unite, q) {
                     Ok(Some(x)) => quantite = Some(x),
-                    Ok(None) => sous.dire(cle!(C, quantite), socle::forme::case_refusee(champ(cle!(C, quantite))?.libelle.texte(), "cette rubrique ne se compte pas.")),
-                    Err(_) => sous.dire(cle!(C, quantite), socle::forme::case_refusee(champ(cle!(C, quantite))?.libelle.texte(), "un nombre entier de cachets.")),
+                    Ok(None) => sous.dire(cle!(C, quantite), refusee(champ(cle!(C, quantite))?.libelle.texte(), "cette rubrique ne se compte pas.")),
+                    Err(_) => sous.dire(cle!(C, quantite), refusee(champ(cle!(C, quantite))?.libelle.texte(), "un nombre entier de cachets.")),
                 },
                 None => {}
             },
@@ -414,7 +419,7 @@ fn simuler(inst: &Path, s: socle::forme::SaisieDouce<ChargeSimulerUnePaie>) -> R
         Some(t) => match droit::pas::TauxDePas::du_taux(t) {
             Some(x) => Some(x),
             None => {
-                sous.dire(cle!(C, taux_impot), socle::forme::case_refusee(champ(cle!(C, taux_impot))?.libelle.texte(), "un taux de 0 à 100 %, à deux décimales au plus."));
+                sous.dire(cle!(C, taux_impot), refusee(champ(cle!(C, taux_impot))?.libelle.texte(), "un taux de 0 à 100 %, à deux décimales au plus."));
                 None
             }
         },
@@ -548,7 +553,7 @@ fn calculer(racine: &Path, catalogues: &Arc<droit::catalogue::Catalogues>, c: &C
         jours.push(l.mois.jour_exige(k)?);
     }
     if !suffit(jours.len())? {
-        sous.dire(cle!(C, quantite), socle::forme::case_refusee(champ(cle!(C, quantite))?.libelle.texte(), "plus qu'un mois n'en compte."));
+        sous.dire(cle!(C, quantite), refusee(champ(cle!(C, quantite))?.libelle.texte(), "plus qu'un mois n'en compte."));
         return Ok(IssueDeLaSimulation::Attend("Une quantité qui tient dans le mois."));
     }
     match (jours.first(), jours.last()) {

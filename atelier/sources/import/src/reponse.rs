@@ -451,8 +451,8 @@ impl FicheImportee {
             .filter(|a| a.gravite == declarations::champs::Gravite::Erreur)
             // Une anomalie se dit sous le libelle de sa case ; celle d'une case sans libelle, sous son champ.
             .map(|a| match &a.libelle {
-                Some(l) => format!("{} : {}", l, a.message),
-                None => format!("{} : {}", a.champ, a.message),
+                Some(l) => format!("{} : {}", l, a.message.dite_ici()),
+                None => format!("{} : {}", a.champ, a.message.dite_ici()),
             })
             .collect();
         self.a_completer = self.etat == EtatFiche::Creee && self.fiche.nommee().is_some() && !self.fautes.is_empty();

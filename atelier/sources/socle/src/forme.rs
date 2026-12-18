@@ -51,19 +51,18 @@ thread_local! {
 /// Ce qu'une faute de forme dit quand elle ne peut pas dire ce qui est venu.
 const SANS_FORME: &str = "la valeur n'a pas la forme attendue";
 
-/// LA PLACE DE CE QUI A ETE TAPE DANS UN GABARIT (`PhraseQuiCite::au_gabarit`) : un caractere de controle, qu'aucune
-/// phrase du logiciel n'ecrit.
+/// LA PLACE D'UNE PHRASE DANS CELLE QUI LA REFORMULE (`echec::Echec::reformuler`, `PhraseQuiCite::a_la_place`) : un
+/// caractere de controle, qu'aucune phrase du logiciel n'ecrit.
 pub const A_CITER: &str = "\u{0}";
 
 /// UNE PHRASE DE REFUS QUI SAIT CE QU'ELLE CITE : des mots du logiciel, et chaque valeur venue d'ailleurs (ce qui a ete
 /// tape, un nom, un chemin, un nombre), a sa place. C'est la phrase de tout echec (`echec::Echec::phrase`). Elle ne
 /// se fait que par ses constructeurs : des mots ecrits dans le code (`mots`, `From<&'static str>`), une valeur citee
-/// (`citee`), un gabarit (`cite!` : chaque valeur inseree s'y dit comme son type le dit, `Citable`), un message libre
-/// (`libre`) ; aucun ne prend un texte compose sans dire qu'il le cite. La personne la lit entiere, par une seule
-/// methode (`dite`) : elle n'a ni `Display`, ni `Deref`, ni `Serialize` en clair. Ce qui part a l'editeur la prend
-/// masquee (`masquee`, une `PhraseMasquee`), et son `Debug` aussi. Un message qu'un type a ecrit sans dire ou il cite
-/// (`Error::custom`, hors de `refus_qui_cite`) ne se dit qu'a la personne : a l'editeur, et la ou rien ne se cite, il
-/// devient « la valeur n'a pas la forme attendue ».
+/// (`citee`), un gabarit (`cite!` : chaque valeur inseree s'y dit comme son type le dit, `Citable`) ; aucun ne prend
+/// un texte compose sans dire qu'il le cite. La personne la lit entiere, par une seule methode (`dite`) : elle n'a ni
+/// `Display`, ni `Deref`, ni `Serialize` en clair. Ce qui part a l'editeur la prend masquee (`masquee`, une
+/// `PhraseMasquee`), et son `Debug` aussi. Un message qu'un type a ecrit sans dire ou il cite (`Error::custom`, hors de
+/// `refus_qui_cite`) est un texte dont on ne sait rien : il se cite entier, et l'editeur n'en recoit que la forme.
 #[derive(Clone, PartialEq, Eq)]
 pub struct PhraseQuiCite {
     morceaux: Vec<MorceauDePhrase>,
@@ -79,8 +78,6 @@ enum MorceauDePhrase {
     Citee(String),
     /// Ce qui ne se dit que si l'on peut citer (« , pas le texte « x » »), et ce qui se dit sinon.
     SiCitee { citant: PhraseQuiCite, sinon: String },
-    /// Le message d'un type, dont on ne sait pas ou il cite.
-    Libre(String),
 }
 
 /// Comment une `PhraseQuiCite` se dit.
@@ -218,12 +215,6 @@ impl PhraseQuiCite {
         PhraseQuiCite::de(vec![MorceauDePhrase::SiCitee { citant, sinon: sinon.to_string() }])
     }
 
-    /// Le message `m` d'un type ou d'un refus, dont on ne sait pas ou il cite : la personne le lit entier, l'editeur
-    /// recoit « la valeur n'a pas la forme attendue ».
-    pub fn libre(m: &str) -> PhraseQuiCite {
-        PhraseQuiCite::de(vec![MorceauDePhrase::Libre(m.to_string())])
-    }
-
     /// LA PHRASE ENTIERE, telle que la personne qui a tape la lit : l'ecran, la reponse d'une route, un courriel. La
     /// seule facon de la lire en clair ; ce qui part a l'editeur la prend masquee (`masquee`).
     pub fn dite(&self) -> String {
@@ -284,8 +275,6 @@ impl PhraseQuiCite {
                 (MorceauDePhrase::Citee(_), Dire::SansCiter) => out.push_str(SANS_FORME),
                 (MorceauDePhrase::SiCitee { citant, .. }, Dire::Entiere | Dire::Masquee(_)) => out.push_str(&citant.en(dire)),
                 (MorceauDePhrase::SiCitee { sinon, .. }, Dire::SansCiter) => out.push_str(sinon),
-                (MorceauDePhrase::Libre(t), Dire::Entiere) => out.push_str(t),
-                (MorceauDePhrase::Libre(_), Dire::Masquee(_) | Dire::SansCiter) => out.push_str(SANS_FORME),
             }
         }
         out
@@ -742,23 +731,19 @@ pub(crate) fn retenir_le_refus_citant(p: &PhraseQuiCite) {
     }
 }
 
-/// Le refus citant que le message `m` d'un type a dit, s'il l'a dit par `refus_qui_cite` ; sinon, `m` libre.
+/// Le refus citant que le message `m` d'un type a dit, s'il l'a dit par `refus_qui_cite` ; sinon, `m`, dont on ne sait
+/// pas ou il cite : cite entier.
 fn citant_du_message(m: &str) -> PhraseQuiCite {
     match DERNIER_REFUS_CITANT.with(|d| d.borrow_mut().take()) {
         Some(p) if p.dite_ici() == m || p.masquee().texte() == m => p,
-        Some(_) | None => PhraseQuiCite::libre(m),
+        Some(_) | None => PhraseQuiCite::citee(m),
     }
 }
 
 /// LA PHRASE D'UNE CASE TAPEE QUI SE REFUSE, la seule : la case, nommee comme l'ecran la montre, et pourquoi
-/// (« Taux AT/MP : « 1 5 » ne se lit pas : on attend un taux en pourcent… »).
-pub fn case_refusee(case: &str, raison: &str) -> String {
-    format!("{} : {}", case, raison)
-}
-
-/// La meme phrase, dont la raison `raison` sait ce qu'elle cite ; le nom de la case se cite selon son type (un libelle
-/// du logiciel en clair, une cle tapee masquee).
-pub fn case_refusee_qui_cite(case: impl Citable, raison: PhraseQuiCite) -> PhraseQuiCite {
+/// (« Taux AT/MP : « 1 5 » ne se lit pas : on attend un taux en pourcent… »). La raison sait ce qu'elle cite ; le nom de
+/// la case se cite selon son type (un libelle du logiciel en clair, une cle tapee masquee).
+pub fn case_refusee(case: impl Citable, raison: PhraseQuiCite) -> PhraseQuiCite {
     crate::cite!("{} : ", case).puis(raison)
 }
 
@@ -936,7 +921,7 @@ fn case_refusee_a(phrase: &'static str, case: crate::echec::CaseDeLaSaisie, cle:
     Echec {
         classe: None,
         phrase: PhraseQuiCite::mots(phrase),
-        a_part: Some(crate::echec::APart::Case(crate::echec::CaseRefusee { case, cle, detail, ecrite_vide: false, libelle: None })),
+        a_part: Some(crate::echec::APart::Case(crate::echec::CaseRefusee { case, cle, detail, ecrite_vide: false })),
         ne: crate::echec::Naissance::ici(),
     }
 }
@@ -1982,7 +1967,7 @@ pub fn liste_en_clair(noms: &[&str]) -> String {
 
 /// UNE VALEUR VENUE, CITEE : « x » ; une valeur vide, une espace en bord ou un caractere de controle (un retour a la
 /// ligne) ne se verraient pas entre chevrons : elle s'ecrit alors echappee, entre apostrophes (`fichiers::repr`).
-pub fn citee(t: &str) -> String {
+pub fn entre_chevrons(t: &str) -> String {
     match t.is_empty() || t != t.trim() || t.chars().any(char::is_control) {
         true => crate::fichiers::repr(t),
         false => format!("« {} »", t),

@@ -25,7 +25,7 @@ fn le_tableau_de_l_accueil_porte_les_conventions_de_la_route() {
 
     let rendu: Value = routes::dans_la_fenetre(&Options::sans_compagnie(), Route::ConventionsPrises, &Charge::vide())
         .lire()
-        .unwrap_or_else(|r| panic!("conventions-prises : {}", r.phrase));
+        .unwrap_or_else(|r| panic!("conventions-prises : {}", r.phrase.dite()));
     let conventions = rendu["conventions"].as_array().unwrap();
     let lignes: Vec<&str> = bloc.lines().filter(|l| l.trim_start().starts_with("<li")).collect();
     assert_eq!(lignes.len(), conventions.len(), "le tableau n'a pas une ligne par convention de la route :\n{}", bloc);

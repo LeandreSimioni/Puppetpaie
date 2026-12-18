@@ -196,7 +196,7 @@ impl Veille {
             };
             erreur = self.passage(&sauvegarde).err();
         }
-        *tenu(&self.erreur) = erreur.map(|r| r.phrase);
+        *tenu(&self.erreur) = erreur.map(|r| r.phrase.dite());
         self.en_cours.store(false, Ordering::SeqCst);
         self.sauvegarde_en_cours.store(false, Ordering::SeqCst);
         self.etat()
@@ -248,7 +248,7 @@ impl Veille {
             Ok(Some(s)) => s,
             Ok(None) => return,
             Err(e) => {
-                *tenu(&self.erreur) = Some(e.phrase);
+                *tenu(&self.erreur) = Some(e.phrase.dite());
                 return;
             }
         };
@@ -281,7 +281,7 @@ impl Veille {
         let due = tenu(&self.sauvegarde_due).take();
         if let Some(s) = due {
             let erreur = match s.charge() {
-                Ok(c) => route(&self.racine, s.route(), &c).en_refus().err().map(|r| r.phrase),
+                Ok(c) => route(&self.racine, s.route(), &c).en_refus().err().map(|r| r.phrase.dite()),
                 Err(e) => Some(e.phrase.dite()),
             };
             if let Some(e) = erreur {

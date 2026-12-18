@@ -1919,14 +1919,11 @@ pub(crate) fn avec_les_illisibles<F: SorteDeFiche>(ctx: &Contexte, cle: Option<&
 
 /// CE QUE L'ECRAN DIT D'UNE ANOMALIE `a` DE LA FICHE `nom` : sa case, nommee comme la fiche la montre (son libelle), et
 /// son message (« Département de naissance : le NIR dit… ») ; une case sans libelle, son message seul. Jamais le nom de
-/// la case dans le code : il n'est pas fait pour l'ecran. Ce qui a ete tape s'y cite a sa place (`Anomalie::citee`).
+/// la case dans le code : il n'est pas fait pour l'ecran. Ce qui a ete tape s'y cite a sa place (`Anomalie::message`).
 fn phrase_d_anomalie(nom: NomDeFiche, a: &Anomalie) -> R<PhraseQuiCite> {
-    let raison = match &a.citee {
-        Some(p) => p.clone(),
-        None => PhraseQuiCite::libre(&a.message),
-    };
+    let raison = a.message.clone();
     Ok(match champs::champ(nom, a.champ)?.filter(|c| !c.libelle.is_empty()) {
-        Some(c) => socle::forme::case_refusee_qui_cite(c, raison),
+        Some(c) => socle::forme::case_refusee(c, raison),
         None => raison,
     })
 }

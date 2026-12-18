@@ -388,17 +388,17 @@ fn repondre(o: &Options, route: Route, rendu: R<Rendu>, journal_avant: u64) -> R
         }
         let reponse = Reponse::du_geste(route, rendu, au_journal);
         if let (Some(refus), Some(r)) = (reponse.refus(), &racine) {
-            refus_a_sa_place(r, route, &refus.phrase);
+            refus_a_sa_place(r, route, refus.phrase.dite_ici());
         }
         reponse
     })
 }
 
 /// LE REFUS `e` DE LA ROUTE `route`, s'il est celui d'une case de sa charge (`Charge::lire`, `CaseRefusee`) : sa phrase
-/// dit la case comme l'ecran la montre, et pourquoi (`socle::forme::case_refusee`), et la memoire des echecs la note ;
-/// tout autre refus, tel quel. La case ecrite vide (`CaseRefusee::ecrite_vide`) que la charge de la route exige (son
-/// champ n'est pas `Option` : `ChampDuType::obligatoire`) est une saisie a finir, un refus ordinaire qui dit de la
-/// remplir (`SaisieIncomplete`) ; ailleurs, la faute reste celle de la demande. La seule fabrique de cette phrase, quelle
+/// dit la case comme l'ecran la montre, et pourquoi (`socle::forme::case_refusee`) ; tout autre refus, tel quel.
+/// La case ecrite vide (`CaseRefusee::ecrite_vide`) que la charge de la route exige (son champ n'est pas `Option` :
+/// `ChampDuType::obligatoire`) est une saisie a finir, un refus ordinaire qui dit de la remplir (`SaisieIncomplete`) ;
+/// ailleurs, la faute reste celle de la demande. La seule fabrique de cette phrase, quelle
 /// que soit l'entree qui lit la charge (la route servie, la fenetre qui lit une charge avant elle).
 #[track_caller]
 pub fn case_nommee(route: Route, e: Echec) -> Echec {
@@ -414,10 +414,8 @@ pub fn case_nommee(route: Route, e: Echec) -> Echec {
         false => e.classe,
     };
     let libelle = libelle_de_la_case(route, &c.case);
-    let phrase = socle::forme::case_refusee_qui_cite(&libelle, detail.clone());
-    // La memoire des echecs part a l'editeur avec un incident : la phrase y est masquee (`noter_echec`).
-    socle::echec::noter_echec(classe, &phrase);
-    let case = socle::echec::CaseRefusee { detail, libelle: Some(libelle.to_string()), ..c.clone() };
+    let phrase = socle::forme::case_refusee(&libelle, detail.clone());
+    let case = socle::echec::CaseRefusee { detail, ..c.clone() };
     Echec { classe, phrase, a_part: Some(APart::Case(case)), ..e }
 }
 

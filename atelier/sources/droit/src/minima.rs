@@ -149,7 +149,7 @@ impl<'de> serde::de::Visitor<'de> for LecteurDAPersonnel {
         if texte == TOUT_LE_PERSONNEL {
             return Ok(APersonnel::ToutLePersonnel);
         }
-        Err(E::custom(format!("on attend {}, pas {}", attendu_pour(), socle::forme::citee(texte))))
+        Err(E::custom(format!("on attend {}, pas {}", attendu_pour(), socle::forme::entre_chevrons(texte))))
     }
 
     fn visit_seq<A: serde::de::SeqAccess<'de>>(self, mut liste: A) -> Result<APersonnel, A::Error> {

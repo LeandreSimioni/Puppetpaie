@@ -646,6 +646,8 @@ pub enum APart {
 pub struct CaseRefusee {
     #[serde(skip)]
     pub case: CaseDeLaSaisie,
+    /// Le chemin de la case dans la saisie : des noms de champ et des rangs, en clair vers l'editeur.
+    #[serde(serialize_with = "crate::masque::en_clair")]
     pub cle: String,
     /// Pourquoi, ce qui a ete tape cite a sa place : la personne le lit entier (la phrase que la route en fait), et il
     /// s'ecrit masque.
@@ -655,10 +657,6 @@ pub struct CaseRefusee {
     /// personne ne l'a pas remplie (`routes::case_nommee`).
     #[serde(skip)]
     pub ecrite_vide: bool,
-    /// La case comme l'ecran la montre, quand la route a fait la phrase du refus (`routes::case_nommee`) : ce qui part a
-    /// l'editeur refait cette phrase, la valeur masquee.
-    #[serde(skip)]
-    pub libelle: Option<String>,
 }
 
 /// Une phrase qui sait ce qu'elle cite s'ecrit masquee (`PhraseQuiCite::masquee`).
@@ -740,7 +738,9 @@ pub struct Lieu {
     pub chemin: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub fichier: Option<crate::fichiers::CheminRelatif>,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    /// La cle d'une donnee (un nom de champ, son chemin dans la forme, une variable du poste) : un mot du logiciel, en
+    /// clair vers l'editeur (`masque::en_clair`).
+    #[serde(skip_serializing_if = "Option::is_none", serialize_with = "crate::masque::en_clair")]
     pub cle: Option<String>,
     /// Ce qui a ete lu, ou ce que le systeme a dit : masque, il ne cite rien en clair.
     #[serde(skip_serializing_if = "Option::is_none")]

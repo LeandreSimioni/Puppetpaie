@@ -33,7 +33,7 @@ pub fn pas_de_la_liste(quoi: &'static str, valeur: &str, connues: &[&'static str
         };
         p = p.puis_mots(avant).puis_mots(c).puis_mots(" »");
     }
-    p.puis_mots(", pas ").puis_citee(crate::forme::citee(valeur))
+    p.puis_mots(", pas ").puis_citee(crate::forme::entre_chevrons(valeur))
 }
 
 /// LE CODE D'UNE VALEUR QUE SERDE ECRIT EN UN MOT : celui-la meme que sa lecture attend (`socle::ecriture::mot`).

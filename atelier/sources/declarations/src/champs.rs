@@ -1710,7 +1710,7 @@ struct Regle<'a> {
 /// `verifier_champ` : un message si la valeur saisie est fautive, sinon `None`. Une case vide n'est pas une faute : ce
 /// qu'un acte exige, il le dit a son heure (`exige_par`, `refus_des_manques`). Le message cite la valeur a sa place quand
 /// il sait ou (`PhraseQuiCite`) ; celui d'une regle qui l'ecrit dans son texte (le pays, le numero d'adherent, le code
-/// APE, la norme) part a l'editeur sans rien de la valeur (`PhraseQuiCite::libre`).
+/// APE, la norme) se cite entier, et l'editeur n'en a que la forme (`PhraseQuiCite::citee`).
 fn verifier_champ(c: Regle<'_>, valeur: MotEcrit) -> R<Option<PhraseQuiCite>> {
     let est = |k: CaseDeFiche| c.cle == k;
     if est(CasePieceSalarie::JoursTravailles.into()) {
@@ -1810,27 +1810,32 @@ pub enum Gravite {
 pub struct Anomalie {
     pub champ: CaseDeFiche,
     pub gravite: Gravite,
-    pub message: String,
+    /// CE QUI NE VA PAS, une phrase qui sait ce qu'elle cite de ce qui a ete tape ou ecrit dans une case : la page et le
+    /// LLM la lisent entiere, ce qui part a l'editeur la redit valeur masquee (`pour_l_editeur`). Relue, elle ne sait
+    /// pas ce qu'elle cite : elle se relit citee entiere.
+    #[serde(serialize_with = "message_dit", deserialize_with = "message_relu")]
+    pub message: socle::forme::PhraseQuiCite,
     pub forcable: bool,
     pub pourquoi: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub libelle: Option<String>,
-    /// LE MESSAGE, QUAND IL CITE CE QUI A ETE TAPE OU ECRIT DANS UNE CASE (`socle::forme::PhraseQuiCite`) : ce qui part a
-    /// l'editeur le redit valeur masquee (`pour_l_editeur`) ; ni la page ni le LLM ne le lisent. Aucun : le message ne
-    /// cite rien de tape, ou l'anomalie est relue.
-    #[serde(skip)]
-    pub citee: Option<socle::forme::PhraseQuiCite>,
+}
+
+/// Le message d'une anomalie, tel que la page et le LLM le lisent : entier.
+fn message_dit<S: serde::Serializer>(p: &socle::forme::PhraseQuiCite, s: S) -> Result<S::Ok, S::Error> {
+    s.serialize_str(p.dite_ici())
+}
+
+/// Le message d'une anomalie relue : un texte dont on ne sait pas ce qu'il cite, cite entier.
+fn message_relu<'de, D: serde::Deserializer<'de>>(d: D) -> Result<socle::forme::PhraseQuiCite, D::Error> {
+    String::deserialize(d).map(socle::forme::PhraseQuiCite::citee)
 }
 
 impl Anomalie {
     /// L'ANOMALIE TELLE QU'ELLE PART A L'EDITEUR (l'incident d'un refus) : sa case et sa gravite en clair, son message
     /// masque (`socle::forme::PhraseQuiCite::masquee`).
     pub fn pour_l_editeur(&self) -> AnomaliePourLEditeur {
-        let message = match &self.citee {
-            Some(p) => p.masquee(),
-            None => socle::forme::PhraseMasquee::du_texte(&self.message),
-        };
-        AnomaliePourLEditeur { champ: socle::cite!("{}", self.champ).masquee(), gravite: self.gravite, message, forcable: self.forcable }
+        AnomaliePourLEditeur { champ: socle::cite!("{}", self.champ).masquee(), gravite: self.gravite, message: self.message.masquee(), forcable: self.forcable }
     }
 }
 
@@ -1843,27 +1848,26 @@ pub struct AnomaliePourLEditeur {
     pub forcable: bool,
 }
 
-/// Ce qu'une verification constate, avant de dire si l'ecran peut passer outre ; son message, s'il cite ce qui a ete
-/// tape (`Anomalie::citee`).
+/// Ce qu'une verification constate, avant de dire si l'ecran peut passer outre.
 struct Constat {
     champ: CaseDeFiche,
     gravite: Gravite,
-    message: String,
-    citee: Option<socle::forme::PhraseQuiCite>,
+    message: socle::forme::PhraseQuiCite,
 }
 
+/// Le constat dont le message est un texte compose, dont on ne sait pas ce qu'il cite : cite entier.
 fn constat(champ: impl Into<CaseDeFiche>, gravite: Gravite, message: impl Into<String>) -> Constat {
-    Constat { champ: champ.into(), gravite, message: message.into(), citee: None }
+    Constat { champ: champ.into(), gravite, message: socle::forme::PhraseQuiCite::citee(message.into()) }
 }
 
 /// Le constat dont le message `p` cite ce qui a ete tape a sa place.
 fn constat_qui_cite(champ: impl Into<CaseDeFiche>, gravite: Gravite, p: socle::forme::PhraseQuiCite) -> Constat {
-    Constat { champ: champ.into(), gravite, message: p.dite(), citee: Some(p) }
+    Constat { champ: champ.into(), gravite, message: p }
 }
 
 impl Constat {
     fn dit(self, forcable: bool, pourquoi: impl Into<String>) -> Anomalie {
-        Anomalie { champ: self.champ, gravite: self.gravite, message: self.message, forcable, pourquoi: pourquoi.into(), libelle: None, citee: self.citee }
+        Anomalie { champ: self.champ, gravite: self.gravite, message: self.message, forcable, pourquoi: pourquoi.into(), libelle: None }
     }
 }
 
@@ -1885,8 +1889,8 @@ pub fn des_fautes(nom: NomDeFiche, fautes: &[droit::fiche::FauteDeCase]) -> R<Ve
             let sous_case = |chemin: &str| champ.and_then(|c| c.champs.as_ref()).and_then(|l| l.iter().find(|s| s.cle.to_string() == chemin));
             let message = match &f.chemin {
                 Some(chemin) => match sous_case(chemin) {
-                    Some(sous) => socle::forme::case_refusee_qui_cite(sous, f.phrase.clone()),
-                    None => socle::forme::case_refusee_qui_cite(&format!("« {} »", chemin), f.phrase.clone()),
+                    Some(sous) => socle::forme::case_refusee(sous, f.phrase.clone()),
+                    None => socle::forme::case_refusee(&format!("« {} »", chemin), f.phrase.clone()),
                 },
                 None => f.phrase.clone(),
             };
@@ -2162,8 +2166,7 @@ fn verifier<F: FicheSaisie>(donnees: &F, croises: Vec<Constat>, inactive: bool) 
             };
             if inactive && c.gravite == Gravite::Erreur {
                 c.gravite = Gravite::Avertissement;
-                c.message = format!("{} (fiche inactive : a corriger avant toute paie)", c.message);
-                c.citee = c.citee.map(|p| p.puis_mots(" (fiche inactive : a corriger avant toute paie)"));
+                c.message = c.message.puis_mots(" (fiche inactive : a corriger avant toute paie)");
             }
             c.dit(true, pourquoi)
         })
@@ -2236,7 +2239,7 @@ mod tests {
     #[test]
     fn la_fiche_entreprise_admet_un_code_des_deux_nomenclatures() {
         let faute_naf = |code: &str| -> Option<String> {
-            anomalies_d_une_case::<ChampsEntreprise>("naf", code, |f| verifier_fiche(FicheAJuger::Entreprise(f)).unwrap()).into_iter().find(|a| a.champ == CaseEntreprise::Naf.into()).map(|a| a.message)
+            anomalies_d_une_case::<ChampsEntreprise>("naf", code, |f| verifier_fiche(FicheAJuger::Entreprise(f)).unwrap()).into_iter().find(|a| a.champ == CaseEntreprise::Naf.into()).map(|a| a.message.dite())
         };
         assert_eq!(faute_naf("9001Z"), None, "NAF rev. 2");
         assert_eq!(faute_naf("9020Y"), None, "NAF 2025");

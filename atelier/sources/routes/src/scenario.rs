@@ -752,7 +752,7 @@ fn rejouer_les_gestes(
                 r.horloge.extend(jouees.into_iter().map(|p| format!("{} {}", heure(t), p)));
                 let attendu = g.a_reussi();
                 if ok != attendu {
-                    let refus: String = rep.refus().map(|e| format!(" : {}", e.phrase)).into_iter().collect();
+                    let refus: String = rep.refus().map(|e| format!(" : {}", e.phrase.dite_ici())).into_iter().collect();
                     r.ecarts.push(format!(
                         "geste {} ({} {}) : {} au rejeu, {} a l'enregistrement{}",
                         n,
@@ -1408,7 +1408,7 @@ mod enregistreur {
                 ecrit: Some(ecrit),
                 ok: Some(rep.est_rendue()),
                 // Le refus se garde, pour qui relit le scenario (le rejeu ne compare que `ok`).
-                refus: rep.refus().map(|r| r.phrase.clone()),
+                refus: rep.refus().map(|r| r.phrase.dite()),
                 ..Geste::default()
             };
             non_enregistre(self.compagnie(racine).and_then(|c| self.ecrire(&mut n, ligne(c), quand)));

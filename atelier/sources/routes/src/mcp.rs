@@ -391,7 +391,7 @@ impl ServeurDOutils {
         let texte = String::from_utf8(repondu.corps).map_err(|e| socle::echec::erreur(Classe::DefautDuLogiciel, socle::cite!("La fenêtre a répondu autre chose que du texte : {}.", e)))?;
         match repondu.code {
             200 => Ok(texte),
-            _ => Err(socle::echec::erreur(Classe::DefautDuLogiciel, socle::forme::PhraseQuiCite::libre(&texte))),
+            _ => Err(socle::echec::erreur(Classe::DefautDuLogiciel, socle::forme::PhraseQuiCite::citee(texte))),
         }
     }
 

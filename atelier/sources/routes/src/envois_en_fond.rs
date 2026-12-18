@@ -593,7 +593,7 @@ impl EnvoisEnFond {
         if let Some(e) = envois.iter_mut().find(|e| e.numero == numero) {
             e.etat = match r.issue_dite() {
                 Ok(p) => EtatDUnEnvoi::Parti(p.to_string()),
-                Err(x) => EtatDUnEnvoi::Echoue(format!("{} : l'envoi n'est pas allé au bout. {}", e.quoi, x.phrase)),
+                Err(x) => EtatDUnEnvoi::Echoue(format!("{} : l'envoi n'est pas allé au bout. {}", e.quoi, x.phrase.dite_ici())),
             };
             e.suivre = suivre;
         }

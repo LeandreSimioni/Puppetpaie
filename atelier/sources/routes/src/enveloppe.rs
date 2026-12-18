@@ -469,7 +469,11 @@ pub fn en_json<T: Dite>(t: T) -> R<Rendu> {
 pub struct Refus {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub classe: Option<Classe>,
-    pub phrase: String,
+    /// SA PHRASE, QUI SAIT CE QU'ELLE CITE (celle de son echec, `socle::echec::Echec::phrase`) : la page et le LLM la
+    /// lisent entiere (`PhraseQuiCite::dite`), ce qui part a l'editeur la redit valeur masquee (`pour_l_editeur`). Un
+    /// refus relu ne sait pas ce que sa phrase cite : elle se relit citee entiere, et l'editeur n'en a que la forme.
+    #[serde(serialize_with = "phrase_dite", deserialize_with = "phrase_relue")]
+    pub phrase: socle::forme::PhraseQuiCite,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub corriger: Option<String>,
     /// Absent quand le refus ne porte rien a part.
@@ -489,11 +493,16 @@ pub struct Refus {
     /// ne refuse pas une case tapee, ou il est relu.
     #[serde(skip)]
     pub case: Option<socle::echec::CaseRefusee>,
-    /// SA PHRASE QUI SAIT CE QU'ELLE CITE, celle de son echec (`socle::echec::Echec::phrase`) : ce qui part a l'editeur la
-    /// redit valeur masquee (`pour_l_editeur`) ; ni la page ni le LLM ne la lisent. Aucune : un refus relu, dont
-    /// l'editeur ne recoit que la forme.
-    #[serde(skip)]
-    pub citee: Option<socle::forme::PhraseQuiCite>,
+}
+
+/// La phrase d'un refus, telle que la page et le LLM la lisent : entiere.
+fn phrase_dite<S: serde::Serializer>(p: &socle::forme::PhraseQuiCite, s: S) -> Result<S::Ok, S::Error> {
+    s.serialize_str(p.dite_ici())
+}
+
+/// La phrase d'un refus relu : un texte dont on ne sait pas ce qu'il cite, cite entier (`PhraseQuiCite::citee`).
+fn phrase_relue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<socle::forme::PhraseQuiCite, D::Error> {
+    String::deserialize(d).map(socle::forme::PhraseQuiCite::citee)
 }
 
 /// CE QU'UN REFUS PORTE A PART : ce que la couche qui refuse a mis hors de la phrase, porte par le refus
@@ -655,9 +664,7 @@ impl Refus {
             Some(panne) => Some(socle::echec::APart::forme(panne)),
             None => self.a_part.map(socle::echec::APart::forme),
         };
-        // Un refus relu (sans sa phrase qui cite) ne sait pas ce que sa phrase cite : elle est libre, et l'editeur n'en
-        // recoit que la forme.
-        let phrase = self.citee.unwrap_or_else(|| socle::forme::PhraseQuiCite::libre(&self.phrase));
+        let phrase = self.phrase;
         match self.ne {
             Some(ne) => Echec { classe: self.classe, phrase, a_part, ne },
             None => Echec { classe: self.classe, a_part, ..socle::echec::refus(phrase) },
@@ -673,7 +680,7 @@ impl Refus {
         let ne = Some(e.ne.clone());
         let tiers = e.forme_a_part::<socle::echec::PanneDUnTiers>().cloned();
         let case = e.case_refusee().cloned();
-        let (classe, citee, a_part) = match e.a_part.as_ref().map(|a| APart::de(&e, a)) {
+        let (classe, phrase, a_part) = match e.a_part.as_ref().map(|a| APart::de(&e, a)) {
             None => (e.classe, e.phrase, None),
             Some(Ok(a)) => (e.classe, e.phrase, Some(a).filter(|a| !a.est_vide())),
             Some(Err(illisible)) => (
@@ -686,13 +693,12 @@ impl Refus {
             (Some(r), Some(c)) => catalogue::catalogue().iter().filter(|f| f.route == r).flat_map(|f| f.tous_les_refus()).find(|x| x.classe == c).map(|x| x.corriger.to_string()),
             _ => None,
         };
-        Refus { classe, phrase: citee.dite(), corriger, a_part, ne, tiers, case, citee: Some(citee) }
+        Refus { classe, phrase, corriger, a_part, ne, tiers, case }
     }
 
     /// Un refus de classe `classe`, en une phrase, sans rien a part : celui de la fenetre, avant ou autour d'une route.
     pub fn nouveau(classe: Classe, phrase: impl Into<socle::forme::PhraseQuiCite>) -> Refus {
-        let citee = phrase.into();
-        Refus { classe: Some(classe), phrase: citee.dite(), corriger: None, a_part: None, ne: None, tiers: None, case: None, citee: Some(citee) }
+        Refus { classe: Some(classe), phrase: phrase.into(), corriger: None, a_part: None, ne: None, tiers: None, case: None }
     }
 
     /// SA PHRASE ET CE QU'IL PORTE A PART, TELS QU'ILS PARTENT A L'EDITEUR (l'incident, le fil), masques par leur type :
@@ -700,7 +706,7 @@ impl Refus {
     /// d'une fiche (`declarations::champs::Anomalie::pour_l_editeur`), et le reste de ce qu'il porte a part par le masque
     /// des details (`socle::masque::DetailMasque`).
     pub fn pour_l_editeur(&self) -> (socle::forme::PhraseMasquee, Option<socle::masque::DetailMasque>) {
-        let phrase = self.phrase_qui_cite().masquee();
+        let phrase = self.phrase.masquee();
         let raison = self.case.as_ref().map(|c| c.detail.masquee());
         if self.a_part.is_none() && raison.is_none() {
             return (phrase, None);
@@ -714,15 +720,6 @@ impl Refus {
             reste: APart { anomalies: None, erreurs: None, ..a },
         };
         (phrase, Some(socle::masque::DetailMasque::de(&pour)))
-    }
-
-    /// SA PHRASE, QUI SAIT CE QU'ELLE CITE : celle qu'il porte ; un refus relu, qui ne sait pas ce que sa phrase cite, la
-    /// cite entiere (`PhraseQuiCite::libre`), et l'editeur n'en a que la forme.
-    fn phrase_qui_cite(&self) -> socle::forme::PhraseQuiCite {
-        match &self.citee {
-            Some(p) => p.clone(),
-            None => socle::forme::PhraseQuiCite::libre(&self.phrase),
-        }
     }
 }
 
@@ -904,8 +901,8 @@ impl Reponse {
         let r = match &self.issue {
             Err(r) => {
                 return match &r.corriger {
-                    Some(c) => format!("Refus : {}\nÀ corriger : {}\n", r.phrase, c),
-                    None => format!("Refus : {}\n", r.phrase),
+                    Some(c) => format!("Refus : {}\nÀ corriger : {}\n", r.phrase.dite_ici(), c),
+                    None => format!("Refus : {}\n", r.phrase.dite_ici()),
                 };
             }
             Ok(r) => &r.objet,
@@ -950,7 +947,7 @@ mod tests {
         ];
         for f in formes {
             let refus = Refus::de(None, Echec { a_part: Some(f), ..erreur(Classe::Refuse, "Refusé.") });
-            assert!(refus.classe != Some(Classe::DefautDuLogiciel), "{} : {:?}", refus.phrase, refus.a_part);
+            assert!(refus.classe != Some(Classe::DefautDuLogiciel), "{} : {:?}", refus.phrase.dite_ici(), refus.a_part);
         }
     }
 }
