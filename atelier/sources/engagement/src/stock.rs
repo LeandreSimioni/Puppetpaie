@@ -875,8 +875,8 @@ impl Objet {
             v.jours_contrat = Some(Jours::de_dates(premiere.jours_du_contrat()));
         }
         if let Some(lignes) = v.lignes.take() {
-            // Seule une ligne d'unites et d'heures lit sa rubrique.
-            v.lignes = Some(lignes.into_iter().map(|l| Self::heures_lues(catalogues, l, mois)).collect::<R<Vec<_>>>()?);
+            // Seule une ligne d'unites et d'heures, ou qui a des jours d'apres, lit sa rubrique.
+            v.lignes = Some(lignes.into_iter().map(|l| Self::ligne_lue(catalogues, l, mois)).collect::<R<Vec<_>>>()?);
         }
         Ok(Some(v))
     }
@@ -912,15 +912,17 @@ impl Objet {
     /// rubrique ne se lit pas (absente du catalogue, ou un catalogue de la compagnie mal decrit) reste telle qu'elle est
     /// ecrite, et la carte qui en a besoin dit pourquoi, elle seule : son calcul et le Detail de la route du mois lisent
     /// la meme rubrique (`Catalogues::rubrique`) et refusent avec sa phrase. La vue du mois ne ferme rien
-    /// pour elle (« Le logiciel est doux ») ; seul le disque qui refuse remonte (`socle::echec::de_cote`). `catalogues` :
-    /// celui de la compagnie, que seule une ligne d'unites et d'heures lit.
-    pub(crate) fn heures_lues(catalogues: &R<std::sync::Arc<droit::catalogue::Catalogues>>, l: crate::LignePaie, mois: Mois) -> R<crate::LignePaie> {
-        let crate::LignePaie::UnitesEtHeures(_) = &l else {
+    /// pour elle (« Le logiciel est doux ») ; seul le disque qui refuse remonte (`socle::echec::de_cote`). Ses jours des
+    /// mois suivants se lisent de meme, avec la part qu'une ligne ecrite avant qu'ils disent la leur leur donnait
+    /// (`LignePaie::planning_lu`). `catalogues` : celui de la compagnie, que seule lit une ligne d'unites et d'heures, ou
+    /// une ligne qui a des jours d'apres.
+    pub(crate) fn ligne_lue(catalogues: &R<std::sync::Arc<droit::catalogue::Catalogues>>, l: crate::LignePaie, mois: Mois) -> R<crate::LignePaie> {
+        if !matches!(l, crate::LignePaie::UnitesEtHeures(_)) && l.planning().is_empty() {
             return Ok(l);
-        };
+        }
         let lue = socle::echec::de_cote(catalogues.clone().and_then(|c| c.rubrique_du_code(l.rubrique(), &l.jour_de_sa_rubrique(mois))))?;
         Ok(match lue.flatten() {
-            Some(r) => l.heures_tenues(&r),
+            Some(r) => l.heures_tenues(&r).planning_lu(&r),
             None => l,
         })
     }

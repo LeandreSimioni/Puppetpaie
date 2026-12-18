@@ -1027,7 +1027,8 @@ pub(crate) fn jours_des_lignes(lignes: &[LignePaie], planning: bool) -> Vec<Date
 
 /// LES LIGNES D'UN MOIS SANS FAITS d'un contrat d'usage, tirees des lignes `source` du dernier mois qui en dit
 /// (`stock::Objet::lignes_du_planning`) : une ligne par ligne qui a des jours au planning de `mois` ou apres, a la meme
-/// rubrique, au meme taux et au meme lieu, ses jours de `mois` en dates et ceux d'apres au planning ; une par date quand
+/// rubrique, au meme taux et au meme lieu, ses jours de `mois` en dates et ceux d'apres au planning ; la quantite que ses
+/// jours de `mois` portent, leur part de celle de la ligne (`LignePaie::jours_tenus`) ; aucun n'en porte : une par date quand
 /// l'unite se compte ainsi (`ligne::QuantiteDeLigne::par_dates` : un cachet, une journee, un service, une nuitee...) ;
 /// une autre (des heures, des repas) ne se deduit pas d'un nombre de jours : quantite 0, a completer ; les heures par unite d'une ligne qui les dit, celles que la ligne portait en tete (une semaine, une ligne
 /// sans jour de son mois, une ligne ecrite avant que ses jours disent les leurs : `UnitesEtHeures::heures_ecrites`), que
@@ -1048,10 +1049,17 @@ pub(crate) fn lignes_du_planning(catalogues: &R<std::sync::Arc<droit::catalogue:
     for (l, dedans, apres) in avec_des_jours {
         let r = catalogue.rubrique(l.rubrique(), &mois.dernier_jour())?;
         let unite = r.unite;
-        let par_dates = ligne::QuantiteDeLigne::par_dates(&r, dedans.len());
-        let quantite = match par_dates {
-            Some(q) => Some(q),
-            None => ligne::QuantiteDeLigne::nulle(unite),
+        // La part que ses jours de `mois` portent (`LignePaie::jours_tenus` : la quantite de la ligne repartie sur tous ses
+        // jours) ; aucun n'en porte : une par date, ou rien, a completer.
+        let portee = dedans.iter().filter_map(DateDeLigne::quantite).try_fold(None, |s: Option<ligne::QuantiteDeLigne>, q| match s {
+            None => Some(Some(q)),
+            Some(s) => s.plus(q).map(Some),
+        });
+        let quantite = match (portee, ligne::QuantiteDeLigne::par_dates(&r, dedans.len())) {
+            (Some(Some(q)), _) => Some(q),
+            (Some(None), Some(q)) => Some(q),
+            (Some(None), None) => ligne::QuantiteDeLigne::nulle(unite),
+            (None, _) => return Err(socle::refus!("la ligne {} : la quantité de chaque jour se dit dans l'unité de sa rubrique ({}).", l.rubrique(), unite)),
         };
         lignes.push(match (l, l.avec_les_jours(dedans, apres)) {
             (_, LignePaie::Unites(x)) => LignePaie::Unites(ligne::Unites { quantite, ..x }),
@@ -1439,14 +1447,14 @@ pub(crate) fn engagements(
         let lignes = if let LectureDesCartes::Relecture(ecrites) = lecture {
             // UNE PAIE ECRITE SE RELIT TELLE QU'ELLE A ETE CALCULEE : ses lignes sont celles qu'elle a ecrites, abonnement,
             // forfait mobilites et rappels compris, et les jours travailles d'un permanent, les siens. Ses heures se
-            // refont depuis ses jours, comme celles d'une carte (`stock::Objet::heures_lues`). Ses jours sans
+            // refont depuis ses jours, comme celles d'une carte (`stock::Objet::ligne_lue`). Ses jours sans
             // remuneration ne se deduisent pas : son plafond se lit (`relire::paie_lue`).
             let ecrit = &rang.dans(ecrites).ok_or_else(|| socle::echec::paie_illisible("lignes"))?.engagement;
             dits.push(Vec::new());
             if nat.mensuelle() {
                 jours_du_mois = Some(ecrit.jours);
             }
-            let lues = ecrit.lignes.iter().cloned().map(|l| stock::Objet::heures_lues(&ctx.lu.catalogues, l, mois_dit)).collect::<R<Vec<_>>>()?;
+            let lues = ecrit.lignes.iter().cloned().map(|l| stock::Objet::ligne_lue(&ctx.lu.catalogues, l, mois_dit)).collect::<R<Vec<_>>>()?;
             Some(lues).filter(|_| nat.mensuelle() || carte.lignes.is_some())
         } else {
             let lignes = if nat.mensuelle() {
