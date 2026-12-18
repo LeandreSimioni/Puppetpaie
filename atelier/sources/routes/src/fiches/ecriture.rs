@@ -1732,18 +1732,31 @@ fn enregistrer<F: SorteDeFiche>(ctx: &Contexte, e: Enregistrement<F::Cle>) -> R<
         return Err(fiche_refusee(F::NOM, &champs::des_fautes(F::NOM, &fautes)?)?);
     }
     // PENDANT LA DEMANDE (`crate::redire`), la saisie ne sert qu'a y repondre : chaque changement redit une case
-    // illisible de cette fiche, sinon elle refuse comme le barrage, et aucun ecrivain du moteur ne tourne.
+    // illisible de cette fiche, sinon elle refuse comme le barrage, et aucun ecrivain du moteur ne tourne. ENREGISTRER
+    // SANS RIEN CHANGER N'EST JAMAIS UNE FAUTE : une autre case renvoyee telle que la fiche la montre (vide et `null`,
+    // ou sa valeur) ne change rien, et ne se refuse pas.
     if let Err(v) = ctx.rien_n_attend() {
         let attente = crate::redire::refus_d_attente(ctx, v)?;
         let illisibles = match F::brute(ctx, cle.as_ref()) {
             Some(b) => droit::fiche::cases_illisibles(b),
             None => Vec::new(),
         };
-        if !changements.0.iter().all(|ch| illisibles.contains(&F::case_changee(ch))) {
-            return Err(attente);
+        // La fiche telle que l'ecran l'a montree ; une fiche neuve part de la fiche vide, comme a l'ecriture (`preparer`).
+        let montree = F::montree(ctx, cle.as_ref()).unwrap_or_default();
+        let mut a_redire = Vec::new();
+        for ch in changements.0 {
+            if illisibles.contains(&F::case_changee(&ch)) {
+                a_redire.push(ch);
+                continue;
+            }
+            let mut apres = montree.clone();
+            F::appliquer(&mut apres, ch);
+            if !F::differentes(&montree, &apres).is_empty() {
+                return Err(attente);
+            }
         }
         let note = note.as_deref().map(str::trim).filter(|n| !n.is_empty());
-        return redire::<F>(ctx, cle, changements.0, note, forcer == Some(true), confirme == Some(true));
+        return redire::<F>(ctx, cle, a_redire, note, forcer == Some(true), confirme == Some(true));
     }
     let p = preparer::<F>(ctx, cle.as_ref(), |plate| {
         changements
