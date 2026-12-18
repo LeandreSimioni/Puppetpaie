@@ -471,6 +471,35 @@ async function caseChangee(div, x) {
   changer(div, [{ case: c.dataset.cle, valeur: v }]);
 }
 
+/** LA CASE DE LA CARTE `div` QU'UN REFUS NOMME (`a_part.cle` : `changements[i].valeur`, ou `changements[i].valeur[k].cle`
+ *  pour la case `cle` de la ligne `k` d'un bloc de lignes ; `avant` : le rang dans la charge du premier de
+ *  `changements`) : elle garde ce qu'on a tapé, se marque, et dit pourquoi (sous sa ligne, ou sous la case). La page ne
+ *  vérifie rien : elle montre la case que le moteur a nommée. Rend faux quand le refus ne nomme aucune case de la carte. */
+function marquerLaCaseRefuseeDeLaCarte(div, changements, avant, e) {
+  const a = refusDe(e).a_part;
+  const m = a && a.cle && a.detail ? /^changements\[(\d+)\]\.valeur(?:\[(\d+)\]\.([a-z_]+))?/.exec(a.cle) : null;
+  const ch = m ? changements[+m[1] - avant] : null;
+  if (!ch || typeof ch.case !== "string") return false;
+  if (m[2] === undefined) {
+    const bloc = div.querySelector(`.case[data-cle="${CSS.escape(ch.case)}"]`);
+    if (!bloc || !bloc.querySelector(":scope > [data-case]")) return false;
+    fautesDesCases(div, [{ cle: ch.case, anomalie: { gravite: "erreur", message: a.detail } }]);
+    const x = bloc.querySelector(":scope > [data-case]");
+    if (x.focus) x.focus();
+    return true;
+  }
+  const lignes = div.querySelector(`.case-lignes[data-cle="${CSS.escape(ch.case)}"]`);
+  const rangee = lignes ? [...lignes.querySelectorAll(".ligne-paie[data-ligne]")][+m[2]] : null;
+  const x = rangee ? [...rangee.querySelectorAll("[data-case][data-cle]")].find((c) => (c.dataset.cles || c.dataset.cle).split(" ")[0] === m[3]) : null;
+  if (!x) return false;
+  x.classList.add("faute");
+  const avantLui = rangee.querySelector(":scope > .ligne-sous[data-refus]");
+  if (avantLui) avantLui.remove();
+  x.closest(".ligne-paie").insertAdjacentHTML("beforeend", `<div class="ligne-sous" data-refus><span class="avis-ligne">${echapper(a.detail)}</span></div>`);
+  if (x.focus) x.focus();
+  return true;
+}
+
 /** LES CHANGEMENTS D'UNE CARTE, ÉCRITS : la route écrit son brouillon (`enregistrer-saisie`) ; sur un engagement validé,
  *  le brouillon posé par-dessus lui, qui reste validé. La carte se redessine de ce qu'elle rend. */
 async function changer(div, changements) {
@@ -479,18 +508,23 @@ async function changer(div, changements) {
   fermerLaVisee(div);
   noteSaisie("Enregistrement…");
   let r;
+  // Le rang du premier de ces changements dans la charge envoyée (après ceux d'une carte proposée).
+  let avant = 0;
   try {
     // La carte visée se lit à son tour : une carte neuve écrite par l'appel d'avant a désormais son identité. Une carte
     // proposée pas encore écrite s'écrit par le geste que sa route a rendu (`enregistrer`), ses changements d'abord.
     r = await aSonTour(() => {
       const g = !div.dataset.engagement && div._proposee;
+      avant = g ? g.charge.changements.length : 0;
       if (g) return api(g.route, { ...g.charge, changements: g.charge.changements.concat(changements) });
       return api(ROUTES_DES_CARTES.enregistrer, { mois, changements, carte: carteVisee(div) });
     });
   } catch (e) {
     noteSaisie(`${motDe("non_enregistre")} ${e.message}`);
     dire(e, "erreur");
-    dessinerCarte(div);
+    // Une valeur que la route refuse reste telle qu'on l'a tapée, sur la case qu'elle nomme, avec ce qui ne va pas :
+    // illisible n'est pas vide. Sans case nommée, la carte revient à ce qui est écrit.
+    if (!marquerLaCaseRefuseeDeLaCarte(div, changements, avant, e)) dessinerCarte(div);
     return;
   }
   poserLaCarteEcrite(div, r);
