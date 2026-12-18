@@ -1734,24 +1734,37 @@ fn enregistrer<F: SorteDeFiche>(ctx: &Contexte, e: Enregistrement<F::Cle>) -> R<
     // PENDANT LA DEMANDE (`crate::redire`), la saisie ne sert qu'a y repondre : chaque changement redit une case
     // illisible de cette fiche, sinon elle refuse comme le barrage, et aucun ecrivain du moteur ne tourne. ENREGISTRER
     // SANS RIEN CHANGER N'EST JAMAIS UNE FAUTE : une autre case renvoyee telle que la fiche la montre (vide et `null`,
-    // ou sa valeur) ne change rien, et ne se refuse pas.
+    // sa valeur, ou ce que la route `fiche` y propose, `SorteDeFiche::proposer`) ne change rien, et ne se refuse pas.
+    // Sans fiche montree (`montree`), rien ne dit ce que l'ecran montrait : la case ne se met pas de cote.
     if let Err(v) = ctx.rien_n_attend() {
         let attente = crate::redire::refus_d_attente(ctx, v)?;
         let illisibles = match F::brute(ctx, cle.as_ref()) {
             Some(b) => droit::fiche::cases_illisibles(b),
             None => Vec::new(),
         };
-        // La fiche telle que l'ecran l'a montree ; une fiche neuve part de la fiche vide, comme a l'ecriture (`preparer`).
-        let montree = F::montree(ctx, cle.as_ref()).unwrap_or_default();
+        let montree = F::montree(ctx, cle.as_ref());
+        // La fiche telle que la route `fiche` la montre a l'ouverture : avec ce qu'elle propose dans ses cases vides.
+        let proposee = match &montree {
+            Some(m) => {
+                let mut p = m.clone();
+                F::proposer(&mut p, None)?;
+                Some(p)
+            }
+            None => None,
+        };
         let mut a_redire = Vec::new();
         for ch in changements.0 {
-            if illisibles.contains(&F::case_changee(&ch)) {
+            let k = F::case_changee(&ch);
+            if illisibles.contains(&k) {
                 a_redire.push(ch);
                 continue;
             }
+            let (Some(montree), Some(proposee)) = (montree.as_ref(), proposee.as_ref()) else { return Err(attente) };
             let mut apres = montree.clone();
             F::appliquer(&mut apres, ch);
-            if !F::differentes(&montree, &apres).is_empty() {
+            let comme_ecrite = F::differentes(montree, &apres).is_empty();
+            let comme_proposee = !F::differentes(proposee, &apres).contains(&k);
+            if !comme_ecrite && !comme_proposee {
                 return Err(attente);
             }
         }
