@@ -189,6 +189,16 @@ fn du_mois<'a>(racine: &Path, etats: &'a crate::etapes::LesDeuxEtats, envois: cr
     Ok(DuMois { bilan, mot_de_passe_pose: pose, envois: envois.dits })
 }
 
+/// LES ETAPES DE `mois` TELLES QU'`etat-du-mois` LES REND, ou son refus a leur place : ce que l'ecriture d'une carte
+/// (`enregistrer-saisie`) rend avec elle, pour que la page les peigne sans relire le mois.
+pub(crate) fn etapes_du_mois(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, mois: Mois) -> Reponse {
+    let lu = crate::redire::preuve(ctx).and_then(|p| crate::etapes::les_deux_etats(ctx, compagnie, mois, p)).and_then(|etats| {
+        let dit = du_mois(&ctx.racine, &etats, crate::envois_en_fond::EnvoisDuMois::de(&ctx.racine, mois))?;
+        en_json(dit)
+    });
+    Reponse::de(Route::EtatDuMois, lu)
+}
+
 /// TOUT L'ECRAN D'UN MOIS, tel que la page le lit (`chargerMois`) : la phrase de ses etapes, le mois, ses pieces
 /// (`pieces`, chacune la lecture qui la rend) et `lectures` (la reponse de ces lectures, une entree par route, au format
 /// d'une reponse de la page).

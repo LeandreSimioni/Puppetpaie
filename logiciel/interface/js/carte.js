@@ -507,15 +507,16 @@ async function changer(div, changements) {
   redessinerSousLeCurseur(div);
   // Le mois tel que la route l'a écrit (`apercu`) : le net de la carte et les nombres du mois se montrent de sa réponse.
   await calculerApercu(r.apercu, true);
-  relireCeQuiSuitLaCarte(mois);
+  peindreCeQuiSuitLaCarte(mois, r);
 }
 
-/** CE QUI DÉPEND D'UNE CARTE QU'ON VIENT D'ÉCRIRE, relu par ses routes : les étapes du mois (une carte qui se complète
- *  n'est plus « à compléter », une carte de plus compte dans la DSN) et l'état de chaque engagement. Les imprévus et
- *  l'historique ne dépendent pas d'un brouillon : ils se relisent à la validation, ou quand le mois s'affiche. */
-function relireCeQuiSuitLaCarte(mois) {
-  if (MOIS_AFFICHE !== mois) return;
-  Promise.allSettled([dessinerActions(mois), dessinerEtatsDesEngagements(mois)]);
+/** CE QUI DÉPEND D'UNE CARTE QU'ON VIENT D'ÉCRIRE, tel que la réponse de son écriture le rend (`r`) : son état est sur
+ *  sa carte (`carte`, posée par `poserLaCarteRendue`), les étapes du mois dans `etat_du_mois` (une carte qui se complète
+ *  n'est plus « à compléter », une carte de plus compte dans la DSN) ; rien ne se relit. Les imprévus et l'historique ne
+ *  dépendent pas d'un brouillon : ils se relisent à la validation, ou quand le mois s'affiche. */
+function peindreCeQuiSuitLaCarte(mois, r) {
+  if (MOIS_AFFICHE !== mois || !r.etat_du_mois) return;
+  dessinerActions(mois, r.etat_du_mois);
 }
 
 /** LA CARTE `div` ÉCRITE, telle que `enregistrer-saisie` la rend (`r`) : son identité, son brouillon, ce qu'elle montre. */
@@ -622,7 +623,7 @@ async function apresUneEcritureDuMois(x) {
       poserLaCarteEcrite(div, r);
       redessinerSousLeCurseur(div);
       await calculerApercu(r.apercu, true);
-      relireCeQuiSuitLaCarte(mois);
+      peindreCeQuiSuitLaCarte(mois, r);
       return;
     }
   }
@@ -722,7 +723,8 @@ function peindreLaPaie(div) {
 }
 
 /** LE MONTANT DE CHAQUE LIGNE, tel que la paie rendue le dit (`carte.lignes`), sous la colonne du montant : il suit la
- *  touche, même quand la carte ne se redessine pas sous les doigts (`onYTape`). */
+ *  touche, même quand la carte ne se redessine pas sous les doigts (`onYTape`). Un montant `null` vide sa cellule ; un
+ *  montant qui arrive s'y pose (la cellule est toujours là, `montantDeLaLigne`). */
 function peindreLesMontantsDesLignes(div) {
   const r = rendueDe(div);
   if (!r) return;
@@ -730,7 +732,7 @@ function peindreLesMontantsDesLignes(div) {
     const i = +rangee.dataset.ligne;
     const rendue = r.lignes.find((x) => x.ligne === i);
     const cellule = rangee.querySelector(":scope > .colonne.montant-rendu");
-    if (cellule && rendue && rendue.montant != null) cellule.outerHTML = montantDeLaLigne(rendue, i);
+    if (cellule) cellule.outerHTML = montantDeLaLigne(rendue, i);
   });
 }
 
