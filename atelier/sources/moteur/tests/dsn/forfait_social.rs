@@ -81,6 +81,11 @@ fn centimes(v: &str) -> i64 {
     e.parse::<i64>().unwrap() * 100 + format!("{:0<2}", c).parse::<i64>().unwrap()
 }
 
+/// La paie de la page de `salarie` en `mois` (`outils::paie_ecrite` rend la page, la paie est dessous).
+fn paie_de(c: &Path, mois: &str, salarie: &str) -> Value {
+    paie_ecrite(c, mois, salarie, None)["paie"].clone()
+}
+
 /// La ligne de cotisation du forfait social de la paie ecrite (son id, `droit::forme_bareme::FORFAIT_SOCIAL`), s'il y en a.
 fn ligne_du_forfait_social(paie: &Value) -> Option<&Value> {
     paie["lignes"].as_array().unwrap_or_else(|| panic!("une paie ecrite a ses lignes : {}", paie)).iter().find(|l| l["id"] == "forfait_social")
@@ -103,7 +108,7 @@ fn sous(v: &[(String, String)], apres: &str, code: &str, rubrique: &str) -> Vec<
 #[test]
 fn onze_salaries_cinq_annees_de_suite_le_forfait_social_est_du() {
     let (c, dsn) = novembre_a([11; 5], true, "onze");
-    let paie = paie_ecrite(&c, "2026-11", "FULLER", None);
+    let paie = paie_de(&c, "2026-11", "FULLER");
     let ligne = ligne_du_forfait_social(&paie).unwrap_or_else(|| panic!("le bulletin porte le forfait social : {}", paie));
     let base = centimes(ligne["base"].as_str().unwrap());
     assert!(base > 0, "l'assiette du forfait social, la prevoyance patronale : {}", ligne);
@@ -125,7 +130,7 @@ fn onze_salaries_cinq_annees_de_suite_le_forfait_social_est_du() {
 #[test]
 fn une_annee_sous_onze_et_le_seuil_n_est_pas_franchi() {
     let (c, dsn) = novembre_a([15, 15, 15, 15, 5], false, "quinze-puis-cinq");
-    let paie = paie_ecrite(&c, "2026-11", "FULLER", None);
+    let paie = paie_de(&c, "2026-11", "FULLER");
     assert!(ligne_du_forfait_social(&paie).is_none(), "{}", paie);
     let fuller = individu(&dsn, "FULLER");
     assert!(sous(&fuller, "S21.G00.78.001", "05", "S21.G00.78.004").is_empty(), "{:?}", fuller);
@@ -139,10 +144,11 @@ fn une_annee_sous_onze_et_le_seuil_n_est_pas_franchi() {
 /// au plus 12 % du plafond ; « Le montant annuel » qui la depasse entre dans la base des cotisations, la paie qui la
 /// franchit portant ce que l'annee n'avait pas encore reintegre. Les Faisceaux paient SVOBODA, en CDI depuis le
 /// 01/01/2026, 2 500 € par mois, avec un contrat de prevoyance a 12 % de la tranche 1 a la charge de l'employeur : 300 €
-/// par mois. Les paies de janvier a octobre n'excedent rien et s'ecrivent sans la cle `prevoyance_reintegree`, telles
-/// qu'une paie d'avant la limite : celles de novembre et de decembre les lisent sans refus, et portent chacune ce que
-/// le cumul de l'annee depasse et que les mois d'avant n'avaient pas reintegre. La DSN de decembre declare la base brute
-/// avec l'excedent, et l'excedent en composant 04 (`declarations::dsn`, bloc S21.G00.79).
+/// par mois, ses seules garanties. La limite, en 2026 (plafond annuel 48 060 €, ses parts a l'euro) : 2 884 € (6 %) plus
+/// 1,5 % de la remuneration, au plus 5 767 € (12 %). En novembre, 3 300 € de contributions, 2 884 + 412,50 = 3 296,50 € de
+/// limite : 3,50 € reintegres. En decembre, 3 600 € pour 2 884 + 450 = 3 334 € : 266 € sur l'annee, dont 262,50 € en
+/// decembre. De janvier a octobre, rien : ni la cle `prevoyance_reintegree`, ni composant 04 dans la DSN. Celle de
+/// decembre declare la base brute avec l'excedent, et l'excedent en composant 04 (`declarations::dsn`, bloc S21.G00.79).
 #[test]
 fn la_prevoyance_au_dela_de_la_limite_entre_dans_la_base_de_la_paie_et_de_la_dsn() {
     let d = dossier_de_test("forfait_social", "limite_prevoyance");
@@ -161,49 +167,39 @@ fn la_prevoyance_au_dela_de_la_limite_entre_dans_la_base_de_la_paie_et_de_la_dsn
     let cdi = json!({"salarie": "SVOBODA", "nature": "cdi", "debut": "2026-01-01", "salaire_mensuel": 2500, "quotite_contrat": nombre("151.67")});
     let id = json!(identite(&c, le_mois("2026-01"), "SVOBODA", None));
     reussi(&valider(&c, "2026-01", Some(&id), &cdi, "2026-01-05"));
-    for m in 2..=12 {
-        reussi(&valider_la_carte(&c, le_mois(&format!("2026-{:02}", m)), "SVOBODA", &format!("2026-{:02}-25", m)));
-    }
+    // La validation de janvier ecrit les mois suivants du CDI, chacun lisant ceux d'avant.
 
-    // Le plafond annuel de 2026 (48 060 €) ; ses parts arrondies a l'euro (`droit::plafond::limite_de_la_prevoyance`).
-    let pass: i64 = 4_806_000;
-    let a_l_euro = |c: i64| (c + 50) / 100 * 100;
-    let limite = |remuneration: i64| (a_l_euro(pass * 6 / 100) + (remuneration * 15 + 500) / 1000).min(a_l_euro(pass * 12 / 100));
-    let montant = |v: &Value| -> i64 {
-        match v {
-            Value::Null => 0,
-            Value::String(s) => match s.strip_prefix('-') {
-                Some(n) => -centimes(n),
-                None => centimes(s),
-            },
-            autre => centimes(&autre.to_string()),
+    // Novembre : 3,50 € ; decembre : 262,50 € ; rien avant.
+    let attendue = |m: u32| -> Option<i64> {
+        match m {
+            11 => Some(350),
+            12 => Some(26_250),
+            _ => None,
         }
     };
-    let (mut contributions, mut remuneration, mut reintegree) = (0i64, 0i64, 0i64);
-    let mut attendue = Vec::new();
+    let ecrit = |v: &Value| centimes(v.as_str().unwrap_or_else(|| panic!("un montant ecrit : {}", v)));
     for m in 1..=12 {
         let mois = format!("2026-{:02}", m);
-        let paie = paie_ecrite(&c, &mois, "SVOBODA", None);
-        let lignes = paie["lignes"].as_array().unwrap_or_else(|| panic!("la paie de {} : {}", mois, paie));
-        let prevoyance = lignes.iter().find(|l| l["id"] == "prevoyance").unwrap_or_else(|| panic!("la prevoyance de {} : {}", mois, paie));
-        assert_eq!(montant(&prevoyance["montant_pat"]), 30_000, "12 % de 2 500 € en {} : {}", mois, prevoyance);
-        contributions += lignes.iter().filter(|l| l["id"] == "prevoyance" || l["id"] == "mutuelle").map(|l| montant(&l["montant_pat"])).sum::<i64>();
-        remuneration += montant(&paie["brut"]);
-        let du_mois = (contributions - limite(remuneration)).max(0) - reintegree;
-        reintegree += du_mois;
-        assert_eq!(montant(&paie["prevoyance_reintegree"]), du_mois, "l'excedent de {} : {}", mois, paie);
-        if m <= 10 {
-            assert!(paie.get("prevoyance_reintegree").is_none(), "une paie sans excedent n'ecrit pas la cle : {}", paie);
+        let page = paie_ecrite(&c, &mois, "SVOBODA", None);
+        let paie = &page["paie"];
+        assert_eq!(ecrit(&paie["brut"]), 250_000, "2 500 € en {} : {}", mois, paie);
+        // Ce que le code compte pour la limite, toutes les garanties de la paie : ce que son apport a l'annee porte.
+        assert_eq!(ecrit(&page["annee"]["prevoyance"]["contributions"]), 30_000, "les garanties de {}, 12 % de 2 500 € : {}", mois, page["annee"]);
+        match attendue(m) {
+            None => assert!(paie.get("prevoyance_reintegree").is_none(), "{} n'excede rien : {}", mois, paie),
+            Some(a) => assert_eq!(ecrit(&paie["prevoyance_reintegree"]), a, "l'excedent de {} : {}", mois, paie),
         }
-        attendue.push(du_mois);
+        let r = route(&c, "depot-apercu", json!({"quoi": "dsn", "mois": mois}), "2026-12-28");
+        let dsn = std::fs::read_to_string(reussi(&r)["fichier"].as_str().unwrap()).unwrap();
+        let svoboda = individu(&dsn, "SVOBODA");
+        let composant_04 = sous(&svoboda, "S21.G00.79.001", "04", "S21.G00.79.004");
+        match m {
+            12 => {
+                assert_eq!(sous(&svoboda, "S21.G00.78.001", "03", "S21.G00.78.004"), vec!["2762.50".to_string()], "la base brute, excedent compris : {:?}", svoboda);
+                assert_eq!(composant_04, vec!["262.50".to_string()], "l'excedent en composant 04 : {:?}", svoboda);
+            }
+            11 => assert_eq!(composant_04, vec!["3.50".to_string()], "l'excedent en composant 04 : {:?}", svoboda),
+            _ => assert!(composant_04.is_empty(), "aucun composant 04 en {} : {:?}", mois, svoboda),
+        }
     }
-    assert!(attendue[10] > 0 && attendue[11] > 0, "novembre et decembre depassent la limite : {:?}", attendue);
-
-    let r = route(&c, "depot-apercu", json!({"quoi": "dsn", "mois": "2026-12"}), "2026-12-28");
-    let dsn = std::fs::read_to_string(reussi(&r)["fichier"].as_str().unwrap()).unwrap();
-    let svoboda = individu(&dsn, "SVOBODA");
-    let brut = montant(&paie_ecrite(&c, "2026-12", "SVOBODA", None)["brut"]);
-    let ecrit = |c: i64| format!("{}.{:02}", c / 100, c % 100);
-    assert_eq!(sous(&svoboda, "S21.G00.78.001", "03", "S21.G00.78.004"), vec![ecrit(brut + attendue[11])], "la base brute, excedent compris : {:?}", svoboda);
-    assert_eq!(sous(&svoboda, "S21.G00.79.001", "04", "S21.G00.79.004"), vec![ecrit(attendue[11])], "l'excedent en composant 04 : {:?}", svoboda);
 }
