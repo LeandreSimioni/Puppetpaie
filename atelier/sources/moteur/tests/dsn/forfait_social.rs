@@ -1,14 +1,15 @@
-//! LE FORFAIT SOCIAL SUR LES CONTRIBUTIONS PATRONALES DE PREVOYANCE, A PARTIR DE ONZE SALARIES. CSS L. 137-15 : la
-//! contribution « à la charge de l'employeur » sur ce qui va a la CSG et sort de l'assiette des cotisations, dont ne sont
-//! pas redevables « les employeurs de moins de onze salariés au titre des contributions versées [...] pour le financement
-//! de prestations complémentaires de prévoyance » ; L. 137-16 : 8 % ; l'effectif, celui de L. 130-1, II (cinq annees
-//! civiles consecutives) ; BOSS, protection sociale complementaire, § 50, et assiette generale, § 480
-//! (`atelier/reference/sources/boss/`). Au nominatif, la base 05 et la cotisation 071 ; au bordereau, le CTP 479 (table
-//! d'equivalence de l'Urssaf, `atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv`).
+//! LE FORFAIT SOCIAL SUR LES CONTRIBUTIONS PATRONALES DE PREVOYANCE, A PARTIR DE ONZE SALARIES. BOSS, assiette generale,
+//! § 480 (`atelier/reference/sources/boss/boss-assiette-generale-20260801.txt`) : il « n’est pas dû sur [...] les
+//! contributions patronales au financement de prestations complémentaires de prévoyance, pour les entreprises qui
+//! emploient moins de 11 salariés » (CSS L. 137-15) ; son taux, 8 % (CSS L. 137-16) ; l'effectif, celui du code de la
+//! securite sociale (L. 130-1, II : le seuil est franchi quand il est atteint cinq annees civiles consecutives,
+//! `contexte::EffectifsParAnnee::atteint`). Au nominatif, la base 05 et la cotisation 071 ; au bordereau, le CTP 479
+//! (table d'equivalence de l'Urssaf, `atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv`).
 //!
 //! Les Treteaux du banc paient FULLER, artiste intermittent, deux cachets en novembre 2026 : sa prevoyance patronale est
-//! l'assiette. A quinze salaries depuis cinq ans, le bulletin porte le forfait social, la DSN sa base 05, sa cotisation 071 a
-//! 8 % et le CTP 479 ; a cinq, rien de tout cela.
+//! l'assiette. Onze salaries chacune des cinq annees d'avant : le bulletin porte le forfait social a 8 % de sa base au
+//! centime, la DSN sa base 05, sa cotisation 071 et le CTP 479. Quinze de 2021 a 2024, puis cinq en 2025 : le seuil n'est
+//! pas franchi, rien de tout cela.
 
 use std::path::{Path, PathBuf};
 
@@ -19,10 +20,11 @@ use crate::outils::{dossier_de_test, ecrire, individu, le_mois, paie_ecrite, pai
 
 const JOUR: &str = "2026-12-01";
 
-/// Les Treteaux du banc, la carte de FULLER de novembre 2026 encore en saisie, avec `effectif` salaries chacune des cinq
-/// annees civiles d'avant 2026, et la surcouche qu'un tel effectif demande (`seuils_effectif` du socle 2026 : la formation
-/// a 1 % a partir de onze, le versement mobilite dit). La carte validee ensuite ; la DSN de novembre, son texte.
-fn novembre_a(effectif: u32, test: &str) -> (PathBuf, String) {
+/// Les Treteaux du banc, la carte de FULLER de novembre 2026 encore en saisie, avec `effectifs` salaries de 2021 a 2025.
+/// `du` : le seuil est franchi, et la compagnie a la surcouche qu'un tel effectif demande (`seuils_effectif` du socle
+/// 2026 : la formation a 1 % a partir de onze, le versement mobilite dit). La carte validee ensuite ; la DSN de novembre,
+/// son texte.
+fn novembre_a(effectifs: [u32; 5], du: bool, test: &str) -> (PathBuf, String) {
     let d = dossier_de_test("forfait_social", test);
     let sc = d.join("scenario");
     std::fs::create_dir_all(&sc).unwrap();
@@ -30,9 +32,9 @@ fn novembre_a(effectif: u32, test: &str) -> (PathBuf, String) {
     let debut: Vec<&str> = gestes.lines().take_while(|l| !l.contains("\"geste\":\"jour\"")).collect();
     std::fs::write(sc.join("gestes.jsonl"), debut.join("\n") + "\n").unwrap();
     let (_, c) = rejouer_dossier(&sc, &d);
-    let annees: serde_json::Map<String, Value> = (2021..=2025).map(|a| (a.to_string(), json!({"A01": {"valeur": effectif}}))).collect();
+    let annees: serde_json::Map<String, Value> = (2021..=2025).zip(effectifs).map(|(a, n)| (a.to_string(), json!({"A01": {"valeur": n}}))).collect();
     ecrire(&c, "config/effectifs.json", &json!({"quoi": "effectifs du banc", "annees": annees}));
-    if effectif >= 11 {
+    if du {
         let mut bareme = surcouche_ecrite(&c);
         fondre(
             &mut bareme,
@@ -72,16 +74,16 @@ fn fondre(dessous: &mut Value, dessus: Value) {
     }
 }
 
-/// Un montant positif de la norme (« 123.45 »), en centimes.
+/// Un montant positif ecrit (« 123.45 », « 27.3 », « 300 »), en centimes.
 fn centimes(v: &str) -> i64 {
-    let (e, c) = v.split_once('.').unwrap_or((v, "00"));
-    e.parse::<i64>().unwrap() * 100 + c.parse::<i64>().unwrap()
+    let (e, c) = v.split_once('.').unwrap_or((v, ""));
+    assert!(c.len() <= 2, "un montant au centime : {}", v);
+    e.parse::<i64>().unwrap() * 100 + format!("{:0<2}", c).parse::<i64>().unwrap()
 }
 
-/// Le bulletin porte-t-il la ligne du forfait social (son libelle, ou son id) ?
-fn porte_le_forfait_social(paie: &Value) -> bool {
-    let s = paie.to_string();
-    s.contains("Forfait social") || s.contains("forfait_social")
+/// La ligne de cotisation du forfait social de la paie ecrite (son id, `droit::forme_bareme::FORFAIT_SOCIAL`), s'il y en a.
+fn ligne_du_forfait_social(paie: &Value) -> Option<&Value> {
+    paie["lignes"].as_array().unwrap_or_else(|| panic!("une paie ecrite a ses lignes : {}", paie)).iter().find(|l| l["id"] == "forfait_social")
 }
 
 /// Les valeurs de `rubrique` qui suivent chaque `apres` = `code` dans `v`, jusqu'au bloc suivant de la meme rubrique.
@@ -99,32 +101,32 @@ fn sous(v: &[(String, String)], apres: &str, code: &str, rubrique: &str) -> Vec<
 }
 
 #[test]
-fn a_onze_salaries_la_prevoyance_patronale_paie_le_forfait_social() {
-    let (c, dsn) = novembre_a(15, "quinze");
+fn onze_salaries_cinq_annees_de_suite_le_forfait_social_est_du() {
+    let (c, dsn) = novembre_a([11; 5], true, "onze");
     let paie = paie_ecrite(&c, "2026-11", "FULLER", None);
-    assert!(porte_le_forfait_social(&paie), "le bulletin porte le forfait social : {}", paie);
+    let ligne = ligne_du_forfait_social(&paie).unwrap_or_else(|| panic!("le bulletin porte le forfait social : {}", paie));
+    let base = centimes(ligne["base"].as_str().unwrap());
+    assert!(base > 0, "l'assiette du forfait social, la prevoyance patronale : {}", ligne);
+    // CSS L. 137-16 : 8 %, au centime.
+    assert_eq!(centimes(ligne["montant_pat"].as_str().unwrap()), (base * 8 + 50) / 100, "le forfait social du bulletin, 8 % de sa base : {}", ligne);
 
     let fuller = individu(&dsn, "FULLER");
     let base_05 = sous(&fuller, "S21.G00.78.001", "05", "S21.G00.78.004");
-    assert_eq!(base_05.len(), 1, "une base 05 : {:?}", fuller);
-    let assiette = centimes(&base_05[0]);
-    assert!(assiette > 0, "l'assiette du forfait social, la prevoyance patronale : {:?}", base_05);
+    assert_eq!(base_05, vec![format!("{}.{:02}", base / 100, base % 100)], "la base 05 est celle du bulletin : {:?}", fuller);
     let montant = sous(&fuller, "S21.G00.81.001", "071", "S21.G00.81.004");
     assert_eq!(montant.len(), 1, "une cotisation 071 : {:?}", fuller);
-    // L. 137-16 : 8 %, au centime.
-    assert_eq!(centimes(&montant[0]), (assiette * 8 + 50) / 100, "071 = 8 % de {}", base_05[0]);
+    assert_eq!(centimes(&montant[0]), (base * 8 + 50) / 100, "071 = 8 % de la base 05");
 
-    let tout = paires(&dsn);
-    let ctp_479 = sous(&tout, "S21.G00.23.001", "479", "S21.G00.23.004");
+    let ctp_479 = sous(&paires(&dsn), "S21.G00.23.001", "479", "S21.G00.23.004");
     assert_eq!(ctp_479.len(), 1, "le CTP 479 au bordereau : {}", dsn);
-    assert_eq!(centimes(&ctp_479[0]), (assiette + 50) / 100 * 100, "le 479 somme la base 05, a l'euro");
+    assert_eq!(centimes(&ctp_479[0]), (base + 50) / 100 * 100, "le 479 somme la base 05, a l'euro");
 }
 
 #[test]
-fn sous_onze_salaries_rien_ne_change() {
-    let (c, dsn) = novembre_a(5, "cinq");
+fn une_annee_sous_onze_et_le_seuil_n_est_pas_franchi() {
+    let (c, dsn) = novembre_a([15, 15, 15, 15, 5], false, "quinze-puis-cinq");
     let paie = paie_ecrite(&c, "2026-11", "FULLER", None);
-    assert!(!porte_le_forfait_social(&paie), "{}", paie);
+    assert!(ligne_du_forfait_social(&paie).is_none(), "{}", paie);
     let fuller = individu(&dsn, "FULLER");
     assert!(sous(&fuller, "S21.G00.78.001", "05", "S21.G00.78.004").is_empty(), "{:?}", fuller);
     assert!(sous(&fuller, "S21.G00.81.001", "071", "S21.G00.81.004").is_empty(), "{:?}", fuller);

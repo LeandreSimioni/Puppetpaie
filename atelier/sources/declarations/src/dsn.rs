@@ -4750,7 +4750,10 @@ fn lignes_regularisees(
             // régulariser un excédent de cotisations déclarées au titre des CTP 012, 479, 480 et 578 », et « Dans la
             // rubrique « Montant de cotisation » (S21.G00.23.005), ce montant doit figurer sans signe négatif »
             // (`atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv`, l. 742-746 et 1401).
-            // Le montant : la difference d'assiette au taux du forfait social du mois d'origine.
+            // Le montant : ce que l'Urssaf aurait valorise d'un 479 portant la baisse, son assiette a l'euro (`v`) au taux
+            // du forfait social du mois d'origine (la table valorise le 479, format E, a 8 %), au centime, comme le 669 et
+            // le 801 reprennent l'assiette que le CTP de la reduction aurait valorisee. `v` n'est pas nul (plus haut) :
+            // le montant ne l'est pas non plus, et l'ecart s'ecrit toujours.
             let fs = forfait_social_du_mois(&siens, rappels, bar_o)?.ok_or_else(|| {
                 socle::echec::cle(
                     format!(
@@ -4762,10 +4765,8 @@ fn lignes_regularisees(
                     "forfait_social",
                 )
             })?;
-            let montant = (declare - corrige).fois_taux(fs.taux_pat).a_l_euro();
-            if !montant.est_nul() {
-                lignes.push(ligne(fs.ctp_regularisation, fs.qualifiant_regularisation, None, None, Some(montant), None));
-            }
+            let montant = (-v).fois_taux(fs.taux_pat).au_centime();
+            lignes.push(ligne(fs.ctp_regularisation, fs.qualifiant_regularisation, None, None, Some(montant), None));
             continue;
         }
         lignes.push(ligne(
