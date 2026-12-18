@@ -310,9 +310,9 @@ jobs:
           tar -czf demo/demo.tar.gz -C arbre .
           "$P/linux/moteur" maj --archiver-la-demo --logiciel logiciel --sortie demo
           ls -l demo
-          # La demo s'ouvre et se parcourt (`atelier/outils/garde/demo.js`) : une demo qui s'arrete ne part pas, et le
+          # La demo s'ouvre et se parcourt, dans Chromium et dans Firefox (`atelier/outils/garde/demo.js`) : une demo qui s'arrete ne part pas, et le
           # site garde celle qu'il a (le 17/12/2026, la demo publiee s'arretait des l'accueil).
-          npm install -g playwright && playwright install --with-deps chromium
+          npm install -g playwright && playwright install --with-deps chromium firefox
           node atelier/outils/garde/demo.js demo
       - name: La demo ne s'est pas fabriquee, ou ne s'ouvre pas
         if: steps.demo.outcome == 'failure'

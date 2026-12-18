@@ -139,7 +139,9 @@ function enReponse(r) {
 
 // QUI EST LE CADRE DU LOGICIEL : une page tenue dans un cadre (`frameType` « nested ») ; le site n'en a pas d'autre.
 // Ce qu'on sait d'un client se garde le temps de la vie du relais ; un client inconnu (le relais vient de revenir) se
-// demande au navigateur, et ce qui n'est pas un cadre passe au réseau tel quel.
+// demande au navigateur, et ce qui n'est pas un cadre passe au réseau tel quel. Il se cherche parmi les clients prêts
+// (`matchAll`) et non par `clients.get` : Firefox fait attendre `get` qu'un client soit prêt, et le travailleur de la
+// démo ne l'est qu'une fois ses modules reçus, que cette attente retenait ; la barre restait à 0 %.
 self.addEventListener("fetch", (e) => {
   const t0 = performance.now();
   const q = e.request;
@@ -168,7 +170,8 @@ self.addEventListener("fetch", (e) => {
     e.respondWith(relayer(q, t0));
     return;
   }
-  e.respondWith(self.clients.get(e.clientId).then((c) => {
+  e.respondWith(self.clients.matchAll({ includeUncontrolled: true, type: "all" }).then((cs) => {
+    const c = cs.find((x) => x.id === e.clientId);
     const cadre = !!c && c.frameType === "nested";
     cadres.set(e.clientId, cadre);
     return cadre ? relayer(q, t0) : fetch(q);

@@ -6,9 +6,10 @@
  * l'accueil (un geste de la fenêtre attendait un autre fil, « condvar wait not supported »), et rien ne l'avait vu.
  *
  * Ce garde sert `atelier/site/` comme le serveur le sert (la démo sous `/demo/`, ses archives prises dans le dossier
- * donné), ouvre la démo dans Chromium, sans réseau, entre dans la compagnie fictive du Fil de Fer depuis l'accueil, et
+ * donné), ouvre la démo dans Chromium puis dans Firefox, sans réseau, entre dans la compagnie fictive du Fil de Fer depuis l'accueil, et
  * ouvre chaque onglet. Une faute : la démo qui s'arrête (`#arret`), un moteur qui tombe (`panicked`), une erreur de la
- * page, ou l'accueil, la compagnie, un onglet qui n'arrivent pas.
+ * page, ou l'accueil, la compagnie, un onglet qui n'arrivent pas. Firefox, parce que la démo s'y arrêtait seule le
+ * 18/12/2026 (la barre restait à 0 %, sans erreur : le relais attendait le travailleur qui l'attendait).
  *
  * Usage : node atelier/outils/garde/demo.js <dossier des archives>
  *   le dossier porte `onglet.wasm.gz`, `demo.tar.gz` et `<fictive>.tar.gz`, tels que « Publier » les fabrique
@@ -20,7 +21,7 @@ const http = require("http");
 const path = require("path");
 const { execSync } = require("child_process");
 // Playwright, local ou global (comme `atelier/outils/banc/banc.js`).
-const { chromium } = (() => {
+const { chromium, firefox } = (() => {
   try { return require("playwright"); } catch (e) { /* le global */ }
   return require(path.join(execSync("npm root -g").toString().trim(), "playwright"));
 })();
@@ -67,12 +68,32 @@ async function principal() {
   await new Promise((ok) => serveur.listen(0, "127.0.0.1", ok));
   const adresse = `http://127.0.0.1:${serveur.address().port}`;
 
+  // Chaque navigateur, sans réseau : rien que le serveur local (le filet ne reçoit rien d'un garde).
+  const NAVIGATEURS = [
+    ["Chromium", () => chromium.launch({ args: ["--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1", "--no-proxy-server"] })],
+    ["Firefox", () => firefox.launch({ firefoxUserPrefs: {
+      "network.proxy.type": 1, "network.proxy.http": "127.0.0.1", "network.proxy.http_port": 9,
+      "network.proxy.ssl": "127.0.0.1", "network.proxy.ssl_port": 9, "network.proxy.no_proxies_on": "127.0.0.1",
+    } })],
+  ];
+  let enPanne = false;
+  for (const [nom, lancer] of NAVIGATEURS) {
+    process.stderr.write(`${nom} :\n`);
+    if (!await parcourir(nom, lancer, adresse, archives)) enPanne = true;
+  }
+  serveur.close();
+  if (enPanne) process.exit(1);
+  process.stdout.write("La démo s'ouvre et se parcourt, dans Chromium et dans Firefox.\n");
+}
+
+// Ouvre la démo dans un navigateur et la parcourt ; dit si elle a marché.
+async function parcourir(nom, lancer, adresse, archives) {
   const fautes = [];
   // Les derniers mots de la console, montrés si la démo ne marche pas : ils disent où elle s'est arrêtée.
   const derniers = [];
   const noter = (d, t) => { derniers.push(`${d} ${t.split("\n")[0].slice(0, 300)}`); if (derniers.length > 20) derniers.shift(); };
   let page;
-  const navigateur = await chromium.launch({ args: ["--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1", "--no-proxy-server"] });
+  const navigateur = await lancer();
   try {
     const contexte = await navigateur.newContext();
     page = await contexte.newPage();
@@ -131,17 +152,16 @@ async function principal() {
     derniers.push(`[écran] ${await texte(page)}`);
     const cadre = page.frames().find((f) => f !== page.mainFrame());
     if (cadre) derniers.push(`[cadre] ${cadre.url()} : ${await texte(cadre)}`);
-    await page.screenshot({ path: path.join(archives, "demo-echec.png") }).catch(() => {});
+    await page.screenshot({ path: path.join(archives, `demo-echec-${nom}.png`) }).catch(() => {});
   } finally {
     await navigateur.close();
-    serveur.close();
   }
   if (fautes.length) {
-    process.stdout.write(`La démo ne marche pas :\n${[...new Set(fautes)].map((f) => "  - " + f).join("\n")}\n`);
+    process.stdout.write(`La démo ne marche pas dans ${nom} :\n${[...new Set(fautes)].map((f) => "  - " + f).join("\n")}\n`);
     if (derniers.length) process.stdout.write(`Les derniers mots de la console :\n${derniers.map((l) => "  " + l).join("\n")}\n`);
-    process.exit(1);
+    return false;
   }
-  process.stdout.write("La démo s'ouvre et se parcourt.\n");
+  return true;
 }
 
 principal().catch((e) => { process.stderr.write(String(e && e.stack || e) + "\n"); process.exit(1); });
