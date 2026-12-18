@@ -1286,19 +1286,54 @@ pub(crate) struct LignesDuMois {
     pub(crate) refusees: Vec<LigneRefusee>,
 }
 
-/// UNE CARTE DU MOIS SANS LIGNE (`LignesDuMois`) : la carte qui ne se lit pas ou dont la ligne refuse
-/// (`engagement::stock::CarteRefusee`), et, quand elle a une adresse, ses gestes, tires de ce qui est ecrit sans calcul :
-/// son refus ne lui retire aucun bouton.
-pub(crate) struct LigneRefusee {
-    pub(crate) carte: engagement::stock::CarteRefusee,
-    pub(crate) gestes: Option<crate::engagement::GestesDeLaCarte>,
+/// UNE CARTE DU MOIS SANS LIGNE (`LignesDuMois`), avec son refus, pour elle seule : celle d'un engagement qui ne se lit
+/// pas ou dont la ligne refuse (`engagement::stock::CarteRefusee`), ou celle d'un versement de rappels dont la ligne
+/// refuse (son adresse, s'il est valide, qui il paie, et le refus). Ses gestes ne viennent pas d'elle : la route `saisie`
+/// les rend, de son adresse (`mois::gestes_de_l_objet`, `mois::gestes_du_versement`), et son refus ne lui en retire aucun.
+pub(crate) enum LigneRefusee {
+    Engagement(engagement::stock::CarteRefusee),
+    Versement { adresse: engagement::stock::AdresseDeLaCarte, valide: bool, qui: String, refus: socle::echec::Echec },
 }
 
 impl LigneRefusee {
-    /// La carte d'un engagement : ses gestes se tirent de ce qu'il a d'ecrit (`mois::gestes_de_l_objet`).
-    fn de_l_engagement(carte: engagement::stock::CarteRefusee, mois: Mois) -> LigneRefusee {
-        let gestes = carte.adresse.as_ref().map(|a| crate::mois::gestes_de_l_objet(&carte.objet, mois, a));
-        LigneRefusee { carte, gestes }
+    /// L'adresse de sa carte ; `None` : un engagement sans numero, ou qui partage le sien (`CarteRefusee`).
+    fn adresse(&self) -> Option<&engagement::stock::AdresseDeLaCarte> {
+        match self {
+            LigneRefusee::Engagement(c) => c.adresse.as_ref(),
+            LigneRefusee::Versement { adresse, .. } => Some(adresse),
+        }
+    }
+
+    /// Sa carte est-elle validee, telle que l'ecran la montre (fermee ou ouverte) ?
+    fn validee_a_l_ecran(&self) -> bool {
+        match self {
+            LigneRefusee::Engagement(c) => c.objet.est_valide(),
+            LigneRefusee::Versement { valide, .. } => *valide,
+        }
+    }
+
+    /// Compte-t-elle parmi les paies validees du mois (validee, ou modifiee depuis sa validation) ?
+    fn est_validee(&self) -> bool {
+        match self {
+            LigneRefusee::Engagement(c) => c.est_validee(),
+            LigneRefusee::Versement { valide, .. } => *valide,
+        }
+    }
+
+    /// Le refus de sa ligne, a elle seule.
+    fn refus(&self) -> &socle::echec::Echec {
+        match self {
+            LigneRefusee::Engagement(c) => &c.refus,
+            LigneRefusee::Versement { refus, .. } => refus,
+        }
+    }
+
+    /// Le refus de ce qui a besoin d'elle dans `mois` (le bilan, les embauches), qui la nomme.
+    fn refus_pour(&self, lu: &droit::contexte::LuDeLaCompagnie, mois: Mois) -> socle::echec::Echec {
+        match self {
+            LigneRefusee::Engagement(c) => c.refus_pour(lu, mois),
+            LigneRefusee::Versement { valide, qui, refus, .. } => engagement::stock::refus_d_une_carte(mois, *valide, qui, refus),
+        }
     }
 }
 
@@ -1306,7 +1341,7 @@ impl LignesDuMois {
     /// La seule ligne lue (`Seule`) : son refus, s'il refuse ; `None` si le mois ne la montre pas.
     fn la_seule(self) -> R<Option<Ligne>> {
         match self.refusees.into_iter().next() {
-            Some(c) => Err(c.carte.refus),
+            Some(c) => Err(c.refus().clone()),
             None => Ok(self.lignes.into_iter().next()),
         }
     }
@@ -1604,11 +1639,6 @@ impl Ligne {
     fn de(vue: Vue, mois: Mois, versions: Option<String>, engagement: engagement::stock::AdresseDeLaCarte, debut: Option<socle::date::Jour>, signee: bool, modifiee: bool) -> R<Ligne> {
         Ok(Ligne { carres: carres(&vue, mois, signee)?, dpae_choix: choix_dpae(&vue, mois)?, vue, versions, engagement, debut, modifiee })
     }
-
-    /// Ce que la porte des imprevus de sa carte donne a sa boite, validee : son salarie et le numero de son contrat.
-    fn porte(&self) -> Option<crate::engagement::ChargeDeLaPorte> {
-        self.vue.valide().then(|| crate::engagement::ChargeDeLaPorte { salarie: self.vue.salarie.clone(), carte_numero: self.vue.numero.clone() })
-    }
 }
 
 /// LES VERSIONS D'UNE LIGNE, sous sa carte fermee : leur phrase (« Modifié le 02/06, à partir de juillet 2026 »), et la
@@ -1621,12 +1651,38 @@ pub(crate) struct VersionsDeLaLigne {
 
 /// LA LIGNE D'UN ENGAGEMENT TELLE QUE LA PAGE LA LIT. On ne charge que ce qu'on ouvre (`AGENTS.md`) : un engagement
 /// valide qu'on ne modifie pas se montre ferme, et n'est que ce que montre sa ligne (`LigneFermee`) ; ouvert, en saisie
-/// ou modifie, il est sa carte (`CarteRendue`, ecrite : ses gestes et sa ligne entiere).
+/// ou modifie, sa ligne entiere (`LigneOuverte`). Aucune ne porte de geste : ceux de chaque carte viennent de la route
+/// `saisie`, de son adresse.
 #[derive(Debug, Serialize)]
 #[serde(untagged)]
 enum LigneLue<'a> {
-    Ouverte(CarteRendue),
+    Ouverte(LigneOuverte),
     Fermee(LigneFermee<'a>),
+}
+
+/// LA LIGNE OUVERTE D'UNE CARTE (`LigneLue`) : son adresse, si elle est validee, et ses etats (sa ligne entiere) ou le
+/// refus de leur calcul, qui porte la route qui l'a rendue. Elle s'ecrit `sorte` (`ecrite`), `engagement`, `validee`,
+/// puis `etats` ou `refus`, comme une carte rendue (`CarteRendue`), sans ses gestes.
+#[derive(Debug, Clone)]
+pub(crate) struct LigneOuverte {
+    engagement: engagement::stock::AdresseDeLaCarte,
+    validee: bool,
+    etats: Result<LigneDePage, crate::enveloppe::Refus>,
+}
+
+impl Serialize for LigneOuverte {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        use serde::ser::SerializeMap;
+        let mut m = s.serialize_map(None)?;
+        m.serialize_entry("sorte", "ecrite")?;
+        m.serialize_entry("engagement", &self.engagement)?;
+        m.serialize_entry("validee", &self.validee)?;
+        match &self.etats {
+            Ok(l) => m.serialize_entry("etats", l)?,
+            Err(r) => m.serialize_entry("refus", r)?,
+        }
+        m.end()
+    }
 }
 
 impl<'a> LigneLue<'a> {
@@ -1655,7 +1711,7 @@ impl<'a> LigneLue<'a> {
             };
             return LigneLue::Fermee(ligne);
         }
-        LigneLue::Ouverte(CarteRendue::Ecrite { engagement: l.engagement.clone(), gestes: gestes_de_la_ligne(l, mois), etats: Ok(LigneDePage::de(l, mois, envois)) })
+        LigneLue::Ouverte(LigneOuverte { engagement: l.engagement.clone(), validee: v.valide(), etats: Ok(LigneDePage::de(l, mois, envois)) })
     }
 }
 
@@ -2238,16 +2294,18 @@ impl<'a> Moteur<'a> {
         }
         let departs = self.departs()?;
         let signee = crate::contrats::signature_posee(self.ctx)?;
-        let stock = engagement::stock::Stock::du_dossier(&self.ctx.racine, &self.ctx.lu.catalogues)?;
         for (v, id) in versements {
             // UNE LIGNE QUI REFUSE reste sur sa carte : les autres se lisent. Seul le disque qui refuse remonte.
             match self.ligne_du_versement(mois, &v, &id, &departs, signee) {
                 Ok(l) => out.lignes.push(l),
                 Err(e) if e.vient_du_disque() => return Err(e),
                 Err(refus) => {
-                    let objet = stock.du_contrat(&v.salarie, &v.numero)?.ok_or_else(|| erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : le contrat d'un versement de rappels du mois ne se trouve plus."))?;
-                    let gestes = crate::mois::gestes_du_versement(&v, mois, &id);
-                    out.refusees.push(LigneRefusee { carte: engagement::stock::CarteRefusee { objet, adresse: Some(id), refus }, gestes: Some(gestes) });
+                    let nom = self.ctx.nomme(&v.salarie);
+                    let qui = match v.carte.debut {
+                        Some(d) => format!("{} (contrat du {})", nom, d.jj_mm_aaaa()),
+                        None => nom,
+                    };
+                    out.refusees.push(LigneRefusee::Versement { adresse: id, valide: v.versement.valide.is_some(), qui, refus });
                 }
             }
         }
@@ -2340,7 +2398,7 @@ impl<'a> Moteur<'a> {
                 Some(Seule::Carte(i)) => c.adresse.as_ref() == Some(i),
             };
             if elle {
-                out.refusees.push(LigneRefusee::de_l_engagement(c, le_mois));
+                out.refusees.push(LigneRefusee::Engagement(c));
             }
         }
         if seul.is_some() && !out.refusees.is_empty() {
@@ -2370,7 +2428,7 @@ impl<'a> Moteur<'a> {
             match self.ligne_de_l_engagement(le_mois, j, e, id, &s, &departs, signee) {
                 Ok(l) => out.lignes.push(l),
                 Err(refus) if refus.vient_du_disque() => return Err(refus),
-                Err(refus) => out.refusees.push(LigneRefusee::de_l_engagement(engagement::stock::CarteRefusee { objet: e.objet().clone(), adresse: Some(id.clone()), refus }, le_mois)),
+                Err(refus) => out.refusees.push(LigneRefusee::Engagement(engagement::stock::CarteRefusee { objet: e.objet().clone(), adresse: Some(id.clone()), refus })),
             }
         }
         Ok(out)
@@ -2948,7 +3006,7 @@ impl<'a> Moteur<'a> {
         // montre a sa place, avec ses gestes.
         let du_mois = self.etat_par_engagement(le_mois, rien_n_attend)?;
         if let Some(c) = du_mois.refusees.first() {
-            return Err(c.carte.refus_pour(&self.ctx.lu, le_mois));
+            return Err(c.refus_pour(&self.ctx.lu, le_mois));
         }
         let paies = &du_mois.lignes;
         let signee = crate::contrats::signature_posee(self.ctx)?;
@@ -3919,9 +3977,9 @@ impl Dite for MoisAOuvrir {
 pub(crate) struct LesDeuxEtats {
     mois: Mois,
     lignes: std::sync::Arc<LignesDuMois>,
-    /// Les cartes du mois sans ligne (`LigneRefusee`) qui ont une adresse : chacune rendue avec ses gestes et son refus,
-    /// apres les lignes.
-    refusees: Vec<CarteRendue>,
+    /// Les cartes du mois sans ligne (`LigneRefusee`) qui ont une adresse : chacune rendue avec son refus, apres les
+    /// lignes.
+    refusees: Vec<LigneOuverte>,
     /// Le refus de la boite des embauches : une carte validee du mois sans ligne, que sa DPAE peut attendre, la nomme.
     refus_des_embauches: Option<socle::echec::Echec>,
     /// Les engagements non actifs du mois, ou le refus de leur lecture : il ne ferme pas les lignes des engagements.
@@ -4037,21 +4095,12 @@ pub(crate) fn les_deux_etats(ctx: &Contexte, compagnie: &engagement::variables::
         .refusees
         .iter()
         .filter_map(|r| {
-            let (a, gestes) = (r.carte.adresse.clone()?, r.gestes.clone()?);
-            Some(CarteRendue::Ecrite { engagement: a, gestes, etats: Err(crate::enveloppe::Refus::de(Some(Route::EtatParEngagement), r.carte.refus.clone())) })
+            let engagement = r.adresse()?.clone();
+            Some(LigneOuverte { engagement, validee: r.validee_a_l_ecran(), etats: Err(crate::enveloppe::Refus::de(Some(Route::EtatParEngagement), r.refus().clone())) })
         })
         .collect();
-    let refus_des_embauches = lignes.refusees.iter().find(|r| r.carte.est_validee()).map(|r| r.carte.refus_pour(&ctx.lu, mois));
+    let refus_des_embauches = lignes.refusees.iter().find(|r| r.est_validee()).map(|r| r.refus_pour(&ctx.lu, mois));
     Ok(LesDeuxEtats { mois, lignes, refusees, refus_des_embauches, non_actifs, bilan })
-}
-
-/// Les gestes de la carte de la ligne `l` de l'ecran de `mois` : ceux d'un versement de rappels quand son contrat est
-/// fini (`ContratDit::Fini`), sinon ceux d'un engagement ; validee ou non, avec ou sans brouillon par-dessus elle.
-fn gestes_de_la_ligne(l: &Ligne, mois: Mois) -> crate::engagement::GestesDeLaCarte {
-    match l.vue.contrat {
-        ContratDit::Fini(_) => crate::engagement::GestesDeLaCarte::du_versement(mois, &l.engagement, l.porte(), l.modifiee),
-        _ => crate::engagement::GestesDeLaCarte::de(mois, &l.engagement, l.porte(), l.modifiee),
-    }
 }
 
 /// Le refus des etats d'une carte que l'ecran de `mois` ne montre pas (ses dates l'ont mise dans un autre mois) : il
@@ -4074,9 +4123,9 @@ pub(crate) enum QuelleCarte<'a> {
 /// etats : sa ligne entiere, ses carres, ou le refus de leur calcul). Les gestes sont un champ obligatoire, tires sans
 /// echec de ce que la route a lu de la carte (`GestesDeLaCarte`) ; ce qui peut echouer (les etats, que prepare le mois) est un
 /// champ a part, et un refus n'y remplace que les carres. Chaque route qui pose ou change une carte la rend
-/// (`etat-par-engagement` qui la lit, `trousse-des-cartes` et `copier-engagement` qui la posent neuve,
-/// `enregistrer-saisie`, `valider-engagement`, `modifier-engagement`, `annuler-modification`, `retirer-engagement`),
-/// faite par `CarteRendue::de` ; la ligne ouverte d'`etat-par-engagement` sur tout le mois l'est aussi. Elle s'ecrit
+/// (`trousse-des-cartes` et `copier-engagement` qui la posent neuve, `enregistrer-saisie`, `valider-engagement`,
+/// `modifier-engagement`, `annuler-modification`, `retirer-engagement`), faite par `CarteRendue::de`, et par elle
+/// seule ; `etat-par-engagement` ne rend que la ligne ouverte (`LigneOuverte`), sans gestes. Elle s'ecrit
 /// `sorte` (`retiree`, `neuve`, `ecrite`), `engagement`, `validee` (ce que la page lit pour savoir si la carte est
 /// validee, jamais ses carres), `gestes`, puis `etats` ou `refus` (qui porte la route qui a rendu la carte).
 #[derive(Debug, Clone)]
@@ -4134,11 +4183,12 @@ impl Serialize for CarteRendue {
     }
 }
 
-/// UNE CARTE LUE (`etat-par-engagement` dont la charge nomme la carte) : sa phrase, et la carte (`CarteRendue`).
+/// UNE CARTE LUE (`etat-par-engagement` dont la charge nomme la carte) : sa phrase, et sa ligne ouverte (`LigneOuverte`),
+/// sans ses gestes, que la route `saisie` rend.
 #[derive(Debug, Serialize)]
 pub(crate) struct UneCarte {
     phrase: Phrase,
-    carte: CarteRendue,
+    carte: LigneOuverte,
 }
 
 impl Dite for UneCarte {
@@ -4147,14 +4197,15 @@ impl Dite for UneCarte {
     }
 }
 
-/// La carte `id` de l'ecran de `mois`, lue (`UneCarte`) : ses gestes viennent de sa seule adresse, sans calcul
-/// (`mois::gestes_de_l_adresse`), ses etats de sa ligne, ou le refus de leur calcul.
+/// La carte `id` de l'ecran de `mois`, lue (`UneCarte`) : validee ou non, comme le disent les gestes de sa seule
+/// adresse, sans calcul (`mois::gestes_de_l_adresse`) ; ses etats de sa ligne, ou le refus de leur calcul.
 pub(crate) fn une_carte(ctx: &Contexte, mois: Mois, id: &engagement::stock::AdresseDeLaCarte) -> R<UneCarte> {
     let compagnie = engagement::variables::variables_de_la_compagnie(&ctx.lu);
-    let gestes = crate::mois::gestes_de_l_adresse(ctx, mois, id)?;
+    let validee = crate::mois::gestes_de_l_adresse(ctx, mois, id)?.validee();
+    let etats = etats_de_la_carte(ctx, &compagnie, mois, id).map_err(|e| crate::enveloppe::Refus::de(Some(Route::EtatParEngagement), e));
     Ok(UneCarte {
         phrase: socle::phrase!("Engagement de {}.", mois.libelle(Graphie::Accentuee)),
-        carte: CarteRendue::de(ctx, mois, QuelleCarte::Ecrite { id, gestes, compagnie: &compagnie, route: Route::EtatParEngagement }),
+        carte: LigneOuverte { engagement: id.clone(), validee, etats },
     })
 }
 

@@ -321,9 +321,9 @@ function refermerLaCarte(div) {
 }
 
 /** UN ENGAGEMENT VALIDÉ QU'ON OUVRE SE LIT SEUL, avec son `engagement` : ses cases et sa paie entière
- *  (`ROUTES_DES_CARTES.paie` : `saisie`, sa carte ; `brouillon`, modifié entre-temps), et la carte rendue, ses gestes et
- *  sa ligne entière (`ROUTES_DES_CARTES.ligne`, qui refuse quand le mois ne la montre plus). Rend faux quand le mois
- *  affiché a changé, ou qu'il n'est plus dans le mois. */
+ *  (`ROUTES_DES_CARTES.paie` : `saisie`, sa carte ; `brouillon`, modifié entre-temps), et sa ligne ouverte
+ *  (`ROUTES_DES_CARTES.ligne`, qui refuse quand le mois ne la montre plus) ; ses gestes restent ceux que la route
+ *  `saisie` lui a rendus. Rend faux quand le mois affiché a changé, ou qu'il n'est plus dans le mois. */
 async function lireLaCarteOuverte(div) {
   const mois = MOIS_AFFICHE;
   const engagement = JSON.parse(div.dataset.engagement);
@@ -337,7 +337,7 @@ async function lireLaCarteOuverte(div) {
   if (!carte) return false;
   div._paie = p;
   div._carte = carte;
-  poserLaCarteRendue(div, l.carte);
+  poserLaLigneOuverte(div, l.carte);
   return true;
 }
 
@@ -984,9 +984,18 @@ function poserLaCarteRendue(div, carte) {
   div._refusDeLaCarte = carte.refus ? erreurDuRefus(carte.refus) : null;
 }
 
+/** LA LIGNE OUVERTE D'UNE CARTE, telle qu'`etat-par-engagement` la rend (`validee`, et ses `etats` ou le `refus` de leur
+ *  calcul) : elle ne porte pas de gestes ; la carte garde ceux que la route `saisie` lui a rendus. */
+function poserLaLigneOuverte(div, ligne) {
+  div._validee = ligne.validee;
+  div._ligne = ligne.etats || null;
+  div._refusDeLaCarte = ligne.refus ? erreurDuRefus(ligne.refus) : null;
+}
+
 /** LES LIGNES DES ENGAGEMENTS DU MOIS (`lu` : `{ lignes }`, par identité d'engagement, ou `{ refus }`), posées sur leurs
  *  cartes écrites : une carte qui change d'état (validée, ou plus) se redessine, une autre ne repeint que son état. Une
- *  ligne ouverte est sa carte (`sorte`, `poserLaCarteRendue`) ; une ligne fermée garde les gestes que la saisie du mois a rendus. Le mois refusé, la
+ *  ligne ouverte se pose sur sa carte (`sorte`, `poserLaLigneOuverte`) ; aucune ligne ne porte de gestes : la carte
+ *  garde ceux que la saisie du mois a rendus. Le mois refusé, la
  *  carte garde ses gestes et dit le refus à la place de ses carrés ; une carte écrite que le mois ne rend plus perd sa
  *  ligne d'avant, et garde ses gestes. Une carte neuve n'a pas d'engagement dans le mois : seules ses propres réponses
  *  la portent. Une carte ouverte d'un clic que le mois ne rend que fermée (validée, rien de changé) reste telle que sa
@@ -997,7 +1006,7 @@ function peindreEtats(lu) {
     const ligne = lu.lignes ? lu.lignes.get(div.dataset.engagement) : null;
     if (ligne && div._ouverte && !ligne.sorte) return;
     const avant = carteValidee(div);
-    if (ligne && ligne.sorte) poserLaCarteRendue(div, ligne);
+    if (ligne && ligne.sorte) poserLaLigneOuverte(div, ligne);
     // Une ligne fermée est celle d'une carte validée, telle quelle ; ses gestes restent ceux que la saisie du mois a
     // rendus (`gestes`).
     else if (ligne) { div._ligne = ligne; div._validee = true; div._refusDeLaCarte = null; }

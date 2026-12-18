@@ -1184,9 +1184,15 @@ impl CarteRefusee {
     /// LE REFUS DE CE QUI A BESOIN D'ELLE dans `mois` (une declaration, un document, un total, le bilan du mois) : il la
     /// nomme et dit le sien.
     pub fn refus_pour(&self, lu: &droit::contexte::LuDeLaCompagnie, mois: Mois) -> socle::echec::Echec {
-        let sorte = if self.est_validee() { "la carte validée" } else { "la carte" };
-        self.refus.clone().reformuler(|p| format!("{} : {} de {} ne se lit pas : {}", mois.libelle(Graphie::Accentuee), sorte, self.qui(lu), p))
+        refus_d_une_carte(mois, self.est_validee(), &self.qui(lu), &self.refus)
     }
+}
+
+/// LE REFUS DE CE QUI A BESOIN D'UNE CARTE QUI NE SE LIT PAS dans `mois` : il nomme la carte (`qui`, validee ou non) et
+/// dit le sien (`refus`).
+pub fn refus_d_une_carte(mois: Mois, validee: bool, qui: &str, refus: &socle::echec::Echec) -> socle::echec::Echec {
+    let sorte = if validee { "la carte validée" } else { "la carte" };
+    refus.clone().reformuler(|p| format!("{} : {} de {} ne se lit pas : {}", mois.libelle(Graphie::Accentuee), sorte, qui, p))
 }
 
 /// L'ENGAGEMENT `o` NOMME POUR UN REFUS : son salarie et son contrat, tels que l'ecran les nomme (son nom, comme
