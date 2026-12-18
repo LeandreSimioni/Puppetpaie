@@ -116,7 +116,7 @@ feuilles de style (`style-src 'self'`) et ses styles en ligne, ses images (`img-
 ## La jouer en local
 
 Il faut un serveur qui serve `atelier/site/` à la racine, avec les en-têtes ci-dessus, `/logo-anime.svg` (copie de
-`logiciel/interface/logo-anime.svg`), et `onglet.wasm.gz`, `demo.tar.gz` et les archives des fictives sous `/demo/`. Le service worker exige un contexte sûr : `http://127.0.0.1` en est un. Chromium joue la
-démo par Playwright (`require('playwright')`) ; dans un essai, le navigateur se lance sans réseau
-(`--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1`, `--no-proxy-server`) : l'envoi au filet rend alors une
-panne, et rien ne sort.
+`logiciel/interface/logo-anime.svg`), et `onglet.wasm.gz`, `demo.tar.gz` et les archives des fictives sous `/demo/`. Le service worker exige un contexte sûr : `http://127.0.0.1` en est un. Chromium et Firefox jouent la
+démo par Playwright (`require('playwright')`) ; dans un essai, le navigateur se lance sans réseau (Chromium :
+`--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1`, `--no-proxy-server` ; Firefox : un mandataire fermé, hors
+`127.0.0.1`) : l'envoi au filet rend alors une panne, et rien ne sort. Le garde `atelier/outils/garde/demo.js` joue les deux.
