@@ -479,22 +479,21 @@ pub const fn gabarit_nomme_juste(g: &str, noms: &[&str]) -> bool {
 pub struct Citation(Vec<MorceauDePhrase>);
 
 impl Citation {
-    /// Une valeur qui ne designe personne : un nombre, une date, un mois, un montant, un code, un choix, le nom d'une case
-    /// ou d'un organisme, un mot du logiciel. L'editeur la lit telle quelle.
+    /// Tout ce qui n'est ni un NIR, ni un IBAN, ni le nom d'une personne : l'editeur le lit tel quel.
     pub fn en_clair(t: impl std::fmt::Display) -> Citation {
         Citation(vec![MorceauDePhrase::Mots(t.to_string())])
     }
 
-    /// Une valeur qui peut designer quelqu'un, ou dont on ne sait rien (un nom, un NIR, un IBAN, un courriel, un chemin,
-    /// un texte tape ou lu dans un fichier) : la personne la lit, l'editeur n'en recoit que la forme (`masque::masquer`).
+    /// Un NIR, un IBAN, le nom d'une personne : la personne le lit, l'editeur n'en recoit que la forme
+    /// (`masque::masquer`).
     pub fn masquee(t: impl std::fmt::Display) -> Citation {
         Citation(vec![MorceauDePhrase::Citee(t.to_string())])
     }
 }
 
 /// UNE VALEUR QUI SE MET DANS UNE PHRASE (`cite!`) : SON TYPE DIT SI ELLE SE DIT EN CLAIR OU MASQUEE. Un type qui ne
-/// l'implemente pas ne se cite pas : le compilateur refuse. Un texte (`str`, `String`) est masque : on ne sait pas d'ou
-/// il vient ; un mot ecrit dans le code se dit `Mot`.
+/// l'implemente pas ne se cite pas : le compilateur refuse. Masques : le NIR, l'IBAN et le nom d'une personne
+/// (`texte::NomDePersonne`) ; tout le reste, texte compris, en clair.
 pub trait Citable {
     fn citation(&self) -> Citation;
 }
@@ -536,54 +535,58 @@ impl Citable for crate::echec::Echec {
     }
 }
 
-impl Citable for str {
+/// Le nom d'une personne : masque (`texte::NomDePersonne`).
+impl Citable for crate::texte::NomDePersonne {
     fn citation(&self) -> Citation {
-        Citation::masquee(self)
+        Citation::masquee(self.dit())
     }
 }
 
-/// Un texte qu'une personne a dit : masque.
+impl Citable for str {
+    fn citation(&self) -> Citation {
+        Citation::en_clair(self)
+    }
+}
+
 impl Citable for TexteDit {
     fn citation(&self) -> Citation {
-        Citation::masquee(&self.0)
+        Citation::en_clair(&self.0)
     }
 }
 
 impl Citable for std::borrow::Cow<'_, str> {
     fn citation(&self) -> Citation {
-        Citation::masquee(self)
+        Citation::en_clair(self)
     }
 }
 
 impl Citable for String {
     fn citation(&self) -> Citation {
-        Citation::masquee(self)
+        Citation::en_clair(self)
     }
 }
 
 impl Citable for char {
     fn citation(&self) -> Citation {
-        Citation::masquee(self)
+        Citation::en_clair(self)
     }
 }
 
-/// Un chemin peut nommer une personne (le dossier d'un salarie, le nom d'une piece) : masque.
 impl Citable for std::path::Display<'_> {
     fn citation(&self) -> Citation {
-        Citation::masquee(self)
+        Citation::en_clair(self)
     }
 }
 
-/// Le nom d'un fichier ou son chemin dans la compagnie peut nommer quelqu'un (une piece importee, un bulletin) : masque.
 impl Citable for crate::fichiers::NomDeFichier {
     fn citation(&self) -> Citation {
-        Citation::masquee(self)
+        Citation::en_clair(self)
     }
 }
 
 impl Citable for crate::fichiers::CheminRelatif {
     fn citation(&self) -> Citation {
-        Citation::masquee(self)
+        Citation::en_clair(self)
     }
 }
 
@@ -594,55 +597,6 @@ impl Citable for std::io::Error {
             Some(n) => Citation::en_clair(format!("{} (os {})", self.kind(), n)),
             None => Citation::en_clair(self.kind()),
         }
-    }
-}
-
-/// Ce que la lecture d'un nombre dit de sa faute : sa sorte, qui ne cite rien.
-impl Citable for std::num::ParseIntError {
-    fn citation(&self) -> Citation {
-        Citation::en_clair(self)
-    }
-}
-
-/// Ce qu'un texte qui n'est pas de l'UTF-8 dit : la place de l'octet fautif, qui ne cite rien.
-impl Citable for std::str::Utf8Error {
-    fn citation(&self) -> Citation {
-        Citation::en_clair(self)
-    }
-}
-
-/// Ce qu'une lecture de serde dit : elle peut citer ce qu'elle a lu, masque.
-impl Citable for serde::de::value::Error {
-    fn citation(&self) -> Citation {
-        Citation::masquee(self)
-    }
-}
-
-/// Ce que dit le reseau : il peut nommer l'adresse et ce qu'elle porte, masque.
-impl Citable for ureq::Error {
-    fn citation(&self) -> Citation {
-        Citation::masquee(self)
-    }
-}
-
-/// Ce qu'une archive zip dit d'elle-meme : sa sorte de faute, qui ne nomme rien.
-impl Citable for zip::result::ZipError {
-    fn citation(&self) -> Citation {
-        Citation::en_clair(self)
-    }
-}
-
-/// Ce que dit un XML qui ne se lit pas : il peut citer ce qu'il a lu, masque.
-impl Citable for roxmltree::Error {
-    fn citation(&self) -> Citation {
-        Citation::masquee(self)
-    }
-}
-
-/// Ce que serde dit d'une donnee : il peut citer ce qu'il a lu, masque.
-impl Citable for serde_json::Error {
-    fn citation(&self) -> Citation {
-        Citation::masquee(self)
     }
 }
 
@@ -691,6 +645,13 @@ citables_en_clair!(
     getrandom::Error,
     crate::grandeurs::Octets,
     crate::grandeurs::EcartEnOctets,
+    serde::de::value::Error,
+    ureq::Error,
+    zip::result::ZipError,
+    roxmltree::Error,
+    serde_json::Error,
+    std::num::ParseIntError,
+    std::str::Utf8Error,
 );
 
 /// Un jour : une date, en clair, telle que les phrases l'ecrivent (`JJ/MM/AAAA`).

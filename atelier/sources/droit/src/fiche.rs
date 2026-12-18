@@ -367,7 +367,7 @@ macro_rules! texte_borne {
             pub fn faute(texte: &str) -> Option<socle::forme::PhraseQuiCite> {
                 let n = $mesure(texte);
                 (!texte.is_empty() && Borne::$borne.hors(n, Self::LONGUEUR))
-                    .then(|| socle::cite!($phrase, texte = texte, n = n, max = Self::LONGUEUR))
+                    .then(|| socle::cite!($phrase, texte = tape_cite!(texte $([$code])?), n = n, max = Self::LONGUEUR))
             }
         }
 
@@ -386,25 +386,38 @@ macro_rules! code_lu {
     (compagnie) => {
         true
     };
+    (masque) => {
+        false
+    };
 }
 
-/// CE QU'UNE NOTION LUE DIT D'ELLE DANS UNE PHRASE (`socle::forme::Citable`) : un code d'une table (`[code]` : un code
-/// NAF, INSEE, d'emploi, une convention) ne designe personne, en clair ; un identifiant de la compagnie (`[compagnie]` :
-/// SIREN, NIC, SIRET), qui la nomme, et tout autre texte tape (une adresse, un nom, un NIR, un IBAN, un courriel), masques.
+/// CE QU'UNE NOTION LUE DIT D'ELLE DANS UNE PHRASE (`socle::forme::Citable`) : `[masque]` (le NIR, l'IBAN), masquee ;
+/// toute autre, en clair.
 macro_rules! citable_de_notion {
-    ($nom:ident [code]) => {
+    ($nom:ident [masque]) => {
+        impl socle::forme::Citable for $nom {
+            fn citation(&self) -> socle::forme::Citation {
+                socle::forme::Citation::masquee(&self.0)
+            }
+        }
+    };
+    ($nom:ident $([$autre:ident])?) => {
         impl socle::forme::Citable for $nom {
             fn citation(&self) -> socle::forme::Citation {
                 socle::forme::Citation::en_clair(&self.0)
             }
         }
     };
-    ($nom:ident $([compagnie])?) => {
-        impl socle::forme::Citable for $nom {
-            fn citation(&self) -> socle::forme::Citation {
-                socle::forme::Citation::masquee(&self.0)
-            }
-        }
+}
+
+/// CE QUI A ETE TAPE POUR UNE NOTION, CITE DANS SON REFUS : masque pour une notion `[masque]` (`PhraseQuiCite::citee`),
+/// en clair sinon.
+macro_rules! tape_cite {
+    ($texte:ident [masque]) => {
+        socle::forme::PhraseQuiCite::citee($texte)
+    };
+    ($texte:ident $([$autre:ident])?) => {
+        $texte
     };
 }
 
@@ -789,7 +802,7 @@ texte_borne! {
     /// 348-360 : `atelier/reference/norme-dpae/v5.3_FormatDPAE_EMAIL.txt`, l. 309-315) ; la DSN aussi (S21.G00.30.001,
     /// X [13,13] : `logiciel/donnees/formats-dsn-base.json`). Saisi, il se range sans aucun blanc et en capitales
     /// (`Nir::rangee`) : un departement corse saisi « 2a » s'ecrit « 2A ».
-    pub struct Nir : Exactement 13 "caractères" par caracteres rangee par Nir::rangee, sorte Chiffres,
+    pub struct Nir : Exactement 13 "caractères" par caracteres rangee par Nir::rangee, sorte Chiffres [masque],
         "« {texte} » a {n} caractères : un numéro de sécurité sociale en a {max}, sans sa clé, ce que la DPAE et la DSN \
 écrivent (norme DPAE v5.3, zone « Numéro de sécurité sociale » ; DSN, S21.G00.30.001). Les deux derniers chiffres vont dans la case « Clé »";
 }
@@ -1141,7 +1154,7 @@ impl Iban {
     }
 }
 
-notion_lue!(Iban rangee par socle::iban::iban_compact, sorte Texte);
+notion_lue!(Iban rangee par socle::iban::iban_compact, sorte Texte [masque]);
 
 /// UN BIC (ISO 9362) : sa forme est celle de `socle::iban::faute_bic` (S21.G00.20.003 de la DSN), qui le lit compacte.
 /// Il se garde tel qu'il est ecrit ; sa saisie s'ecrit compacte (`FormeDeCase::RANGER`).

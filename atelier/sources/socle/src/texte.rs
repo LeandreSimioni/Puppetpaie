@@ -242,6 +242,30 @@ pub fn salarie_nomme(nom: Option<&str>, nom_affichage: Option<&str>, prenom: Opt
     (!parts.is_empty()).then(|| parts.join(" "))
 }
 
+/// LE NOM D'UNE PERSONNE (un salarie, un contact, la compagnie) : l'ecran le montre par `dit` ; dans une phrase
+/// (`forme::Citable`), l'editeur n'en recoit que la forme (`masque::masquer`).
+#[derive(Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct NomDePersonne(String);
+
+impl NomDePersonne {
+    /// Le nom `nom`.
+    pub fn de(nom: impl Into<String>) -> NomDePersonne {
+        NomDePersonne(nom.into())
+    }
+
+    /// Le nom tel que l'ecran le montre : la seule facon de le lire.
+    pub fn dit(&self) -> &str {
+        &self.0
+    }
+}
+
+/// Montre a un developpeur, masque.
+impl std::fmt::Debug for NomDePersonne {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "NomDePersonne({:?})", crate::masque::masquer(&self.0))
+    }
+}
+
 /// UN MONTANT TEL QU'ON LE LIT, et le seul endroit qui en écrit un (une phrase du moteur, une ligne d'écran, un
 /// document imprimé) : « 1 234,50 € », au centime (`Montant::au_centime`), la virgule décimale, les milliers et l'euro
 /// séparés par une espace insécable (le montant ne se coupe pas en fin de ligne ; U+00A0, que toute police d'un PDF
