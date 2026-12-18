@@ -11,6 +11,11 @@ use socle::grandeurs::{Montant, Taux};
 /// Le champ de la fiche Employeur qui dit la taxe sur les salaires.
 pub const CHAMP_TAXE_SUR_LES_SALAIRES: droit::fiche::CaseEntreprise = droit::fiche::CaseEntreprise::TaxeSurLesSalaires;
 
+/// Les cases de sa structure : la TVA de la compagnie, et la part de ses recettes qui y est soumise, que la regle ne
+/// demande qu'a une compagnie assujettie (`regime_taxe_sur_les_salaires`).
+pub const CASE_TVA: &str = "tva";
+pub const CASE_PART_TVA: &str = "part_tva";
+
 // ------------------------------------------------------------ la taxe sur les salaires, salarie par salarie
 
 /// L'ASSIETTE DE LA TAXE SUR LES SALAIRES D'UNE PAIE VALIDEE : celle de la CSG, sans la reduction de 1,75 % (CGI art.
@@ -164,7 +169,7 @@ pub fn regime_taxe_sur_les_salaires(ent: &droit::fiche::ChampsEntreprise, plafon
         None => "les plafonds de la franchise en base de TVA".to_string(),
     };
     let fiche = ent.taxe_sur_les_salaires.dite();
-    let mut champs = vec!["tva"];
+    let mut champs = vec![CASE_TVA];
     let manque = |champs: Vec<&'static str>, quoi: String, consequence: Phrase| RegimeTaxeSalaires {
         decision: Decision::ADire(format!(
             "Configuration › Employeur, « Taxe sur les salaires » : {} (CGI art. 231, 1). Sans cette reponse, la DSN \
@@ -187,7 +192,7 @@ d'un mois qui a des paies ne se fait pas : elle declare, si la compagnie la doit
     let part_taxee = match fiche.and_then(|f| f.tva.dite()) {
         Some(droit::fiche::Tva::Exoneree) => Taux::CENT_POUR_CENT,
         Some(droit::fiche::Tva::Assujettie) => {
-            champs.push("part_tva");
+            champs.push(CASE_PART_TVA);
             let part = match fiche.and_then(|f| f.part_tva.dite()) {
                 None => None,
                 Some(&p) => match p {
