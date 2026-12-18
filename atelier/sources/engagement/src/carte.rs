@@ -961,10 +961,10 @@ impl Brouillon {
     /// annexe V, art. 3.2.3, A) : le metier de la carte la lui donne. Une carte dont le metier n'en fixe aucune et qui
     /// est dans une nature qui ne se choisit pas (`NatureDeContrat::au_choix`) revient a celle ou s'ouvre une carte
     /// neuve, le CDDU (regle 6) ; sinon sa nature reste celle qu'elle a. `lu` : ce que la compagnie a ecrit, ou se lit
-    /// le metier qu'elle a cree.
-    pub fn dans_la_nature_du_metier(&mut self, lu: &droit::contexte::LuDeLaCompagnie, qui: &str) -> R<()> {
+    /// le metier qu'elle a cree ; `idcc` : sa convention, sous laquelle seule un code de la nomenclature fixe une nature.
+    pub fn dans_la_nature_du_metier(&mut self, lu: &droit::contexte::LuDeLaCompagnie, idcc: Option<&droit::fiche::Idcc>, qui: &str) -> R<()> {
         let metier = self.en_carte().metier_lu(lu)?;
-        let fixee = metier.as_ref().map(|m| m.fiche_de_son_emploi()).transpose()?.flatten().and_then(|f| f.nature_du_contrat);
+        let fixee = metier.as_ref().map(|m| m.fiche_de_son_emploi(idcc, None)).transpose()?.flatten().and_then(|f| f.nature_du_contrat);
         match fixee {
             Some(n) if n != self.nature() => self.en_nature(n, qui),
             None if self.nature().au_choix().is_none() => self.en_nature(NatureDeContrat::CdduSpectacle, qui),
@@ -1808,7 +1808,7 @@ impl Changements {
         // La nature qu'un metier fixe ne se relit que quand le metier ou la nature change : un autre changement ne lit pas
         // le metier, qui peut ne plus se lire (un metier cree retire depuis, un code sorti du catalogue) sans fermer la carte.
         if essai.en_carte().metier != avant.metier || essai.nature() != nature_avant {
-            essai.dans_la_nature_du_metier(&ctx.lu, &qui(&essai))?;
+            essai.dans_la_nature_du_metier(&ctx.lu, droit::fiche::Lue::dite(&ctx.entreprise.idcc), &qui(&essai))?;
         }
         let mut carte = essai.en_carte();
         // UN NUMERO DIT QUI EST DEJA CELUI D'UN AUTRE CONTRAT se refuse ici (`numeros::porteur`) : la validation ne le

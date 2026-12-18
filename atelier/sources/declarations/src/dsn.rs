@@ -2214,9 +2214,9 @@ declare en S21.G00.40.043 ; il ne se devine pas.",
     // Les statuts se lisent, ou refusent (`statuts_du_contrat`), avant qu'une ligne du contrat soit ecrite.
     let metier_de_la_paie = p.salarie.metier_de_la_paie()?;
     // Ce que son emploi fixe (`Metier::fiche_de_son_emploi`) : le meme pour le mannequin du catalogue et pour le code
-    // de la nomenclature qu'il declare.
-    let fiche_de_l_emploi = metier_de_la_paie.as_ref().map(|m| m.fiche_de_son_emploi()).transpose()?.flatten();
+    // de la nomenclature qu'il declare, sous la convention du contrat et pour un contrat de la nature qu'il fixe.
     let idcc_du_contrat = ent.idcc.dite().map(|i| engagement::minima::idcc_du_contrat(i, p.spectacle.as_ref(), &p.salarie, metier_de_la_paie.as_ref())).transpose()?;
+    let fiche_de_l_emploi = metier_de_la_paie.as_ref().map(|m| m.fiche_de_son_emploi(idcc_du_contrat.as_ref(), Some(e.nature))).transpose()?.flatten();
     let (statut_conventionnel, statut_categoriel_rc) = statuts_du_contrat(p, idcc_du_contrat.as_ref())?;
     f.add(droit::rubrique!("S21.G00.40.001"), e.contrat().debut().jjmmaaaa());
     f.add(droit::rubrique!("S21.G00.40.002"), statut_conventionnel.as_str());
