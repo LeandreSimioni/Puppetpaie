@@ -249,9 +249,6 @@ struct MessageVu {
     /// Ses documents ne partent pas encore (`pas_encore`) : le jour des lequel ils partent, ou la raison de leur
     /// attente. Rien ne part pour lui avant ; sa case n'est pas cochable.
     attente: Option<AttenteDesDocuments>,
-    /// Une de ses paies est mise de cote : la tete de la boite en dit la raison (`phrases_de_cote`), son rang ne la
-    /// redit pas.
-    mis_de_cote: bool,
 }
 
 /// Un depart des documents que la boite ouvre : imprimer, ou envoyer par courriel. Sa case `salaries` se coche parmi les
@@ -310,7 +307,7 @@ impl MessageVu {
         // Son travail du mois n'est pas fini (ou une de ses paies ne dit pas son jour) : il n'a pas de case, rien ne part
         // pour lui.
         if let Some(attente) = &self.attente {
-            dit.push(format!("Ses documents {}.", attente.ses_documents(self.mis_de_cote)));
+            dit.push(format!("Ses documents {}.", attente.ses_documents()));
         }
         let coche = self.attente.is_none().then(|| crate::ecran::CocheDuRang { cle: self.cle.to_string(), cochee: self.coche, part: ValeursDesDocuments { salaries: vec![self.cle] }, question: None });
         RangDesDocuments { pastille: Some(self.pastille), actions: self.parti.into_iter().collect(), coche, ..RangDesDocuments::dit(self.nom, dit) }
@@ -798,29 +795,23 @@ impl AttenteDesDocuments {
     }
 
     /// Ce que toute ligne en dit apres « ses documents », sans ponctuation finale (chaque ligne la sienne, comme ses
-    /// voisines) : le jour, et le mois dont il est le dernier jour travaille ; ou la raison de l'attente. `raison_dite` :
-    /// la raison est deja dite a cote (la paie mise de cote qui la porte, `phrases_de_cote`), et ne se redit pas.
-    pub(crate) fn ses_documents(&self, raison_dite: bool) -> String {
+    /// voisines) : le jour, et le mois dont il est le dernier jour travaille ; ou la raison de l'attente, toujours dite :
+    /// un refus dit quoi corriger, meme quand une paie mise de cote le redit a cote.
+    pub(crate) fn ses_documents(&self) -> String {
         match self {
             AttenteDesDocuments::DesLe(jour) => format!("partent dès le {}, le dernier jour de son travail en {}", jour.jj_mm(), jour.mois_civil().nom(Graphie::Accentuee)),
-            AttenteDesDocuments::Retenus(_) if raison_dite => "attendent".to_string(),
-            AttenteDesDocuments::Retenus(refus) => format!("attendent : {}", refus.phrase.trim_end_matches('.')),
+            AttenteDesDocuments::Retenus(refus) => format!("attendent. {}", refus.phrase.trim_end_matches('.')),
         }
     }
 }
 
-/// Le salarie `cle` a-t-il une paie mise de cote ce mois-ci (`phrases_de_cote` la dit) ?
-fn mis_de_cote(de_cote: &[engagement::etats::PaieDeCote], cle: &IdSalarie) -> bool {
-    de_cote.iter().any(|d| d.salarie.as_ref() == Some(cle))
-}
-
 /// Les cles `cles` sans celles dont les documents ne partent pas encore (`pas_encore`), et ce que l'acte en dit, nomme
-/// par `nom` ; la raison d'un salarie qu'une paie mise de cote fait attendre est deja dite (`phrases_de_cote`).
-fn sans_ceux_d_apres(cles: Vec<IdSalarie>, des_le: &HashMap<IdSalarie, AttenteDesDocuments>, de_cote: &[engagement::etats::PaieDeCote], nom: impl Fn(&IdSalarie) -> String) -> (Vec<IdSalarie>, Vec<String>) {
+/// par `nom`.
+fn sans_ceux_d_apres(cles: Vec<IdSalarie>, des_le: &HashMap<IdSalarie, AttenteDesDocuments>, nom: impl Fn(&IdSalarie) -> String) -> (Vec<IdSalarie>, Vec<String>) {
     let (mut autres, mut phrases) = (Vec::new(), Vec::new());
     for c in cles {
         match des_le.get(&c) {
-            Some(attente) => phrases.push(format!("{} : ses documents {}.", nom(&c), attente.ses_documents(mis_de_cote(de_cote, &c)))),
+            Some(attente) => phrases.push(format!("{} : ses documents {}.", nom(&c), attente.ses_documents())),
             None => autres.push(c),
         }
     }
@@ -896,7 +887,6 @@ fn envoi_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeEnv
                 changements: renvoi.into_iter().flat_map(changements_dits).collect(),
                 empeche,
                 attente,
-                mis_de_cote: mis_de_cote(&de_cote, &x.cle),
                 cle: x.cle,
                 nom: x.nom,
                 destinataire: x.destinataire,
@@ -1047,7 +1037,7 @@ pub(crate) fn documents_imprimer(ctx: &Contexte, compagnie: &VariablesDeLaCompag
     if paies.is_empty() {
         return Err(erreur(
             Classe::AucunDocument,
-            format!("{} : aucun engagement valide, aucun document a imprimer. Rien ne part d'un engagement en saisie.", mois.libelle(Graphie::Accentuee)),
+            format!("{} : aucun engagement validé, aucun document à imprimer. Rien ne part d'un engagement en saisie.", mois.libelle(Graphie::Accentuee)),
         ));
     }
     let mut cles: Vec<IdSalarie> = Vec::new();
@@ -1067,11 +1057,10 @@ pub(crate) fn documents_imprimer(ctx: &Contexte, compagnie: &VariablesDeLaCompag
     // Un salarie empeche (ce qui a change ne se lit pas), ou dont le travail du mois n'est pas fini (`pas_encore`), ne
     // s'imprime pas : l'acte le dit ; les autres s'impriment.
     let (cles, mut empeches) = choix.sans_les_empeches(cles, |c| nom_de_la_paie(&paies, c));
-    let (cles, apres) = sans_ceux_d_apres(cles.clone(), &pas_encore(ctx, mois, &departs, Some(&cles))?, &de_cote, |c| nom_de_la_paie(&paies, c));
+    let (cles, apres) = sans_ceux_d_apres(cles.clone(), &pas_encore(ctx, mois, &departs, Some(&cles))?, |c| nom_de_la_paie(&paies, c));
     empeches.extend(apres);
     if cles.is_empty() {
-        // La raison d'une attente qu'une paie mise de cote porte ne se dit que par elle (`sans_ceux_d_apres`).
-        return Err(refus(format!("{} Rien n'est imprimé.", phrases_de_cote(&de_cote).into_iter().chain(empeches).collect::<Vec<_>>().join(" "))));
+        return Err(refus(format!("{} Rien n'est imprimé.", empeches.join(" "))));
     }
     // Les paies que la fabrication ecrit, et leurs numeros, se tiennent dans le brouillon du geste, pose une fois ses
     // refus passes : un refus n'ecrit aucune paie.
@@ -1435,7 +1424,7 @@ pub(crate) fn preparer_envoi(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie,
     };
     let (cles, mut empeches) = choix.sans_les_empeches(cles, |c| nom_de_la_paie(&paies, c));
     // Un salarie dont le travail du mois n'est pas fini (`pas_encore`) ne part pas encore, coche ou non : l'acte le dit.
-    let (cles, apres) = sans_ceux_d_apres(cles.clone(), &pas_encore(ctx, mois, &departs, Some(&cles))?, &de_cote, |c| nom_de_la_paie(&paies, c));
+    let (cles, apres) = sans_ceux_d_apres(cles.clone(), &pas_encore(ctx, mois, &departs, Some(&cles))?, |c| nom_de_la_paie(&paies, c));
     empeches.extend(apres);
     let cles = match seulement {
         Some(_) => cles,
@@ -1444,8 +1433,7 @@ pub(crate) fn preparer_envoi(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie,
     if cles.is_empty() {
         return Err(refus(match empeches.is_empty() {
             true => "Aucun salarié coché. Rien n'est parti.".to_string(),
-            // La raison d'une attente qu'une paie mise de cote porte ne se dit que par elle (`sans_ceux_d_apres`).
-            false => format!("{} Rien n'est parti.", phrases_de_cote(&de_cote).into_iter().chain(empeches).collect::<Vec<_>>().join(" ")),
+            false => format!("{} Rien n'est parti.", empeches.join(" ")),
         }));
     }
     // UN SALARIE SANS COURRIEL n'empeche pas les autres : ses documents ne partent pas par courriel, ils s'impriment
