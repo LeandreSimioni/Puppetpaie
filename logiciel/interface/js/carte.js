@@ -638,13 +638,18 @@ async function apresUneEcritureDuMois(x) {
  *  redessine pas sous les doigts, seuls sa paie et ses états se repeignent, et elle se redessine quand le curseur la
  *  quitte (`redessinerEnQuittant`). Un bouton ou une liste choisie qui garde le curseur ne retient rien. */
 function redessinerSousLeCurseur(div) {
-  const a = document.activeElement;
-  if (div.contains(a) && a.matches("input:not(.liste-tape), textarea")) {
+  if (curseurDansUneCase(div)) {
     div._aRedessiner = true;
     peindreLaPaie(div);
     peindreLesEtats(div);
   } else if (CALENDRIER_OUVERT) { peindreLaPaie(div); peindreLesEtats(div); }
   else dessinerCarte(div);
+}
+
+/** Le curseur est-il dans une case de texte de la carte (qu'on tape, qu'on colle) ? */
+function curseurDansUneCase(div) {
+  const a = document.activeElement;
+  return div.contains(a) && a.matches("input:not(.liste-tape), textarea");
 }
 
 /** Une carte qui ne s'est pas redessinée sous le curseur (`changer`) se redessine quand il la quitte. */
@@ -725,19 +730,23 @@ function peindreLaPaie(div) {
 
 /** LE MONTANT DE CHAQUE LIGNE, tel que la paie rendue le dit (`carte.lignes`), sous la colonne du montant : il suit la
  *  touche, même quand la carte ne se redessine pas sous les doigts (`onYTape`). Un montant `null` vide sa cellule ; un
- *  montant qui arrive s'y pose (la cellule est toujours là, `montantDeLaLigne`). */
+ *  montant qui arrive s'y pose, là où la ligne a sa cellule (`montantDeLaLigne`). Une ligne sans montant dont des cases
+ *  se posent sur la ligne n'en a pas (`cellule`, `avance.js`) : le montant qui lui arrive change sa mise en page, et la
+ *  carte se redessine, tout de suite si le curseur n'est pas dans une de ses cases de texte, sinon quand il la quitte. */
 function peindreLesMontantsDesLignes(div) {
   const r = rendueDe(div);
   if (!r) return;
+  let sansCellule = false;
   div.querySelectorAll(".ligne-paie[data-ligne]").forEach((rangee) => {
     const i = +rangee.dataset.ligne;
     const rendue = r.lignes.find((x) => x.ligne === i);
     const cellule = rangee.querySelector(":scope > .colonne.montant-rendu");
     if (cellule) cellule.outerHTML = montantDeLaLigne(rendue, i);
-    // Une ligne dont la colonne du montant était aux cases posées sur la ligne (`lignesDePaie`) n'a pas de cellule : le
-    // montant qui arrive change sa mise en page, la carte se redessine (sous le curseur, quand il la quitte).
-    else if (rendue && rendue.montant != null) div._aRedessiner = true;
+    else if (rendue && rendue.montant != null) sansCellule = true;
   });
+  if (!sansCellule) return;
+  if (curseurDansUneCase(div) || CALENDRIER_OUVERT) div._aRedessiner = true;
+  else dessinerCarte(div);
 }
 
 function peindreLesMontants(div) {
