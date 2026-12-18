@@ -708,11 +708,19 @@ impl Forme {
         }
     }
 
-    /// CE QU'UNE VALEUR DE CETTE FORME LAISSE VOIR AU FIL DES GESTES DE LA PAGE (`masque::valeur_de_case_au_fil`), la meme
-    /// regle que la charge (`socle::forme::Masque`) : `Some(lit)` quand elle ne peut designer personne (un jour, un mois,
-    /// un nombre, un montant, un code d'une liste fermee) et part en clair si `lit` la lit ; `None` quand elle peut tout
-    /// porter (un texte, un nom, un choix tire des donnees : un salarie, un spectacle), et part masquee.
+    /// CE QU'UNE VALEUR DE CETTE FORME LAISSE VOIR AU FIL DES GESTES DE LA PAGE (`masque::valeur_de_case_au_fil`), la regle
+    /// de la charge (`Forme::masque`) : `Some(lit)` quand la charge la laisse en clair (un jour, un mois, un nombre, un
+    /// montant, un code d'une liste fermee), et elle part en clair si `lit` la lit ; `None` quand elle peut tout porter
+    /// (un texte, un nom, un choix tire des donnees : un salarie, un spectacle), et part masquee.
     fn au_fil(self) -> Option<fn(&str) -> bool> {
+        match self.masque() {
+            socle::forme::Masque::Clair => Some(self.lue_au_fil()),
+            _ => None,
+        }
+    }
+
+    /// Ce qui lit, tapee dans sa case, une valeur que la charge laisse en clair (`Forme::au_fil`).
+    fn lue_au_fil(self) -> fn(&str) -> bool {
         fn jour(v: &str) -> bool {
             socle::forme::texte_se_lit::<socle::date::Jour>(v)
         }
@@ -729,12 +737,16 @@ impl Forme {
         fn code(_: &str) -> bool {
             true
         }
+        // Une forme que la charge masque : rien ne la lit en clair.
+        fn aucune(_: &str) -> bool {
+            false
+        }
         match self {
-            Forme::Date | Forme::DateOuJourEtMois | Forme::Jours => Some(jour),
-            Forme::Mois => Some(mois),
-            Forme::Periode => Some(periode),
-            Forme::Nombre | Forme::Montant | Forme::Quantite => Some(nombre),
-            Forme::Choix(_) | Forme::PlusieursChoix(_) | Forme::OuiNon => Some(code),
+            Forme::Date | Forme::DateOuJourEtMois | Forme::Jours => jour,
+            Forme::Mois => mois,
+            Forme::Periode => periode,
+            Forme::Nombre | Forme::Montant | Forme::Quantite => nombre,
+            Forme::Choix(_) | Forme::PlusieursChoix(_) | Forme::OuiNon => code,
             Forme::Texte
             | Forme::TextePropose
             | Forme::TexteLong
@@ -752,7 +764,7 @@ impl Forme {
             | Forme::Fichiers
             | Forme::Dossier
             | Forme::MotDePasse
-            | Forme::Captures => None,
+            | Forme::Captures => aucune,
         }
     }
 
