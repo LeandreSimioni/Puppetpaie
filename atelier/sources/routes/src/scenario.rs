@@ -590,6 +590,26 @@ pub fn rejouer_et_lire(scenario: &Path, inst: &Path, options: &OptionsRejeu, arr
     rendu
 }
 
+/// LA TRADUCTION D'UN GESTE AU MOMENT DE SON REJEU (l'atelier seulement : `moteur-atelier convertir-adresses`) : sur la
+/// racine de sa compagnie telle qu'elle est juste avant lui, et son rang dans le scenario, le geste a jouer a sa place ;
+/// `None` : lui-meme.
+#[cfg(feature = "atelier")]
+pub type Traduire = dyn FnMut(&Path, usize, &Geste) -> R<Option<Geste>>;
+
+#[cfg(feature = "atelier")]
+thread_local! {
+    static TRADUIRE: std::cell::RefCell<Option<Box<Traduire>>> = const { std::cell::RefCell::new(None) };
+}
+
+/// `rejouer`, chaque route passee d'abord par `traduire`, qui dit le geste a jouer a sa place (`Traduire`).
+#[cfg(feature = "atelier")]
+pub fn rejouer_en_traduisant(scenario: &Path, inst: &Path, options: &OptionsRejeu, traduire: Box<Traduire>) -> R<Rejeu> {
+    TRADUIRE.with(|t| *t.borrow_mut() = Some(traduire));
+    let r = rejouer(scenario, inst, options);
+    TRADUIRE.with(|t| *t.borrow_mut() = None);
+    r
+}
+
 /// La racine du rejeu de la compagnie `c` ; sans nom, la derniere ajoutee.
 fn racine_nommee(racines: &std::collections::HashMap<IdDeCompagnie, PathBuf>, derniere: &Option<PathBuf>, c: Option<&IdDeCompagnie>) -> Option<PathBuf> {
     match c {
@@ -731,6 +751,13 @@ fn rejouer_les_gestes(
                     r.lectures_ecartees += 1;
                     continue;
                 }
+                #[cfg(feature = "atelier")]
+                let traduit = TRADUIRE.with(|f| match f.borrow_mut().as_mut() {
+                    Some(traduire) => traduire(&racine, i, g),
+                    None => Ok(None),
+                })?;
+                #[cfg(feature = "atelier")]
+                let g = traduit.as_ref().unwrap_or(g);
                 let charge = poser_les_pieces(scenario, &racine, travail, n, g)?;
                 let rep = match route {
                     Some(route) => {

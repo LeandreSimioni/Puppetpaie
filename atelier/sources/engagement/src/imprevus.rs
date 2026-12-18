@@ -1097,17 +1097,17 @@ fn libelle_du_motif(motif: &Option<droit::arrets::CodeDuBloc60<MotifDArret>>) ->
 /// engagements du MEME salarie (tout contrat : un arret de travail est une suspension « durant laquelle le salarie ne
 /// peut exercer son activite », bloc S21.G00.60 p. 265) dont une date tombe entre son premier et son dernier jour
 /// d'absence. Une ligne par ligne de saisie, avec les seules dates qui tombent dedans, pour qu'on les retire une a une,
-/// et l'identite de sa carte tant qu'elle s'ecrit encore (`None` : validee). Le moteur ne retire rien (regle 1).
-pub fn cachets_dans(ctx: &Contexte, imp: &Imprevu) -> R<Vec<(CachetPaye, Option<crate::stock::Identite>)>> {
+/// et l'adresse de sa carte tant qu'elle s'ecrit encore (`None` : validee). Le moteur ne retire rien (regle 1).
+pub fn cachets_dans(ctx: &Contexte, imp: &Imprevu) -> R<Vec<(CachetPaye, Option<crate::stock::AdresseDeLaCarte>)>> {
     let cle = imp.salarie();
     let mut out = Vec::new();
     let Some(absence) = absence(imp)? else { return Ok(out) };
     let stock = crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
     for mois in absence.mois() {
         let Some(data) = stock.vue_du_mois(mois)? else { continue };
-        // L'identite de chaque carte, prise comme la page la prend (`stock::identites`, de la carte ecrite).
-        let identites = crate::stock::identites(&stock.du_mois(mois)?);
-        out.extend(cachets_de_la_saisie(ctx, &data, identites, cle, &absence)?);
+        // L'adresse de chaque carte, telle que l'ecran du mois la rend (`stock::AdresseDeLaCarte`).
+        let adresses = stock.du_mois(mois)?.iter().map(|o| crate::stock::AdresseDeLaCarte::de_l_engagement(o, mois)).collect();
+        out.extend(cachets_de_la_saisie(ctx, &data, adresses, cle, &absence)?);
     }
     Ok(out)
 }
@@ -1130,12 +1130,12 @@ pub struct CachetPaye {
     pub taux: Option<crate::ligne::TauxDeLigne>,
 }
 
-fn cachets_de_la_saisie(ctx: &Contexte, data: &crate::saisie::VueDuMois, identites: Vec<crate::stock::Identite>, cle: &IdSalarie, absence: &Periode) -> R<Vec<(CachetPaye, Option<crate::stock::Identite>)>> {
+fn cachets_de_la_saisie(ctx: &Contexte, data: &crate::saisie::VueDuMois, adresses: Vec<crate::stock::AdresseDeLaCarte>, cle: &IdSalarie, absence: &Periode) -> R<Vec<(CachetPaye, Option<crate::stock::AdresseDeLaCarte>)>> {
     let mut out = Vec::new();
-    if identites.len() != data.engagements.len() {
+    if adresses.len() != data.engagements.len() {
         return Err(socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, format!("Défaut du logiciel : les cartes de {} ne s'alignent pas sur ses engagements.", data.mois.libelle(socle::mois::Graphie::Accentuee))));
     }
-    for ((i, e), id) in crate::saisie::RangDansLeMois::de_chacun(&data.engagements).zip(identites) {
+    for ((i, e), id) in crate::saisie::RangDansLeMois::de_chacun(&data.engagements).zip(adresses) {
         if e.salarie.as_ref() != Some(cle) {
             continue;
         }

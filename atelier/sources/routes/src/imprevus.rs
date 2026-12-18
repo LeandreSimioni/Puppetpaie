@@ -450,7 +450,7 @@ struct ReponseImprevus {
     imprevus: Vec<Resume>,
     /// Pour un mois, la carte de l'écran sous laquelle chaque imprévu se montre, dans leur ordre (`cartes_des_imprevus`).
     #[serde(skip_serializing_if = "Vec::is_empty")]
-    cartes: Vec<Option<engagement::stock::Identite>>,
+    cartes: Vec<Option<engagement::stock::AdresseDeLaCarte>>,
     porte: Vec<Choix>,
     /// Le mot du bouton qui ouvre la porte, dans le dossier d'un salarie.
     porte_dit: &'static str,
@@ -838,7 +838,7 @@ fn jours_a_retirer(ctx: &Contexte, imp: &Imprevu, jours: Option<&[JourARetirer]>
     let Some(jours) = jours.filter(|j| !j.is_empty()) else { return Ok(JoursARetirer { cartes: Vec::new(), nombre: 0 }) };
     let nombre = jours.iter().collect::<BTreeSet<_>>().len();
     let payes = magasin(imprevus::cachets_dans(ctx, imp))?;
-    let mut par_carte: Vec<(Mois, engagement::stock::Identite, Vec<(engagement::ligne::RangDeLigne, Jour)>)> = Vec::new();
+    let mut par_carte: Vec<(Mois, engagement::stock::AdresseDeLaCarte, Vec<(engagement::ligne::RangDeLigne, Jour)>)> = Vec::new();
     for &JourARetirer(j) in jours {
         let ou: Vec<_> = payes.iter().filter_map(|(c, id)| id.as_ref().filter(|_| c.dates.contains(&j)).map(|id| (c, id))).collect();
         if ou.is_empty() {
@@ -2035,7 +2035,7 @@ impl Dit {
 
 /// Un cachet paye pendant l'imprevu, et chacun de ses jours, dit dans son mois (« de novembre 2026 ») ; sur la carte
 /// `en_saisie` (`None` : validee), chacun se retire de sa ligne.
-fn cachet_dit((c, en_saisie): (imprevus::CachetPaye, Option<engagement::stock::Identite>)) -> R<Cachet> {
+fn cachet_dit((c, en_saisie): (imprevus::CachetPaye, Option<engagement::stock::AdresseDeLaCarte>)) -> R<Cachet> {
     let mois_dit = crate::regularisation::de_mois_en_clair(c.mois);
     let mut jours = Vec::new();
     for j in &c.dates {
@@ -2320,14 +2320,16 @@ fn imprevus(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeImprevu
 /// LA CARTE DE L'ECRAN DE `mois` SOUS LAQUELLE SE MONTRE CHAQUE IMPREVU de `imprevus` : celle de son salarie dont le
 /// contrat commence le jour du sien (`Imprevu::contrat_debut`, le contrat qu'il touche) ; aucune quand l'ecran n'a pas
 /// cette carte.
-fn cartes_des_imprevus(ctx: &Contexte, mois: Mois, imprevus: &[Resume]) -> R<Vec<Option<engagement::stock::Identite>>> {
+fn cartes_des_imprevus(ctx: &Contexte, mois: Mois, imprevus: &[Resume]) -> R<Vec<Option<engagement::stock::AdresseDeLaCarte>>> {
     let objets = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.du_mois(mois)?;
-    let identites = engagement::stock::identites(&objets);
     Ok(imprevus
         .iter()
         .map(|r| {
             let (salarie, debut) = r.contrat_touche();
-            identites.iter().find(|i| i.salarie.as_ref() == Some(salarie) && i.debut == Some(debut)).cloned()
+            objets
+                .iter()
+                .find(|o| o.carte().salarie.as_ref() == Some(salarie) && o.carte().debut_lu() == Some(debut))
+                .map(|o| engagement::stock::AdresseDeLaCarte::de_l_engagement(o, mois))
         })
         .collect())
 }
@@ -3399,7 +3401,7 @@ pub(crate) struct FinLue {
     pub contrat: Periode,
     /// La carte du contrat dans l'ecran de son mois, ou mene le geste d'une case qui manque (`la_dire`).
     #[serde(skip)]
-    carte: engagement::stock::Identite,
+    carte: engagement::stock::AdresseDeLaCarte,
     pub en_retard: bool,
     pub numero: Option<NumeroContrat>,
     /// Le libelle de sa nature de contrat.
@@ -3490,13 +3492,17 @@ impl FinASignaler {
 pub(crate) fn fins_a_signaler(ctx: &Contexte, mois: Mois, aujourdhui: Jour) -> R<Vec<FinASignaler>> {
     // Un signalement de fin ne se doit que pour un engagement valide, lu tel qu'il est ecrit (`tels_qu_ecrits`) : un
     // brouillon ne part pas, et ce qui ne fait que lire ne recalcule rien. Un mois sans saisie n'a aucune fin.
-    let saisie = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.vue_du_mois(mois)?;
+    let stock = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
+    let saisie = stock.vue_du_mois(mois)?;
     let cartes: Vec<&engagement::saisie::Carte> = saisie.iter().flat_map(|s| s.engagements.iter()).collect();
     if cartes.is_empty() {
         return Ok(Vec::new());
     }
-    // L'identite de chaque carte dans l'ecran du mois (`stock::identites_des`), ou mene le geste d'une case qui manque.
-    let identites = engagement::stock::identites_des(cartes.iter().map(|c| (c.salarie.clone(), c.debut_lu())).collect());
+    // L'adresse de chaque carte dans l'ecran du mois (`stock::AdresseDeLaCarte`), ou mene le geste d'une case qui manque.
+    let adresses: Vec<engagement::stock::AdresseDeLaCarte> = stock.du_mois(mois)?.iter().map(|o| engagement::stock::AdresseDeLaCarte::de_l_engagement(o, mois)).collect();
+    if adresses.len() != cartes.len() {
+        return Err(socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, format!("Défaut du logiciel : les cartes de {} ne s'alignent pas sur ses engagements.", mois.libelle(socle::mois::Graphie::Accentuee))));
+    }
     let journal = envois::journal::lu(&ctx.racine)?;
     let etats = engagement::etats::tels_qu_ecrits(ctx, mois, &journal.departs)?;
     let mut out = Vec::new();
@@ -3555,7 +3561,7 @@ pub(crate) fn fins_a_signaler(ctx: &Contexte, mois: Mois, aujourdhui: Jour) -> R
         let contrat_dit = format!("contrat {}, fin le {}", numero_dit(e.numero.as_ref(), "", "", SANS_NUMERO), contrat.fin().jj_mm_aaaa());
         let avant_signaler = if incomplet { Some(crate::ouverture::aide("a_dire_avant_signaler")?) } else { None };
         let mut fin = FinLue {
-            carte: identites[i].clone(),
+            carte: adresses[i].clone(),
             qui: ctx.nomme(&salarie),
             salarie,
             mois,

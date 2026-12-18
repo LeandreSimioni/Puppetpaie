@@ -599,6 +599,8 @@ un libellé, chacun sa forme.
 | IBAN, BIC | `Iban`, `Bic` | `droit/src/fiche.rs` |
 | numéro de contrat | `NumeroContrat` | `engagement/src/numeros.rs` |
 | numéro d'engagement (l'année et un rang croissant dans l'année, 2026-1, 2026-2… ; un numéro pour nous, rien de légal, ni le numéro de contrat ; donné à la première écriture de l'engagement et jamais redonné ; ceux d'avant lui, la route `ouverture` les donne) | `NumeroDEngagement` | `engagement/src/numero_d_engagement.rs` |
+| adresse d'une carte (le numéro de son engagement, le mois de l'écran qui la montre, sa sorte ; rendue avec la carte, renvoyée telle quelle par chacun de ses gestes, qui ne lisent que l'engagement qu'elle désigne ; une carte neuve n'en a pas) | `AdresseDeLaCarte` | `engagement/src/stock.rs` |
+| sorte d'une carte de l'écran d'un mois (celle d'un engagement, ou le versement de rappels d'un contrat fini) | `SorteDeCarte` | `engagement/src/stock.rs` |
 | numéros de contrat déjà pris d'une année (le plus haut de chaque salarié, et tous ceux que portent les engagements, d'ici ou repris, que l'ancien logiciel a déclarés ou sous lesquels quelque chose est parti : `former` n'en redonne aucun) | `engagement::numeros::Pris` | `engagement/src/numeros.rs` |
 | clé d'une paie versée | `CleDePaieVersee` | `engagement/src/importe.rs` |
 | numéro de bulletin | `NumeroDeBulletin` | `engagement/src/numeros.rs` |

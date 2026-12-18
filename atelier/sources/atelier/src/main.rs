@@ -10,6 +10,7 @@ fn usage() -> std::process::ExitCode {
          \x20       moteur-atelier routes [NOM] [--avance] [--json]   (le catalogue des routes, et la fiche d une route)\n\
          \x20       moteur-atelier pdf ...   (la ligne de commande de la fabrique : moteur-atelier pdf --aide)\n\
          \x20       moteur-atelier scenario ...   (les scenarios du banc d'essai : rejouer, verifier un banc, elaguer, livrer, comparer deux installations)\n\
+         \x20       moteur-atelier convertir-adresses SCENARIO INSTALLATION   (un scenario ecrit avant l'adresse de la carte, converti en le rejouant)\n\
          \x20       moteur-atelier guet [--seuil N] [--commits] [--transcript F]   (la veille du contexte d'un sous-agent)\n\
          \x20       moteur-atelier verifier-avant-commit [--indexes]   (le garde avant commit : rien de reel dans ce que git emporterait)\n\
          \x20       moteur-atelier empreintes   (l'empreinte de chaque texte depose, dans le LISEZ-MOI de son dossier)\n\

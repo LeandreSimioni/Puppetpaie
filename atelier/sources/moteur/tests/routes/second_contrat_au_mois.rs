@@ -5,7 +5,7 @@
 use serde_json::json;
 
 use crate::outils::rejeu::{rejouer_dossier, scenario};
-use crate::outils::{dossier_de_test, identite, nombre, refus, reussi, route, saisir, valider};
+use crate::outils::{dossier_de_test, adresse, nombre, refus, reussi, route, saisir, valider};
 
 #[test]
 fn une_carte_neuve_ne_refait_pas_le_cdi_qui_court() {
@@ -19,7 +19,7 @@ fn une_carte_neuve_ne_refait_pas_le_cdi_qui_court() {
     let (_, c) = rejouer_dossier(&sc, &d);
 
     let saisie = json!({"salarie": "SVOBODA", "nature": "cdi", "debut": "2026-01-05", "salaire_mensuel": 3400, "quotite_contrat": nombre("151.67")});
-    let id = json!(identite(&c, crate::outils::le_mois("2026-01"), "SVOBODA", None));
+    let id = json!(adresse(&c, crate::outils::le_mois("2026-01"), "SVOBODA", None));
     reussi(&valider(&c, "2026-01", Some(&id), &saisie, "2026-01-05"));
 
     let ecrits = || {
@@ -58,10 +58,10 @@ fn les_primes_d_un_cdi_ecrit_avant_se_lisent_en_lignes() {
 
     let saisie = json!({"salarie": "SVOBODA", "nature": "cdi", "debut": "2026-01-05", "salaire_mensuel": 3400, "quotite_contrat": nombre("151.67")});
     // Le scenario a deja la carte de son CDI : elle se saisit depuis elle.
-    let id = json!(identite(&c, crate::outils::le_mois("2026-01"), "SVOBODA", None));
+    let id = json!(adresse(&c, crate::outils::le_mois("2026-01"), "SVOBODA", None));
     reussi(&saisir(&c, "2026-01", Some(&id), &saisie, "2026-01-05"));
-    // La carte telle que ses fichiers la disent au moment du geste : son identite suit ce qui y est ecrit.
-    let ecrite = || json!({"ecrite": crate::outils::identite(&c, crate::outils::le_mois("2026-01"), "SVOBODA", None)});
+    // La carte telle que ses fichiers la disent au moment du geste : son adresse suit ce qui y est ecrit.
+    let ecrite = || json!({"ecrite": crate::outils::adresse(&c, crate::outils::le_mois("2026-01"), "SVOBODA", None)});
     let fichier = "engagements/2026-01.json";
     let carte_ecrite = |f: &serde_json::Value| -> serde_json::Value {
         f["engagements"].as_array().unwrap().iter().find(|e| e["saisie"]["carte"]["salarie"] == "SVOBODA").expect("le CDI de SVOBODA")["saisie"]["carte"].clone()

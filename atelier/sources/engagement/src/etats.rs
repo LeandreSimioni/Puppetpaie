@@ -2447,6 +2447,15 @@ pub fn rang_dans(ctx: &Contexte, o: &Objet, mois: Mois) -> R<RangDansLeMois> {
     rang_parmi(ctx, &crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.du_mois(mois)?, o, mois)
 }
 
+/// L'engagement `o` tel que le stock le lit maintenant, a l'ecran de `mois` (son rang, `rang_dans`) : un geste qui en
+/// revalide plusieurs reprend chacun tel que les precedents l'ont laisse.
+fn tel_qu_il_est(ctx: &Contexte, o: &Objet, mois: Mois) -> R<Objet> {
+    let stock = crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
+    let du_mois = stock.du_mois(mois)?;
+    let rang = rang_parmi(ctx, &du_mois, o, mois)?;
+    rang.pris(du_mois).ok_or_else(|| socle::refus!("{} ne touche pas {}", qui_de(ctx, o), mois))
+}
+
 /// Le rang de `o` parmi `du_mois`, les engagements qui touchent `mois` (`rang_dans`).
 fn rang_parmi(ctx: &Contexte, du_mois: &[Objet], o: &Objet, mois: Mois) -> R<RangDansLeMois> {
     RangDansLeMois::du_premier(du_mois, |x| x.place == o.place)
@@ -3053,7 +3062,7 @@ pub fn versement_declare(ctx: &Contexte, salarie: &IdSalarie, numero: &crate::nu
 
 /// UNE CARTE DE L'ECRAN DE `mois` QUI VERSE DES RAPPELS D'UN CONTRAT FINI (`rappel::Versement`) : son salarie, son contrat,
 /// la carte que l'ecran montre (son salarie, les dates et le numero du contrat, ses lignes, son jour de paiement, valide ou
-/// non) et le versement ecrit. Son identite a l'ecran suit celles des engagements (`cartes_de_l_ecran`).
+/// non) et le versement ecrit. Son adresse est celle de son contrat, de sorte versement (`stock::AdresseDeLaCarte::du_versement`).
 #[derive(Debug, Clone)]
 pub struct CarteDeVersement {
     pub salarie: IdSalarie,
@@ -3080,15 +3089,10 @@ impl CarteDeVersement {
     }
 }
 
-/// LES CARTES DE L'ECRAN DE `mois` : ses engagements (`Stock::du_mois`), puis ses versements de rappels de contrats
-/// finis (`CarteDeVersement`), et l'identite de chacune, dans cet ordre (`stock::identites_des` : celle d'un versement
-/// est son salarie et le debut de son contrat).
-pub fn cartes_de_l_ecran(ctx: &Contexte, mois: Mois) -> R<(Vec<Objet>, Vec<CarteDeVersement>, Vec<stock::Identite>)> {
-    let stock = stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
-    let objets = stock.du_mois(mois)?;
-    let mut versements = Vec::new();
-    for (salarie, numero, v) in crate::paies::versements_du_mois(&ctx.racine, mois)? {
-        let o = contrat_fini(ctx, stock.du_contrat(&salarie, &numero), &salarie, &numero, mois)?;
+impl CarteDeVersement {
+    /// La carte du versement `v` de `mois` du contrat fini `o` (le numero `numero` de `salarie`), telle que l'ecran la
+    /// montre.
+    fn de(o: &Objet, salarie: IdSalarie, numero: crate::numeros::NumeroContrat, v: crate::rappel::Versement) -> CarteDeVersement {
         let c = o.carte();
         let carte = crate::saisie::Carte {
             salarie: Some(salarie.clone()),
@@ -3103,31 +3107,42 @@ pub fn cartes_de_l_ecran(ctx: &Contexte, mois: Mois) -> R<(Vec<Objet>, Vec<Carte
             valide: v.valide.as_ref().map(|f| crate::saisie::Validee { le: Some(f.le), paie_ecrite: None }),
             ..Default::default()
         };
-        versements.push(CarteDeVersement { salarie, numero, carte, versement: v });
+        CarteDeVersement { salarie, numero, carte, versement: v }
     }
-    let paires = objets
-        .iter()
-        .map(|o| (o.carte().salarie.clone(), o.carte().debut_lu()))
-        .chain(versements.iter().map(|v| (Some(v.salarie.clone()), v.carte.debut)))
-        .collect();
-    Ok((objets, versements, stock::identites_des(paires)))
 }
 
-/// LE VERSEMENT QUE DESIGNE L'IDENTITE `id` dans l'ecran de `mois` (`cartes_de_l_ecran`) ; `None` : elle designe un
-/// engagement, ou rien.
-pub fn versement_designe(ctx: &Contexte, mois: Mois, id: &stock::Identite) -> R<Option<CarteDeVersement>> {
-    let (objets, versements, ids) = cartes_de_l_ecran(ctx, mois)?;
-    Ok(ids.iter().position(|x| x == id).and_then(|k| k.checked_sub(objets.len())).and_then(|k| versements.into_iter().nth(k)))
+/// LES CARTES DE L'ECRAN DE `mois` : ses engagements (`Stock::du_mois`), puis ses versements de rappels de contrats
+/// finis (`CarteDeVersement`), et l'adresse de chacune, dans cet ordre (`stock::AdresseDeLaCarte`). Ce que l'ecran
+/// montre ; aucun geste d'une carte ne le lit (il va a son adresse).
+pub fn cartes_de_l_ecran(ctx: &Contexte, mois: Mois) -> R<(Vec<Objet>, Vec<CarteDeVersement>, Vec<stock::AdresseDeLaCarte>)> {
+    let stock = stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
+    let objets = stock.du_mois(mois)?;
+    let mut adresses: Vec<stock::AdresseDeLaCarte> = objets.iter().map(|o| stock::AdresseDeLaCarte::de_l_engagement(o, mois)).collect();
+    let mut versements = Vec::new();
+    for (salarie, numero, v) in crate::paies::versements_du_mois(&ctx.racine, mois)? {
+        let o = contrat_fini(ctx, stock.du_contrat(&salarie, &numero), &salarie, &numero, mois)?;
+        adresses.push(stock::AdresseDeLaCarte::du_versement(&o, mois));
+        versements.push(CarteDeVersement::de(&o, salarie, numero, v));
+    }
+    Ok((objets, versements, adresses))
 }
 
-/// L'IDENTITE A L'ECRAN DE `mois` DU VERSEMENT DU CONTRAT `numero` DE `salarie` (`cartes_de_l_ecran`).
-pub fn identite_du_versement(ctx: &Contexte, mois: Mois, salarie: &IdSalarie, numero: &crate::numeros::NumeroContrat) -> R<stock::Identite> {
-    let (objets, versements, ids) = cartes_de_l_ecran(ctx, mois)?;
-    versements
-        .iter()
-        .position(|v| &v.salarie == salarie && &v.numero == numero)
-        .and_then(|k| ids.into_iter().nth(objets.len() + k))
-        .ok_or_else(|| socle::refus!("{} : le versement des rappels de salaire ne se relit pas.", ctx.nomme(salarie)))
+/// LE VERSEMENT DE LA CARTE D'ADRESSE `a` A L'ECRAN DE `mois`, lu seul : celui de ce mois du contrat fini de son
+/// engagement (`stock::Stock::a_l_adresse`). `None` : la carte est celle d'un engagement. Refus, pour cette carte seule :
+/// ce que refuse `a_l_adresse`, un contrat qui n'est pas fini avant ce mois, un versement qui n'y est plus.
+pub fn versement_a_l_adresse(ctx: &Contexte, mois: Mois, a: &stock::AdresseDeLaCarte) -> R<Option<CarteDeVersement>> {
+    if a.sorte != stock::SorteDeCarte::Versement {
+        return Ok(None);
+    }
+    let o = stock::a_l_adresse(ctx, mois, a)?;
+    let c = o.carte();
+    let (Some(salarie), Some(numero)) = (c.salarie.clone(), c.numero.clone()) else {
+        return Err(socle::refus!("{} : cette carte n'y est plus ; {}", mois.libelle(Graphie::Accentuee), stock::RELIRE_LE_MOIS));
+    };
+    let o = contrat_fini(ctx, Some(o), &salarie, &numero, mois)?;
+    let v = crate::paies::versement(&ctx.racine, &o, mois)?
+        .ok_or_else(|| socle::refus!("{} : le versement des rappels de salaire de {} n'y est plus ; {}", qui_de(ctx, &o), mois.libelle(Graphie::Accentuee), stock::RELIRE_LE_MOIS))?;
+    Ok(Some(CarteDeVersement::de(&o, salarie, numero, v)))
 }
 
 /// LE VERSEMENT DE RAPPELS DE `mois` DU CONTRAT FINI `numero` DE `salarie` S'EFFACE, tant qu'il n'est pas valide.
@@ -3411,7 +3426,7 @@ fn nouvelle_version(racine: &Path, o: &mut Objet, actuelle: &stock::Validation, 
     Ok(n.suivante())
 }
 
-/// « VALIDER L'ENGAGEMENT » : l'engagement de rang `rang` dans l'ecran de `mois` ecrit sa saisie telle qu'elle est, et
+/// « VALIDER L'ENGAGEMENT » : l'engagement `o` de l'ecran de `mois` ecrit sa saisie telle qu'elle est, et
 /// la page de chacun de ses chapitres, d'un coup (`paies_a_valider`), chacune dans le fichier de son mois (`paies`) ; une
 /// paie de la validation d'avant dont le mois n'est plus son chapitre s'efface. Revalide, seuls les chapitres que le
 /// changement de sa saisie touche se recalculent (`chapitres_touches`) ; les autres restent tels qu'ils sont ecrits.
@@ -3420,10 +3435,10 @@ fn nouvelle_version(racine: &Path, o: &mut Objet, actuelle: &stock::Validation, 
 /// refuse s'ecrit refuse, a la place de sa page (`paies::Chapitre`). Une erreur du logiciel ne laisse rien d'ecrit : la
 /// validation s'ecrit dans un brouillon (`stock::Brouillon`), le sien ou celui du geste qui l'a ouvert.
 /// Un CDI valide rouvre la fin du CDD qu'il poursuit (`rouvrir_le_cdd_qui_precede`).
-pub fn valider(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, rang: RangDansLeMois, departs: &Departs, rien_n_attend: RienNAttend) -> R<Valide> {
-    pas_avant_un_solde_valide(ctx, mois, rang)?;
+pub fn valider(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, o: Objet, departs: &Departs, rien_n_attend: RienNAttend) -> R<Valide> {
+    pas_avant_un_solde_valide(ctx, &o)?;
     let brouillon = stock::Brouillon::au_besoin(&ctx.racine);
-    let v = valider_dans_le_brouillon(ctx, compagnie, mois, rang, departs, ChapitresTouches::default(), None, rien_n_attend)?;
+    let v = valider_dans_le_brouillon(ctx, compagnie, mois, o, departs, ChapitresTouches::default(), None, rien_n_attend)?;
     // Une carte dont un mois, jusqu'au sien, ne se calcule pas ne se valide pas (Leandre, ticket #870) : son refus se dit,
     // et rien ne s'ecrit (le brouillon tombe). Un chapitre d'apres peut attendre sa valeur (`Chapitre::Refus`).
     for (m, c) in crate::paies::presentes(&ctx.racine, v.objet())?.range(..=mois) {
@@ -3449,9 +3464,8 @@ pub fn valider(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, r
 /// au mois se paie a son mois (« Le paiement de la rémunération est effectué une fois par mois », C. trav. L3242-1,
 /// `atelier/reference/sources/code-du-travail/xml/L3242-1.xml`) : le cas ne vient que du desordre, et il se refuse
 /// (Leandre, 10/12/2026, ticket #871). Seule la premiere validation d'un engagement au mois s'y regarde.
-fn pas_avant_un_solde_valide(ctx: &Contexte, mois: Mois, rang: RangDansLeMois) -> R<()> {
+fn pas_avant_un_solde_valide(ctx: &Contexte, o: &Objet) -> R<()> {
     let stock = stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
-    let Some(o) = stock.objet_du_mois(mois, rang)? else { return Ok(()) };
     if o.est_valide() || o.brut.precedente.is_some() || !o.mensuel()? {
         return Ok(());
     }
@@ -3503,10 +3517,9 @@ impl Reprise {
 /// se relit parce qu'un autre engagement du salarie a change le sien (`le_compteur_suit`). Si le compteur d'un de ses
 /// chapitres change, il suit dans les autres engagements du salarie.
 fn valider_dans_le_brouillon(
-    ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, rang: RangDansLeMois, departs: &Departs, rouvert: ChapitresTouches, compteur: Option<Mois>, rien_n_attend: RienNAttend,
+    ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, mut o: Objet, departs: &Departs, rouvert: ChapitresTouches, compteur: Option<Mois>, rien_n_attend: RienNAttend,
 ) -> R<Valide> {
     let racine = &ctx.racine;
-    let mut o = stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.objet_du_mois(mois, rang)?.ok_or_else(|| socle::refus!("{} : pas d'engagement de rang {}", mois, rang))?;
     // Le numero du contrat d'abord : la paie de chaque mois le porte, et le calcul lit l'engagement ecrit.
     let avant = o.clone();
     let le = maintenant();
@@ -3597,7 +3610,7 @@ fn le_compteur_suit(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, o: &Obje
     for x in autres {
         let Some(depuis) = crate::paies::presentes(&ctx.racine, &x)?.into_keys().find(|m| *m > mois) else { continue };
         let premier = x.premier_mois();
-        valider_dans_le_brouillon(ctx, compagnie, premier, rang_dans(ctx, &x, premier)?, departs, ChapitresTouches::default(), Some(depuis), rien_n_attend)?;
+        valider_dans_le_brouillon(ctx, compagnie, premier, tel_qu_il_est(ctx, &x, premier)?, departs, ChapitresTouches::default(), Some(depuis), rien_n_attend)?;
     }
     Ok(())
 }
@@ -3845,8 +3858,7 @@ fn rouvrir_ses_chapitres(
             continue;
         }
         let mois = o.premier_mois();
-        let rang = rang_dans(ctx, &o, mois)?;
-        let v = valider_dans_le_brouillon(ctx, compagnie, mois, rang, departs, rouvert, None, rien_n_attend)?;
+        let v = valider_dans_le_brouillon(ctx, compagnie, mois, tel_qu_il_est(ctx, &o, mois)?, departs, rouvert, None, rien_n_attend)?;
         if !memes_chiffres(&avant, &crate::paies::presentes(&ctx.racine, v.objet())?) {
             out.push(v);
         }
@@ -3966,13 +3978,11 @@ pub fn rouvrir_ce_qui_n_est_pas_parti(ctx: &Contexte, compagnie: &VariablesDeLaC
     Ok(echecs)
 }
 
-/// L'engagement de rang `rang` de l'ecran de `mois`, rouvert (`modifier`), est-il a revalider ? Sa saisie dit autre
-/// chose que sa validation mise de cote, ou celle-ci ne dit pas tout ce qu'un envoi emporte (`a_revalider`). Faux pour un
-/// engagement qui n'a pas ete rouvert.
-pub fn a_revalider_rouvert(ctx: &Contexte, mois: Mois, rang: RangDansLeMois) -> R<bool> {
-    Ok(stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.objet_du_mois(mois, rang)?.is_some_and(|o| {
-        o.brut.precedente.as_ref().is_some_and(|p| p.saisie.as_ref() != Some(&saisie_de(&o)) || a_revalider(ctx, &o, stock::Version::Presente(p)).is_some())
-    }))
+/// L'engagement `o`, rouvert (`modifier`), est-il a revalider ? Sa saisie dit autre chose que sa validation mise de
+/// cote, ou celle-ci ne dit pas tout ce qu'un envoi emporte (`a_revalider`). Faux pour un engagement qui n'a pas ete
+/// rouvert.
+pub fn a_revalider_rouvert(ctx: &Contexte, o: &Objet) -> bool {
+    o.brut.precedente.as_ref().is_some_and(|p| p.saisie.as_ref() != Some(&saisie_de(o)) || a_revalider(ctx, o, stock::Version::Presente(p)).is_some())
 }
 
 /// LE MOIS OU LE CONTRAT CHANGE entre la version `passee` d'un engagement valide (sa saisie gardee) et son present : le
@@ -4008,8 +4018,7 @@ pub fn mois_du_changement(lu: &droit::contexte::LuDeLaCompagnie, v: &Valide, pas
 
 /// « MODIFIER… » : l'engagement repasse en saisie. Sa validation se garde (`precedente`) pour la suivante ; son
 /// brouillon (`stock::Ecrit::brouillon`) s'en va : c'est la carte qu'il prend.
-pub fn modifier(ctx: &Contexte, mois: Mois, rang: RangDansLeMois) -> R<EnSaisie> {
-    let mut o = stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.objet_du_mois(mois, rang)?.ok_or_else(|| socle::refus!("{} : pas d'engagement de rang {}", mois, rang))?;
+pub fn modifier(ctx: &Contexte, mut o: Objet) -> R<EnSaisie> {
     if let Some(v) = o.brut_mut().valide.take() {
         o.brut_mut().brouillon = None;
         o.brut_mut().precedente = Some(v);
@@ -4116,12 +4125,11 @@ impl NonActif {
     }
 }
 
-/// « NE PLUS ETRE ACTIF » : l'engagement de rang `rang` dans l'ecran de `mois`, dont quelque chose est parti, garde sa
-/// validation parmi ses versions (datee du `le` de la desactivation) et devient non actif. Refus quand rien n'est parti :
-/// il se supprime (`supprimer`) ; rien n'est ecrit.
-pub fn desactiver(ctx: &Contexte, mois: Mois, rang: RangDansLeMois, departs: &Departs) -> R<NonActif> {
+/// « NE PLUS ETRE ACTIF » : l'engagement `o`, dont quelque chose est parti, garde sa validation parmi ses versions
+/// (datee du `le` de la desactivation) et devient non actif. Refus quand rien n'est parti : il se supprime
+/// (`supprimer`) ; rien n'est ecrit.
+pub fn desactiver(ctx: &Contexte, mut o: Objet, departs: &Departs) -> R<NonActif> {
     let racine = &ctx.racine;
-    let mut o = stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.objet_du_mois(mois, rang)?.ok_or_else(|| socle::refus!("{} : pas d'engagement de rang {}", mois, rang))?;
     if ce_qui_est_parti(&o, departs).is_empty() {
         return Err(socle::refus!("{} : rien n'est parti de cet engagement ; il se supprime, il ne devient pas non actif. Rien n'est écrit.", qui_de(ctx, &o)));
     }

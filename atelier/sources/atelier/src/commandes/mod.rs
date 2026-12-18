@@ -49,6 +49,8 @@ pub fn lancer(nom: &str, args: &[socle::ligne::Argument]) -> Option<std::process
         "conventions-accueil" => super::conventions_accueil::commande(args),
         // Les scenarios du banc d'essai : rejouer, verifier un banc, elaguer, livrer, comparer deux installations.
         "scenario" => routes::scenario::commande(args),
+        // Les scenarios ecrits avant l'adresse de la carte, convertis une fois (`convertir_adresses`).
+        "convertir-adresses" => super::convertir_adresses::commande(args),
         _ => return None,
     })
 }

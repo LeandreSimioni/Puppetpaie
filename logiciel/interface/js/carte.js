@@ -1295,8 +1295,8 @@ function poserLesCartes(r, quitte, pose) {
   }
   cible.innerHTML = "";
   r.saisie.engagements.forEach((e, i) => {
-    const garde = r.identites[i] && !r.fermees[i] ? gardees.get(JSON.stringify(r.identites[i])) : null;
-    const div = carteDEngagement(e, r.identites[i], r.ouvertes[i], { _fermee: r.fermees[i], _aCompleter: r.a_completer[i], _seRevalide: r.se_revalide_en_partant[i] });
+    const garde = r.adresses[i] && !r.fermees[i] ? gardees.get(JSON.stringify(r.adresses[i])) : null;
+    const div = carteDEngagement(e, r.adresses[i], r.ouvertes[i], { _fermee: r.fermees[i], _aCompleter: r.a_completer[i], _seRevalide: r.se_revalide_en_partant[i] });
     if (garde) {
       Object.assign(div, garde);
       dessinerCarte(div);

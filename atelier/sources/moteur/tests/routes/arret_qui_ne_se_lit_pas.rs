@@ -36,7 +36,7 @@ fn l_arret_dont_ce_qui_est_parti_ne_se_lit_pas_le_dit_et_les_autres_se_lisent() 
         ecrire(&c, "config/entreprise.json", &f);
     };
     etablissements(&["00029", "00037"]);
-    let svoboda = json!({"salarie": "SVOBODA", "debut": "2026-01-05", "rang": 0});
+    let svoboda = json!(crate::outils::adresse_du(&c, le_mois("2026-01"), "SVOBODA", Some("2026-01-05")));
     reussi(&modifier(&c, "2026-01", &svoboda, &json!({"etablissement": "00037"}), true, None, jour));
 
     // Deux arrets : en janvier, puis en fevrier.

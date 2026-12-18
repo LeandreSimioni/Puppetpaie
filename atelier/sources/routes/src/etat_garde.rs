@@ -32,7 +32,7 @@ charge! {
     #[derive(Debug)]
     struct ChargeEtatParEngagement {
         mois: Mois = legendes::MOIS,
-        engagement: Option<engagement::stock::Identite> = dit("Carte ouverte", "l'identité de la carte qu'on ouvre : la route ne rend que sa ligne, entière, avec ses gestes ; absente : chaque engagement du mois, un engagement validé qu'on ne modifie pas par sa seule ligne fermée"),
+        engagement: Option<engagement::stock::AdresseDeLaCarte> = dit("Carte ouverte", "l'adresse de la carte qu'on ouvre, telle que le moteur l'a rendue : la route ne rend que sa ligne, entière, avec ses gestes ; absente : chaque engagement du mois, un engagement validé qu'on ne modifie pas par sa seule ligne fermée"),
     }
 }
 use crate::SansCharge;

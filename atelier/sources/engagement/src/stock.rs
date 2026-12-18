@@ -19,9 +19,9 @@
 //! d'avant qui courent encore : ce que les calculs lisent. Une carte de l'ecran ecrit son engagement, et lui seul
 //! (`ecrire_la_carte`).
 //!
-//! L'identite d'un engagement : son salarie et son premier jour, et son rang
-//! parmi ceux du meme salarie et du meme jour (`identites`) : deux contrats d'usage du meme jour. Un contrat au mois
-//! n'en a qu'un par salarie et par jour (`refuser_un_second_contrat_au_mois`).
+//! Une carte designe son engagement par son adresse (`AdresseDeLaCarte`) : le numero de l'engagement
+//! (`numero_d_engagement::NumeroDEngagement`) et le mois de son ecran. Un contrat au mois n'a qu'un engagement par
+//! salarie et par jour (`refuser_un_second_contrat_au_mois`).
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -31,6 +31,7 @@ use socle::grandeurs::{Jours, MontantUnitaire};
 use socle::fichiers::{EmpreinteDeSaisie, NomDeFichier};
 
 use droit::contexte::{Contexte, IdSalarie};
+use crate::numero_d_engagement::NumeroDEngagement;
 use crate::saisie::{Avant, Carte, Champ, Groupe, RangDansLeMois, VueDuMois};
 use socle::date::Jour;
 use socle::mois::{Graphie, Mois};
@@ -1245,20 +1246,24 @@ impl Stock {
         Ok(rang.pris(self.du_mois(mois)?))
     }
 
-    /// L'ENGAGEMENT QUE DESIGNE L'IDENTITE `id` (`identites`) dans l'ecran de `mois`, et sa place dans cet ecran (l'ordre
-    /// de `vue_du_mois`). Refus : une identite qu'aucun engagement du mois ne porte (`hors_du_mois`, qui nomme `qui`, le
-    /// salarie de `id` comme l'ecran le nomme : `Identite::nommee`).
-    pub fn designe(&self, mois: Mois, id: &Identite, qui: Option<&str>) -> R<(RangDansLeMois, Objet)> {
-        let objets = self.du_mois(mois)?;
-        let absent = || hors_du_mois(mois, id, qui);
-        let k = RangDansLeMois::du_premier(&identites(&objets), |x| x == id).ok_or_else(absent)?;
-        Ok((k, k.pris(objets).ok_or_else(absent)?))
+    /// L'ENGAGEMENT QUI PORTE LE NUMERO `n` (`NumeroDEngagement`), et son rang dans le stock ; `None` : aucun (il a ete
+    /// efface). Seul lui se lit : aucun autre engagement n'est regarde.
+    fn du_numero(&self, n: &NumeroDEngagement) -> Option<(usize, &Objet)> {
+        self.objets.iter().enumerate().find(|(_, o)| o.brut.numero_d_engagement.as_ref() == Some(n))
     }
 
-    /// L'ENGAGEMENT QUE DESIGNE `id` DANS L'ECRAN DE `mois` (`designe`) ECRIT-IL DES JOURS JOUES APRES CE MOIS
-    /// (`Objet::joue_apres`) ?
-    pub fn joue_apres_le_mois(&self, mois: Mois, id: &Identite, qui: Option<&str>) -> R<bool> {
-        Ok(self.designe(mois, id, qui)?.1.joue_apres(mois).is_some())
+    /// L'ENGAGEMENT DE LA CARTE D'ADRESSE `a` (`AdresseDeLaCarte`), lu a son numero, seul : il touche le mois de son ecran
+    /// (`couvre`, de lui seul). Pour un versement de rappels, l'engagement de son contrat fini, tel quel (le versement
+    /// se lit a part, `etats::versement_a_l_adresse`). Refus, pour cette carte seule : une carte d'un engagement d'avant
+    /// les numeros (`AVANT_LES_NUMEROS`), une adresse d'un autre ecran que `mois`, un engagement qui n'y est plus ; aucun
+    /// autre engagement ne se cherche a sa place.
+    pub fn a_l_adresse(&self, mois: Mois, a: &AdresseDeLaCarte) -> R<Objet> {
+        let n = a.numero(mois)?;
+        let (i, o) = self.du_numero(n).ok_or_else(|| plus_la(mois))?;
+        if a.sorte == SorteDeCarte::Engagement && !(o.fichier <= mois && self.couvre(i, mois)?) {
+            return Err(plus_la(mois));
+        }
+        Ok(o.clone())
     }
 
     /// Les engagements non actifs qui toucheraient `mois` s'ils l'etaient encore : ce qui se lit d'eux.
@@ -1472,15 +1477,12 @@ impl Stock {
     }
 
     /// LE MOIS DU FICHIER OU S'ECRIT LA CARTE `saisie` de l'ecran de `mois` : celui que ses dates disent
-    /// (`mois_de_ses_dates`), pour un engagement neuf (`id` absent) comme pour celui que la carte designe, brouillon ou
-    /// valide.
-    pub fn ou_s_ecrit(&self, mois: Mois, id: Option<&Identite>, qui: Option<&str>, saisie: &Carte) -> R<Mois> {
-        match id {
-            None => Ok(self.mois_de_ses_dates(saisie.debut_lu(), false, mois)),
-            Some(id) => {
-                let (_, o) = self.designe(mois, id, qui)?;
-                Ok(self.ou_vit(&o, mois, saisie))
-            }
+    /// (`mois_de_ses_dates`), pour un engagement neuf (`o` absent) comme pour l'engagement `o` que la carte designe
+    /// (`ou_vit`), brouillon ou valide.
+    pub fn ou_s_ecrit(&self, mois: Mois, o: Option<&Objet>, saisie: &Carte) -> Mois {
+        match o {
+            None => self.mois_de_ses_dates(saisie.debut_lu(), false, mois),
+            Some(o) => self.ou_vit(o, mois, saisie),
         }
     }
 
@@ -1493,16 +1495,16 @@ impl Stock {
     }
 
     /// L'ECRAN QUI MONTRE L'ENGAGEMENT ECRIT a la place `place` : celui de `mois` s'il le montre encore, sinon celui de
-    /// son fichier, ou ses dates l'ont place (`ou_s_ecrit`). Rend ce mois, son rang dans cet ecran, et les engagements que
-    /// cet ecran montre.
-    pub fn ecran_qui_le_montre(&self, mois: Mois, place: PlaceEcrite) -> R<(Mois, RangDansLeMois, Vec<Objet>)> {
+    /// son fichier, ou ses dates l'ont place (`ou_s_ecrit`). Rend ce mois et l'engagement, lu seul (`couvre`, de lui seul).
+    pub fn ecran_qui_le_montre(&self, mois: Mois, place: PlaceEcrite) -> R<(Mois, Objet)> {
+        let absent = || socle::refus!("{} : l'engagement écrit ne s'y lit pas.", place.fichier.libelle(Graphie::Accentuee));
+        let (i, o) = self.objets.iter().enumerate().find(|(_, o)| o.place == place).ok_or_else(absent)?;
         for ecran in [mois, place.fichier] {
-            let objets = self.du_mois(ecran)?;
-            if let Some(k) = RangDansLeMois::du_premier(&objets, |o| o.place == place) {
-                return Ok((ecran, k, objets));
+            if o.fichier <= ecran && self.couvre(i, ecran)? {
+                return Ok((ecran, o.clone()));
             }
         }
-        Err(socle::refus!("{} : l'engagement écrit ne s'y lit pas.", place.fichier.libelle(Graphie::Accentuee)))
+        Err(absent())
     }
 
     /// UN CONTRAT AU MOIS DU SALARIE `cle` COMMENCE LE `debut`, actif et pas seulement importe, autre que `soi` (sa place) :
@@ -1570,18 +1572,10 @@ fn saisie_au_mois_de_ses_dates(ecrit_a: Mois, s: &mut Saisie, catalogues: &R<std
 /// qu'ils sont.
 pub const RELIRE_LE_MOIS: &str = "relire le mois pour reprendre ses engagements tels qu'ils sont. Rien n'est écrit.";
 
-/// LE REFUS D'UNE IDENTITE `id` QU'AUCUN ENGAGEMENT DE `mois` NE PORTE (une carte relue avant un autre geste) : ce qu'elle
-/// designait (le salarie, nomme comme l'ecran le nomme, et le debut), et le geste qui reprend le mois.
-pub fn hors_du_mois(mois: Mois, id: &Identite, qui: Option<&str>) -> socle::echec::Echec {
-    let qui = match qui {
-        Some(nom) => format!("de {}", nom),
-        None => "neuf".to_string(),
-    };
-    let debut = match id.debut {
-        Some(j) => format!(" du {}", j.jj_mm_aaaa()),
-        None => String::new(),
-    };
-    socle::refus!("{} : aucun engagement {}{} dans ce mois ; {}", mois.libelle(Graphie::Accentuee), qui, debut, RELIRE_LE_MOIS)
+/// LE REFUS D'UNE CARTE DONT L'ADRESSE NE DESIGNE PLUS RIEN A L'ECRAN DE `mois` (son engagement a ete efface, ou ne
+/// touche plus ce mois) : le geste qui reprend le mois.
+fn plus_la(mois: Mois) -> socle::echec::Echec {
+    socle::refus!("{} : cette carte n'y est plus ; {}", mois.libelle(Graphie::Accentuee), RELIRE_LE_MOIS)
 }
 
 /// LE REFUS D'UN ENGAGEMENT `qui` (`etats::qui_de`) QUI NE TOUCHE PAS CE MOIS : le geste qui reprend le mois.
@@ -1589,44 +1583,57 @@ pub fn hors_de_ce_mois(qui: &str) -> socle::echec::Echec {
     socle::refus!("{} : cet engagement ne touche pas ce mois ; {}", qui, RELIRE_LE_MOIS)
 }
 
-/// L'IDENTITE D'UN ENGAGEMENT A L'ECRAN, ce par quoi sa carte le designe : son salarie et son premier jour tels que
-/// l'engagement les ecrit (le debut est vide tant qu'il n'a aucun jour : `debut_brut`), et son rang parmi ceux du meme
-/// salarie qui commencent le meme jour (l'ordre de leur fichier, qui est le meme pour tous : le fichier de leur premier
-/// mois). Le moteur la rend a la page (`identites`), la page la renvoie telle quelle.
-#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Identite {
-    /// `None` : une carte neuve, qui ne nomme pas encore son salarie.
-    pub salarie: Option<droit::contexte::IdSalarie>,
-    /// `None` : une carte qui ne dit pas encore son debut ni aucun jour.
-    pub debut: Option<Jour>,
-    pub rang: usize,
+/// Ce que fait qui designe une carte dont l'engagement n'a pas encore de numero (`NumeroDEngagement`) : la route
+/// `ouverture` les donne (`numero_d_engagement::numeroter_les_engagements`).
+const AVANT_LES_NUMEROS: &str = "cette carte vient d'avant la mise à jour ; ouvrir la compagnie pour la reprendre. Rien n'est écrit.";
+
+/// LA SORTE D'UNE CARTE : celle d'un engagement, ou celle du versement de rappels de salaire d'un contrat fini de cet
+/// engagement, au mois de son ecran (`etats::CarteDeVersement`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SorteDeCarte {
+    Engagement,
+    Versement,
 }
 
-impl Identite {
-    /// Le salarie que l'identite designe, nomme comme l'ecran le nomme (`Contexte::nomme`) ; une carte neuve : aucun.
-    pub fn nommee(&self, ctx: &Contexte) -> Option<String> {
-        self.salarie.as_ref().map(|s| ctx.nomme(s))
+/// L'ADRESSE D'UNE CARTE, ce par quoi chaque geste d'une carte la designe : le numero de son engagement
+/// (`NumeroDEngagement`, celui du contrat fini pour un versement de rappels), le mois de son ecran, et sa sorte. Le
+/// moteur la rend avec chaque carte ; la page la renvoie telle quelle. Une carte neuve n'en a pas. Elle ne s'ecrit dans
+/// aucun fichier de la compagnie.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AdresseDeLaCarte {
+    /// `None` : un engagement ecrit avant que les numeros ne se donnent, que la route `ouverture` n'a pas encore numerote
+    /// (`AVANT_LES_NUMEROS`).
+    pub engagement: Option<NumeroDEngagement>,
+    pub mois: Mois,
+    pub sorte: SorteDeCarte,
+}
+
+impl AdresseDeLaCarte {
+    /// L'adresse de la carte de l'engagement `o` a l'ecran de `mois`.
+    pub fn de_l_engagement(o: &Objet, mois: Mois) -> AdresseDeLaCarte {
+        AdresseDeLaCarte { engagement: o.brut.numero_d_engagement, mois, sorte: SorteDeCarte::Engagement }
+    }
+
+    /// L'adresse de la carte du versement de rappels du contrat fini de l'engagement `contrat` a l'ecran de `mois`.
+    pub fn du_versement(contrat: &Objet, mois: Mois) -> AdresseDeLaCarte {
+        AdresseDeLaCarte { engagement: contrat.brut.numero_d_engagement, mois, sorte: SorteDeCarte::Versement }
+    }
+
+    /// LE NUMERO QUE L'ADRESSE DESIGNE, pour un geste de l'ecran de `mois`. Refus, pour cette carte seule : une adresse
+    /// d'un autre ecran, une carte d'avant les numeros.
+    pub fn numero(&self, mois: Mois) -> R<&NumeroDEngagement> {
+        if self.mois != mois {
+            return Err(socle::refus!("{} : cette carte est celle d'un autre mois ({}) ; {}", mois.libelle(Graphie::Accentuee), self.mois.libelle(Graphie::Accentuee), RELIRE_LE_MOIS));
+        }
+        self.engagement.as_ref().ok_or_else(|| socle::refus!("{} : {}", mois.libelle(Graphie::Accentuee), AVANT_LES_NUMEROS))
     }
 }
 
-/// L'IDENTITE DE CHAQUE ENGAGEMENT D'UNE LISTE (le plan, `Stock::du_mois`), dans son ordre : celle de sa carte ecrite,
-/// son debut celui qu'elle dit, sinon son premier jour joue (`Carte::debut_lu`, comme `debut_brut`). C'est ce par quoi la
-/// page designe un engagement ; le calcul d'une saisie, lui, lit l'engagement de chaque carte a sa place portee
-/// (`Carte::place`).
-pub fn identites(objets: &[Objet]) -> Vec<Identite> {
-    identites_des(objets.iter().map(Objet::carte).map(|c| (c.salarie.clone(), c.debut_lu())).collect())
-}
-
-/// L'IDENTITE DE CHAQUE CARTE D'UN ECRAN, de son salarie et de son debut, dans son ordre : son rang compte les cartes
-/// d'avant qui ont les memes (`identites` ; les versements de rappels d'un contrat fini y suivent les engagements,
-/// `etats::cartes_de_l_ecran`).
-pub fn identites_des(paires: Vec<(Option<droit::contexte::IdSalarie>, Option<Jour>)>) -> Vec<Identite> {
-    paires
-        .iter()
-        .enumerate()
-        .map(|(i, (s, d))| Identite { salarie: s.clone(), debut: *d, rang: paires[..i].iter().filter(|(s2, d2)| s2 == s && d2 == d).count() })
-        .collect()
+/// L'ENGAGEMENT DE LA CARTE D'ADRESSE `a` A L'ECRAN DE `mois` (`Stock::a_l_adresse`), dans le stock que le geste lit.
+pub fn a_l_adresse(ctx: &Contexte, mois: Mois, a: &AdresseDeLaCarte) -> R<Objet> {
+    Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.a_l_adresse(mois, a)
 }
 
 impl Objet {
@@ -1767,18 +1774,19 @@ fn taux_d_une_ligne(ctx: &Contexte, l: &crate::LignePaie) -> R<Option<MontantUni
 
 // ------------------------------------------------------------------ l'ecriture
 
-/// L'ECRITURE D'UNE CARTE : l'engagement en saisie que designe l'identite `id` dans l'ecran de `mois` (`designe`)
-/// prend `saisie`, ce que sa carte ecrit pour `mois` ; sans identite, l'engagement est neuf et s'ajoute au fichier du
-/// mois que ses dates disent (le fichier se cree avec ce que ce mois dit par defaut, `squelette`). C'est la seule ecriture qui cree un
-/// engagement. Rend l'identite de l'engagement ecrit (`identites`).
+/// L'ECRITURE D'UNE CARTE : l'engagement en saisie de la carte d'adresse `adresse` a l'ecran de `mois`
+/// (`Stock::a_l_adresse`) prend `saisie`, ce que sa carte ecrit pour `mois` ; sans adresse, l'engagement est neuf, recoit
+/// son numero (`numero_d_engagement::donner`) et s'ajoute au fichier du mois que ses dates disent (le fichier se cree
+/// avec ce que ce mois dit par defaut, `squelette`). C'est la seule ecriture qui cree un engagement. Rend l'adresse de
+/// la carte de l'engagement ecrit.
 ///
 /// Ce que le moteur tient seul ne se prend pas de la saisie ; le numero du contrat ecrit se garde (`poser_sur`). Refus, et rien n'est ecrit : un engagement valide (il se modifie d'un geste,
-/// `etats::modifier`), une identite que l'ecran ne montre pas, un engagement du salarie et du premier jour d'un engagement
+/// `etats::modifier`), une adresse qui ne designe plus rien, un engagement du salarie et du premier jour d'un engagement
 /// importe, des bornes qui laisseraient hors du contrat un mois ou il a des jours payes.
 ///
 /// L'engagement s'ecrit au mois que ses dates disent (`ou_s_ecrit`) et y passe quand elles changent. Rend aussi l'ecran
 /// qui le montre (`ecran_qui_le_montre`) : celui de `mois`, ou celui de son mois quand ses dates l'en ont fait sortir.
-pub fn ecrire_la_carte(ctx: &Contexte, mois: Mois, id: Option<&Identite>, saisie: &Carte) -> R<(Mois, Identite)> {
+pub fn ecrire_la_carte(ctx: &Contexte, mois: Mois, adresse: Option<&AdresseDeLaCarte>, saisie: &Carte) -> R<(Mois, AdresseDeLaCarte)> {
     let racine = &ctx.racine;
     if let Some(cle) = &saisie.salarie {
         if let Some(debut) = saisie.debut_lu() {
@@ -1792,9 +1800,9 @@ pub fn ecrire_la_carte(ctx: &Contexte, mois: Mois, id: Option<&Identite>, saisie
     // Le palier d'affectation de chaque jour d'un grand deplacement se compte ici, sur le stock deja lu
     // (`crate::proposer_les_paliers`), et s'ecrit avec la carte.
     let saisie = &crate::proposer_les_paliers(&stock, &ctx.lu.regles()?, saisie, mois)?;
-    let designe_ici = id.map(|id| stock.designe(mois, id, id.nommee(ctx).as_deref())).transpose()?;
+    let designe_ici = adresse.map(|a| stock.a_l_adresse(mois, a)).transpose()?;
     let place = match designe_ici {
-        Some((_, mut o)) => {
+        Some(mut o) => {
             if o.est_valide() {
                 return Err(socle::refus!("{} : cet engagement est validé, il se modifie d'un geste. Rien n'est écrit.", mois.libelle(Graphie::Accentuee)));
             }
@@ -1822,7 +1830,7 @@ pub fn ecrire_la_carte(ctx: &Contexte, mois: Mois, id: Option<&Identite>, saisie
                 crate::paies::PorteurDeRappels::Engagement(None),
             )?;
             refuser_un_second_contrat_au_mois(ctx, &stock, saisie, None)?;
-            let fichier = stock.ou_s_ecrit(mois, None, None, saisie)?;
+            let fichier = stock.ou_s_ecrit(mois, None, saisie);
             let avant = std::sync::Arc::new(Ecrit::default());
             let mut saisie = Saisie { carte: en_forme(saisie)?, ..Saisie::default() };
             figer_les_metiers(&mut saisie, &avant, &ctx.lu)?;
@@ -1837,16 +1845,15 @@ pub fn ecrire_la_carte(ctx: &Contexte, mois: Mois, id: Option<&Identite>, saisie
             PlaceEcrite { fichier, rang }
         }
     };
-    let (ecran, k, objets) = Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.ecran_qui_le_montre(mois, place)?;
-    let id = k.pris(identites(&objets)).ok_or_else(|| socle::refus!("{} : l'engagement écrit ne s'y lit pas.", ecran.libelle(Graphie::Accentuee)))?;
-    Ok((ecran, id))
+    let (ecran, o) = Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.ecran_qui_le_montre(mois, place)?;
+    Ok((ecran, AdresseDeLaCarte::de_l_engagement(&o, ecran)))
 }
 
-/// LE BROUILLON DE L'ENGAGEMENT VALIDE `id` DE L'ECRAN DE `mois` (`Ecrit::brouillon`) devient `brouillon` (`None` :
-/// il s'efface) ; rien d'autre de l'engagement ne change. Refus : un engagement qui n'est pas valide (sa carte est
-/// deja un brouillon, `ecrire_la_carte`).
-pub fn poser_le_brouillon(ctx: &Contexte, mois: Mois, id: &Identite, brouillon: Option<CarteEnBrouillon>) -> R<()> {
-    let (_, mut o) = Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.designe(mois, id, id.nommee(ctx).as_deref())?;
+/// LE BROUILLON DE L'ENGAGEMENT VALIDE DE LA CARTE D'ADRESSE `adresse` A L'ECRAN DE `mois` (`Ecrit::brouillon`)
+/// devient `brouillon` (`None` : il s'efface) ; rien d'autre de l'engagement ne change. Refus : un engagement qui n'est
+/// pas valide (sa carte est deja un brouillon, `ecrire_la_carte`).
+pub fn poser_le_brouillon(ctx: &Contexte, mois: Mois, adresse: &AdresseDeLaCarte, brouillon: Option<CarteEnBrouillon>) -> R<()> {
+    let mut o = a_l_adresse(ctx, mois, adresse)?;
     if !o.est_valide() {
         return Err(socle::refus!("{} : cet engagement n'est pas validé ; sa carte s'écrit telle qu'elle est. Rien n'est écrit.", mois.libelle(Graphie::Accentuee)));
     }
@@ -1964,8 +1971,7 @@ pub(crate) fn refuser_une_rupture_avant_des_jours_joues(ctx: &Contexte, o: &Obje
 /// UN CONTRAT AU MOIS N'A QU'UN ENGAGEMENT : la carte d'un contrat paye au mois (CDI, CDD), neuve ou en saisie dans son
 /// premier mois (`soi`, l'engagement qu'elle ecrit), dont le salarie a deja un autre contrat au mois commence le meme jour
 /// (actif, et qui n'est pas qu'importe : `importe::refus` dit le sien) ne le refait pas, elle refuse et n'ecrit rien ;
-/// cet engagement se designe et se modifie depuis sa carte. Le rang de l'identite (`identites`) ne distingue que des
-/// contrats d'usage du meme jour (deux spectacles) ; deux contrats au mois du meme salarie commencent deux jours
+/// cet engagement se designe et se modifie depuis sa carte. Deux contrats au mois du meme salarie commencent deux jours
 /// differents (ils se suivent).
 fn refuser_un_second_contrat_au_mois(ctx: &Contexte, stock: &Stock, e: &Carte, soi: Option<&Objet>) -> R<()> {
     if !e.mensuelle()? {
@@ -1988,20 +1994,19 @@ fn refuser_un_second_contrat_au_mois(ctx: &Contexte, stock: &Stock, e: &Carte, s
     ))
 }
 
-/// LA SAISIE D'UN ENGAGEMENT VALIDE ROUVERT, POSEE SUR SON MOIS : l'engagement de rang `rang` de `mois`
-/// (`Stock::objet_du_mois`), remis en saisie (`etats::modifier`), prend `saisie` (`poser_sur`) ; un terme qui y change vaut a
-/// partir du `jour` de ce mois quand il est dit, du 1er sinon. Refus : un engagement valide, un jour qui n'est pas un
-/// jour du contrat dans ce mois, ou des bornes qui laisseraient hors du contrat un mois ou il a des jours payes ; rien
-/// n'est ecrit. L'engagement vit au mois que ses dates disent, et y passe quand elles changent (`poser_a_sa_place`) : rend
-/// l'ecran qui le montre et son rang (`ecran_qui_le_montre`).
-pub fn poser_la_saisie(ctx: &Contexte, mois: Mois, rang: RangDansLeMois, saisie: &Carte, jour: Option<socle::date::Jour>) -> R<(Mois, RangDansLeMois)> {
+/// LA SAISIE D'UN ENGAGEMENT VALIDE ROUVERT, POSEE SUR SON MOIS : l'engagement `o` de l'ecran de `mois`, remis en saisie
+/// (`etats::modifier`), prend `saisie` (`poser_sur`) ; un terme qui y change vaut a partir du `jour` de ce mois quand il
+/// est dit, du 1er sinon. Refus : un engagement valide, un jour qui n'est pas un jour du contrat dans ce mois, ou des
+/// bornes qui laisseraient hors du contrat un mois ou il a des jours payes ; rien n'est ecrit. L'engagement vit au mois
+/// que ses dates disent, et y passe quand elles changent (`poser_a_sa_place`) : rend l'ecran qui le montre et
+/// l'engagement tel qu'il s'y lit (`ecran_qui_le_montre`).
+pub fn poser_la_saisie(ctx: &Contexte, mois: Mois, mut o: Objet, saisie: &Carte, jour: Option<socle::date::Jour>) -> R<(Mois, Objet)> {
     let stock = Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
     // Le palier d'affectation de chaque jour d'un grand deplacement (`crate::proposer_les_paliers`), comme
     // `ecrire_la_carte`.
     let saisie = &crate::proposer_les_paliers(&stock, &ctx.lu.regles()?, saisie, mois)?;
-    let mut o = stock.objet_du_mois(mois, rang)?.ok_or_else(|| socle::refus!("{} : pas d'engagement de rang {}", mois, rang))?;
     if o.est_valide() {
-        return Err(socle::refus!("{} : l'engagement de rang {} est valide, il ne prend pas de saisie", mois, rang));
+        return Err(socle::refus!("{} : {} est validé, il ne prend pas de saisie", mois, crate::etats::qui_de(ctx, &o)));
     }
     // Un mois rappele ne se rappelle qu'une fois dans le mois (`paies::refuser_un_mois_rappele_deux_fois`).
     let numero = saisie.numero.as_ref().or(o.carte().numero.as_ref());
@@ -2062,8 +2067,7 @@ pub fn poser_la_saisie(ctx: &Contexte, mois: Mois, rang: RangDansLeMois, saisie:
         }
     }
     ecrire_a_sa_place(ctx, &mut o)?;
-    let (ecran, k, _) = Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.ecran_qui_le_montre(mois, o.place)?;
-    Ok((ecran, k))
+    Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.ecran_qui_le_montre(mois, o.place)
 }
 
 /// Ce que la carte ecrit pour `mois`, pose sur l'objet `o` : ce que le moteur tient seul ne se prend pas de la saisie,
