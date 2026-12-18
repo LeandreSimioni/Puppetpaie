@@ -342,16 +342,26 @@ fn main() -> std::process::ExitCode {
             });
             Ok(())
         })
-        .run(tauri::generate_context!());
-    if let Err(e) = resultat {
-        fenetre.ecrire(&format!("La fenetre Tauri ne s'ouvre pas ({}) ; le navigateur prend le relais.\n", e));
-        // Le navigateur tenu, s'il l'est, vit jusqu'a la fin ; ce qui ne s'ouvre pas, `ouvrir` le note au journal.
-        let _navigateur = moteur::interface::navigateur::ouvrir(&fenetre.adresse("puppetpaie.localhost", port), &fenetre.dossier_local().join("navigateur"), &|t| fenetre.ecrire(t));
-        loop {
-            std::thread::sleep(std::time::Duration::from_secs(5));
-            if fenetre.silence() > std::time::Duration::from_secs(300) {
+        .build(tauri::generate_context!());
+    match resultat {
+        // LA FIN DE LA BOUCLE DE LA FENETRE EST UNE FERMETURE VOULUE (`RunEvent::Exit`) : la croix, le bouton, et la fin
+        // de la session de Windows (WM_ENDSESSION, à l'arrêt du poste, à la mise en veille prolongée du démarrage rapide
+        // ou à la déconnexion), où `tao` finit la boucle puis arrête le processus sans revenir ici.
+        Ok(app) => app.run(|_, evenement| {
+            if let tauri::RunEvent::Exit = evenement {
                 lever_le_temoin();
-                return std::process::ExitCode::SUCCESS;
+            }
+        }),
+        Err(e) => {
+            fenetre.ecrire(&format!("La fenetre Tauri ne s'ouvre pas ({}) ; le navigateur prend le relais.\n", e));
+            // Le navigateur tenu, s'il l'est, vit jusqu'a la fin ; ce qui ne s'ouvre pas, `ouvrir` le note au journal.
+            let _navigateur = moteur::interface::navigateur::ouvrir(&fenetre.adresse("puppetpaie.localhost", port), &fenetre.dossier_local().join("navigateur"), &|t| fenetre.ecrire(t));
+            loop {
+                std::thread::sleep(std::time::Duration::from_secs(5));
+                if fenetre.silence() > std::time::Duration::from_secs(300) {
+                    lever_le_temoin();
+                    return std::process::ExitCode::SUCCESS;
+                }
             }
         }
     }
@@ -359,8 +369,8 @@ fn main() -> std::process::ExitCode {
     std::process::ExitCode::SUCCESS
 }
 
-/// LA FENETRE SE FERME PAR SON CHEMIN (la croix et le bouton par `fermer`, la fin de Tauri, le silence du navigateur
-/// qui l'a relayee) : son temoin part (`compagnie::fermeture`) ; seule une fermeture qui ne passe pas ici le laisse.
+/// LA FENETRE SE FERME PAR SON CHEMIN (la croix et le bouton par `fermer`, la fin de Tauri, celle de la session de
+/// Windows comprise, le silence du navigateur qui l'a relayee) : son temoin part (`compagnie::fermeture`) ; seule une fermeture qui ne passe pas ici le laisse.
 fn lever_le_temoin() {
     if let Err(e) = compagnie::fermeture::fermer_proprement() {
         eprintln!("Le témoin de la séance ne s'efface pas : {}", e.phrase);

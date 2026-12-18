@@ -733,6 +733,22 @@ impl Fenetre {
         });
     }
 
+    /// LA FIN QUE LE SYSTEME DEMANDE (SIGTERM : l'arret du poste, la fin de la session) est une fermeture voulue : par le
+    /// seul chemin (`fermer_le_logiciel`) quand la fermeture est posee ; avant elle (la fenetre s'ouvre encore), le
+    /// temoin part et le processus s'arrete, comme le signal le demande. Sous Windows, la fin de la session arrive a la
+    /// fenetre Tauri (`fenetre/src/main.rs`, `RunEvent::Exit`).
+    #[cfg(unix)]
+    fn a_la_fin_demandee(&self) {
+        if tenu(&self.fermer).is_some() {
+            self.fermer_le_logiciel();
+            return;
+        }
+        if let Err(e) = compagnie::fermeture::fermer_proprement() {
+            self.ecrire(&format!("Le témoin de la séance ne s'efface pas : {}\n", e.phrase));
+        }
+        std::process::exit(0);
+    }
+
     /// Fermer, apres les envois en vol, puis `avant` (quitter la compagnie : sa veille dit l'attente dans le bandeau
     /// jusque-la). Sans fermeture posee, ou si elle ne part pas, rien ne s'est ferme : les envois repartent.
     fn fermer_apres_les_envois(&self, avant: impl FnOnce()) {
@@ -1689,6 +1705,13 @@ fn servir_sur(veille: std::time::Duration, ecouteur: TcpListener, port: u16) -> 
     // Un témoin qui ne se pose pas ne ferme pas la fenêtre : il se dit à son journal.
     if let Err(e) = compagnie::fermeture::ouvrir(f.dossier_local(), port) {
         f.ecrire(&format!("Le témoin de la séance ne se pose pas : {}\n", e.phrase));
+    }
+    #[cfg(unix)]
+    {
+        let a_la_fin = f.clone();
+        if let Err(e) = socle::systeme::a_la_fin_demandee(move || a_la_fin.a_la_fin_demandee()) {
+            f.ecrire(&format!("La fin que le système demande ne s'attend pas ({}) : elle arrêtera la fenêtre sans lever son témoin.\n", e));
+        }
     }
     let servie = f.clone();
     std::thread::Builder::new().spawn(move || http::servir(ecouteur, Arc::new(move |r| servie.traiter(r))))?;

@@ -4,6 +4,8 @@
 //! du logiciel ne voit ni l'API ni ses entiers. L'espace interdit `unsafe_code` (`deny`) : ce module le leve (et la
 //! racine de la crate `onglet`, pour le seul attribut de ses exports).
 //!
+//! SOUS LINUX ET MACOS, la fin que le systeme demande (SIGTERM, `a_la_fin_demandee`).
+//!
 //! DANS LE NAVIGATEUR (WASI), l'hote JavaScript du module : la seule fonction qu'il lui fournit, le POST au filet
 //! (`poster_par_l_hote`), que seule la porte du garde-fou reseau appelle (`garde_reseau::par_l_hote`).
 #![allow(unsafe_code)]
@@ -151,6 +153,46 @@ pub fn attendre_la_fin(pid: u32, delai: Duration) -> bool {
         let r = WaitForSingleObject(h, millisecondes);
         CloseHandle(h);
         r == 0
+    }
+}
+
+/// Le bout ecrit du tuyau que le gestionnaire de SIGTERM reveille (`a_la_fin_demandee`) ; -1 tant qu'il n'est pas pose.
+#[cfg(unix)]
+static FIN_DEMANDEE: std::sync::atomic::AtomicI32 = std::sync::atomic::AtomicI32::new(-1);
+
+/// LA FIN DEMANDEE PAR LE SYSTEME (SIGTERM, sous Linux et macOS : l'arret du poste, la fin de la session, un `kill`) :
+/// `f` se joue sur un fil a part, une fois, a la place de l'arret brutal du processus. Le gestionnaire du signal ne
+/// fait qu'ecrire un octet dans un tuyau (`write` est de celles qu'un gestionnaire peut appeler) ; le fil qui l'attend
+/// joue `f`. Une seule fois par processus ; une seconde se refuse.
+#[cfg(unix)]
+pub fn a_la_fin_demandee(f: impl FnOnce() + Send + 'static) -> std::io::Result<()> {
+    use std::io::Read;
+    use std::os::fd::IntoRawFd;
+    use std::sync::atomic::Ordering;
+    extern "C" {
+        fn signal(numero: i32, gestionnaire: extern "C" fn(i32)) -> usize;
+        fn write(fd: i32, octets: *const u8, n: usize) -> isize;
+    }
+    extern "C" fn reveiller(_: i32) {
+        // SAFETY : un octet ecrit sur le bout du tuyau pose avant le gestionnaire, et jamais referme.
+        unsafe { write(FIN_DEMANDEE.load(Ordering::SeqCst), [1u8].as_ptr(), 1) };
+    }
+    const SIGTERM: i32 = 15;
+    let (mut lu, ecrit) = std::os::unix::net::UnixStream::pair()?;
+    let ecrit = ecrit.into_raw_fd();
+    if FIN_DEMANDEE.compare_exchange(-1, ecrit, Ordering::SeqCst, Ordering::SeqCst).is_err() {
+        return Err(std::io::Error::other("la fin demandee par le systeme est deja attendue dans ce processus"));
+    }
+    std::thread::Builder::new().spawn(move || {
+        let mut octet = [0u8];
+        if lu.read_exact(&mut octet).is_ok() {
+            f();
+        }
+    })?;
+    // SAFETY : le gestionnaire est une fonction `extern "C"` qui ne fait qu'ecrire un octet ; SIG_ERR vaut -1.
+    match unsafe { signal(SIGTERM, reveiller) } {
+        usize::MAX => Err(std::io::Error::last_os_error()),
+        _ => Ok(()),
     }
 }
 

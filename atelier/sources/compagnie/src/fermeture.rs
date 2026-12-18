@@ -4,10 +4,11 @@
 //! Une fenêtre qui s'ouvre pose son témoin (`temoin_de`, dans son dossier sur le poste : `instance::dossier_local`, sous
 //! le port de sa page, son identité : deux fenêtres qui partagent un dossier, sans créneau réservé, ont chacune le sien) ;
 //! elle le lève en se fermant par son seul chemin (`fermer_proprement` : le bouton, la croix, la mise à jour, le
-//! déplacement, la fin du navigateur). Une fermeture qui ne passe pas par là (une panique, un arrêt du processus, une
-//! coupure) le laisse sur le disque : la fenêtre suivante sur le même port le trouve. Si le système a démarré depuis son
-//! dernier battement, le poste s'est éteint ou a redémarré la fenêtre ouverte, ce que la personne a voulu : le témoin se
-//! lève sans rien dire (`la_precedente`). Sinon, c'est un incident « fermeture inattendue », noté dans la compagnie
+//! déplacement, la fin du navigateur, et la fin que le système demande, à l'arrêt du poste ou à la fin de la session :
+//! WM_ENDSESSION sous Windows, SIGTERM ailleurs). Une fermeture qui ne passe pas par là (une panique, un arrêt brutal du
+//! processus, une coupure) le laisse sur le disque : la fenêtre suivante sur le même port le trouve. Si le système a
+//! démarré depuis son dernier battement, le poste s'est éteint ou a redémarré la fenêtre ouverte, ce que la personne a
+//! voulu : le témoin se lève sans rien dire (`la_precedente`). Sinon, c'est un incident « fermeture inattendue », noté dans la compagnie
 //! qui était ouverte (dès le lancement si elle est encore là, sinon dans la première qui s'ouvre : un incident ne part
 //! que d'une compagnie, `routes::filet`). Le témoin dit ce qu'on en sait : la version, la durée de la séance (jusqu'à la
 //! dernière minute où elle vivait), la dernière panique (son endroit, son message) et les dernières actions du fil
