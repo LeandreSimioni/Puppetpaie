@@ -1212,7 +1212,7 @@ fn contrats_en_cours(ctx: &Contexte, mois: Mois) -> R<Vec<EnCours>> {
             continue;
         }
         let reprendre = reprise(ctx, mois, &fiche.id, spectacle.as_ref(), &contrat, &numero, taux)?;
-        out.push(EnCours { nom: ctx.nomme(&salarie), salarie: fiche.id, spectacle, contrat, numero, depuis: i.continue_apres(), taux_cachet, reprendre });
+        out.push(EnCours { nom: ctx.nomme(&salarie), salarie: fiche.id, spectacle, contrat, numero, depuis: i.continue_apres()?, taux_cachet, reprendre });
     }
     Ok(out)
 }
@@ -1328,14 +1328,14 @@ fn historique(ctx: &Contexte) -> R<(Vec<Atteste>, Vec<String>)> {
 /// disent du mois (`Importe::activite_du_mois`), la seule regle, que les etats lisent aussi.
 fn attestes_par(i: &engagement::importe::Importe, salarie: &IdSalarie) -> R<Vec<Atteste>> {
     let objet = i.contrat().and_then(|c| c.numero_objet.clone());
-    let atteste = |periode: Periode, mois: Mois, numero_objet: Option<NumeroObjetSpectacle>| {
-        Atteste { salarie: salarie.clone(), periode, numero_objet, activite: i.activite_du_mois(mois) }
+    let atteste = |periode: Periode, mois: Mois, numero_objet: Option<NumeroObjetSpectacle>| -> R<Atteste> {
+        Ok(Atteste { salarie: salarie.clone(), periode, numero_objet, activite: i.activite_du_mois(mois)? })
     };
     let entier = i.objet().carte().contrat()?.and_then(|o| o.fermee());
     if i.paies().is_empty() {
-        return Ok(entier.map(|p| atteste(p, p.debut().mois_civil(), objet)).into_iter().collect());
+        return entier.map(|p| atteste(p, p.debut().mois_civil(), objet)).into_iter().collect();
     }
-    Ok(i.mois_par_mois()?
+    i.mois_par_mois()?
         .into_iter()
         .filter_map(|(mois, periode, p)| {
             let objet = objet.clone().or_else(|| p.numero_objet.clone());
@@ -1345,7 +1345,7 @@ fn attestes_par(i: &engagement::importe::Importe, salarie: &IdSalarie) -> R<Vec<
                 None => entier.map(|e| atteste(e, mois, objet)),
             }
         })
-        .collect())
+        .collect()
 }
 
 /// LES CONTRATS QUI TOUCHENT `mois`, pour le calendrier des mois passes. Deux sources : un mois qui a son fichier de paie
@@ -1495,8 +1495,7 @@ fn exercice_clos_dit(ctx: &Contexte, mois: Mois) -> R<Option<String>> {
 /// Rend la phrase qui le dit (`None` : le mois recoit des engagements) ; la route `saisie` la rend a la page, les
 /// ecritures et l'apercu d'une carte neuve refusent avec elle.
 fn ferme_aux_neufs(ctx: &Contexte, mois: Mois) -> R<Option<String>> {
-    let importes = engagement::importe::du_mois(&ctx.lu, mois)?;
-    Ok(importes.iter().any(|i| i.paies().contains_key(&mois)).then(|| {
+    Ok(engagement::importe::un_verse_en(&ctx.lu, mois)?.then(|| {
         format!(
             "Le mois de {} porte des paies importées de votre ancien logiciel : il ne reçoit pas d'engagement neuf. Finissez ce mois \
              dans l'ancien logiciel.",

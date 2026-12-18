@@ -255,7 +255,7 @@ impl Registre {
         for i in engagement::importe::tous(&ctx.lu)? {
             let Some(c) = i.contrat_lu()? else { continue };
             let (cle, lue) = (c.salarie.clone(), c.periode);
-            let permanent = i.permanent();
+            let permanent = i.permanent()?;
             let bornes = match lue.map(|o| (o.debut(), o.fin())) {
                 Some((d, Some(f))) => format!("du {} au {}", d.jj_mm_aaaa(), f.jj_mm_aaaa()),
                 Some((d, None)) => format!("du {}, sans fin dite", d.jj_mm_aaaa()),

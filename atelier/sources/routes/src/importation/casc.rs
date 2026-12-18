@@ -69,7 +69,7 @@ fn versees_du_mois(ctx: &Contexte, mois: Mois) -> R<Vec<Versee>> {
         let salarie = ctx.salaries.get(cle).cloned().ok_or_else(|| refus(format!("{} : la fiche du salarie « {} » d'un engagement importe n'existe pas.", mois, cle)))?;
         let periode = p.paie.periode;
         // L'activite du mois que les pieces disent, la seule regle (`Importe::activite_du_mois`).
-        let activite = i.activite_du_mois(mois).non_nulle();
+        let activite = i.activite_du_mois(mois)?.non_nulle();
         let numero = p.paie.contrat.numero_declare().cloned();
         // Le statut que les pieces de la paie disent (`PaieVersee::emploi_des_pieces`), jamais la fiche du salarie : le
         // metier appartient a l'engagement.

@@ -609,7 +609,7 @@ fn abattements_a_dire(ctx: &Contexte) -> R<Vec<Manque>> {
     let Some(objets) = de_cote(stock.objets())? else { return Ok(Vec::new()) };
     let mut importes = Vec::new();
     for o in objets {
-        if let Some(Some(i)) = de_cote(engagement::importe::Importe::de(o))? {
+        if let Some(i) = engagement::importe::Importe::de(o) {
             importes.push(i);
         }
     }

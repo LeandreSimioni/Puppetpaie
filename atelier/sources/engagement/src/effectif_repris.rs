@@ -150,7 +150,7 @@ fn contrat_repris(ctx: &Contexte, i: &Importe, mois: Mois, p: &PaieVersee) -> R<
     let Some(contrat) = i.contrat_de_la_paie(p)? else {
         return Err(socle::refus!("ni l'engagement repris ni la paie de {} ne disent le début du contrat de {}", mois.libelle(Graphie::Accentuee), qui));
     };
-    let du_bulletin_seul = !(i.permanent() || p.contrat.numero_declare().is_some() || i.contrat().is_some_and(|c| c.atteste_par == Attestation::Aem));
+    let du_bulletin_seul = !(i.permanent()? || p.contrat.numero_declare().is_some() || i.contrat().is_some_and(|c| c.atteste_par == Attestation::Aem));
     let periode: PeriodeOuverte = match contrat.fin() {
         Some(_) => contrat,
         None => crate::contrat_dans_le_mois(&contrat, mois, &qui)?.into(),
@@ -224,7 +224,7 @@ pub fn effectifs_repris(ctx: &Contexte, annees: &[Annee]) -> R<(Vec<EffectifRepr
         if o.est_non_actif() {
             continue;
         }
-        if let Some(i) = Importe::de(o.clone())? {
+        if let Some(i) = Importe::de(o.clone()) {
             importes.push(i);
         }
     }

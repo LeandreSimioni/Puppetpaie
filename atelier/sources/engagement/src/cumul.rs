@@ -133,12 +133,15 @@ fn annexes_dites(tous: Vec<(Declare, Origine)>, non_comptees: &mut Vec<LigneNonC
 /// le metier ne se lit pas (son code, ou le metier qu'il nomme) ne se compte pas non plus, et se dit (`metier_illisible`).
 fn lire_importes(ctx: &Contexte) -> R<LignesDeclarees> {
     let mut lues = LignesDeclarees::default();
-    for i in crate::importe::tous(&ctx.lu)?.into_iter().filter(|i| !i.permanent()) {
+    for i in crate::importe::tous(&ctx.lu)? {
+        if i.permanent()? {
+            continue;
+        }
         let Some(c) = i.contrat_lu()? else { continue };
         let Some(contrat) = c.periode else { continue };
         // Un contrat qui continue ici : ce que les pieces attestent s'arrete a son dernier mois verse, la suite est
         // dans les paies de ce logiciel.
-        let periode = match (i.continue_apres(), contrat.fermee()) {
+        let periode = match (i.continue_apres()?, contrat.fermee()) {
             (Some(dernier), _) => contrat.sans_fin().fermee_au(dernier.dernier_jour())?,
             (None, Some(p)) => p,
             (None, None) => continue,
