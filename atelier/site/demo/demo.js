@@ -247,7 +247,19 @@ async function lancer() {
     }
   });
   try {
-    await navigator.serviceWorker.register("relais.js", { scope: "/" });
+    const inscription = await navigator.serviceWorker.register("relais.js", { scope: "/" });
+    // Le relais d'une visite d'avant sert encore cette page tant que le nouveau n'a pas pris sa place : le moteur lancé
+    // trop tôt passe par l'ancien (le 18/12/2026, celui qui retenait les modules du moteur dans Firefox). Le relais du
+    // serveur se lit d'abord, et s'il est neuf, la page attend qu'il soit en service.
+    await inscription.update();
+    const neuf = inscription.installing || inscription.waiting;
+    if (neuf) {
+      await new Promise((ok) => {
+        const fini = () => ["activated", "redundant"].includes(neuf.state);
+        if (fini()) ok();
+        else neuf.addEventListener("statechange", () => { if (fini()) ok(); });
+      });
+    }
   } catch (e) {
     console.error("Le relais de la démo ne s'installe pas :", e);
     impossible("La démo ne peut pas s'installer dans cette page (en navigation privée, certains navigateurs la refusent). Essayez une fenêtre ordinaire, ou téléchargez la démo.");
