@@ -233,7 +233,13 @@ charge! {
 #[derive(Debug, Clone, Serialize)]
 #[serde(untagged)]
 pub(crate) enum GestesDeLaCarte {
-    Brouillon { retirer: Action, valider: Action },
+    /// `valider` n'y est que si rien ne manque a la carte pour se calculer (`avec_ce_qui_manque`) : la route ne propose
+    /// pas un geste qu'elle refuserait.
+    Brouillon {
+        retirer: Action,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        valider: Option<Action>,
+    },
     Valide {
         retirer: Action,
         imprevu: PorteDeLaCarte,
@@ -296,7 +302,7 @@ impl GestesDeLaCarte {
         let retirer = action(Route::RetirerEngagement, ChargeRetirer { mois, engagement: engagement.clone(), confirme: false }, None, "Retirer cet engagement".into());
         let Some(charge) = validee else {
             let valider = action(Route::ValiderEngagement, ChargeValider { mois, engagement: engagement.clone() }, None, "Valider l'engagement".into()).principale();
-            return GestesDeLaCarte::Brouillon { retirer, valider };
+            return GestesDeLaCarte::Brouillon { retirer, valider: Some(valider) };
         };
         let modifie = modifiee.then(|| GestesDuValideModifie {
             annuler: action(Route::AnnulerModification, ChargeAnnuler { mois, engagement: engagement.clone() }, None, "Annuler".into()).secondaire(),
@@ -319,6 +325,15 @@ impl GestesDeLaCarte {
     /// valide ou non, et le brouillon de ce mois par-dessus lui.
     pub(crate) fn de_l_engagement(mois: Mois, id: &AdresseDeLaCarte, o: &Objet) -> GestesDeLaCarte {
         GestesDeLaCarte::de(mois, id, o.est_valide().then(|| ChargeDeLaPorte::de(o.carte())), o.brut.brouillon.as_ref().is_some_and(|b| b.mois == mois))
+    }
+
+    /// Ces gestes, pour une carte a qui il manque encore une case pour se calculer (`manque`, ce que son apercu dit a
+    /// completer) : en saisie, elle n'a pas « Valider l'engagement », que `valider-engagement` refuserait.
+    pub(crate) fn avec_ce_qui_manque(self, manque: bool) -> GestesDeLaCarte {
+        match self {
+            GestesDeLaCarte::Brouillon { retirer, valider } => GestesDeLaCarte::Brouillon { retirer, valider: valider.filter(|_| !manque) },
+            g => g,
+        }
     }
 
     /// La carte qui porte ces gestes est-elle validee ? Ce que la carte rendue dit (`validee`), et que la page lit.

@@ -990,6 +990,9 @@ fn saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois) -> R<S
         a_completer.push(None);
         adresses.push(a);
     }
+    // UNE CARTE A QUI IL MANQUE UNE CASE n'a pas « Valider l'engagement » : ce qui lui manque, qu'on vient de lire, le
+    // ferait refuser.
+    let gestes: Vec<_> = gestes.into_iter().zip(&a_completer).map(|(g, manque)| g.avec_ce_qui_manque(manque.is_some())).collect();
     let phrase = match sans_adresse.is_empty() {
         true => phrase,
         false => Phrase::jointes([phrase, socle::phrase!("{}", sans_adresse.join(" "))], " "),
@@ -1638,7 +1641,7 @@ fn enregistrer_saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: Cha
         if refus_du_mois.is_err() {
             let (apercu, a_completer) = le_mois_de_la_carte(ctx, compagnie, mois, i);
             return Ok(CarteEcrite {
-                carte: ecrite_en_saisie(ctx, compagnie, mois, i),
+                carte: ecrite_en_saisie(ctx, compagnie, mois, i, a_completer.is_some()),
                 phrase: avec_les_heures_a_venir(Phrase::fixe(crate::enveloppe::RIEN_N_A_CHANGE), heures_a_venir(&brouillon)?),
                 mois,
                 engagement: i.clone(),
@@ -1961,7 +1964,7 @@ fn carte_ecrite(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, 
     // `engagement::affiches::la_carte_seule`) : la lecture du mois la trouve vraie. L'ecran d'abord : ecrire
     // les affiches defait ce que le geste a lu sous la compagnie, ce calcul compris.
     let (apercu, a_completer) = le_mois_de_la_carte(ctx, compagnie, ecran, &id);
-    let carte = ecrite_en_saisie(ctx, compagnie, ecran, &id);
+    let carte = ecrite_en_saisie(ctx, compagnie, ecran, &id, a_completer.is_some());
     // La carte est ecrite : la reponse est celle de son ecriture ; une affiche qui ne se refait pas reste a refaire.
     if let Err(e) = refaire_les_affiches(ctx, ecran, Some(&id)) {
         crate::affiches_qui_ne_se_refont_pas(Route::EnregistrerSaisie, e);
@@ -2000,9 +2003,9 @@ fn carte_ecrite(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, 
 
 /// La carte d'adresse `id` de l'ecran de `mois`, en saisie (ni validee, ni modifiee) : celle d'un engagement, ou d'un
 /// versement de rappels d'un contrat fini, qui en saisie a les memes gestes ; rendue telle que la compagnie l'a apres le
-/// geste (`etapes::CarteRendue`).
-fn ecrite_en_saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, id: &AdresseDeLaCarte) -> crate::etapes::CarteRendue {
-    let gestes = crate::engagement::GestesDeLaCarte::de(mois, id, None, false);
+/// geste (`etapes::CarteRendue`) ; `manque`, s'il lui manque une case pour se calculer (son apercu le dit).
+fn ecrite_en_saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, id: &AdresseDeLaCarte, manque: bool) -> crate::etapes::CarteRendue {
+    let gestes = crate::engagement::GestesDeLaCarte::de(mois, id, None, false).avec_ce_qui_manque(manque);
     crate::etapes::CarteRendue::de(ctx, mois, crate::etapes::QuelleCarte::Ecrite { id, gestes, compagnie, route: Route::EnregistrerSaisie })
 }
 
@@ -2038,7 +2041,7 @@ fn enregistrer_le_versement(
     if applique.is_ok() && brouillon.en_carte() == avant {
         let (apercu, a_completer) = le_mois_de_la_carte(ctx, compagnie, mois, &id);
         return Ok(CarteEcrite {
-            carte: ecrite_en_saisie(ctx, compagnie, mois, &id),
+            carte: ecrite_en_saisie(ctx, compagnie, mois, &id, a_completer.is_some()),
             phrase: Phrase::fixe(crate::enveloppe::RIEN_N_A_CHANGE),
             mois,
             engagement: id,
@@ -2083,7 +2086,7 @@ fn versement_ecrit(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Moi
     let (apercu, a_completer) = le_mois_de_la_carte(ctx, compagnie, mois, &id);
     let a = socle::temps::secondes().a_la_seconde();
     Ok(CarteEcrite {
-        carte: ecrite_en_saisie(ctx, compagnie, mois, &id),
+        carte: ecrite_en_saisie(ctx, compagnie, mois, &id, a_completer.is_some()),
         phrase: match &a_completer {
             Some(m) => socle::phrase!("Carte enregistrée ; à compléter avant de valider : {}", m.phrase()),
             None => Phrase::fixe("Carte enregistrée."),
