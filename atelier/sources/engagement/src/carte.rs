@@ -1225,7 +1225,7 @@ impl GesteDeLigne {
         let rang = |r: crate::ligne::RangDeLigne, n: usize| -> R<usize> {
             match r.place_parmi(n) {
                 Some(i) => Ok(i),
-                None => Err(refus(format!("{} : la carte n'a pas cette ligne ; rouvrir le mois (en choisir un autre, puis y revenir) pour reprendre ses lignes telles qu'elles sont. Rien n'est écrit.", qui))),
+                None => Err(crate::stock::a_relire(mois, format_args!("{} : la carte n'a pas cette ligne", qui))),
             }
         };
         match self {

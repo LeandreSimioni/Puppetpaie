@@ -151,11 +151,15 @@ pub fn la_carte_se_vise(catalogues: &Catalogues, e: &Carte, mois: Mois) -> socle
 /// LE NOM D'UNE LIGNE DANS UNE PHRASE : le libelle de sa rubrique (« la ligne Cachet »), lu au jour de la carte du mois
 /// `mois`. Le rang de la charge (0 pour la premiere) ne se dit jamais.
 pub fn nom_de_la_ligne(catalogues: &Catalogues, e: &Carte, k: RangDeLigne, mois: Mois) -> socle::echec::R<String> {
-    let l = k.dans(e.lignes()).ok_or_else(|| socle::echec::refus(SANS_CETTE_LIGNE))?;
+    let l = k.dans(e.lignes()).ok_or_else(|| sans_cette_ligne(mois))?;
     Ok(rubrique_de(catalogues, l, mois)?.libelle)
 }
 
-const SANS_CETTE_LIGNE: &str = "Cet engagement n'a pas cette ligne : rouvrir le mois (en choisir un autre, puis y revenir) pour reprendre ses lignes telles qu'elles sont.";
+/// Le refus d'une ligne que la carte de l'ecran de `mois` n'a plus : le mois a relire.
+#[track_caller]
+fn sans_cette_ligne(mois: Mois) -> socle::echec::Echec {
+    crate::stock::a_relire(mois, "Cet engagement n'a pas cette ligne")
+}
 
 /// Une ligne dont le taux est une case vide.
 fn taux_vide(l: &LignePaie) -> bool {
@@ -167,9 +171,9 @@ fn engagement_de(data: &mut VueDuMois, i: RangDansLeMois) -> R<&mut Carte> {
     i.dans_mut(&mut data.engagements).ok_or_else(|| refus(format!("La saisie n'a pas d'engagement de rang {}.", i)))
 }
 
-/// La ligne de rang `k` de l'engagement `e`.
-fn ligne_de(e: &mut Carte, k: RangDeLigne) -> R<&mut LignePaie> {
-    e.lignes.as_mut().and_then(|ls| k.dans_mut(ls)).ok_or_else(|| refus(SANS_CETTE_LIGNE))
+/// La ligne de rang `k` de l'engagement `e` de l'ecran de `mois`.
+fn ligne_de(e: &mut Carte, k: RangDeLigne, mois: Mois) -> R<&mut LignePaie> {
+    e.lignes.as_mut().and_then(|ls| k.dans_mut(ls)).ok_or_else(|| RefusVisee::Refus(sans_cette_ligne(mois)))
 }
 
 /// Une ligne de salaire SANS TAUX de l'engagement `i` recoit un taux provisoire de 1 EUR, quand rien d'autre n'y varie.
@@ -263,7 +267,8 @@ fn la_ligne_se_vise(ctx: &Contexte, data: &VueDuMois, i: RangDansLeMois, k: Rang
 /// Les paies de la saisie `data` ou la ligne `k` de l'engagement `i` a un taux nul : la carte sans cette ligne.
 fn sans_la_ligne(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &VueDuMois, i: RangDansLeMois, k: RangDeLigne, rien_n_attend: RienNAttend) -> R<Vec<Paie>> {
     let mut d = data.clone();
-    if let Some(case) = ligne_de(engagement_de(&mut d, i)?, k)?.taux_saisi_mut() {
+    let mois = d.mois;
+    if let Some(case) = ligne_de(engagement_de(&mut d, i)?, k, mois)?.taux_saisi_mut() {
         *case = Some(MontantUnitaire::ZERO);
     }
     paies_de(ctx, compagnie, &d, rien_n_attend)
@@ -321,7 +326,8 @@ pub fn la_facture(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &Vue
     let data = preparee(ctx, data, i, false)?;
     let justificatif = |garde: bool| -> R<Vec<Paie>> {
         let mut d = data.clone();
-        let frais = ligne_de(engagement_de(&mut d, i)?, k)?.frais_mut().ok_or_else(|| refus("Seule une ligne de frais garde une facture."))?;
+        let mois = d.mois;
+        let frais = ligne_de(engagement_de(&mut d, i)?, k, mois)?.frais_mut().ok_or_else(|| refus("Seule une ligne de frais garde une facture."))?;
         frais.cocher_partout(crate::CaseCochee::Justificatif, garde);
         paies_de(ctx, compagnie, &d, rien_n_attend)
     };
@@ -356,7 +362,7 @@ fn ligne_a_l_echelle(catalogues: &Catalogues, l: &mut LignePaie, mois: Mois, fac
 /// quelque chose a multiplier.
 fn a_l_echelle(catalogues: &Catalogues, e: &mut Carte, mois: Mois, ligne: Option<RangDeLigne>, facteur: Coefficient) -> R<bool> {
     if let Some(k) = ligne {
-        return ligne_a_l_echelle(catalogues, ligne_de(e, k)?, mois, facteur);
+        return ligne_a_l_echelle(catalogues, ligne_de(e, k, mois)?, mois, facteur);
     }
     let mut touche = false;
     if let Some(s) = e.salaire_mensuel {

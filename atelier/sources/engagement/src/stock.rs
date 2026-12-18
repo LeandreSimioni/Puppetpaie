@@ -1801,19 +1801,32 @@ fn saisie_au_mois_de_ses_dates(ecrit_a: Mois, s: &mut Saisie, catalogues: &R<std
     Ok(())
 }
 
-/// Ce que fait qui designe un engagement que le mois n'a pas (ou plus) : le geste qui reprend ses engagements tels
-/// qu'ils sont. La page ne relit le mois qu'apres un geste qui a ecrit, pas apres ce refus : on le rouvre soi-meme.
-pub const RELIRE_LE_MOIS: &str = "rouvrir le mois (en choisir un autre, puis y revenir) pour reprendre ses engagements tels qu'ils sont. Rien n'est écrit.";
-
-/// LE REFUS D'UNE CARTE DONT L'ADRESSE NE DESIGNE PLUS RIEN A L'ECRAN DE `mois` (son engagement a ete efface, ou ne
-/// touche plus ce mois) : le geste qui reprend le mois.
-fn plus_la(mois: Mois) -> socle::echec::Echec {
-    socle::refus!("{} : cette carte n'y est plus ; {}", mois.libelle(Graphie::Accentuee), RELIRE_LE_MOIS)
+/// LE MOIS A RELIRE, que porte a part le refus d'un geste qui designe ce que l'ecran de `mois` montrait et que le mois
+/// n'a plus tel quel (une carte effacee, une ligne retiree, un engagement qui ne touche plus ce mois) : la route en
+/// fait le geste qui relit ce mois (`saisie`), sous la phrase (`routes::enveloppe::APart::relire`).
+#[derive(Debug, Clone, Copy, serde::Serialize)]
+pub struct MoisARelire {
+    pub mois: Mois,
 }
 
-/// LE REFUS D'UN ENGAGEMENT `qui` (`etats::qui_de`) QUI NE TOUCHE PAS CE MOIS : le geste qui reprend le mois.
-pub fn hors_de_ce_mois(qui: &str) -> socle::echec::Echec {
-    socle::refus!("{} : cet engagement ne touche pas ce mois ; {}", qui, RELIRE_LE_MOIS)
+/// LE REFUS QUI RENVOIE AU MOIS `mois` TEL QU'IL EST : sa phrase, « rien n'est écrit », et le mois a relire a part
+/// (`MoisARelire`).
+#[track_caller]
+pub fn a_relire(mois: Mois, phrase: impl std::fmt::Display) -> socle::echec::Echec {
+    socle::echec::refus_avec(format!("{}. Rien n'est écrit.", phrase), socle::echec::APart::forme(MoisARelire { mois }))
+}
+
+/// LE REFUS D'UNE CARTE DONT L'ADRESSE NE DESIGNE PLUS RIEN A L'ECRAN DE `mois` (son engagement a ete efface, ou ne
+/// touche plus ce mois) : le mois a relire.
+#[track_caller]
+pub fn plus_la(mois: Mois) -> socle::echec::Echec {
+    a_relire(mois, format_args!("{} : cette carte n'y est plus", mois.libelle(Graphie::Accentuee)))
+}
+
+/// LE REFUS D'UN ENGAGEMENT `qui` (`etats::qui_de`) QUI NE TOUCHE PAS LE MOIS `mois` : le mois a relire.
+#[track_caller]
+pub fn hors_de_ce_mois(mois: Mois, qui: &str) -> socle::echec::Echec {
+    a_relire(mois, format_args!("{} : cet engagement ne touche pas {}", qui, mois.libelle(Graphie::Accentuee)))
 }
 
 /// Ce que fait qui designe une carte dont l'engagement n'a pas encore de numero (`NumeroDEngagement`) : la route
@@ -1859,7 +1872,7 @@ impl AdresseDeLaCarte {
     /// d'un autre ecran.
     pub fn numero(&self, mois: Mois) -> R<&NumeroDEngagement> {
         if self.mois != mois {
-            return Err(socle::refus!("{} : cette carte est celle d'un autre mois ({}) ; {}", mois.libelle(Graphie::Accentuee), self.mois.libelle(Graphie::Accentuee), RELIRE_LE_MOIS));
+            return Err(a_relire(mois, format_args!("{} : cette carte est celle d'un autre mois ({})", mois.libelle(Graphie::Accentuee), self.mois.libelle(Graphie::Accentuee))));
         }
         Ok(&self.engagement)
     }

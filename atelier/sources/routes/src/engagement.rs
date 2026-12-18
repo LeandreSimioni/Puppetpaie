@@ -29,7 +29,7 @@ pub(crate) const CHANGEMENTS: Legende = dit(
 pub(crate) const SAISIE_INCOMPLETE: RefusDit = RefusDit { classe: Classe::SaisieIncomplete, corriger: "le fait que la phrase nomme, sur la carte ou la fiche du salarié" };
 const OPERATION: RefusDit = RefusDit {
     classe: Classe::Refuse,
-    corriger: "ce que la phrase dit : un mois importé ou clos, une carte que le mois n'a pas ou plus (rouvrir le mois), une carte d'avant la mise à jour (rouvrir la compagnie), un contrat au mois déjà engagé (sa carte le modifie), une saisie hors de ses bornes",
+    corriger: "ce que la phrase dit : un mois importé ou clos, une carte que le mois n'a pas ou plus (le geste `a_part.relire` relit le mois), une carte d'avant la mise à jour (rouvrir la compagnie), un contrat au mois déjà engagé (sa carte le modifie), une saisie hors de ses bornes",
 };
 
 /// Ou ces routes se voient a l'ecran : chacune un geste de la carte, que la ligne de son engagement rend
@@ -453,7 +453,7 @@ pub(crate) fn valider_la_carte(ctx: &Contexte, compagnie: &engagement::variables
     let stock = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
     let data = stock.vue_du_mois(mois)
         ?
-        .ok_or_else(|| engagement::stock::hors_de_ce_mois(&engagement::etats::qui_de(ctx, &o)))?;
+        .ok_or_else(|| engagement::stock::hors_de_ce_mois(mois, &engagement::etats::qui_de(ctx, &o)))?;
     let i = engagement::etats::rang_dans(ctx, &o, mois)?;
     if let Some(manque) = crate::mois::manque_de(ctx, compagnie, &data, i) {
         return Err(manque);

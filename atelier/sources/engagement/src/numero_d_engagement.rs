@@ -39,10 +39,8 @@ impl std::fmt::Display for NumeroDEngagement {
 /// comme un fichier d'engagements, `stock::fichiers`).
 const FICHIER: NomDeFichier = NomDeFichier::du_moteur("numeros-d-engagement.json");
 
-/// La phrase d'un compteur qui n'a pas sa forme : ce qu'il y a a faire. Effacé, il se refait au-dela de tous les numeros
-/// que les engagements portent (`portes`) ; seul un numero donne a un engagement efface depuis pourrait se redonner.
-const ABIME: &str = "Le compteur des numéros d'engagement (engagements/numeros-d-engagement.json) ne se relit pas. Le remettre d'une \
-                     sauvegarde, ou l'effacer : le logiciel le refait après les numéros que portent les engagements. Rien n'est écrit.";
+/// La phrase d'un compteur qui n'a pas sa forme : il ne se dit a personne, il se refait (`refait`).
+const ABIME: &str = "Le compteur des numéros d'engagement ne se relit pas : il se refait depuis les numéros que portent les engagements.";
 
 /// LE COMPTEUR DES NUMEROS D'ENGAGEMENT : pour chaque annee, le dernier rang donne. Une annee absente n'en a donne aucun.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -91,11 +89,22 @@ fn chemin(racine: &Path) -> PathBuf {
     racine.join(crate::stock::DOSSIER).join(FICHIER)
 }
 
-/// LA SEULE LECTURE DU COMPTEUR, par sa forme ; absent, il n'a encore rien donne.
-fn lu(racine: &Path) -> R<Compteur> {
-    let p = chemin(racine);
-    let lu = socle::forme::partagee::<Compteur>(&p, ABIME).map_err(|m| m.au_fichier(Path::new(&format!("{}/{}", crate::stock::DOSSIER, FICHIER))))?;
-    Ok(lu.map(|c| (*c).clone()).unwrap_or_default())
+/// LA SEULE LECTURE DU COMPTEUR, par sa forme ; absent, il n'a encore rien donne. `None` : il est abime (il n'a pas sa
+/// forme), et se refait (`refait`) ; le disque qui refuse remonte.
+fn lu(racine: &Path) -> R<Option<Compteur>> {
+    match socle::forme::partagee::<Compteur>(&chemin(racine), ABIME) {
+        Ok(lu) => Ok(Some(lu.map(|c| (*c).clone()).unwrap_or_default())),
+        Err(e) if e.vient_du_disque() => Err(e.au_fichier(Path::new(&format!("{}/{}", crate::stock::DOSSIER, FICHIER)))),
+        Err(_) => Ok(None),
+    }
+}
+
+/// LE COMPTEUR ABIME, REFAIT depuis les numeros que portent les engagements (`portes`) : pour chaque annee, le plus haut.
+/// Le compteur ne garde rien d'autre, et `suivant` donne deja au-dela d'eux : seul un numero donne a un engagement efface
+/// depuis pourrait se redonner, et il ne designe plus rien. Un engagement d'un fichier qui ne se lit pas qui porterait
+/// le meme numero en recoit un autre a l'ouverture qui suit sa relecture (`numeroter_les_engagements`).
+fn refait(portes: &Portes) -> Compteur {
+    Compteur { derniers: portes.clone() }
 }
 
 /// LA SEULE ECRITURE DU COMPTEUR.
@@ -104,10 +113,15 @@ fn ecrire(racine: &Path, c: Compteur) -> R<()> {
 }
 
 /// LE NUMERO D'UN ENGAGEMENT QU'ON ECRIT POUR LA PREMIERE FOIS, dans la marche du geste qui l'ecrit, l'annee du jour `le`
-/// du geste : le compteur l'a donne et ne le redonnera pas. Un geste qui refuse ensuite laisse un trou dans la suite.
+/// du geste : le compteur l'a donne et ne le redonnera pas. Un geste qui refuse ensuite laisse un trou dans la suite. Un
+/// compteur abime se refait (`refait`), sans rien demander.
 pub(crate) fn donner(racine: &Path, le: &Jour) -> R<NumeroDEngagement> {
-    let mut c = lu(racine)?;
-    let n = c.suivant(le, &portes(racine)?)?;
+    let portes = portes(racine)?;
+    let mut c = match lu(racine)? {
+        Some(c) => c,
+        None => refait(&portes),
+    };
+    let n = c.suivant(le, &portes)?;
     ecrire(racine, c)?;
     Ok(n)
 }
@@ -117,8 +131,8 @@ pub(crate) fn donner(racine: &Path, le: &Jour) -> R<NumeroDEngagement> {
 /// qui portent le meme (deux installations qui ont donne chacune le leur a partir d'une meme sauvegarde, puis dont les
 /// fichiers se sont reunis ; un fichier recopie a la main), dans l'ordre de leurs fichiers puis de chaque fichier,
 /// l'annee du jour `le`. Le premier garde le sien : un numero porte ne change pas. Un fichier qui ne se lit pas ne se
-/// numerote pas (son mois le dit) ; seuls les fichiers qui ont un engagement a numeroter se reecrivent. Rend combien en
-/// ont recu un.
+/// numerote pas (son mois le dit) ; seuls les fichiers qui ont un engagement a numeroter se reecrivent. Un compteur abime
+/// se refait et se reecrit (`refait`), meme quand aucun engagement n'attend son numero. Rend combien en ont recu un.
 pub fn numeroter_les_engagements(racine: &Path, le: &Jour) -> R<usize> {
     let mut lus = Vec::new();
     for mois in crate::stock::fichiers(racine)? {
@@ -137,11 +151,15 @@ pub fn numeroter_les_engagements(racine: &Path, le: &Jour) -> R<usize> {
             a_ecrire.push((k, sans));
         }
     }
-    if a_ecrire.is_empty() {
+    let compteur = lu(racine)?;
+    if a_ecrire.is_empty() && compteur.is_some() {
         return Ok(0);
     }
     let portes = portes(racine)?;
-    let mut c = lu(racine)?;
+    let mut c = match compteur {
+        Some(c) => c,
+        None => refait(&portes),
+    };
     let mut donnes = 0;
     for (k, sans) in &a_ecrire {
         for j in sans {

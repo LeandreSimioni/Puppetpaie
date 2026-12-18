@@ -3193,11 +3193,11 @@ pub fn versement_a_l_adresse(ctx: &Contexte, mois: Mois, a: &stock::AdresseDeLaC
     let o = stock::a_l_adresse(ctx, mois, a)?;
     let c = o.carte();
     let (Some(salarie), Some(numero)) = (c.salarie.clone(), c.numero.clone()) else {
-        return Err(socle::refus!("{} : cette carte n'y est plus ; {}", mois.libelle(Graphie::Accentuee), stock::RELIRE_LE_MOIS));
+        return Err(stock::plus_la(mois));
     };
     let o = contrat_fini(ctx, Ok(Some(o)), &salarie, &numero, mois)?;
     let v = crate::paies::versement(&ctx.racine, &o, mois)?
-        .ok_or_else(|| socle::refus!("{} : le versement des rappels de salaire de {} n'y est plus ; {}", qui_de(ctx, &o), mois.libelle(Graphie::Accentuee), stock::RELIRE_LE_MOIS))?;
+        .ok_or_else(|| stock::a_relire(mois, format_args!("{} : le versement des rappels de salaire de {} n'y est plus", qui_de(ctx, &o), mois.libelle(Graphie::Accentuee))))?;
     Ok(Some(CarteDeVersement::de(&o, salarie, numero, v)))
 }
 

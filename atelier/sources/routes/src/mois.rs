@@ -1769,7 +1769,7 @@ pub(crate) fn carte_validee(ctx: &Contexte, mois: Mois, id: &AdresseDeLaCarte) -
         return Ok(None);
     }
     let qui = engagement::etats::qui_de(ctx, &o);
-    let ecrite = o.vue(mois, &ctx.lu.catalogues)?.ok_or_else(|| engagement::stock::hors_de_ce_mois(&qui))?;
+    let ecrite = o.vue(mois, &ctx.lu.catalogues)?.ok_or_else(|| engagement::stock::hors_de_ce_mois(mois, &qui))?;
     Ok(Some(CarteValidee { ecrite, brouillon: o.brut.brouillon.clone(), porteur: PorteurValide::Engagement(o) }))
 }
 
@@ -2103,7 +2103,7 @@ pub(crate) fn brouillon_ecrit(ctx: &Contexte, mois: Mois, id: &AdresseDeLaCarte)
 fn brouillon_et_qui(ctx: &Contexte, mois: Mois, id: &AdresseDeLaCarte) -> R<(Brouillon, String, engagement::stock::Objet)> {
     let o = engagement::stock::a_l_adresse(ctx, mois, id).map_err(|m| m.reclasser(Classe::Refuse))?;
     let qui = engagement::etats::qui_de(ctx, &o);
-    let vue = o.vue(mois, &ctx.lu.catalogues)?.ok_or_else(|| engagement::stock::hors_de_ce_mois(&qui))?;
+    let vue = o.vue(mois, &ctx.lu.catalogues)?.ok_or_else(|| engagement::stock::hors_de_ce_mois(mois, &qui))?;
     let b = Brouillon::de_la_carte(&vue, &qui).map_err(|m| m.reclasser(Classe::Refuse))?;
     Ok((b, qui, o))
 }
@@ -2631,7 +2631,7 @@ enum Brouillons<'a> {
 /// seule ; une carte qui n'est pas celle d'un engagement du mois (un versement de rappels) ne s'y calcule pas.
 pub(crate) fn rang_a_l_adresse(ctx: &Contexte, mois: Mois, ids: &[AdresseDeLaCarte], a: &AdresseDeLaCarte) -> R<RangDansLeMois> {
     let o = engagement::stock::a_l_adresse(ctx, mois, a).map_err(|m| m.reclasser(Classe::Refuse))?;
-    RangDansLeMois::du_premier(ids, |x| x == a).ok_or_else(|| engagement::stock::hors_de_ce_mois(&engagement::etats::qui_de(ctx, &o)))
+    RangDansLeMois::du_premier(ids, |x| x == a).ok_or_else(|| engagement::stock::hors_de_ce_mois(mois, &engagement::etats::qui_de(ctx, &o)))
 }
 
 impl Brouillons<'_> {

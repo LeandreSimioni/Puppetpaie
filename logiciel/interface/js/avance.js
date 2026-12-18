@@ -122,8 +122,25 @@ function refusDe(e) {
 }
 function htmlDuRefus(e) {
   const r = refusDe(e);
-  return echapper(r.phrase) + htmlDeLaCaseARemplir(r.a_part ? r.a_part.remplir : null) + htmlDeLaDemande(r.a_part ? r.a_part.redire : null);
+  return echapper(r.phrase) + htmlDeLaCaseARemplir(r.a_part ? r.a_part.remplir : null) + htmlDeLaDemande(r.a_part ? r.a_part.redire : null)
+    + htmlDuRelire(r.a_part ? r.a_part.relire : null);
 }
+
+/** LE GESTE QUI RELIT LE MOIS (`relire` : son libellé, sa route `saisie`, sa charge `{mois}`), sous le refus d'un geste
+ *  qui désignait ce que l'écran de ce mois montrait et que le mois n'a plus tel quel : un bouton, qui relit ce mois et
+ *  le repeint (`chargerMois`, la lecture de la route `saisie`). */
+function htmlDuRelire(g) {
+  return g ? ` <button type="button" class="lien" data-relire data-route="${echapper(g.route)}" data-charge="${
+    echapper(JSON.stringify(g.charge))}">${echapper(g.dit)}</button>` : "";
+}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest && e.target.closest("[data-relire]");
+  if (!b) return;
+  e.preventDefault();
+  e.stopPropagation();
+  const mois = JSON.parse(b.dataset.charge).mois;
+  chargerMois(mois, mois === MOIS_AFFICHE).catch((x) => dire(x, "erreur"));
+}, true);
 
 /** LE GESTE QUI OUVRE LA DEMANDE d'une valeur à saisir de nouveau (`redire` : son libellé, sa route, sa charge), que le
  *  moteur pose sur ce qui l'attend (la pièce à part d'un refus, une carte à compléter, un rang) : un bouton, qui porte
