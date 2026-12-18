@@ -300,6 +300,7 @@ partagent entre periodes d'apres un texte depose. Rien n'est calcule.",
     m.salaire_de_base = montants(&|p| p.salaire_de_base);
     m.salaire_retabli = montants(&|p| p.salaire_retabli);
     m.assiette_chomage = montants(&|p| p.assiette_chomage);
+    m.prevoyance_reintegree = montants(&|p| p.prevoyance_reintegree);
     m.heures_travaillees = heures_mois;
     m.heures_absence = parts.iter().fold(Heures::ZERO, |a, p| a + p.heures_absence);
     m.periodes = parts;

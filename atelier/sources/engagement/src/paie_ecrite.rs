@@ -139,6 +139,11 @@ pub struct FormeDePaie<A> {
     /// calcul ; absente, la paie a abattu tout son brut soumis. Elle se lit par `part_abattue_csg()`, nulle part ailleurs.
     #[serde(default, with = "nombre::option")]
     pub part_abattue_csg: Option<Montant>,
+    /// Ce que la paie a reintegre dans l'assiette des cotisations de ses contributions de l'employeur a la prevoyance et a
+    /// la sante (`calcul::Contenu::prevoyance_reintegree`), ecrit seulement quand il n'est pas nul. Elle se lit par
+    /// `prevoyance_reintegree()`, nulle part ailleurs.
+    #[serde(default, skip_serializing_if = "Option::is_none", with = "nombre::option")]
+    pub prevoyance_reintegree: Option<Montant>,
     /// Un mois decoupe : ses periodes elementaires, chacune une paie. Vide pour un mois d'un seul tenant.
     pub periodes: Vec<FormeDePaie<A>>,
     /// Le plafond d'un salarie a temps partiel tel que le calcul l'a applique (`calcul::PlafondTempsPartiel`) : la forme
@@ -160,6 +165,17 @@ impl<A> FormeDePaie<A> {
         match self.part_abattue_csg {
             Some(m) => m,
             None => self.brut,
+        }
+    }
+
+    /// CE QUE LA PAIE A REINTEGRE de ses contributions de l'employeur a la prevoyance, telle qu'elle l'ecrit. Une paie qui
+    /// ne l'ecrit pas n'a rien reintegre : le calcul l'ecrit des qu'il n'est pas nul, et une paie ecrite avant qu'il le
+    /// compte (CSS D. 242-1, `droit::plafond::prevoyance_a_reintegrer`) n'a rien reintegre non plus. Ce n'est pas un
+    /// repli : c'est le fait de cette paie, et le seul endroit ou il se dit.
+    pub fn prevoyance_reintegree(&self) -> Montant {
+        match self.prevoyance_reintegree {
+            Some(m) => m,
+            None => Montant::ZERO,
         }
     }
 }

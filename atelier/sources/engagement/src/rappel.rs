@@ -51,6 +51,11 @@ pub struct RappelCotise {
     /// masse de l'annee compte (`calcul::ajouter_a_l_annee`).
     #[serde(with = "nombre")]
     pub part_abattue_csg: Montant,
+    /// Ce qu'il ajoute a ce que le mois qu'il corrige reintegre de ses contributions de l'employeur a la prevoyance
+    /// (`calcul::Contenu::prevoyance_reintegree`), ecrit seulement quand il n'est pas nul : un rappel qui ne l'ecrit pas n'y
+    /// ajoute rien, comme un rappel ecrit avant que le calcul le compte.
+    #[serde(default, skip_serializing_if = "Option::is_none", with = "nombre::option")]
+    pub prevoyance_reintegree: Option<Montant>,
     #[serde(with = "nombre")]
     pub assiette_chomage: Montant,
     #[serde(with = "nombre")]
@@ -122,6 +127,7 @@ impl RappelCotise {
             brut: avec.brut - sans.brut,
             base_csg: avec.base_csg - sans.base_csg,
             part_abattue_csg: avec.part_abattue_csg - sans.part_abattue_csg,
+            prevoyance_reintegree: Some(avec.prevoyance_reintegree - sans.prevoyance_reintegree).filter(|m| !m.est_nul()),
             assiette_chomage: avec.assiette_chomage - sans.assiette_chomage,
             salaire_retabli: avec.salaire_retabli - sans.salaire_retabli,
             bases,
@@ -156,6 +162,7 @@ impl RappelCotise {
         c.plafond = Montant::ZERO;
         c.plafond_urssaf = Montant::ZERO;
         c.part_abattue_csg = self.part_abattue_csg;
+        c.prevoyance_reintegree = self.prevoyance_reintegree.unwrap_or(Montant::ZERO);
         c.base_csg = self.base_csg;
         c.assiette_chomage = self.assiette_chomage;
         c.salaire_retabli = self.salaire_retabli;
@@ -346,6 +353,7 @@ pub fn contrat_fini_au_mois(contrat: &Paie, mois: Mois) -> Paie {
     c.plafond = Montant::ZERO;
     c.plafond_urssaf = Montant::ZERO;
     c.part_abattue_csg = Montant::ZERO;
+    c.prevoyance_reintegree = Montant::ZERO;
     c.heures = socle::grandeurs::Heures::ZERO;
     c.lignes = Vec::new();
     c.total_pat = Montant::ZERO;

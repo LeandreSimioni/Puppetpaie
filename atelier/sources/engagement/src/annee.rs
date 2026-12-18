@@ -48,6 +48,11 @@ pub struct ApportALAnnee {
     /// seule celle d'un contrat d'intermittent (pas paye au mois) l'a.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) retraite: Option<droit::plafond::AnneeAnterieure>,
+    /// Ce qu'elle ajoute a ce que compte la limite d'exclusion de la prevoyance (`calcul::ajouter_a_la_prevoyance_de_l_annee`).
+    /// Toute paie l'ecrit ; l'apport d'une paie ecrit avant que le calcul compte la limite ne le dit pas, et se refait une
+    /// fois (`etats::donner_leur_apport_aux_pages`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) prevoyance: Option<droit::plafond::CumulDeLaPrevoyance>,
 }
 
 /// DES KILOMETRES PAYES EN INDEMNITE KILOMETRIQUE, et le jour dont la fiche du salarie dit le vehicule : le premier jour de
@@ -92,9 +97,10 @@ impl VerseeDansLAnnee {
 
 impl ApportALAnnee {
     /// CE QUE LA PAIE `p` APPORTE A L'ANNEE, `intermittent` : son contrat n'est pas paye au mois. `regles` : celles des
-    /// rubriques de la compagnie. Ce que la paie ne dit pas (ses kilometres, une assiette) est un defaut du logiciel, qui
-    /// remonte.
-    pub(crate) fn de_la_paie(p: &Paie, intermittent: bool, regles: &droit::catalogue::Regles) -> R<ApportALAnnee> {
+    /// rubriques de la compagnie ; `ctx`, celui du mois de la paie, d'ou se reprend la pile sur laquelle elle s'est
+    /// calculee (`calcul::pile_de_la_paie`). Ce que la paie ne dit pas (ses kilometres, une assiette) est un defaut du
+    /// logiciel, qui remonte.
+    pub(crate) fn de_la_paie(ctx: &droit::contexte::Contexte, p: &Paie, intermittent: bool, regles: &droit::catalogue::Regles) -> R<ApportALAnnee> {
         let mois = p.engagement.mois;
         let de = |code: &droit::catalogue::RegleDeRubrique| -> Montant { p.remuneration.iter().filter(|l| regles.de(&l.code) == *code).map(|l| l.montant).sum() };
         let mut kilometres = Vec::new();
@@ -130,6 +136,8 @@ impl ApportALAnnee {
             }
             false => None,
         };
+        let mut prevoyance = droit::plafond::CumulDeLaPrevoyance::RIEN;
+        crate::calcul::ajouter_a_la_prevoyance_de_l_annee(&mut prevoyance, ctx, p)?;
         Ok(ApportALAnnee {
             periode: crate::etats::IdentiteDePaie::d_une_paie(p).periode,
             deduction_forfaitaire: p.deduction_forfaitaire.iter().fold(Montant::ZERO, |a, d| a + d.montant),
@@ -140,6 +148,7 @@ impl ApportALAnnee {
             heures_en_plus_exonerees: exonere.into_iter().fold(Montant::ZERO, |a, x| a + x),
             plafond,
             retraite,
+            prevoyance: Some(prevoyance),
         })
     }
 }
