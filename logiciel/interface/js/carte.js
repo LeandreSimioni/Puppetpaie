@@ -512,7 +512,8 @@ async function changer(div, changements) {
 
 /** CE QUI DÉPEND D'UNE CARTE QU'ON VIENT D'ÉCRIRE, tel que la réponse de son écriture le rend (`r`) : son état est sur
  *  sa carte (`carte`, posée par `poserLaCarteRendue`), les étapes du mois dans `etat_du_mois` (une carte qui se complète
- *  n'est plus « à compléter », une carte de plus compte dans la DSN) ; rien ne se relit. Les imprévus et l'historique ne
+ *  n'est plus « à compléter », une carte de plus compte dans la DSN), quand l'écriture les change ; absentes, rien ne
+ *  change ; rien ne se relit. Les imprévus et l'historique ne
  *  dépendent pas d'un brouillon : ils se relisent à la validation, ou quand le mois s'affiche. */
 function peindreCeQuiSuitLaCarte(mois, r) {
   if (MOIS_AFFICHE !== mois || !r.etat_du_mois) return;
