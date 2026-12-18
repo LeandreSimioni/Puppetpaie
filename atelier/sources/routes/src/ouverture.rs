@@ -1546,14 +1546,14 @@ impl CeQueLitUneCase {
         let actes = match self.sert() {
             Sert::Exigee(a) | Sert::Utile { gestes: a, .. } => a,
         };
-        let compte = actes.iter().any(|a| matches!(a, A::Paie | A::Bulletin | A::Certificat));
+        let compte = actes.iter().any(|a| matches!(a, A::Paie | A::PaieIntermittent | A::Bulletin | A::Certificat));
         let ou: Vec<&str> = actes
             .iter()
             .filter_map(|a| match a {
                 A::Contrat => Some("au contrat"),
                 A::Dsn => Some("à la DSN"),
                 A::Dpae => Some("à la DPAE"),
-                A::Paie | A::Bulletin | A::Certificat | A::Envoi => None,
+                A::Paie | A::PaieIntermittent | A::Bulletin | A::Certificat | A::Envoi => None,
             })
             .collect();
         let ou = match ou.split_last() {

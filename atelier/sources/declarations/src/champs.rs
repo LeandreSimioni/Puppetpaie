@@ -849,11 +849,11 @@ pub fn description(nom: NomDeFiche) -> R<Vec<Description<'static>>> {
 
 /// UN ACTE QU'UNE CASE DE FICHE EXIGE OU SERT : ce que `champs-base.json` nomme dans `exige_par` (l'acte ne se fait pas
 /// sans la case) et `utile_pour` (le geste se fait autrement sans elle). Une liste du logiciel, ses actes : la DSN, la
-/// DPAE, le contrat, le bulletin, le certificat Congés Spectacles, toute paie, l'envoi par courriel. Ecrit par son mot
-/// (`dsn`, `dpae`, `contrat`, `bulletin`, `certificat`, `paie`, `envoi`) ; un autre mot refuse la table a sa lecture.
-/// Ce n'est pas la sorte d'un envoi au journal (`documents::Acte`).
+/// DPAE, le contrat, le bulletin, le certificat Congés Spectacles, toute paie, la paie d'un intermittent, l'envoi par
+/// courriel. Ecrit par son mot (`dsn`, `dpae`, `contrat`, `bulletin`, `certificat`, `paie`, `paie_intermittent`,
+/// `envoi`) ; un autre mot refuse la table a sa lecture. Ce n'est pas la sorte d'un envoi au journal (`documents::Acte`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize)]
-#[serde(rename_all = "lowercase")]
+#[serde(rename_all = "snake_case")]
 pub enum ActeExigeant {
     Dsn,
     Dpae,
@@ -861,12 +861,21 @@ pub enum ActeExigeant {
     Bulletin,
     Certificat,
     Paie,
+    PaieIntermittent,
     Envoi,
 }
 
 impl ActeExigeant {
-    pub const TOUS: [ActeExigeant; 7] =
-        [ActeExigeant::Dsn, ActeExigeant::Dpae, ActeExigeant::Contrat, ActeExigeant::Bulletin, ActeExigeant::Certificat, ActeExigeant::Paie, ActeExigeant::Envoi];
+    pub const TOUS: [ActeExigeant; 8] = [
+        ActeExigeant::Dsn,
+        ActeExigeant::Dpae,
+        ActeExigeant::Contrat,
+        ActeExigeant::Bulletin,
+        ActeExigeant::Certificat,
+        ActeExigeant::Paie,
+        ActeExigeant::PaieIntermittent,
+        ActeExigeant::Envoi,
+    ];
 
     /// Son mot, tel que `champs-base.json` l'ecrit.
     pub fn texte(self) -> &'static str {
@@ -877,6 +886,7 @@ impl ActeExigeant {
             ActeExigeant::Bulletin => "bulletin",
             ActeExigeant::Certificat => "certificat",
             ActeExigeant::Paie => "paie",
+            ActeExigeant::PaieIntermittent => "paie_intermittent",
             ActeExigeant::Envoi => "envoi",
         }
     }
@@ -890,6 +900,7 @@ impl ActeExigeant {
             ActeExigeant::Bulletin => "les bulletins",
             ActeExigeant::Certificat => "les certificats Congés Spectacles",
             ActeExigeant::Paie => "toute paie",
+            ActeExigeant::PaieIntermittent => "la paie d'un intermittent",
             ActeExigeant::Envoi => "l'envoi par courriel de ses contrats et de ses documents",
         }
     }

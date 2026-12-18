@@ -450,12 +450,13 @@ pub fn manques(ctx: &Contexte) -> R<Vec<Manque>> {
     // dependent (onze et cinquante salaries) : elle est exigee pour l'effectif de la paie.
     // Une compagnie plus ancienne dit l'effectif de chaque annee qui manque (`EffectifsParAnnee::a_dire`), tel que l'Urssaf l'a
     // calcule (L. 130-1, I) : celle qui arrive d'un autre logiciel n'a pas ses comptes rendus de nature 118.
-    let an = ctx.aujourdhui.annee();
+    let effectif = ctx.effectif()?;
+    let jour = jour_de_la_premiere_paie(ctx, &effectif);
+    let an = jour.annee();
     let avant = an.precedente()?;
     // Chaque ligne qui demande l'effectif dit ses annees (`annees_d_effectif`) : chacune a sa case, que la route
     // `effectif` ecrit, et ce que les paies reprises en donnent s'y propose (`route`). Ce que l'Urssaf a renvoye et ce que la
     // compagnie a dit ne se demandent pas : ils ne se proposent pas.
-    let effectif = ctx.effectif()?;
     if !effectif.a_dire(an).is_empty() && effectif.premiere_embauche.is_none() {
         let (libelle, _) = champ(CaseEntreprise::PremiereEmbauche)?;
         let m = match effectif.atteint(socle::grandeurs::Effectif::personnes(11), an) {
@@ -481,7 +482,7 @@ pub fn manques(ctx: &Contexte) -> R<Vec<Manque>> {
     // article III.3.1) et seulement quand l'effectif de la paie compte au moins onze salaries : en dessous, la question
     // ne se pose pas (III.3.1.b, `droit::bareme::representation_du_personnel`). Il ne se lit qu'avec la cle de l'effectif
     // (`droit::contexte::EffectifsParAnnee::cse`). Un bareme qui ne se lit pas se dit plus bas, ce qui lui manque.
-    let bareme = ctx.bareme(&ctx.aujourdhui);
+    let bareme = ctx.bareme(&jour);
     let cle = droit::fiche::CasePieceEntreprise::RepresentationPersonnel;
     // C'est l'effectif de la paie (celui de l'annee d'avant, L. 130-1, I) qui decide (III.3.1.a et b) : inconnu, c'est
     // lui que la contribution demande, pas le CSE.
@@ -704,6 +705,16 @@ fn annees_d_avant_a_dire(effectif: &droit::contexte::EffectifsParAnnee, an: socl
     (!manquent.is_empty() && effectif.premiere_embauche.is_some()).then_some(manquent)
 }
 
+/// LE JOUR DONT « POUR DEMARRER » LIT LE BAREME : celui de la premiere paie qui viendra. Une compagnie dont la premiere
+/// embauche est dans une annee qui n'a pas commence ne paie rien avant elle : c'est le bareme de cette annee-la, son taux
+/// AT/MP compris, que sa premiere paie demandera, pas celui du jour ou elle regarde.
+fn jour_de_la_premiere_paie(ctx: &Contexte, effectif: &droit::contexte::EffectifsParAnnee) -> Jour {
+    match effectif.premiere_embauche {
+        Some(a) if a > ctx.aujourdhui.annee() => a.premier_jour(),
+        _ => ctx.aujourdhui,
+    }
+}
+
 /// Le bareme fait-il dependre une contribution de la representation du personnel (`par_representation` : le FNAS de la
 /// CCNEAC, article III.3.1) ?
 fn par_representation(b: &droit::forme_bareme::Pile) -> bool {
@@ -714,12 +725,13 @@ fn par_representation(b: &droit::forme_bareme::Pile) -> bool {
 /// manquent (`annees_d_avant_a_dire`), ou celui de l'annee d'avant que la contribution au FNAS lit quand il n'est pas
 /// connu.
 pub fn effectif_a_dire(ctx: &Contexte) -> R<bool> {
-    let an = ctx.aujourdhui.annee();
     let effectif = ctx.effectif()?;
+    let jour = jour_de_la_premiere_paie(ctx, &effectif);
+    let an = jour.annee();
     if annees_d_avant_a_dire(&effectif, an).is_some() {
         return Ok(true);
     }
-    Ok(match ctx.bareme(&ctx.aujourdhui) {
+    Ok(match ctx.bareme(&jour) {
         Ok(b) => par_representation(&b) && effectif.valeur(an).is_none(),
         // Un bareme qui ne se lit pas a sa propre ligne (`bareme`, `manques`) : ce n'est pas l'effectif qu'elle demande.
         Err(_) => false,
@@ -795,7 +807,7 @@ fn conges_a_reprendre(ctx: &Contexte) -> R<Vec<(droit::contexte::IdSalarie, Stri
 /// de l'arrete pour un risque « TC » (`routes::atmp::inscrire_l_arrete`), d'apres sa `provenance`. Le libelle est celui de
 /// l'arrete de l'annee (`droit::bareme::risques_atmp`, `atelier/reference/sources/tarification-atmp/`).
 pub fn poses(ctx: &Contexte) -> R<Vec<Pose>> {
-    let an = ctx.aujourdhui.annee();
+    let an = jour_de_la_premiere_paie(ctx, &ctx.effectif()?).annee();
     // Sans taux AT/MP de l'annee, le moteur n'en a pose aucun : son manque a sa ligne (`manques`, le bareme de l'annee),
     // et ne ferme pas la liste. Le socle livre qui ne se lit pas remonte.
     let t = match ctx.taux_atmp_de(an) {

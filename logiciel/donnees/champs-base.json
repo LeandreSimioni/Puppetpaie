@@ -595,6 +595,7 @@
   {
    "note": "LE JOUR DU VERSEMENT DES SALAIRES DES INTERMITTENTS (un contrat au cachet ou a l'heure : tout ce qui n'est pas paye au mois). Memes formes et memes lecteurs que celui des permanents ; aucun choix par defaut. Un jour fixe dans le mois (« jour_du_mois », le 25) demande une confirmation a l'enregistrement de la fiche (`droit::versement::Versement::a_confirmer_pour_les_intermittents`) : il paie avant leur fin les contrats qui finissent apres lui, ce qui n'est pas l'usage ; confirme, il s'ecrit.",
    "cle": "date_de_versement_intermittents", "bloc": "Vos salariés", "largeur": "pleine",
+   "exige_par": ["paie_intermittent"],
    "champs": [
     {"cle": "quand", "libelle": "Quand", "ecran": true, "choix": ["fin_du_mois", "fin_du_contrat", "jour_du_mois", "jour_du_mois_suivant"], "libelles": {"": "— à choisir —", "fin_du_mois": "À la fin du mois", "fin_du_contrat": "À la fin du contrat", "jour_du_mois": "Un jour du mois", "jour_du_mois_suivant": "Un jour du mois suivant"}},
     {"cle": "jour", "libelle": "Numéro du jour", "ecran": true, "aide": "De 1 à 31. Un jour que le mois n'a pas (le 31 en avril) est son dernier jour.", "si": {"quand": ["jour_du_mois", "jour_du_mois_suivant"]}}
