@@ -506,9 +506,16 @@ async function changer(div, changements) {
   noteSaisie(r.enregistre_dit);
   redessinerSousLeCurseur(div);
   // Le mois tel que la route l'a écrit (`apercu`) : le net de la carte et les nombres du mois se montrent de sa réponse.
-  // Un brouillon ne touche rien autour de lui : les étapes, l'état des engagements, les imprévus et l'historique se
-  // relisent à la validation, ou quand le mois s'affiche.
   await calculerApercu(r.apercu, true);
+  relireCeQuiSuitLaCarte(mois);
+}
+
+/** CE QUI DÉPEND D'UNE CARTE QU'ON VIENT D'ÉCRIRE, relu par ses routes : les étapes du mois (une carte qui se complète
+ *  n'est plus « à compléter », une carte de plus compte dans la DSN) et l'état de chaque engagement. Les imprévus et
+ *  l'historique ne dépendent pas d'un brouillon : ils se relisent à la validation, ou quand le mois s'affiche. */
+function relireCeQuiSuitLaCarte(mois) {
+  if (MOIS_AFFICHE !== mois) return;
+  Promise.allSettled([dessinerActions(mois), dessinerEtatsDesEngagements(mois)]);
 }
 
 /** LA CARTE `div` ÉCRITE, telle que `enregistrer-saisie` la rend (`r`) : son identité, son brouillon, ce qu'elle montre. */
@@ -615,6 +622,7 @@ async function apresUneEcritureDuMois(x) {
       poserLaCarteEcrite(div, r);
       redessinerSousLeCurseur(div);
       await calculerApercu(r.apercu, true);
+      relireCeQuiSuitLaCarte(mois);
       return;
     }
   }
@@ -709,7 +717,21 @@ function peindreLaPaie(div) {
   poserLesChevrons(div);
   peindreLeContrat(div);
   peindreLesMontants(div);
+  peindreLesMontantsDesLignes(div);
   poserLaVisee(div);
+}
+
+/** LE MONTANT DE CHAQUE LIGNE, tel que la paie rendue le dit (`carte.lignes`), sous la colonne du montant : il suit la
+ *  touche, même quand la carte ne se redessine pas sous les doigts (`onYTape`). */
+function peindreLesMontantsDesLignes(div) {
+  const r = rendueDe(div);
+  if (!r) return;
+  div.querySelectorAll(".ligne-paie[data-ligne]").forEach((rangee) => {
+    const i = +rangee.dataset.ligne;
+    const rendue = r.lignes.find((x) => x.ligne === i);
+    const cellule = rangee.querySelector(":scope > .colonne.montant-rendu");
+    if (cellule && rendue && rendue.montant != null) cellule.outerHTML = montantDeLaLigne(rendue, i);
+  });
 }
 
 function peindreLesMontants(div) {

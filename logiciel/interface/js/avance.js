@@ -1283,14 +1283,7 @@ function lignesDePaie(lignes, choixDe, o) {
     const deLaColonne = (c, col) => col.cles.includes(c.cle) && (col.forme === "jours" || c.colonne === col.colonne);
     const cellule = (col) => {
       const siennes = cles.filter((c) => deLaColonne(c, col));
-      if (!siennes.length && col.cle === "montant" && rendue && rendue.montant != null) {
-        // Un montant que la route dit se viser (`se_vise`, sa cible) se clique : la carte ouvre sous lui la boîte qui le
-        // vise, sur cette cible.
-        const montant = echapper(euros(rendue.montant));
-        return rendue.se_vise
-          ? `<span class="colonne montant-rendu"><button type="button" class="lien montant-vise" data-viser-ligne="${i}" data-viser-cible="${echapper(rendue.se_vise)}">${montant}</button></span>`
-          : `<span class="colonne montant-rendu">${montant}</span>`;
-      }
+      if (!siennes.length && col.cle === "montant" && rendue && rendue.montant != null) return montantDeLaLigne(rendue, i);
       // Sous la colonne de la majoration, la case de la ligne qui la partage, puis ce que la route en écrit (« [10] % de
       // 10,00 € »).
       const ecrit = majoration(col);
@@ -1363,6 +1356,15 @@ function lignesDePaie(lignes, choixDe, o) {
       ${bulle ? bulleDeLaLigne(bulle, ouverte) : ""}
     </div>`;
   }).join("")}${ajout}</div>`;
+}
+
+/** LE MONTANT QUE LA ROUTE REND D'UNE LIGNE (`rendue`, la ligne de rang `i`), sous la colonne du montant. Un montant que
+ *  la route dit se viser (`se_vise`, sa cible) se clique : la carte ouvre sous lui la boîte qui le vise, sur cette cible. */
+function montantDeLaLigne(rendue, i) {
+  const montant = echapper(euros(rendue.montant));
+  return rendue.se_vise
+    ? `<span class="colonne montant-rendu"><button type="button" class="lien montant-vise" data-viser-ligne="${i}" data-viser-cible="${echapper(rendue.se_vise)}">${montant}</button></span>`
+    : `<span class="colonne montant-rendu">${montant}</span>`;
 }
 
 /** Le « Détail » ouvert ou fermé : `ouverts` garde les rangs des lignes dont il est ouvert, pour qu'il le
