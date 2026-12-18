@@ -134,10 +134,21 @@ struct CaseSeule {
 impl<C: DeserializeOwned> Changements<C> {
     /// LES CHANGEMENTS TAPES `liste`, CHACUN LU SEUL dans le type de sa case : ceux qui se lisent, et la faute de chacun
     /// des autres, toutes ensemble (`FauteDeCase`). Un changement qui ne nomme pas une case d'une fiche refuse la charge ;
-    /// une liste vide n'en lit aucun : la fiche s'enregistre telle qu'elle est (Léandre, 16/11).
-    pub fn lire(liste: &socle::forme::Liste) -> R<(Changements<C>, Vec<FauteDeCase>)> {
+    /// une liste vide n'en lit aucun : la fiche s'enregistre telle qu'elle est (Léandre, 16/11). Une case faite de
+    /// parties ne dit que celles qui changent, comme la liste ne dit que les cases qui changent : elle se pose sur la
+    /// case telle que la fiche `montree` la montre (une fiche s'ecrit a plat, chaque case sous son nom) ; une partie
+    /// qu'elle ne nomme pas garde sa valeur, une partie `null` se vide (`socle::forme::Liste::posee_sur`).
+    pub fn lire<P: Serialize>(liste: &socle::forme::Liste, montree: Option<&P>) -> R<(Changements<C>, Vec<FauteDeCase>)> {
         let mut lus = Vec::new();
         let mut fautes = Vec::new();
+        let posee;
+        let liste = match montree {
+            Some(m) => {
+                posee = liste.posee_sur("case", "valeur", m);
+                &posee
+            }
+            None => liste,
+        };
         for (case, lu) in liste.chacun::<CaseSeule>("valeur").into_iter().zip(liste.chacun::<C>("valeur")) {
             let case = case.map_err(|(_, detail)| socle::echec::refus(format!("`changements` : {}", detail)))?.case;
             match lu {

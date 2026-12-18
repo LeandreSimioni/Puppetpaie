@@ -1727,7 +1727,7 @@ pub(crate) fn reessayer_les_refus(ctx: &Contexte, salarie: Option<&IdSalarie>) -
 fn enregistrer<F: SorteDeFiche>(ctx: &Contexte, e: Enregistrement<F::Cle>) -> R<FicheEnregistree<F::Cle>> {
     let Enregistrement { cle, changements, depuis, note, forcer, confirme } = e;
     // UNE CASE QUE SON TYPE REFUSE refuse la fiche, avec toutes les autres : rien n'est ecrit.
-    let (changements, fautes) = droit::fiche::Changements::<F::Changement>::lire(&changements).map_err(|e| e.reclasser(Classe::MalFormee))?;
+    let (changements, fautes) = droit::fiche::Changements::<F::Changement>::lire(&changements, F::montree(ctx, cle.as_ref()).as_ref()).map_err(|e| e.reclasser(Classe::MalFormee))?;
     if !fautes.is_empty() {
         return Err(fiche_refusee(F::NOM, &champs::des_fautes(F::NOM, &fautes)?)?);
     }

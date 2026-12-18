@@ -617,7 +617,7 @@ fn rendre<F: SorteDeFiche>(ctx: &Contexte, cle: Option<F::Cle>, changements: Opt
     let (mut reecrites, fautes, saisie) = match &changements {
         None => (Vec::new(), Vec::new(), false),
         Some(liste) => {
-            let (lus, mut fautes) = Changements::<F::Changement>::lire(liste).map_err(|e| e.reclasser(Classe::MalFormee))?;
+            let (lus, mut fautes) = Changements::<F::Changement>::lire(liste, Some(&depart)).map_err(|e| e.reclasser(Classe::MalFormee))?;
             for ch in lus.0 {
                 F::appliquer(&mut plate, ch);
             }

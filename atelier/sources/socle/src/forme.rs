@@ -636,6 +636,41 @@ impl Liste {
     pub fn chacun<T: DeserializeOwned>(&self, sous: &str) -> Vec<Result<T, (String, String)>> {
         self.0.iter().map(|v| une_entree(v, sous)).collect()
     }
+
+    /// UNE VALEUR FAITE DE PARTIES NE DIT QUE CE QUI CHANGE, comme la liste ne dit que les cases qui changent : chaque
+    /// element dont la valeur `sous` est un objet se pose sur la case du meme nom (sa cle `cle`) de `ecrite`, une forme
+    /// qui s'ecrit a plat, chaque case sous son nom (une fiche) ; une partie qu'il ne dit pas garde la sienne, une partie
+    /// `null` se vide. Un element qui n'est pas un objet, ou dont la case n'est pas ecrite en objet, reste tel quel.
+    pub fn posee_sur<E: serde::Serialize>(&self, cle: &str, sous: &str, ecrite: &E) -> Liste {
+        let ecrite = crate::ecriture::en_valeur(ecrite);
+        let mut out = Vec::with_capacity(self.0.len());
+        for v in &self.0 {
+            let avant = v.get(cle).and_then(Value::as_str).and_then(|c| ecrite.get(c));
+            let posee = match (v.get(sous), avant) {
+                (Some(Value::Object(dites)), Some(Value::Object(avant))) => {
+                    let mut posee = avant.clone();
+                    for (k, x) in dites {
+                        match x {
+                            Value::Null => {
+                                posee.remove(k);
+                            }
+                            x => {
+                                posee.insert(k.clone(), x.clone());
+                            }
+                        }
+                    }
+                    Some(posee)
+                }
+                _ => None,
+            };
+            let mut v = v.clone();
+            if let (Some(posee), Some(o)) = (posee, v.as_object_mut()) {
+                o.insert(sous.to_string(), Value::Object(posee));
+            }
+            out.push(v);
+        }
+        Liste(out)
+    }
 }
 
 /// UNE CLE CONNUE QUE LE LOGICIEL NE LIT PAS : une note d'un fichier (`quoi`, `note`, `source` : atelier/AGENTS.md,
