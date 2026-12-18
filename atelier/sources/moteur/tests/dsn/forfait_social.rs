@@ -143,7 +143,7 @@ fn une_annee_sous_onze_et_le_seuil_n_est_pas_franchi() {
 /// patronales de l'annee sont exclues de l'assiette dans la limite de 6 % du plafond annuel et 1,5 % de la remuneration,
 /// au plus 12 % du plafond ; « Le montant annuel » qui la depasse entre dans la base des cotisations, la paie qui la
 /// franchit portant ce que l'annee n'avait pas encore reintegre. Les Faisceaux paient SVOBODA, en CDI depuis le
-/// 01/01/2026, 2 500 € par mois, avec un contrat de prevoyance a 12 % de la tranche 1 a la charge de l'employeur : 300 €
+/// 01/10/2025, 2 500 € par mois, avec un contrat de prevoyance a 12 % de la tranche 1 a la charge de l'employeur : 300 €
 /// par mois, ses seules garanties. La limite, en 2026 (plafond annuel 48 060 €, ses parts a l'euro) : 2 884 € (6 %) plus
 /// 1,5 % de la remuneration, au plus 5 767 € (12 %). En novembre, 3 300 € de contributions, 2 884 + 412,50 = 3 296,50 € de
 /// limite : 3,50 € reintegres. En decembre, 3 600 € pour 2 884 + 450 = 3 334 € : 266 € sur l'annee, dont 262,50 € en
@@ -164,10 +164,12 @@ fn la_prevoyance_au_dela_de_la_limite_entre_dans_la_base_de_la_paie_et_de_la_dsn
     let fiche = json!({"nom": "entreprise", "confirme": true, "changements": [{"case": "prevoyance_permanents", "valeur": contrat}]});
     reussi(&route(&c, "enregistrer-fiche", fiche, "2026-01-05"));
 
-    let cdi = json!({"salarie": "SVOBODA", "nature": "cdi", "debut": "2026-01-01", "salaire_mensuel": 2500, "quotite_contrat": nombre("151.67")});
-    let id = json!(identite(&c, le_mois("2026-01"), "SVOBODA", None));
-    reussi(&valider(&c, "2026-01", Some(&id), &cdi, "2026-01-05"));
-    // La validation de janvier ecrit les mois suivants du CDI, chacun lisant ceux d'avant.
+    // Embauche au 01/10/2025 : trois mois d'anciennete au 01/01/2026, le jour de l'an est paye (L. 3133-3) et janvier vaut
+    // 2 500 € comme les autres mois.
+    let cdi = json!({"salarie": "SVOBODA", "nature": "cdi", "debut": "2025-10-01", "salaire_mensuel": 2500, "quotite_contrat": nombre("151.67")});
+    let id = json!(identite(&c, le_mois("2025-10"), "SVOBODA", None));
+    reussi(&valider(&c, "2025-10", Some(&id), &cdi, "2026-01-05"));
+    // La validation d'octobre 2025 ecrit les mois suivants du CDI, chacun lisant ceux d'avant.
 
     // Novembre : 3,50 € ; decembre : 262,50 € ; rien avant.
     let attendue = |m: u32| -> Option<i64> {
