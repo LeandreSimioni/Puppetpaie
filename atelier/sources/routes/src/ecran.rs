@@ -25,8 +25,8 @@ pub(crate) enum ApresLeGeste {
     Relire,
     /// La compagnie que la reponse nomme (`ouvrir`) s'ouvre.
     Ouvrir,
-    /// La compagnie ouverte s'est fermee le temps du geste et revient changee (« Prendre la main » a recupere le Drive) :
-    /// la page la relit entiere.
+    /// La page se relit entiere : la compagnie ouverte s'est fermee le temps du geste et revient changee (« Prendre la
+    /// main » a recupere le Drive) ; l'accueil, ses conditions d'utilisation acceptees, montre ses compagnies.
     Rouvrir,
     /// L'ecran ou le geste s'est fait reste tel qu'il est (l'apercu d'un modele de contrat : le fichier ecrit se propose).
     Garder,

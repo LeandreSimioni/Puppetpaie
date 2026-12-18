@@ -14,7 +14,8 @@
  * systèmes) ; sous Windows, l'installeur ; le reste s'essaie s'il est là. Chacune :
  *   - posée : décompressée dans un dossier neuf (sous Windows : l'installeur, sans clic, `/S`) ;
  *   - la route `compagnies` (l'accueil), par le programme que la compagnie lance (sous Windows, la fenêtre elle-même,
- *     comme l'installeur le fait) ;
+ *     comme l'installeur le fait) : les conditions d'utilisation seules, puis, acceptées (`conditions-accepter`), les
+ *     compagnies ;
  *   - chaque fictive du catalogue livré, posée depuis son archive, ouverte (`ouverture`) ;
  *   - la fenêtre lancée sans argument tient vingt secondes sans s'arrêter (Windows ; ailleurs, il faudrait un écran).
  * Rien ne sort de la machine (`PUPPETPAIE_ESSAIS_HORS_RESEAU`, `socle::garde_reseau`).
@@ -59,7 +60,10 @@ function essayer(inst, fictives, quoi) {
   const programme = path.join(inst, "logiciel", ...PROGRAMME);
   if (!fs.existsSync(programme)) throw new Error(`${quoi} : pas de programme ${path.join("logiciel", ...PROGRAMME)}`);
   if (!WINDOWS) fs.chmodSync(programme, 0o755);
-  route(programme, "compagnies");
+  // Une installation neuve ne montre d'abord que les conditions d'utilisation ; acceptées, l'accueil rend ses compagnies.
+  if (!route(programme, "compagnies").conditions) throw new Error(`${quoi} : l'accueil d'une installation neuve ne montre pas les conditions d'utilisation`);
+  route(programme, "conditions-accepter");
+  if (route(programme, "compagnies").conditions) throw new Error(`${quoi} : les conditions d'utilisation acceptées se redemandent`);
   if (fictives.endsWith(".zip")) deballer(fictives, inst);
   else fs.cpSync(fictives, path.join(inst, "fictives"), { recursive: true });
   const catalogue = JSON.parse(fs.readFileSync(path.join(inst, "logiciel", "donnees", "fictives-livrees.json"), "utf8")).fictives;

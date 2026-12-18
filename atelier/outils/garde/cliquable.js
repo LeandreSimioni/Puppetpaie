@@ -312,7 +312,7 @@ async function principal() {
   const vues = new Set();
   let page, fermer;
   try {
-    ({ page, fermer } = await banc.ouvrir(dossier));
+    ({ page, fermer } = await banc.ouvrir(dossier, { accepter: false }));
     page.on("pageerror", (e) => fautes.push(`erreur de la page : ${e.message}`));
     // Chaque demande de la page au moteur, par le nom de sa route (`/api/<route>`), dans l'ordre.
     const appels = [];
@@ -331,6 +331,13 @@ async function principal() {
     const charte = new Set();
     const formes = new Map();
     const regarde = (ou, boite) => regarder(page, ou, fautes, boite, charte, formes);
+
+    // LES CONDITIONS D'UTILISATION, que l'accueil d'une installation neuve montre seules : elles se regardent, puis
+    // « J'accepte » mène aux tuiles.
+    await page.getByRole("button", { name: "J'accepte", exact: true }).waitFor({ timeout: 60000 })
+      .catch(() => fautes.push("L'accueil : une installation neuve ne montre pas les conditions d'utilisation"));
+    await regarde("L'accueil › Conditions d'utilisation");
+    if (!(await banc.accepterLesConditions(page).catch(() => false))) fautes.push("L'accueil : « J'accepte » ne mène pas aux compagnies");
 
     // L'ACCUEIL, puis l'écran du « + », pour chaque provenance de sa liste.
     await page.waitForSelector(".tuile.ajouter");

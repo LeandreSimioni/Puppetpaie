@@ -163,9 +163,23 @@ function chromium() {
   return pw.chromium.launch(options);
 }
 
-/* OUVRIR LA PAGE : un Chromium sans tête, la page de la fenêtre (le jeton passe en cookie). Rend { page, navigateur,
- * fermer }. */
-async function ouvrir(banc, { largeur = 1400, hauteur = 900, compagnie } = {}) {
+/* LES CONDITIONS D'UTILISATION : tant qu'une installation ne les a pas acceptées, son accueil ne montre qu'elles
+ * (`routes/src/accueil/conditions.rs`). Sur l'accueil qui les montre, un clic sur « J'accepte », comme une personne :
+ * l'accueil se relit, avec ses tuiles. Rend vrai s'il les a acceptées ; faux si la page n'est pas l'accueil, ou qu'il
+ * montre déjà ses tuiles. */
+async function accepterLesConditions(page) {
+  if (!(await page.locator("#les-compagnies").count())) return false;
+  const accepter = page.getByRole("button", { name: "J'accepte", exact: true });
+  await page.locator("#les-compagnies .tuile").or(accepter).first().waitFor({ timeout: 60000 });
+  if (!(await accepter.isVisible())) return false;
+  await Promise.all([page.waitForEvent("load"), accepter.click()]);
+  await page.waitForSelector("#les-compagnies .tuile", { timeout: 60000 });
+  return true;
+}
+
+/* OUVRIR LA PAGE : un Chromium sans tête, la page de la fenêtre (le jeton passe en cookie), les conditions d'utilisation
+ * acceptées si l'accueil les montre (`accepter` : faux, elles restent à l'écran). Rend { page, navigateur, fermer }. */
+async function ouvrir(banc, { largeur = 1400, hauteur = 900, compagnie, accepter = true } = {}) {
   const e = lireEtat(path.resolve(banc));
   const navigateur = await chromium();
   const contexte = await navigateur.newContext({ viewport: { width: largeur, height: hauteur }, locale: "fr-FR",
@@ -176,6 +190,7 @@ async function ouvrir(banc, { largeur = 1400, hauteur = 900, compagnie } = {}) {
   if (t.simule) await contexte.clock.install({ time: new Date(t.secondes * 1000) });
   const page = await contexte.newPage();
   await page.goto(e.url.replace("puppetpaie.localhost", "127.0.0.1"), { waitUntil: "load" });
+  if (accepter) await accepterLesConditions(page);
   // `compagnie` : si l'accueil s'affiche (la fenêtre vient d'être lancée), sa tuile s'ouvre.
   if (compagnie && await page.locator(".tuile", { hasText: compagnie }).count()) {
     await page.locator(".tuile", { hasText: compagnie }).first().click();
@@ -219,7 +234,7 @@ function verifier(banc, { moteur } = {}) {
   return { ok: r.status === 0, sortie: (r.stdout || "") + (r.stderr || "") };
 }
 
-module.exports = { verifier, lancer, jour, simuler, etat, ouvrir, capture, arreter, appeler, lireEtat };
+module.exports = { verifier, lancer, jour, simuler, etat, ouvrir, accepterLesConditions, capture, arreter, appeler, lireEtat };
 
 /* ------------------------------------------------------------------ la ligne de commande */
 

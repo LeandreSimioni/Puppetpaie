@@ -238,6 +238,7 @@ routes! {
         AccidentRecapitulatif = "accident-recapitulatif",
         AttestationDeclare = "attestation-declare",
         Compagnies = "compagnies",
+        ConditionsAccepter = "conditions-accepter",
         CompagnieAAjouter = "compagnie-a-ajouter",
         CompagnieAjouter = "compagnie-ajouter",
         CompagnieCouleur = "compagnie-couleur",

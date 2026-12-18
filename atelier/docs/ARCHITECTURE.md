@@ -672,6 +672,9 @@ un libellé, chacun sa forme.
 | système | `Systeme` | `compagnie/src/maj.rs` |
 | clé d'archive | `CleDArchive` | `compagnie/src/maj.rs` |
 | état du bridage | `EtatDuBridage` | `compagnie/src/bridage.rs` |
+| conditions d'utilisation, lues dans la page du site (`atelier/site/utilisation/index.html`, le même fichier pris dans le moteur) : leur titre, leur tête, leurs parties, leur version | `ConditionsDUtilisation` | `routes/src/accueil/conditions.rs` |
+| version des conditions d'utilisation : l'empreinte de leur texte lu | `VersionDesConditions` | `routes/src/accueil/conditions.rs` |
+| acceptation des conditions par une installation (`.conditions.json`, à côté de `logiciel/`) : la version acceptée et le jour | `AcceptationDesConditions` | `routes/src/accueil/conditions.rs` |
 | porte d'un dépôt chez un organisme (joué, ou envoyé au monde) | `envois::branchement::Porte` | `envois/src/branchement.rs` |
 | dépôt ouvert le jour réel de la machine (sans lui, le transport d'un dépôt ne part pas) | `envois::branchement::AuJourDuJour` | `envois/src/branchement.rs` |
 | escalier d'une route qui va à un organisme (« Une marche après l'autre ») : chaque marche ouvre la compagnie (celle de la route, rouverte), ou se fait dans celle que l'appelant tient (l'outil de dépôt de l'atelier ; un dépôt joué, dans la marche où il est demandé), fait ce qu'on lui donne et la ferme ; entre deux marches, le transport porte la lettre ou rapporte les retours, un humain tape le mot de passe | `routes::guichet::Escalier` | `routes/src/guichet.rs` |

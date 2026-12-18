@@ -214,6 +214,10 @@ pub fn route(inst: &Path, nom: Route, charge: &Charge) -> R<Rendu> {
     match nom {
         Route::LogicielOu => {
             let SansCharge {} = charge.lire()?;
+            // Tant que les conditions d'utilisation attendent, l'accueil ne montre qu'elles (`super::conditions`).
+            if !super::conditions::acceptees(inst)? {
+                return en_json(OuEstLeLogiciel { phrase: Phrase::fixe("Les conditions d'utilisation s'acceptent d'abord."), ecran: EcranRendu::vide() });
+            }
             en_json(ou_est(inst))
         }
         Route::LogicielDeplacer => deplacer(inst, charge.lire()?, charge.mot_de_passe()),
