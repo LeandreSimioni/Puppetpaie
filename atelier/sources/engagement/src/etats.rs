@@ -2337,6 +2337,7 @@ impl CommeLeurValidation {
 /// validation) y compte valide, comme son calcul le compte.
 pub(crate) fn cartes_validees(stock: &stock::Stock, mois: Mois, salarie: &IdSalarie, validation: &EnValidation) -> R<Vec<crate::saisie::Carte>> {
     let Some(s) = stock.vue_lue(mois)? else { return Ok(Vec::new()) };
+    stock.les_validees_de_se_lisent(mois, Some(salarie))?;
     let mut vue = (*s).clone();
     if let Some(en_cours) = validation.place() {
         for (i, o) in RangDansLeMois::de_chacun(stock.du_mois(mois)?) {
@@ -2373,6 +2374,7 @@ pub(crate) fn debuts_des_paies_ecrites(stock: &stock::Stock, racine: &std::path:
 /// que d'elles (`paies <mois> <salarie>`).
 fn engagements_valides_du_mois(stock: &stock::Stock, mois: Mois, salarie: Option<&IdSalarie>, en_cours: &EnValidation) -> R<Vec<(RangDansLeMois, Valide)>> {
     let mut out = Vec::new();
+    stock.les_validees_de_se_lisent(mois, salarie)?;
     for (i, o) in RangDansLeMois::de_chacun(stock.du_mois(mois)?) {
         if salarie.is_some_and(|s| o.carte().salarie.as_ref() != Some(s)) {
             continue;
@@ -2829,6 +2831,9 @@ pub(crate) fn rappels_verses_avant(lu: &droit::contexte::LuDeLaCompagnie, o: &Ob
     while m < verse {
         if let Some(v) = crate::paies::versement(&lu.racine, o, m)?.filter(|v| v.valide.is_some()) {
             out.extend(v.lignes.iter().filter(|l| o.rappelle(l, r) || nomme(l, &numero, r)).cloned());
+        }
+        if let Some(s) = &salarie {
+            stock.les_validees_de_se_lisent(m, Some(s))?;
         }
         for autre in stock.du_mois(m)? {
             if autre.place == o.place || autre.carte().salarie != salarie || !autre.est_valide() {
@@ -3339,8 +3344,8 @@ pub(crate) fn saisie_des_rangs(
         rangs.iter().map(|i| i.dans(&tous).and_then(|e| e.salarie.clone()).ok_or_else(|| socle::fichiers::absent("salarie"))).collect::<R<_>>()?;
     // Le calcul de ces salaries prend leurs autres cartes validees du mois : celle qui ne se lit pas le fait refuser ; celle
     // d'un autre salarie ne le regarde pas.
-    if let Some(c) = stock.refusees_du_mois(mois)?.into_iter().find(|c| c.validee().is_some() && c.objet.carte().salarie.as_ref().is_some_and(|s| salaries.contains(s))) {
-        return Err(c.refus_pour(mois));
+    for s in &salaries {
+        stock.les_validees_de_se_lisent(mois, Some(s))?;
     }
     let mut gardes = Vec::new();
     // La place, dans le calcul, de chaque engagement du mois qu'il prend.

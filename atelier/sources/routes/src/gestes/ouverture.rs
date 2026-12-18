@@ -951,9 +951,19 @@ fn completer_la_trace(ctx: &Contexte, r: &mut Ouverture, debut: std::time::Insta
 ///
 /// L'OUVERTURE D'UNE COMPAGNIE EST UNE MARCHE, celle de qui l'appelle (la route `ouverture`, la sauvegarde de
 /// `sauvegarder`), fictive ou non : l'horloge d'une compagnie fictive y joue et y depose (`horloge::rattraper`).
+///
+/// LES NUMEROS D'ENGAGEMENT D'ABORD, quel que soit le passage (`engagement::numero_d_engagement::numeroter_les_engagements`) :
+/// un engagement ecrit avant le numero, ou qui porte le meme qu'un autre, en recoit un, et sa carte a son adresse ; ce
+/// que la phrase « ouvrir la compagnie » promet (`engagement::stock::AVANT_LES_NUMEROS`) se fait la. Ce qui ne se
+/// numerote pas se dit en incident et ne retient pas le passage.
 pub(crate) fn ouverture(ctx: &Contexte, opt: &Options, clients: Clients<'_>, ranges: Option<RetoursDesCanaux<R<(Releve, ADire)>>>, debut: std::time::Instant) -> R<Ouverture> {
+    let numeros = engagement::numero_d_engagement::numeroter_les_engagements(&ctx.racine, &ctx.aujourdhui);
     let passage = decider(ctx, opt, debut)?;
-    ouvrir(ctx, opt, clients, passage, ranges, debut)
+    let mut r = ouvrir(ctx, opt, clients, passage, ranges, debut)?;
+    if let Err(e) = numeros {
+        r.incidents.insert(0, format!("Numéros d'engagement : {}", nomme(&ctx.racine, &e)));
+    }
+    Ok(r)
 }
 
 /// CE QUE LE PASSAGE FAIT, decide sur ce que sa marche lit (`decider`) : la marche qui prepare l'aller aux boites
@@ -1043,13 +1053,6 @@ fn ouvrir(ctx: &Contexte, opt: &Options, mut clients: Clients<'_>, passage: Deci
         }
         DecisionDuPassage::Entier { r, branchement, fictive, copie, sauvegarder, retours, signatures } => (r, branchement, fictive, copie, sauvegarder, retours, signatures),
     };
-
-    // LES ENGAGEMENTS QU'UNE INSTALLATION A ECRITS AVANT LE NUMERO D'ENGAGEMENT en recoivent un, une fois, dans l'ordre
-    // de leurs fichiers (`engagement::numero_d_engagement::numeroter_les_engagements`) : c'est par lui qu'une carte les
-    // designe. Des engagements qui ne se lisent pas ne se numerotent pas, et le passage le dit.
-    if let Err(e) = engagement::numero_d_engagement::numeroter_les_engagements(&ctx.racine, &ctx.aujourdhui) {
-        r.incidents.push(format!("Numéros d'engagement : {}", nomme(&ctx.racine, &e)));
-    }
 
     // LES SPECTACLES QUE LE TEMPS RANGE : plus de 24 mois sans engagement ni reactivation, ils s'archivent. Des engagements
     // qui ne se lisent pas ne rangent rien, et le passage le dit.

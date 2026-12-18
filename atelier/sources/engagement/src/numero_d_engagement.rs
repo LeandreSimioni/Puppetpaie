@@ -39,8 +39,10 @@ impl std::fmt::Display for NumeroDEngagement {
 /// comme un fichier d'engagements, `stock::fichiers`).
 const FICHIER: NomDeFichier = NomDeFichier::du_moteur("numeros-d-engagement.json");
 
-/// La phrase d'un compteur qui n'a pas sa forme.
-const ABIME: &str = "Le compteur des numéros d'engagement ne se relit pas : il est abîmé.";
+/// La phrase d'un compteur qui n'a pas sa forme : ce qu'il y a a faire. Effacé, il se refait au-dela de tous les numeros
+/// que les engagements portent (`portes`) ; seul un numero donne a un engagement efface depuis pourrait se redonner.
+const ABIME: &str = "Le compteur des numéros d'engagement (engagements/numeros-d-engagement.json) ne se relit pas. Le remettre d'une \
+                     sauvegarde, ou l'effacer : le logiciel le refait après les numéros que portent les engagements. Rien n'est écrit.";
 
 /// LE COMPTEUR DES NUMEROS D'ENGAGEMENT : pour chaque annee, le dernier rang donne. Une annee absente n'en a donne aucun.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -50,13 +52,39 @@ struct Compteur {
 }
 
 impl Compteur {
-    /// Le numero suivant de l'annee du jour `le`, compte.
-    fn suivant(&mut self, le: &Jour) -> R<NumeroDEngagement> {
+    /// Le numero suivant de l'annee du jour `le`, compte : apres le dernier que le compteur a donne cette annee, et apres
+    /// le plus haut que porte un engagement (`portes`) ; un numero porte ne se redonne donc jamais, meme quand le compteur
+    /// retarde sur les fichiers (une sauvegarde plus ancienne remise, un compteur efface).
+    fn suivant(&mut self, le: &Jour, portes: &Portes) -> R<NumeroDEngagement> {
         let annee = le.annee();
+        let porte = portes.get(&annee).copied().unwrap_or(0);
         let dernier = self.derniers.entry(annee).or_insert(0);
-        *dernier = dernier.checked_add(1).ok_or_else(|| socle::refus!("{} : plus de numéro d'engagement à donner cette année.", annee))?;
+        *dernier = (*dernier).max(porte).checked_add(1).ok_or_else(|| socle::refus!("{} : plus de numéro d'engagement à donner cette année.", annee))?;
         Ok(NumeroDEngagement { annee, rang: *dernier })
     }
+}
+
+/// Pour chaque annee, le plus haut rang que porte un engagement ecrit.
+type Portes = BTreeMap<Annee, u32>;
+
+/// LES NUMEROS QUE PORTENT LES ENGAGEMENTS ECRITS (`Portes`), lus dans chaque fichier d'engagements. Un fichier qui ne se
+/// lit pas ne dit pas les siens : son mois le demande a la compagnie (`stock::Stock::du_dossier`), et le compteur, qui
+/// ne recule jamais, les tient deja ; le disque qui refuse remonte.
+fn portes(racine: &Path) -> R<Portes> {
+    let mut out = Portes::new();
+    for mois in crate::stock::fichiers(racine)? {
+        let contenu = match crate::stock::lire_fichier(racine, mois) {
+            Ok(Some(c)) => c,
+            Ok(None) => continue,
+            Err(e) if e.vient_du_disque() => return Err(e),
+            Err(_) => continue,
+        };
+        for n in contenu.engagements.iter().filter_map(|e| e.numero_d_engagement) {
+            let r = out.entry(n.annee).or_insert(0);
+            *r = (*r).max(n.rang);
+        }
+    }
+    Ok(out)
 }
 
 fn chemin(racine: &Path) -> PathBuf {
@@ -79,36 +107,53 @@ fn ecrire(racine: &Path, c: Compteur) -> R<()> {
 /// du geste : le compteur l'a donne et ne le redonnera pas. Un geste qui refuse ensuite laisse un trou dans la suite.
 pub(crate) fn donner(racine: &Path, le: &Jour) -> R<NumeroDEngagement> {
     let mut c = lu(racine)?;
-    let n = c.suivant(le)?;
+    let n = c.suivant(le, &portes(racine)?)?;
     ecrire(racine, c)?;
     Ok(n)
 }
 
-/// CHAQUE ENGAGEMENT QUI N'A PAS ENCORE DE NUMERO EN RECOIT UN (la route `ouverture`, une marche qui ecrit) : ceux
-/// qu'une installation a ecrits avant que le numero n'existe, dans l'ordre de leurs fichiers puis de chaque fichier,
-/// l'annee du jour `le`. Seuls les fichiers qui en avaient un sans numero se reecrivent ; rend combien en ont recu un.
+/// CHAQUE ENGAGEMENT QUI N'A PAS DE NUMERO A LUI EN RECOIT UN (la route `ouverture`, une marche qui ecrit, la premiere de
+/// chaque passage) : ceux qu'une installation a ecrits avant que le numero n'existe, et le second de deux engagements
+/// qui portent le meme (deux installations qui ont donne chacune le leur a partir d'une meme sauvegarde, puis dont les
+/// fichiers se sont reunis ; un fichier recopie a la main), dans l'ordre de leurs fichiers puis de chaque fichier,
+/// l'annee du jour `le`. Le premier garde le sien : un numero porte ne change pas. Un fichier qui ne se lit pas ne se
+/// numerote pas (son mois le dit) ; seuls les fichiers qui ont un engagement a numeroter se reecrivent. Rend combien en
+/// ont recu un.
 pub fn numeroter_les_engagements(racine: &Path, le: &Jour) -> R<usize> {
-    let mut a_ecrire = Vec::new();
+    let mut lus = Vec::new();
     for mois in crate::stock::fichiers(racine)? {
-        let Some(contenu) = crate::stock::lire_fichier(racine, mois)? else { continue };
-        if contenu.engagements.iter().any(|e| e.numero_d_engagement.is_none()) {
-            a_ecrire.push(contenu);
+        match crate::stock::lire_fichier(racine, mois) {
+            Ok(Some(c)) => lus.push(c),
+            Ok(None) => continue,
+            Err(e) if e.vient_du_disque() => return Err(e),
+            Err(_) => continue,
+        }
+    }
+    let mut vus = std::collections::BTreeSet::new();
+    let mut a_ecrire: Vec<(usize, Vec<usize>)> = Vec::new();
+    for (k, contenu) in lus.iter().enumerate() {
+        let sans: Vec<usize> = contenu.engagements.iter().enumerate().filter(|(_, e)| !e.numero_d_engagement.is_some_and(|n| vus.insert(n))).map(|(j, _)| j).collect();
+        if !sans.is_empty() {
+            a_ecrire.push((k, sans));
         }
     }
     if a_ecrire.is_empty() {
         return Ok(0);
     }
+    let portes = portes(racine)?;
     let mut c = lu(racine)?;
     let mut donnes = 0;
-    for contenu in &mut a_ecrire {
-        for e in contenu.engagements.iter_mut().filter(|e| e.numero_d_engagement.is_none()) {
-            e.numero_d_engagement = Some(c.suivant(le)?);
-            donnes += 1;
+    for (k, sans) in &a_ecrire {
+        for j in sans {
+            if let Some(e) = lus[*k].engagements.get_mut(*j) {
+                e.numero_d_engagement = Some(c.suivant(le, &portes)?);
+                donnes += 1;
+            }
         }
     }
     ecrire(racine, c)?;
-    for contenu in &a_ecrire {
-        crate::stock::poser(racine, contenu)?;
+    for (k, _) in &a_ecrire {
+        crate::stock::poser(racine, &lus[*k])?;
     }
     Ok(donnes)
 }

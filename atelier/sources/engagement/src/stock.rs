@@ -1169,6 +1169,11 @@ impl CarteRefusee {
         }
     }
 
+    /// Est-elle validee (ou modifiee depuis sa validation) ? Ce qui lit les paies validees a besoin d'elle.
+    pub fn est_validee(&self) -> bool {
+        self.objet.carte_validee().is_some()
+    }
+
     /// Sa validation, telle que la carte fermee la montre (`None` : elle est en saisie).
     pub fn validee(&self) -> Option<crate::saisie::Validee> {
         self.objet.brut.valide.as_ref().map(|x| crate::saisie::Validee { le: Some(x.le.clone()), paie_ecrite: None })
@@ -1360,7 +1365,14 @@ impl Stock {
     /// jusqu'a lui qui ne se lit pas (ses engagements peuvent courir jusqu'ici). Le refus nomme la carte et dit le sien.
     pub fn toutes_les_validees_se_lisent(&self, mois: Mois) -> R<()> {
         self.les_fichiers_se_lisent_jusqu_a(mois)?;
-        match self.lu_du_mois(mois)?.refusees.iter().find(|c| c.objet.carte_validee().is_some()) {
+        self.les_validees_de_se_lisent(mois, None)
+    }
+
+    /// CE QUI A BESOIN DES PAIES VALIDEES DE `mois` D'UN SALARIE (`salarie` ; `None` : de tous) refuse si une carte
+    /// validee de ce salarie ne s'y lit pas ; celle d'un autre ne le regarde pas. Le refus nomme la carte et dit le sien.
+    pub fn les_validees_de_se_lisent(&self, mois: Mois, salarie: Option<&IdSalarie>) -> R<()> {
+        let de_lui = |c: &&CarteRefusee| salarie.is_none_or(|s| c.objet.carte().salarie.as_ref() == Some(s));
+        match self.lu_du_mois(mois)?.refusees.iter().filter(de_lui).find(|c| c.est_validee()) {
             Some(c) => Err(c.refus_pour(mois)),
             None => Ok(()),
         }
