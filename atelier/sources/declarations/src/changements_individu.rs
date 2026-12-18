@@ -59,7 +59,7 @@ impl socle::forme::Citable for ValeurDIdentite {
 impl std::fmt::Display for ValeurDIdentite {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            ValeurDIdentite::Nir(n) => f.write_str(n),
+            ValeurDIdentite::Nir(n) => f.write_str(n.dit()),
             ValeurDIdentite::Texte(t) => f.write_str(t),
             ValeurDIdentite::Naissance(j) => f.write_str(&j.jjmmaaaa()),
         }
@@ -72,8 +72,8 @@ fn naissance_ecrite(c: &Option<Jour>) -> Option<ValeurDIdentite> {
 }
 
 /// Un texte de la fiche tel que le bloc 30 l'ecrit.
-fn texte_ecrit<T: AsRef<str>>(c: &Option<T>) -> Option<String> {
-    c.portee().map(|t| strip(t).to_string())
+fn texte_ecrit<T: socle::personnel::DonneePersonnelle<Valeur = str>>(c: &Option<T>) -> Option<String> {
+    c.lue().map(|t| strip(t).to_string())
 }
 
 impl CaseDIdentite {
@@ -316,7 +316,7 @@ fn decrire(d: &Declaree) -> String {
         dite(&d.nom),
         dite(&d.naissance.as_ref().map(NaissanceDeclaree::jjmmaaaa)),
         match &d.nir {
-            Some(nir) => format!("NIR {}", nir),
+            Some(nir) => format!("NIR {}", nir.dit()),
             None => format!("NTT {}", dite(&d.ntt.as_ref().map(|n| n.to_string()))),
         }
     )
@@ -505,7 +505,7 @@ mod tests {
         let b = fiche(r#"{"nom": "CLAIRON", "adresse": "ANCIENNE"}"#, &[("nom", j("2026-10-02"), "DUVAL"), ("adresse", j("2026-10-02"), "NOUVELLE")]);
         let s = FicheSalarie { id: droit::contexte::IdSalarie::lire("DUVAL").unwrap(), champs: lue(r#"{"nom": "DUVAL", "adresse": "NOUVELLE"}"#) };
         let m = identite_du_mois(&s, Some(&b), &fin()).unwrap();
-        assert_eq!(m.nom.portee(), Some("CLAIRON"));
+        assert_eq!(m.nom.lue(), Some("CLAIRON"));
         // Ce qui n'identifie pas se lit tel quel (la derniere valeur connue, § 2.1.2.4.2 par analogie).
         assert_eq!(m.adresse.portee(), Some("NOUVELLE"));
     }

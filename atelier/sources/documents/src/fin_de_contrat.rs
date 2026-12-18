@@ -77,7 +77,8 @@ pub fn ecrire(ctx: &Contexte, p: &Paie, date: Jour, sortie: &Path) -> R<[PathBuf
     let recu = piece(crate::PieceDuMois::RecuSoldeToutCompte);
     let mut valeurs_cert = marqueurs_communs(&date, p, numero, fin, &ent)?;
     let mut valeurs = valeurs_cert.clone();
-    let nom = format!("{} {}", p.salarie.prenom.ecrite("prenom")?, p.salarie.nom.ecrite("nom")?);
+    let (prenom, nom_declare) = (p.salarie.prenom.exigee("prenom")?, p.salarie.nom.exigee("nom")?);
+    let nom = format!("{} {}", prenom.dit(), nom_declare.dit());
     let maintien = engagement::portabilite::de(ctx, p, numero, &fin)?;
     // LE MODELE DU CERTIFICAT : celui de la compagnie (ses `gabarits/`, une copie qu'elle a pu modifier) ou celui livre.
     // Quand un maintien est du, un modele qui ne cite pas sa mention la tairait sans le dire : il se refuse.
@@ -92,7 +93,7 @@ sécurité sociale, L911-8, 6°) se tairait. Ajouter {} au modèle, sur sa propr
 fait). Rien n'est écrit.",
                 socle::fichiers::NomDeFichier::du(&chemin_cert)?,
                 Marqueur::CertificatPortabilite,
-                nom,
+                socle::cite!("{} {}", prenom, nom_declare),
                 Marqueur::CertificatPortabilite
             ),
         ));
@@ -118,6 +119,9 @@ fn marqueurs_communs(date: &Jour, p: &Paie, numero: &engagement::numeros::Numero
     fn ecrite<T: AsRef<str>>(c: &Option<T>, k: &str) -> R<String> {
         c.ecrite(k).map(str::to_string)
     }
+    fn personnelle<T: socle::personnel::DonneePersonnelle<Valeur = str>>(c: &Option<T>, k: &str) -> R<String> {
+        c.lue_exigee(k).map(str::to_string)
+    }
     let sig = ent.signataire.exigee("signataire")?;
     let aujourdhui = date.jj_mm_aaaa();
     let mut m = Valeurs::new();
@@ -132,9 +136,9 @@ fn marqueurs_communs(date: &Jour, p: &Paie, numero: &engagement::numeros::Numero
     poser(Marqueur::EmployeurNaf, ecrite(&ent.naf, "naf")?);
     poser(Marqueur::EmployeurSignataire, format!("{} {}", ecrite(&sig.prenom, "prenom")?, ecrite(&sig.nom, "nom")?));
     poser(Marqueur::EmployeurSignataireFonction, ecrite(&sig.fonction, "fonction")?);
-    poser(Marqueur::SalarieNomComplet, format!("{} {}", ecrite(&s.prenom, "prenom")?, ecrite(&s.nom, "nom")?));
+    poser(Marqueur::SalarieNomComplet, format!("{} {}", personnelle(&s.prenom, "prenom")?, personnelle(&s.nom, "nom")?));
     poser(Marqueur::SalarieDateNaissance, s.date_naissance.exigee("date_naissance")?.jj_mm_aaaa());
-    poser(Marqueur::SalarieLieuNaissance, ecrite(&s.lieu_naissance, "lieu_naissance")?);
+    poser(Marqueur::SalarieLieuNaissance, personnelle(&s.lieu_naissance, "lieu_naissance")?);
     poser(Marqueur::SalarieAdresse, ecrite(&s.adresse, "adresse")?);
     // En France, le code postal et la commune ; a l'etranger, le code de distribution, la localite et le pays.
     let (code, ville) = s.ville_de_residence(s.commune.portee())?;

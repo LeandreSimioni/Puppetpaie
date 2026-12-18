@@ -515,8 +515,8 @@ pub fn certificats(paie: &ContratDuCertificat, premier_numero: NumeroDeCertifica
         let total = out.iter().fold(Montant::ZERO, |a, c| a + c.brut);
         if total != brut_du_contrat {
             let qui = match &e.numero {
-                Some(n) => n.to_string(),
-                None => texte_requis(&paie.salarie.nom, "nom")?,
+                Some(n) => socle::cite!("{}", n.to_string()),
+                None => socle::cite!("{}", paie.salarie.nom.exigee("nom")?),
             };
             return Err(erreur(
                 Classe::Illisible,
@@ -570,6 +570,11 @@ fn texte_requis<T: AsRef<str>>(c: &Option<T>, k: &str) -> R<String> {
     c.ecrite(k).map(str::to_string)
 }
 
+/// Une donnee personnelle du salarie que le certificat exige, telle qu'il l'ecrit (`DonneePersonnelle::dit`).
+fn personnelle_requise<T: socle::personnel::DonneePersonnelle<Valeur = str>>(c: &Option<T>, k: &str) -> R<String> {
+    c.lue_exigee(k).map(str::to_string)
+}
+
 /// `valeurs` : ce qui va dans chaque case, dans l'ordre du formulaire.
 fn valeurs(c: &Certificat, p: &ContratDuCertificat, ent: &ChampsEntreprise) -> R<Vec<(&'static str, String)>> {
     let s = &p.salarie;
@@ -596,29 +601,29 @@ fn valeurs(c: &Certificat, p: &ContratDuCertificat, ent: &ChampsEntreprise) -> R
         }
     };
     let mut out: Vec<(&'static str, String)> = Vec::new();
-    out.push(("dest_nom", format!("{} {}", texte_requis(&s.prenom, "prenom")?, texte_requis(&s.nom, "nom")?)));
+    out.push(("dest_nom", format!("{} {}", personnelle_requise(&s.prenom, "prenom")?, personnelle_requise(&s.nom, "nom")?)));
     out.push(("dest_adresse", lisible(&s.adresse_affichage, adresse_defaut)));
     out.push(("dest_commune", commune));
     out.push(("dest_pays", pays));
     out.push(("siret", siret_espace(&texte_requis(&ent.siret, "siret")?)));
     out.push(("compte", texte_requis(&ent.congesspectacles_adherent, "congesspectacles_adherent")?));
     out.push(("num_ce", c.numero.to_string()));
-    if let Some(nir) = s.nir.portee() {
+    if let Some(nir) = s.nir.lue() {
         out.push((
             "nir",
-            match s.nir_cle.portee() {
+            match s.nir_cle.lue() {
                 Some(cle) => format!("{} {}", nir, cle),
                 None => nir.to_string(),
             },
         ));
     }
     out.push(("raison_sociale", texte_requis(&ent.raison_sociale, "raison_sociale")?));
-    out.push(("nom_naissance", texte_requis(&s.nom, "nom")?));
+    out.push(("nom_naissance", personnelle_requise(&s.nom, "nom")?));
     // Le nom d'usage de la fiche quand elle le dit (celui que la DSN declare, S21.G00.30.003) ; sinon le nom declare, que
     // le modele du certificat de la caisse repete quand il n'y en a pas d'autre.
-    let usage = match s.nom_usage.remplie() {
+    let usage = match s.nom_usage.lue() {
         Some(u) => u.to_string(),
-        None => texte_requis(&s.nom, "nom")?,
+        None => personnelle_requise(&s.nom, "nom")?,
     };
     out.push(("nom_usage", usage));
     out.push(("emploi", texte_requis(&s.emploi, "emploi")?));
@@ -626,7 +631,7 @@ fn valeurs(c: &Certificat, p: &ContratDuCertificat, ent: &ChampsEntreprise) -> R
     // (S21.G00.40.003 cadre, `bareme::est_cadre`) est une INFERENCE : la seule notion de cadre des textes deposes (fiche
     // DSN Audiens).
     out.push(("cadre", if droit::bareme::est_cadre(s) { "OUI" } else { "NON" }.to_string()));
-    out.push(("prenom", texte_requis(&s.prenom, "prenom")?));
+    out.push(("prenom", personnelle_requise(&s.prenom, "prenom")?));
     if let Some(p) = s.pseudonyme.portee() {
         out.push(("pseudonyme", p.to_string()));
     }
@@ -760,7 +765,7 @@ pub fn recapitulatif(paires: &[(&ContratDuCertificat, NumeroDeCertificat)], ent:
         for c in certificats(p, *premier)? {
             let nom = format!(
                 "{} {}",
-                texte_requis(&p.salarie.nom, "nom")?,
+                personnelle_requise(&p.salarie.nom, "nom")?,
                 texte_requis(&p.salarie.prenom_affichage, "prenom_affichage")?
             );
             lignes.push(format!(

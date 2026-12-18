@@ -435,8 +435,8 @@ pub fn enregistrement(e: &Embauche, p: &Parametres, gabarit: &[char]) -> R<Strin
         let (a, b) = champ(nom);
         b - a
     };
-    poser(&mut buf, "nom", &zone_texte(s.nom.ecrite("nom")?, &IDENTITE, zone("nom"), droit::fiche::NomDeclare::faute)?)?;
-    poser(&mut buf, "prenom", &zone_texte(s.prenom.ecrite("prenom")?, &IDENTITE, zone("prenom"), droit::fiche::PrenomDeclare::faute)?)?;
+    poser(&mut buf, "nom", &zone_texte(s.nom.lue_exigee("nom")?, &IDENTITE, zone("nom"), droit::fiche::NomDeclare::faute)?)?;
+    poser(&mut buf, "prenom", &zone_texte(s.prenom.lue_exigee("prenom")?, &IDENTITE, zone("prenom"), droit::fiche::PrenomDeclare::faute)?)?;
     // LE NIR EST FACULTATIF ICI, et c'est tout l'interet : une DPAE sans
     // numero de securite sociale DEMANDE l'immatriculation du salarie
     // (formalite IMMA du Format 120, << demande d'immatriculation d'un
@@ -444,13 +444,13 @@ pub fn enregistrement(e: &Embauche, p: &Parametres, gabarit: &[char]) -> R<Strin
     // CPAM). C'est par elle que le NIR arrive -- et, en attendant, la DSN
     // declare l'individu sous son numero technique temporaire. La zone reste
     // donc a blanc, sur ses 13 caracteres.
-    let nir = match s.nir.portee() {
+    let nir = match s.nir.lue() {
         Some(nir) => ljust(&entiere(nir, zone("nir"), droit::fiche::Nir::faute)?, zone("nir")),
         None => " ".repeat(zone("nir")),
     };
     poser(&mut buf, "nir", &nir)?;
     poser(&mut buf, "date_naissance", &s.date_naissance.exigee("date_naissance")?.jjmmaaaa())?;
-    poser(&mut buf, "lieu_naissance", &zone_texte(s.lieu_naissance.ecrite("lieu_naissance")?, &LIEU, zone("lieu_naissance"), droit::fiche::LieuNaissance::faute)?)?;
+    poser(&mut buf, "lieu_naissance", &zone_texte(s.lieu_naissance.lue_exigee("lieu_naissance")?, &LIEU, zone("lieu_naissance"), droit::fiche::LieuNaissance::faute)?)?;
     let (a, b) = RESERVE_APRES_LIEU;
     ecrire_zone(&mut buf, "reserve", a, b, &" ".repeat(b - a))?;
     let embauche = e.instant()?;
@@ -468,7 +468,7 @@ pub fn enregistrement(e: &Embauche, p: &Parametres, gabarit: &[char]) -> R<Strin
             return Err(socle::echec::cle(
                 socle::cite!(
                     "{} : un contrat {} dit sa date de fin ; la DPAE d'un CDD la porte, et l'Urssaf la refuse sans (code retour 46).",
-                    s.nom.ecrite("nom")?,
+                    s.nom.exigee("nom")?,
                     nat.libelle
                 ),
                 "fin",
@@ -704,14 +704,14 @@ pub fn recapitulatif(embauches: &[Embauche]) -> R<String> {
         };
         lignes.push(format!(
             "{} {} - ne(e) le {} a {} ({})",
-            s.nom.ecrite("nom")?,
-            s.prenom.ecrite("prenom")?,
+            s.nom.lue_exigee("nom")?,
+            s.prenom.lue_exigee("prenom")?,
             s.date_naissance.exigee("date_naissance")?.jj_mm_aaaa(),
-            s.lieu_naissance.ecrite("lieu_naissance")?,
+            s.lieu_naissance.lue_exigee("lieu_naissance")?,
             s.departement_naissance.ecrite("departement_naissance")?
         ));
-        lignes.push(match s.nir.portee() {
-            Some(nir) => format!("  NIR {}{}", nir, s.nir_cle.ecrite("nir_cle")?),
+        lignes.push(match s.nir.lue() {
+            Some(nir) => format!("  NIR {}{}", nir, s.nir_cle.lue_exigee("nir_cle")?),
             None => "  NIR : aucun -- cette DPAE vaut demande d'immatriculation (formalite IMMA)".to_string(),
         });
         let embauche = e.instant()?;

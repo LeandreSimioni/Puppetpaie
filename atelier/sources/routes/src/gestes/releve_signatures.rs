@@ -48,7 +48,7 @@ pub(crate) fn boite_des_signatures(ctx: &Contexte) -> R<BoiteQuiRepond> {
     let envoyes = envois::simulation_courriels::courriels_par_identifiant(&ctx.racine)?;
     for a in &attendues {
         // Une demande remise en main propre n'a pas d'adresse : personne n'y repond par courriel.
-        let Some(adresse) = a.adresse.as_deref() else { continue };
+        let Some(adresse) = a.adresse.as_ref().map(|c| c.dit()) else { continue };
         let code = a.code.texte();
         let nom = a.qui();
         let (sujet, corps) = match envois::simulation_courriels::bouton_de_la_demande(&envoyes, &a.envoyes)? {
@@ -183,7 +183,7 @@ pub(crate) fn relever_signatures(ctx: &Contexte, client: Option<&mut dyn Courrie
         }
         let quand_lisible = quand.dit();
         // La mention porte le nom que la fiche dit : sans lui, rien ne se contresigne.
-        let mention = a.nom.as_deref().map(|n| documents::contrat::mention_signature(n, &quand_lisible, &de, code.texte()));
+        let mention = a.nom.as_deref().map(|n| documents::contrat::mention_signature(n, &quand_lisible, de.dit(), code.texte()));
         let mut signes: Vec<(NomDeFichier, PathBuf)> = Vec::new();
         // Un avenant ou un contrat parti : la demande dit lequel (`acte` ; une demande qui ne le dit pas est celle du
         // contrat, ou de celui qui en remplace un autre).
@@ -289,7 +289,7 @@ pub(crate) fn relever_signatures(ctx: &Contexte, client: Option<&mut dyn Courrie
             a,
             contrats: &contrats,
             est_avenant,
-            de: &de,
+            de: de.dit(),
             quand_lisible: &quand_lisible,
             signes: &pdfs,
             signataire: &signataire,

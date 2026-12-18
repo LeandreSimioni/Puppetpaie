@@ -1958,7 +1958,7 @@ fn boite_de_l_arret(ctx: &Contexte, c: &ChargeArretObligations, cle: Option<&IdS
     let motifs = crate::metier::imprevus::nomenclatures()?.motifs_arret.saisissables();
     let choix = motifs
         .iter()
-        .map(|m| crate::ouverture::Choix::de(m.code, m.libelle.chars().take(1).flat_map(char::to_uppercase).chain(m.libelle.chars().skip(1)).collect::<String>()))
+        .map(|m| crate::ouverture::Choix::de(socle::personnel::DonneePersonnelle::dit(&m.code), m.libelle.chars().take(1).flat_map(char::to_uppercase).chain(m.libelle.chars().skip(1)).collect::<String>()))
         .collect();
     cases.push(CaseDeLaFiche::de_la_boite(cle!(E, motif), MOTIF, forme_du_type::<_, MotifDArret>(), "", c.motif.as_ref().and_then(ValeurDeCase::de)).offrant(choix));
     let accident = c.motif.and_then(|m| motifs.iter().find(|x| x.code == m)).is_some_and(|m| m.date_accident == Some(true));

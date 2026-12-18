@@ -2051,7 +2051,7 @@ fn creer_l_entreprise(ctx: &Contexte, a_creer: &mut Vec<ACreer>, reponse: &mut I
 
 /// Le libelle d'un salarie qu'une fiche proposee nomme : son nom, puis son prenom en capitales initiales.
 fn libelle_propose(f: &ChampsSalarie) -> String {
-    [f.nom.en_texte(), ri::titre_de(f.prenom.portee())].into_iter().flatten().collect::<Vec<_>>().join(" ")
+    [f.nom.lue().map(str::to_string), ri::titre_de(f.prenom.lue())].into_iter().flatten().collect::<Vec<_>>().join(" ")
 }
 
 /// La fiche existante `cle` de la liste, ajoutee (`libelle`) si la reponse ne la porte pas encore.
@@ -2079,7 +2079,7 @@ fn entreprise_existante<'a>(reponse: &'a mut Importation, ctx: &Contexte) -> &'a
 
 /// Le libelle d'une fiche salarie existante : son nom, puis son prenom en capitales initiales, ce que la fiche dit.
 fn libelle_salarie(fiche: &droit::fiche::ChampsSalarie) -> String {
-    [fiche.nom.en_texte(), fiche.prenom.portee().map(declarations::champs::titre)].into_iter().flatten().collect::<Vec<_>>().join(" ")
+    [fiche.nom.lue().map(str::to_string), fiche.prenom.lue().map(declarations::champs::titre)].into_iter().flatten().collect::<Vec<_>>().join(" ")
 }
 
 /// Note dans l'entree d'un salarie ce que ses bulletins completent, chaque case avec le bulletin le plus recent qui

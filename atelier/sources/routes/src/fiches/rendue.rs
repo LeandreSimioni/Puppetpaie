@@ -240,7 +240,7 @@ pub(super) fn entete_du_salarie(ctx: &Contexte, cle: Option<&IdSalarie>, p: &dro
         return Ok(e);
     };
     let lu = |a: Option<&str>, b: Option<&str>| [a, b].into_iter().flatten().map(str::trim).find(|t| !t.is_empty()).map(str::to_string);
-    let nom: Vec<String> = [lu(p.prenom_affichage.portee(), p.prenom.portee()), lu(p.nom_affichage.portee(), p.nom.portee())].into_iter().flatten().collect();
+    let nom: Vec<String> = [lu(p.prenom_affichage.portee(), p.prenom.lue()), lu(p.nom_affichage.portee(), p.nom.lue())].into_iter().flatten().collect();
     let titre = if nom.is_empty() { cle.to_string() } else { nom.join(" ") };
     let matricule = p.code_salarie.portee().map(str::trim).filter(|m| !m.is_empty()).map(|m| format!("matricule {}", m));
     let mut e = EnteteDeLaFiche::de(titre.clone(), matricule, None).coutant(ctx, None, Some(cle.clone()));
@@ -1190,7 +1190,7 @@ const NE_EN_METROPOLE: &str = "Le numéro de sécurité sociale dit une naissanc
 /// 91 a 95 nommaient avant) ; non pour 96, 97, 98, 99. La table « Pays » de la DSN a ses propres codes pour les DOM et
 /// les TOM (`logiciel/donnees/pays-dsn-base.json`) : un 97 ou un 98 ne dit donc pas FR.
 fn ne_en_metropole(s: &droit::fiche::ChampsSalarie) -> bool {
-    let Some(dep) = s.nir.dite().and_then(|n| champs::departement_du_nir(n.as_ref())) else { return false };
+    let Some(dep) = s.nir.lue().and_then(champs::departement_du_nir) else { return false };
     match dep.as_str() {
         "2A" | "2B" => true,
         d => match d.parse::<u8>() {
@@ -1270,7 +1270,7 @@ impl ListesDuSalarie {
 fn completer_le_salarie(ctx: &Contexte, s: &droit::fiche::ChampsSalarie, listes: &ListesDuSalarie, sante: Option<&SanteDuSalarie>, case: &mut CaseDeLaFiche) -> R<bool> {
     use droit::fiche::CaseSalarie as S;
     let est = |k: S| case.cle == CaseDeFiche::from(k);
-    let du_nir = s.nir.dite().and_then(|n| champs::departement_du_nir(n.as_ref()));
+    let du_nir = s.nir.lue().and_then(champs::departement_du_nir);
     let vide = case.valeur.is_none();
     if est(S::PaysNaissance) {
         case.forme = Forme::ChoixRendu;
@@ -1378,7 +1378,7 @@ pub(super) fn reprendre_le_salarie(
     let tapees_apres = &changees[rang + 1..];
     let Some(code) = plate.code_emploi_ft.clone() else { return Ok(reecrites) };
     let Some(emploi) = droit::emplois::CodeEmploi::du_code_declare(&code)? else { return Ok(reecrites) };
-    let feminin = declarations::ntt::sexe_de(plate.nir.dite().and_then(|n| droit::fiche::Sexe::du_nir(n.as_ref())), plate.sexe.code()) == Some("2");
+    let feminin = declarations::ntt::sexe_de(plate.nir.lue().and_then(|n| droit::fiche::Sexe::du_nir(n)), plate.sexe.code()) == Some("2");
     let m = match droit::emplois::resoudre(&emploi.metier(&ctx.lu)?, None, feminin, ctx.entreprise.idcc.dite(), None) {
         Ok(m) => m,
         Err(e) => {

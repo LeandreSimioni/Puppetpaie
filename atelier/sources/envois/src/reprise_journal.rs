@@ -311,7 +311,7 @@ pub fn embauches_attestees(ctx: &Contexte) -> R<(Vec<DpaeAttestee>, Vec<String>)
             let Some((_, cle)) = par_nir.iter().find(|(n, _)| *n == nir) else {
                 // On ne devine pas qui c'est : un NIR qu'on ne reconnait pas est peut-etre une fiche archivee sous une autre cle, ou
                 // une declaration faite pour quelqu'un d'autre.
-                inconnus.push(format!("NIR {} ({}), embauche du {}", nir, nom, iso));
+                inconnus.push(format!("NIR {} ({}), embauche du {}", nir.dit(), nom, iso));
                 continue;
             };
             if mois.is_none() {

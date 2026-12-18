@@ -103,8 +103,8 @@ fn employeur(ctx: &Contexte, p: &Paie) -> R<Rubrique> {
 fn victime(ctx: &Contexte, p: &Paie) -> R<Rubrique> {
     let (s, e) = (&p.salarie, &p.engagement);
     let mut lignes = Vec::new();
-    match s.nir.remplie() {
-        Some(n) => lignes.push(("N° d'immatriculation", match s.nir_cle.remplie() {
+    match s.nir.lue() {
+        Some(n) => lignes.push(("N° d'immatriculation", match s.nir_cle.lue() {
             Some(cle) => format!("{} {}", n, cle),
             None => format!("{} (clé {})", n, VIDE),
         })),
@@ -115,7 +115,7 @@ fn victime(ctx: &Contexte, p: &Paie) -> R<Rubrique> {
         }
     }
     lignes.push(("Date de naissance", ou_vide(s.date_naissance.dite().map(Jour::jj_mm_aaaa).as_deref())));
-    let nom = [s.nom.remplie(), s.nom_usage.remplie(), s.prenom.remplie()].into_iter().flatten().collect::<Vec<_>>().join(" ");
+    let nom = [s.nom.lue(), s.nom_usage.lue(), s.prenom.lue()].into_iter().flatten().collect::<Vec<_>>().join(" ");
     lignes.push(("Nom et prénom", ou_vide(Some(&nom))));
     lignes.push(("Adresse", ou_vide(s.adresse.remplie())));
     lignes.push(("Code postal, commune", ou_vide(Some(&[s.code_postal.remplie(), s.commune.remplie()].into_iter().flatten().collect::<Vec<_>>().join(" ")))));

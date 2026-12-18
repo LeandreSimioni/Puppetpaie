@@ -177,6 +177,18 @@ impl Fichier {
         }
     }
 
+    /// La donnee personnelle `cle` d'une fiche, que la rubrique exige, telle qu'elle se declare (`DonneePersonnelle::dit`) :
+    /// vide, elle refuse en se nommant.
+    pub fn add_personnelle<T: socle::personnel::DonneePersonnelle<Valeur = str>>(&mut self, rubrique: RubriqueDeLaNorme, case: &Option<T>, cle: &str) -> R<()> {
+        match case.lue() {
+            None => Err(socle::fichiers::absent(cle)),
+            Some(t) => {
+                self.add(rubrique, t);
+                Ok(())
+            }
+        }
+    }
+
     /// Le texte du fichier : chaque ligne `rubrique,'valeur'`, terminee par CR LF.
     pub fn texte(&self) -> String {
         let mut t = self.lignes.iter().map(|(r, v)| format!("{},'{}'", r, v)).collect::<Vec<_>>().join("\r\n");
@@ -231,7 +243,7 @@ pub fn contact_emetteur(f: &mut Fichier, ent: &ChampsEntreprise) -> R<()> {
         ));
     }
     f.add_case(droit::rubrique!("S10.G00.02.002"), &decl.nom_prenom, "nom_prenom")?;
-    f.add_case(droit::rubrique!("S10.G00.02.004"), &decl.email, "email")?;
+    f.add_personnelle(droit::rubrique!("S10.G00.02.004"), &decl.email, "email")?;
     f.add_case(droit::rubrique!("S10.G00.02.005"), &decl.tel, "tel")?;
     Ok(())
 }
@@ -242,7 +254,7 @@ pub fn contact_chez_le_declare(f: &mut Fichier, ent: &ChampsEntreprise) -> R<()>
     let decl = ent.declarant_dsn.exigee("declarant_dsn")?;
     f.add_case(droit::rubrique!("S20.G00.07.001"), &decl.nom_prenom, "nom_prenom")?;
     f.add_case(droit::rubrique!("S20.G00.07.002"), &decl.tel, "tel")?;
-    f.add_case(droit::rubrique!("S20.G00.07.003"), &decl.email, "email")?;
+    f.add_personnelle(droit::rubrique!("S20.G00.07.003"), &decl.email, "email")?;
     f.add(droit::rubrique!("S20.G00.07.004"), type_du_contact(decl));
     Ok(())
 }
@@ -305,7 +317,7 @@ fn contact_sante_travail(f: &mut Fichier, ent_e: &ChampsEntreprise) -> R<()> {
     }
     let c = ent_e.contact_sante_travail.dite();
     let lu = |k: fn(&droit::fiche::ContactSanteTravail) -> &Option<String>| c.and_then(|c| k(c).portee());
-    let (nom_prenom, tel, email) = (lu(|c| &c.nom_prenom), lu(|c| &c.tel), c.and_then(|c| c.email.portee()));
+    let (nom_prenom, tel, email) = (lu(|c| &c.nom_prenom), lu(|c| &c.tel), c.and_then(|c| c.email.lue()));
     let (Some(nom_prenom), Some(tel), Some(email)) = (nom_prenom, tel, email) else {
         let manque: Vec<&str> = [(nom_prenom, "nom et prénom"), (tel, "téléphone"), (email, "courriel")]
             .into_iter()
@@ -388,15 +400,15 @@ pub fn emplois_multiples(p: &Paie, autres: &[&Paie]) -> &'static str {
 /// elle s'ecrit quand la nature l'admet (`courriel`) et que la fiche la dit.
 pub fn bloc_individu(f: &mut Fichier, s: &droit::fiche::ChampsSalarie, courriel: bool) -> R<()> {
     crate::ntt::poser_nir(f, s)?;
-    f.add_case(droit::rubrique!("S21.G00.30.002"), &s.nom, "nom")?;
+    f.add_personnelle(droit::rubrique!("S21.G00.30.002"), &s.nom, "nom")?;
     // Le nom d'usage, rubrique conditionnelle (usage C : `atelier/reference/norme-dsn/texte/tableaux-des-usages.txt`,
     // l. 169), quand la fiche le dit.
-    if let Some(usage) = s.nom_usage.remplie() {
+    if let Some(usage) = s.nom_usage.lue() {
         f.add(droit::rubrique!("S21.G00.30.003"), usage);
     }
-    f.add_case(droit::rubrique!("S21.G00.30.004"), &s.prenom, "prenom")?;
+    f.add_personnelle(droit::rubrique!("S21.G00.30.004"), &s.prenom, "prenom")?;
     f.add(droit::rubrique!("S21.G00.30.006"), s.date_naissance.exigee("date_naissance")?.jjmmaaaa());
-    f.add_case(droit::rubrique!("S21.G00.30.007"), &s.lieu_naissance, "lieu_naissance")?;
+    f.add_personnelle(droit::rubrique!("S21.G00.30.007"), &s.lieu_naissance, "lieu_naissance")?;
     // L'adresse : en France, la voie, le code postal et la localite ; a l'etranger, la voie, la localite si la fiche la
     // dit, le pays et le code de distribution, sans code postal (CCH-12 de S21.G00.30.009 ; cahier technique DSN 2026.1,
     // chapitre 4, « Les contrôles appliqués aux adresses » : `atelier/reference/norme-dsn/texte/chapitre-4-controles.txt`,
@@ -418,7 +430,7 @@ pub fn bloc_individu(f: &mut Fichier, s: &droit::fiche::ChampsSalarie, courriel:
     f.add(droit::rubrique!("S21.G00.30.013"), droit::nationalite::codification_ue(&s.nationalite())?.as_str());
     f.add_case(droit::rubrique!("S21.G00.30.014"), &s.departement_naissance, "departement_naissance")?;
     f.add_case(droit::rubrique!("S21.G00.30.015"), &s.pays_de_naissance()?, "pays_naissance")?;
-    if let Some(email) = s.email.portee().filter(|_| courriel) {
+    if let Some(email) = s.email.lue().filter(|_| courriel) {
         f.add(droit::rubrique!("S21.G00.30.018"), email);
     }
     f.add_case(droit::rubrique!("S21.G00.30.019"), &s.code_salarie, "code_salarie")
@@ -564,7 +576,7 @@ fn arrets_du_contrat<'a>(arrets: &[&'a Arret], p: &Paie) -> R<Vec<&'a Arret>> {
 /// fichier, jamais une autre.
 pub fn bloc_60(f: &mut Fichier, a: &Arret, nature: NatureDeLaDeclaration, banque: Option<&droit::fiche::Banque>) -> R<()> {
     let v = &a.saisi;
-    f.add(droit::rubrique!("S21.G00.60.001"), &v.motif);
+    f.add(droit::rubrique!("S21.G00.60.001"), socle::personnel::DonneePersonnelle::dit(&v.motif));
     // La veille du debut prescrit, ou ce jour s'il a ete travaille (S21.G00.60.002, `imprevus::dernier_jour_declare`).
     f.add(droit::rubrique!("S21.G00.60.002"), engagement::imprevus::dernier_jour_declare(v)?.jjmmaaaa());
     f.add(droit::rubrique!("S21.G00.60.003"), v.fin_previsionnelle.jjmmaaaa());
@@ -572,7 +584,7 @@ pub fn bloc_60(f: &mut Fichier, a: &Arret, nature: NatureDeLaDeclaration, banque
     if let Some(subrogation) = subrogation {
         f.add(droit::rubrique!("S21.G00.60.004"), subrogation);
         if crate::signalement::avec_subrogation(a)? {
-            let Some((iban, bic)) = banque.and_then(|b| b.iban.remplie().zip(b.bic.remplie())) else {
+            let Some((iban, bic)) = banque.and_then(|b| b.iban.lue().zip(b.bic.remplie())) else {
                 return Err(refus("Subrogation demandee : l'IBAN et le BIC de la compagnie (S21.G00.60.007 et .008) sont \
 obligatoires -- CCH-11. Ils se lisent dans la fiche Employeur, ils ne se saisissent pas dans l'arret."));
             };
@@ -1625,7 +1637,7 @@ fn option_retenue(p: &Paie, ent: &ChampsEntreprise, adhesion: &droit::organismes
     let Some(options) = base.options(ent.idcc.dite(), libelle) else {
         return Ok((None, None));
     };
-    let lieu = format!(
+    let lieu = socle::cite!(
         "{} : affilie a {} (S21.G00.70.013 = {}), dont Audiens demande l'option retenue par le salarie (S21.G00.70.004 ; \
 fiche de parametrage Audiens, groupes << PERMANENT SVP SANTE >>, `organismes-base.json`)",
         qui_contrat(p),
@@ -1951,20 +1963,21 @@ fn quotite_ecrite(q: droit::natures::QuotiteDuContrat) -> String {
 }
 
 /// « Prenom NOM » d'une fiche, a defaut sa cle : qui une phrase de refus designe.
-fn qui_fiche(s: &droit::fiche::ChampsSalarie, cle: &IdSalarie) -> String {
-    match (s.prenom.portee(), s.nom.portee()) {
-        (Some(prenom), Some(nom)) => format!("{} {}", prenom, nom),
-        (Some(un), None) | (None, Some(un)) => un.to_string(),
-        (None, None) => cle.to_string(),
+fn qui_fiche(s: &droit::fiche::ChampsSalarie, cle: &IdSalarie) -> socle::forme::PhraseQuiCite {
+    match (s.prenom.dite(), s.nom.dite()) {
+        (Some(prenom), Some(nom)) => socle::cite!("{} {}", prenom, nom),
+        (Some(prenom), None) => socle::cite!("{}", prenom),
+        (None, Some(nom)) => socle::cite!("{}", nom),
+        (None, None) => socle::cite!("{}", cle),
     }
 }
 
 /// « Prenom NOM, contrat <numero> » : qui une phrase de refus du bloc 40 designe.
-fn qui_contrat(p: &Paie) -> String {
+fn qui_contrat(p: &Paie) -> socle::forme::PhraseQuiCite {
     let nom = qui_fiche(&p.salarie, &cle_salarie(p));
     match &p.engagement.numero {
-        Some(n) => format!("{}, contrat {}", nom, n),
-        None => format!("{}, contrat sans numero", nom),
+        Some(n) => socle::cite!("{}, contrat {}", nom, n.to_string()),
+        None => socle::cite!("{}, contrat sans numero", nom),
     }
 }
 
@@ -4980,7 +4993,7 @@ fn versement_complementaire(
         f.add(droit::rubrique!("S21.G00.20.002"), r);
     }
     f.add_case(droit::rubrique!("S21.G00.20.003"), &banque.bic, "bic")?;
-    f.add_case(droit::rubrique!("S21.G00.20.004"), &banque.iban, "iban")?;
+    f.add_personnelle(droit::rubrique!("S21.G00.20.004"), &banque.iban, "iban")?;
     f.add(droit::rubrique!("S21.G00.20.005"), norme::montant(montant));
     f.add(droit::rubrique!("S21.G00.20.006"), periode.debut().jjmmaaaa());
     f.add(droit::rubrique!("S21.G00.20.007"), periode.fin().jjmmaaaa());
@@ -5014,7 +5027,7 @@ pub const DGFIP_PAS: &str = "DGFIP_PAS";
 /// DSN ne s'ecrit pas : un versement en prelevement SEPA (20.010 = 05) les exige (CCH-12 et SIG-13, p. 161).
 fn banque_du_prelevement(ent: &ChampsEntreprise) -> R<&droit::fiche::Banque> {
     let banque = ent.banque.dite();
-    let manque: Vec<&str> = [(banque.and_then(|b| b.bic.portee()), "le BIC (S21.G00.20.003)"), (banque.and_then(|b| b.iban.portee()), "l'IBAN (S21.G00.20.004)")]
+    let manque: Vec<&str> = [(banque.and_then(|b| b.bic.portee()), "le BIC (S21.G00.20.003)"), (banque.and_then(|b| b.iban.lue()), "l'IBAN (S21.G00.20.004)")]
         .iter()
         .filter(|(c, _)| c.is_none())
         .map(|(_, l)| *l)
@@ -5096,7 +5109,7 @@ pas pu etre relue (le fichier du dernier depot accepte) : on ne devine pas. Rien
     f.add(droit::rubrique!("S21.G00.20.001"), DGFIP);
     f.add(droit::rubrique!("S21.G00.20.002"), DGFIP_PAS);
     f.add_case(droit::rubrique!("S21.G00.20.003"), &banque.bic, "bic")?;
-    f.add_case(droit::rubrique!("S21.G00.20.004"), &banque.iban, "iban")?;
+    f.add_personnelle(droit::rubrique!("S21.G00.20.004"), &banque.iban, "iban")?;
     f.add(droit::rubrique!("S21.G00.20.005"), norme::montant(montant));
     f.add(droit::rubrique!("S21.G00.20.006"), periode.debut().jjmmaaaa());
     f.add(droit::rubrique!("S21.G00.20.007"), periode.fin().jjmmaaaa());
@@ -6254,7 +6267,7 @@ certificat de conformite du depot precedent.",
             f.add(droit::rubrique!("S21.G00.20.002"), r);
         }
         f.add_case(droit::rubrique!("S21.G00.20.003"), &banque.bic, "bic")?;
-        f.add_case(droit::rubrique!("S21.G00.20.004"), &banque.iban, "iban")?;
+        f.add_personnelle(droit::rubrique!("S21.G00.20.004"), &banque.iban, "iban")?;
         f.add(droit::rubrique!("S21.G00.20.005"), norme::montant(montant));
         f.add(droit::rubrique!("S21.G00.20.006"), debut_mois.jjmmaaaa());
         f.add(droit::rubrique!("S21.G00.20.007"), fin_m.jjmmaaaa());
@@ -6280,7 +6293,7 @@ certificat de conformite du depot precedent.",
         }));
         f.add(droit::rubrique!("S21.G00.20.001"), &siret_urssaf);
         f.add_case(droit::rubrique!("S21.G00.20.003"), &banque.bic, "bic")?;
-        f.add_case(droit::rubrique!("S21.G00.20.004"), &banque.iban, "iban")?;
+        f.add_personnelle(droit::rubrique!("S21.G00.20.004"), &banque.iban, "iban")?;
         f.add(droit::rubrique!("S21.G00.20.005"), norme::montant(*mt_o));
         f.add(droit::rubrique!("S21.G00.20.006"), d_o.jjmmaaaa());
         f.add(droit::rubrique!("S21.G00.20.007"), d_o.mois_civil().dernier_jour().jjmmaaaa());

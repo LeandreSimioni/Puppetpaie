@@ -1407,8 +1407,8 @@ pub(crate) struct ApercuDpae {
 /// « HELENE ») et sa date de naissance. L'apercu d'un depot (`apercu_depot_dpae`) et la DPAE partie d'un carre
 /// (`contrats::pieces_parties`) la lisent.
 pub(crate) fn declare_la_fiche(declaree: &declarations::identite::IdentiteDeclaree, c: &droit::fiche::ChampsSalarie) -> bool {
-    fn telle_que_declaree<T: AsRef<str>>(t: &Option<T>) -> Option<String> {
-        t.as_ref().and_then(|t| declarations::dpae::identite_declaree(t.as_ref()))
+    fn telle_que_declaree<T: socle::personnel::DonneePersonnelle<Valeur = str>>(t: &Option<T>) -> Option<String> {
+        t.lue().and_then(declarations::dpae::identite_declaree)
     }
     match &declaree.nir {
         Some(nir) => c.nir.as_ref() == Some(nir),

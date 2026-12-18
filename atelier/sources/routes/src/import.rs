@@ -887,7 +887,7 @@ pub(crate) fn apercu_lu(
             // Chaque paie lue est celle d'un individu de sa DSN, que `lecture.salaries` porte.
             let qui = match (lecture.salaries.iter().find(|s| s.qui == *qui), nir) {
                 (Some(s), _) => libelle_de(&s.individu),
-                (None, Some(n)) => n.to_string(),
+                (None, Some(n)) => n.dit().to_string(),
                 (None, None) => format!("Le salarié du contrat {}", contrat),
             };
             sans_nets.push(SansNets { mois, nir: nir.clone(), contrat: contrat.clone(), qui, avec: v.paie.avec.clone() });

@@ -1660,6 +1660,6 @@ pub fn qui(fiche: &droit::fiche::ChampsSalarie) -> R<socle::texte::NomDePersonne
 /// Le « qui » d'une fiche qui n'a peut-etre pas de nom : le nom et le prenom (`prenom_affichage`, sinon `prenom`) qu'elle
 /// dit.
 pub fn qui_souple(fiche: &droit::fiche::ChampsSalarie) -> socle::texte::NomDePersonne {
-    socle::texte::NomDePersonne::de([fiche.nom.portee(), fiche.prenom_affichage.portee().or(fiche.prenom.portee())].into_iter().flatten().collect::<Vec<_>>().join(" "))
+    socle::texte::NomDePersonne::de([fiche.nom.lue(), fiche.prenom_affichage.portee().or(fiche.prenom.lue())].into_iter().flatten().collect::<Vec<_>>().join(" "))
 }
 

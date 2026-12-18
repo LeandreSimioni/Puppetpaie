@@ -4525,7 +4525,7 @@ fn droits_des_pieces(inst: &Path, ecartees: Ecartees) -> R<DroitsDesPieces> {
     }
     let nom_de = |nir: &Nir| match personnes.get(nir).cloned().flatten() {
         Some(n) => n,
-        None => format!("NIR {}", &**nir),
+        None => format!("NIR {}", nir.dit()),
     };
     // Une personne que la charge choisit et qu'aucune piece ne porte plus (ses bulletins retires) ne compte pas, et se
     // dit, sous sa case : les autres et les lignes seules se comptent comme sans choix, et sa case reste pour qu'on la
@@ -4537,9 +4537,9 @@ fn droits_des_pieces(inst: &Path, ecartees: Ecartees) -> R<DroitsDesPieces> {
         (None, _) => None,
     };
     if let Some(n) = c.personne.as_ref().filter(|n| !personnes.contains_key(*n)) {
-        sous_la_personne.push(format!("Aucune pièce ne porte le numéro de sécurité sociale {} choisi dans « Personne » : ce choix ne compte pas.", &**n));
+        sous_la_personne.push(format!("Aucune pièce ne porte le numéro de sécurité sociale {} choisi dans « Personne » : ce choix ne compte pas.", n.dit()));
     }
-    let offerts = (personnes.len() > 1 || c.personne.is_some()).then(|| personnes.keys().map(|k| crate::ouverture::Choix::de(&**k, nom_de(k))).collect());
+    let offerts = (personnes.len() > 1 || c.personne.is_some()).then(|| personnes.keys().map(|k| crate::ouverture::Choix::de(k.dit(), nom_de(k))).collect());
     // Sans piece qui porte une personne, les lignes prevues se comptent seules.
     let lignes_seules = personnes.is_empty() && !ecartees.lignes.is_empty();
     // Le nom ne se dit que quand les pieces portent plusieurs personnes : il dit laquelle est choisie.
@@ -4645,7 +4645,7 @@ fn droits_d_une_personne(inst: &Path, attestees: &[Attestee], nir: Option<&Nir>,
     // La personne se range sous son NIR (les lignes seules, sous `LIGNES_SEULES`) : une seule, que `position` ne mele a
     // personne.
     let cle = droit::contexte::IdSalarie::lire(match nir {
-        Some(n) => &**n,
+        Some(n) => n.dit(),
         None => LIGNES_SEULES,
     })?;
     let mut declarees: Vec<(Declare, usize)> = Vec::new();

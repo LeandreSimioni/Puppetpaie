@@ -81,7 +81,7 @@ fn pas_la_meme(racine: &Path) -> R<Vec<PasLaMemePersonne>> {
 fn ressemble(fiche: &ChampsSalarie, individu: &declarations::dsn_lue::IndividuDeclare) -> bool {
     use import::bulletin_lu::jetons;
     let i = &individu.identite;
-    let (Some(nom_f), Some(nom_d), Some(prenom_f), Some(prenom_d)) = (fiche.nom.remplie(), i.nom.as_deref(), fiche.prenom.remplie(), i.prenoms.as_deref()) else {
+    let (Some(nom_f), Some(nom_d), Some(prenom_f), Some(prenom_d)) = (fiche.nom.lue(), i.nom.as_deref(), fiche.prenom.lue(), i.prenoms.as_deref()) else {
         return false;
     };
     let premier = |t: &str| jetons(t).into_iter().next();
@@ -105,7 +105,7 @@ fn nom_de(cle: &IdSalarie, fiche: &ChampsSalarie) -> String {
 fn sans_nir(ctx: &Contexte) -> Vec<(&IdSalarie, &ChampsSalarie)> {
     ctx.salaries
         .iter()
-        .filter(|(_, s)| s.nir.dite().is_none() && s.champs.nom.remplie().is_some() && s.champs.prenom.remplie().is_some())
+        .filter(|(_, s)| s.nir.dite().is_none() && s.champs.nom.is_some() && s.champs.prenom.is_some())
         .map(|(k, s)| (k, &s.champs))
         .collect()
 }

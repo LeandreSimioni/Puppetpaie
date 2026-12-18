@@ -290,7 +290,7 @@ impl MessageVu {
     /// documents corriges ; sa pastille ; ce qui est parti pour lui, qui ouvre chaque piece partie ; sa case, cochee
     /// d'avance quand ses documents ne sont pas partis ou plus a jour, qui donne sa cle aux departs.
     fn en_rang(self, boite_liee: bool) -> RangDesDocuments {
-        let mut dit: Vec<String> = self.destinataire.iter().filter(|_| boite_liee).map(|d| d.to_string()).collect();
+        let mut dit: Vec<String> = self.destinataire.iter().filter(|_| boite_liee).map(|d| d.dit().to_string()).collect();
         let sortes = self.sortes.iter().map(|s| s.libelle()).collect::<Vec<_>>().join(", ");
         // Partis et a jour, ils s'ouvrent par ce qui est parti ; a envoyer ou corriges, ils ne sont pas encore ecrits.
         dit.push(match self.parti.is_some() && !self.renvoi {
@@ -387,7 +387,7 @@ fn attestations_archivees(ctx: &Contexte, mois: Option<Mois>, seulement: Option<
     };
     fichiers.sort();
     let index: Vec<(droit::contexte::IdSalarie, String)> =
-        ctx.salaries.iter().map(|(cle, v)| (cle.clone(),[v.nom.portee(), v.prenom.portee()].into_iter().flatten().collect::<Vec<_>>().join(" "))).collect();
+        ctx.salaries.iter().map(|(cle, v)| (cle.clone(),[v.nom.lue(), v.prenom.lue()].into_iter().flatten().collect::<Vec<_>>().join(" "))).collect();
     let mut vues: HashMap<CleAttestation, Vec<Attestation>> = HashMap::new();
     let mut illisibles = Vec::new();
     for nom in fichiers {
@@ -686,7 +686,7 @@ fn preparer(ctx: &Contexte, paies: &[engagement::calcul::Paie], mois: Mois, sort
         messages.push(Message {
             nom: ctx.nomme(&cle).dit().to_string(),
             // Une fiche sans courriel se montre : ses documents s'impriment ; c'est l'envoi par courriel qui la refuse.
-            destinataire: s.email.dite().map(|e| droit::fiche::Courriel::lire(&e.to_lowercase())).transpose()?,
+            destinataire: s.email.lue().map(|e| droit::fiche::Courriel::lire(&e.to_lowercase())).transpose()?,
             cle,
             pieces,
         });
@@ -741,7 +741,7 @@ fn envoi_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeEnv
         if !messages.is_empty() {
             expediteur = compte_de_la_boite(ctx)?.to_lowercase();
             let sg = ctx.entreprise.signataire.dite().ok_or_else(|| socle::fichiers::manque("signataire"))?;
-            if let Some(signataire) = sg.email.portee().map(str::to_lowercase).filter(|s| *s != expediteur) {
+            if let Some(signataire) = sg.email.lue().map(str::to_lowercase).filter(|s| *s != expediteur) {
                 avertissements.push(format!(
                     "Les messages partiront de {} (la boite posee), pas de {} (le courriel du signataire, fiche Employeur).",
                     expediteur, signataire
@@ -849,7 +849,7 @@ fn changements_dits(r: &envoi::Renvoi) -> Vec<String> {
 /// `COURRIEL_COMPTE` quand elle est posee.
 fn compte_de_la_boite(ctx: &Contexte) -> R<String> {
     if compagnie::bridage::branchement(&ctx.racine)?.joue() {
-        let mail = ctx.entreprise.signataire.dite().and_then(|s| s.email.remplie()).map(String::from);
+        let mail = ctx.entreprise.signataire.dite().and_then(|s| s.email.lue()).map(String::from);
         return mail.ok_or_else(|| {
             droit::fiche::CaseARemplir::de_l_entreprise(droit::fiche::CaseEntreprise::Signataire)
                 .a_la_case(droit::fiche::CaseSignataire::Email)
@@ -1345,7 +1345,7 @@ pub(crate) fn preparer_envoi(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie,
     };
     let client = ouvrir()?;
     let expediteur = expediteur_de(client.as_ref())?;
-    let signataire = ctx.entreprise.signataire.dite().ok_or_else(|| socle::fichiers::manque("signataire"))?.email.portee().map(str::to_lowercase);
+    let signataire = ctx.entreprise.signataire.dite().ok_or_else(|| socle::fichiers::manque("signataire"))?.email.lue().map(str::to_lowercase);
     let documents = crate::gestes::depart::fabriquer_documents(ctx, compagnie, mois, &cles, "interface")?;
     let paies_servies: Vec<engagement::calcul::Paie> = paies.iter().filter(|p| cles.contains(&p.salarie.id)).cloned().collect();
     let messages = envoi::preparer_avec(&paies_servies, &ctx.entreprise, mois, &sorties, &choix.renvois, &dues_a_part(&paies_servies)?)?;
@@ -1357,10 +1357,10 @@ pub(crate) fn preparer_envoi(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie,
     if !sans.is_empty() {
         avertissements.push(sans_courriel_dit(&noms_sans));
     }
-    if let Some(signataire) = signataire.filter(|s| *s != *expediteur) {
+    if let Some(signataire) = signataire.filter(|s| s != expediteur.dit()) {
         avertissements.push(format!(
             "Les messages partiront de {} (la boite posee), pas de {} (le courriel du signataire, fiche Employeur).",
-            expediteur, signataire
+            expediteur.dit(), signataire
         ));
     }
     Ok(EnvoiPrepare { messages, expediteur, avertissements, choix, documents, client, preuve, preparation: socle::temps::duree(debut) })
@@ -1409,7 +1409,7 @@ pub(crate) fn expedier_envoi(ctx: &Contexte, prepare: EnvoiPrepare, mois: Mois, 
         })
     })?;
     let t_envoi = std::time::Instant::now();
-    let envoye = envoi::envoyer_suivi(&messages, &expediteur, client.as_mut(), None, None);
+    let envoye = envoi::envoyer_suivi(&messages, expediteur.dit(), client.as_mut(), None, None);
     let durees = journal::Durees { preparation, mot_de_passe, envoi: socle::temps::duree(t_envoi) };
     let le_mois = Some(mois);
     let detail = |servis: &[journal::Servi]| journal::DetailDocuments {

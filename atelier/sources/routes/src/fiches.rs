@@ -806,8 +806,8 @@ fn ce_qui_lie(ctx: &Contexte, cle: &IdSalarie, lignes: &[journal::Ligne]) -> R<O
 /// son courriel d'aujourd'hui, que sa reponse viendrait remplir (`relever_fiches` retrouve le salarie par l'adresse de
 /// la demande). Aucun courriel : aucune.
 fn demandes_du_salarie(lignes: &[journal::Ligne], fiche: &droit::fiche::ChampsSalarie) -> Vec<CodeDeDemande> {
-    let Some(adresse) = fiche.email.portee().map(|e| strip(e).to_lowercase()) else { return Vec::new() };
-    attendues_des_lignes(lignes).into_iter().filter(|a| *a.adresse == *adresse).map(|a| a.code).collect()
+    let Some(adresse) = fiche.email.lue().map(|e| strip(e).to_lowercase()) else { return Vec::new() };
+    attendues_des_lignes(lignes).into_iter().filter(|a| a.adresse.dit() == adresse).map(|a| a.code).collect()
 }
 
 /// CE QUE LA BOITE DE « Supprimer ce salarié » DIT avant qu'on supprime `qui` (`cle`, `fiche`), quand rien ne le lie
@@ -928,13 +928,13 @@ pub(crate) fn demander_taux(escalier: &crate::guichet::Escalier, charge: &Charge
 /// abandonnees. Une demande a cette adresse qui n'attend deja plus rien (sa reponse est arrivee, ou on y a deja renonce :
 /// la liste vue avant une releve, un second clic) ne se refuse pas : rien ne change, et la phrase dit ce qui l'a close.
 fn oublier_demande(ctx: &Contexte, c: ChargeOublier) -> R<DemandeOubliee> {
-    let adresse = strip(&c.adresse).to_lowercase();
+    let adresse = strip(c.adresse.dit()).to_lowercase();
     let lignes = envois::journal::lu(&ctx.racine)?.lignes;
-    let codes: Vec<CodeDeDemande> = attendues_des_lignes(&lignes).into_iter().filter(|a| *a.adresse == *adresse).map(|a| a.code).collect();
+    let codes: Vec<CodeDeDemande> = attendues_des_lignes(&lignes).into_iter().filter(|a| a.adresse.dit() == adresse).map(|a| a.code).collect();
     if codes.is_empty() {
-        let close = lignes.iter().filter_map(journal::Ligne::fiche).filter(|e| e.accepte && *e.detail.adresse == *adresse).filter_map(|e| e.retours.last()).max_by_key(|r| r.quand);
+        let close = lignes.iter().filter_map(journal::Ligne::fiche).filter(|e| e.accepte && e.detail.adresse.dit() == adresse).filter_map(|e| e.retours.last()).max_by_key(|r| r.quand);
         let phrase = match close {
-            None => return Err(refus(socle::cite!("Aucune demande de fiche n'a été envoyée à {}.", adresse))),
+            None => return Err(refus(socle::cite!("Aucune demande de fiche n'a été envoyée à {}.", c.adresse))),
             Some(r) if r.abandon => socle::phrase!("Plus rien n'attend de {} : la demande a déjà été abandonnée.", adresse),
             Some(r) => socle::phrase!(
                 "Plus rien n'attend de {} : sa réponse est arrivée le {} ; sa fiche est dans Configuration › Salariés.",
@@ -1251,19 +1251,19 @@ pub(crate) const GESTE_DEMANDER_FICHE: &str = "envoyer par courriel à la person
 /// L'ADRESSE A LAQUELLE UNE DEMANDE DE FICHE PART : celle qu'on donne, en minuscules, comme toute adresse que le moteur
 /// ecrit.
 fn adresse_de_la_demande(adresse: &droit::fiche::Courriel) -> R<droit::fiche::Courriel> {
-    droit::fiche::Courriel::lire(&adresse.to_lowercase())
+    droit::fiche::Courriel::lire(&adresse.dit().to_lowercase())
 }
 
 /// `fiche-demander` : le courriel « Remplir ma fiche » part (`demander_fiche`), sous la preuve que la charge porte.
 fn fiche_demander(ctx: &Contexte, c: ChargeFicheDemander, motdepasse: Option<&socle::secret::Secret>) -> R<DemandeDeFiche> {
     let preuve = Preuve::du_mot_de_passe(motdepasse.cloned());
     let d = demander_fiche(ctx, &c.adresse, c.prenom.as_deref(), &preuve, INTERFACE, None)?;
-    Ok(DemandeDeFiche { phrase: socle::phrase!("Demande de fiche envoyée à {} (code {}) : sa fiche se crée à l'arrivée de sa réponse.", d.adresse, d.code), code: d.code, adresse: d.adresse })
+    Ok(DemandeDeFiche { phrase: socle::phrase!("Demande de fiche envoyée à {} (code {}) : sa fiche se crée à l'arrivée de sa réponse.", d.adresse.dit(), d.code), code: d.code, adresse: d.adresse })
 }
 /// compagnie fictive, sinon refus « boite absente ») quand l'appelant n'en donne pas.
 pub(crate) fn demander_fiche(ctx: &Contexte, adresse: &droit::fiche::Courriel, prenom: Option<&str>, preuve: &Preuve, qui: &str, client: Option<&mut dyn Courriel>) -> R<FicheDemandee> {
     let adresse = adresse_de_la_demande(adresse)?;
-    if !adresse_valide(&adresse) {
+    if !adresse_valide(adresse.dit()) {
         return Err(refus(socle::cite!("« {} » n'est pas une adresse de courriel.", adresse)));
     }
     let mut ouverte: Option<Box<dyn Courriel>> = None;
@@ -1282,7 +1282,7 @@ pub(crate) fn demander_fiche(ctx: &Contexte, adresse: &droit::fiche::Courriel, p
     let expediteur = droit::fiche::Courriel::lire(&client.compte().to_lowercase())?;
     // LES QUESTIONS A POSER : ce qui manque a la fiche de cette personne, si elle en a une (par son adresse, comme la
     // releve la retrouve), selon son cas ; toutes celles qui se demandent au salarie, sinon.
-    let connue = ctx.salaries.iter().find(|(_, s)| s.email.portee().is_some_and(|e| strip(e).to_lowercase() == *adresse)).map(|(cle, s)| (cle.clone(), s.champs.clone()));
+    let connue = ctx.salaries.iter().find(|(_, s)| s.email.lue().is_some_and(|e| strip(e).to_lowercase() == adresse.dit())).map(|(cle, s)| (cle.clone(), s.champs.clone()));
     // LA FICHE D'OU LA DEMANDE PART : celle de ce salarie, s'il en a une ; celle d'un salarie neuf, sinon (`envois_en_fond`).
     let (de_la_fiche, fiche) = match connue {
         Some((cle, f)) => (Some(cle), f),
@@ -1320,9 +1320,9 @@ pub(crate) fn demander_fiche(ctx: &Contexte, adresse: &droit::fiche::Courriel, p
         pour: (),
         nom: match &prenom {
             Some(p) => p.clone(),
-            None => adresse.to_string(),
+            None => adresse.dit().to_string(),
         },
-        destinataire: adresse.to_string(),
+        destinataire: adresse.dit().to_string(),
         sujet,
         corps: envoi::formater(fq::CORPS, &texte),
         html: Some(envoi::formater(fq::HTML, &html)),
@@ -1331,13 +1331,13 @@ pub(crate) fn demander_fiche(ctx: &Contexte, adresse: &droit::fiche::Courriel, p
     let mut identifiants: Vec<envoi::IdDeCourriel> = Vec::new();
     let demande = |message: Option<envoi::IdDeCourriel>, expediteur: Option<droit::fiche::Courriel>| journal::DetailFiche { code: code.clone(), adresse: adresse.clone(), prenom: prenom.clone(), message, expediteur, questions: Some(envoyees.clone()) };
     // Sa demande se refait depuis la fiche, d'ou elle est partie.
-    crate::envois_en_fond::partir(ctx, || Ok(crate::envois_en_fond::EnvoiQuiPart { quoi: format!("Demande de fiche à {}", adresse), place: crate::envois_en_fond::PlaceDeLEnvoi::Fiche { salarie: de_la_fiche.clone(), adresse: adresse.clone() }, refaire: None, avertissements: Vec::new() }))?;
-    if let Err(e) = envoi::envoyer(&[message], &expediteur, client, Some(&mut identifiants), None) {
-        noter(ctx, journal::Ligne::FicheDemande(par_courriel(None, qui, false, &adresse, e.phrase.dite_ici(), demande(None, None), None)))?;
+    crate::envois_en_fond::partir(ctx, || Ok(crate::envois_en_fond::EnvoiQuiPart { quoi: format!("Demande de fiche à {}", adresse.dit()), place: crate::envois_en_fond::PlaceDeLEnvoi::Fiche { salarie: de_la_fiche.clone(), adresse: adresse.clone() }, refaire: None, avertissements: Vec::new() }))?;
+    if let Err(e) = envoi::envoyer(&[message], expediteur.dit(), client, Some(&mut identifiants), None) {
+        noter(ctx, journal::Ligne::FicheDemande(par_courriel(None, qui, false, adresse.dit(), e.phrase.dite_ici(), demande(None, None), None)))?;
         return Err(e);
     }
     let detail = demande(identifiants.first().cloned(), Some(expediteur.clone()));
-    let ligne = noter(ctx, journal::Ligne::FicheDemande(par_courriel(None, qui, true, &adresse, &format!("fiche demandee a {}", adresse), detail, None)))?;
+    let ligne = noter(ctx, journal::Ligne::FicheDemande(par_courriel(None, qui, true, adresse.dit(), &format!("fiche demandee a {}", adresse.dit()), detail, None)))?;
     Ok(FicheDemandee { code, adresse, ligne })
 }
 
@@ -1431,7 +1431,7 @@ impl ReleveFiches {
 fn d_une_autre_adresse(venue_de: &droit::fiche::Courriel, demande_a: &droit::fiche::Courriel) -> String {
     format!(
         "Attention : la réponse est arrivée de {} et non de {}, l'adresse de la demande ; elle est retenue comme si elle venait de {} : vérifier que c'est bien la personne.",
-        venue_de, demande_a, demande_a
+        venue_de.dit(), demande_a.dit(), demande_a.dit()
     )
 }
 
@@ -1526,7 +1526,7 @@ pub(crate) fn relever_fiches(ctx: &Contexte, client: Option<&mut dyn Courriel>, 
                     continue;
                 }
             };
-            if de == expediteur && de != *a.adresse {
+            if de == expediteur && de != a.adresse.dit() {
                 continue;
             }
             let quand = lecture::date_de(&m, socle::temps::secondes().a_la_seconde());
@@ -1549,7 +1549,7 @@ pub(crate) fn relever_fiches(ctx: &Contexte, client: Option<&mut dyn Courriel>, 
             };
             let arrivee = ReponseArrivee { ident, brut, texte, quand, venue_de };
             // Elle vient de l'adresse de la demande, a la lettre pres, ou d'ailleurs.
-            if de == *a.adresse {
+            if de == a.adresse.dit() {
                 de_la_demande.push(arrivee);
             } else {
                 d_ailleurs.push(arrivee);
@@ -1563,16 +1563,16 @@ pub(crate) fn relever_fiches(ctx: &Contexte, client: Option<&mut dyn Courriel>, 
             r.incidents.push(format!(
                 "Fiche {} (demandée à {}) : la réponse arrivée de {} le {} n'est pas retenue : une autre réponse à cette demande l'a été, celle de {}.",
                 code,
-                a.adresse,
-                autre.venue_de,
+                a.adresse.dit(),
+                autre.venue_de.dit(),
                 autre.quand.jour_de_paris().jj_mm_aaaa(),
-                venue_de
+                venue_de.dit()
             ));
         }
         let venue_d_ailleurs = venue_de != a.adresse;
         // Le salarie se retrouve par l'adresse de la demande, d'ou qu'elle vienne.
         let de = a.adresse.clone();
-        let trouvee = ctx.salaries.iter().find(|(_, s)| s.email.portee().is_some_and(|e| strip(e).to_lowercase() == *de));
+        let trouvee = ctx.salaries.iter().find(|(_, s)| s.email.lue().is_some_and(|e| strip(e).to_lowercase() == de.dit()));
         // UNE REPONSE NE REMPLIT QUE CE QUI A ETE DEMANDE ET MANQUE ENCORE : les questions que le courriel portait (le
         // journal les garde), parmi celles que sa fiche, telle qu'elle est (vide si elle n'en a pas), laisse a poser ;
         // une ligne qui repond a une autre question ne s'ecrit pas, et la note le dit. Une demande d'avant que le
@@ -1625,7 +1625,7 @@ pub(crate) fn relever_fiches(ctx: &Contexte, client: Option<&mut dyn Courriel>, 
         // cree, mais elle est arrivee : la demande se ferme sur elle, gardee comme piece, et l'incident ne revient pas a
         // chaque releve. Une nouvelle demande se fait si besoin.
         if nom.trim().is_empty() {
-            r.incidents.push(format!("Fiche {} : la réponse de {} ne porte ni nom ni prénom lisible ; rien n'est créé, la demande est close : en refaire une si besoin.", code, venue_de));
+            r.incidents.push(format!("Fiche {} : la réponse de {} ne porte ni nom ni prénom lisible ; rien n'est créé, la demande est close : en refaire une si besoin.", code, venue_de.dit()));
             if venue_d_ailleurs {
                 r.incidents.push(format!("Fiche {} : {}", code, d_une_autre_adresse(&venue_de, &de)));
             }
@@ -1761,7 +1761,7 @@ fn reponse_de_fiche(demande: &Attendue, compte: &str, lien: Option<&fq::LienDeFi
         Some(l) => l.objet.clone(),
         None => "Re: fiche".to_string(),
     };
-    envois::simulation_courriels::reponse_jouee(&demande.adresse, compte, &sujet, &rempli, &format!("fiche-{}", code))
+    envois::simulation_courriels::reponse_jouee(demande.adresse.dit(), compte, &sujet, &rempli, &format!("fiche-{}", code))
 }
 
 /// La boite de la compagnie fictive, vue par la releve. Chaque demande de fiche partie

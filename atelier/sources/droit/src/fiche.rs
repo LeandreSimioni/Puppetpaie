@@ -72,6 +72,22 @@ pub trait Lue<T> {
         self.exigee(cle).map(AsRef::as_ref)
     }
 
+    /// UNE DONNEE PERSONNELLE DITE, par sa seule lecture (`socle::personnel::DonneePersonnelle::dit`).
+    fn lue<'a>(&'a self) -> Option<&'a T::Valeur>
+    where
+        T: socle::personnel::DonneePersonnelle + 'a,
+    {
+        self.dite().map(socle::personnel::DonneePersonnelle::dit)
+    }
+
+    /// Une donnee personnelle que l'acte exige : vide, le refus la nomme (`cle`).
+    fn lue_exigee<'a>(&'a self, cle: &str) -> R<&'a T::Valeur>
+    where
+        T: socle::personnel::DonneePersonnelle + 'a,
+    {
+        self.exigee(cle).map(socle::personnel::DonneePersonnelle::dit)
+    }
+
     /// Un choix dit, tel qu'il s'ecrit.
     fn code(&self) -> Option<&'static str>
     where
@@ -286,7 +302,8 @@ fn chiffres(t: &str) -> usize {
 /// courte des normes qui l'ecrivent. Hors de la borne, il se refuse a la lecture (`lire`, que la lecture du fichier
 /// appelle) et a la saisie (`FormeDeCase::FAUTE`, par `declarations::champs::fautes_des_types`), en une phrase qui dit
 /// quoi faire (`{texte}`, `{n}` sa mesure, `{max}` la borne) : rien ne le couperait. Un texte vide n'est pas le sien :
-/// la case vide s'ecrit nulle. `sorte … [code]` : un code (`FormeDeCase::CODE`).
+/// la case vide s'ecrit nulle. `sorte … [code]` : un code (`FormeDeCase::CODE`) ; `sorte … [personnelle "…"]` : une
+/// donnee personnelle (`socle::personnel::DonneePersonnelle`), lue par `dit` seulement.
 macro_rules! texte_borne {
     (@ranger) => {
         None
@@ -296,24 +313,6 @@ macro_rules! texte_borne {
     };
     (@commun $nom:ident, $sorte:ident $([$code:ident])?, $unite:literal $(, rangee par $ranger:path)?) => {
         citable_de_notion!($nom $([$code])?);
-
-        impl $nom {
-            /// Le texte `texte`, ou ce qui le refuse ; vide, il n'est pas une valeur (la case vide s'ecrit nulle).
-            pub fn lire(texte: &str) -> R<$nom> {
-                Self::lu(texte).map_err(socle::echec::refus)
-            }
-
-            /// Le texte `texte`, ou ce qui le refuse, ce qui a ete tape cite a sa place.
-            pub fn lu(texte: &str) -> Result<$nom, socle::forme::PhraseQuiCite> {
-                if texte.is_empty() {
-                    return Err(socle::forme::PhraseQuiCite::mots("Texte vide : une case vide s'écrit nulle (absente), jamais en texte vide."));
-                }
-                match Self::faute(texte) {
-                    Some(f) => Err(f),
-                    None => Ok($nom(texte.to_string())),
-                }
-            }
-        }
 
         impl AsRef<str> for $nom {
             fn as_ref(&self) -> &str {
@@ -334,6 +333,27 @@ macro_rules! texte_borne {
             }
         }
 
+        texte_borne!(@lecture $nom, $sorte, code_lu!($($code)?), $unite $(, rangee par $ranger)?);
+    };
+    (@lecture $nom:ident, $sorte:ident, $code:expr, $unite:literal $(, rangee par $ranger:path)?) => {
+        impl $nom {
+            /// Le texte `texte`, ou ce qui le refuse ; vide, il n'est pas une valeur (la case vide s'ecrit nulle).
+            pub fn lire(texte: &str) -> R<$nom> {
+                Self::lu(texte).map_err(socle::echec::refus)
+            }
+
+            /// Le texte `texte`, ou ce qui le refuse, ce qui a ete tape cite a sa place.
+            pub fn lu(texte: &str) -> Result<$nom, socle::forme::PhraseQuiCite> {
+                if texte.is_empty() {
+                    return Err(socle::forme::PhraseQuiCite::mots("Texte vide : une case vide s'écrit nulle (absente), jamais en texte vide."));
+                }
+                match Self::faute(texte) {
+                    Some(f) => Err(f),
+                    None => Ok($nom(texte.to_string())),
+                }
+            }
+        }
+
         impl<'de> Deserialize<'de> for $nom {
             fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
                 let texte = String::deserialize(d)?;
@@ -351,8 +371,28 @@ macro_rules! texte_borne {
             const FAUTE: Option<fn(&str) -> Option<socle::forme::PhraseQuiCite>> = Some($nom::faute);
             const LONGUEUR: Option<(usize, &'static str)> = Some(($nom::LONGUEUR, $unite));
             const RANGER: Option<fn(&str) -> String> = texte_borne!(@ranger $($ranger)?);
-            const CODE: bool = code_lu!($($code)?);
+            const CODE: bool = $code;
         }
+    };
+    ($(#[$m:meta])* pub struct $nom:ident : $borne:ident $max:literal $unite:literal par $mesure:ident $(rangee par $ranger:path)?, sorte $sorte:ident [personnelle $quoi:literal], $phrase:literal;) => {
+        $(#[$m])*
+        #[derive(Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
+        pub struct $nom(String);
+
+        impl $nom {
+            pub const LONGUEUR: usize = $max;
+
+            /// Ce qui refuse `texte`, en une phrase qui dit quoi faire et le cite a sa place ; rien pour un texte vide.
+            pub fn faute(texte: &str) -> Option<socle::forme::PhraseQuiCite> {
+                let n = $mesure(texte);
+                (!texte.is_empty() && Borne::$borne.hors(n, Self::LONGUEUR))
+                    .then(|| socle::cite!($phrase, texte = socle::personnel::Tapee { nom: $quoi, texte }, n = n, max = Self::LONGUEUR))
+            }
+        }
+
+        socle::donnee_personnelle!($nom, str, $quoi);
+
+        texte_borne!(@lecture $nom, $sorte, false, $unite $(, rangee par $ranger)?);
     };
     ($(#[$m:meta])* pub struct $nom:ident : $borne:ident $max:literal $unite:literal par $mesure:ident $(rangee par $ranger:path)?, sorte $sorte:ident $([$code:ident])?, $phrase:literal;) => {
         $(#[$m])*
@@ -742,7 +782,7 @@ texte_borne! {
     /// LE NOM DECLARE d'un salarie, son nom de famille (`nom`) : 32 caracteres au plus. La DPAE en ecrit 32
     /// (L_NOM_PATRO_SAL, positions 284-315 : `atelier/reference/norme-dpae/v5.3_FormatDPAE_EMAIL.txt`, l. 293-300) ; la DSN,
     /// 80 (S21.G00.30.002, X [1,80] : `logiciel/donnees/formats-dsn-base.json`).
-    pub struct NomDeclare : AuPlus 32 "caractères" par caracteres, sorte Officiel [masque],
+    pub struct NomDeclare : AuPlus 32 "caractères" par caracteres, sorte Officiel [personnelle "nom"],
         "« {texte} » a {n} caractères : un nom déclaré en a {max} au plus, ce que la DPAE écrit (norme DPAE v5.3, \
 zone « Nom du salarié »). Abrégez-le";
 }
@@ -750,7 +790,7 @@ zone « Nom du salarié »). Abrégez-le";
 texte_borne! {
     /// LE NOM D'USAGE d'un salarie (`nom_usage`) : 80 caracteres au plus, ce que la DSN en ecrit (S21.G00.30.003, X [1,80] :
     /// `atelier/reference/norme-dsn/texte/bloc-S21.G00.30.txt`, l. 138-144). La DPAE ne l'ecrit pas.
-    pub struct NomDUsage : AuPlus 80 "caractères" par caracteres, sorte Officiel [masque],
+    pub struct NomDUsage : AuPlus 80 "caractères" par caracteres, sorte Officiel [personnelle "nom d'usage"],
         "« {texte} » a {n} caractères : un nom d'usage en a {max} au plus, ce que la DSN écrit (S21.G00.30.003). Abrégez-le";
 }
 
@@ -758,7 +798,7 @@ texte_borne! {
     /// LE PRENOM DECLARE d'un salarie : 32 caracteres au plus. La DPAE en ecrit 32 (L_PRENOMS_SAL, positions 316-347 :
     /// `atelier/reference/norme-dpae/v5.3_FormatDPAE_EMAIL.txt`, l. 301-308) ; la DSN, 80 (S21.G00.30.004, X [1,80] :
     /// `logiciel/donnees/formats-dsn-base.json`).
-    pub struct PrenomDeclare : AuPlus 32 "caractères" par caracteres, sorte Officiel [masque],
+    pub struct PrenomDeclare : AuPlus 32 "caractères" par caracteres, sorte Officiel [personnelle "prénom"],
         "« {texte} » a {n} caractères : un prénom déclaré en a {max} au plus, ce que la DPAE écrit (norme DPAE v5.3, \
 zone « Prénom du salarié »). Abrégez-le";
 }
@@ -767,7 +807,7 @@ texte_borne! {
     /// LE LIEU DE NAISSANCE DECLARE d'un salarie (la commune ou le pays) : 24 caracteres au plus. La DPAE en ecrit 24
     /// (L_LIEU_NAISS_SAL, positions 369-392 : `atelier/reference/norme-dpae/v5.3_FormatDPAE_EMAIL.txt`, l. 323-332) ; la
     /// DSN, 30 (S21.G00.30.007, X [1,30] : `logiciel/donnees/formats-dsn-base.json`).
-    pub struct LieuNaissance : AuPlus 24 "caractères" par caracteres, sorte Officiel [masque],
+    pub struct LieuNaissance : AuPlus 24 "caractères" par caracteres, sorte Officiel [personnelle "lieu de naissance"],
         "« {texte} » a {n} caractères : un lieu de naissance déclaré en a {max} au plus, ce que la DPAE écrit (norme DPAE \
 v5.3, zone « Lieu de naissance du salarié »). Abrégez-le";
 }
@@ -802,7 +842,7 @@ texte_borne! {
     /// 348-360 : `atelier/reference/norme-dpae/v5.3_FormatDPAE_EMAIL.txt`, l. 309-315) ; la DSN aussi (S21.G00.30.001,
     /// X [13,13] : `logiciel/donnees/formats-dsn-base.json`). Saisi, il se range sans aucun blanc et en capitales
     /// (`Nir::rangee`) : un departement corse saisi « 2a » s'ecrit « 2A ».
-    pub struct Nir : Exactement 13 "caractères" par caracteres rangee par Nir::rangee, sorte Chiffres [masque],
+    pub struct Nir : Exactement 13 "caractères" par caracteres rangee par Nir::rangee, sorte Chiffres [personnelle "numéro de sécurité sociale"],
         "« {texte} » a {n} caractères : un numéro de sécurité sociale en a {max}, sans sa clé, ce que la DPAE et la DSN \
 écrivent (norme DPAE v5.3, zone « Numéro de sécurité sociale » ; DSN, S21.G00.30.001). Les deux derniers chiffres vont dans la case « Clé »";
 }
@@ -890,6 +930,13 @@ fn tel_quel(texte: &str) -> String {
 /// (`socle::forme::range_si_saisi`) ; elle s'ecrit telle qu'elle a ete lue. `sorte … [code]` : un code
 /// (`FormeDeCase::CODE`).
 macro_rules! notion_lue {
+    // `[personnelle "…"]` : une donnee personnelle (`socle::personnel::DonneePersonnelle`), lue par `dit` seulement.
+    ($nom:ident rangee par $ranger:path, sorte $sorte:ident [personnelle $quoi:literal]) => {
+        socle::donnee_personnelle!($nom, str, $quoi);
+
+        notion_lue!(@lecture $nom rangee par $ranger, sorte $sorte, false);
+        notion_lue!(@faute $nom);
+    };
     ($nom:ident rangee par $ranger:path, sorte $sorte:ident $([$code:ident])?, faute a part) => {
         impl AsRef<str> for $nom {
             fn as_ref(&self) -> &str {
@@ -912,6 +959,9 @@ macro_rules! notion_lue {
 
         citable_de_notion!($nom $([$code])?);
 
+        notion_lue!(@lecture $nom rangee par $ranger, sorte $sorte, code_lu!($($code)?));
+    };
+    (@lecture $nom:ident rangee par $ranger:path, sorte $sorte:ident, $code:expr) => {
         impl<'de> Deserialize<'de> for $nom {
             fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
                 $nom::lu(&socle::forme::range_si_saisi(String::deserialize(d)?, $nom::rangee)).map_err(socle::forme::refus_qui_cite)
@@ -922,7 +972,7 @@ macro_rules! notion_lue {
             const SORTE: SorteDeCase = SorteDeCase::$sorte;
             const FAUTE: Option<fn(&str) -> Option<socle::forme::PhraseQuiCite>> = Some($nom::faute);
             const RANGER: Option<fn(&str) -> String> = Some($nom::rangee);
-            const CODE: bool = code_lu!($($code)?);
+            const CODE: bool = $code;
         }
 
         impl $nom {
@@ -939,7 +989,9 @@ macro_rules! notion_lue {
     };
     ($nom:ident rangee par $ranger:path, sorte $sorte:ident $([$code:ident])?) => {
         notion_lue!($nom rangee par $ranger, sorte $sorte $([$code])?, faute a part);
-
+        notion_lue!(@faute $nom);
+    };
+    (@faute $nom:ident) => {
         impl $nom {
             /// Ce qui refuse `texte` a la saisie, en une phrase qui dit quoi faire ; rien pour un texte vide (la case vide
             /// s'ecrit nulle).
@@ -1140,21 +1192,20 @@ impl Siret {
 /// communique IBAN de la Banque centrale de Turquie : `atelier/reference/sources/iban/`), qui le lit compacte (sans
 /// blancs, en majuscules : `socle::iban::iban_compact`, l'etape preliminaire de la validation, annexe 3). Il se garde
 /// tel qu'il est ecrit ; sa saisie s'ecrit compacte (`FormeDeCase::RANGER`).
-#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize)]
-#[serde(transparent)]
+#[derive(Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct Iban(String);
 
 impl Iban {
     /// L'IBAN `texte`, ou la phrase qui le refuse, qui le cite a sa place.
     pub fn lu(texte: &str) -> Result<Iban, socle::forme::PhraseQuiCite> {
         match socle::iban::faute_iban(texte) {
-            Some(f) => Err(socle::forme::PhraseQuiCite::mots("« ").puis_citee(texte).puis(socle::cite!(" » n'est pas un IBAN : {}", f))),
+            Some(f) => Err(socle::cite!("« {} » n'est pas un IBAN : {}", socle::personnel::Tapee { nom: "IBAN", texte }, f)),
             None => Ok(Iban(texte.to_string())),
         }
     }
 }
 
-notion_lue!(Iban rangee par socle::iban::iban_compact, sorte Texte [masque]);
+notion_lue!(Iban rangee par socle::iban::iban_compact, sorte Texte [personnelle "IBAN"]);
 
 /// UN BIC (ISO 9362) : sa forme est celle de `socle::iban::faute_bic` (S21.G00.20.003 de la DSN), qui le lit compacte.
 /// Il se garde tel qu'il est ecrit ; sa saisie s'ecrit compacte (`FormeDeCase::RANGER`).
@@ -1179,8 +1230,7 @@ notion_lue!(Bic rangee par socle::iban::iban_compact, sorte Texte);
 /// du contact », S20.G00.07.003, X [6,100] : `bloc-S20.G00.05.txt`, l. 312-319). Aucun texte depose ne dit la forme d'une
 /// adresse. Elle se garde telle qu'elle est ecrite, capitales comprises (RFC 5321, § 2.4 :
 /// `ietf/ietf-rfc5321-simple-mail-transfer-protocol-20081001.txt`, l. 869).
-#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize)]
-#[serde(transparent)]
+#[derive(Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct Courriel(String);
 
 impl Courriel {
@@ -1194,21 +1244,23 @@ impl Courriel {
         if (min..=max).contains(&n) {
             Ok(Courriel(texte.to_string()))
         } else {
-            Err(socle::forme::PhraseQuiCite::mots("« ").puis_citee(texte).puis(socle::cite!(
-                " » a {} caractères : une adresse de courriel en a de {} à {}, ce que la DSN écrit (S21.G00.30.018, S20.G00.07.003). Corrigez-la",
-                n, min, max
-            )))
+            Err(socle::cite!(
+                "« {} » a {} caractères : une adresse de courriel en a de {} à {}, ce que la DSN écrit (S21.G00.30.018, S20.G00.07.003). Corrigez-la",
+                socle::personnel::Tapee { nom: "courriel", texte },
+                n,
+                min,
+                max
+            ))
         }
     }
 }
 
-notion_lue!(Courriel rangee par sans_blancs_de_bord, sorte Courriel [masque]);
+notion_lue!(Courriel rangee par sans_blancs_de_bord, sorte Courriel [personnelle "courriel"]);
 
 /// LA CLE D'UN NIR, a cote de lui (`Nir`) : « le complément à 97 du reste de la division par 97 » du NIR, deux chiffres,
 /// de 01 a 97 (INSEE, schema NIR, 4.1 : `atelier/reference/sources/insee-nir-siret/`). Qu'elle soit celle de son NIR se
 /// dit a la saisie (`declarations::champs::cle_nir`), sans refuser la fiche.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize)]
-#[serde(transparent)]
+#[derive(Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct CleNir(String);
 
 impl CleNir {
@@ -1217,8 +1269,9 @@ impl CleNir {
         let valeur = if de_chiffres(texte, 2) { texte.parse::<u8>().ok() } else { None };
         match valeur {
             Some(1..=97) => Ok(CleNir(texte.to_string())),
-            _ => Err(socle::forme::PhraseQuiCite::mots("« ").puis_citee(texte).puis_mots(
-                " » n'est pas la clé d'un numéro de sécurité sociale : deux chiffres, de 01 à 97, ceux qui suivent les 13 autres (INSEE)",
+            _ => Err(socle::cite!(
+                "« {} » n'est pas la clé d'un numéro de sécurité sociale : deux chiffres, de 01 à 97, ceux qui suivent les 13 autres (INSEE)",
+                socle::personnel::Tapee { nom: "clé du numéro de sécurité sociale", texte }
             )),
         }
     }
@@ -1269,7 +1322,7 @@ fn valeur_decimale(c: char) -> Option<u32> {
     ZEROS.iter().find(|z| (**z..**z + 10).contains(&p)).map(|z| p - z).or_else(|| (0x1FBF0..0x1FBFA).contains(&p).then(|| p - 0x1FBF0))
 }
 
-notion_lue!(CleNir rangee par sans_blancs_de_bord, sorte Chiffres);
+notion_lue!(CleNir rangee par sans_blancs_de_bord, sorte Chiffres [personnelle "clé du numéro de sécurité sociale"]);
 
 /// LE NUMERO D'OBJET D'UN SPECTACLE : « le numéro unique constitué de 12 caractères alphanumériques qui est attribué par le
 /// CNCS pour chaque spectacle ou chaque production » (S21.G00.40.050, X [12,12] :
@@ -4186,7 +4239,7 @@ impl ChampsSalarie {
     /// « NOM Prénom », tel que l'ecran le nomme (`socle::texte::salarie_nomme`) : le nom et le prenom d'usage, sinon ceux de
     /// l'etat civil. `None` : la fiche ne nomme personne.
     pub fn nomme(&self) -> Option<socle::texte::NomDePersonne> {
-        socle::texte::salarie_nomme(self.nom.portee(), self.nom_affichage.portee(), self.prenom.portee(), self.prenom_affichage.portee())
+        socle::texte::salarie_nomme(self.nom.lue(), self.nom_affichage.portee(), self.prenom.lue(), self.prenom_affichage.portee())
     }
 
     /// LE SEXE DU SALARIE, la seule ecriture de cette regle : celui que dit son NIR (`Nir::sexe`), sinon la case `sexe` ;
@@ -4210,8 +4263,9 @@ impl ChampsSalarie {
 
     /// Le pays de naissance tel que la DSN le declare (S21.G00.30.015, `socle::pays::de_naissance`).
     pub fn pays_de_naissance(&self) -> R<Option<String>> {
-        let qui = [self.prenom.portee(), self.nom.portee()].into_iter().flatten().collect::<Vec<_>>().join(" ").trim().to_string();
-        self.pays_naissance.as_ref().map(|code| socle::pays::de_naissance(code, &qui)).transpose()
+        let qui = [self.prenom.lue(), self.nom.lue()].into_iter().flatten().collect::<Vec<_>>().join(" ");
+        let qui = (!qui.trim().is_empty()).then(|| socle::texte::NomDePersonne::de(qui.trim()));
+        self.pays_naissance.as_ref().map(|code| socle::pays::de_naissance(code, qui.as_ref())).transpose()
     }
 
     /// Archivee : `actif: false`. L'absence vaut actif.

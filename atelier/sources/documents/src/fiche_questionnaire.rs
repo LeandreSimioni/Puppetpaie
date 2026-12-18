@@ -665,7 +665,7 @@ impl LienDeFiche {
     pub fn ecrit(&self) -> String {
         let pc = socle::html::pourcent;
         let q: Vec<&str> = self.questions.iter().map(|q| q.declaree().cle).collect();
-        format!("{}#f={}&q={}&code={}&a={}&s={}", PAGE, self.formulaire, q.join(","), self.code, pc(&self.adresse, "@"), pc(&self.objet, ""))
+        format!("{}#f={}&q={}&code={}&a={}&s={}", PAGE, self.formulaire, q.join(","), self.code, pc(self.adresse.dit(), "@"), pc(&self.objet, ""))
     }
 
     /// Le lien `texte`, relu (la personne fictive le lit dans le courriel de la demande) ; refus s'il n'en a pas la forme.
@@ -1310,6 +1310,7 @@ fn departement_de_la_dsn(t: &str) -> bool {
 /// taisent : la Corse d'avant 1976 (« 20 ») et un NIR incomplet. Le pays de naissance ne s'en ecrit pas : la fiche le
 /// propose, et « Enregistrer » le valide (`routes::fiches`).
 fn naissance_depuis_nir(nir: &droit::fiche::Nir) -> R<Option<droit::fiche::DepartementNaissance>> {
+    let nir = nir.dit();
     let c: Vec<char> = nir.chars().collect();
     if !forme_d_un_nir(nir) || !matches!(c[0], '1' | '2') {
         return Ok(None);

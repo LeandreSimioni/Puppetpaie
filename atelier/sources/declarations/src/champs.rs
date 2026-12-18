@@ -1975,8 +1975,8 @@ fn croises_salarie(d: &ChampsSalarie) -> R<Vec<Constat>> {
     use CaseSalarie as S;
     let mut out = Vec::new();
     {
-        let nir: Option<String> = d.nir.en_texte();
-        let cle: Option<String> = d.nir_cle.en_texte();
+        let nir: Option<&str> = d.nir.lue();
+        let cle: Option<&str> = d.nir_cle.lue();
         // SANS NIR, LA FICHE N'EST PAS INCOMPLETE : elle est celle d'un salarie
         // pas encore immatricule, sous son numero technique temporaire, qui
         // commence par le sexe.
@@ -1990,12 +1990,12 @@ fn croises_salarie(d: &ChampsSalarie) -> R<Vec<Constat>> {
                 "pas de NIR : ce salarie sera declare sous un numero technique temporaire, qui l'identifie dans la DSN mais n'ouvre aucun droit. Des que la caisse notifie le NIR ou le NIA, le saisir ici -- la premiere declaration suivante portera les deux, pour faire le lien.",
             ));
         }
-        if let (Some(attendue), Some(cle)) = (nir.as_deref().and_then(cle_nir), &cle) {
-            if *attendue != **cle {
+        if let (Some(attendue), Some(cle)) = (nir.and_then(cle_nir), cle) {
+            if attendue.dit() != cle {
                 out.push(constat_qui_cite(
                     S::NirCle,
                     Gravite::Erreur,
-                    PhraseQuiCite::mots("cle incoherente avec le NIR : ").puis_citee(attendue.to_string()).puis_mots(
+                    PhraseQuiCite::mots("cle incoherente avec le NIR : ").puis(socle::cite!("{}", attendue)).puis_mots(
                         " attendue. Un NIR faux passe les controles de format et se voit des mois plus tard, dans un bilan d'identification.",
                     ),
                 ));
@@ -2032,7 +2032,7 @@ fn croises_salarie(d: &ChampsSalarie) -> R<Vec<Constat>> {
         let dep = d.departement_naissance.en_texte().map(|t| t.to_uppercase());
         let pays = d.pays_naissance.dite();
         let france = socle::pays::CodePays::france();
-        let du_nir = nir.as_deref().and_then(departement_du_nir);
+        let du_nir = nir.and_then(departement_du_nir);
         if let (Some(lu), Some(dep)) = (&du_nir, &dep) {
             if lu != dep {
                 out.push(constat_qui_cite(
@@ -2264,11 +2264,11 @@ mod tests {
     #[test]
     fn la_cle_du_nir_et_celle_de_la_corse() {
         // insee-nir-siret : le complement a 97, 2A et 2B retranches de 1 000 000 et 2 000 000.
-        assert_eq!(cle_nir("1850578999048").as_deref(), Some("19"));
+        assert_eq!(cle_nir("1850578999048").as_ref().map(|c| c.dit()), Some("19"));
         assert!(cle_nir("185057899904").is_none());
         // 2A vaut 19 et 2B vaut 18 : un NIR corse a sa cle.
-        assert_eq!(cle_nir("185052A999048").as_deref(), Some("60"));
-        assert_eq!(cle_nir("185052B999048").as_deref(), Some("87"));
+        assert_eq!(cle_nir("185052A999048").as_ref().map(|c| c.dit()), Some("60"));
+        assert_eq!(cle_nir("185052B999048").as_ref().map(|c| c.dit()), Some("87"));
         assert!(explication_nir("185052A999048").unwrap().is_none());
         assert!(cle_nir("18505ZZ999048").is_none());
     }

@@ -875,7 +875,7 @@ pub(crate) fn contrats_a_l_apercu(ctx: &Contexte, imp: &crate::import::Apercu) -
     let fiche_de = |n: &droit::fiche::Nir| -> R<Option<IdSalarie>> {
         match par_nir.get(n) {
             Some(cle) => Ok(Some(cle.clone())),
-            None if a_creer.contains(n) => IdSalarie::lire(&n.to_string()).map(Some),
+            None if a_creer.contains(n) => IdSalarie::lire(n.dit()).map(Some),
             None => Ok(None),
         }
     };

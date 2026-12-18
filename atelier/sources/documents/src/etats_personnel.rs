@@ -140,9 +140,9 @@ pub fn registre_du_personnel(ctx: &Contexte, d: &Demande) -> R<Tableau> {
             continue;
         }
         let f = &c.fiche;
-        let nom = f.nom_affichage.remplie().or(f.nom.remplie()).map(str::to_string);
+        let nom = f.nom_affichage.remplie().or(f.nom.lue()).map(str::to_string);
         let mut l = Ligne::nouvelle();
-        l.ot(C::Nom, nom.clone()).ot(C::Prenom, f.prenom_affichage.remplie().or(f.prenom.remplie()));
+        l.ot(C::Nom, nom.clone()).ot(C::Prenom, f.prenom_affichage.remplie().or(f.prenom.lue()));
         // La codification relue comme la DSN la declare (`droit::nationalite`) : un ancien 03 sans pays ne se lit pas « EEE ».
         let dite = f.code_nationalite_dsn.est_dite() || f.pays_nationalite.remplie().is_some() || f.pays_nationalite_hors_liste.remplie().is_some();
         let categorie = if dite {
@@ -226,11 +226,11 @@ pub fn fichier_du_personnel(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     for (_, f) in &fiches {
         let mut l = Ligne::nouvelle();
         l.ot(C::Code, f.code_salarie.remplie());
-        l.ot(C::Nom, f.nom_affichage.remplie().or(f.nom.remplie()));
-        l.ot(C::Prenom, f.prenom_affichage.remplie().or(f.prenom.remplie()));
-        l.ot(C::Nir, f.nir.remplie().map(|n| [Some(n), f.nir_cle.remplie()].into_iter().flatten().collect::<Vec<_>>().join(" ")));
+        l.ot(C::Nom, f.nom_affichage.remplie().or(f.nom.lue()));
+        l.ot(C::Prenom, f.prenom_affichage.remplie().or(f.prenom.lue()));
+        l.ot(C::Nir, f.nir.lue().map(|n| [Some(n), f.nir_cle.lue()].into_iter().flatten().collect::<Vec<_>>().join(" ")));
         l.ot(C::Naissance, f.date_naissance.dite().map(|j| jj(&j.iso())));
-        l.ot(C::Lieu, f.lieu_naissance_affichage.remplie().or(f.lieu_naissance.remplie()));
+        l.ot(C::Lieu, f.lieu_naissance_affichage.remplie().or(f.lieu_naissance.lue()));
         l.ot(C::Adresse, f.adresse_affichage.remplie().or(f.adresse.remplie()));
         // A l'etranger, le code de distribution tient la place du code postal.
         let code_distribution = f.residence_a_l_etranger.as_ref().and_then(|r| r.code_distribution.as_ref()).map(|c| c.to_string());
@@ -240,7 +240,7 @@ pub fn fichier_du_personnel(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         let pays = f.residence_a_l_etranger.as_ref().map(|r| r.pays.nom()).transpose()?;
         let ville = [commune, pays].into_iter().flatten().collect::<Vec<_>>().join(", ");
         l.ot(C::Commune, Some(ville).filter(|v| !v.is_empty()));
-        l.ot(C::Email, f.email.remplie());
+        l.ot(C::Email, f.email.lue());
         l.ot(C::Emploi, f.emploi_affichage.remplie().or(f.emploi.remplie()));
         l.ot(C::Statut, f.statut.dite().map(|s| s.to_string()));
         // « N'en a pas » : la case du registre reste vide, comme sans numero.

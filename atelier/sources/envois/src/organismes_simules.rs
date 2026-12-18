@@ -360,7 +360,7 @@ fn bilans_refuses(flux: &IdDeFlux, publication: Moment, l: &Ligne, nature: Natur
 /// connait celui de tout contribuable identifie. Il ne vient d'aucun texte ni d'aucun avis d'imposition : c'est un
 /// nombre tire du NIR (FNV-1a), stable d'un compte rendu a l'autre, de 0,00 % a 12,00 % par dixieme.
 fn taux_de_simulation(nir: &droit::fiche::Nir) -> R<TauxDePas> {
-    let h = nir.bytes().fold(0xcbf2_9ce4_8422_2325u64, |h, b| (h ^ b as u64).wrapping_mul(0x0100_0000_01b3));
+    let h = nir.dit().bytes().fold(0xcbf2_9ce4_8422_2325u64, |h, b| (h ^ b as u64).wrapping_mul(0x0100_0000_01b3));
     // (h % 121) dixiemes de point, en centiemes de point.
     let t = Taux::centiemes_de_point((h % 121) as u32 * 10);
     TauxDePas::du_taux(t).ok_or_else(|| erreur(Classe::CalculImpossible, socle::cite!("taux de simulation hors de la forme d'un taux de PAS : {}", socle::grandeurs::ecrit::texte::dit(t))))
@@ -397,7 +397,7 @@ fn crm_pas(ctx: &Contexte, memoire: &Memoire, l: &Ligne, d: &DsnLue, flux: &IdDe
         };
         salaries.push_str(&format!(
             "<salarie><NIR>{}</NIR><matricule>{}</matricule><taux_imposition_PAS>{}</taux_imposition_PAS></salarie>",
-            echappe(&nir),
+            echappe(nir.dit()),
             element(ind.code_salarie.as_deref()),
             t
         ));

@@ -728,7 +728,7 @@ fn lire_page(mots: &[Mot], inconnus: &[Inconnu], page: usize) -> Option<Aem> {
     if let Some((nir, cle, _)) = nir_en_tete(&lu("nir", Some(2))) {
         // La cle imprimee, quand c'est celle du NIR (`CleNir::du_nir`).
         match &cle {
-            Some(k) => match droit::fiche::CleNir::du_nir(&nir).filter(|c| **c == **k) {
+            Some(k) => match droit::fiche::CleNir::du_nir(&nir).filter(|c| c.dit() == &**k) {
                 Some(c) => {
                     a.identite.nir = Some(nir);
                     a.cle_nir = Some(c);
@@ -1125,7 +1125,7 @@ pub fn lire_sur_image(largeur: u32, mots: &[crate::bulletin_lu::MotSurImage<'_>]
     // designe, aucun autre numero de l'AEM n'a cette forme.
     let nir_et_cle = |v: &[String]| -> Option<(droit::fiche::Nir, droit::fiche::CleNir)> {
         let (nir, cle, _) = nir_en_tete(v)?;
-        let c = droit::fiche::CleNir::du_nir(&nir).filter(|c| cle.as_deref().is_some_and(|k| **c == *k))?;
+        let c = droit::fiche::CleNir::du_nir(&nir).filter(|c| cle.as_deref().is_some_and(|k| c.dit() == k))?;
         Some((nir, c))
     };
     let seul = |v: Vec<(droit::fiche::Nir, droit::fiche::CleNir)>| -> Option<(droit::fiche::Nir, droit::fiche::CleNir)> {

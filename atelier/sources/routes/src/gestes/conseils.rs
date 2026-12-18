@@ -595,7 +595,8 @@ fn prenom(sal: &droit::fiche::ChampsSalarie, cle: &droit::contexte::IdSalarie) -
     if let Some(p) = lu(&sal.prenom_affichage) {
         return p;
     }
-    if let Some(p) = lu(&sal.prenom).or_else(|| lu(&sal.nom_affichage)).or_else(|| lu(&sal.nom)) {
+    let personnelle = |t: Option<&str>| t.map(str::trim).filter(|s| !s.is_empty()).map(str::to_string);
+    if let Some(p) = personnelle(sal.prenom.lue()).or_else(|| lu(&sal.nom_affichage)).or_else(|| personnelle(sal.nom.lue())) {
         if p.chars().any(char::is_lowercase) {
             return p;
         }
@@ -1176,7 +1177,7 @@ fn resume(ctx: &Contexte) -> R<Vec<ConseilVu>> {
         .iter()
         .map(|(p, fiche, anniv)| {
             let homonyme = fiches.iter().filter(|(q, _, _)| q == p).count() > 1;
-            let nom = fiche.and_then(|f| f.nom_affichage.remplie().or(f.nom.portee())).map(str::trim);
+            let nom = fiche.and_then(|f| f.nom_affichage.remplie().or(f.nom.lue())).map(str::trim);
             let n = match (homonyme, nom) {
                 (true, Some(nom)) => format!("{} {}", p, nom),
                 _ => p.clone(),

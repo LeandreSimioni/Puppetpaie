@@ -2320,9 +2320,9 @@ pub fn idcc_du_contrat(idcc: &crate::fiche::Idcc, sp: &SpectacleDuContrat, sal: 
                 (None, Some(c)) => c.as_ref().to_string(),
                 (None, None) => "(aucun)".to_string(),
             },
-            match sal.nom.remplie() {
-                Some(nom) => nom,
-                None => "ce salarié",
+            match sal.nom.dite() {
+                Some(nom) => socle::cite!("{}", nom),
+                None => socle::forme::PhraseQuiCite::mots("ce salarié"),
             }
         )),
         Some(crate::emplois::FamilleDeMetier::Artistes | crate::emplois::FamilleDeMetier::CirqueEtRue) => Ok(crate::fiche::IDCC_1734),

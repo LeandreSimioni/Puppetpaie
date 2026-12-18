@@ -1365,19 +1365,19 @@ fn bareme_taux_appliques(mut bar: Pile, taux: &[crate::contexte::TauxApplique]) 
 
 /// Le NIC de l'etablissement du salarie, de la fiche Employeur.
 pub fn etablissement_de(fiche: &ChampsEntreprise, sal: &SalarieDuContrat) -> R<Nic> {
-    rattachement(&fiche.nics()?, sal.etablissement.as_ref(), sal.nom.remplie())
+    rattachement(&fiche.nics()?, sal.etablissement.as_ref(), sal.nom.dite())
 }
 
 /// Le salarie du contrat `sal` est-il de l'etablissement `nic` (`est_de_l_etablissement`) ?
 pub fn salarie_de_l_etablissement(fiche: &ChampsEntreprise, sal: &SalarieDuContrat, nic: &Nic) -> R<bool> {
-    est_de_l_etablissement(fiche, sal.etablissement.as_ref(), sal.nom.remplie(), nic)
+    est_de_l_etablissement(fiche, sal.etablissement.as_ref(), sal.nom.dite(), nic)
 }
 
 /// LE CONTRAT QUI DIT L'ETABLISSEMENT `dit` (`None` : il n'en dit pas, le siege) EST-IL DE L'ETABLISSEMENT `nic` ? Ce
 /// que lisent les paies d'un etablissement (`engagement::etats::paies_du_mois_de`). Un contrat qui dit un etablissement
 /// que la fiche Employeur ne porte pas ne peut etre que celui-la : il n'est d'aucun autre, et ne refuse que la lecture
 /// de cet etablissement-la (`rattachement`). `nom` : le salarie, tel qu'un refus le nomme.
-pub fn est_de_l_etablissement(fiche: &ChampsEntreprise, dit: Option<&Nic>, nom: Option<&str>, nic: &Nic) -> R<bool> {
+pub fn est_de_l_etablissement<Q: socle::forme::Citable>(fiche: &ChampsEntreprise, dit: Option<&Nic>, nom: Option<&Q>, nic: &Nic) -> R<bool> {
     let nics = fiche.nics()?;
     match dit {
         Some(n) if *n != nics[0] && n != nic => Ok(false),
@@ -1386,7 +1386,7 @@ pub fn est_de_l_etablissement(fiche: &ChampsEntreprise, dit: Option<&Nic>, nom: 
 }
 
 /// `nics` : le siege, puis les autres etablissements.
-fn rattachement(nics: &[Nic], dit: Option<&Nic>, nom: Option<&str>) -> R<Nic> {
+fn rattachement<Q: socle::forme::Citable>(nics: &[Nic], dit: Option<&Nic>, nom: Option<&Q>) -> R<Nic> {
     // Un engagement qui ne dit pas d'etablissement est rattache au siege.
     let nic = match dit {
         Some(n) if *n != nics[0] => n.clone(),
@@ -1880,19 +1880,22 @@ retraite ({} %) qu'aux adherents d'avant le {}. Renseigner \
     if est_cadre(sal) {
         return Err(refus(
             "La retraite complémentaire d'un cadre intermittent ne se lit pas pour cette adhésion : la demander à Audiens.",
-            format!(
-                "{}cadre : l'adhesion de la compagnie a {} porte la retraite \
+            // Un salarie sans nom : la phrase commence au statut.
+            match sal.nom.dite() {
+                Some(n) => socle::cite!("{}, ", n),
+                None => socle::forme::PhraseQuiCite::mots(""),
+            }
+            .puis(socle::cite!(
+                "cadre : l'adhesion de la compagnie a {} porte la retraite \
 complementaire des {}s intermittents a {} % en tranche 1, et la \
 source (Audiens, tableau n 2) ne dit pas si elle vaut pour un \
 cadre, dont le taux n'est deja pas celui d'un non cadre. A \
 demander a Audiens, puis a ecrire dans la couche de \
 `par_organisation_patronale` du socle.",
-                // Un salarie sans nom : la phrase commence au statut.
-                sal.nom.remplie().iter().map(|n| format!("{}, ", n)).collect::<String>(),
                 couche.libelle,
                 statut,
                 socle::grandeurs::ecrit::texte::dit(courte(taux))
-            ),
+            )),
         ));
     }
     let (_, part_sal) = repartition_t1(&bar, ent, ColonneDeRepartition::Intermittent(statut))?;

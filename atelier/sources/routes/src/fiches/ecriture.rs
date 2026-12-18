@@ -495,7 +495,7 @@ impl SorteDeFiche for FicheSalarieDatee {
         // `atelier/reference/norme-dsn/texte-2027/bloc-S21.G00.30.txt`). Il ne s'ecrit que dans une case vide : une
         // valeur saisie qui le contredit se dit (`champs::verifier_fiche`), elle ne se remplace pas.
         if p.departement_naissance.is_none() {
-            if let Some(dep) = p.nir.dite().and_then(|n| champs::departement_du_nir(n.as_ref())) {
+            if let Some(dep) = p.nir.lue().and_then(champs::departement_du_nir) {
                 match FauteDeCase::pose::<droit::fiche::ChangementSalarie>(S::DepartementNaissance.into(), &dep) {
                     Ok(ch) => FicheSalarieDatee::appliquer(p, ch),
                     Err(f) => fautes.push(f),
@@ -504,7 +504,7 @@ impl SorteDeFiche for FicheSalarieDatee {
         }
         // Les initiales du contrat se lisent dans le nom declare, lui-meme derive du nom saisi.
         if p.initiales_contrat.remplie().is_none() {
-            let lettres: String = p.nom.portee().into_iter().flat_map(str::chars).filter(|c| c.is_ascii_uppercase()).take(2).collect();
+            let lettres: String = p.nom.lue().into_iter().flat_map(str::chars).filter(|c| c.is_ascii_uppercase()).take(2).collect();
             if !lettres.is_empty() {
                 p.initiales_contrat = Some(lettres);
             }
@@ -527,8 +527,8 @@ impl SorteDeFiche for FicheSalarieDatee {
     /// Le nom (declare, sinon lisible), puis le nom et le prenom.
     fn candidats_de_cle(p: &ChampsSalarie) -> Vec<String> {
         let dit = |t: Option<&str>| t.map(str::trim).filter(|t| !t.is_empty()).map(|t| propre(t, false));
-        let base = dit(p.nom.portee()).or_else(|| dit(p.nom_affichage.portee()));
-        let prenom = dit(p.prenom.portee()).or_else(|| dit(p.prenom_affichage.portee()));
+        let base = dit(p.nom.lue()).or_else(|| dit(p.nom_affichage.portee()));
+        let prenom = dit(p.prenom.lue()).or_else(|| dit(p.prenom_affichage.portee()));
         let ensemble = base.as_ref().map(|b| format!("{}-{}", b, prenom.iter().cloned().collect::<String>()));
         base.into_iter().chain(ensemble).collect()
     }
@@ -569,7 +569,7 @@ impl SorteDeFiche for FicheSalarieDatee {
     fn refuser(ctx: &Contexte, cle: Option<&IdSalarie>, avant: &ChampsSalarie, apres: &ChampsSalarie) -> R<()> {
         // LE MATRICULE D'UN SALARIE SANS NIR NE SE CHANGE PAS : il finit son numero technique temporaire.
         if let (Some(_), Some(a), Some(b)) = (cle, avant.code_salarie.remplie(), apres.code_salarie.remplie()) {
-            if a != b && apres.nir.portee().is_none() && avant.nir.portee().is_none() {
+            if a != b && apres.nir.lue().is_none() && avant.nir.lue().is_none() {
                 return Err(refus(socle::cite!(
                     "Le matricule de cette fiche passerait de {} a {}, et le salarie n'a pas de NIR : il est declare sous un numero \
                      technique temporaire qui FINIT par son matricule. Le changer ferait apparaitre un deuxieme individu dans la DSN, \

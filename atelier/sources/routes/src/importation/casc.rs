@@ -386,8 +386,8 @@ pub fn regularisation(ctx: &Contexte, d: &Demande) -> R<ARegulariser> {
             match mois_sal.iter_mut().find(|(n, _, _)| *n == nir) {
                 Some((_, _, t)) => *t += brut,
                 None => mois_sal.push((nir.clone(), match &f.nom {
-                    Some(n) => n.to_string(),
-                    None => nir.to_string(),
+                    Some(n) => n.dit().to_string(),
+                    None => nir.dit().to_string(),
                 }, brut)),
             }
             let cle = (an, nir);
@@ -558,6 +558,11 @@ fn cellule<T: std::fmt::Display>(o: &Option<T>) -> String {
     o.iter().map(ToString::to_string).collect()
 }
 
+/// Une donnee personnelle telle que le fichier l'ecrit (`DonneePersonnelle::dit`), vide si elle n'est pas dite.
+fn cellule_personnelle<T: socle::personnel::DonneePersonnelle<Valeur = str>>(o: &Option<T>) -> String {
+    o.iter().map(|v| v.dit()).collect()
+}
+
 /// Les annees deja notees regularisees, en une phrase : l'annee, le montant vire (en euros s'il se lit en nombre) et le
 /// jour du virement.
 fn deja_faites(ctx: &Contexte) -> R<String> {
@@ -601,9 +606,9 @@ pub fn ecrire(ctx: &Contexte, r: &mut Regularisation) -> R<std::path::PathBuf> {
             .iter()
             .map(|s| {
                 let i = &s.individu;
-                let salarie = [cellule(&i.nom), cellule(&i.prenom)].into_iter().filter(|t| !t.is_empty()).collect::<Vec<_>>().join(" ");
+                let salarie = [cellule_personnelle(&i.nom), cellule_personnelle(&i.prenom)].into_iter().filter(|t| !t.is_empty()).collect::<Vec<_>>().join(" ");
                 let adresse = [&i.adresse, &i.code_postal, &i.code_postal_hors_france, &i.commune, &i.pays].into_iter().flatten().cloned().collect::<Vec<_>>().join(" ");
-                vec![s.annee.to_string(), salarie, i.nir.to_string(), i.date_naissance.iter().map(Jour::iso).collect(), adresse, virgule(s.masse)]
+                vec![s.annee.to_string(), salarie, i.nir.dit().to_string(), i.date_naissance.iter().map(Jour::iso).collect(), adresse, virgule(s.masse)]
             })
             .collect(),
     )?);
@@ -734,7 +739,7 @@ fn liste_nominative_xlsx(ctx: &Contexte, r: &mut Regularisation, dossier: &Path,
                 x.brut
             }
         };
-        let cle_nir = cellule(&droit::fiche::CleNir::du_nir(&i.nir));
+        let cle_nir = cellule_personnelle(&droit::fiche::CleNir::du_nir(&i.nir));
         // Une case vide du fichier quand la date n'est pas dite.
         let jj = |j: &Option<Jour>| -> String { j.iter().map(Jour::jj_mm_aaaa).collect() };
         let textes: Vec<(u16, String)> = vec![
@@ -742,16 +747,16 @@ fn liste_nominative_xlsx(ctx: &Contexte, r: &mut Regularisation, dossier: &Path,
             (1, siret.clone()),
             (4, x.annee.to_string()),
             (5, aujourdhui.clone()),
-            (6, entier(ligne, MAX_NOM, cellule(&i.nom))),
-            (8, entier(ligne, MAX_PRENOM, cellule(&i.prenom))),
+            (6, entier(ligne, MAX_NOM, cellule_personnelle(&i.nom))),
+            (8, entier(ligne, MAX_PRENOM, cellule_personnelle(&i.prenom))),
             (9, jj(&i.date_naissance)),
-            (10, format!("{}{}", i.nir, cle_nir)),
+            (10, format!("{}{}", i.nir.dit(), cle_nir)),
             (13, entier(ligne, MAX_ADRESSE, cellule(&i.adresse))),
             (15, entier(ligne, MAX_CODE_POSTAL, cellule(&i.code_postal))),
             (16, entier(ligne, MAX_COMMUNE, cellule(&i.commune))),
             (17, entier(ligne, MAX_CODE_POSTAL_HORS_FRANCE, cellule(&i.code_postal_hors_france))),
             (18, entier(ligne, MAX_PAYS, cellule(&i.pays))),
-            (19, cellule(&i.email)),
+            (19, cellule_personnelle(&i.email)),
             (21, entier(ligne, MAX_EMPLOI, cellule(&c.emploi))),
             (22, jj(&x.periode.map(|o| o.debut()))),
             (23, jj(&x.periode.and_then(|o| o.fin()))),

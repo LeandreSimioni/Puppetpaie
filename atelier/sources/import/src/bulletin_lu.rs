@@ -196,7 +196,7 @@ pub(crate) fn nir_imprime(texte: &str) -> R<(droit::fiche::Nir, Option<droit::fi
         Some((nir, None)) => Ok((Nir::lire(nir)?, None)),
         Some((nir, Some(cle))) => {
             let nir = Nir::lire(nir)?;
-            match CleNir::du_nir(&nir).filter(|c| **c == *cle) {
+            match CleNir::du_nir(&nir).filter(|c| c.dit() == &*cle) {
                 Some(c) => Ok((nir, Some(c))),
                 None => Err(socle::echec::refus("la clé du NIR imprimé ne correspond pas à son numéro")),
             }

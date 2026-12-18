@@ -339,12 +339,18 @@ pub fn du_nom(texte: &str) -> R<Option<Pays>> {
 
 /// `S21.G00.30.015` du pays de naissance `code` d'une fiche (`qui` : celui qu'elle nomme) : le code, s'il est dans la
 /// table « Pays » de la DSN ; un code blanc tel quel.
-pub fn de_naissance(code: &str, qui: &str) -> R<String> {
+pub fn de_naissance(code: &str, qui: Option<&crate::texte::NomDePersonne>) -> R<String> {
     if code.trim().is_empty() {
         return Ok(code.to_string());
     }
     match de_la_table_dsn(code)? {
         Some(p) => Ok(p.code.to_string()),
-        None => Err(crate::echec::refus(inconnu_naissance(crate::cite!("Le pays de naissance de {}", if qui.is_empty() { "ce salarié" } else { qui }), code))),
+        None => Err(crate::echec::refus(inconnu_naissance(
+            match qui {
+                Some(qui) => crate::cite!("Le pays de naissance de {}", qui),
+                None => crate::forme::PhraseQuiCite::mots("Le pays de naissance de ce salarié"),
+            },
+            code,
+        ))),
     }
 }

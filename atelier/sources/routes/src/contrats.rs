@@ -1310,7 +1310,7 @@ fn note_preparee(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois,
         None => "contrat".to_string(),
     };
     let (reponse, quand) = match courriel {
-        Some(m) => (format!("contrat signe par courriel ({}, {})", m.code, m.adresse), m.quand),
+        Some(m) => (format!("contrat signe par courriel ({}, {})", m.code, m.adresse.dit()), m.quand),
         None => (
             if recu { format!("{} signe recu, range a la main", ce) } else { format!("mention retiree : le {} signe n'est pas la", ce) },
             socle::temps::secondes().a_la_seconde(),
@@ -2546,7 +2546,7 @@ fn dpae_en_clair(ctx: &Contexte, mois: Option<Mois>, fichier: &NomDeFichier, x: 
     };
     dit.push(format!("Embauche le {}{}", debut.jj_mm_aaaa(), contrat));
     dit.push(match &e.identite.nir {
-        Some(nir) => format!("NIR {}", nir),
+        Some(nir) => format!("NIR {}", nir.dit()),
         None => "Sans NIR (demande d'immatriculation)".to_string(),
     });
     Ok(dit)

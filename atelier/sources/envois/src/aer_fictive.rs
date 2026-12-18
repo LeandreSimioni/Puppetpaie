@@ -318,7 +318,7 @@ fn attestation(ent: &droit::fiche::ChampsEntreprise, d: &DsnLue, individu: usize
         None => format!("Attestation éditée pour la démonstration (compagnie fictive) le {} — imitation : France Travail n'a rien édité", edite_le.jj_mm_aaaa()),
     };
     let qui = match &ind.identite.nir {
-        Some(nir) => format!("{}, {} {}", nir, nom, prenoms),
+        Some(nir) => format!("{}, {} {}", nir.dit(), nom, prenoms),
         None => format!("{} {}", nom, prenoms),
     };
     f.imprime(1, "ENTETE_PROVENANCE", boite!("7", "5", "588", "16"),&provenance, m!("6.5"), Alignement::Centre);
@@ -404,7 +404,7 @@ fn attestation(ent: &droit::fiche::ChampsEntreprise, d: &DsnLue, individu: usize
     etiquette(&mut p1, m!("170"), m!("652"), "Commune");
     f.imprime_dite(1, "SALARIE_ADR_LOCALITE", boite!("237", "643", "563", "655"),ind.commune.as_deref(), m!("8.5"), Alignement::Gauche);
     etiquette(&mut p1, m!("30"), m!("667"), "NIR (n° de Sécurité sociale)");
-    f.imprime_dite(1, "SALARIE_NIR", boite!("165", "658", "331", "670"),ind.identite.nir.as_deref(), m!("8.5"), Alignement::Gauche);
+    f.imprime_dite(1, "SALARIE_NIR", boite!("165", "658", "331", "670"),ind.identite.nir.as_ref().map(|n| n.dit()), m!("8.5"), Alignement::Gauche);
     etiquette(&mut p1, m!("30"), m!("681"), "Date de naissance");
     // AAAA-MM-JJ (`NaissanceDeclaree::iso`), le jour ou le mois tels que declares s'il est inconnu.
     if let Some(n) = ind.identite.naissance.map(|n| n.iso()) {

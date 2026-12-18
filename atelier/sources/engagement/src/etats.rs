@@ -1438,7 +1438,7 @@ pub fn paies_du_mois_de<T>(
     // L'etablissement `nic` : la fiche Employeur du mois ne se lit que s'il y a quelque chose a ranger.
     if let Some(nic) = nic.filter(|_| !(validees.is_empty() && a_lire.is_empty() && de_cote.is_empty())) {
         let ent = ctx.du_mois(mois)?.entreprise;
-        let est_de = |dit: Option<&droit::fiche::Nic>, nom: Option<&str>| droit::bareme::est_de_l_etablissement(&ent, dit, nom, nic);
+        let est_de = |dit: Option<&droit::fiche::Nic>, nom: Option<&IdSalarie>| droit::bareme::est_de_l_etablissement(&ent, dit, nom, nic);
         let mut garder = Vec::new();
         for p in validees {
             if droit::bareme::salarie_de_l_etablissement(&ent, &p.salarie, nic)? {
@@ -1450,16 +1450,14 @@ pub fn paies_du_mois_de<T>(
         // sa paie rangee (`Importe::paie`).
         let mut garder = Vec::new();
         for (i, p) in a_lire {
-            let nom = i.objet().carte().salarie.as_ref().map(|s| s.to_string());
-            if est_de(p.etablissement_dans(&ent).as_ref(), nom.as_deref())? {
+            if est_de(p.etablissement_dans(&ent).as_ref(), i.objet().carte().salarie.as_ref())? {
                 garder.push((i, p));
             }
         }
         a_lire = garder;
         let mut garder = Vec::new();
         for d in de_cote {
-            let nom = d.salarie.as_ref().map(|s| s.to_string());
-            if est_de(d.etablissement.as_ref(), nom.as_deref())? {
+            if est_de(d.etablissement.as_ref(), d.salarie.as_ref())? {
                 garder.push(d);
             }
         }

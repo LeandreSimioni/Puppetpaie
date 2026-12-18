@@ -385,7 +385,7 @@ fn lire_page(p: &crate::releve::PageRelevee, page: usize) -> Option<PageCertific
                     Some((nir, cle, pris)) => {
                         // La cle imprimee, quand c'est celle du NIR (`CleNir::du_nir`).
                         let cle = match &cle {
-                            Some(k) => match droit::fiche::CleNir::du_nir(&nir).filter(|a| **a == **k) {
+                            Some(k) => match droit::fiche::CleNir::du_nir(&nir).filter(|a| a.dit() == &**k) {
                                 Some(a) => Some(a),
                                 None => {
                                     fautes.push("la clé du NIR imprimé ne correspond pas à son numéro".into());

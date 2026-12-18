@@ -196,6 +196,11 @@ fn portees<T: AsRef<str>>(liste: &Option<Vec<droit::fiche::Datee<T>>>) -> Vec<St
     liste.iter().flatten().filter_map(|d| d.valeur.as_ref()).map(|v| v.as_ref().to_string()).filter(|v| !v.is_empty()).collect()
 }
 
+/// Les memes, pour une donnee personnelle (`DonneePersonnelle::dit`).
+fn portees_personnelles<T: socle::personnel::DonneePersonnelle<Valeur = str>>(liste: &Option<Vec<droit::fiche::Datee<T>>>) -> Vec<String> {
+    liste.iter().flatten().filter_map(|d| d.valeur.as_ref()).map(|v| v.dit().to_string()).filter(|v| !v.is_empty()).collect()
+}
+
 /// Un fichier de `prive/config/`, lu par sa forme (`droit::fiche::lire_fichier`) : `None` s'il n'y est pas ; une erreur
 /// s'il y est sans se lire.
 fn lire_config<T: serde::de::DeserializeOwned>(cfg: &Path, nom: &str) -> R<Option<T>> {
@@ -239,7 +244,7 @@ fn valeurs_reelles(racine: &Path) -> R<Vec<(String, String)>> {
             }
         }
         for banque in ent.banque.iter().flatten().filter_map(|d| d.valeur.as_ref()) {
-            for (cle, v) in [("iban", banque.iban.as_ref().map(|i| i.to_string())), ("bic", banque.bic.as_ref().map(|b| b.to_string()))] {
+            for (cle, v) in [("iban", banque.iban.as_ref().map(|i| i.dit().to_string())), ("bic", banque.bic.as_ref().map(|b| b.to_string()))] {
                 if let Some(v) = v {
                     poser(v, format!("banque.{}", cle));
                 }
@@ -248,15 +253,15 @@ fn valeurs_reelles(racine: &Path) -> R<Vec<(String, String)>> {
     }
     if let Some(sal) = lire_config::<droit::fiche::Salaries>(&cfg, "salaries.json")? {
         for s in sal.fiches.values() {
-            let cles = [("nir", portees(&s.nir)), ("num_conges_spectacles", s.num_conges_spectacles.iter().flatten().filter_map(|d| d.valeur.as_ref()?.numero().map(String::from)).collect()), ("email", portees(&s.email)), ("adresse", portees(&s.adresse))];
+            let cles = [("nir", portees_personnelles(&s.nir)),("num_conges_spectacles", s.num_conges_spectacles.iter().flatten().filter_map(|d| d.valeur.as_ref()?.numero().map(String::from)).collect()), ("email", portees_personnelles(&s.email)), ("adresse", portees(&s.adresse))];
             for (cle, valeurs) in cles {
                 for v in valeurs {
                     poser(v, format!("salarie.{}", cle));
                 }
             }
             // Le nom seul est trop courant pour être un motif ; le nom ET le prénom collés le sont beaucoup moins.
-            for nom in portees(&s.nom) {
-                for prenom in portees(&s.prenom) {
+            for nom in portees_personnelles(&s.nom) {
+                for prenom in portees_personnelles(&s.prenom) {
                     poser(format!("{} {}", nom, prenom), "salarie (identite)".to_string());
                 }
             }

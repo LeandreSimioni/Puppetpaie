@@ -221,7 +221,7 @@ impl<'de> Deserialize<'de> for RubriqueDeLaNorme {
 /// structure le tient, contre les listes relevees (`moteur/tests/fichiers/structure.rs`,
 /// `formats-dsn-*-base.json`). La DSN n'ecrit un code que dans un fichier d'une version qui l'a
 /// (`declarations::dsn::Fichier::ecrire_code`).
-pub trait ListeDeLaNorme: Copy + std::fmt::Display + 'static {
+pub trait ListeDeLaNorme: Copy + socle::forme::Citable + 'static {
     /// La rubrique que la liste remplit.
     const RUBRIQUE: RubriqueDeLaNorme;
     /// Toutes ses valeurs, dans l'ordre de leurs codes.
@@ -318,20 +318,73 @@ macro_rules! codes_fermes {
         }
     };
 
-    (@citation $code:expr, masque) => {
-        socle::forme::Citation::masquee($code)
+    // Un code de la norme ne designe personne : il se montre, se cite et s'ecrit en clair.
+    (@en_clair $nom:ident) => {
+        impl std::fmt::Display for $nom {
+            fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+                f.pad(self.code())
+            }
+        }
+
+        impl socle::forme::Citable for $nom {
+            fn citation(&self) -> socle::forme::Citation {
+                socle::forme::Citation::en_clair(self.code())
+            }
+        }
+
+        impl serde::Serialize for $nom {
+            fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+                s.serialize_str(self.code())
+            }
+        }
     };
-    (@citation $code:expr $(,)?) => {
-        socle::forme::Citation::en_clair($code)
+    // `[personnelle "…"]` : une donnee personnelle (le motif d'un arret, une donnee de sante : RGPD, art. 9), qui porte
+    // sa marque (`socle::personnel::DonneePersonnelle`) ; son code se lit par `dit`, et par `code` dans la declaration.
+    (@en_clair $nom:ident, $personnelle:literal) => {
+        impl socle::personnel::DonneePersonnelle for $nom {
+            type Valeur = str;
+
+            fn nom(&self) -> &'static str {
+                $personnelle
+            }
+
+            fn dit(&self) -> &str {
+                self.code()
+            }
+        }
+
+        impl socle::forme::Citable for $nom {
+            fn citation(&self) -> socle::forme::Citation {
+                socle::forme::Citation::personnelle(self)
+            }
+        }
+
+        impl serde::Serialize for $nom {
+            fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+                socle::personnel::ecrite(self, s)
+            }
+        }
     };
 
-    ($(#[$a:meta])* $nom:ident, $quoi:literal, $rubrique:literal $([$masque:ident])? {
+    ($(#[$a:meta])* $nom:ident, $quoi:literal, $rubrique:literal $([personnelle $personnelle:literal])? {
         $( $(#[$va:meta])* $v:ident = $code:literal $(depuis $depuis:ident)? $(jusqu_a $jusqu:ident)?, )*
     }) => {
         $(#[$a])*
-        #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+        #[derive(Clone, Copy, PartialEq, Eq, Hash)]
         pub enum $nom {
             $( $(#[$va])* $v, )*
+        }
+
+        $crate::codes_fermes!(@en_clair $nom $(, $personnelle)?);
+
+        /// Sa variante ; une donnee personnelle, le nom de son type.
+        impl std::fmt::Debug for $nom {
+            fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+                match <[&str]>::first(&[$($personnelle)?]) {
+                    Some(personnelle) => write!(f, "«{}»", personnelle),
+                    None => f.write_str(match self { $( $nom::$v => stringify!($v), )* }),
+                }
+            }
         }
 
         impl $nom {
@@ -386,25 +439,6 @@ macro_rules! codes_fermes {
         impl PartialOrd for $nom {
             fn partial_cmp(&self, autre: &Self) -> Option<std::cmp::Ordering> {
                 Some(self.cmp(autre))
-            }
-        }
-
-        impl std::fmt::Display for $nom {
-            fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
-                f.pad(self.code())
-            }
-        }
-
-        /// Un code d'une liste fermee de la norme : en clair, sauf `[masque]` (le motif d'un arret, une donnee de sante).
-        impl socle::forme::Citable for $nom {
-            fn citation(&self) -> socle::forme::Citation {
-                $crate::codes_fermes!(@citation self.code(), $($masque)?)
-            }
-        }
-
-        impl serde::Serialize for $nom {
-            fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
-                s.serialize_str(self.code())
             }
         }
 

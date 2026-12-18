@@ -207,11 +207,11 @@ pub fn chercher_reponse(client: &mut dyn Courriel, a: &Attendue, expediteur: &st
                 continue;
             }
         };
-        if de == expediteur && de != *a_adresse {
+        if de == expediteur && de != a_adresse.dit() {
             continue; // un autre de nos envois (le contresigne)
         }
-        if de != *a_adresse {
-            incidents.push(format!("{} : une reponse portant {} vient de {} et non de {} ; elle n'est pas retenue.", a_nom, code, de, a_adresse));
+        if de != a_adresse.dit() {
+            incidents.push(format!("{} : une reponse portant {} vient de {} et non de {} ; elle n'est pas retenue.", a_nom, code, de, a_adresse.dit()));
             continue;
         }
         let quand = lecture::date_de(&m, socle::temps::secondes().a_la_seconde());

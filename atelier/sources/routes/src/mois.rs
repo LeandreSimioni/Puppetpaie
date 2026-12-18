@@ -4889,13 +4889,12 @@ pub(crate) fn vue_paie(ctx: &Contexte, p: &Paie, rang: RangDansLeMois, id: &Iden
 
 /// Le salarie d'une paie a l'ecran (`SalarieVu`) : son nom et son prenom (celui d'usage s'il en a un) sont exiges.
 fn salarie_vu(s: &droit::fiche::FicheSalarie) -> R<SalarieVu> {
-    let exige = |c: &Option<String>, k: &str| if c.is_none() { Err(socle::fichiers::manque(k)) } else { Ok(c.clone()) };
     Ok(SalarieVu {
         cle: s.id.clone(),
-        nom: exige(&s.nom.en_texte(), "nom")?,
+        nom: Some(s.nom.lue_exigee("nom")?.to_string()),
         prenom: match s.prenom_affichage {
             Some(_) => s.prenom_affichage.clone(),
-            None => exige(&s.prenom.en_texte(), "prenom")?,
+            None => Some(s.prenom.lue_exigee("prenom")?.to_string()),
         },
     })
 }

@@ -29,6 +29,31 @@ pub fn ecrite<T: DonneePersonnelle + ?Sized, S: serde::Serializer>(v: &T, s: S) 
     }
 }
 
+/// CE QUI A ETE TAPE POUR UNE DONNEE PERSONNELLE (`nom`) ET QUE SON TYPE REFUSE, cite dans son refus : la personne y lit
+/// ce qu'elle a tape, un incident le nom du type.
+pub struct Tapee<'a> {
+    pub nom: &'static str,
+    pub texte: &'a str,
+}
+
+impl DonneePersonnelle for Tapee<'_> {
+    type Valeur = str;
+
+    fn nom(&self) -> &'static str {
+        self.nom
+    }
+
+    fn dit(&self) -> &str {
+        self.texte
+    }
+}
+
+impl crate::forme::Citable for Tapee<'_> {
+    fn citation(&self) -> crate::forme::Citation {
+        crate::forme::Citation::personnelle(self)
+    }
+}
+
 /// LE TYPE `$t` (une structure a un champ, sa valeur `$valeur`) PORTE LA MARQUE D'UNE DONNEE PERSONNELLE, sous le nom
 /// `$quoi` : sa seule lecture (`dit`), sa citation dans une phrase (`forme::Citation::personnelle`), son ecriture
 /// (`personnel::ecrite`), et ce qu'un developpeur en voit (`Debug` : son nom).

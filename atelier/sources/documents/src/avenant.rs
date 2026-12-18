@@ -83,6 +83,19 @@ fn lisible<T: AsRef<str>>(affichage: &Option<String>, c: &Option<T>, cle: &str) 
     }
 }
 
+/// Une donnee personnelle du salarie, telle que le contrat l'ecrit (`DonneePersonnelle::dit`).
+fn personnelle<T: socle::personnel::DonneePersonnelle<Valeur = str>>(c: &Option<T>, cle: &str) -> R<String> {
+    c.lue_exigee(cle).map(str::to_string)
+}
+
+/// La forme lisible d'une donnee personnelle si elle est dite, la forme declaree sinon (`personnelle`).
+fn lisible_personnelle<T: socle::personnel::DonneePersonnelle<Valeur = str>>(affichage: &Option<String>, c: &Option<T>, cle: &str) -> R<String> {
+    match affichage.remplie() {
+        Some(a) => Ok(a.to_string()),
+        None => personnelle(c, cle),
+    }
+}
+
 /// « d' » devant une voyelle ou un h, « de » sinon.
 pub(crate) fn de_devant(mot: &str) -> &'static str {
     let t: String = mot.chars().take(1).flat_map(char::to_lowercase).collect();
@@ -398,11 +411,11 @@ pub(crate) fn parties(ent: &ChampsEntreprise, fiche: &droit::fiche::ChampsSalari
     // (`contrat_ecrit::marqueurs_au_mois`, qui suit).
     poser(Marqueur::SalarieCaseSignature, "L'artiste".into());
     let s = fiche;
-    poser(Marqueur::SalarieNom, case(&s.nom, "nom")?);
-    poser(Marqueur::SalariePrenom, lisible(&s.prenom_affichage, &s.prenom, "prenom")?);
-    poser(Marqueur::SalarieNomComplet, format!("{} {}", lisible(&s.prenom_affichage, &s.prenom, "prenom")?, case(&s.nom, "nom")?));
+    poser(Marqueur::SalarieNom, personnelle(&s.nom, "nom")?);
+    poser(Marqueur::SalariePrenom, lisible_personnelle(&s.prenom_affichage, &s.prenom, "prenom")?);
+    poser(Marqueur::SalarieNomComplet, format!("{} {}", lisible_personnelle(&s.prenom_affichage, &s.prenom, "prenom")?, personnelle(&s.nom, "nom")?));
     poser(Marqueur::SalarieDateNaissance, s.date_naissance.exigee("date_naissance")?.jj_mm_aaaa());
-    poser(Marqueur::SalarieLieuNaissance, lisible(&s.lieu_naissance_affichage, &s.lieu_naissance, "lieu_naissance")?);
+    poser(Marqueur::SalarieLieuNaissance, lisible_personnelle(&s.lieu_naissance_affichage, &s.lieu_naissance, "lieu_naissance")?);
     poser(Marqueur::SalarieAdresse, lisible(&s.adresse_affichage, &s.adresse, "adresse")?);
     // En France, le code postal et la commune ; a l'etranger, le code de distribution, la localite et le pays.
     let commune = s.commune_affichage.remplie().or(s.commune.portee());
@@ -413,8 +426,8 @@ pub(crate) fn parties(ent: &ChampsEntreprise, fiche: &droit::fiche::ChampsSalari
     // ce qui est vrai.
     poser(
         Marqueur::SalarieNir,
-        match s.nir.remplie() {
-            Some(nir) => format!("{}{}", nir, s.nir_cle.ecrite("nir_cle")?),
+        match s.nir.lue() {
+            Some(nir) => format!("{}{}", nir, s.nir_cle.lue_exigee("nir_cle")?),
             None => "en cours d'immatriculation".to_string(),
         },
     );

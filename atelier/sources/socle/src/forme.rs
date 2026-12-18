@@ -633,6 +633,7 @@ citables_en_clair!(
     bool,
     rust_decimal::Decimal,
     crate::echec::Classe,
+    crate::mode::Mode,
     crate::mois::Mois,
     crate::mois::Annee,
     crate::mois::PeriodeDemandee,

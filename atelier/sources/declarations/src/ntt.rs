@@ -51,7 +51,7 @@ impl socle::forme::Citable for IdentifiantDIndividu {
 impl std::fmt::Display for IdentifiantDIndividu {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            IdentifiantDIndividu::Nir(n) => n.fmt(f),
+            IdentifiantDIndividu::Nir(n) => f.write_str(n.dit()),
             IdentifiantDIndividu::Ntt(n) => n.fmt(f),
         }
     }
@@ -99,7 +99,7 @@ pub fn sexe_de(du_nir: Option<Sexe>, sexe: Option<&str>) -> Option<&'static str>
 /// Le NTT de ce salarie dans l'entreprise de SIREN `siren`.
 pub fn numero(siren: &str, salarie: &FicheSalarie) -> R<Ntt> {
     let Some(s) = salarie.sexe().map(|s| s.as_str()) else {
-        let qui = socle::texte::NomDePersonne::de(match salarie.nom.remplie() {
+        let qui = socle::texte::NomDePersonne::de(match salarie.nom.lue() {
             Some(nom) => nom.to_string(),
             None => salarie.id.to_string(),
         });
@@ -173,7 +173,7 @@ pub fn faute(valeur: &str, siren: &str) -> R<Option<String>> {
 /// S21.G00.30.001, quand il y en a un -- et rien du tout sinon. La DSN ecrit le NIR de la fiche tel quel (sa saisie l'a
 /// range, `Nir::rangee`).
 pub fn poser_nir(f: &mut Fichier, salarie: &ChampsSalarie) -> R<()> {
-    if let Some(nir) = salarie.nir.dite().cloned() {
+    if let Some(nir) = salarie.nir.lue() {
         f.add(RUBRIQUE_NIR, nir);
     }
     Ok(())

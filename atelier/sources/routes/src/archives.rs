@@ -1328,7 +1328,7 @@ fn adresses_de(ctx: &Contexte, cles: &[droit::contexte::IdSalarie]) -> R<Vec<Str
     cles.iter()
         .map(|cle| {
             let s = ctx.salaries.get(cle).ok_or_else(|| socle::fichiers::manque(cle.as_str()))?;
-            s.email.en_texte().ok_or_else(|| {
+            s.email.lue().map(str::to_string).ok_or_else(|| {
                 droit::fiche::CaseARemplir::du_salarie(cle, &ctx.nomme(cle), droit::fiche::CaseSalarie::Email)
                     .refus(socle::echec::Classe::Refuse, socle::cite!("Il manque l'adresse e-mail de {}. Rien n'est parti.", ctx.nomme(cle)))
             })
@@ -1348,7 +1348,7 @@ fn envoyer_dossier(ctx: &Contexte, d: &Dossier<UnFichierParSalarie>, preuve: &Pr
     let adresses = adresses_de(ctx, &d.salaries)?;
     for ((cle, f), email) in d.salaries.iter().zip(fichiers).zip(adresses) {
         let s = ctx.salaries.get(cle).ok_or_else(|| socle::fichiers::manque(cle.as_str()))?;
-        let prenom = s.prenom_affichage.portee().or(s.prenom.portee()).ok_or_else(|| socle::fichiers::manque("prenom"))?.to_string();
+        let prenom = s.prenom_affichage.portee().or(s.prenom.lue()).ok_or_else(|| socle::fichiers::manque("prenom"))?.to_string();
         let signataire = ctx.entreprise.signataire.dite().ok_or_else(|| socle::fichiers::manque("signataire"))?;
         let signe = signataire.prenom_affichage.remplie().or(signataire.prenom.portee()).ok_or_else(|| socle::fichiers::manque("prenom"))?;
         let ses_pages = d.pages.get(cle.as_str());
@@ -1398,7 +1398,7 @@ fn envoyer_dossier(ctx: &Contexte, d: &Dossier<UnFichierParSalarie>, preuve: &Pr
     };
     // Le dossier se renvoie depuis les Exports, d'ou il est parti.
     crate::envois_en_fond::partir(ctx, || Ok(crate::envois_en_fond::EnvoiQuiPart { quoi: socle::ecran::compte(messages.len(), "dossier de salarié", "dossiers de salariés"), place: crate::envois_en_fond::PlaceDeLEnvoi::Ailleurs, refaire: None, avertissements: Vec::new() }))?;
-    let partis = match envoi::envoyer_suivi(&messages, &expediteur, client.as_mut(), None, None) {
+    let partis = match envoi::envoyer_suivi(&messages, expediteur.dit(), client.as_mut(), None, None) {
         Ok(p) => p,
         Err(e) => {
             noter_echec_d_envoi(ctx, journal::Ligne::DossierSalarie, None, qui, &e.partis, &e.echoue, e.echec.phrase.dite_ici(), detail, None)?;
@@ -1539,7 +1539,7 @@ fn casc_envoyer(ctx: &Contexte, c: ChargeCasc, motdepasse: Option<&socle::secret
     let mut copies: Vec<Vec<u8>> = Vec::new();
     // La regularisation se renvoie depuis les Exports, d'ou elle est partie.
     crate::envois_en_fond::partir(ctx, || Ok(crate::envois_en_fond::EnvoiQuiPart { quoi: "Régularisation CASC-SVP".into(), place: crate::envois_en_fond::PlaceDeLEnvoi::Ailleurs, refaire: None, avertissements: Vec::new() }))?;
-    let partis = match envoi::envoyer_suivi(&messages, &compte, client.as_mut(), None, Some(&mut copies)) {
+    let partis = match envoi::envoyer_suivi(&messages, compte.dit(), client.as_mut(), None, Some(&mut copies)) {
         Ok(p) => p,
         Err(e) => {
             noter_echec_d_envoi(ctx, journal::Ligne::RegularisationCasc, None, qui, &e.partis, &e.echoue, e.echec.phrase.dite_ici(), detail, None)?;

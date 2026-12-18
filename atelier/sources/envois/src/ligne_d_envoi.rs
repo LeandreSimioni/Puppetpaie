@@ -49,5 +49,5 @@ pub fn noter_echec_d_envoi<D: EnRoute, Rt>(
 
 /// Des adresses mises bout a bout, `entre` chacune : le destinataire d'une ligne, une phrase.
 pub fn en_liste(adresses: &[Courriel], entre: &str) -> String {
-    adresses.iter().map(|a| &**a).collect::<Vec<&str>>().join(entre)
+    adresses.iter().map(|a| a.dit()).collect::<Vec<&str>>().join(entre)
 }

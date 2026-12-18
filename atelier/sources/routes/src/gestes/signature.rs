@@ -158,8 +158,8 @@ fn prenom_de(sal: &ChampsSalarie) -> R<String> {
 }
 
 /// Le texte d'une case de la fiche, exigee.
-fn exige<T: AsRef<str>>(c: &Option<T>, cle: &str) -> R<String> {
-    c.ecrite(cle).map(str::to_string)
+fn exige<T: socle::personnel::DonneePersonnelle<Valeur = str>>(c: &Option<T>, cle: &str) -> R<String> {
+    c.lue_exigee(cle).map(str::to_string)
 }
 
 /// « Prenom Nom » tel que la reponse « Je signe » le dit : `prenom_affichage or prenom`, `nom_affichage or nom`.
@@ -666,7 +666,7 @@ pub(crate) fn demander_signature(ctx: &Contexte, compagnie: &VariablesDeLaCompag
             &Demande {
                 cle,
                 sal,
-                adresse: &adresse,
+                adresse: adresse.dit(),
                 sujet: &sujet,
                 liste: &liste,
                 quoi: &quoi,
@@ -674,7 +674,7 @@ pub(crate) fn demander_signature(ctx: &Contexte, compagnie: &VariablesDeLaCompag
                 exemplaire,
                 avant_travail: " Le contrat doit être signé avant le début du travail.",
                 code: &code,
-                expediteur: &expediteur,
+                expediteur: expediteur.dit(),
                 signataire: &signataire,
                 raison: &raison,
             },
@@ -708,7 +708,7 @@ pub(crate) fn demander_signature(ctx: &Contexte, compagnie: &VariablesDeLaCompag
             avertissements: Vec::new(),
         })
     })?;
-    let partis = match envoi::envoyer_suivi(&messages, &expediteur, client, Some(&mut identifiants), None) {
+    let partis = match envoi::envoyer_suivi(&messages, expediteur.dit(), client, Some(&mut identifiants), None) {
         Ok(p) => p,
         Err(e) => {
             let servis = versions_des_servis(&versions, &messages, e.partis.len());
@@ -1204,7 +1204,7 @@ pub(crate) fn envoyer_avenants(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
             let (pdf, mut c, p) = avenant_ecrit(ctx, compagnie, salarie, a, &mut saisies, &departs)?;
             nommes.push(ContratNomme::de(&p)?);
             sal = Some(p.salarie.clone());
-            c.adresse = a.destinataire.as_ref().map(|d| droit::fiche::Courriel::lire(&d.trim().to_lowercase())).transpose()?;
+            c.adresse = a.destinataire.as_ref().map(|d| droit::fiche::Courriel::lire(&d.dit().trim().to_lowercase())).transpose()?;
             c.relance = Some(a.rappel());
             lignes_contrats.push(c);
             pdfs.push(pdf);
@@ -1296,7 +1296,7 @@ pub(crate) fn envoyer_avenants(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
             &Demande {
                 cle: salarie,
                 sal: &sal,
-                adresse: &adresse,
+                adresse: adresse.dit(),
                 sujet: &sujet,
                 liste: &liste,
                 quoi: &quoi,
@@ -1304,7 +1304,7 @@ pub(crate) fn envoyer_avenants(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
                 exemplaire: if aa.len() == 1 { "ton avenant" } else { "tes avenants" },
                 avant_travail: "",
                 code: &code,
-                expediteur: &expediteur,
+                expediteur: expediteur.dit(),
                 signataire: &signataire,
                 raison: &raison,
             },
@@ -1329,7 +1329,7 @@ pub(crate) fn envoyer_avenants(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
                 avertissements: Vec::new(),
             })
         })?;
-        let partis_ici = match envoi::envoyer_suivi(std::slice::from_ref(&message), &expediteur, client, Some(&mut identifiants), None) {
+        let partis_ici = match envoi::envoyer_suivi(std::slice::from_ref(&message), expediteur.dit(), client, Some(&mut identifiants), None) {
             Ok(p) => p,
             Err(e) => {
                 let servis = versions_des_servis(&versions, std::slice::from_ref(&message), e.partis.len());

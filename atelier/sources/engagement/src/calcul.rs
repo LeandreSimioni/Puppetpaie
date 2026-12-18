@@ -1488,13 +1488,16 @@ pub(crate) fn dispense_de_la_periode(mut fiche: FicheSalarie, au_mois: &AuMois, 
         (None, None) => None,
     };
     if let Some(borne) = borne {
-        let qui = [fiche.prenom.portee(), fiche.nom.portee()].into_iter().flatten().filter(|v| !v.is_empty()).collect::<Vec<_>>().join(" ");
+        let qui = match fiche.nomme() {
+            Some(n) => socle::cite!("{}", n),
+            None => socle::forme::PhraseQuiCite::mots("Ce salarie"),
+        };
         return Err(socle::refus!(
             "{} : sa dispense de complementaire sante {}, en cours de periode payee (du {} au {}). Le moteur ne partage \
 pas la cotisation sante d'un mois entre dispense et affiliation : aucun texte depose ne dit comment. Dater la borne de \
 la dispense au premier jour d'un mois (fiche salarie, « Dispense depuis ») ou au dernier jour d'un mois (« Dispense \
 jusqu'au »), si l'organisme et la convention le permettent ; sinon c'est a trancher. Rien n'est calcule.",
-            if qui.is_empty() { "Ce salarie".to_string() } else { qui },
+            qui,
             borne,
             payee.debut().jj_mm_aaaa(),
             payee.fin().jj_mm_aaaa()
@@ -1551,14 +1554,17 @@ Employeur, « {} »)",
             ),
             Some(droit::fiche::SanteSuspension::Maintenue) => return Ok(fiche),
             None => {
-                let qui = [fiche.prenom.portee(), fiche.nom.portee()].into_iter().flatten().filter(|v| !v.is_empty()).collect::<Vec<_>>().join(" ");
-                return Err(refus_detaille(socle::cite!("{} : son contrat est suspendu sans indemnisation, et la fiche Employeur ne dit pas ce que devient sa complémentaire santé : le dire dans Configuration › Employeur, « Santé d'un permanent suspendu sans indemnisation ».", if qui.is_empty() { cle.clone() } else { qui.clone() }), Some(SANTE_SUSPENSION.nom()), format!(
+                let qui = match fiche.nomme() {
+                    Some(n) => socle::cite!("{}", n),
+                    None => socle::cite!("{}", cle),
+                };
+                return Err(refus_detaille(socle::cite!("{} : son contrat est suspendu sans indemnisation, et la fiche Employeur ne dit pas ce que devient sa complémentaire santé : le dire dans Configuration › Employeur, « Santé d'un permanent suspendu sans indemnisation ».", qui.clone()), Some(SANTE_SUSPENSION.nom()), socle::cite!(
                     "{} : son contrat est suspendu sans indemnisation sur toute la periode payee (du {} au {} ; suspension {} \
 depuis le {}). Que devient sa complementaire sante ce mois-la ? Sous la convention {}, aucun texte ne le dit : c'est le \
 contrat de sante de la compagnie qui tranche (le maintien est facultatif, instruction DSS du 17/06/2021, II.B). A dire\
 une fois pour toutes : Configuration › Employeur, « Santé d'un permanent suspendu sans indemnisation » (`{}`) -- « {} » \
 si le contrat suspend les garanties (rien sur la paie), « {} » s'il les maintient avec les cotisations. Rien n'est calcule.",
-                    if qui.is_empty() { cle.clone() } else { qui },
+                    qui,
                     payee.debut().jj_mm_aaaa(),
                     fin.jj_mm_aaaa(),
                     motifs.join(", "),

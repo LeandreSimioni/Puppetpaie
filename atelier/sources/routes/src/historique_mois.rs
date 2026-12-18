@@ -1024,11 +1024,11 @@ fn neores_lu(crm: &Neores) -> Lecture {
         }
         if let Some(r) = rf.nir.as_ref().filter(|r| d.nir.as_ref() != Some(*r)) {
             let declare = match (&d.nir, &d.ntt) {
-                (Some(n), _) => format!(" (déclaré : {})", n),
+                (Some(n), _) => format!(" (déclaré : {})", n.dit()),
                 (None, Some(t)) => format!(" (NTT déclaré : {})", t),
                 (None, None) => String::new(),
             };
-            ecarts.push(format!("NIR de référence {}{}", r, declare));
+            ecarts.push(format!("NIR de référence {}{}", r.dit(), declare));
         }
         let qui = morceau(" : ", declare.or(reference).as_deref(), "");
         let quoi = if ecarts.is_empty() { "à vérifier".to_string() } else { ecarts.join(", ") };
@@ -1102,7 +1102,7 @@ fn crm_oc_lu(crm: &CrmOc) -> Lecture {
                 (false, None) => "à créer auprès de l'organisme".to_string(),
                 (false, Some(u)) => format!("à créer sur le site de l'organisme : {}", u),
             };
-            l.phrases.push(format!("Pas de mandat de prélèvement SEPA{} : {}.", morceau(" pour le compte ", m.iban.as_deref(), ""), ou));
+            l.phrases.push(format!("Pas de mandat de prélèvement SEPA{} : {}.", morceau(" pour le compte ", m.iban.as_ref().map(|i| i.dit()), ""), ou));
         }
         if let Some(contact) = joint([lu(&d.contact), lu(&d.courriel), lu(&d.telephone)], ", ") {
             l.phrases.push(format!("Contact chez l'organisme : {}.", contact));

@@ -2213,11 +2213,11 @@ pub fn taux_pas_d_octets(o: &[u8]) -> R<TauxPasLus> {
 pub fn releves_vers_salaries(releves: &[ReleveTauxPas], nirs: &[(droit::contexte::IdSalarie, Nir)]) -> TauxPasRepartis {
     let mut par_nir: std::collections::HashMap<&str, &droit::contexte::IdSalarie> = std::collections::HashMap::new();
     for (c, n) in nirs {
-        par_nir.insert(n.as_ref(), c);
+        par_nir.insert(n.dit(), c);
     }
     let (mut rattaches, mut orphelins) = (Vec::new(), Vec::new());
     for r in releves {
-        match par_nir.get(r.nir.as_ref()) {
+        match par_nir.get(r.nir.dit()) {
             Some(cle) => rattaches.push(TauxPasRattache { releve: r.clone(), salarie: (*cle).clone() }),
             None => orphelins.push(r.clone()),
         }

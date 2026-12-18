@@ -216,7 +216,7 @@ impl Cadre5 {
             correspondant: req(&dec.nom_prenom, "nom_prenom")?,
             telephone: dec.tel.exigee("tel")?.clone(),
             // L'AER imprime l'adresse en minuscules.
-            courriel: droit::fiche::Courriel::lire(&dec.email.ecrite("email")?.to_lowercase())?,
+            courriel: droit::fiche::Courriel::lire(&dec.email.lue_exigee("email")?.to_lowercase())?,
         })
     }
 
@@ -232,7 +232,7 @@ impl Cadre5 {
             aaaa,
             self.correspondant.clone(),
             self.telephone.to_string(),
-            self.courriel.to_string(),
+            self.courriel.dit().to_string(),
         ];
         CHAMPS_TEXTE.iter().copied().zip(v).collect()
     }

@@ -411,7 +411,7 @@ struct CotisationLue {
 }
 
 fn verifier_nir(nir: &str, ou: &str) -> R<()> {
-    let ok = nir.is_ascii() && matches!(droit::fiche::Nir::et_sa_cle(nir), Some((treize, Some(cle))) if declarations::champs::cle_nir(treize).as_deref() == Some(cle));
+    let ok = nir.is_ascii() && matches!(droit::fiche::Nir::et_sa_cle(nir), Some((treize, Some(cle))) if declarations::champs::cle_nir(treize).as_ref().map(|c| c.dit()) == Some(cle));
     if ok {
         Ok(())
     } else {
@@ -1172,7 +1172,7 @@ pub fn remplir(mut d: DescriptionLue, compagnie: &Path) -> R<DescriptionLue> {
         let periode = socle::date::Periode::du_au(b.debut, b.fin).map_err(|m| m.reformuler(|p| socle::cite!("{} : {}", ou, p)))?;
         let siennes: Vec<&engagement::importe::Importe> = importes
             .iter()
-            .filter(|i| i.paies().get(&mois).is_some_and(|p| p.nir.as_deref() == Some(nir) && p.periode.and_then(|o| o.croise(&periode)) == Some(periode)))
+            .filter(|i| i.paies().get(&mois).is_some_and(|p| p.nir.as_ref().map(|n| n.dit()) == Some(nir) && p.periode.and_then(|o| o.croise(&periode)) == Some(periode)))
             .collect();
         let [imp] = siennes.as_slice() else {
             return Err(refus!("{} : {} paie(s) importée(s) de ce salarié, de ce mois et de cette période dans {}, il en faut une", ou, siennes.len(), compagnie.display()));

@@ -450,8 +450,8 @@ annule-et-remplace (type 03)."
 
     // ------------------------------------------------------- S21 individu
     crate::ntt::poser_nir(&mut f, &fiche)?;
-    f.add_case(droit::rubrique!("S21.G00.30.002"), &fiche.nom, "nom")?;
-    f.add_case(droit::rubrique!("S21.G00.30.004"), &fiche.prenom, "prenom")?;
+    f.add_personnelle(droit::rubrique!("S21.G00.30.002"), &fiche.nom, "nom")?;
+    f.add_personnelle(droit::rubrique!("S21.G00.30.004"), &fiche.prenom, "prenom")?;
     f.add(droit::rubrique!("S21.G00.30.006"), fiche.date_naissance.exigee("date_naissance")?.jjmmaaaa());
     f.add_case(droit::rubrique!("S21.G00.30.019"), &fiche.code_salarie, "code_salarie")?;
     crate::ntt::poser_ntt(&mut f, ent, &fiche, crate::changements_individu::derniere_declaree(ctx, compagnie, &fiche, &engagement::imprevus::dernier_jour_declare(arret)?, departs)?.as_ref())?;
@@ -465,7 +465,7 @@ annule-et-remplace (type 03)."
         return Err(Echec::Autre(socle::fichiers::manque("banque")));
     }
     let banque = ent.banque.dite();
-    if nature != NatureSignalement::Reprise && avec_subrogation(a)? && !banque.is_some_and(|b| b.iban.remplie().is_some() && b.bic.remplie().is_some()) {
+    if nature != NatureSignalement::Reprise && avec_subrogation(a)? && !banque.is_some_and(|b| b.iban.lue().is_some() && b.bic.remplie().is_some()) {
         return impossible(
             "Subrogation demandee : l'IBAN et le BIC de la compagnie (S21.G00.60.007 et .008) sont obligatoires \
 -- CCH-11. Ils se lisent dans la fiche Employeur, ils ne se saisissent pas dans l'arret."

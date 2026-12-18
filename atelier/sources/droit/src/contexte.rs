@@ -33,8 +33,8 @@ pub const BAREME: CheminRelatif = CheminRelatif::du_moteur("bareme.json");
 // ------------------------------------------------------------ les petits outils
 
 /// Le texte d'une case de fiche, exigee : vide, elle se refuse en se nommant.
-fn exige<T: AsRef<str>>(c: &Option<T>, cle: &str) -> R<String> {
-    c.ecrite(cle).map(str::to_string)
+fn exige<'a, T: socle::personnel::DonneePersonnelle<Valeur = str>>(c: &'a Option<T>, cle: &str) -> R<&'a T> {
+    c.exigee(cle)
 }
 
 // ------------------------------------------------- la recherche floue
@@ -2093,7 +2093,8 @@ PSS_H_METROP).",
         let mut trouves: Vec<&IdSalarie> = Vec::new();
         for (cle, s) in &self.salaries {
             let (n, p) = (exige(&s.nom, "nom")?, exige(&s.prenom, "prenom")?);
-            let ensemble = [cle_recherche(&n), cle_recherche(&p), cle_recherche(&format!("{} {}", n, p)), cle_recherche(&format!("{} {}", p, n))];
+            let (n, p) = (n.dit(), p.dit());
+            let ensemble = [cle_recherche(n), cle_recherche(p), cle_recherche(&format!("{} {}", n, p)), cle_recherche(&format!("{} {}", p, n))];
             if ensemble.contains(&q) {
                 trouves.push(cle);
             }
@@ -2113,7 +2114,7 @@ PSS_H_METROP).",
         let actifs = self.salaries_actifs();
         let noms_de = |cle: &IdSalarie| -> R<[String; 2]> {
             let s = &self.salaries[cle];
-            Ok([cle_recherche(&exige(&s.prenom, "prenom")?), cle_recherche(&exige(&s.nom, "nom")?)])
+            Ok([cle_recherche(exige(&s.prenom, "prenom")?.dit()), cle_recherche(exige(&s.nom, "nom")?.dit())])
         };
         let mut prefixes: Vec<&IdSalarie> = Vec::new();
         for cle in &actifs {
@@ -2151,7 +2152,7 @@ PSS_H_METROP).",
                 continue;
             }
             let (n, p) = (exige(&s.nom, "nom")?, exige(&s.prenom, "prenom")?);
-            let ressemble = [p.as_str(), n.as_str(), cle.as_str()].iter().any(|x| {
+            let ressemble = [p.dit(), n.dit(), cle.as_str()].iter().any(|x| {
                 let c = cle_recherche(x);
                 c.starts_with(&q) || levenshtein(&q, &c) <= 3
             });

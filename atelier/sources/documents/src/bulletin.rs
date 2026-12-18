@@ -318,8 +318,8 @@ fn nom_imprime(sal: &ChampsSalarie) -> R<String> {
     let lu = |cases: [Option<&str>; 2]| -> Option<String> {
         cases.into_iter().flatten().find(|t| !t.trim().is_empty()).map(str::to_string)
     };
-    let nom = lu([sal.nom_affichage.portee(), sal.nom.portee()]).ok_or_else(|| socle::fichiers::manque("nom"))?;
-    let prenom = lu([sal.prenom_affichage.portee(), sal.prenom.portee()]).ok_or_else(|| socle::fichiers::manque("prenom"))?;
+    let nom = lu([sal.nom_affichage.portee(), sal.nom.lue()]).ok_or_else(|| socle::fichiers::manque("nom"))?;
+    let prenom = lu([sal.prenom_affichage.portee(), sal.prenom.lue()]).ok_or_else(|| socle::fichiers::manque("prenom"))?;
     Ok(format!("{} {}", nom.to_uppercase(), prenom))
 }
 
@@ -1186,8 +1186,8 @@ fn blocs_un(j: &Jeu, ent: &ChampsEntreprise) -> R<Vec<Bloc>> {
     blocs.push(para(vec![mt(sous_titre)], mesure!("7"), Some(GRIS), Mesure::ZERO, mesure!("5")));
 
     // Le cadre d'identite : un tableau d'une ligne, deux cellules a filet.
-    let nir_affiche = match sal.nir.remplie() {
-        Some(n) => format!("{}{}", n, sal.nir_cle.exigee("nir_cle")?),
+    let nir_affiche = match sal.nir.lue() {
+        Some(n) => format!("{}{}", n, sal.nir_cle.lue_exigee("nir_cle")?),
         None => "en cours d'immatriculation".to_string(),
     };
     // En France, le code postal et la commune ; a l'etranger, le code de distribution, la localite et le pays.

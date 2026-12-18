@@ -458,8 +458,8 @@ fn liste<F: SorteListee>(ctx: &Contexte, c: ListeDemandee) -> R<ListeDesFiches<F
             let bloc = format!("{} fiche{} en attente", attendues.len(), if attendues.len() > 1 { "s" } else { "" });
             for a in attendues {
                 let titre = match &a.prenom {
-                    Some(p) => format!("{} — {}", p, a.adresse),
-                    None => a.adresse.to_string(),
+                    Some(p) => format!("{} — {}", p, a.adresse.dit()),
+                    None => a.adresse.dit().to_string(),
                 };
                 let oublier = geste(Route::FicheOublierDemande, ChargeDeLaListe::Demande { adresse: a.adresse.clone() }, NE_PLUS_ATTENDRE);
                 rangs.push(RangDeLEcran { bloc: Some(bloc.clone()), gestes: vec![oublier], ..RangDeLEcran::dit(titre, vec![format!("demandée le {}", a.quand.jour().jj_mm_aaaa())]) });

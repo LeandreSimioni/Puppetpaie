@@ -284,7 +284,7 @@ pub fn preparer_avec(
             continue;
         }
         vus.push(cle.clone());
-        let email = s.email.dite().filter(|e| !e.is_empty());
+        let email = s.email.lue();
         // Une fiche sans adresse : un manque, la fiche ne dit pas ce que l'envoi demande.
         let Some(email) = email else {
             let nomme = match s.nomme() {
@@ -295,8 +295,8 @@ pub fn preparer_avec(
                 socle::echec::Classe::Manque,
                 socle::cite!(
                     "Pas d'adresse e-mail pour {} {} : saisir son courriel, ou imprimer ses documents.",
-                    s.nom.ecrite("nom")?,
-                    s.prenom.ecrite("prenom")?
+                    s.nom.exigee("nom")?,
+                    s.prenom.exigee("prenom")?
                 ),
             ));
         };
@@ -360,7 +360,7 @@ pub fn preparer_avec(
         };
         messages.push(Message {
             pour: cle,
-            nom: format!("{} {}", s.prenom_affichage.ecrite("prenom_affichage")?, s.nom.ecrite("nom")?),
+            nom: format!("{} {}", s.prenom_affichage.ecrite("prenom_affichage")?, s.nom.lue_exigee("nom")?),
             destinataire: email.to_lowercase(),
             sujet,
             corps,

@@ -903,7 +903,7 @@ fn cellules(l: &LigneLivre, coordonnees: bool) -> Vec<CelL> {
     };
     let mut c = vec![t(&l.mois.to_string()), t(&l.salarie)];
     if coordonnees {
-        c.extend([o(&l.nir.as_ref().map(ToString::to_string)),o(&l.date_naissance.map(|j| j.iso())), o(&l.adresse)]);
+        c.extend([o(&l.nir.as_ref().map(|n| n.dit().to_string())),o(&l.date_naissance.map(|j| j.iso())), o(&l.adresse)]);
     }
     c.extend([o(&l.contrat.as_ref().map(ToString::to_string)), t(&l.nature_dite()), t(&l.spectacle)]);
     c.extend(CUMULABLES.iter().map(|(_, montant, _)| CelL::M(montant(l))));
@@ -1526,7 +1526,7 @@ pub fn prelevement_a_la_source(ctx: &Contexte, d: &Demande) -> R<Tableau> {
                 None => qui(paie.salarie())?.dit().to_string(),
             };
             l.m(C::Mois, m).t(C::Salarie, salarie).ot(C::Contrat, paie.engagement().numero.clone());
-            l.ot(C::Nir, paie.salarie().nir.portee().filter(|_| coord));
+            l.ot(C::Nir, paie.salarie().nir.lue().filter(|_| coord));
             l.om(C::NetImposable, paie.net_imposable().map(Montant::au_centime));
             match r {
                 Some(v) => {

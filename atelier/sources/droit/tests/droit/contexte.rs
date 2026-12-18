@@ -52,7 +52,7 @@ fn une_valeur_changee_a_une_date_ne_touche_pas_ce_qui_precede() {
     let convention = |jour: Jour| ctx.entreprise_lue(&jour).unwrap().fiche.idcc.en_texte();
     assert_eq!((convention(j("2026-10-31")), convention(j("2026-11-01"))), (Some("3090".to_string()), Some("1285".to_string())));
     // La premiere valeur vaut de tout temps, meme ecrite avec une date.
-    assert_eq!(ctx.salarie_au(&droit::contexte::IdSalarie::lire("BRIOCHE").unwrap(), &j("2020-03-01")).unwrap().nom.portee(), Some("BRIOCHE"));
+    assert_eq!(ctx.salarie_au(&droit::contexte::IdSalarie::lire("BRIOCHE").unwrap(), &j("2020-03-01")).unwrap().nom.lue(), Some("BRIOCHE"));
     assert_eq!(ctx.au(&j("2020-03-01")).unwrap().salaries[&droit::contexte::IdSalarie::lire("BRIOCHE").unwrap()].emploi.portee(), Some("COMEDIENNE"));
     assert_eq!(ctx.entreprise_au(&j("2019-01-01")).idcc.portee(), Some("3090"));
     let domicile = |jour: &str| ctx.salarie_au(&droit::contexte::IdSalarie::lire("BRIOCHE").unwrap(), &j(jour)).unwrap().domicile_fiscal();

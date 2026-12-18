@@ -3621,9 +3621,6 @@ pub(crate) fn charger_donnees(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie
             None => false,
         };
         if let Some((metier, m)) = m.filter(|_| habituellement_cadre) {
-            fn texte<T: AsRef<str>>(c: &Option<T>) -> Option<String> {
-                c.remplie().map(str::to_string)
-            }
             // Le metier se nomme par son libelle, ou par son code quand il n'en a pas.
             let libelle = match Some(m.libelle()).filter(|l| !l.is_empty()) {
                 Some(l) => l,
@@ -3633,8 +3630,8 @@ pub(crate) fn charger_donnees(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie
                 "{} {}, {} : sa carte, ecrite quand une case disait le cadre, le dit non cadre, alors que ce metier est \
                  habituellement cadre. Si c'est voulu, rien a faire ; sinon, choisir un autre metier, ou en creer un dans \
                  Configuration › Métiers -- la retraite complementaire en depend.",
-                texte(&p.salarie.nom).ok_or_else(|| socle::fichiers::absent("nom"))?,
-                texte(&p.salarie.prenom_affichage).or_else(|| texte(&p.salarie.prenom)).ok_or_else(|| socle::fichiers::absent("prenom"))?,
+                p.salarie.nom.lue().ok_or_else(|| socle::fichiers::absent("nom"))?,
+                p.salarie.prenom_affichage.remplie().or_else(|| p.salarie.prenom.lue()).ok_or_else(|| socle::fichiers::absent("prenom"))?,
                 libelle
             );
             p.ecrire().avertissements.push(Avis::de(msg, false));
