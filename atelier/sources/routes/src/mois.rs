@@ -864,8 +864,15 @@ fn saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois) -> R<S
     if let Err(e) = lignes_preremplies(ctx, &ecrite) {
         ne_se_preremplit.push(e.phrase);
     }
-    // Une carte validee qu'on modifie se montre par son brouillon, a sa place (`avec_les_brouillons`).
-    let saisie = if au_dossier { avec_les_brouillons(ctx, &stock, mois, ecrite)?.0 } else { ecrite };
+    // Une carte validee qu'on modifie se montre par son brouillon, a sa place (`avec_les_brouillons`) ; celle dont le
+    // brouillon ne se lit pas, telle qu'elle est validee, et son refus se dit dans la phrase du mois.
+    let (saisie, brouillons_refuses) = match au_dossier {
+        true => {
+            let b = avec_les_brouillons(ctx, &stock, mois, ecrite)?;
+            (b.vue, b.refuses)
+        }
+        false => (ecrite, Vec::new()),
+    };
     // LES ENGAGEMENTS IMPORTES QUI TOUCHENT LE MOIS, en cartes fermees : ils se lisent, rien ne les calcule
     // (`import::mois`). Un mois qui en porte ne recoit pas d'engagement neuf : `ferme_aux_neufs` est la phrase qui le
     // dit (`null` : le mois en recoit).
@@ -911,7 +918,7 @@ fn saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois) -> R<S
     let mut ouvertes = Vec::with_capacity(adresses.len());
     let mut se_revalide_en_partant = Vec::with_capacity(adresses.len());
     let mut a_completer = Vec::with_capacity(adresses.len());
-    let mut sans_adresse: Vec<String> = ecran.versements_sans_adresse.into_iter().map(|e| e.phrase).collect();
+    let mut sans_adresse: Vec<String> = ecran.versements_sans_adresse.into_iter().chain(brouillons_refuses.into_iter().map(|c| c.refus)).map(|e| e.phrase).collect();
     for ((c, lue), a) in saisie.engagements.iter_mut().zip(lues).zip(&adresses) {
         let fermee = c.valide.is_some();
         let montree = lue.and_then(|manque| {
@@ -2507,7 +2514,7 @@ pub(crate) fn refus_du_calcul_de(ctx: &Contexte, compagnie: &VariablesDeLaCompag
 /// l'adresse de la carte de chacun de ses engagements, dans son ordre, et, au meme rang, chaque carte validee qu'on
 /// modifie (`None` : pas modifiee), qui s'y calcule par son brouillon, dans le mois tel qu'elle le voit
 /// (`vu_par_la_carte`). Rien ne s'ecrit.
-fn mois_designe(ctx: &Contexte, mois: Mois) -> R<(VueDuMois, Vec<AdresseDeLaCarte>, Vec<Option<CarteModifiee>>)> {
+fn mois_designe(ctx: &Contexte, mois: Mois) -> R<BrouillonsDuMois> {
     // Un mois qu'aucun engagement ne touche encore se calcule vide.
     let stock = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
     let v = match stock.vue_du_mois(mois)? {
@@ -2519,17 +2526,18 @@ fn mois_designe(ctx: &Contexte, mois: Mois) -> R<(VueDuMois, Vec<AdresseDeLaCart
 
 /// LE MOIS `v` TEL QUE L'ECRAN LE MONTRE : chaque engagement valide qui a un brouillon de ce mois par-dessus lui
 /// (`engagement::stock::CarteEnBrouillon`) se montre par lui, a sa place ; les autres, tels qu'ils sont ecrits. Rend
-/// aussi les adresses des cartes. Il ne se calcule pas : chaque carte se calcule dans le mois tel qu'elle le voit
-/// (`apercu`).
-fn avec_les_brouillons(ctx: &Contexte, stock: &engagement::stock::Stock, mois: Mois, v: VueDuMois) -> R<(VueDuMois, Vec<AdresseDeLaCarte>)> {
-    avec_le_brouillon_de(ctx, stock, mois, v, Brouillons::Tous).map(|(v, ids, _)| (v, ids))
+/// aussi les adresses des cartes, et celles dont le brouillon ne se lit pas. Il ne se calcule pas : chaque carte se
+/// calcule dans le mois tel qu'elle le voit (`apercu`).
+fn avec_les_brouillons(ctx: &Contexte, stock: &engagement::stock::Stock, mois: Mois, v: VueDuMois) -> R<BrouillonsDuMois> {
+    avec_le_brouillon_de(ctx, stock, mois, v, Brouillons::Tous)
 }
 
 /// LE MOIS `v` AVEC LES BROUILLONS `lesquels` (`Brouillons`) : une carte validee qui en a un de ce mois se montre par lui,
 /// a sa place, les autres telles qu'elles sont validees (Leandre, 11/12/2026 : la version validee reste en fond pour les
 /// autres cartes tant qu'elle n'est pas revalidee). Rend aussi les adresses des cartes, et chaque carte modifiee du mois,
-/// prise ou non.
-fn avec_le_brouillon_de(ctx: &Contexte, stock: &engagement::stock::Stock, mois: Mois, mut v: VueDuMois, lesquels: Brouillons<'_>) -> R<(VueDuMois, Vec<AdresseDeLaCarte>, Vec<Option<CarteModifiee>>)> {
+/// prise ou non. UN BROUILLON QUI NE SE LIT PAS laisse sa carte telle qu'elle est validee : son refus est a elle seule
+/// (`BrouillonsDuMois::refuses`), les autres cartes se lisent.
+fn avec_le_brouillon_de(ctx: &Contexte, stock: &engagement::stock::Stock, mois: Mois, mut v: VueDuMois, lesquels: Brouillons<'_>) -> R<BrouillonsDuMois> {
     let texte = mois.libelle(Graphie::Accentuee);
     let objets = stock.du_mois(mois)?;
     let ids = stock.adresses_du_mois(mois)?;
@@ -2537,14 +2545,24 @@ fn avec_le_brouillon_de(ctx: &Contexte, stock: &engagement::stock::Stock, mois: 
         return Err(socle::refus!("{} : {} cartes pour {} engagements.", texte, ids.len(), v.engagements.len()));
     }
     let mut appliquees: Vec<Option<CarteModifiee>> = (0..ids.len()).map(|_| None).collect();
+    let mut refuses = Vec::new();
     for (((o, ecrit), appliquee), id) in objets.iter().zip(v.engagements.iter_mut()).zip(appliquees.iter_mut()).zip(&ids) {
         // Le mois d'une seule carte ne lit pas le brouillon des autres.
         if matches!(lesquels, Brouillons::DeLaCarte(seule) if seule != id) {
             continue;
         }
         let Some(m) = o.brut.brouillon.as_ref().filter(|m| m.mois == mois && o.est_valide()) else { continue };
-        let b = Brouillon::de_la_carte(&m.carte, &qui_de_la_carte(ctx, ecrit)).map_err(|e| e.reclasser(Classe::Refuse))?;
-        let saisie = engagement::stock::en_forme(&b.en_carte()).map_err(|e| e.reclasser(Classe::Refuse))?;
+        let lu = Brouillon::de_la_carte(&m.carte, &qui_de_la_carte(ctx, ecrit)).and_then(|b| engagement::stock::en_forme(&b.en_carte()).map(|s| (b, s)));
+        let (b, saisie) = match lu {
+            Ok(x) => x,
+            Err(e) if e.vient_du_disque() => return Err(e),
+            Err(e) => {
+                let qui = qui_de_la_carte(ctx, ecrit);
+                let refus = e.reclasser(Classe::Refuse).reformuler(|p| format!("{} La modification de la carte de {} ne se lit donc pas : la carte se montre telle qu'elle est validée, et « Annuler » efface la modification.", p, qui));
+                refuses.push(engagement::stock::CarteRefusee { objet: o.clone(), adresse: Some(id.clone()), refus });
+                continue;
+            }
+        };
         // L'avenant du mois se deduit des termes dates de l'engagement ecrit (`stock::Objet::vue`) : le brouillon ne le
         // porte pas ; ses cles portees (la ligne du metier cree, la place de l'engagement) ne s'ecrivent pas
         // (`stock::en_forme`) : la carte changee reste celle de son engagement, quel que soit le debut qu'elle dit.
@@ -2560,7 +2578,24 @@ fn avec_le_brouillon_de(ctx: &Contexte, stock: &engagement::stock::Stock, mois: 
         }
         *appliquee = Some(CarteModifiee { brouillon: b, montree });
     }
-    Ok((v, ids, appliquees))
+    Ok(BrouillonsDuMois { vue: v, adresses: ids, modifiees: appliquees, refuses })
+}
+
+/// LE MOIS AVEC SES BROUILLONS (`avec_le_brouillon_de`) : sa vue, l'adresse de chaque carte, au meme rang chaque carte
+/// validee qu'on modifie (`None` : pas modifiee, ou son brouillon ne se lit pas), et chaque carte dont le brouillon ne se
+/// lit pas, avec son refus (`engagement::stock::CarteRefusee`) : elle se montre telle qu'elle est validee.
+struct BrouillonsDuMois {
+    vue: VueDuMois,
+    adresses: Vec<AdresseDeLaCarte>,
+    modifiees: Vec<Option<CarteModifiee>>,
+    refuses: Vec<engagement::stock::CarteRefusee>,
+}
+
+impl BrouillonsDuMois {
+    /// Le refus du brouillon de la carte d'adresse `id`, s'il ne se lit pas.
+    fn refus_de(&self, id: &AdresseDeLaCarte) -> Option<&Echec> {
+        self.refuses.iter().find(|c| c.adresse.as_ref() == Some(id)).map(|c| &c.refus)
+    }
 }
 
 /// LE MOIS `data`, TEL QUE LE VOIT SA CARTE VALIDEE DE RANG `i` QU'ON MODIFIE : elle par son brouillon (`montree`), les
@@ -2612,7 +2647,12 @@ pub(crate) fn mois_vu_par(ctx: &Contexte, mois: Mois, id: Option<&AdresseDeLaCar
         Some(id) => Brouillons::DeLaCarte(id),
         None => Brouillons::Aucun,
     };
-    avec_le_brouillon_de(ctx, &stock, mois, v, lesquels).map(|(v, ids, _)| (v, ids))
+    let b = avec_le_brouillon_de(ctx, &stock, mois, v, lesquels)?;
+    // Le brouillon de cette carte qui ne se lit pas refuse ce qu'elle calcule, a elle seule.
+    if let Some(e) = id.and_then(|id| b.refus_de(id)) {
+        return Err(e.clone());
+    }
+    Ok((b.vue, b.adresses))
 }
 
 /// Les brouillons de cartes validees qu'un mois prend (`avec_le_brouillon_de`).
@@ -5615,7 +5655,14 @@ fn apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, rendue
     }
     let non_comptees = ecran.refusees.len();
     let (versements, ids_versements): (Vec<_>, Vec<_>) = ecran.versements.into_iter().unzip();
-    let (data, adresses, modifiees) = mois_designe(ctx, mois)?;
+    let BrouillonsDuMois { vue: data, adresses, modifiees, refuses: brouillons_refuses } = mois_designe(ctx, mois)?;
+    // UNE CARTE DONT LE BROUILLON NE SE LIT PAS se compte telle qu'elle est validee ; son apercu seul est son refus, et
+    // celui du mois le dit.
+    if let Rendues::Seule(seule) = rendues {
+        if let Some(c) = brouillons_refuses.iter().find(|c| c.adresse.as_ref() == Some(seule)) {
+            return Err(c.refus.clone());
+        }
+    }
     // Ce qui n'est pas valide ne se paie pas : les virements se preparent des qu'un engagement du mois l'est.
     let un_valide = data.engagements.iter().any(|e| e.est_validee()) || versements.iter().any(|v| v.versement.valide.is_some());
     let gestes = if un_valide { vec![crate::archives::geste_des_virements(mois)] } else { Vec::new() };
@@ -5666,6 +5713,10 @@ fn apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, rendue
         0 => phrase,
         1 => Phrase::jointes([phrase, Phrase::fixe("Une carte ne se lit pas : sa paie n'est pas comptée, et la carte dit pourquoi.")], " "),
         n => Phrase::jointes([phrase, socle::phrase!("{} cartes ne se lisent pas : leur paie n'est pas comptée, et chacune dit pourquoi.", n)], " "),
+    };
+    let phrase = match brouillons_refuses.is_empty() {
+        true => phrase,
+        false => Phrase::jointes([phrase, socle::phrase!("{}", brouillons_refuses.iter().map(|c| c.refus.phrase.as_str()).collect::<Vec<_>>().join(" "))], " "),
     };
     let mut phrases: Vec<String> = Vec::new();
     for t in r.avertissements.iter().chain(r.informations.iter()).map(|a| &a.texte).chain(paies.iter().flat_map(|p| p.paie.textes())) {
