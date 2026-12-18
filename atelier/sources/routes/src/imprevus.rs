@@ -3705,15 +3705,16 @@ pub(crate) fn fins_en_retard_avant(ctx: &Contexte, mois: Mois, aujourdhui: Jour)
 
 /// Les contrats de la fiche `cle` qui couvrent `jour`, du plus ancien debut au plus recent : ceux de ses seuls
 /// engagements, chacun tel qu'il est ecrit (son engagement est un seul objet, qui dit sa fin la plus recente) ; ni ceux
-/// d'un autre salarie, ni un engagement retire ou tout entier repris d'un ancien logiciel, ni un engagement qui
-/// commence apres le mois du jour.
+/// d'un autre salarie, ni un engagement retire ou tout entier repris d'un ancien logiciel. Un imprevu pose d'avance
+/// trouve le contrat d'un mois a venir : aucun fichier n'est ecarte par son mois (un contrat commence avant le logiciel
+/// vit au premier mois ou il est saisi, `Stock::ou_vit`). La fin d'un contrat est une case partagee de sa carte
+/// (`Groupe::Partage`), qu'aucun avenant ne porte : `contrat()` dit deja la plus recente.
 fn contrats_au(ctx: &Contexte, cle: &IdSalarie, jour: Jour) -> R<Vec<ContratAuJour>> {
     let mut sorties: Vec<ContratAuJour> = Vec::new();
-    let present = socle::mois::Mois::du_jour(&ctx.aujourdhui);
     let siens = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?
         .objets()?
         .into_iter()
-        .filter(|o| o.carte().salarie.as_ref() == Some(cle) && !o.est_non_actif() && !o.importe_seul() && o.fichier <= present);
+        .filter(|o| o.carte().salarie.as_ref() == Some(cle) && !o.est_non_actif() && !o.importe_seul());
     for o in siens {
         let e = o.carte();
         let Some(contrat) = e.contrat()? else { continue };
