@@ -1,5 +1,5 @@
 //! La pile de bareme, de `bareme_du_statut` a `bareme_vm` : statut, nature du contrat, convention, sante, retraite,
-//! categorie, prevoyance, regime local, versement mobilite.
+//! categorie, prevoyance, regime local, versement mobilite, forfait social.
 //!
 //! Un bareme est une `forme_bareme::Pile` : chaque etage prend la pile et en rend une nouvelle. Un refus est une `String`.
 //!
@@ -8,7 +8,7 @@
 
 use crate::forme_bareme::{
     Contribution, CotisationDsn, CotisationModifiee, CotisationSupplementaire, FamilleDeCotisation, IdDeCotisation, ParametresDeLaReduction, Part, Pile, Rubrique, RubriqueModifiee,
-    TauxDate, VersementMobiliteEcrit, CADRE, CADRE_PERMANENT, CCN, MALADIE, MUTUELLE, PREVOYANCE, PREVOYANCE_T2, REGIME_LOCAL, RETRAITE_T1, VERSEMENT_MOBILITE,
+    TauxDate, VersementMobiliteEcrit, CADRE, CADRE_PERMANENT, CCN, FORFAIT_SOCIAL, MALADIE, MUTUELLE, PREVOYANCE, PREVOYANCE_T2, REGIME_LOCAL, RETRAITE_T1, VERSEMENT_MOBILITE,
 };
 use crate::assiette::Assiette;
 use crate::base_assujettie::BaseAssujettie;
@@ -1264,7 +1264,7 @@ pub fn bareme_convention(mut bar: Pile, ent: &EntrepriseLue, nat: Option<&Nature
 /// LA PILE ENTIERE, ET LE SEUL ENDROIT OU ELLE S'ECRIT : l'etablissement du
 /// salarie, le statut, le taux AT/MP, la nature, la convention, la CASC, la
 /// sante, la retraite en tranche 1, la categorie, la
-/// prevoyance, le regime local, le versement mobilite -- dans cet ordre.
+/// prevoyance, le regime local, le versement mobilite, le forfait social -- dans cet ordre.
 ///
 /// Le contrat dit s'il est declare a la caisse des Conges Spectacles (`caisse_conges::affilie`) : la caisse est un
 /// etage, pose juste apres la nature (`bareme_caisse_conges`).
@@ -1309,6 +1309,7 @@ pub fn bareme_applique(
     bar = bareme_regime_local(bar, fiche, sal)?;
     bar = bareme_non_resident(bar, sal)?;
     bar = bareme_vm(bar, sal)?;
+    bar = bareme_forfait_social(bar)?;
     Ok(bareme_taux_appliques(bar, &ent.taux_appliques))
 }
 
@@ -1611,6 +1612,28 @@ pub fn bareme_vm(mut bar: Pile, sal: &SalarieDuContrat) -> R<Pile> {
         code_insee: Some(vm.code_insee),
         paie_la_ligne: Some(VERSEMENT_MOBILITE),
         ..CotisationDsn::sur_le_brut(BaseAssujettie::BruteDeplafonnee, CodeCotisation81::VersementMobilite, org, Assiette::BrutX115, taux)
+    });
+    Ok(bar)
+}
+
+/// LE FORFAIT SOCIAL, au bulletin et dans la DSN (base 05, cotisation 071), quand la pile le porte (`Pile::forfait_social` :
+/// la compagnie atteint son seuil). Il est « à la charge de l’employeur » (BOSS, assiette generale, § 430) et porte sur les
+/// contributions de l'employeur aux garanties de prevoyance et de sante de la paie (`Assiette::ForfaitSocial`, que le
+/// calcul pose : BOSS, protection sociale complementaire, § 50).
+pub fn bareme_forfait_social(mut bar: Pile) -> R<Pile> {
+    let Some(fs) = bar.forfait_social.clone() else { return Ok(bar) };
+    let org = org_urssaf(&bar)?;
+    bar.rubriques_bulletin.push(Rubrique {
+        famille: Some(FamilleDeCotisation::du_moteur("AUTRES CONTRIBUTIONS DUES PAR L'EMPLOYEUR")),
+        libelle: Some("Forfait social".into()),
+        base: Some(Assiette::ForfaitSocial),
+        taux_pat: Some(TauxDate(fs.taux_pat)),
+        ..Rubrique::nommee(FORFAIT_SOCIAL)
+    });
+    bar.cotisations_dsn.push(CotisationDsn {
+        base78: Assiette::ForfaitSocial,
+        paie_la_ligne: Some(FORFAIT_SOCIAL),
+        ..CotisationDsn::sur_le_brut(fs.bloc78, fs.code81, org, Assiette::ForfaitSocial, fs.taux_pat)
     });
     Ok(bar)
 }

@@ -792,11 +792,11 @@ pub fn bases(p: &Paie, bar: &Pile) -> R<HashMap<Assiette, Montant>> {
         out.insert(Assiette::T1Journaliere, lue(Assiette::T1Journaliere)?);
     }
     // Les assiettes plafonnees d'un intermittent (`calcul::calculer`, 7.6) : les bases 02 et 07 portent ce que le
-    // bulletin a calcule, sur le meme plafond (point 22).
+    // bulletin a calcule, sur le meme plafond (point 22). L'assiette du forfait social, quand la paie le doit (7.6).
     for a in [
         Assiette::T1Mensuelle, Assiette::T2Mensuelle, Assiette::ApecMensuelle, Assiette::CetMensuelle, Assiette::PssPeriode,
         Assiette::T2Conventionnelle, Assiette::BrutPlafonne, Assiette::BrutX115Plafonne, Assiette::BrutChomage,
-        Assiette::T1MensuelleX115, Assiette::T1Annuelle, Assiette::T2Annuelle, Assiette::CetAnnuelle,
+        Assiette::T1MensuelleX115, Assiette::T1Annuelle, Assiette::T2Annuelle, Assiette::CetAnnuelle, Assiette::ForfaitSocial,
     ] {
         if b.contains_key(&a) {
             out.insert(a, lue(a)?);
@@ -994,6 +994,11 @@ pub fn cotisations(p: &Paie, bar: &BaremeDuMois) -> R<Vec<Cotisation>> {
     };
     for c in &bar.cotisations_dsn {
         if c.seuil_smic.map(|n| au_dela_du_seuil(bar.reduction_generale.as_ref(), avant_abattement, deduction, p.heures_travaillees, n)).transpose()? == Some(false) {
+            continue;
+        }
+        // Le forfait social d'une paie validee par un moteur qui ne le calculait pas : la paie n'en porte ni la base ni la
+        // ligne, et la DSN declare ce que la paie a calcule.
+        if c.base78 == Assiette::ForfaitSocial && !bases.contains_key(&Assiette::ForfaitSocial) {
             continue;
         }
         let bloc78 = c.bloc78;
@@ -4066,6 +4071,8 @@ fn assiette_declaree(cle: CleCtp, r: &Regularisation, part: &PartDeclaree, bar: 
         CleCtp::Assiette(A::CpfCdd) => Ok(somme_81(CODE81_CPF_CDD, &|x| x.base)),
         // Les 81.003 de la cotisation 128 deposee d'un permanent, comme `assiettes_ctp`.
         CleCtp::Assiette(A::CfpPermanent) => si(mensuelle, &|| Ok(somme_81(CODE81_CFP, &|x| x.base))),
+        // Les 81.003 de la cotisation 071 deposee, comme `assiettes_ctp`.
+        CleCtp::Assiette(A::ForfaitSocial) => Ok(somme_81(CODE81_FORFAIT_SOCIAL, &|x| x.base)),
         CleCtp::Assiette(A::BrutIntermittent) => si(!mensuelle, &|| Ok(brut)),
         CleCtp::Assiette(A::CsgIntermittent) => si(!mensuelle && !nr, &|| base(Assiette::Csg)),
         CleCtp::Assiette(A::TaPrincipale) => si(!zone, &|| if mensuelle && !caisse { Ok(brut) } else { base(Assiette::BrutX110) }),
@@ -4372,6 +4379,16 @@ fn assiettes_ctp(paies: &[&Paie], bar: &BaremeDuMois) -> R<HashMap<CleCtp, Monta
         }
     }
     out.insert(CleCtp::Assiette(A::CfpPermanent), cfp);
+    // Le forfait social (CTP 479, qualifiant 920) : la somme des 81.003 de la cotisation 071 que le nominatif de chaque
+    // paie declare (table d'equivalence de l'Urssaf : 479 -> base 05, cotisation 071,
+    // `atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv`).
+    let mut forfait_social = Montant::ZERO;
+    for p in paies {
+        for c in cotisations(p, bar)?.into_iter().filter(|c| c.code81 == Some(CODE81_FORFAIT_SOCIAL)) {
+            forfait_social += base_de_la_cotisation(&c);
+        }
+    }
+    out.insert(CleCtp::Assiette(A::ForfaitSocial), forfait_social);
     // La reduction generale que l'Urssaf recouvre (`reduction_a_l_urssaf`) : pour un permanent, CTP 668 « reduction
     // generale etendue », sa part securite sociale ET sa part chomage, comme pour le CDD d'usage hors des annexes, dont
     // l'Urssaf recouvre aussi le chomage (`chomage_a_l_urssaf`) ; pour un technicien intermittent des annexes, CTP 671,
@@ -4535,6 +4552,9 @@ const CODE81_CPF_CDD: CodeCotisation81 = CodeCotisation81::CpfCdd;
 /// (CFP) », fiche net-entreprises 2503) ; l'assiette de ses CTP de droit commun (959 sous onze salaries, 971 au-dela)
 /// est la somme de ses 81.003 chez les permanents (`AssietteDuBordereau::CfpPermanent`).
 const CODE81_CFP: CodeCotisation81 = CodeCotisation81::FormationProfessionnelle;
+/// Le forfait social au nominatif (« 071 - Contribution forfait social »), dont l'assiette du CTP 479 somme les 81.003
+/// (`AssietteDuBordereau::ForfaitSocial`).
+const CODE81_FORFAIT_SOCIAL: CodeCotisation81 = CodeCotisation81::ForfaitSocial;
 /// « 114 - Montant de réduction des heures supplémentaires/complémentaires » et « 021 - Déduction patronale au titre des
 /// heures supplémentaires » (cahier technique 2026.1, `atelier/reference/norme-dsn/texte/bloc-S21.G00.81.txt`, l. 191 et 281).
 const CODE81_REDUCTION_HEURES: CodeCotisation81 = CodeCotisation81::ReductionHeuresSupplementaires;

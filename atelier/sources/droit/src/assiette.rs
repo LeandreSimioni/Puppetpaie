@@ -71,6 +71,10 @@ assiettes! {
     BrutX115Plafonne = "brut_x115_plafonne",
     BrutPlafonneDfs = "brut_plafonne_dfs",
     BrutX115PlafonneDfs = "brut_x115_plafonne_dfs",
+    /// Les contributions de l'employeur aux garanties collectives de prevoyance et de sante de la paie : l'assiette du
+    /// forfait social (CSS L. 137-15 ; BOSS, protection sociale complementaire, § 50), que la paie ne porte que si la
+    /// pile le doit (`Pile::forfait_social`).
+    ForfaitSocial = "forfait_social",
     /// Une base de la DSN qui ne porte aucune assiette : elle vaut zero. Le calcul ne l'ecrit jamais dans une paie.
     Zero = "zero",
     /// Les deux termes du rapport du SMIC d'un mois d'absence (S21.G00.51, types 028 et 029).

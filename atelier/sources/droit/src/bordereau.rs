@@ -21,6 +21,9 @@ noms_fermes! {
         ChomagePermanent = "chomage_permanent",
         CpfCdd = "cpf_cdd",
         CfpPermanent = "cfp_permanent",
+        /// Le forfait social sur les contributions patronales de prevoyance (CTP 479) : la somme des 81.003 de la
+        /// cotisation 071 que le nominatif de chaque paie declare.
+        ForfaitSocial = "forfait_social",
         BrutIntermittent = "brut_intermittent",
         CsgIntermittent = "csg_intermittent",
         /// La taxe d'apprentissage des salaries d'un etablissement hors du Bas-Rhin, du Haut-Rhin et de la Moselle (CTP

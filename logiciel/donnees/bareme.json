@@ -11275,6 +11275,47 @@
   }
     }
   ],
+  "forfait_social": [
+    {
+      "depuis": "2025-01-01",
+      "valeur": {
+        "seuil": 11,
+        "taux_pat": 8.0,
+        "bloc78": "05",
+        "code81": "071",
+        "source": {
+          "sources": [
+            {
+              "fichier": "atelier/reference/sources/boss/boss-protection-sociale-complementaire-20260101.txt",
+              "emetteur": "boss",
+              "article": "BOSS, Protection sociale complémentaire, § 50",
+              "citation": "Elles sont en outre assujetties au forfait social aux taux applicables en fonction de la nature des garanties dans les conditions suivantes"
+            },
+            {
+              "fichier": "atelier/reference/sources/boss/boss-protection-sociale-complementaire-20260101.txt",
+              "emetteur": "boss",
+              "article": "BOSS, Protection sociale complémentaire, § 50, tableau",
+              "citation": "Contributions destinées au financement de la prévoyance dans les entreprises de 11 salariés et plus 8%"
+            },
+            {
+              "fichier": "atelier/reference/sources/boss/boss-assiette-generale-20260801.txt",
+              "emetteur": "boss",
+              "article": "BOSS, Assiette générale, § 480",
+              "citation": "les contributions patronales au financement de prestations complémentaires de prévoyance, pour les entreprises qui emploient moins de 11 salariés."
+            },
+            {
+              "fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv",
+              "emetteur": "urssaf",
+              "article": "Table d'équivalence CTP / DSN, CTP 479 depuis 2023",
+              "citation": "479;FORFAIT SOCIAL 8%;E;2023-01-01;05;;071"
+            }
+          ],
+          "raisonnement": "Le BOSS assujettit au forfait social les contributions de l'employeur au financement de la prévoyance complémentaire, à 8 % dans les entreprises de 11 salariés et plus, et l'en exclut sous ce seuil (§ 480). La table d'équivalence de l'Urssaf déclare le CTP 479 (forfait social 8 %) sous la base 05 et la cotisation 071 depuis 2023."
+        },
+        "note": "Le forfait social de 8 % sur les contributions de l'employeur aux garanties collectives de prévoyance et de santé (la part patronale de la prévoyance, des autres garanties et de la mutuelle : `engagement::calcul`, 7.3), dû par une compagnie qui atteint onze salariés (l'effectif de la sécurité sociale, L. 130-1 : cinq années civiles consécutives). Au bulletin, « Autres contributions dues par l'employeur » ; au nominatif, base 05 et cotisation 071 ; au bordereau, le CTP 479 (`organismes-base.json`). Non porté : la limite d'exclusion de l'assiette des cotisations (CSS D. 242-1 ; BOSS, protection sociale complémentaire, § 170-180), dont la part excédentaire sortirait de l'assiette du forfait social (§ 110)."
+      }
+    }
+  ],
   "non_residents": [
     {
       "depuis": "2026-01-01",

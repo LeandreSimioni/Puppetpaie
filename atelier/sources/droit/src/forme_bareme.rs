@@ -399,6 +399,10 @@ forme! {
         pub regime_local_alsace_moselle: Option<RegimeLocal>,
         #[serde(deserialize_with = "datee::facultative")]
         pub non_residents: Option<NonResidents>,
+        /// Le forfait social sur les contributions patronales de prevoyance : la pile d'une compagnie sous son seuil ne
+        /// le porte pas (`contexte::EpoquesDuBareme::empiler`), celle d'un contrat le pose (`bareme::bareme_forfait_social`).
+        #[serde(deserialize_with = "datee::facultative")]
+        pub forfait_social: Option<ForfaitSocial>,
         #[serde(deserialize_with = "datee::facultative")]
         pub tranches_de_la_retenue: Option<TranchesDeLaRetenue>,
         #[serde(deserialize_with = "datee::suite")]
@@ -896,6 +900,7 @@ pub const CET: IdDeCotisation = IdDeCotisation::du_moteur("cet");
 pub const PREVOYANCE_T2: IdDeCotisation = IdDeCotisation::du_moteur("prevoyance_t2");
 pub const VERSEMENT_MOBILITE: IdDeCotisation = IdDeCotisation::du_moteur("versement_mobilite");
 pub const REGIME_LOCAL: IdDeCotisation = IdDeCotisation::du_moteur("regime_local");
+pub const FORFAIT_SOCIAL: IdDeCotisation = IdDeCotisation::du_moteur("forfait_social");
 pub const CCN: IdDeCotisation = IdDeCotisation::du_moteur("ccn");
 pub const RETRAITE_T1: IdDeCotisation = IdDeCotisation::du_moteur("retraite_t1");
 /// Les lignes du bareme que le calcul lit par leur cle : la CSG deductible et la CSG-CRDS non deductible (le net fiscal,
@@ -1724,6 +1729,21 @@ forme! {
     pub struct RegimeLocal {
         #[serde(deserialize_with = "socle::grandeurs::lu::court::deserialize")]
         pub taux_sal: Taux,
+        pub code81: CodeCotisation81,
+    }
+}
+
+forme! {
+    /// LE FORFAIT SOCIAL SUR LES CONTRIBUTIONS PATRONALES DE PREVOYANCE (CSS L. 137-15 et L. 137-16 ; BOSS, protection
+    /// sociale complementaire, § 50) : son taux, et le seuil d'effectif sous lequel il n'est pas du (BOSS, assiette
+    /// generale, § 480), que l'effectif de la compagnie departage (`contexte::EffectifsParAnnee::atteint`). Sa base au
+    /// nominatif (`bloc78`) et sa cotisation (`code81`) ; son CTP du bordereau (479) est dans la table des CTP
+    /// (`organismes-base.json`).
+    pub struct ForfaitSocial {
+        pub seuil: socle::grandeurs::Effectif,
+        #[serde(deserialize_with = "socle::grandeurs::lu::court::deserialize")]
+        pub taux_pat: Taux,
+        pub bloc78: BaseAssujettie,
         pub code81: CodeCotisation81,
     }
 }

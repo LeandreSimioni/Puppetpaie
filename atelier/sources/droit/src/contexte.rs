@@ -1375,7 +1375,19 @@ impl EpoquesDuBareme {
                 )),
             ),
         };
-        let controle = controler(&pile, &v.fiche, &v.effectifs, &ou);
+        let mut controle = controler(&pile, &v.fiche, &v.effectifs, &ou);
+        // Le forfait social sur les contributions patronales de prevoyance n'est pas du par une compagnie de moins de onze
+        // salaries (BOSS, assiette generale, § 480 : « Le forfait social n’est pas dû sur : [...] les contributions
+        // patronales au financement de prestations complémentaires de prévoyance, pour les entreprises qui emploient moins
+        // de 11 salariés ») : sa pile ne le porte pas. L'effectif est celui du code de la securite sociale (L. 130-1 :
+        // « Au sens du présent code ») ; le controle l'a deja lu pour le plus petit seuil de la pile.
+        if let (Ok(()), Some(seuil)) = (&controle, pile.forfait_social.as_ref().map(|f| f.seuil)) {
+            match v.effectifs.atteint(seuil, v.annee) {
+                Ok(true) => {}
+                Ok(false) => pile.forfait_social = None,
+                Err(pourquoi) => controle = Err(pourquoi),
+            }
+        }
         Ok(Empile { pile: Arc::new(pile), controle })
     }
 

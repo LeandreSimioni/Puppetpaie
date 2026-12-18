@@ -1208,6 +1208,7 @@ impl Assiettes {
             | Assiette::BrutX115Plafonne
             | Assiette::BrutPlafonneDfs
             | Assiette::BrutX115PlafonneDfs
+            | Assiette::ForfaitSocial
             | Assiette::Zero
             | Assiette::RemunerationPercueHorsEna
             | Assiette::RemunerationHabituelleHorsEna
@@ -1857,6 +1858,11 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
     if let (Some(m), Some(pss)) = (mutuelle, pss_sante) {
         tranches_prev += pss.fois_taux(m).au_centime();
     }
+    // Les contributions de l'employeur aux garanties collectives de la paie : la part patronale de la prevoyance, des
+    // autres garanties et de la mutuelle. Elles entrent dans l'assiette de la CSG (7.4) et font celle du forfait social
+    // (7.6 : BOSS, protection sociale complementaire, § 50, « Ces contributions sont assujetties à la contribution sociale
+    // généralisée (CSG) [...]. Elles sont en outre assujetties au forfait social »).
+    let contributions_patronales = tranches_prev + base_prevoyance.fois_taux(taux_prev);
 
     // 7.4 : les assiettes, par rubrique de salaire. La CSG abat la part du brut sous quatre plafonds, le plafond de la
     // vieillesse, regularisee sur l'annee comme lui (CSS L. 136-2, I ; BOSS, assiette generale, § 290 :
@@ -1904,7 +1910,7 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
     let mut abattue_appliquee = abattue_csg;
     if brut.est_nul() {
         match par_rubrique.first_mut() {
-            Some(premiere) => premiere.csg = (premiere.csg + tranches_prev + base_prevoyance.fois_taux(taux_prev) - bar.abattement_de(abattue_csg)).au_centime(),
+            Some(premiere) => premiere.csg = (premiere.csg + contributions_patronales - bar.abattement_de(abattue_csg)).au_centime(),
             None => abattue_appliquee = Montant::ZERO,
         }
     }
@@ -2020,6 +2026,11 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
     bases.insert(Assiette::Csg, base_csg);
     bases.insert(Assiette::BrutX115, somme_de(&|b| b.x115));
     bases.insert(Assiette::BrutX110, somme_de(&|b| b.x110));
+    // L'assiette du forfait social, quand la pile le porte (`Pile::forfait_social` : la compagnie atteint son seuil) : les
+    // contributions de l'employeur aux garanties collectives de la paie (7.3).
+    if bar.forfait_social.is_some() {
+        bases.insert(Assiette::ForfaitSocial, contributions_patronales.au_centime());
+    }
     // Les tranches journalieres d'un intermittent (Audiens, Parametres : « le plafond applicable est le plafond journalier »).
     if let Some(pj) = plafond_journalier.filter(|_| !nat.mensuelle()) {
         let t1 = t1_du_contrat(pj);
@@ -2229,13 +2240,17 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
     // meme la tranche 1 de l'annee d'un intermittent (`t1_annuelle`) quand l'annee a deja passe le plafond annuel : la
     // paie est toute en tranche 2. La tranche B de Thalie Santé, nulle sous le plafond journalier : la DSN la declare a
     // 0 depuis les lignes de sa cotisation, sans la lire au bulletin. La tranche 1 d'un mois sans brut d'un permanent
-    // (`t1_mensuelle`) reste.
+    // (`t1_mensuelle`) reste. Le forfait social d'une paie sans contribution de l'employeur aux garanties collectives non
+    // plus : la DSN le declare a 0 depuis sa base.
     lignes.retain(|l| {
         let sans_t1 = retraite_sur_l_annee && l.est(&droit::forme_bareme::RETRAITE_T1);
         !(l.base.est_nulle()
             && l.montant_pat.est_nul()
             && l.montant_sal.est_nul()
-            && (sans_t1 || [droit::forme_bareme::RETRAITE_T2, droit::forme_bareme::APEC_T2, droit::forme_bareme::CET, droit::forme_bareme::THALIE_TB].iter().any(|id| l.est(id))))
+            && (sans_t1
+                || [droit::forme_bareme::RETRAITE_T2, droit::forme_bareme::APEC_T2, droit::forme_bareme::CET, droit::forme_bareme::THALIE_TB, droit::forme_bareme::FORFAIT_SOCIAL]
+                    .iter()
+                    .any(|id| l.est(id))))
     });
 
     // 7.9 : la reduction generale, apres les cotisations.
