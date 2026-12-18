@@ -191,15 +191,15 @@ async function principal() {
 }
 
 /** L'ÉCRAN SUIT CE QUE LE MOTEUR DIT, après un clic (tickets #1005, #1006, #1008) : chaque carte ouverte (en saisie, ou
- *  validée et rouverte) montre « Retirer cet engagement » (`retirer`, ou `annuler` d'une carte neuve) ou le refus de sa
- *  ligne à la place de ses gestes ; les étapes du mois affiché disent ce que la route `etat-du-mois` rend à cet instant
- *  (`lire`). Rend les écarts, en phrases. */
+ *  validée et rouverte) montre « Retirer cet engagement » (`retirer`, ou `annuler` d'une carte neuve) : une carte rendue
+ *  a toujours ses gestes, même quand ses états refusent ; les étapes du mois affiché disent ce que la route
+ *  `etat-du-mois` rend à cet instant (`lire`). Rend les écarts, en phrases. */
 async function ecranSuit(page, lire) {
   const ecarts = [];
   const sansRetirer = await page.$$eval("#engagements .engagement.brouillon, #engagements .engagement.en-modification",
-    (cartes) => cartes.filter((d) => !d.querySelector(".etats .retirer-engagement, .etats .v-annuler, .etats .encart.erreur")).length)
+    (cartes) => cartes.filter((d) => !d.querySelector(".etats .retirer-engagement, .etats .v-annuler")).length)
     .catch(() => 0);
-  if (sansRetirer) ecarts.push(`${sansRetirer} carte(s) ouverte(s) sans « Retirer cet engagement » ni le refus de sa ligne`);
+  if (sansRetirer) ecarts.push(`${sansRetirer} carte(s) ouverte(s) sans « Retirer cet engagement »`);
   const mois = await page.inputValue("#mois").catch(() => "");
   if (!mois || !(await page.isVisible("#actions-mois .etapes"))) return ecarts;
   const montre = await page.$$eval("#actions-mois .kase .quoi", (q) => q.map((x) => x.textContent.replace(/\s+/g, " ").trim()));

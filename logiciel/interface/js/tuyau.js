@@ -123,10 +123,14 @@ let LU_GENERATION = 0;
  *  `classe`, sa `phrase`, ce qu'il porte `a_part`). */
 function lireReponse(d) {
   if (!d) throw new Error(PHRASES_FENETRE.lecture_absente);
-  if (!d.ok) {
-    const e = new Error(d.refus.phrase); e.detail = d.refus; throw e;
-  }
+  if (!d.ok) throw erreurDuRefus(d.refus);
   return d.resultat;
+}
+
+/** UN REFUS QU'UNE RÉPONSE REND (`refus` : sa classe, sa phrase, ce qu'il dit à part), tel que la page le dit : une erreur
+ *  qui le porte (`detail`). */
+function erreurDuRefus(refus) {
+  const e = new Error(refus.phrase); e.detail = refus; return e;
 }
 
 /** Tout ce que l'écran de `mois` lit, en une demande (partagée si elle est déjà en route) : ce qui est écrit, que
