@@ -814,22 +814,25 @@ impl Metier {
     /// complement PCS-ESE et le cas de mise a disposition que la DSN en declare. La sienne, au catalogue ; pour un code
     /// de la nomenclature, celle du metier du catalogue qui declare ce code et fixe une nature : c'est le meme emploi
     /// sous son code declare (MAN010, que declare le mannequin, CAT-MANNEQUIN : CCN 3252, annexe V, art. 3.2.3, A,
-    /// KALIARTI000051948473 ; le relevé de la convention les nomme ensemble), et seulement sous une de ses conventions
-    /// (`FicheDuCatalogue::conventions`) : sous la convention `idcc` du contrat, ailleurs le code reste celui de la
-    /// nomenclature. `nature` : la nature du contrat quand elle est deja dite (la DSN d'un engagement) ; la fiche ne
-    /// vaut alors que si c'est celle qu'elle fixe, et un contrat fait sous une autre nature declare ce qu'il declarait.
-    /// `None` : la carte qui en prend la nature. Deux metiers du catalogue qui fixeraient un meme code se refusent
-    /// (`livree`) : la base livree le tient.
+    /// KALIARTI000051948473 ; le relevé de la convention les nomme ensemble). Une fiche qui fixe une nature, au catalogue
+    /// comme sous un code de la nomenclature, ne vaut que sous une de ses conventions (`FicheDuCatalogue::conventions`) :
+    /// la convention `idcc` du contrat ; ailleurs le metier ne fixe rien. `nature` : la nature du contrat quand elle est
+    /// deja dite (la DSN d'un engagement) ; une telle fiche ne vaut alors que si c'est celle qu'elle fixe, et un contrat
+    /// fait sous une autre nature declare ce qu'il declarait. `None` : la carte qui en prend la nature. Une fiche du
+    /// catalogue qui ne fixe aucune nature vaut toujours. Deux metiers du catalogue qui fixeraient un meme code se
+    /// refusent (`livree`) : la base livree le tient.
     pub fn fiche_de_son_emploi(&self, idcc: Option<&Idcc>, nature: Option<crate::natures::NatureDeContrat>) -> R<Option<FicheDuCatalogue>> {
+        let fixe_ici = |f: &FicheDuCatalogue, idcc: &Idcc| {
+            f.nature_du_contrat.is_some_and(|n| nature.is_none_or(|dite| dite == n)) && f.conventions.as_ref().is_some_and(|c| c.contains(idcc))
+        };
         match &self.fiche {
-            FicheDuMetier::Catalogue(f) => Ok(Some(f.clone())),
+            FicheDuMetier::Catalogue(f) if f.nature_du_contrat.is_none() => Ok(Some(f.clone())),
+            FicheDuMetier::Catalogue(f) => Ok(idcc.filter(|i| fixe_ici(f, i)).map(|_| f.clone())),
             FicheDuMetier::Nomenclature(_) => {
                 let Some(idcc) = idcc else { return Ok(None) };
                 let b = base()?;
                 let mut qui_le_fixent = b.emplois.iter().filter(|(_, f)| {
-                    f.nature_du_contrat.is_some_and(|n| nature.is_none_or(|dite| dite == n))
-                        && f.conventions.as_ref().is_some_and(|c| c.contains(idcc))
-                        && f.code_declare.as_ref().is_some_and(|v| v.code == self.code)
+                    fixe_ici(f, idcc) && f.code_declare.as_ref().is_some_and(|v| v.code == self.code)
                 });
                 let premiere = qui_le_fixent.next();
                 if let Some((c, _)) = qui_le_fixent.next() {
