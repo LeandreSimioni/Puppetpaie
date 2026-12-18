@@ -3856,9 +3856,10 @@ fn gestes_de_la_ligne(l: &Ligne, mois: Mois) -> crate::engagement::GestesDeLaCar
     }
 }
 
-/// Le refus d'une carte que l'ecran de `mois` ne montre pas.
+/// Le refus des etats d'une carte que l'ecran de `mois` ne montre pas (ses dates l'ont mise dans un autre mois) : il
+/// ne remplace que ses carres, et dit ou la retrouver.
 fn pas_a_l_ecran(mois: Mois) -> socle::echec::Echec {
-    socle::refus!("Cet engagement n'est pas dans {} : le mois se relit.", mois.libelle(Graphie::Accentuee))
+    socle::refus!("Cet engagement n'est pas dans {} : choisissez le mois de ses dates pour le voir.", mois.libelle(Graphie::Accentuee))
 }
 
 /// QUELLE CARTE DE L'ECRAN D'UN MOIS on rend (`CarteRendue`) : retiree par le geste, neuve (rien ne l'a encore ecrite),
