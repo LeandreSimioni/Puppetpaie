@@ -37,7 +37,6 @@ use std::sync::OnceLock;
 use regex::Regex;
 use serde::Serialize;
 
-use crate::caviardage::{self, Connus};
 use compagnie::incidents;
 use droit::contexte::Contexte;
 use droit::fiche::AnnexeConvention;
@@ -46,6 +45,8 @@ use engagement::ecarts_connus::EcartConnuConstate;
 use engagement::importe::LogicielDUnBulletin;
 use socle::echec::R;
 use socle::fichiers::{Empreinte, EmpreinteCourte};
+use socle::forme::{Mot, PhraseMasquee};
+use socle::masque::DetailMasque;
 
 /// L'endroit, dans le journal des incidents.
 pub const OU: &str = "ecarts_import";
@@ -54,7 +55,7 @@ pub const OU: &str = "ecarts_import";
 #[derive(Debug, Clone, PartialEq)]
 pub struct Rapport {
     pub genre: String,
-    pub resume: String,
+    pub resume: PhraseMasquee,
     pub detail: Detail,
 }
 
@@ -65,25 +66,27 @@ pub struct Rapport {
 pub enum Detail {
     Ecart {
         cotisation: RegroupementDeComparaison,
-        libelles: Vec<String>,
+        libelles: Vec<PhraseMasquee>,
+        /// Le code de ce qui differe, un mot du logiciel.
+        #[serde(serialize_with = "socle::masque::en_clair")]
         grandeur: &'static str,
         logiciel: LogicielDuRapport,
         idcc: Option<droit::fiche::Idcc>,
         annexe: Option<AnnexeConvention>,
-        /// L'organisation patronale de la compagnie, caviardee : un texte du rapport, plus une organisation.
-        organisation_patronale: Option<String>,
+        /// L'organisation patronale de la compagnie, masquee : un texte du rapport, plus une organisation.
+        organisation_patronale: Option<PhraseMasquee>,
         cas: Vec<Cas>,
     },
     NonComparee {
         sorte: SorteDeNonComparaison,
-        raison: String,
+        raison: PhraseMasquee,
         idcc: Option<droit::fiche::Idcc>,
         annexe: Option<AnnexeConvention>,
         cas: Vec<Cas>,
     },
     NonRattachees {
         logiciel: LogicielDuRapport,
-        libelles: Vec<String>,
+        libelles: Vec<PhraseMasquee>,
         idcc: Option<droit::fiche::Idcc>,
     },
 }
@@ -120,9 +123,16 @@ impl std::fmt::Display for LogicielDuRapport {
     }
 }
 
+/// Une cle de la table de lecture livree, ou « autre » : elle ne designe personne, en clair.
 impl Serialize for LogicielDuRapport {
     fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
-        s.serialize_str(self.dit())
+        socle::masque::en_clair(self.dit(), s)
+    }
+}
+
+impl socle::forme::Citable for LogicielDuRapport {
+    fn citation(&self) -> socle::forme::Citation {
+        socle::forme::Citation::en_clair(self.dit())
     }
 }
 
@@ -155,30 +165,24 @@ fn montant() -> &'static Regex {
     M.get_or_init(|| Regex::new(r"\d[\d\u{a0}\u{202f} .]*[,.]\d{2}\b").expect("motif d'un montant"))
 }
 
-/// Le caviardage des rapports (`caviardage::caviarder`), sur les noms connus de la compagnie : un meme texte (un mois, une
-/// nature, qui reviennent a chaque cas) ne se caviarde qu'une fois.
-struct Propre<'a> {
-    connus: &'a Connus,
-    vus: std::collections::HashMap<String, String>,
+/// LE MASQUE DES TEXTES D'UN RAPPORT (un libelle lu sur un bulletin, l'organisation patronale) : un texte d'une piece, qui
+/// ne garde que les mots du vocabulaire des pieces (`bulletin_lu::vocabulaire`) ; tout autre mot n'y garde que sa forme.
+struct Propre {
+    vocabulaire: &'static std::collections::HashSet<String>,
 }
 
-impl Propre<'_> {
-    fn texte(&mut self, texte: &str) -> String {
-        if let Some(t) = self.vus.get(texte) {
-            return t.clone();
-        }
-        let t = caviardage::caviarder(texte, self.connus).texte;
-        self.vus.insert(texte.to_string(), t.clone());
-        t
+impl Propre {
+    fn texte(&self, texte: &str) -> PhraseMasquee {
+        PhraseMasquee::avec_vocabulaire(texte, self.vocabulaire)
     }
 
-    fn textes(&mut self, l: &[String]) -> Vec<String> {
+    fn textes(&self, l: &[String]) -> Vec<PhraseMasquee> {
         l.iter().map(|x| self.texte(x)).collect()
     }
 
-    /// L'organisation patronale, caviardee comme tout texte du rapport : le texte caviarde n'est pas une organisation, il
+    /// L'organisation patronale, masquee comme tout texte du rapport : le texte masque n'est pas une organisation, il
     /// reste texte.
-    fn organisation(&mut self, x: Option<&droit::forme_bareme::OrganisationPatronale>) -> Option<String> {
+    fn organisation(&self, x: Option<&droit::forme_bareme::OrganisationPatronale>) -> Option<PhraseMasquee> {
         x.map(|o| self.texte(o.as_str()))
     }
 }
@@ -217,6 +221,7 @@ fn signatures_notees(racine: &Path) -> R<BTreeSet<EmpreinteCourte>> {
 /// ce qu'il dit.
 #[derive(Serialize)]
 struct DetailSigne<'a> {
+    #[serde(serialize_with = "socle::masque::en_clair")]
     signature: EmpreinteCourte,
     #[serde(flatten)]
     detail: &'a Detail,
@@ -257,7 +262,7 @@ impl<T> RegistreLu<T> {
     }
 
     /// Le meme registre, illisible : un incident le dit a l'editeur (`noter_registre_illisible`, nomme par `registre`).
-    fn dit_a_l_editeur(self, racine: &Path, registre: &str) -> RegistreLu<T> {
+    fn dit_a_l_editeur(self, racine: &Path, registre: &'static str) -> RegistreLu<T> {
         if let RegistreLu::Illisible(e) = &self {
             noter_registre_illisible(racine, registre, e);
         }
@@ -274,18 +279,20 @@ pub fn ecarts_connus_lus(racine: &Path) -> RegistreLu<BTreeMap<EmpreinteCourte, 
 /// UN REGISTRE DES ECARTS D'IMPORT QUI NE SE LIT PAS (`RegistreLu::Illisible`) : l'editeur le sait par un incident de
 /// fonctionnement, dont le genre nomme le registre et rien de la compagnie. Un incident qui ne se note pas se dit sur la
 /// sortie d'erreur.
-fn noter_registre_illisible(racine: &Path, registre: &str, e: &socle::echec::Echec) {
+fn noter_registre_illisible(racine: &Path, registre: &'static str, e: &socle::echec::Echec) {
     #[derive(Serialize)]
-    struct Illisible<'a> {
-        registre: &'a str,
-        raison: &'a str,
+    struct Illisible {
+        #[serde(serialize_with = "socle::masque::en_clair")]
+        registre: &'static str,
+        raison: PhraseMasquee,
     }
     let quoi = format!("registre illisible · {}", registre);
-    let resume = format!("Le registre {} ne se lit pas : {}", registre, e.phrase);
+    let resume = socle::cite!("Le registre {} ne se lit pas : {}", Mot(registre), e.phrase).masquee();
     let trace = compagnie::diagnostic::trace_du_refus(racine, Some(&e.ne), None);
-    let note = incidents::Note { nature: incidents::LOGICIEL, resume: &resume, ou: OU, quoi: &quoi, detail: Illisible { registre, raison: &e.phrase }, charge: None, trace: trace.as_deref(), sans_contexte: true };
+    let detail = DetailMasque::de(&Illisible { registre, raison: e.phrase.masquee() });
+    let note = incidents::Note { nature: incidents::LOGICIEL, resume: &resume, ou: OU, quoi: &quoi, detail, charge: None, trace: trace.as_deref(), sans_contexte: true };
     if let Err(x) = incidents::noter(racine, &note) {
-        eprintln!("Un registre des écarts d'import illisible ne se note pas au journal des incidents : {}", x.phrase);
+        eprintln!("Un registre des écarts d'import illisible ne se note pas au journal des incidents : {}", x.phrase.dite_ici());
     }
 }
 
@@ -333,9 +340,7 @@ fn rapports_de(ctx: &Contexte, comparaisons: &[Comparaison]) -> R<Vec<Rapport>> 
     let e = &ctx.entreprise;
     let (idcc, annexe, organisation) =
         (e.idcc.dite().cloned(), e.annexe_convention.dite().copied(), e.organisation_patronale.dite().cloned());
-    let mut connus = Connus::default();
-    ajouter_les_fiches(ctx, &mut connus)?;
-    let mut propre = Propre { connus: &connus, vus: Default::default() };
+    let propre = Propre { vocabulaire: crate::bulletin_lu::vocabulaire()? };
     // Le logiciel que le lecteur a reconnu au bulletin ; un autre se dit « autre ».
     let logiciel = |c: &Comparaison| LogicielDuRapport(c.logiciel.clone());
     let cas = |c: &Comparaison| Cas {
@@ -352,16 +357,18 @@ fn rapports_de(ctx: &Contexte, comparaisons: &[Comparaison]) -> R<Vec<Rapport>> 
     };
 
     let mut ecarts: BTreeMap<(RegroupementDeComparaison, CeQuiDiffere, LogicielDuRapport), (Vec<String>, Vec<Cas>)> = BTreeMap::new();
-    let mut refus: BTreeMap<(SorteDeNonComparaison, String), Vec<Cas>> = BTreeMap::new();
+    let mut refus: BTreeMap<(SorteDeNonComparaison, String), (PhraseMasquee, Vec<Cas>)> = BTreeMap::new();
     let mut seules: BTreeMap<LogicielDuRapport, Vec<String>> = BTreeMap::new();
     for c in comparaisons {
         match &c.ecarts {
             // Une case que la compagnie remplira : elle le voit (« Pour démarrer », la fiche), rien ne part.
             Err(non) if !non.sorte.dite_a_l_editeur() => {}
             Err(non) => {
-                let raison = montant().replace_all(&propre.texte(&non.raison.phrase), "<MONTANT>").into_owned();
+                // La raison masquee par ses types ; ses montants, en clair, deviennent un mot : deux paies refusees pour
+                // la meme raison font un seul rapport.
+                let raison = non.raison.phrase.masquee().remplacee(montant(), "<MONTANT>");
                 let x = Cas { logiciel: c.logiciel.clone(), taux_atmp: None, ..cas(c) };
-                refus.entry((non.sorte, raison)).or_default().push(x);
+                refus.entry((non.sorte, raison.texte().to_string())).or_insert_with(|| (raison, Vec::new())).1.push(x);
             }
             Ok(liste) => {
                 for e in liste {
@@ -393,21 +400,18 @@ fn rapports_de(ctx: &Contexte, comparaisons: &[Comparaison]) -> R<Vec<Rapport>> 
     for ((cotisation, grandeur, logiciel), (libelles, cas)) in ecarts {
         // CE QUE LE RESUME DIT SE LIT EN MOTS (il se montre a l'ecran, `diagnostic-etat`) : les libelles que le bulletin
         // imprime, ou le nom du total ; la cle de la cotisation reste dans le genre et le detail.
+        // Les libelles sont un texte de la piece (`Propre`) ; le reste, des mots du logiciel et des valeurs en clair.
         let nommee = match (&cotisation, libelles.is_empty()) {
-            (RegroupementDeComparaison::Total(t), _) => t.dit().to_string(),
-            (_, false) => libelles.join(" ; "),
-            (RegroupementDeComparaison::Autres, true) => "les autres contributions dues par l'employeur".to_string(),
-            (RegroupementDeComparaison::Convention, true) => "les cotisations de la convention collective".to_string(),
-            (RegroupementDeComparaison::Apec, true) => "l'Apec".to_string(),
-            (RegroupementDeComparaison::Cotisation(_), true) => "une cotisation que le bulletin ne nomme pas".to_string(),
+            (RegroupementDeComparaison::Total(t), _) => PhraseMasquee::mots(t.dit()),
+            (_, false) => propre.texte(&libelles.join(" ; ")),
+            (RegroupementDeComparaison::Autres, true) => PhraseMasquee::mots("les autres contributions dues par l'employeur"),
+            (RegroupementDeComparaison::Convention, true) => PhraseMasquee::mots("les cotisations de la convention collective"),
+            (RegroupementDeComparaison::Apec, true) => PhraseMasquee::mots("l'Apec"),
+            (RegroupementDeComparaison::Cotisation(_), true) => PhraseMasquee::mots("une cotisation que le bulletin ne nomme pas"),
         };
-        let resume = format!(
-            "Écart de calcul à l'import : {}, {}, bulletin {} ; {} paie(s).",
-            nommee,
-            grandeur.dite(),
-            logiciel,
-            cas.len()
-        );
+        let resume = PhraseMasquee::mots("Écart de calcul à l'import : ")
+            .puis(nommee)
+            .puis(socle::cite!(", {}, bulletin {} ; {} paie(s).", Mot(grandeur.dite()), logiciel, cas.len()).masquee());
         let genre = genre_d_un_ecart(&cotisation, grandeur, &logiciel);
         let detail = Detail::Ecart {
             cotisation,
@@ -419,19 +423,22 @@ fn rapports_de(ctx: &Contexte, comparaisons: &[Comparaison]) -> R<Vec<Rapport>> 
             organisation_patronale: propre.organisation(organisation.as_ref()),
             cas,
         };
-        sortie.push(Rapport { genre, resume: propre.texte(&resume), detail });
+        sortie.push(Rapport { genre, resume, detail });
     }
-    for ((sorte, raison), cas) in refus {
-        let resume = format!("Paie importée non comparée : {} ; {} paie(s).", raison, cas.len());
+    for ((sorte, _), (raison, cas)) in refus {
+        let resume = PhraseMasquee::mots("Paie importée non comparée : ").puis(raison.clone()).puis(socle::cite!(" ; {} paie(s).", cas.len()).masquee());
         let genre = format!("non comparée · {}", sorte.code());
-        let detail = Detail::NonComparee { sorte, raison: propre.texte(&raison), idcc: idcc.clone(), annexe, cas };
-        sortie.push(Rapport { genre, resume: propre.texte(&resume), detail });
+        let detail = Detail::NonComparee { sorte, raison, idcc: idcc.clone(), annexe, cas };
+        sortie.push(Rapport { genre, resume, detail });
     }
     for (logiciel, libelles) in seules {
-        let resume = format!("Lignes de cotisation non comparées (bulletin {}) : la table de lecture ne les rattache à aucune cotisation : {}.", logiciel, libelles.join(" ; "));
+        let resume = socle::cite!("Lignes de cotisation non comparées (bulletin {}) : la table de lecture ne les rattache à aucune cotisation : ", logiciel)
+            .masquee()
+            .puis(propre.texte(&libelles.join(" ; ")))
+            .puis_mots(".");
         let genre = format!("cotisation non rattachée · {}", logiciel);
         let detail = Detail::NonRattachees { logiciel, libelles: propre.textes(&libelles), idcc: idcc.clone() };
-        sortie.push(Rapport { genre, resume: propre.texte(&resume), detail });
+        sortie.push(Rapport { genre, resume, detail });
     }
     Ok(sortie)
 }
@@ -476,7 +483,7 @@ pub fn noter(ctx: &Contexte, rien_n_attend: droit::contexte::RienNAttend) -> R<u
         // CE QUI RECONNAIT UN RAPPORT DEJA NOTE : la signature de ce qu'il dit en entier (son resume et son detail), que
         // le registre des rapports notes garde ; le genre ne dit que la cause, pour que le serveur regroupe sous un meme
         // ticket tous les rapports d'une cause, d'une compagnie a l'autre.
-        let signature = Empreinte::des_octets(format!("{}|{}", r.resume, socle::ecriture::json_en_ligne(&r.detail)).as_bytes()).courte();
+        let signature = Empreinte::des_octets(format!("{}|{}", r.resume.texte(), socle::ecriture::json_en_ligne(&r.detail)).as_bytes()).courte();
         let deja_notee = match &signees {
             RegistreLu::Lu(s) => s.contains(&signature),
             RegistreLu::Illisible(_) => false,
@@ -485,14 +492,14 @@ pub fn noter(ctx: &Contexte, rien_n_attend: droit::contexte::RienNAttend) -> R<u
             continue;
         }
         let detail = DetailSigne { signature: signature.clone(), detail: &r.detail };
-        let note = incidents::Note { nature: incidents::LOGICIEL, resume: &r.resume, ou: OU, quoi: &r.genre, detail: &detail, charge: None, trace: None, sans_contexte: true };
+        let note = incidents::Note { nature: incidents::LOGICIEL, resume: &r.resume, ou: OU, quoi: &r.genre, detail: DetailMasque::de(&detail), charge: None, trace: None, sans_contexte: true };
         match incidents::noter(racine, &note) {
             Ok(Some(_)) => {
                 notes += 1;
                 neuves.insert(signature);
             }
             Ok(None) => {}
-            Err(e) => eprintln!("Un écart d'import ne se note pas au journal des incidents : {}", e.phrase),
+            Err(e) => eprintln!("Un écart d'import ne se note pas au journal des incidents : {}", e.phrase.dite_ici()),
         }
     }
     if let (RegistreLu::Lu(mut s), false) = (signees, neuves.is_empty()) {
@@ -524,45 +531,3 @@ pub fn noter(ctx: &Contexte, rien_n_attend: droit::contexte::RienNAttend) -> R<u
     Ok(notes)
 }
 
-/// Ce que les fiches de la compagnie disent de ses salaries, ajoute aux valeurs connues ; la compagnie, protegee.
-fn ajouter_les_fiches(ctx: &Contexte, c: &mut Connus) -> R<()> {
-    let pousser = |v: &mut Vec<String>, x: Option<String>| {
-        if let Some(x) = x.map(|t| t.trim().to_string()).filter(|t| !t.is_empty()) {
-            if !v.contains(&x) {
-                v.push(x);
-            }
-        }
-    };
-    for (_, f) in &ctx.salaries {
-        // Les cases que le releve compare, telles que la fiche les ecrit.
-        use droit::fiche::{CaseSalarie as S, FicheSaisie as _};
-        let t = |k: S| f.champs.ecrite(k.into()).mot().map(str::to_string);
-        for k in [S::Nom, S::NomAffichage] {
-            pousser(&mut c.noms, t(k));
-        }
-        pousser(&mut c.noms, t(S::CodeSalarie).filter(|x| x.chars().filter(|c| c.is_alphabetic()).count() >= 2));
-        for k in [S::Prenom, S::PrenomAffichage] {
-            pousser(&mut c.prenoms, t(k));
-        }
-        pousser(&mut c.nirs, t(S::Nir));
-        if let (Some(n), Some(k)) = (t(S::Nir), t(S::NirCle)) {
-            pousser(&mut c.nirs, Some(format!("{}{}", n, k)));
-        }
-        pousser(&mut c.naissances, t(S::DateNaissance));
-        for k in [S::Adresse, S::AdresseAffichage] {
-            pousser(&mut c.adresses, t(k));
-        }
-        pousser(&mut c.codes_postaux, t(S::CodePostal));
-        for k in [S::Commune, S::CommuneAffichage, S::LieuNaissance, S::LieuNaissanceAffichage] {
-            pousser(&mut c.communes, t(k));
-        }
-        pousser(&mut c.courriels, t(S::Email));
-        // Le numero est la partie `numero` de sa case (`droit::fiche::NumeroCongesSpectacles`).
-        pousser(&mut c.conges_spectacles, f.champs.ecrite_au_chemin(S::NumCongesSpectacles.into(), &["numero"]).mot().map(str::to_string));
-    }
-    let e = &ctx.entreprise;
-    for k in [e.raison_sociale.remplie(), e.nom_affichage.remplie(), e.adresse.remplie(), e.adresse_affichage.remplie(), e.complement_adresse.remplie(), e.complement_adresse_affichage.remplie(), e.code_postal.remplie(), e.commune.remplie(), e.commune_affichage.remplie()] {
-        pousser(&mut c.entreprise, k.map(String::from));
-    }
-    Ok(())
-}

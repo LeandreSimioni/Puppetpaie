@@ -676,7 +676,7 @@ impl Ord for MoisOuJour {
 
 impl serde::Serialize for MoisOuJour {
     fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
-        s.serialize_str(&self.to_string())
+        crate::masque::en_clair(self.to_string().as_str(), s)
     }
 }
 
@@ -702,7 +702,8 @@ impl std::fmt::Display for Mois {
 
 impl serde::Serialize for Mois {
     fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
-        s.serialize_str(&self.to_string())
+        // Un mois est en clair (`forme::Citable`) : le masque de l'editeur le prend tel quel (`masque::EN_CLAIR`).
+        crate::masque::en_clair(self.to_string().as_str(), s)
     }
 }
 

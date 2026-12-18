@@ -389,7 +389,7 @@ impl Trieur {
         let pret = socle::fichiers::effacer(&cible).and_then(|()| std::fs::create_dir_all(&cible).map_err(|e| socle::echec::du_disque(&cible, &e)));
         if let Err(e) = pret {
             f.sorte = Sorte::Illisible;
-            f.raison = Some(format!("le dossier de travail de l'archive ne se cree pas ({})", e.phrase));
+            f.raison = Some(format!("le dossier de travail de l'archive ne se cree pas ({})", e.phrase.dite_ici()));
             self.fichiers.push(f);
             return Ok(());
         }
@@ -448,7 +448,7 @@ impl Trieur {
                     r.taille = e.size();
                     r.raison = Some(match socle::fichiers::effacer(&chemin) {
                         Ok(()) => format!("entree d'archive qui ne s'extrait pas ({})", m),
-                        Err(n) => format!("entree d'archive qui ne s'extrait pas ({}), et ce qui en est sorti ne s'efface pas ({})", m, n.phrase),
+                        Err(n) => format!("entree d'archive qui ne s'extrait pas ({}), et ce qui en est sorti ne s'efface pas ({})", m, n.phrase.dite_ici()),
                     });
                     refusees.push(r);
                     if total > DECOMPRESSE_MAX {
@@ -508,7 +508,7 @@ fn lire_pdf(f: &mut Fichier, contrats: &[documents::contrat_ecrit::TitreDeContra
         }
         Err(crate::releve::Refus::Releve(e)) => {
             f.sorte = Sorte::Illisible;
-            f.raison = Some(format!("PDF dont le releve ne se lit pas ({})", e.phrase));
+            f.raison = Some(format!("PDF dont le releve ne se lit pas ({})", e.phrase.dite_ici()));
             return;
         }
     };

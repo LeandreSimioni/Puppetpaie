@@ -82,13 +82,15 @@ pub fn ranges(racine: &Path, empreinte: &EmpreinteCourte) -> R<MotsDeLaPiece> {
     let octets = socle::fichiers::octets(&f).map_err(|e| socle::echec::du_disque(&f, &e))?;
     socle::compteurs::compter(socle::compteurs::Compteur::FeuillesLues);
     let lu = match String::from_utf8(octets) {
-        Ok(texte) => socle::forme::lire_texte::<MotsRanges>(&texte, "Les mots lus sur une pièce scannée de l'import").map_err(|e| e.en_lignes()),
-        Err(_) => Err("ce n'est pas du texte (UTF-8)".to_string()),
+        Ok(texte) => socle::forme::lire_texte::<MotsRanges>(&texte, "Les mots lus sur une pièce scannée de l'import").map_err(|e| e.en_lignes_masquees()),
+        Err(_) => Err(socle::forme::PhraseMasquee::mots("ce n'est pas du texte (UTF-8)")),
     };
     Ok(match lu {
         Ok(m) => MotsDeLaPiece::Lus(m.pages),
         Err(cause) => {
-            compagnie::diagnostic::noter_moteur(&format!("Les mots lus d'une pièce scannée ne se relisent pas ({}) : {}", f.display(), cause));
+            compagnie::diagnostic::noter_moteur(
+                socle::cite!("Les mots lus d'une pièce scannée ne se relisent pas ({}) : ", f.display()).masquee().puis(cause),
+            );
             MotsDeLaPiece::Illisibles
         }
     })

@@ -732,8 +732,44 @@ fn ecrite() -> R<std::sync::Arc<TableEcrite>> {
     socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/bulletins-lecture-base.json"), "La table de lecture des bulletins ne se lit pas : le signaler au développeur.", Ok)
 }
 
+/// Les mots des pieces que la table de lecture des bulletins ne porte pas (AEM, certificat Congés Spectacles, AER
+/// Cinéma Spectacle), et les mots de liaison du francais : ils ne designent personne.
+const MOTS_DES_PIECES: &[&str] = &[
+    "A", "AU", "AUX", "DE", "DES", "DU", "D", "EN", "ET", "L", "LA", "LE", "LES", "OU", "PAR", "POUR", "SUR", "UN", "UNE",
+    "N", "NO", "NUM", "NUMERO", "NE", "NEE", "OUI", "NON", "TOTAL", "PAGE", "SUR",
+    "ATTESTATION", "ATTESTATIONS", "EMPLOYEUR", "MENSUELLE", "AEM", "AER", "CERTIFICAT", "EMPLOI", "CONGES", "SPECTACLES",
+    "SPECTACLE", "CINEMA", "AUDIENS", "FRANCE", "TRAVAIL", "POLE", "ARTISTE", "ARTISTES", "TECHNICIEN", "TECHNICIENS",
+    "INTERMITTENT", "INTERMITTENTS", "SALARIE", "SALARIEE", "NOM", "NOMS", "PRENOM", "PRENOMS", "NAISSANCE", "ADRESSE",
+    "COMMUNE", "CODE", "POSTAL", "SECURITE", "SOCIALE", "IDENTIFICATION", "IDENTIFIANT", "ADHERENT", "SIRET", "SIREN",
+    "APE", "NAF", "URSSAF", "CONVENTION", "COLLECTIVE", "IDCC", "LICENCE", "OBJET", "CONTRAT", "CONTRATS", "DATE",
+    "DATES", "DEBUT", "FIN", "PERIODE", "MOIS", "ANNEE", "CACHET", "CACHETS", "HEURE", "HEURES", "JOUR", "JOURS",
+    "SALAIRE", "SALAIRES", "BRUT", "BRUTS", "NET", "MONTANT", "CADRE", "NATURE", "MOTIF", "RUPTURE", "SIGNATURE",
+    "CACHET", "RAISON", "SOCIALE", "ENTREPRISE", "ETABLISSEMENT", "ORGANISME", "CAISSE", "RETRAITE", "PREVOYANCE",
+    "EMPLOYE", "EMPLOYEE", "QUALIFICATION", "FONCTION", "CATEGORIE", "PROFESSIONNELLE", "TRAVAILLES", "EFFECTUES",
+    "VERSES", "VERSE", "CERTIFIE", "EXACTES", "INFORMATIONS", "FAIT", "LE", "CACHET",
+];
+
+/// LE VOCABULAIRE DES PIECES, celui que le masque d'un texte lu sur une piece garde (`socle::forme::PhraseMasquee::
+/// avec_vocabulaire`) : chaque mot des textes de la table de lecture livree (`textes_de_la_table`), et `MOTS_DES_PIECES`.
+/// Une table qui ne se lit pas se refuse : rien ne se masque sans elle.
+pub fn vocabulaire() -> R<&'static std::collections::HashSet<String>> {
+    static V: std::sync::OnceLock<std::collections::HashSet<String>> = std::sync::OnceLock::new();
+    if let Some(v) = V.get() {
+        return Ok(v);
+    }
+    let mut v: std::collections::HashSet<String> = MOTS_DES_PIECES.iter().map(|m| m.to_string()).collect();
+    for s in textes_de_la_table()? {
+        for m in socle::masque::jeton().find_iter(&s) {
+            if m.as_str().chars().all(char::is_alphabetic) {
+                v.insert(socle::masque::plie(m.as_str()));
+            }
+        }
+    }
+    Ok(V.get_or_init(|| v))
+}
+
 /// LES TEXTES DE LA TABLE LIVREE, tels qu'ecrits : ses notes, ses libelles, ses signatures, les rubriques de ses lignes
-/// (le vocabulaire que le masque des incidents garde : `import::incident`).
+/// (le vocabulaire que le masque des incidents garde : `vocabulaire`).
 pub fn textes_de_la_table() -> R<Vec<String>> {
     let t = ecrite()?;
     let e = &t.entetes;

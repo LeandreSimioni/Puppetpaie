@@ -29,7 +29,6 @@
 //! (`ContratDitAutrement`) : la DSN vaut, et l'editeur voit que deux pieces d'un logiciel se lisent autrement.
 
 use std::collections::{BTreeSet, HashSet};
-use std::sync::OnceLock;
 
 use sha2::{Digest, Sha256};
 
@@ -44,40 +43,7 @@ pub(crate) const OU: &str = "importation";
 /// La trace d'un incident tient en 4 000 caracteres chez le serveur.
 const TRACE_MAX: usize = 4000;
 
-/// Les mots des pieces que la table de lecture des bulletins ne porte pas (AEM, certificat Congés Spectacles, AER
-/// Cinéma Spectacle), et les mots de liaison du francais : ils ne designent personne.
-const MOTS_DES_PIECES: &[&str] = &[
-    "A", "AU", "AUX", "DE", "DES", "DU", "D", "EN", "ET", "L", "LA", "LE", "LES", "OU", "PAR", "POUR", "SUR", "UN", "UNE",
-    "N", "NO", "NUM", "NUMERO", "NE", "NEE", "OUI", "NON", "TOTAL", "PAGE", "SUR",
-    "ATTESTATION", "ATTESTATIONS", "EMPLOYEUR", "MENSUELLE", "AEM", "AER", "CERTIFICAT", "EMPLOI", "CONGES", "SPECTACLES",
-    "SPECTACLE", "CINEMA", "AUDIENS", "FRANCE", "TRAVAIL", "POLE", "ARTISTE", "ARTISTES", "TECHNICIEN", "TECHNICIENS",
-    "INTERMITTENT", "INTERMITTENTS", "SALARIE", "SALARIEE", "NOM", "NOMS", "PRENOM", "PRENOMS", "NAISSANCE", "ADRESSE",
-    "COMMUNE", "CODE", "POSTAL", "SECURITE", "SOCIALE", "IDENTIFICATION", "IDENTIFIANT", "ADHERENT", "SIRET", "SIREN",
-    "APE", "NAF", "URSSAF", "CONVENTION", "COLLECTIVE", "IDCC", "LICENCE", "OBJET", "CONTRAT", "CONTRATS", "DATE",
-    "DATES", "DEBUT", "FIN", "PERIODE", "MOIS", "ANNEE", "CACHET", "CACHETS", "HEURE", "HEURES", "JOUR", "JOURS",
-    "SALAIRE", "SALAIRES", "BRUT", "BRUTS", "NET", "MONTANT", "CADRE", "NATURE", "MOTIF", "RUPTURE", "SIGNATURE",
-    "CACHET", "RAISON", "SOCIALE", "ENTREPRISE", "ETABLISSEMENT", "ORGANISME", "CAISSE", "RETRAITE", "PREVOYANCE",
-    "EMPLOYE", "EMPLOYEE", "QUALIFICATION", "FONCTION", "CATEGORIE", "PROFESSIONNELLE", "TRAVAILLES", "EFFECTUES",
-    "VERSES", "VERSE", "CERTIFIE", "EXACTES", "INFORMATIONS", "FAIT", "LE", "CACHET",
-];
-
-/// Le vocabulaire : chaque mot des textes de la table de lecture livree (`bulletin_lu::textes_de_la_table`), et
-/// `MOTS_DES_PIECES`. Une table qui ne se lit pas se refuse : rien ne se masque sans elle.
-fn vocabulaire() -> socle::echec::R<&'static HashSet<String>> {
-    static V: OnceLock<HashSet<String>> = OnceLock::new();
-    if let Some(v) = V.get() {
-        return Ok(v);
-    }
-    let mut v: HashSet<String> = MOTS_DES_PIECES.iter().map(|m| m.to_string()).collect();
-    for s in import::bulletin_lu::textes_de_la_table()? {
-        for m in jeton().find_iter(&s) {
-            if m.as_str().chars().all(char::is_alphabetic) {
-                v.insert(plie(m.as_str()));
-            }
-        }
-    }
-    Ok(V.get_or_init(|| v))
-}
+use import::bulletin_lu::vocabulaire;
 
 /// La famille d'un document : la suite des mots du vocabulaire de sa premiere page, et le logiciel reconnu.
 fn famille(premiere_page: Option<&str>, logiciel: Option<&str>, voc: &HashSet<String>) -> String {

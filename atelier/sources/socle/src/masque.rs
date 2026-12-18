@@ -55,6 +55,16 @@ pub fn masquer(texte: &str) -> String {
 /// le porte et qui part a l'editeur (`DetailMasque::de`) le prend tel quel.
 pub const DEJA_MASQUE: &str = "socle::masque::DejaMasque";
 
+/// LE NOM DE CE QUI PART EN CLAIR : un champ d'une forme dont le type est en clair (un mois, un code, une convention : ce
+/// que `forme::Citable` dit en clair) s'ecrit par `en_clair`, et `DetailMasque::de` le prend tel quel. En JSON, rien ne
+/// change : `serde_json` ecrit une structure a un champ comme ce champ.
+pub const EN_CLAIR: &str = "socle::masque::EnClair";
+
+/// `#[serde(serialize_with = "socle::masque::en_clair")]` : le champ, en clair a travers le masque (`EN_CLAIR`).
+pub fn en_clair<T: serde::Serialize + ?Sized, S: serde::Serializer>(v: &T, s: S) -> Result<S::Ok, S::Error> {
+    s.serialize_newtype_struct(EN_CLAIR, v)
+}
+
 /// Le nom sous lequel un nombre ecrit en son texte (`serde_json`, `arbitrary_precision` ; un `Decimal`) se serialise.
 const NOMBRE_EN_TEXTE: &str = "$serde_json::private::Number";
 
@@ -203,7 +213,7 @@ impl serde::Serializer for Masqueur {
         Ok(Value::String(variante.to_string()))
     }
     fn serialize_newtype_struct<T: serde::Serialize + ?Sized>(self, nom: &'static str, v: &T) -> Result<Value, ErreurDuMasque> {
-        match nom == DEJA_MASQUE {
+        match nom == DEJA_MASQUE || nom == EN_CLAIR {
             true => telle_quelle(v),
             false => v.serialize(self),
         }

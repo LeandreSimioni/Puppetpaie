@@ -1386,7 +1386,8 @@ pub(crate) fn jour_iso(texte: &str) -> Option<Jour> {
 /// Les autres formats de `lire` sont ceux d'une saisie ou d'une piece, qui se lisent avant d'entrer dans une donnee.
 impl serde::Serialize for Jour {
     fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
-        s.serialize_str(&self.iso())
+        // Un jour est en clair (`forme::Citable`) : le masque de l'editeur le prend tel quel (`masque::EN_CLAIR`).
+        crate::masque::en_clair(self.iso().as_str(), s)
     }
 }
 

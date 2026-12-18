@@ -14,9 +14,16 @@
 macro_rules! cle_opaque {
     ($(#[$m:meta])* pub struct $nom:ident, $quoi:literal;) => {
         $(#[$m])*
-        #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize)]
-        #[serde(try_from = "String", into = "String")]
+        #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize)]
+        #[serde(try_from = "String")]
         pub struct $nom(std::borrow::Cow<'static, str>);
+
+        /// Une cle s'ecrit en son texte, en clair : le masque de l'editeur la prend telle quelle (`socle::masque::EN_CLAIR`).
+        impl serde::Serialize for $nom {
+            fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+                socle::masque::en_clair(self.0.as_ref(), s)
+            }
+        }
 
         impl $nom {
             /// La cle ecrite `texte` ; vide ou entouree de blancs, elle se refuse.

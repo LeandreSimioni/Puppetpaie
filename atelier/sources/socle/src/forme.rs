@@ -341,6 +341,12 @@ impl PhraseMasquee {
         self
     }
 
+    /// La phrase, ce que `motif` trouve remplace par les mots `par` : elle reste masquee (un regroupement qui ne doit pas
+    /// distinguer deux montants les remplace par un mot).
+    pub fn remplacee(self, motif: &regex::Regex, par: &'static str) -> PhraseMasquee {
+        PhraseMasquee(motif.replace_all(&self.0, par).into_owned())
+    }
+
     /// La phrase coupee a ses `n` premiers caracteres.
     pub fn coupee(self, n: usize) -> PhraseMasquee {
         PhraseMasquee(self.0.chars().take(n).collect())

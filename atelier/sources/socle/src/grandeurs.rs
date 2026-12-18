@@ -1829,8 +1829,9 @@ pub mod ecrit {
     macro_rules! ecriture {
         () => {
             pub fn serialize<G: Grandeur, S: serde::Serializer>(g: &G, s: S) -> Result<S::Ok, S::Error> {
+                // Une grandeur est en clair : le masque de l'editeur la prend telle quelle (`masque::EN_CLAIR`).
                 match texte(*g) {
-                    Ok(t) => s.serialize_str(&t),
+                    Ok(t) => crate::masque::en_clair(t.as_str(), s),
                     Err(e) => Err(serde::ser::Error::custom(e)),
                 }
             }
@@ -1925,7 +1926,7 @@ pub mod ecrit {
         use crate::grandeurs::Grandeur;
 
         pub fn serialize<G: Grandeur, S: serde::Serializer>(g: &G, s: S) -> Result<S::Ok, S::Error> {
-            s.serialize_str(&texte(*g))
+            crate::masque::en_clair(texte(*g).as_str(), s)
         }
 
         /// Le meme texte, la ou une forme l'ecrit sans son attribut (une valeur d'un dictionnaire).
