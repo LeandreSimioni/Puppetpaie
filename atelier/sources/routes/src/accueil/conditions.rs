@@ -126,8 +126,19 @@ fn texte_du_bloc(brut: &str) -> R<String> {
     Ok(s.split_ascii_whitespace().collect::<Vec<_>>().join(" "))
 }
 
-/// LES CONDITIONS LUES DANS `page` : le contenu de `<main>`, bloc par bloc (`h1`, `h2`, `p`), le texte des balises
-/// qu'un bloc contient (un lien) compris, le pied (`p class="pied"`) en moins.
+/// Ce que la page dit hors d'un bloc : des blancs, rien d'autre.
+fn hors_des_blocs(texte: &str) -> R<()> {
+    match texte.trim().is_empty() {
+        true => Ok(()),
+        false => Err(defaut(&format!("du texte hors d'un paragraphe : « {} »", texte.trim()))),
+    }
+}
+
+/// LES CONDITIONS LUES DANS `page` : le contenu de `<main>`, bloc par bloc (`h1`, `h2`, `p`), le texte d'un lien qu'un
+/// bloc contient compris, le pied (`p class="pied"`) en moins. Hors des blocs, seul le logo (un lien autour de son
+/// dessin, sans texte). Toute autre balise (une liste, un `h3`), et tout texte hors d'un bloc, se refusent au lieu de se
+/// perdre : le texte des conditions ne peut pas en perdre un mot (`les_conditions_du_site_se_lisent` le tient avant
+/// qu'il parte).
 fn lire(page: &str) -> R<ConditionsDUtilisation> {
     let debut = page.find("<main>").ok_or_else(|| defaut("pas de <main>"))? + "<main>".len();
     let fin = debut + page[debut..].find("</main>").ok_or_else(|| defaut("pas de </main>"))?;
@@ -137,8 +148,9 @@ fn lire(page: &str) -> R<ConditionsDUtilisation> {
     let mut i = 0;
     while let Some(rel) = corps[i..].find('<') {
         let lt = i + rel;
-        if let Some((_, texte)) = ouvert.as_mut() {
-            texte.push_str(&corps[i..lt]);
+        match ouvert.as_mut() {
+            Some((_, texte)) => texte.push_str(&corps[i..lt]),
+            None => hors_des_blocs(&corps[i..lt])?,
         }
         let gt = lt + corps[lt..].find('>').ok_or_else(|| defaut("une balise sans « > »"))?;
         let balise = &corps[lt + 1..gt];
@@ -163,12 +175,17 @@ fn lire(page: &str) -> R<ConditionsDUtilisation> {
                 let (b, brut) = ouvert.take().ok_or_else(|| defaut("un bloc fermé sans être ouvert"))?;
                 blocs.push((b, texte_du_bloc(&brut)?));
             }
-            (None, _) => {}
+            // Un lien : dans un bloc, son texte en est ; hors des blocs, celui du logo.
+            (None, _) if nom == "a" => {}
+            // Le dessin du logo, hors des blocs : il n'a pas de texte.
+            (None, _) if ouvert.is_none() && matches!(nom.as_str(), "svg" | "path" | "circle") => {}
+            (None, _) => return Err(defaut(&format!("la balise « <{}> », que ce lecteur ne connaît pas", balise))),
         }
     }
     if ouvert.is_some() {
         return Err(defaut("un bloc qui ne se ferme pas"));
     }
+    hors_des_blocs(&corps[i..])?;
     let mut blocs = blocs.into_iter().filter(|(b, _)| !matches!(b, Bloc::Pied));
     let titre = match blocs.next() {
         Some((Bloc::Titre, t)) => t,
@@ -249,11 +266,14 @@ pub(crate) fn accepter(inst: &Path) -> R<Acceptees> {
 
 #[cfg(test)]
 mod tests {
-    /// La page du site se lit : un titre, des parties, chacune avec ce qu'elle dit.
+    /// La page du site se lit : un titre, des parties, chacune avec ce qu'elle dit. Ce que le lecteur ne connaît pas
+    /// (une liste, du texte hors d'un paragraphe) se refuse au lieu de se perdre.
     #[test]
     fn les_conditions_du_site_se_lisent() {
         let c = super::livrees().unwrap();
         assert!(!c.titre.is_empty() && !c.tete.is_empty());
         assert!(c.parties.iter().all(|(t, ps)| !t.is_empty() && !ps.is_empty()));
+        assert!(super::lire("<main><h1>T</h1><h2>P</h2><p>a</p><ul><li>b</li></ul></main>").is_err());
+        assert!(super::lire("<main><h1>T</h1><h2>P</h2><p>a</p>b</main>").is_err());
     }
 }
