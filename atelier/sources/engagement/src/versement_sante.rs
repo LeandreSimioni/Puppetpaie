@@ -78,7 +78,7 @@ pub(crate) fn du_mois(ctx: &Contexte, e: &Carte, mois: Mois, deja: &[LignePaie])
     let Some(reference) = bar.versement_sante.as_ref().filter(|r| r.annee == mois.annee()) else {
         return Err(socle::echec::cle(
             format!(
-                "{} : le montant de référence du versement santé de {} (arrêté annuel, CSS D. 911-8) n'est pas dans le logiciel. Le signaler au développeur.",
+                "{} : le logiciel n'a pas le montant du versement santé de {}. Mettre le logiciel à jour.",
                 qui,
                 mois.annee()
             ),
