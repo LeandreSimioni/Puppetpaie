@@ -55,13 +55,21 @@ const SANS_FORME: &str = "la valeur n'a pas la forme attendue";
 /// phrase du logiciel n'ecrit.
 pub const A_CITER: &str = "\u{0}";
 
-/// UNE PHRASE DE REFUS QUI SAIT OU ELLE CITE CE QUI A ETE TAPE : des mots du logiciel, et la valeur venue, a sa place.
-/// La personne la lit entiere (`dite`) ; ce qui part a l'editeur la porte avec la valeur masquee comme la charge
-/// (`sans_la_valeur`). Un message qu'un type a ecrit sans dire ou il cite (`Error::custom`, hors de `refus_qui_cite`)
-/// ne se dit qu'a la personne : a l'editeur, et la ou rien ne se cite, il devient « la valeur n'a pas la forme
-/// attendue ». Elle s'ecrit comme la personne la lit (le refus d'une route, que la page et le LLM lisent).
+/// UNE PHRASE DE REFUS QUI SAIT CE QU'ELLE CITE : des mots du logiciel, et chaque valeur venue d'ailleurs (ce qui a ete
+/// tape, un nom, un chemin, un nombre), a sa place. C'est la phrase de tout echec (`echec::Echec::phrase`). Elle ne
+/// se fait que par ses constructeurs : des mots ecrits dans le code (`mots`, `From<&'static str>`), une valeur citee
+/// (`citee`), un gabarit de `format!` (`cite!`, `du_format` : chaque valeur inseree y est citee), un message libre
+/// (`libre`) ; aucun ne prend un texte compose sans dire qu'il le cite. La personne la lit entiere (`dite`, et elle se
+/// lit comme un `String`) ; ce qui part a l'editeur la porte valeur masquee (`masquee`, `sans_la_valeur`). Un message
+/// qu'un type a ecrit sans dire ou il cite (`Error::custom`, hors de `refus_qui_cite`) ne se dit qu'a la personne : a
+/// l'editeur, et la ou rien ne se cite, il devient « la valeur n'a pas la forme attendue ». Elle s'ecrit comme la
+/// personne la lit (le refus d'une route, que la page et le LLM lisent).
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct PhraseQuiCite(Vec<MorceauDePhrase>);
+pub struct PhraseQuiCite {
+    morceaux: Vec<MorceauDePhrase>,
+    /// La phrase entiere, faite une fois (`en(Dire::Entiere)`) : ce que la personne lit.
+    dite: String,
+}
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 enum MorceauDePhrase {
@@ -83,24 +91,46 @@ enum Dire<'a> {
 }
 
 impl PhraseQuiCite {
-    /// Des mots du logiciel, qui ne citent rien.
-    pub fn mots(t: impl Into<String>) -> PhraseQuiCite {
-        PhraseQuiCite(vec![MorceauDePhrase::Mots(t.into())])
+    /// La phrase de ces morceaux, sa forme entiere faite une fois.
+    fn de(morceaux: Vec<MorceauDePhrase>) -> PhraseQuiCite {
+        let mut p = PhraseQuiCite { morceaux, dite: String::new() };
+        p.dite = p.en(&Dire::Entiere);
+        p
     }
 
-    /// Ce qui a ete tape, `valeur`, seul.
+    /// DES MOTS ECRITS DANS LE CODE, qui ne citent rien. Un texte compose (`format!`) ne s'y met pas : il cite ce qu'il
+    /// insere (`cite!`).
+    pub fn mots(t: &'static str) -> PhraseQuiCite {
+        PhraseQuiCite::de(vec![MorceauDePhrase::Mots(t.to_string())])
+    }
+
+    /// CE QUI EST VENU D'AILLEURS, `valeur`, seul et cite tout entier : ce qui a ete tape, un nom, un chemin, un texte relu
+    /// dont on ne sait rien.
     pub fn citee(valeur: impl Into<String>) -> PhraseQuiCite {
-        PhraseQuiCite(vec![MorceauDePhrase::Citee(valeur.into())])
+        PhraseQuiCite::de(vec![MorceauDePhrase::Citee(valeur.into())])
+    }
+
+    /// LA PHRASE QU'UN `format!` A FAITE (`rempli`) DE SON GABARIT `gabarit` (le texte litteral, ses `{}` a la place de
+    /// chaque valeur) : ce qui y est identique au gabarit sont des mots du logiciel, chaque valeur inseree est citee. La
+    /// seule porte de `cite!`. Un texte qui ne suit pas son gabarit (aucun `format!` ne le rend) est cite tout entier.
+    #[doc(hidden)]
+    pub fn du_format(gabarit: &'static str, rempli: String) -> PhraseQuiCite {
+        let fixes = fixes_du_gabarit(gabarit);
+        match aligner(&fixes, &rempli) {
+            Some(morceaux) => PhraseQuiCite::de(morceaux),
+            None => PhraseQuiCite::citee(rempli),
+        }
     }
 
     /// La phrase suivie de `autre`.
-    pub fn puis(mut self, autre: PhraseQuiCite) -> PhraseQuiCite {
-        self.0.extend(autre.0);
-        self
+    pub fn puis(self, autre: PhraseQuiCite) -> PhraseQuiCite {
+        let mut morceaux = self.morceaux;
+        morceaux.extend(autre.morceaux);
+        PhraseQuiCite::de(morceaux)
     }
 
     /// La phrase suivie des mots `t`.
-    pub fn puis_mots(self, t: impl Into<String>) -> PhraseQuiCite {
+    pub fn puis_mots(self, t: &'static str) -> PhraseQuiCite {
         self.puis(PhraseQuiCite::mots(t))
     }
 

@@ -25,3 +25,6 @@ ureq = { workspace = true }
 # Les classeurs .xlsx qu'on lit (`lecture_xlsx`) : une archive zip de XML.
 zip = { workspace = true }
 roxmltree = { workspace = true }
+# Le masque de ce qui part a l'editeur (`masque`) : les mots et les codes de rubrique DSN d'un texte ; sans les
+# optimisations par defaut, qui pesent sur le binaire.
+regex = { version = "1", default-features = false, features = ["std", "unicode"] }
