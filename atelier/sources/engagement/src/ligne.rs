@@ -463,18 +463,6 @@ fn quantites_de_ses_jours(quantite: Option<QuantiteDeLigne>, dates: &[DateDeLign
     }
 }
 
-/// La somme des quantites `quantites`, d'une meme unite ; `None` : aucune, ou deux unites, qui ne s'ajoutent pas.
-fn somme_des(quantites: impl IntoIterator<Item = QuantiteDeLigne>) -> Option<QuantiteDeLigne> {
-    let mut somme: Option<QuantiteDeLigne> = None;
-    for q in quantites {
-        somme = Some(match somme {
-            None => q,
-            Some(s) => s.plus(q)?,
-        });
-    }
-    somme
-}
-
 /// UNE LIGNE DE FRAIS AU FORFAIT (nature `frais`, `saisie` : `quantite`, `taux`) : son territoire hors de la metropole
 /// (`TerritoireHorsMetropole` ; `null` : la metropole), le pays d'une journee a l'etranger, et ses cases cochees. Elle se
 /// lit par sa forme ecrite (`FraisEcrit`), qui porte une ligne de repas ecrite avant que ses cases se cochent jour par
@@ -2065,20 +2053,14 @@ impl LignePaie {
     /// ou un jour), et le calcul ne lit que la quantite ecrite. Des heures ne se deduisent pas d'un nombre de jours : un
     /// jour ajoute a une ligne d'heures arrive vide, comme dit plus haut.
     ///
-    /// SES JOURS DES MOIS SUIVANTS (Leandre, 18/12/2026, #941 : la quantite d'une ligne se repartit sur tous ses jours
-    /// coches, quel que soit leur mois ; 105 h du 18/01 au 05/02, 10 jours en janvier et 5 en fevrier : 70 h en janvier,
-    /// 35 h en fevrier). Chacun porte sa part, que la ligne de son mois reprend (`crate::lignes_du_planning`) ; la carte de
-    /// chaque mois montre ce qui lui revient. Une quantite que la ligne dit se repartit ainsi sur ses jours du mois et
-    /// ceux d'apres tant qu'aucun de ceux d'apres ne dit la sienne (on vient de les cocher) ; des qu'ils disent la leur,
-    /// elle est celle du mois, et ne se repartit que sur ses jours du mois : renvoyee telle qu'elle s'ecrit, elle ne
-    /// change pas. La quantite que personne n'a dite (une par jour coche) en propose une a chacun d'eux aussi.
+    /// Quand ses jours comptent (les deux premiers cas), un jour qui dit sa quantite dans une autre unite que la ligne, sur
+    /// une ligne qui ne se compte pas jour par jour, ou un jour d'un mois suivant (il la dit dans la carte de son mois, ou
+    /// sa ligne vient, `lignes_du_planning`) se refuse en le nommant.
     ///
-    /// Quand ses jours comptent (les deux premiers cas), un jour qui dit sa quantite dans une autre unite que la ligne, ou
-    /// sur une ligne qui ne se compte pas jour par jour, se refuse en le nommant.
-    ///
-    /// Elle s'ecrit sous sa seule forme : des jours du mois dont les quantites sont la repartition de son total ne les
-    /// disent pas (`quantites_des_jours` les relit telles), ils ne les disent que quand ils en different (un jour modifie,
-    /// un jour vide). Une ligne qui ne se compte pas jour par jour ne porte aucune quantite de jour. Ses heures par unite (le forfait d'un cachet) ne changent pas. Chaque jour garde son lieu et son detail ; une
+    /// Elle s'ecrit sous sa seule forme : des jours dont les quantites sont la repartition de son total ne les disent pas
+    /// (`quantites_des_jours` les relit telles), ils ne les disent que quand ils en different (un jour modifie, un jour
+    /// vide). Une ligne qui ne se compte pas jour par jour, et un jour d'un mois suivant, ne portent aucune quantite de
+    /// jour. Ses heures par unite (le forfait d'un cachet) ne changent pas. Chaque jour garde son lieu et son detail ; une
     /// ligne qui n'est pas du travail (une autre nature que `salaire`) ne porte le detail d'aucun jour.
     fn jours_tenus(self, donnee: Option<Option<QuantiteDeLigne>>, r: &droit::catalogue::Rubrique) -> R<LignePaie> {
         let unite = r.unite;
@@ -2111,12 +2093,10 @@ impl LignePaie {
             };
         }
         let tapee = !dits.is_empty() && donnee.is_some_and(|q| somme != Some(q));
-        // Ce que disent ses jours des mois suivants : leur part, dans l'unite de la ligne.
-        let a_venir: Vec<QuantiteDeLigne> = self.planning().iter().filter_map(DateDeLigne::quantite).collect();
-        if !a_venir.is_empty() && QuantiteDeLigne::se_compte_par_jour(unite) && a_venir.iter().any(|q| q.unite() != unite) {
-            return Err(socle::refus!("la ligne « {} » : la quantité de chaque jour se dit dans l'unité de sa rubrique ({}).", r.libelle, unite));
-        }
         if !tapee {
+            if self.planning().iter().any(|d| d.quantite().is_some()) {
+                return Err(socle::refus!("un jour d'un mois suivant ne dit pas sa quantité : elle se dit dans la carte de son mois."));
+            }
             if !dits.is_empty() && !QuantiteDeLigne::se_compte_par_jour(unite) {
                 return Err(socle::refus!("la ligne « {} » ne se compte pas jour par jour : ses jours ne disent pas de quantité.", r.libelle));
             }
@@ -2124,43 +2104,37 @@ impl LignePaie {
                 return Err(socle::refus!("la ligne « {} » : la quantité de chaque jour se dit dans l'unité de sa rubrique ({}).", r.libelle, unite));
             }
         }
+        let planning: Vec<DateDeLigne> = self.planning().iter().map(|d| d.portant(None)).collect();
         if !QuantiteDeLigne::se_compte_par_jour(unite) || self.quantite_dite().is_none() {
-            let sans = |x: &[DateDeLigne]| x.iter().map(|d| d.portant(None)).collect::<Vec<_>>();
-            return Ok(self.avec_les_jours(sans(self.dates()), sans(self.planning())));
+            let dates: Vec<DateDeLigne> = self.dates().iter().map(|d| d.portant(None)).collect();
+            return Ok(self.avec_les_jours(dates, planning));
         }
         let n = self.dates().len();
         // Une par jour coche, quand l'unite se compte ainsi (`par_dates`) ; `None` : des heures, des repas, un autre forfait.
         let une_par_jour = QuantiteDeLigne::par_dates(r, 1);
-        // Ses jours des mois suivants viennent d'etre coches : aucun ne dit encore sa part.
-        let a_repartir_apres = a_venir.is_empty() && !self.planning().is_empty() && n > 0;
-        let (quantite, parts, planning): (Option<QuantiteDeLigne>, Vec<Option<QuantiteDeLigne>>, Vec<DateDeLigne>) = if tapee || dits.is_empty() {
-            let (q, proposee) = match self.quantite_dite().flatten() {
-                Some(q) => (Some(q), false),
+        let (quantite, parts): (Option<QuantiteDeLigne>, Vec<Option<QuantiteDeLigne>>) = if tapee || dits.is_empty() {
+            let q = match self.quantite_dite().flatten() {
+                Some(q) => Some(q),
                 // Personne ne l'a dite (une quantite videe a la main, `tapee`, reste vide) : une par jour coche.
-                None if !tapee && n > 0 => (QuantiteDeLigne::par_dates(r, n), true),
-                None => (None, false),
+                None if !tapee && n > 0 => QuantiteDeLigne::par_dates(r, n),
+                None => None,
             };
-            match q {
-                // Dite, elle se repartit sur tous ses jours, ceux du mois d'abord ; la ligne garde la part du mois.
-                Some(q) if a_repartir_apres && !proposee => {
-                    let mut toutes = q.repartie(n + self.planning().len()).into_iter();
-                    let parts: Vec<Option<QuantiteDeLigne>> = toutes.by_ref().take(n).map(Some).collect();
-                    let planning = self.planning().iter().zip(toutes).map(|(d, p)| d.portant(Some(p))).collect();
-                    (somme_des(parts.iter().flatten().copied()), parts, planning)
-                }
-                // Proposee, une par jour coche : ceux d'apres en prennent une aussi.
-                Some(q) if a_repartir_apres => {
-                    let planning = self.planning().iter().map(|d| d.portant(une_par_jour)).collect();
-                    (Some(q), q.repartie(n).into_iter().map(Some).collect(), planning)
-                }
-                Some(q) => (Some(q), q.repartie(n).into_iter().map(Some).collect(), self.planning().to_vec()),
-                None => (None, vec![None; n], self.planning().to_vec()),
-            }
+            let parts = match q {
+                Some(q) => q.repartie(n).into_iter().map(Some).collect(),
+                None => vec![None; n],
+            };
+            (q, parts)
         } else {
             let parts: Vec<Option<QuantiteDeLigne>> = self.dates().iter().map(|d| d.quantite().or(une_par_jour)).collect();
             // Leur somme, les jours qui n'en disaient pas compris (ils sont tous de l'unite de la ligne : verifie plus haut).
-            let somme = somme_des(parts.iter().flatten().copied());
-            (somme, parts, self.planning().to_vec())
+            let mut somme: Option<QuantiteDeLigne> = None;
+            for q in parts.iter().flatten() {
+                somme = match somme {
+                    None => Some(*q),
+                    Some(s) => s.plus(*q),
+                };
+            }
+            (somme, parts)
         };
         let repartie: Option<Vec<Option<QuantiteDeLigne>>> = quantite.map(|q| q.repartie(n).into_iter().map(Some).collect());
         let parts = if repartie.as_ref() == Some(&parts) { vec![None; n] } else { parts };
@@ -2185,25 +2159,6 @@ impl LignePaie {
             }
             autre => autre,
         }
-    }
-
-    /// SES JOURS DES MOIS SUIVANTS TELS QU'UNE LIGNE ECRITE AVANT QU'ILS DISENT LEUR PART LES PORTAIT (`jours_tenus`) : sa
-    /// quantite etait celle de son mois seul, et la ligne de chaque mois suivant reprenait une part par jour quand l'unite
-    /// de sa rubrique `r` se compte ainsi (`QuantiteDeLigne::par_dates`), aucune sinon, a completer
-    /// (`crate::lignes_du_planning`). Chacun de ces jours porte desormais cette part, la meme : la ligne se lit et se
-    /// renvoie sans que sa quantite se repartisse sur eux. Une ligne qui ne dit pas de quantite, ou dont un jour d'apres
-    /// dit deja la sienne, reste telle.
-    pub(crate) fn planning_lu(self, r: &droit::catalogue::Rubrique) -> LignePaie {
-        let ancien = QuantiteDeLigne::se_compte_par_jour(r.unite)
-            && self.quantite_dite().flatten().is_some()
-            && !self.planning().is_empty()
-            && self.planning().iter().all(|d| d.quantite().is_none());
-        if !ancien {
-            return self;
-        }
-        let part = QuantiteDeLigne::par_dates(r, 1).or_else(|| QuantiteDeLigne::nulle(r.unite));
-        let planning: Vec<DateDeLigne> = self.planning().iter().map(|d| d.portant(part)).collect();
-        self.avec_les_jours(self.dates().to_vec(), planning)
     }
 
     /// SES HEURES TELLES QU'ON LES SAISIT, ses jours ranges au mois ou sa carte vit, la ou la route les montre
