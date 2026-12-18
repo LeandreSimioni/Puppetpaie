@@ -810,6 +810,27 @@ impl Metier {
         self.au_catalogue().and_then(|f| f.code_declare.as_ref())
     }
 
+    /// LA FICHE QUI DIT CE QUE SON EMPLOI FIXE : la nature de son contrat (`FicheDuCatalogue::nature_du_contrat`), le
+    /// complement PCS-ESE et le cas de mise a disposition que la DSN en declare. La sienne, au catalogue ; pour un code
+    /// de la nomenclature, celle du metier du catalogue qui declare ce code et fixe une nature : c'est le meme emploi
+    /// sous son code declare (MAN010, que declare le mannequin, CAT-MANNEQUIN : CCN 3252, annexe V, art. 3.2.3, A,
+    /// KALIARTI000051948473 ; le relevé de la convention les nomme ensemble). Deux metiers du catalogue qui fixeraient
+    /// un meme code se refusent (`livree`) : la base livree le tient.
+    pub fn fiche_de_son_emploi(&self) -> R<Option<FicheDuCatalogue>> {
+        match &self.fiche {
+            FicheDuMetier::Catalogue(f) => Ok(Some(f.clone())),
+            FicheDuMetier::Nomenclature(_) => {
+                let b = base()?;
+                let mut qui_le_fixent = b.emplois.iter().filter(|(_, f)| f.nature_du_contrat.is_some() && f.code_declare.as_ref().is_some_and(|v| v.code == self.code));
+                let premiere = qui_le_fixent.next();
+                if let Some((c, _)) = qui_le_fixent.next() {
+                    return Err(socle::echec::livree(&BASE, &format!("emplois.{}.code_declare", c)));
+                }
+                Ok(premiere.map(|(_, f)| f.clone()))
+            }
+        }
+    }
+
     /// Sa fiche du catalogue, ou `None` hors catalogue.
     pub fn au_catalogue(&self) -> Option<&FicheDuCatalogue> {
         match &self.fiche {

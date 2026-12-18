@@ -2213,6 +2213,9 @@ declare en S21.G00.40.043 ; il ne se devine pas.",
     };
     // Les statuts se lisent, ou refusent (`statuts_du_contrat`), avant qu'une ligne du contrat soit ecrite.
     let metier_de_la_paie = p.salarie.metier_de_la_paie()?;
+    // Ce que son emploi fixe (`Metier::fiche_de_son_emploi`) : le meme pour le mannequin du catalogue et pour le code
+    // de la nomenclature qu'il declare.
+    let fiche_de_l_emploi = metier_de_la_paie.as_ref().map(|m| m.fiche_de_son_emploi()).transpose()?.flatten();
     let idcc_du_contrat = ent.idcc.dite().map(|i| engagement::minima::idcc_du_contrat(i, p.spectacle.as_ref(), &p.salarie, metier_de_la_paie.as_ref())).transpose()?;
     let (statut_conventionnel, statut_categoriel_rc) = statuts_du_contrat(p, idcc_du_contrat.as_ref())?;
     f.add(droit::rubrique!("S21.G00.40.001"), e.contrat().debut().jjmmaaaa());
@@ -2237,7 +2240,7 @@ declare en S21.G00.40.043 ; il ne se devine pas.",
     // spectacle ne nomme pas (CCH-18 de 2026.1, CCH-15 de 2027.1 : « "50" pour les mannequins ou "51" pour les artistes
     // de corrida », `CodePcsEse::complements_du_spectacle`), ou celui que sa PCS impose (CCH-14, ci-dessous, qui le
     // controle contre la PCS de la fiche).
-    let complement = match metier_de_la_paie.as_ref().and_then(|m| m.au_catalogue()).and_then(|m| m.complement_pcs_ese.as_ref()) {
+    let complement = match fiche_de_l_emploi.as_ref().and_then(|m| m.complement_pcs_ese.as_ref()) {
         Some(c) => c.clone(),
         None => complement,
     };
@@ -2259,7 +2262,7 @@ declare en S21.G00.40.043 ; il ne se devine pas.",
         }
         None => complement,
         Some((_, permis)) if permis.contains(&complement) => complement,
-        Some((pcs, permis)) => match metier_de_la_paie.as_ref().and_then(|m| m.au_catalogue()).and_then(|m| m.complement_pcs_ese.as_ref()).filter(|c| permis.contains(c)) {
+        Some((pcs, permis)) => match fiche_de_l_emploi.as_ref().and_then(|m| m.complement_pcs_ese.as_ref()).filter(|c| permis.contains(c)) {
             Some(c) => c.clone(),
             None => {
                 return Err(refus!(
@@ -2385,7 +2388,7 @@ declare en S21.G00.40.043 ; il ne se devine pas.",
     // Le cas de mise a disposition externe (S21.G00.40.074) que dit le metier de la paie
     // (`FicheDuCatalogue::mise_a_disposition` : le mannequin d'une agence, « 04 ») : rubrique conditionnelle, interdite
     // dans certains signalements (`norme-dsn/texte/tableaux-des-usages.txt` l. 318).
-    if let Some(cas) = metier_de_la_paie.as_ref().and_then(|m| m.au_catalogue()).and_then(|m| m.mise_a_disposition) {
+    if let Some(cas) = fiche_de_l_emploi.as_ref().and_then(|m| m.mise_a_disposition) {
         if usage_admet(f, droit::natures::CasDeMiseADisposition::RUBRIQUE, nature_dsn)? {
             f.ecrire_code(cas)?;
         }

@@ -977,7 +977,7 @@ impl Brouillon {
     /// le metier qu'elle a cree.
     pub fn dans_la_nature_du_metier(&mut self, lu: &droit::contexte::LuDeLaCompagnie, qui: &str) -> R<()> {
         let metier = self.en_carte().metier_lu(lu)?;
-        let fixee = metier.as_ref().and_then(|m| m.au_catalogue()).and_then(|f| f.nature_du_contrat);
+        let fixee = metier.as_ref().map(|m| m.fiche_de_son_emploi()).transpose()?.flatten().and_then(|f| f.nature_du_contrat);
         match fixee {
             Some(n) if n != self.nature() => self.en_nature(n, qui),
             None if self.nature().au_choix().is_none() => self.en_nature(NatureDeContrat::CdduSpectacle, qui),
