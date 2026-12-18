@@ -308,7 +308,7 @@ fn ou_est(inst: &Path) -> OuEstLeLogiciel {
     // DANS LE NAVIGATEUR (la demo), le logiciel n'a ni dossier sur un poste, ni cle USB, ni systemes a ajouter : l'ecran
     // ne montre rien (Leandre, 17/12/2026 : « retire-les de la démo »).
     if cfg!(target_os = "wasi") {
-        return OuEstLeLogiciel { phrase: Phrase::fixe(""), ecran: EcranRendu::vide() };
+        return OuEstLeLogiciel { phrase: Phrase::fixe("Dans la démo, le logiciel vit dans le navigateur."), ecran: EcranRendu::vide() };
     }
     let mut encarts = Vec::new();
     let mut dit_du_rang = Vec::new();
