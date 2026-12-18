@@ -1478,7 +1478,7 @@ fn brut_des_lignes(ctx: &Contexte, lignes: &[LignePaie]) -> R<Montant> {
 /// `atelier/reference/sources/code-du-travail-numerique/ctn-L7123-10-20261217.txt`) : dans la paie du mois `mois` ou le
 /// contrat finit, une ligne en pourcentage, sa base la remuneration totale brute du contrat (ses mois d'avant et les
 /// lignes `deja` de ce mois), son taux celui de la nature. Rien hors de ce mois, ni pour une nature qui n'en a pas ; une
-/// ligne de cette rubrique deja saisie sur la carte est celle que la compagnie paie ; une remuneration nulle n'en ecrit pas
+/// indemnite compensatrice deja saisie sur la carte est celle que la compagnie paie ; une remuneration nulle n'en ecrit pas
 /// (la norme refuse `0.00`).
 pub(crate) fn indemnite_de_conges_de_la_nature(
     ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, e: &Carte, mois: Mois, deja: &[LignePaie],
@@ -1487,8 +1487,16 @@ pub(crate) fn indemnite_de_conges_de_la_nature(
     let Some(indemnite) = nat.indemnite_de_conges.as_ref() else {
         return Ok(None);
     };
-    if e.fin.is_none_or(|f| f.mois_civil() != mois) || deja.iter().any(|l| l.rubrique() == &indemnite.rubrique) {
+    if e.fin.is_none_or(|f| f.mois_civil() != mois) {
         return Ok(None);
+    }
+    // Une indemnite compensatrice de conges payes deja saisie sur la carte (la sienne, ou celle de L. 3141-28 : toute
+    // rubrique que la DSN declare en « 020 », S21.G00.52.001) est celle que la compagnie paie : le mannequin n'en
+    // touche qu'une.
+    for l in deja {
+        if l.rubrique() == &indemnite.rubrique || ctx.lu.catalogues()?.rubrique(l.rubrique(), &ctx.lue_au)?.dsn_bloc52 == Some(droit::type_de_prime::TypeDePrime::CompensatriceDeCongesPayes) {
+            return Ok(None);
+        }
     }
     let total = remuneration_du_contrat(ctx, compagnie, e, mois, brut_des_lignes(ctx, deja)?, "L'indemnité de congés payés (L7123-10)")?;
     if total <= Montant::ZERO {
