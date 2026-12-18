@@ -781,7 +781,9 @@ pub fn bases(p: &Paie, bar: &Pile) -> R<HashMap<Assiette, Montant>> {
     let mut out = HashMap::new();
     // Une base en euros ; une base en heures n'est pas un montant que la DSN declare.
     let lue = |a: Assiette| -> R<Montant> { b.get(&a).and_then(|x| x.montant()).ok_or_else(|| socle::echec::paie_illisible(a.nom())) };
-    out.insert(Assiette::Brut, p.brut);
+    // La base de calcul des cotisations sur le brut : le brut, et la prevoyance que la paie reintegre (`calcul::Contenu::
+    // prevoyance_reintegree`), qui ne se verse pas.
+    out.insert(Assiette::Brut, p.brut + p.prevoyance_reintegree);
     out.insert(Assiette::BrutCs, lue(Assiette::BrutCs)?);
     out.insert(Assiette::Csg, p.base_csg);
     out.insert(Assiette::BrutX115, lue(Assiette::BrutX115)?);
@@ -845,7 +847,9 @@ pub fn cle_abattue(p: &Paie, bloc78: BaseAssujettie, a: Assiette) -> R<Assiette>
 /// le 51 de type 001 est donc le brut moins la deduction que porte le 54 de type 10 (`autre_revenu`).
 pub fn brut_du_51(p: &Paie) -> R<Montant> {
     Ok(match (&p.deduction_forfaitaire, base_de_la_paie(p, Assiette::BrutDfs)?) {
-        (Some(_), Some(abattu)) => abattu,
+        // Le brut abattu porte la prevoyance reintegree (`calcul::Contenu::prevoyance_reintegree`), qui n'est pas versee :
+        // elle se declare en composant de la base 03, pas en revenu.
+        (Some(_), Some(abattu)) => abattu - p.prevoyance_reintegree,
         _ => p.brut,
     })
 }
@@ -947,7 +951,7 @@ pub fn base_declaree(p: &Paie, bar: &BaremeDuMois, bloc78: BaseAssujettie) -> R<
         return Ok(Montant::ZERO);
     };
     Ok(match cle_abattue(p, bloc78, cle)? {
-        Assiette::Brut => p.brut,
+        Assiette::Brut => p.brut + p.prevoyance_reintegree,
         Assiette::Csg => p.base_csg,
         // Une base en euros ; une base en heures n'est pas un montant que la DSN declare, et se refuse en nommant son assiette.
         k => match p.bases.get(&k) {
@@ -987,10 +991,12 @@ pub fn cotisations(p: &Paie, bar: &BaremeDuMois) -> R<Vec<Cotisation>> {
     // La deduction forfaitaire specifique de la paie, que le seuil d'un taux reduit retranche de la remuneration avant
     // l'abattement, frais reintegres compris (`au_dela_du_seuil`, `DeductionForfaitaire::avant_abattement`).
     let deduction = p.deduction_forfaitaire.as_ref().map(|d| d.montant);
-    // Sans deduction, rien ne s'abat : la remuneration est le brut.
+    // Sans deduction, rien ne s'abat : la remuneration est le brut. La prevoyance reintegree y entre, comme au calcul
+    // (`calcul::calculer`, 7.7).
+    let cotise = p.brut + p.prevoyance_reintegree;
     let avant_abattement = match &p.deduction_forfaitaire {
-        Some(d) => d.avant_abattement(p.brut),
-        None => p.brut,
+        Some(d) => d.avant_abattement(cotise),
+        None => cotise,
     };
     for c in &bar.cotisations_dsn {
         if c.seuil_smic.map(|n| au_dela_du_seuil(bar.reduction_generale.as_ref(), avant_abattement, deduction, p.heures_travaillees, n)).transpose()? == Some(false) {
@@ -3087,6 +3093,7 @@ pub fn bases_et_cotisations(
         None
     };
     let mut base_91_ecrite = false;
+    let mut base_04_ecrite = false;
     for c in cotisations(p, bar)? {
         if bases_exclues.contains(&c.bloc78) {
             continue;
@@ -3129,6 +3136,18 @@ pub fn bases_et_cotisations(
                     base_91_ecrite = true;
                     f.add(droit::rubrique!("S21.G00.79.001"), TypeDeComposant::TaxeSurLesSalairesAuTauxNormal);
                     f.add(droit::rubrique!("S21.G00.79.004"), ms(documents::taxe_sur_les_salaires::base_au_taux_normal(p, bar, part), signe));
+                }
+                // La prevoyance reintegree (`calcul::Contenu::prevoyance_reintegree`) : un composant « ne donnant pas lieu
+                // à versement au salarié » de la base (`atelier/reference/norme-dsn/texte/bloc-S21.G00.79.txt` l. 35-38),
+                // de type 04, « Contributions patronales destinées au financement des prestations de prévoyance
+                // complémentaire » (l. 155), sous la base 03 de l'Urssaf, une fois par paie (fiche net-entreprises 1265,
+                // le tableau des composants par base : « 03 - Assiette brute déplafonnée ; 04 - Contributions patronales »,
+                // `atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche1265-combinaisons-78-79-81-
+                // p26v01-20250716.txt` l. 93).
+                if c.adhesion.is_none() && !base_04_ecrite && !p.prevoyance_reintegree.est_nul() {
+                    base_04_ecrite = true;
+                    f.add(droit::rubrique!("S21.G00.79.001"), TypeDeComposant::PrevoyanceComplementairePatronale);
+                    f.add(droit::rubrique!("S21.G00.79.004"), ms(p.prevoyance_reintegree, signe));
                 }
             } else if c.bloc78 == BaseAssujettie::PrevoyanceSanteRetraite {
                 // Les composants de la cotisation, un par assiette (`composants_79`, `CotisationDsn::composant_79`).
