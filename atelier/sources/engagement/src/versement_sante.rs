@@ -5,11 +5,8 @@
 //! et la CRDS en entier et hors du montant net social par son type du bloc 54
 //! (`droit::autre_revenu_brut::AutreElementDeRevenuBrut::finance_la_protection_sociale`).
 
-use std::sync::Arc;
-
-use droit::contexte::{Contexte, IdSalarie};
+use droit::contexte::Contexte;
 use droit::fiche::Lue;
-use droit::natures::{AuVersementSante, Nature};
 use socle::date::Duree;
 use socle::echec::R;
 use socle::grandeurs::{Heures, Montant};
@@ -17,40 +14,7 @@ use socle::mois::Mois;
 
 use crate::ligne::PaiementDeLigne;
 use crate::saisie::Carte;
-use crate::stock::Objet;
 use crate::LignePaie;
-
-/// LA CLE DU VERSEMENT SANTE QUE TIENT LE SALARIE `salarie` (`AuVersementSante`) : la nature d'un de ses engagements,
-/// en saisie ou valide, a toute date, qui le porte (sa premiere carte, ou un avenant). `None` : aucun ; les cases du
-/// versement sante de sa fiche ne se lisent pas, et sa fiche ne les montre pas (`routes::fiches::montres`).
-pub fn cle_du_salarie(ctx: &Contexte, salarie: &IdSalarie) -> R<Option<AuVersementSante>> {
-    for o in crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.objets() {
-        if o.est_non_actif() || o.importe_seul() || o.carte().salarie.as_ref() != Some(salarie) {
-            continue;
-        }
-        for n in natures_de(&o)? {
-            if let Some((_, cle)) = n.au_versement_sante() {
-                return Ok(Some(cle));
-            }
-        }
-    }
-    Ok(None)
-}
-
-/// Les natures que l'engagement `o` a eues : celle de sa premiere carte, puis celles de ses avenants. Rien tant que sa
-/// premiere carte ne dit pas sa nature (un contrat repris dont la nature est a dire).
-fn natures_de(o: &Objet) -> R<Vec<Arc<Nature>>> {
-    if o.carte().nature.is_none() {
-        return Ok(Vec::new());
-    }
-    let mut out = vec![o.carte().nature_lue()?];
-    for a in o.avenants() {
-        if let Some(n) = a.termes.nature {
-            out.push(n.proprietes()?);
-        }
-    }
-    Ok(out)
-}
 
 /// LA LIGNE DU VERSEMENT SANTE DU MOIS `mois` DE LA CARTE `e`, ses lignes `deja` posees (art. 3.10) : rien pour une
 /// nature qui ne le porte pas, ni un mois fini avant que l'article entre en vigueur (`VersementSanteDuContrat::depuis`),
