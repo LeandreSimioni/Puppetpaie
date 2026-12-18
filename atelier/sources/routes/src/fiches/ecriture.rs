@@ -614,7 +614,7 @@ rapproche chacun de ses déclarations par lui. En choisir un autre, ou laisser l
         // Le matricule d'une fiche neuve : le suivant, que la fiche garde comme donne d'office (`matricule_d_office` : une
         // DSN reprise qui arrive le remplace, `importation::matricules`). Un matricule saisi ou lu est garde tel quel, et
         // n'est pas d'office. L'ANCIENNETE PART DE L'EMBAUCHE, pas du jour de la fiche : la validation du premier
-        // engagement la pose (`poser_anciennete_a_l_embauche`).
+        // engagement la pose (`anciennete_a_l_embauche`).
         if plate.code_salarie.remplie().map(str::trim).is_none_or(str::is_empty) {
             let m = matricule_suivant(&lire_fichier::<FicheSalarieDatee>(ctx)?)?;
             plate.code_salarie = Some(m.clone());

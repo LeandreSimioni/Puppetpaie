@@ -1959,18 +1959,29 @@ fn carte_ecrite(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, 
         crate::affiches_qui_ne_se_refont_pas(Route::EnregistrerSaisie, e);
     }
     let a = socle::temps::secondes().a_la_seconde();
+    // CE QUE LA CARTE MONTRE, rendu avec elle quand sa premiere ligne nait : la carte est ecrite, un refus de ce calcul
+    // ne change pas la reponse en refus, il se dit dans sa phrase.
+    let (ouvertes, pas_ouvertes) = match nee.then(|| CasesDeLaSaisie::de(ctx, &brouillon.en_carte())).transpose() {
+        Ok(o) => (o, None),
+        Err(e) if e.vient_du_disque() => return Err(e),
+        Err(e) => (None, Some(e.phrase)),
+    };
+    let phrase = avec_les_heures_a_venir(
+        match &a_completer {
+            Some(m) => socle::phrase!("Carte enregistrée ; à compléter avant de valider : {}", m.phrase()),
+            None => Phrase::fixe("Carte enregistrée."),
+        },
+        a_venir,
+    );
     Ok(CarteEcrite {
         carte,
-        phrase: avec_les_heures_a_venir(
-            match &a_completer {
-                Some(m) => socle::phrase!("Carte enregistrée ; à compléter avant de valider : {}", m.phrase()),
-                None => Phrase::fixe("Carte enregistrée."),
-            },
-            a_venir,
-        ),
+        phrase: match pas_ouvertes {
+            Some(p) => socle::phrase!("{} Ses cases ne se montrent pas : {}", phrase, p),
+            None => phrase,
+        },
         mois: ecran,
         engagement: id,
-        ouvertes: if nee { Some(CasesDeLaSaisie::de(ctx, &brouillon.en_carte())?) } else { None },
+        ouvertes,
         brouillon,
         enregistre_dit: note_de_la_carte(crate::enveloppe::enregistre_dit(Some(a)), a_completer.is_some()),
         a_completer,

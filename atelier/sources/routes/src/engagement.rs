@@ -459,15 +459,26 @@ pub(crate) fn valider_la_carte(ctx: &Contexte, compagnie: &engagement::variables
         return Err(manque);
     }
     let v = engagement::etats::valider(ctx, compagnie, mois, o, &departs, rien_n_attend).map_err(|m| crate::mois::refus_du_calcul_de(ctx, compagnie, &data, i, m))?;
+    // L'ANCIENNETE SE DECIDE DANS LE BROUILLON, avant que rien ne s'ecrive : un refus n'ecrit ni l'engagement ni la fiche.
+    let anciennete = match i.dans(&data.engagements).and_then(|e| e.salarie.as_ref().map(|cle| (cle, e.debut_lu()))) {
+        Some((cle, debut)) => crate::fiches::anciennete_a_l_embauche(ctx, cle, debut)?,
+        None => None,
+    };
     brouillon.ecrire()?;
-    if let Some(e) = i.dans(&data.engagements) {
-        if let Some(cle) = &e.salarie {
-            crate::fiches::poser_anciennete_a_l_embauche(ctx, cle, e.debut_lu())?;
-        }
-    }
+    let phrase = avec_l_anciennete(ctx, Phrase::fixe("Engagement validé."), anciennete)?;
     // Validee a l'instant : sans brouillon par-dessus elle.
     let gestes = GestesDeLaCarte::de(mois, &id, Some(ChargeDeLaPorte::de(v.objet().carte())), false);
-    Ok(Validation { engagement: id, phrase: Phrase::fixe("Engagement validé."), gestes })
+    Ok(Validation { engagement: id, phrase, gestes })
+}
+
+/// L'ANCIENNETE DECIDEE (`crate::fiches::anciennete_a_l_embauche`) S'ECRIT SUR LA FICHE, l'engagement ecrit : la reponse
+/// est celle du geste qui a ecrit, et une fiche qui refuse l'ecriture le dit dans sa phrase (seul le disque remonte).
+fn avec_l_anciennete(ctx: &Contexte, phrase: Phrase, anciennete: Option<crate::fiches::AncienneteAPoser>) -> R<Phrase> {
+    match anciennete.map(|a| a.poser(ctx)).transpose() {
+        Ok(_) => Ok(phrase),
+        Err(e) if e.vient_du_disque() => Err(e),
+        Err(e) => Ok(socle::phrase!("{} L'ancienneté ne s'écrit pas sur la fiche du salarié : {}", phrase, e.phrase)),
+    }
 }
 
 // ------------------------------------------------------------------ modifier-engagement
@@ -550,12 +561,15 @@ fn modifier_l_engagement(ctx: &Contexte, compagnie: &engagement::variables::Vari
         Some(j) => socle::phrase!("Engagement modifié. {}", vaut_a_partir_du(&j)),
         None => Phrase::fixe("Engagement modifié."),
     };
+    // L'ANCIENNETE SE DECIDE DANS LE BROUILLON, avant que rien ne s'ecrive : un refus n'ecrit ni l'engagement ni la fiche.
+    let anciennete = match &devenu.carte().salarie {
+        Some(cle) => crate::fiches::anciennete_a_l_embauche(ctx, cle, devenu.carte().debut_lu())?,
+        None => None,
+    };
     fichiers.ecrire()?;
+    let phrase = avec_l_anciennete(ctx, phrase, anciennete)?;
     // Son numero ne change pas : seul l'ecran qui le montre peut changer.
     let id = AdresseDeLaCarte { mois: ecran, ..id };
-    if let Some(cle) = &devenu.carte().salarie {
-        crate::fiches::poser_anciennete_a_l_embauche(ctx, cle, devenu.carte().debut_lu())?;
-    }
     // Le mois de la carte et celui qui recoit l'engagement, s'il change de fichier, sortent de la demo.
     for m in [mois, fichier] {
         crate::accueil::suppression::sortir_de_la_demo(&ctx.racine, m).map_err(|m| m.reclasser(Classe::Disque))?;
