@@ -1454,24 +1454,24 @@ impl<'de> serde::Deserialize<'de> for MoisDeSalaire {
 pub struct RangDansUneGrille<const N: u8>(u8);
 
 impl<const N: u8> RangDansUneGrille<N> {
-    /// Le rang `n`, ou la phrase de `hors` hors de 1 a `N`.
-    fn de(n: u64, hors: fn(&str) -> String) -> Result<RangDansUneGrille<N>, String> {
+    /// Le rang `n`, ou la phrase de `hors` hors de 1 a `N`, qui cite le nombre a sa place.
+    fn de(n: u64, hors: fn(&str) -> crate::forme::PhraseQuiCite) -> Result<RangDansUneGrille<N>, crate::forme::PhraseQuiCite> {
         match u8::try_from(n).ok().filter(|n| (1..=N).contains(n)) {
             Some(n) => Ok(RangDansUneGrille(n)),
             None => Err(hors(&n.to_string())),
         }
     }
 
-    /// Le rang qu'une personne a tape (`texte`), ou le refus qui dit pourquoi ce n'en est pas un (`attendu` : ce que la
-    /// case attend ; `hors` : la phrase d'un nombre hors de la grille).
-    pub fn tape(texte: &str, attendu: &'static str, hors: fn(&str) -> String) -> crate::echec::R<RangDansUneGrille<N>> {
-        lu::entier_tape(texte, attendu).map_err(|p| p.dite()).and_then(|n| RangDansUneGrille::de(n, hors)).map_err(crate::echec::refus)
+    /// Le rang qu'une personne a tape (`texte`), ou la phrase qui dit pourquoi ce n'en est pas un, le texte cite a sa
+    /// place (`attendu` : ce que la case attend ; `hors` : la phrase d'un nombre hors de la grille).
+    pub fn tape(texte: &str, attendu: &'static str, hors: fn(&str) -> crate::forme::PhraseQuiCite) -> Result<RangDansUneGrille<N>, crate::forme::PhraseQuiCite> {
+        lu::entier_tape(texte, attendu).and_then(|n| RangDansUneGrille::de(n, hors))
     }
 
     /// Le rang qu'une forme lit (un fichier, la charge d'une route) : un nombre entier, ou dans une saisie le texte tape
     /// (`lu::entier`).
-    pub fn lu<'de, D: serde::Deserializer<'de>>(d: D, attendu: &'static str, hors: fn(&str) -> String) -> Result<RangDansUneGrille<N>, D::Error> {
-        RangDansUneGrille::de(lu::entier(d, attendu)?, hors).map_err(serde::de::Error::custom)
+    pub fn lu<'de, D: serde::Deserializer<'de>>(d: D, attendu: &'static str, hors: fn(&str) -> crate::forme::PhraseQuiCite) -> Result<RangDansUneGrille<N>, D::Error> {
+        RangDansUneGrille::de(lu::entier(d, attendu)?, hors).map_err(crate::forme::refus_qui_cite)
     }
 }
 

@@ -532,14 +532,13 @@ pub struct CodeEmploiFt(String);
 const EMPLOI_PERMANENT: &str = "999SPT";
 
 impl CodeEmploiFt {
-    /// Le code `texte`, ou la phrase qui le refuse.
-    pub fn lire(texte: &str) -> R<CodeEmploiFt> {
+    /// Le code `texte`, ou la phrase qui le refuse, qui le cite a sa place.
+    pub fn lu(texte: &str) -> Result<CodeEmploiFt, socle::forme::PhraseQuiCite> {
         if crate::organismes::de_nature_x(texte, 2, 6) {
             Ok(CodeEmploiFt(texte.to_string()))
         } else {
-            Err(socle::refus!(
-                "Code emploi {} : le code emploi déclaré (complément PCS-ESE, S21.G00.40.005) s'écrit de 2 à 6 caractères, sans blanc au début ni à la fin. Corrigez-le",
-                socle::fichiers::repr(texte)
+            Err(socle::forme::PhraseQuiCite::mots("Code emploi ").puis_citee(socle::fichiers::repr(texte)).puis_mots(
+                " : le code emploi déclaré (complément PCS-ESE, S21.G00.40.005) s'écrit de 2 à 6 caractères, sans blanc au début ni à la fin. Corrigez-le",
             ))
         }
     }
@@ -639,8 +638,8 @@ texte_borne!(@commun CodeMedecine, Choix, "caractères");
 /// (par exemple : MT189) » (`net-entreprises-fiche3370-spst-dsn-mensuelle-20260826.txt`, l. 11) ; S21.G00.11.025 les
 /// porte, `X [1,14]` (`norme-dsn/texte-2027/bloc-S21.G00.11.txt`, l. 232-237). Que portent le referentiel livre
 /// (`spst-base.json`), la DSN ecrite et la DSN lue.
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
-#[serde(try_from = "String", into = "String")]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize)]
+#[serde(into = "String")]
 pub struct IdentifiantSpst(String);
 
 impl IdentifiantSpst {
@@ -650,6 +649,11 @@ impl IdentifiantSpst {
 
     /// L'identifiant `texte` : MT01, ou MT et trois chiffres, la forme de chaque valeur du referentiel.
     pub fn lire(texte: &str) -> R<IdentifiantSpst> {
+        Self::lu(texte).map_err(|p| socle::echec::refus(p.dite()))
+    }
+
+    /// `lire`, dont le refus cite `texte` a sa place.
+    fn lu(texte: &str) -> Result<IdentifiantSpst, socle::forme::PhraseQuiCite> {
         let externe = match texte.strip_prefix("MT") {
             Some(chiffres) => chiffres.len() == 3 && chiffres.bytes().all(|b| b.is_ascii_digit()),
             None => false,
@@ -657,9 +661,8 @@ impl IdentifiantSpst {
         if texte == Self::INTERNE || externe {
             Ok(IdentifiantSpst(texte.to_string()))
         } else {
-            Err(socle::refus!(
-                "{} n'est pas l'identifiant d'un service de prévention et de santé au travail du référentiel de l'Urssaf : MT01, ou MT suivi de trois chiffres.",
-                socle::fichiers::repr(texte)
+            Err(socle::forme::PhraseQuiCite::citee(socle::fichiers::repr(texte)).puis_mots(
+                " n'est pas l'identifiant d'un service de prévention et de santé au travail du référentiel de l'Urssaf : MT01, ou MT suivi de trois chiffres.",
             ))
         }
     }
@@ -674,10 +677,9 @@ impl IdentifiantSpst {
     }
 }
 
-impl TryFrom<String> for IdentifiantSpst {
-    type Error = String;
-    fn try_from(texte: String) -> Result<IdentifiantSpst, String> {
-        IdentifiantSpst::lire(&texte).map_err(|e| e.phrase)
+impl<'de> Deserialize<'de> for IdentifiantSpst {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        IdentifiantSpst::lu(&String::deserialize(d)?).map_err(socle::forme::refus_qui_cite)
     }
 }
 
@@ -817,18 +819,17 @@ pub struct Matricule(String);
 impl Matricule {
     pub const LONGUEUR: usize = 30;
 
-    /// Le matricule `texte`, ou la phrase qui le refuse.
-    pub fn lire(texte: &str) -> R<Matricule> {
+    /// Le matricule `texte`, ou la phrase qui le refuse, qui le cite a sa place.
+    pub fn lu(texte: &str) -> Result<Matricule, socle::forme::PhraseQuiCite> {
         let n = caracteres(texte);
         if (1..=Self::LONGUEUR).contains(&n) {
             Ok(Matricule(texte.to_string()))
         } else {
-            Err(socle::refus!(
-                "Matricule {} : il a {} caractères, la DSN en écrit de 1 à {} (S21.G00.30.019). Corrigez-le",
-                socle::fichiers::repr(texte),
+            Err(socle::forme::PhraseQuiCite::mots("Matricule ").puis_citee(socle::fichiers::repr(texte)).puis_mots(format!(
+                " : il a {} caractères, la DSN en écrit de 1 à {} (S21.G00.30.019). Corrigez-le",
                 n,
                 Self::LONGUEUR
-            ))
+            )))
         }
     }
 
@@ -878,7 +879,7 @@ macro_rules! notion_lue {
 
         impl<'de> Deserialize<'de> for $nom {
             fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-                $nom::lire(&socle::forme::range_si_saisi(String::deserialize(d)?, $nom::rangee)).map_err(|e| serde::de::Error::custom(e.phrase))
+                $nom::lu(&socle::forme::range_si_saisi(String::deserialize(d)?, $nom::rangee)).map_err(socle::forme::refus_qui_cite)
             }
         }
 
@@ -894,6 +895,11 @@ macro_rules! notion_lue {
             pub fn rangee(texte: &str) -> String {
                 $ranger(texte)
             }
+
+            /// Le texte `texte`, ou la phrase qui le refuse (`lu`).
+            pub fn lire(texte: &str) -> R<$nom> {
+                $nom::lu(texte).map_err(|p| socle::echec::refus(p.dite()))
+            }
         }
     };
     ($nom:ident rangee par $ranger:path, sorte $sorte:ident $([$code:ident])?) => {
@@ -906,7 +912,7 @@ macro_rules! notion_lue {
                 if texte.is_empty() {
                     return None;
                 }
-                $nom::lire(texte).err().map(|e| e.phrase)
+                $nom::lu(texte).err().map(|p| p.dite())
             }
         }
     };
@@ -940,12 +946,12 @@ macro_rules! identifiant_de_chiffres {
         impl $nom {
             pub const LONGUEUR: usize = $n;
 
-            /// L'identifiant `texte`, ou la phrase qui le refuse.
-            pub fn lire(texte: &str) -> R<$nom> {
+            /// L'identifiant `texte`, ou la phrase qui le refuse, qui le cite a sa place.
+            pub fn lu(texte: &str) -> Result<$nom, socle::forme::PhraseQuiCite> {
                 if de_chiffres(texte, Self::LONGUEUR) {
                     Ok($nom(texte.to_string()))
                 } else {
-                    Err(socle::echec::refus(format!($phrase, texte = texte, max = Self::LONGUEUR)))
+                    Err(socle::forme::PhraseQuiCite::au_gabarit(&format!($phrase, texte = socle::forme::A_CITER, max = Self::LONGUEUR), texte))
                 }
             }
         }
@@ -1016,16 +1022,15 @@ pub struct Idcc(std::borrow::Cow<'static, str>);
 impl Idcc {
     pub const LONGUEUR: usize = 4;
 
-    /// L'identifiant `texte`, ou la phrase qui le refuse.
-    pub fn lire(texte: &str) -> R<Idcc> {
+    /// L'identifiant `texte`, ou la phrase qui le refuse, qui le cite a sa place.
+    pub fn lu(texte: &str) -> Result<Idcc, socle::forme::PhraseQuiCite> {
         if de_chiffres(texte, Self::LONGUEUR) {
             Ok(Idcc(std::borrow::Cow::Owned(texte.to_string())))
         } else {
-            Err(socle::echec::refus(format!(
-                "« {texte} » n'est pas un IDCC : une convention collective se dit en {max} chiffres, 3090 par exemple \
+            Err(socle::forme::PhraseQuiCite::mots("« ").puis_citee(texte).puis_mots(format!(
+                " » n'est pas un IDCC : une convention collective se dit en {} chiffres, 3090 par exemple \
 (DSN, S21.G00.40.017). Corrigez-le",
-                texte = texte,
-                max = Self::LONGUEUR
+                Self::LONGUEUR
             )))
         }
     }
@@ -1099,10 +1104,10 @@ impl Siret {
 pub struct Iban(String);
 
 impl Iban {
-    /// L'IBAN `texte`, ou la phrase qui le refuse.
-    pub fn lire(texte: &str) -> R<Iban> {
+    /// L'IBAN `texte`, ou la phrase qui le refuse, qui le cite a sa place.
+    pub fn lu(texte: &str) -> Result<Iban, socle::forme::PhraseQuiCite> {
         match socle::iban::faute_iban(texte) {
-            Some(f) => Err(socle::refus!("« {} » n'est pas un IBAN : {}", texte, f)),
+            Some(f) => Err(socle::forme::PhraseQuiCite::mots("« ").puis_citee(texte).puis_mots(format!(" » n'est pas un IBAN : {}", f))),
             None => Ok(Iban(texte.to_string())),
         }
     }
@@ -1117,10 +1122,10 @@ notion_lue!(Iban rangee par socle::iban::iban_compact, sorte Texte);
 pub struct Bic(String);
 
 impl Bic {
-    /// Le BIC `texte`, ou la phrase qui le refuse.
-    pub fn lire(texte: &str) -> R<Bic> {
+    /// Le BIC `texte`, ou la phrase qui le refuse, qui le cite a sa place.
+    pub fn lu(texte: &str) -> Result<Bic, socle::forme::PhraseQuiCite> {
         match socle::iban::faute_bic(texte) {
-            Some(f) => Err(socle::refus!("« {} » n'est pas un BIC : {}", texte, f)),
+            Some(f) => Err(socle::forme::PhraseQuiCite::mots("« ").puis_citee(texte).puis_mots(format!(" » n'est pas un BIC : {}", f))),
             None => Ok(Bic(texte.to_string())),
         }
     }
@@ -1141,20 +1146,17 @@ impl Courriel {
     /// Sa longueur, en caracteres, au moins et au plus (X [6,100]).
     pub const LONGUEUR: (usize, usize) = (6, 100);
 
-    /// L'adresse `texte`, ou la phrase qui la refuse.
-    pub fn lire(texte: &str) -> R<Courriel> {
+    /// L'adresse `texte`, ou la phrase qui la refuse, qui la cite a sa place.
+    pub fn lu(texte: &str) -> Result<Courriel, socle::forme::PhraseQuiCite> {
         let n = texte.chars().count();
         let (min, max) = Self::LONGUEUR;
         if (min..=max).contains(&n) {
             Ok(Courriel(texte.to_string()))
         } else {
-            Err(socle::refus!(
-                "« {} » a {} caractères : une adresse de courriel en a de {} à {}, ce que la DSN écrit (S21.G00.30.018, S20.G00.07.003). Corrigez-la",
-                texte,
-                n,
-                min,
-                max
-            ))
+            Err(socle::forme::PhraseQuiCite::mots("« ").puis_citee(texte).puis_mots(format!(
+                " » a {} caractères : une adresse de courriel en a de {} à {}, ce que la DSN écrit (S21.G00.30.018, S20.G00.07.003). Corrigez-la",
+                n, min, max
+            )))
         }
     }
 }
@@ -1169,14 +1171,13 @@ notion_lue!(Courriel rangee par sans_blancs_de_bord, sorte Courriel);
 pub struct CleNir(String);
 
 impl CleNir {
-    /// La cle `texte`, ou la phrase qui la refuse.
-    pub fn lire(texte: &str) -> R<CleNir> {
+    /// La cle `texte`, ou la phrase qui la refuse, qui la cite a sa place.
+    pub fn lu(texte: &str) -> Result<CleNir, socle::forme::PhraseQuiCite> {
         let valeur = if de_chiffres(texte, 2) { texte.parse::<u8>().ok() } else { None };
         match valeur {
             Some(1..=97) => Ok(CleNir(texte.to_string())),
-            _ => Err(socle::refus!(
-                "« {} » n'est pas la clé d'un numéro de sécurité sociale : deux chiffres, de 01 à 97, ceux qui suivent les 13 autres (INSEE)",
-                texte
+            _ => Err(socle::forme::PhraseQuiCite::mots("« ").puis_citee(texte).puis_mots(
+                " » n'est pas la clé d'un numéro de sécurité sociale : deux chiffres, de 01 à 97, ceux qui suivent les 13 autres (INSEE)",
             )),
         }
     }
@@ -1240,16 +1241,15 @@ pub struct NumeroObjetSpectacle(String);
 impl NumeroObjetSpectacle {
     pub const LONGUEUR: usize = 12;
 
-    /// Le numero `texte`, ou la phrase qui le refuse.
-    pub fn lire(texte: &str) -> R<NumeroObjetSpectacle> {
+    /// Le numero `texte`, ou la phrase qui le refuse, qui le cite a sa place.
+    pub fn lu(texte: &str) -> Result<NumeroObjetSpectacle, socle::forme::PhraseQuiCite> {
         if texte.len() == Self::LONGUEUR && texte.bytes().all(|b| b.is_ascii_alphanumeric()) {
             Ok(NumeroObjetSpectacle(texte.to_string()))
         } else {
-            Err(socle::refus!(
-                "« {} » n'est pas un numéro d'objet : il a {} lettres ou chiffres, sans espace, tel que le CNCS l'attribue (DSN, S21.G00.40.050)",
-                texte,
+            Err(socle::forme::PhraseQuiCite::mots("« ").puis_citee(texte).puis_mots(format!(
+                " » n'est pas un numéro d'objet : il a {} lettres ou chiffres, sans espace, tel que le CNCS l'attribue (DSN, S21.G00.40.050)",
                 Self::LONGUEUR
-            ))
+            )))
         }
     }
 
@@ -1297,18 +1297,17 @@ pub struct CodeInsee(String);
 impl CodeInsee {
     pub const LONGUEUR: usize = 5;
 
-    /// Le code `texte`, ou la phrase qui le refuse.
-    pub fn lire(texte: &str) -> R<CodeInsee> {
+    /// Le code `texte`, ou la phrase qui le refuse, qui le cite a sa place.
+    pub fn lu(texte: &str) -> Result<CodeInsee, socle::forme::PhraseQuiCite> {
         let n = texte.chars().count();
         if n == Self::LONGUEUR {
             Ok(CodeInsee(texte.to_string()))
         } else {
-            Err(socle::refus!(
-                "« {} » a {} caractères : un code INSEE de commune en a {}, 37261 par exemple, ce que la DSN écrit (S21.G00.81.005). Corrigez-le",
-                texte,
+            Err(socle::forme::PhraseQuiCite::mots("« ").puis_citee(texte).puis_mots(format!(
+                " » a {} caractères : un code INSEE de commune en a {}, 37261 par exemple, ce que la DSN écrit (S21.G00.81.005). Corrigez-le",
                 n,
                 Self::LONGUEUR
-            ))
+            )))
         }
     }
 }
@@ -1330,15 +1329,17 @@ pub struct EchelonCcneac(socle::grandeurs::RangDansUneGrille<12>);
 /// Ce que la case de l'echelon attend.
 const UN_ECHELON: &str = "un échelon, de 1 à 12";
 
-/// La phrase d'un nombre `ecrit` hors de 1 a 12.
-fn hors_des_echelons(ecrit: &str) -> String {
-    format!("« {} » n'est pas un échelon de la CCNEAC : la convention en compte douze, de 1 à 12 (art. X.4.1). Écrivez celui que l'employeur a attribué", ecrit)
+/// La phrase d'un nombre `ecrit` hors de 1 a 12, qui le cite a sa place.
+fn hors_des_echelons(ecrit: &str) -> socle::forme::PhraseQuiCite {
+    socle::forme::PhraseQuiCite::mots("« ")
+        .puis_citee(ecrit)
+        .puis_mots(" » n'est pas un échelon de la CCNEAC : la convention en compte douze, de 1 à 12 (art. X.4.1). Écrivez celui que l'employeur a attribué")
 }
 
 impl EchelonCcneac {
     /// L'echelon tape `texte`, ou la phrase qui le refuse : un texte qui ne se lit pas en nombre entier, par sa raison.
     pub fn lire(texte: &str) -> R<EchelonCcneac> {
-        socle::grandeurs::RangDansUneGrille::tape(texte, UN_ECHELON, hors_des_echelons).map(EchelonCcneac)
+        socle::grandeurs::RangDansUneGrille::tape(texte, UN_ECHELON, hors_des_echelons).map(EchelonCcneac).map_err(|p| socle::echec::refus(p.dite()))
     }
 
     /// Ce qui refuse `texte` ; rien pour un texte vide (la case vide s'ecrit nulle).
@@ -1346,7 +1347,7 @@ impl EchelonCcneac {
         if texte.is_empty() {
             return None;
         }
-        Self::lire(texte).err().map(|e| e.phrase)
+        socle::grandeurs::RangDansUneGrille::<12>::tape(texte, UN_ECHELON, hors_des_echelons).err().map(|p| p.dite())
     }
 }
 

@@ -58,16 +58,27 @@ impl IdDeModele {
     /// L'id `texte` que nomme la charge d'une route (`id_de_la_charge`), ou ce qui le refuse : la phrase d'un modele
     /// qu'on ne connait pas, qui dit ou le choisir.
     pub fn de_la_charge(texte: &str) -> R<IdDeModele> {
+        IdDeModele::tape(texte).map_err(|p| refus(p.dite()))
+    }
+
+    /// `de_la_charge`, dont le refus cite `texte` a sa place : la lecture de la charge le reprend
+    /// (`socle::forme::refus_qui_cite`), et l'editeur le recoit masque.
+    fn tape(texte: &str) -> Result<IdDeModele, socle::forme::PhraseQuiCite> {
         match IdDeModele::numero_de(texte) {
             Some(numero) => Ok(IdDeModele { texte: texte.to_string(), numero }),
-            None => Err(IdDeModele::aucun(texte)),
+            None => Err(IdDeModele::aucun_cite(texte)),
         }
     }
 
     /// Le refus d'un modele `id` qu'on ne connait pas, qui dit ou le choisir : la seule phrase, que la charge et la
     /// recherche dans les modeles disent.
     pub fn aucun(id: impl std::fmt::Display) -> socle::echec::Echec {
-        refus(format!("Aucun modèle de contrat {} : en choisir un de la liste (modeles-contrat).", id))
+        refus(IdDeModele::aucun_cite(&id.to_string()).dite())
+    }
+
+    /// La phrase de `aucun`, qui cite `id` a sa place.
+    fn aucun_cite(id: &str) -> socle::forme::PhraseQuiCite {
+        socle::forme::PhraseQuiCite::mots("Aucun modèle de contrat ").puis_citee(id).puis_mots(" : en choisir un de la liste (modeles-contrat).")
     }
 
     /// L'id du modele de numero `numero`.
@@ -106,7 +117,7 @@ pub mod id_de_la_charge {
     use serde::Deserialize;
 
     pub fn deserialize<'de, D: serde::Deserializer<'de>>(d: D) -> Result<IdDeModele, D::Error> {
-        IdDeModele::de_la_charge(&String::deserialize(d)?).map_err(|e| serde::de::Error::custom(e.phrase))
+        IdDeModele::tape(&String::deserialize(d)?).map_err(socle::forme::refus_qui_cite)
     }
 
     /// Un id facultatif (`#[serde(default, deserialize_with = "…::option::deserialize")]`) : absent ou nul, aucun.
@@ -116,7 +127,7 @@ pub mod id_de_la_charge {
 
         pub fn deserialize<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<IdDeModele>, D::Error> {
             match Option::<String>::deserialize(d)? {
-                Some(t) => IdDeModele::de_la_charge(&t).map(Some).map_err(|e| serde::de::Error::custom(e.phrase)),
+                Some(t) => IdDeModele::tape(&t).map(Some).map_err(socle::forme::refus_qui_cite),
                 None => Ok(None),
             }
         }

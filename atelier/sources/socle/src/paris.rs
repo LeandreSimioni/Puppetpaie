@@ -599,7 +599,7 @@ pub mod ecrit {
             /// L'instant lu dans cette forme, et elle seule.
             pub fn deserialize<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Moment, D::Error> {
                 let s = <String as serde::Deserialize>::deserialize(d)?;
-                lu(&s).ok_or_else(|| serde::de::Error::custom(format!($message, crate::date::repr_texte(&s))))
+                lu(&s).ok_or_else(|| crate::forme::refus_qui_cite(crate::forme::PhraseQuiCite::au_gabarit(&format!($message, crate::forme::A_CITER), &crate::date::repr_texte(&s))))
             }
 
             /// Un `Option<Moment>` dans cette forme : `null`, `None` ; une cle absente ne se lit `None` que si le champ porte
@@ -616,7 +616,9 @@ pub mod ecrit {
 
                 pub fn deserialize<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<Moment>, D::Error> {
                     match <Option<String> as serde::Deserialize>::deserialize(d)? {
-                        Some(s) => super::lu(&s).map(Some).ok_or_else(|| serde::de::Error::custom(format!($message, crate::date::repr_texte(&s)))),
+                        Some(s) => super::lu(&s)
+                            .map(Some)
+                            .ok_or_else(|| crate::forme::refus_qui_cite(crate::forme::PhraseQuiCite::au_gabarit(&format!($message, crate::forme::A_CITER), &crate::date::repr_texte(&s)))),
                         None => Ok(None),
                     }
                 }
@@ -721,7 +723,9 @@ pub mod ecrit {
             if s.is_empty() {
                 return Ok(None);
             }
-            lu(&s).map(Some).ok_or_else(|| serde::de::Error::custom(format!("{} n'est pas une heure AAAA-MM-JJTHH:MMZ", crate::date::repr_texte(&s))))
+            lu(&s)
+                .map(Some)
+                .ok_or_else(|| crate::forme::refus_qui_cite(crate::forme::PhraseQuiCite::citee(crate::date::repr_texte(&s)).puis_mots(" n'est pas une heure AAAA-MM-JJTHH:MMZ")))
         }
     }
 
@@ -772,7 +776,7 @@ pub mod ecrit {
 
         pub fn deserialize<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Moment, D::Error> {
             let t = <i64 as serde::Deserialize>::deserialize(d)?;
-            lu(t).ok_or_else(|| serde::de::Error::custom(format!("{} s n'est pas une heure du calendrier (années 1 à 9999)", t)))
+            lu(t).ok_or_else(|| crate::forme::refus_qui_cite(crate::forme::PhraseQuiCite::citee(t.to_string()).puis_mots(" s n'est pas une heure du calendrier (années 1 à 9999)")))
         }
     }
 
@@ -856,7 +860,7 @@ impl serde::Serialize for Moment {
 impl<'de> serde::Deserialize<'de> for Moment {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Moment, D::Error> {
         let t = crate::forme::nombre_en_texte(d)?;
-        Moment::lu(&t).ok_or_else(|| serde::de::Error::custom(format!("{} s n'est pas un instant du calendrier (années 1 à 9999)", t)))
+        Moment::lu(&t).ok_or_else(|| crate::forme::refus_qui_cite(crate::forme::PhraseQuiCite::citee(t.clone()).puis_mots(" s n'est pas un instant du calendrier (années 1 à 9999)")))
     }
 }
 
@@ -944,7 +948,9 @@ impl serde::Serialize for InstantOuJour {
 impl<'de> serde::Deserialize<'de> for InstantOuJour {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<InstantOuJour, D::Error> {
         let s = String::deserialize(d)?;
-        InstantOuJour::lire(&s).ok_or_else(|| serde::de::Error::custom(format!("{} n'est ni un instant AAAA-MM-JJTHH:MM:SS ni un jour AAAA-MM-JJ", crate::date::repr_texte(&s))))
+        InstantOuJour::lire(&s).ok_or_else(|| {
+            crate::forme::refus_qui_cite(crate::forme::PhraseQuiCite::citee(crate::date::repr_texte(&s)).puis_mots(" n'est ni un instant AAAA-MM-JJTHH:MM:SS ni un jour AAAA-MM-JJ"))
+        })
     }
 }
 

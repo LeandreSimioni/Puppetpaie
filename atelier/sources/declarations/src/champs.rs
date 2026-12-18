@@ -27,6 +27,7 @@ use droit::fiche::{
 use droit::natures::RubriqueDeLaNorme;
 use socle::date::{Jour, JourDeLaSemaine};
 use socle::echec::Echec;
+use socle::forme::PhraseQuiCite;
 use socle::texte::sans_accent;
 
 type R<T> = Result<T, Echec>;
@@ -1521,38 +1522,38 @@ fn nir_de_corse(v: &str) -> bool {
 }
 
 /// `explication_nir` : pourquoi ce NIR ne peut pas en etre un -- en francais.
-fn explication_nir(nir: &str) -> R<Option<String>> {
+fn explication_nir(nir: &str) -> R<Option<PhraseQuiCite>> {
     let v = strip(nir);
     if v.is_empty() {
         return Ok(None);
     }
     if !tous_chiffres(v) && !nir_de_corse(v) {
-        return Ok(Some("un NIR ne porte que des chiffres (le departement de Corse excepte : 2A ou 2B)".into()));
+        return Ok(Some(PhraseQuiCite::mots("un NIR ne porte que des chiffres (le departement de Corse excepte : 2A ou 2B)")));
     }
     let n = v.chars().count();
     if n != 13 {
         let morceaux: Vec<String> = MORCEAUX_NIR.iter().map(|(deb, fin, _, _, court)| format!("{} ({})", court, fin - deb)).collect();
-        return Ok(Some(format!(
+        return Ok(Some(PhraseQuiCite::mots(format!(
             "{} chiffres saisis, 13 attendus : il en {}. Un NIR se compose de {} ; sa cle, 2 chiffres de plus, se saisit dans la case d'a cote.",
             n,
             if n < 13 { format!("manque {}", 13 - n) } else { format!("a {} de trop", n - 13) },
             morceaux.join(", ")
-        )));
+        ))));
     }
     if v.starts_with(['7', '8']) {
-        return Ok(Some(
-            "le premier chiffre dit le sexe : 1 ou 2. Un numero provisoire commencant par 7 ou 8 ne se declare pas -- le cahier technique demande le NIA notifie par l'organisme, qui a la forme d'un NIR ; a defaut de NIR et de NIA, laisser cette case VIDE et renseigner le sexe : le numero technique temporaire (S21.G00.30.020) se fabrique alors tout seul".into(),
-        ));
+        return Ok(Some(PhraseQuiCite::mots(
+            "le premier chiffre dit le sexe : 1 ou 2. Un numero provisoire commencant par 7 ou 8 ne se declare pas -- le cahier technique demande le NIA notifie par l'organisme, qui a la forme d'un NIR ; a defaut de NIR et de NIA, laisser cette case VIDE et renseigner le sexe : le numero technique temporaire (S21.G00.30.020) se fabrique alors tout seul",
+        )));
     }
     if v == "1999999999999" || v == "2999999999999" {
-        return Ok(Some(
-            "ce numero de remplissage est explicitement interdit par la norme (CCH-13). Pour un salarie pas encore immatricule, c'est le NIA notifie par l'organisme qui se saisit ici ; a defaut, laisser vide : la norme exige alors le numero technique temporaire (S21.G00.30.020), que le moteur fabrique du sexe, du SIREN et du matricule".into(),
-        ));
+        return Ok(Some(PhraseQuiCite::mots(
+            "ce numero de remplissage est explicitement interdit par la norme (CCH-13). Pour un salarie pas encore immatricule, c'est le NIA notifie par l'organisme qui se saisit ici ; a defaut, laisser vide : la norme exige alors le numero technique temporaire (S21.G00.30.020), que le moteur fabrique du sexe, du SIREN et du matricule",
+        )));
     }
     if v.len() >= 6 && v.chars().rev().take_while(|c| *c == '9').count() >= 6 {
-        return Ok(Some(
-            "plus de cinq « 9 » a la suite en fin de numero : la norme ne l'admet pas (CCH-16). C'est la marque d'un numero complete au juge -- il vaut mieux une fiche qui refuse qu'une declaration qui identifie la mauvaise personne".into(),
-        ));
+        return Ok(Some(PhraseQuiCite::mots(
+            "plus de cinq « 9 » a la suite en fin de numero : la norme ne l'admet pas (CCH-16). C'est la marque d'un numero complete au juge -- il vaut mieux une fiche qui refuse qu'une declaration qui identifie la mauvaise personne",
+        )));
     }
     if crate::formats::mauvaise(crate::ntt::RUBRIQUE_NIR, v)?.is_none() {
         return Ok(None);
@@ -1562,15 +1563,18 @@ fn explication_nir(nir: &str) -> R<Option<String>> {
         if morceau_de_nir_va(deb, &morceau) {
             continue;
         }
-        return Ok(Some(format!(
-            "{} (caractere{} {}{}) vaut {} : la norme attend {}",
-            nom,
-            if fin - deb > 1 { "s" } else { "" },
-            deb + 1,
-            if fin - deb > 1 { format!(" a {}", fin) } else { String::new() },
-            morceau,
-            attendu
-        )));
+        // Le morceau du NIR se cite a sa place : l'editeur le recoit masque (`Anomalie::citee`).
+        return Ok(Some(
+            PhraseQuiCite::mots(format!(
+                "{} (caractere{} {}{}) vaut ",
+                nom,
+                if fin - deb > 1 { "s" } else { "" },
+                deb + 1,
+                if fin - deb > 1 { format!(" a {}", fin) } else { String::new() },
+            ))
+            .puis_citee(morceau)
+            .puis_mots(format!(" : la norme attend {}", attendu)),
+        ));
     }
     Ok(None)
 }
@@ -1650,16 +1654,16 @@ fn faute_de_rubrique(forme: Option<SorteDeCase>, rubrique: Option<RubriqueDeLaNo
 
 /// Les regles de position du cahier technique
 /// DSN, section 4.
-fn faute_de_forme_officielle(v: &str) -> Option<String> {
+fn faute_de_forme_officielle(v: &str) -> Option<PhraseQuiCite> {
     let c: Vec<char> = v.chars().collect();
     if c.is_empty() {
         return None;
     }
     if c[0] == '-' || c[0] == ' ' {
-        return Some("ne peut pas commencer par un trait d'union ni un espace (cahier technique DSN, section 4)".into());
+        return Some(PhraseQuiCite::mots("ne peut pas commencer par un trait d'union ni un espace (cahier technique DSN, section 4)"));
     }
     if SEPARATEURS.contains(c[c.len() - 1]) {
-        return Some("ne peut pas finir par un espace, un trait d'union, une apostrophe ou un point (cahier technique DSN, section 4)".into());
+        return Some(PhraseQuiCite::mots("ne peut pas finir par un espace, un trait d'union, une apostrophe ou un point (cahier technique DSN, section 4)"));
     }
     for w in c.windows(2) {
         let (a, b) = (w[0], w[1]);
@@ -1669,18 +1673,19 @@ fn faute_de_forme_officielle(v: &str) -> Option<String> {
             if (a == b && a == '-') || (a == '.' && b == ' ') {
                 continue;
             }
-            return Some(format!(
-                "\u{ab} {}{} \u{bb} : espace, trait d'union, apostrophe et point s'emploient isoles, jamais l'un a cote de l'autre (cahier technique DSN, section 4)",
-                a, b
-            ));
+            return Some(
+                PhraseQuiCite::mots("\u{ab} ")
+                    .puis_citee(format!("{}{}", a, b))
+                    .puis_mots(" \u{bb} : espace, trait d'union, apostrophe et point s'emploient isoles, jamais l'un a cote de l'autre (cahier technique DSN, section 4)"),
+            );
         }
     }
     if v.matches("--").count() > 1 {
-        return Some("le double trait d'union ne peut apparaitre qu'une fois, entre le premier et le second nom".into());
+        return Some(PhraseQuiCite::mots("le double trait d'union ne peut apparaitre qu'une fois, entre le premier et le second nom"));
     }
     let haut = v.to_uppercase();
     if CIVILITES.iter().any(|civ| haut.starts_with(civ)) {
-        return Some("une civilite dans une rubrique d'identite est une anomalie DSN : le sexe a sa propre rubrique".into());
+        return Some(PhraseQuiCite::mots("une civilite dans une rubrique d'identite est une anomalie DSN : le sexe a sa propre rubrique"));
     }
     None
 }
@@ -1696,11 +1701,13 @@ struct Regle<'a> {
 }
 
 /// `verifier_champ` : un message si la valeur saisie est fautive, sinon `None`. Une case vide n'est pas une faute : ce
-/// qu'un acte exige, il le dit a son heure (`exige_par`, `refus_des_manques`).
-fn verifier_champ(c: Regle<'_>, valeur: MotEcrit) -> R<Option<String>> {
+/// qu'un acte exige, il le dit a son heure (`exige_par`, `refus_des_manques`). Le message cite la valeur a sa place quand
+/// il sait ou (`PhraseQuiCite`) ; celui d'une regle qui l'ecrit dans son texte (le pays, le numero d'adherent, le code
+/// APE, la norme) part a l'editeur sans rien de la valeur (`PhraseQuiCite::libre`).
+fn verifier_champ(c: Regle<'_>, valeur: MotEcrit) -> R<Option<PhraseQuiCite>> {
     let est = |k: CaseDeFiche| c.cle == k;
     if est(CasePieceSalarie::JoursTravailles.into()) {
-        return Ok(faute_des_jours(&valeur));
+        return Ok(faute_des_jours(&valeur).map(PhraseQuiCite::mots));
     }
     let MotEcrit::Mot(brut) = valeur else { return Ok(None) };
     if strip(&brut).is_empty() {
@@ -1709,7 +1716,7 @@ fn verifier_champ(c: Regle<'_>, valeur: MotEcrit) -> R<Option<String>> {
     let brut = brut.as_str();
     // Du HTML colle (la signature des courriels) : sa seule regle est son poids (150 Ko, images comprises).
     if c.sorte == Some(SorteDeCase::Html) {
-        return Ok(trop_lourde(brut));
+        return Ok(trop_lourde(brut).map(PhraseQuiCite::mots));
     }
     let v = strip(brut);
     if c.sorte == Some(SorteDeCase::Officiel) {
@@ -1718,10 +1725,10 @@ fn verifier_champ(c: Regle<'_>, valeur: MotEcrit) -> R<Option<String>> {
         }
         let attendu: String = sans_accents(v).chars().flat_map(char::to_uppercase).collect();
         if v != attendu {
-            return Ok(Some(format!(
-                "doit etre en MAJUSCULES SANS ACCENTS : ce champ part dans un format a largeur fixe (AEM, DPAE, DSN). Forme attendue : {}",
-                attendu
-            )));
+            return Ok(Some(
+                PhraseQuiCite::mots("doit etre en MAJUSCULES SANS ACCENTS : ce champ part dans un format a largeur fixe (AEM, DPAE, DSN). Forme attendue : ")
+                    .puis_citee(attendu),
+            ));
         }
     }
     // LE NIR A SON EXPLICATION A LUI, et elle passe devant tout le reste.
@@ -1733,10 +1740,10 @@ fn verifier_champ(c: Regle<'_>, valeur: MotEcrit) -> R<Option<String>> {
     // UNE CASE DE CHIFFRES OU UN JOUR : un texte libre dont la table dit des chiffres (`SorteDeTexte::Chiffres`) n'a pas
     // de type qui tienne la regle, qui se dit ici. Une case typee (un SIRET, un jour) l'a deja tenue a la porte.
     if c.sorte == Some(SorteDeCase::Chiffres) && !tous_chiffres(v) {
-        return Ok(Some("chiffres uniquement".into()));
+        return Ok(Some(PhraseQuiCite::mots("chiffres uniquement")));
     }
     if c.sorte == Some(SorteDeCase::Jour) && date_iso(v).is_none() {
-        return Ok(Some("date attendue au format AAAA-MM-JJ".into()));
+        return Ok(Some(PhraseQuiCite::mots("date attendue au format AAAA-MM-JJ")));
     }
     // UN PAYS SE CHOISIT DANS LA LISTE LIVREE (`pays.rs`) : un code qu'elle ne connait pas refuse (le type `CodePays`
     // n'en tient que la forme). Hors de la liste : un pays de nationalite s'ecrit a part. Le pays de naissance se lit dans
@@ -1746,37 +1753,37 @@ fn verifier_champ(c: Regle<'_>, valeur: MotEcrit) -> R<Option<String>> {
         let connu = if naissance { socle::pays::de_la_table_dsn(v)?.is_some() } else { socle::pays::du_code(v)?.is_some() };
         if !connu {
             let quoi = format!("Le {}", c.libelle.to_lowercase());
-            return Ok(Some(if naissance {
+            return Ok(Some(PhraseQuiCite::libre(&if naissance {
                 socle::pays::inconnu_naissance(&quoi, v)
             } else if est(CaseSalarie::PaysNationalite.into()) {
                 socle::pays::inconnu_nationalite("Le pays de nationalité", v)
             } else {
                 socle::pays::inconnu(&quoi, v)
-            }));
+            })));
         }
     }
     // LE NUMERO D'ADHERENT CONGES SPECTACLES : dix chiffres et une lettre, dont la DSN tire S21.G00.40.022 (97 + ce
     // numero) ; la forme et sa source sont a un seul endroit, `conges_spectacles::faute_adherent`.
     if est(documents::conges_spectacles::CLE_ADHERENT.into()) {
         if let Some(faute) = documents::conges_spectacles::faute_adherent(&documents::conges_spectacles::forme_adherent(v)) {
-            return Ok(Some(faute));
+            return Ok(Some(PhraseQuiCite::libre(&faute)));
         }
     }
     // LE CODE APE SE RECONNAIT DANS LA NAF REV. 2 OU LA NAF 2025 (`naf.rs`) : les deux sont admises a la saisie,
     // un code qu'aucune ne connait refuse.
     if est(CaseEntreprise::Naf.into()) {
         if let Some(faute) = crate::naf::faute_de_saisie(v)? {
-            return Ok(Some(faute));
+            return Ok(Some(PhraseQuiCite::libre(&faute)));
         }
     }
     if let Some(l) = c.longueur {
         let n = v.chars().count();
         if n != l {
-            return Ok(Some(format!("{} caracteres attendus, {} saisis", l, n)));
+            return Ok(Some(PhraseQuiCite::mots(format!("{} caracteres attendus, {} saisis", l, n))));
         }
     }
     // EN DERNIER : la norme ne parle que de ce qui a deja la bonne forme generale.
-    faute_de_rubrique(c.sorte, c.rubrique, v)
+    Ok(faute_de_rubrique(c.sorte, c.rubrique, v)?.map(|f| PhraseQuiCite::libre(&f)))
 }
 
 /// La gravite d'une anomalie : « erreur » quand la donnee est certainement fausse, « avertissement » quand elle est
@@ -1924,10 +1931,10 @@ fn croises_spectacle(d: &ChampsSpectacle) -> Vec<Constat> {
         // Ce n'est pas un titre : le contrat et le bulletin l'imprimeraient tel quel.
         if texte_dit(&d.titre).is_some_and(|t| t.eq_ignore_ascii_case("A COMPLETER")) {
             let message = match d.titre_propose.remplie() {
-                Some(t) => format!("à valider : les bulletins repris proposent « {} », et le contrat imprime le titre.", t),
-                None => "à compléter : aucune pièce reprise ne porte le titre de ce spectacle, et le contrat l'imprime.".to_string(),
+                Some(t) => PhraseQuiCite::mots("à valider : les bulletins repris proposent « ").puis_citee(t.to_string()).puis_mots(" », et le contrat imprime le titre."),
+                None => PhraseQuiCite::mots("à compléter : aucune pièce reprise ne porte le titre de ce spectacle, et le contrat l'imprime."),
             };
-            out.push(constat(P::Titre, Gravite::Avertissement, message));
+            out.push(constat_qui_cite(P::Titre, Gravite::Avertissement, message));
         }
         if let Some(code) = d.code_analytique.dite() {
             if !code.as_str().chars().all(|c| c.is_ascii() && (c.is_alphanumeric() || c == '-' || c == '_')) {
@@ -1964,10 +1971,12 @@ fn croises_salarie(d: &ChampsSalarie) -> R<Vec<Constat>> {
         }
         if let (Some(attendue), Some(cle)) = (nir.as_deref().and_then(cle_nir), &cle) {
             if *attendue != **cle {
-                out.push(constat(
+                out.push(constat_qui_cite(
                     S::NirCle,
                     Gravite::Erreur,
-                    format!("cle incoherente avec le NIR : {} attendue. Un NIR faux passe les controles de format et se voit des mois plus tard, dans un bilan d'identification.", attendue),
+                    PhraseQuiCite::mots("cle incoherente avec le NIR : ").puis_citee(attendue.to_string()).puis_mots(
+                        " attendue. Un NIR faux passe les controles de format et se voit des mois plus tard, dans un bilan d'identification.",
+                    ),
                 ));
             }
         }
@@ -1985,7 +1994,14 @@ fn croises_salarie(d: &ChampsSalarie) -> R<Vec<Constat>> {
                 let (an, mo) = (tranche(nir, 1, 3), tranche(nir, 3, 5));
                 let (n24, n57) = (nee.annee().aa(), nee.mois_civil().mm());
                 if n24 != an || (mo != "00" && n57 != mo) {
-                    out.push(constat(S::Nir, Gravite::Avertissement, format!("le NIR annonce {}/{}, la date de naissance dit {}/{}", mo, an, n57, n24)));
+                    out.push(constat_qui_cite(
+                        S::Nir,
+                        Gravite::Avertissement,
+                        PhraseQuiCite::mots("le NIR annonce ")
+                            .puis_citee(format!("{}/{}", mo, an))
+                            .puis_mots(", la date de naissance dit ")
+                            .puis_citee(format!("{}/{}", n57, n24)),
+                    ));
                 }
             }
         }
@@ -1998,10 +2014,14 @@ fn croises_salarie(d: &ChampsSalarie) -> R<Vec<Constat>> {
         let du_nir = nir.as_deref().and_then(departement_du_nir);
         if let (Some(lu), Some(dep)) = (&du_nir, &dep) {
             if lu != dep {
-                out.push(constat(
+                out.push(constat_qui_cite(
                     S::DepartementNaissance,
                     Gravite::Avertissement,
-                    format!("le NIR dit né dans le département {}, cette case dit {}. Les deux partent dans la DPAE et la DSN : l'un des deux est faux.", lu, dep),
+                    PhraseQuiCite::mots("le NIR dit né dans le département ")
+                        .puis_citee(lu.clone())
+                        .puis_mots(", cette case dit ")
+                        .puis_citee(dep.clone())
+                        .puis_mots(". Les deux partent dans la DPAE et la DSN : l'un des deux est faux."),
                 ));
             }
         }
@@ -2013,10 +2033,12 @@ fn croises_salarie(d: &ChampsSalarie) -> R<Vec<Constat>> {
                     "le département de naissance 99 veut dire « né à l'étranger », et le pays de naissance dit la France. Si la personne est née en France, son NIR ou son département est faux ; sinon, choisir son pays de naissance.",
                 ));
             } else if !["97", "98", "99"].contains(&dep_vu.as_str()) && pays.is_some_and(|p| *p != france) {
-                out.push(constat(
+                out.push(constat_qui_cite(
                     S::PaysNaissance,
                     Gravite::Avertissement,
-                    format!("le département de naissance {} veut dire « né en France métropolitaine », et le pays de naissance dit un autre pays. Une personne née à l'étranger a le département 99.", dep_vu),
+                    PhraseQuiCite::mots("le département de naissance ").puis_citee(dep_vu.clone()).puis_mots(
+                        " veut dire « né en France métropolitaine », et le pays de naissance dit un autre pays. Une personne née à l'étranger a le département 99.",
+                    ),
                 ));
             }
         }
@@ -2034,16 +2056,18 @@ fn croises_salarie(d: &ChampsSalarie) -> R<Vec<Constat>> {
         };
         let hors_liste = d.pays_nationalite_hors_liste.remplie().is_some();
         if let Some(m) = droit::nationalite::faute_hors_liste(&fiche)? {
-            out.push(constat(S::PaysNationaliteHorsListe, Gravite::Erreur, m));
+            out.push(constat_qui_cite(S::PaysNationaliteHorsListe, Gravite::Erreur, PhraseQuiCite::libre(&m)));
         } else if !pays_inconnu && (hors_liste || d.code_nationalite_dsn.est_dite() || d.pays_nationalite.est_dite()) {
             // Elle se dit sur la case qu'on saisit : la nationalite DSN choisie pour un pays hors de la liste, sinon le pays.
             // Une fiche plus ancienne, ou ecrite par l'import d'une DSN, qui ne dit que la nationalite DSN d'un autre pays
             // que la France : elle se declare telle quelle, et le pays se demande.
             match droit::nationalite::codification_ue(&fiche) {
-                Err(m) => out.push(constat(if hors_liste { S::CodeNationaliteDsn } else { S::PaysNationalite }, Gravite::Erreur, m.phrase)),
-                Ok(code) if fiche.pays.is_none() && !hors_liste && code != droit::fiche::CodeNationalite::Francaise => {
-                    out.push(constat(S::PaysNationalite, Gravite::Avertissement, format!("choisir le pays de nationalité de {}", fiche.qui)))
-                }
+                Err(m) => out.push(constat_qui_cite(if hors_liste { S::CodeNationaliteDsn } else { S::PaysNationalite }, Gravite::Erreur, PhraseQuiCite::libre(&m.phrase))),
+                Ok(code) if fiche.pays.is_none() && !hors_liste && code != droit::fiche::CodeNationalite::Francaise => out.push(constat_qui_cite(
+                    S::PaysNationalite,
+                    Gravite::Avertissement,
+                    PhraseQuiCite::mots("choisir le pays de nationalité de ").puis_citee(fiche.qui.to_string()),
+                )),
                 Ok(_) => {}
             }
         }
@@ -2071,7 +2095,8 @@ fn croises_salarie(d: &ChampsSalarie) -> R<Vec<Constat>> {
             let pcs: String = d.pcs_ese.en_texte().into_iter().collect();
             let emploi: String = d.emploi.en_texte().into_iter().collect();
             for msg in droit::emplois::controler_fiche(code_emploi, &emploi, &statut, &pcs)? {
-                out.push(constat(S::CodeEmploiFt, Gravite::Avertissement, msg));
+                // Le controle du catalogue peut citer l'emploi tape (un texte libre) sans dire ou.
+                out.push(constat_qui_cite(S::CodeEmploiFt, Gravite::Avertissement, PhraseQuiCite::libre(&msg)));
             }
         }
     }
@@ -2100,8 +2125,8 @@ fn verifier<F: FicheSaisie>(donnees: &F, croises: Vec<Constat>, inactive: bool) 
         // a lui reprocher le travail de la machine. On pointe la forme
         // lisible, qui est ce qu'il peut corriger.
         match c.derive_de {
-            Some(source) => constats.push(constat(source, Gravite::Erreur, format!("{} (la forme declaree, « {} », s'en deduit)", msg, c.libelle))),
-            None => constats.push(constat(c.cle, Gravite::Erreur, msg)),
+            Some(source) => constats.push(constat_qui_cite(source, Gravite::Erreur, msg.puis_mots(format!(" (la forme declaree, « {} », s'en deduit)", c.libelle)))),
+            None => constats.push(constat_qui_cite(c.cle, Gravite::Erreur, msg)),
         }
     }
     constats.extend(croises);
