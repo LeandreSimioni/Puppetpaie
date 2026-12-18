@@ -3218,6 +3218,14 @@ Ce que ça impose au moteur :
   `engagement::duree`). Une ligne lue (route ou fichier) et renvoyée telle quelle ne change donc rien,
   `copier-engagement` compris. Ce qui lit la quantité d'une ligne
   (bulletin, DSN, AEM, Congés Spectacles, contrat) lit son total.
+- **Ce qu'on tape sur une carte, c'est le mois de cette carte** (Léandre, 18/12/2026 : « le nombre d'heures qu'on tape
+  soit lié au mois en cours », « on doit aller dans le mois suivant pour taper les heures du mois suivant », « dans les
+  CDDU, j'aime bien pouvoir taper l'engagement en entier à cheval sur plusieurs mois ») : sur la carte de janvier, on
+  coche tous les jours de l'engagement, février compris (le planning) ; la quantité d'une ligne est celle de janvier, et
+  se répartit sur ses jours de janvier seulement. Un jour d'un mois suivant ne porte pas de quantité : la carte de son
+  mois le prend (`engagement::lignes_du_planning`), une par jour quand l'unité se compte ainsi
+  (`QuantiteDeLigne::par_dates`), sinon à taper sur elle. Sous la ligne, la route dit où vont ces jours
+  (`routes::mois::LigneRendue::ailleurs` : « 5 jours en février : leurs heures se tapent sur la carte de février. »).
 - La construction d'un `Engagement` (`engagement/src/lib.rs`) réunit les deux écritures et n'en
   laisse qu'une : `dates_travail` reste une liste de dates triées, le lieu part
   dans `lieux` (`lieu_de()`, `lieux_joues()`). Le contrat groupe les dates par
