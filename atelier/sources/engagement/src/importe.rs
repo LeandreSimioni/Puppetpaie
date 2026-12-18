@@ -1112,8 +1112,10 @@ impl Importe {
             return true;
         }
         let Some(debut) = self.carte().debut.map(|j| j.mois_civil()) else { return false };
-        let fin = self.carte().fin.map(|j| j.mois_civil()).unwrap_or(debut);
-        debut <= mois && mois <= fin
+        match self.carte().fin {
+            Some(fin) => debut <= mois && mois <= fin.mois_civil(),
+            None => mois == debut,
+        }
     }
 
     /// LE REFUS `e` DE CET ENGAGEMENT IMPORTE, qui le nomme (`stock::qui_de_l_objet`) : il ne se montre pas, les autres se

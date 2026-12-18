@@ -642,7 +642,8 @@ fn aucune_piece_fermee_ne_se_montre(racine: &std::path::Path, jour: &str) -> (bo
         r["cases"].as_array().unwrap().iter().map(|c| (c["cle"].as_str().unwrap().to_string(), c["valeur"].clone())).collect()
     };
     let mut au_mois = std::collections::BTreeSet::new();
-    for f in std::fs::read_dir(racine.join("engagements")).unwrap().flatten() {
+    // Les fichiers d'un mois ; le compteur des numeros d'engagement, a cote d'eux, n'en est pas un.
+    for f in std::fs::read_dir(racine.join("engagements")).unwrap().flatten().filter(|f| f.file_name() != "numeros-d-engagement.json") {
         let m = outils::lire(racine, &format!("engagements/{}", f.file_name().to_string_lossy()));
         for e in m["engagements"].as_array().unwrap().iter().filter(|e| e["non_actif"].is_null()) {
             let s = &e["saisie"];

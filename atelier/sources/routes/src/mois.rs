@@ -66,7 +66,7 @@ const ECRAN: Ecran = Ecran::Piece(Place::Paie);
 pub const ROUTES: &[Fiche] = &[
     Fiche {
         route: Route::Saisie,
-        geste: "Lire les engagements d'un mois, l'adresse de leurs cartes et le cachet par défaut.",
+        geste: "Lire les engagements d'un mois et le cachet par défaut.",
         charge: &crate::etapes::ChargeMois::CHARGE,
         exemple: r#"{"mois":"2026-11"}"#,
         rend: "saisie (les engagements du mois : chacun sans ses cases vides ; une carte fermée, seulement sa validation, valide : ses cases viennent avec sa paie quand on l'ouvre, apercu avec son engagement), adresses (celle de chaque carte, dans son ordre, que ses gestes renvoient), a_completer (ce qui manque à chacun pour se lire, ou null), fermees (pour chaque carte, dans son ordre : oui, un engagement ou un versement validé qu'on ne modifie pas, qui se montre fermé, en sa ligne), ouvertes (ce que chaque carte ouverte montre tant que l'aperçu n'a pas rendu sa paie, null pour une carte fermée : cases, celles qu'il ouvre, chacune sa place, ses lignes quand il nomme son salarié ou en porte, et gestes_des_lignes (ses gestes sur ses lignes, chacun son libelle et le changement qu'il ajoute aux changements d'enregistrer-saisie sur la carte : ajouter, « + une ligne », seulement quand elle nomme son salarié ; retirer, la croix de chaque ligne, dans leur ordre)), se_revalide_en_partant (pour chaque carte, dans son ordre : oui pour un contrat payé au mois, qui, validé et modifié sans être écrit, se revalide de lui-même quand on quitte le mois ; non : quitter le demande), importes (chaque paie importée telle qu'elle se lit : son résumé et ses pastilles, ce que l'import n'a pas lu, ses cases en lecture, les lignes de son bulletin), ferme_aux_neufs, ajouter (le bouton qui ouvre une carte neuve, « + un engagement », null pour un mois importé ou un exercice clôturé : ce qu'elle peut être se lit avec ce qui dessine une carte ouverte, routes_des_cartes.trousse), phrase (ce que l'écran dit de la saisie), vide_dit (ce que dit le mois quand l'aperçu n'a aucune paie d'ici), demo (la mention d'un mois saisi en démo), rubriques (celles que prennent les lignes des cartes en saisie : chacune son code, son libellé, ses clés et ses choix ; une autre, celles d'une carte validée comprises, par la route formes-des-rubriques quand une ligne la prend ou que la carte s'ouvre), cartes_des_natures (les cases de la carte de la nature de chaque carte en saisie ; celles d'une carte validée ou neuve, par la route cases-de-la-nature quand elle s'ouvre : chacune son libellé, sa forme, obligatoire ou non, sa place, et les motifs de recours d'un CDD), routes_des_cartes (les routes que les cartes appellent : enregistrer, ses changements ; paie, la paie entière d'une carte validée qu'on ouvre ; ligne, sa ligne entière et ses gestes ; trousse, ce qui dessine une carte ouverte et la carte neuve, lus à la première qui s'ouvre ; viser, un montant ; contrats_passes, ceux d'un mois passé qu'une case propose) ; pendant qu'une valeur d'une fiche attend d'être saisie de nouveau, chaque carte en saisie se lit telle qu'elle est écrite, et son a_completer dit titre (« Attend une valeur »), la phrase qui nomme la valeur et redire (le geste qui ouvre la demande : dit, route valeurs-illisibles, charge) ; une carte validée n'a rien à compléter",
@@ -936,7 +936,10 @@ fn saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois) -> R<S
             }
             Err(e) if e.vient_du_disque() => return Err(e),
             Err(e) => {
-                let qui = objets.iter().find(|(b, _)| b == a).map(|(_, o)| engagement::etats::qui_de(ctx, o)).unwrap_or_else(|| qui_de_la_carte(ctx, c));
+                let qui = match objets.iter().find(|(b, _)| b == a) {
+                    Some((_, o)) => engagement::etats::qui_de(ctx, o),
+                    None => qui_de_la_carte(ctx, c),
+                };
                 sans_adresse.push(format!("{} : {}", qui, e.phrase));
                 *c = SaisieCarte { valide: c.valide.take(), ..SaisieCarte::default() };
                 a_completer.push(None);

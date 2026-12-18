@@ -1201,7 +1201,10 @@ pub fn qui_de_l_objet(o: &Objet, lu: &droit::contexte::LuDeLaCompagnie) -> Strin
     let debut = crate::debut_brut(&o.brut);
     // Sa fiche, telle qu'elle est au premier jour du contrat ; sans nom, ou sans ce jour, sa cle.
     let nom = match &o.carte().salarie {
-        Some(c) => debut.and_then(|d| lu.salaries.fiches.get(c).and_then(|f| f.au(&d).nomme())).unwrap_or_else(|| c.to_string()),
+        Some(c) => match debut.and_then(|d| lu.salaries.fiches.get(c).and_then(|f| f.au(&d).nomme())) {
+            Some(nom) => nom,
+            None => c.to_string(),
+        },
         None => "Cet engagement".to_string(),
     };
     match debut {

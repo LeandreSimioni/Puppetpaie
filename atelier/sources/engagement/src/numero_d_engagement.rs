@@ -55,9 +55,12 @@ impl Compteur {
     /// retarde sur les fichiers (une sauvegarde plus ancienne remise, un compteur efface).
     fn suivant(&mut self, le: &Jour, portes: &Portes) -> R<NumeroDEngagement> {
         let annee = le.annee();
-        let porte = portes.get(&annee).copied().unwrap_or(0);
         let dernier = self.derniers.entry(annee).or_insert(0);
-        *dernier = (*dernier).max(porte).checked_add(1).ok_or_else(|| socle::refus!("{} : plus de numéro d'engagement à donner cette année.", annee))?;
+        // Aucun engagement ecrit ne porte de numero de cette annee : rien a depasser que le compteur.
+        if let Some(&porte) = portes.get(&annee) {
+            *dernier = (*dernier).max(porte);
+        }
+        *dernier = dernier.checked_add(1).ok_or_else(|| socle::refus!("{} : plus de numéro d'engagement à donner cette année.", annee))?;
         Ok(NumeroDEngagement { annee, rang: *dernier })
     }
 }
@@ -93,7 +96,9 @@ fn chemin(racine: &Path) -> PathBuf {
 /// forme), et se refait (`refait`) ; le disque qui refuse remonte.
 fn lu(racine: &Path) -> R<Option<Compteur>> {
     match socle::forme::partagee::<Compteur>(&chemin(racine), ABIME) {
-        Ok(lu) => Ok(Some(lu.map(|c| (*c).clone()).unwrap_or_default())),
+        Ok(Some(c)) => Ok(Some((*c).clone())),
+        // Absent : il n'a encore rien donne.
+        Ok(None) => Ok(Some(Compteur::default())),
         Err(e) if e.vient_du_disque() => Err(e.au_fichier(Path::new(&format!("{}/{}", crate::stock::DOSSIER, FICHIER)))),
         Err(_) => Ok(None),
     }

@@ -15,7 +15,6 @@ extern crate socle;
 pub mod bulletins_fictifs;
 pub mod commandes;
 pub mod conventions_accueil;
-pub mod convertir_adresses;
 pub mod empreintes;
 pub mod extraire;
 pub mod fabriquer_bulletins;
