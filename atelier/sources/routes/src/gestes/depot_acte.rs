@@ -1260,7 +1260,7 @@ fn noter_la_demande_restee(racine: &Path, mode: Mode, salarie: Option<&IdSalarie
         return;
     }
     let resume = PhraseMasquee::mots("La demande de taux de prélèvement à la source n'est pas partie : ").puis(raison.clone());
-    let trace = compagnie::diagnostic::trace_du_refus(racine, ne, None);
+    let trace = compagnie::diagnostic::trace_du_refus(ne, None);
     let note = compagnie::incidents::Note {
         nature: compagnie::incidents::LOGICIEL,
         resume: &resume,

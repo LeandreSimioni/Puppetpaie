@@ -568,7 +568,7 @@ pub(crate) fn noter_le_texte_qui_ne_se_pose_pas(racine: &std::path::Path, idcc: 
     .masquee();
     let ou = format!("convention/texte-{}", quel);
     let quoi = format!("texte {} qui ne se pose pas", quel);
-    let trace = compagnie::diagnostic::trace_du_refus(racine, Some(&e.ne), None);
+    let trace = compagnie::diagnostic::trace_du_refus(Some(&e.ne), None);
     let note = compagnie::incidents::Note {
         nature: compagnie::incidents::LOGICIEL,
         resume: &resume,

@@ -4,17 +4,13 @@
 //! Un incident `{"route": "mois"}` seul ne dit ni la charge, ni ce que la page faisait, ni l'endroit du code. Ce module
 //! tient, en UN SEUL ENDROIT, tout ce qu'un retour (« Un probleme, une idee ? ») et chaque incident portent de plus :
 //!
-//! - LA FRONTIERE (`en_forme`, `texte_en_forme`) : rien qui designe une personne ne passe. Noms, prenoms, NIR, adresses,
-//!   IBAN, BIC, naissances, courriels, telephones et secrets sont REMPLACES PAR LEUR FORME (« salarie n°2 », « NIR
-//!   present, cle valide », « texte de 12 car. ») ; la compagnie n'est pas nommee (« [compagnie] »). Les montants, dates,
-//!   nombres, codes, natures, motifs, spectacles et lieux, qui servent a reproduire, RESTENT. Deux serrures : la cle du
-//!   champ (`genre_de_cle`) et, dans tout texte, les personnes que la compagnie connait (`config/salaries.json`,
-//!   `config/entreprise.json`) et les motifs (NIR, IBAN, BIC, courriel, telephone, jeton). C'est ICI que la page et le
-//!   moteur sont mis en forme : la page envoie ce qu'elle a vu, le moteur decide (regle 2). La frontiere passe sur toute
-//!   forme (`serde::Serialize` : ce qu'un refus porte a part, l'etat d'un mois) au moment ou elle s'ecrit
-//!   (`en_frontiere`) : ce qui en sort est un texte, la trace de ce qui est arrive, que le moteur ne relit jamais. La
-//!   charge d'une route arrive deja masquee par ses types (`socle::forme::ObjetMasque`) : la cle d'un champ n'y change
-//!   rien, seuls les noms des fiches s'y cherchent dans un texte.
+//! - CE QUI EST TYPE se masque par son type, avant d'arriver ici : une phrase (`socle::forme::PhraseMasquee`), une forme
+//!   (`socle::masque::DetailMasque`), une charge (`socle::forme::ObjetMasque`). Ici elles ne sont que bornees
+//!   (`detail_en_ligne`, `compact`).
+//! - LA FRONTIERE (`texte_en_forme`) passe sur ce qui n'est qu'un texte, et qu'aucun type ne masque : ce que la page dit
+//!   avoir fait, un retour qu'une personne ecrit, l'endroit et la trace d'un incident, un chemin de la machine. Les
+//!   personnes que la compagnie connait (`config/salaries.json`, `config/entreprise.json`) y deviennent leur numero
+//!   (« salarie n°2 », « [compagnie] »), et les motifs (NIR, IBAN, BIC, courriel, telephone, jeton) leur etiquette.
 //! - LE FIL (`noter_route`, `noter_gestes`, `noter_moteur`, `fil`) : les trois dernieres minutes de la fenetre, en memoire
 //!   seulement (rien ne s'ecrit sur le disque au-dela du journal des incidents, qui l'emporte) -- chaque geste de la page
 //!   (clic, champ modifie, boite ouverte, console), chaque route (sa charge mise en forme, sa duree, son issue), ce que la
@@ -88,101 +84,6 @@ pub fn installer() {
 }
 
 // =================================================================================================== la frontiere
-
-/// Ce qu'une cle de champ dit de sa valeur.
-#[derive(Clone, Copy, Debug, PartialEq)]
-enum Genre {
-    Secret,
-    Nir,
-    Iban,
-    Bic,
-    Naissance,
-    Nom,
-    Adresse,
-    CodePostal,
-    Courriel,
-    Telephone,
-    Compagnie,
-    Salarie,
-}
-
-/// Les mots d'une cle, en minuscules sans accents : `nomAffichage` -> [nom, affichage] ; `date_naissance` -> [date, naissance].
-fn mots_de_cle(k: &str) -> Vec<String> {
-    let mut mots = Vec::new();
-    let mut cur = String::new();
-    let mut prec_min = false;
-    for c in declarations::champs::sans_accents(k).chars() {
-        if !c.is_alphanumeric() {
-            if !cur.is_empty() {
-                mots.push(std::mem::take(&mut cur));
-            }
-            prec_min = false;
-            continue;
-        }
-        if c.is_uppercase() && prec_min && !cur.is_empty() {
-            mots.push(std::mem::take(&mut cur));
-        }
-        prec_min = c.is_lowercase() || c.is_ascii_digit();
-        cur.extend(c.to_lowercase());
-    }
-    if !cur.is_empty() {
-        mots.push(cur);
-    }
-    mots
-}
-
-/// Le genre d'une cle, s'il dit une personne, la compagnie ou un secret. Les autres cles laissent passer leur valeur
-/// (mise en forme comme tout texte : `texte_en_forme`).
-fn genre_de_cle(k: &str) -> Option<Genre> {
-    let mots = mots_de_cle(k);
-    let joint = mots.concat();
-    let a = |m: &str| mots.iter().any(|x| x == m);
-    let contient = |m: &str| joint.contains(m);
-    if contient("motdepasse") || contient("password") || a("mdp") || contient("jeton") || contient("token") || contient("secret") || a("authorization") {
-        return Some(Genre::Secret);
-    }
-    if a("nir") || a("ntt") || contient("securitesociale") || contient("numerosecu") {
-        return Some(Genre::Nir);
-    }
-    if a("iban") || a("rib") {
-        return Some(Genre::Iban);
-    }
-    if a("bic") {
-        return Some(Genre::Bic);
-    }
-    if mots.iter().any(|m| m.contains("naissance")) {
-        return Some(Genre::Naissance);
-    }
-    if a("email") || a("courriel") || a("mail") || a("mel") || contient("courriel") {
-        return Some(Genre::Courriel);
-    }
-    if a("telephone") || a("tel") || a("portable") || a("mobile") || a("fax") || a("gsm") {
-        return Some(Genre::Telephone);
-    }
-    if a("siren") || a("siret") || a("nic") || contient("raisonsociale") || a("enseigne") || contient("urssafcompte") || a("licence") {
-        return Some(Genre::Compagnie);
-    }
-    if (a("code") && a("postal")) || a("cp") || contient("codepostal") {
-        return Some(Genre::CodePostal);
-    }
-    if a("adresse") || a("rue") || a("voie") || a("complement") || a("batiment") {
-        return Some(Genre::Adresse);
-    }
-    // Un salarie se designe par sa cle (son nom) : `salarie`, `salaries`, `cle_salarie`.
-    if mots.iter().any(|m| m == "salarie" || m == "salaries") && !a("nombre") && !a("code") && !a("statut") && !a("categorie") {
-        return Some(Genre::Salarie);
-    }
-    // Un nom de personne ; pas celui d'un fichier, d'un spectacle, d'un metier, d'un organisme...
-    const PAS_UNE_PERSONNE: [&str; 14] = [
-        "fichier", "spectacle", "metier", "emploi", "organisme", "rubrique", "convention", "modele", "dossier", "route", "piece",
-        "caisse", "champ", "onglet",
-    ];
-    let personne = ["nom", "noms", "prenom", "prenoms", "signataire", "destinataire", "beneficiaire", "titulaire", "conjoint", "representant"];
-    if mots.iter().any(|m| personne.contains(&m.as_str())) && !mots.iter().any(|m| PAS_UNE_PERSONNE.contains(&m.as_str())) {
-        return Some(Genre::Nom);
-    }
-    None
-}
 
 /// Les personnes et la compagnie que la compagnie connait, et ce par quoi on les remplace.
 struct Personnes {
@@ -469,143 +370,13 @@ fn texte_avec(p: &Personnes, s: &str, limite: usize) -> String {
     t
 }
 
-/// La cle de controle d'un NIR (13 chiffres, Corse 2A/2B comprise) : 97 - (NIR mod 97).
-fn cle_nir(n13: &str) -> socle::echec::R<u64> {
-    let corse = match &n13[5..7] {
-        "2A" | "2a" => Some(1_000_000u64),
-        "2B" | "2b" => Some(2_000_000u64),
-        _ => None,
-    };
-    let chiffres: String = n13.chars().map(|c| if c.is_ascii_alphabetic() { '0' } else { c }).collect();
-    let v: u64 = chiffres.parse().map_err(|e: std::num::ParseIntError| socle::echec::refus(socle::forme::PhraseQuiCite::citee(e.to_string())))?;
-    let v = match corse {
-        Some(m) => v.checked_sub(m).ok_or_else(|| socle::echec::refus("département corse hors des nombres"))?,
-        None => v,
-    };
-    Ok(97 - v % 97)
-}
-
-/// La forme d'un NIR : present, sa cle valide ou non (quinze caracteres), sans cle (treize).
-fn forme_nir(s: &str) -> String {
-    let c: String = s.chars().filter(|c| !c.is_whitespace()).collect();
-    if c.is_empty() {
-        return String::new();
-    }
-    let lisible = |x: &str| x.len() == 13 && x.chars().enumerate().all(|(i, ch)| ch.is_ascii_digit() || ((i == 5 || i == 6) && "ABab".contains(ch)));
-    if c.is_ascii() && c.len() == 15 && lisible(&c[..13]) {
-        return match (cle_nir(&c[..13]), c[13..].parse::<u64>()) {
-            (Ok(attendue), Ok(k)) if attendue == k => "NIR présent, clé valide".to_string(),
-            (Ok(_), Ok(_)) => "NIR présent, clé invalide".to_string(),
-            (Ok(_), Err(e)) => format!("NIR présent, clé illisible ({})", e),
-            (Err(e), _) => format!("NIR présent, illisible ({})", e.phrase.masquee()),
-        };
-    }
-    if lisible(&c) {
-        return match cle_nir(&c) {
-            Ok(_) => "NIR présent (13 car.), sans clé".to_string(),
-            Err(e) => format!("NIR présent, illisible ({})", e.phrase.masquee()),
-        };
-    }
-    if c.len() <= 2 && c.chars().all(|x| x.is_ascii_digit()) {
-        return "clé de NIR présente".to_string();
-    }
-    format!("NIR de forme inattendue ({})", car(nb_car(&c)))
-}
-
-fn forme_iban(s: &str) -> String {
-    let c: String = s.chars().filter(|c| !c.is_whitespace()).collect::<String>().to_uppercase();
-    let inattendu = || format!("IBAN de forme inattendue ({})", car(nb_car(&c)));
-    if c.len() < 5 || !c.chars().all(|x| x.is_ascii_alphanumeric()) {
-        return inattendu();
-    }
-    let tourne = format!("{}{}", &c[4..], &c[..4]);
-    let mut reste: u64 = 0;
-    for ch in tourne.chars() {
-        let v = match ch.to_digit(36) {
-            Some(v) => v as u64,
-            None => return inattendu(),
-        };
-        reste = if v >= 10 { (reste * 100 + v) % 97 } else { (reste * 10 + v) % 97 };
-    }
-    format!("IBAN {} de {}, clé {}", &c[..2], car(c.len()), if reste == 1 { "valide" } else { "invalide" })
-}
-
-fn forme_date(s: &str) -> String {
-    let b = s.as_bytes();
-    let iso = b.len() == 10 && b[4] == b'-' && b[7] == b'-';
-    let fr = b.len() == 10 && b[2] == b'/' && b[5] == b'/';
-    if iso || fr {
-        "date présente (bien formée)".to_string()
-    } else {
-        format!("texte de {}", car(nb_car(s)))
-    }
-}
-
-fn forme_courriel(s: &str) -> String {
-    let t = s.trim();
-    match t.split_once('@') {
-        Some((a, d)) if !a.is_empty() && d.contains('.') && !d.starts_with('.') && !d.ends_with('.') && !t.contains(char::is_whitespace) => {
-            "adresse courriel bien formée".to_string()
-        }
-        _ => format!("adresse courriel mal formée ({})", car(nb_car(t))),
-    }
-}
-
-/// Un salarie designe par sa cle (son nom) : son numero, ou qu'il n'est pas dans les fiches -- ce qu'un refus
-/// « salarie introuvable » demande de savoir.
-fn forme_salarie(p: &Personnes, s: &str) -> Option<String> {
-    for (r, quoi) in &p.une {
-        if let Some(m) = r.find(s.trim()) {
-            if m.start() == 0 && m.end() == s.trim().len() {
-                return Some(quoi.clone());
-            }
-        }
-    }
-    None
-}
-
-/// Les sortes de fiches de la page (`js/fiche.js`, `FICHE_ACTIVE`).
-const SORTES_DE_FICHE: [&str; 12] = [
-    "salarie", "salaries", "entreprise", "spectacle", "spectacles", "organismes", "metiers", "bulletin", "coffre", "identite", "importer", "permanents",
-];
-
-/// La forme d'un texte (ou d'un nombre ecrit) sous une cle d'un genre donne. Un texte vide reste vide.
-fn forme_de_genre(p: &Personnes, g: Genre, s: &str) -> String {
-    if s.is_empty() {
-        return String::new();
-    }
-    match g {
-        Genre::Secret => "[secret retiré]".to_string(),
-        Genre::Nir => forme_nir(s),
-        Genre::Iban => forme_iban(s),
-        Genre::Bic => format!("BIC de {}", car(nb_car(s.trim()))),
-        Genre::Naissance => forme_date(s),
-        // `nom` nomme aussi la sorte d'une fiche (`enregistrer-fiche` : « salaries », « entreprise ») : ces mots passent.
-        Genre::Nom if SORTES_DE_FICHE.contains(&s) => s.to_string(),
-        Genre::Nom => match forme_salarie(p, s) {
-            Some(connu) => connu,
-            None => format!("nom de {}", car(nb_car(s))),
-        },
-        Genre::Adresse => format!("adresse de {}", car(nb_car(s))),
-        Genre::CodePostal => format!("code postal de {}", car(nb_car(s.trim()))),
-        Genre::Courriel => forme_courriel(s),
-        Genre::Telephone => format!("téléphone de {} chiffres", s.chars().filter(char::is_ascii_digit).count()),
-        Genre::Compagnie => format!("identifiant de la compagnie ({})", car(nb_car(s.trim()))),
-        Genre::Salarie => match forme_salarie(p, s) {
-            Some(connu) => connu,
-            None => format!("salarié absent des fiches ({})", car(nb_car(s))),
-        },
-    }
-}
-
-/// LA FORME D'UNE DONNEE (ce qu'un refus porte a part, l'etat d'un mois), et a cote la charge de la route deja masquee
-/// par ses types (`charge`, rangee sous `charge`) : la frontiere, en un seul endroit, ecrite en une ligne. C'est une
-/// trace : le moteur ne la relit jamais.
-pub fn en_forme<T: Serialize + ?Sized>(racine: Option<&Path>, charge: Option<&ObjetMasque>, v: &T) -> String {
-    let p = personnes(racine);
-    let detail = en_frontiere(&p, Arbre::de(v), ParLaCle::Lue(None), 0);
+/// LE DETAIL D'UN INCIDENT (ce qu'un refus porte a part, l'etat d'un mois), masque par ses types (`DetailMasque`), et a
+/// cote la charge de la route masquee par les siens (`charge`, rangee sous `charge`), ecrits en une ligne et bornes
+/// (`bornee`). C'est une trace : le moteur ne la relit jamais.
+pub fn detail_en_ligne(charge: Option<&ObjetMasque>, v: &socle::masque::DetailMasque) -> String {
+    let detail = bornee(Arbre::de(v), 0);
     let Some(c) = charge else { return socle::ecriture::json_en_ligne(&detail) };
-    let charge = ("charge".to_string(), en_frontiere(&p, Arbre::de(c), ParLaCle::DejaMasquee, 0));
+    let charge = ("charge".to_string(), bornee(Arbre::de(c), 0));
     socle::ecriture::json_en_ligne(&match detail {
         Arbre::Table(mut t) => {
             t.insert(0, charge);
@@ -616,19 +387,9 @@ pub fn en_forme<T: Serialize + ?Sized>(racine: Option<&Path>, charge: Option<&Ob
     })
 }
 
-/// LA CHARGE D'UNE ROUTE, DEJA MASQUEE PAR SES TYPES (`routes::enveloppe::Charge::a_noter`), telle que le fil la dit :
-/// la frontiere n'y cherche que les noms des fiches dans un texte, jamais par le nom d'une cle.
-pub fn charge_en_forme(racine: Option<&Path>, charge: &ObjetMasque) -> String {
-    socle::ecriture::json_en_ligne(&en_frontiere(&personnes(racine), Arbre::de(charge), ParLaCle::DejaMasquee, 0))
-}
-
-/// CE QUE LA FRONTIERE LIT DES CLES D'UNE FORME. `Lue` : le genre que dit le nom d'une cle (`genre_de_cle`) vaut pour
-/// tout ce qu'elle porte, `genre` celui d'une cle au-dessus. `DejaMasquee` : la forme a ete masquee par ses types
-/// (`socle::forme::ObjetMasque`), et le nom d'une cle n'y change rien.
-#[derive(Clone, Copy)]
-enum ParLaCle {
-    Lue(Option<Genre>),
-    DejaMasquee,
+/// LA CHARGE D'UNE ROUTE, MASQUEE PAR SES TYPES (`routes::enveloppe::Charge::a_noter`), telle que le fil la dit, bornee.
+fn charge_en_ligne(charge: &ObjetMasque) -> String {
+    socle::ecriture::json_en_ligne(&bornee(Arbre::de(charge), 0))
 }
 
 /// Chaque texte deja mis en forme (une ligne du journal des incidents, au moment ou elle part), repasse sans etre coupe :
@@ -647,49 +408,25 @@ pub fn compact(t: &str, limite: usize) -> String {
     }
 }
 
-/// UNE FORME MISE EN FORME A LA FRONTIERE, de son arbre (`socle::ecriture::Arbre`) : chaque texte, chaque nombre sous
-/// une cle qui dit une personne (`ParLaCle::Lue`, qui vaut pour tout ce que la cle porte), et chaque cle de table, mis en
-/// forme ; dans une forme deja masquee, chaque texte et chaque cle seulement ; une liste garde ses `LISTE_MAX` premiers
-/// elements ; au-dela de `PROFONDEUR_MAX`, « … ».
-fn en_frontiere(p: &Personnes, a: Arbre, cles: ParLaCle, prof: usize) -> Arbre {
+/// UNE FORME DEJA MASQUEE PAR SES TYPES, BORNEE, de son arbre (`socle::ecriture::Arbre`) : un texte coupe a `TEXTE_MAX`
+/// caracteres, une liste a ses `LISTE_MAX` premiers elements ; au-dela de `PROFONDEUR_MAX`, « … ». Rien ne s'y masque de
+/// plus : ce qui pouvait designer une personne n'y est plus que sa forme.
+fn bornee(a: Arbre, prof: usize) -> Arbre {
     if prof > PROFONDEUR_MAX {
         return Arbre::Texte("…".to_string());
     }
-    let genre = match cles {
-        ParLaCle::Lue(g) => g,
-        ParLaCle::DejaMasquee => None,
-    };
     match a {
-        Arbre::Nul | Arbre::Booleen(_) => a,
-        Arbre::Nombre(t) => match genre {
-            Some(g) => Arbre::Texte(forme_de_genre(p, g, &t)),
-            None => Arbre::Nombre(t),
-        },
-        Arbre::Texte(t) => Arbre::Texte(match genre {
-            Some(g) => forme_de_genre(p, g, &t),
-            None => texte_avec(p, &t, TEXTE_MAX),
-        }),
+        Arbre::Nul | Arbre::Booleen(_) | Arbre::Nombre(_) => a,
+        Arbre::Texte(t) => Arbre::Texte(compact(&t, TEXTE_MAX)),
         Arbre::Liste(l) => {
             let n = l.len();
-            let mut out: Vec<Arbre> = l.into_iter().take(LISTE_MAX).map(|x| en_frontiere(p, x, cles, prof + 1)).collect();
+            let mut out: Vec<Arbre> = l.into_iter().take(LISTE_MAX).map(|x| bornee(x, prof + 1)).collect();
             if n > LISTE_MAX {
                 out.push(Arbre::Texte(format!("… et {} de plus", n - LISTE_MAX)));
             }
             Arbre::Liste(out)
         }
-        // Une cle peut etre un nom (des fiches rangees par salarie) : elle se met en forme comme un texte, et dit le
-        // genre de sa valeur.
-        Arbre::Table(o) => Arbre::Table(
-            o.into_iter()
-                .map(|(k, x)| {
-                    let sous = match cles {
-                        ParLaCle::Lue(g) => ParLaCle::Lue(g.or_else(|| genre_de_cle(&k))),
-                        ParLaCle::DejaMasquee => ParLaCle::DejaMasquee,
-                    };
-                    (texte_avec(p, &k, 80), en_frontiere(p, x, sous, prof + 1))
-                })
-                .collect(),
-        ),
+        Arbre::Table(o) => Arbre::Table(o.into_iter().map(|(k, x)| (k, bornee(x, prof + 1))).collect()),
     }
 }
 
@@ -773,7 +510,7 @@ pub fn fil(maintenant: u64) -> Vec<String> {
 }
 
 /// UNE ECRITURE DE LA PAGE (ou un refus), gardee entiere : de quoi la rejouer sur une fictive. L'heure relative, la route,
-/// sa charge mise en forme (`en_forme`, une trace), son issue.
+/// sa charge masquee par ses types (`charge_en_ligne`, une trace), son issue.
 #[derive(Debug, Clone, serde::Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Ecriture {
@@ -801,10 +538,9 @@ impl OrigineDeLAppel {
 }
 
 /// Une route servie par la fenetre : d'ou vient l'appel (`source`) ; son nom, si elle ecrit (`ecriture` : l'acte de sa
-/// fiche, `routes::est_une_ecriture`), sa charge deja masquee par ses types (`charge_en_forme` ; aucune quand elle ne se
-/// masque pas), sa duree, son issue.
+/// fiche, `routes::est_une_ecriture`), sa charge masquee par ses types (`charge_en_ligne` ; aucune quand elle ne se
+/// masque pas), sa duree, son issue, masquee par son type.
 pub fn noter_route(
-    racine: &Path,
     source: OrigineDeLAppel,
     nom: &str,
     ecriture: bool,
@@ -815,7 +551,7 @@ pub fn noter_route(
 ) {
     // Une charge qui ne s'est pas masquee ne se dit pas : sa ligne n'en a aucune.
     let forme = match charge {
-        Some(c) => charge_en_forme(Some(racine), c),
+        Some(c) => charge_en_ligne(c),
         None => String::new(),
     };
     let ch = if forme.is_empty() || forme == "{}" { String::new() } else { format!(" {}", compact(&forme, CHARGE_LIGNE_MAX)) };
@@ -828,7 +564,7 @@ pub fn noter_route(
     let (fin, cle_issue, refusee, issue_tete, issue_queue) = match issue {
         Ok(()) => (format!("→ ok, {} ms", ms), "ok".to_string(), false, format!("→ ok, {} ms", ms), String::new()),
         Err((classe, message)) => {
-            let m = texte_en_forme(Some(racine), message.texte(), 200);
+            let m = compact(message.texte(), 200);
             (format!("→ refus {} « {} », {} ms", classe, m, ms), format!("refus {} {}", classe, m), true, format!("→ refus {}, {} ms", classe, ms), format!(" « {} »", m))
         }
     };
@@ -1070,7 +806,7 @@ pub fn page() -> Option<PageDite> {
 /// La trace d'un refus : l'endroit ou son echec est ne (`ne`, qu'il porte : `socle::echec::Naissance`), et la chaine des
 /// echecs construits avant lui sur le meme fil, depuis `debut` (le debut de la route qui l'a rendu, quand on le sait et
 /// qu'il est ne sur ce fil) ou cinq secondes avant lui. `None` : rien ne s'y rattache (ni naissance, ni debut).
-pub fn trace_du_refus(racine: &Path, ne: Option<&socle::echec::Naissance>, debut: Option<u64>) -> Option<String> {
+pub fn trace_du_refus(ne:Option<&socle::echec::Naissance>, debut: Option<u64>) -> Option<String> {
     let l = socle::echec::echecs_notes();
     let ici = socle::echec::fil_courant();
     let (fil, jusqu_a, depuis) = match (ne, debut) {
@@ -1091,7 +827,7 @@ pub fn trace_du_refus(racine: &Path, ne: Option<&socle::echec::Naissance>, debut
     }
     t.push_str("echecs construits avant lui sur ce fil, du plus ancien au plus recent :\n");
     for e in &chaine[debut_chaine..] {
-        t.push_str(&format!("  {}  {}  {}\n", e.ou, e.classe, texte_en_forme(Some(racine), e.message.texte(), 200)));
+        t.push_str(&format!("  {}  {}  {}\n", e.ou, e.classe, compact(e.message.texte(), 200)));
     }
     Some(t)
 }

@@ -75,7 +75,7 @@ pub(crate) fn noter(ctx: &Contexte) {
                     cle_inconnue: None,
                     refus: Some(valeur.refus_du_type()),
                     ecrit: Some(valeur.genre()),
-                    valeur: Some(valeur.masquee(&crate::masque::masquer)),
+                    valeur: Some(valeur.masquee()),
                 },
             ),
             NonLu::Cle { cle, .. } => (

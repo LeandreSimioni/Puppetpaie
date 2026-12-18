@@ -81,9 +81,9 @@ enum MorceauDePhrase {
 }
 
 /// Comment une `PhraseQuiCite` se dit.
-enum Dire<'a> {
+enum Dire {
     Entiere,
-    Masquee(&'a dyn Fn(&str) -> String),
+    Masquee,
     SansCiter,
 }
 
@@ -227,9 +227,9 @@ impl PhraseQuiCite {
     }
 
     /// LA PHRASE TELLE QU'ELLE PART A L'EDITEUR, par le seul masque (`masque::masquer`) : des mots du logiciel, et chaque
-    /// valeur citee reduite a sa forme ; un message libre devient « la valeur n'a pas la forme attendue ».
+    /// valeur citee reduite a sa forme.
     pub fn masquee(&self) -> PhraseMasquee {
-        PhraseMasquee(self.en(&Dire::Masquee(&crate::masque::masquer)))
+        PhraseMasquee(self.en(&Dire::Masquee))
     }
 
     /// LA PHRASE `self`, OU `ancienne` VIENT A CHAQUE PLACE QUE `place` Y TIENT (une valeur citee faite de `place` :
@@ -271,9 +271,9 @@ impl PhraseQuiCite {
             match (m, dire) {
                 (MorceauDePhrase::Mots(t), _) => out.push_str(t),
                 (MorceauDePhrase::Citee(v), Dire::Entiere) => out.push_str(v),
-                (MorceauDePhrase::Citee(v), Dire::Masquee(changer)) => out.push_str(&changer(v)),
+                (MorceauDePhrase::Citee(v), Dire::Masquee) => out.push_str(&crate::masque::masquer(v)),
                 (MorceauDePhrase::Citee(_), Dire::SansCiter) => out.push_str(SANS_FORME),
-                (MorceauDePhrase::SiCitee { citant, .. }, Dire::Entiere | Dire::Masquee(_)) => out.push_str(&citant.en(dire)),
+                (MorceauDePhrase::SiCitee { citant, .. }, Dire::Entiere | Dire::Masquee) => out.push_str(&citant.en(dire)),
                 (MorceauDePhrase::SiCitee { sinon, .. }, Dire::SansCiter) => out.push_str(sinon),
             }
         }
@@ -1253,13 +1253,13 @@ impl Objet {
     }
 
     /// L'OBJET, CHAQUE CLE MASQUEE SELON CE QUE `de_la_cle` DIT D'ELLE (`Masque` ; ce qui se note d'une charge,
-    /// `routes::enveloppe::Charge::a_noter`), ses textes et ses nombres changes par `changer`. Ce que `de_la_cle` ne sait
-    /// pas dire refuse, et rien n'est rendu masque a moitie : l'objet n'est change que si tout se dit.
+    /// `routes::enveloppe::Charge::a_noter`), ses textes et ses nombres reduits a leur forme (`masque::masquer`). Ce que
+    /// `de_la_cle` ne sait pas dire refuse, et rien n'est rendu masque a moitie : l'objet n'est change que si tout se dit.
     /// `connue` dit si la compagnie a deja un texte sous ce nom dans ses fichiers (`Masque::SiConnue`).
-    pub fn masquer(&self, de_la_cle: &dyn Fn(&str) -> R<Masque>, changer: &dyn Fn(&str) -> String, connue: &dyn Fn(Connue, &str) -> bool) -> R<ObjetMasque> {
+    pub fn masquer(&self, de_la_cle: &dyn Fn(&str) -> R<Masque>, connue: &dyn Fn(Connue, &str) -> bool) -> R<ObjetMasque> {
         let mut o = self.0.clone();
         for (k, x) in o.iter_mut() {
-            masquer_dans(x, &de_la_cle(k)?, changer, connue)?;
+            masquer_dans(x, &de_la_cle(k)?, connue)?;
         }
         Ok(ObjetMasque(Objet(o)))
     }
@@ -1472,24 +1472,24 @@ impl PartialEq for ValeurIllisible {
     }
 }
 
-/// LES TEXTES DE `v` AU BOUT DE `chemin`, CHANGES PAR `changer` : une liste sur le chemin se parcourt valeur par valeur ;
-/// au bout du chemin, un texte change, et chaque texte d'une liste ou d'un objet (un texte libre ecrit dans une autre
-/// forme que la sienne ne garde pas ses mots). Un nombre au bout du chemin (un numero ecrit sans guillemets, un NIR en
-/// nombre) change aussi, par son texte, et devient ce texte change. Un texte ou un nombre trouve la ou le chemin attendait
-/// une structure (une ancienne forme, une saisie refusee) peut tout porter : il change entier. Ce qui manque, un oui-non
-/// et le vide restent tels quels.
-fn changer_les_textes_dans(v: &mut Value, chemin: &[&str], changer: &dyn Fn(&str) -> String) {
+/// LES TEXTES DE `v` AU BOUT DE `chemin`, REDUITS A LEUR FORME (`masque::masquer`) : une liste sur le chemin se parcourt
+/// valeur par valeur ; au bout du chemin, un texte se masque, et chaque texte d'une liste ou d'un objet (un texte libre
+/// ecrit dans une autre forme que la sienne ne garde pas ses mots). Un nombre au bout du chemin (un numero ecrit sans
+/// guillemets, un NIR en nombre) se masque aussi, par son texte, et devient ce texte masque. Un texte ou un nombre trouve
+/// la ou le chemin attendait une structure (une ancienne forme, une saisie refusee) peut tout porter : il se masque
+/// entier. Ce qui manque, un oui-non et le vide restent tels quels.
+fn masquer_les_textes_dans(v: &mut Value, chemin: &[&str]) {
     if let Value::Number(n) = v {
-        *v = Value::String(changer(&n.to_string()));
+        *v = Value::String(crate::masque::masquer(&n.to_string()));
         return;
     }
     match (v, chemin.split_first()) {
-        (Value::String(t), _) => *t = changer(t),
-        (Value::Array(l), _) => l.iter_mut().for_each(|x| changer_les_textes_dans(x, chemin, changer)),
-        (Value::Object(o), None) => o.values_mut().for_each(|x| changer_les_textes_dans(x, &[], changer)),
+        (Value::String(t), _) => *t = crate::masque::masquer(t),
+        (Value::Array(l), _) => l.iter_mut().for_each(|x| masquer_les_textes_dans(x, chemin)),
+        (Value::Object(o), None) => o.values_mut().for_each(|x| masquer_les_textes_dans(x, &[])),
         (Value::Object(o), Some((cle, reste))) => {
             if let Some(x) = o.get_mut(*cle) {
-                changer_les_textes_dans(x, reste, changer);
+                masquer_les_textes_dans(x, reste);
             }
         }
         (Value::Number(_) | Value::Bool(_) | Value::Null, _) => {}
@@ -1554,39 +1554,39 @@ pub fn texte_se_lit<T: serde::de::DeserializeOwned>(t: &str) -> bool {
     se_lit::<T>(&Value::String(t.to_string()))
 }
 
-/// LA VALEUR `v` MASQUEE SELON `m` (`Masque`), ses textes et ses nombres changes par `changer` (`changer_les_textes_dans`) ;
+/// LA VALEUR `v` MASQUEE SELON `m` (`Masque`), ses textes et ses nombres reduits a leur forme (`masquer_les_textes_dans`) ;
 /// `connues` dit ce que la compagnie a deja sous un nom (`Masque::SiConnue`).
-fn masquer_dans(v: &mut Value, m: &Masque, changer: &dyn Fn(&str) -> String, connues: &dyn Fn(Connue, &str) -> bool) -> R<()> {
+fn masquer_dans(v: &mut Value, m: &Masque, connues: &dyn Fn(Connue, &str) -> bool) -> R<()> {
     match m {
         Masque::Clair => {}
-        Masque::Entier => changer_les_textes_dans(v, &[], changer),
+        Masque::Entier => masquer_les_textes_dans(v, &[]),
         Masque::Chemins(chemins) => {
             for chemin in chemins {
-                changer_les_textes_dans(v, chemin, changer);
+                masquer_les_textes_dans(v, chemin);
             }
         }
         Masque::SiConnue(c) => match v {
             Value::String(t) => {
                 if !connues(*c, t) {
-                    *t = changer(t);
+                    *t = crate::masque::masquer(t);
                 }
             }
             Value::Null => {}
-            Value::Bool(_) | Value::Number(_) | Value::Array(_) | Value::Object(_) => changer_les_textes_dans(v, &[], changer),
+            Value::Bool(_) | Value::Number(_) | Value::Array(_) | Value::Object(_) => masquer_les_textes_dans(v, &[]),
         },
         Masque::ParCle(de_la_cle) => match v {
             Value::Object(o) => {
                 for (k, x) in o.iter_mut() {
-                    masquer_dans(x, &de_la_cle(k)?, changer, connues)?;
+                    masquer_dans(x, &de_la_cle(k)?, connues)?;
                 }
             }
             Value::Array(l) => {
                 for x in l.iter_mut() {
-                    masquer_dans(x, m, changer, connues)?;
+                    masquer_dans(x, m, connues)?;
                 }
             }
             Value::Null => {}
-            Value::Bool(_) | Value::Number(_) | Value::String(_) => changer_les_textes_dans(v, &[], changer),
+            Value::Bool(_) | Value::Number(_) | Value::String(_) => masquer_les_textes_dans(v, &[]),
         },
         Masque::ParCase { lu, connue, de_la_case } => match v {
             Value::Array(l) => {
@@ -1603,21 +1603,21 @@ fn masquer_dans(v: &mut Value, m: &Masque, changer: &dyn Fn(&str) -> String, con
                             for (k, y) in o.iter_mut() {
                                 match k.as_str() {
                                     "case" if lisible || connue(&case) => {}
-                                    "valeur" => masquer_dans(y, &de_la_valeur, changer, connues)?,
-                                    _ => changer_les_textes_dans(y, &[], changer),
+                                    "valeur" => masquer_dans(y, &de_la_valeur, connues)?,
+                                    _ => masquer_les_textes_dans(y, &[]),
                                 }
                             }
                         }
-                        (x, _) => changer_les_textes_dans(x, &[], changer),
+                        (x, _) => masquer_les_textes_dans(x, &[]),
                     }
                 }
             }
             Value::Null => {}
-            Value::Bool(_) | Value::Number(_) | Value::String(_) | Value::Object(_) => changer_les_textes_dans(v, &[], changer),
+            Value::Bool(_) | Value::Number(_) | Value::String(_) | Value::Object(_) => masquer_les_textes_dans(v, &[]),
         },
         Masque::SiLisible { lu, si_lue } => match lu(v) {
-            true => masquer_dans(v, si_lue, changer, connues)?,
-            false => changer_les_textes_dans(v, &[], changer),
+            true => masquer_dans(v, si_lue, connues)?,
+            false => masquer_les_textes_dans(v, &[]),
         },
     }
     Ok(())
@@ -1652,11 +1652,11 @@ impl ValeurIllisible {
         &self.refus
     }
 
-    /// LA MEME VALEUR, TOUS SES TEXTES ET SES NOMBRES CHANGES PAR `changer` (ce qui part a l'editeur, `routes::non_lus`) :
-    /// son type la refuse, elle peut tout porter, quelle que soit la forme de sa case (`changer_les_textes_dans`).
-    pub fn masquee(&self, changer: &dyn Fn(&str) -> String) -> ValeurIllisible {
+    /// LA MEME VALEUR, TOUS SES TEXTES ET SES NOMBRES REDUITS A LEUR FORME (`masque::masquer` ; ce qui part a l'editeur,
+    /// `routes::non_lus`) : son type la refuse, elle peut tout porter, quelle que soit la forme de sa case.
+    pub fn masquee(&self) -> ValeurIllisible {
         let mut valeur = self.valeur.clone();
-        changer_les_textes_dans(&mut valeur, &[], changer);
+        masquer_les_textes_dans(&mut valeur, &[]);
         ValeurIllisible { valeur, refus: self.refus.clone() }
     }
 

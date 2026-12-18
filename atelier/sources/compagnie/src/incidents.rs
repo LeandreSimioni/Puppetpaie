@@ -459,7 +459,8 @@ pub fn version() -> Option<crate::maj::VersionDuLogiciel> {
 }
 
 /// Ce que `noter` recoit. `detail` est la forme de ce que l'incident porte (l'etat du mois, ce que le refus portait a
-/// part) : il s'ecrit en texte, a travers la frontiere (`diagnostic::en_forme`), avec la charge deja masquee (`charge`).
+/// part), masquee par ses types : il s'ecrit en une ligne (`diagnostic::detail_en_ligne`), avec la charge masquee
+/// (`charge`).
 pub struct Note<'a> {
     pub nature: Nature,
     /// Le resume, masque par son type : les mots du logiciel et ce qui est en clair (codes, dates, montants) restent,
@@ -471,7 +472,7 @@ pub struct Note<'a> {
     pub quoi: &'a str,
     pub detail: DetailMasque,
     /// La charge de la route qui a refuse, deja masquee par ses types (`routes::enveloppe::Charge::a_noter`) : elle
-    /// s'ecrit dans le detail sans repasser par le nom de ses cles (`diagnostic::en_forme`).
+    /// s'ecrit dans le detail telle quelle (`diagnostic::detail_en_ligne`).
     pub charge: Option<&'a ObjetMasque>,
     pub trace: Option<&'a str>,
     /// Sans le fil des trois minutes d'avant ni les ecritures : un rapport qui ne vient d'aucun geste a deboguer, et dont
@@ -499,20 +500,18 @@ pub fn noter(racine: &Path, n: &Note) -> R<Option<Notee>> {
         return Ok(None);
     }
     let mut trouve = Vec::new();
-    // LA FRONTIERE (`diagnostic`) : un message peut nommer un salarie ; il devient son numero, puis le caviardage. L'alarme
-    // (`caviarde`) se leve sur ce qui est ARRIVE : ce que la frontiere a deja remplace se dit quand meme.
+    // LA FRONTIERE (`diagnostic`) passe sur ce que nul type ne masque, l'endroit, le genre et la trace, des textes : un
+    // salarie qu'ils nommeraient devient son numero, puis le caviardage. L'alarme (`caviarde`) se leve sur ce qui est
+    // ARRIVE : ce que la frontiere a deja remplace se dit quand meme. Le resume, le detail et la charge sont masques par
+    // leurs types (`PhraseMasquee`, `DetailMasque`, `ObjetMasque`) : ils ne sont que bornes.
     let texte = |s: &str, limite: usize, trouve: &mut Vec<EtiquetteDeCaviardage>| {
         nettoyer(s, trouve, limite);
         nettoyer(&crate::diagnostic::texte_en_forme(Some(racine), s, limite), trouve, limite + 40)
     };
     let ou = texte(n.ou, 200, &mut trouve);
     let genre = texte(n.quoi, 200, &mut trouve);
-    let resume = texte(n.resume.texte(), TEXTE_MAX, &mut trouve);
-    nettoyer(&socle::ecriture::json_en_ligne(&n.detail), &mut trouve, usize::MAX);
-    if let Some(c) = n.charge {
-        nettoyer(&socle::ecriture::json_en_ligne(c), &mut trouve, usize::MAX);
-    }
-    let detail = nettoyer(&crate::diagnostic::en_forme(Some(racine), n.charge, &n.detail), &mut trouve, usize::MAX);
+    let resume = crate::diagnostic::compact(n.resume.texte(), TEXTE_MAX);
+    let detail = crate::diagnostic::detail_en_ligne(n.charge, &n.detail);
     let trace = match n.trace {
         Some(t) if !t.is_empty() => Some(texte(t, TRACE_MAX, &mut trouve)),
         Some(_) | None => None,
@@ -640,7 +639,7 @@ pub fn noter_retour_illisible(racine: &Path, p: &envois::retours::PieceIllisible
     if lignes(&chemin(racine))?.iter().any(|l| l.empreinte == empreinte(LOGICIEL, &ou, quoi)) {
         return Ok(());
     }
-    let trace = crate::diagnostic::trace_du_refus(racine, Some(&p.echec.ne), None);
+    let trace = crate::diagnostic::trace_du_refus(Some(&p.echec.ne), None);
     noter(racine, &Note { nature: LOGICIEL, ou: &ou, quoi, resume: &p.echec.phrase.masquee(), detail: DetailMasque::de(&p.echec.a_part), charge: None, trace: trace.as_deref(), sans_contexte: true }).map(|_| ())
 }
 
@@ -658,7 +657,7 @@ pub fn noter_retour_retire(racine: &Path, nature: envois::retours::NatureDuRetou
     if lignes(&chemin(racine))?.iter().any(|l| l.empreinte == empreinte(LOGICIEL, &ou, quoi)) {
         return Ok(());
     }
-    let trace = crate::diagnostic::trace_du_refus(racine, Some(&echec.ne), None);
+    let trace = crate::diagnostic::trace_du_refus(Some(&echec.ne), None);
     noter(racine, &Note { nature: LOGICIEL, ou: &ou, quoi, resume: &echec.phrase.masquee(), detail: DetailMasque::de(&echec.a_part), charge: None, trace: trace.as_deref(), sans_contexte: true }).map(|_| ())
 }
 
@@ -759,7 +758,7 @@ pub fn depuis_exception(racine: &Path, classe: Option<Classe>, message: PhraseMa
         None => nature_de(classe),
     };
     let genre = genre_d_un_refus(classe, ne);
-    let trace = crate::diagnostic::trace_du_refus(racine, ne, debut);
+    let trace = crate::diagnostic::trace_du_refus(ne, debut);
     noter(
         racine,
         &Note {

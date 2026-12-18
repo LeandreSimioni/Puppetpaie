@@ -67,8 +67,10 @@ fn reglages() -> R<Objet> {
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Objet::sans_cle()),
         Err(e) => return Err(socle::echec::du_disque(&chemin, &e)),
     };
-    let illisible = "Les réglages de l'appli Claude ne se lisent pas : rien n'y est écrit.";
-    Objet::du_texte(&texte, illisible, illisible).map_err(|e| e.reformuler(|p| socle::cite!("{} ({})", p, chemin.display())))
+    // La phrase de la porte (`du_texte`) est ecrite dans le code : elle se redit, le chemin a sa place.
+    let illisible = "Les réglages de l'appli Claude ne se lisent pas.";
+    Objet::du_texte(&texte, illisible, illisible)
+        .map_err(|e| e.reformuler(|_| socle::cite!("Les réglages de l'appli Claude ne se lisent pas ({}) : rien n'y est écrit.", chemin.display())))
 }
 
 /// PuppetPaie est-il pose dans les reglages de Claude, avec ce programme ?
@@ -81,8 +83,12 @@ pub fn installe() -> R<bool> {
 pub fn installer() -> R<PathBuf> {
     let chemin = fichier_des_reglages();
     let mut r = reglages()?;
-    let pas_un_objet = "Les réglages de l'appli Claude ont une liste de serveurs qui n'en est pas une : rien n'y est écrit.";
-    r.poser_dans(SERVEURS, NOM, &ce_programme()?, pas_un_objet).map_err(|e| e.reformuler(|p| socle::cite!("{} ({}, « {} »)", p, chemin.display(), socle::forme::Mot(SERVEURS))))?;
+    let pas_un_objet = "Les réglages de l'appli Claude n'ont pas de liste de serveurs.";
+    r.poser_dans(SERVEURS, NOM, &ce_programme()?, pas_un_objet).map_err(|e| {
+        e.reformuler(|_| {
+            socle::cite!("Les réglages de l'appli Claude ({}) ont un « {} » qui n'est pas une liste de serveurs : rien n'y est écrit.", chemin.display(), socle::forme::Mot(SERVEURS))
+        })
+    })?;
     socle::ecriture::ecrire_json(&chemin, &r, 2)?;
     Ok(chemin)
 }

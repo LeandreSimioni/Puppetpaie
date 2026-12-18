@@ -270,7 +270,7 @@ fn noter_incident_depot(racine: &std::path::Path, d: &envois::suites::DepotRefus
             resume: &d.message.masquee(),
             detail: socle::masque::DetailMasque::de(&DetailDuDepotRefuse { mode: d.mode, apres_test_conforme: apres_test, repetition: d.repetition.as_ref(), a_part: d.a_part.as_ref() }),
             charge: None,
-            trace: compagnie::diagnostic::trace_du_refus(racine, Some(&d.ne), None).as_deref(),
+            trace: compagnie::diagnostic::trace_du_refus(Some(&d.ne), None).as_deref(),
             sans_contexte: false,
         },
     )?;

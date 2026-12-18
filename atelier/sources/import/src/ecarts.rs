@@ -288,7 +288,7 @@ fn noter_registre_illisible(racine: &Path, registre: &'static str, e: &socle::ec
     }
     let quoi = format!("registre illisible · {}", registre);
     let resume = socle::cite!("Le registre {} ne se lit pas : {}", Mot(registre), e.phrase).masquee();
-    let trace = compagnie::diagnostic::trace_du_refus(racine, Some(&e.ne), None);
+    let trace = compagnie::diagnostic::trace_du_refus(Some(&e.ne), None);
     let detail = DetailMasque::de(&Illisible { registre, raison: e.phrase.masquee() });
     let note = incidents::Note { nature: incidents::LOGICIEL, resume: &resume, ou: OU, quoi: &quoi, detail, charge: None, trace: trace.as_deref(), sans_contexte: true };
     if let Err(x) = incidents::noter(racine, &note) {

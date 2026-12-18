@@ -303,7 +303,7 @@ impl Charge {
                 _ => Masque::SiLisible { lu: c.lu, si_lue: Box::new(c.masque.masque()) },
             })
         };
-        let mut objet = self.objet.masquer(&de_la_cle, &crate::masque::masquer, &|c, nom| crate::masque::connue(racine, c, nom))?;
+        let mut objet = self.objet.masquer(&de_la_cle, &|c, nom| crate::masque::connue(racine, c, nom))?;
         for s in cases_secretes(route) {
             objet.taire(s, SECRET_MASQUE);
         }
