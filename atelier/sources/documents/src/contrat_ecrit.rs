@@ -54,12 +54,12 @@ fn posee(m: &Valeurs, k: Marqueur) -> R<String> {
     m.get(&k).cloned().ok_or_else(|| socle::refus!("le contrat n'a pas de valeur {}", k))
 }
 
-/// QUEL TEXTE DU CONTRAT S'ECRIT : celui d'un contrat qu'on conclut (`Neuve`), ou celui d'un contrat deja conclu
-/// (`Conclu`, `routes::contrats`) : le texte qu'une version partie a fait signer, et le texte nouveau que son avenant
-/// lui donne. Un contrat conclu ne se reverifie pas contre ce qu'exige sa conclusion (l'accord qui l'institue, le
-/// cadre, sa duree, `poser_l_accord_du_cdd_a_objet_defini`) : il est signe, l'avenant ne change que ce qu'il change ; et
-/// il se redit tel qu'il s'ecrivait quand il est parti (AGENTS, « Une mise à jour ne ferme jamais une compagnie ») :
-/// rien de ce qu'il n'avait pas ne lui est demande.
+/// QUEL TEXTE DU CONTRAT S'ECRIT : un texte qu'on fait signer (`Neuve`), celui d'un contrat qu'on conclut comme le
+/// texte nouveau qu'un avenant lui donne, qui se verifie (sa duree, L. 1242-8-2 ; ses mentions) ; ou le texte qu'une
+/// version partie a fait signer (`Conclu`, l'ancien texte d'un avenant, `routes::contrats`), qui ne se reverifie pas
+/// contre ce qu'exige sa conclusion (l'accord qui l'institue, le cadre, sa duree, `poser_l_accord_du_cdd_a_objet_defini`)
+/// : il est signe, et se redit tel qu'il s'ecrivait quand il est parti (AGENTS, « Une mise à jour ne ferme jamais une
+/// compagnie ») : rien de ce qu'il n'avait pas ne lui est demande.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Redaction {
     Neuve,
@@ -87,8 +87,9 @@ fn a_objet_defini(eng: &Engagement, nat: &Nature, redaction: Redaction) -> bool 
 /// S21.G00.40.002) ; sa duree, de sa date de debut a sa fin previsible (L1242-8-2, `DureeDUnObjetDefini`) ; le numero de
 /// certification de l'employeur quand l'accord le met au contrat (3252, annexe IV, art. 2.3, 1°). Textes :
 /// `atelier/reference/sources/legi-extrait-20261217/legi-extrait-code-du-travail-cdd-objet-defini-20261217.md`.
-/// Un contrat deja conclu (`Redaction::Conclu`) ne se reverifie pas contre ces conditions, qui sont celles de sa
-/// conclusion : il redit l'accord et le numero de certification qu'il porte, et rien ne lui est refuse.
+/// Le texte d'un contrat deja parti, que l'avenant redit (`Redaction::Conclu`), ne se reverifie pas contre ces
+/// conditions : il redit l'accord et le numero de certification qu'il porte, et rien ne lui est refuse. Le texte neuf
+/// qu'un avenant donne se verifie, lui, comme tout texte qu'on signe (`Redaction::Neuve`).
 fn poser_l_accord_du_cdd_a_objet_defini(
     eng: &Engagement,
     nat: &Nature,
