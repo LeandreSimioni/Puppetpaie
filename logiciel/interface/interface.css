@@ -622,15 +622,16 @@ button.montant-vise { border: 0; padding: 0; background: transparent; color: inh
 /* Au-dessus des montants : ce que l'aperçu a compris du contrat, rendu, jamais saisi. */
 .e-montre { margin: 0 0 2px; font-size: var(--t-detail); }
 .e-montre:empty { display: none; }
-/* UN CONTRAT SUR PLUSIEURS MOIS : un chevron au bord de la carte, du côté où il déborde ; un clic mène au mois voisin. */
+/* UN CONTRAT SUR PLUSIEURS MOIS : un chevron au bord de la carte, dedans, à un demi-pas du bord, du côté où il déborde ;
+   un clic mène au mois voisin. */
 .engagement { position: relative; }
 .chevron-pluri {
   position: absolute; top: 50%; transform: translateY(-50%); width: 18px; height: 36px; padding: 0;
   border: 1px solid var(--bord); border-radius: var(--rayon); background: var(--carte); color: var(--action);
   font-size: var(--t-partie); cursor: pointer;
 }
-.chevron-pluri.avant { left: -10px; }
-.chevron-pluri.apres { right: -10px; }
+.chevron-pluri.avant { left: calc(var(--pas) / 2); }
+.chevron-pluri.apres { right: calc(var(--pas) / 2); }
 
 .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
 .note { font-size: var(--t-detail); color: var(--discret); margin: 10px 0 0; }
