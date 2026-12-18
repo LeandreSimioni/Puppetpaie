@@ -1113,6 +1113,9 @@ pub struct IndemniteDeCongesDuContrat {
 #[serde(deny_unknown_fields)]
 pub struct VersementSanteDuContrat {
     pub rubrique: crate::catalogue::CodeDeRubrique,
+    /// Le jour ou le texte qui le cree entre en vigueur (celui de son article dans le texte de la convention envoye
+    /// avec le logiciel) : aucun mois avant lui ne le verse.
+    pub depuis: socle::date::Jour,
     /// Le coefficient du montant de reference (`1.25` : 125 %).
     pub coefficient: socle::grandeurs::Coefficient,
     /// Les heures d'un mois a temps plein, que les heures travaillees du mois divisent (151,67).

@@ -615,10 +615,11 @@
       },
       "versement_sante": {
         "rubrique": "versement_sante",
+        "depuis": "2026-09-01",
         "coefficient": 1.25,
         "heures_du_mois": 151.67,
         "duree_maximale_mois": 3,
-        "quoi": "Le versement santé du mannequin (CCN 3252, annexe V, art. 3.10, depuis le 01/09/2026 ; CSS L. 911-7-1) : pour un contrat de trois mois au plus, chaque mois, (A / 151,67) × (1,25 × B), A les heures travaillées du mois, B le montant de référence de l'année (bareme.json, `versement_sante`), sans excéder la cotisation que le mannequin paie lui-même ; dû à compter du jour où il a remis à l'agence les justificatifs de sa couverture individuelle responsable (3.10.2, I et III), à renouveler tous les ans. Les deux cases de sa fiche le disent : la compagnie ne les remplit que s'il ne cumule pas le versement avec la complémentaire santé solidaire, une couverture collective obligatoire ou une couverture aidée par une collectivité publique (3.10.2, II). INFERENCE : « renouvelée auprès de l'agence tous les ans » se lit comme une remise qui vaut un an, du jour où elle est faite.",
+        "quoi": "Le versement santé du mannequin (CCN 3252, annexe V, art. 3.10, KALIARTI000054174986, en vigueur depuis le 01/09/2026 que `depuis` dit, la date de l'article dans conventions/<forme>/3252.json ; CSS L. 911-7-1) : pour un contrat de trois mois au plus, chaque mois, (A / 151,67) × (1,25 × B), A les heures travaillées du mois, B le montant de référence de l'année (bareme.json, `versement_sante`), sans excéder la cotisation que le mannequin paie lui-même ; dû à compter du jour où il a remis à l'agence les justificatifs de sa couverture individuelle responsable (3.10.2, I et III), à renouveler tous les ans. Les deux cases de sa fiche le disent : la compagnie ne les remplit que s'il ne cumule pas le versement avec la complémentaire santé solidaire, une couverture collective obligatoire ou une couverture aidée par une collectivité publique (3.10.2, II). INFERENCE : « renouvelée auprès de l'agence tous les ans » se lit comme une remise qui vaut un an, du jour où elle est faite.",
         "source": {"sources": [
           {"idcc": "3252", "emetteur": "convention", "article": "KALIARTI000054174986", "citation": "Lorsque la durée de son contrat de travail est inférieure ou égale à 3 mois, le salarié mannequin peut bénéficier du versement santé au titre de ce contrat"},
           {"idcc": "3252", "emetteur": "convention", "article": "KALIARTI000054174986", "citation": "(A / 151,67) × (1,25 × B)"},

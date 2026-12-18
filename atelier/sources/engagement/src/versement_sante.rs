@@ -53,7 +53,8 @@ fn natures_de(o: &Objet) -> R<Vec<Arc<Nature>>> {
 }
 
 /// LA LIGNE DU VERSEMENT SANTE DU MOIS `mois` DE LA CARTE `e`, ses lignes `deja` posees (art. 3.10) : rien pour une
-/// nature qui ne le porte pas, ni quand une ligne de sa rubrique est deja saisie (la compagnie la paie), ni sans
+/// nature qui ne le porte pas, ni un mois fini avant que l'article entre en vigueur (`VersementSanteDuContrat::depuis`),
+/// ni quand une ligne de sa rubrique est deja saisie (la compagnie la paie), ni sans
 /// justificatifs (« dû à compter de la date à laquelle le mannequin a transmis l'ensemble des documents », 3.10.2, III :
 /// la case vide dit qu'il ne les a pas remis), ni un mois ou ils ont plus d'un an (« La transmission de ces documents
 /// doit être renouvelée [...] tous les ans », 3.10.2, I), ni pour un contrat de plus de trois mois (3.10.1 : la loi s'y
@@ -67,7 +68,7 @@ pub(crate) fn du_mois(ctx: &Contexte, e: &Carte, mois: Mois, deja: &[LignePaie])
     let Some((v, cle)) = nat.au_versement_sante() else {
         return Ok(None);
     };
-    if deja.iter().any(|l| l.rubrique() == &v.rubrique) {
+    if mois.dernier_jour() < v.depuis || deja.iter().any(|l| l.rubrique() == &v.rubrique) {
         return Ok(None);
     }
     let salarie = crate::conges::salarie_de(e)?;
