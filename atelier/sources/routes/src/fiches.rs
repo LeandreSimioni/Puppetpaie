@@ -518,8 +518,8 @@ struct LuDesEngagements {
 /// salarie). Un engagement qui n'est plus actif ne demande rien ; une fiche sans engagement, rien.
 ///
 /// Dans la meme lecture des engagements, le versement sante (`droit::fiche::Piece::VersementSante`) : sur la fiche du
-/// salarie `cle`, un de ses engagements actifs dont la carte ou un avenant a une nature qui le porte
-/// (`droit::natures::Proprietes::au_versement_sante`).
+/// salarie `cle`, un de ses engagements actifs, et pas seulement importe (`Ecrit::importe_seul` : rien ne le paie ici),
+/// dont la carte ou un avenant a une nature qui le porte (`droit::natures::Proprietes::au_versement_sante`).
 fn lu_des_engagements(ctx: &Contexte, nom: NomDeFiche, cle: Option<&IdSalarie>, de_la_fiche: Option<CodeEmploiFt>) -> R<LuDesEngagements> {
     let mut cases = std::collections::BTreeSet::new();
     let mut versement_sante = false;
@@ -540,7 +540,7 @@ fn lu_des_engagements(ctx: &Contexte, nom: NomDeFiche, cle: Option<&IdSalarie>, 
             // La carte au premier jour de son mois, chaque avenant au jour ou il vaut.
             let termes = std::iter::once((&s.carte, lu.mois.premier_jour())).chain(s.avenants.iter().map(|a| (&a.termes, a.depuis)));
             for (t, jour) in termes {
-                if nom == NomDeFiche::Salarie {
+                if nom == NomDeFiche::Salarie && !e.importe_seul(lu.mois) {
                     if let Some(n) = t.nature {
                         versement_sante |= n.proprietes()?.au_versement_sante().is_some();
                     }

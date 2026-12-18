@@ -416,6 +416,12 @@ impl<'a> Version<'a> {
 }
 
 impl Ecrit {
+    /// N'est-il qu'importe, ecrit dans le fichier du mois `fichier` : tous ses mois sont repris d'un ancien logiciel, et
+    /// il ne touche aucun mois d'ici (`Objet::importe_seul`).
+    pub fn importe_seul(&self, fichier: Mois) -> bool {
+        self.importe.as_ref().is_some_and(|p| p.paies.keys().max().is_none_or(|m| *m >= fichier))
+    }
+
     /// Toutes ses versions ecrites : la validation, celle qu'une modification va remplacer, puis les passees.
     pub fn toutes_les_versions(&self) -> impl Iterator<Item = Version<'_>> {
         self.valide.iter().chain(self.precedente.iter()).map(Version::Presente).chain(self.versions.iter().map(Version::Passee))
@@ -773,7 +779,7 @@ impl Objet {
     /// de permanent qui continue ici vit dans le fichier de son premier mois neuf, apres tous ses mois verses
     /// (`importe::ecrire_tous`) : ce mois et les suivants sont de la saisie.
     pub fn importe_seul(&self) -> bool {
-        self.pieces().is_some_and(|p| p.paies.keys().max().is_none_or(|m| *m >= self.fichier))
+        self.brut.importe_seul(self.fichier)
     }
 
     /// N'est-il plus actif ?
