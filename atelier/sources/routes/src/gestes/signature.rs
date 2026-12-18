@@ -404,7 +404,8 @@ pub(crate) fn reunir_pour_imprimer(sorties: &std::path::Path, quoi: &str, etiq: 
 /// LE PDF A IMPRIMER `impression` (`reunir_pour_imprimer`), tel que sa boite le propose (`socle::ecran::FichierEcrit` :
 /// le telecharger, ou ouvrir son dossier) : son chemin relatif a la compagnie et son dossier tel qu'il s'ouvre, l'un et
 /// l'autre par la porte des sorties du mois (la copie d'un mois d'une annee close). Les contrats et les documents
-/// d'un mois le proposent ainsi, comme l'etat des virements. `titre` et `dit` : ce que sa boite dit.
+/// d'un mois le proposent ainsi, comme l'etat des virements. `titre` et `dit` : ce que sa boite dit, `dit` apres le nom
+/// du PDF et ses deux-points (« impression_documents_2027-01.pdf : documents de janvier 2027 à imprimer… »).
 pub(crate) fn pdf_a_imprimer(ctx: &Contexte, impression: &std::path::Path, titre: &str, dit: String) -> R<socle::ecran::FichierEcrit> {
     let chemin = documents::sorties_du_mois::SortiesDuMois::rendu(&ctx.racine, impression)?;
     let dossier = match chemin.parent() {

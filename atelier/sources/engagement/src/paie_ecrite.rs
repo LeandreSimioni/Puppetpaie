@@ -8,6 +8,7 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 
 use socle::date::Jour;
+use socle::echec::R;
 use socle::mois::Mois;
 use socle::grandeurs::{Heures, Montant, MontantUnitaire};
 
@@ -54,6 +55,54 @@ impl PaieEcrite {
     /// bulletin.
     pub fn sans_paie(&self) -> bool {
         self.paie.engagement.lignes.is_empty() && self.paie.rappels.is_empty()
+    }
+
+    /// LE DERNIER JOUR DU TRAVAIL QUE CETTE PAIE PAIE DANS SON MOIS, lu sur ce que sa validation a ecrit, le meme pour
+    /// toute nature : d'un contrat d'usage ou a la tache, le dernier jour joue ou travaille du mois qu'elle dit
+    /// (`FormeDEngagement::dates_travail`) ; d'un salarie au mois, le dernier jour de sa periode payee que son horaire
+    /// programme, l'horaire etant celui de la fiche que son calcul a lue (`FichesDuCalcul`, celle de chaque periode d'un
+    /// mois decoupe), et non celui de la fiche d'aujourd'hui. Un CDDU joue le 01 et le 02/01, avec des repetitions en
+    /// mars, a fini son travail de janvier le 02/01. Les documents de paie partent a partir de ce jour : le bulletin se
+    /// remet « lors du paiement du salaire » (C. trav., L. 3243-2,
+    /// `atelier/reference/sources/code-du-travail/articles-20261202.md`), et le salaire paie un travail fait.
+    ///
+    /// Quand aucun jour dit ne tombe dans la periode payee (un permanent dont l'horaire ne programme aucun jour de sa
+    /// periode, un contrat dont la paie ne date pas son travail), le salaire se rapporte a sa periode (le bulletin dit
+    /// « la période […] auxquels se rapporte le salaire », R. 3243-1, 5°), et celui d'un salarie au mois la paie
+    /// « indépendante […] du nombre de jours travaillés dans le mois » (L. 3242-1, meme fichier) : le travail qu'elle
+    /// paie finit avec elle, a son dernier jour.
+    ///
+    /// `None` : elle ne paie aucun travail du mois, et ne fait rien attendre : une paie sans ligne (un mois du contrat
+    /// sans paie, ou les seuls rappels d'un mois deja paye, qui paient un travail fait et n'ont pas de date a attendre),
+    /// une paie d'un contrat fini avant son mois. Refus : l'horaire que son calcul a lu ne se lit pas (sa phrase, que
+    /// le salarie seul porte).
+    pub fn dernier_jour_travaille(&self) -> R<Option<Jour>> {
+        let e = &self.paie.engagement;
+        if e.sans_paie || e.contrat.fin().is_some_and(|f| f < e.mois.premier_jour()) {
+            return Ok(None);
+        }
+        let dit = match e.nature.proprietes()?.au_mois() {
+            None => e.dates_travail.iter().filter(|j| j.mois_civil() == e.mois).max().copied(),
+            Some(au) => {
+                // La periode et la fiche de chaque periode elementaire d'un mois decoupe, sinon celles de la paie.
+                let periodes: Vec<(socle::date::Periode, &droit::fiche::SalarieDuContrat)> = match self.paie.periodes.is_empty() {
+                    true => vec![(e.periode, &self.fiches.paie)],
+                    false => self.paie.periodes.iter().map(|p| p.engagement.periode).zip(&self.fiches.periodes).collect(),
+                };
+                let mut dernier = None;
+                for (periode, sal) in periodes {
+                    let horaire = droit::conges::JoursTravailles::de_la_fiche(&sal.fiche, &au)?;
+                    dernier = dernier.max(periode.jours().filter(|j| horaire.travaille(j)).last());
+                }
+                dernier
+            }
+        };
+        Ok(Some(match dit {
+            Some(j) => j,
+            // Aucun jour dit dans sa periode : le salaire se rapporte a sa periode (R. 3243-1, 5° ; L. 3242-1), et le
+            // travail qu'il paie finit avec elle.
+            None => e.periode.fin(),
+        }))
     }
 
     /// Le compteur de conges sans ses avertissements, pour comparer deux paies sur leurs chiffres.

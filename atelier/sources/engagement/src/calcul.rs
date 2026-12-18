@@ -695,28 +695,6 @@ impl Paie {
         p
     }
 
-    /// LE DERNIER JOUR TRAVAILLE DE LA PAIE DANS SON MOIS, le meme pour toute nature : le dernier jour joue ou travaille
-    /// d'un contrat d'usage ou a la tache (`Engagement::dates_travail`), le dernier jour que l'horaire d'un salarie au
-    /// mois programme dans sa periode payee (`droit::conges::JoursTravailles`, sa fiche). Un CDDU joue le 01 et le 02/01,
-    /// avec des repetitions en mars, a fini son travail de janvier le 02/01. Ses documents de paie partent a partir de ce
-    /// jour : le bulletin se remet « lors du paiement du salaire » (C. trav., L. 3243-2,
-    /// `atelier/reference/sources/code-du-travail/articles-20261202.md`), et le salaire paie un travail fait. `None` : la
-    /// paie ne paie aucun travail du mois (un mois du contrat sans paie, le versement de rappels d'un contrat fini avant
-    /// son mois, `Engagement::fini_avant_son_mois`) : elle ne fait rien attendre.
-    pub fn dernier_jour_travaille(&self) -> R<Option<Jour>> {
-        let e = &self.engagement;
-        if e.sans_paie() || e.fini_avant_son_mois() {
-            return Ok(None);
-        }
-        Ok(match e.nat()?.au_mois() {
-            Some(au) => {
-                let horaire = droit::conges::JoursTravailles::de_la_fiche(&self.salarie.fiche, &au)?;
-                e.periode_payee()?.jours().filter(|j| horaire.travaille(j)).last()
-            }
-            None => e.dates_travail.iter().filter(|j| j.mois_civil() == e.mois).max().copied(),
-        })
-    }
-
     /// Ce que la paie porte, a ecrire : le calcul, la relecture, la validation.
     pub(crate) fn ecrire(&mut self) -> &mut Contenu {
         &mut self.0

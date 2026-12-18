@@ -1021,7 +1021,7 @@ impl Fenetre {
                     Err(PasPris::Interdit) => return Err(socle::echec::refus("Ce fichier ne s'enregistre pas d'ici.")),
                     Err(PasPris::Introuvable) => return Err(socle::echec::refus("Ce fichier n'est plus dans son dossier : écrivez-le de nouveau.")),
                     Err(PasPris::Panne(e)) => return Err(socle::echec::refus(socle::fichiers::panne_fichier(&e, Path::new(chemin.texte())))),
-                    Err(PasPris::Refuse(e)) => return Err(e),
+                    Err(PasPris::PanneDeLaPorte(e) | PasPris::Refuse(e)) => return Err(e),
                 };
                 let enregistrer = tenu(&self.enregistrer_sous).clone();
                 let Some(enregistrer) = enregistrer else {
@@ -1517,6 +1517,7 @@ impl Fenetre {
             Err(PasPris::Interdit) => return interdit(),
             Err(PasPris::Introuvable) => return introuvable(),
             Err(PasPris::Panne(e)) => return panne(e),
+            Err(PasPris::PanneDeLaPorte(e)) => return dit(500, e.phrase),
             Err(PasPris::Refuse(e)) => return dit(404, e.phrase),
         };
         let sorte = match vrai.extension().and_then(|e| e.to_str()).map(str::to_ascii_lowercase).as_deref() {
@@ -2001,6 +2002,9 @@ enum PasPris {
     /// Plus dans son dossier.
     Introuvable,
     Panne(std::io::Error),
+    /// La porte des sorties du mois n'a pas pu lire ce qu'elle ouvre (l'archive d'un exercice clos, sa copie) : la
+    /// panne du disque, telle qu'elle la dit.
+    PanneDeLaPorte(socle::echec::Echec),
     /// La porte des sorties du mois ne le trouve pas (`SortiesDuMois::a_ouvrir`) : sa phrase.
     Refuse(socle::echec::Echec),
 }
@@ -2027,7 +2031,10 @@ fn fichier_ecrit_sous(racine: &Path, chemin: &socle::fichiers::CheminRelatif) ->
     let Some(sien) = permis.iter().find(|d| fichier.starts_with(d)) else { return Err(PasPris::Interdit) };
     // D'un mois, par la porte de ses sorties : hors de la compagnie, c'est la copie qu'elle a tiree de l'archive.
     let fichier = match fichier.strip_prefix(&des_mois) {
-        Ok(_) => documents::sorties_du_mois::SortiesDuMois::a_ouvrir(racine, chemin).map_err(PasPris::Refuse)?,
+        Ok(_) => documents::sorties_du_mois::SortiesDuMois::a_ouvrir(racine, chemin).map_err(|e| match e.classe {
+            Some(socle::echec::Classe::Disque) => PasPris::PanneDeLaPorte(e),
+            _ => PasPris::Refuse(e),
+        })?,
         Err(_) => fichier,
     };
     if !fichier.starts_with(racine) {

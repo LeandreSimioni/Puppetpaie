@@ -1464,11 +1464,12 @@ pub(crate) fn contrats_imprimer(ctx: &Contexte, compagnie: &VariablesDeLaCompagn
         .map(|x| contrat_dit(x.numero.as_ref()))
         .chain(impression.avenants.iter().map(|x| format!("{} au {}", avenant_dit(x.avenant), contrat_dit(x.numero.as_ref()))))
         .collect();
-    let fait = socle::phrase!("À faire signer en main propre : {} ; à imprimer.", quoi.join(", "));
-    let ecartes = ecartes_dits(&pas_partis);
-    let fichier_ecrit = crate::gestes::signature::pdf_a_imprimer(ctx, &impression.pdf, "Fichier écrit", fait.to_string())?.sachant(ecartes.iter().cloned().collect());
-    let phrases = [fait].into_iter().chain(ecartes.map(|p| socle::phrase!("{}", p)));
-    Ok(Imprimes { phrase: Phrase::jointes(phrases, " "), fichier_ecrit, impression })
+    let quoi = quoi.join(", ");
+    let phrase = socle::phrase!("À imprimer, puis à faire signer en main propre : {}.", quoi);
+    // Ce qui ne part pas se dit une fois, avec le PDF (`a_savoir`).
+    let dit = format!("à imprimer, puis à faire signer en main propre ({}).", quoi);
+    let fichier_ecrit = crate::gestes::signature::pdf_a_imprimer(ctx, &impression.pdf, "Fichier écrit", dit)?.sachant(ecartes_dits(&pas_partis).into_iter().collect());
+    Ok(Imprimes { phrase, fichier_ecrit, impression })
 }
 
 /// « contrat n° 12 », ou « contrat sans numéro ».

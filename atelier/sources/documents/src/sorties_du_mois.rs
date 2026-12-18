@@ -181,7 +181,7 @@ impl SortiesDuMois {
                 if let Some(d) = DossierDuMois::TOUS.into_iter().find(|d| d.chemin(m) == dossier) {
                     return match SortiesDuMois::du_mois(racine, m)?.fichier(d, &chemin.nom())? {
                         Some(p) => Ok(p),
-                        None => Err(socle::refus!("{} n'est pas dans l'archive de l'exercice {}.", chemin, annee)),
+                        None => Err(socle::refus!("Le fichier {} n'est pas dans l'archive de l'exercice {}.", chemin.nom(), annee)),
                     };
                 }
             }
