@@ -52,7 +52,7 @@ fn depot() -> PathBuf {
 }
 
 fn part() -> Vec<String> {
-    ce_qui_part(&depot(), false).unwrap_or_else(|m| panic!("ce verrou lit ce que Git emporterait : {}", m.phrase))
+    ce_qui_part(&depot(), false).unwrap_or_else(|m| panic!("ce verrou lit ce que Git emporterait : {}", m.phrase.dite()))
 }
 
 fn ligne(o: &[u8], i: usize) -> usize {
@@ -62,7 +62,7 @@ fn ligne(o: &[u8], i: usize) -> usize {
 #[test]
 fn rien_de_la_compagnie_reelle_n_est_ecrit_dans_ce_qui_part() {
     let (mut nirs, mut noms) = (Vec::new(), Vec::new());
-    let deposes = atelier::empreintes::lues(&depot()).unwrap_or_else(|m| panic!("les empreintes des textes déposés se lisent : {}", m.phrase));
+    let deposes = atelier::empreintes::lues(&depot()).unwrap_or_else(|m| panic!("les empreintes des textes déposés se lisent : {}", m.phrase.dite()));
     let signature = signature();
     for rel in part() {
         // Ce que Git emporterait et qui ne se lit pas n'a pas été fouillé : le verrou échoue en le nommant.

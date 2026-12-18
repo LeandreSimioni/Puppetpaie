@@ -284,9 +284,10 @@ impl socle::forme::Citable for Route {
     }
 }
 
+/// Le nom d'une route est un mot du logiciel : il part en clair chez l'editeur (`socle::masque::en_clair`).
 impl serde::Serialize for Route {
     fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
-        s.serialize_str(self.nom())
+        socle::masque::en_clair(self.nom(), s)
     }
 }
 

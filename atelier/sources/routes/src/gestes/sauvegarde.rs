@@ -90,7 +90,7 @@ pub fn sauvegarder(
         }
         if let Err(e) = avancer(r.identiques + r.deposes.len(), r.deposes.len(), total) {
             avancement_dit = false;
-            r.incidents.push(format!("L'avancement de la sauvegarde ne s'écrit plus : {}", e.phrase));
+            r.incidents.push(format!("L'avancement de la sauvegarde ne s'écrit plus : {}", e.phrase.dite_ici()));
         }
     };
 
@@ -126,7 +126,7 @@ pub fn sauvegarder(
             if e.injoignable {
                 resultat.hors_ligne = true;
             } else {
-                resultat.incidents.push(format!(". : {}", e.echec.phrase));
+                resultat.incidents.push(format!(". : {}", e.echec.phrase.dite_ici()));
                 let reporte = Reporte { quoi: ".".to_string(), dossier: true, cause: cause_de(&e).into() };
                 a_noter.push((reporte.cle(), e));
                 resultat.reportes.push(reporte);
@@ -181,7 +181,7 @@ pub fn sauvegarder(
                 }
                 // Un dossier qui resiste ne doit pas emporter les autres : la sauvegarde est
                 // partielle, elle le dit, et le prochain passage reprendra celui-la.
-                resultat.incidents.push(format!("{} : {}", dossier, e.echec.phrase));
+                resultat.incidents.push(format!("{} : {}", dossier, e.echec.phrase.dite_ici()));
                 let cause = cause_de(&e);
                 indisponibles_de_suite = if cause == GOOGLE_INDISPONIBLE { indisponibles_de_suite + 1 } else { 0 };
                 let reporte = Reporte { quoi: dossier.clone(), dossier: true, cause: cause.into() };
@@ -237,7 +237,7 @@ pub fn sauvegarder(
                     en_echec.insert(relatif.clone());
                 }
                 Err(e) => {
-                    resultat.incidents.push(format!("{} : {}", relatif, e.echec.phrase));
+                    resultat.incidents.push(format!("{} : {}", relatif, e.echec.phrase.dite_ici()));
                     let cause = cause_de(&e);
                     indisponibles_de_suite = if cause == GOOGLE_INDISPONIBLE { indisponibles_de_suite + 1 } else { 0 };
                     let reporte = Reporte { quoi: relatif.to_string(), dossier: false, cause: cause.into() };
@@ -257,8 +257,8 @@ pub fn sauvegarder(
             resultat.incidents.push(compagnie::sauvegarde::main_illisible_dite(e));
             let deja_dit = index.as_ref().is_some_and(|i| i.sans_la_main == Some(SansLaMain::Illisible));
             if !deja_dit {
-                if let Err(n) = compagnie::incidents::depuis_exception(racine, e.classe, &e.phrase, None, "sauvegarde", e.a_part.as_ref(), None, Some(&e.ne), None) {
-                    resultat.incidents.push(format!("La main illisible : le journal des incidents ne l'a pas notée : {}", n.phrase));
+                if let Err(n) = compagnie::incidents::depuis_exception(racine, e.classe, e.phrase.masquee(), None, "sauvegarde", socle::masque::DetailMasque::de(&e.a_part), None, Some(&e.ne), None) {
+                    resultat.incidents.push(format!("La main illisible : le journal des incidents ne l'a pas notée : {}", n.phrase.dite_ici()));
                 }
             }
         }
@@ -284,7 +284,7 @@ pub fn sauvegarder(
     if let (Some(cie), false) = (&compagnie_id, resultat.deposes.is_empty() || resultat.hors_ligne) {
         let poids = presents.iter().map(|(_, e)| e.octets).sum();
         if let Err(e) = client.marquer(cie, &compagnie::sauvegarde::marque(&identite, maintenant.a_la_minute(), poids)) {
-            resultat.incidents.push(format!("la date de cette sauvegarde ne s'est pas notée sur le dossier du Drive : {}", e.echec.phrase));
+            resultat.incidents.push(format!("la date de cette sauvegarde ne s'est pas notée sur le dossier du Drive : {}", e.echec.phrase.dite_ici()));
         }
     }
     // L'index n'est ecrit qu'a la fin, et seulement pour ce qui est passe.
@@ -345,8 +345,8 @@ fn noter_les_echecs(racine: &Path, a_noter: &[(String, ErreurGoogle)], echecs: O
             continue;
         }
         let nature = (e.raison == Some(envois::drive::RaisonDeGoogle::DrivePlein)).then_some(compagnie::incidents::REFUS);
-        if let Err(n) = compagnie::incidents::depuis_exception(racine, e.echec.classe, &e.echec.phrase, nature, "sauvegarde", e.echec.a_part.as_ref(), None, Some(&e.echec.ne), None) {
-            resultat.incidents.push(format!("{} : le journal des incidents ne l'a pas noté : {}", cle, n.phrase));
+        if let Err(n) = compagnie::incidents::depuis_exception(racine, e.echec.classe, e.echec.phrase.masquee(), nature, "sauvegarde", socle::masque::DetailMasque::de(&e.echec.a_part), None, Some(&e.echec.ne), None) {
+            resultat.incidents.push(format!("{} : le journal des incidents ne l'a pas noté : {}", cle, n.phrase.dite_ici()));
         }
     }
 }

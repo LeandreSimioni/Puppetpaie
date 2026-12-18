@@ -359,7 +359,7 @@ fn etat_kali(e: &mut EtatSource, rapport: &R<Rapport>) {
         Ok(r) => r,
         Err(m) => {
             e.en_ligne = Some(EnLigne::Injoignable);
-            e.detail = Some(format!("livraisons KALI (DILA) : {}", m.phrase));
+            e.detail = Some(format!("livraisons KALI (DILA) : {}", m.phrase.dite_ici()));
             return;
         }
     };

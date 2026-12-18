@@ -333,7 +333,7 @@ fn ou_est(inst: &Path) -> OuEstLeLogiciel {
                 "Un déplacement du logiciel est demandé : il partira au prochain lancement du logiciel, qui se fermera pour se déplacer. Il s'annule ici.".to_string()
             }
             Ok(None) => "Un déplacement du logiciel est demandé : il partira au prochain lancement du logiciel. Il s'annule ici.".to_string(),
-            Err(e) => format!("Un déplacement du logiciel est demandé, et sa demande ne se lit pas : {} Il s'annule ici.", e.phrase),
+            Err(e) => format!("Un déplacement du logiciel est demandé, et sa demande ne se lit pas : {} Il s'annule ici.", e.phrase.dite_ici()),
         };
         encarts.push(Encart::de(EtatDEcran::AFaire, "Un déplacement demandé", phrase));
         let annuler = ChargeDeplacer { dossier: inst.to_path_buf(), onedrive: None };

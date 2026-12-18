@@ -1213,7 +1213,7 @@ fn historique(ctx: &Contexte) -> R<(Vec<Atteste>, Vec<String>)> {
         let Some(salarie) = i.objet().carte().salarie.clone() else { continue };
         match attestes_par(&i, &salarie) {
             Ok(a) => out.extend(a),
-            Err(e) if e.dit_un_manque() => non_lus.push(format!("Un contrat repris de {} ne se lit pas : {}", ctx.nomme(&salarie), e.phrase)),
+            Err(e) if e.dit_un_manque() => non_lus.push(format!("Un contrat repris de {} ne se lit pas : {}", ctx.nomme(&salarie), e.phrase.dite_ici())),
             Err(e) => return Err(e),
         }
     }
@@ -3214,11 +3214,11 @@ fn lignes_qui_demandent(lu: &LuDeLaCompagnie, e: &SaisieCarte, mois: Mois, faute
         }
         match (&de_la_ligne, rendue) {
             (Some((r, m)), rendue) if *r == rang => {
-                fautes.push(dite(i + 1, &m.phrase));
+                fautes.push(dite(i + 1, m.phrase.dite_ici()));
                 out.extend(rendue.ok().flatten());
             }
             (_, Ok(rendue)) => out.extend(rendue),
-            (_, Err(m)) => fautes.push(dite(i + 1, &m.phrase)),
+            (_, Err(m)) => fautes.push(dite(i + 1, m.phrase.dite_ici())),
         }
     }
     Ok((out, fautes))
@@ -4208,7 +4208,7 @@ fn dernier_contrat_illisible(ctx: &Contexte, mois: Mois, id: &Identite, e: &Sais
     let o = match socle::echec::ou_son_refus(lu)? {
         Ok(o) => o,
         Err(m) => {
-            fautes.push(format!("Le dernier contrat du salarié ne se lit pas, la carte n'en reprend rien : {}", m.phrase));
+            fautes.push(format!("Le dernier contrat du salarié ne se lit pas, la carte n'en reprend rien : {}", m.phrase.dite_ici()));
             return Ok(());
         }
     };
@@ -4217,7 +4217,7 @@ fn dernier_contrat_illisible(ctx: &Contexte, mois: Mois, id: &Identite, e: &Sais
             return Ok(());
         }
         if let Err(m) = socle::echec::ou_son_refus(engagement::carte::rubriques_du_contrat(&o, &ctx.lu.catalogues))? {
-            fautes.push(format!("Les lignes du dernier contrat ne se lisent pas, la carte n'en reprend pas la rubrique : {}", m.phrase));
+            fautes.push(format!("Les lignes du dernier contrat ne se lisent pas, la carte n'en reprend pas la rubrique : {}", m.phrase.dite_ici()));
         }
     }
     Ok(())
@@ -4256,7 +4256,7 @@ fn carte_rendue(ctx: &Contexte, cartes: &[SaisieCarte], rang: RangDansLeMois, mo
     let niveaux = match niveaux_de_la_carte(ctx, e, n, mois, metier.as_ref()) {
         Ok(n) => n,
         Err(m) => {
-            ne_se_preremplit.push(format!("{} : {}", engagement::carte::libelle(engagement::saisie::Champ::Niveau), m.phrase));
+            ne_se_preremplit.push(format!("{} : {}", engagement::carte::libelle(engagement::saisie::Champ::Niveau), m.phrase.dite_ici()));
             Vec::new()
         }
     };
@@ -4265,7 +4265,7 @@ fn carte_rendue(ctx: &Contexte, cartes: &[SaisieCarte], rang: RangDansLeMois, mo
     let metiers = match case_du_metier(ctx, e, prerempli.metier.as_ref()) {
         Ok(m) => Some(m),
         Err(m) => {
-            ne_se_preremplit.push(format!("{} : {}", engagement::carte::libelle(engagement::saisie::Champ::Metier), m.phrase));
+            ne_se_preremplit.push(format!("{} : {}", engagement::carte::libelle(engagement::saisie::Champ::Metier), m.phrase.dite_ici()));
             None
         }
     };

@@ -185,8 +185,8 @@ impl Soir<'_> {
     /// pas encore fabriquee.
     pub fn bloc_dsn(&self, mois: socle::mois::Mois, nom: &str) -> Vec<(String, String)> {
         let f = socle::fichiers::NomDeFichier::lire(&format!("DSN_{}.dsn", mois.etiquette())).unwrap();
-        let sorties = documents::sorties_du_mois::SortiesDuMois::du_mois(self.racine, mois).unwrap_or_else(|m| panic!("{} : {}", mois, m.phrase));
-        let Some(octets) = sorties.octets(documents::PieceDuMois::Dsn.dossier(), &f).unwrap_or_else(|m| panic!("{} : {}", f, m.phrase)) else {
+        let sorties = documents::sorties_du_mois::SortiesDuMois::du_mois(self.racine, mois).unwrap_or_else(|m| panic!("{} : {}", mois, m.phrase.dite()));
+        let Some(octets) = sorties.octets(documents::PieceDuMois::Dsn.dossier(), &f).unwrap_or_else(|m| panic!("{} : {}", f, m.phrase.dite())) else {
             return Vec::new();
         };
         super::individu(&octets.iter().map(|&o| o as char).collect::<String>(), nom)
@@ -293,7 +293,7 @@ pub fn sorties(racine: &Path, jour: socle::date::Jour) -> Value {
         let calcul = engagement::vue_requise(&ctx.lu, mois)
             .and_then(|d| engagement::pour_l_ecran(&ctx, &compagnie, &d, &[], rien_n_attend))
             .and_then(|s| s.paies.iter().map(|p| p.canon()).collect::<Result<Vec<_>, _>>())
-            .map_or_else(|m| json!({"refus": m.phrase}), |v| json!({"paies": v}));
+            .map_or_else(|m| json!({"refus": m.phrase.dite()}), |v| json!({"paies": v}));
         paies.insert(mois.to_string(), masquer(calcul, &r));
     }
     json!({"paies": paies, "fichiers": par_fichier, "copies_avant": avant})

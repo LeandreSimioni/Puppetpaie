@@ -26,7 +26,7 @@ pub fn faire(ctx: &Contexte, mut s: Suites) -> R<ADire> {
                 faites.a_faire.extend(sans_taux);
                 lus.extend(&s.taux_pas);
             }
-            Err(e) => faites.incidents.push(format!("Taux de PAS recus mais non appliques : {}", e.phrase)),
+            Err(e) => faites.incidents.push(format!("Taux de PAS recus mais non appliques : {}", e.phrase.dite_ici())),
         }
     }
     if !s.taux_atmp.is_empty() {
@@ -35,7 +35,7 @@ pub fn faire(ctx: &Contexte, mut s: Suites) -> R<ADire> {
                 faites.a_faire.extend(a_faire);
                 lus.extend(&s.taux_atmp);
             }
-            Err(e) => faites.incidents.push(format!("Notification du taux AT/MP reçue mais non posée : {}", e.phrase)),
+            Err(e) => faites.incidents.push(format!("Notification du taux AT/MP reçue mais non posée : {}", e.phrase.dite_ici())),
         }
     }
     // Une archive d'attestations que le lecteur ne lit pas ne se range pas, et n'empeche pas les autres.
@@ -45,7 +45,7 @@ pub fn faire(ctx: &Contexte, mut s: Suites) -> R<ADire> {
                 faites.a_faire.extend(a_faire);
                 illisibles.extend(pieces);
             }
-            Err(e) => faites.incidents.push(format!("Attestations France Travail recues mais non rangees : {}", e.phrase)),
+            Err(e) => faites.incidents.push(format!("Attestations France Travail recues mais non rangees : {}", e.phrase.dite_ici())),
         }
     }
     noter_ce_qui_n_a_pas_ete_lu(&ctx.racine, &s, &illisibles, &mut faites);
@@ -73,7 +73,7 @@ pub fn faire_sans_compagnie(racine: &std::path::Path, mut s: Suites, pourquoi: &
     let illisibles = std::mem::take(&mut s.illisibles);
     noter_l_envoi(racine, &mut s, &mut faites)?;
     noter_ce_qui_n_a_pas_ete_lu(racine, &s, &illisibles, &mut faites);
-    faites.incidents.push(format!("Ce qui suit l'envoi n'a pas pu se faire : {}", pourquoi.phrase));
+    faites.incidents.push(format!("Ce qui suit l'envoi n'a pas pu se faire : {}", pourquoi.phrase.dite_ici()));
     Ok(faites)
 }
 
@@ -85,7 +85,7 @@ fn noter_l_envoi(racine: &std::path::Path, s: &mut Suites, faites: &mut ADire) -
     }
     if let Some(d) = &s.depot_refuse {
         if let Err(e) = noter_incident_depot(racine, d) {
-            faites.incidents.push(format!("Le dépôt refusé ne s'est pas noté au journal des incidents : {}", e.phrase));
+            faites.incidents.push(format!("Le dépôt refusé ne s'est pas noté au journal des incidents : {}", e.phrase.dite_ici()));
         }
     }
     Ok(())
@@ -97,17 +97,17 @@ fn noter_ce_qui_n_a_pas_ete_lu(racine: &std::path::Path, s: &Suites, illisibles:
     // LES PANNES D'UN ORGANISME : la compagnie en a lu la phrase ; le detail technique (`a_part`) part chez l'editeur.
     for p in &s.pannes {
         if let Err(n) = noter_la_panne(racine, "releve", &p.echec, p.dit_un_refus()) {
-            faites.incidents.push(format!("Une réponse d'organisme ne s'est pas notée au journal des incidents : {}", n.phrase));
+            faites.incidents.push(format!("Une réponse d'organisme ne s'est pas notée au journal des incidents : {}", n.phrase.dite_ici()));
         }
     }
     for (nature, url, echec) in &s.retires {
         if let Err(n) = compagnie::incidents::noter_retour_retire(racine, *nature, url, echec) {
-            faites.incidents.push(format!("Retour de nature {} retiré par l'organisme : l'incident ne s'est pas noté au journal des incidents : {}", nature, n.phrase));
+            faites.incidents.push(format!("Retour de nature {} retiré par l'organisme : l'incident ne s'est pas noté au journal des incidents : {}", nature, n.phrase.dite_ici()));
         }
     }
     for p in illisibles {
         if let Err(n) = compagnie::incidents::noter_retour_illisible(racine, p) {
-            faites.incidents.push(format!("Archive {} : l'incident ne s'est pas noté au journal des incidents : {}", p.archive, n.phrase));
+            faites.incidents.push(format!("Archive {} : l'incident ne s'est pas noté au journal des incidents : {}", p.archive, n.phrase.dite_ici()));
         }
     }
 }
@@ -234,7 +234,7 @@ fn appliquer_taux_atmp(
 /// refuse ce qu'on lui a envoye (`EchecApi::dit_un_refus`), un refus d'usage ; sinon la nature se lit de la classe.
 pub(crate) fn noter_la_panne(racine: &std::path::Path, ou: &str, e: &socle::echec::Echec, refus: bool) -> R<()> {
     let nature = refus.then_some(compagnie::incidents::REFUS);
-    compagnie::incidents::depuis_exception(racine, e.classe, &e.phrase, nature, ou, e.a_part.as_ref(), None, Some(&e.ne), None).map(|_| ())
+    compagnie::incidents::depuis_exception(racine, e.classe, e.phrase.masquee(), nature, ou, socle::masque::DetailMasque::de(&e.a_part), None, Some(&e.ne), None).map(|_| ())
 }
 
 /// UN RELEVE QUI S'ARRETE dans une route qui ne refuse pas pour autant (`ouverture`, `suivre-depot`, `bilan-repetition`) :
@@ -252,7 +252,7 @@ pub(crate) fn noter_le_releve_arrete(racine: &std::path::Path, ou: &str, e: &soc
 pub(crate) fn a_dire_du_releve_arrete(racine: &std::path::Path, ou: &str, e: socle::echec::Echec) -> envois::suites::ADire {
     let mut incidents = vec![e.phrase.dite()];
     if let Err(n) = noter_le_releve_arrete(racine, ou, &e) {
-        incidents.push(format!("Le relevé arrêté ne s'est pas noté au journal des incidents : {}", n.phrase));
+        incidents.push(format!("Le relevé arrêté ne s'est pas noté au journal des incidents : {}", n.phrase.dite_ici()));
     }
     envois::suites::ADire { incidents, a_faire: Vec::new(), conduites: Vec::new() }
 }
@@ -268,7 +268,7 @@ fn noter_incident_depot(racine: &std::path::Path, d: &envois::suites::DepotRefus
             ou: &format!("depot-{}", d.quoi.nom()),
             quoi: &compagnie::incidents::genre_d_un_refus(d.classe, Some(&d.ne)),
             resume: &d.message.masquee(),
-            detail: DetailDuDepotRefuse { mode: d.mode, apres_test_conforme: apres_test, repetition: d.repetition.as_ref(), a_part: d.a_part.as_ref() },
+            detail: socle::masque::DetailMasque::de(&DetailDuDepotRefuse { mode: d.mode, apres_test_conforme: apres_test, repetition: d.repetition.as_ref(), a_part: d.a_part.as_ref() }),
             charge: None,
             trace: compagnie::diagnostic::trace_du_refus(racine, Some(&d.ne), None).as_deref(),
             sans_contexte: false,

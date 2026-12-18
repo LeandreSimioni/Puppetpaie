@@ -187,7 +187,7 @@ fn entrees_des_fictives(code: &Path) -> R<(Vec<Entree>, Vec<(String, Vec<u8>)>, 
 fn zipper(entrees: &[Entree], en_plus: &[(String, Vec<u8>)]) -> R<Vec<u8>> {
     let mut z = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
     let date = zip::DateTime::from_date_and_time(2020, 1, 1, 0, 0, 0)
-        .map_err(|e| socle::echec::refus_avec("La date fixe des entrées de l'archive ne s'écrit pas.", socle::echec::Lieu { detail: Some(format!("{:?}", e)), ..socle::echec::Lieu::default() }))?;
+        .map_err(|e| socle::echec::refus_avec("La date fixe des entrées de l'archive ne s'écrit pas.", socle::echec::Lieu { detail: Some(socle::forme::PhraseMasquee::du_texte(&format!("{:?}", e))), ..socle::echec::Lieu::default() }))?;
     let options = |executable: bool| {
         zip::write::SimpleFileOptions::default()
             .compression_method(zip::CompressionMethod::Deflated)
@@ -273,7 +273,7 @@ pub fn archiver_la_demo(code: &Path, sortie: &Path) -> R<Vec<NomDeFichier>> {
         // Compresser en memoire n'echoue que sur un defaut du logiciel (ou du systeme) : une erreur technique.
         let gzip_rate = |e: std::io::Error| {
             let mut x = socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, "L'archive d'une compagnie fictive de la démo ne se compresse pas.");
-            x.a_part = Some(socle::echec::APart::Lieu(socle::echec::Lieu { detail: Some(e.to_string()), ..Default::default() }));
+            x.a_part = Some(socle::echec::APart::Lieu(socle::echec::Lieu { detail: Some(socle::forme::PhraseMasquee::de_l_erreur(&e)), ..Default::default() }));
             x
         };
         let mut gz = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::best());
@@ -400,7 +400,7 @@ fn publier_signe(c: &Path, d: &Path, privee: &[u8], cle_publique: &str, notes: &
         let attendues = Systeme::TOUS.map(|s| programme_de(Path::new(""), s, "puppetpaie").to_string_lossy().replace('\\', "/")).join(", ");
         return Err(socle::echec::refus_avec(
             "Le logiciel n'a la fenêtre d'aucun système : aucune installation ne pourrait lancer cette version.",
-            socle::echec::Lieu { chemin: Some(c.to_string_lossy().into_owned()), detail: Some(format!("attendue : {}", attendues)), ..socle::echec::Lieu::default() },
+            socle::echec::Lieu { chemin: Some(c.to_string_lossy().into_owned()), detail: Some(socle::forme::PhraseMasquee::mots("attendue : ").puis(socle::forme::PhraseMasquee::du_texte(&attendues))), ..socle::echec::Lieu::default() },
         ));
     }
     let mut archives = Archives::default();
@@ -636,7 +636,7 @@ mod tests {
         assert!(!neuf.join("target").exists());
         // Une archive d'installation n'est pas une mise a jour : refusee, rien n'est ecrit.
         let ailleurs = base.join("maj-installation").join("logiciel");
-        assert!(deballer(&installation, &ailleurs).unwrap_err().phrase.contains("archive d'installation"));
+        assert!(deballer(&installation, &ailleurs).unwrap_err().phrase.dite().contains("archive d'installation"));
         assert!(!ailleurs.exists());
         let _ = std::fs::remove_dir_all(&base);
     }

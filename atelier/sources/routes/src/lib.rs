@@ -175,14 +175,14 @@ pub fn partir_au_plus<F: FnOnce() + Send + 'static>(delai: std::time::Duration, 
         if fait.send(()).is_err() {}
     });
     if let Err(e) = lance {
-        compagnie::diagnostic::noter_moteur(&format!("Le fil d'un travail avant de finir ne démarre pas : {}", e));
+        compagnie::diagnostic::noter_moteur(socle::cite!("Le fil d'un travail avant de finir ne démarre pas : {}", e).masquee());
         return;
     }
     match attendu.recv_timeout(delai) {
         Ok(()) => {}
         // Ce qui n'est pas parti reste au journal des incidents, en attente : le passage suivant l'emporte.
-        Err(std::sync::mpsc::RecvTimeoutError::Timeout) => compagnie::diagnostic::noter_moteur(&format!("Un travail avant de finir n'a pas fini en {} s : la commande rend la main sans lui.", delai.as_secs())),
-        Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => compagnie::diagnostic::noter_moteur("Un travail avant de finir s'est arrêté avant son bout."),
+        Err(std::sync::mpsc::RecvTimeoutError::Timeout) => compagnie::diagnostic::noter_moteur(socle::cite!("Un travail avant de finir n'a pas fini en {} s : la commande rend la main sans lui.", delai.as_secs()).masquee()),
+        Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => compagnie::diagnostic::noter_moteur(socle::forme::PhraseMasquee::mots("Un travail avant de finir s'est arrêté avant son bout.")),
     }
 }
 
@@ -274,7 +274,7 @@ pub(crate) fn commande_et_route(o: &Options, entree: &str) -> (Option<Route>, Re
                 match filet::noter_le_refus(&racine, d.route, &d.charge, &reponse, debut.elapsed(), debut_ms, quels) {
                     Ok(Some(n)) if n.neuve => partir_au_plus(DELAI_AVANT_DE_FINIR, move || filet::faire_partir_les_incidents(&racine)),
                     Ok(Some(_) | None) => {}
-                    Err(e) => compagnie::diagnostic::noter_moteur(&format!("Le refus de {} ne se note pas au journal des incidents : {}", d.route, e.phrase.masquee())),
+                    Err(e) => compagnie::diagnostic::noter_moteur(socle::cite!("Le refus de {} ne se note pas au journal des incidents : {}", d.route, e.phrase).masquee()),
                 }
             }
             (Some(d.route), reponse)
@@ -388,7 +388,7 @@ fn repondre(o: &Options, route: Route, rendu: R<Rendu>, journal_avant: u64) -> R
         }
         let reponse = Reponse::du_geste(route, rendu, au_journal);
         if let (Some(refus), Some(r)) = (reponse.refus(), &racine) {
-            refus_a_sa_place(r, route.nom(), &refus.phrase);
+            refus_a_sa_place(r, route, &refus.phrase);
         }
         reponse
     })
@@ -528,7 +528,7 @@ fn avec_ce_qui_manque(ctx: &droit::contexte::Contexte, e: Echec) -> Echec {
     if e.a_part.is_some() && !sa_case {
         return e;
     }
-    match declarations::demarrage::a_la_suite(ctx, &e.phrase) {
+    match declarations::demarrage::a_la_suite(ctx, e.phrase.dite_ici()) {
         Ok(Some(suite)) => e.reformuler(|p| socle::cite!("{}{}", p, suite)),
         Ok(None) => e,
         // « Pour demarrer » qui ne se lit pas : une panne remonte telle quelle, sa classe avec elle ; un manque
@@ -629,9 +629,9 @@ fn aiguillage(route: Route) -> Option<Service> {
 /// (`affiche::defaut_de_la_phrase`), la place de la route et la longueur. Jamais la phrase, qui peut nommer un salarie.
 #[derive(serde::Serialize)]
 struct PhraseNotee<'a> {
-    route: &'a str,
+    route: Route,
     #[serde(skip_serializing_if = "Option::is_none")]
-    defaut: Option<String>,
+    defaut: Option<affiche::Defaut>,
     #[serde(skip_serializing_if = "Option::is_none")]
     refus: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -647,43 +647,46 @@ struct PhraseNotee<'a> {
 }
 
 impl<'a> PhraseNotee<'a> {
-    fn de(route: &'a str) -> PhraseNotee<'a> {
+    fn de(route: Route) -> PhraseNotee<'a> {
         PhraseNotee { route, defaut: None, refus: None, chemin: None, signe: None, position: None, place: None, longueur: None }
     }
 
     /// Le defaut `d` d'une phrase de la route, au chemin `chemin` de sa reponse (aucun : un refus, sa seule phrase).
-    fn du_defaut(route: &'a str, d: affiche::DefautSitue, chemin: Option<&'a str>) -> PhraseNotee<'a> {
-        PhraseNotee { defaut: Some(format!("{:?}", d.defaut)), chemin, signe: d.signe, position: d.position, ..PhraseNotee::de(route) }
+    fn du_defaut(route: Route, d: affiche::DefautSitue, chemin: Option<&'a str>) -> PhraseNotee<'a> {
+        PhraseNotee { defaut: Some(d.defaut), chemin, signe: d.signe, position: d.position, ..PhraseNotee::de(route) }
     }
 
     /// Ou est la phrase, en une parenthese du resume : son chemin, son signe et sa place. Le resume est ce que le ticket
     /// deja ouvert d'un regroupement recoit d'un incident de plus (le serveur du filet n'y joint pas le detail).
-    fn ou(&self) -> String {
+    fn ou(&self) -> socle::forme::PhraseQuiCite {
         let mut l = Vec::new();
         if let Some(c) = self.chemin {
-            l.push(format!("à {}", c));
+            l.push(socle::cite!("à {}", c));
         }
         if let (Some(s), Some(p)) = (self.signe, self.position) {
-            l.push(format!("signe « {} » au caractère {}", s, p));
+            l.push(socle::cite!("signe « {} » au caractère {}", s, p));
         }
-        if l.is_empty() { String::new() } else { format!(" ({})", l.join(", ")) }
+        match l.is_empty() {
+            true => socle::forme::PhraseQuiCite::mots(""),
+            false => socle::forme::PhraseQuiCite::mots(" (").puis(socle::forme::PhraseQuiCite::jointes(l, ", ")).puis_mots(")"),
+        }
     }
 
     /// L'incident silencieux `quoi`, resume par `resume`.
-    fn noter(&self, racine: &Path, quoi: &str, resume: &str) {
+    fn noter(&self, racine: &Path, quoi: &str, resume: socle::forme::PhraseMasquee) {
         // Un incident qui ne s'ecrit pas ne retient pas la route : le fil le dit.
         let note = compagnie::incidents::Note {
             nature: compagnie::incidents::LOGICIEL,
-            resume,
-            ou: self.route,
+            resume: &resume,
+            ou: self.route.nom(),
             quoi,
-            detail: self,
+            detail: socle::masque::DetailMasque::de(self),
             charge: None,
             trace: None,
             sans_contexte: true,
         };
         if let Err(e) = compagnie::incidents::noter(racine, &note) {
-            compagnie::diagnostic::noter_moteur(&format!("Une phrase mal placée ne se note pas au journal des incidents : {}", e.phrase.masquee()));
+            compagnie::diagnostic::noter_moteur(socle::forme::PhraseMasquee::mots("Une phrase mal placée ne se note pas au journal des incidents : ").puis(e.phrase.masquee()));
         }
     }
 }
@@ -691,11 +694,11 @@ impl<'a> PhraseNotee<'a> {
 /// UNE PHRASE DE REFUS QUI N'EST PAS FAITE POUR L'ECRAN (un chemin, un nom de fichier, un terme de code :
 /// `affiche::defaut`) se lit quand meme, et note un incident silencieux au developpeur : la route et le defaut, jamais la
 /// phrase. On la corrige a la cause : la phrase en mots, ce qui n'est pas pour l'ecran a part (`socle::echec::APart`).
-fn refus_a_sa_place(racine: &Path, route: &str, phrase: &str) {
+fn refus_a_sa_place(racine: &Path, route: Route, phrase: &str) {
     let Some(d) = affiche::defaut_de_la_phrase(phrase) else { return };
     let note = PhraseNotee { refus: Some(true), ..PhraseNotee::du_defaut(route, d, None) };
-    let resume = format!("Un refus de la route {} n'est pas fait pour l'écran{} : {}.", route, note.ou(), d.defaut.corriger());
-    note.noter(racine, "PhrasePasFaitePourLEcran", &resume);
+    let resume = socle::cite!("Un refus de la route {} n'est pas fait pour l'écran{} : {}.", route, note.ou(), socle::forme::Mot(d.defaut.corriger()));
+    note.noter(racine, "PhrasePasFaitePourLEcran", resume.masquee());
 }
 
 /// UNE PHRASE PLUS LONGUE QUE SA PLACE (la `phrase` de la fiche ; `PhrasesRendues::plus_longue`) se lit entiere, et note un
@@ -707,16 +710,16 @@ fn phrase_a_sa_place(racine: &Path, route: Route, rendu: &Rendu) {
     // incident silencieux, sans la phrase.
     if let Some((p, d)) = rendu.phrases().toutes().find_map(|p| affiche::defaut_de_la_phrase(p.texte()).map(|d| (p, d))) {
         let chemin = p.chemin();
-        let note = PhraseNotee::du_defaut(route.nom(), d, Some(&chemin));
-        let resume = format!("Une phrase de la route {} n'est pas faite pour l'écran{} : {}.", route, note.ou(), d.defaut.corriger());
-        note.noter(racine, "PhrasePasFaitePourLEcran", &resume);
+        let note = PhraseNotee::du_defaut(route, d, Some(&chemin));
+        let resume = socle::cite!("Une phrase de la route {} n'est pas faite pour l'écran{} : {}.", route, note.ou(), socle::forme::Mot(d.defaut.corriger()));
+        note.noter(racine, "PhrasePasFaitePourLEcran", resume.masquee());
     }
     let Some(place) = catalogue::catalogue().iter().find(|f| f.route == route).map(|f| f.phrase).filter(|p| *p > 0) else { return };
     let Some(p) = rendu.phrases().plus_longue().filter(|p| p.longueur() > place) else { return };
     let (longueur, chemin) = (p.longueur(), p.chemin());
-    let note = PhraseNotee { place: Some(place), longueur: Some(longueur), chemin: Some(&chemin), ..PhraseNotee::de(route.nom()) };
-    let resume = format!("La phrase de la route {} passe sa place{} : {} caractères pour {}.", route, note.ou(), longueur, place);
-    note.noter(racine, "PhraseTropLongue", &resume);
+    let note = PhraseNotee { place: Some(place), longueur: Some(longueur), chemin: Some(&chemin), ..PhraseNotee::de(route) };
+    let resume = socle::cite!("La phrase de la route {} passe sa place{} : {} caractères pour {}.", route, note.ou(), longueur, place);
+    note.noter(racine, "PhraseTropLongue", resume.masquee());
 }
 
 /// Les routes qui ecrivent (un brouillon compris) ou engagent, d'apres l'acte de leur fiche : la reponse le dit

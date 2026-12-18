@@ -445,14 +445,15 @@ fn recuperer_puis_prendre(
             );
             return Ok(MainPrise { incidents: r.incidents, a_retenter: r.a_retenter, ..MainPrise::dite(phrase) });
         }
-        Recuperation::PasEchangee(e) => return Ok(MainPrise::dite(socle::phrase!("{} La main n'est pas prise.", e.phrase))),
+        Recuperation::PasEchangee(e) => return Ok(MainPrise::dite(socle::phrase!("{} La main n'est pas prise.", e.phrase.dite_ici()))),
         Recuperation::Echangee { incidents, reste } => (incidents, reste),
     };
     let mut phrase = match client.marquer(id, &main.marque(identite)).map_err(|e| e.echec).and_then(|()| compagnie::sauvegarde::main_reprise(racine).map_err(|e| e.echec)) {
         Ok(()) => format!("La compagnie est revenue telle que {} l'a sauvegardée, et ce poste tient maintenant la main : lui seul y sauvegarde.", qui),
         Err(e) => format!(
             "La compagnie est revenue telle que {} l'a sauvegardée, mais la main ne se prend pas ({}) : ce poste ne la sauvegarde pas, et « Prendre la main » de nouveau la prend.",
-            qui, e.phrase
+            qui,
+            e.phrase.dite_ici()
         ),
     };
     if let Some(r) = reste {
@@ -578,7 +579,7 @@ fn etat(ctx: &droit::contexte::Contexte, relire: bool) -> R<DriveDit> {
         // Un coffre fermé n'est pas un jeton illisible : sa phrase dit comment l'ouvrir.
         crate::coffre::CompteGoogle::Ferme(e) => {
             encarts.push(Encart::de(EtatDEcran::Refuse, "Le coffre est fermé", e.phrase.dite()));
-            return Ok(fini(encarts, socle::phrase!("{}", e.phrase)));
+            return Ok(fini(encarts, socle::phrase!("{}", e.phrase.dite_ici())));
         }
         // Un jeton illisible n'est pas « aucun compte » : il se dit, et se relie.
         crate::coffre::CompteGoogle::Illisible => {
@@ -723,6 +724,6 @@ fn supprimer(ctx: &droit::contexte::Contexte, dossier: &IdDrive, mdp: Option<&so
 fn relu_apres(racine: &Path, phrase: Phrase) -> Phrase {
     match relire_si_garde(racine) {
         Ok(()) => phrase,
-        Err(e) => socle::phrase!("{} Le Drive ne se relit pas : {}", phrase, e.phrase),
+        Err(e) => socle::phrase!("{} Le Drive ne se relit pas : {}", phrase, e.phrase.dite_ici()),
     }
 }

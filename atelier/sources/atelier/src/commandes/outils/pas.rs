@@ -109,7 +109,7 @@ fn demander(cadre: &Cadre, args: &Args) -> Result<ExitCode, Echec> {
         Some(m) => match m.mois() {
             Ok(m) => m,
             Err(e) => {
-                dire!("--mois attend AAAA-MM, recu {} : {}", socle::fichiers::repr(m.texte()), e.phrase);
+                dire!("--mois attend AAAA-MM, recu {} : {}", socle::fichiers::repr(m.texte()), e.phrase.dite_ici());
                 return Ok(ExitCode::FAILURE);
             }
         },

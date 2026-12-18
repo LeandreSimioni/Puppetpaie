@@ -1032,7 +1032,7 @@ pub(crate) fn bilan_des_mois(m: &mut Moteur, ctx: &Contexte, mois: &[(Mois, Vec<
             Err(e) if e.classe == Some(Classe::Disque) => return Err(e),
             Err(e) => match crate::redire::demande_du_refus(&e) {
                 Some(redire) => MoisDuBilan::en_attente(*le_mois, noms, &e, redire),
-                None => MoisDuBilan::nu(*le_mois, noms, format!("Ce mois ne se lit pas : {}", e.phrase)),
+                None => MoisDuBilan::nu(*le_mois, noms, format!("Ce mois ne se lit pas : {}", e.phrase.dite_ici())),
             },
         });
     }
@@ -1816,7 +1816,7 @@ impl DOuVientLaRubrique {
                 Some(i) => match droit::clauses::releve(Some(i)) {
                     Ok(Some(c)) => format!("{} (IDCC {})", c.libelle, i),
                     Ok(None) => format!("convention collective (IDCC {})", i),
-                    Err(e) => format!("convention collective (IDCC {}) : {}", i, e.phrase),
+                    Err(e) => format!("convention collective (IDCC {}) : {}", i, e.phrase.dite_ici()),
                 },
                 None => match s.nom_du_passage() {
                     Some(n) => n,

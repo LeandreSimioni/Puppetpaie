@@ -450,7 +450,7 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
                     ),
                     Some(crate::veille::SauvegardeQuiSuit::du_drive()),
                 ),
-                Err(e) => (socle::phrase!("Drive lié : {}. La sauvegarde ne partira pas : {}", compte, e.echec.phrase), None),
+                Err(e) => (socle::phrase!("Drive lié : {}. La sauvegarde ne partira pas : {}", compte, e.echec.phrase.dite_ici()), None),
             };
             en_json(GoogleLie { phrase, compte, ensuite })
         }
@@ -807,7 +807,7 @@ fn coffre_poser(ctx: &Contexte, c: ChargePoser, mdp: Option<&socle::secret::Secr
                 let conseil: String = v.conseil.iter().map(|c| format!(" — {}", c)).collect();
                 (socle::phrase!("{} ; connexion refusée : {}{}", quoi, v.message, conseil), "rouge")
             }
-            Err(e) => (socle::phrase!("{} ; vérification impossible : {}", quoi, e.phrase), "rouge"),
+            Err(e) => (socle::phrase!("{} ; vérification impossible : {}", quoi, e.phrase.dite_ici()), "rouge"),
         },
     };
     Ok(EtatDuCoffre { phrase, couleur: Some(couleur), ..etat })
@@ -995,7 +995,7 @@ pub(crate) fn identifiants(racine: &Path) -> R<(Application, String)> {
         let lieu = socle::echec::Lieu {
             chemin: Some(p.to_string_lossy().into_owned()),
             fichier: Some(FICHIER_APPLICATION),
-            detail: Some("« Publier » la pose depuis le secret PUPPETPAIE_GOOGLE_APPLICATION ; celle de la compagnie s'écrit à `chemin` (client_id, client_secret).".to_string()),
+            detail: Some(socle::forme::PhraseMasquee::mots("« Publier » la pose depuis le secret PUPPETPAIE_GOOGLE_APPLICATION ; celle de la compagnie s'écrit à `chemin` (client_id, client_secret).")),
             ..socle::echec::Lieu::default()
         };
         return Err(Echec {
@@ -1269,7 +1269,7 @@ fn autoriser(racine: &Path) -> R<envois::google_autorisation::JetonGoogle> {
     let dire_url = |u: &socle::garde_reseau::Url| {
         eprintln!("La fenetre de Google, a ouvrir dans le navigateur si elle ne s'ouvre pas seule : {}", u);
         if let Err(e) = compagnie::poste::ouvrir_adresse(u) {
-            eprintln!("Le navigateur ne s'ouvre pas : {}", e.phrase);
+            eprintln!("Le navigateur ne s'ouvre pas : {}", e.phrase.dite_ici());
         }
     };
     Ok(envois::google_autorisation::autoriser(&application, &adresses_de_l_autorisation()?, envois::google_autorisation::DELAI_AUTORISATION, &dire_url, &|m| eprintln!("{}", m))?)

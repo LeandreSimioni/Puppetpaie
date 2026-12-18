@@ -97,8 +97,9 @@ fn un_dossier_qui_porte_autre_chose_refuse_et_rien_n_est_ecrit_ni_efface() {
     let e = restaurer_dans(&cible, &vu, &mut d).unwrap_err().echec;
     assert_eq!(e.classe, Some(socle::echec::Classe::DossierNonVide));
     // La phrase dit le cas en mots ; les fichiers vont a part.
-    assert!(e.phrase.contains("2 fichier(s)") && e.phrase.contains("Rien n'a été redescendu, rien n'a été effacé"), "{}", e.phrase);
-    assert!(!e.phrase.contains('/') && !e.phrase.contains(&cible.display().to_string()), "ni chemin ni dossier dans la phrase : {}", e.phrase);
+    let phrase = e.phrase.dite();
+    assert!(phrase.contains("2 fichier(s)") && phrase.contains("Rien n'a été redescendu, rien n'a été effacé"), "{}", phrase);
+    assert!(!phrase.contains('/') && !phrase.contains(&cible.display().to_string()), "ni chemin ni dossier dans la phrase : {}", phrase);
     let a_part = e.en_lignes();
     assert!(a_part.contains("config/entreprise.json (differe de la copie du Drive)"), "{}", a_part);
     assert!(a_part.contains("paies/2026-07/martin.json (absent de la sauvegarde)"), "{}", a_part);

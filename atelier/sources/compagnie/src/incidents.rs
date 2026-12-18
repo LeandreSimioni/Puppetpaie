@@ -747,10 +747,10 @@ pub fn nature_de(classe: Option<Classe>) -> Nature {
 /// sa classe et le fichier ou il est ne (`genre_d_un_refus`), et la trace l'endroit et la chaine des echecs qui l'ont
 /// precede depuis `debut` (`diagnostic::trace_du_refus` : le debut de la route, quand on le sait). `nature` absente :
 /// elle se deduit de la classe ; `charge` : celle de la route qui a refuse, deja masquee par ses types (`Note::charge`).
-/// Les copies de developpement ne notent rien (« rien ne part d'ici », le moteur tient sa porte). `message` est une
-/// phrase qui sait ce qu'elle cite : seule sa forme masquee part (`PhraseQuiCite::masquee`), jamais une valeur en clair.
+/// Les copies de developpement ne notent rien (« rien ne part d'ici », le moteur tient sa porte). `message` : la
+/// phrase deja masquee (`PhraseQuiCite::masquee`), jamais une valeur en clair.
 #[allow(clippy::too_many_arguments)]
-pub fn depuis_exception(racine: &Path, classe: Option<Classe>, message: &socle::forme::PhraseQuiCite, nature: Option<Nature>, ou: &str, detail: DetailMasque, charge: Option<&ObjetMasque>, ne: Option<&socle::echec::Naissance>, debut: Option<u64>) -> R<Option<Notee>> {
+pub fn depuis_exception(racine: &Path, classe: Option<Classe>, message: PhraseMasquee, nature: Option<Nature>, ou: &str, detail: DetailMasque, charge: Option<&ObjetMasque>, ne: Option<&socle::echec::Naissance>, debut: Option<u64>) -> R<Option<Notee>> {
     if matches!(classe, Some(Classe::CopieDeDeveloppement | Classe::EditionBridee | Classe::EnvoiBride)) {
         return Ok(None);
     }
@@ -766,7 +766,7 @@ pub fn depuis_exception(racine: &Path, classe: Option<Classe>, message: &socle::
             nature,
             ou: if ou.is_empty() { "(endroit inconnu)" } else { ou },
             quoi: &genre,
-            resume: &PhraseMasquee::mots(socle::echec::classe_notee(classe)).puis_mots(": ").puis(message.masquee()),
+            resume: &PhraseMasquee::mots(socle::echec::classe_notee(classe)).puis_mots(": ").puis(message),
             detail,
             charge,
             trace: trace.as_deref(),

@@ -100,7 +100,7 @@ fn alerte_apres_import(ctx: &Contexte) -> R<Option<String>> {
     let r = match crate::importation::casc::regularisation(ctx, &demande) {
         Ok(crate::importation::casc::ARegulariser::Dossier(r)) => r,
         Ok(crate::importation::casc::ARegulariser::Rien(_)) => return Ok(None),
-        Err(e) if matches!(e.classe, Some(Classe::Refuse | Classe::CaseExigee)) => return Ok(Some(format!("CASC-SVP : {}", e.phrase))),
+        Err(e) if matches!(e.classe, Some(Classe::Refuse | Classe::CaseExigee)) => return Ok(Some(format!("CASC-SVP : {}", e.phrase.dite_ici()))),
         Err(e) => return Err(e),
     };
     Ok(Some(format!(
@@ -1008,7 +1008,7 @@ pub(crate) fn importer(ctx: &Contexte, choisie: Option<&crate::import::Entrepris
     // LES RUBRIQUES DES PAIES REPRISES SE CLASSENT tout de suite (`engagement::proposees::RubriquesDesPaies::classer`),
     // sans attendre une DSN d'ici ; s'il ne se refait pas, l'import reste fait et le dit.
     if let Err(e) = engagement::proposees::RubriquesDesPaies::classer(&frais.lu) {
-        reponse.avertissements.push(format!("Le classement des rubriques ne s'est pas refait : {}", e.phrase));
+        reponse.avertissements.push(format!("Le classement des rubriques ne s'est pas refait : {}", e.phrase.dite_ici()));
     }
     let mut faits = crate::importation::parametrage::parametrer(&frais);
     // La nature des contrats repris des permanents, quand leur DSN reprise la dit.

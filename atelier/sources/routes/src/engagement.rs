@@ -714,7 +714,7 @@ fn retirer_engagement(ctx: &Contexte, charge: ChargeRetirer) -> R<Retrait> {
         return match engagement::etats::supprimer(ctx, &o, &departs) {
             Ok(()) => Ok(Retrait { phrase: Phrase::fixe("Engagement retiré."), avertissement: None }),
             Err(m) if parti => Ok(Retrait {
-                phrase: socle::phrase!("{}", m.phrase),
+                phrase: socle::phrase!("{}", m.phrase.dite_ici()),
                 avertissement: Some(Avertissement {
                     titre: "Retirer cet engagement ?".into(),
                     encarts: vec![crate::Encart::de(socle::ecran::EtatDEcran::AFaire, "", m.phrase.dite())],

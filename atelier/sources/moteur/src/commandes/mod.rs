@@ -46,6 +46,7 @@ pub struct Cadre {
 /// Ce que porte l'incident d'une commande qui tombe : son nom, et ce que son refus porte a part.
 #[derive(serde::Serialize)]
 struct DeLaCommande<'a> {
+    #[serde(serialize_with = "socle::masque::en_clair")]
     commande: &'static str,
     #[serde(skip_serializing_if = "Option::is_none")]
     a_part: Option<&'a socle::echec::APart>,
@@ -55,10 +56,11 @@ impl Cadre {
     /// Un plantage : une ligne dans le journal des incidents (sa classe, sa nature, et la commande qui l'a rencontre,
     /// refus comme panne), puis la phrase seule a l'ecran (sortie d'erreur), code 1.
     pub fn plantage(&self, e: Echec) -> ExitCode {
-        if let Err(f) = ::compagnie::incidents::depuis_exception(&self.racine, e.classe, &e.phrase, None, self.commande, DeLaCommande { commande: self.commande, a_part: e.a_part.as_ref() },None, Some(&e.ne), None) {
-            eprintln!("(Ce refus ne se note pas au journal des incidents : {})", f.phrase);
+        let detail = socle::masque::DetailMasque::de(&DeLaCommande { commande: self.commande, a_part: e.a_part.as_ref() });
+        if let Err(f) = ::compagnie::incidents::depuis_exception(&self.racine, e.classe, e.phrase.masquee(), None, self.commande, detail, None, Some(&e.ne), None) {
+            eprintln!("(Ce refus ne se note pas au journal des incidents : {})", f.phrase.dite_ici());
         }
-        eprintln!("{}", e.phrase);
+        eprintln!("{}", e.phrase.dite_ici());
         ExitCode::FAILURE
     }
 
@@ -74,7 +76,7 @@ impl Cadre {
             Ok(false) => {}
             // Un coffre illisible : la phrase le dit, et la lecture du secret refusera.
             Err(e) => {
-                eprintln!("{}", e.phrase);
+                eprintln!("{}", e.phrase.dite_ici());
                 return;
             }
         }

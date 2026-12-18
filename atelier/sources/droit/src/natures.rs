@@ -201,9 +201,10 @@ impl socle::forme::Citable for RubriqueDeLaNorme {
     }
 }
 
+/// Une rubrique de la norme part en clair chez l'editeur, comme elle se cite (`socle::masque::en_clair`).
 impl Serialize for RubriqueDeLaNorme {
     fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
-        s.collect_str(self)
+        socle::masque::en_clair(&self.to_string(), s)
     }
 }
 

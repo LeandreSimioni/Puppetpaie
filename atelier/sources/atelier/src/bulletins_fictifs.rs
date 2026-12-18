@@ -72,7 +72,7 @@ pub fn pdf_octets(pages: Vec<Vec<Bloc>>) -> socle::echec::R<Vec<u8>> {
 pub fn pdf(pages: Vec<Vec<Bloc>>, chemin: &Path) {
     let octets = match pdf_octets(pages) {
         Ok(o) => o,
-        Err(m) => panic!("{}", m.phrase),
+        Err(m) => panic!("{}", m.phrase.dite()),
     };
     std::fs::write(chemin, octets).unwrap();
 }

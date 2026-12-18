@@ -112,7 +112,7 @@ pub fn question(racine: &Path) -> R<Suppression> {
     let nom = installation::nom_de(racine)?;
     let g = match sorte(&inst, racine)? {
         Ok(g) => g,
-        Err(e) => return Ok(Suppression { phrase: socle::phrase!("{}", e.phrase), ..Suppression::de(nom) }),
+        Err(e) => return Ok(Suppression { phrase: socle::phrase!("{}", e.phrase.dite_ici()), ..Suppression::de(nom) }),
     };
     let sauvegarde = match g {
         Genre::Reelle => {
@@ -266,7 +266,7 @@ pub(crate) fn effacer(racine: &Path, si_rien: &'static str) -> R<Efface> {
     let nom = racine.file_name().ok_or_else(|| refus("Un dossier sans nom ne se supprime pas."))?.to_string_lossy().into_owned();
     let instant = socle::temps::maintenant_ms();
     let cache = parent.join(format!("{}{}-{}", PREFIXE_RESTE, nom, instant));
-    std::fs::rename(racine, &cache).map_err(|e| refus_avec(si_rien, Lieu { chemin: Some(racine.to_string_lossy().into_owned()), detail: Some(e.to_string()), ..Default::default() }))?;
+    std::fs::rename(racine, &cache).map_err(|e| refus_avec(si_rien, Lieu { chemin: Some(racine.to_string_lossy().into_owned()), detail: Some(socle::forme::PhraseMasquee::de_l_erreur(&e)), ..Default::default() }))?;
     // Ce qui resiste reste cache, et part au lancement suivant (`effacer_les_restes`).
     match std::fs::remove_dir_all(&cache) {
         Ok(()) => Ok(Efface::Tout),
@@ -353,7 +353,7 @@ fn garder(inst: &Path, racine: &Path) -> R<Compagnie> {
     // le dire, plutot que la laisser envoyer sans le savoir... ou ne jamais envoyer.
     let a_part = || Lieu { chemin: Some(cible.to_string_lossy().into_owned()), ..Default::default() };
     std::fs::remove_file(cible.join(installation::MARQUEUR))
-        .map_err(|e| refus_avec("Le marqueur de la fictive ne s'efface pas.", Lieu { detail: Some(e.to_string()), ..a_part() }))?;
+        .map_err(|e| refus_avec("Le marqueur de la fictive ne s'efface pas.", Lieu { detail: Some(socle::forme::PhraseMasquee::de_l_erreur(&e)), ..a_part() }))?;
     for c in installation::liste_de(inst)? {
         if c.id == id {
             return Ok(c);

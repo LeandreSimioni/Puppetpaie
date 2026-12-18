@@ -196,7 +196,7 @@ impl Banque {
             droit::source::TexteCite::Convention { .. } => return Ok(socle::phrase!("{}", s.texte.nom())),
         };
         let titre = self.documents.get(fichier).ok_or_else(|| {
-            socle::echec::refus_avec(ILLISIBLE, socle::echec::Lieu { cle: Some(format!("documents/{}", fichier.texte())), detail: Some("le texte cité n'a pas de titre".to_string()), ..Default::default() })
+            socle::echec::refus_avec(ILLISIBLE, socle::echec::Lieu { cle: Some(format!("documents/{}", fichier.texte())), detail: Some(socle::forme::PhraseMasquee::mots("le texte cité n'a pas de titre")), ..Default::default() })
         })?;
         Ok(match (&s.legifrance, s.article_dit(), fichier.code()) {
             (Some(l), _, _) => socle::phrase!("{}", l.nom()),

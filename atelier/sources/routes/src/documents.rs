@@ -1433,7 +1433,7 @@ pub(crate) fn expedier_envoi(ctx: &Contexte, prepare: EnvoiPrepare, mois: Mois, 
                 documents.engager_servis(ctx, mois, &cles)?;
                 versions_servies = versions.iter().filter(|v| cles.contains(&&v.salarie)).cloned().collect();
             }
-            noter_echec_d_envoi(ctx, journal::Ligne::Documents, le_mois, qui, &e.partis, &e.echoue, &e.echec.phrase, detail(&recus[..n]), Some(versions_servies))?;
+            noter_echec_d_envoi(ctx, journal::Ligne::Documents, le_mois, qui, &e.partis, &e.echoue, e.echec.phrase.dite_ici(), detail(&recus[..n]), Some(versions_servies))?;
             return Err(e.echec);
         }
     };

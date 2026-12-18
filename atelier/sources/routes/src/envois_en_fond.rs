@@ -31,6 +31,7 @@ use droit::fiche::{Courriel, Nic};
 use engagement::numeros::NumeroContrat;
 use serde::Serialize;
 use socle::echec::{Classe, R};
+use socle::forme::PhraseMasquee;
 use socle::memoire::{repris, tenu};
 use socle::mois::Mois;
 use socle::texte::Phrase;
@@ -183,7 +184,7 @@ pub(crate) fn partir(ctx: &Contexte, ce_qui_part: impl FnOnce() -> R<EnvoiQuiPar
             x.numero = Some(numero);
             // La requete attend sur l'autre bout : elle ne s'en va qu'en lisant cette nouvelle ou la reponse.
             if x.dire.send(Nouvelle::Parti { numero, phrase }).is_err() {
-                compagnie::diagnostic::noter_moteur("Un envoi parti en fond n'a pu le dire à la page qui l'attendait.");
+                compagnie::diagnostic::noter_moteur(PhraseMasquee::mots("Un envoi parti en fond n'a pu le dire à la page qui l'attendait."));
             }
         }
     });
@@ -336,7 +337,7 @@ pub fn existants(racine: &Path) -> R<Option<Arc<EnvoisEnFond>>> {
 
 /// LA DERNIERE ERREUR NOTEE D'UNE LECTURE DU REGISTRE (`pour_une_lecture`) : une erreur qui dure se note une fois, et de
 /// nouveau seulement apres une lecture qui a reussi, ou si elle change.
-static ERREUR_NOTEE: Mutex<Option<String>> = Mutex::new(None);
+static ERREUR_NOTEE: Mutex<Option<PhraseMasquee>> = Mutex::new(None);
 
 /// Ceux de `racine` pour une lecture : un registre qui ne se trouve pas se note (une fois tant que l'erreur dure), et la
 /// lecture se rend sans lui (une lecture ne refuse pas en bloc).
@@ -350,8 +351,8 @@ fn pour_une_lecture(racine: &Path) -> Option<Arc<EnvoisEnFond>> {
         }
         Err(e) => {
             let dit = e.en_lignes_masquees();
-            if notee.as_deref() != Some(dit.as_str()) {
-                compagnie::diagnostic::noter_moteur(&format!("Les envois en fond ne se lisent pas ; la lecture se rend sans eux ({}).", dit));
+            if notee.as_ref() != Some(&dit) {
+                compagnie::diagnostic::noter_moteur(PhraseMasquee::mots("Les envois en fond ne se lisent pas ; la lecture se rend sans eux (").puis(dit.clone()).puis_mots(")."));
                 *notee = Some(dit);
             }
             None
@@ -533,7 +534,7 @@ impl EnvoisEnFond {
             let lache = tenu(&moi.vol).lache;
             if let Some(pourquoi) = empeche(lache) {
                 if dire.send(Nouvelle::Fini(Reponse::refusee_par(route, Refus::nouveau(Classe::Refuse, pourquoi)))).is_err() {
-                    compagnie::diagnostic::noter_moteur("Un envoi refusé à son tour n'a pu le dire à la page qui l'attendait.");
+                    compagnie::diagnostic::noter_moteur(PhraseMasquee::mots("Un envoi refusé à son tour n'a pu le dire à la page qui l'attendait."));
                 }
                 return;
             }
@@ -548,7 +549,7 @@ impl EnvoisEnFond {
                 Some((numero, suivre)) => moi.finir(numero, &reponse, suivre),
                 None => {
                     if dire.send(Nouvelle::Fini(reponse)).is_err() {
-                        compagnie::diagnostic::noter_moteur("Une route servie en fond a fini sans personne pour lire sa réponse.");
+                        compagnie::diagnostic::noter_moteur(PhraseMasquee::mots("Une route servie en fond a fini sans personne pour lire sa réponse."));
                     }
                 }
             }

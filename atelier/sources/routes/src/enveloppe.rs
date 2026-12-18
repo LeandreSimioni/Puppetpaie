@@ -75,7 +75,7 @@ pub fn route_nommee(nom: &str) -> R<Route> {
 
 /// Le refus d'une demande qui n'est pas du JSON : ce que le lecteur a dit va a part.
 #[track_caller]
-fn illisible(detail: String) -> Echec {
+fn illisible(detail: socle::forme::PhraseMasquee) -> Echec {
     Echec { a_part: Some(Lieu { detail: Some(detail), ..Lieu::default() }.into()), ..erreur(Classe::DemandeIllisible, "La demande ne se lit pas : ce n'est pas du JSON.") }
 }
 
@@ -141,7 +141,7 @@ impl Charge {
         if corps.is_empty() {
             return Ok(Charge::vide());
         }
-        let texte = std::str::from_utf8(corps).map_err(|e| illisible(e.to_string()))?;
+        let texte = std::str::from_utf8(corps).map_err(|e| illisible(socle::forme::PhraseMasquee::de_l_erreur(&e)))?;
         Charge::de_l_objet(Objet::du_texte(texte, "La demande ne se lit pas : ce n'est pas du JSON.", CHARGE_MAL_FORMEE)?)
     }
 
@@ -924,7 +924,7 @@ impl Reponse {
                 let ensuite = t.ensuite.map(|s| format!("Ensuite : la route {}.", s.route().nom()));
                 std::iter::once(t.phrase).chain(t.phrases.into_iter().flatten()).chain(ensuite).map(|p| format!("{}\n", p)).collect()
             }
-            Err(e) => format!("Refus : {} (route {})\n", e.phrase, route),
+            Err(e) => format!("Refus : {} (route {})\n", e.phrase.dite_ici(), route),
         }
     }
 }

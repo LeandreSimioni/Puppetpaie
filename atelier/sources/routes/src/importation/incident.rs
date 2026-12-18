@@ -37,6 +37,8 @@ use crate::importation::bulletins::DossierLu;
 use import::tri::Sorte;
 use droit::contexte::Contexte;
 use crate::masque::{jeton, masquer_avec, plie};
+use socle::forme::{Mot, PhraseMasquee};
+use socle::masque::DetailMasque;
 
 /// L'endroit, dans le journal des incidents.
 pub(crate) const OU: &str = "importation";
@@ -86,8 +88,10 @@ pub(crate) fn noter_les_non_lus(ctx: &Contexte, lu: &DossierLu) -> socle::echec:
             Err(r) => vec![format!("le texte du document ne se relève pas : {}", r.phrase)],
         };
         let logiciel = c.pages.iter().find_map(|p| p.infos.logiciel.clone());
-        let logiciel = logiciel.as_ref().map(engagement::importe::LogicielDUnBulletin::as_str);
-        let genre = format!("document non lu : famille {}", famille(pages.first().map(String::as_str), logiciel, voc));
+        let genre = format!(
+            "document non lu : famille {}",
+            famille(pages.first().map(String::as_str), logiciel.as_ref().map(engagement::importe::LogicielDUnBulletin::as_str), voc)
+        );
         let empreinte = incidents::empreinte(incidents::LOGICIEL, OU, &genre);
         if deja.contains(&empreinte) || !vues.insert(empreinte) {
             continue;
@@ -95,18 +99,18 @@ pub(crate) fn noter_les_non_lus(ctx: &Contexte, lu: &DossierLu) -> socle::echec:
         let forme: Vec<FormeDePage> = c
             .pages
             .iter()
-            .map(|p| FormeDePage { page: p.page, sort: p.sort, raison: masquer_avec(&p.raison, voc), releve: f.pages.get(p.page.saturating_sub(1)) })
+            .map(|p| FormeDePage { page: p.page, sort: p.sort, raison: PhraseMasquee::avec_vocabulaire(&p.raison, voc), releve: f.pages.get(p.page.saturating_sub(1)) })
             .collect();
-        let detail = Detail { sort: c.sort, logiciel, pages: pages.len(), forme, raison: masquer_avec(&c.raison, voc) };
+        let detail = Detail { sort: c.sort, logiciel: logiciel.as_ref(), pages: pages.len(), forme, raison: PhraseMasquee::avec_vocabulaire(&c.raison, voc) };
         let texte: Vec<String> = pages.iter().enumerate().map(|(k, p)| format!("--- page {} ---\n{}", k + 1, masquer_avec(p.trim_end(), voc))).collect();
         let trace = tete(&texte.join("\n"), TRACE_MAX);
-        let resume = format!("Import : un document accepté n'a pas été lu (« {} »). Sa forme, masquée.", c.sort.en_mots().1);
+        let resume = PhraseMasquee::mots("Import : un document accepté n'a pas été lu (« ").puis_mots(c.sort.en_mots().1).puis_mots(" »). Sa forme, masquée.");
         let note = incidents::Note {
             nature: incidents::LOGICIEL,
             resume: &resume,
             ou: OU,
             quoi: &genre,
-            detail,
+            detail: DetailMasque::de(&detail),
             charge: None,
             trace: Some(&trace),
             sans_contexte: true,
@@ -122,20 +126,21 @@ pub(crate) fn noter_les_non_lus(ctx: &Contexte, lu: &DossierLu) -> socle::echec:
     for f in &lu.tri.fichiers {
         for n in &f.non_lues {
             let (genre, resume) = match n {
-                declarations::dsn_lue::NonLue::Valeur { .. } => (
+                declarations::dsn_lue::NonLue::Valeur { rubrique, quoi, .. } => (
                     format!("valeur non lue d'une DSN : {}", n.genre()),
-                    format!("Import : une DSN porte une valeur qui ne se lit pas ({}) ; sa case reste vide.", n.genre()),
+                    socle::cite!("Import : une DSN porte une valeur qui ne se lit pas ({} n'est pas {}) ; sa case reste vide.", rubrique, Mot(quoi)),
                 ),
                 declarations::dsn_lue::NonLue::Rubrique { .. } => (
                     format!("ligne non lue d'une DSN : {}", n.genre()),
-                    format!("Import : une DSN porte une ligne qui ne se lit pas ({}) ; elle ne dit rien.", n.genre()),
+                    socle::cite!("Import : une DSN porte une ligne qui ne se lit pas ({}) ; elle ne dit rien.", n.genre()),
                 ),
             };
             let empreinte = incidents::empreinte(incidents::LOGICIEL, OU, &genre);
             if deja.contains(&empreinte) || !vues.insert(empreinte) {
                 continue;
             }
-            let detail = ValeurNonLue { ecrit: masquer_avec(n.ecrit(), voc), mois: f.mois };
+            let detail = DetailMasque::de(&ValeurNonLue { ecrit: PhraseMasquee::avec_vocabulaire(n.ecrit(), voc), mois: f.mois });
+            let resume = resume.masquee();
             let note = incidents::Note { nature: incidents::LOGICIEL, resume: &resume, ou: OU, quoi: &genre, detail, charge: None, trace: None, sans_contexte: true };
             match incidents::noter(&ctx.racine, &note) {
                 Ok(Some(_)) => notes += 1,
@@ -158,8 +163,8 @@ pub(crate) fn noter_les_non_lus(ctx: &Contexte, lu: &DossierLu) -> socle::echec:
             Err(e) => format!("le fichier ne se relit pas : {}", e),
         };
         let trace = tete(&texte, TRACE_MAX);
-        let resume = format!("Import : un fichier commence comme une DSN, mais ne porte pas {} ({}) ; il n'est pas lu. Sa forme, masquée.", quoi, rubrique);
-        let detail = PasUneDsnNotee { manque: *rubrique };
+        let resume = socle::cite!("Import : un fichier commence comme une DSN, mais ne porte pas {} ({}) ; il n'est pas lu. Sa forme, masquée.", Mot(quoi), rubrique).masquee();
+        let detail = DetailMasque::de(&PasUneDsnNotee { manque: *rubrique });
         let note = incidents::Note { nature: incidents::LOGICIEL, resume: &resume, ou: OU, quoi: &genre, detail, charge: None, trace: Some(&trace), sans_contexte: true };
         match incidents::noter(&ctx.racine, &note) {
             Ok(Some(_)) => notes += 1,
@@ -209,8 +214,8 @@ pub(crate) fn noter_les_contrats_dits_autrement(ctx: &Contexte, dits: &[ContratD
         if deja.contains(&incidents::empreinte(incidents::LOGICIEL, OU, &genre)) {
             continue;
         }
-        let resume = format!("Import : {} et la DSN datent autrement un même contrat ; la DSN vaut.", piece);
-        let note = incidents::Note { nature: incidents::LOGICIEL, resume: &resume, ou: OU, quoi: &genre, detail: d, charge: None, trace: None, sans_contexte: true };
+        let resume = socle::cite!("Import : {} et la DSN datent autrement un même contrat ; la DSN vaut.", Mot(piece)).masquee();
+        let note = incidents::Note { nature: incidents::LOGICIEL, resume: &resume, ou: OU, quoi: &genre, detail: DetailMasque::de(d), charge: None, trace: None, sans_contexte: true };
         match incidents::noter(&ctx.racine, &note) {
             Ok(Some(_)) => notes += 1,
             Ok(None) => {}
@@ -228,16 +233,16 @@ pub(crate) fn noter_les_contrats_dits_autrement(ctx: &Contexte, dits: &[ContratD
 #[derive(serde::Serialize)]
 struct Detail<'a> {
     sort: import::reponse::Sort,
-    logiciel: Option<&'a str>,
+    logiciel: Option<&'a engagement::importe::LogicielDUnBulletin>,
     pages: usize,
     forme: Vec<FormeDePage<'a>>,
-    raison: String,
+    raison: PhraseMasquee,
 }
 
 /// Ce que l'incident dit d'une valeur non lue d'une DSN : ce qui est ecrit, masque, et le mois que la DSN declare.
 #[derive(serde::Serialize)]
 struct ValeurNonLue {
-    ecrit: String,
+    ecrit: PhraseMasquee,
     mois: Option<socle::mois::Mois>,
 }
 
@@ -253,7 +258,7 @@ struct PasUneDsnNotee {
 struct FormeDePage<'a> {
     page: usize,
     sort: import::reponse::Sort,
-    raison: String,
+    raison: PhraseMasquee,
     #[serde(flatten)]
     releve: Option<&'a import::tri::PageLue>,
 }

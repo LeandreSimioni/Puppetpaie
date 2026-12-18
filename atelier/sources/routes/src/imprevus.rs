@@ -1027,7 +1027,7 @@ fn regulariser(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, salarie: &Sal
         }
         let presentes = engagement::paies::presentes(&ctx.racine, v.objet())?;
         if let Some(refus) = presentes.range(Mois::du_jour(&range_le)..).find_map(|(_, c)| c.page().err()) {
-            dit.push(format!("La paie attend : {}", refus.phrase));
+            dit.push(format!("La paie attend : {}", refus.phrase.dite_ici()));
         }
     }
     if !dit.is_empty() {
@@ -2073,7 +2073,7 @@ fn parti_dit(prolongations: &[Prolongation], envois: &CeQuiEnEstParti, obligatio
                 parti.push(dite(format!("dans la DSN {}", reporte_par_dit.join(", "))));
             }
         }
-        CeQuiEnEstParti::NeSeLitPas { refus } => parti.push(dite(format!("ce qui en est parti ne se lit pas : {}", refus.phrase))),
+        CeQuiEnEstParti::NeSeLitPas { refus } => parti.push(dite(format!("ce qui en est parti ne se lit pas : {}", refus.phrase.dite_ici()))),
     }
     for o in obligations {
         let libelle = minuscule(o.libelle.clone());

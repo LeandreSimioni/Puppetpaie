@@ -51,7 +51,7 @@ fn lire(c: &Coffre, ouverture: Option<&str>) -> socle::echec::R<Option<String>> 
 #[test]
 fn un_secret_se_pose_et_se_relit_sans_etre_en_clair() {
     let c = coffre();
-    assert!(c.poser("urssaf", &s("UnSecretTresReconnaissable"), None).unwrap_err().phrase.starts_with("Aucun mot de passe du logiciel n'est posé"));
+    assert!(c.poser("urssaf", &s("UnSecretTresReconnaissable"), None).unwrap_err().phrase.dite().starts_with("Aucun mot de passe du logiciel n'est posé"));
     let c = ouvert();
     c.poser("urssaf", &s("UnSecretTresReconnaissable"), None).unwrap();
     let octets = std::fs::read(c.chemin()).unwrap();
@@ -82,13 +82,13 @@ fn le_mot_de_passe_du_logiciel_ouvre_l_enveloppe_et_rien_d_autre() {
     assert!(!c.verifier_ouverture(&s("sesame-123 ")).unwrap());
     assert!(!c.verifier_ouverture(&s("")).unwrap());
     assert!(!String::from_utf8_lossy(&std::fs::read(c.chemin()).unwrap()).contains("sesame-123"));
-    assert!(c.poser_ouverture(&s("12345"), None).unwrap_err().phrase.starts_with("Mot de passe du logiciel trop court : 6 caracteres"));
+    assert!(c.poser_ouverture(&s("12345"), None).unwrap_err().phrase.dite().starts_with("Mot de passe du logiciel trop court : 6 caracteres"));
     // Un coffre vide : retirer le mot de passe l'efface ; un coffre qui garde un secret ne se retire pas.
     assert!(c.oublier_ouverture(Some(&s("sesame-123"))).unwrap());
     assert!(!c.ouverture_exigee().unwrap() && !c.chemin().exists());
     let c = ouvert();
     c.poser("urssaf", &s("unvraimotdepasse"), None).unwrap();
-    assert!(c.oublier_ouverture(None).unwrap_err().phrase.contains("il se change, il ne se retire pas"));
+    assert!(c.oublier_ouverture(None).unwrap_err().phrase.dite().contains("il se change, il ne se retire pas"));
     assert!(c.ouverture_exigee().unwrap());
 }
 
@@ -102,18 +102,18 @@ fn seul_le_mot_de_passe_du_logiciel_ouvre_le_coffre() {
     assert!(!std::fs::read_to_string(c.chemin()).unwrap().contains("\"poste\""));
     // La fenetre lache le coffre : il est ferme.
     c.lacher_ouvert().unwrap();
-    assert!(lire(&c, None).unwrap_err().phrase.starts_with("Le coffre est fermé"));
-    assert!(lire(&c, Some("faux-faux")).unwrap_err().phrase.contains("ne l'ouvre pas"));
+    assert!(lire(&c, None).unwrap_err().phrase.dite().starts_with("Le coffre est fermé"));
+    assert!(lire(&c, Some("faux-faux")).unwrap_err().phrase.dite().contains("ne l'ouvre pas"));
     assert_eq!(lire(&c, Some("sesame-123")).unwrap().as_deref(), Some("unvraimotdepasse"));
     // Le jeton de Google se scelle par lui, et ne se relit qu'avec lui.
-    assert!(c.proteger(b"jeton", "essai").unwrap_err().phrase.starts_with("Le coffre est fermé"));
+    assert!(c.proteger(b"jeton", "essai").unwrap_err().phrase.dite().starts_with("Le coffre est fermé"));
     c.tenir_ouvert(&s("sesame-123")).unwrap();
     let scelle = c.proteger(b"jeton", "essai").unwrap();
     c.lacher_ouvert().unwrap();
     assert!(c.deproteger(&scelle, "essai").is_err());
     c.tenir_ouvert(&s("sesame-123")).unwrap();
     assert_eq!(c.deproteger(&scelle, "essai").unwrap().clair, b"jeton");
-    assert!(c.tenir_ouvert(&s("faux-faux")).unwrap_err().phrase.starts_with("Mot de passe refusé"));
+    assert!(c.tenir_ouvert(&s("faux-faux")).unwrap_err().phrase.dite().starts_with("Mot de passe refusé"));
 }
 
 /// UN COFFRE D'AVANT : sa cle maitresse scellee par l'ancienne cle du poste et par le mot de passe, son jeton de Google
@@ -151,7 +151,7 @@ fn un_coffre_d_avant_se_rouvre_puis_ne_s_ouvre_plus_que_par_le_mot_de_passe() {
     let lu = c.deproteger(&rescelle, "essai").unwrap();
     assert!(lu.clair == b"jeton" && lu.rescelle.is_none());
     c.lacher_ouvert().unwrap();
-    assert!(lire(&c, None).unwrap_err().phrase.starts_with("Le coffre est fermé"));
+    assert!(lire(&c, None).unwrap_err().phrase.dite().starts_with("Le coffre est fermé"));
     assert!(c.deproteger(&rescelle, "essai").is_err());
     assert_eq!(lire(&c, Some("sesame-123")).unwrap().as_deref(), Some("unvraimotdepasse"));
     // Le poste garde sur le Drive l'identite que l'ancienne cle lui donnait.
@@ -169,11 +169,11 @@ fn un_fichier_altere_ou_d_une_autre_version_est_refuse() {
     let t = v["secrets"].as_str().unwrap().to_string();
     v["secrets"] = json!(format!("{}{}", if t.starts_with('A') { "B" } else { "A" }, &t[1..]));
     std::fs::write(c.chemin(), dumps(&v, Some(2), false, true)).unwrap();
-    assert!(lire(&c, None).unwrap_err().phrase.starts_with("Le scelle refuse"));
+    assert!(lire(&c, None).unwrap_err().phrase.dite().starts_with("Le scelle refuse"));
     for contenu in ["", "{}", "[]", "pas du json", "{\"version\": 1}"] {
         std::fs::write(c.chemin(), contenu).unwrap();
         let e = lire(&c, None).unwrap_err();
-        assert!(e.phrase.contains("n'est pas au format de cette version"), "{:?}", contenu);
+        assert!(e.phrase.dite().contains("n'est pas au format de cette version"), "{:?}", contenu);
         assert!(!c.ouverture_exigee().unwrap());
         assert!(c.services().unwrap().iter().all(|s| !s.pose));
     }
@@ -188,7 +188,7 @@ fn scrypt_est_celui_de_la_rfc_7914_et_refuse_les_parametres_d_un_fichier_piege()
     for (n, r, p) in [(3, 8, 1), (2, 0, 1), (131072, 8, 1)] {
         assert!(deriver(&s("x"), &kdf("scrypt", n, r, p, "AAAA")).is_err(), "n={} r={} p={}", n, r, p);
     }
-    assert!(deriver(&s("x"), &kdf("argon2", 1024, 8, 1, "AAAA")).unwrap_err().phrase.contains("argon2"), "le refus nomme l'algorithme");
+    assert!(deriver(&s("x"), &kdf("argon2", 1024, 8, 1, "AAAA")).unwrap_err().phrase.dite().contains("argon2"), "le refus nomme l'algorithme");
 }
 
 #[test]
@@ -196,7 +196,7 @@ fn l_ouverture_gardee_vaut_pour_son_coffre_et_expire() {
     let c = coffre();
     c.poser_ouverture(&s("sesame-123"), None).unwrap();
     let fin = minute("2026-10-04T02:05:00");
-    assert!(c.garder_ouverture(&s("faux-faux"), fin).unwrap_err().phrase.starts_with("Mot de passe du logiciel refuse"));
+    assert!(c.garder_ouverture(&s("faux-faux"), fin).unwrap_err().phrase.dite().starts_with("Mot de passe du logiciel refuse"));
     assert!(c.ouverture_gardee().unwrap().is_none());
     c.garder_ouverture(&s("sesame-123"), fin).unwrap();
     assert!(!String::from_utf8_lossy(&std::fs::read(c.chemin_gardee().unwrap()).unwrap()).contains("sesame-123"));

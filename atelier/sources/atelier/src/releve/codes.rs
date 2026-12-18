@@ -532,7 +532,7 @@ fn passer_le_global(
         match r {
             Ok(v) => return Ok(v),
             Err(e) => {
-                dire(&format!("  archive globale, essai {} : {}", essai, e.phrase));
+                dire(&format!("  archive globale, essai {} : {}", essai, e.phrase.dite_ici()));
                 if essai == 3 {
                     return Err(e);
                 }
@@ -596,7 +596,7 @@ pub fn moissonner(racine: &Path, reconstruire: bool, source: &dyn Source, aujour
             Err(e) => {
                 // UNE LIVRAISON MANQUEE ARRETE LA SUITE : appliquer celle du lendemain par-dessus un trou ferait un
                 // entrepot faux sans le dire. La prochaine moisson reprendra ici.
-                journal.push(format!("livraison {} : {} -- arret, reprise au prochain passage", nom, e.phrase));
+                journal.push(format!("livraison {} : {} -- arret, reprise au prochain passage", nom, e.phrase.dite_ici()));
                 return false;
             }
         };
@@ -1038,7 +1038,7 @@ pub fn comparer(racine: &Path, source: &dyn Source, aujourdhui: &Jour) -> R<()> 
         match avant(racine, &changements, source) {
             Ok(a) => break a,
             Err(e) => {
-                dire(&format!("  archive globale, essai {} : {}", essai, e.phrase));
+                dire(&format!("  archive globale, essai {} : {}", essai, e.phrase.dite_ici()));
                 if essai == 3 {
                     return Err(e);
                 }

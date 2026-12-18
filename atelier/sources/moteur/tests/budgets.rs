@@ -51,7 +51,7 @@ fn jouer(racine: &Path, nom: &str, charge: Value) -> (Value, Compteurs) {
 /// La route `nom` et sa charge, lues comme la fenetre les lit.
 fn route_et_charge(nom: &str, charge: Value) -> (routes::catalogue::Route, routes::enveloppe::Charge) {
     let route = routes::catalogue::Route::lire(nom).unwrap_or_else(|| panic!("aucune route {}", nom));
-    let charge = routes::enveloppe::Charge::du_texte(charge.to_string().as_bytes()).unwrap_or_else(|e| panic!("{} : la charge ne se lit pas : {}", nom, e.phrase));
+    let charge = routes::enveloppe::Charge::du_texte(charge.to_string().as_bytes()).unwrap_or_else(|e| panic!("{} : la charge ne se lit pas : {}", nom, e.phrase.dite()));
     (route, charge)
 }
 

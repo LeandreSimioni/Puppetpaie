@@ -25,7 +25,8 @@ use crate::fiches::CaseDeLaFiche;
 use crate::SansCharge;
 use socle::ecran::Pastille;
 use socle::echec::R;
-use socle::forme::TexteDit;
+use socle::forme::{PhraseMasquee, TexteDit};
+use socle::masque::DetailMasque;
 use socle::paris::Moment;
 
 // La charge de `incident-navigateur`, champ par champ : sa structure est celle du journal des incidents
@@ -173,7 +174,7 @@ pub fn relever_en_fond() {
     let boite = problemes::boite_du_poste(&super::accueil::installation(&super::enveloppe::Options::sans_compagnie()));
     crate::en_fond(move || {
         if let Err(e) = crate::marche(|| problemes::relever_reponses(&boite)) {
-            compagnie::diagnostic::noter_moteur(&format!("Réponses de l'éditeur, au lancement : {}", e.phrase.masquee()));
+            compagnie::diagnostic::noter_moteur(PhraseMasquee::mots("Réponses de l'éditeur, au lancement : ").puis(e.phrase.masquee()));
         }
     });
 }
@@ -937,7 +938,7 @@ fn merci_du_message(deja: bool) -> crate::Encart {
 pub fn faire_partir_les_messages(o: &super::enveloppe::Options) {
     let boite = if crate::service::compagnie_nommee(o) { problemes::boite_de(&crate::service::racine_de(o)) } else { problemes::boite_du_poste(&super::accueil::installation(o)) };
     if let Some(e) = crate::marche(|| problemes::partir(&boite)).erreur {
-        compagnie::diagnostic::noter_moteur(&format!("Les messages à l'éditeur ne partent pas : {}", e));
+        compagnie::diagnostic::noter_moteur(PhraseMasquee::mots("Les messages à l'éditeur ne partent pas : ").puis(e));
     }
 }
 
@@ -947,7 +948,7 @@ pub fn faire_partir_les_messages(o: &super::enveloppe::Options) {
 /// lui-meme. Une panne se note au journal du moteur, et ce qui attend garde sa ligne.
 pub fn faire_partir_les_incidents(racine: &Path) {
     if let Some(e) = incidents::envoyer(racine).erreur {
-        compagnie::diagnostic::noter_moteur(&format!("Les incidents ne partent pas chez l'éditeur : {}", e));
+        compagnie::diagnostic::noter_moteur(PhraseMasquee::mots("Les incidents ne partent pas chez l'éditeur : ").puis(e));
     }
 }
 
@@ -1011,14 +1012,14 @@ impl RefusANoter {
 struct RefusDUneRoute<'a> {
     route: Route,
     #[serde(skip_serializing_if = "Option::is_none")]
-    charge_non_masquee: Option<String>,
+    charge_non_masquee: Option<PhraseMasquee>,
     duree_ms: u64,
     #[serde(skip_serializing_if = "Option::is_none")]
     mois: Option<compagnie::diagnostic::EtatDuMois>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    etat_illisible: Option<String>,
+    etat_illisible: Option<PhraseMasquee>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    refus: Option<&'a crate::enveloppe::APart>,
+    refus: Option<&'a DetailMasque>,
 }
 
 /// LE REFUS QU'UNE ROUTE A RENDU (`reponse`), AU JOURNAL DES INCIDENTS de la compagnie `racine`, s'il est de ceux que
@@ -1057,5 +1058,6 @@ pub fn noter_le_refus(racine: &Path, route: Route, charge: &Charge, reponse: &cr
     // Ce qui part a l'editeur : la phrase et ce qui est a part, ce qui a ete tape dans une case masque (`Refus::pour_l_editeur`).
     let (phrase, a_part) = r.pour_l_editeur();
     let detail = RefusDUneRoute { route, charge_non_masquee, duree_ms: duree.as_millis() as u64, mois, etat_illisible, refus: a_part.as_ref() };
-    crate::marche(|| incidents::depuis_exception(racine, r.classe, &phrase, None, route.nom(), detail, notee.as_ref(), r.ne.as_ref(), Some(debut_ms)))
+    let detail = DetailMasque::de(&detail);
+    crate::marche(|| incidents::depuis_exception(racine, r.classe, phrase, None, route.nom(), detail, notee.as_ref(), r.ne.as_ref(), Some(debut_ms)))
 }

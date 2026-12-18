@@ -811,7 +811,7 @@ pub fn noter_route(
     charge: Option<&ObjetMasque>,
     duree: Duration,
     compteurs: Option<&socle::compteurs::Compteurs>,
-    issue: Result<(), (&str, &str)>,
+    issue: Result<(), (&str, &socle::forme::PhraseMasquee)>,
 ) {
     // Une charge qui ne s'est pas masquee ne se dit pas : sa ligne n'en a aucune.
     let forme = match charge {
@@ -828,7 +828,7 @@ pub fn noter_route(
     let (fin, cle_issue, refusee, issue_tete, issue_queue) = match issue {
         Ok(()) => (format!("→ ok, {} ms", ms), "ok".to_string(), false, format!("→ ok, {} ms", ms), String::new()),
         Err((classe, message)) => {
-            let m = texte_en_forme(Some(racine), message, 200);
+            let m = texte_en_forme(Some(racine), message.texte(), 200);
             (format!("→ refus {} « {} », {} ms", classe, m, ms), format!("refus {} {}", classe, m), true, format!("→ refus {}, {} ms", classe, ms), format!(" « {} »", m))
         }
     };

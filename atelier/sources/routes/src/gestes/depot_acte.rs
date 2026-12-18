@@ -42,6 +42,8 @@ use socle::mois::Mois;
 
 pub use envois::depot_acte::DepotFait;
 use socle::echec::Echec;
+use socle::forme::PhraseMasquee;
+use socle::masque::DetailMasque;
 use compagnie::preuve::{motdepasse_organisme, verifier_preuve, Preuve};
 use crate::guichet::{AuGuichet, DeclarationAuGuichet, Escalier};
 
@@ -394,7 +396,7 @@ impl Agrafee {
     /// preparation disait, ce que ses suites n'ont pas pu faire et ce qu'elles laissent a faire se disent a sa suite.
     fn suivre<T>(self, escalier: &Escalier, puis: impl FnOnce(Result<&Contexte, &Echec>, R<DepotFait>) -> R<T>) -> R<T> {
         let Agrafee { racine, fait, mut suites, dit, joue } = self;
-        let pas_fait = |m: &Echec| format!("Ce qui suit le dépôt n'a pas pu se faire : {}", m.phrase);
+        let pas_fait = |m: &Echec| format!("Ce qui suit le dépôt n'a pas pu se faire : {}", m.phrase.dite_ici());
         escalier.marche_apres(|ctx| {
             let (fait, faites) = match &ctx {
                 Ok(ctx) => {
@@ -559,7 +561,7 @@ pub fn deposer_dsn<T>(
             let fait = fait.map(|mut f| {
                 if let (Ok(ctx), Mode::Reel) = (ctx, f.mode) {
                     if let Err(e) = engagement::proposees::RubriquesDesPaies::classer(&ctx.lu) {
-                        f.suites.push(format!("Le classement des rubriques ne s'est pas refait : {}", e.phrase));
+                        f.suites.push(format!("Le classement des rubriques ne s'est pas refait : {}", e.phrase.dite_ici()));
                     }
                 }
                 f
@@ -851,7 +853,7 @@ fn suivre_la_dpae<T>(escalier: &Escalier, fichier: PathBuf, postee: Postee, preu
             // Sans la compagnie, les demandes de ses embauches ne s'examinent pas : cela se dit, une fois (ses suites ont
             // dit pourquoi), et se note.
             Err(pourquoi) => {
-                noter_la_demande_restee(&racine, mode, None, fait.mois, &pourquoi.phrase, Some(&pourquoi.ne));
+                noter_la_demande_restee(&racine, mode, None, fait.mois, pourquoi.phrase.masquee(), Some(&pourquoi.ne));
                 fait.suites.push(DEMANDES_NON_EXAMINEES.to_string());
                 return puis(Err(pourquoi), &fichier, fait).map(Ensuite::Fait);
             }
@@ -859,7 +861,7 @@ fn suivre_la_dpae<T>(escalier: &Escalier, fichier: PathBuf, postee: Postee, preu
         // Les embauches que la copie agrafee declare ; sans elles, les demandes ne s'examinent pas, et la DPAE partie le dit.
         let Some(dpae) = fait.ligne.dpae() else {
             let defaut = "Défaut du logiciel : le dépôt d'une DPAE n'a pas noté de DPAE.";
-            noter_la_demande_restee(&racine, mode, None, fait.mois, defaut, None);
+            noter_la_demande_restee(&racine, mode, None, fait.mois, PhraseMasquee::mots(defaut), None);
             fait.suites.push(format!("{} {}", DEMANDES_NON_EXAMINEES, defaut));
             return puis(Ok(ctx), &fichier, fait).map(Ensuite::Fait);
         };
@@ -1012,8 +1014,8 @@ pub(crate) fn preparer_les_demandes(ctx: &Contexte, mois: Mois, paies: R<Vec<eng
     let (paies, lignes) = match paies.and_then(|paies| ad::a_combler(ctx, &paies, declarations::amorcage::EMBAUCHE, false).map(|l| (paies, l))) {
         Ok(x) => x,
         Err(e) => {
-            noter_la_demande_restee(&ctx.racine, mode, None, mois, &e.phrase, Some(&e.ne));
-            s.dit.push(format!("La demande de taux de prélèvement à la source n'est pas partie{} : {}", en, e.phrase));
+            noter_la_demande_restee(&ctx.racine, mode, None, mois, e.phrase.masquee(), Some(&e.ne));
+            s.dit.push(format!("La demande de taux de prélèvement à la source n'est pas partie{} : {}", en, e.phrase.dite_ici()));
             return s;
         }
     };
@@ -1063,9 +1065,9 @@ pub(crate) fn preparer_les_demandes(ctx: &Contexte, mois: Mois, paies: R<Vec<eng
         Ok(fichiers) => s.restantes = retenues.into_iter().zip(fichiers).zip(marques).map(|((ligne, fichier), en_cours)| DemandeEcrite { qui: ctx.nomme(&ligne.salarie), ligne, fichier, _en_cours: en_cours }).collect(),
         Err(e) => {
             for l in &retenues {
-                noter_la_demande_restee(&ctx.racine, mode, Some(&l.salarie), mois, &e.phrase, Some(&e.ne));
+                noter_la_demande_restee(&ctx.racine, mode, Some(&l.salarie), mois, e.phrase.masquee(), Some(&e.ne));
             }
-            s.dit.push(format!("La demande de taux de prélèvement à la source n'est pas partie{} : {}", en, e.phrase));
+            s.dit.push(format!("La demande de taux de prélèvement à la source n'est pas partie{} : {}", en, e.phrase.dite_ici()));
         }
     }
     s
@@ -1170,11 +1172,11 @@ fn conclure(ctx: Result<&Contexte, &Echec>, s: &mut Demandes, d: &DemandeEcrite,
             match fait {
                 Ok(_) => {
                     s.parties.push(qui_demande.clone());
-                    s.dit.push(format!("Ce qui suit la demande de taux de prélèvement à la source de {} n'a pas pu se faire : {}", qui_demande, pourquoi.phrase));
+                    s.dit.push(format!("Ce qui suit la demande de taux de prélèvement à la source de {} n'a pas pu se faire : {}", qui_demande, pourquoi.phrase.dite_ici()));
                 }
                 Err(e) => {
-                    noter_la_demande_restee(&s.racine, mode, Some(&l.salarie), mois, &e.phrase, Some(&e.ne));
-                    s.dit.push(format!("La demande de taux de prélèvement à la source de {} n'est pas partie{} : {} Elle reste à demander.", qui_demande, s.en, e.phrase));
+                    noter_la_demande_restee(&s.racine, mode, Some(&l.salarie), mois, e.phrase.masquee(), Some(&e.ne));
+                    s.dit.push(format!("La demande de taux de prélèvement à la source de {} n'est pas partie{} : {} Elle reste à demander.", qui_demande, s.en, e.phrase.dite_ici()));
                 }
             }
             return;
@@ -1191,7 +1193,7 @@ fn conclure(ctx: Result<&Contexte, &Echec>, s: &mut Demandes, d: &DemandeEcrite,
                     (Some(_), _) => "son test n'a pas encore de réponse",
                     (None, true) => "son test n'a pas été fait",
                 };
-                noter_la_demande_restee(&ctx.racine, mode, Some(&l.salarie), mois, raison, Some(&e.ne));
+                noter_la_demande_restee(&ctx.racine, mode, Some(&l.salarie), mois, PhraseMasquee::mots(raison), Some(&e.ne));
                 match s.en_attente.iter_mut().find(|(x, _)| *x == raison) {
                     Some((_, v)) => v.push(qui_demande),
                     None => s.en_attente.push((raison, vec![qui_demande])),
@@ -1199,13 +1201,13 @@ fn conclure(ctx: Result<&Contexte, &Echec>, s: &mut Demandes, d: &DemandeEcrite,
             }
             // Le test qui ne se relit pas se dit, avec ce qui a retenu la demande.
             Err(m) => {
-                noter_la_demande_restee(&ctx.racine, mode, Some(&l.salarie), mois, &m.phrase, Some(&m.ne));
-                s.dit.push(format!("La demande de taux de prélèvement à la source de {} n'a pas pu partir : {} Elle reste à faire.", qui_demande, m.phrase));
+                noter_la_demande_restee(&ctx.racine, mode, Some(&l.salarie), mois, m.phrase.masquee(), Some(&m.ne));
+                s.dit.push(format!("La demande de taux de prélèvement à la source de {} n'a pas pu partir : {} Elle reste à faire.", qui_demande, m.phrase.dite_ici()));
             }
         },
         Err(e) => {
-            noter_la_demande_restee(&ctx.racine, mode, Some(&l.salarie), mois, &e.phrase, Some(&e.ne));
-            s.dit.push(format!("La demande de taux de prélèvement à la source de {} n'est pas partie{} : {} Elle reste à demander.", qui_demande, s.en, e.phrase));
+            noter_la_demande_restee(&ctx.racine, mode, Some(&l.salarie), mois, e.phrase.masquee(), Some(&e.ne));
+            s.dit.push(format!("La demande de taux de prélèvement à la source de {} n'est pas partie{} : {} Elle reste à demander.", qui_demande, s.en, e.phrase.dite_ici()));
         }
     }
 }
@@ -1253,18 +1255,18 @@ fn en_test(mode: Mode) -> &'static str {
 /// (aucun quand rien n'etait encore retenu), le mois, la raison. En test, rien ne se note. Une note qui ne s'ecrit pas ne
 /// fait rien echouer (la DPAE est partie, et la demande se dit dans la reponse) : elle se dit au journal du moteur. `ne` :
 /// ou est ne l'echec qui l'a retenue, quand un echec l'a retenue.
-fn noter_la_demande_restee(racine: &Path, mode: Mode, salarie: Option<&IdSalarie>, mois: Mois, raison: &str, ne: Option<&socle::echec::Naissance>) {
+fn noter_la_demande_restee(racine: &Path, mode: Mode, salarie: Option<&IdSalarie>, mois: Mois, raison: PhraseMasquee, ne: Option<&socle::echec::Naissance>) {
     if mode != Mode::Reel {
         return;
     }
-    let resume = format!("La demande de taux de prélèvement à la source n'est pas partie : {}", raison);
+    let resume = PhraseMasquee::mots("La demande de taux de prélèvement à la source n'est pas partie : ").puis(raison.clone());
     let trace = compagnie::diagnostic::trace_du_refus(racine, ne, None);
     let note = compagnie::incidents::Note {
         nature: compagnie::incidents::LOGICIEL,
         resume: &resume,
         ou: "demande-de-taux",
         quoi: "demande de taux restée à faire",
-        detail: DemandeDeTauxRestee { salarie, mois, raison },
+        detail: DetailMasque::de(&DemandeDeTauxRestee { salarie, mois, raison }),
         charge: None,
         trace: trace.as_deref(),
         sans_contexte: false,
@@ -1280,7 +1282,7 @@ struct DemandeDeTauxRestee<'a> {
     #[serde(skip_serializing_if = "Option::is_none")]
     salarie: Option<&'a IdSalarie>,
     mois: Mois,
-    raison: &'a str,
+    raison: PhraseMasquee,
 }
 
 /// Les engagements valides de `mois` que nomment les embauches d'une DPAE (`salarie`, `numero`), vus comme des embauches.

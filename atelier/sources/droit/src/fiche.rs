@@ -1037,9 +1037,15 @@ identifiant_de_chiffres! {
 /// `logiciel/donnees/formats-dsn-base.json`). C'est la cle des tables par convention : il s'ecrit et se trie
 /// comme son texte (quatre chiffres : l'ordre du texte est celui des nombres), et une table qu'il indexe s'ecrit dans
 /// l'ordre de ses cles telles qu'ecrites. Une convention que le moteur nomme lui-meme est une constante (`du_moteur`).
-#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize)]
-#[serde(transparent)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct Idcc(std::borrow::Cow<'static, str>);
+
+/// Un IDCC ne nomme personne : il part en clair chez l'editeur (`socle::masque::en_clair`), et s'ecrit comme son texte.
+impl Serialize for Idcc {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        socle::masque::en_clair(self.0.as_ref(), s)
+    }
+}
 
 impl Idcc {
     pub const LONGUEUR: usize = 4;
@@ -1794,9 +1800,10 @@ impl std::fmt::Display for CaseDeFiche {
     }
 }
 
+/// Le nom d'une case est un mot du logiciel : il part en clair vers l'editeur (`socle::masque::en_clair`).
 impl Serialize for CaseDeFiche {
     fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
-        s.serialize_str(self.nom())
+        socle::masque::en_clair(self.nom(), s)
     }
 }
 

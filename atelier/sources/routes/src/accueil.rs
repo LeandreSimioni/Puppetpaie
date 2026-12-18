@@ -365,7 +365,7 @@ fn installation_nommee(o: &Options) -> R<PathBuf> {
         if !droit::contexte::ENTREPRISE.dans(&r).is_file() {
             let lieu = socle::echec::Lieu {
                 chemin: Some(r.to_string_lossy().into_owned()),
-                detail: Some("--racine nomme une compagnie (le chemin que rend la route compagnies) ; les routes de l'installation se servent sans --racine.".to_string()),
+                detail: Some(socle::forme::PhraseMasquee::mots("--racine nomme une compagnie (le chemin que rend la route compagnies) ; les routes de l'installation se servent sans --racine.")),
                 ..socle::echec::Lieu::default()
             };
             return Err(Echec {

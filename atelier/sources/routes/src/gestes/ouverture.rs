@@ -829,11 +829,12 @@ fn souci_de_la_sauvegarde(ctx: &Contexte, r: &mut Ouverture) -> Option<String> {
 /// fichier, relatif a la compagnie `racine` quand il y est, et la donnee : une panne nomme ce qui la fait, sans quoi
 /// « Un fichier de la compagnie manque. » ne dit pas lequel.
 fn nomme(racine: &Path, e: &socle::echec::Echec) -> String {
+    let phrase = e.phrase.dite_ici();
     // La case a remplir qu'il porte : la case de la fiche, et celle de sa structure quand le refus la connait.
     if let Some(droit::fiche::CaseARemplir { case: Some(case), dans, .. }) = e.forme_a_part::<droit::fiche::CaseARemplir>() {
         return match dans {
-            Some(d) => format!("{} (donnée « {}.{} »)", e.phrase, case, d),
-            None => format!("{} (donnée « {} »)", e.phrase, case),
+            Some(d) => format!("{} (donnée « {}.{} »)", phrase, case, d),
+            None => format!("{} (donnée « {} »)", phrase, case),
         };
     }
     let Some(lieu) = e.a_part.as_ref().and_then(socle::echec::APart::lieu) else { return e.phrase.dite() };
@@ -847,9 +848,9 @@ fn nomme(racine: &Path, e: &socle::echec::Echec) -> String {
     };
     let cle = lieu.cle.as_deref().filter(|c| !c.is_empty());
     match (fichier, cle) {
-        (Some(f), Some(c)) => format!("{} (fichier {}, donnée « {} »)", e.phrase, f, c),
-        (Some(f), None) => format!("{} (fichier {})", e.phrase, f),
-        (None, Some(c)) => format!("{} (donnée « {} »)", e.phrase, c),
+        (Some(f), Some(c)) => format!("{} (fichier {}, donnée « {} »)", phrase, f, c),
+        (Some(f), None) => format!("{} (fichier {})", phrase, f),
+        (None, Some(c)) => format!("{} (donnée « {} »)", phrase, c),
         (None, None) => e.phrase.dite(),
     }
 }
@@ -1207,7 +1208,7 @@ fn ouvrir(ctx: &Contexte, opt: &Options, mut clients: Clients<'_>, passage: Deci
         // compte de l'editeur : un envoi qui echoue (hors ligne) ne dit rien a la compagnie, il se note au journal du
         // moteur, et le passage suivant le refait.
         if let Some(e) = compagnie::signal_de_vie::envoyer_si_du(ctx).erreur {
-            compagnie::diagnostic::noter_moteur(&format!("Signal de vie chez l'éditeur : {}", e));
+            compagnie::diagnostic::noter_moteur(socle::forme::PhraseMasquee::mots("Signal de vie chez l'éditeur : ").puis(e));
         }
         // Les messages « Un probleme, une idee ? » de la boite du poste que l'envoi en fond n'a pas fait partir (serveur
         // injoignable...), et les reponses de l'editeur : la boite du poste part et releve sous son identite.
@@ -1288,7 +1289,7 @@ pub(crate) fn acces_pose(racine: &Path, service: &str) -> R<bool> {
 fn noter_le_releve_refuse(ctx: &Contexte, r: &mut Ouverture, quoi: &str, e: &socle::echec::Echec) {
     r.incidents.push(format!("{} : {}", quoi, nomme(&ctx.racine, e)));
     if let Err(n) = crate::gestes::suites::noter_le_releve_arrete(&ctx.racine, "ouverture", e) {
-        r.incidents.push(format!("{} : le journal des incidents ne l'a pas noté : {}", quoi, n.phrase));
+        r.incidents.push(format!("{} : le journal des incidents ne l'a pas noté : {}", quoi, n.phrase.dite_ici()));
     }
 }
 

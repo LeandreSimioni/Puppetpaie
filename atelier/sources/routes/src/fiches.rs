@@ -1333,7 +1333,7 @@ pub(crate) fn demander_fiche(ctx: &Contexte, adresse: &droit::fiche::Courriel, p
     // Sa demande se refait depuis la fiche, d'ou elle est partie.
     crate::envois_en_fond::partir(ctx, || Ok(crate::envois_en_fond::EnvoiQuiPart { quoi: format!("Demande de fiche à {}", adresse), place: crate::envois_en_fond::PlaceDeLEnvoi::Fiche { salarie: de_la_fiche.clone(), adresse: adresse.clone() }, refaire: None, avertissements: Vec::new() }))?;
     if let Err(e) = envoi::envoyer(&[message], &expediteur, client, Some(&mut identifiants), None) {
-        noter(ctx, journal::Ligne::FicheDemande(par_courriel(None, qui, false, &adresse, &e.phrase, demande(None, None), None)))?;
+        noter(ctx, journal::Ligne::FicheDemande(par_courriel(None, qui, false, &adresse, e.phrase.dite_ici(), demande(None, None), None)))?;
         return Err(e);
     }
     let detail = demande(identifiants.first().cloned(), Some(expediteur.clone()));
@@ -1484,7 +1484,7 @@ pub(crate) fn relever_fiches(ctx: &Contexte, client: Option<&mut dyn Courriel>, 
         let identifiants = match client.rechercher(&format!("\"{}\"", code), 10) {
             Ok(i) => i,
             Err(e) => {
-                r.incidents.push(format!("Recherche de {} : {}", code, e.phrase));
+                r.incidents.push(format!("Recherche de {} : {}", code, e.phrase.dite_ici()));
                 break;
             }
         };
@@ -1501,7 +1501,7 @@ pub(crate) fn relever_fiches(ctx: &Contexte, client: Option<&mut dyn Courriel>, 
             let brut = match client.message_brut(&ident) {
                 Ok(b) => b,
                 Err(e) => {
-                    r.incidents.push(format!("Lecture du message {} : {}", ident, e.phrase));
+                    r.incidents.push(format!("Lecture du message {} : {}", ident, e.phrase.dite_ici()));
                     continue;
                 }
             };

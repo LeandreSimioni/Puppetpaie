@@ -650,7 +650,7 @@ fn pieces_du_journal(lignes: &[Ligne]) -> Vec<(NomDeFichier, documents::FichierD
 fn retours_illisibles(dossier: &Path, e: std::io::Error) -> Echec {
     socle::echec::refus_avec(
         "Le dossier des retours ne se lit pas.",
-        socle::echec::Lieu { chemin: Some(dossier.to_string_lossy().into_owned()), detail: Some(e.to_string()), ..Default::default() },
+        socle::echec::Lieu { chemin: Some(dossier.to_string_lossy().into_owned()), detail: Some(socle::forme::PhraseMasquee::de_l_erreur(&e)), ..Default::default() },
     )
 }
 
@@ -727,7 +727,7 @@ fn lire_piece(o: &[u8], canal: CanalDesRetours, nature: NatureDuRetour, format: 
             Ok(_) => {}
             Err(m) => {
                 let mut l = Lecture::nouvelle("Certificat de conformité des DPAE");
-                l.phrases.push(format!("Ce certificat ne se lit pas : {}", m.phrase));
+                l.phrases.push(format!("Ce certificat ne se lit pas : {}", m.phrase.dite_ici()));
                 return l;
             }
         }
@@ -750,9 +750,9 @@ fn lire_piece(o: &[u8], canal: CanalDesRetours, nature: NatureDuRetour, format: 
             }
             Ok(_) => match retours::membres_du_zip(o) {
                 Ok(m) => l.phrases.push(format!("Une archive de {} fichier{}, sans attestation.", m.len(), plur(m.len(), "", "s"))),
-                Err(m) => l.phrases.push(format!("Cette archive ne se lit pas : {}", m.phrase)),
+                Err(m) => l.phrases.push(format!("Cette archive ne se lit pas : {}", m.phrase.dite_ici())),
             },
-            Err(m) => l.phrases.push(format!("Cette archive ne se lit pas : {}", m.phrase)),
+            Err(m) => l.phrases.push(format!("Cette archive ne se lit pas : {}", m.phrase.dite_ici())),
         }
         return l;
     }
@@ -837,7 +837,7 @@ fn rapport_lu(rapport: &Rapport, o: &[u8], nature: NatureDuRetour) -> Lecture {
     if nature == NatureDuRetour::TauxPas {
         match retours::taux_pas_d_octets(o) {
             Ok(t) => l.phrases.push(format!("{} taux de prélèvement à la source communiqué{}.", t.releves.len(), plur(t.releves.len(), "", "s"))),
-            Err(m) => l.phrases.push(format!("Les taux de prélèvement à la source communiqués ne se lisent pas : {}", m.phrase)),
+            Err(m) => l.phrases.push(format!("Les taux de prélèvement à la source communiqués ne se lisent pas : {}", m.phrase.dite_ici())),
         }
     }
     l.anomalies = rapport.anomalies.iter().map(Anomalie::du_rapport).collect();
@@ -1160,7 +1160,7 @@ struct MandatDit {
 fn mandat_dit(racine: &Path, flux: Option<&IdDeFlux>, publication: Option<Moment>, de_la_nature: Option<&str>) -> R<MandatDit> {
     let (annonce, illisible) = match envois::releve_retours::mandat_a_acquitter(racine, flux, publication) {
         Ok(a) => (a, None),
-        Err(m) => (None, Some(format!("Le journal des retours vus ne se lit pas sur ce poste : {}", m.phrase))),
+        Err(m) => (None, Some(format!("Le journal des retours vus ne se lit pas sur ce poste : {}", m.phrase.dite_ici()))),
     };
     let organisme = match annonce.as_ref().and_then(|a| a.ops.as_ref()) {
         Some(ops) => Some(match droit::organismes::base()?.versement(ops) {
@@ -1205,7 +1205,7 @@ fn retour_lu(racine: &Path, ligne: &Ligne, r: &envois::journal::RetourOrganisme)
                     if canal == CanalDesRetours::Dsn && nature == NatureDuRetour::CertificatDeConformite {
                         match retours::declarations_du_bilan(&o) {
                             Ok(ds) => l.phrases.extend(ds.iter().filter_map(|d| envois::ordre_signalements::conduite_b1_208_10(d, flux))),
-                            Err(m) => l.phrases.push(format!("La conduite à tenir ne se lit pas de ce bilan : {}", m.phrase)),
+                            Err(m) => l.phrases.push(format!("La conduite à tenir ne se lit pas de ce bilan : {}", m.phrase.dite_ici())),
                         }
                     }
                     PieceDuRetour::Lue(p, l)
@@ -1514,7 +1514,7 @@ fn dsn_partie(ctx: &Contexte, mois: Mois) -> R<DsnPartie> {
             let a_partir_du = (premier > ctx.aujourdhui).then(|| format!("Elle se dépose à partir du {}.", premier.jj_mm_aaaa()));
             std::iter::once(information(format!("Échéance : {}.", e.phrase()))).chain(a_partir_du.map(information)).collect::<Vec<_>>()
         }
-        Err(attend) => vec![crate::Encart::de(socle::ecran::EtatDEcran::AFaire, "", attend.phrase.to_string())],
+        Err(attend) => vec![crate::Encart::de(socle::ecran::EtatDEcran::AFaire, "", attend.phrase.dite())],
     };
     let encarts = echeance.into_iter().chain(rien_n_est_parti(&depots)).collect();
     let libelle = mois.libelle(socle::mois::Graphie::Accentuee);

@@ -13,6 +13,7 @@ use std::path::{Path, PathBuf};
 
 use socle::echec::{Classe, R};
 use socle::fichiers::Empreinte;
+use socle::forme::PhraseMasquee;
 
 /// UN FICHIER DU LECTEUR : son chemin sous `atelier/site/droits/` (et sous l'adresse ou la fenetre le sert), ce qu'il est
 /// pour le navigateur, et son empreinte SHA-256.
@@ -76,20 +77,20 @@ fn prendre(f: &FichierDuLecteur) -> R<Vec<u8>> {
     // Le depot public, tel que GitHub le sert brut, comme pour le texte d'une convention.
     let url = crate::convention::DEPOT_SERVI.joindre(&format!("v{}/{}/{}", version, DOSSIER_DU_DEPOT, f.nom));
     // La phrase dit ce que la personne a a savoir ; l'adresse et la cause vont au diagnostic.
-    let injoignable = |pourquoi: &str| {
-        compagnie::diagnostic::noter_moteur(&format!("Lecteur des pièces scannées : {} ne répond pas ({}).", url, pourquoi));
+    let injoignable = |pourquoi: PhraseMasquee| {
+        compagnie::diagnostic::noter_moteur(socle::cite!("Lecteur des pièces scannées : {} ne répond pas (", &url).masquee().puis(pourquoi).puis_mots(")."));
         socle::echec::erreur(Classe::Reseau, crate::import::LECTEUR_INJOIGNABLE)
     };
     let requete = Requete { total: Some(DUREE), ..Requete::get(&url, ATTENTE) };
     let octets = match envoyer(&requete) {
         Ok((octets, _)) => octets,
-        Err(Panne::Statut { code, .. }) => return Err(injoignable(&format!("HTTP {}", code.as_str()))),
-        Err(Panne::Reseau(r)) => return Err(injoignable(&r)),
-        Err(Panne::Brute(e)) => return Err(injoignable(&e.phrase.masquee())),
+        Err(Panne::Statut { code, .. }) => return Err(injoignable(socle::cite!("HTTP {}", code.as_u16()).masquee())),
+        Err(Panne::Reseau(r)) => return Err(injoignable(PhraseMasquee::du_texte(&r))),
+        Err(Panne::Brute(e)) => return Err(injoignable(e.phrase.masquee())),
     };
     if Empreinte::des_octets(&octets).texte() != f.empreinte {
         // Le depot a repondu, mais pas avec le fichier de cette version : ce n'est pas la connexion.
-        compagnie::diagnostic::noter_moteur(&format!("Lecteur des pièces scannées : {} n'a pas l'empreinte attendue.", url));
+        compagnie::diagnostic::noter_moteur(socle::cite!("Lecteur des pièces scannées : {} n'a pas l'empreinte attendue.", &url).masquee());
         return Err(socle::echec::refus(LECTEUR_D_UNE_AUTRE_VERSION));
     }
     Ok(octets)

@@ -165,7 +165,7 @@ pub(crate) fn en_attente(ctx: &Contexte) -> R<IdentitesEnAttente> {
             return Ok(IdentitesEnAttente {
                 titre: LA_MEME_PERSONNE,
                 questions: Vec::new(),
-                non_relues: Some(socle::phrase!("Les questions d'identité des DSN reprises ne se relisent pas : {}", e.phrase)),
+                non_relues: Some(socle::phrase!("Les questions d'identité des DSN reprises ne se relisent pas : {}", e.phrase.dite_ici())),
             })
         }
         Err(e) => return Err(e),

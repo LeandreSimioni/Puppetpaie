@@ -275,7 +275,7 @@ fn recapitulatif_dsn(ctx: &Contexte, compagnie: &engagement::variables::Variable
         // `atelier/reference/norme-dsn/texte/chapitre-2-principes-de-constitution.txt` l. 2291-2309).
         "Aucun salarié ce mois-ci : la DSN se dépose sans individu.".to_string()
     } else if let Some(m) = &sans_comparaison {
-        format!("Le fichier ne se compare pas à la paie du mois : {}", m.phrase)
+        format!("Le fichier ne se compare pas à la paie du mois : {}", m.phrase.dite_ici())
     } else {
         "Aucune paie validée ce mois-ci : le fichier ne se compare à rien.".to_string()
     };

@@ -713,7 +713,7 @@ pub(crate) fn demander_signature(ctx: &Contexte, compagnie: &VariablesDeLaCompag
         Err(e) => {
             let servis = versions_des_servis(&versions, &messages, e.partis.len());
             let detail = DetailSignature { contrats: contrats.clone(), remise: ModeDeRemise::Courriel, expediteur: None, relance: None, acte: None, partis: None, echec_a: None };
-            noter_echec_d_envoi(ctx, Ligne::ContratSignature, Some(mois), "interface", &e.partis, &e.echoue, &e.echec.phrase, detail, Some(servis))?;
+            noter_echec_d_envoi(ctx, Ligne::ContratSignature, Some(mois), "interface", &e.partis, &e.echoue, e.echec.phrase.dite_ici(), detail, Some(servis))?;
             return Err(e.echec);
         }
     };
@@ -1334,7 +1334,7 @@ pub(crate) fn envoyer_avenants(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
             Err(e) => {
                 let servis = versions_des_servis(&versions, std::slice::from_ref(&message), e.partis.len());
                 let detail = DetailSignature { contrats: lignes_contrats.clone(), remise: ModeDeRemise::Courriel, expediteur: None, relance: None, acte: None, partis: None, echec_a: None };
-                noter_echec_d_envoi(ctx, Ligne::ContratSignature, le_mois, "interface", &e.partis, &e.echoue, &e.echec.phrase, detail, Some(servis))?;
+                noter_echec_d_envoi(ctx, Ligne::ContratSignature, le_mois, "interface", &e.partis, &e.echoue, e.echec.phrase.dite_ici(), detail, Some(servis))?;
                 return Err(e.echec);
             }
         };

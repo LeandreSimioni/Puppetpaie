@@ -2851,36 +2851,36 @@ pub(crate) fn noter_les_minimums_non_compares(inst: &Path, pieces: &PiecesCompar
     let deja: Vec<(incidents::CleDIncident, String)> = match incidents::lire(racine) {
         Ok(lignes) => lignes.into_iter().map(|l| (l.empreinte, l.resume)).collect(),
         Err(e) => {
-            compagnie::diagnostic::noter_moteur(&format!("Le journal des incidents ne se lit pas : une paie non comparée au minimum ne s'y note pas : {}", e.phrase.masquee()));
+            compagnie::diagnostic::noter_moteur(
+                socle::forme::PhraseMasquee::mots("Le journal des incidents ne se lit pas : une paie non comparée au minimum ne s'y note pas : ").puis(e.phrase.masquee()),
+            );
             return;
         }
     };
     let mut notes = 0;
     for n in non_comparees {
         let convention = match &n.idcc {
-            Some(i) => format!("convention {}", i),
-            None => "convention non lue".to_string(),
+            Some(i) => socle::cite!("convention {}", i),
+            None => socle::forme::PhraseQuiCite::mots("convention non lue"),
         };
-        let genre = format!("minimum non comparé : {} ({})", n.manque.dit(), convention);
-        let dit: Vec<String> = std::iter::once(convention.clone())
-            .chain(n.emploi.as_ref().map(|e| format!("emploi « {} »", e)))
-            .chain(n.rubrique.as_ref().map(|r| format!("rubrique {}", r)))
+        let genre = format!("minimum non comparé : {} ({})", n.manque.dit(), convention.dite_ici());
+        let dit: Vec<socle::forme::PhraseQuiCite> = std::iter::once(convention)
+            .chain(n.emploi.as_ref().map(|e| socle::cite!("emploi « {} »", e.as_str())))
+            .chain(n.rubrique.as_ref().map(|r| socle::cite!("rubrique {}", r.code())))
             .collect();
-        let resume = format!(
-            "{} ne se compare pas au minimum de sa convention : {} ({}).",
-            pieces.quoi,
-            n.manque.dit(),
-            dit.join(" ; "),
-        );
+        let resume = socle::cite!("{} ne se compare pas au minimum de sa convention : {} (", socle::forme::Mot(pieces.quoi), socle::forme::Mot(n.manque.dit()))
+            .puis(socle::forme::PhraseQuiCite::jointes(dit, " ; "))
+            .puis_mots(").")
+            .masquee();
         let empreinte = incidents::empreinte(incidents::LOGICIEL, ou, &genre);
-        if deja.iter().any(|(e, r)| *e == empreinte && *r == resume) {
+        if deja.iter().any(|(e, r)| *e == empreinte && r == resume.texte()) {
             continue;
         }
-        let note = incidents::Note { nature: incidents::LOGICIEL, resume: &resume, ou, quoi: &genre, detail: n, charge: None, trace: None, sans_contexte: true };
+        let note = incidents::Note { nature: incidents::LOGICIEL, resume: &resume, ou, quoi: &genre, detail: socle::masque::DetailMasque::de(n), charge: None, trace: None, sans_contexte: true };
         match incidents::noter(racine, &note) {
             Ok(Some(_)) => notes += 1,
             Ok(None) => {}
-            Err(e) => compagnie::diagnostic::noter_moteur(&format!("Une paie non comparée au minimum ne se note pas au journal des incidents : {}", e.phrase.masquee())),
+            Err(e) => compagnie::diagnostic::noter_moteur(socle::forme::PhraseMasquee::mots("Une paie non comparée au minimum ne se note pas au journal des incidents : ").puis(e.phrase.masquee())),
         }
     }
     if notes > 0 && incidents::envoi_actif(racine) {
@@ -4600,7 +4600,7 @@ fn plafond_de(s: &SourceDuPlafond, artiste: bool) -> Result<Montant, PlafondInco
         (true, Some(c)) if c.duree() == Duree::jours(1) => plafond_urssaf(c, true, &pss, &[c.debut()]),
         (true, _) => return Err(inconnu("un artiste engagé moins de cinq jours a le plafond de ses journées de travail, que la pièce ne date pas", false)),
     };
-    r.map_err(|e| PlafondInconnu { raison: e.phrase.to_string(), le_debut_le_dit: false })
+    r.map_err(|e| PlafondInconnu { raison: e.phrase.dite(), le_debut_le_dit: false })
 }
 
 /// LE PLUS BAS PLAFOND QU'UNE PAIE QUI FINIT LE `fin` PEUT AVOIR, par `droit::plafond` : le plafond du mois au prorata
@@ -4609,7 +4609,7 @@ fn plafond_de(s: &SourceDuPlafond, artiste: bool) -> Result<Montant, PlafondInco
 /// plus petit des deux.
 fn plafond_le_plus_bas(fin: Jour, artiste: bool) -> Result<Montant, PlafondInconnu> {
     use droit::plafond::{plafond_de_la_periode, plafond_urssaf, JoursSansRemuneration};
-    let inconnu = |e: socle::echec::Echec| PlafondInconnu { raison: e.phrase.to_string(), le_debut_le_dit: false };
+    let inconnu = |e: socle::echec::Echec| PlafondInconnu { raison: e.phrase.dite(), le_debut_le_dit: false };
     let jour = Periode::du_au(fin, fin).map_err(inconnu)?;
     let au_prorata = plafond_de_la_periode(&jour, &JoursSansRemuneration::aucun(), None, &pss).map_err(inconnu)?;
     if !artiste {

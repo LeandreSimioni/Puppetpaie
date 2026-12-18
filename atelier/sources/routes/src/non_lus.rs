@@ -16,8 +16,10 @@ use std::collections::BTreeSet;
 
 use compagnie::incidents;
 use droit::contexte::Contexte;
-use droit::fiche::NonLu;
-use socle::forme::{RefusDuType, ValeurIllisible};
+use droit::fiche::{CaseDeFiche, NonLu};
+use socle::cite;
+use socle::forme::{Mot, RefusDuType, ValeurIllisible};
+use socle::masque::DetailMasque;
 
 /// L'endroit, dans le journal des incidents.
 const OU: &str = "fiches";
@@ -27,16 +29,17 @@ const OU: &str = "fiches";
 /// (`ecrit` : texte, nombre, liste…) et ce qui est ecrit, reduit a sa forme (`valeur`).
 #[derive(serde::Serialize)]
 struct CeQuiPart<'a> {
+    #[serde(serialize_with = "socle::masque::en_clair")]
     fiche: &'static str,
     #[serde(skip_serializing_if = "Option::is_none")]
-    case: Option<String>,
+    case: Option<CaseDeFiche>,
     #[serde(skip_serializing_if = "Option::is_none")]
     rang: Option<usize>,
     #[serde(skip_serializing_if = "Option::is_none")]
     cle_inconnue: Option<&'a str>,
     #[serde(skip_serializing_if = "Option::is_none")]
     refus: Option<&'a RefusDuType>,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(skip_serializing_if = "Option::is_none", serialize_with = "socle::masque::en_clair")]
     ecrit: Option<&'static str>,
     #[serde(skip_serializing_if = "Option::is_none")]
     valeur: Option<ValeurIllisible>,
@@ -64,10 +67,10 @@ pub(crate) fn noter(ctx: &Contexte) {
         let (genre, resume, part) = match n {
             NonLu::Valeur { case, rang, valeur, .. } => (
                 format!("valeur illisible : fiche {}, case {}", fiche, case),
-                format!("Une valeur de la case {} d'une fiche {} ne se lit pas : la compagnie la saisit de nouveau, rien ne se calcule d'ici là.", case, fiche),
+                cite!("Une valeur de la case {} d'une fiche {} ne se lit pas : la compagnie la saisit de nouveau, rien ne se calcule d'ici là.", Mot(case.nom()), Mot(fiche)).masquee(),
                 CeQuiPart {
                     fiche,
-                    case: Some(case.to_string()),
+                    case: Some(*case),
                     rang: Some(*rang),
                     cle_inconnue: None,
                     refus: Some(valeur.refus_du_type()),
@@ -77,14 +80,14 @@ pub(crate) fn noter(ctx: &Contexte) {
             ),
             NonLu::Cle { cle, .. } => (
                 format!("clé inconnue : fiche {}, {}", fiche, cle),
-                format!("Une fiche {} porte la clé {}, que sa forme ne connaît pas : gardée, elle ne dit rien.", fiche, cle),
+                cite!("Une fiche {} porte la clé {}, que sa forme ne connaît pas : gardée, elle ne dit rien.", Mot(fiche), cle.as_str()).masquee(),
                 CeQuiPart { fiche, case: None, rang: None, cle_inconnue: Some(cle), refus: None, ecrit: None, valeur: None },
             ),
         };
         if !vus.insert(genre.clone()) || deja.contains(&incidents::empreinte(incidents::LOGICIEL, OU, &genre)) {
             continue;
         }
-        let note = incidents::Note { nature: incidents::LOGICIEL, resume: &resume, ou: OU, quoi: &genre, detail: &part, charge: None, trace: None, sans_contexte: true };
+        let note = incidents::Note { nature: incidents::LOGICIEL, resume: &resume, ou: OU, quoi: &genre, detail: DetailMasque::de(&part), charge: None, trace: None, sans_contexte: true };
         match incidents::noter(&ctx.racine, &note) {
             Ok(Some(_)) => notes += 1,
             Ok(None) => {}

@@ -1135,7 +1135,7 @@ impl Parti {
         let tranche = match lu {
             None => parti,
             Some(Ok(p)) => p,
-            Some(Err(e)) => socle::phrase!("{} Ses retours ne se lisent pas : {}", parti, e.phrase),
+            Some(Err(e)) => socle::phrase!("{} Ses retours ne se lisent pas : {}", parti, e.phrase.dite_ici()),
         };
         let phrase = socle::phrase!("{}{}", tranche, fait.suites.iter().map(|s| format!(" {}", s)).collect::<String>());
         // Ce qui suit la DSN reelle (les documents des salaries) se lit dans le cadre du mois (`etat-du-mois`, `ou_en_est`).

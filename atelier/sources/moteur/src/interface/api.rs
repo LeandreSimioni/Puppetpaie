@@ -9,6 +9,7 @@ use std::path::Path;
 
 use routes::catalogue::Route;
 use routes::enveloppe::{Charge, LacherLaCompagnie, Reponse};
+use socle::forme::PhraseMasquee;
 
 /// Une route du moteur, servie ICI, dans le processus de la fenetre :
 /// sous Windows, un processus par route coutait 120 a 260 ms de plus a chaque appel (l'antivirus inspecte chaque
@@ -45,11 +46,11 @@ pub fn route(racine: &Path, nom: Route, charge: &Charge) -> Reponse {
 /// une case) se note sans charge, et sa panne se dit au fil.
 fn noter_au_fil(racine: &Path, origine: compagnie::diagnostic::OrigineDeLAppel, nom: Route, charge: &Charge, r: &Reponse, duree: std::time::Duration, compteurs: Option<&socle::compteurs::Compteurs>) {
     let issue = issue(r);
-    let issue = issue.as_ref().map(|_| ()).map_err(|(classe, phrase)| (*classe, phrase.as_str()));
+    let issue = issue.as_ref().map(|_| ()).map_err(|(classe, phrase)| (*classe, phrase));
     match r.charge_notee(nom, charge, racine) {
         Ok(notee) => compagnie::diagnostic::noter_route(racine, origine, nom.nom(), routes::est_une_ecriture(nom), Some(&notee), duree, compteurs, issue),
         Err(e) => {
-            compagnie::diagnostic::noter_moteur(&format!("La charge de {} ne se masque pas : {}", nom, e.phrase.masquee()));
+            compagnie::diagnostic::noter_moteur(socle::cite!("La charge de {} ne se masque pas : ", nom).masquee().puis(e.phrase.masquee()));
             compagnie::diagnostic::noter_route(racine, origine, nom.nom(), routes::est_une_ecriture(nom), None, duree, compteurs, issue);
         }
     }
@@ -57,9 +58,9 @@ fn noter_au_fil(racine: &Path, origine: compagnie::diagnostic::OrigineDeLAppel, 
 
 /// L'issue d'une reponse telle que le fil la note : rien, ou la classe et la phrase du refus, telle qu'elle part a
 /// l'editeur (`Refus::pour_l_editeur` : ce qui a ete tape dans une case, masque).
-fn issue(r: &Reponse) -> Result<(), (&'static str, String)> {
+fn issue(r: &Reponse) -> Result<(), (&'static str, socle::forme::PhraseMasquee)> {
     match r.refus() {
-        Some(x) => Err((socle::echec::classe_notee(x.classe), x.pour_l_editeur().0.masquee())),
+        Some(x) => Err((socle::echec::classe_notee(x.classe), x.pour_l_editeur().0)),
         None => Ok(()),
     }
 }
@@ -125,18 +126,18 @@ pub fn repondre(racine: &Path, nom: Route, charge: &Charge, lacher: Option<Lache
         // Relue pour le fil seulement : la route l'a deja servie (et son refus est deja note).
         let dit = match charge.lire::<compagnie::incidents::RapportNavigateur>() {
             Ok(r) => {
-                let texte = |s: &str, limite: usize| compagnie::diagnostic::texte_en_forme(Some(racine), s, limite);
+                let texte = |s: &str, limite: usize| PhraseMasquee::du_texte(s).coupee(limite);
                 let ou = match (&r.fichier, r.ligne) {
-                    (Some(f), Some(l)) => format!(" ({}:{})", texte(f, 80), l),
-                    (Some(f), None) => format!(" ({})", texte(f, 80)),
-                    (None, Some(l)) => format!(" (ligne {})", l),
-                    (None, None) => String::new(),
+                    (Some(f), Some(l)) => PhraseMasquee::mots(" (").puis(texte(f, 80)).puis(socle::cite!(":{})", l).masquee()),
+                    (Some(f), None) => PhraseMasquee::mots(" (").puis(texte(f, 80)).puis_mots(")"),
+                    (None, Some(l)) => socle::cite!(" (ligne {})", l).masquee(),
+                    (None, None) => PhraseMasquee::default(),
                 };
-                format!("erreur JS {} : {}{}", texte(&r.genre, 80), texte(&r.message, 200), ou)
+                PhraseMasquee::mots("erreur JS ").puis(texte(&r.genre, 80)).puis_mots(" : ").puis(texte(&r.message, 200)).puis(ou)
             }
-            Err(e) => format!("erreur JS, son rapport ne se lit pas : {}", e.phrase),
+            Err(e) => PhraseMasquee::mots("erreur JS, son rapport ne se lit pas : ").puis(e.phrase.masquee()),
         };
-        compagnie::diagnostic::noter_moteur(&dit);
+        compagnie::diagnostic::noter_moteur(dit);
         // L'incident que la route a note sur une ligne neuve part aussitot, en fond, si l'envoi est coche ; un doublon se
         // compte sur sa ligne et ne relance aucun envoi (`routes::filet::IncidentNote`, relu en sa forme). Une route qui a
         // refuse n'a rien note.
@@ -147,7 +148,7 @@ pub fn repondre(racine: &Path, nom: Route, charge: &Charge, lacher: Option<Lache
         match neuve {
             Ok(true) => incidents_en_fond(racine),
             Ok(false) => {}
-            Err(r) => compagnie::diagnostic::noter_moteur(&format!("Ce que l'incident de la page a noté ne se relit pas : {}", r.pour_l_editeur().0.masquee())),
+            Err(r) => compagnie::diagnostic::noter_moteur(PhraseMasquee::mots("Ce que l'incident de la page a noté ne se relit pas : ").puis(r.pour_l_editeur().0)),
         }
     } else {
         noter_au_fil(racine, compagnie::diagnostic::OrigineDeLAppel::Page, nom, charge, &rendu, duree, compteurs.as_ref());
@@ -166,7 +167,7 @@ fn noter_le_refus(racine: &Path, nom: Route, charge: &Charge, rendu: &Reponse, d
     match routes::filet::noter_le_refus(racine, nom, charge, rendu, duree, debut_ms, quels) {
         Ok(Some(n)) if n.neuve => incidents_en_fond(racine),
         Ok(Some(_) | None) => {}
-        Err(e) => compagnie::diagnostic::noter_moteur(&format!("Le refus de {} ne se note pas au journal des incidents : {}", nom, e.phrase.masquee())),
+        Err(e) => compagnie::diagnostic::noter_moteur(socle::cite!("Le refus de {} ne se note pas au journal des incidents : ", nom).masquee().puis(e.phrase.masquee())),
     }
 }
 

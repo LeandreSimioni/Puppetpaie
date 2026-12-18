@@ -589,11 +589,11 @@ impl Fenetre {
         eprintln!("{}", message.dite());
         match self.phase() {
             Phase::Ouverte { racine, .. } => {
-                if let Err(e) = routes::marche(|| compagnie::incidents::depuis_exception(&racine, None, &message, Some(compagnie::incidents::LOGICIEL), ou, (), None, None, None)) {
-                    compagnie::diagnostic::noter_moteur(&format!("{} (le journal des incidents ne l'a pas noté : {})", message.masquee(), e.phrase.masquee()));
+                if let Err(e) = routes::marche(|| compagnie::incidents::depuis_exception(&racine, None, message.masquee(), Some(compagnie::incidents::LOGICIEL), ou, socle::masque::DetailMasque::rien(), None, None, None)) {
+                    compagnie::diagnostic::noter_moteur(message.masquee().puis_mots(" (le journal des incidents ne l'a pas noté : ").puis(e.phrase.masquee()).puis_mots(")"));
                 }
             }
-            Phase::Accueil | Phase::MotDePasse { .. } => compagnie::diagnostic::noter_moteur(&message.masquee()),
+            Phase::Accueil | Phase::MotDePasse { .. } => compagnie::diagnostic::noter_moteur(message.masquee()),
         }
     }
 
@@ -699,7 +699,7 @@ impl Fenetre {
         self.fermer_apres_les_envois(|| {
             if let Phase::Ouverte { racine, .. } = self.phase() {
                 if let Err(e) = compagnie::coffre::Coffre::du_poste(&racine).oublier_ouverture_gardee() {
-                    self.ecrire(&format!("La seance ne s'efface pas : {}\n", e.phrase));
+                    self.ecrire(&format!("La seance ne s'efface pas : {}\n", e.phrase.dite_ici()));
                 }
             }
         });
@@ -1383,7 +1383,7 @@ impl Fenetre {
         let joue = match compagnie::bridage::branchement(&racine) {
             Ok(b) => b.joue(),
             Err(e) => {
-                self.ecrire(&format!("{}\n", e.phrase));
+                self.ecrire(&format!("{}\n", e.phrase.dite_ici()));
                 return interdit;
             }
         };
@@ -1611,7 +1611,7 @@ pub fn preparer_l_installation() {
     }
     // Les photos d'origine des fictives qu'une version d'avant prenait : plus rien ne les lit.
     if let Err(e) = installation::effacer_les_anciennes_photos(&inst) {
-        compagnie::maj::noter(&inst, &format!("Les anciennes photos d'origine des fictives ne s'effacent pas : {}", e.phrase));
+        compagnie::maj::noter(&inst, &format!("Les anciennes photos d'origine des fictives ne s'effacent pas : {}", e.phrase.dite_ici()));
     }
     // Une compagnie supprimee dont un fichier resistait (`suppression::effacer`) : son reste cache part maintenant.
     match suppression::effacer_les_restes(&inst) {
@@ -1624,7 +1624,7 @@ pub fn preparer_l_installation() {
                 compagnie::maj::noter(&inst, &format!("Un reste de compagnie supprimee resiste, il s'effacera au lancement suivant : {}", phrase));
             }
         }
-        Err(e) => compagnie::maj::noter(&inst, &format!("Les restes de compagnies supprimees ne se cherchent pas : {}", e.phrase)),
+        Err(e) => compagnie::maj::noter(&inst, &format!("Les restes de compagnies supprimees ne se cherchent pas : {}", e.phrase.dite_ici())),
     }
 }
 
@@ -1747,7 +1747,7 @@ fn poser_le_banc(args: &[socle::ligne::Argument]) -> R<Vec<socle::ligne::Argumen
             if let Some(t) = dernier.filter(|t| neuf_heures <= *t) {
                 return Err(socle::echec::refus_avec(
                     socle::cite!("Le scénario va déjà jusqu'au {} : ce jour le ferait reculer.", socle::paris::ecrit::seconde::texte(t)),
-                    socle::echec::Lieu { detail: Some(j.iso()), ..Default::default() },
+                    socle::echec::Lieu { detail: Some(socle::cite!("{}", j).masquee()), ..Default::default() },
                 ));
             }
             Some(neuf_heures)
@@ -1811,7 +1811,7 @@ pub fn commande(args: &[socle::ligne::Argument]) -> std::process::ExitCode {
             return ExitCode::SUCCESS;
         }
         Err(e) => {
-            eprintln!("La fenetre ne demarre pas : {}", e.phrase);
+            eprintln!("La fenetre ne demarre pas : {}", e.phrase.dite_ici());
             return ExitCode::FAILURE;
         }
     };

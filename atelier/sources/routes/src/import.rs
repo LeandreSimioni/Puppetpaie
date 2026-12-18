@@ -187,7 +187,7 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
                     en_json(CompteRenduDeLImport::de(ecran, lu, &a_dire, None)?)
                 }
                 // Les pieces sont mises : un apercu qui refuse le dit apres elles, et l'ecran de l'import se relit.
-                Err(e) if e.dit_un_manque() => en_json(PiecesMises { phrase: socle::phrase!("{} {}", mises, e.phrase) }),
+                Err(e) if e.dit_un_manque() => en_json(PiecesMises { phrase: socle::phrase!("{} {}", mises, e.phrase.dite_ici()) }),
                 Err(e) => Err(e),
             }
         }

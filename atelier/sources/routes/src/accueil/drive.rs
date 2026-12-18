@@ -727,7 +727,7 @@ pub(crate) fn reprendre(inst: &Path, dossier: &IdDrive) -> R<Reprise> {
                 _ if relier => format!("{} Rien n'est écrit.", RELIER_PUIS_REPRENDRE),
                 Some(Classe::DossierNonVide | Classe::SauvegardeAbsente | Classe::SauvegardeAmbigue) => e.echec.phrase.dite(),
                 // Le disque qui refuse en route (le verrou, un fichier, l'index) : sa phrase, et ce qui est revenu reste.
-                Some(Classe::Disque) => format!("{} Ce qui est revenu reste ici.", e.echec.phrase),
+                Some(Classe::Disque) => format!("{} Ce qui est revenu reste ici.", e.echec.phrase.dite_ici()),
                 _ => "Google n'a pas rendu la sauvegarde de ce dossier : rien n'est écrit.".to_string(),
             };
             let dit = if retenter {

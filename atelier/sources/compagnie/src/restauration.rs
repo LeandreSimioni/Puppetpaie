@@ -715,7 +715,7 @@ impl MainDeLaReprise {
         };
         let mut lignes = vec![format!("La main sur le dossier du Drive ne s'est pas prise : {}", e.echec.phrase.dite_ici())];
         if !(e.injoignable || envois::drive::passagere(e) || envois::suites::panne_de_passage(&e.echec)) {
-            if let Err(n) = crate::incidents::depuis_exception(cible, e.echec.classe, &e.echec.phrase, None, "reprise", socle::masque::DetailMasque::de(&e.echec.a_part), None, Some(&e.echec.ne), None) {
+            if let Err(n) = crate::incidents::depuis_exception(cible, e.echec.classe, e.echec.phrase.masquee(), None, "reprise", socle::masque::DetailMasque::de(&e.echec.a_part), None, Some(&e.echec.ne), None) {
                 lignes.push(format!("La main pas prise : le journal des incidents ne l'a pas notée : {}", n.phrase.dite_ici()));
             }
         }

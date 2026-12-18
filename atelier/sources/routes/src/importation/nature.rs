@@ -149,7 +149,7 @@ impl<'a> DsnReprises<'a> {
         }
         let l = match import::dsn_aem::lire_dsn(&import::mois::dossier_des_bulletins(self.racine)) {
             Ok(l) => Ok(l),
-            Err(e) if e.dit_un_manque() => Err(socle::phrase!("Les DSN reprises ne se relisent pas : {} Ce qu'elles déclarent du contrat se demande donc.", e.phrase)),
+            Err(e) if e.dit_un_manque() => Err(socle::phrase!("Les DSN reprises ne se relisent pas : {} Ce qu'elles déclarent du contrat se demande donc.", e.phrase.dite_ici())),
             Err(e) => return Err(e),
         };
         Ok(self.lue.get_or_init(|| l))
@@ -890,7 +890,7 @@ pub(crate) fn dire_depuis_les_dsn(lu: &droit::contexte::LuDeLaCompagnie, quand: 
         let nom = nom_du_salarie(racine, &salarie)?;
         match dire_lu(&ctx, &charge, &dsn) {
             Ok(r) => faits.push(format!("{} : {}, lu dans sa DSN reprise. {}", nom, nat.libelle, r.phrase)),
-            Err(e) => faits.push(format!("{} : {}, lu dans sa DSN reprise, ne s'écrit pas. {}", nom, nat.libelle, e.phrase)),
+            Err(e) => faits.push(format!("{} : {}, lu dans sa DSN reprise, ne s'écrit pas. {}", nom, nat.libelle, e.phrase.dite_ici())),
         }
     }
     Ok(faits)

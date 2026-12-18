@@ -277,7 +277,7 @@ impl EtatDuMois {
                 for route in [Route::EtatParEngagement, Route::EtatDuMois] {
                     lectures.insert(route.nom(), ALaPage::Faite(Reponse::de(route, Err(e.clone()))));
                 }
-                socle::phrase!("{}", e.phrase)
+                socle::phrase!("{}", e.phrase.dite_ici())
             }
         };
         Ok(EcranDuMois { phrase, mois: self.mois, pieces: pieces_du_mois(self.mois), lectures })

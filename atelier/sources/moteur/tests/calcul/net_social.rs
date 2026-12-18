@@ -10,7 +10,7 @@ fn chaque_rubrique_livree_hors_assiette_dit_ce_qu_elle_est_pour_le_net_social() 
     let mut vus: Vec<(String, HorsAssiette)> = Vec::new();
     // Une mention ne paie rien : elle n'est ni dans l'assiette ni hors d'elle (`droit::catalogue::NatureDeRubrique::Mention`).
     for r in cat.iter().filter(|r| !r.soumis && r.origine == droit::catalogue::OrigineDeRubrique::Base && r.nature != droit::catalogue::NatureDeRubrique::Mention) {
-        vus.push((r.code.to_string(), r.hors_assiette().unwrap_or_else(|e| panic!("{} : {}", r.code, e.phrase))));
+        vus.push((r.code.to_string(), r.hors_assiette().unwrap_or_else(|e| panic!("{} : {}", r.code, e.phrase.dite()))));
     }
     vus.sort_by(|a, b| a.0.cmp(&b.0));
     let attendu: Vec<(String, HorsAssiette)> = [

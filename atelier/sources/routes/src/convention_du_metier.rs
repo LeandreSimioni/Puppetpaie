@@ -623,7 +623,7 @@ fn aide_des_rubriques(
             let ligne = match engagement::tarif_et_passages(lu, &code, &jour)? {
                 Ok(Some((montant, sources))) => Some(LigneDuDetail { dit: format!("{}, {} :", g.nom, engagement::minima::LE_TARIF), minimum: Some(MontantDeLAide { convention: euros(montant), smic: None, apres: None }), lire: passages(&f.idcc, &Fondement::Texte(sources.into()))? }),
                 Ok(None) => None,
-                Err(e) => Some(LigneDuDetail { dit: format!("{} : {}", g.nom, e.phrase), minimum: None, lire: Vec::new() }),
+                Err(e) => Some(LigneDuDetail { dit: format!("{} : {}", g.nom, e.phrase.dite_ici()), minimum: None, lire: Vec::new() }),
             };
             premier.lignes.splice(0..0, ligne);
         }

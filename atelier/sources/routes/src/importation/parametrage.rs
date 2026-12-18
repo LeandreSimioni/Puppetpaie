@@ -67,7 +67,7 @@ fn poser_atmp(ctx: &Contexte, lecture: &LectureDsn, faits: &mut Vec<String>) {
     // L'annee en cours : le taux collectif de l'arrete pour un risque « TC », comme a l'ouverture.
     match crate::atmp::inscrire_l_arrete(ctx, ctx.aujourdhui.annee()) {
         Ok(dits) => faits.extend(dits),
-        Err(e) => faits.push(format!("Accidents du travail {} : le taux collectif de l'arrêté ne s'inscrit pas. {}", ctx.aujourdhui.annee(), e.phrase)),
+        Err(e) => faits.push(format!("Accidents du travail {} : le taux collectif de l'arrêté ne s'inscrit pas. {}", ctx.aujourdhui.annee(), e.phrase.dite_ici())),
     }
 }
 
@@ -99,7 +99,7 @@ fn poser_organismes(ctx: &Contexte, lecture: &LectureDsn, faits: &mut Vec<String
     let (ecran, attendus) = match (compagnie::organismes::lire(ctx, None), droit::organismes::attendus(ctx)) {
         (Ok(e), Ok(a)) => (e, a),
         (Err(e), _) | (_, Err(e)) => {
-            faits.push(format!("Les contrats de la DSN reprise ne se posent pas : {}", e.phrase));
+            faits.push(format!("Les contrats de la DSN reprise ne se posent pas : {}", e.phrase.dite_ici()));
             return Ok(());
         }
     };
@@ -144,14 +144,14 @@ fn poser_organismes(ctx: &Contexte, lecture: &LectureDsn, faits: &mut Vec<String
     }
     let enregistre = match (lues, saisies.is_empty()) {
         (Err(e), _) => {
-            faits.push(format!("Les contrats de la DSN reprise ne s'enregistrent pas : {}", e.phrase));
+            faits.push(format!("Les contrats de la DSN reprise ne s'enregistrent pas : {}", e.phrase.dite_ici()));
             false
         }
         (Ok(()), true) => false,
         (Ok(()), false) => match compagnie::organismes::enregistrer(ctx, compagnie::organismes::ChargeEnregistrer::des_contrats(saisies)) {
             Ok(_) => true,
             Err(e) => {
-                faits.push(format!("Les contrats de la DSN reprise ne s'enregistrent pas : {}", e.phrase));
+                faits.push(format!("Les contrats de la DSN reprise ne s'enregistrent pas : {}", e.phrase.dite_ici()));
                 false
             }
         },
@@ -195,7 +195,7 @@ pub(crate) fn parametrer(ctx: &Contexte) -> Vec<String> {
     poser_atmp(ctx, &lecture, &mut faits);
     // Ce qui ne se pose pas se dit, et l'import reste fait (voir l'en-tete).
     if let Err(e) = poser_organismes(ctx, &lecture, &mut faits) {
-        faits.push(format!("Les contrats de la DSN reprise ne se posent pas : {}", e.phrase));
+        faits.push(format!("Les contrats de la DSN reprise ne se posent pas : {}", e.phrase.dite_ici()));
     }
     poser_taux_pas(ctx, &mut faits);
     faits
@@ -233,7 +233,7 @@ fn poser_taux_pas(ctx: &Contexte, faits: &mut Vec<String>) {
     };
     let changes = match crate::gestes::taux_pas::enregistrer(ctx, &compagnie::taux_pas::TauxDUneDsn::transmis(&lus), "DSN reprises par l'import") {
         Ok(c) => c,
-        Err(e) => return faits.push(format!("Les taux de prélèvement à la source des DSN reprises ne s'enregistrent pas : {}", e.phrase)),
+        Err(e) => return faits.push(format!("Les taux de prélèvement à la source des DSN reprises ne s'enregistrent pas : {}", e.phrase.dite_ici())),
     };
     let qui = |cle: &droit::contexte::IdSalarie| match ctx.salaries.get(cle).and_then(|s| s.nomme()).filter(|q| !q.is_empty()) {
         Some(q) => q,

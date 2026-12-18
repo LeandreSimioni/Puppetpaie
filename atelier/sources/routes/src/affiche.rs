@@ -35,7 +35,7 @@ impl Affiche {
 }
 
 /// Ce qui ne va pas dans un texte de l'ecran.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug, serde::Serialize)]
 pub enum Defaut {
     Vide,
     TropLong,

@@ -38,12 +38,12 @@ fn le_depot_sert_le_texte_de_chaque_convention_suivie() {
             Ok(lu) if lu.idcc != idcc => fautes.push(format!("{} porte la convention {}", chemin.display(), lu.idcc)),
             Ok(lu) if !lu.porte_un_article() => fautes.push(format!("{} ne porte aucun article", chemin.display())),
             Ok(_) => {}
-            Err(e) => fautes.push(format!("{} : {}", chemin.display(), e.phrase)),
+            Err(e) => fautes.push(format!("{} : {}", chemin.display(), e.phrase.dite())),
         }
         vues.push(idcc);
     }
     // Chaque article cite, dans le texte servi d'une convention.
-    let servis = textes_servis(&depot).unwrap_or_else(|e| panic!("{}", e.phrase));
+    let servis = textes_servis(&depot).unwrap_or_else(|e| panic!("{}", e.phrase.dite()));
     let tous: Vec<&TexteDeLaConvention> = servis.iter().collect();
     for cite in articles_cites(&code_livre(), &tous).unwrap() {
         let servi = cite.convention.as_ref().and_then(|idcc| servis.iter().find(|t| &t.idcc == idcc));

@@ -141,7 +141,7 @@ fn recue_par_un_etablissement(ctx: &Contexte, t: TauxAtmp, n: &envois::retours::
         Ok(()) => Ok(None),
         // La ligne que la fiche porte ne s'ecrit plus telle quelle (il lui manque une case que l'ecran demande) : la
         // phrase du refus dit quoi completer, et rien n'est inscrit.
-        Err(e) if e.classe == Some(Classe::Refuse) => Ok(Some(format!("{} : {}", source, e.phrase))),
+        Err(e) if e.classe == Some(Classe::Refuse) => Ok(Some(format!("{} : {}", source, e.phrase.dite_ici()))),
         Err(e) => Err(e),
     }
 }
@@ -327,7 +327,7 @@ fn dire(lu: Option<socle::echec::R<TauxAtmp>>, an: Annee, nom: &Option<String>) 
                 Some(format!("999ZZ : la compagnie n'a pas encore reçu de notification de la CARSAT. La DSN le déclare ainsi, sans taux. Aucun texte ne dit quel taux le bulletin cotise en attendant : le logiciel ne calcule pas la paie de {} tant que le code et le taux notifiés ne sont pas inscrits.", an)),
             ),
         },
-        Some(Err(m)) => (format!("Taux AT/MP {} : à inscrire.", an), Some(m.phrase.to_string())),
+        Some(Err(m)) => (format!("Taux AT/MP {} : à inscrire.", an), Some(m.phrase.dite())),
         None => (
             format!("Taux AT/MP {} : pas encore dit.", an),
             Some(format!("Le code risque et le taux AT/MP de {} ne sont pas dits : ils sont sur la notification de la CARSAT, et s'inscrivent ici avec la date à partir de laquelle ils valent.", an)),

@@ -493,7 +493,7 @@ fn lire_les_pieces(ctx: &Contexte, dossier: &Path, travail: &Path) -> R<PiecesLu
     let mut comptes: BTreeMap<usize, PagesDUnFichier> = BTreeMap::new();
     for (i, (f, lu)) in tri.fichiers.iter().zip(lus).enumerate() {
         // Ce qu'un lecteur refuse se dit sous le nom du fichier depose, pas sous son chemin de travail.
-        let illisible = |m: Echec| m.phrase.replace(&*f.disque.to_string_lossy(), f.chemin.texte());
+        let illisible = |m: Echec| m.phrase.dite_ici().replace(&*f.disque.to_string_lossy(), f.chemin.texte());
         let image = match lu {
             LectureDUnFichier::Image(image) => image,
             // UN PDF A TEXTE se reprend par son texte. Quand rien ne s'y reconnait, la page des droits le lit aussi sur son
@@ -1528,7 +1528,7 @@ fn apercu_des_pieces(ctx: &Contexte, travail: &Path, p: PiecesLues, choisie: Opt
         // Le contrat atteste.
         let etat_contrat = match atteste {
             Err(m) => {
-                phrases.push(format!("contrat non repris : {}", m.phrase));
+                phrases.push(format!("contrat non repris : {}", m.phrase.dite_ici()));
                 EtatContrat::Inconnu
             }
             Ok((compte, ligne_contrat)) => {
@@ -1769,7 +1769,7 @@ fn apercu_des_pieces(ctx: &Contexte, travail: &Path, p: PiecesLues, choisie: Opt
         match lu {
             Err(raison) => {
                 infos.contrat = Some(EtatContrat::Inconnu);
-                pages.entry(cl.fichier).or_default().push(PageCr { page: c.page, sort: Sort::Incomplet, raison: format!("{} {} : {}", nom, du_au, raison.phrase), infos });
+                pages.entry(cl.fichier).or_default().push(PageCr { page: c.page, sort: Sort::Incomplet, raison: format!("{} {} : {}", nom, du_au, raison.phrase.dite_ici()), infos });
             }
             Ok((ligne, quoi)) => {
                 infos.contrat = Some(EtatContrat::Nouveau);
@@ -2790,7 +2790,7 @@ fn objet_imprime(b: &BulletinLu) -> Option<NumeroObjetSpectacle> {
 fn faute_de_l_objet(b: &BulletinLu) -> Option<String> {
     match objet_du_bulletin(b) {
         Ok(_) => None,
-        Err(e) => Some(format!("{} ; le bulletin ne se range sous aucun spectacle", e.phrase)),
+        Err(e) => Some(format!("{} ; le bulletin ne se range sous aucun spectacle", e.phrase.dite_ici())),
     }
 }
 

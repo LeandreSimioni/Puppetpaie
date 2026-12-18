@@ -83,7 +83,7 @@ pub fn racine(dev: bool) -> R<PathBuf> {
         if !mode_actif()? {
             return Err(refus_avec(
                 "Le mode développeur est éteint sur ce poste : la copie de développement ne s'y ouvre pas.",
-                Lieu { chemin: Some(chemin_mode().to_string_lossy().into_owned()), detail: Some("{\"actif\": true} l'allume".to_string()), ..Lieu::default() },
+                Lieu { chemin: Some(chemin_mode().to_string_lossy().into_owned()), detail: Some(socle::forme::PhraseMasquee::mots("{\"actif\": true} l'allume")), ..Lieu::default() },
             ));
         }
         if !copie_faite()? {

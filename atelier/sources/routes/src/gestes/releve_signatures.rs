@@ -216,7 +216,7 @@ pub(crate) fn relever_signatures(ctx: &Contexte, client: Option<&mut dyn Courrie
                     Some(deja) => deja.1 = signe,
                     None => signes.push((nom_f.clone(), signe)),
                 },
-                Err(e) => r.incidents.push(format!("{} : contrat contresigne impossible ({}).", a_nom, e)),
+                Err(e) => r.incidents.push(format!("{} : contrat contresigne impossible ({}).", a_nom, e.dite_ici())),
             }
         }
         let noms_signes = signes.iter().map(|(_, p)| NomDeFichier::du(p)).collect::<R<Vec<_>>>()?;
@@ -256,7 +256,10 @@ pub(crate) fn relever_signatures(ctx: &Contexte, client: Option<&mut dyn Courrie
                 Ok(_) => notes += 1,
                 Err(e) => r.incidents.push(format!(
                     "{} : la signature de {} est arrivee mais le contrat du {} n'a pas pu etre enregistre ({}) ; il n'est pas note signe.",
-                    a_nom, code, debut, e.phrase
+                    a_nom,
+                    code,
+                    debut,
+                    e.phrase.dite_ici()
                 )),
             }
         }
@@ -302,7 +305,7 @@ pub(crate) fn relever_signatures(ctx: &Contexte, client: Option<&mut dyn Courrie
             Err(e) => r.incidents.push(format!(
                 "{} : le contrat contresigne n'a pas pu etre renvoye ({}). Il est dans {}.",
                 a_nom,
-                e.phrase,
+                e.phrase.dite_ici(),
                 noms_signes.iter().map(NomDeFichier::texte).collect::<Vec<_>>().join(", ")
             )),
         }

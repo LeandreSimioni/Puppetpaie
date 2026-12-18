@@ -2045,7 +2045,7 @@ fn boite_ouverte(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois,
             Ok(r) => r,
             Err(e) => {
                 let mut r = crate::gestes::releve_signatures::ReleveSignatures::nouvelle();
-                r.incidents.push(format!("Signatures : {}", e.phrase));
+                r.incidents.push(format!("Signatures : {}", e.phrase.dite_ici()));
                 r
             }
         })
@@ -2529,7 +2529,7 @@ fn dpae_en_clair(ctx: &Contexte, mois: Option<Mois>, fichier: &NomDeFichier, x: 
     let Some(octets) = sorties.octets(d, fichier)? else { return Ok(Vec::new()) };
     let relus = match declarations::dpae::relire(&socle::texte::texte_latin1(&octets)) {
         Ok(r) => r,
-        Err(e) => return Ok(vec![format!("Le fichier parti ne se relit pas : {}", e.phrase)]),
+        Err(e) => return Ok(vec![format!("Le fichier parti ne se relit pas : {}", e.phrase.dite_ici())]),
     };
     let fiche = ctx.salaries.get(&x.salarie);
     let debut = x.contrat.debut();

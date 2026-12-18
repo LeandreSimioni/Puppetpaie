@@ -14,7 +14,7 @@
 use serde::Serialize;
 use socle::date::Jour;
 use socle::echec::R;
-use socle::forme::TexteDit;
+use socle::forme::{PhraseMasquee, TexteDit};
 
 use crate::catalogue::{Acte, Ecran, Fiche, Route, FORME};
 use crate::declaration::{charge, cle, dit};
@@ -548,7 +548,7 @@ const DUREE_DU_TEXTE_SERVI: std::time::Duration = std::time::Duration::from_secs
 pub(crate) fn tenir_a_jour(racine: &std::path::Path, idcc: &Idcc) -> Option<String> {
     match prendre_le_texte_servi(racine, idcc) {
         Ok(()) => None,
-        Err(e) if e.classe == Some(socle::echec::Classe::Reseau) => Some(format!("Texte de la convention {} : {}", idcc, e.phrase)),
+        Err(e) if e.classe == Some(socle::echec::Classe::Reseau) => Some(format!("Texte de la convention {} : {}", idcc, e.phrase.dite_ici())),
         Err(e) => {
             noter_le_texte_qui_ne_se_pose_pas(racine, idcc, "servi", &e);
             None
@@ -558,8 +558,14 @@ pub(crate) fn tenir_a_jour(racine: &std::path::Path, idcc: &Idcc) -> Option<Stri
 
 /// Le texte `quel` (« servi », « envoyé ») de la convention `idcc` ne se pose pas : un incident silencieux pour l'editeur,
 /// rien a l'ecran (la compagnie n'y peut rien) ; un journal qui refuse la note va au diagnostic.
-pub(crate) fn noter_le_texte_qui_ne_se_pose_pas(racine: &std::path::Path, idcc: &Idcc, quel: &str, e: &socle::echec::Echec) {
-    let resume = format!("Le texte {} de la convention {} ne se pose pas dans le dossier de la compagnie : {}", quel, idcc, e.phrase);
+pub(crate) fn noter_le_texte_qui_ne_se_pose_pas(racine: &std::path::Path, idcc: &Idcc, quel: &'static str, e: &socle::echec::Echec) {
+    let resume = socle::cite!(
+        "Le texte {} de la convention {} ne se pose pas dans le dossier de la compagnie : {}",
+        socle::forme::Mot(quel),
+        idcc,
+        e.phrase.clone()
+    )
+    .masquee();
     let ou = format!("convention/texte-{}", quel);
     let quoi = format!("texte {} qui ne se pose pas", quel);
     let trace = compagnie::diagnostic::trace_du_refus(racine, Some(&e.ne), None);
@@ -568,13 +574,13 @@ pub(crate) fn noter_le_texte_qui_ne_se_pose_pas(racine: &std::path::Path, idcc: 
         resume: &resume,
         ou: &ou,
         quoi: &quoi,
-        detail: idcc,
+        detail: socle::masque::DetailMasque::de(idcc),
         charge: None,
         trace: trace.as_deref(),
         sans_contexte: true,
     };
     if let Err(n) = compagnie::incidents::noter(racine, &note) {
-        compagnie::diagnostic::noter_moteur(&format!("{} ; il ne se note pas au journal des incidents : {}", resume, n.phrase.masquee()));
+        compagnie::diagnostic::noter_moteur(resume.puis_mots(" ; il ne se note pas au journal des incidents : ").puis(n.phrase.masquee()));
     }
 }
 
@@ -650,8 +656,8 @@ fn prendre_le_texte_servi(racine: &std::path::Path, idcc: &Idcc) -> R<()> {
     use socle::echec::Classe;
     let url = adresse_servie(idcc)?;
     // La phrase dit ce que la compagnie a a savoir ; l'adresse et la cause vont au diagnostic.
-    let injoignable = |pourquoi: &str| {
-        compagnie::diagnostic::noter_moteur(&format!("Texte de la convention {} : {} ne répond pas ({}).", idcc, url, pourquoi));
+    let injoignable = |pourquoi: PhraseMasquee| {
+        compagnie::diagnostic::noter_moteur(socle::cite!("Texte de la convention {} : {} ne répond pas (", idcc, &url).masquee().puis(pourquoi).puis_mots(")."));
         socle::echec::erreur(Classe::Reseau, "réseau injoignable.")
     };
     let requete = Requete { total: Some(DUREE_DU_TEXTE_SERVI), ..Requete::get(&url, ATTENTE_DU_TEXTE_SERVI) };
@@ -663,17 +669,17 @@ fn prendre_le_texte_servi(racine: &std::path::Path, idcc: &Idcc) -> R<()> {
         Ok((octets, _)) => octets,
         Err(Panne::Statut { code, .. }) => match code.as_u16() {
             404 => return Ok(()),
-            _ => return Err(injoignable(&format!("HTTP {}", code.as_str()))),
+            _ => return Err(injoignable(socle::cite!("HTTP {}", code.as_u16()).masquee())),
         },
-        Err(Panne::Reseau(r)) => return Err(injoignable(&r)),
-        Err(Panne::Brute(e)) => return Err(injoignable(&e.phrase)),
+        Err(Panne::Reseau(r)) => return Err(injoignable(PhraseMasquee::du_texte(&r))),
+        Err(Panne::Brute(e)) => return Err(injoignable(e.phrase.masquee())),
     };
     let texte = match std::str::from_utf8(&octets) {
         Ok(t) => t,
-        Err(e) => return Err(injoignable(&format!("ce n'est pas du texte : {}", e))),
+        Err(e) => return Err(injoignable(PhraseMasquee::mots("ce n'est pas du texte : ").puis(PhraseMasquee::de_l_erreur(&e)))),
     };
     if let Err(e) = socle::forme::lire_texte::<serde::de::IgnoredAny>(texte, "Ce n'est pas du JSON.") {
-        return Err(injoignable(&e.phrase));
+        return Err(injoignable(e.phrase.masquee()));
     }
     // UN JSON RECU QUI N'EST PAS LE TEXTE DE CETTE CONVENTION est un incident : une autre forme, une autre convention, un
     // plan sans article. Il ne remplace rien : un fichier vide n'ecrase jamais un bon texte.
@@ -702,7 +708,7 @@ fn convention(ctx: &Contexte, c: ChargeDeLaConvention) -> R<LaConvention> {
     let adresse = match adresse_servie(&c.idcc) {
         Ok(u) => Some(u.to_string()),
         Err(e) => {
-            compagnie::diagnostic::noter_moteur(&format!("L'adresse du texte servi de la convention {} ne se forme pas : {}", c.idcc, e.en_lignes_masquees()));
+            compagnie::diagnostic::noter_moteur(socle::cite!("L'adresse du texte servi de la convention {} ne se forme pas : ", &c.idcc).masquee().puis(e.en_lignes_masquees()));
             None
         }
     };
@@ -715,7 +721,7 @@ fn convention(ctx: &Contexte, c: ChargeDeLaConvention) -> R<LaConvention> {
         match socle::forme::lire_fichier::<TexteDeLaConvention>(&chemin, "Le texte de la convention ne se lit pas") {
             Ok(t) => t,
             Err(e) => {
-                compagnie::diagnostic::noter_moteur(&format!("Le texte de la convention {} ne se lit pas : {}", c.idcc, e.en_lignes_masquees()));
+                compagnie::diagnostic::noter_moteur(socle::cite!("Le texte de la convention {} ne se lit pas : ", &c.idcc).masquee().puis(e.en_lignes_masquees()));
                 return Ok(LaConvention {
                     phrase: socle::phrase!("Le texte de la convention {} ne se lit pas dans cette version.", c.idcc),
                     phrases: Vec::new(),
