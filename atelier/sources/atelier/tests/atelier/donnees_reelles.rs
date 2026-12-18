@@ -38,10 +38,17 @@ const DU_CODE: [&str; 10] = [
 
 /// LA SIGNATURE DE L'EDITEUR : l'editeur et la compagnie du poste portent le meme nom, et le logiciel le signe
 /// (`compagnie::auteur` : la mention de l'auteur et ses sites). Le verrou du nom laisse passer ces valeurs-la, telles que
-/// le logiciel les porte, et elles seules : il ne nomme aucun fichier.
+/// le logiciel les porte, et elles seules : il ne nomme aucun fichier. S'y ajoute le dépôt public qui sert le site de
+/// l'éditeur, dont « Publier » lance le déploiement (Léandre, 18/12/2026 : « Mon nom n'est pas une donnée privée »).
 fn signature() -> Vec<String> {
     let a = compagnie::auteur::auteur();
-    let mut v: Vec<String> = [a.phrase, a.nom, a.adresse].into_iter().chain(compagnie::auteur::SITES).map(str::to_lowercase).collect();
+    let depot_du_site = format!("{}-site", NOM_REEL);
+    let mut v: Vec<String> = [a.phrase, a.nom, a.adresse]
+        .into_iter()
+        .chain(compagnie::auteur::SITES)
+        .map(str::to_lowercase)
+        .chain([depot_du_site])
+        .collect();
     // La plus longue d'abord : la phrase contient le nom.
     v.sort_by_key(|s| std::cmp::Reverse(s.len()));
     v
