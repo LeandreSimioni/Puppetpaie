@@ -1801,22 +1801,45 @@ pub struct Anomalie {
     pub pourquoi: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub libelle: Option<String>,
+    /// LE MESSAGE, QUAND IL CITE CE QUI A ETE TAPE OU ECRIT DANS UNE CASE (`socle::forme::PhraseQuiCite`) : ce qui part a
+    /// l'editeur le redit valeur masquee (`pour_l_editeur`) ; ni la page ni le LLM ne le lisent. Aucun : le message ne
+    /// cite rien de tape, ou l'anomalie est relue.
+    #[serde(skip)]
+    pub citee: Option<socle::forme::PhraseQuiCite>,
 }
 
-/// Ce qu'une verification constate, avant de dire si l'ecran peut passer outre.
+impl Anomalie {
+    /// L'ANOMALIE TELLE QU'ELLE PART A L'EDITEUR (l'incident d'un refus) : son message, s'il cite ce qui a ete tape, redit
+    /// avec la valeur passee par `changer`, le masque de la charge.
+    pub fn pour_l_editeur(&self, changer: &dyn Fn(&str) -> String) -> Anomalie {
+        match &self.citee {
+            Some(p) => Anomalie { message: p.sans_la_valeur(changer), citee: None, ..self.clone() },
+            None => self.clone(),
+        }
+    }
+}
+
+/// Ce qu'une verification constate, avant de dire si l'ecran peut passer outre ; son message, s'il cite ce qui a ete
+/// tape (`Anomalie::citee`).
 struct Constat {
     champ: CaseDeFiche,
     gravite: Gravite,
     message: String,
+    citee: Option<socle::forme::PhraseQuiCite>,
 }
 
 fn constat(champ: impl Into<CaseDeFiche>, gravite: Gravite, message: impl Into<String>) -> Constat {
-    Constat { champ: champ.into(), gravite, message: message.into() }
+    Constat { champ: champ.into(), gravite, message: message.into(), citee: None }
+}
+
+/// Le constat dont le message `p` cite ce qui a ete tape a sa place.
+fn constat_qui_cite(champ: impl Into<CaseDeFiche>, gravite: Gravite, p: socle::forme::PhraseQuiCite) -> Constat {
+    Constat { champ: champ.into(), gravite, message: p.dite(), citee: Some(p) }
 }
 
 impl Constat {
     fn dit(self, forcable: bool, pourquoi: impl Into<String>) -> Anomalie {
-        Anomalie { champ: self.champ, gravite: self.gravite, message: self.message, forcable, pourquoi: pourquoi.into(), libelle: None }
+        Anomalie { champ: self.champ, gravite: self.gravite, message: self.message, forcable, pourquoi: pourquoi.into(), libelle: None, citee: self.citee }
     }
 }
 
@@ -1838,12 +1861,12 @@ pub fn des_fautes(nom: NomDeFiche, fautes: &[droit::fiche::FauteDeCase]) -> R<Ve
             let sous_case = |chemin: &str| champ.and_then(|c| c.champs.as_ref()).and_then(|l| l.iter().find(|s| s.cle.to_string() == chemin)).map(|s| s.libelle.clone());
             let message = match &f.chemin {
                 Some(chemin) => match sous_case(chemin) {
-                    Some(libelle) => socle::forme::case_refusee(&libelle, &f.phrase),
-                    None => socle::forme::case_refusee(&format!("« {} »", chemin), &f.phrase),
+                    Some(libelle) => socle::forme::case_refusee_qui_cite(&libelle, f.phrase.clone()),
+                    None => socle::forme::case_refusee_qui_cite(&format!("« {} »", chemin), f.phrase.clone()),
                 },
                 None => f.phrase.clone(),
             };
-            constat(case, Gravite::Erreur, message).dit(false, "La fiche ne se relirait pas : la valeur se corrige.")
+            constat_qui_cite(case, Gravite::Erreur, message).dit(false, "La fiche ne se relirait pas : la valeur se corrige.")
         })
         .collect())
 }
@@ -2099,6 +2122,7 @@ fn verifier<F: FicheSaisie>(donnees: &F, croises: Vec<Constat>, inactive: bool) 
             if inactive && c.gravite == Gravite::Erreur {
                 c.gravite = Gravite::Avertissement;
                 c.message = format!("{} (fiche inactive : a corriger avant toute paie)", c.message);
+                c.citee = c.citee.map(|p| p.puis_mots(" (fiche inactive : a corriger avant toute paie)"));
             }
             c.dit(true, pourquoi)
         })

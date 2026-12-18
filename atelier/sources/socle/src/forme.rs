@@ -51,6 +51,10 @@ thread_local! {
 /// Ce qu'une faute de forme dit quand elle ne peut pas dire ce qui est venu.
 const SANS_FORME: &str = "la valeur n'a pas la forme attendue";
 
+/// LA PLACE DE CE QUI A ETE TAPE DANS UN GABARIT (`PhraseQuiCite::au_gabarit`) : un caractere de controle, qu'aucune
+/// phrase du logiciel n'ecrit.
+pub const A_CITER: &str = "\u{0}";
+
 /// UNE PHRASE DE REFUS QUI SAIT OU ELLE CITE CE QUI A ETE TAPE : des mots du logiciel, et la valeur venue, a sa place.
 /// La personne la lit entiere (`dite`) ; ce qui part a l'editeur la porte avec la valeur masquee comme la charge
 /// (`sans_la_valeur`). Un message qu'un type a ecrit sans dire ou il cite (`Error::custom`, hors de `refus_qui_cite`)
@@ -105,13 +109,29 @@ impl PhraseQuiCite {
         self.puis(PhraseQuiCite::citee(valeur))
     }
 
+    /// LA PHRASE `gabarit`, ecrite avec `A_CITER` a chaque place ou elle cite `valeur` (un `format!` dont le texte tape
+    /// est `A_CITER`) : chaque place devient la valeur citee, le reste des mots du logiciel.
+    pub fn au_gabarit(gabarit: &str, valeur: &str) -> PhraseQuiCite {
+        let mut p = PhraseQuiCite(Vec::new());
+        for (i, morceau) in gabarit.split(A_CITER).enumerate() {
+            if i > 0 {
+                p = p.puis_citee(valeur);
+            }
+            if !morceau.is_empty() {
+                p = p.puis_mots(morceau);
+            }
+        }
+        p
+    }
+
     /// `citant` la ou l'on cite, `sinon` la ou l'on ne cite pas.
     fn si_citee(citant: PhraseQuiCite, sinon: &str) -> PhraseQuiCite {
         PhraseQuiCite(vec![MorceauDePhrase::SiCitee { citant, sinon: sinon.to_string() }])
     }
 
-    /// Le message `m` d'un type, dont on ne sait pas ou il cite.
-    fn libre(m: &str) -> PhraseQuiCite {
+    /// Le message `m` d'un type ou d'un refus, dont on ne sait pas ou il cite : la personne le lit entier, l'editeur
+    /// recoit « la valeur n'a pas la forme attendue ».
+    pub fn libre(m: &str) -> PhraseQuiCite {
         PhraseQuiCite(vec![MorceauDePhrase::Libre(m.to_string())])
     }
 
@@ -182,7 +202,12 @@ fn citant_du_message(m: &str) -> PhraseQuiCite {
 /// LA PHRASE D'UNE CASE TAPEE QUI SE REFUSE, la seule : la case, nommee comme l'ecran la montre, et pourquoi
 /// (« Taux AT/MP : « 1 5 » ne se lit pas : on attend un taux en pourcent… »).
 pub fn case_refusee(case: &str, raison: &str) -> String {
-    format!("{} : {}", case, raison)
+    case_refusee_qui_cite(case, PhraseQuiCite::mots(raison)).dite()
+}
+
+/// La meme phrase, dont la raison `raison` cite ce qui a ete tape a sa place : l'editeur la recoit masquee.
+pub fn case_refusee_qui_cite(case: &str, raison: PhraseQuiCite) -> PhraseQuiCite {
+    PhraseQuiCite::mots(format!("{} : ", case)).puis(raison)
 }
 
 /// LA CASE OU UNE SAISIE `v` SE REFUSE AU CHEMIN `chemin` : une faute qui a un chemin se dit par sa case, a tout niveau
@@ -655,7 +680,7 @@ impl Objet {
     /// CHAQUE ENTREE DONT LA CLE EST GARDEE (`garder`), LUE SEULE EN SA FORME `T`, comme l'objet
     /// `{nom_cle: cle, nom_valeur: valeur}` d'une saisie (`lire_saisie`) : une entree fautive ne fait pas taire les
     /// suivantes. Sa faute : le chemin sous la valeur (vide pour la valeur elle-meme) et ce qui ne va pas.
-    pub fn chacune<T: DeserializeOwned>(&self, garder: impl Fn(&str) -> bool, nom_cle: &str, nom_valeur: &str) -> Vec<(String, Result<T, (String, String)>)> {
+    pub fn chacune<T: DeserializeOwned>(&self, garder: impl Fn(&str) -> bool, nom_cle: &str, nom_valeur: &str) -> Vec<(String, Result<T, (String, PhraseQuiCite)>)> {
         let mut out = Vec::new();
         for (cle, valeur) in self.0.iter().filter(|(k, _)| garder(k)) {
             let mut entree = serde_json::Map::new();
@@ -754,13 +779,14 @@ impl ObjetMasque {
 }
 
 /// UNE ENTREE LUE SEULE (`Objet::chacune`, `Liste::chacun`) comme une saisie : sa faute, le chemin sous `sous` (vide pour la
-/// valeur elle-meme) et ce qui ne va pas.
-fn une_entree<T: DeserializeOwned>(v: &Value, sous: &str) -> Result<T, (String, String)> {
+/// valeur elle-meme) et ce qui ne va pas, ce qui a ete tape cite a sa place.
+fn une_entree<T: DeserializeOwned>(v: &Value, sous: &str) -> Result<T, (String, PhraseQuiCite)> {
     let _remise = EnSaisie::ouverte();
     let texte = v.to_string();
     if let Some(t) = vite(texte.as_bytes()) {
         return Ok(t);
     }
+    DERNIER_REFUS_CITANT.with(|d| *d.borrow_mut() = None);
     let mut d = serde_json::Deserializer::from_str(&texte);
     match serde_path_to_error::deserialize(&mut d) {
         Ok(t) => Ok(t),
@@ -771,14 +797,14 @@ fn une_entree<T: DeserializeOwned>(v: &Value, sous: &str) -> Result<T, (String, 
                 None if chemin == "." => String::new(),
                 None => chemin,
             };
-            Err((chemin, en_clair(e.inner(), &texte, false).dite()))
+            Err((chemin, en_clair(e.inner(), &texte, false)))
         }
     }
 }
 
 /// LE TEXTE `texte` QUE LE MOTEUR POSE DANS UNE CASE (une forme declaree qu'il fabrique de la lisible), lu dans le type de
 /// sa case comme un changement `{nom_cle: cle, nom_valeur: texte}` qui se saisit : sa faute, le chemin et ce qui ne va pas.
-pub fn un_texte_pose<T: DeserializeOwned>(nom_cle: &str, cle: &str, nom_valeur: &str, texte: &str) -> Result<T, (String, String)> {
+pub fn un_texte_pose<T: DeserializeOwned>(nom_cle: &str, cle: &str, nom_valeur: &str, texte: &str) -> Result<T, (String, PhraseQuiCite)> {
     let mut entree = serde_json::Map::new();
     entree.insert(nom_cle.to_string(), Value::String(cle.to_string()));
     entree.insert(nom_valeur.to_string(), Value::String(texte.to_string()));
@@ -807,7 +833,7 @@ impl Liste {
 
     /// CHAQUE ELEMENT LU SEUL EN SA FORME `T`, comme une saisie (`lire_saisie`) ; sa faute : le chemin sous `sous` et ce qui
     /// ne va pas.
-    pub fn chacun<T: DeserializeOwned>(&self, sous: &str) -> Vec<Result<T, (String, String)>> {
+    pub fn chacun<T: DeserializeOwned>(&self, sous: &str) -> Vec<Result<T, (String, PhraseQuiCite)>> {
         self.0.iter().map(|v| une_entree(v, sous)).collect()
     }
 }

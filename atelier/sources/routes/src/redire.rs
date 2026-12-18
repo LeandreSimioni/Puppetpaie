@@ -176,13 +176,15 @@ pub(crate) fn anomalies_de<F: droit::fiche::FicheDatee>(brute: &F) -> Vec<declar
     impl droit::fiche::VoirListe for Illisibles {
         fn liste<T: socle::ecriture::EcritureDeCase>(&mut self, cle: droit::fiche::CaseDeFiche, liste: &[droit::fiche::Datee<T>]) {
             for v in liste.iter().filter_map(|e| e.illisible.as_ref()) {
+                let citee = socle::forme::PhraseQuiCite::mots("« ").puis_citee(ecrite_dite(cle, v)).puis_mots(" » ne se lit plus : la saisir de nouveau, ou dire qu'elle est vide.");
                 self.0.push(declarations::champs::Anomalie {
                     champ: cle,
                     gravite: declarations::champs::Gravite::Erreur,
-                    message: format!("« {} » ne se lit plus : la saisir de nouveau, ou dire qu'elle est vide.", ecrite_dite(cle, v)),
+                    message: citee.dite(),
                     forcable: false,
                     pourquoi: "Tant qu'elle attend, les paies et les déclarations de la compagnie ne se calculent pas.".to_string(),
                     libelle: None,
+                    citee: Some(citee),
                 });
             }
         }

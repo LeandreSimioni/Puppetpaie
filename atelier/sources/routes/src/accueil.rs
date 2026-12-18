@@ -544,7 +544,8 @@ pub fn ajouter_venant(inst: &Path, nom: &str, venue: Venue) -> R<Compagnie> {
     let mut plate = droit::fiche::ChampsEntreprise { nom_affichage: Some(nom.clone()), ..Default::default() };
     let fautes = <droit::fiche::FicheEntrepriseDatee as crate::fiches::SorteDeFiche>::deriver(&mut plate, false, &|_| true)?;
     if let Some(f) = fautes.first() {
-        return Err(socle::echec::refus(format!("{} : {}", droit::contexte::ENTREPRISE, f.phrase)));
+        let p = socle::forme::PhraseQuiCite::mots(format!("{} : ", droit::contexte::ENTREPRISE)).puis(f.phrase.clone());
+        return Err(crate::enveloppe::APart::default().refus_qui_cite(None, p));
     }
     // Toute la configuration est datee (`droit::fiche::dater`) : la premiere valeur vaut de tout temps.
     // Le jour d'ajout : le plus tot des deux jours (Paris, et celui du moteur, en UTC).

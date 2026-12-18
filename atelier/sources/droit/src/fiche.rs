@@ -139,7 +139,7 @@ impl<C: DeserializeOwned> Changements<C> {
         let mut lus = Vec::new();
         let mut fautes = Vec::new();
         for (case, lu) in liste.chacun::<CaseSeule>("valeur").into_iter().zip(liste.chacun::<C>("valeur")) {
-            let case = case.map_err(|(_, detail)| socle::echec::refus(format!("`changements` : {}", detail)))?.case;
+            let case = case.map_err(|(_, detail)| socle::echec::refus(format!("`changements` : {}", detail.dite())))?.case;
             match lu {
                 Ok(ch) => lus.push(ch),
                 Err((chemin, phrase)) => fautes.push(FauteDeCase::de(case, chemin, phrase)),
@@ -151,17 +151,18 @@ impl<C: DeserializeOwned> Changements<C> {
 
 /// UNE FAUTE D'UNE CASE SAISIE : la case, le chemin sous elle dans une structure (`[1].siret`, `email`), et la phrase de
 /// ce que le type de la case refuse. La case reste vide dans la fiche typee ; la faute se dit a cote, avec toutes les
-/// autres du formulaire (`declarations::champs::des_fautes`), et ne se passe pas outre.
+/// autres du formulaire (`declarations::champs::des_fautes`), et ne se passe pas outre. La phrase cite ce qui a ete
+/// tape a sa place (`PhraseQuiCite`) : la personne la lit entiere, l'editeur la recoit masquee.
 #[derive(Debug, Clone, PartialEq)]
 pub struct FauteDeCase {
     pub case: CaseDeFiche,
     pub chemin: Option<String>,
-    pub phrase: String,
+    pub phrase: socle::forme::PhraseQuiCite,
 }
 
 impl FauteDeCase {
     /// La faute de la case `case`, au chemin `chemin` sous elle (vide : la case elle-meme).
-    fn de(case: CaseDeFiche, chemin: String, phrase: String) -> FauteDeCase {
+    fn de(case: CaseDeFiche, chemin: String, phrase: socle::forme::PhraseQuiCite) -> FauteDeCase {
         let chemin = match chemin.as_str() {
             "" | "?" => None,
             _ => Some(chemin),
@@ -297,13 +298,23 @@ macro_rules! texte_borne {
         impl $nom {
             /// Le texte `texte`, ou ce qui le refuse ; vide, il n'est pas une valeur (la case vide s'ecrit nulle).
             pub fn lire(texte: &str) -> R<$nom> {
+                Self::lu(texte).map_err(|p| socle::echec::refus(p.dite()))
+            }
+
+            /// Le texte `texte`, ou ce qui le refuse, ce qui a ete tape cite a sa place.
+            pub fn lu(texte: &str) -> Result<$nom, socle::forme::PhraseQuiCite> {
                 if texte.is_empty() {
-                    return Err(socle::echec::refus("Texte vide : une case vide s'écrit nulle (absente), jamais en texte vide."));
+                    return Err(socle::forme::PhraseQuiCite::mots("Texte vide : une case vide s'écrit nulle (absente), jamais en texte vide."));
                 }
-                match Self::faute(texte) {
-                    Some(f) => Err(socle::echec::refus(f)),
+                match Self::faute_citee(texte) {
+                    Some(f) => Err(f),
                     None => Ok($nom(texte.to_string())),
                 }
+            }
+
+            /// Ce qui refuse `texte`, en une phrase qui dit quoi faire ; rien pour un texte vide.
+            pub fn faute(texte: &str) -> Option<String> {
+                Self::faute_citee(texte).map(|p| p.dite())
             }
         }
 
@@ -334,7 +345,7 @@ macro_rules! texte_borne {
                     Some(ranger) => socle::forme::range_si_saisi(texte, ranger),
                     None => texte,
                 };
-                $nom::lire(&texte).map_err(|e| serde::de::Error::custom(e.phrase))
+                $nom::lu(&texte).map_err(socle::forme::refus_qui_cite)
             }
         }
 
@@ -355,10 +366,11 @@ macro_rules! texte_borne {
         impl $nom {
             pub const LONGUEUR: usize = $max;
 
-            /// Ce qui refuse `texte`, en une phrase qui dit quoi faire ; rien pour un texte vide.
-            pub fn faute(texte: &str) -> Option<String> {
+            /// Ce qui refuse `texte`, en une phrase qui dit quoi faire et le cite a sa place ; rien pour un texte vide.
+            pub fn faute_citee(texte: &str) -> Option<socle::forme::PhraseQuiCite> {
                 let n = $mesure(texte);
-                (!texte.is_empty() && Borne::$borne.hors(n, Self::LONGUEUR)).then(|| format!($phrase, texte = texte, n = n, max = Self::LONGUEUR))
+                (!texte.is_empty() && Borne::$borne.hors(n, Self::LONGUEUR))
+                    .then(|| socle::forme::PhraseQuiCite::au_gabarit(&format!($phrase, texte = socle::forme::A_CITER, n = n, max = Self::LONGUEUR), texte))
             }
         }
 
@@ -581,16 +593,15 @@ impl CodeMedecine {
     /// La medecine interne a l'etablissement, dans le code de la DPAE (l. 496-497).
     pub const INTERNE: &'static str = "MT999";
 
-    /// Ce qui refuse `texte`, en une phrase qui dit quoi faire ; rien pour un texte vide.
-    pub fn faute(texte: &str) -> Option<String> {
+    /// Ce qui refuse `texte`, en une phrase qui dit quoi faire et le cite a sa place ; rien pour un texte vide.
+    pub fn faute_citee(texte: &str) -> Option<socle::forme::PhraseQuiCite> {
         let c: Vec<char> = texte.chars().collect();
         let bon = c.len() == Self::LONGUEUR && c[0] == 'M' && c[1] == 'T' && c[2..].iter().all(|x| x.is_ascii_digit());
         (!texte.is_empty() && !bon).then(|| {
-            format!(
-                "« {} » n'est pas un code de service de santé au travail : la DPAE l'attend en MT suivi de trois chiffres, \
+            socle::forme::PhraseQuiCite::mots("« ").puis_citee(texte).puis_mots(
+                " » n'est pas un code de service de santé au travail : la DPAE l'attend en MT suivi de trois chiffres, \
 MT542 par exemple, et MT999 pour une médecine interne à l'établissement (norme DPAE v5.3, zone « Code centre de médecine \
 du travail »). Choisissez votre service par son nom dans la liste de l'Urssaf (Configuration › Employeur)",
-                texte
             )
         })
     }
@@ -1373,6 +1384,11 @@ impl RaisonSociale {
     /// Ses deux lignes de la DPAE (`LIGNE` chacune au plus) : la premiere aussi longue que les mots le permettent, la
     /// seconde le reste, vide quand tout tient sur la premiere ; sinon, la phrase qui dit quoi faire.
     pub fn en_deux_lignes(texte: &str) -> R<(String, String)> {
+        Self::deux_lignes(texte).map_err(|p| socle::echec::refus(p.dite()))
+    }
+
+    /// `en_deux_lignes`, dont le refus cite `texte` a sa place.
+    fn deux_lignes(texte: &str) -> Result<(String, String), socle::forme::PhraseQuiCite> {
         if caracteres(texte) <= Self::LIGNE {
             return Ok((texte.to_string(), String::new()));
         }
@@ -1380,28 +1396,26 @@ impl RaisonSociale {
         let deux = (1..=Self::LIGNE).rev().find(|&i| c[i] == ' ').map(|i| (c[..i].iter().collect::<String>(), c[i + 1..].iter().collect::<String>()));
         match deux {
             Some((premiere, seconde)) if caracteres(&seconde) <= Self::LIGNE => Ok((premiere, seconde)),
-            _ => Err(socle::refus!(
-                "« {} » ne tient pas en deux lignes de {} caractères coupées entre deux mots, ce que la DPAE écrit (norme DPAE \
+            _ => Err(socle::forme::PhraseQuiCite::mots("« ").puis_citee(texte).puis_mots(format!(
+                " » ne tient pas en deux lignes de {} caractères coupées entre deux mots, ce que la DPAE écrit (norme DPAE \
 v5.3, zone « Nom ou raison sociale », lignes 1 et 2). Abrégez le mot le plus long, ou la fin",
-                texte,
                 Self::LIGNE
-            )),
+            ))),
         }
     }
 
-    /// Ce qui refuse `texte`, en une phrase qui dit quoi faire ; rien pour un texte vide.
-    pub fn faute(texte: &str) -> Option<String> {
+    /// Ce qui refuse `texte`, en une phrase qui dit quoi faire et le cite a sa place ; rien pour un texte vide.
+    pub fn faute_citee(texte: &str) -> Option<socle::forme::PhraseQuiCite> {
         let n = caracteres(texte);
         if n > Self::LONGUEUR {
-            return Some(format!(
-                "« {} » a {} caractères : une raison sociale déclarée en a {} au plus, ce que la DSN écrit (S10.G00.01.003). \
+            return Some(socle::forme::PhraseQuiCite::mots("« ").puis_citee(texte).puis_mots(format!(
+                " » a {} caractères : une raison sociale déclarée en a {} au plus, ce que la DSN écrit (S10.G00.01.003). \
 Abrégez-la",
-                texte,
                 n,
                 Self::LONGUEUR
-            ));
+            )));
         }
-        Self::en_deux_lignes(texte).err().map(|e| e.phrase)
+        Self::deux_lignes(texte).err()
     }
 }
 

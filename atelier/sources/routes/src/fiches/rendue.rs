@@ -1382,7 +1382,7 @@ pub(super) fn reprendre_le_salarie(
     let m = match droit::emplois::resoudre(&emploi.metier(&ctx.lu)?, None, feminin, ctx.entreprise.idcc.dite(), None) {
         Ok(m) => m,
         Err(e) => {
-            fautes.push(FauteDeCase { case: S::CodeEmploiFt.into(), chemin: None, phrase: e.phrase });
+            fautes.push(FauteDeCase { case: S::CodeEmploiFt.into(), chemin: None, phrase: socle::forme::PhraseQuiCite::libre(&e.phrase) });
             return Ok(reecrites);
         }
     };

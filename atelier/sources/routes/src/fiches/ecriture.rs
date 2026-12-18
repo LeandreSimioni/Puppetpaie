@@ -17,7 +17,8 @@ use droit::fiche::{
     FicheSpectacleDatee, Lue as _, MotEcrit, NomDeFiche, ValeurDeCase,
 };
 use socle::date::Jour;
-use socle::echec::{erreur, Classe, Echec, R};
+use socle::echec::{Classe, Echec, R};
+use socle::forme::PhraseQuiCite;
 
 use super::{date_proposee, ecrire, plain, refus};
 use import::proposee::A_COMPLETER;
@@ -280,19 +281,20 @@ impl SorteDeFiche for FicheEntrepriseDatee {
     /// ou la convention change : une annexe deja ecrite reste telle qu'elle est.
     fn reconnaitre(ctx: &Contexte, avant: &ChampsEntreprise, apres: &mut ChampsEntreprise) -> R<Vec<FauteDeCase>> {
         let mut fautes = Vec::new();
+        // L'annexe est un code de la table des conventions : la phrase ne cite rien de tape.
         if let Some(phrase) = annexe_hors_de_la_convention(avant, apres)? {
-            fautes.push(FauteDeCase { case: CaseEntreprise::AnnexeConvention.into(), chemin: None, phrase });
+            fautes.push(FauteDeCase { case: CaseEntreprise::AnnexeConvention.into(), chemin: None, phrase: PhraseQuiCite::mots(phrase) });
         }
         let Some(nom) = apres.organisation_patronale.clone() else { return Ok(fautes) };
         if apres.organisation_patronale == avant.organisation_patronale {
             return Ok(fautes);
         }
         let an = ctx.lue_au.annee();
-        let faute = |phrase: String| FauteDeCase { case: CaseEntreprise::OrganisationPatronale.into(), chemin: None, phrase };
+        let faute = |phrase: PhraseQuiCite| FauteDeCase { case: CaseEntreprise::OrganisationPatronale.into(), chemin: None, phrase };
         let pile = match ctx.socle_au(&ctx.lue_au)? {
             Ok(p) => p,
             Err(sans_valeur) => {
-                fautes.push(faute(socle::echec::Echec::from(sans_valeur).phrase));
+                fautes.push(faute(PhraseQuiCite::mots(socle::echec::Echec::from(sans_valeur).phrase)));
                 return Ok(fautes);
             }
         };
@@ -301,12 +303,11 @@ impl SorteDeFiche for FicheEntrepriseDatee {
             return Ok(fautes);
         }
         let connues: Vec<&str> = pile.par_organisation_patronale.keys().map(|k| k.as_str()).collect();
-        let phrase = format!(
-            "« {} » n'est pas une organisation que le barème {} couvre. Couvertes : {}.",
-            nom,
+        let phrase = PhraseQuiCite::mots("« ").puis_citee(nom.to_string()).puis_mots(format!(
+            " » n'est pas une organisation que le barème {} couvre. Couvertes : {}.",
             an,
             if connues.is_empty() { "aucune".to_string() } else { connues.join(", ") }
-        );
+        ));
         fautes.push(faute(phrase));
         Ok(fautes)
     }
@@ -769,7 +770,10 @@ pub(crate) fn comblee<F: SorteDeFiche>(plate: &F::Plate) -> R<F::Plate> {
         match c.bloc {
             None => match FauteDeCase::pose::<F::Changement>(c.cle, &c.texte) {
                 Ok(ch) => F::appliquer(&mut montree, ch),
-                Err(f) => return Err(erreur(Classe::Refuse, format!("La forme lisible « {} » ne se lit pas : {}", c.cle, f.phrase))),
+                Err(f) => {
+                    let p = PhraseQuiCite::mots(format!("La forme lisible « {} » ne se lit pas : ", c.cle)).puis(f.phrase);
+                    return Err(crate::enveloppe::APart::default().refus_qui_cite(Some(Classe::Refuse), p));
+                }
             },
             Some(b) => F::combler_dans_un_bloc(&mut montree, b, c.cle, c.texte),
         }
@@ -897,27 +901,26 @@ fn deriver_etablissements(p: &mut ChampsEntreprise) -> R<Vec<FauteDeCase>> {
         if let Some(siret) = o.siret.as_ref() {
             o.nic = Some(siret.nic());
         }
+        // Le nom de l'etablissement est tape : il se cite.
         let qui = match texte(&o.libelle) {
-            Some(q) => q.to_string(),
-            None => "un établissement".to_string(),
+            Some(q) => PhraseQuiCite::citee(q.to_string()),
+            None => PhraseQuiCite::mots("un établissement"),
         };
-        let mut faute = |f: Option<String>| {
-            if let Some(f) = f {
-                fautes.push(FauteDeCase { case: E::Etablissements.into(), chemin: None, phrase: format!("{} : {}", qui, f) });
-            }
+        let mut faute = |f: PhraseQuiCite| {
+            fautes.push(FauteDeCase { case: E::Etablissements.into(), chemin: None, phrase: qui.clone().puis_mots(" : ").puis(f) });
         };
         if let (Some(c), Some(t)) = (adresse.as_ref(), texte(&o.adresse_affichage)) {
             let ecrit = champs::normaliser(c, t)?;
-            match LigneAdresse::lire(&ecrit) {
+            match LigneAdresse::lu(&ecrit) {
                 Ok(l) => o.adresse = Some(l),
-                Err(e) => faute(Some(e.phrase)),
+                Err(f) => faute(f),
             }
         }
         if let (Some(c), Some(t)) = (commune.as_ref(), texte(&o.commune_affichage)) {
             let ecrit = champs::normaliser(c, t)?;
-            match CommuneEmployeur::lire(&ecrit) {
+            match CommuneEmployeur::lu(&ecrit) {
                 Ok(l) => o.commune = Some(l),
-                Err(e) => faute(Some(e.phrase)),
+                Err(f) => faute(f),
             }
         }
         if o.versement_mobilite.as_ref().is_some_and(droit::fiche::VersementMobilite::est_vide) {
@@ -1192,7 +1195,13 @@ fn fiche_refusee(nom: NomDeFiche, anomalies: &[Anomalie]) -> R<Echec> {
         phrases.push(phrase_d_anomalie(nom, a)?);
     }
     let erreurs_dit = if phrases.len() > 1 { format!("{} erreurs", phrases.len()) } else { "Une erreur".to_string() };
-    let message = format!("La fiche n'est pas écrite : {}", phrases.join(" ; "));
+    let mut message = PhraseQuiCite::mots("La fiche n'est pas écrite : ");
+    for (i, p) in phrases.into_iter().enumerate() {
+        if i > 0 {
+            message = message.puis_mots(" ; ");
+        }
+        message = message.puis(p);
+    }
     let erreurs: Vec<Anomalie> = anomalies.iter().filter(|a| a.gravite == Gravite::Erreur).cloned().collect();
     let forcable = erreurs.iter().all(|a| a.forcable);
     let mut pourquoi: Vec<String> = Vec::new();
@@ -1202,7 +1211,7 @@ fn fiche_refusee(nom: NomDeFiche, anomalies: &[Anomalie]) -> R<Echec> {
         }
     }
     let a_part = crate::enveloppe::APart { anomalies: Some(anomalies), erreurs: Some(erreurs), erreurs_dit: Some(erreurs_dit), forcable: Some(forcable), pourquoi: Some(pourquoi), ..Default::default() };
-    Ok(a_part.refus(erreur(Classe::FicheRefusee, message)))
+    Ok(a_part.refus_qui_cite(Some(Classe::FicheRefusee), message))
 }
 
 /// Pose sur chaque anomalie le libelle de sa case, celui que la fiche montre.
@@ -1911,18 +1920,22 @@ pub(crate) fn avec_les_illisibles<F: SorteDeFiche>(ctx: &Contexte, cle: Option<&
 
 /// CE QUE L'ECRAN DIT D'UNE ANOMALIE `a` DE LA FICHE `nom` : sa case, nommee comme la fiche la montre (son libelle), et
 /// son message (« Département de naissance : le NIR dit… ») ; une case sans libelle, son message seul. Jamais le nom de
-/// la case dans le code : il n'est pas fait pour l'ecran.
-fn phrase_d_anomalie(nom: NomDeFiche, a: &Anomalie) -> R<String> {
+/// la case dans le code : il n'est pas fait pour l'ecran. Ce qui a ete tape s'y cite a sa place (`Anomalie::citee`).
+fn phrase_d_anomalie(nom: NomDeFiche, a: &Anomalie) -> R<PhraseQuiCite> {
+    let raison = match &a.citee {
+        Some(p) => p.clone(),
+        None => PhraseQuiCite::mots(a.message.clone()),
+    };
     Ok(match champs::champ(nom, a.champ)?.map(|c| c.libelle).filter(|l| !l.is_empty()) {
-        Some(l) => socle::forme::case_refusee(&l, &a.message),
-        None => a.message.clone(),
+        Some(l) => socle::forme::case_refusee_qui_cite(&l, raison),
+        None => raison,
     })
 }
 
 /// Ce que la verification d'une fiche `nom` dit de ses anomalies : sa phrase, et une ligne par anomalie
 /// (`phrase_d_anomalie`).
 pub(crate) fn verdict(nom: NomDeFiche, anomalies: &[Anomalie]) -> R<(socle::texte::Phrase, Vec<String>)> {
-    let phrases: Vec<String> = anomalies.iter().map(|a| phrase_d_anomalie(nom, a)).collect::<R<_>>()?;
+    let phrases: Vec<String> = anomalies.iter().map(|a| phrase_d_anomalie(nom, a).map(|p| p.dite())).collect::<R<_>>()?;
     let phrase = if phrases.is_empty() { socle::texte::Phrase::fixe("La fiche est juste.") } else { socle::phrase!("Anomalies de la fiche : {}.", phrases.len()) };
     Ok((phrase, phrases))
 }

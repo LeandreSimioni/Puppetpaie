@@ -1606,7 +1606,7 @@ pub(crate) fn relever_fiches(ctx: &Contexte, client: Option<&mut dyn Courriel>, 
         // La reponse se lit par la porte d'une fiche saisie : une case hors de son type reste vide, et se dit a completer
         // dans la note, avec ce que la reponse n'a pas dit lisiblement.
         let (mut recue, fautes) = import::proposee::de::<droit::fiche::ChampsSalarie, _>(&lue.fiche).map_err(|m| m.reclasser(Classe::Illisible))?;
-        illisible.extend(fautes.into_iter().map(|f| format!("{} : {}", f.case.nom(), f.phrase)));
+        illisible.extend(fautes.into_iter().map(|f| format!("{} : {}", f.case.nom(), f.phrase.dite())));
         recue.email = Some(de.clone());
         // Le nom de la personne : celui de la reponse, ou celui de sa fiche, si elle en a une (on ne lui a demande que ce
         // qui y manquait).
