@@ -336,6 +336,8 @@ async function appelerMoteur(route, charge = {}) {
   if (!d.ok && d.refus.classe === "EnvoiBride") montrerEnvoiRefuse(d.refus);
   // Les gestes que la réponse porte arrivent avec la fiche de leur route : leurs cases se dessinent depuis elle.
   if (d.ok && route !== PORTES?.routes) await lireLesFiches(routesDesGestes([d.resultat, d.pieces_du_mois], []));
+  // CE QUE LE GESTE A CHANGÉ À L'ÉCRAN, il le rend (`pieces_du_mois`) : ces pièces-là se peignent, pour tout geste.
+  if (d.pieces_du_mois && typeof peindreLesPiecesDuGeste === "function") await peindreLesPiecesDuGeste(d.pieces_du_mois.mois);
   return lireReponse(d);
 }
 

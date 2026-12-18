@@ -162,6 +162,15 @@ function dessinerArbre(liste) {
     `<path class="${t.c}" d="M${t.x - base.left},${t.y1 - base.top} V${t.y2 - base.top}"/>`).join("");
 }
 
+/** LES PIÈCES QU'UN GESTE A RENDUES (`pieces_du_mois` de sa réponse, que `appelerMoteur` pose : js/tuyau.js) se
+ *  peignent aussitôt, quand elles sont celles du mois affiché : ses étapes et l'état de ses engagements, de la réponse
+ *  même, sans rien relire. */
+async function peindreLesPiecesDuGeste(mois) {
+  if (mois !== MOIS_AFFICHE) return;
+  await dessinerActions(mois);
+  await dessinerEtatsDesEngagements(mois);
+}
+
 /* Ce qu'il faut relire après avoir déposé ou envoyé : l'état du mois affiché, l'état de chaque engagement, et ses
  * chiffres (un acte peut refaire une paie : le taux de PAS revenu avec la DPAE), lus dans la même lecture du mois.
  * Les chiffres ne s'attendent pas : appelée pendant un enregistrement, l'aperçu prend son tour après lui. */
