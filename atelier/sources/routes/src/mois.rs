@@ -1795,10 +1795,7 @@ pub(crate) fn gestes_de_l_adresse(ctx: &Contexte, mois: Mois, id: &AdresseDeLaCa
 /// Les gestes de la carte d'adresse `id` de l'ecran de `mois`, que l'engagement `o` porte, tels que sa saisie ecrite les
 /// dit sans la calculer : valide, avec la porte des imprevus, et modifie s'il a un brouillon de ce mois.
 pub(crate) fn gestes_de_l_objet(o: &engagement::stock::Objet, mois: Mois, id: &AdresseDeLaCarte) -> crate::engagement::GestesDeLaCarte {
-    match o.est_valide() {
-        true => crate::engagement::GestesDeLaCarte::de(mois, id, Some(crate::engagement::ChargeDeLaPorte::de(o.carte())), o.brut.brouillon.as_ref().is_some_and(|b| b.mois == mois)),
-        false => crate::engagement::GestesDeLaCarte::de(mois, id, None, false),
-    }
+    crate::engagement::GestesDeLaCarte::de_l_engagement(mois, id, o)
 }
 
 /// Les gestes de la carte d'adresse `id` de l'ecran de `mois` que le versement de rappels `v` porte, tels que son ecrit
