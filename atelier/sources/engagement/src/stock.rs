@@ -1023,7 +1023,7 @@ impl Objet {
     /// premier, ou un mois qui a ses faits) ont mis au planning de `mois` ; une ligne par ligne qui en a, a la meme
     /// rubrique, au meme taux et au meme lieu, ses jours de `mois` en dates et ceux d'apres au planning ; une par date
     /// quand l'unite se compte ainsi (`QuantiteDeLigne::par_dates` : un cachet, une journee, un service, une nuitee...) ;
-    /// une autre (des heures, des repas) ne se deduit pas d'un nombre de jours : quantite 0, a completer. Sans planning, aucune ligne.
+    /// une autre (des heures, des repas) ne se deduit pas d'un nombre de jours : sans quantite, a completer. Sans planning, aucune ligne.
     fn lignes_du_planning(&self, mois: Mois, catalogues: &R<std::sync::Arc<droit::catalogue::Catalogues>>) -> R<Vec<crate::LignePaie>> {
         let faits = &self.brut.saisie.faits;
         let dit = faits.keys().filter(|m| **m < mois && **m > self.fichier).max();

@@ -3224,7 +3224,7 @@ Ce que ça impose au moteur :
   coche tous les jours de l'engagement, février compris (le planning) ; la quantité d'une ligne est celle de janvier, et
   se répartit sur ses jours de janvier seulement. Un jour d'un mois suivant ne porte pas de quantité : la carte de son
   mois le prend (`engagement::lignes_du_planning`), une par jour quand l'unité se compte ainsi
-  (`QuantiteDeLigne::par_dates`), sinon à taper sur elle. Sous la ligne, la route dit où vont ces jours
+  (`QuantiteDeLigne::par_dates`), sinon vide (pas « 0 h ») : la carte est à compléter tant qu'on ne l'a pas tapée. Sous la ligne, la route dit où vont ces jours
   (`routes::mois::LigneRendue::ailleurs` : « 5 jours en février : leurs heures se tapent sur la carte de février. »).
 - La construction d'un `Engagement` (`engagement/src/lib.rs`) réunit les deux écritures et n'en
   laisse qu'une : `dates_travail` reste une liste de dates triées, le lieu part
