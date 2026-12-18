@@ -153,14 +153,9 @@ function deballer(o, racine) {
   return fichiers;
 }
 
+// Par `Response`, que tous les navigateurs lisent : Safari ne parcourt pas un flux par `for await`.
 async function lireTout(flux) {
-  const morceaux = [];
-  let n = 0;
-  for await (const m of flux) { morceaux.push(m); n += m.byteLength; }
-  const o = new Uint8Array(n);
-  let i = 0;
-  for (const m of morceaux) { o.set(m, i); i += m.byteLength; }
-  return o;
+  return new Uint8Array(await new Response(flux).arrayBuffer());
 }
 
 // LE CORPS DES DEMANDES ET DES RÉPONSES passe en base64 dans le JSON de l'échange (`DemandeDeLOnglet`).
