@@ -2330,9 +2330,6 @@ fn avenant_compare_a(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: &Cha
     // Le modele avec lequel le contrat est parti : l'avenant cite ses articles.
     let modele = crate::modeles_contrat::du_contrat_parti(ctx, parti.modele.as_ref(), p)?.lu.decoupe("le modèle du contrat").map_err(|m| m.reclasser(Classe::Illisible))?;
     let numero_porte = p.engagement.numero.as_ref();
-    // Le texte que l'avenant donne au contrat : un texte neuf, qui se verifie comme tout texte qu'on signe (la duree d'un
-    // CDD a objet defini, L. 1242-8-2, ses mentions, `Redaction::Neuve`) ; seul l'ancien texte se redit tel qu'il est parti.
-    let vals = documents::avenant::valeurs_de_la_paie(ctx, &ent, p, numero_porte, documents::contrat_ecrit::Redaction::Neuve)?;
     // L'ancien texte s'ecrit du modele avec les valeurs de la version partie, au mois compare (ou, pour un contrat sans
     // terme dont cette version n'avait pas encore ecrit ce mois, a son dernier mois d'avant : ses termes s'y reconduisent).
     // Ce que le contrat parti a dit est ecrit : la validation de la version sur laquelle il est parti a ecrit la page de
@@ -2354,6 +2351,10 @@ fn avenant_compare_a(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: &Cha
         Some(ancienne) => {
             // Le texte de la version partie, tel qu'il s'ecrivait quand elle est partie (`Redaction::Conclu`).
             let avant = documents::avenant::valeurs_de_la_paie(ctx, &ent, &ancienne, numero_porte, documents::contrat_ecrit::Redaction::Conclu)?;
+            // Le texte que l'avenant lui donne, dans la forme sous laquelle il a ete conclu : il ne rejuge pas sa
+            // conclusion, et ne verifie que ce qu'il change (`Redaction::Avenant`).
+            let forme = documents::contrat_ecrit::FormeDuContratParti::de(&ancienne.engagement)?;
+            let vals = documents::avenant::valeurs_de_la_paie(ctx, &ent, p, numero_porte, documents::contrat_ecrit::Redaction::Avenant(forme))?;
             documents::avenant::modifications(&modele, &avant, &vals)?
                 .into_iter()
                 .map(|x| ArticleModifie { numero: Some(x.numero), article: x.article, avant: x.avant, apres: x.apres, blocs: x.blocs, phrase: None, jour: None })

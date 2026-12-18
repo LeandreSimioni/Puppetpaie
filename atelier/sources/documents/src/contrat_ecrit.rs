@@ -54,30 +54,64 @@ fn posee(m: &Valeurs, k: Marqueur) -> R<String> {
     m.get(&k).cloned().ok_or_else(|| socle::refus!("le contrat n'a pas de valeur {}", k))
 }
 
-/// QUEL TEXTE DU CONTRAT S'ECRIT : un texte qu'on fait signer (`Neuve`), celui d'un contrat qu'on conclut comme le
-/// texte nouveau qu'un avenant lui donne, qui se verifie (sa duree, L. 1242-8-2 ; ses mentions) ; ou le texte qu'une
-/// version partie a fait signer (`Conclu`, l'ancien texte d'un avenant, `routes::contrats`), qui ne se reverifie pas
-/// contre ce qu'exige sa conclusion (l'accord qui l'institue, le cadre, sa duree, `poser_l_accord_du_cdd_a_objet_defini`)
-/// : il est signe, et se redit tel qu'il s'ecrivait quand il est parti (AGENTS, « Une mise à jour ne ferme jamais une
-/// compagnie ») : rien de ce qu'il n'avait pas ne lui est demande.
+/// QUEL TEXTE DU CONTRAT S'ECRIT : celui d'un contrat qu'on conclut (`Neuve`), qui se verifie contre tout ce
+/// qu'exige sa conclusion (l'accord qui l'institue, le cadre, sa duree, ses mentions,
+/// `poser_l_accord_du_cdd_a_objet_defini`) ; le texte qu'une version partie a fait signer (`Conclu`, l'ancien texte
+/// d'un avenant, `routes::contrats`), qui ne se reverifie pas : il est signe, et se redit tel qu'il s'ecrivait quand il
+/// est parti (AGENTS, « Une mise à jour ne ferme jamais une compagnie ») ; ou le texte neuf qu'un avenant donne a ce
+/// contrat (`Avenant`), qui garde la forme sous laquelle il a ete conclu (`FormeDuContratParti`) : un avenant ne
+/// rejuge pas la conclusion du contrat signe, il ne verifie que ce qu'il change (la duree d'un CDD a objet defini dont
+/// il change le debut ou la fin, L. 1242-8-2).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Redaction {
     Neuve,
     Conclu,
+    Avenant(FormeDuContratParti),
+}
+
+/// LA FORME SOUS LAQUELLE UN CONTRAT EST PARTI, que le texte neuf de son avenant garde (`Redaction::Avenant`) : s'il
+/// est parti en CDD a objet defini, avec ses mentions (sinon, un contrat a terme, `ContratFin`), et les bornes qu'il a
+/// signees, auxquelles l'avenant se compare pour savoir s'il change sa duree. Elle ne se fait que du contrat parti
+/// (`de`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct FormeDuContratParti {
+    a_objet_defini: bool,
+    debut: socle::date::Jour,
+    fin: Option<socle::date::Jour>,
+}
+
+impl FormeDuContratParti {
+    /// La forme du contrat `parti`, l'engagement de la version qui a fait signer son texte.
+    pub fn de(parti: &Engagement) -> R<FormeDuContratParti> {
+        let nat = parti.nature.proprietes()?;
+        let c = parti.contrat();
+        Ok(FormeDuContratParti { a_objet_defini: a_objet_defini(parti, &nat, Redaction::Conclu), debut: c.debut(), fin: c.fin() })
+    }
+
+    /// L'avenant `eng` change-t-il les bornes signees, donc la duree du contrat ?
+    fn duree_changee(&self, eng: &Engagement) -> bool {
+        let c = eng.contrat();
+        c.debut() != self.debut || c.fin() != self.fin
+    }
 }
 
 /// LE CONTRAT EST-IL UN CDD A OBJET DEFINI, dont le texte porte les mentions de L1242-12-1 ? Son motif de recours le dit
 /// (`Nature::motif_a_objet_defini`). Un contrat conclu dont la saisie ne dit aucune des trois cases de ces mentions
 /// (le projet, les taches, l'evenement de fin : un contrat de ce motif ne se conclut pas sans elles, `marqueurs_au_mois`)
 /// est parti quand elles n'existaient pas : un CDD de ce motif s'ecrivait alors comme les autres, avec son terme, sans
-/// l'accord ni les trois cases, et c'est ce texte que l'avenant redit et modifie.
+/// l'accord ni les trois cases, et c'est ce texte que l'avenant redit et modifie, dans la forme du contrat parti.
 fn a_objet_defini(eng: &Engagement, nat: &Nature, redaction: Redaction) -> bool {
     if !eng.motif_recours.is_some_and(|c| nat.motif_a_objet_defini(c)) {
         return false;
     }
-    let e = &eng.ecrit;
-    let ecrite_sans_ses_mentions = e.objet_defini_projet.is_none() && e.objet_defini_taches.is_none() && e.objet_defini_fin.is_none();
-    !(redaction == Redaction::Conclu && ecrite_sans_ses_mentions)
+    match redaction {
+        Redaction::Neuve => true,
+        Redaction::Conclu => {
+            let e = &eng.ecrit;
+            !(e.objet_defini_projet.is_none() && e.objet_defini_taches.is_none() && e.objet_defini_fin.is_none())
+        }
+        Redaction::Avenant(parti) => parti.a_objet_defini,
+    }
 }
 
 /// CE QUE LE CDD A OBJET DEFINI DEMANDE A LA CONVENTION ET A L'ENGAGEMENT, pose ou refuse en le nommant : l'accord de
@@ -89,7 +123,8 @@ fn a_objet_defini(eng: &Engagement, nat: &Nature, redaction: Redaction) -> bool 
 /// `atelier/reference/sources/legi-extrait-20261217/legi-extrait-code-du-travail-cdd-objet-defini-20261217.md`.
 /// Le texte d'un contrat deja parti, que l'avenant redit (`Redaction::Conclu`), ne se reverifie pas contre ces
 /// conditions : il redit l'accord et le numero de certification qu'il porte, et rien ne lui est refuse. Le texte neuf
-/// qu'un avenant donne se verifie, lui, comme tout texte qu'on signe (`Redaction::Neuve`).
+/// qu'un avenant donne (`Redaction::Avenant`) les redit de meme ; seule sa duree se verifie, quand il change les
+/// bornes que le contrat a signees.
 fn poser_l_accord_du_cdd_a_objet_defini(
     eng: &Engagement,
     nat: &Nature,
@@ -101,7 +136,12 @@ fn poser_l_accord_du_cdd_a_objet_defini(
     m: &mut Valeurs,
 ) -> R<()> {
     let idcc = ent.idcc.dite();
-    if redaction == Redaction::Conclu {
+    if redaction != Redaction::Neuve {
+        if let Redaction::Avenant(parti) = redaction {
+            if parti.duree_changee(eng) {
+                verifier_la_duree(eng, nat, code, nom)?;
+            }
+        }
         if let Some(clause) = droit::clauses::cdd_a_objet_defini(idcc)? {
             let annexe_juste = clause.annexe.is_none_or(|a| ent.annexe_convention.dite().copied() == Some(a));
             if annexe_juste {
@@ -153,6 +193,24 @@ fn poser_l_accord_du_cdd_a_objet_defini(
             clause.reserve_a
         ));
     }
+    verifier_la_duree(eng, nat, code, nom)?;
+    m.insert(Marqueur::ContratObjetDefiniAccord, clause.accord);
+    if clause.certification_au_contrat == Some(true) {
+        let numero = ent.certification_sociale.dite().map(|s| s.trim()).filter(|s| !s.is_empty()).ok_or_else(|| {
+            socle::refus!(
+                "Le contrat de {} est un CDD à objet défini : il porte, pour l'employeur, « la référence du numéro de certification professionnelle » ({}, annexe IV, art. 2.3, 1°). Le saisir sur la fiche Employeur (case « Numéro de certification sociale »). Rien n'est écrit.",
+                nom,
+                droit::clauses::nom(idcc)
+            )
+        })?;
+        m.insert(Marqueur::EmployeurCertification, numero.to_string());
+    }
+    Ok(())
+}
+
+/// LA DUREE D'UN CDD A OBJET DEFINI, de sa date de debut a sa fin previsible (L1242-8-2, `DureeDUnObjetDefini`) :
+/// refusee, en le nommant, hors de ses bornes.
+fn verifier_la_duree(eng: &Engagement, nat: &Nature, code: natures::MotifDeRecours, nom: &str) -> R<()> {
     let duree = nat.duree_d_un_objet_defini(code).ok_or_else(|| socle::echec::livree(&natures::BASE, "motifs_recours.objet_defini"))?;
     if let Some(fin) = eng.contrat().fin() {
         let debut = eng.contrat().debut();
@@ -169,17 +227,6 @@ fn poser_l_accord_du_cdd_a_objet_defini(
                 mois.mois_ecrits()
             ));
         }
-    }
-    m.insert(Marqueur::ContratObjetDefiniAccord, clause.accord);
-    if clause.certification_au_contrat == Some(true) {
-        let numero = ent.certification_sociale.dite().map(|s| s.trim()).filter(|s| !s.is_empty()).ok_or_else(|| {
-            socle::refus!(
-                "Le contrat de {} est un CDD à objet défini : il porte, pour l'employeur, « la référence du numéro de certification professionnelle » ({}, annexe IV, art. 2.3, 1°). Le saisir sur la fiche Employeur (case « Numéro de certification sociale »). Rien n'est écrit.",
-                nom,
-                droit::clauses::nom(idcc)
-            )
-        })?;
-        m.insert(Marqueur::EmployeurCertification, numero.to_string());
     }
     Ok(())
 }
@@ -232,9 +279,9 @@ pub fn marqueurs_au_mois(paie: &Paie, regles: &droit::catalogue::Regles, nat: &N
                     Some(v) => {
                         m.insert(marqueur, v);
                     }
-                    // Un contrat conclu redit les mentions qu'il porte ; il ne se refuse pas pour une mention que sa
-                    // conclusion n'a pas eue.
-                    None if redaction == Redaction::Conclu => {}
+                    // Un contrat conclu, et le texte neuf de son avenant, redisent les mentions qu'il porte ; ils ne se
+                    // refusent pas pour une mention que sa conclusion n'a pas eue.
+                    None if redaction != Redaction::Neuve => {}
                     None => return Err(socle::refus!("Le contrat de {} est un CDD à objet défini : il comporte « {} L'écrire sur la carte de l'engagement (case « {} »). Rien n'est écrit.", nom, quoi, case)),
                 }
             }
