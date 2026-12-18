@@ -168,7 +168,8 @@ async function boiteDpae(action) {
     const choisies = parts();
     if (!choisies.length) return;
     const rendre = occupe(bouton);
-    await ouvrirGeste({ ...g, charge: { ...g.charge, engagements: choisies } }, mois);
+    // La boîte du dépôt prend la place de celle-ci : le test et le réel partent d'elle seule.
+    await ouvrirLEcranEnBoite({ ...g, charge: { ...g.charge, engagements: choisies } }, { aLaPlace: true });
     rendre();
   };
 }

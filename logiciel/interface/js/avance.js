@@ -2751,11 +2751,13 @@ function poserLEcranDessous(zone, lecture) {
  *  l'écran) : la boîte, l'écran posé dedans par le même dessinateur. Une étape d'un de ses rangs se fait sur le mois du
  *  geste (`ouvrirGeste`) ; si sa route écrit (son `acte`), la boîte, restée ouverte, se relit, et sa relecture rend
  *  l'écran relu. Ouverte depuis une autre boîte (les versions d'un contrat, depuis les contrats du mois), elle s'ouvre
- *  par-dessus : la refermer y revient, et celle de dessous se relit si quelque chose s'est écrit entre-temps. */
-async function ouvrirLEcranEnBoite(action, { quandEnregistre, lu, tester } = {}) {
+ *  par-dessus : la refermer y revient, et celle de dessous se relit si quelque chose s'est écrit entre-temps ; sauf
+ *  `aLaPlace` (le dépôt des embauches qu'on vient de cocher) : elle prend la place de l'autre, qui a fini son travail. */
+async function ouvrirLEcranEnBoite(action, { quandEnregistre, lu, aLaPlace } = {}) {
   // `lu` : sa première lecture, déjà faite (la boîte de l'ouverture, lue avec elle).
   let r = lu;
   if (!r) try { r = await api(action.route, action.charge); } catch (e) { dire(e, "erreur"); return; }
+  if (aLaPlace) fermerBoite();
   const dessous = mettreDeCote();
   let ecrit = false;
   ouvrirBoite(`<h3 data-titre></h3><div data-ecran></div><div class="actions"><button class="secondaire" data-fermer></button></div>`, () => {
@@ -2794,12 +2796,6 @@ async function ouvrirLEcranEnBoite(action, { quandEnregistre, lu, tester } = {})
   };
   boite.querySelector("[data-fermer]").onclick = () => fermerBoite();
   poser(r);
-  // Ouverte pour partir en test (`tester` : le dépôt du mois qu'on vient de fermer), son geste de test part tout seul.
-  if (tester) {
-    const k = (r.gestes || []).findIndex((g) => g.charge && g.charge.mode === "test");
-    const b = k < 0 ? null : cible.querySelector(`[data-gestes-ecran] [data-geste="${k}"]`);
-    if (b) b.click();
-  }
 }
 
 /** UN GESTE SUR LES RANGS COCHÉS (un écran dont des rangs se cochent, `coche` : les contrats à faire signer) : chaque

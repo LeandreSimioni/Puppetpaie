@@ -933,8 +933,8 @@ const CLOS: &str = "clos";
 pub(crate) const AUCUN_MOIS: &str = "Aucun mois";
 
 /// LE GESTE QUI REPREND UN MOIS OU IL RESTE A FAIRE, depuis l'Historique : le mois dans la page Paie (`etat-du-mois`) ;
-/// une DSN en retard, sa boite de depot, dont le test part d'abord (`etapes::deposer_dsn`) : elle se fabrique et part,
-/// en retard.
+/// une DSN en retard, sa boite de depot (`etapes::deposer_dsn`) : elle s'y fabrique, et part, en retard, du geste
+/// qu'on y choisit.
 fn reprendre_le_mois(mois: Mois, dsn_en_retard: bool) -> crate::etapes::Action {
     let libelle = "Reprendre ce mois".to_string();
     if dsn_en_retard {

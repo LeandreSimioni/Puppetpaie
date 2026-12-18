@@ -1331,12 +1331,12 @@ fn relever_les_retours(ctx: &Contexte, ranges: Option<RetoursDesCanaux<R<(Releve
         Some(LesCanaux::Dpae(dpae)) => (None, Some(dpae)),
         None => (None, None),
     };
-    let manque_dsn = "Mot de passe net-entreprises absent du coffre : les retours ne peuvent pas etre releves seuls. `route coffre-poser, service net-entreprises`.";
+    let manque_dsn = "Le mot de passe net-entreprises (DSN) n'est pas posé : les retours de DSN ne se relèvent pas seuls. Le poser dans Configuration › Mots de passe.";
     // Un canal qui n'a rien rapporte laisse la releve deja posee.
     if let Some(releve) = ranger_le_canal(ctx, r, dsn, passage_releve, "net-entreprises", "Retours", manque_dsn) {
         r.releve = Some(releve);
     }
-    let manque_dpae = "Mot de passe Urssaf (DPAE) absent du coffre : les retours de DPAE ne peuvent pas etre releves seuls. `route coffre-poser, service urssaf`.";
+    let manque_dpae = "Le mot de passe Urssaf (DPAE) n'est pas posé : les retours de DPAE ne se relèvent pas seuls. Le poser dans Configuration › Mots de passe.";
     if let Some(releve) = ranger_le_canal(ctx, r, dpae, passage_releve, "urssaf", "Retours DPAE", manque_dpae) {
         r.releve_dpae = Some(releve);
     }
@@ -1382,7 +1382,7 @@ fn sauvegarder_le_dossier(ctx: &Contexte, opt: &Options, clients: &mut Clients<'
     if !pret {
         r.a_poser.push("google".to_string());
         r.manque_coffre(
-            "Compte Google non lie : la sauvegarde ne peut pas partir. Lier le Drive : Configuration > Mots de passe, ou la route google-autoriser.",
+            "Le compte Google n'est pas lié : la sauvegarde ne part pas. Le lier dans Configuration › Mots de passe.",
         );
         return Ok(());
     }

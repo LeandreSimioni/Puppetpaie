@@ -189,8 +189,7 @@ impl EtatCase {
 /// LE GESTE D'UN CLIC, en routes du catalogue, celles que l'ecran et le LLM appellent : la route qu'il ouvre (`route`,
 /// un apercu le plus souvent), sa charge (`charge`, en sa forme), la route de l'acte qui suit, s'il y en a un (`puis`), et
 /// ce que dit le bouton (`libelle`), et son rang dans son ecran (`rang`, `RangDuGeste` : la page en tire la forme du
-/// bouton). Ce que la page en fait, la route le dit (`fait`). `tester` : le depot d'une DSN, dont le test part des
-/// qu'elle est ecrite.
+/// bouton). Ce que la page en fait, la route le dit (`fait`).
 #[derive(Debug, Clone, Serialize)]
 pub(crate) struct Action {
     route: Route,
@@ -199,8 +198,6 @@ pub(crate) struct Action {
     puis: Option<Route>,
     libelle: String,
     rang: RangDuGeste,
-    #[serde(skip_serializing_if = "std::ops::Not::not")]
-    tester: bool,
     /// Ce que son bouton dit au survol ; aucun : rien.
     #[serde(skip_serializing_if = "Option::is_none")]
     titre: Option<&'static str>,
@@ -339,7 +336,7 @@ charge_du_geste! {
 
 /// L'`Action` de `route` sur `charge`, la charge de la route en sa forme.
 pub(crate) fn action(route: Route, charge: impl Into<ChargeDuGeste>, puis: Option<Route>, libelle: String) -> Action {
-    Action { route, charge: charge.into(), fait: CeQueFaitLAction::de(route), puis, libelle, rang: RangDuGeste::Second, tester: false, titre: None, case: None }
+    Action { route, charge: charge.into(), fait: CeQueFaitLAction::de(route), puis, libelle, rang: RangDuGeste::Second, titre: None, case: None }
 }
 
 impl Action {
@@ -670,12 +667,12 @@ fn voir_les_dsn(mois: Mois) -> Action {
     action(Route::DsnPartie, ChargeMois { mois }, None, "Voir les DSN…".into())
 }
 
-/// La DSN du mois a ecrire, ou a reecrire : l'apercu du depot (qui l'ecrit), puis le depot, dont le test part des
-/// qu'elle est ecrite (`tester`).
+/// La DSN du mois a ecrire, ou a reecrire : l'apercu du depot (qui l'ecrit), puis le depot, test ou reel, que la
+/// personne choisit dans sa boite : l'ouvrir ne fait rien partir.
 pub(crate) fn deposer_dsn(mois: Mois, nic: Option<&Nic>, libelle: String) -> Action {
     let mut charge = Designation::du_mois(Quoi::Dsn, mois);
     charge.etablissement = nic.cloned();
-    Action { tester: true, ..action(Route::DepotApercu, charge, Some(Route::Deposer), libelle) }
+    action(Route::DepotApercu, charge, Some(Route::Deposer), libelle)
 }
 
 /// Le geste d'un carre Contrat en attente : noter revenu signe (`recu`) le contrat de l'engagement `p`, ou l'avenant
@@ -1841,7 +1838,7 @@ struct CarreFerme {
 
 /// LA BOITE DES DPAE DU MOIS (`embauches-du-mois`) : sa phrase, son titre, sa note (ce qui est coche d'avance, ou que tout
 /// est declare), chaque embauche, l'heure et le test avant le reel quand quelque chose se coche (`heure`), le geste qui
-/// envoie les embauches cochees (`envoyer` : l'apercu du depot, dont le test part tout de suite ; sa case `engagements`
+/// envoie les embauches cochees (`envoyer` : l'apercu du depot, d'ou partent le test et le reel ; sa case `engagements`
 /// prend la `part` de chaque embauche cochee), aucun quand rien ne se coche, ce que son bouton dit quand rien n'est coche
 /// (`rien`), et son « Fermer ».
 #[derive(Debug, Serialize)]
@@ -2998,7 +2995,7 @@ impl<'a> Moteur<'a> {
         let action = match etape {
             // Le fichier ecrit ne declare plus la paie : la DSN se refait depuis les engagements valides, et repasse par
             // le test.
-            EtapeDuDepot::PaieChangee => deposer_dsn(le_mois, nic, format!("Réécrire {} et la tester…", nom)),
+            EtapeDuDepot::PaieChangee => deposer_dsn(le_mois, nic, format!("Réécrire {}…", nom)),
             EtapeDuDepot::Test(etats::EtatDuTest::Ecrite) => deposer(format!("Tester {}…", nom)),
             EtapeDuDepot::Test(etats::EtatDuTest::EnTest) => deposer("Voir le test en cours…".into()),
             EtapeDuDepot::Test(etats::EtatDuTest::Testee) => deposer(format!("Envoyer {} testée…", nom)),
@@ -4085,12 +4082,12 @@ impl LesDeuxEtats {
             return Err(refus.clone());
         }
         let embauches: Vec<EmbaucheDeLaBoite> = self.lignes.lignes.iter().map(|l| EmbaucheDeLaBoite::de(l, envois)).collect();
-        // Les embauches cochees partent par l'apercu du depot, qui ecrit leur DPAE ; son test part tout de suite. Celles
-        // dont la DPAE est en cours d'envoi ne se cochent pas.
+        // Les embauches cochees passent a l'apercu du depot, qui ecrit leur DPAE ; le test et le reel partent de sa boite,
+        // au choix de la personne. Celles dont la DPAE est en cours d'envoi ne se cochent pas.
         let envoyer = embauches.iter().any(|l| l.choix.cochable).then(|| {
             let mut charge = Designation::du_mois(Quoi::Dpae, self.mois);
             charge.engagements = Some(Vec::new());
-            Action { tester: true, ..action(Route::DepotApercu, charge, Some(Route::Deposer), "Envoyer le test".into()) }
+            action(Route::DepotApercu, charge, Some(Route::Deposer), "Préparer la DPAE…".into())
         });
         // Toutes parties et aucune a cocher d'avance : c'est ce qu'il y a a dire.
         let note = if !embauches.is_empty() && embauches.iter().all(|l| l.choix.parti.is_some() && !l.choix.cochee) {

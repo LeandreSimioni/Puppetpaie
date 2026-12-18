@@ -28,8 +28,7 @@ function ouvrirGeste(action, mois, sur) {
   if (action.chemin) return ouvrirEtDire(action.chemin, action.dit, true);
   // Un écran qui s'ouvre en boîte : la fiche de sa route le dit (`affichage`), la page le pose ; ce qu'il écrit fait se
   // relire le mois, comme tout geste (`appelerMoteur`).
-  // Le dépôt du mois qu'on vient de fermer part en test tout seul (`tester`, de l'action).
-  if (CATALOGUE[action.route].affichage === "boite") return ouvrirLEcranEnBoite(action, { tester: !!action.tester });
+  if (CATALOGUE[action.route].affichage === "boite") return ouvrirLEcranEnBoite(action);
   const m = action.charge.mois || mois;
   // CE QUE L'ACTION FAIT, la route qui la rend le dit (`fait`) : la page suit ce mot.
   switch (action.fait) {
