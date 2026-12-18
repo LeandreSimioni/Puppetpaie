@@ -32,7 +32,7 @@ charge! {
     #[derive(Debug)]
     struct ChargeEtatParEngagement {
         mois: Mois = legendes::MOIS,
-        engagement: Option<engagement::stock::Identite> = dit("Carte ouverte", "l'identité de la carte qu'on ouvre : la route ne rend que sa ligne, entière, avec ses gestes ; absente : chaque engagement du mois, un engagement validé qu'on ne modifie pas par sa seule ligne fermée"),
+        engagement: Option<engagement::stock::AdresseDeLaCarte> = dit("Carte ouverte", "l'adresse de la carte qu'on ouvre, telle que le moteur l'a rendue : la route ne rend que sa ligne, entière, avec ses gestes ; absente : chaque engagement du mois, un engagement validé qu'on ne modifie pas par sa seule ligne fermée"),
     }
 }
 use crate::SansCharge;
@@ -71,7 +71,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Lire l'état de chaque engagement du mois : ses carrés DPAE, Contrat, Documents.",
         charge: &ChargeEtatParEngagement::CHARGE,
         exemple: r#"{"mois":"2026-11"}"#,
-        rend: "engagements (une ligne chacun ; un engagement validé qu'on ne modifie pas, sa ligne fermée, ce qu'elle montre : nom, pour_quoi (son spectacle, sinon la nature de son contrat), valide, ses carrés (chacun son nom, son état, sa couleur, sa phrase au survol, ce qui lui reste), repris_dit, numero_dit, validee_dit, voir (ce que fait un clic, l'ouvrir), copier (le geste du « … », qui le copie pour un autre salarié) ; avec engagement, la seule carte qu'on ouvre, ou un engagement en saisie ou modifié, sa ligne entière : en plus, ses carrés avec leur geste (celui des Documents ouvre la boîte de ses seuls documents, envoi-apercu sur son salarié) et leur lien (le geste qui ouvre sa boîte : pieces-parties ; celui des Documents, « Voir le bulletin » : apercu-du-bulletin), versions (sa phrase, et ouvrir : la lecture qui les montre, versions-du-contrat), valide_dit, gestes : ceux de sa carte ouverte, en brouillon retirer et valider, validé retirer, imprevu (la porte des imprévus, qu'une carte en brouillon n'a pas : son libelle, et la charge que reçoit la boîte de chacun des choix de porte de la route imprevus, salarie et carte_debut), et dès qu'une case a changé annuler et modifier, à qui l'on ajoute les changements), non_actifs ; un envoi en fond de ce mois en cours se dit « en cours d'envoi » à la place des gestes de son étape",
+        rend: "engagements (une ligne chacun ; un engagement validé qu'on ne modifie pas, sa ligne fermée, ce qu'elle montre : nom, pour_quoi (son spectacle, sinon la nature de son contrat), valide, ses carrés (chacun son nom, son état, sa couleur, sa phrase au survol, ce qui lui reste), repris_dit, numero_dit, validee_dit, voir (ce que fait un clic, l'ouvrir), copier (le geste du « … », qui le copie pour un autre salarié) ; avec engagement, la seule carte qu'on ouvre, ou un engagement en saisie ou modifié, sa ligne entière : en plus, ses carrés avec leur geste (celui des Documents ouvre la boîte de ses seuls documents, envoi-apercu sur son salarié) et leur lien (le geste qui ouvre sa boîte : pieces-parties ; celui des Documents, « Voir le bulletin » : apercu-du-bulletin), versions (sa phrase, et ouvrir : la lecture qui les montre, versions-du-contrat), valide_dit, gestes : ceux de sa carte ouverte, en brouillon retirer et valider, validé retirer, imprevu (la porte des imprévus, qu'une carte en brouillon n'a pas : son libelle, et la charge que reçoit la boîte de chacun des choix de porte de la route imprevus, salarie et carte_numero), et dès qu'une case a changé annuler et modifier, à qui l'on ajoute les changements), non_actifs ; une ligne ouverte est une carte (sorte ecrite, engagement, gestes, etats : sa ligne entière) ; avec engagement, phrase et carte seulement : la carte qu'on ouvre, la même que chaque geste d'une carte rend (sorte : retiree, neuve, ecrite ; ecrite : engagement, gestes, toujours, et etats, ou refus à leur place) ; l'écran ne la montre pas : refus) ; un envoi en fond de ce mois en cours se dit « en cours d'envoi » à la place des gestes de son étape",
         refus: &[ILLISIBLE, OPERATION],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
@@ -185,7 +185,7 @@ impl Dite for DuMois<'_> {
 fn du_mois<'a>(racine: &Path, etats: &'a crate::etapes::LesDeuxEtats, envois: crate::envois_en_fond::EnvoisDuMois) -> R<DuMois<'a>> {
     let pose = compagnie::coffre::Coffre::du_poste(racine)
         .ouverture_exigee()?;
-    let bilan = etats.bilan(&envois);
+    let bilan = etats.bilan(&envois)?;
     Ok(DuMois { bilan, mot_de_passe_pose: pose, envois: envois.dits })
 }
 
@@ -269,9 +269,12 @@ impl EtatDuMois {
         let phrase = match &self.etats {
             Ok(etats) => {
                 let envois = crate::envois_en_fond::EnvoisDuMois::de(racine, self.mois);
-                lectures.insert(Route::EtatParEngagement.nom(), ALaPage::Faite(Reponse::de(Route::EtatParEngagement, etats.par_engagement(&envois, None).and_then(en_json))));
+                lectures.insert(Route::EtatParEngagement.nom(), ALaPage::Faite(Reponse::de(Route::EtatParEngagement, etats.par_engagement(&envois).and_then(en_json))));
                 lectures.insert(Route::EtatDuMois.nom(), ALaPage::Faite(Reponse::de(Route::EtatDuMois, du_mois(racine, etats, envois).and_then(en_json))));
-                etats.bilan_garde().phrase().clone()
+                match etats.bilan_garde() {
+                    Ok(b) => b.phrase().clone(),
+                    Err(e) => socle::phrase!("{}", e.phrase),
+                }
             }
             Err(e) => {
                 for route in [Route::EtatParEngagement, Route::EtatDuMois] {
@@ -351,9 +354,13 @@ fn lire_le_mois(o: &Options, ctx: &Contexte, mois: Mois) -> R<EtatDuMois> {
         lectures.push((Route::Apercu, lecture(o, Route::Apercu, &charge)));
     }
     // Les deux etats se font ici, sur la preuve que rien n'attend (`redire::preuve`) : pendant qu'une valeur attend,
-    // leur refus reste sur leurs pieces, le mois se lit.
+    // leur refus reste sur leurs pieces, le mois se lit. De meme quand le fichier des engagements du mois ne se lit pas
+    // (`engagement::stock::Stock::fichiers_illisibles`) : la piece des cartes le dit ; seul le disque arrete la lecture.
     let etats = match crate::redire::preuve(ctx) {
-        Ok(rien_n_attend) => Ok(crate::etapes::les_deux_etats(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.lu), mois, rien_n_attend)?),
+        Ok(rien_n_attend) => match crate::etapes::les_deux_etats(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.lu), mois, rien_n_attend) {
+            Err(e) if e.vient_du_disque() => return Err(e),
+            autre => autre,
+        },
         Err(e) => Err(e),
     };
     Ok(EtatDuMois { mois, etats, lectures })
@@ -390,9 +397,17 @@ pub fn route(o: &Options, porte: &Porte, charge: &Charge) -> R<Rendu> {
     match porte.route {
         Route::EtatParEngagement => {
             let ChargeEtatParEngagement { mois, engagement } = charge.lire()?;
-            let etats = crate::etapes::les_deux_etats(porte.ctx, &engagement::variables::variables_de_la_compagnie(&porte.ctx.lu), mois, crate::redire::preuve(porte.ctx)?)?;
-            let par:crate::etapes::EtatParEngagement = etats.par_engagement(&crate::envois_en_fond::EnvoisDuMois::de(&porte.ctx.racine, mois), engagement.as_ref())?;
-            en_json(par)
+            match engagement {
+                // La carte qu'on ouvre (`etapes::CarteRendue`), par la seule fonction qui la fait, celle que ses gestes
+                // appellent.
+                Some(id) => en_json(crate::etapes::une_carte(porte.ctx, mois, &id)?),
+                None => {
+                    let compagnie = engagement::variables::variables_de_la_compagnie(&porte.ctx.lu);
+                    let etats = crate::etapes::les_deux_etats(porte.ctx, &compagnie, mois, crate::redire::preuve(porte.ctx)?)?;
+                    let par: crate::etapes::EtatParEngagement = etats.par_engagement(&crate::envois_en_fond::EnvoisDuMois::de(&porte.ctx.racine, mois))?;
+                    en_json(par)
+                }
+            }
         }
         Route::EmbauchesDuMois => {
             let ChargeMois { mois } = charge.lire()?;

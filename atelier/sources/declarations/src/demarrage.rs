@@ -606,10 +606,10 @@ pub fn manques(ctx: &Contexte) -> R<Vec<Manque>> {
 fn abattements_a_dire(ctx: &Contexte) -> R<Vec<Manque>> {
     // Un engagement repris qui ne se lit pas ne propose rien ; les autres proposent le leur.
     let Some(stock) = de_cote(engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues))? else { return Ok(Vec::new()) };
-    let objets = stock.objets();
+    let Some(objets) = de_cote(stock.objets())? else { return Ok(Vec::new()) };
     let mut importes = Vec::new();
     for o in objets {
-        if let Some(Some(i)) = de_cote(engagement::importe::Importe::de(o))? {
+        if let Some(i) = engagement::importe::Importe::de(o) {
             importes.push(i);
         }
     }
@@ -760,7 +760,8 @@ fn conges_a_reprendre(ctx: &Contexte) -> R<Vec<(droit::contexte::IdSalarie, Stri
     // Les engagements valides et actifs, chacun dans le mois de son fichier (`engagement::stock::Stock::objets`) : un
     // brouillon n'engage rien, un contrat repris qui continue ici si.
     let Some(stock) = de_cote(engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues))? else { return Ok(Vec::new()) };
-    for o in stock.objets() {
+    let Some(objets) = de_cote(stock.objets())? else { return Ok(Vec::new()) };
+    for o in objets {
         if !(o.est_valide() || o.est_importe()) || o.est_non_actif() || o.importe_seul() {
             continue;
         }

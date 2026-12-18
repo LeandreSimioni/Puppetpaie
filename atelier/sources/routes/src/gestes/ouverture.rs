@@ -951,9 +951,25 @@ fn completer_la_trace(ctx: &Contexte, r: &mut Ouverture, debut: std::time::Insta
 ///
 /// L'OUVERTURE D'UNE COMPAGNIE EST UNE MARCHE, celle de qui l'appelle (la route `ouverture`, la sauvegarde de
 /// `sauvegarder`), fictive ou non : l'horloge d'une compagnie fictive y joue et y depose (`horloge::rattraper`).
+///
+/// LES NUMEROS D'ENGAGEMENT D'ABORD, quel que soit le passage (`engagement::numero_d_engagement::numeroter_les_engagements`) :
+/// un engagement ecrit avant le numero, ou qui porte le meme qu'un autre, en recoit un, et sa carte a son adresse ; ce
+/// que sa phrase dit (`engagement::stock::AVANT_LES_NUMEROS`) se fait la. Ce qui ne se
+/// numerote pas se dit en incident et ne retient pas le passage.
 pub(crate) fn ouverture(ctx: &Contexte, opt: &Options, clients: Clients<'_>, ranges: Option<RetoursDesCanaux<R<(Releve, ADire)>>>, debut: std::time::Instant) -> R<Ouverture> {
+    let numeros = engagement::numero_d_engagement::numeroter_les_engagements(&ctx.racine, &ctx.aujourdhui);
     let passage = decider(ctx, opt, debut)?;
-    ouvrir(ctx, opt, clients, passage, ranges, debut)
+    let mut r = ouvrir(ctx, opt, clients, passage, ranges, debut)?;
+    if let Err(e) = numeros {
+        r.incidents.insert(0, format!("Numéros d'engagement : {}", nomme(&ctx.racine, &e)));
+    }
+    // UN FICHIER D'ENGAGEMENTS QUI NE SE LIT PAS (« Vide et illisible ») : son mois le montre et le demande, les autres se
+    // lisent ; l'ouverture le dit, une fois par fichier.
+    match engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues) {
+        Ok(stock) => r.incidents.extend(stock.fichiers_illisibles().map(|(_, e)| nomme(&ctx.racine, e))),
+        Err(e) => r.incidents.push(format!("Engagements : {}", nomme(&ctx.racine, &e))),
+    }
+    Ok(r)
 }
 
 /// CE QUE LE PASSAGE FAIT, decide sur ce que sa marche lit (`decider`) : la marche qui prepare l'aller aux boites
@@ -1193,6 +1209,12 @@ fn ouvrir(ctx: &Contexte, opt: &Options, mut clients: Clients<'_>, passage: Deci
     let bac_a_sable = matches!(std::env::var("PUPPETPAIE_INCIDENTS"), Ok(v) if !v.is_empty());
     if opt.filet && opt.incidents_editeur && !bac_a_sable && (!copie || fictive) {
         dire_l_etape(ctx, &mut r, "Serveur de l'éditeur : incidents, messages et réponses…")?;
+        // UNE MISE A JOUR QUI N'ABOUTIT PAS (hors l'absence de reseau) : l'ecran dit « Logiciel a jour », l'editeur l'apprend
+        // en incident, une fois pour tout le processus par sorte d'echec et par version visee, depuis une compagnie dont
+        // l'envoi est actif (`maj::noter_l_echec_pour_l_editeur`).
+        if let Err(n) = compagnie::maj::noter_l_echec_pour_l_editeur(&ctx.racine) {
+            compagnie::diagnostic::noter_moteur(&format!("Une mise à jour qui n'aboutit pas ne se note pas au journal des incidents : {}", n.phrase));
+        }
         // Ce qui echoue ici ne fait pas refuser l'ouverture : la veille suivante reessaie, et l'ouverture le dit.
         if let Some(e) = compagnie::incidents::envoyer(&ctx.racine).erreur {
             r.incidents.push(format!("Incidents chez l'éditeur : {}", e));
@@ -1217,6 +1239,12 @@ fn ouvrir(ctx: &Contexte, opt: &Options, mut clients: Clients<'_>, passage: Deci
         }
         if let Err(e) = compagnie::problemes::relever_reponses(&boite) {
             r.incidents.push(format!("Réponses de l'éditeur : {}", nomme(&ctx.racine, &e)));
+        }
+        // LES MESSAGES DE L'EDITEUR A CE POSTE (#1002) : `relever_messages` decide seul, comme le signal de vie (ni
+        // fictive, ni copie de developpement, ni envoi coupe), sous l'identite que la compagnie a deja. Un releve qui
+        // echoue ne dit rien a la compagnie, il se note au journal du moteur, et le suivant le refait.
+        if let Err(e) = compagnie::problemes::relever_messages(&boite, &ctx.racine) {
+            compagnie::diagnostic::noter_moteur(&format!("Messages de l'éditeur : {}", e.phrase));
         }
         r.finir_l_etape();
     }
@@ -1390,8 +1418,11 @@ fn sauvegarder_le_dossier(ctx: &Contexte, opt: &Options, clients: &mut Clients<'
         Err(e) => r.incidents.push(format!("Sauvegarde : {}", nomme(&ctx.racine, &e.echec))),
     }
     // La sauvegarde a change le Drive (la date, le volume, la main) : ce que le moteur en garde pour la session se relit.
-    if let Err(e) = crate::drive::relire_si_garde(&ctx.racine) {
-        r.incidents.push(format!("Le Drive : {}", nomme(&ctx.racine, &e)));
+    // Laissee en route, la compagnie est quittee : plus rien ne va au reseau pour elle.
+    if !r.sauvegarde.as_ref().is_some_and(|s| s.laissee) {
+        if let Err(e) = crate::drive::relire_si_garde(&ctx.racine) {
+            r.incidents.push(format!("Le Drive : {}", nomme(&ctx.racine, &e)));
+        }
     }
     r.finir_l_etape();
     Ok(())

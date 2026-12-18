@@ -61,12 +61,25 @@ const CALE: &str = r#"<script>
     try { return JSON.parse(t); }
     catch (e) { return { ok: false, refus: { phrase: "PuppetPaie a répondu " + r.status + " sans dire pourquoi." } }; }
   });
-  const parti = () => ({ ok: false, refus: { phrase: "PuppetPaie ne répond plus : relancez le logiciel." } });
+  // CE QUE LA PAGE DIT QUAND LE MOTEUR NE PEUT PLUS LE DIRE (`PhrasesDeLaFenetre`) : la page n'en ecrit aucune.
+  const PHRASES = {{PHRASES}};
+  // PUPPETPAIE REPOND-IL ENCORE ? Une feuille qu'il sert a toutes les pages, prise sans cache : une lecture, qui n'ecrit
+  // rien. La seule verification de toutes les pages (`js/tuyau.js` la prend ici).
+  const serveurRepond = () => fetch("/js/ecran-partage.js", { cache: "no-store" }).then((r) => r.ok, () => false);
+  window.serveurRepond = serveurRepond;
+  // Une demande qui n'a pas eu de reponse : le plus souvent, la connexion du poste a coupe celle-la seule ; `injoignable`
+  // le dit a la page, qui peut redemander une lecture, et la phrase dit seulement qu'il n'a pas repondu a l'instant.
+  // PuppetPaie qui ne repond plus du tout se dit arrete (`arrete`), avec ce qu'il y a a faire. « Regardez si c'est fait »
+  // ne se dit que d'une route qui ecrit : une lecture (son acte dans le catalogue de la page) et un geste de la fenetre
+  // n'ont rien pu faire.
+  const lit = (nom) => typeof CATALOGUE !== "undefined" && !!CATALOGUE[nom] && CATALOGUE[nom].acte === "lit";
+  window.phraseSansReponse = (nom) => (lit(nom) ? PHRASES.perdu_lecture : PHRASES.perdu_court);
+  const parti = (phrase) => () => serveurRepond().then((oui) => ({ ok: false, injoignable: true, arrete: !oui, refus: { phrase: oui ? phrase : PHRASES.perdu } }));
   const appel = (nom, args) => fetch("/lanceur/" + nom, {
       method: "POST",
       headers: { "Content-Type": "application/json", "X-Jeton": JETON },
       body: JSON.stringify(args),
-    }).then(lire, parti)
+    }).then(lire, parti(PHRASES.perdu_lecture))
       .then((d) => {
         if (d && d.recharger) location.replace("/");
         return d;
@@ -81,7 +94,7 @@ const CALE: &str = r#"<script>
       method: "POST",
       headers: { "Content-Type": "application/json", "X-Jeton": JETON },
       body: JSON.stringify(charge),
-    }).then(lire, parti);
+    }).then(lire, parti(window.phraseSansReponse(nom)));
   document.addEventListener("DOMContentLoaded", () => window.dispatchEvent(new Event("pywebviewready")));
 })();
 </script>
@@ -467,8 +480,17 @@ fn json_dans_la_page(v: &impl serde::Serialize) -> String {
     socle::ecriture::json_en_ligne(v).replace('<', "\\u003c").replace('>', "\\u003e").replace('&', "\\u0026")
 }
 
+/// LA CALE d'une page, la meme pour toutes (`CALE`) : son jeton, les gestes de la fenetre qu'elle a (`noms`), et les mots
+/// et phrases qu'elle ne fait que montrer.
+fn cale(jeton: &socle::secret::Secret, noms: &[&str]) -> String {
+    CALE.replace("{{JETON}}", jeton.devoiler())
+        .replace("{{NOMS}}", &socle::ecriture::json_en_ligne(noms))
+        .replace("{{EMPREINTE}}", &empreinte())
+        .replace("{{PHRASES}}", &json_dans_la_page(&PHRASES_DE_LA_FENETRE))
+        .replace("{{MOTS}}", &json_dans_la_page(&routes::ouverture::mots_de_la_page()))
+}
+
 fn page(corps: &str, jeton: &socle::secret::Secret, noms: &[&str]) -> String {
-    let noms = socle::ecriture::json_en_ligne(noms);
     // Ce que l'accueil et les pages du mot de passe disent : les phrases de la fenetre (`{{P:...}}`), la page n'en ecrit aucune.
     let corps = PHRASES_DE_L_ACCUEIL.iter().fold(corps.to_string(), |c, (cle, phrase)| c.replace(&format!("{{{{P:{}}}}}", cle), phrase));
     // Le cadre autour ; ses marques se remplacent en lui seul. La version, sous le nom, dans les trois pages.
@@ -480,7 +502,7 @@ fn page(corps: &str, jeton: &socle::secret::Secret, noms: &[&str]) -> String {
     );
     format!(
         "<!doctype html>\n<html lang=\"fr\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>PuppetPaie</title>\n{}</head><body>\n{}\n</body></html>",
-        CALE.replace("{{JETON}}", jeton.devoiler()).replace("{{NOMS}}", &noms).replace("{{EMPREINTE}}", &empreinte()).replace("{{MOTS}}", &json_dans_la_page(&routes::ouverture::mots_de_la_page())),
+        cale(jeton, noms),
         corps
     )
 }
@@ -524,7 +546,7 @@ pub fn page_logiciel(racine: &Path, jeton: &socle::secret::Secret, noms: &[&str]
         .replace("{{PHRASES}}", &socle::ecriture::json_en_ligne(&PHRASES_DE_LA_FENETRE))
         // La version se lit a cote de « Logiciel a jour » (`maj::Recherche::etat`) ; sous le nom, la demo seule.
         .replace("{{VERSION_DITE}}", if compagnie::bridage::est_bride() { "d&eacute;mo" } else { "" });
-    let cale = CALE.replace("{{JETON}}", jeton.devoiler()).replace("{{NOMS}}", &socle::ecriture::json_en_ligne(noms)).replace("{{EMPREINTE}}", &empreinte()).replace("{{MOTS}}", &json_dans_la_page(&routes::ouverture::mots_de_la_page()));
+    let cale = cale(jeton, noms);
     // Avant le PREMIER script de la page (`/js/montrer.js`, puis `/js/tuyau.js`, qui definit `api`) : la cale doit exister
     // avant eux.
     p = p.replacen("<script src=\"/js/", &format!("{}<script src=\"/js/", cale), 1);
@@ -676,6 +698,12 @@ impl Fenetre {
         // ferme et se rouvre (`routes::envois_en_fond`).
         let veille = Veille::nouvelle(&racine, self.veille, routes::envois_en_fond::de_la_compagnie(&racine)?);
         veille.demarrer();
+        // Une seance d'avant fermee sans prevenir, dont la compagnie n'etait plus la au lancement : elle se note dans
+        // celle-ci (`compagnie::fermeture`). Une note qui ne s'ecrit pas ne ferme pas la compagnie : elle se dit au journal,
+        // et attend la suivante.
+        if let Err(e) = compagnie::fermeture::noter_la_precedente(&racine) {
+            self.ecrire(&format!("La fermeture inattendue d'avant ne se note pas : {}\n", e.phrase));
+        }
         self.poser_phase(Phase::Ouverte { racine, veille });
         Ok(())
     }
@@ -703,6 +731,22 @@ impl Fenetre {
                 }
             }
         });
+    }
+
+    /// LA FIN QUE LE SYSTEME DEMANDE (SIGTERM : l'arret du poste, la fin de la session) est une fermeture voulue : par le
+    /// seul chemin (`fermer_le_logiciel`) quand la fermeture est posee ; avant elle (la fenetre s'ouvre encore), le
+    /// temoin part et le processus s'arrete, comme le signal le demande. Sous Windows, la fin de la session arrive a la
+    /// fenetre Tauri (`fenetre/src/main.rs`, `RunEvent::Exit`).
+    #[cfg(unix)]
+    fn a_la_fin_demandee(&self) {
+        if tenu(&self.fermer).is_some() {
+            self.fermer_le_logiciel();
+            return;
+        }
+        if let Err(e) = compagnie::fermeture::fermer_proprement() {
+            self.ecrire(&format!("Le témoin de la séance ne s'efface pas : {}\n", e.phrase));
+        }
+        std::process::exit(0);
     }
 
     /// Fermer, apres les envois en vol, puis `avant` (quitter la compagnie : sa veille dit l'attente dans le bandeau
@@ -1220,6 +1264,15 @@ impl Fenetre {
             if !self.autorise(&r) {
                 return refus(403, Classe::NonAutorise, "Cette page n'est plus reconnue par PuppetPaie (jeton absent) : fermez la fenêtre et relancez le logiciel.".into());
             }
+            // La seance vit : son temoin le dit, au plus une fois par minute, avec la compagnie ouverte
+            // (`compagnie::fermeture`).
+            let ouverte = match self.phase() {
+                Phase::Ouverte { racine, .. } => Some(racine),
+                Phase::Accueil | Phase::MotDePasse { .. } => None,
+            };
+            if let Err(e) = compagnie::fermeture::tenir(ouverte.as_deref()) {
+                self.ecrire(&format!("Le témoin de la séance ne s'écrit pas : {}\n", e.phrase));
+            }
             if let Some(nom) = r.chemin.strip_prefix("/lanceur/") {
                 let texte = match std::str::from_utf8(&r.corps) {
                     Ok(t) => t,
@@ -1648,6 +1701,18 @@ fn servir_sur(veille: std::time::Duration, ecouteur: TcpListener, port: u16) -> 
     // L'heure du lancement et les paniques notees (`diagnostic`) : ce qu'un retour et un incident disent de la fenetre.
     compagnie::diagnostic::installer();
     let f = Fenetre::nouvelle(veille, instance::dossier_local(&installation::base(), port), port).map_err(|e| std::io::Error::other(e.en_lignes()))?;
+    // Le témoin de la séance (`compagnie::fermeture`) : celle d'avant, si elle ne s'est pas fermée, devient un incident.
+    // Un témoin qui ne se pose pas ne ferme pas la fenêtre : il se dit à son journal.
+    if let Err(e) = compagnie::fermeture::ouvrir(f.dossier_local(), port) {
+        f.ecrire(&format!("Le témoin de la séance ne se pose pas : {}\n", e.phrase));
+    }
+    #[cfg(unix)]
+    {
+        let a_la_fin = f.clone();
+        if let Err(e) = socle::systeme::a_la_fin_demandee(move || a_la_fin.a_la_fin_demandee()) {
+            f.ecrire(&format!("La fin que le système demande ne s'attend pas ({}) : elle arrêtera la fenêtre sans lever son témoin.\n", e));
+        }
+    }
     let servie = f.clone();
     std::thread::Builder::new().spawn(move || http::servir(ecouteur, Arc::new(move |r| servie.traiter(r))))?;
     f.ecrire(&format!("PuppetPaie {} : la fenetre ecoute sur 127.0.0.1:{}.\n", version(), port));
@@ -1863,10 +1928,11 @@ pub fn commande(args: &[socle::ligne::Argument]) -> std::process::ExitCode {
             Err(e) => f.ecrire(&format!("Le fil qui attend le navigateur ne demarre pas ({}) : la fenetre s'arretera apres cinq minutes sans page.\n", e)),
         }
     }
-    loop {
+    // Chaque fin ici est la fenetre qui se ferme par son chemin : son temoin part (`compagnie::fermeture`).
+    let fin = loop {
         match signaux.recv_timeout(Duration::from_secs(5)) {
-            Ok(Signal::Fermer) => return ExitCode::SUCCESS,
-            Ok(Signal::NavigateurFini(Ok(duree))) if duree > Duration::from_secs(5) => return ExitCode::SUCCESS,
+            Ok(Signal::Fermer) => break ExitCode::SUCCESS,
+            Ok(Signal::NavigateurFini(Ok(duree))) if duree > Duration::from_secs(5) => break ExitCode::SUCCESS,
             Ok(Signal::NavigateurFini(Ok(_))) => guetter_le_silence = true,
             // Le navigateur ne se laisse pas attendre : le guet du silence arretera la fenetre.
             Ok(Signal::NavigateurFini(Err(e))) => {
@@ -1874,12 +1940,16 @@ pub fn commande(args: &[socle::ligne::Argument]) -> std::process::ExitCode {
                 guetter_le_silence = true;
             }
             Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {}
-            Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => return ExitCode::SUCCESS,
+            Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => break ExitCode::SUCCESS,
         }
         if guetter_le_silence && f.silence() > Duration::from_secs(5 * 60) {
-            return ExitCode::SUCCESS;
+            break ExitCode::SUCCESS;
         }
+    };
+    if let Err(e) = compagnie::fermeture::fermer_proprement() {
+        f.ecrire(&format!("Le témoin de la séance ne s'efface pas : {}\n", e.phrase));
     }
+    fin
 }
 
 /// Ce qui arrete la fenetre dans le navigateur, dit au fil principal (`commande`).
@@ -1895,14 +1965,19 @@ enum Signal {
 #[derive(Serialize)]
 struct PhrasesDeLaFenetre {
     perdu: &'static str,
+    /// Une demande sans reponse d'une route qui ecrit (son acte n'est pas `lit`, `routes::catalogue::Acte`) : elle a pu se
+    /// faire.
     perdu_court: &'static str,
+    /// Une demande sans reponse d'une lecture, ou d'un geste de la fenetre elle-meme : rien n'a pu s'ecrire.
+    perdu_lecture: &'static str,
     illisible: &'static str,
     lecture_absente: &'static str,
 }
 
 const PHRASES_DE_LA_FENETRE: PhrasesDeLaFenetre = PhrasesDeLaFenetre {
-    perdu: "Le serveur ne répond plus : la fenêtre PuppetPaie a été fermée, ou le terminal qui la faisait tourner. Rien de ce qui est à l'écran n'est enregistré. Relancer PuppetPaie, puis recharger cette page.",
-    perdu_court: "Le serveur PuppetPaie ne répond plus. Rien n'a été enregistré.",
+    perdu: "PuppetPaie s'est arrêté. Relancez-le, puis rechargez cette page : ce qui n'était pas encore enregistré sera à refaire.",
+    perdu_court: "PuppetPaie n'a pas répondu à l'instant : regardez si c'est fait avant de recommencer.",
+    perdu_lecture: "PuppetPaie n'a pas répondu à l'instant.",
     illisible: "PuppetPaie a répondu sans dire pourquoi. Rien n'est sûr d'avoir été enregistré.",
     lecture_absente: "Lecture absente de l'état du mois.",
 };

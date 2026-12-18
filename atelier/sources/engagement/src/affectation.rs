@@ -76,7 +76,7 @@ fn lieux_ecrits(stock: &crate::stock::Stock) -> R<Vec<String>> {
             *vu = (vu.0 + 1, rang);
         }
     };
-    for o in stock.objets().iter() {
+    for o in stock.objets()?.iter() {
         let s = &o.brut.saisie;
         let cartes = std::iter::once(&s.carte).chain(s.faits.values()).chain(s.avenants.iter().map(|a| &a.termes));
         for carte in cartes {

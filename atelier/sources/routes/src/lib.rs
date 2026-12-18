@@ -270,17 +270,33 @@ pub(crate) fn servir_la_route(o: &Options, route: Route, charge: &Charge) -> Rep
 /// (`etat_garde::mois_suivis`) qui ne disent plus vrai se refont (`mois::refaire_les_affiches`), sur la compagnie telle
 /// que le geste l'a laissee ; lire un mois ne calcule alors rien. L'ouverture en est un : ce qu'une mise a jour, un
 /// fichier change a la main ou un jour neuf rendent faux s'y refait.
+///
+/// LE GESTE A ECRIT : SA REPONSE EST CELLE DE SON ECRITURE. Une affiche ne fait que gagner du temps a la lecture, qui
+/// juge chacune (`engagement::affiches::Etiquette::dit_vrai`) : celle qui ne se refait pas reste a refaire, et la lecture
+/// calcule sa carte et dit son refus, sur elle seule. Ce qui l'empeche ne change donc pas la reponse du geste ; une faute
+/// qui n'est pas un refus de metier (le disque, un defaut) se note au fil du moteur, sans sa phrase.
 fn apres_l_ecriture(o: &Options, route: Route, rendu: R<Rendu>) -> R<Rendu> {
     if !refait_ce_qui_l_entoure(route) || accueil::est_de_l_installation(route) || !crate::service::compagnie_nommee(o) {
         return rendu;
     }
     let rendu = rendu?;
     let _geste = socle::forme::geste();
-    let ctx = ouvrir(o, route, None)?;
-    for m in etat_garde::mois_suivis(&ctx.racine)? {
-        mois::refaire_les_affiches(&ctx, m, None)?;
+    let noter = |e| affiches_qui_ne_se_refont_pas(route, e);
+    let suivis = ouvrir(o, route, None).and_then(|ctx| Ok((etat_garde::mois_suivis(&ctx.racine)?, ctx)));
+    match suivis {
+        // Chaque mois se refait seul : celui qui ne se refait pas ne retient pas les autres.
+        Ok((mois_suivis, ctx)) => mois_suivis.into_iter().filter_map(|m| mois::refaire_les_affiches(&ctx, m, None).err()).for_each(noter),
+        Err(e) => noter(e),
     }
     Ok(rendu)
+}
+
+/// DES AFFICHES QUI NE SE REFONT PAS APRES LA ROUTE `route`, qui a ecrit (`apres_l_ecriture`) : un refus de metier reste
+/// sur sa carte, que la lecture calcule ; le disque ou un defaut se notent au fil du moteur, sans leur phrase.
+pub(crate) fn affiches_qui_ne_se_refont_pas(route: Route, e: socle::echec::Echec) {
+    if e.vient_du_disque() || matches!(e.classe, Some(socle::echec::Classe::DefautDuLogiciel)) {
+        compagnie::diagnostic::noter_moteur(&format!("Après la route {}, des affiches ne se refont pas ({}).", route.nom(), socle::echec::ClasseNotee::du_refus(e.classe)));
+    }
 }
 
 /// `f`, EN UNE MARCHE (`socle::marche`) : une route (`servir_la_route`), ce que la fenetre fait elle-meme d'une compagnie (la supprimer, la garder) ou range

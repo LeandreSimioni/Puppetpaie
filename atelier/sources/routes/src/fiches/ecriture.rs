@@ -614,7 +614,7 @@ rapproche chacun de ses déclarations par lui. En choisir un autre, ou laisser l
         // Le matricule d'une fiche neuve : le suivant, que la fiche garde comme donne d'office (`matricule_d_office` : une
         // DSN reprise qui arrive le remplace, `importation::matricules`). Un matricule saisi ou lu est garde tel quel, et
         // n'est pas d'office. L'ANCIENNETE PART DE L'EMBAUCHE, pas du jour de la fiche : la validation du premier
-        // engagement la pose (`poser_anciennete_a_l_embauche`).
+        // engagement la pose (`anciennete_a_l_embauche`).
         if plate.code_salarie.remplie().map(str::trim).is_none_or(str::is_empty) {
             let m = matricule_suivant(&lire_fichier::<FicheSalarieDatee>(ctx)?)?;
             plate.code_salarie = Some(m.clone());
@@ -1709,10 +1709,16 @@ pub(crate) fn enregistrer_fiche(ctx: &Contexte, charge: ChargeEnregistrer) -> R<
 
 /// `engagement::etats::reessayer_les_refus`, sur la compagnie relue : ce que le geste vient d'ecrire s'y lit. Tant qu'une
 /// valeur d'une fiche attend d'etre saisie de nouveau (`redire`), rien ne se calcule : les chapitres refuses se
-/// reessaient au geste qui redit la derniere.
+/// reessaient au geste qui redit la derniere. De meme tant qu'un fichier d'engagements ne se lit pas : un chapitre ne se
+/// recalcule pas sans les engagements de son salarie, et les refus se reessaient a la fiche enregistree d'apres.
 pub(crate) fn reessayer_les_refus(ctx: &Contexte, salarie: Option<&IdSalarie>) -> R<()> {
     let relu = mur::relu(ctx)?;
     let Ok(rien_n_attend) = relu.rien_n_attend() else { return Ok(()) };
+    match engagement::stock::Stock::du_dossier(&relu.racine, &relu.lu.catalogues)?.tous_les_fichiers_se_lisent() {
+        Err(e) if e.vient_du_disque() => return Err(e),
+        Err(_) => return Ok(()),
+        Ok(()) => {}
+    }
     let compagnie = engagement::variables::variables_de_la_compagnie(&relu.lu);
     let departs = envois::journal::lu(&relu.racine)?.departs;
     engagement::etats::reessayer_les_refus(&relu, &compagnie, salarie, &departs, rien_n_attend)

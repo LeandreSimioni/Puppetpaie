@@ -77,6 +77,9 @@ pub fn installer() {
             // la ligne le dirait.
             let ou = if let Some(l) = info.location() { format!("{}:{}", l.file(), l.line()) } else { "(endroit inconnu)".to_string() };
             socle::echec::noter_echec_a(&ou, socle::echec::ClasseNotee::Panique, &message);
+            // Et dans le témoin de la séance, avant que la fenêtre se ferme : si elle ne se ferme pas par son chemin, la
+            // suivante en fait un incident (`fermeture`).
+            crate::fermeture::noter_la_panique(&ou, &message);
             avant(info);
         }));
     });

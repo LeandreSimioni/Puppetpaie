@@ -1229,6 +1229,10 @@
       "taux_cachet": null,
       "engagements": [
         {
+          "numero_d_engagement": {
+            "annee": 2026,
+            "rang": 1
+          },
           "saisie": {
             "carte": {
               "salarie": "FULLER",
@@ -1485,6 +1489,11 @@
           "importe": null
         }
       ]
+    },
+    "engagements/numeros-d-engagement.json": {
+      "derniers": {
+        "2026": 1
+      }
     },
     "gabarits/contrats/partis/34c7de8f9541b604.avenant.modele": {
       "empreinte": "89b866744a245026898668c035dc68b92caf1f128be624c82821559b791d2a4d"

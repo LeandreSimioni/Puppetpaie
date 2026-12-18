@@ -287,13 +287,11 @@ charge! {
         contrat: Option<NumeroContrat> = dit("Contrat", "le contrat, quand plusieurs couvrent le jour"),
         note: Option<String> = dit("Note", "une note libre"),
         carte_numero: Option<NumeroContrat> = CARTE_NUMERO,
-        carte_debut: Option<Jour> = CARTE_DEBUT,
     }
 }
 
-/// La carte d'ou l'on vient, quand une boite de saisie s'ouvre depuis elle : le numero de son contrat, son premier jour.
+/// La carte d'ou l'on vient, quand une boite de saisie s'ouvre depuis elle : le numero de son contrat.
 pub(crate) const CARTE_NUMERO: Legende = dit("Contrat de la carte", "le numéro du contrat de la carte d'où l'on vient");
-pub(crate) const CARTE_DEBUT: Legende = dit("Début de la carte", "le premier jour du contrat de la carte d'où l'on vient");
 
 charge! {
     /// La charge de `suspension-modifier` : le debut la designe ; la fin et le motif, s'ils se disent, changent.
@@ -450,7 +448,7 @@ struct ReponseImprevus {
     imprevus: Vec<Resume>,
     /// Pour un mois, la carte de l'écran sous laquelle chaque imprévu se montre, dans leur ordre (`cartes_des_imprevus`).
     #[serde(skip_serializing_if = "Vec::is_empty")]
-    cartes: Vec<Option<engagement::stock::Identite>>,
+    cartes: Vec<Option<engagement::stock::AdresseDeLaCarte>>,
     porte: Vec<Choix>,
     /// Le mot du bouton qui ouvre la porte, dans le dossier d'un salarie.
     porte_dit: &'static str,
@@ -657,9 +655,9 @@ impl ContratDeLaSaisie {
 
 /// LE CONTRAT QUE SUSPENDRAIT L'IMPREVU DU SALARIE `cle` QUI COMMENCE (ou dont le dernier jour travaille est) `jour`,
 /// parmi ceux qui couvrent ce jour (`contrats_au`) : un seul, rien a demander ; celui de la carte d'ou l'on vient
-/// (`carte_numero`, sinon son premier jour `carte_debut`) quand il a son numero, le sien ; plusieurs, a choisir ; aucun,
-/// la phrase qui le dit. Sans salarie ni jour, rien a demander encore.
-pub(crate) fn contrat_de_la_saisie(ctx: &Contexte, cle: Option<&IdSalarie>, jour: Option<Jour>, carte_numero: Option<&NumeroContrat>, carte_debut: Option<Jour>) -> R<ContratDeLaSaisie> {
+/// (`carte_numero`, le numero de son contrat), le sien ; plusieurs, a choisir ; aucun, la phrase qui le dit. Sans
+/// salarie ni jour, rien a demander encore.
+pub(crate) fn contrat_de_la_saisie(ctx: &Contexte, cle: Option<&IdSalarie>, jour: Option<Jour>, carte_numero: Option<&NumeroContrat>) -> R<ContratDeLaSaisie> {
     let (Some(cle), Some(jour)) = (cle, jour) else { return Ok(ContratDeLaSaisie::RienADemander) };
     let contrats = contrats_au(ctx, cle, jour)?;
     if contrats.is_empty() {
@@ -668,9 +666,8 @@ pub(crate) fn contrat_de_la_saisie(ctx: &Contexte, cle: Option<&IdSalarie>, jour
     if contrats.len() == 1 {
         return Ok(ContratDeLaSaisie::RienADemander);
     }
-    let sien = contrats.iter().find(|c| (carte_numero.is_some() && c.numero.as_ref() == carte_numero) || Some(c.periode.debut()) == carte_debut);
-    if let Some(n) = sien.and_then(|c| c.numero.clone()) {
-        return Ok(ContratDeLaSaisie::LeSien(n));
+    if let Some(n) = carte_numero.filter(|n| contrats.iter().any(|c| c.numero.as_ref() == Some(*n))) {
+        return Ok(ContratDeLaSaisie::LeSien(n.clone()));
     }
     // Chaque contrat se dit en une ligne : son numero et sa periode ; un contrat sans numero ne se designe pas (la charge
     // le nomme par son numero), il ne s'offre pas : la boite dit qu'il recoit son numero a la validation de son
@@ -734,7 +731,7 @@ struct ReponseSaisieDUneAbsence {
 /// rien ne se refuse de l'absence elle-meme (c'est `suspension-enregistrer` qui refuse).
 fn suspension_saisie(ctx: &Contexte, c: ChargeSuspensionSaisie) -> R<ReponseSaisieDUneAbsence> {
     let (cle, illisible) = salarie_de_la_saisie(ctx, c.salarie.as_ref());
-    let contrat = contrat_de_la_saisie(ctx, cle.as_ref(), c.debut, c.carte_numero.as_ref(), c.carte_debut)?;
+    let contrat = contrat_de_la_saisie(ctx, cle.as_ref(), c.debut, c.carte_numero.as_ref())?;
     let motifs = motifs_de_suspension()?.into_iter().map(|m| Choix::de(m.code, m.libelle_dit)).collect();
     let jour = |cle, libelle, v: Option<Jour>| CaseDeLaFiche::de_la_boite(cle, libelle, forme_du_type::<_, Jour>(), "", v.as_ref().and_then(ValeurDeCase::de));
     let mut cases = vec![
@@ -838,7 +835,7 @@ fn jours_a_retirer(ctx: &Contexte, imp: &Imprevu, jours: Option<&[JourARetirer]>
     let Some(jours) = jours.filter(|j| !j.is_empty()) else { return Ok(JoursARetirer { cartes: Vec::new(), nombre: 0 }) };
     let nombre = jours.iter().collect::<BTreeSet<_>>().len();
     let payes = magasin(imprevus::cachets_dans(ctx, imp))?;
-    let mut par_carte: Vec<(Mois, engagement::stock::Identite, Vec<(engagement::ligne::RangDeLigne, Jour)>)> = Vec::new();
+    let mut par_carte: Vec<(Mois, engagement::stock::AdresseDeLaCarte, Vec<(engagement::ligne::RangDeLigne, Jour)>)> = Vec::new();
     for &JourARetirer(j) in jours {
         let ou: Vec<_> = payes.iter().filter_map(|(c, id)| id.as_ref().filter(|_| c.dates.contains(&j)).map(|id| (c, id))).collect();
         if ou.is_empty() {
@@ -2035,7 +2032,7 @@ impl Dit {
 
 /// Un cachet paye pendant l'imprevu, et chacun de ses jours, dit dans son mois (« de novembre 2026 ») ; sur la carte
 /// `en_saisie` (`None` : validee), chacun se retire de sa ligne.
-fn cachet_dit((c, en_saisie): (imprevus::CachetPaye, Option<engagement::stock::Identite>)) -> R<Cachet> {
+fn cachet_dit((c, en_saisie): (imprevus::CachetPaye, Option<engagement::stock::AdresseDeLaCarte>)) -> R<Cachet> {
     let mois_dit = crate::regularisation::de_mois_en_clair(c.mois);
     let mut jours = Vec::new();
     for j in &c.dates {
@@ -2320,14 +2317,15 @@ fn imprevus(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeImprevu
 /// LA CARTE DE L'ECRAN DE `mois` SOUS LAQUELLE SE MONTRE CHAQUE IMPREVU de `imprevus` : celle de son salarie dont le
 /// contrat commence le jour du sien (`Imprevu::contrat_debut`, le contrat qu'il touche) ; aucune quand l'ecran n'a pas
 /// cette carte.
-fn cartes_des_imprevus(ctx: &Contexte, mois: Mois, imprevus: &[Resume]) -> R<Vec<Option<engagement::stock::Identite>>> {
-    let objets = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.du_mois(mois)?;
-    let identites = engagement::stock::identites(&objets);
+fn cartes_des_imprevus(ctx: &Contexte, mois: Mois, imprevus: &[Resume]) -> R<Vec<Option<engagement::stock::AdresseDeLaCarte>>> {
+    let stock = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
+    let objets = stock.du_mois(mois)?;
+    let adresses = stock.adresses_du_mois(mois)?;
     Ok(imprevus
         .iter()
         .map(|r| {
             let (salarie, debut) = r.contrat_touche();
-            identites.iter().find(|i| i.salarie.as_ref() == Some(salarie) && i.debut == Some(debut)).cloned()
+            objets.iter().zip(&adresses).find(|(o, _)| o.carte().salarie.as_ref() == Some(salarie) && o.carte().debut_lu() == Some(debut)).map(|(_, a)| a.clone())
         })
         .collect())
 }
@@ -3399,7 +3397,7 @@ pub(crate) struct FinLue {
     pub contrat: Periode,
     /// La carte du contrat dans l'ecran de son mois, ou mene le geste d'une case qui manque (`la_dire`).
     #[serde(skip)]
-    carte: engagement::stock::Identite,
+    carte: engagement::stock::AdresseDeLaCarte,
     pub en_retard: bool,
     pub numero: Option<NumeroContrat>,
     /// Le libelle de sa nature de contrat.
@@ -3490,13 +3488,17 @@ impl FinASignaler {
 pub(crate) fn fins_a_signaler(ctx: &Contexte, mois: Mois, aujourdhui: Jour) -> R<Vec<FinASignaler>> {
     // Un signalement de fin ne se doit que pour un engagement valide, lu tel qu'il est ecrit (`tels_qu_ecrits`) : un
     // brouillon ne part pas, et ce qui ne fait que lire ne recalcule rien. Un mois sans saisie n'a aucune fin.
-    let saisie = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.vue_du_mois(mois)?;
+    let stock = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
+    let saisie = stock.vue_du_mois(mois)?;
     let cartes: Vec<&engagement::saisie::Carte> = saisie.iter().flat_map(|s| s.engagements.iter()).collect();
     if cartes.is_empty() {
         return Ok(Vec::new());
     }
-    // L'identite de chaque carte dans l'ecran du mois (`stock::identites_des`), ou mene le geste d'une case qui manque.
-    let identites = engagement::stock::identites_des(cartes.iter().map(|c| (c.salarie.clone(), c.debut_lu())).collect());
+    // L'adresse de chaque carte dans l'ecran du mois (`stock::AdresseDeLaCarte`), ou mene le geste d'une case qui manque.
+    let adresses = stock.adresses_du_mois(mois)?;
+    if adresses.len() != cartes.len() {
+        return Err(socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, format!("Défaut du logiciel : les cartes de {} ne s'alignent pas sur ses engagements.", mois.libelle(socle::mois::Graphie::Accentuee))));
+    }
     let journal = envois::journal::lu(&ctx.racine)?;
     let etats = engagement::etats::tels_qu_ecrits(ctx, mois, &journal.departs)?;
     let mut out = Vec::new();
@@ -3555,7 +3557,7 @@ pub(crate) fn fins_a_signaler(ctx: &Contexte, mois: Mois, aujourdhui: Jour) -> R
         let contrat_dit = format!("contrat {}, fin le {}", numero_dit(e.numero.as_ref(), "", "", SANS_NUMERO), contrat.fin().jj_mm_aaaa());
         let avant_signaler = if incomplet { Some(crate::ouverture::aide("a_dire_avant_signaler")?) } else { None };
         let mut fin = FinLue {
-            carte: identites[i].clone(),
+            carte: adresses[i].clone(),
             qui: ctx.nomme(&salarie),
             salarie,
             mois,
@@ -3701,40 +3703,32 @@ pub(crate) fn fins_en_retard_avant(ctx: &Contexte, mois: Mois, aujourdhui: Jour)
 
 // ------------------------------------------------------------ les contrats d'un jour
 
-/// Les contrats de la fiche `cle` qui couvrent `jour`, lus dans les saisies, du plus ancien debut au plus recent.
+/// Les contrats de la fiche `cle` qui couvrent `jour`, du plus ancien debut au plus recent : ceux de ses seuls
+/// engagements, chacun tel qu'il est ecrit (son engagement est un seul objet, qui dit sa fin la plus recente) ; ni ceux
+/// d'un autre salarie, ni un engagement retire ou tout entier repris d'un ancien logiciel. Un imprevu pose d'avance
+/// trouve le contrat d'un mois a venir : aucun fichier n'est ecarte par son mois (un contrat commence avant le logiciel
+/// vit au premier mois ou il est saisi, `Stock::ou_vit`). La fin d'un contrat est une case partagee de sa carte
+/// (`Groupe::Partage`), qu'aucun avenant ne porte : `contrat()` dit deja la plus recente.
 fn contrats_au(ctx: &Contexte, cle: &IdSalarie, jour: Jour) -> R<Vec<ContratAuJour>> {
     let mut sorties: Vec<ContratAuJour> = Vec::new();
-    let mut vus: BTreeSet<(Jour, Option<NumeroContrat>)> = BTreeSet::new();
-    let mut mois = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.mois_saisis(socle::mois::Mois::du_jour(&ctx.aujourdhui))?;
-    mois.reverse();
-    for m in mois {
-        for (c, e) in crate::mois::engagements_du_mois(ctx, m)? {
-            if c != *cle {
-                continue;
-            }
-            let Some(contrat) = e.contrat()? else { continue };
-            // Un contrat paye au mois sans fin ecrite (un CDI qui court) couvre tout jour depuis son debut : c'est sur lui
-            // qu'un arret ou une suspension se pose. Un contrat dont la nature n'est pas encore dite n'est pas tenu pour
-            // paye au mois : il ne couvre que ses bornes. Le mois le plus recent qui le saisit fait foi (une fin ecrite
-            // plus tard l'emporte) : il est retenu, couvrant ou non, avant les mois plus anciens.
-            let mensuel = e.nature.map(droit::natures::NatureDeContrat::proprietes).transpose().map_err(|e| e.reclasser(Classe::Refuse))?.is_some_and(|n| n.mensuelle());
-            if contrat.fin().is_none() && !mensuel {
-                continue;
-            }
-            if !vus.insert((contrat.debut(), e.numero.clone())) {
-                continue;
-            }
-            if !contrat.contient(&jour) {
-                continue;
-            }
-            sorties.push(ContratAuJour {
-                nom: ctx.nomme(cle),
-                numero: e.numero.clone(),
-                periode: contrat,
-                nature: e.nature,
-                validee: e.est_validee(),
-            });
+    let siens = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?
+        .objets()?
+        .into_iter()
+        .filter(|o| o.carte().salarie.as_ref() == Some(cle) && !o.est_non_actif() && !o.importe_seul());
+    for o in siens {
+        let e = o.carte();
+        let Some(contrat) = e.contrat()? else { continue };
+        // Un contrat paye au mois sans fin ecrite (un CDI qui court) couvre tout jour depuis son debut : c'est sur lui
+        // qu'un arret ou une suspension se pose. Un contrat dont la nature n'est pas encore dite n'est pas tenu pour
+        // paye au mois : il ne couvre que ses bornes.
+        let mensuel = e.nature.map(droit::natures::NatureDeContrat::proprietes).transpose().map_err(|e| e.reclasser(Classe::Refuse))?.is_some_and(|n| n.mensuelle());
+        if contrat.fin().is_none() && !mensuel {
+            continue;
         }
+        if !contrat.contient(&jour) {
+            continue;
+        }
+        sorties.push(ContratAuJour { nom: ctx.nomme(cle), numero: e.numero.clone(), periode: contrat, nature: e.nature, validee: o.est_valide() });
     }
     sorties.sort_by(|a, b| a.periode.debut().cmp(&b.periode.debut()));
     Ok(sorties)

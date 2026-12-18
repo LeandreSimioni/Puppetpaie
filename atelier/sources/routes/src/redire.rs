@@ -17,7 +17,7 @@
 //!   compile pas. Une lecture servie qui rassemble des pieces (`mois`, `demarrage`, `historique-ecran`) ne l'a pas : la
 //!   piece qui calcule rend le refus qui renvoie a la demande (`refus_d_attente`), avec le geste qui l'ouvre
 //!   (`la_demande`), sur elle-meme ; ce qui est ecrit se lit. Une fiche montre l'illisible sur sa case, sa seule anomalie
-//!   (`anomalies_de`) ; le bandeau le dit, avec le meme geste (`en_attente`).
+//!   (`anomalies_de`), et la pastille de sa fiche la compte ; l'ouverture le dit (`en_attente`).
 //! - Une cle inconnue ne demande rien et ne bloque rien : elle se garde, et seul l'editeur l'apprend (`non_lus`).
 
 use droit::contexte::{Contexte, RienNAttend, ValeursEnAttente};
@@ -149,7 +149,7 @@ fn capitale(t: &str) -> String {
     c.next().into_iter().flat_map(char::to_uppercase).chain(c).collect()
 }
 
-/// LA PHRASE DE LA DEMANDE, la seule (le bandeau, l'ouverture, chaque refus), quand une valeur au moins attend : la
+/// LA PHRASE DE LA DEMANDE, la seule (l'ouverture, chaque refus), quand une valeur au moins attend : la
 /// premiere nommee (sa fiche, sa case), combien d'autres, et ce qu'il y a a faire.
 fn phrase_d_attente(ctx: &Contexte, a: &[AttenteDUneValeur]) -> R<Option<String>> {
     let Some(p) = a.first() else { return Ok(None) };
@@ -161,9 +161,8 @@ fn phrase_d_attente(ctx: &Contexte, a: &[AttenteDUneValeur]) -> R<Option<String>
     Ok(Some(format!("Une valeur de {} ne se lit plus ({}){} : la saisir de nouveau.", la_fiche(ctx, &p.fiche), libelle(p.fiche.nom(), p.case)?, autres)))
 }
 
-/// LA COMPAGNIE ATTEND-ELLE UNE VALEUR A SAISIR DE NOUVEAU ? La phrase qui le dit (le bandeau de chaque ecran,
-/// `ouverture::BandeauDeLaPage`, avec le geste qui ouvre la demande ; l'ouverture, qui rend la main sans rien relever,
-/// inscrire ni sauvegarder), ou aucune.
+/// LA COMPAGNIE ATTEND-ELLE UNE VALEUR A SAISIR DE NOUVEAU ? La phrase qui le dit (l'ouverture, qui rend la main sans
+/// rien relever, inscrire ni sauvegarder), ou aucune.
 pub(crate) fn en_attente(ctx: &Contexte) -> R<Option<String>> {
     phrase_d_attente(ctx, &en_attente_toutes(ctx))
 }
@@ -222,7 +221,7 @@ pub(crate) fn refus_d_attente(ctx: &Contexte, v: ValeursEnAttente) -> R<socle::e
     Ok(crate::enveloppe::APart { redire: Some(la_demande()), ..Default::default() }.refus(erreur(Classe::ValeurARedire, phrase)))
 }
 
-/// LE GESTE QUI OUVRE LA DEMANDE (`valeurs-illisibles`), le meme au bandeau et sous chaque refus qui y renvoie.
+/// LE GESTE QUI OUVRE LA DEMANDE (`valeurs-illisibles`), le meme sous chaque refus qui y renvoie.
 pub(crate) fn la_demande() -> crate::ecran::AOuvrir<crate::SansCharge> {
     crate::ecran::AOuvrir { dit: "Saisir de nouveau".to_string(), route: Route::ValeursIllisibles, charge: crate::SansCharge {} }
 }

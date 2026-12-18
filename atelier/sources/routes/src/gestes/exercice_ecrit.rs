@@ -385,6 +385,10 @@ pub(crate) fn cloturer(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, annee
         for o in stock.du_mois(m).map_err(|e| e.reclasser(Classe::Refuse))? {
             fichiers_engagements.insert(o.place.fichier);
         }
+        // Une carte qui ne se lit pas est un engagement du mois comme les autres : son fichier part aussi.
+        for c in stock.refusees_du_mois(m).map_err(|e| e.reclasser(Classe::Refuse))? {
+            fichiers_engagements.insert(c.objet.place.fichier);
+        }
     }
     for &f in &fichiers_engagements {
         if let Some(t) = engagement::stock::tel_quel(&ctx.racine, f)? {

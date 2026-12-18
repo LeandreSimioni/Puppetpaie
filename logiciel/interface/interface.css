@@ -747,6 +747,7 @@ details.relire[open] > summary { margin-bottom: 8px; }
 .fil-reponse { margin: calc(var(--pas) / 2) 0 0 calc(2 * var(--pas)); padding: var(--pas); background: var(--gris-leger);
   border-left: 3px solid var(--bord); border-radius: var(--rayon); }
 .fil-reponse.neuve { border-left-color: var(--action); }
+.fil-reponse > .fil-qui + div { white-space: pre-line; }
 .fil-reponse.attente { background: none; border-left-color: transparent; padding-top: 0; padding-bottom: 0; color: var(--discret); }
 
 /* LES CASES, la pièce de la charte : deux pas entre deux rangées de cases, trois entre deux colonnes ; deux groupes de

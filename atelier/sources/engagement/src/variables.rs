@@ -152,7 +152,7 @@ impl VariablesDeLaCompagnie {
         self.noter(
             || Question::PremierEngagement { salarie: cle.clone() },
             || {
-                let objets = crate::stock::Stock::du_dossier(&self.lu.racine, &self.lu.catalogues)?.objets();
+                let objets = crate::stock::Stock::du_dossier(&self.lu.racine, &self.lu.catalogues)?.objets()?;
                 Ok(objets
                     .iter()
                     .filter_map(|o| match o.carte_validee() {
@@ -178,7 +178,7 @@ impl VariablesDeLaCompagnie {
         self.noter(
             || Question::MensuelAvant { salarie: cle.clone(), mois },
             || {
-                let objets: Vec<crate::stock::Objet> = crate::stock::Stock::du_dossier(&self.lu.racine, &self.lu.catalogues)?.objets().into_iter().filter(|o| self.existe(o)).collect();
+                let objets: Vec<crate::stock::Objet> = crate::stock::Stock::du_dossier(&self.lu.racine, &self.lu.catalogues)?.objets()?.into_iter().filter(|o| self.existe(o)).collect();
                 crate::conges::mensuel_avant(&objets, mois, cle)
             },
         )
@@ -188,7 +188,7 @@ impl VariablesDeLaCompagnie {
     pub(crate) fn debut_du_service(&self, e: &crate::saisie::Carte) -> R<socle::date::Jour> {
         self.noter(
             || Question::DebutDuService { carte: e.clone() },
-            || crate::solde::debut_du_service(&crate::stock::Stock::du_dossier(&self.lu.racine, &self.lu.catalogues)?.objets(), e, &*e.nature_lue()?),
+            || crate::solde::debut_du_service(&crate::stock::Stock::du_dossier(&self.lu.racine, &self.lu.catalogues)?.objets()?, e, &*e.nature_lue()?),
         )
     }
 
@@ -201,7 +201,7 @@ impl VariablesDeLaCompagnie {
     pub(crate) fn cartes_validees(&self, mois: Mois, salarie: &IdSalarie) -> R<Vec<crate::saisie::Carte>> {
         self.noter(
             || Question::CartesValidees { mois, salarie: salarie.clone() },
-            || crate::etats::cartes_validees(&*crate::stock::Stock::du_dossier(&self.lu.racine, &self.lu.catalogues)?, mois, salarie, &self.validation),
+            || crate::etats::cartes_validees(&self.lu, &*crate::stock::Stock::du_dossier(&self.lu.racine, &self.lu.catalogues)?, mois, salarie, &self.validation),
         )
     }
 
@@ -215,7 +215,7 @@ impl VariablesDeLaCompagnie {
     pub(crate) fn debuts_des_paies_ecrites(&self, mois: Mois, salarie: &IdSalarie) -> R<Vec<socle::date::Jour>> {
         self.noter(
             || Question::DebutsDesPaiesEcrites { mois, salarie: salarie.clone() },
-            || crate::etats::debuts_des_paies_ecrites(&*crate::stock::Stock::du_dossier(&self.lu.racine, &self.lu.catalogues)?, &self.lu.racine, mois, salarie, &self.validation),
+            || crate::etats::debuts_des_paies_ecrites(&self.lu, &*crate::stock::Stock::du_dossier(&self.lu.racine, &self.lu.catalogues)?, mois, salarie, &self.validation),
         )
     }
 
@@ -244,7 +244,7 @@ impl VariablesDeLaCompagnie {
     pub(crate) fn saisie_des_rangs(&self, mois: Mois, rangs: &[crate::saisie::RangDansLeMois]) -> R<(crate::saisie::VueDuMois, BTreeMap<crate::saisie::RangDansLeMois, usize>, Vec<crate::stock::Objet>)> {
         self.noter(
             || Question::SaisieDesRangs { mois, rangs: rangs.to_vec() },
-            || crate::etats::saisie_des_rangs(&self.lu.racine, &*crate::stock::Stock::du_dossier(&self.lu.racine, &self.lu.catalogues)?, mois, rangs),
+            || crate::etats::saisie_des_rangs(&self.lu, &*crate::stock::Stock::du_dossier(&self.lu.racine, &self.lu.catalogues)?, mois, rangs),
         )
     }
 
@@ -252,7 +252,7 @@ impl VariablesDeLaCompagnie {
     pub(crate) fn du_contrat(&self, salarie: &IdSalarie, numero: &crate::numeros::NumeroContrat) -> R<Option<crate::stock::Objet>> {
         self.noter(
             || Question::DuContrat { salarie: salarie.clone(), numero: numero.clone() },
-            || Ok(crate::stock::Stock::du_dossier(&self.lu.racine, &self.lu.catalogues)?.du_contrat(salarie, numero)),
+            || crate::stock::Stock::du_dossier(&self.lu.racine, &self.lu.catalogues)?.du_contrat(salarie, numero),
         )
     }
 

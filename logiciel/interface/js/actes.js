@@ -26,10 +26,10 @@ function ouvrirGeste(action, mois, sur) {
   if (!action) return;
   // Le dossier d'un contrat signé ailleurs (`DossierDuRang`) : il s'ouvre, et ce qu'on y dépose se dit.
   if (action.chemin) return ouvrirEtDire(action.chemin, action.dit, true);
-  // Un écran qui s'ouvre en boîte : la fiche de sa route le dit (`affichage`), la page le pose ; s'il a écrit, le mois se
-  // relit quand il se ferme.
+  // Un écran qui s'ouvre en boîte : la fiche de sa route le dit (`affichage`), la page le pose ; ce qu'il écrit fait se
+  // relire le mois, comme tout geste (`appelerMoteur`).
   // Le dépôt du mois qu'on vient de fermer part en test tout seul (`tester`, de l'action).
-  if (CATALOGUE[action.route].affichage === "boite") return ouvrirLEcranEnBoite(action, { quandEcrit: rafraichirActions, tester: !!action.tester });
+  if (CATALOGUE[action.route].affichage === "boite") return ouvrirLEcranEnBoite(action, { tester: !!action.tester });
   const m = action.charge.mois || mois;
   // CE QUE L'ACTION FAIT, la route qui la rend le dit (`fait`) : la page suit ce mot.
   switch (action.fait) {
@@ -40,10 +40,9 @@ function ouvrirGeste(action, mois, sur) {
     case "bilan_du_mois": return ouvrirMoisHistorique(m);
     case "cloture": return boiteCloture(action);
     // SA ROUTE, appelée : sa phrase dite, le fichier qu'elle a écrit proposé (`fichier_ecrit`), le document qu'elle fait
-    // regarder ouvert (`a_regarder`) ; une route qui écrit fait se relire le mois.
+    // regarder ouvert (`a_regarder`) ; une route qui écrit fait se relire le mois (`appelerMoteur`).
     case "appeler":
-      return api(action.route, action.charge).then(async (r) => {
-        if (CATALOGUE[action.route].acte !== "lit") await rafraichirActions();
+      return api(action.route, action.charge).then((r) => {
         if (r.fichier_ecrit) proposerLeFichier(r.fichier_ecrit);
         return r.a_regarder ? ouvrirEtDire(r.a_regarder, r.phrase) : dire(r.phrase);
       }, (e) => dire(e, "erreur"));

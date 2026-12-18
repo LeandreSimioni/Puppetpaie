@@ -170,7 +170,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Dire ce que la page montre en s'ouvrant : le bandeau, l'auteur.",
         charge: &super::SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "bandeau (compagnie : son nom, ou null tant que sa fiche ne le dit pas ; erreurs : les erreurs de configuration, toutes fiches comptées ; pour_payer : ce qui manque encore pour payer, ou null ; a_redire : la valeur d'une fiche à saisir de nouveau, ou null, et redire : ce qui ouvre la demande, valeurs-illisibles), auteur (phrase, nom, adresse) ; ce qui dessine une carte ouverte se lit quand elle s'ouvre (trousse-des-cartes)",
+        rend: "bandeau (compagnie : son nom, ou null tant que sa fiche ne le dit pas ; rien d'autre : une erreur ou une valeur à saisir de nouveau se dit sur sa case et dans la pastille de sa fiche), auteur (phrase, nom, adresse) ; ce qui dessine une carte ouverte se lit quand elle s'ouvre (trousse-des-cartes)",
         refus: &[OPERATION],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Lit,
@@ -194,7 +194,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Dire la compagnie, le compte de ses fiches et leurs erreurs.",
         charge: &super::SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "phrase (la compagnie, le compte de ses fiches, ses erreurs), bandeau (comme la route etat le rend : compagnie, erreurs, pour_payer, a_redire, redire) ; elle lit tout ce que la compagnie a écrit : la mise à jour la demande au programme neuf",
+        rend: "phrase (la compagnie, le compte de ses fiches, ses erreurs), bandeau (comme la route etat le rend : compagnie) ; elle lit tout ce que la compagnie a écrit : la mise à jour la demande au programme neuf",
         refus: &[OPERATION],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Lit,
@@ -277,29 +277,19 @@ pub(crate) struct HistoriqueDeLaCompagnie {
 }
 
 /// CE QUE LE BANDEAU DE LA PAGE MONTRE de la configuration : le nom de la compagnie ouverte (`compagnie`, aucun tant que
-/// sa fiche ne le dit pas : qui en gère plusieurs sait dans laquelle il valide), ses erreurs, toutes fiches comptées, ce
-/// qui manque pour payer aujourd'hui. Les fiches se lisent quand on les ouvre
-/// (`fiche`, `liste_des_fiches`).
+/// sa fiche ne le dit pas : qui en gère plusieurs sait dans laquelle il valide), et rien d'autre. Le bandeau est sur
+/// tous les écrans : ce qui manque ou ce qui est faux se dit sur la chose à qui il manque. Une erreur, sur sa case et
+/// dans la pastille de sa fiche (`pastille_de_la_fiche`) ; une valeur qui ne se lit plus, sur sa case
+/// (`redire::anomalies_de`), dans la pastille de sa fiche, et sous chaque refus qu'elle cause, avec le geste qui la
+/// redemande (`redire::refus_d_attente`) ; ce qui manque pour payer, sur sa case, et « Pour démarrer » le nomme.
 #[derive(Debug, Clone, serde::Serialize)]
 pub(crate) struct BandeauDeLaPage {
     compagnie: Option<String>,
-    erreurs: Option<socle::ecran::Pastille>,
-    pour_payer: Option<String>,
-    /// La valeur d'une fiche a saisir de nouveau, tant qu'elle attend (sa fiche, sa case), et ce qui ouvre la demande
-    /// (`redire` : la route `valeurs-illisibles`) ; `null` l'un et l'autre quand rien n'attend.
-    a_redire: Option<String>,
-    redire: Option<crate::ecran::AOuvrir<crate::SansCharge>>,
 }
 
 impl BandeauDeLaPage {
     fn de(c: &ConfigurationDeLaPage) -> BandeauDeLaPage {
-        BandeauDeLaPage {
-            compagnie: c.nom.clone(),
-            erreurs: c.erreurs.clone(),
-            pour_payer: c.pour_payer.clone(),
-            a_redire: c.a_redire.clone(),
-            redire: c.a_redire.as_ref().map(|_| crate::redire::la_demande()),
-        }
+        BandeauDeLaPage { compagnie: c.nom.clone() }
     }
 }
 
@@ -547,8 +537,8 @@ pub(crate) fn choix_d_etablissement(ctx: &Contexte) -> R<Option<Vec<ChoixEtablis
 
 /// Les lignes des autres etablissements demandent-elles leur versement mobilite ? Oui quand le siege en paie un : le
 /// controle des etablissements l'exige alors de chacun (`droit::contexte::controler_etablissements`). Un bareme du jour qui
-/// ne se compose pas ne le demande pas : la configuration s'ouvre quand meme (c'est la qu'on la corrige), et dit pourquoi
-/// (`ConfigurationDeLaPage::pour_payer`, que le meme empilement refuse).
+/// ne se compose pas ne le demande pas : la configuration s'ouvre quand meme (c'est la qu'on la corrige), et « Pour
+/// démarrer » dit ce qui lui manque (`declarations::demarrage::route`).
 pub(crate) fn versement_mobilite_des_etablissements(ctx: &Contexte) -> bool {
     match ctx.bareme_fondu(&ctx.aujourdhui) {
         Ok(Ok(b)) => droit::bareme::versement_mobilite(&b).is_some(),
@@ -729,7 +719,7 @@ pub(crate) fn boite_liee(ctx: &Contexte) -> R<bool> {
 }
 
 /// CE QUE LA CONFIGURATION DIT D'ELLE-MEME, dans la phrase et le bandeau de `etat` et de `configuration` : le nom de la
-/// compagnie, le compte de ses fiches, leurs erreurs (toutes fiches comptees), ce qui manque pour payer aujourd'hui. Une
+/// compagnie, le compte de ses fiches, leurs erreurs (toutes fiches comptees). Une
 /// fiche ne se lit ici que pour ses erreurs ; ses cases se lisent quand on
 /// l'ouvre (`fiche`), les listes quand on les ouvre (`liste_des_fiches`).
 pub(crate) struct ConfigurationDeLaPage {
@@ -737,12 +727,6 @@ pub(crate) struct ConfigurationDeLaPage {
     salaries: usize,
     spectacles: usize,
     erreurs: Option<socle::ecran::Pastille>,
-    /// CE QUI MANQUE POUR PAYER AUJOURD'HUI : le refus du bareme du jour, controle (`Contexte::bareme` : l'effectif, le
-    /// taux AT/MP...), que le bandeau montre ; « Pour démarrer » demande la case (`declarations::demarrage`). Lire
-    /// l'etat de la compagnie n'est pas payer : la paie refuse a son calcul.
-    pour_payer: Option<String>,
-    /// LA VALEUR D'UNE FICHE A SAISIR DE NOUVEAU (`redire::en_attente`), tant qu'elle attend.
-    a_redire: Option<String>,
 }
 
 /// La route `configuration` : sa phrase, et ce que le bandeau en montre.
@@ -778,8 +762,7 @@ fn configuration(ctx: &Contexte) -> R<ConfigurationDeLaPage> {
         du_jour = ctx.au(&ctx.aujourdhui)?;
         &du_jour
     };
-    let jour = ctx.aujourdhui;
-    // LES ERREURS DE CONFIGURATION, toutes fiches comptees, que le bandeau montre (orange) : une valeur saisie et fausse,
+    // LES ERREURS DE CONFIGURATION, toutes fiches comptees, que la phrase de la configuration dit : une valeur saisie et fausse,
     // les memes que la pastille de chaque fiche. Une case vide n'en est jamais une : ce qu'un acte exige, « Pour demarrer »
     // le dit. La fiche de l'employeur se juge avec ses autres etablissements, tels que la fiche les dit en dernier. Une
     // valeur qui ne se lit plus y compte par sa seule anomalie (`fiches::avec_les_illisibles`).
@@ -798,26 +781,14 @@ fn configuration(ctx: &Contexte) -> R<ConfigurationDeLaPage> {
         erreurs += erreurs_de::<droit::fiche::FicheSpectacleDatee>(ctx, k, v.clone())?;
     }
     let erreurs = (erreurs > 0).then(|| socle::ecran::Pastille::de(socle::ecran::EtatDEcran::AFaire, &format!("{} erreur{} de configuration", erreurs, if erreurs > 1 { "s" } else { "" })));
-    // Ce qui manque pour payer se lit sur le bareme du jour, qui ne lit que la fiche Employeur (`Contexte::bareme`) : une
-    // valeur de cette fiche qui ne se lit plus le fait attendre, le bandeau la dit a saisir de nouveau (`a_redire`) ; une
-    // valeur d'une autre fiche ne lui manque pas, et ce qui manque pour payer se dit.
-    let employeur_attend = ctx.rien_n_attend().err().is_some_and(|v| v.0.iter().any(|n| matches!(n.fiche(), droit::fiche::FicheNommee::Entreprise)));
-    let pour_payer = match employeur_attend {
-        true => None,
-        false => match ctx.bareme(&jour) {
-            Ok(_) => None,
-            Err(e) if e.dit_un_manque() => Some(e.phrase),
-            // Une panne (le disque, le socle livre) n'est pas ce qui manque pour payer : elle remonte.
-            Err(e) => return Err(e),
-        },
-    };
+    // CE QUI MANQUE POUR PAYER (le taux AT/MP, l'effectif, la convention) se demande sur la chose a qui il manque : la
+    // case de la fiche Employeur, et « Pour démarrer », qui la nomme (`declarations::demarrage::route`) ; la paie qui en a
+    // besoin le refuse a son calcul. Le bandeau, qui est sur tous les ecrans, ne le redit pas.
     Ok(ConfigurationDeLaPage {
         nom,
         salaries: ctx.salaries.len(),
         spectacles: ctx.spectacles.len(),
         erreurs,
-        pour_payer,
-        a_redire: crate::redire::en_attente(ctx)?,
     })
 }
 
@@ -1909,7 +1880,7 @@ pub(crate) struct NiveauDeSante {
 /// permanents), lus dans le bareme du jour avant son controle (`Contexte::bareme_fondu` : la couche de la convention les
 /// porte, l'effectif n'y change rien), chacun dit par son taux de l'assure seul. Vide quand le bareme n'en porte pas ;
 /// quand il ne se compose pas (le taux AT/MP, la convention, la surcouche), ce qui lui manque (`Err`, la phrase du
-/// manque, celle que la configuration dit : `ConfigurationDeLaPage::pour_payer`).
+/// manque, celle que le bareme du jour refuse).
 pub(crate) fn niveaux_sante(ctx: &Contexte) -> R<Result<Vec<NiveauDeSante>, String>> {
     let pile = match ctx.bareme_fondu(&ctx.aujourdhui) {
         Ok(Ok(p)) => p,

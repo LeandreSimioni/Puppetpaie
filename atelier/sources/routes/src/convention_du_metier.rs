@@ -442,9 +442,11 @@ fn compte_de_la_carte(
     let en_cours = match carte {
         crate::mois::CarteVisee::Neuve(n) => engagement::minima::CarteDuCompte::Neuve(*n),
         crate::mois::CarteVisee::Ecrite(id) => {
-            let ecran = || engagement::stock::hors_du_mois(mois, id, id.nommee(ctx).as_deref());
-            let i = engagement::saisie::RangDansLeMois::du_premier(&ids, |x| x == id).ok_or_else(ecran)?;
-            engagement::minima::CarteDuCompte::Ecrite(i.dans(&vue.engagements).ok_or_else(ecran)?)
+            let i = crate::mois::rang_a_l_adresse(ctx, mois, &ids, id)?;
+            let carte = i.dans(&vue.engagements).ok_or_else(|| {
+                socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, format!("Défaut du logiciel : les cartes de {} ne s'alignent pas sur ses engagements.", mois.libelle(socle::mois::Graphie::Accentuee)))
+            })?;
+            engagement::minima::CarteDuCompte::Ecrite(carte)
         }
     };
     let nature_et_contrat = en_cours.nature_et_contrat();

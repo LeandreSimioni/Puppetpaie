@@ -43,6 +43,7 @@ function route(programme, nom, racine) {
   if (racine) args.push("--racine", racine);
   const r = JSON.parse(lancer(programme, args, JSON.stringify({ route: nom, charge: {} })));
   if (!r.ok) throw new Error(`la route « ${nom} »${racine ? ` sur ${path.basename(racine)}` : ""} refuse : ${JSON.stringify(r).slice(0, 300)}`);
+  return r.resultat;
 }
 
 const version = (inst) => fs.readFileSync(path.join(inst, "logiciel", "VERSION"), "utf8").trim();
@@ -92,7 +93,13 @@ function principal() {
 
   // La neuve, à la place de l'ancienne : l'accueil, puis chaque compagnie que l'ancienne a ouverte.
   for (const p of fs.readdirSync(dossier)) fs.chmodSync(path.join(dossier, p), 0o755);
-  route(moteur, "compagnies");
+  // L'installation d'avant n'a pas accepté les conditions d'utilisation de la neuve : son accueil ne montre qu'elles,
+  // et rien ne se ferme d'autre ; acceptées, il rend ses compagnies.
+  if (!fs.existsSync(path.join(inst, ".conditions.json")) && !route(moteur, "compagnies").conditions) {
+    throw new Error(`la ${neuve} ne montre pas les conditions d'utilisation à l'installation d'avant`);
+  }
+  route(moteur, "conditions-accepter");
+  if (route(moteur, "compagnies").conditions) throw new Error(`la ${neuve} redemande les conditions d'utilisation acceptées`);
   for (const c of compagnies) {
     route(moteur, "ouverture", c);
     route(moteur, "configuration", c);

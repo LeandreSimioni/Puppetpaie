@@ -122,6 +122,12 @@ async function parcourir(nom, lancer, adresse, archives) {
     };
 
     await page.goto(`${adresse}/demo/`);
+    // La démo est une installation neuve à chaque visite : son accueil ne montre d'abord que les conditions
+    // d'utilisation, et « J'accepte » mène aux tuiles (le cadre se relit ; le disque en mémoire reste).
+    const accepter = page.frameLocator("#cadre").getByRole("button", { name: "J'accepte", exact: true });
+    await attendre("les conditions d'utilisation de la démo", async () => (await page.isVisible("#cadre")) && (await accepter.count()) > 0, DEMARRAGE_MS);
+    await accepter.click({ timeout: GESTE_MS });
+    process.stderr.write("— les conditions d'utilisation de la démo sont acceptées\n");
     await attendre("l'accueil de la démo", async () => {
       const c = page.frameLocator("#cadre");
       return (await page.isVisible("#cadre")) && (await c.locator(".tuile", { hasText: "Fil de Fer" }).count()) > 0;

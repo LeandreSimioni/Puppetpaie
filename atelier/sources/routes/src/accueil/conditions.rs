@@ -1,0 +1,279 @@
+//! LES CONDITIONS D'UTILISATION : celles du site (`atelier/site/utilisation/index.html`, puppetpaie.fr/utilisation/),
+//! le meme fichier, pris tel quel dans le moteur a sa compilation (`include_str!`) : il n'y a qu'un texte, et le
+//! logiciel montre celui que le site publie, sans en ecrire une phrase. Toute installation (l'installeur, l'archive
+//! portable, Linux, la demo) passe par l'accueil : tant que l'installation ne les a pas acceptees, `compagnies` ne rend
+//! qu'elles, entieres, et le geste « J'accepte » (`conditions-accepter`) ; `logiciel-ou` ne rend rien.
+//!
+//! L'ACCEPTATION s'ecrit dans l'installation, a cote de `logiciel/` (`.conditions.json` : la version acceptee et le
+//! jour), ou la mise a jour ne touche pas. La version est l'empreinte du texte lu (ses mots, pas la mise en page du
+//! fichier) : des conditions qui changent ont une autre version, et se redemandent a l'ouverture suivante de l'accueil.
+//! Un fichier qui ne se lit pas n'est pas une acceptation : les conditions se redemandent, et l'echec se note.
+
+use std::path::Path;
+
+use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
+
+use socle::date::Jour;
+use socle::echec::{erreur, Classe, R};
+use super::{ChargeDeLAccueil, ChoixDeLAccueil, EcranDesTuiles, ValeursDeLAccueil};
+use crate::catalogue::{Affiche, Route};
+use crate::ecran::{ApresLeGeste, EcranRendu, RangDeLEcran};
+use crate::enveloppe::{Dite, Phrase};
+use crate::imprevus::GesteDeRoute;
+use crate::SansCharge;
+
+/// La page des conditions du site, telle qu'elle part sur puppetpaie.fr (`atelier/site/LISEZ-MOI.md` : le site se copie
+/// tel quel) : le seul texte des conditions.
+const PAGE: &str = include_str!("../../../../site/utilisation/index.html");
+
+/// Le fichier de l'installation qui dit les conditions acceptees.
+const FICHIER: &str = ".conditions.json";
+
+const J_ACCEPTE: Affiche = Affiche::new("J'accepte");
+
+/// LA VERSION DES CONDITIONS : l'empreinte (SHA-256, en hexadecimal) de leur texte lu, mots et ordre.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(transparent)]
+pub(crate) struct VersionDesConditions(String);
+
+/// LES CONDITIONS D'UTILISATION LUES dans la page du site : leur titre, ce qui le suit avant la premiere partie (la date,
+/// le preambule), chaque partie (son titre, ses paragraphes), et leur version.
+#[derive(Debug)]
+pub(crate) struct ConditionsDUtilisation {
+    titre: String,
+    tete: Vec<String>,
+    parties: Vec<(String, Vec<String>)>,
+    version: VersionDesConditions,
+}
+
+/// CE QUE L'INSTALLATION A ACCEPTE (`.conditions.json`) : la version des conditions, et le jour.
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct AcceptationDesConditions {
+    version: VersionDesConditions,
+    jour: Jour,
+}
+
+/// Ce que rend `compagnies` tant que les conditions ne sont pas acceptees : leur version, et l'ecran qui les montre avec
+/// le geste « J'accepte ».
+#[derive(Debug, Serialize)]
+pub(crate) struct ConditionsAAccepter {
+    phrase: Phrase,
+    conditions: VersionDesConditions,
+    #[serde(flatten)]
+    ecran: EcranDesTuiles,
+}
+
+/// Ce que rend `conditions-accepter` : la page se relit entiere (l'accueil, ses compagnies).
+#[derive(Debug, Serialize)]
+pub(crate) struct Acceptees {
+    phrase: Phrase,
+    apres: ApresLeGeste,
+}
+
+impl Dite for ConditionsAAccepter {
+    fn phrase(&self) -> &Phrase {
+        &self.phrase
+    }
+}
+
+impl Dite for Acceptees {
+    fn phrase(&self) -> &Phrase {
+        &self.phrase
+    }
+}
+
+/// Une balise de bloc de la page : ce qui s'y lit.
+#[derive(Debug, Clone, Copy)]
+enum Bloc {
+    Titre,
+    Partie,
+    Paragraphe,
+    /// Le pied de la page (ses liens vers les autres pages du site) : il n'est pas des conditions.
+    Pied,
+}
+
+fn defaut(quoi: &str) -> socle::echec::Echec {
+    erreur(Classe::DefautDuLogiciel, format!("Les conditions d'utilisation livrées ne se lisent pas ({}). Le signaler.", quoi))
+}
+
+/// LE TEXTE D'UN BLOC : ses entites ecrites en caracteres, ses blancs (retours a la ligne du fichier compris) reduits a
+/// un seul ; l'espace insecable reste insecable. Une entite que ce lecteur ne connait pas ne se devine pas.
+fn texte_du_bloc(brut: &str) -> R<String> {
+    let mut s = String::new();
+    let mut reste = brut;
+    while let Some(a) = reste.find('&') {
+        s.push_str(&reste[..a]);
+        let apres = &reste[a + 1..];
+        let fin = apres.find(';').ok_or_else(|| defaut("une entité sans « ; »"))?;
+        s.push(match &apres[..fin] {
+            "nbsp" => '\u{a0}',
+            "amp" => '&',
+            "lt" => '<',
+            "gt" => '>',
+            "quot" => '"',
+            "apos" | "#39" => '\'',
+            "rsquo" => '’',
+            "laquo" => '«',
+            "raquo" => '»',
+            "hellip" => '…',
+            autre => return Err(defaut(&format!("l'entité « &{}; »", autre))),
+        });
+        reste = &apres[fin + 1..];
+    }
+    s.push_str(reste);
+    Ok(s.split_ascii_whitespace().collect::<Vec<_>>().join(" "))
+}
+
+/// Ce que la page dit hors d'un bloc : des blancs, rien d'autre.
+fn hors_des_blocs(texte: &str) -> R<()> {
+    match texte.trim().is_empty() {
+        true => Ok(()),
+        false => Err(defaut(&format!("du texte hors d'un paragraphe : « {} »", texte.trim()))),
+    }
+}
+
+/// LES CONDITIONS LUES DANS `page` : le contenu de `<main>`, bloc par bloc (`h1`, `h2`, `p`), le texte d'un lien qu'un
+/// bloc contient compris, le pied (`p class="pied"`) en moins. Hors des blocs, seul le logo (un lien autour de son
+/// dessin, sans texte). Toute autre balise (une liste, un `h3`), et tout texte hors d'un bloc, se refusent au lieu de se
+/// perdre : le texte des conditions ne peut pas en perdre un mot (`les_conditions_du_site_se_lisent` le tient avant
+/// qu'il parte).
+fn lire(page: &str) -> R<ConditionsDUtilisation> {
+    let debut = page.find("<main>").ok_or_else(|| defaut("pas de <main>"))? + "<main>".len();
+    let fin = debut + page[debut..].find("</main>").ok_or_else(|| defaut("pas de </main>"))?;
+    let corps = &page[debut..fin];
+    let mut blocs: Vec<(Bloc, String)> = Vec::new();
+    let mut ouvert: Option<(Bloc, String)> = None;
+    let mut i = 0;
+    while let Some(rel) = corps[i..].find('<') {
+        let lt = i + rel;
+        match ouvert.as_mut() {
+            Some((_, texte)) => texte.push_str(&corps[i..lt]),
+            None => hors_des_blocs(&corps[i..lt])?,
+        }
+        let gt = lt + corps[lt..].find('>').ok_or_else(|| defaut("une balise sans « > »"))?;
+        let balise = &corps[lt + 1..gt];
+        i = gt + 1;
+        let fermante = balise.starts_with('/');
+        let nom: String = balise.trim_start_matches('/').chars().take_while(|c| c.is_ascii_alphanumeric()).collect();
+        let bloc = match nom.as_str() {
+            "h1" => Some(Bloc::Titre),
+            "h2" => Some(Bloc::Partie),
+            "p" if balise.contains("class=\"pied\"") => Some(Bloc::Pied),
+            "p" => Some(Bloc::Paragraphe),
+            _ => None,
+        };
+        match (bloc, fermante) {
+            (Some(b), false) => {
+                if ouvert.is_some() {
+                    return Err(defaut("un bloc dans un bloc"));
+                }
+                ouvert = Some((b, String::new()));
+            }
+            (Some(_), true) => {
+                let (b, brut) = ouvert.take().ok_or_else(|| defaut("un bloc fermé sans être ouvert"))?;
+                blocs.push((b, texte_du_bloc(&brut)?));
+            }
+            // Un lien : dans un bloc, son texte en est ; hors des blocs, celui du logo.
+            (None, _) if nom == "a" => {}
+            // Le dessin du logo, hors des blocs : il n'a pas de texte.
+            (None, _) if ouvert.is_none() && matches!(nom.as_str(), "svg" | "path" | "circle") => {}
+            (None, _) => return Err(defaut(&format!("la balise « <{}> », que ce lecteur ne connaît pas", balise))),
+        }
+    }
+    if ouvert.is_some() {
+        return Err(defaut("un bloc qui ne se ferme pas"));
+    }
+    hors_des_blocs(&corps[i..])?;
+    let mut blocs = blocs.into_iter().filter(|(b, _)| !matches!(b, Bloc::Pied));
+    let titre = match blocs.next() {
+        Some((Bloc::Titre, t)) => t,
+        _ => return Err(defaut("pas de titre en tête")),
+    };
+    let mut tete = Vec::new();
+    let mut parties: Vec<(String, Vec<String>)> = Vec::new();
+    for (b, t) in blocs {
+        match (b, parties.last_mut()) {
+            (Bloc::Partie, _) => parties.push((t, Vec::new())),
+            (Bloc::Paragraphe, Some((_, ps))) => ps.push(t),
+            (Bloc::Paragraphe, None) => tete.push(t),
+            (Bloc::Titre, _) => return Err(defaut("un second titre")),
+            (Bloc::Pied, _) => {}
+        }
+    }
+    if parties.is_empty() {
+        return Err(defaut("aucune partie"));
+    }
+    let mut empreinte = Sha256::new();
+    for ligne in std::iter::once(&titre).chain(&tete).chain(parties.iter().flat_map(|(t, ps)| std::iter::once(t).chain(ps))) {
+        empreinte.update(ligne.as_bytes());
+        empreinte.update(b"\n");
+    }
+    let version = VersionDesConditions(socle::fichiers::hexa(&empreinte.finalize()));
+    Ok(ConditionsDUtilisation { titre, tete, parties, version })
+}
+
+/// Les conditions que ce logiciel livre.
+pub(crate) fn livrees() -> R<ConditionsDUtilisation> {
+    lire(PAGE)
+}
+
+/// L'installation `inst` a-t-elle accepte les conditions `c` (celles-ci, pas une version d'avant) ?
+fn acceptees_de(inst: &Path, c: &ConditionsDUtilisation) -> bool {
+    let p = inst.join(FICHIER);
+    if !p.exists() {
+        return false;
+    }
+    match socle::forme::lire_fichier::<AcceptationDesConditions>(&p, "Le fichier des conditions acceptées ne se lit pas.") {
+        Ok(a) => a.version == c.version,
+        Err(e) => {
+            socle::echec::noter_echec(e.classe, &e.en_lignes());
+            false
+        }
+    }
+}
+
+/// L'installation `inst` a-t-elle accepte les conditions que ce logiciel livre ?
+pub(crate) fn acceptees(inst: &Path) -> R<bool> {
+    Ok(acceptees_de(inst, &livrees()?))
+}
+
+/// CE QUE `compagnies` REND TANT QUE L'INSTALLATION `inst` N'A PAS ACCEPTE LES CONDITIONS : elles, entieres, un rang par
+/// partie, et le geste « J'accepte » a leur fin ; acceptees : rien (les compagnies se rendent).
+pub(crate) fn a_accepter(inst: &Path) -> R<Option<ConditionsAAccepter>> {
+    let c = livrees()?;
+    if acceptees_de(inst, &c) {
+        return Ok(None);
+    }
+    let mut rangs = vec![RangDeLEcran::dit(c.titre, c.tete)];
+    rangs.extend(c.parties.into_iter().map(|(titre, ps)| RangDeLEcran::dit(titre, ps)));
+    let accepter = GesteDeRoute::avec_cases(Route::ConditionsAccepter, ChargeDeLAccueil::Rien(SansCharge {}), J_ACCEPTE, Vec::new(), ValeursDeLAccueil::default(), ChoixDeLAccueil::default()).principal();
+    Ok(Some(ConditionsAAccepter {
+        phrase: Phrase::fixe("Lisez et acceptez les conditions d'utilisation avant d'utiliser le logiciel."),
+        conditions: c.version,
+        ecran: EcranRendu { rangs, gestes: vec![accepter], gestes_a_la_fin: true, ..EcranRendu::vide() },
+    }))
+}
+
+/// `conditions-accepter` : l'installation `inst` accepte les conditions que ce logiciel livre, aujourd'hui.
+pub(crate) fn accepter(inst: &Path) -> R<Acceptees> {
+    let c = livrees()?;
+    let a = AcceptationDesConditions { version: c.version, jour: crate::fiches::aujourd_hui() };
+    socle::ecriture::ecrire_json(&inst.join(FICHIER), &a, 2)?;
+    Ok(Acceptees { phrase: Phrase::fixe("Conditions d'utilisation acceptées."), apres: ApresLeGeste::Rouvrir })
+}
+
+#[cfg(test)]
+mod tests {
+    /// La page du site se lit : un titre, des parties, chacune avec ce qu'elle dit. Ce que le lecteur ne connaît pas
+    /// (une liste, du texte hors d'un paragraphe) se refuse au lieu de se perdre.
+    #[test]
+    fn les_conditions_du_site_se_lisent() {
+        let c = super::livrees().unwrap();
+        assert!(!c.titre.is_empty() && !c.tete.is_empty());
+        assert!(c.parties.iter().all(|(t, ps)| !t.is_empty() && !ps.is_empty()));
+        assert!(super::lire("<main><h1>T</h1><h2>P</h2><p>a</p><ul><li>b</li></ul></main>").is_err());
+        assert!(super::lire("<main><h1>T</h1><h2>P</h2><p>a</p>b</main>").is_err());
+    }
+}

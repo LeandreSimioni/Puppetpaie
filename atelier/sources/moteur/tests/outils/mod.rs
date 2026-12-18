@@ -103,11 +103,12 @@ pub fn paie_ecrite(racine: &Path, mois: &str, salarie: &str, numero: Option<&str
     f["paies"].as_array().into_iter().flatten().find(|e| e["salarie"] == salarie && numero.is_none_or(|n| e["numero"] == n)).map(|e| e["presente"].clone()).unwrap_or(Value::Null)
 }
 
-/// LA CARTE DE `salarie` OUVERTE AU MOIS `mois`, comme d'un clic : l'aperçu du mois nomme sa carte (une carte validée
-/// n'y est que sa ligne), l'aperçu de cette carte rend sa paie entière.
+/// LA CARTE DE `salarie` OUVERTE AU MOIS `mois`, comme d'un clic : l'aperçu du mois nomme sa carte par son adresse
+/// (une carte validée n'y est que sa ligne), l'aperçu de cette carte rend sa paie entière.
 pub fn carte_ouverte(racine: &Path, mois: &str, salarie: &str, jour: &str) -> Value {
+    let id = serde_json::to_value(adresse(racine, le_mois(mois), salarie, None)).unwrap();
     let a = route(racine, "apercu", serde_json::json!({"mois": mois}), jour);
-    let id = reussi(&a)["paies"].as_array().unwrap().iter().find(|p| p["engagement"]["salarie"] == salarie).map(|p| p["engagement"].clone()).unwrap_or_else(|| panic!("la carte de {} en {} : {}", salarie, mois, a));
+    assert!(reussi(&a)["paies"].as_array().unwrap().iter().any(|p| p["engagement"] == id), "la carte de {} en {} : {}", salarie, mois, a);
     let a = route(racine, "apercu", serde_json::json!({"mois": mois, "engagement": id}), jour);
     reussi(&a)["paies"][0].clone()
 }
@@ -174,12 +175,12 @@ pub fn saisie(racine: &Path, mois: socle::mois::Mois) -> Value {
 }
 
 /// « Valider l'engagement » sur la carte du premier engagement en saisie de `salarie` que l'ecran de `mois` montre,
-/// telle qu'elle est enregistree (son identite).
+/// telle qu'elle est enregistree (son adresse).
 pub fn valider_la_carte(racine: &Path, mois: socle::mois::Mois, salarie: &str, jour: &str) -> Value {
     let vue = socle::ecriture::en_valeur(&stock(racine).vue_du_mois(mois).unwrap().unwrap());
     let es = vue["engagements"].as_array().unwrap();
     let k = es.iter().position(|e| e["salarie"] == salarie && e["valide"].is_null()).expect("une carte en saisie");
-    route(racine, "valider-engagement", json!({"mois": mois, "engagement": identite_a(racine, mois, k)}), jour)
+    route(racine, "valider-engagement", json!({"mois": mois, "engagement": adresse_a(racine, mois, k)}), jour)
 }
 
 /// La valeur d'une case telle que la porte la prend : une ligne de la vue porte l'etiquette de sa forme (`forme`), que
@@ -199,7 +200,7 @@ fn a_la_porte(case: &str, v: &Value) -> Value {
     }
 }
 
-/// LA CARTE `saisie` ECRITE D'UN APPEL (`enregistrer-saisie`) : sur l'engagement `engagement` (son identite), ou sur une
+/// LA CARTE `saisie` ECRITE D'UN APPEL (`enregistrer-saisie`) : sur l'engagement `engagement` (son adresse), ou sur une
 /// carte neuve de sa nature ; sa nature, son salarie, chaque case qu'elle dit, puis, d'un second appel, chaque case du
 /// brouillon qu'elle ne dit pas, videe. Rend la derniere reponse, ou le premier refus.
 pub fn saisir(racine: &Path, mois: &str, engagement: Option<&Value>, saisie: &Value, jour: &str) -> Value {
@@ -234,7 +235,7 @@ pub fn saisir(racine: &Path, mois: &str, engagement: Option<&Value>, saisie: &Va
     route(racine, "enregistrer-saisie", json!({"mois": mois, "carte": {"ecrite": r["resultat"]["engagement"]}, "changements": restes}), jour)
 }
 
-/// « MODIFIER L'ENGAGEMENT » `engagement` (son identite) de `mois` : chaque case que `cases` dit, posee (`null` la vide),
+/// « MODIFIER L'ENGAGEMENT » `engagement` (son adresse) de `mois` : chaque case que `cases` dit, posee (`null` la vide),
 /// dans son brouillon (`enregistrer-saisie`), puis le brouillon ecrit (`modifier-engagement`), avec `confirme` et `jour` ;
 /// rend le premier refus, ou la reponse de `modifier-engagement`. Ce que la vue d'un mois deduit, ou dit de l'engagement
 /// ecrit, n'est pas une case : `cases` peut etre une carte de la vue, renvoyee ; elle ecrit chacune de ses cases, nulle
@@ -265,12 +266,12 @@ pub fn valider(racine: &Path, mois: &str, engagement: Option<&Value>, saisie: &V
     route(racine, "valider-engagement", json!({"mois": mois, "engagement": r["resultat"]["engagement"]}), jour)
 }
 
-/// L'identite (`engagement::stock::identites`) de la carte du premier engagement de `salarie` dans l'ecran de `mois`
-/// (de numero `numero` s'il est dit).
-pub fn identite(racine: &Path, mois: socle::mois::Mois, salarie: &str, numero: Option<&str>) -> engagement::stock::Identite {
+/// L'adresse (`engagement::stock::AdresseDeLaCarte`) de la carte du premier engagement de `salarie` dans l'ecran de
+/// `mois` (de numero `numero` s'il est dit).
+pub fn adresse(racine: &Path, mois: socle::mois::Mois, salarie: &str, numero: Option<&str>) -> engagement::stock::AdresseDeLaCarte {
     let vue = socle::ecriture::en_valeur(&stock(racine).vue_du_mois(mois).unwrap().unwrap());
     let k = vue["engagements"].as_array().unwrap().iter().position(|e| e["salarie"] == salarie && numero.is_none_or(|n| e["numero"] == n)).expect("la carte");
-    identite_a(racine, mois, k)
+    adresse_a(racine, mois, k)
 }
 
 /// CE QUE LE CONTRAT DE `salarie` A A FAIRE dans la boite des contrats (`signature-apercu`) : la part que son rang
@@ -283,9 +284,20 @@ pub fn part_du_salarie(boite: &Value, salarie: &str) -> Option<Value> {
         .find(|p| A_FAIRE.iter().flat_map(|k| p[*k].as_array().into_iter().flatten()).any(|x| x == salarie || x["salarie"] == salarie))
 }
 
-/// L'identite de la `k`-ieme carte de l'ecran de `mois`.
-pub fn identite_a(racine: &Path, mois: socle::mois::Mois, k: usize) -> engagement::stock::Identite {
-    engagement::stock::identites(&stock(racine).du_mois(mois).unwrap()).swap_remove(k)
+/// L'adresse de la carte de `salarie` dans l'ecran de `mois` dont le contrat commence le jour `debut` (`Carte::debut_lu`,
+/// aucun : une carte sans debut ni jours).
+pub fn adresse_du(racine: &Path, mois: socle::mois::Mois, salarie: &str, debut: Option<&str>) -> engagement::stock::AdresseDeLaCarte {
+    let objets = stock(racine).du_mois(mois).unwrap();
+    let o = objets
+        .iter()
+        .find(|o| o.carte().salarie.as_ref().is_some_and(|s| s.as_str() == salarie) && o.carte().debut_lu() == debut.map(le_jour))
+        .expect("la carte");
+    engagement::stock::AdresseDeLaCarte::de_l_engagement(o, mois).expect("son numero")
+}
+
+/// L'adresse de la `k`-ieme carte de l'ecran de `mois`.
+pub fn adresse_a(racine: &Path, mois: socle::mois::Mois, k: usize) -> engagement::stock::AdresseDeLaCarte {
+    engagement::stock::AdresseDeLaCarte::de_l_engagement(&stock(racine).du_mois(mois).unwrap()[k], mois).expect("son numero")
 }
 
 /// Le stock des engagements de la compagnie de `racine`, tel que ses fichiers le disent maintenant.

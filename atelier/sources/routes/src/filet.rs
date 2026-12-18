@@ -77,7 +77,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "La boîte « Un problème, une idée ? » : le message, ses captures, vos messages.",
         charge: &ChargeDeLaBoite::CHARGE,
         exemple: r#"{"ecran":"Engagements"}"#,
-        rend: "titre, les cases du message et des captures, le geste qui l'envoie (sa charge porte ecran), le fil de vos messages, les plus récents d'abord, une poignée (chacun sa question et son jour, et sous elle la réponse de l'éditeur, son jour et « Nouvelle » tant qu'elle n'est pas lue, ou où en est son départ), et s'il y en a d'autres, le rang « Voir les autres » qui se déplie sur eux (autres : ces messages seuls), en_se_montrant (signalements-lus, quand des réponses ne sont pas lues), reponses_dit, en_cours",
+        rend: "titre, les cases du message et des captures, le geste qui l'envoie (sa charge porte ecran), le fil : vos messages, les plus récents d'abord, une poignée (chacun sa question et son jour, et sous elle la réponse de l'éditeur, son jour et « Nouvelle » tant qu'elle n'est pas lue, ou où en est son départ), et s'il y en a d'autres, le rang « Voir les autres » qui se déplie sur eux (autres : ces messages seuls), en_se_montrant (signalements-lus, quand des réponses ne sont pas lues), reponses_dit, en_cours",
         refus: &[OPERATION, FORME],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Lit,
@@ -115,7 +115,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Montrer les incidents gardés sur ce poste, chacun tel qu'il part chez l'éditeur.",
         charge: &ChargeCeQuiPart::CHARGE,
         exemple: r#"{}"#,
-        rend: "l'écran « Ce qui part chez l'éditeur » : la case qui coupe ou rétablit l'envoi des incidents (diagnostic-regler), le geste qui les efface (incidents-oublier), un rang par sorte d'incident gardée, les plus récentes d'abord, une poignée (« Voir les autres » se déplie sur le reste : autres), chacun se dépliant sur ce qui part de lui (empreinte : un rang par incident, ce qui part, mot pour mot) ; le nombre de paies d'une année et le numéro du poste, tels qu'ils partent",
+        rend: "l'écran « Ce qui part chez l'éditeur » : la case qui coupe ou rétablit l'envoi des incidents (diagnostic-regler), le geste qui les efface (incidents-oublier), un rang par sorte d'incident gardée, les plus récentes d'abord, une poignée (« Voir les autres » se déplie sur le reste : autres), chacun se dépliant sur ce qui part de lui (empreinte : un rang par incident, ce qui part, mot pour mot) ; le nombre de paies d'une année et le numéro du poste, tels qu'ils partent, et ce qui part pour demander les messages de l'éditeur (le numéro du poste et sa version)",
         refus: &[OPERATION, FORME],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Lit,
@@ -159,7 +159,7 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
 /// UNE ROUTE DE CE MODULE, SANS COMPAGNIE (l'accueil, la ligne de commande sans `--racine`) : la boite du poste de
 /// l'installation (`problemes::boite_du_poste`) ; aucune compagnie n'est lue, le message part sans ses renseignements.
 /// Les reponses de l'editeur ne se relevent pas ici (une route qui lit ne fait que lire) : a l'ouverture d'une compagnie,
-/// et au lancement de la fenetre (`relever_en_fond`).
+/// et au lancement de la fenetre (`relever_en_fond`) ; ses messages au poste, a l'ouverture d'une compagnie seulement.
 pub(crate) fn route_sans_compagnie(o: &super::enveloppe::Options, nom: Route, charge: &Charge) -> R<Rendu> {
     let boite = problemes::boite_du_poste(&super::accueil::installation(o));
     std::fs::create_dir_all(boite.dossier()).map_err(|e| socle::echec::du_disque(boite.dossier(), &e))?;
@@ -168,7 +168,9 @@ pub(crate) fn route_sans_compagnie(o: &super::enveloppe::Options, nom: Route, ch
 
 /// LES REPONSES DE L'EDITEUR A LA BOITE DU POSTE de l'installation, relevees en fond au lancement de la fenetre, comme la
 /// mise a jour se cherche (`compagnie::maj::chercher_en_fond`) : l'accueil n'ouvre aucune compagnie qui les releverait.
-/// Rien ne part s'il n'en attend aucune ; un releve qui echoue se note au journal du moteur.
+/// Aucune reponse ne se demande s'il n'en attend aucune ; un releve qui echoue se note au journal du moteur. Les messages
+/// de l'editeur au poste ne se demandent pas ici : seulement a l'ouverture d'une compagnie, sous son interrupteur
+/// (`problemes::relever_messages`), ce que son ecran « Ce qui part » dit (« À chaque ouverture »).
 pub fn relever_en_fond() {
     let boite = problemes::boite_du_poste(&super::accueil::installation(&super::enveloppe::Options::sans_compagnie()));
     crate::en_fond(move || {
@@ -313,15 +315,21 @@ fn non_lues(liste: &[problemes::SignalementVu]) -> usize {
     liste.iter().filter(|s| s.garde.reponse.is_some() && s.garde.lu != Some(true)).count()
 }
 
-/// Ce que dit le bouton du bandeau des reponses non lues : leur compte, aucune phrase sans elles.
-fn reponses_dit(non_lues: usize) -> Option<String> {
-    (non_lues > 0).then(|| socle::ecran::compte(non_lues, "réponse", "réponses"))
+/// Ce que dit le bouton du bandeau des reponses non lues : leur compte, aucune phrase sans elles. Les messages de l'editeur
+/// se montrent dans la boite de l'ouverture (`crate::messages`), pas ici.
+fn reponses_dit(reponses: usize) -> Option<String> {
+    (reponses > 0).then(|| socle::ecran::compte(reponses, "réponse", "réponses"))
 }
 
 /// Le bouton du bandeau (`BoutonDuFilet`), depuis la boite du poste.
 pub(crate) fn bouton_du_filet(boite: &problemes::BoiteDuPoste) -> R<BoutonDuFilet> {
     let n = non_lues(&problemes::signalements(boite)?);
-    Ok(BoutonDuFilet { phrase: socle::phrase!("Réponses non lues : {}.", n), titre: Place::Signaler.nom(), survol: "Écrire à l'éditeur : un problème, ce qui vous manque.", reponses_dit: reponses_dit(n) })
+    Ok(BoutonDuFilet {
+        phrase: socle::phrase!("Réponses non lues : {}.", n),
+        titre: Place::Signaler.nom(),
+        survol: "Écrire à l'éditeur : un problème, ce qui vous manque.",
+        reponses_dit: reponses_dit(n),
+    })
 }
 
 /// CE QUE REND `signalements` : la boite « Un problème, une idée ? » telle qu'on la voit et la saisit (son titre, la case
@@ -494,7 +502,7 @@ fn route_de(boite: &problemes::BoiteDuPoste, compagnie: Option<&Path>, nom: Rout
         Route::SignalementsLus => {
             let SansCharge {} = charge.lire()?;
             let n = problemes::signalements_lus(boite)?;
-            en_json(Compte { phrase: socle::phrase!("Réponses marquées lues : {}.", n), retires: None, lues: Some(n) })
+            en_json(Compte { phrase: socle::phrase!("Réponses de l'éditeur marquées lues : {}.", n), retires: None, lues: Some(n) })
         }
         autre => Err(super::enveloppe::route_inconnue(autre.nom())),
     }
@@ -709,6 +717,11 @@ fn ce_qui_part(racine: &Path, autres: bool) -> R<CeQuiPart> {
         Ok(s) => s.to_string(),
         Err(p) => format!("Ce qui part chaque jour d'ouverture ne se lit pas : {}", p),
     });
+    // LA DEMANDE DES MESSAGES DE L'EDITEUR (`problemes::relever_messages`), et ce qui part pour elle, selon le meme
+    // empechement que le signal de vie : ce qui ne se lit pas pour elle, la ligne du signal de vie vient de le dire.
+    if let Ok(Some(s)) = si_lisible(problemes::ce_qui_part_pour_les_messages(racine, reglage))? {
+        dit.push(s);
+    }
     rangs.push(crate::ecran::RangDeLEcran::dit("Le numéro de ce poste".to_string(), dit));
     Ok(CeQuiPart {
         phrase: socle::phrase!(
@@ -793,11 +806,11 @@ pub(crate) fn signalements_route(boite: &problemes::BoiteDuPoste, sans_compagnie
     // Le paquet soudé (la démo, la page des droits) ne garde rien d'une ouverture à l'autre, et rien ne repasse de
     // lui-même (pas de veille) : il ne promet ni réponse ni renvoi.
     let soude = compagnie::bridage::paquet_soude();
-    // Les reponses que la boite n'a pas encore montrees.
+    // Les reponses de l'editeur que la boite n'a pas encore montrees.
     let non_lues = non_lues(&liste);
     let en_cours = liste.iter().any(|s| matches!(s.etat, EtatDuMessage::EnCours));
     let n = liste.len();
-    // VOS MESSAGES, les plus recents d'abord, une poignee ; les autres se deplient dessous, lus quand on l'ouvre.
+    // VOS MESSAGES, une poignee ; les autres se deplient dessous, lus quand on l'ouvre.
     let d_abord = crate::ecran::MONTRES_D_ABORD.min(n);
     let fil = fil_des_messages(&liste[..d_abord], soude);
     let suite = (n > d_abord).then(|| crate::ecran::RangDeLEcran::les_autres(n - d_abord, Route::Signalements, ChargeDeLaBoiteRendue::Autres(ChargeDeLaBoite { ecran: None, autres: Some(true) })));
@@ -867,7 +880,8 @@ pub(crate) fn signalements_route(boite: &problemes::BoiteDuPoste, sans_compagnie
 /// « VOS MESSAGES » (`liste`), LE FIL (`FilRendu`) : chaque message sa question (son texte et son jour : qui l'a ecrit,
 /// c'est toujours la compagnie, la boite ne le redit pas), puis la reponse de l'editeur et son jour, « Nouvelle » tant
 /// qu'elle n'est pas lue ; sans reponse, ou en est le message (pas encore de reponse, il part, ce qui l'a arrete). Aucun
-/// message : aucun fil. `soude` : le paquet soude, qui ne promet ni reponse ni renvoi.
+/// message : aucun fil. `soude` : le paquet soude, qui ne promet ni reponse ni renvoi. Les messages que l'editeur ecrit
+/// de lui-meme se montrent dans la boite de l'ouverture (`crate::messages`).
 fn fil_des_messages(liste: &[problemes::SignalementVu], soude: bool) -> Option<FilRendu> {
     let attente = |t: &str| ReponseDuFil::Attente { texte: t.to_string() };
     let messages: Vec<MessageDuFil> = liste

@@ -1432,6 +1432,23 @@ pub enum Canal {
     Panne(ErreurFilet),
 }
 
+/// LE CLIENT DE L'IDENTITE QUE CE POSTE A DEJA, pour `racine` (`c` : son `config/diagnostic.json`, deja lu), le meme
+/// porteur que `canal_de` ; sans identite, aucun : rien ne la demande au serveur. Une identite dont une case ne se lit pas
+/// refuse.
+pub fn client_connu(racine: &Path, c: &ConfigDiagnostic) -> R<Option<Client>> {
+    let (serveur, _, reel) = porteur(racine, c)?;
+    let porte = match &reel {
+        Some(r) => r,
+        None => c,
+    };
+    let serveur = Url::lire(serveur.texte().trim_end_matches('/'))?;
+    match identite_connue(porte, &serveur) {
+        Ok(Some((numero, cle))) => Ok(Some(Client::du_poste(&serveur, &numero, &cle, OrigineDeLIdentite::Diagnostic))),
+        Ok(None) => Ok(None),
+        Err(e) => Err(e.en_echec()),
+    }
+}
+
 /// `canal` : le client des actions de l'editeur pour cette compagnie.
 pub fn canal(racine: &Path) -> R<Canal> {
     canal_de(racine, &lire_config(racine)?)

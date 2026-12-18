@@ -122,15 +122,24 @@ function refusDe(e) {
 }
 function htmlDuRefus(e) {
   const r = refusDe(e);
-  return echapper(r.phrase) + htmlDeLaCaseARemplir(r.a_part ? r.a_part.remplir : null) + htmlDeLaDemande(r.a_part ? r.a_part.redire : null);
+  return echapper(r.phrase) + htmlDeLaCaseARemplir(r.a_part ? r.a_part.remplir : null) + htmlDeLaDemande(r.a_part ? r.a_part.redire : null)
+    + htmlDuRelire(r.a_part ? r.a_part.relire : null);
+}
+
+/** LE GESTE QUI RELIT LE MOIS (`relire` : son libellé, sa route, sa charge `{mois}`), sous le refus d'un geste qui
+ *  désignait ce que l'écran de ce mois montrait et que le mois n'a plus tel quel : un bouton, qui porte la route et la
+ *  charge que la réponse donne ; son clic la joue comme tout geste rendu (`js/saisie-mois.js`). */
+function htmlDuRelire(g) {
+  return g ? ` <button type="button" class="lien" data-relire data-route="${echapper(g.route)}" data-charge="${
+    echapper(JSON.stringify(g.charge))}">${echapper(g.dit)}</button>` : "";
 }
 
 /** LE GESTE QUI OUVRE LA DEMANDE d'une valeur à saisir de nouveau (`redire` : son libellé, sa route, sa charge), que le
- *  moteur pose sur ce qui l'attend (le bandeau, la pièce à part d'un refus, une carte à compléter, un rang) : un bouton,
- *  qui porte la route et la charge que la réponse donne, que `montrerLaDemande` (`js/demarrage.js`) entend, et lui seul
- *  ouvre la demande. */
-function htmlDeLaDemande(g, classe = "lien") {
-  return g ? ` <button type="button" class="${classe}" data-redire data-route="${echapper(g.route)}" data-charge="${
+ *  moteur pose sur ce qui l'attend (la pièce à part d'un refus, une carte à compléter, un rang) : un bouton, qui porte
+ *  la route et la charge que la réponse donne, que `montrerLaDemande` (`js/demarrage.js`) entend, et lui seul ouvre la
+ *  demande. */
+function htmlDeLaDemande(g) {
+  return g ? ` <button type="button" class="lien" data-redire data-route="${echapper(g.route)}" data-charge="${
     echapper(JSON.stringify(g.charge))}">${echapper(g.dit)}</button>` : "";
 }
 
@@ -1980,8 +1989,6 @@ function partiEnFond(r) {
   // Vu en cours dès sa réponse : s'il est au bout avant que le bandeau le lise, sa place se repeint quand même.
   ENVOIS_VUS_EN_COURS.add(r.en_fond);
   suivreVeille();
-  // Le cadre sous le mois (`etat-du-mois`) dit l'envoi en cours.
-  rafraichirActions();
   return true;
 }
 
@@ -2562,7 +2569,8 @@ function dessinerUnTableau(t) {
 /** LE FIL, la pièce de la charte (`routes::ecran::FilRendu` : « Vos messages ») : son intitulé, puis chaque message, sa
  *  question et son jour, et dessous ce qui lui répond. Une réponse (`sorte` : `reponse`) se pose en retrait, son libellé,
  *  son jour et la pastille « Nouvelle » que la route lui donne au-dessus de son texte ; ce qui en tient lieu (`attente`)
- *  s'écrit en discret. La page ne décide rien : ce qui est neuf, c'est la pastille rendue. */
+ *  s'écrit en discret. La page ne décide rien :
+ *  ce qui est neuf, c'est la pastille rendue. */
 function dessinerLeFil(f) {
   if (!f) return "";
   const le = (x) => (x ? `<span class="fil-le">${echapper(x)}</span>` : "");
@@ -2744,14 +2752,14 @@ function poserLEcranDessous(zone, lecture) {
  *  geste (`ouvrirGeste`) ; si sa route écrit (son `acte`), la boîte, restée ouverte, se relit, et sa relecture rend
  *  l'écran relu. Ouverte depuis une autre boîte (les versions d'un contrat, depuis les contrats du mois), elle s'ouvre
  *  par-dessus : la refermer y revient, et celle de dessous se relit si quelque chose s'est écrit entre-temps. */
-async function ouvrirLEcranEnBoite(action, { quandEcrit, quandEnregistre, lu, tester } = {}) {
+async function ouvrirLEcranEnBoite(action, { quandEnregistre, lu, tester } = {}) {
   // `lu` : sa première lecture, déjà faite (la boîte de l'ouverture, lue avec elle).
   let r = lu;
   if (!r) try { r = await api(action.route, action.charge); } catch (e) { dire(e, "erreur"); return; }
   const dessous = mettreDeCote();
   let ecrit = false;
   ouvrirBoite(`<h3 data-titre></h3><div data-ecran></div><div class="actions"><button class="secondaire" data-fermer></button></div>`, () => {
-    if (!dessous) { if (ecrit && quandEcrit) quandEcrit(); return; }
+    if (!dessous) return;
     dessous();
     const sous = document.querySelector("#boite [data-ecran]");
     if (ecrit && sous && sous.relire) sous.relire();

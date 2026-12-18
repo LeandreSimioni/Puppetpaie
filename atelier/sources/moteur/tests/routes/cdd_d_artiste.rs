@@ -93,7 +93,7 @@ fn de_la_validation_a_l_attestation() {
     // 24 jours ouvrables, et le dixieme d'un salaire constant paie un jour au vingt-cinquieme du salaire : un jour vaut au
     // plus le vingt-quatrieme du salaire.
     let demission = json!({"fin": "2026-06-02", "motif_rupture": "059", "date_paiement": "2026-06-30"});
-    let svoboda = json!({"salarie": "SVOBODA", "debut": "2026-01-05", "rang": 0});
+    let svoboda = json!(crate::outils::adresse_du(&c, crate::outils::le_mois("2026-06"), "SVOBODA", Some("2026-01-05")));
     reussi(&crate::outils::modifier(&c, "2026-06", &svoboda, &demission, true, None, "2026-06-20"));
     let svoboda = crate::outils::carte_ouverte(&c, "2026-06", "SVOBODA", "2026-06-20");
     let iccp = svoboda["remuneration"].as_array().unwrap().iter().find(|l| l["rubrique"] == "indemnite_compensatrice_conges").cloned().expect("l'indemnite compensatrice");

@@ -1,6 +1,8 @@
 //! Le bouton « Un probleme, une idee ? » : l'apercu de ce qui partira, l'envoi chez
 //! l'editeur, la boite des signalements faits depuis ce poste, la releve des
-//! reponses de l'editeur et leur lecture.
+//! reponses de l'editeur et leur lecture ; et les messages que l'editeur ecrit au poste (`relever_messages`,
+//! `MessageDeLEditeur`), gardes dans la meme boite, montres par la boite de l'ouverture d'une compagnie
+//! (`routes::messages`) et notes lus un par un (`message_lu`).
 //!
 //! Ce qui part (`Corps`, la forme que le serveur lit, `retourner` de `infra/filet/`) : le texte (caviarde, mis en forme
 //! par `diagnostic`), la version, l'ecran, la machine (en entier, `diagnostic::machine`), le fil des trois minutes
@@ -964,18 +966,184 @@ fn noter_les_reponses(boite: &Path, recues: &[crate::editeur::ReponseDuServeur])
     n.ok_or_else(|| erreur(Classe::Refuse, "La boîte des messages est occupée : les réponses seront relevées au prochain passage."))
 }
 
-/// `signalements_lus` : la boite est ouverte, ce qu'elle montre est lu. Rend le
-/// nombre marque.
+/// `signalements_lus` : la boite est ouverte, les reponses de l'editeur qu'elle montre sont lues. Rend le nombre marque.
+/// Le fichier se relit et se reecrit sous le verrou : la boite occupee, rien ne s'ecrit.
 pub fn signalements_lus(boite: &BoiteDuPoste) -> R<usize> {
-    let n = modifier(boite.dossier(), |lignes| {
-        let mut n = 0;
-        for l in lignes.iter_mut().filter(|l| l.reponse.is_some()) {
-            if l.lu != Some(true) {
-                n += 1;
+    let racine = boite.dossier();
+    let Some(_verrou) = verrouiller(racine)? else {
+        return Err(erreur(Classe::Refuse, "La boîte des messages est occupée : réessayez dans un instant."));
+    };
+    let mut lignes = en_ordre(racine)?;
+    let mut reponses = 0;
+    for l in lignes.iter_mut().filter(|l| l.reponse.is_some() && l.lu != Some(true)) {
+        l.lu = Some(true);
+        reponses += 1;
+    }
+    if reponses > 0 {
+        ecrire_entier(&chemin_signalements(racine), &lignes)?;
+    }
+    Ok(reponses)
+}
+
+// ------------------------------------------------------------------ les messages de l'editeur
+
+/// Les messages de l'editeur, sous la racine de la boite du poste, a cote de ses signalements.
+const MESSAGES_DE_L_EDITEUR: &str = "messages-editeur.json";
+
+/// UN MESSAGE DE L'EDITEUR GARDE DANS LA BOITE DU POSTE (`journal/messages-editeur.json`) : l'editeur ecrit a un poste, a
+/// tous, ou aux postes restes sur une vieille version (Leandre, 17/12/2026 : « de maniere generale j'aimerais pouvoir
+/// envoyer des messages », #1002). Son numero (celui du ticket qui le porte chez l'editeur), son texte tel que l'editeur
+/// l'a ecrit, entier, son jour, et s'il est lu. Garde une fois : le serveur le rend a chaque releve tant qu'il le diffuse,
+/// et son numero le retient.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MessageDeLEditeur {
+    pub numero: crate::editeur::NumeroDeMessage,
+    pub texte: String,
+    pub le: socle::date::Jour,
+    pub lu: bool,
+}
+
+fn chemin_messages(racine: &Path) -> PathBuf {
+    chemin_signalements(racine).with_file_name(MESSAGES_DE_L_EDITEUR)
+}
+
+/// LES MESSAGES DE L'EDITEUR QUE GARDE LA BOITE, dans l'ordre ou ils sont arrives : aucun sans fichier. Un fichier qui ne
+/// se lit pas ne ferme rien (`None`) : les messages ne se montrent pas, rien d'autre ne s'arrete, la panne se note au
+/// journal du moteur une fois par lancement (chaque pose du bandeau le relit), et le releve suivant le met de cote puis
+/// le refait depuis ce que le serveur rend (`relever_messages`).
+fn messages_lus(racine: &Path) -> Option<Vec<MessageDeLEditeur>> {
+    static DIT: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+    let p = chemin_messages(racine);
+    if !p.is_file() {
+        return Some(Vec::new());
+    }
+    match socle::forme::lire_fichier(&p, "Les messages de l'éditeur gardés sur ce poste ne se lisent pas.") {
+        Ok(m) => Some(m),
+        Err(e) => {
+            if !DIT.swap(true, std::sync::atomic::Ordering::Relaxed) {
+                crate::diagnostic::noter_moteur(&format!("Messages de l'éditeur ({}) : {} Le prochain relevé le met de côté.", p.display(), e.phrase));
             }
-            l.lu = Some(true);
+            None
         }
-        Ok((n, n > 0))
-    })?;
-    n.ok_or_else(|| erreur(Classe::Refuse, "La boîte des messages est occupée : réessayez dans un instant."))
+    }
+}
+
+/// LE FICHIER DES MESSAGES QUI NE SE LIT PAS, MIS DE COTE a cote de lui (`messages-editeur-illisible.json`, `-2`… s'il y
+/// en a deja un), sans rien effacer, comme le coffre revenu qu'un poste n'ouvre pas (`restauration::ranger_le_coffre`) :
+/// le releve ecrit le neuf a sa place. Se note au journal du moteur.
+fn mettre_les_messages_de_cote(racine: &Path) -> R<()> {
+    let chemin = chemin_messages(racine);
+    let mut n = 1;
+    let de_cote = loop {
+        let nom = if n == 1 { "messages-editeur-illisible.json".to_string() } else { format!("messages-editeur-illisible-{}.json", n) };
+        let p = chemin.with_file_name(nom);
+        if !socle::fichiers::present(&p)? {
+            break p;
+        }
+        n += 1;
+    };
+    std::fs::rename(&chemin, &de_cote).map_err(|e| socle::echec::du_disque(&chemin, &e))?;
+    crate::diagnostic::noter_moteur(&format!("Messages de l'éditeur : le fichier qui ne se lisait pas est mis de côté ({}).", de_cote.display()));
+    Ok(())
+}
+
+/// `messages_non_lus` : ceux que garde la boite `boite` et qu'aucun « Lu » n'a notes (`message_lu`), du plus ancien au
+/// plus recent, que montre la boite de l'ouverture (`routes::messages`) ; aucun quand leur fichier ne se lit pas
+/// (`messages_lus`).
+pub fn messages_non_lus(boite: &BoiteDuPoste) -> Vec<MessageDeLEditeur> {
+    match messages_lus(boite.dossier()) {
+        Some(m) => m.into_iter().filter(|m| !m.lu).collect(),
+        None => Vec::new(),
+    }
+}
+
+/// `message_lu` : le message `numero` que garde la boite `boite` se note lu, sous le verrou de la boite ; il ne se montre
+/// plus. Deja lu, rien ne change. Un numero que la boite ne garde pas, ou un fichier qui ne se lit pas (le releve suivant
+/// le met de cote), se refuse : rien n'est ecrit.
+pub fn message_lu(boite: &BoiteDuPoste, numero: crate::editeur::NumeroDeMessage) -> R<()> {
+    let racine = boite.dossier();
+    let Some(_verrou) = verrouiller(racine)? else {
+        return Err(erreur(Classe::Refuse, "La boîte des messages est occupée : réessayez dans un instant."));
+    };
+    let Some(mut gardes) = messages_lus(racine) else {
+        return Err(erreur(Classe::Refuse, "Les messages de l'éditeur gardés sur ce poste ne se lisent pas : ils se relèveront à la prochaine ouverture. Rien n'est écrit."));
+    };
+    let Some(m) = gardes.iter_mut().find(|m| m.numero == numero) else {
+        return Err(erreur(Classe::Refuse, format!("Aucun message de l'éditeur ne porte le numéro {}. Rien n'est écrit.", numero)));
+    };
+    if !m.lu {
+        m.lu = true;
+        ecrire_entier(&chemin_messages(racine), &gardes)?;
+    }
+    Ok(())
+}
+
+/// Ce que l'ecran « Ce qui part chez l'éditeur » de `racine` dit de la demande des messages de l'editeur
+/// (`relever_messages`), selon ce qui l'empeche : ce qui part pour elle, le numero du poste et sa version (celle qui part,
+/// quand `VERSION` se lit) ; coupee, rien ne part ; depuis une compagnie d'essai, rien : le signal de vie le dit deja.
+/// `envoi` : l'interrupteur, deja lu (`None` : il ne se lit pas).
+pub fn ce_qui_part_pour_les_messages(racine: &Path, envoi: Option<bool>) -> R<Option<String>> {
+    Ok(match crate::nombre_de_paies::empechement_de(racine, envoi)? {
+        None => Some(match incidents::version() {
+            Some(v) => format!("À chaque ouverture, pour recevoir les messages de l'éditeur : le numéro de ce poste et sa version ({}).", v),
+            None => "À chaque ouverture, pour recevoir les messages de l'éditeur : le numéro de ce poste (sa version ne se lit pas).".to_string(),
+        }),
+        Some(crate::nombre_de_paies::ENVOI_COUPE) => {
+            Some("Les messages de l'éditeur se demanderaient avec le numéro de ce poste et sa version : l'envoi est coupé, rien ne part.".to_string())
+        }
+        Some(crate::nombre_de_paies::ENVOI_ILLISIBLE) => {
+            Some("Les messages de l'éditeur se demanderaient avec le numéro de ce poste et sa version : le réglage de l'envoi ne se lit pas, rien ne part.".to_string())
+        }
+        Some(_) => None,
+    })
+}
+
+/// `relever_messages` : demande a l'editeur ses messages pour ce poste et les garde dans la boite `poste`, non lus, ceux
+/// qu'elle n'a pas encore. `sous` : la compagnie ouverte (et elle seule : au lancement, rien ne se demande) ; son interrupteur et ses
+/// empechements decident, les memes que pour le signal de vie (`nombre_de_paies::empechement_de` : l'envoi coupe ou
+/// illisible, une compagnie fictive, la copie de developpement, le binaire de l'atelier), et son identite de poste, deja
+/// posee, porte la demande (partent le
+/// numero du poste et sa version, `editeur::Client::messages`) : aucune identite ne se demande pour cela. Rend le nombre
+/// garde. Le serveur injoignable ou qui refuse : rien ne change, et le releve suivant le refait. Un fichier des messages
+/// qui ne se lisait pas se met de cote (`mettre_les_messages_de_cote`) et se reecrit depuis ce que le serveur rend.
+pub fn relever_messages(poste: &BoiteDuPoste, sous: &Path) -> R<usize> {
+    // Le paquet soudé (la démo) n'a pas cette action (`editeur::ACTIONS_BRIDEES`) : le serveur ne la lui sert pas.
+    if crate::bridage::paquet_soude() {
+        return Ok(0);
+    }
+    let c = incidents::lire_config(sous)?;
+    if crate::nombre_de_paies::empechement_de(sous, c.envoi_lu())?.is_some() {
+        return Ok(0);
+    }
+    let Some(client) = incidents::client_connu(sous, &c)? else { return Ok(0) };
+    let recus = match client.messages(incidents::version().as_ref()) {
+        Ok(m) => m,
+        Err(e) if e.est_filet() => return Ok(0), // le releve suivant le refait
+        Err(e) => return Err(e.en_echec()),
+    };
+    // La boite se relit sous son verrou apres l'appel : un message garde par un autre releve pendant ce temps ne se double pas.
+    let boite = poste.dossier();
+    let Some(_verrou) = verrouiller(boite)? else {
+        return Err(erreur(Classe::Refuse, "La boîte des messages est occupée : les messages de l'éditeur seront relevés au prochain passage."));
+    };
+    let (mut gardes, a_reecrire) = match messages_lus(boite) {
+        Some(g) => (g, false),
+        None => {
+            mettre_les_messages_de_cote(boite)?;
+            (Vec::new(), true)
+        }
+    };
+    let mut n = 0;
+    for m in recus.messages {
+        if gardes.iter().any(|g| g.numero == m.numero) {
+            continue;
+        }
+        gardes.push(MessageDeLEditeur { numero: m.numero, texte: m.texte, le: m.le, lu: false });
+        n += 1;
+    }
+    if n > 0 || a_reecrire {
+        ecrire_entier(&chemin_messages(boite), &gardes)?;
+    }
+    Ok(n)
 }
