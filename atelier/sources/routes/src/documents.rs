@@ -79,7 +79,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Imprimer les documents du mois, à remettre en main propre ; la paie se fige.",
         charge: &ChargeDocumentsImprimer::CHARGE,
         exemple: r#"{"mois":"2026-11","salaries":["SVOBODA"]}"#,
-        rend: "impression (le PDF, dans sorties/<mois>/) et a_regarder (son chemin, qui s'ouvre), salaries, avertissements",
+        rend: "phrase, fichier_ecrit (le PDF à imprimer, dans sorties/<mois>/envoi/ : son chemin, son adresse, qui se télécharge, et son dossier, qui s'ouvre), salaries, avertissements",
         refus: &[Refus { classe: Classe::AucunDocument, corriger: "valider un engagement du mois" }, OPERATION, CASE_EXIGEE],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
@@ -181,14 +181,13 @@ charge! {
     }
 }
 
-/// Ce que rend `documents-imprimer` : sa phrase, le PDF a imprimer et son chemin, les salaries servis, ce que la fabrique
-/// a dit (aussi en `phrases`).
+/// Ce que rend `documents-imprimer` : sa phrase, le PDF a imprimer tel que sa boite le propose (`fichier_ecrit` : le
+/// telecharger, ou ouvrir son dossier, comme l'etat des virements), les salaries servis, ce que la fabrique a dit (aussi
+/// en `phrases`).
 #[derive(Debug, Serialize)]
 pub(crate) struct DocumentsImprimes {
     phrase: Phrase,
-    impression: String,
-    /// Relatif a la compagnie : il s'ouvre par la porte des sorties du mois.
-    a_regarder: CheminRelatif,
+    fichier_ecrit: socle::ecran::FichierEcrit,
     salaries: Vec<IdSalarie>,
     avertissements: Vec<String>,
     phrases: Vec<String>,
@@ -1032,7 +1031,12 @@ pub(crate) fn documents_imprimer(ctx: &Contexte, compagnie: &VariablesDeLaCompag
     }
     let versions = journal::versions_du_mois(ctx, mois, &envois::journal::lu(&ctx.racine)?.departs, |cle, _, _| cles.contains(cle))?;
     let impression = sorties.ecrire(|s| crate::gestes::signature::reunir_pour_imprimer(s, "documents", &etiq, &pieces))?;
-    let nom_impression = NomDeFichier::du(&impression)?;
+    // Le PDF tel que sa boite le propose ; son dossier, tel qu'il s'ouvre (la copie du mois d'une annee close).
+    let chemin = documents::sorties_du_mois::SortiesDuMois::rendu(&ctx.racine, &impression)?;
+    let dossier = match chemin.parent() {
+        Some(d) => documents::sorties_du_mois::SortiesDuMois::a_ouvrir(&ctx.racine, &d)?,
+        None => return Err(erreur(Classe::DefautDuLogiciel, format!("Défaut du logiciel : {} n'est dans aucun dossier.", chemin))),
+    };
     let mut avertissements = phrases_de_cote(&de_cote);
     avertissements.extend(empeches);
     avertissements.extend(documents.avertissements.iter().cloned());
@@ -1044,10 +1048,10 @@ pub(crate) fn documents_imprimer(ctx: &Contexte, compagnie: &VariablesDeLaCompag
     let reponse = format!("documents de {} salarie(s) imprimes pour une remise en main propre", cles.len());
     noter(ctx, journal::Ligne::Documents(par_courriel(Some(c.mois), qui, true, "", &reponse, detail, Some(versions))))?;
     let qui_les_recoit: Vec<String> = cles.iter().filter_map(|cle| noms.get(cle).map(|nom| nom_a_l_ecran(ctx, cle, nom))).collect();
+    let phrase = socle::phrase!("Documents {} à imprimer pour {}, à remettre en main propre.", socle::texte::de(&mois.libelle(Graphie::Accentuee)), qui_les_recoit.join(", "));
     Ok(DocumentsImprimes {
-        phrase: socle::phrase!("Documents {} imprimés pour {}, à remettre en main propre.", socle::texte::de(&mois.libelle(Graphie::Accentuee)), qui_les_recoit.join(", ")),
-        impression: nom_impression.into(),
-        a_regarder: documents::sorties_du_mois::SortiesDuMois::rendu(&ctx.racine, &impression)?,
+        fichier_ecrit: socle::ecran::FichierEcrit::au_chemin(chemin.clone(), dossier, "Fichier écrit".to_string(), format!("{} : {}", chemin.nom(), phrase)),
+        phrase,
         salaries: cles,
         phrases: avertissements.clone(),
         avertissements,
