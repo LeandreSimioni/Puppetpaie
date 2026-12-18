@@ -231,6 +231,7 @@ fn main() -> std::process::ExitCode {
     let poignee = pour_fermer.clone();
     *fenetre.fermer.lock().unwrap() =Some(Box::new(move || match poignee.lock().unwrap().clone() {
         Some(a) => {
+            lever_le_temoin();
             a.exit(0);
             true
         }
@@ -349,11 +350,21 @@ fn main() -> std::process::ExitCode {
         loop {
             std::thread::sleep(std::time::Duration::from_secs(5));
             if fenetre.silence() > std::time::Duration::from_secs(300) {
+                lever_le_temoin();
                 return std::process::ExitCode::SUCCESS;
             }
         }
     }
+    lever_le_temoin();
     std::process::ExitCode::SUCCESS
+}
+
+/// LA FENETRE SE FERME PAR SON CHEMIN (la croix et le bouton par `fermer`, la fin de Tauri, le silence du navigateur
+/// qui l'a relayee) : son temoin part (`compagnie::fermeture`) ; seule une fermeture qui ne passe pas ici le laisse.
+fn lever_le_temoin() {
+    if let Err(e) = compagnie::fermeture::fermer_proprement() {
+        eprintln!("Le témoin de la séance ne s'efface pas : {}", e.phrase);
+    }
 }
 
 /// LA FENETRE, LANCEE PAR LE SERVEUR D'OUTILS (`routes::mcp`) : ce programme, sans argument, sans l'attendre.

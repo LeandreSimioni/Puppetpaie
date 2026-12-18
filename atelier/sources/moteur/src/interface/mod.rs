@@ -698,6 +698,12 @@ impl Fenetre {
         // ferme et se rouvre (`routes::envois_en_fond`).
         let veille = Veille::nouvelle(&racine, self.veille, routes::envois_en_fond::de_la_compagnie(&racine)?);
         veille.demarrer();
+        // Une seance d'avant fermee sans prevenir, dont la compagnie n'etait plus la au lancement : elle se note dans
+        // celle-ci (`compagnie::fermeture`). Une note qui ne s'ecrit pas ne ferme pas la compagnie : elle se dit au journal,
+        // et attend la suivante.
+        if let Err(e) = compagnie::fermeture::noter_la_precedente(&racine) {
+            self.ecrire(&format!("La fermeture inattendue d'avant ne se note pas : {}\n", e.phrase));
+        }
         self.poser_phase(Phase::Ouverte { racine, veille });
         Ok(())
     }
@@ -1242,6 +1248,15 @@ impl Fenetre {
             if !self.autorise(&r) {
                 return refus(403, Classe::NonAutorise, "Cette page n'est plus reconnue par PuppetPaie (jeton absent) : fermez la fenêtre et relancez le logiciel.".into());
             }
+            // La seance vit : son temoin le dit, au plus une fois par minute, avec la compagnie ouverte
+            // (`compagnie::fermeture`).
+            let ouverte = match self.phase() {
+                Phase::Ouverte { racine, .. } => Some(racine),
+                Phase::Accueil | Phase::MotDePasse { .. } => None,
+            };
+            if let Err(e) = compagnie::fermeture::tenir(ouverte.as_deref()) {
+                self.ecrire(&format!("Le témoin de la séance ne s'écrit pas : {}\n", e.phrase));
+            }
             if let Some(nom) = r.chemin.strip_prefix("/lanceur/") {
                 let texte = match std::str::from_utf8(&r.corps) {
                     Ok(t) => t,
@@ -1670,6 +1685,11 @@ fn servir_sur(veille: std::time::Duration, ecouteur: TcpListener, port: u16) -> 
     // L'heure du lancement et les paniques notees (`diagnostic`) : ce qu'un retour et un incident disent de la fenetre.
     compagnie::diagnostic::installer();
     let f = Fenetre::nouvelle(veille, instance::dossier_local(&installation::base(), port), port).map_err(|e| std::io::Error::other(e.en_lignes()))?;
+    // Le témoin de la séance (`compagnie::fermeture`) : celle d'avant, si elle ne s'est pas fermée, devient un incident.
+    // Un témoin qui ne se pose pas ne ferme pas la fenêtre : il se dit à son journal.
+    if let Err(e) = compagnie::fermeture::ouvrir(f.dossier_local()) {
+        f.ecrire(&format!("Le témoin de la séance ne se pose pas : {}\n", e.phrase));
+    }
     let servie = f.clone();
     std::thread::Builder::new().spawn(move || http::servir(ecouteur, Arc::new(move |r| servie.traiter(r))))?;
     f.ecrire(&format!("PuppetPaie {} : la fenetre ecoute sur 127.0.0.1:{}.\n", version(), port));
@@ -1885,10 +1905,11 @@ pub fn commande(args: &[socle::ligne::Argument]) -> std::process::ExitCode {
             Err(e) => f.ecrire(&format!("Le fil qui attend le navigateur ne demarre pas ({}) : la fenetre s'arretera apres cinq minutes sans page.\n", e)),
         }
     }
-    loop {
+    // Chaque fin ici est la fenetre qui se ferme par son chemin : son temoin part (`compagnie::fermeture`).
+    let fin = loop {
         match signaux.recv_timeout(Duration::from_secs(5)) {
-            Ok(Signal::Fermer) => return ExitCode::SUCCESS,
-            Ok(Signal::NavigateurFini(Ok(duree))) if duree > Duration::from_secs(5) => return ExitCode::SUCCESS,
+            Ok(Signal::Fermer) => break ExitCode::SUCCESS,
+            Ok(Signal::NavigateurFini(Ok(duree))) if duree > Duration::from_secs(5) => break ExitCode::SUCCESS,
             Ok(Signal::NavigateurFini(Ok(_))) => guetter_le_silence = true,
             // Le navigateur ne se laisse pas attendre : le guet du silence arretera la fenetre.
             Ok(Signal::NavigateurFini(Err(e))) => {
@@ -1896,12 +1917,16 @@ pub fn commande(args: &[socle::ligne::Argument]) -> std::process::ExitCode {
                 guetter_le_silence = true;
             }
             Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {}
-            Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => return ExitCode::SUCCESS,
+            Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => break ExitCode::SUCCESS,
         }
         if guetter_le_silence && f.silence() > Duration::from_secs(5 * 60) {
-            return ExitCode::SUCCESS;
+            break ExitCode::SUCCESS;
         }
+    };
+    if let Err(e) = compagnie::fermeture::fermer_proprement() {
+        f.ecrire(&format!("Le témoin de la séance ne s'efface pas : {}\n", e.phrase));
     }
+    fin
 }
 
 /// Ce qui arrete la fenetre dans le navigateur, dit au fil principal (`commande`).
