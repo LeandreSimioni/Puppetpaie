@@ -862,17 +862,24 @@ impl Point {
         // UN CONTRAT COMMENCE AVANT LE LOGICIEL (`engagement::stock::Stock::commence_avant_le_logiciel`) : sa DPAE et son contrat
         // se sont faits ailleurs ; ici, rien a declarer ni a signer.
         let anterieur = p.contrat.anterieur();
-        // UN ENGAGEMENT A COMPLETER, jamais valide (`ligne_a_completer`) : rien n'est parti de lui, et tout ce qui partira
-        // attend qu'il soit complet. Il reste a faire, en orange, pour qu'on ne l'oublie pas.
+        // Une DPAE et un contrat deja partis sont faits : ce qui manque ensuite a la carte ne les defait pas. Un contrat en
+        // cours depuis un mois d'avant n'a les siens faits que s'ils sont partis : l'engagement se valide en entier, de
+        // n'importe lequel de ses mois.
+        let dpae_partie = p.etats.dpae.fait.is_some() && !p.etats.dpae.refusee;
+        let contrat_parti = p.etats.signature.parti();
+        // UN ENGAGEMENT A COMPLETER (`ligne_a_completer`) : ce qui n'est pas parti de lui attend qu'il soit complet. Il
+        // reste a faire, en orange, pour qu'on ne l'oublie pas.
         if p.a_completer.is_some() {
             let spectacle = p.spectacle.is_some();
             return Point {
                 dpae: match debut {
                     _ if anterieur => PointDpae::RienADeclarer,
+                    _ if dpae_partie => PointDpae::Fait,
                     DebutDansLeMois::CeMois | DebutDansLeMois::Avant => PointDpae::ACompleter,
                 },
                 contrat: match debut {
                     _ if anterieur => PointContrat::RienASigner,
+                    _ if contrat_parti => PointContrat::Fait,
                     DebutDansLeMois::CeMois | DebutDansLeMois::Avant if spectacle => PointContrat::ACompleter,
                     DebutDansLeMois::CeMois | DebutDansLeMois::Avant => PointContrat::Fait,
                 },
@@ -884,10 +891,6 @@ impl Point {
         // l'attend le dit.
         let ecrit = p.contrat.ecrit();
         let ailleurs = p.contrat.ailleurs();
-        // Un contrat en cours depuis un mois d'avant n'a sa DPAE et son contrat faits que s'ils sont partis : l'engagement
-        // se valide en entier, de n'importe lequel de ses mois.
-        let dpae_partie = p.etats.dpae.fait.is_some() && !p.etats.dpae.refusee;
-        let contrat_parti = p.etats.signature.parti();
         if !p.valide() {
             return Point {
                 dpae: match debut {
@@ -2509,7 +2512,7 @@ impl<'a> Moteur<'a> {
         let g = self.globales()?;
         {
             if let Some(Some(manque)) = s.manques.get(j) {
-                let vue = self.ligne_a_completer(mois, e.objet(), &manque.phrase)?;
+                let vue = self.ligne_a_completer(mois, e.objet(), &manque.phrase, departs)?;
                 return Ligne::de(vue, le_mois, None, id.clone(), e.objet().carte().debut_lu(), signee, false);
             }
             // Un engagement ecrit qui ne manque de rien a sa paie dans la saisie du mois (`saisie_chargee`, les memes
@@ -2672,10 +2675,10 @@ impl<'a> Moteur<'a> {
         }
     }
 
-    /// LA LIGNE D'UN ENGAGEMENT JAMAIS VALIDE AUQUEL IL MANQUE UN FAIT : rien ne se calcule sur lui, rien n'est parti ;
-    /// il dit qui, quand, et ce qui lui manque. Ses carres disent « à compléter » (`Point::de`). L'engagement se lit tel
-    /// que sa saisie l'ecrit (`Objet::vue`).
-    fn ligne_a_completer(&self, lu: Mois, o: &engagement::stock::Objet, manque: &str) -> R<Vue> {
+    /// LA LIGNE D'UN ENGAGEMENT AUQUEL IL MANQUE UN FAIT : rien ne se calcule sur lui ; il dit qui, quand, ce qui lui
+    /// manque, et ce qui est deja parti de lui (`departs`). Ses carres disent « à compléter » (`Point::de`), sauf ce qui
+    /// est parti. L'engagement se lit tel que sa saisie l'ecrit (`Objet::vue`).
+    fn ligne_a_completer(&mut self, lu: Mois, o: &engagement::stock::Objet, manque: &str, departs: &engagement::departs::Departs) -> R<Vue> {
         let Some(e) = o.vue(lu, &self.ctx.lu.catalogues)? else {
             return Err(erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : un engagement du mois ne se lit pas dans ce mois."));
         };
@@ -2703,6 +2706,17 @@ impl<'a> Moteur<'a> {
         let debut = e.debut_lu();
         let anterieur = if let Some(d) = debut { engagement::stock::Stock::du_dossier(&self.ctx.racine, &self.ctx.lu.catalogues)?.commence_avant_le_logiciel(d, lu) } else { false };
         let numero = e.numero.clone();
+        // CE QUI EST DEJA PARTI DE LUI (`departs`, par son numero) : sa DPAE (refusee au bilan, elle n'est pas partie) et
+        // son contrat restent faits ; le reste attend qu'il soit complet (`Point::de`).
+        let mut etats = Etats::sans_envoi();
+        if let (Some(c), Some(n)) = (cle.as_ref(), numero.as_ref()) {
+            let partis = departs.de(c, n);
+            let le = |envoi: engagement::departs::Envoi| partis.iter().filter(|d| d.envoi == envoi).map(|d| d.le.clone()).max();
+            let g = self.globales()?;
+            etats.dpae.fait = le(engagement::departs::Envoi::Dpae);
+            etats.dpae.refusee = g.dpae.get(&(c.clone(), Some(n.clone()))).is_some_and(|d| d.refusee);
+            etats.signature.fait = le(engagement::departs::Envoi::Contrat);
+        }
         Ok(Vue {
             salarie: cle,
             nom,
@@ -2716,7 +2730,7 @@ impl<'a> Moteur<'a> {
             valide: None,
             contrat: ContratDit::ACompleter(ContratACompleter { debut: debut_du_contrat, debut_lu: debut, fin_ecrite: e.fin, repris: false, anterieur }),
             pieces: Vec::new(),
-            etats: Etats::sans_envoi(),
+            etats,
             a_completer: Some(manque.to_string()),
         })
     }
