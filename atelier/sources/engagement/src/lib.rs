@@ -38,6 +38,7 @@ pub mod relire;
 pub mod saisie;
 pub mod solde;
 pub mod numeros;
+pub mod numero_d_engagement;
 pub mod paie_ecrite;
 pub mod paies;
 pub mod permanents;

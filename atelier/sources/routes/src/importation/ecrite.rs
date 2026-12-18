@@ -768,7 +768,7 @@ fn ecrire(ctx: &Contexte, imp: &mut crate::import::Apercu, note: &str, matricule
         let (importes, dits) = engagements_importes(engagements, par_cle.into_values().collect(), le)?;
         crate::importation::incident::noter_les_contrats_dits_autrement(ctx, &dits);
         contrats = contrats_gagnes(&importes, contrats_avant);
-        for p in engagement::importe::ecrire_tous(&ctx.lu, importes)? {
+        for p in engagement::importe::ecrire_tous(&ctx.lu, importes, &ctx.aujourdhui)? {
             fichiers.push(p);
         }
     }

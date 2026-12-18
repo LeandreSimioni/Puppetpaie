@@ -1044,6 +1044,13 @@ fn ouvrir(ctx: &Contexte, opt: &Options, mut clients: Clients<'_>, passage: Deci
         DecisionDuPassage::Entier { r, branchement, fictive, copie, sauvegarder, retours, signatures } => (r, branchement, fictive, copie, sauvegarder, retours, signatures),
     };
 
+    // LES ENGAGEMENTS QU'UNE INSTALLATION A ECRITS AVANT LE NUMERO D'ENGAGEMENT en recoivent un, une fois, dans l'ordre
+    // de leurs fichiers (`engagement::numero_d_engagement::numeroter_les_engagements`) : c'est par lui qu'une carte les
+    // designe. Des engagements qui ne se lisent pas ne se numerotent pas, et le passage le dit.
+    if let Err(e) = engagement::numero_d_engagement::numeroter_les_engagements(&ctx.racine, &ctx.aujourdhui) {
+        r.incidents.push(format!("Numéros d'engagement : {}", nomme(&ctx.racine, &e)));
+    }
+
     // LES SPECTACLES QUE LE TEMPS RANGE : plus de 24 mois sans engagement ni reactivation, ils s'archivent. Des engagements
     // qui ne se lisent pas ne rangent rien, et le passage le dit.
     match crate::fiches::ranger_les_spectacles_endormis(ctx) {

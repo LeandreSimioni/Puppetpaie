@@ -79,6 +79,11 @@ pub struct FichierDuMois {
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Ecrit {
+    /// SON NUMERO D'ENGAGEMENT (`numero_d_engagement`), donne a sa premiere ecriture et qui ne change plus. Absent : un
+    /// engagement qu'une installation a ecrit avant lui, que la route `ouverture` numerote
+    /// (`numero_d_engagement::numeroter_les_engagements`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub numero_d_engagement: Option<crate::numero_d_engagement::NumeroDEngagement>,
     pub saisie: Saisie,
     /// Sa validation (`etats`).
     pub valide: Option<Validation>,
@@ -1821,7 +1826,7 @@ pub fn ecrire_la_carte(ctx: &Contexte, mois: Mois, id: Option<&Identite>, saisie
             let avant = std::sync::Arc::new(Ecrit::default());
             let mut saisie = Saisie { carte: en_forme(saisie)?, ..Saisie::default() };
             figer_les_metiers(&mut saisie, &avant, &ctx.lu)?;
-            let neuf = Ecrit { saisie, ..Ecrit::default() };
+            let neuf = Ecrit { numero_d_engagement: Some(crate::numero_d_engagement::donner(racine, &ctx.aujourdhui)?), saisie, ..Ecrit::default() };
             let mut contenu = match lire_fichier(racine, fichier)? {
                 Some(c) => c,
                 None => FichierDuMois { mois: fichier, taux_cachet: squelette(ctx, fichier)?.taux_cachet, engagements: Vec::new() },

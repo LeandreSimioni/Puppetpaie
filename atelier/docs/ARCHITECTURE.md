@@ -598,6 +598,7 @@ un libellé, chacun sa forme.
 | entreprise des pièces que la compagnie dit être, quand les pièces de l'import en portent plusieurs et que rien d'autre ne le dit (par son Siren ; la référence de l'import) | `EntrepriseChoisie` | `routes/src/import.rs` |
 | IBAN, BIC | `Iban`, `Bic` | `droit/src/fiche.rs` |
 | numéro de contrat | `NumeroContrat` | `engagement/src/numeros.rs` |
+| numéro d'engagement (l'année et un rang croissant dans l'année, 2026-1, 2026-2… ; un numéro pour nous, rien de légal, ni le numéro de contrat ; donné à la première écriture de l'engagement et jamais redonné ; ceux d'avant lui, la route `ouverture` les donne) | `NumeroDEngagement` | `engagement/src/numero_d_engagement.rs` |
 | numéros de contrat déjà pris d'une année (le plus haut de chaque salarié, et tous ceux que portent les engagements, d'ici ou repris, que l'ancien logiciel a déclarés ou sous lesquels quelque chose est parti : `former` n'en redonne aucun) | `engagement::numeros::Pris` | `engagement/src/numeros.rs` |
 | clé d'une paie versée | `CleDePaieVersee` | `engagement/src/importe.rs` |
 | numéro de bulletin | `NumeroDeBulletin` | `engagement/src/numeros.rs` |

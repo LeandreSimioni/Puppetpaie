@@ -1760,8 +1760,9 @@ fn mois_d_entree(carte: &Carte, pieces: &Pieces, dernier: Option<Mois>) -> R<Moi
 /// y etaient s'en vont ; rien d'autre ne change. LE MEME CONTRAT DEJA ECRIT (meme salarie, un mois verse en commun) garde
 /// ce qui a ete dit de lui et ce que la saisie lui a ecrit ; seules ses pieces se remplacent (ce qu'une DSN qui arrive
 /// declare autrement se remplace ensuite, et se dit : `routes::importation::nature::la_dsn_fait_foi`). Rend les fichiers
-/// ecrits.
-pub fn ecrire_tous(lu: &LuDeLaCompagnie, importes: Vec<Neuf>) -> R<Vec<PathBuf>> {
+/// ecrits. Chacun porte son numero d'engagement : le meme contrat garde le sien, un contrat neuf en recoit un, de l'annee
+/// du jour `le` du geste (`numero_d_engagement::donner`).
+pub fn ecrire_tous(lu: &LuDeLaCompagnie, importes: Vec<Neuf>, le: &Jour) -> R<Vec<PathBuf>> {
     let racine = &lu.racine;
     let existants = tous(lu)?;
     let dernier = importes.iter().flat_map(|e| e.pieces.paies.keys().copied()).max();
@@ -1781,9 +1782,24 @@ pub fn ecrire_tous(lu: &LuDeLaCompagnie, importes: Vec<Neuf>) -> R<Vec<PathBuf>>
                 ecrit = (**x).clone();
                 e.carte = ecrit.saisie.carte.clone();
             }
+            // Le meme contrat garde son numero d'engagement.
+            ecrit.numero_d_engagement = x.numero_d_engagement;
         }
         let mois = mois_d_entree(&e.carte, &e.pieces, dernier)?;
         ecrit.importe = Some(e.pieces);
+        // Un contrat qui revient tel qu'il etait ecrit (sans mois verse en commun : `meme` ne le trouve pas) est le meme :
+        // il garde aussi son numero.
+        if meme.is_none() {
+            let tel_quel = (0..existants.len()).find(|&k| !repris[k] && existants[k].objet.brut.saisie == ecrit.saisie && existants[k].objet.brut.importe == ecrit.importe);
+            if let Some(k) = tel_quel {
+                repris[k] = true;
+                ecrit.numero_d_engagement = existants[k].objet.brut.numero_d_engagement;
+            }
+        }
+        // Un contrat importe pour la premiere fois (ou ecrit avant que le numero n'existe) recoit le sien.
+        if ecrit.numero_d_engagement.is_none() {
+            ecrit.numero_d_engagement = Some(crate::numero_d_engagement::donner(racine, le)?);
+        }
         par_mois.entry(mois).or_default().push(ecrit);
     }
     let mut touches: Vec<Mois> = existants.iter().map(|i| i.objet.fichier).collect();
