@@ -1511,7 +1511,7 @@ impl Stock {
                 return Ok((ecran, k, objets));
             }
         }
-        Err(socle::refus!("{} : l'engagement écrit ne s'y lit pas.", place.fichier.libelle(Graphie::Accentuee)))
+        Err(socle::refus!("{} : l'engagement écrit ne s'y lit pas.", place.fichier.dit(Graphie::Accentuee)))
     }
 
     /// UN CONTRAT AU MOIS DU SALARIE `cle` COMMENCE LE `debut`, actif et pas seulement importe, autre que `soi` (sa place) :
@@ -1590,12 +1590,12 @@ pub fn hors_du_mois(mois: Mois, id: &Identite, qui: Option<&str>) -> socle::eche
         Some(j) => format!(" du {}", j.jj_mm_aaaa()),
         None => String::new(),
     };
-    socle::refus!("{} : aucun engagement {}{} dans ce mois ; {}", mois.libelle(Graphie::Accentuee), qui, debut, RELIRE_LE_MOIS)
+    socle::refus!("{} : aucun engagement {}{} dans ce mois ; {}", mois.dit(Graphie::Accentuee), qui, debut, socle::forme::Mot(RELIRE_LE_MOIS))
 }
 
 /// LE REFUS D'UN ENGAGEMENT `qui` (`etats::qui_de`) QUI NE TOUCHE PAS CE MOIS : le geste qui reprend le mois.
 pub fn hors_de_ce_mois(qui: &str) -> socle::echec::Echec {
-    socle::refus!("{} : cet engagement ne touche pas ce mois ; {}", qui, RELIRE_LE_MOIS)
+    socle::refus!("{} : cet engagement ne touche pas ce mois ; {}", qui, socle::forme::Mot(RELIRE_LE_MOIS))
 }
 
 /// L'IDENTITE D'UN ENGAGEMENT A L'ECRAN, ce par quoi sa carte le designe : son salarie et son premier jour tels que
@@ -1805,7 +1805,7 @@ pub fn ecrire_la_carte(ctx: &Contexte, mois: Mois, id: Option<&Identite>, saisie
     let place = match designe_ici {
         Some((_, mut o)) => {
             if o.est_valide() {
-                return Err(socle::refus!("{} : cet engagement est validé, il se modifie d'un geste. Rien n'est écrit.", mois.libelle(Graphie::Accentuee)));
+                return Err(socle::refus!("{} : cet engagement est validé, il se modifie d'un geste. Rien n'est écrit.", mois.dit(Graphie::Accentuee)));
             }
             // Un mois rappele ne se rappelle qu'une fois dans le mois (`paies::refuser_un_mois_rappele_deux_fois`).
             let avant: Vec<crate::LignePaie> = o.vue(mois, &ctx.lu.catalogues)?.into_iter().flat_map(|c| c.lignes().to_vec()).collect();
@@ -1847,7 +1847,7 @@ pub fn ecrire_la_carte(ctx: &Contexte, mois: Mois, id: Option<&Identite>, saisie
         }
     };
     let (ecran, k, objets) = Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.ecran_qui_le_montre(mois, place)?;
-    let id = k.pris(identites(&objets)).ok_or_else(|| socle::refus!("{} : l'engagement écrit ne s'y lit pas.", ecran.libelle(Graphie::Accentuee)))?;
+    let id = k.pris(identites(&objets)).ok_or_else(|| socle::refus!("{} : l'engagement écrit ne s'y lit pas.", ecran.dit(Graphie::Accentuee)))?;
     Ok((ecran, id))
 }
 
@@ -1857,7 +1857,7 @@ pub fn ecrire_la_carte(ctx: &Contexte, mois: Mois, id: Option<&Identite>, saisie
 pub fn poser_le_brouillon(ctx: &Contexte, mois: Mois, id: &Identite, brouillon: Option<CarteEnBrouillon>) -> R<()> {
     let (_, mut o) = Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.designe(mois, id, id.nommee(ctx).as_deref())?;
     if !o.est_valide() {
-        return Err(socle::refus!("{} : cet engagement n'est pas validé ; sa carte s'écrit telle qu'elle est. Rien n'est écrit.", mois.libelle(Graphie::Accentuee)));
+        return Err(socle::refus!("{} : cet engagement n'est pas validé ; sa carte s'écrit telle qu'elle est. Rien n'est écrit.", mois.dit(Graphie::Accentuee)));
     }
     if o.brut.brouillon == brouillon {
         return Ok(());

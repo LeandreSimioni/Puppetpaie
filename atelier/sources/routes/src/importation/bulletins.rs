@@ -283,7 +283,7 @@ fn de_la_piece<T>(lue: Option<R<T>>, case: impl Into<CaseDeFiche>, fautes: &mut 
     match lue {
         Some(Ok(t)) => Some(t),
         Some(Err(e)) => {
-            fautes.push(FauteDeCase { case: case.into(), chemin: None, phrase: socle::forme::PhraseQuiCite::libre(&e.phrase) });
+            fautes.push(FauteDeCase { case: case.into(), chemin: None, phrase: e.phrase });
             None
         }
         None => None,

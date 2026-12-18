@@ -232,7 +232,7 @@ fn releve_xlsx(source: &Path) -> R<(Rang, Vec<Rang>)> {
             lignes.push(r);
         }
     }
-    let entete = entete.ok_or_else(|| refus!("entete du tableau introuvable dans la feuille {}", FEUILLE_USAGES))?;
+    let entete = entete.ok_or_else(|| refus!("entete du tableau introuvable dans la feuille {}", socle::forme::Mot(FEUILLE_USAGES)))?;
     Ok((entete, lignes))
 }
 

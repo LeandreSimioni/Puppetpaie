@@ -537,7 +537,7 @@ fn calculer(racine: &Path, catalogues: &Arc<droit::catalogue::Catalogues>, c: &C
             QuantiteDeLigne::Services(x) => Services::comptes(n) >= *x,
             QuantiteDeLigne::Heures(x) => engagement::duree::MAXIMUM_QUOTIDIEN.fois(n) >= *x,
             autre => {
-                return Err(socle::echec::erreur(Classe::DefautDuLogiciel, socle::cite!("Défaut du logiciel : la simulation ne compte pas les jours d'une quantité {:?}.", autre)));
+                return Err(socle::echec::erreur(Classe::DefautDuLogiciel, socle::cite!("Défaut du logiciel : la simulation ne compte pas les jours d'une quantité {}.", format!("{:?}", autre))));
             }
         })
     };

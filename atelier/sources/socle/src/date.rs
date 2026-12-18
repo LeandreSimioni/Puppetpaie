@@ -1172,15 +1172,16 @@ impl Jour {
 }
 
 /// Les refus d'une date qui n'existe pas, avec l'annee, le mois ou la date en cause.
-pub fn annee_impossible(an: impl std::fmt::Display) -> PhraseQuiCite {
+pub fn annee_impossible(an: impl crate::forme::Citable) -> PhraseQuiCite {
     crate::cite!("année impossible : {}", an)
 }
 
 use crate::forme::PhraseQuiCite;
 use crate::mois::mois_impossible;
 
+/// Une date, meme impossible, ne designe personne : en clair.
 pub(crate) fn jour_impossible(an: impl Into<i64>, mois: impl Into<i64>, jour: impl Into<i64>) -> PhraseQuiCite {
-    crate::cite!("date impossible : {}", iso(an, mois, jour))
+    PhraseQuiCite::mots("date impossible : ").puis(PhraseQuiCite::mots_composes(iso(an, mois, jour)))
 }
 
 /// `AAAA-MM-JJ` de trois nombres tels qu'ils sont, la seule ecriture ISO d'une date : celle d'un `Jour`, d'une date

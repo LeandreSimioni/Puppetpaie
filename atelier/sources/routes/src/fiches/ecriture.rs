@@ -1925,8 +1925,8 @@ fn phrase_d_anomalie(nom: NomDeFiche, a: &Anomalie) -> R<PhraseQuiCite> {
         Some(p) => p.clone(),
         None => PhraseQuiCite::libre(&a.message),
     };
-    Ok(match champs::champ(nom, a.champ)?.map(|c| c.libelle).filter(|l| !l.is_empty()) {
-        Some(l) => socle::forme::case_refusee_qui_cite(&l, raison),
+    Ok(match champs::champ(nom, a.champ)?.filter(|c| !c.libelle.is_empty()) {
+        Some(c) => socle::forme::case_refusee_qui_cite(c, raison),
         None => raison,
     })
 }

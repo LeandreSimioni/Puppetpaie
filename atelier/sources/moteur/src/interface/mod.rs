@@ -1684,20 +1684,20 @@ pub fn lire_options(args: &[socle::ligne::Argument]) -> R<Options> {
                 i += 1;
             }
             "--port" if i + 1 < args.len() => {
-                let port: u16 = args[i + 1].parse().map_err(|e| socle::refus!("Port illisible : {} ({}). {}", args[i + 1], e, USAGE))?;
+                let port: u16 = args[i + 1].parse().map_err(|e| socle::refus!("Port illisible : {} ({}). {}", args[i + 1], e, socle::forme::Mot(USAGE)))?;
                 if port == 0 {
-                    return Err(socle::refus!("Port illisible : 0. {}", USAGE));
+                    return Err(socle::refus!("Port illisible : 0. {}", socle::forme::Mot(USAGE)));
                 }
                 o.port = Some(port);
                 i += 2;
             }
             "--veille" if i + 1 < args.len() => {
                 // Des minutes entieres, la porte de la ligne de commande.
-                let minutes: u64 = args[i + 1].parse().map_err(|_| socle::refus!("Duree de veille illisible : {}. {}", args[i + 1], USAGE))?;
-                o.veille = minutes.checked_mul(60).map(std::time::Duration::from_secs).ok_or_else(|| socle::refus!("Duree de veille illisible : {}. {}", args[i + 1], USAGE))?;
+                let minutes: u64 = args[i + 1].parse().map_err(|_| socle::refus!("Duree de veille illisible : {}. {}", args[i + 1], socle::forme::Mot(USAGE)))?;
+                o.veille = minutes.checked_mul(60).map(std::time::Duration::from_secs).ok_or_else(|| socle::refus!("Duree de veille illisible : {}. {}", args[i + 1], socle::forme::Mot(USAGE)))?;
                 i += 2;
             }
-            autre => return Err(socle::refus!("Option inconnue : {}. {}", autre, USAGE)),
+            autre => return Err(socle::refus!("Option inconnue : {}. {}", autre, socle::forme::Mot(USAGE))),
         }
     }
     Ok(o)

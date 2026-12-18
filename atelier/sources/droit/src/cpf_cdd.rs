@@ -86,11 +86,11 @@ le déclare (S21.G00.40.021).",
     // L. 6321-9 -- tous portent un dispositif de politique publique (40.008), et le moteur n'en ecrit aucun.
     if let Some(dispositif) = dispositif.filter(|d| *d != DispositifDePolitiquePublique::NonConcerne) {
         return Err(socle::refus!(
-            "Un CDD sous le dispositif de politique publique {1} (S21.G00.40.008), {0}. D. 6331-72 du code du travail en \
+            "Un CDD sous le dispositif de politique publique {} (S21.G00.40.008), {}. D. 6331-72 du code du travail en \
 exclut certains de la contribution CPF-CDD (contrats d'accompagnement dans l'emploi, d'apprentissage, de \
 professionnalisation, ceux de L. 6321-9) : le moteur ne sait pas lequel c'est, et ne declare pas le bloc \
 S21.G00.44 sur une supposition.",
-            qui, dispositif
+            dispositif, qui
         ));
     }
     Ok(Jugement::Ouvre)

@@ -295,6 +295,8 @@ macro_rules! texte_borne {
         Some($ranger)
     };
     (@commun $nom:ident, $sorte:ident $([$code:ident])?, $unite:literal $(, rangee par $ranger:path)?) => {
+        citable_de_notion!($nom $([$code])?);
+
         impl $nom {
             /// Le texte `texte`, ou ce qui le refuse ; vide, il n'est pas une valeur (la case vide s'ecrit nulle).
             pub fn lire(texte: &str) -> R<$nom> {
@@ -380,6 +382,29 @@ macro_rules! code_lu {
     };
     (code) => {
         true
+    };
+    (compagnie) => {
+        true
+    };
+}
+
+/// CE QU'UNE NOTION LUE DIT D'ELLE DANS UNE PHRASE (`socle::forme::Citable`) : un code d'une table (`[code]` : un code
+/// NAF, INSEE, d'emploi, une convention) ne designe personne, en clair ; un identifiant de la compagnie (`[compagnie]` :
+/// SIREN, NIC, SIRET), qui la nomme, et tout autre texte tape (une adresse, un nom, un NIR, un IBAN, un courriel), masques.
+macro_rules! citable_de_notion {
+    ($nom:ident [code]) => {
+        impl socle::forme::Citable for $nom {
+            fn citation(&self) -> socle::forme::Citation {
+                socle::forme::Citation::en_clair(&self.0)
+            }
+        }
+    };
+    ($nom:ident $([compagnie])?) => {
+        impl socle::forme::Citable for $nom {
+            fn citation(&self) -> socle::forme::Citation {
+                socle::forme::Citation::masquee(&self.0)
+            }
+        }
     };
 }
 
@@ -872,6 +897,8 @@ macro_rules! notion_lue {
             }
         }
 
+        citable_de_notion!($nom $([$code])?);
+
         impl<'de> Deserialize<'de> for $nom {
             fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
                 $nom::lu(&socle::forme::range_si_saisi(String::deserialize(d)?, $nom::rangee)).map_err(socle::forme::refus_qui_cite)
@@ -951,7 +978,7 @@ macro_rules! identifiant_de_chiffres {
             }
         }
 
-        notion_lue!($nom rangee par sans_blancs, sorte Chiffres [code]);
+        notion_lue!($nom rangee par sans_blancs, sorte Chiffres [compagnie]);
     };
 }
 
@@ -2095,6 +2122,12 @@ macro_rules! choix {
         impl Choix for $nom {
             fn code(&self) -> &'static str {
                 self.as_str()
+            }
+        }
+        /// Un choix d'une liste fermee : en clair.
+        impl socle::forme::Citable for $nom {
+            fn citation(&self) -> socle::forme::Citation {
+                socle::forme::Citation::en_clair(self.as_str())
             }
         }
     };

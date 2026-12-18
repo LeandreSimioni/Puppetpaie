@@ -354,7 +354,7 @@ impl Engagement {
         // Un contrat permanent ne se deduit pas de ses dates.
         // Une nature se dit, elle ne se devine pas (regle 6).
         let Some(nature) = v.nature else {
-            return Err(socle::echec::cle(socle::cite!("{}{}", qui, PAS_DE_NATURE), "nature").reclasser(socle::echec::Classe::SaisieIncomplete));
+            return Err(socle::echec::cle(socle::cite!("{}{}", qui, socle::forme::Mot(PAS_DE_NATURE)), "nature").reclasser(socle::echec::Classe::SaisieIncomplete));
         };
         let nat = nature.proprietes()?;
         let mensuel = nat.mensuelle();
@@ -1417,7 +1417,7 @@ pub(crate) fn engagements(
         // n'a pas de jours (`ligne::RappelDeSalaire`) : un mois dont il est la seule ligne est un mois sans cachet, qui
         // le verse.
         if jours.is_empty() && !nat.mensuelle() && carte.lignes().iter().any(|l| l.rappel().is_none()) {
-            return Err(a_finir(socle::cite!("{}{} Sans eux il n'y a ni début, ni fin, ni contrat.", qui, PAS_DE_JOUR)));
+            return Err(a_finir(socle::cite!("{}{} Sans eux il n'y a ni début, ni fin, ni contrat.", qui, socle::forme::Mot(PAS_DE_JOUR))));
         }
         // Une paie ecrite se relit telle qu'elle a ete validee : ce qu'une saisie doit dire de plus depuis (le genre d'un
         // avantage en nature) ne la refuse pas.
@@ -2086,7 +2086,7 @@ fn abonnement_obligatoire_des_lignes(lignes: &[LignePaie], regles: &Regles, qui:
             Err(quoi) => {
                 return Err(a_finir(socle::cite!(
                     "{}{}{} de son abonnement de transport : la limite du forfait mobilités durables le compte.",
-                    qui, LIGNE_A_DIRE, quoi
+                    qui, socle::forme::Mot(LIGNE_A_DIRE), quoi
                 )))
             }
         }
@@ -3315,7 +3315,7 @@ fn lignes_dites(ctx: &Contexte, lignes: &[LignePaie], qui: &str) -> R<()> {
         };
         if let Some(quantite) = quantite {
             let Some((negative, nulle, dite)) = quantite else {
-                return Err(a_finir(socle::cite!("{}{}{} de {}.", qui, LIGNE_A_DIRE, quoi, ligne)));
+                return Err(a_finir(socle::cite!("{}{}{} de {}.", qui, socle::forme::Mot(LIGNE_A_DIRE), quoi, ligne)));
             };
             let a_venir_seulement = l.dates().is_empty() && !l.planning().is_empty();
             if negative || (nulle && !a_venir_seulement) {
@@ -3342,7 +3342,7 @@ fn lignes_dites(ctx: &Contexte, lignes: &[LignePaie], qui: &str) -> R<()> {
             }
         }
         if !taux {
-            return Err(a_finir(socle::cite!("{}{}{} de {}.", qui, LIGNE_A_DIRE, prix, ligne)));
+            return Err(a_finir(socle::cite!("{}{}{} de {}.", qui, socle::forme::Mot(LIGNE_A_DIRE), prix, ligne)));
         }
     }
     match duree::plus_d_une_journee(ctx, lignes, qui)? {
@@ -3843,4 +3843,29 @@ fn quantite_datee(l: &LignePaie) -> Option<ligne::QuantiteDeLigne> {
         LignePaie::Composee(x) => x.paiement.quantite(),
         _ => None,
     }
+}
+
+/// CE QUE CES TYPES DISENT D'EUX DANS UNE PHRASE (`socle::forme::Citable`) : le numero d'un contrat, le rang d'un
+/// engagement dans son mois, la version d'un engagement ne designent personne, en clair.
+mod citables {
+    use socle::forme::{Citable, Citation};
+
+    macro_rules! en_clair {
+        ($($t:ty),* $(,)?) => {
+            $(impl Citable for $t {
+                fn citation(&self) -> Citation {
+                    Citation::en_clair(self)
+                }
+            })*
+        };
+    }
+
+    en_clair!(
+        crate::numeros::NumeroContrat,
+        crate::saisie::RangDansLeMois,
+        crate::stock::VersionDeLEngagement,
+        crate::ecarts::RegroupementDeComparaison,
+        crate::carte::IdDeModele,
+        crate::numeros::NumeroDAvenant,
+    );
 }

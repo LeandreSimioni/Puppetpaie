@@ -73,7 +73,7 @@ pub fn verifier_secret_avec(ctx: &Contexte, service: &str, authentifier: Authent
     let nom = match [NET_ENTREPRISES, URSSAF, COURRIEL].into_iter().find(|s| *s == service) {
         Some(s) => s,
         None => {
-            return Err(erreur(Classe::Refuse, socle::cite!("Service inconnu : « {} ». Connus : {}, {}, {}.", service, NET_ENTREPRISES, URSSAF, COURRIEL)));
+            return Err(erreur(Classe::Refuse, socle::cite!("Service inconnu : « {} ». Connus : {}, {}, {}.", service, socle::forme::Mot(NET_ENTREPRISES), socle::forme::Mot(URSSAF), socle::forme::Mot(COURRIEL))));
         }
     };
     let coffre = Coffre::du_poste(&ctx.racine);

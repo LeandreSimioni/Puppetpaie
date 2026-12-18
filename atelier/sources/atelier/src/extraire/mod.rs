@@ -229,7 +229,7 @@ impl Transcription {
         let t = std::fs::read_to_string(chemin).map_err(|e| refus!("{} illisible ({})", chemin.display(), e))?;
         let (entete, corps) = t
             .split_once(&format!("\n{}\n", FIN_DE_L_ENTETE))
-            .ok_or_else(|| refus!("{} : ce n'est pas une transcription (pas de ligne « {} »)", chemin.display(), FIN_DE_L_ENTETE))?;
+            .ok_or_else(|| refus!("{} : ce n'est pas une transcription (pas de ligne « {} »)", chemin.display(), socle::forme::Mot(FIN_DE_L_ENTETE)))?;
         let (mut pdf, mut sha, mut champs) = (None, None, Vec::new());
         for l in entete.lines().skip(1) {
             let Some((k, v)) = l.strip_prefix("# ").and_then(|l| l.split_once(" : ")) else { continue };

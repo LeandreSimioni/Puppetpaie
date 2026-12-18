@@ -759,7 +759,7 @@ pub(crate) fn dpae(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, le_mois: 
         marque = marque_a_la_minute();
     }
     if retenues.is_empty() {
-        return Ok(Dpae::Rien(socle::cite!("Aucune DPAE à faire en {}. Rien n'est écrit.", le_mois.libelle(Graphie::Accentuee))));
+        return Ok(Dpae::Rien(socle::cite!("Aucune DPAE à faire en {}. Rien n'est écrit.", le_mois.dit(Graphie::Accentuee))));
     }
     // LA FICHE D'UN SALARIE NE FERME PAS LA DPAE DES AUTRES : la DPAE se fait par personne, avant son embauche (code du
     // travail, L. 1221-10). Sans selection, l'embauche d'un salarie dont la fiche n'a pas ce que la DPAE exige attend, et

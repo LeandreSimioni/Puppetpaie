@@ -1184,7 +1184,7 @@ fn faux_google() -> R<Option<socle::garde_reseau::Url>> {
         }),
         // Hors essai : le vrai Google.
         Ok(_) | Err(std::env::VarError::NotPresent) => Ok(None),
-        Err(std::env::VarError::NotUnicode(_)) => Err(refus(socle::cite!("La variable d'environnement {} n'est pas du texte : elle ne se lit pas.", VARIABLE_GOOGLE_ESSAIS))),
+        Err(std::env::VarError::NotUnicode(_)) => Err(refus(socle::cite!("La variable d'environnement {} n'est pas du texte : elle ne se lit pas.", socle::forme::Mot(VARIABLE_GOOGLE_ESSAIS)))),
     }
 }
 

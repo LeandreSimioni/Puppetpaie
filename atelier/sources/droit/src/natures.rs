@@ -194,6 +194,13 @@ impl std::fmt::Display for RubriqueDeLaNorme {
     }
 }
 
+/// Une rubrique de la norme DSN : en clair.
+impl socle::forme::Citable for RubriqueDeLaNorme {
+    fn citation(&self) -> socle::forme::Citation {
+        socle::forme::Citation::en_clair(self)
+    }
+}
+
 impl Serialize for RubriqueDeLaNorme {
     fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
         s.collect_str(self)
@@ -280,6 +287,13 @@ macro_rules! codes_fermes {
         impl std::fmt::Display for $nom {
             fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
                 f.pad(self.code())
+            }
+        }
+
+        /// Un code d'une liste fermee de la norme : en clair.
+        impl socle::forme::Citable for $nom {
+            fn citation(&self) -> socle::forme::Citation {
+                socle::forme::Citation::en_clair(self.code())
             }
         }
 
@@ -370,6 +384,13 @@ macro_rules! codes_fermes {
         impl std::fmt::Display for $nom {
             fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
                 f.pad(self.code())
+            }
+        }
+
+        /// Un code d'une liste fermee de la norme : en clair.
+        impl socle::forme::Citable for $nom {
+            fn citation(&self) -> socle::forme::Citation {
+                socle::forme::Citation::en_clair(self.code())
             }
         }
 
@@ -1756,7 +1777,7 @@ impl Nature {
     /// 2026.1, p. 270-273, `norme-dsn/texte/bloc-S21.G00.62.txt`) : un motif hors de la liste serait rejete (091 et 092,
     /// l'inaptitude, ne valent que pour les natures 01, 07, 08, 09, 50, 53, 54, 82, 91 ; un CDD rompu pour inaptitude
     /// est en 033). Le CDDU, de nature 02, a la liste du CDD. Une nature sans liste n'est pas controlee.
-    pub fn motif_rupture_refuse(&self, motif: MotifDeRupture, numero: impl std::fmt::Display) -> Option<socle::forme::PhraseQuiCite> {
+    pub fn motif_rupture_refuse(&self, motif: MotifDeRupture, numero: impl socle::forme::Citable) -> Option<socle::forme::PhraseQuiCite> {
         let motifs = self.motifs_rupture();
         if motifs.is_empty() || motifs.iter().any(|m| m.code == motif) {
             return None;

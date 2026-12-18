@@ -277,6 +277,13 @@ impl std::fmt::Display for Route {
     }
 }
 
+/// Le nom d'une route : en clair.
+impl socle::forme::Citable for Route {
+    fn citation(&self) -> socle::forme::Citation {
+        socle::forme::Citation::en_clair(self.nom())
+    }
+}
+
 impl serde::Serialize for Route {
     fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
         s.serialize_str(self.nom())

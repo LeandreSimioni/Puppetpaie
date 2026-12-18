@@ -49,13 +49,24 @@ macro_rules! phrase {
     };
 }
 
-/// UNE PHRASE DE REFUS QUI SE COMPOSE (`format!`) ET SAIT CE QU'ELLE CITE (`forme::PhraseQuiCite::du_format`) : les mots
-/// de son gabarit litteral, et chaque valeur inseree, citee. La seule facon de composer la phrase d'un echec.
+/// UNE PHRASE DE REFUS QUI SE COMPOSE ET SAIT CE QU'ELLE CITE (`forme::PhraseQuiCite::du_gabarit`) : les mots de son
+/// gabarit litteral, et chaque valeur a sa place `{}`, que son type dit en clair ou masquee (`forme::Citable`). Le gabarit
+/// n'a que des places `{}`, autant que de valeurs : le compilateur le tient (`forme::gabarit_juste`). La seule facon de
+/// composer la phrase d'un echec.
 #[macro_export]
 macro_rules! cite {
-    ($gabarit:literal $($arg:tt)*) => {
-        $crate::forme::PhraseQuiCite::du_format($gabarit, format!($gabarit $($arg)*))
-    };
+    ($gabarit:literal $(,)?) => {{
+        const _: () = assert!($crate::forme::gabarit_juste($gabarit, 0), "un gabarit de cite! n'a que des places {{}}, une par valeur");
+        $crate::forme::PhraseQuiCite::du_gabarit($gabarit, ::std::vec::Vec::new())
+    }};
+    ($gabarit:literal, $($nom:ident = $arg:expr),+ $(,)?) => {{
+        const _: () = assert!($crate::forme::gabarit_nomme_juste($gabarit, &[$(stringify!($nom)),+]), "un gabarit de cite! nomme n'a que des places {{nom}} de ses valeurs");
+        $crate::forme::PhraseQuiCite::du_gabarit_nomme($gabarit, ::std::vec![$((stringify!($nom), $crate::forme::Citable::citation(&$arg))),+])
+    }};
+    ($gabarit:literal, $($arg:expr),+ $(,)?) => {{
+        const _: () = assert!($crate::forme::gabarit_juste($gabarit, [$(stringify!($arg)),+].len()), "un gabarit de cite! n'a que des places {{}}, une par valeur");
+        $crate::forme::PhraseQuiCite::du_gabarit($gabarit, ::std::vec![$($crate::forme::Citable::citation(&$arg)),+])
+    }};
 }
 
 /// UN REFUS ORDINAIRE DONT LA PHRASE SE COMPOSE (`cite!`) : `echec::refus`, son endroit note la ou il s'ecrit.
@@ -145,6 +156,13 @@ macro_rules! noms_fermes {
         impl std::fmt::Display for $nom {
             fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
                 f.write_str(self.nom())
+            }
+        }
+
+        /// Un nom du logiciel : en clair.
+        impl $crate::forme::Citable for $nom {
+            fn citation(&self) -> $crate::forme::Citation {
+                $crate::forme::Citation::en_clair(self.nom())
             }
         }
 

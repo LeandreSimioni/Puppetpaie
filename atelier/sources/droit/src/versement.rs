@@ -117,7 +117,7 @@ impl Versement {
             Some(v) => Ok(*v),
             None => Err(crate::fiche::CaseARemplir::de_l_entreprise(case).refus(
                 socle::echec::Classe::Refuse,
-                socle::cite!("Il manque le jour du versement des salaires des {qui}."),
+                socle::cite!("Il manque le jour du versement des salaires des {}.", socle::forme::Mot(qui)),
             )),
         }
     }

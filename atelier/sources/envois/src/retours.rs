@@ -2301,7 +2301,7 @@ fn extra_zip64(extra: &[u8], m: &mut Membre) -> R<()> {
     while e.len() >= 4 {
         let (tp, ln) = (u16_le(e, 0), u16_le(e, 2));
         if ln + 4 > e.len() {
-            return Err(mauvais(socle::cite!("archive zip abimee : champ supplementaire {:04x} (taille {})", tp, ln)));
+            return Err(mauvais(socle::cite!("archive zip abimee : champ supplementaire n° {} (taille {})", tp, ln)));
         }
         if tp == 0x0001 {
             let mut d = &e[4..ln + 4];
@@ -2511,7 +2511,7 @@ fn lire_membre(b: &[u8], m: &Membre) -> R<Vec<u8>> {
                         }
                         out.reserve(out.len().max(4096));
                     }
-                    Err(e) => return Err(echec(Classe::ArchiveNonLue, socle::cite!("decompression impossible : {}", e))),
+                    Err(e) => return Err(echec(Classe::ArchiveNonLue, socle::cite!("decompression impossible : {}", e.to_string()))),
                 }
             }
             out
@@ -2708,7 +2708,7 @@ pub fn taux_atmp_d_octets(o: &[u8]) -> Result<Vec<TauxAtmpNotifie>, Echec> {
         };
         for t in arbre.sous(d).filter(|x| local(&x.tag) == "taux_AT") {
             let champ = |n: &str| premier_texte(&arbre, t, &[n]).to_string();
-            let illisible = |quoi: &str, v: &str| echec(Classe::Illisible, socle::cite!("Notification du taux AT/MP : {} illisible ({:?}).", quoi, v));
+            let illisible = |quoi: &str, v: &str| echec(Classe::Illisible, socle::cite!("Notification du taux AT/MP : {} illisible (« {} »).", quoi, v));
             if siren.is_empty() || nic.is_empty() {
                 return Err(echec(Classe::Illisible, "Notification du taux AT/MP : la déclaration ne dit pas son établissement (SIREN, nic_affectation)."));
             }

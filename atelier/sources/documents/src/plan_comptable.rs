@@ -83,6 +83,13 @@ macro_rules! liste_des_exports {
             }
         }
 
+        /// Un choix d'une liste fermee : en clair.
+        impl socle::forme::Citable for $nom {
+            fn citation(&self) -> socle::forme::Citation {
+                socle::forme::Citation::en_clair(self.as_str())
+            }
+        }
+
         impl Ord for $nom {
             fn cmp(&self, autre: &Self) -> std::cmp::Ordering {
                 self.as_str().cmp(autre.as_str())
@@ -994,6 +1001,13 @@ impl LigneDuPlan {
             LigneDuPlan::Organisme(_) | LigneDuPlan::ARepartir => SectionDuPlan::Organismes,
             LigneDuPlan::Conges | LigneDuPlan::ChargesConges => SectionDuPlan::Conges,
         }
+    }
+}
+
+/// Une ligne du plan comptable : en clair.
+impl socle::forme::Citable for LigneDuPlan {
+    fn citation(&self) -> socle::forme::Citation {
+        socle::forme::Citation::en_clair(self)
     }
 }
 

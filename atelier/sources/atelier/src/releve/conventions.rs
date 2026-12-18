@@ -58,7 +58,7 @@ pub(crate) fn globale(source: &dyn Source) -> R<String> {
     let mut noms: Vec<String> = m.captures_iter(&page).map(|c| c[1].to_string()).collect();
     noms.sort();
     noms.dedup();
-    noms.pop().ok_or_else(|| refus!("aucune archive globale KALI a {}", BASE))
+    noms.pop().ok_or_else(|| refus!("aucune archive globale KALI a {}", socle::forme::Mot(BASE)))
 }
 
 /// Le texte servi de la convention `idcc` sous `conventions`, qui doit y etre.

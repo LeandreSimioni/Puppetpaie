@@ -21,6 +21,34 @@ pub struct Mois {
     numero: u32,
 }
 
+/// UN MOIS TEL QU'UNE PHRASE LE CITE (`Mois::dit`) : « octobre 2026 », ou « d'octobre 2026 » (`precede_de`), en clair.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct MoisDit {
+    mois: Mois,
+    graphie: Graphie,
+    de: bool,
+}
+
+impl MoisDit {
+    /// Le mois precede de « de », elide devant une voyelle (`texte::de`).
+    pub fn precede_de(self) -> MoisDit {
+        MoisDit { de: true, ..self }
+    }
+}
+
+impl std::fmt::Display for MoisDit {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let l = self.mois.libelle(self.graphie);
+        if self.de { f.write_str(&crate::texte::de(&l)) } else { f.write_str(&l) }
+    }
+}
+
+impl crate::forme::Citable for MoisDit {
+    fn citation(&self) -> crate::forme::Citation {
+        crate::forme::Citation::en_clair(self)
+    }
+}
+
 /// Les graphies d'un nom de mois que le moteur ecrit :
 /// - `Titre` (« Aout ») : sans accent, la majuscule en tete : noms de fichiers (`DSN_Aout2026.dsn`), libelles des
 ///   ecritures comptables, en-tetes des colonnes d'un mois (abreges) ;
@@ -96,7 +124,7 @@ const fn chiffres_constants(o: &[u8], de: usize, n: usize) -> u32 {
 }
 
 /// Le refus d'un numero de mois hors de 1 a 12 : « 00 » n'est pas decembre, « 13 » n'est pas janvier.
-pub fn mois_impossible(mois: impl std::fmt::Display) -> crate::forme::PhraseQuiCite {
+pub fn mois_impossible(mois: impl crate::forme::Citable) -> crate::forme::PhraseQuiCite {
     crate::cite!("mois impossible : {}", mois)
 }
 
@@ -187,6 +215,11 @@ impl Mois {
     /// « octobre 2026 », dans la graphie `g`.
     pub fn libelle(self, g: Graphie) -> String {
         format!("{} {:04}", self.nom(g), self.an)
+    }
+
+    /// « octobre 2026 », dans la graphie `g`, tel qu'une phrase le cite (`forme::Citable`) : en clair.
+    pub fn dit(self, g: Graphie) -> MoisDit {
+        MoisDit { mois: self, graphie: g, de: false }
     }
 
     /// `MM`, son numero sur deux chiffres (« 05 »).

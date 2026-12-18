@@ -82,7 +82,7 @@ pub fn installer() -> R<PathBuf> {
     let chemin = fichier_des_reglages();
     let mut r = reglages()?;
     let pas_un_objet = "Les réglages de l'appli Claude ont une liste de serveurs qui n'en est pas une : rien n'y est écrit.";
-    r.poser_dans(SERVEURS, NOM, &ce_programme()?, pas_un_objet).map_err(|e| e.reformuler(|p| socle::cite!("{} ({}, « {} »)", p, chemin.display(), SERVEURS)))?;
+    r.poser_dans(SERVEURS, NOM, &ce_programme()?, pas_un_objet).map_err(|e| e.reformuler(|p| socle::cite!("{} ({}, « {} »)", p, chemin.display(), socle::forme::Mot(SERVEURS))))?;
     socle::ecriture::ecrire_json(&chemin, &r, 2)?;
     Ok(chemin)
 }

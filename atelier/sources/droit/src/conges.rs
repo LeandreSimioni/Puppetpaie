@@ -37,6 +37,10 @@ impl JoursTravailles {
     }
 
 
+    /// Ce que dit la case `jours_travailles` qui ne coche aucun jour.
+    pub const AUCUN_JOUR: &'static str = "« Jours travaillés » ne coche aucun jour. Les heures du mois se comptent sur les jours que \
+l'horaire programme (Cass. soc., 20/01/1999) : cocher ceux de son contrat.";
+
     /// Les jours que dit la case `jours_travailles` d'une fiche (`qui` : la cle du salarie). Refus : une case que la fiche
     /// ne dit pas, une liste vide.
     pub fn de_la_case(case: &Option<Vec<JourDeLaSemaine>>, qui: &str) -> R<Self> {
@@ -56,11 +60,7 @@ l'horaire programme (Cass. soc., 20/01/1999) : cocher ceux de son contrat.",
         jours.sort();
         jours.dedup();
         if jours.is_empty() {
-            return Err(socle::refus!(
-                "Fiche de {} : « Jours travaillés » ne coche aucun jour. Les heures du mois se comptent sur les jours que \
-l'horaire programme (Cass. soc., 20/01/1999) : cocher ceux de son contrat.",
-                qui
-            ));
+            return Err(socle::refus!("Fiche de {} : {}", qui, socle::forme::Mot(Self::AUCUN_JOUR)));
         }
         Ok(JoursTravailles { jours })
     }

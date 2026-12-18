@@ -78,7 +78,7 @@ pub fn ecrire(depot: &Path) -> R<usize> {
         par_lisez_moi.entry(l).or_default().push((rel, Empreinte::des_octets(&o)));
     }
     if !sans.is_empty() {
-        return Err(socle::refus!("Ces textes déposés n'ont aucun {} pour porter leur empreinte : {}. Rien n'est écrit.", LISEZ_MOI, sans.join(", ")));
+        return Err(socle::refus!("Ces textes déposés n'ont aucun {} pour porter leur empreinte : {}. Rien n'est écrit.", socle::forme::Mot(LISEZ_MOI), sans.join(", ")));
     }
     let mut n = 0;
     for (l, lignes) in &par_lisez_moi {

@@ -1329,12 +1329,12 @@ fn identite_de_l_atelier() -> R<Option<(NumeroDePoste, socle::secret::Secret)>> 
     let (numero, cle) = match (lue(VARIABLE_POSTE)?, lue(VARIABLE_CLE_POSTE)?) {
         (None, None) => return Ok(None),
         (Some(n), Some(k)) => (n, socle::secret::Secret::nouveau(k)),
-        (Some(_), None) => return Err(socle::refus!("{} est posée sans {} : poser les deux, ou aucune.", VARIABLE_POSTE, VARIABLE_CLE_POSTE)),
-        (None, Some(_)) => return Err(socle::refus!("{} est posée sans {} : poser les deux, ou aucune.", VARIABLE_CLE_POSTE, VARIABLE_POSTE)),
+        (Some(_), None) => return Err(socle::refus!("{} est posée sans {} : poser les deux, ou aucune.", socle::forme::Mot(VARIABLE_POSTE), socle::forme::Mot(VARIABLE_CLE_POSTE))),
+        (None, Some(_)) => return Err(socle::refus!("{} est posée sans {} : poser les deux, ou aucune.", socle::forme::Mot(VARIABLE_CLE_POSTE), socle::forme::Mot(VARIABLE_POSTE))),
     };
-    let numero = NumeroDePoste::lire(&numero).map_err(|_| socle::refus!("{} n'est pas un numéro de poste : il s'écrit en 32 chiffres hexadécimaux minuscules.", VARIABLE_POSTE))?;
+    let numero = NumeroDePoste::lire(&numero).map_err(|_| socle::refus!("{} n'est pas un numéro de poste : il s'écrit en 32 chiffres hexadécimaux minuscules.", socle::forme::Mot(VARIABLE_POSTE)))?;
     if !cle_de_poste(&cle) {
-        return Err(socle::refus!("{} n'est pas une clé de poste : elle s'écrit en 64 chiffres hexadécimaux minuscules.", VARIABLE_CLE_POSTE));
+        return Err(socle::refus!("{} n'est pas une clé de poste : elle s'écrit en 64 chiffres hexadécimaux minuscules.", socle::forme::Mot(VARIABLE_CLE_POSTE)));
     }
     Ok(Some((numero, cle)))
 }

@@ -706,7 +706,7 @@ pub(crate) fn reprendre(inst: &Path, dossier: &IdDrive) -> R<Reprise> {
             crate::accueil::suppression::effacer(&racine, "La reprise ne s'est pas faite, et son dossier neuf ne s'efface pas : il se voit à l'accueil, l'abandonner.")?;
             // L'autorisation perdue se dit pour l'accueil (la phrase de Google renvoie a une compagnie).
             if envois::drive::sorte(&e) == (envois::drive::SorteDErreur::Arret { autorisation: true }) {
-                return Err(erreur(Classe::Google, socle::cite!("{} Rien n'est repris.", RELIER_PUIS_REPRENDRE)));
+                return Err(erreur(Classe::Google, socle::cite!("{} Rien n'est repris.", socle::forme::Mot(RELIER_PUIS_REPRENDRE))));
             }
             // Le disque qui refuse en route : ce qui etait revenu part avec le dossier neuf.
             if e.echec.classe == Some(Classe::Disque) {

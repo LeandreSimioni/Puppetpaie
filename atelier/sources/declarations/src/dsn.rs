@@ -4490,6 +4490,13 @@ enum CleCtp {
     Montant(MontantDuBordereau),
 }
 
+/// Un code type de personnel : en clair.
+impl socle::forme::Citable for CleCtp {
+    fn citation(&self) -> socle::forme::Citation {
+        socle::forme::Citation::en_clair(self)
+    }
+}
+
 impl Display for CleCtp {
     fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
         match self {

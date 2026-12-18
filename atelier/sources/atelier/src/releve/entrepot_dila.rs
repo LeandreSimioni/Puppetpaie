@@ -79,6 +79,13 @@ impl LivraisonDila {
     }
 }
 
+/// Une livraison de la DILA : en clair.
+impl socle::forme::Citable for LivraisonDila {
+    fn citation(&self) -> socle::forme::Citation {
+        socle::forme::Citation::en_clair(self)
+    }
+}
+
 impl std::fmt::Display for LivraisonDila {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str(&self.estampille)

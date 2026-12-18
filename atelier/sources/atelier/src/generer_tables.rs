@@ -82,7 +82,7 @@ fn lire(sources: &Path, nom: &str) -> R<String> {
 }
 
 fn hexa(s: &str, ou: &str) -> R<u32> {
-    u32::from_str_radix(s.trim(), 16).map_err(|_| refus!("{} : {:?} n'est pas un point de code", ou, s))
+    u32::from_str_radix(s.trim(), 16).map_err(|_| refus!("{} : « {} » n'est pas un point de code", ou, s))
 }
 
 /// `XXXX` ou `XXXX..YYYY`.
@@ -127,12 +127,12 @@ impl Ucd {
         for l in donnees.lines().filter(|l| !l.is_empty()) {
             let f: Vec<&str> = l.split(';').collect();
             if f.len() != 15 {
-                return Err(refus!("{} : ligne de {} champs ({:?})", UNICODE_DONNEES, f.len(), l));
+                return Err(refus!("{} : ligne de {} champs (« {} »)", socle::forme::Mot(UNICODE_DONNEES),f.len(), l));
             }
             let cp = hexa(f[0], UNICODE_DONNEES)?;
-            let categorie: [u8; 2] = f[2].as_bytes().try_into().map_err(|_| refus!("{} : categorie {:?}", UNICODE_DONNEES, f[2]))?;
-            let classe: u8 = f[3].parse().map_err(|_| refus!("{} : classe {:?}", UNICODE_DONNEES, f[3]))?;
-            let debut = if f[1].ends_with(", Last>") { premier.take().ok_or_else(|| refus!("{} : {:?} sans First", UNICODE_DONNEES, l))? } else { cp };
+            let categorie: [u8; 2] = f[2].as_bytes().try_into().map_err(|_| refus!("{} : categorie « {} »", socle::forme::Mot(UNICODE_DONNEES),f[2]))?;
+            let classe: u8 = f[3].parse().map_err(|_| refus!("{} : classe « {} »", socle::forme::Mot(UNICODE_DONNEES),f[3]))?;
+            let debut = if f[1].ends_with(", Last>") { premier.take().ok_or_else(|| refus!("{} : « {} » sans First", socle::forme::Mot(UNICODE_DONNEES),l))? } else { cp };
             if f[1].ends_with(", First>") {
                 premier = Some(cp);
                 continue;
@@ -143,7 +143,7 @@ impl Ucd {
             }
             if !f[5].is_empty() {
                 let (compat, reste) = match f[5].strip_prefix('<') {
-                    Some(r) => (true, r.split_once('>').map(|(_, r)| r).ok_or_else(|| refus!("{} : decomposition {:?} sans `>`", UNICODE_DONNEES, f[5]))?),
+                    Some(r) => (true, r.split_once('>').map(|(_, r)| r).ok_or_else(|| refus!("{} : decomposition « {} » sans `>`", socle::forme::Mot(UNICODE_DONNEES),f[5]))?),
                     None => (false, f[5]),
                 };
                 let points = reste.split_whitespace().map(|p| hexa(p, UNICODE_DONNEES)).collect::<Result<Vec<_>, _>>()?;
@@ -161,7 +161,7 @@ impl Ucd {
         let numerique = lire(sources, UNICODE_NUMERIQUE)?;
         let v = version_de(&numerique, "DerivedNumericType", UNICODE_NUMERIQUE)?;
         if v != u.version {
-            return Err(refus!("{} est d'Unicode {}, {} d'Unicode {}", UNICODE_NUMERIQUE, v, UNICODE_NORMALISATION, u.version));
+            return Err(refus!("{} est d'Unicode {}, {} d'Unicode {}", socle::forme::Mot(UNICODE_NUMERIQUE), v, socle::forme::Mot(UNICODE_NORMALISATION), u.version));
         }
         for f in proprietes(&numerique) {
             let (a, b) = plage(f[0], UNICODE_NUMERIQUE)?;
@@ -169,7 +169,7 @@ impl Ucd {
                 Some(&t @ ("Decimal" | "Digit" | "Numeric")) => (a..=b).for_each(|c| {
                     u.numerique.insert(c, t.to_string());
                 }),
-                autre => return Err(refus!("{} : Numeric_Type {:?}", UNICODE_NUMERIQUE, autre)),
+                autre => return Err(refus!("{} : Numeric_Type « {} »", socle::forme::Mot(UNICODE_NUMERIQUE), format!("{:?}", autre))),
             }
         }
         Ok(u)
@@ -226,7 +226,7 @@ fn intervalles(garde: impl Fn(u32) -> bool) -> Vec<(u32, u32)> {
 
 /// Ce que rend une ecriture dans le texte genere : un formatage qui refuse remonte.
 fn ecrit(r: std::fmt::Result) -> R<()> {
-    r.map_err(|e| refus!("Le texte généré ne s'écrit pas : {}.", e))
+    r.map_err(|_| refus!("Le texte généré ne s'écrit pas."))
 }
 
 fn ecrire_intervalles(s: &mut String, v: &[(u32, u32)]) -> R<()> {
@@ -361,14 +361,14 @@ fn page_de_code(sources: &Path, nom: &str) -> R<[u32; 128]> {
     // CP437.TXT finit par 0x1A (la fin de fichier de DOS) : ce n'est pas une ligne.
     for l in texte.lines().map(|l| l.trim_end_matches(['\r', '\u{1a}'])).filter(|l| !l.starts_with('#') && !l.trim().is_empty()) {
         let mut f = l.split('\t');
-        let octet = f.next().and_then(|o| o.strip_prefix("0x")).map(|o| hexa(o, nom)).transpose()?.ok_or_else(|| refus!("{} : {:?}", nom, l))?;
+        let octet = f.next().and_then(|o| o.strip_prefix("0x")).map(|o| hexa(o, nom)).transpose()?.ok_or_else(|| refus!("{} : « {} »", nom, l))?;
         if octet < 0x80 {
             continue;
         }
         t[octet as usize - 0x80] = match f.next().map(str::trim).filter(|p| !p.is_empty()) {
             Some(point) => match point.strip_prefix("0x") {
                 Some(p) => hexa(p, nom)?,
-                None => return Err(refus!("{} : {:?}", nom, l)),
+                None => return Err(refus!("{} : « {} »", nom, l)),
             },
             // L'octet sans point de code : la page ne le definit pas.
             None => NON_DEFINI,
@@ -387,9 +387,9 @@ fn codecs(sources: &Path) -> R<Vec<(&'static str, Vec<String>)>> {
     let mut courante: Option<usize> = None;
     for l in lire(sources, CODECS)?.lines().map(str::trim).filter(|l| !l.is_empty() && !l.starts_with('#')) {
         if let Some(c) = l.strip_prefix('[').and_then(|c| c.strip_suffix(']')) {
-            courante = Some(classes.iter().position(|(n, _)| *n == c).ok_or_else(|| refus!("{} : classe inconnue {:?}", CODECS, c))?);
+            courante = Some(classes.iter().position(|(n, _)| *n == c).ok_or_else(|| refus!("{} : classe inconnue « {} »", socle::forme::Mot(CODECS), c))?);
         } else {
-            let i = courante.ok_or_else(|| refus!("{} : {:?} avant toute classe", CODECS, l))?;
+            let i = courante.ok_or_else(|| refus!("{} : « {} » avant toute classe", socle::forme::Mot(CODECS), l))?;
             classes[i].1.push(l.to_string());
         }
     }
@@ -398,7 +398,7 @@ fn codecs(sources: &Path) -> R<Vec<(&'static str, Vec<String>)>> {
     tous.sort();
     tous.dedup();
     if tous.len() != n {
-        return Err(refus!("{} : un nom figure deux fois", CODECS));
+        return Err(refus!("{} : un nom figure deux fois", socle::forme::Mot(CODECS)));
     }
     classes.iter_mut().for_each(|(_, v)| v.sort());
     Ok(classes)
@@ -414,10 +414,10 @@ fn production(page: &str, nom: &str) -> R<Vec<(u32, u32)>> {
     let mut out = Vec::new();
     for alt in code.split('|').map(str::trim) {
         let p = match alt.strip_prefix('[').and_then(|a| a.strip_suffix(']')) {
-            Some(a) => a.split_once('-').ok_or_else(|| refus!("{} : {:?}", ou, alt))?,
+            Some(a) => a.split_once('-').ok_or_else(|| refus!("{} : « {} »", ou, alt))?,
             None => (alt, alt),
         };
-        let point = |x: &str| x.strip_prefix("#x").ok_or_else(|| refus!("{} : {:?}", ou, alt)).and_then(|x| hexa(x, &ou));
+        let point = |x: &str| x.strip_prefix("#x").ok_or_else(|| refus!("{} : « {} »", ou, alt)).and_then(|x| hexa(x, &ou));
         out.push((point(p.0)?, point(p.1)?));
     }
     Ok(out)

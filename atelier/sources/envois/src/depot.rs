@@ -67,7 +67,7 @@ pub fn basculer_dsn(octets: &[u8]) -> R<Vec<u8>> {
     let prefixe = format!("{},'", RUB_NATURE);
     match premier(octets, prefixe.as_bytes(), deux_chiffres) {
         Some((i, n)) => Ok(remplacer(octets, i, n, format!("{},'{}'", RUB_NATURE, Mode::Test.code_de_la_norme()).as_bytes())),
-        None => Err(depot_refuse(socle::cite!("Rubrique {} introuvable : ce fichier ne ressemble pas a une DSN.", RUB_NATURE))),
+        None => Err(depot_refuse(socle::cite!("Rubrique {} introuvable : ce fichier ne ressemble pas a une DSN.", socle::forme::Mot(RUB_NATURE)))),
     }
 }
 

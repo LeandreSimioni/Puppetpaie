@@ -417,7 +417,7 @@ pub fn case_nommee(route: Route, e: Echec) -> Echec {
     let phrase = socle::forme::case_refusee_qui_cite(&libelle, detail.clone());
     // La memoire des echecs part a l'editeur avec un incident : la phrase y est masquee (`noter_echec`).
     socle::echec::noter_echec(classe, &phrase);
-    let case = socle::echec::CaseRefusee { detail, libelle: Some(libelle), ..c.clone() };
+    let case = socle::echec::CaseRefusee { detail, libelle: Some(libelle.to_string()), ..c.clone() };
     Echec { classe, phrase, a_part: Some(APart::Case(case)), ..e }
 }
 
@@ -432,16 +432,41 @@ fn champ_de_la_charge(route: Route, cle: &str) -> Option<&'static crate::declara
 
 /// LE LIBELLE D'UNE CASE DE LA CHARGE DE `route`, tel que l'ecran le montre : une cle, par le champ de sa fiche
 /// (`catalogue::Champ`) ; la case que nomme un changement (`{"case": "salaire_mensuel", …}`), par la carte
-/// (`engagement::carte::libelle_de_la_case`). Sans libelle, la case se dit par sa cle.
-fn libelle_de_la_case(route: Route, case: &socle::echec::CaseDeLaSaisie) -> String {
+/// (`engagement::carte::libelle_de_la_case`). Sans libelle, la case se dit par sa cle, telle que la demande l'a tapee.
+fn libelle_de_la_case(route: Route, case: &socle::echec::CaseDeLaSaisie) -> NomDeLaCase {
     use socle::echec::CaseDeLaSaisie;
     let libelle = match case {
         CaseDeLaSaisie::Cle(cle) => champ_de_la_charge(route, cle).map(|c| c.champ.libelle.texte()),
         CaseDeLaSaisie::DUnChangement(cle) => ::engagement::carte::libelle_de_la_case(cle),
     };
     match (libelle, case) {
-        (Some(l), _) => l.to_string(),
-        (None, CaseDeLaSaisie::Cle(cle) | CaseDeLaSaisie::DUnChangement(cle)) => cle.clone(),
+        (Some(l), _) => NomDeLaCase::Libelle(l),
+        (None, CaseDeLaSaisie::Cle(cle) | CaseDeLaSaisie::DUnChangement(cle)) => NomDeLaCase::Tapee(cle.clone()),
+    }
+}
+
+/// LE NOM D'UNE CASE REFUSEE (`libelle_de_la_case`) : le libelle que le logiciel lui donne, un mot du logiciel cite en
+/// clair ; ou, sans libelle, la cle que la demande a tapee, citee masquee.
+enum NomDeLaCase {
+    Libelle(&'static str),
+    Tapee(String),
+}
+
+impl std::fmt::Display for NomDeLaCase {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            NomDeLaCase::Libelle(l) => f.write_str(l),
+            NomDeLaCase::Tapee(c) => f.write_str(c),
+        }
+    }
+}
+
+impl socle::forme::Citable for NomDeLaCase {
+    fn citation(&self) -> socle::forme::Citation {
+        match self {
+            NomDeLaCase::Libelle(l) => socle::forme::Mot(l).citation(),
+            NomDeLaCase::Tapee(c) => c.citation(),
+        }
     }
 }
 

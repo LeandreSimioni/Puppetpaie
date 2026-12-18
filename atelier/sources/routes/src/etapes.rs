@@ -2803,7 +2803,7 @@ impl<'a> Moteur<'a> {
                 (None, _) => Ok(None),
                 (Some(nic), _) => match classes.iter().position(|(nics, _)| nics.iter().any(|n| n == nic)) {
                     Some(k) => Ok(Some(k)),
-                    None => Err(erreur(Classe::Illisible, socle::cite!("L'établissement {} d'un engagement de {} n'est pas un établissement de la compagnie : corrigez la fiche du salarié.", nic, le_mois.libelle(socle::mois::Graphie::Accentuee)))),
+                    None => Err(erreur(Classe::Illisible, socle::cite!("L'établissement {} d'un engagement de {} n'est pas un établissement de la compagnie : corrigez la fiche du salarié.", nic, le_mois.dit(socle::mois::Graphie::Accentuee)))),
                 },
             }
         };

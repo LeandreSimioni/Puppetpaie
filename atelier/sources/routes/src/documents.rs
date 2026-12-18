@@ -930,7 +930,7 @@ pub(crate) fn documents_imprimer(ctx: &Contexte, compagnie: &VariablesDeLaCompag
     if paies.is_empty() {
         return Err(erreur(
             Classe::AucunDocument,
-            socle::cite!("{} : aucun engagement valide, aucun document a imprimer. Rien ne part d'un engagement en saisie.", mois.libelle(Graphie::Accentuee)),
+            socle::cite!("{} : aucun engagement valide, aucun document a imprimer. Rien ne part d'un engagement en saisie.", mois.dit(Graphie::Accentuee)),
         ));
     }
     let mut cles: Vec<IdSalarie> = Vec::new();
@@ -977,7 +977,7 @@ pub(crate) fn documents_imprimer(ctx: &Contexte, compagnie: &VariablesDeLaCompag
         pieces.extend(siennes);
     }
     if pieces.is_empty() {
-        return Err(refus(socle::cite!("Aucun document écrit pour {} : rien à imprimer.", mois.libelle(Graphie::Accentuee))));
+        return Err(refus(socle::cite!("Aucun document écrit pour {} : rien à imprimer.", mois.dit(Graphie::Accentuee))));
     }
     let versions = journal::versions_du_mois(ctx, mois, &envois::journal::lu(&ctx.racine)?.departs, |cle, _, _| cles.contains(cle))?;
     let impression = sorties.ecrire(|s| crate::gestes::signature::reunir_pour_imprimer(s, "documents", &etiq, &pieces))?;
@@ -1292,7 +1292,7 @@ pub(crate) fn preparer_envoi(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie,
     if paies.is_empty() {
         return Err(erreur(
             Classe::AucunDocument,
-            socle::cite!("{} : aucun engagement validé, aucun document à envoyer. Rien ne part d'un engagement en saisie.", mois.libelle(Graphie::Accentuee)),
+            socle::cite!("{} : aucun engagement validé, aucun document à envoyer. Rien ne part d'un engagement en saisie.", mois.dit(Graphie::Accentuee)),
         ));
     }
     let sorties = documents::sorties_du_mois::SortiesDuMois::du_mois(&ctx.racine, mois)?;

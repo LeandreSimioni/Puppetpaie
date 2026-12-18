@@ -83,7 +83,7 @@ fn cp1252(octets: &[u8], nom: &str) -> R<String> {
         .iter()
         .map(|&b| match b {
             0x80..=0x9f => {
-                CP1252[(b - 0x80) as usize].ok_or_else(|| refus!("{} : octet 0x{:02x} hors de windows-1252", nom, b))
+                CP1252[(b - 0x80) as usize].ok_or_else(|| refus!("{} : octet n° {} hors de windows-1252", nom, b))
             }
             _ => Ok(b as char),
         })

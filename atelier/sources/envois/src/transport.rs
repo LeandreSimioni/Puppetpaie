@@ -442,7 +442,7 @@ pub fn gunzip(donnees: &[u8]) -> Result<Vec<u8>, Panne> {
             membre.reserve(32 * 1024);
             let st = d
                 .decompress_vec(&en_entree[avant_in..], &mut membre, flate2::FlushDecompress::None)
-                .map_err(|e| mal_formee(socle::cite!("réponse gzip illisible : {}", e)))?;
+                .map_err(|e| mal_formee(socle::cite!("réponse gzip illisible : {}", e.to_string())))?;
             if st == flate2::Status::StreamEnd {
                 break;
             }
@@ -533,7 +533,7 @@ fn panne_de(e: ureq::Error, https: bool) -> Panne {
         Error::Protocol(p) => mal_formee(PhraseQuiCite::citee(p.to_string())),
         Error::Rustls(r) => Panne::Reseau(format!("[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: {}", r)),
         Error::Tls(t) => Panne::Reseau(format!("[SSL] {}", t)),
-        Error::BadUri(u) => Panne::brute(Classe::Illisible, socle::cite!("unknown url type: {:?}", u)),
+        Error::BadUri(u) => Panne::brute(Classe::Illisible, socle::cite!("unknown url type: « {} »", u)),
         autre => Panne::Reseau(autre.to_string()),
     }
 }
@@ -826,7 +826,7 @@ fn sur_le_reseau(r: &Requete) -> Result<(Vec<u8>, Entetes), Panne> {
         // Une redirection dont l'adresse n'est pas de l'ASCII : le tiers a mal repondu.
         let loc = match (suite, parts.headers.get(http::header::LOCATION)) {
             (true, Some(v)) => Some(
-                v.to_str().map_err(|e| Panne::brute(Classe::Illisible, socle::cite!("HTTP {} : adresse de redirection illisible ({})", code, e)))?.to_string(),
+                v.to_str().map_err(|e| Panne::brute(Classe::Illisible, socle::cite!("HTTP {} : adresse de redirection illisible ({})", code, e.to_string())))?.to_string(),
             ),
             _ => None,
         };

@@ -1655,7 +1655,7 @@ impl MetiersCrees {
             let declare_hors_nomenclature = m.code_declare.as_ref().is_some_and(|c| c.numero_cree().is_some() || c.propre_au_catalogue());
             let declare_selon_l_annexe = m.code_declare.is_some() == m.fiche.annexe.is_some();
             if m.code.numero_cree().is_none() || declare_hors_nomenclature || !declare_selon_l_annexe || m.fiche.code_declare.is_some() || !vus.insert(m.code.clone()) {
-                return Err(socle::refus!("{} (métier {})", CREES_ILLISIBLES, m.code).reclasser(socle::echec::Classe::Illisible));
+                return Err(socle::refus!("{} (métier {})", socle::forme::Mot(CREES_ILLISIBLES), m.code).reclasser(socle::echec::Classe::Illisible));
             }
         }
         Ok(self.metiers.clone())
@@ -1817,27 +1817,27 @@ fn emploi_permanent_nomme(emploi: &str) -> R<Option<Metier>> {
 /// (`classification_3090`, art. 6.3, KALIARTI000028157356), son groupe parmi les emplois autres qu'artistiques de la
 /// 1285 (`classement`, art. XI.3, KALIARTI000046655294) ; sans l'une ni l'autre, la filiere salle et restauration des
 /// cabarets de la 3090, qui seule range ses autres emplois permanents (art. 6.3, « emplois spécifiques « cabarets » »).
-fn rangement_hors_des_artistes(m: &Metier) -> String {
+fn rangement_hors_des_artistes(m: &Metier) -> socle::forme::PhraseQuiCite {
+    use socle::forme::PhraseQuiCite;
     let mut dits = Vec::new();
     if let Some(c) = m.classification_3090() {
-        dits.push(if c.grille == crate::minima::ADMINISTRATIF {
-            "la CCN 3090 le range dans sa grille des emplois administratifs et commerciaux".to_string()
+        dits.push(PhraseQuiCite::mots(if c.grille == crate::minima::ADMINISTRATIF {
+            "la CCN 3090 le range dans sa grille des emplois administratifs et commerciaux"
         } else {
-            "la CCN 3090 le range dans sa grille des emplois techniques".to_string()
-        });
+            "la CCN 3090 le range dans sa grille des emplois techniques"
+        }));
     }
     if let Some(groupe) = m.au_catalogue().and_then(|f| f.classement.as_ref()).and_then(|c| c.get(&crate::clauses::IDCC_CCNEAC)) {
-        dits.push(format!("la CCNEAC le range dans ses emplois autres qu'artistiques ({})", groupe.replace('_', " ")));
+        dits.push(socle::cite!("la CCNEAC le range dans ses emplois autres qu'artistiques ({})", groupe.replace('_', " ")));
     }
-    if dits.is_empty() {
-        dits.push("la CCN 3090 le range dans sa filière salle et restauration des cabarets".to_string());
-    }
-    dits.join(", et ")
+    let mut dits = dits.into_iter();
+    let premier = dits.next().unwrap_or_else(|| PhraseQuiCite::mots("la CCN 3090 le range dans sa filière salle et restauration des cabarets"));
+    dits.fold(premier, |p, d| p.puis_mots(", et ").puis(d))
 }
 
 /// Ce qu'une fiche salarie declare (son code emploi, son emploi, son statut, sa PCS-ESE ; vide : elle ne le dit pas),
 /// confronte au catalogue. Des phrases d'avertissement, jamais d'erreur : la fiche peut avoir raison contre le catalogue.
-pub fn controler_fiche(code: &CodeEmploiFt, emploi: &str, statut: &str, pcs_ese: &str) -> R<Vec<String>> {
+pub fn controler_fiche(code: &CodeEmploiFt, emploi: &str, statut: &str, pcs_ese: &str) -> R<Vec<socle::forme::PhraseQuiCite>> {
     let mut avis = Vec::new();
     // « 999SPT » ne nomme aucun metier de la nomenclature : il dit un emploi permanent (CCH-18, `CodeEmploiFt`), que la
     // fiche nomme par son emploi ; un emploi que le catalogue n'a pas ne se confronte a rien.
@@ -1850,7 +1850,7 @@ pub fn controler_fiche(code: &CodeEmploiFt, emploi: &str, statut: &str, pcs_ese:
         match metier(code)? {
             Some(m) => m,
             None => {
-                avis.push(format!("Code emploi France Travail {} inconnu de la nomenclature (S21.G00.40.005).", repr(code)));
+                avis.push(socle::cite!("Code emploi France Travail « {} » inconnu de la nomenclature (S21.G00.40.005).", code));
                 return Ok(avis);
             }
         }
@@ -1859,8 +1859,8 @@ pub fn controler_fiche(code: &CodeEmploiFt, emploi: &str, statut: &str, pcs_ese:
     // Un code de la nomenclature nomme toujours un metier d'une annexe (`BaseEmplois::tenue`) ; un emploi permanent n'en a pas.
     if !statut.is_empty() && statut != m.statut().as_str() {
         avis.push(match m.annexe() {
-            Some(a) => format!("Le code emploi {} ({}) est de l'annexe {}, donc {} ; la fiche dit {}.", code, libelle, a.numero(), m.statut(), repr(statut)),
-            None => format!("{} : {}, donc {} ; la fiche dit {}.", libelle, rangement_hors_des_artistes(&m), m.statut(), repr(statut)),
+            Some(a) => socle::cite!("Le code emploi {} ({}) est de l'annexe {}, donc {} ; la fiche dit « {} ».", code, libelle, a.numero(), m.statut(), statut),
+            None => socle::cite!("{} : {}, donc {} ; la fiche dit « {} ».", libelle, rangement_hors_des_artistes(&m), m.statut(), statut),
         });
     }
     // La PCS que le metier peut declarer selon la convention qui l'emploie et la categorie qu'elle lui donne
@@ -1868,7 +1868,7 @@ pub fn controler_fiche(code: &CodeEmploiFt, emploi: &str, statut: &str, pcs_ese:
     let attendues = m.pcs_qu_il_peut_declarer()?;
     if !pcs_ese.is_empty() && !attendues.is_empty() && !attendues.iter().any(|a| a.to_string().to_lowercase() == pcs_ese.to_lowercase()) {
         let dites: Vec<String> = attendues.iter().map(|a| a.to_string()).collect();
-        avis.push(format!("PCS-ESE {} pour {} ; le catalogue attend {} (fiche Insee de la rubrique).", pcs_ese, libelle, dites.join(" ou ")));
+        avis.push(socle::cite!("PCS-ESE {} pour {} ; le catalogue attend {} (fiche Insee de la rubrique).", pcs_ese, libelle, dites.join(" ou ")));
     }
     Ok(avis)
 }

@@ -44,6 +44,13 @@ macro_rules! cle_opaque {
             }
         }
 
+        /// Une cle d'une donnee livree ou d'un code : elle ne designe personne, en clair.
+        impl socle::forme::Citable for $nom {
+            fn citation(&self) -> socle::forme::Citation {
+                socle::forme::Citation::en_clair(&self.0)
+            }
+        }
+
         impl TryFrom<String> for $nom {
             type Error = socle::echec::Echec;
             fn try_from(s: String) -> socle::echec::R<$nom> {
@@ -111,3 +118,49 @@ pub mod type_declaration;
 pub mod type_taux_pas;
 pub mod autre_revenu_brut;
 pub mod versement;
+
+/// CE QUE CES TYPES DISENT D'EUX DANS UNE PHRASE (`socle::forme::Citable`) : un code, une convention, un organisme, un
+/// texte de loi, un spectacle, une monnaie ne designent personne et se citent en clair ; un salarie, par sa cle (son
+/// nom), se masque.
+mod citables {
+    use socle::forme::{Citable, Citation};
+
+    macro_rules! en_clair {
+        ($($t:ty),* $(,)?) => {
+            $(impl Citable for $t {
+                fn citation(&self) -> Citation {
+                    Citation::en_clair(self)
+                }
+            })*
+        };
+    }
+
+    en_clair!(
+        crate::emplois::CodeEmploi,
+        crate::organismes::IdentifiantDOrganisme,
+        crate::contexte::IdSpectacle,
+        crate::dila::IdDila,
+        crate::missions::CodeMonnaie,
+        crate::code_cotisation::CleDeTotalisation,
+        crate::catalogue::CodeDeRubrique,
+        crate::catalogue::Unite,
+        crate::organismes::CleDOrganisme,
+        crate::forme_bareme::IdDeCotisation,
+        crate::organismes::CodeCtp,
+        crate::organismes::FormatDeCtp,
+        crate::organismes::AdhesionDeLaCotisation,
+        crate::organismes::ReferenceDeContrat,
+        crate::assiette::Assiette,
+        crate::natures::NumeroDOrdre,
+        crate::fiche::NomDeFiche,
+        crate::fiche::CaseDeFiche,
+        crate::natures::NatureDeContrat,
+        crate::fiche::IdentifiantSpst,
+    );
+
+    impl Citable for crate::contexte::IdSalarie {
+        fn citation(&self) -> Citation {
+            Citation::masquee(self)
+        }
+    }
+}

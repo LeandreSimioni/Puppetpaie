@@ -694,10 +694,8 @@ impl Refus {
             return (phrase, a_part);
         };
         let raison = c.detail.sans_la_valeur(&crate::masque::masquer);
-        let phrase = match &c.libelle {
-            Some(l) => socle::forme::case_refusee_qui_cite(l, c.detail.clone()),
-            None => self.phrase_qui_cite(),
-        };
+        // La phrase d'une case refusee la nomme deja, comme son type la cite (`case_nommee`).
+        let phrase = self.phrase_qui_cite();
         let a_part = match &self.a_part {
             Some(a) => APart { detail: Some(raison), ..a.clone() },
             None => APart { detail: Some(raison), ..APart::default() },

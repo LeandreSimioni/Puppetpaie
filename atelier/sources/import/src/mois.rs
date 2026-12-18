@@ -113,11 +113,11 @@ pub fn dsn_de_l_ancien_logiciel(ctx: &Contexte, compagnie: &VariablesDeLaCompagn
         }
         n += 1;
     }
-    let lib = porteur.libelle(Graphie::Accentuee);
+    let lib = porteur.dit(Graphie::Accentuee);
     let phrase = match n {
-        0 => "DSN déposée par l'ancien logiciel.".to_string(),
-        1 => format!("DSN déposée par l'ancien logiciel ; cet engagement se déclare dans la DSN de {}.", lib),
-        _ => format!("DSN déposée par l'ancien logiciel ; ces {} engagements se déclarent dans la DSN de {}.", n, lib),
+        0 => socle::forme::PhraseQuiCite::mots("DSN déposée par l'ancien logiciel."),
+        1 => socle::cite!("DSN déposée par l'ancien logiciel ; cet engagement se déclare dans la DSN de {}.", lib),
+        _ => socle::cite!("DSN déposée par l'ancien logiciel ; ces {} engagements se déclarent dans la DSN de {}.", n, lib),
     };
     Ok(Some(DsnDeLAncienLogiciel { porteur, engagements: n, phrase }))
 }
@@ -127,7 +127,7 @@ pub fn dsn_de_l_ancien_logiciel(ctx: &Contexte, compagnie: &VariablesDeLaCompagn
 pub struct DsnDeLAncienLogiciel {
     pub porteur: Mois,
     pub engagements: usize,
-    pub phrase: String,
+    pub phrase: socle::forme::PhraseQuiCite,
 }
 
 /// LA DSN MENSUELLE D'UN MOIS DE L'ANCIEN LOGICIEL NE SE FABRIQUE PAS ICI (regle 4 ; un mois importe ne recoit pas
@@ -137,11 +137,11 @@ pub struct DsnDeLAncienLogiciel {
 /// oppose avant d'ecrire quoi que ce soit, le seul.
 pub fn refuser_la_dsn_de_l_ancien_logiciel(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, rien_n_attend: droit::contexte::RienNAttend) -> R<()> {
     let phrase = match dsn_de_l_ancien_logiciel(ctx, compagnie, mois, rien_n_attend)? {
-        Some(d) => socle::forme::PhraseQuiCite::libre(&d.phrase).puis_mots(" Elle ne se refait pas ici."),
+        Some(d) => d.phrase.puis_mots(" Elle ne se refait pas ici."),
         None if compagnie::etat_dsn::importe(&ctx.lu, mois)? => "mois tenu avant PuppetPaie, sa DSN est celle de l'ancien logiciel et ne se fait pas ici. Pour la garder, mettez son fichier dans le dossier d'import, puis « Importer » (Configuration › Reprendre l'historique).".into(),
         None => return Ok(()),
     };
-    Err(socle::echec::erreur(socle::echec::Classe::DsnDeLAncienLogiciel, socle::cite!("{} : ", mois.libelle(Graphie::Accentuee)).puis(phrase).puis_mots(" Rien n'est écrit.")))
+    Err(socle::echec::erreur(socle::echec::Classe::DsnDeLAncienLogiciel, socle::cite!("{} : ", mois.dit(Graphie::Accentuee)).puis(phrase).puis_mots(" Rien n'est écrit.")))
 }
 
 // ------------------------------------------------------------------ les cartes

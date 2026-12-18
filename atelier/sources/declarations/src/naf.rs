@@ -134,12 +134,12 @@ pub fn vaut_a_partir_du(code: &str) -> R<Option<Jour>> {
 }
 
 /// Ce qu'on reproche a un code APE saisi, ou `None`.
-pub fn faute_de_saisie(code: &str) -> R<Option<String>> {
+pub fn faute_de_saisie(code: &str) -> R<Option<socle::forme::PhraseQuiCite>> {
     let c = net(code);
     if en_naf_2025(&c)? || en_naf_rev2(&c)? {
         return Ok(None);
     }
-    Ok(Some(format!(
+    Ok(Some(socle::cite!(
         "« {} » n'est un code ni de la NAF rev. 2 ni de la NAF 2025 (INSEE, {}) : quatre chiffres et une lettre, \
 tels que l'avis de situation Sirene les donne (9001Z en NAF rev. 2 ; 9020Y ou 9039G en NAF 2025, a partir du \
 1er janvier 2027)",

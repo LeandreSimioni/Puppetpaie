@@ -41,6 +41,13 @@ impl IdentifiantDIndividu {
     }
 }
 
+/// Un NIR ou un NTT designe une personne : masque.
+impl socle::forme::Citable for IdentifiantDIndividu {
+    fn citation(&self) -> socle::forme::Citation {
+        socle::forme::Citation::masquee(self)
+    }
+}
+
 impl std::fmt::Display for IdentifiantDIndividu {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {

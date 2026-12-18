@@ -49,6 +49,13 @@ impl SorteDeDemande {
 #[serde(try_from = "String", into = "String")]
 pub struct CodeDeDemande(String);
 
+/// Un code tire au hasard : il ne designe personne, en clair.
+impl socle::forme::Citable for CodeDeDemande {
+    fn citation(&self) -> socle::forme::Citation {
+        socle::forme::Citation::en_clair(&self.0)
+    }
+}
+
 impl CodeDeDemande {
     /// Le code ecrit `texte` ; refus s'il n'en a pas la forme.
     pub fn lire(texte: &str) -> R<CodeDeDemande> {

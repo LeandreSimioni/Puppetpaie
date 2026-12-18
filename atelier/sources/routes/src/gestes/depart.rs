@@ -281,7 +281,7 @@ fn refabriquer_sur(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, lu: Optio
 fn engagement_de(ctx: &Contexte, mois: Mois, cle: &IdSalarie, numero: &NumeroContrat) -> R<engagement::stock::Objet> {
     engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?
         .du_contrat(cle, numero)
-        .ok_or_else(|| erreur(Classe::Illisible, socle::cite!("{} : aucun engagement de {} ne porte le contrat {} qu'une DSN partie a declare.", cle, mois.libelle(socle::mois::Graphie::Accentuee), numero)))
+        .ok_or_else(|| erreur(Classe::Illisible, socle::cite!("{} : aucun engagement de {} ne porte le contrat {} qu'une DSN partie a declare.", cle, mois.dit(socle::mois::Graphie::Accentuee), numero)))
 }
 
 /// La paie de `mois` que la version `version` de l'engagement `o` (salarie `cle`, contrat `numero`) a ecrite
@@ -290,7 +290,7 @@ fn paie_de_la_version(
     ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, o: &engagement::stock::Objet, cle: &IdSalarie, numero: &NumeroContrat, mois: Mois, version: engagement::stock::VersionDeLEngagement,
 ) -> R<Paie> {
     engagement::etats::paie_de_la_version_n(ctx, compagnie, o, version, mois)?
-        .ok_or_else(|| erreur(Classe::Illisible, socle::cite!("{} : la version {} du contrat {} n'a pas de paie de {}.", cle, version, numero, mois.libelle(Graphie::Accentuee))))
+        .ok_or_else(|| erreur(Classe::Illisible, socle::cite!("{} : la version {} du contrat {} n'a pas de paie de {}.", cle, version, numero, mois.dit(Graphie::Accentuee))))
 }
 
 /// Le jour ou la version `n` de l'engagement `o` a ete validee (`le` de la presente, `valide_le` d'une passee) ; `None`
@@ -1114,7 +1114,7 @@ pub(crate) fn bulletin_a_part(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie
     if paies.is_empty() {
         return Err(erreur(
             Classe::AucunDocument,
-            socle::cite!("{} n'a pas de paie validée {} : aucun bulletin à montrer.", ctx.nomme(salarie), socle::texte::de(&mois.libelle(Graphie::Accentuee))),
+            socle::cite!("{} n'a pas de paie validée {} : aucun bulletin à montrer.", ctx.nomme(salarie), mois.dit(Graphie::Accentuee).precede_de()),
         ));
     }
     let ent = ctx.pour_un_modele(&ctx.entreprise_du_mois(mois));
@@ -1360,14 +1360,14 @@ pub(crate) fn piece_partie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, l
                 nettoye?;
                 return Ok(gardee);
             }
-            return Err(refus(socle::cite!("{} : aucun envoi de documents de {} n'a fait partir le bulletin n° {}.", nom, mois.libelle(Graphie::Accentuee), numero)));
+            return Err(refus(socle::cite!("{} : aucun envoi de documents de {} n'a fait partir le bulletin n° {}.", nom, mois.dit(Graphie::Accentuee), numero)));
         }
         // Du dernier envoi au premier : le fichier est celui que le dernier envoi qui le porte a ecrit.
         for rang in envois.into_iter().rev() {
             refaire_les_documents(ctx, compagnie, mois, &lignes, rang, true)?;
         }
         return trouvee()?
-            .ok_or_else(|| refus(socle::cite!("{} : aucun envoi de documents de {} ne l'a fait partir.", nom, mois.libelle(Graphie::Accentuee))));
+            .ok_or_else(|| refus(socle::cite!("{} : aucun envoi de documents de {} ne l'a fait partir.", nom, mois.dit(Graphie::Accentuee))));
     }
     // LE CONTRAT ET L'AVENANT : la derniere ligne qui les a fait partir.
     let contrat_ou_avenant = match sorte {

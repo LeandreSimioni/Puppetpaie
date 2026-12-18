@@ -107,6 +107,13 @@ impl EnvironnementNetEntreprises {
     }
 }
 
+/// Le nom d'une plate-forme : en clair.
+impl socle::forme::Citable for EnvironnementNetEntreprises {
+    fn citation(&self) -> socle::forme::Citation {
+        socle::forme::Citation::en_clair(self.nom())
+    }
+}
+
 impl std::fmt::Display for EnvironnementNetEntreprises {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str(self.nom())

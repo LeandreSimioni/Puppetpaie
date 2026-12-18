@@ -864,7 +864,7 @@ impl PorteursDesCorrections {
 /// (`compagnie::etat_dsn::porteurs_des_corrections`), et relues par `ecarts_portes`. Une valeur qui attend d'etre saisie de
 /// nouveau refuse : l'appelant le dit sur le mois.
 pub fn corrections_qui_attendent(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, porteur: Mois, departs: &Departs) -> R<CorrectionsQuiAttendent> {
-    let preuve = ctx.rien_n_attend().map_err(|_| socle::refus!("Une valeur des fiches attend d'être saisie de nouveau : les corrections de {} ne se lisent pas tant qu'elle attend.", mois.libelle(Graphie::Accentuee)))?;
+    let preuve = ctx.rien_n_attend().map_err(|_| socle::refus!("Une valeur des fiches attend d'être saisie de nouveau : les corrections de {} ne se lisent pas tant qu'elle attend.", mois.dit(Graphie::Accentuee)))?;
     let stock = stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
     let (mut ecarts, mut de_cote) = (Vec::new(), Vec::new());
     // Les annulations d'abord, avant que la vue du mois ne se lise : un mois que plus rien ne montre peut encore avoir un
@@ -1138,7 +1138,7 @@ fn ecart_d_un_versement_porte(
     let defaut = || socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, socle::cite!("{} : aucune DSN de {} n'a porté le versement de rappels de {}", ctx.nomme(salarie), porteur, mois));
     let premier = siens.iter().position(|d| d.par == Some(porteur)).ok_or_else(defaut)?;
     let dernier = siens.iter().rposition(|d| d.par == Some(porteur)).ok_or_else(defaut)?;
-    let illisible = || socle::refus!("{} : ce que la DSN a déclaré du versement des rappels de salaire de {} ne se relit pas dans son entrée.", ctx.nomme(salarie), mois.libelle(Graphie::Accentuee));
+    let illisible = || socle::refus!("{} : ce que la DSN a déclaré du versement des rappels de salaire de {} ne se relit pas dans son entrée.", ctx.nomme(salarie), mois.dit(Graphie::Accentuee));
     let apres_etat = etat_emporte(v, siens[dernier]).ok_or_else(illisible)?;
     let avant_etat = match premier.checked_sub(1) {
         Some(i) => Some(etat_emporte(v, siens[i]).ok_or_else(illisible)?),
@@ -1198,7 +1198,7 @@ fn ecarts_portes(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, porteur: Mo
                 }
                 Ok(ecarts)
             })(),
-            (None, None) => Err(socle::refus!("{} : le contrat que la DSN de {} a corrigé n'est plus parmi les engagements.", qui, porteur.libelle(Graphie::Accentuee))),
+            (None, None) => Err(socle::refus!("{} : le contrat que la DSN de {} a corrigé n'est plus parmi les engagements.", qui, porteur.dit(Graphie::Accentuee))),
         };
         if let Some(ecarts) = ou_de_cote(lus, de_cote, |phrase| Ok(de_cote_d_un_ecart(porteur, qui.clone(), mois, objet.as_ref(), phrase)))? {
             out.extend(ecarts);
@@ -1325,7 +1325,7 @@ fn sa_declaration(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, o: &Objet,
     // ce mois : ce qui a ete declare ne se relit pas, et la paie se met de cote sur son contrat (`ou_de_cote`).
     paie_de_la_version_n(ctx, compagnie, o, d.version, mois)?
         .map(SaDeclaration::Declaree)
-        .ok_or_else(|| socle::refus!("{} : la version {} sur laquelle la DSN de {} est partie n'a pas de paie de ce mois", qui_de(ctx, o), d.version, mois.libelle(Graphie::Accentuee)))
+        .ok_or_else(|| socle::refus!("{} : la version {} sur laquelle la DSN de {} est partie n'a pas de paie de ce mois", qui_de(ctx, o), d.version, mois.dit(Graphie::Accentuee)))
 }
 
 /// LE DEPART DE LA DSN DE `mois` ELLE-MEME parmi les departs `siens` d'un contrat : le dernier (un annule-et-remplace
@@ -1356,7 +1356,7 @@ fn versements_verses(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: M
             let sa_dsn = depart_de_sa_dsn(departs.de(&salarie, &numero), mois);
             let etat = match (sa_dsn, ou) {
                 (Some(d), _) => Some(etat_emporte(&v, d).ok_or_else(|| {
-                    socle::refus!("{} : ce que la DSN de {} a déclaré du versement des rappels de salaire ne se relit pas dans son entrée.", ctx.nomme(&salarie), mois.libelle(Graphie::Accentuee))
+                    socle::refus!("{} : ce que la DSN de {} a déclaré du versement des rappels de salaire ne se relit pas dans son entrée.", ctx.nomme(&salarie), mois.dit(Graphie::Accentuee))
                 })?),
                 (None, OuSeCorrige::DansSaDsn) => v.valide.as_ref(),
                 (None, OuSeCorrige::Ailleurs(_)) => None,
@@ -1945,7 +1945,7 @@ fn page_a_recalculer(mois: Mois, paie: Option<PaieARecalculer>) -> Echec {
         a_part: paie.map(socle::echec::APart::forme),
         ..socle::echec::erreur(
             socle::echec::Classe::ChapitreARecalculer,
-            socle::cite!("Paie de {} : pas encore recalculée depuis la mise à jour du logiciel. Ouvrez le logiciel pour la recalculer.", mois.libelle(socle::mois::Graphie::Accentuee)),
+            socle::cite!("Paie de {} : pas encore recalculée depuis la mise à jour du logiciel. Ouvrez le logiciel pour la recalculer.", mois.dit(socle::mois::Graphie::Accentuee)),
         )
     }
 }
@@ -2778,8 +2778,8 @@ pub(crate) fn rappels_des_lignes(
             socle::refus!(
                 "{} : le rappel de salaire {} pour {} ne se calcule pas : {}",
                 ctx.nomme(salarie),
-                socle::texte::de(&mois.libelle(socle::mois::Graphie::Accentuee)),
-                r.libelle(socle::mois::Graphie::Accentuee),
+                mois.dit(socle::mois::Graphie::Accentuee).precede_de(),
+                r.dit(socle::mois::Graphie::Accentuee),
                 e
             )
         };
@@ -2873,7 +2873,7 @@ fn derniere_paie(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaComp
         .into_keys()
         .filter(|m| *m < mois)
         .max()
-        .ok_or_else(|| socle::refus!("{} : le contrat n'a aucune paie validée avant {}.", qui_de(ctx, o), mois.libelle(Graphie::Accentuee)))?;
+        .ok_or_else(|| socle::refus!("{} : le contrat n'a aucune paie validée avant {}.", qui_de(ctx, o), mois.dit(Graphie::Accentuee)))?;
     let passe = passe_du_mois(ctx, compagnie, m, &salarie)?;
     lu_du_mois(ctx, compagnie, m, &salarie)?.relue_de(&passe, o)?.ok_or_else(pas_valide)
 }
@@ -3030,7 +3030,7 @@ pub fn ecrire_le_versement(
 pub fn valider_le_versement(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, salarie: &IdSalarie, numero: &crate::numeros::NumeroContrat, mois: Mois, rien_n_attend: RienNAttend) -> R<crate::rappel::VersementDeRappels> {
     let o = contrat_fini(ctx, crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.du_contrat(salarie, numero), salarie, numero, mois)?;
     let mut v = crate::paies::versement(&ctx.racine, &o, mois)?.ok_or_else(|| {
-        socle::refus!("{} : aucun rappel de salaire n'est versé en {}.", qui_de(ctx, &o), mois.libelle(Graphie::Accentuee))
+        socle::refus!("{} : aucun rappel de salaire n'est versé en {}.", qui_de(ctx, &o), mois.dit(Graphie::Accentuee))
     })?;
     if let Some(fait) = &v.valide {
         return Ok(fait.clone());
@@ -3064,7 +3064,7 @@ pub fn modifier_le_versement(ctx: &Contexte, salarie: &IdSalarie, numero: &crate
 pub fn poser_le_brouillon_du_versement(ctx: &Contexte, salarie: &IdSalarie, numero: &crate::numeros::NumeroContrat, mois: Mois, brouillon: Option<stock::CarteEnBrouillon>) -> R<()> {
     let o = contrat_fini(ctx, stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.du_contrat(salarie, numero), salarie, numero, mois)?;
     let Some(mut v) = crate::paies::versement(&ctx.racine, &o, mois)?.filter(|v| v.valide.is_some()) else {
-        return Err(socle::refus!("{} : le versement des rappels de salaire de {} n'est pas validé ; sa carte s'écrit telle qu'elle est. Rien n'est écrit.", qui_de(ctx, &o), mois.libelle(Graphie::Accentuee)));
+        return Err(socle::refus!("{} : le versement des rappels de salaire de {} n'est pas validé ; sa carte s'écrit telle qu'elle est. Rien n'est écrit.", qui_de(ctx, &o), mois.dit(Graphie::Accentuee)));
     };
     if v.brouillon == brouillon {
         return Ok(());
@@ -3284,7 +3284,7 @@ fn paie_rappelee(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaComp
     }
     match crate::importe::Importe::de(o.clone())? {
         Some(imp) if imp.paies().contains_key(&r) => crate::ecarts::calculee(&ctx.lu, ctx.aujourdhui, compagnie, &imp, r, rappels, rien_n_attend),
-        _ => Err(socle::refus!("{} n'est pas un mois que ce contrat a payé", r.libelle(socle::mois::Graphie::Accentuee))),
+        _ => Err(socle::refus!("{} n'est pas un mois que ce contrat a payé", r.dit(socle::mois::Graphie::Accentuee))),
     }
 }
 
@@ -3457,7 +3457,7 @@ pub fn valider(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, r
     // et rien ne s'ecrit (le brouillon tombe). Un chapitre d'apres peut attendre sa valeur (`Chapitre::Refus`).
     for (m, c) in crate::paies::presentes(&ctx.racine, v.objet())?.range(..=mois) {
         if let Err(e) = c.page() {
-            return Err(socle::echec::Echec { phrase: socle::cite!("{} : ", m.libelle(Graphie::Accentuee)).puis(e.phrase).puis_mots(" Rien n'est écrit."), ..e });
+            return Err(socle::echec::Echec { phrase: socle::cite!("{} : ", m.dit(Graphie::Accentuee)).puis(e.phrase).puis_mots(" Rien n'est écrit."), ..e });
         }
     }
     // Un CDI qui commence a l'issue d'un CDD du meme salarie en retire l'indemnite de fin de contrat (L1243-8).

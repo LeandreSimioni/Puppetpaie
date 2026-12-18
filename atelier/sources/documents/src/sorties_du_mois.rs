@@ -111,7 +111,7 @@ pub enum SortiesDuMois {
 }
 
 #[track_caller]
-fn illisible(archive: &Path, e: impl std::fmt::Display) -> socle::echec::Echec {
+fn illisible(archive: &Path, e: impl socle::forme::Citable) -> socle::echec::Echec {
     socle::refus!("L'archive de l'exercice {} ne se lit pas : {}", archive.display(), e).reclasser(Classe::Illisible)
 }
 

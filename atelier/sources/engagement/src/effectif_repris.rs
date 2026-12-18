@@ -148,7 +148,7 @@ fn contrat_repris(ctx: &Contexte, i: &Importe, mois: Mois, p: &PaieVersee) -> R<
         return Err(socle::refus!("aucune pièce ne dit le motif de recours du {} de {} : un CDD qui remplace un salarié absent ne compte pas", nat.libelle, qui));
     }
     let Some(contrat) = i.contrat_de_la_paie(p)? else {
-        return Err(socle::refus!("ni l'engagement repris ni la paie de {} ne disent le début du contrat de {}", mois.libelle(Graphie::Accentuee), qui));
+        return Err(socle::refus!("ni l'engagement repris ni la paie de {} ne disent le début du contrat de {}", mois.dit(Graphie::Accentuee), qui));
     };
     let du_bulletin_seul = !(i.permanent() || p.contrat.numero_declare().is_some() || i.contrat().is_some_and(|c| c.atteste_par == Attestation::Aem));
     let periode: PeriodeOuverte = match contrat.fin() {

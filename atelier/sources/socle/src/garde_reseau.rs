@@ -276,7 +276,7 @@ pub fn regler(c: ureq::config::ConfigBuilder<ureq::typestate::AgentScope>, url: 
     Ok(match sortie(url)? {
         Sortie::Libre => c,
         Sortie::Locale => c.proxy(None),
-        Sortie::ParLaPorte(p) => c.proxy(Some(ureq::Proxy::new(&p).map_err(|e| crate::echec::refus(crate::cite!("{} : mandataire illisible ({}) : {}", VARIABLE, p, e)))?)),
+        Sortie::ParLaPorte(p) => c.proxy(Some(ureq::Proxy::new(&p).map_err(|e| crate::echec::refus(crate::cite!("{} : mandataire illisible ({}) : {}", crate::forme::Mot(VARIABLE), p, e)))?)),
     })
 }
 

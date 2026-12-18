@@ -228,7 +228,7 @@ pub fn telecharger(url: &Url, secondes: u64) -> R<(Vec<u8>, Option<String>)> {
     let agent: ureq::Agent = socle::garde_reseau::regler(c, url)?.build().into();
     let mut r = agent.get(url.texte()).call().map_err(|e| refus(socle::forme::PhraseQuiCite::citee(e.to_string())))?;
     let modifie = match r.headers().get(ureq::http::header::LAST_MODIFIED) {
-        Some(v) => Some(v.to_str().map_err(|e| refus!("{} : Last-Modified n'est pas du texte ({})", url, e))?.to_string()),
+        Some(v) => Some(v.to_str().map_err(|e| refus!("{} : Last-Modified n'est pas du texte ({})", url, e.to_string()))?.to_string()),
         None => None,
     };
     let o = r.body_mut().with_config().limit(512 * 1024 * 1024).read_to_vec().map_err(|e| refus(socle::forme::PhraseQuiCite::citee(e.to_string())))?;

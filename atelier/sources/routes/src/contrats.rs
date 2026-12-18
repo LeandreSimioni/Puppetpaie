@@ -1164,7 +1164,7 @@ fn revenir_a_la_version(ctx: &Contexte, c: ChargeRevenir) -> R<Revenue> {
         .objet()
         .d_apres_la_saisie(saisie)
         .vue(c.mois, &ctx.lu.catalogues)?
-        .ok_or_else(|| refus(socle::cite!("La version {} du contrat {} n'a pas de carte en {}. Rien n'est écrit.", c.version, c.numero, c.mois.libelle(socle::mois::Graphie::Accentuee))))?;
+        .ok_or_else(|| refus(socle::cite!("La version {} du contrat {} n'a pas de carte en {}. Rien n'est écrit.", c.version, c.numero, c.mois.dit(socle::mois::Graphie::Accentuee))))?;
     let mut o = v.objet().clone();
     o.brut_mut().brouillon = Some(engagement::stock::CarteEnBrouillon { mois: c.mois, carte });
     engagement::stock::ecrire_a_sa_place(ctx, &mut o)?;
@@ -1515,7 +1515,7 @@ fn avenant_dit(numero: Option<NumeroDAvenant>) -> String {
 /// avenant qu'un courriel a deja demande ; la phrase les nomme.
 pub(crate) fn demander_signature(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeSignature, motdepasse: Option<socle::secret::Secret>, ouvrir: Ouvrir) -> R<SignaturesDemandees> {
     if !signature_posee(ctx)? {
-        return Err(refus(socle::cite!("{} Rien n'est parti.", SANS_SIGNATURE)));
+        return Err(refus(socle::cite!("{} Rien n'est parti.", socle::forme::Mot(SANS_SIGNATURE))));
     }
     c.aucun_coche()?;
     let mut etats_des_contrats = signature_apercu(ctx, compagnie, c.mois, None)?.contrats;
@@ -2333,7 +2333,7 @@ fn avenant_compare_a(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: &Cha
         Some(me) => {
             let (_d, ps) = documents::ecrire_documents::paies_aux_numeros_declares(ctx, compagnie, me, None, &departs)?;
             let j = etats::paie_du_contrat(&ps, salarie, numero_parti)?
-                .ok_or_else(|| erreur(Classe::Refuse, socle::cite!("Aucune paie de {} en {} pour le contrat n° {}.", salarie, me.libelle(socle::mois::Graphie::Accentuee), numero_parti)))?;
+                .ok_or_else(|| erreur(Classe::Refuse, socle::cite!("Aucune paie de {} en {} pour le contrat n° {}.", salarie, me.dit(socle::mois::Graphie::Accentuee), numero_parti)))?;
             (ps, j, me)
         }
         None => (paies, i, mois_paie),

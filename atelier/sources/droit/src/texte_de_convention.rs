@@ -145,7 +145,7 @@ const SOURCE_LIVRAISONS: &str = " livraison(s) jusqu'à celle du ";
 impl ArchiveKali {
     /// L'archive globale nommee `nom` (`Freemium_kali_global_AAAAMMJJ-HHMMSS.tar.gz`), ou la phrase qui la refuse.
     pub fn lire(nom: &str) -> socle::echec::R<ArchiveKali> {
-        let refus = || socle::echec::refus(socle::cite!("« {} » n'est pas le nom d'une archive globale de la base KALI ({}AAAAMMJJ-HHMMSS{}).", nom, ARCHIVE_DEBUT, ARCHIVE_FIN));
+        let refus = || socle::echec::refus(socle::cite!("« {} » n'est pas le nom d'une archive globale de la base KALI ({}AAAAMMJJ-HHMMSS{}).", nom, socle::forme::Mot(ARCHIVE_DEBUT), socle::forme::Mot(ARCHIVE_FIN)));
         let estampille = nom.strip_prefix(ARCHIVE_DEBUT).and_then(|r| r.strip_suffix(ARCHIVE_FIN)).ok_or_else(refus)?;
         let (jour, heure) = estampille.split_once('-').ok_or_else(refus)?;
         if heure.len() != 6 || !heure.bytes().all(|c| c.is_ascii_digit()) {
@@ -179,7 +179,7 @@ impl SourceDuTexte {
 
     /// La phrase `texte` (la note `source` du fichier), lue en sa forme, ou la phrase qui la refuse.
     pub fn lire(texte: &str) -> socle::echec::R<SourceDuTexte> {
-        let refus = || socle::echec::refus(socle::cite!("« {} » ne dit pas d'où vient le texte de la convention (« {}…. »).", texte, SOURCE_DEBUT));
+        let refus = || socle::echec::refus(socle::cite!("« {} » ne dit pas d'où vient le texte de la convention (« {}…. »).", texte, socle::forme::Mot(SOURCE_DEBUT)));
         let reste = texte.strip_prefix(SOURCE_DEBUT).and_then(|r| r.strip_suffix('.')).ok_or_else(refus)?;
         let (nom, livraisons) = match reste.split_once(SOURCE_PUIS) {
             Some((nom, l)) => {

@@ -2842,7 +2842,7 @@ fn contrat_fini(e: &Carte) -> R<Option<Periode>> {
 fn engagement_qui_finit(saisie: &VueDuMois, cle: &IdSalarie, nom: &str, mois: Mois) -> R<(RangDansLeMois, Carte, Periode)> {
     let siens: Vec<(RangDansLeMois, &Carte)> = RangDansLeMois::de_chacun(&saisie.engagements).filter(|(_, x)| x.salarie.as_ref() == Some(cle)).collect();
     if siens.is_empty() {
-        return Err(refus(socle::cite!("{} n'a aucun engagement en {} : aucun contrat ne s'y termine.", nom, mois.libelle(Graphie::Accentuee))));
+        return Err(refus(socle::cite!("{} n'a aucun engagement en {} : aucun contrat ne s'y termine.", nom, mois.dit(Graphie::Accentuee))));
     }
     let mut finissent: Vec<(RangDansLeMois, Carte, Periode)> = Vec::new();
     for (i, x) in siens {
@@ -2852,7 +2852,7 @@ fn engagement_qui_finit(saisie: &VueDuMois, cle: &IdSalarie, nom: &str, mois: Mo
     }
     // Un tri stable : les rompus d'abord, chacun a son rang.
     finissent.sort_by_key(|(_, x, _)| x.motif_rupture.is_none());
-    finissent.into_iter().next().ok_or_else(|| refus(socle::cite!("{} n'a aucun contrat qui se termine en {}.", nom, mois.libelle(Graphie::Accentuee))))
+    finissent.into_iter().next().ok_or_else(|| refus(socle::cite!("{} n'a aucun contrat qui se termine en {}.", nom, mois.dit(Graphie::Accentuee))))
 }
 
 /// La paie validee de l'engagement de rang `rang` (`paies` : celles de `validees`, au meme rang que sa saisie).
@@ -2860,7 +2860,7 @@ fn paie_de_l_engagement(paies: &[Paie], rang: RangDansLeMois, cle: &IdSalarie, n
     rang.dans(paies)
         .filter(|p| p.salarie.id == *cle)
         .cloned()
-        .ok_or_else(|| refus(socle::cite!("{} n'a aucune paie validee en {} pour ce contrat.", nom, mois.libelle(Graphie::Accentuee))))
+        .ok_or_else(|| refus(socle::cite!("{} n'a aucune paie validee en {} pour ce contrat.", nom, mois.dit(Graphie::Accentuee))))
 }
 
 /// `fin-contrat-documents` : le certificat de travail et le recu pour solde de tout compte (`documents::fin_de_contrat`)

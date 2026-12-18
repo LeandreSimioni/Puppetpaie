@@ -66,3 +66,21 @@ pub(crate) fn racine_d_essai(fictive: bool) -> std::path::PathBuf {
     }
     r
 }
+
+/// CE QUE CES TYPES DISENT D'EUX DANS UNE PHRASE (`socle::forme::Citable`) : le systeme d'un poste, la version du
+/// logiciel, l'identifiant d'un message de l'editeur ne designent personne, en clair.
+mod citables {
+    use socle::forme::{Citable, Citation};
+
+    macro_rules! en_clair {
+        ($($t:ty),* $(,)?) => {
+            $(impl Citable for $t {
+                fn citation(&self) -> Citation {
+                    Citation::en_clair(self)
+                }
+            })*
+        };
+    }
+
+    en_clair!(crate::maj::Systeme, crate::maj::VersionDuLogiciel, crate::problemes::IdDeMessage);
+}

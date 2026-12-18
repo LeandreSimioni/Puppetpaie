@@ -805,7 +805,7 @@ impl CaseARemplirVue {
         let mut case = None;
         let mut dans = None;
         if let (Some(nom), Some(k)) = (nom, c.case) {
-            let defaut = |k: &dyn std::fmt::Display| {
+            let defaut = |k: &dyn socle::forme::Citable| {
                 socle::echec::erreur(Classe::DefautDuLogiciel, socle::cite!("Défaut du logiciel : la case « {} » n'est pas dans la fiche {}.", k, nom))
             };
             let champ = champs::champ(nom, k)?.ok_or_else(|| defaut(&k))?;
@@ -1382,7 +1382,7 @@ pub(super) fn reprendre_le_salarie(
     let m = match droit::emplois::resoudre(&emploi.metier(&ctx.lu)?, None, feminin, ctx.entreprise.idcc.dite(), None) {
         Ok(m) => m,
         Err(e) => {
-            fautes.push(FauteDeCase { case: S::CodeEmploiFt.into(), chemin: None, phrase: socle::forme::PhraseQuiCite::libre(&e.phrase) });
+            fautes.push(FauteDeCase { case: S::CodeEmploiFt.into(), chemin: None, phrase: e.phrase });
             return Ok(reecrites);
         }
     };

@@ -40,14 +40,13 @@ pub fn forme_adherent(v: &str) -> String {
 /// (Audiens, fiche de specificites « Parametrage DSN Conges Spectacles »,
 /// `atelier/reference/sources/audiens-dsn/audiens-fiche-specificites-conges-spectacles-20261023.txt`, l. 80-81). La
 /// lettre s'ecrit en capitale (l'exemple de la fiche : 970000000001A). `None` : la forme est bonne.
-pub fn faute_adherent(v: &str) -> Option<String> {
+pub fn faute_adherent(v: &str) -> Option<&'static str> {
     let c: Vec<char> = v.chars().collect();
     let bon = c.len() == 11 && c[..10].iter().all(char::is_ascii_digit) && c[10].is_ascii_uppercase();
-    (!bon).then(|| {
+    (!bon).then_some(
         "le numéro d'adhérent Congés Spectacles s'écrit en dix chiffres suivis d'une lettre \
-         (par exemple 0123450001F), tel qu'il figure sur les courriers d'Audiens"
-            .to_string()
-    })
+         (par exemple 0123450001F), tel qu'il figure sur les courriers d'Audiens",
+    )
 }
 
 /// Le numero d'adherent de la fiche, de la forme que dit la fiche d'Audiens (`faute_adherent`) ; sinon, refus qui dit
@@ -64,7 +63,7 @@ pub fn adherent(ent: &ChampsEntreprise) -> R<String> {
         }
     };
     match faute_adherent(&v) {
-        Some(faute) => Err(socle::refus!("fiche de l'employeur : {}", faute)),
+        Some(faute) => Err(socle::refus!("fiche de l'employeur : {}", socle::forme::Mot(faute))),
         None => Ok(v),
     }
 }

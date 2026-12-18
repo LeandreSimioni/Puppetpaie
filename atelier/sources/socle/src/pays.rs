@@ -36,6 +36,13 @@ use crate::echec::R;
 #[serde(transparent)]
 pub struct CodePays(String);
 
+/// Un code de la norme : en clair.
+impl crate::forme::Citable for CodePays {
+    fn citation(&self) -> crate::forme::Citation {
+        crate::forme::Citation::en_clair(&self.0)
+    }
+}
+
 impl CodePays {
     /// Le code `texte`, ou la phrase qui le refuse.
     pub fn lire(texte: &str) -> R<CodePays> {
@@ -108,6 +115,12 @@ impl<'de> Deserialize<'de> for CodePays {
 #[serde(transparent)]
 pub struct PaysHorsDuSystemePostal(CodePays);
 
+impl crate::forme::Citable for PaysHorsDuSystemePostal {
+    fn citation(&self) -> crate::forme::Citation {
+        self.0.citation()
+    }
+}
+
 impl PaysHorsDuSystemePostal {
     /// Le pays `texte`, ou la phrase qui le refuse.
     pub fn lire(texte: &str) -> R<PaysHorsDuSystemePostal> {
@@ -137,7 +150,7 @@ impl PaysHorsDuSystemePostal {
 
     /// Son nom, tel qu'un document l'imprime : celui du COG quand il en a un, le libelle de la table « Pays » sinon.
     pub fn nom(&self) -> R<String> {
-        let ligne = de_la_table_dsn(&self.0)?.ok_or_else(|| crate::refus!("« {} » n'est plus dans la table des pays de la DSN livrée avec le logiciel : le signaler au développeur.", self.0))?;
+        let ligne = de_la_table_dsn(&self.0)?.ok_or_else(|| crate::refus!("« {} » n'est plus dans la table des pays de la DSN livrée avec le logiciel : le signaler au développeur.", self))?;
         Ok(nom_de_naissance(&ligne, &liste()?))
     }
 }

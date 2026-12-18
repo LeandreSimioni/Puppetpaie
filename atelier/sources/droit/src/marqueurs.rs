@@ -23,6 +23,13 @@ macro_rules! marqueurs {
                 match nom { $($nom => Some(Marqueur::$v),)* _ => None }
             }
         }
+
+        /// Un marqueur du logiciel : en clair.
+        impl socle::forme::Citable for Marqueur {
+            fn citation(&self) -> socle::forme::Citation {
+                socle::forme::Citation::en_clair(self.nom())
+            }
+        }
     };
 }
 

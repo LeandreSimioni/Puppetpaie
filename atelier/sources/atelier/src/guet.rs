@@ -62,7 +62,7 @@ fn options(args: &[String]) -> R<Options> {
             "--seuil" | "--transcript" => {
                 let v = args.get(i + 1).ok_or_else(|| refus!("{} attend une valeur", args[i]))?;
                 if args[i] == "--seuil" {
-                    o.seuil = v.replace('_', "").parse().map_err(|_| refus!("--seuil : nombre attendu, pas {:?}", v))?;
+                    o.seuil = v.replace('_', "").parse().map_err(|_| refus!("--seuil : nombre attendu, pas « {} »", v))?;
                 } else {
                     o.transcript = Some(PathBuf::from(v));
                 }

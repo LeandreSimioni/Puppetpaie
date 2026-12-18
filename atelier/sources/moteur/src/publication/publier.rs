@@ -519,7 +519,7 @@ fn publier_par_graine(logiciel: &Path, sortie: &Path, graine_b64: &socle::secret
     // Le refus ne dit pas pourquoi la base64 ne se lit pas : il ne porte rien de la graine.
     let graine = match b64(graine_b64.devoiler().trim()) {
         Ok(g) if g.len() == 32 => g,
-        _ => return Err(socle::refus!("{} illisible (32 octets en base64 attendus)", VARIABLE_GRAINE)),
+        _ => return Err(socle::refus!("{} illisible (32 octets en base64 attendus)", socle::forme::Mot(VARIABLE_GRAINE))),
     };
     publier_signe(logiciel, sortie, &graine, cle_publique, notes, calcul, exigee)
 }
@@ -542,8 +542,8 @@ pub fn publier_depuis_l_environnement(logiciel: &Path, sortie: &Path, notes: &st
     // Le refus ne dit rien de la valeur : c'est la graine.
     let g = match std::env::var(VARIABLE_GRAINE) {
         Ok(g) if !g.trim().is_empty() => socle::secret::Secret::nouveau(g),
-        Ok(_) | Err(std::env::VarError::NotPresent) => return Err(socle::refus!("{} absente : rien n'est publie", VARIABLE_GRAINE)),
-        Err(std::env::VarError::NotUnicode(_)) => return Err(socle::refus!("{} n'est pas du texte : rien n'est publie", VARIABLE_GRAINE)),
+        Ok(_) | Err(std::env::VarError::NotPresent) => return Err(socle::refus!("{} absente : rien n'est publie", socle::forme::Mot(VARIABLE_GRAINE))),
+        Err(std::env::VarError::NotUnicode(_)) => return Err(socle::refus!("{} n'est pas du texte : rien n'est publie", socle::forme::Mot(VARIABLE_GRAINE))),
     };
     publier_par_graine(logiciel, sortie, &g, CLE_PUBLIQUE_GITHUB, notes, calcul, exigee)
 }

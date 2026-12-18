@@ -45,6 +45,13 @@ impl AgeDuVerrou {
 }
 
 /// En secondes entieres, tronquees, precedees de `-` pour une date du futur (« 12 », « -3 »).
+/// Une duree en secondes : en clair.
+impl crate::forme::Citable for AgeDuVerrou {
+    fn citation(&self) -> crate::forme::Citation {
+        crate::forme::Citation::en_clair(self)
+    }
+}
+
 impl std::fmt::Display for AgeDuVerrou {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {

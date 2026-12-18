@@ -514,7 +514,7 @@ fn livraisons(source: &dyn Source) -> R<Vec<LivraisonDila>> {
     let page = dila::page(source, BASE)?;
     let toutes = dila::livraisons(&page, "LEGI")?;
     if toutes.is_empty() {
-        return Err(refus!("l'index LEGI ({}) ne liste aucune livraison : la page a change ?", BASE));
+        return Err(refus!("l'index LEGI ({}) ne liste aucune livraison : la page a change ?", socle::forme::Mot(BASE)));
     }
     Ok(toutes.into_iter().filter(|n| n.texte() > DEPUIS).collect())
 }

@@ -1688,7 +1688,7 @@ impl CarteValidee {
 /// elle : elle est le brouillon).
 pub(crate) fn effacer_le_brouillon(ctx: &Contexte, mois: Mois, id: &Identite) -> R<bool> {
     let Some(sur) = carte_validee(ctx, mois, id)? else {
-        return Err(refus(socle::cite!("{} : cette carte n'est pas validée ; elle se retire (« Retirer cet engagement »). Rien n'est écrit.", mois.libelle(Graphie::Accentuee))));
+        return Err(refus(socle::cite!("{} : cette carte n'est pas validée ; elle se retire (« Retirer cet engagement »). Rien n'est écrit.", mois.dit(Graphie::Accentuee))));
     };
     if !sur.brouillon.as_ref().is_some_and(|b| b.mois == mois) {
         return Ok(false);

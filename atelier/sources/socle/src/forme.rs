@@ -107,7 +107,7 @@ impl PhraseQuiCite {
     /// LES MOTS QUE CE FICHIER COMPOSE LUI-MEME : la traduction d'une faute de serde (`en_clair` : ce qu'on attend, la
     /// ligne et la colonne), le nom d'un mois ; ce qui est venu y est cite a part. Prive : hors d'ici, des mots ne sont
     /// que du texte ecrit dans le code (`mots`).
-    fn mots_composes(t: String) -> PhraseQuiCite {
+    pub(crate) fn mots_composes(t: String) -> PhraseQuiCite {
         PhraseQuiCite::de(vec![MorceauDePhrase::Mots(t)])
     }
 
@@ -117,16 +117,47 @@ impl PhraseQuiCite {
         PhraseQuiCite::de(vec![MorceauDePhrase::Citee(valeur.into())])
     }
 
-    /// LA PHRASE QU'UN `format!` A FAITE (`rempli`) DE SON GABARIT `gabarit` (le texte litteral, ses `{}` a la place de
-    /// chaque valeur) : ce qui y est identique au gabarit sont des mots du logiciel, chaque valeur inseree est citee. La
-    /// seule porte de `cite!`. Un texte qui ne suit pas son gabarit (aucun `format!` ne le rend) est cite tout entier.
+    /// LA PHRASE DU GABARIT `gabarit` (le texte litteral de `cite!`, ses `{}` a la place de chaque valeur), chaque place
+    /// remplie de sa citation, dans l'ordre : le texte du gabarit sont des mots du logiciel, chaque valeur se dit comme son
+    /// type le dit (`Citable`). La seule porte de `cite!`, qui tient qu'il y a une citation par place (`gabarit_juste`).
     #[doc(hidden)]
-    pub fn du_format(gabarit: &'static str, rempli: String) -> PhraseQuiCite {
-        let fixes = fixes_du_gabarit(gabarit);
-        match aligner(&fixes, &rempli) {
-            Some(morceaux) => PhraseQuiCite::de(morceaux),
-            None => PhraseQuiCite::citee(rempli),
+    pub fn du_gabarit(gabarit: &'static str, citations: Vec<Citation>) -> PhraseQuiCite {
+        let mut citations = citations.into_iter();
+        PhraseQuiCite::rempli(gabarit, |_| citations.next().map(|Citation(m)| m).unwrap_or_default())
+    }
+
+    /// LA MEME, D'UN GABARIT AUX PLACES NOMMEES (`{texte}`, `{max}` : `cite!(g, texte = …, max = …)`) : chaque place
+    /// recoit la citation de son nom, autant de fois qu'elle revient (`gabarit_nomme_juste` tient que chaque nom est donne).
+    #[doc(hidden)]
+    pub fn du_gabarit_nomme(gabarit: &'static str, citations: Vec<(&'static str, Citation)>) -> PhraseQuiCite {
+        PhraseQuiCite::rempli(gabarit, |nom| citations.iter().find(|(n, _)| *n == nom).map(|(_, Citation(m))| m.clone()).unwrap_or_default())
+    }
+
+    /// Le gabarit `gabarit`, son texte en mots, chaque place `{nom}` (`nom` vide pour `{}`) remplie par `place`.
+    fn rempli(gabarit: &'static str, mut place: impl FnMut(&str) -> Vec<MorceauDePhrase>) -> PhraseQuiCite {
+        let mut morceaux = Vec::new();
+        let mut texte = String::new();
+        let mut c = gabarit.chars().peekable();
+        while let Some(x) = c.next() {
+            match (x, c.peek()) {
+                ('{', Some('{')) | ('}', Some('}')) => {
+                    c.next();
+                    texte.push(x);
+                }
+                ('{', _) => {
+                    let nom: String = c.by_ref().take_while(|y| *y != '}').collect();
+                    if !texte.is_empty() {
+                        morceaux.push(MorceauDePhrase::Mots(std::mem::take(&mut texte)));
+                    }
+                    morceaux.extend(place(&nom));
+                }
+                _ => texte.push(x),
+            }
         }
+        if !texte.is_empty() {
+            morceaux.push(MorceauDePhrase::Mots(texte));
+        }
+        PhraseQuiCite::de(morceaux)
     }
 
     /// La phrase suivie de `autre`.
@@ -284,79 +315,302 @@ impl From<&'static str> for PhraseQuiCite {
     }
 }
 
-/// UN MORCEAU DU GABARIT D'UN `format!` : un texte fixe (ses `{{` et `}}` rendus `{` et `}`), ou la place d'une valeur.
-enum Fixe {
-    Texte(String),
-    Place,
+/// LE GABARIT `g` D'UN `cite!` EST-IL JUSTE pour `n` valeurs : ses seules places sont `{}` (ni nom, ni position, ni
+/// mise en forme : chaque valeur se dit par son type, `Citable`), et il y en a `n`. Les `{{` et `}}` sont du texte. Lu a
+/// la compilation (`cite!`).
+#[doc(hidden)]
+pub const fn gabarit_juste(g: &str, n: usize) -> bool {
+    let o = g.as_bytes();
+    let mut i = 0;
+    let mut places = 0;
+    while i < o.len() {
+        match o[i] {
+            b'{' if i + 1 < o.len() && o[i + 1] == b'{' => i += 2,
+            b'}' if i + 1 < o.len() && o[i + 1] == b'}' => i += 2,
+            b'{' if i + 1 < o.len() && o[i + 1] == b'}' => {
+                places += 1;
+                i += 2;
+            }
+            b'{' | b'}' => return false,
+            _ => i += 1,
+        }
+    }
+    places == n
 }
 
-/// LES MORCEAUX DU GABARIT `gabarit` d'un `format!` : chaque `{…}` est la place d'une valeur ; deux places qui se
-/// touchent n'en font qu'une, rien ne les separant.
-fn fixes_du_gabarit(gabarit: &str) -> Vec<Fixe> {
-    let mut fixes: Vec<Fixe> = Vec::new();
-    let mut texte = String::new();
-    let mut c = gabarit.chars().peekable();
-    while let Some(x) = c.next() {
-        match (x, c.peek()) {
-            ('{', Some('{')) | ('}', Some('}')) => {
-                c.next();
-                texte.push(x);
-            }
-            ('{', _) => {
-                for y in c.by_ref() {
-                    if y == '}' {
-                        break;
+/// LE GABARIT `g` D'UN `cite!` AUX VALEURS NOMMEES `noms` EST-IL JUSTE : chaque place est `{nom}`, d'un nom donne (ni
+/// `{}`, ni mise en forme). Lu a la compilation (`cite!`).
+#[doc(hidden)]
+pub const fn gabarit_nomme_juste(g: &str, noms: &[&str]) -> bool {
+    let o = g.as_bytes();
+    let mut i = 0;
+    while i < o.len() {
+        match o[i] {
+            b'{' if i + 1 < o.len() && o[i + 1] == b'{' => i += 2,
+            b'}' if i + 1 < o.len() && o[i + 1] == b'}' => i += 2,
+            b'{' => {
+                let debut = i + 1;
+                let mut fin = debut;
+                while fin < o.len() && o[fin] != b'}' {
+                    fin += 1;
+                }
+                if fin == o.len() || fin == debut {
+                    return false;
+                }
+                let mut k = 0;
+                let mut trouve = false;
+                while k < noms.len() && !trouve {
+                    let n = noms[k].as_bytes();
+                    if n.len() == fin - debut {
+                        let mut j = 0;
+                        while j < n.len() && n[j] == o[debut + j] {
+                            j += 1;
+                        }
+                        trouve = j == n.len();
                     }
+                    k += 1;
                 }
-                if !texte.is_empty() {
-                    fixes.push(Fixe::Texte(std::mem::take(&mut texte)));
+                if !trouve {
+                    return false;
                 }
-                if !matches!(fixes.last(), Some(Fixe::Place)) {
-                    fixes.push(Fixe::Place);
-                }
+                i = fin + 1;
             }
-            _ => texte.push(x),
+            b'}' => return false,
+            _ => i += 1,
         }
     }
-    if !texte.is_empty() {
-        fixes.push(Fixe::Texte(texte));
-    }
-    fixes
+    true
 }
 
-/// `rempli` ALIGNE SUR LES MORCEAUX `fixes` DE SON GABARIT : chaque texte fixe s'y trouve a son tour (le premier au
-/// debut, le dernier a la fin, les autres a leur premiere place), et ce qui est entre deux est la valeur citee. Ce qui se
-/// dit mots est donc toujours un texte du gabarit. `None` si `rempli` ne suit pas le gabarit.
-fn aligner(fixes: &[Fixe], rempli: &str) -> Option<Vec<MorceauDePhrase>> {
-    let mut morceaux = Vec::new();
-    let mut ici = 0;
-    let mut place_ouverte = false;
-    let dernier = fixes.len().saturating_sub(1);
-    for (i, f) in fixes.iter().enumerate() {
-        match f {
-            Fixe::Place => place_ouverte = true,
-            Fixe::Texte(t) => {
-                let debut = match (place_ouverte, i == dernier) {
-                    (false, _) => rempli[ici..].starts_with(t.as_str()).then_some(ici)?,
-                    (true, true) => (rempli.ends_with(t.as_str()) && rempli.len() - t.len() >= ici).then(|| rempli.len() - t.len())?,
-                    (true, false) => ici + rempli[ici..].find(t.as_str())?,
-                };
-                if place_ouverte && debut > ici {
-                    morceaux.push(MorceauDePhrase::Citee(rempli[ici..debut].to_string()));
-                }
-                morceaux.push(MorceauDePhrase::Mots(t.clone()));
-                ici = debut + t.len();
-                place_ouverte = false;
-            }
+/// CE QU'UNE VALEUR DEVIENT A SA PLACE DANS UNE PHRASE (`Citable::citation`) : en clair, ou masquee quand elle part a
+/// l'editeur. Seul son type la fait (`en_clair`, `masquee`).
+pub struct Citation(Vec<MorceauDePhrase>);
+
+impl Citation {
+    /// Une valeur qui ne designe personne : un nombre, une date, un mois, un montant, un code, un choix, le nom d'une case
+    /// ou d'un organisme, un mot du logiciel. L'editeur la lit telle quelle.
+    pub fn en_clair(t: impl std::fmt::Display) -> Citation {
+        Citation(vec![MorceauDePhrase::Mots(t.to_string())])
+    }
+
+    /// Une valeur qui peut designer quelqu'un, ou dont on ne sait rien (un nom, un NIR, un IBAN, un courriel, un chemin,
+    /// un texte tape ou lu dans un fichier) : la personne la lit, l'editeur n'en recoit que la forme (`masque::masquer`).
+    pub fn masquee(t: impl std::fmt::Display) -> Citation {
+        Citation(vec![MorceauDePhrase::Citee(t.to_string())])
+    }
+}
+
+/// UNE VALEUR QUI SE MET DANS UNE PHRASE (`cite!`) : SON TYPE DIT SI ELLE SE DIT EN CLAIR OU MASQUEE. Un type qui ne
+/// l'implemente pas ne se cite pas : le compilateur refuse. Un texte (`str`, `String`) est masque : on ne sait pas d'ou
+/// il vient ; un mot ecrit dans le code se dit `Mot`.
+pub trait Citable {
+    fn citation(&self) -> Citation;
+}
+
+impl<T: Citable + ?Sized> Citable for &T {
+    fn citation(&self) -> Citation {
+        (**self).citation()
+    }
+}
+
+impl<T: Citable + ?Sized> Citable for Box<T> {
+    fn citation(&self) -> Citation {
+        (**self).citation()
+    }
+}
+
+/// UN MOT DU LOGICIEL, ECRIT DANS LE CODE (le libelle d'une case, le nom d'un organisme, d'une rubrique, d'un fichier
+/// livre) : il se cite en clair.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Mot(pub &'static str);
+
+impl Citable for Mot {
+    fn citation(&self) -> Citation {
+        Citation::en_clair(self.0)
+    }
+}
+
+/// Une phrase dans une phrase : ses mots et ses citations restent ce qu'ils sont.
+impl Citable for PhraseQuiCite {
+    fn citation(&self) -> Citation {
+        Citation(self.morceaux.clone())
+    }
+}
+
+/// Un refus dans une phrase : sa phrase, ses mots et ses citations tels qu'ils sont.
+impl Citable for crate::echec::Echec {
+    fn citation(&self) -> Citation {
+        self.phrase.citation()
+    }
+}
+
+impl Citable for str {
+    fn citation(&self) -> Citation {
+        Citation::masquee(self)
+    }
+}
+
+/// Un texte qu'une personne a dit : masque.
+impl Citable for TexteDit {
+    fn citation(&self) -> Citation {
+        Citation::masquee(&self.0)
+    }
+}
+
+impl Citable for std::borrow::Cow<'_, str> {
+    fn citation(&self) -> Citation {
+        Citation::masquee(self)
+    }
+}
+
+impl Citable for String {
+    fn citation(&self) -> Citation {
+        Citation::masquee(self)
+    }
+}
+
+impl Citable for char {
+    fn citation(&self) -> Citation {
+        Citation::masquee(self)
+    }
+}
+
+/// Un chemin peut nommer une personne (le dossier d'un salarie, le nom d'une piece) : masque.
+impl Citable for std::path::Display<'_> {
+    fn citation(&self) -> Citation {
+        Citation::masquee(self)
+    }
+}
+
+/// Le nom d'un fichier ou son chemin dans la compagnie peut nommer quelqu'un (une piece importee, un bulletin) : masque.
+impl Citable for crate::fichiers::NomDeFichier {
+    fn citation(&self) -> Citation {
+        Citation::masquee(self)
+    }
+}
+
+impl Citable for crate::fichiers::CheminRelatif {
+    fn citation(&self) -> Citation {
+        Citation::masquee(self)
+    }
+}
+
+/// Ce que le systeme dit d'un fichier : sa sorte et son numero, qui ne nomment rien.
+impl Citable for std::io::Error {
+    fn citation(&self) -> Citation {
+        match self.raw_os_error() {
+            Some(n) => Citation::en_clair(format!("{} (os {})", self.kind(), n)),
+            None => Citation::en_clair(self.kind()),
         }
     }
-    match place_ouverte {
-        true if ici < rempli.len() => morceaux.push(MorceauDePhrase::Citee(rempli[ici..].to_string())),
-        true => {}
-        false if ici != rempli.len() => return None,
-        false => {}
+}
+
+/// Ce que la lecture d'un nombre dit de sa faute : sa sorte, qui ne cite rien.
+impl Citable for std::num::ParseIntError {
+    fn citation(&self) -> Citation {
+        Citation::en_clair(self)
     }
-    Some(morceaux)
+}
+
+/// Ce qu'un texte qui n'est pas de l'UTF-8 dit : la place de l'octet fautif, qui ne cite rien.
+impl Citable for std::str::Utf8Error {
+    fn citation(&self) -> Citation {
+        Citation::en_clair(self)
+    }
+}
+
+/// Ce qu'une lecture de serde dit : elle peut citer ce qu'elle a lu, masque.
+impl Citable for serde::de::value::Error {
+    fn citation(&self) -> Citation {
+        Citation::masquee(self)
+    }
+}
+
+/// Ce que dit le reseau : il peut nommer l'adresse et ce qu'elle porte, masque.
+impl Citable for ureq::Error {
+    fn citation(&self) -> Citation {
+        Citation::masquee(self)
+    }
+}
+
+/// Ce qu'une archive zip dit d'elle-meme : sa sorte de faute, qui ne nomme rien.
+impl Citable for zip::result::ZipError {
+    fn citation(&self) -> Citation {
+        Citation::en_clair(self)
+    }
+}
+
+/// Ce que dit un XML qui ne se lit pas : il peut citer ce qu'il a lu, masque.
+impl Citable for roxmltree::Error {
+    fn citation(&self) -> Citation {
+        Citation::masquee(self)
+    }
+}
+
+/// Ce que serde dit d'une donnee : il peut citer ce qu'il a lu, masque.
+impl Citable for serde_json::Error {
+    fn citation(&self) -> Citation {
+        Citation::masquee(self)
+    }
+}
+
+macro_rules! citables_en_clair {
+    ($($t:ty),* $(,)?) => {
+        $(impl Citable for $t {
+            fn citation(&self) -> Citation {
+                Citation::en_clair(self)
+            }
+        })*
+    };
+}
+
+citables_en_clair!(
+    u8,
+    u16,
+    u32,
+    u64,
+    u128,
+    usize,
+    i8,
+    i16,
+    i32,
+    i64,
+    i128,
+    isize,
+    f32,
+    f64,
+    bool,
+    rust_decimal::Decimal,
+    crate::echec::Classe,
+    crate::mois::Mois,
+    crate::mois::Annee,
+    crate::mois::PeriodeDemandee,
+    crate::mois::RangDansLAnnee,
+    crate::mois::MoisOuJour,
+    crate::date::JourDeLaSemaine,
+    crate::date::Periode,
+    crate::fichiers::Empreinte,
+    crate::fichiers::EmpreinteCourte,
+    crate::garde_reseau::Url,
+    crate::paris::InstantOuJour,
+    crate::paris::HeureDuJour,
+    std::string::FromUtf8Error,
+    std::path::StripPrefixError,
+    getrandom::Error,
+    crate::grandeurs::Octets,
+    crate::grandeurs::EcartEnOctets,
+);
+
+impl<U: crate::date::Unite> Citable for crate::date::Duree<U> {
+    fn citation(&self) -> Citation {
+        Citation::en_clair(self)
+    }
+}
+
+impl<const N: u8> Citable for crate::grandeurs::RangDansUneGrille<N> {
+    fn citation(&self) -> Citation {
+        Citation::en_clair(self)
+    }
 }
 
 /// LE REFUS QU'UN TYPE FAIT DE CE QU'ON A TAPE, en disant ou sa phrase `p` le cite : la lecture d'une saisie
@@ -384,8 +638,9 @@ pub fn case_refusee(case: &str, raison: &str) -> String {
     format!("{} : {}", case, raison)
 }
 
-/// La meme phrase, dont la raison `raison` sait ce qu'elle cite : l'editeur la recoit masquee, le nom de la case compris.
-pub fn case_refusee_qui_cite(case: &str, raison: PhraseQuiCite) -> PhraseQuiCite {
+/// La meme phrase, dont la raison `raison` sait ce qu'elle cite ; le nom de la case se cite selon son type (un libelle
+/// du logiciel en clair, une cle tapee masquee).
+pub fn case_refusee_qui_cite(case: impl Citable, raison: PhraseQuiCite) -> PhraseQuiCite {
     crate::cite!("{} : ", case).puis(raison)
 }
 
@@ -1936,7 +2191,7 @@ impl TexteDit {
     /// Le texte `t`, dit ; vide ou blanc, il se refuse.
     pub fn lire(t: &str) -> R<TexteDit> {
         if t.chars().all(blanc) {
-            return Err(crate::refus!("{}", RIEN_D_ECRIT));
+            return Err(crate::refus!("{}", Mot(RIEN_D_ECRIT)));
         }
         Ok(TexteDit(t.to_string()))
     }

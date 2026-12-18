@@ -422,6 +422,17 @@ impl IdDeCompagnie {
     }
 }
 
+/// Sa sorte en clair, le dossier, qui peut nommer la compagnie, masque.
+impl socle::forme::Citable for IdDeCompagnie {
+    fn citation(&self) -> socle::forme::Citation {
+        match self {
+            IdDeCompagnie::Reelle => socle::forme::Citation::en_clair("reelle"),
+            IdDeCompagnie::Cie(d) => socle::cite!("cie:{}", d).citation(),
+            IdDeCompagnie::Fictive(d) => socle::cite!("fictive:{}", d).citation(),
+        }
+    }
+}
+
 impl std::fmt::Display for IdDeCompagnie {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {

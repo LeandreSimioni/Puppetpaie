@@ -709,7 +709,7 @@ const LIBELLES_COURTS: &str = "Libellés courts";
 
 /// UNE VALEUR QUE LA CHARGE DIT POUR LA CASE `cle` DE L'ETAT, parmi celles que la case offre (`offerts`) ; une autre se
 /// refuse, sur sa case.
-fn offerte<T: std::fmt::Display>(cle: &'static str, dite: Option<T>, offerts: &[crate::ouverture::Choix]) -> R<Option<T>> {
+fn offerte<T: std::fmt::Display + socle::forme::Citable>(cle: &'static str, dite: Option<T>, offerts: &[crate::ouverture::Choix]) -> R<Option<T>> {
     match dite {
         Some(v) if !offerts.iter().any(|x| x.code() == v.to_string()) => {
             let permis = offerts.iter().map(|x| x.libelle()).filter(|l| !l.is_empty()).collect::<Vec<_>>().join(", ");

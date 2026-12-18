@@ -143,7 +143,7 @@ impl Feuille {
             ("xl/styles.xml", feuille_de_styles(&styles)),
             ("xl/worksheets/sheet1.xml", self.feuille(&styles)),
         ];
-        let disque = |e: &dyn std::fmt::Display| erreur(Classe::Disque, socle::cite!("classeur : {}", e));
+        let disque = |e: &dyn socle::forme::Citable| erreur(Classe::Disque, socle::cite!("classeur : {}", e));
         let mut z = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
         let options = zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated);
         for (nom, xml) in membres {

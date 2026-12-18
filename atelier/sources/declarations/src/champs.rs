@@ -443,6 +443,20 @@ impl Ligne for Champ {
     }
 }
 
+/// Un champ de la table livree se cite par son libelle, un mot du logiciel : en clair.
+impl socle::forme::Citable for Champ {
+    fn citation(&self) -> socle::forme::Citation {
+        socle::forme::Citation::en_clair(&self.libelle)
+    }
+}
+
+/// Une case de la table livree se cite par son libelle, un mot du logiciel : en clair.
+impl socle::forme::Citable for Case {
+    fn citation(&self) -> socle::forme::Citation {
+        socle::forme::Citation::en_clair(&self.libelle)
+    }
+}
+
 impl Ligne for Case {
     type Nom = Chemin;
     fn cle(&self) -> &Chemin {
@@ -1605,17 +1619,9 @@ pub fn cle_nir(nir: &str) -> Option<droit::fiche::CleNir> {
 /// LES JOURS TRAVAILLES D'UN PERMANENT : ceux que le calcul lira (`droit::conges::JoursTravailles`) ; la faute, dite sans
 /// le nom du salarie que la fiche montre deja.
 /// Un mot qui n'est pas un jour de la semaine s'est refuse a la porte (`FauteDeCase`) : reste la liste qui n'en coche aucun.
-fn faute_des_jours(v: &MotEcrit) -> Option<String> {
-    use droit::conges::JoursTravailles;
+fn faute_des_jours(v: &MotEcrit) -> Option<PhraseQuiCite> {
     let MotEcrit::StructureVide = v else { return None };
-    let faute = match JoursTravailles::de_la_case(&Some(Vec::new()), "le salarie") {
-        Ok(_) => return None,
-        Err(e) => e.phrase.dite(),
-    };
-    Some(match faute.split_once(" : ") {
-        Some((_, m)) => m.to_string(),
-        None => faute,
-    })
+    Some(PhraseQuiCite::mots(droit::conges::JoursTravailles::AUCUN_JOUR))
 }
 
 /// `forme_declarative` : la valeur telle qu'elle PARTIRA. Une date se saisit
@@ -1628,26 +1634,29 @@ fn forme_declarative(sorte: Option<SorteDeCase>, valeur: &str) -> Option<String>
 }
 
 /// `faute_de_norme` : ce que la norme reproche a cette valeur du champ `c` -- `None` si elle passe.
-pub fn faute_de_norme(c: &Champ, valeur: &str) -> R<Option<String>> {
+pub fn faute_de_norme(c: &Champ, valeur: &str) -> R<Option<PhraseQuiCite>> {
     let r = c.regle();
     faute_de_rubrique(r.sorte, r.rubrique, valeur)
 }
 
-fn faute_de_rubrique(forme: Option<SorteDeCase>, rubrique: Option<RubriqueDeLaNorme>, valeur: &str) -> R<Option<String>> {
+/// La faute que la norme trouve a la valeur `valeur` de la rubrique `rubrique` : la rubrique s'y cite en clair, les
+/// caracteres tapes masques.
+fn faute_de_rubrique(forme: Option<SorteDeCase>, rubrique: Option<RubriqueDeLaNorme>, valeur: &str) -> R<Option<PhraseQuiCite>> {
     let Some(rubrique) = rubrique else { return Ok(None) };
     if valeur.is_empty() {
         return Ok(None);
     }
     let Some(v) = forme_declarative(forme, valeur).filter(|v| !v.is_empty()) else { return Ok(None) };
-    let Some(mut pourquoi) = crate::formats::mauvaise(rubrique, &v)? else {
+    let Some(pourquoi) = crate::formats::mauvaise(rubrique, &v)? else {
         return Ok(None);
     };
     let refuses = crate::formats::caracteres_refuses(rubrique, &v)?;
-    if !refuses.is_empty() {
-        let liste: Vec<String> = refuses.iter().map(|c| format!("\u{ab} {} \u{bb}", c)).collect();
-        pourquoi = format!("{} n'y {} pas admis", liste.join(", "), if refuses.len() > 1 { "sont" } else { "est" });
-    }
-    Ok(Some(format!("{} (rubrique {} du cahier technique NEODeS) : le point de depot refuserait la declaration", pourquoi, rubrique)))
+    let pourquoi = match refuses.as_slice() {
+        [] => socle::cite!("{}", pourquoi),
+        [seul] => socle::cite!("\u{ab} {} \u{bb} n'y est pas admis", seul),
+        _ => socle::cite!("\u{ab} {} \u{bb} n'y sont pas admis", refuses.iter().map(|c| c.to_string()).collect::<Vec<_>>().join(" \u{bb}, \u{ab} ")),
+    };
+    Ok(Some(pourquoi.puis(socle::cite!(" (rubrique {} du cahier technique NEODeS) : le point de depot refuserait la declaration", rubrique))))
 }
 
 /// Les regles de position du cahier technique
@@ -1705,7 +1714,7 @@ struct Regle<'a> {
 fn verifier_champ(c: Regle<'_>, valeur: MotEcrit) -> R<Option<PhraseQuiCite>> {
     let est = |k: CaseDeFiche| c.cle == k;
     if est(CasePieceSalarie::JoursTravailles.into()) {
-        return Ok(faute_des_jours(&valeur).map(|f| PhraseQuiCite::libre(&f)));
+        return Ok(faute_des_jours(&valeur));
     }
     let MotEcrit::Mot(brut) = valeur else { return Ok(None) };
     if strip(&brut).is_empty() {
@@ -1714,7 +1723,7 @@ fn verifier_champ(c: Regle<'_>, valeur: MotEcrit) -> R<Option<PhraseQuiCite>> {
     let brut = brut.as_str();
     // Du HTML colle (la signature des courriels) : sa seule regle est son poids (150 Ko, images comprises).
     if c.sorte == Some(SorteDeCase::Html) {
-        return Ok(trop_lourde(brut).map(|f| PhraseQuiCite::libre(&f)));
+        return Ok(trop_lourde(brut));
     }
     let v = strip(brut);
     if c.sorte == Some(SorteDeCase::Officiel) {
@@ -1764,14 +1773,14 @@ fn verifier_champ(c: Regle<'_>, valeur: MotEcrit) -> R<Option<PhraseQuiCite>> {
     // numero) ; la forme et sa source sont a un seul endroit, `conges_spectacles::faute_adherent`.
     if est(documents::conges_spectacles::CLE_ADHERENT.into()) {
         if let Some(faute) = documents::conges_spectacles::faute_adherent(&documents::conges_spectacles::forme_adherent(v)) {
-            return Ok(Some(PhraseQuiCite::libre(&faute)));
+            return Ok(Some(PhraseQuiCite::mots(faute)));
         }
     }
     // LE CODE APE SE RECONNAIT DANS LA NAF REV. 2 OU LA NAF 2025 (`naf.rs`) : les deux sont admises a la saisie,
     // un code qu'aucune ne connait refuse.
     if est(CaseEntreprise::Naf.into()) {
         if let Some(faute) = crate::naf::faute_de_saisie(v)? {
-            return Ok(Some(PhraseQuiCite::libre(&faute)));
+            return Ok(Some(faute));
         }
     }
     if let Some(l) = c.longueur {
@@ -1781,7 +1790,7 @@ fn verifier_champ(c: Regle<'_>, valeur: MotEcrit) -> R<Option<PhraseQuiCite>> {
         }
     }
     // EN DERNIER : la norme ne parle que de ce qui a deja la bonne forme generale.
-    Ok(faute_de_rubrique(c.sorte, c.rubrique, v)?.map(|f| PhraseQuiCite::libre(&f)))
+    faute_de_rubrique(c.sorte, c.rubrique, v)
 }
 
 /// La gravite d'une anomalie : « erreur » quand la donnee est certainement fausse, « avertissement » quand elle est
@@ -1863,10 +1872,10 @@ pub fn des_fautes(nom: NomDeFiche, fautes: &[droit::fiche::FauteDeCase]) -> R<Ve
                 None => f.case,
             };
             // Une case d'une structure se nomme par son libelle, quand la table le porte (`champs`).
-            let sous_case = |chemin: &str| champ.and_then(|c| c.champs.as_ref()).and_then(|l| l.iter().find(|s| s.cle.to_string() == chemin)).map(|s| s.libelle.clone());
+            let sous_case = |chemin: &str| champ.and_then(|c| c.champs.as_ref()).and_then(|l| l.iter().find(|s| s.cle.to_string() == chemin));
             let message = match &f.chemin {
                 Some(chemin) => match sous_case(chemin) {
-                    Some(libelle) => socle::forme::case_refusee_qui_cite(&libelle, f.phrase.clone()),
+                    Some(sous) => socle::forme::case_refusee_qui_cite(sous, f.phrase.clone()),
                     None => socle::forme::case_refusee_qui_cite(&format!("« {} »", chemin), f.phrase.clone()),
                 },
                 None => f.phrase.clone(),
@@ -2054,13 +2063,13 @@ fn croises_salarie(d: &ChampsSalarie) -> R<Vec<Constat>> {
         };
         let hors_liste = d.pays_nationalite_hors_liste.remplie().is_some();
         if let Some(m) = droit::nationalite::faute_hors_liste(&fiche)? {
-            out.push(constat_qui_cite(S::PaysNationaliteHorsListe, Gravite::Erreur, PhraseQuiCite::libre(&m)));
+            out.push(constat_qui_cite(S::PaysNationaliteHorsListe, Gravite::Erreur, m));
         } else if !pays_inconnu && (hors_liste || d.code_nationalite_dsn.est_dite() || d.pays_nationalite.est_dite()) {
             // Elle se dit sur la case qu'on saisit : la nationalite DSN choisie pour un pays hors de la liste, sinon le pays.
             // Une fiche plus ancienne, ou ecrite par l'import d'une DSN, qui ne dit que la nationalite DSN d'un autre pays
             // que la France : elle se declare telle quelle, et le pays se demande.
             match droit::nationalite::codification_ue(&fiche) {
-                Err(m) => out.push(constat_qui_cite(if hors_liste { S::CodeNationaliteDsn } else { S::PaysNationalite }, Gravite::Erreur, PhraseQuiCite::libre(&m.phrase))),
+                Err(m) => out.push(constat_qui_cite(if hors_liste { S::CodeNationaliteDsn } else { S::PaysNationalite }, Gravite::Erreur, m.phrase)),
                 Ok(code) if fiche.pays.is_none() && !hors_liste && code != droit::fiche::CodeNationalite::Francaise => out.push(constat_qui_cite(
                     S::PaysNationalite,
                     Gravite::Avertissement,
@@ -2093,8 +2102,7 @@ fn croises_salarie(d: &ChampsSalarie) -> R<Vec<Constat>> {
             let pcs: String = d.pcs_ese.en_texte().into_iter().collect();
             let emploi: String = d.emploi.en_texte().into_iter().collect();
             for msg in droit::emplois::controler_fiche(code_emploi, &emploi, &statut, &pcs)? {
-                // Le controle du catalogue peut citer l'emploi tape (un texte libre) sans dire ou.
-                out.push(constat_qui_cite(S::CodeEmploiFt, Gravite::Avertissement, PhraseQuiCite::libre(&msg)));
+                out.push(constat_qui_cite(S::CodeEmploiFt, Gravite::Avertissement, msg));
             }
         }
     }
@@ -2158,10 +2166,10 @@ fn verifier<F: FicheSaisie>(donnees: &F, croises: Vec<Constat>, inactive: bool) 
 pub const LIMITE_OCTETS: socle::grandeurs::Octets = socle::grandeurs::Octets::en_ko(150);
 
 /// La phrase d'une signature trop lourde, ou rien.
-pub fn trop_lourde(html: &str) -> Option<String> {
+pub fn trop_lourde(html: &str) -> Option<PhraseQuiCite> {
     let n = socle::grandeurs::Octets::de(html.as_bytes());
     if n > LIMITE_OCTETS {
-        Some(format!(
+        Some(socle::cite!(
             "la signature pese {}, {} au plus, images comprises. Une image collee dans la signature pese tout son poids ; un lien vers une image en ligne presque rien",
             n, LIMITE_OCTETS
         ))

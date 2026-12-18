@@ -1665,7 +1665,7 @@ fn ajouter_les_mois_de_l_ancien_logiciel(st: &Etat, mois: Mois, r: &mut Echeance
         let Some(d) = import::mois::dsn_de_l_ancien_logiciel(st.ctx, st.compagnie, m, rien_n_attend)? else { continue };
         if mois == d.porteur && d.engagements > 0 {
             let lib = m.libelle(Graphie::Accentuee);
-            r.detail.push_str(&format!(" {} : {}", socle::texte::capitaliser(&lib), d.phrase));
+            r.detail.push_str(&format!(" {} : {}", socle::texte::capitaliser(&lib), d.phrase.dite()));
         }
     }
     Ok(())

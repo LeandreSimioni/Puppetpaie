@@ -49,6 +49,13 @@ enum ValeurDIdentite {
     Naissance(NaissanceDeclaree),
 }
 
+/// Ce qui identifie une personne (son nom, son NIR) : masque.
+impl socle::forme::Citable for ValeurDIdentite {
+    fn citation(&self) -> socle::forme::Citation {
+        socle::forme::Citation::masquee(self)
+    }
+}
+
 impl std::fmt::Display for ValeurDIdentite {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
