@@ -482,18 +482,25 @@ pub fn poser(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, commun: &Commun
 #[cfg(feature = "ecran")]
 pub fn affichees(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, commun: &Commun, data: &VueDuMois) -> R<Vec<Option<R<()>>>> {
     let cartes = empreintes_des_cartes(ctx)?;
-    Ok(data
-        .engagements
-        .iter()
-        .enumerate()
-        .map(|(i, carte)| {
-            let f = lue(&ctx.racine, data.mois, &cartes, carte).filter(|f| !carte.est_validee() && f.affiche.etiquette.dit_vrai(ctx, compagnie, commun, &saisie_lue(data, i, &cartes), carte))?;
-            Some(match &f.affiche.rendu {
-                RenduDeLAffiche::Paie(_) => Ok(()),
-                RenduDeLAffiche::Refus(r) => Err(r.echec()),
-            })
-        })
-        .collect())
+    Ok((0..data.engagements.len()).map(|i| rendu_affiche(ctx, compagnie, commun, data, &cartes, i)).collect())
+}
+
+/// `affichees`, pour la seule carte de rang `i` de `data` : les autres ne se lisent pas.
+#[cfg(feature = "ecran")]
+pub fn affichee(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, commun: &Commun, data: &VueDuMois, i: usize) -> R<Option<R<()>>> {
+    let cartes = empreintes_des_cartes(ctx)?;
+    Ok(rendu_affiche(ctx, compagnie, commun, data, &cartes, i))
+}
+
+/// Ce que l'affiche de la carte en saisie de rang `i` de `data` dit, si elle dit vrai.
+#[cfg(feature = "ecran")]
+fn rendu_affiche(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, commun: &Commun, data: &VueDuMois, cartes: &EmpreintesDesCartes, i: usize) -> Option<R<()>> {
+    let carte = data.engagements.get(i)?;
+    let f = lue(&ctx.racine, data.mois, cartes, carte).filter(|f| !carte.est_validee() && f.affiche.etiquette.dit_vrai(ctx, compagnie, commun, &saisie_lue(data, i, cartes), carte))?;
+    Some(match &f.affiche.rendu {
+        RenduDeLAffiche::Paie(_) => Ok(()),
+        RenduDeLAffiche::Refus(r) => Err(r.echec()),
+    })
 }
 
 /// UNE CARTE EN SAISIE CALCULEE SEULE (`seule`) : sa paie ou son refus, et ce que son calcul a lu de la porte (`notes` ;

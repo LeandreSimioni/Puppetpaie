@@ -1661,6 +1661,44 @@ impl Vue {
     }
 }
 
+/// CE QUE LES ETAPES DU MOIS LISENT D'UNE CARTE EN SAISIE, lu sur elle sans rien calculer : son salarie (son nom, son
+/// etablissement dans une compagnie de plusieurs, ce qui est parti de lui), son spectacle, sa nature et son modele de
+/// contrat (le contrat a faire signer, signe ailleurs ou non), son debut et sa fin (`Carte::debut_lu`,
+/// `Carte::fin_lue` : le premier mois, le contrat commence avant le logiciel, les echeances), son metier (la remise du
+/// contrat, `droit::echeances::remise_du_contrat`), son numero (ce qui est parti, au journal), son etablissement ; et si
+/// elle est a completer (`Vue::a_completer`, que son affiche dit). Deux egaux : ses etapes sont les memes.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct LuParLesEtapes {
+    salarie: Option<IdSalarie>,
+    spectacle: Option<droit::contexte::IdSpectacle>,
+    nature: Option<droit::natures::NatureDeContrat>,
+    modele_contrat: Option<engagement::carte::IdDeModele>,
+    debut: Option<Jour>,
+    fin: Option<Jour>,
+    metier: Option<droit::emplois::CodeEmploi>,
+    numero: Option<NumeroContrat>,
+    etablissement: Option<Nic>,
+    a_completer: bool,
+}
+
+impl LuParLesEtapes {
+    /// Ce que les etapes lisent de la carte `c`, a completer ou non.
+    pub(crate) fn de(c: &engagement::saisie::Carte, a_completer: bool) -> LuParLesEtapes {
+        LuParLesEtapes {
+            salarie: c.salarie.clone(),
+            spectacle: c.spectacle.clone(),
+            nature: c.nature,
+            modele_contrat: c.modele_contrat.clone(),
+            debut: c.debut_lu(),
+            fin: c.fin_lue(),
+            metier: c.metier.clone(),
+            numero: c.numero.clone(),
+            etablissement: c.etablissement.clone(),
+            a_completer,
+        }
+    }
+}
+
 /// LA LIGNE D'UN ENGAGEMENT (`etat_par_engagement`) : ce que les etapes lisent (`vue`), ses carres et le choix de sa
 /// DPAE, l'adresse de sa carte (`engagement::stock::AdresseDeLaCarte`) et le debut qu'elle dit (`debut`,
 /// `Carte::debut_lu`), et la ligne de ses versions (`engagement::versions::ligne_des_versions`), lues telles qu'elles
