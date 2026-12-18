@@ -433,7 +433,7 @@ pub struct FicheDuCatalogue {
     /// de mannequin mis à disposition ». La DSN l'ecrit dans le contrat (`declarations::dsn::blocs_du_contrat`). Absent :
     /// l'emploi n'est pas mis a disposition hors de l'etablissement.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub mise_a_disposition: Option<crate::natures::CasDeMiseADisposition>,
+    pub cas_de_mise_a_disposition: Option<crate::natures::CasDeMiseADisposition>,
     /// LA NATURE DE CONTRAT QUE CE METIER FIXE A LA CARTE QUI LE PREND : le mannequin, dont le contrat est « un contrat
     /// de travail sui generis », « conclu hors des motifs de droit commun du contrat de travail à durée déterminée, y
     /// compris d'usage » (CCN 3252, annexe V, art. 3.2.3, A, KALIARTI000051948473), `natures::NatureDeContrat::Mannequin`.

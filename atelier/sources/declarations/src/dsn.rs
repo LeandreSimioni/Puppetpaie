@@ -2386,9 +2386,9 @@ declare en S21.G00.40.043 ; il ne se devine pas.",
         si_admise(f, nature_dsn, droit::rubrique!("S21.G00.40.072"), Some(b.as_str().to_string()))?;
     }
     // Le cas de mise a disposition externe (S21.G00.40.074) que dit le metier de la paie
-    // (`FicheDuCatalogue::mise_a_disposition` : le mannequin d'une agence, « 04 ») : rubrique conditionnelle, interdite
-    // dans certains signalements (`norme-dsn/texte/tableaux-des-usages.txt` l. 318).
-    if let Some(cas) = fiche_de_l_emploi.as_ref().and_then(|m| m.mise_a_disposition) {
+    // (`FicheDuCatalogue::cas_de_mise_a_disposition` : le mannequin d'une agence, « 04 ») : rubrique conditionnelle,
+    // interdite dans certains signalements (`norme-dsn/texte/tableaux-des-usages.txt` l. 318).
+    if let Some(cas) = fiche_de_l_emploi.as_ref().and_then(|m| m.cas_de_mise_a_disposition) {
         if usage_admet(f, droit::natures::CasDeMiseADisposition::RUBRIQUE, nature_dsn)? {
             f.ecrire_code(cas)?;
         }

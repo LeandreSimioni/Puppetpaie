@@ -229,7 +229,7 @@ pub static TEXTES: &[Texte] = &[
             // mannequin (L7123-2), la presomption de contrat de travail (L7123-3, L7123-4), le contrat ecrit qui definit
             // son objet (L7123-5), la remuneration de l'enregistrement hors salaire (L7123-6), le salaire au moins un
             // pourcentage de ce que verse l'utilisateur (L7123-7), l'agence qui met ses mannequins a disposition
-            // (L7123-12 : S21.G00.40.074, « 04 », `emplois::FicheDuCatalogue::mise_a_disposition`) et son contrat avec
+            // (L7123-12 : S21.G00.40.074, « 04 », `emplois::FicheDuCatalogue::cas_de_mise_a_disposition`) et son contrat avec
             // chaque mannequin (R7123-1 ; R7123-2, signe par ses representants legaux s'il est mineur). L7121-2 : les
             // artistes du spectacle, auxquels l'annexe X de l'assurance chomage renvoie pour ses beneficiaires
             // (art. 1er, § 2) et dont il ne nomme pas le mannequin.
