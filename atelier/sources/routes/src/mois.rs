@@ -3196,7 +3196,7 @@ fn jours_d_apres(l: &LignePaie, r: &droit::catalogue::Rubrique) -> Option<String
         .into_iter()
         .map(|(m, n)| {
             let nom = m.nom(Graphie::Accentuee);
-            let de = if nom.starts_with(['a', 'e', 'i', 'o', 'u', 'é']) { format!("d'{}", nom) } else { format!("de {}", nom) };
+            let de = socle::texte::de(nom);
             let jours = if n == 1 { "1 jour".to_string() } else { format!("{} jours", n) };
             match (une_par_jour, heures, n == 1) {
                 (true, _, _) => format!("{} en {} : sur la carte {}.", jours, nom, de),
