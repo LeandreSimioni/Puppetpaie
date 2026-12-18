@@ -153,12 +153,7 @@ function lireLeMois(mois) {
   return promesse;
 }
 
-function oublierLeMois() { LU = null; LU_EN_COURS = null; LU_GENERATION++; PIECES_DU_GESTE = null; }
-
-/** LES PIÈCES DU MOIS QUE LE DERNIER GESTE A RENDUES (`pieces_du_mois` de sa réponse : son mois, et chaque pièce qu'il
- *  change sous le nom de sa sorte, dans la réponse de la route qui la lit) : elles sont l'état de ces pièces jusqu'au
- *  geste suivant, et se lisent là (`lirePiece`) plutôt que de se redemander. */
-let PIECES_DU_GESTE = null;
+function oublierLeMois() { LU = null; LU_EN_COURS = null; LU_GENERATION++; }
 
 /** L'écran de `mois` arrivé avec l'ouverture (js/demarrage.js) : c'est la lecture `mois` que la page
  *  aurait faite. */
@@ -178,7 +173,6 @@ function lectureDeLaPiece(lu, sorte) {
 }
 
 async function lirePiece(mois, sorte) {
-  if (PIECES_DU_GESTE && PIECES_DU_GESTE.mois === mois && PIECES_DU_GESTE[sorte]) return structuredClone(lireReponse(PIECES_DU_GESTE[sorte]));
   const lu = await lireLeMois(mois);
   const p = lu.pieces.find((x) => x.piece === sorte);
   if (!p) throw new Error(`L'écran du mois n'a pas de pièce « ${sorte} ».`);
@@ -330,7 +324,6 @@ async function appelerMoteur(route, charge = {}) {
   // Une route qui a pu écrire (toute route qui écrit, même refusée ; une lecture qui a rangé des retours) : ce qui a été
   // lu part.
   if (d.relire) oublierLeMois();
-  if (d.pieces_du_mois) PIECES_DU_GESTE = d.pieces_du_mois;
   // ET L'ÉTAT SE RELIT ICI, ET NULLE PART AILLEURS : après une route qui a écrit dans la compagnie, une fois. Pas après un
   // brouillon (la touche du piano ne touche rien autour d'elle), ni après une lecture. Le garde « chaque route se
   // clique » compte les appels de chaque clic.
@@ -339,9 +332,12 @@ async function appelerMoteur(route, charge = {}) {
   }
   if (!d.ok && d.refus.classe === "EnvoiBride") montrerEnvoiRefuse(d.refus);
   // Les gestes que la réponse porte arrivent avec la fiche de leur route : leurs cases se dessinent depuis elle.
-  if (d.ok && route !== PORTES?.routes) await lireLesFiches(routesDesGestes([d.resultat, d.pieces_du_mois], []));
-  // CE QUE LE GESTE A CHANGÉ À L'ÉCRAN, il le rend (`pieces_du_mois`) : ces pièces-là se peignent, pour tout geste.
-  if (d.pieces_du_mois && typeof peindreLesPiecesDuGeste === "function") await peindreLesPiecesDuGeste(d.pieces_du_mois.mois);
+  if (d.ok && route !== PORTES?.routes) await lireLesFiches(routesDesGestes([d.resultat], []));
+  // APRÈS UN GESTE RENDU QUI ÉCRIT OU ENGAGE, ICI ET NULLE PART AILLEURS : le mois affiché se relit, s'il est à l'écran
+  // (`relireLeMoisAffiche`). Toute route passe par cette porte, qu'un bouton de la page, une carte ou une boîte l'appelle ;
+  // le geste a déjà refait, dans sa marche, ce qui ne disait plus vrai : relire ne calcule rien. Pas après un brouillon,
+  // ni après une lecture.
+  if (d.ok && d.relire && ["ecrit", "engage"].includes(acteDe(route)) && typeof relireLeMoisAffiche === "function") await relireLeMoisAffiche();
   return lireReponse(d);
 }
 

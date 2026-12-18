@@ -1980,8 +1980,6 @@ function partiEnFond(r) {
   // Vu en cours dès sa réponse : s'il est au bout avant que le bandeau le lise, sa place se repeint quand même.
   ENVOIS_VUS_EN_COURS.add(r.en_fond);
   suivreVeille();
-  // Le cadre sous le mois (`etat-du-mois`) dit l'envoi en cours.
-  rafraichirActions();
   return true;
 }
 
@@ -2745,14 +2743,14 @@ function poserLEcranDessous(zone, lecture) {
  *  geste (`ouvrirGeste`) ; si sa route écrit (son `acte`), la boîte, restée ouverte, se relit, et sa relecture rend
  *  l'écran relu. Ouverte depuis une autre boîte (les versions d'un contrat, depuis les contrats du mois), elle s'ouvre
  *  par-dessus : la refermer y revient, et celle de dessous se relit si quelque chose s'est écrit entre-temps. */
-async function ouvrirLEcranEnBoite(action, { quandEcrit, quandEnregistre, lu, tester } = {}) {
+async function ouvrirLEcranEnBoite(action, { quandEnregistre, lu, tester } = {}) {
   // `lu` : sa première lecture, déjà faite (la boîte de l'ouverture, lue avec elle).
   let r = lu;
   if (!r) try { r = await api(action.route, action.charge); } catch (e) { dire(e, "erreur"); return; }
   const dessous = mettreDeCote();
   let ecrit = false;
   ouvrirBoite(`<h3 data-titre></h3><div data-ecran></div><div class="actions"><button class="secondaire" data-fermer></button></div>`, () => {
-    if (!dessous) { if (ecrit && quandEcrit) quandEcrit(); return; }
+    if (!dessous) return;
     dessous();
     const sous = document.querySelector("#boite [data-ecran]");
     if (ecrit && sous && sous.relire) sous.relire();

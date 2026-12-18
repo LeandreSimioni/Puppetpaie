@@ -124,6 +124,14 @@ async function chargerMois(mois, repeint = false) {
   return Promise.allSettled([dessinerActions(mois), dessinerImprevus(mois), dessinerEtatsDesEngagements(mois)]);
 }
 
+/** LE MOIS AFFICHÉ SE RELIT APRÈS UN GESTE RENDU (`appelerMoteur`, js/tuyau.js, la seule porte de tout geste ; et une
+ *  route servie par la ligne de commande, `apresUneEcritureDuMois`) : s'il est à l'écran, chaque pièce que la route
+ *  `mois` donne, par sa route (`chargerMois`). Un refus se dit. */
+async function relireLeMoisAffiche() {
+  if (!MOIS_AFFICHE || !engagementsALEcran()) return;
+  try { await chargerMois(MOIS_AFFICHE, true); } catch (e) { dire(e, "erreur"); }
+}
+
 /** Ce que l'écran dit d'un mois, au-dessus de ses engagements : la mention d'un mois saisi en démo et la phrase que le
  *  moteur rend (`saisie`), rien pour un mois importé. */
 function majAvisDuMois(demo, phrase) {

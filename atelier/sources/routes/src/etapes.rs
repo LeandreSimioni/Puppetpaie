@@ -1590,11 +1590,10 @@ enum LigneLue<'a> {
 }
 
 impl<'a> LigneLue<'a> {
-    /// La ligne `l` telle que la page la lit : entiere (sa carte) quand on l'ouvre (`ouverte`), ou qu'elle n'est pas
-    /// validee telle quelle.
-    fn de(l: &'a Ligne, mois: Mois, envois: &crate::envois_en_fond::EnvoisDuMois, ouverte: bool) -> LigneLue<'a> {
+    /// La ligne `l` telle que la page la lit : entiere (sa carte) quand elle n'est pas validee telle quelle.
+    fn de(l: &'a Ligne, mois: Mois, envois: &crate::envois_en_fond::EnvoisDuMois) -> LigneLue<'a> {
         let v = &l.vue;
-        if !ouverte && v.valide() && !l.modifiee {
+        if v.valide() && !l.modifiee {
             let carres = l
                 .carres
                 .iter()
@@ -3782,13 +3781,11 @@ impl LesDeuxEtats {
         }
     }
 
-    /// `etat-par-engagement` : la phrase du mois, et ce que la page lit de chaque engagement (`LigneLue`) : chacun tel
-    /// qu'il se montre, ou, apres un geste qui a ecrit dans le mois (`entieres` : `etat_garde::pieces_apres_le_geste`), chacun
-    /// entier, gestes compris, pour que chaque carte ouverte recoive son etat neuf. Un envoi en cours de ce mois se dit
-    /// a la place des gestes de son etape. Ce que montre la boite d'un carre se lit a son ouverture (`boite_du_carre`,
-    /// `pieces-parties`).
-    pub(crate) fn par_engagement(&self, envois: &crate::envois_en_fond::EnvoisDuMois, entieres: bool) -> R<EtatParEngagement<'_>> {
-        let engagements = self.lignes.iter().map(|l| LigneLue::de(l, self.mois, envois, entieres)).collect();
+    /// `etat-par-engagement` : la phrase du mois, et ce que la page lit de chaque engagement (`LigneLue`), chacun tel
+    /// qu'il se montre. Un envoi en cours de ce mois se dit a la place des gestes de son etape. Ce que montre la boite
+    /// d'un carre se lit a son ouverture (`boite_du_carre`, `pieces-parties`).
+    pub(crate) fn par_engagement(&self, envois: &crate::envois_en_fond::EnvoisDuMois) -> R<EtatParEngagement<'_>> {
+        let engagements = self.lignes.iter().map(|l| LigneLue::de(l, self.mois, envois)).collect();
         Ok(EtatParEngagement { phrase: self.phrase_du_mois(), mois: self.mois, engagements, non_actifs: &self.non_actifs })
     }
 

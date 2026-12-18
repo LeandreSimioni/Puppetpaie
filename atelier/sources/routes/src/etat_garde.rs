@@ -189,36 +189,6 @@ fn du_mois<'a>(racine: &Path, etats: &'a crate::etapes::LesDeuxEtats, envois: cr
     Ok(DuMois { bilan, mot_de_passe_pose: pose, envois: envois.dits })
 }
 
-/// LES PIECES D'UN MOIS QU'UN GESTE CHANGE, rendues avec lui (`enveloppe::Reponse::avec_les_pieces_du_mois`) : son mois,
-/// et chaque piece sous le nom de sa sorte (`SorteDePieceDuMois`), dans la reponse de la route qui la lit, telle
-/// qu'elle la rendrait (`etat_du_mois` : les etapes ; `etats_des_engagements` : la ligne de chaque engagement, chacune
-/// entiere, gestes compris : le geste a pu changer ceux de chaque carte, un envoi parti change son « Retirer »). Un
-/// refus reste sur sa piece.
-#[derive(Clone, Debug, Serialize, serde::Deserialize)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct PiecesDuMois {
-    mois: Mois,
-    etat_du_mois: Reponse,
-    etats_des_engagements: Reponse,
-}
-
-/// Les pieces du mois `mois` apres le geste `route` (`PiecesDuMois`), sur la compagnie telle qu'il l'a laissee : les
-/// deux etats se font une fois, comme pour l'ecran du mois (`lire_le_mois`).
-pub(crate) fn pieces_apres_le_geste(o: &Options, route: Route, mois: Mois) -> PiecesDuMois {
-    let deux = crate::ouvrir(o, route, Some(mois)).and_then(|ctx| {
-        let etats = crate::etapes::les_deux_etats(&ctx, &engagement::variables::variables_de_la_compagnie(&ctx.lu), mois, crate::redire::preuve(&ctx)?)?;
-        let envois = crate::envois_en_fond::EnvoisDuMois::de(&ctx.racine, mois);
-        let par = Reponse::de(Route::EtatParEngagement, etats.par_engagement(&envois, true).and_then(en_json));
-        let du = Reponse::de(Route::EtatDuMois, du_mois(&ctx.racine, &etats, envois).and_then(en_json));
-        Ok((du, par))
-    });
-    let (etat_du_mois, etats_des_engagements) = match deux {
-        Ok(d) => d,
-        Err(e) => (Reponse::de(Route::EtatDuMois, Err(e.clone())), Reponse::de(Route::EtatParEngagement, Err(e))),
-    };
-    PiecesDuMois { mois, etat_du_mois, etats_des_engagements }
-}
-
 /// TOUT L'ECRAN D'UN MOIS, tel que la page le lit (`chargerMois`) : la phrase de ses etapes, le mois, ses pieces
 /// (`pieces`, chacune la lecture qui la rend) et `lectures` (la reponse de ces lectures, une entree par route, au format
 /// d'une reponse de la page).
@@ -299,7 +269,7 @@ impl EtatDuMois {
         let phrase = match &self.etats {
             Ok(etats) => {
                 let envois = crate::envois_en_fond::EnvoisDuMois::de(racine, self.mois);
-                lectures.insert(Route::EtatParEngagement.nom(), ALaPage::Faite(Reponse::de(Route::EtatParEngagement, etats.par_engagement(&envois, false).and_then(en_json))));
+                lectures.insert(Route::EtatParEngagement.nom(), ALaPage::Faite(Reponse::de(Route::EtatParEngagement, etats.par_engagement(&envois).and_then(en_json))));
                 lectures.insert(Route::EtatDuMois.nom(), ALaPage::Faite(Reponse::de(Route::EtatDuMois, du_mois(racine, etats, envois).and_then(en_json))));
                 etats.bilan_garde().phrase().clone()
             }
@@ -427,7 +397,7 @@ pub fn route(o: &Options, porte: &Porte, charge: &Charge) -> R<Rendu> {
                 None => {
                     let compagnie = engagement::variables::variables_de_la_compagnie(&porte.ctx.lu);
                     let etats = crate::etapes::les_deux_etats(porte.ctx, &compagnie, mois, crate::redire::preuve(porte.ctx)?)?;
-                    let par: crate::etapes::EtatParEngagement = etats.par_engagement(&crate::envois_en_fond::EnvoisDuMois::de(&porte.ctx.racine, mois), false)?;
+                    let par: crate::etapes::EtatParEngagement = etats.par_engagement(&crate::envois_en_fond::EnvoisDuMois::de(&porte.ctx.racine, mois))?;
                     en_json(par)
                 }
             }
