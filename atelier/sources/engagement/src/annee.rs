@@ -48,6 +48,12 @@ pub struct ApportALAnnee {
     /// seule celle d'un contrat d'intermittent (pas paye au mois) l'a.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) retraite: Option<droit::plafond::AnneeAnterieure>,
+    /// Ce qu'elle compte pour la limite d'exclusion de la prevoyance (`droit::plafond::CumulDeLaPrevoyance` : ses
+    /// contributions aux garanties collectives, sa remuneration, ce qu'elle a reintegre), ses periodes et ses rappels de
+    /// l'annee compris (`EcritALaLimite::dans_le_cumul`), compte quand elle se valide. Absent : un apport ecrit avant qu'il
+    /// le porte, dont la page se lit une fois quand l'annee en a besoin (`etats::lire_les_apports`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) prevoyance: Option<droit::plafond::CumulDeLaPrevoyance>,
 }
 
 /// DES KILOMETRES PAYES EN INDEMNITE KILOMETRIQUE, et le jour dont la fiche du salarie dit le vehicule : le premier jour de
@@ -64,34 +70,55 @@ pub struct KilometresPayes {
 /// relire une paie : ce qui lui a ete verse (`versees` : l'apport de chaque paie validee, puis chaque paie reprise d'un
 /// ancien logiciel qu'aucune d'elles ne paie aussi) ; ce qui fait masse pour le plafond (`regularisees` : chaque paie
 /// validee qui se regularise, puis chaque versement de rappels) ; ce qui fait l'annee de la retraite d'un intermittent
-/// (`intermittentes` : ses paies et versements de contrats d'intermittent) ; ce que chaque paie validee a ecrit pour la
-/// limite de la prevoyance (`prevoyance`, lu sur sa page : `EcritALaLimite`). Chaque lecture garde son refus a elle.
+/// (`intermittentes` : ses paies et versements de contrats d'intermittent) ; ce que chaque paie validee compte pour la
+/// limite de la prevoyance (`prevoyance` : `ALaLimite`, ou le refus qui nomme sa page). Chaque lecture garde son refus a
+/// elle, et chaque paie de la limite le sien : seul le calcul qui la compte refuse.
 #[derive(Debug)]
 pub struct ApportsDUnMois {
     pub(crate) versees: R<Vec<VerseeDansLAnnee>>,
     pub(crate) regularisees: R<Vec<droit::plafond::AnneeAnterieure>>,
     pub(crate) intermittentes: R<Vec<droit::plafond::AnneeAnterieure>>,
-    pub(crate) prevoyance: R<Vec<EcritALaLimite>>,
+    pub(crate) prevoyance: R<Vec<R<ALaLimite>>>,
+}
+
+/// CE QU'UNE PAIE VALIDEE D'UN MOIS D'AVANT COMPTE POUR LA LIMITE D'EXCLUSION DE LA PREVOYANCE : ce que son apport porte
+/// (`ApportALAnnee::prevoyance`), ou, pour un apport ecrit avant qu'il le porte, ce que sa page a ecrit, lu une fois
+/// (`EcritALaLimite::de_la_page`), dont la paie qui la lit compte les garanties collectives.
+#[derive(Debug, Clone)]
+pub enum ALaLimite {
+    Apport(droit::plafond::CumulDeLaPrevoyance),
+    Page(EcritALaLimite),
+}
+
+impl ALaLimite {
+    /// CE QU'ELLE COMPTE pour une paie dont les garanties collectives sont `garanties` (`calcul::garanties_collectives`).
+    pub(crate) fn dans_le_cumul(&self, garanties: &[droit::forme_bareme::IdDeCotisation]) -> droit::plafond::CumulDeLaPrevoyance {
+        match self {
+            ALaLimite::Apport(c) => *c,
+            ALaLimite::Page(e) => e.dans_le_cumul(garanties),
+        }
+    }
 }
 
 /// CE QU'UNE PAIE A ECRIT, TEL QUE LA LIMITE D'EXCLUSION DE LA PREVOYANCE LE LIT (CSS D. 242-1 ; BOSS, protection sociale
-/// complementaire, § 170-180 ; `droit::plafond::CumulDeLaPrevoyance`) : ses lignes de cotisation qui ont une part
-/// patronale (`lignes`, dont la paie qui la lit ne compte que celles de ses garanties collectives :
-/// `calcul::contributions_aux_garanties`), sa remuneration soumise a cotisations de securite sociale sans ce qu'elle a
-/// reintegre (`remuneration`), et ce qu'elle a reintegre (`reintegree`). Il se lit sur ce que la paie a ecrit, telle
-/// qu'elle l'ecrivait, sans la relire ni la recalculer : une paie ecrite avant que le calcul compte la limite n'a rien
-/// reintegre (`FormeDePaie::prevoyance_reintegree`). Une paie decoupee, periode par periode ; ses rappels de salaire de la
-/// meme annee, chacun pour sa difference, comme dans la masse du plafond (`calcul::ajouter_a_l_annee`).
+/// complementaire, § 170-180 ; `droit::plafond::CumulDeLaPrevoyance`) : les lignes de cotisation de chacune de ses parts
+/// (`parts` : la paie d'un seul tenant, ou chaque periode d'une paie decoupee, et chaque rappel de salaire de la meme
+/// annee, pour sa difference, comme dans la masse du plafond, `calcul::ajouter_a_l_annee`), dont la limite compte les
+/// contributions aux garanties collectives, part par part (`calcul::contributions_aux_garanties`, au centime comme la
+/// paie les a comptees) ; sa remuneration soumise a cotisations de securite sociale sans ce qu'elle a reintegre
+/// (`remuneration`), et ce qu'elle a reintegre (`reintegree`). C'est ainsi que se compte l'apport d'une paie qui se
+/// valide (`ApportALAnnee::prevoyance`), une paie d'un contrat precedent du meme mois, et la page d'un apport ecrit avant
+/// qu'il porte la limite : ce que la paie a ecrit, sans la recalculer.
 #[derive(Debug, Clone)]
 pub struct EcritALaLimite {
-    lignes: Vec<crate::calcul::LigneCotisation>,
+    parts: Vec<Vec<crate::calcul::LigneCotisation>>,
     remuneration: Montant,
     reintegree: Montant,
 }
 
 impl EcritALaLimite {
     /// Rien d'ecrit.
-    const RIEN: EcritALaLimite = EcritALaLimite { lignes: Vec::new(), remuneration: Montant::ZERO, reintegree: Montant::ZERO };
+    const RIEN: EcritALaLimite = EcritALaLimite { parts: Vec::new(), remuneration: Montant::ZERO, reintegree: Montant::ZERO };
 
     /// CE QU'ECRIT UNE PAIE D'UN SEUL TENANT, ou une periode, ou un rappel : ses `lignes`, son `brut` et ses `bases`, sa
     /// deduction forfaitaire specifique (`sous_dfs`) et ce qu'elle a reintegre (`reintegree`). Sa remuneration est sa base
@@ -110,12 +137,12 @@ impl EcritALaLimite {
             }
             false => brut,
         };
-        Ok(EcritALaLimite { lignes: lignes.iter().filter(|l| !l.montant_pat.est_nul()).cloned().collect(), remuneration, reintegree })
+        Ok(EcritALaLimite { parts: vec![lignes.to_vec()], remuneration, reintegree })
     }
 
     /// `autre` en plus.
     fn joindre(&mut self, autre: EcritALaLimite) {
-        self.lignes.extend(autre.lignes);
+        self.parts.extend(autre.parts);
         self.remuneration += autre.remuneration;
         self.reintegree += autre.reintegree;
     }
@@ -127,7 +154,7 @@ impl EcritALaLimite {
             e.joindre(EcritALaLimite::du_rappel(r)?);
         }
         if f.periodes.is_empty() {
-            e.joindre(EcritALaLimite::d_une_part(&f.lignes, f.brut, &f.bases, f.deduction_forfaitaire.is_some(), f.prevoyance_reintegree())?);
+            e.joindre(EcritALaLimite::d_une_part(&f.lignes, f.brut, &f.bases, f.deduction_forfaitaire.is_some(), crate::paie_ecrite::reintegree_ecrite(f.prevoyance_reintegree))?);
         }
         for p in &f.periodes {
             e.joindre(EcritALaLimite::de_la_page(p, annee)?);
@@ -153,18 +180,14 @@ impl EcritALaLimite {
 
     /// Ce qu'ecrit un rappel de salaire : sa difference.
     fn du_rappel(r: &crate::rappel::RappelCotise) -> R<EcritALaLimite> {
-        let reintegree = match r.prevoyance_reintegree {
-            Some(m) => m,
-            None => Montant::ZERO,
-        };
-        EcritALaLimite::d_une_part(&r.lignes, r.brut, &r.bases, r.deduction_forfaitaire.is_some(), reintegree)
+        EcritALaLimite::d_une_part(&r.lignes, r.brut, &r.bases, r.deduction_forfaitaire.is_some(), crate::paie_ecrite::reintegree_ecrite(r.prevoyance_reintegree))
     }
 
     /// CE QU'IL COMPTE POUR LA LIMITE d'une paie dont les garanties collectives sont `garanties`
-    /// (`calcul::garanties_collectives`).
+    /// (`calcul::garanties_collectives`) : les contributions de chaque part, au centime, comme chacune les a comptees.
     pub(crate) fn dans_le_cumul(&self, garanties: &[droit::forme_bareme::IdDeCotisation]) -> droit::plafond::CumulDeLaPrevoyance {
         droit::plafond::CumulDeLaPrevoyance {
-            contributions: crate::calcul::contributions_aux_garanties(&self.lignes, garanties),
+            contributions: self.parts.iter().fold(Montant::ZERO, |a, p| a + crate::calcul::contributions_aux_garanties(p, garanties).au_centime()),
             remunerations: self.remuneration,
             reintegree: self.reintegree,
         }
@@ -192,8 +215,11 @@ impl VerseeDansLAnnee {
 impl ApportALAnnee {
     /// CE QUE LA PAIE `p` APPORTE A L'ANNEE, `intermittent` : son contrat n'est pas paye au mois. `regles` : celles des
     /// rubriques de la compagnie. Ce que la paie ne dit pas (ses kilometres, une assiette) est un defaut du logiciel, qui
-    /// remonte.
-    pub(crate) fn de_la_paie(p: &Paie, intermittent: bool, regles: &droit::catalogue::Regles) -> R<ApportALAnnee> {
+    /// remonte. `garanties` : ses garanties collectives (`calcul::garanties_collectives`), qui disent ce qu'elle compte pour
+    /// la limite de la prevoyance ; `None` pour une page relue telle qu'elle est ecrite, dont le bareme du jour ne se
+    /// reconstruit pas (`etats::donner_leur_apport_aux_pages`) : son apport ne porte pas la limite, et sa page se lit quand
+    /// l'annee en a besoin.
+    pub(crate) fn de_la_paie(p: &Paie, intermittent: bool, regles: &droit::catalogue::Regles, garanties: Option<&[droit::forme_bareme::IdDeCotisation]>) -> R<ApportALAnnee> {
         let mois = p.engagement.mois;
         let de = |code: &droit::catalogue::RegleDeRubrique| -> Montant { p.remuneration.iter().filter(|l| regles.de(&l.code) == *code).map(|l| l.montant).sum() };
         let mut kilometres = Vec::new();
@@ -239,6 +265,7 @@ impl ApportALAnnee {
             heures_en_plus_exonerees: exonere.into_iter().fold(Montant::ZERO, |a, x| a + x),
             plafond,
             retraite,
+            prevoyance: garanties.map(|g| EcritALaLimite::de_la_paie(p).map(|e| e.dans_le_cumul(g))).transpose()?,
         })
     }
 }

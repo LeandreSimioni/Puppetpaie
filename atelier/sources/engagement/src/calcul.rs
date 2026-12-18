@@ -1889,10 +1889,12 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
         lignes_des_garanties.push(ligne_de_garantie(r, pss)?);
     }
     // Les contributions de l'employeur aux garanties collectives de la paie : la part patronale de la prevoyance, des
-    // autres garanties et de la mutuelle. Elles entrent dans l'assiette de la CSG (7.4) et font celle du forfait social
-    // (7.6 : BOSS, protection sociale complementaire, § 50, « Ces contributions sont assujetties à la contribution sociale
-    // généralisée (CSG) [...]. Elles sont en outre assujetties au forfait social »).
-    let contributions_patronales = tranches_prev + base_prevoyance.fois_taux(taux_prev);
+    // autres garanties et de la mutuelle, que versent leurs lignes (`contributions_aux_garanties`). Elles entrent dans
+    // l'assiette de la CSG (7.4), font celle du forfait social (7.6 : BOSS, protection sociale complementaire, § 50, « Ces
+    // contributions sont assujetties à la contribution sociale généralisée (CSG) [...]. Elles sont en outre assujetties au
+    // forfait social ») et ce que la limite de la prevoyance compte (7.5 quater), au centime pour ces deux-la.
+    let garanties = garanties_collectives(&bar);
+    let contributions = contributions_aux_garanties(&lignes_des_garanties, &garanties);
 
     // 7.4 : les assiettes, par rubrique de salaire. La CSG abat la part du brut sous quatre plafonds, le plafond de la
     // vieillesse, regularisee sur l'annee comme lui (CSS L. 136-2, I ; BOSS, assiette generale, § 290 :
@@ -1940,7 +1942,7 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
     let mut abattue_appliquee = abattue_csg;
     if brut.est_nul() {
         match par_rubrique.first_mut() {
-            Some(premiere) => premiere.csg = (premiere.csg + contributions_patronales - bar.abattement_de(abattue_csg)).au_centime(),
+            Some(premiere) => premiere.csg = (premiere.csg + contributions - bar.abattement_de(abattue_csg)).au_centime(),
             None => abattue_appliquee = Montant::ZERO,
         }
     }
@@ -2002,15 +2004,19 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
     // reglement general, art. 49 ; circulaire Agirc-Arrco 2018-09-DC, art. 30). La regle est la meme pour toute paie, avec
     // ou sans contribution patronale : la limite monte avec la remuneration de l'annee, et une paie qui la releve rend ce
     // que l'annee avait reintegre de trop (`droit::plafond::prevoyance_a_reintegrer`, § 170 : « Le montant annuel »).
-    // Les contributions sont ce que versent les lignes des garanties collectives de la paie (7.3), comme celles des paies
-    // d'avant se lisent sur leurs lignes ecrites (`annee::EcritALaLimite`) : une seule definition, des deux cotes.
-    let garanties = garanties_collectives(&bar);
-    let contributions = contributions_aux_garanties(&lignes_des_garanties, &garanties);
-    let prevoyance_reintegree = {
+    // Les contributions sont celles de 7.3, au centime, comme chaque paie d'avant les a comptees (`annee::ALaLimite`).
+    // Une paie sans contribution ni remuneration ne change ni les contributions de l'annee ni sa limite : elle n'a rien a
+    // reintegrer ni a rendre, et ne lit pas l'annee. Toute autre la lit, et refuse si une paie d'avant ne se lit pas, en
+    // la nommant (`conges::prevoyance_des_mois_anterieurs`), comme le plafond regularise.
+    let contribue = contributions.au_centime();
+    let remuneration_soumise = brut_abattu.unwrap_or(brut);
+    let prevoyance_reintegree = if contribue.est_nul() && remuneration_soumise.est_nul() {
+        Montant::ZERO
+    } else {
         let limite = bar.limite_prevoyance.as_ref().ok_or_else(|| socle::fichiers::absent("limite_prevoyance"))?;
         let plafond_annuel = bar.plafond_securite_sociale.as_ref().ok_or_else(|| socle::fichiers::absent("plafond_securite_sociale"))?.annuel;
         let avant = prevoyance_de_l_annee(ctx, eng, &sal, v, &garanties)?;
-        droit::plafond::prevoyance_a_reintegrer(limite, plafond_annuel, &avant, contributions, brut_abattu.unwrap_or(brut))
+        droit::plafond::prevoyance_a_reintegrer(limite, plafond_annuel, &avant, contribue, remuneration_soumise)
     };
     // La base de calcul des cotisations de securite sociale, sans la deduction forfaitaire specifique : le brut, et ce
     // qui s'y reintegre de la prevoyance.
@@ -2116,15 +2122,15 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
     bases.insert(Assiette::BrutX115, somme_de(&|b| b.x115));
     bases.insert(Assiette::BrutX110, somme_de(&|b| b.x110));
     // L'assiette du forfait social, quand la compagnie le doit (`Pile::forfait_social_est_du` : son effectif atteint le
-    // seuil) : les contributions de l'employeur aux garanties collectives de la paie, ce que versent leurs lignes (7.3,
-    // `contributions_aux_garanties`), si elles vont a la CSG. Le
+    // seuil) : les contributions de l'employeur aux garanties collectives de la paie (7.3), au centime, si elles vont a la
+    // CSG. Le
     // forfait social ne porte que sur ce qui est assujetti a la CSG (`fiche::DomicileFiscal::assujetti_a_la_csg`) : la
     // paie d'un salarie domicilie hors de France a une assiette nulle, sa ligne tombe, et la base avec elle (apres 7.7). La
     // part reintegree dans l'assiette des cotisations n'y est pas (7.5 quater, BOSS § 110) ; INFERENCE, ecrite comme telle :
     // l'assiette ne descend pas sous zero quand la paie reintegre plus que ses propres contributions.
     if bar.forfait_social_est_du()? {
         let assiette = match sal.champs.domicile_fiscal().assujetti_a_la_csg() {
-            true => Montant::ZERO.max(contributions - prevoyance_reintegree),
+            true => Montant::ZERO.max(contribue - prevoyance_reintegree),
             false => Montant::ZERO,
         };
         bases.insert(Assiette::ForfaitSocial, assiette);
@@ -2714,13 +2720,20 @@ pub(crate) fn garanties_collectives(bar: &Pile) -> Vec<droit::forme_bareme::IdDe
     ids
 }
 
-/// CE QUE L'EMPLOYEUR VERSE AUX GARANTIES COLLECTIVES `garanties` (`garanties_collectives`) PAR LES LIGNES `lignes` : la
-/// part patronale de chacune de leurs lignes. C'est ce que la limite de la prevoyance compte (CSS D. 242-1 ; BOSS,
-/// protection sociale complementaire, § 170 : « contributions des employeurs au financement de prestations de prévoyance
-/// complémentaire »), de la paie qui se calcule (7.3) comme des paies d'avant, sur leurs lignes ecrites
-/// (`annee::EcritALaLimite`), et l'assiette du forfait social (7.6).
+/// CE QUE L'EMPLOYEUR VERSE AUX GARANTIES COLLECTIVES `garanties` (`garanties_collectives`) PAR LES LIGNES `lignes`, sans
+/// arrondi : la base de chaque ligne a son taux patronal, la mutuelle au centime (son forfait, `plafond_de_la_sante`),
+/// et la part patronale d'une ligne sans taux (celle d'un rappel dont le taux change, `rappel::lignes_en_difference`).
+/// C'est la seule definition des contributions patronales aux garanties : l'assiette de la CSG la prend telle quelle
+/// (7.4), le forfait social (7.6) et la limite de la prevoyance (CSS D. 242-1 ; BOSS, protection sociale complementaire,
+/// § 170 : « contributions des employeurs au financement de prestations de prévoyance complémentaire » ; 7.5 quater) au
+/// centime ; une paie d'avant se compte de meme sur ses lignes ecrites (`annee::EcritALaLimite`).
 pub(crate) fn contributions_aux_garanties(lignes: &[LigneCotisation], garanties: &[droit::forme_bareme::IdDeCotisation]) -> Montant {
-    lignes.iter().filter(|l| garanties.iter().any(|g| l.est(g))).fold(Montant::ZERO, |a, l| a + l.montant_pat)
+    let de = |l: &LigneCotisation| match (l.base.montant(), l.taux_pat) {
+        (Some(b), Some(t)) if l.est(&MUTUELLE) => b.fois_taux(t).au_centime(),
+        (Some(b), Some(t)) => b.fois_taux(t),
+        _ => l.montant_pat,
+    };
+    lignes.iter().filter(|l| garanties.iter().any(|g| l.est(g))).fold(Montant::ZERO, |a, l| a + de(l))
 }
 
 /// LA LIGNE D'UNE GARANTIE COLLECTIVE `r` (`garanties_collectives`) SUR SA BASE `base` : sa part patronale et sa part

@@ -444,8 +444,9 @@ impl<'c> VariablesDUnePaie<'c> {
         self.apportee(m, |a| &a.regularisees)
     }
 
-    /// Ce que ses paies validees de `m` ont ecrit pour la limite de la prevoyance (`annee::EcritALaLimite`).
-    pub(crate) fn ecrit_a_la_limite(&self, m: Mois) -> R<Vec<crate::annee::EcritALaLimite>> {
+    /// Ce que chacune de ses paies validees de `m` compte pour la limite de la prevoyance (`annee::ALaLimite`), ou le refus
+    /// qui nomme sa page.
+    pub(crate) fn a_la_limite(&self, m: Mois) -> R<Vec<R<crate::annee::ALaLimite>>> {
         self.apportee(m, |a| &a.prevoyance)
     }
 

@@ -140,8 +140,8 @@ pub struct FormeDePaie<A> {
     #[serde(default, with = "nombre::option")]
     pub part_abattue_csg: Option<Montant>,
     /// Ce que la paie a reintegre dans l'assiette des cotisations de ses contributions de l'employeur a la prevoyance et a
-    /// la sante (`calcul::Contenu::prevoyance_reintegree`), ecrit seulement quand il n'est pas nul. Elle se lit par
-    /// `prevoyance_reintegree()`, nulle part ailleurs.
+    /// la sante (`calcul::Contenu::prevoyance_reintegree`), ecrit seulement quand il n'est pas nul. Il se lit par
+    /// `reintegree_ecrite`, nulle part ailleurs.
     #[serde(default, skip_serializing_if = "Option::is_none", with = "nombre::option")]
     pub prevoyance_reintegree: Option<Montant>,
     /// Un mois decoupe : ses periodes elementaires, chacune une paie. Vide pour un mois d'un seul tenant.
@@ -167,16 +167,17 @@ impl<A> FormeDePaie<A> {
             None => self.brut,
         }
     }
+}
 
-    /// CE QUE LA PAIE A REINTEGRE de ses contributions de l'employeur a la prevoyance, telle qu'elle l'ecrit. Une paie qui
-    /// ne l'ecrit pas n'a rien reintegre : le calcul l'ecrit des qu'il n'est pas nul, et une paie ecrite avant qu'il le
-    /// compte (CSS D. 242-1, `droit::plafond::prevoyance_a_reintegrer`) n'a rien reintegre non plus. Ce n'est pas un
-    /// repli : c'est le fait de cette paie, et le seul endroit ou il se dit.
-    pub fn prevoyance_reintegree(&self) -> Montant {
-        match self.prevoyance_reintegree {
-            Some(m) => m,
-            None => Montant::ZERO,
-        }
+/// CE QU'UNE PAIE, OU UN RAPPEL DE SALAIRE, A REINTEGRE de ses contributions de l'employeur a la prevoyance, tel qu'il
+/// l'ecrit (`FormeDePaie::prevoyance_reintegree`, `rappel::RappelCotise::prevoyance_reintegree`). Qui ne l'ecrit pas n'a
+/// rien reintegre : le calcul l'ecrit des qu'il n'est pas nul, et une paie ecrite avant qu'il le compte (CSS D. 242-1,
+/// `droit::plafond::prevoyance_a_reintegrer`) n'a rien reintegre non plus. Ce n'est pas un repli : c'est le fait de ce
+/// qui est ecrit, et le seul endroit ou il se dit.
+pub(crate) fn reintegree_ecrite(ecrite: Option<Montant>) -> Montant {
+    match ecrite {
+        Some(m) => m,
+        None => Montant::ZERO,
     }
 }
 

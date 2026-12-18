@@ -128,7 +128,7 @@ fn paie_lue(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, eng: Engagement,
     p.bases = v.bases.clone();
     p.reduction_generale = v.reduction_generale.clone();
     p.deduction_forfaitaire = v.deduction_forfaitaire.clone();
-    p.prevoyance_reintegree = v.prevoyance_reintegree();
+    p.prevoyance_reintegree = crate::paie_ecrite::reintegree_ecrite(v.prevoyance_reintegree);
     p.avertissements = v.avertissements.clone();
     p.periodes = periodes_lues;
     p.rappels = v.rappels.clone();

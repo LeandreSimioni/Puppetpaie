@@ -162,7 +162,7 @@ impl RappelCotise {
         c.plafond = Montant::ZERO;
         c.plafond_urssaf = Montant::ZERO;
         c.part_abattue_csg = self.part_abattue_csg;
-        c.prevoyance_reintegree = self.prevoyance_reintegree.unwrap_or(Montant::ZERO);
+        c.prevoyance_reintegree = crate::paie_ecrite::reintegree_ecrite(self.prevoyance_reintegree);
         c.base_csg = self.base_csg;
         c.assiette_chomage = self.assiette_chomage;
         c.salaire_retabli = self.salaire_retabli;
