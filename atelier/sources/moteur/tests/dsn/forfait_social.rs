@@ -143,11 +143,13 @@ fn une_annee_sous_onze_et_le_seuil_n_est_pas_franchi() {
 /// patronales de l'annee sont exclues de l'assiette dans la limite de 6 % du plafond annuel et 1,5 % de la remuneration,
 /// au plus 12 % du plafond ; « Le montant annuel » qui la depasse entre dans la base des cotisations, la paie qui la
 /// franchit portant ce que l'annee n'avait pas encore reintegre. Les Faisceaux paient SVOBODA, en CDI depuis le
-/// 01/10/2025, 2 500 € par mois, avec un contrat de prevoyance a 12 % de la tranche 1 a la charge de l'employeur : 300 €
-/// par mois, ses seules garanties. La limite, en 2026 (plafond annuel 48 060 €, ses parts a l'euro) : 2 884 € (6 %) plus
-/// 1,5 % de la remuneration, au plus 5 767 € (12 %). En novembre, 3 300 € de contributions, 2 884 + 412,50 = 3 296,50 € de
-/// limite : 3,50 € reintegres. En decembre, 3 600 € pour 2 884 + 450 = 3 334 € : 266 € sur l'annee, dont 262,50 € en
-/// decembre. De janvier a octobre, rien : ni la cle `prevoyance_reintegree`, ni composant 04 dans la DSN. Celle de
+/// 01/01/2026 (dans la compagnie depuis le 01/10/2025), 2 500 € par mois. Ses garanties a la charge de l'employeur : le contrat
+/// de prevoyance, 12 % de la tranche 1 (300 €), et la complementaire sante conventionnelle, 0,55 % du plafond mensuel (22,03 €),
+/// que la limite compte aussi (BOSS, meme fichier, § 280, l. 424 : « les remboursements de frais de sante ») : 322,03 € par
+/// mois. La limite, en 2026 (plafond annuel 48 060 €, ses parts a l'euro) : 2 884 € (6 %) plus
+/// 1,5 % de la remuneration, au plus 5 767 € (12 %). En octobre, 3 220,30 € pour 3 259 € : rien. En novembre, 3 542,33 € pour
+/// 2 884 + 412,50 = 3 296,50 € : 245,83 € reintegres. En decembre, 3 864,36 € pour 2 884 + 450 = 3 334 € : 530,36 € sur l'annee,
+/// dont 284,53 € en decembre. De janvier a octobre, rien : ni la cle `prevoyance_reintegree`, ni composant 04 dans la DSN. Celle de
 /// decembre declare la base brute avec l'excedent, et l'excedent en composant 04 (`declarations::dsn`, bloc S21.G00.79).
 #[test]
 fn la_prevoyance_au_dela_de_la_limite_entre_dans_la_base_de_la_paie_et_de_la_dsn() {
@@ -161,21 +163,30 @@ fn la_prevoyance_au_dela_de_la_limite_entre_dans_la_base_de_la_paie_et_de_la_dsn
 
     // Le contrat de prevoyance de la compagnie : 12 % de la tranche 1, toute la part a l'employeur.
     let contrat = json!({"regime": "contrat", "taux": {"t1_non_cadre": 12, "t1_cadre": 12, "part_patronale": 100}});
-    let fiche = json!({"nom": "entreprise", "confirme": true, "changements": [{"case": "prevoyance_permanents", "valeur": contrat}]});
+    // Et ce que la DSN demande a l'employeur, que le scenario laisse vide : qui les organismes contactent, la taxe sur les
+    // salaires.
+    let contact = json!({"civilite": "01", "nom_prenom_affichage": "Appia Adolphe", "tel": "0100000052", "email": "direction@les-faisceaux.invalid"});
+    let fiche = json!({"nom": "entreprise", "confirme": true, "changements": [
+        {"case": "prevoyance_permanents", "valeur": contrat},
+        {"case": "declarant_dsn", "valeur": contact},
+        {"case": "taxe_sur_les_salaires", "valeur": {"tva": "assujettie", "part_tva": 100}}
+    ]});
     reussi(&route(&c, "enregistrer-fiche", fiche, "2026-01-05"));
 
-    // Embauche au 01/10/2025 : trois mois d'anciennete au 01/01/2026, le jour de l'an est paye (L. 3133-3) et janvier vaut
-    // 2 500 € comme les autres mois.
-    let cdi = json!({"salarie": "SVOBODA", "nature": "cdi", "debut": "2025-10-01", "salaire_mensuel": 2500, "quotite_contrat": nombre("151.67")});
-    let id = json!(identite(&c, le_mois("2025-10"), "SVOBODA", None));
-    reussi(&valider(&c, "2025-10", Some(&id), &cdi, "2026-01-05"));
-    // La validation d'octobre 2025 ecrit les mois suivants du CDI, chacun lisant ceux d'avant.
+    // Dans la compagnie depuis le 01/10/2025 : trois mois d'anciennete au 01/01/2026, le jour de l'an est paye (L. 3133-3)
+    // et janvier vaut 2 500 € comme les autres mois.
+    let depuis = json!({"nom": "salarie", "cle": "SVOBODA", "confirme": true, "changements": [{"case": "date_anciennete", "valeur": "2025-10-01"}]});
+    reussi(&route(&c, "enregistrer-fiche", depuis, "2026-01-05"));
+    let cdi = json!({"salarie": "SVOBODA", "nature": "cdi", "debut": "2026-01-01", "salaire_mensuel": 2500, "quotite_contrat": nombre("151.67")});
+    let id = json!(identite(&c, le_mois("2026-01"), "SVOBODA", None));
+    reussi(&valider(&c, "2026-01", Some(&id), &cdi, "2026-01-05"));
+    // La validation de janvier ecrit les mois suivants du CDI, chacun lisant ceux d'avant.
 
-    // Novembre : 3,50 € ; decembre : 262,50 € ; rien avant.
+    // Novembre : 245,83 € ; decembre : 284,53 € ; rien avant.
     let attendue = |m: u32| -> Option<i64> {
         match m {
-            11 => Some(350),
-            12 => Some(26_250),
+            11 => Some(24_583),
+            12 => Some(28_453),
             _ => None,
         }
     };
@@ -186,7 +197,7 @@ fn la_prevoyance_au_dela_de_la_limite_entre_dans_la_base_de_la_paie_et_de_la_dsn
         let paie = &page["paie"];
         assert_eq!(ecrit(&paie["brut"]), 250_000, "2 500 € en {} : {}", mois, paie);
         // Ce que le code compte pour la limite, toutes les garanties de la paie : ce que son apport a l'annee porte.
-        assert_eq!(ecrit(&page["annee"]["prevoyance"]["contributions"]), 30_000, "les garanties de {}, 12 % de 2 500 € : {}", mois, page["annee"]);
+        assert_eq!(ecrit(&page["annee"]["prevoyance"]["contributions"]), 32_203, "les garanties de {}, 300 € + 22,03 € : {}", mois, page["annee"]);
         match attendue(m) {
             None => assert!(paie.get("prevoyance_reintegree").is_none(), "{} n'excede rien : {}", mois, paie),
             Some(a) => assert_eq!(ecrit(&paie["prevoyance_reintegree"]), a, "l'excedent de {} : {}", mois, paie),
@@ -197,10 +208,10 @@ fn la_prevoyance_au_dela_de_la_limite_entre_dans_la_base_de_la_paie_et_de_la_dsn
         let composant_04 = sous(&svoboda, "S21.G00.79.001", "04", "S21.G00.79.004");
         match m {
             12 => {
-                assert_eq!(sous(&svoboda, "S21.G00.78.001", "03", "S21.G00.78.004"), vec!["2762.50".to_string()], "la base brute, excedent compris : {:?}", svoboda);
-                assert_eq!(composant_04, vec!["262.50".to_string()], "l'excedent en composant 04 : {:?}", svoboda);
+                assert_eq!(sous(&svoboda, "S21.G00.78.001", "03", "S21.G00.78.004"), vec!["2784.53".to_string()], "la base brute, excedent compris : {:?}", svoboda);
+                assert_eq!(composant_04, vec!["284.53".to_string()], "l'excedent en composant 04 : {:?}", svoboda);
             }
-            11 => assert_eq!(composant_04, vec!["3.50".to_string()], "l'excedent en composant 04 : {:?}", svoboda),
+            11 => assert_eq!(composant_04, vec!["245.83".to_string()], "l'excedent en composant 04 : {:?}", svoboda),
             _ => assert!(composant_04.is_empty(), "aucun composant 04 en {} : {:?}", mois, svoboda),
         }
     }
