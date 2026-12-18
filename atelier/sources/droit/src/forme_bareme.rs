@@ -408,6 +408,10 @@ forme! {
         // (`ForfaitSocialDu`) ; se lit par `Pile::forfait_social_est_du`.
         #[serde(skip)]
         pub forfait_social_du: ForfaitSocialDu,
+        /// La limite d'exclusion de l'assiette des contributions de l'employeur a la prevoyance et a la sante, telle que le
+        /// bareme la date (`LimiteDeLaPrevoyance`) ; le calcul la lit pour toute paie (`plafond::prevoyance_a_reintegrer`).
+        #[serde(deserialize_with = "datee::facultative")]
+        pub limite_prevoyance: Option<LimiteDeLaPrevoyance>,
         #[serde(deserialize_with = "datee::facultative")]
         pub tranches_de_la_retenue: Option<TranchesDeLaRetenue>,
         #[serde(deserialize_with = "datee::suite")]
@@ -1753,6 +1757,22 @@ forme! {
         pub code81: CodeCotisation81,
         pub ctp_regularisation: crate::organismes::CodeCtp,
         pub qualifiant_regularisation: crate::organismes::QualifiantDAssiette,
+    }
+}
+
+forme! {
+    /// LA LIMITE D'EXCLUSION DE L'ASSIETTE DES CONTRIBUTIONS DE L'EMPLOYEUR AU FINANCEMENT DE LA PREVOYANCE COMPLEMENTAIRE
+    /// (CSS D. 242-1 ; BOSS, protection sociale complementaire, § 170-180) : par an, `du_plafond` du plafond annuel de la
+    /// securite sociale, plus `de_la_remuneration` de la remuneration soumise a cotisations de securite sociale, au plus
+    /// `au_plus_du_plafond` du plafond annuel. Ce qui la depasse entre dans l'assiette des cotisations et sort de celle du
+    /// forfait social (§ 110) : `plafond::prevoyance_a_reintegrer`.
+    pub struct LimiteDeLaPrevoyance {
+        #[serde(deserialize_with = "socle::grandeurs::lu::court::deserialize")]
+        pub du_plafond: Taux,
+        #[serde(deserialize_with = "socle::grandeurs::lu::court::deserialize")]
+        pub de_la_remuneration: Taux,
+        #[serde(deserialize_with = "socle::grandeurs::lu::court::deserialize")]
+        pub au_plus_du_plafond: Taux,
     }
 }
 

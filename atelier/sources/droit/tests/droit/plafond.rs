@@ -262,3 +262,33 @@ fn la_regularisation_cumule_chaque_assiette_sur_sa_base_et_ses_paies() {
     // 1 260 - 645,97 : plus que le brut abattu de B, il rattrape A.
     assert_eq!((b.t1, b.abattue_csg), (montant("614.03"), montant("500")));
 }
+
+/// LA LIMITE D'EXCLUSION DES CONTRIBUTIONS DE L'EMPLOYEUR A LA PREVOYANCE, comptee sur l'annee civile (CSS D. 242-1 ; BOSS,
+/// protection sociale complementaire, `atelier/reference/sources/boss/boss-protection-sociale-complementaire-20260101.txt`,
+/// § 110 et 170-180), du bareme livre de 2026 (plafond annuel 48 060 €). L'exemple du § 180 : 24 000 € de remuneration,
+/// « La somme de 6 % du plafond de la sécurité sociale (2 884 €) et de 1,5 % de la rémunération (360 €) est égale à
+/// 3 244 € », et celui de 200 000 €, ramene a « 5 767 € ». Puis un permanent a 2 500 € par mois et 300 € par mois de
+/// contributions : rien jusqu'en octobre (3 000 € contre 2 884 + 375), 3,50 € reintegres en novembre (3 300 € contre
+/// 3 296,50 €), 262,50 € de plus en decembre (3 600 € contre 3 334 €, 266 € sur l'annee).
+#[test]
+fn la_limite_de_la_prevoyance_se_compte_sur_l_annee() {
+    use droit::plafond::{limite_de_la_prevoyance, prevoyance_a_reintegrer, CumulDeLaPrevoyance};
+    let pile = droit::contexte::socle_livre_au(&l_annee("2026").premier_jour()).unwrap().unwrap();
+    let limite = pile.limite_prevoyance.clone().unwrap();
+    let pass = pile.plafond_securite_sociale.as_ref().unwrap().annuel;
+    assert_eq!(pass, montant("48060"));
+    assert_eq!(limite_de_la_prevoyance(&limite, pass, montant("24000")), montant("3244"));
+    assert_eq!(limite_de_la_prevoyance(&limite, pass, montant("200000")), montant("5767"));
+
+    let (salaire, contributions) = (montant("2500"), montant("300"));
+    let mut annee = CumulDeLaPrevoyance::RIEN;
+    let mut reintegrees = Vec::new();
+    for _ in 1..=12 {
+        let r = prevoyance_a_reintegrer(&limite, pass, &annee, contributions, salaire);
+        annee.joindre(&CumulDeLaPrevoyance { contributions, remunerations: salaire, reintegree: r });
+        reintegrees.push(r);
+    }
+    assert!(reintegrees[..10].iter().all(|r| *r == Montant::ZERO), "{:?}", reintegrees);
+    assert_eq!((reintegrees[10], reintegrees[11]), (montant("3.50"), montant("262.50")));
+    assert_eq!(annee.reintegree, montant("266"));
+}

@@ -11330,6 +11330,39 @@
       }
     }
   ],
+  "limite_prevoyance": [
+    {
+      "depuis": "2025-01-01",
+      "valeur": {
+        "du_plafond": 6.0,
+        "de_la_remuneration": 1.5,
+        "au_plus_du_plafond": 12.0,
+        "source": {
+          "sources": [
+            {
+              "fichier": "atelier/reference/sources/boss/boss-protection-sociale-complementaire-20260101.txt",
+              "emetteur": "boss",
+              "article": "BOSS, Protection sociale complémentaire, § 170",
+              "citation": "6 % du montant du plafond annuel de la sécurité sociale (cf. section 1) ;"
+            },
+            {
+              "fichier": "atelier/reference/sources/boss/boss-protection-sociale-complementaire-20260101.txt",
+              "emetteur": "boss",
+              "article": "BOSS, Protection sociale complémentaire, § 170",
+              "citation": "1,5 % de la rémunération soumise à cotisations de sécurité sociale."
+            },
+            {
+              "fichier": "atelier/reference/sources/boss/boss-protection-sociale-complementaire-20260101.txt",
+              "emetteur": "boss",
+              "article": "BOSS, Protection sociale complémentaire, § 180",
+              "citation": "Le total ainsi obtenu ne peut cependant excéder 12 % du montant annuel du plafond de la sécurité sociale."
+            }
+          ]
+        },
+        "note": "La limite annuelle d'exclusion de l'assiette des cotisations des contributions de l'employeur à la prévoyance et à la santé (CSS D. 242-1), comptée par salarié sur l'année civile chez la compagnie (`droit::plafond::prevoyance_a_reintegrer`). Ce qui la dépasse entre dans l'assiette des cotisations de sécurité sociale et sort de celle du forfait social (BOSS, même rubrique, § 110) ; la DSN le déclare en composant 04 sous la base 03 (cahier technique 2026.1, bloc S21.G00.79 ; fiche net-entreprises 1265, tableau P26V01, Urssaf). Le 1er janvier 2025 est la première année du barème livré ; le texte déposé dit la règle en vigueur sans dater son entrée."
+      }
+    }
+  ],
   "non_residents": [
     {
       "depuis": "2026-01-01",
