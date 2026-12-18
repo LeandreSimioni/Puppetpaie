@@ -590,6 +590,12 @@ pub struct Contenu {
     /// n'est pas une assiette : aucune cotisation ne s'y assoit, la DSN ne la declare pas, et deux paies qui ne different
     /// que par elle disent les memes chiffres (`etats::chiffres_egaux`).
     pub part_abattue_csg: Montant,
+    /// CE QUE LA PAIE REINTEGRE DANS L'ASSIETTE DES COTISATIONS de ses contributions de l'employeur a la prevoyance et a la
+    /// sante (`droit::plafond::prevoyance_a_reintegrer`, CSS D. 242-1) : soumis aux cotisations de securite sociale sans
+    /// etre verse au salarie, il entre dans la base de calcul des cotisations (base 03, ses assiettes plafonnees, le
+    /// chomage, la reduction generale), jamais dans le brut verse (`brut`), et sort de l'assiette du forfait social. Zero :
+    /// rien a reintegrer.
+    pub prevoyance_reintegree: Montant,
     /// Le SMIC horaire de la periode, dans sa forme la plus courte (`Contexte::smic`).
     pub smic: MontantUnitaire,
     pub heures: Heures,
@@ -663,8 +669,18 @@ impl Paie {
             deduction_forfaitaire: None, avertissements: Vec::new(), salaire_de_base: Montant::ZERO,
             salaire_retabli: Montant::ZERO, assiette_chomage: Montant::ZERO, heures_travaillees: Heures::ZERO,
             heures_absence: Heures::ZERO, periodes: Vec::new(), pas: None, conges: None, conges_avant: None, plafond_temps_partiel,
-            rappels: Vec::new(),
+            rappels: Vec::new(), prevoyance_reintegree: Montant::ZERO,
         })
+    }
+
+    /// LA BASE DE CALCUL DES COTISATIONS DE SECURITE SOCIALE DE LA PAIE, avant toute deduction forfaitaire specifique :
+    /// son assiette `Brut`, telle qu'elle la porte (le brut, et ce qu'elle reintegre de la prevoyance,
+    /// `Contenu::prevoyance_reintegree`). Une paie ecrite avant qu'elle reintegre quoi que ce soit y porte son brut. Les
+    /// frais que la deduction forfaitaire specifique reintegre s'y ajoutent avant l'abattement
+    /// (`DeductionForfaitaire::avant_abattement`). Une paie qui ne la porte pas ne se lit pas.
+    pub fn base_des_cotisations(&self) -> R<Montant> {
+        let a = Assiette::Brut;
+        self.bases.get(&a).ok_or_else(|| socle::echec::paie_illisible(a.nom()))?.en_euros(a)
     }
 
     /// LA MEME PAIE, ANNULEE : son contrat, sa fiche et son spectacle, sans aucune ligne, aucune activite ni aucun
@@ -1208,6 +1224,7 @@ impl Assiettes {
             | Assiette::BrutX115Plafonne
             | Assiette::BrutPlafonneDfs
             | Assiette::BrutX115PlafonneDfs
+            | Assiette::ForfaitSocial
             | Assiette::Zero
             | Assiette::RemunerationPercueHorsEna
             | Assiette::RemunerationHabituelleHorsEna
@@ -1816,12 +1833,24 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
     let t1_du_contrat = |p: socle::grandeurs::MontantUnitaire| -> Montant { jusqu_a(p, None, |d| d.t1) };
     // La base de la prevoyance de la paie : sa tranche 1 quand le bareme l'y pose (sur le plafond journalier d'un
     // intermittent, que le bareme dit alors ; ou celle d'un salarie au mois, `regularisees`, la tranche que sa cotisation
-    // prend), le brut sinon.
+    // prend), ou le brut quand le bareme le dit. Une autre assiette ne se lit pas ici : la ligne de la prevoyance se pose
+    // sur cette base (plus bas).
     let base_prevoyance = match prev.base {
-        Some(Assiette::T1Journaliere) => brut.min(t1_du_contrat(plafond_journalier.ok_or_else(|| socle::fichiers::absent("plafond_journalier"))?)),
+        Some(Assiette::T1Journaliere) if !nat.mensuelle() => brut.min(t1_du_contrat(plafond_journalier.ok_or_else(|| socle::fichiers::absent("plafond_journalier"))?)),
         Some(Assiette::T1Mensuelle) if nat.mensuelle() => regularisees.t1,
-        _ => brut,
+        Some(Assiette::Brut) => brut,
+        autre => {
+            return Err(refus_detaille("Le barème de l'année porte une prévoyance que le calcul de la CSG ne sait pas lire : le signaler au développeur.", None, format!(
+                "Bareme {} : la ligne `prevoyance` porte l'assiette {:?}, que le calcul de l'assiette CSG ne sait pas lire pour ce contrat.",
+                bar.annee,
+                autre.map(|a| a.nom())
+            )));
+        }
     };
+    // Les lignes des garanties collectives de la paie, posees ici, sur les bases que leurs contributions prennent dans
+    // l'assiette de la CSG (`ligne_de_garantie`) : la boucle des cotisations (7.7) les pose telles quelles, et la limite de
+    // la prevoyance (7.5 quater) compte ce qu'elles versent (`contributions_aux_garanties`).
+    let mut lignes_des_garanties = vec![ligne_de_garantie(prev, base_prevoyance)?];
     // Les autres garanties de prevoyance, sur une tranche 2 : leur part patronale entre aussi dans l'assiette (les
     // contributions de l'employeur aux garanties collectives, CSS L136-1-1 : plus bas). Ce sont les lignes que la pile
     // range avec la prevoyance (`Pile::garanties_de_prevoyance`), toutes couches comprises : la tranche B d'un cadre
@@ -1831,7 +1860,7 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
     for r in rubriques_bulletin.iter().filter(|r| r.id != PREVOYANCE && garanties.contains(&r.id)) {
         let (id, Some(taux)) = (&r.id, part_patronale(r)) else { continue };
         let base = base_de(r)?;
-        let base_t2 = if let (Assiette::T2PrevoyanceJournaliere, Some(pj)) = (base, plafond_journalier) {
+        let base_t2 = if let (Assiette::T2PrevoyanceJournaliere, Some(pj)) = (base, plafond_journalier.filter(|_| !nat.mensuelle())) {
             let t1 = t1_du_contrat(pj);
             Some(Montant::ZERO.max(brut.min(jusqu_a(pj, Some(bar.tranches_du_plafond.t2_conventionnelle), |d| d.t1_et_tranche_b)) - t1))
         } else if base == Assiette::T2Conventionnelle && nat.mensuelle() {
@@ -1849,14 +1878,23 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
             )));
         };
         tranches_prev += base_t2.fois_taux(taux);
+        lignes_des_garanties.push(ligne_de_garantie(r, base_t2)?);
     }
     // La part patronale de la mutuelle : un forfait sur le plafond MENSUEL de la periode, sans la correction du temps
     // partiel (`plafond_de_la_sante`).
-    let mutuelle = bar.rubrique(&MUTUELLE).and_then(part_patronale);
+    let mutuelle = bar.rubrique(&MUTUELLE).and_then(|r| part_patronale(r).map(|t| (r, t)));
     let pss_sante = if nat.mensuelle() { Some(plafond_de_la_sante(ctx, eng)?) } else { None };
-    if let (Some(m), Some(pss)) = (mutuelle, pss_sante) {
+    if let (Some((r, m)), Some(pss)) = (mutuelle, pss_sante) {
         tranches_prev += pss.fois_taux(m).au_centime();
+        lignes_des_garanties.push(ligne_de_garantie(r, pss)?);
     }
+    // Les contributions de l'employeur aux garanties collectives de la paie : la part patronale de la prevoyance, des
+    // autres garanties et de la mutuelle, que versent leurs lignes (`contributions_aux_garanties`). Elles entrent dans
+    // l'assiette de la CSG (7.4), font celle du forfait social (7.6 : BOSS, protection sociale complementaire, § 50, « Ces
+    // contributions sont assujetties à la contribution sociale généralisée (CSG) [...]. Elles sont en outre assujetties au
+    // forfait social ») et ce que la limite de la prevoyance compte (7.5 quater), au centime pour ces deux-la.
+    let garanties = garanties_collectives(&bar);
+    let contributions = contributions_aux_garanties(&lignes_des_garanties, &garanties);
 
     // 7.4 : les assiettes, par rubrique de salaire. La CSG abat la part du brut sous quatre plafonds, le plafond de la
     // vieillesse, regularisee sur l'annee comme lui (CSS L. 136-2, I ; BOSS, assiette generale, § 290 :
@@ -1904,7 +1942,7 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
     let mut abattue_appliquee = abattue_csg;
     if brut.est_nul() {
         match par_rubrique.first_mut() {
-            Some(premiere) => premiere.csg = (premiere.csg + tranches_prev + base_prevoyance.fois_taux(taux_prev) - bar.abattement_de(abattue_csg)).au_centime(),
+            Some(premiere) => premiere.csg = (premiere.csg + contributions - bar.abattement_de(abattue_csg)).au_centime(),
             None => abattue_appliquee = Montant::ZERO,
         }
     }
@@ -1952,6 +1990,67 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
         dfs = Some(deduction);
     }
 
+    // 7.5 quater : la limite d'exclusion de la prevoyance (CSS D. 242-1 ; BOSS, protection sociale complementaire,
+    // § 170-180, `atelier/reference/sources/boss/boss-protection-sociale-complementaire-20260101.txt` l. 280-285). Les
+    // contributions de l'employeur aux garanties collectives (7.3) ne sont exclues de l'assiette des cotisations que dans
+    // une limite de l'annee, comptee chez la compagnie, salarie par salarie (`droit::plafond::prevoyance_a_reintegrer`) :
+    // la part qui la depasse « doit être intégrée dans l'assiette des cotisations de sécurité sociale et n'est dès lors pas
+    // assujettie au forfait social » (§ 110). Elle entre dans la base de calcul des cotisations, jamais dans le brut verse :
+    // un montant soumis non verse, comme les frais que la deduction forfaitaire specifique reintegre. L'abattement de la
+    // deduction ne le touche pas : ces contributions « ne peuvent donner lieu à l'application de l'abattement au titre des
+    // frais professionnels » (§ 50, l. 66 du meme fichier ; INFERENCE, ecrite comme telle : la phrase suit celle de la CSG et
+    // de la CRDS, et se lit ici pour la deduction forfaitaire specifique, qu'aucun autre texte depose ne dit pour elles).
+    // Le chomage et la retraite complementaire la comptent : leur assiette est celle de la securite sociale (Unedic,
+    // reglement general, art. 49 ; circulaire Agirc-Arrco 2018-09-DC, art. 30). La regle est la meme pour toute paie, avec
+    // ou sans contribution patronale : la limite monte avec la remuneration de l'annee, et une paie qui la releve rend ce
+    // que l'annee avait reintegre de trop (`droit::plafond::prevoyance_a_reintegrer`, § 170 : « Le montant annuel »).
+    // Les contributions sont celles de 7.3, au centime, comme chaque paie d'avant les a comptees (`annee::ALaLimite`).
+    // Une paie sans contribution ni remuneration ne change ni les contributions de l'annee ni sa limite : elle n'a rien a
+    // reintegrer ni a rendre, et ne lit pas l'annee. Toute autre la lit, et refuse si une paie d'avant ne se lit pas, en
+    // la nommant (`conges::prevoyance_des_mois_anterieurs`), comme le plafond regularise.
+    let contribue = contributions.au_centime();
+    let remuneration_soumise = brut_abattu.unwrap_or(brut);
+    let prevoyance_reintegree = if contribue.est_nul() && remuneration_soumise.est_nul() {
+        Montant::ZERO
+    } else {
+        let limite = bar.limite_prevoyance.as_ref().ok_or_else(|| socle::fichiers::absent("limite_prevoyance"))?;
+        let plafond_annuel = bar.plafond_securite_sociale.as_ref().ok_or_else(|| socle::fichiers::absent("plafond_securite_sociale"))?.annuel;
+        let avant = prevoyance_de_l_annee(ctx, eng, &sal, v, &garanties)?;
+        droit::plafond::prevoyance_a_reintegrer(limite, plafond_annuel, &avant, contribue, remuneration_soumise)
+    };
+    // La base de calcul des cotisations de securite sociale, sans la deduction forfaitaire specifique : le brut, et ce
+    // qui s'y reintegre de la prevoyance.
+    let cotise = brut + prevoyance_reintegree;
+    let (plafonnees, regularisees) = if prevoyance_reintegree.est_nul() {
+        (plafonnees, regularisees)
+    } else {
+        // L'excedent prend sa part, sans conges ni CSG (les contributions sont deja dans l'assiette de la CSG, 7.3) ; ses
+        // assiettes abattues sont lui-meme. Ses assiettes majorees de 11,5 % et 10 % : AUCUN TEXTE DEPOSE NE TRANCHE pour
+        // un montant soumis que l'employeur ne verse pas. La lettre circulaire Acoss 2013-019 (§ 1.3) dit « une majoration de
+        // l'assiette afférente aux contributions VT et FNAL », assiette qui le compte ; le guide Urssaf de la formation
+        // (2026, CFP et taxe d'apprentissage, assises sur le revenu d'activite de CSS L. 242-1) dit « les salaires à
+        // déclarer sont ceux effectivement payés par l'entreprise, majorés d'un coefficient forfaitaire de 1,1150 »
+        // (`atelier/reference/sources/majoration-caisses-conges/`). INFERENCE, ecrite comme telle : l'assiette se majore
+        // entiere, excedent compris, comme la circulaire le dit de l'assiette.
+        par_rubrique.push(Assiettes {
+            brut: prevoyance_reintegree,
+            brut_cs: Montant::ZERO,
+            csg: Montant::ZERO,
+            x115: (prevoyance_reintegree * maj115).au_centime(),
+            x110: (prevoyance_reintegree * maj110).au_centime(),
+            dfs: brut_abattu.map(|_| prevoyance_reintegree),
+            x115_dfs: brut_abattu.map(|_| (prevoyance_reintegree * maj115).au_centime()),
+            x110_dfs: brut_abattu.map(|_| (prevoyance_reintegree * maj110).au_centime()),
+            t1_annuelle: None,
+        });
+        brut_abattu = brut_abattu.map(|s| s + prevoyance_reintegree);
+        // Les tranches se refont sur la base de calcul des cotisations, regularisees comme elle (BOSS, assiette generale,
+        // § 1220 ; `droit::plafond::RemunerationsRegularisees`) ; l'abattement de la CSG reste celui du brut (7.4).
+        let refaites = droit::plafond::assiettes_plafonnees(droit::plafond::RemunerationsRegularisees { cotisations: cotise, brut }, plafond_urssaf, limite_csg, &bar.tranches_du_plafond, &plafonnement);
+        let regularisees = refaites.regularisees;
+        (refaites, regularisees)
+    };
+
     // 7.5 ter : la retraite complementaire d'un intermittent, sur le plafond de l'annee chez la compagnie
     // (`droit::plafond::tranches_sous_le_plafond_annuel` : Audiens, « ce sont les plafonds annuels qui doivent etre
     // retenus » pour un non-cadre ; circulaire Agirc-Arrco 2018-09-DC, annexe A, art. 1, pour tout intermittent), sur la
@@ -1967,7 +2066,7 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
     if retraite_sur_l_annee {
         let plafond_annuel = bar.plafond_securite_sociale.as_ref().ok_or_else(|| socle::fichiers::absent("plafond_securite_sociale"))?.annuel;
         let avant = annee_de_la_retraite(ctx, eng, &sal, plafond_annuel, v)?;
-        let remuneration = remuneration_de_la_retraite(brut, brut_abattu, dfs.as_ref())?;
+        let remuneration = remuneration_de_la_retraite(cotise, brut_abattu, dfs.as_ref())?;
         let t = droit::plafond::tranches_sous_le_plafond_annuel(remuneration, &bar.tranches_du_plafond, &avant);
         let abattue = retraite_abattue(dfs.as_ref());
         for (i, r) in par_rubrique.iter_mut().enumerate() {
@@ -2011,15 +2110,31 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
     // atelier/reference/sources/plafond-intermittents/unedic-annexe8-convention-20241115.txt, l. 1196-1202 ; fiche
     // net-entreprises 484, l'exemple d'un intermittent : << 4500 + 500 = 5000 >> au 51 de type 002,
     // atelier/reference/sources/net-entreprises-base-connaissances/), dans la limite de ses plafonds.
-    let brut_chomage = droit::plafond::chomage(brut + reintegres, plafond_urssaf, &bar.tranches_du_plafond);
+    // La prevoyance reintegree y entre aussi, partie de cette assiette (7.5 quater).
+    let brut_chomage = droit::plafond::chomage(cotise + reintegres, plafond_urssaf, &bar.tranches_du_plafond);
     let mut plafond_intermittent = None;
     let mut bases: BTreeMap<Assiette, Montant> = BTreeMap::new();
     let somme_de = |f: &dyn Fn(&Assiettes) -> Montant| par_rubrique.iter().fold(zero, |a, b| a + f(b));
-    bases.insert(Assiette::Brut, brut);
+    // La base de calcul des cotisations sur le brut : la prevoyance reintegree comprise (7.5 quater).
+    bases.insert(Assiette::Brut, cotise);
     bases.insert(Assiette::BrutCs, somme_de(&|b| b.brut_cs));
     bases.insert(Assiette::Csg, base_csg);
     bases.insert(Assiette::BrutX115, somme_de(&|b| b.x115));
     bases.insert(Assiette::BrutX110, somme_de(&|b| b.x110));
+    // L'assiette du forfait social, quand la compagnie le doit (`Pile::forfait_social_est_du` : son effectif atteint le
+    // seuil) : les contributions de l'employeur aux garanties collectives de la paie (7.3), au centime, si elles vont a la
+    // CSG. Le
+    // forfait social ne porte que sur ce qui est assujetti a la CSG (`fiche::DomicileFiscal::assujetti_a_la_csg`) : la
+    // paie d'un salarie domicilie hors de France a une assiette nulle, sa ligne tombe, et la base avec elle (apres 7.7). La
+    // part reintegree dans l'assiette des cotisations n'y est pas (7.5 quater, BOSS § 110) ; INFERENCE, ecrite comme telle :
+    // l'assiette ne descend pas sous zero quand la paie reintegre plus que ses propres contributions.
+    if bar.forfait_social_est_du()? {
+        let assiette = match sal.champs.domicile_fiscal().assujetti_a_la_csg() {
+            true => Montant::ZERO.max(contribue - prevoyance_reintegree),
+            false => Montant::ZERO,
+        };
+        bases.insert(Assiette::ForfaitSocial, assiette);
+    }
     // Les tranches journalieres d'un intermittent (Audiens, Parametres : « le plafond applicable est le plafond journalier »).
     if let Some(pj) = plafond_journalier.filter(|_| !nat.mensuelle()) {
         let t1 = t1_du_contrat(pj);
@@ -2060,7 +2175,7 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
         // Le FNAL plafonne d'un permanent declare a la caisse (CDD de moins de douze mois d'un
         // artiste) : seul le montant plafonne se majore (lettre circulaire Acoss 2013-019, annexe 1, R2), comme
         // `brut_x115_plafonne` d'un intermittent. Sans majoration (1,0), c'est la tranche 1.
-        bases.insert(Assiette::T1MensuelleX115, majoree(regularisees.t1, brut, bases[&Assiette::BrutX115]));
+        bases.insert(Assiette::T1MensuelleX115, majoree(regularisees.t1, cotise, bases[&Assiette::BrutX115]));
         bases.insert(Assiette::T2Mensuelle, regularisees.t2);
         // Quatre plafonds de la periode : le chomage et l'AGS d'un permanent, et l'Apec d'un cadre dans sa propre limite
         // (`AssiettesPlafonnees::apec`, Audiens : « 4 fois le plafond de la Securite sociale »). Les contributions
@@ -2095,7 +2210,7 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
         // (`droit::plafond::AnneeAnterieure`), et la tranche A d'un brut non abattu regularisee n'a pas de cumul.
         let t1 = if brut_abattu.is_some() { brut.min(plafond_urssaf) } else { regularisees.t1 };
         bases.insert(Assiette::BrutPlafonne, t1);
-        bases.insert(Assiette::BrutX115Plafonne, majoree(t1, brut, bases[&Assiette::BrutX115]));
+        bases.insert(Assiette::BrutX115Plafonne, majoree(t1, cotise, bases[&Assiette::BrutX115]));
         bases.insert(Assiette::BrutChomage, brut_chomage);
         // Les tranches de l'annee de sa retraite complementaire (7.5 ter) : la tranche 1 de la paie, sa tranche 2 et sa CET.
         if let Some((_, t)) = &retraite_de_l_annee {
@@ -2126,6 +2241,14 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
     let (mut tot_pat, mut tot_sal) = (Montant::ZERO, Montant::ZERO);
     for r in rubriques_bulletin {
         let id = r.id.clone();
+        // Une garantie collective a sa ligne, posee en 7.3 : celle que la limite de la prevoyance a comptee.
+        if let Some(i) = lignes_des_garanties.iter().position(|l| l.est(&id)) {
+            let l = lignes_des_garanties.remove(i);
+            tot_pat += l.montant_pat;
+            tot_sal += l.montant_sal;
+            lignes.push(l);
+            continue;
+        }
         let mut cle_base = base_de(r)?;
         if let Some(d) = &dfs {
             // Une rubrique abattue s'assoit sur le brut abattu ; ses assiettes majorees aussi (Acoss 2013-019, R6). Une
@@ -2165,7 +2288,7 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
             // Sans seuil, le complement s'ajoute toujours ; avec, les revenus de la paie, frais reintegres compris et
             // deduction forfaitaire specifique deduite (`au_dela_du_seuil`).
             let deduction = dfs.as_ref().map(|d| d.montant);
-            let depasse = compl.seuil_smic.map(|n| au_dela_du_seuil(bar.reduction_generale.as_ref(), brut + reintegres, deduction, Heures::ZERO.max(heures_annexes), n)).transpose()?;
+            let depasse = compl.seuil_smic.map(|n| au_dela_du_seuil(bar.reduction_generale.as_ref(), cotise + reintegres, deduction, Heures::ZERO.max(heures_annexes), n)).transpose()?;
             if depasse.is_none_or(|d| d) {
                 taux_pat = Some(taux_compose(taux_pat.ok_or_else(manque)? + compl.taux));
             }
@@ -2229,14 +2352,24 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
     // meme la tranche 1 de l'annee d'un intermittent (`t1_annuelle`) quand l'annee a deja passe le plafond annuel : la
     // paie est toute en tranche 2. La tranche B de Thalie Santé, nulle sous le plafond journalier : la DSN la declare a
     // 0 depuis les lignes de sa cotisation, sans la lire au bulletin. La tranche 1 d'un mois sans brut d'un permanent
-    // (`t1_mensuelle`) reste.
+    // (`t1_mensuelle`) reste. Le forfait social d'une paie sans contribution de l'employeur aux garanties collectives non
+    // plus, ni sa base (plus bas).
     lignes.retain(|l| {
         let sans_t1 = retraite_sur_l_annee && l.est(&droit::forme_bareme::RETRAITE_T1);
         !(l.base.est_nulle()
             && l.montant_pat.est_nul()
             && l.montant_sal.est_nul()
-            && (sans_t1 || [droit::forme_bareme::RETRAITE_T2, droit::forme_bareme::APEC_T2, droit::forme_bareme::CET, droit::forme_bareme::THALIE_TB].iter().any(|id| l.est(id))))
+            && (sans_t1
+                || [droit::forme_bareme::RETRAITE_T2, droit::forme_bareme::APEC_T2, droit::forme_bareme::CET, droit::forme_bareme::THALIE_TB, droit::forme_bareme::FORFAIT_SOCIAL]
+                    .iter()
+                    .any(|id| l.est(id))))
     });
+    // La paie ne porte l'assiette du forfait social que si elle en porte la ligne : c'est la seule decision, et la DSN
+    // declare la base 05 et la cotisation 071 si et seulement si la paie porte cette assiette (`dsn::cotisations`). Une
+    // assiette nulle ne se declare pas, comme un CTP d'une population qui n'a rien (`dsn::lignes_bordereau`).
+    if !lignes.iter().any(|l| l.est(&droit::forme_bareme::FORFAIT_SOCIAL)) {
+        bases.remove(&Assiette::ForfaitSocial);
+    }
 
     // 7.9 : la reduction generale, apres les cotisations.
     let statut = sal.statut.dite().copied();
@@ -2258,9 +2391,12 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
     let rg = match brut_abattu {
         Some(abattu) => {
             let limite = bar.deduction_forfaitaire.as_ref().ok_or_else(|| socle::fichiers::absent("deduction_forfaitaire"))?.limite_reduction_generale;
-            reduction_generale_sous_dfs(bar.reduction_generale.as_ref(), limite, statut, brut, abattu, heures_rg, caisse_conges)?
+            reduction_generale_sous_dfs(bar.reduction_generale.as_ref(), limite, statut, cotise, abattu, heures_rg, caisse_conges)?
         }
-        None => reduction_generale(bar.reduction_generale.as_ref(), statut, brut, heures_rg, caisse_conges)?,
+        // La remuneration de la reduction est « la rémunération annuelle soumise à cotisations de sécurité sociale au sens
+        // de l'article L. 242-1 » (BOSS, allegements generaux, § 610, `atelier/reference/sources/boss/boss-allegements-
+        // generaux-20261123.txt` l. 956) : la prevoyance reintegree comprise (7.5 quater).
+        None => reduction_generale(bar.reduction_generale.as_ref(), statut, cotise, heures_rg, caisse_conges)?,
     };
     // Le SMIC se calcule sur les heures exactes du rapport ; le bulletin les dit au centieme.
     let rg = rg.map(|mut r| {
@@ -2361,7 +2497,7 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
     // Le 51 de type 002 (« Salaire brut soumis à contributions d'Assurance chômage ») : sous deduction forfaitaire
     // specifique, les frais reintegres y entrent avec le brut (fiche net-entreprises 484, `brut_chomage` plus haut).
     let (base_51, retabli, chomage_51) = if nat.remunerations_au_brut() {
-        (brut, brut, brut + reintegres)
+        (brut, brut, cotise + reintegres)
     } else {
         let base_51 = lb.iter().filter(|l| l.salaire_de_base).fold(Montant::ZERO, |a, l| a + l.montant);
         // S21.G00.51.011 = 003, « Salaire rétabli – reconstitué », qui « doit toujours être déclaré pour la période de paie
@@ -2370,7 +2506,7 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
         // l'ont reduit (les rubriques `retabli`). Un mois entierement suspendu declare donc 001 a 0.00 et 003 au salaire du
         // mois.
         let retabli = brut - lb.iter().filter(|l| l.retabli).fold(Montant::ZERO, |a, l| a + l.montant);
-        let chomage = brut + reintegres - lb.iter().filter(|l| l.dsn_bloc52.is_some() && l.soumis).fold(Montant::ZERO, |a, l| a + l.montant);
+        let chomage = cotise + reintegres - lb.iter().filter(|l| l.dsn_bloc52.is_some() && l.soumis).fold(Montant::ZERO, |a, l| a + l.montant);
         (base_51, retabli, chomage)
     };
     let tp = plafond_temps_partiel(&ctx.entreprise, eng, &sal)?;
@@ -2399,6 +2535,7 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
     p.salaire_de_base = base_51;
     p.salaire_retabli = retabli;
     p.assiette_chomage = chomage_51;
+    p.prevoyance_reintegree = prevoyance_reintegree;
     p.heures_travaillees = Heures::ZERO.max(heures_annexes);
     p.remuneration = lb;
     // L'annee de part et d'autre de la periode, quand elle se regularise, ou celle de la retraite d'un intermittent : la
@@ -2555,19 +2692,101 @@ pub(crate) fn ajouter_a_l_annee(annee: &mut droit::plafond::AnneeAnterieure, p: 
             cet: lue(Assiette::CetMensuelle)?,
             abattue_csg: p.part_abattue_csg,
         };
-        let remunerations = droit::plafond::RemunerationsRegularisees::la_meme(p.brut);
+        // La base de calcul des cotisations que la paie porte (`Paie::base_des_cotisations`) ; le brut, que compte la part
+        // abattue de la CSG.
+        let remunerations = droit::plafond::RemunerationsRegularisees { cotisations: p.base_des_cotisations()?, brut: p.brut };
         annee.ajouter(droit::plafond::PorteesParLaPaie::Toutes, remunerations, p.plafond_urssaf, appliquees);
         return Ok(());
     }
     let (cotisations, t1) = if p.deduction_forfaitaire.is_some() {
         (lue(Assiette::BrutDfs)?, lue(Assiette::BrutPlafonneDfs)?)
     } else {
-        (p.brut, lue(Assiette::BrutPlafonne)?)
+        (p.base_des_cotisations()?, lue(Assiette::BrutPlafonne)?)
     };
     let appliquees = droit::plafond::Regularisees { t1, abattue_csg: p.part_abattue_csg, ..droit::plafond::Regularisees::ZERO };
     let remunerations = droit::plafond::RemunerationsRegularisees { cotisations, brut: p.brut };
     annee.ajouter(droit::plafond::PorteesParLaPaie::SecuriteSociale, remunerations, p.plafond_urssaf, appliquees);
     Ok(())
+}
+
+/// LES COTISATIONS DE LA PILE `bar` QUI FINANCENT LES GARANTIES COLLECTIVES DE PREVOYANCE ET DE SANTE : la prevoyance et
+/// les garanties que la pile range avec elle (`Pile::garanties_de_prevoyance`), et la mutuelle. Leur part patronale est
+/// la contribution de l'employeur que l'assiette de la CSG compte (7.3), que la limite d'exclusion de l'assiette des
+/// cotisations compte (CSS D. 242-1 ; BOSS, protection sociale complementaire, § 170 : « contributions des employeurs au
+/// financement de prestations de prévoyance complémentaire »), et que le forfait social prend (7.6).
+pub(crate) fn garanties_collectives(bar: &Pile) -> Vec<droit::forme_bareme::IdDeCotisation> {
+    let mut ids = bar.garanties_de_prevoyance();
+    ids.push(MUTUELLE);
+    ids
+}
+
+/// CE QUE L'EMPLOYEUR VERSE AUX GARANTIES COLLECTIVES `garanties` (`garanties_collectives`) PAR LES LIGNES `lignes`, sans
+/// arrondi : la base de chaque ligne a son taux patronal, la mutuelle au centime (son forfait, `plafond_de_la_sante`),
+/// et la part patronale d'une ligne sans taux (celle d'un rappel dont le taux change, `rappel::lignes_en_difference`).
+/// C'est la seule definition des contributions patronales aux garanties : l'assiette de la CSG la prend telle quelle
+/// (7.4), le forfait social (7.6) et la limite de la prevoyance (CSS D. 242-1 ; BOSS, protection sociale complementaire,
+/// § 170 : « contributions des employeurs au financement de prestations de prévoyance complémentaire » ; 7.5 quater) au
+/// centime ; une paie d'avant se compte de meme sur ses lignes ecrites (`annee::EcritALaLimite`).
+pub(crate) fn contributions_aux_garanties(lignes: &[LigneCotisation], garanties: &[droit::forme_bareme::IdDeCotisation]) -> Montant {
+    let de = |l: &LigneCotisation| match (l.base.montant(), l.taux_pat) {
+        (Some(b), Some(t)) if l.est(&MUTUELLE) => b.fois_taux(t).au_centime(),
+        (Some(b), Some(t)) => b.fois_taux(t),
+        _ => l.montant_pat,
+    };
+    lignes.iter().filter(|l| garanties.iter().any(|g| l.est(g))).fold(Montant::ZERO, |a, l| a + de(l))
+}
+
+/// LA LIGNE D'UNE GARANTIE COLLECTIVE `r` (`garanties_collectives`) SUR SA BASE `base` : sa part patronale et sa part
+/// salariale, chacune au centime, comme toute ligne de la boucle des cotisations (7.7), qui la pose telle quelle. Elle se
+/// pose des 7.3, sur la base que sa contribution prend dans l'assiette de la CSG, avant que la paie reintegre ce qui
+/// depasse la limite de la prevoyance (7.5 quater) : la limite compte ce que la ligne verse, et la ligne verse ce que la
+/// limite a compte. Une garantie dont le taux depend de ce qui se calcule ensuite (un complement au-dela d'un seuil, la
+/// CET d'un cadre) ne se pose pas ici : refus, a signaler.
+fn ligne_de_garantie(r: &Rubrique, base: Montant) -> R<LigneCotisation> {
+    if r.complement.is_some() || r.cet_si_depasse.is_some() {
+        return Err(refus(format!(
+            "La garantie « {} » du barème a un taux qui dépend de la rémunération : le calcul ne sait pas la poser. Le signaler au développeur.",
+            r.id.as_str()
+        )));
+    }
+    let non_vide = |c: &Option<Vec<Taux>>| c.clone().filter(|c| !c.is_empty());
+    let (taux_pat, taux_sal) = (part_patronale(r), r.taux_sal);
+    let montant_pat = match (non_vide(&r.composants).or_else(|| non_vide(&r.composants_pat)), taux_pat) {
+        (Some(c), _) => somme_pct(base, &c),
+        (None, Some(t)) => base.fois_taux(t).au_centime(),
+        (None, None) => Montant::ZERO,
+    };
+    let montant_sal = match (non_vide(&r.composants_sal), taux_sal) {
+        (Some(c), _) => somme_pct(base, &c),
+        (None, Some(t)) => base.fois_taux(t).au_centime(),
+        (None, None) => Montant::ZERO,
+    };
+    Ok(LigneCotisation {
+        id: r.id.clone(),
+        famille: r.famille.clone().ok_or_else(|| socle::fichiers::absent("famille"))?,
+        libelle: r.libelle.clone().ok_or_else(|| socle::fichiers::absent("libelle"))?,
+        base: BaseDeCotisation::Montant(base),
+        taux_pat,
+        montant_pat,
+        taux_sal,
+        montant_sal,
+        masquer_base_et_taux: r.masquer_base_et_taux == Some(true),
+    })
+}
+
+/// CE QUI PRECEDE LA PAIE DE `eng` DANS L'ANNEE POUR LA LIMITE DE LA PREVOYANCE, pour ses garanties collectives
+/// `garanties` : les paies validees de son salarie des mois d'avant (`conges::prevoyance_des_mois_anterieurs`), puis
+/// celles des contrats precedents du meme mois (`VariablesDUnePaie::du_mois`), dans l'ordre de la saisie, comme
+/// `plafonnement`, chacune pour ce qu'elle a ecrit (`annee::EcritALaLimite`).
+fn prevoyance_de_l_annee(
+    ctx: &Contexte, eng: &Engagement, sal: &SalarieDuContrat, v: &VariablesDUnePaie, garanties: &[droit::forme_bareme::IdDeCotisation],
+) -> R<droit::plafond::CumulDeLaPrevoyance> {
+    let mois = eng.periode_payee()?.fin().mois_civil();
+    let mut cumul = crate::conges::prevoyance_des_mois_anterieurs(ctx, v, mois, garanties)?;
+    for p in v.du_mois().iter().filter(|p| p.salarie.id == sal.id || p.engagement.salarie == eng.salarie) {
+        cumul.joindre(&crate::annee::EcritALaLimite::de_la_paie(p)?.dans_le_cumul(garanties));
+    }
+    Ok(cumul)
 }
 
 /// L'assiette `a` qu'une paie d'avant dans l'annee a ecrite, que `lue_par` lit ; une paie qui ne la dit pas refuse.
@@ -2647,7 +2866,7 @@ pub(crate) fn ajouter_a_la_retraite_de_l_annee(annee: &mut droit::plafond::Annee
         abattue_csg: Montant::ZERO,
     };
     let abattu = p.bases.get(&Assiette::BrutDfs).map(|b| b.en_euros(Assiette::BrutDfs)).transpose()?;
-    let remuneration = remuneration_de_la_retraite(p.brut, abattu, p.deduction_forfaitaire.as_ref())?;
+    let remuneration = remuneration_de_la_retraite(p.base_des_cotisations()?, abattu, p.deduction_forfaitaire.as_ref())?;
     let remunerations = droit::plafond::RemunerationsRegularisees::la_meme(remuneration);
     annee.ajouter(droit::plafond::PorteesParLaPaie::Toutes, remunerations, Montant::ZERO, appliquees);
     Ok(())
@@ -2862,6 +3081,7 @@ impl Paie {
             plafond: self.plafond,
             plafond_urssaf: self.plafond_urssaf,
             part_abattue_csg: Some(self.part_abattue_csg),
+            prevoyance_reintegree: (!self.prevoyance_reintegree.est_nul()).then_some(self.prevoyance_reintegree),
             periodes: self.periodes.iter().map(|p| p.forme(avis, ecrite)).collect::<R<_>>()?,
             plafond_temps_partiel: ecrite.then_some(self.plafond_temps_partiel),
             rappels: self.rappels.clone(),

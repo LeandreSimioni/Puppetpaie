@@ -21,6 +21,9 @@ noms_fermes! {
         ChomagePermanent = "chomage_permanent",
         CpfCdd = "cpf_cdd",
         CfpPermanent = "cfp_permanent",
+        /// Le forfait social sur les contributions patronales de prevoyance (CTP 479) : la somme des 81.003 de la
+        /// cotisation 071 que le nominatif de chaque paie declare.
+        ForfaitSocial = "forfait_social",
         BrutIntermittent = "brut_intermittent",
         CsgIntermittent = "csg_intermittent",
         /// La taxe d'apprentissage des salaries d'un etablissement hors du Bas-Rhin, du Haut-Rhin et de la Moselle (CTP
@@ -83,6 +86,14 @@ impl AssietteDuBordereau {
     /// nulle, comme celle d'une population.
     pub fn des_non_residents(self) -> bool {
         matches!(self, AssietteDuBordereau::BrutNonResident | AssietteDuBordereau::BrutArtisteNonResident)
+    }
+
+    /// Sa ligne ne s'ecrit-elle que si elle n'est pas nulle (`dsn::lignes_bordereau`) ? Celle d'une population
+    /// (Alsace-Moselle, non-residents), et le forfait social : un mois dont aucune paie n'en porte l'assiette (aucune
+    /// contribution de l'employeur aux garanties collectives) n'a rien a declarer sous le 479, comme son nominatif n'a ni
+    /// base 05 ni cotisation 071 (`dsn::cotisations`).
+    pub fn ne_s_ecrit_que_non_nulle(self) -> bool {
+        self.de_l_alsace_moselle() || self.des_non_residents() || self == AssietteDuBordereau::ForfaitSocial
     }
 }
 

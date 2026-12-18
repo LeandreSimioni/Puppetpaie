@@ -985,6 +985,38 @@ toute l'année (CSS R. 242-2, II) : sans ce mois, rien n'est calculé.",
     Ok(annee)
 }
 
+/// CE QUI PRECEDE LA PAIE DE `mois` DANS L'ANNEE CIVILE, POUR LA LIMITE D'EXCLUSION DE LA PREVOYANCE (`droit::plafond::
+/// CumulDeLaPrevoyance`, CSS D. 242-1 ; BOSS, protection sociale complementaire, § 170 : « Le montant annuel des
+/// contributions des employeurs [...] est exclu », `atelier/reference/sources/boss/boss-protection-sociale-complementaire-
+/// 20260101.txt` l. 280) : les paies validees du salarie de `v` des mois de la meme annee, strictement avant `mois`, tous
+/// contrats confondus, chacune pour ce que son apport porte, ou ce que sa page a ecrit (`annee::ALaLimite`), dont la paie
+/// qui calcule compte alors les lignes de ses garanties collectives (`garanties`, `calcul::garanties_collectives`). Une
+/// paie qui ne se lit pas refuse, en se nommant : la limite se compte sur toute l'annee, et rien ne se compte zero.
+///
+/// UNE PAIE REPRISE D'UN ANCIEN LOGICIEL N'Y ENTRE PAS, comme pour le plafond de la Securite sociale (Leandre, 19/11/2026,
+/// `plafonds_des_mois_anterieurs`) : l'annee commence au premier mois paye ici. INFERENCE, une approximation de la premiere
+/// annee : les pieces reprises ne disent ni ce que l'ancien logiciel a reintegre ni les contributions qu'il a comptees
+/// (`importe::PaieVersee`), et rien ne se reconstruit (regle 1).
+pub(crate) fn prevoyance_des_mois_anterieurs(
+    ctx: &Contexte, v: &VariablesDUnePaie, mois: Mois, garanties: &[droit::forme_bareme::IdDeCotisation],
+) -> R<droit::plafond::CumulDeLaPrevoyance> {
+    let mut cumul = droit::plafond::CumulDeLaPrevoyance::RIEN;
+    let cle = cle_de_fiche(ctx, v.salarie())?;
+    for m in mois.annee().les_mois().into_iter().filter(|m| *m < mois) {
+        let refus = |e: &socle::echec::Echec| {
+            e.clone().reformuler(|e| format!(
+                "Limite de la prévoyance de {} : les paies de {} ne se lisent pas ({}). La limite se compte sur toute l'année \
+(CSS D. 242-1) : sans elles, rien n'est calculé.",
+                cle, m, e
+            ))
+        };
+        for e in v.a_la_limite(m).map_err(|e| refus(&e))? {
+            cumul.joindre(&e.map_err(|e| refus(&e))?.dans_le_cumul(garanties));
+        }
+    }
+    Ok(cumul)
+}
+
 /// CE QUI PRECEDE LA PAIE D'INTERMITTENT DE `mois` DANS L'ANNEE CIVILE, POUR SA RETRAITE COMPLEMENTAIRE (`droit::plafond::
 /// tranches_sous_le_plafond_annuel`) : sous le plafond de l'annee `plafond_annuel`, les paies validees d'intermittent du
 /// salarie de `v` des mois de la meme annee, strictement avant `mois`, chacune pour ce qu'elle a applique

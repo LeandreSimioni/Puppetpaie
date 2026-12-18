@@ -11,4 +11,5 @@
 pub mod outils;
 
 mod brouillon;
+mod forfait_social;
 mod preavis;

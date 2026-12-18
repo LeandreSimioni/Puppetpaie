@@ -444,6 +444,12 @@ impl<'c> VariablesDUnePaie<'c> {
         self.apportee(m, |a| &a.regularisees)
     }
 
+    /// Ce que chacune de ses paies validees de `m` compte pour la limite de la prevoyance (`annee::ALaLimite`), ou le refus
+    /// qui nomme sa page.
+    pub(crate) fn a_la_limite(&self, m: Mois) -> R<Vec<R<crate::annee::ALaLimite>>> {
+        self.apportee(m, |a| &a.prevoyance)
+    }
+
     /// Ce que ses paies et versements de contrats d'intermittent de `m` ajoutent a l'annee de sa retraite complementaire.
     pub(crate) fn masse_de_la_retraite(&self, m: Mois) -> R<Vec<droit::plafond::AnneeAnterieure>> {
         self.apportee(m, |a| &a.intermittentes)

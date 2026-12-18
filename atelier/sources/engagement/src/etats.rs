@@ -1953,7 +1953,25 @@ fn lire_les_apports(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaC
         out.extend(versements(&contrat_intermittent, &crate::calcul::ajouter_a_la_retraite_de_l_annee)?);
         Ok(out)
     })();
-    crate::annee::ApportsDUnMois { versees, regularisees, intermittentes }
+    // Ce que chaque paie validee compte pour la limite de la prevoyance : ce que son apport porte ; un apport ecrit avant
+    // qu'il le porte, ce que sa page a ecrit, lu ici une fois, sans la recalculer ni la reecrire
+    // (`annee::EcritALaLimite::de_la_page`). Toute paie compte pour la limite (sa remuneration, ses contributions) : un
+    // chapitre refuse, une page a recalculer ou une page qui ne se lit pas garde son refus, qui la nomme, et seul le calcul
+    // qui compte la limite le rend (`conges::prevoyance_des_mois_anterieurs`), comme le plafond d'une paie qui se
+    // regularise (`regularisees`). Rien ne se compte zero.
+    let prevoyance = (|| -> R<Vec<R<crate::annee::ALaLimite>>> {
+        let mut out = Vec::new();
+        for (v, a) in &lus.as_ref().map_err(Clone::clone)?.0 {
+            let compte = match a {
+                Ok(crate::annee::ApportALAnnee { prevoyance: Some(c), .. }) => Ok(crate::annee::ALaLimite::Apport(*c)),
+                Ok(_) => ecrite(ctx, mois, v).and_then(|page| crate::annee::EcritALaLimite::de_la_page(&page.paie, mois.annee())).map(crate::annee::ALaLimite::Page),
+                Err(e) => Err(e.clone()),
+            };
+            out.push(compte.map_err(|e| e.reformuler(|p| format!("la paie de {} : {}", qui_de(ctx, v.objet()), p))));
+        }
+        Ok(out)
+    })();
+    crate::annee::ApportsDUnMois { versees, regularisees, intermittentes, prevoyance }
 }
 
 /// LA PAIE DU MOIS DE L'ENGAGEMENT VALIDE `v`, telle qu'elle est ecrite, ou son refus : le refus ecrit de son chapitre,
@@ -2737,7 +2755,8 @@ fn calculer_les_rangs(ctx: &Contexte, compagnie: &crate::variables::VariablesDeL
             p.ecrire().rappels = rappels_verses(ctx, compagnie, o, mois, carte, rien_n_attend)?;
             let p = &p;
             let (conges, conges_avant) = crate::conges::compteur_ecrit(ctx, compagnie, p, mois)?.unzip();
-            let annee = crate::annee::ApportALAnnee::de_la_paie(p, contrat_intermittent(o)?, &ctx.lu.regles()?)?;
+            let garanties = crate::calcul::garanties_collectives(&*crate::calcul::pile_de_la_paie(ctx, p)?);
+            let annee = crate::annee::ApportALAnnee::de_la_paie(p, contrat_intermittent(o)?, &ctx.lu.regles()?, Some(&garanties))?;
             Ok(PaieEcrite {
                 paie: relire::ecrire(p)?,
                 fiches: relire::FichesDuCalcul::de(p)?,
@@ -3963,7 +3982,7 @@ fn donner_leur_apport_aux_pages(ctx: &Contexte, compagnie: &VariablesDeLaCompagn
                 let au_mois = &ctx.du_mois(mois)?;
                 let eng = crate::Engagement::de_sa_forme(&f.paie.engagement, crate::qui_de(&f.fiches.paie.fiche.champs)?);
                 let paie = relire::paie_sur_ses_fiches(au_mois, compagnie, eng, &f.paie, &f.fiches)?;
-                crate::annee::ApportALAnnee::de_la_paie(&paie, contrat_intermittent(&o)?, &au_mois.lu.regles()?)
+                crate::annee::ApportALAnnee::de_la_paie(&paie, contrat_intermittent(&o)?, &au_mois.lu.regles()?, None)
             })();
             match apport {
                 Ok(a) => crate::paies::poser(&ctx.racine, &o, mois, Some(crate::paies::Chapitre::Page(PaieEcrite { annee: Some(a), ..f.clone() })))?,

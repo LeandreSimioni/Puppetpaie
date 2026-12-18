@@ -137,6 +137,17 @@ collectif et obligatoire, limites). C'est l'assiette **sociale** ; le net **impo
 (`../bofip/BOI-RSA-BASE-30-10-20-*`). Où : la prévoyance et le Fonds collectif santé des intermittents au barème
 (leur `source`), et la part patronale de la mutuelle des permanents.
 
+Le forfait social (§ 50, l. 65-90 : « Elles sont en outre assujetties au forfait social », 8 % pour la prévoyance des
+entreprises de 11 salariés et plus, 0 % en dessous ; le § 860 le dit aussi du versement santé, que le moteur ne paie
+pas) : le barème `forfait_social` (son
+`source`), `droit::bareme::bareme_forfait_social`, son assiette `engagement::calcul` (7.3 et 7.6 : les contributions de
+l'employeur aux garanties collectives de la paie). Le seuil se lit aussi au chapitre 4 de l'assiette générale ci-dessus
+(§ 480, l. 600-606 : le forfait social n'est pas dû sur les contributions de prévoyance « pour les entreprises qui
+emploient moins de 11 salariés »), que la pile empilée applique (`droit::contexte::EpoquesDuBareme::empiler`). Non porté :
+la limite d'exclusion des contributions de prévoyance (§ 170-180 : 6 % du PASS et 1,5 % de la rémunération, dans la
+limite de 12 % du PASS, annuelle ; CSS D. 242-1), dont la fraction excédentaire entre dans l'assiette des cotisations et
+sort de celle du forfait social (§ 110).
+
 ## `boss-allegements-generaux-20261123.pdf` — Exonérations › Allègements généraux
 
 URL (en tête de la transcription) : `http://boss.gouv.fr/portail/sites/siteboss/accueil/exonerations/allegements-generaux.html`,

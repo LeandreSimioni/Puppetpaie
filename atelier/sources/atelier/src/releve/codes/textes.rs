@@ -269,6 +269,15 @@ pub static TEXTES: &[Texte] = &[
             Domaine { cle: "net_social", titre: "Le montant net social (S21.G00.58.004) : sa definition", numeros: &["R844-1"] },
             Domaine { cle: "csg", titre: "L'assiette de la CSG et de la CRDS", numeros: &["L136-1-1"] },
             Domaine { cle: "contribution_rupture", titre: "La contribution patronale sur les indemnites de rupture", numeros: &["L137-12"] },
+            // LE FORFAIT SOCIAL SUR LES CONTRIBUTIONS PATRONALES DE PREVOYANCE (18/12/2026, #1009, #1010). L137-15 : la
+            // contribution a la charge de l'employeur sur ce qui va a la CSG et sort de l'assiette des cotisations, et
+            // l'exception des « employeurs de moins de onze salariés » pour la prevoyance (`contexte::EpoquesDuBareme::empiler`,
+            // `forfait_social.seuil` du bareme). L137-16 : son taux, 8 % « pour les contributions des employeurs destinées
+            // au financement des prestations complémentaires de prévoyance » (`forfait_social.taux_pat` ;
+            // `engagement::calcul`, 7.6). D242-1 : la limite d'exclusion de l'assiette des cotisations, 6 % du plafond plus
+            // 1,5 % de la remuneration, au plus 12 % du plafond, au-dela de laquelle la contribution entre dans les
+            // cotisations et sort du forfait social (non portee : #1010).
+            Domaine { cle: "forfait_social", titre: "Le forfait social sur les contributions patronales de prevoyance, et la limite d'exclusion d'assiette", numeros: &["L137-15", "L137-16", "D242-1"] },
             // L1237-5 du code du travail ne dit pas l'age de la mise a la
             // retraite : il RENVOIE a ces deux articles-la. Sans eux, la
             // condition d'age ne se verifie pas, et L1237-8 en fait un
