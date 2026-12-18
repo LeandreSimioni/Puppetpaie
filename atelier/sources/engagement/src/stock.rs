@@ -1166,6 +1166,14 @@ impl Stock {
         Ok(out)
     }
 
+    /// LE STOCK QUE CE GESTE A DEJA TIRE DE LA COMPAGNIE `racine` (`du_dossier`), sans rien lire : `None` si le geste ne
+    /// l'a pas tire, ou s'il a ecrit sous les engagements depuis.
+    pub fn lu_par_ce_geste(racine: &Path) -> Option<std::sync::Arc<Stock>> {
+        let du_geste = socle::forme::deja_dans_le_geste::<StockDuGeste>(&racine.join(Dossier::Engagements.nom()))?;
+        let stock = verrouille(&du_geste.0).clone();
+        stock
+    }
+
     /// Tous les engagements, fichier par fichier, du plus ancien au plus recent, dans l'ordre de chaque fichier.
     pub fn objets(&self) -> Vec<Objet> {
         self.objets.clone()

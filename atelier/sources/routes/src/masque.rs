@@ -58,15 +58,18 @@ pub fn valeur_de_case_au_fil(forme: Option<&str>, valeur: &str) -> String {
 }
 
 /// LA COMPAGNIE `racine` A-T-ELLE DEJA `nom` DANS SES FICHIERS, comme `c` le dit (`socle::forme::Connue`) : un spectacle
-/// de sa fiche, une rubrique de son catalogue (livree ou la sienne), un numero de contrat d'un de ses engagements. Lu par
-/// le mur, une fois par geste (`mur::lu`, `engagement::stock::Stock::du_dossier`) ; ce qui ne se lit pas refuse, et la
-/// charge ne part pas a moitie masquee (`enveloppe::Charge::a_noter`).
+/// de sa fiche, une rubrique de son catalogue (livree ou la sienne), un numero de contrat d'un de ses engagements. Rien
+/// ne se relit pour la charge (le moteur lit une fois par geste) : ce que le geste a deja lu le dit, ses fiches et son
+/// catalogue (`mur::lu_par_ce_geste`), ses engagements (`engagement::stock::Stock::lu_par_ce_geste`) ; ce qu'il n'a pas
+/// lu ne connait aucun nom, et le nom part masque.
 pub(crate) fn connue(racine: &std::path::Path, c: socle::forme::Connue, nom: &str) -> socle::echec::R<bool> {
     use socle::forme::Connue;
-    let lu = mur::lu(racine)?;
     match c {
-        Connue::Spectacle => Ok(lu.spectacles.fiches.contains_key(nom)),
-        Connue::Rubrique => Ok(lu.catalogues()?.connait(nom)),
-        Connue::Contrat => Ok(engagement::stock::Stock::du_dossier(racine, &lu.catalogues)?.porte_le_numero(nom)),
+        Connue::Spectacle => Ok(mur::lu_par_ce_geste(racine).is_some_and(|lu| lu.spectacles.fiches.contains_key(nom))),
+        Connue::Rubrique => Ok(match mur::lu_par_ce_geste(racine) {
+            Some(lu) => lu.catalogues()?.connait(nom),
+            None => false,
+        }),
+        Connue::Contrat => Ok(engagement::stock::Stock::lu_par_ce_geste(racine).is_some_and(|s| s.porte_le_numero(nom))),
     }
 }

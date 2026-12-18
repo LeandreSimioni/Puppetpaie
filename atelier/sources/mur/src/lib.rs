@@ -60,6 +60,12 @@ pub fn lu(racine: &Path) -> R<Arc<LuDeLaCompagnie>> {
     })
 }
 
+/// CE QUE CE GESTE A DEJA LU DU DOSSIER DE LA COMPAGNIE `racine` (`lu`), sans rien lire : `None` si le geste ne l'a pas
+/// lu, ou s'il a ecrit sous `config/` depuis.
+pub fn lu_par_ce_geste(racine: &Path) -> Option<Arc<LuDeLaCompagnie>> {
+    socle::forme::deja_dans_le_geste(&racine.join(socle::fichiers::CONFIG))
+}
+
 /// `config/effectifs.json` de la compagnie, lu par sa forme ; aucun s'il n'existe pas.
 pub fn effectifs_lus(racine: &Path) -> R<Option<FichierEffectifs>> {
     let p = EFFECTIFS.dans(racine);
