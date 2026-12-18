@@ -34,7 +34,8 @@ use socle::ecriture::ecrire_json;
 use socle::echec::R;
 use socle::echec::Classe;
 use socle::fichiers::{dossier_du_code, CheminRelatif};
-use socle::forme::ObjetMasque;
+use socle::forme::{ObjetMasque, PhraseMasquee, PhraseQuiCite};
+use socle::masque::DetailMasque;
 use socle::paris::Moment;
 use socle::garde_reseau::Url;
 use regex::Regex;
@@ -451,7 +452,7 @@ pub fn version() -> Option<crate::maj::VersionDuLogiciel> {
     match crate::maj::courante(&dossier_du_code().join("..")) {
         Ok(v) => Some(v),
         Err(e) => {
-            crate::diagnostic::noter_moteur(&format!("VERSION ne se lit pas : {}", e.phrase.masquee()));
+            crate::diagnostic::noter_moteur(socle::cite!("VERSION ne se lit pas : {}", e.phrase).masquee());
             None
         }
     }
@@ -459,14 +460,16 @@ pub fn version() -> Option<crate::maj::VersionDuLogiciel> {
 
 /// Ce que `noter` recoit. `detail` est la forme de ce que l'incident porte (l'etat du mois, ce que le refus portait a
 /// part) : il s'ecrit en texte, a travers la frontiere (`diagnostic::en_forme`), avec la charge deja masquee (`charge`).
-pub struct Note<'a, D: Serialize> {
+pub struct Note<'a> {
     pub nature: Nature,
-    pub resume: &'a str,
+    /// Le resume, masque par son type : les mots du logiciel et ce qui est en clair (codes, dates, montants) restent,
+    /// le texte saisi devient X et 9.
+    pub resume: &'a PhraseMasquee,
     /// L'endroit : « calcul.rs:614 », « depot-dsn », « fiche/nir ».
     pub ou: &'a str,
     /// Le genre : le type d'exception, le code de controle, le motif du refus.
     pub quoi: &'a str,
-    pub detail: D,
+    pub detail: DetailMasque,
     /// La charge de la route qui a refuse, deja masquee par ses types (`routes::enveloppe::Charge::a_noter`) : elle
     /// s'ecrit dans le detail sans repasser par le nom de ses cles (`diagnostic::en_forme`).
     pub charge: Option<&'a ObjetMasque>,
@@ -490,7 +493,7 @@ fn ecrire_lignes(p: &Path, toutes: &[Ligne]) -> R<()> {
 
 /// `noter` : ajoute une ligne, ou compte un doublon sur la sienne, et dit laquelle (`Notee`) ; `None` quand rien n'est a
 /// noter (les faux envois d'une fictive).
-pub fn noter<D: Serialize>(racine: &Path, n: &Note<D>) -> R<Option<Notee>> {
+pub fn noter(racine: &Path, n: &Note) -> R<Option<Notee>> {
     if (n.nature == DPAE || n.nature == DSN) && crate::bridage::branchement(racine)?.joue() {
         // LES FAUX ENVOIS NE SONT PAS DES INCIDENTS : une fictive joue ses depots.
         return Ok(None);
@@ -504,7 +507,7 @@ pub fn noter<D: Serialize>(racine: &Path, n: &Note<D>) -> R<Option<Notee>> {
     };
     let ou = texte(n.ou, 200, &mut trouve);
     let genre = texte(n.quoi, 200, &mut trouve);
-    let resume = texte(n.resume, TEXTE_MAX, &mut trouve);
+    let resume = texte(n.resume.texte(), TEXTE_MAX, &mut trouve);
     nettoyer(&socle::ecriture::json_en_ligne(&n.detail), &mut trouve, usize::MAX);
     if let Some(c) = n.charge {
         nettoyer(&socle::ecriture::json_en_ligne(c), &mut trouve, usize::MAX);
@@ -525,9 +528,9 @@ pub fn noter<D: Serialize>(racine: &Path, n: &Note<D>) -> R<Option<Notee>> {
 
 /// La part de `noter` qui lit et reecrit le journal, sous la marche.
 #[allow(clippy::too_many_arguments)]
-fn ajouter<D: Serialize>(
+fn ajouter(
     racine: &Path,
-    n: &Note<D>,
+    n: &Note,
     quand: Moment,
     empreinte: CleDIncident,
     ou: String,
@@ -616,7 +619,8 @@ pub fn noter_ceux_des_retours<T>(racine: &Path, r: envois::etats::AvecIncidents<
             envois::releve_retours::CanalDesRetours::Dsn => DSN,
             envois::releve_retours::CanalDesRetours::Dpae => DPAE,
         };
-        noter(racine, &Note { nature: canal, ou: &i.ou, quoi: &i.quoi, resume: &i.resume, detail: &i.detail, charge: None, trace: None, sans_contexte: false })?;
+        let resume = PhraseMasquee::du_texte(&i.resume);
+        noter(racine, &Note { nature: canal, ou: &i.ou, quoi: &i.quoi, resume: &resume, detail: DetailMasque::de(&i.detail), charge: None, trace: None, sans_contexte: false })?;
     }
     for p in &r.illisibles {
         noter_retour_illisible(racine, p)?;
@@ -637,7 +641,7 @@ pub fn noter_retour_illisible(racine: &Path, p: &envois::retours::PieceIllisible
         return Ok(());
     }
     let trace = crate::diagnostic::trace_du_refus(racine, Some(&p.echec.ne), None);
-    noter(racine, &Note { nature: LOGICIEL, ou: &ou, quoi, resume: &p.echec.phrase, detail: &p.echec.a_part, charge: None, trace: trace.as_deref(), sans_contexte: true }).map(|_| ())
+    noter(racine, &Note { nature: LOGICIEL, ou: &ou, quoi, resume: &p.echec.phrase.masquee(), detail: DetailMasque::de(&p.echec.a_part), charge: None, trace: trace.as_deref(), sans_contexte: true }).map(|_| ())
 }
 
 /// UN RETOUR QUE L'ORGANISME A RETIRE : son telechargement a rendu HTTP 410 (guide de l'API DSN v6.9, § 9.1.7 « Codes
@@ -655,7 +659,7 @@ pub fn noter_retour_retire(racine: &Path, nature: envois::retours::NatureDuRetou
         return Ok(());
     }
     let trace = crate::diagnostic::trace_du_refus(racine, Some(&echec.ne), None);
-    noter(racine, &Note { nature: LOGICIEL, ou: &ou, quoi, resume: &echec.phrase, detail: &echec.a_part, charge: None, trace: trace.as_deref(), sans_contexte: true }).map(|_| ())
+    noter(racine, &Note { nature: LOGICIEL, ou: &ou, quoi, resume: &echec.phrase.masquee(), detail: DetailMasque::de(&echec.a_part), charge: None, trace: trace.as_deref(), sans_contexte: true }).map(|_| ())
 }
 
 /// Le meme incident revu dans ce delai se compte dans sa ligne (`noter`).
@@ -746,7 +750,7 @@ pub fn nature_de(classe: Option<Classe>) -> Nature {
 /// Les copies de developpement ne notent rien (« rien ne part d'ici », le moteur tient sa porte). `message` est une
 /// phrase qui sait ce qu'elle cite : seule sa forme masquee part (`PhraseQuiCite::masquee`), jamais une valeur en clair.
 #[allow(clippy::too_many_arguments)]
-pub fn depuis_exception<D: Serialize>(racine: &Path, classe: Option<Classe>, message: &socle::forme::PhraseQuiCite, nature: Option<Nature>, ou: &str, detail: D, charge: Option<&ObjetMasque>, ne: Option<&socle::echec::Naissance>, debut: Option<u64>) -> R<Option<Notee>> {
+pub fn depuis_exception(racine: &Path, classe: Option<Classe>, message: &socle::forme::PhraseQuiCite, nature: Option<Nature>, ou: &str, detail: DetailMasque, charge: Option<&ObjetMasque>, ne: Option<&socle::echec::Naissance>, debut: Option<u64>) -> R<Option<Notee>> {
     if matches!(classe, Some(Classe::CopieDeDeveloppement | Classe::EditionBridee | Classe::EnvoiBride)) {
         return Ok(None);
     }
@@ -762,7 +766,7 @@ pub fn depuis_exception<D: Serialize>(racine: &Path, classe: Option<Classe>, mes
             nature,
             ou: if ou.is_empty() { "(endroit inconnu)" } else { ou },
             quoi: &genre,
-            resume: &format!("{}: {}", socle::echec::classe_notee(classe), message.masquee()),
+            resume: &PhraseMasquee::mots(socle::echec::classe_notee(classe)).puis_mots(": ").puis(message.masquee()),
             detail,
             charge,
             trace: trace.as_deref(),
@@ -870,9 +874,11 @@ pub fn depuis_navigateur(racine: &Path, rapport: &RapportNavigateur) -> R<Option
         None => fichier,
     };
     let detail = DetailDeLaPage { face: "interface", canal: rapport.canal, colonne: rapport.colonne, ou_dans_la_page: tete(&rapport.ou_dans_la_page, 120) };
-    let resume = format!("{}: {}", genre, rapport.message);
+    // Le genre est le nom d'une erreur de JavaScript (« TypeError ») ; le message, un texte dont on ne sait pas ce qu'il
+    // cite : il part masque.
+    let resume = PhraseMasquee::du_texte(&format!("{}: {}", genre, rapport.message));
     let trace = rapport.pile.as_deref().filter(|p| !p.is_empty()).map(|p| tete(p, JS_PILE_MAX));
-    noter(racine, &Note { nature: LOGICIEL, ou: &ou, quoi: &genre, resume: &resume, detail, charge: None, trace: trace.as_deref(), sans_contexte: false })
+    noter(racine, &Note { nature: LOGICIEL, ou: &ou, quoi: &genre, resume: &resume, detail: DetailMasque::de(&detail), charge: None, trace: trace.as_deref(), sans_contexte: false })
 }
 
 // ------------------------------------------------------------------------- lire
@@ -1229,11 +1235,11 @@ pub fn envoi_actif(racine: &Path) -> bool {
     match lire_config(racine).map(|c| c.envoi_lu()) {
         Ok(Some(actif)) => actif,
         Ok(None) => {
-            crate::diagnostic::noter_moteur(ENVOI_ILLISIBLE);
+            crate::diagnostic::noter_moteur(PhraseMasquee::mots(ENVOI_ILLISIBLE));
             false
         }
         Err(e) => {
-            crate::diagnostic::noter_moteur(&format!("Rien ne part chez l'éditeur : {}", e.phrase.masquee()));
+            crate::diagnostic::noter_moteur(socle::cite!("Rien ne part chez l'éditeur : {}", e.phrase).masquee());
             false
         }
     }
@@ -1306,10 +1312,11 @@ pub(crate) const VARIABLE_CLE_POSTE: &str = "PUPPETPAIE_ATELIER_CLE_POSTE";
 
 /// Ce que dit le binaire de l'atelier quand le serveur ne reconnait pas l'identite de l'environnement (un 401).
 #[cfg(feature = "atelier")]
-pub(crate) fn identite_de_l_atelier_refusee() -> String {
-    format!(
+pub(crate) fn identite_de_l_atelier_refusee() -> PhraseQuiCite {
+    socle::cite!(
         "Le serveur ne reconnaît pas le poste de {} et {} : les reposer dans les réglages de l'environnement, tels que config/diagnostic.json du poste de l'éditeur les porte.",
-        VARIABLE_POSTE, VARIABLE_CLE_POSTE
+        socle::forme::Mot(VARIABLE_POSTE),
+        socle::forme::Mot(VARIABLE_CLE_POSTE)
     )
 }
 
@@ -1367,7 +1374,7 @@ fn client_du_poste(ou: &Path, serveur: &Url, c: &ConfigDiagnostic) -> R<Result<C
                 Err(e) => return Ok(Err(e)),
             };
             if !cle_de_poste(&r.cle) {
-                return Ok(Err(ErreurFilet::filet(format!("le serveur de l'éditeur a répondu : {}/poste n'a pas rendu une identité de poste.", serveur), None)));
+                return Ok(Err(ErreurFilet::filet(socle::cite!("le serveur de l'éditeur a répondu : {}/poste n'a pas rendu une identité de poste.", serveur), None)));
             }
             let posee = socle::marche::faire(|| -> R<Result<(NumeroDePoste, socle::secret::Secret), ErreurFilet>> {
                 let mut c = lire_config(ou)?;
@@ -1396,7 +1403,7 @@ fn client_du_poste(ou: &Path, serveur: &Url, c: &ConfigDiagnostic) -> R<Result<C
 fn identite_connue(c: &ConfigDiagnostic, serveur: &Url) -> Result<Option<(NumeroDePoste, socle::secret::Secret)>, ErreurFilet> {
     match (&c.poste, &c.cle, &c.serveur) {
         (Some(n), Some(k), Some(s)) if cle_de_poste(k) && s.texte().trim_end_matches('/') == serveur.texte() => Ok(Some((n.clone(), k.clone()))),
-        _ if c.identite_illisible() => Err(ErreurFilet::filet("l'identité de ce poste ne se lit pas dans sa configuration : rien ne part tant qu'elle n'est pas corrigée.".to_string(), None)),
+        _ if c.identite_illisible() => Err(ErreurFilet::filet(PhraseQuiCite::mots("l'identité de ce poste ne se lit pas dans sa configuration : rien ne part tant qu'elle n'est pas corrigée."), None)),
         _ => Ok(None),
     }
 }
@@ -1516,7 +1523,7 @@ fn marquer(racine: &Path, cles: &[(CleDIncident, Moment)], parties: &[Ligne]) ->
 pub struct BilanIncidents {
     pub envoyes: usize,
     pub reste: usize,
-    pub erreur: Option<String>,
+    pub erreur: Option<PhraseMasquee>,
     pub occupe: bool,
 }
 
@@ -1561,7 +1568,7 @@ fn passage(racine: &Path, client: &Client, bilan: &mut BilanIncidents, tentes: &
             let r = match client.rapporter(&contenu) {
                 Ok(r) => r,
                 Err(e) => {
-                    bilan.erreur = Some(e.dite());
+                    bilan.erreur = Some(e.dite().masquee());
                     break;
                 }
             };
@@ -1590,7 +1597,7 @@ pub fn envoyer(racine: &Path) -> BilanIncidents {
     let c = match lire_config(racine) {
         Ok(c) => c,
         Err(e) => {
-            bilan.erreur = Some(e.phrase.dite());
+            bilan.erreur = Some(e.phrase.masquee());
             return bilan;
         }
     };
@@ -1598,7 +1605,7 @@ pub fn envoyer(racine: &Path) -> BilanIncidents {
         Some(true) => {}
         Some(false) => return bilan,
         None => {
-            bilan.erreur = Some(ENVOI_ILLISIBLE.to_string());
+            bilan.erreur = Some(PhraseMasquee::mots(ENVOI_ILLISIBLE));
             return bilan;
         }
     }
@@ -1606,18 +1613,18 @@ pub fn envoyer(racine: &Path) -> BilanIncidents {
         Ok(v) if v.is_empty() => return bilan,
         Ok(_) => {}
         Err(e) => {
-            bilan.erreur = Some(e.phrase.dite());
+            bilan.erreur = Some(e.phrase.masquee());
             return bilan;
         }
     }
     let client = match canal_de(racine, &c) {
         Ok(Canal::Pret(client)) => client,
         Ok(Canal::Panne(e)) => {
-            bilan.erreur = Some(e.dite());
+            bilan.erreur = Some(e.dite().masquee());
             return bilan;
         }
         Err(e) => {
-            bilan.erreur = Some(e.phrase.dite());
+            bilan.erreur = Some(e.phrase.masquee());
             return bilan;
         }
     };
@@ -1631,11 +1638,11 @@ pub fn envoyer(racine: &Path) -> BilanIncidents {
         match Verrou::prendre(&p.with_file_name(".envoi.verrou"), &marque, socle::verrou::DELAI_VERROU) {
             Ok(Ok(_verrou)) => {
                 if let Err(e) = passage(racine, &client, &mut bilan, &mut tentes) {
-                    bilan.erreur = Some(e.phrase.dite());
+                    bilan.erreur = Some(e.phrase.masquee());
                 }
             }
             Ok(Err(socle::verrou::Verrouille { .. })) => bilan.occupe = true,
-            Err(m) => bilan.erreur = Some(m.phrase.dite()),
+            Err(m) => bilan.erreur = Some(m.phrase.masquee()),
         }
         if bilan.occupe || bilan.erreur.is_some() || tentes.len() >= MAX_PAR_PASSAGE {
             break;
@@ -1644,14 +1651,14 @@ pub fn envoyer(racine: &Path) -> BilanIncidents {
             Ok(v) if v.is_empty() => break,
             Ok(_) => {}
             Err(e) => {
-                bilan.erreur = Some(e.phrase.dite());
+                bilan.erreur = Some(e.phrase.masquee());
                 break;
             }
         }
     }
     match en_attente(racine) {
         Ok(v) => bilan.reste = v.len(),
-        Err(e) if bilan.erreur.is_none() => bilan.erreur = Some(e.phrase.dite()),
+        Err(e) if bilan.erreur.is_none() => bilan.erreur = Some(e.phrase.masquee()),
         Err(_) => {}
     }
     bilan

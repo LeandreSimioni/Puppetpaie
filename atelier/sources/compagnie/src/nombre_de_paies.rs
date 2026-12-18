@@ -35,6 +35,7 @@ use std::path::Path;
 use droit::contexte::Contexte;
 use socle::date::Jour;
 use socle::echec::R;
+use socle::forme::PhraseMasquee;
 use socle::mois::Annee;
 
 use crate::incidents::{self, AnneeRetenue, Canal, NumeroDePoste};
@@ -128,52 +129,52 @@ pub(crate) fn empechement_de(racine: &Path, envoi: Option<bool>) -> R<Option<&'s
 /// "erreur"}` -- `erreur` non vide quand le passage suivant recommencera.
 pub fn envoyer_si_du(ctx: &Contexte) -> BilanDesPaies {
     let racine = ctx.racine.as_path();
-    let bilan = |annee: Option<Annee>, envoye: bool, paies: Option<usize>, raison: &str, erreur: &str| BilanDesPaies {
+    let bilan = |annee: Option<Annee>, envoye: bool, paies: Option<usize>, raison: &str, erreur: Option<PhraseMasquee>| BilanDesPaies {
         annee,
         envoye,
         paies,
         raison: (!raison.is_empty()).then(|| raison.to_string()),
-        erreur: (!erreur.is_empty()).then(|| erreur.to_string()),
+        erreur,
     };
     // La configuration du signalement, lue une fois : l'interrupteur, les annees parties, le client.
     let c = match incidents::lire_config(racine) {
         Ok(c) => c,
-        Err(e) => return bilan(None, false, None, "", &e.phrase),
+        Err(e) => return bilan(None, false, None, "", Some(e.phrase.masquee())),
     };
     match empechement_de(racine, c.envoi_lu()) {
-        Ok(Some(r)) => return bilan(None, false, None, r, ""),
+        Ok(Some(r)) => return bilan(None, false, None, r, None),
         Ok(None) => {}
-        Err(e) => return bilan(None, false, None, "", &e.phrase),
+        Err(e) => return bilan(None, false, None, "", Some(e.phrase.masquee())),
     }
     if crate::bridage::est_bride() {
-        return bilan(None, false, None, "logiciel bride", "");
+        return bilan(None, false, None, "logiciel bride", None);
     }
     let annee = match annee_due(ctx.aujourdhui) {
         Ok(Some(a)) => a,
-        Ok(None) => return bilan(None, false, None, "pas avant le 16 janvier", ""),
-        Err(e) => return bilan(None, false, None, "", &e.phrase),
+        Ok(None) => return bilan(None, false, None, "pas avant le 16 janvier", None),
+        Err(e) => return bilan(None, false, None, "", Some(e.phrase.masquee())),
     };
     match parties(&c) {
-        Ok(Some(p)) if p.contains_key(&annee) => return bilan(Some(annee), false, None, "deja parti", ""),
+        Ok(Some(p)) if p.contains_key(&annee) => return bilan(Some(annee), false, None, "deja parti", None),
         Ok(_) => {}
-        Err(e) => return bilan(Some(annee), false, None, "", &e.phrase),
+        Err(e) => return bilan(Some(annee), false, None, "", Some(e.phrase.masquee())),
     }
     let client = match incidents::canal_de(racine, &c) {
         Ok(Canal::Pret(c)) => c,
-        Ok(Canal::Panne(e)) => return bilan(Some(annee), false, None, "", &e.dite()),
-        Err(e) => return bilan(Some(annee), false, None, "", &e.phrase),
+        Ok(Canal::Panne(e)) => return bilan(Some(annee), false, None, "", Some(e.dite().masquee())),
+        Err(e) => return bilan(Some(annee), false, None, "", Some(e.phrase.masquee())),
     };
     let paies = match compter(ctx, annee) {
         Ok(n) => n,
-        Err(e) => return bilan(Some(annee), false, None, "", &format!("compte refuse : {}", e.phrase)),
+        Err(e) => return bilan(Some(annee), false, None, "", Some(socle::cite!("compte refuse : {}", e.phrase).masquee())),
     };
     if let Err(e) = client.compter_paies(annee, paies) {
-        return bilan(Some(annee), false, Some(paies), "", &e.dite());
+        return bilan(Some(annee), false, Some(paies), "", Some(e.dite().masquee()));
     }
     match retenir(racine, annee, paies, &client.poste.0) {
-        Ok(()) => bilan(Some(annee), true, Some(paies), "", ""),
+        Ok(()) => bilan(Some(annee), true, Some(paies), "", None),
         // Parti, mais pas retenu : le passage suivant le renverra, et le serveur remplace la meme annee.
-        Err(e) => bilan(Some(annee), true, Some(paies), "", &e.phrase),
+        Err(e) => bilan(Some(annee), true, Some(paies), "", Some(e.phrase.masquee())),
     }
 }
 
@@ -185,7 +186,7 @@ pub struct BilanDesPaies {
     pub envoye: bool,
     pub paies: Option<usize>,
     pub raison: Option<String>,
-    pub erreur: Option<String>,
+    pub erreur: Option<PhraseMasquee>,
 }
 
 /// Ce que l'ecran « Ce qui est parti chez l'editeur » montre de chaque annee partie, la plus recente en tete : exactement

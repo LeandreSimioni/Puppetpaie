@@ -175,7 +175,7 @@ impl CleDArchive {
         match Systeme::TOUS.into_iter().find(|s| s.texte() == t) {
             Some(s) => Ok(CleDArchive::Du(s)),
             None if t == CleDArchive::DeTous.texte() => Ok(CleDArchive::DeTous),
-            None => Err(refus_avec("Une clé d'archive ne se lit pas : un système (windows, linux, mac) ou tout-systeme.", Lieu { detail: Some(t.to_string()), ..Default::default() })),
+            None => Err(refus_avec("Une clé d'archive ne se lit pas : un système (windows, linux, mac) ou tout-systeme.", Lieu { detail: Some(socle::forme::PhraseMasquee::du_texte(t)), ..Default::default() })),
         }
     }
 }
@@ -292,7 +292,7 @@ impl VersionDuLogiciel {
         let texte = v.trim();
         let nombres = texte
             .split('.')
-            .map(|x| x.parse::<u64>().map_err(|_| refus_avec("Une version ne se lit pas : elle s'écrit en nombres séparés de points.", Lieu { detail: Some(v.to_string()), ..Default::default() })))
+            .map(|x| x.parse::<u64>().map_err(|_| refus_avec("Une version ne se lit pas : elle s'écrit en nombres séparés de points.", Lieu { detail: Some(socle::forme::PhraseMasquee::du_texte(v)), ..Default::default() })))
             .collect::<R<Vec<u64>>>()?;
         Ok(VersionDuLogiciel { texte: texte.to_string(), nombres })
     }
@@ -692,7 +692,7 @@ const PUBLIEE_ILLISIBLE: &str = "La version publiée ne se lit pas : la mise à 
 /// La version publiee (`derniere.json`) qui ne se lit pas : la phrase en mots, la cle a part.
 #[track_caller]
 fn publiee_illisible(cle: &str, detail: impl std::fmt::Display) -> Echec {
-    refus_avec(PUBLIEE_ILLISIBLE, Lieu { fichier: Some(const { socle::fichiers::CheminRelatif::du_moteur(DERNIERE) }), cle: Some(cle.to_string()), detail: Some(detail.to_string()), ..Default::default() })
+    refus_avec(PUBLIEE_ILLISIBLE, Lieu { fichier: Some(const { socle::fichiers::CheminRelatif::du_moteur(DERNIERE) }), cle: Some(cle.to_string()), detail: Some(socle::forme::PhraseMasquee::de_l_erreur(&detail)), ..Default::default() })
 }
 
 /// LA SEULE LECTURE DE `derniere.json` : sa forme (`Publiee`, dont la version), puis ce qu'elle ne dit pas d'elle-meme :
@@ -1242,7 +1242,7 @@ fn dossier_des_fictives(inst: &Path) -> PathBuf {
 #[cfg(not(target_os = "wasi"))]
 fn deballer_les_fictives(octets: &[u8], cible: &Path) -> R<()> {
     let illisible = |classe: socle::echec::Classe, e: &dyn std::fmt::Display| {
-        avec_le_detail(socle::echec::erreur(classe, RECUES_ILLISIBLES), e.to_string())
+        avec_le_detail(socle::echec::erreur(classe, RECUES_ILLISIBLES), socle::forme::PhraseMasquee::de_l_erreur(e))
     };
     let mut z = zip::ZipArchive::new(std::io::Cursor::new(octets)).map_err(|e| illisible(socle::echec::Classe::ArchiveIllisible, &e))?;
     for i in 0..z.len() {
@@ -1250,7 +1250,7 @@ fn deballer_les_fictives(octets: &[u8], cible: &Path) -> R<()> {
         let rel = f
             .enclosed_name()
             .filter(|r| r.starts_with(crate::installation::DOSSIER_FICTIVES))
-            .ok_or_else(|| avec_le_detail(pas_de_l_editeur(), f.name().to_string()))?;
+            .ok_or_else(|| avec_le_detail(pas_de_l_editeur(), socle::forme::PhraseMasquee::du_texte(f.name())))?;
         let chemin = cible.join(rel);
         if f.is_dir() {
             std::fs::create_dir_all(&chemin).map_err(|e| socle::echec::du_disque(&chemin, &e))?;
@@ -1279,7 +1279,7 @@ fn pas_de_l_editeur() -> Echec {
 }
 
 /// `e`, la raison de la machine mise a part (`Lieu::detail`) : l'ecran ne montre que la phrase.
-fn avec_le_detail(mut e: Echec, detail: String) -> Echec {
+fn avec_le_detail(mut e: Echec, detail: socle::forme::PhraseMasquee) -> Echec {
     e.a_part = Some(match e.a_part.take() {
         Some(APart::Lieu(mut l)) => {
             l.detail = Some(detail);
@@ -1449,7 +1449,7 @@ fn au_clic(inst: &Path, demande: DemandeDeFictive, nom: &str, cles: Vec<&'static
                 });
                 if let Err(e) = fil {
                     *g = None;
-                    return Err(avec_le_detail(socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, "Le téléchargement ne démarre pas : cliquez de nouveau ; si cela revient, signalez-le."), e.to_string()));
+                    return Err(avec_le_detail(socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, "Le téléchargement ne démarre pas : cliquez de nouveau ; si cela revient, signalez-le."), socle::forme::PhraseMasquee::de_l_erreur(&e)));
                 }
             }
         }
@@ -1489,7 +1489,7 @@ fn recevoir(inst: &Path, demande: &DemandeDeFictive, cles: &[&str]) -> R<()> {
     let posees = deballer_les_fictives(&octets, &recues).and_then(|()| {
         let fictives = recues.join(crate::installation::DOSSIER_FICTIVES);
         if empreinte_retenue(&fictives)?.as_ref() != Some(&d.fictives.empreinte) {
-            return Err(avec_le_detail(pas_de_l_editeur(), format!("empreinte attendue {}", d.fictives.empreinte)));
+            return Err(avec_le_detail(pas_de_l_editeur(), socle::cite!("empreinte attendue {}", d.fictives.empreinte).masquee()));
         }
         socle::marche::faire(|| poser_les_recues(inst, &fictives, demande))
     });
@@ -1638,14 +1638,14 @@ pub fn poser_les_fictives_pretes(inst: &Path) -> Option<String> {
     let (nouvelle, ancienne) = match (livraison_retenue(&neuves), livraison_retenue(&poste)) {
         (Ok(None), _) => return None,
         (Ok(Some(n)), Ok(a)) => (n, a),
-        (Err(e), _) | (_, Err(e)) => return Some(format!("Compagnies fictives non posees : {}", e.phrase)),
+        (Err(e), _) | (_, Err(e)) => return Some(format!("Compagnies fictives non posees : {}", e.phrase.dite_ici())),
     };
     let Some(empreinte) = nouvelle.empreinte.clone() else {
         return Some("Compagnies fictives non posees : la livraison prete ne dit pas son empreinte.".to_string());
     };
     let avant = dossier_maj(inst).join("fictives-avant");
     if let Err(e) = socle::fichiers::effacer(&avant).and_then(|()| std::fs::create_dir_all(&poste).map_err(|e| socle::echec::du_disque(&poste, &e))) {
-        return Some(format!("Compagnies fictives non posees : {}", e.phrase));
+        return Some(format!("Compagnies fictives non posees : {}", e.phrase.dite_ici()));
     }
     let empreinte_de = |a: &Livraison, nom: &NomDeFichier| a.posees.get(nom).cloned();
     // Un dossier est a la livraison si sa marque dit l'empreinte retenue ; une marque qui ne se lit pas se dit, et le
@@ -1682,7 +1682,7 @@ pub fn poser_les_fictives_pretes(inst: &Path) -> Option<String> {
                     continue;
                 }
                 Err(e) => {
-                    dit.push(format!("{} non posee : {}", nom, e.phrase));
+                    dit.push(format!("{} non posee : {}", nom, e.phrase.dite_ici()));
                     continue;
                 }
             }
@@ -1696,7 +1696,7 @@ pub fn poser_les_fictives_pretes(inst: &Path) -> Option<String> {
             }
             Err(e) => {
                 manque = true;
-                dit.push(format!("{} non remplacee ({})", nom, e.phrase));
+                dit.push(format!("{} non remplacee ({})", nom, e.phrase.dite_ici()));
                 if let Some(e) = ancienne.as_ref().and_then(|a| empreinte_de(a, nom)) {
                     posees.insert(nom.clone(), e);
                 }
@@ -1713,13 +1713,13 @@ pub fn poser_les_fictives_pretes(inst: &Path) -> Option<String> {
             Ok(true) => {}
             Ok(false) => continue,
             Err(e) => {
-                dit.push(format!("{} non retiree : {}", nom, e.phrase));
+                dit.push(format!("{} non retiree : {}", nom, e.phrase.dite_ici()));
                 continue;
             }
         }
         if let Err(e) = ecarter(nom) {
             manque = true;
-            dit.push(format!("{} non retiree ({})", nom, e.phrase));
+            dit.push(format!("{} non retiree ({})", nom, e.phrase.dite_ici()));
             if let Some(e) = ancienne.as_ref().and_then(|a| empreinte_de(a, nom)) {
                 posees.insert(nom.clone(), e);
             }
@@ -1747,11 +1747,11 @@ pub fn poser_les_fictives_pretes(inst: &Path) -> Option<String> {
     }
     let retenue = if manque { ancienne.as_ref().and_then(|a| a.empreinte.clone()) } else { Some(empreinte.clone()) };
     if let Err(e) = ecrire_json(&poste.join(LIVRAISON), &Livraison { empreinte: retenue, posees: posees.clone() }) {
-        dit.push(format!("la livraison retenue ne s'ecrit pas ({}) : le lancement suivant la reposera", e.phrase));
+        dit.push(format!("la livraison retenue ne s'ecrit pas ({}) : le lancement suivant la reposera", e.phrase.dite_ici()));
     }
     for reste in [&avant, &pretes] {
         if let Err(e) = socle::fichiers::effacer(reste) {
-            dit.push(format!("{} ne s'efface pas ({})", reste.display(), e.phrase));
+            dit.push(format!("{} ne s'efface pas ({})", reste.display(), e.phrase.dite_ici()));
         }
     }
     Some(format!(
@@ -1795,13 +1795,13 @@ fn verifier_en(inst: &Path, telecharger_aussi: bool, cles: &[&str], suivi: &Rech
     };
     let courante_ici = match courante(&c) {
         Ok(v) => v,
-        Err(e) => return echec(EchecDeMiseAJour::Introuvable, None, format!("version installee illisible ({})", e.phrase)),
+        Err(e) => return echec(EchecDeMiseAJour::Introuvable, None, format!("version installee illisible ({})", e.phrase.dite_ici())),
     };
     let cour = courante_ici.lue();
     let depot = match reglage(inst) {
         Ok(d) => self::depot(d),
-        Err(e) if calme => return format!("version {} ({} ; nouvel essai au tour suivant)", cour, e.phrase),
-        Err(e) => return echec(EchecDeMiseAJour::ReglageIllisible, None, format!("version {} ({})", cour, e.phrase)),
+        Err(e) if calme => return format!("version {} ({} ; nouvel essai au tour suivant)", cour, e.phrase.dite_ici()),
+        Err(e) => return echec(EchecDeMiseAJour::ReglageIllisible, None, format!("version {} ({})", cour, e.phrase.dite_ici())),
     };
     let d = match derniere_dite(&depot) {
         Ok(d) => d,
@@ -1829,7 +1829,7 @@ fn verifier_en(inst: &Path, telecharger_aussi: bool, cles: &[&str], suivi: &Rech
             return format!("version {} -- la {} est prete", cour, lue);
         }
         Ok(_) => {}
-        Err(e) => noter(inst, &e.phrase),
+        Err(e) => noter(inst, e.phrase.dite_ici()),
     }
     // `moteur maj --sans-telecharger` (le seul appel sans telechargement, sur un suivi que personne ne lit) : la version
     // existe, rien n'est recu. On le dit tel quel, sans pretendre « a jour » ni « prete ».
@@ -2122,11 +2122,11 @@ fn dire_l_installation(inst: &Path, suivi: &Recherche) {
     let mut a = match lire_forme::<Appliquee>(&chemin, "La version installée ne se lit pas : elle ne se dit pas au lancement.") {
         Ok(Some(a)) if !a.vue => a,
         Ok(_) => return,
-        Err(e) => return noter(inst, &e.phrase),
+        Err(e) => return noter(inst, e.phrase.dite_ici()),
     };
     a.vue = true;
     if let Err(e) = ecrire_appliquee(&chemin, &a) {
-        noter(inst, &e.phrase);
+        noter(inst, e.phrase.dite_ici());
     }
     let calcul = a.calcul.trim();
     if calcul.is_empty() {
@@ -2164,7 +2164,7 @@ pub fn redemarrer_pour_mettre_a_jour(inst: &Path, suivi: &Recherche) -> R<Versio
         _ => return Err(refus("Cette version reste en service jusqu'à ce qu'une nouvelle soit prête.")),
     };
     lancer_relais(inst, &v).map_err(|e| {
-        noter(inst, &format!("Mise a jour {} non appliquee : {}", v.lue(), e.phrase));
+        noter(inst, &format!("Mise a jour {} non appliquee : {}", v.lue(), e.phrase.dite_ici()));
         e.reformuler(|m| socle::cite!("La mise à jour ne s'installe pas : {}", m))
     })?;
     noter(inst, &format!("Redemarrage demande pour la mise a jour {}.", v.lue()));
@@ -2343,14 +2343,14 @@ pub fn au_lancement() -> bool {
         Ok(Some(v)) => v,
         Ok(None) => return false,
         Err(e) => {
-            noter(&inst, &format!("Mise a jour non appliquee : {}", e.phrase));
+            noter(&inst, &format!("Mise a jour non appliquee : {}", e.phrase.dite_ici()));
             return false;
         }
     };
     match lancer_relais(&inst, &v) {
         Ok(_) => true,
         Err(e) => {
-            noter(&inst, &format!("Mise a jour {} non appliquee : {}", v.lue(), e.phrase));
+            noter(&inst, &format!("Mise a jour {} non appliquee : {}", v.lue(), e.phrase.dite_ici()));
             false
         }
     }
@@ -2541,7 +2541,7 @@ pub fn relais(args: &[socle::ligne::Argument]) -> std::process::ExitCode {
                 false
             }
             Err(e) => {
-                noter(&inst, &format!("Mise a jour non appliquee : on ne sait pas si le programme qui l'a lancee s'est arrete ({}).", e.phrase));
+                noter(&inst, &format!("Mise a jour non appliquee : on ne sait pas si le programme qui l'a lancee s'est arrete ({}).", e.phrase.dite_ici()));
                 false
             }
         },
@@ -2558,7 +2558,7 @@ pub fn relais(args: &[socle::ligne::Argument]) -> std::process::ExitCode {
         let journal = |t: &str| noter(&inst, t);
         match appliquer_depuis(&maj, &code) {
             Ok(r) => journal(&format!("Mise a jour appliquee : PuppetPaie {} (la precedente est gardee dans .avant/).", r.version.lue())),
-            Err(e) => journal(&format!("Mise a jour non appliquee : {}", e.phrase)),
+            Err(e) => journal(&format!("Mise a jour non appliquee : {}", e.phrase.dite_ici())),
         }
     }
     if let Err(e) = std::process::Command::new(programme(&code, "puppetpaie")).spawn() {
@@ -2641,7 +2641,7 @@ mod tests {
         ECHOUER_SUR.with(|e| *e.borrow_mut() = Some(code.join(".avant").join("EDITION.json")));
         let r = appliquer(&racine);
         ECHOUER_SUR.with(|e| *e.borrow_mut() = None);
-        assert!(r.unwrap_err().phrase.starts_with("la bascule a echoue"));
+        assert!(r.unwrap_err().phrase.dite_ici().starts_with("la bascule a echoue"));
         assert_eq!(courante(&code).unwrap().texte(), "2026.10.09");
         assert_eq!(std::fs::read_to_string(code.join("donnees").join("a.json")).unwrap(), "2026.10.09");
         assert_eq!(std::fs::read_to_string(code.join("interface").join("index.html")).unwrap(), "2026.10.09");

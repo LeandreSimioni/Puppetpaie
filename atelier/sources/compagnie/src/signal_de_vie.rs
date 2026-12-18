@@ -24,6 +24,7 @@ use std::sync::Mutex;
 
 use droit::contexte::Contexte;
 use socle::date::Jour;
+use socle::forme::PhraseMasquee;
 
 use crate::incidents::{self, Canal, NumeroDePoste};
 
@@ -52,20 +53,20 @@ pub fn ce_qui_part(racine: &std::path::Path, envoi: Option<bool>) -> socle::eche
 /// depuis ce processus. Ne leve jamais (l'ouverture n'echoue pas) : rend ce qui s'est passe -- `erreur` non vide quand le
 /// passage suivant recommencera.
 pub fn envoyer_si_du(ctx: &Contexte) -> BilanDeVie {
-    let bilan = |envoye: bool, raison: &str, erreur: &str| BilanDeVie {
+    let bilan = |envoye: bool, raison: &str, erreur: Option<PhraseMasquee>| BilanDeVie {
         envoye,
         raison: (!raison.is_empty()).then(|| raison.to_string()),
-        erreur: (!erreur.is_empty()).then(|| erreur.to_string()),
+        erreur,
     };
     // La configuration du signalement, lue une fois : l'interrupteur, puis le client.
     let c = match incidents::lire_config(&ctx.racine) {
         Ok(c) => c,
-        Err(e) => return bilan(false, "", &e.phrase),
+        Err(e) => return bilan(false, "", Some(e.phrase.masquee())),
     };
     match crate::nombre_de_paies::empechement_de(&ctx.racine, c.envoi_lu()) {
-        Ok(Some(r)) => return bilan(false, r, ""),
+        Ok(Some(r)) => return bilan(false, r, None),
         Ok(None) => {}
-        Err(e) => return bilan(false, "", &e.phrase),
+        Err(e) => return bilan(false, "", Some(e.phrase.masquee())),
     }
     // Le verrou est tenu jusqu'a la fin : deux passages du meme jour ne partent pas ensemble. Un verrou empoisonne garde
     // sa valeur : ce qui est retenu reste juste.
@@ -78,20 +79,20 @@ pub fn envoyer_si_du(ctx: &Contexte) -> BilanDeVie {
     }
     let client = match incidents::canal_de(&ctx.racine, &c) {
         Ok(Canal::Pret(c)) => c,
-        Ok(Canal::Panne(e)) => return bilan(false, "", &e.dite()),
-        Err(e) => return bilan(false, "", &e.phrase),
+        Ok(Canal::Panne(e)) => return bilan(false, "", Some(e.dite().masquee())),
+        Err(e) => return bilan(false, "", Some(e.phrase.masquee())),
     };
     let numero = client.poste.0.clone();
     if partis.as_ref().is_some_and(|(_, v)| v.contains(&numero)) {
-        return bilan(false, "deja parti ce jour", "");
+        return bilan(false, "deja parti ce jour", None);
     }
     match client.signaler_la_vie() {
         Ok(crate::editeur::Vie { ok: true }) => {
             partis.get_or_insert_with(|| (ctx.aujourdhui, Vec::new())).1.push(numero);
-            bilan(true, "", "")
+            bilan(true, "", None)
         }
-        Ok(crate::editeur::Vie { ok: false }) => bilan(false, "", "le serveur n'a pas noté le signal"),
-        Err(e) => bilan(false, "", &e.dite()),
+        Ok(crate::editeur::Vie { ok: false }) => bilan(false, "", Some(PhraseMasquee::mots("le serveur n'a pas noté le signal"))),
+        Err(e) => bilan(false, "", Some(e.dite().masquee())),
     }
 }
 
@@ -101,5 +102,5 @@ pub fn envoyer_si_du(ctx: &Contexte) -> BilanDeVie {
 pub struct BilanDeVie {
     pub envoye: bool,
     pub raison: Option<String>,
-    pub erreur: Option<String>,
+    pub erreur: Option<PhraseMasquee>,
 }

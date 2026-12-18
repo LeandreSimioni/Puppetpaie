@@ -58,7 +58,7 @@ fn vu(d: envois::drive::SousDossier) -> DossierVu {
     let genre = match compagnie.map(|c| IdentiteSurLeDrive::lire(&c)) {
         Some(Ok(i)) => GenreDuDossier::Compagnie(i),
         Some(Err(e)) => {
-            illisible.push(format!("Sa marque ne se lit pas : {}", e.phrase));
+            illisible.push(format!("Sa marque ne se lit pas : {}", e.phrase.dite_ici()));
             GenreDuDossier::Ancien
         }
         None if d.nom == SAUVEGARDE => GenreDuDossier::AncienneSauvegarde,

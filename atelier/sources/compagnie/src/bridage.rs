@@ -78,7 +78,7 @@ fn dit(p: &Path) -> Option<EtatDuBridage> {
         Ok(e) => Some(e.edition),
         // Il ne debloque pas ; le developpeur le saura (le fil du moteur).
         Err(illisible) => {
-            crate::diagnostic::noter_moteur(&format!("bridage : {}", illisible.phrase.masquee()));
+            crate::diagnostic::noter_moteur(socle::cite!("bridage : {}", illisible.phrase).masquee());
             None
         }
     }

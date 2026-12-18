@@ -314,7 +314,7 @@ pub fn restaurer(cible: &Path, depuis: &DossierVu, racine_drive: &str, client: &
                     distants.insert(relatif, Entree { id: d.id.clone(), md5: d.md5.clone(), dossier: dossier.clone() });
                 }
                 Ok(None) => {}
-                Err(e) => resultat.incidents.push(format!("{} : {} Aucun n'est redescendu : ils restent dans le Drive.", relatif, e.echec.phrase)),
+                Err(e) => resultat.incidents.push(format!("{} : {} Aucun n'est redescendu : ils restent dans le Drive.", relatif, e.echec.phrase.dite_ici())),
             }
         }
         let mut par_nom: BTreeMap<String, Vec<IdDrive>> = BTreeMap::new();
@@ -389,7 +389,7 @@ pub fn restaurer(cible: &Path, depuis: &DossierVu, racine_drive: &str, client: &
             Ok(c) => c,
             Err(e) if e.injoignable => {
                 resultat.arret = Some(ArretDeLaRestauration::HorsLigne);
-                resultat.a_retenter.push(format!("{} : {}", relatif, e.echec.phrase));
+                resultat.a_retenter.push(format!("{} : {}", relatif, e.echec.phrase.dite_ici()));
                 break;
             }
             // LE SEUL CLASSEMENT DES ERREURS DE GOOGLE (`envois::drive::sorte`) : ce que Google dit de ce fichier-la ne
@@ -404,12 +404,12 @@ pub fn restaurer(cible: &Path, depuis: &DossierVu, racine_drive: &str, client: &
                     continue;
                 }
                 SorteDErreur::Passagere => {
-                    resultat.a_retenter.push(format!("{} : {}", relatif, e.echec.phrase));
+                    resultat.a_retenter.push(format!("{} : {}", relatif, e.echec.phrase.dite_ici()));
                     continue;
                 }
                 SorteDErreur::Arret { autorisation } => {
                     resultat.arret = Some(if autorisation { ArretDeLaRestauration::AutorisationPerdue } else { ArretDeLaRestauration::RefusDeGoogle });
-                    resultat.a_retenter.push(format!("{} : {}", relatif, e.echec.phrase));
+                    resultat.a_retenter.push(format!("{} : {}", relatif, e.echec.phrase.dite_ici()));
                     break;
                 }
             },
@@ -438,7 +438,7 @@ pub fn restaurer(cible: &Path, depuis: &DossierVu, racine_drive: &str, client: &
                 verifies.insert(relatif.clone());
             }
             Ok(false) => resultat.incidents.push(format!("{} : il est apparu ici pendant la restauration, il est garde tel quel.", relatif)),
-            Err(e) => resultat.a_retenter.push(format!("{} : {}", relatif, e.phrase)),
+            Err(e) => resultat.a_retenter.push(format!("{} : {}", relatif, e.phrase.dite_ici())),
         }
     }
 
@@ -691,14 +691,14 @@ impl MainDeLaReprise {
             MainDeLaReprise::PasPrise(e) => match &vu.main {
                 Ok(Some(m)) => format!(
                     "{} Le poste qui la tient depuis le {} la garde : ce poste ne sauvegarde pas tant qu'il ne la prend pas, par {}.",
-                    e.echec.phrase,
+                    e.echec.phrase.dite_ici(),
                     m.depuis.jour_de_paris().jj_mm(),
                     PRENDRE_LA_MAIN_OU
                 ),
-                Ok(None) => format!("{} Aucun poste ne la tenait : la première sauvegarde de ce poste la prend.", e.echec.phrase),
+                Ok(None) => format!("{} Aucun poste ne la tenait : la première sauvegarde de ce poste la prend.", e.echec.phrase.dite_ici()),
                 Err(illisible) => format!(
                     "{} {} Ce poste ne sauvegarde pas tant qu'il ne la prend pas, par {}.",
-                    e.echec.phrase,
+                    e.echec.phrase.dite_ici(),
                     main_illisible_dite(illisible),
                     PRENDRE_LA_MAIN_OU
                 ),
@@ -713,10 +713,10 @@ impl MainDeLaReprise {
         let MainDeLaReprise::PasPrise(e) = self else {
             return Vec::new();
         };
-        let mut lignes = vec![format!("La main sur le dossier du Drive ne s'est pas prise : {}", e.echec.phrase)];
+        let mut lignes = vec![format!("La main sur le dossier du Drive ne s'est pas prise : {}", e.echec.phrase.dite_ici())];
         if !(e.injoignable || envois::drive::passagere(e) || envois::suites::panne_de_passage(&e.echec)) {
-            if let Err(n) = crate::incidents::depuis_exception(cible, e.echec.classe, &e.echec.phrase, None, "reprise", e.echec.a_part.as_ref(), None, Some(&e.echec.ne), None) {
-                lignes.push(format!("La main pas prise : le journal des incidents ne l'a pas notée : {}", n.phrase));
+            if let Err(n) = crate::incidents::depuis_exception(cible, e.echec.classe, &e.echec.phrase, None, "reprise", socle::masque::DetailMasque::de(&e.echec.a_part), None, Some(&e.echec.ne), None) {
+                lignes.push(format!("La main pas prise : le journal des incidents ne l'a pas notée : {}", n.phrase.dite_ici()));
             }
         }
         lignes

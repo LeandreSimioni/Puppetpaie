@@ -656,7 +656,7 @@ fn empreinte_du_message(corps: &Corps<CaptureQuiPart>) -> socle::fichiers::Empre
 pub struct BilanMessages {
     pub partis: usize,
     pub reste: usize,
-    pub erreur: Option<String>,
+    pub erreur: Option<socle::forme::PhraseMasquee>,
     pub occupe: bool,
 }
 
@@ -672,15 +672,15 @@ pub fn partir(boite: &BoiteDuPoste) -> BilanMessages {
         Err(e) => {
             let reste = match en_ordre(racine) {
                 Ok(l) => l.iter().filter(|l| en_attente(l)).count(),
-                Err(f) => return BilanMessages { partis: 0, reste: 0, erreur: Some(format!("{} {}", e.phrase, f.phrase)), occupe: false },
+                Err(f) => return BilanMessages { partis: 0, reste: 0, erreur: Some(socle::cite!("{} {}", e.phrase, f.phrase).masquee()), occupe: false },
             };
-            BilanMessages { partis: 0, reste, erreur: Some(e.phrase.dite()), occupe: false }
+            BilanMessages { partis: 0, reste, erreur: Some(e.phrase.masquee()), occupe: false }
         }
     }
 }
 
 fn passage(racine: &Path) -> R<BilanMessages> {
-    let bilan = |partis: usize, reste: usize, erreur: Option<String>, occupe: bool| BilanMessages { partis, reste, erreur, occupe };
+    let bilan = |partis: usize, reste: usize, erreur: Option<socle::forme::PhraseMasquee>, occupe: bool| BilanMessages { partis, reste, erreur, occupe };
     let p = chemin_signalements(racine).with_file_name(VERROU_ENVOI);
     if let Some(d) = p.parent() {
         std::fs::create_dir_all(d).map_err(|e| socle::echec::du_disque(&d, &e).reclasser(Classe::Disque))?;
@@ -702,12 +702,12 @@ fn passage(racine: &Path) -> R<BilanMessages> {
         }
         Ok((n, n > 0))
     })?;
-    let Some(attendent) = attendent else { return Ok(bilan(0, 0, Some("La boîte des messages est occupée.".to_string()), false)) };
+    let Some(attendent) = attendent else { return Ok(bilan(0, 0, Some(socle::forme::PhraseMasquee::mots("La boîte des messages est occupée.")), false)) };
     if attendent == 0 {
         return Ok(bilan(0, 0, None, false));
     }
     let mut client = None;
-    let (mut partis, mut tentes, mut panne) = (0, Vec::<IdDeMessage>::new(), None::<String>);
+    let (mut partis, mut tentes, mut panne) = (0, Vec::<IdDeMessage>::new(), None::<socle::forme::PhraseQuiCite>);
     while tentes.len() < PAR_PASSAGE {
         // Le plus ancien qui attend et n'a pas ete tente : un message enregistre pendant le passage part avec lui.
         let lignes = en_ordre(racine)?;
@@ -754,7 +754,7 @@ fn passage(racine: &Path) -> R<BilanMessages> {
             n += 1;
             match (&panne, &l.envoi.erreur) {
                 (Some(p), _) => {
-                    l.envoi.erreur = Some(p.clone());
+                    l.envoi.erreur = Some(p.dite());
                     change = true;
                 }
                 (None, None) if soude => {
@@ -767,8 +767,8 @@ fn passage(racine: &Path) -> R<BilanMessages> {
         Ok((n, change))
     })?;
     match reste {
-        Some(n) => Ok(bilan(partis, n, panne, false)),
-        None => Ok(bilan(partis, attendent - partis, Some("La boîte des messages est occupée.".to_string()), false)),
+        Some(n) => Ok(bilan(partis, n, panne.map(|p| p.masquee()), false)),
+        None => Ok(bilan(partis, attendent - partis, Some(socle::forme::PhraseMasquee::mots("La boîte des messages est occupée.")), false)),
     }
 }
 
@@ -932,10 +932,13 @@ pub fn relever_reponses(poste: &BoiteDuPoste) -> R<usize> {
         }
     }
     if !absents.is_empty() {
-        crate::diagnostic::noter_moteur(&format!(
-            "Réponses de l'éditeur : des messages partis sous l'identité d'une compagnie dont le dossier n'est plus là ne se relèvent pas ({}).",
-            absents.join(", ")
-        ));
+        crate::diagnostic::noter_moteur(
+            socle::cite!(
+                "Réponses de l'éditeur : des messages partis sous l'identité d'une compagnie dont le dossier n'est plus là ne se relèvent pas ({}).",
+                absents.join(", ")
+            )
+            .masquee(),
+        );
     }
     let n = noter_les_reponses(boite, &recues)?;
     match panne {

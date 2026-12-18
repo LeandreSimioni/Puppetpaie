@@ -28,6 +28,7 @@
 use std::collections::BTreeMap;
 use socle::echec::Classe;
 use socle::fichiers::CheminRelatif;
+use socle::forme::PhraseMasquee;
 use socle::grandeurs::Octets;
 use socle::paris::Moment;
 use std::path::{Path, PathBuf};
@@ -191,7 +192,7 @@ const HOMONYMES: &str = "deux fichiers de ce nom dans le Drive : n'en garder qu'
 pub fn cause_de(e: &ErreurGoogle) -> &'static str {
     if envois::drive::passagere(e) {
         GOOGLE_INDISPONIBLE
-    } else if e.echec.classe == Some(Classe::DelaiDepasse) || e.echec.phrase.to_lowercase().contains("timed out") {
+    } else if e.echec.classe == Some(Classe::DelaiDepasse) || e.echec.phrase.dite_ici().to_lowercase().contains("timed out") {
         GOOGLE_MUET
     } else if e.raison == Some(envois::drive::RaisonDeGoogle::DrivePlein) {
         DRIVE_PLEIN
@@ -552,7 +553,7 @@ impl IdentiteSurLeDrive {
         if !texte.strip_prefix(PREFIXE_IDENTITE).is_some_and(|c| socle::fichiers::est_hexa(c, 32)) {
             return Err(socle::echec::refus_avec(
                 "Ce n'est pas la marque qu'écrit PuppetPaie : le dossier a peut-être été changé à la main, ou par une autre application.",
-                socle::echec::Lieu { detail: Some(format!("{} : attendu cie:<32 caracteres hexadecimaux>", socle::fichiers::repr(texte))), ..socle::echec::Lieu::default() },
+                socle::echec::Lieu { detail: Some(PhraseMasquee::du_texte(&socle::fichiers::repr(texte)).puis_mots(" : attendu cie:<32 caracteres hexadecimaux>")), ..socle::echec::Lieu::default() },
             ));
         }
         Ok(IdentiteSurLeDrive(texte.to_string()))
@@ -669,7 +670,7 @@ impl PosteSurLeDrive {
         if !texte.strip_prefix(PREFIXE_POSTE).is_some_and(|c| socle::fichiers::est_hexa(c, 32)) {
             return Err(socle::echec::refus_avec(
                 "Le poste noté sur le Drive ne se lit pas : ce n'est pas ce qu'écrit PuppetPaie.",
-                socle::echec::Lieu { detail: Some(format!("{} : attendu poste:<32 caracteres hexadecimaux>", socle::fichiers::repr(texte))), ..socle::echec::Lieu::default() },
+                socle::echec::Lieu { detail: Some(PhraseMasquee::du_texte(&socle::fichiers::repr(texte)).puis_mots(" : attendu poste:<32 caracteres hexadecimaux>")), ..socle::echec::Lieu::default() },
             ));
         }
         Ok(PosteSurLeDrive(texte.to_string()))
@@ -716,7 +717,7 @@ impl LaMain {
             (None, None) => Ok(None),
             (Some(p), Some(d)) => {
                 let lu: Result<Moment, serde::de::value::Error> = socle::paris::ecrit::minute::deserialize(d.as_str().into_deserializer());
-                let depuis = lu.map_err(|e| socle::echec::refus_avec("La date de la main, notée sur le Drive, ne se lit pas.", socle::echec::Lieu { detail: Some(format!("{} : {}", socle::fichiers::repr(d), e)), ..socle::echec::Lieu::default() }))?;
+                let depuis = lu.map_err(|e| socle::echec::refus_avec("La date de la main, notée sur le Drive, ne se lit pas.", socle::echec::Lieu { detail: Some(PhraseMasquee::du_texte(&socle::fichiers::repr(d)).puis_mots(" : ").puis(PhraseMasquee::de_l_erreur(&e))), ..socle::echec::Lieu::default() }))?;
                 Ok(Some(LaMain { poste: PosteSurLeDrive::lire(p)?, depuis }))
             }
             _ => Err(socle::echec::refus("La main notée sur le Drive est incomplète : le poste sans la date, ou la date sans le poste.")),
@@ -768,7 +769,7 @@ pub const PRENDRE_LA_MAIN_OU: &str = "« Prendre la main » (Configuration › L
 /// sauvegarde le dit ainsi dans ses incidents, la vue du Drive et la reprise de meme.
 pub fn main_illisible_dite(e: &socle::echec::Echec) -> String {
     match e.a_part.as_ref().and_then(socle::echec::APart::lieu).and_then(|l| l.detail.as_ref()) {
-        Some(d) => format!("{} ({})", e.phrase, d),
+        Some(d) => format!("{} ({})", e.phrase.dite_ici(), d.texte()),
         None => e.phrase.dite(),
     }
 }

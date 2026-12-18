@@ -75,7 +75,7 @@ fn noter_ajoute_a_la_fin_et_lire_filtre() {
     texte.push('\n');
     std::fs::write(journal::chemin(&f), texte).unwrap();
     let refus = journal::lu(&f).unwrap_err();
-    assert!(refus.phrase.starts_with("Le journal des envois de la compagnie ne se lit pas : sa ligne 6 est abîmée"), "{:?}", refus);
+    assert!(refus.phrase.dite_ici().starts_with("Le journal des envois de la compagnie ne se lit pas : sa ligne 6 est abîmée"), "{:?}", refus);
     assert!(format!("{:?}", refus).contains("fluxx"), "{:?}", refus);
 }
 

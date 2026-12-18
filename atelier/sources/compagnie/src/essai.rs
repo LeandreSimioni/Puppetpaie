@@ -148,17 +148,17 @@ fn chiffres(t: &str, n: usize) -> bool {
 
 /// Le refus d'une valeur mal formee : la cle et ce qu'il faut, jamais la valeur.
 #[track_caller]
-fn mal_formee(cle: &str, ce_qu_il_faut: &str) -> Echec {
+fn mal_formee(cle: &str, ce_qu_il_faut: impl Into<socle::forme::PhraseMasquee>) -> Echec {
     refus_avec(
         socle::cite!("L'identité de la compagnie d'essai ({}) porte une valeur mal formée. Rien n'est écrit.", socle::forme::Mot(VARIABLE)),
-        socle::echec::Lieu { cle: Some(cle.to_string()), detail: Some(ce_qu_il_faut.to_string()), ..Default::default() },
+        socle::echec::Lieu { cle: Some(cle.to_string()), detail: Some(ce_qu_il_faut.into()), ..Default::default() },
     )
 }
 
 /// La case typee de `t`, ou le refus de sa forme (`droit::fiche::texte_borne!` : les zones de la DPAE), qui ne cite pas la
-/// valeur : la phrase du type l'ouvre entre guillemets, elle en est retiree.
+/// valeur : la phrase du type la cite, et sa forme masquee n'en garde que la forme.
 fn case<T>(cle: &str, lire: fn(&str) -> socle::echec::R<T>, t: &str) -> R<T> {
-    lire(t).map_err(|f| mal_formee(cle, &f.phrase.replace(&format!("« {} »", t), "La valeur")))
+    lire(t).map_err(|f| mal_formee(cle, f.phrase.masquee()))
 }
 
 /// Un texte qui peut etre vide : vide, il n'est pas dit.
@@ -244,7 +244,7 @@ impl Variable {
         for (cle, t, rubriques) in self.rubriques() {
             for r in rubriques {
                 if let Some(pourquoi) = declarations::formats::mauvaise(*r, t)? {
-                    return Err(mal_formee(cle, &format!("ne tient pas dans {} de la DSN : {}", r, pourquoi)));
+                    return Err(mal_formee(cle, socle::cite!("ne tient pas dans {} de la DSN : {}", *r, pourquoi).masquee()));
                 }
             }
         }
@@ -446,14 +446,14 @@ pub fn monter(dossier: &Path, fictive: &str, texte: Option<&str>) -> R<Montage> 
     let texte = texte.filter(|t| !t.trim().is_empty()).ok_or_else(|| {
         refus_avec(
             socle::cite!("{} absente : elle porte l'identite de la compagnie (un objet JSON sur une ligne). La poser dans les reglages de l'environnement, puis ouvrir une nouvelle seance. Rien n'est ecrit.", socle::forme::Mot(VARIABLE)),
-            socle::echec::Lieu { detail: Some("ses cles : moteur essai monter --aide".to_string()), ..Default::default() },
+            socle::echec::Lieu { detail: Some(socle::forme::PhraseMasquee::mots("ses cles : moteur essai monter --aide")), ..Default::default() },
         )
     })?;
     let id = Identite::lire(texte)?;
     if let Some(d) = depot_englobant(dossier)? {
         return Err(refus_avec(
             "Ce dossier est dans un dépôt Git ou une installation de PuppetPaie : la compagnie d'essai porte l'identité d'une vraie compagnie, elle se monte hors de tout dépôt (par exemple dans le dossier temporaire, le défaut). Rien n'est écrit.",
-            socle::echec::Lieu { chemin: Some(dossier.to_string_lossy().into_owned()), detail: Some(format!("dans {}", d.to_string_lossy())), ..Default::default() },
+            socle::echec::Lieu { chemin: Some(dossier.to_string_lossy().into_owned()), detail: Some(socle::forme::PhraseMasquee::mots("dans ").puis(socle::forme::PhraseMasquee::du_texte(&d.to_string_lossy()))), ..Default::default() },
         ));
     }
     let existe = dossier.exists();

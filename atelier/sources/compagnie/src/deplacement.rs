@@ -326,7 +326,7 @@ pub fn verifier(inst: &Path, vers: &Path) -> R<Verdict> {
 fn pas_d_ecriture(lieu: &Path, e: &std::io::Error) -> socle::echec::Echec {
     socle::echec::refus_avec(
         "On ne peut pas écrire dans ce dossier. Rien n'a changé.",
-        socle::echec::Lieu { chemin: Some(lieu.to_string_lossy().into_owned()), detail: Some(e.to_string()), ..socle::echec::Lieu::default() },
+        socle::echec::Lieu { chemin: Some(lieu.to_string_lossy().into_owned()), detail: Some(socle::forme::PhraseMasquee::de_l_erreur(e)), ..socle::echec::Lieu::default() },
     )
 }
 
@@ -451,7 +451,7 @@ fn phrase_en_cours(au_travail: &R<bool>) -> socle::forme::PhraseQuiCite {
         Ok(false) => "Le déplacement du logiciel s'est arrêté avant la fin : ouvrir le logiciel le finit, ou remet tout à l'ancien endroit.".into(),
         Err(e) => socle::cite!(
             "Le logiciel se déplace, et l'on ne sait pas si le déplacement travaille encore ({}) : rien ne s'y ouvre ; réessayer dans un moment.",
-            e.phrase.trim_end_matches('.')
+            e.phrase.clone().sans_point_final()
         ),
     }
 }
@@ -468,8 +468,8 @@ pub fn en_cours_dit(inst: &Path) -> Option<(String, Vec<String>)> {
     match ici(inst, None) {
         Ok(Ici::Rien) => None,
         Ok(Ici::Lu(ec)) => Some((phrase_en_cours(&relais_au_travail()).dite(), vec![de_vers(&ec)])),
-        Ok(Ici::Illisible(e)) => Some((format!("{} ({}.)", ILLISIBLE, e.phrase.trim_end_matches('.')), vec![format!("Ce journal : {}.", dit(&chez_l_utilisateur(EN_COURS)))])),
-        Err(e) => Some((format!("On ne sait pas si ce logiciel se déplace : {}", e.phrase), Vec::new())),
+        Ok(Ici::Illisible(e)) => Some((format!("{} ({}.)", ILLISIBLE, e.phrase.dite_ici().trim_end_matches('.')), vec![format!("Ce journal : {}.", dit(&chez_l_utilisateur(EN_COURS)))])),
+        Err(e) => Some((format!("On ne sait pas si ce logiciel se déplace : {}", e.phrase.dite_ici()), Vec::new())),
     }
 }
 
@@ -480,7 +480,7 @@ pub fn refuser_s_il_se_deplace(inst: &Path, racine: Option<&Path>) -> R<()> {
         Ici::Rien => Ok(()),
         Ici::Lu(ec) => Err(socle::echec::refus_avec(
             phrase_en_cours(&relais_au_travail()),
-            socle::echec::Lieu { chemin: Some(ec.de.to_string_lossy().into_owned()), detail: Some(format!("vers {}", ec.vers.to_string_lossy())), ..socle::echec::Lieu::default() },
+            socle::echec::Lieu { chemin: Some(ec.de.to_string_lossy().into_owned()), detail: Some(socle::forme::PhraseMasquee::mots("vers ").puis(socle::forme::PhraseMasquee::du_texte(&ec.vers.to_string_lossy()))), ..socle::echec::Lieu::default() },
         )),
         Ici::Illisible(e) => Err(socle::echec::refus_avec(
             ILLISIBLE,
@@ -515,7 +515,7 @@ fn retenir(fin: &Dernier) {
     if let Some(ou) = fin.ou() {
         noter(ou, &format!("Deplacement : {}", fin.phrase));
         if let Err(e) = ecrit {
-            noter(ou, &format!("Deplacement : ce qui s'est passe ne se retient pas ({}).", e.phrase));
+            noter(ou, &format!("Deplacement : ce qui s'est passe ne se retient pas ({}).", e.phrase.dite_ici()));
         }
     }
 }
@@ -599,12 +599,12 @@ pub fn en_cours_au_lancement() -> bool {
         Ok(Ici::Lu(ec)) => match relais_au_travail() {
             Ok(false) => match lancer_relais(&inst) {
                 Ok(()) => return true,
-                Err(e) => format!("{} Le relais qui le reprend ne se lance pas : {} {}", phrase_en_cours(&Ok(false)), e.phrase, de_vers(&ec)),
+                Err(e) => format!("{} Le relais qui le reprend ne se lance pas : {} {}", phrase_en_cours(&Ok(false)).dite_ici(), e.phrase.dite_ici(), de_vers(&ec)),
             },
-            autre => format!("{} {}", phrase_en_cours(&autre), de_vers(&ec)),
+            autre => format!("{} {}", phrase_en_cours(&autre).dite_ici(), de_vers(&ec)),
         },
-        Ok(Ici::Illisible(e)) => format!("{} ({}) Ce journal : {}.", ILLISIBLE, e.phrase.trim_end_matches('.'), dit(&chez_l_utilisateur(EN_COURS))),
-        Err(e) => format!("On ne sait pas si ce logiciel se déplace : {} Rien ne s'ouvre ; réessayer dans un moment.", e.phrase),
+        Ok(Ici::Illisible(e)) => format!("{} ({}) Ce journal : {}.", ILLISIBLE, e.phrase.dite_ici().trim_end_matches('.'), dit(&chez_l_utilisateur(EN_COURS))),
+        Err(e) => format!("On ne sait pas si ce logiciel se déplace : {} Rien ne s'ouvre ; réessayer dans un moment.", e.phrase.dite_ici()),
     };
     dire(&texte);
     true
@@ -620,8 +620,8 @@ pub fn au_lancement() -> bool {
         Ok(Some(d)) => d,
         Err(e) => {
             let pourquoi = match socle::fichiers::effacer(&dossier_maj(&inst).join(DEMANDE)) {
-                Ok(()) => format!("{} Elle est effacée : redemander.", e.phrase),
-                Err(x) => format!("{} Elle ne s'efface pas non plus ({}).", e.phrase, x.phrase),
+                Ok(()) => format!("{} Elle est effacée : redemander.", e.phrase.dite_ici()),
+                Err(x) => format!("{} Elle ne s'efface pas non plus ({}).", e.phrase.dite_ici(), x.phrase.dite_ici()),
             };
             retenir(&Dernier::maintenant(&inst, &inst, Issue::Reste, pourquoi));
             return false;
@@ -630,7 +630,7 @@ pub fn au_lancement() -> bool {
     match partir(&inst, &d.vers) {
         Ok(()) => true,
         Err(e) => {
-            retenir(&Dernier::reste(&inst, &d.vers, &e.phrase));
+            retenir(&Dernier::reste(&inst, &d.vers, e.phrase.dite_ici()));
             false
         }
     }
@@ -705,7 +705,7 @@ pub fn relais(args: &[socle::ligne::Argument]) -> std::process::ExitCode {
     let verrou = match fichier_du_verrou().and_then(|f| f.lock().map(|()| f).map_err(|e| socle::refus!("Le verrou du déplacement ne se prend pas : {}", e))) {
         Ok(f) => f,
         Err(e) => {
-            dire(&format!("Le logiciel ne se déplace pas : {}", e.phrase));
+            dire(&format!("Le logiciel ne se déplace pas : {}", e.phrase.dite_ici()));
             return std::process::ExitCode::FAILURE;
         }
     };
@@ -714,7 +714,7 @@ pub fn relais(args: &[socle::ligne::Argument]) -> std::process::ExitCode {
         Ok(None) => return std::process::ExitCode::SUCCESS,
         Err(e) => {
             drop(verrou);
-            dire(&format!("{} ({}) Ce journal : {}.", ILLISIBLE, e.phrase.trim_end_matches('.'), dit(&chez_l_utilisateur(EN_COURS))));
+            dire(&format!("{} ({}) Ce journal : {}.", ILLISIBLE, e.phrase.dite_ici().trim_end_matches('.'), dit(&chez_l_utilisateur(EN_COURS))));
             return std::process::ExitCode::FAILURE;
         }
     };
@@ -724,14 +724,14 @@ pub fn relais(args: &[socle::ligne::Argument]) -> std::process::ExitCode {
     let arrete = match crate::maj::attendre_fin(lanceur, &de) {
         Ok(true) => Ok(()),
         Ok(false) => Err("le programme qui l'a lancé ne s'est pas arrêté.".to_string()),
-        Err(e) => Err(format!("on ne sait pas si le programme qui l'a lancé s'est arrêté ({}).", e.phrase)),
+        Err(e) => Err(format!("on ne sait pas si le programme qui l'a lancé s'est arrêté ({}).", e.phrase.dite_ici())),
     };
     let fin = match arrete {
         // Rien n'a ete touche par ce relais : ce qui est ou se lit sur le disque, pas dans le journal.
         Err(pourquoi) => match rien_n_est_parti(&ec) {
             Ok(true) => Dernier::reste(&de, &vers, &pourquoi),
             Ok(false) => Dernier::coupe(&de, &vers, &pourquoi, "rien n'a été repris, une partie est dans le nouveau dossier"),
-            Err(e) => Dernier::coupe(&de, &vers, &pourquoi, &format!("rien n'a été repris, et ce qui est où ne se lit pas ({})", e.phrase.trim_end_matches('.'))),
+            Err(e) => Dernier::coupe(&de, &vers, &pourquoi, &format!("rien n'a été repris, et ce qui est où ne se lit pas ({})", e.phrase.dite_ici().trim_end_matches('.'))),
         },
         Ok(()) => reprendre(ec),
     };
@@ -744,13 +744,13 @@ pub fn relais(args: &[socle::ligne::Argument]) -> std::process::ExitCode {
             Err(e) => Err(format!(
                 "{} Le journal du déplacement ne s'efface pas ({}) : l'effacer, puis ouvrir le logiciel. Ce journal : {}.",
                 fin.phrase,
-                e.phrase.trim_end_matches('.'),
+                e.phrase.dite_ici().trim_end_matches('.'),
                 dit(&chez_l_utilisateur(EN_COURS))
             )),
             Ok(()) => {
                 for d in [&de, &vers] {
                     if let Err(e) = demarquer(d) {
-                        noter(ou, &format!("Deplacement : la marque du deplacement ne s'efface pas ({}).", e.phrase));
+                        noter(ou, &format!("Deplacement : la marque du deplacement ne s'efface pas ({}).", e.phrase.dite_ici()));
                     }
                 }
                 Ok(ou.to_path_buf())
@@ -782,7 +782,7 @@ fn commencer(mut ec: DeplacementEnCours) -> Dernier {
         let vers = match verifier(&de, &ec.vers) {
             Ok(Verdict::Possible(v)) => v,
             Ok(Verdict::DejaLa) => return Dernier::reste(&de, &ec.vers, "c'est déjà là qu'il est."),
-            Err(e) => return Dernier::reste(&de, &ec.vers, &e.phrase),
+            Err(e) => return Dernier::reste(&de, &ec.vers, e.phrase.dite_ici()),
         };
         ec.vers = vers.clone();
         let preparer = || -> R<(bool, Vec<PathBuf>)> {
@@ -802,13 +802,13 @@ fn commencer(mut ec: DeplacementEnCours) -> Dernier {
                 ec.cree = cree;
                 ec.noms = noms;
             }
-            Err(e) => return Dernier::reste(&de, &vers, &e.phrase),
+            Err(e) => return Dernier::reste(&de, &vers, e.phrase.dite_ici()),
         }
         ec.etape = Etape::Renommage;
         if let Err(e) = ecrire_en_cours(&ec) {
             return match revenir(&ec, false) {
-                Ok(()) => Dernier::reste(&de, &vers, &e.phrase),
-                Err(ou) => Dernier::coupe(&de, &vers, &e.phrase, &ou),
+                Ok(()) => Dernier::reste(&de, &vers, e.phrase.dite_ici()),
+                Err(ou) => Dernier::coupe(&de, &vers, e.phrase.dite_ici(), &ou),
             };
         }
         let mut refuse = None;
@@ -890,7 +890,7 @@ fn reprendre(mut ec: DeplacementEnCours) -> Dernier {
             ec.noms = noms;
             cotes
         }
-        Err(e) => return Dernier::coupe(&de, &vers, arrete, &format!("rien n'est touché : ce qui est où ne se lit pas ({})", e.phrase.trim_end_matches('.'))),
+        Err(e) => return Dernier::coupe(&de, &vers, arrete, &format!("rien n'est touché : ce qui est où ne se lit pas ({})", e.phrase.dite_ici().trim_end_matches('.'))),
     };
     let dans_le_neuf = cotes.iter().filter(|(_, n)| *n).count();
     let dans_l_ancien = cotes.iter().filter(|(a, _)| *a).count();
@@ -927,8 +927,8 @@ fn reprendre(mut ec: DeplacementEnCours) -> Dernier {
 fn finir_les_renommages(ec: DeplacementEnCours) -> Dernier {
     if let Err(e) = dossier_sur_le_disque(&ec.vers).and_then(|()| dossier_sur_le_disque(&ec.de)).and_then(|()| repointer(&ec.de, &ec.vers)) {
         return match revenir(&ec, true) {
-            Ok(()) => Dernier::reste(&ec.de, &ec.vers, &e.phrase),
-            Err(ou) => Dernier::coupe(&ec.de, &ec.vers, &e.phrase, &ou),
+            Ok(()) => Dernier::reste(&ec.de, &ec.vers, e.phrase.dite_ici()),
+            Err(ou) => Dernier::coupe(&ec.de, &ec.vers, e.phrase.dite_ici(), &ou),
         };
     }
     effacer_l_ancien(&ec)
@@ -961,7 +961,7 @@ fn revenir(ec: &DeplacementEnCours, pointeurs: bool) -> Result<(), String> {
     let mut fautes = Vec::new();
     if pointeurs {
         if let Err(e) = repointer(vers, de) {
-            fautes.push(format!("ce qui pointait vers {} n'y pointe plus entier ({})", dit(de), e.phrase));
+            fautes.push(format!("ce qui pointait vers {} n'y pointe plus entier ({})", dit(de), e.phrase.dite_ici()));
         }
     }
     let mut la_bas = Vec::new();
@@ -972,7 +972,7 @@ fn revenir(ec: &DeplacementEnCours, pointeurs: bool) -> Result<(), String> {
             Ok(false) => continue,
             Ok(true) => {}
             Err(e) => {
-                la_bas.push(format!("{} ({})", nom.to_string_lossy(), e.phrase.trim_end_matches('.')));
+                la_bas.push(format!("{} ({})", nom.to_string_lossy(), e.phrase.dite_ici().trim_end_matches('.')));
                 continue;
             }
         }
@@ -984,7 +984,7 @@ fn revenir(ec: &DeplacementEnCours, pointeurs: bool) -> Result<(), String> {
                 continue;
             }
             Err(e) => {
-                la_bas.push(format!("{} ({})", nom.to_string_lossy(), e.phrase.trim_end_matches('.')));
+                la_bas.push(format!("{} ({})", nom.to_string_lossy(), e.phrase.dite_ici().trim_end_matches('.')));
                 continue;
             }
         }
@@ -997,7 +997,7 @@ fn revenir(ec: &DeplacementEnCours, pointeurs: bool) -> Result<(), String> {
     }
     if fautes.is_empty() {
         if let Err(e) = demarquer(vers) {
-            noter(de, &format!("Deplacement : la marque du nouveau dossier ne s'efface pas ({}).", e.phrase));
+            noter(de, &format!("Deplacement : la marque du nouveau dossier ne s'efface pas ({}).", e.phrase.dite_ici()));
         }
     }
     if ec.cree {

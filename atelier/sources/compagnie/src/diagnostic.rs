@@ -350,7 +350,7 @@ fn construire(racine: &Path) -> Personnes {
                     ajouter(noms, format!("salarié n°{}", numero_de(&fiche, rang)), &mut inconnues);
                 }
             }
-            Err(e) => inconnues = Some(format!("les fiches des salariés ne se lisent pas ({})", e.phrase)),
+            Err(e) => inconnues = Some(format!("les fiches des salariés ne se lisent pas ({})", e.phrase.masquee())),
         }
     }
     let entreprise = droit::contexte::ENTREPRISE.dans(racine);
@@ -370,7 +370,7 @@ fn construire(racine: &Path) -> Personnes {
                 }
                 ajouter(noms, "compagnie".to_string(), &mut inconnues);
             }
-            Err(e) => inconnues = Some(format!("la fiche de l'employeur ne se lit pas ({})", e.phrase)),
+            Err(e) => inconnues = Some(format!("la fiche de l'employeur ne se lit pas ({})", e.phrase.masquee())),
         }
     }
     tous.sort_by_key(|m| std::cmp::Reverse(m.len()));
@@ -497,13 +497,13 @@ fn forme_nir(s: &str) -> String {
             (Ok(attendue), Ok(k)) if attendue == k => "NIR présent, clé valide".to_string(),
             (Ok(_), Ok(_)) => "NIR présent, clé invalide".to_string(),
             (Ok(_), Err(e)) => format!("NIR présent, clé illisible ({})", e),
-            (Err(e), _) => format!("NIR présent, illisible ({})", e.phrase),
+            (Err(e), _) => format!("NIR présent, illisible ({})", e.phrase.masquee()),
         };
     }
     if lisible(&c) {
         return match cle_nir(&c) {
             Ok(_) => "NIR présent (13 car.), sans clé".to_string(),
-            Err(e) => format!("NIR présent, illisible ({})", e.phrase),
+            Err(e) => format!("NIR présent, illisible ({})", e.phrase.masquee()),
         };
     }
     if c.len() <= 2 && c.chars().all(|x| x.is_ascii_digit()) {
@@ -885,8 +885,10 @@ pub fn ecritures(maintenant: u64, n: usize) -> Vec<Ecriture> {
 }
 
 /// Une action du moteur qui n'est pas une route (la veille qui commence un tour, un releve...).
-pub fn noter_moteur(texte: &str) {
-    ajouter(maintenant_ms(), texte.to_string(), format!("moteur|{}", texte));
+/// Son texte part a l'editeur : il ne se prend que masque (`socle::forme::PhraseMasquee`).
+pub fn noter_moteur(texte: socle::forme::PhraseMasquee) {
+    let t = texte.texte();
+    ajouter(maintenant_ms(), t.to_string(), format!("moteur|{}", t));
 }
 
 /// CE QUE LA PAGE DIT D'ELLE-MEME a son chargement (`ditDeLaPage`, js/tuyau.js) : l'ecran, la fenetre, l'echelle, la
@@ -977,7 +979,7 @@ fn page_vue() -> &'static Mutex<Option<PageDite>> {
 pub fn noter_gestes(racine: &Path, texte: &str, au_fil: &dyn Fn(Option<&str>, &str) -> String) {
     let lot: LotDeGestes = match socle::forme::lire_texte(texte, "Les gestes de la page ne se lisent pas.") {
         Ok(l) => l,
-        Err(e) => return noter_moteur(&format!("Les gestes de la page ne se lisent pas : {} {:?}", e.phrase.masquee(), e.a_part)),
+        Err(e) => return noter_moteur(e.en_lignes_masquees()),
     };
     let forme = |s: &str, limite: usize| texte_en_forme(Some(racine), s.trim(), limite);
     if let Some(p) = lot.page {
@@ -1089,7 +1091,7 @@ pub fn trace_du_refus(racine: &Path, ne: Option<&socle::echec::Naissance>, debut
     }
     t.push_str("echecs construits avant lui sur ce fil, du plus ancien au plus recent :\n");
     for e in &chaine[debut_chaine..] {
-        t.push_str(&format!("  {}  {}  {}\n", e.ou, e.classe, texte_en_forme(Some(racine), &e.message, 200)));
+        t.push_str(&format!("  {}  {}  {}\n", e.ou, e.classe, texte_en_forme(Some(racine), e.message.texte(), 200)));
     }
     Some(t)
 }
@@ -1256,7 +1258,7 @@ pub fn machine(racine: &Path) -> Machine {
         compagnie: match crate::installation::est_fictive(racine) {
             Ok(true) => "fictive".to_string(),
             Ok(false) => "réelle (non nommée)".to_string(),
-            Err(e) => e.phrase.masquee(),
+            Err(e) => e.phrase.masquee().texte().to_string(),
         },
         langue_systeme: langue,
         duree_lance: socle::temps::ecrit::dite_a_la_seconde(demarrage().elapsed()),

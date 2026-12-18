@@ -507,7 +507,7 @@ mod terminal_unix {
     /// Le refus du terminal, et ce qu'il a dit a part.
     #[track_caller]
     fn refus_du_terminal(phrase: &'static str, detail: impl std::fmt::Display) -> Reponse {
-        Reponse::Refus(refus_avec(phrase, Lieu { detail: Some(detail.to_string()), ..Lieu::default() }))
+        Reponse::Refus(refus_avec(phrase, Lieu { detail: Some(socle::forme::PhraseMasquee::de_l_erreur(&detail)), ..Lieu::default() }))
     }
 
     /// Le refus d'un terminal qui ne masque pas la saisie, et ce qu'il a dit a part.
@@ -663,7 +663,7 @@ mod tests {
         ] {
             let dit = r.expect_err("un mauvais mot de passe ne doit rien ouvrir");
             for secret in [NET, BOITE, LOGICIEL, mauvais] {
-                assert!(!dit.contains(secret), "le refus ne doit nommer aucun mot de passe : {}", dit);
+                assert!(!dit.dite_ici().contains(secret), "le refus ne doit nommer aucun mot de passe : {}", dit.dite_ici());
             }
         }
     }

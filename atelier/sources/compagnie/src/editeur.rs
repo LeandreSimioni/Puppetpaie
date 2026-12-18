@@ -25,6 +25,7 @@ use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
 use socle::echec::{Classe, Echec};
+use socle::forme::PhraseQuiCite;
 use socle::garde_reseau::Url;
 use socle::mois::Annee;
 use envois::transport::Panne;
@@ -53,13 +54,13 @@ pub const DELAI: std::time::Duration = std::time::Duration::from_secs(15);
 #[derive(Debug)]
 pub enum ErreurFilet {
     /// Le serveur ne repond pas, ou refuse : ce qu'il en dit, et son statut HTTP quand il a repondu.
-    Filet { message: String, statut: Option<StatusCode> },
+    Filet { message: PhraseQuiCite, statut: Option<StatusCode> },
     /// Une autre panne, sous sa classe.
     Autre(Echec),
 }
 
 impl ErreurFilet {
-    pub(crate) fn filet(message: String, statut: Option<StatusCode>) -> ErreurFilet {
+    pub(crate) fn filet(message: PhraseQuiCite, statut: Option<StatusCode>) -> ErreurFilet {
         ErreurFilet::Filet { message, statut }
     }
 
@@ -68,11 +69,11 @@ impl ErreurFilet {
         matches!(self, ErreurFilet::Filet { .. })
     }
 
-    /// Ce que le bilan d'un passage en dit.
-    pub fn dite(self) -> String {
+    /// Ce que le bilan d'un passage en dit : la personne la lit (`PhraseQuiCite::dite`), l'editeur la recoit masquee.
+    pub fn dite(self) -> PhraseQuiCite {
         match self {
             ErreurFilet::Filet { message, .. } => message,
-            ErreurFilet::Autre(e) => e.phrase.dite(),
+            ErreurFilet::Autre(e) => e.phrase,
         }
     }
 
@@ -82,7 +83,7 @@ impl ErreurFilet {
         match self {
             ErreurFilet::Filet { message, statut } => socle::echec::Echec {
                 a_part: Some(socle::echec::APart::forme(socle::echec::PanneDUnTiers { detail: None, statut: statut.map(|c| c.as_u16()) })),
-                ..socle::echec::erreur(Classe::Filet, socle::forme::PhraseQuiCite::citee(message))
+                ..socle::echec::erreur(Classe::Filet, message)
             },
             ErreurFilet::Autre(e) => e,
         }
@@ -269,10 +270,10 @@ fn edition_bridee(quoi: &str) -> socle::forme::PhraseQuiCite {
 }
 
 /// Un code de réponse HTTP en mots : son code, et sa phrase quand le code en a une.
-fn statut_dit(code: StatusCode) -> String {
+fn statut_dit(code: StatusCode) -> PhraseQuiCite {
     match PHRASES.iter().find(|(statut, _)| *statut == code) {
-        Some((_, p)) => format!("HTTP Error {}: {}", code.as_str(), p),
-        None => format!("HTTP Error {}", code.as_str()),
+        Some((_, p)) => socle::cite!("HTTP Error {}: {}", code.as_u16(), socle::forme::Mot(*p)),
+        None => socle::cite!("HTTP Error {}", code.as_u16()),
     }
 }
 
@@ -343,27 +344,27 @@ const PHRASES: [(StatusCode, &str); 62] = [
 ];
 
 /// Une panne du transport, en mots.
-fn panne_dite(p: &Panne) -> String {
+fn panne_dite(p: &Panne) -> PhraseQuiCite {
     match p {
         Panne::Statut { code, .. } => statut_dit(*code),
-        Panne::Reseau(raison) => raison.trim_end_matches('.').to_string(),
-        Panne::Brute(e) => e.phrase.trim_end_matches('.').to_string(),
+        Panne::Reseau(raison) => socle::cite!("{}", raison.trim_end_matches('.')),
+        Panne::Brute(e) => e.phrase.clone().sans_point_final(),
     }
 }
 
 /// Ce que le serveur dit d'un refus : son `erreur` ; un corps vide ou qui n'a pas cette forme laisse le statut seul le
 /// dire, et dit pourquoi.
-fn refus_dit(code: StatusCode, corps: &Result<Vec<u8>, Box<Panne>>) -> String {
+fn refus_dit(code: StatusCode, corps: &Result<Vec<u8>, Box<Panne>>) -> PhraseQuiCite {
     let propre = statut_dit(code);
     match corps {
-        Err(p) => format!("{} (corps de la réponse non lu : {})", propre, panne_dite(p)),
+        Err(p) => socle::cite!("{} (corps de la réponse non lu : {})", propre, panne_dite(p)),
         Ok(o) if o.is_empty() => propre,
         Ok(o) => match std::str::from_utf8(o) {
-            Err(e) => format!("{} (corps de la réponse illisible : {})", propre, e),
+            Err(e) => socle::cite!("{} (corps de la réponse illisible : {})", propre, e),
             Ok(t) => match socle::forme::lire_texte::<RefusDuServeur>(t.trim_start_matches('\u{feff}'), "corps de la réponse illisible") {
-                Ok(r) if !r.erreur.is_empty() => r.erreur,
+                Ok(r) if !r.erreur.is_empty() => socle::cite!("{}", r.erreur),
                 Ok(_) => propre,
-                Err(e) => format!("{} ({})", propre, e.phrase.trim_end_matches('.')),
+                Err(e) => socle::cite!("{} ({})", propre, e.phrase.sans_point_final()),
             },
         },
     }
@@ -384,17 +385,17 @@ pub fn poster<C: Serialize + ?Sized, T: DeserializeOwned>(serveur: &Url, action:
             // Une reponse qui ne se lit pas se range avec les pannes de reseau : le passage suivant reessaie.
             let texte = match std::str::from_utf8(&brut) {
                 Ok(t) => t.trim_start_matches('\u{feff}'),
-                Err(e) => return Err(ErreurFilet::filet(format!("le serveur de l'éditeur est injoignable ({}).", e), None)),
+                Err(e) => return Err(ErreurFilet::filet(socle::cite!("le serveur de l'éditeur est injoignable ({}).", e), None)),
             };
             socle::forme::lire_texte::<T>(texte, "réponse illisible")
-                .map_err(|e| ErreurFilet::filet(format!("le serveur de l'éditeur est injoignable ({}).", e.phrase.trim_end_matches('.')), None))
+                .map_err(|e| ErreurFilet::filet(socle::cite!("le serveur de l'éditeur est injoignable ({}).", e.phrase.sans_point_final()), None))
         }
-        Err(Panne::Statut { code, corps, .. }) => Err(ErreurFilet::filet(format!("le serveur de l'éditeur a répondu : {}", refus_dit(code, &corps)), Some(code))),
-        Err(Panne::Reseau(raison)) => Err(ErreurFilet::filet(format!("le serveur de l'éditeur est injoignable ({}).", raison.trim_end_matches('.')), None)),
+        Err(Panne::Statut { code, corps, .. }) => Err(ErreurFilet::filet(socle::cite!("le serveur de l'éditeur a répondu : {}", refus_dit(code, &corps)), Some(code))),
+        Err(Panne::Reseau(raison)) => Err(ErreurFilet::filet(socle::cite!("le serveur de l'éditeur est injoignable ({}).", raison.trim_end_matches('.')), None)),
         Err(Panne::Brute(e)) => match e.classe {
             // Une connexion rompue ou qui ne répond plus : le filet est injoignable.
             Some(Classe::DelaiDepasse | Classe::Reseau) => {
-                Err(ErreurFilet::filet(format!("le serveur de l'éditeur est injoignable ({}).", e.phrase.trim_end_matches('.')), None))
+                Err(ErreurFilet::filet(socle::cite!("le serveur de l'éditeur est injoignable ({}).", e.phrase.sans_point_final()), None))
             }
             _ => Err(ErreurFilet::Autre(e)),
         },
@@ -444,9 +445,9 @@ pub enum OrigineDeLIdentite {
 
 impl OrigineDeLIdentite {
     /// Ce qu'il y a a faire quand le serveur ne reconnait plus l'identite (un 401).
-    fn a_refaire(self) -> String {
+    fn a_refaire(self) -> PhraseQuiCite {
         match self {
-            OrigineDeLIdentite::Diagnostic => REDEMANDER_IDENTITE.to_string(),
+            OrigineDeLIdentite::Diagnostic => PhraseQuiCite::mots(REDEMANDER_IDENTITE),
             #[cfg(feature = "atelier")]
             OrigineDeLIdentite::Atelier => crate::incidents::identite_de_l_atelier_refusee(),
         }
@@ -479,7 +480,7 @@ impl Client {
         let (numero, cle) = &self.poste;
         match poster(&self.serveur, action, &DuPoste { poste: numero, corps }, &[("X-Filet-Cle", cle.devoiler())], delai) {
             Err(ErreurFilet::Filet { message, statut: Some(StatusCode::UNAUTHORIZED) }) => {
-                Err(ErreurFilet::filet(format!("{} {}", message, self.origine.a_refaire()), Some(StatusCode::UNAUTHORIZED)))
+                Err(ErreurFilet::filet(message.puis_mots(" ").puis(self.origine.a_refaire()), Some(StatusCode::UNAUTHORIZED)))
             }
             r => r,
         }

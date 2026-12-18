@@ -246,7 +246,7 @@ fn repondre(ecoute: TcpListener, ici: String, devant: impl Fn() + Send + 'static
 /// Une demande au verrou qui se perd (le demandeur parti, la prise coupee) : le fil du verrou n'a personne a qui la
 /// rendre ; elle se note au journal du moteur (`diagnostic`).
 fn demande_perdue(e: &std::io::Error) {
-    super::diagnostic::noter_moteur(&format!("Une demande au verrou de la fenêtre s'est perdue : {}", e));
+    super::diagnostic::noter_moteur(socle::cite!("Une demande au verrou de la fenêtre s'est perdue : {}", e).masquee());
 }
 
 /// L'ecoute du port `port` ; `None` s'il est tenu (par un autre, ou refuse par le systeme : une plage reservee de Windows).
@@ -284,7 +284,7 @@ pub fn prendre_de(inst: &Path, plage: Plage, devant: impl Fn() + Send + 'static)
         if retenu != Some(k) {
             // Un support en lecture seule ne retient rien (`retenir`) : la fenetre s'ouvre quand meme.
             if let Err(lecture_seule) = retenir(inst, k) {
-                super::diagnostic::noter_moteur(&format!("Le créneau de la fenêtre ne se retient pas : {}", lecture_seule.phrase.masquee()));
+                super::diagnostic::noter_moteur(socle::cite!("Le créneau de la fenêtre ne se retient pas : {}", lecture_seule.phrase).masquee());
             }
         }
         let verrou = repondre(verrou, ici.clone(), devant)?;

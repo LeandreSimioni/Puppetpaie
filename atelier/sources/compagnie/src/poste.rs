@@ -66,7 +66,7 @@ fn pas_ouvert(chemin: &Path, e: &std::io::Error) -> R<String> {
     if !chemin.exists() {
         return Err(socle::echec::refus_avec(
             "Ce fichier n'existe pas : rien à ouvrir.",
-            socle::echec::Lieu { chemin: Some(chemin.to_string_lossy().into_owned()), detail: Some(e.to_string()), ..Default::default() },
+            socle::echec::Lieu { chemin: Some(chemin.to_string_lossy().into_owned()), detail: Some(socle::forme::PhraseMasquee::de_l_erreur(e)), ..Default::default() },
         ));
     }
     let quoi = if chemin.is_dir() {

@@ -177,6 +177,17 @@ impl PhraseQuiCite {
         self.puis(PhraseQuiCite::citee(valeur))
     }
 
+    /// LA MEME, SANS LE POINT QUI LA FINIT, pour la mettre entre parentheses : un point que les mots du logiciel
+    /// portent a la fin ; ce qui est cite n'y change pas.
+    pub fn sans_point_final(self) -> PhraseQuiCite {
+        let mut morceaux = self.morceaux;
+        if let Some(MorceauDePhrase::Mots(t)) = morceaux.last_mut() {
+            let garde = t.trim_end_matches('.').len();
+            t.truncate(garde);
+        }
+        PhraseQuiCite::de(morceaux)
+    }
+
     /// Les phrases `toutes`, l'une apres l'autre, separees des mots `entre` ; aucune : la phrase vide.
     pub fn jointes(toutes: impl IntoIterator<Item = PhraseQuiCite>, entre: &'static str) -> PhraseQuiCite {
         let mut morceaux = Vec::new();

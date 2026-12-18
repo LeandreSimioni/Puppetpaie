@@ -59,7 +59,7 @@ fn reecrire() -> bool {
 
 #[test]
 fn la_lecture_des_messages_des_dates_et_des_pays_rend_l_oracle() {
-    let attendu: Oracle = socle::forme::lire_fichier(&chemin(), "L'oracle de la lecture des courriels ne se lit pas.").unwrap_or_else(|e| panic!("{}", e.phrase));
+    let attendu: Oracle = socle::forme::lire_fichier(&chemin(), "L'oracle de la lecture des courriels ne se lit pas.").unwrap_or_else(|e| panic!("{}", e.phrase.dite_ici()));
     assert!(attendu.messages.len() > 200, "le fichier de cas est complet");
     let messages: Vec<MessageLu> = attendu
         .messages

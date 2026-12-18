@@ -69,7 +69,7 @@ pub fn trace_de_la_dsn(racine: &Path, fichier: &Path) -> R<Option<TraceDeLaDsn>>
             "Cette DSN ne suit plus la norme : elle a changé depuis que le logiciel l'a écrite. Refaites-la. Rien n'est parti.",
             socle::echec::Lieu {
                 chemin: Some(fichier.to_string_lossy().into_owned()),
-                detail: Some(format!("{} (« {} »)", n.genre(), n.ecrit())),
+                detail: Some(socle::cite!("{} (« {} »)", n.genre(), n.ecrit()).masquee()),
                 ..socle::echec::Lieu::default()
             },
         )

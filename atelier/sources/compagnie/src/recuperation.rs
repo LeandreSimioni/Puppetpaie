@@ -184,7 +184,7 @@ fn echanger(racine: &Path, cache: &Path, incidents: Vec<String>) -> Recuperation
         }
         return pas_echangee(e, cache);
     }
-    let reste = socle::fichiers::effacer(&ancienne).err().map(|e| format!("L'ancienne copie de la compagnie ne s'efface pas entière : elle reste cachée et part au prochain lancement ({}).", e.phrase));
+    let reste = socle::fichiers::effacer(&ancienne).err().map(|e| format!("L'ancienne copie de la compagnie ne s'efface pas entière : elle reste cachée et part au prochain lancement ({}).", e.phrase.dite_ici()));
     Recuperation::Echangee { incidents, reste }
 }
 

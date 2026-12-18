@@ -95,9 +95,9 @@ pub fn verifier_secret_avec(ctx: &Contexte, service: &str, authentifier: Authent
         // chose du logiciel : comme au releve (`envois::suites::Suites::panne`), cela ne se note pas.
         Err(p) if p.echec.classe == Some(Classe::Organisme) => {
             let nature = p.dit_un_refus().then_some(crate::incidents::REFUS);
-            let noter = socle::echec::PanneDUnTiers::statut_parlant(p.statut()).then(||crate::incidents::depuis_exception(&ctx.racine, p.echec.classe, &p.echec.phrase, nature, "coffre-verifier", p.echec.a_part.as_ref(), None, Some(&p.echec.ne), None));
+            let noter = socle::echec::PanneDUnTiers::statut_parlant(p.statut()).then(||crate::incidents::depuis_exception(&ctx.racine, p.echec.classe, &p.echec.phrase, nature, "coffre-verifier", socle::masque::DetailMasque::de(&p.echec.a_part), None, Some(&p.echec.ne), None));
             if let Some(Err(n)) = noter {
-                crate::diagnostic::noter_moteur(&format!("La vérification d'un mot de passe ne s'est pas notée au journal des incidents : {}", n.phrase.masquee()));
+                crate::diagnostic::noter_moteur(socle::cite!("La vérification d'un mot de passe ne s'est pas notée au journal des incidents : {}", n.phrase).masquee());
             }
             Ok(Verdict::de(nom, false, p.echec.phrase.dite(), None))
         }

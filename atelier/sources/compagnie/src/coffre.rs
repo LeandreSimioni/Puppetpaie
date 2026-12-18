@@ -24,6 +24,7 @@ use socle::base64::ecrire as base64_ecrire;
 use socle::echec::Classe;
 use socle::json_ascii::dumps;
 use socle::paris::Moment;
+use socle::forme::PhraseMasquee;
 use socle::secret::Secret;
 
 pub const FICHIER: socle::fichiers::NomDeFichier = socle::fichiers::NomDeFichier::du_moteur("coffre.bin");
@@ -997,11 +998,11 @@ impl Coffre {
         let brut = lire_octets(&p)?;
         let lu = match std::str::from_utf8(&brut) {
             Ok(t) => socle::forme::lire_texte::<Contenu>(t, "Le coffre ne se lit pas.").map_err(|m| m.phrase.masquee()),
-            Err(e) => Err(e.to_string()),
+            Err(e) => Err(PhraseMasquee::de_l_erreur(&e)),
         };
         match lu {
             Ok(c) if c.version == VERSION => Ok(Some(c)),
-            Ok(c) => Err(self.refus_de_format(format!("version {}", c.version))),
+            Ok(c) => Err(self.refus_de_format(socle::cite!("version {}", c.version.0).masquee())),
             Err(detail) => Err(self.refus_de_format(detail)),
         }
     }
@@ -1009,7 +1010,7 @@ impl Coffre {
     /// Le refus d'un coffre qui n'est pas au format de cette version : ce qu'il faut reposer ; le chemin et ce qui ne va
     /// pas a part.
     #[track_caller]
-    fn refus_de_format(&self, detail: String) -> Echec {
+    fn refus_de_format(&self, detail: PhraseMasquee) -> Echec {
         let a_part = Lieu { chemin: Some(affiche(&self.chemin())), detail: Some(detail), ..Lieu::default() };
         Echec { a_part: Some(a_part.into()), ..refus(
             "Le coffre n'est pas au format de cette version -- il est plus \
@@ -1419,7 +1420,7 @@ impl Coffre {
         if !existe(&p)? {
             return Ok(None);
         }
-        let illisible = |detail: String| Echec {
+        let illisible = |detail: PhraseMasquee| Echec {
             a_part: Some(Lieu { detail: Some(detail), ..Lieu::default() }.into()),
             ..echec(Classe::CoffreIllisible, "La seance gardee ne se lit pas.")
         };
@@ -1428,7 +1429,7 @@ impl Coffre {
             Err(x) if x.classe == Some(Classe::Coffre) => return Err(illisible(x.phrase.masquee())),
             Err(x) => return Err(x),
         };
-        let texte = String::from_utf8(clair).map_err(|e| illisible(e.to_string()))?;
+        let texte = String::from_utf8(clair).map_err(|e| illisible(PhraseMasquee::de_l_erreur(&e)))?;
         socle::forme::lire_texte(&texte, "La seance gardee ne se lit pas.")
             .map(Some)
             .map_err(|e| e.reclasser(Classe::CoffreIllisible))
