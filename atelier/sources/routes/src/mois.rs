@@ -352,7 +352,8 @@ struct SaisieDuMois {
     /// carte renvoie.
     adresses: Vec<AdresseDeLaCarte>,
     /// LES GESTES DE CHAQUE CARTE de `saisie.engagements`, dans son ordre, tires de son adresse et de ce qui est ecrit,
-    /// sans calcul (`gestes_de_l_objet`, `gestes_du_versement`) : une carte que rien ne calcule les a tous.
+    /// sans calcul (`gestes_de_l_objet`, `gestes_du_versement`) : une carte que rien ne calcule les a tous, sauf
+    /// « Valider l'engagement » quand `a_completer` dit ce qui lui manque.
     gestes: Vec<crate::engagement::GestesDeLaCarte>,
     /// Ce qui manque a chaque engagement de `saisie.engagements` pour se lire, dans son ordre (`null` : rien) : la case
     /// de la fiche de son salarie, une saisie pas finie (`avec_les_lignes_calculees_des_permanents`).
@@ -905,7 +906,7 @@ fn saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois) -> R<S
     let objets: Vec<(AdresseDeLaCarte, engagement::stock::Objet)> = ecran.adresses.iter().cloned().zip(ecran.objets).collect();
     let (mut saisie, lues, mut adresses) = par_date(ctx, saisie, a_completer, ecran.adresses);
     // LES GESTES DE CHAQUE CARTE, tires de son adresse et de ce qui est ecrit (`gestes_de_l_objet`) : aucun calcul ne
-    // les retire.
+    // les retire ; seul ce qui manque a la carte lui ote « Valider l'engagement », plus bas.
     let mut gestes = Vec::with_capacity(adresses.len());
     for a in &adresses {
         let o = objets.iter().find(|(b, _)| b == a).map(|(_, o)| o).ok_or_else(|| erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : une carte du mois n'a pas son engagement."))?;
