@@ -2338,9 +2338,6 @@ thread_local! {
     /// LA LECTURE DU GESTE EN COURS (`geste`) : chaque forme que `partagee` a servie, par son chemin et son type (`None` :
     /// absent).
     static GESTE: RefCell<Option<HashMap<(PathBuf, TypeId), Option<Forme>>>> = const { RefCell::new(None) };
-    /// LA LECTURE DU DERNIER GESTE FINI SUR CE FIL, jusqu'a ce qu'un autre commence : ce que la note de sa charge, faite
-    /// juste apres lui, sait qu'il a lu (`deja_dans_le_geste`).
-    static DERNIER_GESTE: RefCell<Option<HashMap<(PathBuf, TypeId), Option<Forme>>>> = const { RefCell::new(None) };
 }
 
 fn garder_dans_le_geste(cle: (PathBuf, TypeId), f: Option<Forme>) {
@@ -2376,16 +2373,11 @@ pub fn une_fois_par_geste<T: Send + Sync + 'static>(dossier: &Path, calcul: impl
 }
 
 /// CE QUE LE GESTE A DEJA CALCULE SUR LE DOSSIER `dossier` (`une_fois_par_geste`, rangé par son type `T`), sans rien
-/// calculer : celui du geste en cours, sinon celui du dernier geste fini sur ce fil (la note de sa charge le suit) ;
-/// `None` si ce geste ne l'a pas fait, ou si ce qu'il a ecrit depuis l'a defait.
+/// calculer, dans le geste en cours : `None` hors d'un geste, si ce geste ne l'a pas fait, ou si ce qu'il a ecrit depuis
+/// l'a defait. Rien ne se garde d'un geste a l'autre.
 pub fn deja_dans_le_geste<T: Send + Sync + 'static>(dossier: &Path) -> Option<Arc<T>> {
     let cle = (dossier.to_path_buf(), TypeId::of::<T>());
-    let dans = |l: &RefCell<Option<HashMap<(PathBuf, TypeId), Option<Forme>>>>| l.borrow().as_ref().map(|l| l.get(&cle).cloned().flatten());
-    let lu = match GESTE.with(dans) {
-        Some(lu) => lu,
-        None => DERNIER_GESTE.with(dans).flatten(),
-    };
-    lu.and_then(|f| f.downcast::<T>().ok())
+    GESTE.with(|g| g.borrow().as_ref().and_then(|l| l.get(&cle).cloned().flatten())).and_then(|f| f.downcast::<T>().ok())
 }
 
 /// UN GESTE (une route, l'etat d'un mois refait) LIT UNE FOIS ce que la compagnie porte et que `partagee` sert (les
@@ -2405,7 +2397,6 @@ pub fn geste() -> Geste {
         true
     });
     if exterieur {
-        DERNIER_GESTE.with(|d| *d.borrow_mut() = None);
         crate::compteurs::ouvrir_le_geste();
     }
     Geste(exterieur)
@@ -2414,8 +2405,7 @@ pub fn geste() -> Geste {
 impl Drop for Geste {
     fn drop(&mut self) {
         if self.0 {
-            let lu = GESTE.with(|g| g.borrow_mut().take());
-            DERNIER_GESTE.with(|d| *d.borrow_mut() = lu);
+            GESTE.with(|g| *g.borrow_mut() = None);
             crate::compteurs::fermer_le_geste();
         }
     }

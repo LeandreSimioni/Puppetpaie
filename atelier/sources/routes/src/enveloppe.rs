@@ -257,8 +257,9 @@ impl Charge {
     /// masque d'une charge : ce qui en part (`socle::forme::ObjetMasque`) ne repasse pas par le nom de ses cles a la
     /// frontiere. La table des fiches qui ne dit pas une case refuse : la panne remonte, rien ne part a moitie masque.
     /// Un texte qu'un type ouvert lit (la cle d'un spectacle, un code de rubrique, un numero de contrat) part en clair si la
-    /// compagnie `racine` l'a deja sous ce nom (`masque::connue`), entier sinon.
-    pub fn a_noter(&self, route: Route, racine: &std::path::Path) -> R<socle::forme::ObjetMasque> {
+    /// compagnie `racine` l'a deja sous ce nom (`masque::connue`), entier sinon. Elle se masque une fois, sous le geste de
+    /// la route, et voyage dans sa reponse (`Reponse::charge_notee`).
+    pub(crate) fn a_noter(&self, route: Route, racine: &std::path::Path) -> R<socle::forme::ObjetMasque> {
         let champs: Vec<&'static crate::declaration::ChampDuType> = catalogue::FICHES.iter().flat_map(|l| l.iter()).filter(|f| f.route == route).flat_map(|f| f.charge.champs.iter()).collect();
         // La fiche que la charge nomme : ses changements se lisent dans sa table. Un nom qui ne se lit pas (`Err`) ou qu'elle
         // ne donne pas ne dit aucune table : chaque valeur qui en depend se masque entiere (ci-dessous) ; la route, elle,
@@ -731,6 +732,11 @@ impl Refus {
 pub struct Reponse {
     relire: bool,
     issue: Result<Rendue, Refus>,
+    /// SA CHARGE TELLE QU'ELLE SE NOTE (`Charge::a_noter`), masquee dans la marche de la route, sous son geste : ce que le
+    /// geste a lu de la compagnie y dit les noms qu'elle connait (`masque::connue`). Ni la page ni le LLM ne la lisent ;
+    /// elle ne s'ecrit pas (`ReponseEcrite`). Aucune : une reponse que la route n'a pas faite sous son geste
+    /// (`charge_notee`).
+    charge_notee: Option<R<socle::forme::ObjetMasque>>,
 }
 
 /// CE QU'UNE REPONSE RENDUE PORTE : l'objet de la route, et sa phrase, lue une fois a la porte (`Rendu::de`, ou la
@@ -780,7 +786,7 @@ impl<'de> Deserialize<'de> for Reponse {
             (false, None, Some(refus)) => Err(refus),
             _ => return Err(serde::de::Error::custom("une réponse rendue porte son résultat (un objet), une réponse refusée son refus, et rien d'autre")),
         };
-        Ok(Reponse { relire: r.relire, issue })
+        Ok(Reponse { relire: r.relire, issue, charge_notee: None })
     }
 }
 
@@ -802,13 +808,30 @@ impl Reponse {
     /// issue (elle a pu ecrire avant de refuser, ou de tomber) ; et une lecture qui a ecrit au journal des envois
     /// (`au_journal` : un releve qui range des retours).
     fn issue_de(route: Route, issue: Result<Rendue, Refus>, au_journal: bool) -> Reponse {
-        Reponse { relire: au_journal || super::est_une_ecriture(route), issue }
+        Reponse { relire: au_journal || super::est_une_ecriture(route), issue, charge_notee: None }
     }
 
     /// Le refus d'une demande qui n'a pas atteint de route (illisible, mal formee, une route inconnue) : rien ne s'est
     /// ecrit.
     pub fn refusee(refus: Refus) -> Reponse {
-        Reponse { relire: false, issue: Err(refus) }
+        Reponse { relire: false, issue: Err(refus), charge_notee: None }
+    }
+
+    /// LA MEME REPONSE, QUI PORTE SA CHARGE `charge` TELLE QU'ELLE SE NOTE, masquee maintenant : dans la marche de la route
+    /// `route`, sous son geste (`servir_la_route`), seul endroit qui l'appelle.
+    pub(crate) fn avec_sa_charge_notee(self, route: Route, charge: &Charge, racine: &std::path::Path) -> Reponse {
+        Reponse { charge_notee: Some(charge.a_noter(route, racine)), ..self }
+    }
+
+    /// LA CHARGE `charge` DE LA ROUTE `route` TELLE QU'ELLE PART A L'EDITEUR (le fil, l'incident d'un refus) : celle que la
+    /// route a masquee sous son geste ; une route qui a refuse avant d'ouvrir le sien (une demande qui ne se lit pas, le
+    /// logiciel qui se deplace, une route tombee) n'en porte aucune, et sa charge se masque ici, hors de tout geste : rien
+    /// n'y est lu de la compagnie, aucun nom n'y est connu, et chaque texte d'un type ouvert part masque entier.
+    pub fn charge_notee(&self, route: Route, charge: &Charge, racine: &std::path::Path) -> R<socle::forme::ObjetMasque> {
+        match &self.charge_notee {
+            Some(notee) => notee.clone(),
+            None => charge.a_noter(route, racine),
+        }
     }
 
     /// Le refus `refus` de la route `route`, deja dit (la fenetre autour de la route, un refus qu'elle rend tel quel) :

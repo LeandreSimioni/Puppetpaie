@@ -302,7 +302,11 @@ pub(crate) fn servir_la_route(o: &Options, route: Route, charge: &Charge) -> Rep
         Some(Service::EnEscalier(f)) => {
             let _mesure = socle::compteurs::geste_entier();
             let rendu = servir_en_escalier(o, route, charge, f);
-            return marche(|| repondre(o, route, apres_l_ecriture(o, route, rendu), journal_avant));
+            // Sa derniere marche a son geste, sous lequel sa charge se masque (`avec_sa_charge_notee`).
+            return marche(|| {
+                let _geste = socle::forme::geste();
+                avec_sa_charge_notee(o, route, charge, repondre(o, route, apres_l_ecriture(o, route, rendu), journal_avant))
+            });
         }
         Some(Service::EnUneMarche(f)) => Some(f),
         None => None,
@@ -311,8 +315,19 @@ pub(crate) fn servir_la_route(o: &Options, route: Route, charge: &Charge) -> Rep
         // Ce que la compagnie porte (les engagements, leurs paies, les imprevus) se lit une fois par geste
         // (`socle::forme::geste`).
         let _geste = socle::forme::geste();
-        repondre(o, route, apres_l_ecriture(o, route, servir(o, route, charge, f)), journal_avant)
+        avec_sa_charge_notee(o, route, charge, repondre(o, route, apres_l_ecriture(o, route, servir(o, route, charge, f)), journal_avant))
     })
+}
+
+/// LA REPONSE `reponse` DE LA ROUTE, qui porte sa charge telle qu'elle part a l'editeur (`Reponse::charge_notee`),
+/// masquee ici, dans la marche de la route et sous son geste : ce que ce geste a lu dit les noms que la compagnie connait
+/// (`masque::connue`), et rien ne se garde d'un geste a l'autre. Sans compagnie nommee, il n'y a ni fil ni journal ou la
+/// noter.
+fn avec_sa_charge_notee(o: &Options, route: Route, charge: &Charge, reponse: Reponse) -> Reponse {
+    match crate::service::compagnie_nommee(o) {
+        true => reponse.avec_sa_charge_notee(route, charge, &crate::service::racine_de(o)),
+        false => reponse,
+    }
 }
 
 /// APRES UN GESTE QUI ECRIT OU ENGAGE (`refait_ce_qui_l_entoure`), DANS SA MARCHE : les affiches des mois suivis
