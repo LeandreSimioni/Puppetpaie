@@ -48,7 +48,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Montrer les documents du mois de chaque salarié, et à qui ils partiraient.",
         charge: &ChargeEnvoiApercu::CHARGE,
         exemple: r#"{"mois":"2026-11"}"#,
-        rend: "un écran qui s'ouvre en boîte, du mois, ou d'un salarié depuis sa carte (salarie : ses seules paies, ce qui empêche les autres ne l'empêche pas) : titre (le mois, et le nom du salarié d'une carte), fermer ; encarts (d'où partent les courriels ; ce qui empêche les documents de partir ; ce qui est mis de côté, l'adresse qui part, qui n'a pas de courriel ; une compagnie fictive ; comment la liste se lit) ; rangs, un par salarié du mois (titre : son nom ; dit : son courriel quand la boîte est posée, ses pièces, et pour des documents corrigés, ce qui a changé ; pastille : à envoyer, envoyés le, ou corrigés à renvoyer ; actions : ce qui est parti pour lui, documents-partis ; coche : sa case, cle, cochee d'avance quand ses documents ne sont pas partis ou plus à jour, part : salaries) ; gestes (les boutons du bas, sur les salariés cochés, leur case salaries remplie de leur part : imprimer, et envoyer par courriel quand la boîte est posée, principal, demande du mot de passe ; aucun tant que rien n'est prêt)",
+        rend: "un écran qui s'ouvre en boîte, du mois, ou d'un salarié depuis sa carte (salarie : ses seules paies, ce qui empêche les autres ne l'empêche pas) : titre (le mois, et le nom du salarié d'une carte), fermer ; encarts (d'où partent les courriels ; ce qui empêche les documents de partir ; ce qui est mis de côté, l'adresse qui part, qui n'a pas de courriel ; une compagnie fictive ; comment la liste se lit) ; rangs, un par salarié du mois (titre : son nom ; dit : son courriel quand la boîte est posée, ses pièces, et pour des documents corrigés, ce qui a changé ; pastille : à envoyer, envoyés le, corrigés à renvoyer, ou à partir du dernier jour de son travail du mois, qui n'est pas encore venu ; actions : ce qui est parti pour lui, documents-partis ; coche : sa case, cle, cochee d'avance quand ses documents ne sont pas partis ou plus à jour, part : salaries ; aucune avant le dernier jour de son travail du mois, que dit son rang) ; gestes (les boutons du bas, sur les salariés cochés, leur case salaries remplie de leur part : imprimer, et envoyer par courriel quand la boîte est posée, principal, demande du mot de passe ; aucun tant que rien n'est prêt)",
         refus: &[MANQUE, ILLISIBLE, CASE_EXIGEE],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
@@ -249,6 +249,9 @@ struct MessageVu {
     /// Ses documents sont partis et ce qui a change ne se lit pas (`Choix::empeches`) : la phrase de son refus. Rien
     /// ne repart pour lui ; sa case n'est pas cochee.
     empeche: Option<String>,
+    /// Son travail du mois n'est pas fini (`pas_encore`) : le jour a partir duquel ses documents partent. Rien ne part
+    /// pour lui avant ; sa case n'est pas cochable.
+    des_le: Option<socle::date::Jour>,
 }
 
 /// Un depart des documents que la boite ouvre : imprimer, ou envoyer par courriel. Sa case `salaries` se coche parmi les
@@ -304,8 +307,12 @@ impl MessageVu {
         if let Some(phrase) = self.empeche {
             dit.push(format!("Ses documents corrigés ne partent pas, ce qui a changé ne se lit pas. {}", phrase));
         }
-        let coche = crate::ecran::CocheDuRang { cle: self.cle.to_string(), cochee: self.coche, part: ValeursDesDocuments { salaries: vec![self.cle] }, question: None };
-        RangDesDocuments { pastille: Some(self.pastille), actions: self.parti.into_iter().collect(), coche: Some(coche), ..RangDesDocuments::dit(self.nom, dit) }
+        // Son travail du mois n'est pas fini : il n'a pas de case, rien ne part pour lui.
+        if let Some(jour) = self.des_le {
+            dit.push(format!("S{}", &pas_encore_dit(jour)[1..]));
+        }
+        let coche = self.des_le.is_none().then(|| crate::ecran::CocheDuRang { cle: self.cle.to_string(), cochee: self.coche, part: ValeursDesDocuments { salaries: vec![self.cle] }, question: None });
+        RangDesDocuments { pastille: Some(self.pastille), actions: self.parti.into_iter().collect(), coche, ..RangDesDocuments::dit(self.nom, dit) }
     }
 }
 
@@ -719,6 +726,39 @@ fn phrases_de_cote(de_cote: &[engagement::etats::PaieDeCote]) -> Vec<String> {
     de_cote.iter().map(|d| format!("{} Ses documents ne partent pas.", d.phrase())).collect()
 }
 
+/// LES SALARIES DONT LES DOCUMENTS NE PARTENT PAS ENCORE, et le jour a partir duquel ils partent : le dernier jour de
+/// leur travail dans le mois, la fin de la periode que paie chacune de leurs paies (`Engagement::periode_payee` : le
+/// contrat borne au mois), la plus tardive, quand elle est apres aujourd'hui. Le bulletin se remet « lors du paiement du
+/// salaire » (C. trav., L. 3243-2, `atelier/reference/sources/code-du-travail/articles-20261202.md`), et le salaire paie
+/// un travail fait : avant ce jour, rien ne part, ni imprime ni par courriel, et rien ne se note. Le versement de
+/// rappels d'un contrat fini avant son mois (`Engagement::fini_avant_son_mois`) paie un travail deja fait.
+fn pas_encore(ctx: &Contexte, paies: &[engagement::calcul::Paie]) -> R<HashMap<IdSalarie, socle::date::Jour>> {
+    let mut des_le: HashMap<IdSalarie, socle::date::Jour> = HashMap::new();
+    for p in paies.iter().filter(|p| !p.engagement.fini_avant_son_mois()) {
+        let fin = p.engagement.periode_payee()?.fin();
+        let jour = des_le.entry(p.salarie.id.clone()).or_insert(fin);
+        if fin > *jour {
+            *jour = fin;
+        }
+    }
+    des_le.retain(|_, jour| *jour > ctx.aujourdhui);
+    Ok(des_le)
+}
+
+/// Ce que la boite et les departs disent des documents d'un salarie qui ne partent pas encore (`pas_encore`), apres son
+/// nom.
+fn pas_encore_dit(jour: socle::date::Jour) -> String {
+    format!("ses documents partent à partir du {}, le dernier jour de son travail ce mois-ci.", jour.jj_mm_aaaa())
+}
+
+/// Les cles `cles` sans celles dont les documents ne partent pas encore (`pas_encore`), et ce que l'acte en dit, nomme
+/// par `nom`.
+fn sans_ceux_d_apres(cles: Vec<IdSalarie>, des_le: &HashMap<IdSalarie, socle::date::Jour>, nom: impl Fn(&IdSalarie) -> String) -> (Vec<IdSalarie>, Vec<String>) {
+    let (apres, autres): (Vec<IdSalarie>, Vec<IdSalarie>) = cles.into_iter().partition(|c| des_le.contains_key(c));
+    let phrases = apres.iter().filter_map(|c| des_le.get(c).map(|j| format!("{} : {}", nom(c), pas_encore_dit(*j)))).collect();
+    (autres, phrases)
+}
+
 /// `apercu_envoi` : ce que chaque salarie recevrait, sans rien envoyer ; depuis une carte (`salarie`), ce que lui seul
 /// recevrait : seules ses paies se lisent, et ce qui empeche les autres ne l'empeche pas.
 fn envoi_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeEnvoiApercu) -> R<ApercuEnvoi> {
@@ -730,6 +770,8 @@ fn envoi_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeEnv
     let m = Moteur::nouveau(ctx, compagnie);
     let prets = documents_prets(ctx, mois, &paies, seul)?;
     let pret = prets.empechements.is_empty();
+    // Ceux dont le travail du mois n'est pas fini : rien ne part encore pour eux.
+    let des_le = pas_encore(ctx, &paies)?;
     let sorties = documents::DossierDuMois::Sorties.dans(&ctx.racine, mois);
     // A QUI ILS PARTENT : le meme choix que l'envoi (`choisir`).
     let choix = choisir(ctx, compagnie, mois, &paies, crate::redire::preuve(ctx)?)?;
@@ -762,13 +804,16 @@ fn envoi_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeEnv
             let empeche = choix.empeches.get(&x.cle).cloned();
             let parti = partis.get(&x.cle);
             let pieces = x.pieces.iter().map(|p| NomDeFichier::du(p)).collect::<R<Vec<_>>>()?;
-            let pastille = match (renvoi, &empeche, parti) {
+            let jour = des_le.get(&x.cle).copied();
+            let pastille = match (jour, renvoi, &empeche, parti) {
+                // Son travail du mois n'est pas fini : rien ne part encore.
+                (Some(j), _, _, _) => Pastille::de(socle::ecran::EtatDEcran::EnAttente, &format!("à partir du {}", j.jj_mm())),
                 // Un renvoi : des documents corriges, qui remplacent ceux deja partis (a faire partir).
-                (Some(r), _, _) => Pastille::de(socle::ecran::EtatDEcran::AFaire, &format!("documents corrigés — remplacent ceux du {}", r.envoye_le.jj_mm_aaaa())),
+                (None, Some(r), _, _) => Pastille::de(socle::ecran::EtatDEcran::AFaire, &format!("documents corrigés — remplacent ceux du {}", r.envoye_le.jj_mm_aaaa())),
                 // Ce qui a change ne se lit pas : rien ne repart, la phrase de son rang dit pourquoi.
-                (None, Some(_), _) => Pastille::de(socle::ecran::EtatDEcran::Refuse, "ne repartent pas"),
-                (None, None, Some(p)) => Pastille::de(socle::ecran::EtatDEcran::Fait, &format!("envoyés le {}", p.quand.jour().jj_mm())),
-                (None, None, None) => Pastille::de(socle::ecran::EtatDEcran::AFaire, "à envoyer"),
+                (None, None, Some(_), _) => Pastille::de(socle::ecran::EtatDEcran::Refuse, "ne repartent pas"),
+                (None, None, None, Some(p)) => Pastille::de(socle::ecran::EtatDEcran::Fait, &format!("envoyés le {}", p.quand.jour().jj_mm())),
+                (None, None, None, None) => Pastille::de(socle::ecran::EtatDEcran::AFaire, "à envoyer"),
             };
             // Ce qui est deja parti pour lui ce mois-ci, envoi par envoi.
             let charge = crate::etapes::ChargeDuSalarieDuMois { mois, salarie: x.cle.clone() };
@@ -777,11 +822,12 @@ fn envoi_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeEnv
                 // Ce que l'ecran en dit : la sorte de chaque piece, pas son nom de fichier.
                 sortes: pieces.iter().map(|p| crate::historique_mois::rubrique_de(p.texte())).collect(),
                 renvoi: renvoi.is_some(),
-                coche: !choix.a_jour.contains(&x.cle) && empeche.is_none(),
+                coche: !choix.a_jour.contains(&x.cle) && empeche.is_none() && jour.is_none(),
                 pastille,
                 parti,
                 changements: renvoi.into_iter().flat_map(changements_dits).collect(),
                 empeche,
+                des_le: jour,
                 cle: x.cle,
                 nom: x.nom,
                 destinataire: x.destinataire,
@@ -789,14 +835,16 @@ fn envoi_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeEnv
         })
         .collect::<R<_>>()?;
     let demande = crate::coffre::rendue(&ctx.racine, demande_documents(ctx, mois)?)?;
-    // Les departs ouverts : rien ne part tant qu'un empechement reste ou qu'aucun message n'est du.
+    // Les departs ouverts : rien ne part tant qu'un empechement reste ou qu'aucun salarie du mois n'a fini son travail.
     let salaries = vec![crate::declaration::cle!(ChargeDocumentsImprimer, salaries)];
     let coches = ValeursDesDocuments { salaries: messages.iter().filter(|x| x.coche).map(|x| x.cle.clone()).collect() };
-    let offerts = ChoixDesDocuments { salaries: messages.iter().map(|x| crate::ouverture::Choix::de(&x.cle, &x.nom)).collect() };
+    // Ceux dont le travail du mois n'est pas fini ne s'offrent pas : rien ne part encore pour eux.
+    let partants: Vec<&MessageVu> = messages.iter().filter(|x| x.des_le.is_none()).collect();
+    let offerts = ChoixDesDocuments { salaries: partants.iter().map(|x| crate::ouverture::Choix::de(&x.cle, &x.nom)).collect() };
     // Sa charge porte deja les salaries coches a l'ouverture : jouee telle quelle, elle fait partir exactement cela.
     let charge = ChargeDocumentsImprimer { mois, salaries: Some(coches.salaries.clone()) };
     let depart = |route, libelle| GesteDesDocuments::avec_cases(route, charge.clone(), libelle, salaries.clone(), coches.clone(), offerts.clone());
-    let gestes = match (pret && !messages.is_empty(), prets.boite_liee) {
+    let gestes = match (pret && !partants.is_empty(), prets.boite_liee) {
         (false, _) => Vec::new(),
         (true, false) => vec![depart(Route::DocumentsImprimer, IMPRIMER).principal()],
         (true, true) => vec![
@@ -947,8 +995,11 @@ pub(crate) fn documents_imprimer(ctx: &Contexte, compagnie: &VariablesDeLaCompag
         return Err(refus("Aucun salarié coché. Rien n'est imprimé."));
     }
     let choix = choisir(ctx, compagnie, mois, &paies, crate::redire::preuve(ctx)?)?;
-    // Un salarie empeche (ce qui a change ne se lit pas) ne s'imprime pas : l'acte le dit ; les autres s'impriment.
-    let (cles, empeches) = choix.sans_les_empeches(cles, |c| nom_de_la_paie(&paies, c));
+    // Un salarie empeche (ce qui a change ne se lit pas), ou dont le travail du mois n'est pas fini (`pas_encore`), ne
+    // s'imprime pas : l'acte le dit ; les autres s'impriment.
+    let (cles, mut empeches) = choix.sans_les_empeches(cles, |c| nom_de_la_paie(&paies, c));
+    let (cles, apres) = sans_ceux_d_apres(cles, &pas_encore(ctx, &paies)?, |c| nom_de_la_paie(&paies, c));
+    empeches.extend(apres);
     if cles.is_empty() {
         return Err(refus(format!("{} Rien n'est imprimé.", empeches.join(" "))));
     }
@@ -1311,7 +1362,10 @@ pub(crate) fn preparer_envoi(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie,
         Some(s) => cles.into_iter().filter(|c| s.iter().any(|x| c == x)).collect(),
         None => cles,
     };
-    let (cles, empeches) = choix.sans_les_empeches(cles, |c| nom_de_la_paie(&paies, c));
+    let (cles, mut empeches) = choix.sans_les_empeches(cles, |c| nom_de_la_paie(&paies, c));
+    // Un salarie dont le travail du mois n'est pas fini (`pas_encore`) ne part pas encore, coche ou non : l'acte le dit.
+    let (cles, apres) = sans_ceux_d_apres(cles, &pas_encore(ctx, &paies)?, |c| nom_de_la_paie(&paies, c));
+    empeches.extend(apres);
     let cles = match seulement {
         Some(_) => cles,
         None => choix.garder(cles, |c| c),
