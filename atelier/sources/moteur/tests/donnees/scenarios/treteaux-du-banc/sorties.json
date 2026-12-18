@@ -1397,7 +1397,8 @@
               "avenants": [],
               "faits": {}
             },
-            "chapitres_jusqu_a": "2027-11"
+            "chapitres_jusqu_a": "2027-11",
+            "mois_a_completer": true
           },
           "precedente": null,
           "versions": [
