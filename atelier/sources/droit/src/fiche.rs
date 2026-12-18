@@ -4320,9 +4320,10 @@ impl ChampsEntreprise {
         matches!(self.cse.ouvrir(cse).representation_personnel.code(), Some("cse" | "cse_adherent_fnas")).then_some(ExemptionCasc(()))
     }
 
-    /// Le nom de la compagnie tel que l'ecran le dit : le nom d'usage, sinon la raison sociale.
-    pub fn nommee(&self) -> Option<socle::texte::NomDePersonne> {
-        self.nom_affichage.remplie().or_else(|| self.raison_sociale.portee()).map(socle::texte::NomDePersonne::de)
+    /// Le nom de la compagnie tel que l'ecran le dit : le nom d'usage, sinon la raison sociale. Il ne designe personne
+    /// (RGPD, art. 4, 1) : un texte, en clair.
+    pub fn nommee(&self) -> Option<&str> {
+        self.nom_affichage.remplie().or_else(|| self.raison_sociale.portee())
     }
 }
 

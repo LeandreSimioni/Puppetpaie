@@ -1367,7 +1367,7 @@ fn envoyer_dossier(ctx: &Contexte, d: &Dossier<UnFichierParSalarie>, preuve: &Pr
                 ("liste", liste),
                 ("reedition", if ses_pages.is_some_and(|p| p.get(documents::CategorieDeDocument::Contrats.texte()).is_some()) { REEDITION_CONTRATS.to_string() } else { String::new() }),
                 ("signataire", signe.to_string()),
-                ("raison_sociale", ctx.entreprise.nommee().ok_or_else(|| socle::fichiers::manque("raison_sociale"))?.dit().to_string()),
+                ("raison_sociale", ctx.entreprise.nommee().ok_or_else(|| socle::fichiers::manque("raison_sociale"))?.to_string()),
             ],
         );
         messages.push(Message {

@@ -75,9 +75,31 @@ const NOMBRE_EN_TEXTE: &str = "$serde_json::private::Number";
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct DetailMasque(serde_json::Value);
 
+thread_local! {
+    /// Vrai le temps d'ecrire le detail d'un incident (`DetailMasque::de`) : une donnee personnelle y dit le nom de son
+    /// type (`personnel::ecrite`).
+    static EN_MASQUE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Ecrit-on le detail d'un incident (`EN_MASQUE`) ?
+pub(crate) fn en_masque() -> bool {
+    EN_MASQUE.get()
+}
+
+/// Le temps d'ecrire un detail (`EN_MASQUE`) : l'etat d'avant revient en sortant, panique comprise.
+struct EnMasque(bool);
+
+impl Drop for EnMasque {
+    fn drop(&mut self) {
+        EN_MASQUE.set(self.0);
+    }
+}
+
 impl DetailMasque {
-    /// La forme `v`, masquee par ses types. Une forme qui refuse de s'ecrire part avec ce qu'elle a dit, masque.
+    /// La forme `v`, masquee par ses types : une donnee personnelle, le nom de son type (`personnel::ecrite`). Une forme
+    /// qui refuse de s'ecrire part avec ce qu'elle a dit, masque.
     pub fn de<T: serde::Serialize + ?Sized>(v: &T) -> DetailMasque {
+        let _remise = EnMasque(EN_MASQUE.replace(true));
         match v.serialize(Masqueur) {
             Ok(x) => DetailMasque(x),
             Err(ErreurDuMasque(m)) => DetailMasque(serde_json::Value::String(format!("la forme ne s'écrit pas : {}", masquer(&m)))),

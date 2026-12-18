@@ -1095,7 +1095,7 @@ fn cellule_lisible(l: &Ligne, c: &Colonne, genre: SorteDeRangee) -> String {
 }
 
 /// Le nom de la compagnie, s'il est dit.
-pub fn nom_compagnie(ctx: &Contexte) -> Option<socle::texte::NomDePersonne> {
+pub fn nom_compagnie(ctx: &Contexte) -> Option<&str> {
     ctx.entreprise.nommee()
 }
 
@@ -1108,7 +1108,7 @@ fn entete_texte(t: &Tableau, nom: Option<&str>) -> Vec<String> {
 }
 
 fn lire_nom(ctx: Option<&Contexte>) -> Option<String> {
-    ctx.and_then(nom_compagnie).map(|n| n.dit().to_string())
+    ctx.and_then(nom_compagnie).map(str::to_string)
 }
 
 // ---------------------------------------------------------------------- csv

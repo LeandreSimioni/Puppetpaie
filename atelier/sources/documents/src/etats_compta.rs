@@ -695,7 +695,7 @@ const LARGEURS_PNM: [(&str, usize, char); 13] = [
 /// `sage_pnm` : le format 105 caracteres. Avec l'analytique, la ligne generale est suivie d'une ligne de type A.
 fn sage_pnm(ecritures: &[Ecriture], env: &Envoi) -> R<Vec<u8>> {
     let nom = match nom_compagnie(env.ctx) {
-        Some(n) => n.dit().to_string(),
+        Some(n) => n.to_string(),
         None => "Paie".to_string(),
     };
     // Un nom qui ne tient pas laisse la ligne vide : l'export se refuse a la fin (`refus_des_depasses`).

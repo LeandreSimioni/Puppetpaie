@@ -50,7 +50,7 @@ pub struct CorpsDeSignature {
 /// La signature d'une fiche Employeur. `Err` : elle est posee mais trop lourde.
 pub fn de_la_fiche(ent: &droit::fiche::ChampsEntreprise) -> R<Option<Signature>> {
     // Le nom affiche est celui de la case ; vide, celui de la compagnie (Léandre, 24/11/2026, #685).
-    let nom = ent.courriel_nom.portee().map(|n| nom_sur(n.trim())).or_else(|| ent.nommee().map(|n| nom_sur(n.dit().trim())));
+    let nom = ent.courriel_nom.portee().map(|n| nom_sur(n.trim())).or_else(|| ent.nommee().map(|n| nom_sur(n.trim())));
     let brut = ent.courriel_signature.portee().map(str::trim);
     if nom.is_none() && brut.is_none() {
         return Ok(None);

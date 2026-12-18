@@ -78,6 +78,9 @@ enum MorceauDePhrase {
     Citee(String),
     /// Ce qui ne se dit que si l'on peut citer (« , pas le texte « x » »), et ce qui se dit sinon.
     SiCitee { citant: PhraseQuiCite, sinon: String },
+    /// Une donnee personnelle (`personnel::DonneePersonnelle`) : sa valeur pour la personne, le nom de son type pour
+    /// l'editeur.
+    Personnelle { nom: &'static str, dite: String },
 }
 
 /// Comment une `PhraseQuiCite` se dit.
@@ -275,6 +278,8 @@ impl PhraseQuiCite {
                 (MorceauDePhrase::Citee(_), Dire::SansCiter) => out.push_str(SANS_FORME),
                 (MorceauDePhrase::SiCitee { citant, .. }, Dire::Entiere | Dire::Masquee) => out.push_str(&citant.en(dire)),
                 (MorceauDePhrase::SiCitee { sinon, .. }, Dire::SansCiter) => out.push_str(sinon),
+                (MorceauDePhrase::Personnelle { dite, .. }, Dire::Entiere) => out.push_str(dite),
+                (MorceauDePhrase::Personnelle { nom, .. }, Dire::Masquee | Dire::SansCiter) => out.push_str(nom),
             }
         }
         out
@@ -479,21 +484,28 @@ pub const fn gabarit_nomme_juste(g: &str, noms: &[&str]) -> bool {
 pub struct Citation(Vec<MorceauDePhrase>);
 
 impl Citation {
-    /// Tout ce qui n'est ni un NIR, ni un IBAN, ni le nom d'une personne : l'editeur le lit tel quel.
+    /// Tout ce qui n'est pas une donnee personnelle : l'editeur le lit tel quel.
     pub fn en_clair(t: impl std::fmt::Display) -> Citation {
         Citation(vec![MorceauDePhrase::Mots(t.to_string())])
     }
 
-    /// Un NIR, un IBAN, le nom d'une personne : la personne le lit, l'editeur n'en recoit que la forme
-    /// (`masque::masquer`).
+    /// Ce qui designe une personne sans etre une donnee personnelle typee (la cle d'une fiche de salarie) : la personne le
+    /// lit, l'editeur n'en recoit que la forme (`masque::masquer`).
     pub fn masquee(t: impl std::fmt::Display) -> Citation {
         Citation(vec![MorceauDePhrase::Citee(t.to_string())])
+    }
+
+    /// UNE DONNEE PERSONNELLE (`personnel::DonneePersonnelle`), le seul endroit qui la cite : la personne lit sa valeur,
+    /// l'editeur le nom de son type (« prénom »).
+    pub fn personnelle<T: crate::personnel::DonneePersonnelle + ?Sized>(v: &T) -> Citation {
+        let Citation(morceaux) = v.dit().citation();
+        Citation(vec![MorceauDePhrase::Personnelle { nom: v.nom(), dite: PhraseQuiCite::de(morceaux).dite() }])
     }
 }
 
 /// UNE VALEUR QUI SE MET DANS UNE PHRASE (`cite!`) : SON TYPE DIT SI ELLE SE DIT EN CLAIR OU MASQUEE. Un type qui ne
-/// l'implemente pas ne se cite pas : le compilateur refuse. Masques : le NIR, l'IBAN et le nom d'une personne
-/// (`texte::NomDePersonne`) ; tout le reste, texte compris, en clair.
+/// l'implemente pas ne se cite pas : le compilateur refuse. Une donnee personnelle se cite par sa marque
+/// (`Citation::personnelle`) ; tout le reste, texte compris, en clair.
 pub trait Citable {
     fn citation(&self) -> Citation;
 }
@@ -532,13 +544,6 @@ impl Citable for PhraseQuiCite {
 impl Citable for crate::echec::Echec {
     fn citation(&self) -> Citation {
         self.phrase.citation()
-    }
-}
-
-/// Le nom d'une personne : masque (`texte::NomDePersonne`).
-impl Citable for crate::texte::NomDePersonne {
-    fn citation(&self) -> Citation {
-        Citation::masquee(self.dit())
     }
 }
 

@@ -789,7 +789,7 @@ fn configuration(ctx: &Contexte) -> R<ConfigurationDeLaPage> {
     let autres = ctx.etablissements_dits();
     let employeur = droit::fiche::ChampsEntreprise { etablissements: (!autres.is_empty()).then_some(autres), ..ctx.entreprise.clone() };
     // La compagnie se nomme comme sa fiche la montre (comblee : son nom d'affichage se deduit de sa raison sociale).
-    let nom = comblee::<droit::fiche::FicheEntrepriseDatee>(&<droit::fiche::FicheEntrepriseDatee as SorteDeFiche>::retenue(employeur.clone()))?.nommee().map(|n| n.dit().to_string());
+    let nom = comblee::<droit::fiche::FicheEntrepriseDatee>(&<droit::fiche::FicheEntrepriseDatee as SorteDeFiche>::retenue(employeur.clone()))?.nommee().map(str::to_string);
     let mut erreurs = erreurs_de::<droit::fiche::FicheEntrepriseDatee>(ctx, &(), employeur)?;
     for (k, v) in ctx.salaries.iter() {
         erreurs += erreurs_de::<droit::fiche::FicheSalarieDatee>(ctx, k, v.champs.clone())?;

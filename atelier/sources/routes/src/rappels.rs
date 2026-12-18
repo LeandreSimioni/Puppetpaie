@@ -1133,7 +1133,7 @@ fn echeancier(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, rien_n_attend:
     let st = Etat::de(ctx, compagnie)?;
     let courant = st.aujourdhui.mois_civil();
     let (ce_mois, a_venir) = rangees(courant, echeances(&st, rien_n_attend)?)?;
-    let compagnie = ctx.entreprise.nommee().map(|n| n.dit().to_string());
+    let compagnie = ctx.entreprise.nommee().map(str::to_string);
     let (ce_mois_dit, a_venir_dit) = (socle::ecran::compte(ce_mois.len(), "échéance", "échéances"), a_venir.len());
     let phrase = match &compagnie {
         Some(c) => socle::phrase!("{} : {} ce mois-ci, {} à venir.", c, ce_mois_dit, a_venir_dit),

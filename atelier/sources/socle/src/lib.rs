@@ -31,6 +31,7 @@ pub mod nfkc;
 pub(crate) mod num;
 pub mod paris;
 pub mod pays;
+pub mod personnel;
 pub mod piece;
 pub mod processus;
 pub mod secret;

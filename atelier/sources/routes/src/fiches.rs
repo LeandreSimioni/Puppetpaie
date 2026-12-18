@@ -1273,7 +1273,7 @@ pub(crate) fn demander_fiche(ctx: &Contexte, adresse: &droit::fiche::Courriel, p
     };
     verifier_preuve(ctx, Some(preuve), &crate::coffre::demande(&ctx.racine, GESTE_DEMANDER_FICHE)?)?;
 
-    let compagnie = ctx.entreprise.nommee().ok_or_else(|| socle::fichiers::manque("raison_sociale"))?.dit().to_string();
+    let compagnie = ctx.entreprise.nommee().ok_or_else(|| socle::fichiers::manque("raison_sociale"))?.to_string();
     let sg = ctx.entreprise.signataire.exigee("signataire")?;
     let signataire = match sg.prenom_affichage.remplie() {
         Some(p) => p.to_string(),
