@@ -180,6 +180,9 @@ fn verdict_de_la_dpae(embauches: &[EmbaucheDeclaree], retours: &[RetourOrganisme
 #[derive(Debug, Clone)]
 pub struct EtatEmbauche {
     pub quand: InstantOuJour,
+    /// Le mois que porte sa ligne du journal (`depot_acte`, celui de la declaration) : celui ou l'historique la range
+    /// (`journal::filtrer`).
+    pub mois: Option<Mois>,
     pub fichier: Option<NomDeFichier>,
     pub fin: Option<socle::date::Jour>,
     pub passee: bool,
@@ -203,6 +206,7 @@ pub fn etat_des_embauches(lignes: &[Ligne]) -> HashMap<Paire, EtatEmbauche> {
                 paire(&x.salarie, Some(n)),
                 EtatEmbauche {
                     quand: e.quand.clone(),
+                    mois: e.mois,
                     fichier: e.fichier.clone(),
                     fin: x.contrat.fin(),
                     passee: verdict == CompteRenduDuTest::Ok,

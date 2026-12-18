@@ -780,9 +780,9 @@ pub(crate) enum EtapeDuDepot {
 /// Le point d'un engagement sur la ligne DPAE. `RienADeclarer` : un contrat commence avant le logiciel. `AuPremierMois` :
 /// un contrat en cours depuis un mois d'avant (son premier mois) dont la DPAE n'est pas partie ; elle se depose avec son
 /// premier mois (`embauche_due`), ou elle est a faire : la case de ce mois-ci ne la dit ni faite, ni a faire une seconde
-/// fois. `RefuseeEn` : un contrat en cours depuis un mois d'avant dont la DPAE, deposee le mois dit, est revenue
-/// refusee : la case de ce mois-ci le dit, sans alarme, et ouvre l'historique de ce mois-la, ou elle se voit ; c'est la
-/// case du mois de l'embauche qui la dit refusee.
+/// fois. `RefuseeEn` : un contrat en cours depuis un mois d'avant dont la DPAE est revenue refusee ; le mois dit est
+/// celui de sa ligne du journal, ou l'historique la range : la case de ce mois-ci le dit, sans alarme, et ouvre
+/// l'historique de ce mois-la, ou elle se voit.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum PointDpae {
     Fait,
@@ -871,10 +871,12 @@ impl Point {
         // cours depuis un mois d'avant n'a les siens faits que s'ils sont partis : l'engagement se valide en entier, de
         // n'importe lequel de ses mois.
         let dpae_partie = p.etats.dpae.fait.is_some() && !p.etats.dpae.refusee;
-        // UNE DPAE D'UN MOIS D'AVANT REVENUE REFUSEE n'est pas « pas encore déposée » : elle est refusee, au mois ou elle
-        // est partie (`RefuseeEn`).
-        let refusee_en = match (debut, p.etats.dpae.fait) {
-            (DebutDansLeMois::Avant, Some(f)) if p.etats.dpae.refusee => Some(f.jour().mois_civil()),
+        // UNE DPAE D'UN MOIS D'AVANT REVENUE REFUSEE n'est pas « pas encore déposée » : elle est refusee, au mois que porte
+        // sa ligne du journal, celui ou l'historique la range (`RefuseeEn`), et non au mois civil de son depot. Toute
+        // ligne de DPAE porte son mois (`envois::depot_acte`) ; une qui ne le porterait pas ne se range dans aucun
+        // historique, et se lit comme une DPAE pas encore partie.
+        let refusee_en = match (debut, p.etats.dpae.au_journal) {
+            (DebutDansLeMois::Avant, Some(m)) if p.etats.dpae.refusee => Some(m),
             _ => None,
         };
         let contrat_parti = p.etats.signature.parti();
@@ -1017,7 +1019,7 @@ fn colonnes(points: &[Point], dsn_fait: &[bool]) -> Vec<Colonne> {
     let mut cols: Vec<(Option<usize>, Vec<usize>)> = vagues.into_iter().map(|(v, m)| (v.3, m)).collect();
     cols.sort_by_key(|(_, m)| std::cmp::Reverse(points[m[0]].avance(dsn_fait)));
     if let Some((dsn, g)) = cols.first_mut() {
-        let (refusees, reste): (Vec<usize>, Vec<usize>) = g.iter().partition(|i| points[**i].dpae == PointDpae::Refuse);
+        let (refusees, reste): (Vec<usize>, Vec<usize>) = g.iter().partition(|i| matches!(points[**i].dpae, PointDpae::Refuse | PointDpae::RefuseeEn(_)));
         if !refusees.is_empty() && !reste.is_empty() {
             let dsn = *dsn;
             *g = reste;
@@ -1547,6 +1549,8 @@ struct EtatDpae {
     date_changee: Option<DateChangee>,
     a_declarer: bool,
     fait: Option<InstantOuJour>,
+    /// Le mois de sa ligne du journal (`envois::etats::EtatEmbauche::mois`), ou l'historique la range.
+    au_journal: Option<Mois>,
     passee: bool,
     refusee: bool,
     anomalies: Option<Vec<String>>,
@@ -1624,7 +1628,7 @@ impl Etats {
     /// Ceux d'un engagement auquel il manque un fait : rien n'est a declarer, rien n'est parti.
     fn sans_envoi() -> Etats {
         Etats {
-            dpae: EtatDpae { date_changee: None, a_declarer: false, fait: None, passee: false, refusee: false, anomalies: None, certifiee: None },
+            dpae: EtatDpae { date_changee: None, a_declarer: false, fait: None, au_journal: None, passee: false, refusee: false, anomalies: None, certifiee: None },
             signature: Signature { fait: None, par: None, recu: None, caduc: false, contrat_a_refaire: false, pourquoi: "", inconnu: None, avenant: None, attend: None, a_demander: false, a_relever: false, cdi_en_cours: None },
             documents: EtatDocuments { fait: None, caduc: false, pourquoi: "" },
         }
@@ -2693,12 +2697,18 @@ impl<'a> Moteur<'a> {
                 date_changee,
                 a_declarer,
                 fait,
+                au_journal: dpae_v.and_then(|d| d.mois),
                 passee: dpae_v.is_some_and(|d| d.passee),
                 refusee,
                 anomalies: dpae_v.map(|d| d.anomalies.clone()),
                 certifiee: dpae_v.and_then(|d| d.certifiee.clone()),
             };
             let mut signature = etat_signature(papier, g.avenants.get(&k), ailleurs);
+            // EN SAISIE, aucune decision sur ses papiers (`papiers_de`) : ce qui est deja parti de son contrat se lit
+            // comme sur un engagement a completer.
+            if let (None, Some(n)) = (papier, numero) {
+                (signature.fait, signature.par) = contrat_parti_en_saisie(departs, &cle, n);
+            }
             // UN CDI EN COURS N'A PAS D'ETAT DE CONTRAT MENSUEL.
             if nat.mensuelle() && nat.duree_indeterminee && matches!(place, engagement::PlaceDuMois::Dernier | engagement::PlaceDuMois::Milieu) {
                 let signe_en = match signature.recu {
@@ -2777,8 +2787,10 @@ impl<'a> Moteur<'a> {
             let le = |envoi: engagement::departs::Envoi| partis.iter().filter(|d| d.envoi == envoi).map(|d| d.le.clone()).max();
             let g = self.globales()?;
             etats.dpae.fait = le(engagement::departs::Envoi::Dpae);
-            etats.dpae.refusee = g.dpae.get(&(c.clone(), Some(n.clone()))).is_some_and(|d| d.refusee);
-            etats.signature.fait = le(engagement::departs::Envoi::Contrat);
+            let au_journal = g.dpae.get(&(c.clone(), Some(n.clone())));
+            etats.dpae.refusee = au_journal.is_some_and(|d| d.refusee);
+            etats.dpae.au_journal = au_journal.and_then(|d| d.mois);
+            (etats.signature.fait, etats.signature.par) = contrat_parti_en_saisie(departs, c, n);
         }
         Ok(Vue {
             salarie: cle,
@@ -3244,10 +3256,15 @@ impl<'a> Moteur<'a> {
                     Groupe::de(EtatCase::Information, Some(Compte::Nombre(n)), compte, quoi, None, Some(declarer_embauches(premier)))
                 }
                 // UNE DPAE D'UN MOIS D'AVANT, partie et revenue refusee : la case du mois de l'embauche la dit refusee ;
-                // celle-ci le dit sans alarme, et ouvre l'historique du mois ou elle est partie, ou elle se voit.
+                // celle-ci le dit sans alarme, et ouvre l'historique du mois de sa ligne du journal, ou elle se voit.
                 PointDpae::RefuseeEn(parti) => {
-                    let quoi = format!("refusée{} en {}", plur(n, "", "s"), nom_du_mois(parti));
-                    Groupe::de(EtatCase::Information, Some(Compte::Nombre(n)), n.to_string(), quoi, None, Some(historique(parti)))
+                    // Le mois se dit quand ce n'est pas celui qu'on regarde.
+                    let de = if parti == le_mois { String::new() } else { format!(" {}", du_mois(parti)) };
+                    let (compte, quoi) = match n {
+                        1 => (String::new(), format!("embauche{} refusée", de)),
+                        _ => (n.to_string(), format!("embauches{} refusées", de)),
+                    };
+                    Groupe::de(EtatCase::Information, Some(Compte::Nombre(n)), compte, quoi, None, Some(historique(parti)))
                 }
                 PointDpae::ACompleter => a_completer(n),
                 PointDpae::AValider => a_valider(n),
@@ -3707,7 +3724,10 @@ fn carres(p: &Vue, mois: Mois, signee: bool) -> R<Vec<Carre>> {
         };
         let contrat = match pt.contrat {
             PointContrat::Fait if s.recu.is_some() => carre(QuelleEtape::Signature, "Contrat", EtatCase::Fait, format!("Contrat signé {}", le_jour_de(s.recu.map(Moment::jour_de_paris))?), None, None),
-            PointContrat::Fait if s.parti() => carre(QuelleEtape::Signature, "Contrat", EtatCase::Fait, format!("Contrat parti {}", le_jour_de(s.fait.map(InstantOuJour::jour))?), None, None),
+            PointContrat::Fait if s.parti() => {
+                let par_dit = etats::mot_de_la_remise(s.par, etats::PlaceDeLaRemise::Phrase);
+                carre(QuelleEtape::Signature, "Contrat", EtatCase::Fait, format!("Contrat {} {}", par_dit, le_jour_de(s.fait.map(InstantOuJour::jour))?), None, None)
+            }
             autre => attend(QuelleEtape::Signature, "Contrat", autre.attente()),
         };
         return Ok(vec![dpae, contrat, attend(QuelleEtape::Documents, "Documents", pt.documents.attente())]);
@@ -4073,6 +4093,24 @@ pub(crate) const AVENANT_A_REFAIRE: &str = "l'engagement a changé depuis l'envo
 /// La meme, pour un contrat signe hors du logiciel (`engagement::signe_ailleurs`) dont un terme a change.
 pub(crate) const CONTRAT_AILLEURS_A_MODIFIER: &str = "un terme du contrat signé hors de PuppetPaie a changé : un avenant est à faire signer";
 
+/// CE QUI EST PARTI DU CONTRAT D'UN ENGAGEMENT EN SAISIE (`departs`, par son salarie et son numero), qu'aucune decision
+/// sur ses papiers ne dit (`papiers_de` : aucune pour lui) : quand son contrat est parti, et comment son dernier papier
+/// est parti (le carre dit « Contrat envoyé » ou « Contrat imprimé »).
+fn contrat_parti_en_saisie(departs: &engagement::departs::Departs, cle: &IdSalarie, numero: &NumeroContrat) -> (Option<InstantOuJour>, Option<documents::ModeDeRemise>) {
+    let fait = departs.de(cle, numero).iter().filter(|d| d.envoi == engagement::departs::Envoi::Contrat).map(|d| d.le.clone()).max();
+    let par = fait.as_ref().and(departs.papiers(cle, numero).last()).map(remise_du_papier);
+    (fait, par)
+}
+
+/// Comment le papier `d` est parti : par courriel, ou imprime pour etre remis.
+fn remise_du_papier(d: &engagement::departs::Papier) -> documents::ModeDeRemise {
+    if d.par_courriel {
+        documents::ModeDeRemise::Courriel
+    } else {
+        documents::ModeDeRemise::Imprime
+    }
+}
+
 /// La pastille Contrat d'un engagement.
 ///
 /// `papiers` : la seule decision sur ses papiers (`engagement::etats::etat_des_papiers`), et rien d'autre : quand le
@@ -4081,7 +4119,7 @@ pub(crate) const CONTRAT_AILLEURS_A_MODIFIER: &str = "un terme du contrat signé
 /// `avenants` : les avenants partis, tels que leurs lignes les ecrivent, d'ou se lit celui qui attend.
 pub(crate) fn etat_signature(papiers: Option<&EtatDesPapiers>, avenants: Option<&Vec<envois::journal::AvenantParti>>, ailleurs: bool) -> Signature {
     let fait = papiers.and_then(|p| p.dernier.as_ref()).map(|d| d.le);
-    let par = papiers.and_then(|p| p.attend.as_ref().or(p.dernier.as_ref())).map(|d| if d.par_courriel { documents::ModeDeRemise::Courriel } else { documents::ModeDeRemise::Imprime });
+    let par = papiers.and_then(|p| p.attend.as_ref().or(p.dernier.as_ref())).map(remise_du_papier);
     let recu = papiers.and_then(|p| p.contrat_signe.as_ref()).and_then(|c| c.signe);
     let parti = fait.is_some();
     let attend = papiers.and_then(|p| p.attend.as_ref());
