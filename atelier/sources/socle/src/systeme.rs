@@ -1,4 +1,4 @@
-//! LES APPELS AU NOYAU DE WINDOWS : la memoire du poste, le disque libre, l'heritage d'une prise d'ecoute, l'attente de
+//! LES APPELS AU NOYAU DE WINDOWS : la memoire du poste, le temps depuis son demarrage, le disque libre, l'heritage d'une prise d'ecoute, l'attente de
 //! la fin d'un processus, la boite qui dit pourquoi le programme ne s'ouvre pas, le renommage ecrit sur le disque. C'est le seul endroit ou un entier signe est impose par l'exterieur (le `BOOL` de l'API, un
 //! `i32`) et le seul bloc `unsafe` du logiciel : chaque appel rend une valeur typee (des octets, un booleen), et le reste
 //! du logiciel ne voit ni l'API ni ses entiers. L'espace interdit `unsafe_code` (`deny`) : ce module le leve (et la
@@ -47,6 +47,17 @@ pub fn memoire_physique() -> std::io::Result<(u64, u64)> {
         true => Ok((e.physique_totale, e.physique_libre)),
         false => Err(std::io::Error::last_os_error()),
     }
+}
+
+/// Le temps ecoule depuis le demarrage du systeme, en millisecondes (`GetTickCount64`, qui compte aussi la veille et
+/// l'hibernation, et ne revient pas a zero apres un arret en demarrage rapide, qui est une hibernation du noyau).
+#[cfg(windows)]
+pub fn depuis_le_demarrage_ms() -> u64 {
+    extern "system" {
+        fn GetTickCount64() -> u64;
+    }
+    // SAFETY : un appel sans argument, qui ne peut pas echouer.
+    unsafe { GetTickCount64() }
 }
 
 /// Le disque libre la ou vit `p`, en octets, pour l'utilisateur qui appelle ; la raison de l'API sinon.

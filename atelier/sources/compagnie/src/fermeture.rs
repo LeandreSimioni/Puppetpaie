@@ -1,10 +1,13 @@
 //! LA FERMETURE INATTENDUE DE LA FENETRE (Léandre, 18/12/2026 : « Il s'est fermé plusieurs fois », sans qu'aucun incident
 //! ne le dise) : chaque fermeture que la personne n'a pas demandée arrive chez l'éditeur en incident.
 //!
-//! Une fenêtre qui s'ouvre pose son témoin (`TEMOIN`, dans son dossier sur le poste : `instance::dossier_local`) ; elle le
-//! lève en se fermant par son seul chemin (`fermer_proprement` : le bouton, la croix, la mise à jour, le déplacement, la
-//! fin du navigateur). Une fermeture qui ne passe pas par là (une panique, un arrêt du processus, une coupure) le laisse
-//! sur le disque : la fenêtre suivante le trouve, et c'est un incident « fermeture inattendue », noté dans la compagnie
+//! Une fenêtre qui s'ouvre pose son témoin (`temoin_de`, dans son dossier sur le poste : `instance::dossier_local`, sous
+//! le port de sa page, son identité : deux fenêtres qui partagent un dossier, sans créneau réservé, ont chacune le sien) ;
+//! elle le lève en se fermant par son seul chemin (`fermer_proprement` : le bouton, la croix, la mise à jour, le
+//! déplacement, la fin du navigateur). Une fermeture qui ne passe pas par là (une panique, un arrêt du processus, une
+//! coupure) le laisse sur le disque : la fenêtre suivante sur le même port le trouve. Si le système a démarré depuis son
+//! dernier battement, le poste s'est éteint ou a redémarré la fenêtre ouverte, ce que la personne a voulu : le témoin se
+//! lève sans rien dire (`la_precedente`). Sinon, c'est un incident « fermeture inattendue », noté dans la compagnie
 //! qui était ouverte (dès le lancement si elle est encore là, sinon dans la première qui s'ouvre : un incident ne part
 //! que d'une compagnie, `routes::filet`). Le témoin dit ce qu'on en sait : la version, la durée de la séance (jusqu'à la
 //! dernière minute où elle vivait), la dernière panique (son endroit, son message) et les dernières actions du fil
@@ -20,8 +23,10 @@ use serde::{Deserialize, Serialize};
 use socle::echec::R;
 use socle::temps::maintenant_ms;
 
-/// Le témoin de la séance, dans le dossier de la fenêtre sur le poste.
-const TEMOIN: &str = "seance-en-cours.json";
+/// Le témoin de la séance de la fenêtre au port `port`, dans son dossier sur le poste.
+fn temoin_de(dossier: &Path, port: u16) -> PathBuf {
+    dossier.join(format!("seance-en-cours-{}.json", port))
+}
 /// Le témoin se reprend au plus une fois par minute : la durée d'une séance fermée sans prévenir se sait à la minute.
 const TENIR_MS: u64 = 60_000;
 
@@ -49,9 +54,17 @@ struct Panique {
 
 /// Ce que la fenêtre sait de la séance d'avant, qui ne s'est pas fermée : son témoin, ou la phrase qui dit qu'il ne se
 /// lit pas (il s'écrivait quand elle s'est arrêtée).
-enum Precedente {
-    Lue(Temoin),
+enum TemoinLu {
+    Lu(Temoin),
     Illisible(String),
+}
+
+/// LA SEANCE D'AVANT, qui ne s'est pas fermée et dont le poste n'a pas redémarré depuis : son témoin, et, quand on n'a pas
+/// su le dire, pourquoi (`redemarrage_illisible` : l'heure du démarrage du système, ou celle du dernier battement, ne se
+/// lit pas ; l'incident se note alors, et le dit).
+struct Precedente {
+    temoin: TemoinLu,
+    redemarrage_illisible: Option<String>,
 }
 
 /// LA SEANCE DE CETTE FENETRE : son témoin (où il s'écrit, ce qu'il dit) et la séance d'avant, tant qu'elle n'est pas
@@ -78,21 +91,18 @@ fn ecrire(chemin: &Path, t: &Temoin) -> R<()> {
     std::fs::write(chemin, socle::ecriture::json_en_ligne(t)).map_err(|e| socle::echec::du_disque(chemin, &e))
 }
 
-/// AU LANCEMENT DE LA FENETRE (`dossier` : le sien sur le poste) : le témoin d'une séance d'avant dit qu'elle ne s'est
-/// pas fermée ; elle se note tout de suite dans sa compagnie si elle est encore là (`noter_la_precedente`), sinon dans la
-/// première qui s'ouvre. Puis le témoin de cette séance se pose.
-pub fn ouvrir(dossier: &Path) -> R<()> {
-    let chemin = dossier.join(TEMOIN);
+/// AU LANCEMENT DE LA FENETRE (`dossier` : le sien sur le poste ; `port` : celui de sa page) : le témoin d'une séance
+/// d'avant dit qu'elle ne s'est pas fermée ; elle se note tout de suite dans sa compagnie si elle est encore là
+/// (`noter_la_precedente`), sinon dans la première qui s'ouvre. Puis le témoin de cette séance se pose.
+pub fn ouvrir(dossier: &Path, port: u16) -> R<()> {
+    let chemin = temoin_de(dossier, port);
     let precedente = match chemin.is_file() {
         false => None,
-        true => Some(match socle::forme::lire_fichier::<Temoin>(&chemin, "Le témoin de la séance d'avant ne se lit pas.") {
-            Ok(t) => Precedente::Lue(t),
-            Err(e) => Precedente::Illisible(e.phrase.to_string()),
-        }),
+        true => la_precedente(&chemin),
     };
     let ouverte = match &precedente {
-        Some(Precedente::Lue(t)) => t.compagnie.clone().filter(|r| r.is_dir()),
-        Some(Precedente::Illisible(_)) | None => None,
+        Some(Precedente { temoin: TemoinLu::Lu(t), .. }) => t.compagnie.clone().filter(|r| r.is_dir()),
+        Some(Precedente { temoin: TemoinLu::Illisible(_), .. }) | None => None,
     };
     let t = maintenant_ms();
     let temoin = Temoin { debut_ms: t, vu_ms: t, version: crate::incidents::version(), compagnie: None, panique: None, gestes: Vec::new() };
@@ -105,6 +115,67 @@ pub fn ouvrir(dossier: &Path) -> R<()> {
         Some(racine) => noter_la_precedente(&racine),
         None => Ok(()),
     }
+}
+
+/// LE TEMOIN `chemin` D'UNE SEANCE D'AVANT, qui ne s'est pas fermée par son chemin. Le système a démarré après son
+/// dernier battement (`vu_ms`, ou, le témoin illisible, l'heure où il s'est écrit pour la dernière fois) : le poste s'est
+/// éteint ou a redémarré la fenêtre ouverte, ce n'est pas une fermeture inattendue, et rien ne se note (`None`). Sinon,
+/// la séance d'avant ; quand l'une des deux heures ne se lit pas, avec pourquoi.
+fn la_precedente(chemin: &Path) -> Option<Precedente> {
+    let temoin = match socle::forme::lire_fichier::<Temoin>(chemin, "Le témoin de la séance d'avant ne se lit pas.") {
+        Ok(t) => TemoinLu::Lu(t),
+        Err(e) => TemoinLu::Illisible(e.phrase.to_string()),
+    };
+    let battement = match &temoin {
+        TemoinLu::Lu(t) => Ok(t.vu_ms),
+        TemoinLu::Illisible(_) => ecrit_a_ms(chemin),
+    };
+    match battement.and_then(|b| demarrage_du_systeme_ms().map(|d| d > b)) {
+        Ok(true) => None,
+        Ok(false) => Some(Precedente { temoin, redemarrage_illisible: None }),
+        Err(pourquoi) => Some(Precedente { temoin, redemarrage_illisible: Some(pourquoi) }),
+    }
+}
+
+/// L'heure où le fichier `chemin` s'est écrit pour la dernière fois, en millisecondes depuis 1970.
+fn ecrit_a_ms(chemin: &Path) -> Result<u64, String> {
+    let quand = std::fs::metadata(chemin).and_then(|m| m.modified()).map_err(|e| format!("l'heure du témoin ne se lit pas : {}", e))?;
+    let depuis = quand.duration_since(std::time::UNIX_EPOCH).map_err(|e| format!("l'heure du témoin est avant 1970 : {}", e))?;
+    u64::try_from(depuis.as_millis()).map_err(|e| format!("l'heure du témoin ne tient pas : {}", e))
+}
+
+/// L'HEURE DU DEMARRAGE DU SYSTEME, en millisecondes depuis 1970, telle que le système la dit : sous Linux, `btime` de
+/// `/proc/stat` (en secondes) ; sous Windows, l'heure qu'il est moins le temps écoulé depuis le démarrage
+/// (`socle::systeme::depuis_le_demarrage_ms`) ; sous macOS, `kern.boottime` (`sysctl`). Ailleurs, elle ne se lit pas.
+#[cfg(target_os = "linux")]
+fn demarrage_du_systeme_ms() -> Result<u64, String> {
+    let stat = socle::fichiers::texte("/proc/stat").map_err(|e| format!("/proc/stat ne se lit pas : {}", e))?;
+    let s = stat.lines().find_map(|l| l.strip_prefix("btime ")).ok_or_else(|| "/proc/stat ne dit pas btime".to_string())?;
+    let s: u64 = s.trim().parse().map_err(|e| format!("btime de /proc/stat : {}", e))?;
+    Ok(s * 1000)
+}
+
+#[cfg(windows)]
+fn demarrage_du_systeme_ms() -> Result<u64, String> {
+    maintenant_ms().checked_sub(socle::systeme::depuis_le_demarrage_ms()).ok_or_else(|| "l'heure du poste est avant son démarrage".to_string())
+}
+
+#[cfg(target_os = "macos")]
+fn demarrage_du_systeme_ms() -> Result<u64, String> {
+    // « { sec = 1734512345, usec = 123456 } Wed Dec 18 09:12:25 2026 »
+    let o = std::process::Command::new("sysctl").args(["-n", "kern.boottime"]).stdin(std::process::Stdio::null()).output().map_err(|e| format!("sysctl : {}", e))?;
+    let t = String::from_utf8_lossy(&o.stdout).into_owned();
+    let champ = |nom: &str| -> Result<u64, String> {
+        let apres = t.split(&format!("{} = ", nom)).nth(1).ok_or_else(|| format!("kern.boottime ne dit pas {} : {}", nom, t.trim()))?;
+        let chiffres: String = apres.chars().take_while(char::is_ascii_digit).collect();
+        chiffres.parse().map_err(|e| format!("kern.boottime, {} : {}", nom, e))
+    };
+    Ok(champ("sec")? * 1000 + champ("usec")? / 1000)
+}
+
+#[cfg(not(any(target_os = "linux", windows, target_os = "macos")))]
+fn demarrage_du_systeme_ms() -> Result<u64, String> {
+    Err(format!("{} ne dit pas l'heure de son démarrage au moteur", std::env::consts::OS))
 }
 
 /// PENDANT LA SEANCE, à chaque demande de la page : la compagnie ouverte (`compagnie`), et au plus une fois par minute
@@ -167,9 +238,13 @@ enum FermetureDite {
         duree: String,
         derniere_panique: Option<PaniqueDite>,
         gestes: Vec<String>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        redemarrage_illisible: Option<String>,
     },
     Illisible {
         temoin_illisible: String,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        redemarrage_illisible: Option<String>,
     },
 }
 
@@ -187,8 +262,9 @@ pub fn noter_la_precedente(racine: &Path) -> R<()> {
     let Some(s) = SEANCE.get() else { return Ok(()) };
     let Some(p) = tenu(&s.precedente).take() else { return Ok(()) };
     let dite = |ms: u64| socle::temps::ecrit::minutes_et_secondes_dites(Duration::from_millis(ms));
-    let (resume, detail) = match &p {
-        Precedente::Lue(t) => (
+    let redemarrage_illisible = p.redemarrage_illisible.clone();
+    let (resume, detail) = match &p.temoin {
+        TemoinLu::Lu(t) => (
             match &t.panique {
                 Some(pa) => format!("Fermeture inattendue de la fenêtre, après une panique : {}", pa.message),
                 None => "Fermeture inattendue de la fenêtre".to_string(),
@@ -198,13 +274,14 @@ pub fn noter_la_precedente(racine: &Path) -> R<()> {
                 duree: dite(t.vu_ms.saturating_sub(t.debut_ms)),
                 derniere_panique: t.panique.as_ref().map(|pa| PaniqueDite { ou: pa.ou.clone(), message: pa.message.clone(), apres: dite(pa.quand_ms.saturating_sub(t.debut_ms)) }),
                 gestes: t.gestes.clone(),
+                redemarrage_illisible,
             },
         ),
-        Precedente::Illisible(phrase) => ("Fermeture inattendue de la fenêtre".to_string(), FermetureDite::Illisible { temoin_illisible: phrase.clone() }),
+        TemoinLu::Illisible(phrase) => ("Fermeture inattendue de la fenêtre".to_string(), FermetureDite::Illisible { temoin_illisible: phrase.clone(), redemarrage_illisible }),
     };
-    let ou = match &p {
-        Precedente::Lue(Temoin { panique: Some(pa), .. }) => pa.ou.clone(),
-        Precedente::Lue(_) | Precedente::Illisible(_) => "fenetre".to_string(),
+    let ou = match &p.temoin {
+        TemoinLu::Lu(Temoin { panique: Some(pa), .. }) => pa.ou.clone(),
+        TemoinLu::Lu(_) | TemoinLu::Illisible(_) => "fenetre".to_string(),
     };
     let note = crate::incidents::Note {
         nature: crate::incidents::LOGICIEL,
