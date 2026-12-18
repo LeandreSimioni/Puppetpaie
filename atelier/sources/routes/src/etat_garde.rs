@@ -71,7 +71,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Lire l'état de chaque engagement du mois : ses carrés DPAE, Contrat, Documents.",
         charge: &ChargeEtatParEngagement::CHARGE,
         exemple: r#"{"mois":"2026-11"}"#,
-        rend: "engagements (une ligne chacun ; un engagement validé qu'on ne modifie pas, sa ligne fermée, ce qu'elle montre : nom, pour_quoi (son spectacle, sinon la nature de son contrat), valide, ses carrés (chacun son nom, son état, sa couleur, sa phrase au survol, ce qui lui reste), repris_dit, numero_dit, validee_dit, voir (ce que fait un clic, l'ouvrir), copier (le geste du « … », qui le copie pour un autre salarié) ; avec engagement, la seule carte qu'on ouvre, ou un engagement en saisie ou modifié, sa ligne entière : en plus, ses carrés avec leur geste (celui des Documents ouvre la boîte de ses seuls documents, envoi-apercu sur son salarié) et leur lien (le geste qui ouvre sa boîte : pieces-parties ; celui des Documents, « Voir le bulletin » : apercu-du-bulletin), versions (sa phrase, et ouvrir : la lecture qui les montre, versions-du-contrat), valide_dit, gestes : ceux de sa carte ouverte, en brouillon retirer et valider, validé retirer, imprevu (la porte des imprévus, qu'une carte en brouillon n'a pas : son libelle, et la charge que reçoit la boîte de chacun des choix de porte de la route imprevus, salarie et carte_numero), et dès qu'une case a changé annuler et modifier, à qui l'on ajoute les changements), non_actifs ; une ligne ouverte est une carte (sorte ecrite, engagement, gestes, etats : sa ligne entière) ; avec engagement, phrase et carte seulement : la carte qu'on ouvre, la même que chaque geste d'une carte rend (sorte : retiree, neuve, ecrite ; ecrite : engagement, gestes, toujours, et etats, ou refus à leur place) ; l'écran ne la montre pas : refus) ; un envoi en fond de ce mois en cours se dit « en cours d'envoi » à la place des gestes de son étape",
+        rend: "engagements (une ligne chacun ; un engagement validé qu'on ne modifie pas, sa ligne fermée, ce qu'elle montre : nom, pour_quoi (son spectacle, sinon la nature de son contrat), valide, ses carrés (chacun son nom, son état, sa couleur, sa phrase au survol, ce qui lui reste), repris_dit, numero_dit, validee_dit, voir (ce que fait un clic, l'ouvrir), copier (le geste du « … », qui le copie pour un autre salarié) ; avec engagement, la seule carte qu'on ouvre, ou un engagement en saisie ou modifié, sa ligne entière : en plus, ses carrés avec leur geste (celui des Documents ouvre la boîte de ses seuls documents, envoi-apercu sur son salarié) et leur lien (le geste qui ouvre sa boîte : pieces-parties ; celui des Documents, « Voir le bulletin » : apercu-du-bulletin), versions (sa phrase, et ouvrir : la lecture qui les montre, versions-du-contrat), valide_dit, gestes : ceux de sa carte ouverte, en brouillon retirer, et valider quand rien ne lui manque, validé retirer, imprevu (la porte des imprévus, qu'une carte en brouillon n'a pas : son libelle, et la charge que reçoit la boîte de chacun des choix de porte de la route imprevus, salarie et carte_numero), et dès qu'une case a changé annuler et modifier, à qui l'on ajoute les changements), non_actifs ; une ligne ouverte est une carte (sorte ecrite, engagement, gestes, etats : sa ligne entière) ; avec engagement, phrase et carte seulement : la carte qu'on ouvre, la même que chaque geste d'une carte rend (sorte : retiree, neuve, ecrite ; ecrite : engagement, gestes, toujours, et etats, ou refus à leur place) ; l'écran ne la montre pas : refus) ; un envoi en fond de ce mois en cours se dit « en cours d'envoi » à la place des gestes de son étape",
         refus: &[ILLISIBLE, OPERATION],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
@@ -187,6 +187,16 @@ fn du_mois<'a>(racine: &Path, etats: &'a crate::etapes::LesDeuxEtats, envois: cr
         .ouverture_exigee()?;
     let bilan = etats.bilan(&envois)?;
     Ok(DuMois { bilan, mot_de_passe_pose: pose, envois: envois.dits })
+}
+
+/// LES ETAPES DE `mois` TELLES QU'`etat-du-mois` LES REND, ou son refus a leur place : ce que l'ecriture d'une carte
+/// (`enregistrer-saisie`) rend avec elle, pour que la page les peigne sans relire le mois.
+pub(crate) fn etapes_du_mois(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, mois: Mois) -> Reponse {
+    let lu = crate::redire::preuve(ctx).and_then(|p| crate::etapes::les_deux_etats(ctx, compagnie, mois, p)).and_then(|etats| {
+        let dit = du_mois(&ctx.racine, &etats, crate::envois_en_fond::EnvoisDuMois::de(&ctx.racine, mois))?;
+        en_json(dit)
+    });
+    Reponse::de(Route::EtatDuMois, lu)
 }
 
 /// TOUT L'ECRAN D'UN MOIS, tel que la page le lit (`chargerMois`) : la phrase de ses etapes, le mois, ses pieces

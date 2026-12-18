@@ -482,36 +482,53 @@ const rienDit = (v) => v == null || v === "" || (typeof v === "object" && Object
 let NUMERO_DES_BOUTONS = 0;   // chaque groupe de boutons à cocher a son nom
 
 /** LES PARTIES D'UNE VALEUR (`o.parties`), chacune sa case dans un `[data-partie]` : celles qui sont ouvertes (de toujours,
- *  ouvertes par la route, ou par la valeur choisie d'une autre partie : `ouvre`). Une partie dit ses choix (`choix`,
- *  sinon ceux de la valeur, `o.choix`), son pré-rempli, son exemple et son aide (la bulle) ; ses choix en boutons à
- *  cocher (`boutons`) ; un oui-non qui se choisit dans une liste (ses `choix` « true », « false »). */
+ *  ouvertes par la route, ou par la valeur choisie d'une autre partie : `ouvre`). Une partie qu'un choix ouvre se dessine
+ *  aussi quand il n'est pas choisi, cachée (`data-ouvrable`) : choisir le choix la montre (`montrerLesPartiesOuvertes`).
+ *  Une partie dit ses choix (`choix`, sinon ceux de la valeur, `o.choix`), son pré-rempli, son exemple et son aide (la
+ *  bulle) ; ses choix en boutons à cocher (`boutons`) ; un oui-non qui se choisit dans une liste (ses `choix` « true »,
+ *  « false »). */
 function partiesDe(val, o) {
   const parties = o.parties || [];
-  const choisie = parties.filter((p) => (p.forme === "choix_rendu" || p.forme === "choix") && !p.choix)
-    .map((p) => (o.choix || []).find((c) => c.code !== "" && c.code === String(auChemin(val, p.cle)))).find(Boolean);
-  const ouvertes = (choisie && choisie.ouvre) || [];
-  return parties.filter((p) => p.toujours || p.ouverte || ouvertes.includes(p.cle)).map((p) => {
+  const seChoisit = (p) => p.forme === "choix_rendu" || p.forme === "choix";
+  const choixDe = (p) => { const l = p.choix || (seChoisit(p) ? o.choix : undefined); return Array.isArray(l) ? l : []; };
+  const ouvertes = parties.filter(seChoisit)
+    .flatMap((p) => { const c = choixDe(p).find((x) => x.code !== "" && x.code === String(auChemin(val, p.cle))); return (c && c.ouvre) || []; });
+  const ouvrables = parties.filter(seChoisit).flatMap((p) => choixDe(p).flatMap((c) => c.ouvre || []));
+  return parties.filter((p) => p.toujours || p.ouverte || ouvrables.includes(p.cle)).map((p) => {
     const v = auChemin(val, p.cle);
-    const choix = p.choix || ((p.forme === "choix_rendu" || p.forme === "choix") ? o.choix : undefined);
+    const choix = p.choix || (seChoisit(p) ? o.choix : undefined);
     const forme = p.boutons && choix ? "boutons" : p.forme === "oui_non" && choix ? "choix_oui_non" : p.forme;
-    return `<label class="partie" data-partie="${echapper(p.cle)}"${p.aide ? ` title="${echapper(p.aide)}"` : ""}><span class="partie-libelle">${echapper(p.libelle)}</span> ${
+    const ouvre = Object.fromEntries(choixDe(p).filter((c) => c.ouvre && c.ouvre.length).map((c) => [c.code, c.ouvre]));
+    const ouvrable = !(p.toujours || p.ouverte);
+    return `<label class="partie" data-partie="${echapper(p.cle)}"${ouvrable ? ` data-ouvrable${ouvertes.includes(p.cle) ? "" : " hidden"}` : ""}${
+      Object.keys(ouvre).length ? ` data-ouvre="${echapper(JSON.stringify(ouvre))}"` : ""}${p.aide ? ` title="${echapper(p.aide)}"` : ""}><span class="partie-libelle">${echapper(p.libelle)}</span> ${
       caseDeForme(forme, v, { choix, prerempli: p.prerempli, exemple: p.exemple, booleen: p.forme === "oui_non" })}</label>`;
   }).join("");
 }
 
 /** CE QUE DISENT LES PARTIES de `x` (un élément qui porte `data-valeur`, la valeur telle qu'elle était, et `data-parties`,
  *  les chemins des parties que la route décrit) : la valeur d'avant, chaque partie montrée par-dessus, une partie décrite
- *  mais fermée vidée (elle n'a pas de sens pour ce qu'on saisit) ; une clé que la route ne décrit pas se garde. `sur` :
- *  la valeur que d'autres cases de la même clé ont déjà dite dans l'écran (« Pour démarrer » pose une ligne par partie
- *  qui manque), sur laquelle ses parties se posent à la place de la valeur d'avant. */
+ *  mais fermée (ou cachée tant que le choix qui l'ouvre n'est pas pris) vidée : elle n'a pas de sens pour ce qu'on
+ *  saisit ; une clé que la route ne décrit pas se garde. `sur` : la valeur que d'autres cases de la même clé ont déjà
+ *  dite dans l'écran (« Pour démarrer » pose une ligne par partie qui manque), sur laquelle ses parties se posent à la
+ *  place de la valeur d'avant (la route ne décrit, dans chacune, que sa partie). */
 function lireLesParties(x, sur) {
   const lu = sur != null ? JSON.parse(JSON.stringify(sur)) : JSON.parse(x.dataset.valeur || "null") || {};
-  const montrees = new Map([...x.querySelectorAll(":scope > [data-partie]")].map((p) => [p.dataset.partie, p]));
+  const montrees = new Map([...x.querySelectorAll(":scope > [data-partie]")].filter((p) => !p.hidden).map((p) => [p.dataset.partie, p]));
   (x.dataset.parties ? x.dataset.parties.split(" ") : []).forEach((k) => {
     const p = montrees.get(k);
     poserAuChemin(lu, k, p ? lireLaCase(p.querySelector("[data-case]")) : null);
   });
   return lu;
+}
+
+/** LES PARTIES DE `x` QU'UN CHOIX OUVRE (`data-ouvrable`) : montrées quand une partie montrée a pris le choix qui les
+ *  ouvre (son `data-ouvre`, tel que la route le dit), cachées sinon. */
+function montrerLesPartiesOuvertes(x) {
+  const parties = [...x.querySelectorAll(":scope > [data-partie]")];
+  const ouvertes = parties.filter((p) => p.dataset.ouvre && !p.hidden)
+    .flatMap((p) => JSON.parse(p.dataset.ouvre)[String(lireLaCase(p.querySelector("[data-case]")))] || []);
+  parties.filter((p) => p.dataset.ouvrable != null).forEach((p) => { p.hidden = !ouvertes.includes(p.dataset.partie); });
 }
 
 /** Les attributs d'un élément de parties : sa valeur d'avant et les chemins de ses parties. */
@@ -874,6 +891,12 @@ function brancherLesCases(bloc, o = {}) {
   bloc.querySelectorAll(".case-html").forEach((x) => { if (x.dataset.rendu == null) x.dataset.rendu = x.innerHTML; });
   bloc.querySelectorAll('[data-forme="captures"]').forEach((x) => { if (!x._captures) brancherLesCaptures(x); });
   bloc.querySelectorAll("[data-tout]").forEach((m) => suivreLaCaseDeTete(m, casesSousTout(m)));
+  // Une partie qu'un choix ouvre (`partiesDe`) se montre dès qu'on le prend, et se cache quand on en prend un autre.
+  bloc.querySelectorAll(".case-parties").forEach((x) => {
+    if (x._suitSesChoix || !x.querySelector(":scope > [data-ouvre]")) return;
+    x._suitSesChoix = true;
+    x.addEventListener("change", () => montrerLesPartiesOuvertes(x));
+  });
   // Un fichier choisi se lit en base64 (sans l'en-tête de l'adresse data:) ; le moteur reconnaît son format à ses
   // premiers octets, pas à son extension.
   bloc.querySelectorAll('input[type="file"][multiple][data-case]').forEach((x) => {
@@ -1283,13 +1306,10 @@ function lignesDePaie(lignes, choixDe, o) {
     const deLaColonne = (c, col) => col.cles.includes(c.cle) && (col.forme === "jours" || c.colonne === col.colonne);
     const cellule = (col) => {
       const siennes = cles.filter((c) => deLaColonne(c, col));
-      if (!siennes.length && col.cle === "montant" && rendue && rendue.montant != null) {
-        // Un montant que la route dit se viser (`se_vise`, sa cible) se clique : la carte ouvre sous lui la boîte qui le
-        // vise, sur cette cible.
-        const montant = echapper(euros(rendue.montant));
-        return rendue.se_vise
-          ? `<span class="colonne montant-rendu"><button type="button" class="lien montant-vise" data-viser-ligne="${i}" data-viser-cible="${echapper(rendue.se_vise)}">${montant}</button></span>`
-          : `<span class="colonne montant-rendu">${montant}</span>`;
+      // Sans montant rendu, la cellule reste vide à sa place, où le montant qui arrive se pose ; sauf quand des cases se
+      // posent sur la ligne (`sur_la_ligne`) : la colonne vide est alors à elles, comme toute colonne vide.
+      if (!siennes.length && col.cle === "montant") {
+        return (rendue && rendue.montant != null) || !cles.some((c) => c.place === "sur_la_ligne") ? montantDeLaLigne(rendue, i) : null;
       }
       // Sous la colonne de la majoration, la case de la ligne qui la partage, puis ce que la route en écrit (« [10] % de
       // 10,00 € »).
@@ -1360,9 +1380,22 @@ function lignesDePaie(lignes, choixDe, o) {
       ${sous.length ? `<div class="ligne-sous">${sous.join("")}</div>` : ""}
       ${rendue && rendue.posees ? rendue.posees.map((p) => `<div class="ligne-posee"><span>${echapper(p.dit)}</span><span class="montant-rendu">${echapper(euros(p.montant))}</span></div>`).join("") : ""}
       ${rendue && rendue.avis ? `<div class="ligne-sous"><span class="avis-ligne">${echapper(rendue.avis)}</span></div>` : ""}
+      ${rendue && rendue.ailleurs ? `<div class="ligne-sous"><span class="avis-ligne">${echapper(rendue.ailleurs)}</span></div>` : ""}
       ${bulle ? bulleDeLaLigne(bulle, ouverte) : ""}
     </div>`;
   }).join("")}${ajout}</div>`;
+}
+
+/** LE MONTANT QUE LA ROUTE REND D'UNE LIGNE (`rendue`, la ligne de rang `i`), sous la colonne du montant. Un montant que
+ *  la route dit se viser (`se_vise`, sa cible) se clique : la carte ouvre sous lui la boîte qui le vise, sur cette cible.
+ *  Sans montant rendu (`null`, ou pas de ligne rendue), la cellule est là, vide : le montant qui arrive s'y pose (sauf
+ *  sur une ligne qui pose des cases sur elle, `lignesDePaie`). */
+function montantDeLaLigne(rendue, i) {
+  if (!rendue || rendue.montant == null) return `<span class="colonne montant-rendu"></span>`;
+  const montant = echapper(euros(rendue.montant));
+  return rendue.se_vise
+    ? `<span class="colonne montant-rendu"><button type="button" class="lien montant-vise" data-viser-ligne="${i}" data-viser-cible="${echapper(rendue.se_vise)}">${montant}</button></span>`
+    : `<span class="colonne montant-rendu">${montant}</span>`;
 }
 
 /** Le « Détail » ouvert ou fermé : `ouverts` garde les rangs des lignes dont il est ouvert, pour qu'il le
@@ -2178,17 +2211,24 @@ async function corrigerLaFiche(g, entete, apres) {
     </div>`);
   const bloc = document.getElementById("geste-cases");
   brancherLesCases(bloc);
+  // Chaque case part telle qu'elle est : celle que le moteur a remplie de ce qu'il propose, « Remplir » la valide ; une
+  // case vide qu'on n'a pas touchée ne change rien (enregistrer sans rien changer n'est jamais une faute).
   const enregistrer = async () => {
     const rallumer = occupe(document.getElementById("geste-ok"), `${g.bouton || g.libelle}…`);
     let r;
-    // Une écriture par fiche, ses cases ensemble.
+    // Une écriture par fiche, ses cases ensemble. LES PARTIES D'UNE MÊME CASE (« Pour démarrer » pose une ligne par
+    // partie qui manque : le prénom, le nom et la fonction du signataire) se posent l'une sur l'autre (`lireLesParties`,
+    // `sur`), et partent ensemble.
     const parFiche = new Map();
     bloc.querySelectorAll("[data-de-fiche]").forEach((d) => {
       const c = g.cases_de_fiche[+d.dataset.deFiche];
       const cle = JSON.stringify(c.enregistrer);
       const e = parFiche.get(cle) || { geste: c.enregistrer, donnees: {} };
-      lesCasesLues(d).forEach(([k, v]) => { e.donnees[k] = v; });
       parFiche.set(cle, e);
+      lesCasesLues(d).forEach(([k, v]) => {
+        const x = d.querySelector(`.case[data-cle="${CSS.escape(k)}"] > .case-parties[data-case]`);
+        e.donnees[k] = x && e.donnees[k] != null ? lireLesParties(x, e.donnees[k]) : v;
+      });
     });
     try {
       for (const { geste, donnees } of parFiche.values()) {

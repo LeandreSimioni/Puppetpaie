@@ -1029,10 +1029,16 @@ pub(crate) fn jours_des_lignes(lignes: &[LignePaie], planning: bool) -> Vec<Date
 /// (`stock::Objet::lignes_du_planning`) : une ligne par ligne qui a des jours au planning de `mois` ou apres, a la meme
 /// rubrique, au meme taux et au meme lieu, ses jours de `mois` en dates et ceux d'apres au planning ; une par date quand
 /// l'unite se compte ainsi (`ligne::QuantiteDeLigne::par_dates` : un cachet, une journee, un service, une nuitee...) ;
-/// une autre (des heures, des repas) ne se deduit pas d'un nombre de jours : quantite 0, a completer ; les heures par unite d'une ligne qui les dit, celles que la ligne portait en tete (une semaine, une ligne
+/// une autre (des heures, des repas) ne se deduit pas d'un nombre de jours : sans quantite, a completer ; les heures par unite d'une ligne qui les dit, celles que la ligne portait en tete (une semaine, une ligne
 /// sans jour de son mois, une ligne ecrite avant que ses jours disent les leurs : `UnitesEtHeures::heures_ecrites`), que
 /// ses jours de `mois` prennent ; sinon ils arrivent vides, et se saisissent.
-pub(crate) fn lignes_du_planning(catalogues: &R<std::sync::Arc<droit::catalogue::Catalogues>>, source: &[LignePaie], mois: Mois) -> R<Vec<LignePaie>> {
+///
+/// `deja_valide` : l'engagement a une validation (la sienne, ou celle que sa modification remplacera,
+/// `stock::Objet::carte_validee`) et ce mois n'a pas de faits. Une validation ecrit les mois a completer parmi ses faits
+/// (`stock::Objet::ecrire_les_mois_a_completer`) : sans eux, elle a ete ecrite quand une telle ligne valait une quantite
+/// nulle, et son fichier n'a pas garde les faits d'un mois qui egalaient ces lignes : il se lit tel qu'il s'ecrivait (AGENTS.md, regle de travail
+/// 2, « Une mise a jour ne ferme jamais une compagnie »), la quantite nulle.
+pub(crate) fn lignes_du_planning(catalogues: &R<std::sync::Arc<droit::catalogue::Catalogues>>, source: &[LignePaie], mois: Mois, deja_valide: bool) -> R<Vec<LignePaie>> {
     let mois_de = |x: &DateDeLigne| x.jour().mois_civil();
     let mut lignes = Vec::new();
     let avec_des_jours: Vec<(&LignePaie, Vec<DateDeLigne>, Vec<DateDeLigne>)> = source
@@ -1048,10 +1054,12 @@ pub(crate) fn lignes_du_planning(catalogues: &R<std::sync::Arc<droit::catalogue:
     for (l, dedans, apres) in avec_des_jours {
         let r = catalogue.rubrique(l.rubrique(), &mois.dernier_jour())?;
         let unite = r.unite;
-        let par_dates = ligne::QuantiteDeLigne::par_dates(&r, dedans.len());
-        let quantite = match par_dates {
-            Some(q) => Some(q),
-            None => ligne::QuantiteDeLigne::nulle(unite),
+        // Vide n'est pas zero : des heures ne se deduisent pas d'un nombre de jours, la ligne arrive sans quantite, et la
+        // carte de ce mois la dit a completer tant qu'on ne l'a pas tapee ; un engagement deja valide la lit nulle, telle
+        // qu'il l'a ecrite.
+        let quantite = match ligne::QuantiteDeLigne::par_dates(&r, dedans.len()) {
+            None if deja_valide => ligne::QuantiteDeLigne::nulle(unite),
+            dite => dite,
         };
         lignes.push(match (l, l.avec_les_jours(dedans, apres)) {
             (_, LignePaie::Unites(x)) => LignePaie::Unites(ligne::Unites { quantite, ..x }),

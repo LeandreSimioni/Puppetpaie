@@ -1023,7 +1023,10 @@ impl Objet {
     /// premier, ou un mois qui a ses faits) ont mis au planning de `mois` ; une ligne par ligne qui en a, a la meme
     /// rubrique, au meme taux et au meme lieu, ses jours de `mois` en dates et ceux d'apres au planning ; une par date
     /// quand l'unite se compte ainsi (`QuantiteDeLigne::par_dates` : un cachet, une journee, un service, une nuitee...) ;
-    /// une autre (des heures, des repas) ne se deduit pas d'un nombre de jours : quantite 0, a completer. Sans planning, aucune ligne.
+    /// une autre (des heures, des repas) ne se deduit pas d'un nombre de jours : sans quantite, a completer, tant que
+    /// l'engagement n'a jamais ete valide. Valide, un tel mois a ses faits (`ecrire_les_mois_a_completer`) ; sans faits,
+    /// c'est une validation d'avant ces mois a completer, et la ligne se lit nulle, comme son fichier l'a ecrite
+    /// (`crate::lignes_du_planning`). Sans planning, aucune ligne.
     fn lignes_du_planning(&self, mois: Mois, catalogues: &R<std::sync::Arc<droit::catalogue::Catalogues>>) -> R<Vec<crate::LignePaie>> {
         let faits = &self.brut.saisie.faits;
         let dit = faits.keys().filter(|m| **m < mois && **m > self.fichier).max();
@@ -1031,7 +1034,38 @@ impl Objet {
             Some(m) => faits[m].lignes(),
             None => self.carte().lignes(),
         };
-        crate::lignes_du_planning(catalogues, source, mois)
+        crate::lignes_du_planning(catalogues, source, mois, self.carte_validee().is_some())
+    }
+
+    /// LES MOIS D'APRES QUI ATTENDENT LEUR QUANTITE S'ECRIVENT A LA PREMIERE VALIDATION, telles que la carte de chacun les
+    /// montre (Leandre, 18/12/2026 : on tape les heures d'un mois dans la carte de ce mois) : un contrat d'usage jamais
+    /// valide dont un mois d'apres, sans faits, a au planning une ligne sans quantite (des heures, des repas) l'ecrit
+    /// parmi ses faits. Sans cela, le fichier valide le dirait comme une validation d'avant ces mois a completer, ou la
+    /// ligne valait une quantite nulle (`crate::lignes_du_planning`, `deja_valide`) : le vide deviendrait zero.
+    pub(crate) fn ecrire_les_mois_a_completer(&mut self, catalogues: &R<std::sync::Arc<droit::catalogue::Catalogues>>) -> R<()> {
+        if self.carte_validee().is_some() || self.mensuel()? {
+            return Ok(());
+        }
+        let Some(dernier) = self.dernier_mois()? else {
+            return Ok(());
+        };
+        let premier = self.fichier;
+        for mois in premier.jusqu_a(dernier).into_iter().filter(|m| *m > premier) {
+            if self.faits_de(mois).is_some() {
+                continue;
+            }
+            let faits = &self.brut.saisie.faits;
+            let source = match faits.keys().filter(|m| **m < mois && **m > self.fichier).max() {
+                Some(m) => faits[m].lignes(),
+                None => self.carte().lignes(),
+            };
+            let a_completer = crate::lignes_du_planning(catalogues, source, mois, false)?;
+            let nulles = crate::lignes_du_planning(catalogues, source, mois, true)?;
+            if a_completer != nulles {
+                self.brut_mut().saisie.faits.insert(mois, Carte { lignes: Some(a_completer), ..Carte::default() });
+            }
+        }
+        Ok(())
     }
 
     /// LES LIGNES QUI REVIENNENT CHAQUE MOIS D'UN CONTRAT PAYE AU MOIS, telles que `mois` les tient sans rien dire (Leandre,

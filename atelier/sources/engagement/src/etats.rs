@@ -3605,6 +3605,7 @@ fn valider_dans_le_brouillon(
     let le = maintenant();
     crate::numeros::a_la_validation(ctx, &mut o, le, departs)?;
     avec_l_emploi_montre(ctx, &mut o)?;
+    o.ecrire_les_mois_a_completer(&ctx.lu.catalogues)?;
     if o.brut != avant.brut {
         stock::ecrire_a_sa_place(ctx, &mut o)?;
     }

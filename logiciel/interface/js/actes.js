@@ -84,13 +84,15 @@ function dessinerCase(et, k, g, colonnes, neuves, gestes) {
 }
 
 /* -------------------------------------------- le panneau des quatre étapes */
-async function dessinerActions(mois) {
+/* `lu` : la réponse d'`etat-du-mois` qu'une écriture a déjà rendue (`etat_du_mois` d'`enregistrer-saisie`) ; elle se
+ * peint telle quelle, sans relire le mois. */
+async function dessinerActions(mois, lu) {
   const cible = document.getElementById("actions-mois");
   if (!mois) { cible.innerHTML = ""; return; }
-  cible.innerHTML = `<p class="discret">Lecture…</p>`;
+  if (!lu) cible.innerHTML = `<p class="discret">Lecture…</p>`;
   let e;
   try {
-    e = await lirePiece(mois, "etat_du_mois");
+    e = lu ? lireReponse(lu) : await lirePiece(mois, "etat_du_mois");
   } catch (err) {
     cible.innerHTML = `<p class="discret">${htmlDuRefus(err)}</p>`;
     return;

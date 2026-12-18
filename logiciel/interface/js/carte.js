@@ -506,9 +506,18 @@ async function changer(div, changements) {
   noteSaisie(r.enregistre_dit);
   redessinerSousLeCurseur(div);
   // Le mois tel que la route l'a écrit (`apercu`) : le net de la carte et les nombres du mois se montrent de sa réponse.
-  // Un brouillon ne touche rien autour de lui : les étapes, l'état des engagements, les imprévus et l'historique se
-  // relisent à la validation, ou quand le mois s'affiche.
   await calculerApercu(r.apercu, true);
+  peindreCeQuiSuitLaCarte(mois, r);
+}
+
+/** CE QUI DÉPEND D'UNE CARTE QU'ON VIENT D'ÉCRIRE, tel que la réponse de son écriture le rend (`r`) : son état est sur
+ *  sa carte (`carte`, posée par `poserLaCarteRendue`), les étapes du mois dans `etat_du_mois` (une carte qui se complète
+ *  n'est plus « à compléter », une carte de plus compte dans la DSN), quand l'écriture les change ; absentes, rien ne
+ *  change ; rien ne se relit. Les imprévus et l'historique ne
+ *  dépendent pas d'un brouillon : ils se relisent à la validation, ou quand le mois s'affiche. */
+function peindreCeQuiSuitLaCarte(mois, r) {
+  if (MOIS_AFFICHE !== mois || !r.etat_du_mois) return;
+  dessinerActions(mois, r.etat_du_mois);
 }
 
 /** LA CARTE `div` ÉCRITE, telle que `enregistrer-saisie` la rend (`r`) : son identité, son brouillon, ce qu'elle montre. */
@@ -615,6 +624,7 @@ async function apresUneEcritureDuMois(x) {
       poserLaCarteEcrite(div, r);
       redessinerSousLeCurseur(div);
       await calculerApercu(r.apercu, true);
+      peindreCeQuiSuitLaCarte(mois, r);
       return;
     }
   }
@@ -628,13 +638,18 @@ async function apresUneEcritureDuMois(x) {
  *  redessine pas sous les doigts, seuls sa paie et ses états se repeignent, et elle se redessine quand le curseur la
  *  quitte (`redessinerEnQuittant`). Un bouton ou une liste choisie qui garde le curseur ne retient rien. */
 function redessinerSousLeCurseur(div) {
-  const a = document.activeElement;
-  if (div.contains(a) && a.matches("input:not(.liste-tape), textarea")) {
+  if (curseurDansUneCase(div)) {
     div._aRedessiner = true;
     peindreLaPaie(div);
     peindreLesEtats(div);
   } else if (CALENDRIER_OUVERT) { peindreLaPaie(div); peindreLesEtats(div); }
   else dessinerCarte(div);
+}
+
+/** Le curseur est-il dans une case de texte de la carte (qu'on tape, qu'on colle) ? */
+function curseurDansUneCase(div) {
+  const a = document.activeElement;
+  return div.contains(a) && a.matches("input:not(.liste-tape), textarea");
 }
 
 /** Une carte qui ne s'est pas redessinée sous le curseur (`changer`) se redessine quand il la quitte. */
@@ -709,7 +724,29 @@ function peindreLaPaie(div) {
   poserLesChevrons(div);
   peindreLeContrat(div);
   peindreLesMontants(div);
+  peindreLesMontantsDesLignes(div);
   poserLaVisee(div);
+}
+
+/** LE MONTANT DE CHAQUE LIGNE, tel que la paie rendue le dit (`carte.lignes`), sous la colonne du montant : il suit la
+ *  touche, même quand la carte ne se redessine pas sous les doigts (`onYTape`). Un montant `null` vide sa cellule ; un
+ *  montant qui arrive s'y pose, là où la ligne a sa cellule (`montantDeLaLigne`). Une ligne sans montant dont des cases
+ *  se posent sur la ligne n'en a pas (`cellule`, `avance.js`) : le montant qui lui arrive change sa mise en page, et la
+ *  carte se redessine, tout de suite si le curseur n'est pas dans une de ses cases de texte, sinon quand il la quitte. */
+function peindreLesMontantsDesLignes(div) {
+  const r = rendueDe(div);
+  if (!r) return;
+  let sansCellule = false;
+  div.querySelectorAll(".ligne-paie[data-ligne]").forEach((rangee) => {
+    const i = +rangee.dataset.ligne;
+    const rendue = r.lignes.find((x) => x.ligne === i);
+    const cellule = rangee.querySelector(":scope > .colonne.montant-rendu");
+    if (cellule) cellule.outerHTML = montantDeLaLigne(rendue, i);
+    else if (rendue && rendue.montant != null) sansCellule = true;
+  });
+  if (!sansCellule) return;
+  if (curseurDansUneCase(div) || CALENDRIER_OUVERT) div._aRedessiner = true;
+  else dessinerCarte(div);
 }
 
 function peindreLesMontants(div) {
