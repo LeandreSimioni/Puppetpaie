@@ -190,13 +190,14 @@ async function principal() {
   process.stdout.write("Chaque bouton va jusqu'au bout.\n");
 }
 
-/** L'ÉCRAN SUIT CE QUE LE MOTEUR DIT, après un clic (tickets #1005, #1006, #1008) : chaque carte ouverte (en saisie, ou
- *  validée et rouverte) montre « Retirer cet engagement » (`retirer`, ou `annuler` d'une carte neuve) : une carte rendue
- *  a toujours ses gestes, même quand ses états refusent ; les étapes du mois affiché disent ce que la route
- *  `etat-du-mois` rend à cet instant (`lire`). Rend les écarts, en phrases. */
+/** L'ÉCRAN SUIT CE QUE LE MOTEUR DIT, après un clic (tickets #1005, #1006, #1008) : chaque carte qui n'est pas une
+ *  ligne fermée (en saisie, validée et rouverte, ou dont la page ne sait pas dire l'état) montre « Retirer cet
+ *  engagement » (`retirer`, ou `annuler` d'une carte neuve) : une carte rendue a toujours ses gestes, et dit si elle est
+ *  validée, même quand ses états refusent ; les étapes du mois affiché disent ce que la route `etat-du-mois` rend à cet
+ *  instant (`lire`). Rend les écarts, en phrases. */
 async function ecranSuit(page, lire) {
   const ecarts = [];
-  const sansRetirer = await page.$$eval("#engagements .engagement.brouillon, #engagements .engagement.en-modification",
+  const sansRetirer = await page.$$eval("#engagements .engagement:not(.validee), #engagements .engagement.en-modification",
     (cartes) => cartes.filter((d) => !d.querySelector(".etats .retirer-engagement, .etats .v-annuler")).length)
     .catch(() => 0);
   if (sansRetirer) ecarts.push(`${sansRetirer} carte(s) ouverte(s) sans « Retirer cet engagement »`);

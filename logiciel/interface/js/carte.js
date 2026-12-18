@@ -352,14 +352,19 @@ function dessinerCarte(div) {
   }
 }
 
+/** LA CARTE EST-ELLE VALIDÉE ? Ce que la carte elle-même dit, jamais ses carrés : la route `saisie` la dit fermée
+ *  (`fermees`), ou la carte rendue la dit validée (`validee`, `poserLaCarteRendue`), même quand ses états refusent. */
+function carteValidee(div) {
+  return !!div._fermee || div._validee === true;
+}
+
 /** L'ÉTAT QUE LA CARTE MONTRE, tel que les routes le disent, jamais par ce qu'elles taisent. Validée (le liseré vert) :
- *  la route `saisie` la dit fermée (`fermees`), ou sa ligne d'`etat-par-engagement` la dit validée (`valide`). En saisie
- *  (le liseré orange) : sa ligne la dit non validée, ou c'est la carte neuve que la route rend en brouillon
- *  (`nouvelle_carte.brouillon`, une copie, une reprise : `_enSaisie`). Ni l'un ni l'autre tant qu'aucune ne l'a dit (sa
- *  ligne pas encore lue, ou refusée). Un engagement validé qu'on modifie reste validé : son brouillon ne compte qu'écrit. */
+ *  `carteValidee`. En saisie (le liseré orange) : la carte rendue la dit non validée, ou c'est la carte neuve que la
+ *  route rend en brouillon (`nouvelle_carte.brouillon`, une copie, une reprise : `_enSaisie`). Ni l'un ni l'autre tant
+ *  qu'aucune ne l'a dit. Un engagement validé qu'on modifie reste validé : son brouillon ne compte qu'écrit. */
 function poserLEtatDeLaCarte(div) {
-  const validee = !!div._fermee || !!(div._ligne && div._ligne.valide);
-  const enSaisie = !validee && (div._enSaisie === true || !!(div._ligne && !div._ligne.valide));
+  const validee = carteValidee(div);
+  const enSaisie = !validee && (div._enSaisie === true || div._validee === false);
   div.classList.toggle("validee", validee);
   div.classList.toggle("brouillon", enSaisie);
   div.classList.toggle("en-modification", validee && !carteFermee(div));
@@ -517,7 +522,7 @@ function poserLaCarteEcrite(div, r) {
   // aussitôt ; validée, ceux que son brouillon laisse (« Annuler » et « Modifier l'engagement » avec lui).
   poserLaCarteRendue(div, r.carte);
   // Validée, on y travaille : elle reste ouverte, même revenue telle qu'elle est validée.
-  if (div._ligne && div._ligne.valide) div._ouverte = true;
+  if (carteValidee(div)) div._ouverte = true;
 }
 
 /** UN SEUL LOGICIEL : LES ROUTES QUE LA LIGNE DE COMMANDE FAIT SERVIR PAR LA FENÊTRE (`servies`), qu'elles lisent ou
@@ -940,10 +945,10 @@ function peindreLesEtats(div) {
     ? [bouton(g.retirer, "retirer-engagement"), bouton(g.annuler, "v-annuler"), bouton(g.modifier, "v-modifier"),
       bouton(g.valider, "v-valider")].join("")
     : "");
-  const valide = !!(ligne && ligne.valide);
+  const valide = carteValidee(div);
   // Les pièces parties s'ouvrent par leur carré (`lien`, `bandeauEtats`) : la ligne de la validation ne les redit pas,
   // ni le nom et le spectacle, que les cases de la carte disent.
-  const fait = valide ? [ligne.valide_dit ? `<b>${echapper(ligne.valide_dit)}</b>` : "", versionsDe(ligne)]
+  const fait = valide && ligne ? [ligne.valide_dit ? `<b>${echapper(ligne.valide_dit)}</b>` : "", versionsDe(ligne)]
     .filter(Boolean).join(" · ") : "";
   cible.innerHTML = `${ligne && ligne.carres ? bandeauEtats(ligne, true, valide) : ""}
     <div class="validation${valide ? " faite" : ""}">${fait ? `<span>${fait}</span>` : ""}<span class="boutons">${avance}${imprevu}${gestes}</span></div>`;
@@ -962,9 +967,11 @@ function peindreLesEtats(div) {
 /** LA CARTE `div` TELLE QUE LA DERNIÈRE RÉPONSE QUI LA PORTE LA REND (`carte` : sa `sorte`, ses `gestes`, toujours, et
  *  ses `etats`, sa ligne entière, ou le `refus` de leur calcul, qui ne remplace que ses carrés), comme
  *  `etat-par-engagement` la rend et chaque route qui pose ou change une carte. Elle remplace ce que la carte montrait ;
- *  rien d'une réponse plus ancienne ne reste. */
+ *  rien d'une réponse plus ancienne ne reste. Retirée, elle n'a plus rien ; neuve, elle est en saisie ; écrite, elle
+ *  dit si elle est validée (`validee`). */
 function poserLaCarteRendue(div, carte) {
-  div._gestes = carte.gestes || null;
+  div._gestes = carte.sorte === "retiree" ? null : carte.gestes;
+  div._validee = { ecrite: carte.validee, neuve: false }[carte.sorte] ?? null;
   div._ligne = carte.etats || null;
   div._refusDeLaCarte = carte.refus ? erreurDuRefus(carte.refus) : null;
 }
@@ -981,11 +988,12 @@ function peindreEtats(lu) {
     if (!div.dataset.engagement) return;
     const ligne = lu.lignes ? lu.lignes.get(div.dataset.engagement) : null;
     if (ligne && div._ouverte && !ligne.sorte) return;
-    const avant = !!(div._ligne && div._ligne.valide);
+    const avant = carteValidee(div);
     if (ligne && ligne.sorte) poserLaCarteRendue(div, ligne);
-    else if (ligne) { div._ligne = ligne; div._gestes = null; div._refusDeLaCarte = null; }
+    // Une ligne fermée est celle d'une carte validée, telle quelle.
+    else if (ligne) { div._ligne = ligne; div._gestes = null; div._validee = true; div._refusDeLaCarte = null; }
     else { div._ligne = null; div._refusDeLaCarte = lu.refus || null; }
-    const valide = !!(div._ligne && div._ligne.valide);
+    const valide = carteValidee(div);
     poserLEtatDeLaCarte(div);
     try {
       if (avant !== valide) dessinerCarte(div);
@@ -1058,7 +1066,7 @@ async function ouvrirEnModification(div) {
   if (!div) return null;
   if (carteFermee(div)) {
     if (!(await lireLaCarteOuverte(div))) return null;
-  } else if (!div._ligne || !div._ligne.valide) return null;
+  } else if (!carteValidee(div)) return null;
   div._ouverte = true;
   dessinerCarte(div);
   return div;
@@ -1067,7 +1075,7 @@ async function ouvrirEnModification(div) {
 /** Les cartes validées ouvertes (`carteFermee` faux) : d'un clic, ou avec un brouillon par-dessus elles. Celles qui se
  *  réduisent. */
 function cartesOuvertes() {
-  return [...document.querySelectorAll("#engagements .engagement")].filter((d) => d._ligne && d._ligne.valide && !carteFermee(d));
+  return [...document.querySelectorAll("#engagements .engagement")].filter((d) => carteValidee(d) && !carteFermee(d));
 }
 
 /** RÉDUIRE UNE CARTE VALIDÉE OUVERTE (d'un clic à côté, d'Échap, ou en en ouvrant une autre) : ce qui s'écrit encore

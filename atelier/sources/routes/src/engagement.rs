@@ -104,7 +104,7 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
     // Chaque geste d'une carte rend la carte telle qu'il l'a laissee (`AvecLaCarte`) : ses gestes se tirent de ce que le
     // geste a lu de sa carte pour agir (son engagement, ou son versement de rappels), et de ce qu'il a fait ; avertie,
     // tels qu'ils etaient.
-    let ecrite = |mois: Mois, id: &Identite, gestes: GestesDeLaCarte| CarteRendue::de(ctx, mois, QuelleCarte::Ecrite { id, gestes, compagnie });
+    let ecrite = |mois: Mois, id: &Identite, gestes: GestesDeLaCarte| CarteRendue::de(ctx, mois, QuelleCarte::Ecrite { id, gestes, compagnie, route: porte.route });
     match porte.route {
         Route::ValiderEngagement => {
             let c: ChargeValider = charge.lire()?;
@@ -310,6 +310,11 @@ impl GestesDeLaCarte {
     /// non, et le brouillon de ce mois par-dessus lui.
     pub(crate) fn de_l_engagement(mois: Mois, id: &Identite, o: &engagement::stock::Objet) -> GestesDeLaCarte {
         GestesDeLaCarte::de(mois, id, o.est_valide(), o.brut.brouillon.as_ref().is_some_and(|b| b.mois == mois))
+    }
+
+    /// La carte qui porte ces gestes est-elle validee ? Ce que la carte rendue dit (`validee`), et que la page lit.
+    pub(crate) fn validee(&self) -> bool {
+        matches!(self, GestesDeLaCarte::Valide { .. } | GestesDeLaCarte::Versement { .. })
     }
 }
 

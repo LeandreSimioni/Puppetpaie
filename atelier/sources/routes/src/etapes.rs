@@ -3863,11 +3863,12 @@ fn pas_a_l_ecran(mois: Mois) -> socle::echec::Echec {
 
 /// QUELLE CARTE DE L'ECRAN D'UN MOIS on rend (`CarteRendue`) : retiree par le geste, neuve (rien ne l'a encore ecrite),
 /// ou ecrite, par son identite (celle d'un engagement, ou d'un versement de rappels), avec ses gestes, tires de ce que
-/// la route a lu de la carte pour agir, et les variables de la compagnie que ses etats calculent.
+/// la route a lu de la carte pour agir, les variables de la compagnie que ses etats calculent, et la route qui la rend,
+/// que porte le refus de ses etats.
 pub(crate) enum QuelleCarte<'a> {
     Retiree,
     Neuve,
-    Ecrite { id: &'a engagement::stock::Identite, gestes: crate::engagement::GestesDeLaCarte, compagnie: &'a engagement::variables::VariablesDeLaCompagnie },
+    Ecrite { id: &'a engagement::stock::Identite, gestes: crate::engagement::GestesDeLaCarte, compagnie: &'a engagement::variables::VariablesDeLaCompagnie, route: Route },
 }
 
 /// LA CARTE RENDUE, LE SEUL TYPE QUI LA PORTE : retiree, neuve (ses gestes), ou ecrite (son identite, ses gestes, et ses
@@ -3877,7 +3878,8 @@ pub(crate) enum QuelleCarte<'a> {
 /// (`etat-par-engagement` qui la lit, `trousse-des-cartes` et `copier-engagement` qui la posent neuve,
 /// `enregistrer-saisie`, `valider-engagement`, `modifier-engagement`, `annuler-modification`, `retirer-engagement`),
 /// faite par `CarteRendue::de` ; la ligne ouverte d'`etat-par-engagement` sur tout le mois l'est aussi. Elle s'ecrit
-/// `sorte` (`retiree`, `neuve`, `ecrite`), `engagement`, `gestes`, puis `etats` ou `refus`.
+/// `sorte` (`retiree`, `neuve`, `ecrite`), `engagement`, `validee` (ce que la page lit pour savoir si la carte est
+/// validee, jamais ses carres), `gestes`, puis `etats` ou `refus` (qui porte la route qui a rendu la carte).
 #[derive(Debug, Clone)]
 pub(crate) enum CarteRendue {
     Retiree,
@@ -3892,8 +3894,8 @@ impl CarteRendue {
         match quelle {
             QuelleCarte::Retiree => CarteRendue::Retiree,
             QuelleCarte::Neuve => CarteRendue::Neuve { gestes: crate::engagement::GestesDeLaCarte::neuve(mois) },
-            QuelleCarte::Ecrite { id, gestes, compagnie } => {
-                let etats = etats_de_la_carte(ctx, compagnie, mois, id).map_err(|e| crate::enveloppe::Refus::de(Some(Route::EtatParEngagement), e));
+            QuelleCarte::Ecrite { id, gestes, compagnie, route } => {
+                let etats = etats_de_la_carte(ctx, compagnie, mois, id).map_err(|e| crate::enveloppe::Refus::de(Some(route), e));
                 CarteRendue::Ecrite { engagement: id.clone(), gestes, etats }
             }
         }
@@ -3921,6 +3923,7 @@ impl Serialize for CarteRendue {
             CarteRendue::Ecrite { engagement, gestes, etats } => {
                 m.serialize_entry("sorte", "ecrite")?;
                 m.serialize_entry("engagement", engagement)?;
+                m.serialize_entry("validee", &gestes.validee())?;
                 m.serialize_entry("gestes", gestes)?;
                 match etats {
                     Ok(l) => m.serialize_entry("etats", l)?,
@@ -3955,7 +3958,7 @@ pub(crate) fn une_carte(ctx: &Contexte, mois: Mois, id: &engagement::stock::Iden
     };
     Ok(UneCarte {
         phrase: socle::phrase!("Engagement de {}.", mois.libelle(Graphie::Accentuee)),
-        carte: CarteRendue::de(ctx, mois, QuelleCarte::Ecrite { id, gestes, compagnie: &compagnie }),
+        carte: CarteRendue::de(ctx, mois, QuelleCarte::Ecrite { id, gestes, compagnie: &compagnie, route: Route::EtatParEngagement }),
     })
 }
 

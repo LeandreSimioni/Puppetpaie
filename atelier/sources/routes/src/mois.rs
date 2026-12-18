@@ -1781,6 +1781,7 @@ fn brouillon_d_une_carte_validee(ctx: &Contexte, compagnie: &VariablesDeLaCompag
                 id,
                 gestes: sur.gestes(mois, id, modifiee),
                 compagnie,
+                route: Route::EnregistrerSaisie,
             },
         ),
         phrase: match a_venir {
@@ -1848,7 +1849,7 @@ fn carte_ecrite(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, 
 /// (`etapes::CarteRendue`).
 fn ecrite_en_saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, id: &Identite) -> crate::etapes::CarteRendue {
     let gestes = crate::engagement::GestesDeLaCarte::de(mois, id, false, false);
-    crate::etapes::CarteRendue::de(ctx, mois, crate::etapes::QuelleCarte::Ecrite { id, gestes, compagnie })
+    crate::etapes::CarteRendue::de(ctx, mois, crate::etapes::QuelleCarte::Ecrite { id, gestes, compagnie, route: Route::EnregistrerSaisie })
 }
 
 /// LE MOIS `ecran` OU VIT LA CARTE `id` QU'ON VIENT D'ECRIRE, tel que l'ecran le montre (`apercu`) : ses chiffres, et cette seule carte avec sa paie (`Rendues::Seule`, les autres n'ont pas change) ; et ce qui
