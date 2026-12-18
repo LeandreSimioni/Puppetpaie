@@ -1863,7 +1863,6 @@ charge! {
         contrat: Option<engagement::numeros::NumeroContrat> = dit("Contrat", "le contrat suspendu, quand plusieurs couvrent le jour"),
         note: Option<String> = dit("Note", "une note libre"),
         carte_numero: Option<engagement::numeros::NumeroContrat> = crate::imprevus::CARTE_NUMERO,
-        carte_debut: Option<Jour> = crate::imprevus::CARTE_DEBUT,
         reprise: Option<Jour> = dit("Reprise", "le jour de la reprise, s'il est connu"),
         connaissance_arret: Option<Jour> = dit("Arrêt connu le", "le jour où la compagnie a connu l'arrêt"),
     }
@@ -1994,7 +1993,7 @@ fn boite_de_l_arret(ctx: &Contexte, c: &ChargeArretObligations, cle: Option<&IdS
 fn arret_obligations(ctx: &Contexte, c: ChargeArretObligations) -> R<ArretASaisir> {
     let (dernier, debut, fin) = (c.dernier_jour, c.debut, c.fin);
     let (cle, illisible) = crate::imprevus::salarie_de_la_saisie(ctx, c.salarie.as_ref());
-    let contrat = crate::imprevus::contrat_de_la_saisie(ctx, cle.as_ref(), dernier, c.carte_numero.as_ref(), c.carte_debut)?;
+    let contrat = crate::imprevus::contrat_de_la_saisie(ctx, cle.as_ref(), dernier, c.carte_numero.as_ref())?;
     let voulu = contrat.voulu(c.contrat.as_ref());
     // L'ARRET TEL QU'IL S'ECRIRAIT, quand le salarie, son contrat et les trois jours le permettent : d'ou la subrogation
     // et le premier jour d'absence. Sinon, ce qui est tape seulement ; ce qui l'empeche se dit.

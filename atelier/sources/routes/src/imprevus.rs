@@ -287,13 +287,11 @@ charge! {
         contrat: Option<NumeroContrat> = dit("Contrat", "le contrat, quand plusieurs couvrent le jour"),
         note: Option<String> = dit("Note", "une note libre"),
         carte_numero: Option<NumeroContrat> = CARTE_NUMERO,
-        carte_debut: Option<Jour> = CARTE_DEBUT,
     }
 }
 
-/// La carte d'ou l'on vient, quand une boite de saisie s'ouvre depuis elle : le numero de son contrat, son premier jour.
+/// La carte d'ou l'on vient, quand une boite de saisie s'ouvre depuis elle : le numero de son contrat.
 pub(crate) const CARTE_NUMERO: Legende = dit("Contrat de la carte", "le numéro du contrat de la carte d'où l'on vient");
-pub(crate) const CARTE_DEBUT: Legende = dit("Début de la carte", "le premier jour du contrat de la carte d'où l'on vient");
 
 charge! {
     /// La charge de `suspension-modifier` : le debut la designe ; la fin et le motif, s'ils se disent, changent.
@@ -657,9 +655,9 @@ impl ContratDeLaSaisie {
 
 /// LE CONTRAT QUE SUSPENDRAIT L'IMPREVU DU SALARIE `cle` QUI COMMENCE (ou dont le dernier jour travaille est) `jour`,
 /// parmi ceux qui couvrent ce jour (`contrats_au`) : un seul, rien a demander ; celui de la carte d'ou l'on vient
-/// (`carte_numero`, sinon son premier jour `carte_debut`) quand il a son numero, le sien ; plusieurs, a choisir ; aucun,
-/// la phrase qui le dit. Sans salarie ni jour, rien a demander encore.
-pub(crate) fn contrat_de_la_saisie(ctx: &Contexte, cle: Option<&IdSalarie>, jour: Option<Jour>, carte_numero: Option<&NumeroContrat>, carte_debut: Option<Jour>) -> R<ContratDeLaSaisie> {
+/// (`carte_numero`, le numero de son contrat), le sien ; plusieurs, a choisir ; aucun, la phrase qui le dit. Sans
+/// salarie ni jour, rien a demander encore.
+pub(crate) fn contrat_de_la_saisie(ctx: &Contexte, cle: Option<&IdSalarie>, jour: Option<Jour>, carte_numero: Option<&NumeroContrat>) -> R<ContratDeLaSaisie> {
     let (Some(cle), Some(jour)) = (cle, jour) else { return Ok(ContratDeLaSaisie::RienADemander) };
     let contrats = contrats_au(ctx, cle, jour)?;
     if contrats.is_empty() {
@@ -668,9 +666,8 @@ pub(crate) fn contrat_de_la_saisie(ctx: &Contexte, cle: Option<&IdSalarie>, jour
     if contrats.len() == 1 {
         return Ok(ContratDeLaSaisie::RienADemander);
     }
-    let sien = contrats.iter().find(|c| (carte_numero.is_some() && c.numero.as_ref() == carte_numero) || Some(c.periode.debut()) == carte_debut);
-    if let Some(n) = sien.and_then(|c| c.numero.clone()) {
-        return Ok(ContratDeLaSaisie::LeSien(n));
+    if let Some(n) = carte_numero.filter(|n| contrats.iter().any(|c| c.numero.as_ref() == Some(*n))) {
+        return Ok(ContratDeLaSaisie::LeSien(n.clone()));
     }
     // Chaque contrat se dit en une ligne : son numero et sa periode ; un contrat sans numero ne se designe pas (la charge
     // le nomme par son numero), il ne s'offre pas : la boite dit qu'il recoit son numero a la validation de son
@@ -734,7 +731,7 @@ struct ReponseSaisieDUneAbsence {
 /// rien ne se refuse de l'absence elle-meme (c'est `suspension-enregistrer` qui refuse).
 fn suspension_saisie(ctx: &Contexte, c: ChargeSuspensionSaisie) -> R<ReponseSaisieDUneAbsence> {
     let (cle, illisible) = salarie_de_la_saisie(ctx, c.salarie.as_ref());
-    let contrat = contrat_de_la_saisie(ctx, cle.as_ref(), c.debut, c.carte_numero.as_ref(), c.carte_debut)?;
+    let contrat = contrat_de_la_saisie(ctx, cle.as_ref(), c.debut, c.carte_numero.as_ref())?;
     let motifs = motifs_de_suspension()?.into_iter().map(|m| Choix::de(m.code, m.libelle_dit)).collect();
     let jour = |cle, libelle, v: Option<Jour>| CaseDeLaFiche::de_la_boite(cle, libelle, forme_du_type::<_, Jour>(), "", v.as_ref().and_then(ValeurDeCase::de));
     let mut cases = vec![
@@ -3706,40 +3703,31 @@ pub(crate) fn fins_en_retard_avant(ctx: &Contexte, mois: Mois, aujourdhui: Jour)
 
 // ------------------------------------------------------------ les contrats d'un jour
 
-/// Les contrats de la fiche `cle` qui couvrent `jour`, lus dans les saisies, du plus ancien debut au plus recent.
+/// Les contrats de la fiche `cle` qui couvrent `jour`, du plus ancien debut au plus recent : ceux de ses seuls
+/// engagements, chacun tel qu'il est ecrit (son engagement est un seul objet, qui dit sa fin la plus recente) ; ni ceux
+/// d'un autre salarie, ni un engagement retire ou tout entier repris d'un ancien logiciel, ni un engagement qui
+/// commence apres le mois du jour.
 fn contrats_au(ctx: &Contexte, cle: &IdSalarie, jour: Jour) -> R<Vec<ContratAuJour>> {
     let mut sorties: Vec<ContratAuJour> = Vec::new();
-    let mut vus: BTreeSet<(Jour, Option<NumeroContrat>)> = BTreeSet::new();
-    let mut mois = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.mois_saisis(socle::mois::Mois::du_jour(&ctx.aujourdhui))?;
-    mois.reverse();
-    for m in mois {
-        for (c, e) in crate::mois::engagements_du_mois(ctx, m)? {
-            if c != *cle {
-                continue;
-            }
-            let Some(contrat) = e.contrat()? else { continue };
-            // Un contrat paye au mois sans fin ecrite (un CDI qui court) couvre tout jour depuis son debut : c'est sur lui
-            // qu'un arret ou une suspension se pose. Un contrat dont la nature n'est pas encore dite n'est pas tenu pour
-            // paye au mois : il ne couvre que ses bornes. Le mois le plus recent qui le saisit fait foi (une fin ecrite
-            // plus tard l'emporte) : il est retenu, couvrant ou non, avant les mois plus anciens.
-            let mensuel = e.nature.map(droit::natures::NatureDeContrat::proprietes).transpose().map_err(|e| e.reclasser(Classe::Refuse))?.is_some_and(|n| n.mensuelle());
-            if contrat.fin().is_none() && !mensuel {
-                continue;
-            }
-            if !vus.insert((contrat.debut(), e.numero.clone())) {
-                continue;
-            }
-            if !contrat.contient(&jour) {
-                continue;
-            }
-            sorties.push(ContratAuJour {
-                nom: ctx.nomme(cle),
-                numero: e.numero.clone(),
-                periode: contrat,
-                nature: e.nature,
-                validee: e.est_validee(),
-            });
+    let present = socle::mois::Mois::du_jour(&ctx.aujourdhui);
+    let siens = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?
+        .objets()
+        .into_iter()
+        .filter(|o| o.carte().salarie.as_ref() == Some(cle) && !o.est_non_actif() && !o.importe_seul() && o.fichier <= present);
+    for o in siens {
+        let e = o.carte();
+        let Some(contrat) = e.contrat()? else { continue };
+        // Un contrat paye au mois sans fin ecrite (un CDI qui court) couvre tout jour depuis son debut : c'est sur lui
+        // qu'un arret ou une suspension se pose. Un contrat dont la nature n'est pas encore dite n'est pas tenu pour
+        // paye au mois : il ne couvre que ses bornes.
+        let mensuel = e.nature.map(droit::natures::NatureDeContrat::proprietes).transpose().map_err(|e| e.reclasser(Classe::Refuse))?.is_some_and(|n| n.mensuelle());
+        if contrat.fin().is_none() && !mensuel {
+            continue;
         }
+        if !contrat.contient(&jour) {
+            continue;
+        }
+        sorties.push(ContratAuJour { nom: ctx.nomme(cle), numero: e.numero.clone(), periode: contrat, nature: e.nature, validee: o.est_valide() });
     }
     sorties.sort_by(|a, b| a.periode.debut().cmp(&b.periode.debut()));
     Ok(sorties)

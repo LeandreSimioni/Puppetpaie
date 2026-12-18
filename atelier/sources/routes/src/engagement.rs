@@ -258,18 +258,20 @@ pub(crate) struct PorteDeLaCarte {
     charge: ChargeDeLaPorte,
 }
 
-/// CE QUE LA BOITE D'UN IMPREVU RECOIT DE LA CARTE D'OU ELLE S'OUVRE : son salarie, et son debut, d'ou le moteur tire
-/// le contrat que l'imprevu touche quand plusieurs couvrent son jour (`imprevus::contrat_de_la_saisie`).
+/// CE QUE LA BOITE D'UN IMPREVU RECOIT DE LA CARTE D'OU ELLE S'OUVRE : son salarie, et le numero de son contrat, qui est
+/// le contrat que l'imprevu touche quand plusieurs couvrent son jour (`imprevus::contrat_de_la_saisie`). Une carte
+/// validee porte toujours son numero (`engagement::numeros::a_la_validation`) : la porte va au contrat de sa carte, et
+/// a lui seul.
 #[derive(Debug, Clone, Serialize)]
 pub(crate) struct ChargeDeLaPorte {
     pub(crate) salarie: Option<droit::contexte::IdSalarie>,
-    pub(crate) carte_debut: Option<socle::date::Jour>,
+    pub(crate) carte_numero: Option<engagement::numeros::NumeroContrat>,
 }
 
 impl ChargeDeLaPorte {
-    /// Ce que la boite d'un imprevu recoit de la carte validee `c` : son salarie et son debut.
+    /// Ce que la boite d'un imprevu recoit de la carte validee `c` : son salarie et le numero de son contrat.
     pub(crate) fn de(c: &engagement::saisie::Carte) -> ChargeDeLaPorte {
-        ChargeDeLaPorte { salarie: c.salarie.clone(), carte_debut: c.debut_lu() }
+        ChargeDeLaPorte { salarie: c.salarie.clone(), carte_numero: c.numero.clone() }
     }
 }
 

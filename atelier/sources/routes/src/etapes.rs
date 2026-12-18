@@ -1574,9 +1574,9 @@ impl Ligne {
         Ok(Ligne { carres: carres(&vue, mois, signee)?, dpae_choix: choix_dpae(&vue, mois)?, vue, versions, engagement, debut, modifiee })
     }
 
-    /// Ce que la porte des imprevus de sa carte donne a sa boite, validee : son salarie et son debut.
+    /// Ce que la porte des imprevus de sa carte donne a sa boite, validee : son salarie et le numero de son contrat.
     fn porte(&self) -> Option<crate::engagement::ChargeDeLaPorte> {
-        self.vue.valide().then(|| crate::engagement::ChargeDeLaPorte { salarie: self.vue.salarie.clone(), carte_debut: self.debut })
+        self.vue.valide().then(|| crate::engagement::ChargeDeLaPorte { salarie: self.vue.salarie.clone(), carte_numero: self.vue.numero.clone() })
     }
 }
 
