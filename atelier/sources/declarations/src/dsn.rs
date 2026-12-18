@@ -781,9 +781,7 @@ pub fn bases(p: &Paie, bar: &Pile) -> R<HashMap<Assiette, Montant>> {
     let mut out = HashMap::new();
     // Une base en euros ; une base en heures n'est pas un montant que la DSN declare.
     let lue = |a: Assiette| -> R<Montant> { b.get(&a).and_then(|x| x.montant()).ok_or_else(|| socle::echec::paie_illisible(a.nom())) };
-    // La base de calcul des cotisations sur le brut : le brut, et la prevoyance que la paie reintegre (`calcul::Contenu::
-    // prevoyance_reintegree`), qui ne se verse pas.
-    out.insert(Assiette::Brut, p.brut + p.prevoyance_reintegree);
+    out.insert(Assiette::Brut, p.base_des_cotisations()?);
     out.insert(Assiette::BrutCs, lue(Assiette::BrutCs)?);
     out.insert(Assiette::Csg, p.base_csg);
     out.insert(Assiette::BrutX115, lue(Assiette::BrutX115)?);
@@ -951,7 +949,7 @@ pub fn base_declaree(p: &Paie, bar: &BaremeDuMois, bloc78: BaseAssujettie) -> R<
         return Ok(Montant::ZERO);
     };
     Ok(match cle_abattue(p, bloc78, cle)? {
-        Assiette::Brut => p.brut + p.prevoyance_reintegree,
+        Assiette::Brut => p.base_des_cotisations()?,
         Assiette::Csg => p.base_csg,
         // Une base en euros ; une base en heures n'est pas un montant que la DSN declare, et se refuse en nommant son assiette.
         k => match p.bases.get(&k) {
@@ -991,9 +989,9 @@ pub fn cotisations(p: &Paie, bar: &BaremeDuMois) -> R<Vec<Cotisation>> {
     // La deduction forfaitaire specifique de la paie, que le seuil d'un taux reduit retranche de la remuneration avant
     // l'abattement, frais reintegres compris (`au_dela_du_seuil`, `DeductionForfaitaire::avant_abattement`).
     let deduction = p.deduction_forfaitaire.as_ref().map(|d| d.montant);
-    // Sans deduction, rien ne s'abat : la remuneration est le brut. La prevoyance reintegree y entre, comme au calcul
-    // (`calcul::calculer`, 7.7).
-    let cotise = p.brut + p.prevoyance_reintegree;
+    // Sans deduction, rien ne s'abat : la remuneration est la base de calcul des cotisations que la paie porte, comme au
+    // calcul (7.7).
+    let cotise = p.base_des_cotisations()?;
     let avant_abattement = match &p.deduction_forfaitaire {
         Some(d) => d.avant_abattement(cotise),
         None => cotise,

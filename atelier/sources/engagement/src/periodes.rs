@@ -201,12 +201,19 @@ partagent entre periodes d'apres un texte depose. Rien n'est calcule.",
     let heures_mois = parts.iter().fold(Heures::ZERO, |a, p| a + p.heures_travaillees);
     let brut_cs = parts.iter().filter_map(|p| p.bases.get(&Assiette::BrutCs)).map(|b| b.en_euros(Assiette::BrutCs)).collect::<R<Vec<Montant>>>()?;
     let caisse = brut_cs.iter().any(|b| *b > Montant::ZERO);
+    // La remuneration de la reduction est la base de calcul des cotisations de chaque periode, comme celle d'une paie
+    // d'un seul tenant (`calcul`, 7.9 ; `Paie::base_des_cotisations`) : ce qu'elle reintegre de la prevoyance compris.
+    let mut base_mois = Montant::ZERO;
+    for p in &parts {
+        base_mois += p.base_des_cotisations()?;
+    }
     let pile = pile_de_la_paie(ctx, derniere)?;
-    let du_mois = reduction_generale(pile.reduction_generale.as_ref(), statut_du_mois, brut_mois, heures_mois, caisse)?;
+    let du_mois = reduction_generale(pile.reduction_generale.as_ref(), statut_du_mois, base_mois, heures_mois, caisse)?;
     for p in parts.iter_mut() {
+        let base = p.base_des_cotisations()?;
         let rg = match &du_mois {
-            Some(m) if p.brut > Montant::ZERO && p.heures_travaillees > Heures::ZERO => {
-                Some(reduction_au_coefficient(pile_de_la_paie(ctx, p)?.reduction_generale.as_ref(), m.coefficient, p.brut, p.heures_travaillees)?)
+            Some(m) if base > Montant::ZERO && p.heures_travaillees > Heures::ZERO => {
+                Some(reduction_au_coefficient(pile_de_la_paie(ctx, p)?.reduction_generale.as_ref(), m.coefficient, base, p.heures_travaillees)?)
             }
             _ => None,
         };

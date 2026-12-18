@@ -1929,7 +1929,22 @@ fn lire_les_apports(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaC
         out.extend(versements(&contrat_intermittent, &crate::calcul::ajouter_a_la_retraite_de_l_annee)?);
         Ok(out)
     })();
-    crate::annee::ApportsDUnMois { versees, regularisees, intermittentes }
+    // Ce que chaque paie validee a ecrit pour la limite de la prevoyance, lu sur sa page telle qu'elle s'ecrivait
+    // (`annee::EcritALaLimite::de_la_page`), sans la relire ni la recalculer. Un chapitre refuse, ou une page qui reste a
+    // recalculer depuis la mise a jour (`Echec::refuse_un_chapitre`), n'a rien paye : il ne compte rien et ne ferme pas la
+    // limite des autres paies, comme pour le plafond (`regularisees`).
+    let prevoyance = (|| -> R<Vec<crate::annee::EcritALaLimite>> {
+        let mut out = Vec::new();
+        for (v, _) in &lus.as_ref().map_err(Clone::clone)?.0 {
+            match ecrite(ctx, mois, v) {
+                Ok(page) => out.push(crate::annee::EcritALaLimite::de_la_page(&page.paie, mois.annee())?),
+                Err(e) if e.refuse_un_chapitre() => {}
+                Err(e) => return Err(e),
+            }
+        }
+        Ok(out)
+    })();
+    crate::annee::ApportsDUnMois { versees, regularisees, intermittentes, prevoyance }
 }
 
 /// LA PAIE DU MOIS DE L'ENGAGEMENT VALIDE `v`, telle qu'elle est ecrite, ou son refus : le refus ecrit de son chapitre,
@@ -2695,7 +2710,7 @@ fn calculer_les_rangs(ctx: &Contexte, compagnie: &crate::variables::VariablesDeL
             p.ecrire().rappels = rappels_verses(ctx, compagnie, o, mois, carte, rien_n_attend)?;
             let p = &p;
             let (conges, conges_avant) = crate::conges::compteur_ecrit(ctx, compagnie, p, mois)?.unzip();
-            let annee = crate::annee::ApportALAnnee::de_la_paie(ctx, p, contrat_intermittent(o)?, &ctx.lu.regles()?)?;
+            let annee = crate::annee::ApportALAnnee::de_la_paie(p, contrat_intermittent(o)?, &ctx.lu.regles()?)?;
             Ok(PaieEcrite {
                 paie: relire::ecrire(p)?,
                 fiches: relire::FichesDuCalcul::de(p)?,
@@ -3874,8 +3889,7 @@ pub fn reessayer_les_refus(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, s
     Ok(())
 }
 
-/// CHAQUE PAGE ECRITE AVANT QUE SON APPORT A L'ANNEE S'ECRIVE AVEC ELLE, ou dont l'apport ne dit pas encore ce qu'elle
-/// apporte a la limite de la prevoyance (`annee::ApportALAnnee::prevoyance`), le recoit, une fois, apres la mise a jour : sa paie
+/// CHAQUE PAGE ECRITE AVANT QUE SON APPORT A L'ANNEE S'ECRIVE AVEC ELLE le recoit, une fois, apres la mise a jour : sa paie
 /// relue telle qu'elle est ecrite (`relire::paie_sur_ses_fiches`), sans la recalculer, en donne l'apport
 /// (`annee::ApportALAnnee::de_la_paie`) ; puis le fichier des apports de chaque mois paye s'ecrit
 /// (`paies::completer_les_apports`). Le tout dans un brouillon, ecrit a la fin. Une page qui ne se relit pas garde sa
@@ -3886,12 +3900,12 @@ fn donner_leur_apport_aux_pages(ctx: &Contexte, compagnie: &VariablesDeLaCompagn
     let mut echecs = Vec::new();
     for o in crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.objets() {
         for (mois, c) in crate::paies::presentes(&ctx.racine, &o)? {
-            let Some(f) = c.ecrite().filter(|f| f.annee.as_ref().is_none_or(|a| a.prevoyance.is_none())) else { continue };
+            let Some(f) = c.ecrite().filter(|f| f.annee.is_none()) else { continue };
             let apport = (|| {
                 let au_mois = &ctx.du_mois(mois)?;
                 let eng = crate::Engagement::de_sa_forme(&f.paie.engagement, crate::qui_de(&f.fiches.paie.fiche.champs)?);
                 let paie = relire::paie_sur_ses_fiches(au_mois, compagnie, eng, &f.paie, &f.fiches)?;
-                crate::annee::ApportALAnnee::de_la_paie(au_mois, &paie, contrat_intermittent(&o)?, &au_mois.lu.regles()?)
+                crate::annee::ApportALAnnee::de_la_paie(&paie, contrat_intermittent(&o)?, &au_mois.lu.regles()?)
             })();
             match apport {
                 Ok(a) => crate::paies::poser(&ctx.racine, &o, mois, Some(crate::paies::Chapitre::Page(PaieEcrite { annee: Some(a), ..f.clone() })))?,
