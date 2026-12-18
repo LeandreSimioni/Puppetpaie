@@ -1403,19 +1403,21 @@ fn completer_l_entreprise(ctx: &Contexte, e: &ChampsEntreprise, case: &mut CaseD
         }
     } else if est(CaseEntreprise::TaxeSurLesSalaires) {
         let (q, r) = super::regime_de_la_taxe(ctx, e, ctx.aujourdhui.annee())?;
+        use documents::taxe_sur_les_salaires::CaseDeLaTaxe;
+        let nom = |c: CaseDeLaTaxe| droit::fiche::NomDeCase::from(c).nom();
         for p in case.parties.iter_mut().flatten() {
-            p.ouverte = r.champs.contains(&p.cle.as_str());
+            p.ouverte = r.champs.iter().any(|&c| nom(c) == p.cle);
             // Assujettie, la compagnie dit la part de ses recettes soumise a la TVA : le choix ouvre sa case, la ou
-            // on la saisit (la fiche, la boite « Remplir »), avant que rien ne soit ecrit.
-            if p.cle == documents::taxe_sur_les_salaires::CASE_TVA {
+            // on la saisit (la fiche, la boite « Remplir »), avant que rien ne soit ecrit ; exoneree, il la ferme.
+            if p.cle == nom(CaseDeLaTaxe::Tva) {
                 if let Some(ChoixDeLaCase::Liste(choix)) = p.choix.as_mut() {
                     let assujettie = droit::fiche::Tva::Assujettie.as_str();
                     for c in choix.iter_mut().filter(|c| c.code() == assujettie) {
-                        *c = c.clone().ouvrant(vec![documents::taxe_sur_les_salaires::CASE_PART_TVA]);
+                        *c = c.clone().ouvrant(vec![nom(CaseDeLaTaxe::PartTva)]);
                     }
                 }
             }
-            if p.cle == "sous_franchise" {
+            if p.cle == nom(CaseDeLaTaxe::SousFranchise) {
                 p.aide = Some(q.aide.clone());
                 p.choix = Some(ChoixDeLaCase::Liste(vec![Choix::de("true", &q.sous), Choix::de("false", &q.dessus)]));
             }

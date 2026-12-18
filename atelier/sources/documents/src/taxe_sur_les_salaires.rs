@@ -11,10 +11,9 @@ use socle::grandeurs::{Montant, Taux};
 /// Le champ de la fiche Employeur qui dit la taxe sur les salaires.
 pub const CHAMP_TAXE_SUR_LES_SALAIRES: droit::fiche::CaseEntreprise = droit::fiche::CaseEntreprise::TaxeSurLesSalaires;
 
-/// Les cases de sa structure : la TVA de la compagnie, et la part de ses recettes qui y est soumise, que la regle ne
-/// demande qu'a une compagnie assujettie (`regime_taxe_sur_les_salaires`).
-pub const CASE_TVA: &str = "tva";
-pub const CASE_PART_TVA: &str = "part_tva";
+/// Les cases de sa structure (`droit::fiche::AssujettissementALaTaxe`), chacune montree quand la precedente l'appelle
+/// (`regime_taxe_sur_les_salaires`).
+pub use droit::fiche::CaseDeLaTaxe;
 
 // ------------------------------------------------------------ la taxe sur les salaires, salarie par salarie
 
@@ -141,7 +140,7 @@ pub struct RegimeTaxeSalaires {
     /// L'abattement des associations (art. 1679 A), quand la taxe est due.
     pub association: bool,
     /// Les cases de la fiche que l'ecran montre, dans l'ordre : chacune parce que la precedente l'appelle.
-    pub champs: Vec<&'static str>,
+    pub champs: Vec<CaseDeLaTaxe>,
     /// La consequence, en clair, telle que l'ecran l'affiche sous les cases.
     pub consequence: socle::texte::Phrase,
 }
@@ -169,8 +168,8 @@ pub fn regime_taxe_sur_les_salaires(ent: &droit::fiche::ChampsEntreprise, plafon
         None => "les plafonds de la franchise en base de TVA".to_string(),
     };
     let fiche = ent.taxe_sur_les_salaires.dite();
-    let mut champs = vec![CASE_TVA];
-    let manque = |champs: Vec<&'static str>, quoi: String, consequence: Phrase| RegimeTaxeSalaires {
+    let mut champs = vec![CaseDeLaTaxe::Tva];
+    let manque = |champs: Vec<CaseDeLaTaxe>, quoi: String, consequence: Phrase| RegimeTaxeSalaires {
         decision: Decision::ADire(format!(
             "Configuration › Employeur, « Taxe sur les salaires » : {} (CGI art. 231, 1). Sans cette reponse, la DSN \
 d'un mois qui a des paies ne se fait pas : elle declare, si la compagnie la doit, la base de chaque salarie.",
@@ -180,7 +179,7 @@ d'un mois qui a des paies ne se fait pas : elle declare, si la compagnie la doit
         champs,
         consequence,
     };
-    let non_due = |champs: Vec<&'static str>, pourquoi: &str| RegimeTaxeSalaires {
+    let non_due = |champs: Vec<CaseDeLaTaxe>, pourquoi: &str| RegimeTaxeSalaires {
         decision: Decision::NonDue,
         association: false,
         champs,
@@ -192,7 +191,7 @@ d'un mois qui a des paies ne se fait pas : elle declare, si la compagnie la doit
     let part_taxee = match fiche.and_then(|f| f.tva.dite()) {
         Some(droit::fiche::Tva::Exoneree) => Taux::CENT_POUR_CENT,
         Some(droit::fiche::Tva::Assujettie) => {
-            champs.push(CASE_PART_TVA);
+            champs.push(CaseDeLaTaxe::PartTva);
             let part = match fiche.and_then(|f| f.part_tva.dite()) {
                 None => None,
                 Some(&p) => match p {
@@ -243,7 +242,7 @@ sur les salaires. Sans réponse, la DSN d'un mois qui a des paies ne se fait pas
         }
     };
     // La taxe serait due : sauf sous les plafonds de la franchise en base (231, 1, 2e alinea).
-    champs.push("sous_franchise");
+    champs.push(CaseDeLaTaxe::SousFranchise);
     let sur = if part_taxee == Taux::CENT_POUR_CENT {
         "sur tous ses salaires".to_string()
     } else {
@@ -274,7 +273,7 @@ sur les salaires. Sans réponse, la DSN d'un mois qui a des paies ne se fait pas
             )
         }
     }
-    champs.push("association_1679a");
+    champs.push(CaseDeLaTaxe::Association1679a);
     let association = fiche.is_some_and(|f| f.association_1679a.oui());
     RegimeTaxeSalaires {
         decision: Decision::DueSur(part_taxee),

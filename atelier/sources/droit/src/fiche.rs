@@ -3650,12 +3650,12 @@ cases! {
 
 cases! {
     /// Le bloc S21.G00.44 : la compagnie doit-elle la taxe sur les salaires.
-    pub struct AssujettissementALaTaxe {
-        tva: Tva,
+    pub struct AssujettissementALaTaxe, cles CaseDeLaTaxe {
+        Tva(Tva) = "tva" => tva,
         #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
-        part_tva: Taux,
-        sous_franchise: bool,
-        association_1679a: bool,
+        PartTva(Taux) = "part_tva" => part_tva,
+        SousFranchise(bool) = "sous_franchise" => sous_franchise,
+        Association1679a(bool) = "association_1679a" => association_1679a,
     }
 }
 
