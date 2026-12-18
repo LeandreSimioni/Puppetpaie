@@ -1070,11 +1070,13 @@ impl Objet {
 }
 
 /// LE DERNIER JOUR OU UN SPECTACLE EST ENGAGE : la fin la plus tardive de ses engagements (`Le`), ou un engagement
-/// paye au mois qui n'a pas encore de fin et le tient en cours (`SansFin`).
+/// paye au mois qui n'a pas encore de fin et le tient en cours (`SansFin`), ou un engagement qui le nomme et dont la fin
+/// ne se lit pas (sa nature n'est pas une que le moteur connait) : rien ne se decide de lui (`Indecis`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DernierJourEngage {
     Le(Jour),
     SansFin,
+    Indecis,
 }
 
 /// Les fichiers des engagements d'une compagnie tels qu'ils viennent d'etre lus : chaque mois, et ce que son fichier
@@ -1313,20 +1315,29 @@ impl Stock {
     /// avenants), importes compris. La fin d'un engagement est celle de son contrat (`Carte::fin_lue` : un contrat
     /// d'usage sans fin dite finit a son dernier jour joue ou planifie) ; un contrat paye au mois sans fin le tient en
     /// cours ; une carte qui n'a encore aucun jour n'engage pas le spectacle. Un spectacle absent n'est engage par rien.
+    /// Un engagement dont la nature ne se lit pas laisse indecis les spectacles qu'il nomme (`Indecis`), et eux seuls.
+    /// Refus : un fichier d'engagements ne se lit pas (`tous_les_fichiers_se_lisent`) : il peut engager tout spectacle.
     pub fn derniers_jours_engages(&self) -> R<BTreeMap<droit::contexte::IdSpectacle, DernierJourEngage>> {
+        self.tous_les_fichiers_se_lisent()?;
         let mut out: BTreeMap<droit::contexte::IdSpectacle, DernierJourEngage> = BTreeMap::new();
         for o in self.objets.iter().filter(|o| !o.est_non_actif()) {
             // Sans fin lue : un contrat au mois qui court tient le spectacle ; une carte sans jour, ou dont la nature
             // n'est pas encore dite (une saisie commencee), ne l'engage pas encore.
             let dernier = match (o.carte().fin_lue(), o.carte().nature) {
                 (Some(f), _) => DernierJourEngage::Le(f),
-                (None, Some(n)) if n.proprietes()?.mensuelle() => DernierJourEngage::SansFin,
-                (None, _) => continue,
+                (None, Some(n)) => match n.proprietes() {
+                    Ok(p) if p.mensuelle() => DernierJourEngage::SansFin,
+                    Ok(_) => continue,
+                    Err(e) if e.vient_du_disque() => return Err(e),
+                    Err(_) => DernierJourEngage::Indecis,
+                },
+                (None, None) => continue,
             };
             let nommes = std::iter::once(&o.carte().spectacle).chain(o.avenants().iter().map(|a| &a.termes.spectacle)).flatten();
             for s in nommes {
                 let plus_tard = match (out.get(s), dernier) {
                     (None, d) => d,
+                    (Some(DernierJourEngage::Indecis), _) | (_, DernierJourEngage::Indecis) => DernierJourEngage::Indecis,
                     (Some(DernierJourEngage::SansFin), _) | (_, DernierJourEngage::SansFin) => DernierJourEngage::SansFin,
                     (Some(DernierJourEngage::Le(a)), DernierJourEngage::Le(b)) => DernierJourEngage::Le((*a).max(b)),
                 };
@@ -1450,12 +1461,21 @@ impl Stock {
         Ok(o.clone())
     }
 
-    /// Les engagements non actifs qui toucheraient `mois` s'ils l'etaient encore : ce qui se lit d'eux.
-    pub fn non_actifs_du_mois(&self, mois: Mois) -> R<Vec<Objet>> {
+    /// LES ENGAGEMENTS NON ACTIFS QUI TOUCHERAIENT `mois` s'ils l'etaient encore : ce qui se lit d'eux. Comme une carte du
+    /// mois, un engagement dont les bornes ne se calculent pas est refuse, pour lui seul (`CarteRefusee`, sans adresse :
+    /// il n'a plus de carte). Refus : le fichier d'un mois jusqu'a `mois` ne se lit pas (un engagement retire peut y etre).
+    pub fn non_actifs_du_mois(&self, mois: Mois) -> R<Vec<Result<Objet, CarteRefusee>>> {
+        self.les_fichiers_se_lisent_jusqu_a(mois)?;
         let mut out = Vec::new();
         for (i, o) in self.objets.iter().enumerate() {
-            if o.est_non_actif() && o.fichier <= mois && self.dans_ses_bornes(i, mois)? {
-                out.push(o.clone());
+            if !o.est_non_actif() || o.fichier > mois {
+                continue;
+            }
+            match self.dans_ses_bornes(i, mois) {
+                Ok(true) => out.push(Ok(o.clone())),
+                Ok(false) => {}
+                Err(e) if e.vient_du_disque() => return Err(e),
+                Err(refus) => out.push(Err(CarteRefusee { objet: o.clone(), adresse: None, refus })),
             }
         }
         Ok(out)

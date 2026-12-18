@@ -4217,9 +4217,16 @@ pub fn desactiver(ctx: &Contexte, mut o: Objet, departs: &Departs) -> R<NonActif
     NonActif::de(o).ok_or_else(|| refus("desactivation illisible"))
 }
 
-/// Les engagements non actifs que `mois` montrerait, tels qu'ils sont ecrits.
+/// LES ENGAGEMENTS NON ACTIFS QUE `mois` MONTRERAIT, tels qu'ils sont ecrits, chacun lu ou refuse pour lui seul
+/// (`stock::Stock::non_actifs_du_mois`) : ce que l'ecran du mois montre.
+pub fn non_actifs_lus_du_mois(ctx: &Contexte, mois: Mois) -> R<Vec<Result<NonActif, stock::CarteRefusee>>> {
+    Ok(stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.non_actifs_du_mois(mois)?.into_iter().filter_map(|x| x.map(NonActif::de).transpose()).collect())
+}
+
+/// Les engagements non actifs que `mois` montrerait, tous lus (`non_actifs_lus_du_mois`) : ce qui les declare ou les
+/// annule en a besoin de chacun. Refus : l'un ne se lit pas, nomme.
 pub fn non_actifs_du_mois(ctx: &Contexte, mois: Mois) -> R<Vec<NonActif>> {
-    Ok(stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.non_actifs_du_mois(mois)?.into_iter().filter_map(NonActif::de).collect())
+    non_actifs_lus_du_mois(ctx, mois)?.into_iter().map(|x| x.map_err(|c| c.refus_pour(&ctx.lu, mois))).collect()
 }
 
 // ------------------------------------------------------------------ ce qui est a refaire

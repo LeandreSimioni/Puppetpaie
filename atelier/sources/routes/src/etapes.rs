@@ -3839,36 +3839,60 @@ pub(crate) fn etat_signature(papiers: Option<&EtatDesPapiers>, avenants: Option<
 
 /// LES ENGAGEMENTS NON ACTIFS que `mois` montrerait (`engagement::etats::non_actifs_du_mois`), pour qu'ils se lisent :
 /// le salarie, son nom, le contrat, depuis quand, et ce que leur desactivation rend a faire (`a_faire`). L'engagement se
-/// lit tel qu'il est ecrit (`brut`).
-fn non_actifs(ctx: &Contexte, mois: Mois) -> R<Vec<NonActif>> {
+/// lit tel qu'il est ecrit (`brut`). Celui qui ne se lit pas ne ferme que lui : son refus, qui le nomme, va dans la
+/// seconde liste (`NonActifsDuMois`).
+fn non_actifs(ctx: &Contexte, mois: Mois) -> R<NonActifsDuMois> {
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
-    let mut out = Vec::new();
-    for n in engagement::etats::non_actifs_du_mois(ctx, mois)? {
-        let b = &*n.objet().brut;
-        let cle = b.saisie.carte.salarie.clone();
-        // Un salarie qu'aucune fiche ne porte se nomme par sa cle.
-        let nom = cle.as_ref().map(|c| match ctx.salaries.get(c) {
-            Some(f) => super::nom_a_l_ecran(f, c).trim().to_string(),
-            None => c.to_string(),
-        });
-        let contrat = b.saisie.carte.contrat()?.ok_or_else(|| socle::fichiers::absent("debut"))?;
-        let dit = match &b.saisie.carte.numero {
-            Some(n) => format!("contrat {}, {}", n, crate::contrats::periode_dite(&contrat)),
-            None => format!("contrat sans numéro, {}", crate::contrats::periode_dite(&contrat)),
+    let mut out = NonActifsDuMois::default();
+    for lu in engagement::etats::non_actifs_lus_du_mois(ctx, mois)? {
+        let n = match lu {
+            Ok(n) => n,
+            Err(c) => {
+                out.refuses.push(c.refus_pour(&ctx.lu, mois).phrase);
+                continue;
+            }
         };
-        out.push(NonActif {
-            salarie: cle,
-            nom,
-            numero: b.saisie.carte.numero.clone(),
-            dit,
-            contrat,
-            non_actif: socle::paris::ecrit::seconde::texte(n.le()),
-            non_actif_dit: format!("non actif depuis le {}", n.le().dit()),
-            mot: "non actif",
-            a_faire: crate::engagement::a_faire_en_phrases(&n.a_refaire(&departs)),
-        });
+        match non_actif_lu(ctx, &n, &departs) {
+            Ok(x) => out.lus.push(x),
+            Err(e) if e.vient_du_disque() => return Err(e),
+            Err(e) => out.refuses.push(format!("{} : {}", engagement::etats::qui_de(ctx, n.objet()), e.phrase)),
+        }
     }
     Ok(out)
+}
+
+/// Les engagements non actifs du mois (`non_actifs`) : ceux qui se lisent, et le refus de chacun des autres.
+#[derive(Default)]
+struct NonActifsDuMois {
+    lus: Vec<NonActif>,
+    refuses: Vec<String>,
+}
+
+/// Ce que l'ecran lit de l'engagement non actif `n` (`non_actifs`).
+fn non_actif_lu(ctx: &Contexte, n: &engagement::etats::NonActif, departs: &engagement::departs::Departs) -> R<NonActif> {
+    let b = &*n.objet().brut;
+    let cle = b.saisie.carte.salarie.clone();
+    // Un salarie qu'aucune fiche ne porte se nomme par sa cle.
+    let nom = cle.as_ref().map(|c| match ctx.salaries.get(c) {
+        Some(f) => super::nom_a_l_ecran(f, c).trim().to_string(),
+        None => c.to_string(),
+    });
+    let contrat = b.saisie.carte.contrat()?.ok_or_else(|| socle::fichiers::absent("debut"))?;
+    let dit = match &b.saisie.carte.numero {
+        Some(numero) => format!("contrat {}, {}", numero, crate::contrats::periode_dite(&contrat)),
+        None => format!("contrat sans numéro, {}", crate::contrats::periode_dite(&contrat)),
+    };
+    Ok(NonActif {
+        salarie: cle,
+        nom,
+        numero: b.saisie.carte.numero.clone(),
+        dit,
+        contrat,
+        non_actif: socle::paris::ecrit::seconde::texte(n.le()),
+        non_actif_dit: format!("non actif depuis le {}", n.le().dit()),
+        mot: "non actif",
+        a_faire: crate::engagement::a_faire_en_phrases(&n.a_refaire(departs)),
+    })
 }
 
 /// La route de ce module, branchee sur l'enveloppe.
@@ -3900,7 +3924,8 @@ pub(crate) struct LesDeuxEtats {
     refusees: Vec<CarteRendue>,
     /// Le refus de la boite des embauches : une carte validee du mois sans ligne, que sa DPAE peut attendre, la nomme.
     refus_des_embauches: Option<socle::echec::Echec>,
-    non_actifs: Vec<NonActif>,
+    /// Les engagements non actifs du mois, ou le refus de leur lecture : il ne ferme pas les lignes des engagements.
+    non_actifs: R<NonActifsDuMois>,
     /// Le bilan, ou son refus : il ne ferme pas les lignes des engagements.
     bilan: R<Bilan>,
 }
@@ -3933,9 +3958,18 @@ impl LesDeuxEtats {
     /// `etat-par-engagement` : la phrase du mois, et ce que la page lit de chaque engagement (`LigneLue`), chacun tel
     /// qu'il se montre. Un envoi en cours de ce mois se dit a la place des gestes de son etape. Ce que montre la boite
     /// d'un carre se lit a son ouverture (`boite_du_carre`, `pieces-parties`).
+    /// Un engagement non actif qui ne se lit pas, ou leur lecture qui refuse, se dit dans la phrase : les autres se lisent.
     pub(crate) fn par_engagement(&self, envois: &crate::envois_en_fond::EnvoisDuMois) -> R<EtatParEngagement<'_>> {
         let engagements = self.lignes.lignes.iter().map(|l| LigneLue::de(l, self.mois, envois)).chain(self.refusees.iter().cloned().map(LigneLue::Ouverte)).collect();
-        Ok(EtatParEngagement { phrase: self.phrase_du_mois(), mois: self.mois, engagements, non_actifs: &self.non_actifs })
+        let (non_actifs, refuses): (&[NonActif], Vec<String>) = match &self.non_actifs {
+            Ok(n) => (&n.lus, n.refuses.clone()),
+            Err(e) => (&[], vec![format!("Les engagements retirés de ce mois ne se lisent pas : {}", e.phrase)]),
+        };
+        let phrase = match refuses.is_empty() {
+            true => self.phrase_du_mois(),
+            false => socle::phrase!("{} {}", self.phrase_du_mois(), refuses.join(" ")),
+        };
+        Ok(EtatParEngagement { phrase, mois: self.mois, engagements, non_actifs })
     }
 
     /// `embauches-du-mois` : la boite des DPAE ; une DPAE en cours d'envoi y dit son envoi a la place de son choix.
@@ -3994,7 +4028,10 @@ pub(crate) fn boite_du_carre(l: &Ligne, envois: &crate::envois_en_fond::EnvoisDu
 pub(crate) fn les_deux_etats(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, mois: Mois, rien_n_attend: RienNAttend) -> R<LesDeuxEtats> {
     let mut m = Moteur::nouveau(ctx, compagnie);
     let lignes = m.etat_par_engagement(mois, rien_n_attend)?;
-    let non_actifs = non_actifs(ctx, mois)?;
+    let non_actifs = match non_actifs(ctx, mois) {
+        Err(e) if e.vient_du_disque() => return Err(e),
+        lus => lus,
+    };
     let bilan = m.bilan_du_mois(mois, rien_n_attend);
     let refusees = lignes
         .refusees
