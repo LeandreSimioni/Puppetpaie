@@ -553,7 +553,16 @@ pub fn refaire(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, commun: &Comm
             gardees.push(p);
             continue;
         }
-        let s = la_carte_seule(ctx, compagnie, data, i, relues, rien_n_attend)?;
+        // Une carte qui ne se calcule pas seule n'a pas d'affiche : la lecture la calcule et dit son refus, sur elle seule ;
+        // les autres cartes se refont.
+        let s = match la_carte_seule(ctx, compagnie, data, i, relues, rien_n_attend) {
+            Ok(s) => s,
+            Err(e) if e.vient_du_disque() => return Err(e),
+            Err(_) => {
+                socle::fichiers::effacer(&p)?;
+                continue;
+            }
+        };
         // Ce que la carte n'a pas su noter de ses questions, ou un refus qui ne s'ecrit pas (le disque, une forme a part
         // inconnue de `RefusDuChapitre`) : pas d'affiche, la lecture recalcule la carte et dit ce refus.
         let Some(notes) = s.notes.clone() else {

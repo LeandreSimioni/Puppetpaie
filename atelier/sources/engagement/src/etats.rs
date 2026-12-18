@@ -2468,7 +2468,8 @@ pub struct NumerosEcrits {
 
 /// Le rang de l'engagement `o` parmi ceux que `mois` montre.
 pub fn rang_dans(ctx: &Contexte, o: &Objet, mois: Mois) -> R<RangDansLeMois> {
-    rang_parmi(ctx, &crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.du_mois(mois)?, o, mois)
+    let stock = crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
+    rang_parmi(ctx, &stock, &stock.du_mois(mois)?, o, mois)
 }
 
 /// L'engagement `o` tel que le stock le lit maintenant, a l'ecran de `mois` (son rang, `rang_dans`) : un geste qui en
@@ -2476,14 +2477,20 @@ pub fn rang_dans(ctx: &Contexte, o: &Objet, mois: Mois) -> R<RangDansLeMois> {
 fn tel_qu_il_est(ctx: &Contexte, o: &Objet, mois: Mois) -> R<Objet> {
     let stock = crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
     let du_mois = stock.du_mois(mois)?;
-    let rang = rang_parmi(ctx, &du_mois, o, mois)?;
+    let rang = rang_parmi(ctx, &stock, &du_mois, o, mois)?;
     rang.pris(du_mois).ok_or_else(|| socle::refus!("{} ne touche pas {}", qui_de(ctx, o), mois))
 }
 
-/// Le rang de `o` parmi `du_mois`, les engagements qui touchent `mois` (`rang_dans`).
-fn rang_parmi(ctx: &Contexte, du_mois: &[Objet], o: &Objet, mois: Mois) -> R<RangDansLeMois> {
-    RangDansLeMois::du_premier(du_mois, |x| x.place == o.place)
-        .ok_or_else(|| socle::refus!("{} ne touche pas {}", qui_de(ctx, o), mois))
+/// Le rang de `o` parmi `du_mois`, les engagements du mois qui s'y lisent (`rang_dans`). Refus : `o` ne s'y lit pas (le
+/// sien : `stock::CarteRefusee`), ou ne touche pas `mois`.
+fn rang_parmi(ctx: &Contexte, stock: &stock::Stock, du_mois: &[Objet], o: &Objet, mois: Mois) -> R<RangDansLeMois> {
+    if let Some(r) = RangDansLeMois::du_premier(du_mois, |x| x.place == o.place) {
+        return Ok(r);
+    }
+    match stock.refusees_du_mois(mois)?.into_iter().find(|c| c.objet.place == o.place) {
+        Some(c) => Err(c.refus),
+        None => Err(socle::refus!("{} ne touche pas {}", qui_de(ctx, o), mois)),
+    }
 }
 
 /// Le prelevement a la source de la paie `p`, au taux que la DGFiP a transmis et qui vaut le jour de son paiement
@@ -3303,7 +3310,7 @@ pub fn versements_valides_du_mois_parmi(ctx: &Contexte, compagnie: &VariablesDeL
 fn paie_rappelee(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, o: &Objet, r: Mois, rappels: Vec<crate::LignePaie>, rien_n_attend: RienNAttend) -> R<Paie> {
     let rappels = (!rappels.is_empty()).then_some(rappels);
     if o.couvre(r)? {
-        let i = rang_parmi(ctx, &compagnie.du_mois(r)?, o, r)?;
+        let i = RangDansLeMois::du_premier(&compagnie.du_mois(r)?, |x| x.place == o.place).ok_or_else(|| socle::refus!("{} ne touche pas {}", qui_de(ctx, o), r))?;
         let (mut data, places, _) = compagnie.saisie_des_rangs(r, &[i])?;
         let j = *places.get(&i).ok_or_else(|| refus("le calcul du mois n'a pas cette paie"))?;
         if let Some(e) = data.engagements.get_mut(j) {
@@ -3330,6 +3337,11 @@ pub(crate) fn saisie_des_rangs(
     let mut tous = std::mem::take(&mut data.engagements);
     let salaries: Vec<IdSalarie> =
         rangs.iter().map(|i| i.dans(&tous).and_then(|e| e.salarie.clone()).ok_or_else(|| socle::fichiers::absent("salarie"))).collect::<R<_>>()?;
+    // Le calcul de ces salaries prend leurs autres cartes validees du mois : celle qui ne se lit pas le fait refuser ; celle
+    // d'un autre salarie ne le regarde pas.
+    if let Some(c) = stock.refusees_du_mois(mois)?.into_iter().find(|c| c.validee().is_some() && c.objet.carte().salarie.as_ref().is_some_and(|s| salaries.contains(s))) {
+        return Err(c.refus_pour(mois));
+    }
     let mut gardes = Vec::new();
     // La place, dans le calcul, de chaque engagement du mois qu'il prend.
     let mut places: BTreeMap<RangDansLeMois, usize> = BTreeMap::new();

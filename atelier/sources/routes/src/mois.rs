@@ -1867,7 +1867,10 @@ fn carte_ecrite(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, 
     // les affiches defait ce que le geste a lu sous la compagnie, ce calcul compris.
     let (apercu, a_completer) = le_mois_de_la_carte(ctx, compagnie, ecran, &id);
     let carte = ecrite_en_saisie(ctx, compagnie, ecran, &id);
-    refaire_les_affiches(ctx, ecran, Some(&id))?;
+    // La carte est ecrite : la reponse est celle de son ecriture ; une affiche qui ne se refait pas reste a refaire.
+    if let Err(e) = refaire_les_affiches(ctx, ecran, Some(&id)) {
+        crate::affiches_qui_ne_se_refont_pas(Route::EnregistrerSaisie, e);
+    }
     let a = socle::temps::secondes().a_la_seconde();
     Ok(CarteEcrite {
         carte,
