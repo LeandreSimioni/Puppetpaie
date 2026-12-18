@@ -46,6 +46,17 @@ pub(crate) fn masquer(texte: &str) -> String {
     masquer_avec(texte, &HashSet::new())
 }
 
+/// LA VALEUR D'UNE CASE DE LA PAGE TELLE QU'ELLE PART AU FIL DES GESTES (`compagnie::diagnostic::noter_gestes`, que
+/// l'editeur recoit avec un retour ou un incident), selon la forme que la route a rendue pour sa case (`forme` : son mot,
+/// `data-forme`) : en clair si cette forme ne peut designer personne et la lit (`catalogue::Forme::au_fil`), masquee
+/// sinon, comme toute valeur d'une charge ; sans forme (un champ que la route n'a pas rendu), masquee.
+pub fn valeur_de_case_au_fil(forme: Option<&str>, valeur: &str) -> String {
+    match forme.and_then(crate::catalogue::Forme::au_fil_du_mot) {
+        Some(lit) if lit(valeur) => valeur.to_string(),
+        Some(_) | None => masquer(valeur),
+    }
+}
+
 /// LA COMPAGNIE `racine` A-T-ELLE DEJA `nom` DANS SES FICHIERS, comme `c` le dit (`socle::forme::Connue`) : un spectacle
 /// de sa fiche, une rubrique de son catalogue (livree ou la sienne), un numero de contrat d'un de ses engagements. Lu par
 /// le mur, une fois par geste (`mur::lu`, `engagement::stock::Stock::du_dossier`) ; ce qui ne se lit pas refuse, et la

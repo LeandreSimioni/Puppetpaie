@@ -1005,6 +1005,12 @@ pub fn se_lit<T: serde::de::DeserializeOwned>(v: &Value) -> bool {
     T::deserialize(v).is_ok()
 }
 
+/// LE TEXTE `t`, TAPE DANS UNE CASE, SE LIT-IL PAR LE TYPE `T` (`se_lit`) : la valeur d'une case de la page, telle que le
+/// fil de ses gestes la recoit.
+pub fn texte_se_lit<T: serde::de::DeserializeOwned>(t: &str) -> bool {
+    se_lit::<T>(&Value::String(t.to_string()))
+}
+
 /// LA VALEUR `v` MASQUEE SELON `m` (`Masque`), ses textes et ses nombres changes par `changer` (`changer_les_textes_dans`) ;
 /// `connues` dit ce que la compagnie a deja sous un nom (`Masque::SiConnue`).
 fn masquer_dans(v: &mut Value, m: &Masque, changer: &dyn Fn(&str) -> String, connues: &dyn Fn(Connue, &str) -> R<bool>) -> R<()> {

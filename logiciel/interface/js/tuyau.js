@@ -230,16 +230,19 @@ function enteteGestes() {
   return encodeURIComponent(sansJeton(JSON.stringify(lot)));
 }
 
-/** Ce sur quoi on a cliqué : la balise, l'identifiant, la classe, le texte lisible, l'écran ouvert. */
+/** CE SUR QUOI ON A CLIQUÉ, tel que la route l'a rendu : la balise, l'identifiant, la classe, le libellé que la route a
+ *  donné au bouton ou à la case (`data-libelle`, que le dessinateur pose), la route qu'il ouvre, la case qu'il remplit.
+ *  Jamais le texte de la page : il peut porter un nom, un titre, la valeur d'une case. */
 function cibleDuClic(el) {
   const c = el.closest("button, a, summary, label, select, input, textarea, [role=button], [data-vue], .carte, .choix, tr, li") || el;
-  // Un élément SVG n'a ni `title` ni `innerText` : son `textContent`, que tout élément a.
-  const texte = String(c.getAttribute("aria-label") || c.title || c.textContent).replace(/\s+/g, " ").trim();
-  const etiquette = c.closest("label");
+  const porte = c.closest("[data-libelle]") || (c.matches("label") ? c.querySelector("[data-libelle]") : null);
+  const route = c.closest("[data-route]");
+  const cas = c.closest(".case[data-cle]");
   return {
     balise: c.tagName.toLowerCase(), id: c.id, classe: String(c.className).split(/\s+/).slice(0, 2).join("."),
-    texte: c.matches("input, textarea, select")
-      ? (c.name || c.id || (etiquette ? etiquette.innerText.replace(/\s+/g, " ").trim() : "")).slice(0, 80) : texte.slice(0, 80),
+    ...(porte ? { libelle: porte.dataset.libelle.slice(0, 80) } : {}),
+    ...(route ? { route: route.dataset.route } : {}),
+    ...(cas ? { cle: cas.dataset.cle } : {}),
   };
 }
 
@@ -252,14 +255,16 @@ document.addEventListener("change", (e) => {
   const el = e.target;
   if (!(el instanceof HTMLInputElement || el instanceof HTMLSelectElement || el instanceof HTMLTextAreaElement)) return;
   // Le nom du champ : la clé de fiche qu'il remplit (`data-cle` : `nir`, `adresse`… ; celle d'une case de route, sur son libellé), son `name`, son `id`, son libellé, sinon sa première classe (`e-spectacle`, `r-taux`).
-  const nom = el.dataset.cle || el.closest(".case[data-cle]")?.dataset.cle || el.name || el.id || el.getAttribute("aria-label") || el.placeholder || el.className.split(/\s+/)[0];
+  const nom = el.dataset.cle || el.closest(".case[data-cle]")?.dataset.cle || el.name || el.id || el.getAttribute("aria-label") || el.className.split(/\s+/)[0];
   const type = el.type || el.tagName.toLowerCase();
   // Un mot de passe ne voyage jamais, même jusqu'au moteur : seulement qu'il a été tapé.
   if (type === "password") return noterGeste({ quoi: "champ", nom, type, secret: true });
   const valeur = type === "checkbox" || type === "radio" ? el.checked
     : type === "file" ? el.files.length : String(el.value).slice(0, 300);
-  // Une case dit aussi ce qu'elle coche (sa `value` : un salarié, un jour) ; le moteur le met en forme.
-  noterGeste({ quoi: "champ", nom, type, valeur, ...(type === "checkbox" || type === "radio" ? { de: String(el.value).slice(0, 80) } : {}) });
+  // La forme que la route a rendue pour la case (`data-forme`) : le moteur en tire ce que sa valeur laisse voir.
+  const forme = el.closest("[data-forme]")?.dataset.forme;
+  // Une case dit aussi ce qu'elle coche (sa `value` : un salarié, un jour) ; le moteur la masque selon sa forme.
+  noterGeste({ quoi: "champ", nom, type, valeur, ...(forme ? { forme } : {}), ...(type === "checkbox" || type === "radio" ? { de: String(el.value).slice(0, 80) } : {}) });
 }, true);
 
 // Une boîte qui s'ouvre (`ouvrirBoite`) : son titre.

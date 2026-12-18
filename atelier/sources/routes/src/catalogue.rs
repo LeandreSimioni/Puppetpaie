@@ -708,6 +708,101 @@ impl Forme {
         }
     }
 
+    /// CE QU'UNE VALEUR DE CETTE FORME LAISSE VOIR AU FIL DES GESTES DE LA PAGE (`masque::valeur_de_case_au_fil`), la meme
+    /// regle que la charge (`socle::forme::Masque`) : `Some(lit)` quand elle ne peut designer personne (un jour, un mois,
+    /// un nombre, un montant, un code d'une liste fermee) et part en clair si `lit` la lit ; `None` quand elle peut tout
+    /// porter (un texte, un nom, un choix tire des donnees : un salarie, un spectacle), et part masquee.
+    fn au_fil(self) -> Option<fn(&str) -> bool> {
+        fn jour(v: &str) -> bool {
+            socle::forme::texte_se_lit::<socle::date::Jour>(v)
+        }
+        fn mois(v: &str) -> bool {
+            socle::forme::texte_se_lit::<socle::mois::Mois>(v)
+        }
+        fn periode(v: &str) -> bool {
+            mois(v) || socle::forme::texte_se_lit::<socle::mois::Annee>(v)
+        }
+        fn nombre(v: &str) -> bool {
+            socle::forme::Nombre::a_virgule(v.trim()).is_some()
+        }
+        // Un code d'une liste fermee : la case est la liste deroulante de ses seuls codes.
+        fn code(_: &str) -> bool {
+            true
+        }
+        match self {
+            Forme::Date | Forme::DateOuJourEtMois | Forme::Jours => Some(jour),
+            Forme::Mois => Some(mois),
+            Forme::Periode => Some(periode),
+            Forme::Nombre | Forme::Montant | Forme::Quantite => Some(nombre),
+            Forme::Choix(_) | Forme::PlusieursChoix(_) | Forme::OuiNon => Some(code),
+            Forme::Texte
+            | Forme::TextePropose
+            | Forme::TexteLong
+            | Forme::Liste
+            | Forme::Lignes
+            | Forme::Objet
+            | Forme::ChoixRendu
+            | Forme::PlusieursChoixRendus
+            | Forme::ChoixDUnePersonne
+            | Forme::ChoixDePersonnes
+            | Forme::Parties(_)
+            | Forme::Rangees(_)
+            | Forme::Html
+            | Forme::Fichier(_)
+            | Forme::Fichiers
+            | Forme::Dossier
+            | Forme::MotDePasse
+            | Forme::Captures => None,
+        }
+    }
+
+    /// CE QU'UNE VALEUR LAISSE VOIR AU FIL, par le mot de sa forme (`data-forme`, que la page pose depuis la route :
+    /// `Forme::mot`) : la forme de ce mot (`Forme::au_fil`) ; un mot qu'aucune forme n'ecrit, rien (elle part masquee).
+    /// Les formes faites de donnees n'y sont que pour leur mot : leurs donnees n'y servent pas.
+    pub(crate) fn au_fil_du_mot(mot: &str) -> Option<fn(&str) -> bool> {
+        fn aucun_choix() -> R<Vec<Choix>> {
+            Ok(Vec::new())
+        }
+        const TOUTES: [Forme; 29] = [
+            Forme::Texte,
+            Forme::TextePropose,
+            Forme::TexteLong,
+            Forme::OuiNon,
+            Forme::Nombre,
+            Forme::Montant,
+            Forme::Mois,
+            Forme::Periode,
+            Forme::Date,
+            Forme::DateOuJourEtMois,
+            Forme::Jours,
+            Forme::Liste,
+            Forme::Quantite,
+            Forme::Lignes,
+            Forme::Objet,
+            Forme::Choix(ListeDeChoix(aucun_choix)),
+            Forme::PlusieursChoix(ListeDeChoix(aucun_choix)),
+            Forme::ChoixRendu,
+            Forme::PlusieursChoixRendus,
+            Forme::ChoixDUnePersonne,
+            Forme::ChoixDePersonnes,
+            Forme::Parties(&[]),
+            Forme::Rangees(&[]),
+            Forme::Html,
+            Forme::Fichier(&[]),
+            Forme::Fichiers,
+            Forme::Dossier,
+            Forme::MotDePasse,
+            Forme::Captures,
+        ];
+        // Deux formes peuvent ecrire le meme mot (`choix_rendu`) : il ne part en clair que si chacune le dit.
+        let de_ce_mot: Vec<Option<fn(&str) -> bool>> = TOUTES.iter().filter(|f| f.mot() == mot).map(|f| f.au_fil()).collect();
+        match de_ce_mot.as_slice() {
+            [] => None,
+            [premiere, ..] if de_ce_mot.iter().all(Option::is_some) => *premiere,
+            [_, ..] => None,
+        }
+    }
+
     /// LA FORME D'UNE CASE DE LA CARTE, tiree du type de son champ (`engagement::saisie::Carte`) : un jour se choisit
     /// dans le calendrier, un nombre se tape, un oui-non se coche, une fiche (salarie, spectacle, metier, etablissement)
     /// se choisit dans ce que la route trousse-des-cartes rend (`nouvelle_carte.choix`) ; les lignes sont des lignes (`rubriques[].cles` de la route

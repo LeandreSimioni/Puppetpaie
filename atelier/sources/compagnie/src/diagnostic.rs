@@ -18,7 +18,9 @@
 //! - LE FIL (`noter_route`, `noter_gestes`, `noter_moteur`, `fil`) : les trois dernieres minutes de la fenetre, en memoire
 //!   seulement (rien ne s'ecrit sur le disque au-dela du journal des incidents, qui l'emporte) -- chaque geste de la page
 //!   (clic, champ modifie, boite ouverte, console), chaque route (sa charge mise en forme, sa duree, son issue), ce que la
-//!   veille et le fond ont joue. Une ligne par action, l'heure relative (« -2:41 ») ; les repetitions se comptent.
+//!   veille et le fond ont joue. Un clic ne dit que ce que la route a rendu (le libelle d'un bouton ou d'une case, sa
+//!   route, sa case), jamais le texte de la page ; la valeur d'une case passe par le masque de la charge, selon la forme
+//!   que la route a rendue pour elle (`routes::valeur_de_case_au_fil`). Une ligne par action, l'heure relative (« -2:41 ») ; les repetitions se comptent.
 //! - LA TRACE D'UN REFUS (`noter_echec`, `trace_du_refus`) : l'endroit du code ou chaque echec a ete construit
 //!   (`#[track_caller]` sur `socle::echec::erreur` et sur les conversions de `socle::echec::Echec`), et les paniques ; un refus de route
 //!   retrouve la chaine des echecs construits pendant la route, et celui qui porte son message.
@@ -629,20 +631,6 @@ enum ParLaCle {
     DejaMasquee,
 }
 
-/// La valeur d'un champ de la page, telle que le fil la dit : sa forme sous le nom du champ (`nom` : son `name`, son
-/// `id`), comme sous la cle `nom`.
-pub fn champ_en_forme(racine: Option<&Path>, nom: &str, v: &ValeurDeChamp) -> String {
-    let p = personnes(racine);
-    match (v, genre_de_cle(nom)) {
-        (ValeurDeChamp::Coche(true), _) => "coché".to_string(),
-        (ValeurDeChamp::Coche(false), _) => "décoché".to_string(),
-        (ValeurDeChamp::Nombre(n), None) => n.to_string(),
-        (ValeurDeChamp::Nombre(n), Some(g)) => forme_de_genre(&p, g, &n.to_string()),
-        (ValeurDeChamp::Texte(s), None) => compact(&socle::ecriture::json_en_ligne(&texte_avec(&p, s, TEXTE_MAX)), 120),
-        (ValeurDeChamp::Texte(s), Some(g)) => compact(&socle::ecriture::json_en_ligne(&forme_de_genre(&p, g, s)), 120),
-    }
-}
-
 /// Chaque texte deja mis en forme (une ligne du journal des incidents, au moment ou elle part), repasse sans etre coupe :
 /// une ligne notee avant qu'un salarie entre dans les fiches ne part pas avec son nom.
 pub fn texte_repasse(racine: Option<&Path>, s: &str) -> String {
@@ -936,7 +924,9 @@ struct LotDeGestes {
 enum Geste {
     /// Un clic, sur quoi (`cibleDuClic`), et l'ecran ouvert.
     Clic { t: u64, cible: Cible, vue: String },
-    /// Un champ modifie : son nom, son type, sa valeur (un mot de passe : seulement qu'il a ete tape), ce qu'une case coche.
+    /// Un champ modifie : son nom, son type, sa valeur (un mot de passe : seulement qu'il a ete tape), ce qu'une case coche,
+    /// et la forme que la route a rendue pour sa case (`forme`, le mot de `routes::catalogue::Forme` : `data-forme`), qui
+    /// dit ce que sa valeur laisse voir au fil.
     Champ {
         t: u64,
         nom: String,
@@ -945,6 +935,7 @@ enum Geste {
         secret: Option<bool>,
         valeur: Option<ValeurDeChamp>,
         de: Option<String>,
+        forme: Option<String>,
     },
     /// Une boite qui s'ouvre : son titre.
     Boite { t: u64, titre: String },
@@ -952,14 +943,18 @@ enum Geste {
     Console { t: u64, niveau: String, message: String },
 }
 
-/// Ce sur quoi on a clique (`cibleDuClic`).
+/// CE SUR QUOI ON A CLIQUE (`cibleDuClic`), tel que la route l'a rendu : la balise, l'identifiant et la classe de la page,
+/// le libelle que la route a donne au bouton ou a la case (`libelle`, `data-libelle`), la route qu'il ouvre et la case
+/// qu'il remplit ; jamais le texte de la page, qui peut porter un nom, ni la valeur d'une case.
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Cible {
     balise: String,
     id: String,
     classe: String,
-    texte: String,
+    libelle: Option<String>,
+    route: Option<String>,
+    cle: Option<String>,
 }
 
 /// La valeur d'un champ de la page : une case cochee ou non, un nombre de fichiers choisis, un texte.
@@ -977,8 +972,9 @@ fn page_vue() -> &'static Mutex<Option<PageDite>> {
 }
 
 /// Ce que la page a vu et fait depuis sa derniere demande (`X-Gestes`, le texte de l'en-tete decode) : chaque geste au
-/// fil, mis en forme ici. Un lot qui ne se lit pas se dit au fil.
-pub fn noter_gestes(racine: &Path, texte: &str) {
+/// fil, mis en forme ici. Un lot qui ne se lit pas se dit au fil. La valeur d'une case, et ce qu'elle coche, passent par
+/// `au_fil` (la forme de sa case, sa valeur : `routes::valeur_de_case_au_fil`), le meme masque que la charge.
+pub fn noter_gestes(racine: &Path, texte: &str, au_fil: &dyn Fn(Option<&str>, &str) -> String) {
     let lot: LotDeGestes = match socle::forme::lire_texte(texte, "Les gestes de la page ne se lisent pas.") {
         Ok(l) => l,
         Err(e) => return noter_moteur(&format!("Les gestes de la page ne se lisent pas : {} {:?}", e.phrase, e.a_part)),
@@ -1015,20 +1011,37 @@ pub fn noter_gestes(racine: &Path, texte: &str) {
                     ou.push('.');
                     ou.push_str(&classe);
                 }
+                let mut ligne = String::from("clic");
+                if let Some(l) = cible.libelle.as_deref().map(|l| forme(l, 80)).filter(|l| !l.is_empty()) {
+                    ligne.push_str(&format!(" « {} »", l));
+                }
+                ligne.push_str(&format!(" ({})", ou));
+                if let Some(r) = cible.route.as_deref().map(|r| forme(r, 60)).filter(|r| !r.is_empty()) {
+                    ligne.push_str(&format!(" route {}", r));
+                }
+                if let Some(c) = cible.cle.as_deref().map(|c| forme(c, 60)).filter(|c| !c.is_empty()) {
+                    ligne.push_str(&format!(" case {}", c));
+                }
                 let vue = forme(vue, 30);
-                (*t, format!("clic « {} » ({}){}", forme(&cible.texte, 80), ou, if vue.is_empty() { String::new() } else { format!(" — écran {}", vue) }))
+                if !vue.is_empty() {
+                    ligne.push_str(&format!(" — écran {}", vue));
+                }
+                (*t, ligne)
             }
-            Geste::Champ { t, nom, genre, secret, valeur, de } => {
+            Geste::Champ { t, nom, genre, secret, valeur, de, forme: de_la_case } => {
                 let nom = forme(nom, 60);
                 let v = match (secret, valeur) {
                     (Some(true), _) => "[secret retiré]".to_string(),
-                    (_, Some(v)) => champ_en_forme(Some(racine), &nom, v),
+                    (_, Some(ValeurDeChamp::Coche(true))) => "coché".to_string(),
+                    (_, Some(ValeurDeChamp::Coche(false))) => "décoché".to_string(),
+                    (_, Some(ValeurDeChamp::Nombre(n))) => n.to_string(),
+                    (_, Some(ValeurDeChamp::Texte(s))) => compact(&socle::ecriture::json_en_ligne(&au_fil(de_la_case.as_deref(), s)), 120),
                     (_, None) => "(sans valeur)".to_string(),
                 };
                 let mut ligne = format!("champ {}", nom);
-                // Une case dit ce qu'elle coche (un salarie -- qui devient son numero --, un jour, une rubrique).
-                if let Some(d) = de.as_deref().map(|d| forme(d, 80)).filter(|d| !d.is_empty() && d != "on") {
-                    ligne.push_str(&format!(" « {} »", d));
+                // Une case dit ce qu'elle coche (un salarie, un jour, une rubrique), masque selon sa forme comme sa valeur.
+                if let Some(d) = de.as_deref().filter(|d| !d.is_empty() && *d != "on") {
+                    ligne.push_str(&format!(" « {} »", compact(&au_fil(de_la_case.as_deref(), d), 80)));
                 }
                 (*t, format!("{} ({}) = {}", ligne, forme(genre, 20), v))
             }

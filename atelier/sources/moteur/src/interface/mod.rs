@@ -1285,7 +1285,7 @@ impl Fenetre {
                 // CE QUE LA PAGE A FAIT depuis sa derniere demande (`X-Gestes`, js/tuyau.js : clics, champs, boites, console),
                 // note dans le fil AVANT la route qu'il a declenchee (`diagnostic::noter_gestes`, qui le met en forme).
                 if let Some(g) = r.entete("x-gestes").filter(|g| !g.is_empty()) {
-                    compagnie::diagnostic::noter_gestes(&racine, &http::decoder_pourcent(g));
+                    compagnie::diagnostic::noter_gestes(&racine, &http::decoder_pourcent(g), &routes::valeur_de_case_au_fil);
                 }
                 // La page tape le mot de passe dans la case de sa boite : une route qui le demande encore l'a trouvee vide.
                 let _canaux = compagnie::demande::installer(std::rc::Rc::new(compagnie::demande::CaseDeLaFenetre));

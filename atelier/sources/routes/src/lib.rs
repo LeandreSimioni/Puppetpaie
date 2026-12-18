@@ -100,6 +100,7 @@ mod historique_mois;
 pub mod horloge;
 mod importation;
 mod masque;
+pub use masque::valeur_de_case_au_fil;
 mod messages;
 mod metier;
 mod non_lus;
