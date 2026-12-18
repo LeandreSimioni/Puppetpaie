@@ -145,7 +145,8 @@ fn taper_dans_une_case_d_une_carte() {
 
 /// TAPER DANS UNE CARTE VALIDEE EN MODIFICATION : l'engagement valide de Solene Marchetot du 07/04 a deja son brouillon ;
 /// une deuxieme touche, puis le mois qu'on rouvre, ne calculent que sa paie : les autres cartes la comptent validee,
-/// leurs affiches n'ont pas change ; le mois ne se calcule qu'une fois (ses relectures, et le calcul de la carte).
+/// leurs affiches n'ont pas change ; le mois ne se calcule qu'une fois (ses relectures, et le calcul de la carte), et la
+/// ligne de la carte qu'elle rend se lit avec les seules cartes de sa salariee (`CarteRendue`).
 #[test]
 fn taper_dans_une_carte_validee_en_modification() {
     let racine = copie("modifiee");
@@ -161,7 +162,7 @@ fn taper_dans_une_carte_validee_en_modification() {
     ]);
     let (_, c) = jouer(&racine, "enregistrer-saisie", json!({"mois": "2026-04", "carte": carte, "changements": [{"case": "lignes", "valeur": lignes}]}));
     exactement("taper dans une carte validee en modification", &c, &[(Compteur::PaiesCalculees, 1), (Compteur::FichiersOuvertsPendantUnCalcul, 0)]);
-    au_plus("taper dans une carte validee en modification", &c, &[(Compteur::PaiesValideesRelues, 9), (Compteur::CataloguesDesRubriques, 5), (Compteur::EngagementsDUnMoisConstruits, 5)]);
+    au_plus("taper dans une carte validee en modification", &c, &[(Compteur::PaiesValideesRelues, 9), (Compteur::CataloguesDesRubriques, 5), (Compteur::EngagementsDUnMoisConstruits, 6)]);
     let o = ouvrir(&racine, "2026-04");
     au_plus("rouvrir un mois ou une carte validee est en modification", &o, &[(Compteur::PaiesCalculees, 1), (Compteur::PaiesValideesRelues, 4), (Compteur::EngagementsDUnMoisConstruits, 5)]);
 }

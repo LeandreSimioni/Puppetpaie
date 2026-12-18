@@ -2203,6 +2203,37 @@ impl<'a> Moteur<'a> {
         Ok(SaisieMois { paies, manques })
     }
 
+    /// LA SAISIE DE `lu` POUR LES SEULS ENGAGEMENTS DE RANGS `cibles` (une carte, ou un contrat) : ce qui manque a chacun
+    /// du mois, et la paie lue sans paie des seules cibles, lues avec les engagements de leurs salaries -- ce que leur
+    /// calcul lit (une paie ne lit que les cartes de son salarie, `engagement::engagements`). Les cartes de ces salaries se
+    /// numerotent ensemble, dans l'ordre du mois : un numero propose suit ceux des cartes d'avant du meme salarie
+    /// (`engagement::numeros::numeroter_les_contrats`), comme dans la saisie du mois entier (`saisie_chargee`).
+    fn saisie_des_seules(&self, lu: Mois, cibles: &[usize], rien_n_attend: RienNAttend) -> R<SaisieMois> {
+        let data = engagement::vue_requise(&self.ctx.lu, lu).map_err(classer_saisie)?;
+        let manques = super::mois::manques_de_la_saisie(self.ctx, self.compagnie, &data);
+        let lues_cibles: Vec<usize> = cibles.iter().copied().filter(|j| matches!(manques.get(*j), Some(None))).collect();
+        let salaries: Vec<&IdSalarie> = lues_cibles.iter().filter_map(|j| data.engagements[*j].salarie.as_ref()).collect();
+        // Les rangs lus : les cibles, et les cartes de leurs salaries qui ne manquent de rien, dans l'ordre du mois.
+        let rangs: Vec<usize> = (0..data.engagements.len())
+            .filter(|j| matches!(manques.get(*j), Some(None)))
+            .filter(|j| lues_cibles.contains(j) || data.engagements[*j].salarie.as_ref().is_some_and(|s| salaries.contains(&s)))
+            .collect();
+        let lue = engagement::saisie::VueDuMois { engagements: rangs.iter().map(|j| data.engagements[*j].clone()).collect(), ..data.clone() };
+        let mut lues: Vec<R<Paie>> = match engagement::lue_sans_paie(self.ctx, self.compagnie, &lue, rien_n_attend) {
+            Ok(p) => p.into_iter().map(Ok).collect(),
+            Err(e) if e.vient_du_disque() => return Err(e),
+            Err(_) => (0..lue.engagements.len()).map(|k| self.lue_avec_les_siens(&lue, k, rien_n_attend)).collect::<R<Vec<_>>>()?,
+        };
+        engagement::numeros::numeroter_les_contrats(self.ctx, &mut lues, &self.departs()?);
+        let mut paies: Vec<Option<R<Paie>>> = (0..data.engagements.len()).map(|_| None).collect();
+        for (j, p) in rangs.into_iter().zip(lues) {
+            if lues_cibles.contains(&j) {
+                paies[j] = Some(p.map_err(classer_saisie));
+            }
+        }
+        Ok(SaisieMois { paies, manques })
+    }
+
     /// La paie de l'engagement de rang `k` de la saisie `lue`, lue avec les seuls engagements de son salarie : ce que son
     /// calcul lit (une paie ne lit que les cartes de son salarie, `engagement::engagements`). `Ok(Err)` : son refus, a
     /// lui ; `Err` : le disque.
@@ -2404,25 +2435,39 @@ impl<'a> Moteur<'a> {
         if seul.is_some() && !out.refusees.is_empty() {
             return Ok(out);
         }
-        let s = self.charger_saisie(mois, rien_n_attend)?;
         // Valide, ou parti : la date de la validation (`engagement::etats`), engagement par engagement, chacun avec
         // l'adresse de sa carte (`engagement::stock::AdresseDeLaCarte`).
         let etats_eng = self.etats_du_mois(le_mois)?;
         let ids = stock.adresses_du_mois(le_mois)?;
         let departs = self.departs()?;
         let signee = crate::contrats::signature_posee(self.ctx)?;
+        // Les rangs des lignes demandees : toutes, ou celles de `seul`.
+        let cibles: Vec<usize> = etats_eng
+            .iter()
+            .zip(&ids)
+            .enumerate()
+            .filter(|(_, (e, id))| {
+                let carte = &e.objet().brut.saisie.carte;
+                match seul {
+                    None => true,
+                    Some(Seule::Contrat(n, qui)) => carte.numero.as_ref() == Some(n) && qui.is_none_or(|q| carte.salarie.as_ref() == Some(q)),
+                    Some(Seule::Carte(i)) => *id == i,
+                }
+            })
+            .map(|(j, _)| j)
+            .collect();
+        // Le mois entier se lit pour l'ecran du mois ; une ligne seule, avec les seules cartes de son salarie
+        // (`saisie_des_seules`).
+        let s = match seul {
+            None => self.charger_saisie(mois, rien_n_attend)?,
+            Some(_) => Rc::new(self.saisie_des_seules(mois, &cibles, rien_n_attend)?),
+        };
 
         // Chaque ligne porte `engagement` : l'adresse de sa carte. Un engagement auquel il manque un fait a sa ligne a lui
         // (`ligne_a_completer`) ; les autres retrouvent leur paie dans la saisie du mois, a leur rang. UNE LIGNE QUI
         // REFUSE reste sur sa carte, avec son refus : les autres se lisent. Seul le disque qui refuse remonte.
         for (j, (e, id)) in etats_eng.iter().zip(&ids).enumerate() {
-            let carte = &e.objet().brut.saisie.carte;
-            let autre = match seul {
-                None => false,
-                Some(Seule::Contrat(n, qui)) => carte.numero.as_ref() != Some(n) || qui.is_some_and(|q| carte.salarie.as_ref() != Some(q)),
-                Some(Seule::Carte(i)) => id != i,
-            };
-            if autre {
+            if !cibles.contains(&j) {
                 continue;
             }
             match self.ligne_de_l_engagement(le_mois, j, e, id, &s, &departs, signee) {
