@@ -724,12 +724,15 @@ function joursDits(jours, mois) {
 
 /** LA CASE d'une forme, sans libellé ; une forme que la table n'a pas est une faute de la page : elle se dit. Une valeur
  *  composée que la route rend sous une forme simple (l'emploi d'une carte, un objet décrit « texte ») se montre en
- *  lecture, comme un objet : elle ne s'écrit pas dans une case de texte. */
+ *  lecture, comme un objet : elle ne s'écrit pas dans une case de texte. La forme se pose sur la case et sur chaque
+ *  bouton de son groupe (les radios de `boutons`) : le fil des gestes la lit sur l'élément touché (`js/tuyau.js`). Une
+ *  radio d'une case imbriquée a déjà la sienne ; la zone où l'on tape pour chercher dans une liste n'en a aucune. */
 function caseDeForme(forme, v, o = {}) {
   const f = v != null && typeof v === "object" && FORMES_SIMPLES.has(forme) ? "objet" : forme;
   const c = CASES[f];
   if (!c) throw new Error(`La forme « ${f} » n'a pas de case dans la page : le signaler au développeur.`);
-  return c.html(v, o).replace("data-case", `data-case data-forme="${f}"`);
+  return c.html(v, o).replace("data-case", `data-case data-forme="${f}"`)
+    .replace(/<input type="radio"(?![^>]*data-forme)/g, `<input type="radio" data-forme="${f}"`);
 }
 
 /** La valeur d'une case (l'élément qui porte `data-case`), lue par sa forme. */
