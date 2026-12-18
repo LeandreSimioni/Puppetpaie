@@ -16,7 +16,7 @@ use std::path::{Path, PathBuf};
 use serde_json::{json, Value};
 
 use crate::outils::rejeu::{rejouer_dossier, scenario};
-use crate::outils::{dossier_de_test, ecrire, individu, le_mois, paie_ecrite, paires, reussi, route, valider_la_carte};
+use crate::outils::{dossier_de_test, ecrire, identite, individu, le_mois, nombre, paie_ecrite, paires, reussi, route, valider, valider_la_carte};
 
 const JOUR: &str = "2026-12-01";
 
@@ -131,4 +131,79 @@ fn une_annee_sous_onze_et_le_seuil_n_est_pas_franchi() {
     assert!(sous(&fuller, "S21.G00.78.001", "05", "S21.G00.78.004").is_empty(), "{:?}", fuller);
     assert!(sous(&fuller, "S21.G00.81.001", "071", "S21.G00.81.004").is_empty(), "{:?}", fuller);
     assert!(sous(&paires(&dsn), "S21.G00.23.001", "479", "S21.G00.23.004").is_empty(), "{}", dsn);
+}
+
+/// LA LIMITE D'EXCLUSION DE LA PREVOYANCE, DE LA PAIE A LA DSN. CSS D. 242-1 ; BOSS, protection sociale complementaire,
+/// § 170 (`atelier/reference/sources/boss/boss-protection-sociale-complementaire-20260101.txt`) : les contributions
+/// patronales de l'annee sont exclues de l'assiette dans la limite de 6 % du plafond annuel et 1,5 % de la remuneration,
+/// au plus 12 % du plafond ; « Le montant annuel » qui la depasse entre dans la base des cotisations, la paie qui la
+/// franchit portant ce que l'annee n'avait pas encore reintegre. Les Faisceaux paient SVOBODA, en CDI depuis le
+/// 01/01/2026, 2 500 € par mois, avec un contrat de prevoyance a 12 % de la tranche 1 a la charge de l'employeur : 300 €
+/// par mois. Les paies de janvier a octobre n'excedent rien et s'ecrivent sans la cle `prevoyance_reintegree`, telles
+/// qu'une paie d'avant la limite : celles de novembre et de decembre les lisent sans refus, et portent chacune ce que
+/// le cumul de l'annee depasse et que les mois d'avant n'avaient pas reintegre. La DSN de decembre declare la base brute
+/// avec l'excedent, et l'excedent en composant 04 (`declarations::dsn`, bloc S21.G00.79).
+#[test]
+fn la_prevoyance_au_dela_de_la_limite_entre_dans_la_base_de_la_paie_et_de_la_dsn() {
+    let d = dossier_de_test("forfait_social", "limite_prevoyance");
+    let sc = d.join("scenario");
+    std::fs::create_dir_all(&sc).unwrap();
+    let gestes = std::fs::read_to_string(scenario("faisceaux-sans-civilite").join("gestes.jsonl")).unwrap();
+    let debut: Vec<&str> = gestes.lines().take_while(|l| !l.contains("\"geste\":\"jour\"")).collect();
+    std::fs::write(sc.join("gestes.jsonl"), debut.join("\n") + "\n").unwrap();
+    let (_, c) = rejouer_dossier(&sc, &d);
+
+    // Le contrat de prevoyance de la compagnie : 12 % de la tranche 1, toute la part a l'employeur.
+    let contrat = json!({"regime": "contrat", "taux": {"t1_non_cadre": 12, "t1_cadre": 12, "part_patronale": 100}});
+    let fiche = json!({"nom": "entreprise", "confirme": true, "changements": [{"case": "prevoyance_permanents", "valeur": contrat}]});
+    reussi(&route(&c, "enregistrer-fiche", fiche, "2026-01-05"));
+
+    let cdi = json!({"salarie": "SVOBODA", "nature": "cdi", "debut": "2026-01-01", "salaire_mensuel": 2500, "quotite_contrat": nombre("151.67")});
+    let id = json!(identite(&c, le_mois("2026-01"), "SVOBODA", None));
+    reussi(&valider(&c, "2026-01", Some(&id), &cdi, "2026-01-05"));
+    for m in 2..=12 {
+        reussi(&valider_la_carte(&c, le_mois(&format!("2026-{:02}", m)), "SVOBODA", &format!("2026-{:02}-25", m)));
+    }
+
+    // Le plafond annuel de 2026 (48 060 €) ; ses parts arrondies a l'euro (`droit::plafond::limite_de_la_prevoyance`).
+    let pass: i64 = 4_806_000;
+    let a_l_euro = |c: i64| (c + 50) / 100 * 100;
+    let limite = |remuneration: i64| (a_l_euro(pass * 6 / 100) + (remuneration * 15 + 500) / 1000).min(a_l_euro(pass * 12 / 100));
+    let montant = |v: &Value| -> i64 {
+        match v {
+            Value::Null => 0,
+            Value::String(s) => match s.strip_prefix('-') {
+                Some(n) => -centimes(n),
+                None => centimes(s),
+            },
+            autre => centimes(&autre.to_string()),
+        }
+    };
+    let (mut contributions, mut remuneration, mut reintegree) = (0i64, 0i64, 0i64);
+    let mut attendue = Vec::new();
+    for m in 1..=12 {
+        let mois = format!("2026-{:02}", m);
+        let paie = paie_ecrite(&c, &mois, "SVOBODA", None);
+        let lignes = paie["lignes"].as_array().unwrap_or_else(|| panic!("la paie de {} : {}", mois, paie));
+        let prevoyance = lignes.iter().find(|l| l["id"] == "prevoyance").unwrap_or_else(|| panic!("la prevoyance de {} : {}", mois, paie));
+        assert_eq!(montant(&prevoyance["montant_pat"]), 30_000, "12 % de 2 500 € en {} : {}", mois, prevoyance);
+        contributions += lignes.iter().filter(|l| l["id"] == "prevoyance" || l["id"] == "mutuelle").map(|l| montant(&l["montant_pat"])).sum::<i64>();
+        remuneration += montant(&paie["brut"]);
+        let du_mois = (contributions - limite(remuneration)).max(0) - reintegree;
+        reintegree += du_mois;
+        assert_eq!(montant(&paie["prevoyance_reintegree"]), du_mois, "l'excedent de {} : {}", mois, paie);
+        if m <= 10 {
+            assert!(paie.get("prevoyance_reintegree").is_none(), "une paie sans excedent n'ecrit pas la cle : {}", paie);
+        }
+        attendue.push(du_mois);
+    }
+    assert!(attendue[10] > 0 && attendue[11] > 0, "novembre et decembre depassent la limite : {:?}", attendue);
+
+    let r = route(&c, "depot-apercu", json!({"quoi": "dsn", "mois": "2026-12"}), "2026-12-28");
+    let dsn = std::fs::read_to_string(reussi(&r)["fichier"].as_str().unwrap()).unwrap();
+    let svoboda = individu(&dsn, "SVOBODA");
+    let brut = montant(&paie_ecrite(&c, "2026-12", "SVOBODA", None)["brut"]);
+    let ecrit = |c: i64| format!("{}.{:02}", c / 100, c % 100);
+    assert_eq!(sous(&svoboda, "S21.G00.78.001", "03", "S21.G00.78.004"), vec![ecrit(brut + attendue[11])], "la base brute, excedent compris : {:?}", svoboda);
+    assert_eq!(sous(&svoboda, "S21.G00.79.001", "04", "S21.G00.79.004"), vec![ecrit(attendue[11])], "l'excedent en composant 04 : {:?}", svoboda);
 }

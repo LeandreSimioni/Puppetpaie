@@ -1222,6 +1222,15 @@ fn blocs_un(j: &Jeu, ent: &ChampsEntreprise) -> R<Vec<Bloc>> {
         ),
         None => " 0 %".to_string(),
     }));
+    // LA PREVOYANCE REINTEGREE (`calcul::Contenu::prevoyance_reintegree`) : la part patronale de prevoyance et de mutuelle
+    // au-dela de la limite d'exclusion de l'annee (CSS D. 242-1 ; BOSS, protection sociale complementaire, § 120 et 170)
+    // entre dans les bases des cotisations sans etre versee : c'est elle qui ecarte les bases du « MONTANT BRUT ». Une
+    // paie sans excedent n'en dit rien ; un excedent negatif (une regularisation de l'annee) se dit comme il est.
+    if !p.prevoyance_reintegree.est_nul() {
+        salarie.push(mt("\n"));
+        salarie.push(k("Prévoyance réintégrée :"));
+        salarie.push(mt(format!(" {} ajoutés aux bases", euros(p.prevoyance_reintegree))));
+    }
     let mut employeur = vec![m("EMPLOYEUR", true, None), mt("\n\n")];
     if let Some(e) = &etablissement {
         employeur.push(k("Établissement :"));
