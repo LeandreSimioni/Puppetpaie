@@ -16,7 +16,7 @@ use std::path::{Path, PathBuf};
 use serde_json::{json, Value};
 
 use crate::outils::rejeu::{rejouer_dossier, scenario};
-use crate::outils::{dossier_de_test, ecrire, identite, individu, le_mois, nombre, paie_ecrite, paires, reussi, route, valider, valider_la_carte};
+use crate::outils::{dossier_de_test, adresse, ecrire, individu, le_mois, nombre, paie_ecrite, paires, reussi, route, valider, valider_la_carte};
 
 const JOUR: &str = "2026-12-01";
 
@@ -178,7 +178,7 @@ fn la_prevoyance_au_dela_de_la_limite_entre_dans_la_base_de_la_paie_et_de_la_dsn
     let depuis = json!({"nom": "salarie", "cle": "SVOBODA", "confirme": true, "changements": [{"case": "date_anciennete", "valeur": "2025-10-01"}]});
     reussi(&route(&c, "enregistrer-fiche", depuis, "2026-01-05"));
     let cdi = json!({"salarie": "SVOBODA", "nature": "cdi", "debut": "2026-01-01", "salaire_mensuel": 2500, "quotite_contrat": nombre("151.67")});
-    let id = json!(identite(&c, le_mois("2026-01"), "SVOBODA", None));
+    let id = json!(adresse(&c, le_mois("2026-01"), "SVOBODA", None));
     reussi(&valider(&c, "2026-01", Some(&id), &cdi, "2026-01-05"));
     // La validation de janvier ecrit les mois suivants du CDI, chacun lisant ceux d'avant.
 
