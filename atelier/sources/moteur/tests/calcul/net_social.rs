@@ -47,6 +47,8 @@ fn chaque_rubrique_livree_hors_assiette_dit_ce_qu_elle_est_pour_le_net_social() 
         ("petit_dejeuner", HorsAssiette::Frais),
         ("repas", HorsAssiette::Frais),
         ("restauration", HorsAssiette::Frais),
+        // Le versement sante : hors du montant net social (CSS R. 844-1, II, 1°), par son type 92 du bloc 54.
+        ("versement_sante", HorsAssiette::ProtectionSociale),
     ]
     .iter()
     .map(|(c, h)| (c.to_string(), *h))

@@ -2453,6 +2453,29 @@
         "citation": "Le montant de l'indemnité, calculé en fonction de cette durée, ne peut être inférieur au dixième de la rémunération totale due au salarié."
       }
     },
+    "versement_sante": {
+      "libelle": "Versement santé",
+      "unite": "forfait",
+      "nature": "indemnite",
+      "sens": "+", "compte_pour": "droits_et_montant",
+      "salaire_de_base": false, "retabli": false, "suspension": false, "arret_de_travail": false, "conges_pris": false,
+      "saisie": [],
+      "heures_forfait": null,
+      "plafond": null,
+      "aem": null,
+      "dsn_type": null,
+      "dsn_autres_bruts": "92",
+      "soumis": false,
+      "imposable": true,
+      "conges_spectacles": false,
+      "source": "Le versement santé que l'agence verse chaque mois au mannequin couvert à titre individuel (CCN 3252, annexe V, art. 3.10 ; CSS L. 911-7-1) : le moteur le pose (`engagement::versement_sante`, contrats-base.json, `versement_sante`). « Exclu de l'assiette des cotisations sociales mais [...] soumis en totalité à la CSG/CRDS ainsi qu'au forfait social de 8 % si l'entreprise emploie 11 salariés ou plus », « réintégré dans le revenu fiscal imposable du salarié » (3.10.3, II) : hors assiette, imposable, et dans l'assiette de la CSG et de la CRDS en entier, sans abattement, par son type (`AutreElementDeRevenuBrut::finance_la_protection_sociale`). Le forfait social n'est pas calculé : le moteur ne le calcule pour aucune contribution de l'employeur à la prévoyance ou à la santé. S21.G00.54.001 = 92, « Cotisation patronale frais de santé », à la date de son versement (fiche net-entreprises n° 2697, atelier/reference/sources/net-entreprises-base-connaissances/) ; hors du montant net social, par le même type : CSS R. 844-1, II, 1° excepte « le versement mentionné au I de l'article L. 911-7-1 » (atelier/reference/sources/montant-net-social/LISEZ-MOI.md ; la page du BOSS qui l'y range n'a pas de texte derrière elle).",
+      "fondement": {
+        "sources": [
+          {"idcc": "3252", "emetteur": "convention", "article": "KALIARTI000054174986", "citation": "Le versement santé est soumis au même régime social et fiscal que la participation employeur au régime frais de santé mis en place à titre obligatoire. À ce titre, il est exclu de l'assiette des cotisations sociales mais est soumis en totalité à la CSG/CRDS ainsi qu'au forfait social de 8 % si l'entreprise emploie 11 salariés ou plus. Le versement santé est réintégré dans le revenu fiscal imposable du salarié."},
+          {"fichier": "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche2697-cotisations-sante-prevoyance-bloc-54-20251218.txt", "emetteur": "net_entreprises", "article": "Fiche n° 2697", "citation": "092 – Cotisation patronale frais de santé"}
+        ]
+      }
+    },
     "indemnite_preavis": {
       "libelle": "Indemnité compensatrice de préavis",
       "unite": "mois",

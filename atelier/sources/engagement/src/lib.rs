@@ -47,6 +47,7 @@ pub mod proposees;
 pub mod rappel;
 pub mod stock;
 pub mod variables;
+pub mod versement_sante;
 pub mod versions;
 #[cfg(feature = "ecran")]
 pub mod viser;
@@ -1553,6 +1554,10 @@ pub(crate) fn engagements(
                         // L'indemnite de conges payes que la nature verse a la fin du contrat (le mannequin : L. 7123-10).
                         if let Some(conges) = solde::indemnite_de_conges_de_la_nature(ctx, compagnie, carte, mois_dit, &l)? {
                             l.push(conges);
+                        }
+                        // Le versement sante que la nature verse chaque mois (le mannequin : CCN 3252, annexe V, 3.10).
+                        if let Some(sante) = versement_sante::du_mois(ctx, carte, mois_dit, &l)? {
+                            l.push(sante);
                         }
                         Some(l)
                     }

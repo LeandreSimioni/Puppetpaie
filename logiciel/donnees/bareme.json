@@ -1899,6 +1899,22 @@
   }
     }
   ],
+  "versement_sante": [
+    {
+      "depuis": "2026-01-01",
+      "valeur": {
+    "general": 22.27,
+    "alsace_moselle": 7.44,
+    "source": {
+      "fichier": "atelier/reference/sources/boss/boss-protection-sociale-complementaire-20260101.txt",
+      "emetteur": "boss",
+      "article": "BOSS, Protection sociale complémentaire, § 850",
+      "citation": "montant de référence est fixé à 22,27 € pour 2026. Il est de 7,44 € pour un salarié relevant du régime d'assurance maladie"
+    },
+    "note": "Le montant de référence mensuel du versement santé que fixe l'arrêté annuel (CSS D. 911-8, II, 4e alinéa), celui que la CCN 3252 prend pour B (annexe V, art. 3.10.3, I, KALIARTI000054174986 : « montant forfaitaire défini annuellement par arrêté du ministre chargé de la sécurité sociale en application du 4e alinéa du II de l'article D. 911-8 du code de la sécurité sociale ») : le régime général, et le régime local d'Alsace-Moselle (« 7,44 € pour un salarié relevant du régime d'assurance maladie applicable dans les départements d'Alsace et de Moselle (RLAM) »). Le versement santé du mannequin le lit (`engagement::versement_sante`)."
+  }
+    }
+  ],
   "abattement_csg": [
     {
       "depuis": "2025-01-01",

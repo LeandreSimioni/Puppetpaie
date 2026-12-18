@@ -2183,6 +2183,9 @@ pub enum Piece {
     /// Les cases que seule la grille du metier d'un engagement paye au mois lit (`minima::ParLaGrille` et
     /// `natures::AuMois`) : la jauge de la salle de l'annexe I.
     MetierAuMois,
+    /// Les justificatifs et la cotisation du versement sante : seul un engagement d'une nature qui le porte l'ouvre
+    /// (`natures::AuVersementSante`).
+    VersementSante,
     /// La representation du personnel : seul un effectif qui laisse un comite exister l'ouvre
     /// (`contexte::UnCsePossible`).
     Cse,
@@ -3834,6 +3837,15 @@ fiche! {
             PosteDepuis(Jour) = "poste_depuis" => poste_depuis,
             StagiaireCcneac(StagiaireCcneac) = "stagiaire_ccneac" => stagiaire_ccneac,
             Experimente3241(bool) = "experimente_3241" => experimente_3241,
+        }
+        /// LES CASES DU VERSEMENT SANTE : le jour ou le salarie a remis ses justificatifs (sa couverture individuelle
+        /// responsable, et qu'il n'a ni la complementaire sante solidaire, ni une couverture collective obligatoire, ni
+        /// l'aide d'une collectivite publique), et la cotisation de sa couverture qui reste a sa charge (CCN 3252, annexe
+        /// V, 3.10). Seule une nature qui porte le versement sante les ouvre (`natures::AuVersementSante`).
+        versement_sante: VersementSante, CasesDuVersementSante, crate::natures::AuVersementSante {
+            VersementSanteDepuis(Jour) = "versement_sante_depuis" => versement_sante_depuis,
+            #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
+            VersementSanteCotisation(Montant) = "versement_sante_cotisation" => versement_sante_cotisation,
         }
         /// LA REPRISE DES CUMULS DE L'ANNEE : ce que seuls les cumuls de l'annee civile lisent, quand une paie de
         /// l'annee a ete reprise d'un ancien logiciel. Seule une paie reprise l'ouvre (`RepriseDesCumuls`).

@@ -341,6 +341,9 @@ forme! {
         /// La part minimale de l'employeur a la complementaire sante collective (CSS L. 911-7, III).
         #[serde(deserialize_with = "datee::facultative")]
         pub sante_obligatoire: Option<SanteObligatoire>,
+        /// Le montant de reference du versement sante que fixe l'arrete annuel (CSS D. 911-8).
+        #[serde(deserialize_with = "datee::facultative")]
+        pub versement_sante: Option<VersementSanteDeReference>,
         #[serde(deserialize_with = "datee::suite")]
         pub abattement_csg: Coefficient,
         /// La part du brut que l'abattement de la CSG abat : sous un multiple du plafond de la paie (CSS L. 136-2, I).
@@ -719,6 +722,17 @@ forme! {
     /// La part de l'employeur a la complementaire sante collective obligatoire, en pourcent : au moins la moitie.
     pub struct SanteObligatoire {
         pub part_employeur_minimum: Taux,
+    }
+}
+
+forme! {
+    /// LE MONTANT DE REFERENCE DU VERSEMENT SANTE, par mois, que l'arrete annuel fixe quand la contribution de l'employeur
+    /// a une couverture collective ne peut pas etre determinee (CSS D. 911-8 ; BOSS, protection sociale complementaire,
+    /// § 850) : celui du regime general (`general`), et celui d'un salarie qui releve du regime local d'Alsace-Moselle
+    /// (`alsace_moselle`). Le versement sante du mannequin le lit (`engagement::versement_sante`).
+    pub struct VersementSanteDeReference {
+        pub general: Montant,
+        pub alsace_moselle: Montant,
     }
 }
 

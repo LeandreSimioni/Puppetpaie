@@ -1909,7 +1909,14 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
         }
     }
     let zero = Montant::ZERO;
-    let base_csg = par_rubrique.iter().fold(zero, |a, b| a + b.csg);
+    // Le financement par l'employeur de la sante ou de la prevoyance verse au salarie (le versement sante) : hors du
+    // brut soumis, dans l'assiette de la CSG et de la CRDS en entier, sans abattement, comme la part patronale de la
+    // prevoyance ci-dessus (`AutreElementDeRevenuBrut::finance_la_protection_sociale` ; CCN 3252, annexe V, 3.10.3, II).
+    let protection_sociale = lb
+        .iter()
+        .filter(|l| !l.soumis && l.dsn_autres_bruts.is_some_and(droit::autre_revenu_brut::AutreElementDeRevenuBrut::finance_la_protection_sociale))
+        .fold(zero, |a, l| a + l.montant);
+    let base_csg = par_rubrique.iter().fold(zero, |a, b| a + b.csg) + protection_sociale;
 
     // 7.5 : le SMIC retenu pour la DSN, en montant unitaire des sa lecture dans le contexte (`Contexte::smic`).
     let smic = ctx.smic(&fin_periode)?;

@@ -1080,6 +1080,9 @@ pub struct Proprietes {
     /// L'indemnite de conges payes que la paie ajoute a la fin de chaque contrat de cette nature, quand un texte la fixe
     /// (le mannequin : L. 7123-10).
     pub indemnite_de_conges: Option<IndemniteDeCongesDuContrat>,
+    /// Le versement sante que l'employeur doit au salarie d'un contrat de cette nature, couvert a titre individuel,
+    /// quand un texte l'institue (le mannequin : CCN 3252, annexe V, art. 3.10 ; CSS L. 911-7-1).
+    versement_sante: Option<VersementSanteDuContrat>,
     dpae: Dpae,
     fin_de_contrat: FinDeContrat,
     remunerations: Remunerations,
@@ -1100,6 +1103,32 @@ pub struct IndemniteDeCongesDuContrat {
     #[serde(rename = "source")]
     _source: crate::source::Fondement,
 }
+
+/// LE VERSEMENT SANTE D'UNE NATURE (`contrats-base.json`, `versement_sante`) : pour un contrat de `duree_maximale_mois`
+/// mois au plus, chaque mois, la ligne `rubrique`, de (heures travaillees du mois / `heures_du_mois`) x (`coefficient` x
+/// le montant de reference de l'annee, `forme_bareme::VersementSanteDeReference`), sans exceder la cotisation que le
+/// salarie paie lui-meme (`engagement::versement_sante`). La regle et son texte : `source`. Seule une nature qui le
+/// porte en donne la cle (`Proprietes::au_versement_sante`).
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct VersementSanteDuContrat {
+    pub rubrique: crate::catalogue::CodeDeRubrique,
+    /// Le coefficient du montant de reference (`1.25` : 125 %).
+    pub coefficient: socle::grandeurs::Coefficient,
+    /// Les heures d'un mois a temps plein, que les heures travaillees du mois divisent (151,67).
+    pub heures_du_mois: socle::grandeurs::Heures,
+    /// La duree au-dela de laquelle le contrat n'y donne plus droit, en mois.
+    pub duree_maximale_mois: u32,
+    #[serde(rename = "quoi")]
+    _quoi: String,
+    #[serde(rename = "source")]
+    _source: crate::source::Fondement,
+}
+
+/// LA CLE DU VERSEMENT SANTE (`fiche::ChampsSalarie::versement_sante`) : les cases que seul le versement sante d'une
+/// nature qui le porte lit (`Proprietes::au_versement_sante`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct AuVersementSante(());
 
 /// LA CATEGORIE D'UN MANNEQUIN au regard de la classification de la CCN 3252 (annexe V, art. 3.3.2,
 /// KALIARTI000051948471), que son contrat de travail comporte (art. 3.2.3, A, 2°, KALIARTI000051948473) : un tableau de
@@ -1766,6 +1795,11 @@ impl Proprietes {
     /// Paye au mois : un permanent.
     pub fn mensuelle(&self) -> bool {
         self.paie == Paie::Mensuelle
+    }
+
+    /// Son versement sante et la cle de ses cases, si la nature en porte un.
+    pub fn au_versement_sante(&self) -> Option<(&VersementSanteDuContrat, AuVersementSante)> {
+        self.versement_sante.as_ref().map(|v| (v, AuVersementSante(())))
     }
 
     /// La cle de la piece d'un permanent, si la nature est payee au mois.

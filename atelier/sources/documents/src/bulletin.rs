@@ -1025,7 +1025,7 @@ pub struct Jeu<'a> {
     pub pas: &'a Versement,
     pub rectificatif: Option<&'a Rectificatif>,
     /// Les indices, dans `paie.remuneration`, des lignes hors assiette qui ne sont pas un revenu (remboursements de
-    /// frais, acompte : `HorsAssiette::Frais` et `Mouvement`) : elles s'impriment sous « REMBOURSEMENTS ET DEDUCTIONS
+    /// frais, acompte, versement sante : `HorsAssiette::Frais`, `Mouvement` et `ProtectionSociale`) : elles s'impriment sous « REMBOURSEMENTS ET DEDUCTIONS
     /// DIVERSES », entre le montant net social et le net a payer avant impot (arrete du 25/02/2016, art. 1, I ; BOSS,
     /// montant net social, Q 39). Vide : toutes les lignes sont au-dessus du brut.
     pub remboursements: Vec<usize>,

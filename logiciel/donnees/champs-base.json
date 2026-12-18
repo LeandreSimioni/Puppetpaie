@@ -1905,6 +1905,38 @@
    "ecran": true
   },
   {
+   "note": "LE VERSEMENT SANTE D'UN MANNEQUIN (CCN 3252, annexe V, 3.10.2) : du a compter du jour ou le mannequin a remis\nses justificatifs (sa couverture individuelle responsable, sans complementaire sante solidaire, ni couverture\ncollective obligatoire, ni aide d'une collectivite publique), a renouveler chaque annee. Vide : il ne les a pas\nremis, rien n'est verse (`engagement::versement_sante`). Seule une nature qui porte le versement sante ouvre la case.",
+   "cle": "versement_sante_depuis", "bloc": "Cas particuliers", "largeur": "demie",
+   "avance": "cas_particulier",
+   "libelle": "Justificatifs santé remis le",   "aide": "Mannequin : le jour où il vous a remis la copie de sa complémentaire santé individuelle responsable et l'attestation de l'assureur. Le versement santé est dû à partir de ce jour, pendant un an ; ensuite, il les remet de nouveau. Vide : pas de versement santé.",
+   "longueur": null,
+   "exemple": "",
+   "choix": [],
+   "declare": false,
+   "derive_de": null,
+   "rubrique": null,
+   "si": null,
+   "si_etablissements": false,
+   "si_entreprise": null,
+   "ecran": true
+  },
+  {
+   "note": "LA COTISATION SANTE A LA CHARGE DU MANNEQUIN (CCN 3252, annexe V, 3.10.3, I) : le versement sante ne peut pas\nl'exceder. Seule la compagnie la connait : vide, avec des justificatifs remis, le calcul refuse en nommant la case.",
+   "cle": "versement_sante_cotisation", "bloc": "Cas particuliers", "largeur": "demie",
+   "avance": "cas_particulier",
+   "libelle": "Cotisation santé à sa charge, par mois",   "aide": "Mannequin : ce que sa complémentaire santé individuelle lui coûte chaque mois. Le versement santé ne la dépasse jamais.",
+   "longueur": null,
+   "exemple": "",
+   "choix": [],
+   "declare": false,
+   "derive_de": null,
+   "rubrique": null,
+   "si": null,
+   "si_etablissements": false,
+   "si_entreprise": null,
+   "ecran": true
+  },
+  {
    "note": "L'ARTISTE STAGIAIRE DE LA CCNEAC (accord de salaires, art. 1.1.1 : « stagiaires 1re année – 30 %/2e année – 15 % ») :\nles minimums des artistes dramatiques et choregraphiques sont abattus de 30 % la 1re annee, de 15 % la 2e. Le texte\nl'ecrit une fois pour toute sa grille (`abattements` de la partie, `droit::minima::AbattementDUneCategorie`) ;\nl'avertissement de minimum le lit ici (`droit::minima::SiSalarie`).",
    "cle": "stagiaire_ccneac", "bloc": "Cas particuliers", "largeur": "demie",
    "avance": "cas_particulier",

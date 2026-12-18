@@ -449,7 +449,9 @@ fn permanents_de(entreprise: &ChampsEntreprise) -> bool {
 /// telle qu'elle est saisie. Celles du metier, par la grille du metier de ses engagements (la jauge de la salle, par un
 /// engagement paye au mois : `cases_des_metiers`). Celles que l'effectif ouvre, par lui (`pieces_de_l_effectif`). La
 /// reprise des cumuls de l'annee, sur la fiche d'un salarie enregistre, par une paie reprise de lui d'une annee qu'un
-/// engagement d'ici touche (`engagement::importe::reprise_des_cumuls_de`). La page ne montre que ces cases-la.
+/// engagement d'ici touche (`engagement::importe::reprise_des_cumuls_de`). Le versement sante, sur la fiche d'un salarie
+/// enregistre, par un de ses engagements d'une nature qui le porte (`engagement::versement_sante::cle_du_salarie`). La
+/// page ne montre que ces cases-la.
 pub(crate) fn montres(ctx: &Contexte, donnees: FicheAJuger<'_>, cle: Option<&IdSalarie>, entreprise: &ChampsEntreprise, dus: &dyn Fn() -> R<bool>) -> R<Montres> {
     let nom = donnees.nom();
     let au_mois = match nom {
@@ -470,8 +472,13 @@ pub(crate) fn montres(ctx: &Contexte, donnees: FicheAJuger<'_>, cle: Option<&IdS
         (NomDeFiche::Salarie, Some(c)) => engagement::importe::reprise_des_cumuls_de(&ctx.lu, c)?.is_some(),
         _ => false,
     };
+    let versement_sante = match (nom, cle) {
+        (NomDeFiche::Salarie, Some(c)) => engagement::versement_sante::cle_du_salarie(ctx, c)?.is_some(),
+        _ => false,
+    };
     let ouverte = |piece: Piece, case: CaseDeFiche| match piece {
         Piece::Permanent => au_mois,
+        Piece::VersementSante => versement_sante,
         Piece::EmploieDesPermanents => avec_permanents,
         Piece::Metier | Piece::MetierAuMois => du_metier.contains(&case),
         Piece::Cse => cse,

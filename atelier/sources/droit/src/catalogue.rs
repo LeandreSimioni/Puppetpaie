@@ -138,6 +138,10 @@ pub enum HorsAssiette {
     Revenu,
     /// Un mouvement de tresorerie (acompte, avance, saisie) : pas un revenu, n'y entre pas (Q 2.12).
     Mouvement,
+    /// Le financement par l'employeur d'une garantie de sante ou de prevoyance verse au salarie (le versement sante) :
+    /// n'y entre pas (R. 844-1, II, 1°). Sa rubrique le dit par son type du bloc 54
+    /// (`AutreElementDeRevenuBrut::finance_la_protection_sociale`).
+    ProtectionSociale,
 }
 
 impl crate::fiche::FormeDeCase for socle::grandeurs::Signe {
@@ -476,8 +480,12 @@ impl Rubrique {
 
     /// Ce qu'une ligne de cette rubrique, hors assiette, est pour le montant net social : la nature le dit
     /// (`frais`, `indemnite`, `retenue`). Une autre nature ne le dit pas d'une ligne hors assiette (une prime, un
-    /// salaire exoneres sont-ils un revenu ? un avantage en nature hors assiette, quoi ?) : refus, regle 1.
+    /// salaire exoneres sont-ils un revenu ? un avantage en nature hors assiette, quoi ?) : refus, regle 1. Le type du
+    /// bloc 54 d'un financement de la protection sociale (92, 93) le dit avant la nature : R. 844-1, II, 1° l'excepte.
     pub fn hors_assiette(&self) -> R<HorsAssiette> {
+        if self.dsn_autres_bruts.is_some_and(crate::autre_revenu_brut::AutreElementDeRevenuBrut::finance_la_protection_sociale) {
+            return Ok(HorsAssiette::ProtectionSociale);
+        }
         match self.nature {
             NatureDeRubrique::Frais => Ok(HorsAssiette::Frais),
             NatureDeRubrique::Indemnite => Ok(HorsAssiette::Revenu),

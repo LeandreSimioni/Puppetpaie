@@ -60,6 +60,17 @@ impl AutreElementDeRevenuBrut {
                 | AutreElementDeRevenuBrut::AvantageAutres
         )
     }
+
+    /// LE FINANCEMENT PAR L'EMPLOYEUR D'UNE GARANTIE DE SANTE OU DE PREVOYANCE (types 92 et 93), une ligne de paie qui
+    /// le verse au salarie : le versement sante (CSS L. 911-7-1, declare en 92 : fiche net-entreprises 2697, l. 105,
+    /// `atelier/reference/sources/net-entreprises-base-connaissances/`). Hors du montant net social (CSS R. 844-1, II, 1° :
+    /// « à l'exception du financement par l'employeur des garanties collectives mentionnées à l'article L. 911-1 et du
+    /// versement mentionné au I de l'article L. 911-7-1 », `atelier/reference/sources/montant-net-social/`) ; dans
+    /// l'assiette de la CSG et de la CRDS en entier, sans abattement, comme la part patronale de la prevoyance
+    /// (CCN 3252, annexe V, 3.10.3, II : « soumis en totalité à la CSG/CRDS »).
+    pub fn finance_la_protection_sociale(self) -> bool {
+        matches!(self, AutreElementDeRevenuBrut::CotisationPatronaleSante | AutreElementDeRevenuBrut::CotisationPrevoyanceRetraiteSupplementaire)
+    }
 }
 
 impl crate::fiche::FormeDeCase for AutreElementDeRevenuBrut {
