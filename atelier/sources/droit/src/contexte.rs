@@ -1377,14 +1377,14 @@ impl EpoquesDuBareme {
         };
         let mut controle = controler(&pile, &v.fiche, &v.effectifs, &ou);
         // Le forfait social sur les contributions patronales de prevoyance n'est pas du par une compagnie de moins de onze
-        // salaries (BOSS, assiette generale, § 480 : « Le forfait social n’est pas dû sur : [...] les contributions
-        // patronales au financement de prestations complémentaires de prévoyance, pour les entreprises qui emploient moins
-        // de 11 salariés ») : sa pile ne le porte pas. L'effectif est celui du code de la securite sociale (L. 130-1 :
-        // « Au sens du présent code ») ; le controle l'a deja lu pour le plus petit seuil de la pile.
+        // salaries (CSS L. 137-15 : « ne sont pas assujettis à cette contribution les employeurs de moins de onze salariés
+        // au titre des contributions versées [...] pour le financement de prestations complémentaires de prévoyance » ; BOSS,
+        // assiette generale, § 480). C'est la loi, pas un choix de la compagnie : `seuils_effectif` ne controle que ce que
+        // sa surcouche ecrit, et elle n'a rien a y ecrire. L'effectif est celui du code de la securite sociale (L. 130-1 :
+        // « Au sens du présent code »), lu par `EffectifsParAnnee::atteint` comme tout seuil.
         if let (Ok(()), Some(seuil)) = (&controle, pile.forfait_social.as_ref().map(|f| f.seuil)) {
             match v.effectifs.atteint(seuil, v.annee) {
-                Ok(true) => {}
-                Ok(false) => pile.forfait_social = None,
+                Ok(du) => pile.forfait_social_du = du,
                 Err(pourquoi) => controle = Err(pourquoi),
             }
         }

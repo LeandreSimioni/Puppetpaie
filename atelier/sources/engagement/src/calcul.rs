@@ -2026,9 +2026,9 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
     bases.insert(Assiette::Csg, base_csg);
     bases.insert(Assiette::BrutX115, somme_de(&|b| b.x115));
     bases.insert(Assiette::BrutX110, somme_de(&|b| b.x110));
-    // L'assiette du forfait social, quand la pile le porte (`Pile::forfait_social` : la compagnie atteint son seuil) : les
-    // contributions de l'employeur aux garanties collectives de la paie (7.3).
-    if bar.forfait_social.is_some() {
+    // L'assiette du forfait social, quand la compagnie le doit (`Pile::forfait_social_du` : son effectif atteint le seuil) :
+    // les contributions de l'employeur aux garanties collectives de la paie (7.3).
+    if bar.forfait_social_du {
         bases.insert(Assiette::ForfaitSocial, contributions_patronales.au_centime());
     }
     // Les tranches journalieres d'un intermittent (Audiens, Parametres : « le plafond applicable est le plafond journalier »).
@@ -2241,7 +2241,7 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
     // paie est toute en tranche 2. La tranche B de Thalie Santé, nulle sous le plafond journalier : la DSN la declare a
     // 0 depuis les lignes de sa cotisation, sans la lire au bulletin. La tranche 1 d'un mois sans brut d'un permanent
     // (`t1_mensuelle`) reste. Le forfait social d'une paie sans contribution de l'employeur aux garanties collectives non
-    // plus : la DSN le declare a 0 depuis sa base.
+    // plus, ni sa base (plus bas).
     lignes.retain(|l| {
         let sans_t1 = retraite_sur_l_annee && l.est(&droit::forme_bareme::RETRAITE_T1);
         !(l.base.est_nulle()
@@ -2252,6 +2252,12 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
                     .iter()
                     .any(|id| l.est(id))))
     });
+    // La paie ne porte l'assiette du forfait social que si elle en porte la ligne : c'est la seule decision, et la DSN
+    // declare la base 05 et la cotisation 071 si et seulement si la paie porte cette assiette (`dsn::cotisations`). Une
+    // assiette nulle ne se declare pas, comme un CTP d'une population qui n'a rien (`dsn::lignes_bordereau`).
+    if !lignes.iter().any(|l| l.est(&droit::forme_bareme::FORFAIT_SOCIAL)) {
+        bases.remove(&Assiette::ForfaitSocial);
+    }
 
     // 7.9 : la reduction generale, apres les cotisations.
     let statut = sal.statut.dite().copied();

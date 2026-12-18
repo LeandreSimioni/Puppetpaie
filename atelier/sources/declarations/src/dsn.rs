@@ -996,8 +996,10 @@ pub fn cotisations(p: &Paie, bar: &BaremeDuMois) -> R<Vec<Cotisation>> {
         if c.seuil_smic.map(|n| au_dela_du_seuil(bar.reduction_generale.as_ref(), avant_abattement, deduction, p.heures_travaillees, n)).transpose()? == Some(false) {
             continue;
         }
-        // Le forfait social d'une paie validee par un moteur qui ne le calculait pas : la paie n'en porte ni la base ni la
-        // ligne, et la DSN declare ce que la paie a calcule.
+        // Le forfait social se declare (base 05, cotisation 071) si et seulement si la paie en porte l'assiette : le calcul
+        // l'a decide une fois (`calcul::calculer`, 7.6 et 7.7 : la compagnie le doit, et il n'est pas nul). La pile de tout
+        // contrat porte sa cotisation (`bareme::bareme_forfait_social`) : ni l'effectif du jour de la DSN, ni une paie
+        // validee par un moteur qui ne le calculait pas ne changent ce que la paie a calcule.
         if c.base78 == Assiette::ForfaitSocial && !bases.contains_key(&Assiette::ForfaitSocial) {
             continue;
         }
@@ -4359,35 +4361,28 @@ fn assiettes_ctp(paies: &[&Paie], bar: &BaremeDuMois) -> R<HashMap<CleCtp, Monta
         chomage += base_07(paies[i], bar)?;
     }
     out.insert(CleCtp::Assiette(A::ChomagePermanent), chomage);
-    // La contribution CPF-CDD (CTP 987, qualifiant 920) : la somme des 81.003 de la cotisation 129 que le nominatif de
-    // chaque contrat declare (DIDA : 987 -> 129, base 03).
-    let mut cpf_cdd = Montant::ZERO;
-    for p in paies {
-        for c in cotisations(p, bar)?.into_iter().filter(|c| c.code81 == Some(CODE81_CPF_CDD)) {
-            cpf_cdd += base_de_la_cotisation(&c);
+    // Les assiettes que le bordereau somme des 81.003 du nominatif, les cotisations de chaque paie lues une fois :
+    // - la contribution CPF-CDD (CTP 987, qualifiant 920), sa cotisation 129 (DIDA : 987 -> 129, base 03) ;
+    // - la contribution a la formation professionnelle des permanents (CTP 959 ou 971, qualifiant 920), leur cotisation
+    //   128, l'assiette majoree de 11,5 % d'un contrat declare a la caisse des Conges Spectacles (guide Urssaf des
+    //   contributions de formation, 12/03/2026 ; fiche net-entreprises 2503 :
+    //   atelier/reference/sources/majoration-caisses-conges/LISEZ-MOI.md) ;
+    // - le forfait social (CTP 479, qualifiant 920), sa cotisation 071, qu'une paie ne declare que si elle en porte
+    //   l'assiette (`cotisations`) (table d'equivalence de l'Urssaf : 479 -> base 05, cotisation 071,
+    //   `atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv`).
+    let (mut cpf_cdd, mut cfp, mut forfait_social) = (Montant::ZERO, Montant::ZERO, Montant::ZERO);
+    for (i, p) in paies.iter().enumerate() {
+        for c in cotisations(p, bar)? {
+            match c.code81 {
+                Some(CODE81_CPF_CDD) => cpf_cdd += base_de_la_cotisation(&c),
+                Some(CODE81_CFP) if perm(i) => cfp += base_de_la_cotisation(&c),
+                Some(CODE81_FORFAIT_SOCIAL) => forfait_social += base_de_la_cotisation(&c),
+                _ => {}
+            }
         }
     }
     out.insert(CleCtp::Assiette(A::CpfCdd), cpf_cdd);
-    // La contribution a la formation professionnelle des permanents (CTP 959 ou 971, qualifiant 920) : la somme des
-    // 81.003 de leur cotisation 128, l'assiette majoree de 11,5 % d'un contrat declare a la caisse des Conges Spectacles
-    // (guide Urssaf des contributions de formation, 12/03/2026 ; fiche net-entreprises 2503 :
-    // atelier/reference/sources/majoration-caisses-conges/LISEZ-MOI.md).
-    let mut cfp = Montant::ZERO;
-    for i in (0..paies.len()).filter(|i| perm(*i)) {
-        for c in cotisations(paies[i], bar)?.into_iter().filter(|c| c.code81 == Some(CODE81_CFP)) {
-            cfp += base_de_la_cotisation(&c);
-        }
-    }
     out.insert(CleCtp::Assiette(A::CfpPermanent), cfp);
-    // Le forfait social (CTP 479, qualifiant 920) : la somme des 81.003 de la cotisation 071 que le nominatif de chaque
-    // paie declare (table d'equivalence de l'Urssaf : 479 -> base 05, cotisation 071,
-    // `atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv`).
-    let mut forfait_social = Montant::ZERO;
-    for p in paies {
-        for c in cotisations(p, bar)?.into_iter().filter(|c| c.code81 == Some(CODE81_FORFAIT_SOCIAL)) {
-            forfait_social += base_de_la_cotisation(&c);
-        }
-    }
     out.insert(CleCtp::Assiette(A::ForfaitSocial), forfait_social);
     // La reduction generale que l'Urssaf recouvre (`reduction_a_l_urssaf`) : pour un permanent, CTP 668 « reduction
     // generale etendue », sa part securite sociale ET sa part chomage, comme pour le CDD d'usage hors des annexes, dont
@@ -4616,10 +4611,8 @@ contrairement à celle d'un intermittent. Aucune saisie de la compagnie ne le co
             continue;
         }
         let (valeur, par_montant) = valeur_ctp(&somme, ctp)?;
-        let d_une_population = ctp.statut.is_some()
-            || ctp.population.is_some()
-            || ctp.assiette.is_some_and(|a| a.de_l_alsace_moselle() || a.des_non_residents());
-        if d_une_population && valeur.est_nul() {
+        let seulement_non_nulle = ctp.statut.is_some() || ctp.population.is_some() || ctp.assiette.is_some_and(AssietteDuBordereau::ne_s_ecrit_que_non_nulle);
+        if seulement_non_nulle && valeur.est_nul() {
             continue;
         }
         let v = valeur.a_l_euro();
@@ -4750,6 +4743,31 @@ fn lignes_regularisees(
             lignes.push(ligne(regularisation, qualifiant, taux_at, Some(-v), None, None));
             continue;
         }
+        if ctp.assiette == Some(AssietteDuBordereau::ForfaitSocial) && v < Montant::ZERO {
+            // Un forfait social trop declare : son CTP de regularisation (478, qualifiant 921, format F), le montant de
+            // cotisation, sans signe, et non le 479 en assiette negative. Table d'equivalence de l'Urssaf : « Les
+            // régularisations du forfait social à 8% sont à produire en utilisant le CTP 478 » ; le 478 « sert à
+            // régulariser un excédent de cotisations déclarées au titre des CTP 012, 479, 480 et 578 », et « Dans la
+            // rubrique « Montant de cotisation » (S21.G00.23.005), ce montant doit figurer sans signe négatif »
+            // (`atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv`, l. 742-746 et 1401).
+            // Le montant : la difference d'assiette au taux du forfait social du mois d'origine.
+            let fs = forfait_social_du_mois(&siens, rappels, bar_o)?.ok_or_else(|| {
+                socle::echec::cle(
+                    format!(
+                        "Correction de {} : l'assiette du forfait social (CTP {}) baisse de {}, et le barème du mois ne dit pas le forfait social : son taux et son CTP de régularisation manquent. Rien n'est écrit.",
+                        mois_o,
+                        code,
+                        socle::texte::euros(-v)
+                    ),
+                    "forfait_social",
+                )
+            })?;
+            let montant = (declare - corrige).fois_taux(fs.taux_pat).a_l_euro();
+            if !montant.est_nul() {
+                lignes.push(ligne(fs.ctp_regularisation, fs.qualifiant_regularisation, None, None, Some(montant), None));
+            }
+            continue;
+        }
         lignes.push(ligne(
             code,
             ctp.qualifiant,
@@ -4775,6 +4793,18 @@ fn ctp_de_regularisation(code: &CodeCtp, siens: &[&Regularisation], rappels: &[&
                     return Ok(Some(x));
                 }
             }
+        }
+    }
+    Ok(None)
+}
+
+/// Le forfait social du bareme du mois d'origine (son taux, son CTP de regularisation), lu sur la pile d'un des contrats
+/// corriges, comme `ctp_de_regularisation` : la pile de tout contrat le porte des annees ou le bareme le date
+/// (`bareme::bareme_forfait_social`). Aucun : `None`.
+fn forfait_social_du_mois(siens: &[&Regularisation], rappels: &[&Paie], bar: &BaremeDuMois) -> R<Option<droit::forme_bareme::ForfaitSocial>> {
+    for p in siens.iter().flat_map(|r| [&r.apres, &r.avant]).chain(rappels.iter().copied()) {
+        if let Some(fs) = bareme_de(p, bar)?.forfait_social.clone() {
+            return Ok(Some(fs));
         }
     }
     Ok(None)

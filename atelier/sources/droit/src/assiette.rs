@@ -73,7 +73,7 @@ assiettes! {
     BrutX115PlafonneDfs = "brut_x115_plafonne_dfs",
     /// Les contributions de l'employeur aux garanties collectives de prevoyance et de sante de la paie : l'assiette du
     /// forfait social (CSS L. 137-15 ; BOSS, protection sociale complementaire, § 50), que la paie ne porte que si la
-    /// pile le doit (`Pile::forfait_social`).
+    /// compagnie le doit (`Pile::forfait_social_du`) et qu'il n'est pas nul.
     ForfaitSocial = "forfait_social",
     /// Une base de la DSN qui ne porte aucune assiette : elle vaut zero. Le calcul ne l'ecrit jamais dans une paie.
     Zero = "zero",

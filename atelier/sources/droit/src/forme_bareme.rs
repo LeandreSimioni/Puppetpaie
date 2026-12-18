@@ -399,10 +399,16 @@ forme! {
         pub regime_local_alsace_moselle: Option<RegimeLocal>,
         #[serde(deserialize_with = "datee::facultative")]
         pub non_residents: Option<NonResidents>,
-        /// Le forfait social sur les contributions patronales de prevoyance : la pile d'une compagnie sous son seuil ne
-        /// le porte pas (`contexte::EpoquesDuBareme::empiler`), celle d'un contrat le pose (`bareme::bareme_forfait_social`).
+        /// Le forfait social sur les contributions patronales de prevoyance, tel que le bareme le date : ses codes, la pile
+        /// de tout contrat les porte (`bareme::bareme_forfait_social`), et la DSN declare ce que la paie a calcule ; qu'il
+        /// soit du, c'est `forfait_social_du`.
         #[serde(deserialize_with = "datee::facultative")]
         pub forfait_social: Option<ForfaitSocial>,
+        // La compagnie doit-elle le forfait social cette annee ? Son effectif atteint son seuil (`contexte::EpoquesDuBareme::empiler`,
+        // la seule a le poser ; CSS L. 137-15 : « ne sont pas assujettis [...] les employeurs de moins de onze salariés ») :
+        // la paie en porte alors la ligne et la base (`engagement::calcul`).
+        #[serde(skip)]
+        pub forfait_social_du: bool,
         #[serde(deserialize_with = "datee::facultative")]
         pub tranches_de_la_retenue: Option<TranchesDeLaRetenue>,
         #[serde(deserialize_with = "datee::suite")]
@@ -1738,13 +1744,16 @@ forme! {
     /// sociale complementaire, § 50) : son taux, et le seuil d'effectif sous lequel il n'est pas du (BOSS, assiette
     /// generale, § 480), que l'effectif de la compagnie departage (`contexte::EffectifsParAnnee::atteint`). Sa base au
     /// nominatif (`bloc78`) et sa cotisation (`code81`) ; son CTP du bordereau (479) est dans la table des CTP
-    /// (`organismes-base.json`).
+    /// (`organismes-base.json`). Le CTP sous lequel se regularise un forfait social trop declare (`ctp_regularisation`,
+    /// sous son qualifiant) : son montant de cotisation, sans signe (`dsn::lignes_regularisees`).
     pub struct ForfaitSocial {
         pub seuil: socle::grandeurs::Effectif,
         #[serde(deserialize_with = "socle::grandeurs::lu::court::deserialize")]
         pub taux_pat: Taux,
         pub bloc78: BaseAssujettie,
         pub code81: CodeCotisation81,
+        pub ctp_regularisation: crate::organismes::CodeCtp,
+        pub qualifiant_regularisation: crate::organismes::QualifiantDAssiette,
     }
 }
 

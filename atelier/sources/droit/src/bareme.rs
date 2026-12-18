@@ -1616,20 +1616,24 @@ pub fn bareme_vm(mut bar: Pile, sal: &SalarieDuContrat) -> R<Pile> {
     Ok(bar)
 }
 
-/// LE FORFAIT SOCIAL, au bulletin et dans la DSN (base 05, cotisation 071), quand la pile le porte (`Pile::forfait_social` :
-/// la compagnie atteint son seuil). Il est « à la charge de l’employeur » (BOSS, assiette generale, § 430) et porte sur les
-/// contributions de l'employeur aux garanties de prevoyance et de sante de la paie (`Assiette::ForfaitSocial`, que le
-/// calcul pose : BOSS, protection sociale complementaire, § 50).
+/// LE FORFAIT SOCIAL, au bulletin quand la compagnie le doit (`Pile::forfait_social_du`), et dans la DSN (base 05,
+/// cotisation 071) quand la paie le porte : la cotisation est sur la pile de tout contrat des annees ou le bareme le date,
+/// et la DSN ne declare que ce que la paie a calcule (`dsn::cotisations`), quel que soit l'effectif du jour ou elle se fait.
+/// Il est « à la charge de l’employeur » (BOSS, assiette generale, § 430) et porte sur les contributions de l'employeur
+/// aux garanties de prevoyance et de sante de la paie (`Assiette::ForfaitSocial`, que le calcul pose : BOSS, protection
+/// sociale complementaire, § 50).
 pub fn bareme_forfait_social(mut bar: Pile) -> R<Pile> {
     let Some(fs) = bar.forfait_social.clone() else { return Ok(bar) };
     let org = org_urssaf(&bar)?;
-    bar.rubriques_bulletin.push(Rubrique {
-        famille: Some(FamilleDeCotisation::du_moteur("AUTRES CONTRIBUTIONS DUES PAR L'EMPLOYEUR")),
-        libelle: Some("Forfait social".into()),
-        base: Some(Assiette::ForfaitSocial),
-        taux_pat: Some(TauxDate(fs.taux_pat)),
-        ..Rubrique::nommee(FORFAIT_SOCIAL)
-    });
+    if bar.forfait_social_du {
+        bar.rubriques_bulletin.push(Rubrique {
+            famille: Some(FamilleDeCotisation::du_moteur("AUTRES CONTRIBUTIONS DUES PAR L'EMPLOYEUR")),
+            libelle: Some("Forfait social".into()),
+            base: Some(Assiette::ForfaitSocial),
+            taux_pat: Some(TauxDate(fs.taux_pat)),
+            ..Rubrique::nommee(FORFAIT_SOCIAL)
+        });
+    }
     bar.cotisations_dsn.push(CotisationDsn {
         base78: Assiette::ForfaitSocial,
         paie_la_ligne: Some(FORFAIT_SOCIAL),
