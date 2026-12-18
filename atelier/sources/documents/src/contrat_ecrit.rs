@@ -429,7 +429,7 @@ pub fn poser_les_mentions(ctx: &Contexte, ent: &droit::fiche::ChampsEntreprise, 
     let manque_adresse = |o: &Organisme| socle::refus!("Le contrat de {} donne « le nom et l'adresse » de {} (L. 1242-12, 8°), et cette adresse n'est pas connue du logiciel. Rien n'est écrit.", nom, o.nom);
     m.insert(Marqueur::OrganismesRetraite, retraite.nom_et_adresse().ok_or_else(|| manque_adresse(&retraite))?);
     use droit::organismes::{INTERBRANCHE, PREVOYANCE_PERMANENTS, SANTE_PERMANENTS, TSINTERMITTENTS};
-    // Une nature hors de la prevoyance interbranche des intermittents (le mannequin, `Nature::prevoyance_interbranche`)
+    // Une nature hors de la prevoyance interbranche des intermittents (le mannequin, `Nature::hors_de_l_interbranche`)
     // n'en nomme aucune : son contrat dit l'organisme de prevoyance « le cas échéant » (CCN 3252, annexe V, art.
     // 3.2.3, A, 5°), et ses cotisations n'y vont pas.
     let (cle_prevoyance, cle_sante) = if nat.permanent() {
