@@ -16,7 +16,9 @@ use std::path::{Path, PathBuf};
 use serde_json::{json, Value};
 
 use crate::outils::rejeu::{rejouer_dossier, scenario};
-use crate::outils::{dossier_de_test, adresse, ecrire, individu, le_mois, nombre, paie_ecrite, paires, reussi, route, valider, valider_la_carte};
+use socle::grandeurs::{Montant, Taux};
+
+use crate::outils::{dossier_de_test, adresse, ecrire, grandeur, individu, le_mois, nombre, paie_ecrite, paires, reussi, route, valider, valider_la_carte};
 
 const JOUR: &str = "2026-12-01";
 
@@ -74,13 +76,6 @@ fn fondre(dessous: &mut Value, dessus: Value) {
     }
 }
 
-/// Un montant positif ecrit (« 123.45 », « 27.3 », « 300 »), en centimes.
-fn centimes(v: &str) -> i64 {
-    let (e, c) = v.split_once('.').unwrap_or((v, ""));
-    assert!(c.len() <= 2, "un montant au centime : {}", v);
-    e.parse::<i64>().unwrap() * 100 + format!("{:0<2}", c).parse::<i64>().unwrap()
-}
-
 /// La paie de la page de `salarie` en `mois` (`outils::paie_ecrite` rend la page, la paie est dessous).
 fn paie_de(c: &Path, mois: &str, salarie: &str) -> Value {
     paie_ecrite(c, mois, salarie, None)["paie"].clone()
@@ -110,21 +105,22 @@ fn onze_salaries_cinq_annees_de_suite_le_forfait_social_est_du() {
     let (c, dsn) = novembre_a([11; 5], true, "onze");
     let paie = paie_de(&c, "2026-11", "FULLER");
     let ligne = ligne_du_forfait_social(&paie).unwrap_or_else(|| panic!("le bulletin porte le forfait social : {}", paie));
-    let base = centimes(ligne["base"].as_str().unwrap());
-    assert!(base > 0, "l'assiette du forfait social, la prevoyance patronale : {}", ligne);
+    let base = grandeur::<Montant>(ligne["base"].as_str().unwrap());
+    assert!(base > Montant::ZERO, "l'assiette du forfait social, la prevoyance patronale : {}", ligne);
     // CSS L. 137-16 : 8 %, au centime.
-    assert_eq!(centimes(ligne["montant_pat"].as_str().unwrap()), (base * 8 + 50) / 100, "le forfait social du bulletin, 8 % de sa base : {}", ligne);
+    let forfait = base.fois_taux(Taux::points(8)).au_centime();
+    assert_eq!(grandeur::<Montant>(ligne["montant_pat"].as_str().unwrap()), forfait, "le forfait social du bulletin, 8 % de sa base : {}", ligne);
 
     let fuller = individu(&dsn, "FULLER");
-    let base_05 = sous(&fuller, "S21.G00.78.001", "05", "S21.G00.78.004");
-    assert_eq!(base_05, vec![format!("{}.{:02}", base / 100, base % 100)], "la base 05 est celle du bulletin : {:?}", fuller);
+    let base_05: Vec<Montant> = sous(&fuller, "S21.G00.78.001", "05", "S21.G00.78.004").iter().map(|s| grandeur(s)).collect();
+    assert_eq!(base_05, vec![base], "la base 05 est celle du bulletin : {:?}", fuller);
     let montant = sous(&fuller, "S21.G00.81.001", "071", "S21.G00.81.004");
     assert_eq!(montant.len(), 1, "une cotisation 071 : {:?}", fuller);
-    assert_eq!(centimes(&montant[0]), (base * 8 + 50) / 100, "071 = 8 % de la base 05");
+    assert_eq!(grandeur::<Montant>(&montant[0]), forfait, "071 = 8 % de la base 05");
 
     let ctp_479 = sous(&paires(&dsn), "S21.G00.23.001", "479", "S21.G00.23.004");
     assert_eq!(ctp_479.len(), 1, "le CTP 479 au bordereau : {}", dsn);
-    assert_eq!(centimes(&ctp_479[0]), (base + 50) / 100 * 100, "le 479 somme la base 05, a l'euro");
+    assert_eq!(grandeur::<Montant>(&ctp_479[0]), (base + grandeur("0.50")).partie_entiere(), "le 479 somme la base 05, a l'euro");
 }
 
 #[test]
@@ -183,21 +179,21 @@ fn la_prevoyance_au_dela_de_la_limite_entre_dans_la_base_de_la_paie_et_de_la_dsn
     // La validation de janvier ecrit les mois suivants du CDI, chacun lisant ceux d'avant.
 
     // Novembre : 245,83 € ; decembre : 284,53 € ; rien avant.
-    let attendue = |m: u32| -> Option<i64> {
+    let attendue = |m: u32| -> Option<Montant> {
         match m {
-            11 => Some(24_583),
-            12 => Some(28_453),
+            11 => Some(grandeur("245.83")),
+            12 => Some(grandeur("284.53")),
             _ => None,
         }
     };
-    let ecrit = |v: &Value| centimes(v.as_str().unwrap_or_else(|| panic!("un montant ecrit : {}", v)));
+    let ecrit = |v: &Value| grandeur::<Montant>(v.as_str().unwrap_or_else(|| panic!("un montant ecrit : {}", v)));
     for m in 1..=12 {
         let mois = format!("2026-{:02}", m);
         let page = paie_ecrite(&c, &mois, "SVOBODA", None);
         let paie = &page["paie"];
-        assert_eq!(ecrit(&paie["brut"]), 250_000, "2 500 € en {} : {}", mois, paie);
+        assert_eq!(ecrit(&paie["brut"]), grandeur("2500"), "2 500 € en {} : {}", mois, paie);
         // Ce que le code compte pour la limite, toutes les garanties de la paie : ce que son apport a l'annee porte.
-        assert_eq!(ecrit(&page["annee"]["prevoyance"]["contributions"]), 32_203, "les garanties de {}, 300 € + 22,03 € : {}", mois, page["annee"]);
+        assert_eq!(ecrit(&page["annee"]["prevoyance"]["contributions"]), grandeur("322.03"), "les garanties de {}, 300 € + 22,03 € : {}", mois, page["annee"]);
         match attendue(m) {
             None => assert!(paie.get("prevoyance_reintegree").is_none(), "{} n'excede rien : {}", mois, paie),
             Some(a) => assert_eq!(ecrit(&paie["prevoyance_reintegree"]), a, "l'excedent de {} : {}", mois, paie),

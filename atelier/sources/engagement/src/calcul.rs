@@ -2009,7 +2009,11 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
     // reintegrer ni a rendre, et ne lit pas l'annee. Toute autre la lit, et refuse si une paie d'avant ne se lit pas, en
     // la nommant (`conges::prevoyance_des_mois_anterieurs`), comme le plafond regularise.
     let contribue = contributions.au_centime();
-    let remuneration_soumise = brut_abattu.unwrap_or(brut);
+    // Sous la deduction forfaitaire specifique, la remuneration soumise est le brut abattu ; sans elle, le brut.
+    let remuneration_soumise = match brut_abattu {
+        Some(abattu) => abattu,
+        None => brut,
+    };
     let prevoyance_reintegree = if contribue.est_nul() && remuneration_soumise.est_nul() {
         Montant::ZERO
     } else {

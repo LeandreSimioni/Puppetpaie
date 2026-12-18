@@ -2401,7 +2401,8 @@ fn engagements_valides_du_mois(lu: &LuDeLaCompagnie, stock: &stock::Stock, mois:
             Some((_, paies)) => {
                 let Some(p) = paies.get(&mois) else { continue };
                 let mut lue = o.clone();
-                lue.brut_mut().valide = Some(stock::Validation { le: maintenant(), version: None, saisie: None, chapitres_jusqu_a: None });
+                let mois_a_completer = lue.mois_a_completer();
+                lue.brut_mut().valide = Some(stock::Validation { le: maintenant(), version: None, saisie: None, chapitres_jusqu_a: None, mois_a_completer });
                 Valide::de(lue).map(|v| Valide { en_cours: Some((mois, p.clone())), ..v })
             }
             None => Valide::de(o),
@@ -3605,7 +3606,6 @@ fn valider_dans_le_brouillon(
     let le = maintenant();
     crate::numeros::a_la_validation(ctx, &mut o, le, departs)?;
     avec_l_emploi_montre(ctx, &mut o)?;
-    o.ecrire_les_mois_a_completer(&ctx.lu.catalogues)?;
     if o.brut != avant.brut {
         stock::ecrire_a_sa_place(ctx, &mut o)?;
     }
@@ -3646,9 +3646,10 @@ fn valider_dans_le_brouillon(
     for (m, p) in paies {
         crate::paies::poser(racine, &o, m, Some(p))?;
     }
+    let mois_a_completer = o.mois_a_completer();
     let e = o.brut_mut();
     e.precedente = None;
-    e.valide = Some(stock::Validation { le, version: Some(version), saisie: Some(saisie), chapitres_jusqu_a: Some(ses_chapitres) });
+    e.valide = Some(stock::Validation { le, version: Some(version), saisie: Some(saisie), chapitres_jusqu_a: Some(ses_chapitres), mois_a_completer });
     stock::ecrire_a_sa_place(ctx, &mut o)?;
     if let Some(m) = compteur_change_en {
         le_compteur_suit(ctx, compagnie, &o, m, departs, rien_n_attend)?;

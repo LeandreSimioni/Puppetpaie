@@ -102,7 +102,10 @@ impl PaieEcrite {
                 }
                 // Aucun jour de l'horaire dans sa periode : le salaire mensuel se rapporte a sa periode (L. 3242-1 ;
                 // R. 3243-1, 5°), et le travail qu'il paie finit avec elle.
-                Some(dernier.unwrap_or(e.periode.fin()))
+                match dernier {
+                    Some(jour) => Some(jour),
+                    None => Some(e.periode.fin()),
+                }
             }
         })
     }

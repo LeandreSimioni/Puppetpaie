@@ -131,20 +131,28 @@ struct CaseSeule {
     _valeur: socle::forme::NonLue,
 }
 
-impl<C: DeserializeOwned> Changements<C> {
+/// UN CHANGEMENT D'UNE CASE D'UNE FICHE (`fiche!`) : il dit, case par case, si le type de la case se dit partie par
+/// partie (`FormeDeCase::PARTIES_SEPAREES`).
+pub trait ChangementDeFiche: DeserializeOwned {
+    /// Le type de la case `case` (son nom ecrit) se dit partie par partie.
+    fn parties_separees(case: &str) -> bool;
+}
+
+impl<C: ChangementDeFiche> Changements<C> {
     /// LES CHANGEMENTS TAPES `liste`, CHACUN LU SEUL dans le type de sa case : ceux qui se lisent, et la faute de chacun
     /// des autres, toutes ensemble (`FauteDeCase`). Un changement qui ne nomme pas une case d'une fiche refuse la charge ;
-    /// une liste vide n'en lit aucun : la fiche s'enregistre telle qu'elle est (Léandre, 16/11). Une case faite de
-    /// parties ne dit que celles qui changent, comme la liste ne dit que les cases qui changent : elle se pose sur la
-    /// case telle que la fiche `montree` la montre (une fiche s'ecrit a plat, chaque case sous son nom) ; une partie
-    /// qu'elle ne nomme pas garde sa valeur, une partie `null` se vide (`socle::forme::Liste::posee_sur`).
+    /// une liste vide n'en lit aucun : la fiche s'enregistre telle qu'elle est (Léandre, 16/11). Une case dont le type se
+    /// dit partie par partie (`FormeDeCase::PARTIES_SEPAREES`) ne dit que celles qui changent, comme la liste ne dit que
+    /// les cases qui changent : elle se pose sur la case telle que la fiche `montree` la montre (une fiche s'ecrit a plat,
+    /// chaque case sous son nom) ; une partie qu'elle ne nomme pas garde sa valeur, une partie `null` se vide
+    /// (`socle::forme::Liste::posee_sur`). Toute autre se dit entiere.
     pub fn lire<P: Serialize>(liste: &socle::forme::Liste, montree: Option<&P>) -> R<(Changements<C>, Vec<FauteDeCase>)> {
         let mut lus = Vec::new();
         let mut fautes = Vec::new();
         let posee;
         let liste = match montree {
             Some(m) => {
-                posee = liste.posee_sur("case", "valeur", m);
+                posee = liste.posee_sur("case", "valeur", m, C::parties_separees);
                 &posee
             }
             None => liste,
@@ -1950,6 +1958,10 @@ pub trait FormeDeCase {
     fn cases() -> Vec<Declaree> {
         Vec::new()
     }
+    /// SES PARTIES SE DISENT UNE A UNE : un changement ne nomme que celles qui changent, les autres gardent leur valeur
+    /// (`Changements::lire`). Aucune d'ordinaire : une valeur dont les parties ne valent qu'ensemble (un taux et sa date
+    /// d'effet, un numero ou son absence) se dit entiere.
+    const PARTIES_SEPAREES: bool = false;
 }
 
 fn declaree<T: FormeDeCase>(cle: &'static str) -> Declaree {
@@ -2086,11 +2098,15 @@ macro_rules! choix {
 /// AVEC SES CLES (`cles`) : chaque case dit sa variante, son type, son nom ecrit et son champ
 /// (`Iban(String) = "iban" => iban`), comme les changements de la carte (`engagement::carte::Changement`).
 macro_rules! cases {
+    ($(#[$m:meta])* pub struct $nom:ident, cles $cles:ident, parties separees { $( $(#[$fm:meta])* $var:ident ( $t:ty ) = $ecrit:literal => $champ:ident ),* $(,)? }) => {
+        cles! { $cles { $( $var = $ecrit ),* } }
+        cases! { @ecrites [true] $(#[$m])* pub struct $nom { $( $(#[$fm])* $champ : $t = $ecrit ),* } }
+    };
     ($(#[$m:meta])* pub struct $nom:ident, cles $cles:ident { $( $(#[$fm:meta])* $var:ident ( $t:ty ) = $ecrit:literal => $champ:ident ),* $(,)? }) => {
         cles! { $cles { $( $var = $ecrit ),* } }
-        cases! { @ecrites $(#[$m])* pub struct $nom { $( $(#[$fm])* $champ : $t = $ecrit ),* } }
+        cases! { @ecrites [false] $(#[$m])* pub struct $nom { $( $(#[$fm])* $champ : $t = $ecrit ),* } }
     };
-    (@ecrites $(#[$m:meta])* pub struct $nom:ident { $( $(#[$fm:meta])* $champ:ident : $t:ty = $ecrit:literal ),* $(,)? }) => {
+    (@ecrites [$separees:literal] $(#[$m:meta])* pub struct $nom:ident { $( $(#[$fm:meta])* $champ:ident : $t:ty = $ecrit:literal ),* $(,)? }) => {
         $(#[$m])*
         #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
         #[serde(deny_unknown_fields)]
@@ -2099,6 +2115,7 @@ macro_rules! cases {
         }
         impl FormeDeCase for $nom {
             const SORTE: SorteDeCase = SorteDeCase::Structure;
+            const PARTIES_SEPAREES: bool = $separees;
             fn cases() -> Vec<Declaree> {
                 vec![$(declaree::<$t>($ecrit)),*]
             }
@@ -2278,7 +2295,7 @@ macro_rules! fiche {
      $( notes { $( $(#[$nm:meta])* $note:ident ),* $(,)? } )?
      $( memoires { $( $(#[$mm:meta])* $memoire:ident : $mt:ty = $mecrit:literal ),* $(,)? } )?
      $( non_lues { $( $(#[$um:meta])* $non_lue:ident = $uecrit:literal ),* $(,)? } )?) => {
-        $( cases! { @ecrites $(#[$pm])* pub struct $cases { $( $(#[$pfm])* $pchamp : $pt = $pecrit ),* } } )*
+        $( cases! { @ecrites [false] $(#[$pm])* pub struct $cases { $( $(#[$pfm])* $pchamp : $pt = $pecrit ),* } } )*
 
         cles! { $cles { $( $var = $ecrit, )* } }
 
@@ -2529,6 +2546,16 @@ macro_rules! fiche {
             }
         }
 
+        impl ChangementDeFiche for $ch {
+            fn parties_separees(case: &str) -> bool {
+                match case {
+                    $( $ecrit => <$t as FormeDeCase>::PARTIES_SEPAREES, )*
+                    $( $( $pecrit => <$pt as FormeDeCase>::PARTIES_SEPAREES, )* )*
+                    _ => false,
+                }
+            }
+        }
+
         /// La fiche telle qu'ecrite : chaque champ une liste datee ; absente ou nulle, la fiche ne dit rien de ce champ.
         /// Ses MEMOIRES (`memoires`) sont ce que le moteur garde de la fiche pour lui seul : ni des cases ni des notes, elles
         /// ne sont pas de la fiche a un jour (`au`), et rien de ce qui lit une fiche (le calcul, la paie gardee, les
@@ -2718,7 +2745,7 @@ macro_rules! fiche {
 /// (`Plate`). Elle s'ecrit par `changer` (une case, qui vaut a partir de `depuis`), ses notes par `noter`.
 pub trait FicheDatee: Clone + Default + PartialEq + Serialize + DeserializeOwned {
     type Plate: Clone + Default + Serialize + DeserializeOwned;
-    type Changement: DeserializeOwned;
+    type Changement: ChangementDeFiche;
 
     /// Ses champs en vigueur a `jour`, ses notes telles qu'ecrites.
     fn au(&self, jour: &Jour) -> Self::Plate;
@@ -3626,7 +3653,7 @@ impl FormeDeCase for crate::pas::TauxRecu {
 
 cases! {
     /// Le contact de la medecine du travail interne (S20.G00.07).
-    pub struct ContactSanteTravail, cles CaseContactSanteTravail {
+    pub struct ContactSanteTravail, cles CaseContactSanteTravail, parties separees {
         NomPrenomAffichage(String) = "nom_prenom_affichage" => nom_prenom_affichage,
         NomPrenom(String) = "nom_prenom" => nom_prenom,
         Tel(String) = "tel" => tel,
@@ -3726,7 +3753,7 @@ cases! {
 }
 
 cases! {
-    pub struct Signataire, cles CaseSignataire {
+    pub struct Signataire, cles CaseSignataire, parties separees {
         PrenomAffichage(String) = "prenom_affichage" => prenom_affichage,
         NomAffichage(String) = "nom_affichage" => nom_affichage,
         Prenom(String) = "prenom" => prenom,
@@ -3739,7 +3766,7 @@ cases! {
 
 cases! {
     /// Le contact DSN (S20.G00.07).
-    pub struct DeclarantDsn, cles CaseDeclarantDsn {
+    pub struct DeclarantDsn, cles CaseDeclarantDsn, parties separees {
         Civilite(Civilite) = "civilite" => civilite,
         NomPrenomAffichage(String) = "nom_prenom_affichage" => nom_prenom_affichage,
         NomPrenom(String) = "nom_prenom" => nom_prenom,

@@ -1033,12 +1033,11 @@ pub(crate) fn jours_des_lignes(lignes: &[LignePaie], planning: bool) -> Vec<Date
 /// sans jour de son mois, une ligne ecrite avant que ses jours disent les leurs : `UnitesEtHeures::heures_ecrites`), que
 /// ses jours de `mois` prennent ; sinon ils arrivent vides, et se saisissent.
 ///
-/// `deja_valide` : l'engagement a une validation (la sienne, ou celle que sa modification remplacera,
-/// `stock::Objet::carte_validee`) et ce mois n'a pas de faits. Une validation ecrit les mois a completer parmi ses faits
-/// (`stock::Objet::ecrire_les_mois_a_completer`) : sans eux, elle a ete ecrite quand une telle ligne valait une quantite
-/// nulle, et son fichier n'a pas garde les faits d'un mois qui egalaient ces lignes : il se lit tel qu'il s'ecrivait (AGENTS.md, regle de travail
-/// 2, « Une mise a jour ne ferme jamais une compagnie »), la quantite nulle.
-pub(crate) fn lignes_du_planning(catalogues: &R<std::sync::Arc<droit::catalogue::Catalogues>>, source: &[LignePaie], mois: Mois, deja_valide: bool) -> R<Vec<LignePaie>> {
+/// `nulles` : l'engagement porte une validation d'avant les mois a completer (`stock::Validation::mois_a_completer`),
+/// ecrite quand une telle ligne valait une quantite nulle et que son fichier ne gardait pas les faits d'un mois qui
+/// egalaient ces lignes : il se lit tel qu'il s'ecrivait (AGENTS.md, regle de travail 2, « Une mise a jour ne ferme
+/// jamais une compagnie »), la quantite nulle.
+pub(crate) fn lignes_du_planning(catalogues: &R<std::sync::Arc<droit::catalogue::Catalogues>>, source: &[LignePaie], mois: Mois, nulles: bool) -> R<Vec<LignePaie>> {
     let mois_de = |x: &DateDeLigne| x.jour().mois_civil();
     let mut lignes = Vec::new();
     let avec_des_jours: Vec<(&LignePaie, Vec<DateDeLigne>, Vec<DateDeLigne>)> = source
@@ -1058,7 +1057,7 @@ pub(crate) fn lignes_du_planning(catalogues: &R<std::sync::Arc<droit::catalogue:
         // carte de ce mois la dit a completer tant qu'on ne l'a pas tapee ; un engagement deja valide la lit nulle, telle
         // qu'il l'a ecrite.
         let quantite = match ligne::QuantiteDeLigne::par_dates(&r, dedans.len()) {
-            None if deja_valide => ligne::QuantiteDeLigne::nulle(unite),
+            None if nulles => ligne::QuantiteDeLigne::nulle(unite),
             dite => dite,
         };
         lignes.push(match (l, l.avec_les_jours(dedans, apres)) {

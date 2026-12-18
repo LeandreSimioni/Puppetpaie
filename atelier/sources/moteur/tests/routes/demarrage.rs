@@ -148,7 +148,7 @@ fn une_partie_qu_on_ne_dit_pas_garde_sa_valeur() {
     let ecrit = || fiche_au::<droit::fiche::FicheEntrepriseDatee>(&lire(&racine, "config/entreprise.json"), le_jour())["signataire"].clone();
     let s = ecrit();
     assert_eq!((&s["prenom_affichage"], &s["nom_affichage"], &s["fonction"]), (&json!("Loïe"), &json!("Fuller"), &json!("Présidente")), "{}", s);
-    reussi(&route(&racine, "enregistrer-fiche", signataire(json!({"nom_affichage": null})), JOUR));
+    reussi(&route(&racine, "enregistrer-fiche", signataire(json!({"fonction": null})), JOUR));
     let s = ecrit();
-    assert!(s.get("nom_affichage").is_none() && s["prenom_affichage"] == json!("Loïe"), "{}", s);
+    assert!(s.get("fonction").is_none() && s["prenom_affichage"] == json!("Loïe") && s["nom_affichage"] == json!("Fuller"), "{}", s);
 }
