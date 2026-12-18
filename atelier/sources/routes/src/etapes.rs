@@ -2164,11 +2164,7 @@ impl<'a> Moteur<'a> {
     fn lignes_des_versements(&mut self, mois: Mois, seule: Option<&engagement::stock::AdresseDeLaCarte>) -> R<Vec<Ligne>> {
         let versements: Vec<(engagement::etats::CarteDeVersement, engagement::stock::AdresseDeLaCarte)> = match seule {
             Some(a) => engagement::etats::versement_a_l_adresse(self.ctx, mois, a)?.map(|v| (v, a.clone())).into_iter().collect(),
-            None => {
-                let (objets, versements, mut ids) = engagement::etats::cartes_de_l_ecran(self.ctx, mois)?;
-                let ids = ids.split_off(objets.len());
-                versements.into_iter().zip(ids).collect()
-            }
+            None => engagement::etats::cartes_de_l_ecran(self.ctx, mois)?.versements,
         };
         if versements.is_empty() {
             return Ok(Vec::new());
@@ -2245,15 +2241,23 @@ impl<'a> Moteur<'a> {
     /// Les lignes des engagements de `le_mois` ; avec `seul`, celle de ce contrat ou de cette carte, et elle seule.
     fn lignes_des_engagements(&mut self, le_mois: Mois, seul: Option<Seule<'_>>, rien_n_attend: RienNAttend) -> R<Vec<Ligne>> {
         let mois = le_mois;
+        let stock = engagement::stock::Stock::du_dossier(&self.ctx.racine, &self.ctx.lu.catalogues)?;
         // UN MOIS SANS ENGAGEMENT N'EST PAS UNE ERREUR.
-        if !engagement::stock::Stock::du_dossier(&self.ctx.racine, &self.ctx.lu.catalogues)?.a_une_saisie(le_mois)? {
+        if !stock.a_une_saisie(le_mois)? {
             return Ok(Vec::new());
+        }
+        // UNE CARTE QUI NE SE LIT PAS (`engagement::stock::CarteRefusee`) n'a pas de ligne : son refus est le sien, et
+        // celui d'elle seule.
+        if let Some(Seule::Carte(i)) = seul {
+            if let Some(c) = stock.refusees_du_mois(le_mois)?.into_iter().find(|c| c.adresse.as_ref() == Some(i)) {
+                return Err(c.refus);
+            }
         }
         let s = self.charger_saisie(mois, rien_n_attend)?;
         // Valide, ou parti : la date de la validation (`engagement::etats`), engagement par engagement, chacun avec
         // l'adresse de sa carte (`engagement::stock::AdresseDeLaCarte`).
         let etats_eng = self.etats_du_mois(le_mois)?;
-        let ids: Vec<engagement::stock::AdresseDeLaCarte> = etats_eng.iter().map(|e| engagement::stock::AdresseDeLaCarte::de_l_engagement(e.objet(), le_mois)).collect();
+        let ids = stock.adresses_du_mois(le_mois)?;
         let g = self.globales()?;
         let departs = self.departs()?;
         // Ce qui est a refaire de chacun, compare une fois : la liste des DPAE, la ligne et la DSN du mois le lisent.
@@ -3766,29 +3770,34 @@ impl Dite for MoisAOuvrir {
 pub(crate) struct LesDeuxEtats {
     mois: Mois,
     lignes: std::sync::Arc<Vec<Ligne>>,
+    /// Les cartes du mois qui ne se lisent pas (`engagement::stock::CarteRefusee`) et ont une adresse : chacune rendue
+    /// avec ses gestes et son refus, apres les lignes.
+    refusees: Vec<CarteRendue>,
     non_actifs: Vec<NonActif>,
-    bilan: Bilan,
+    /// Le bilan, ou son refus : il ne ferme pas les lignes des engagements.
+    bilan: R<Bilan>,
 }
 
 impl LesDeuxEtats {
     /// Le bilan du mois, tel que la page le lit : celui qui est garde, et les envois en cours a la place de leurs gestes.
-    pub(crate) fn bilan(&self, envois: &crate::envois_en_fond::EnvoisDuMois) -> std::borrow::Cow<'_, Bilan> {
+    pub(crate) fn bilan(&self, envois: &crate::envois_en_fond::EnvoisDuMois) -> R<std::borrow::Cow<'_, Bilan>> {
+        let bilan = self.bilan.as_ref().map_err(Clone::clone)?;
         if envois.aucun_en_cours() {
-            return std::borrow::Cow::Borrowed(&self.bilan);
+            return Ok(std::borrow::Cow::Borrowed(bilan));
         }
-        let mut b = self.bilan.clone();
+        let mut b = bilan.clone();
         b.pendant_les_envois(envois);
-        std::borrow::Cow::Owned(b)
+        Ok(std::borrow::Cow::Owned(b))
     }
 
-    /// Le bilan garde, sans les envois (ce que le filet emporte, la phrase de l'ecran du mois).
-    pub(crate) fn bilan_garde(&self) -> &Bilan {
+    /// Le bilan garde, sans les envois (ce que le filet emporte, la phrase de l'ecran du mois), ou son refus.
+    pub(crate) fn bilan_garde(&self) -> &R<Bilan> {
         &self.bilan
     }
 
     /// La phrase du mois : combien d'engagements il a.
     fn phrase_du_mois(&self) -> Phrase {
-        match self.lignes.len() {
+        match self.lignes.len() + self.refusees.len() {
             0 => socle::phrase!("Aucun engagement enregistré en {}.", self.mois.libelle(socle::mois::Graphie::Accentuee)),
             n => socle::phrase!("Engagements du mois : {}.", n),
         }
@@ -3798,7 +3807,7 @@ impl LesDeuxEtats {
     /// qu'il se montre. Un envoi en cours de ce mois se dit a la place des gestes de son etape. Ce que montre la boite
     /// d'un carre se lit a son ouverture (`boite_du_carre`, `pieces-parties`).
     pub(crate) fn par_engagement(&self, envois: &crate::envois_en_fond::EnvoisDuMois) -> R<EtatParEngagement<'_>> {
-        let engagements = self.lignes.iter().map(|l| LigneLue::de(l, self.mois, envois)).collect();
+        let engagements = self.lignes.iter().map(|l| LigneLue::de(l, self.mois, envois)).chain(self.refusees.iter().cloned().map(LigneLue::Ouverte)).collect();
         Ok(EtatParEngagement { phrase: self.phrase_du_mois(), mois: self.mois, engagements, non_actifs: &self.non_actifs })
     }
 
@@ -3856,8 +3865,17 @@ pub(crate) fn les_deux_etats(ctx: &Contexte, compagnie: &engagement::variables::
     let mut m = Moteur::nouveau(ctx, compagnie);
     let lignes = m.etat_par_engagement(mois, rien_n_attend)?;
     let non_actifs = non_actifs(ctx, mois)?;
-    let bilan = m.bilan_du_mois(mois, rien_n_attend)?;
-    Ok(LesDeuxEtats { mois, lignes, non_actifs, bilan })
+    let bilan = m.bilan_du_mois(mois, rien_n_attend);
+    let refusees = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?
+        .refusees_du_mois(mois)?
+        .into_iter()
+        .filter_map(|c| {
+            let a = c.adresse.clone()?;
+            let gestes = crate::mois::gestes_de_l_objet(&c.objet, mois, &a);
+            Some(CarteRendue::Ecrite { engagement: a, gestes, etats: Err(crate::enveloppe::Refus::de(Some(Route::EtatParEngagement), c.refus)) })
+        })
+        .collect();
+    Ok(LesDeuxEtats { mois, lignes, refusees, non_actifs, bilan })
 }
 
 /// Les gestes de la carte de la ligne `l` de l'ecran de `mois` : ceux d'un versement de rappels quand son contrat est
@@ -3962,14 +3980,11 @@ impl Dite for UneCarte {
     }
 }
 
-/// La carte `id` de l'ecran de `mois`, lue (`UneCarte`) : ses gestes viennent de sa seule carte (validee ou non,
-/// `mois::carte_validee`), ses etats de sa ligne.
+/// La carte `id` de l'ecran de `mois`, lue (`UneCarte`) : ses gestes viennent de sa seule adresse, sans calcul
+/// (`mois::gestes_de_l_adresse`), ses etats de sa ligne, ou le refus de leur calcul.
 pub(crate) fn une_carte(ctx: &Contexte, mois: Mois, id: &engagement::stock::AdresseDeLaCarte) -> R<UneCarte> {
     let compagnie = engagement::variables::variables_de_la_compagnie(&ctx.lu);
-    let gestes = match crate::mois::carte_validee(ctx, mois, id)? {
-        Some(sur) => sur.gestes(mois, id, sur.modifiee_en(mois)),
-        None => crate::engagement::GestesDeLaCarte::de(mois, id, None, false),
-    };
+    let gestes = crate::mois::gestes_de_l_adresse(ctx, mois, id)?;
     Ok(UneCarte {
         phrase: socle::phrase!("Engagement de {}.", mois.libelle(Graphie::Accentuee)),
         carte: CarteRendue::de(ctx, mois, QuelleCarte::Ecrite { id, gestes, compagnie: &compagnie, route: Route::EtatParEngagement }),

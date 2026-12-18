@@ -838,7 +838,7 @@ fn valider_les_engagements(d: &HorlogeFictive, le_mois: Mois, jusqu_au: Jour, qu
     pas(d, quoi, quand, |ctx, compagnie| {
         let stock = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
         let objets = stock.du_mois(le_mois)?;
-        let ids = objets.iter().map(|o| engagement::stock::AdresseDeLaCarte::de_l_engagement(o, le_mois));
+        let ids = stock.adresses_du_mois(le_mois)?;
         // Un mois sans saisie n'a rien a valider.
         let Some(vue) = stock.vue_du_mois(le_mois)? else { return Ok(Joue::Rien) };
         let manques = crate::mois::manques_de_la_saisie(ctx, compagnie, &vue);

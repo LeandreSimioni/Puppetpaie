@@ -2321,15 +2321,14 @@ fn imprevus(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeImprevu
 /// contrat commence le jour du sien (`Imprevu::contrat_debut`, le contrat qu'il touche) ; aucune quand l'ecran n'a pas
 /// cette carte.
 fn cartes_des_imprevus(ctx: &Contexte, mois: Mois, imprevus: &[Resume]) -> R<Vec<Option<engagement::stock::AdresseDeLaCarte>>> {
-    let objets = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.du_mois(mois)?;
+    let stock = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
+    let objets = stock.du_mois(mois)?;
+    let adresses = stock.adresses_du_mois(mois)?;
     Ok(imprevus
         .iter()
         .map(|r| {
             let (salarie, debut) = r.contrat_touche();
-            objets
-                .iter()
-                .find(|o| o.carte().salarie.as_ref() == Some(salarie) && o.carte().debut_lu() == Some(debut))
-                .map(|o| engagement::stock::AdresseDeLaCarte::de_l_engagement(o, mois))
+            objets.iter().zip(&adresses).find(|(o, _)| o.carte().salarie.as_ref() == Some(salarie) && o.carte().debut_lu() == Some(debut)).map(|(_, a)| a.clone())
         })
         .collect())
 }
@@ -3499,7 +3498,7 @@ pub(crate) fn fins_a_signaler(ctx: &Contexte, mois: Mois, aujourdhui: Jour) -> R
         return Ok(Vec::new());
     }
     // L'adresse de chaque carte dans l'ecran du mois (`stock::AdresseDeLaCarte`), ou mene le geste d'une case qui manque.
-    let adresses: Vec<engagement::stock::AdresseDeLaCarte> = stock.du_mois(mois)?.iter().map(|o| engagement::stock::AdresseDeLaCarte::de_l_engagement(o, mois)).collect();
+    let adresses = stock.adresses_du_mois(mois)?;
     if adresses.len() != cartes.len() {
         return Err(socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, format!("Défaut du logiciel : les cartes de {} ne s'alignent pas sur ses engagements.", mois.libelle(socle::mois::Graphie::Accentuee))));
     }

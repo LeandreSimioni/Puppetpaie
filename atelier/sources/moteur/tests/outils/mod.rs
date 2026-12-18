@@ -291,12 +291,12 @@ pub fn adresse_du(racine: &Path, mois: socle::mois::Mois, salarie: &str, debut: 
         .iter()
         .find(|o| o.carte().salarie.as_ref().is_some_and(|s| s.as_str() == salarie) && o.carte().debut_lu() == debut.map(le_jour))
         .expect("la carte");
-    engagement::stock::AdresseDeLaCarte::de_l_engagement(o, mois)
+    engagement::stock::AdresseDeLaCarte::de_l_engagement(o, mois).expect("son numero")
 }
 
 /// L'adresse de la `k`-ieme carte de l'ecran de `mois`.
 pub fn adresse_a(racine: &Path, mois: socle::mois::Mois, k: usize) -> engagement::stock::AdresseDeLaCarte {
-    engagement::stock::AdresseDeLaCarte::de_l_engagement(&stock(racine).du_mois(mois).unwrap()[k], mois)
+    engagement::stock::AdresseDeLaCarte::de_l_engagement(&stock(racine).du_mois(mois).unwrap()[k], mois).expect("son numero")
 }
 
 /// Le stock des engagements de la compagnie de `racine`, tel que ses fichiers le disent maintenant.

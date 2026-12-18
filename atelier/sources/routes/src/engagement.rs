@@ -549,7 +549,8 @@ fn modifier_l_engagement(ctx: &Contexte, compagnie: &engagement::variables::Vari
         None => Phrase::fixe("Engagement modifié."),
     };
     fichiers.ecrire()?;
-    let id = AdresseDeLaCarte::de_l_engagement(&devenu, ecran);
+    // Son numero ne change pas : seul l'ecran qui le montre peut changer.
+    let id = AdresseDeLaCarte { mois: ecran, ..id };
     if let Some(cle) = &devenu.carte().salarie {
         crate::fiches::poser_anciennete_a_l_embauche(ctx, cle, devenu.carte().debut_lu())?;
     }

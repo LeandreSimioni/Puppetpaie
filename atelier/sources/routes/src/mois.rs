@@ -862,12 +862,36 @@ fn saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois) -> R<S
     let (saisie, a_completer) = avec_les_lignes_calculees_des_permanents(ctx, compagnie, saisie)?;
     // LES VERSEMENTS DE RAPPELS D'UN CONTRAT FINI sont des cartes du mois comme les autres, apres les engagements
     // (`engagement::etats::cartes_de_l_ecran`) : ce qui leur manque se dit dans l'apercu, a leur calcul.
-    let (_, versements, adresses) = engagement::etats::cartes_de_l_ecran(ctx, mois)?;
-    let (mut saisie, mut a_completer, adresses) = par_date(ctx, saisie, a_completer, adresses);
+    let ecran = engagement::etats::cartes_de_l_ecran(ctx, mois)?;
+    let (mut saisie, mut a_completer, mut adresses) = par_date(ctx, saisie, a_completer, ecran.adresses);
     // Un engagement valide qu'on modifie se montre par son brouillon, sans `valide` : validee, sa carte est fermee.
     let mut fermees: Vec<bool> = saisie.engagements.iter().map(|c| c.valide.is_some()).collect();
     let mut ouvertes = saisie.engagements.iter().zip(&fermees).map(|(c, f)| (!f).then(|| CasesDeLaSaisie::de(ctx, c)).transpose()).collect::<R<Vec<_>>>()?;
     let mut se_revalide_en_partant = saisie.engagements.iter().map(|c| c.nature.map(|n| n.proprietes()).transpose().map(|n| n.is_some_and(|n| n.mensuelle()))).collect::<R<Vec<_>>>()?;
+    // UNE CARTE QUI NE SE LIT PAS reste une carte, fermee, avec son adresse : `etat-par-engagement` rend ses gestes et
+    // le refus de son calcul, a sa place (`stock::CarteRefusee`). Celle qui n'a pas d'adresse (pas de numero, ou le
+    // meme qu'une autre), et le versement dont le contrat n'en a pas, se disent dans la phrase du mois.
+    let mut sans_adresse: Vec<String> = ecran.versements_sans_adresse.into_iter().map(|e| e.phrase).collect();
+    for c in ecran.refusees {
+        let valide = c.validee();
+        match c.adresse {
+            Some(a) => {
+                saisie.engagements.push(SaisieCarte { valide, ..SaisieCarte::default() });
+                adresses.push(a);
+                ouvertes.push(None);
+                fermees.push(true);
+                se_revalide_en_partant.push(false);
+                a_completer.push(None);
+            }
+            None => sans_adresse.push(c.refus.phrase),
+        }
+    }
+    let phrase = match sans_adresse.is_empty() {
+        true => phrase,
+        false => Phrase::jointes([phrase, socle::phrase!("{}", sans_adresse.join(" "))], " "),
+    };
+    let (versements, ids_versements): (Vec<_>, Vec<_>) = ecran.versements.into_iter().unzip();
+    adresses.extend(ids_versements);
     for v in &versements {
         // Un versement valide qu'on modifie se montre par son brouillon, qui garde sa validation : il est ouvert.
         let (carte, brouillon) = carte_montree_du_versement(ctx, mois, v)?;
@@ -1018,20 +1042,17 @@ fn trousse_des_cartes(ctx: &Contexte, mois: Mois) -> R<TrousseDesCartes> {
 /// garde son adresse (`AdresseDeLaCarte`) : seul l'ordre rendu change, les fichiers n'en savent rien.
 fn par_date(ctx: &Contexte, saisie: VueDuMois, a_completer: Vec<Option<ACompleter>>, adresses: Vec<AdresseDeLaCarte>) -> (VueDuMois, Vec<Option<ACompleter>>, Vec<AdresseDeLaCarte>) {
     let n = saisie.engagements.len();
-    let mut adresses = adresses;
-    let versements = adresses.split_off(n.min(adresses.len()));
     let nom = |e: &SaisieCarte| e.salarie.as_ref().and_then(|s| ctx.salaries.get(s)).and_then(|f| f.nomme());
     let mut cartes: Vec<_> = saisie.engagements.iter().cloned().zip(a_completer).zip(adresses).collect();
     cartes.sort_by_cached_key(|((e, _), _)| (e.debut_lu().is_none(), e.debut_lu(), nom(e)));
     let mut engagements = Vec::with_capacity(n);
     let mut manques = Vec::with_capacity(n);
-    let mut ids = Vec::with_capacity(n + versements.len());
+    let mut ids = Vec::with_capacity(n);
     for ((e, m), id) in cartes {
         engagements.push(e);
         manques.push(m);
         ids.push(id);
     }
-    ids.extend(versements);
     (VueDuMois { engagements, ..saisie }, manques, ids)
 }
 
@@ -1671,6 +1692,29 @@ pub(crate) fn carte_validee(ctx: &Contexte, mois: Mois, id: &AdresseDeLaCarte) -
     Ok(Some(CarteValidee { ecrite, brouillon: o.brut.brouillon.clone(), porteur: PorteurValide::Engagement(o) }))
 }
 
+/// LES GESTES DE LA CARTE D'ADRESSE `id` DE L'ECRAN DE `mois`, lus sans calculer sa carte : validee ou non, avec ou sans
+/// brouillon de ce mois par-dessus elle. Une carte dont la saisie ne se calcule pas les garde tous (Léandre, 18/12/2026 :
+/// « Le bouton retirer une carte, il devrait jamais disparaître »). Refus : l'adresse ne designe rien a cet ecran.
+pub(crate) fn gestes_de_l_adresse(ctx: &Contexte, mois: Mois, id: &AdresseDeLaCarte) -> R<crate::engagement::GestesDeLaCarte> {
+    if engagement::etats::versement_a_l_adresse(ctx, mois, id).map_err(|m| m.reclasser(Classe::Refuse))?.is_some() {
+        return Ok(match carte_validee(ctx, mois, id)? {
+            Some(sur) => sur.gestes(mois, id, sur.modifiee_en(mois)),
+            None => crate::engagement::GestesDeLaCarte::de(mois, id, None, false),
+        });
+    }
+    let o = engagement::stock::a_l_adresse(ctx, mois, id).map_err(|m| m.reclasser(Classe::Refuse))?;
+    Ok(gestes_de_l_objet(&o, mois, id))
+}
+
+/// Les gestes de la carte d'adresse `id` de l'ecran de `mois`, que l'engagement `o` porte, tels que sa saisie ecrite les
+/// dit sans la calculer : valide, avec la porte des imprevus, et modifie s'il a un brouillon de ce mois.
+pub(crate) fn gestes_de_l_objet(o: &engagement::stock::Objet, mois: Mois, id: &AdresseDeLaCarte) -> crate::engagement::GestesDeLaCarte {
+    match o.est_valide() {
+        true => crate::engagement::GestesDeLaCarte::de(mois, id, Some(crate::engagement::ChargeDeLaPorte::de(o.carte())), o.brut.brouillon.as_ref().is_some_and(|b| b.mois == mois)),
+        false => crate::engagement::GestesDeLaCarte::de(mois, id, None, false),
+    }
+}
+
 impl CarteValidee {
     /// La carte que l'ecran de `mois` montre : son brouillon de ce mois, ou, sans lui, la carte ecrite.
     fn montree(&self, mois: Mois) -> &SaisieCarte {
@@ -1922,7 +1966,7 @@ fn versement_ecrit(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Moi
     engagement::etats::ecrire_le_versement(ctx, &salarie, n, mois, carte.lignes().to_vec(), carte.date_paiement).map_err(|m| m.reclasser(Classe::Refuse))?;
     let ne_se_relit_pas = || erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : le versement écrit ne se relit pas.");
     let contrat = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.du_contrat(&salarie, n).ok_or_else(ne_se_relit_pas)?;
-    let id = AdresseDeLaCarte::du_versement(&contrat, mois);
+    let id = AdresseDeLaCarte::du_versement(&contrat, mois).map_err(|m| m.reclasser(Classe::Refuse))?;
     let v = engagement::etats::versement_a_l_adresse(ctx, mois, &id)?.ok_or_else(ne_se_relit_pas)?;
     let brouillon = Brouillon::de_la_carte(&v.carte, &qui_de_la_carte(ctx, &v.carte)).map_err(|m| m.reclasser(Classe::Refuse))?;
     fichiers.ecrire()?;
@@ -2387,7 +2431,7 @@ fn avec_les_brouillons(ctx: &Contexte, stock: &engagement::stock::Stock, mois: M
 fn avec_le_brouillon_de(ctx: &Contexte, stock: &engagement::stock::Stock, mois: Mois, mut v: VueDuMois, lesquels: Brouillons<'_>) -> R<(VueDuMois, Vec<AdresseDeLaCarte>, Vec<Option<CarteModifiee>>)> {
     let texte = mois.libelle(Graphie::Accentuee);
     let objets = stock.du_mois(mois)?;
-    let ids: Vec<AdresseDeLaCarte> = objets.iter().map(|o| AdresseDeLaCarte::de_l_engagement(o, mois)).collect();
+    let ids = stock.adresses_du_mois(mois)?;
     if ids.len() != v.engagements.len() {
         return Err(socle::refus!("{} : {} cartes pour {} engagements.", texte, ids.len(), v.engagements.len()));
     }
@@ -2585,7 +2629,7 @@ pub(crate) fn refaire_les_affiches(ctx: &Contexte, mois: Mois, ecrite: Option<&A
         return Ok(());
     };
     let ecrite = match ecrite {
-        Some(id) => stock.du_mois(mois)?.iter().position(|o| AdresseDeLaCarte::de_l_engagement(o, mois) == *id),
+        Some(id) => stock.adresses_du_mois(mois)?.iter().position(|a| a == id),
         None => None,
     };
     // Tant qu'une valeur attend d'etre saisie de nouveau, rien ne se calcule : les affiches se refont apres le geste qui
@@ -5455,8 +5499,16 @@ struct Apercu {
 fn apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, rendues: Rendues) -> R<Apercu> {
     // Les versements de rappels de contrats finis suivent les engagements a l'ecran (`engagement::etats::cartes_de_l_ecran`)
     // : le brouillon de chacun, valide et modifie, se montre a la place de sa carte.
-    let (objets, versements, mut ids_ecran) = engagement::etats::cartes_de_l_ecran(ctx, mois)?;
-    let ids_versements = ids_ecran.split_off(objets.len());
+    let ecran = engagement::etats::cartes_de_l_ecran(ctx, mois)?;
+    // UNE CARTE QUI NE SE LIT PAS (`engagement::stock::CarteRefusee`) n'a pas de paie : son apercu est son refus, a elle
+    // seule ; celui du mois ne la compte pas, et le dit.
+    if let Rendues::Seule(seule) = rendues {
+        if let Some(c) = ecran.refusees.iter().find(|c| c.adresse.as_ref() == Some(seule)) {
+            return Err(c.refus.clone());
+        }
+    }
+    let non_comptees = ecran.refusees.len();
+    let (versements, ids_versements): (Vec<_>, Vec<_>) = ecran.versements.into_iter().unzip();
     let (data, adresses, modifiees) = mois_designe(ctx, mois)?;
     // Ce qui n'est pas valide ne se paie pas : les virements se preparent des qu'un engagement du mois l'est.
     let un_valide = data.engagements.iter().any(|e| e.est_validee()) || versements.iter().any(|v| v.versement.valide.is_some());
@@ -5503,6 +5555,11 @@ fn apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, rendue
     let phrase = match &r.phrase_du_mois {
         Some(p) => socle::phrase!("{}", p),
         None => socle::phrase!("{} : {}.", r.libelle, socle::ecran::compte(toutes, "paie", "paies")),
+    };
+    let phrase = match non_comptees {
+        0 => phrase,
+        1 => Phrase::jointes([phrase, Phrase::fixe("Une carte ne se lit pas : sa paie n'est pas comptée, et la carte dit pourquoi.")], " "),
+        n => Phrase::jointes([phrase, socle::phrase!("{} cartes ne se lisent pas : leur paie n'est pas comptée, et chacune dit pourquoi.", n)], " "),
     };
     let mut phrases: Vec<String> = Vec::new();
     for t in r.avertissements.iter().chain(r.informations.iter()).map(|a| &a.texte).chain(paies.iter().flat_map(|p| p.paie.textes())) {

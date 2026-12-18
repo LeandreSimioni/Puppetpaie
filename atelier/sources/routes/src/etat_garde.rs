@@ -185,7 +185,7 @@ impl Dite for DuMois<'_> {
 fn du_mois<'a>(racine: &Path, etats: &'a crate::etapes::LesDeuxEtats, envois: crate::envois_en_fond::EnvoisDuMois) -> R<DuMois<'a>> {
     let pose = compagnie::coffre::Coffre::du_poste(racine)
         .ouverture_exigee()?;
-    let bilan = etats.bilan(&envois);
+    let bilan = etats.bilan(&envois)?;
     Ok(DuMois { bilan, mot_de_passe_pose: pose, envois: envois.dits })
 }
 
@@ -271,7 +271,10 @@ impl EtatDuMois {
                 let envois = crate::envois_en_fond::EnvoisDuMois::de(racine, self.mois);
                 lectures.insert(Route::EtatParEngagement.nom(), ALaPage::Faite(Reponse::de(Route::EtatParEngagement, etats.par_engagement(&envois).and_then(en_json))));
                 lectures.insert(Route::EtatDuMois.nom(), ALaPage::Faite(Reponse::de(Route::EtatDuMois, du_mois(racine, etats, envois).and_then(en_json))));
-                etats.bilan_garde().phrase().clone()
+                match etats.bilan_garde() {
+                    Ok(b) => b.phrase().clone(),
+                    Err(e) => socle::phrase!("{}", e.phrase),
+                }
             }
             Err(e) => {
                 for route in [Route::EtatParEngagement, Route::EtatDuMois] {

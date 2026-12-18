@@ -1091,14 +1091,109 @@ fn memes(a: &Lus, b: &Lus) -> bool {
     a.len() == b.len() && a.iter().zip(b).all(|((m, x), (n, y))| m == n && std::sync::Arc::ptr_eq(x, y))
 }
 
-fn lus(racine: &Path) -> R<Lus> {
+/// Les fichiers des engagements d'une compagnie qui ne se lisent pas : chaque mois, et le refus de sa lecture.
+type Illisibles = Vec<(Mois, socle::echec::Echec)>;
+
+/// LES FICHIERS DES ENGAGEMENTS, LUS CHACUN A PART (« Vide et illisible ») : un fichier qui ne se lit pas ne se prend
+/// pas pour vide ; il se met de cote avec son refus, qui dit quoi faire (`illisible`), et les autres se lisent. Une panne
+/// du disque remonte.
+fn lus(racine: &Path) -> R<(Lus, Illisibles)> {
     let mut out = Vec::new();
+    let mut illisibles = Vec::new();
     for f in fichiers(racine)? {
-        if let Some(v) = lire_partage(racine, f)? {
-            out.push((f, v));
+        match lire_partage(racine, f) {
+            Ok(Some(v)) => out.push((f, v)),
+            Ok(None) => {}
+            Err(e) if e.vient_du_disque() => return Err(e),
+            Err(e) => illisibles.push((f, illisible(f, e))),
         }
     }
-    Ok(out)
+    Ok((out, illisibles))
+}
+
+/// LE REFUS D'UN FICHIER D'ENGAGEMENTS QUI NE SE LIT PAS (celui de `mois`) : ce qui ne s'y lit pas, et quoi faire. Ses
+/// cartes ne se montrent pas et rien de ce mois ne se calcule tant qu'il ne se lit pas ; les autres mois se lisent.
+fn illisible(mois: Mois, e: socle::echec::Echec) -> socle::echec::Echec {
+    e.reformuler(|p| {
+        format!(
+            "{} : le fichier de ses engagements ({}/{}.json) ne se lit pas : {} Le remettre tel qu'il était (d'une sauvegarde), puis rouvrir le mois ; les autres mois se lisent.",
+            mois.libelle(Graphie::Accentuee),
+            DOSSIER.texte(),
+            mois,
+            p
+        )
+    })
+}
+
+/// Deux lectures ont-elles trouve les memes fichiers illisibles, pour la meme raison ?
+fn memes_illisibles(a: &Illisibles, b: &Illisibles) -> bool {
+    a.len() == b.len() && a.iter().zip(b).all(|((m, x), (n, y))| m == n && x.phrase == y.phrase)
+}
+
+/// L'OBJET `i` TOUCHE-T-IL UN MOIS (`Stock::touche`) : non ; oui, et il s'y lit ; oui, mais ses bornes ne se
+/// calculent pas (le refus, pour lui seul).
+enum Touche {
+    Non,
+    Oui,
+    Refuse(socle::echec::Echec),
+}
+
+/// LA FIN DE L'ENGAGEMENT `o` POUR LES MOIS QU'IL TOUCHE (`Objet::dernier_mois`) : `None` court sans terme. Des bornes
+/// qui ne se calculent pas ne disent pas ou il s'arrete : valide, il court (`Stock::touche` le montre en refus chaque
+/// mois d'apres) ; en saisie, il n'a que son mois.
+fn fin_ou_sans_terme(o: &Objet) -> Option<Mois> {
+    match o.dernier_mois() {
+        Ok(f) => f,
+        Err(_) if o.carte_validee().is_some() => None,
+        Err(_) => Some(o.fichier),
+    }
+}
+
+/// UNE CARTE DU MOIS QUI NE SE LIT PAS : son engagement, l'adresse de sa carte (`None` : il n'a pas de numero, ou le
+/// partage avec un autre ; la route `ouverture` lui en donne un), et le refus de sa lecture (ses bornes ou sa saisie
+/// de ce mois ne se calculent pas). Elle reste une carte : son adresse se connait sans calcul, ses gestes avec, et elle
+/// ne ferme que ce qui a besoin d'elle (`Stock::toutes_les_validees_se_lisent`).
+#[derive(Debug, Clone)]
+pub struct CarteRefusee {
+    pub objet: Objet,
+    pub adresse: Option<AdresseDeLaCarte>,
+    pub refus: socle::echec::Echec,
+}
+
+impl CarteRefusee {
+    /// Son salarie, tel que sa carte le nomme (la cle de sa fiche), pour un refus.
+    pub fn qui(&self) -> String {
+        match &self.objet.carte().salarie {
+            Some(s) => s.as_str().to_string(),
+            None => "une carte sans salarié".to_string(),
+        }
+    }
+
+    /// Sa validation, telle que la carte fermee la montre (`None` : elle est en saisie).
+    pub fn validee(&self) -> Option<crate::saisie::Validee> {
+        self.objet.brut.valide.as_ref().map(|x| crate::saisie::Validee { le: Some(x.le.clone()), paie_ecrite: None })
+    }
+
+    /// LE REFUS DE CE QUI A BESOIN D'ELLE, validee, dans `mois` (une declaration, un document, un total) : il la nomme et
+    /// dit le sien.
+    pub fn refus_pour(&self, mois: Mois) -> socle::echec::Echec {
+        self.refus.clone().reformuler(|p| format!("{} : la carte validée de {} ne se lit pas : {}", mois.libelle(Graphie::Accentuee), self.qui(), p))
+    }
+}
+
+/// LE MOIS TEL QUE LE STOCK LE LIT (`Stock::lu_du_mois`) : chaque engagement qui le touche s'y lit (`objets`, au meme
+/// rang que les cartes de `vue` et que leurs `adresses`) ou y est refuse, pour lui seul (`refusees`).
+struct MoisLu {
+    vue: Option<std::sync::Arc<VueDuMois>>,
+    objets: Vec<Objet>,
+    adresses: Vec<AdresseDeLaCarte>,
+    refusees: Vec<CarteRefusee>,
+}
+
+/// LES NUMEROS D'ENGAGEMENT QUE PORTENT PLUS D'UN ENGAGEMENT des objets `objets` (`Stock::du_numero`).
+fn doublons(objets: &[Objet]) -> std::collections::BTreeSet<NumeroDEngagement> {
+    let mut vus = std::collections::BTreeSet::new();
+    objets.iter().filter_map(|o| o.brut.numero_d_engagement).filter(|n| !vus.insert(*n)).collect()
 }
 
 /// LE STOCK DES ENGAGEMENTS D'UNE COMPAGNIE : ses fichiers d'engagements tels qu'ils sont lus, les engagements qu'on en
@@ -1109,11 +1204,15 @@ fn lus(racine: &Path) -> R<Lus> {
 /// catalogue, le refait.
 pub struct Stock {
     fichiers: Lus,
+    /// Les fichiers qui ne se lisent pas (`lus`) : leur mois refuse (`lu_du_mois`), les autres se lisent.
+    illisibles: Illisibles,
     objets: Vec<Objet>,
     derniers: Vec<R<Option<Mois>>>,
+    /// Les numeros d'engagement que plus d'un engagement porte (`doublons`).
+    doublons: std::collections::BTreeSet<NumeroDEngagement>,
     catalogues: R<std::sync::Arc<droit::catalogue::Catalogues>>,
-    /// La saisie de chaque mois deja vu (`vue_lue`).
-    vues: std::sync::Mutex<BTreeMap<Mois, Option<std::sync::Arc<VueDuMois>>>>,
+    /// Chaque mois deja lu (`lu_du_mois`).
+    vues: std::sync::Mutex<BTreeMap<Mois, std::sync::Arc<MoisLu>>>,
     /// L'historique des engagements valides d'un salarie jusqu'a un mois, deja tire (`mois_valides`).
     historiques: std::sync::Mutex<BTreeMap<(IdSalarie, Mois), std::sync::Arc<Vec<MoisValide>>>>,
 }
@@ -1122,7 +1221,7 @@ impl Stock {
     /// LE STOCK TIRE DES FICHIERS `fichiers` ET DU CATALOGUE `catalogues` : chaque engagement de chaque fichier, au mois
     /// de ses dates. Les engagements d'un fichier que le stock `avant` a tires des memes octets (`Arc::ptr_eq`) avec le
     /// meme catalogue sont ceux qu'il a tires. Il ne lit rien.
-    fn tirer(fichiers: Lus, catalogues: R<std::sync::Arc<droit::catalogue::Catalogues>>, avant: Option<&Stock>) -> Stock {
+    fn tirer((fichiers, illisibles): (Lus, Illisibles), catalogues: R<std::sync::Arc<droit::catalogue::Catalogues>>, avant: Option<&Stock>) -> Stock {
         let mut tires: Vec<(Objet, R<Option<Mois>>)> = Vec::new();
         for (f, m) in &fichiers {
             let inchange = avant.filter(|v| v.fichiers.iter().any(|(n, y)| n == f && std::sync::Arc::ptr_eq(m, y)));
@@ -1139,8 +1238,9 @@ impl Stock {
             }
         }
         tires.sort_by_key(|(o, _)| (o.fichier, o.place));
-        let (objets, derniers) = tires.into_iter().unzip();
-        Stock { fichiers, objets, derniers, catalogues, vues: Default::default(), historiques: Default::default() }
+        let (objets, derniers): (Vec<Objet>, _) = tires.into_iter().unzip();
+        let doublons = doublons(&objets);
+        Stock { fichiers, illisibles, objets, derniers, doublons, catalogues, vues: Default::default(), historiques: Default::default() }
     }
 
     /// LE STOCK DE LA COMPAGNIE `racine`, tire de ses fichiers d'engagements tels que le geste les lit (`lus`), ceux du
@@ -1160,7 +1260,7 @@ impl Stock {
         let gardes = GARDES.get_or_init(Default::default);
         let fichiers = lus(racine)?;
         let avant = verrouille(gardes).get(racine).cloned().filter(|s| meme_catalogue(s));
-        let out = match avant.as_ref().filter(|s| memes(&s.fichiers, &fichiers)) {
+        let out = match avant.as_ref().filter(|s| memes(&s.fichiers, &fichiers.0) && memes_illisibles(&s.illisibles, &fichiers.1)) {
             Some(s) => s.clone(),
             None => {
                 let out = std::sync::Arc::new(Stock::tirer(fichiers, catalogues.clone(), avant.as_deref()));
@@ -1217,28 +1317,63 @@ impl Stock {
         })
     }
 
-    /// L'objet de rang `i` touche-t-il `mois` (`Objet::couvre`) ?
-    fn couvre(&self, i: usize, mois: Mois) -> R<bool> {
+    /// L'OBJET DE RANG `i` TOUCHE-T-IL `mois` (`Touche`) ? Du premier mois a celui de sa fin (`derniers`), dans ses
+    /// chapitres s'il est valide ; jamais s'il n'est plus actif ou n'est qu'importe. Ses bornes qui ne se calculent pas ne
+    /// ferment que lui : il touche alors son propre mois, et, valide, chacun d'apres (sa paie peut y etre), en refus.
+    fn touche(&self, i: usize, mois: Mois) -> Touche {
         let o = &self.objets[i];
-        Ok(!o.est_non_actif() && !o.importe_seul() && o.a_son_chapitre(mois) && self.dans_ses_bornes(i, mois)?)
-    }
-
-    /// Les engagements qui touchent `mois`, dans l'ordre de l'ecran : ceux des fichiers d'avant qui courent encore, puis
-    /// ceux du mois.
-    fn touchent(&self, mois: Mois) -> R<Vec<&Objet>> {
-        let mut out = Vec::new();
-        for (i, o) in self.objets.iter().enumerate() {
-            if o.fichier <= mois && self.couvre(i, mois)? {
-                out.push(o);
-            }
+        if o.fichier > mois || o.est_non_actif() || o.importe_seul() || !o.a_son_chapitre(mois) {
+            return Touche::Non;
         }
-        Ok(out)
+        match &self.derniers[i] {
+            Ok(Some(d)) if mois > *d => Touche::Non,
+            Ok(_) => Touche::Oui,
+            Err(e) if o.fichier == mois || o.carte_validee().is_some() => Touche::Refuse(e.clone()),
+            Err(_) => Touche::Non,
+        }
     }
 
-    /// Les engagements qui touchent `mois`, dans l'ordre de l'ecran : ceux des fichiers d'avant qui courent encore, puis
-    /// ceux du mois.
+    /// L'objet de rang `i` touche-t-il `mois`, lu ou en refus (`touche`) ?
+    fn couvre(&self, i: usize, mois: Mois) -> bool {
+        !matches!(self.touche(i, mois), Touche::Non)
+    }
+
+    /// LES ENGAGEMENTS QUI SE LISENT DANS `mois`, dans l'ordre de l'ecran : ceux des fichiers d'avant qui courent encore,
+    /// puis ceux du mois (`MoisLu::objets`). Une carte qui ne se lit pas n'y est pas : elle est a part, avec son refus
+    /// (`refusees_du_mois`), et ne ferme pas les autres. Refus : le fichier du mois ne se lit pas (`illisible`).
     pub fn du_mois(&self, mois: Mois) -> R<Vec<Objet>> {
-        Ok(self.touchent(mois)?.into_iter().cloned().collect())
+        Ok(self.lu_du_mois(mois)?.objets.clone())
+    }
+
+    /// L'ADRESSE DE LA CARTE DE CHAQUE ENGAGEMENT QUI SE LIT DANS `mois`, au meme rang que `du_mois`.
+    pub fn adresses_du_mois(&self, mois: Mois) -> R<Vec<AdresseDeLaCarte>> {
+        Ok(self.lu_du_mois(mois)?.adresses.clone())
+    }
+
+    /// LES CARTES DE `mois` QUI NE SE LISENT PAS (`CarteRefusee`), chacune avec son refus : ce que l'ecran montre d'elles.
+    pub fn refusees_du_mois(&self, mois: Mois) -> R<Vec<CarteRefusee>> {
+        Ok(self.lu_du_mois(mois)?.refusees.clone())
+    }
+
+    /// CE QUI A BESOIN DE TOUTES LES PAIES VALIDEES DE `mois` (une declaration, un document, un total) refuse si l'une
+    /// d'elles ne se lit pas : une carte validee de ce mois en refus (`refusees_du_mois`), ou le fichier d'un mois
+    /// jusqu'a lui qui ne se lit pas (ses engagements peuvent courir jusqu'ici). Le refus nomme la carte et dit le sien.
+    pub fn toutes_les_validees_se_lisent(&self, mois: Mois) -> R<()> {
+        self.les_fichiers_se_lisent_jusqu_a(mois)?;
+        match self.lu_du_mois(mois)?.refusees.iter().find(|c| c.objet.carte_validee().is_some()) {
+            Some(c) => Err(c.refus_pour(mois)),
+            None => Ok(()),
+        }
+    }
+
+    /// LE FICHIER DE CHAQUE MOIS JUSQU'A `mois` SE LIT : un engagement d'un fichier qui ne se lit pas peut courir jusqu'a
+    /// lui et y avoir sa paie, que ce qui fabrique les paies de `mois` ne peut taire. Refus : le premier qui ne se lit pas.
+    pub fn les_fichiers_se_lisent_jusqu_a(&self, mois: Mois) -> R<()> {
+        match self.illisibles.iter().find(|(m, _)| *m <= mois) {
+            Some((m, e)) if *m == mois => Err(e.clone()),
+            Some((m, e)) => Err(e.clone().reformuler(|p| format!("{} : un engagement de {} peut y avoir sa paie. {}", mois.libelle(Graphie::Accentuee), m.libelle(Graphie::Accentuee), p))),
+            None => Ok(()),
+        }
     }
 
     /// L'engagement que designe, dans le mois `mois`, le rang `rang` de son ecran.
@@ -1247,20 +1382,25 @@ impl Stock {
     }
 
     /// L'ENGAGEMENT QUI PORTE LE NUMERO `n` (`NumeroDEngagement`), et son rang dans le stock ; `None` : aucun (il a ete
-    /// efface). Seul lui se lit : aucun autre engagement n'est regarde.
-    fn du_numero(&self, n: &NumeroDEngagement) -> Option<(usize, &Objet)> {
-        self.objets.iter().enumerate().find(|(_, o)| o.brut.numero_d_engagement.as_ref() == Some(n))
+    /// efface). Seul lui se lit : aucun autre engagement n'est regarde. Deux engagements qui le portent (un dossier
+    /// recopie a la main, une sauvegarde remise en partie) : refus, pour cette adresse seule, sans en prendre un
+    /// (`deux_fois`).
+    fn du_numero(&self, mois: Mois, n: &NumeroDEngagement) -> R<Option<(usize, &Objet)>> {
+        if self.doublons.contains(n) {
+            return Err(deux_fois(mois, n));
+        }
+        Ok(self.objets.iter().enumerate().find(|(_, o)| o.brut.numero_d_engagement.as_ref() == Some(n)))
     }
 
     /// L'ENGAGEMENT DE LA CARTE D'ADRESSE `a` (`AdresseDeLaCarte`), lu a son numero, seul : il touche le mois de son ecran
-    /// (`couvre`, de lui seul). Pour un versement de rappels, l'engagement de son contrat fini, tel quel (le versement
-    /// se lit a part, `etats::versement_a_l_adresse`). Refus, pour cette carte seule : une carte d'un engagement d'avant
-    /// les numeros (`AVANT_LES_NUMEROS`), une adresse d'un autre ecran que `mois`, un engagement qui n'y est plus ; aucun
-    /// autre engagement ne se cherche a sa place.
+    /// (`couvre`, de lui seul, lu ou en refus : son adresse se connait sans calcul). Pour un versement de rappels,
+    /// l'engagement de son contrat fini, tel quel (le versement se lit a part, `etats::versement_a_l_adresse`). Refus,
+    /// pour cette carte seule : une adresse d'un autre ecran que `mois`, un numero que deux engagements portent, un
+    /// engagement qui n'y est plus ; aucun autre engagement ne se cherche a sa place.
     pub fn a_l_adresse(&self, mois: Mois, a: &AdresseDeLaCarte) -> R<Objet> {
         let n = a.numero(mois)?;
-        let (i, o) = self.du_numero(n).ok_or_else(|| plus_la(mois))?;
-        if a.sorte == SorteDeCarte::Engagement && !(o.fichier <= mois && self.couvre(i, mois)?) {
+        let (i, o) = self.du_numero(mois, n)?.ok_or_else(|| plus_la(mois))?;
+        if a.sorte == SorteDeCarte::Engagement && !self.couvre(i, mois) {
             return Err(plus_la(mois));
         }
         Ok(o.clone())
@@ -1299,17 +1439,12 @@ impl Stock {
         es.peek().is_some() && es.all(Objet::importe_seul)
     }
 
-    /// Le mois a-t-il une saisie : un fichier, ou un engagement qui le touche ?
+    /// Le mois a-t-il une saisie : un fichier (lu, ou qui ne se lit pas), ou un engagement qui le touche, lu ou en refus ?
     pub fn a_une_saisie(&self, mois: Mois) -> R<bool> {
-        if self.fichiers.iter().any(|(m, _)| *m == mois) && !self.importes_seuls(mois) {
+        if self.illisibles.iter().any(|(m, _)| *m == mois) || (self.fichiers.iter().any(|(m, _)| *m == mois) && !self.importes_seuls(mois)) {
             return Ok(true);
         }
-        for (i, o) in self.objets.iter().enumerate() {
-            if o.fichier <= mois && self.couvre(i, mois)? {
-                return Ok(true);
-            }
-        }
-        Ok(false)
+        Ok((0..self.objets.len()).any(|i| self.couvre(i, mois)))
     }
 
     /// LES MOIS QUE LA SAISIE A TOUCHES : les fichiers, et les mois que chaque engagement a saisis ou couvre jusqu'a sa
@@ -1317,12 +1452,12 @@ impl Stock {
     /// s'il est plus loin : un CDI de janvier que rien n'a saisi depuis a une paie, une DSN et des documents chaque mois
     /// qu'il court.
     pub fn mois_saisis(&self, courant: Mois) -> R<Vec<Mois>> {
-        let mut v: Vec<Mois> = self.fichiers.iter().map(|(m, _)| *m).filter(|m| !self.importes_seuls(*m)).collect();
+        let mut v: Vec<Mois> = self.fichiers.iter().map(|(m, _)| *m).filter(|m| !self.importes_seuls(*m)).chain(self.illisibles.iter().map(|(m, _)| *m)).collect();
         let horizon = v.iter().max().copied().map(|h| h.max(courant));
         for o in self.objets.iter().filter(|o| !o.importe_seul()) {
             v.extend(o.mois_saisis());
             let premier = o.fichier;
-            let fin = o.dernier_mois()?.or(horizon.filter(|h| *h >= premier));
+            let fin = fin_ou_sans_terme(o).or(horizon.filter(|h| *h >= premier));
             // Un engagement valide ne couvre que ses chapitres (`Objet::a_son_chapitre`).
             let fin = match (fin, o.brut.valide.as_ref().and_then(|v| v.chapitres_jusqu_a)) {
                 (Some(d), Some(c)) => Some(d.min(c)),
@@ -1346,7 +1481,7 @@ impl Stock {
         let horizon = v.iter().max().copied().map(|h| h.max(courant));
         for o in existants {
             let premier = o.fichier;
-            let fin = o.dernier_mois()?.or(horizon.filter(|h| *h >= premier));
+            let fin = fin_ou_sans_terme(o).or(horizon.filter(|h| *h >= premier));
             // Un engagement valide ne couvre que ses chapitres (`Objet::a_son_chapitre`).
             let fin = match (fin, o.brut.valide.as_ref().and_then(|v| v.chapitres_jusqu_a)) {
                 (Some(d), Some(c)) => Some(d.min(c)),
@@ -1394,29 +1529,54 @@ impl Stock {
         Ok(self.vue_lue(mois)?.map(|s| empreinte_de_saisie(&s)))
     }
 
-    /// La vue de `mois`, faite une fois pour ce stock.
+    /// La vue de `mois` : ses cartes qui se lisent (`lu_du_mois`).
     pub(crate) fn vue_lue(&self, mois: Mois) -> R<Option<std::sync::Arc<VueDuMois>>> {
+        Ok(self.lu_du_mois(mois)?.vue.clone())
+    }
+
+    /// LE MOIS TEL QUE CE STOCK LE LIT (`MoisLu`), fait une fois : chaque engagement qui le touche (`touche`) s'y lit, ou
+    /// y est refuse pour lui seul (ses bornes ou sa saisie du mois ne se calculent pas ; il n'a pas de numero, ou le
+    /// partage). Ce que le fichier du mois pose pour tous ; ses engagements, la vue les refait (ceux des mois d'avant qui
+    /// courent). La vue est absente quand rien ne touche le mois et qu'il n'a pas de fichier. Refus : le fichier du mois ne
+    /// se lit pas (`illisibles`) ; ce qu'il porte ne se devine pas.
+    fn lu_du_mois(&self, mois: Mois) -> R<std::sync::Arc<MoisLu>> {
+        if let Some((_, e)) = self.illisibles.iter().find(|(m, _)| *m == mois) {
+            return Err(e.clone());
+        }
         if let Some(s) = verrouille(&self.vues).get(&mois) {
             return Ok(s.clone());
         }
-        // Ce que le fichier du mois pose pour tous ; ses engagements, la vue les refait (ceux des mois d'avant qui courent).
         let fichier = self.fichiers.iter().find(|(m, _)| *m == mois).map(|(_, f)| f);
-        let objets = self.touchent(mois)?;
-        let saisie = if (fichier.is_none() || self.importes_seuls(mois)) && objets.is_empty() {
-            None
-        } else {
-            let mut vue = VueDuMois { mois, taux_cachet: fichier.and_then(|f| f.taux_cachet.clone()), engagements: Vec::new() };
-            for o in &objets {
-                let Some(mut v) = o.vue(mois, &self.catalogues)? else { continue };
-                if let Some(x) = &o.brut.valide {
-                    v.valide = Some(crate::saisie::Validee { le: Some(x.le.clone()), paie_ecrite: None });
-                }
-                vue.engagements.push(v);
-            }
-            Some(std::sync::Arc::new(vue))
-        };
-        verrouille(&self.vues).insert(mois, saisie.clone());
-        Ok(saisie)
+        let mut lu = MoisLu { vue: None, objets: Vec::new(), adresses: Vec::new(), refusees: Vec::new() };
+        let mut cartes = Vec::new();
+        for (i, o) in self.objets.iter().enumerate() {
+            let refus = match self.touche(i, mois) {
+                Touche::Non => continue,
+                Touche::Refuse(e) => e,
+                Touche::Oui => match (AdresseDeLaCarte::de_l_engagement(o, mois), o.vue(mois, &self.catalogues)) {
+                    (Ok(a), Ok(Some(mut v))) if !self.doublons.contains(&a.engagement) => {
+                        if let Some(x) = &o.brut.valide {
+                            v.valide = Some(crate::saisie::Validee { le: Some(x.le.clone()), paie_ecrite: None });
+                        }
+                        cartes.push(v);
+                        lu.objets.push(o.clone());
+                        lu.adresses.push(a);
+                        continue;
+                    }
+                    (_, Ok(None)) => continue,
+                    (Err(e), _) | (_, Err(e)) => e,
+                    (Ok(a), Ok(Some(_))) => deux_fois(mois, &a.engagement),
+                },
+            };
+            let adresse = AdresseDeLaCarte::de_l_engagement(o, mois).ok().filter(|a| !self.doublons.contains(&a.engagement));
+            lu.refusees.push(CarteRefusee { objet: o.clone(), adresse, refus });
+        }
+        if fichier.is_some_and(|_| !self.importes_seuls(mois)) || !lu.objets.is_empty() || !lu.refusees.is_empty() {
+            lu.vue = Some(std::sync::Arc::new(VueDuMois { mois, taux_cachet: fichier.and_then(|f| f.taux_cachet.clone()), engagements: cartes }));
+        }
+        let lu = std::sync::Arc::new(lu);
+        verrouille(&self.vues).insert(mois, lu.clone());
+        Ok(lu)
     }
 
     /// L'HISTORIQUE DES ENGAGEMENTS VALIDES DE `salarie` JUSQU'AU MOIS `jusqu_a`, mois par mois : ceux qui touchent un
@@ -1433,7 +1593,7 @@ impl Stock {
                 continue;
             }
             for m in o.mois_couverts(jusqu_a)?.into_iter().filter(|m| *m <= jusqu_a) {
-                if !self.couvre(i, m)? {
+                if !self.couvre(i, m) {
                     continue;
                 }
                 if let Some(carte) = o.vue(m, &self.catalogues)? {
@@ -1500,7 +1660,7 @@ impl Stock {
         let absent = || socle::refus!("{} : l'engagement écrit ne s'y lit pas.", place.fichier.libelle(Graphie::Accentuee));
         let (i, o) = self.objets.iter().enumerate().find(|(_, o)| o.place == place).ok_or_else(absent)?;
         for ecran in [mois, place.fichier] {
-            if o.fichier <= ecran && self.couvre(i, ecran)? {
+            if self.couvre(i, ecran) {
                 return Ok((ecran, o.clone()));
             }
         }
@@ -1511,7 +1671,8 @@ impl Stock {
     /// celui que `refuser_un_second_contrat_au_mois` nomme.
     fn contrat_au_mois_du_meme_jour(&self, cle: &IdSalarie, debut: Jour, soi: Option<PlaceEcrite>) -> R<Option<&Objet>> {
         for o in &self.objets {
-            if soi != Some(o.place) && !o.est_non_actif() && !o.importe_seul() && o.mensuel()? && crate::debut_brut(&o.brut) == Some(debut) && o.carte().salarie.as_ref() == Some(cle) {
+            // Seuls les engagements de ce salarie se lisent : la carte d'un autre ne fait pas refuser celle-ci.
+            if o.carte().salarie.as_ref() == Some(cle) && soi != Some(o.place) && !o.est_non_actif() && !o.importe_seul() && crate::debut_brut(&o.brut) == Some(debut) && o.mensuel()? {
                 return Ok(Some(o));
             }
         }
@@ -1603,32 +1764,45 @@ pub enum SorteDeCarte {
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AdresseDeLaCarte {
-    /// `None` : un engagement ecrit avant que les numeros ne se donnent, que la route `ouverture` n'a pas encore numerote
-    /// (`AVANT_LES_NUMEROS`).
-    pub engagement: Option<NumeroDEngagement>,
+    pub engagement: NumeroDEngagement,
     pub mois: Mois,
     pub sorte: SorteDeCarte,
 }
 
 impl AdresseDeLaCarte {
-    /// L'adresse de la carte de l'engagement `o` a l'ecran de `mois`.
-    pub fn de_l_engagement(o: &Objet, mois: Mois) -> AdresseDeLaCarte {
-        AdresseDeLaCarte { engagement: o.brut.numero_d_engagement, mois, sorte: SorteDeCarte::Engagement }
+    /// L'adresse de la carte de l'engagement `o` a l'ecran de `mois`. Refus : un engagement ecrit avant que les numeros
+    /// ne se donnent, que la route `ouverture` n'a pas encore numerote (`AVANT_LES_NUMEROS`) : sa carte n'a pas
+    /// d'adresse, et aucune carte ne partage la sienne.
+    pub fn de_l_engagement(o: &Objet, mois: Mois) -> R<AdresseDeLaCarte> {
+        Ok(AdresseDeLaCarte { engagement: numero_porte(o, mois)?, mois, sorte: SorteDeCarte::Engagement })
     }
 
-    /// L'adresse de la carte du versement de rappels du contrat fini de l'engagement `contrat` a l'ecran de `mois`.
-    pub fn du_versement(contrat: &Objet, mois: Mois) -> AdresseDeLaCarte {
-        AdresseDeLaCarte { engagement: contrat.brut.numero_d_engagement, mois, sorte: SorteDeCarte::Versement }
+    /// L'adresse de la carte du versement de rappels du contrat fini de l'engagement `contrat` a l'ecran de `mois` ; refus
+    /// comme `de_l_engagement`.
+    pub fn du_versement(contrat: &Objet, mois: Mois) -> R<AdresseDeLaCarte> {
+        Ok(AdresseDeLaCarte { engagement: numero_porte(contrat, mois)?, mois, sorte: SorteDeCarte::Versement })
     }
 
     /// LE NUMERO QUE L'ADRESSE DESIGNE, pour un geste de l'ecran de `mois`. Refus, pour cette carte seule : une adresse
-    /// d'un autre ecran, une carte d'avant les numeros.
+    /// d'un autre ecran.
     pub fn numero(&self, mois: Mois) -> R<&NumeroDEngagement> {
         if self.mois != mois {
             return Err(socle::refus!("{} : cette carte est celle d'un autre mois ({}) ; {}", mois.libelle(Graphie::Accentuee), self.mois.libelle(Graphie::Accentuee), RELIRE_LE_MOIS));
         }
-        self.engagement.as_ref().ok_or_else(|| socle::refus!("{} : {}", mois.libelle(Graphie::Accentuee), AVANT_LES_NUMEROS))
+        Ok(&self.engagement)
     }
+}
+
+/// Le numero d'engagement que porte `o`, a l'ecran de `mois` ; refus : il n'en a pas encore (`AVANT_LES_NUMEROS`).
+fn numero_porte(o: &Objet, mois: Mois) -> R<NumeroDEngagement> {
+    o.brut.numero_d_engagement.ok_or_else(|| socle::refus!("{} : {}", mois.libelle(Graphie::Accentuee), AVANT_LES_NUMEROS))
+}
+
+/// LE REFUS D'UN NUMERO D'ENGAGEMENT `n` QUE DEUX ENGAGEMENTS PORTENT, a l'ecran de `mois` (un dossier recopie a la main,
+/// une sauvegarde remise en partie) : aucun des deux ne se prend pour l'autre ; la route `ouverture` donne un numero neuf
+/// au second (`numero_d_engagement::numeroter_les_engagements`).
+fn deux_fois(mois: Mois, n: &NumeroDEngagement) -> socle::echec::Echec {
+    socle::refus!("{} : deux engagements portent le numéro {} ; rouvrir la compagnie pour leur en donner un chacun. Rien n'est écrit.", mois.libelle(Graphie::Accentuee), n)
 }
 
 /// L'ENGAGEMENT DE LA CARTE D'ADRESSE `a` A L'ECRAN DE `mois` (`Stock::a_l_adresse`), dans le stock que le geste lit.
@@ -1846,7 +2020,7 @@ pub fn ecrire_la_carte(ctx: &Contexte, mois: Mois, adresse: Option<&AdresseDeLaC
         }
     };
     let (ecran, o) = Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.ecran_qui_le_montre(mois, place)?;
-    Ok((ecran, AdresseDeLaCarte::de_l_engagement(&o, ecran)))
+    Ok((ecran, AdresseDeLaCarte::de_l_engagement(&o, ecran)?))
 }
 
 /// LE BROUILLON DE L'ENGAGEMENT VALIDE DE LA CARTE D'ADRESSE `adresse` A L'ECRAN DE `mois` (`Ecrit::brouillon`)

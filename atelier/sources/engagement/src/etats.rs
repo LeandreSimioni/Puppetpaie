@@ -470,10 +470,34 @@ fn validees_lues(
     ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, departs: &Departs, garder: &dyn Fn(&Valide) -> bool, lire: Lire,
 ) -> R<Option<(crate::saisie::VueDuMois, Vec<Paie>, Vec<PaieDeCote>)>> {
     let etats = tels_qu_ecrits(ctx, mois, departs)?;
-    let Some(data) = crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.vue_du_mois(mois)? else { return Ok(None) };
+    let stock = crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
+    // UNE CARTE VALIDEE QUI NE SE LIT PAS (`stock::CarteRefusee`) : ce qui fabrique les paies du mois refuse avec elle,
+    // en la nommant ; ce qui les regarde la met de cote et lit les autres.
+    if lire == Lire::TouteLaPaie {
+        stock.les_fichiers_se_lisent_jusqu_a(mois)?;
+    }
+    let mut de_cote = Vec::new();
+    for c in stock.refusees_du_mois(mois)? {
+        if Valide::de(c.objet.clone()).is_some_and(|v| garder(&v)) {
+            if lire == Lire::TouteLaPaie {
+                return Err(c.refus_pour(mois));
+            }
+            de_cote.push(PaieDeCote {
+                mois,
+                salarie: c.objet.carte().salarie.clone(),
+                spectacle: c.objet.carte().spectacle.clone(),
+                etablissement: c.objet.carte().etablissement.clone(),
+                numero: c.objet.carte().numero.clone(),
+                // Ses dates ne se lisent pas toujours : c'est ce qui la refuse.
+                dates: contrat_du_mois(&c.objet, mois, &ctx.lu.catalogues).ok().flatten(),
+                qui: qui_de(ctx, &c.objet),
+                pourquoi: PourquoiDeCote::Calcul(c.refus.phrase.clone()),
+            });
+        }
+    }
+    let Some(data) = stock.vue_du_mois(mois)? else { return Ok(None) };
     let mut gardes = Vec::new();
     let mut paies = Vec::new();
-    let mut de_cote = Vec::new();
     for (i, e) in RangDansLeMois::de_chacun(&etats) {
         let Some(v) = e.valide().filter(|v| garder(v)) else { continue };
         let de_cote_pour = |pourquoi: &Echec| -> R<PaieDeCote> {
@@ -3111,20 +3135,40 @@ impl CarteDeVersement {
     }
 }
 
-/// LES CARTES DE L'ECRAN DE `mois` : ses engagements (`Stock::du_mois`), puis ses versements de rappels de contrats
-/// finis (`CarteDeVersement`), et l'adresse de chacune, dans cet ordre (`stock::AdresseDeLaCarte`). Ce que l'ecran
-/// montre ; aucun geste d'une carte ne le lit (il va a son adresse).
-pub fn cartes_de_l_ecran(ctx: &Contexte, mois: Mois) -> R<(Vec<Objet>, Vec<CarteDeVersement>, Vec<stock::AdresseDeLaCarte>)> {
+/// LES CARTES DE L'ECRAN D'UN MOIS (`cartes_de_l_ecran`) : ses engagements qui se lisent (`Stock::du_mois`) et l'adresse
+/// de chacun, au meme rang ; ceux qui ne se lisent pas, chacun avec son refus (`stock::CarteRefusee`) ; ses versements de
+/// rappels de contrats finis (`CarteDeVersement`) et l'adresse de chacun, au meme rang. Ce que l'ecran montre ; aucun
+/// geste d'une carte ne le lit (il va a son adresse).
+pub struct CartesDeLEcran {
+    pub objets: Vec<Objet>,
+    pub adresses: Vec<stock::AdresseDeLaCarte>,
+    pub refusees: Vec<stock::CarteRefusee>,
+    pub versements: Vec<(CarteDeVersement, stock::AdresseDeLaCarte)>,
+    /// Les versements dont le contrat ne se trouve pas, n'est pas fini, ou n'a pas encore de numero d'engagement
+    /// (`stock::AdresseDeLaCarte::du_versement`) : leur carte n'a pas d'adresse ; le refus de chacun dit quoi faire.
+    pub versements_sans_adresse: Vec<socle::echec::Echec>,
+}
+
+/// LES CARTES DE L'ECRAN DE `mois` (`CartesDeLEcran`). Refus : le fichier du mois ne se lit pas, le disque.
+pub fn cartes_de_l_ecran(ctx: &Contexte, mois: Mois) -> R<CartesDeLEcran> {
     let stock = stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
-    let objets = stock.du_mois(mois)?;
-    let mut adresses: Vec<stock::AdresseDeLaCarte> = objets.iter().map(|o| stock::AdresseDeLaCarte::de_l_engagement(o, mois)).collect();
-    let mut versements = Vec::new();
+    let mut out = CartesDeLEcran { objets: stock.du_mois(mois)?, adresses: stock.adresses_du_mois(mois)?, refusees: stock.refusees_du_mois(mois)?, versements: Vec::new(), versements_sans_adresse: Vec::new() };
     for (salarie, numero, v) in crate::paies::versements_du_mois(&ctx.racine, mois)? {
-        let o = contrat_fini(ctx, stock.du_contrat(&salarie, &numero), &salarie, &numero, mois)?;
-        adresses.push(stock::AdresseDeLaCarte::du_versement(&o, mois));
-        versements.push(CarteDeVersement::de(&o, salarie, numero, v));
+        // Un versement dont le contrat ne se trouve pas, ou n'est pas fini, se dit seul : il ne ferme pas l'ecran.
+        let o = match contrat_fini(ctx, stock.du_contrat(&salarie, &numero), &salarie, &numero, mois) {
+            Ok(o) => o,
+            Err(e) if e.vient_du_disque() => return Err(e),
+            Err(e) => {
+                out.versements_sans_adresse.push(e);
+                continue;
+            }
+        };
+        match stock::AdresseDeLaCarte::du_versement(&o, mois) {
+            Ok(a) => out.versements.push((CarteDeVersement::de(&o, salarie, numero, v), a)),
+            Err(e) => out.versements_sans_adresse.push(e),
+        }
     }
-    Ok((objets, versements, adresses))
+    Ok(out)
 }
 
 /// LE VERSEMENT DE LA CARTE D'ADRESSE `a` A L'ECRAN DE `mois`, lu seul : celui de ce mois du contrat fini de son

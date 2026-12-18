@@ -5126,7 +5126,10 @@ pub fn paies_declarees_du_mois(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
         }
         Ok(out)
     };
-    Ok(engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.vue_du_mois(mois)?.map(declarees).transpose()?.into_iter().flatten().collect())
+    // Une carte validee du mois qui ne se lit pas : ce qui est declare ne se dit pas sans elle.
+    let stock = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
+    stock.toutes_les_validees_se_lisent(mois)?;
+    Ok(stock.vue_du_mois(mois)?.map(declarees).transpose()?.into_iter().flatten().collect())
 }
 
 /// LES ASSIETTES DES CTP `codes` que le bordereau Urssaf de `mois` porte pour l'etablissement `nic` sur les paies

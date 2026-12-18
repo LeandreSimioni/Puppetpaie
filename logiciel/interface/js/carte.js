@@ -352,10 +352,12 @@ function dessinerCarte(div) {
   }
 }
 
-/** LA CARTE EST-ELLE VALIDÉE ? Ce que la carte elle-même dit, jamais ses carrés : la route `saisie` la dit fermée
- *  (`fermees`), ou la carte rendue la dit validée (`validee`, `poserLaCarteRendue`), même quand ses états refusent. */
+/** LA CARTE EST-ELLE VALIDÉE ? Ce que la carte elle-même dit, jamais ses carrés : la carte rendue le dit (`validee`,
+ *  `poserLaCarteRendue`), même quand ses états refusent ; avant elle, la route `saisie` la dit fermée (`fermees`) et
+ *  validée (sa `valide`). Une carte qui ne se lit pas est fermée sans être validée. */
 function carteValidee(div) {
-  return !!div._fermee || div._validee === true;
+  if (typeof div._validee === "boolean") return div._validee;
+  return !!div._fermee && !!(div._carte && div._carte.valide);
 }
 
 /** L'ÉTAT QUE LA CARTE MONTRE, tel que les routes le disent, jamais par ce qu'elles taisent. Validée (le liseré vert) :

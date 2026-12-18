@@ -55,7 +55,7 @@ fn designations(t: &str) -> Vec<(usize, usize, DAvant)> {
 
 /// L'ECRAN DE `mois` TEL QUE LA DESIGNATION D'AVANT LE LISAIT : chaque carte, dans son ordre (les engagements du mois,
 /// puis les versements de rappels de ses contrats finis), avec son salarie, son debut (`Carte::debut_lu`) et son adresse.
-fn l_ecran_d_avant(racine: &Path, mois: Mois) -> R<Vec<(Option<String>, Option<String>, AdresseDeLaCarte)>> {
+fn l_ecran_d_avant(racine: &Path, mois: Mois) -> R<Vec<(Option<String>, Option<String>, R<AdresseDeLaCarte>)>> {
     let stock = Stock::du_dossier(racine, &mur::catalogues(racine))?;
     let mut ecran = Vec::new();
     for o in stock.du_mois(mois)? {
@@ -71,7 +71,7 @@ fn l_ecran_d_avant(racine: &Path, mois: Mois) -> R<Vec<(Option<String>, Option<S
 
 /// L'adresse que designait `d` dans `ecran` : la carte de son salarie et de son debut (un texte vide n'en est pas un),
 /// au rang `rang` parmi elles. Refus : elle ne designe rien, ou une carte d'avant les numeros.
-fn adresse_de(d: &DAvant, mois: Mois, ecran: &[(Option<String>, Option<String>, AdresseDeLaCarte)]) -> R<AdresseDeLaCarte> {
+fn adresse_de(d: &DAvant, mois: Mois, ecran: &[(Option<String>, Option<String>, R<AdresseDeLaCarte>)]) -> R<AdresseDeLaCarte> {
     let dit = |x: &Option<String>| x.clone().filter(|t| !t.trim().is_empty());
     let (salarie, debut) = (dit(&d.salarie), dit(&d.debut));
     let a = ecran
@@ -80,10 +80,7 @@ fn adresse_de(d: &DAvant, mois: Mois, ecran: &[(Option<String>, Option<String>, 
         .nth(d.rang)
         .map(|(_, _, a)| a.clone())
         .ok_or_else(|| socle::refus!("{} : aucune carte de {:?} au {:?}, rang {}", mois, salarie, debut, d.rang))?;
-    if a.engagement.is_none() {
-        return Err(socle::refus!("{} : la carte de {:?} au {:?} n'a pas de numero d'engagement", mois, salarie, debut));
-    }
-    Ok(a)
+    a.map_err(|_| socle::refus!("{} : la carte de {:?} au {:?} n'a pas de numero d'engagement", mois, salarie, debut))
 }
 
 /// Une traduction : le rang du geste dans le scenario, et chaque designation d'avant de sa charge avec le texte de son

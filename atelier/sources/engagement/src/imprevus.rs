@@ -1106,7 +1106,7 @@ pub fn cachets_dans(ctx: &Contexte, imp: &Imprevu) -> R<Vec<(CachetPaye, Option<
     for mois in absence.mois() {
         let Some(data) = stock.vue_du_mois(mois)? else { continue };
         // L'adresse de chaque carte, telle que l'ecran du mois la rend (`stock::AdresseDeLaCarte`).
-        let adresses = stock.du_mois(mois)?.iter().map(|o| crate::stock::AdresseDeLaCarte::de_l_engagement(o, mois)).collect();
+        let adresses = stock.adresses_du_mois(mois)?;
         out.extend(cachets_de_la_saisie(ctx, &data, adresses, cle, &absence)?);
     }
     Ok(out)
