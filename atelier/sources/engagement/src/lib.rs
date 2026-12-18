@@ -3631,7 +3631,7 @@ pub(crate) fn charger_donnees(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie
                  habituellement cadre. Si c'est voulu, rien a faire ; sinon, choisir un autre metier, ou en creer un dans \
                  Configuration › Métiers -- la retraite complementaire en depend.",
                 p.salarie.nom.lue().ok_or_else(|| socle::fichiers::absent("nom"))?,
-                p.salarie.prenom_affichage.remplie().or_else(|| p.salarie.prenom.lue()).ok_or_else(|| socle::fichiers::absent("prenom"))?,
+                p.salarie.prenom_affichage.lue_remplie().or_else(|| p.salarie.prenom.lue()).ok_or_else(|| socle::fichiers::absent("prenom"))?,
                 libelle
             );
             p.ecrire().avertissements.push(Avis::de(msg, false));

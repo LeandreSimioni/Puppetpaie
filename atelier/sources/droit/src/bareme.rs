@@ -648,7 +648,7 @@ pub const SANTE_SUSPENSION_MAINTENUE: &str = "maintenue";
 /// paie sans mutuelle (`bareme_sante`), et la DSN ne rattache pas le salarie a l'adhesion sante ce mois-la
 /// (`dsn::affiliations_du_permanent`), comme pour une dispense.
 pub fn sans_sante(sal: &SalarieDuContrat, au_mois: &AuMois) -> bool {
-    sal.permanent.ouvrir(au_mois).sante_dispense.remplie().is_some() || sal.sante_suspendue.as_deref().is_some_and(|s| !s.is_empty())
+    sal.permanent.ouvrir(au_mois).sante_dispense.lue_remplie().is_some() || sal.sante_suspendue.as_deref().is_some_and(|s| !s.is_empty())
 }
 
 /// La cotisation globale minimale des frais de sante d'un permanent (% du

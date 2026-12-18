@@ -4892,8 +4892,8 @@ fn salarie_vu(s: &droit::fiche::FicheSalarie) -> R<SalarieVu> {
     Ok(SalarieVu {
         cle: s.id.clone(),
         nom: Some(s.nom.lue_exigee("nom")?.to_string()),
-        prenom: match s.prenom_affichage {
-            Some(_) => s.prenom_affichage.clone(),
+        prenom: match s.prenom_affichage.lue() {
+            Some(p) => Some(p.to_string()),
             None => Some(s.prenom.lue_exigee("prenom")?.to_string()),
         },
     })

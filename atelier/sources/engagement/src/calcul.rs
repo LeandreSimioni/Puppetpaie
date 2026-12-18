@@ -1473,7 +1473,7 @@ pub fn garanties_de_prevoyance(ctx: &Contexte, p: &Paie) -> R<Vec<IdDeCotisation
 /// dispense et affiliation n'est dit par aucun texte depose (regle 1).
 pub(crate) fn dispense_de_la_periode(mut fiche: FicheSalarie, au_mois: &AuMois, payee: &Periode) -> R<FicheSalarie> {
     let sienne = fiche.permanent.ouvrir(au_mois);
-    if sienne.sante_dispense.remplie().is_none() {
+    if sienne.sante_dispense.lue_remplie().is_none() {
         return Ok(fiche);
     }
     let depuis = sienne.sante_dispense_depuis.dite().copied();
@@ -1527,7 +1527,7 @@ jusqu'au »), si l'organisme et la convention le permettent ; sinon c'est a tran
 /// `legifrance-3090-prevoyance-titre12-20260919.md`, `legifrance-1285-prevoyance-titre12-20260919.md`), nulle ce
 /// mois-la -- inference : aucun texte depose ne traite de la suspension non indemnisee pour la prevoyance.
 fn sante_de_la_suspension(ctx: &Contexte, imprevus: &crate::imprevus::ImprevusLus, eng: &Engagement, au_mois: &AuMois, mut fiche: SalarieDuContrat) -> R<SalarieDuContrat> {
-    if fiche.permanent.ouvrir(au_mois).sante_dispense.remplie().is_some() {
+    if fiche.permanent.ouvrir(au_mois).sante_dispense.lue_remplie().is_some() {
         return Ok(fiche);
     }
     let cle = fiche.id.to_string();

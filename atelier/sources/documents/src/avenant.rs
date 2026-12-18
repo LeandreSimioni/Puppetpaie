@@ -89,8 +89,8 @@ fn personnelle<T: socle::personnel::DonneePersonnelle<Valeur = str>>(c: &Option<
 }
 
 /// La forme lisible d'une donnee personnelle si elle est dite, la forme declaree sinon (`personnelle`).
-fn lisible_personnelle<T: socle::personnel::DonneePersonnelle<Valeur = str>>(affichage: &Option<String>, c: &Option<T>, cle: &str) -> R<String> {
-    match affichage.remplie() {
+fn lisible_personnelle<A: socle::personnel::DonneePersonnelle<Valeur = str>, T: socle::personnel::DonneePersonnelle<Valeur = str>>(affichage: &Option<A>, c: &Option<T>, cle: &str) -> R<String> {
+    match affichage.lue_remplie() {
         Some(a) => Ok(a.to_string()),
         None => personnelle(c, cle),
     }
@@ -414,11 +414,11 @@ pub(crate) fn parties(ent: &ChampsEntreprise, fiche: &droit::fiche::ChampsSalari
     poser(Marqueur::SalarieNom, personnelle(&s.nom, "nom")?);
     poser(Marqueur::SalariePrenom, lisible_personnelle(&s.prenom_affichage, &s.prenom, "prenom")?);
     poser(Marqueur::SalarieNomComplet, format!("{} {}", lisible_personnelle(&s.prenom_affichage, &s.prenom, "prenom")?, personnelle(&s.nom, "nom")?));
-    poser(Marqueur::SalarieDateNaissance, s.date_naissance.exigee("date_naissance")?.jj_mm_aaaa());
+    poser(Marqueur::SalarieDateNaissance, s.date_naissance.lue_exigee("date_naissance")?.jj_mm_aaaa());
     poser(Marqueur::SalarieLieuNaissance, lisible_personnelle(&s.lieu_naissance_affichage, &s.lieu_naissance, "lieu_naissance")?);
-    poser(Marqueur::SalarieAdresse, lisible(&s.adresse_affichage, &s.adresse, "adresse")?);
+    poser(Marqueur::SalarieAdresse, lisible_personnelle(&s.adresse_affichage, &s.adresse, "adresse")?);
     // En France, le code postal et la commune ; a l'etranger, le code de distribution, la localite et le pays.
-    let commune = s.commune_affichage.remplie().or(s.commune.portee());
+    let commune = s.commune_affichage.lue_remplie().or(s.commune.lue());
     let (code, ville) = s.ville_de_residence(commune)?;
     poser(Marqueur::SalarieCodePostal, code);
     poser(Marqueur::SalarieCommune, ville);

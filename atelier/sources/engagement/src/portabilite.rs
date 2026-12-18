@@ -65,7 +65,7 @@ pub fn de(ctx: &Contexte, p: &Paie, numero: &crate::numeros::NumeroContrat, fin:
     let garanties = crate::calcul::garanties_de_prevoyance(ctx, p)?;
     let prevoyance = ids.iter().any(|i| garanties.contains(i));
     // La dispense de sante est une case d'un salarie au mois : seul un contrat paye au mois la lit.
-    let dispense = p.engagement.nat()?.au_mois().is_some_and(|au| p.salarie.permanent.ouvrir(&au).sante_dispense.remplie().is_some());
+    let dispense = p.engagement.nat()?.au_mois().is_some_and(|au| p.salarie.permanent.ouvrir(&au).sante_dispense.lue_remplie().is_some());
     let sante = ids.iter().any(|i| *i == MUTUELLE) && !dispense;
     if !prevoyance && !sante {
         return Ok(None);

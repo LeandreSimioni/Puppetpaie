@@ -2010,7 +2010,7 @@ fn croises_salarie(d: &ChampsSalarie) -> R<Vec<Constat>> {
             (Some(_), None) => out.push(constat(S::NirCle, Gravite::Erreur, "le NIR et sa cle vont ensemble : il manque la cle, les deux chiffres qui le suivent")),
             _ => {}
         }
-        if let (Some(nee), Some(nir)) = (d.date_naissance.dite(), &nir) {
+        if let (Some(nee), Some(nir)) = (d.date_naissance.lue(), &nir) {
             if nir.chars().count() == 13 && tous_chiffres(&tranche(nir, 1, 5)) {
                 let (an, mo) = (tranche(nir, 1, 3), tranche(nir, 3, 5));
                 let (n24, n57) = (nee.annee().aa(), nee.mois_civil().mm());

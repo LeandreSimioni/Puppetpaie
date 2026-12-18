@@ -634,7 +634,7 @@ fn coordonnees_de(s: &droit::fiche::ChampsSalarie, coordonnees: bool) -> (Option
     if !coordonnees {
         return (None, None, None);
     }
-    (s.nir.dite().cloned(), s.date_naissance.dite().copied(), s.adresse_affichage.clone().or_else(|| s.adresse.en_texte()))
+    (s.nir.dite().cloned(), s.date_naissance.lue().copied(), s.adresse_affichage.lue().or(s.adresse.lue()).map(str::to_string))
 }
 
 /// Les lignes du livre pour un mois (`engagement::etats::verses_du_mois` : les paies declarees ou ecrites des engagements

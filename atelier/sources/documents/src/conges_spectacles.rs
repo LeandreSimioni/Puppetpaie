@@ -580,22 +580,24 @@ fn valeurs(c: &Certificat, p: &ContratDuCertificat, ent: &ChampsEntreprise) -> R
     let s = &p.salarie;
     let sig = ent.signataire.exigee("signataire")?;
 
-    let adresse_defaut = texte_requis(&s.adresse, "adresse")?;
+    let adresse_defaut = personnelle_requise(&s.adresse, "adresse")?;
     // La forme lisible quand la fiche la porte, la forme declaree sinon.
-    let lisible = |c: &Option<String>, declaree: String| match c {
-        Some(l) => l.clone(),
-        None => declaree,
-    };
+    fn lisible<T: socle::personnel::DonneePersonnelle<Valeur = str>>(c: &Option<T>, declaree: String) -> String {
+        match c.lue() {
+            Some(l) => l.to_string(),
+            None => declaree,
+        }
+    }
     // En France, le code postal, la commune et « France » ; a l'etranger, le code de distribution, la localite si la
     // fiche la dit, et le pays.
     let (commune, pays) = match s.residence()? {
         droit::fiche::Residence::EnFrance { code_postal } => {
-            let commune_defaut = texte_requis(&s.commune, "commune")?;
-            (format!("{} {}", code_postal, lisible(&s.commune_affichage, commune_defaut)), "France".to_string())
+            let commune_defaut = personnelle_requise(&s.commune, "commune")?;
+            (format!("{} {}", code_postal.dit(), lisible(&s.commune_affichage, commune_defaut)), "France".to_string())
         }
         droit::fiche::Residence::ALEtranger(r) => {
             let code = r.code_distribution.as_ref().ok_or_else(|| socle::fichiers::manque("residence_a_l_etranger.code_distribution"))?;
-            let localite = s.commune_affichage.as_deref().filter(|t| !t.trim().is_empty()).or(s.commune.as_deref().filter(|t| !t.trim().is_empty()));
+            let localite = s.commune_affichage.lue().filter(|t| !t.trim().is_empty()).or(s.commune.lue().filter(|t| !t.trim().is_empty()));
             let ligne = [Some(code.to_string()), localite.map(str::to_string)].into_iter().flatten().collect::<Vec<_>>().join(" ");
             (ligne, r.pays.nom()?)
         }
@@ -632,7 +634,7 @@ fn valeurs(c: &Certificat, p: &ContratDuCertificat, ent: &ChampsEntreprise) -> R
     // DSN Audiens).
     out.push(("cadre", if droit::bareme::est_cadre(s) { "OUI" } else { "NON" }.to_string()));
     out.push(("prenom", personnelle_requise(&s.prenom, "prenom")?));
-    if let Some(p) = s.pseudonyme.portee() {
+    if let Some(p) = s.pseudonyme.lue() {
         out.push(("pseudonyme", p.to_string()));
     }
     out.push(("debut", c.periode.debut().cases().join(" ")));
@@ -766,7 +768,7 @@ pub fn recapitulatif(paires: &[(&ContratDuCertificat, NumeroDeCertificat)], ent:
             let nom = format!(
                 "{} {}",
                 personnelle_requise(&p.salarie.nom, "nom")?,
-                texte_requis(&p.salarie.prenom_affichage, "prenom_affichage")?
+                personnelle_requise(&p.salarie.prenom_affichage, "prenom_affichage")?
             );
             lignes.push(format!(
                 "  N CE {:<6} {:<22} {} -> {}  {:>2} jour(s)/cachet(s)  brut {:>5}  base {:>5}",

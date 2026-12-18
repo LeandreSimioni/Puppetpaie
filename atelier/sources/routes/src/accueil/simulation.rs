@@ -615,7 +615,7 @@ fn calculer(racine: &Path, catalogues: &Arc<droit::catalogue::Catalogues>, c: &C
     let mut salaries = Salaries::default();
     salaries.fiches.insert(
         salarie.clone(),
-        FicheSalarieDatee::neuve(&ChampsSalarie { nom_affichage: Some(NOM_DU_SALARIE.to_string()), deduction_forfaitaire: c.abattement, ..ChampsSalarie::default() }),
+        FicheSalarieDatee::neuve(&ChampsSalarie { nom_affichage: Some(droit::fiche::NomAffiche::de(NOM_DU_SALARIE)), deduction_forfaitaire: c.abattement, ..ChampsSalarie::default() }),
     );
     let mut spectacles = Spectacles::default();
     spectacles.fiches.insert(spectacle.clone(), FicheSpectacleDatee::neuve(&ChampsSpectacle { titre: Some(TITRE_DU_SPECTACLE.to_string()), ..ChampsSpectacle::default() }));

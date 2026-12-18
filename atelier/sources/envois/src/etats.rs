@@ -377,7 +377,7 @@ pub fn signatures_attendues<'f>(fiche_de: impl Fn(&droit::contexte::IdSalarie) -
             }
             let n = *par_code.entry(code.clone()).or_insert_with(|| {
                 let fiche = fiche_de(&c.salarie);
-                let prenom = fiche.and_then(|f| f.prenom_affichage.en_texte().or_else(|| f.prenom.lue().map(str::to_string)));
+                let prenom = fiche.and_then(|f| f.prenom_affichage.lue().or_else(|| f.prenom.lue()).map(str::to_string));
                 demandes.push(Attendue {
                     code: code.clone(),
                     mois: e.mois,

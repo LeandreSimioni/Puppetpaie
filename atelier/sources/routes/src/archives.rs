@@ -1348,7 +1348,7 @@ fn envoyer_dossier(ctx: &Contexte, d: &Dossier<UnFichierParSalarie>, preuve: &Pr
     let adresses = adresses_de(ctx, &d.salaries)?;
     for ((cle, f), email) in d.salaries.iter().zip(fichiers).zip(adresses) {
         let s = ctx.salaries.get(cle).ok_or_else(|| socle::fichiers::manque(cle.as_str()))?;
-        let prenom = s.prenom_affichage.portee().or(s.prenom.lue()).ok_or_else(|| socle::fichiers::manque("prenom"))?.to_string();
+        let prenom = s.prenom_affichage.lue().or(s.prenom.lue()).ok_or_else(|| socle::fichiers::manque("prenom"))?.to_string();
         let signataire = ctx.entreprise.signataire.dite().ok_or_else(|| socle::fichiers::manque("signataire"))?;
         let signe = signataire.prenom_affichage.remplie().or(signataire.prenom.portee()).ok_or_else(|| socle::fichiers::manque("prenom"))?;
         let ses_pages = d.pages.get(cle.as_str());

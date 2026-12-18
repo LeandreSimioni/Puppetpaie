@@ -67,8 +67,8 @@ impl std::fmt::Display for ValeurDIdentite {
 }
 
 /// La date de naissance d'une fiche, telle que le bloc 30 l'ecrit.
-fn naissance_ecrite(c: &Option<Jour>) -> Option<ValeurDIdentite> {
-    c.dite().copied().map(NaissanceDeclaree::du_jour).map(ValeurDIdentite::Naissance)
+fn naissance_ecrite(c: &Option<droit::fiche::DateDeNaissance>) -> Option<ValeurDIdentite> {
+    c.lue().copied().map(NaissanceDeclaree::du_jour).map(ValeurDIdentite::Naissance)
 }
 
 /// Un texte de la fiche tel que le bloc 30 l'ecrit.
@@ -241,7 +241,7 @@ impl<'a> Declarations<'a> {
                         nir,
                         nom: texte_ecrit(&s.nom),
                         prenoms: texte_ecrit(&s.prenom),
-                        naissance: s.date_naissance.dite().copied().map(NaissanceDeclaree::du_jour),
+                        naissance: s.date_naissance.lue().copied().map(NaissanceDeclaree::du_jour),
                     },
                     matricule: matricule_ecrit(&s.code_salarie)?,
                 });
@@ -507,6 +507,6 @@ mod tests {
         let m = identite_du_mois(&s, Some(&b), &fin()).unwrap();
         assert_eq!(m.nom.lue(), Some("CLAIRON"));
         // Ce qui n'identifie pas se lit tel quel (la derniere valeur connue, § 2.1.2.4.2 par analogie).
-        assert_eq!(m.adresse.portee(), Some("NOUVELLE"));
+        assert_eq!(m.adresse.lue(), Some("NOUVELLE"));
     }
 }

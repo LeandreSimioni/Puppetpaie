@@ -140,9 +140,9 @@ pub fn registre_du_personnel(ctx: &Contexte, d: &Demande) -> R<Tableau> {
             continue;
         }
         let f = &c.fiche;
-        let nom = f.nom_affichage.remplie().or(f.nom.lue()).map(str::to_string);
+        let nom = f.nom_affichage.lue_remplie().or(f.nom.lue()).map(str::to_string);
         let mut l = Ligne::nouvelle();
-        l.ot(C::Nom, nom.clone()).ot(C::Prenom, f.prenom_affichage.remplie().or(f.prenom.lue()));
+        l.ot(C::Nom, nom.clone()).ot(C::Prenom, f.prenom_affichage.lue_remplie().or(f.prenom.lue()));
         // La codification relue comme la DSN la declare (`droit::nationalite`) : un ancien 03 sans pays ne se lit pas « EEE ».
         let dite = f.code_nationalite_dsn.est_dite() || f.pays_nationalite.remplie().is_some() || f.pays_nationalite_hors_liste.remplie().is_some();
         let categorie = if dite {
@@ -174,7 +174,7 @@ pub fn registre_du_personnel(ctx: &Contexte, d: &Demande) -> R<Tableau> {
                 (None, cat) => cat.map(str::to_string),
             },
         );
-        l.ot(C::Naissance, f.date_naissance.dite().map(|j| jj(&j.iso()))).ot(C::Sexe, sexe(f.nir.dite()));
+        l.ot(C::Naissance, f.date_naissance.lue().map(|j| jj(&j.iso()))).ot(C::Sexe, sexe(f.nir.dite()));
         l.ot(C::Emploi, c.emploi.clone()).ot(C::Qualification, f.statut.dite().map(|s| s.to_string())).t(C::ContratType, c.libelle_nature.clone()).ot(C::Contrat, c.contrat.clone());
         l.t(C::Entree, c.debut.jj_mm_aaaa()).ot(C::Sortie, c.fin.map(|j| j.jj_mm_aaaa()));
         rangees.push(((c.debut, nom, c.contrat.clone()), l));
@@ -226,17 +226,17 @@ pub fn fichier_du_personnel(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     for (_, f) in &fiches {
         let mut l = Ligne::nouvelle();
         l.ot(C::Code, f.code_salarie.remplie());
-        l.ot(C::Nom, f.nom_affichage.remplie().or(f.nom.lue()));
-        l.ot(C::Prenom, f.prenom_affichage.remplie().or(f.prenom.lue()));
+        l.ot(C::Nom, f.nom_affichage.lue_remplie().or(f.nom.lue()));
+        l.ot(C::Prenom, f.prenom_affichage.lue_remplie().or(f.prenom.lue()));
         l.ot(C::Nir, f.nir.lue().map(|n| [Some(n), f.nir_cle.lue()].into_iter().flatten().collect::<Vec<_>>().join(" ")));
-        l.ot(C::Naissance, f.date_naissance.dite().map(|j| jj(&j.iso())));
-        l.ot(C::Lieu, f.lieu_naissance_affichage.remplie().or(f.lieu_naissance.lue()));
-        l.ot(C::Adresse, f.adresse_affichage.remplie().or(f.adresse.remplie()));
+        l.ot(C::Naissance, f.date_naissance.lue().map(|j| jj(&j.iso())));
+        l.ot(C::Lieu, f.lieu_naissance_affichage.lue_remplie().or(f.lieu_naissance.lue()));
+        l.ot(C::Adresse, f.adresse_affichage.lue_remplie().or(f.adresse.lue_remplie()));
         // A l'etranger, le code de distribution tient la place du code postal.
         let code_distribution = f.residence_a_l_etranger.as_ref().and_then(|r| r.code_distribution.as_ref()).map(|c| c.to_string());
-        l.ot(C::Cp, f.code_postal.remplie().map(str::to_string).or(code_distribution));
+        l.ot(C::Cp, f.code_postal.lue_remplie().map(str::to_string).or(code_distribution));
         // A l'etranger, la localite est suivie du pays.
-        let commune = f.commune_affichage.remplie().or(f.commune.remplie()).map(str::to_string);
+        let commune = f.commune_affichage.lue_remplie().or(f.commune.lue_remplie()).map(str::to_string);
         let pays = f.residence_a_l_etranger.as_ref().map(|r| r.pays.nom()).transpose()?;
         let ville = [commune, pays].into_iter().flatten().collect::<Vec<_>>().join(", ");
         l.ot(C::Commune, Some(ville).filter(|v| !v.is_empty()));

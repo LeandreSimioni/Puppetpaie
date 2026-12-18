@@ -151,7 +151,7 @@ pub(crate) fn signataire_et_raison(ctx: &Contexte) -> R<(String, String)> {
 
 /// Le prenom d'affichage, sinon le prenom.
 fn prenom_de(sal: &ChampsSalarie) -> R<String> {
-    match sal.prenom_affichage.portee() {
+    match sal.prenom_affichage.lue() {
         Some(p) => Ok(p.to_string()),
         None => exige(&sal.prenom, "prenom"),
     }
@@ -164,7 +164,7 @@ fn exige<T: socle::personnel::DonneePersonnelle<Valeur = str>>(c: &Option<T>, cl
 
 /// « Prenom Nom » tel que la reponse « Je signe » le dit : `prenom_affichage or prenom`, `nom_affichage or nom`.
 fn nom_complet_de(sal: &ChampsSalarie) -> R<String> {
-    let nom = match sal.nom_affichage.portee() {
+    let nom = match sal.nom_affichage.lue() {
         Some(n) => n.to_string(),
         None => exige(&sal.nom, "nom")?,
     };

@@ -361,7 +361,7 @@ pub fn regularisation(ctx: &Contexte, d: &Demande) -> R<ARegulariser> {
             // Les colonnes de l'etat nomment les cases de la fiche typee, chacune telle qu'elle s'ecrit.
             let f = &p.salarie.champs;
             let dit = |t: Option<&str>| t.filter(|t| !t.is_empty()).map(str::to_string);
-            let (adresse, code_postal, commune) = (dit(f.adresse.portee()), dit(f.code_postal.portee()), dit(f.commune.portee()));
+            let (adresse, code_postal, commune) = (dit(f.adresse.lue()), dit(f.code_postal.lue()), dit(f.commune.lue()));
             let etranger = f.residence_a_l_etranger.as_ref();
             let code_postal_hors_france = etranger.and_then(|r| r.code_distribution.as_ref()).map(ToString::to_string);
             let pays = etranger.map(|r| r.pays.nom()).transpose()?;
@@ -374,7 +374,7 @@ pub fn regularisation(ctx: &Contexte, d: &Demande) -> R<ARegulariser> {
                 nir: nir.clone(),
                 nom: f.nom.clone(),
                 prenom: f.prenom.clone(),
-                date_naissance: f.date_naissance,
+                date_naissance: f.date_naissance.lue().copied(),
                 adresse,
                 code_postal,
                 commune,

@@ -452,7 +452,7 @@ annule-et-remplace (type 03)."
     crate::ntt::poser_nir(&mut f, &fiche)?;
     f.add_personnelle(droit::rubrique!("S21.G00.30.002"), &fiche.nom, "nom")?;
     f.add_personnelle(droit::rubrique!("S21.G00.30.004"), &fiche.prenom, "prenom")?;
-    f.add(droit::rubrique!("S21.G00.30.006"), fiche.date_naissance.exigee("date_naissance")?.jjmmaaaa());
+    f.add(droit::rubrique!("S21.G00.30.006"), fiche.date_naissance.lue_exigee("date_naissance")?.jjmmaaaa());
     f.add_case(droit::rubrique!("S21.G00.30.019"), &fiche.code_salarie, "code_salarie")?;
     crate::ntt::poser_ntt(&mut f, ent, &fiche, crate::changements_individu::derniere_declaree(ctx, compagnie, &fiche, &engagement::imprevus::dernier_jour_declare(arret)?, departs)?.as_ref())?;
 

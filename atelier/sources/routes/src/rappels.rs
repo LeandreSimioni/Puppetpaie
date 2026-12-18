@@ -1118,7 +1118,7 @@ fn sans_numero_conges_spectacles(ctx: &Contexte) -> Vec<String> {
         .values()
         .filter(|s| !s.archivee() && s.num_conges_spectacles.dite().is_some_and(droit::fiche::NumeroCongesSpectacles::sans_numero))
         .map(|s| {
-            let nom = [s.prenom_affichage.remplie(), s.nom_affichage.remplie()].into_iter().flatten().collect::<Vec<_>>().join(" ");
+            let nom = [s.prenom_affichage.lue_remplie(), s.nom_affichage.lue_remplie()].into_iter().flatten().collect::<Vec<_>>().join(" ");
             format!(
                 "{} n'a pas de numéro Congés Spectacles : la demande d'immatriculation à la caisse (Audiens) est à faire, en ligne par le salarié, ou par l'employeur pour un salarié de nationalité étrangère.",
                 nom

@@ -339,7 +339,7 @@ pub fn preparer_avec(
         };
         let courts: Vec<&str> = presents.iter().map(|p| p.court).collect();
         let mut champs = vec![
-            ("prenom", s.prenom_affichage.ecrite("prenom_affichage")?.to_string()),
+            ("prenom", s.prenom_affichage.lue_exigee("prenom_affichage")?.to_string()),
             ("mois", nom_mois.to_string()),
             ("de_mois", socle::texte::de(nom_mois)),
             ("annee", an.to_string()),
@@ -360,7 +360,7 @@ pub fn preparer_avec(
         };
         messages.push(Message {
             pour: cle,
-            nom: format!("{} {}", s.prenom_affichage.ecrite("prenom_affichage")?, s.nom.lue_exigee("nom")?),
+            nom: format!("{} {}", s.prenom_affichage.lue_exigee("prenom_affichage")?, s.nom.lue_exigee("nom")?),
             destinataire: email.to_lowercase(),
             sujet,
             corps,

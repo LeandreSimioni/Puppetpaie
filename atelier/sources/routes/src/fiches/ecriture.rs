@@ -527,8 +527,8 @@ impl SorteDeFiche for FicheSalarieDatee {
     /// Le nom (declare, sinon lisible), puis le nom et le prenom.
     fn candidats_de_cle(p: &ChampsSalarie) -> Vec<String> {
         let dit = |t: Option<&str>| t.map(str::trim).filter(|t| !t.is_empty()).map(|t| propre(t, false));
-        let base = dit(p.nom.lue()).or_else(|| dit(p.nom_affichage.portee()));
-        let prenom = dit(p.prenom.lue()).or_else(|| dit(p.prenom_affichage.portee()));
+        let base = dit(p.nom.lue()).or_else(|| dit(p.nom_affichage.lue()));
+        let prenom = dit(p.prenom.lue()).or_else(|| dit(p.prenom_affichage.lue()));
         let ensemble = base.as_ref().map(|b| format!("{}-{}", b, prenom.iter().cloned().collect::<String>()));
         base.into_iter().chain(ensemble).collect()
     }

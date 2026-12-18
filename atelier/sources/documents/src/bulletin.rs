@@ -318,8 +318,8 @@ fn nom_imprime(sal: &ChampsSalarie) -> R<String> {
     let lu = |cases: [Option<&str>; 2]| -> Option<String> {
         cases.into_iter().flatten().find(|t| !t.trim().is_empty()).map(str::to_string)
     };
-    let nom = lu([sal.nom_affichage.portee(), sal.nom.lue()]).ok_or_else(|| socle::fichiers::manque("nom"))?;
-    let prenom = lu([sal.prenom_affichage.portee(), sal.prenom.lue()]).ok_or_else(|| socle::fichiers::manque("prenom"))?;
+    let nom = lu([sal.nom_affichage.lue(), sal.nom.lue()]).ok_or_else(|| socle::fichiers::manque("nom"))?;
+    let prenom = lu([sal.prenom_affichage.lue(), sal.prenom.lue()]).ok_or_else(|| socle::fichiers::manque("prenom"))?;
     Ok(format!("{} {}", nom.to_uppercase(), prenom))
 }
 
@@ -1191,15 +1191,15 @@ fn blocs_un(j: &Jeu, ent: &ChampsEntreprise) -> R<Vec<Bloc>> {
         None => "en cours d'immatriculation".to_string(),
     };
     // En France, le code postal et la commune ; a l'etranger, le code de distribution, la localite et le pays.
-    let adresse = exige(&sal.adresse, "adresse")?;
-    let (code, ville) = sal.ville_de_residence(sal.commune.portee())?;
+    let adresse = sal.adresse.lue_exigee("adresse")?;
+    let (code, ville) = sal.ville_de_residence(sal.commune.lue())?;
     let mut salarie = vec![
         m(nom_imprime(sal)?, true, None),
         mt(format!("\n{}\n{}\n\n", adresse, [code, ville].into_iter().filter(|t| !t.is_empty()).collect::<Vec<_>>().join(" "))),
         k("N° Sécurité sociale :"),
         mt(format!(" {}\n", nir_affiche)),
         k("Date de naissance :"),
-        mt(format!(" {}\n", sal.date_naissance.exigee("date_naissance")?.jj_mm_aaaa())),
+        mt(format!(" {}\n", sal.date_naissance.lue_exigee("date_naissance")?.jj_mm_aaaa())),
         k("Emploi :"),
         mt(format!(" {}\n", emploi_imprime(e, sal)?)),
     ];

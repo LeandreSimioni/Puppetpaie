@@ -86,7 +86,7 @@ fn ressemble(fiche: &ChampsSalarie, individu: &declarations::dsn_lue::IndividuDe
     };
     let premier = |t: &str| jetons(t).into_iter().next();
     let memes_noms = !jetons(nom_f).is_empty() && jetons(nom_f) == jetons(nom_d) && premier(prenom_f).is_some() && premier(prenom_f) == premier(prenom_d);
-    let naissance = match (fiche.date_naissance.dite(), i.naissance.as_ref().and_then(|n| n.jour())) {
+    let naissance = match (fiche.date_naissance.lue(),i.naissance.as_ref().and_then(|n| n.jour())) {
         (Some(f), Some(d)) => *f == d,
         _ => true,
     };

@@ -1610,7 +1610,7 @@ pub(crate) fn relever_fiches(ctx: &Contexte, client: Option<&mut dyn Courriel>, 
         recue.email = Some(de.clone());
         // Le nom de la personne : celui de la reponse, ou celui de sa fiche, si elle en a une (on ne lui a demande que ce
         // qui y manquait).
-        let nom_de = |f: &droit::fiche::ChampsSalarie| [f.prenom_affichage.remplie(), f.nom_affichage.remplie()].into_iter().flatten().collect::<Vec<_>>().join(" ");
+        let nom_de = |f: &droit::fiche::ChampsSalarie| [f.prenom_affichage.lue_remplie(), f.nom_affichage.lue_remplie()].into_iter().flatten().collect::<Vec<_>>().join(" ");
         let nom = match (nom_de(&recue), trouvee) {
             (n, Some((_, s))) if n.trim().is_empty() => nom_de(&s.champs),
             (n, _) => n,

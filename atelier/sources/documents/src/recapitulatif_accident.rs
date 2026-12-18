@@ -114,11 +114,11 @@ fn victime(ctx: &Contexte, p: &Paie) -> R<Rubrique> {
             lignes.push(("Sexe", ou_vide(s.sexe.code())));
         }
     }
-    lignes.push(("Date de naissance", ou_vide(s.date_naissance.dite().map(Jour::jj_mm_aaaa).as_deref())));
+    lignes.push(("Date de naissance", ou_vide(s.date_naissance.lue().map(Jour::jj_mm_aaaa).as_deref())));
     let nom = [s.nom.lue(), s.nom_usage.lue(), s.prenom.lue()].into_iter().flatten().collect::<Vec<_>>().join(" ");
     lignes.push(("Nom et prénom", ou_vide(Some(&nom))));
-    lignes.push(("Adresse", ou_vide(s.adresse.remplie())));
-    lignes.push(("Code postal, commune", ou_vide(Some(&[s.code_postal.remplie(), s.commune.remplie()].into_iter().flatten().collect::<Vec<_>>().join(" ")))));
+    lignes.push(("Adresse", ou_vide(s.adresse.lue_remplie())));
+    lignes.push(("Code postal, commune", ou_vide(Some(&[s.code_postal.lue_remplie(), s.commune.lue_remplie()].into_iter().flatten().collect::<Vec<_>>().join(" ")))));
     let nationalite = match s.pays_nationalite.dite() {
         Some(c) => socle::pays::du_code(c)?.map(|p| p.nom),
         None => None,

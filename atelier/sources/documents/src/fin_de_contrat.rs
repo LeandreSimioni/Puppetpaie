@@ -137,11 +137,11 @@ fn marqueurs_communs(date: &Jour, p: &Paie, numero: &engagement::numeros::Numero
     poser(Marqueur::EmployeurSignataire, format!("{} {}", ecrite(&sig.prenom, "prenom")?, ecrite(&sig.nom, "nom")?));
     poser(Marqueur::EmployeurSignataireFonction, ecrite(&sig.fonction, "fonction")?);
     poser(Marqueur::SalarieNomComplet, format!("{} {}", personnelle(&s.prenom, "prenom")?, personnelle(&s.nom, "nom")?));
-    poser(Marqueur::SalarieDateNaissance, s.date_naissance.exigee("date_naissance")?.jj_mm_aaaa());
+    poser(Marqueur::SalarieDateNaissance, s.date_naissance.lue_exigee("date_naissance")?.jj_mm_aaaa());
     poser(Marqueur::SalarieLieuNaissance, personnelle(&s.lieu_naissance, "lieu_naissance")?);
-    poser(Marqueur::SalarieAdresse, ecrite(&s.adresse, "adresse")?);
+    poser(Marqueur::SalarieAdresse, personnelle(&s.adresse, "adresse")?);
     // En France, le code postal et la commune ; a l'etranger, le code de distribution, la localite et le pays.
-    let (code, ville) = s.ville_de_residence(s.commune.portee())?;
+    let (code, ville) = s.ville_de_residence(s.commune.lue())?;
     poser(Marqueur::SalarieCodePostal, code);
     poser(Marqueur::SalarieCommune, ville);
     poser(Marqueur::ContratNumero, numero.to_string());

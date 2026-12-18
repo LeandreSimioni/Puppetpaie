@@ -407,20 +407,20 @@ pub fn bloc_individu(f: &mut Fichier, s: &droit::fiche::ChampsSalarie, courriel:
         f.add(droit::rubrique!("S21.G00.30.003"), usage);
     }
     f.add_personnelle(droit::rubrique!("S21.G00.30.004"), &s.prenom, "prenom")?;
-    f.add(droit::rubrique!("S21.G00.30.006"), s.date_naissance.exigee("date_naissance")?.jjmmaaaa());
+    f.add(droit::rubrique!("S21.G00.30.006"), s.date_naissance.lue_exigee("date_naissance")?.jjmmaaaa());
     f.add_personnelle(droit::rubrique!("S21.G00.30.007"), &s.lieu_naissance, "lieu_naissance")?;
     // L'adresse : en France, la voie, le code postal et la localite ; a l'etranger, la voie, la localite si la fiche la
     // dit, le pays et le code de distribution, sans code postal (CCH-12 de S21.G00.30.009 ; cahier technique DSN 2026.1,
     // chapitre 4, « Les contrôles appliqués aux adresses » : `atelier/reference/norme-dsn/texte/chapitre-4-controles.txt`,
     // l. 739-758).
-    f.add_case(droit::rubrique!("S21.G00.30.008"), &s.adresse, "adresse")?;
+    f.add_personnelle(droit::rubrique!("S21.G00.30.008"), &s.adresse, "adresse")?;
     match s.residence()? {
         droit::fiche::Residence::EnFrance { code_postal } => {
-            f.add(droit::rubrique!("S21.G00.30.009"), code_postal);
-            f.add_case(droit::rubrique!("S21.G00.30.010"), &s.commune, "commune")?;
+            f.add(droit::rubrique!("S21.G00.30.009"), code_postal.dit());
+            f.add_personnelle(droit::rubrique!("S21.G00.30.010"), &s.commune, "commune")?;
         }
         droit::fiche::Residence::ALEtranger(r) => {
-            if let Some(localite) = s.commune.remplie() {
+            if let Some(localite) = s.commune.lue_remplie() {
                 f.add(droit::rubrique!("S21.G00.30.010"), localite);
             }
             f.add(droit::rubrique!("S21.G00.30.011"), r.pays.code());
@@ -1507,7 +1507,7 @@ fn affiliations_du_permanent(p: &Paie, ent: &ChampsEntreprise) -> R<Option<Affil
     // de mutuelle (`bareme_sante`), et le
     // salarie n'est pas rattache au contrat de sante -- 70.014/.015 decrivent la dispense comme ce qui ouvre ou ferme
     // l'affiliation (cahier technique 2026.1, p. 287).
-    let dispense = p.salarie.permanent.ouvrir(&au_mois).sante_dispense.portee();
+    let dispense = p.salarie.permanent.ouvrir(&au_mois).sante_dispense.as_ref();
     // Un mois entierement suspendu sans indemnisation, garanties suspendues (`calcul::sante_de_la_suspension` : 3090,
     // accord sante du 19/07/2024, art. 4.2 et 15) : pas de cotisation, et pas de rattachement a la sante ce mois-la --
     // comme une dispense. INFERENCE NOMMEE : aucune fiche DSN deposee ne dit comment declarer une affiliation sante

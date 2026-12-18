@@ -589,14 +589,11 @@ fn conseil(b: &Banque, d: &Donnees, quand: Quand, vals: &Valeurs, annexes: &[Ann
 /// Le prenom du salarie, tel que sa fiche l'affiche (`prenom_affichage`, sinon `prenom`, en capitales initiales s'il
 /// est tout en majuscules) ; sans prenom, son nom, sinon sa cle.
 fn prenom(sal: &droit::fiche::ChampsSalarie, cle: &droit::contexte::IdSalarie) -> String {
-    fn lu<T: AsRef<str>>(c: &Option<T>) -> Option<String> {
-        c.portee().map(str::trim).filter(|s| !s.is_empty()).map(str::to_string)
-    }
-    if let Some(p) = lu(&sal.prenom_affichage) {
+    let personnelle = |t: Option<&str>| t.map(str::trim).filter(|s| !s.is_empty()).map(str::to_string);
+    if let Some(p) = personnelle(sal.prenom_affichage.lue()) {
         return p;
     }
-    let personnelle = |t: Option<&str>| t.map(str::trim).filter(|s| !s.is_empty()).map(str::to_string);
-    if let Some(p) = personnelle(sal.prenom.lue()).or_else(|| lu(&sal.nom_affichage)).or_else(|| personnelle(sal.nom.lue())) {
+    if let Some(p) = personnelle(sal.prenom.lue()).or_else(|| personnelle(sal.nom_affichage.lue())).or_else(|| personnelle(sal.nom.lue())) {
         if p.chars().any(char::is_lowercase) {
             return p;
         }
@@ -1177,7 +1174,7 @@ fn resume(ctx: &Contexte) -> R<Vec<ConseilVu>> {
         .iter()
         .map(|(p, fiche, anniv)| {
             let homonyme = fiches.iter().filter(|(q, _, _)| q == p).count() > 1;
-            let nom = fiche.and_then(|f| f.nom_affichage.remplie().or(f.nom.lue())).map(str::trim);
+            let nom = fiche.and_then(|f| f.nom_affichage.lue_remplie().or(f.nom.lue())).map(str::trim);
             let n = match (homonyme, nom) {
                 (true, Some(nom)) => format!("{} {}", p, nom),
                 _ => p.clone(),

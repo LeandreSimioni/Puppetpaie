@@ -80,6 +80,14 @@ pub trait Lue<T> {
         self.dite().map(socle::personnel::DonneePersonnelle::dit)
     }
 
+    /// Le texte d'une donnee personnelle dite, s'il n'est pas vide.
+    fn lue_remplie<'a>(&'a self) -> Option<&'a str>
+    where
+        T: socle::personnel::DonneePersonnelle<Valeur = str> + 'a,
+    {
+        self.lue().filter(|t| !t.is_empty())
+    }
+
     /// Une donnee personnelle que l'acte exige : vide, le refus la nomme (`cle`).
     fn lue_exigee<'a>(&'a self, cle: &str) -> R<&'a T::Valeur>
     where
@@ -810,6 +818,105 @@ texte_borne! {
     pub struct LieuNaissance : AuPlus 24 "caractères" par caracteres, sorte Officiel [personnelle "lieu de naissance"],
         "« {texte} » a {n} caractères : un lieu de naissance déclaré en a {max} au plus, ce que la DPAE écrit (norme DPAE \
 v5.3, zone « Lieu de naissance du salarié »). Abrégez-le";
+}
+
+/// UNE DONNEE PERSONNELLE D'UN SALARIE QU'AUCUNE NORME NE BORNE (`socle::personnel::DonneePersonnelle`, sous le nom
+/// `$quoi`) : elle s'ecrit et se lit dans le fichier comme sa valeur (`$valeur`, un texte ou un jour), et ne se lit que
+/// par `dit`.
+macro_rules! donnee_du_salarie {
+    ($(#[$m:meta])* pub struct $nom:ident (String), $quoi:literal;) => {
+        $(#[$m])*
+        #[derive(Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
+        pub struct $nom(String);
+
+        socle::donnee_personnelle!($nom, str, $quoi);
+
+        impl $nom {
+            /// Le texte `texte`, tel qu'il est saisi.
+            pub fn de(texte: impl Into<String>) -> $nom {
+                $nom(texte.into())
+            }
+        }
+
+        impl<'de> Deserialize<'de> for $nom {
+            fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+                String::deserialize(d).map($nom)
+            }
+        }
+
+        impl FormeDeCase for $nom {
+            const SORTE: SorteDeCase = SorteDeCase::Texte;
+        }
+    };
+    ($(#[$m:meta])* pub struct $nom:ident (Jour), $quoi:literal;) => {
+        $(#[$m])*
+        #[derive(Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+        pub struct $nom(Jour);
+
+        socle::donnee_personnelle!($nom, Jour, $quoi);
+
+        impl $nom {
+            /// Le jour `jour`.
+            pub fn de(jour: Jour) -> $nom {
+                $nom(jour)
+            }
+        }
+
+        impl<'de> Deserialize<'de> for $nom {
+            fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+                Jour::deserialize(d).map($nom)
+            }
+        }
+
+        impl FormeDeCase for $nom {
+            const SORTE: SorteDeCase = SorteDeCase::Jour;
+        }
+    };
+}
+
+donnee_du_salarie! {
+    /// LE NOM D'UN SALARIE TEL QUE LES DOCUMENTS L'ECRIVENT (`nom_affichage`), avec ses accents.
+    pub struct NomAffiche(String), "nom";
+}
+
+donnee_du_salarie! {
+    /// LE PRENOM D'UN SALARIE TEL QUE LES DOCUMENTS L'ECRIVENT (`prenom_affichage`), avec ses accents.
+    pub struct PrenomAffiche(String), "prénom";
+}
+
+donnee_du_salarie! {
+    /// LE PSEUDONYME d'un salarie (`pseudonyme`).
+    pub struct Pseudonyme(String), "pseudonyme";
+}
+
+donnee_du_salarie! {
+    /// LA DATE DE NAISSANCE d'un salarie (`date_naissance`).
+    pub struct DateDeNaissance(Jour), "date de naissance";
+}
+
+donnee_du_salarie! {
+    /// LE LIEU DE NAISSANCE D'UN SALARIE TEL QUE LES DOCUMENTS L'ECRIVENT (`lieu_naissance_affichage`).
+    pub struct LieuNaissanceAffiche(String), "lieu de naissance";
+}
+
+donnee_du_salarie! {
+    /// L'ADRESSE d'un salarie, la voie (`adresse`, et `adresse_affichage` telle que les documents l'ecrivent).
+    pub struct AdresseDuSalarie(String), "adresse";
+}
+
+donnee_du_salarie! {
+    /// LE CODE POSTAL de l'adresse d'un salarie (`code_postal`).
+    pub struct CodePostalDuSalarie(String), "code postal";
+}
+
+donnee_du_salarie! {
+    /// LA COMMUNE de l'adresse d'un salarie (`commune`, et `commune_affichage` telle que les documents l'ecrivent).
+    pub struct CommuneDuSalarie(String), "commune";
+}
+
+donnee_du_salarie! {
+    /// LA RAISON D'UNE DISPENSE DE MUTUELLE d'un salarie (`sante_dispense`).
+    pub struct RaisonDeDispense(String), "raison d'une dispense de mutuelle";
 }
 
 texte_borne! {
@@ -3630,7 +3737,7 @@ impl FormeDeCase for ResidenceALEtranger {
 /// réciproquement », CCH-12 de S21.G00.30.009 : `atelier/reference/norme-dsn/texte/bloc-S21.G00.30.txt`, l. 218-219).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Residence<'a> {
-    EnFrance { code_postal: &'a str },
+    EnFrance { code_postal: &'a CodePostalDuSalarie },
     ALEtranger(&'a ResidenceALEtranger),
 }
 
@@ -3881,28 +3988,28 @@ fiche! {
     pub struct ChampsSalarie, datee FicheSalarieDatee, changement ChangementSalarie, cles CaseSalarie {
         CodeSalarie(Matricule) = "code_salarie" => code_salarie,
         InitialesContrat(String) = "initiales_contrat" => initiales_contrat,
-        NomAffichage(String) = "nom_affichage" => nom_affichage,
+        NomAffichage(NomAffiche) = "nom_affichage" => nom_affichage,
         Nom(NomDeclare) = "nom" => nom,
         NomUsage(NomDUsage) = "nom_usage" => nom_usage,
-        PrenomAffichage(String) = "prenom_affichage" => prenom_affichage,
+        PrenomAffichage(PrenomAffiche) = "prenom_affichage" => prenom_affichage,
         Prenom(PrenomDeclare) = "prenom" => prenom,
-        Pseudonyme(String) = "pseudonyme" => pseudonyme,
+        Pseudonyme(Pseudonyme) = "pseudonyme" => pseudonyme,
         Nir(Nir) = "nir" => nir,
         NirCle(CleNir) = "nir_cle" => nir_cle,
         Sexe(Sexe) = "sexe" => sexe,
-        DateNaissance(Jour) = "date_naissance" => date_naissance,
+        DateNaissance(DateDeNaissance) = "date_naissance" => date_naissance,
         LieuNaissance(LieuNaissance) = "lieu_naissance" => lieu_naissance,
-        LieuNaissanceAffichage(String) = "lieu_naissance_affichage" => lieu_naissance_affichage,
+        LieuNaissanceAffichage(LieuNaissanceAffiche) = "lieu_naissance_affichage" => lieu_naissance_affichage,
         DepartementNaissance(DepartementNaissance) = "departement_naissance" => departement_naissance,
         PaysNaissance(socle::pays::CodePays) = "pays_naissance" => pays_naissance,
         CodeNationaliteDsn(CodeNationalite) = "code_nationalite_dsn" => code_nationalite_dsn,
         PaysNationalite(socle::pays::CodePays) = "pays_nationalite" => pays_nationalite,
         PaysNationaliteHorsListe(String) = "pays_nationalite_hors_liste" => pays_nationalite_hors_liste,
-        Adresse(String) = "adresse" => adresse,
-        AdresseAffichage(String) = "adresse_affichage" => adresse_affichage,
-        CodePostal(String) = "code_postal" => code_postal,
-        Commune(String) = "commune" => commune,
-        CommuneAffichage(String) = "commune_affichage" => commune_affichage,
+        Adresse(AdresseDuSalarie) = "adresse" => adresse,
+        AdresseAffichage(AdresseDuSalarie) = "adresse_affichage" => adresse_affichage,
+        CodePostal(CodePostalDuSalarie) = "code_postal" => code_postal,
+        Commune(CommuneDuSalarie) = "commune" => commune,
+        CommuneAffichage(CommuneDuSalarie) = "commune_affichage" => commune_affichage,
         ResidenceALEtranger(ResidenceALEtranger) = "residence_a_l_etranger" => residence_a_l_etranger,
         Email(Courriel) = "email" => email,
         Banque(Banque) = "banque" => banque,
@@ -3934,7 +4041,7 @@ fiche! {
             SanteSvp(SanteSvp) = "sante_svp" => sante_svp,
             JoursTravailles(Vec<JourDeLaSemaine>) = "jours_travailles" => jours_travailles,
             ForfaitJours(bool) = "forfait_jours" => forfait_jours,
-            SanteDispense(String) = "sante_dispense" => sante_dispense,
+            SanteDispense(RaisonDeDispense) = "sante_dispense" => sante_dispense,
             SanteDispenseDepuis(Jour) = "sante_dispense_depuis" => sante_dispense_depuis,
             SanteDispenseJusquAu(Jour) = "sante_dispense_jusqu_au" => sante_dispense_jusqu_au,
             PrevoyanceBrancheDepuis(Jour) = "prevoyance_branche_depuis" => prevoyance_branche_depuis,
@@ -4239,7 +4346,7 @@ impl ChampsSalarie {
     /// « NOM Prénom », tel que l'ecran le nomme (`socle::texte::salarie_nomme`) : le nom et le prenom d'usage, sinon ceux de
     /// l'etat civil. `None` : la fiche ne nomme personne.
     pub fn nomme(&self) -> Option<socle::texte::NomDePersonne> {
-        socle::texte::salarie_nomme(self.nom.lue(), self.nom_affichage.portee(), self.prenom.lue(), self.prenom_affichage.portee())
+        socle::texte::salarie_nomme(self.nom.lue(), self.nom_affichage.lue(), self.prenom.lue(), self.prenom_affichage.lue())
     }
 
     /// LE SEXE DU SALARIE, la seule ecriture de cette regle : celui que dit son NIR (`Nir::sexe`), sinon la case `sexe` ;
@@ -4277,7 +4384,7 @@ impl ChampsSalarie {
     /// `residence_a_l_etranger` une adresse hors de lui. Les deux se contredisent (CCH-12 de S21.G00.30.009) et la fiche le
     /// dit ; ni l'un ni l'autre : le code postal manque.
     pub fn residence(&self) -> R<Residence<'_>> {
-        match (self.code_postal.portee(), &self.residence_a_l_etranger) {
+        match (self.code_postal.as_ref(), &self.residence_a_l_etranger) {
             (Some(code_postal), None) => Ok(Residence::EnFrance { code_postal }),
             (None, Some(r)) => Ok(Residence::ALEtranger(r)),
             (Some(cp), Some(r)) => Err(socle::refus!(
@@ -4325,7 +4432,7 @@ impl ChampsSalarie {
     pub fn ville_de_residence(&self, commune: Option<&str>) -> R<(String, String)> {
         let commune = commune.filter(|c| !c.trim().is_empty());
         match self.residence()? {
-            Residence::EnFrance { code_postal } => Ok((code_postal.to_string(), commune.ok_or_else(|| socle::fichiers::manque("commune"))?.to_string())),
+            Residence::EnFrance { code_postal } => Ok((code_postal.dit().to_string(), commune.ok_or_else(|| socle::fichiers::manque("commune"))?.to_string())),
             Residence::ALEtranger(r) => {
                 let code = r.code_distribution.as_ref().ok_or_else(|| socle::fichiers::manque("residence_a_l_etranger.code_distribution"))?;
                 let ville = [commune.map(str::to_string), Some(r.pays.nom()?)].into_iter().flatten().collect::<Vec<_>>().join(", ");

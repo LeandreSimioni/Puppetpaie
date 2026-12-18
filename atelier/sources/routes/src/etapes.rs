@@ -3847,7 +3847,7 @@ fn empreinte_de_l_embauche(e: &engagement::Engagement, sal: &droit::fiche::Champ
         nir: sal.nir.dite(),
         nom: sal.nom.lue(),
         prenom: sal.prenom.lue(),
-        date_naissance: sal.date_naissance.dite().copied(),
+        date_naissance: sal.date_naissance.lue().copied(),
         lieu_naissance: sal.lieu_naissance.lue(),
         departement_naissance: sal.departement_naissance.portee(),
         sexe: sal.sexe.code(),

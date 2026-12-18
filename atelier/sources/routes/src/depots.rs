@@ -1413,7 +1413,7 @@ pub(crate) fn declare_la_fiche(declaree: &declarations::identite::IdentiteDeclar
     match &declaree.nir {
         Some(nir) => c.nir.as_ref() == Some(nir),
         None => {
-            let meme_naissance = match (c.date_naissance, declaree.naissance) {
+            let meme_naissance = match (c.date_naissance.lue().copied(), declaree.naissance) {
                 (None, None) => true,
                 (Some(j), Some(n)) => n.jour() == Some(j),
                 _ => false,

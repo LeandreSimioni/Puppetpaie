@@ -121,7 +121,7 @@ pub(crate) fn dit_par(lu: &droit::contexte::LuDeLaCompagnie, e: &Carte, emploi: 
 /// fiche ne dit pas sa naissance.
 pub(crate) fn age(ctx: &Contexte, e: &Carte) -> R<Option<Anciennete>> {
     let fiche = e.salarie.as_ref().map(|s| crate::fiche_du_salarie(ctx, s)).transpose()?;
-    let Some(naissance) = fiche.and_then(|f| f.date_naissance.dite().copied()) else {
+    let Some(naissance) = fiche.and_then(|f| f.date_naissance.lue().copied()) else {
         return Ok(None);
     };
     let jour = match e.fin {

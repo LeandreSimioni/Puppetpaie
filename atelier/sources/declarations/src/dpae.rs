@@ -449,7 +449,7 @@ pub fn enregistrement(e: &Embauche, p: &Parametres, gabarit: &[char]) -> R<Strin
         None => " ".repeat(zone("nir")),
     };
     poser(&mut buf, "nir", &nir)?;
-    poser(&mut buf, "date_naissance", &s.date_naissance.exigee("date_naissance")?.jjmmaaaa())?;
+    poser(&mut buf, "date_naissance", &s.date_naissance.lue_exigee("date_naissance")?.jjmmaaaa())?;
     poser(&mut buf, "lieu_naissance", &zone_texte(s.lieu_naissance.lue_exigee("lieu_naissance")?, &LIEU, zone("lieu_naissance"), droit::fiche::LieuNaissance::faute)?)?;
     let (a, b) = RESERVE_APRES_LIEU;
     ecrire_zone(&mut buf, "reserve", a, b, &" ".repeat(b - a))?;
@@ -706,7 +706,7 @@ pub fn recapitulatif(embauches: &[Embauche]) -> R<String> {
             "{} {} - ne(e) le {} a {} ({})",
             s.nom.lue_exigee("nom")?,
             s.prenom.lue_exigee("prenom")?,
-            s.date_naissance.exigee("date_naissance")?.jj_mm_aaaa(),
+            s.date_naissance.lue_exigee("date_naissance")?.jj_mm_aaaa(),
             s.lieu_naissance.lue_exigee("lieu_naissance")?,
             s.departement_naissance.ecrite("departement_naissance")?
         ));
