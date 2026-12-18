@@ -454,6 +454,10 @@ pub struct APart {
     /// qui le dit, sa route (`valeurs-illisibles`) et sa charge.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) redire: Option<crate::ecran::AOuvrir<crate::SansCharge>>,
+    /// Le geste qui relit le mois (`saisie`), quand le refus designe ce que l'ecran de ce mois montrait et que le mois n'a
+    /// plus tel quel (`engagement::stock::MoisARelire`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) relire: Option<crate::ecran::AOuvrir<crate::etapes::ChargeMois>>,
     /// Le rang d'un engagement dans son fichier (`engagement::stock`).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) rang: Option<usize>,
@@ -537,13 +541,22 @@ impl APart {
 
     /// CE QUE LE REFUS PORTE A PART, `a` (un `Lieu`, ou la forme de la couche qui refuse), lu en cette forme-ci : ecrit
     /// une fois, relu strict. Ce qui ne s'y lit pas est refuse. La case a remplir (`droit::fiche::CaseARemplir`) se
-    /// reprend typee et se rend avec son endroit (`fiches::CaseARemplirVue`).
+    /// reprend typee et se rend avec son endroit (`fiches::CaseARemplirVue`) ; le mois a relire
+    /// (`engagement::stock::MoisARelire`), avec le geste qui le relit.
     fn de(e: &Echec, a: &socle::echec::APart) -> R<APart> {
+        if let Some(m) = e.forme_a_part::<engagement::stock::MoisARelire>() {
+            return Ok(APart { relire: Some(relire_le_mois(m.mois)), ..APart::default() });
+        }
         match crate::fiches::CaseARemplirVue::du_refus(e)? {
             Some(remplir) => Ok(APart { remplir: Some(remplir), ..APart::default() }),
             None => socle::forme::relire(a, "Ce qu'un refus porte à part ne se lit pas."),
         }
     }
+}
+
+/// LE GESTE QUI RELIT LE MOIS `mois` TEL QU'IL EST : la route qui rend ses cartes (`saisie`).
+pub(crate) fn relire_le_mois(mois: socle::mois::Mois) -> crate::ecran::AOuvrir<crate::etapes::ChargeMois> {
+    crate::ecran::AOuvrir { dit: "Relire le mois".to_string(), route: Route::Saisie, charge: crate::etapes::ChargeMois { mois } }
 }
 
 impl Refus {

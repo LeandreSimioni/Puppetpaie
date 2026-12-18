@@ -399,6 +399,19 @@ forme! {
         pub regime_local_alsace_moselle: Option<RegimeLocal>,
         #[serde(deserialize_with = "datee::facultative")]
         pub non_residents: Option<NonResidents>,
+        /// Le forfait social sur les contributions patronales de prevoyance, tel que le bareme le date : ses codes, la pile
+        /// de tout contrat les porte (`bareme::bareme_forfait_social`), et la DSN declare ce que la paie a calcule ; qu'il
+        /// soit du, c'est `Pile::forfait_social_est_du`.
+        #[serde(deserialize_with = "datee::facultative")]
+        pub forfait_social: Option<ForfaitSocial>,
+        // La compagnie doit-elle le forfait social cette annee ? `contexte::EpoquesDuBareme::empiler` seul le pose
+        // (`ForfaitSocialDu`) ; se lit par `Pile::forfait_social_est_du`.
+        #[serde(skip)]
+        pub forfait_social_du: ForfaitSocialDu,
+        /// La limite d'exclusion de l'assiette des contributions de l'employeur a la prevoyance et a la sante, telle que le
+        /// bareme la date (`LimiteDeLaPrevoyance`) ; le calcul la lit pour toute paie (`plafond::prevoyance_a_reintegrer`).
+        #[serde(deserialize_with = "datee::facultative")]
+        pub limite_prevoyance: Option<LimiteDeLaPrevoyance>,
         #[serde(deserialize_with = "datee::facultative")]
         pub tranches_de_la_retenue: Option<TranchesDeLaRetenue>,
         #[serde(deserialize_with = "datee::suite")]
@@ -896,6 +909,7 @@ pub const CET: IdDeCotisation = IdDeCotisation::du_moteur("cet");
 pub const PREVOYANCE_T2: IdDeCotisation = IdDeCotisation::du_moteur("prevoyance_t2");
 pub const VERSEMENT_MOBILITE: IdDeCotisation = IdDeCotisation::du_moteur("versement_mobilite");
 pub const REGIME_LOCAL: IdDeCotisation = IdDeCotisation::du_moteur("regime_local");
+pub const FORFAIT_SOCIAL: IdDeCotisation = IdDeCotisation::du_moteur("forfait_social");
 pub const CCN: IdDeCotisation = IdDeCotisation::du_moteur("ccn");
 pub const RETRAITE_T1: IdDeCotisation = IdDeCotisation::du_moteur("retraite_t1");
 /// Les lignes du bareme que le calcul lit par leur cle : la CSG deductible et la CSG-CRDS non deductible (le net fiscal,
@@ -1725,6 +1739,74 @@ forme! {
         #[serde(deserialize_with = "socle::grandeurs::lu::court::deserialize")]
         pub taux_sal: Taux,
         pub code81: CodeCotisation81,
+    }
+}
+
+forme! {
+    /// LE FORFAIT SOCIAL SUR LES CONTRIBUTIONS PATRONALES DE PREVOYANCE (CSS L. 137-15 et L. 137-16 ; BOSS, protection
+    /// sociale complementaire, § 50) : son taux, et le seuil d'effectif sous lequel il n'est pas du (BOSS, assiette
+    /// generale, § 480), que l'effectif de la compagnie departage (`contexte::EffectifsParAnnee::atteint`). Sa base au
+    /// nominatif (`bloc78`) et sa cotisation (`code81`) ; son CTP du bordereau (479) est dans la table des CTP
+    /// (`organismes-base.json`). Le CTP sous lequel se regularise un forfait social trop declare (`ctp_regularisation`,
+    /// sous son qualifiant) : son montant de cotisation, sans signe (`dsn::lignes_regularisees`).
+    pub struct ForfaitSocial {
+        pub seuil: socle::grandeurs::Effectif,
+        #[serde(deserialize_with = "socle::grandeurs::lu::court::deserialize")]
+        pub taux_pat: Taux,
+        pub bloc78: BaseAssujettie,
+        pub code81: CodeCotisation81,
+        pub ctp_regularisation: crate::organismes::CodeCtp,
+        pub qualifiant_regularisation: crate::organismes::QualifiantDAssiette,
+    }
+}
+
+forme! {
+    /// LA LIMITE D'EXCLUSION DE L'ASSIETTE DES CONTRIBUTIONS DE L'EMPLOYEUR AU FINANCEMENT DE LA PREVOYANCE COMPLEMENTAIRE
+    /// (CSS D. 242-1 ; BOSS, protection sociale complementaire, § 170-180) : par an, `du_plafond` du plafond annuel de la
+    /// securite sociale, plus `de_la_remuneration` de la remuneration soumise a cotisations de securite sociale, au plus
+    /// `au_plus_du_plafond` du plafond annuel. Ce qui la depasse entre dans l'assiette des cotisations et sort de celle du
+    /// forfait social (§ 110) : `plafond::prevoyance_a_reintegrer`.
+    pub struct LimiteDeLaPrevoyance {
+        #[serde(deserialize_with = "socle::grandeurs::lu::court::deserialize")]
+        pub du_plafond: Taux,
+        #[serde(deserialize_with = "socle::grandeurs::lu::court::deserialize")]
+        pub de_la_remuneration: Taux,
+        #[serde(deserialize_with = "socle::grandeurs::lu::court::deserialize")]
+        pub au_plus_du_plafond: Taux,
+    }
+}
+
+/// LA COMPAGNIE DOIT-ELLE LE FORFAIT SOCIAL SUR LES CONTRIBUTIONS PATRONALES DE PREVOYANCE CETTE ANNEE ? Son effectif
+/// atteint le seuil du bareme (CSS L. 137-15, l'exception des employeurs de moins de onze salaries ; BOSS, assiette
+/// generale, § 480). Seul l'empilement le pose (`contexte::EpoquesDuBareme::empiler`, `de_l_effectif`, visible du seul
+/// crate) ; une pile qui n'y est pas passee n'a rien pose, et sa lecture (`Pile::forfait_social_est_du`) remonte un
+/// defaut du logiciel plutot que de dire « non du ».
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct ForfaitSocialDu(Option<bool>);
+
+impl ForfaitSocialDu {
+    /// Ce que l'effectif de la compagnie dit : `du`, il atteint le seuil.
+    pub(crate) fn de_l_effectif(du: bool) -> ForfaitSocialDu {
+        ForfaitSocialDu(Some(du))
+    }
+}
+
+impl Pile {
+    /// LA COMPAGNIE DOIT-ELLE LE FORFAIT SOCIAL CETTE ANNEE ? Non quand le bareme ne le date pas ; sinon, ce que
+    /// l'empilement a pose (`ForfaitSocialDu`). Une pile datee qui n'est pas passee par l'empilement : un defaut du
+    /// logiciel, qui remonte.
+    pub fn forfait_social_est_du(&self) -> socle::echec::R<bool> {
+        match (&self.forfait_social, self.forfait_social_du.0) {
+            (None, _) => Ok(false),
+            (Some(_), Some(du)) => Ok(du),
+            (Some(_), None) => Err(socle::echec::erreur(
+                socle::echec::Classe::DefautDuLogiciel,
+                format!(
+                    "Barème {} : le forfait social est daté, et la pile n'a pas été empilée sur l'effectif de la compagnie : le signaler au développeur.",
+                    self.annee
+                ),
+            )),
+        }
     }
 }
 

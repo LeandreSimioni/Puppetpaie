@@ -257,17 +257,14 @@ fn deux_spectacles_aux_dates_qui_se_chevauchent_font_deux_contrats() {
 
 /// REGARDER N'EST JAMAIS REFUSE (le bug : une compagnie qui venait d'importer ses bulletins n'avait dit ni son effectif
 /// ni sa premiere embauche ; `etat` refusait `EffectifAbsent`, et la Paie comme la Configuration restaient vides, case
-/// de l'effectif comprise). Juste apres l'import, chaque lecture que la page fait en s'ouvrant repond, et `etat` dit a
-/// part ce qui manque pour payer.
+/// de l'effectif comprise). Juste apres l'import, chaque lecture que la page fait en s'ouvrant repond.
 #[test]
 fn apres_l_import_les_lectures_repondent_sans_l_effectif() {
     let racine = neuve("lectures");
     deposer(&racine);
     reussi(&route(&racine, "importer", json!({})));
-    let etat = reussi(&route(&racine, "etat", json!({}))).clone();
-    let pour_payer = etat["bandeau"]["pour_payer"].as_str().unwrap_or_else(|| panic!("ce qui manque pour payer n'est pas dit : {}", etat["bandeau"]["pour_payer"]));
-    assert!(!pour_payer.is_empty());
     for (nom, charge) in [
+        ("etat", json!({})),
         ("configuration", json!({})),
         ("saisie", json!({"mois": "2026-10"})),
         ("pour-demarrer", json!({})),
@@ -382,9 +379,11 @@ fn le_contrat_d_usage_reimporte_de_puppetpaie_continue_au_mois_suivant() {
     assert!(paie.bulletin.is_some(), "le bulletin ne complete pas la paie de la DSN : {:?}", paie);
 
     let avant = engagements_ecrits(&racine);
-    assert_eq!(route("enregistrer-saisie", json!({"mois": "2026-11", "carte": {"ecrite": {"salarie": "FULLER", "debut": "2026-11-21", "rang": 0}}, "changements": [{"case": "salarie", "valeur": "FULLER"}]}))["ok"], json!(false));
-    assert_eq!(route("modifier-engagement", json!({"mois": "2026-11", "engagement": {"salarie": "FULLER", "debut": "2026-11-21", "rang": 0}, "confirme": false, "jour": null}))["ok"], json!(false));
-    assert_eq!(route("retirer-engagement", json!({"mois": "2026-11", "engagement": {"salarie": "FULLER", "debut": "2026-11-21", "rang": 0}, "confirme": false}))["ok"], json!(false));
+    // L'adresse du contrat importe a l'ecran de novembre : chaque geste d'une carte y est refuse, rien ne s'ecrit.
+    let fuller = engagement::stock::AdresseDeLaCarte::de_l_engagement(i.objet(), crate::outils::le_mois("2026-11")).expect("son numero");
+    assert_eq!(route("enregistrer-saisie", json!({"mois": "2026-11", "carte": {"ecrite": fuller}, "changements": [{"case": "salarie", "valeur": "FULLER"}]}))["ok"], json!(false));
+    assert_eq!(route("modifier-engagement", json!({"mois": "2026-11", "engagement": fuller, "confirme": false, "jour": null}))["ok"], json!(false));
+    assert_eq!(route("retirer-engagement", json!({"mois": "2026-11", "engagement": fuller, "confirme": false}))["ok"], json!(false));
     // Le mois importe le dit des l'ouverture, et une carte neuve ne s'y ecrit pas.
     assert!(reussi(&route("saisie", json!({"mois": "2026-11"})))["ferme_aux_neufs"].is_string());
     let neuve = json!({"mois": "2026-11", "carte": {"neuve": "cddu_spectacle"}, "changements": [{"case": "salarie", "valeur": "FULLER"}, {"case": "lignes", "valeur": [{"rubrique": "cachet", "quantite": {"cachets": 1}, "taux": 150, "lieu": null, "dates": ["2026-11-25"], "planning": []}]}]});

@@ -590,6 +590,7 @@ pub fn rejouer_et_lire(scenario: &Path, inst: &Path, options: &OptionsRejeu, arr
     rendu
 }
 
+
 /// La racine du rejeu de la compagnie `c` ; sans nom, la derniere ajoutee.
 fn racine_nommee(racines: &std::collections::HashMap<IdDeCompagnie, PathBuf>, derniere: &Option<PathBuf>, c: Option<&IdDeCompagnie>) -> Option<PathBuf> {
     match c {

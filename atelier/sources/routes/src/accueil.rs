@@ -17,6 +17,7 @@
 //! route `portable-completer`) se dit ici (`Dite`).
 
 pub mod ajout;
+pub mod conditions;
 pub mod conventions_prises;
 pub mod deplacement;
 pub mod drive;
@@ -65,12 +66,24 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Dire les compagnies de cette installation, et où est chacune.",
         charge: &crate::SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "compagnies (id, nom, lieu, chemin — le --racine de ses routes —, reelle, remise_a_zero, a_telecharger — une fictive livrée pas encore là : fictives-telecharger la pose —, couleur), bride, a_garder (au déblocage), phrase, phrases (une par compagnie), auteur (phrase, nom, adresse), et l'écran : ses tuiles (chacune son nom, son lieu, sa tête, le geste de son clic, ses gestes : couleur, remettre à zéro ; le « + », qui ouvre compagnie-a-ajouter)",
+        rend: "tant que l'installation n'a pas accepté les conditions d'utilisation : elles seules (conditions — leur version —, phrase, et l'écran : un rang par partie, le geste J'accepte, conditions-accepter) ; acceptées : compagnies (id, nom, lieu, chemin — le --racine de ses routes —, reelle, remise_a_zero, a_telecharger — une fictive livrée pas encore là : fictives-telecharger la pose —, couleur), bride, a_garder (au déblocage), phrase, phrases (une par compagnie), auteur (phrase, nom, adresse), et l'écran : ses tuiles (chacune son nom, son lieu, sa tête, le geste de son clic, ses gestes : couleur, remettre à zéro ; le « + », qui ouvre compagnie-a-ajouter)",
         refus: &[FORME, OPERATION, ILLISIBLE, DISQUE, ABSENT],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Lit,
         phrase: 80,
         ecran: Ecran::Rendu(Place::Accueil),
+    },
+    Fiche {
+        route: Route::ConditionsAccepter,
+        geste: "Accepter, pour cette installation, les conditions d'utilisation.",
+        charge: &crate::SansCharge::CHARGE,
+        exemple: r#"{}"#,
+        rend: "phrase, apres (rouvrir : l'accueil se relit, avec ses compagnies)",
+        refus: &[DISQUE],
+        pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
+        acte: Acte::Ecrit,
+        phrase: 80,
+        ecran: Ecran::Geste(Place::Accueil),
     },
     Fiche {
         route: Route::CompagnieCouleur,
@@ -382,8 +395,17 @@ pub fn route(o: &Options, nom: Route, charge: &Charge) -> R<Rendu> {
     match nom {
         Route::Compagnies => {
             let super::SansCharge {} = charge.lire()?;
-            let compagnies: Liste = liste(&inst)?;
-            en_json(compagnies)
+            match conditions::a_accepter(&inst)? {
+                Some(a_accepter) => en_json(a_accepter),
+                None => {
+                    let compagnies: Liste = liste(&inst)?;
+                    en_json(compagnies)
+                }
+            }
+        }
+        Route::ConditionsAccepter => {
+            let super::SansCharge {} = charge.lire()?;
+            en_json(conditions::accepter(&inst)?)
         }
         Route::CompagnieCouleur => {
             let c: ChargeCouleur = charge.lire()?;
@@ -457,7 +479,7 @@ pub fn liste(inst: &std::path::Path) -> R<Liste> {
     };
     for f in catalogue {
         let chemin = fictives.join(&f.dossier);
-        if chemin.exists() {
+        if compagnies::fictive_posee(&chemin) {
             continue;
         }
         cies.push(Tuile {
@@ -494,7 +516,7 @@ fn fictive_du_catalogue(inst: &Path, id: &IdDeCompagnie) -> R<(NomDeFichier, Str
         return Err(socle::echec::refus("Seule une compagnie fictive livrée se télécharge : choisissez l'une de leurs tuiles."));
     };
     let racine = inst.join(compagnies::DOSSIER_FICTIVES).join(d);
-    if racine.is_dir() {
+    if compagnies::fictive_posee(&racine) {
         return Ok((d.clone(), entree(id.clone(), &racine, false)?.nom));
     }
     match compagnies::fictives_du_catalogue()?.into_iter().find(|f| f.dossier == *d) {

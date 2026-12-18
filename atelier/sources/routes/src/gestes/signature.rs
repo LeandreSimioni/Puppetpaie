@@ -401,14 +401,29 @@ pub(crate) fn reunir_pour_imprimer(sorties: &std::path::Path, quoi: &str, etiq: 
     Ok(f)
 }
 
-/// Ce que rend `contrats_imprimer` : chaque piece partie (son chemin), le PDF a imprimer (son nom et son chemin), les
-/// contrats et les avenants partis tels que le journal les note. Les chemins sont relatifs a la compagnie : ils s'ouvrent
-/// par la porte des sorties du mois.
+/// LE PDF A IMPRIMER `impression` (`reunir_pour_imprimer`), tel que sa boite le propose (`socle::ecran::FichierEcrit` :
+/// le telecharger, ou ouvrir son dossier) : son chemin relatif a la compagnie et son dossier tel qu'il s'ouvre, l'un et
+/// l'autre par la porte des sorties du mois (la copie d'un mois d'une annee close). Les contrats et les documents
+/// d'un mois le proposent ainsi, comme l'etat des virements. `titre` et `dit` : ce que sa boite dit, `dit` apres le nom
+/// du PDF et ses deux-points (« impression_documents_2027-01.pdf : documents de janvier 2027 à imprimer… »).
+pub(crate) fn pdf_a_imprimer(ctx: &Contexte, impression: &std::path::Path, titre: &str, dit: String) -> R<socle::ecran::FichierEcrit> {
+    let chemin = documents::sorties_du_mois::SortiesDuMois::rendu(&ctx.racine, impression)?;
+    let dossier = match chemin.parent() {
+        Some(d) => documents::sorties_du_mois::SortiesDuMois::a_ouvrir(&ctx.racine, &d)?.map_err(documents::sorties_du_mois::PasDansLArchive::refus)?,
+        None => return Err(erreur(Classe::DefautDuLogiciel, format!("Défaut du logiciel : {} n'est dans aucun dossier.", chemin))),
+    };
+    let dit = format!("{} : {}", chemin.nom(), dit);
+    Ok(socle::ecran::FichierEcrit::au_chemin(chemin, dossier, titre.to_string(), dit))
+}
+
+/// Ce que rend `contrats_imprimer` : chaque piece partie (son chemin, relatif a la compagnie : il s'ouvre par la porte
+/// des sorties du mois), le PDF a imprimer (son fichier, que la route propose, `pdf_a_imprimer`), les contrats et les
+/// avenants partis tels que le journal les note.
 #[derive(Debug, serde::Serialize)]
 pub(crate) struct Impression {
     pub fichiers: Vec<socle::fichiers::CheminRelatif>,
-    pub impression: String,
-    pub chemin: socle::fichiers::CheminRelatif,
+    #[serde(skip)]
+    pub pdf: std::path::PathBuf,
     pub contrats: Vec<ContratParti>,
     pub avenants: Vec<ContratParti>,
 }
@@ -465,7 +480,6 @@ pub(crate) fn contrats_imprimer(ctx: &Contexte, compagnie: &VariablesDeLaCompagn
         }
     }
     let impression = sorties.ecrire(|s| reunir_pour_imprimer(s, "contrats", &etiq, &fichiers))?;
-    let nom_impression = NomDeFichier::du(&impression)?;
     let le_mois = Some(mois);
     if !contrats.is_empty() {
         let detail = DetailSignature { contrats: contrats.clone(), remise: ModeDeRemise::Imprime, expediteur: None, relance: None, acte: None, partis: None, echec_a: None };
@@ -483,7 +497,7 @@ pub(crate) fn contrats_imprimer(ctx: &Contexte, compagnie: &VariablesDeLaCompagn
         noter(ctx, Ligne::ContratSignature(par_courriel(le_mois, qui, true, "", &reponse, detail, Some(versions))))?;
     }
     let rendu = |p: &std::path::Path| documents::sorties_du_mois::SortiesDuMois::rendu(&ctx.racine, p);
-    Ok(Impression { fichiers: fichiers.iter().map(|p| rendu(p)).collect::<R<_>>()?, impression: nom_impression.into(), chemin: rendu(&impression)?, contrats, avenants: lignes_avenants })
+    Ok(Impression { fichiers: fichiers.iter().map(|p| rendu(p)).collect::<R<_>>()?, pdf: impression, contrats, avenants: lignes_avenants })
 }
 
 // ------------------------------------------------------------------ le contrat refait

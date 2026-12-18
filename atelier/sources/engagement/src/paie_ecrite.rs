@@ -8,6 +8,7 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 
 use socle::date::Jour;
+use socle::echec::R;
 use socle::mois::Mois;
 use socle::grandeurs::{Heures, Montant, MontantUnitaire};
 
@@ -54,6 +55,59 @@ impl PaieEcrite {
     /// bulletin.
     pub fn sans_paie(&self) -> bool {
         self.paie.engagement.lignes.is_empty() && self.paie.rappels.is_empty()
+    }
+
+    /// LE DERNIER JOUR DU TRAVAIL QUE CETTE PAIE PAIE DANS SON MOIS, lu sur ce que sa validation a ecrit, le meme pour
+    /// toute nature : d'un contrat d'usage ou a la tache, le dernier jour joue ou travaille du mois qu'elle dit
+    /// (`FormeDEngagement::dates_travail`) ; d'un salarie au mois, le dernier jour de sa periode payee que son horaire
+    /// programme, l'horaire etant celui de la fiche que son calcul a lue (`FichesDuCalcul`, celle de chaque periode d'un
+    /// mois decoupe), et non celui de la fiche d'aujourd'hui. Un CDDU joue le 01 et le 02/01, avec des repetitions en
+    /// mars, a fini son travail de janvier le 02/01. Les documents de paie partent a partir de ce jour : le bulletin se
+    /// remet « lors du paiement du salaire » (C. trav., L. 3243-2,
+    /// `atelier/reference/sources/code-du-travail/articles-20261202.md`), et le salaire paie un travail fait.
+    ///
+    /// Un salarie au mois dont l'horaire ne programme aucun jour de sa periode payee : son salaire mensuel est
+    /// « indépendant […] du nombre de jours travaillés dans le mois » (L. 3242-1, meme fichier) et se rapporte a sa
+    /// periode (le bulletin dit « la période […] auxquels se rapporte le salaire », R. 3243-1, 5°) : le travail qu'il
+    /// paie finit avec elle, a son dernier jour. Ce fait ne vaut que pour la mensualisation, dont L. 3242-1 exclut
+    /// lui-meme les intermittents et les travailleurs temporaires : la paie d'un contrat d'usage ou a la tache qui ne
+    /// date aucun jour du mois ne dit pas quand son travail a fini, et rien ne se devine.
+    ///
+    /// `None` : elle ne date aucun travail du mois, et ne fait rien attendre, comme une paie de rappels : une paie sans
+    /// ligne (un mois du contrat sans paie, ou les seuls rappels d'un mois deja paye, qui paient un travail fait), une
+    /// paie d'un contrat fini avant son mois, la paie d'un contrat d'usage ou a la tache qui ne date aucun jour du mois.
+    /// Refus : l'horaire que son calcul a lu ne se lit pas, ou ses periodes et leurs fiches ne vont pas ensemble (une
+    /// paie illisible) ; sa phrase, que le salarie seul porte.
+    pub fn dernier_jour_travaille(&self) -> R<Option<Jour>> {
+        let e = &self.paie.engagement;
+        if e.sans_paie || crate::contrat_fini_avant(&e.contrat, e.mois) {
+            return Ok(None);
+        }
+        Ok(match e.nature.proprietes()?.au_mois() {
+            None => e.dates_travail.iter().filter(|j| j.mois_civil() == e.mois).max().copied(),
+            Some(au) => {
+                // La periode et la fiche de chaque periode elementaire d'un mois decoupe, sinon celles de la paie : une
+                // fiche par periode, sinon la paie ne se relit pas.
+                let periodes: Vec<(socle::date::Periode, &droit::fiche::SalarieDuContrat)> = match self.paie.periodes.is_empty() {
+                    true => vec![(e.periode, &self.fiches.paie)],
+                    false if self.paie.periodes.len() != self.fiches.periodes.len() => {
+                        return Err(socle::echec::paie_illisible("fiches"));
+                    }
+                    false => self.paie.periodes.iter().map(|p| p.engagement.periode).zip(&self.fiches.periodes).collect(),
+                };
+                let mut dernier = None;
+                for (periode, sal) in periodes {
+                    let horaire = droit::conges::JoursTravailles::de_la_fiche(&sal.fiche, &au)?;
+                    dernier = dernier.max(periode.jours().filter(|j| horaire.travaille(j)).last());
+                }
+                // Aucun jour de l'horaire dans sa periode : le salaire mensuel se rapporte a sa periode (L. 3242-1 ;
+                // R. 3243-1, 5°), et le travail qu'il paie finit avec elle.
+                match dernier {
+                    Some(jour) => Some(jour),
+                    None => Some(e.periode.fin()),
+                }
+            }
+        })
     }
 
     /// Le compteur de conges sans ses avertissements, pour comparer deux paies sur leurs chiffres.
@@ -139,6 +193,11 @@ pub struct FormeDePaie<A> {
     /// calcul ; absente, la paie a abattu tout son brut soumis. Elle se lit par `part_abattue_csg()`, nulle part ailleurs.
     #[serde(default, with = "nombre::option")]
     pub part_abattue_csg: Option<Montant>,
+    /// Ce que la paie a reintegre dans l'assiette des cotisations de ses contributions de l'employeur a la prevoyance et a
+    /// la sante (`calcul::Contenu::prevoyance_reintegree`), ecrit seulement quand il n'est pas nul. Il se lit par
+    /// `reintegree_ecrite`, nulle part ailleurs.
+    #[serde(default, skip_serializing_if = "Option::is_none", with = "nombre::option")]
+    pub prevoyance_reintegree: Option<Montant>,
     /// Un mois decoupe : ses periodes elementaires, chacune une paie. Vide pour un mois d'un seul tenant.
     pub periodes: Vec<FormeDePaie<A>>,
     /// Le plafond d'un salarie a temps partiel tel que le calcul l'a applique (`calcul::PlafondTempsPartiel`) : la forme
@@ -161,6 +220,18 @@ impl<A> FormeDePaie<A> {
             Some(m) => m,
             None => self.brut,
         }
+    }
+}
+
+/// CE QU'UNE PAIE, OU UN RAPPEL DE SALAIRE, A REINTEGRE de ses contributions de l'employeur a la prevoyance, tel qu'il
+/// l'ecrit (`FormeDePaie::prevoyance_reintegree`, `rappel::RappelCotise::prevoyance_reintegree`). Qui ne l'ecrit pas n'a
+/// rien reintegre : le calcul l'ecrit des qu'il n'est pas nul, et une paie ecrite avant qu'il le compte (CSS D. 242-1,
+/// `droit::plafond::prevoyance_a_reintegrer`) n'a rien reintegre non plus. Ce n'est pas un repli : c'est le fait de ce
+/// qui est ecrit, et le seul endroit ou il se dit.
+pub(crate) fn reintegree_ecrite(ecrite: Option<Montant>) -> Montant {
+    match ecrite {
+        Some(m) => m,
+        None => Montant::ZERO,
     }
 }
 

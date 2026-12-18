@@ -1107,7 +1107,7 @@ fn ligne_qui_suit(catalogues: &droit::catalogue::Catalogues, mois: socle::mois::
 /// son niveau (`niveau_de`) et la rubrique de ses lignes de travail (`rubriques_du_contrat`).
 pub fn dernier_contrat(stock: &crate::stock::Stock, s: &IdSalarie, sauf: Option<&crate::stock::Objet>) -> R<Option<crate::stock::Objet>> {
     let mut dernier: Option<((Jour, socle::mois::Mois, crate::stock::PlaceEcrite), crate::stock::Objet)> = None;
-    for o in stock.objets() {
+    for o in stock.objets()? {
         let c = o.carte();
         if c.salarie.as_ref() != Some(s) || o.est_non_actif() {
             continue;
@@ -1225,7 +1225,7 @@ impl GesteDeLigne {
         let rang = |r: crate::ligne::RangDeLigne, n: usize| -> R<usize> {
             match r.place_parmi(n) {
                 Some(i) => Ok(i),
-                None => Err(refus(format!("{} : la carte n'a pas cette ligne ; relire le mois pour reprendre ses lignes telles qu'elles sont. Rien n'est écrit.", qui))),
+                None => Err(crate::stock::a_relire(mois, format_args!("{} : la carte n'a pas cette ligne", qui))),
             }
         };
         match self {

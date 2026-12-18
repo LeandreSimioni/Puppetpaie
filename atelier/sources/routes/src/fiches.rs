@@ -99,7 +99,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Écrire une fiche (employeur, salarié, spectacle) ; ce qui change se date.",
         charge: &CHARGE_ENREGISTRER,
         exemple: r#"{"nom":"spectacle","changements":[{"case":"titre","valeur":"Les Bancs publics"},{"case":"numero_objet","valeur":"266Z00952012"}]}"#,
-        rend: "une valeur existante change, ou un choix se confirme : avertissement (changements, metier : une case que le métier décide ; depuis proposé, pourquoi ; usage, la phrase à confirmer) et ses phrases, rien n'est écrit ; sinon : cle, ecrits (les champs changés), enregistre_a (vide si rien n'a changé), enregistre_dit (la note à montrer : l'heure de l'enregistrement, ou que rien n'a changé), phrase",
+        rend: "une valeur existante change, ou un choix se confirme : avertissement (changements, metier : une case que le métier décide ; depuis proposé, pourquoi ; usage, la phrase à confirmer) et ses phrases, rien n'est écrit ; sinon : cle, ecrits (les champs changés), enregistre_a (vide si rien n'a changé), enregistre_dit (la note à montrer : l'heure de l'enregistrement, ou que rien n'a changé), phrase ; pendant qu'une valeur attend d'être saisie de nouveau, elle n'écrit que les cases qui la redisent, et une autre case renvoyée telle que la fiche la montre (telle qu'écrite, ou avec ce que la route fiche y propose) ne change rien",
         refus: &[REFUSEE, OPERATION, MANQUE, FORME, ILLISIBLE],
         // La reponse a la demande d'une valeur qui ne se lit plus (`crate::redire`).
         pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
@@ -752,7 +752,7 @@ struct SalarieSupprime {
 /// supprimer, rien ne la lit plus. Une demande de fiche en attente ne le lie pas : elle s'abandonne avec lui
 /// (`supprimer_salarie`).
 fn ce_qui_lie(ctx: &Contexte, cle: &IdSalarie, lignes: &[journal::Ligne]) -> R<Option<&'static str>> {
-    if engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.objets().iter().any(|o| o.carte().salarie.as_ref() == Some(cle)) {
+    if engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.objets()?.iter().any(|o| o.carte().salarie.as_ref() == Some(cle)) {
         return Ok(Some("un engagement le lie (une carte, validée ou non, ou un contrat repris de l'import)"));
     }
     if !engagement::imprevus::du_salarie(&ctx.racine, cle)?.is_empty() {
@@ -1027,12 +1027,29 @@ pub(crate) fn poser_entreprise(ctx: &Contexte, case: ChangementEntreprise, depui
 /// d'un engagement qui est son embauche (aucun engagement anterieur ne le nomme) la pose sur sa fiche, au premier jour de
 /// ce contrat (`debut`), par l'ecrivain de la fiche (`poser`) ; elle se change ensuite dans « Avancé » de la fiche. Une
 /// fiche qui la dit la garde ; une anciennete ni dite ni lue ne se pose pas : ce qui la lit refuse en la nommant.
-pub(crate) fn poser_anciennete_a_l_embauche(ctx: &Contexte, salarie: &IdSalarie, debut: Option<Jour>) -> R<()> {
-    let Some(fiche) = ctx.salaries.get(salarie) else { return Ok(()) };
+///
+/// En deux temps, pour que le geste qui valide ait tout decide avant d'ecrire : `anciennete_a_l_embauche` dit, dans le
+/// brouillon de la validation, la date a poser ; `AncienneteAPoser::poser` l'ecrit, apres le brouillon, sans plus rien
+/// calculer.
+pub(crate) fn anciennete_a_l_embauche(ctx: &Contexte, salarie: &IdSalarie, debut: Option<Jour>) -> R<Option<AncienneteAPoser>> {
+    let Some(fiche) = ctx.salaries.get(salarie) else { return Ok(None) };
     let debut = debut.ok_or_else(|| socle::fichiers::absent("debut"))?;
-    match engagement::calcul::DebutDeLAnciennete::de(fiche, debut, engagement::variables::variables_de_la_compagnie(&ctx.lu).premier_engagement(salarie))? {
-        engagement::calcul::DebutDeLAnciennete::Embauche(j) => poser::<FicheSalarieDatee>(ctx, Some(salarie), vec![ChangementSalarie::DateAnciennete(Some(j))], None, None),
-        engagement::calcul::DebutDeLAnciennete::Dite(_) | engagement::calcul::DebutDeLAnciennete::NonDite => Ok(()),
+    Ok(match engagement::calcul::DebutDeLAnciennete::de(fiche, debut, engagement::variables::variables_de_la_compagnie(&ctx.lu).premier_engagement(salarie))? {
+        engagement::calcul::DebutDeLAnciennete::Embauche(j) => Some(AncienneteAPoser { salarie: salarie.clone(), le: j }),
+        engagement::calcul::DebutDeLAnciennete::Dite(_) | engagement::calcul::DebutDeLAnciennete::NonDite => None,
+    })
+}
+
+/// L'anciennete qu'une validation pose sur la fiche de son salarie (`anciennete_a_l_embauche`).
+pub(crate) struct AncienneteAPoser {
+    salarie: IdSalarie,
+    le: Jour,
+}
+
+impl AncienneteAPoser {
+    /// Elle s'ecrit sur la fiche, par son ecrivain (`poser`).
+    pub(crate) fn poser(self, ctx: &Contexte) -> R<()> {
+        poser::<FicheSalarieDatee>(ctx, Some(&self.salarie), vec![ChangementSalarie::DateAnciennete(Some(self.le))], None, None)
     }
 }
 

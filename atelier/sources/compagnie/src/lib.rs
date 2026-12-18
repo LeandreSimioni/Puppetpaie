@@ -23,6 +23,7 @@ pub mod etat_dsn;
 pub mod diagnostic;
 pub mod editeur;
 pub mod essai;
+pub mod fermeture;
 pub mod incidents;
 pub mod installation;
 pub mod instance;

@@ -280,7 +280,7 @@ fn refabriquer_sur(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, lu: Optio
 /// ecrit maintenant (`engagement::stock::Stock::du_contrat`).
 fn engagement_de(ctx: &Contexte, mois: Mois, cle: &IdSalarie, numero: &NumeroContrat) -> R<engagement::stock::Objet> {
     engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?
-        .du_contrat(cle, numero)
+        .du_contrat(cle, numero)?
         .ok_or_else(|| erreur(Classe::Illisible, format!("{} : aucun engagement de {} ne porte le contrat {} qu'une DSN partie a declare.", cle, mois.libelle(socle::mois::Graphie::Accentuee), numero)))
 }
 

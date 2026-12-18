@@ -11275,6 +11275,94 @@
   }
     }
   ],
+  "forfait_social": [
+    {
+      "depuis": "2025-01-01",
+      "valeur": {
+        "seuil": 11,
+        "taux_pat": 8.0,
+        "bloc78": "05",
+        "code81": "071",
+        "ctp_regularisation": "478",
+        "qualifiant_regularisation": "921",
+        "source": {
+          "sources": [
+            {
+              "fichier": "atelier/reference/sources/boss/boss-protection-sociale-complementaire-20260101.txt",
+              "emetteur": "boss",
+              "article": "BOSS, Protection sociale complémentaire, § 50",
+              "citation": "Elles sont en outre assujetties au forfait social aux taux applicables en fonction de la nature des garanties dans les conditions suivantes"
+            },
+            {
+              "fichier": "atelier/reference/sources/boss/boss-protection-sociale-complementaire-20260101.txt",
+              "emetteur": "boss",
+              "article": "BOSS, Protection sociale complémentaire, § 50, tableau",
+              "citation": "Contributions destinées au financement de la prévoyance dans les entreprises de 11 salariés et plus 8%"
+            },
+            {
+              "fichier": "atelier/reference/sources/boss/boss-assiette-generale-20260801.txt",
+              "emetteur": "boss",
+              "article": "BOSS, Assiette générale, § 480",
+              "citation": "les contributions patronales au financement de prestations complémentaires de prévoyance, pour les entreprises qui emploient moins de 11 salariés."
+            },
+            {
+              "fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv",
+              "emetteur": "urssaf",
+              "article": "Table d'équivalence CTP / DSN, CTP 479 depuis 2023",
+              "citation": "479;FORFAIT SOCIAL 8%;E;2023-01-01;05;;071"
+            },
+            {
+              "fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv",
+              "emetteur": "urssaf",
+              "article": "Table d'équivalence CTP / DSN, CTP 479, ses régularisations",
+              "citation": "Les régularisations du forfait social à 8% sont à produire en utilisant le CTP 478."
+            },
+            {
+              "fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv",
+              "emetteur": "urssaf",
+              "article": "Table d'équivalence CTP / DSN, CTP 478 depuis 2023",
+              "citation": "478;REGULARISATION FORFAIT SOCIAL;F;2023-01-01;05;;071;x;x;x;;x;;;;;;478;921"
+            }
+          ],
+          "raisonnement": "Le BOSS assujettit au forfait social les contributions de l'employeur au financement de la prévoyance complémentaire, à 8 % dans les entreprises de 11 salariés et plus, et l'en exclut sous ce seuil (§ 480). La table d'équivalence de l'Urssaf déclare le CTP 479 (forfait social 8 %) sous la base 05 et la cotisation 071 depuis 2023, et sa régularisation sous le CTP 478, au qualifiant 921, en montant de cotisation (format F) sans signe. Le 1er janvier 2025 n'est la date d'aucun texte : c'est la première année du barème livré (ses autres cases commencent en 2025), et les textes déposés disent le taux et le seuil en vigueur, sans dater leur entrée ; une paie d'avant 2025 n'a pas de barème ici. Le seuil de onze et le taux de 8 % sont aussi ceux de CSS L. 137-15 et L. 137-16, à relever (`moteur-atelier releve-codes`, domaine « forfait_social »)."
+        },
+        "note": "Le forfait social de 8 % sur les contributions de l'employeur aux garanties collectives de prévoyance et de santé (la part patronale de la prévoyance, des autres garanties et de la mutuelle : `engagement::calcul`, 7.3), dû par une compagnie qui atteint onze salariés (l'effectif de la sécurité sociale, L. 130-1 : cinq années civiles consécutives ; `contexte::EpoquesDuBareme::empiler`). Au bulletin, « Autres contributions dues par l'employeur » ; au nominatif, base 05 et cotisation 071, quand la paie porte l'assiette ; au bordereau, le CTP 479 (`organismes-base.json`), et le 478 pour ce qui a été trop déclaré (`dsn::lignes_regularisees`). La part qui dépasse la limite d'exclusion de l'année (`limite_prevoyance` ; CSS D. 242-1 ; BOSS, protection sociale complémentaire, § 170-180) entre dans l'assiette des cotisations et sort de celle du forfait social (§ 110 : `engagement::calcul`, 7.5 quater)."
+      }
+    }
+  ],
+  "limite_prevoyance": [
+    {
+      "depuis": "2025-01-01",
+      "valeur": {
+        "du_plafond": 6.0,
+        "de_la_remuneration": 1.5,
+        "au_plus_du_plafond": 12.0,
+        "source": {
+          "sources": [
+            {
+              "fichier": "atelier/reference/sources/boss/boss-protection-sociale-complementaire-20260101.txt",
+              "emetteur": "boss",
+              "article": "BOSS, Protection sociale complémentaire, § 170",
+              "citation": "6 % du montant du plafond annuel de la sécurité sociale (cf. section 1) ;"
+            },
+            {
+              "fichier": "atelier/reference/sources/boss/boss-protection-sociale-complementaire-20260101.txt",
+              "emetteur": "boss",
+              "article": "BOSS, Protection sociale complémentaire, § 170",
+              "citation": "1,5 % de la rémunération soumise à cotisations de sécurité sociale."
+            },
+            {
+              "fichier": "atelier/reference/sources/boss/boss-protection-sociale-complementaire-20260101.txt",
+              "emetteur": "boss",
+              "article": "BOSS, Protection sociale complémentaire, § 180",
+              "citation": "Le total ainsi obtenu ne peut cependant excéder 12 % du montant annuel du plafond de la sécurité sociale."
+            }
+          ]
+        },
+        "note": "La limite annuelle d'exclusion de l'assiette des cotisations des contributions de l'employeur à la prévoyance et à la santé (CSS D. 242-1), comptée par salarié sur l'année civile chez la compagnie (`droit::plafond::prevoyance_a_reintegrer`). Ce qui la dépasse entre dans l'assiette des cotisations de sécurité sociale et sort de celle du forfait social (BOSS, même rubrique, § 110) ; la DSN le déclare en composant 04 sous la base 03 (cahier technique 2026.1, bloc S21.G00.79 ; fiche net-entreprises 1265, tableau P26V01, Urssaf). Le 1er janvier 2025 est la première année du barème livré ; le texte déposé dit la règle en vigueur sans dater son entrée."
+      }
+    }
+  ],
   "non_residents": [
     {
       "depuis": "2026-01-01",

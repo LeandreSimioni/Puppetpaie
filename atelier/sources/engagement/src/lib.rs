@@ -38,6 +38,7 @@ pub mod relire;
 pub mod saisie;
 pub mod solde;
 pub mod numeros;
+pub mod numero_d_engagement;
 pub mod paie_ecrite;
 pub mod paies;
 pub mod permanents;
@@ -704,7 +705,7 @@ impl Engagement {
     /// (`rappel::contrat_fini_au_mois`). Son mois n'a pas de place dans le contrat (`place_du_mois` refuse) : ce mois ne
     /// le commence ni ne le finit, et rien de sa fin (bloc 62, certificat) ne s'y refait.
     pub fn fini_avant_son_mois(&self) -> bool {
-        self.contrat().fin().is_some_and(|f| f < self.mois.premier_jour())
+        contrat_fini_avant(&self.contrat(), self.mois)
     }
 
     /// La place de son mois dans le contrat (`PlaceDuMois`) : il y commence s'il debute ce mois-ci, il y finit si sa fin
@@ -1028,10 +1029,15 @@ pub(crate) fn jours_des_lignes(lignes: &[LignePaie], planning: bool) -> Vec<Date
 /// (`stock::Objet::lignes_du_planning`) : une ligne par ligne qui a des jours au planning de `mois` ou apres, a la meme
 /// rubrique, au meme taux et au meme lieu, ses jours de `mois` en dates et ceux d'apres au planning ; une par date quand
 /// l'unite se compte ainsi (`ligne::QuantiteDeLigne::par_dates` : un cachet, une journee, un service, une nuitee...) ;
-/// une autre (des heures, des repas) ne se deduit pas d'un nombre de jours : quantite 0, a completer ; les heures par unite d'une ligne qui les dit, celles que la ligne portait en tete (une semaine, une ligne
+/// une autre (des heures, des repas) ne se deduit pas d'un nombre de jours : sans quantite, a completer ; les heures par unite d'une ligne qui les dit, celles que la ligne portait en tete (une semaine, une ligne
 /// sans jour de son mois, une ligne ecrite avant que ses jours disent les leurs : `UnitesEtHeures::heures_ecrites`), que
 /// ses jours de `mois` prennent ; sinon ils arrivent vides, et se saisissent.
-pub(crate) fn lignes_du_planning(catalogues: &R<std::sync::Arc<droit::catalogue::Catalogues>>, source: &[LignePaie], mois: Mois) -> R<Vec<LignePaie>> {
+///
+/// `nulles` : l'engagement porte une validation d'avant les mois a completer (`stock::Validation::mois_a_completer`),
+/// ecrite quand une telle ligne valait une quantite nulle et que son fichier ne gardait pas les faits d'un mois qui
+/// egalaient ces lignes : il se lit tel qu'il s'ecrivait (AGENTS.md, regle de travail 2, « Une mise a jour ne ferme
+/// jamais une compagnie »), la quantite nulle.
+pub(crate) fn lignes_du_planning(catalogues: &R<std::sync::Arc<droit::catalogue::Catalogues>>, source: &[LignePaie], mois: Mois, nulles: bool) -> R<Vec<LignePaie>> {
     let mois_de = |x: &DateDeLigne| x.jour().mois_civil();
     let mut lignes = Vec::new();
     let avec_des_jours: Vec<(&LignePaie, Vec<DateDeLigne>, Vec<DateDeLigne>)> = source
@@ -1047,10 +1053,12 @@ pub(crate) fn lignes_du_planning(catalogues: &R<std::sync::Arc<droit::catalogue:
     for (l, dedans, apres) in avec_des_jours {
         let r = catalogue.rubrique(l.rubrique(), &mois.dernier_jour())?;
         let unite = r.unite;
-        let par_dates = ligne::QuantiteDeLigne::par_dates(&r, dedans.len());
-        let quantite = match par_dates {
-            Some(q) => Some(q),
-            None => ligne::QuantiteDeLigne::nulle(unite),
+        // Vide n'est pas zero : des heures ne se deduisent pas d'un nombre de jours, la ligne arrive sans quantite, et la
+        // carte de ce mois la dit a completer tant qu'on ne l'a pas tapee ; un engagement deja valide la lit nulle, telle
+        // qu'il l'a ecrite.
+        let quantite = match ligne::QuantiteDeLigne::par_dates(&r, dedans.len()) {
+            None if nulles => ligne::QuantiteDeLigne::nulle(unite),
+            dite => dite,
         };
         lignes.push(match (l, l.avec_les_jours(dedans, apres)) {
             (_, LignePaie::Unites(x)) => LignePaie::Unites(ligne::Unites { quantite, ..x }),
@@ -3463,6 +3471,13 @@ fn unites_du_statut(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, eng: &En
 }
 
 // ------------------------------------------- le contrat qui deborde du mois
+
+/// LE CONTRAT `contrat` A-T-IL FINI AVANT LE `mois` : sa fin, dite, tombe avant le premier jour du mois. Le seul a le
+/// dire, pour l'engagement (`Engagement::fini_avant_son_mois`) comme pour sa paie ecrite
+/// (`PaieEcrite::dernier_jour_travaille`).
+pub fn contrat_fini_avant(contrat: &PeriodeOuverte, mois: Mois) -> bool {
+    contrat.fin().is_some_and(|f| f < mois.premier_jour())
+}
 
 /// LE CONTRAT `contrat` BORNE AU `mois` : la periode de paie ; refus, nommant `qui`, d'un contrat qui ne touche pas le mois.
 pub fn contrat_dans_le_mois(contrat: &PeriodeOuverte, mois: Mois, qui: &str) -> R<Periode> {

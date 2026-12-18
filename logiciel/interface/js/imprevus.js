@@ -95,7 +95,7 @@ async function attendre(test, ms) {
 
 async function allerALaCase(v) {
   if (v.mois !== MOIS_AFFICHE) allerAuMois(v.mois);
-  // La carte que la route nomme (`engagement`, son identité dans l'écran du mois).
+  // La carte que la route nomme (`engagement`, son adresse dans l'écran du mois).
   const id = JSON.stringify(v.engagement);
   const carte = () => {
     if (MOIS_AFFICHE !== v.mois || document.getElementById("engagements").classList.contains("en-lecture")) return null;
@@ -185,7 +185,7 @@ function poserLeMenu(ancre, html) {
 function peindreImprevusDesCartes() {
   const cartes = [...document.querySelectorAll("#engagements .engagement")];
   const parCarte = new Map(cartes.map((d) => [d, []]));
-  // La carte de chaque imprévu, telle que la route la nomme (`cartes`, son identité dans l'écran du mois).
+  // La carte de chaque imprévu, telle que la route la nomme (`cartes`, son adresse dans l'écran du mois).
   if (IMPREVUS) IMPREVUS.imprevus.forEach((i, k) => {
     const id = IMPREVUS.cartes && IMPREVUS.cartes[k] ? JSON.stringify(IMPREVUS.cartes[k]) : null;
     const c = id && cartes.find((d) => d.dataset.engagement === id);

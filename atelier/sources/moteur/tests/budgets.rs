@@ -137,7 +137,7 @@ fn changer_le_nom_d_un_salarie() {
 fn taper_dans_une_case_d_une_carte() {
     let racine = copie("taper");
     ouvrir(&racine, "2026-04");
-    let carte = json!({"ecrite": {"salarie": "MARCHETOT", "debut": "2026-04-07", "rang": 0}});
+    let carte = json!({"ecrite": outils::adresse_du(&racine, outils::le_mois("2026-04"), "MARCHETOT", Some("2026-04-07"))});
     let (_, c) = jouer(&racine, "enregistrer-saisie", json!({"mois": "2026-04", "carte": carte, "changements": [{"case": "spectacle", "valeur": "objet-256Z00931108"}]}));
     exactement("taper dans une case d'une carte", &c, &[(Compteur::PaiesCalculees, 1), (Compteur::FichiersOuvertsPendantUnCalcul, 0)]);
     au_plus("taper dans une case d'une carte", &c, &[(Compteur::PaiesValideesRelues, 9), (Compteur::CataloguesDesRubriques, 5)]);
@@ -145,12 +145,13 @@ fn taper_dans_une_case_d_une_carte() {
 
 /// TAPER DANS UNE CARTE VALIDEE EN MODIFICATION : l'engagement valide de Solene Marchetot du 07/04 a deja son brouillon ;
 /// une deuxieme touche, puis le mois qu'on rouvre, ne calculent que sa paie : les autres cartes la comptent validee,
-/// leurs affiches n'ont pas change ; le mois ne se calcule qu'une fois (ses relectures, et le calcul de la carte).
+/// leurs affiches n'ont pas change ; le mois ne se calcule qu'une fois (ses relectures, et le calcul de la carte), et la
+/// ligne de la carte qu'elle rend se lit avec les seules cartes de sa salariee (`CarteRendue`).
 #[test]
 fn taper_dans_une_carte_validee_en_modification() {
     let racine = copie("modifiee");
     ouvrir(&racine, "2026-04");
-    let carte = json!({"ecrite": {"salarie": "MARCHETOT", "debut": "2026-04-07", "rang": 0}});
+    let carte = json!({"ecrite": outils::adresse_du(&racine, outils::le_mois("2026-04"), "MARCHETOT", Some("2026-04-07"))});
     jouer(&racine, "enregistrer-saisie", json!({"mois": "2026-04", "carte": carte, "changements": [{"case": "spectacle", "valeur": "objet-256Z00931108"}]}));
     let lieu = "Salle des Fêtes, 42300 Roanne";
     let dates = json!(["2026-04-07", "2026-04-08"]);
@@ -161,7 +162,7 @@ fn taper_dans_une_carte_validee_en_modification() {
     ]);
     let (_, c) = jouer(&racine, "enregistrer-saisie", json!({"mois": "2026-04", "carte": carte, "changements": [{"case": "lignes", "valeur": lignes}]}));
     exactement("taper dans une carte validee en modification", &c, &[(Compteur::PaiesCalculees, 1), (Compteur::FichiersOuvertsPendantUnCalcul, 0)]);
-    au_plus("taper dans une carte validee en modification", &c, &[(Compteur::PaiesValideesRelues, 9), (Compteur::CataloguesDesRubriques, 5), (Compteur::EngagementsDUnMoisConstruits, 5)]);
+    au_plus("taper dans une carte validee en modification", &c, &[(Compteur::PaiesValideesRelues, 9), (Compteur::CataloguesDesRubriques, 5), (Compteur::EngagementsDUnMoisConstruits, 6)]);
     let o = ouvrir(&racine, "2026-04");
     au_plus("rouvrir un mois ou une carte validee est en modification", &o, &[(Compteur::PaiesCalculees, 1), (Compteur::PaiesValideesRelues, 4), (Compteur::EngagementsDUnMoisConstruits, 5)]);
 }
@@ -225,12 +226,13 @@ fn deposer_une_dsn() {
 #[test]
 fn demander_une_signature() {
     let racine = copie("signature");
-    let carte = json!({"ecrite": {"salarie": "MARCHETOT", "debut": null, "rang": 0}});
     let lignes = json!([{"rubrique": "cachet", "quantite": {"cachets": 2}, "taux": 140, "lieu": "Théâtre municipal, 39000 Lons-le-Saunier", "dates": ["2026-05-11", "2026-05-12"], "planning": []}]);
-    jouer(&racine, "enregistrer-saisie", json!({"mois": "2026-05", "carte": {"neuve": "cddu_spectacle"}, "changements": [{"case": "salarie", "valeur": "MARCHETOT"}]}));
+    let (r, _) = jouer(&racine, "enregistrer-saisie", json!({"mois": "2026-05", "carte": {"neuve": "cddu_spectacle"}, "changements": [{"case": "salarie", "valeur": "MARCHETOT"}]}));
+    let adresse = r["resultat"]["engagement"].clone();
+    let carte = json!({"ecrite": adresse});
     jouer(&racine, "enregistrer-saisie", json!({"mois": "2026-05", "carte": carte, "changements": [{"case": "spectacle", "valeur": "objet-256Z00931108"}]}));
     jouer(&racine, "enregistrer-saisie", json!({"mois": "2026-05", "carte": carte, "changements": [{"case": "lignes", "valeur": lignes}]}));
-    jouer(&racine, "valider-engagement", json!({"mois": "2026-05", "engagement": {"salarie": "MARCHETOT", "debut": "2026-05-11", "rang": 0}}));
+    jouer(&racine, "valider-engagement", json!({"mois": "2026-05", "engagement": adresse}));
     let contrats = json!([{"salarie": "MARCHETOT", "debut": "2026-05-11"}]);
     let (_, c) = jouer(&racine, "demander-signature", json!({"mois": "2026-05", "contrats": contrats}));
     exactement("demander une signature", &c, &[(Compteur::PaiesCalculees, 0)]);

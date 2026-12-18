@@ -99,6 +99,21 @@ pub fn ecrire_exercices(racine: &Path, tous: &Exercices) -> R<()> {
 
 // ------------------------------------------------------------------ la porte
 
+/// UN FICHIER D'UN MOIS CLOS QUE L'ARCHIVE DE SON EXERCICE NE PORTE PAS (`SortiesDuMois::a_ouvrir`) : son nom et
+/// l'exercice, sans chemin. Ce n'est pas une panne : le fichier n'est pas la.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PasDansLArchive {
+    pub nom: NomDeFichier,
+    pub exercice: Annee,
+}
+
+impl PasDansLArchive {
+    /// Le refus qui le dit, pour qui l'ouvre et ne sait rien en faire d'autre.
+    pub fn refus(self) -> socle::echec::Echec {
+        socle::refus!("Le fichier {} n'est pas dans l'archive de l'exercice {}.", self.nom, self.exercice)
+    }
+}
+
 /// LES SORTIES D'UN MOIS : en vrac sous `sorties/<mois>/` (son annee est ouverte), ou dans l'archive de son exercice
 /// (son annee est close), sous le meme chemin relatif a la compagnie. Ce que `config/exercices.json` dit decide, et rien
 /// d'autre. Chaque lecture d'une piece d'un mois passe par elle (`du_mois`).
@@ -165,28 +180,26 @@ impl SortiesDuMois {
     }
 
     /// LE FICHIER A OUVRIR POUR LE CHEMIN `chemin`, relatif a la compagnie, qu'une route a rendu a la page : la piece
-    /// d'un mois d'une annee close (`sorties/<mois>/…`, ou son `envoi/`) s'ouvre par sa copie (`fichier`), et se refuse
-    /// si son archive ne la porte pas ; le dossier d'un tel mois (ses sorties, son envoi) s'ouvre par la copie du mois,
-    /// et rien ne se recree en vrac ; tout autre chemin est sous la compagnie, tel quel.
-    pub fn a_ouvrir(racine: &Path, chemin: &CheminRelatif) -> R<PathBuf> {
+    /// d'un mois d'une annee close (`sorties/<mois>/…`, ou son `envoi/`) s'ouvre par sa copie (`fichier`), et n'est pas la
+    /// si son archive ne la porte pas (`PasDansLArchive`) ; le dossier d'un tel mois (ses sorties, son envoi) s'ouvre par
+    /// la copie du mois, et rien ne se recree en vrac ; tout autre chemin est sous la compagnie, tel quel. Refus : le
+    /// disque, ou la liste des exercices clos ou l'archive qui ne se lisent pas.
+    pub fn a_ouvrir(racine: &Path, chemin: &CheminRelatif) -> R<Result<PathBuf, PasDansLArchive>> {
         let Some(dossier) = chemin.parent() else {
-            return Ok(chemin.dans(racine));
+            return Ok(Ok(chemin.dans(racine)));
         };
         for annee in lire_exercices(racine)?.clos().keys() {
             for m in annee.les_mois() {
                 // Le dossier du mois lui-meme (ses sorties, son envoi) s'ouvre par sa copie, tiree de l'archive.
                 if let Some(d) = DossierDuMois::TOUS.into_iter().find(|d| d.chemin(m) == *chemin) {
-                    return Ok(d.sous(&SortiesDuMois::du_mois(racine, m)?.ecrire(|s| Ok(s.to_path_buf()))?));
+                    return Ok(Ok(d.sous(&SortiesDuMois::du_mois(racine, m)?.ecrire(|s| Ok(s.to_path_buf()))?)));
                 }
                 if let Some(d) = DossierDuMois::TOUS.into_iter().find(|d| d.chemin(m) == dossier) {
-                    return match SortiesDuMois::du_mois(racine, m)?.fichier(d, &chemin.nom())? {
-                        Some(p) => Ok(p),
-                        None => Err(socle::refus!("{} n'est pas dans l'archive de l'exercice {}.", chemin, annee)),
-                    };
+                    return Ok(SortiesDuMois::du_mois(racine, m)?.fichier(d, &chemin.nom())?.ok_or(PasDansLArchive { nom: chemin.nom(), exercice: *annee }));
                 }
             }
         }
-        Ok(chemin.dans(racine))
+        Ok(Ok(chemin.dans(racine)))
     }
 
     /// Son mois.

@@ -136,3 +136,19 @@ fn un_matricule_deja_porte_se_refuse() {
     assert_eq!(matricules.len(), 2);
     assert!(matricules.contains(&"1".to_string()) && matricules.contains(&"2".to_string()), "{:?}", matricules);
 }
+
+/// UNE CASE A PARTIES NE DIT QUE CE QUI CHANGE (un bug qui a echappe : envoyer la seule fonction du signataire effacait
+/// son prenom et son nom). Une partie que le changement ne nomme pas garde sa valeur ; une partie `null` se vide.
+#[test]
+fn une_partie_qu_on_ne_dit_pas_garde_sa_valeur() {
+    let racine = neuve("parties");
+    let signataire = |valeur: Value| json!({"nom": "entreprise", "changements": [{"case": "signataire", "valeur": valeur}], "confirme": true});
+    reussi(&route(&racine, "enregistrer-fiche", signataire(json!({"prenom_affichage": "Loïe", "nom_affichage": "Fuller", "fonction": "Gérante"})), JOUR));
+    reussi(&route(&racine, "enregistrer-fiche", signataire(json!({"fonction": "Présidente"})), JOUR));
+    let ecrit = || fiche_au::<droit::fiche::FicheEntrepriseDatee>(&lire(&racine, "config/entreprise.json"), le_jour())["signataire"].clone();
+    let s = ecrit();
+    assert_eq!((&s["prenom_affichage"], &s["nom_affichage"], &s["fonction"]), (&json!("Loïe"), &json!("Fuller"), &json!("Présidente")), "{}", s);
+    reussi(&route(&racine, "enregistrer-fiche", signataire(json!({"fonction": null})), JOUR));
+    let s = ecrit();
+    assert!(s.get("fonction").is_none() && s["prenom_affichage"] == json!("Loïe") && s["nom_affichage"] == json!("Fuller"), "{}", s);
+}

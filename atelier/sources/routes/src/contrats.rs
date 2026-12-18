@@ -134,7 +134,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Réunir en un PDF les contrats et avenants cochés, à remettre en main propre.",
         charge: &ChargeImprimer::CHARGE,
         exemple: r#"{"mois":"2026-11","contrats":[{"salarie":"SVOBODA","debut":"2026-11-02"}]}"#,
-        rend: "impression (le PDF) et son chemin, a_regarder (ce PDF, que la page ouvre), fichiers (chaque pièce partie), contrats et avenants partis",
+        rend: "phrase, fichier_ecrit (le PDF à imprimer, dans sorties/<mois>/envoi/ : son chemin, son adresse, qui se télécharge, et son dossier, qui s'ouvre ; à savoir : ce qui ne part pas), fichiers (chaque pièce partie), contrats et avenants partis",
         refus: &[CONTRAT_ECRIT, MANQUE, CASE_EXIGEE],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
@@ -842,12 +842,12 @@ fn contrats_recus(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: &Charge
     Ok(NotesRecues { phrase, notes })
 }
 
-/// Ce que rend `contrats-imprimer` : sa phrase, et ce que l'impression a ecrit.
+/// Ce que rend `contrats-imprimer` : sa phrase, le PDF a imprimer tel que sa boite le propose (`fichier_ecrit`, comme les
+/// documents du mois et l'etat des virements), et ce que l'impression a ecrit.
 #[derive(Debug, Serialize)]
 pub(crate) struct Imprimes {
     phrase: Phrase,
-    /// Le PDF a imprimer, que la page ouvre aussitot.
-    a_regarder: socle::fichiers::CheminRelatif,
+    fichier_ecrit: socle::ecran::FichierEcrit,
     #[serde(flatten)]
     impression: Impression,
 }
@@ -1464,8 +1464,12 @@ pub(crate) fn contrats_imprimer(ctx: &Contexte, compagnie: &VariablesDeLaCompagn
         .map(|x| contrat_dit(x.numero.as_ref()))
         .chain(impression.avenants.iter().map(|x| format!("{} au {}", avenant_dit(x.avenant), contrat_dit(x.numero.as_ref()))))
         .collect();
-    let phrases = [socle::phrase!("À faire signer en main propre : {} ; imprimés.", quoi.join(", "))].into_iter().chain(ecartes_dits(&pas_partis).map(|p| socle::phrase!("{}", p)));
-    Ok(Imprimes { phrase: Phrase::jointes(phrases, " "), a_regarder: impression.chemin.clone(), impression })
+    let quoi = quoi.join(", ");
+    let phrase = socle::phrase!("À imprimer, puis à faire signer en main propre : {}.", quoi);
+    // Ce qui ne part pas se dit une fois, avec le PDF (`a_savoir`).
+    let dit = format!("à imprimer, puis à faire signer en main propre ({}).", quoi);
+    let fichier_ecrit = crate::gestes::signature::pdf_a_imprimer(ctx, &impression.pdf, "Fichier écrit", dit)?.sachant(ecartes_dits(&pas_partis).into_iter().collect());
+    Ok(Imprimes { phrase, fichier_ecrit, impression })
 }
 
 /// « contrat n° 12 », ou « contrat sans numéro ».

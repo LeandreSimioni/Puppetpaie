@@ -614,7 +614,7 @@ rapproche chacun de ses déclarations par lui. En choisir un autre, ou laisser l
         // Le matricule d'une fiche neuve : le suivant, que la fiche garde comme donne d'office (`matricule_d_office` : une
         // DSN reprise qui arrive le remplace, `importation::matricules`). Un matricule saisi ou lu est garde tel quel, et
         // n'est pas d'office. L'ANCIENNETE PART DE L'EMBAUCHE, pas du jour de la fiche : la validation du premier
-        // engagement la pose (`poser_anciennete_a_l_embauche`).
+        // engagement la pose (`anciennete_a_l_embauche`).
         if plate.code_salarie.remplie().map(str::trim).is_none_or(str::is_empty) {
             let m = matricule_suivant(&lire_fichier::<FicheSalarieDatee>(ctx)?)?;
             plate.code_salarie = Some(m.clone());
@@ -1709,10 +1709,16 @@ pub(crate) fn enregistrer_fiche(ctx: &Contexte, charge: ChargeEnregistrer) -> R<
 
 /// `engagement::etats::reessayer_les_refus`, sur la compagnie relue : ce que le geste vient d'ecrire s'y lit. Tant qu'une
 /// valeur d'une fiche attend d'etre saisie de nouveau (`redire`), rien ne se calcule : les chapitres refuses se
-/// reessaient au geste qui redit la derniere.
+/// reessaient au geste qui redit la derniere. De meme tant qu'un fichier d'engagements ne se lit pas : un chapitre ne se
+/// recalcule pas sans les engagements de son salarie, et les refus se reessaient a la fiche enregistree d'apres.
 pub(crate) fn reessayer_les_refus(ctx: &Contexte, salarie: Option<&IdSalarie>) -> R<()> {
     let relu = mur::relu(ctx)?;
     let Ok(rien_n_attend) = relu.rien_n_attend() else { return Ok(()) };
+    match engagement::stock::Stock::du_dossier(&relu.racine, &relu.lu.catalogues)?.tous_les_fichiers_se_lisent() {
+        Err(e) if e.vient_du_disque() => return Err(e),
+        Err(_) => return Ok(()),
+        Ok(()) => {}
+    }
     let compagnie = engagement::variables::variables_de_la_compagnie(&relu.lu);
     let departs = envois::journal::lu(&relu.racine)?.departs;
     engagement::etats::reessayer_les_refus(&relu, &compagnie, salarie, &departs, rien_n_attend)
@@ -1721,23 +1727,49 @@ pub(crate) fn reessayer_les_refus(ctx: &Contexte, salarie: Option<&IdSalarie>) -
 fn enregistrer<F: SorteDeFiche>(ctx: &Contexte, e: Enregistrement<F::Cle>) -> R<FicheEnregistree<F::Cle>> {
     let Enregistrement { cle, changements, depuis, note, forcer, confirme } = e;
     // UNE CASE QUE SON TYPE REFUSE refuse la fiche, avec toutes les autres : rien n'est ecrit.
-    let (changements, fautes) = droit::fiche::Changements::<F::Changement>::lire(&changements).map_err(|e| e.reclasser(Classe::MalFormee))?;
+    let (changements, fautes) = droit::fiche::Changements::<F::Changement>::lire(&changements, F::montree(ctx, cle.as_ref()).as_ref()).map_err(|e| e.reclasser(Classe::MalFormee))?;
     if !fautes.is_empty() {
         return Err(fiche_refusee(F::NOM, &champs::des_fautes(F::NOM, &fautes)?)?);
     }
     // PENDANT LA DEMANDE (`crate::redire`), la saisie ne sert qu'a y repondre : chaque changement redit une case
-    // illisible de cette fiche, sinon elle refuse comme le barrage, et aucun ecrivain du moteur ne tourne.
+    // illisible de cette fiche, sinon elle refuse comme le barrage, et aucun ecrivain du moteur ne tourne. ENREGISTRER
+    // SANS RIEN CHANGER N'EST JAMAIS UNE FAUTE : une autre case renvoyee telle que la fiche la montre (vide et `null`,
+    // sa valeur, ou ce que la route `fiche` y propose, `SorteDeFiche::proposer`) ne change rien, et ne se refuse pas.
+    // Sans fiche montree (`montree`), rien ne dit ce que l'ecran montrait : la case ne se met pas de cote.
     if let Err(v) = ctx.rien_n_attend() {
         let attente = crate::redire::refus_d_attente(ctx, v)?;
         let illisibles = match F::brute(ctx, cle.as_ref()) {
             Some(b) => droit::fiche::cases_illisibles(b),
             None => Vec::new(),
         };
-        if !changements.0.iter().all(|ch| illisibles.contains(&F::case_changee(ch))) {
-            return Err(attente);
+        let montree = F::montree(ctx, cle.as_ref());
+        // La fiche telle que la route `fiche` la montre a l'ouverture : avec ce qu'elle propose dans ses cases vides.
+        let proposee = match &montree {
+            Some(m) => {
+                let mut p = m.clone();
+                F::proposer(&mut p, None)?;
+                Some(p)
+            }
+            None => None,
+        };
+        let mut a_redire = Vec::new();
+        for ch in changements.0 {
+            let k = F::case_changee(&ch);
+            if illisibles.contains(&k) {
+                a_redire.push(ch);
+                continue;
+            }
+            let (Some(montree), Some(proposee)) = (montree.as_ref(), proposee.as_ref()) else { return Err(attente) };
+            let mut apres = montree.clone();
+            F::appliquer(&mut apres, ch);
+            let comme_ecrite = F::differentes(montree, &apres).is_empty();
+            let comme_proposee = !F::differentes(proposee, &apres).contains(&k);
+            if !comme_ecrite && !comme_proposee {
+                return Err(attente);
+            }
         }
         let note = note.as_deref().map(str::trim).filter(|n| !n.is_empty());
-        return redire::<F>(ctx, cle, changements.0, note, forcer == Some(true), confirme == Some(true));
+        return redire::<F>(ctx, cle, a_redire, note, forcer == Some(true), confirme == Some(true));
     }
     let p = preparer::<F>(ctx, cle.as_ref(), |plate| {
         changements

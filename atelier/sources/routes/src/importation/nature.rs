@@ -938,7 +938,7 @@ pub(crate) fn la_dsn_fait_foi(
         // Le contrat d'un permanent : sa nature est dite, aucune piece ne l'atteste (une AEM, un certificat, un bulletin
         // du spectacle n'attestent qu'un contrat d'usage). La nature dite se recopie sur sa piece a l'import suivant :
         // elle n'en fait pas une nature attestee.
-        if !i.permanent() {
+        if !i.permanent()? {
             continue;
         }
         let arrivee = i.paies().iter().rev().find_map(|(m, p)| {

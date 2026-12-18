@@ -148,18 +148,25 @@ impl FichierEcrit {
     pub fn de(racine: &std::path::Path, fichier: &std::path::Path, titre: String, dit: String) -> crate::echec::R<FichierEcrit> {
         let chemin = crate::fichiers::CheminRelatif::sous(racine, fichier)?;
         let dossier = fichier.parent().ok_or_else(|| crate::refus!("{} n'est dans aucun dossier.", fichier.display()))?.to_path_buf();
-        let zip = fichier.extension().is_some_and(|e| e.eq_ignore_ascii_case("zip"));
-        Ok(FichierEcrit {
+        Ok(FichierEcrit::au_chemin(chemin, dossier, titre, dit))
+    }
+
+    /// Le fichier de chemin `chemin` sous la compagnie, range dans le dossier `dossier` tel qu'il s'ouvre (la copie d'un
+    /// mois d'une annee close, que `de` ne trouve pas sous la compagnie), et ce que sa boite dit (`titre`, `dit`).
+    pub fn au_chemin(chemin: crate::fichiers::CheminRelatif, dossier: std::path::PathBuf, titre: String, dit: String) -> FichierEcrit {
+        let nom = chemin.nom();
+        let zip = std::path::Path::new(nom.texte()).extension().is_some_and(|e| e.eq_ignore_ascii_case("zip"));
+        FichierEcrit {
             titre,
             dit,
             a_savoir: Vec::new(),
-            nom: crate::fichiers::NomDeFichier::du(fichier)?,
+            nom,
             adresse: adresse_du_fichier_ecrit(&chemin),
             chemin,
             telecharger: if zip { "Télécharger le zip" } else { TELECHARGER_LE_FICHIER },
             dossier,
             ouvrir: "Ouvrir le dossier",
-        })
+        }
     }
 
     /// Le meme, et ce qu'il faut savoir de lui (un message chacun, dans sa boite).

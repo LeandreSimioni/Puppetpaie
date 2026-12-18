@@ -136,7 +136,7 @@ pub fn ouvrir_pour_la_page(racine: &Path, chemin: &str, creer: bool) -> R<String
     }
     // Un chemin relatif passe par la porte des sorties d'un mois : la piece d'une annee close s'ouvre par sa copie.
     if !p.is_absolute() {
-        let a_ouvrir = documents::sorties_du_mois::SortiesDuMois::a_ouvrir(racine, &socle::fichiers::CheminRelatif::du(p)?)?;
+        let a_ouvrir = documents::sorties_du_mois::SortiesDuMois::a_ouvrir(racine, &socle::fichiers::CheminRelatif::du(p)?)?.map_err(documents::sorties_du_mois::PasDansLArchive::refus)?;
         if !a_ouvrir.starts_with(racine) {
             return ouvrir(&a_ouvrir);
         }

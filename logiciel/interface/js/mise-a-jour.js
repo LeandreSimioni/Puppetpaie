@@ -76,15 +76,40 @@
     boite.querySelector(".maj-refus").textContent = texte;
   }
 
+  // Le rythme de relecture que le moteur a dit en dernier (`relire_ms`), et la relecture prévue : une seule à la fois.
+  let relire_ms = null;
+  let prevue = null;
+  // Une relecture attend-elle déjà le retour de la fenêtre au premier plan ?
+  let auPremierPlan = false;
+  function relireDans(ms) {
+    clearTimeout(prevue);
+    prevue = setTimeout(lire, ms);
+  }
+
   async function lire() {
+    clearTimeout(prevue);
+    prevue = null;
     // A l'accueil, le plan arrive pendant que la page se pose (`PLAN_LU`, dont le refus se dit deja : cadre_bas.html) ;
     // dans une compagnie, il est lu avant que la page demande l'indicateur (js/demarrage.js).
     if (typeof PLAN_LU !== "undefined") { try { await PLAN_LU; } catch (e) { return; } }
-    const r = await window.appel(PORTES.maj, {});
+    let r = await window.appel(PORTES.maj, {});
+    // Une lecture restée sans réponse (`injoignable` : la connexion du poste a coupé celle-là) se redemande une fois ;
+    // si elle reste sans réponse, l'indicateur garde ce qu'il montrait, et relit au rythme que le moteur a dit en
+    // dernier, et quand la fenêtre revient au premier plan : il ne fait qu'informer, et ne se fige pas.
+    if (!r.ok && r.injoignable && !r.arrete) r = await window.appel(PORTES.maj, {});
+    if (!r.ok && r.injoignable && !r.arrete) {
+      if (relire_ms) relireDans(relire_ms);
+      if (!auPremierPlan) {
+        auPremierPlan = true;
+        window.addEventListener("focus", () => { auPremierPlan = false; lire(); }, { once: true });
+      }
+      return;
+    }
     if (!r.ok) { montrerLeRefus(r.refus.phrase); return; }
     boite.querySelector(".maj-refus").textContent = "";
     montrer(r.resultat);
-    if (r.resultat.relire_ms) setTimeout(lire, r.resultat.relire_ms);
+    relire_ms = r.resultat.relire_ms;
+    if (relire_ms) relireDans(relire_ms);
   }
 
   async function redemarrer() {

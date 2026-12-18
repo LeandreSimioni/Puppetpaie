@@ -1375,7 +1375,19 @@ impl EpoquesDuBareme {
                 )),
             ),
         };
-        let controle = controler(&pile, &v.fiche, &v.effectifs, &ou);
+        let mut controle = controler(&pile, &v.fiche, &v.effectifs, &ou);
+        // Le forfait social sur les contributions patronales de prevoyance n'est pas du par une compagnie de moins de onze
+        // salaries (CSS L. 137-15 : « ne sont pas assujettis à cette contribution les employeurs de moins de onze salariés
+        // au titre des contributions versées [...] pour le financement de prestations complémentaires de prévoyance » ; BOSS,
+        // assiette generale, § 480). C'est la loi, pas un choix de la compagnie : `seuils_effectif` ne controle que ce que
+        // sa surcouche ecrit, et elle n'a rien a y ecrire. L'effectif est celui du code de la securite sociale (L. 130-1 :
+        // « Au sens du présent code »), lu par `EffectifsParAnnee::atteint` comme tout seuil.
+        if let (Ok(()), Some(seuil)) = (&controle, pile.forfait_social.as_ref().map(|f| f.seuil)) {
+            match v.effectifs.atteint(seuil, v.annee) {
+                Ok(du) => pile.forfait_social_du = crate::forme_bareme::ForfaitSocialDu::de_l_effectif(du),
+                Err(pourquoi) => controle = Err(pourquoi),
+            }
+        }
         Ok(Empile { pile: Arc::new(pile), controle })
     }
 

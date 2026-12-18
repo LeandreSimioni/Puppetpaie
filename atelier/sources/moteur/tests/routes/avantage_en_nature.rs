@@ -11,7 +11,7 @@ use serde_json::json;
 use crate::outils::rejeu::{rejouer_dossier, scenario};
 use socle::grandeurs::Montant;
 
-use crate::outils::{dossier_de_test, grandeur, identite, le_mois, paie_ecrite, reussi, route, valider_la_carte};
+use crate::outils::{dossier_de_test, grandeur, adresse, le_mois, paie_ecrite, reussi, route, valider_la_carte};
 
 #[test]
 fn le_net_a_payer_ne_compte_pas_l_avantage_en_nature() {
@@ -28,7 +28,7 @@ fn le_net_a_payer_ne_compte_pas_l_avantage_en_nature() {
         {"rubrique": "cachet", "quantite": {"cachets": 2}, "taux": 150, "lieu": "Salle fictive de Rezé", "dates": ["2026-11-20", "2026-11-21"], "planning": []},
         {"rubrique": "avantage_nature", "montant": 20, "genre": "02"},
     ]);
-    let carte = json!({"ecrite": identite(&c, mois, "FULLER", None)});
+    let carte = json!({"ecrite": adresse(&c, mois, "FULLER", None)});
     reussi(&route(&c, "enregistrer-saisie", json!({"mois": "2026-11", "carte": carte, "changements": [{"case": "lignes", "valeur": lignes}]}), jour));
     reussi(&valider_la_carte(&c, mois, "FULLER", jour));
 

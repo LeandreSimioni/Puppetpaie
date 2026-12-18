@@ -19,7 +19,7 @@ use serde_json::{json, Value};
 use crate::outils::rejeu::{rejouer_dossier, scenario};
 use socle::grandeurs::{Montant, MontantUnitaire};
 
-use crate::outils::{dossier_de_test, grandeur, identite, le_mois, paie_ecrite, reussi, route, valider_la_carte};
+use crate::outils::{dossier_de_test, grandeur, adresse, le_mois, paie_ecrite, reussi, route, valider_la_carte};
 
 #[test]
 fn le_repas_et_la_nuitee_au_dela_de_leur_limite_entrent_dans_l_assiette() {
@@ -217,7 +217,7 @@ fn sous_dfs_le_remboursement_de_frais_entre_dans_l_assiette_avant_l_abattement()
         {"rubrique": "cachet", "quantite": {"cachets": 2}, "taux": 150, "lieu": null, "dates": jours, "planning": []},
         {"rubrique": "defraiement_reel", "montant": 20},
     ]);
-    let carte = json!({"ecrite": identite(&c, mois, "FULLER", None)});
+    let carte = json!({"ecrite": adresse(&c, mois, "FULLER", None)});
     reussi(&route(&c, "enregistrer-saisie", json!({"mois": "2026-11", "carte": carte, "changements": [{"case": "lignes", "valeur": lignes}]}), jour));
     reussi(&valider_la_carte(&c, mois, "FULLER", jour));
 
@@ -253,7 +253,7 @@ fn le_forfait_mobilites_durables_au_dela_de_la_limite_de_l_annee_entre_dans_le_b
         {"rubrique": "cachet", "quantite": {"cachets": 2}, "taux": 150, "lieu": null, "dates": ["2026-11-20", "2026-11-21"], "planning": []},
         {"rubrique": "forfait_mobilites_durables", "montant": 600},
     ]);
-    let carte = json!({"ecrite": identite(&c, novembre, "FULLER", None)});
+    let carte = json!({"ecrite": adresse(&c, novembre, "FULLER", None)});
     reussi(&route(&c, "enregistrer-saisie", json!({"mois": "2026-11", "carte": carte, "changements": [{"case": "lignes", "valeur": lignes}]}), "2026-11-02"));
     reussi(&valider_la_carte(&c, novembre, "FULLER", "2026-11-02"));
     let p = paie_ecrite(&c, "2026-11", "FULLER", None)["paie"].clone();
@@ -298,7 +298,7 @@ fn l_indemnite_kilometrique_suit_le_bareme_sur_les_kilometres_de_l_annee() {
         {"rubrique": "cachet", "quantite": {"cachets": 2}, "taux": 150, "lieu": null, "dates": ["2026-11-20", "2026-11-21"], "planning": []},
         {"rubrique": "indemnite_kilometrique", "quantite": {"unites": 3000}},
     ]);
-    let carte = json!({"ecrite": identite(&c, novembre, "FULLER", None)});
+    let carte = json!({"ecrite": adresse(&c, novembre, "FULLER", None)});
     reussi(&route(&c, "enregistrer-saisie", json!({"mois": "2026-11", "carte": carte, "changements": [{"case": "lignes", "valeur": lignes}]}), "2026-11-02"));
 
     // Sans vehicule : la carte ne se calcule pas, la ligne dit quoi remplir.
@@ -366,7 +366,7 @@ fn l_indemnite_kilometrique_se_compte_vehicule_par_vehicule() {
         {"rubrique": "cachet", "quantite": {"cachets": 2}, "taux": 150, "lieu": null, "dates": ["2026-11-20", "2026-11-21"], "planning": []},
         {"rubrique": "indemnite_kilometrique", "quantite": {"unites": 3000}},
     ]);
-    let carte = json!({"ecrite": identite(&c, novembre, "FULLER", None)});
+    let carte = json!({"ecrite": adresse(&c, novembre, "FULLER", None)});
     reussi(&route(&c, "enregistrer-saisie", json!({"mois": "2026-11", "carte": carte, "changements": [{"case": "lignes", "valeur": lignes}]}), "2026-11-02"));
     reussi(&valider_la_carte(&c, novembre, "FULLER", "2026-11-02"));
     let p = paie_ecrite(&c, "2026-11", "FULLER", None)["paie"].clone();
@@ -411,7 +411,7 @@ fn l_abonnement_pris_en_charge_au_dela_de_la_moitie_met_la_part_facultative_a_pa
             {"rubrique": "cachet", "quantite": {"cachets": 2}, "taux": 150, "lieu": null, "dates": ["2026-11-20", "2026-11-21"], "planning": []},
             {"rubrique": "abonnement_transport", "taux_majoration": part, "base": 86},
         ]);
-        let carte = json!({"ecrite": identite(&c, novembre, "FULLER", None)});
+        let carte = json!({"ecrite": adresse(&c, novembre, "FULLER", None)});
         reussi(&route(&c, "enregistrer-saisie", json!({"mois": "2026-11", "carte": carte, "changements": [{"case": "lignes", "valeur": lignes}]}), "2026-11-02"));
         reussi(&route(&c, "apercu", json!({"mois": "2026-11"}), "2026-11-02"))["paies"][0].clone()
     };

@@ -293,7 +293,8 @@ fn depots_ouverts(
             "Si le service de test est indisponible et que l'échéance ne peut pas attendre, le réel part avec un motif écrit (dix caractères au moins) : ce qui empêchait le test, noté au journal des dépôts.".to_string(),
         )
         .exigeant(demande.clone());
-        return (vec![test.principal()], Some(sans_test), Some(Phrase::fixe("Le réel s'ouvre quand le test de ce contenu revient conforme.")));
+        // Le geste « Envoyer sans test » dit lui-meme quand le reel part sans test : rien ne le redit.
+        return (vec![test.principal()], Some(sans_test), None);
     }
     // Une DSN reelle deja partie pour ce mois : c'est `deposer` qui le refuse (`DsnDejaDeposee`), a lui seul ; le renvoi
     // ne s'offre jamais d'avance.
@@ -1327,7 +1328,7 @@ impl DeclarationEcrite {
     /// `fichier_du_test`, `fichier_de_la_declaration`) ; ce qui suit prend le chemin resolu. Un fichier qui n'y est pas
     /// se dit introuvable (`FichierAbsent`).
     pub(crate) fn ouvrir(&self, racine: &Path) -> R<PathBuf> {
-        let p = documents::sorties_du_mois::SortiesDuMois::a_ouvrir(racine, &self.chemin())?;
+        let p = documents::sorties_du_mois::SortiesDuMois::a_ouvrir(racine, &self.chemin())?.map_err(documents::sorties_du_mois::PasDansLArchive::refus)?;
         if p.is_file() {
             return Ok(p);
         }

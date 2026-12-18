@@ -95,9 +95,9 @@ pub const ROUTES: &[Fiche] = &[
         route: Route::MessageLu,
         geste: "Noter lu un message de l'éditeur : il ne revient plus à l'ouverture.",
         charge: &crate::messages::ChargeMessageLu::CHARGE,
-        exemple: r#"{"id":"exemple"}"#,
-        rend: "id, phrase",
-        refus: &[RefusFiche { classe: Classe::Refuse, corriger: "un message que rappels rend, par son identifiant" }, FORME],
+        exemple: r#"{"numero":1}"#,
+        rend: "numero, phrase",
+        refus: &[RefusFiche { classe: Classe::Refuse, corriger: "un message que rappels rend, par son numéro" }, FORME],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
         phrase: 0,
@@ -990,16 +990,12 @@ fn rappels(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, demarrage: &Demar
         Ok((d, _)) => !d.manques.is_empty() || d.dsn.is_some() || !d.poses.is_empty(),
         Err(_) => true,
     };
-    // LES MESSAGES DE L'EDITEUR que la compagnie n'a pas lus : ils ouvrent la boite. Illisibles, ils se disent et ne
-    // ferment pas le reste.
-    let (messages, messages_illisibles) = match crate::messages::non_lus(ctx) {
-        Ok(m) => (m, None),
-        Err(e) => (Vec::new(), Some(e.phrase)),
-    };
-    let ouvrir_a_l_ouverture = !rappels.is_empty() || tout.iter().any(|e| e.a_faire_dans(courant)) || demarrage_a_quelque_chose || !messages.is_empty() || messages_illisibles.is_some();
-    let ecran = ecran_de_l_ouverture(courant, tout, &rappels, &messages, messages_illisibles.as_deref(), demarrage_se_montre)?;
-    let mut phrases: Vec<String> = messages_illisibles.iter().cloned().collect();
-    phrases.extend(messages.iter().map(crate::messages::MessageDit::en_phrase));
+    // LES MESSAGES DE L'EDITEUR qui ne sont pas lus : ils ouvrent la boite. Leur fichier illisible, aucun ne se montre, et
+    // rien d'autre ne se ferme (`compagnie::problemes::messages_non_lus`).
+    let messages = crate::messages::non_lus(ctx);
+    let ouvrir_a_l_ouverture = !rappels.is_empty() || tout.iter().any(|e| e.a_faire_dans(courant)) || demarrage_a_quelque_chose || !messages.is_empty();
+    let ecran = ecran_de_l_ouverture(courant, tout, &rappels, &messages, demarrage_se_montre)?;
+    let mut phrases: Vec<String> = messages.iter().map(crate::messages::MessageDit::en_phrase).collect();
     phrases.extend(rappels.iter().map(|r| {
         let quand = if r.quand_dit.is_empty() { String::new() } else { format!(" Échéance : {}.", r.quand_dit) };
         format!("{} ({}) : {} {}{}", r.titre, r.pastille.mots, r.question, r.detail, quand).replace("  ", " ")
@@ -1045,7 +1041,7 @@ fn rangees(courant: Mois, tout: Vec<Echeance>) -> R<(Vec<Echeance>, Vec<Echeance
     Ok((ce_mois, a_venir))
 }
 
-/// L'ECRAN DE LA BOITE DE L'OUVERTURE, dans cet ordre : les messages de l'editeur (illisibles, ils se disent en tete) ;
+/// L'ECRAN DE LA BOITE DE L'OUVERTURE, dans cet ordre : les messages de l'editeur qui ne sont pas lus, chacun son « Lu » ;
 /// ce qui est du (`rappels`), chacun ce qu'il demande, son geste et ceux de sa boite ; « Ce mois-ci » : ce qui y tombe
 /// sans qu'un rappel le dise, ou « Rien à faire » (aucun titre quand tout ce qui est du ce mois, un rappel le dit) ;
 /// « L'année qui vient », repliee, mois par mois ; et dessous, « Pour démarrer » (`demarrage` : il a quelque chose a
@@ -1057,10 +1053,8 @@ fn ecran_de_l_ouverture(
     tout: Vec<Echeance>,
     rappels: &[EcheanceDite],
     messages: &[crate::messages::MessageDit],
-    messages_illisibles: Option<&str>,
     demarrage: bool,
 ) -> R<EcranDeLOuverture> {
-    let encarts = messages_illisibles.map(|m| crate::Encart::de(socle::ecran::EtatDEcran::AFaire, "", m)).into_iter().collect();
     let mut rangs: Vec<RangDEcheance> = messages.iter().map(crate::messages::MessageDit::en_rang).collect();
     for r in rappels {
         let dit = [&r.quand_dit, &r.question, &r.detail].into_iter().filter(|l| !l.is_empty()).cloned().collect();
@@ -1094,7 +1088,7 @@ fn ecran_de_l_ouverture(
         .into_iter()
         .collect();
     let dessous = demarrage.then(|| crate::ecran::LectureDessous { route: Route::PourDemarrer, charge: ChargeDuGeste::Sans(SansCharge {}), en_tete: true }).into_iter().collect();
-    Ok(EcranRendu { encarts, rangs, replis, dessous, ..EcranRendu::vide() })
+    Ok(EcranRendu { rangs, replis, dessous, ..EcranRendu::vide() })
 }
 
 /// LES SALARIES ACTIFS DONT LA FICHE DIT QU'ILS N'ONT PAS DE NUMERO CONGES SPECTACLES (`NumeroCongesSpectacles::SansNumero`)

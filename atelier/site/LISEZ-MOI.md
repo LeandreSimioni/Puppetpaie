@@ -11,6 +11,12 @@ convention collective, par la route `convention` du même moteur, qui a la sienn
 simulation de la paie d'un intermittent, par la route `simuler-une-paie` du même moteur, qui a la sienne :
 `simulateur/LISEZ-MOI.md`).
 
+**Les conditions d'utilisation sont un seul texte** : `utilisation/index.html` est aussi ce que le logiciel montre à
+la première ouverture de son accueil, avec « J'accepte » ; le moteur prend ce fichier à sa compilation
+(`routes/src/accueil/conditions.rs`) et en lit le `<main>` : son `h1`, puis ses `h2` et leurs `p` (le `p class="pied"`
+n'en est pas). Changer un mot des conditions les fait redemander à chaque installation, à sa version suivante ; changer
+la mise en page seule, non.
+
 ## Comment il part en ligne
 
 Le serveur est celui de la compagnie UEUEUE ; c'est le déploiement de son dépôt (`ueueue-site`,

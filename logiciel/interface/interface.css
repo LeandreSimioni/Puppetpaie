@@ -622,15 +622,16 @@ button.montant-vise { border: 0; padding: 0; background: transparent; color: inh
 /* Au-dessus des montants : ce que l'aperçu a compris du contrat, rendu, jamais saisi. */
 .e-montre { margin: 0 0 2px; font-size: var(--t-detail); }
 .e-montre:empty { display: none; }
-/* UN CONTRAT SUR PLUSIEURS MOIS : un chevron au bord de la carte, du côté où il déborde ; un clic mène au mois voisin. */
+/* UN CONTRAT SUR PLUSIEURS MOIS : un chevron au bord de la carte, dedans, à un demi-pas du bord, du côté où il déborde ;
+   un clic mène au mois voisin. */
 .engagement { position: relative; }
 .chevron-pluri {
   position: absolute; top: 50%; transform: translateY(-50%); width: 18px; height: 36px; padding: 0;
   border: 1px solid var(--bord); border-radius: var(--rayon); background: var(--carte); color: var(--action);
   font-size: var(--t-partie); cursor: pointer;
 }
-.chevron-pluri.avant { left: -10px; }
-.chevron-pluri.apres { right: -10px; }
+.chevron-pluri.avant { left: calc(var(--pas) / 2); }
+.chevron-pluri.apres { right: calc(var(--pas) / 2); }
 
 .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
 .note { font-size: var(--t-detail); color: var(--discret); margin: 10px 0 0; }
@@ -747,6 +748,7 @@ details.relire[open] > summary { margin-bottom: 8px; }
 .fil-reponse { margin: calc(var(--pas) / 2) 0 0 calc(2 * var(--pas)); padding: var(--pas); background: var(--gris-leger);
   border-left: 3px solid var(--bord); border-radius: var(--rayon); }
 .fil-reponse.neuve { border-left-color: var(--action); }
+.fil-reponse > .fil-qui + div { white-space: pre-line; }
 .fil-reponse.attente { background: none; border-left-color: transparent; padding-top: 0; padding-bottom: 0; color: var(--discret); }
 
 /* LES CASES, la pièce de la charte : deux pas entre deux rangées de cases, trois entre deux colonnes ; deux groupes de

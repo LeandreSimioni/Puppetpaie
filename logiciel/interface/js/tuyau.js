@@ -29,6 +29,9 @@ let SERVEUR_PERDU = false;
 /* Ce que la page dit quand le moteur ne répond plus : la fenêtre le pose dans la page qu'elle sert (`{{PHRASES}}`). */
 const PHRASES_FENETRE = JSON.parse(document.getElementById("phrases-fenetre").textContent);
 
+/* PuppetPaie répond-il encore ? `serveurRepond`, la seule vérification de toutes les pages, est dans la cale que la
+ * fenêtre pose avant ce script (`CALE`, `moteur/src/interface/mod.rs`). */
+
 function serveurPerdu() {
   if (SERVEUR_PERDU) return;
   SERVEUR_PERDU = true;
@@ -120,10 +123,14 @@ let LU_GENERATION = 0;
  *  `classe`, sa `phrase`, ce qu'il porte `a_part`). */
 function lireReponse(d) {
   if (!d) throw new Error(PHRASES_FENETRE.lecture_absente);
-  if (!d.ok) {
-    const e = new Error(d.refus.phrase); e.detail = d.refus; throw e;
-  }
+  if (!d.ok) throw erreurDuRefus(d.refus);
   return d.resultat;
+}
+
+/** UN REFUS QU'UNE RÉPONSE REND (`refus` : sa classe, sa phrase, ce qu'il dit à part), tel que la page le dit : une erreur
+ *  qui le porte (`detail`). */
+function erreurDuRefus(refus) {
+  const e = new Error(refus.phrase); e.detail = refus; return e;
 }
 
 /** Tout ce que l'écran de `mois` lit, en une demande (partagée si elle est déjà en route) : ce qui est écrit, que
@@ -293,9 +300,11 @@ async function appelerMoteur(route, charge = {}) {
       body: JSON.stringify(charge),
     });
   } catch (e) {
-    // `fetch` ne rejette que sur un échec réseau — le serveur est parti.
-    serveurPerdu();
-    const perdu = new Error(PHRASES_FENETRE.perdu_court);
+    // `fetch` ne rejette que sur un échec réseau. Une demande sans réponse ne dit pas que PuppetPaie s'est arrêté (une
+    // connexion du poste qui coupe emporte parfois celle-là seule) : on le lui demande, et seul un PuppetPaie qui ne
+    // répond plus du tout se dit arrêté.
+    if (!(await serveurRepond())) serveurPerdu();
+    const perdu = new Error(window.phraseSansReponse(route));
     // Ce n'est pas un défaut de la page, et de toute façon le journal des
     // incidents vit derrière ce serveur-là : le rapport n'arriverait nulle
     // part. Voir `noterIncident`.
@@ -323,7 +332,12 @@ async function appelerMoteur(route, charge = {}) {
   }
   if (!d.ok && d.refus.classe === "EnvoiBride") montrerEnvoiRefuse(d.refus);
   // Les gestes que la réponse porte arrivent avec la fiche de leur route : leurs cases se dessinent depuis elle.
-  if (d.ok && route !== PORTES?.routes) await lireLesFiches(routesDesGestes(d.resultat, []));
+  if (d.ok && route !== PORTES?.routes) await lireLesFiches(routesDesGestes([d.resultat], []));
+  // APRÈS UN GESTE RENDU QUI ÉCRIT OU ENGAGE, ICI ET NULLE PART AILLEURS : le mois affiché se relit, s'il est à l'écran
+  // (`relireLeMoisAffiche`). Toute route passe par cette porte, qu'un bouton de la page, une carte ou une boîte l'appelle ;
+  // le geste a déjà refait, dans sa marche, ce qui ne disait plus vrai : relire ne calcule rien. Pas après un brouillon,
+  // ni après une lecture.
+  if (d.ok && d.relire && ["ecrit", "engage"].includes(acteDe(route)) && typeof relireLeMoisAffiche === "function") await relireLeMoisAffiche();
   return lireReponse(d);
 }
 
@@ -416,7 +430,7 @@ function noterIncident(rapport) {
       ou_dans_la_page: ouDansLaPage(),
     }),
   // Le rapport ne part pas : le serveur est parti, et la page le dit.
-  }).catch(() => serveurPerdu());
+  }).catch(() => serveurRepond().then((oui) => { if (!oui) serveurPerdu(); }));
 }
 
 /** Ce qu'on ne remonte pas : voir l'en-tête. */

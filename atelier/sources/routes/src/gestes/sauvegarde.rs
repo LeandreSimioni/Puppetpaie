@@ -62,6 +62,7 @@ pub fn sauvegarder(
         reportes: Vec::new(),
         persistant: None,
         hors_ligne: false,
+        laissee: false,
         sans_la_main: None,
     };
     // GOOGLE ABSENT POUR DE BON : le client a deja retente chaque appel (`drive::NOUVELLES_TENTATIVES`) ; apres
@@ -144,6 +145,11 @@ pub fn sauvegarder(
 
     for (dossier, fichiers) in par_dossier.iter().filter(|_| compagnie_id.is_some()) {
         let Some(cie) = compagnie_id.as_ref() else { break };
+        // LA COMPAGNIE QUITTEE (`socle::laisser`) : rien de ce qui reste n'entre a l'index, le passage suivant le reprend.
+        if socle::laisser::demande() {
+            resultat.laissee = true;
+            break;
+        }
         dire_l_avancement(&mut resultat);
         let segments = compagnie::sauvegarde::DossierDuDrive::segments(dossier.as_ref());
         let cle = compagnie::sauvegarde::DossierDuDrive::de(dossier.as_ref());
@@ -196,6 +202,10 @@ pub fn sauvegarder(
         let mut tries: Vec<&CheminRelatif> = fichiers.iter().collect();
         tries.sort();
         for relatif in tries {
+            if socle::laisser::demande() {
+                resultat.laissee = true;
+                break;
+            }
             if indisponibles_de_suite >= INDISPONIBLE_D_AFFILEE {
                 resultat.reportes.push(Reporte { quoi: relatif.to_string(), dossier: false, cause: GOOGLE_INDISPONIBLE.into() });
                 en_echec.insert(relatif.clone());
@@ -250,6 +260,44 @@ pub fn sauvegarder(
     }
 
     let maintenant = socle::temps::secondes();
+    // CE QUI RESTE EN ECHEC, D'UN PASSAGE A L'AUTRE : de quoi dire ce qui persiste (`souci`). Un echec deja indexe compte
+    // un passage de plus ; un neuf part de celui-ci.
+    let anciens: BTreeMap<String, EchecIndexe> = index.as_ref().and_then(|i| i.echecs.clone()).into_iter().flatten().collect();
+    let compter = |r: &Reporte| {
+        let cle = r.cle();
+        let e = match anciens.get(&cle) {
+            Some(a) => EchecIndexe { depuis: a.depuis.clone(), passages: a.passages + 1, cause: r.cause.clone() },
+            None => EchecIndexe { depuis: maintenant.a_la_minute(), passages: 1, cause: r.cause.clone() },
+        };
+        (cle, e)
+    };
+    // LAISSEE EN ROUTE, le passage ne conclut rien de ce qu'il n'a pas essaye : les fichiers de l'index restent ceux
+    // d'avant (le passage suivant retrouve dans le Drive, a leur empreinte, ceux deja partis), et les echecs d'avant
+    // qu'il n'a pas retentes restent tels quels. Ceux qu'il a rencontres comptent et partent chez l'editeur comme ceux
+    // d'un passage fini.
+    if resultat.laissee {
+        if !resultat.reportes.is_empty() {
+            let mut echecs = anciens.clone();
+            echecs.extend(resultat.reportes.iter().map(compter));
+            let garde = match index.clone() {
+                Some(i) => Index { echecs: Some(echecs), ..i },
+                None => Index {
+                    quand: None,
+                    racine_drive: racine_drive.to_string(),
+                    compagnie: None,
+                    dossiers: BTreeMap::new(),
+                    fichiers: BTreeMap::new(),
+                    derniere_complete: None,
+                    echecs: Some(echecs),
+                    sans_la_main: None,
+                },
+            };
+            resultat.persistant = phrase_persistante(&garde, socle::temps::secondes())?;
+            ecrire_index(racine, &garde)?;
+            noter_les_echecs(racine, &a_noter, garde.echecs.as_ref(), &mut resultat);
+        }
+        return Ok(resultat);
+    }
     // SANS LA MAIN, rien n'est parti : l'index garde ce qu'il disait (sans index, un index qui ne dit aucun passage), et
     // note la main ailleurs. Une main illisible se dit avec son detail dans ce passage, et chez l'editeur la premiere fois.
     if let Some(sans) = &resultat.sans_la_main {
@@ -290,26 +338,10 @@ pub fn sauvegarder(
     // L'index n'est ecrit qu'a la fin, et seulement pour ce qui est passe.
     let fichiers: BTreeMap<CheminRelatif, Etat> = presents.iter().filter(|(r, _)| !en_echec.contains(r)).map(|(r, e)| (r.clone(), *e)).collect();
     let quand = maintenant.a_la_minute();
-    // CE QUI RESTE EN ECHEC, D'UN PASSAGE A L'AUTRE : de quoi dire ce qui persiste (`souci`). Un passage hors ligne ne compte
-    // pas (il n'a rien essaye) : il garde les echecs tels quels. Un passage sans rien de reporte les efface. Les deux cles ne
-    // s'ecrivent que s'il y a un echec : l'index d'une sauvegarde complete reste celui d'avant.
-    let anciens: BTreeMap<String, EchecIndexe> = index.as_ref().and_then(|i| i.echecs.clone()).into_iter().flatten().collect();
-    let echecs: BTreeMap<String, EchecIndexe> = if resultat.hors_ligne {
-        anciens.clone()
-    } else {
-        resultat
-            .reportes
-            .iter()
-            .map(|r| {
-                let cle = r.cle();
-                let e = match anciens.get(&cle) {
-                    Some(a) => EchecIndexe { depuis: a.depuis.clone(), passages: a.passages + 1, cause: r.cause.clone() },
-                    None => EchecIndexe { depuis: maintenant.a_la_minute(), passages: 1, cause: r.cause.clone() },
-                };
-                (cle, e)
-            })
-            .collect()
-    };
+    // Un passage hors ligne ne compte pas (il n'a rien essaye) : il garde les echecs tels quels. Un passage sans rien de
+    // reporte les efface. Les deux cles ne s'ecrivent que s'il y a un echec : l'index d'une sauvegarde complete reste
+    // celui d'avant.
+    let echecs: BTreeMap<String, EchecIndexe> = if resultat.hors_ligne { anciens.clone() } else { resultat.reportes.iter().map(compter).collect() };
     // La derniere sauvegarde complete : celle que l'index d'avant disait deja, sinon le passage d'avant s'il etait complet.
     let derniere_complete = match &index {
         _ if echecs.is_empty() => None,

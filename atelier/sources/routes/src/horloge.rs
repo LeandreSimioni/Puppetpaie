@@ -832,13 +832,13 @@ fn jouer(d: &HorlogeFictive, p: &Pas) -> Vec<String> {
 
 /// LES ENGAGEMENTS DU MOIS SE VALIDENT, comme une compagnie bien tenue les valide : ceux qui commencent au plus tard
 /// `jusqu_au`, a `quand`, par le geste de l'ecran (la route `valider-engagement`, ses refus), sous un seul verrou, chacun
-/// designe par son identite et tel qu'il est ecrit. Rien ne part d'un engagement en saisie ; un engagement auquel il
+/// designe par son adresse et tel qu'il est ecrit. Rien ne part d'un engagement en saisie ; un engagement auquel il
 /// manque un fait attend qu'on le complete, et un refus du moteur arrete le pas, qui le dit.
 fn valider_les_engagements(d: &HorlogeFictive, le_mois: Mois, jusqu_au: Jour, quoi: &str, quand: Moment) -> Vec<String> {
     pas(d, quoi, quand, |ctx, compagnie| {
         let stock = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
         let objets = stock.du_mois(le_mois)?;
-        let ids = engagement::stock::identites(&objets);
+        let ids = stock.adresses_du_mois(le_mois)?;
         // Un mois sans saisie n'a rien a valider.
         let Some(vue) = stock.vue_du_mois(le_mois)? else { return Ok(Joue::Rien) };
         let manques = crate::mois::manques_de_la_saisie(ctx, compagnie, &vue);

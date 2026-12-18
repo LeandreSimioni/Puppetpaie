@@ -400,7 +400,7 @@ pub fn mois_rappelables_du_salarie(
     let racine = &lu.racine;
     let du_porteur = de_la_carte.and_then(|o| o.carte().numero.clone());
     let mut contrats: Vec<Objet> = de_la_carte.cloned().into_iter().collect();
-    for o in stock::Stock::du_dossier(&lu.racine, &lu.catalogues)?.contrats_du_salarie(salarie) {
+    for o in stock::Stock::du_dossier(&lu.racine, &lu.catalogues)?.contrats_du_salarie(salarie)? {
         if o.carte().numero != du_porteur {
             contrats.push(o);
         }
@@ -445,6 +445,11 @@ pub fn rappels_vises_ailleurs(
             }
         }
     };
+    // Une autre carte du salarie qui ne se lit pas peut viser un mois : ce qui en a besoin refuse en la nommant. Celle
+    // d'un autre salarie ne le regarde pas.
+    if let Some(c) = stock.refusees_du_mois(mois)?.into_iter().find(|c| c.objet.carte().salarie.as_ref() == Some(salarie) && !matches!(hors, PorteurDeRappels::Engagement(Some(p)) if p == c.objet.place)) {
+        return Err(c.refus_pour(lu, mois));
+    }
     for o in stock.du_mois(mois)? {
         if o.carte().salarie.as_ref() != Some(salarie) || matches!(hors, PorteurDeRappels::Engagement(Some(p)) if p == o.place) {
             continue;

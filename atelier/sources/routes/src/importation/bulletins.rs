@@ -842,7 +842,7 @@ fn apercu_des_pieces(ctx: &Contexte, travail: &Path, p: PiecesLues, choisie: Opt
     let mut ici: HashMap<Mois, Vec<IdentiteDePaie>> = HashMap::new();
     if !mois_a_voir.is_empty() {
         let stock = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues).map_err(|m| m.reclasser(Classe::Refuse))?;
-        for o in &stock.objets() {
+        for o in &stock.objets().map_err(|m| m.reclasser(Classe::Refuse))? {
             for m in &mois_a_voir {
                 if let Some(i) = IdentiteDePaie::d_un_engagement(o, *m, &ctx.lu.catalogues)? {
                     ici.entry(*m).or_default().push(i);

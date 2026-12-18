@@ -30,15 +30,12 @@ fn le_nir_qui_arrive_vaut_de_tout_temps_et_le_signalement_porte_le_ntt_declare()
         {"case": "departement_naissance", "valeur": "71"}, {"case": "pays_naissance", "valeur": "FR"},
         {"case": "code_nationalite_dsn", "valeur": "01"}]}});
     // Sa carte de janvier, ses cases d'un appel, puis validee.
-    let janvier = [
-        json!({"route": "enregistrer-saisie", "charge": {"mois": "2026-01", "carte": {"neuve": "cddu_spectacle"}, "changements": [
-            {"case": "salarie", "valeur": "SANSNIR"},
-            {"case": "spectacle", "valeur": "objet-256Z00931108"},
-            {"case": "lignes", "valeur": [{"rubrique": "heure", "quantite": {"heures": 10}, "taux": 23,
-                "lieu": "Atelier de la compagnie, 71100 Chalon-sur-Saône", "dates": ["2026-01-19", "2026-01-20"], "planning": []}]},
-        ]}}),
-        json!({"route": "valider-engagement", "charge": {"mois": "2026-01", "engagement": {"salarie": "SANSNIR", "debut": "2026-01-19", "rang": 0}}}),
-    ];
+    let carte = json!({"route": "enregistrer-saisie", "charge": {"mois": "2026-01", "carte": {"neuve": "cddu_spectacle"}, "changements": [
+        {"case": "salarie", "valeur": "SANSNIR"},
+        {"case": "spectacle", "valeur": "objet-256Z00931108"},
+        {"case": "lignes", "valeur": [{"rubrique": "heure", "quantite": {"heures": 10}, "taux": 23,
+            "lieu": "Atelier de la compagnie, 71100 Chalon-sur-Saône", "dates": ["2026-01-19", "2026-01-20"], "planning": []}]},
+    ]}});
     // Jusqu'a la DSN de janvier partie (la premiere `envoyer-documents`).
     let fin = gestes.iter().position(|l| l.contains("\"envoyer-documents\"")).unwrap();
     // La fiche avant la premiere carte ; sa carte apres les deux premiers engagements valides.
@@ -47,7 +44,16 @@ fn le_nir_qui_arrive_vaut_de_tout_temps_et_le_signalement_porte_le_ntt_declare()
     let mut joues: Vec<String> = gestes[..debut].iter().map(|l| l.to_string()).collect();
     joues.push(fiche.to_string());
     joues.extend(gestes[debut..apres].iter().map(|l| l.to_string()));
-    joues.extend(janvier.iter().map(|g| g.to_string()));
+    joues.push(carte.to_string());
+    // Son adresse, que le geste qui la valide nomme : celle qu'elle a apres les memes gestes, rejoues jusqu'a elle.
+    let avant = d.join("jusqu-a-la-carte");
+    std::fs::create_dir_all(avant.join("scenario")).unwrap();
+    copier(&sc.join("papiers-2025"), &avant.join("scenario/papiers-2025"));
+    std::fs::copy(sc.join("description.json"), avant.join("scenario/description.json")).unwrap();
+    std::fs::write(avant.join("scenario/gestes.jsonl"), joues.join("\n") + "\n").unwrap();
+    let (_, c0) = rejouer_dossier(&avant.join("scenario"), &avant);
+    let adresse = crate::outils::adresse_du(&c0, crate::outils::le_mois("2026-01"), "SANSNIR", Some("2026-01-19"));
+    joues.push(json!({"route": "valider-engagement", "charge": {"mois": "2026-01", "engagement": adresse}}).to_string());
     joues.extend(gestes[apres..=fin].iter().map(|l| l.to_string()));
     std::fs::write(sc.join("gestes.jsonl"), joues.join("\n") + "\n").unwrap();
     let (_, c) = rejouer_dossier(&sc, &d);

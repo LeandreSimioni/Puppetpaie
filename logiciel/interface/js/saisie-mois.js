@@ -11,7 +11,8 @@ function erreurEnClair(e) {
   return `${echapper(tete)}${lignes.length ? `<details class="discret"><summary>${echapper(motDe("en_savoir_plus"))}</summary>
     ${lignes.map((l) => `<div>${echapper(l)}</div>`).join("")}</details>` : ""}${
     htmlDeLaCaseARemplir(refus && refus.a_part ? refus.a_part.remplir : null)}${
-    htmlDeLaDemande(refus && refus.a_part ? refus.a_part.redire : null)}`;
+    htmlDeLaDemande(refus && refus.a_part ? refus.a_part.redire : null)}${
+    htmlDuRelire(refus && refus.a_part ? refus.a_part.relire : null)}`;
 }
 
 /** Un net payé : vide tant que le prélèvement à la source ne l'est pas (la paie n'est pas encore validée). */
@@ -95,6 +96,14 @@ async function chargerMois(mois, repeint = false) {
   }
   // Un mois plus récent a été demandé pendant que celui-ci arrivait : on le laisse tomber.
   if (DEMANDE_MOIS !== mois) return;
+  return poserLaSaisieDuMois(mois, r, lu, repeint);
+}
+
+/** LE MOIS `mois` POSÉ DEPUIS LA RÉPONSE `r` DE SA ROUTE DES CARTES (`saisie`) : ses cartes, ses importés, sa phrase,
+ *  puis ses autres pièces. `lu` : la lecture du mois qui porte déjà l'aperçu, ou rien (il se lit par sa pièce). Rend la
+ *  fin des lectures. */
+async function poserLaSaisieDuMois(mois, r, lu, repeint) {
+  const cible = document.getElementById("engagements");
   SAISIE = r.saisie;
   IMPORTES = r.importes;
   ROUTES_DES_CARTES = r.routes_des_cartes;
@@ -120,8 +129,34 @@ async function chargerMois(mois, repeint = false) {
   majAvisDuMois(r.demo, r.ferme_aux_neufs ? "" : r.phrase);
   dessinerMoisImporte(r.ferme_aux_neufs, r);
   document.getElementById("resultat").innerHTML = "";
-  calculerApercu(lectureDeLaPiece(lu, "apercu"));
+  calculerApercu(lu ? lectureDeLaPiece(lu, "apercu") : null);
   return Promise.allSettled([dessinerActions(mois), dessinerImprevus(mois), dessinerEtatsDesEngagements(mois)]);
+}
+
+/* « RELIRE LE MOIS » (`htmlDuRelire`, js/avance.js), sous un refus : le clic joue la route et la charge que le refus
+ * porte, comme tout geste rendu (`faireLeGeste`), après avoir demandé quoi faire d'une saisie pas encore enregistrée
+ * (`quitterLEcran`) ; le mois se pose depuis sa réponse (`poserLaSaisieDuMois`). */
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest && e.target.closest("[data-relire]");
+  if (!b) return;
+  e.preventDefault();
+  e.stopPropagation();
+  const g = { route: b.dataset.route, charge: JSON.parse(b.dataset.charge), libelle: b.textContent, cases: [], phrases: [] };
+  if (!(await quitterLEcran())) return;
+  const mois = g.charge.mois;
+  await faireLeGeste(g, {}, async (r) => {
+    const repeint = mois === MOIS_AFFICHE;
+    DEMANDE_MOIS = mois;
+    await poserLaSaisieDuMois(mois, r, null, repeint);
+  }, b);
+}, true);
+
+/** LE MOIS AFFICHÉ SE RELIT APRÈS UN GESTE RENDU (`appelerMoteur`, js/tuyau.js, la seule porte de tout geste ; et une
+ *  route servie par la ligne de commande, `apresUneEcritureDuMois`) : s'il est à l'écran, chaque pièce que la route
+ *  `mois` donne, par sa route (`chargerMois`). Un refus se dit. */
+async function relireLeMoisAffiche() {
+  if (!MOIS_AFFICHE || !engagementsALEcran()) return;
+  try { await chargerMois(MOIS_AFFICHE, true); } catch (e) { dire(e, "erreur"); }
 }
 
 /** Ce que l'écran dit d'un mois, au-dessus de ses engagements : la mention d'un mois saisi en démo et la phrase que le

@@ -488,8 +488,8 @@ pub fn lire_depot(depot: &DepotDesMisesAJour, nom: &NomDeFichier) -> R<Vec<u8>> 
     lire_depot_suivi(depot, nom, &|_, _| {}).map_err(|(_, e)| e)
 }
 
-/// CE QUI A FAIT ECHOUER UNE RECHERCHE DE MISE A JOUR, dit en un mot a l'ecran, sans alarme (`mot`) ; la phrase entiere
-/// va au journal de la mise a jour.
+/// CE QUI A FAIT ECHOUER UNE RECHERCHE DE MISE A JOUR, dit en un mot a l'editeur (`mot`) et jamais a l'ecran ; la phrase
+/// entiere va au journal de la mise a jour.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum EchecDeMiseAJour {
     HorsLigne,
@@ -501,8 +501,63 @@ pub enum EchecDeMiseAJour {
     ReglageIllisible,
 }
 
+/// CE QUE L'EDITEUR APPREND D'UNE MISE A JOUR QUI N'ABOUTIT PAS, dans un incident (`Recherche::echec_pour_l_editeur`) :
+/// ce qui l'a fait echouer, et la version visee quand on la connait. Rien de la compagnie ; la version en place est celle
+/// que porte tout incident.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct EchecPourLEditeur {
+    pub echec: EchecDeMiseAJour,
+    pub version_visee: Option<VersionDuLogiciel>,
+}
+
+/// L'echec s'ecrit par son mot (`mot`), tel que l'editeur le lit.
+impl Serialize for EchecDeMiseAJour {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        s.serialize_str(self.mot())
+    }
+}
+
+/// LES ECHECS DE MISE A JOUR DEJA NOTES pour l'editeur depuis ce processus, une fois chacun par sorte d'echec et par
+/// version visee (`noter_l_echec_pour_l_editeur`) : retenus en memoire, comme le signal de vie retient son jour, jamais
+/// dans un fichier.
+static ECHECS_NOTES: std::sync::Mutex<Vec<EchecPourLEditeur>> = std::sync::Mutex::new(Vec::new());
+
+/// UNE MISE A JOUR QUI N'ABOUTIT PAS (hors l'absence de reseau : `Recherche::echec_pour_l_editeur`) SE NOTE EN INCIDENT
+/// dans le journal de la compagnie `racine`, une fois pour tout le processus par sorte d'echec et par version visee
+/// (Leandre, 17/12/2026 : « c'est un incident pour l'editeur », #1002). Seulement dans une compagnie dont l'envoi est
+/// actif : il en part ; sinon rien ne se note ni ne se retient, et une autre compagnie ouverte ensuite le fera partir. Rien
+/// de la compagnie : le mot de l'echec et la version visee.
+pub fn noter_l_echec_pour_l_editeur(racine: &Path) -> R<()> {
+    let Some(e) = RECHERCHE.echec_pour_l_editeur() else { return Ok(()) };
+    // Le verrou est tenu jusqu'a la fin : deux passages ne notent pas le meme echec ensemble. Empoisonne, il garde sa
+    // valeur : ce qui est retenu reste juste.
+    let mut notes = match ECHECS_NOTES.lock() {
+        Ok(g) => g,
+        Err(p) => p.into_inner(),
+    };
+    if notes.contains(&e) {
+        return Ok(());
+    }
+    if crate::incidents::lire_config(racine)?.envoi_lu() != Some(true) {
+        return Ok(());
+    }
+    let resume = format!("La mise à jour n'aboutit pas : {}.", e.echec.mot());
+    let note = crate::incidents::Note {
+        nature: crate::incidents::LOGICIEL,
+        resume: &resume,
+        ou: "mise-a-jour",
+        quoi: e.echec.mot(),
+        detail: &e,
+        trace: None,
+        sans_contexte: true,
+    };
+    crate::incidents::noter(racine, &note)?;
+    notes.push(e);
+    Ok(())
+}
+
 impl EchecDeMiseAJour {
-    /// Le mot que l'ecran en dit.
+    /// Le mot qui le dit, a l'editeur.
     pub fn mot(self) -> &'static str {
         match self {
             EchecDeMiseAJour::HorsLigne => "hors ligne",
@@ -1197,6 +1252,29 @@ fn version_de_l_archive(octets: &[u8]) -> R<VersionDuLogiciel> {
 /// (`maj/fictives-pretes/fictives/`) ; `poser_les_fictives_pretes` la met en place.
 const FICTIVES_PRETES: &str = "fictives-pretes";
 
+/// CE QUI EST MIS DE COTE DE `fictives/` (`maj/fictives-avant/`) : ce qu'une livraison remplace ou retire, et un reste
+/// sous le nom d'une fictive (`installation::reste_sans_compagnie`) que la fictive recue au clic remplace. Rien n'y est
+/// efface d'emblee ; la pose de la livraison suivante (`poser_les_fictives_pretes`) le vide.
+const FICTIVES_AVANT: &str = "fictives-avant";
+
+/// LE DOSSIER `nom` DE `fictives/` MIS DE COTE (`FICTIVES_AVANT`), s'il est la ; un dossier deja mis de cote sous ce nom
+/// garde sa place, et celui-ci prend le premier nom libre (`<nom>.2`, `<nom>.3`…).
+fn mettre_de_cote(inst: &Path, nom: &NomDeFichier) -> R<()> {
+    let d = dossier_des_fictives(inst).join(nom);
+    if !d.exists() {
+        return Ok(());
+    }
+    let avant = dossier_maj(inst).join(FICTIVES_AVANT);
+    std::fs::create_dir_all(&avant).map_err(|e| socle::echec::du_disque(&avant, &e))?;
+    let mut cible = avant.join(nom);
+    let mut rang = 2;
+    while cible.exists() {
+        cible = avant.join(format!("{nom}.{rang}"));
+        rang += 1;
+    }
+    std::fs::rename(&d, &cible).map_err(|e| socle::echec::du_disque(&d, &e))
+}
+
 /// LES FICTIVES RECUES AU CLIC (`fictive_au_clic`) : l'archive des fictives deballee dans `maj/fictives-recues/fictives/`,
 /// le temps de poser celle qu'on demande ; le dossier s'efface ensuite.
 const FICTIVES_RECUES: &str = "fictives-recues";
@@ -1369,7 +1447,7 @@ fn dit_au_clic((mot, e): Rate) -> Echec {
 /// refont de leur scenario) ne recoit rien.
 pub fn fictive_au_clic(inst: &Path, demande: DemandeDeFictive, nom: &str, cles: Vec<&'static str>, attendre_la_fin: bool) -> R<AvancementDesFictives> {
     if let DemandeDeFictive::Venue(d) = &demande {
-        if dossier_des_fictives(inst).join(d).is_dir() {
+        if crate::installation::fictive_posee(&dossier_des_fictives(inst).join(d)) {
             oublier_l_issue(&demande);
             return Ok(AvancementDesFictives::fini(&demande, nom));
         }
@@ -1582,13 +1660,16 @@ fn poser_les_recues(inst: &Path, recues: &Path, demande: &DemandeDeFictive) -> R
                 }
                 let n = crate::installation::nom_dossier(&p)?;
                 let cible = poste.join(&n);
-                if cible.exists() {
+                if crate::installation::fictive_posee(&cible) {
                     continue;
                 }
+                // Un reste sous son nom (`installation::reste_sans_compagnie`) n'est pas une compagnie : il se met de
+                // cote, comme a la pose d'une livraison, et la fictive prend sa place.
+                mettre_de_cote(inst, &n)?;
                 std::fs::rename(&p, &cible).map_err(|e| socle::echec::du_disque(&cible, &e))?;
                 retenir(&n);
             }
-            if !poste.join(demandee).is_dir() {
+            if !crate::installation::fictive_posee(&poste.join(demandee)) {
                 return Err(refus("Cette compagnie fictive ne vient pas avec cette version : mettez PuppetPaie à jour, puis cliquez de nouveau."));
             }
         }
@@ -1639,7 +1720,7 @@ pub fn poser_les_fictives_pretes(inst: &Path) -> Option<String> {
     let Some(empreinte) = nouvelle.empreinte.clone() else {
         return Some("Compagnies fictives non posees : la livraison prete ne dit pas son empreinte.".to_string());
     };
-    let avant = dossier_maj(inst).join("fictives-avant");
+    let avant = dossier_maj(inst).join(FICTIVES_AVANT);
     if let Err(e) = socle::fichiers::effacer(&avant).and_then(|()| std::fs::create_dir_all(&poste).map_err(|e| socle::echec::du_disque(&poste, &e))) {
         return Some(format!("Compagnies fictives non posees : {}", e.phrase));
     }
@@ -1656,21 +1737,16 @@ pub fn poser_les_fictives_pretes(inst: &Path) -> Option<String> {
             None => marquee_comme_livree(&d, nom)?,
         })
     };
-    let ecarter = |nom: &NomDeFichier| -> R<()> {
-        let d = poste.join(nom);
-        if d.exists() {
-            std::fs::create_dir_all(&avant).map_err(|e| refus(e.to_string()))?;
-            std::fs::rename(&d, avant.join(nom)).map_err(|e| socle::echec::du_disque(&d, &e))?;
-        }
-        Ok(())
-    };
+    let ecarter = |nom: &NomDeFichier| mettre_de_cote(inst, nom);
     let mut posees = std::collections::BTreeMap::new();
     let mut dit = Vec::new();
     let mut manque = false;
     let noms_neufs: Vec<NomDeFichier> = nouvelle.posees.keys().cloned().collect();
     for nom in &noms_neufs {
         let d = poste.join(nom);
-        if d.exists() {
+        // Un reste sous son nom (`installation::reste_sans_compagnie`) n'est pas une compagnie : il s'ecarte, et la
+        // fictive se pose.
+        if crate::installation::fictive_posee(&d) {
             match a_la_livraison(nom) {
                 Ok(true) => {}
                 Ok(false) => {
@@ -1885,7 +1961,7 @@ struct Point {
     /// (`dire_l_installation`) : vide, rien a dire. Il tient tout le lancement, quelle que soit l'etape.
     installee: String,
     sans_ce_systeme: Option<VersionDuLogiciel>,
-    /// Un echec `HorsLigne` que la recherche reprendra d'elle-meme : quand (`chercher_tant_qu_il_tourne`).
+    /// Un echec que la recherche reprendra d'elle-meme : quand (`chercher_tant_qu_il_tourne`).
     nouvel_essai: Option<std::time::Instant>,
 }
 
@@ -1918,6 +1994,11 @@ const RELIRE_EN_FOND_MS: u64 = 30_000;
 /// que le logiciel tourne s'y voie.
 /// Un tour ne coute qu'une demande de `derniere.json` ; le fil dort entre deux (`chercher_tant_qu_il_tourne`).
 pub const RYTHME_A_JOUR: std::time::Duration = std::time::Duration::from_secs(5 * 60);
+
+/// LE RYTHME DES NOUVEAUX ESSAIS APRES UN ECHEC QUI N'EST PAS L'ABSENCE DE RESEAU (signature refusee, archive alteree,
+/// depot introuvable, refusee au controle) : une heure. Un tel essai peut retelecharger toute l'archive ; plus souvent, un
+/// echec durable peserait sur le reseau du poste pour rien.
+pub const RYTHME_APRES_UN_ECHEC: std::time::Duration = std::time::Duration::from_secs(60 * 60);
 
 /// LE RYTHME DES NOUVEAUX ESSAIS quand le depot ne repond pas (un logiciel qui demarre
 /// sans reseau ne reste pas « hors ligne » une fois le poste connecte). Apres le n-ieme echec, la recherche attend la
@@ -1973,10 +2054,23 @@ impl Recherche {
         self.tenu().etape
     }
 
-    /// La recherche a echoue faute de reseau (`HorsLigne`) : c'est le seul echec qu'un nouvel essai peut lever.
+    /// La recherche a echoue faute de reseau (`HorsLigne`) : ses nouveaux essais se rapprochent (`ATTENTES_HORS_LIGNE`).
     fn hors_ligne(&self) -> bool {
         let p = self.tenu();
         p.etape == Etape::Echec && p.mot == Some(EchecDeMiseAJour::HorsLigne)
+    }
+
+    /// Un echec de la recherche que l'editeur doit connaitre : tout echec, sauf l'absence de reseau (le poste qui ne capte
+    /// pas n'a rien de casse, la recherche reprend seule). L'ecran n'en montre rien (`etat`) ; l'ouverture le note en
+    /// incident (`routes::gestes::ouverture`).
+    pub fn echec_pour_l_editeur(&self) -> Option<EchecPourLEditeur> {
+        let p = self.tenu();
+        match p.mot {
+            Some(m) if p.etape == Etape::Echec && m != EchecDeMiseAJour::HorsLigne => {
+                Some(EchecPourLEditeur { echec: m, version_visee: p.version.clone() })
+            }
+            _ => None,
+        }
     }
 
     /// Ce que l'indicateur montre, tout decide ici : `etape`, `texte` (vide : rien a montrer), `detail` (la bulle),
@@ -1990,14 +2084,6 @@ impl Recherche {
         let p = self.tenu();
         let lue = p.version.as_ref().map(VersionDuLogiciel::lue);
         let nommee = |t: &str| lue.as_ref().map(|v| format!("PuppetPaie {} {}", v, t));
-        let essai = p.nouvel_essai.map(|t| {
-            let d = t.saturating_duration_since(std::time::Instant::now());
-            match d.as_secs() {
-                0 => "nouvel essai maintenant".to_string(),
-                1..=59 => "nouvel essai dans moins d'une minute".to_string(),
-                _ => format!("nouvel essai dans {} min", socle::temps::ecrit::minutes_commencees_dites(d)),
-            }
-        });
         let (texte, detail, barre, progression): (&str, Option<String>, bool, Option<Coefficient>) = match p.etape {
             Etape::Aucune => ("", None, false, None),
             Etape::Recherche => ("Recherche de mise à jour…", None, false, None),
@@ -2032,30 +2118,24 @@ impl Recherche {
                 false,
                 None,
             ),
-            Etape::Echec => (
-                "",
-                Some(match (&lue, &essai) {
-                    (Some(v), Some(e)) => format!("Cette version reste en service ; PuppetPaie {} se prépare dès que le réseau revient : {}.", v, e),
-                    (None, Some(e)) => format!("Cette version reste en service ; la recherche reprend dès que le réseau revient : {}.", e),
-                    (Some(v), None) => format!("Cette version reste en service ; PuppetPaie {} se prépare de nouveau au prochain lancement.", v),
-                    (None, None) => "Cette version reste en service ; la recherche reprend au prochain lancement.".into(),
-                }),
-                false,
-                None,
-            ),
+            // L'ecran ne connait que deux etats, a jour ou une version a installer (Leandre, 17/12/2026 : « Si on ne capte
+            // pas, on est a jour », « c'est un incident pour l'editeur. La personne qui utilise le logiciel, elle n'a pas
+            // besoin de le lire », #1002) : la version en place reste en service, la recherche reprend seule (apres
+            // `ATTENTES_HORS_LIGNE` sans reseau, `RYTHME_APRES_UN_ECHEC` sinon : `chercher_tant_qu_il_tourne`), et ce qui
+            // a echoue part a l'editeur (`echec_pour_l_editeur`).
+            Etape::Echec => ("Logiciel à jour", None, false, None),
         };
         // A jour, la version en place se lit a cote : c'est la derniere publiee.
-        let texte = match (p.mot, &lue) {
-            (Some(m), _) if p.etape == Etape::Echec => format!("Mise à jour : {}", m.mot()),
-            (_, Some(v)) if p.etape == Etape::AJour => format!("{} · version {}", texte, v),
+        let texte = match &lue {
+            Some(v) if p.etape == Etape::AJour => format!("{} · version {}", texte, v),
             _ => texte.to_string(),
         };
         let en_cours = matches!(p.etape, Etape::Recherche | Etape::Telechargement | Etape::Preparation);
         let relire_ms = if en_cours {
             Some(RELIRE_EN_COURS_MS)
-        } else if p.etape == Etape::Echec && p.nouvel_essai.is_some() {
+        } else if p.etape == Etape::Echec && p.nouvel_essai.is_some() && p.mot == Some(EchecDeMiseAJour::HorsLigne) {
             Some(RELIRE_EN_ATTENTE_MS)
-        } else if p.etape == Etape::AJour {
+        } else if p.etape == Etape::AJour || (p.etape == Etape::Echec && p.nouvel_essai.is_some()) {
             Some(RELIRE_EN_FOND_MS)
         } else {
             None
@@ -2380,9 +2460,10 @@ pub fn chercher_en_fond() {
 /// - « a jour » : un tour calme (`verifier_en`) toutes les `rythme` (`RYTHME_A_JOUR`). Une version publiee
 ///   entre-temps est trouvee, telechargee et preparee ; l'indicateur passe a « Redemarrer pour mettre a jour ». Rien ne
 ///   s'installe : elle attend le redemarrage ;
-/// - « prete », ou un echec qu'un nouvel essai ne leverait pas (signature refusee, archive alteree, depot introuvable) :
-///   la boucle s'arrete. Une version prete ne se remplace pas sous le bouton « Redemarrer » : le clic installe celle que
-///   l'indicateur nomme, et le lancement d'apres recherche de nouveau (une plus recente s'y trouve en un tour).
+/// - un autre echec (signature refusee, archive alteree, depot introuvable, refusee au controle) : un nouvel essai, calme,
+///   toutes les `RYTHME_APRES_UN_ECHEC` (une publication corrigee entre-temps se trouve ainsi sans relancer) ;
+/// - « prete » : la boucle s'arrete. Une version prete ne se remplace pas sous le bouton « Redemarrer » : le clic installe
+///   celle que l'indicateur nomme, et le lancement d'apres recherche de nouveau (une plus recente s'y trouve en un tour).
 ///
 /// Le journal de la mise a jour recoit chaque tour dont la phrase change (pas une ligne par tour). Bloquante : a lancer
 /// dans un fil.
@@ -2408,6 +2489,12 @@ pub fn chercher_tant_qu_il_tourne(inst: &Path, cles: &[&str], suivi: &Recherche,
                 calme = false;
                 suivi.tenu().nouvel_essai = Some(std::time::Instant::now() + a);
                 a
+            }
+            Etape::Echec => {
+                n = 0;
+                calme = true;
+                suivi.tenu().nouvel_essai = Some(std::time::Instant::now() + RYTHME_APRES_UN_ECHEC);
+                RYTHME_APRES_UN_ECHEC
             }
             _ => return,
         };

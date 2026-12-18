@@ -45,7 +45,7 @@ use crate::variables::VariablesDeLaCompagnie;
 
 use crate::calcul::LigneCotisation;
 use droit::forme_bareme::{
-    IdDeCotisation, APEC_T1, APEC_T2, ATMP, AUTRES_1, AUTRES_2, AUTRES_3, AUTRES_4, CCN, CET, CONGES_SPEC, FCAP, PARITARISME, PREVOYANCE, RETRAITE_T1, THALIE, THALIE_TB, VERSEMENT_MOBILITE,
+    IdDeCotisation, APEC_T1, APEC_T2, ATMP, AUTRES_1, AUTRES_2, AUTRES_3, AUTRES_4, CCN, CET, CONGES_SPEC, FCAP, PARITARISME, PREVOYANCE, RETRAITE_T1, THALIE, THALIE_TB, VERSEMENT_MOBILITE, FORFAIT_SOCIAL,
 };
 use crate::ecarts_connus::Constat;
 use crate::importe::{CotisationImprimee, Importe, LogicielDUnBulletin, PaieVersee};
@@ -174,7 +174,8 @@ impl RegroupementDeComparaison {
     /// l'employeur » (arrete du 25/02/2016, art. 3), quand la ligne n'a pas de part salariale : `Autres`. La caisse des
     /// Conges Spectacles y va aussi au bulletin ; la comparaison ne l'y range que si le bulletin importe ne l'imprime pas
     /// a part (`REPLIS`). Thalie Sante, que la table de lecture des bulletins ne lit pas a part, s'y compare toujours.
-    pub const DE_L_EMPLOYEUR_SEUL: [IdDeCotisation; 5] = [AUTRES_1, AUTRES_2, AUTRES_3, AUTRES_4, VERSEMENT_MOBILITE];
+    /// Le forfait social aussi, que l'arrete y nomme (« le forfait social »).
+    pub const DE_L_EMPLOYEUR_SEUL: [IdDeCotisation; 6] = [AUTRES_1, AUTRES_2, AUTRES_3, AUTRES_4, VERSEMENT_MOBILITE, FORFAIT_SOCIAL];
     /// Les cotisations de la convention (FNAS, FCAP, paritarisme), sur une ligne du modele : `Convention`.
     pub const DE_LA_CONVENTION: [IdDeCotisation; 3] = [CCN, FCAP, PARITARISME];
     /// Les tranches de l'Apec, sur une ligne du modele : `Apec`.
@@ -522,7 +523,7 @@ pub fn comparer(lu: &Arc<LuDeLaCompagnie>, aujourdhui: Jour, compagnie: &Variabl
             }
             let logiciel = p.bulletin.as_ref().and_then(|b| b.logiciel.clone());
             let mut suivi = Suivi::default();
-            let mut ecarts = refaire(lu, aujourdhui, compagnie, imp, mois, p, nature, jours_comptes, &[], None, &mut suivi, rien_n_attend).and_then(|r| confronter(&r, p, mois, &mut suivi));
+            let mut ecarts = jours_comptes.clone().and_then(|j| refaire(lu, aujourdhui, compagnie, imp, mois, p, nature, j, &[], None, &mut suivi, rien_n_attend)).and_then(|r| confronter(&r, p, mois, &mut suivi));
             // UNE PAIE QUI RETOMBE EXACTEMENT SUR DES ECARTS CONNUS se refait, en memoire, aux taux que l'ancien logiciel a
             // appliques a ces lignes-la (`Contexte::avec_les_taux_appliques`), et se compare tout de nouveau : ce qui en
             // retombe (la prevoyance patronale dans l'assiette de la CSG, les nets) ne sonne pas, ce qui s'ecarte encore
@@ -530,7 +531,7 @@ pub fn comparer(lu: &Arc<LuDeLaCompagnie>, aujourdhui: Jour, compagnie: &Variabl
             if ecarts.is_ok() && !suivi.appliques.is_empty() {
                 let appliques = std::mem::take(&mut suivi.appliques);
                 let mut refait = Suivi::default();
-                ecarts = refaire(lu, aujourdhui, compagnie, imp, mois, p, nature, jours_comptes, &appliques, None, &mut refait, rien_n_attend).and_then(|r| confronter(&r, p, mois, &mut refait));
+                ecarts = jours_comptes.clone().and_then(|j| refaire(lu, aujourdhui, compagnie, imp, mois, p, nature, j, &appliques, None, &mut refait, rien_n_attend)).and_then(|r| confronter(&r, p, mois, &mut refait));
                 let mut connus = std::mem::take(&mut suivi.connus);
                 for k in refait.connus.drain(..) {
                     if !connus.contains(&k) {
@@ -565,16 +566,18 @@ pub fn calculee(lu: &Arc<LuDeLaCompagnie>, aujourdhui: Jour, compagnie: &Variabl
             false => socle::refus!("l'engagement importé n'a pas de paie en {}", mois),
         });
     };
-    refaire(lu, aujourdhui, compagnie, imp, mois, p, nature, jours_comptes, &[], rappels, &mut Suivi::default(), rien_n_attend).map(|r| r.paie)
+    refaire(lu, aujourdhui, compagnie, imp, mois, p, nature, jours_comptes?, &[], rappels, &mut Suivi::default(), rien_n_attend).map(|r| r.paie)
 }
 
 /// Les paies de l'engagement importe `imp` que ce moteur refait : chacune avec son mois, la nature du contrat et le
 /// nombre de jours travailles que les pieces comptent pour le mois (`Importe::activite_du_mois`, la seule regle). UN CONTRAT DONT LA NATURE RESTE A DIRE
 /// (sans `nature`, celui d'un permanent : `import::nature`) n'en a aucune : une nature ne se devine pas (regle 6) ; ses
 /// paies se refont une fois sa nature dite.
-fn saisies_refaites(imp: &Importe) -> Vec<(Mois, &PaieVersee, NatureDeContrat, Option<socle::grandeurs::Jours>)> {
+/// Ses jours comptes se lisent avec sa nature (`Importe::activite_du_mois`) : une nature que le moteur ne connait pas
+/// refuse sur chaque paie, que sa comparaison dit non faite.
+fn saisies_refaites(imp: &Importe) -> Vec<(Mois, &PaieVersee, NatureDeContrat, R<Option<socle::grandeurs::Jours>>)> {
     let paies = imp.paies();
-    imp.nature().into_iter().flat_map(|nature| paies.iter().map(move |(&mois, p)| (mois, p, nature, imp.activite_du_mois(mois).jours))).collect()
+    imp.nature().into_iter().flat_map(|nature| paies.iter().map(move |(&mois, p)| (mois, p, nature, imp.activite_du_mois(mois).map(|a| a.jours)))).collect()
 }
 
 /// L'AT/MP QUE LE BULLETIN IMPRIME (son taux employeur, son montant, sa base), quand il en imprime un taux ou un montant
@@ -604,11 +607,11 @@ pub fn annees_du_taux_atmp_a_dire(ctx: &Contexte, an: socle::mois::Annee) -> R<s
         return Ok(annees);
     }
     let Some(stock) = de_cote(crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues))? else { return Ok(annees) };
-    let objets = stock.objets();
+    let Some(objets) = de_cote(stock.objets())? else { return Ok(annees) };
     // Chaque annee se juge une fois, a sa premiere paie qui demanderait le taux.
     let mut jugees = std::collections::BTreeSet::new();
     for o in objets.into_iter().filter(|o| o.fichier < debut) {
-        let Some(Some(imp)) = de_cote(crate::importe::Importe::de(o))? else { continue };
+        let Some(imp) = crate::importe::Importe::de(o) else { continue };
         for (mois, p, ..) in saisies_refaites(&imp) {
             let y = mois.annee();
             if y >= an || jugees.contains(&y) || p.cotisations.as_deref().is_none_or(|c| atmp_du_bulletin(c).is_some()) {

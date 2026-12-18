@@ -33,21 +33,11 @@ async function relireEtatApresUneEcriture() {
   poserEtat(await appelerMoteur(PORTES.etat));
 }
 
-/** Le bandeau : les erreurs de configuration, et ce qui manque pour payer aujourd'hui. */
+/** Le bandeau : le nom de la compagnie ouverte (`compagnie` de la route etat), et rien d'autre ; qui en gère
+ *  plusieurs sait dans laquelle il est. */
 function peindreEtatGlobal() {
-  // Une option VIDE en tete, et c'est elle le defaut. Un deroulant montre
-  // toujours quelque chose : sans elle, le premier spectacle de la liste a
-  // l'air choisi alors que personne ne l'a choisi -- et il porte le numero
-  // d'objet qui part en DSN. Un mois porte d'ailleurs plusieurs spectacles :
-  // c'est l'engagement qui dit le sien, pas le mois.
   const c = ETAT.bandeau;
-  // Les erreurs de configuration, comptées par le moteur (`bandeau` de la route etat).
-  // Le nom de la compagnie ouverte (`compagnie`), en tête : qui en gère plusieurs sait dans laquelle il est.
-  const html = `
-    ${c.compagnie ? `<div><strong>${echapper(c.compagnie)}</strong></div>` : ""}
-    ${pastilleDeLEtat(c.erreurs)}
-    ${c.pour_payer ? `<div>${echapper(c.pour_payer)}</div>` : ""}
-    ${c.a_redire ? `<div>${echapper(c.a_redire)}${htmlDeLaDemande(c.redire, "secondaire")}</div>` : ""}`;
+  const html = c.compagnie ? `<div><strong>${echapper(c.compagnie)}</strong></div>` : "";
   const el = document.getElementById("etat-global");
   if (el.dataset.peint !== html) { el.dataset.peint = html; el.innerHTML = html; }
 }
@@ -114,7 +104,7 @@ demarrer().catch((e) => {
 });
 
 /* UNE VALEUR D'UNE FICHE QUI NE SE LIT PLUS : ce qui la demande refuse là où il tombe, avec le geste qui ouvre la
-   demande (`redire` : le bandeau, la pièce à part d'un refus, une carte à compléter, un rang), et ce geste seul l'ouvre.
+   demande (`redire` : la pièce à part d'un refus, une carte à compléter, un rang), et ce geste seul l'ouvre.
    La boîte lit la route et la charge que ce geste porte (`redire.route`, `redire.charge`), et montre la première valeur
    qu'elle rend — sa phrase, sa case dessinée comme dans sa fiche (`caseDeRoute`) — et la redit par `enregistrer-fiche`,
    avec la charge que la route donne : la case saisie, ou vide exprès. Puis la suivante ; quand il n'en reste aucune, la

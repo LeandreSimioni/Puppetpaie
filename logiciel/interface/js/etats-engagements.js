@@ -6,9 +6,6 @@
    rien ne part d'un clic sans sa boîte. */
 "use strict";
 
-let ETATS_ENGAGEMENTS = null;      // les lignes d'`etat-par-engagement`, par identité d'engagement ; null = pas lu
-let ETATS_REFUS = null;            // son refus (`refusDe`), quand `etat-par-engagement` a refusé ; null sinon
-
 /* LES TROIS CARRÉS DE LA LIGNE VALIDÉE : DPAE, Contrat, Documents. Le moteur
    rend chacun (`etat-par-engagement`, `carres`) : son nom, sa couleur, ce qui
    reste en un mot, sa phrase et le geste qu'ouvre un clic. La page les
@@ -54,22 +51,21 @@ function brancherRecu(div) {
   });
 }
 
-/** Lit `etat-par-engagement` et le pose sur les cartes (`peindreEtats`, `js/carte.js`). Un refus se dit, et chaque
- *  carte écrite le redit à la place de ses gestes. */
+/** Lit `etat-par-engagement` et le pose sur les cartes (`peindreEtats`, `js/carte.js`) : la ligne de chaque engagement
+ *  sur sa carte. Un refus se dit, et chaque carte écrite le redit à la place de ses gestes. */
 async function dessinerEtatsDesEngagements(mois) {
-  if (!mois) { ETATS_ENGAGEMENTS = null; ETATS_REFUS = null; peindreEtats(); return; }
+  if (!mois) return;
+  let lignes;
   try {
     const r = await lirePiece(mois, "etats_des_engagements");
-    ETATS_ENGAGEMENTS = new Map();
-    r.engagements.forEach((l) => { ETATS_ENGAGEMENTS.set(JSON.stringify(l.engagement), l); });
-    ETATS_REFUS = null;
+    lignes = new Map(r.engagements.map((l) => [JSON.stringify(l.engagement), l]));
     peindreNonActifs(r.non_actifs);
   } catch (e) {
-    ETATS_ENGAGEMENTS = null;
-    ETATS_REFUS = e;
     dire(e, "erreur");
+    peindreEtats({ refus: e });
+    return;
   }
-  peindreEtats();
+  peindreEtats({ lignes });
 }
 
 /* UN ENGAGEMENT MODIFIÉ APRÈS UN ENVOI : la ligne que le moteur écrit (« Modifié le 12/11, après l'envoi du contrat »,
@@ -172,7 +168,8 @@ async function boiteDpae(action) {
     const choisies = parts();
     if (!choisies.length) return;
     const rendre = occupe(bouton);
-    await ouvrirGeste({ ...g, charge: { ...g.charge, engagements: choisies } }, mois);
+    // La boîte du dépôt prend la place de celle-ci : le test et le réel partent d'elle seule.
+    await ouvrirLEcranEnBoite({ ...g, charge: { ...g.charge, engagements: choisies } }, { aLaPlace: true });
     rendre();
   };
 }

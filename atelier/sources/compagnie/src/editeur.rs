@@ -1,8 +1,10 @@
 //! Le canal vers l'editeur : le POST JSON vers le serveur de l'editeur, pour les incidents
-//! (`rapport`), « Un probleme, une idee ? » (`retour`, `reponses`) et le nombre de paies de l'annee (`paies`).
+//! (`rapport`), « Un probleme, une idee ? » (`retour`, `reponses`), les messages de l'editeur (`messages`), le nombre de
+//! paies de l'annee (`paies`) et le signal de vie (`vie`).
 //!
 //! CHAQUE ACTION A SES FORMES : ce qui part (une structure `serde`, ecrite en JSON ASCII par `socle::json_ascii`) et ce
-//! que le serveur rend (`Identite`, `Rapport`, `Retour`, `Reponses`, `Paies` ; un refus du serveur, `{"erreur"}`), lu par
+//! que le serveur rend (`Identite`, `Rapport`, `Retour`, `Reponses`, `Messages`, `Paies`, `Vie` ; un refus du serveur,
+//! `{"erreur"}`), lu par
 //! `socle::forme`. Les formes sont celles du serveur (`infra/filet/filet_serveur.py` du site de l'editeur, `do_POST`).
 //!
 //! Le PAQUET SOUDE, bride pour toujours (`bridage::paquet_soude`) ne garde que
@@ -211,6 +213,36 @@ pub struct Paies {
     pub paies: usize,
 }
 
+/// LE NUMERO D'UN MESSAGE DE L'EDITEUR : celui du ticket `message` qui le porte chez l'editeur (`messages_du_poste` de
+/// `infra/filet/filet_serveur.py`), un entier, ecrit et lu tel quel. Le poste retient par lui ceux qu'il garde deja.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(transparent)]
+pub struct NumeroDeMessage(u64);
+
+impl std::fmt::Display for NumeroDeMessage {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}", self.0)
+    }
+}
+
+/// `POST /messages` : les messages de l'editeur en diffusion pour ce poste, chaque fois tous (le poste retient ceux qu'il
+/// a deja).
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Messages {
+    pub messages: Vec<MessageDuServeur>,
+}
+
+/// Un message de l'editeur, tel que le serveur le rend : son numero, son texte tel que l'editeur l'a ecrit, et son jour
+/// (la creation du ticket, `AAAA-MM-JJ`).
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MessageDuServeur {
+    pub numero: NumeroDeMessage,
+    pub texte: String,
+    pub le: socle::date::Jour,
+}
+
 /// `POST /vie` : le serveur a note que ce poste s'est servi du logiciel ce jour-la (`signal_de_vie`).
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -226,6 +258,13 @@ struct RefusDuServeur {
 }
 
 // ------------------------------------------------------------------ ce qui part
+
+/// `POST /vie` et `POST /messages` portent la version installee ; elle ne s'ecrit pas quand `VERSION` ne se lit pas.
+#[derive(Serialize)]
+struct VersionDuPoste<'a> {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    version: Option<&'a crate::maj::VersionDuLogiciel>,
+}
 
 /// `POST /poste` ne porte rien.
 #[derive(Serialize)]
@@ -493,9 +532,15 @@ impl Client {
         self.post_du_poste("paies", CompteDesPaies { annee, paies }, DELAI)
     }
 
-    /// Le signal de vie du poste (`signal_de_vie`) : le numero du poste, rien d'autre.
-    pub fn signaler_la_vie(&self) -> Result<Vie, ErreurFilet> {
-        self.post_du_poste("vie", Rien {}, DELAI)
+    /// Le signal de vie du poste (`signal_de_vie`) : le numero du poste et sa version, rien d'autre.
+    pub fn signaler_la_vie(&self, version: Option<&crate::maj::VersionDuLogiciel>) -> Result<Vie, ErreurFilet> {
+        self.post_du_poste("vie", VersionDuPoste { version }, DELAI)
+    }
+
+    /// `POST /messages` : les messages de l'editeur pour ce poste (`problemes::relever_messages`) ; partent le numero du
+    /// poste et sa version, rien d'autre.
+    pub fn messages(&self, version: Option<&crate::maj::VersionDuLogiciel>) -> Result<Messages, ErreurFilet> {
+        self.post_du_poste("messages", VersionDuPoste { version }, DELAI)
     }
 
     /// Un message au developpeur (`problemes::Corps`) : un texte, des incidents et des captures ; le delai est plus long.

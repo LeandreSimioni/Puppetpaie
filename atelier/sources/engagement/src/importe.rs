@@ -949,21 +949,13 @@ pub fn motif_a_dire(carte: &Carte, pieces: &Pieces) -> R<bool> {
 #[derive(Debug, Clone)]
 pub struct Importe {
     objet: Objet,
-    /// Le contrat d'un permanent : paye au mois, ou de nature encore a dire ; lu une fois, avec sa nature.
-    permanent: bool,
 }
 
 impl Importe {
-    /// L'engagement `o` s'il est importe ; une nature dite que le moteur ne connait pas se refuse.
-    pub fn de(o: Objet) -> R<Option<Importe>> {
-        if !o.est_importe() {
-            return Ok(None);
-        }
-        let mut i = Importe { objet: o, permanent: true };
-        if let Some(n) = i.nature() {
-            i.permanent = n.proprietes()?.mensuelle();
-        }
-        Ok(Some(i))
+    /// L'engagement `o` s'il est importe. Rien ne s'y lit encore : une nature que le moteur ne connait pas se refuse a
+    /// qui la lit (`permanent`), sur cet engagement seul.
+    pub fn de(o: Objet) -> Option<Importe> {
+        o.est_importe().then_some(Importe { objet: o })
     }
 
     /// L'engagement tel qu'il est ecrit.
@@ -1039,13 +1031,14 @@ impl Importe {
     /// autre finit avec la paie. `None` : ni l'engagement ni la paie ne disent son debut. Sa paie dans les mots du moteur
     /// (`paie`) et la saisie que la comparaison refait (`ecarts`) le lisent.
     pub(crate) fn contrat_de_la_paie(&self, p: &PaieVersee) -> R<Option<PeriodeOuverte>> {
+        let permanent = self.permanent()?;
         Ok(Some(match (self.carte().contrat()?, p.periode) {
-            (Some(c), _) if c.fin().is_some() || self.permanent() => c,
+            (Some(c), _) if c.fin().is_some() || permanent => c,
             (Some(c), paie) => match paie.and_then(|o| o.fin()) {
                 Some(fin) => c.fermee_au(fin)?.into(),
                 None => c,
             },
-            (None, Some(o)) if self.permanent() => o.sans_fin(),
+            (None, Some(o)) if permanent => o.sans_fin(),
             (None, Some(o)) => o,
             (None, None) => return Ok(None),
         }))
@@ -1068,12 +1061,12 @@ impl Importe {
     /// `atelier/reference/sources/suspension-non-remuneree/net-entreprises-fiche2640-volumes-activite-s21g00-53-20260929.txt`), et les « Jours » que
     /// son bulletin imprime comptent le calendrier (« Jours 31,00 » en decembre, cumul 365 sur l'annee : bulletins de
     /// l'Hotel de Bourgogne, ticket #769), non les jours travailles qu'une paie faite ici compte ; ils restent vides.
-    pub fn activite_du_mois(&self, mois: Mois) -> ActiviteDuMois {
+    pub fn activite_du_mois(&self, mois: Mois) -> R<ActiviteDuMois> {
         let a = activite_du_mois(mois, self.paies().get(&mois), self.contrat(), self.carte().debut, self.carte().fin);
-        match self.permanent() {
+        Ok(match self.permanent()? {
             true => ActiviteDuMois { jours: None, ..a },
             false => a,
-        }
+        })
     }
 
     /// La nature dite (l'engagement) ou attestee (la piece), sinon le contrat d'usage que la derniere DSN deposee qui
@@ -1088,9 +1081,13 @@ impl Importe {
         self.nature().is_none()
     }
 
-    /// Le contrat d'un permanent : paye au mois, ou de nature encore a dire.
-    pub fn permanent(&self) -> bool {
-        self.permanent
+    /// Le contrat d'un permanent : paye au mois, ou de nature encore a dire. Refus : sa nature dite n'est pas une que le
+    /// moteur connait (le refus reste sur cet engagement, a qui le lit).
+    pub fn permanent(&self) -> R<bool> {
+        match self.nature() {
+            Some(n) => Ok(n.proprietes()?.mensuelle()),
+            None => Ok(true),
+        }
     }
 
     /// LE CONTRAT D'USAGE QUI CONTINUE ICI : le dernier mois verse par l'ancien logiciel, quand le contrat que la DSN
@@ -1098,34 +1095,59 @@ impl Importe {
     /// Les mois qui suivent se paient ici, sous le numero et les dates que cette DSN lui a donnes (regle 4). Un contrat
     /// qu'une AEM atteste est fini (l'AEM se remet a la fin du contrat) ; un contrat paye au mois a sa propre reprise,
     /// sa nature dite (`import::nature`) ; sans numero, rien ne se reprend.
-    pub fn continue_apres(&self) -> Option<Mois> {
-        let dernier = *self.paies().keys().max()?;
+    pub fn continue_apres(&self) -> R<Option<Mois>> {
+        let Some(&dernier) = self.paies().keys().max() else { return Ok(None) };
         let apres = self.carte().fin.is_some_and(|f| f.mois_civil() > dernier);
         let par_aem = self.contrat().is_some_and(|c| c.atteste_par == Attestation::Aem);
-        let continue_ = apres && !par_aem && !self.permanent() && self.carte().numero.is_some();
-        continue_.then_some(dernier)
+        // Le permanent ne se lit que s'il decide : un contrat fini avant, atteste par AEM ou sans numero ne continue pas.
+        let continue_ = apres && !par_aem && self.carte().numero.is_some() && !self.permanent()?;
+        Ok(continue_.then_some(dernier))
+    }
+
+    /// PEUT-IL TOUCHER `mois` ? Sans rien lire de sa nature : verse ce mois, ou entre son debut et sa fin (son debut, sans
+    /// fin). Ce que `mois` rend est dans ces mois-la : qui cherche ceux d'un mois ne lit que les engagements qui le
+    /// peuvent, et la nature illisible d'un autre ne le regarde pas.
+    fn peut_toucher(&self, mois: Mois) -> bool {
+        if self.paies().contains_key(&mois) {
+            return true;
+        }
+        let Some(debut) = self.carte().debut.map(|j| j.mois_civil()) else { return false };
+        match self.carte().fin {
+            Some(fin) => debut <= mois && mois <= fin.mois_civil(),
+            None => mois == debut,
+        }
+    }
+
+    /// LE REFUS `e` DE CET ENGAGEMENT IMPORTE, qui le nomme (`stock::qui_de_l_objet`) : il ne se montre pas, les autres se
+    /// lisent.
+    pub fn refus(&self, lu: &LuDeLaCompagnie, e: socle::echec::Echec) -> socle::echec::Echec {
+        let qui = stock::qui_de_l_objet(&self.objet, lu);
+        e.reformuler(|p| format!("L'engagement importé de {} ne se montre pas : {}", qui, p))
+    }
+
+    /// Touche-t-il `mois` (`mois`) ? Seul celui qui le peut (`peut_toucher`) lit sa nature.
+    pub fn touche(&self, mois: Mois) -> R<bool> {
+        Ok(self.peut_toucher(mois) && self.mois()?.contains(&mois))
     }
 
     /// Les mois qu'il touche : de son debut a sa fin (au dernier mois verse, s'il continue ici : `continue_apres`), et
     /// ceux ou il a ete verse. Le contrat d'un permanent ne touche que les mois ou il a ete verse : des mois d'avant le
     /// premier bulletin repris, les pieces ne disent rien, et ceux d'apres le dernier sont ceux d'ici.
-    pub fn mois(&self) -> Vec<Mois> {
+    pub fn mois(&self) -> R<Vec<Mois>> {
         let mut v: Vec<Mois> = self.paies().keys().copied().collect();
-        if let (Some(debut), false) = (self.carte().debut.map(|j| j.mois_civil()), self.permanent()) {
-            let fin = match (self.continue_apres(), self.carte().fin.map(|j| j.mois_civil())) {
-                (Some(dernier), _) => dernier,
-                (None, Some(fin)) => fin,
-                (None, None) if !v.is_empty() => {
-                    v.sort();
-                    return v;
-                }
-                (None, None) => debut,
-            };
-            v.extend(debut.jusqu_a(fin));
+        if let Some(debut) = self.carte().debut.map(|j| j.mois_civil()).filter(|_| v.is_empty() || self.carte().fin.is_some()) {
+            if !self.permanent()? {
+                let fin = match (self.continue_apres()?, self.carte().fin.map(|j| j.mois_civil())) {
+                    (Some(dernier), _) => dernier,
+                    (None, Some(fin)) => fin,
+                    (None, None) => debut,
+                };
+                v.extend(debut.jusqu_a(fin));
+            }
         }
         v.sort();
         v.dedup();
-        v
+        Ok(v)
     }
 
     /// Le contrat atteste, avec les bornes de l'engagement. La nature dite est celle du contrat : il n'attend plus rien.
@@ -1347,7 +1369,7 @@ impl Importe {
         // SON ACTIVITE DU MOIS, par la seule regle (`activite_du_mois`) : ce qui la lit lit `PaieImportee::activite`, ou
         // une mesure tue reste vide. L'engagement, qui n'a pas de case vide pour elle, porte ce qu'elle dit ; ce qu'elle
         // tait y reste a zero, et ne s'y lit pas.
-        let activite = self.activite_du_mois(mois);
+        let activite = self.activite_du_mois(mois)?;
         engagement.heures = activite.heures;
         if let Some(c) = activite.cachets {
             engagement.cachets = c;
@@ -1514,7 +1536,8 @@ pub struct PaieReprise {
 /// eux-memes le refuse, `cle_ecrite`).
 pub fn reprises_du_salarie(lu: &LuDeLaCompagnie, mois: Mois, salarie: &IdSalarie) -> R<Vec<PaieReprise>> {
     let mut out = Vec::new();
-    for i in releves(lu)?.0.iter().filter(|i| i.mois().contains(&mois) && i.objet.carte().salarie.as_ref() == Some(salarie)) {
+    // Un mois verse est un mois qu'il touche (`Importe::mois`) : sa paie suffit, sa nature ne se lit pas.
+    for i in releves_jusqu_a(lu, mois)?.importes.iter().filter(|i| i.objet.carte().salarie.as_ref() == Some(salarie)) {
         if let Some(p) = i.paies().get(&mois) {
             out.push(PaieReprise { numero: i.numero_de_la_paie(p), paie: p.clone() });
         }
@@ -1528,7 +1551,7 @@ pub fn reprises_du_salarie(lu: &LuDeLaCompagnie, mois: Mois, salarie: &IdSalarie
 /// l'annee d'une paie de cet engagement lisent alors cette paie reprise, et la reprise des cumuls de la fiche quand elle
 /// ne dit pas ce qu'ils comptent (`conges::cumul_de_l_annee`). `None` : aucun calcul ne la lit.
 pub fn reprise_des_cumuls_de(lu: &LuDeLaCompagnie, salarie: &IdSalarie) -> R<Option<droit::fiche::RepriseDesCumuls>> {
-    let objets = stock::Stock::du_dossier(&lu.racine, &lu.catalogues)?.objets();
+    let objets = stock::Stock::du_dossier(&lu.racine, &lu.catalogues)?.objets()?;
     let siens = objets.iter().filter(|o| o.carte().salarie.as_ref() == Some(salarie));
     let mut reprises: Vec<(socle::mois::Annee, &PaieVersee)> = Vec::new();
     let mut ici: Vec<(socle::mois::Annee, Option<socle::mois::Annee>)> = Vec::new();
@@ -1572,23 +1595,60 @@ impl Importe {
 /// Tous les engagements importes, fichier par fichier. Ils se relevent une fois par geste (`socle::forme::une_fois_par_geste`,
 /// sur le dossier des engagements : ce que le geste y ecrit les fait relever).
 pub fn tous(lu: &LuDeLaCompagnie) -> R<Vec<Importe>> {
-    Ok(releves(lu)?.0.clone())
+    let r = releves(lu)?;
+    r.stock.tous_les_fichiers_se_lisent()?;
+    Ok(r.importes.clone())
 }
 
-/// Les engagements importes, tels que le geste les a releves.
-struct Releves(Vec<Importe>);
+/// Les engagements importes des fichiers qui se lisent, tels que le geste les a releves, et le stock d'ou ils viennent :
+/// chaque lecture juge son horizon (`Stock::tous_les_fichiers_se_lisent`, `Stock::les_fichiers_se_lisent_jusqu_a`).
+struct Releves {
+    importes: Vec<Importe>,
+    stock: std::sync::Arc<stock::Stock>,
+}
 
 /// Les engagements importes du geste, partages : qui n'en garde qu'une part ne copie que celle-la.
 fn releves(lu: &LuDeLaCompagnie) -> R<std::sync::Arc<Releves>> {
     let dossier = lu.racine.join(stock::Dossier::Engagements.nom());
     socle::forme::une_fois_par_geste(&dossier, || -> R<Releves> {
-        Ok(Releves(stock::Stock::du_dossier(&lu.racine, &lu.catalogues)?.objets().into_iter().map(Importe::de).collect::<R<Vec<_>>>()?.into_iter().flatten().collect()))
+        let stock = stock::Stock::du_dossier(&lu.racine, &lu.catalogues)?;
+        let importes = stock.objets_des_fichiers_lus().iter().cloned().filter_map(Importe::de).collect();
+        Ok(Releves { importes, stock })
     })
 }
 
-/// Les engagements importes qui touchent `mois`.
+/// Les releves, quand chaque fichier jusqu'a `mois` se lit : un engagement importe d'un fichier d'avant peut le toucher.
+fn releves_jusqu_a(lu: &LuDeLaCompagnie, mois: Mois) -> R<std::sync::Arc<Releves>> {
+    let r = releves(lu)?;
+    r.stock.les_fichiers_se_lisent_jusqu_a(mois)?;
+    Ok(r)
+}
+
+/// Les engagements importes qui touchent `mois` (`du_mois_un_a_un`) ; un seul qui ne se lit pas refuse, en le nommant :
+/// ce qui en a besoin (la DSN du mois, ses etapes) ne compte pas sans lui.
 pub fn du_mois(lu: &LuDeLaCompagnie, mois: Mois) -> R<Vec<Importe>> {
-    Ok(releves(lu)?.0.iter().filter(|i| i.mois().contains(&mois)).cloned().collect())
+    du_mois_un_a_un(lu, mois)?.into_iter().collect()
+}
+
+/// LES ENGAGEMENTS IMPORTES QUI PEUVENT TOUCHER `mois`, chacun lu pour lui seul : seuls ceux qui le peuvent
+/// (`Importe::touche`) lisent leur nature, et celui dont la nature ne se lit pas rend son refus, qui le nomme, a sa
+/// place ; les autres se lisent. Un fichier d'engagements illisible jusqu'a ce mois refuse (`releves_jusqu_a`).
+pub fn du_mois_un_a_un(lu: &LuDeLaCompagnie, mois: Mois) -> R<Vec<R<Importe>>> {
+    let mut out = Vec::new();
+    for i in &releves_jusqu_a(lu, mois)?.importes {
+        match i.touche(mois) {
+            Ok(true) => out.push(Ok(i.clone())),
+            Ok(false) => {}
+            Err(e) if e.vient_du_disque() => return Err(e),
+            Err(e) => out.push(Err(i.refus(lu, e))),
+        }
+    }
+    Ok(out)
+}
+
+/// Un engagement importe a-t-il une paie versee en `mois` ? Sa paie suffit : aucune nature ne se lit.
+pub fn un_verse_en(lu: &LuDeLaCompagnie, mois: Mois) -> R<bool> {
+    Ok(releves_jusqu_a(lu, mois)?.importes.iter().any(|i| i.paies().contains_key(&mois)))
 }
 
 /// LE NUMERO D'OBJET D'UNE PAIE IMPORTEE `p` : celui que sa piece imprime, ou celui que son contrat atteste (`contrat`) ;
@@ -1634,7 +1694,7 @@ pub fn paies_lues(lu: &LuDeLaCompagnie) -> R<Vec<PaieRelue>> {
 /// pas faite ici et ne se refait pas ici (regle 4) : ce que la saisie ajoute a ce mois se declare dans une DSN suivante,
 /// comme un contrat ajoute apres la DSN de son mois.
 pub fn dsn_deposee(lu: &LuDeLaCompagnie, mois: Mois) -> R<Option<PaieRelue>> {
-    let trouve = tous(lu)?.iter().find_map(|i| i.paies().get(&mois).filter(|p| !p.contrat.d_un_bulletin()).map(|p| i.paie_lue(mois, p)));
+    let trouve = releves_jusqu_a(lu, mois)?.importes.iter().find_map(|i| i.paies().get(&mois).filter(|p| !p.contrat.d_un_bulletin()).map(|p| i.paie_lue(mois, p)));
     trouve.transpose()
 }
 
@@ -1646,19 +1706,28 @@ pub fn celui_de(lu: &LuDeLaCompagnie, mois: Mois, cle: &IdSalarie, debut: Jour) 
 /// Les contrats d'usage importes qui continuent en `mois` (`Importe::continue_apres`) : verses avant lui par l'ancien
 /// logiciel, ils finissent en `mois` ou apres.
 pub fn qui_continuent(lu: &LuDeLaCompagnie, mois: Mois) -> R<Vec<Importe>> {
-    Ok(tous(lu)?
-        .into_iter()
-        .filter(|i| i.continue_apres().is_some_and(|d| d < mois) && i.carte().fin.is_some_and(|f| f.mois_civil() >= mois))
-        .collect())
+    let mut out = Vec::new();
+    // Un contrat verse avant `mois` est ecrit au fichier de son debut, d'avant `mois` ; seul celui qui finit en `mois` ou
+    // apres lit sa nature.
+    for i in &releves_jusqu_a(lu, mois)?.importes {
+        if i.carte().fin.is_some_and(|f| f.mois_civil() >= mois) && i.continue_apres()?.is_some_and(|d| d < mois) {
+            out.push(i.clone());
+        }
+    }
+    Ok(out)
 }
 
 /// Le contrat importe que l'engagement `e` de la saisie continue : meme salarie, meme debut, meme numero, et il continue
-/// apres son dernier mois verse (`continue_apres`).
+/// apres son dernier mois verse (`continue_apres`). Il est ecrit au fichier du mois de ce debut : seuls les fichiers
+/// jusqu'a lui se lisent, et seul celui qui porte ces salarie, debut et numero lit sa nature.
 pub fn continue_par(lu: &LuDeLaCompagnie, e: &Carte) -> R<Option<Importe>> {
     let (Some(debut), Some(numero), Some(salarie)) = (e.debut, e.numero.as_ref(), &e.salarie) else { return Ok(None) };
-    Ok(tous(lu)?.into_iter().find(|i| {
-        i.continue_apres().is_some() && i.carte().salarie.as_ref() == Some(salarie) && i.carte().debut == Some(debut) && i.carte().numero.as_ref() == Some(numero)
-    }))
+    for i in &releves_jusqu_a(lu, debut.mois_civil())?.importes {
+        if i.carte().salarie.as_ref() == Some(salarie) && i.carte().debut == Some(debut) && i.carte().numero.as_ref() == Some(numero) && i.continue_apres()?.is_some() {
+            return Ok(Some(i.clone()));
+        }
+    }
+    Ok(None)
 }
 
 /// LE CONTRAT `numero` DE `salarie` COMMENCE LE `debut` VIENT-IL DE L'ANCIEN LOGICIEL ? Un engagement importe porte ces
@@ -1760,8 +1829,9 @@ fn mois_d_entree(carte: &Carte, pieces: &Pieces, dernier: Option<Mois>) -> R<Moi
 /// y etaient s'en vont ; rien d'autre ne change. LE MEME CONTRAT DEJA ECRIT (meme salarie, un mois verse en commun) garde
 /// ce qui a ete dit de lui et ce que la saisie lui a ecrit ; seules ses pieces se remplacent (ce qu'une DSN qui arrive
 /// declare autrement se remplace ensuite, et se dit : `routes::importation::nature::la_dsn_fait_foi`). Rend les fichiers
-/// ecrits.
-pub fn ecrire_tous(lu: &LuDeLaCompagnie, importes: Vec<Neuf>) -> R<Vec<PathBuf>> {
+/// ecrits. Chacun porte son numero d'engagement : le meme contrat garde le sien, un contrat neuf en recoit un, de l'annee
+/// du jour `le` du geste (`numero_d_engagement::donner`).
+pub fn ecrire_tous(lu: &LuDeLaCompagnie, importes: Vec<Neuf>, le: &Jour) -> R<Vec<PathBuf>> {
     let racine = &lu.racine;
     let existants = tous(lu)?;
     let dernier = importes.iter().flat_map(|e| e.pieces.paies.keys().copied()).max();
@@ -1781,9 +1851,24 @@ pub fn ecrire_tous(lu: &LuDeLaCompagnie, importes: Vec<Neuf>) -> R<Vec<PathBuf>>
                 ecrit = (**x).clone();
                 e.carte = ecrit.saisie.carte.clone();
             }
+            // Le meme contrat garde son numero d'engagement.
+            ecrit.numero_d_engagement = x.numero_d_engagement;
         }
         let mois = mois_d_entree(&e.carte, &e.pieces, dernier)?;
         ecrit.importe = Some(e.pieces);
+        // Un contrat qui revient tel qu'il etait ecrit (sans mois verse en commun : `meme` ne le trouve pas) est le meme :
+        // il garde aussi son numero.
+        if meme.is_none() {
+            let tel_quel = (0..existants.len()).find(|&k| !repris[k] && existants[k].objet.brut.saisie == ecrit.saisie && existants[k].objet.brut.importe == ecrit.importe);
+            if let Some(k) = tel_quel {
+                repris[k] = true;
+                ecrit.numero_d_engagement = existants[k].objet.brut.numero_d_engagement;
+            }
+        }
+        // Un contrat importe pour la premiere fois (ou ecrit avant que le numero n'existe) recoit le sien.
+        if ecrit.numero_d_engagement.is_none() {
+            ecrit.numero_d_engagement = Some(crate::numero_d_engagement::donner(racine, le)?);
+        }
         par_mois.entry(mois).or_default().push(ecrit);
     }
     let mut touches: Vec<Mois> = existants.iter().map(|i| i.objet.fichier).collect();

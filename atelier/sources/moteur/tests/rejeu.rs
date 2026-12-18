@@ -131,7 +131,7 @@ fn un_engagement_dont_un_envoi_est_parti_ne_se_supprime_pas() {
     let (_, racine) = outils::rejeu::rejouer("treteaux-du-banc", &outils::dossier_de_test("rejeu", "parti"));
     let ecrits = || [racine.join("engagements/2026-11.json"), racine.join("paies/2026-11.json")].map(|p| std::fs::read(p).unwrap());
     let avant = ecrits();
-    let charge = json!({"mois": "2026-11", "engagement": outils::identite_a(&racine, novembre(), 0), "confirme": false});
+    let charge = json!({"mois": "2026-11", "engagement": outils::adresse_a(&racine, novembre(), 0), "confirme": false});
     let r = outils::route(&racine, "retirer-engagement", charge, "2026-12-16");
     assert!(outils::reussi(&r)["avertissement"]["encarts"][0]["phrase"].is_string(), "{}", r);
     assert!(ecrits() == avant, "l'avertissement a ecrit l'engagement");
@@ -161,7 +161,7 @@ fn un_engagement_non_actif_fait_annuler_ce_qui_a_ete_declare_pour_lui() {
         let dsn = etapes.iter().find(|e| e["cle"] == json!("dsn")).expect("la ligne DSN").clone();
         dsn["groupes"].as_array().unwrap().iter().map(|g| g["etat"].as_str().unwrap().to_string()).collect()
     };
-    let charge = json!({"mois": "2026-11", "engagement": outils::identite_a(&racine, novembre(), 0), "confirme": true});
+    let charge = json!({"mois": "2026-11", "engagement": outils::adresse_a(&racine, novembre(), 0), "confirme": true});
     outils::reussi(&outils::route(&racine, "retirer-engagement", charge, "2026-12-16"));
     assert_eq!(dsn_de_decembre(), ["a_faire"], "la DSN de decembre porte la correction de novembre");
 
@@ -245,7 +245,7 @@ fn un_engagement_ajoute_a_un_mois_declare_a_un_seul_bulletin() {
     // vient avec l'avertissement et, sans la confirmation, seul son brouillon est ecrit : l'engagement valide et sa paie
     // restent tels qu'ils sont.
     let modifier = |lignes: Value, confirme: bool| {
-        let id = socle::ecriture::en_valeur(&outils::identite(&racine, novembre(), "FULLER", Some("FU1.26.02")));
+        let id = socle::ecriture::en_valeur(&outils::adresse(&racine, novembre(), "FULLER", Some("FU1.26.02")));
         outils::modifier(&racine, "2026-11", &id, &json!({"lignes": lignes}), confirme, None, jour)
     };
     let ecrits = || [racine.join("engagements/2026-11.json"), racine.join("paies/2026-11.json")].map(|p| std::fs::read(p).unwrap());
@@ -642,7 +642,8 @@ fn aucune_piece_fermee_ne_se_montre(racine: &std::path::Path, jour: &str) -> (bo
         r["cases"].as_array().unwrap().iter().map(|c| (c["cle"].as_str().unwrap().to_string(), c["valeur"].clone())).collect()
     };
     let mut au_mois = std::collections::BTreeSet::new();
-    for f in std::fs::read_dir(racine.join("engagements")).unwrap().flatten() {
+    // Les fichiers d'un mois ; le compteur des numeros d'engagement, a cote d'eux, n'en est pas un.
+    for f in std::fs::read_dir(racine.join("engagements")).unwrap().flatten().filter(|f| f.file_name() != "numeros-d-engagement.json") {
         let m = outils::lire(racine, &format!("engagements/{}", f.file_name().to_string_lossy()));
         for e in m["engagements"].as_array().unwrap().iter().filter(|e| e["non_actif"].is_null()) {
             let s = &e["saisie"];
@@ -772,10 +773,10 @@ fn un_mois_declare_se_montre_tel_qu_il_est_parti_et_sa_correction_dans_le_mois_q
         {"rubrique": "repas", "taux": null, "territoire": null, "cases": [], "quantite": {"unites": 3}, "lieu": lieu, "dates": dates, "planning": []},
         {"rubrique": "nuitee", "taux": null, "territoire": null, "cases": [], "quantite": {"unites": 2}, "lieu": lieu, "dates": ["2026-09-18", "2026-09-19"], "planning": []}
     ]);
-    let marchetot = json!({"salarie": "MARCHETOT", "debut": "2026-09-18", "rang": 0});
+    let marchetot = json!(outils::adresse_du(&racine, outils::le_mois("2026-09"), "MARCHETOT", Some("2026-09-18")));
     outils::reussi(&outils::route(&racine, "enregistrer-saisie", json!({"mois": "2026-09", "carte": {"ecrite": marchetot}, "changements": [{"case": "lignes", "valeur": lignes}]}), jour));
     outils::reussi(&outils::route(&racine, "modifier-engagement", json!({"mois": "2026-09", "engagement": marchetot, "confirme": true, "jour": null}), jour));
-    let ferrand = json!({"salarie": "FERRAND", "debut": "2026-09-18", "rang": 0});
+    let ferrand = json!(outils::adresse_du(&racine, outils::le_mois("2026-09"), "FERRAND", Some("2026-09-18")));
     outils::reussi(&outils::route(&racine, "retirer-engagement", json!({"mois": "2026-09", "engagement": ferrand, "confirme": true}), jour));
 
     // Les lignes d'un etat de la periode `periode`, a plat, et celles d'un salarie.

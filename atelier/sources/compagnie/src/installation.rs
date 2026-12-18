@@ -680,6 +680,22 @@ fn sous_dossiers(dossier: &Path) -> R<Vec<PathBuf>> {
     dossiers_retenus(dossier, |d| droit::contexte::ENTREPRISE.dans(d).is_file() && !en_reprise(d))
 }
 
+/// UN DOSSIER QUI NE PORTE PAS DE COMPAGNIE, sous le nom de l'une : ni fiche Employeur, ni reprise du Drive en cours.
+/// C'est ce que laisse le desinstalleur d'une version qui posait les fictives (il ne retire que les fichiers qu'il a
+/// poses, `atelier/installeur/puppetpaie.nsi`), ou une ecriture venue apres la compagnie. Ce n'est pas une compagnie
+/// (`sous_dossiers`) : la fictive du catalogue de ce nom n'est pas la (`fictive_posee`), et la recevoir le met de cote
+/// (`maj::mettre_de_cote`).
+pub fn reste_sans_compagnie(d: &Path) -> bool {
+    d.is_dir() && !droit::contexte::ENTREPRISE.dans(d).is_file() && !en_reprise(d)
+}
+
+/// LA FICTIVE DU CATALOGUE DE DOSSIER `d` EST-ELLE SUR LE POSTE ? Son dossier est la, et ce n'est pas un reste
+/// (`reste_sans_compagnie`) : la seule reponse que lisent sa tuile (`routes::accueil::liste`), son telechargement
+/// (`maj::fictive_au_clic`) et la pose de ce qui est recu (`maj::poser_les_recues`, `maj::poser_les_fictives_pretes`).
+pub fn fictive_posee(d: &Path) -> bool {
+    d.exists() && !reste_sans_compagnie(d)
+}
+
 /// LES DOSSIERS DE L'INSTALLATION `inst` QUE REMPLIT UNE REPRISE DU DRIVE PAS FINIE (`restauration::RepriseEnCours`),
 /// cherches par leur marque dans chaque groupe (`GROUPES`), qu'ils aient ou non deja leur fiche Employeur : chacun son
 /// identifiant et sa racine, par groupe puis par ordre de dossier.
