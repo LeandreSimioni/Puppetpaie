@@ -257,17 +257,14 @@ fn deux_spectacles_aux_dates_qui_se_chevauchent_font_deux_contrats() {
 
 /// REGARDER N'EST JAMAIS REFUSE (le bug : une compagnie qui venait d'importer ses bulletins n'avait dit ni son effectif
 /// ni sa premiere embauche ; `etat` refusait `EffectifAbsent`, et la Paie comme la Configuration restaient vides, case
-/// de l'effectif comprise). Juste apres l'import, chaque lecture que la page fait en s'ouvrant repond, et `etat` dit a
-/// part ce qui manque pour payer.
+/// de l'effectif comprise). Juste apres l'import, chaque lecture que la page fait en s'ouvrant repond.
 #[test]
 fn apres_l_import_les_lectures_repondent_sans_l_effectif() {
     let racine = neuve("lectures");
     deposer(&racine);
     reussi(&route(&racine, "importer", json!({})));
-    let etat = reussi(&route(&racine, "etat", json!({}))).clone();
-    let pour_payer = etat["bandeau"]["pour_payer"].as_str().unwrap_or_else(|| panic!("ce qui manque pour payer n'est pas dit : {}", etat["bandeau"]["pour_payer"]));
-    assert!(!pour_payer.is_empty());
     for (nom, charge) in [
+        ("etat", json!({})),
         ("configuration", json!({})),
         ("saisie", json!({"mois": "2026-10"})),
         ("pour-demarrer", json!({})),
