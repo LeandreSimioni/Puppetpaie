@@ -1842,9 +1842,9 @@ pub fn hors_de_ce_mois(mois: Mois, qui: &str) -> socle::echec::Echec {
     a_relire(mois, format_args!("{} : cet engagement ne touche pas {}", qui, mois.libelle(Graphie::Accentuee)))
 }
 
-/// Ce que fait qui designe une carte dont l'engagement n'a pas encore de numero (`NumeroDEngagement`) : la route
-/// `ouverture` les donne (`numero_d_engagement::numeroter_les_engagements`).
-const AVANT_LES_NUMEROS: &str = "cette carte vient d'avant la mise à jour ; rouvrir la compagnie (revenir à l'accueil, puis y entrer) pour la reprendre. Rien n'est écrit.";
+/// Ce qu'on dit d'une carte dont l'engagement n'a pas encore de numero (`NumeroDEngagement`) : la route `ouverture` les
+/// donne (`numero_d_engagement::numeroter_les_engagements`), et le mois relu la montre a son adresse (`a_relire`).
+const AVANT_LES_NUMEROS: &str = "cette carte vient d'avant la mise à jour et attend son numéro d'engagement, que l'ouverture de la compagnie lui donne";
 
 /// LA SORTE D'UNE CARTE : celle d'un engagement, ou celle du versement de rappels de salaire d'un contrat fini de cet
 /// engagement, au mois de son ecran (`etats::CarteDeVersement`).
@@ -1893,7 +1893,7 @@ impl AdresseDeLaCarte {
 
 /// Le numero d'engagement que porte `o`, a l'ecran de `mois` ; refus : il n'en a pas encore (`AVANT_LES_NUMEROS`).
 fn numero_porte(o: &Objet, mois: Mois) -> R<NumeroDEngagement> {
-    o.brut.numero_d_engagement.ok_or_else(|| socle::refus!("{} : {}", mois.libelle(Graphie::Accentuee), AVANT_LES_NUMEROS))
+    o.brut.numero_d_engagement.ok_or_else(|| a_relire(mois, format_args!("{} : {}", mois.libelle(Graphie::Accentuee), AVANT_LES_NUMEROS)))
 }
 
 /// LE REFUS D'UN NUMERO D'ENGAGEMENT `n` QUE DEUX ENGAGEMENTS PORTENT, a l'ecran de `mois` (un dossier recopie a la main,

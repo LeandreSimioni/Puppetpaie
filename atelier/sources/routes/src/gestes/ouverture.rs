@@ -954,7 +954,7 @@ fn completer_la_trace(ctx: &Contexte, r: &mut Ouverture, debut: std::time::Insta
 ///
 /// LES NUMEROS D'ENGAGEMENT D'ABORD, quel que soit le passage (`engagement::numero_d_engagement::numeroter_les_engagements`) :
 /// un engagement ecrit avant le numero, ou qui porte le meme qu'un autre, en recoit un, et sa carte a son adresse ; ce
-/// que la phrase « ouvrir la compagnie » promet (`engagement::stock::AVANT_LES_NUMEROS`) se fait la. Ce qui ne se
+/// que sa phrase dit (`engagement::stock::AVANT_LES_NUMEROS`) se fait la. Ce qui ne se
 /// numerote pas se dit en incident et ne retient pas le passage.
 pub(crate) fn ouverture(ctx: &Contexte, opt: &Options, clients: Clients<'_>, ranges: Option<RetoursDesCanaux<R<(Releve, ADire)>>>, debut: std::time::Instant) -> R<Ouverture> {
     let numeros = engagement::numero_d_engagement::numeroter_les_engagements(&ctx.racine, &ctx.aujourdhui);

@@ -3906,24 +3906,28 @@ fn non_actifs(ctx: &Contexte, mois: Mois) -> R<NonActifsDuMois> {
         let n = match lu {
             Ok(n) => n,
             Err(c) => {
-                out.refuses.push(c.refus_pour(&ctx.lu, mois).phrase);
+                out.refuses.push(c.refus_pour(&ctx.lu, mois));
                 continue;
             }
         };
         match non_actif_lu(ctx, &n, &departs) {
             Ok(x) => out.lus.push(x),
             Err(e) if e.vient_du_disque() => return Err(e),
-            Err(e) => out.refuses.push(format!("{} : {}", engagement::etats::qui_de(ctx, n.objet()), e.phrase)),
+            Err(e) => {
+                let qui = engagement::etats::qui_de(ctx, n.objet());
+                out.refuses.push(e.reformuler(|p| format!("{} : {}", qui, p)));
+            }
         }
     }
     Ok(out)
 }
 
-/// Les engagements non actifs du mois (`non_actifs`) : ceux qui se lisent, et le refus de chacun des autres.
+/// Les engagements non actifs du mois (`non_actifs`) : ceux qui se lisent, et le refus de chacun des autres, qui le
+/// nomme.
 #[derive(Default)]
 struct NonActifsDuMois {
     lus: Vec<NonActif>,
-    refuses: Vec<String>,
+    refuses: Vec<socle::echec::Echec>,
 }
 
 /// Ce que l'ecran lit de l'engagement non actif `n` (`non_actifs`).
@@ -4020,7 +4024,7 @@ impl LesDeuxEtats {
     pub(crate) fn par_engagement(&self, envois: &crate::envois_en_fond::EnvoisDuMois) -> R<EtatParEngagement<'_>> {
         let engagements = self.lignes.lignes.iter().map(|l| LigneLue::de(l, self.mois, envois)).chain(self.refusees.iter().cloned().map(LigneLue::Ouverte)).collect();
         let (non_actifs, refuses): (&[NonActif], Vec<String>) = match &self.non_actifs {
-            Ok(n) => (&n.lus, n.refuses.clone()),
+            Ok(n) => (&n.lus, n.refuses.iter().map(|e| e.phrase.clone()).collect()),
             Err(e) => (&[], vec![format!("Les engagements retirés de ce mois ne se lisent pas : {}", e.phrase)]),
         };
         let phrase = match refuses.is_empty() {
