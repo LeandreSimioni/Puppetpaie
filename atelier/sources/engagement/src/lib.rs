@@ -1034,8 +1034,9 @@ pub(crate) fn jours_des_lignes(lignes: &[LignePaie], planning: bool) -> Vec<Date
 /// ses jours de `mois` prennent ; sinon ils arrivent vides, et se saisissent.
 ///
 /// `deja_valide` : l'engagement a une validation (la sienne, ou celle que sa modification remplacera,
-/// `stock::Objet::carte_validee`). Il a ete ecrit quand une telle ligne valait une quantite nulle, et son fichier n'a
-/// pas garde les faits d'un mois qui egalaient ces lignes : il se lit tel qu'il s'ecrivait (AGENTS.md, regle de travail
+/// `stock::Objet::carte_validee`) et ce mois n'a pas de faits. Une validation ecrit les mois a completer parmi ses faits
+/// (`stock::Objet::ecrire_les_mois_a_completer`) : sans eux, elle a ete ecrite quand une telle ligne valait une quantite
+/// nulle, et son fichier n'a pas garde les faits d'un mois qui egalaient ces lignes : il se lit tel qu'il s'ecrivait (AGENTS.md, regle de travail
 /// 2, « Une mise a jour ne ferme jamais une compagnie »), la quantite nulle.
 pub(crate) fn lignes_du_planning(catalogues: &R<std::sync::Arc<droit::catalogue::Catalogues>>, source: &[LignePaie], mois: Mois, deja_valide: bool) -> R<Vec<LignePaie>> {
     let mois_de = |x: &DateDeLigne| x.jour().mois_civil();
