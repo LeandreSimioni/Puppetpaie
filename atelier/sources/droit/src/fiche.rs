@@ -439,7 +439,7 @@ macro_rules! code_lu {
     };
 }
 
-/// CE QU'UNE NOTION LUE DIT D'ELLE DANS UNE PHRASE (`socle::forme::Citable`) : `[masque]` (le NIR, l'IBAN), masquee ;
+/// CE QU'UNE NOTION LUE DIT D'ELLE DANS UNE PHRASE (`socle::forme::Citable`) : `[masque]` (le téléphone de l'employeur), masquee ;
 /// toute autre, en clair.
 macro_rules! citable_de_notion {
     ($nom:ident [masque]) => {
