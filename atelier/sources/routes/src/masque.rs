@@ -20,14 +20,14 @@ pub fn valeur_de_case_au_fil(forme: Option<&str>, valeur: &str) -> String {
 /// catalogue (`mur::lu_par_ce_geste`), ses engagements (`engagement::stock::Stock::lu_par_ce_geste`) ; ce qu'il n'a pas
 /// lu ne connait aucun nom, et le nom part masque. Un catalogue qui ne se lit pas ne connait aucun nom non plus : le
 /// masque de la charge ne se ferme pas pour lui (le refus du catalogue est dit par le geste qui le lit).
-pub(crate) fn connue(racine: &std::path::Path, c: socle::forme::Connue, nom: &str) -> socle::echec::R<bool> {
+pub(crate) fn connue(racine: &std::path::Path, c: socle::forme::Connue, nom: &str) -> bool {
     use socle::forme::Connue;
     match c {
-        Connue::Spectacle => Ok(mur::lu_par_ce_geste(racine).is_some_and(|lu| lu.spectacles.fiches.contains_key(nom))),
-        Connue::Rubrique => Ok(mur::lu_par_ce_geste(racine).is_some_and(|lu| match lu.catalogues() {
+        Connue::Spectacle => mur::lu_par_ce_geste(racine).is_some_and(|lu| lu.spectacles.fiches.contains_key(nom)),
+        Connue::Rubrique => mur::lu_par_ce_geste(racine).is_some_and(|lu| match lu.catalogues() {
             Ok(catalogues) => catalogues.connait(nom),
             Err(_) => false,
-        })),
-        Connue::Contrat => Ok(engagement::stock::Stock::lu_par_ce_geste(racine).is_some_and(|s| s.porte_le_numero(nom))),
+        }),
+        Connue::Contrat => engagement::stock::Stock::lu_par_ce_geste(racine).is_some_and(|s| s.porte_le_numero(nom)),
     }
 }

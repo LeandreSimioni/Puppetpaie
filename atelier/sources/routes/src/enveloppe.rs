@@ -822,15 +822,11 @@ impl Reponse {
         Reponse { charge_notee: Some(charge.a_noter(route, racine)), ..self }
     }
 
-    /// LA CHARGE `charge` DE LA ROUTE `route` TELLE QU'ELLE PART A L'EDITEUR (le fil, l'incident d'un refus) : celle que la
-    /// route a masquee sous son geste ; une route qui a refuse avant d'ouvrir le sien (une demande qui ne se lit pas, le
-    /// logiciel qui se deplace, une route tombee) n'en porte aucune, et sa charge se masque ici, hors de tout geste : rien
-    /// n'y est lu de la compagnie, aucun nom n'y est connu, et chaque texte d'un type ouvert part masque entier.
-    pub fn charge_notee(&self, route: Route, charge: &Charge, racine: &std::path::Path) -> R<socle::forme::ObjetMasque> {
-        match &self.charge_notee {
-            Some(notee) => notee.clone(),
-            None => charge.a_noter(route, racine),
-        }
+    /// LA CHARGE DE LA ROUTE TELLE QU'ELLE PART A L'EDITEUR (le fil, l'incident d'un refus) : celle que la route a masquee
+    /// sous son geste (ou la panne de son masque). Une route qui a refuse avant d'ouvrir le sien (une demande qui ne se lit
+    /// pas, le logiciel qui se deplace, une route tombee) n'en porte aucune : rien ne part de sa charge.
+    pub fn charge_notee(&self) -> Option<&R<socle::forme::ObjetMasque>> {
+        self.charge_notee.as_ref()
     }
 
     /// Le refus `refus` de la route `route`, deja dit (la fenetre autour de la route, un refus qu'elle rend tel quel) :

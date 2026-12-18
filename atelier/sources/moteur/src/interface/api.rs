@@ -34,7 +34,7 @@ pub fn route(racine: &Path, nom: Route, charge: &Charge) -> Reponse {
     let r = route_seule(racine, nom, charge, None);
     let compteurs = socle::compteurs::depuis(avant);
     let duree = debut.elapsed();
-    noter_au_fil(racine, compagnie::diagnostic::OrigineDeLAppel::Fond, nom, charge, &r, duree, compteurs.as_ref());
+    noter_au_fil(racine, compagnie::diagnostic::OrigineDeLAppel::Fond, nom, &r, duree, compteurs.as_ref());
     // Une panne qu'aucune page ne regarde va a l'editeur, comme celle de la page.
     noter_le_refus(racine, nom, charge, &r, duree, debut_ms, routes::filet::RefusANoter::Pannes);
     r
@@ -44,16 +44,18 @@ pub fn route(racine: &Path, nom: Route, charge: &Charge) -> Reponse {
 /// reponse `r` porte, masquee sous le geste de la route (`Reponse::charge_notee`) : ses cases mot de passe masquees, et ce
 /// qui peut y designer une personne reduit a sa forme. Une charge qui ne se masque pas (la table des fiches ne dit pas
 /// une case) se note sans charge, et sa panne se dit au fil.
-fn noter_au_fil(racine: &Path, origine: compagnie::diagnostic::OrigineDeLAppel, nom: Route, charge: &Charge, r: &Reponse, duree: std::time::Duration, compteurs: Option<&socle::compteurs::Compteurs>) {
+fn noter_au_fil(racine: &Path, origine: compagnie::diagnostic::OrigineDeLAppel, nom: Route, r: &Reponse, duree: std::time::Duration, compteurs: Option<&socle::compteurs::Compteurs>) {
     let issue = issue(r);
     let issue = issue.as_ref().map(|_| ()).map_err(|(classe, phrase)| (*classe, phrase));
-    match r.charge_notee(nom, charge, racine) {
-        Ok(notee) => compagnie::diagnostic::noter_route(racine, origine, nom.nom(), routes::est_une_ecriture(nom), Some(&notee), duree, compteurs, issue),
-        Err(e) => {
+    let notee = match r.charge_notee() {
+        Some(Ok(notee)) => Some(notee),
+        Some(Err(e)) => {
             compagnie::diagnostic::noter_moteur(socle::cite!("La charge de {} ne se masque pas : ", nom).masquee().puis(e.phrase.masquee()));
-            compagnie::diagnostic::noter_route(racine, origine, nom.nom(), routes::est_une_ecriture(nom), None, duree, compteurs, issue);
+            None
         }
-    }
+        None => None,
+    };
+    compagnie::diagnostic::noter_route(racine, origine, nom.nom(), routes::est_une_ecriture(nom), notee, duree, compteurs, issue);
 }
 
 /// L'issue d'une reponse telle que le fil la note : rien, ou la classe et la phrase du refus, telle qu'elle part a
@@ -151,7 +153,7 @@ pub fn repondre(racine: &Path, nom: Route, charge: &Charge, lacher: Option<Lache
             Err(r) => compagnie::diagnostic::noter_moteur(PhraseMasquee::mots("Ce que l'incident de la page a noté ne se relit pas : ").puis(r.pour_l_editeur().0)),
         }
     } else {
-        noter_au_fil(racine, compagnie::diagnostic::OrigineDeLAppel::Page, nom, charge, &rendu, duree, compteurs.as_ref());
+        noter_au_fil(racine, compagnie::diagnostic::OrigineDeLAppel::Page, nom, &rendu, duree, compteurs.as_ref());
     }
     // La main decide de ce qui se note, pas le chemin : `moteur route` relaye par la fenetre ouverte
     // (`par_la_ligne_de_commande`) note ce qu'il noterait fenetre fermee.

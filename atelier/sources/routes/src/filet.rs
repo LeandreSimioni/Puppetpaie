@@ -1035,9 +1035,10 @@ pub fn noter_le_refus(racine: &Path, route: Route, charge: &Charge, reponse: &cr
     }
     // UNE CHARGE QUI NE SE MASQUE PAS (la table des fiches ne dit pas une case) ne part pas, et l'incident part quand
     // meme, avec la panne du masque : comme au fil (`moteur::interface::api`).
-    let (notee, charge_non_masquee) = match reponse.charge_notee(route, charge, racine) {
-        Ok(n) => (Some(n), None),
-        Err(e) => (None, Some(e.phrase.masquee())),
+    let (notee, charge_non_masquee) = match reponse.charge_notee() {
+        Some(Ok(n)) => (Some(n.clone()), None),
+        Some(Err(e)) => (None, Some(e.phrase.masquee())),
+        None => (None, None),
     };
     // LE MOIS DONT L'ETAT SE NOTE : celui de la paie que le refus vise (`engagement::etats::PaieARecalculer`, qu'il porte a
     // part : le mois entier, ou la paie d'un contrat), quel que soit celui de la charge : c'est elle qui refuse ; sans elle, celui

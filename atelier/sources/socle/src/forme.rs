@@ -1256,7 +1256,7 @@ impl Objet {
     /// `routes::enveloppe::Charge::a_noter`), ses textes et ses nombres changes par `changer`. Ce que `de_la_cle` ne sait
     /// pas dire refuse, et rien n'est rendu masque a moitie : l'objet n'est change que si tout se dit.
     /// `connue` dit si la compagnie a deja un texte sous ce nom dans ses fichiers (`Masque::SiConnue`).
-    pub fn masquer(&self, de_la_cle: &dyn Fn(&str) -> R<Masque>, changer: &dyn Fn(&str) -> String, connue: &dyn Fn(Connue, &str) -> R<bool>) -> R<ObjetMasque> {
+    pub fn masquer(&self, de_la_cle: &dyn Fn(&str) -> R<Masque>, changer: &dyn Fn(&str) -> String, connue: &dyn Fn(Connue, &str) -> bool) -> R<ObjetMasque> {
         let mut o = self.0.clone();
         for (k, x) in o.iter_mut() {
             masquer_dans(x, &de_la_cle(k)?, changer, connue)?;
@@ -1556,7 +1556,7 @@ pub fn texte_se_lit<T: serde::de::DeserializeOwned>(t: &str) -> bool {
 
 /// LA VALEUR `v` MASQUEE SELON `m` (`Masque`), ses textes et ses nombres changes par `changer` (`changer_les_textes_dans`) ;
 /// `connues` dit ce que la compagnie a deja sous un nom (`Masque::SiConnue`).
-fn masquer_dans(v: &mut Value, m: &Masque, changer: &dyn Fn(&str) -> String, connues: &dyn Fn(Connue, &str) -> R<bool>) -> R<()> {
+fn masquer_dans(v: &mut Value, m: &Masque, changer: &dyn Fn(&str) -> String, connues: &dyn Fn(Connue, &str) -> bool) -> R<()> {
     match m {
         Masque::Clair => {}
         Masque::Entier => changer_les_textes_dans(v, &[], changer),
@@ -1567,7 +1567,7 @@ fn masquer_dans(v: &mut Value, m: &Masque, changer: &dyn Fn(&str) -> String, con
         }
         Masque::SiConnue(c) => match v {
             Value::String(t) => {
-                if !connues(*c, t)? {
+                if !connues(*c, t) {
                     *t = changer(t);
                 }
             }
