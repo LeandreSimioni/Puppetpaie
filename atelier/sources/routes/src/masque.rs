@@ -61,15 +61,16 @@ pub fn valeur_de_case_au_fil(forme: Option<&str>, valeur: &str) -> String {
 /// de sa fiche, une rubrique de son catalogue (livree ou la sienne), un numero de contrat d'un de ses engagements. Rien
 /// ne se relit pour la charge (le moteur lit une fois par geste) : ce que le geste a deja lu le dit, ses fiches et son
 /// catalogue (`mur::lu_par_ce_geste`), ses engagements (`engagement::stock::Stock::lu_par_ce_geste`) ; ce qu'il n'a pas
-/// lu ne connait aucun nom, et le nom part masque.
+/// lu ne connait aucun nom, et le nom part masque. Un catalogue qui ne se lit pas ne connait aucun nom non plus : le
+/// masque de la charge ne se ferme pas pour lui (le refus du catalogue est dit par le geste qui le lit).
 pub(crate) fn connue(racine: &std::path::Path, c: socle::forme::Connue, nom: &str) -> socle::echec::R<bool> {
     use socle::forme::Connue;
     match c {
         Connue::Spectacle => Ok(mur::lu_par_ce_geste(racine).is_some_and(|lu| lu.spectacles.fiches.contains_key(nom))),
-        Connue::Rubrique => Ok(match mur::lu_par_ce_geste(racine) {
-            Some(lu) => lu.catalogues()?.connait(nom),
-            None => false,
-        }),
+        Connue::Rubrique => Ok(mur::lu_par_ce_geste(racine).is_some_and(|lu| match lu.catalogues() {
+            Ok(catalogues) => catalogues.connait(nom),
+            Err(_) => false,
+        })),
         Connue::Contrat => Ok(engagement::stock::Stock::lu_par_ce_geste(racine).is_some_and(|s| s.porte_le_numero(nom))),
     }
 }
