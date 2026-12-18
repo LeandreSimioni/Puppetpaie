@@ -2206,10 +2206,8 @@ async function corrigerLaFiche(g, entete, apres) {
     </div>`);
   const bloc = document.getElementById("geste-cases");
   brancherLesCases(bloc);
-  // Ce que chaque case dit à l'ouverture : une case vide qu'on n'a pas touchée ne part pas dans la charge ; celle que
-  // le moteur a remplie de ce qu'il propose part telle quelle, « Remplir » la valide.
-  const aLOuverture = new Map([...bloc.querySelectorAll("[data-de-fiche]")].map((d) => [d, JSON.stringify(lesCasesLues(d))]));
-  const videEtPasTouchee = (d, lues) => JSON.stringify(lues) === aLOuverture.get(d) && lues.every(([, v]) => v === null);
+  // Chaque case part telle qu'elle est : celle que le moteur a remplie de ce qu'il propose, « Remplir » la valide ; une
+  // case vide qu'on n'a pas touchée ne change rien (enregistrer sans rien changer n'est jamais une faute).
   const enregistrer = async () => {
     const rallumer = occupe(document.getElementById("geste-ok"), `${g.bouton || g.libelle}…`);
     let r;
@@ -2222,9 +2220,7 @@ async function corrigerLaFiche(g, entete, apres) {
       const cle = JSON.stringify(c.enregistrer);
       const e = parFiche.get(cle) || { geste: c.enregistrer, donnees: {} };
       parFiche.set(cle, e);
-      const lues = lesCasesLues(d);
-      if (videEtPasTouchee(d, lues)) return;
-      lues.forEach(([k, v]) => {
+      lesCasesLues(d).forEach(([k, v]) => {
         const x = d.querySelector(`.case[data-cle="${CSS.escape(k)}"] > .case-parties[data-case]`);
         e.donnees[k] = x && e.donnees[k] != null ? lireLesParties(x, e.donnees[k]) : v;
       });
