@@ -561,6 +561,27 @@ case) ; `droit::fiche::IdentifiantSpst` et `CodeMedecine::identifiant_spst`. Le 
 pas en toutes lettres que l'identifiant de la DSN est le code de la DPAE ; les deux viennent du même référentiel
 (`../urssaf-sst-dpae/LISEZ-MOI.md`).
 
+## Fiche 2697 — Déclarer et dater les cotisations frais de santé et prévoyance en bloc 54
+
+- URL : https://net-entreprises.custhelp.com/app/answers/detail_dsn/a_id/2697
+- Relevée le 18/12/2026 ; « Date de modification : 18/12/2025 10:09 AM » (l. 101). Le brut
+  (`net-entreprises-fiche2697-cotisations-sante-prevoyance-bloc-54-20251218.html`) et sa transcription (`.txt`,
+  189 lignes, tableaux aplatis).
+
+**Ce qu'on en lit** (`.txt`, lignes citées) :
+- l. 105 : la fiche « vaut également […] pour le versement santé financé par l’employeur en cas de maintien de la
+  garantie individuelle du salarié ».
+- l. 107 : les types 92 et 93 du bloc S21.G00.54 « devront accueillir le montant total des cotisations patronales, et
+  pas uniquement la part soumise à CSG ».
+- l. 117 : « 092 – Cotisation patronale frais de santé », datée du versement.
+- l. 122 : la datation étant celle du versement, S21.G00.54.003 et .004 ne se remplissent qu'en régularisation.
+
+**Où le moteur s'en sert** : la rubrique `versement_sante` (`logiciel/donnees/rubriques-base.json`), déclarée en type
+92 par `dsn_autres_bruts` (`droit::autre_revenu_brut::AutreElementDeRevenuBrut::CotisationPatronaleSante`), le
+versement santé d'un mannequin (`engagement::versement_sante`, convention 3252, annexe V, art. 3.10). **Inférence** :
+la fiche ne dit pas que le versement santé entre dans la CSG ; c'est l'article 3.10.3 de la convention qui le dit, la
+fiche ne fixant que son type et son montant total.
+
 ## Les fiches 1975, 2713 et 3379 : les heures supplémentaires, et l'unité 40 du plafond (relevées par Léandre, 02/12/2026)
 
 Trois fiches que Léandre a imprimées en PDF depuis son poste (le nuage n'y accède pas) et déposées le 02/12/2026 : le
@@ -740,6 +761,8 @@ Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier em
 - `net-entreprises-fiche2638-lieu-de-naissance-modalites-20250703.txt` : `1561282b4b6be62d20b44aec918beee34ee09276e184f5e239f047a95c621ddd`
 - `net-entreprises-fiche2681-reduction-generale-absence-proratisation-smic-types-028-029-20260609.html` : `e3bfcb07de3ea90eb77416b4349a6baf8a726b6083725e8e88a2e66e6c0bd61b`
 - `net-entreprises-fiche2681-reduction-generale-absence-proratisation-smic-types-028-029-20260609.txt` : `733221077a5e47a56bf9ac2f144f801e1f54e3ff1f41743c5c8c5f51d3962f23`
+- `net-entreprises-fiche2697-cotisations-sante-prevoyance-bloc-54-20251218.html` : `09fe45d01b801c3e66fe4a70772592964bb6bf07c0c1a7448ece6ecaeec1ea0e`
+- `net-entreprises-fiche2697-cotisations-sante-prevoyance-bloc-54-20251218.txt` : `d1a955ece4ca5337ac3b6c06e70fd34e61434d24015af53926c4bf0d32bea840`
 - `net-entreprises-fiche2713-unite-de-mesure-valeur-40-jours-calendaires-plafond-20251209.pdf` : `b7106756f25880982e407431c5e5a44290a0f86cc9f7cfa1c6b7651addd5519e`
 - `net-entreprises-fiche2713-unite-de-mesure-valeur-40-jours-calendaires-plafond-20251209.txt` : `5377044abbb34ab39dccfb950119ba23f3252389664b35bf477dbd637a9b622f`
 - `net-entreprises-fiche2950-identification-remontees-corrections-20250703.html` : `22736b32a3095352db4fe4d6157dc17837fbf6b4aedfea89ac7a06640e45d849`

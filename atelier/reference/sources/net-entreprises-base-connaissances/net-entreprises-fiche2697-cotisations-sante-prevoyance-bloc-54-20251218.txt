@@ -1,0 +1,189 @@
+
+    Déclarer et dater les cotisations frais de santé et prévoyance en bloc « Autre élément de revenu brut – S21.G00.54 » (à partir de la version de norme DSN P25V01)
+    Déclarer et dater les cotisations frais de santé et prévoyance en bloc « Autre élément de revenu brut – S21.G00.54 » (à partir de la version de norme DSN P25V01)
+		Passer la navigation
+		  Pour utiliser ce site, le langage de script doit être activé.
+						 BASE DE CONNAISSANCES NET-ENTREPRISES
+						   Votre espace base de connaissances
+							  S'inscrire / Se connecter
+					Comment pouvons nous vous aider?
+    Rechercher par mot-clé    
+						 Exemple de recherche: échéance DSN, jmn 2024, Compte entreprise assurance maladie				 
+			Déclarer et dater les cotisations frais de santé et prévoyance en bloc « Autre élément de revenu brut – S21.G00.54 » (à partir de la version de norme DSN P25V01)
+	            A+
+ A-
+	        			  			   				→ Inscription, gestion du compte et connexion
+	        			  			   			   → Informations générales sur Net-entreprises
+	        			  			   				→ Inscription sur le site
+	        			  			   			   → Informations générales
+	        			  			   			   → Les modes opératoires
+	        			  			   			   → Menu personnalisé et rôles acteurs
+	        			  			   				→ Gestion de votre compte
+	        			  			   			   → Informations générales
+	        			  			   			   → Gestion mono/multi établissements
+	        			  			   			   → Gestion tiers-déclarants
+	        			  			   			   → Connexion et authentification
+	        			  			   				→ Déclaration Sociale Nominative - DSN
+	        			  			   			   → Informations générales, inscription et outils de contrôle ou suivi
+	        			  			   				→ Le tableau de bord et les retours d'informations / CRM
+	        			  			   			   → Information générale et usage
+	        			  			   			   → Les retours d'informations
+	        			  			   			   → Les comptes rendus métiers - CRM
+	        			  			   			   → Entreprise et établissement
+	        			  			   				→ L'identification des individus et embauche d'un salarié
+	        			  			   			   → L'identification des individus
+	        			  			   			   → L'embauche d'un salarié
+	        			  			   			   → La gestion des contrats
+	        			  			   			   → La déclaration des éléments d'activité (temps, heures, heures sup...)
+	        			  			   			   → La gestion des rémunérations
+	        			  			   				→ La gestion des assiettes et cotisations
+	        			  			   			   → Les bases assujetties et assiettes
+	        			  			   			   → Les cotisations (généralités et établissements)
+	        			  			   			   → Les cotisations Urssaf
+	        			  			   			   → Les cotisations Agirc Arrco
+	        			  			   			   → Les cotisations des Organismes Complémentaires
+	        			  			   			   → Les cotisations France Travail
+	        			  			   			   → Les cotisations BTP
+	        			  			   			   → Les Régimes spéciaux
+	        			  			   			   → La Fonction publique
+	        			  			   			   → Les cotisations MSA
+	        			  			   				→ Le prélèvement à la source et la retenue à la source
+	        			  			   			   → Les généralités
+	        			  			   			   → Taux et CRM du prélèvement à la source
+	        			  			   			   → Eléments impactant le calcul du PAS
+	        			  			   			   → Les paiements du PAS
+	        			  			    					→ Le Montant net social (MNS) et Le Montant net versé (MNV)
+	        			  			   			   → La gestion d’un arrêt et reprise de travail
+	        			  			   			   → La gestion d’une Fin de contrat de travail  (FCTU)
+	        			  			   			   → Le signalement d’amorçage des  Données Variables - SADV
+	        			  			   				→ Les situations particulières
+	        			  			   			   → Les agents de la fonction publique
+	        			  			   			   → Les apprentis et stagiaires
+	        			  			   			   → Les travailleurs en situation de handicap (DOETH)
+	        			  			   			   → Les marins
+	        			  			   			   → Les intermittents du spectacle
+	        			  			   			   → Le BTP
+	        			  			   			   → Autres
+	        			  			   				→ La documentation relative à la norme
+	        			  			   			   → La norme DSN 2025
+	        			  			   			   → La norme DSN 2026
+	        			  			   			   → La norme DSN 2027
+	        			  			   			   → La norme NEORES
+	        			  			   			   → Les grilles de remplissage
+	        			  			   			   → Le véhicule technique
+	        			  			   				→ Passage pour les revenus autres - PASRAU
+	        			  			   			   → Information générale
+	        			  			   			   → Identification de l'individu
+	        			  			   			   → Construire et transmettre sa déclaration
+	        			  			   			   → Le tableau de bord et retours d'informations
+	        			  			   			   → L'assiette du PAS
+	        			  			   			   → Le taux du PAS
+	        			  			   			   → Annule et remplace, corrections et régularisations
+	        			  			   			   → Les classes de revenus
+	        			  			   			   → Modalités d'application du PAS
+	        			  			   				→ La norme PASRAU
+	        			  			   			   → Norme PASRAU 2025
+	        			  			   			   → Norme PASRAU 2026
+	        			  			   			   → Norme PASRAU 2027
+	        			  			   				→ Autres déclarations et services
+	        			  			   			   → Le compte entreprise et services Assurance maladie
+	        			  			   			   → Embauche et fin de contrat
+	        			  			   			   → Cotisations et contributions
+	        			  			   				→ Services du BTP
+	        			  			   			   → DADSU aux caisses de congés intempéries BTP - DADSU CI BTP
+	        			  			   			   → Arrêt demande remboursement Net intempéries BTP
+	        			  			   			   → Formation / Prévention
+	        			  			   			   → La fonction publique
+	        			  			   			   → Régime agricole
+     Version en vigueur au : 13/11/2024 
+     Version en vigueur au :  
+Afficher les différences avec la version sélectionnée
+Date de modification : 18/12/2025 10:09 AM
+		Comment déclarer et dater les cotisations patronales frais de santé et prévoyance en bloc « Autre élément de revenu brut – S21.G00.54 ») à partir de la version de norme P25V01 ? 	
+	Contexte :
+ Les cotisations patronales frais de santé et prévoyance/retraite supplémentaire sont à déclarer en bloc « Autre élément de revenu brut – S21.G00.54 » via deux types différents en norme P25V01.  
+Cette fiche consigne vaut également pour les participations employeur frais de santé et prévoyance/retraite supplémentaire dans la fonction publique, ainsi que pour le versement santé financé par l’employeur en cas de maintien de la garantie individuelle du salarié.  
+Cette distinction (2 types possibles) et la déclaration isolée des cotisations patronales permet une meilleure prise en compte de ces cotisations dans les contrôles utilisés pour la fiabilisation du montant net social.  
+A compter de 2025, les types « 92 – Cotisation patronale frais de santé » et « 93 – Cotisation prévoyance et retraite supplémentaire » du bloc « Autre élément de revenu brut – S21.G00.54 » devront accueillir le montant total des cotisations patronales, et pas uniquement la part soumise à CSG. 
+	Déclarer et dater les cotisations frais de santé et prévoyance en bloc « Autre élément de revenu brut – S21.G00.54 » : 
+Tableau récapitulatif : 
+			Types de cotisations patronales 
+			Datation 
+			Rubrique 
+			Type 
+			Frais de santé 
+			Date de versement 
+			Autre élément de revenu brut – S21.G00.54  
+			092 – Cotisation patronale frais de santé 
+			Prévoyance 
+			Date de versement 
+			Autre élément de revenu brut – S21.G00.54 
+			093 – Cotisation prévoyance et retraite supplémentaire
+La datation des cotisations patronales frais de santé et prévoyance étant celle du versement, il n’est pas nécessaire de renseigner les rubriques « Date de début de période de rattachement – S21.G00.54.003 » et « Date de fin de rattachement – S21.G00.54.004 » en dehors des cas de régularisation, le bloc « Autre élément de revenu brut – S21.G00.54 » héritant de la datation du bloc « Versement individu – S21.G00.50 ». 
+La part des cotisations frais de santé prise en charge par le CSE versée à l'employeur est une contribution assimilée à des cotisations patronales et est à déclarer en type " 92 - Cotisation patronale frais de santé " au niveau du bloc " Autre élément de revenu brut - S21.G00.54". Elle ne doit pas être intégrée au montant net social conformément à l'article 30 du Montant net social dans le BOSS.
+	 Exemple en norme DSN P25V01 
+En avril 2025, un individu touche une rémunération brute de 3 000€, pour une RNF de 2 500€. Son employeur paie une cotisation patronale frais de santé à hauteur de 60€, et une cotisation patronale prévoyance à hauteur de 60€. 
+			S21.G00.50 – Versement Individu 
+			S21.G00.50.001 
+			Date de versement 
+			05042025 
+			S21.G00.50.002 
+			Rémunération nette fiscale 
+			2500.00 
+			S21.G00.50.004 
+			Montant net versé 
+			A renseigner 
+			S21.G00.50.006 
+			Taux de prélèvement à la source 
+			10% 
+			S21.G00.50.007 
+			Type de taux de prélèvement à la source 
+			A renseigner 
+			S21.G00.50.008 
+			Identifiant du taux de prélèvement à la source 
+			A renseigner 
+			S21.G00.50.009 
+			Montant de prélèvement à la source 
+			250.00 
+			S21.G00.50.013 
+			Montant soumis au PAS 
+			2500.00 
+			S21.G00.54 – Autre élément de revenu brut 
+			S21.G00.54.001 
+			Type 
+			92 – Cotisation patronale frais de santé 
+			S21.G00.54.002 
+			Montant 
+			60.00 
+			S21.G00.54.003 
+			Date de début de période de rattachement 
+			Non renseigné 
+			S21.G00.54.004 
+			Date de fin de période de rattachement 
+			Non renseigné 
+			S21.G00.54 – Autre élément de revenu brut 
+			S21.G00.54.001 
+			Type 
+			93 – Cotisation prévoyance et retraite supplémentaire 
+			S21.G00.54.002 
+			Montant 
+			60.00 
+			S21.G00.54.003 
+			Date de début de période de rattachement 
+			Non renseigné 
+			S21.G00.54.004 
+			Date de fin de période de rattachement 
+			Non renseigné 
+	  Régularisations : 
+On distingue les cas d’erreur déclarative (montant versé correct mais mal transcris en DSN) et d’erreur de versement générant un rappel (versement initial inférieur au montant dû) ou un indu. 
+En cas d’erreur déclarative sur le mois M, la correction doit se faire via des blocs “Autre élément de revenu brut – S21.G00.54”, rattachés au mois principal déclaré en erreur (M) via les rubriques “Date de début de période de rattachement - S21.G00.54.003" et "Date de fin de période de rattachement - S21.G00.54.004". Les blocs de correction peuvent être rattaché au bloc “Versement individu – S21.G00.50” du mois courant. 
+En cas de rappel ou d’indus qui est donc versé dans le mois courant et n’avait pas été versé précédemment, la règle à appliquer est de référer au versement courant. Les éléments figureront sous le bloc “Versement individu – S21.G00.50” du mois courant sans nécessité de datation au niveau du bloc “Autre élément de revenu brut – S21.G00.54”.
+	La réglementation : 
+ BOSS Montant net social
+        Date de création : 13/11/2024 05:09 PM        
+        N° de la fiche : 2697           
+                    Etes-vous satisfait des informations données sur cette page ?
+                        Évaluation de réponse 1 sur 5                     Évaluation de réponse 2 sur 5                     Évaluation de réponse 3 sur 5                     Évaluation de réponse 4 sur 5                     Évaluation de réponse 5 sur 5             
+			  @2024 GIP-MDS  |  Mentions légales | Informations CNIL | Plan du site 
+				Nos sites : net-entreprises.fr - gip-mds.fr
+	  
