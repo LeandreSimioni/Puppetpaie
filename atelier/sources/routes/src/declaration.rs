@@ -226,6 +226,8 @@ codes!(
     droit::natures::IdentifiantDeDeclaration,
     engagement::carte::IdDeModele,
     compagnie::installation::CouleurDeCompagnie,
+    // L'identifiant d'un organisme de protection sociale : la forme du cahier, de 2 a 14 caracteres.
+    droit::organismes::IdentifiantDOrganisme,
 );
 
 /// UN TEXTE QU'UN TYPE OUVERT LIT (il accepte tout texte non vide, ou de longueur libre, espaces compris : « Dupont
@@ -265,19 +267,28 @@ textes_libres!(
     envois::retours::IdDeFlux,
     envois::drive::IdDrive,
     compagnie::installation::IdDeCompagnie,
+    // La reference d'un contrat chez l'organisme : tout texte de 1 a 30 caracteres.
+    droit::organismes::ReferenceDeContrat,
 );
 
-/// Les contrats d'organismes saisis (`organismes-enregistrer`), sous la cle de chacun : sa reference et le code de son
-/// organisme, des codes.
+/// Les contrats d'organismes saisis (`organismes-enregistrer`), sous la cle de chacun (une cle de contrat, qui reste) :
+/// sa reference (un texte libre, entier) et le code de son organisme (un code, en clair).
 impl ValeurDeLaCharge<ParSaForme> for droit::organismes::Saisies {
     const FORME: Forme = Forme::Objet;
-    const MASQUE: MasqueDuType = MasqueDuType::Code;
+    const MASQUE: MasqueDuType = MasqueDuType::ChaqueValeur(&MasqueDuType::ParCle(&[
+        ("libelle", masque_de::<_, droit::organismes::ReferenceDeContrat>()),
+        ("organisme", masque_de::<_, droit::organismes::IdentifiantDOrganisme>()),
+    ]));
 }
 
-/// Les comptes du plan comptable saisis, ligne par ligne : des lignes du plan et des numeros de compte, des codes.
+/// Les comptes du plan comptable saisis, sous chaque ligne du plan (sa cle, qui reste) : ses numeros de compte, des
+/// textes libres (un compte de tiers peut porter un nom), entiers.
 impl ValeurDeLaCharge<ParSaForme> for documents::plan_comptable::ComptesSaisis {
     const FORME: Forme = Forme::Objet;
-    const MASQUE: MasqueDuType = MasqueDuType::Code;
+    const MASQUE: MasqueDuType = MasqueDuType::ChaqueValeur(&MasqueDuType::ParCle(&[
+        ("charge", masque_de::<_, documents::ecritures_comptables::NumeroDeCompte>()),
+        ("tiers", masque_de::<_, documents::ecritures_comptables::NumeroDeCompte>()),
+    ]));
 }
 
 /// CE QUI SE MASQUE D'UNE VALEUR D'UN TYPE AVANT DE PARTIR A L'EDITEUR (`enveloppe::Charge::a_noter` ; ni nom, ni NIR, ni

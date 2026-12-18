@@ -105,9 +105,22 @@ pub(crate) enum ListeLongue {
 /// Dans une charge, une liste se dit d'un objet : celui que la case rend (`CaseALaListe::liste`).
 impl ValeurDeLaCharge<ParSaForme> for ListeLongue {
     const FORME: Forme = Forme::Objet;
-    /// Le nom d'une liste et ce dont elle depend (un jour, des codes de rubriques, une case d'une fiche, une nature), en
-    /// clair si son type la lit.
-    const MASQUE: crate::declaration::MasqueDuType = crate::declaration::MasqueDuType::Code;
+    /// Le nom d'une liste et ce dont elle depend (un oui-non, une case d'une fiche, une nature), en clair si son type la
+    /// lit ; celle des rubriques cite des codes de rubrique, un type ouvert qui peut porter tout texte : entiere.
+    const MASQUE: crate::declaration::MasqueDuType = crate::declaration::MasqueDuType::LuPar(|v| {
+        ListeLongue::deserialize(v).is_ok_and(|l| match l {
+            ListeLongue::Rubriques { .. } => false,
+            ListeLongue::Metiers { .. }
+            | ListeLongue::MetiersACopier
+            | ListeLongue::PaysDeNaissance
+            | ListeLongue::PaysDeNationalite
+            | ListeLongue::MetiersDUneFiche
+            | ListeLongue::DeLaFiche { .. }
+            | ListeLongue::ConditionsDUnModele { .. }
+            | ListeLongue::DonneesDUnModele { .. }
+            | ListeLongue::PoursDesRubriques => true,
+        })
+    });
 }
 
 /// UNE CASE QUI SE CHOISIT DANS UNE LISTE LONGUE, telle qu'un écran la rend : le nom de sa liste, et ce qui y est choisi

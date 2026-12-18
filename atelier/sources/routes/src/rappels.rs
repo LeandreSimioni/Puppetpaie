@@ -120,8 +120,16 @@ charge! {
 /// Dans une charge, la cle d'une echeance se dit en texte (« quoi:AAAA »).
 impl ValeurDeLaCharge<ParSaForme> for CleDEcheance {
     const FORME: Forme = Forme::Texte;
-    /// Un code, en clair si son type le lit.
-    const MASQUE: crate::declaration::MasqueDuType = crate::declaration::MasqueDuType::Code;
+    /// En clair quand son type la lit et qu'elle ne nomme personne (l'echeance d'une annee, d'un mois, d'un jour) ; celle
+    /// d'un salarie (`DuSalarie`) porte sa cle, que son nom fait : entiere.
+    const MASQUE: crate::declaration::MasqueDuType = crate::declaration::MasqueDuType::LuPar(|v| {
+        v.as_str().is_some_and(|t| {
+            matches!(
+                CleDEcheance::try_from(t.to_string()),
+                Ok(CleDEcheance::DeLAnnee { .. } | CleDEcheance::Dsn(_) | CleDEcheance::Dpae(_))
+            )
+        })
+    });
 }
 
 /// LA CLE D'UNE ECHEANCE : ce qui la nomme d'un rappel a l'autre, que la page renvoie pour la cocher
