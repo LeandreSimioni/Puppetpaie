@@ -780,13 +780,16 @@ pub(crate) enum EtapeDuDepot {
 /// Le point d'un engagement sur la ligne DPAE. `RienADeclarer` : un contrat commence avant le logiciel. `AuPremierMois` :
 /// un contrat en cours depuis un mois d'avant (son premier mois) dont la DPAE n'est pas partie ; elle se depose avec son
 /// premier mois (`embauche_due`), ou elle est a faire : la case de ce mois-ci ne la dit ni faite, ni a faire une seconde
-/// fois.
+/// fois. `RefuseeEn` : un contrat en cours depuis un mois d'avant dont la DPAE, deposee le mois dit, est revenue
+/// refusee : la case de ce mois-ci le dit, sans alarme, et ouvre l'historique de ce mois-la, ou elle se voit ; c'est la
+/// case du mois de l'embauche qui la dit refusee.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum PointDpae {
     Fait,
     AFaire,
     AuPremierMois(Mois),
     Refuse,
+    RefuseeEn(Mois),
     ACompleter,
     AValider,
     RienADeclarer,
@@ -825,7 +828,7 @@ impl PointDpae {
         match self {
             PointDpae::ACompleter => Attente::ACompleter,
             PointDpae::AValider => Attente::AValider,
-            PointDpae::Fait | PointDpae::AFaire | PointDpae::AuPremierMois(_) | PointDpae::Refuse | PointDpae::RienADeclarer => Attente::Aucune,
+            PointDpae::Fait | PointDpae::AFaire | PointDpae::AuPremierMois(_) | PointDpae::Refuse | PointDpae::RefuseeEn(_) | PointDpae::RienADeclarer => Attente::Aucune,
         }
     }
 }
@@ -868,16 +871,29 @@ impl Point {
         // cours depuis un mois d'avant n'a les siens faits que s'ils sont partis : l'engagement se valide en entier, de
         // n'importe lequel de ses mois.
         let dpae_partie = p.etats.dpae.fait.is_some() && !p.etats.dpae.refusee;
+        // UNE DPAE D'UN MOIS D'AVANT REVENUE REFUSEE n'est pas « pas encore déposée » : elle est refusee, au mois ou elle
+        // est partie (`RefuseeEn`).
+        let refusee_en = match (debut, p.etats.dpae.fait) {
+            (DebutDansLeMois::Avant, Some(f)) if p.etats.dpae.refusee => Some(f.jour().mois_civil()),
+            _ => None,
+        };
         let contrat_parti = p.etats.signature.parti();
+        // CE QUI EST DEJA PARTI D'UN ENGAGEMENT QUI N'EST PAS VALIDE (a completer, ou a valider) se lit de meme dans les
+        // deux : une DPAE et un contrat partis sont faits, une DPAE d'un mois d'avant refusee le dit.
+        let dpae_deja_partie = match refusee_en {
+            Some(m) => Some(PointDpae::RefuseeEn(m)),
+            None if dpae_partie => Some(PointDpae::Fait),
+            None => None,
+        };
         // UN ENGAGEMENT A COMPLETER (`ligne_a_completer`) : ce qui n'est pas parti de lui attend qu'il soit complet. Il
         // reste a faire, en orange, pour qu'on ne l'oublie pas.
         if p.a_completer.is_some() {
             let spectacle = p.spectacle.is_some();
             return Ok(Point {
-                dpae: match debut {
+                dpae: match (debut, dpae_deja_partie) {
                     _ if anterieur => PointDpae::RienADeclarer,
-                    _ if dpae_partie => PointDpae::Fait,
-                    DebutDansLeMois::CeMois | DebutDansLeMois::Avant => PointDpae::ACompleter,
+                    (_, Some(partie)) => partie,
+                    (DebutDansLeMois::CeMois | DebutDansLeMois::Avant, None) => PointDpae::ACompleter,
                 },
                 contrat: match debut {
                     _ if anterieur => PointContrat::RienASigner,
@@ -895,14 +911,14 @@ impl Point {
         let ailleurs = p.contrat.ailleurs();
         if !p.valide() {
             return Ok(Point {
-                dpae: match debut {
+                dpae: match (debut, dpae_deja_partie) {
                     _ if anterieur => PointDpae::RienADeclarer,
-                    DebutDansLeMois::Avant if dpae_partie => PointDpae::Fait,
-                    DebutDansLeMois::CeMois | DebutDansLeMois::Avant => PointDpae::AValider,
+                    (_, Some(partie)) => partie,
+                    (DebutDansLeMois::CeMois | DebutDansLeMois::Avant, None) => PointDpae::AValider,
                 },
                 contrat: match debut {
                     _ if anterieur || ailleurs => PointContrat::RienASigner,
-                    DebutDansLeMois::Avant if contrat_parti => PointContrat::Fait,
+                    _ if contrat_parti => PointContrat::Fait,
                     DebutDansLeMois::CeMois | DebutDansLeMois::Avant if ecrit => PointContrat::AValider,
                     DebutDansLeMois::CeMois | DebutDansLeMois::Avant => PointContrat::Fait,
                 },
@@ -917,7 +933,10 @@ impl Point {
         let dpae = match debut {
             _ if anterieur => PointDpae::RienADeclarer,
             DebutDansLeMois::Avant if dpae_partie => PointDpae::Fait,
-            DebutDansLeMois::Avant => PointDpae::AuPremierMois(premier()?),
+            DebutDansLeMois::Avant => match refusee_en {
+                Some(m) => PointDpae::RefuseeEn(m),
+                None => PointDpae::AuPremierMois(premier()?),
+            },
             DebutDansLeMois::CeMois if d.refusee => PointDpae::Refuse,
             DebutDansLeMois::CeMois if d.a_declarer => PointDpae::AFaire,
             DebutDansLeMois::CeMois => PointDpae::Fait,
@@ -3141,11 +3160,22 @@ impl<'a> Moteur<'a> {
             .collect();
         // « de janvier », « d'avril », « de décembre 2025 » : le premier mois d'une embauche, dans l'annee du mois ou
         // non.
-        let du_mois = |m: Mois| socle::texte::de(&if m.annee() == le_mois.annee() { m.nom(Graphie::Accentuee).to_string() } else { m.libelle(Graphie::Accentuee) });
+        let nom_du_mois = |m: Mois| if m.annee() == le_mois.annee() { m.nom(Graphie::Accentuee).to_string() } else { m.libelle(Graphie::Accentuee) };
+        let du_mois = |m: Mois| socle::texte::de(&nom_du_mois(m));
+        // Les mois d'avant ou une DPAE est partie et revenue refusee, chacun sa case.
+        let refusees_d_avant: std::collections::BTreeSet<Mois> = points
+            .iter()
+            .filter_map(|p| match p.dpae {
+                PointDpae::RefuseeEn(m) => Some(m),
+                _ => None,
+            })
+            .collect();
         let ordre: Vec<PointDpae> = [PointDpae::AFaire]
             .into_iter()
             .chain(mois_d_avant.iter().map(|m| PointDpae::AuPremierMois(*m)))
-            .chain([PointDpae::Refuse, PointDpae::ACompleter, PointDpae::AValider])
+            .chain([PointDpae::Refuse])
+            .chain(refusees_d_avant.iter().map(|m| PointDpae::RefuseeEn(*m)))
+            .chain([PointDpae::ACompleter, PointDpae::AValider])
             .collect();
         for (point, m, noms, _) in cases_de_la_ligne(&cols, |c| point_de(c, &points, |p| p.dpae, &ordre, PointDpae::Fait)) {
             let siens: Vec<&Vue> = de(&m).into_iter().zip(m.iter()).filter(|(_, i)| points[**i].dpae == point).map(|(p, _)| p).collect();
@@ -3169,11 +3199,17 @@ impl<'a> Moteur<'a> {
                 // UNE DPAE D'UN MOIS D'AVANT, pas partie : elle est a faire au premier mois du contrat, et la case de ce
                 // mois-la la compte ; celle-ci le dit, sans la compter une seconde fois, et ouvre la boite de ce mois.
                 PointDpae::AuPremierMois(premier) => {
-                    let quoi = match n {
-                        1 => format!("de l'embauche {}, pas encore déposée", du_mois(premier)),
-                        _ => format!("des embauches {}, pas encore déposées", du_mois(premier)),
+                    let (compte, quoi) = match n {
+                        1 => (String::new(), format!("embauche {} pas encore déposée", du_mois(premier))),
+                        _ => (n.to_string(), format!("embauches {} pas encore déposées", du_mois(premier))),
                     };
-                    Groupe::de(EtatCase::Information, Some(Compte::Nombre(n)), n.to_string(), quoi, None, Some(declarer_embauches(premier)))
+                    Groupe::de(EtatCase::Information, Some(Compte::Nombre(n)), compte, quoi, None, Some(declarer_embauches(premier)))
+                }
+                // UNE DPAE D'UN MOIS D'AVANT, partie et revenue refusee : la case du mois de l'embauche la dit refusee ;
+                // celle-ci le dit sans alarme, et ouvre l'historique du mois ou elle est partie, ou elle se voit.
+                PointDpae::RefuseeEn(parti) => {
+                    let quoi = format!("refusée{} en {}", plur(n, "", "s"), nom_du_mois(parti));
+                    Groupe::de(EtatCase::Information, Some(Compte::Nombre(n)), n.to_string(), quoi, None, Some(historique(parti)))
                 }
                 PointDpae::ACompleter => a_completer(n),
                 PointDpae::AValider => a_valider(n),
@@ -3230,11 +3266,11 @@ impl<'a> Moteur<'a> {
                 // UN CONTRAT D'UN MOIS D'AVANT, pas parti : il est a envoyer au premier mois du contrat, dont la case le
                 // compte ; celle-ci le dit, sans le compter une seconde fois, et ouvre la boite de ce mois.
                 PointContrat::AuPremierMois(premier) => {
-                    let quoi = match n {
-                        1 => format!("de l'embauche {}, pas encore envoyé", du_mois(premier)),
-                        _ => format!("des embauches {}, pas encore envoyés", du_mois(premier)),
+                    let (compte, quoi) = match n {
+                        1 => (String::new(), format!("contrat {} pas encore envoyé", du_mois(premier))),
+                        _ => (n.to_string(), format!("contrats {} pas encore envoyés", du_mois(premier))),
                     };
-                    Groupe::de(EtatCase::Information, Some(Compte::Nombre(n)), n.to_string(), quoi, None, Some(faire_signer(premier, None, signee)))
+                    Groupe::de(EtatCase::Information, Some(Compte::Nombre(n)), compte, quoi, None, Some(faire_signer(premier, None, signee)))
                 }
                 PointContrat::Inconnu => Groupe::de(EtatCase::Refuse, Some(Compte::Nombre(n)), n.to_string(), "ne se compare pas".into(), None, Some(faire_signer(le_mois, None, signee))),
                 PointContrat::ACompleter => a_completer(n),
@@ -3623,11 +3659,20 @@ fn carres(p: &Vue, mois: Mois, signee: bool) -> R<Vec<Carre>> {
             (Attente::AValider, _) => carre(cle, nom, EtatCase::AFaire, format!("{} après la validation", nom), None, Some("à valider")),
             (Attente::ACompleter, None) | (Attente::Aucune, _) => carre(cle, nom, EtatCase::Fait, "Rien à faire ici pour cet engagement".into(), None, None),
         };
-        return Ok(vec![
-            attend(QuelleEtape::Dpae, "DPAE", pt.dpae.attente()),
-            attend(QuelleEtape::Signature, "Contrat", pt.contrat.attente()),
-            attend(QuelleEtape::Documents, "Documents", pt.documents.attente()),
-        ]);
+        // CE QUI EST DEJA PARTI se dit comme sur un engagement valide : le jour ou c'est parti, ou le refus revenu.
+        let d = &p.etats.dpae;
+        let s = &p.etats.signature;
+        let dpae = match pt.dpae {
+            PointDpae::Fait if d.fait.is_some() => carre(QuelleEtape::Dpae, "DPAE", EtatCase::Fait, format!("DPAE déposée {}", le_jour_de(d.fait.map(InstantOuJour::jour))?), None, None),
+            PointDpae::RefuseeEn(parti) => carre(QuelleEtape::Dpae, "DPAE", EtatCase::Information, format!("DPAE refusée {} : {}", le_jour_de(d.fait.map(InstantOuJour::jour))?, motif_dpae(d)), Some(Geste::Route(historique(parti))), Some("refusée")),
+            autre => attend(QuelleEtape::Dpae, "DPAE", autre.attente()),
+        };
+        let contrat = match pt.contrat {
+            PointContrat::Fait if s.recu.is_some() => carre(QuelleEtape::Signature, "Contrat", EtatCase::Fait, format!("Contrat signé {}", le_jour_de(s.recu.map(Moment::jour_de_paris))?), None, None),
+            PointContrat::Fait if s.parti() => carre(QuelleEtape::Signature, "Contrat", EtatCase::Fait, format!("Contrat parti {}", le_jour_de(s.fait.map(InstantOuJour::jour))?), None, None),
+            autre => attend(QuelleEtape::Signature, "Contrat", autre.attente()),
+        };
+        return Ok(vec![dpae, contrat, attend(QuelleEtape::Documents, "Documents", pt.documents.attente())]);
     }
     let d = &p.etats.dpae;
     let s = &p.etats.signature;
@@ -3649,6 +3694,7 @@ fn carres(p: &Vue, mois: Mois, signee: bool) -> R<Vec<Carre>> {
         }
         (PointDpae::AFaire, _) => (EtatCase::AFaire, "DPAE à déposer".to_string(), route(declarer_embauches(mois))),
         (PointDpae::AuPremierMois(premier), _) => (EtatCase::Information, format!("DPAE de l'embauche {}, pas encore déposée", socle::texte::de(&depuis)), route(declarer_embauches(premier))),
+        (PointDpae::RefuseeEn(parti), _) => (EtatCase::Information, format!("DPAE refusée {} : {}", le_jour_de(d.fait.map(InstantOuJour::jour))?, motif_dpae(d)), route(historique(parti))),
         (PointDpae::RienADeclarer, _) => (EtatCase::Fait, format!("Contrat commencé le {}, avant PuppetPaie : rien à déclarer ici", debut_dit), None),
         (PointDpae::Fait | PointDpae::ACompleter | PointDpae::AValider, DebutDansLeMois::Avant) => (EtatCase::Fait, format!("DPAE faite en {}, à l'embauche", depuis), None),
         (PointDpae::Fait | PointDpae::ACompleter | PointDpae::AValider, DebutDansLeMois::CeMois) if d.passee => (EtatCase::Fait, format!("DPAE déposée {}, passée", le_jour_de(d.fait.map(InstantOuJour::jour))?), None),
@@ -3712,7 +3758,7 @@ fn carres(p: &Vue, mois: Mois, signee: bool) -> R<Vec<Carre>> {
     // CE QUI RESTE, EN UN MOT, sur le carre meme (la phrase entiere est l'infobulle) ; un point fait n'a rien qui reste.
     let restes = [
         match pt.dpae {
-            PointDpae::Refuse => Some("refusée"),
+            PointDpae::Refuse | PointDpae::RefuseeEn(_) => Some("refusée"),
             PointDpae::AFaire => Some("à déposer"),
             PointDpae::AuPremierMois(_) => Some("pas encore déposée"),
             PointDpae::Fait | PointDpae::ACompleter | PointDpae::AValider | PointDpae::RienADeclarer => None,
