@@ -1168,16 +1168,7 @@ pub struct CarteRefusee {
 impl CarteRefusee {
     /// Son salarie et son contrat, tels que l'ecran les nomme (son nom, comme `etats::qui_de`), pour un refus.
     pub fn qui(&self, lu: &droit::contexte::LuDeLaCompagnie) -> String {
-        let debut = crate::debut_brut(&self.objet.brut);
-        // Sa fiche, telle qu'elle est au premier jour du contrat ; sans nom, ou sans ce jour, sa cle.
-        let nom = match &self.objet.carte().salarie {
-            Some(c) => debut.and_then(|d| lu.salaries.fiches.get(c).and_then(|f| f.au(&d).nomme())).unwrap_or_else(|| c.to_string()),
-            None => "Cet engagement".to_string(),
-        };
-        match debut {
-            Some(d) => format!("{} (contrat du {})", nom, d.jj_mm_aaaa()),
-            None => nom,
-        }
+        qui_de_l_objet(&self.objet, lu)
     }
 
     /// Est-elle validee (ou modifiee depuis sa validation) ? Ce qui lit les paies validees a besoin d'elle.
@@ -1195,6 +1186,21 @@ impl CarteRefusee {
     pub fn refus_pour(&self, lu: &droit::contexte::LuDeLaCompagnie, mois: Mois) -> socle::echec::Echec {
         let sorte = if self.est_validee() { "la carte validée" } else { "la carte" };
         self.refus.clone().reformuler(|p| format!("{} : {} de {} ne se lit pas : {}", mois.libelle(Graphie::Accentuee), sorte, self.qui(lu), p))
+    }
+}
+
+/// L'ENGAGEMENT `o` NOMME POUR UN REFUS : son salarie et son contrat, tels que l'ecran les nomme (son nom, comme
+/// `etats::qui_de`), sans calcul.
+pub fn qui_de_l_objet(o: &Objet, lu: &droit::contexte::LuDeLaCompagnie) -> String {
+    let debut = crate::debut_brut(&o.brut);
+    // Sa fiche, telle qu'elle est au premier jour du contrat ; sans nom, ou sans ce jour, sa cle.
+    let nom = match &o.carte().salarie {
+        Some(c) => debut.and_then(|d| lu.salaries.fiches.get(c).and_then(|f| f.au(&d).nomme())).unwrap_or_else(|| c.to_string()),
+        None => "Cet engagement".to_string(),
+    };
+    match debut {
+        Some(d) => format!("{} (contrat du {})", nom, d.jj_mm_aaaa()),
+        None => nom,
     }
 }
 

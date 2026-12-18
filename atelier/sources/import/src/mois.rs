@@ -30,10 +30,6 @@ use socle::mois::{Graphie, Mois};
 use socle::grandeurs::Montant;
 use crate::proposee::A_COMPLETER;
 
-/// Les engagements importes qui touchent `mois`.
-fn importes_du_mois(lu: &droit::contexte::LuDeLaCompagnie, mois: Mois) -> R<Vec<Importe>> {
-    engagement::importe::du_mois(lu, mois)
-}
 
 /// Un bulletin que l'ancien logiciel a fait, tel que l'import le garde : sa copie (relative a la compagnie), et le
 /// salarie qu'il paie.
@@ -719,11 +715,14 @@ pub enum Teinte {
 
 /// LES CARTES DES ENGAGEMENTS IMPORTES QUI TOUCHENT `mois`, qu'il soit tenu avant ce logiciel ou qu'il ait aussi des
 /// engagements de la saisie : une carte par engagement importe, son contrat atteste et ce qui lui a ete verse ce
-/// mois-la, dans l'ordre de leur debut.
-pub fn cartes(ctx: &Contexte, mois: Mois) -> R<Vec<CarteImportee>> {
-    let importes = importes_du_mois(&ctx.lu, mois)?;
+/// mois-la, dans l'ordre de leur debut. UN ENGAGEMENT IMPORTE QUI NE SE LIT PAS (sa nature, son contrat, ses paies) se
+/// met de cote, avec son refus qui le nomme (`CartesImportees::de_cote`) ; les autres se montrent. Seul le disque, ou
+/// un fichier d'engagements illisible jusqu'a ce mois, refuse.
+pub fn cartes(ctx: &Contexte, mois: Mois) -> R<CartesImportees> {
+    let importes = engagement::importe::du_mois_un_a_un(&ctx.lu, mois)?;
+    let mut out = CartesImportees { cartes: Vec::new(), de_cote: Vec::new() };
     if importes.is_empty() {
-        return Ok(Vec::new());
+        return Ok(out);
     }
     let lignes = envois::journal::lu(&ctx.racine).map(|j| j.lignes)?;
     let embauches = etats::embauches_par_depot(&lignes);
@@ -731,10 +730,20 @@ pub fn cartes(ctx: &Contexte, mois: Mois) -> R<Vec<CarteImportee>> {
     // UN REGISTRE DES ECARTS CONNUS ILLISIBLE ne ferme pas le mois : chaque carte qui a une paie dit que son explication
     // ne se lit pas (l'editeur le sait par l'incident de l'ouverture, `ecarts::noter`).
     let connus = crate::ecarts::ecarts_connus_lus(&ctx.racine);
-    let mut cartes = Vec::new();
     for i in importes {
-        let contrat = i.contrat_lu()?;
-        let paie = i.paies_lues()?.into_iter().find(|p| p.mois == mois);
+        let lu = i.and_then(|i| {
+            let contrat = i.contrat_lu().and_then(|c| Ok((c, i.paies_lues()?))).map_err(|e| i.refus(&ctx.lu, e))?;
+            Ok((i, contrat))
+        });
+        let (i, (contrat, paies)) = match lu {
+            Ok(x) => x,
+            Err(e) if e.vient_du_disque() => return Err(e),
+            Err(e) => {
+                out.de_cote.push(e);
+                continue;
+            }
+        };
+        let paie = paies.into_iter().find(|p| p.mois == mois);
         let brut = i.objet().carte();
         let dpae = dpae_de(&embauches, &certifiees, brut.salarie.as_ref(), brut.numero.as_ref(), brut.debut);
         // Les ecarts connus que la comparaison de cette paie a constates (`engagement::ecarts_connus::EcartConnuConstate`).
@@ -743,10 +752,21 @@ pub fn cartes(ctx: &Contexte, mois: Mois) -> R<Vec<CarteImportee>> {
             RegistreLu::Lu(par_paie) => RegistreLu::Lu(empreinte.as_ref().and_then(|e| par_paie.get(e)).into_iter().flatten().collect()),
             RegistreLu::Illisible(e) => RegistreLu::Illisible(e.clone()),
         };
-        cartes.push(carte(ctx, mois, paie.as_ref(), contrat.as_ref(), dpae, siens)?);
+        match carte(ctx, mois, paie.as_ref(), contrat.as_ref(), dpae, siens) {
+            Ok(c) => out.cartes.push(c),
+            Err(e) if e.vient_du_disque() => return Err(e),
+            Err(e) => out.de_cote.push(i.refus(&ctx.lu, e)),
+        }
     }
-    cartes.sort_by(|a, b| (&a.debut, &a.nom).cmp(&(&b.debut, &b.nom)));
-    Ok(cartes)
+    out.cartes.sort_by(|a, b| (&a.debut, &a.nom).cmp(&(&b.debut, &b.nom)));
+    Ok(out)
+}
+
+/// LES CARTES IMPORTEES D'UN MOIS (`cartes`) : celles qui se montrent, et le refus de chaque engagement importe mis de
+/// cote, qui le nomme.
+pub struct CartesImportees {
+    pub cartes: Vec<CarteImportee>,
+    pub de_cote: Vec<socle::echec::Echec>,
 }
 
 /// LE MOIS TENU AVANT : la DSN que le moteur en sait, une carte par engagement importe, les totaux de ce qui est connu
@@ -762,7 +782,12 @@ pub fn vue(ctx: &Contexte, mois: Mois) -> R<Option<VueImportee>> {
     if !compagnie::etat_dsn::importe(&ctx.lu, mois)? {
         return Ok(None);
     }
-    let paies = cartes(ctx, mois)?;
+    // Les etapes du mois comptent chaque engagement importe : un seul mis de cote les fait refuser, en le nommant.
+    let lues = cartes(ctx, mois)?;
+    if let Some(e) = lues.de_cote.into_iter().next() {
+        return Err(e);
+    }
+    let paies = lues.cartes;
     let dsn = compagnie::etat_dsn::du_mois(ctx, mois, None)?;
     Ok(Some(VueImportee { dsn, paies }))
 }

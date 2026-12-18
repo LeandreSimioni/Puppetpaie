@@ -875,8 +875,9 @@ fn saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois) -> R<S
     };
     // LES ENGAGEMENTS IMPORTES QUI TOUCHENT LE MOIS, en cartes fermees : ils se lisent, rien ne les calcule
     // (`import::mois`). Un mois qui en porte ne recoit pas d'engagement neuf : `ferme_aux_neufs` est la phrase qui le
-    // dit (`null` : le mois en recoit).
-    let importes = import::mois::cartes(ctx, mois)?;
+    // dit (`null` : le mois en recoit). Un engagement importe qui ne se lit pas se met de cote : son refus se dit dans la
+    // phrase du mois, les autres se montrent.
+    let import::mois::CartesImportees { cartes: importes, de_cote: importes_de_cote } = import::mois::cartes(ctx, mois)?;
     let ferme = ferme_aux_neufs(ctx, mois)?;
     let clos = exercice_clos_dit(ctx, mois)?;
     // Un mois importe ou d'un exercice cloture ne recoit pas d'engagement neuf : « + un engagement » n'y est pas.
@@ -918,7 +919,7 @@ fn saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois) -> R<S
     let mut ouvertes = Vec::with_capacity(adresses.len());
     let mut se_revalide_en_partant = Vec::with_capacity(adresses.len());
     let mut a_completer = Vec::with_capacity(adresses.len());
-    let mut sans_adresse: Vec<String> = ecran.versements_sans_adresse.into_iter().chain(brouillons_refuses.into_iter().map(|c| c.refus)).map(|e| e.phrase).collect();
+    let mut sans_adresse: Vec<String> = ecran.versements_sans_adresse.into_iter().chain(brouillons_refuses.into_iter().map(|c| c.refus)).chain(importes_de_cote).map(|e| e.phrase).collect();
     for ((c, lue), a) in saisie.engagements.iter_mut().zip(lues).zip(&adresses) {
         let fermee = c.valide.is_some();
         let montree = lue.and_then(|manque| {

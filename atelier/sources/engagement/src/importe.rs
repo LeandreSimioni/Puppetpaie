@@ -1116,6 +1116,13 @@ impl Importe {
         debut <= mois && mois <= fin
     }
 
+    /// LE REFUS `e` DE CET ENGAGEMENT IMPORTE, qui le nomme (`stock::qui_de_l_objet`) : il ne se montre pas, les autres se
+    /// lisent.
+    pub fn refus(&self, lu: &LuDeLaCompagnie, e: socle::echec::Echec) -> socle::echec::Echec {
+        let qui = stock::qui_de_l_objet(&self.objet, lu);
+        e.reformuler(|p| format!("L'engagement importé de {} ne se montre pas : {}", qui, p))
+    }
+
     /// Touche-t-il `mois` (`mois`) ? Seul celui qui le peut (`peut_toucher`) lit sa nature.
     pub fn touche(&self, mois: Mois) -> R<bool> {
         Ok(self.peut_toucher(mois) && self.mois()?.contains(&mois))
@@ -1615,12 +1622,23 @@ fn releves_jusqu_a(lu: &LuDeLaCompagnie, mois: Mois) -> R<std::sync::Arc<Releves
     Ok(r)
 }
 
-/// Les engagements importes qui touchent `mois` : seuls ceux qui le peuvent (`Importe::touche`) lisent leur nature.
+/// Les engagements importes qui touchent `mois` (`du_mois_un_a_un`) ; un seul qui ne se lit pas refuse, en le nommant :
+/// ce qui en a besoin (la DSN du mois, ses etapes) ne compte pas sans lui.
 pub fn du_mois(lu: &LuDeLaCompagnie, mois: Mois) -> R<Vec<Importe>> {
+    du_mois_un_a_un(lu, mois)?.into_iter().collect()
+}
+
+/// LES ENGAGEMENTS IMPORTES QUI PEUVENT TOUCHER `mois`, chacun lu pour lui seul : seuls ceux qui le peuvent
+/// (`Importe::touche`) lisent leur nature, et celui dont la nature ne se lit pas rend son refus, qui le nomme, a sa
+/// place ; les autres se lisent. Un fichier d'engagements illisible jusqu'a ce mois refuse (`releves_jusqu_a`).
+pub fn du_mois_un_a_un(lu: &LuDeLaCompagnie, mois: Mois) -> R<Vec<R<Importe>>> {
     let mut out = Vec::new();
     for i in &releves_jusqu_a(lu, mois)?.importes {
-        if i.touche(mois)? {
-            out.push(i.clone());
+        match i.touche(mois) {
+            Ok(true) => out.push(Ok(i.clone())),
+            Ok(false) => {}
+            Err(e) if e.vient_du_disque() => return Err(e),
+            Err(e) => out.push(Err(i.refus(lu, e))),
         }
     }
     Ok(out)
