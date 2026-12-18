@@ -624,7 +624,7 @@ pub mod en_dossier {
         match <Option<CheminRelatif> as serde::Deserialize>::deserialize(d)? {
             Some(rel) => match IdDeCompagnie::du_dossier(&rel) {
                 Ok(id) => Ok(Some(id)),
-                Err(e) => Err(serde::de::Error::custom(e.phrase)),
+                Err(e) => Err(serde::de::Error::custom(e)),
             },
             None => Ok(None),
         }

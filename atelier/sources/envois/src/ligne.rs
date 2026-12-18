@@ -322,7 +322,7 @@ mod versements_en_texte {
         let Some(textes) = Option::<Vec<String>>::deserialize(d)? else { return Ok(None) };
         let mut out = Vec::with_capacity(textes.len());
         for t in textes {
-            let m = socle::grandeurs::lu::en_texte::<Montant>(&t).map_err(|e| serde::de::Error::custom(e.phrase))?;
+            let m = socle::grandeurs::lu::en_texte::<Montant>(&t).map_err(|e| serde::de::Error::custom(e))?;
             if socle::grandeurs::ecrit::texte::texte(m).as_ref() != Ok(&t) {
                 return Err(serde::de::Error::custom(format!("versement {} : un montant s'écrit en chiffres, un point avant ses décimales.", socle::fichiers::repr(&t))));
             }

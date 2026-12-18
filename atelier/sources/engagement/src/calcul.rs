@@ -848,8 +848,8 @@ pub struct DfsDuSalarie {
 
 /// UN REFUS DU CALCUL QUI PORTE A PART le champ a dire, quand il y en a un, et le detail, pour le developpeur.
 #[track_caller]
-fn refus_detaille(phrase: impl Into<socle::forme::PhraseQuiCite>, cle: Option<&str>, detail: String) -> Echec {
-    refus_avec(phrase, Lieu { cle: cle.map(str::to_string), detail: Some(detail), ..Lieu::default() })
+fn refus_detaille(phrase: impl Into<socle::forme::PhraseQuiCite>, cle: Option<&str>, detail: impl socle::forme::Citable) -> Echec {
+    refus_avec(phrase, Lieu { cle: cle.map(str::to_string), detail: Some(socle::cite!("{}", detail).masquee()), ..Lieu::default() })
 }
 
 /// LES SEULES CASES QUI DISENT SI LA DEDUCTION FORFAITAIRE SPECIFIQUE VAUT POUR UN SALARIE (`deduction_forfaitaire`) :

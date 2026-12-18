@@ -298,7 +298,7 @@ pub fn regime(idcc: &Idcc) -> R<Regime> {
         return Err(socle::echec::refus_avec(
             "La prévoyance des permanents de cette convention collective n'est pas relevée : le signaler au développeur.",
             Lieu {
-                detail: Some(format!(
+                detail: Some(socle::cite!(
                     "Prevoyance des permanents : la convention collective {} n'est pas \
 relevee.\n  \
 Relevees a ce jour : {}.\n  \
@@ -312,7 +312,7 @@ prevoyance oubliee ne se voit pas sur un bulletin, elle se \
 decouvre le jour ou le salarie en a besoin.",
                     idcc,
                     if connues.is_empty() { "aucune".to_string() } else { connues.join(", ") }
-                )),
+                ).masquee()),
                 ..Lieu::default()
             },
         ));
@@ -321,7 +321,7 @@ decouvre le jour ou le salarie en a besoin.",
         return Err(socle::echec::refus_avec(
             "La prévoyance des permanents de cette convention n'est pas encore vérifiée : le signaler au développeur.",
             Lieu {
-                detail: Some(format!(
+                detail: Some(socle::cite!(
                     "Prevoyance des permanents, convention {} ({}) : les taux sont \
 RELEVES mais pas confirmes, le moteur ne paie donc pas.\n  \
 {}\n  \
@@ -335,7 +335,7 @@ donnees/prevoyance-conventionnelle-base.json.",
                         None => "(le catalogue ne le dit pas)",
                     },
                     resume(reg)
-                )),
+                ).masquee()),
                 ..Lieu::default()
             },
         ));
@@ -519,7 +519,7 @@ pub fn cotisation(sal: &SalarieDuContrat, au_mois: &AuMois, cadre: bool, fin: Op
         return Err(socle::echec::refus_avec(
             "La prévoyance des permanents de cette convention suit le contrat de la compagnie : poser ses taux dans la fiche Employeur, « Prévoyance des permanents ».",
             Lieu {
-                detail: Some(format!(
+                detail: Some(socle::cite!(
                     "Prevoyance des permanents, convention {} : {} fixe les garanties \
 et leur repartition, pas le taux -- c'est celui du contrat que \
 l'entreprise a souscrit.\n  \
@@ -527,7 +527,7 @@ A poser : fiche Employeur, « Prévoyance des permanents », \
 regime « contrat », avec ses taux (t1_non_cadre, t1_cadre), \
 lus sur le contrat ou l'appel de cotisations. Rien n'est calcule.",
                     idcc, reg.texte
-                )),
+                ).masquee()),
                 ..Lieu::default()
             },
         ));

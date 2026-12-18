@@ -995,7 +995,7 @@ impl Rapporte {
             match client.authentifier().and_then(|_| client.lister_retours_du_flux(flux)) {
                 Ok(t) => self.listes = t,
                 Err(p) if p.est_api() => {
-                    self.plateforme_non_lue.push(format!("Le flux {} ne s'est pas consulté : {}", flux, p.echec.phrase));
+                    self.plateforme_non_lue.push(format!("Le flux {} ne s'est pas consulté : {}", flux, p.echec.phrase.dite_ici()));
                     self.pannes.push(p);
                     return Ok(());
                 }
@@ -1248,7 +1248,7 @@ pub fn ranger(ctx: &Contexte, branchement: Branchement, rapporte: Rapporte, suit
                 continue;
             }
             (None, None, Some(PieceRatee::Panne(p))) => {
-                let phrase = format!("Le retour de nature {} ne s'est pas téléchargé : {}", r.nature_retour, p.echec.phrase);
+                let phrase = format!("Le retour de nature {} ne s'est pas téléchargé : {}", r.nature_retour, p.echec.phrase.dite_ici());
                 if est_connu(&deja_rates, &r) {
                     suites.panne(p);
                 }

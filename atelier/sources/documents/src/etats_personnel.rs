@@ -149,7 +149,7 @@ pub fn registre_du_personnel(ctx: &Contexte, d: &Demande) -> R<Tableau> {
             match droit::nationalite::codification_ue(&f.nationalite()) {
                 Ok(code) => Some(nationalite(code)),
                 Err(pourquoi) => {
-                    a_preciser.insert(format!("{} : {}", c.salarie, pourquoi.phrase));
+                    a_preciser.insert(format!("{} : {}", c.salarie, pourquoi.phrase.dite_ici()));
                     Some("à préciser dans la fiche")
                 }
             }

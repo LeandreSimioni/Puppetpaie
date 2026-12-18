@@ -97,7 +97,7 @@ pub struct Serveurs {
 fn dite(phrase: &'static str, detail: impl std::fmt::Display) -> Echec {
     let detail = detail.to_string();
     let ne = socle::echec::noter_et(Some(Classe::Courriel), socle::forme::PhraseQuiCite::citee(detail.clone()));
-    let a_part = socle::echec::Lieu { detail: Some(detail), ..socle::echec::Lieu::default() };
+    let a_part = socle::echec::Lieu { detail: Some(socle::forme::PhraseMasquee::du_texte(&detail)), ..socle::echec::Lieu::default() };
     Echec { phrase: phrase.into(), a_part: Some(a_part.into()), ..ne }
 }
 

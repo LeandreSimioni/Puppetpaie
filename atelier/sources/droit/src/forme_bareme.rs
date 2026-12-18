@@ -1281,7 +1281,7 @@ impl std::fmt::Display for MajorationCaisseConges {
 
 impl<'de> Deserialize<'de> for MajorationCaisseConges {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        MajorationCaisseConges::lire(&String::deserialize(d)?).map_err(|e| serde::de::Error::custom(e.phrase))
+        MajorationCaisseConges::lire(&String::deserialize(d)?).map_err(|e| serde::de::Error::custom(e))
     }
 }
 

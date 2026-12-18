@@ -161,7 +161,7 @@ pub fn chercher_reponse(client: &mut dyn Courriel, a: &Attendue, expediteur: &st
     let identifiants = match client.rechercher(&format!("\"{}\"", code), 10) {
         Ok(i) => i,
         Err(e) => {
-            incidents.push(format!("Recherche de {} : {}", code, e.phrase));
+            incidents.push(format!("Recherche de {} : {}", code, e.phrase.dite_ici()));
             return Err(());
         }
     };
@@ -172,7 +172,7 @@ pub fn chercher_reponse(client: &mut dyn Courriel, a: &Attendue, expediteur: &st
         let brut = match client.message_brut(&ident) {
             Ok(b) => b,
             Err(e) => {
-                incidents.push(format!("Lecture du message {} : {}", ident, e.phrase));
+                incidents.push(format!("Lecture du message {} : {}", ident, e.phrase.dite_ici()));
                 continue;
             }
         };

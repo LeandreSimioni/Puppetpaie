@@ -792,7 +792,7 @@ impl<'de> Deserialize<'de> for MoisRappele {
             None => (texte.as_str(), None),
         };
         let mois = Mois::deserialize(serde::de::value::StrDeserializer::<serde::de::value::Error>::new(m)).map_err(serde::de::Error::custom)?;
-        let contrat = n.map(crate::numeros::NumeroContrat::lire).transpose().map_err(|e| serde::de::Error::custom(e.phrase))?;
+        let contrat = n.map(crate::numeros::NumeroContrat::lire).transpose().map_err(|e| serde::de::Error::custom(e))?;
         Ok(MoisRappele { mois, contrat })
     }
 }

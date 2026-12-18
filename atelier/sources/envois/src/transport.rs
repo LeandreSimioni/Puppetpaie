@@ -140,11 +140,11 @@ fn dire(faisait: CeQuOnFaisait, classe_du_statut: Classe, url: &Url, p: Panne, r
                 (_, Some(Classe::Reseau)) => socle::cite!("{} a coupé sa réponse en chemin : nouvel essai plus tard.", qui),
                 _ => socle::cite!("{} a rendu une réponse que le logiciel ne lit pas : nouvel essai plus tard.", qui),
             };
-            (e.classe, phrase, format!("{} : {}", sans_secret(url.texte()), e.phrase), repondu)
+            (e.classe, phrase, format!("{} : {}", sans_secret(url.texte()), e.phrase.dite_ici()), repondu)
         }
     };
     let ne = socle::echec::noter_et(classe, PhraseQuiCite::citee(detail.clone()));
-    let a_part = socle::echec::APart::forme(socle::echec::PanneDUnTiers { detail: Some(detail), statut: code.map(|c| c.as_u16()) });
+    let a_part = socle::echec::APart::forme(socle::echec::PanneDUnTiers { detail: Some(socle::forme::PhraseMasquee::du_texte(&detail)), statut: code.map(|c| c.as_u16()) });
     EchecApi { echec: Echec { phrase, a_part: Some(a_part), ..ne } }
 }
 

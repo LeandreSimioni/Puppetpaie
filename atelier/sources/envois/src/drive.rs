@@ -139,7 +139,7 @@ fn md5_ou_absent<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<Emprei
     match Option::<String>::deserialize(d)? {
         None => Ok(None),
         Some(t) if t.is_empty() => Ok(None),
-        Some(t) => EmpreinteMd5::lire(&t).map(Some).map_err(|e| serde::de::Error::custom(e.phrase)),
+        Some(t) => EmpreinteMd5::lire(&t).map(Some).map_err(|e| serde::de::Error::custom(e)),
     }
 }
 
@@ -704,7 +704,7 @@ fn echapper(nom: &str) -> String {
 
 /// La taille d'un fichier (`size`, que Drive ecrit en texte).
 fn octets_de(t: &str) -> Result<socle::grandeurs::Octets, ErreurGoogle> {
-    t.trim().parse::<u64>().map(socle::grandeurs::Octets::lue).map_err(|e| ErreurGoogle::from(socle::echec::refus_avec("Google Drive a rendu une taille illisible.", socle::echec::Lieu { detail: Some(format!("{} : {}", t, e)), ..socle::echec::Lieu::default() }).reclasser(Classe::Illisible)))
+    t.trim().parse::<u64>().map(socle::grandeurs::Octets::lue).map_err(|e| ErreurGoogle::from(socle::echec::refus_avec("Google Drive a rendu une taille illisible.", socle::echec::Lieu { detail: Some(socle::cite!("{} : {}", t, e).masquee()), ..socle::echec::Lieu::default() }).reclasser(Classe::Illisible)))
 }
 
 /// Des aleas du systeme ; un systeme qui n'en donne pas refuse.

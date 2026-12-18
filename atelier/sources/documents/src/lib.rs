@@ -69,7 +69,7 @@ impl serde::Serialize for SorteDImage {
 impl<'de> serde::Deserialize<'de> for SorteDImage {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         let nom = String::deserialize(d)?;
-        SorteDImage::du_nom(&nom).ok_or_else(|| serde::de::Error::custom(socle::liste::pas_de_la_liste("Image", &nom, &SorteDImage::TOUTES.map(SorteDImage::nom))))
+        SorteDImage::du_nom(&nom).ok_or_else(|| socle::forme::refus_qui_cite(socle::liste::pas_de_la_liste("Image", &nom, &SorteDImage::TOUTES.map(SorteDImage::nom))))
     }
 }
 

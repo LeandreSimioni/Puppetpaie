@@ -1218,7 +1218,7 @@ fn sous_le_plancher_des_cachets(cx: &Cx, qui: &str, l: &LigneBrut, designation: 
 fn ne_se_compare_pas(cx: &Cx, qui: &str, designation: &str, manque: &Echec) -> Avis {
     Avis {
         info: true,
-        texte: format!("{}, {} : le minimum conventionnel ne se compare pas. {}", qui, designation, manque.phrase),
+        texte: format!("{}, {} : le minimum conventionnel ne se compare pas. {}", qui, designation, manque.phrase.dite_ici()),
         liens: lien_de_la_convention(cx.idcc, &[]),
     }
 }

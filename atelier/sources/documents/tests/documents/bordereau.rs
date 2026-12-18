@@ -65,7 +65,7 @@ fn un_montant_negatif_s_arrondit_comme_son_oppose_par_inference() {
 
 #[test]
 fn un_ctp_inconnu_fait_refuser() {
-    let e = montant(&[l("000", "920", "100.00", "")], &crate::outils::le_jour("2026-09-01")).unwrap_err().phrase;
+    let e = montant(&[l("000", "920", "100.00", "")], &crate::outils::le_jour("2026-09-01")).unwrap_err().phrase.dite();
     assert!(e.contains("000") && e.contains("Rien n'est ecrit"), "{}", e);
 }
 
@@ -98,7 +98,7 @@ fn les_75_bordereaux_preleves_se_recalculent_au_centime_sauf_octobre_2025() {
         let le_jour = b.jour.iso();
         let declare = b.declare.as_str();
         let lignes: Vec<LigneBordereau> = b.lignes.iter().map(ligne).collect();
-        let calcule = montant(&lignes, &b.jour).unwrap_or_else(|e| panic!("{} : {}", le_jour, e.phrase));
+        let calcule = montant(&lignes, &b.jour).unwrap_or_else(|e| panic!("{} : {}", le_jour, e.phrase.dite()));
         if calcule != m(declare) {
             ecarts.push((le_jour, declare, socle::grandeurs::ecrit::norme::montant(calcule)));
         }

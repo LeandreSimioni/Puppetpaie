@@ -862,7 +862,7 @@ impl OrientationDeLaPage {
 /// Le nom seul d'un fichier ecrit (`null` s'il n'est pas ecrit) ; un chemin sans nom ne s'ecrit pas.
 pub fn nom_du_fichier<S: Serializer>(f: &Option<PathBuf>, s: S) -> Result<S::Ok, S::Error> {
     match f {
-        Some(p) => s.serialize_str(socle::fichiers::NomDeFichier::du(p).map_err(|e| serde::ser::Error::custom(e.phrase))?.texte()),
+        Some(p) => s.serialize_str(socle::fichiers::NomDeFichier::du(p).map_err(|e| serde::ser::Error::custom(e))?.texte()),
         None => s.serialize_none(),
     }
 }

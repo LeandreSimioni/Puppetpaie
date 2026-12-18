@@ -117,7 +117,7 @@ pub(crate) fn dit(e: Option<&Eng>) -> R<DitParLEngagement> {
 pub(crate) fn categorie_dite(t: Option<&str>) -> Option<droit::fiche::CategorieConventionnelle> {
     t.filter(|t| !t.is_empty()).map(|t| match droit::fiche::CategorieConventionnelle::de_la_convention(t) {
         Ok(cat) => cat,
-        Err(e) => panic!("la catégorie {:?} de l'oracle n'en est pas une : donnee invalide ({})", t, e.phrase),
+        Err(e) => panic!("la catégorie {:?} de l'oracle n'en est pas une : donnee invalide ({})", t, e.phrase.dite()),
     })
 }
 
@@ -130,7 +130,7 @@ pub(crate) fn annexe_dite(t: &str) -> Option<droit::fiche::AnnexeConvention> {
 pub(crate) fn profil_de(p: &Prof) -> Profil {
     let grille = p.grille.as_deref().map(|g| match droit::minima::CleDeGrille::lire(g) {
         Ok(g) => g,
-        Err(e) => panic!("la grille {:?} de l'oracle n'en est pas une : donnee invalide ({})", g, e.phrase),
+        Err(e) => panic!("la grille {:?} de l'oracle n'en est pas une : donnee invalide ({})", g, e.phrase.dite()),
     });
     let categorie = categorie_dite(p.categorie.as_deref());
     Profil { categorie, grille, source: String::new(), annexe_a_dire: None }
@@ -152,7 +152,7 @@ pub(crate) fn idcc_dit(t: &str) -> Option<Idcc> {
     }
     match Idcc::lire(t) {
         Ok(i) => Some(i),
-        Err(e) => panic!("l'IDCC {:?} de l'oracle n'en est pas un : donnee invalide ({})", t, e.phrase),
+        Err(e) => panic!("l'IDCC {:?} de l'oracle n'en est pas un : donnee invalide ({})", t, e.phrase.dite()),
     }
 }
 

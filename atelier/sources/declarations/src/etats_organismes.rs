@@ -108,7 +108,7 @@ pub fn cotisations_par_organisme(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         // Une panne (le disque, un defaut du logiciel, une forme que le moteur ne porte pas) remonte avec sa classe.
         Err(e) if !e.dit_un_manque() => return Err(e),
         Err(e) => {
-            avert.push(format!("Les organismes de la compagnie ne se lisent pas (Configuration › Organismes et contrats) : {} Aucune cotisation n'est ventilée.", socle::texte::avec_son_point(&e.phrase)));
+            avert.push(format!("Les organismes de la compagnie ne se lisent pas (Configuration › Organismes et contrats) : {} Aucune cotisation n'est ventilée.", socle::texte::avec_son_point(e.phrase.dite_ici())));
             None
         }
     };
@@ -171,7 +171,7 @@ pub fn cotisations_par_organisme(ctx: &Contexte, d: &Demande) -> R<Tableau> {
                 // Une panne n'est pas le refus d'une paie : elle remonte avec sa classe.
                 Err(e) if !e.dit_un_manque() => return Err(e),
                 Err(e) => {
-                    avert.push(format!("{}, {} : {}", libelle_mois(m), qui(paie.salarie())?, e.phrase));
+                    avert.push(format!("{}, {} : {}", libelle_mois(m), qui(paie.salarie())?, e.phrase.dite_ici()));
                     continue;
                 }
             };
@@ -364,7 +364,7 @@ fn dsn_des_mois(ctx: &Contexte, p: &Periode, avert: &mut Vec<String>, dsn_du_moi
                 }
                 Ok(None) => {}
                 Err(e) if e.dit_un_manque() => {
-                    a_dire.push(format!("La DSN de {} ne se fait pas, et ce mois n'est pas dans l'état : {}", libelle_mois(m), e.phrase));
+                    a_dire.push(format!("La DSN de {} ne se fait pas, et ce mois n'est pas dans l'état : {}", libelle_mois(m), e.phrase.dite_ici()));
                     refusee = true;
                 }
                 Err(e) => return Err(e),

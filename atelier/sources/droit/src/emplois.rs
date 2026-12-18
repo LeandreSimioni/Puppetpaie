@@ -321,7 +321,7 @@ impl<'de> Deserialize<'de> for CodeEmploi {
             Ok(Some(c)) => Ok(c),
             Ok(None) => Err(socle::forme::refus_qui_cite(CodeEmploi::inconnu(&texte))),
             // La nomenclature ne se lit pas : une panne du logiciel, qui ne cite rien de ce qui a ete tape.
-            Err(e) => Err(serde::de::Error::custom(e.phrase)),
+            Err(e) => Err(serde::de::Error::custom(e)),
         }
     }
 }

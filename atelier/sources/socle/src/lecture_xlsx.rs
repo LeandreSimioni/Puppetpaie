@@ -64,7 +64,7 @@ impl Classeur {
     fn ouvrir(chemin: &Path) -> R<Classeur> {
         let f = crate::fichiers::ouvrir(chemin).map_err(|e| crate::echec::du_disque(chemin, &e))?;
         let archive = zip::ZipArchive::new(f)
-            .map_err(|e| refus_avec("Ce fichier n'est pas un classeur Excel lisible.", Lieu { chemin: Some(chemin.to_string_lossy().into_owned()), detail: Some(e.to_string()), ..Lieu::default() }))?;
+            .map_err(|e| refus_avec("Ce fichier n'est pas un classeur Excel lisible.", Lieu { chemin: Some(chemin.to_string_lossy().into_owned()), detail: Some(crate::forme::PhraseMasquee::de_l_erreur(&e)), ..Lieu::default() }))?;
         Ok(Classeur { archive, nom: chemin.display().to_string() })
     }
 

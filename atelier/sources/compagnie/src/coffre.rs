@@ -125,7 +125,7 @@ impl socle::liste::ListeFermee for Service {
 impl<'de> Deserialize<'de> for &'static Service {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         let nom = String::deserialize(d)?;
-        SERVICES.iter().find(|s| s.nom == nom).ok_or_else(|| serde::de::Error::custom(socle::liste::pas_de_la_liste("Service", &nom, &SERVICES.each_ref().map(|s| s.nom))))
+        SERVICES.iter().find(|s| s.nom == nom).ok_or_else(|| socle::forme::refus_qui_cite(socle::liste::pas_de_la_liste("Service", &nom, &SERVICES.each_ref().map(|s| s.nom))))
     }
 }
 

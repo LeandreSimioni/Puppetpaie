@@ -69,7 +69,7 @@ fn taux_pas_annonce<'de, D: serde::Deserializer<'de>>(d: D) -> Result<TauxDePas,
 /// Le code risque annonce, range comme une saisie (`CodeRisqueAt::rangee` : `92.3AD` se lit `923AD`).
 fn code_risque_annonce<'de, D: serde::Deserializer<'de>>(d: D) -> Result<droit::bareme::CodeRisqueAt, D::Error> {
     let texte = String::deserialize(d)?;
-    droit::bareme::CodeRisqueAt::lire(&droit::bareme::CodeRisqueAt::rangee(&texte)).map_err(|e| serde::de::Error::custom(e.phrase))
+    droit::bareme::CodeRisqueAt::lire(&droit::bareme::CodeRisqueAt::rangee(&texte)).map_err(|e| serde::de::Error::custom(e))
 }
 
 /// La CARSAT notifie ce taux a l'etablissement.

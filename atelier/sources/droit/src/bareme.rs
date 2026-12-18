@@ -25,14 +25,14 @@ use std::num::NonZeroU32;
 // ------------------------------------------------------------ les petits outils
 
 /// L'annee d'un bareme, pour un message.
-fn annee(bar: &Pile) -> String {
-    bar.annee.to_string()
+fn annee(bar: &Pile) -> Annee {
+    bar.annee
 }
 
-/// Un refus en mots, son detail a part.
+/// Un refus en mots, son detail a part, masque selon ce qu'il cite.
 #[track_caller]
-fn refus(phrase: impl Into<socle::forme::PhraseQuiCite>, detail: String) -> Echec {
-    socle::echec::refus_avec(phrase, Lieu { detail: Some(detail), ..Lieu::default() })
+fn refus(phrase: impl Into<socle::forme::PhraseQuiCite>, detail: impl socle::forme::Citable) -> Echec {
+    socle::echec::refus_avec(phrase, Lieu { detail: Some(socle::cite!("{}", detail).masquee()), ..Lieu::default() })
 }
 
 /// L'indice de la rubrique d'identifiant `id`.
@@ -182,7 +182,7 @@ pub fn bareme_du_statut(mut bar: Pile, statut: Statut) -> R<Pile> {
     let Some(section) = bar.par_statut.get(&statut).cloned() else {
         return Err(refus(
             socle::cite!("Le barème {} ne sait pas payer ce statut : le signaler au développeur.", annee(&bar)),
-            format!(
+            socle::cite!(
                 "Statut '{}' : le bareme {} ne sait pas le calculer.\n  \
 Il decrit les statuts {}. L'abattement de 30 % sur les taux \
 (arrete du 24/01/1975) ne vaut que pour les artistes, et il est \
@@ -214,7 +214,7 @@ Ajouter une section par_statut['{}'] au bareme.",
     if !trous.is_empty() {
         return Err(refus(
             socle::cite!("Le barème {} ne paie pas encore ce statut : des taux lui manquent.", annee(&bar)),
-            format!(
+            socle::cite!(
                 "Statut '{}', bareme {} : refus de payer.\n  {} rubrique(s) sans taux :\n    - {}\n  \
 Rien de tout cela ne se devine : un taux se releve dans un texte depose, et entre avec sa source.",
                 statut,
@@ -248,7 +248,7 @@ pub fn bareme_de_la_nature(bar: Pile, nat: &Nature) -> R<Pile> {
     let Some(sec) = bar.par_nature.get(&section).cloned() else {
         return Err(refus(
             socle::cite!("Le barème {} ne sait pas payer cette nature de contrat : le signaler au développeur.", annee(&bar)),
-            format!(
+            socle::cite!(
                 "Contrat de nature '{}' : le bareme {} n'a pas de section \
 par_nature['{}'].\n  \
 Le corps de ce bareme decrit un INTERMITTENT : Conges \
@@ -281,7 +281,7 @@ donnerait des cotisations fausses sans que rien ne le signale.",
     if !uniques.is_empty() {
         return Err(refus(
             socle::cite!("Le barème {} ne paie pas encore cette nature de contrat : des taux lui manquent.", annee(&bar)),
-            format!(
+            socle::cite!(
                 "Contrat de nature '{}', bareme {}, section par_nature['{}'] : refus de payer.\n  A remplir : {}\n  \
 Un taux se releve dans un texte depose et entre avec sa source ; il ne se devine pas.",
                 nat.cle,
@@ -349,7 +349,7 @@ pub fn bareme_cpf_cdd(mut bar: Pile, nat: &Nature, cpf_cdd: bool) -> R<Pile> {
     let Some(sec) = nat.bareme().and_then(|n| bar.par_nature.get(&n)).and_then(|n| n.cpf_cdd.clone()) else {
         return Err(refus(
             socle::cite!("Le barème {} ne porte pas la contribution formation d'un CDD : le signaler au développeur.", annee(&bar)),
-            format!(
+            socle::cite!(
                 "Contrat de nature '{}' : il ouvre la contribution CPF-CDD (code du travail L. 6331-6), et le bareme {} n'a pas de \
 section par_nature['{}'].cpf_cdd qui dise son taux et sa cotisation. Rien n'est calcule.",
                 nat.cle,
@@ -414,7 +414,7 @@ pub fn bareme_chomage_hors_des_annexes(mut bar: Pile, hors_des_annexes: bool) ->
                 "Le barème {} ne sait pas payer le CDD d'usage d'un technicien que la liste de l'annexe 8 de la convention ne nomme pas : le signaler au développeur.",
                 annee(&bar)
             ),
-            format!(
+            socle::cite!(
                 "Bareme {} : pas de section chomage_hors_des_annexes. Ce contrat n'est pas \
 de l'annexe 8 (art. 1er, § 2) : son chomage est celui du reglement general (4 %, a l'Urssaf), pas celui des annexes \
 (9 % patronal, 2,40 % salarial, a France Travail). Le payer comme le corps le decrit donnerait un chomage faux. Refus.",
@@ -466,7 +466,7 @@ pub fn bareme_taxe_apprentissage(mut bar: Pile, ent: &ChampsEntreprise, fin: Opt
     if bar.rubriques_bulletin.len() == avant {
         return Err(refus(
             socle::cite!("Le barème {} ne sait pas retirer la taxe d'apprentissage du bulletin : le signaler au développeur.", annee(&bar)),
-            format!(
+            socle::cite!(
                 "La fiche Employeur dit la compagnie non assujettie a la taxe d'apprentissage pour {} (motif MNATA), et le bareme {} n'a aucune ligne marquee \"taxe_apprentissage\": true : le moteur ne sait pas quelle ligne retirer du bulletin. Marquer la ligne de la taxe dans le bareme. Rien n'est calcule.",
                 fin.mois_civil().mm_aaaa(),
                 annee(&bar)
@@ -497,7 +497,7 @@ pub fn bareme_taxe_apprentissage_en_zone(mut bar: Pile, ent: &ChampsEntreprise, 
     let Some(zone) = bar.taxe_apprentissage_alsace_moselle.clone() else {
         return Err(refus(
             "Le barème de l'année ne porte pas le taux de la taxe d'apprentissage d'Alsace-Moselle : le signaler au développeur.",
-            format!(
+            socle::cite!(
                 "Bareme {} : le salarie travaille dans un etablissement du Bas-Rhin, du Haut-Rhin ou de la Moselle, et le \
 bareme ne porte pas le taux de la taxe d'apprentissage de ces departements (`taxe_apprentissage_alsace_moselle`, C. trav. \
 L. 6241-1-1, II). Rien n'est calcule.",
@@ -666,7 +666,7 @@ fn controler_minimum_sante(ent: &ChampsEntreprise, sal: &SalarieDuContrat, nivea
             socle::cite!("{} : la complémentaire santé de son niveau est sous le minimum de la convention : vérifier le niveau souscrit sur sa fiche.", nom_du_salarie(sal)),
             Lieu {
                 cle: Some("sante_svp.niveau".into()),
-                detail: Some(format!(
+                detail: Some(socle::cite!(
                     "{} : complementaire sante au niveau {}, {} du PMSS pour le \
 salarie seul -- SOUS le minimum de la convention, {} ({} ; \
 accord du 19/07/2024, art. 13).\n  \
@@ -680,7 +680,7 @@ n'est calcule.",
                     socle::texte::pourcent(assure),
                     socle::texte::pourcent(mini),
                     origine
-                )),
+                ).masquee()),
                 ..Lieu::default()
             },
         ));
@@ -1732,7 +1732,7 @@ impl std::fmt::Display for RepartitionDeLaTrancheUne {
 
 impl<'de> serde::Deserialize<'de> for RepartitionDeLaTrancheUne {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        RepartitionDeLaTrancheUne::lire(&<String as serde::Deserialize>::deserialize(d)?).map_err(|e| serde::de::Error::custom(e.phrase))
+        RepartitionDeLaTrancheUne::lire(&<String as serde::Deserialize>::deserialize(d)?).map_err(|e| serde::de::Error::custom(e))
     }
 }
 
@@ -1905,7 +1905,7 @@ demander a Audiens, puis a ecrire dans la couche de \
 /// cahier technique 2026.1 p. 302 et 305). Chacune se place juste apres la derniere cotisation de code `apres` sur la
 /// meme base 78 : elle partage son bloc 78 (`dsn::bases_et_cotisations` ouvre un bloc par base). Sans elle, refus : une
 /// cotisation posee ailleurs que sous la base qu'elle suit changerait les blocs 78 sans que rien ne le dise.
-fn ajouter_cotisations(cots: &mut Vec<CotisationDsn>, ajouts: &[CotisationDsn], nom: &crate::forme_bareme::CategorieDuBareme, an: &str) -> R<()> {
+fn ajouter_cotisations(cots: &mut Vec<CotisationDsn>, ajouts: &[CotisationDsn], nom: &crate::forme_bareme::CategorieDuBareme, an: &Annee) -> R<()> {
     for a in ajouts {
         let mut x = a.clone();
         // Le code de la cotisation ajoutee, tel que le refus le cite.
@@ -2250,7 +2250,7 @@ impl std::fmt::Display for CodeRisqueAt {
 impl<'de> serde::Deserialize<'de> for CodeRisqueAt {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         let texte = <String as serde::Deserialize>::deserialize(d)?;
-        CodeRisqueAt::lire(&socle::forme::range_si_saisi(texte, CodeRisqueAt::rangee)).map_err(|e| serde::de::Error::custom(e.phrase))
+        CodeRisqueAt::lire(&socle::forme::range_si_saisi(texte, CodeRisqueAt::rangee)).map_err(|e| serde::de::Error::custom(e))
     }
 }
 
@@ -2261,7 +2261,7 @@ pub mod ecrit_a_l_arrete {
 
     pub fn deserialize<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<super::CodeRisqueAt>, D::Error> {
         match Option::<String>::deserialize(d)? {
-            Some(t) => super::CodeRisqueAt::de_l_arrete(&t).map(Some).map_err(|e| serde::de::Error::custom(e.phrase)),
+            Some(t) => super::CodeRisqueAt::de_l_arrete(&t).map(Some).map_err(|e| serde::de::Error::custom(e)),
             None => Ok(None),
         }
     }

@@ -153,7 +153,7 @@ fn muette(e: &std::io::Error) -> bool {
 /// Un refus dont ce que le systeme a dit (`detail`) va a part : la phrase reste en mots.
 #[track_caller]
 fn refus_detaille(phrase: &'static str, detail: impl std::fmt::Display) -> Echec {
-    Echec { a_part: Some(socle::echec::Lieu { detail: Some(detail.to_string()), ..socle::echec::Lieu::default() }.into()), ..refus(phrase) }
+    Echec { a_part: Some(socle::echec::Lieu { detail: Some(socle::forme::PhraseMasquee::de_l_erreur(&detail)), ..socle::echec::Lieu::default() }.into()), ..refus(phrase) }
 }
 
 fn panne_locale(e: std::io::Error) -> Echec {

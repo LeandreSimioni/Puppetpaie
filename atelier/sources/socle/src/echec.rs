@@ -340,10 +340,13 @@ impl Naissance {
 /// Le resultat d'une fonction qui peut refuser.
 pub type R<T> = Result<T, Echec>;
 
-/// Un refus se dit par sa phrase : c'est elle qu'une lecture de serde (`try_from`) rend dans son propre refus.
+/// UN REFUS SE DIT, HORS DE SA PHRASE, MASQUE : c'est ce qu'une lecture de serde (`try_from`) recoit de lui, et rien d'un
+/// `Display` ne part en clair. Dans une saisie, la lecture reprend la phrase entiere, et ce qu'elle cite
+/// (`forme::refus_qui_cite`) ; la personne la lit par `dite`, et seulement par elle.
 impl std::fmt::Display for Echec {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(&self.phrase)
+        crate::forme::retenir_le_refus_citant(&self.phrase);
+        f.write_str(self.phrase.masquee().texte())
     }
 }
 
@@ -419,16 +422,18 @@ impl Echec {
     /// Le refus tel qu'un terminal le dit : sa phrase, puis, sur la ligne suivante, ce qu'il porte a part, en objet.
     pub fn en_lignes(&self) -> String {
         match &self.a_part {
-            Some(a) => format!("{}\n{}", self.phrase, crate::ecriture::json_en_ligne(a)),
+            Some(a) => format!("{}\n{}", self.phrase.dite_ici(), crate::ecriture::json_en_ligne(a)),
             None => self.phrase.dite(),
         }
     }
 
-    /// Le meme, tel qu'il part a l'editeur (un incident, le fil) : sa phrase masquee (`PhraseQuiCite::masquee`).
-    pub fn en_lignes_masquees(&self) -> String {
+    /// Le meme, tel qu'il part a l'editeur (un incident, le fil) : sa phrase masquee (`PhraseQuiCite::masquee`), et ce
+    /// qu'il porte a part masque par ses types (`masque::DetailMasque`).
+    pub fn en_lignes_masquees(&self) -> crate::forme::PhraseMasquee {
+        let phrase = self.phrase.masquee();
         match &self.a_part {
-            Some(a) => format!("{}\n{}", self.phrase.masquee(), crate::ecriture::json_en_ligne(a)),
-            None => self.phrase.masquee(),
+            Some(a) => phrase.puis_mots("\n").puis_detail(&crate::masque::DetailMasque::de(a)),
+            None => phrase,
         }
     }
 
@@ -534,7 +539,7 @@ pub fn relu(classe: Option<Classe>, phrase: impl Into<String>, a_part: Option<AP
 pub fn noter_et(classe: Option<Classe>, phrase: impl Into<crate::forme::PhraseQuiCite>) -> Echec {
     let phrase = phrase.into();
     let ne = Naissance::ici();
-    let message = phrase.masquee().chars().take(300).collect();
+    let message = phrase.masquee().coupee(300);
     garder(Echoue { t: ne.t, fil: ne.fil.clone(), ou: ne.endroit(), classe: ClasseNotee::du_refus(classe), message });
     Echec { classe, phrase, a_part: None, ne }
 }
@@ -553,7 +558,7 @@ pub struct Echoue {
     pub fil: String,
     pub ou: String,
     pub classe: ClasseNotee,
-    pub message: String,
+    pub message: crate::forme::PhraseMasquee,
 }
 
 fn les_echecs() -> &'static Mutex<VecDeque<Echoue>> {
@@ -586,7 +591,7 @@ pub fn noter_echec_a(ou: &str, classe: ClasseNotee, message: &crate::forme::Phra
         fil: fil_courant(),
         ou: endroit_lisible(ou),
         classe,
-        message: message.masquee().chars().take(300).collect(),
+        message: message.masquee().coupee(300),
     });
 }
 
@@ -642,7 +647,9 @@ pub struct CaseRefusee {
     #[serde(skip)]
     pub case: CaseDeLaSaisie,
     pub cle: String,
-    /// Pourquoi, ce qui a ete tape cite a sa place : la personne le lit entier, l'editeur valeur masquee.
+    /// Pourquoi, ce qui a ete tape cite a sa place : la personne le lit entier (la phrase que la route en fait), et il
+    /// s'ecrit masque.
+    #[serde(serialize_with = "phrase_masquee")]
     pub detail: crate::forme::PhraseQuiCite,
     /// La case est ecrite vide (nulle, ou un texte blanc : `forme::Objet::ecrite_vide`) : si la forme l'exige, la
     /// personne ne l'a pas remplie (`routes::case_nommee`).
@@ -652,6 +659,11 @@ pub struct CaseRefusee {
     /// l'editeur refait cette phrase, la valeur masquee.
     #[serde(skip)]
     pub libelle: Option<String>,
+}
+
+/// Une phrase qui sait ce qu'elle cite s'ecrit masquee (`PhraseQuiCite::masquee`).
+fn phrase_masquee<S: serde::Serializer>(p: &crate::forme::PhraseQuiCite, s: S) -> Result<S::Ok, S::Error> {
+    serde::Serialize::serialize(&p.masquee(), s)
 }
 
 /// LA CASE D'UNE SAISIE OU UNE FAUTE EST : la cle de la saisie qui la porte, ou la case que nomme le changement qui la
@@ -730,8 +742,9 @@ pub struct Lieu {
     pub fichier: Option<crate::fichiers::CheminRelatif>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub cle: Option<String>,
+    /// Ce qui a ete lu, ou ce que le systeme a dit : masque, il ne cite rien en clair.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub detail: Option<String>,
+    pub detail: Option<crate::forme::PhraseMasquee>,
 }
 
 /// UNE PANNE D'UN TIERS (un organisme, Google, le serveur de l'editeur), ce qu'elle porte a part (`APart::forme`) : ce
@@ -740,7 +753,7 @@ pub struct Lieu {
 #[derive(Debug, Clone, serde::Serialize)]
 pub struct PanneDUnTiers {
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub detail: Option<String>,
+    pub detail: Option<crate::forme::PhraseMasquee>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub statut: Option<u16>,
 }
@@ -773,7 +786,7 @@ impl PanneDUnTiers {
 /// JSON coupe, un texte qui n'est pas de l'UTF-8) est abime (`Classe::Abime`), comme une forme que son type refuse.
 #[track_caller]
 pub fn du_disque<E: std::fmt::Display + 'static>(chemin: &std::path::Path, e: &E) -> Echec {
-    let a_part = |detail: Option<String>| Lieu { chemin: Some(chemin.to_string_lossy().into_owned()), detail, ..Lieu::default() };
+    let a_part = |detail: Option<crate::forme::PhraseMasquee>| Lieu { chemin: Some(chemin.to_string_lossy().into_owned()), detail, ..Lieu::default() };
     let e_ = e as &dyn std::any::Any;
     if let Some(phrase) = e_.downcast_ref::<String>() {
         return refus_avec(crate::forme::PhraseQuiCite::citee(phrase.as_str()), a_part(None));
@@ -787,7 +800,7 @@ pub fn du_disque<E: std::fmt::Display + 'static>(chemin: &std::path::Path, e: &E
         Some(_) => "Le disque refuse un fichier de la compagnie.",
         None => ABIME,
     };
-    let echec = refus_avec(phrase, a_part(Some(e.to_string())));
+    let echec = refus_avec(phrase, a_part(Some(crate::forme::PhraseMasquee::de_l_erreur(e))));
     match io {
         Some(io) => echec.reclasser(Classe::du_disque(io)),
         None => echec.reclasser(Classe::Abime),
@@ -797,9 +810,9 @@ pub fn du_disque<E: std::fmt::Display + 'static>(chemin: &std::path::Path, e: &E
 /// UNE DONNEE QUI NE SE LIT PAS LA OU ELLE DEVRAIT : `quoi` la dit en mots (« Une paie écrite ne se relit pas. ») ; la cle
 /// et ce qui a ete lu vont a part (`cle`, `detail`).
 #[track_caller]
-pub fn a_la_cle(quoi: impl Into<crate::forme::PhraseQuiCite>, cle: &str, detail: impl std::fmt::Display) -> Echec {
-    let detail = detail.to_string();
-    refus_avec(quoi, Lieu { cle: Some(cle.to_string()), detail: Some(detail).filter(|d| !d.is_empty()), ..Lieu::default() })
+pub fn a_la_cle(quoi: impl Into<crate::forme::PhraseQuiCite>, cle: &str, detail: impl crate::forme::Citable) -> Echec {
+    let detail = crate::cite!("{}", detail).masquee();
+    refus_avec(quoi, Lieu { cle: Some(cle.to_string()), detail: Some(detail).filter(|d| !d.texte().is_empty()), ..Lieu::default() })
 }
 
 /// UNE DONNEE LIVREE AVEC LE LOGICIEL QUI MANQUE OU NE SE LIT PAS (un referentiel de `donnees/`) : rien que la compagnie
@@ -812,8 +825,9 @@ pub fn livree(fichier: &crate::fichiers::CheminRelatif, cle: &str) -> Echec {
 /// La meme donnee livree, et ce qui la situe en mots, qui n'est pas un chemin (`detail` : la convention et l'article,
 /// la table qu'elle est).
 #[track_caller]
-pub fn livree_dite(fichier: &crate::fichiers::CheminRelatif, cle: &str, detail: impl std::fmt::Display) -> Echec {
-    refus_avec(LIVREE, Lieu { fichier: Some(fichier.clone()), cle: Some(cle.to_string()), detail: Some(detail.to_string()), ..Lieu::default() })
+pub fn livree_dite(fichier: &crate::fichiers::CheminRelatif, cle: &str, detail: impl crate::forme::Citable) -> Echec {
+    let detail = crate::cite!("{}", detail);
+    refus_avec(LIVREE, Lieu { fichier: Some(fichier.clone()), cle: Some(cle.to_string()), detail: Some(detail.masquee()), ..Lieu::default() })
 }
 
 /// La phrase du refus d'une donnee livree (`livree`).
@@ -845,10 +859,10 @@ pub fn paie_illisible(cle: &str) -> Echec {
 /// UN FICHIER DE LA COMPAGNIE QUI NE PORTE PAS CE QU'IL DEVRAIT (une forme inattendue) : la phrase en mots, le chemin et ce
 /// qui ne va pas a part.
 #[track_caller]
-pub fn abime(chemin: &std::path::Path, detail: impl std::fmt::Display) -> Echec {
+pub fn abime(chemin: &std::path::Path, detail: impl crate::forme::Citable) -> Echec {
     refus_avec(
         "Un fichier de la compagnie ne se lit pas : il est abîmé.",
-        Lieu { chemin: Some(chemin.to_string_lossy().into_owned()), detail: Some(detail.to_string()), ..Lieu::default() },
+        Lieu { chemin: Some(chemin.to_string_lossy().into_owned()), detail: Some(crate::cite!("{}", detail).masquee()), ..Lieu::default() },
     )
     .reclasser(Classe::Abime)
 }

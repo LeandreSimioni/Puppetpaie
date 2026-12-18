@@ -126,7 +126,7 @@ pub fn ecritures_du_mois(ctx: &Contexte, compagnie: &engagement::variables::Vari
                     None => format!("{}, {}", lib_mois, nom),
                 };
                 let remplir = e.forme_a_part::<droit::fiche::CaseARemplir>().cloned();
-                notes.push(AvertissementSitue { phrase: format!("{} : {} Ses écritures restent hors du journal.", qui, socle::texte::avec_son_point(&e.phrase)), remplir });
+                notes.push(AvertissementSitue { phrase: format!("{} : {} Ses écritures restent hors du journal.", qui, socle::texte::avec_son_point(e.phrase.dite_ici())), remplir });
             }
             Err(e) => return Err(e),
         }

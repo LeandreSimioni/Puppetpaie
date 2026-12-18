@@ -157,7 +157,7 @@ impl Serialize for ALaPage<'_> {
     fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
         match self {
             // La reponse telle que la porte l'a ecrite, et non le texte qui la porte.
-            ALaPage::Ecrite(t) => socle::forme::lire_texte::<Reponse>(t, "Une lecture faite ne se relit pas.").map_err(|e| serde::ser::Error::custom(e.phrase))?.serialize(s),
+            ALaPage::Ecrite(t) => socle::forme::lire_texte::<Reponse>(t, "Une lecture faite ne se relit pas.").map_err(|e| serde::ser::Error::custom(e))?.serialize(s),
             ALaPage::Faite(r) => r.serialize(s),
         }
     }

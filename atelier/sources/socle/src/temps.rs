@@ -148,7 +148,7 @@ pub fn jour_pose() -> Option<Jour> {
         Ok(v) if v.is_empty() => None,
         Ok(v) => match Jour::lire(&v) {
             Ok(jour) => Some(jour),
-            Err(e) => panic!("PUPPETPAIE_AUJOURDHUI illisible : {}", e.phrase),
+            Err(e) => panic!("PUPPETPAIE_AUJOURDHUI illisible : {}", e.phrase.dite()),
         },
         Err(std::env::VarError::NotPresent) => None,
         Err(e) => panic!("PUPPETPAIE_AUJOURDHUI illisible : {}", e),

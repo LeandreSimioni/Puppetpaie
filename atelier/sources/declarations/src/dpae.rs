@@ -1215,7 +1215,7 @@ mod tests {
     #[test]
     fn un_cdd_sans_terme_est_refuse_ici_et_non_par_l_urssaf() {
         let e = embauche(N::Cdd, None);
-        let m = enr(&e, None, None).unwrap_err().phrase;
+        let m = enr(&e, None, None).unwrap_err().phrase.dite();
         assert!(m.contains("date de fin"), "{}", m);
         // Avec son terme, il part, type 1 (CDD) et date de fin dans la case.
         let e = embauche(N::Cdd, Some(j("2026-12-31")));
@@ -1272,11 +1272,11 @@ mod tests {
     fn le_code_urssaf_doit_etre_bien_forme_et_exister() {
         let e = embauche(N::Cdi, None);
         let a = enr(&e, None, Some("11")).unwrap_err().a_part.as_ref().and_then(socle::echec::APart::lieu).cloned().expect("le refus nomme sa case");
-        assert!(a.cle.as_deref() == Some("code_urssaf") && a.detail.as_deref().is_some_and(|d| d.contains("'11'")), "{:?}", a);
-        let m = enr(&e, None, Some("abc")).unwrap_err().phrase;
+        assert!(a.cle.as_deref() == Some("code_urssaf") && a.detail.as_ref().is_some_and(|d| d.texte().contains("'99'")), "{:?}", a);
+        let m = enr(&e, None, Some("abc")).unwrap_err().phrase.dite();
         assert!(m.contains("3 chiffres"), "{}", m);
         let a = enr(&e, None, Some("999")).unwrap_err().a_part.as_ref().and_then(socle::echec::APart::lieu).cloned().expect("le refus nomme sa case");
-        assert!(a.cle.as_deref() == Some("code_urssaf") && a.detail.as_deref().is_some_and(|d| d.contains("'999'")), "{:?}", a);
+        assert!(a.cle.as_deref() == Some("code_urssaf") && a.detail.as_ref().is_some_and(|d| d.texte().contains("'999'")), "{:?}", a);
         enr(&e, None, Some(" 117 ")).unwrap();
         // Sans code, celui du gabarit reste.
         let t = enr(&e, None, None).unwrap();
@@ -1443,10 +1443,10 @@ mod tests {
         assert_eq!(c[3].etat, EtatDeLaDpae::Refusee { dossier: None });
         // un code inconnu du Format 120 refuse le certificat
         let e = lire_certificat(&flux(1, |r, _| poser_texte(r, 429, "77"))).unwrap_err();
-        assert!(e.phrase.contains("77") && e.phrase.contains("C_RETOUR_AR"), "{}", e.phrase);
+        assert!(e.phrase.dite_ici().contains("77") && e.phrase.dite_ici().contains("C_RETOUR_AR"), "{}", e.phrase.dite());
         // un code retour a blanc aussi : le certificat ne dit pas ce qu'il en est de la DPAE
         let e = lire_certificat(&flux(1, |_, _| {})).unwrap_err();
-        assert!(e.phrase.contains("à blanc"), "{}", e.phrase);
+        assert!(e.phrase.dite_ici().contains("à blanc"), "{}", e.phrase.dite());
     }
 
     #[test]

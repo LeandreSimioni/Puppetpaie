@@ -39,7 +39,7 @@ enum Bareme {
 
 /// Le bareme livre lu au jour `j`.
 fn livre_au(j: Jour) -> std::sync::Arc<Pile> {
-    droit::contexte::socle_livre_au(&j).unwrap_or_else(|e| panic!("{}", e.phrase)).expect("le barème est livré à ce jour")
+    droit::contexte::socle_livre_au(&j).unwrap_or_else(|e| panic!("{}", e.phrase.dite())).expect("le barème est livré à ce jour")
 }
 
 /// La pile d'un bareme au jour `le`, pour ce que le PAS en lit : la section du PAS du bareme livre de l'annee du cas, lue

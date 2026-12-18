@@ -182,6 +182,13 @@ macro_rules! grandeurs {
 
         impl Grandeur for $nom {}
 
+        /// Une grandeur (un montant, un taux, des heures...) : un nombre, en clair, sans zero inutile.
+        impl crate::forme::Citable for $nom {
+            fn citation(&self) -> crate::forme::Citation {
+                crate::forme::Citation::en_clair(self.0.normalize())
+            }
+        }
+
         impl crate::ecriture::EcritureDeCase for $nom {
             fn ecrire_la_case<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
                 ecrit::nombre_json::serialize(self, s)

@@ -17,8 +17,8 @@ pub fn anomalies(nom: droit::fiche::NomDeFiche, cases: &[(&str, &str)]) -> Vec<d
     use declarations::champs::{des_fautes, verifier_fiche, FicheAJuger};
     use droit::fiche::FicheSaisie;
     let fiche: std::collections::BTreeMap<&str, &str> = cases.iter().copied().collect();
-    let o = socle::forme::Objet::du_texte(&socle::ecriture::json_en_ligne(&fiche), "illisible", "pas un objet").unwrap_or_else(|e| panic!("{}", e.phrase));
-    let echec = |e: socle::echec::Echec| -> ! { panic!("{}", e.phrase) };
+    let o = socle::forme::Objet::du_texte(&socle::ecriture::json_en_ligne(&fiche), "illisible", "pas un objet").unwrap_or_else(|e| panic!("{}", e.phrase.dite()));
+    let echec = |e: socle::echec::Echec| -> ! { panic!("{}", e.phrase.dite()) };
     let (fautes, autres) = match nom {
         droit::fiche::NomDeFiche::Entreprise => {
             let (f, fautes) = droit::fiche::ChampsEntreprise::lire_cases(&o).unwrap_or_else(|e| echec(e));

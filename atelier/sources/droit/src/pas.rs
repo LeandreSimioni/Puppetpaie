@@ -162,7 +162,7 @@ impl Serialize for IdentifiantDuTauxPas {
 impl<'de> Deserialize<'de> for IdentifiantDuTauxPas {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         let t = String::deserialize(d)?;
-        IdentifiantDuTauxPas::lire(&t).map_err(|e| serde::de::Error::custom(e.phrase))
+        IdentifiantDuTauxPas::lire(&t).map_err(|e| serde::de::Error::custom(e))
     }
 }
 

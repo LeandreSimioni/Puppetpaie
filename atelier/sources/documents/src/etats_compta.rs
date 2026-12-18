@@ -1728,7 +1728,7 @@ pub fn taxe_sur_les_salaires(ctx: &Contexte, d: &Demande) -> R<Tableau> {
             // Le refus d'un mois (`Echec::refuse_un_mois` : une case, un mois illisible ou qui ne se regularise pas) ecarte
             // ce mois et se dit ; le reste remonte avec sa classe.
             Err(e) if e.refuse_un_mois() => {
-                avert.push(format!("{} : le mois ne se charge pas ({}) — écarté.", m, e.phrase));
+                avert.push(format!("{} : le mois ne se charge pas ({}) — écarté.", m, e.phrase.dite_ici()));
                 ecartees = true;
                 continue;
             }

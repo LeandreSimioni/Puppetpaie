@@ -1154,7 +1154,7 @@ pub fn fiche_depuis_reponses(rep: &ReponseLue) -> R<FicheDesReponses> {
         if cp.chars().count() == 5 && cp.chars().all(chiffre) {
             match droit::fiche::CodePostal::lire(&cp) {
                 Ok(cp) => d.code_postal = Some(cp),
-                Err(e) => illisible.push(format!("{} ({})", faute(Question::CodePostal, r), e.phrase)),
+                Err(e) => illisible.push(format!("{} ({})", faute(Question::CodePostal, r), e.phrase.dite_ici())),
             }
         } else {
             illisible.push(faute(Question::CodePostal, r));
@@ -1175,7 +1175,7 @@ pub fn fiche_depuis_reponses(rep: &ReponseLue) -> R<FicheDesReponses> {
                         d.nir_cle = Some(dite);
                     }
                     Some((Ok(_), _)) => illisible.push(format!("{} (sa clé n'est pas celle de ses 13 premiers chiffres)", faute(Question::Nir, r))),
-                    Some((Err(e), _)) => illisible.push(format!("{} ({})", faute(Question::Nir, r), e.phrase)),
+                    Some((Err(e), _)) => illisible.push(format!("{} ({})", faute(Question::Nir, r), e.phrase.dite_ici())),
                 }
             }
             None => illisible.push(faute(Question::Nir, r)),
@@ -1252,13 +1252,13 @@ pub fn fiche_depuis_reponses(rep: &ReponseLue) -> R<FicheDesReponses> {
     if let Some(brut) = rep.ecrite(Question::Iban).map(strip).filter(|b| !b.is_empty()) {
         match droit::fiche::Iban::lire(&droit::fiche::Iban::rangee(brut)) {
             Ok(iban) => banque.iban = Some(iban),
-            Err(e) => illisible.push(format!("{} ({})", faute(Question::Iban, brut), e.phrase)),
+            Err(e) => illisible.push(format!("{} ({})", faute(Question::Iban, brut), e.phrase.dite_ici())),
         }
     }
     if let Some(brut) = rep.ecrite(Question::Bic).map(strip).filter(|b| !b.is_empty()) {
         match droit::fiche::Bic::lire(&droit::fiche::Bic::rangee(brut)) {
             Ok(bic) => banque.bic = Some(bic),
-            Err(e) => illisible.push(format!("{} ({})", faute(Question::Bic, brut), e.phrase)),
+            Err(e) => illisible.push(format!("{} ({})", faute(Question::Bic, brut), e.phrase.dite_ici())),
         }
     }
     if banque != BanqueLue::default() {

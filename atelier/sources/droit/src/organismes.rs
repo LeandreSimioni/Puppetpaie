@@ -114,7 +114,7 @@ impl Serialize for CleDOrganisme {
 impl<'de> Deserialize<'de> for CleDOrganisme {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         let texte = String::deserialize(d)?;
-        CleDOrganisme::lire(&texte).map_err(|e| serde::de::Error::custom(e.phrase))
+        CleDOrganisme::lire(&texte).map_err(|e| serde::de::Error::custom(e))
     }
 }
 
@@ -778,7 +778,7 @@ impl<'de> Deserialize<'de> for Saisies {
         // Un contrat nul ne dit rien : ses deux cases sont vides.
         let ecrites = BTreeMap::<CleDeContrat, Option<SaisieEcrite>>::deserialize(d)?;
         let mut lues = BTreeMap::new();
-        let mut fautes = Vec::new();
+        let mut fautes: Option<socle::forme::PhraseQuiCite> = None;
         for (cle, s) in ecrites {
             let (libelle, organisme) = match &s {
                 Some(s) => (s.libelle.as_deref(), s.organisme.as_deref()),
@@ -788,12 +788,18 @@ impl<'de> Deserialize<'de> for Saisies {
                 Ok(lue) => {
                     lues.insert(cle, lue);
                 }
-                Err(e) => fautes.push(format!("{} : {}", cle, e.phrase)),
+                Err(e) => {
+                    let faute = socle::cite!("{} : ", cle).puis(e.phrase);
+                    fautes = Some(match fautes {
+                        Some(avant) => avant.puis_mots(" ; ").puis(faute),
+                        None => faute,
+                    });
+                }
             }
         }
-        match fautes.is_empty() {
-            true => Ok(Saisies(lues)),
-            false => Err(serde::de::Error::custom(fautes.join(" ; "))),
+        match fautes {
+            None => Ok(Saisies(lues)),
+            Some(f) => Err(socle::forme::refus_qui_cite(f)),
         }
     }
 }

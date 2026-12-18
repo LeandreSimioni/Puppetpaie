@@ -100,7 +100,7 @@ impl Serialize for LivraisonDila {
 
 impl<'de> serde::Deserialize<'de> for LivraisonDila {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        LivraisonDila::lire(&String::deserialize(d)?).map_err(|e| serde::de::Error::custom(e.phrase))
+        LivraisonDila::lire(&String::deserialize(d)?).map_err(|e| serde::de::Error::custom(e))
     }
 }
 

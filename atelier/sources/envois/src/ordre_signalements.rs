@@ -295,7 +295,7 @@ pub fn dernier_ordre_des_mensuelles(racine: &Path, siren: &Siren, base: Mode, co
         }
         for c in cite.captures_iter(&String::from_utf8_lossy(&octets)) {
             if let Some(reste) = c[1].strip_prefix(aaaamm.as_str()) {
-                let o = NumeroDOrdre::lire(reste).map_err(|e| socle::echec::du_disque(&p, &e.phrase).reclasser(Classe::Illisible))?;
+                let o = NumeroDOrdre::lire(reste).map_err(|e| socle::echec::du_disque(&p, &e.phrase.dite()).reclasser(Classe::Illisible))?;
                 vues.ordre = vues.ordre.max(Some(o));
             }
         }

@@ -109,7 +109,7 @@ struct Plage<T> {
 }
 
 /// Une borne d'une plage, telle que la donnee l'ecrit (`AAAA-MM`, `AAAA-MM-JJ`).
-trait Borne: PartialOrd {
+trait Borne: PartialOrd + socle::forme::Citable {
     fn ecrite(&self) -> String;
 }
 
@@ -131,12 +131,12 @@ impl<T: Borne> Plage<T> {
     }
 
     /// « du 2027-01 au 2027-12 », « ... » pour une borne ouverte.
-    fn dite(&self) -> String {
+    fn dite(&self) -> socle::forme::PhraseQuiCite {
         let borne = |b: &Option<T>| match b {
-            Some(b) => b.ecrite(),
-            None => "...".to_string(),
+            Some(b) => socle::cite!("{}", b),
+            None => socle::forme::PhraseQuiCite::mots("..."),
         };
-        format!("du {} au {}", borne(&self.du), borne(&self.au))
+        socle::cite!("du {} au {}", borne(&self.du), borne(&self.au))
     }
 }
 
@@ -291,8 +291,8 @@ fn choisir<T: Borne>(quelle: QuellePlage<T>, valeur: &T) -> R<Option<Norme>> {
     }
 }
 
-fn plages<T: Borne>(quelle: QuellePlage<T>) -> R<String> {
-    Ok(base()?.versions.iter().map(|(k, e)| format!("{} {}", k, quelle(e).dite())).collect::<Vec<_>>().join(" ; "))
+fn plages<T: Borne>(quelle: QuellePlage<T>) -> R<socle::forme::PhraseMasquee> {
+    Ok(socle::forme::PhraseQuiCite::jointes(base()?.versions.iter().map(|(k, e)| socle::cite!("{} {}", k, quelle(e).dite())), " ; ").masquee())
 }
 
 /// La version d'une DSN mensuelle, d'apres son mois principal declare.

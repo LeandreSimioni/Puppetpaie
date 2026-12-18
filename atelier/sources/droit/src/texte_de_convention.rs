@@ -219,7 +219,7 @@ impl Serialize for SourceDuTexte {
 impl<'de> Deserialize<'de> for SourceDuTexte {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<SourceDuTexte, D::Error> {
         let texte = String::deserialize(d)?;
-        SourceDuTexte::lire(&texte).map_err(|e| serde::de::Error::custom(e.phrase))
+        SourceDuTexte::lire(&texte).map_err(|e| serde::de::Error::custom(e))
     }
 }
 

@@ -175,7 +175,7 @@ impl<'a> Recapitulatifs<'a> {
             .flatten()
             .filter_map(|r| r.as_ref().err())
             .filter(|e| !rien_sur_la_periode(e) && e.dit_un_manque())
-            .map(|e| format!("Fiche récapitulative non faite : {}", e.phrase))
+            .map(|e| format!("Fiche récapitulative non faite : {}", e.phrase.dite_ici()))
             .collect()
     }
 

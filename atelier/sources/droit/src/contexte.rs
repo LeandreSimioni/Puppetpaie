@@ -430,7 +430,7 @@ impl From<RienDeLivre> for Echec {
             RienDeLivre::SansCouche { an, idcc, couvertes } => socle::echec::refus_avec(
                 "La convention collective de la compagnie n'est pas couverte par le barème : le signaler au développeur.",
                 Lieu {
-                    detail: Some(format!(
+                    detail: Some(socle::cite!(
                         "Bareme {} : la convention collective {} n'a pas de couche dans le \
 socle, et le moteur refuse de payer avec celle d'une autre \
 branche.\n\
@@ -442,7 +442,7 @@ dans `par_convention` de donnees/bareme.json, avec leur source.",
                         an,
                         idcc,
                         couvertes.iter().map(|k| k.as_ref()).collect::<Vec<&str>>().join(", ")
-                    )),
+                    ).masquee()),
                     ..Lieu::default()
                 },
             ),
@@ -693,11 +693,11 @@ l'effectif qu'il y emploie (CGCT, L. 2333-64, I) : son taux et le code INSEE de 
     Err(socle::echec::refus_avec(
         "Les établissements de la fiche Employeur se mêlent : chacun se déclare dans sa propre DSN, avec ce qui est à lui.",
         Lieu {
-            detail: Some(format!(
+            detail: Some(socle::cite!(
                 "config/entreprise.json, etablissements : chaque etablissement se \
 declare dans sa propre DSN, avec ce qui est a lui.\n  - {}",
                 griefs.join("\n  - ")
-            )),
+            ).masquee()),
             ..Lieu::default()
         },
     ))
@@ -736,7 +736,7 @@ fn controler_organisation_patronale(pile: &Pile, fiche: &ChampsEntreprise) -> R<
         return Err(socle::echec::refus_avec(
             "L'organisation patronale de la compagnie n'est pas couverte par le barème : le signaler au développeur.",
             Lieu {
-                detail: Some(format!(
+                detail: Some(socle::cite!(
                     "Bareme {} : la fiche Employeur declare une adhesion a \
 l'organisation patronale {}, et le socle n'a pas de couche pour \
 elle.\n\
@@ -750,7 +750,7 @@ ne change pour elle.",
                     annee,
                     repr_texte(nom.as_str()),
                     if connues.is_empty() { "aucune".to_string() } else { connues.join(", ") }
-                )),
+                ).masquee()),
                 ..Lieu::default()
             },
         ));
@@ -1932,14 +1932,14 @@ impl Contexte {
             None => Err(socle::echec::refus_avec(
                 "Le barème de l'année n'a pas le plafond de la Sécurité sociale : le signaler au développeur.",
                 Lieu {
-                    detail: Some(format!(
+                    detail: Some(socle::cite!(
                         "Pas de plafond de Securite sociale pour {} dans \
 config/baremes/{}.json : ajouter la section \
 plafond_securite_sociale ({{\"mensuel\": ..., \"horaire\": ...}}), \
 relevee sur la table des parametres du BOSS (PSS_M_METROP, \
 PSS_H_METROP).",
                         annee, annee
-                    )),
+                    ).masquee()),
                     ..Lieu::default()
                 },
             )),
@@ -2156,7 +2156,7 @@ PSS_H_METROP).",
                 c.starts_with(&q) || levenshtein(&q, &c) <= 3
             });
             if ressemble {
-                return Err(socle::echec::refus_avec(socle::cite!("{} ressemble à {} {}, dont la fiche est archivée : pour l'embaucher à nouveau, rendre sa fiche active dans Configuration › Salariés.", repr_texte(nom), n, p), Lieu { cle: Some(cle.to_string()), detail: Some(format!(
+                return Err(socle::echec::refus_avec(socle::cite!("{} ressemble à {} {}, dont la fiche est archivée : pour l'embaucher à nouveau, rendre sa fiche active dans Configuration › Salariés.", repr_texte(nom), n, p), Lieu { cle: Some(cle.to_string()), detail: Some(socle::cite!(
                     "Salarie archive : {} ressemble a {} {} (cle {}), dont la fiche porte \
 `actif: false`. L'appeler par sa cle exacte pour rejouer \
 une paie passee ; pour l'embaucher a nouveau, remettre \
@@ -2165,7 +2165,7 @@ une paie passee ; pour l'embaucher a nouveau, remettre \
                     n,
                     p,
                     repr_texte(cle.as_str())
-                )), ..Lieu::default() }));
+                ).masquee()), ..Lieu::default() }));
             }
         }
         Err(socle::refus!("Salarie inconnu : {}. Connus : {}.", repr_texte(nom), actifs.iter().map(|c| c.as_str()).collect::<Vec<_>>().join(", ")))

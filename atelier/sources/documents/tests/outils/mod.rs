@@ -20,5 +20,5 @@ pub fn lire_donnee<T: DeserializeOwned>(nom: &str) -> T {
     let chemin = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/donnees").join(nom);
     let texte = std::fs::read_to_string(&chemin).unwrap_or_else(|e| panic!("{} illisible : {}", chemin.display(), e));
     socle::forme::lire_texte(&texte, "ne se lit pas.")
-        .unwrap_or_else(|e| panic!("{} : {}", chemin.display(), e.phrase))
+        .unwrap_or_else(|e| panic!("{} : {}", chemin.display(), e.phrase.dite()))
 }

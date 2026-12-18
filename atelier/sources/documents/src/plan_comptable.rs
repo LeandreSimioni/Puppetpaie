@@ -111,7 +111,7 @@ macro_rules! liste_des_exports {
         impl<'de> Deserialize<'de> for $nom {
             fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
                 let texte = String::deserialize(d)?;
-                $nom::lire(&texte).map_err(|e| serde::de::Error::custom(e.phrase))
+                $nom::lire(&texte).map_err(|e| serde::de::Error::custom(e))
             }
         }
     };
@@ -314,7 +314,7 @@ pub fn tables() -> &'static Tables {
     static T: OnceLock<Tables> = OnceLock::new();
     T.get_or_init(|| match socle::forme::lire_texte(include_str!("exports_tables.json"), "Les tables des exports livrées ne se lisent pas : le signaler au développeur.") {
         Ok(t) => t,
-        Err(m) => unreachable!("exports_tables.json : {}", m.phrase),
+        Err(m) => unreachable!("exports_tables.json : {}", m.phrase.dite()),
     })
 }
 
@@ -414,7 +414,7 @@ fn sections_dites<'de, D: Deserializer<'de>>(d: D) -> Result<Option<BTreeMap<Str
     let Some(ecrites) = Option::<BTreeMap<String, String>>::deserialize(d)? else { return Ok(None) };
     let mut sections = BTreeMap::new();
     for (titre, code) in ecrites.into_iter().filter(|(_, c)| !c.is_empty()) {
-        let code = CodeAnalytique::lire(&code).map_err(|e| serde::de::Error::custom(e.phrase))?;
+        let code = CodeAnalytique::lire(&code).map_err(|e| serde::de::Error::custom(e))?;
         sections.insert(titre, code);
     }
     Ok(Some(sections))
@@ -1026,7 +1026,7 @@ impl Serialize for LigneDuPlan {
 impl<'de> Deserialize<'de> for LigneDuPlan {
     fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         let texte = String::deserialize(d)?;
-        LigneDuPlan::lire(&texte).map_err(|e| serde::de::Error::custom(e.phrase))
+        LigneDuPlan::lire(&texte).map_err(|e| serde::de::Error::custom(e))
     }
 }
 
@@ -1122,7 +1122,7 @@ pub fn lignes_du_plan(ctx: &Contexte) -> R<(Vec<LigneMontree>, Vec<String>)> {
             }
         }
         Err(e) if e.vient_du_disque() => return Err(e),
-        Err(e) => a_faire.push(format!("Les organismes de la compagnie ne se lisent pas : {} Ceux de ses adhésions n'apparaissent pas ici.", e.phrase)),
+        Err(e) => a_faire.push(format!("Les organismes de la compagnie ne se lisent pas : {} Ceux de ses adhésions n'apparaissent pas ici.", e.phrase.dite_ici())),
     }
     out.push(LigneMontree { ligne: LigneDuPlan::ARepartir, libelle: plan.a_repartir.libelle.clone(), comptes: tiers(&plan.a_repartir.compte) });
     let pc = &plan.provision_conges;
@@ -1483,7 +1483,7 @@ pub fn compte_du_salarie(plan: &Plan, salarie: &droit::fiche::ChampsSalarie, cle
             Classe::Illisible | Classe::Manque => {}
             Classe::FormeNonPortee => {
                 return Refus::Autre(Echec {
-                    a_part: Some(socle::echec::Lieu { cle: Some("net.par_salarie".to_string()), detail: Some(message), ..socle::echec::Lieu::default() }.into()),
+                    a_part: Some(socle::echec::Lieu { cle: Some("net.par_salarie".to_string()), detail: Some(socle::forme::PhraseMasquee::du_texte(&message)), ..socle::echec::Lieu::default() }.into()),
                     ..erreur(
                         Classe::Refuse,
                         socle::cite!(

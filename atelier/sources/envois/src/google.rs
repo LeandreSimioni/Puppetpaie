@@ -48,7 +48,7 @@ impl socle::forme::ReponseDUnTiers for ReponseJeton {}
 /// Le texte d'une reponse de Google lu en sa forme `T`, par la porte des tiers ; une reponse qui ne se lit pas rend
 /// `phrase`.
 pub fn lue<T: socle::forme::ReponseDUnTiers>(brut: Vec<u8>, phrase: &'static str) -> R<T> {
-    let texte = String::from_utf8(brut).map_err(|e| socle::echec::refus_avec(phrase, socle::echec::Lieu { detail: Some(e.to_string()), ..socle::echec::Lieu::default() }))?;
+    let texte = String::from_utf8(brut).map_err(|e| socle::echec::refus_avec(phrase, socle::echec::Lieu { detail: Some(socle::forme::PhraseMasquee::de_l_erreur(&e)), ..socle::echec::Lieu::default() }))?;
     socle::forme::lire_reponse_tiers(&texte, phrase)
 }
 
@@ -177,7 +177,7 @@ pub fn panne_de_google(faisait: CeQuOnFaisait, url: &Url, p: Panne) -> ErreurGoo
                     Some(phrase) => {
                         let detail = format!("HTTP {} : {}", code.as_str(), crate::transport::debut_lisible(&corps, 800));
                         let ne = socle::echec::noter_et(Some(Classe::Google), socle::forme::PhraseQuiCite::citee(detail.clone()));
-                        let a_part = socle::echec::APart::forme(socle::echec::PanneDUnTiers { detail: Some(detail), statut: Some(code.as_u16()) });
+                        let a_part = socle::echec::APart::forme(socle::echec::PanneDUnTiers { detail: Some(socle::forme::PhraseMasquee::du_texte(&detail)), statut: Some(code.as_u16()) });
                         let echec = Echec { phrase: phrase.into(), a_part: Some(a_part), ..ne };
                         return ErreurGoogle { echec, raison: Some(raison), injoignable: false };
                     }

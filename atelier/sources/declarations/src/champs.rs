@@ -1823,14 +1823,24 @@ pub struct Anomalie {
 }
 
 impl Anomalie {
-    /// L'ANOMALIE TELLE QU'ELLE PART A L'EDITEUR (l'incident d'un refus) : son message, s'il cite ce qui a ete tape, redit
-    /// avec la valeur passee par `changer`, le masque de la charge.
-    pub fn pour_l_editeur(&self, changer: &dyn Fn(&str) -> String) -> Anomalie {
-        match &self.citee {
-            Some(p) => Anomalie { message: p.sans_la_valeur(changer), citee: None, ..self.clone() },
-            None => self.clone(),
-        }
+    /// L'ANOMALIE TELLE QU'ELLE PART A L'EDITEUR (l'incident d'un refus) : sa case et sa gravite en clair, son message
+    /// masque (`socle::forme::PhraseQuiCite::masquee`).
+    pub fn pour_l_editeur(&self) -> AnomaliePourLEditeur {
+        let message = match &self.citee {
+            Some(p) => p.masquee(),
+            None => socle::forme::PhraseMasquee::du_texte(&self.message),
+        };
+        AnomaliePourLEditeur { champ: socle::cite!("{}", self.champ).masquee(), gravite: self.gravite, message, forcable: self.forcable }
     }
+}
+
+/// UNE ANOMALIE TELLE QU'ELLE PART A L'EDITEUR (`Anomalie::pour_l_editeur`) : chaque case masquee par son type.
+#[derive(Debug, Clone, Serialize)]
+pub struct AnomaliePourLEditeur {
+    pub champ: socle::forme::PhraseMasquee,
+    pub gravite: Gravite,
+    pub message: socle::forme::PhraseMasquee,
+    pub forcable: bool,
 }
 
 /// Ce qu'une verification constate, avant de dire si l'ecran peut passer outre ; son message, s'il cite ce qui a ete

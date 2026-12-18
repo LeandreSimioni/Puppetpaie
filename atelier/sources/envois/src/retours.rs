@@ -467,7 +467,7 @@ impl Serialize for Verdict {
 impl<'de> Deserialize<'de> for Verdict {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         let texte = <String as Deserialize>::deserialize(d)?;
-        Verdict::lire(&texte).map_err(|e| serde::de::Error::custom(e.phrase))
+        Verdict::lire(&texte).map_err(|e| serde::de::Error::custom(e))
     }
 }
 
@@ -1800,7 +1800,7 @@ fn organisme_ou_non_renseigne<'de, D: serde::Deserializer<'de>>(d: D) -> Result<
     match Option::<String>::deserialize(d)? {
         None => Ok(None),
         Some(t) if t.is_empty() => Ok(None),
-        Some(t) => IdentifiantDOrganisme::lire(&t).map(Some).map_err(|e| serde::de::Error::custom(e.phrase)),
+        Some(t) => IdentifiantDOrganisme::lire(&t).map(Some).map_err(|e| serde::de::Error::custom(e)),
     }
 }
 

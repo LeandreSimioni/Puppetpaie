@@ -174,7 +174,7 @@ fn en_tete<'a>(lignes: &mut impl Iterator<Item = &'a str>, fichier: &CheminRelat
 
 /// L'en-tete d'une table relevee, un texte et non un fichier livre : la table se dit a part (`detail`).
 fn en_tete_relevee<'a>(lignes: &mut impl Iterator<Item = &'a str>) -> R<&'a str> {
-    let lieu = socle::echec::Lieu { cle: Some("en-tête".to_string()), detail: Some("table des missions".to_string()), ..Default::default() };
+    let lieu = socle::echec::Lieu { cle: Some("en-tête".to_string()), detail: Some(socle::forme::PhraseMasquee::mots("table des missions")), ..Default::default() };
     lignes.next().ok_or_else(|| socle::echec::refus_avec(socle::echec::LIVREE, lieu))
 }
 
@@ -197,8 +197,8 @@ fn construire_de(indemnites: &str, change: &str, villes: Villes) -> R<Tables> {
         let ou = |quoi: &str| socle::echec::livree(&INDEMNITES, &format!("ligne {} : {}", n + 2, quoi));
         let cellule = |i: usize, nom: &str| c.get(i).copied().ok_or_else(|| ou(nom));
         let (code, nom, monnaie) = (cellule(c_code, "code_pays")?, cellule(c_nom, "nom_pays")?, cellule(c_monnaie, "code_monnaie")?);
-        let code = LieuDeMission::lire(code).map_err(|e| ou(&format!("code_pays ({})", e.phrase)))?;
-        let monnaie = CodeMonnaie::lire(monnaie).map_err(|e| ou(&format!("code_monnaie ({})", e.phrase)))?;
+        let code = LieuDeMission::lire(code).map_err(|e| ou(&format!("code_pays ({})", e.phrase.masquee())))?;
+        let monnaie = CodeMonnaie::lire(monnaie).map_err(|e| ou(&format!("code_monnaie ({})", e.phrase.masquee())))?;
         let date = Zone::lue(cellule(c_date, "date")?, JourEcrit).valeur().ok_or_else(|| ou("date"))?;
         let montant: MontantEnDevise = socle::grandeurs::lu::texte(cellule(c_montant, "groupe_1")?).ok_or_else(|| ou("groupe_1"))?;
         let e = t.indemnites.entry(code).or_insert_with(|| (String::new(), Vec::new()));
@@ -218,8 +218,8 @@ fn construire_de(indemnites: &str, change: &str, villes: Villes) -> R<Tables> {
         let ou = |quoi: &str| socle::echec::livree(&CHANGE, &format!("ligne {} : {}", n + 2, quoi));
         let cellule = |i: usize, nom: &str| c.get(i).copied().ok_or_else(|| ou(nom));
         let (m, code) = (cellule(c_monnaie, "monnaie_source")?, cellule(c_code, "code_pays")?);
-        let m = CodeMonnaie::lire(m).map_err(|e| ou(&format!("monnaie_source ({})", e.phrase)))?;
-        let code = LieuDeMission::lire(code).map_err(|e| ou(&format!("code_pays ({})", e.phrase)))?;
+        let m = CodeMonnaie::lire(m).map_err(|e| ou(&format!("monnaie_source ({})", e.phrase.masquee())))?;
+        let code = LieuDeMission::lire(code).map_err(|e| ou(&format!("code_pays ({})", e.phrase.masquee())))?;
         let date = Zone::lue(cellule(c_date, "date")?, JourEcrit).valeur().ok_or_else(|| ou("date"))?;
         let taux: TauxDeChange = socle::grandeurs::lu::texte(cellule(c_taux, "taux")?).ok_or_else(|| ou("taux"))?;
         let e = t.change.entry((m, code)).or_default();

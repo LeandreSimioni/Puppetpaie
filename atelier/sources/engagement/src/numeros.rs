@@ -170,7 +170,7 @@ pub struct NumeroDeBulletin {
 
 impl<'de> serde::Deserialize<'de> for NumeroDeBulletin {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        NumeroDeBulletin::lire(&String::deserialize(d)?).map_err(|e| serde::de::Error::custom(e.phrase))
+        NumeroDeBulletin::lire(&String::deserialize(d)?).map_err(|e| serde::de::Error::custom(e))
     }
 }
 

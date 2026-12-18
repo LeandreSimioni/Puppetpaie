@@ -664,7 +664,7 @@ pub fn ij_de_principe(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, imp: &
             // Le SMIC du plafond, au bareme de son annee : sans lui, rien ne se propose.
             let smic = match ctx.smic(&veille) {
                 Ok(s) => s,
-                Err(pourquoi) => return Ok(AuReleve(format!("Le montant d'un jour se lit sur le relevé de la CPAM : {}", pourquoi.phrase))),
+                Err(pourquoi) => return Ok(AuReleve(format!("Le montant d'un jour se lit sur le relevé de la CPAM : {}", pourquoi.phrase.dite_ici()))),
             };
             let combien = p.mois;
             // Les mois du salaire de principe : celui de la veille de l'arret, et ceux d'avant.
@@ -701,7 +701,7 @@ pub fn ij_de_principe(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, imp: &
             }
             let mensuel = match ctx.plafond_securite_sociale(premier.annee()) {
                 Ok(pss) => pss.mensuel(),
-                Err(pourquoi) => return Ok(AuReleve(format!("Le montant d'un jour se lit sur le relevé de la CPAM : {}", pourquoi.phrase))),
+                Err(pourquoi) => return Ok(AuReleve(format!("Le montant d'un jour se lit sur le relevé de la CPAM : {}", pourquoi.phrase.dite_ici()))),
             };
             let mois = veille.mois_civil();
             let brut = match paie(&panier(std::iter::once(mois).collect())?, mois)? {

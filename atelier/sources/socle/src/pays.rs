@@ -163,7 +163,7 @@ impl AsRef<str> for PaysHorsDuSystemePostal {
 
 impl<'de> Deserialize<'de> for PaysHorsDuSystemePostal {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        PaysHorsDuSystemePostal::lire(&crate::forme::range_si_saisi(String::deserialize(d)?, CodePays::rangee)).map_err(|e| serde::de::Error::custom(e.phrase))
+        PaysHorsDuSystemePostal::lire(&crate::forme::range_si_saisi(String::deserialize(d)?, CodePays::rangee)).map_err(|e| serde::de::Error::custom(e))
     }
 }
 

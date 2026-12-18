@@ -488,14 +488,15 @@ mod tests {
         // Une fiche qui n'a jamais porte la valeur declaree ne date rien.
         let b = fiche(r#"{"nom": "AUTRE"}"#, &[("nom", j("2026-09-15"), "DUVAL")]);
         let e = ecrire(&mut Fichier::nouveau(), &s, Some(&b), Some(&declaree()), fin().mois_civil(), &fin()).unwrap_err();
-        assert!(e.phrase.contains("nom de famille") && e.phrase.contains("CLAIRON") && e.phrase.contains("DUVAL"), "{}", e.phrase);
+        let p = e.phrase.dite();
+        assert!(p.contains("nom de famille") && p.contains("CLAIRON") && p.contains("DUVAL"), "{}", p);
     }
 
     #[test]
     fn un_nir_declare_ne_disparait_pas() {
         let s = r#"{"nom": "CLAIRON", "prenom": "LUCILE", "date_naissance": "1990-10-02", "code_salarie": "6"}"#;
         let e = ecrire(&mut Fichier::nouveau(), &salarie(s), Some(&fiche(s, &[])), Some(&declaree()), fin().mois_civil(), &fin()).unwrap_err();
-        assert!(e.phrase.contains("n'a plus de NIR"), "{}", e.phrase);
+        assert!(e.phrase.dite_ici().contains("n'a plus de NIR"), "{}", e.phrase.dite());
     }
 
     #[test]

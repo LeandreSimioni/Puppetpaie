@@ -10,7 +10,7 @@ pub use rust_decimal::Decimal;
 /// Le decimal d'un nombre ecrit en texte (`"12.5"`, `" 1e3 "`), blancs autour ignores.
 #[track_caller]
 pub fn dec_texte(s: &str) -> R<Decimal> {
-    match Decimal::from_str(s.trim()).or_else(|_| Decimal::from_scientific(s.trim())) { Ok(d) => Ok(d), Err(e) => Err(refus_avec(illisible(s), Lieu { detail: Some(e.to_string()), ..Default::default() })) }
+    match Decimal::from_str(s.trim()).or_else(|_| Decimal::from_scientific(s.trim())) { Ok(d) => Ok(d), Err(e) => Err(refus_avec(illisible(s), Lieu { detail: Some(crate::forme::PhraseMasquee::de_l_erreur(&e)), ..Default::default() })) }
 }
 
 /// UN ENTIER ECRIT EN CHIFFRES SEULS, de un a dix-huit : sa valeur, comptee chiffre a chiffre ; tout autre texte (vide, un

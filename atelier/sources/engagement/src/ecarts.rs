@@ -233,7 +233,7 @@ impl serde::Serialize for RegroupementDeComparaison {
 impl<'de> serde::Deserialize<'de> for RegroupementDeComparaison {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         let texte = <String as serde::Deserialize>::deserialize(d)?;
-        RegroupementDeComparaison::lire(&texte).map_err(|e| serde::de::Error::custom(e.phrase))
+        RegroupementDeComparaison::lire(&texte).map_err(|e| serde::de::Error::custom(e))
     }
 }
 

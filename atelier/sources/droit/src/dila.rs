@@ -79,7 +79,7 @@ impl std::fmt::Display for IdDila {
 
 impl<'de> serde::Deserialize<'de> for IdDila {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        IdDila::lire(&String::deserialize(d)?).map_err(|e| serde::de::Error::custom(e.phrase))
+        IdDila::lire(&String::deserialize(d)?).map_err(|e| serde::de::Error::custom(e))
     }
 }
 
@@ -228,7 +228,7 @@ impl std::fmt::Display for Kaliarti {
 
 impl<'de> serde::Deserialize<'de> for Kaliarti {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        Kaliarti::lire(&String::deserialize(d)?).map_err(|e| serde::de::Error::custom(e.phrase))
+        Kaliarti::lire(&String::deserialize(d)?).map_err(|e| serde::de::Error::custom(e))
     }
 }
 
@@ -359,6 +359,6 @@ impl Serialize for EtatDuTexteDila {
 
 impl<'de> serde::Deserialize<'de> for EtatDuTexteDila {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        EtatDuTexteDila::lire(&String::deserialize(d)?).map_err(|e| serde::de::Error::custom(e.phrase))
+        EtatDuTexteDila::lire(&String::deserialize(d)?).map_err(|e| serde::de::Error::custom(e))
     }
 }

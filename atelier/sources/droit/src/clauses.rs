@@ -229,7 +229,7 @@ forme! {
 
 /// Une categorie que la convention nomme (`CategorieConventionnelle::de_la_convention`), `non_cadre` compris.
 fn de_la_convention<E: serde::de::Error>(texte: &str) -> Result<CategorieConventionnelle, E> {
-    CategorieConventionnelle::de_la_convention(texte).map_err(|e| E::custom(e.phrase))
+    CategorieConventionnelle::de_la_convention(texte).map_err(|e| E::custom(e))
 }
 
 /// Les categories d'une convention, dans l'ordre du texte, chacune dite en mots.

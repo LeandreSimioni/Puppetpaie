@@ -233,8 +233,8 @@ fn de_l_ecart<'a>(ctx: &Contexte, orgs: &Organismes, paie: &'a PaieDuMois, x: &c
     // qui dit a la personne de le signaler ; la cotisation (ou la ligne importee sans cotisation) va a part.
     if let Some((cle, _)) = par_cle.iter().find(|(_, parts)| parts.iter().any(non_nulle)) {
         let detail = match cle {
-            Some(c) => format!("parts de la cotisation {} sans ligne de l'écart pour les porter", c),
-            None => "parts d'une ligne importée sans cotisation, sans ligne de l'écart pour les porter".to_string(),
+            Some(c) => socle::cite!("parts de la cotisation {} sans ligne de l'écart pour les porter", c).masquee(),
+            None => socle::forme::PhraseMasquee::mots("parts d'une ligne importée sans cotisation, sans ligne de l'écart pour les porter"),
         };
         return Err(socle::echec::refus_avec(
             socle::cite!("{} : l'écart de {} ne se compte pas. Le signaler au développeur.", ctx.nomme(&paie.engagement().salarie), x.mois_origine),

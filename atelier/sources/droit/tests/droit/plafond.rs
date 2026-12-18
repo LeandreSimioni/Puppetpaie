@@ -132,9 +132,9 @@ fn la_grille_depuis_le_texte() {
                             match (&voulu, &lu) {
                                 (Ok(v), Ok(l)) => assert_eq!(l, v, "{:?}->{:?} {} cachets, artiste {}", debut, fin, c, artiste),
                                 (Err(()), Err(m)) if journees.is_empty() && artiste && duree < 5 => {
-                                    assert!(m.phrase.contains("arrete du 24/01/1975"), "{}", m.phrase)
+                                    assert!(m.phrase.dite_ici().contains("arrete du 24/01/1975"), "{}", m.phrase.dite())
                                 }
-                                (Err(()), Err(m)) => assert!(m.phrase.contains("2027"), "pas de plafond pour 2027 : {}", m.phrase),
+                                (Err(()), Err(m)) => assert!(m.phrase.dite_ici().contains("2027"), "pas de plafond pour 2027 : {}", m.phrase.dite()),
                                 _ => panic!("{:?}->{:?} {} cachets, artiste {} : texte {:?}, moteur {:?}", debut, fin, c, artiste, voulu, lu),
                             }
                         }
@@ -169,7 +169,7 @@ fn les_dates_et_le_mensuel() {
     assert_eq!(pour_paie(&e, &pss).unwrap(), montant("720.00"));
     assert_eq!(pour_paie(&e, &pss).unwrap(), plafond_urssaf(&e.contrat, true, &pss, &e.dates_travail).unwrap());
     // Une journee dite (`jours`) et non datee refuse ; aucune journee dans la paie, aucun plafond.
-    let err = pour_paie(&EngagementPlafond { jours: jours(3), ..e.clone() }, &pss).unwrap_err().phrase;
+    let err = pour_paie(&EngagementPlafond { jours: jours(3), ..e.clone() }, &pss).unwrap_err().phrase.dite();
     assert!(err.contains("3 jour(s) travaille(s) pour 2 date(s)"), "{}", err);
     assert_eq!(pour_paie(&EngagementPlafond { jours: jours(0), dates_travail: vec![], ..e.clone() }, &pss).unwrap(), Montant::ZERO);
     // Une date hors de la periode de paie refuse : contrat du 30/01 au 02/02/2026, paie de janvier.
@@ -177,7 +177,7 @@ fn les_dates_et_le_mensuel() {
         artiste: true, periode: du_au(j("2026-01-30"), j("2026-01-31")), contrat: du_au(j("2026-01-30"), j("2026-02-02")),
         dates_travail: vec![j("2026-01-30"), j("2026-02-02")], jours: jours(2),
     };
-    let err = pour_paie(&a_cheval, &pss).unwrap_err().phrase;
+    let err = pour_paie(&a_cheval, &pss).unwrap_err().phrase.dite();
     assert!(err.contains("hors de la periode de paie"), "{}", err);
     // Un technicien : le prorata calendaire de son contrat, 4005 x 4 / 31, quels que soient ses jours travailles.
     assert_eq!(pour_paie(&EngagementPlafond { artiste: false, ..e.clone() }, &pss).unwrap(), montant("516.77"));
@@ -194,7 +194,7 @@ fn les_dates_et_le_mensuel() {
     assert_eq!(pour_paie(&fevrier, &pss).unwrap(), montant("1430.36"));
     // Un artiste engage moins de cinq jours sans journee datee : l'arrete de 1975 les compte, refus.
     for (debut, fin, statut, quoi) in &c.sans_date {
-        let err = plafond_urssaf(&du_au(*debut, *fin), statut == "artiste", &pss, &[]).unwrap_err().phrase;
+        let err = plafond_urssaf(&du_au(*debut, *fin), statut == "artiste", &pss, &[]).unwrap_err().phrase.dite();
         assert!(err.contains("0 jour(s) travaille(s) pour 0 date(s)"), "{} : {}", quoi, err);
     }
 }

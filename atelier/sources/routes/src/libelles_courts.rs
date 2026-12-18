@@ -117,7 +117,7 @@ fn format_ou_aucun<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<Form
     match Option::<String>::deserialize(d)? {
         None => Ok(None),
         Some(t) if t.is_empty() => Ok(None),
-        Some(t) => FormatDExport::lire(&t).map(Some).map_err(|e| serde::de::Error::custom(e.phrase)),
+        Some(t) => FormatDExport::lire(&t).map(Some).map_err(|e| serde::de::Error::custom(e)),
     }
 }
 

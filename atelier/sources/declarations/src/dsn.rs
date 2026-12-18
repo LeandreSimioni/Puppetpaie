@@ -3492,7 +3492,7 @@ rattacher. Rien n'est ecrit.",
             })?;
             f.citer(Some(numero.clone()), id, reference);
         } else if crate::versement_declare::est_un_montant(k) == Some(true) {
-            let m: Montant = socle::grandeurs::lu::norme(&v).ok_or_else(|| crate::versement_declare::illisible(k, &v, &d.dit()))?;
+            let m: Montant = socle::grandeurs::lu::norme(&v).ok_or_else(|| crate::versement_declare::illisible(k, &v, &d.dite()))?;
             f.add(k, ms(m, Signe::Moins));
         } else {
             f.add(k, v);
@@ -3604,7 +3604,7 @@ fn annuler_les_58(f: &mut Fichier, r: &Regularisation, origine: Periode) -> R<()
                 f.add(k, v);
             }
             _ if crate::versement_declare::est_un_montant(k) == Some(true) => {
-                let m: Montant = socle::grandeurs::lu::norme(&v).ok_or_else(|| crate::versement_declare::illisible(k, &v, &r.declare.dit()))?;
+                let m: Montant = socle::grandeurs::lu::norme(&v).ok_or_else(|| crate::versement_declare::illisible(k, &v, &r.declare.dite()))?;
                 f.add(k, ms(m, Signe::Moins));
             }
             _ => f.add(k, v),
@@ -3841,7 +3841,7 @@ fn brut_declare(d: &crate::versement_declare::VersementDeclare, part: &PartDecla
             DEBUT_51 => de_la_part = part.porte(v),
             TYPE_51 => brute = v == TypeDeRemuneration::Brute.code(),
             MONTANT_51 if de_la_part && brute => {
-                brut += socle::grandeurs::lu::norme::<Montant>(v).ok_or_else(|| crate::versement_declare::illisible(*k, v, &d.dit()))?;
+                brut += socle::grandeurs::lu::norme::<Montant>(v).ok_or_else(|| crate::versement_declare::illisible(*k, v, &d.dite()))?;
             }
             _ => {}
         }
@@ -3860,7 +3860,7 @@ fn lignes_declarees(d: &crate::versement_declare::VersementDeclare, part: &PartD
     const ORGANISME_81: RubriqueDeLaNorme = droit::rubrique!("S21.G00.81.002");
     const BASE_81: RubriqueDeLaNorme = droit::rubrique!("S21.G00.81.003");
     const MONTANT_81: RubriqueDeLaNorme = droit::rubrique!("S21.G00.81.004");
-    let lu = |k: RubriqueDeLaNorme, v: &str| -> R<Montant> { socle::grandeurs::lu::norme(v).ok_or_else(|| crate::versement_declare::illisible(k, v, &d.dit())) };
+    let lu = |k: RubriqueDeLaNorme, v: &str| -> R<Montant> { socle::grandeurs::lu::norme(v).ok_or_else(|| crate::versement_declare::illisible(k, v, &d.dite())) };
     let (mut b78, mut l81): (Vec<(BaseAssujettie, Montant)>, Vec<Ligne81>) = (Vec::new(), Vec::new());
     let (mut bloc, mut affiliation) = (None::<BaseAssujettie>, None::<IdentifiantDAffiliation>);
     // Le bloc 78 en cours est-il de la part ? `None` : son premier jour n'est pas encore lu.
@@ -4700,7 +4700,7 @@ fn lignes_regularisees(
                     ctp.code,
                     ctp.qualifiant,
                     cle,
-                    r.declare.dit(),
+                    r.declare.dite(),
                     e
                 ))
             })?;
@@ -5412,13 +5412,13 @@ fn verifier_affiliations(texte: &str, citees: &[(usize, Option<NumeroContrat>, I
             }
         }
     }
-    let defaut = |detail: String| {
-        refus_avec("Une base de prévoyance cite une affiliation qui n'est pas la sienne : le signaler au développeur.", Lieu { detail: Some(detail), ..Lieu::default() })
+    let defaut = |detail: socle::forme::PhraseQuiCite| {
+        refus_avec("Une base de prévoyance cite une affiliation qui n'est pas la sienne : le signaler au développeur.", Lieu { detail: Some(detail.masquee()), ..Lieu::default() })
             .reclasser(socle::echec::Classe::DefautDuLogiciel)
     };
     for (contrat, id) in bases.iter().filter_map(|(c, a)| a.clone().map(|a| (c.clone(), a))) {
         if !affiliations.contains(&(contrat.clone(), id.clone())) {
-            return Err(defaut(format!(
+            return Err(defaut(socle::cite!(
                 "Une base 31 cite l'affiliation {} (S21.G00.78.005), qu'aucun bloc 70 du contrat {} ne declare (S21.G00.70.012, CCH-12).",
                 id,
                 contrat_dit(&contrat)
@@ -5430,10 +5430,10 @@ fn verifier_affiliations(texte: &str, citees: &[(usize, Option<NumeroContrat>, I
         let ecrite = references.get(&(contrat.clone(), id.clone()));
         if ecrite != Some(attendue) {
             let dit = match ecrite {
-                Some(r) => format!("dont le bloc 70 declare l'adhesion {} (S21.G00.70.013)", r),
-                None => "qu'aucun bloc 70 du contrat ne declare (S21.G00.70.012, CCH-12)".to_string(),
+                Some(r) => socle::cite!("dont le bloc 70 declare l'adhesion {} (S21.G00.70.013)", r),
+                None => socle::forme::PhraseQuiCite::mots("qu'aucun bloc 70 du contrat ne declare (S21.G00.70.012, CCH-12)"),
             };
-            return Err(defaut(format!(
+            return Err(defaut(socle::cite!(
                 "Une base 31 du contrat {} se declare sous l'adhesion {} et cite l'affiliation {} (S21.G00.78.005), {}.",
                 contrat_dit(&contrat),
                 attendue,
@@ -5443,47 +5443,48 @@ fn verifier_affiliations(texte: &str, citees: &[(usize, Option<NumeroContrat>, I
         }
     }
     if !doublons.is_empty() {
-        return Err(refus_avec("Le barème de l'année déclare deux fois une même affiliation de prévoyance : le signaler au développeur.", Lieu { detail: Some(format!(
+        return Err(refus_avec("Le barème de l'année déclare deux fois une même affiliation de prévoyance : le signaler au développeur.", Lieu { detail: Some(socle::cite!(
             "Affiliation(s) prevoyance declarees DEUX FOIS en base 31 pour un meme individu, meme periode et meme \
 signe : {} (S21.G00.78.001/SIG-23).\n  Ce n'est admis que sur un contrat de mission (S21.G00.40.007 = 03). Les \
 `cotisations_dsn` du bareme en declarent deux pour la meme affiliation.",
-            doublons.iter().map(citee_par_la_base).collect::<Vec<_>>().join(", ")
-        )), ..Lieu::default() }));
+            socle::forme::PhraseQuiCite::jointes(doublons.iter().map(citee_par_la_base), ", ")
+        ).masquee()), ..Lieu::default() }));
     }
-    let mut manquantes: Vec<String> = affiliations
+    let manquantes: Vec<socle::forme::PhraseQuiCite> = affiliations
         .iter()
         .filter(|(c, a)| !bases.contains(&(c.clone(), Some(a.clone()))))
-        .map(|(c, a)| format!("{} (contrat {})", a, contrat_dit(c)))
+        .map(|(c, a)| socle::cite!("{} (contrat {})", a, contrat_dit(c)))
         .collect();
-    manquantes.sort();
     if !manquantes.is_empty() {
-        let mut dites: Vec<String> = bases.iter().map(|(_, a)| citee_par_la_base(a)).collect();
-        dites.sort();
-        return Err(refus_avec("Le barème de l'année ne déclare pas la base de chaque affiliation de prévoyance : le signaler au développeur.", Lieu { detail: Some(format!(
+        let dites: Vec<socle::forme::PhraseQuiCite> = bases.iter().map(|(_, a)| citee_par_la_base(a)).collect();
+        return Err(refus_avec("Le barème de l'année ne déclare pas la base de chaque affiliation de prévoyance : le signaler au développeur.", Lieu { detail: Some(socle::cite!(
             "Affiliation(s) prevoyance sans base assujettie de code 31 : {} (S21.G00.78.001/CCH-13).\n  Le bloc 70 \
 declare {} affiliation(s) et le bareme ne donne de cotisation 31 que pour {}. La plate-forme refuse la declaration \
 entiere.\n  Une base 31 par affiliation, meme a 0.00, et sous chacune une et une seule cotisation 81 de code 059 \
 (CCH-15) : c'est aux `cotisations_dsn` du bareme de les dire.",
-            manquantes.join(", "),
-            if affiliations.is_empty() { "aucune".to_string() } else { affiliations.len().to_string() },
-            if dites.is_empty() { "aucune".to_string() } else { dites.join(", ") }
-        )), ..Lieu::default() }));
+            socle::forme::PhraseQuiCite::jointes(manquantes, ", "),
+            affiliations.len(),
+            if dites.is_empty() { socle::forme::PhraseQuiCite::mots("aucune") } else { socle::forme::PhraseQuiCite::jointes(dites, ", ") }
+        ).masquee()), ..Lieu::default() }));
     }
     Ok(())
 }
 
 /// Un contrat du fichier tel que le detail d'un refus le nomme : son 40.009 (rien avant le premier) et le rang de son
 /// individu, puisque deux individus peuvent porter le meme numero.
-fn contrat_dit((individu, numero): &(usize, Option<NumeroContrat>)) -> String {
-    format!("{} de l'individu n° {}", numero.iter().map(NumeroContrat::to_string).collect::<String>(), individu)
+fn contrat_dit((individu, numero): &(usize, Option<NumeroContrat>)) -> socle::forme::PhraseQuiCite {
+    match numero {
+        Some(n) => socle::cite!("{} de l'individu n° {}", n, individu),
+        None => socle::cite!("de l'individu n° {}", individu),
+    }
 }
 
 /// L'affiliation qu'une base 31 cite, telle que le fichier l'ecrit en 78.005 : une base qui n'en cite aucune (78.005
 /// absente, `None`) n'y ecrit rien.
-fn citee_par_la_base(a: &Option<IdentifiantDAffiliation>) -> String {
+fn citee_par_la_base(a: &Option<IdentifiantDAffiliation>) -> socle::forme::PhraseQuiCite {
     match a {
-        Some(a) => a.to_string(),
-        None => String::new(),
+        Some(a) => socle::cite!("{}", a),
+        None => socle::forme::PhraseQuiCite::mots(""),
     }
 }
 
@@ -6761,7 +6762,7 @@ mod tests {
         assert_eq!((c[0].code.as_str(), c[0].organisme.as_str(), c[0].periode.to_string().as_str(), c[0].montant), ("CONTRAT A", "P0983", "2026T02", socle::grandeurs::lu::norme::<Montant>("10.00").unwrap()));
         assert_eq!(composants_de_versement(&fichier_55("15032026", "10042026", "202", true)).unwrap()[0].periode.to_string(), "2026S01");
         assert_eq!(composants_de_versement(&fichier_55("15062026", "10072026", "202", true)).unwrap()[0].periode.to_string(), "2026A00");
-        let e = composants_de_versement(&fichier_55("15122025", "10012026", "202", true)).unwrap_err().phrase;
+        let e = composants_de_versement(&fichier_55("15122025", "10012026", "202", true)).unwrap_err().phrase.dite();
         assert!(e.contains("deux annees civiles"), "{}", e);
     }
 
@@ -6769,9 +6770,9 @@ mod tests {
     /// l. 72-79).
     #[test]
     fn un_code_d_affectation_qui_ne_se_lit_nulle_part_refuse() {
-        let e = composants_de_versement(&fichier_55("01042026", "30042026", "203", true)).unwrap_err().phrase;
+        let e = composants_de_versement(&fichier_55("01042026", "30042026", "203", true)).unwrap_err().phrase.dite();
         assert!(e.contains("MARTIN") && e.contains("203") && e.contains("ne se lit nulle part"), "{}", e);
-        let e = composants_de_versement(&fichier_55("01042026", "30042026", "202", false)).unwrap_err().phrase;
+        let e = composants_de_versement(&fichier_55("01042026", "30042026", "202", false)).unwrap_err().phrase.dite();
         assert!(e.contains("100") && e.contains("S21.G00.15"), "{}", e);
     }
 

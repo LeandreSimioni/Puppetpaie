@@ -592,8 +592,8 @@ impl Rubrique {
 
 /// Le refus d'une rubrique qui ne se construit pas : la phrase, et ce qui ne va pas a part.
 #[track_caller]
-fn mal_decrite(code: &CodeDeRubrique, detail: String) -> socle::echec::Echec {
-    socle::echec::refus_avec(socle::cite!("La rubrique {} est mal décrite : le signaler au développeur.", repr(code.as_str())),Lieu { detail: Some(detail), ..Lieu::default() })
+fn mal_decrite(code: &CodeDeRubrique, detail: impl socle::forme::Citable) -> socle::echec::Echec {
+    socle::echec::refus_avec(socle::cite!("La rubrique {} est mal décrite : le signaler au développeur.", repr(code.as_str())), Lieu { detail: Some(socle::cite!("{}", detail).masquee()), ..Lieu::default() })
 }
 
 /// `rubriques-base.json`, entier : ses notes, les annexes VIII et X, les rubriques livrees (chacune une fiche que la
@@ -822,7 +822,7 @@ fn verifiee(b: &Base) -> R<()> {
     let faute = |cle: &str, detail: String| {
         socle::echec::refus_avec(
             "Les rubriques livrées avec le logiciel (rubriques-base.json) sont mal décrites : le signaler au développeur.",
-            socle::echec::Lieu { fichier: Some(RUBRIQUES_BASE), cle: Some(cle.into()), detail: Some(detail), ..Default::default() },
+            socle::echec::Lieu { fichier: Some(RUBRIQUES_BASE), cle: Some(cle.into()), detail: Some(socle::forme::PhraseMasquee::du_texte(&detail)), ..Default::default() },
         )
     };
     for (cle, codes) in [
@@ -852,7 +852,7 @@ fn verifiee(b: &Base) -> R<()> {
             socle::echec::Lieu {
                 fichier: Some(RUBRIQUES_BASE),
                 cle: Some("au_mois".into()),
-                detail: Some(format!("la section porte {:?}, le calcul compose {:?} (`RubriqueDuMois`)", rangees, du_calcul)),
+                detail: Some(socle::forme::PhraseMasquee::du_texte(&format!("{:?} {:?}", rangees, du_calcul)).puis_mots(" : la section porte les premières, le calcul compose les secondes (`RubriqueDuMois`)")),
                 ..Default::default()
             },
         ));

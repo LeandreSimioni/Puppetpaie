@@ -287,7 +287,7 @@ enum Livree {
 
 impl<'de> Deserialize<'de> for Gabarit {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Gabarit, D::Error> {
-        lire_gabarit(&String::deserialize(d)?).map_err(|e| serde::de::Error::custom(e.phrase))
+        lire_gabarit(&String::deserialize(d)?).map_err(|e| serde::de::Error::custom(e))
     }
 }
 

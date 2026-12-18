@@ -217,7 +217,7 @@ pub fn coefficient(effectif: Effectif, sans_action: bool) -> Coefficient {
 /// La declaration d'un millesime, depuis son entree de `config/oeth.json` et le
 /// SMIC horaire brut au 31/12 de ce millesime.
 pub fn calculer(millesime: Annee, donnees: &EntreeOeth, smic: MontantUnitaire) -> R<Declaration> {
-    let ou = format!("La déclaration OETH de {}", millesime);
+    let ou = socle::cite!("La déclaration OETH de {}", millesime);
     let source = donnees.source.as_deref().filter(|s| !s.is_empty());
     let manque: Vec<&str> = [
         ("effectif_assujettissement", donnees.effectif_assujettissement.is_none()),
@@ -289,9 +289,9 @@ Rien n'est ecrit.",
 inferieur (D5212-2) en donne {}. L'un des deux est mal recopie -- ou une regle que le moteur ne \
 connait pas s'applique. Rien n'est ecrit.",
                 ou,
-                sans_zero::dit(x),
-                sans_zero::dit(eff),
-                sans_zero::dit(d.obligation)
+                x,
+                eff,
+                d.obligation
             ));
         }
     }
@@ -315,13 +315,13 @@ connait pas s'applique. Rien n'est ecrit.",
                 "La déclaration OETH de l'année ne dit pas depuis quand la compagnie n'a ni bénéficiaire ni sous-traitance : le dire, depuis plus de trois ans ou non.",
                 Lieu {
                     fichier: Some(OETH),
-                    detail: Some(format!(
+                    detail: Some(socle::cite!(
                         "{} : aucun beneficiaire et aucune sous-traitance cette annee. La contribution passe a 1 500 \
 fois le SMIC par manquant si cela dure depuis PLUS DE TROIS ANS (D5212-21), et 400 fois sinon : ecrire \
 \"aucune_action_depuis_plus_de_trois_ans\": true ou false. Le logiciel ne connait pas assez le passe \
 pour le dire. Rien n'est ecrit.",
                         ou
-                    )),
+                    ).masquee()),
                     ..Default::default()
                 },
             ));
@@ -377,13 +377,13 @@ pub fn declaration(ctx: &Contexte, mois: socle::mois::Mois) -> R<Option<Declarat
         }
         return Err(refus_avec("La compagnie doit la déclaration OETH de l'année, et ses chiffres ne sont pas saisis : y écrire ceux que l'Urssaf transmet avant le 15 mars.", Lieu {
             fichier: Some(OETH),
-            detail: Some(format!(
+            detail: Some(socle::cite!(
                 "DSN de {} : l'entreprise a atteint {} salaries cinq annees de suite, elle doit la declaration \
 OETH de {} (L5212-1, D5212-8), et config/oeth.json ne porte rien pour {}. Y ecrire les chiffres que \
 l'Urssaf transmet avant le 15 mars : \"{}\": {{\"effectif_assujettissement\": ..., \"boeth\": ..., \
 \"ecap\": ..., \"source\": \"...\"}}. Rien n'est ecrit.",
-                mois, sans_zero::dit(SEUIL), millesime, millesime, millesime
-            )),
+                mois, SEUIL, millesime, millesime, millesime
+            ).masquee()),
             ..Default::default()
         }));
     };
@@ -393,11 +393,11 @@ l'Urssaf transmet avant le 15 mars : \"{}\": {{\"effectif_assujettissement\": ..
                 "La déclaration OETH de l'année dit la compagnie non assujettie sans dire pourquoi : dire la raison.",
                 Lieu {
                     fichier: Some(OETH),
-                    detail: Some(format!(
+                    detail: Some(socle::cite!(
                         "config/oeth.json, {} : \"assujetti\": false sans \"pourquoi\". Dire la raison (delai de cinq \
 ans d'une entreprise creee a vingt salaries, L5212-4 ; seuil pas encore franchi, L. 130-1).",
                         millesime
-                    )),
+                    ).masquee()),
                     ..Default::default()
                 },
             ));

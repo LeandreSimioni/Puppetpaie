@@ -233,11 +233,11 @@ pub fn signature(chemin: &Path) -> R<Option<(u128, u64)>> {
         crate::compteurs::fichier_absent();
         return Ok(None);
     }
-    let a_part = |detail: String| crate::echec::Lieu { chemin: Some(chemin.to_string_lossy().into_owned()), detail: Some(detail), ..Default::default() };
-    let illisible = |e: std::io::Error| crate::echec::refus_avec("Un fichier ne dit pas sa date.", a_part(e.to_string()));
+    let a_part = |detail: crate::forme::PhraseMasquee| crate::echec::Lieu { chemin: Some(chemin.to_string_lossy().into_owned()), detail: Some(detail), ..Default::default() };
+    let illisible = |e: std::io::Error| crate::echec::refus_avec("Un fichier ne dit pas sa date.", a_part(crate::forme::PhraseMasquee::de_l_erreur(&e)));
     let m = std::fs::metadata(chemin).map_err(illisible)?;
     let d = m.modified().map_err(illisible)?.duration_since(std::time::UNIX_EPOCH).map_err(|e| {
-        crate::echec::refus_avec("Un fichier est daté d'avant 1970 : régler la date du fichier.", a_part(format!("{} s avant 1970", e.duration().as_secs())))
+        crate::echec::refus_avec("Un fichier est daté d'avant 1970 : régler la date du fichier.", a_part(crate::cite!("{} s avant 1970", e.duration().as_secs()).masquee()))
     })?;
     Ok(Some((d.as_nanos(), m.len())))
 }
@@ -507,7 +507,7 @@ pub mod ecrit_ailleurs {
         }
         match NomDeFichier::lire(&texte) {
             Ok(n) => Ok(n),
-            Err(e) => Err(serde::de::Error::custom(e.phrase)),
+            Err(e) => Err(serde::de::Error::custom(e)),
         }
     }
 
@@ -516,7 +516,7 @@ pub mod ecrit_ailleurs {
         match Option::<String>::deserialize(d)? {
             Some(t) => match NomDeFichier::ecrit_ailleurs(&t) {
                 Ok(n) => Ok(Some(n)),
-                Err(e) => Err(serde::de::Error::custom(e.phrase)),
+                Err(e) => Err(serde::de::Error::custom(e)),
             },
             None => Ok(None),
         }
@@ -527,7 +527,7 @@ pub mod ecrit_ailleurs {
         match Option::<String>::deserialize(d)? {
             Some(t) => match CheminRelatif::ecrit_ailleurs(&t) {
                 Ok(c) => Ok(Some(c)),
-                Err(e) => Err(serde::de::Error::custom(e.phrase)),
+                Err(e) => Err(serde::de::Error::custom(e)),
             },
             None => Ok(None),
         }

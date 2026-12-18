@@ -108,7 +108,7 @@ struct MotDePasseDeLaCharge {
 
 impl<'de> Deserialize<'de> for Charge {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Charge, D::Error> {
-        Charge::de_l_objet(Objet::deserialize(d)?).map_err(|e| serde::de::Error::custom(e.phrase))
+        Charge::de_l_objet(Objet::deserialize(d)?).map_err(|e| serde::de::Error::custom(e))
     }
 }
 
@@ -591,6 +591,19 @@ pub struct APart {
     pub(crate) paie: Option<engagement::etats::PaieARecalculer>,
 }
 
+/// CE QU'UN REFUS PORTE A PART, TEL QU'IL PART A L'EDITEUR (`Refus::pour_l_editeur`) : la raison de la case tapee
+/// refusee et les anomalies d'une fiche, deja masquees, et le reste, que le masque des details masque par son type.
+#[derive(Serialize)]
+struct APartPourLEditeur {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    raison: Option<socle::forme::PhraseMasquee>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    anomalies: Option<Vec<declarations::champs::AnomaliePourLEditeur>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    erreurs: Option<Vec<declarations::champs::AnomaliePourLEditeur>>,
+    reste: APart,
+}
+
 /// L'ETAT QU'UN REFUS DE DEPOT PORTE A PART : celui de la DSN du mois (une seconde DSN normale), ou celui du test du
 /// fichier (un depot reel sans test conforme). Chacun se reconnait a ses cases.
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -666,7 +679,7 @@ impl Refus {
             Some(Err(illisible)) => (
                 Some(Classe::DefautDuLogiciel),
                 socle::forme::PhraseQuiCite::mots("Défaut du logiciel : ce que ce refus porte à part ne se lit pas. ").puis(e.phrase),
-                Some(APart { detail: Some(illisible.phrase.masquee()), ..APart::default() }),
+                Some(APart { detail: Some(illisible.phrase.dite()), ..APart::default() }),
             ),
         };
         let corriger = match (route, classe) {
@@ -682,25 +695,25 @@ impl Refus {
         Refus { classe: Some(classe), phrase: citee.dite(), corriger: None, a_part: None, ne: None, tiers: None, case: None, citee: Some(citee) }
     }
 
-    /// SA PHRASE ET CE QU'IL PORTE A PART, TELS QU'ILS PARTENT A L'EDITEUR (l'incident, le fil) : ceux de l'ecran, ce qui a
-    /// ete tape masque comme la charge (`socle::forme::PhraseQuiCite::sans_la_valeur`), la ou ils le citent : le refus
-    /// d'une case tapee (sa phrase, la case nommee par la route, `case_nommee`, et sa raison a part), et celui d'une fiche
-    /// (sa phrase, `citee`, et ses anomalies, `declarations::champs::Anomalie::citee`).
-    pub fn pour_l_editeur(&self) -> (socle::forme::PhraseQuiCite, Option<APart>) {
-        let Some(c) = &self.case else {
-            let phrase = self.phrase_qui_cite();
-            let masquees = |l: &Option<Vec<declarations::champs::Anomalie>>| l.as_ref().map(|l| l.iter().map(|x| x.pour_l_editeur(&crate::masque::masquer)).collect());
-            let a_part = self.a_part.as_ref().map(|a| APart { anomalies: masquees(&a.anomalies), erreurs: masquees(&a.erreurs), ..a.clone() });
-            return (phrase, a_part);
+    /// SA PHRASE ET CE QU'IL PORTE A PART, TELS QU'ILS PARTENT A L'EDITEUR (l'incident, le fil), masques par leur type :
+    /// la phrase (`socle::forme::PhraseQuiCite::masquee`), la raison d'une case tapee refusee (`case`), les anomalies
+    /// d'une fiche (`declarations::champs::Anomalie::pour_l_editeur`), et le reste de ce qu'il porte a part par le masque
+    /// des details (`socle::masque::DetailMasque`).
+    pub fn pour_l_editeur(&self) -> (socle::forme::PhraseMasquee, Option<socle::masque::DetailMasque>) {
+        let phrase = self.phrase_qui_cite().masquee();
+        let raison = self.case.as_ref().map(|c| c.detail.masquee());
+        if self.a_part.is_none() && raison.is_none() {
+            return (phrase, None);
+        }
+        let a = self.a_part.clone().unwrap_or_default();
+        let masquees = |l: &Option<Vec<declarations::champs::Anomalie>>| l.as_ref().map(|l| l.iter().map(declarations::champs::Anomalie::pour_l_editeur).collect());
+        let pour = APartPourLEditeur {
+            raison,
+            anomalies: masquees(&a.anomalies),
+            erreurs: masquees(&a.erreurs),
+            reste: APart { anomalies: None, erreurs: None, ..a },
         };
-        let raison = c.detail.sans_la_valeur(&crate::masque::masquer);
-        // La phrase d'une case refusee la nomme deja, comme son type la cite (`case_nommee`).
-        let phrase = self.phrase_qui_cite();
-        let a_part = match &self.a_part {
-            Some(a) => APart { detail: Some(raison), ..a.clone() },
-            None => APart { detail: Some(raison), ..APart::default() },
-        };
-        (phrase, Some(a_part))
+        (phrase, Some(socle::masque::DetailMasque::de(&pour)))
     }
 
     /// SA PHRASE, QUI SAIT CE QU'ELLE CITE : celle qu'il porte ; un refus relu, qui ne sait pas ce que sa phrase cite, la
@@ -769,7 +782,7 @@ impl<'de> Deserialize<'de> for Reponse {
         let r = ReponseLue::deserialize(d)?;
         let issue = match (r.ok, r.resultat, r.refus) {
             (true, Some(objet), None) => {
-                let lue: PhraseDuRendu = objet.lire_cles(&["phrase"], "Une réponse rendue porte sa phrase.").map_err(|e| serde::de::Error::custom(e.phrase))?;
+                let lue: PhraseDuRendu = objet.lire_cles(&["phrase"], "Une réponse rendue porte sa phrase.").map_err(|e| serde::de::Error::custom(e))?;
                 Ok(Rendue { objet, phrase: lue.phrase })
             }
             (false, None, Some(refus)) => Err(refus),

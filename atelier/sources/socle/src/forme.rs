@@ -58,13 +58,13 @@ pub const A_CITER: &str = "\u{0}";
 /// UNE PHRASE DE REFUS QUI SAIT CE QU'ELLE CITE : des mots du logiciel, et chaque valeur venue d'ailleurs (ce qui a ete
 /// tape, un nom, un chemin, un nombre), a sa place. C'est la phrase de tout echec (`echec::Echec::phrase`). Elle ne
 /// se fait que par ses constructeurs : des mots ecrits dans le code (`mots`, `From<&'static str>`), une valeur citee
-/// (`citee`), un gabarit de `format!` (`cite!`, `du_format` : chaque valeur inseree y est citee), un message libre
-/// (`libre`) ; aucun ne prend un texte compose sans dire qu'il le cite. La personne la lit entiere (`dite`, et elle se
-/// lit comme un `String`) ; ce qui part a l'editeur la porte valeur masquee (`masquee`, `sans_la_valeur`). Un message
-/// qu'un type a ecrit sans dire ou il cite (`Error::custom`, hors de `refus_qui_cite`) ne se dit qu'a la personne : a
-/// l'editeur, et la ou rien ne se cite, il devient « la valeur n'a pas la forme attendue ». Elle s'ecrit comme la
-/// personne la lit (le refus d'une route, que la page et le LLM lisent).
-#[derive(Clone, Debug, PartialEq, Eq)]
+/// (`citee`), un gabarit (`cite!` : chaque valeur inseree s'y dit comme son type le dit, `Citable`), un message libre
+/// (`libre`) ; aucun ne prend un texte compose sans dire qu'il le cite. La personne la lit entiere, par une seule
+/// methode (`dite`) : elle n'a ni `Display`, ni `Deref`, ni `Serialize` en clair. Ce qui part a l'editeur la prend
+/// masquee (`masquee`, une `PhraseMasquee`), et son `Debug` aussi. Un message qu'un type a ecrit sans dire ou il cite
+/// (`Error::custom`, hors de `refus_qui_cite`) ne se dit qu'a la personne : a l'editeur, et la ou rien ne se cite, il
+/// devient « la valeur n'a pas la forme attendue ».
+#[derive(Clone, PartialEq, Eq)]
 pub struct PhraseQuiCite {
     morceaux: Vec<MorceauDePhrase>,
     /// La phrase entiere, faite une fois (`en(Dire::Entiere)`) : ce que la personne lit.
@@ -177,6 +177,18 @@ impl PhraseQuiCite {
         self.puis(PhraseQuiCite::citee(valeur))
     }
 
+    /// Les phrases `toutes`, l'une apres l'autre, separees des mots `entre` ; aucune : la phrase vide.
+    pub fn jointes(toutes: impl IntoIterator<Item = PhraseQuiCite>, entre: &'static str) -> PhraseQuiCite {
+        let mut morceaux = Vec::new();
+        for (i, p) in toutes.into_iter().enumerate() {
+            if i > 0 {
+                morceaux.push(MorceauDePhrase::Mots(entre.to_string()));
+            }
+            morceaux.extend(p.morceaux);
+        }
+        PhraseQuiCite::de(morceaux)
+    }
+
     /// LA MEME PHRASE, OU LES MOTS DU LOGICIEL `de` DEVIENNENT `par` : ce qui est cite n'y change pas.
     pub fn mots_remplaces(self, de: &'static str, par: &'static str) -> PhraseQuiCite {
         let morceaux = self
@@ -201,21 +213,21 @@ impl PhraseQuiCite {
         PhraseQuiCite::de(vec![MorceauDePhrase::Libre(m.to_string())])
     }
 
-    /// LA PHRASE ENTIERE, telle que la personne qui a tape la lit.
+    /// LA PHRASE ENTIERE, telle que la personne qui a tape la lit : l'ecran, la reponse d'une route, un courriel. La
+    /// seule facon de la lire en clair ; ce qui part a l'editeur la prend masquee (`masquee`).
     pub fn dite(&self) -> String {
         self.dite.clone()
     }
 
-    /// LA PHRASE TELLE QU'ELLE PART A L'EDITEUR : ce qui a ete tape passe par `changer`, le masque de la charge ; un
-    /// message libre devient « la valeur n'a pas la forme attendue ».
-    pub fn sans_la_valeur(&self, changer: &dyn Fn(&str) -> String) -> String {
-        self.en(&Dire::Masquee(changer))
+    /// La phrase entiere, empruntee (`dite`).
+    pub fn dite_ici(&self) -> &str {
+        &self.dite
     }
 
     /// LA PHRASE TELLE QU'ELLE PART A L'EDITEUR, par le seul masque (`masque::masquer`) : des mots du logiciel, et chaque
-    /// valeur citee reduite a sa forme.
-    pub fn masquee(&self) -> String {
-        self.sans_la_valeur(&crate::masque::masquer)
+    /// valeur citee reduite a sa forme ; un message libre devient « la valeur n'a pas la forme attendue ».
+    pub fn masquee(&self) -> PhraseMasquee {
+        PhraseMasquee(self.en(&Dire::Masquee(&crate::masque::masquer)))
     }
 
     /// LA PHRASE `self`, OU `ancienne` VIENT A CHAQUE PLACE QUE `place` Y TIENT (une valeur citee faite de `place` :
@@ -244,10 +256,10 @@ impl PhraseQuiCite {
     /// LA PHRASE D'UNE DONNEE DONT LES VALEURS NE SE DISENT JAMAIS (`lire_texte_sans_valeur`) : sans rien de ce qui est
     /// venu. Une phrase qui cite sans le dire a part (`citee` hors d'un `si_citee`) ne se dit pas : « la valeur n'a pas
     /// la forme attendue ».
-    fn sans_citer(&self) -> String {
+    fn sans_citer(&self) -> PhraseMasquee {
         match self.morceaux.iter().any(|m| matches!(m, MorceauDePhrase::Citee(_))) {
-            true => SANS_FORME.to_string(),
-            false => self.en(&Dire::SansCiter),
+            true => PhraseMasquee::mots(SANS_FORME),
+            false => PhraseMasquee(self.en(&Dire::SansCiter)),
         }
     }
 
@@ -269,23 +281,97 @@ impl PhraseQuiCite {
     }
 }
 
-impl serde::Serialize for PhraseQuiCite {
-    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
-        s.serialize_str(&self.dite)
-    }
-}
-
-/// Elle se lit comme la phrase entiere : ce que la personne lit.
-impl std::ops::Deref for PhraseQuiCite {
-    type Target = String;
-    fn deref(&self) -> &String {
-        &self.dite
-    }
-}
-
-impl std::fmt::Display for PhraseQuiCite {
+/// Une phrase qui sait ce qu'elle cite se montre a un developpeur masquee : sa forme de l'editeur.
+impl std::fmt::Debug for PhraseQuiCite {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(&self.dite)
+        write!(f, "PhraseQuiCite({:?})", self.masquee().0)
+    }
+}
+
+/// UNE PHRASE MASQUEE : ce qui part a l'editeur (un incident, le fil du moteur, un bilan, ce qu'un refus porte a part),
+/// et seulement cela. Elle ne se fait que par le masque : une phrase qui sait ce qu'elle cite, masquee
+/// (`PhraseQuiCite::masquee`) ; un texte dont on ne sait rien, masque tout entier (`du_texte`) ; des mots ecrits dans le
+/// code (`mots`). Chaque canal vers l'editeur ne prend qu'elle : une valeur en clair n'y entre pas.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct PhraseMasquee(String);
+
+impl PhraseMasquee {
+    /// Des mots ecrits dans le code : ils ne citent rien.
+    pub fn mots(t: &'static str) -> PhraseMasquee {
+        PhraseMasquee(t.to_string())
+    }
+
+    /// UN TEXTE DONT ON NE SAIT PAS CE QU'IL CITE (le message d'une bibliotheque, ce qu'une page a vu casser, une ligne
+    /// relue) : masque tout entier (`masque::masquer`), seuls les codes de rubrique DSN gardes.
+    pub fn du_texte(t: &str) -> PhraseMasquee {
+        PhraseMasquee(crate::masque::masquer(t))
+    }
+
+    /// Le message d'une erreur (`Display`), dont on ne sait pas ce qu'il cite : masque tout entier (`du_texte`).
+    pub fn de_l_erreur(e: &dyn std::fmt::Display) -> PhraseMasquee {
+        PhraseMasquee::du_texte(&e.to_string())
+    }
+
+    /// UN TEXTE MASQUE SAUF LES MOTS D'UN VOCABULAIRE QUI NE DESIGNENT PERSONNE (la table de lecture des bulletins,
+    /// `masque::masquer_avec`).
+    pub fn avec_vocabulaire(t: &str, vocabulaire: &std::collections::HashSet<String>) -> PhraseMasquee {
+        PhraseMasquee(crate::masque::masquer_avec(t, vocabulaire))
+    }
+
+    /// La phrase suivie de `autre`.
+    pub fn puis(mut self, autre: PhraseMasquee) -> PhraseMasquee {
+        self.0.push_str(&autre.0);
+        self
+    }
+
+    /// La phrase suivie des mots `t`.
+    pub fn puis_mots(mut self, t: &'static str) -> PhraseMasquee {
+        self.0.push_str(t);
+        self
+    }
+
+    /// La phrase coupee a ses `n` premiers caracteres.
+    pub fn coupee(self, n: usize) -> PhraseMasquee {
+        PhraseMasquee(self.0.chars().take(n).collect())
+    }
+
+    /// La phrase suivie d'une forme masquee, ecrite en une ligne.
+    pub fn puis_detail(mut self, d: &crate::masque::DetailMasque) -> PhraseMasquee {
+        self.0.push_str(&crate::ecriture::json_en_ligne(d));
+        self
+    }
+
+    /// Son texte, tel qu'il part.
+    pub fn texte(&self) -> &str {
+        &self.0
+    }
+}
+
+impl std::fmt::Display for PhraseMasquee {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
+/// Elle s'ecrit en son texte, marquee deja masquee : une forme qui la porte et qui part a l'editeur
+/// (`masque::DetailMasque::de`) ne la remasque pas.
+impl serde::Serialize for PhraseMasquee {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        s.serialize_newtype_struct(crate::masque::DEJA_MASQUE, &self.0)
+    }
+}
+
+/// Relue (un refus garde dans un fichier, `Lieu`), elle se masque de nouveau tout entiere : ce qui est ecrit n'est pas
+/// sur d'etre passe par le masque. Un texte deja masque n'y change pas (`X` reste `X`, `9` reste `9`).
+impl<'de> serde::Deserialize<'de> for PhraseMasquee {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<PhraseMasquee, D::Error> {
+        String::deserialize(d).map(|t| PhraseMasquee::du_texte(&t))
+    }
+}
+
+impl From<&'static str> for PhraseMasquee {
+    fn from(t: &'static str) -> PhraseMasquee {
+        PhraseMasquee::mots(t)
     }
 }
 
@@ -601,6 +687,13 @@ citables_en_clair!(
     crate::grandeurs::EcartEnOctets,
 );
 
+/// Un jour : une date, en clair, telle que les phrases l'ecrivent (`JJ/MM/AAAA`).
+impl Citable for crate::date::Jour {
+    fn citation(&self) -> Citation {
+        Citation::en_clair(self.jj_mm_aaaa())
+    }
+}
+
 impl<U: crate::date::Unite> Citable for crate::date::Duree<U> {
     fn citation(&self) -> Citation {
         Citation::en_clair(self)
@@ -624,10 +717,18 @@ pub fn refus_qui_cite<E: serde::de::Error>(p: PhraseQuiCite) -> E {
     E::custom(m)
 }
 
+/// LE REFUS `p` QU'UN TYPE REND A SERDE PAR SON `Display` (`echec::Echec`, masque) : dans une saisie, la lecture le
+/// reprend entier, comme `refus_qui_cite`.
+pub(crate) fn retenir_le_refus_citant(p: &PhraseQuiCite) {
+    if EN_SAISIE.get() {
+        DERNIER_REFUS_CITANT.with(|d| *d.borrow_mut() = Some(p.clone()));
+    }
+}
+
 /// Le refus citant que le message `m` d'un type a dit, s'il l'a dit par `refus_qui_cite` ; sinon, `m` libre.
 fn citant_du_message(m: &str) -> PhraseQuiCite {
     match DERNIER_REFUS_CITANT.with(|d| d.borrow_mut().take()) {
-        Some(p) if p.dite() == m => p,
+        Some(p) if p.dite_ici() == m || p.masquee().texte() == m => p,
         Some(_) | None => PhraseQuiCite::libre(m),
     }
 }
@@ -1199,9 +1300,15 @@ impl Objet {
 /// UN OBJET DEJA MASQUE PAR SES TYPES (`Objet::masquer`, son seul faiseur) : la charge d'une route telle qu'elle part a
 /// l'editeur (`routes::enveloppe::Charge::a_noter`). La frontiere (`compagnie::diagnostic`) ne le remasque pas par le nom
 /// de ses cles : elle n'y cherche que ce qu'elle seule connait, les noms des fiches dans un texte.
-#[derive(Clone, Debug, PartialEq, serde::Serialize)]
-#[serde(transparent)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct ObjetMasque(Objet);
+
+/// Il s'ecrit en son objet, marque deja masque (`masque::DetailMasque::de` ne le remasque pas).
+impl serde::Serialize for ObjetMasque {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        s.serialize_newtype_struct(crate::masque::DEJA_MASQUE, &self.0)
+    }
+}
 
 impl ObjetMasque {
     /// La case `cle`, si l'objet la porte, devient `marque` (un mot du logiciel, jamais une saisie) : une case secrete.
@@ -1709,19 +1816,19 @@ fn refus_sans_valeur(phrase: &'static str, chemin: &str, e: &serde_json::Error, 
 /// Le refus d'une lecture du texte `texte` (`ecrit` : tel qu'il est ecrit ; sinon une `Value` relue, `en_clair`).
 #[track_caller]
 fn refus(phrase: &'static str, fichier: Option<&Path>, e: &serde_path_to_error::Error<serde_json::Error>, texte: &str, ecrit: bool) -> Echec {
-    refus_au_detail(phrase, fichier, e, en_clair(e.inner(), texte, ecrit).dite())
+    refus_au_detail(phrase, fichier, e, en_clair(e.inner(), texte, ecrit).masquee())
 }
 
-/// Le refus d'une lecture, sa raison `detail` deja dite.
+/// Le refus d'une lecture, sa raison `detail` deja masquee.
 #[track_caller]
-fn refus_au_detail(phrase: &'static str, fichier: Option<&Path>, e: &serde_path_to_error::Error<serde_json::Error>, detail: String) -> Echec {
+fn refus_au_detail(phrase: &'static str, fichier: Option<&Path>, e: &serde_path_to_error::Error<serde_json::Error>, detail: PhraseMasquee) -> Echec {
     let cle = e.path().to_string();
     refus_avec(
         phrase,
         Lieu {
             chemin: fichier.map(|f| f.to_string_lossy().into_owned()),
             cle: Some(if cle == "." { String::new() } else { cle }),
-            detail: Some(detail).filter(|d| !d.is_empty()),
+            detail: Some(detail).filter(|d| !d.texte().is_empty()),
             ..Lieu::default()
         },
     )
@@ -2076,7 +2183,7 @@ fn decimal_ecrit(t: &str) -> crate::echec::R<crate::num::Decimal> {
         Err(e) => {
             return Err(crate::echec::refus_avec(
                 crate::cite!("nombre hors de portee : {}", t),
-                crate::echec::Lieu { detail: Some(e.to_string()), ..Default::default() },
+                crate::echec::Lieu { detail: Some(PhraseMasquee::de_l_erreur(&e)), ..Default::default() },
             ))
         }
     };
@@ -2157,13 +2264,13 @@ impl<'de> serde::de::Visitor<'de> for EnDecimal {
         match self.texte {
             // Dans une saisie, un nombre se lit comme le meme nombre tape (`1e3` se refuse comme « 1e3 »).
             TexteLu::Tape(tapee) => tapee(&texte).map_err(refus_qui_cite),
-            TexteLu::Refuse | TexteLu::Ecrit => decimal_ecrit(&texte).map_err(|e| serde::de::Error::custom(e.phrase)),
+            TexteLu::Refuse | TexteLu::Ecrit => decimal_ecrit(&texte).map_err(|e| serde::de::Error::custom(e)),
         }
     }
     fn visit_str<E: serde::de::Error>(self, s: &str) -> Result<Self::Value, E> {
         match self.texte {
             TexteLu::Refuse => Err(E::custom(format!("« {} » est écrit en texte : écrire le nombre sans guillemets", s))),
-            TexteLu::Ecrit => crate::num::dec_texte(s).map_err(|e| E::custom(e.phrase)),
+            TexteLu::Ecrit => crate::num::dec_texte(s).map_err(|e| E::custom(e)),
             TexteLu::Tape(tapee) => tapee(s).map_err(refus_qui_cite),
         }
     }
@@ -2206,7 +2313,7 @@ pub fn blanc(c: char) -> bool {
 impl<'de> serde::Deserialize<'de> for TexteDit {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         let t = <String as serde::Deserialize>::deserialize(d)?;
-        TexteDit::lire(&t).map_err(|e| serde::de::Error::custom(e.phrase))
+        TexteDit::lire(&t).map_err(|e| serde::de::Error::custom(e))
     }
 }
 
@@ -2269,7 +2376,7 @@ pub(crate) fn court<'de, D: serde::Deserializer<'de>>(d: D) -> Result<crate::num
             Ok(crate::num::court(u.into()))
         }
         fn visit_map<A: serde::de::MapAccess<'de>>(self, m: A) -> Result<Self::Value, A::Error> {
-            decimal_ecrit(&texte_a_virgule(m)?).map(crate::num::court).map_err(|e| serde::de::Error::custom(e.phrase))
+            decimal_ecrit(&texte_a_virgule(m)?).map(crate::num::court).map_err(|e| serde::de::Error::custom(e))
         }
     }
     d.deserialize_any(EnCourt)
@@ -2688,8 +2795,8 @@ fn refus_en_phrase(phrase: &impl Fn(&str, &PhraseQuiCite) -> PhraseQuiCite, e: &
     let chemin = e.path().to_string();
     let chemin = if chemin == "." { String::new() } else { chemin };
     let raison = en_clair(e.inner(), texte, true);
-    let detail = raison.dite();
-    refus_avec(phrase(&chemin, &raison), Lieu { cle: Some(chemin), detail: Some(detail).filter(|d| !d.is_empty()), ..Lieu::default() })
+    let detail = raison.masquee();
+    refus_avec(phrase(&chemin, &raison), Lieu { cle: Some(chemin), detail: Some(detail).filter(|d| !d.texte().is_empty()), ..Lieu::default() })
 }
 
 // ------------------------------------------------------------------ les formes partagees
@@ -3251,7 +3358,7 @@ mod tests {
     /// Le detail que la porte rend, avec la valeur (`lire_texte`) puis sans (`lire_texte_sans_valeur`).
     fn details<T: DeserializeOwned + std::fmt::Debug>(texte: &str) -> [String; 2] {
         let detail = |e: Echec| match e.a_part {
-            Some(crate::echec::APart::Lieu(Lieu { detail: Some(d), .. })) => d,
+            Some(crate::echec::APart::Lieu(Lieu { detail: Some(d), .. })) => d.texte().to_string(),
             autre => panic!("{} : pas de lieu ({:?})", texte, autre.is_some()),
         };
         [detail(lire_texte::<T>(texte, "x").unwrap_err()), detail(lire_texte_sans_valeur::<T>(texte, "x").unwrap_err())]
@@ -3261,7 +3368,7 @@ mod tests {
     fn saisie<T: DeserializeOwned + std::fmt::Debug>(texte: &str) -> String {
         let v: Value = serde_json::from_str(texte).unwrap();
         match lire_saisie::<T>(&v, "x").unwrap_err().a_part {
-            Some(crate::echec::APart::Lieu(Lieu { detail: Some(d), .. })) => d,
+            Some(crate::echec::APart::Lieu(Lieu { detail: Some(d), .. })) => d.texte().to_string(),
             Some(crate::echec::APart::Case(c)) => c.detail.dite(),
             autre => panic!("{} : pas de detail ({:?})", texte, autre.is_some()),
         }

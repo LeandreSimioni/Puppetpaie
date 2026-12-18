@@ -15,6 +15,7 @@ use droit::pas::TauxDePas;
 use engagement::calcul::Paie;
 
 use socle::echec::{refus, refus_avec, Lieu, Echec, R};
+use socle::forme::PhraseQuiCite;
 use socle::grandeurs::Montant;
 use socle::mois::Mois;
 
@@ -100,8 +101,8 @@ pub struct VersementDeclare {
 }
 
 /// Ce qui a ete declare en `mois`, en mots, pour les messages.
-fn paie_declaree(mois: Mois) -> String {
-    format!("la paie declaree de {}", mois)
+fn paie_declaree(mois: Mois) -> socle::forme::PhraseQuiCite {
+    socle::cite!("la paie declaree de {}", mois)
 }
 
 impl VersementDeclare {
@@ -109,9 +110,18 @@ impl VersementDeclare {
     /// d'un contrat ajoute apres la DSN de son mois, que la DSN deposee ne porte pas
     /// (`produire_regularisations::ajout`, `routes::gestes::depart`).
     pub fn dit(&self) -> String {
+        self.dite().dite()
+    }
+
+    /// Ce qui a ete declare, tel que le detail d'un refus le porte a l'editeur : le mois est en clair.
+    pub fn dit_a_l_editeur(&self) -> socle::forme::PhraseMasquee {
+        self.dite().masquee()
+    }
+
+    pub(crate) fn dite(&self) -> PhraseQuiCite {
         match self.declaree {
             Some(m) => paie_declaree(m),
-            None => "rien de declare : le contrat a ete ajoute apres la DSN de son mois, qui ne le porte pas".to_string(),
+            None => socle::forme::PhraseQuiCite::mots("rien de declare : le contrat a ete ajoute apres la DSN de son mois, qui ne le porte pas"),
         }
     }
 
@@ -135,16 +145,16 @@ pub fn est_un_montant(rubrique: RubriqueDeLaNorme) -> Option<bool> {
 
 /// Le refus d'un montant `v` de la rubrique `k` qui ne se lit pas, dans `quoi`.
 #[track_caller]
-pub(crate) fn illisible(k: RubriqueDeLaNorme, v: &str, quoi: &str) -> Echec {
+pub(crate) fn illisible(k: RubriqueDeLaNorme, v: &str, quoi: &PhraseQuiCite) -> Echec {
     refus_avec(
         socle::cite!("La DSN déposée porte un montant illisible en {}.", k),
-        Lieu { detail: Some(format!("{} : {}", quoi, v)), ..Lieu::default() },
+        Lieu { detail: Some(socle::cite!("{} : {}", quoi, v).masquee()), ..Lieu::default() },
     )
 }
 
 /// Le brut (S21.G00.51.013 du type 001) de lignes de versement ; chaque rubrique y doit etre de celles que
 /// l'annulation sait reprendre, chaque montant lisible. Les lignes sont lues telles que la norme les ecrit : la porte.
-fn verifier_et_brut(lignes: &[(RubriqueDeLaNorme, String)], numero: &engagement::numeros::NumeroContrat, quoi: &str) -> R<Montant> {
+fn verifier_et_brut(lignes: &[(RubriqueDeLaNorme, String)], numero: &engagement::numeros::NumeroContrat, quoi: &PhraseQuiCite) -> R<Montant> {
     let mut brut: Option<Montant> = None;
     let mut type_51: Option<TypeDeRemuneration> = None;
     for (k, v) in lignes {
@@ -165,7 +175,7 @@ fn verifier_et_brut(lignes: &[(RubriqueDeLaNorme, String)], numero: &engagement:
 
 /// Le montant net social declare : le S21.G00.58.004 du seul bloc 58 de type 03 de ces lignes ; aucun ou plusieurs
 /// refusent. Les lignes sont lues telles que la norme les ecrit : la porte.
-fn net_social_de(lignes: &[(RubriqueDeLaNorme, String)], numero: &engagement::numeros::NumeroContrat, quoi: &str) -> R<Montant> {
+fn net_social_de(lignes: &[(RubriqueDeLaNorme, String)], numero: &engagement::numeros::NumeroContrat, quoi: &PhraseQuiCite) -> R<Montant> {
     let mut type_58: Option<&str> = None;
     let mut nets = Vec::new();
     for (k, v) in lignes {
@@ -188,7 +198,7 @@ fn net_social_de(lignes: &[(RubriqueDeLaNorme, String)], numero: &engagement::nu
 
 /// Les frais declares : la somme des S21.G00.54.002 dont le 54.001 est dans `FRAIS_54` (lignes deja verifiees lisibles),
 /// lues telles que la norme les ecrit : la porte.
-fn frais_de(lignes: &[(RubriqueDeLaNorme, String)], quoi: &str) -> R<Montant> {
+fn frais_de(lignes: &[(RubriqueDeLaNorme, String)], quoi: &PhraseQuiCite) -> R<Montant> {
     let mut type_54: Option<AutreElementDeRevenuBrut> = None;
     let mut total = Montant::ZERO;
     for (k, v) in lignes {
@@ -202,7 +212,7 @@ fn frais_de(lignes: &[(RubriqueDeLaNorme, String)], quoi: &str) -> R<Montant> {
 }
 
 /// Le montant `v` de la rubrique `k`, tel que la norme l'ecrit (la porte de sa lecture) ; illisible, il refuse.
-fn montant_ecrit(k: RubriqueDeLaNorme, v: &str, quoi: &str) -> R<Montant> {
+fn montant_ecrit(k: RubriqueDeLaNorme, v: &str, quoi: &PhraseQuiCite) -> R<Montant> {
     socle::grandeurs::lu::norme::<Montant>(v).ok_or_else(|| illisible(k, v, quoi))
 }
 

@@ -39,7 +39,7 @@ fn qui_est_declare_a_la_caisse() {
     assert!(!droit::caisse_conges::cddu_hors_des_annexes(&cddu, &staffeur("1285")).unwrap(), "la liste 6 le nomme");
     assert!(!affilie(&cdd, &sans_metier, &trois_mois).unwrap(), "un metier hors de la nomenclature");
     assert!(!affilie(&cdi, &comedien, &sans_terme).unwrap(), "un CDI");
-    assert!(affilie(&cdd, &comedien, &sans_terme).unwrap_err().phrase.contains("sans terme"));
+    assert!(affilie(&cdd, &comedien, &sans_terme).unwrap_err().phrase.dite_ici().contains("sans terme"));
 }
 
 /// La fiche telle que la paie la lit : ses champs, et la convention de l'employeur.
