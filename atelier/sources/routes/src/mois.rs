@@ -823,6 +823,30 @@ fn lignes_affichees(p: &engagement::calcul::Paie, brutes: &[LignePaie]) -> R<Vec
 /// La route `saisie`.
 fn saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois) -> R<SaisieDuMois> {
     let stock = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
+    // UN MOIS DONT LE FICHIER D'ENGAGEMENTS NE SE LIT PAS (« Vide et illisible ») se montre et dit quoi faire : ses cartes
+    // ne se devinent pas, et rien ne s'y ajoute (une carte neuve recrirait le fichier).
+    if let Some((_, e)) = stock.fichiers_illisibles().find(|(m, _)| *m == mois) {
+        return Ok(SaisieDuMois {
+            cartes_des_natures: Vec::new(),
+            routes_des_cartes: ROUTES_DES_CARTES,
+            mois,
+            phrase: socle::phrase!("{}", e.phrase),
+            importes_titre: "Importé",
+            importes_dit: String::new(),
+            importes: Vec::new(),
+            ferme_aux_neufs: None,
+            vide_dit: "",
+            demo: None,
+            ajouter: None,
+            saisie: VueDuMois::vide(mois),
+            adresses: Vec::new(),
+            a_completer: Vec::new(),
+            rubriques: Vec::new(),
+            ouvertes: Vec::new(),
+            fermees: Vec::new(),
+            se_revalide_en_partant: Vec::new(),
+        });
+    }
     let existe = stock.a_une_saisie(mois)?;
     // Un mois neuf s'ouvre VIDE, avec le dernier taux saisi (`squelette`) ; un mois que des engagements touchent, tel qu'ils
     // le montrent.

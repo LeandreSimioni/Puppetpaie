@@ -1378,6 +1378,11 @@ impl Stock {
         }
     }
 
+    /// Le refus de chaque fichier d'engagements qui ne se lit pas (`illisible`), mois par mois : ce que l'ouverture dit.
+    pub fn fichiers_illisibles(&self) -> impl Iterator<Item = (Mois, &socle::echec::Echec)> {
+        self.illisibles.iter().map(|(m, e)| (*m, e))
+    }
+
     /// LE FICHIER DE CHAQUE MOIS JUSQU'A `mois` SE LIT : un engagement d'un fichier qui ne se lit pas peut courir jusqu'a
     /// lui et y avoir sa paie, que ce qui fabrique les paies de `mois` ne peut taire. Refus : le premier qui ne se lit pas.
     pub fn les_fichiers_se_lisent_jusqu_a(&self, mois: Mois) -> R<()> {
@@ -1742,8 +1747,8 @@ fn saisie_au_mois_de_ses_dates(ecrit_a: Mois, s: &mut Saisie, catalogues: &R<std
 }
 
 /// Ce que fait qui designe un engagement que le mois n'a pas (ou plus) : le geste qui reprend ses engagements tels
-/// qu'ils sont.
-pub const RELIRE_LE_MOIS: &str = "relire le mois pour reprendre ses engagements tels qu'ils sont. Rien n'est écrit.";
+/// qu'ils sont. La page ne relit le mois qu'apres un geste qui a ecrit, pas apres ce refus : on le rouvre soi-meme.
+pub const RELIRE_LE_MOIS: &str = "rouvrir le mois (en choisir un autre, puis y revenir) pour reprendre ses engagements tels qu'ils sont. Rien n'est écrit.";
 
 /// LE REFUS D'UNE CARTE DONT L'ADRESSE NE DESIGNE PLUS RIEN A L'ECRAN DE `mois` (son engagement a ete efface, ou ne
 /// touche plus ce mois) : le geste qui reprend le mois.
@@ -1758,7 +1763,7 @@ pub fn hors_de_ce_mois(qui: &str) -> socle::echec::Echec {
 
 /// Ce que fait qui designe une carte dont l'engagement n'a pas encore de numero (`NumeroDEngagement`) : la route
 /// `ouverture` les donne (`numero_d_engagement::numeroter_les_engagements`).
-const AVANT_LES_NUMEROS: &str = "cette carte vient d'avant la mise à jour ; ouvrir la compagnie pour la reprendre. Rien n'est écrit.";
+const AVANT_LES_NUMEROS: &str = "cette carte vient d'avant la mise à jour ; rouvrir la compagnie (revenir à l'accueil, puis y entrer) pour la reprendre. Rien n'est écrit.";
 
 /// LA SORTE D'UNE CARTE : celle d'un engagement, ou celle du versement de rappels de salaire d'un contrat fini de cet
 /// engagement, au mois de son ecran (`etats::CarteDeVersement`).

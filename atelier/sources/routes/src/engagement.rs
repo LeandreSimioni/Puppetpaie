@@ -29,7 +29,7 @@ pub(crate) const CHANGEMENTS: Legende = dit(
 pub(crate) const SAISIE_INCOMPLETE: RefusDit = RefusDit { classe: Classe::SaisieIncomplete, corriger: "le fait que la phrase nomme, sur la carte ou la fiche du salarié" };
 const OPERATION: RefusDit = RefusDit {
     classe: Classe::Refuse,
-    corriger: "ce que la phrase dit : un mois importé ou clos, une carte que le mois n'a pas ou plus (relire le mois), une carte d'avant la mise à jour (ouvrir la compagnie), un contrat au mois déjà engagé (sa carte le modifie), une saisie hors de ses bornes",
+    corriger: "ce que la phrase dit : un mois importé ou clos, une carte que le mois n'a pas ou plus (rouvrir le mois), une carte d'avant la mise à jour (rouvrir la compagnie), un contrat au mois déjà engagé (sa carte le modifie), une saisie hors de ses bornes",
 };
 
 /// Ou ces routes se voient a l'ecran : chacune un geste de la carte, que la ligne de son engagement rend

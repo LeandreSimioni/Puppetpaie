@@ -963,6 +963,12 @@ pub(crate) fn ouverture(ctx: &Contexte, opt: &Options, clients: Clients<'_>, ran
     if let Err(e) = numeros {
         r.incidents.insert(0, format!("Numéros d'engagement : {}", nomme(&ctx.racine, &e)));
     }
+    // UN FICHIER D'ENGAGEMENTS QUI NE SE LIT PAS (« Vide et illisible ») : son mois le montre et le demande, les autres se
+    // lisent ; l'ouverture le dit, une fois par fichier.
+    match engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues) {
+        Ok(stock) => r.incidents.extend(stock.fichiers_illisibles().map(|(_, e)| nomme(&ctx.racine, e))),
+        Err(e) => r.incidents.push(format!("Engagements : {}", nomme(&ctx.racine, &e))),
+    }
     Ok(r)
 }
 

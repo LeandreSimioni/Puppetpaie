@@ -354,9 +354,13 @@ fn lire_le_mois(o: &Options, ctx: &Contexte, mois: Mois) -> R<EtatDuMois> {
         lectures.push((Route::Apercu, lecture(o, Route::Apercu, &charge)));
     }
     // Les deux etats se font ici, sur la preuve que rien n'attend (`redire::preuve`) : pendant qu'une valeur attend,
-    // leur refus reste sur leurs pieces, le mois se lit.
+    // leur refus reste sur leurs pieces, le mois se lit. De meme quand le fichier des engagements du mois ne se lit pas
+    // (`engagement::stock::Stock::fichiers_illisibles`) : la piece des cartes le dit ; seul le disque arrete la lecture.
     let etats = match crate::redire::preuve(ctx) {
-        Ok(rien_n_attend) => Ok(crate::etapes::les_deux_etats(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.lu), mois, rien_n_attend)?),
+        Ok(rien_n_attend) => match crate::etapes::les_deux_etats(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.lu), mois, rien_n_attend) {
+            Err(e) if e.vient_du_disque() => return Err(e),
+            autre => autre,
+        },
         Err(e) => Err(e),
     };
     Ok(EtatDuMois { mois, etats, lectures })
