@@ -271,7 +271,7 @@ fn image(ctx: &Contexte, c: ChargeQuoi) -> R<ImageDeLIdentite> {
             Ok(ImageDeLIdentite { phrase: socle::phrase!("Le tampon que le logiciel dessine depuis la fiche Employeur, en SVG."), media: FormatDImage::Svg.mime().to_string(), image: socle::base64::ecrire(d.as_bytes()) })
         }
         (SorteDImage::Cachet, None) => Err(refus("Aucun tampon n'est posé, et la fiche Employeur ne dit rien que le logiciel puisse y dessiner.")),
-        (SorteDImage::Signature | SorteDImage::Logo, _) => Err(refus(format!("{} : rien n'est posé.", nom))),
+        (SorteDImage::Signature | SorteDImage::Logo, _) => Err(refus(socle::cite!("{} : rien n'est posé.", nom))),
     }
 }
 
@@ -304,12 +304,12 @@ fn a_poser(charge: &ChargePoser) -> R<ImageAPoser> {
     }
     let recu = Octets::de(&octets);
     if recu > OCTETS_MAX {
-        return Err(refus(format!("Le fichier fait {} ; la limite est de {}.", recu, OCTETS_MAX)));
+        return Err(refus(socle::cite!("Le fichier fait {} ; la limite est de {}.", recu, OCTETS_MAX)));
     }
     let format = FormatDImage::des_octets(&octets).ok_or_else(|| {
         refus("Ce fichier n'est ni un PNG, ni un JPEG, ni un SVG (ses premiers octets ne sont ceux d'aucun des trois).")
     })?;
-    let illisible = |r| documents::fabrique::echec(r).reformuler(|p| format!("Le fichier n'est pas lisible : {}.", p));
+    let illisible = |r| documents::fabrique::echec(r).reformuler(|p| socle::cite!("Le fichier n'est pas lisible : {}.", p));
     let largeur = quoi.largeur_imprimee();
     let tel_quel = dans_un_document(&octets, quoi).map_err(illisible)?;
     match (charge.allegement, charge.poids) {
@@ -318,7 +318,7 @@ fn a_poser(charge: &ChargePoser) -> R<ImageAPoser> {
         (Allegement::Alleger, None) => Err(refus("Alléger l'image demande le poids visé, en Ko.")),
         (Allegement::Alleger, Some(objectif)) => {
             if objectif < Octets::en_ko(1) || objectif > OCTETS_MAX {
-                return Err(refus(format!("Le poids visé est un nombre de Ko, de 1 Ko à {} : {} ne l'est pas.", OCTETS_MAX, objectif)));
+                return Err(refus(socle::cite!("Le poids visé est un nombre de Ko, de 1 Ko à {} : {} ne l'est pas.", OCTETS_MAX, objectif)));
             }
             let a = fabrique_pdf::alleger::alleger(&octets, largeur, objectif.en_usize()).map_err(illisible)?;
             let allegee = Allege { poids: dans_un_document(&a.octets, quoi).map_err(illisible)?, largeur: (!a.telle_quelle).then_some(a.largeur), objectif };
@@ -337,7 +337,7 @@ struct Allege {
 
 fn poser_identite(ctx: &Contexte, charge: ChargePoser) -> R<(Identite, String)> {
     let quoi = charge.quoi;
-    let ImageAPoser { octets, format, dit: poids } = a_poser(&charge).map_err(|e| e.reformuler(|p| format!("{} Rien n'a été écrit.", p)))?;
+    let ImageAPoser { octets, format, dit: poids } = a_poser(&charge).map_err(|e| e.reformuler(|p| socle::cite!("{} Rien n'a été écrit.", p)))?;
     let dossier = dossier_identite(ctx);
     creer_dossier(&dossier)?;
     // Les autres extensions s'en vont : une identite, un fichier.

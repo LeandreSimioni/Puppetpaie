@@ -459,7 +459,7 @@ pub fn manques(ctx: &Contexte) -> R<Vec<Manque>> {
     if !effectif.a_dire(an).is_empty() && effectif.premiere_embauche.is_none() {
         let (libelle, _) = champ(CaseEntreprise::PremiereEmbauche)?;
         let m = match effectif.atteint(socle::grandeurs::Effectif::personnes(11), an) {
-            Err(m) => m.phrase,
+            Err(m) => m.phrase.dite(),
             Ok(_) => format!("L'effectif de {} n'est pas connu.", avant),
         };
         let mut l = manque_de_la_case(CaseEntreprise::PremiereEmbauche, libelle, "l'effectif de toute paie (seuils de 11 et 50 salariés)", m)?;
@@ -512,9 +512,9 @@ pub fn manques(ctx: &Contexte) -> R<Vec<Manque>> {
         Ok(_) => {}
         // L'effectif qui manque est demande plus haut.
         Err(e) => match e.classe {
-            Some(Classe::TauxAtmpAbsent) => out.push(manque_de_la_case(CaseEntreprise::TauxAtmp, format!("Le taux AT/MP {}", an), "toute paie", e.phrase)?),
+            Some(Classe::TauxAtmpAbsent) => out.push(manque_de_la_case(CaseEntreprise::TauxAtmp, format!("Le taux AT/MP {}", an), "toute paie", e.phrase.dite())?),
             Some(Classe::EffectifAbsent) => {}
-            _ => out.push(Manque::bloquante("bareme", format!("Le barème {}", an), "toute paie", CaseARemplir::page(OuRemplir::Entreprise), e.phrase)),
+            _ => out.push(Manque::bloquante("bareme", format!("Le barème {}", an), "toute paie", CaseARemplir::page(OuRemplir::Entreprise), e.phrase.dite())),
         },
     }
     // LE TAUX AT/MP DES ANNEES D'AVANT dont une paie reprise ne se compare pas sans lui (son bulletin ne l'imprime pas :
@@ -559,7 +559,7 @@ pub fn manques(ctx: &Contexte) -> R<Vec<Manque>> {
     if let documents::taxe_sur_les_salaires::Decision::ADire(m) = documents::taxe_sur_les_salaires::regime_taxe_sur_les_salaires(ent, None).decision {
         let cle = documents::taxe_sur_les_salaires::CHAMP_TAXE_SUR_LES_SALAIRES;
         let (libelle, _) = champ(cle)?;
-        out.push(manque_de_la_case(cle, libelle, "la DSN du mois", m)?);
+        out.push(manque_de_la_case(cle, libelle, "la DSN du mois", m.dite())?);
     }
     // LES CONTRATS DES PERMANENTS : c'est tout ce que la compagnie a a saisir des organismes (le reste, les textes le
     // donnent : `droit::organismes`). Sans eux, le mois d'un permanent se refuse (`dsn::affiliations`).

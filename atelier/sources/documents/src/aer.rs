@@ -271,7 +271,8 @@ pub fn jour(t: &str) -> socle::echec::R<Option<Jour>> {
     match Zone::lue(t.trim(), format::JjMmAaaa).valeur() {
         None => Ok(None),
         Some(Ok(j)) => Ok(Some(j)),
-        Some(Err(DateMalEcrite::Impossible(p) | DateMalEcrite::Illisible(p))) => Err(refus(p)),
+        Some(Err(DateMalEcrite::Impossible(p))) => Err(refus(p)),
+        Some(Err(DateMalEcrite::Illisible(p))) => Err(refus(socle::cite!("La date « {} » ne se lit pas.", p))),
     }
 }
 

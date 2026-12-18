@@ -388,7 +388,7 @@ pub fn lire_aer(octets: &[u8]) -> R<Option<Vec<PageAem>>> {
     let champs = match documents::aer::champs(octets) {
         Ok(c) => c,
         Err(documents::aer::Echec::Fabrique(e) | documents::aer::Echec::Autre(e)) => return Err(e),
-        Err(documents::aer::Echec::Ecarts(l)) => return Err(refus(l.join(" ; "))),
+        Err(documents::aer::Echec::Ecarts(l)) => return Err(refus(socle::forme::PhraseQuiCite::citee(l.join(" ; ")))),
     };
     let champ = |nom: &str| champs.iter().find(|c| c.nom == nom);
     let v = |nom: &str| champ(nom).and_then(|c| c.valeur.texte()).map(str::trim).filter(|s| !s.is_empty()).map(str::to_string);
@@ -406,7 +406,7 @@ pub fn lire_aer(octets: &[u8]) -> R<Option<Vec<PageAem>>> {
     let siret = match v("EMP_SIRET").map(|s| droit::fiche::Siret::lire(&s)).transpose() {
         Ok(s) => s,
         Err(e) => {
-            fautes.push(e.phrase);
+            fautes.push(e.phrase.dite());
             None
         }
     };
@@ -416,7 +416,7 @@ pub fn lire_aer(octets: &[u8]) -> R<Option<Vec<PageAem>>> {
     let nir_lu = match coupe.map(|(n, _)| droit::fiche::Nir::d_une_piece(n)) {
         Some(Ok(n)) => Some(n),
         Some(Err(e)) => {
-            fautes.push(e.phrase);
+            fautes.push(e.phrase.dite());
             None
         }
         None => None,
@@ -436,14 +436,14 @@ pub fn lire_aer(octets: &[u8]) -> R<Option<Vec<PageAem>>> {
         },
         Ok(None) => None,
         Err(e) => {
-            fautes.push(e.phrase);
+            fautes.push(e.phrase.dite());
             None
         }
     };
     let idcc = match v("EMP_IDCC").map(|i| droit::fiche::Idcc::lire(&i)).transpose() {
         Ok(i) => i,
         Err(e) => {
-            fautes.push(e.phrase);
+            fautes.push(e.phrase.dite());
             None
         }
     };
@@ -701,7 +701,7 @@ fn lire_page(mots: &[Mot], inconnus: &[Inconnu], page: usize) -> Option<Aem> {
     a.employeur.siret = match (!siret.is_empty()).then(|| droit::fiche::Siret::lire(&siret)).transpose() {
         Ok(s) => s,
         Err(e) => {
-            fautes_d_identite.push(e.phrase);
+            fautes_d_identite.push(e.phrase.dite());
             None
         }
     };
@@ -709,7 +709,7 @@ fn lire_page(mots: &[Mot], inconnus: &[Inconnu], page: usize) -> Option<Aem> {
     a.idcc = match lu("idcc", Some(1)).first().map(|x| droit::fiche::Idcc::lire(x)).transpose() {
         Ok(i) => i,
         Err(e) => {
-            fautes_d_identite.push(e.phrase);
+            fautes_d_identite.push(e.phrase.dite());
             None
         }
     };

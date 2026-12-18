@@ -61,10 +61,13 @@ impl Verrouille {
     /// serait leve) ; celui d'un autre poste, ou d'une marque sans poste (un dossier partage), vit peut-etre, et son
     /// verrou se leve a son delai. La phrase ne nomme ni le poste (le nom d'une machine part avec un refus, dans un
     /// incident) ni le nom interne de la marque (`marque`, « restauration du Drive ») : elle dit ce que fait le geste.
-    pub fn message(&self, fait: &str) -> String {
+    pub fn message(&self, fait: &'static str) -> crate::forme::PhraseQuiCite {
+        use crate::forme::PhraseQuiCite;
         let d = detenteur_lu(&self.detenteur);
         if d.de_ce_poste() {
-            return format!("Un autre geste {} sur ce poste, depuis {} s. Attendez qu'il finisse, puis refaites ce geste.", fait, self.age);
+            return PhraseQuiCite::mots("Un autre geste ")
+                .puis_mots(fait)
+                .puis(crate::cite!(" sur ce poste, depuis {} s. Attendez qu'il finisse, puis refaites ce geste.", self.age));
         }
         let reste = match self.age {
             AgeDuVerrou::Ecoule(e) => self.delai.saturating_sub(e),
@@ -75,10 +78,11 @@ impl Verrouille {
             Some(_) => " sur un autre poste",
             None => "",
         };
-        format!(
-            "Un autre geste {}{}, depuis {} s. Attendez qu'il finisse, puis refaites ce geste. S'il a été interrompu, refaites-le dans {} min : la place sera libre.",
-            fait, ou, self.age, minutes
-        )
+        PhraseQuiCite::mots("Un autre geste ").puis_mots(fait).puis_mots(ou).puis(crate::cite!(
+            ", depuis {} s. Attendez qu'il finisse, puis refaites ce geste. S'il a été interrompu, refaites-le dans {} min : la place sera libre.",
+            self.age,
+            minutes
+        ))
     }
 }
 
@@ -271,7 +275,7 @@ impl Drop for Verrou {
         // A la sortie de sa portee, rien ne remonte : un verrou qui ne se retire pas se note (`echec::noter_echec`, que les
         // incidents lisent), et le delai le levera.
         if let Err(e) = rendre_au_disque(&self.chemin, &self.marque) {
-            crate::echec::noter_echec(Some(crate::echec::Classe::du_disque(&e)), &format!("Un verrou ne se retire pas ({}) : {}", self.chemin.display(), e));
+            crate::echec::noter_echec(Some(crate::echec::Classe::du_disque(&e)), &crate::cite!("Un verrou ne se retire pas ({}) : {}", self.chemin.display(), e));
         }
     }
 }

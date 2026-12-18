@@ -147,7 +147,7 @@ pub struct RegimeTaxeSalaires {
 pub enum Decision {
     NonDue,
     DueSur(Taux),
-    ADire(String),
+    ADire(socle::forme::PhraseQuiCite),
 }
 
 /// `taxe_sur_les_salaires` de la fiche Employeur `ent`, et ce que le moteur en conclut (CGI art. 231, 1). `plafonds` :
@@ -165,11 +165,10 @@ pub fn regime_taxe_sur_les_salaires(ent: &droit::fiche::ChampsEntreprise, plafon
     };
     let fiche = ent.taxe_sur_les_salaires.dite();
     let mut champs = vec!["tva"];
-    let manque = |champs: Vec<&'static str>, quoi: String, consequence: Phrase| RegimeTaxeSalaires {
-        decision: Decision::ADire(format!(
-            "Configuration › Employeur, « Taxe sur les salaires » : {} (CGI art. 231, 1). Sans cette reponse, la DSN \
-d'un mois qui a des paies ne se fait pas : elle declare, si la compagnie la doit, la base de chaque salarie.",
-            quoi
+    let manque = |champs: Vec<&'static str>, quoi: socle::forme::PhraseQuiCite, consequence: Phrase| RegimeTaxeSalaires {
+        decision: Decision::ADire(socle::forme::PhraseQuiCite::mots("Configuration › Employeur, « Taxe sur les salaires » : ").puis(quoi).puis_mots(
+            " (CGI art. 231, 1). Sans cette reponse, la DSN d'un mois qui a des paies ne se fait pas : elle declare, si la \
+compagnie la doit, la base de chaque salarie.",
         )),
         association: false,
         champs,
@@ -195,7 +194,7 @@ d'un mois qui a des paies ne se fait pas : elle declare, si la compagnie la doit
                     p => {
                         return manque(
                             champs,
-                            format!("la part des recettes soumise a la TVA vaut {}, qui n'est pas un pourcentage de 0 a 100", socle::texte::virgule(p)),
+                            socle::cite!("la part des recettes soumise a la TVA vaut {}, qui n'est pas un pourcentage de 0 a 100", socle::texte::virgule(p)),
                             Phrase::fixe("La part des recettes soumise à la TVA est un pourcentage, de 0 à 100."),
                         )
                     }
@@ -204,9 +203,10 @@ d'un mois qui a des paies ne se fait pas : elle declare, si la compagnie la doit
             let Some(part) = part else {
                 return manque(
                     champs,
-                    "dire quelle part de ses recettes de l'annee precedente (de l'annee en cours, la premiere annee de la \
-compagnie) etait soumise a la TVA"
-                        .to_string(),
+                    socle::forme::PhraseQuiCite::mots(
+                        "dire quelle part de ses recettes de l'annee precedente (de l'annee en cours, la premiere annee de la \
+compagnie) etait soumise a la TVA",
+                    ),
                     Phrase::fixe(
                         "Dites quelle part de vos recettes de l'an dernier (de l'année en cours, la première année de la \
 compagnie) était soumise à la TVA : à 90 % ou plus, la compagnie ne doit pas la taxe sur les salaires ; en dessous, elle la \
@@ -229,7 +229,7 @@ art. 231)",
         None => {
             return manque(
                 champs,
-                "dire si la compagnie est assujettie a la TVA ou exoneree".to_string(),
+                socle::forme::PhraseQuiCite::mots("dire si la compagnie est assujettie a la TVA ou exoneree"),
                 Phrase::fixe(
                     "Dites si la compagnie est assujettie à la TVA ou exonérée : le logiciel en déduit si elle doit la taxe \
 sur les salaires. Sans réponse, la DSN d'un mois qui a des paies ne se fait pas.",
@@ -258,9 +258,10 @@ sur les salaires. Sans réponse, la DSN d'un mois qui a des paies ne se fait pas
         _ => {
             return manque(
                 champs,
-                "dire si le chiffre d'affaires de l'annee precedente depasse les plafonds de la franchise en base de TVA \
-(art. 293 B)"
-                    .to_string(),
+                socle::forme::PhraseQuiCite::mots(
+                    "dire si le chiffre d'affaires de l'annee precedente depasse les plafonds de la franchise en base de TVA \
+(art. 293 B)",
+                ),
                 socle::phrase!(
                     "La compagnie doit la taxe sur les salaires {}, sauf si ses recettes de l'an dernier sont restées sous \
 {} (code général des impôts, art. 231 et 293 B) : dites-le.",

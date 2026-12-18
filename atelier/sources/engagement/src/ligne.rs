@@ -3266,7 +3266,7 @@ pub fn heures_qui_ne_s_ecrivent_pas(jours: &[Jour], vit: Mois) -> Option<String>
 /// (`LignePaie::heures_saisies`), leur quantite s'y tient avec leurs jours (`LignePaie::jours_tenus`), et leurs heures
 /// encore (`LignePaie::heures_tenues`).
 fn ranger_au(catalogues: &droit::catalogue::Catalogues, mois: Mois, lignes: Vec<LigneDonnee>, qui: &str, au: impl FnOnce(&[LignePaie]) -> R<Mois>) -> R<Vec<LignePaie>> {
-    let dans_la_ligne = |i: usize| move |m: Echec| m.reformuler(|p| format!("{} : sa ligne {} : {} Rien n'est écrit.", qui, i + 1, p));
+    let dans_la_ligne = |i: usize| move |m: Echec| m.reformuler(|p| socle::cite!("{} : sa ligne {} : {} Rien n'est écrit.", qui, i + 1, p));
     let mut lues = Vec::new();
     let mut formees = Vec::new();
     for (i, l) in lignes.into_iter().enumerate() {

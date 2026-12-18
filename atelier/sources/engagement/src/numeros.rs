@@ -65,7 +65,7 @@ const ACCENTUES: [char; 8] = ['à', 'é', 'è', 'ê', 'ë', 'ï', 'ô', 'ç'];
 impl NumeroContrat {
     /// Un numero de contrat ecrit `texte` ; toute autre forme que celle de la norme se refuse.
     pub fn lire(texte: &str) -> R<NumeroContrat> {
-        NumeroContrat::lu(texte).map_err(|p| socle::echec::refus(p.dite()))
+        NumeroContrat::lu(texte).map_err(socle::echec::refus)
     }
 
     /// Un numero de contrat ecrit `texte`, ou la phrase qui le refuse, en le citant a sa place.

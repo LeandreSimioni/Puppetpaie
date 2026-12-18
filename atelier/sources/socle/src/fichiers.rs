@@ -152,7 +152,7 @@ pub(crate) fn effacer_du_disque(chemin: &Path) -> std::io::Result<()> {
 /// la fois suivante.
 pub fn effacer_apres_coup(chemin: &Path) {
     if let Err(e) = effacer_du_disque(chemin) {
-        crate::echec::noter_echec(Some(crate::echec::Classe::du_disque(&e)), &format!("Un reste ne s'efface pas ({}) : {}", chemin.display(), e));
+        crate::echec::noter_echec(Some(crate::echec::Classe::du_disque(&e)), &crate::cite!("Un reste ne s'efface pas ({}) : {}", chemin.display(), e));
     }
 }
 
@@ -161,7 +161,7 @@ pub fn effacer_apres_coup(chemin: &Path) {
 pub fn effacer_apres(premier: crate::echec::Echec, chemin: &Path) -> crate::echec::Echec {
     match effacer(chemin) {
         Ok(()) => premier,
-        Err(nettoyage) => premier.reformuler(|p| format!("{}\n{}", p, nettoyage.phrase)),
+        Err(nettoyage) => premier.reformuler(|p| crate::cite!("{}\n", p).puis(nettoyage.phrase)),
     }
 }
 
@@ -329,8 +329,8 @@ pub fn attendu(quoi: &str, nom_type: &str) -> String {
 }
 
 /// « liste trop courte : <ce qui y etait cherche> ».
-pub fn trop_courte(quoi: &str) -> String {
-    format!("liste trop courte : {}", quoi)
+pub fn trop_courte(quoi: impl Into<crate::forme::PhraseQuiCite>) -> crate::forme::PhraseQuiCite {
+    crate::forme::PhraseQuiCite::mots("liste trop courte : ").puis(quoi.into())
 }
 
 /// Un nombre que l'on voudrait entier et qui ne tient pas : infini, ou hors de ce qu'un entier porte.
@@ -340,13 +340,13 @@ pub fn entier_hors_limites(n: &str) -> String {
 
 /// Le refus du disque : « fichier introuvable : '<chemin>' », « accès refusé : '<chemin>' »,
 /// sinon « fichier illisible : '<chemin>' : <cause du systeme> ».
-pub fn panne_fichier(e: &std::io::Error, chemin: &Path) -> String {
+pub fn panne_fichier(e: &std::io::Error, chemin: &Path) -> crate::forme::PhraseQuiCite {
     let c = repr(&chemin.to_string_lossy());
     match e.kind() {
-        std::io::ErrorKind::NotFound => format!("fichier introuvable : {}", c),
-        std::io::ErrorKind::PermissionDenied => format!("accès refusé : {}", c),
-        _ if chemin.is_dir() => format!("un dossier, pas un fichier : {}", c),
-        _ => format!("fichier illisible : {} : {}", c, e),
+        std::io::ErrorKind::NotFound => crate::cite!("fichier introuvable : {}", c),
+        std::io::ErrorKind::PermissionDenied => crate::cite!("accès refusé : {}", c),
+        _ if chemin.is_dir() => crate::cite!("un dossier, pas un fichier : {}", c),
+        _ => crate::cite!("fichier illisible : {} : {}", c, e),
     }
 }
 
@@ -363,8 +363,8 @@ pub fn introuvable(chemin: &Path) -> String {
 }
 
 /// « écriture impossible : '<chemin>' : <cause du systeme> ».
-pub fn ecriture_impossible(e: &std::io::Error, chemin: &Path) -> String {
-    format!("écriture impossible : {} : {}", repr(&chemin.to_string_lossy()), e)
+pub fn ecriture_impossible(e: &std::io::Error, chemin: &Path) -> crate::forme::PhraseQuiCite {
+    crate::cite!("écriture impossible : {} : {}", repr(&chemin.to_string_lossy()), e)
 }
 
 /// Le dossier de la configuration d'une compagnie, sous sa racine.

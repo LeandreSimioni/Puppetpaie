@@ -263,7 +263,7 @@ pub(crate) fn prevoir(ctx: &Contexte, ap: &crate::import::Apercu, departs: &Depa
     // L'apercu ne rattache une paie qu'a une fiche du fichier (par son NIR) : chacune y a son porteur.
     let rang_de = |cle: &IdSalarie| -> R<usize> {
         porteurs.iter().position(|p| p.cle == *cle).ok_or_else(|| {
-            erreur(Classe::DefautDuLogiciel, format!("Défaut du logiciel : l'aperçu de l'import nomme la fiche {}, absente du fichier des salariés.", cle))
+            erreur(Classe::DefautDuLogiciel, socle::cite!("Défaut du logiciel : l'aperçu de l'import nomme la fiche {}, absente du fichier des salariés.", cle))
         })
     };
     for (cle, declare) in &ap.matricules_declares {
@@ -300,7 +300,7 @@ pub(crate) fn prevoir(ctx: &Contexte, ap: &crate::import::Apercu, departs: &Depa
             .flat_map(|f| &f.completer)
             .find(|c| c.champ == droit::fiche::CaseSalarie::CodeSalarie.into())
             .map(|c| c.origine.source)
-            .ok_or_else(|| erreur(Classe::DefautDuLogiciel, format!("Défaut du logiciel : l'aperçu de l'import complète le matricule de {} sans dire la pièce qui le donne.", cle)))?;
+            .ok_or_else(|| erreur(Classe::DefautDuLogiciel, socle::cite!("Défaut du logiciel : l'aperçu de l'import complète le matricule de {} sans dire la pièce qui le donne.", cle)))?;
         demandes.push(Demande { qui: Qui::SansMatricule(rang_de(cle)?), matricule: m, piece, empeche: None });
     }
     for (k, a) in ap.a_creer.iter().enumerate() {
@@ -579,7 +579,7 @@ impl Matricules {
         for c in &self.changes {
             // `prevoir` a lu le meme fichier dans le meme geste, et rien ne l'ecrit entre les deux.
             let brute = fichier.fiches.get_mut(&c.salarie).ok_or_else(|| {
-                erreur(Classe::DefautDuLogiciel, format!("Défaut du logiciel : la fiche {} que l'import a lue n'est plus dans le fichier des salariés.", c.salarie))
+                erreur(Classe::DefautDuLogiciel, socle::cite!("Défaut du logiciel : la fiche {} que l'import a lue n'est plus dans le fichier des salariés.", c.salarie))
             })?;
             brute.changer(ChangementSalarie::CodeSalarie(Some(c.matricule.clone())), None, false, Some(note), None);
             brute.matricule_d_office = c.d_office.then(|| c.matricule.clone());

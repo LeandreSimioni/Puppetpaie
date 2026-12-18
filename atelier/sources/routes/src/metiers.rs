@@ -236,7 +236,7 @@ fn lu_ou_dit<T>(lu: R<T>, fautes: &mut Vec<String>) -> R<Option<T>> {
     match lu {
         Ok(t) => Ok(Some(t)),
         Err(e) if e.classe == Some(socle::echec::Classe::Illisible) => {
-            fautes.push(e.phrase);
+            fautes.push(e.phrase.dite());
             Ok(None)
         }
         Err(e) => Err(e),
@@ -540,7 +540,7 @@ fn metiers_retenus(ctx: &Contexte, c: MetiersARetenir) -> R<MetiersDuCatalogue> 
     let mut changes = 0;
     for (code, retenu) in &c.retenus {
         let Some(m) = catalogue.iter().find(|m| m.code == *code) else {
-            return Err(refus(format!("Metier hors catalogue : {}.", code)));
+            return Err(refus(socle::cite!("Metier hors catalogue : {}.", code)));
         };
         let conv = de_la_convention(m, idcc);
         // Une coche qui dit ce qui est deja ecrit ne change rien : enregistrer sans rien changer n'ecrit rien.
@@ -602,7 +602,7 @@ fn metier_cree(ctx: &Contexte, c: MetierACreer) -> R<MetierCreeRendu> {
     let mut neuf = emplois::MetierCree::copie(emplois::CodeEmploi::cree(numero), &de, c.libelle.to_string(), cadre)?;
     match c.statut_conventionnel {
         // Un metier cadre se declare cadre (04) : une categorie ne se dit que d'un metier non cadre.
-        Some(_) if cadre => return Err(refus(format!("La catégorie ne se dit que d'un métier non cadre : retirez-la, ou choisissez « {} ». Rien n'est écrit.", socle::liste::ListeFermee::libelle(&emplois::Encadrement::NonCadre)?))),
+        Some(_) if cadre => return Err(refus(socle::cite!("La catégorie ne se dit que d'un métier non cadre : retirez-la, ou choisissez « {} ». Rien n'est écrit.", socle::liste::ListeFermee::libelle(&emplois::Encadrement::NonCadre)?))),
         Some(v) => neuf.classer(v),
         None => {}
     }
@@ -644,7 +644,7 @@ fn nom_libre(ctx: &Contexte, crees: &[emplois::MetierCree], sauf: Option<&emploi
     let cherche = libelle.to_string().trim().to_lowercase();
     let idcc = ctx.entreprise.idcc.dite();
     match emplois::catalogue(idcc, crees)?.into_iter().find(|m| Some(&m.code) != sauf && m.libelle.trim().to_lowercase() == cherche) {
-        Some(pris) => Err(refus(format!("Le nom « {} » est déjà celui du métier {} ({}) : choisissez-en un autre. Rien n'est écrit.", libelle, pris.libelle, pris.code))),
+        Some(pris) => Err(refus(socle::cite!("Le nom « {} » est déjà celui du métier {} ({}) : choisissez-en un autre. Rien n'est écrit.", libelle, pris.libelle, pris.code))),
         None => Ok(()),
     }
 }
@@ -657,8 +657,8 @@ fn metier_modifie(ctx: &Contexte, c: MetierAModifier) -> R<MetiersEcrits> {
     }
     let Some(m) = crees.iter_mut().find(|m| m.code == c.code) else {
         return Err(refus(match c.code.numero_cree() {
-            Some(_) => format!("Le métier {} n'est pas dans les métiers de la compagnie : créez-le d'abord dans Configuration › Métiers.", c.code),
-            None => format!("Le métier {} est celui du catalogue : il ne se modifie pas ; créez-en une copie (« {} »), puis modifiez-la.", c.code, CREER.texte()),
+            Some(_) => socle::cite!("Le métier {} n'est pas dans les métiers de la compagnie : créez-le d'abord dans Configuration › Métiers.", c.code),
+            None => socle::cite!("Le métier {} est celui du catalogue : il ne se modifie pas ; créez-en une copie (« {} »), puis modifiez-la.", c.code, CREER.texte()),
         }));
     };
     if let Some(v) = c.libelle {

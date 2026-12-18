@@ -139,7 +139,7 @@ impl<C: DeserializeOwned> Changements<C> {
         let mut lus = Vec::new();
         let mut fautes = Vec::new();
         for (case, lu) in liste.chacun::<CaseSeule>("valeur").into_iter().zip(liste.chacun::<C>("valeur")) {
-            let case = case.map_err(|(_, detail)| socle::echec::refus(format!("`changements` : {}", detail.dite())))?.case;
+            let case = case.map_err(|(_, detail)| socle::echec::refus(socle::forme::PhraseQuiCite::mots("`changements` : ").puis(detail)))?.case;
             match lu {
                 Ok(ch) => lus.push(ch),
                 Err((chemin, phrase)) => fautes.push(FauteDeCase::de(case, chemin, phrase)),
@@ -298,7 +298,7 @@ macro_rules! texte_borne {
         impl $nom {
             /// Le texte `texte`, ou ce qui le refuse ; vide, il n'est pas une valeur (la case vide s'ecrit nulle).
             pub fn lire(texte: &str) -> R<$nom> {
-                Self::lu(texte).map_err(|p| socle::echec::refus(p.dite()))
+                Self::lu(texte).map_err(socle::echec::refus)
             }
 
             /// Le texte `texte`, ou ce qui le refuse, ce qui a ete tape cite a sa place.
@@ -306,15 +306,10 @@ macro_rules! texte_borne {
                 if texte.is_empty() {
                     return Err(socle::forme::PhraseQuiCite::mots("Texte vide : une case vide s'écrit nulle (absente), jamais en texte vide."));
                 }
-                match Self::faute_citee(texte) {
+                match Self::faute(texte) {
                     Some(f) => Err(f),
                     None => Ok($nom(texte.to_string())),
                 }
-            }
-
-            /// Ce qui refuse `texte`, en une phrase qui dit quoi faire ; rien pour un texte vide.
-            pub fn faute(texte: &str) -> Option<String> {
-                Self::faute_citee(texte).map(|p| p.dite())
             }
         }
 
@@ -351,7 +346,7 @@ macro_rules! texte_borne {
 
         impl FormeDeCase for $nom {
             const SORTE: SorteDeCase = SorteDeCase::$sorte;
-            const FAUTE: Option<fn(&str) -> Option<String>> = Some($nom::faute);
+            const FAUTE: Option<fn(&str) -> Option<socle::forme::PhraseQuiCite>> = Some($nom::faute);
             const LONGUEUR: Option<(usize, &'static str)> = Some(($nom::LONGUEUR, $unite));
             const RANGER: Option<fn(&str) -> String> = texte_borne!(@ranger $($ranger)?);
             const CODE: bool = code_lu!($($code)?);
@@ -367,10 +362,10 @@ macro_rules! texte_borne {
             pub const LONGUEUR: usize = $max;
 
             /// Ce qui refuse `texte`, en une phrase qui dit quoi faire et le cite a sa place ; rien pour un texte vide.
-            pub fn faute_citee(texte: &str) -> Option<socle::forme::PhraseQuiCite> {
+            pub fn faute(texte: &str) -> Option<socle::forme::PhraseQuiCite> {
                 let n = $mesure(texte);
                 (!texte.is_empty() && Borne::$borne.hors(n, Self::LONGUEUR))
-                    .then(|| socle::forme::PhraseQuiCite::au_gabarit(&format!($phrase, texte = socle::forme::A_CITER, n = n, max = Self::LONGUEUR), texte))
+                    .then(|| socle::cite!($phrase, texte = texte, n = n, max = Self::LONGUEUR))
             }
         }
 
@@ -593,7 +588,7 @@ impl CodeMedecine {
     pub const INTERNE: &'static str = "MT999";
 
     /// Ce qui refuse `texte`, en une phrase qui dit quoi faire et le cite a sa place ; rien pour un texte vide.
-    pub fn faute_citee(texte: &str) -> Option<socle::forme::PhraseQuiCite> {
+    pub fn faute(texte: &str) -> Option<socle::forme::PhraseQuiCite> {
         let c: Vec<char> = texte.chars().collect();
         let bon = c.len() == Self::LONGUEUR && c[0] == 'M' && c[1] == 'T' && c[2..].iter().all(|x| x.is_ascii_digit());
         (!texte.is_empty() && !bon).then(|| {
@@ -649,7 +644,7 @@ impl IdentifiantSpst {
 
     /// L'identifiant `texte` : MT01, ou MT et trois chiffres, la forme de chaque valeur du referentiel.
     pub fn lire(texte: &str) -> R<IdentifiantSpst> {
-        Self::lu(texte).map_err(|p| socle::echec::refus(p.dite()))
+        Self::lu(texte).map_err(socle::echec::refus)
     }
 
     /// `lire`, dont le refus cite `texte` a sa place.
@@ -825,7 +820,7 @@ impl Matricule {
         if (1..=Self::LONGUEUR).contains(&n) {
             Ok(Matricule(texte.to_string()))
         } else {
-            Err(socle::forme::PhraseQuiCite::mots("Matricule ").puis_citee(socle::fichiers::repr(texte)).puis_mots(format!(
+            Err(socle::forme::PhraseQuiCite::mots("Matricule ").puis_citee(socle::fichiers::repr(texte)).puis(socle::cite!(
                 " : il a {} caractères, la DSN en écrit de 1 à {} (S21.G00.30.019). Corrigez-le",
                 n,
                 Self::LONGUEUR
@@ -885,7 +880,7 @@ macro_rules! notion_lue {
 
         impl FormeDeCase for $nom {
             const SORTE: SorteDeCase = SorteDeCase::$sorte;
-            const FAUTE: Option<fn(&str) -> Option<String>> = Some($nom::faute);
+            const FAUTE: Option<fn(&str) -> Option<socle::forme::PhraseQuiCite>> = Some($nom::faute);
             const RANGER: Option<fn(&str) -> String> = Some($nom::rangee);
             const CODE: bool = code_lu!($($code)?);
         }
@@ -898,7 +893,7 @@ macro_rules! notion_lue {
 
             /// Le texte `texte`, ou la phrase qui le refuse (`lu`).
             pub fn lire(texte: &str) -> R<$nom> {
-                $nom::lu(texte).map_err(|p| socle::echec::refus(p.dite()))
+                $nom::lu(texte).map_err(socle::echec::refus)
             }
         }
     };
@@ -908,11 +903,11 @@ macro_rules! notion_lue {
         impl $nom {
             /// Ce qui refuse `texte` a la saisie, en une phrase qui dit quoi faire ; rien pour un texte vide (la case vide
             /// s'ecrit nulle).
-            pub fn faute(texte: &str) -> Option<String> {
+            pub fn faute(texte: &str) -> Option<socle::forme::PhraseQuiCite> {
                 if texte.is_empty() {
                     return None;
                 }
-                $nom::lu(texte).err().map(|p| p.dite())
+                $nom::lu(texte).err()
             }
         }
     };
@@ -951,7 +946,7 @@ macro_rules! identifiant_de_chiffres {
                 if de_chiffres(texte, Self::LONGUEUR) {
                     Ok($nom(texte.to_string()))
                 } else {
-                    Err(socle::forme::PhraseQuiCite::au_gabarit(&format!($phrase, texte = socle::forme::A_CITER, max = Self::LONGUEUR), texte))
+                    Err(socle::cite!($phrase, texte = texte, max = Self::LONGUEUR))
                 }
             }
         }
@@ -1027,7 +1022,7 @@ impl Idcc {
         if de_chiffres(texte, Self::LONGUEUR) {
             Ok(Idcc(std::borrow::Cow::Owned(texte.to_string())))
         } else {
-            Err(socle::forme::PhraseQuiCite::mots("« ").puis_citee(texte).puis_mots(format!(
+            Err(socle::forme::PhraseQuiCite::mots("« ").puis_citee(texte).puis(socle::cite!(
                 " » n'est pas un IDCC : une convention collective se dit en {} chiffres, 3090 par exemple \
 (DSN, S21.G00.40.017). Corrigez-le",
                 Self::LONGUEUR
@@ -1107,7 +1102,7 @@ impl Iban {
     /// L'IBAN `texte`, ou la phrase qui le refuse, qui le cite a sa place.
     pub fn lu(texte: &str) -> Result<Iban, socle::forme::PhraseQuiCite> {
         match socle::iban::faute_iban(texte) {
-            Some(f) => Err(socle::forme::PhraseQuiCite::mots("« ").puis_citee(texte).puis_mots(format!(" » n'est pas un IBAN : {}", f))),
+            Some(f) => Err(socle::forme::PhraseQuiCite::mots("« ").puis_citee(texte).puis(socle::cite!(" » n'est pas un IBAN : {}", f))),
             None => Ok(Iban(texte.to_string())),
         }
     }
@@ -1125,7 +1120,7 @@ impl Bic {
     /// Le BIC `texte`, ou la phrase qui le refuse, qui le cite a sa place.
     pub fn lu(texte: &str) -> Result<Bic, socle::forme::PhraseQuiCite> {
         match socle::iban::faute_bic(texte) {
-            Some(f) => Err(socle::forme::PhraseQuiCite::mots("« ").puis_citee(texte).puis_mots(format!(" » n'est pas un BIC : {}", f))),
+            Some(f) => Err(socle::forme::PhraseQuiCite::mots("« ").puis_citee(texte).puis(socle::cite!(" » n'est pas un BIC : {}", f))),
             None => Ok(Bic(texte.to_string())),
         }
     }
@@ -1153,7 +1148,7 @@ impl Courriel {
         if (min..=max).contains(&n) {
             Ok(Courriel(texte.to_string()))
         } else {
-            Err(socle::forme::PhraseQuiCite::mots("« ").puis_citee(texte).puis_mots(format!(
+            Err(socle::forme::PhraseQuiCite::mots("« ").puis_citee(texte).puis(socle::cite!(
                 " » a {} caractères : une adresse de courriel en a de {} à {}, ce que la DSN écrit (S21.G00.30.018, S20.G00.07.003). Corrigez-la",
                 n, min, max
             )))
@@ -1246,7 +1241,7 @@ impl NumeroObjetSpectacle {
         if texte.len() == Self::LONGUEUR && texte.bytes().all(|b| b.is_ascii_alphanumeric()) {
             Ok(NumeroObjetSpectacle(texte.to_string()))
         } else {
-            Err(socle::forme::PhraseQuiCite::mots("« ").puis_citee(texte).puis_mots(format!(
+            Err(socle::forme::PhraseQuiCite::mots("« ").puis_citee(texte).puis(socle::cite!(
                 " » n'est pas un numéro d'objet : il a {} lettres ou chiffres, sans espace, tel que le CNCS l'attribue (DSN, S21.G00.40.050)",
                 Self::LONGUEUR
             )))
@@ -1303,7 +1298,7 @@ impl CodeInsee {
         if n == Self::LONGUEUR {
             Ok(CodeInsee(texte.to_string()))
         } else {
-            Err(socle::forme::PhraseQuiCite::mots("« ").puis_citee(texte).puis_mots(format!(
+            Err(socle::forme::PhraseQuiCite::mots("« ").puis_citee(texte).puis(socle::cite!(
                 " » a {} caractères : un code INSEE de commune en a {}, 37261 par exemple, ce que la DSN écrit (S21.G00.81.005). Corrigez-le",
                 n,
                 Self::LONGUEUR
@@ -1339,15 +1334,15 @@ fn hors_des_echelons(ecrit: &str) -> socle::forme::PhraseQuiCite {
 impl EchelonCcneac {
     /// L'echelon tape `texte`, ou la phrase qui le refuse : un texte qui ne se lit pas en nombre entier, par sa raison.
     pub fn lire(texte: &str) -> R<EchelonCcneac> {
-        socle::grandeurs::RangDansUneGrille::tape(texte, UN_ECHELON, hors_des_echelons).map(EchelonCcneac).map_err(|p| socle::echec::refus(p.dite()))
+        socle::grandeurs::RangDansUneGrille::tape(texte, UN_ECHELON, hors_des_echelons).map(EchelonCcneac).map_err(socle::echec::refus)
     }
 
     /// Ce qui refuse `texte` ; rien pour un texte vide (la case vide s'ecrit nulle).
-    pub fn faute(texte: &str) -> Option<String> {
+    pub fn faute(texte: &str) -> Option<socle::forme::PhraseQuiCite> {
         if texte.is_empty() {
             return None;
         }
-        socle::grandeurs::RangDansUneGrille::<12>::tape(texte, UN_ECHELON, hors_des_echelons).err().map(|p| p.dite())
+        socle::grandeurs::RangDansUneGrille::<12>::tape(texte, UN_ECHELON, hors_des_echelons).err()
     }
 }
 
@@ -1366,7 +1361,7 @@ impl<'de> Deserialize<'de> for EchelonCcneac {
 
 impl FormeDeCase for EchelonCcneac {
     const SORTE: SorteDeCase = SorteDeCase::Chiffres;
-    const FAUTE: Option<fn(&str) -> Option<String>> = Some(EchelonCcneac::faute);
+    const FAUTE: Option<fn(&str) -> Option<socle::forme::PhraseQuiCite>> = Some(EchelonCcneac::faute);
 }
 
 /// LA RAISON SOCIALE DECLAREE : 60 caracteres au plus, en deux lignes de 32 coupees entre deux mots. La DSN en ecrit 60
@@ -1385,7 +1380,7 @@ impl RaisonSociale {
     /// Ses deux lignes de la DPAE (`LIGNE` chacune au plus) : la premiere aussi longue que les mots le permettent, la
     /// seconde le reste, vide quand tout tient sur la premiere ; sinon, la phrase qui dit quoi faire.
     pub fn en_deux_lignes(texte: &str) -> R<(String, String)> {
-        Self::deux_lignes(texte).map_err(|p| socle::echec::refus(p.dite()))
+        Self::deux_lignes(texte).map_err(socle::echec::refus)
     }
 
     /// `en_deux_lignes`, dont le refus cite `texte` a sa place.
@@ -1397,24 +1392,26 @@ impl RaisonSociale {
         let deux = (1..=Self::LIGNE).rev().find(|&i| c[i] == ' ').map(|i| (c[..i].iter().collect::<String>(), c[i + 1..].iter().collect::<String>()));
         match deux {
             Some((premiere, seconde)) if caracteres(&seconde) <= Self::LIGNE => Ok((premiere, seconde)),
-            _ => Err(socle::forme::PhraseQuiCite::mots("« ").puis_citee(texte).puis_mots(format!(
-                " » ne tient pas en deux lignes de {} caractères coupées entre deux mots, ce que la DPAE écrit (norme DPAE \
+            _ => Err(socle::cite!(
+                "« {} » ne tient pas en deux lignes de {} caractères coupées entre deux mots, ce que la DPAE écrit (norme DPAE \
 v5.3, zone « Nom ou raison sociale », lignes 1 et 2). Abrégez le mot le plus long, ou la fin",
+                texte,
                 Self::LIGNE
-            ))),
+            )),
         }
     }
 
     /// Ce qui refuse `texte`, en une phrase qui dit quoi faire et le cite a sa place ; rien pour un texte vide.
-    pub fn faute_citee(texte: &str) -> Option<socle::forme::PhraseQuiCite> {
+    pub fn faute(texte: &str) -> Option<socle::forme::PhraseQuiCite> {
         let n = caracteres(texte);
         if n > Self::LONGUEUR {
-            return Some(socle::forme::PhraseQuiCite::mots("« ").puis_citee(texte).puis_mots(format!(
-                " » a {} caractères : une raison sociale déclarée en a {} au plus, ce que la DSN écrit (S10.G00.01.003). \
+            return Some(socle::cite!(
+                "« {} » a {} caractères : une raison sociale déclarée en a {} au plus, ce que la DSN écrit (S10.G00.01.003). \
 Abrégez-la",
+                texte,
                 n,
                 Self::LONGUEUR
-            )));
+            ));
         }
         Self::deux_lignes(texte).err()
     }
@@ -1607,7 +1604,7 @@ impl CaseARemplir {
     /// LE REFUS QUI MANQUE DE CETTE CASE : sa classe, sa phrase (ce qui manque, et seulement cela), et la case a part
     /// (`socle::echec::APart::forme`), que la route rend avec l'endroit en mots.
     #[track_caller]
-    pub fn refus(self, classe: socle::echec::Classe, phrase: impl Into<String>) -> socle::echec::Echec {
+    pub fn refus(self, classe: socle::echec::Classe, phrase: impl Into<socle::forme::PhraseQuiCite>) -> socle::echec::Echec {
         socle::echec::Echec { a_part: Some(socle::echec::APart::forme(self)), ..socle::echec::erreur(classe, phrase) }
     }
 }
@@ -1850,7 +1847,7 @@ pub struct Declaree<K = NomDeCase> {
     pub cle: K,
     pub valeurs: &'static [&'static str],
     pub cases: Vec<Declaree>,
-    pub faute: Option<fn(&str) -> Option<String>>,
+    pub faute: Option<fn(&str) -> Option<socle::forme::PhraseQuiCite>>,
     /// La borne de son texte et ce qu'elle compte (`texte_borne!`), que l'aide de sa ligne de `champs-base.json` dit.
     pub longueur: Option<(usize, &'static str)>,
     /// La forme que son type donne a un texte saisi (`FormeDeCase::RANGER`), que `rangee` applique.
@@ -1959,7 +1956,7 @@ pub trait FormeDeCase {
     /// Les valeurs d'un choix ; aucune hors d'un choix.
     const VALEURS: &'static [&'static str] = &[];
     /// Ce que le type refuse d'un texte saisi, en une phrase qui dit quoi corriger (`LigneAdresse`) ; rien d'ordinaire.
-    const FAUTE: Option<fn(&str) -> Option<String>> = None;
+    const FAUTE: Option<fn(&str) -> Option<socle::forme::PhraseQuiCite>> = None;
     /// La borne d'un texte declare (`texte_borne!`) et ce qu'elle compte ; aucune d'ordinaire.
     const LONGUEUR: Option<(usize, &'static str)> = None;
     /// La forme que le type donne a un texte saisi avant de le lire (`Declaree::rangee`) : sans ses blancs de bord, en
@@ -2042,17 +2039,17 @@ impl FormeDeCase for crate::forme_bareme::NiveauDeGarantie {
 }
 impl FormeDeCase for crate::bareme::CodeRisqueAt {
     const SORTE: SorteDeCase = SorteDeCase::CodeRisque;
-    const FAUTE: Option<fn(&str) -> Option<String>> = Some(crate::bareme::CodeRisqueAt::faute);
+    const FAUTE: Option<fn(&str) -> Option<socle::forme::PhraseQuiCite>> = Some(crate::bareme::CodeRisqueAt::faute);
     const RANGER: Option<fn(&str) -> String> = Some(crate::bareme::CodeRisqueAt::rangee);
 }
 impl FormeDeCase for socle::pays::CodePays {
     const SORTE: SorteDeCase = SorteDeCase::Pays;
-    const FAUTE: Option<fn(&str) -> Option<String>> = Some(socle::pays::CodePays::faute);
+    const FAUTE: Option<fn(&str) -> Option<socle::forme::PhraseQuiCite>> = Some(socle::pays::CodePays::faute);
     const RANGER: Option<fn(&str) -> String> = Some(socle::pays::CodePays::rangee);
 }
 impl FormeDeCase for socle::pays::PaysHorsDuSystemePostal {
     const SORTE: SorteDeCase = SorteDeCase::Pays;
-    const FAUTE: Option<fn(&str) -> Option<String>> = Some(socle::pays::PaysHorsDuSystemePostal::faute);
+    const FAUTE: Option<fn(&str) -> Option<socle::forme::PhraseQuiCite>> = Some(socle::pays::PaysHorsDuSystemePostal::faute);
     const RANGER: Option<fn(&str) -> String> = Some(socle::pays::CodePays::rangee);
 }
 /// Une liste (des jours de la semaine, des etablissements) est une structure.
@@ -2520,7 +2517,7 @@ macro_rules! fiche {
                 for (k, lu) in o.chacune::<$ch>(lue, "case", "valeur") {
                     let Some(d) = cases.iter().find(|d| d.cle.nom() == k) else {
                         let connues: Vec<&str> = cases.iter().map(|d| d.cle.nom()).collect();
-                        return Err(socle::echec::refus(format!("la case « {} » n'existe pas dans la fiche {} ; ses cases sont : {}", k, fiche, connues.join(", "))));
+                        return Err(socle::echec::refus(socle::cite!("la case « {} » n'existe pas dans la fiche {} ; ses cases sont : {}", k, fiche, connues.join(", "))));
                     };
                     match lu {
                         Ok(ch) => <$datee as FicheDatee>::appliquer(&mut plate, ch),
@@ -4551,13 +4548,13 @@ pub type Spectacles = FichierDeFiches<IdSpectacle, FicheSpectacleDatee>;
 /// Le refus des fiches d'une compagnie dont la structure ne se lit pas (`mur::lire_fiche_posee`) : quelles fiches, et le
 /// seul geste qui reste, le bouton « Un problème, une idée ? » de la page (`js/filet.js`). Ni le nom du fichier, ni
 /// celui d'une case, ni le detail technique : ils vont a part.
-pub fn refus_de_fiche_posee(nom: NomDeFiche) -> String {
+pub fn refus_de_fiche_posee(nom: NomDeFiche) -> socle::forme::PhraseQuiCite {
     let quelles = match nom {
         NomDeFiche::Entreprise => "La fiche de l'employeur ne se lit pas : elle n'a",
         NomDeFiche::Salarie => "Les fiches des salariés ne se lisent pas : elles n'ont",
         NomDeFiche::Spectacle => "Les fiches des spectacles ne se lisent pas : elles n'ont",
     };
-    format!("{} pas l'écriture que le logiciel connaît. Le dire au développeur par « Un problème, une idée ? ».", quelles)
+    socle::forme::PhraseQuiCite::mots(quelles).puis_mots(" pas l'écriture que le logiciel connaît. Le dire au développeur par « Un problème, une idée ? ».")
 }
 
 /// LA LECTURE D'UN FICHIER DE LA CONFIGURATION ECRIT COMME UNE FICHE (les organismes, les rubriques de la compagnie),
@@ -4569,12 +4566,11 @@ pub fn lire_fichier<T: DeserializeOwned>(chemin: &std::path::Path, fichier: &str
 /// Le refus d'une fiche qui ne se lit pas : le fichier, le chemin de la valeur (la cle de la fiche d'un salarie ou d'un
 /// spectacle, sa case, le rang de la valeur datee : « FULLER.nir_cle[0].valeur »), ce qui ne va pas (la phrase du type
 /// qui la refuse), et quoi faire.
-fn refus_de_fiche(fichier: &str, chemin: &str, detail: &str) -> String {
-    let ou = if chemin.is_empty() { String::new() } else { format!(", à « {} »", chemin) };
-    format!(
-        "{}{} ne se lit pas : {}. Ce fichier a été écrit par une version précédente du logiciel ou à la main : ajouter la \
+fn refus_de_fiche(fichier: &str, chemin: &str, detail: &socle::forme::PhraseQuiCite) -> socle::forme::PhraseQuiCite {
+    let debut = if chemin.is_empty() { socle::cite!("{} ne se lit pas : ", fichier) } else { socle::cite!("{}, à « {} » ne se lit pas : ", fichier, chemin) };
+    debut.puis(detail.clone()).puis_mots(
+        ". Ce fichier a été écrit par une version précédente du logiciel ou à la main : ajouter la \
 compagnie à nouveau (« Ajouter une compagnie », d'un logiciel précédent) ou corriger cette clé ou sa valeur dans le fichier.",
-        fichier, ou, detail
     )
 }
 

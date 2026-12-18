@@ -108,7 +108,7 @@ pub fn compte_du_salarie(
 /// qu'elle demande. La meme phrase pour l'aide et l'avertissement.
 fn palier_qui_ne_se_compte_pas(m: &droit::minima::MinimumDeLAnnexe) -> Echec {
     socle::echec::cle(
-        format!("Le minimum ({}) dépend des heures par semaine du contrat, que l'engagement ne dit pas : les écrire dans la case « Heures par mois ».", m.dit()),
+        socle::cite!("Le minimum ({}) dépend des heures par semaine du contrat, que l'engagement ne dit pas : les écrire dans la case « Heures par mois ».", m.dit()),
         "quotite_contrat",
     )
     .reclasser(socle::echec::Classe::CaseExigee)
@@ -243,7 +243,7 @@ impl SalarieDuMinimum<'_> {
         if let Some(a) = c.anciennete {
             let Some(depuis) = a.champ.dans(self.fiche.metier.ouvrir(&self.par_la_grille)) else {
                 return Err(socle::echec::cle(
-                    format!(
+                    socle::cite!(
                         "La fiche de {} ne dit pas la date d'où se compte son ancienneté, et un minimum de la convention en dépend : il change après {} ans. La dire sur sa fiche.",
                         crate::qui_de(self.fiche)?,
                         a.ans.ans_revolus_dits()
@@ -789,7 +789,7 @@ impl<'a> Cx<'a> {
     fn echelon_3090(&self) -> R<(usize, String)> {
         let Some(depuis) = self.fiche.metier.ouvrir(&self.par_la_grille).poste_depuis.dite() else {
             return Err(socle::echec::cle(
-                format!(
+                socle::cite!(
                     "La fiche de {} ne dit pas depuis quand ce poste est le sien, et le minimum de la grille administrative de la 3090 en dépend : un échelon de plus après 5, 10, 15 et 20 ans dans l'entreprise et la fonction. Le dire sur sa fiche (« Dans ce poste depuis »).",
                     crate::qui_de(self.fiche)?
                 ),
@@ -823,7 +823,7 @@ impl<'a> Cx<'a> {
             (echelons[0], "sans échelon".to_string())
         } else {
             let (echelon, d_ou) = self.echelon_3090()?;
-            let montant = *echelons.get(echelon.min(echelons.len()) - 1).ok_or_else(|| refus(socle::fichiers::trop_courte(&format!("l'échelon {} du niveau {}", echelon, niveau))))?;
+            let montant = *echelons.get(echelon.min(echelons.len()) - 1).ok_or_else(|| refus(socle::fichiers::trop_courte(socle::cite!("l'échelon {} du niveau {}", echelon, niveau))))?;
             (montant, d_ou)
         };
         let heures_du_mois = heures_mensuelles(t3090, "3090")?;
@@ -902,7 +902,7 @@ fn echelons_administratifs<'g>(grille: &'g Convention, niveau: &CleDeGrille) -> 
     let communes = grille.clauses_communes.as_ref().ok_or_else(|| manque("3090.clauses_communes"))?;
     match communes.administratifs_mensuel_echelons.du_niveau(niveau) {
         None => Ok(None),
-        Some(v) if v.is_empty() => Err(refus(socle::fichiers::trop_courte(&format!("les échelons du niveau {}", niveau)))),
+        Some(v) if v.is_empty() => Err(refus(socle::fichiers::trop_courte(socle::cite!("les échelons du niveau {}", niveau)))),
         Some(v) => Ok(Some(v.as_slice())),
     }
 }
@@ -1832,7 +1832,7 @@ impl CeQueFixeAuMetier {
         }
         let mensuel = *echelons_administratifs(grille, niveau)?
             .and_then(|v| v.first())
-            .ok_or_else(|| refus(socle::fichiers::trop_courte(&format!("les échelons du niveau {}", niveau))))?;
+            .ok_or_else(|| refus(socle::fichiers::trop_courte(socle::cite!("les échelons du niveau {}", niveau))))?;
         let quoi = format!("Grille des emplois administratifs et commerciaux, {}, échelon 1", niveau.as_str().replace('_', " "));
         if !par_heure {
             return Ok(Some((quoi, mensuel)));

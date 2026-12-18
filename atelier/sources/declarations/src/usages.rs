@@ -205,7 +205,7 @@ pub fn verifier(texte: &str, nature: NatureDeLaDeclaration, norme: &Norme) -> R<
         })
         .collect();
     Err(refus_avec(
-        format!(
+        socle::cite!(
             "Rubrique(s) que la nature {} ({}) n'admet pas -- anomalie bloquante CST-04, le fichier ne declarerait rien :\n{}\n  Tableau des usages du cahier technique NEODeS.",
             nature,
             libelle,

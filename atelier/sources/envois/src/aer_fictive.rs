@@ -57,7 +57,7 @@ const BLANC: &str = "#FFFFFF";
 
 /// Une rubrique que la DSN doit porter (`quoi` la dit en mots, `rubrique` va a part).
 fn exigee<'a, T>(v: &'a Option<T>, quoi: &str, rubrique: droit::natures::RubriqueDeLaNorme) -> R<&'a T> {
-    v.as_ref().ok_or_else(|| socle::echec::cle(format!("La DSN ne dit pas {}.", quoi), &rubrique.to_string()))
+    v.as_ref().ok_or_else(|| socle::echec::cle(socle::cite!("La DSN ne dit pas {}.", quoi), &rubrique.to_string()))
 }
 
 /// Le contrat releve-t-il de l'attestation Cinema Spectacle ? Ce que France Travail lit de la DSN : un CDD (40.007 = 02)
@@ -107,8 +107,8 @@ fn nature_declaree(c: &ContratDeclare) -> R<droit::natures::NatureDeContrat> {
         [n] => Ok(*n),
         _ => Err(socle::echec::cle(
             match c.motif_recours {
-                Some(m) => format!("La DSN déclare un contrat de nature {} (motif de recours {}) qu'aucune nature de contrats-base.json ne dit seule.", code, m),
-                None => format!("La DSN déclare un contrat de nature {} sans motif de recours, qu'aucune nature de contrats-base.json ne dit seule.", code),
+                Some(m) => socle::cite!("La DSN déclare un contrat de nature {} (motif de recours {}) qu'aucune nature de contrats-base.json ne dit seule.", code, m),
+                None => socle::cite!("La DSN déclare un contrat de nature {} sans motif de recours, qu'aucune nature de contrats-base.json ne dit seule.", code),
             },
             "S21.G00.40.007",
         )),
@@ -624,9 +624,9 @@ pub fn archive(ctx: &Contexte, dsn: &[u8], mois: socle::mois::Mois, edite_le: Jo
     let mut z = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
     let options = zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated);
     for (nom, octets) in &pdfs {
-        z.start_file(nom.as_str(), options).map_err(|e| refus(e.to_string()))?;
-        z.write_all(octets).map_err(|e| refus(e.to_string()))?;
+        z.start_file(nom.as_str(), options).map_err(|e| refus(socle::forme::PhraseQuiCite::citee(e.to_string())))?;
+        z.write_all(octets).map_err(|e| refus(socle::forme::PhraseQuiCite::citee(e.to_string())))?;
     }
-    Ok(Some(z.finish().map_err(|e| refus(e.to_string()))?.into_inner()))
+    Ok(Some(z.finish().map_err(|e| refus(socle::forme::PhraseQuiCite::citee(e.to_string())))?.into_inner()))
 }
 

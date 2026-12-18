@@ -82,7 +82,7 @@ impl Veille {
             match routes::gestes::ouverture::etape_en_cours(&self.racine) {
                 Ok(Some(e)) => (Some(e.etape), e.progression),
                 Ok(None) => (None, None),
-                Err(e) => (Some(e.phrase), None),
+                Err(e) => (Some(e.phrase.dite()), None),
             }
         } else {
             (None, None)
@@ -94,29 +94,29 @@ impl Veille {
     pub fn etat(&self) -> EtatDeLaVeille {
         let (dernier, illisible) = match routes::gestes::ouverture::derniere_ouverture(&self.racine) {
             Ok(t) => (t, None),
-            Err(e) => (None, Some(e.phrase)),
+            Err(e) => (None, Some(e.phrase.dite())),
         };
         // Un marqueur qui ne se lit pas ne dit pas si les envois sont joues : le bandeau les dit vrais, et l'erreur le dit.
         let (fictive, marqueur) = match compagnie::bridage::branchement(&self.racine) {
             Ok(b) => (b.joue(), None),
-            Err(e) => (false, Some(e.phrase)),
+            Err(e) => (false, Some(e.phrase.dite())),
         };
         // Ce qui manque, dit tel que le coffre le voit maintenant : un coffre qui ne se lit pas le dit dans l'erreur.
         let (a_poser, coffre) = match acces_a_poser(&self.racine, dernier.as_ref()) {
             Ok(a) => (a, None),
-            Err(e) => (Vec::new(), Some(e.phrase)),
+            Err(e) => (Vec::new(), Some(e.phrase.dite())),
         };
         // Ce qui persiste de la sauvegarde, vrai maintenant : un coffre ou un jeton dont la date ne se lit pas le dit dans
         // l'erreur.
         let (souci, jeton) = match souci_de_la_sauvegarde(&self.racine, dernier.as_ref()) {
             Ok(s) => (s, None),
-            Err(e) => (None, Some(e.phrase)),
+            Err(e) => (None, Some(e.phrase.dite())),
         };
         // La main sur le Drive trouvee ailleurs : le geste qui la prend ; un index ou un coffre qui ne se lit pas le dit dans
         // l'erreur.
         let (main, index) = match main_a_prendre(&self.racine) {
             Ok(m) => (m, None),
-            Err(e) => (None, Some(e.phrase)),
+            Err(e) => (None, Some(e.phrase.dite())),
         };
         let erreur = [tenu(&self.erreur).clone(), illisible, marqueur, coffre, jeton, index].into_iter().flatten().next();
         let EtapeDeLaVeille { en_cours, sauvegarde_en_cours, etape, .. } = self.etape();
@@ -217,7 +217,7 @@ impl Veille {
         let racine = self.racine.clone();
         routes::fil_de_routes(move || {
             if let Err(e) = routes::marche(|| routes::drive::lire_pour_la_session(&racine)) {
-                compagnie::diagnostic::noter_moteur(&format!("La lecture du Drive à l'ouverture n'a pas eu lieu : {}", e.phrase));
+                compagnie::diagnostic::noter_moteur(&format!("La lecture du Drive à l'ouverture n'a pas eu lieu : {}", e.phrase.masquee()));
             }
         });
         let v = self.clone();
@@ -282,7 +282,7 @@ impl Veille {
         if let Some(s) = due {
             let erreur = match s.charge() {
                 Ok(c) => route(&self.racine, s.route(), &c).en_refus().err().map(|r| r.phrase),
-                Err(e) => Some(e.phrase),
+                Err(e) => Some(e.phrase.dite()),
             };
             if let Some(e) = erreur {
                 *tenu(&self.erreur) = Some(e);

@@ -192,8 +192,8 @@ fn depend_de_ses_retours(l: &Ligne) -> Option<bool> {
 }
 
 /// La phrase d'un journal qui ne se lit pas, sa ligne nommee.
-fn abime(n: usize) -> String {
-    format!("Le journal des envois de la compagnie ne se lit pas : sa ligne {} est abîmée.", n)
+fn abime(n: usize) -> socle::forme::PhraseQuiCite {
+    socle::cite!("Le journal des envois de la compagnie ne se lit pas : sa ligne {} est abîmée.", n)
 }
 
 /// Le refus du journal `p` dont la ligne `n` ne se lit pas : la phrase dit ce qui ne va pas (`quoi`), le chemin va a
@@ -287,7 +287,7 @@ impl Tenu {
 /// L'enregistrement de la ligne `n` du fichier `p`, lu strictement.
 fn lire_enregistrement(texte: &[u8], p: &Path, n: usize) -> R<Enregistrement> {
     let texte = std::str::from_utf8(texte).map_err(|_| abime_a(p, n, "elle n'est pas du texte"))?;
-    socle::forme::lire_texte(texte, &abime(n)).map_err(|e| e.au_fichier(p))
+    socle::forme::lire_texte(texte, "ne se lit pas.").map_err(|e| e.reformuler(|_| abime(n)).au_fichier(p))
 }
 
 /// Un compte rendu d'organisme de plus, ou ce qu'il apporte au meme (sa nature, sa publication) deja range.
@@ -401,7 +401,7 @@ pub fn ne_garder_que(racine: &Path, garder: impl Fn(&Ligne) -> bool) -> R<()> {
             (None, None, None) | (None, Some(_), None) | (Some(_), None, None) => false,
         };
         if garde {
-            texte.push_str(std::str::from_utf8(l).map_err(|x| refus(x.to_string()))?);
+            texte.push_str(std::str::from_utf8(l).map_err(|x| refus(socle::forme::PhraseQuiCite::citee(x.to_string())))?);
             texte.push('\n');
         }
     }
@@ -755,7 +755,7 @@ pub fn dernier_ordre_des_signalements(racine: &Path) -> R<Option<droit::natures:
         }
         let sans_ordre = || {
             socle::echec::refus_avec(
-                format!(
+                socle::cite!(
                     "Le journal des envois note le signalement reel du {} sans son numero d'ordre, lu en S20.G00.05.004 du fichier envoye. Le numero d'ordre d'un signalement ne se remet jamais a zero (cahier technique DSN, p. 136) : sans lui, le suivant ne se numerote pas. Le signaler au developpeur. Rien n'est ecrit.",
                     e.quand,
                 ),

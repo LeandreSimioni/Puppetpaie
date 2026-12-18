@@ -402,7 +402,7 @@ pub fn inventaire(racine: &Path) -> Result<(Vec<(CheminRelatif, Etat)>, usize), 
         let Some(date) = socle::paris::mtime(&m) else {
             return Err(ErreurGoogle::nouvelle(
                 Classe::Disque,
-                format!("{} est daté hors du calendrier (années 1 à 9999) : régler la date du fichier.", socle::date::repr_texte(&complet.display().to_string())),
+                socle::cite!("{} est daté hors du calendrier (années 1 à 9999) : régler la date du fichier.", socle::date::repr_texte(&complet.display().to_string())),
             ));
         };
         trouves.push((relatif, Etat { octets: Octets::du_disque(&m), mtime: date.a_la_seconde() }));
@@ -769,7 +769,7 @@ pub const PRENDRE_LA_MAIN_OU: &str = "« Prendre la main » (Configuration › L
 pub fn main_illisible_dite(e: &socle::echec::Echec) -> String {
     match e.a_part.as_ref().and_then(socle::echec::APart::lieu).and_then(|l| l.detail.as_ref()) {
         Some(d) => format!("{} ({})", e.phrase, d),
-        None => e.phrase.clone(),
+        None => e.phrase.dite(),
     }
 }
 

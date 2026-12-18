@@ -168,7 +168,7 @@ fn echanger(racine: &Path, cache: &Path, incidents: Vec<String>) -> Recuperation
     let pas_echangee = |e: std::io::Error, p: &Path| {
         Recuperation::PasEchangee(socle::echec::erreur(
             Classe::Disque,
-            format!("Le dossier de la compagnie ne s'échange pas avec ce qui est revenu du Drive ({}) : la compagnie n'a pas changé. « Prendre la main » de nouveau le refait, quand rien ne le tient plus.", socle::fichiers::panne_fichier(&e, p)),
+            socle::cite!("Le dossier de la compagnie ne s'échange pas avec ce qui est revenu du Drive ({}) : la compagnie n'a pas changé. « Prendre la main » de nouveau le refait, quand rien ne le tient plus.", socle::fichiers::panne_fichier(&e, p)),
         ))
     };
     if let Err(e) = std::fs::rename(racine, &ancienne) {
@@ -179,7 +179,7 @@ fn echanger(racine: &Path, cache: &Path, incidents: Vec<String>) -> Recuperation
         if let Err(retour) = std::fs::rename(&ancienne, racine) {
             return Recuperation::PasEchangee(socle::echec::erreur(
                 Classe::Disque,
-                format!("Le dossier de la compagnie ne s'échange pas, et ne revient pas à sa place ({}) : relancer le logiciel l'y remet.", socle::fichiers::panne_fichier(&retour, &ancienne)),
+                socle::cite!("Le dossier de la compagnie ne s'échange pas, et ne revient pas à sa place ({}) : relancer le logiciel l'y remet.", socle::fichiers::panne_fichier(&retour, &ancienne)),
             ));
         }
         return pas_echangee(e, cache);
@@ -207,12 +207,12 @@ pub fn reparer_un_echange_coupe(porteur: &Path) -> R<(Vec<String>, Vec<String>)>
         if socle::fichiers::present(&racine)? {
             match socle::fichiers::effacer(&ancienne) {
                 Ok(()) => faits.push(format!("Ancienne copie d'une compagnie reprise du Drive effacée : {}.", ancienne.display())),
-                Err(x) => resistent.push(x.phrase),
+                Err(x) => resistent.push(x.phrase.dite()),
             }
         } else {
             match std::fs::rename(&ancienne, &racine) {
                 Ok(()) => faits.push(format!("Compagnie remise à sa place après une reprise du Drive coupée : {}.", racine.display())),
-                Err(x) => resistent.push(socle::fichiers::panne_fichier(&x, &ancienne)),
+                Err(x) => resistent.push(socle::fichiers::panne_fichier(&x, &ancienne).dite()),
             }
         }
     }

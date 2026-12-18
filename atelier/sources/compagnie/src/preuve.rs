@@ -114,7 +114,7 @@ fn refus_atelier(ctx: &Contexte, _preuve: Option<&Preuve>, _demande: &DemandeDuM
     if crate::bridage::branchement(&ctx.racine)?.joue() {
         return Ok("fictive".into());
     }
-    Err(erreur(Classe::ActeReelRefuse, envois::redirection::REFUS_ACTE_REEL.to_string()))
+    Err(erreur(Classe::ActeReelRefuse, envois::redirection::REFUS_ACTE_REEL))
 }
 
 #[cfg(not(feature = "atelier"))]
@@ -154,9 +154,9 @@ pub fn motdepasse_organisme(ctx: &Contexte, service: &str, ouverture: Option<&so
     if !coffre.disponible(service)? {
         // L'organisme se nomme comme l'ecran des mots de passe le nomme (`coffre::SERVICES`).
         let Some(s) = crate::coffre::SERVICES.iter().find(|s| s.nom == service) else {
-            return Err(erreur(Classe::DefautDuLogiciel, format!("Défaut du logiciel : le service « {} » n'est pas au coffre.", service)));
+            return Err(erreur(Classe::DefautDuLogiciel, socle::cite!("Défaut du logiciel : le service « {} » n'est pas au coffre.", service)));
         };
-        return Err(erreur(Classe::Refuse, format!("Le mot de passe {} n'est pas posé : le poser dans Configuration › Mots de passe. Rien n'est parti.", s.libelle)));
+        return Err(erreur(Classe::Refuse, socle::cite!("Le mot de passe {} n'est pas posé : le poser dans Configuration › Mots de passe. Rien n'est parti.", s.libelle)));
     }
     coffre.lire(service, crate::coffre::DEPOT, true, ouverture)
 }

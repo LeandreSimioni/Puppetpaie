@@ -562,24 +562,27 @@ fn indemnites_des_jours(imp: &ArretSaisi, origine: Origine, arret: &Periode, abs
 }
 
 /// Le refus d'un mois dont les indemnites d'un arret ne sont pas dites : une saisie a finir (`IJ_A_DIRE`).
-fn refus_des_indemnites(qui: &str, mois: Mois, arret: &Periode, majoree: bool) -> String {
-    format!(
-        "{} : les indemnités journalières de {} (l'arrêt du {} au {}){} : le montant par jour{}, brut puis net de CSG et \
-CRDS : celui du relevé de la CPAM ou le montant de principe proposé. Le maintien de salaire s'en déduit ; rien n'est \
-calculé.",
+fn refus_des_indemnites(qui: &str, mois: Mois, arret: &Periode, majoree: bool) -> socle::forme::PhraseQuiCite {
+    socle::cite!(
+        "{} : les indemnités journalières de {} (l'arrêt du {} au {})",
         qui,
         mois.libelle(Graphie::Accentuee),
         arret.debut().jj_mm_aaaa(),
-        arret.fin().jj_mm_aaaa(),
-        IJ_A_DIRE,
-        if majoree { " à partir du 29e jour (80 %)" } else { "" }
+        arret.fin().jj_mm_aaaa()
+    )
+    .puis_mots(IJ_A_DIRE)
+    .puis_mots(" : le montant par jour")
+    .puis_mots(if majoree { " à partir du 29e jour (80 %)" } else { "" })
+    .puis_mots(
+        ", brut puis net de CSG et CRDS : celui du relevé de la CPAM ou le montant de principe proposé. Le maintien de \
+salaire s'en déduit ; rien n'est calculé.",
     )
 }
 
 /// CE QUI MANQUE AU MOIS `mois` D'UN ENGAGEMENT PAYE AU MOIS POUR SE CALCULER, lu sans calculer : les indemnites
 /// journalieres d'un arret qui ouvre le maintien (le refus que `ajouter` donnerait). Un engagement valide en manque
 /// quand un arret vient apres sa validation : l'ecran le montre a completer.
-pub fn indemnites_a_dire(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, carte: &crate::saisie::Carte, mois: Mois) -> R<Option<String>> {
+pub fn indemnites_a_dire(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, carte: &crate::saisie::Carte, mois: Mois) -> R<Option<socle::forme::PhraseQuiCite>> {
     let nat = carte.nature_lue()?;
     // Un contrat sans date de debut ecrite ne se designe pas : aucun imprevu ne peut le nommer (S21.G00.40.001).
     let (Some(contrat), Some(salarie)) = (carte.contrat()?, carte.salarie.as_ref()) else { return Ok(None) };

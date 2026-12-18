@@ -449,7 +449,7 @@ fn deux_rangs(texte: &str, largeur: usize, quoi: &str) -> R<[String; 2]> {
 /// Une quantite au centieme, « 1 234,50 », comme les cumuls l'impriment : son ecriture au centime
 /// (`grandeurs::ecrit::centimes`), a la francaise.
 fn fr_quantite<G: socle::grandeurs::Grandeur>(g: G) -> R<String> {
-    let t = socle::grandeurs::ecrit::centimes::texte(g).map_err(refus)?;
+    let t = socle::grandeurs::ecrit::centimes::texte(g).map_err(|e| refus(socle::forme::PhraseQuiCite::citee(e)))?;
     Ok(match t.strip_prefix('-') {
         Some(t) => a_la_francaise(t, true),
         None => a_la_francaise(&t, false),
@@ -539,8 +539,8 @@ fn calculer(b: &Bulletin, avant: &Cumuls) -> R<Calcule> {
         let dates: Vec<Jour> = jours_travailles.iter().copied().collect();
         droit::plafond::plafond_urssaf(&b.periode, jetons(&b.statut).concat() == "artiste", &resoudre, &dates)
     }
-    .map_err(|m| m.reformuler(|p| format!("bulletin {} : {}", b.rang, p)))?;
-    let assiette_csg = assiette_csg(brut, plafond, b.periode.fin().annee()).map_err(|m| m.reformuler(|p| format!("bulletin {} : {}", b.rang, p)))?;
+    .map_err(|m| m.reformuler(|p| socle::cite!("bulletin {} : {}", b.rang, p)))?;
+    let assiette_csg = assiette_csg(brut, plafond, b.periode.fin().annee()).map_err(|m| m.reformuler(|p| socle::cite!("bulletin {} : {}", b.rang, p)))?;
     let mut cotisations = Vec::new();
     let (mut total_e, mut total_s, mut csg_non_deductible) = (Montant::ZERO, Montant::ZERO, Montant::ZERO);
     for (cle, base, ei, si, ep, sp) in COTISATIONS.iter().copied().filter(|_| b.paie.is_none()) {
@@ -1169,7 +1169,7 @@ pub fn remplir(mut d: DescriptionLue, compagnie: &Path) -> R<DescriptionLue> {
         let mois = b.fin.mois_civil();
         // La paie dont les dates contiennent la periode du bulletin : celles du contrat d'un mois que la DSN declare (un
         // permanent, de son debut et sans fin : `routes::importation::bulletins`), celles du bulletin sinon.
-        let periode = socle::date::Periode::du_au(b.debut, b.fin).map_err(|m| m.reformuler(|p| format!("{} : {}", ou, p)))?;
+        let periode = socle::date::Periode::du_au(b.debut, b.fin).map_err(|m| m.reformuler(|p| socle::cite!("{} : {}", ou, p)))?;
         let siennes: Vec<&engagement::importe::Importe> = importes
             .iter()
             .filter(|i| i.paies().get(&mois).is_some_and(|p| p.nir.as_deref() == Some(nir) && p.periode.and_then(|o| o.croise(&periode)) == Some(periode)))
@@ -1177,7 +1177,7 @@ pub fn remplir(mut d: DescriptionLue, compagnie: &Path) -> R<DescriptionLue> {
         let [imp] = siennes.as_slice() else {
             return Err(refus!("{} : {} paie(s) importée(s) de ce salarié, de ce mois et de cette période dans {}, il en faut une", ou, siennes.len(), compagnie.display()));
         };
-        let paie = engagement::ecarts::calculee(&ctx.lu, ctx.aujourdhui, &porte, imp, mois, None, rien_n_attend).map_err(|m| m.reformuler(|p| format!("{} : ce moteur ne calcule pas sa paie : {}", ou, p)))?;
+        let paie = engagement::ecarts::calculee(&ctx.lu, ctx.aujourdhui, &porte, imp, mois, None, rien_n_attend).map_err(|m| m.reformuler(|p| socle::cite!("{} : ce moteur ne calcule pas sa paie : {}", ou, p)))?;
         let Some(taux) = droit::pas::TauxDePas::du_taux(b.taux_pas) else {
             return Err(refus!("{} : `taux_pas` {} n'est pas un taux de PAS", ou, socle::grandeurs::ecrit::sans_zero::dit(b.taux_pas)));
         };

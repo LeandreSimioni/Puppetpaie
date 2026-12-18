@@ -281,7 +281,7 @@ impl crate::enveloppe::Dite for IdentiteRepondue {
     }
 }
 
-fn refus(m: impl Into<String>) -> socle::echec::Echec {
+fn refus(m: impl Into<socle::forme::PhraseQuiCite>) -> socle::echec::Echec {
     erreur(Classe::Refuse, m)
 }
 
@@ -292,7 +292,7 @@ fn refus(m: impl Into<String>) -> socle::echec::Echec {
 pub(crate) fn repondre(ctx: &Contexte, charge: &ChargeIdentite) -> R<IdentiteRepondue> {
     let (nir, cle) = (&charge.nir, &charge.salarie);
     let Some(fiche) = ctx.salaries.get(cle) else {
-        return Err(refus(format!("Aucune fiche de salarié « {} » : rien n'a été écrit.", cle)));
+        return Err(refus(socle::cite!("Aucune fiche de salarié « {} » : rien n'a été écrit.", cle)));
     };
     let qui = nom_de(cle, &fiche.champs);
     let mut repondues = pas_la_meme(&ctx.racine)?;
@@ -303,15 +303,15 @@ pub(crate) fn repondre(ctx: &Contexte, charge: &ChargeIdentite) -> R<IdentiteRep
                 Phrase::fixe("Cette fiche porte déjà ce numéro de sécurité sociale : rien ne change.")
             } else {
                 if fiche.nir.dite().is_some() {
-                    return Err(refus(format!("La fiche de {} a déjà un autre numéro de sécurité sociale : ce n'est pas la personne que la DSN déclare. Rien n'a été écrit.", qui)));
+                    return Err(refus(socle::cite!("La fiche de {} a déjà un autre numéro de sécurité sociale : ce n'est pas la personne que la DSN déclare. Rien n'a été écrit.", qui)));
                 }
                 if let Some((autre, f)) = ctx.salaries.iter().find(|(_, s)| s.nir.dite() == Some(nir)) {
-                    return Err(refus(format!("Ce numéro de sécurité sociale est déjà sur la fiche de {} : rien n'a été écrit.", nom_de(autre, &f.champs))));
+                    return Err(refus(socle::cite!("Ce numéro de sécurité sociale est déjà sur la fiche de {} : rien n'a été écrit.", nom_de(autre, &f.champs))));
                 }
                 // La reponse repond a une question : le NIR est celui d'un individu qu'une DSN reprise ou a reprendre
                 // declare, et qui ressemble a la fiche.
                 if !declare_et_ressemble(ctx, nir, &fiche.champs)? {
-                    return Err(refus(format!(
+                    return Err(refus(socle::cite!(
                         "Aucune DSN reprise ni aucune DSN de la boîte de l'import ne déclare, sous ce numéro de sécurité sociale, une personne qui ressemble à {} : rien n'a été écrit.",
                         qui
                     )));
@@ -321,7 +321,7 @@ pub(crate) fn repondre(ctx: &Contexte, charge: &ChargeIdentite) -> R<IdentiteRep
                 // qui s'est ecrit.
                 let ecrit = crate::importation::fiches::completer_fiche(ctx, &FicheNommee::Salarie(cle.clone()), &FicheProposee::Salarie(champs))?;
                 if !matches!(&ecrit, FicheProposee::Salarie(c) if c.nir.is_some()) {
-                    return Err(refus(format!(
+                    return Err(refus(socle::cite!(
                         "La case du numéro de sécurité sociale de la fiche de {} n'est pas vide : rien n'a été écrit. Dites son numéro dans sa fiche, puis relancez l'import.",
                         qui
                     )));
@@ -335,7 +335,7 @@ pub(crate) fn repondre(ctx: &Contexte, charge: &ChargeIdentite) -> R<IdentiteRep
         }
         ReponseDIdentite::Autre => {
             if fiche.nir.dite() == Some(nir) {
-                return Err(refus(format!("La fiche de {} porte ce numéro de sécurité sociale : c'est la personne que la DSN déclare. Rien n'a été écrit.", qui)));
+                return Err(refus(socle::cite!("La fiche de {} porte ce numéro de sécurité sociale : c'est la personne que la DSN déclare. Rien n'a été écrit.", qui)));
             }
             if !repondues.contains(&paire) {
                 repondues.push(paire);

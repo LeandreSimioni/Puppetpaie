@@ -57,16 +57,16 @@ pub fn jour_de_l_avenant(avant: Option<TermesDAvant>, date_modification: Option<
     let dits = [avant.salaire_mensuel, avant.quotite_contrat];
     if let Some((k, _)) = TERMES_D_AVANT.iter().zip(dits).find(|(_, dit)| !dit) {
         return Err(socle::echec::cle(
-            format!("{} : l'avenant ne dit pas tous les termes d'avant ; la période d'avant se paie sur le salaire et la durée du travail d'alors, les deux.", qui),
+            socle::cite!("{} : l'avenant ne dit pas tous les termes d'avant ; la période d'avant se paie sur le salaire et la durée du travail d'alors, les deux.", qui),
             &format!("avant.{}", k),
         ));
     }
     let Some(j) = date_modification else {
-        return Err(socle::echec::cle(format!("{} : l'avenant ne dit pas quand il prend effet : remplir « À partir de » dans « Modifier l'engagement ».", qui), "date_modification"));
+        return Err(socle::echec::cle(socle::cite!("{} : l'avenant ne dit pas quand il prend effet : remplir « À partir de » dans « Modifier l'engagement ».", qui), "date_modification"));
     };
     if j <= payee.debut() || !payee.contient(&j) {
         return Err(socle::echec::cle(
-            format!(
+            socle::cite!(
                 "{} : l'avenant prend effet le {}, hors de la période payée du {} au {} : il ne la coupe pas ; un avenant au premier jour de la période se paie sur les termes de la saisie, tout le mois.",
                 qui,
                 j.jj_mm_aaaa(),

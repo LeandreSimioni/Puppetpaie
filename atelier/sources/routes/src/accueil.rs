@@ -451,8 +451,8 @@ pub fn liste(inst: &std::path::Path) -> R<Liste> {
     let (catalogue, sans_catalogue) = match compagnies::fictives_du_catalogue() {
         Ok(c) => (c, None),
         Err(e) => {
-            socle::echec::noter_echec(e.classe, &e.en_lignes());
-            (Vec::new(), Some(e.phrase))
+            socle::echec::noter_echec(e.classe, &e.phrase);
+            (Vec::new(), Some(e.phrase.dite()))
         }
     };
     for f in catalogue {
@@ -544,8 +544,8 @@ pub fn ajouter_venant(inst: &Path, nom: &str, venue: Venue) -> R<Compagnie> {
     let mut plate = droit::fiche::ChampsEntreprise { nom_affichage: Some(nom.clone()), ..Default::default() };
     let fautes = <droit::fiche::FicheEntrepriseDatee as crate::fiches::SorteDeFiche>::deriver(&mut plate, false, &|_| true)?;
     if let Some(f) = fautes.first() {
-        let p = socle::forme::PhraseQuiCite::mots(format!("{} : ", droit::contexte::ENTREPRISE)).puis(f.phrase.clone());
-        return Err(crate::enveloppe::APart::default().refus_qui_cite(None, p));
+        let p = socle::cite!("{} : ", droit::contexte::ENTREPRISE).puis(f.phrase.clone());
+        return Err(socle::echec::noter_et(None, p));
     }
     // Toute la configuration est datee (`droit::fiche::dater`) : la premiere valeur vaut de tout temps.
     // Le jour d'ajout : le plus tot des deux jours (Paris, et celui du moteur, en UTC).

@@ -20,14 +20,20 @@ pub trait ListeFermee: Sized + 'static {
 
 /// LE REFUS D'UNE VALEUR QU'UNE LISTE FERMEE N'A PAS, a sa lecture : la meme phrase que la porte dit d'une `enum` que
 /// serde lit (`forme::en_clair`), precedee de ce que la liste nomme (`quoi`) : les valeurs qu'elle a, puis celle qui
-/// est venue (`forme::citee` : une espace en bord ou un retour a la ligne s'y voient).
-pub fn pas_de_la_liste(quoi: &str, valeur: &str, connues: &[&str]) -> String {
-    pas_de_la_liste_citee(quoi, valeur, connues).dite()
-}
-
-/// `pas_de_la_liste`, la valeur venue citee a sa place (`forme::refus_qui_cite`, a la lecture d'une saisie).
-pub fn pas_de_la_liste_citee(quoi: &str, valeur: &str, connues: &[&str]) -> crate::forme::PhraseQuiCite {
-    crate::forme::PhraseQuiCite::mots(format!("{} : on attend {}, pas ", quoi, crate::forme::liste_en_clair(connues))).puis_citee(crate::forme::citee(valeur))
+/// est venue (`forme::citee` : une espace en bord ou un retour a la ligne s'y voient), citee a sa place
+/// (`forme::refus_qui_cite`, a la lecture d'une saisie) ; la liste et ses valeurs sont des mots du logiciel.
+pub fn pas_de_la_liste(quoi: &'static str, valeur: &str, connues: &[&'static str]) -> crate::forme::PhraseQuiCite {
+    use crate::forme::PhraseQuiCite;
+    let mut p = PhraseQuiCite::mots(quoi).puis_mots(" : on attend ");
+    for (i, c) in connues.iter().enumerate() {
+        let avant = match (i, connues.len() - i) {
+            (0, _) => "« ",
+            (_, 1) => " ou « ",
+            _ => ", « ",
+        };
+        p = p.puis_mots(avant).puis_mots(c).puis_mots(" »");
+    }
+    p.puis_mots(", pas ").puis_citee(crate::forme::citee(valeur))
 }
 
 /// LE CODE D'UNE VALEUR QUE SERDE ECRIT EN UN MOT : celui-la meme que sa lecture attend (`socle::ecriture::mot`).

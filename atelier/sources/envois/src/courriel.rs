@@ -52,7 +52,7 @@ pub const DOSSIER_COURRIELS: &str = "courriels-simules";
 
 /// La boite refuse, ou le reseau : un refus de classe `Courriel`. Jamais un mot de passe dedans.
 #[track_caller]
-fn erreur(m: impl Into<String>) -> Echec {
+fn erreur(m: impl Into<socle::forme::PhraseQuiCite>) -> Echec {
     socle::echec::erreur(Classe::Courriel, m)
 }
 
@@ -94,11 +94,11 @@ pub struct Serveurs {
 /// des incidents porte a l'editeur, et dans la memoire des echecs -- comme une panne d'organisme
 /// (`transport::panne_dite`).
 #[track_caller]
-fn dite(phrase: &str, detail: impl std::fmt::Display) -> Echec {
+fn dite(phrase: &'static str, detail: impl std::fmt::Display) -> Echec {
     let detail = detail.to_string();
-    let ne = socle::echec::noter_et(Some(Classe::Courriel), detail.as_str());
+    let ne = socle::echec::noter_et(Some(Classe::Courriel), socle::forme::PhraseQuiCite::citee(detail.clone()));
     let a_part = socle::echec::Lieu { detail: Some(detail), ..socle::echec::Lieu::default() };
-    Echec { phrase: phrase.to_string(), a_part: Some(a_part.into()), ..ne }
+    Echec { phrase: phrase.into(), a_part: Some(a_part.into()), ..ne }
 }
 
 /// LA SORTE D'UN REFUS DE LA BOITE, posee la ou le refus se fabrique (`mot_de_passe_refuse`, `injoignable`) : ce que le
@@ -274,7 +274,7 @@ fn sur_tls(hote: &str, tcp: TcpStream) -> Result<Box<dyn Flux>, String> {
 
 fn ouvrir_tls(hote: &str, port: u16) -> Result<Box<dyn Flux>, RefusDeLaBoite> {
     // En essai, le garde-fou reseau : aucune boite reelle.
-    socle::garde_reseau::directe(hote).map_err(|e| RefusDeLaBoite { echec: e.reformuler(|m| format!("Serveur injoignable : {}", m)).reclasser(Classe::Courriel), sorte: SorteDeRefusDeLaBoite::Injoignable })?;
+    socle::garde_reseau::directe(hote).map_err(|e| RefusDeLaBoite { echec: e.reformuler(|m| socle::cite!("Serveur injoignable : {}", m)).reclasser(Classe::Courriel), sorte: SorteDeRefusDeLaBoite::Injoignable })?;
     let tcp = connecter(hote, port).map_err(injoignable)?;
     Ok(sur_tls(hote, tcp).map_err(tls)?)
 }
@@ -457,10 +457,10 @@ impl<F: Read + Write> Imap<F> {
     /// `UID FETCH <uid> (BODY.PEEK[])` : un message entier, sans le marquer lu.
     pub fn message_brut(&mut self, uid: &str) -> R<Vec<u8>> {
         if uid.is_empty() || !uid.bytes().all(|c| c.is_ascii_digit()) {
-            return Err(erreur(format!("Message {} introuvable.", uid)));
+            return Err(erreur(socle::cite!("Message {} introuvable.",uid)));
         }
         let r = self.commande(&format!("UID FETCH {} (BODY.PEEK[])", uid))?;
-        r.corps.into_iter().next().ok_or_else(|| erreur(format!("Message {} introuvable.", uid)))
+        r.corps.into_iter().next().ok_or_else(|| erreur(socle::cite!("Message {} introuvable.",uid)))
     }
 
     /// `LOGOUT` ; un serveur qui la refuse se dit. Le `* BYE` qui la suit est la reponse attendue, pas un refus : « The
@@ -958,7 +958,7 @@ impl Courriel for Client {
         }
         let (hote, port) = (self.serveurs.smtp.clone(), self.serveurs.port_smtp);
         // En essai, le garde-fou reseau : aucun serveur d'envoi reel.
-        socle::garde_reseau::directe(&hote).map_err(|e| e.reformuler(|m| format!("Serveur injoignable : {}", m)).reclasser(Classe::Courriel))?;
+        socle::garde_reseau::directe(&hote).map_err(|e| e.reformuler(|m| socle::cite!("Serveur injoignable : {}", m)).reclasser(Classe::Courriel))?;
         // Le reseau, hors de la marche (`socle::marche`).
         socle::marche::dehors(|| session_smtp(&hote, port, &self.compte, &self.mot_de_passe, &destinataires, &donnees_du_fil(&brut))).map_err(|a| envoi_refuse(&a))?;
         Ok(ident)
@@ -1041,7 +1041,7 @@ fn message_id_de(brut: &[u8]) -> Option<String> {
 /// `octets` octets des aleas du systeme, en hexadecimal ; un systeme qui n'en donne pas refuse.
 pub fn hexa_au_hasard(octets: usize) -> R<String> {
     let mut o = vec![0u8; octets];
-    socle::temps::aleas(&mut o).map_err(|e| e.reformuler(|p| format!("Le systeme ne donne pas d'aleas : {}.", p)).reclasser(Classe::Courriel))?;
+    socle::temps::aleas(&mut o).map_err(|e| e.reformuler(|p| socle::cite!("Le systeme ne donne pas d'aleas : {}.", p)).reclasser(Classe::Courriel))?;
     Ok(o.iter().map(|c| format!("{:02x}", c)).collect())
 }
 
@@ -1084,7 +1084,7 @@ impl Courriel for BoiteSimulee {
 
     /// La boite simulee ne recoit rien : sa recherche ne trouve aucun message a lire.
     fn message_brut(&mut self, identifiant: &str) -> R<Vec<u8>> {
-        Err(erreur(format!("Message {} introuvable.", identifiant)))
+        Err(erreur(socle::cite!("Message {} introuvable.",identifiant)))
     }
 
     fn fermer(&mut self) -> R<()> {

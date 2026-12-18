@@ -29,7 +29,7 @@ pub fn commande(args: &[socle::ligne::Argument]) -> std::process::ExitCode {
         eprintln!("usage : moteur-atelier formulaire-fiche (sans argument, depuis le dépôt)");
         return ExitCode::from(2);
     }
-    let r = std::env::current_dir().map_err(|e| socle::echec::refus(e.to_string())).and_then(|d| crate::verifier_avant_commit::racine_du_depot(&d)).and_then(|d| ecrire(&d));
+    let r = std::env::current_dir().map_err(|e| socle::echec::refus(socle::forme::PhraseQuiCite::citee(e.to_string()))).and_then(|d| crate::verifier_avant_commit::racine_du_depot(&d)).and_then(|d| ecrire(&d));
     match r {
         Ok(chemin) => {
             println!("Formulaire de « Remplir ma fiche » écrit : {}", chemin.display());

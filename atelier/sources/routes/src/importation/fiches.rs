@@ -116,7 +116,7 @@ pub(crate) fn completer_fiche(ctx: &Contexte, fiche: &FicheNommee, champs: &Fich
 fn completer<F: SorteDeFiche>(ctx: &Contexte, cle: Option<&F::Cle>, champs: &F::Plate) -> R<FicheProposee> {
     let mut contenu = fiches::lire_fichier::<F>(ctx)?;
     let Some(brute) = F::existante(&mut contenu, cle) else {
-        return Err(erreur(Classe::Refuse, format!("La fiche {} {} n'existe plus : rien n'est complete.", F::NOM, cle.map(F::cle_dite).into_iter().collect::<String>())));
+        return Err(erreur(Classe::Refuse, socle::cite!("La fiche {} {} n'existe plus : rien n'est complete.", F::NOM, cle.map(F::cle_dite).into_iter().collect::<String>())));
     };
     let au = brute.au(&ctx.lue_au);
     let mut ecrits = F::Plate::default();

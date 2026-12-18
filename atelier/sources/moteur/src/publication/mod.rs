@@ -78,6 +78,6 @@ fn phrase_publiee(dite: Option<String>) -> String {
 }
 
 /// Le refus d'une commande a qui manquent des options : la phrase, et les options a part.
-fn options_manquantes(phrase: &str, options: &str) -> socle::echec::Echec {
+fn options_manquantes(phrase: &'static str,options: &str) -> socle::echec::Echec {
     socle::echec::refus_avec(phrase, socle::echec::Lieu { detail: Some(options.to_string()), ..Default::default() })
 }

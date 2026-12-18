@@ -590,7 +590,7 @@ fn une_cle_un_versement(b: Base) -> R<Base> {
             if let Some(k) = v.codes81.iter().find(|k| w.codes81.contains(k)) {
                 return Err(socle::echec::erreur(
                     socle::echec::Classe::DefautDuLogiciel,
-                    format!("La table livrée des organismes donne la clé de totalisation {} à deux versements ({} et {}) : le signaler au développeur.", k, v.siret, w.siret),
+                    socle::cite!("La table livrée des organismes donne la clé de totalisation {} à deux versements ({} et {}) : le signaler au développeur.", k, v.siret, w.siret),
                 ));
             }
         }
@@ -1036,7 +1036,7 @@ pub fn ligne(spec: &Attendu, saisi: &[Adhesion]) -> Ligne {
         depuis: spec.depuis,
         jusqu_a: spec.jusqu_a,
         note: net(&spec.note),
-        demande: spec.demande.as_ref().map(|e| e.phrase.clone()),
+        demande: spec.demande.as_ref().map(|e| e.phrase.dite()),
     }
 }
 
@@ -1220,7 +1220,7 @@ pub fn composer(
             }
             return Err(crate::fiche::CaseARemplir::page(crate::fiche::OuRemplir::Organismes).refus(
                 socle::echec::Classe::Refuse,
-                format!(
+                socle::cite!(
                     "{} : la référence du contrat manque. Elle se lit sur la fiche de paramétrage DSN de l'organisme \
 (« référence contrat »).",
                     quoi

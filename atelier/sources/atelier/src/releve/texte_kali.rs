@@ -199,7 +199,7 @@ fn lire_la_base(source: &dyn Source, conteneurs: Vec<IdDila>) -> R<(Vec<Fichiers
         match r {
             Ok(()) => true,
             Err(e) => {
-                panne = Some(e.reformuler(|p| format!("livraison {} : {}", livraisons[i], p)));
+                panne = Some(e.reformuler(|p| socle::cite!("livraison {} : {}", livraisons[i], p)));
                 false
             }
         }
@@ -1026,8 +1026,8 @@ pub fn citations(code: &Path) -> R<Vec<CitationDeConvention>> {
             .to_string_lossy()
             .replace('\\', "/");
         if chemin.extension().is_some_and(|e| e == "json") {
-            let texte = std::str::from_utf8(&octets).map_err(|e| socle::echec::au_chemin(format!("Ce n'est pas du texte ({}).", e), &chemin))?;
-            let textes = socle::forme::textes_du_json(texte, &format!("{} n'est pas du JSON.", rel))?;
+            let texte = std::str::from_utf8(&octets).map_err(|e| socle::echec::au_chemin(socle::cite!("Ce n'est pas du texte ({}).", e), &chemin))?;
+            let textes = socle::forme::textes_du_json(texte, "Ce n'est pas du JSON.").map_err(|e| e.reformuler(|q| socle::cite!("{} : {}", rel, q)))?;
             for t in textes {
                 for m in motif_kaliarti().find_iter(t.texte.as_bytes()) {
                     out.push(CitationDeConvention {

@@ -168,7 +168,7 @@ impl Dite for MessageLu {
 pub(crate) fn noter_lu(ctx: &Contexte, charge: ChargeMessageLu) -> R<MessageLu> {
     let (racine, id) = (&ctx.racine, charge.id);
     if !livres()?.iter().any(|m| m.id == id) {
-        return Err(erreur(Classe::Refuse, format!("Aucun message de l'éditeur ne porte l'identifiant {}. Rien n'est écrit.", socle::fichiers::repr(&id.0))));
+        return Err(erreur(Classe::Refuse, socle::cite!("Aucun message de l'éditeur ne porte l'identifiant {}. Rien n'est écrit.", socle::fichiers::repr(&id.0))));
     }
     let mut l = lus(racine)?;
     if !l.lus.contains_key(&id) {

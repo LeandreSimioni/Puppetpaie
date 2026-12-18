@@ -318,7 +318,7 @@ struct Retrait {
 // ------------------------------------------------------------------ outils
 
 #[track_caller]
-pub(super) fn refus(m: impl Into<String>) -> Echec {
+pub(super) fn refus(m: impl Into<socle::forme::PhraseQuiCite>) -> Echec {
     erreur(Classe::Refuse, m)
 }
 
@@ -419,7 +419,7 @@ fn modifier_engagement(ctx: &Contexte, (charge, jour): (ChargeModifier, Option<s
     }
     let (i, o) = designe(ctx, mois, &id)?;
     if !o.est_valide() {
-        return Err(refus(format!(
+        return Err(refus(socle::cite!(
             "{} : cet engagement n'est pas validé ; il se saisit sur sa carte, puis « Valider l'engagement ». Rien n'est écrit.",
             engagement::etats::qui_de(ctx, &o)
         )));
@@ -499,7 +499,7 @@ fn annuler_modification(ctx: &Contexte, c: ChargeAnnuler) -> R<Annulation> {
 fn modifier_le_versement(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, mois: Mois, id: Identite, v: engagement::etats::CarteDeVersement, confirme: bool) -> R<Modification> {
     let qui = crate::mois::qui_de_la_carte(ctx, &v.carte);
     if v.versement.valide.is_none() {
-        return Err(refus(format!("{} : cet engagement n'est pas validé ; il se saisit sur sa carte, puis « Valider l'engagement ». Rien n'est écrit.", qui)));
+        return Err(refus(socle::cite!("{} : cet engagement n'est pas validé ; il se saisit sur sa carte, puis « Valider l'engagement ». Rien n'est écrit.", qui)));
     }
     let rien = |id: Identite| Modification::Faite { change: false, mois, engagement: id, phrase: Phrase::fixe("Rien n'a changé : rien n'est écrit.") };
     // Ce qui s'ecrit est le brouillon de sa carte (`engagement::rappel::Versement::brouillon`) ; sans lui, rien n'a change.
@@ -511,7 +511,7 @@ fn modifier_le_versement(ctx: &Contexte, compagnie: &engagement::variables::Vari
         return Ok(rien(id));
     }
     if engagement::etats::versement_de_la_carte(ctx, mois, &apres)?.as_ref() != Some(&v.numero) {
-        return Err(refus(format!(
+        return Err(refus(socle::cite!(
             "{} : la carte ne porte que des rappels de salaire du contrat n° {} ; un autre engagement se saisit sur une carte neuve. Rien n'est écrit.",
             qui, v.numero
         )));
@@ -717,7 +717,7 @@ fn retirer_engagement(ctx: &Contexte, charge: ChargeRetirer) -> R<Retrait> {
                 phrase: socle::phrase!("{}", m.phrase),
                 avertissement: Some(Avertissement {
                     titre: "Retirer cet engagement ?".into(),
-                    encarts: vec![crate::Encart::de(socle::ecran::EtatDEcran::AFaire, "", m.phrase)],
+                    encarts: vec![crate::Encart::de(socle::ecran::EtatDEcran::AFaire, "", m.phrase.dite())],
                     jour: None,
                     non: "Garder l'engagement".into(),
                     oui: "Le rendre non actif".into(),

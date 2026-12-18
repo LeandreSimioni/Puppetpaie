@@ -44,7 +44,7 @@ fn resolution(c: &CasResolu) -> Resolution {
             statut_conventionnel: r.statut_conventionnel.map(|s| s.to_string()),
             statut_categoriel_rc: r.statut_categoriel_rc.to_string(),
         },
-        Err(m) => Resolution::Refus(m.phrase),
+        Err(m) => Resolution::Refus(m.phrase.dite()),
     }
 }
 

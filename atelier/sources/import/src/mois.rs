@@ -137,11 +137,11 @@ pub struct DsnDeLAncienLogiciel {
 /// oppose avant d'ecrire quoi que ce soit, le seul.
 pub fn refuser_la_dsn_de_l_ancien_logiciel(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, rien_n_attend: droit::contexte::RienNAttend) -> R<()> {
     let phrase = match dsn_de_l_ancien_logiciel(ctx, compagnie, mois, rien_n_attend)? {
-        Some(d) => format!("{} Elle ne se refait pas ici.", d.phrase),
-        None if compagnie::etat_dsn::importe(&ctx.lu, mois)? => "mois tenu avant PuppetPaie, sa DSN est celle de l'ancien logiciel et ne se fait pas ici. Pour la garder, mettez son fichier dans le dossier d'import, puis « Importer » (Configuration › Reprendre l'historique).".to_string(),
+        Some(d) => socle::forme::PhraseQuiCite::libre(&d.phrase).puis_mots(" Elle ne se refait pas ici."),
+        None if compagnie::etat_dsn::importe(&ctx.lu, mois)? => "mois tenu avant PuppetPaie, sa DSN est celle de l'ancien logiciel et ne se fait pas ici. Pour la garder, mettez son fichier dans le dossier d'import, puis « Importer » (Configuration › Reprendre l'historique).".into(),
         None => return Ok(()),
     };
-    Err(socle::echec::erreur(socle::echec::Classe::DsnDeLAncienLogiciel, format!("{} : {} Rien n'est écrit.", mois.libelle(Graphie::Accentuee), phrase)))
+    Err(socle::echec::erreur(socle::echec::Classe::DsnDeLAncienLogiciel, socle::cite!("{} : ", mois.libelle(Graphie::Accentuee)).puis(phrase).puis_mots(" Rien n'est écrit.")))
 }
 
 // ------------------------------------------------------------------ les cartes
@@ -166,7 +166,7 @@ fn spectacle_de_la_carte(ctx: &Contexte, p: Option<&PaieVersee>, c: Option<&enga
     let cle = match engagement::importe::spectacle_de_la_paie(ctx, p, c) {
         Ok(Some(cle)) => cle,
         Ok(None) => return Ok(SpectacleDeLaCarte { titre: None, manque: None }),
-        Err(e) if e.dit_un_manque() => return Ok(SpectacleDeLaCarte { titre: None, manque: Some(e.phrase) }),
+        Err(e) if e.dit_un_manque() => return Ok(SpectacleDeLaCarte { titre: None, manque: Some(e.phrase.dite()) }),
         Err(e) => return Err(e),
     };
     let titre = ctx.spectacles.get(&cle).and_then(|s| s.titre.portee()).map(str::trim).filter(|t| !t.eq_ignore_ascii_case(A_COMPLETER)).map(str::to_string);

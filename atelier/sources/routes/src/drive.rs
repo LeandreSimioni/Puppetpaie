@@ -499,7 +499,7 @@ fn garde(racine: &Path) -> R<DriveGarde> {
 /// LIRE LE DRIVE DE `compte` : les trois appels (la cle d'acces, la racine du Drive, le dossier `PuppetPaie/`), et
 /// l'heure.
 fn lire(racine: &Path, compte: String) -> DriveLu {
-    let vus = crate::coffre::client_drive(racine).and_then(|mut c| compagnie::sur_le_drive::voir(&mut c, compagnie::sauvegarde::RACINE_DRIVE)).map_err(|e| e.echec.phrase);
+    let vus = crate::coffre::client_drive(racine).and_then(|mut c| compagnie::sur_le_drive::voir(&mut c, compagnie::sauvegarde::RACINE_DRIVE)).map_err(|e| e.echec.phrase.dite());
     DriveLu { compte, vus, quand: socle::temps::secondes() }
 }
 
@@ -577,7 +577,7 @@ fn etat(ctx: &droit::contexte::Contexte, relire: bool) -> R<DriveDit> {
         }
         // Un coffre fermé n'est pas un jeton illisible : sa phrase dit comment l'ouvrir.
         crate::coffre::CompteGoogle::Ferme(e) => {
-            encarts.push(Encart::de(EtatDEcran::Refuse, "Le coffre est fermé", &e.phrase));
+            encarts.push(Encart::de(EtatDEcran::Refuse, "Le coffre est fermé", e.phrase.dite()));
             return Ok(fini(encarts, socle::phrase!("{}", e.phrase)));
         }
         // Un jeton illisible n'est pas « aucun compte » : il se dit, et se relie.
@@ -616,7 +616,7 @@ fn etat(ctx: &droit::contexte::Contexte, relire: bool) -> R<DriveDit> {
     let la_sienne = match compagnie::sauvegarde::identite_ecrite(&ctx.racine) {
         Ok(i) => i,
         Err(e) => {
-            encarts.push(Encart::de(EtatDEcran::Refuse, "Le dossier de cette compagnie ne se reconnaît pas", e.phrase));
+            encarts.push(Encart::de(EtatDEcran::Refuse, "Le dossier de cette compagnie ne se reconnaît pas", e.phrase.dite()));
             None
         }
     };
@@ -632,7 +632,7 @@ fn etat(ctx: &droit::contexte::Contexte, relire: bool) -> R<DriveDit> {
             None
         }
         Err(e) => {
-            encarts.push(Encart::de(EtatDEcran::Refuse, "Le mot de passe du logiciel ne se lit pas : supprimer un dossier attend", e.phrase));
+            encarts.push(Encart::de(EtatDEcran::Refuse, "Le mot de passe du logiciel ne se lit pas : supprimer un dossier attend", e.phrase.dite()));
             None
         }
     };
@@ -642,7 +642,7 @@ fn etat(ctx: &droit::contexte::Contexte, relire: bool) -> R<DriveDit> {
     let ce_poste = match compagnie::sauvegarde::PosteSurLeDrive::de_ce_poste(&ctx.racine) {
         Ok(p) => Some(p),
         Err(e) => {
-            encarts.push(Encart::de(EtatDEcran::Refuse, "Ce poste ne se nomme pas sur le Drive", e.phrase));
+            encarts.push(Encart::de(EtatDEcran::Refuse, "Ce poste ne se nomme pas sur le Drive", e.phrase.dite()));
             None
         }
     };
@@ -675,7 +675,7 @@ fn etat(ctx: &droit::contexte::Contexte, relire: bool) -> R<DriveDit> {
             match compagnie::recuperation::commencee(&ctx.racine) {
                 Ok(true) => dit.push("Une récupération de ce dossier, commencée sur ce poste, n'est pas allée au bout : « Prendre la main » la continue.".to_string()),
                 Ok(false) => {}
-                Err(e) => dit.push(e.phrase),
+                Err(e) => dit.push(e.phrase.dite()),
             }
             if let (false, Ok(d)) = (a_ce_poste, &demande_main) {
                 gestes.push(geste_prendre_la_main(GesteDuDrive::PrendreLaMain(SansCharge {}), d.clone(), a_recuperer(&vu.main, p).is_some()));

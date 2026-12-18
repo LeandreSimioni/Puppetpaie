@@ -372,7 +372,7 @@ fn dernier_usage_d_octets(octets: &[u8], coupee_en_tete: bool, chemin: &Path) ->
             continue;
         }
         let texte = String::from_utf8_lossy(ligne);
-        let lue: LigneDeTranscript = socle::forme::lire_texte(&texte, &format!("{} : une ligne du transcript ne se lit pas.", chemin.display()))?;
+        let lue: LigneDeTranscript = socle::forme::lire_texte(&texte, "Une ligne du transcript ne se lit pas.").map_err(|e| e.reformuler(|p| socle::cite!("{} : {}", chemin.display(), p)))?;
         if let Some(u) = lue.usage {
             return Ok(Some(u.contexte()));
         }

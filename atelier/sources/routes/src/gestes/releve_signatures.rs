@@ -81,7 +81,7 @@ pub(crate) fn relever_signatures_fictive(ctx: &Contexte) -> R<ReleveSignatures> 
 
 
 #[track_caller]
-fn os(m: impl Into<String>) -> Echec {
+fn os(m: impl Into<socle::forme::PhraseQuiCite>) -> Echec {
     erreur(Classe::Disque, m)
 }
 
@@ -98,7 +98,7 @@ fn boite_de_la_releve(ctx: &Contexte) -> R<BoiteDeLaReleve> {
         return Ok(BoiteDeLaReleve::Aucune(compagnie::boite::pourquoi_fermee(
             &ctx.racine,
             "Aucune boite courriel : les signatures ne peuvent pas etre relevees. Poser l'adresse, le mot de passe et les serveurs de la boite (Configuration > Mots de passe).",
-        )?));
+        )?.dite()));
     }
     let vrai_client = compagnie::boite::client_du_contexte(ctx)?;
     Ok(BoiteDeLaReleve::Ouverte(Box::new(vrai_client)))
@@ -165,9 +165,9 @@ pub(crate) fn relever_signatures(ctx: &Contexte, client: Option<&mut dyn Courrie
         // dans l'archive de l'exercice d'une annee close).
         let preuve = documents::sorties_du_mois::SortiesDuMois::du_mois(&ctx.racine, a_mois)?.ecrire(|s| {
             let dossier = documents::PieceDuMois::Signature.dossier().sous(s);
-            std::fs::create_dir_all(&dossier).map_err(|e| os(format!("{} : {}", dossier.display(), e)))?;
+            std::fs::create_dir_all(&dossier).map_err(|e| os(socle::cite!("{} : {}", dossier.display(), e)))?;
             let preuve = dossier.join(format!("{}{}_{}.eml", documents::SorteDePieceProduite::Signature.prefixe(), a_salarie, code));
-            std::fs::write(&preuve, &brut).map_err(|e| os(format!("{} : {}", preuve.display(), e)))?;
+            std::fs::write(&preuve, &brut).map_err(|e| os(socle::cite!("{} : {}", preuve.display(), e)))?;
             Ok(preuve)
         })?;
         let nom_preuve = NomDeFichier::du(&preuve)?.to_string();

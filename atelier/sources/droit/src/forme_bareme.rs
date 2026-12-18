@@ -2260,7 +2260,7 @@ impl Pile {
         let d = self.reduction_generale.as_ref().and_then(|r| r.dsn.as_ref());
         let manque = |champ: &str| {
             socle::echec::cle(
-                format!(
+                socle::cite!(
                     "Le barème {} ne dit pas, pour la réduction générale des cotisations, son {} (la section dsn de sa réduction) : la DSN ne la déclare pas sans lui. Le signaler au développeur.",
                     self.annee, champ
                 ),

@@ -55,7 +55,7 @@ pub struct EntierDUneZone(pub(crate) i64);
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum DateMalEcrite {
     Illisible(String),
-    Impossible(String),
+    Impossible(crate::forme::PhraseQuiCite),
 }
 
 /// LES FORMATS, un type chacun.

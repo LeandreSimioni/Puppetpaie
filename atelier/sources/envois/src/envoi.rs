@@ -293,7 +293,7 @@ pub fn preparer_avec(
             };
             return Err(droit::fiche::CaseARemplir::du_salarie(&cle, &nomme, droit::fiche::CaseSalarie::Email).refus(
                 socle::echec::Classe::Manque,
-                format!(
+                socle::cite!(
                     "Pas d'adresse e-mail pour {} {} : saisir son courriel, ou imprimer ses documents.",
                     s.nom.ecrite("nom")?,
                     s.prenom.ecrite("prenom")?
@@ -439,7 +439,7 @@ pub fn envoyer_suivi<Pour: Clone>(
             Err(e) if faits.is_empty() => return Err(ErreurEnvoi { echec: e, partis: faits, echoue: message.destinataire.clone() }),
             Err(e) => {
                 let echec = e
-                    .reformuler(|p| format!("{} : {}\nATTENTION, {} message(s) etaient deja partis : {}", message.destinataire, p, faits.len(), crate::ligne_d_envoi::en_liste(&faits, ", ")))
+                    .reformuler(|p| socle::cite!("{} : {}\nATTENTION, {} message(s) etaient deja partis : {}", message.destinataire, p, faits.len(), crate::ligne_d_envoi::en_liste(&faits, ", ")))
                     .reclasser(Classe::CourrielAvecAvertissement);
                 return Err(ErreurEnvoi { echec, partis: faits, echoue: message.destinataire.clone() });
             }
@@ -895,7 +895,7 @@ fn frontiere_libre(base: String, texte: &[u8]) -> String {
 /// Huit octets des aleas du systeme ; un systeme qui n'en donne pas refuse.
 fn huit_aleas() -> R<u64> {
     let mut o = [0u8; 8];
-    socle::temps::aleas(&mut o).map_err(|e| e.reformuler(|p| format!("Le systeme ne donne pas d'aleas : {}.", p)))?;
+    socle::temps::aleas(&mut o).map_err(|e| e.reformuler(|p| socle::cite!("Le systeme ne donne pas d'aleas : {}.", p)))?;
     Ok(u64::from_le_bytes(o))
 }
 

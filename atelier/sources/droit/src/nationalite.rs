@@ -107,10 +107,10 @@ impl Nationalite {
 /// Ce qui ne va pas dans le pays de nationalite ecrit hors de la liste (`pays_nationalite_hors_liste`), avant toute
 /// codification : un pays de la liste a cote, ou un pays que la liste connait (son nom ou son code). `None` : rien a
 /// dire (pas de pays hors liste, ou un pays que la liste ne connait pas).
-pub fn faute_hors_liste(fiche: &Nationalite) -> R<Option<String>> {
+pub fn faute_hors_liste(fiche: &Nationalite) -> R<Option<socle::forme::PhraseQuiCite>> {
     let Some(hors) = fiche.hors.clone() else { return Ok(None) };
     if let Some(pays) = fiche.pays.clone() {
-        return Ok(Some(format!(
+        return Ok(Some(socle::cite!(
             "La fiche de {} dit deux pays de nationalité : {} dans la liste, et « {} » hors de la liste. Garder l'un ou \
              l'autre : le pays de la liste, dont la nationalité DSN se déduit, ou le pays hors de la liste avec la \
              nationalité choisie.",
@@ -125,7 +125,7 @@ pub fn faute_hors_liste(fiche: &Nationalite) -> R<Option<String>> {
         None => None,
     };
     Ok(connu.map(|p| {
-        format!(
+        socle::cite!(
             "Le pays de nationalité de {} (« {} ») est dans la liste ({}, {}) : le choisir dans « Nationalité » et vider \
              « Pays de nationalité absent de la liste ».",
             fiche.qui,
@@ -148,14 +148,14 @@ pub fn codification_ue(fiche: &Nationalite) -> R<CodeNationalite> {
     }
     if let Some(hors) = fiche.hors.clone() {
         return match code {
-            None => Err(refus(format!(
+            None => Err(refus(socle::cite!(
                 "Le pays de nationalité de {} (« {} ») n'est pas dans la liste du logiciel : la nationalité que la DSN \
                  déclare ne s'en déduit pas. Dans sa fiche, la choisir (S21.G00.30.013, cahier technique DSN p. 173 : \
                  02 Union européenne, 03 Espace économique européen hors Union, 04 reste du monde).",
                 fiche.qui,
                 hors
             ))),
-            Some(Francaise) => Err(refus(format!(
+            Some(Francaise) => Err(refus(socle::cite!(
                 "La fiche de {} dit la nationalité française (01) et un pays de nationalité hors de la liste (« {} ») : \
                  la France est dans la liste. Choisir 02, 03 ou 04, ou la France dans « Nationalité ».",
                 fiche.qui,
@@ -167,7 +167,7 @@ pub fn codification_ue(fiche: &Nationalite) -> R<CodeNationalite> {
     let Some(pays) = fiche.pays.clone() else {
         return match code {
             None => Err(socle::fichiers::manque("pays_nationalite")),
-            Some(HorsUnionEuropeenne) => Err(refus(format!(
+            Some(HorsUnionEuropeenne) => Err(refus(socle::cite!(
                 "La nationalité de {} est codée 03 sans pays de nationalité : la norme DSN fait du 03 l'Espace \
                  économique européen hors Union (Islande, Liechtenstein, Norvège), et le reste du monde est 04 \
                  (S21.G00.30.013, cahier technique p. 173). Dans sa fiche, choisir sa nationalité.",
@@ -179,14 +179,14 @@ pub fn codification_ue(fiche: &Nationalite) -> R<CodeNationalite> {
     // LE PAYS SE LIT DANS LA LISTE LIVREE (`socle::pays`) : un code qu'elle ne connait pas refuse ; un territoire
     // prend la codification de son pays de rattachement.
     let Some(p) = socle::pays::du_code(&pays)? else {
-        return Err(refus(socle::pays::inconnu_nationalite(&format!("Le pays de nationalité de {}", fiche.qui), &pays)));
+        return Err(refus(socle::pays::inconnu_nationalite(socle::cite!("Le pays de nationalité de {}", fiche.qui), &pays)));
     };
     let iso = p.code.clone();
     let attendu = codification(&p);
     match code {
         // Un code 03 ou 02 que le pays contredit d'un cran (03 pour un pays hors EEE, 02 pour l'Islande, le
         // Liechtenstein ou la Norvege) se recode depuis le pays : le pays tranche.
-        Some(c) if c != attendu && !(c == HorsUnionEuropeenne && attendu == Inconnue) && !(c == UnionEuropeenne && attendu == HorsUnionEuropeenne) => Err(refus(format!(
+        Some(c) if c != attendu && !(c == HorsUnionEuropeenne && attendu == Inconnue) && !(c == UnionEuropeenne && attendu == HorsUnionEuropeenne) => Err(refus(socle::cite!(
             "La fiche de {} porte le code de nationalité {}, et le pays {}, qui se déclare {} : choisissez sa nationalité \
              et enregistrez sa fiche.",
             fiche.qui,

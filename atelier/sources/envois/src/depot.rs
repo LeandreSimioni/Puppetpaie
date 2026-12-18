@@ -24,12 +24,12 @@ pub const INDICATEUR_TEST: &str = "TST";
 pub const LONGUEUR_DPAE: usize = 990;
 
 #[track_caller]
-fn refus(classe: Classe, message: impl Into<String>) -> Echec {
+fn refus(classe: Classe, message: impl Into<socle::forme::PhraseQuiCite>) -> Echec {
     socle::echec::noter_et(Some(classe), message)
 }
 
 #[track_caller]
-fn depot_refuse(message: impl Into<String>) -> Echec {
+fn depot_refuse(message: impl Into<socle::forme::PhraseQuiCite>) -> Echec {
     refus(Classe::DepotRefuse, message)
 }
 
@@ -67,7 +67,7 @@ pub fn basculer_dsn(octets: &[u8]) -> R<Vec<u8>> {
     let prefixe = format!("{},'", RUB_NATURE);
     match premier(octets, prefixe.as_bytes(), deux_chiffres) {
         Some((i, n)) => Ok(remplacer(octets, i, n, format!("{},'{}'", RUB_NATURE, Mode::Test.code_de_la_norme()).as_bytes())),
-        None => Err(depot_refuse(format!("Rubrique {} introuvable : ce fichier ne ressemble pas a une DSN.", RUB_NATURE))),
+        None => Err(depot_refuse(socle::cite!("Rubrique {} introuvable : ce fichier ne ressemble pas a une DSN.", RUB_NATURE))),
     }
 }
 
@@ -77,7 +77,7 @@ fn poser(octets: &[u8], rubrique: droit::natures::RubriqueDeLaNorme, valeur: &st
     let fin = |reste: &[u8]| reste.iter().position(|&b| b == b'\'').map(|p| p + 1);
     match premier(octets, prefixe.as_bytes(), fin) {
         Some((i, n)) => Ok(remplacer(octets, i, n, format!("{},'{}'", rubrique, valeur).as_bytes())),
-        None => Err(depot_refuse(format!(
+        None => Err(depot_refuse(socle::cite!(
             "Rubrique {} introuvable : ce fichier ne ressemble pas a une DSN mensuelle.",
             rubrique
         ))),
@@ -117,7 +117,7 @@ pub fn lire_ce_qui_part(octets: &[u8]) -> R<DsnLue> {
     let abimee = |e: Echec| {
         socle::echec::refus_avec(
             "Cette DSN ne suit plus la norme : elle a changé depuis que le logiciel l'a écrite. Refaites-la. Rien n'est parti.",
-            socle::echec::Lieu { detail: Some(e.en_lignes()), ..socle::echec::Lieu::default() },
+            socle::echec::Lieu { detail: Some(e.en_lignes_masquees()), ..socle::echec::Lieu::default() },
         )
         .reclasser(Classe::DepotRefuse)
     };
@@ -134,7 +134,7 @@ pub fn verifier(a: &DsnLue, mode: Mode, presence_prouvee: bool) -> R<()> {
         (Mode::Reel, Some(Mode::Reel)) => {
             let attendu = a.confirmation_attendue().map_err(|m| m.reclasser(Classe::DepotRefuse))?;
             if !presence_prouvee {
-                return Err(depot_refuse(format!(
+                return Err(depot_refuse(socle::cite!(
                     "Un depot REEL demande une preuve : reecrire {} ({}), ou retaper le mot de passe du logiciel.",
                     if a.est_signalement() { "le jour de l'evenement signale" } else { "le mois declare" },
                     attendu
@@ -145,7 +145,7 @@ pub fn verifier(a: &DsnLue, mode: Mode, presence_prouvee: bool) -> R<()> {
         (Mode::Reel, Some(n)) => format!("porte {}='{}'", RUB_NATURE, n.code_de_la_norme()),
         (Mode::Reel, None) => format!("ne porte pas {}", RUB_NATURE),
     };
-    Err(depot_refuse(format!(
+    Err(depot_refuse(socle::cite!(
         "Le fichier {} (envoi de test) et vous demandez un dépôt RÉEL. Un fichier de test déposé réellement ne déclare RIEN : les données ne sont pas conservées. Déposez le fichier du mois, que « Déposer la DSN… » écrit lui-même.",
         porte
     )))

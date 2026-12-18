@@ -31,7 +31,7 @@ fn annee(bar: &Pile) -> String {
 
 /// Un refus en mots, son detail a part.
 #[track_caller]
-fn refus(phrase: impl Into<String>, detail: String) -> Echec {
+fn refus(phrase: impl Into<socle::forme::PhraseQuiCite>, detail: String) -> Echec {
     socle::echec::refus_avec(phrase, Lieu { detail: Some(detail), ..Lieu::default() })
 }
 
@@ -181,7 +181,7 @@ pub fn bareme_du_statut(mut bar: Pile, statut: Statut) -> R<Pile> {
 
     let Some(section) = bar.par_statut.get(&statut).cloned() else {
         return Err(refus(
-            format!("Le barème {} ne sait pas payer ce statut : le signaler au développeur.", annee(&bar)),
+            socle::cite!("Le barème {} ne sait pas payer ce statut : le signaler au développeur.", annee(&bar)),
             format!(
                 "Statut '{}' : le bareme {} ne sait pas le calculer.\n  \
 Il decrit les statuts {}. L'abattement de 30 % sur les taux \
@@ -213,7 +213,7 @@ Ajouter une section par_statut['{}'] au bareme.",
     }
     if !trous.is_empty() {
         return Err(refus(
-            format!("Le barème {} ne paie pas encore ce statut : des taux lui manquent.", annee(&bar)),
+            socle::cite!("Le barème {} ne paie pas encore ce statut : des taux lui manquent.", annee(&bar)),
             format!(
                 "Statut '{}', bareme {} : refus de payer.\n  {} rubrique(s) sans taux :\n    - {}\n  \
 Rien de tout cela ne se devine : un taux se releve dans un texte depose, et entre avec sa source.",
@@ -247,7 +247,7 @@ pub fn bareme_de_la_nature(bar: Pile, nat: &Nature) -> R<Pile> {
     let nom = section.population();
     let Some(sec) = bar.par_nature.get(&section).cloned() else {
         return Err(refus(
-            format!("Le barème {} ne sait pas payer cette nature de contrat : le signaler au développeur.", annee(&bar)),
+            socle::cite!("Le barème {} ne sait pas payer cette nature de contrat : le signaler au développeur.", annee(&bar)),
             format!(
                 "Contrat de nature '{}' : le bareme {} n'a pas de section \
 par_nature['{}'].\n  \
@@ -280,7 +280,7 @@ donnerait des cotisations fausses sans que rien ne le signale.",
     }
     if !uniques.is_empty() {
         return Err(refus(
-            format!("Le barème {} ne paie pas encore cette nature de contrat : des taux lui manquent.", annee(&bar)),
+            socle::cite!("Le barème {} ne paie pas encore cette nature de contrat : des taux lui manquent.", annee(&bar)),
             format!(
                 "Contrat de nature '{}', bareme {}, section par_nature['{}'] : refus de payer.\n  A remplir : {}\n  \
 Un taux se releve dans un texte depose et entre avec sa source ; il ne se devine pas.",
@@ -348,7 +348,7 @@ pub fn bareme_cpf_cdd(mut bar: Pile, nat: &Nature, cpf_cdd: bool) -> R<Pile> {
     };
     let Some(sec) = nat.bareme().and_then(|n| bar.par_nature.get(&n)).and_then(|n| n.cpf_cdd.clone()) else {
         return Err(refus(
-            format!("Le barème {} ne porte pas la contribution formation d'un CDD : le signaler au développeur.", annee(&bar)),
+            socle::cite!("Le barème {} ne porte pas la contribution formation d'un CDD : le signaler au développeur.", annee(&bar)),
             format!(
                 "Contrat de nature '{}' : il ouvre la contribution CPF-CDD (code du travail L. 6331-6), et le bareme {} n'a pas de \
 section par_nature['{}'].cpf_cdd qui dise son taux et sa cotisation. Rien n'est calcule.",
@@ -410,7 +410,7 @@ pub fn bareme_chomage_hors_des_annexes(mut bar: Pile, hors_des_annexes: bool) ->
     }
     let Some(sec) = bar.chomage_hors_des_annexes.clone() else {
         return Err(refus(
-            format!(
+            socle::cite!(
                 "Le barème {} ne sait pas payer le CDD d'usage d'un technicien que la liste de l'annexe 8 de la convention ne nomme pas : le signaler au développeur.",
                 annee(&bar)
             ),
@@ -465,7 +465,7 @@ pub fn bareme_taxe_apprentissage(mut bar: Pile, ent: &ChampsEntreprise, fin: Opt
     bar.rubriques_bulletin.retain(|r| r.taxe_apprentissage != Some(true));
     if bar.rubriques_bulletin.len() == avant {
         return Err(refus(
-            format!("Le barème {} ne sait pas retirer la taxe d'apprentissage du bulletin : le signaler au développeur.", annee(&bar)),
+            socle::cite!("Le barème {} ne sait pas retirer la taxe d'apprentissage du bulletin : le signaler au développeur.", annee(&bar)),
             format!(
                 "La fiche Employeur dit la compagnie non assujettie a la taxe d'apprentissage pour {} (motif MNATA), et le bareme {} n'a aucune ligne marquee \"taxe_apprentissage\": true : le moteur ne sait pas quelle ligne retirer du bulletin. Marquer la ligne de la taxe dans le bareme. Rien n'est calcule.",
                 fin.mois_civil().mm_aaaa(),
@@ -663,7 +663,7 @@ fn controler_minimum_sante(ent: &ChampsEntreprise, sal: &SalarieDuContrat, nivea
     let Some((mini, origine)) = minimum_sante(ent, fin)? else { return Ok(()) };
     if assure < mini {
         return Err(socle::echec::refus_avec(
-            format!("{} : la complémentaire santé de son niveau est sous le minimum de la convention : vérifier le niveau souscrit sur sa fiche.", nom_du_salarie(sal)),
+            socle::cite!("{} : la complémentaire santé de son niveau est sous le minimum de la convention : vérifier le niveau souscrit sur sa fiche.", nom_du_salarie(sal)),
             Lieu {
                 cle: Some("sante_svp.niveau".into()),
                 detail: Some(format!(
@@ -737,7 +737,7 @@ pub fn ayants_droit(sal: &SalarieDuContrat, choix: &crate::fiche::SanteSvp) -> R
         let nom = nom_du_salarie(sal);
         CaseARemplir::du_salarie(&sal.id, &nom, crate::fiche::CasePieceSalarie::SanteSvp).a_la_case(case).refus(
             socle::echec::Classe::Refuse,
-            format!("{} : sa complémentaire santé ne dit pas {} (même à non ou à zéro) : son bulletin d'adhésion le dit.", nom, quoi),
+            socle::cite!("{} : sa complémentaire santé ne dit pas {} (même à non ou à zéro) : son bulletin d'adhésion le dit.", nom, quoi),
         )
     };
     let conjoint = *choix.conjoint.dite().ok_or_else(|| a_dire(crate::fiche::CaseSanteSvp::Conjoint, "si son conjoint est couvert"))?;
@@ -764,7 +764,7 @@ pub fn bareme_sante(bar: Pile, ent: &ChampsEntreprise, sal: &SalarieDuContrat, n
         let Some(taux_contrat) = choix.and_then(|c| c.taux_contrat.dite()) else {
             return Err(CaseARemplir::de_l_entreprise(crate::fiche::CasePieceEntreprise::SantePermanents).refus(
                 socle::echec::Classe::Refuse,
-                format!(
+                socle::cite!(
                     "{} : sa complémentaire santé ne se calcule pas encore. Un salarié au mois y est affilié \
 d'office (article L911-7 du code de la sécurité sociale), et la convention {} n'a pas de régime de santé à elle : \
 c'est le contrat de la compagnie qui fixe la cotisation. Il manque le taux du contrat (en % du plafond mensuel, pour le \
@@ -824,7 +824,7 @@ la Securite sociale), et pas plus de 100.",
         let nom = nom_du_salarie(sal);
         return Err(CaseARemplir::du_salarie(&sal.id, &nom, crate::fiche::CasePieceSalarie::SanteSvp).refus(
             socle::echec::Classe::Refuse,
-            format!(
+            socle::cite!(
                 "{} : sa complémentaire santé n'est pas encore dite. Un salarié au mois y est affilié \
 d'office (article L911-7 du code de la sécurité sociale), et son niveau se lit sur son bulletin d'adhésion : le niveau, \
 ou sa dispense s'il en a une.",
@@ -861,13 +861,13 @@ pub fn bareme_atmp(mut bar: Pile, _ent: &ChampsEntreprise) -> R<Pile> {
         return Err(if t.and_then(|t| t.code_risque.as_ref()) == Some(&SANS_NOTIFICATION) {
             CaseARemplir::de_l_entreprise(CaseEntreprise::TauxAtmp).refus(
                 socle::echec::Classe::TauxAtmpAbsent,
-                format!("Le taux AT/MP {} manque : le code risque est 999ZZ (pas encore de notification de la CARSAT), que la DSN déclare sans taux, et aucun texte ne dit quel taux le bulletin cotise en attendant. Le code et le taux notifiés se saisissent dès que la notification arrive (compte AT/MP sur net-entreprises).",
+                socle::cite!("Le taux AT/MP {} manque : le code risque est 999ZZ (pas encore de notification de la CARSAT), que la DSN déclare sans taux, et aucun texte ne dit quel taux le bulletin cotise en attendant. Le code et le taux notifiés se saisissent dès que la notification arrive (compte AT/MP sur net-entreprises).",
                 a
             ))
         } else {
             CaseARemplir::de_l_entreprise(CaseEntreprise::TauxAtmp).refus(
                 socle::echec::Classe::TauxAtmpAbsent,
-                format!("Le taux AT/MP {} manque. Il se lit sur la notification de la CARSAT (compte AT/MP sur net-entreprises) et se saisit avec le code risque. Il est propre à l’établissement : le moteur ne le devine pas.",
+                socle::cite!("Le taux AT/MP {} manque. Il se lit sur la notification de la CARSAT (compte AT/MP sur net-entreprises) et se saisit avec le code risque. Il est propre à l’établissement : le moteur ne le devine pas.",
                 a
             ))
         });
@@ -929,7 +929,7 @@ pub fn bareme_prevoyance(mut bar: Pile, ent: &ChampsEntreprise, sal: &SalarieDuC
     }
     if !posee {
         return Err(refus(
-            format!("Le barème {} ne porte pas la prévoyance d'un permanent : le signaler au développeur.", annee(&bar)),
+            socle::cite!("Le barème {} ne porte pas la prévoyance d'un permanent : le signaler au développeur.", annee(&bar)),
             format!(
                 "Le bareme {} n'a pas de rubrique `prevoyance` pour un permanent. \
 Elle doit exister, meme sans taux : c'est elle que la convention \
@@ -975,21 +975,18 @@ pub fn representation_du_personnel(ent: &EntrepriseLue) -> R<String> {
             None if ent.cse.is_none() => Err(socle::echec::erreur(socle::echec::Classe::EffectifAbsent,
                 "L'effectif de la compagnie n'est pas connu pour chacune des cinq années d'avant : la CCNEAC fait dépendre la \
 contribution au FNAS de l'effectif et du comité social et économique (article III.3.1). Dire l'effectif de ces années dans « Pour \
-démarrer »."
-                    .to_string(),
+démarrer ».",
             )),
             None => Err(CaseARemplir::de_l_entreprise(crate::fiche::CasePieceEntreprise::RepresentationPersonnel).refus(socle::echec::Classe::CaseExigee,
             "Comité social et économique (CSE) : la compagnie compte au moins onze salariés, et la CCNEAC fait dépendre de son CSE \
 la contribution au FNAS (article III.3.1). Le dire : pas de CSE (carence constatée), un CSE \
 conventionnel (11 à 49 salariés), ou un CSE de 50 salariés et plus, adhérent au FNAS ou non. Il ne se devine pas : le CSE \
-conventionnel est la règle « sauf carence »."
-                    .to_string(),
+conventionnel est la règle « sauf carence ».",
             )),
         },
         // Sans effectif connu, le CSE ne se demande pas : c'est l'effectif qui manque (`contexte::EffectifsParAnnee::a_dire`).
         None => Err(socle::echec::erreur(socle::echec::Classe::EffectifAbsent, "L'effectif de la compagnie n'est pas connu : sous onze salariés, la CCNEAC fixe la contribution au FNAS \
-sans CSE (article III.3.1). Le dire dans « Pour démarrer »."
-            .to_string())),
+sans CSE (article III.3.1). Le dire dans « Pour démarrer ».")),
     }
 }
 
@@ -1014,7 +1011,7 @@ pub fn bareme_caisse_conges(bar: Pile, avant_la_nature: Option<&AvantLaNature>, 
     let sec = bar.par_caisse_conges.as_ref().map(|p| if affilie { p.affilie.clone() } else { p.non_affilie.clone() });
     let Some(sec) = sec else {
         return Err(refus(
-            format!("Le barème {} ne sait pas payer ce contrat avec les Congés Spectacles : le signaler au développeur.", annee(&bar)),
+            socle::cite!("Le barème {} ne sait pas payer ce contrat avec les Congés Spectacles : le signaler au développeur.", annee(&bar)),
             format!(
                 "Contrat de nature '{}' {} la caisse des Conges Spectacles, et le bareme {} n'a pas de section \
 par_caisse_conges['{}']. Le payer comme sa nature le decrit donnerait {}. Refus.",
@@ -1105,7 +1102,7 @@ pub fn libelle_convention(idcc: &crate::fiche::Idcc, jour: &Jour) -> R<String> {
     let pile = crate::contexte::socle_livre_au(jour)??;
     match pile.par_convention.get(idcc).map(|c| c.libelle.clone()).filter(|l| !l.trim().is_empty()) {
         Some(l) => Ok(l),
-        None => Err(socle::echec::a_la_cle(&format!("La convention collective « {} » n'est pas au catalogue du barème : le signaler au développeur.", idcc), "par_convention", "")),
+        None => Err(socle::echec::a_la_cle(socle::cite!("La convention collective « {} » n'est pas au catalogue du barème : le signaler au développeur.", idcc), "par_convention", "")),
     }
 }
 
@@ -1396,7 +1393,7 @@ fn rattachement(nics: &[Nic], dit: Option<&Nic>, nom: Option<&str>) -> R<Nic> {
         _ => return Ok(nics[0].clone()),
     };
     if !nics[1..].contains(&nic) {
-        let suite = format!(
+        let suite = socle::cite!(
             "'engagement le rattache a l'etablissement {}, que la \
 fiche Employeur ne porte pas a cette date (son ouverture ; connus : {}).",
             nic,
@@ -1404,8 +1401,8 @@ fiche Employeur ne porte pas a cette date (son ouverture ; connus : {}).",
         );
         // Un salarie sans nom : la phrase se tourne sans lui. La fiche Employeur ne porte pas l'etablissement : un manque.
         return Err(CaseARemplir::de_l_entreprise(CaseEntreprise::Etablissements).refus(socle::echec::Classe::Manque, match nom {
-            Some(n) => format!("{} : l{}", n, suite),
-            None => format!("L{}", suite),
+            Some(n) => socle::cite!("{} : l", n).puis(suite),
+            None => socle::forme::PhraseQuiCite::mots("L").puis(suite),
         }));
     }
     Ok(nic)
@@ -1417,7 +1414,7 @@ pub fn fiche_de_l_etablissement(fiche: &ChampsEntreprise, nic: &Nic) -> R<Champs
     if Some(nic) == fiche.nic_principal() {
         return Ok(fiche.clone());
     }
-    let e = fiche.etablissement(nic).ok_or_else(|| socle::echec::erreur(socle::echec::Classe::Manque, format!("Etablissement inconnu : {}.", nic)))?;
+    let e = fiche.etablissement(nic).ok_or_else(|| socle::echec::erreur(socle::echec::Classe::Manque, socle::cite!("Etablissement inconnu : {}.", nic)))?;
     let mut vue = fiche.clone();
     let nic_e = e.nic.exigee("nic")?;
     vue.siret = Some(Siret::de(fiche.siren.exigee("siren")?, nic_e));
@@ -1469,7 +1466,7 @@ pub fn surcharger(mut bar: Pile, fiche: &ChampsEntreprise, nic: &Nic) -> R<Pile>
     let Some(e) = fiche.etablissement(nic) else {
         return Err(CaseARemplir::de_l_entreprise(CaseEntreprise::Etablissements).refus(
             socle::echec::Classe::Manque,
-            format!(
+            socle::cite!(
                 "L'établissement {} n'est pas dans la fiche Employeur à cette date (son ouverture).",
                 nic
             ),
@@ -1488,7 +1485,7 @@ pub fn surcharger(mut bar: Pile, fiche: &ChampsEntreprise, nic: &Nic) -> R<Pile>
             Some(Ok(t)) => (Some(t), None),
             Some(Err(m)) => (
                 Some(crate::fiche::TauxAtmp { code_risque: dit.code_risque.clone(), ..crate::fiche::TauxAtmp::default() }),
-                Some(m.reformuler(|p| format!("Établissement « {} » : {}", nom, p))),
+                Some(m.reformuler(|p| socle::cite!("Établissement « {} » : {}", nom, p))),
             ),
             None => (None, None),
         },
@@ -1506,7 +1503,7 @@ pub fn surcharger(mut bar: Pile, fiche: &ChampsEntreprise, nic: &Nic) -> R<Pile>
         let (Some(taux), Some(code_insee)) = (taux_vm, v.code_insee.dite().cloned()) else {
             return Err(CaseARemplir::de_l_entreprise(CaseEntreprise::Etablissements).refus(
                 socle::echec::Classe::Refuse,
-                format!(
+                socle::cite!(
                     "Établissement « {} » : son versement mobilité n'a pas son taux ou le code INSEE de sa commune ; les deux se lisent sur le bordereau Urssaf de l'établissement.",
                     nom
                 ),
@@ -2222,7 +2219,7 @@ impl CodeRisqueAt {
     }
 
     /// Ce qui refuse `texte` a la saisie ; rien pour un texte vide (la case vide s'ecrit nulle).
-    pub fn faute(texte: &str) -> Option<String> {
+    pub fn faute(texte: &str) -> Option<socle::forme::PhraseQuiCite> {
         if texte.is_empty() {
             return None;
         }
@@ -2411,7 +2408,7 @@ pub fn taux_atmp_de_l_annee(dit: &crate::fiche::TauxAtmp, an: Annee, socle_an: O
     let manque = |pourquoi: String| {
         Some(Err(CaseARemplir::de_l_entreprise(CaseEntreprise::TauxAtmp).refus(
             socle::echec::Classe::TauxAtmpAbsent,
-            format!("Le taux AT/MP de {} manque (code risque {}). {} Il est sur la notification de la CARSAT (compte AT/MP sur net-entreprises).",
+            socle::cite!("Le taux AT/MP de {} manque (code risque {}). {} Il est sur la notification de la CARSAT (compte AT/MP sur net-entreprises).",
             an, nom, pourquoi),
         )))
     };

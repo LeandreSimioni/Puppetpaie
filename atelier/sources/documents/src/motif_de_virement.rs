@@ -43,7 +43,7 @@ impl MotifDeVirement {
         }
         Err(erreur(
             Classe::Refuse,
-            format!(
+            socle::cite!(
                 "Le motif des virements ne tient pas en {} caractères : le nom d'usage de la compagnie (« {} ») est trop long. Le raccourcir dans la fiche Employeur.",
                 LONGUEUR_DU_MOTIF, compagnie
             ),

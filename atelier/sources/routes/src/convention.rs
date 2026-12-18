@@ -574,7 +574,7 @@ pub(crate) fn noter_le_texte_qui_ne_se_pose_pas(racine: &std::path::Path, idcc: 
         sans_contexte: true,
     };
     if let Err(n) = compagnie::incidents::noter(racine, &note) {
-        compagnie::diagnostic::noter_moteur(&format!("{} ; il ne se note pas au journal des incidents : {}", resume, n.phrase));
+        compagnie::diagnostic::noter_moteur(&format!("{} ; il ne se note pas au journal des incidents : {}", resume, n.phrase.masquee()));
     }
 }
 
@@ -633,10 +633,10 @@ fn octets_envoyes(envoye: &std::path::Path) -> R<Option<Vec<u8>>> {
 /// Le texte envoye `envoye`, ses octets `octets`, lu par sa forme stricte : il doit porter la convention `idcc` et un
 /// article.
 fn texte_envoye_lu(octets: &[u8], envoye: &std::path::Path, idcc: &Idcc) -> R<TexteDeLaConvention> {
-    let texte = std::str::from_utf8(octets).map_err(|e| socle::echec::au_chemin(format!("Ce n'est pas du texte ({}).", e), envoye))?;
+    let texte = std::str::from_utf8(octets).map_err(|e| socle::echec::au_chemin(socle::cite!("Ce n'est pas du texte ({}).", e), envoye))?;
     let lu: TexteDeLaConvention = socle::forme::lire_texte(texte, "Le texte envoyé de la convention ne se lit pas.")?;
     if lu.idcc != *idcc {
-        return Err(socle::echec::au_chemin(format!("Il porte la convention {}, pas la {}.", lu.idcc, idcc), envoye));
+        return Err(socle::echec::au_chemin(socle::cite!("Il porte la convention {}, pas la {}.", lu.idcc, idcc), envoye));
     }
     if !lu.porte_un_article() {
         return Err(socle::echec::au_chemin("Il ne porte aucun article.", envoye));
@@ -702,7 +702,7 @@ fn convention(ctx: &Contexte, c: ChargeDeLaConvention) -> R<LaConvention> {
     let adresse = match adresse_servie(&c.idcc) {
         Ok(u) => Some(u.to_string()),
         Err(e) => {
-            compagnie::diagnostic::noter_moteur(&format!("L'adresse du texte servi de la convention {} ne se forme pas : {}", c.idcc, e.en_lignes()));
+            compagnie::diagnostic::noter_moteur(&format!("L'adresse du texte servi de la convention {} ne se forme pas : {}", c.idcc, e.en_lignes_masquees()));
             None
         }
     };
@@ -715,7 +715,7 @@ fn convention(ctx: &Contexte, c: ChargeDeLaConvention) -> R<LaConvention> {
         match socle::forme::lire_fichier::<TexteDeLaConvention>(&chemin, "Le texte de la convention ne se lit pas") {
             Ok(t) => t,
             Err(e) => {
-                compagnie::diagnostic::noter_moteur(&format!("Le texte de la convention {} ne se lit pas : {}", c.idcc, e.en_lignes()));
+                compagnie::diagnostic::noter_moteur(&format!("Le texte de la convention {} ne se lit pas : {}", c.idcc, e.en_lignes_masquees()));
                 return Ok(LaConvention {
                     phrase: socle::phrase!("Le texte de la convention {} ne se lit pas dans cette version.", c.idcc),
                     phrases: Vec::new(),

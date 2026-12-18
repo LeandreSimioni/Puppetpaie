@@ -759,7 +759,7 @@ fn blanc_xml(c: Option<&char>) -> bool {
     matches!(c, Some(' ' | '\t' | '\r' | '\n'))
 }
 
-fn mal_forme(m: &str) -> Echec {
+fn mal_forme(m: &'static str) -> Echec {
     echec(Classe::XmlIllisible, m)
 }
 
@@ -1060,7 +1060,7 @@ fn lire_texte_nu(s: &str) -> R<Arbre> {
     }
     controle_expat(s)?;
     let options = roxmltree::ParsingOptions { allow_dtd: true, ..Default::default() };
-    let doc = roxmltree::Document::parse_with_options(s, options).map_err(|e| echec(Classe::XmlIllisible, e.to_string()))?;
+    let doc = roxmltree::Document::parse_with_options(s, options).map_err(|e| echec(Classe::XmlIllisible, socle::forme::PhraseQuiCite::citee(e.to_string())))?;
     let mut a = Arbre { n: Vec::new() };
     ajouter(&mut a, doc.root_element());
     Ok(a)
@@ -1148,7 +1148,7 @@ fn codage(nom: &str) -> Codage {
 
 fn erreur_codage(c: &Codage, nom: &str) -> Echec {
     match c {
-        Codage::Introuvable => echec(Classe::Illisible, format!("encodage inconnu : {}", nom)),
+        Codage::Introuvable => echec(Classe::Illisible, socle::cite!("encodage inconnu : {}", nom)),
         Codage::Refuse => echec(Classe::Illisible, "multi-byte encodings are not supported"),
         _ => echec(Classe::XmlIllisible, "encodage inconnu"),
     }
@@ -1347,7 +1347,7 @@ impl Serialize for Reception {
 fn reception_du_rapport(get: &dyn Fn(&str) -> Option<String>) -> R<Option<Reception>> {
     let Some(d) = get("date_reception") else { return Ok(None) };
     let illisible = |element: &str, quoi: &str, t: &str| {
-        socle::echec::cle(format!("La {} de réception d'un bilan ne se lit pas : {} n'est pas une {} de XML Schema.", quoi, socle::date::repr_texte(t), quoi), element).reclasser(Classe::Illisible)
+        socle::echec::cle(socle::cite!("La {} de réception d'un bilan ne se lit pas : {} n'est pas une {} de XML Schema.", quoi, socle::date::repr_texte(t), quoi), element).reclasser(Classe::Illisible)
     };
     let date = Zone::lue(&d, format::DateXsd).valeur().ok_or_else(|| illisible("date_reception", "date", &d))?;
     let (heure, ecrite) = match get("heure_reception") {
@@ -1512,7 +1512,7 @@ fn compte_du_retour(texte: &str) -> R<usize> {
 /// une fraction, un numero d'ordre), `None` s'il ne le porte pas : hors de sa forme, le retour ne se lit pas ; la phrase
 /// dit la valeur (celle de `lire`), et la zone, un nom de la norme (`envoi_etat`, `RO_B001_R001`), va a part.
 fn forme_du_retour<T>(zone: &str, texte: Option<&str>, lire: fn(&str) -> R<T>) -> R<Option<T>> {
-    texte.map(|t| lire(t).map_err(|e| socle::echec::cle(format!("Le retour ne se lit pas : {}", e.phrase), zone).reclasser(Classe::Illisible))).transpose()
+    texte.map(|t| lire(t).map_err(|e| socle::echec::cle(socle::forme::PhraseQuiCite::mots("Le retour ne se lit pas : ").puis(e.phrase), zone).reclasser(Classe::Illisible))).transpose()
 }
 
 fn code_du_retour<T: ListeDeLaNorme>(code: Option<&str>, quoi: &str) -> R<Option<T>> {
@@ -1848,7 +1848,7 @@ fn organisme_liste(texte: &str, cle: &str) -> R<IdentifiantDOrganisme> {
 /// type : hors de sa liste, la phrase du type, celle de la liste JSON.
 fn code_ferme<T: serde::de::DeserializeOwned>(texte: &str) -> R<T> {
     let lecteur: serde::de::value::StrDeserializer<serde::de::value::Error> = serde::de::IntoDeserializer::into_deserializer(texte);
-    T::deserialize(lecteur).map_err(|e| socle::echec::refus(e.to_string()))
+    T::deserialize(lecteur).map_err(|e| socle::echec::refus(socle::forme::PhraseQuiCite::citee(e.to_string())))
 }
 
 /// Un code d'une liste fermee que la liste XML porte a `cle` ; hors de sa liste, la liste ne se lit pas (la phrase du
@@ -1991,12 +1991,12 @@ fn identifiant_de_pas(t: &str) -> R<droit::pas::IdentifiantDuTauxPas> {
 
 /// Un taux de PAS lu dans un compte rendu (S21.G00.50.006) ; une autre forme refuse la piece.
 fn taux_de_pas(t: &str) -> R<droit::pas::TauxDePas> {
-    droit::pas::TauxDePas::lire(t).ok_or_else(|| echec(Classe::Illisible, format!("Un compte rendu de taux de PAS porte le taux « {} », qui n'a pas la forme de la norme (S21.G00.50.006).", t)))
+    droit::pas::TauxDePas::lire(t).ok_or_else(|| echec(Classe::Illisible, socle::cite!("Un compte rendu de taux de PAS porte le taux « {} », qui n'a pas la forme de la norme (S21.G00.50.006).", t)))
 }
 
 /// Un type de taux de PAS lu dans un compte rendu (S21.G00.50.007) ; un code hors de la liste refuse la piece.
 fn type_de_taux(t: &str) -> R<droit::type_taux_pas::TypeDeTauxPas> {
-    droit::type_taux_pas::TypeDeTauxPas::du_code(t).ok_or_else(|| echec(Classe::Illisible, format!("Un compte rendu de taux de PAS porte le type « {} », qui n'est pas dans la liste de la norme (S21.G00.50.007).", t)))
+    droit::type_taux_pas::TypeDeTauxPas::du_code(t).ok_or_else(|| echec(Classe::Illisible, socle::cite!("Un compte rendu de taux de PAS porte le type « {} », qui n'est pas dans la liste de la norme (S21.G00.50.007).", t)))
 }
 
 /// UN TAUX DE PAS QU'UN COMPTE RENDU DE NATURE 94 COMMUNIQUE : le NIR (13 caracteres), le taux, son type et l'identifiant
@@ -2241,7 +2241,7 @@ fn u64_le(b: &[u8], i: usize) -> u64 {
     u64::from_le_bytes(o)
 }
 
-fn mauvais(m: impl Into<String>) -> Echec {
+fn mauvais(m: impl Into<socle::forme::PhraseQuiCite>) -> Echec {
     echec(Classe::ArchiveIllisible, m)
 }
 
@@ -2257,7 +2257,7 @@ fn nom_zip(o: &[u8], drapeaux: usize) -> R<String> {
     if drapeaux & 0x800 != 0 {
         std::str::from_utf8(o)
             .map(str::to_string)
-            .map_err(|e| echec(Classe::Illisible, format!("texte illisible en UTF-8 a l'octet {}", e.valid_up_to())))
+            .map_err(|e| echec(Classe::Illisible, socle::cite!("texte illisible en UTF-8 a l'octet {}", e.valid_up_to())))
     } else {
         cp437(o)
     }
@@ -2301,13 +2301,13 @@ fn extra_zip64(extra: &[u8], m: &mut Membre) -> R<()> {
     while e.len() >= 4 {
         let (tp, ln) = (u16_le(e, 0), u16_le(e, 2));
         if ln + 4 > e.len() {
-            return Err(mauvais(format!("archive zip abimee : champ supplementaire {:04x} (taille {})", tp, ln)));
+            return Err(mauvais(socle::cite!("archive zip abimee : champ supplementaire {:04x} (taille {})", tp, ln)));
         }
         if tp == 0x0001 {
             let mut d = &e[4..ln + 4];
             let mut lire = |champ: &str| -> R<u64> {
                 if d.len() < 8 {
-                    return Err(mauvais(format!("archive zip64 abimee : {} absent du champ supplementaire", champ)));
+                    return Err(mauvais(socle::cite!("archive zip64 abimee : {} absent du champ supplementaire", champ)));
                 }
                 let v = u64_le(d, 0);
                 d = &d[8..];
@@ -2426,7 +2426,7 @@ fn repertoire_zip(b: &[u8]) -> R<Vec<Membre>> {
             fin: EcartEnOctets::ZERO,
         };
         if c[6] > 63 {
-            return Err(echec(Classe::ArchiveNonLue, format!("archive zip de version {}.{} : non lue", c[6] / 10, c[6] % 10)));
+            return Err(echec(Classe::ArchiveNonLue, socle::cite!("archive zip de version {}.{} : non lue", c[6] / 10, c[6] % 10)));
         }
         extra_zip64(extra, &mut m)?;
         m.decalage += concat;
@@ -2453,7 +2453,7 @@ fn crc32(o: &[u8]) -> u64 {
 /// `ZipFile.read(nom)`.
 fn lire_membre(b: &[u8], m: &Membre) -> R<Vec<u8>> {
     let Some(dec) = m.decalage.au_plus(b.len()) else {
-        return Err(echec(Classe::Illisible, format!("negative seek value {}", m.decalage)));
+        return Err(echec(Classe::Illisible, socle::cite!("negative seek value {}", m.decalage)));
     };
     if dec.saturating_add(30) > b.len() {
         return Err(mauvais("archive zip tronquee : l'en-tete d'un fichier"));
@@ -2474,20 +2474,20 @@ fn lire_membre(b: &[u8], m: &Membre) -> R<Vec<u8>> {
     }
     let nom_en_tete = nom_zip(nom_brut, u16_le(h, 6))?;
     if nom_en_tete != m.original {
-        return Err(mauvais(format!("archive zip abimee : le repertoire nomme « {} », l'en-tete « {} »", m.original, nom_en_tete)));
+        return Err(mauvais(socle::cite!("archive zip abimee : le repertoire nomme « {} », l'en-tete « {} »", m.original, nom_en_tete)));
     }
     if EcartEnOctets::de_position(debut_donnees) + EcartEnOctets::lu(m.taille_comp) > m.fin {
-        return Err(mauvais(format!("archive zip abimee : « {} » chevauche un autre fichier", m.original)));
+        return Err(mauvais(socle::cite!("archive zip abimee : « {} » chevauche un autre fichier", m.original)));
     }
     if m.drapeaux & 1 != 0 {
-        return Err(echec(Classe::ArchiveNonLue, format!("File « {} » is encrypted, password required for extraction", m.nom)));
+        return Err(echec(Classe::ArchiveNonLue, socle::cite!("File « {} » is encrypted, password required for extraction", m.nom)));
     }
     let comprime = &b[debut_donnees.min(b.len())..(debut_donnees.saturating_add(m.taille_comp as usize)).min(b.len())];
     let donnees = match m.methode {
         0 => {
             let n = (m.taille as usize).min(m.taille_comp as usize);
             if comprime.len() < n {
-                return Err(echec(Classe::ArchiveNonLue, format!("archive zip tronquee : « {} » stocke {} octets, il en annonce {}", m.original, comprime.len(), n)));
+                return Err(echec(Classe::ArchiveNonLue, socle::cite!("archive zip tronquee : « {} » stocke {} octets, il en annonce {}", m.original, comprime.len(), n)));
             }
             comprime[..n].to_vec()
         }
@@ -2511,17 +2511,17 @@ fn lire_membre(b: &[u8], m: &Membre) -> R<Vec<u8>> {
                         }
                         out.reserve(out.len().max(4096));
                     }
-                    Err(e) => return Err(echec(Classe::ArchiveNonLue, format!("decompression impossible : {}", e))),
+                    Err(e) => return Err(echec(Classe::ArchiveNonLue, socle::cite!("decompression impossible : {}", e))),
                 }
             }
             out
         }
         t => {
-            return Err(echec(Classe::ArchiveNonLue, format!("compression {} ({}) : non lue", t, description_compression(t))));
+            return Err(echec(Classe::ArchiveNonLue, socle::cite!("compression {} ({}) : non lue", t, description_compression(t))));
         }
     };
     if crc32(&donnees) != m.crc {
-        return Err(mauvais(format!("archive zip abimee : le CRC-32 de « {} » ne correspond pas", m.nom)));
+        return Err(mauvais(socle::cite!("archive zip abimee : le CRC-32 de « {} » ne correspond pas", m.nom)));
     }
     Ok(donnees)
 }
@@ -2708,7 +2708,7 @@ pub fn taux_atmp_d_octets(o: &[u8]) -> Result<Vec<TauxAtmpNotifie>, Echec> {
         };
         for t in arbre.sous(d).filter(|x| local(&x.tag) == "taux_AT") {
             let champ = |n: &str| premier_texte(&arbre, t, &[n]).to_string();
-            let illisible = |quoi: &str, v: &str| echec(Classe::Illisible, format!("Notification du taux AT/MP : {} illisible ({:?}).", quoi, v));
+            let illisible = |quoi: &str, v: &str| echec(Classe::Illisible, socle::cite!("Notification du taux AT/MP : {} illisible ({:?}).", quoi, v));
             if siren.is_empty() || nic.is_empty() {
                 return Err(echec(Classe::Illisible, "Notification du taux AT/MP : la déclaration ne dit pas son établissement (SIREN, nic_affectation)."));
             }
@@ -3078,7 +3078,7 @@ fn rubrique_montant(a: &Arbre, e: &Noeud, nom: &str) -> R<Option<socle::grandeur
     rubrique_de(a, e, nom)
         .map(|t| {
             let forme = t == "0.00" || (t.starts_with(['+', '-']) && t.len() >= 5 && t.as_bytes()[t.len() - 3] == b'.');
-            forme.then(|| socle::grandeurs::lu::norme(t)).flatten().ok_or_else(|| echec(Classe::Illisible, format!("{} : {} n'est pas un montant signé", nom, socle::date::repr_texte(t))))
+            forme.then(|| socle::grandeurs::lu::norme(t)).flatten().ok_or_else(|| echec(Classe::Illisible, socle::cite!("{} : {} n'est pas un montant signé", nom, socle::date::repr_texte(t))))
         })
         .transpose()
 }
@@ -3088,7 +3088,7 @@ fn rubrique_montant(a: &Arbre, e: &Noeud, nom: &str) -> R<Option<socle::grandeur
 /// se refuse.
 fn rubrique_jour(a: &Arbre, e: &Noeud, nom: &str) -> R<Option<socle::date::Jour>> {
     rubrique_de(a, e, nom)
-        .map(|t| Zone::lue(t, format::JourIso).valeur().ok_or_else(|| echec(Classe::Illisible, format!("{} : {} n'est pas une date AAAA-MM-JJ", nom, socle::date::repr_texte(t)))))
+        .map(|t| Zone::lue(t, format::JourIso).valeur().ok_or_else(|| echec(Classe::Illisible, socle::cite!("{} : {} n'est pas une date AAAA-MM-JJ", nom, socle::date::repr_texte(t)))))
         .transpose()
 }
 
@@ -3096,7 +3096,7 @@ fn rubrique_jour(a: &Arbre, e: &Noeud, nom: &str) -> R<Option<socle::date::Jour>
 /// parametre ([19,19], meme cahier, RO.B002.R011 et RO.B008.R006) ; une autre forme se refuse.
 fn rubrique_instant(a: &Arbre, e: &Noeud, nom: &str) -> R<Option<socle::paris::Moment>> {
     rubrique_de(a, e, nom)
-        .map(|t| Zone::lue(t, format::InstantIso).valeur().ok_or_else(|| echec(Classe::Illisible, format!("{} : {} n'est pas un instant AAAA-MM-JJTHH:MM:SS", nom, socle::date::repr_texte(t)))))
+        .map(|t| Zone::lue(t, format::InstantIso).valeur().ok_or_else(|| echec(Classe::Illisible, socle::cite!("{} : {} n'est pas un instant AAAA-MM-JJTHH:MM:SS", nom, socle::date::repr_texte(t)))))
         .transpose()
 }
 
@@ -3487,7 +3487,7 @@ fn jour_jjmmaaaa(t: &str) -> Option<socle::date::Jour> {
 /// Un attribut d'un CRM OC qui n'a pas la forme du schema : le CRM ne se lit pas.
 #[track_caller]
 fn illisible_crm_oc(attribut: &str, valeur: &str) -> Echec {
-    socle::echec::cle(format!("Le compte rendu d'un organisme complémentaire ne se lit pas : {} vaut {}, pas JJMMAAAA.", attribut, socle::date::repr_texte(valeur)), attribut).reclasser(Classe::Illisible)
+    socle::echec::cle(socle::cite!("Le compte rendu d'un organisme complémentaire ne se lit pas : {} vaut {}, pas JJMMAAAA.", attribut, socle::date::repr_texte(valeur)), attribut).reclasser(Classe::Illisible)
 }
 
 /// Le BIC d'un mandat SEPA a creer ; aucun quand l'organisme ne le connait pas : le schema admet onze soulignes « pour
@@ -3503,7 +3503,7 @@ fn bic_du_mandat(t: &str) -> R<Option<droit::fiche::Bic>> {
 /// Un attribut d'un CRM OC lu dans sa forme (`lire`) ; hors d'elle, le CRM ne se lit pas.
 fn attribut_du_crm<T>(texte: Option<String>, attribut: &str, lire: fn(&str) -> R<T>) -> R<Option<T>> {
     texte
-        .map(|t| lire(&t).map_err(|e| socle::echec::cle(format!("Le compte rendu d'un organisme complémentaire ne se lit pas : {}", e.phrase), attribut).reclasser(Classe::Illisible)))
+        .map(|t| lire(&t).map_err(|e| socle::echec::cle(socle::forme::PhraseQuiCite::mots("Le compte rendu d'un organisme complémentaire ne se lit pas : ").puis(e.phrase), attribut).reclasser(Classe::Illisible)))
         .transpose()
 }
 
@@ -3516,7 +3516,7 @@ pub fn lire_crm_oc(o: &[u8]) -> R<Option<CrmOc>> {
     let at = |n: &Noeud, k: &str| n.attribut(k).map(nettoye).filter(|t| !t.is_empty()).map(str::to_string);
     // Un code d'organisme ou de delegataire du CRM ; hors de sa forme, le CRM ne se lit pas.
     let organisme_crm_oc = |n: &Noeud, k: &str| -> R<Option<IdentifiantDOrganisme>> {
-        at(n, k).map(|t| IdentifiantDOrganisme::lire(&t).map_err(|e| socle::echec::cle(format!("Le compte rendu d'un organisme complémentaire ne se lit pas : {}", e.phrase), k).reclasser(Classe::Illisible))).transpose()
+        at(n, k).map(|t| IdentifiantDOrganisme::lire(&t).map_err(|e| socle::echec::cle(socle::forme::PhraseQuiCite::mots("Le compte rendu d'un organisme complémentaire ne se lit pas : ").puis(e.phrase), k).reclasser(Classe::Illisible))).transpose()
     };
     let mut declarations = Vec::new();
     for d in a.enfants(racine).filter(|x| local(&x.tag) == "Declaration") {
@@ -3698,6 +3698,6 @@ pub struct ContexteOc {
 fn mois_du_jour(brut: &str) -> R<socle::mois::Mois> {
     match Zone::lue(brut, format::JourEcrit).valeur() {
         Some(j) => Ok(j.mois_civil()),
-        None => Err(echec(Classe::Illisible, format!("date illisible : {}", socle::date::repr_texte(brut.trim())))),
+        None => Err(echec(Classe::Illisible, socle::cite!("date illisible : {}", socle::date::repr_texte(brut.trim())))),
     }
 }

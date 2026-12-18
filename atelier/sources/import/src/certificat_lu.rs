@@ -374,7 +374,7 @@ fn lire_page(p: &crate::releve::PageRelevee, page: usize) -> Option<PageCertific
                     c.employeur.siret = match (!s.is_empty()).then(|| droit::fiche::Siret::lire(&s)).transpose() {
                         Ok(s) => s,
                         Err(e) => {
-                            fautes.push(e.phrase);
+                            fautes.push(e.phrase.dite());
                             None
                         }
                     };

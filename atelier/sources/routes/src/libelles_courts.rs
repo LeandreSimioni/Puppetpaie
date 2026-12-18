@@ -291,7 +291,7 @@ fn libelles_courts(ctx: &Contexte, c: ChargeLire) -> R<Libelles> {
 }
 
 /// Le refus d'une valeur : sa phrase, et sa cle a part (il se dit seul, sans ce qui manque pour demarrer).
-fn faute(phrase: String, cle: &str) -> Echec {
+fn faute(phrase: socle::forme::PhraseQuiCite, cle: &str) -> Echec {
     let a_part = socle::echec::Lieu { cle: Some(cle.to_string()), ..Default::default() };
     Echec { a_part: Some(a_part.into()), ..erreur(socle::echec::Classe::Refuse, phrase) }
 }
@@ -303,7 +303,7 @@ fn enregistrer(ctx: &Contexte, c: ChargeEnregistrer) -> R<Libelles> {
         return Err(erreur(socle::echec::Classe::Refuse, "Aucun logiciel du comptable retenu : aucun libellé court ne s'enregistre. Le choisir dans les Exports."));
     };
     let Some(borne) = FormatBorne::de(format) else {
-        return Err(faute(format!("Le format « {} » ne borne pas ses libellés : il n'a pas de libellé court.", format), format.as_str()));
+        return Err(faute(socle::cite!("Le format « {} » ne borne pas ses libellés : il n'a pas de libellé court.", format), format.as_str()));
     };
     if c.courts.is_empty() {
         let phrase = socle::phrase!("Aucun libellé court à enregistrer pour {} : rien n'est écrit.", borne.nom());
@@ -317,9 +317,9 @@ fn enregistrer(ctx: &Contexte, c: ChargeEnregistrer) -> R<Libelles> {
         // La faute nomme la case, par sa cle (`quoi:cle`).
         let case = v.ecrite();
         let Some(d) = trop.iter().find(|d| d.quoi == v.quoi && d.cle == v.cle) else {
-            return Err(faute(format!("« {} » n'est pas un libellé trop long pour {} : rien n'est enregistré.", v.cle, borne.nom()), &case));
+            return Err(faute(socle::cite!("« {} » n'est pas un libellé trop long pour {} : rien n'est enregistré.", v.cle, borne.nom()), &case));
         };
-        let vide = || faute(format!("La valeur courte de « {} » est vide : rien n'est enregistré.", d.long), &case);
+        let vide = || faute(socle::cite!("La valeur courte de « {} » est vide : rien n'est enregistré.", d.long), &case);
         let Some(court) = court.as_deref() else { return Err(vide()) };
         let court = court.split_whitespace().collect::<Vec<_>>().join(" ");
         if court.is_empty() {
@@ -327,10 +327,10 @@ fn enregistrer(ctx: &Contexte, c: ChargeEnregistrer) -> R<Libelles> {
         }
         let n = court.chars().count();
         if n > d.largeur {
-            return Err(faute(format!("« {} » a {} caractères, la zone en prend {} pour {} : la raccourcir, rien n'est enregistré.", court, n, d.largeur, borne.nom()), &case));
+            return Err(faute(socle::cite!("« {} » a {} caractères, la zone en prend {} pour {} : la raccourcir, rien n'est enregistré.", court, n, d.largeur, borne.nom()), &case));
         }
         if !vus.insert((v.quoi, v.cle.clone())) {
-            return Err(faute(format!("« {} » est donné deux fois : rien n'est enregistré.", d.long), &case));
+            return Err(faute(socle::cite!("« {} » est donné deux fois : rien n'est enregistré.", d.long), &case));
         }
         courts.poser(v.quoi, v.cle.clone(), court);
     }

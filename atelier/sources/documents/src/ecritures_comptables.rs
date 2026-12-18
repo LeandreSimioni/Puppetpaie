@@ -19,13 +19,13 @@ use socle::grandeurs::Montant;
 use crate::plan_comptable::{compte_du_salarie, Plan, Refus};
 use crate::tableaux_export::AvertissementSitue;
 
-fn refus(m: String) -> Echec {
+fn refus(m: impl Into<socle::forme::PhraseQuiCite>) -> Echec {
     erreur(Classe::Refuse, m)
 }
 
 /// Un compte qui manque au plan comptable de la compagnie : la phrase dit lequel, et la page ou l'ajouter va a part
 /// (`droit::fiche::CaseARemplir`), comme toute case a remplir.
-fn manque_au_plan(m: String) -> Echec {
+fn manque_au_plan(m: socle::forme::PhraseQuiCite) -> Echec {
     droit::fiche::CaseARemplir::page(droit::fiche::OuRemplir::PlanComptable).refus(Classe::Refuse, m)
 }
 
@@ -147,7 +147,7 @@ pub fn ecritures_du_mois(ctx: &Contexte, compagnie: &engagement::variables::Vari
     if d != c {
         return Err(erreur(
             Classe::DefautDuLogiciel,
-            format!("Défaut du logiciel : l'écriture de {} n'est pas équilibrée (débit {}, crédit {}).", lib_mois, texte::dit(d), texte::dit(c)),
+            socle::cite!("Défaut du logiciel : l'écriture de {} n'est pas équilibrée (débit {}, crédit {}).", lib_mois, texte::dit(d), texte::dit(c)),
         ));
     }
     notes.extend(sans_compte_de_tiers.into_iter().map(AvertissementSitue::sans_case));
@@ -342,7 +342,7 @@ fn de_la_paie(ctx: &Contexte, plan: &Plan, p: &engagement::etats::PaieDuMois, or
         // Une ecriture ne s'equilibre qu'avec chacun de ses montants : celui que les pieces d'une paie importee taisent
         // ne s'invente pas, la paie reste hors du journal en le nommant.
         let dit = |m: Option<Montant>, quoi: &str| -> R<Montant> {
-            m.map(Montant::au_centime).ok_or_else(|| refus(format!("les pièces importées ne disent pas {}.", quoi)))
+            m.map(Montant::au_centime).ok_or_else(|| refus(socle::cite!("les pièces importées ne disent pas {}.", quoi)))
         };
         let brut = dit(p.brut(), "le brut")?;
         ajouter(&mut brut_par_spectacle, titre.clone(), brut);
@@ -376,7 +376,7 @@ fn de_la_paie(ctx: &Contexte, plan: &Plan, p: &engagement::etats::PaieDuMois, or
                         Some(_) => "son montant : rien ne dit ce qu'elle retient",
                         None => "sa rubrique : rien ne dit si c'est une retenue",
                     };
-                    return Err(refus(format!("La ligne de bulletin « {} » ne dit pas {}, elle n'a pas de compte dans le plan comptable.", i.libelle, manque)));
+                    return Err(refus(socle::cite!("La ligne de bulletin « {} » ne dit pas {}, elle n'a pas de compte dans le plan comptable.", i.libelle, manque)));
                 }
                 RemunerationDuMois::Imprimee(_) => continue,
             };
@@ -387,7 +387,7 @@ fn de_la_paie(ctx: &Contexte, plan: &Plan, p: &engagement::etats::PaieDuMois, or
             // Une copie va au compte de son originale.
             let Some(regle) = plan.retenues.get(&rubrique.regle()) else {
                 return Err(manque_au_plan(
-                    format!(
+                    socle::cite!(
                         "La retenue « {} » ({}) n'a pas de compte dans le plan comptable. L'y ajouter parmi les retenues : un compte 425 pour un acompte ou une avance, 427 pour une saisie ou une opposition.",
                         code, l_libelle
                     ),
@@ -459,7 +459,7 @@ fn de_la_paie(ctx: &Contexte, plan: &Plan, p: &engagement::etats::PaieDuMois, or
                     _ => "les regroupements",
                 };
                 return Err(manque_au_plan(
-                    format!(
+                    socle::cite!(
                         "La ligne de bulletin « {} » ({}) n'a pas de compte dans le plan comptable. L'y ajouter parmi {}, avec son compte de charge.",
                         id, l.libelle(), parmi
                     ),

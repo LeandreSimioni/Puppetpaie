@@ -422,7 +422,7 @@ impl ACompleter {
     pub(crate) fn de(e: &Echec) -> R<ACompleter> {
         let redire = crate::redire::demande_du_refus(e);
         let titre = if redire.is_some() { "Attend une valeur" } else { "À compléter" };
-        Ok(ACompleter { titre, phrase: e.phrase.clone(), remplir: crate::fiches::CaseARemplirVue::du_refus(e)?, redire })
+        Ok(ACompleter { titre, phrase: e.phrase.dite(), remplir: crate::fiches::CaseARemplirVue::du_refus(e)?, redire })
     }
 
     /// Une valeur a saisir de nouveau l'empeche-t-elle de se calculer ?
@@ -833,7 +833,7 @@ fn saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois) -> R<S
     let (ecrite, au_dossier) = ecrite_du_mois(ctx, &stock, mois, &mut ne_se_preremplit)?;
     // Une carte neuve prend ses lignes du mois tel qu'il est valide : un brouillon ne propose rien aux autres.
     if let Err(e) = lignes_preremplies(ctx, &ecrite) {
-        ne_se_preremplit.push(e.phrase);
+        ne_se_preremplit.push(e.phrase.dite());
     }
     // Une carte validee qu'on modifie se montre par son brouillon, a sa place (`avec_les_brouillons`).
     let saisie = if au_dossier { avec_les_brouillons(ctx, &stock, mois, ecrite)?.0 } else { ecrite };
@@ -848,7 +848,7 @@ fn saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois) -> R<S
     // CE QUE L'ECRAN DIT DE LA SAISIE : pour un mois importe, `ferme_aux_neufs` ; pour un exercice cloture, qu'il l'est.
     let phrase = match (&ferme, &clos, existe) {
         (Some(f), _, _) => socle::phrase!("{}", f),
-        (None, Some(c), _) => socle::phrase!("{}", c),
+        (None, Some(c), _) => socle::phrase!("{}", c.dite()),
         (None, None, true) => Phrase::fixe("Saisie chargée. L'enregistrement est automatique."),
         (None, None, false) => Phrase::fixe("Nouveau mois — l'enregistrement est automatique dès la première saisie."),
     };
@@ -920,7 +920,7 @@ fn ecrite_du_mois(ctx: &Contexte, stock: &engagement::stock::Stock, mois: Mois, 
         None => match engagement::stock::squelette(ctx, mois) {
             Ok(vue) => (vue, false),
             Err(e) => {
-                ne_se_preremplit.push(e.phrase);
+                ne_se_preremplit.push(e.phrase.dite());
                 (VueDuMois::vide(mois), false)
             }
         },
@@ -1375,10 +1375,10 @@ pub(crate) fn refuser_si_clos(ctx: &Contexte, mois: Mois) -> R<()> {
 }
 
 /// Ce que dit le mois d'un exercice cloture (`None` : il se modifie) : la saisie le montre, et n'offre pas de carte neuve.
-fn exercice_clos_dit(ctx: &Contexte, mois: Mois) -> R<Option<String>> {
+fn exercice_clos_dit(ctx: &Contexte, mois: Mois) -> R<Option<socle::forme::PhraseQuiCite>> {
     let annee = mois.annee();
     Ok(crate::rappels::exercice_clos(ctx, annee)?.map(|clos| {
-        format!(
+        socle::cite!(
             "L'exercice {} est clôturé depuis le {} : {} ne se modifie plus. Rouvrir l'exercice (Historique › L'exercice) \
              avant de toucher à ce mois.",
             annee,
@@ -1406,7 +1406,7 @@ fn ferme_aux_neufs(ctx: &Contexte, mois: Mois) -> R<Option<String>> {
 
 fn refuser_si_importe(ctx: &Contexte, mois: Mois) -> R<()> {
     match ferme_aux_neufs(ctx, mois)? {
-        Some(phrase) => Err(refus(format!("{} Rien n'est écrit.", phrase))),
+        Some(phrase) => Err(refus(socle::cite!("{} Rien n'est écrit.", phrase))),
         None => Ok(()),
     }
 }
@@ -1423,7 +1423,7 @@ pub(crate) fn refuser_si_avant_la_premiere_embauche(ctx: &Contexte, mois: Mois) 
         && declarations::echeance_dsn::de_la_compagnie(ctx, mois)?.passee_au(&ctx.aujourdhui)
         && !engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.a_une_saisie(mois)?
     {
-        return Err(droit::fiche::CaseARemplir::de_l_entreprise(droit::fiche::CaseEntreprise::PremiereEmbauche).refus(socle::echec::Classe::Refuse, format!(
+        return Err(droit::fiche::CaseARemplir::de_l_entreprise(droit::fiche::CaseEntreprise::PremiereEmbauche).refus(socle::echec::Classe::Refuse, socle::cite!(
             "{} precede la premiere embauche de la compagnie ({}) : aucune DSN n'y est due, rien ne s'y saisit. Si la \
              compagnie employait deja, corriger la date de premiere embauche. Rien n'est ecrit.",
             mois,
@@ -1599,7 +1599,7 @@ fn enregistrer_saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: Cha
         let jour = mois.premier_jour();
         let poser = |code: &droit::catalogue::CodeDeRubrique, b: &mut Brouillon| -> R<()> {
             let r = ctx.lu.catalogues()?.rubrique_du_code(code, &jour)?
-                .ok_or_else(|| socle::echec::refus(format!("la rubrique {} que la carte propose n'est pas au catalogue : le signaler au développeur", code)))?;
+                .ok_or_else(|| socle::echec::refus(socle::cite!("la rubrique {} que la carte propose n'est pas au catalogue : le signaler au développeur", code)))?;
             engagement::carte::Changements::d_une_ligne(&r)?.appliquer(ctx, mois, ecrit.as_ref(), b, &metiers, &|c, code| ligne_neuve(ctx, mois, c, code), |b| qui_de_la_carte(ctx, &b.en_carte()))
         };
         let choisie = socle::echec::de_cote(rubrique_de_la_premiere_ligne(ctx, mois, &carte, dernier.as_ref()))?.flatten();
@@ -1688,7 +1688,7 @@ impl CarteValidee {
 /// elle : elle est le brouillon).
 pub(crate) fn effacer_le_brouillon(ctx: &Contexte, mois: Mois, id: &Identite) -> R<bool> {
     let Some(sur) = carte_validee(ctx, mois, id)? else {
-        return Err(refus(format!("{} : cette carte n'est pas validée ; elle se retire (« Retirer cet engagement »). Rien n'est écrit.", mois.libelle(Graphie::Accentuee))));
+        return Err(refus(socle::cite!("{} : cette carte n'est pas validée ; elle se retire (« Retirer cet engagement »). Rien n'est écrit.", mois.libelle(Graphie::Accentuee))));
     };
     if !sur.brouillon.as_ref().is_some_and(|b| b.mois == mois) {
         return Ok(false);
@@ -1731,7 +1731,7 @@ fn brouillon_d_une_carte_validee(ctx: &Contexte, compagnie: &VariablesDeLaCompag
         refus_du_mois?;
         applique.map_err(|m| m.reclasser(Classe::Refuse))?;
         if let Some(ailleurs) = sur.brouillon.as_ref().filter(|x| x.mois != mois) {
-            return Err(refus(format!(
+            return Err(refus(socle::cite!(
                 "{} : sa carte {} est modifiée sans être écrite ; « Modifier l'engagement » ou « Annuler » d'abord sur elle. Rien n'est écrit.",
                 qui,
                 crate::regularisation::de_mois_en_clair(ailleurs.mois)
@@ -2225,7 +2225,7 @@ fn ajuster(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeAjuster)
     };
     let vise = socle::grandeurs::courte(montant).au_centime();
     if vise <= Montant::ZERO {
-        return Err(refus(format!("Un montant vise se dit en euros et il est positif (recu : {}).", socle::grandeurs::ecrit::texte::dit(vise))));
+        return Err(refus(socle::cite!("Un montant vise se dit en euros et il est positif (recu : {}).", socle::grandeurs::ecrit::texte::dit(vise))));
     }
     let v = engagement::viser::viser(ctx, compagnie, &data, i, c.ligne, cible, vise, rien_n_attend).map_err(du_moteur)?;
     // Le calcul rend une paie par engagement de la saisie visee, dans son ordre.
@@ -2626,7 +2626,7 @@ impl FinDuContrat {
     fn de(r: R<Option<Rupture>>) -> FinDuContrat {
         match r {
             Ok(r) => FinDuContrat::Lue(r),
-            Err(e) => FinDuContrat::Illisible { illisible: e.phrase },
+            Err(e) => FinDuContrat::Illisible { illisible: e.phrase.dite() },
         }
     }
 }
@@ -2876,7 +2876,7 @@ fn cases_des_fiches(ctx: &Contexte, e: &SaisieCarte) -> R<Vec<CaseDUneFicheSurLa
     // Ce qui ne se lit pas de la case elle-meme (sa valeur, telle que sa fiche la dessine) la nomme ; une erreur de la
     // livraison ou des engagements (`se_dit_pour`) remonte telle quelle : elle ne vient pas de la case.
     let ne_se_lit_pas = |mut m: socle::echec::Echec| {
-        m.phrase = format!("« {} » du spectacle ne se lit pas : {}", libelle, m.phrase);
+        m.phrase = socle::cite!("« {} » du spectacle ne se lit pas : ", libelle).puis(m.phrase);
         m
     };
     if !engagement::premiere::se_dit_pour(&ctx.racine, &ctx.lu.catalogues, &ctx.lu.regles()?, s, e.lignes(), debut)? {
@@ -3200,8 +3200,8 @@ fn case_de_la_quantite(q: Option<engagement::ligne::QuantiteDeLigne>) -> CaseDuD
 fn lignes_qui_demandent(lu: &LuDeLaCompagnie, e: &SaisieCarte, mois: Mois, faute: FauteDesLignes) -> R<(Vec<LigneRendue>, Vec<String>)> {
     let dite = |numero: usize, phrase: &str| format!("Ligne {} : {}", numero, phrase);
     let (vit, de_la_ligne, mut fautes) = match faute {
-        FauteDesLignes::DuMois(m) => return Ok((Vec::new(), vec![m.phrase])),
-        FauteDesLignes::DeLaCarte { vit, echec } => (vit, None, vec![echec.phrase]),
+        FauteDesLignes::DuMois(m) => return Ok((Vec::new(), vec![m.phrase.dite()])),
+        FauteDesLignes::DeLaCarte { vit, echec } => (vit, None, vec![echec.phrase.dite()]),
         FauteDesLignes::DUneLigne { vit, rang, echec } => (vit, Some((rang, echec)), Vec::new()),
     };
     let mut out = Vec::new();
@@ -3560,7 +3560,7 @@ fn vehicule_a_dire(ctx: &Contexte, e: &SaisieCarte, mois: Mois) -> R<Option<Stri
     let fiche = ctx.salarie_au(salarie, &mois.dernier_jour())?;
     match droit::kilometrique::Vehicule::de_la_fiche(&fiche.champs, salarie, &ctx.nomme(salarie)) {
         Ok(_) => Ok(None),
-        Err(e) if e.manque_une_case() => Ok(Some(e.phrase)),
+        Err(e) if e.manque_une_case() => Ok(Some(e.phrase.dite())),
         Err(e) => Err(e),
     }
 }
@@ -3668,7 +3668,7 @@ fn lignes_ou_leur_faute(
                 Ok(Some(t)) => (Some((q, t)), None),
                 Ok(None) => (None, None),
                 Err(m) if m.vient_du_disque() => return Err(de_la_ligne(rang)(m)),
-                Err(m) => (None, Some(m.phrase)),
+                Err(m) => (None, Some(m.phrase.dite())),
             },
             _ => (None, None),
         });
@@ -4014,7 +4014,7 @@ fn lignes_du_metier(ctx: &Contexte, lignes: LignesPreremplies, e: &SaisieCarte, 
     match avec_les_pourcentages(ctx, &lignes, e, code, mois) {
         Ok(l) => l,
         Err(e) => {
-            fautes.push(e.phrase);
+            fautes.push(e.phrase.dite());
             lignes
         }
     }
@@ -4163,7 +4163,7 @@ fn ou_vide<T>(r: R<Option<T>>, fautes: &mut Vec<String>) -> Option<T> {
     match r {
         Ok(v) => v,
         Err(e) => {
-            fautes.push(e.phrase);
+            fautes.push(e.phrase.dite());
             None
         }
     }
@@ -4174,7 +4174,7 @@ fn lignes_ou_vide(lignes: &R<LignesPreremplies>, fautes: &mut Vec<String>) -> Li
     match lignes {
         Ok(l) => l.clone(),
         Err(e) => {
-            fautes.push(e.phrase.clone());
+            fautes.push(e.phrase.dite());
             BTreeMap::new()
         }
     }
@@ -4246,7 +4246,7 @@ fn carte_rendue(ctx: &Contexte, cartes: &[SaisieCarte], rang: RangDansLeMois, mo
     let d_une_fiche = match cases_des_fiches(ctx, e) {
         Ok(c) => c,
         Err(m) => {
-            ne_se_preremplit.push(m.phrase);
+            ne_se_preremplit.push(m.phrase.dite());
             Vec::new()
         }
     };
@@ -4307,7 +4307,7 @@ fn carte_rendue(ctx: &Contexte, cartes: &[SaisieCarte], rang: RangDansLeMois, mo
                 fin_ouverte: false,
                 lignes,
                 d_une_fiche,
-                faute: dite(Some(faute.phrase)),
+                faute: dite(Some(faute.phrase.dite())),
             }
         }
     })
@@ -4992,7 +4992,7 @@ fn vue_du_versement(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mo
     let s = &p.salarie;
     let debut = e.contrat().debut();
     let fin = e.contrat().fin().ok_or_else(|| {
-        erreur(Classe::DefautDuLogiciel, format!("Défaut du logiciel : le contrat fini n° {} de {} ne dit pas son dernier jour.", v.numero, ctx.nomme(&v.salarie)))
+        erreur(Classe::DefautDuLogiciel, socle::cite!("Défaut du logiciel : le contrat fini n° {} de {} ne dit pas son dernier jour.", v.numero, ctx.nomme(&v.salarie)))
     })?;
     let mut contrat_dit = bornes_dites(debut, Some(fin), nat.mensuelle(), None);
     if let Some(n) = &e.numero {
@@ -5616,7 +5616,7 @@ fn apercu_des_paies(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &V
     // paie ecrite du mois, elle s'y calculerait et ferait tomber l'apercu entier.
     let pour_toutes = sans_valeur.is_some() || crate::redire::preuve(ctx).is_err();
     // La valeur a saisir de nouveau qui empeche une carte de se calculer se dit aussi pour le mois.
-    let attente = manques.iter().flatten().find(|m| crate::redire::demande_du_refus(m).is_some()).map(|m| m.phrase.clone());
+    let attente = manques.iter().flatten().find(|m| crate::redire::demande_du_refus(m).is_some()).map(|m| m.phrase.dite());
     let tous = &data.engagements;
     // Le mois que les cartes completes lisent : une carte validee qu'on modifie y reste, telle qu'elle est validee, quand
     // son brouillon est a completer (les autres la comptent validee) ; elle n'y montre rien (plus bas). Quand aucune paie
@@ -5717,7 +5717,7 @@ fn apercu_des_paies(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &V
         }
     }
     r.compter();
-    r.phrase_qui_prime = sans_valeur.map(|s| s.phrase).or(attente);
+    r.phrase_qui_prime = sans_valeur.map(|s| s.phrase.dite()).or(attente);
     r.dire_le_mois();
     Ok(r)
 }

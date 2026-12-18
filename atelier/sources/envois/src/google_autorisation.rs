@@ -56,7 +56,7 @@ fn echapper(t: &str) -> String {
 }
 
 #[track_caller]
-fn refus(message: impl Into<String>) -> Echec {
+fn refus(message: impl Into<socle::forme::PhraseQuiCite>) -> Echec {
     socle::echec::erreur(Classe::Refuse, message)
 }
 
@@ -83,7 +83,7 @@ impl Adresses {
 /// `n` octets du systeme, base64 URL sans `=`.
 fn aleatoire_url(n: usize) -> Result<String, Echec> {
     let mut o = vec![0u8; n];
-    getrandom::fill(&mut o).map_err(|e| refus(format!("Le systeme ne donne pas d'aleas : {}.", e)))?;
+    getrandom::fill(&mut o).map_err(|e| refus(socle::cite!("Le systeme ne donne pas d'aleas : {}.", e)))?;
     Ok(base64_url(&o))
 }
 
@@ -152,7 +152,7 @@ fn muette(e: &std::io::Error) -> bool {
 
 /// Un refus dont ce que le systeme a dit (`detail`) va a part : la phrase reste en mots.
 #[track_caller]
-fn refus_detaille(phrase: &str, detail: impl std::fmt::Display) -> Echec {
+fn refus_detaille(phrase: &'static str, detail: impl std::fmt::Display) -> Echec {
     Echec { a_part: Some(socle::echec::Lieu { detail: Some(detail.to_string()), ..socle::echec::Lieu::default() }.into()), ..refus(phrase) }
 }
 
@@ -226,7 +226,7 @@ fn appeler<T: socle::forme::ReponseDUnTiers>(requete: &Requete) -> Result<T, Ech
         // Un refus de Google (un statut, le reseau injoignable) comme une panne brute refusent la route en `Refuse`, comme
         // sa fiche le declare (`routes::coffre`, `google-autoriser`), et se disent sans autorisation enregistree. La phrase
         // dit deja Google ; le detail reste a part.
-        Err(panne) => Err(panne_de_google(CeQuOnFaisait::LierGoogle, requete.url, panne).echec.reformuler(|m| format!("{} Aucune autorisation enregistrée.", m)).reclasser(Classe::Refuse)),
+        Err(panne) => Err(panne_de_google(CeQuOnFaisait::LierGoogle, requete.url, panne).echec.reformuler(|m| socle::cite!("{} Aucune autorisation enregistrée.", m)).reclasser(Classe::Refuse)),
     }
 }
 
@@ -320,7 +320,7 @@ pub fn autoriser(
                 socle::garde_reseau::vers_cette_machine(adresse.port(), None).map_err(panne_locale)?;
             }
             rejoindre(fil)?;
-            return Err(refus(format!(
+            return Err(refus(socle::cite!(
                 "Aucune réponse de Google en {} minutes : aucune autorisation enregistrée. Recommencer, et accepter dans la fenêtre du navigateur.",
                 socle::temps::ecrit::minutes_entieres_dites(delai.max(Duration::from_secs(60)))
             )));

@@ -1231,7 +1231,7 @@ fn code_fixe<T: ListeDeLaNorme>(codes: &mut BTreeMap<RubriqueDeLaNorme, CodeFixe
         None => Ok(None),
         Some(c) => T::du_code_de_la_norme(&c.valeur).map(Some).ok_or_else(|| {
             let connus: Vec<&str> = T::toutes().iter().map(|m| m.code_de_la_norme()).collect();
-            socle::echec::refus(format!("{} {} : {} inconnu. Connus : {}.", T::RUBRIQUE, T::quoi(), repr(&c.valeur), connus.join(", ")))
+            socle::echec::refus(socle::cite!("{} {} : {} inconnu. Connus : {}.", T::RUBRIQUE, T::quoi(), repr(&c.valeur), connus.join(", ")))
         }),
     }
 }
@@ -1608,14 +1608,14 @@ impl Proprietes {
     /// dit qu'un contrat qui ne la dit pas est a la duree legale (L. 3121-27 fixe la duree du temps complet, pas celle d'un
     /// contrat muet). Vide, ou nulle, la case se demande (`Classe::CaseExigee`, a la cle `quotite_contrat`).
     pub fn heures_par_mois_du_contrat(&self, dites: Option<socle::grandeurs::Heures>) -> R<socle::grandeurs::Heures> {
-        let demander = |phrase: String| socle::echec::cle(phrase, "quotite_contrat").reclasser(socle::echec::Classe::CaseExigee);
+        let demander = |phrase: socle::forme::PhraseQuiCite| socle::echec::cle(phrase, "quotite_contrat").reclasser(socle::echec::Classe::CaseExigee);
         match dites {
             Some(h) if !h.est_nul() => Ok(h),
-            Some(_) => Err(demander(format!(
+            Some(_) => Err(demander(socle::cite!(
                 "{} : ses heures par mois sont nulles : la case « Heures par mois » dit la durée du contrat signé.",
                 self.libelle
             ))),
-            None => Err(demander(format!(
+            None => Err(demander(socle::cite!(
                 "{} : combien d'heures par mois ? La durée du travail se lit sur le contrat signé (151,67 h pour un temps \
                  plein à 35 h) et la DSN la déclare. À taper dans la case « Heures par mois » de l'engagement.",
                 self.libelle
@@ -1756,13 +1756,13 @@ impl Nature {
     /// 2026.1, p. 270-273, `norme-dsn/texte/bloc-S21.G00.62.txt`) : un motif hors de la liste serait rejete (091 et 092,
     /// l'inaptitude, ne valent que pour les natures 01, 07, 08, 09, 50, 53, 54, 82, 91 ; un CDD rompu pour inaptitude
     /// est en 033). Le CDDU, de nature 02, a la liste du CDD. Une nature sans liste n'est pas controlee.
-    pub fn motif_rupture_refuse(&self, motif: MotifDeRupture, numero: impl std::fmt::Display) -> Option<String> {
+    pub fn motif_rupture_refuse(&self, motif: MotifDeRupture, numero: impl std::fmt::Display) -> Option<socle::forme::PhraseQuiCite> {
         let motifs = self.motifs_rupture();
         if motifs.is_empty() || motifs.iter().any(|m| m.code == motif) {
             return None;
         }
         let connus: Vec<String> = motifs.iter().map(|m| format!("{} ({})", m.code, m.libelle)).collect();
-        Some(format!(
+        Some(socle::cite!(
             "Contrat {} ({}) : le motif de rupture {} n'est pas autorise pour cette nature de contrat (CCH-11 de S21.G00.62.002, cahier technique DSN p. 270-273) ; la declaration serait rejetee. Motifs : {}. Rien n'est ecrit.",
             numero,
             self.libelle,
@@ -1779,13 +1779,13 @@ impl Nature {
     /// Le refus d'un motif de recours saisi (`S21.G00.40.021`) que cette nature n'accepte pas, ou `None` : la nature en
     /// propose une partie (`valeurs` de `contrats-base.json`). Une nature sans liste (le CDDU, qui fixe le sien ; le CDI)
     /// n'est pas controlee.
-    pub fn motif_recours_refuse(&self, motif: MotifDeRecours, qui: &str) -> Option<String> {
+    pub fn motif_recours_refuse(&self, motif: MotifDeRecours, qui: &str) -> Option<socle::forme::PhraseQuiCite> {
         let motifs = match self.motifs_recours() {
             Some(m) if !m.is_empty() && !m.iter().any(|m| m.code == motif) => m,
             _ => return None,
         };
         let connus: Vec<String> = motifs.iter().map(|m| format!("{} ({})", m.code, m.libelle)).collect();
-        Some(format!(
+        Some(socle::cite!(
             "« {} » n'est pas un motif de recours d'un {} ({}) ; la DSN le déclare par son code (S21.G00.40.021). Choisir l'un de : {}. Rien n'est écrit.",
             motif,
             self.libelle,

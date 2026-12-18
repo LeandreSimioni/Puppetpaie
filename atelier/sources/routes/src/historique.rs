@@ -260,7 +260,7 @@ fn ecran_de_l_historique(ctx: &Contexte, c: &ChargeDeLEcran) -> R<EcranDeLHistor
         Ok(rien_n_attend) => regularisations(ctx, rien_n_attend)?.corrections,
         Err(e) => {
             let redire = crate::redire::demande_du_refus(&e);
-            rangs.push(RangDeLEcran { redire, ..RangDeLEcran::dit(e.phrase, Vec::new()).dans(LES_CORRECTIONS) });
+            rangs.push(RangDeLEcran { redire, ..RangDeLEcran::dit(e.phrase.dite(), Vec::new()).dans(LES_CORRECTIONS) });
             Vec::new()
         }
     };

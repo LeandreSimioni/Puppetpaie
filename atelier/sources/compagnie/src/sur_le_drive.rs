@@ -99,7 +99,7 @@ pub fn le_dossier(vus: Vec<DossierVu>, id: &IdDrive, racine_drive: &str) -> Resu
     vus.into_iter().find(|d| d.id == *id).ok_or_else(|| {
         ErreurGoogle::nouvelle(
             socle::echec::Classe::Refuse,
-            format!("Ce dossier n'est pas sous {} dans le Drive lié (il a peut-être été supprimé entre-temps) : rien n'est fait. Relire la liste.", racine_drive),
+            socle::cite!("Ce dossier n'est pas sous {} dans le Drive lié (il a peut-être été supprimé entre-temps) : rien n'est fait. Relire la liste.", racine_drive),
         )
     })
 }

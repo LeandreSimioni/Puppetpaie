@@ -167,7 +167,7 @@ fn lire_importes(ctx: &Contexte) -> R<LignesDeclarees> {
             Ok(Some(m)) if m.emploi_permanent() => continue,
             Ok(m) => m.and_then(|m| m.annexe()),
             Err(e) if metier_illisible(&e) => {
-                lues.non_comptees.push(non_comptee(e.phrase));
+                lues.non_comptees.push(non_comptee(e.phrase.dite()));
                 continue;
             }
             Err(e) => return Err(e),
@@ -238,7 +238,7 @@ fn engagement_de_paie(ctx: &Contexte, p: &Paie, non_comptees: &mut Vec<LigneNonC
         Ok(Some(m)) if m.emploi_permanent() => return Ok(None),
         Ok(m) => m.and_then(|m| m.annexe()),
         Err(x) if metier_illisible(&x) => {
-            non_comptees.push(LigneNonComptee { salarie: p.salarie.id.clone(), debut: Some(periode.debut()), fin: periode.fin(), pourquoi: x.phrase });
+            non_comptees.push(LigneNonComptee { salarie: p.salarie.id.clone(), debut: Some(periode.debut()), fin: periode.fin(), pourquoi: x.phrase.dite() });
             return Ok(None);
         }
         Err(x) => return Err(x),

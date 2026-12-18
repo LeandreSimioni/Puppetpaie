@@ -361,7 +361,7 @@ pub(crate) struct AnnexeLue {
 
 /// Un resultat ecrit ; un refus, par sa phrase (ce qu'il porte a part nomme des chemins de la machine).
 pub(crate) fn rendu<T, U>(r: R<T>, f: impl Fn(T) -> U) -> Rendu<U> {
-    match r { Ok(v) => Rendu::Ok(f(v)), Err(e) => Rendu::Err(e.phrase) }
+    match r { Ok(v) => Rendu::Ok(f(v)), Err(e) => Rendu::Err(e.phrase.dite()) }
 }
 
 pub(crate) fn profil_ecrit(p: Profil) -> ProfilLu {

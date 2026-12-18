@@ -446,7 +446,7 @@ pub fn lire(scenario: &Path) -> R<Vec<Geste>> {
         .lines()
         .enumerate()
         .filter(|(_, l)| !l.trim().is_empty())
-        .map(|(i, l)| socle::forme::lire_texte(l, "Un geste du scenario ne se lit pas.").map_err(|e| au_chemin(format!("Ligne {} : {}", i + 1, e.phrase), &f)))
+        .map(|(i, l)| socle::forme::lire_texte(l, "Un geste du scenario ne se lit pas.").map_err(|e| au_chemin(socle::cite!("Ligne {} : ", i + 1).puis(e.phrase), &f)))
         .collect()
 }
 
@@ -478,7 +478,7 @@ fn instants(gestes: &[Geste]) -> R<Vec<Moment>> {
     for (i, g) in gestes.iter().enumerate() {
         let geste = |m: String| refus!("geste {} : {}", i + 1, m);
         let precedent = out.last().copied();
-        let t = match instant_ecrit(g).map_err(|e| e.reformuler(|p| format!("geste {} : {}", i + 1, p)))? {
+        let t = match instant_ecrit(g).map_err(|e| e.reformuler(|p| socle::cite!("geste {} : {}", i + 1, p)))? {
             Some(t) => {
                 if ecrit_avant.is_some_and(|a| t < a) {
                     return Err(geste(format!("{} vient avant le geste qui le precede : les gestes vont dans l'ordre du temps", heure(t))));
@@ -516,7 +516,7 @@ fn poser_les_pieces(scenario: &Path, racine: &Path, travail: &Path, rang: usize,
                 } else if source.is_file() {
                     vec![(FichierDeLaPiece::Elle, source)]
                 } else {
-                    return Err(au_chemin(format!("Pièce {} : elle n'existe pas dans le scénario.", cle), &source));
+                    return Err(au_chemin(socle::cite!("Pièce {} : elle n'existe pas dans le scénario.", cle), &source));
                 }
             }
             (None, Some(f)) => f.iter().map(|(rel, sha)| (rel.clone(), source_de_piece(scenario, sha))).collect(),
@@ -683,8 +683,8 @@ fn rejouer_les_gestes(
             CeQueJoueLeGeste::DuBanc(Genre::Ajouter) => {
                 let nom = g.nom.as_deref().ok_or_else(|| refus!("Geste {} : une compagnie s'ajoute avec son nom.", n))?;
                 let venue = g.venue.ok_or_else(|| refus!("Geste {} : une compagnie s'ajoute avec sa venue (« neuve » ou « logiciel_precedent »).", n))?;
-                let c = crate::accueil::ajouter_venant(inst, nom, venue).map_err(|m| m.reformuler(|p| format!("geste {} : « + » refuse : {}", n, p)))?;
-                let id = IdDeCompagnie::de_la_racine(inst, &c.racine).map_err(|m| m.reformuler(|p| format!("geste {} : {}", n, p)))?;
+                let c = crate::accueil::ajouter_venant(inst, nom, venue).map_err(|m| m.reformuler(|p| socle::cite!("geste {} : « + » refuse : {}", n, p)))?;
+                let id = IdDeCompagnie::de_la_racine(inst, &c.racine).map_err(|m| m.reformuler(|p| socle::cite!("geste {} : {}", n, p)))?;
                 let nomme = match compagnie {
                     Some(c) if *c != id => {
                         r.ecarts.push(format!("geste {} : le « + » a cree {} (enregistre : {})", n, id.dossier(), c.dossier()));
@@ -698,13 +698,13 @@ fn rejouer_les_gestes(
             }
             CeQueJoueLeGeste::DuBanc(Genre::Simuler) => {
                 let racine = racine_nommee(&racines, &derniere, compagnie).ok_or_else(|| refus!("Geste {} : on ne simule qu'une compagnie que le scénario a ajoutée.", n))?;
-                rendre_simulee(&racine).map_err(|m| m.reformuler(|p| format!("geste {} : {}", n, p)))?;
+                rendre_simulee(&racine).map_err(|m| m.reformuler(|p| socle::cite!("geste {} : {}", n, p)))?;
             }
             CeQueJoueLeGeste::DuBanc(Genre::Annoncer) => {
                 let racine = racine_nommee(&racines, &derniere, compagnie).ok_or_else(|| refus!("Geste {} : on n'annonce qu'à une compagnie que le scénario a ajoutée.", n))?;
                 let annonce = g.annonce.as_ref().ok_or_else(|| refus!("Geste {} : une annonce sans ce qu'elle annonce.", n))?;
-                let b = compagnie::bridage::branchement(&racine).map_err(|m| m.reformuler(|p| format!("geste {} : {}", n, p)))?;
-                envois::organismes_simules::annoncer(&racine, b, annonce).map_err(|e| e.reformuler(|p| format!("geste {} : {}", n, p)))?;
+                let b = compagnie::bridage::branchement(&racine).map_err(|m| m.reformuler(|p| socle::cite!("geste {} : {}", n, p)))?;
+                envois::organismes_simules::annoncer(&racine, b, annonce).map_err(|e| e.reformuler(|p| socle::cite!("geste {} : {}", n, p)))?;
             }
             // L'etat qu'un ancien scenario dit refait en fond : chaque geste qui ecrit refait ce qui en depend, et ce geste
             // l'a deja fait au rejeu.
@@ -1035,7 +1035,7 @@ fn courriels_gardes(racine: &Path, fin: Option<Moment>) -> R<std::collections::H
     let journal = envois::journal::lu(racine)?;
     let (attendent, illisibles) = crate::etapes::papiers_qui_attendent(&ctx, &engagement::variables::variables_de_la_compagnie(&ctx.lu), &journal.departs)?;
     if !illisibles.is_empty() {
-        return Err(au_chemin(format!("Les signatures attendues ne se lisent pas : {}", illisibles.join(" ; ")), racine));
+        return Err(au_chemin(socle::cite!("Les signatures attendues ne se lisent pas : {}", illisibles.join(" ; ")), racine));
     }
     let signatures = envois::etats::signatures_attendues(|_| None, &journal.lignes, &attendent, None).into_iter().flat_map(|a| a.envoyes);
     let fiches = crate::fiches::fiches_attendues(racine)?.into_iter().flat_map(|a| a.envoyes);
@@ -1055,7 +1055,7 @@ pub fn livrer(scenario: &Path, dest: &Path, jusqu_au: Option<Jour>) -> R<Rejeu> 
     socle::fichiers::effacer(&travail)?;
     let rendu = rejouer(scenario, &travail, &OptionsRejeu { lectures: false, jusqu_au }).and_then(|r| {
         if !r.ecarts.is_empty() {
-            return Err(au_chemin(format!("Le scénario s'écarte au rejeu :\n{}", r.ecarts.join("\n")), scenario));
+            return Err(au_chemin(socle::cite!("Le scénario s'écarte au rejeu :\n{}", r.ecarts.join("\n")), scenario));
         }
         let (_, racine) = r.compagnies.first().ok_or_else(|| au_chemin("Le scénario n'ajoute aucune compagnie.", scenario))?;
         poser_livree(racine, dest, r.fin)?;
@@ -1392,7 +1392,7 @@ mod enregistreur {
             // scenario ne saurait pas rejouer.
             let pieces = match self.recopier_les_pieces(racine, nom, charge) {
                 Ok(p) => p,
-                Err(m) => return Reponse::refusee_par(nom, Refus::nouveau(socle::echec::Classe::Disque, format!("Le banc d'essai ne recopie pas ce que la route lit : {}", m.phrase))),
+                Err(m) => return Reponse::refusee_par(nom, Refus::nouveau(socle::echec::Classe::Disque, socle::forme::PhraseQuiCite::mots("Le banc d'essai ne recopie pas ce que la route lit : ").puis(m.phrase))),
             };
             let quand = socle::temps::secondes();
             socle::temps::figer(quand);

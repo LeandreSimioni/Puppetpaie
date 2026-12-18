@@ -60,7 +60,7 @@ pub fn refuser_si_pas_redirige(cadre: &super::Cadre, organisme: Organisme, quoi:
     };
     Err(socle::echec::erreur(
         Classe::ActeReelRefuse,
-        format!(
+        socle::cite!(
             "Ceci est le binaire de l'atelier (moteur-atelier) : {} irait au vrai serveur, que l'atelier ne tient pas. Poser {} sur un faux serveur local. Rien n'a ete modifie.",
             quoi, variable
         ),

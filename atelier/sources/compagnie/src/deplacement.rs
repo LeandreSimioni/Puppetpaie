@@ -445,11 +445,11 @@ fn relais_au_travail() -> R<bool> {
 
 /// La phrase d'un deplacement en cours, selon qu'un relais y travaille (ou qu'on ne le sait pas), en mots ; ou il va se
 /// dit a part.
-fn phrase_en_cours(au_travail: &R<bool>) -> String {
+fn phrase_en_cours(au_travail: &R<bool>) -> socle::forme::PhraseQuiCite {
     match au_travail {
-        Ok(true) => "Le logiciel se déplace : rien ne s'y ouvre avant la fin, et sa fenêtre se rouvre d'elle-même.".to_string(),
-        Ok(false) => "Le déplacement du logiciel s'est arrêté avant la fin : ouvrir le logiciel le finit, ou remet tout à l'ancien endroit.".to_string(),
-        Err(e) => format!(
+        Ok(true) => "Le logiciel se déplace : rien ne s'y ouvre avant la fin, et sa fenêtre se rouvre d'elle-même.".into(),
+        Ok(false) => "Le déplacement du logiciel s'est arrêté avant la fin : ouvrir le logiciel le finit, ou remet tout à l'ancien endroit.".into(),
+        Err(e) => socle::cite!(
             "Le logiciel se déplace, et l'on ne sait pas si le déplacement travaille encore ({}) : rien ne s'y ouvre ; réessayer dans un moment.",
             e.phrase.trim_end_matches('.')
         ),
@@ -467,7 +467,7 @@ fn de_vers(ec: &DeplacementEnCours) -> String {
 pub fn en_cours_dit(inst: &Path) -> Option<(String, Vec<String>)> {
     match ici(inst, None) {
         Ok(Ici::Rien) => None,
-        Ok(Ici::Lu(ec)) => Some((phrase_en_cours(&relais_au_travail()), vec![de_vers(&ec)])),
+        Ok(Ici::Lu(ec)) => Some((phrase_en_cours(&relais_au_travail()).dite(), vec![de_vers(&ec)])),
         Ok(Ici::Illisible(e)) => Some((format!("{} ({}.)", ILLISIBLE, e.phrase.trim_end_matches('.')), vec![format!("Ce journal : {}.", dit(&chez_l_utilisateur(EN_COURS)))])),
         Err(e) => Some((format!("On ne sait pas si ce logiciel se déplace : {}", e.phrase), Vec::new())),
     }
@@ -484,7 +484,7 @@ pub fn refuser_s_il_se_deplace(inst: &Path, racine: Option<&Path>) -> R<()> {
         )),
         Ici::Illisible(e) => Err(socle::echec::refus_avec(
             ILLISIBLE,
-            socle::echec::Lieu { chemin: Some(chez_l_utilisateur(EN_COURS).to_string_lossy().into_owned()), detail: Some(e.phrase), ..socle::echec::Lieu::default() },
+            socle::echec::Lieu { chemin: Some(chez_l_utilisateur(EN_COURS).to_string_lossy().into_owned()), detail: Some(e.phrase.masquee()), ..socle::echec::Lieu::default() },
         )),
     }
 }
@@ -569,7 +569,7 @@ impl Dernier {
 /// s'effacent. Un deplacement deja en cours sur le poste (lisible ou non) ne s'ecrase pas : rien ne part.
 fn partir(inst: &Path, vers: &Path) -> R<()> {
     socle::fichiers::effacer(&dossier_maj(inst).join(DEMANDE))
-        .map_err(|e| e.reformuler(|m| format!("la demande ne s'efface pas ({}) ; rien ne part, pour ne pas la rejouer à chaque lancement.", m)))?;
+        .map_err(|e| e.reformuler(|m| socle::cite!("la demande ne s'efface pas ({}) ; rien ne part, pour ne pas la rejouer à chaque lancement.", m)))?;
     sans_autre_en_cours()?;
     let de = resolu(inst)?;
     marquer(&de)?;
@@ -651,7 +651,7 @@ pub fn une_demande_attend(inst: &Path) -> bool {
 /// aussitot (`true`). Elle ne part pas : le refus le dit.
 pub fn lancer_s_il_est_demande(inst: &Path) -> R<bool> {
     let Some(d) = demande(inst)? else { return Ok(false) };
-    partir(inst, &d.vers).map_err(|e| e.reformuler(|m| format!("Le logiciel ne se déplace pas : {} Rien n'a changé.", m)))?;
+    partir(inst, &d.vers).map_err(|e| e.reformuler(|m| socle::cite!("Le logiciel ne se déplace pas : {} Rien n'a changé.", m)))?;
     Ok(true)
 }
 
@@ -818,7 +818,7 @@ fn commencer(mut ec: DeplacementEnCours) -> Dernier {
                 ailleurs = e.kind() == ErrorKind::CrossesDevices;
                 refuse = Some(match ailleurs {
                     true => autre_disque(&de).to_string(),
-                    false => socle::echec::du_disque(&de.join(nom), &e).phrase,
+                    false => socle::echec::du_disque(&de.join(nom), &e).phrase.dite(),
                 });
                 break;
             }
@@ -947,7 +947,7 @@ fn effacer_l_ancien(ec: &DeplacementEnCours) -> Dernier {
         Ok(())
     };
     if let Err(e) = effacer() {
-        restes.push(e.phrase);
+        restes.push(e.phrase.dite());
     }
     Dernier::deplace(&ec.de, &ec.vers, restes)
 }

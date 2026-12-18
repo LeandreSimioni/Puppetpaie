@@ -202,7 +202,7 @@ type EntrepotLegi = Entrepot<ArticleLegi, EtatLegi>;
 /// (`conventions_accueil`). Un entrepot sans livraison lue se refuse.
 pub fn mis_a_jour_le(sources: &Path) -> R<Jour> {
     let p = sources.join(ENTREPOT).join(dila::ETAT);
-    let etat: EtatLegi = socle::forme::lire_fichier(&p, &format!("{} ne se lit pas.", p.display()))?;
+    let etat: EtatLegi = socle::forme::lire_fichier(&p, "L'etat de Legifrance ne se lit pas.")?;
     etat.lues.iter().map(LivraisonDila::jour).max().ok_or_else(|| refus!("{} : aucune livraison LEGI n'est appliquée.", p.display()))
 }
 
@@ -601,7 +601,7 @@ pub fn moissonner(racine: &Path, reconstruire: bool, source: &dyn Source, aujour
             }
         };
         if let Err(e) = passer(&mut dila::archive(&octets), &mut ent.articles, &mut journal, Some(&mut changes), Some(nom), true, None) {
-            panne = Some(e.reformuler(|p| format!("livraison {} : {}", nom, p)));
+            panne = Some(e.reformuler(|p| socle::cite!("livraison {} : {}", nom, p)));
             return false;
         }
         ent.noter_lue(nom);
@@ -681,7 +681,7 @@ fn completer(ent: &mut EntrepotLegi, absents: &[&str], journal: &mut Vec<String>
         if let Err(e) = r {
             // Une livraison manquee laisserait ces textes dans une version ancienne sans le dire : on s'arrete, et on
             // n'ecrit rien.
-            panne = Some(e.reformuler(|p| format!("livraison {} : {} -- les textes {} ne sont pas completes", lues[i], p, absents.join(", "))));
+            panne = Some(e.reformuler(|p| socle::cite!("livraison {} : {} -- les textes {} ne sont pas completes", lues[i], p, absents.join(", "))));
             return false;
         }
         true
@@ -848,7 +848,7 @@ fn lire_texte(p: &Path) -> R<String> {
 
 /// Le releve d'un texte (`releve.json`), en sa forme.
 fn lire_releve(p: &Path) -> R<ReleveDUnTexte> {
-    socle::forme::lire_texte(&lire_texte(p)?, &format!("{} ne se lit pas.", p.display()))
+    socle::forme::lire_texte(&lire_texte(p)?, "Ce releve ne se lit pas.").map_err(|e| e.reformuler(|q| socle::cite!("{} : {}", p.display(), q)))
 }
 
 fn rapport_d_un_texte(dossier: &Path, cible: &Path, texte: &Texte) -> R<()> {

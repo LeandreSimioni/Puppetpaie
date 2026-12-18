@@ -262,7 +262,7 @@ fn assiette_peec(ctx: &Contexte, orgs: &droit::organismes::Organismes, nic: &Nic
 // ------------------------------------------------------------ le bloc
 
 fn effectif_atteint(ctx: &Contexte, seuil: Effectif, annee_paie: Annee, quoi: &str) -> R<bool> {
-    ctx.effectif()?.atteint(seuil, annee_paie).map_err(|m| m.reformuler(|m| format!("Bloc S21.G00.44 (assujettissement fiscal), {} : {}", quoi, m)))
+    ctx.effectif()?.atteint(seuil, annee_paie).map_err(|m| m.reformuler(|m| socle::cite!("Bloc S21.G00.44 (assujettissement fiscal), {} : {}", quoi, m)))
 }
 
 /// Les CTP du bordereau (`ctp_urssaf` du fichier des organismes), sans ceux de la taxe d'apprentissage (992, 993) quand
@@ -282,12 +282,12 @@ pub fn ctp_sans_la_taxe_non_due(ctps: Vec<droit::organismes::Ctp>, non_due: bool
 fn taxe_d_apprentissage(ent: &droit::fiche::ChampsEntreprise, ctp: &[CodeCtp], an: Annee) -> R<Bloc44> {
     let paye = ctp.iter().any(|c| CTP_TAXE_APPRENTISSAGE.contains(c));
     let champ = champ_du_motif();
-    let motif = motif_de_la_fiche(ent).map_err(|e| e.reformuler(|e| format!("DSN de decembre {} : {}", an, e)))?;
+    let motif = motif_de_la_fiche(ent).map_err(|e| e.reformuler(|e| socle::cite!("DSN de decembre {} : {}", an, e)))?;
     let Some((code, libelle)) = motif else {
         if paye {
             return Ok(Bloc44 { code: CodeTaxe::TaxeApprentissage, montant: None, motif: None });
         }
-        return Err(socle::echec::cle(format!(
+        return Err(socle::echec::cle(socle::cite!(
             "DSN de décembre {} : la table des cotisations livrée avec le logiciel \
 ne paie pas la taxe d'apprentissage (ni CTP {} ni CTP {}), et le bloc S21.G00.44 déclare donc « 002 - Non \
 assujettissement », qui exige son motif (S21.G00.44.004, table MNATA de la norme). La fiche ne le dit pas : {}. Si la \
@@ -306,7 +306,7 @@ Rien n'est écrit.",
         ));
     }
     if paye {
-        return Err(socle::echec::cle(format!(
+        return Err(socle::echec::cle(socle::cite!(
             "DSN de decembre {} : la fiche dit la compagnie non assujettie a la taxe d'apprentissage (motif MNATA {}), et le \
 bordereau la paie (CTP {} ou {} de la table livrée). L'un des deux est faux : {}, \
 ou la table livrée. Rien n'est écrit.",
@@ -342,7 +342,7 @@ pub fn blocs(
     out.push(Bloc44 { code: csa, montant: None, motif: None });
 
     // Ce qui demande les montants de l'annee : la taxe sur les salaires et la PEEC.
-    let ts = taxe_sur_les_salaires_de_la_fiche(ent).map_err(|m| m.reformuler(|m| format!("DSN de decembre {}, bloc S21.G00.44 : {} Rien n'est ecrit.", an, m)))?;
+    let ts = taxe_sur_les_salaires_de_la_fiche(ent).map_err(|m| m.reformuler(|m| socle::cite!("DSN de decembre {}, bloc S21.G00.44 : {} Rien n'est ecrit.", an, m)))?;
     if ts.is_some() {
         if let Some(cp) = ent_e.code_postal.portee().filter(|cp| cp.starts_with("97") || cp.starts_with("98")) {
             return Err(socle::refus!(

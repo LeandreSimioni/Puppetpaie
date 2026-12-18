@@ -137,7 +137,7 @@ pub fn est_un_montant(rubrique: RubriqueDeLaNorme) -> Option<bool> {
 #[track_caller]
 pub(crate) fn illisible(k: RubriqueDeLaNorme, v: &str, quoi: &str) -> Echec {
     refus_avec(
-        format!("La DSN déposée porte un montant illisible en {}.", k),
+        socle::cite!("La DSN déposée porte un montant illisible en {}.", k),
         Lieu { detail: Some(format!("{} : {}", quoi, v)), ..Lieu::default() },
     )
 }

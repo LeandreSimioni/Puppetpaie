@@ -1430,7 +1430,6 @@ dependencies = [
  "import",
  "mailparse",
  "mur",
- "regex",
  "serde",
  "sha2",
  "socle",
@@ -1813,6 +1812,7 @@ version = "0.1.0"
 dependencies = [
  "erased-serde",
  "getrandom 0.3.4",
+ "regex",
  "roxmltree 0.20.0",
  "rust_decimal",
  "serde",

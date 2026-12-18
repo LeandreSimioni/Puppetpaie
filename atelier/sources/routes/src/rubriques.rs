@@ -391,7 +391,7 @@ fn cite_pour(ctx: &Contexte, cat: &[droit::catalogue::Rubrique], pour: Option<&C
     match (trouve, pour) {
         (Some((_, nom, codes)), _) => Ok((nom, codes)),
         (None, Some(m)) => {
-            let nom = crate::metiers::metiers(ctx)?.into_iter().find(|x| x.code == *m).map(|x| x.libelle).ok_or_else(|| refus(format!("Le métier {} n'est pas dans la liste des métiers de la compagnie : choisissez-en un de la liste. Rien n'est écrit.", m)))?;
+            let nom = crate::metiers::metiers(ctx)?.into_iter().find(|x| x.code == *m).map(|x| x.libelle).ok_or_else(|| refus(socle::cite!("Le métier {} n'est pas dans la liste des métiers de la compagnie : choisissez-en un de la liste. Rien n'est écrit.", m)))?;
             Ok((nom, Vec::new()))
         }
         (None, None) => Ok(("Tous les salariés".to_string(), Vec::new())),
@@ -417,13 +417,13 @@ fn rubriques_proposees(ctx: &Contexte, c: RubriquesAProposer) -> R<OngletDesRubr
             return Err(refus("Cette rubrique n'est pas au catalogue : choisissez-la dans la liste. Rien n'est écrit."));
         };
         if !codes.contains(code) {
-            return Err(refus(format!("« {} » n'est pas citée par la convention pour « {} » : elle reste sous la barre. Rien n'est écrit.", r.libelle, pour)));
+            return Err(refus(socle::cite!("« {} » n'est pas citée par la convention pour « {} » : elle reste sous la barre. Rien n'est écrit.", r.libelle, pour)));
         }
         if barre.sous_la_barre(c.metier.as_ref(), code) == !*proposee {
             continue;
         }
         if c.metier.is_some() && barre.pour_tous(code) {
-            return Err(refus(format!("« {} » est décochée pour tous les salariés : cochez-la d'abord pour tous. Rien n'est écrit.", r.libelle)));
+            return Err(refus(socle::cite!("« {} » est décochée pour tous les salariés : cochez-la d'abord pour tous. Rien n'est écrit.", r.libelle)));
         }
         barre.poser(c.metier.as_ref(), code, *proposee);
         changees += 1;

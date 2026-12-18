@@ -39,7 +39,7 @@ pub struct CodePays(String);
 impl CodePays {
     /// Le code `texte`, ou la phrase qui le refuse.
     pub fn lire(texte: &str) -> R<CodePays> {
-        CodePays::lu(texte).map_err(|p| crate::echec::refus(p.dite()))
+        CodePays::lu(texte).map_err(crate::echec::refus)
     }
 
     /// Le code `texte`, ou la phrase qui le refuse, en le citant a sa place.
@@ -64,11 +64,11 @@ impl CodePays {
 
     /// Ce qui refuse `texte` a la saisie, que la porte a deja range sans blancs de bord et en capitales (`rangee`) ;
     /// rien pour un texte vide.
-    pub fn faute(texte: &str) -> Option<String> {
+    pub fn faute(texte: &str) -> Option<crate::forme::PhraseQuiCite> {
         if texte.is_empty() {
             return None;
         }
-        CodePays::lire(texte).err().map(|e| e.phrase)
+        CodePays::lu(texte).err()
     }
 }
 
@@ -123,7 +123,7 @@ impl PaysHorsDuSystemePostal {
     }
 
     /// Ce qui refuse `texte` a la saisie, que la porte a deja range (`CodePays::rangee`) ; rien pour un texte vide.
-    pub fn faute(texte: &str) -> Option<String> {
+    pub fn faute(texte: &str) -> Option<crate::forme::PhraseQuiCite> {
         if texte.is_empty() {
             return None;
         }
@@ -209,22 +209,20 @@ pub fn du_code(code: &str) -> R<Option<Pays>> {
 }
 
 /// La phrase d'un code qui n'est pas dans la liste. `quoi` : « Le pays de naissance de X ».
-pub fn inconnu(quoi: &str, code: &str) -> String {
-    format!(
-        "{} (« {} ») n'est pas un pays de la liste du logiciel (Code officiel géographique de l'INSEE, codes ISO 3166 à \
+pub fn inconnu(quoi: crate::forme::PhraseQuiCite, code: &str) -> crate::forme::PhraseQuiCite {
+    quoi.puis(crate::cite!(
+        " (« {} ») n'est pas un pays de la liste du logiciel (Code officiel géographique de l'INSEE, codes ISO 3166 à \
          deux lettres) : le choisir dans la liste de la fiche.",
-        quoi,
         code.trim()
-    )
+    ))
 }
 
 /// La phrase d'un pays de nationalite qui n'est pas dans la liste : il s'ecrit a part, et la nationalite DSN se choisit
 /// (`droit::nationalite::codification_ue`).
-pub fn inconnu_nationalite(quoi: &str, code: &str) -> String {
-    format!(
-        "{} S'il n'y est pas, laisser « Nationalité » vide, l'écrire sous « Avancé » dans « Pays de nationalité absent de \
+pub fn inconnu_nationalite(quoi: crate::forme::PhraseQuiCite, code: &str) -> crate::forme::PhraseQuiCite {
+    inconnu(quoi, code).puis_mots(
+        " S'il n'y est pas, laisser « Nationalité » vide, l'écrire sous « Avancé » dans « Pays de nationalité absent de \
          la liste », et choisir la nationalité que la DSN déclare.",
-        inconnu(quoi, code)
     )
 }
 
@@ -232,14 +230,13 @@ pub fn inconnu_nationalite(quoi: &str, code: &str) -> String {
 /// mensuelle (`atelier/reference/norme-dsn/texte/tableaux-des-usages.txt` : « O » en nature 01), se lit dans cette table,
 /// « CRE-11 : valeurs autorisées » (cahier technique DSN 2026.1, p. 174, `bloc-S21.G00.30.txt`) : un code qu'elle n'a pas
 /// serait invente (regle 1).
-pub fn inconnu_naissance(quoi: &str, code: &str) -> String {
-    format!(
-        "{} (« {} ») n'est pas dans la table « Pays » de la DSN, où se lit S21.G00.30.015 (cahier technique DSN 2026.1 \
+pub fn inconnu_naissance(quoi: crate::forme::PhraseQuiCite, code: &str) -> crate::forme::PhraseQuiCite {
+    quoi.puis(crate::cite!(
+        " (« {} ») n'est pas dans la table « Pays » de la DSN, où se lit S21.G00.30.015 (cahier technique DSN 2026.1 \
          p. 174 ; nomenclature de net-entreprises, 274 pays, le Kosovo et les États disparus compris) : le choisir dans \
          la liste de la fiche.",
-        quoi,
         code.trim()
-    )
+    ))
 }
 
 /// Une ligne de la table « Pays » de la DSN (`pays-dsn-base.json`).
@@ -335,6 +332,6 @@ pub fn de_naissance(code: &str, qui: &str) -> R<String> {
     }
     match de_la_table_dsn(code)? {
         Some(p) => Ok(p.code.to_string()),
-        None => Err(crate::echec::refus(inconnu_naissance(&format!("Le pays de naissance de {}", if qui.is_empty() { "ce salarié" } else { qui }), code))),
+        None => Err(crate::echec::refus(inconnu_naissance(crate::cite!("Le pays de naissance de {}", if qui.is_empty() { "ce salarié" } else { qui }), code))),
     }
 }

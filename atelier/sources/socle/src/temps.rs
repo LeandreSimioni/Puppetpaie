@@ -256,7 +256,7 @@ pub fn aleas(o: &mut [u8]) -> crate::echec::R<()> {
         (rang, graine)
     });
     let Some((rang, graine)) = tirage else {
-        return getrandom::fill(o).map_err(|e| crate::echec::refus(e.to_string()));
+        return getrandom::fill(o).map_err(|e| crate::echec::refus(crate::forme::PhraseQuiCite::citee(e.to_string())));
     };
     let mut bloc = 0u64;
     for morceau in o.chunks_mut(32) {

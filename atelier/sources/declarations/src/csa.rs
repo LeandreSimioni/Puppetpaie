@@ -179,7 +179,7 @@ pub fn declaration(ctx: &Contexte, compagnie: &engagement::variables::VariablesD
     let assujettie = ctx
         .effectif()?
         .atteint(SEUIL, declaree)
-        .map_err(|m| m.reformuler(|m| format!("DSN de mars {}, contribution supplementaire a l'apprentissage {} : {}", declaree, n, m)))?;
+        .map_err(|m| m.reformuler(|m| socle::cite!("DSN de mars {}, contribution supplementaire a l'apprentissage {} : {}", declaree, n, m)))?;
     if !assujettie {
         return Ok(None);
     }

@@ -115,7 +115,7 @@ pub struct ARelever {
 /// Le manifeste livre (`donnees/sources.json`, a cote des autres referentiels).
 pub fn manifeste(code: &Path) -> R<Manifeste> {
     let p = code.join(MANIFESTE);
-    socle::forme::lire_fichier(&p, &format!("{} ne se lit pas.", p.display()))
+    socle::forme::lire_fichier(&p, "Ce fichier des sources ne se lit pas.")
 }
 
 /// Ou vivent les copies : `atelier/reference/sources/` de l'installation (`maj::installation`), c'est-a-dire du depot,
@@ -226,12 +226,12 @@ pub fn telecharger(url: &Url, secondes: u64) -> R<(Vec<u8>, Option<String>)> {
     }
     // En essai, le garde-fou reseau : rien ne sort de la machine.
     let agent: ureq::Agent = socle::garde_reseau::regler(c, url)?.build().into();
-    let mut r = agent.get(url.texte()).call().map_err(|e| refus(e.to_string()))?;
+    let mut r = agent.get(url.texte()).call().map_err(|e| refus(socle::forme::PhraseQuiCite::citee(e.to_string())))?;
     let modifie = match r.headers().get(ureq::http::header::LAST_MODIFIED) {
         Some(v) => Some(v.to_str().map_err(|e| refus!("{} : Last-Modified n'est pas du texte ({})", url, e))?.to_string()),
         None => None,
     };
-    let o = r.body_mut().with_config().limit(512 * 1024 * 1024).read_to_vec().map_err(|e| refus(e.to_string()))?;
+    let o = r.body_mut().with_config().limit(512 * 1024 * 1024).read_to_vec().map_err(|e| refus(socle::forme::PhraseQuiCite::citee(e.to_string())))?;
     Ok((o, modifie))
 }
 
@@ -272,7 +272,7 @@ pub fn verifier(
             Ok(x) => x,
             Err(m) => {
                 e.en_ligne = Some(EnLigne::Injoignable);
-                e.detail = Some(m.phrase);
+                e.detail = Some(m.phrase.dite());
                 continue;
             }
         };

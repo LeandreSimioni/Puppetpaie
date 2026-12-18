@@ -610,7 +610,7 @@ fn rendre<F: SorteDeFiche>(ctx: &Contexte, cle: Option<F::Cle>, changements: Opt
     let enregistree = match (F::montree(ctx, cle.as_ref()), &cle) {
         (Some(p), _) => p,
         (None, None) => F::retenue(F::Plate::default()),
-        (None, Some(c)) => return Err(socle::echec::erreur(Classe::Manque, format!("Aucune fiche {} « {} ».", F::NOM, F::cle_dite(c)))),
+        (None, Some(c)) => return Err(socle::echec::erreur(Classe::Manque, socle::cite!("Aucune fiche {} « {} ».", F::NOM, F::cle_dite(c)))),
     };
     let depart = comblee::<F>(&enregistree)?;
     let mut plate = depart.clone();
@@ -806,7 +806,7 @@ impl CaseARemplirVue {
         let mut dans = None;
         if let (Some(nom), Some(k)) = (nom, c.case) {
             let defaut = |k: &dyn std::fmt::Display| {
-                socle::echec::erreur(Classe::DefautDuLogiciel, format!("Défaut du logiciel : la case « {} » n'est pas dans la fiche {}.", k, nom))
+                socle::echec::erreur(Classe::DefautDuLogiciel, socle::cite!("Défaut du logiciel : la case « {} » n'est pas dans la fiche {}.", k, nom))
             };
             let champ = champs::champ(nom, k)?.ok_or_else(|| defaut(&k))?;
             let montre = champs::champ(nom, champ.a_l_ecran())?.ok_or_else(|| defaut(&k))?;

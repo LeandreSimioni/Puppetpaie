@@ -242,7 +242,7 @@ fn fin_du_delai(ctx: &Contexte, delai: &Delai, depart: InstantOuJour) -> R<Insta
             };
             let (jour, heure) = socle::feries::compte_du_calendrier(droit::feries::feries, |f| heures.heures_apres(depart.jour(), a, f))?;
             jour_et_heure::a_la_minute(jour, heure)
-                .ok_or_else(|| erreur(Classe::DefautDuLogiciel, format!("Défaut du logiciel : {} n'est pas une heure de Paris le {}.", heure, jour.jj_mm_aaaa())))
+                .ok_or_else(|| erreur(Classe::DefautDuLogiciel, socle::cite!("Défaut du logiciel : {} n'est pas une heure de Paris le {}.", heure, jour.jj_mm_aaaa())))
         }
     }
 }
@@ -842,7 +842,7 @@ impl Obligation {
                 let quand = match (accident, depart.quand) {
                     // L'heure que la compagnie n'a pas dite se pre-remplit a minuit (`HEURE_DE_CONNAISSANCE_PRESUMEE`), a verifier.
                     (true, InstantOuJour::Jour(j)) => Some(jour_et_heure::a_la_minute(j, HEURE_DE_CONNAISSANCE_PRESUMEE).ok_or_else(|| {
-                        erreur(Classe::DefautDuLogiciel, format!("Défaut du logiciel : minuit du {} n'est pas une heure de Paris.", j.jj_mm_aaaa()))
+                        erreur(Classe::DefautDuLogiciel, socle::cite!("Défaut du logiciel : minuit du {} n'est pas une heure de Paris.", j.jj_mm_aaaa()))
                     })?),
                     (true, q) => Some(q),
                     (false, q) => depart.saisi.then_some(q),
@@ -1467,7 +1467,7 @@ pub(crate) fn en_phrases(obligations: &[Obligation]) -> Vec<String> {
     out
 }
 
-fn refus(m: impl Into<String>) -> socle::echec::Echec {
+fn refus(m: impl Into<socle::forme::PhraseQuiCite>) -> socle::echec::Echec {
     erreur(Classe::Refuse, m)
 }
 
@@ -1481,14 +1481,14 @@ fn l_arret_de(ctx: &Contexte, salarie: &SalarieDesigne, dernier: &Jour) -> R<(Id
             }
         }
     }
-    Err(refus(format!("Aucun arret de {} dont le dernier jour travaille soit le {}. Rien n'est ecrit.", cle, dernier.iso())))
+    Err(refus(socle::cite!("Aucun arret de {} dont le dernier jour travaille soit le {}. Rien n'est ecrit.", cle, dernier.iso())))
 }
 
 /// Un jour saisi : vide pour effacer, sinon une date qui n'est pas dans le futur.
 fn jour_saisi(ctx: &Contexte, j: Option<Jour>, quoi: &str) -> R<Option<Jour>> {
     let Some(j) = j else { return Ok(None) };
     if j > ctx.aujourdhui {
-        return Err(refus(format!(
+        return Err(refus(socle::cite!(
             "{} au {} : c'est apres aujourd'hui ({}). Un fait deja survenu ne se date pas dans le futur. Rien n'est ecrit.",
             quoi,
             j.jj_mm_aaaa(),
@@ -1503,7 +1503,7 @@ fn jour_saisi(ctx: &Contexte, j: Option<Jour>, quoi: &str) -> R<Option<Jour>> {
 fn quand_saisi(jour: Jour, heure: Option<HeureDuJour>) -> R<InstantOuJour> {
     jour_et_heure::quand(jour, heure).ok_or_else(|| {
         let h: String = heure.iter().map(HeureDuJour::to_string).collect();
-        refus(format!("Le {} à {}, cette heure n'existe pas à Paris (le passage à l'heure d'été la saute). Rien n'est ecrit.", jour.jj_mm_aaaa(), h))
+        refus(socle::cite!("Le {} à {}, cette heure n'existe pas à Paris (le passage à l'heure d'été la saute). Rien n'est ecrit.", jour.jj_mm_aaaa(), h))
     })
 }
 
@@ -1563,7 +1563,7 @@ fn arret_connaissance(ctx: &Contexte, c: ChargeConnaissance) -> R<ObligationsDeL
 /// ecrire dans la fiche de suivi, controlee sans rien ecrire (`None` : un jour vide efface).
 pub(crate) fn connaissance_saisie(ctx: &Contexte, a: &ArretSaisi, de: DeQuoi, dite: &ConnaissanceDite) -> R<Option<ConnaissanceSaisie>> {
     if de == DeQuoi::Accident && !motif_appelle_la_declaration(a.motif)? {
-        return Err(refus(format!(
+        return Err(refus(socle::cite!(
             "L'arret de {} (motif {}) n'est pas un accident du travail ou de trajet : il n'y a pas de declaration d'accident, ni de connaissance de l'accident a dire. Rien n'est ecrit.",
             a.salarie, a.motif
         )));
@@ -1576,7 +1576,7 @@ pub(crate) fn connaissance_saisie(ctx: &Contexte, a: &ArretSaisi, de: DeQuoi, di
     };
     if let (Some(j), DeQuoi::Accident, Some(acc)) = (j, de, a.date_accident) {
         if j < acc {
-            return Err(refus(format!(
+            return Err(refus(socle::cite!(
                 "Connu le {}, avant l'accident lui-meme (le {}) : ce n'est pas possible. Rien n'est ecrit.",
                 j.jj_mm_aaaa(),
                 acc.jj_mm_aaaa()
@@ -1660,7 +1660,7 @@ impl Dite for RecapitulatifEcrit {
 fn accident_recapitulatif(ctx: &Contexte, c: ChargeRecapitulatif) -> R<RecapitulatifEcrit> {
     let (cle, a) = l_arret_de(ctx, &c.salarie, &c.dernier_jour)?;
     if !motif_appelle_la_declaration(a.motif)? {
-        return Err(refus(format!("L'arrêt de {} (motif {}) n'est pas un accident du travail ou de trajet : il n'a pas de récapitulatif d'accident. Rien n'est écrit.", ctx.nomme(&cle), a.motif)));
+        return Err(refus(socle::cite!("L'arrêt de {} (motif {}) n'est pas un accident du travail ou de trajet : il n'a pas de récapitulatif d'accident. Rien n'est écrit.", ctx.nomme(&cle), a.motif)));
     }
     let mois = a.dernier_jour_travaille.mois_civil();
     let departs = envois::journal::lu(&ctx.racine)?.departs;
@@ -1676,7 +1676,7 @@ fn accident_recapitulatif(ctx: &Contexte, c: ChargeRecapitulatif) -> R<Recapitul
         None => p.engagement.contrat().debut() == a.contrat_debut,
     };
     let Some(p) = paies.iter().filter(|p| p.salarie.id == cle).find(du_contrat) else {
-        return Err(refus(format!(
+        return Err(refus(socle::cite!(
             "Aucune paie validée de {} en {} pour le contrat que l'arrêt suspend : valider son engagement de ce mois. Rien n'est écrit.",
             ctx.nomme(&cle),
             mois.libelle(socle::mois::Graphie::Accentuee)
@@ -1790,7 +1790,7 @@ impl From<ObligationFaite> for ObligationFaiteEcrite {
 fn dire_faite(ctx: &Contexte, charge: &ChargeFaite, f: &Faite) -> R<ObligationsDeLArret> {
     let (cle, a) = l_arret_de(ctx, &charge.salarie, &charge.dernier_jour)?;
     if !motif_appelle(f.obligation, a.motif)? {
-        return Err(refus(format!("L'arret de {} (motif {}) {}. Rien n'est ecrit.", cle, a.motif, f.hors_motif)));
+        return Err(refus(socle::cite!("L'arret de {} (motif {}) {}. Rien n'est ecrit.", cle, a.motif, f.hors_motif)));
     }
     let dernier = a.dernier_jour_travaille;
     let le = jour_saisi(ctx, charge.le, f.quoi)?;
@@ -1801,12 +1801,12 @@ fn dire_faite(ctx: &Contexte, charge: &ChargeFaite, f: &Faite) -> R<ObligationsD
             let codes: Vec<LieuHorsDsn> = base()?.obligations.de(f.obligation).lieux().iter().map(|x| x.code).collect();
             if !codes.contains(&depot) {
                 let dits: Vec<&str> = codes.iter().map(|c| c.texte()).collect();
-                return Err(refus(format!("Ou {} a-t-elle ete faite ? {} n'est pas connu ; les lieux sont : {}. Rien n'est ecrit.", f.quoi.to_lowercase(), repr(depot.texte()), dits.join(", "))));
+                return Err(refus(socle::cite!("Ou {} a-t-elle ete faite ? {} n'est pas connu ; les lieux sont : {}. Rien n'est ecrit.", f.quoi.to_lowercase(), repr(depot.texte()), dits.join(", "))));
             }
             let suivi = Suivi::lire(ctx)?;
             if let Some(c) = connaissance(suivi.de(&cle, dernier), f.connaissance, "") {
                 if le < c.jour() {
-                    return Err(refus(format!(
+                    return Err(refus(socle::cite!(
                         "{} faite le {}, avant {} (le {}, saisi) : ce n'est pas possible. Rien n'est ecrit.",
                         f.quoi,
                         le.jj_mm_aaaa(),
@@ -1818,7 +1818,7 @@ fn dire_faite(ctx: &Contexte, charge: &ChargeFaite, f: &Faite) -> R<ObligationsD
             if f.accident {
                 if let Some(acc) = a.date_accident {
                     if le < acc {
-                        return Err(refus(format!(
+                        return Err(refus(socle::cite!(
                             "Declaree le {}, avant l'accident lui-meme (le {}) : ce n'est pas possible. Rien n'est ecrit.",
                             le.jj_mm_aaaa(),
                             acc.jj_mm_aaaa()
@@ -1881,11 +1881,11 @@ charge! {
 fn arret_tel_qu_il_s_ecrirait(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, c: &ChargeArretObligations, salarie: &SalarieDesigne, voulu: Option<&engagement::numeros::NumeroContrat>, dernier: Jour, debut: Jour, fin: Jour) -> R<ArretEcrit> {
     let cle = match ctx.cle_du_salarie(salarie) {
         Ok(cle) => cle,
-        Err(m) => return Ok(ArretEcrit::PasEncore(m.phrase)),
+        Err(m) => return Ok(ArretEcrit::PasEncore(m.phrase.dite())),
     };
     let contrat = match crate::imprevus::contrat_suspendu(ctx, &cle, &dernier, voulu) {
         Ok(contrat) => contrat,
-        Err(e) => return Ok(ArretEcrit::PasEncore(e.phrase)),
+        Err(e) => return Ok(ArretEcrit::PasEncore(e.phrase.dite())),
     };
     let Some(motif) = c.motif else { return Ok(ArretEcrit::PasEncore("le motif n'est pas encore dit.".to_string())) };
     let mut arret = crate::metier::imprevus::arret_a_ecrire(crate::metier::imprevus::ArretDit {

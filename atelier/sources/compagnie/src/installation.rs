@@ -146,7 +146,7 @@ pub fn poser_l_installation_du_rejeu(inst: Option<PathBuf>) {
 }
 
 /// Le fichier `p` lu en sa forme, s'il est la : `None` sans fichier.
-fn lire_s_il_est_la<T: DeserializeOwned>(p: &Path, phrase: &str) -> R<Option<T>> {
+fn lire_s_il_est_la<T: DeserializeOwned>(p: &Path, phrase: &'static str) -> R<Option<T>> {
     if !p.is_file() {
         return Ok(None);
     }
@@ -292,7 +292,7 @@ pub fn nom_de(racine: &Path) -> R<String> {
 fn nom_et_lieu(racine: &Path) -> R<(String, String)> {
     let ent = match fiche(racine) {
         Ok(ent) => ent,
-        Err(pourquoi) => return Ok((nom_dossier(racine)?.to_string(), pourquoi.phrase)),
+        Err(pourquoi) => return Ok((nom_dossier(racine)?.to_string(), pourquoi.phrase.dite())),
     };
     let nom = match dit(ent.nom_affichage.as_deref()).or_else(|| dit(ent.raison_sociale.as_deref())) {
         Some(n) => n,
@@ -410,12 +410,14 @@ pub enum IdDeCompagnie {
 impl IdDeCompagnie {
     /// L'identifiant ecrit `texte` ; refus s'il n'en a pas la forme.
     pub fn lire(texte: &str) -> R<IdDeCompagnie> {
-        let dire = |pourquoi: &str| format!("Identifiant de compagnie {} : {}", socle::fichiers::repr(texte), pourquoi);
+        let dire = |pourquoi: &str| socle::cite!("Identifiant de compagnie {} : {}", socle::fichiers::repr(texte), pourquoi);
         match (texte, texte.strip_prefix("cie:"), texte.strip_prefix("fictive:")) {
             ("reelle", _, _) => Ok(IdDeCompagnie::Reelle),
             (_, Some(d), _) => NomDeFichier::lire(d).map(IdDeCompagnie::Cie).map_err(|e| e.reformuler(dire)),
             (_, None, Some(d)) => NomDeFichier::lire(d).map(IdDeCompagnie::Fictive).map_err(|e| e.reformuler(dire)),
-            (_, None, None) => Err(socle::echec::refus(dire("reelle, cie:<dossier> ou fictive:<dossier>."))),
+            (_, None, None) => Err(socle::echec::refus(
+                socle::cite!("Identifiant de compagnie {} : ", socle::fichiers::repr(texte)).puis_mots("reelle, cie:<dossier> ou fictive:<dossier>."),
+            )),
         }
     }
 }
@@ -903,7 +905,7 @@ pub fn remplacer_la_fictive(racine: &Path, neuve: &Path) -> R<()> {
         return match std::fs::rename(&ancienne, racine) {
             Ok(()) => Err(pose),
             Err(r) => {
-                socle::echec::noter_echec(pose.classe, &pose.en_lignes());
+                socle::echec::noter_echec(pose.classe, &pose.phrase);
                 Err(socle::echec::du_disque(&ancienne, &r))
             }
         };

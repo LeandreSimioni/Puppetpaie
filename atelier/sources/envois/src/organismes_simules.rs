@@ -363,7 +363,7 @@ fn taux_de_simulation(nir: &droit::fiche::Nir) -> R<TauxDePas> {
     let h = nir.bytes().fold(0xcbf2_9ce4_8422_2325u64, |h, b| (h ^ b as u64).wrapping_mul(0x0100_0000_01b3));
     // (h % 121) dixiemes de point, en centiemes de point.
     let t = Taux::centiemes_de_point((h % 121) as u32 * 10);
-    TauxDePas::du_taux(t).ok_or_else(|| erreur(Classe::CalculImpossible,format!("taux de simulation hors de la forme d'un taux de PAS : {}", socle::grandeurs::ecrit::texte::dit(t))))
+    TauxDePas::du_taux(t).ok_or_else(|| erreur(Classe::CalculImpossible, socle::cite!("taux de simulation hors de la forme d'un taux de PAS : {}", socle::grandeurs::ecrit::texte::dit(t))))
 }
 
 /// Le compte rendu DGFiP de nature 94 d'une DSN mensuelle ou d'un signalement d'amorcage reels : le taux est « mis à
@@ -406,7 +406,7 @@ fn crm_pas(ctx: &Contexte, memoire: &Memoire, l: &Ligne, d: &DsnLue, flux: &IdDe
         return Ok(None);
     }
     let mut o = [0u8; 4];
-    socle::temps::aleas(&mut o).map_err(|e| e.reformuler(|m| format!("pas d'alea du systeme : {}", m)).reclasser(Classe::Disque))?;
+    socle::temps::aleas(&mut o).map_err(|e| e.reformuler(|m| socle::cite!("pas d'alea du systeme : {}", m)).reclasser(Classe::Disque))?;
     let identifiant = 100_000_000 + u32::from_le_bytes(o) % 900_000_000;
     let xml = format!(
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?><ns2:rapport xmlns:ns2=\"http://www.gip-mds.fr/\" identifiant=\"{}\" type=\"CRM nominatif\" \

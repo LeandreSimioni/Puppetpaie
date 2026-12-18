@@ -51,14 +51,14 @@ impl IdDeModele {
     pub fn lire(texte: &str) -> R<IdDeModele> {
         match IdDeModele::numero_de(texte) {
             Some(numero) => Ok(IdDeModele { texte: texte.to_string(), numero }),
-            None => Err(refus(format!("Le modèle de contrat « {} » a un identifiant mal formé : le corriger dans le fichier des modèles.", texte))),
+            None => Err(refus(socle::cite!("Le modèle de contrat « {} » a un identifiant mal formé : le corriger dans le fichier des modèles.", texte))),
         }
     }
 
     /// L'id `texte` que nomme la charge d'une route (`id_de_la_charge`), ou ce qui le refuse : la phrase d'un modele
     /// qu'on ne connait pas, qui dit ou le choisir.
     pub fn de_la_charge(texte: &str) -> R<IdDeModele> {
-        IdDeModele::tape(texte).map_err(|p| refus(p.dite()))
+        IdDeModele::tape(texte).map_err(refus)
     }
 
     /// `de_la_charge`, dont le refus cite `texte` a sa place : la lecture de la charge le reprend
@@ -73,7 +73,7 @@ impl IdDeModele {
     /// Le refus d'un modele `id` qu'on ne connait pas, qui dit ou le choisir : la seule phrase, que la charge et la
     /// recherche dans les modeles disent.
     pub fn aucun(id: impl std::fmt::Display) -> socle::echec::Echec {
-        refus(IdDeModele::aucun_cite(&id.to_string()).dite())
+        refus(IdDeModele::aucun_cite(&id.to_string()))
     }
 
     /// La phrase de `aucun`, qui cite `id` a sa place.
@@ -682,7 +682,7 @@ impl CarteValide {
     pub fn depuis(c: &Carte, qui: &str) -> R<CarteValide> {
         let nature = CarteValide::verifiee(c, qui, None)?;
         let nat = nature.proprietes()?;
-        let manquante = || crate::a_finir(format!("{}{}({})", qui, A_REMPLIR, nat.libelle));
+        let manquante = || crate::a_finir(socle::cite!("{}{}({})", qui, A_REMPLIR, nat.libelle));
         Ok(match nature {
             NatureDeContrat::CdduSpectacle => CarteValide::CdduSpectacle(Cddu::tiree(c).ok_or_else(manquante)?),
             NatureDeContrat::Cdi => CarteValide::Cdi(Cdi::tiree(c).ok_or_else(manquante)?),
@@ -706,7 +706,7 @@ impl CarteValide {
     /// importee laisse vide : `CarteLue::depuis`). Le refus nomme chaque case a remplir ou a retirer.
     fn verifiee(c: &Carte, qui: &str, sauf: Option<Champ>) -> R<NatureDeContrat> {
         let Some(nature) = c.nature else {
-            return Err(crate::a_finir(format!("{}{}", qui, crate::PAS_DE_NATURE)));
+            return Err(crate::a_finir(socle::cite!("{}{}", qui, crate::PAS_DE_NATURE)));
         };
         let cases = CarteValide::cases_de(nature);
         let nat = nature.proprietes()?;
@@ -733,7 +733,7 @@ impl CarteValide {
         }
         let manques: Vec<&str> = cases.iter().filter(|(x, e)| *e == Exige::Obligatoire && Some(*x) != sauf && !remplie(c, *x)).map(|(x, _)| libelle(*x)).collect();
         if !manques.is_empty() {
-            return Err(crate::a_finir(format!("{}{}{} ({}).", qui, A_REMPLIR, guillemets(&manques), libelle_nature)));
+            return Err(crate::a_finir(socle::cite!("{}{}{} ({}).", qui, A_REMPLIR, guillemets(&manques), libelle_nature)));
         }
         Ok(nature)
     }
@@ -842,7 +842,7 @@ impl Brouillon {
     /// qu'elle dit de l'engagement ecrit (`Groupe::Vue`) ne sont pas des cases. `qui` : le salarie que le refus nomme.
     pub fn de_la_carte(c: &Carte, qui: &str) -> R<Brouillon> {
         let Some(n) = c.nature else {
-            return Err(crate::a_finir(format!("{}{}", qui, crate::PAS_DE_NATURE)));
+            return Err(crate::a_finir(socle::cite!("{}{}", qui, crate::PAS_DE_NATURE)));
         };
         let cases = Brouillon::cases(n);
         let de_trop: Vec<&str> = Champ::TOUS
@@ -913,7 +913,7 @@ impl Brouillon {
             _ => None,
         };
         if change_l_emploi == Some(true) && CarteValide::ouvertures_de(self.nature()).iter().any(|(k, _, p)| *k == x && *p == PlaceDeLaCase::Rendue) {
-            return Err(refus(format!("{} : l'emploi se choisit par la case « Métier ». Rien n'est écrit.", qui)));
+            return Err(refus(socle::cite!("{} : l'emploi se choisit par la case « Métier ». Rien n'est écrit.", qui)));
         }
         ch.poser(&mut c);
         *self = Brouillon::de_la_carte(&c, qui)?;
@@ -1236,7 +1236,7 @@ impl GesteDeLigne {
         let rang = |r: crate::ligne::RangDeLigne, n: usize| -> R<usize> {
             match r.place_parmi(n) {
                 Some(i) => Ok(i),
-                None => Err(refus(format!("{} : la carte n'a pas cette ligne ; relire le mois pour reprendre ses lignes telles qu'elles sont. Rien n'est écrit.", qui))),
+                None => Err(refus(socle::cite!("{} : la carte n'a pas cette ligne ; relire le mois pour reprendre ses lignes telles qu'elles sont. Rien n'est écrit.", qui))),
             }
         };
         match self {
@@ -1685,7 +1685,7 @@ impl Changements {
                 if avant.metier.as_ref() != Some(m) && !metiers.contient(m)? {
                     return Err(droit::fiche::CaseARemplir::page(droit::fiche::OuRemplir::Metiers).refus(
                         socle::echec::Classe::Refuse,
-                        format!("{} : le métier {} n'est pas dans les métiers de la compagnie : ajoutez-le d'abord. Rien n'est écrit.", q, m),
+                        socle::cite!("{} : le métier {} n'est pas dans les métiers de la compagnie : ajoutez-le d'abord. Rien n'est écrit.", q, m),
                     ));
                 }
             }

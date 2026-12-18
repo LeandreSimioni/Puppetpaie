@@ -17,7 +17,7 @@ pub fn echec(r: fabrique_pdf::Refus) -> socle::echec::Echec {
         fabrique_pdf::Classe::PieceIllisible => Classe::Illisible,
         fabrique_pdf::Classe::ACorriger => Classe::FabriqueRefus,
     };
-    erreur(classe, r.phrase.replace('\n', " ").trim().to_string())
+    erreur(classe, socle::forme::PhraseQuiCite::citee(r.phrase.replace('\n', " ").trim().to_string()))
 }
 
 /// Ecrit le PDF de `description` dans `chemin` et rend le chemin.
@@ -46,7 +46,7 @@ pub fn fabriquer_octets(description: &Description) -> R<Vec<u8>> {
 
 /// Le PDF verrouille en AES-256 (mot de passe utilisateur vide, impression et copie seules).
 pub fn verrouiller(octets: &[u8]) -> R<Vec<u8>> {
-    fabrique_pdf::chiffrement::verrouiller_avec(octets, |o| socle::temps::aleas(o).map_err(|e| fabrique_pdf::Refus::defaut(e.phrase))).map_err(echec)
+    fabrique_pdf::chiffrement::verrouiller_avec(octets, |o| socle::temps::aleas(o).map_err(|e| fabrique_pdf::Refus::defaut(e.phrase.dite()))).map_err(echec)
 }
 
 // ------------------------------------------------------------------ l'assemblage
@@ -65,7 +65,7 @@ pub fn fusion_pieces(pieces: &[(PathBuf, Option<Vec<usize>>)]) -> R<Vec<u8>> {
             .collect(),
     };
     let dire = |m: socle::echec::Echec| {
-        m.reformuler(|p| format!("Assemblage impossible : la fabrique de PDF refuse la fusion ({}). Aucun PDF n'est assemblé autrement.", p))
+        m.reformuler(|p| socle::cite!("Assemblage impossible : la fabrique de PDF refuse la fusion ({}). Aucun PDF n'est assemblé autrement.", p))
     };
     match fabrique_pdf::assemblage::assembler(&assemblage).map_err(|r| dire(echec(r)))? {
         // Une piece verrouillee (un PDF venu d'ailleurs, tel qu'il a ete depose) garde son verrou dans ce qui la porte.

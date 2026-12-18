@@ -160,7 +160,7 @@ fn echec(racine: &Path, quoi: Acte, d: &Depot, ligne: Ligne, e: Echec, suites: &
     suites.depot_refuse = Some(DepotRefuse { quoi, mode: d.mode, classe: e.classe, message: e.phrase.clone(), a_part: e.a_part.clone(), repetition: d.repetition.clone(), ne: e.ne.clone() });
     match noter(racine, ligne) {
         Ok(_) => e,
-        Err(journal) => e.reformuler(|p| format!("{}\nLe journal des envois ne l'a pas noté : {}", p, journal.phrase)),
+        Err(journal) => e.reformuler(|p| socle::cite!("{}\nLe journal des envois ne l'a pas noté : {}", p, journal.phrase)),
     }
 }
 

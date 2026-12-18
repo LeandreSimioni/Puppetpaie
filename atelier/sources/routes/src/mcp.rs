@@ -387,11 +387,11 @@ impl ServeurDOutils {
         let (port, jeton) = self.la_fenetre()?;
         let corps = socle::ecriture::json_en_ligne(geste);
         let repondu = compagnie::instance::poster(port, ECRAN, &jeton, corps.as_bytes())
-            .map_err(|e| socle::echec::erreur(Classe::Refuse, format!("La fenêtre PuppetPaie ne répond pas : {}.", e)))?;
-        let texte = String::from_utf8(repondu.corps).map_err(|e| socle::echec::erreur(Classe::DefautDuLogiciel, format!("La fenêtre a répondu autre chose que du texte : {}.", e)))?;
+            .map_err(|e| socle::echec::erreur(Classe::Refuse, socle::cite!("La fenêtre PuppetPaie ne répond pas : {}.", e)))?;
+        let texte = String::from_utf8(repondu.corps).map_err(|e| socle::echec::erreur(Classe::DefautDuLogiciel, socle::cite!("La fenêtre a répondu autre chose que du texte : {}.", e)))?;
         match repondu.code {
             200 => Ok(texte),
-            _ => Err(socle::echec::erreur(Classe::DefautDuLogiciel, texte)),
+            _ => Err(socle::echec::erreur(Classe::DefautDuLogiciel, socle::forme::PhraseQuiCite::libre(&texte))),
         }
     }
 
@@ -406,7 +406,7 @@ impl ServeurDOutils {
         if let Some(f) = ouverte()? {
             return Ok(f);
         }
-        (self.lancer)().map_err(|e| socle::echec::erreur(Classe::Refuse, format!("La fenêtre PuppetPaie ne s'ouvre pas : {}.", e)))?;
+        (self.lancer)().map_err(|e| socle::echec::erreur(Classe::Refuse, socle::cite!("La fenêtre PuppetPaie ne s'ouvre pas : {}.", e)))?;
         let debut = Instant::now();
         while debut.elapsed() < ATTENTE_DE_LA_FENETRE {
             std::thread::sleep(REGARD);

@@ -560,7 +560,7 @@ impl Fenetre {
         // Le journal de la fenetre n'a personne a qui dire qu'il ne s'ecrit pas : l'echec se note (`echec::noter_echec`,
         // que les incidents lisent), et la fenetre continue.
         if let Err(e) = ajouter_au_journal(&chemin, texte) {
-            socle::echec::noter_echec(Some(socle::echec::Classe::du_disque(&e)), &format!("Le journal de la fenêtre ne s'écrit pas ({}) : {}", chemin.display(), e));
+            socle::echec::noter_echec(Some(socle::echec::Classe::du_disque(&e)), &socle::cite!("Le journal de la fenêtre ne s'écrit pas ({}) : {}", chemin.display(), e));
         }
     }
 
@@ -585,15 +585,15 @@ impl Fenetre {
     /// porte a personne sous Windows : il va au journal des incidents de la compagnie ouverte, comme le refus d'une route
     /// (`compagnie::incidents::depuis_exception`), et de la chez l'editeur ; sans compagnie ouverte, dans la memoire du
     /// diagnostic, qui part avec le prochain incident (`compagnie::diagnostic::noter_moteur`). `ou` : l'endroit qui echoue.
-    pub fn noter_un_echec_de_la_fenetre(&self, ou: &str, message: &str) {
-        eprintln!("{}", message);
+    pub fn noter_un_echec_de_la_fenetre(&self, ou: &str, message: socle::forme::PhraseQuiCite) {
+        eprintln!("{}", message.dite());
         match self.phase() {
             Phase::Ouverte { racine, .. } => {
-                if let Err(e) = routes::marche(|| compagnie::incidents::depuis_exception(&racine, None, message, Some(compagnie::incidents::LOGICIEL), ou, (), None, None, None)) {
-                    compagnie::diagnostic::noter_moteur(&format!("{} (le journal des incidents ne l'a pas noté : {})", message, e.phrase));
+                if let Err(e) = routes::marche(|| compagnie::incidents::depuis_exception(&racine, None, &message, Some(compagnie::incidents::LOGICIEL), ou, (), None, None, None)) {
+                    compagnie::diagnostic::noter_moteur(&format!("{} (le journal des incidents ne l'a pas noté : {})", message.masquee(), e.phrase.masquee()));
                 }
             }
-            Phase::Accueil | Phase::MotDePasse { .. } => compagnie::diagnostic::noter_moteur(message),
+            Phase::Accueil | Phase::MotDePasse { .. } => compagnie::diagnostic::noter_moteur(&message.masquee()),
         }
     }
 
@@ -748,7 +748,7 @@ impl Fenetre {
                 if !socle::temps::simule() {
                     return Err(socle::echec::refus("Le temps n'est pas simulé : relancer la fenêtre en lui donnant un jour."));
                 }
-                let texte = std::str::from_utf8(corps).map_err(|e| socle::echec::refus(e.to_string()))?;
+                let texte = std::str::from_utf8(corps).map_err(|e| socle::echec::refus(socle::forme::PhraseQuiCite::citee(e.to_string())))?;
                 let ChargeJour { jour } = socle::forme::lire_texte(texte, "Il faut {\"jour\": \"AAAA-MM-JJ\"}.")?;
                 let instant = socle::paris::Moment::a_paris(jour, const { socle::paris::HeureDuJour::a(9, 0) }).ok_or_else(|| socle::echec::refus(socle::date::HORS_CALENDRIER))?;
                 if instant <= socle::temps::secondes() {
@@ -1042,7 +1042,7 @@ impl Fenetre {
     /// UN GESTE DE L'AGENT SUR L'ECRAN (`routes::mcp`, `EcranPartage`) : il attend que le precedent soit rendu, la page le
     /// fait, et l'ecran qu'elle rend en texte est la reponse.
     fn de_l_agent(&self, r: &Requete) -> Reponse {
-        let geste: routes::mcp::GesteALEcran = match std::str::from_utf8(&r.corps).map_err(|e| socle::echec::refus(format!("La demande ne se lit pas : ce n'est pas du texte ({}).", e))).and_then(|t| socle::forme::lire_texte(t, "Un geste de l'agent sur l'écran.")) {
+        let geste: routes::mcp::GesteALEcran = match std::str::from_utf8(&r.corps).map_err(|e| socle::echec::refus(socle::cite!("La demande ne se lit pas : ce n'est pas du texte ({}).", e))).and_then(|t| socle::forme::lire_texte(t, "Un geste de l'agent sur l'écran.")) {
             Ok(d) => d,
             Err(e) => return Reponse::nouvelle(400, "text/plain; charset=utf-8", e.en_lignes()),
         };
@@ -1071,10 +1071,10 @@ impl Fenetre {
     fn de_la_ligne_de_commande(self: &Arc<Self>, r: &Requete) -> Reponse {
         const MOT_DE_PASSE_A_TAPER: &str = "La fenêtre PuppetPaie demande le mot de passe du logiciel pour ouvrir cette compagnie : le taper dans la fenêtre, puis recommencer.";
         let ailleurs = || Reponse::nouvelle(routes::service::CONFLIT, "text/plain; charset=utf-8", Vec::new());
-        let illisible = |phrase: String| Reponse::json(200, &RouteReponse::refusee(Refus::nouveau(Classe::DemandeIllisible, phrase)));
+        let illisible = |phrase: socle::forme::PhraseQuiCite|Reponse::json(200, &RouteReponse::refusee(Refus::nouveau(Classe::DemandeIllisible, phrase)));
         let texte = match std::str::from_utf8(&r.corps) {
             Ok(t) => t,
-            Err(e) => return illisible(format!("La demande ne se lit pas : ce n'est pas du texte ({}).", e)),
+            Err(e) => return illisible(socle::cite!("La demande ne se lit pas : ce n'est pas du texte ({}).", e)),
         };
         let relayee: routes::service::DemandeRelayee = match socle::forme::lire_texte(texte, "La ligne de commande passe la compagnie et la demande.") {
             Ok(d) => d,
@@ -1217,14 +1217,14 @@ impl Fenetre {
         if r.methode == "POST" {
             // Un refus du serveur, avant toute route ou tout geste, se dit comme le refus d'une route (`refus`), que la page
             // lit de meme pour un geste de la fenetre.
-            let refus = |code: u16, classe: Classe, message: String| Reponse::json(code, &RouteReponse::refusee(Refus::nouveau(classe, message)));
+            let refus = |code: u16, classe: Classe, message: socle::forme::PhraseQuiCite|Reponse::json(code, &RouteReponse::refusee(Refus::nouveau(classe, message)));
             if !self.autorise(&r) {
                 return refus(403, Classe::NonAutorise, "Cette page n'est plus reconnue par PuppetPaie (jeton absent) : fermez la fenêtre et relancez le logiciel.".into());
             }
             if let Some(nom) = r.chemin.strip_prefix("/lanceur/") {
                 let texte = match std::str::from_utf8(&r.corps) {
                     Ok(t) => t,
-                    Err(e) => return refus(400, Classe::DemandeIllisible, format!("La demande ne se lit pas : ce n'est pas du texte ({}).", e)),
+                    Err(e) => return refus(400, Classe::DemandeIllisible, socle::cite!("La demande ne se lit pas : ce n'est pas du texte ({}).", e)),
                 };
                 return match socle::forme::lire_texte::<Vec<Argument>>(texte, "Les arguments d'un geste de la fenêtre sont une liste de textes et de oui-non.") {
                     Ok(args) => Reponse::json(200, &self.lanceur(nom, &args)),
@@ -1322,7 +1322,7 @@ impl Fenetre {
                     }
                     Phase::Ouverte { racine, .. } => match page_logiciel(&racine, &self.jeton, &self.noms(NOMS_LOGICIEL, true)) {
                         Ok(p) => p,
-                        Err(e) => return Reponse::nouvelle(500, "text/plain; charset=utf-8", e.phrase),
+                        Err(e) => return Reponse::nouvelle(500, "text/plain; charset=utf-8", e.phrase.dite()),
                     },
                 };
                 Reponse::nouvelle(200, "text/html; charset=utf-8", html)
@@ -1362,13 +1362,13 @@ impl Fenetre {
         let Some(f) = r.param("f") else { return rien() };
         let logos = match installation::liste_de(&installation::base()) {
             Ok(l) => l.into_iter().filter_map(|c| installation::logo(&c.racine)).collect::<Vec<_>>(),
-            Err(e) => return Reponse::nouvelle(404, "text/plain; charset=utf-8", e.phrase.into_bytes()),
+            Err(e) => return Reponse::nouvelle(404, "text/plain; charset=utf-8", e.phrase.dite().into_bytes()),
         };
         let Some(logo) = logos.into_iter().find(|l| l.to_string_lossy() == f) else { return rien() };
         let mime = if logo.extension().is_some_and(|e| e == "svg") { "image/svg+xml" } else { "image/png" };
         match socle::fichiers::octets(&logo) {
             Ok(o) => Reponse::nouvelle(200, mime, o),
-            Err(e) => Reponse::nouvelle(404, "text/plain; charset=utf-8", socle::echec::du_disque(&logo, &e).phrase.into_bytes()),
+            Err(e) => Reponse::nouvelle(404, "text/plain; charset=utf-8", socle::echec::du_disque(&logo, &e).phrase.dite().into_bytes()),
         }
     }
 
@@ -1400,7 +1400,7 @@ impl Fenetre {
         };
         let joues = match envois::simulation_courriels::courriels(&racine) {
             Ok(j) => j,
-            Err(e) => return panne(e.phrase),
+            Err(e) => return panne(e.phrase.dite()),
         };
         let Some(brut) = joues.into_iter().find(|(n, _)| n == nom).map(|(_, o)| o) else { return rien() };
         let m = match mailparse::parse_mail(&brut) {
@@ -1439,14 +1439,14 @@ impl Fenetre {
         let lire = || -> R<Vec<u8>> {
             let charge = Charge::de_forme(&routes::bulletin::ChargeModele { modele })?;
             let a: routes::bulletin::ApercuModele = api::route(&racine, Route::BulletinModeleApercu, &charge).lire().map_err(routes::enveloppe::Refus::en_echec)?;
-            socle::base64::lire(&a.pdf).map_err(|e| e.reformuler(|p| format!("L'aperçu du bulletin ne se lit pas : {}.", p)))
+            socle::base64::lire(&a.pdf).map_err(|e| e.reformuler(|p| socle::cite!("L'aperçu du bulletin ne se lit pas : {}.", p)))
         };
         match lire() {
             Ok(octets) if octets.starts_with(b"%PDF") => Reponse::nouvelle(200, "application/pdf", octets)
                 .avec("Content-Disposition", format!("inline; filename=\"apercu-bulletin-{}.pdf\"", modele.dans_l_adresse()))
                 .avec("Content-Security-Policy", "default-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'self'"),
             Ok(_) => Reponse::nouvelle(500, "text/plain; charset=utf-8", "L'aperçu du bulletin n'est pas un PDF."),
-            Err(e) => Reponse::nouvelle(500, "text/plain; charset=utf-8", e.phrase),
+            Err(e) => Reponse::nouvelle(500, "text/plain; charset=utf-8", e.phrase.dite()),
         }
     }
 
@@ -1464,7 +1464,7 @@ impl Fenetre {
             return interdit();
         }
         let Some(Ok(chemin)) = r.param("f").map(socle::fichiers::CheminRelatif::lire) else { return introuvable() };
-        let panne = |e: std::io::Error| dit(500, socle::fichiers::panne_fichier(&e, std::path::Path::new(chemin.texte())));
+        let panne = |e: std::io::Error| dit(500, socle::fichiers::panne_fichier(&e, std::path::Path::new(chemin.texte())).dite());
         let vrai = match fichier_ecrit_sous(&racine, &chemin) {
             Ok(v) => v,
             Err(PasPris::Interdit) => return interdit(),
@@ -1504,7 +1504,7 @@ impl Fenetre {
         };
         match page_de_la_convention(&racine, &reponse) {
             Ok(p) => Reponse::nouvelle(200, "text/html; charset=utf-8", p),
-            Err(e) => Reponse::nouvelle(500, "text/plain; charset=utf-8", e.phrase),
+            Err(e) => Reponse::nouvelle(500, "text/plain; charset=utf-8", e.phrase.dite()),
         }
     }
 
@@ -1521,12 +1521,12 @@ impl Fenetre {
             let quoi = documents::SorteDImage::du_nom(quoi).ok_or_else(|| socle::echec::refus("Cette image n'existe pas."))?;
             let charge = Charge::de_forme(&routes::identite::ChargeQuoi { quoi })?;
             let i: routes::identite::ImageDeLIdentite = api::route(&racine, Route::IdentiteImage, &charge).lire().map_err(routes::enveloppe::Refus::en_echec)?;
-            let octets = socle::base64::lire(&i.image).map_err(|e| e.reformuler(|p| format!("L'image ne se lit pas : {}.", p)))?;
+            let octets = socle::base64::lire(&i.image).map_err(|e| e.reformuler(|p| socle::cite!("L'image ne se lit pas : {}.", p)))?;
             Ok((i.media, octets))
         };
         match lire() {
             Ok((media, octets)) => Reponse::nouvelle(200, &media, octets),
-            Err(e) => Reponse::nouvelle(404, "text/plain; charset=utf-8", e.phrase),
+            Err(e) => Reponse::nouvelle(404, "text/plain; charset=utf-8", e.phrase.dite()),
         }
     }
 
@@ -1540,7 +1540,7 @@ impl Fenetre {
         let Some(chemin) = r.param("f") else { return Reponse::nouvelle(404, "text/plain", Vec::new()) };
         match routes::import::piece_de_l_import(&racine, chemin) {
             Ok((octets, mime)) => Reponse::nouvelle(200, mime, octets),
-            Err(e) => Reponse::nouvelle(404, "text/plain; charset=utf-8", e.phrase),
+            Err(e) => Reponse::nouvelle(404, "text/plain; charset=utf-8", e.phrase.dite()),
         }
     }
 
@@ -1558,7 +1558,7 @@ impl Fenetre {
                 .avec("Content-Security-Policy", "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; frame-ancestors 'none'")
                 .avec("Cache-Control", "max-age=31536000, immutable"),
             Ok(None) => Reponse::nouvelle(404, "text/plain", Vec::new()),
-            Err(e) => Reponse::nouvelle(502, "text/plain; charset=utf-8", e.phrase),
+            Err(e) => Reponse::nouvelle(502, "text/plain; charset=utf-8", e.phrase.dite()),
         }
     }
 
@@ -1746,7 +1746,7 @@ fn poser_le_banc(args: &[socle::ligne::Argument]) -> R<Vec<socle::ligne::Argumen
             let neuf_heures = socle::paris::Moment::a_paris(j, const { socle::paris::HeureDuJour::a(9, 0) }).ok_or_else(hors_calendrier)?;
             if let Some(t) = dernier.filter(|t| neuf_heures <= *t) {
                 return Err(socle::echec::refus_avec(
-                    format!("Le scénario va déjà jusqu'au {} : ce jour le ferait reculer.", socle::paris::ecrit::seconde::texte(t)),
+                    socle::cite!("Le scénario va déjà jusqu'au {} : ce jour le ferait reculer.", socle::paris::ecrit::seconde::texte(t)),
                     socle::echec::Lieu { detail: Some(j.iso()), ..Default::default() },
                 ));
             }

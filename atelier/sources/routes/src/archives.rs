@@ -662,7 +662,7 @@ fn ecran_des_etats(ctx: &Contexte, c: &ChargeDesEtats) -> R<(Phrase, EcranDesEta
     };
     if famille.is_none() {
         if let Some(f) = &c.famille {
-            return Err(refus(format!("Aucune famille d'états « {} » : choisir parmi celles que l'écran offre.", f.0)));
+            return Err(refus(socle::cite!("Aucune famille d'états « {} » : choisir parmi celles que l'écran offre.", f.0)));
         }
     }
     // L'ETAT CHOISI, dans la famille : celui que la charge dit, sinon le seul de la famille.
@@ -673,7 +673,7 @@ fn ecran_des_etats(ctx: &Contexte, c: &ChargeDesEtats) -> R<(Phrase, EcranDesEta
     });
     if etat.is_none() {
         if let Some(e) = c.etat {
-            return Err(refus(format!("L'état « {} » n'est pas de ceux que l'écran offre ici.", e)));
+            return Err(refus(socle::cite!("L'état « {} » n'est pas de ceux que l'écran offre ici.", e)));
         }
     }
     // La phrase dit ce qui est choisi : l'etat, sinon la famille et ses etats, sinon ce qu'il y a a exporter.
@@ -713,8 +713,9 @@ fn offerte<T: std::fmt::Display>(cle: &'static str, dite: Option<T>, offerts: &[
     match dite {
         Some(v) if !offerts.iter().any(|x| x.code() == v.to_string()) => {
             let permis = offerts.iter().map(|x| x.libelle()).filter(|l| !l.is_empty()).collect::<Vec<_>>().join(", ");
-            let phrase = format!("« {} » : cet état offre {}.", v, permis);
-            Err(socle::echec::refus_avec(phrase.clone(), socle::echec::Lieu { cle: Some(cle.to_string()), detail: Some(phrase), ..Default::default() }).reclasser(Classe::Refuse))
+            let phrase = socle::cite!("« {} » : cet état offre {}.", v, permis);
+            let detail = phrase.masquee();
+            Err(socle::echec::refus_avec(phrase, socle::echec::Lieu { cle: Some(cle.to_string()), detail: Some(detail), ..Default::default() }).reclasser(Classe::Refuse))
         }
         dite => Ok(dite),
     }
@@ -725,7 +726,7 @@ fn offerte<T: std::fmt::Display>(cle: &'static str, dite: Option<T>, offerts: &[
 fn case_de_l_etat(cle: &'static str, valeur: Option<socle::ecriture::ValeurDeCase>) -> R<crate::fiches::CaseDeLaFiche<&'static str>> {
     match ChargeDesEtats::CHARGE.champs.iter().find(|c| c.champ.nom == cle) {
         Some(c) => Ok(crate::fiches::CaseDeLaFiche::de_la_boite(cle, c.champ.libelle, c.champ.forme, "", valeur)),
-        None => Err(socle::echec::erreur(Classe::DefautDuLogiciel, format!("Défaut du logiciel : la charge des états n'a pas de champ « {} ».", cle))),
+        None => Err(socle::echec::erreur(Classe::DefautDuLogiciel, socle::cite!("Défaut du logiciel : la charge des états n'a pas de champ « {} ».", cle))),
     }
 }
 
@@ -830,7 +831,7 @@ fn questions_d_un_etat(ctx: &Contexte, e: &EtatPropose, c: &ChargeDesEtats, ecra
                     ecran.rangs.push(RangDeLEcran::qui_deplie(LIBELLES_COURTS.to_string(), vec![phrase.to_string()], Route::LibellesCourts, charge));
                 }
                 Err(m) if m.vient_du_disque() || m.classe == Some(Classe::DefautDuLogiciel) => return Err(m),
-                Err(m) => ecran.encarts.push(crate::Encart::de(socle::ecran::EtatDEcran::Refuse, LIBELLES_COURTS, m.phrase)),
+                Err(m) => ecran.encarts.push(crate::Encart::de(socle::ecran::EtatDEcran::Refuse, LIBELLES_COURTS, m.phrase.dite())),
             }
         }
     }
@@ -947,8 +948,8 @@ fn choisi<T: Copy + PartialEq + socle::liste::ListeFermee>(quoi: &'static str, d
 fn refus_des_cases(manques: Vec<(&'static str, String)>) -> R<()> {
     let Some((cle, _)) = manques.first() else { return Ok(()) };
     let phrases: Vec<&str> = manques.iter().map(|(_, p)| p.as_str()).collect();
-    let phrase = format!("Pour cet état, {}.", phrases.join(" ; "));
-    let lieu = socle::echec::Lieu { cle: Some(cle.to_string()), detail: Some(phrase.clone()), ..Default::default() };
+    let phrase = socle::cite!("Pour cet état, {}.", phrases.join(" ; "));
+    let lieu = socle::echec::Lieu { cle: Some(cle.to_string()), detail: Some(phrase.masquee()), ..Default::default() };
     Err(socle::echec::refus_avec(phrase, lieu).reclasser(Classe::SaisieIncomplete))
 }
 
@@ -1185,7 +1186,7 @@ pub(crate) fn exporter_objet(ctx: &Contexte, c: &ChargeExporter, ecrire: bool) -
     let Some(forme) = etats.iter().find(|e| e.etat == etat) else {
         let mut noms: Vec<&str> = etats.iter().map(|e| e.etat.as_str()).collect();
         noms.sort_unstable();
-        return Err(refus(format!("État inconnu : « {} ». Les états possibles sont {}.", etat, noms.join(", "))));
+        return Err(refus(socle::cite!("État inconnu : « {} ». Les états possibles sont {}.", etat, noms.join(", "))));
     };
     let demande = |q: &str| forme.questions.iter().any(|x| x == q);
     // Ce que l'etat ne demande pas ne lui est pas passe (`Demande` n'en porte pas) : un regroupement n'a pas de sens pour
@@ -1329,7 +1330,7 @@ fn adresses_de(ctx: &Contexte, cles: &[droit::contexte::IdSalarie]) -> R<Vec<Str
             let s = ctx.salaries.get(cle).ok_or_else(|| socle::fichiers::manque(cle.as_str()))?;
             s.email.en_texte().ok_or_else(|| {
                 droit::fiche::CaseARemplir::du_salarie(cle, &ctx.nomme(cle), droit::fiche::CaseSalarie::Email)
-                    .refus(socle::echec::Classe::Refuse, format!("Il manque l'adresse e-mail de {}. Rien n'est parti.", ctx.nomme(cle)))
+                    .refus(socle::echec::Classe::Refuse, socle::cite!("Il manque l'adresse e-mail de {}. Rien n'est parti.", ctx.nomme(cle)))
             })
         })
         .collect()
@@ -1341,7 +1342,7 @@ fn envoyer_dossier(ctx: &Contexte, d: &Dossier<UnFichierParSalarie>, preuve: &Pr
     // Un dossier construit pour partir est ecrit : un fichier par salarie.
     let fichiers = &d.ecrit.0;
     if fichiers.len() != d.salaries.len() {
-        return Err(socle::echec::erreur(Classe::DefautDuLogiciel, format!("Défaut du logiciel : le dossier à envoyer a {} fichiers pour {} salariés.", fichiers.len(), d.salaries.len())));
+        return Err(socle::echec::erreur(Classe::DefautDuLogiciel, socle::cite!("Défaut du logiciel : le dossier à envoyer a {} fichiers pour {} salariés.", fichiers.len(), d.salaries.len())));
     }
     let mut messages: Vec<Message<droit::contexte::IdSalarie>> = Vec::new();
     let adresses = adresses_de(ctx, &d.salaries)?;
@@ -1460,7 +1461,7 @@ fn casc_envoyer(ctx: &Contexte, c: ChargeCasc, motdepasse: Option<&socle::secret
     let mut dates: Vec<(socle::mois::Annee, Jour)> = Vec::new();
     for (a, jour) in c.vire_le.iter().filter_map(|(a, j)| j.map(|j| (a, j))) {
         if jour > aujourdhui {
-            return Err(refus(format!(
+            return Err(refus(socle::cite!(
                 "Le virement {} est date du {}, qui n'est pas encore arrive : le courriel annonce un virement FAIT. Rien n'est parti.",
                 a,
                 jour.jj_mm_aaaa()
@@ -1478,7 +1479,7 @@ fn casc_envoyer(ctx: &Contexte, c: ChargeCasc, motdepasse: Option<&socle::secret
     let mut r = regularisation(ctx, &Demande { mois: None, annee: None, toutes_les_annees: true, jusqu_a: None, annees: annees_voulues.clone(), vire_le: dates.clone(), boite_liee: false })?.dossier()?;
     let manquent: Vec<String> = annees_voulues.iter().filter(|a| !r.annees.iter().any(|x| x.annee == **a)).map(|a| a.to_string()).collect();
     if !manquent.is_empty() {
-        return Err(refus(format!("Rien a regulariser pour {} (deja fait, ou aucune DSN deposee). Rien n'est parti.", manquent.join(", "))));
+        return Err(refus(socle::cite!("Rien a regulariser pour {} (deja fait, ou aucune DSN deposee). Rien n'est parti.", manquent.join(", "))));
     }
 
     verifier_preuve(ctx, Some(&Preuve::du_mot_de_passe(motdepasse.cloned())), &crate::coffre::demande(&ctx.racine, GESTE_CASC)?)?;

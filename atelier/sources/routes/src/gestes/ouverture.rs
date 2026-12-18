@@ -836,7 +836,7 @@ fn nomme(racine: &Path, e: &socle::echec::Echec) -> String {
             None => format!("{} (donnée « {} »)", e.phrase, case),
         };
     }
-    let Some(lieu) = e.a_part.as_ref().and_then(socle::echec::APart::lieu) else { return e.phrase.clone() };
+    let Some(lieu) = e.a_part.as_ref().and_then(socle::echec::APart::lieu) else { return e.phrase.dite() };
     let chemin = lieu.chemin.as_deref().map(|c| match Path::new(c).strip_prefix(racine) {
         Ok(relatif) => relatif.display().to_string(),
         Err(_) => c.to_string(),
@@ -850,7 +850,7 @@ fn nomme(racine: &Path, e: &socle::echec::Echec) -> String {
         (Some(f), Some(c)) => format!("{} (fichier {}, donnée « {} »)", e.phrase, f, c),
         (Some(f), None) => format!("{} (fichier {})", e.phrase, f),
         (None, Some(c)) => format!("{} (donnée « {} »)", e.phrase, c),
-        (None, None) => e.phrase.clone(),
+        (None, None) => e.phrase.dite(),
     }
 }
 

@@ -289,7 +289,7 @@ fn prouver(inst: &Path, geste: &str, mdp: Option<&Secret>) -> R<()> {
     let tape = match mdp.filter(|m| !m.devoiler().is_empty()) {
         Some(m) => m.clone(),
         None => compagnie::demande::mot_de_passe_de_l_acte(&racine, &demande)
-            .map_err(|e| e.reformuler(|p| format!("{} Rien n'a changé.", p)).reclasser(Classe::PreuveInsuffisante))?,
+            .map_err(|e| e.reformuler(|p| socle::cite!("{} Rien n'a changé.", p)).reclasser(Classe::PreuveInsuffisante))?,
     };
     if !Coffre::du_poste(&racine).verifier_ouverture(&tape)? {
         return Err(erreur(Classe::PreuveInsuffisante, demande.refus("Rien n'a changé.")));
@@ -314,7 +314,7 @@ fn ou_est(inst: &Path) -> OuEstLeLogiciel {
             dit_du_rang.push(d.phrase);
         }
         Ok(None) => {}
-        Err(e) => encarts.push(Encart::de(EtatDEcran::Refuse, "Le dernier déplacement", e.phrase)),
+        Err(e) => encarts.push(Encart::de(EtatDEcran::Refuse, "Le dernier déplacement", e.phrase.dite())),
     }
     let mut gestes = Vec::new();
     // UN DEPLACEMENT EN COURS : la lecture repond, dit ou il en est et quoi faire ; aucun geste ne s'offre avant sa fin.
@@ -363,7 +363,7 @@ fn ou_est(inst: &Path) -> OuEstLeLogiciel {
                 let demande = match crate::coffre::demande(&qui, &geste_vers(None)) {
                     Ok(d) => d,
                     Err(e) => {
-                        encarts.push(Encart::de(EtatDEcran::Refuse, "Le déplacer", e.phrase));
+                        encarts.push(Encart::de(EtatDEcran::Refuse, "Le déplacer", e.phrase.dite()));
                         gestes.extend(completer);
                         return rendre(inst, encarts, dit_du_rang, gestes);
                     }
@@ -391,7 +391,7 @@ fn ou_est(inst: &Path) -> OuEstLeLogiciel {
                             let phrases = vec![format!("Le dossier du logiciel s'ouvre alors aussi sur un autre ordinateur, chaque compagnie avec son mot de passe. Ensuite : {}", COPIER_SOI_MEME)];
                             gestes.push(GesteDeRoute::avec_cases(Route::LogicielRendrePortable, VersLeDossier::ASaisir(SansCharge {}), PORTABLE, Vec::new(), VersLeDossier::ASaisir(SansCharge {}), SansCharge {}).disant(phrases).exigeant(Some(d)));
                         }
-                        Err(e) => encarts.push(Encart::de(EtatDEcran::Refuse, "Le rendre portable", e.phrase)),
+                        Err(e) => encarts.push(Encart::de(EtatDEcran::Refuse, "Le rendre portable", e.phrase.dite())),
                     }
                 }
                 match ranger_dans_les_documents(inst) {
@@ -419,15 +419,15 @@ fn ou_est(inst: &Path) -> OuEstLeLogiciel {
                                     false => gestes.insert(0, ranger.principal()),
                                 }
                             }
-                            Err(e) => encarts.push(Encart::de(EtatDEcran::Refuse, "Ranger dans Documents", e.phrase)),
+                            Err(e) => encarts.push(Encart::de(EtatDEcran::Refuse, "Ranger dans Documents", e.phrase.dite())),
                         }
                     }
                     Ok(None) => {}
-                    Err(e) => encarts.push(Encart::de(EtatDEcran::Refuse, "Un dossier caché", format!("Le logiciel est dans un dossier caché, et le dossier Documents ne se lit pas : {}", e.phrase))),
+                    Err(e) => encarts.push(Encart::de(EtatDEcran::Refuse, "Un dossier caché", format!("Le logiciel est dans un dossier caché, et le dossier Documents ne se lit pas : {}", e.phrase.dite()))),
                 }
             }
             Ok(None) => dit_du_rang.push("Le déplacer ou le rendre portable demande le mot de passe du logiciel d'une compagnie de ce poste : aucune n'en a encore.".to_string()),
-            Err(e) => encarts.push(Encart::de(EtatDEcran::Refuse, "Le déplacer", e.phrase)),
+            Err(e) => encarts.push(Encart::de(EtatDEcran::Refuse, "Le déplacer", e.phrase.dite())),
         }
     }
     gestes.extend(completer);
@@ -451,7 +451,7 @@ fn rendre(inst: &Path, encarts: Vec<Encart>, dit_du_rang: Vec<String>, gestes: V
 fn deplacer(inst: &Path, c: ChargeDeplacer, mdp: Option<&Secret>) -> R<Rendu> {
     let avant = |vers: &Path| -> R<()> {
         if synchronise_par_onedrive(vers).is_some() && c.onedrive != Some(true) {
-            return Err(refus(format!("{} Pour l'y mettre quand même, dire « Je sais que OneDrive le synchronise ». Rien n'a changé.", AVERTIR_ONEDRIVE)));
+            return Err(refus(socle::cite!("{} Pour l'y mettre quand même, dire « Je sais que OneDrive le synchronise ». Rien n'a changé.", AVERTIR_ONEDRIVE)));
         }
         prouver(inst, &geste_vers(Some(vers)), mdp)
     };

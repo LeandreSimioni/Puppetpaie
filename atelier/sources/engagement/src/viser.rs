@@ -92,7 +92,7 @@ pub struct Visee {
 type R<T> = Result<T, RefusVisee>;
 
 #[track_caller]
-fn refus(m: impl Into<String>) -> RefusVisee {
+fn refus(m: impl Into<socle::forme::PhraseQuiCite>) -> RefusVisee {
     RefusVisee::Refus(socle::echec::refus(m))
 }
 
@@ -164,7 +164,7 @@ fn taux_vide(l: &LignePaie) -> bool {
 
 /// L'engagement de rang `i` de la saisie.
 fn engagement_de(data: &mut VueDuMois, i: RangDansLeMois) -> R<&mut Carte> {
-    i.dans_mut(&mut data.engagements).ok_or_else(|| refus(format!("La saisie n'a pas d'engagement de rang {}.", i)))
+    i.dans_mut(&mut data.engagements).ok_or_else(|| refus(socle::cite!("La saisie n'a pas d'engagement de rang {}.", i)))
 }
 
 /// La ligne de rang `k` de l'engagement `e`.
@@ -193,17 +193,16 @@ fn provisoires(catalogues: &Catalogues, data: &mut VueDuMois, i: RangDansLeMois)
     }
     if sans_taux.len() > 1 {
         let qui = match &e.salarie {
-            Some(s) => s.to_string(),
-            None => "cet engagement".to_string(),
+            Some(s) => socle::cite!("{}", s),
+            None => socle::forme::PhraseQuiCite::mots("cet engagement"),
         };
         let noms: Vec<&str> = sans_taux.iter().map(|(_, l)| l.as_str()).collect();
-        return Err(refus(format!(
-            "{} : {} lignes de salaire sans taux ({}). Le montant vise ne dit pas comment le partager entre elles : saisir un taux \
+        return Err(refus(qui.puis(socle::cite!(
+            " : {} lignes de salaire sans taux ({}). Le montant vise ne dit pas comment le partager entre elles : saisir un taux \
              sur chacune, meme approximatif, et l'ajustement gardera leurs proportions.",
-            qui,
             sans_taux.len(),
             noms.join(", ")
-        )));
+        ))));
     }
     // Une ligne sans taux a sa case du taux (`taux_saisi`).
     if let Some(case) = sans_taux.first().and_then(|(k, _)| e.lignes.as_mut().and_then(|ls| ls.get_mut(*k))).and_then(LignePaie::taux_saisi_mut) {
@@ -250,11 +249,11 @@ fn paies_de(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, d: &VueDuMois, r
 /// La ligne `k` de l'engagement `i` de la saisie `data` (telle que la carte l'ecrit) se vise (`lignes_qui_se_visent`) ;
 /// une autre se refuse, nommee.
 fn la_ligne_se_vise(ctx: &Contexte, data: &VueDuMois, i: RangDansLeMois, k: RangDeLigne) -> R<()> {
-    let e = i.dans(&data.engagements).ok_or_else(|| refus(format!("La saisie n'a pas d'engagement de rang {}.", i)))?;
+    let e = i.dans(&data.engagements).ok_or_else(|| refus(socle::cite!("La saisie n'a pas d'engagement de rang {}.", i)))?;
     if lignes_qui_se_visent(ctx, e, data.mois).map_err(RefusVisee::Refus)?.contains(&k) {
         return Ok(());
     }
-    Err(refus(format!(
+    Err(refus(socle::cite!(
         "La ligne {} ne se vise pas : seule une ligne de salaire qui a une quantité et un taux se vise. Un défraiement, une prime ou un acompte est un montant, pas un taux.",
         nom_de_la_ligne(ctx.lu.catalogues().map_err(RefusVisee::Refus)?, e, k, data.mois).map_err(RefusVisee::Refus)?
     )))
@@ -379,13 +378,13 @@ pub fn viser(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &VueDuMoi
         for c in self::offertes(ligne) {
             offertes.push(format!("{} ({})", socle::liste::ListeFermee::libelle(c).map_err(RefusVisee::Refus)?, socle::liste::ListeFermee::code(c).map_err(RefusVisee::Refus)?));
         }
-        return Err(refus(format!("Une ligne se vise par ce qu'elle ajoute à la carte : choisir {}.", offertes.join(" ou "))));
+        return Err(refus(socle::cite!("Une ligne se vise par ce qu'elle ajoute à la carte : choisir {}.", offertes.join(" ou "))));
     }
     // Le nom de la ligne visee, pour les phrases ; une ligne qui ne se vise pas se refuse.
     let nom = match ligne {
         Some(k) => {
             la_ligne_se_vise(ctx, data, i, k)?;
-            let e = i.dans(&data.engagements).ok_or_else(|| refus(format!("La saisie n'a pas d'engagement de rang {}.", i)))?;
+            let e = i.dans(&data.engagements).ok_or_else(|| refus(socle::cite!("La saisie n'a pas d'engagement de rang {}.", i)))?;
             Some(nom_de_la_ligne(ctx.lu.catalogues().map_err(RefusVisee::Refus)?, e, k, data.mois).map_err(RefusVisee::Refus)?)
         }
         None => None,
@@ -413,14 +412,13 @@ pub fn viser(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &VueDuMoi
     let (_, _, depart) = essai(Coefficient::UN)?;
     if depart <= Montant::ZERO {
         let quoi = match &nom {
-            Some(n) => format!("La ligne {} ajoute", n),
-            None => "Cet engagement paie".to_string(),
+            Some(n) => socle::cite!("La ligne {} ajoute", n),
+            None => socle::forme::PhraseQuiCite::mots("Cet engagement paie"),
         };
-        return Err(refus(format!(
-            "{} {} : il n'y a pas de taux à faire varier. Poser d'abord une quantité et un taux, puis viser le total.",
-            quoi,
+        return Err(refus(quoi.puis(socle::cite!(
+            " {} : il n'y a pas de taux à faire varier. Poser d'abord une quantité et un taux, puis viser le total.",
             socle::texte::euros(depart)
-        )));
+        ))));
     }
     let rang_essai = |atteint: Montant| ((atteint - vise).abs(), atteint > vise);
     let mut facteur = vise.rapport(depart).ok_or_else(|| refus("Ajustement impossible : le départ est nul."))?.a_decimales(20);

@@ -122,7 +122,7 @@ mois. Ne pas modifier a la main."
     }
     let p = chemin(ctx);
     if let Some(parent) = p.parent() {
-        std::fs::create_dir_all(parent).map_err(|e| socle::echec::refus(e.to_string()))?;
+        std::fs::create_dir_all(parent).map_err(|e| socle::echec::refus(socle::forme::PhraseQuiCite::citee(e.to_string())))?;
     }
     crate::avant::sauver_avant(&p)?;
     ecrire_json(&p, &date, 2)?;

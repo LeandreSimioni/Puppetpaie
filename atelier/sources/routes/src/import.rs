@@ -335,7 +335,7 @@ pub fn piece_de_l_import(racine: &Path, chemin: &str) -> R<(Vec<u8>, &'static st
     };
     let octets = socle::fichiers::octets(&disque).map_err(|e| socle::echec::du_disque(&disque, &e).reclasser(Classe::Disque))?;
     if mime == "application/pdf" && !octets.starts_with(b"%PDF") {
-        return Err(socle::echec::refus(format!("La pièce {} n'est ni un PDF ni une image : elle ne se lit pas ici.", chemin)));
+        return Err(socle::echec::refus(socle::cite!("La pièce {} n'est ni un PDF ni une image : elle ne se lit pas ici.", chemin)));
     }
     Ok((octets, mime))
 }
@@ -347,10 +347,10 @@ fn piece_dans_la_boite(boite: &Path, texte: &str) -> R<PathBuf> {
     let chemin = socle::fichiers::CheminRelatif::lire(texte).map_err(|e| e.reclasser(Classe::Refuse))?;
     let disque = chemin.dans(boite);
     if !disque.starts_with(boite) {
-        return Err(socle::echec::refus(format!("{} n'est pas une pièce du dossier d'import. Rien n'est lu.", texte)));
+        return Err(socle::echec::refus(socle::cite!("{} n'est pas une pièce du dossier d'import. Rien n'est lu.", texte)));
     }
     if !socle::fichiers::existe_lu(&disque)? {
-        return Err(socle::echec::refus(format!("La pièce {} n'est plus dans le dossier d'import : relancez l'import.", texte)));
+        return Err(socle::echec::refus(socle::cite!("La pièce {} n'est plus dans le dossier d'import : relancez l'import.", texte)));
     }
     Ok(disque)
 }
@@ -985,7 +985,7 @@ fn etat_importation(ctx: &Contexte, lues: Option<&BTreeMap<droit::fiche::Siren, 
         (true, Some(a_dire)) => geste_importer(IMPORTER, a_dire),
         (true, None) => match entreprises_a_dire(ctx) {
             Ok(a_dire) => geste_importer(IMPORTER, &a_dire),
-            Err(e) if e.dit_un_manque() => geste_importer(IMPORTER, &BTreeMap::new()).disant(vec![e.phrase.clone()]),
+            Err(e) if e.dit_un_manque() => geste_importer(IMPORTER, &BTreeMap::new()).disant(vec![e.phrase.dite()]),
             Err(e) => return Err(e),
         },
     };
@@ -1101,7 +1101,7 @@ fn etat_importation(ctx: &Contexte, lues: Option<&BTreeMap<droit::fiche::Siren, 
 /// L'ecran de l'import qui ne se relit pas apres un import ecrit : ce qui l'en empeche, seul.
 fn ecran_qui_ne_se_relit_pas(e: socle::echec::Echec) -> EcranDeLImport {
     EcranRendu {
-        encarts: vec![crate::Encart::de(EtatDEcran::AFaire, "", e.phrase)],
+        encarts: vec![crate::Encart::de(EtatDEcran::AFaire, "", e.phrase.dite())],
         ..EcranRendu::vide()
     }
 }
@@ -1372,12 +1372,12 @@ fn remettre(e: socle::echec::Echec, ecrites: Vec<(PathBuf, Option<Vec<u8>>)>) ->
             None => socle::fichiers::effacer(&f),
         };
         if let Err(p) = remise {
-            pannes.push(p.phrase);
+            pannes.push(p.phrase.dite());
         }
     }
     match pannes.is_empty() {
         true => e,
-        false => e.reformuler(|p| format!("{} (et les mots lus ne se remettent pas : {})", p, pannes.join(" ; "))),
+        false => e.reformuler(|p| socle::cite!("{} (et les mots lus ne se remettent pas : {})", p, pannes.join(" ; "))),
     }
 }
 
@@ -1412,15 +1412,15 @@ pub(crate) fn la_compagnie_dite(
     let lues = || a_dire.iter().map(|(s, e)| nom_de_l_entreprise(s, e)).collect::<Vec<String>>().join(", ");
     let phrase = match (choisie, reference) {
         (None, _) if a_dire.is_empty() => return Ok(()),
-        (None, _) => format!("La compagnie : à choisir parmi les entreprises des pièces ({}). Rien n'a été écrit.", lues()),
+        (None, _) => socle::cite!("La compagnie : à choisir parmi les entreprises des pièces ({}). Rien n'a été écrit.", lues()),
         (Some(c), _) if a_dire.contains_key(c.siren()) => return Ok(()),
         (Some(c), Some(r)) if r == c.siren() => return Ok(()),
         (Some(c), Some(r)) => match ctx.entreprise.siren.is_some() {
-            true => format!("La fiche Employeur dit déjà le Siren {} : c'est lui qui dit la compagnie, pas {}. Rien n'a été écrit.", r, c.siren()),
-            false => format!("Les pièces disent déjà la compagnie, Siren {} : pas {}. Rien n'a été écrit.", r, c.siren()),
+            true => socle::cite!("La fiche Employeur dit déjà le Siren {} : c'est lui qui dit la compagnie, pas {}. Rien n'a été écrit.", r, c.siren()),
+            false => socle::cite!("Les pièces disent déjà la compagnie, Siren {} : pas {}. Rien n'a été écrit.", r, c.siren()),
         },
-        (Some(c), None) if a_dire.is_empty() => format!("Aucune pièce du dossier d'import ne porte de Siren à choisir, pas même {} : rien n'a été écrit.", c.siren()),
-        (Some(c), None) => format!("Le Siren {} n'est pas celui d'une entreprise des pièces ({}) : rien n'a été écrit.", c.siren(), lues()),
+        (Some(c), None) if a_dire.is_empty() => socle::cite!("Aucune pièce du dossier d'import ne porte de Siren à choisir, pas même {} : rien n'a été écrit.", c.siren()),
+        (Some(c), None) => socle::cite!("Le Siren {} n'est pas celui d'une entreprise des pièces ({}) : rien n'a été écrit.", c.siren(), lues()),
     };
     Err(socle::echec::erreur(Classe::Refuse, phrase))
 }

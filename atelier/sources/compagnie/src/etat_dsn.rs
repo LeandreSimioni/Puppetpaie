@@ -110,7 +110,7 @@ fn du_mois_dans(ctx: &Contexte, lignes: &[envois::journal::Ligne], le_mois: Mois
     if nic.is_none() && principal.is_none() && nommee() && nic_attend() {
         return Err(socle::echec::erreur(
             socle::echec::Classe::ValeurARedire,
-            format!("L'état de la DSN de {} attend le NIC de la fiche Employeur, à saisir de nouveau.", le_mois.libelle(socle::mois::Graphie::Accentuee)),
+            socle::cite!("L'état de la DSN de {} attend le NIC de la fiche Employeur, à saisir de nouveau.", le_mois.libelle(socle::mois::Graphie::Accentuee)),
         ));
     }
     if let Some(e) = etats::etat_dsn_du_mois(&lignes, le_mois, nic, principal) {
@@ -199,7 +199,7 @@ pub fn porteurs_des_corrections(ctx: &Contexte, journal: &envois::journal::Journ
         match r {
             Ok(p) => Ok(Ok(p)),
             Err(e) if !e.dit_un_manque() => Err(e),
-            Err(e) => Ok(Err(e.phrase)),
+            Err(e) => Ok(Err(e.phrase.dite())),
         }
     };
     // La DSN qui porte les corrections de `m`, en descendant depuis le dernier mois : celle de `m + 1` si elle n'est pas
@@ -233,7 +233,7 @@ pub fn porteurs_des_corrections(ctx: &Contexte, journal: &envois::journal::Journ
             Ok(etat) if etat.partie() => porteur,
             Ok(_) => Ok(m),
             Err(e) if !e.dit_un_manque() => return Err(e),
-            Err(e) => Err(e.phrase),
+            Err(e) => Err(e.phrase.dite()),
         };
         m = m.precedent();
     }

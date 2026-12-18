@@ -761,17 +761,17 @@ fn lire_piece(o: &[u8], canal: CanalDesRetours, nature: NatureDuRetour, format: 
     match retours::lire_rapport(o) {
         Ok(Some(rapport)) => return rapport_lu(&rapport, o, nature),
         Ok(None) => {}
-        Err(m) => pas_lus.push(m.phrase),
+        Err(m) => pas_lus.push(m.phrase.dite()),
     }
     match retours::lire_neores(o) {
         Ok(Some(crm)) => return neores_lu(&crm),
         Ok(None) => {}
-        Err(m) => pas_lus.push(m.phrase),
+        Err(m) => pas_lus.push(m.phrase.dite()),
     }
     match retours::lire_crm_oc(o) {
         Ok(Some(crm)) => return crm_oc_lu(&crm),
         Ok(None) => {}
-        Err(m) => pas_lus.push(m.phrase),
+        Err(m) => pas_lus.push(m.phrase.dite()),
     }
     let mut l = Lecture::nouvelle("Compte rendu");
     l.traduite = false;
@@ -1212,7 +1212,7 @@ fn retour_lu(racine: &Path, ligne: &Ligne, r: &envois::journal::RetourOrganisme)
                 }
                 Err(e) => PieceDuRetour::Illisible(format!("la pièce archivée ne se lit pas ({:?})", e.kind())),
             },
-            Err(m) => PieceDuRetour::Illisible(m.phrase),
+            Err(m) => PieceDuRetour::Illisible(m.phrase.dite()),
         },
     };
     let mut phrases: Vec<String> = Vec::new();

@@ -549,7 +549,7 @@ pub fn proprietes_du_motif(code: MotifDeSuspension, qui: &str) -> R<ProprietesDe
     match motif_de_suspension(code)? {
         Some(m) => Ok(m),
         None => Err(socle::echec::cle(
-            format!(
+            socle::cite!(
                 "{} : motif de suspension inconnu ({}), que le logiciel ne connaît pas : le choisir dans la liste des motifs.",
                 qui,
                 repr(code.code())
@@ -604,7 +604,7 @@ pub fn suspensions_du_mois(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, p
     for (code, imp) in siennes {
         let motif = verifier_motif_de_suspension(code, &qui)?;
         let Some(absence) = absence(&imp).map_err(|e| {
-            e.reformuler(|p| format!("{} : corrigez les dates de son absence « {} », dans « Les imprévus » : {}.", qui, motif.libelle, p))
+            e.reformuler(|p| socle::cite!("{} : corrigez les dates de son absence « {} », dans « Les imprévus » : {}.", qui, motif.libelle, p))
         })?
         else {
             continue;
@@ -769,7 +769,7 @@ pub fn debut_de_l_arret_de_sante_a_la_fin(
         let Imprevu::Arret(a) = imp else { continue };
         let Some(motif) = droit::arrets::motif_d_arret(a.motif)? else {
             return Err(socle::echec::cle(
-                format!(
+                socle::cite!(
                     "{} : l'arrêt du {} a pour motif {}, que la norme ne connaît pas : le salaire de référence de la fin du contrat ne se calcule pas.",
                     cle,
                     premier_jour_d_arret(&a)?.jj_mm_aaaa(),
@@ -1020,7 +1020,7 @@ pub fn lignes_du_mois(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, e: &cr
             // Le bulletin nomme l'absence d'apres le motif de l'arret (S21.G00.60.001) : sa rubrique est celle du motif
             // (`arrets-base.json`, `rubrique`).
             let Some(rubrique) = motif.as_ref().and_then(|m| m.rubrique.clone()) else {
-                return Err(socle::echec::cle(format!(
+                return Err(socle::echec::cle(socle::cite!(
                     "{} : l'arret du {} au {} a pour motif {} ({}), que le logiciel ne paie pas : aucune ligne de bulletin ne \
 nomme cette absence. Rien n'est calcule.",
                     qui,
@@ -1133,7 +1133,7 @@ pub struct CachetPaye {
 fn cachets_de_la_saisie(ctx: &Contexte, data: &crate::saisie::VueDuMois, identites: Vec<crate::stock::Identite>, cle: &IdSalarie, absence: &Periode) -> R<Vec<(CachetPaye, Option<crate::stock::Identite>)>> {
     let mut out = Vec::new();
     if identites.len() != data.engagements.len() {
-        return Err(socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, format!("Défaut du logiciel : les cartes de {} ne s'alignent pas sur ses engagements.", data.mois.libelle(socle::mois::Graphie::Accentuee))));
+        return Err(socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, socle::cite!("Défaut du logiciel : les cartes de {} ne s'alignent pas sur ses engagements.", data.mois.libelle(socle::mois::Graphie::Accentuee))));
     }
     for ((i, e), id) in crate::saisie::RangDansLeMois::de_chacun(&data.engagements).zip(identites) {
         if e.salarie.as_ref() != Some(cle) {

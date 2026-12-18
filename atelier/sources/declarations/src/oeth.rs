@@ -184,7 +184,7 @@ impl Depenses {
 /// Un effectif positif ou nul de `config/oeth.json`.
 fn positif(v: Effectif, nom: &str, millesime: Annee) -> R<Effectif> {
     if v < Effectif::ZERO {
-        return Err(socle::echec::a_la_cle(&format!("La déclaration OETH de {} porte un chiffre négatif.", millesime), nom, sans_zero::dit(v)));
+        return Err(socle::echec::a_la_cle(socle::cite!("La déclaration OETH de {} porte un chiffre négatif.", millesime), nom, sans_zero::dit(v)));
     }
     Ok(v)
 }
@@ -193,7 +193,7 @@ fn positif(v: Effectif, nom: &str, millesime: Annee) -> R<Effectif> {
 fn montant(v: Option<Montant>, nom: &str, millesime: Annee) -> R<Option<Montant>> {
     match v {
         Some(m) if m < Montant::ZERO => Err(socle::echec::a_la_cle(
-            &format!("La déclaration OETH de {} porte un chiffre négatif.", millesime),
+            socle::cite!("La déclaration OETH de {} porte un chiffre négatif.", millesime),
             nom,
             socle::grandeurs::ecrit::sans_zero::dit(m),
         )),
@@ -231,7 +231,7 @@ pub fn calculer(millesime: Annee, donnees: &EntreeOeth, smic: MontantUnitaire) -
     .collect();
     let (Some(effectif), Some(boeth), Some(ecap), Some(source)) = (donnees.effectif_assujettissement, donnees.boeth, donnees.ecap, source) else {
         return Err(socle::echec::cle(
-            format!(
+            socle::cite!(
                 "{} : il manque des chiffres, ceux que l'Urssaf transmet avant le 15 mars (D5212-5) -- \
 effectif d'assujettissement, beneficiaires employes, effectif ECAP -- et d'ou ils viennent. \
 Rien n'est ecrit.",
@@ -433,5 +433,5 @@ fn assujetti_selon_l_effectif(ctx: &Contexte, millesime: Annee) -> R<bool> {
             return Ok(false);
         }
     }
-    ctx.effectif()?.atteint(SEUIL, millesime.suivante()?).map_err(|m| m.reformuler(|m| format!("Déclaration OETH de {} : {}", millesime, m)))
+    ctx.effectif()?.atteint(SEUIL, millesime.suivante()?).map_err(|m| m.reformuler(|m| socle::cite!("Déclaration OETH de {} : {}", millesime, m)))
 }

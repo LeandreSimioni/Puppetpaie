@@ -412,7 +412,7 @@ fn au_31_mars(periode: Periode, dates_travail: &[Jour], cachets: Cachets, jours:
     if let Some(h) = heures.filter(|h| !h.est_nul()) {
         return Err(erreur(
             Classe::Illisible,
-            format!(
+            socle::cite!(
                 "Contrat {} a cheval sur le 31 mars ET porteur d'heures ({} h) : les heures ne sont pas datees, le moteur ne sait pas les repartir entre les deux periodes de conges. Scinder le contrat en deux engagements dans le fichier de paie.",
                 nomme(numero),
                 socle::grandeurs::ecrit::texte::dit(courte(h))
@@ -423,7 +423,7 @@ fn au_31_mars(periode: Periode, dates_travail: &[Jour], cachets: Cachets, jours:
     if cachets != Cachets::de_dates(n) || jours != Jours::de_dates(n) {
         return Err(erreur(
             Classe::Illisible,
-            format!(
+            socle::cite!(
                 "Contrat {} a cheval sur le 31 mars : {} cachet(s) et {} jour(s) declares pour {} date(s) travaillee(s). La repartition entre les deux periodes de conges serait arbitraire. Scinder le contrat en deux engagements dans le fichier de paie.",
                 nomme(numero),
                 dit(cachets),
@@ -492,7 +492,7 @@ pub fn certificats(paie: &ContratDuCertificat, premier_numero: NumeroDeCertifica
                 None => {
                     return Err(erreur(
                         Classe::Illisible,
-                        format!(
+                        socle::cite!(
                             "Contrat {} a cheval sur le 31 mars : {} cachet(s) dans la periode du {} au {}, et aucun taux de cachet n'est ecrit -- le brut de chaque periode de conges ne se repartit pas sans lui, et le moteur ne l'invente pas. Ecrire le taux sur la ligne de cachet de l'engagement.",
                             nomme(e.numero.as_ref()),
                             nb.dit(),
@@ -521,7 +521,7 @@ pub fn certificats(paie: &ContratDuCertificat, premier_numero: NumeroDeCertifica
             };
             return Err(erreur(
                 Classe::Illisible,
-                format!(
+                socle::cite!(
                     "Découpage au 31 mars incohérent pour {} : {} répartis pour un brut de {}.",
                     qui, socle::texte::euros(total), socle::texte::euros(brut_du_contrat)
                 ),

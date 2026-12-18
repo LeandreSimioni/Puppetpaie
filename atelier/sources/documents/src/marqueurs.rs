@@ -82,7 +82,7 @@ impl ModeleLu {
             morceaux.push(Morceau::Texte(format!("{}\n", &l[depuis..])));
         }
         if !inconnus.is_empty() {
-            return Err(droit::fiche::CaseARemplir::page(droit::fiche::OuRemplir::ModelesContrat).refus(Classe::ModeleIncomplet, format!(
+            return Err(droit::fiche::CaseARemplir::page(droit::fiche::OuRemplir::ModelesContrat).refus(Classe::ModeleIncomplet, socle::cite!(
                 "Le modèle « {} » cite des champs que le logiciel ne connaît pas : {}. Les corriger d'après la liste des champs, ou les écrire en texte.",
                 nom,
                 inconnus.iter().map(|c| format!("{{{{{}}}}}", c)).collect::<Vec<_>>().join(", ")
@@ -94,7 +94,7 @@ impl ModeleLu {
     /// Le fichier `chemin`, lu (UTF-8) puis `lire`.
     pub fn du_fichier(chemin: &Path) -> R<ModeleLu> {
         let octets = socle::fichiers::octets(chemin).map_err(|e| socle::fichiers::panne(&e, chemin))?;
-        let texte = String::from_utf8(octets).map_err(|e| erreur(Classe::Illisible, format!("'utf-8' codec can't decode bytes: {}", e.utf8_error())))?;
+        let texte = String::from_utf8(octets).map_err(|e| erreur(Classe::Illisible, socle::cite!("'utf-8' codec can't decode bytes: {}", e.utf8_error())))?;
         // Le refus nomme le fichier ; un chemin sans nom de fichier se nomme entier.
         let nom = match chemin.file_name() {
             Some(n) => n.to_string_lossy().into_owned(),

@@ -318,7 +318,7 @@ impl EffectifsParAnnee {
             None => crate::fiche::CaseARemplir::de_l_entreprise(crate::fiche::CaseEntreprise::PremiereEmbauche),
             Some(_) => crate::fiche::CaseARemplir::page(crate::fiche::OuRemplir::Entreprise),
         };
-        Err(a_remplir.refus(socle::echec::Classe::EffectifAbsent, format!(
+        Err(a_remplir.refus(socle::echec::Classe::EffectifAbsent, socle::cite!(
             "Effectif de l'entreprise pour payer en {} : {}. Le seuil de {} salariés ne se franchit qu'après cinq années civiles \
 consécutives au-dessus (CSS, art. L. 130-1, II) : il manque l'effectif de {}. Une compagnie de moins de cinq ans dit la date \
 de sa première embauche ; une plus ancienne dit l'effectif de chacune de ces années, tel que l'Urssaf l'a calculé (« Dire \
@@ -378,7 +378,7 @@ impl From<SansValeur> for Echec {
     #[track_caller]
     fn from(s: SansValeur) -> Echec {
         // La phrase est pour la personne : le chemin de la case va a part (`Lieu::cle`), pour qui corrige le bareme.
-        socle::echec::cle(format!("Le barème du logiciel n'a pas encore la valeur que ce calcul lit au {} : il ne se fait pas.", s.jour.jj_mm_aaaa()), &s.case.0)
+        socle::echec::cle(socle::cite!("Le barème du logiciel n'a pas encore la valeur que ce calcul lit au {} : il ne se fait pas.", s.jour.jj_mm_aaaa()), &s.case.0)
             .reclasser(socle::echec::Classe::BaremeSansValeur)
     }
 }
@@ -481,7 +481,7 @@ fn convention<'a>(pile: &'a Pile, idcc: &Idcc) -> Result<Option<&'a CoucheConven
 /// Une couche change ce que le bareme n'a pas : elle se corrige.
 #[track_caller]
 fn inconnue(ou: &str, quoi: &str) -> Echec {
-    socle::echec::cle(format!("{} change « {} », que le barème de l'année n'a pas : la corriger.", ou, quoi), quoi)
+    socle::echec::cle(socle::cite!("{} change « {} », que le barème de l'année n'a pas : la corriger.", ou, quoi), quoi)
 }
 
 /// Ce qu'une couche ecrit des rubriques `liste`, par leur `id`.
@@ -1370,7 +1370,7 @@ impl EpoquesDuBareme {
                 None,
                 Some(crate::fiche::CaseARemplir::de_l_entreprise(crate::fiche::CaseEntreprise::TauxAtmp).refus(
                     socle::echec::Classe::TauxAtmpAbsent,
-                    format!("Le code risque et le taux AT/MP de {} ne sont pas dits. Ils se lisent sur la notification de la CARSAT (compte AT/MP sur net-entreprises).",
+                    socle::cite!("Le code risque et le taux AT/MP de {} ne sont pas dits. Ils se lisent sur la notification de la CARSAT (compte AT/MP sur net-entreprises).",
                     v.annee),
                 )),
             ),
@@ -1594,14 +1594,14 @@ impl Contexte {
             .salaries
             .fiches
             .get_key_value(cle)
-            .ok_or_else(|| socle::echec::erreur(socle::echec::Classe::Manque, format!("Salarie inconnu : {}.", repr_texte(cle.as_str()))))?;
+            .ok_or_else(|| socle::echec::erreur(socle::echec::Classe::Manque, socle::cite!("Salarie inconnu : {}.", repr_texte(cle.as_str()))))?;
         let champs = fiche_du_mois(brute, jour);
         if champs.est_vide() {
             // Ce qui manque est la date de sa fiche, qu'aucune case ne porte : le refus mene a la fiche.
             let ou = crate::fiche::OuRemplir::Salarie { cle: id.clone(), nom: self.nomme(cle) };
             return Err(crate::fiche::CaseARemplir::page(ou).refus(
                 socle::echec::Classe::Manque,
-                format!(
+                socle::cite!(
                     "La fiche de {} ne dit rien au {} : sa premiere valeur est posterieure. Dater sa fiche a partir de ce jour \
 (« a partir du »).",
                     cle,
@@ -2059,7 +2059,7 @@ PSS_H_METROP).",
     /// La fiche dont la cle est `cle`, telle que le contexte la tient, pour en lire quelques cases sans la copier
     /// (`fiche_de`).
     pub fn fiche_lue(&self, cle: &IdSalarie) -> R<&FicheSalarie> {
-        self.salaries.get(cle).ok_or_else(|| socle::echec::erreur(socle::echec::Classe::Manque, format!("Salarie inconnu : {}.", repr_texte(cle.as_str()))))
+        self.salaries.get(cle).ok_or_else(|| socle::echec::erreur(socle::echec::Classe::Manque, socle::cite!("Salarie inconnu : {}.", repr_texte(cle.as_str()))))
     }
 
     /// LA CLE DE LA FICHE QUE `designe` RETROUVE, la seule resolution d'un salarie designe : par cle, NIR, nom, prenom
@@ -2156,7 +2156,7 @@ PSS_H_METROP).",
                 c.starts_with(&q) || levenshtein(&q, &c) <= 3
             });
             if ressemble {
-                return Err(socle::echec::refus_avec(format!("{} ressemble à {} {}, dont la fiche est archivée : pour l'embaucher à nouveau, rendre sa fiche active dans Configuration › Salariés.", repr_texte(nom), n, p), Lieu { cle: Some(cle.to_string()), detail: Some(format!(
+                return Err(socle::echec::refus_avec(socle::cite!("{} ressemble à {} {}, dont la fiche est archivée : pour l'embaucher à nouveau, rendre sa fiche active dans Configuration › Salariés.", repr_texte(nom), n, p), Lieu { cle: Some(cle.to_string()), detail: Some(format!(
                     "Salarie archive : {} ressemble a {} {} (cle {}), dont la fiche porte \
 `actif: false`. L'appeler par sa cle exacte pour rejouer \
 une paie passee ; pour l'embaucher a nouveau, remettre \

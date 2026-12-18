@@ -168,20 +168,20 @@ pub fn identite_declaree(texte: &str) -> Option<String> {
 }
 
 /// `texte` entier s'il tient dans `largeur` ; plus long, ce que son type refuse (`faute`) : rien ne se coupe.
-fn entiere(texte: &str, largeur: usize, faute: fn(&str) -> Option<String>) -> R<String> {
+fn entiere(texte: &str, largeur: usize, faute: fn(&str) -> Option<socle::forme::PhraseQuiCite>) -> R<String> {
     let n = texte.chars().count();
     if n <= largeur {
         return Ok(texte.to_string());
     }
     Err(refus(match faute(texte) {
         Some(f) => f,
-        None => format!("« {} » a {} caractères : la zone de la DPAE en a {} (norme DPAE v5.3).", texte, n, largeur),
+        None => socle::cite!("« {} » a {} caractères : la zone de la DPAE en a {} (norme DPAE v5.3).", texte, n, largeur),
     }))
 }
 
 /// UNE ZONE DE TEXTE de `largeur` caracteres, « cadrés à gauche, complétés par des blancs » (l. 30) : `texte` dans le
 /// jeu de la zone, entier (`entiere`).
-fn zone_texte(texte: &str, jeu: &Jeu, largeur: usize, faute: fn(&str) -> Option<String>) -> R<String> {
+fn zone_texte(texte: &str, jeu: &Jeu, largeur: usize, faute: fn(&str) -> Option<socle::forme::PhraseQuiCite>) -> R<String> {
     Ok(ljust(&entiere(&normaliser(texte, jeu), largeur, faute)?, largeur))
 }
 
@@ -304,7 +304,7 @@ pub fn code_urssaf_saisi(brut: &str) -> R<CodeUrssafDpae> {
     match CodeUrssafDpae::lire(strip(brut)) {
         Ok(code) => Ok(code),
         Err(_) => Err(socle::echec::a_la_cle(
-            &format!("Le code Urssaf de la fiche Employeur s'écrit en {} chiffres : le lire sur un bordereau Urssaf.", b - a),
+            socle::cite!("Le code Urssaf de la fiche Employeur s'écrit en {} chiffres : le lire sur un bordereau Urssaf.", b - a),
             "code_urssaf",
             repr(brut),
         )),
@@ -466,7 +466,7 @@ pub fn enregistrement(e: &Embauche, p: &Parametres, gabarit: &[char]) -> R<Strin
     if nat.date_fin_dpae() {
         let Some(fin) = e.contrat.fin() else {
             return Err(socle::echec::cle(
-                format!(
+                socle::cite!(
                     "{} : un contrat {} dit sa date de fin ; la DPAE d'un CDD la porte, et l'Urssaf la refuse sans (code retour 46).",
                     s.nom.ecrite("nom")?,
                     nat.libelle
@@ -561,13 +561,13 @@ pub fn en_latin1(texte: &str) -> R<Vec<u8>> {
             if n <= 0xffff { format!("\\u{:04x}", n) } else { format!("\\U{:08x}", n) }
         };
         return Err(refus(if j == i + 1 {
-            format!(
+            socle::cite!(
                 "'latin-1' codec can't encode character '{}' in position {}: ordinal not in range(256)",
                 ech(c[i]),
                 i
             )
         } else {
-            format!("'latin-1' codec can't encode characters in position {}-{}: ordinal not in range(256)", i, j - 1)
+            socle::cite!("'latin-1' codec can't encode characters in position {}-{}: ordinal not in range(256)", i, j - 1)
         }));
     }
     Ok(c.iter().map(|&x| x as u8).collect())
@@ -597,8 +597,8 @@ pub fn zip(nom: &str, donnees: &[u8], horodatage: Moment) -> R<Vec<u8>> {
     crc.update(donnees);
     let somme = crc.sum();
     let mut enc = DeflateEncoder::new(Vec::new(), Compression::default());
-    enc.write_all(donnees).map_err(|e| refus(e.to_string()))?;
-    let comprime = enc.finish().map_err(|e| refus(e.to_string()))?;
+    enc.write_all(donnees).map_err(|e| refus(socle::forme::PhraseQuiCite::citee(e.to_string())))?;
+    let comprime = enc.finish().map_err(|e| refus(socle::forme::PhraseQuiCite::citee(e.to_string())))?;
     let nom_octets = nom.as_bytes();
     let drapeau: u16 = if nom.is_ascii() { 0 } else { 0x800 };
     let u16_ = |v: &mut Vec<u8>, x: u16| v.extend_from_slice(&x.to_le_bytes());
@@ -790,7 +790,7 @@ pub fn relire(contenu: &str) -> R<Vec<EnregistrementRelu>> {
                 Some(tranche(r, a, b).trim_matches(socle::texte::blanc).to_string()).filter(|v| !v.is_empty())
             };
             let nir = match zone("nir") {
-                Some(n) => Some(droit::fiche::Nir::lire(&n).map_err(|e| e.reformuler(|p| format!("DPAE relue, zone NIR : {}", p)))?),
+                Some(n) => Some(droit::fiche::Nir::lire(&n).map_err(|e| e.reformuler(|p| socle::cite!("DPAE relue, zone NIR : {}", p)))?),
                 None => None,
             };
             let type_contrat = match zone("type_contrat") {
@@ -1091,29 +1091,29 @@ pub fn lire_certificat(contenu: &str) -> R<Vec<LigneDuCertificat>> {
         // Une DPAE correcte porte le code 0 (Format 120, onglet « Codes retour ») : a blanc, le certificat ne dit pas ce
         // qu'il en est, et rien ne le devine (regle 1).
         let code = match z("retour_ar").as_str() {
-            "" => return Err(refus(format!("Certificat de conformité des DPAE : il ne dit pas le code retour de la DPAE de {} (C_RETOUR_AR, positions 430-431, à blanc).", repr(&c("nom"))))),
+            "" => return Err(refus(socle::cite!("Certificat de conformité des DPAE : il ne dit pas le code retour de la DPAE de {} (C_RETOUR_AR, positions 430-431, à blanc).", repr(&c("nom"))))),
             k => match CodeRetourDpae::du_code(k) {
                 Some(code) => code,
-                None => return Err(refus(format!("Certificat de conformité des DPAE : le code retour {} de la DPAE de {} n'est pas un code du Format 120 (C_RETOUR_AR, positions 430-431).", repr(k), repr(&c("nom"))))),
+                None => return Err(refus(socle::cite!("Certificat de conformité des DPAE : le code retour {} de la DPAE de {} n'est pas un code du Format 120 (C_RETOUR_AR, positions 430-431).", repr(k), repr(&c("nom"))))),
             },
         };
         let lot = match z("ret_ar_lot").as_str() {
             "" => None,
             k => match CodeRetourDuLot::du_code(k) {
                 Some(lot) => Some(lot),
-                None => return Err(refus(format!("Certificat de conformité des DPAE : le code retour du lot {} n'est pas un code du Format 120 (C_RET_AR_LOT, positions 76-77).", repr(k)))),
+                None => return Err(refus(socle::cite!("Certificat de conformité des DPAE : le code retour du lot {} n'est pas un code du Format 120 (C_RET_AR_LOT, positions 76-77).", repr(k)))),
             },
         };
         let embauche = match emb.as_str() {
             "" => None,
             jjmmaaaa => match socle::piece::Zone::lue(jjmmaaaa, socle::piece::format::Jjmmaaaa).valeur() {
                 Some(j) => Some(j),
-                None => return Err(refus(format!("Certificat de conformité des DPAE : la date d'embauche {} n'est pas un jour (JJMMAAAA).", repr(jjmmaaaa)))),
+                None => return Err(refus(socle::cite!("Certificat de conformité des DPAE : la date d'embauche {} n'est pas un jour (JJMMAAAA).", repr(jjmmaaaa)))),
             },
         };
         let nir = match c("nir").as_str() {
             "" => None,
-            n => Some(droit::fiche::Nir::lire(n).map_err(|e| e.reformuler(|p| format!("Certificat de conformité des DPAE : {}", p)))?),
+            n => Some(droit::fiche::Nir::lire(n).map_err(|e| e.reformuler(|p| socle::cite!("Certificat de conformité des DPAE : {}", p)))?),
         };
         let rempli = |t: String| Some(t).filter(|t| !t.is_empty());
         out.push(LigneDuCertificat {

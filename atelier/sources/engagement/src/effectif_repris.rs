@@ -173,7 +173,7 @@ fn contrat_repris(ctx: &Contexte, i: &Importe, mois: Mois, p: &PaieVersee) -> R<
             Some(r) if r < legale => r,
             Some(_) | None => legale,
         };
-        TempsDansLEffectif::partiel(QuotiteDuContrat::Heures(heures), QuotiteDuContrat::Heures(reference)).map_err(|e| e.reformuler(|m| format!("le contrat de {} : {}", qui, m)))
+        TempsDansLEffectif::partiel(QuotiteDuContrat::Heures(heures), QuotiteDuContrat::Heures(reference)).map_err(|e| e.reformuler(|m| socle::cite!("le contrat de {} : {}", qui, m)))
     };
     Ok((ContratDansLEffectif::de(cle, periode, motif_recours, None, temps)?, du_bulletin_seul))
 }
@@ -243,7 +243,7 @@ pub fn effectifs_repris(ctx: &Contexte, annees: &[Annee]) -> R<(Vec<EffectifRepr
                     }
                     contrats.push(c);
                 }
-                Err(e) if e.dit_un_manque() => manques.push((mois.annee(), e.phrase)),
+                Err(e) if e.dit_un_manque() => manques.push((mois.annee(), e.phrase.dite())),
                 Err(e) => return Err(e),
             }
         }

@@ -364,7 +364,7 @@ impl BaseDeCotisation {
         match (a.en_heures(), v) {
             (true, BaseDeCotisation::Heures(_)) | (false, BaseDeCotisation::Montant(_)) => Ok(v),
             (true, BaseDeCotisation::Montant(_)) | (false, BaseDeCotisation::Heures(_)) => {
-                Err(refus(format!("L'assiette « {} » ne compte pas la grandeur que le calcul lui donne : le signaler au développeur.", a.nom())))
+                Err(refus(socle::cite!("L'assiette « {} » ne compte pas la grandeur que le calcul lui donne : le signaler au développeur.", a.nom())))
             }
         }
     }
@@ -429,7 +429,7 @@ impl BaseDeCotisation {
     pub fn en_heures(self, assiette: Assiette) -> R<Heures> {
         match self {
             BaseDeCotisation::Heures(h) => Ok(h),
-            BaseDeCotisation::Montant(m) => Err(refus(format!(
+            BaseDeCotisation::Montant(m) => Err(refus(socle::cite!(
                 "L'assiette « {} » compte des heures, et la paie en dit des euros ({}) : elle ne se lit pas. Le signaler au développeur.",
                 assiette.nom(),
                 socle::texte::euros(m)
@@ -442,7 +442,7 @@ impl BaseDeCotisation {
     pub fn en_euros(self, assiette: Assiette) -> R<Montant> {
         match self {
             BaseDeCotisation::Montant(m) => Ok(m),
-            BaseDeCotisation::Heures(h) => Err(refus(format!(
+            BaseDeCotisation::Heures(h) => Err(refus(socle::cite!(
                 "L'assiette « {} » compte des euros, et la paie en dit des heures ({}) : elle ne se lit pas. Le signaler au développeur.",
                 assiette.nom(),
                 socle::grandeurs::ecrit::texte::dit(h)
@@ -848,7 +848,7 @@ pub struct DfsDuSalarie {
 
 /// UN REFUS DU CALCUL QUI PORTE A PART le champ a dire, quand il y en a un, et le detail, pour le developpeur.
 #[track_caller]
-fn refus_detaille(phrase: impl Into<String>, cle: Option<&str>, detail: String) -> Echec {
+fn refus_detaille(phrase: impl Into<socle::forme::PhraseQuiCite>, cle: Option<&str>, detail: String) -> Echec {
     refus_avec(phrase, Lieu { cle: cle.map(str::to_string), detail: Some(detail), ..Lieu::default() })
 }
 
@@ -913,7 +913,7 @@ taux et les frais que l'annexe 2 de l'arrete laisse hors de l'assiette : choisir
         None => {
             return Err(droit::fiche::CaseARemplir::de_l_entreprise(droit::fiche::CaseEntreprise::DeductionForfaitaireOption).refus(
                 socle::echec::Classe::Refuse,
-                format!(
+                socle::cite!(
                     "Deduction forfaitaire specifique de {} : sa fiche dit qu'il l'exerce ({}), mais la compagnie n'a pas \
 opte pour elle. C'est une option de l'EMPLOYEUR (arrete du 4 septembre 2025, art. 9, I, al. 2) : par un accord collectif \
 qui l'a explicitement prevue, avec l'accord du comite social et economique, ou, a defaut, salarie par salarie. Rien \
@@ -997,7 +997,7 @@ fn dfs_applicable(
 ) -> R<Montant> {
     let qui = eng.qui();
     if nat.mensuelle() {
-        return Err(refus_detaille(format!("{} : la déduction forfaitaire spécifique ne se porte que sur un contrat d'usage, pas sur un contrat payé au mois.", qui), None, format!(
+        return Err(refus_detaille(socle::cite!("{} : la déduction forfaitaire spécifique ne se porte que sur un contrat d'usage, pas sur un contrat payé au mois.", qui), None, format!(
             "{} : une deduction forfaitaire specifique sur un contrat paye au mois ({}). Le logiciel ne la porte que sur \
 un contrat d'usage : pour un salarie au mois, l'assiette du chomage (reglement general d'assurance chomage, art. 49), sa \
 prevoyance conventionnelle, ses tranches de retraite et son assiette minimum ne sont pas encore calculees sous deduction \
@@ -1007,7 +1007,7 @@ prevoyance conventionnelle, ses tranches de retraite et son assiette minimum ne 
     }
     // Un cadre (S21.G00.40.003 = 01) : la notion qui fait ajouter au bareme les lignes de l'Apec (`bareme_cadre`).
     if droit::bareme::est_cadre(sal) {
-        return Err(refus_detaille(format!("{} : la déduction forfaitaire spécifique ne se porte pas sur la paie d'un cadre : aucun texte ne dit l'assiette de l'Apec sous déduction.", qui), None, format!(
+        return Err(refus_detaille(socle::cite!("{} : la déduction forfaitaire spécifique ne se porte pas sur la paie d'un cadre : aucun texte ne dit l'assiette de l'Apec sous déduction.", qui), None, format!(
             "{} : une deduction forfaitaire specifique sur la paie d'un cadre (statut categoriel 01, qui lui fait cotiser a \
 l'Apec). L'assiette de l'Apec sous deduction n'est dans aucun texte depose (atelier/reference/sources/dfs/LISEZ-MOI.md, \
 << Ce qui manque >>) : le logiciel ne la devine pas. Rien n'est calcule.",
@@ -1024,7 +1024,7 @@ l'Apec). L'assiette de l'Apec sous deduction n'est dans aucun texte depose (atel
         }
         let genre = r.hors_assiette()?;
         if genre == HorsAssiette::Revenu {
-            return Err(refus_detaille(format!("{} : la ligne « {} » est hors assiette sans être un remboursement de frais, et il est sous déduction forfaitaire spécifique : la soumettre, ou en faire un remboursement de frais.", qui, l.libelle), None, format!(
+            return Err(refus_detaille(socle::cite!("{} : la ligne « {} » est hors assiette sans être un remboursement de frais, et il est sous déduction forfaitaire spécifique : la soumettre, ou en faire un remboursement de frais.", qui, l.libelle), None, format!(
                 "{} : la ligne << {} >> est hors assiette et n'est pas un remboursement de frais, pour un salarie sous \
 deduction forfaitaire specifique ({}). L'arrete du 4 septembre 2025 (art. 9, I, al. 4) compose l'assiette du << montant \
 global des remunerations, indemnites, primes [...] >> ; le rescrit BOSS-RES-000010 (§ 2325) veut une indemnite de \
@@ -1552,7 +1552,7 @@ Employeur, « {} »)",
             Some(droit::fiche::SanteSuspension::Maintenue) => return Ok(fiche),
             None => {
                 let qui = [fiche.prenom.portee(), fiche.nom.portee()].into_iter().flatten().filter(|v| !v.is_empty()).collect::<Vec<_>>().join(" ");
-                return Err(refus_detaille(format!("{} : son contrat est suspendu sans indemnisation, et la fiche Employeur ne dit pas ce que devient sa complémentaire santé : le dire dans Configuration › Employeur, « Santé d'un permanent suspendu sans indemnisation ».", if qui.is_empty() { cle.clone() } else { qui.clone() }), Some(SANTE_SUSPENSION.nom()), format!(
+                return Err(refus_detaille(socle::cite!("{} : son contrat est suspendu sans indemnisation, et la fiche Employeur ne dit pas ce que devient sa complémentaire santé : le dire dans Configuration › Employeur, « Santé d'un permanent suspendu sans indemnisation ».", if qui.is_empty() { cle.clone() } else { qui.clone() }), Some(SANTE_SUSPENSION.nom()), format!(
                     "{} : son contrat est suspendu sans indemnisation sur toute la periode payee (du {} au {} ; suspension {} \
 depuis le {}). Que devient sa complementaire sante ce mois-la ? Sous la convention {}, aucun texte ne le dit : c'est le \
 contrat de sante de la compagnie qui tranche (le maintien est facultatif, instruction DSS du 17/06/2021, II.B). A dire\
@@ -2140,7 +2140,7 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
         // la ligne (bareme livre, prevoyance conventionnelle, surcouche de la compagnie), ne se cotise pas, et une paie
         // validee relit la base de chacune de ses lignes en euros (`BaseDeCotisation::relue`).
         if cle_base.en_heures() {
-            return Err(refus(format!(
+            return Err(refus(socle::cite!(
                 "La cotisation « {} » du barème a pour assiette « {} », qui compte des heures : une cotisation se paie sur des euros. Corriger le barème.",
                 id.as_str(),
                 cle_base.nom()
@@ -2350,7 +2350,7 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
     let doit_la_csg = sal.champs.domicile_fiscal() == droit::fiche::DomicileFiscal::EnFrance;
     if doit_la_csg && !lignes.iter().any(|l| l.est(&droit::forme_bareme::CSG_CRDS_ND)) {
         return Err(socle::echec::cle(
-            format!(
+            socle::cite!(
                 "{} : le barème {} de son contrat n'a pas la ligne de la CSG et de la CRDS non déductibles, que la rémunération nette fiscale (S21.G00.50.002) réintègre. Rien n'est calculé : le signaler au développeur.",
                 eng.qui(),
                 bar.annee
@@ -2574,7 +2574,7 @@ pub(crate) fn ajouter_a_l_annee(annee: &mut droit::plafond::AnneeAnterieure, p: 
 fn assiette_de_l_annee(p: &Paie, a: Assiette, lue_par: &str) -> R<Montant> {
     let periode = p.engagement.periode_payee()?;
     let b = p.bases.get(&a).ok_or_else(|| {
-        refus(format!(
+        refus(socle::cite!(
             "{} : sa paie du {} au {} ne dit pas son assiette « {} », que {}. Le signaler au développeur.",
             p.engagement.qui(),
             periode.debut().jj_mm_aaaa(),

@@ -81,7 +81,7 @@ pub fn installer() {
             // La bibliotheque standard dit toujours l'endroit d'une panique (`PanicHookInfo::location`) ; s'il manquait,
             // la ligne le dirait.
             let ou = if let Some(l) = info.location() { format!("{}:{}", l.file(), l.line()) } else { "(endroit inconnu)".to_string() };
-            socle::echec::noter_echec_a(&ou, socle::echec::ClasseNotee::Panique, &message);
+            socle::echec::noter_echec_a(&ou, socle::echec::ClasseNotee::Panique, &socle::forme::PhraseQuiCite::citee(message));
             avant(info);
         }));
     });
@@ -243,7 +243,7 @@ fn signature(p: &Path) -> Option<(SystemTime, u64)> {
         Ok(s) => Some(s),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
         Err(e) => {
-            socle::echec::noter_echec(Some(socle::echec::Classe::du_disque(&e)), &format!("{} : {}", p.display(), e));
+            socle::echec::noter_echec(Some(socle::echec::Classe::du_disque(&e)), &socle::cite!("{} : {}", p.display(), e));
             None
         }
     }
@@ -477,7 +477,7 @@ fn cle_nir(n13: &str) -> socle::echec::R<u64> {
         _ => None,
     };
     let chiffres: String = n13.chars().map(|c| if c.is_ascii_alphabetic() { '0' } else { c }).collect();
-    let v: u64 = chiffres.parse().map_err(|e: std::num::ParseIntError| socle::echec::refus(e.to_string()))?;
+    let v: u64 = chiffres.parse().map_err(|e: std::num::ParseIntError| socle::echec::refus(socle::forme::PhraseQuiCite::citee(e.to_string())))?;
     let v = match corse {
         Some(m) => v.checked_sub(m).ok_or_else(|| socle::echec::refus("département corse hors des nombres"))?,
         None => v,
@@ -977,7 +977,7 @@ fn page_vue() -> &'static Mutex<Option<PageDite>> {
 pub fn noter_gestes(racine: &Path, texte: &str, au_fil: &dyn Fn(Option<&str>, &str) -> String) {
     let lot: LotDeGestes = match socle::forme::lire_texte(texte, "Les gestes de la page ne se lisent pas.") {
         Ok(l) => l,
-        Err(e) => return noter_moteur(&format!("Les gestes de la page ne se lisent pas : {} {:?}", e.phrase, e.a_part)),
+        Err(e) => return noter_moteur(&format!("Les gestes de la page ne se lisent pas : {} {:?}", e.phrase.masquee(), e.a_part)),
     };
     let forme = |s: &str, limite: usize| texte_en_forme(Some(racine), s.trim(), limite);
     if let Some(p) = lot.page {
@@ -1256,7 +1256,7 @@ pub fn machine(racine: &Path) -> Machine {
         compagnie: match crate::installation::est_fictive(racine) {
             Ok(true) => "fictive".to_string(),
             Ok(false) => "réelle (non nommée)".to_string(),
-            Err(e) => e.phrase,
+            Err(e) => e.phrase.masquee(),
         },
         langue_systeme: langue,
         duree_lance: socle::temps::ecrit::dite_a_la_seconde(demarrage().elapsed()),

@@ -124,7 +124,7 @@ pub(crate) fn noter(racine: &Path, route: Route, issue: Result<String, String>) 
     let par = Main::du_geste();
     let ligne = GesteNote { quand: socle::temps::secondes(), route: route.nom().to_string(), par, fait, phrase };
     if let Err(e) = ajouter(racine, &ligne) {
-        compagnie::diagnostic::noter_moteur(&format!("Le journal des gestes ne s'écrit pas : {}", e.phrase));
+        compagnie::diagnostic::noter_moteur(&format!("Le journal des gestes ne s'écrit pas : {}", e.phrase.masquee()));
     }
 }
 

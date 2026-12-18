@@ -96,8 +96,8 @@ const fn chiffres_constants(o: &[u8], de: usize, n: usize) -> u32 {
 }
 
 /// Le refus d'un numero de mois hors de 1 a 12 : « 00 » n'est pas decembre, « 13 » n'est pas janvier.
-pub fn mois_impossible(mois: impl std::fmt::Display) -> String {
-    format!("mois impossible : {}", mois)
+pub fn mois_impossible(mois: impl std::fmt::Display) -> crate::forme::PhraseQuiCite {
+    crate::cite!("mois impossible : {}", mois)
 }
 
 impl Mois {
@@ -126,7 +126,7 @@ impl Mois {
     pub(crate) fn lire(texte: &str) -> R<Mois> {
         let b = texte.as_bytes();
         if !(b.len() == 7 && b[4] == b'-' && b[..4].iter().chain(&b[5..]).all(u8::is_ascii_digit)) {
-            return Err(refus(format!("mois illisible : {} (attendu : AAAA-MM)", repr_texte(texte))));
+            return Err(refus(crate::cite!("mois illisible : {} (attendu : AAAA-MM)", repr_texte(texte))));
         }
         Mois::nouveau(texte[..4].parse().map_err(|_| refus(crate::date::HORS_CALENDRIER))?, texte[5..].parse().map_err(|_| refus(crate::date::HORS_CALENDRIER))?)
     }
@@ -147,7 +147,7 @@ impl Mois {
     pub(crate) fn de_la_dsn(texte: &str) -> R<Mois> {
         let b = texte.as_bytes();
         if !(b.len() == 8 && b.starts_with(b"01") && b.iter().all(u8::is_ascii_digit)) {
-            return Err(refus(format!("mois de DSN illisible : {} (attendu : 01MMAAAA)", repr_texte(texte))));
+            return Err(refus(crate::cite!("mois de DSN illisible : {} (attendu : 01MMAAAA)", repr_texte(texte))));
         }
         Mois::nouveau(texte[4..].parse().map_err(|_| refus(crate::date::HORS_CALENDRIER))?, texte[2..4].parse().map_err(|_| refus(crate::date::HORS_CALENDRIER))?)
     }
@@ -500,13 +500,13 @@ impl PeriodeDemandee {
         } else if b.len() == 7 {
             Ok(PeriodeDemandee::Mois(Mois::lire(texte)?))
         } else {
-            Err(refus(format!("période illisible : {} (attendu : un mois AAAA-MM, une année AAAA, ou toutes)", repr_texte(texte))))
+            Err(refus(crate::cite!("période illisible : {} (attendu : un mois AAAA-MM, une année AAAA, ou toutes)", repr_texte(texte))))
         }
     }
 
     /// La periode que disent le mois, l'annee et « toutes les annees » d'une demande qui les porte a part : une seule des
     /// trois, sinon le refus `phrase`.
-    pub fn des_trois(mois: Option<Mois>, annee: Option<Annee>, toutes: bool, phrase: &str) -> R<PeriodeDemandee> {
+    pub fn des_trois(mois: Option<Mois>, annee: Option<Annee>, toutes: bool, phrase: &'static str) -> R<PeriodeDemandee> {
         match (mois, annee, toutes) {
             (Some(m), None, false) => Ok(PeriodeDemandee::Mois(m)),
             (None, Some(a), false) => Ok(PeriodeDemandee::Annee(a)),

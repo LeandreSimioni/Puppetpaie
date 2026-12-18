@@ -131,7 +131,7 @@ impl Echeance {
     pub fn limite(&self) -> R<Moment> {
         match jour_et_heure::a_la_minute(self.jour, HEURE_LIMITE) {
             Some(InstantOuJour::Instant(m)) => Ok(m),
-            _ => Err(refus(format!("L'échéance du {} {} n'est pas une heure de Paris.", self.jour.jj_mm_aaaa(), HEURE_LIMITE.dite()))),
+            _ => Err(refus(socle::cite!("L'échéance du {} {} n'est pas une heure de Paris.", self.jour.jj_mm_aaaa(), HEURE_LIMITE.dite()))),
         }
     }
 
@@ -140,7 +140,7 @@ impl Echeance {
     pub fn limite_de_l_annule_et_remplace(&self) -> R<Moment> {
         match jour_et_heure::a_la_minute(self.jour, HeureDuJour::MINUIT) {
             Some(InstantOuJour::Instant(m)) => Ok(m),
-            _ => Err(refus(format!("Le {} à minuit n'est pas une heure de Paris.", self.jour.jj_mm_aaaa()))),
+            _ => Err(refus(socle::cite!("Le {} à minuit n'est pas une heure de Paris.", self.jour.jj_mm_aaaa()))),
         }
     }
 

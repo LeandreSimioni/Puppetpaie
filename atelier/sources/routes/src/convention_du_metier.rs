@@ -297,7 +297,7 @@ fn aide_de_l_annexe(
     // Ce que la compagnie a pose empeche de lire le tarif : l'aide le dit, et le reste se lit.
     let (minimum, illisible) = match minimum_de_la_rubrique(lu, convention, r, compte, fiche, Some(jour), salarie)? {
         Ok(m) => (m, None),
-        Err(e) => (None, Some(e.phrase)),
+        Err(e) => (None, Some(e.phrase.dite())),
     };
     // Le minimum de l'autre grille qui range aussi le metier (le souffleur, technique et administratif) : l'aide met en
     // tete le plus bas des deux, celui que l'avertissement compare (`engagement::minima`, `minimum_dans`), et dit l'autre
@@ -311,7 +311,7 @@ fn aide_de_l_annexe(
     // compagnie a pose empeche de lire n'a pas de montant, et la ligne de son minimum dit pourquoi.
     let (tarifs, tarif_illisible) = match engagement::minima::tarifs_repris(lu, &r.minima, Some(jour))? {
         Ok(t) => (t, None),
-        Err(e) => (None, Some(e.phrase)),
+        Err(e) => (None, Some(e.phrase.dite())),
     };
     let tarifs = tarifs.as_ref();
     // Pourquoi un minimum n'a pas de montant qui se lise : le texte n'en donne pas, ou le tarif qu'il reprend ne se lit
@@ -465,7 +465,7 @@ fn convention_du_metier(ctx: &Contexte, c: ChargeDuMetier) -> R<ConventionDuMeti
     // Ce qui manque à la carte (une fiche, le métier d'un contrat de télévision) se dit et ne ferme pas l'aide ; une
     // erreur technique (un refus qui porte sa classe) remonte.
     let dit_ce_qui_manque = |e: socle::echec::Echec| match e.classe {
-        None | Some(socle::echec::Classe::BaremeSansValeur) => Ok(e.phrase),
+        None | Some(socle::echec::Classe::BaremeSansValeur) => Ok(e.phrase.dite()),
         Some(_) => Err(e),
     };
     let f = match de_la_carte(ctx, &code, c.niveau.as_ref(), c.mois, c.salarie.as_ref(), c.spectacle.as_ref()) {
@@ -554,7 +554,7 @@ pub(crate) fn aide_d_un_contrat(
     let lu = LuPour::Contrat { catalogues, idcc, jour };
     let (grille, _) = match f.grille(&lu) {
         Ok(g) => g,
-        Err(e) if matches!(e.classe, None | Some(socle::echec::Classe::Abime | socle::echec::Classe::BaremeSansValeur)) => return Ok(ConventionDuMetier { manque: Some(e.phrase), ..rien() }),
+        Err(e) if matches!(e.classe, None | Some(socle::echec::Classe::Abime | socle::echec::Classe::BaremeSansValeur)) => return Ok(ConventionDuMetier { manque: Some(e.phrase.dite()), ..rien() }),
         Err(e) => return Err(e),
     };
     let sans_minimum = match f.releve.ne_fixe_rien() {

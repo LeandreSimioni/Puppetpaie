@@ -64,7 +64,7 @@ impl LivraisonDila {
         };
         match jour {
             Some(jour) => Ok(LivraisonDila { estampille: texte.to_string(), jour }),
-            None => Err(refus(format!("« {} » n'est pas l'estampille d'une livraison de la DILA (AAAAMMJJ-HHMMSS).", texte))),
+            None => Err(socle::refus!("« {} » n'est pas l'estampille d'une livraison de la DILA (AAAAMMJJ-HHMMSS).", texte)),
         }
     }
 
@@ -161,12 +161,12 @@ impl<A: Article, E: Etat> Entrepot<A, E> {
             }
             let ou = format!("{}, ligne {}", p.display(), n + 1);
             let texte = String::from_utf8(ligne).map_err(|e| refus!("{} : pas de l'UTF-8 ({})", ou, e))?;
-            let a: A = socle::forme::lire_texte(&texte, &format!("{} ne se lit pas.", ou))?;
+            let a: A = socle::forme::lire_texte(&texte, "Un article de l'entrepot ne se lit pas.").map_err(|e| e.reformuler(|q| socle::cite!("{} : {}", ou, q)))?;
             let k = cle_de(a.cle());
             articles.poser(k, a);
         }
         let pe = dossier.join(ETAT);
-        let etat: E = socle::forme::lire_fichier(&pe, &format!("{} ne se lit pas.", pe.display()))?;
+        let etat: E = socle::forme::lire_fichier(&pe, "L'etat de l'entrepot ne se lit pas.")?;
         Ok(Entrepot { dossier: dossier.to_path_buf(), articles, etat })
     }
 

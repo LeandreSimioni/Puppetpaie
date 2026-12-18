@@ -3196,7 +3196,7 @@ pub fn ce_qu_une_image_dit(b: &BulletinLu, catalogues: R<&Catalogues>) -> R<Vale
             Ok(l) => Ok(l),
             Err(e) => match e.classe {
                 Some(socle::echec::Classe::Disque | socle::echec::Classe::DefautDuLogiciel) => return Err(e),
-                _ => Err(e.phrase),
+                _ => Err(e.phrase.dite()),
             },
         },
     };

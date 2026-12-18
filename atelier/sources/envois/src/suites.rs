@@ -14,7 +14,8 @@ pub struct DepotRefuse {
     pub quoi: crate::journal::Acte,
     pub mode: socle::mode::Mode,
     pub classe: Option<socle::echec::Classe>,
-    pub message: String,
+    /// La phrase du refus : l'incident n'en porte que la forme masquee (`PhraseQuiCite::masquee`).
+    pub message: socle::forme::PhraseQuiCite,
     /// Ce que le refus porte a part (le detail technique d'une reponse de l'organisme : `transport::panne_dite`).
     pub a_part: Option<socle::echec::APart>,
     /// Ce qui a ouvert le depot reel (`None` pour un test).

@@ -623,7 +623,7 @@ fn pastilles_du_test(r: &mut Repetition) {
 // ------------------------------------------------------------------ outils
 
 #[track_caller]
-fn refus(m: impl Into<String>) -> Echec {
+fn refus(m: impl Into<socle::forme::PhraseQuiCite>) -> Echec {
     erreur(Classe::Refuse, m)
 }
 
@@ -720,7 +720,7 @@ pub(crate) fn dpae(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, le_mois: 
     // paie.
     let journal = envois::journal::lu(&ctx.racine)?;
     let data = engagement::etats::saisie_des_valides(ctx, le_mois, &journal.departs)?
-        .ok_or_else(|| erreur(Classe::FichierAbsent, format!("Aucune saisie pour {}.", mois)))?;
+        .ok_or_else(|| erreur(Classe::FichierAbsent, socle::cite!("Aucune saisie pour {}.", mois)))?;
     let paies: Vec<Paie> = {
         let engs = engagement::engagements_de_la_saisie(ctx, compagnie, &data)?;
         engs.iter().map(|e| engagement::embauche(ctx, compagnie, e)).collect::<Result<_, _>>()?
@@ -748,7 +748,7 @@ pub(crate) fn dpae(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, le_mois: 
         let hors: BTreeSet<&(IdSalarie, NumeroContrat)> = voulues.difference(&a_faire).collect();
         if !hors.is_empty() {
             let tous = hors.len() == voulues.len();
-            let phrase = format!(
+            let phrase = socle::cite!(
                 "Aucune DPAE a faire pour : {} (deja partie, en cours depuis un mois precedent, ou absente de la saisie de {}). Rien n'est ecrit.",
                 joint(hors),
                 mois
@@ -759,7 +759,7 @@ pub(crate) fn dpae(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, le_mois: 
         marque = marque_a_la_minute();
     }
     if retenues.is_empty() {
-        return Ok(Dpae::Rien(format!("Aucune DPAE à faire en {}. Rien n'est écrit.", le_mois.libelle(Graphie::Accentuee))));
+        return Ok(Dpae::Rien(socle::cite!("Aucune DPAE à faire en {}. Rien n'est écrit.", le_mois.libelle(Graphie::Accentuee))));
     }
     // LA FICHE D'UN SALARIE NE FERME PAS LA DPAE DES AUTRES : la DPAE se fait par personne, avant son embauche (code du
     // travail, L. 1221-10). Sans selection, l'embauche d'un salarie dont la fiche n'a pas ce que la DPAE exige attend, et
@@ -810,7 +810,7 @@ pub(crate) fn dpae(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, le_mois: 
             }
         }
         if !doubles.is_empty() {
-            return Err(refus(format!(
+            return Err(refus(socle::cite!(
                 "Deux lignes identiques dans la saisie de {} declareraient deux fois la meme embauche : {}. Corrigez la saisie (une seule ligne par embauche). Rien n'est ecrit.",
                 mois,
                 doubles.join(", ")
@@ -909,7 +909,7 @@ pub(crate) fn dpae(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, le_mois: 
 /// « rien » : celui qui depose doit le lire.
 pub(crate) enum Dpae {
     Ecrite(DpaeEcrite),
-    Rien(String),
+    Rien(socle::forme::PhraseQuiCite),
 }
 
 /// La DPAE ecrite : le chemin de son fichier (son `.zip` et son recapitulatif en clair sont a cote), et la phrase qui
@@ -1649,7 +1649,7 @@ fn depot_apercu(ctx: &Contexte, d: Designation) -> R<DepotApercu> {
 /// ici (`DeclarationEcrite`).
 fn fichier_du_test(ctx: &Contexte, d: &Designation) -> R<PathBuf> {
     match d.mois {
-        Some(m) => partie(ctx, d, m)?.ok_or_else(|| refus(format!("Rien n'est parti pour {} : le déposer d'abord en test.", m))),
+        Some(m) => partie(ctx, d, m)?.ok_or_else(|| refus(socle::cite!("Rien n'est parti pour {} : le déposer d'abord en test.", m))),
         None => DeclarationEcrite::du_chemin(d.fichier.as_ref().ok_or_else(|| socle::fichiers::manque("fichier"))?)?.ouvrir(&ctx.racine),
     }
 }

@@ -178,7 +178,7 @@ impl TryFrom<String> for CleDEcheance {
     /// `quoi` va jusqu'au premier deux-points, le jour d'une obligation apres le dernier ; le salarie est entre les deux.
     fn try_from(texte: String) -> R<CleDEcheance> {
         use serde::de::IntoDeserializer;
-        let inconnue = || erreur(Classe::Refuse, format!("Echeance inconnue : {}.", socle::fichiers::repr(&texte)));
+        let inconnue = || erreur(Classe::Refuse, socle::cite!("Echeance inconnue : {}.", socle::fichiers::repr(&texte)));
         let (quoi, reste) = texte.split_once(':').ok_or_else(inconnue)?;
         fn lu<'de, T: Deserialize<'de>>(t: &'de str) -> Option<T> {
             T::deserialize(IntoDeserializer::<serde::de::value::Error>::into_deserializer(t)).ok()
@@ -528,7 +528,7 @@ impl CleDAnnuelle {
     /// La cle ecrite `texte` ; vide, ou avec un deux-points, elle se refuse.
     fn lire(texte: &str) -> R<CleDAnnuelle> {
         if texte.is_empty() || texte.contains(':') {
-            return Err(erreur(Classe::Refuse, format!("Echeance inconnue : {}.", socle::fichiers::repr(texte))));
+            return Err(erreur(Classe::Refuse, socle::cite!("Echeance inconnue : {}.", socle::fichiers::repr(texte))));
         }
         Ok(CleDAnnuelle(std::borrow::Cow::Owned(texte.to_string())))
     }
@@ -1004,7 +1004,7 @@ fn rappels(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, demarrage: &Demar
     // ferment pas le reste.
     let (messages, messages_illisibles) = match crate::messages::non_lus(ctx) {
         Ok(m) => (m, None),
-        Err(e) => (Vec::new(), Some(e.phrase)),
+        Err(e) => (Vec::new(), Some(e.phrase.dite())),
     };
     let ouvrir_a_l_ouverture = !rappels.is_empty() || tout.iter().any(|e| e.a_faire_dans(courant)) || demarrage_a_quelque_chose || !messages.is_empty() || messages_illisibles.is_some();
     let ecran = ecran_de_l_ouverture(courant, tout, &rappels, &messages, messages_illisibles.as_deref(), demarrage_se_montre)?;
@@ -1427,7 +1427,7 @@ fn cochees(ctx: &Contexte) -> socle::echec::R<Cochees> {
 /// Coche (ou decoche) une echeance que seule la compagnie peut dire faite : « quoi:AAAA », `quoi` une echeance annuelle
 /// cochable de l'echeancier livre.
 fn marquer_echeance(ctx: &Contexte, cle: &CleDEcheance, fait: bool, qui: &str) -> socle::echec::R<()> {
-    let inconnue = || erreur(Classe::Refuse, format!("Echeance inconnue : {}.", socle::fichiers::repr(&cle.to_string())));
+    let inconnue = || erreur(Classe::Refuse, socle::cite!("Echeance inconnue : {}.", socle::fichiers::repr(&cle.to_string())));
     let CleDEcheance::DeLAnnee { quoi, annee } = cle else { return Err(inconnue()) };
     let base = echeancier_base()?;
     let Some(e) = base.annuelles.iter().find(|x| x.cle == *quoi) else {
@@ -1435,7 +1435,7 @@ fn marquer_echeance(ctx: &Contexte, cle: &CleDEcheance, fait: bool, qui: &str) -
     };
     if e.fait_par != FaitPar::Coche {
         let titre = formater(&e.titre, &[("annee", annee.to_string()), ("annee_precedente", annee.precedente()?.to_string()), ("jour_dsn", String::new())])?;
-        return Err(erreur(Classe::Refuse, format!("« {} » ne se coche pas : le logiciel le voit fait quand c'est fait.", titre)));
+        return Err(erreur(Classe::Refuse, socle::cite!("« {} » ne se coche pas : le logiciel le voit fait quand c'est fait.", titre)));
     }
     let mut c = cochees(ctx)?;
     if fait {
@@ -1739,7 +1739,7 @@ fn rappels_obligations(st: &Etat) -> R<Vec<Echeance>> {
         for a in &arrets {
             let envois = crate::obligations::ce_qui_est_parti(st.ctx, &engagement::imprevus::Imprevu::Arret(a.clone()))?;
             let obligations = crate::obligations::de_l_arret(st.ctx, a, envois.as_deref(), &suivi, st.aujourdhui)?;
-            let illisible = envois.as_ref().err().map(|e| e.phrase.clone());
+            let illisible = envois.as_ref().err().map(|e| e.phrase.dite());
             if illisible.is_none() && !obligations.iter().any(du) {
                 continue;
             }

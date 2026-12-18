@@ -231,7 +231,7 @@ pub(crate) fn route_tombee(route: Route, panique: &(dyn std::any::Any + Send)) -
         (None, Some(s)) => format!(" ({})", s),
         (None, None) => String::new(),
     };
-    erreur(Classe::DefautDuLogiciel, format!("Défaut du logiciel : la route {} s'est arrêtée{}.", route, pourquoi))
+    erreur(Classe::DefautDuLogiciel, socle::cite!("Défaut du logiciel : la route {} s'est arrêtée{}.", route, pourquoi))
 }
 
 /// `moteur route [--racine R] [--date D]` : la demande lue en sa forme (`Demande::lire`), sans ses secrets
@@ -274,7 +274,7 @@ pub(crate) fn commande_et_route(o: &Options, entree: &str) -> (Option<Route>, Re
                 match filet::noter_le_refus(&racine, d.route, &d.charge, &reponse, debut.elapsed(), debut_ms, quels) {
                     Ok(Some(n)) if n.neuve => partir_au_plus(DELAI_AVANT_DE_FINIR, move || filet::faire_partir_les_incidents(&racine)),
                     Ok(Some(_) | None) => {}
-                    Err(e) => compagnie::diagnostic::noter_moteur(&format!("Le refus de {} ne se note pas au journal des incidents : {}", d.route, e.phrase)),
+                    Err(e) => compagnie::diagnostic::noter_moteur(&format!("Le refus de {} ne se note pas au journal des incidents : {}", d.route, e.phrase.masquee())),
                 }
             }
             (Some(d.route), reponse)
@@ -361,7 +361,7 @@ fn servir_en_escalier(o: &Options, route: Route, charge: &Charge, f: EnEscalier)
     match f(&escalier, charge) {
         Err(e) if bloque_au_demarrage(route, &e) => Err(escalier.marche_apres(|ctx| match ctx {
             Ok(ctx) => avec_ce_qui_manque(ctx, e),
-            Err(m) => e.reformuler(|p| format!("{} {}", p, m.phrase)),
+            Err(m) => e.reformuler(|p| socle::cite!("{} {}", p, m.phrase)),
         })),
         rendu => rendu,
     }
@@ -382,7 +382,7 @@ fn repondre(o: &Options, route: Route, rendu: R<Rendu>, journal_avant: u64) -> R
         if let Some(r) = racine.as_deref().filter(|_| !accueil::est_de_l_installation(route)) {
             let issue = match &rendu {
                 Ok(v) => Ok(v.phrase().to_string()),
-                Err(e) => Err(e.phrase.clone()),
+                Err(e) => Err(e.phrase.dite()),
             };
             journal_des_gestes::noter(r, route, issue);
         }
@@ -414,9 +414,9 @@ pub fn case_nommee(route: Route, e: Echec) -> Echec {
         false => e.classe,
     };
     let libelle = libelle_de_la_case(route, &c.case);
-    let phrase = socle::forme::case_refusee(&libelle, &detail.dite());
-    // La memoire des echecs part a l'editeur avec un incident : la phrase y est, ce qui a ete tape masque comme la charge.
-    socle::echec::noter_echec(classe, &socle::forme::case_refusee(&libelle, &detail.sans_la_valeur(&masque::masquer)));
+    let phrase = socle::forme::case_refusee_qui_cite(&libelle, detail.clone());
+    // La memoire des echecs part a l'editeur avec un incident : la phrase y est masquee (`noter_echec`).
+    socle::echec::noter_echec(classe, &phrase);
     let case = socle::echec::CaseRefusee { detail, libelle: Some(libelle), ..c.clone() };
     Echec { classe, phrase, a_part: Some(APart::Case(case)), ..e }
 }
@@ -504,13 +504,13 @@ fn avec_ce_qui_manque(ctx: &droit::contexte::Contexte, e: Echec) -> Echec {
         return e;
     }
     match declarations::demarrage::a_la_suite(ctx, &e.phrase) {
-        Ok(Some(suite)) => e.reformuler(|p| format!("{}{}", p, suite)),
+        Ok(Some(suite)) => e.reformuler(|p| socle::cite!("{}{}", p, suite)),
         Ok(None) => e,
         // « Pour demarrer » qui ne se lit pas : une panne remonte telle quelle, sa classe avec elle ; un manque
         // qu'il rencontre se dit a la suite du refus, qui garde sa case s'il en porte une.
         Err(m) if !m.dit_un_manque() => m,
-        Err(m) if sa_case => e.reformuler(|p| format!("{} {}", p, m.phrase)),
-        Err(m) => Echec { a_part: m.a_part, ..e.reformuler(|p| format!("{} {}", p, m.phrase)) },
+        Err(m) if sa_case => e.reformuler(|p| socle::cite!("{} {}", p, m.phrase)),
+        Err(m) => Echec { a_part: m.a_part, ..e.reformuler(|p| socle::cite!("{} {}", p, m.phrase)) },
     }
 }
 
@@ -658,7 +658,7 @@ impl<'a> PhraseNotee<'a> {
             sans_contexte: true,
         };
         if let Err(e) = compagnie::incidents::noter(racine, &note) {
-            compagnie::diagnostic::noter_moteur(&format!("Une phrase mal placée ne se note pas au journal des incidents : {}", e.phrase));
+            compagnie::diagnostic::noter_moteur(&format!("Une phrase mal placée ne se note pas au journal des incidents : {}", e.phrase.masquee()));
         }
     }
 }

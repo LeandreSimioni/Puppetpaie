@@ -150,7 +150,7 @@ fn chiffres(t: &str, n: usize) -> bool {
 #[track_caller]
 fn mal_formee(cle: &str, ce_qu_il_faut: &str) -> Echec {
     refus_avec(
-        format!("L'identité de la compagnie d'essai ({}) porte une valeur mal formée. Rien n'est écrit.", VARIABLE),
+        socle::cite!("L'identité de la compagnie d'essai ({}) porte une valeur mal formée. Rien n'est écrit.", VARIABLE),
         socle::echec::Lieu { cle: Some(cle.to_string()), detail: Some(ce_qu_il_faut.to_string()), ..Default::default() },
     )
 }
@@ -220,7 +220,7 @@ impl Variable {
         let vides: Vec<&str> = self.textes().into_iter().filter(|(cle, t)| t.is_empty() && !matches!(*cle, "api_dpae.siret" | "api_dpae.service")).map(|(cle, _)| cle).collect();
         if !vides.is_empty() {
             return Err(refus_avec(
-                format!("L'identité de la compagnie d'essai ({}) a des valeurs vides. Rien n'est écrit.", VARIABLE),
+                socle::cite!("L'identité de la compagnie d'essai ({}) a des valeurs vides. Rien n'est écrit.", VARIABLE),
                 socle::echec::Lieu { cle: Some(vides.join(", ")), ..Default::default() },
             ));
         }
@@ -319,7 +319,14 @@ impl Identite {
     /// Lit et valide le texte de la variable, par la lecture qui ne cite aucune valeur (`socle::forme::lire_texte_sans_valeur`) :
     /// le refus nomme la variable et la cle, JAMAIS une valeur.
     pub fn lire(texte: &str) -> R<Identite> {
-        let v: Variable = socle::forme::lire_texte_sans_valeur(texte, &format!("L'identité de la compagnie d'essai ({}) ne se lit pas : un objet sur une ligne, avec exactement ses clés, est attendu. Rien n'est écrit.", VARIABLE))?;
+        let v: Variable = socle::forme::lire_texte_sans_valeur(texte, "ne se lit pas.").map_err(|e| {
+            e.reformuler(|_| {
+                socle::cite!(
+                    "L'identité de la compagnie d'essai ({}) ne se lit pas : un objet sur une ligne, avec exactement ses clés, est attendu. Rien n'est écrit.",
+                    VARIABLE
+                )
+            })
+        })?;
         v.verifier()?;
         Ok(Identite(v.champs()?))
     }
@@ -411,7 +418,7 @@ fn copier(src: &Path, dst: &Path, racine: &Path) -> R<()> {
     for e in std::fs::read_dir(src).map_err(|e| socle::echec::du_disque(&src, &e))? {
         let e = e.map_err(|e| socle::echec::du_disque(&src, &e))?;
         let s = e.path();
-        let rel = s.strip_prefix(racine).map_err(|e| socle::echec::refus(e.to_string()))?.to_string_lossy().replace('\\', "/");
+        let rel = s.strip_prefix(racine).map_err(|e| socle::echec::refus(socle::forme::PhraseQuiCite::citee(e.to_string())))?.to_string_lossy().replace('\\', "/");
         if non_copies().iter().any(|c| c.texte() == rel) || s.extension().is_some_and(|x| x.eq_ignore_ascii_case("pdf")) {
             continue;
         }
@@ -438,7 +445,7 @@ fn retirer_les_depots_de_dsn(dossier: &Path) -> R<()> {
 pub fn monter(dossier: &Path, fictive: &str, texte: Option<&str>) -> R<Montage> {
     let texte = texte.filter(|t| !t.trim().is_empty()).ok_or_else(|| {
         refus_avec(
-            format!("{} absente : elle porte l'identite de la compagnie (un objet JSON sur une ligne). La poser dans les reglages de l'environnement, puis ouvrir une nouvelle seance. Rien n'est ecrit.", VARIABLE),
+            socle::cite!("{} absente : elle porte l'identite de la compagnie (un objet JSON sur une ligne). La poser dans les reglages de l'environnement, puis ouvrir une nouvelle seance. Rien n'est ecrit.", VARIABLE),
             socle::echec::Lieu { detail: Some("ses cles : moteur essai monter --aide".to_string()), ..Default::default() },
         )
     })?;

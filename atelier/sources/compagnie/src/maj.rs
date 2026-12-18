@@ -355,7 +355,7 @@ impl From<VersionDuLogiciel> for String {
 /// LA SEULE LECTURE D'UN FICHIER DE `maj/` (`reglage.json`, `prete.json`, `appliquee.json`) : sa forme, stricte (une cle
 /// qu'elle ne connait pas refuse) ; `None` s'il n'existe pas. `phrase` est celle du refus, qui dit quoi corriger ; le
 /// chemin du fichier va a part.
-fn lire_forme<T: serde::de::DeserializeOwned>(p: &Path, phrase: &str) -> R<Option<T>> {
+fn lire_forme<T: serde::de::DeserializeOwned>(p: &Path, phrase: &'static str) -> R<Option<T>> {
     if !p.exists() {
         return Ok(None);
     }
@@ -565,7 +565,7 @@ fn sur_le_reseau(url: &Url, lire_tout: &dyn Fn(&mut dyn Read, Option<u64>) -> st
         c = c.tls_config(ureq::tls::TlsConfig::builder().root_certs(ureq::tls::RootCerts::PlatformVerifier).build());
     }
     // En essai, le garde-fou reseau : rien ne sort de la machine (une panne de reseau, comme hors ligne).
-    let agent: ureq::Agent = socle::garde_reseau::regler(c, &url).map_err(|e| (EchecDeMiseAJour::HorsLigne, e.reformuler(|m| format!("{} : {}", url, m))))?.build().into();
+    let agent: ureq::Agent = socle::garde_reseau::regler(c, &url).map_err(|e| (EchecDeMiseAJour::HorsLigne, e.reformuler(|m| socle::cite!("{} : {}", url, m))))?.build().into();
     let mut r = agent.get(url.texte()).call().map_err(|e| {
         let mot = if matches!(e, ureq::Error::StatusCode(_)) { EchecDeMiseAJour::Introuvable } else { EchecDeMiseAJour::HorsLigne };
         (mot, socle::refus!("{} : {}", url, e))
@@ -759,10 +759,10 @@ pub fn signature_valide(octets: &[u8], signature: &str, cle_publique: &str) -> b
 
 /// `signature_valide`, la raison du non dite.
 fn verifier_la_signature(octets: &[u8], signature: &str, cle_publique: &str) -> R<()> {
-    let cle = <[u8; 32]>::try_from(b64(cle_publique)?.as_slice()).map_err(|e| refus(e.to_string()))?;
-    let sig = <[u8; 64]>::try_from(b64(signature)?.as_slice()).map_err(|e| refus(e.to_string()))?;
-    let v = ed25519_dalek::VerifyingKey::from_bytes(&cle).map_err(|e| refus(e.to_string()))?;
-    v.verify_strict(octets, &ed25519_dalek::Signature::from_bytes(&sig)).map_err(|e| refus(e.to_string()))
+    let cle = <[u8; 32]>::try_from(b64(cle_publique)?.as_slice()).map_err(|e| refus(socle::forme::PhraseQuiCite::citee(e.to_string())))?;
+    let sig = <[u8; 64]>::try_from(b64(signature)?.as_slice()).map_err(|e| refus(socle::forme::PhraseQuiCite::citee(e.to_string())))?;
+    let v = ed25519_dalek::VerifyingKey::from_bytes(&cle).map_err(|e| refus(socle::forme::PhraseQuiCite::citee(e.to_string())))?;
+    v.verify_strict(octets, &ed25519_dalek::Signature::from_bytes(&sig)).map_err(|e| refus(socle::forme::PhraseQuiCite::citee(e.to_string())))
 }
 
 /// Les compagnies de l'installation (`installation::compagnies`), bridee ou non : la compagnie du poste la ou elle est,
@@ -796,22 +796,22 @@ fn deballer_ce_qui(octets: &[u8], neuf: &Path, garder: &dyn Fn(&str) -> bool) ->
         return Err(refus("C'est une archive d'installation, pas une archive de mise à jour."));
     }
     for i in 0..z.len() {
-        let mut f = z.by_index(i).map_err(|e| refus(e.to_string()))?;
+        let mut f = z.by_index(i).map_err(|e| refus(socle::forme::PhraseQuiCite::citee(e.to_string())))?;
         let Some(rel) = f.enclosed_name() else { return Err(socle::refus!("archive suspecte : {}", f.name())) };
         if !garder(&rel.to_string_lossy().replace('\\', "/")) {
             continue;
         }
         let chemin = neuf.join(rel);
         if f.is_dir() {
-            std::fs::create_dir_all(&chemin).map_err(|e| refus(e.to_string()))?;
+            std::fs::create_dir_all(&chemin).map_err(|e| refus(socle::forme::PhraseQuiCite::citee(e.to_string())))?;
             continue;
         }
         if let Some(p) = chemin.parent() {
-            std::fs::create_dir_all(p).map_err(|e| refus(e.to_string()))?;
+            std::fs::create_dir_all(p).map_err(|e| refus(socle::forme::PhraseQuiCite::citee(e.to_string())))?;
         }
         let mut o = Vec::new();
-        f.read_to_end(&mut o).map_err(|e| refus(e.to_string()))?;
-        std::fs::write(&chemin, o).map_err(|e| refus(e.to_string()))?;
+        f.read_to_end(&mut o).map_err(|e| refus(socle::forme::PhraseQuiCite::citee(e.to_string())))?;
+        std::fs::write(&chemin, o).map_err(|e| refus(socle::forme::PhraseQuiCite::citee(e.to_string())))?;
         // Un programme d'un systeme Unix : `archiver` l'a marque executable, il le redevient ici.
         #[cfg(unix)]
         if f.unix_mode().is_some_and(|m| m & 0o111 != 0) {
@@ -853,7 +853,7 @@ fn controler(neuf: &Path, racine: &Path) -> R<()> {
         Some(mut e) => e.write_all(br#"{"route": "configuration", "charge": {}}"#),
         None => Err(std::io::Error::other("son entree n'est pas ouverte")),
     };
-    let s = p.wait_with_output().map_err(|e| refus(e.to_string()))?;
+    let s = p.wait_with_output().map_err(|e| refus(socle::forme::PhraseQuiCite::citee(e.to_string())))?;
     if s.status.success() {
         if let Err(e) = demande {
             return Err(socle::refus!("il n'a pas reçu sa demande ({})", e));
@@ -934,7 +934,7 @@ fn telecharger(inst: &Path, depot: &DepotDesMisesAJour, d: &Publiee, cles: &[&st
     let systemes = systemes_poses(&logiciel_de(inst));
     let jeux = jeux_a_essayer(d, &systemes);
     if jeux.is_empty() {
-        let phrase = format!("La version publiée n'a pas d'archive pour ce système ({}).", joints(&systemes));
+        let phrase = socle::cite!("La version publiée n'a pas d'archive pour ce système ({}).", joints(&systemes));
         return Err((EchecDeMiseAJour::Introuvable, refus_avec(phrase, Lieu { fichier: Some(const { socle::fichiers::CheminRelatif::du_moteur(DERNIERE) }), ..Default::default() })));
     }
     let mut manquees = Vec::new();
@@ -958,13 +958,16 @@ fn telecharger(inst: &Path, depot: &DepotDesMisesAJour, d: &Publiee, cles: &[&st
         break;
     }
     // Les phrases de chaque jeu manque, ensemble : le mot de l'ecran est celui du dernier.
-    let prises = prises.ok_or_else(|| (mot, refus(manquees.iter().map(|e: &Echec| e.phrase.as_str()).collect::<Vec<_>>().join(" ; "))))?;
+    let prises = prises.ok_or_else(|| {
+        let jointes = manquees.iter().map(|e: &Echec| e.phrase.clone()).reduce(|a, b| a.puis_mots(" ; ").puis(b));
+        (mot, refus(jointes.unwrap_or_else(|| socle::forme::PhraseQuiCite::mots("Aucune archive de la version publiée ne s'est téléchargée."))))
+    })?;
     suivi.poser(Etape::Preparation, Some(version), |_| {});
     let au_controle = |e: Echec| (EchecDeMiseAJour::RefuseeAuControle, e);
     let cible = dossier_maj(inst).join(version.texte());
     socle::fichiers::effacer(&cible).map_err(au_controle)?;
     let neuf = logiciel_de(&cible);
-    std::fs::create_dir_all(&neuf).map_err(|e| au_controle(refus(e.to_string())))?;
+    std::fs::create_dir_all(&neuf).map_err(|e| au_controle(refus(socle::forme::PhraseQuiCite::citee(e.to_string()))))?;
     for (_, octets) in &prises {
         deballer(octets, &neuf).map_err(au_controle)?;
     }
@@ -976,7 +979,7 @@ fn telecharger(inst: &Path, depot: &DepotDesMisesAJour, d: &Publiee, cles: &[&st
     if let Some(s) = systemes.iter().copied().find(|s| !programme_de(&neuf, *s, "puppetpaie").is_file()) {
         return Err(au_controle(socle::fichiers::effacer_apres(
             socle::echec::refus_avec(
-                format!("le programme de {} manque dans l'archive", s),
+                socle::cite!("le programme de {} manque dans l'archive", s),
                 socle::echec::Lieu { chemin: Some(programme_de(Path::new(""), s, "puppetpaie").to_string_lossy().into_owned()), ..Default::default() },
             ),
             &cible,
@@ -985,7 +988,7 @@ fn telecharger(inst: &Path, depot: &DepotDesMisesAJour, d: &Publiee, cles: &[&st
     // Le programme neuf lit la configuration de chaque compagnie de l'installation (sans compagnie, il n'y a rien a lire).
     for racine in compagnies_de(inst).map_err(au_controle)? {
         if let Err(p) = controler(&neuf, &racine) {
-            let p = p.reformuler(|m| format!("le nouveau code ne demarre pas sur {} : {}", racine.display(), m));
+            let p = p.reformuler(|m| socle::cite!("le nouveau code ne demarre pas sur {} : {}", racine.display(), m));
             return Err(au_controle(socle::fichiers::effacer_apres(p, &cible)));
         }
     }
@@ -1031,7 +1034,7 @@ pub fn completer_le_portable(inst: &Path, cles: &[&str]) -> R<PortableComplete> 
     let rien = "Rien n'est posé.";
     let code = logiciel_de(inst);
     if !code.join("VERSION").is_file() {
-        return Err(refus_avec(format!("Ce dossier n'est pas une installation de PuppetPaie. {}", rien), a_part_chemin(inst)));
+        return Err(refus_avec(socle::cite!("Ce dossier n'est pas une installation de PuppetPaie. {}", rien), a_part_chemin(inst)));
     }
     let version = courante(&code)?;
     if a_installer(inst)?.is_some() {
@@ -1041,13 +1044,13 @@ pub fn completer_le_portable(inst: &Path, cles: &[&str]) -> R<PortableComplete> 
     let mut ajoutes: Vec<Systeme> = Vec::new();
     let mut absents: Vec<Systeme> = Vec::new();
     if !manquants.is_empty() {
-        let hors_ligne = |e: Echec| e.reformuler(|m| format!("Le dépôt ne répond pas ({}). {} Reconnectez-vous, puis recommencez.", m, rien));
+        let hors_ligne = |e: Echec| e.reformuler(|m| socle::cite!("Le dépôt ne répond pas ({}). {} Reconnectez-vous, puis recommencez.", m, rien));
         let depot = depot_de_la_version(&depot(reglage(inst)?), &version)?;
         let d = derniere_dite(&depot).map_err(|(mot, e)| {
             if mot == EchecDeMiseAJour::HorsLigne {
                 hors_ligne(e)
             } else {
-                e.reformuler(|m| format!("Le dépôt ne donne pas la version {} ({}). {}", version.lue(), m, rien))
+                e.reformuler(|m| socle::cite!("Le dépôt ne donne pas la version {} ({}). {}", version.lue(), m, rien))
             }
         })?;
         if d.version != version {
@@ -1079,7 +1082,7 @@ pub fn completer_le_portable(inst: &Path, cles: &[&str]) -> R<PortableComplete> 
                     }
                 }
             };
-            let de_qui = |e: Echec| e.reformuler(|m| format!("{} : {}. {}", qui, m, rien));
+            let de_qui = |e: Echec| e.reformuler(|m| socle::cite!("{} : {}. {}", qui, m, rien));
             let octets = archive_verifiee(&depot, a.signee(), cles, &suivre).map_err(|(mot, e)| if mot == EchecDeMiseAJour::HorsLigne { hors_ligne(e) } else { de_qui(e) })?;
             let dite = version_de_l_archive(&octets).map_err(de_qui)?;
             if dite != version {
@@ -1126,7 +1129,7 @@ pub fn retirer_les_autres_systemes(inst: &Path) -> R<AutresSystemesRetires> {
     let code = logiciel_de(inst);
     let reste = Systeme::DE_CE_PROGRAMME;
     if !code.join("VERSION").is_file() {
-        return Err(refus_avec(format!("Ce dossier n'est pas une installation de PuppetPaie. {}", rien), a_part_chemin(inst)));
+        return Err(refus_avec(socle::cite!("Ce dossier n'est pas une installation de PuppetPaie. {}", rien), a_part_chemin(inst)));
     }
     if !programme(&code, "puppetpaie").is_file() {
         return Err(socle::refus!("Le programme de cet ordinateur ({}) n'est pas dans ce dossier. {}", reste.lu(), rien));
@@ -1150,7 +1153,7 @@ pub fn retirer_les_autres_systemes(inst: &Path) -> R<AutresSystemesRetires> {
                 let e = socle::echec::du_disque(&f, &e);
                 if !retires.is_empty() {
                     let avant = retires.iter().map(|s: &Systeme| s.lu()).collect::<Vec<_>>().join(", ");
-                    return e.reformuler(|m| format!("{} Retirés avant l'arrêt : {}.", m, avant));
+                    return e.reformuler(|m| socle::cite!("{} Retirés avant l'arrêt : {}.", m, avant));
                 }
                 e
             })?;
@@ -1342,7 +1345,8 @@ impl AvancementDesFictives {
 /// L'echec d'une lecture du depot, au clic : ce qu'il faut faire, la raison de la machine a part.
 fn dit_au_clic((mot, e): Rate) -> Echec {
     use socle::echec::{erreur, Classe};
-    let detail = e.phrase.clone();
+    // Le detail part a l'editeur : la phrase de la machine, masquee.
+    let detail = e.phrase.masquee();
     let dite = match mot {
         EchecDeMiseAJour::HorsLigne => erreur(Classe::Reseau, "Le téléchargement n'a pas abouti : vérifiez la connexion, puis cliquez de nouveau."),
         EchecDeMiseAJour::Introuvable => erreur(Classe::FichierAbsent, "Les compagnies fictives de cette version ne sont pas en ligne : réessayez plus tard ; si cela dure, signalez-le."),
@@ -1539,7 +1543,7 @@ fn au_clic(inst: &Path, demande: DemandeDeFictive, nom: &str, _: Vec<&'static st
     // La page et le moteur sont publies ensemble : une reponse de la page qui ne se lit pas est un defaut du logiciel.
     let defaut = |detail: String| avec_le_detail(socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, PAGE_ILLISIBLE), detail);
     let texte = String::from_utf8(brut).map_err(|e| defaut(e.to_string()))?;
-    let t: TelechargementDeLHote = socle::forme::lire_texte(&texte, PAGE_ILLISIBLE).map_err(|e| defaut(e.en_lignes()))?;
+    let t: TelechargementDeLHote = socle::forme::lire_texte(&texte, PAGE_ILLISIBLE).map_err(|e| defaut(e.en_lignes_masquees()))?;
     match t.panne {
         Some(PanneDeLHote::HorsLigne(m)) => Err(dit_au_clic((EchecDeMiseAJour::HorsLigne, refus(m)))),
         Some(PanneDeLHote::Introuvable(m)) => Err(dit_au_clic((EchecDeMiseAJour::Introuvable, refus(m)))),
@@ -1659,7 +1663,7 @@ pub fn poser_les_fictives_pretes(inst: &Path) -> Option<String> {
     let ecarter = |nom: &NomDeFichier| -> R<()> {
         let d = poste.join(nom);
         if d.exists() {
-            std::fs::create_dir_all(&avant).map_err(|e| refus(e.to_string()))?;
+            std::fs::create_dir_all(&avant).map_err(|e| refus(socle::forme::PhraseQuiCite::citee(e.to_string())))?;
             std::fs::rename(&d, avant.join(nom)).map_err(|e| socle::echec::du_disque(&d, &e))?;
         }
         Ok(())
@@ -2161,7 +2165,7 @@ pub fn redemarrer_pour_mettre_a_jour(inst: &Path, suivi: &Recherche) -> R<Versio
     };
     lancer_relais(inst, &v).map_err(|e| {
         noter(inst, &format!("Mise a jour {} non appliquee : {}", v.lue(), e.phrase));
-        e.reformuler(|m| format!("La mise à jour ne s'installe pas : {}", m))
+        e.reformuler(|m| socle::cite!("La mise à jour ne s'installe pas : {}", m))
     })?;
     noter(inst, &format!("Redemarrage demande pour la mise a jour {}.", v.lue()));
     Ok(v)
@@ -2215,7 +2219,7 @@ fn appliquer_depuis(maj: &Path, code: &Path) -> R<Basculee> {
     let neuf = maj.join(version.texte()).join(LOGICIEL);
     let avant = code.join(".avant");
     socle::fichiers::effacer(&avant)?;
-    std::fs::create_dir_all(&avant).map_err(|e| refus(e.to_string()))?;
+    std::fs::create_dir_all(&avant).map_err(|e| refus(socle::forme::PhraseQuiCite::citee(e.to_string())))?;
     // Les entrees d'un dossier, par nom, sauf ce que la bascule ne touche pas.
     let entrees = |d: &Path| -> R<Vec<std::ffi::OsString>> {
         let mut v = Vec::new();
@@ -2275,12 +2279,12 @@ fn appliquer_depuis(maj: &Path, code: &Path) -> R<Basculee> {
             }
         }
         if !pas_revenus.is_empty() {
-            return Err(e.reformuler(|m| format!("la bascule a echoue, et l'ancienne version n'est pas revenue entiere ({}) : {}", pas_revenus.join(", "), m)));
+            return Err(e.reformuler(|m| socle::cite!("la bascule a echoue, et l'ancienne version n'est pas revenue entiere ({}) : {}", pas_revenus.join(", "), m)));
         }
-        return Err(e.reformuler(|m| format!("la bascule a echoue, l'ancienne version reste en place : {}", m)));
+        return Err(e.reformuler(|m| socle::cite!("la bascule a echoue, l'ancienne version reste en place : {}", m)));
     }
     let quand = socle::temps::secondes().a_la_minute();
-    std::fs::create_dir_all(dossier_maj(&inst)).map_err(|e| refus(e.to_string()))?;
+    std::fs::create_dir_all(dossier_maj(&inst)).map_err(|e| refus(socle::forme::PhraseQuiCite::citee(e.to_string())))?;
     ecrire_appliquee(&dossier_maj(&inst).join(APPLIQUEE), &Appliquee { version: version.clone(), quand, notes: d.notes, calcul: d.calcul, vue: false })?;
     socle::fichiers::effacer_apres_coup(&maj.join(PRETE));
     socle::fichiers::effacer_apres_coup(&maj.join(version.texte()));
@@ -2299,7 +2303,7 @@ pub fn revenir(inst: &Path) -> R<VersionDuLogiciel> {
     // --revenir` (`puppetpaie.exe`) ne peut pas s'effacer pendant qu'il tourne, mais il peut se deplacer.
     let apres = code.join(".apres");
     socle::fichiers::effacer(&apres)?;
-    std::fs::create_dir_all(&apres).map_err(|e| refus(e.to_string()))?;
+    std::fs::create_dir_all(&apres).map_err(|e| refus(socle::forme::PhraseQuiCite::citee(e.to_string())))?;
     for e in std::fs::read_dir(code).map_err(|e| socle::echec::du_disque(code, &e))? {
         let e = e.map_err(|e| socle::echec::du_disque(code, &e))?;
         let p = e.path();
@@ -2310,7 +2314,7 @@ pub fn revenir(inst: &Path) -> R<VersionDuLogiciel> {
     }
     for e in std::fs::read_dir(&avant).map_err(|e| socle::echec::du_disque(&avant, &e))? {
         let e = e.map_err(|e| socle::echec::du_disque(&avant, &e))?;
-        deplacer(&e.path(), &code.join(e.file_name())).map_err(|e| refus(e.to_string()))?;
+        deplacer(&e.path(), &code.join(e.file_name())).map_err(|e| refus(socle::forme::PhraseQuiCite::citee(e.to_string())))?;
     }
     // `.avant/` est vide a present ; `.apres/` porte, sous Windows, le programme qui tourne : il s'efface la fois suivante.
     socle::fichiers::effacer_apres_coup(&avant);
@@ -2426,7 +2430,7 @@ pub fn noter(inst: &Path, t: &str) {
     // Le journal de la mise a jour n'a personne a qui dire qu'il ne s'ecrit pas : son echec se note
     // (`echec::noter_echec`, que les incidents lisent).
     if let Err(e) = ecrit {
-        socle::echec::noter_echec(Some(socle::echec::Classe::du_disque(&e)), &format!("Le journal de la mise à jour ne s'écrit pas ({}) : {}", chemin.display(), e));
+        socle::echec::noter_echec(Some(socle::echec::Classe::du_disque(&e)), &socle::cite!("Le journal de la mise à jour ne s'écrit pas ({}) : {}", chemin.display(), e));
     }
 }
 
@@ -2460,15 +2464,15 @@ pub fn lancer_relais(inst: &Path, version: &VersionDuLogiciel) -> R<bool> {
     let neuf = maj.join(version.texte()).join(LOGICIEL);
     let source = programme(&neuf, "puppetpaie");
     if !source.is_file() {
-        return Err(refus_avec(format!("Le programme de la fenêtre manque dans la version {}.", version), a_part_chemin(&source)));
+        return Err(refus_avec(socle::cite!("Le programme de la fenêtre manque dans la version {}.", version), a_part_chemin(&source)));
     }
     // Le nom dit ce qu'est le programme a qui le voit passer (un antivirus, le gestionnaire des taches).
     let relais = maj.join(format!("PuppetPaie-mise-a-jour-{}{}", version, if cfg!(windows) { ".exe" } else { "" }));
-    std::fs::copy(&source, &relais).map_err(|e| refus(e.to_string()))?;
+    std::fs::copy(&source, &relais).map_err(|e| refus(socle::forme::PhraseQuiCite::citee(e.to_string())))?;
     // La fenetre Windows compilee hors MSVC charge WebView2Loader.dll au demarrage : elle doit suivre le relais.
     let chargeur = dossier_programmes(&neuf).join("WebView2Loader.dll");
     if cfg!(windows) && chargeur.is_file() {
-        std::fs::copy(&chargeur, maj.join("WebView2Loader.dll")).map_err(|e| refus(e.to_string()))?;
+        std::fs::copy(&chargeur, maj.join("WebView2Loader.dll")).map_err(|e| refus(socle::forme::PhraseQuiCite::citee(e.to_string())))?;
     }
     #[cfg(unix)]
     {

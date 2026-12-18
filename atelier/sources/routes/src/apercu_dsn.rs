@@ -703,7 +703,7 @@ pub(crate) fn apercu_depot_dsn(ctx: &Contexte, compagnie: &engagement::variables
     } else {
         Some(match recapitulatif_dsn(ctx, compagnie, &a, mois, nic) {
             Ok(v) => Recapitulatif::Lu(v),
-            Err(e) => Recapitulatif::Illisible { titre: "Récapitulatif illisible", erreur: e.phrase },
+            Err(e) => Recapitulatif::Illisible { titre: "Récapitulatif illisible", erreur: e.phrase.dite() },
         })
     };
     let repetition = etats::repetition(&lignes, documents::Acte::Dsn, &empreinte, &nom);

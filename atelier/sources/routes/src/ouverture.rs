@@ -806,7 +806,7 @@ fn configuration(ctx: &Contexte) -> R<ConfigurationDeLaPage> {
         true => None,
         false => match ctx.bareme(&jour) {
             Ok(_) => None,
-            Err(e) if e.dit_un_manque() => Some(e.phrase),
+            Err(e) if e.dit_un_manque() => Some(e.phrase.dite()),
             // Une panne (le disque, le socle livre) n'est pas ce qui manque pour payer : elle remonte.
             Err(e) => return Err(e),
         },
@@ -1011,7 +1011,7 @@ impl MoisDuBilan {
     /// Le mois qu'une valeur d'une fiche a saisir de nouveau empeche de se lire (le refus `e`, `redire::preuve`) : sa
     /// pastille dit la valeur, son geste ouvre la demande ; il n'y a rien d'autre a y reprendre d'ici la.
     fn en_attente(mois: Mois, fichiers: &[NomDeFichier], e: &socle::echec::Echec, redire: crate::ecran::AOuvrir<crate::SansCharge>) -> MoisDuBilan {
-        MoisDuBilan { reprendre: None, reste_dit: None, redire: Some(redire), ..MoisDuBilan::nu(mois, fichiers, e.phrase.clone()) }
+        MoisDuBilan { reprendre: None, reste_dit: None, redire: Some(redire), ..MoisDuBilan::nu(mois, fichiers, e.phrase.dite()) }
     }
 }
 
@@ -1053,7 +1053,7 @@ fn bilan_du_mois(m: &mut Moteur, ctx: &Contexte, le_mois: Mois, noms: &[NomDeFic
         let calcule = match crate::redire::preuve(ctx) {
             Ok(rien_n_attend) => Ok(calcul_du_mois(m, ctx, le_mois, &lu, importe, rien_n_attend)?),
             Err(e) => match crate::redire::demande_du_refus(&e) {
-                Some(redire) => Err((redire, e.phrase)),
+                Some(redire) => Err((redire, e.phrase.dite())),
                 None => return Err(e),
             },
         };
@@ -1913,8 +1913,8 @@ pub(crate) struct NiveauDeSante {
 pub(crate) fn niveaux_sante(ctx: &Contexte) -> R<Result<Vec<NiveauDeSante>, String>> {
     let pile = match ctx.bareme_fondu(&ctx.aujourdhui) {
         Ok(Ok(p)) => p,
-        Ok(Err(sans_valeur)) => return Ok(Err(socle::echec::Echec::from(sans_valeur).phrase)),
-        Err(e) if e.dit_un_manque() => return Ok(Err(e.phrase)),
+        Ok(Err(sans_valeur)) => return Ok(Err(socle::echec::Echec::from(sans_valeur).phrase.dite())),
+        Err(e) if e.dit_un_manque() => return Ok(Err(e.phrase.dite())),
         Err(e) => return Err(e),
     };
     // La complementaire sante est celle des permanents : la couche de leur nature.
@@ -1983,7 +1983,7 @@ impl CasesDesCartes {
     
         // La cle de la rubrique, telle qu'une ligne la saisit : la meme pour toutes, lue sur la premiere qui se saisit.
         let cat = ctx.lu.catalogues()?.au(&ctx.lue_au)?;
-        let premiere = cat.iter().find(|r| !r.saisie.is_empty()).ok_or_else(|| erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : aucune rubrique ne se saisit.".to_string()))?;
+        let premiere = cat.iter().find(|r| !r.saisie.is_empty()).ok_or_else(|| erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : aucune rubrique ne se saisit."))?;
         let cles_sans_rubrique = rubrique_de_la_page(premiere, ctx.entreprise.idcc.dite())?.cles.into_iter().filter(|c| c.cle == engagement::ligne::Cle::Rubrique.nom()).collect();
         Ok(CasesDesCartes {
             choix,
@@ -2026,7 +2026,7 @@ pub(crate) fn etat(ctx: &Contexte) -> R<EtatDeLaPage> {
 
 /// L'aide d'une case (`AIDES`), pour une route qui la rend avec un geste ; une cle absente est un defaut du logiciel.
 pub(crate) fn aide(cle: &str) -> R<&'static str> {
-    AIDES.iter().find(|(k, _)| *k == cle).map(|(_, a)| *a).ok_or_else(|| erreur(Classe::DefautDuLogiciel, format!("Défaut du logiciel : l'aide « {} » n'existe pas.", cle)))
+    AIDES.iter().find(|(k, _)| *k == cle).map(|(_, a)| *a).ok_or_else(|| erreur(Classe::DefautDuLogiciel, socle::cite!("Défaut du logiciel : l'aide « {} » n'existe pas.", cle)))
 }
 
 /// Les aides des cases (`AIDES`), rendues comme un dictionnaire dans leur ordre.

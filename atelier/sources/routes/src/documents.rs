@@ -541,7 +541,7 @@ pub fn ranger_aer_detail(ctx: &Contexte, mois: Option<Mois>, fichiers: Option<&[
         for att in groupe {
             let champs = documents::aer::champs(&att.donnees).map_err(|e| match e {
                 AerEchec::Fabrique(e) | AerEchec::Autre(e) => e,
-                AerEchec::Ecarts(e) => socle::echec::refus(e.join("; ")),
+                AerEchec::Ecarts(e) => socle::echec::refus(socle::forme::PhraseQuiCite::citee(e.join("; "))),
             })?;
             imprime.extend(documents::aer::lire_quantites(&champs)?);
         }
@@ -569,7 +569,7 @@ pub fn ranger_aer_detail(ctx: &Contexte, mois: Option<Mois>, fichiers: Option<&[
             };
             match authentifier(&att.donnees, &a) {
                 Ok(octets) => signees.push(octets),
-                Err(AerEchec::Ecarts(e)) => return Err(socle::echec::refus(e.join("; "))),
+                Err(AerEchec::Ecarts(e)) => return Err(socle::echec::refus(socle::forme::PhraseQuiCite::citee(e.join("; ")))),
                 Err(AerEchec::Fabrique(e) | AerEchec::Autre(e)) => return Err(e),
             }
         }
@@ -578,9 +578,9 @@ pub fn ranger_aer_detail(ctx: &Contexte, mois: Option<Mois>, fichiers: Option<&[
         // annee close : l'attestation de decembre qui arrive en fevrier entre dans l'archive de l'annee).
         let chemin = documents::sorties_du_mois::SortiesDuMois::du_mois(&ctx.racine, periode)?.ecrire(|sorties| {
             let cible = documents::PieceDuMois::Aer.dossier().sous(sorties);
-            std::fs::create_dir_all(&cible).map_err(|e| erreur(Classe::Disque, e.to_string()))?;
+            std::fs::create_dir_all(&cible).map_err(|e| erreur(Classe::Disque, socle::forme::PhraseQuiCite::citee(e.to_string())))?;
             let chemin = cible.join(envoi::nom_fichier(documents::SorteDePieceProduite::Aer, &cle, &periode.etiquette()));
-            std::fs::write(&chemin, donnees).map_err(|e| erreur(Classe::Disque, e.to_string()))?;
+            std::fs::write(&chemin, donnees).map_err(|e| erreur(Classe::Disque, socle::forme::PhraseQuiCite::citee(e.to_string())))?;
             Ok(chemin)
         })?;
         fait.ecrits.push((periode, cle, chemin));
@@ -862,7 +862,7 @@ fn compte_de_la_boite(ctx: &Contexte) -> R<String> {
 // ------------------------------------------------------------------ ce que toutes les routes partagent
 
 /// `Refuse` : un refus ordinaire, avec sa phrase.
-pub(crate) fn refus(message: impl Into<String>) -> Echec {
+pub(crate) fn refus(message: impl Into<socle::forme::PhraseQuiCite>) -> Echec {
     erreur(Classe::Refuse, message)
 }
 
@@ -930,7 +930,7 @@ pub(crate) fn documents_imprimer(ctx: &Contexte, compagnie: &VariablesDeLaCompag
     if paies.is_empty() {
         return Err(erreur(
             Classe::AucunDocument,
-            format!("{} : aucun engagement valide, aucun document a imprimer. Rien ne part d'un engagement en saisie.", mois.libelle(Graphie::Accentuee)),
+            socle::cite!("{} : aucun engagement valide, aucun document a imprimer. Rien ne part d'un engagement en saisie.", mois.libelle(Graphie::Accentuee)),
         ));
     }
     let mut cles: Vec<IdSalarie> = Vec::new();
@@ -950,7 +950,7 @@ pub(crate) fn documents_imprimer(ctx: &Contexte, compagnie: &VariablesDeLaCompag
     // Un salarie empeche (ce qui a change ne se lit pas) ne s'imprime pas : l'acte le dit ; les autres s'impriment.
     let (cles, empeches) = choix.sans_les_empeches(cles, |c| nom_de_la_paie(&paies, c));
     if cles.is_empty() {
-        return Err(refus(format!("{} Rien n'est imprimé.", empeches.join(" "))));
+        return Err(refus(socle::cite!("{} Rien n'est imprimé.", empeches.join(" "))));
     }
     // Les paies que la fabrication ecrit, et leurs numeros, se tiennent dans le brouillon du geste, pose une fois ses
     // refus passes : un refus n'ecrit aucune paie.
@@ -977,7 +977,7 @@ pub(crate) fn documents_imprimer(ctx: &Contexte, compagnie: &VariablesDeLaCompag
         pieces.extend(siennes);
     }
     if pieces.is_empty() {
-        return Err(refus(format!("Aucun document écrit pour {} : rien à imprimer.", mois.libelle(Graphie::Accentuee))));
+        return Err(refus(socle::cite!("Aucun document écrit pour {} : rien à imprimer.", mois.libelle(Graphie::Accentuee))));
     }
     let versions = journal::versions_du_mois(ctx, mois, &envois::journal::lu(&ctx.racine)?.departs, |cle, _, _| cles.contains(cle))?;
     let impression = sorties.ecrire(|s| crate::gestes::signature::reunir_pour_imprimer(s, "documents", &etiq, &pieces))?;
@@ -1123,7 +1123,7 @@ fn bulletins_a_refaire(
         let lu = match ce_qui_a_change_pour(ctx, compagnie, v, journal, mois, &mut clos, rien_n_attend) {
             Ok(None) => continue,
             Ok(Some(faits)) => CeQuiAChange::Change(faits.into_iter().map(nomme).collect()),
-            Err(e) if e.refuse_un_mois() => CeQuiAChange::Empeche(nomme(e.phrase)),
+            Err(e) if e.refuse_un_mois() => CeQuiAChange::Empeche(nomme(e.phrase.dite())),
             Err(e) => return Err(e),
         };
         // Un engagement empeche empeche son salarie : ses autres changements ne partent pas sans lui.
@@ -1292,7 +1292,7 @@ pub(crate) fn preparer_envoi(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie,
     if paies.is_empty() {
         return Err(erreur(
             Classe::AucunDocument,
-            format!("{} : aucun engagement validé, aucun document à envoyer. Rien ne part d'un engagement en saisie.", mois.libelle(Graphie::Accentuee)),
+            socle::cite!("{} : aucun engagement validé, aucun document à envoyer. Rien ne part d'un engagement en saisie.", mois.libelle(Graphie::Accentuee)),
         ));
     }
     let sorties = documents::sorties_du_mois::SortiesDuMois::du_mois(&ctx.racine, mois)?;
@@ -1318,8 +1318,8 @@ pub(crate) fn preparer_envoi(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie,
     };
     if cles.is_empty() {
         return Err(refus(match empeches.is_empty() {
-            true => "Aucun salarié coché. Rien n'est parti.".to_string(),
-            false => format!("{} Rien n'est parti.", empeches.join(" ")),
+            true => "Aucun salarié coché. Rien n'est parti.".into(),
+            false => socle::cite!("{} Rien n'est parti.", empeches.join(" ")),
         }));
     }
     // UN SALARIE SANS COURRIEL n'empeche pas les autres : ses documents ne partent pas par courriel, ils s'impriment
@@ -1329,7 +1329,7 @@ pub(crate) fn preparer_envoi(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie,
     if let ([], [premier, ..]) = (cles.as_slice(), sans.as_slice()) {
         return Err(droit::fiche::CaseARemplir::du_salarie(premier, &nom_de_la_paie(&paies, premier), droit::fiche::CaseSalarie::Email).refus(
             Classe::Refuse,
-            format!(
+            socle::cite!(
                 "Pas de courriel pour {} : ses documents ne partent pas par courriel. Imprimez-les pour les remettre en main propre, ou saisissez son courriel. Rien n'est parti.",
                 noms_sans
             ),

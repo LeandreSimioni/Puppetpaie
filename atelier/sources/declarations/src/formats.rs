@@ -328,7 +328,7 @@ fn rep(n: &Noeud, min: usize, max: usize, c: usize, s: &[char], p: usize, k: K) 
 impl Regex {
     pub fn compiler(motif: &str) -> R<Regex> {
         let mut l = Lecteur { c: motif.chars().collect(), i: 0 };
-        let alts = l.alt().map_err(|e| e.reformuler(|e| format!("{} : {}", repr(motif), e)))?;
+        let alts = l.alt().map_err(|e| e.reformuler(|e| socle::cite!("{} : {}", repr(motif), e)))?;
         if l.i != l.c.len() {
             return Err(socle::refus!("{} : parenthese fermante sans ouvrante", repr(motif)));
         }
@@ -564,7 +564,7 @@ pub fn verifier_fichier(texte: &str) -> R<()> {
         dites.push(dire(&norme, *r, v, p, lib, saisies.iter().find(|s| s.0 == *r).copied())?);
     }
     Err(refus_avec(
-        format!("Valeur(s) qui ne suivent pas le format de la norme :\n{}\n  Formats du cahier technique NEODeS.{}", dites.join("\n"), trou),
+        socle::cite!("Valeur(s) qui ne suivent pas le format de la norme :\n{}\n  Formats du cahier technique NEODeS.{}", dites.join("\n"), trou),
         Lieu { fichier: Some(norme.table_formats()?.fichier()), ..Lieu::default() },
     ))
 }

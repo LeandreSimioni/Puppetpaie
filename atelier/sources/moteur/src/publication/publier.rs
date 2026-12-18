@@ -195,14 +195,14 @@ fn zipper(entrees: &[Entree], en_plus: &[(String, Vec<u8>)]) -> R<Vec<u8>> {
             .unix_permissions(if executable { 0o755 } else { 0o644 })
     };
     for (nom, chemin, executable) in entrees {
-        z.start_file(nom.as_str(), options(*executable)).map_err(|e| refus(e.to_string()))?;
-        z.write_all(&socle::fichiers::octets(chemin).map_err(|e| du_disque(chemin, &e))?).map_err(|e| refus(e.to_string()))?;
+        z.start_file(nom.as_str(), options(*executable)).map_err(|e| refus(socle::forme::PhraseQuiCite::citee(e.to_string())))?;
+        z.write_all(&socle::fichiers::octets(chemin).map_err(|e| du_disque(chemin, &e))?).map_err(|e| refus(socle::forme::PhraseQuiCite::citee(e.to_string())))?;
     }
     for (nom, octets) in en_plus {
-        z.start_file(nom.as_str(), options(false)).map_err(|e| refus(e.to_string()))?;
-        z.write_all(octets).map_err(|e| refus(e.to_string()))?;
+        z.start_file(nom.as_str(), options(false)).map_err(|e| refus(socle::forme::PhraseQuiCite::citee(e.to_string())))?;
+        z.write_all(octets).map_err(|e| refus(socle::forme::PhraseQuiCite::citee(e.to_string())))?;
     }
-    Ok(z.finish().map_err(|e| refus(e.to_string()))?.into_inner())
+    Ok(z.finish().map_err(|e| refus(socle::forme::PhraseQuiCite::citee(e.to_string())))?.into_inner())
 }
 
 /// L'ARCHIVE DE MISE A JOUR d'un systeme ou de tous (`CleDArchive`) : LE CONTENU DE `logiciel/` A SA RACINE,
@@ -379,7 +379,7 @@ pub struct CleDeGithub {
 fn publier_signe(c: &Path, d: &Path, privee: &[u8], cle_publique: &str, notes: &str, calcul: &str, exigee: &str) -> R<Publication> {
     let version = courante(c)?;
     let depot = compagnie::maj::DepotDesMisesAJour::Dossier(d.to_path_buf());
-    std::fs::create_dir_all(&d).map_err(|e| refus(e.to_string()))?;
+    std::fs::create_dir_all(&d).map_err(|e| refus(socle::forme::PhraseQuiCite::citee(e.to_string())))?;
     if d.join(DERNIERE).exists() {
         // Le `derniere.json` de la Release precedente, lu comme chaque installation le lit (`derniere_lue`).
         let avant = derniere_lue(&lire_depot(&depot, &const { NomDeFichier::du_moteur(DERNIERE) })?)?;
@@ -439,7 +439,7 @@ fn publier_signe(c: &Path, d: &Path, privee: &[u8], cle_publique: &str, notes: &
     }
     // Rien n'est ecrit avant que toutes soient signees et verifiees.
     for (nom, octets) in &faites {
-        std::fs::write(d.join(nom), octets).map_err(|e| refus(e.to_string()))?;
+        std::fs::write(d.join(nom), octets).map_err(|e| refus(socle::forme::PhraseQuiCite::citee(e.to_string())))?;
     }
     // LES INSTALLATIONS POSEES QUI NE CONNAISSENT QU'UNE ARCHIVE (celle de Windows) lisent a la racine `archive`,
     // `sha256` et `signature` : l'archive de Windows y est nommee, et elles se mettent a jour.
@@ -489,9 +489,9 @@ pub fn generer_cle_github(dossier: &Path) -> R<CleDeGithub> {
             &fichier,
         ));
     }
-    std::fs::create_dir_all(dossier).map_err(|e| refus(e.to_string()))?;
+    std::fs::create_dir_all(dossier).map_err(|e| refus(socle::forme::PhraseQuiCite::citee(e.to_string())))?;
     let mut graine = [0u8; 32];
-    getrandom::fill(&mut graine).map_err(|e| refus(e.to_string()))?;
+    getrandom::fill(&mut graine).map_err(|e| refus(socle::forme::PhraseQuiCite::citee(e.to_string())))?;
     let publique = socle::base64::ecrire(ed25519_dalek::SigningKey::from_bytes(&graine).verifying_key().as_bytes());
     let mut o = std::fs::OpenOptions::new();
     o.write(true).create_new(true);
@@ -501,9 +501,9 @@ pub fn generer_cle_github(dossier: &Path) -> R<CleDeGithub> {
         o.mode(0o600);
     }
     let mut f = o.open(&fichier).map_err(|e| du_disque(&fichier, &e))?;
-    f.write_all(socle::base64::ecrire(&graine).as_bytes()).map_err(|e| refus(e.to_string()))?;
+    f.write_all(socle::base64::ecrire(&graine).as_bytes()).map_err(|e| refus(socle::forme::PhraseQuiCite::citee(e.to_string())))?;
     graine.fill(0);
-    std::fs::write(&fichier_publique, format!("{}\n", publique)).map_err(|e| refus(e.to_string()))?;
+    std::fs::write(&fichier_publique, format!("{}\n", publique)).map_err(|e| refus(socle::forme::PhraseQuiCite::citee(e.to_string())))?;
     Ok(CleDeGithub { graine: fichier, publique: fichier_publique, cle_publique: publique })
 }
 

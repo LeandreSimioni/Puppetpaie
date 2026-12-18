@@ -137,7 +137,7 @@ fn refuser_ce_que_le_modele_tairait(modele: &ModeleDuContrat, valeurs: &Valeurs)
             a_part: Some(APart::forme(MarqueurAPart { modele: modele.nom.clone(), marqueur: TAUX.to_string(), a_ecrire: Some(Marqueur::RemunerationDetail.to_string()) })),
             ..erreur(
                 Classe::ModeleIncomplet,
-                format!(
+                socle::cite!(
                     "{} cite le taux du cachet, et le contrat de {} n'a aucun taux de cachet : il ne paie aucun cachet, et ni l'engagement ni le mois n'en écrivent. Le moteur n'en invente pas. Écrire la rémunération de ce modèle par le détail de la rémunération, qui la dit quelle que soit sa forme (le modèle de base le fait), ou porter le taux sur une ligne de cachet de l'engagement. Rien n'est écrit.",
                     modele.nom,
                     qui,
@@ -152,7 +152,7 @@ fn refuser_ce_que_le_modele_tairait(modele: &ModeleDuContrat, valeurs: &Valeurs)
                 a_part: Some(APart::forme(MarqueurAPart { modele: modele.nom.clone(), marqueur: cle.to_string(), a_ecrire: None })),
                 ..erreur(
                     Classe::ModeleIncomplet,
-                    format!(
+                    socle::cite!(
                         "{} ne cite pas ce que le contrat de {} lui verse hors brut ({}) : le contrat le tairait. Ajouter à l'article « Rémunération » de ce modèle un alinéa [si {}] qui le cite (le modèle de base le fait). Rien n'est écrit.",
                         modele.nom,
                         qui,
@@ -233,7 +233,9 @@ pub fn ecrire_avenant(
     }
     let dits = crate::contrat_ecrit::manques_de_l_avenant(&modele.avenant.texte);
     if !dits.is_empty() {
-        let phrase = |quoi_faire: &str| format!("L'avenant de {} ne se fait pas : {} {} Rien n'est parti.", modele.nom, dits.join(" "), quoi_faire);
+        let phrase = |quoi_faire: &'static str| {
+            socle::cite!("L'avenant de {} ne se fait pas : {} ", modele.nom, dits.join(" ")).puis_mots(quoi_faire).puis_mots(" Rien n'est parti.")
+        };
         return Err(if modele.base {
             erreur(Classe::ModeleIncomplet, phrase("C'est un défaut du logiciel : le signaler."))
         } else {

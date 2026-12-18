@@ -167,7 +167,9 @@ pub fn catalogues(racine: &Path) -> R<Arc<droit::catalogue::Catalogues>> {
 pub fn texte_servi(conventions: &Path, idcc: &Idcc) -> R<Option<TexteDeLaConvention>> {
     let chemin = conventions.join(droit::texte_de_convention::servi_sous(idcc));
     match socle::fichiers::texte(&chemin) {
-        Ok(t) => Ok(Some(socle::forme::lire_texte(&t, &format!("{} ne se lit pas.", chemin.display()))?)),
+        Ok(t) => Ok(Some(
+            socle::forme::lire_texte(&t, "ne se lit pas.").map_err(|e| e.reformuler(|p| socle::cite!("{} {}", chemin.display(), p)))?,
+        )),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
         Err(e) => Err(socle::echec::du_disque(&chemin, &e)),
     }

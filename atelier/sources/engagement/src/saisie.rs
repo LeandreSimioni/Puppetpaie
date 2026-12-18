@@ -618,8 +618,8 @@ impl Carte {
         match self.nature {
             Some(n) => n.proprietes(),
             None => Err(match &self.salarie {
-                Some(s) => crate::a_finir(format!("{}{}", s, crate::PAS_DE_NATURE)),
-                None => crate::a_finir(format!("Cet engagement{}", crate::PAS_DE_NATURE)),
+                Some(s) => crate::a_finir(socle::cite!("{}", s).puis_mots(crate::PAS_DE_NATURE)),
+                None => crate::a_finir(socle::forme::PhraseQuiCite::mots("Cet engagement").puis_mots(crate::PAS_DE_NATURE)),
             }),
         }
     }

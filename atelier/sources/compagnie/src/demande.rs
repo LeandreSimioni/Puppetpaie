@@ -71,8 +71,8 @@ impl DemandeDuMotDePasse {
     }
 
     /// Le refus d'un mot de passe qui n'ouvre pas le coffre : lequel etait attendu, puis `suite` (« Rien n'est parti. »).
-    pub fn refus(&self, suite: &str) -> String {
-        format!("Mot de passe refusé : ce n'est pas le mot de passe du logiciel {}. {}", self.qui, suite)
+    pub fn refus(&self, suite: &'static str) -> socle::forme::PhraseQuiCite {
+        socle::cite!("Mot de passe refusé : ce n'est pas le mot de passe du logiciel {}. ", self.qui).puis_mots(suite)
     }
 }
 
@@ -377,7 +377,7 @@ fn variable(nom: &str) -> R<Option<String>> {
     match std::env::var(nom) {
         Ok(v) => Ok(Some(v)),
         Err(std::env::VarError::NotPresent) => Ok(None),
-        Err(std::env::VarError::NotUnicode(_)) => Err(refus(format!("La variable d'environnement {} n'est pas du texte : elle ne se lit pas.", nom))),
+        Err(std::env::VarError::NotUnicode(_)) => Err(refus(socle::cite!("La variable d'environnement {} n'est pas du texte : elle ne se lit pas.", nom))),
     }
 }
 
@@ -506,7 +506,7 @@ mod terminal_unix {
 
     /// Le refus du terminal, et ce qu'il a dit a part.
     #[track_caller]
-    fn refus_du_terminal(phrase: &str, detail: impl std::fmt::Display) -> Reponse {
+    fn refus_du_terminal(phrase: &'static str, detail: impl std::fmt::Display) -> Reponse {
         Reponse::Refus(refus_avec(phrase, Lieu { detail: Some(detail.to_string()), ..Lieu::default() }))
     }
 
@@ -646,7 +646,7 @@ mod tests {
 
     /// La phrase du refus d'un acte reel demande sans preuve.
     fn proteger_un_acte(m: &Monde) -> String {
-        crate::preuve::verifier_preuve(&m.ctx(), None, &demande("déposer en réel la DSN de septembre 2026")).unwrap_err().phrase
+        crate::preuve::verifier_preuve(&m.ctx(), None, &demande("déposer en réel la DSN de septembre 2026")).unwrap_err().phrase.dite()
     }
 
     // ------------------------------------------------------------ le mot de passe tape ouvre tout
@@ -754,7 +754,7 @@ mod tests {
 
     fn tout_refuse(r: Reponse) -> String {
         match r {
-            Reponse::Refus(e) => e.phrase,
+            Reponse::Refus(e) => e.phrase.dite(),
             Reponse::Mot(_) => panic!("la demande aurait du refuser"),
         }
     }

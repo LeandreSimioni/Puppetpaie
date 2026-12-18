@@ -1071,7 +1071,7 @@ impl FicheAJuger<'_> {
 #[track_caller]
 pub fn refus_des_manques(acte: ActeExigeant, fiches: &[(FicheAJuger<'_>, droit::fiche::OuRemplir)], sauf: &[CaseDeFiche]) -> R<Option<Echec>> {
     let Some((premiere, manque)) = manques_dits(acte, fiches, sauf)? else { return Ok(None) };
-    Ok(Some(premiere.refus(socle::echec::Classe::CaseExigee, format!("Pour {}, il manque {}. Rien n'est écrit.", acte.en_clair(), manque))))
+    Ok(Some(premiere.refus(socle::echec::Classe::CaseExigee, socle::cite!("Pour {}, il manque {}. Rien n'est écrit.", acte.en_clair(), manque))))
 }
 
 /// CE QUI MANQUE AUX FICHES `fiches` POUR L'ACTE `acte` (`refus_des_manques`) : la premiere case a remplir, et ce qui
@@ -1533,12 +1533,12 @@ fn explication_nir(nir: &str) -> R<Option<PhraseQuiCite>> {
     let n = v.chars().count();
     if n != 13 {
         let morceaux: Vec<String> = MORCEAUX_NIR.iter().map(|(deb, fin, _, _, court)| format!("{} ({})", court, fin - deb)).collect();
-        return Ok(Some(PhraseQuiCite::mots(format!(
+        return Ok(Some(socle::cite!(
             "{} chiffres saisis, 13 attendus : il en {}. Un NIR se compose de {} ; sa cle, 2 chiffres de plus, se saisit dans la case d'a cote.",
             n,
             if n < 13 { format!("manque {}", 13 - n) } else { format!("a {} de trop", n - 13) },
             morceaux.join(", ")
-        ))));
+        )));
     }
     if v.starts_with(['7', '8']) {
         return Ok(Some(PhraseQuiCite::mots(
@@ -1565,15 +1565,13 @@ fn explication_nir(nir: &str) -> R<Option<PhraseQuiCite>> {
         }
         // Le morceau du NIR se cite a sa place : l'editeur le recoit masque (`Anomalie::citee`).
         return Ok(Some(
-            PhraseQuiCite::mots(format!(
-                "{} (caractere{} {}{}) vaut ",
-                nom,
-                if fin - deb > 1 { "s" } else { "" },
-                deb + 1,
-                if fin - deb > 1 { format!(" a {}", fin) } else { String::new() },
-            ))
-            .puis_citee(morceau)
-            .puis_mots(format!(" : la norme attend {}", attendu)),
+            PhraseQuiCite::mots(nom)
+                .puis_mots(if fin - deb > 1 { " (caracteres " } else { " (caractere " })
+                .puis(if fin - deb > 1 { socle::cite!("{} a {}", deb + 1, fin) } else { socle::cite!("{}", deb + 1) })
+                .puis_mots(") vaut ")
+                .puis_citee(morceau)
+                .puis_mots(" : la norme attend ")
+                .puis_mots(attendu),
         ));
     }
     Ok(None)
@@ -1612,11 +1610,11 @@ fn faute_des_jours(v: &MotEcrit) -> Option<String> {
     let MotEcrit::StructureVide = v else { return None };
     let faute = match JoursTravailles::de_la_case(&Some(Vec::new()), "le salarie") {
         Ok(_) => return None,
-        Err(e) => e.phrase,
+        Err(e) => e.phrase.dite(),
     };
     Some(match faute.split_once(" : ") {
         Some((_, m)) => m.to_string(),
-        None => faute.clone(),
+        None => faute,
     })
 }
 
@@ -1707,7 +1705,7 @@ struct Regle<'a> {
 fn verifier_champ(c: Regle<'_>, valeur: MotEcrit) -> R<Option<PhraseQuiCite>> {
     let est = |k: CaseDeFiche| c.cle == k;
     if est(CasePieceSalarie::JoursTravailles.into()) {
-        return Ok(faute_des_jours(&valeur).map(PhraseQuiCite::mots));
+        return Ok(faute_des_jours(&valeur).map(|f| PhraseQuiCite::libre(&f)));
     }
     let MotEcrit::Mot(brut) = valeur else { return Ok(None) };
     if strip(&brut).is_empty() {
@@ -1716,7 +1714,7 @@ fn verifier_champ(c: Regle<'_>, valeur: MotEcrit) -> R<Option<PhraseQuiCite>> {
     let brut = brut.as_str();
     // Du HTML colle (la signature des courriels) : sa seule regle est son poids (150 Ko, images comprises).
     if c.sorte == Some(SorteDeCase::Html) {
-        return Ok(trop_lourde(brut).map(PhraseQuiCite::mots));
+        return Ok(trop_lourde(brut).map(|f| PhraseQuiCite::libre(&f)));
     }
     let v = strip(brut);
     if c.sorte == Some(SorteDeCase::Officiel) {
@@ -1752,14 +1750,14 @@ fn verifier_champ(c: Regle<'_>, valeur: MotEcrit) -> R<Option<PhraseQuiCite>> {
         let naissance = est(CaseSalarie::PaysNaissance.into());
         let connu = if naissance { socle::pays::de_la_table_dsn(v)?.is_some() } else { socle::pays::du_code(v)?.is_some() };
         if !connu {
-            let quoi = format!("Le {}", c.libelle.to_lowercase());
-            return Ok(Some(PhraseQuiCite::libre(&if naissance {
-                socle::pays::inconnu_naissance(&quoi, v)
+            let quoi = || socle::cite!("Le {}", c.libelle.to_lowercase());
+            return Ok(Some(if naissance {
+                socle::pays::inconnu_naissance(quoi(), v)
             } else if est(CaseSalarie::PaysNationalite.into()) {
-                socle::pays::inconnu_nationalite("Le pays de nationalité", v)
+                socle::pays::inconnu_nationalite(PhraseQuiCite::mots("Le pays de nationalité"), v)
             } else {
-                socle::pays::inconnu(&quoi, v)
-            })));
+                socle::pays::inconnu(quoi(), v)
+            }));
         }
     }
     // LE NUMERO D'ADHERENT CONGES SPECTACLES : dix chiffres et une lettre, dont la DSN tire S21.G00.40.022 (97 + ce
@@ -1779,7 +1777,7 @@ fn verifier_champ(c: Regle<'_>, valeur: MotEcrit) -> R<Option<PhraseQuiCite>> {
     if let Some(l) = c.longueur {
         let n = v.chars().count();
         if n != l {
-            return Ok(Some(PhraseQuiCite::mots(format!("{} caracteres attendus, {} saisis", l, n))));
+            return Ok(Some(socle::cite!("{} caracteres attendus, {} saisis", l, n)));
         }
     }
     // EN DERNIER : la norme ne parle que de ce qui a deja la bonne forme generale.
@@ -2125,7 +2123,7 @@ fn verifier<F: FicheSaisie>(donnees: &F, croises: Vec<Constat>, inactive: bool) 
         // a lui reprocher le travail de la machine. On pointe la forme
         // lisible, qui est ce qu'il peut corriger.
         match c.derive_de {
-            Some(source) => constats.push(constat_qui_cite(source, Gravite::Erreur, msg.puis_mots(format!(" (la forme declaree, « {} », s'en deduit)", c.libelle)))),
+            Some(source) => constats.push(constat_qui_cite(source, Gravite::Erreur, msg.puis(socle::cite!(" (la forme declaree, « {} », s'en deduit)", c.libelle)))),
             None => constats.push(constat_qui_cite(c.cle, Gravite::Erreur, msg)),
         }
     }

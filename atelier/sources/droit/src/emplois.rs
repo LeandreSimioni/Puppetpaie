@@ -165,7 +165,7 @@ impl CodeEmploi {
     pub fn lire(texte: &str) -> R<CodeEmploi> {
         match CodeEmploi::du_texte(texte)? {
             Some(c) => Ok(c),
-            None => Err(socle::echec::refus(CodeEmploi::inconnu(texte).dite())),
+            None => Err(socle::echec::refus(CodeEmploi::inconnu(texte))),
         }
     }
 
@@ -272,7 +272,7 @@ impl CodeEmploi {
         }
         let Some(m) = lu.metiers_crees()?.iter().find(|m| m.code == *self) else {
             return Err(crate::fiche::CaseARemplir::page(crate::fiche::OuRemplir::Metiers)
-                .refus(socle::echec::Classe::Manque, format!("Le métier {} n'est pas dans les métiers de la compagnie : créez-le d'abord.", self)));
+                .refus(socle::echec::Classe::Manque, socle::cite!("Le métier {} n'est pas dans les métiers de la compagnie : créez-le d'abord.", self)));
         };
         Ok(m.metier())
     }
@@ -295,7 +295,7 @@ impl CodeEmploi {
     pub fn du_catalogue_ou_de_la_nomenclature(&self) -> R<Metier> {
         if self.numero_cree().is_some() {
             return Err(crate::fiche::CaseARemplir::page(crate::fiche::OuRemplir::Metiers)
-                .refus(socle::echec::Classe::Manque, format!("Le métier {} n'est pas dans les métiers de la compagnie : créez-le d'abord.", self)));
+                .refus(socle::echec::Classe::Manque, socle::cite!("Le métier {} n'est pas dans les métiers de la compagnie : créez-le d'abord.", self)));
         }
         if let Some((_, f)) = base()?.emplois.iter().find(|(c, _)| c == self) {
             return Ok(Metier::du_catalogue(self, f));
@@ -1310,7 +1310,7 @@ pub fn emploi_du_mois(ctx: &Contexte, cle: &IdSalarie, periode: &Periode) -> R<F
             None => "(vide)".to_string(),
         };
         let qui = [a_la_fin.prenom.portee(), a_la_fin.nom.portee()].into_iter().flatten().filter(|s| !s.trim().is_empty()).collect::<Vec<_>>().join(" ");
-        return Err(socle::echec::a_la_cle(&format!(
+        return Err(socle::echec::a_la_cle(socle::cite!(
             "{} : la fiche change une case {}({} -> {}), dans une periode de paie qui n'est pas coupee a ce jour-la : une \
 periode se calcule sur une seule pile de bareme. Dater le changement au premier jour d'un mois sur la fiche : le {} (il \
 vaut pour tout ce mois-ci) ou le {} (il vaut a partir du mois suivant).",

@@ -171,11 +171,11 @@ pub fn requete(methode: String, cible: &str, entetes: HashMap<String, String>, c
 /// corps vide sur lequel `r.json()` levait une SyntaxError.
 fn refus_de_lecture(code: u16) -> Reponse {
     let message = match code {
-        413 => format!(
+        413 => socle::cite!(
             "La demande est trop grosse pour PuppetPaie (plus de {}) : rien n'a été lu ni enregistré.",
             CORPS_MAX
         ),
-        _ => format!("La demande n'a pas pu être lue (code {}).", code),
+        _ => socle::cite!("La demande n'a pas pu être lue (code {}).", code),
     };
     let refus = routes::enveloppe::Refus::nouveau(socle::echec::Classe::RequeteRefusee, message);
     Reponse::json(code, &routes::enveloppe::Reponse::refusee(refus))

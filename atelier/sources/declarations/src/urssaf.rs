@@ -67,7 +67,7 @@ impl std::fmt::Display for CodeUrssafDpae {
 impl TryFrom<String> for CodeUrssafDpae {
     type Error = String;
     fn try_from(texte: String) -> Result<CodeUrssafDpae, String> {
-        CodeUrssafDpae::lire(&texte).map_err(|e| e.phrase)
+        CodeUrssafDpae::lire(&texte).map_err(|e| e.phrase.dite())
     }
 }
 

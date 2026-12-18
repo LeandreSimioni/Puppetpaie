@@ -195,10 +195,10 @@ pub fn oublier_serveurs(racine: &Path) -> R<()> {
 
 /// POURQUOI LA BOITE NE S'OUVRE PAS, quand elle ne s'ouvre pas (`disponible` faux) : la phrase de serveurs illisibles,
 /// qui se saisissent de nouveau ; sinon `aucune`, la phrase de qui demande (rien n'est pose).
-pub fn pourquoi_fermee(racine: &Path, aucune: &str) -> R<String> {
+pub fn pourquoi_fermee(racine: &Path, aucune: &'static str) -> R<socle::forme::PhraseQuiCite> {
     Ok(match serveurs_de_la_boite(racine)? {
         ServeursDeLaBoite::Illisibles(e) => e.phrase,
-        ServeursDeLaBoite::Aucuns | ServeursDeLaBoite::Lus(_) => aucune.to_string(),
+        ServeursDeLaBoite::Aucuns | ServeursDeLaBoite::Lus(_) => aucune.into(),
     })
 }
 
@@ -256,7 +256,7 @@ fn coffre_de(racine: &Path) -> Coffre {
 /// La boite ne s'ouvre pas : un refus de classe `Courriel`. Ce qui lui manque se pose dans les mots de passe : le
 /// refus y mene.
 #[track_caller]
-fn a_poser(m: impl Into<String>) -> Echec {
+fn a_poser(m: impl Into<socle::forme::PhraseQuiCite>) -> Echec {
     droit::fiche::CaseARemplir::page(droit::fiche::OuRemplir::Coffre).refus(Classe::Courriel, m)
 }
 
@@ -359,7 +359,7 @@ pub fn verifier(racine: &Path) -> R<Ouverture> {
             let nature = (sorte == SorteDeRefusDeLaBoite::MotDePasseRefuse).then_some(crate::incidents::REFUS);
             let noter = sorte != SorteDeRefusDeLaBoite::Injoignable;
             if let Err(n) = noter.then(|| crate::incidents::depuis_exception(racine, e.classe, &e.phrase, nature, "coffre-verifier", e.a_part.as_ref(), None, Some(&e.ne), None)).transpose() {
-                crate::diagnostic::noter_moteur(&format!("La vérification de la boîte courriel ne s'est pas notée au journal des incidents : {}", n.phrase));
+                crate::diagnostic::noter_moteur(&format!("La vérification de la boîte courriel ne s'est pas notée au journal des incidents : {}", n.phrase.masquee()));
             }
             Ok(Ouverture { ok: false, message: socle::texte::lignes_du_texte(&e.phrase).first().map(|l| l.to_string()).into_iter().collect(), conseil: None })
         }

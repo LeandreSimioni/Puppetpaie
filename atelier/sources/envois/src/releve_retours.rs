@@ -48,7 +48,7 @@ pub use crate::transport::EchecApi as Panne;
 
 /// Une panne sans statut HTTP.
 #[track_caller]
-fn panne(classe: Classe, message: String) -> Panne {
+fn panne(classe: Classe, message: socle::forme::PhraseQuiCite) -> Panne {
     Panne::from(socle::echec::erreur(classe, message))
 }
 
@@ -102,7 +102,7 @@ impl EnvironnementNetEntreprises {
         match texte {
             "production" => Ok(EnvironnementNetEntreprises::Production),
             "editeur" => Ok(EnvironnementNetEntreprises::Editeur),
-            autre => Err(erreur(Classe::Illisible, format!("environnement inconnu : '{}'", autre))),
+            autre => Err(erreur(Classe::Illisible, socle::cite!("environnement inconnu : '{}'", autre))),
         }
     }
 }
@@ -316,8 +316,8 @@ impl Client {
 fn gzip(donnees: &[u8]) -> Result<Vec<u8>, Panne> {
     use std::io::Write;
     let mut e = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::default());
-    e.write_all(donnees).map_err(|x| panne(Classe::Disque, x.to_string()))?;
-    e.finish().map_err(|x| panne(Classe::Disque, x.to_string()))
+    e.write_all(donnees).map_err(|x| panne(Classe::Disque, socle::forme::PhraseQuiCite::citee(x.to_string())))?;
+    e.finish().map_err(|x| panne(Classe::Disque, socle::forme::PhraseQuiCite::citee(x.to_string())))
 }
 
 // ------------------------------------------------------------------ la releve
@@ -1000,7 +1000,7 @@ impl Rapporte {
         match client.authentifier() {
             Ok(()) => {}
             Err(p) if p.est_api() => {
-                self.plateforme_non_lue.push(p.echec.phrase.clone());
+                self.plateforme_non_lue.push(p.echec.phrase.dite());
                 self.pannes.push(p);
                 return Ok(());
             }
@@ -1030,10 +1030,10 @@ impl Rapporte {
                 Ok(trouves) => self.listes.extend(trouves.into_iter().filter(|r| nature.is_none_or(|n| r.nature_retour == n))),
                 Err(p) if p.est_api() && p.a_repondu(ureq::http::StatusCode::NOT_FOUND) => {}
                 Err(p) if p.est_api() => {
-                    self.plateforme_non_lue.push(p.echec.phrase.clone());
+                    self.plateforme_non_lue.push(p.echec.phrase.dite());
                     // UN HOTE QUI NE REPOND PAS (aucun statut HTTP) n'est plus appele dans cet aller (`telecharger`).
                     if p.statut().is_none() {
-                        muets.push((socle::garde_reseau::hote_de(client.adresses.retours.texte()), p.echec.phrase.clone()));
+                        muets.push((socle::garde_reseau::hote_de(client.adresses.retours.texte()), p.echec.phrase.dite()));
                     }
                     self.pannes.push(p);
                     break;
@@ -1071,7 +1071,7 @@ impl Rapporte {
                 Err(p) if p.est_api() && p.a_repondu(ureq::http::StatusCode::GONE) => self.rates.push((r, PieceRatee::Retire(url, p.echec))),
                 Err(p) if p.est_api() => {
                     if p.statut().is_none() {
-                        muets.push((hote, p.echec.phrase.clone()));
+                        muets.push((hote, p.echec.phrase.dite()));
                     }
                     self.rates.push((r, PieceRatee::Panne(p)));
                 }
@@ -1170,7 +1170,7 @@ pub fn ranger(ctx: &Contexte, branchement: Branchement, rapporte: Rapporte, suit
                 CanalDesRetours::Dsn => "le SI DSN ne le sert plus après quatre-vingt-dix jours (guide de l'API DSN, § 8.2)",
                 CanalDesRetours::Dpae => "le SI DPAE ne le sert plus après quatre-vingt-dix jours (guide d'implémentation de l'API DPAE, « Période de rétention des retours »)",
             };
-            let phrase = format!("Retour nature {} publié le {}, jamais lu : {}.", r.nature_retour, publie, pourquoi);
+            let phrase = socle::cite!("Retour nature {} publié le {}, jamais lu : ", r.nature_retour, publie).puis_mots(pourquoi).puis_mots(".");
             suites.retires.push((r.nature_retour, url, erreur(Classe::Organisme, phrase)));
         }
     }
@@ -1343,7 +1343,7 @@ fn lire_crm118(contenu: &[u8]) -> R<Option<Vec<Mesure118>>> {
     let mut out = Vec::new();
     for p in crm.parametres {
         let (Some(code), Some(valeur)) = (p.type_parametre, p.valeur) else { continue };
-        let v = socle::grandeurs::lu::en_texte::<Effectif>(&valeur).map_err(|_| erreur(Classe::Illisible, format!("Le retour ne se lit pas en RO_B008_R002 (la valeur de l'effectif {}) : {} n'est pas un nombre.", code, socle::fichiers::repr(&valeur))))?;
+        let v = socle::grandeurs::lu::en_texte::<Effectif>(&valeur).map_err(|_| erreur(Classe::Illisible, socle::cite!("Le retour ne se lit pas en RO_B008_R002 (la valeur de l'effectif {}) : {} n'est pas un nombre.", code, socle::fichiers::repr(&valeur))))?;
         out.push(Mesure118 { code, valeur: v, debut: p.effet, fin: p.fin, calcule_le: p.calcule_le });
     }
     Ok(Some(out))

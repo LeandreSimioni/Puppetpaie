@@ -668,13 +668,13 @@ pub(crate) fn reprendre(inst: &Path, dossier: &IdDrive) -> R<Reprise> {
     let vus = compagnie::sur_le_drive::voir(&mut client, racine_drive).map_err(|e| e.echec)?;
     let vu = compagnie::sur_le_drive::le_dossier(vus, dossier, racine_drive).map_err(|e| e.echec)?;
     if !vu.se_reprend() {
-        return Err(erreur(Classe::Refuse, format!("« {} » n'est pas la sauvegarde d'une compagnie : rien n'est repris.", vu.nom)));
+        return Err(erreur(Classe::Refuse, socle::cite!("« {} » n'est pas la sauvegarde d'une compagnie : rien n'est repris.", vu.nom)));
     }
     let (en_cours, _) = reprises_en_cours(inst)?;
     let du_poste = identites_du_poste(inst)?;
     let commencee = match ce_qu_on_en_fait(&du_poste, &en_cours, &vu) {
         CeQuOnEnFait::DejaLa { noms, douteuses } => {
-            return Err(erreur(Classe::Refuse, format!("{} Rien n'est repris.", deja_sur_ce_poste(&noms, &douteuses))));
+            return Err(erreur(Classe::Refuse, socle::cite!("{} Rien n'est repris.", deja_sur_ce_poste(&noms, &douteuses))));
         }
         CeQuOnEnFait::Continuer(c) => Some(c),
         CeQuOnEnFait::Neuve => None,
@@ -706,11 +706,11 @@ pub(crate) fn reprendre(inst: &Path, dossier: &IdDrive) -> R<Reprise> {
             crate::accueil::suppression::effacer(&racine, "La reprise ne s'est pas faite, et son dossier neuf ne s'efface pas : il se voit à l'accueil, l'abandonner.")?;
             // L'autorisation perdue se dit pour l'accueil (la phrase de Google renvoie a une compagnie).
             if envois::drive::sorte(&e) == (envois::drive::SorteDErreur::Arret { autorisation: true }) {
-                return Err(erreur(Classe::Google, format!("{} Rien n'est repris.", RELIER_PUIS_REPRENDRE)));
+                return Err(erreur(Classe::Google, socle::cite!("{} Rien n'est repris.", RELIER_PUIS_REPRENDRE)));
             }
             // Le disque qui refuse en route : ce qui etait revenu part avec le dossier neuf.
             if e.echec.classe == Some(Classe::Disque) {
-                return Err(socle::echec::Echec { phrase: format!("{} Son dossier neuf est effacé : rien n'est repris.", e.echec.phrase), ..e.echec });
+                return Err(socle::echec::Echec { phrase: e.echec.phrase.clone().puis_mots(" Son dossier neuf est effacé : rien n'est repris."), ..e.echec });
             }
             return Err(e.echec);
         }
@@ -725,7 +725,7 @@ pub(crate) fn reprendre(inst: &Path, dossier: &IdDrive) -> R<Reprise> {
             let pourquoi = match e.echec.classe {
                 _ if e.injoignable => "Google ne répond pas : la connexion est peut-être coupée. Rien n'est écrit.".to_string(),
                 _ if relier => format!("{} Rien n'est écrit.", RELIER_PUIS_REPRENDRE),
-                Some(Classe::DossierNonVide | Classe::SauvegardeAbsente | Classe::SauvegardeAmbigue) => e.echec.phrase.clone(),
+                Some(Classe::DossierNonVide | Classe::SauvegardeAbsente | Classe::SauvegardeAmbigue) => e.echec.phrase.dite(),
                 // Le disque qui refuse en route (le verrou, un fichier, l'index) : sa phrase, et ce qui est revenu reste.
                 Some(Classe::Disque) => format!("{} Ce qui est revenu reste ici.", e.echec.phrase),
                 _ => "Google n'a pas rendu la sauvegarde de ce dossier : rien n'est écrit.".to_string(),

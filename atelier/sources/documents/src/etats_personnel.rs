@@ -347,10 +347,11 @@ pub fn journal_des_declarations(ctx: &Contexte, d: &Demande, journal: &[ActeDuJo
         lignes.push(x);
     }
     // Rien sur la periode : l'apercu le montre, vide, et le dit ; seul le fichier, qui n'aurait rien a porter, se refuse.
-    let vide = format!("Aucun acte au journal sur la période ({}).", p.libelle);
+    let vide = socle::cite!("Aucun acte au journal sur la période ({}).", p.libelle);
     if lignes.is_empty() && d.ecrire {
         return Err(refus(vide));
     }
+    let vide = vide.dite();
     let mut t = Tableau::nouveau(EtatDExport::JournalDesDeclarations, "Journal des déclarations et envois", p.libelle.clone());
     if lignes.is_empty() {
         t.avertissements.push(vide);

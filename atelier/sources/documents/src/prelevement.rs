@@ -52,7 +52,7 @@ fn porte(pa: &Paie) -> R<Option<Versement>> {
     }
     let v = pa.pas.clone().ok_or_else(|| {
         socle::echec::cle(
-            format!("{} : la paie de {} ne porte pas de prelevement a la source. Revalider l'engagement.", pa.salarie.id.to_string(), pa.engagement.mois),
+            socle::cite!("{} : la paie de {} ne porte pas de prelevement a la source. Revalider l'engagement.", pa.salarie.id.to_string(), pa.engagement.mois),
             "pas",
         )
     })?;

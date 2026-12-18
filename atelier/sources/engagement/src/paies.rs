@@ -216,7 +216,7 @@ impl RefusDuChapitre {
             },
             Some(APart::Case(_)) => return Err(e),
         };
-        Ok(RefusDuChapitre { phrase: e.phrase, classe: e.classe, lieu, case, paie, ecrit_le: jour })
+        Ok(RefusDuChapitre { phrase: e.phrase.dite(), classe: e.classe, lieu, case, paie, ecrit_le: jour })
     }
 
     /// Le refus, rendu tel qu'il s'est ecrit.
@@ -324,7 +324,7 @@ pub(crate) fn apport(racine: &std::path::Path, o: &Objet, mois: Mois) -> R<Optio
     match f.apports.iter().find(|e| e.salarie == salarie && e.numero == numero).and_then(|e| e.chapitre.as_ref()) {
         None => Ok(None),
         Some(ApportDuChapitre::Page(a)) => Ok(Some(a.clone())),
-        Some(ApportDuChapitre::Refus(r)) => Err(r.echec().reformuler(|p| format!("Paie de {} : {}", mois.libelle(socle::mois::Graphie::Accentuee), p))),
+        Some(ApportDuChapitre::Refus(r)) => Err(r.echec().reformuler(|p| socle::cite!("Paie de {} : {}", mois.libelle(socle::mois::Graphie::Accentuee), p))),
     }
 }
 
@@ -335,7 +335,7 @@ pub fn presente(racine: &std::path::Path, o: &Objet, mois: Mois) -> R<Option<Arc
     match page {
         None => Ok(None),
         Some(Ok(p)) => Ok(Some(p)),
-        Some(Err(e)) => Err(e.reformuler(|p| format!("Paie de {} : {}", mois.libelle(socle::mois::Graphie::Accentuee), p))),
+        Some(Err(e)) => Err(e.reformuler(|p| socle::cite!("Paie de {} : {}", mois.libelle(socle::mois::Graphie::Accentuee), p))),
     }
 }
 

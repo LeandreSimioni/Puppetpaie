@@ -299,7 +299,7 @@ const PIED_REEDITE: &str = "Réédité par PuppetPaie le {} depuis les données 
 // ------------------------------------------------------------------ les refus
 
 #[track_caller]
-fn erreur_operation(message: impl Into<String>) -> Echec {
+fn erreur_operation(message: impl Into<socle::forme::PhraseQuiCite>) -> Echec {
     erreur(Classe::Refuse, message)
 }
 
@@ -325,7 +325,7 @@ fn marquer(chemin: &Path, aujourdhui: &Jour) -> R<()> {
     let nom = chemin.to_string_lossy().into_owned();
     let octets = socle::fichiers::octets(chemin).map_err(|e| socle::echec::du_disque(chemin, &e))?;
     let pied = PIED_REEDITE.replace("{}", &aujourdhui.jj_mm_aaaa());
-    let marque = fabrique_pdf::marquage::marquer(&octets, &pied).map_err(|r| documents::fabrique::echec(r).reformuler(|p| format!("{} : {}", nom, p)))?;
+    let marque = fabrique_pdf::marquage::marquer(&octets, &pied).map_err(|r| documents::fabrique::echec(r).reformuler(|p| socle::cite!("{} : {}", nom, p)))?;
     std::fs::write(chemin, marque).map_err(|e| socle::echec::du_disque(chemin, &e))
 }
 
@@ -713,7 +713,7 @@ fn mois_puppetpaie<E>(
             let Some(piece) = sorties.fichier(bulletin.dossier(), &envois::envoi::nom_de_la_piece(bulletin, cle, &etiq)?)? else {
                 // Le dossier ou il se range, tel que la compagnie le voit (`sorties/<mois>/envoi`).
                 let ou = documents::PieceDuMois::Bulletin.dossier().chemin(le_mois);
-                return Err(erreur_operation(format!(
+                return Err(erreur_operation(socle::cite!(
                     "{}, {} : son bulletin n'est pas dans {}/. Un bulletin remis ne se réimprime pas : rien n'est envoyé à sa place.",
                     lib, cle, ou
                 )));
@@ -995,7 +995,7 @@ fn assembler(pages: &[&Page]) -> R<Option<Vec<u8>>> {
         if !textes.contains_key(pg.source.as_path()) {
             textes.insert(pg.source.as_path(), texte_pdf(&pg.source)?);
         }
-        let texte = textes[pg.source.as_path()].get(pg.numero).cloned().ok_or_else(|| erreur(Classe::Manque, socle::fichiers::trop_courte(&format!("la page {} de {}", pg.numero + 1, pg.source.display()))))?;
+        let texte = textes[pg.source.as_path()].get(pg.numero).cloned().ok_or_else(|| erreur(Classe::Manque, socle::fichiers::trop_courte(socle::cite!("la page {} de {}", pg.numero + 1, pg.source.display()))))?;
         // Une page sans texte (un scan) ne se compare pas : elle se garde.
         if !texte.trim().is_empty() && !vues.insert(texte) {
             continue;
@@ -1051,8 +1051,8 @@ pub(crate) fn zip(entrees: &[Entree]) -> R<Vec<u8>> {
         crc.update(&e.octets);
         let somme = crc.sum();
         let mut enc = DeflateEncoder::new(Vec::new(), Compression::default());
-        enc.write_all(&e.octets).map_err(|x| erreur(Classe::Disque, x.to_string()))?;
-        let comprime = enc.finish().map_err(|x| erreur(Classe::Disque, x.to_string()))?;
+        enc.write_all(&e.octets).map_err(|x| erreur(Classe::Disque, socle::forme::PhraseQuiCite::citee(x.to_string())))?;
+        let comprime = enc.finish().map_err(|x| erreur(Classe::Disque, socle::forme::PhraseQuiCite::citee(x.to_string())))?;
         let nom = e.nom.as_bytes();
         let drapeau: u16 = if e.nom.is_ascii() { 0 } else { 0x800 };
         let debut = z.len() as u32;
@@ -1209,7 +1209,7 @@ pub(crate) fn construire<E: RangementDuDossier>(ctx: &Contexte, demande: &Demand
     let cats: Vec<CategorieDeDocument> = CategorieDeDocument::TOUTES.iter().copied().filter(|c| demande.categories.iter().any(|d| d == c)).collect();
     let absents: Vec<&str> = demande.salaries.iter().filter(|s| !ctx.salaries.contains_key(*s)).map(IdSalarie::as_str).collect();
     if !absents.is_empty() {
-        return Err(erreur_operation(format!("Salarié inconnu : {} (les clés de config/salaries.json).", absents.join(", "))));
+        return Err(erreur_operation(socle::cite!("Salarié inconnu : {} (les clés de config/salaries.json).", absents.join(", "))));
     }
     let cles: Vec<IdSalarie> = demande.salaries.iter().cloned().collect();
     let mut d = Dossier {
@@ -1281,7 +1281,7 @@ pub(crate) fn construire<E: RangementDuDossier>(ctx: &Contexte, demande: &Demand
     }
     if d.salaries.is_empty() {
         // `AucunDocument` : une reponse, pas un incident.
-        return Err(erreur(Classe::AucunDocument, format!(
+        return Err(erreur(Classe::AucunDocument, socle::cite!(
             "Aucun document sur la période ({}) pour {}.",
             libelle_de(&p),
             cles.iter().map(|c| ctx.nomme(c)).collect::<Vec<_>>().join(", ")

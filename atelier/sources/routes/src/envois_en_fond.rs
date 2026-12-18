@@ -349,7 +349,7 @@ fn pour_une_lecture(racine: &Path) -> Option<Arc<EnvoisEnFond>> {
             e
         }
         Err(e) => {
-            let dit = e.en_lignes();
+            let dit = e.en_lignes_masquees();
             if notee.as_deref() != Some(dit.as_str()) {
                 compagnie::diagnostic::noter_moteur(&format!("Les envois en fond ne se lisent pas ; la lecture se rend sans eux ({}).", dit));
                 *notee = Some(dit);

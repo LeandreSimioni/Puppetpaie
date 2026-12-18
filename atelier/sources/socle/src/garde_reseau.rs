@@ -162,7 +162,7 @@ pub fn en_essai() -> bool {
 }
 
 fn refus(hote: &str) -> Echec {
-    crate::echec::refus(format!(
+    crate::echec::refus(crate::cite!(
         "Garde-fou des essais ({}) : aucune sortie vers {} ; un essai pose un serveur local, ou nomme un faux mandataire local dans cette variable.",
         VARIABLE, hote
     ))
@@ -174,7 +174,7 @@ const SANS_PRISE: bool = cfg!(target_os = "wasi");
 /// La decision pour une sortie vers `hote`.
 pub fn sortie_vers(hote: &str) -> R<Sortie> {
     if SANS_PRISE {
-        return Err(crate::echec::refus(format!("Dans le navigateur, le logiciel ne se connecte à aucun serveur : rien ne part vers {}.", hote)));
+        return Err(crate::echec::refus(crate::cite!("Dans le navigateur, le logiciel ne se connecte à aucun serveur : rien ne part vers {}.", hote)));
     }
     let Some(valeur) = std::env::var_os(VARIABLE) else { return Ok(Sortie::Libre) };
     if est_locale(hote) {
@@ -241,7 +241,7 @@ pub fn par_l_hote(url: &Url, entetes: &[(&str, &str)], corps: &[u8], delai: std:
     // L'adresse entiere commence par celle du filet, suivie d'un chemin : le schema, l'hote et le port sont ceux du
     // filet, et rien de ce qui suit (`@`, `\`) ne les change pour le navigateur.
     if !url.texte().strip_prefix(FILET.texte()).is_some_and(|reste| reste.starts_with('/')) {
-        return Err(crate::echec::refus(format!("Dans le navigateur, le logiciel ne joint que le serveur de l'éditeur : rien ne part vers {}.", hote)));
+        return Err(crate::echec::refus(crate::cite!("Dans le navigateur, le logiciel ne joint que le serveur de l'éditeur : rien ne part vers {}.", hote)));
     }
     let delai_ms = u64::try_from(delai.as_millis()).map_err(|e| crate::refus!("L'attente d'un envoi au filet ne se dit pas en millisecondes ({}).", e))?;
     let demande = DemandeALHote { adresse: url.texte(), entetes, corps: crate::base64::ecrire(corps), delai_ms };
@@ -276,7 +276,7 @@ pub fn regler(c: ureq::config::ConfigBuilder<ureq::typestate::AgentScope>, url: 
     Ok(match sortie(url)? {
         Sortie::Libre => c,
         Sortie::Locale => c.proxy(None),
-        Sortie::ParLaPorte(p) => c.proxy(Some(ureq::Proxy::new(&p).map_err(|e| crate::echec::refus(format!("{} : mandataire illisible ({}) : {}", VARIABLE, p, e)))?)),
+        Sortie::ParLaPorte(p) => c.proxy(Some(ureq::Proxy::new(&p).map_err(|e| crate::echec::refus(crate::cite!("{} : mandataire illisible ({}) : {}", VARIABLE, p, e)))?)),
     })
 }
 

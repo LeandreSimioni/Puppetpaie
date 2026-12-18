@@ -209,14 +209,14 @@ fn mois_pris(dispo: &BTreeMap<Mois, OrigineDuMois>, quand: &PeriodeDemandee) -> 
         }
         PeriodeDemandee::Mois(m) => {
             if !dispo.contains_key(m) {
-                return Err(RienSurLaPeriode::refus(format!("Aucune paie en {} : aucun engagement ne touche ce mois.", m)));
+                return Err(RienSurLaPeriode::refus(socle::cite!("Aucune paie en {} : aucun engagement ne touche ce mois.", m)));
             }
             Ok(vec![*m])
         }
         PeriodeDemandee::Annee(_) => {
             let pris: Vec<Mois> = dispo.keys().copied().filter(|m| quand.contient(*m)).collect();
             if pris.is_empty() {
-                return Err(RienSurLaPeriode::refus(format!("Aucune paie en {} : aucun engagement ne touche cette année.", quand.nom())));
+                return Err(RienSurLaPeriode::refus(socle::cite!("Aucune paie en {} : aucun engagement ne touche cette année.", quand.nom())));
             }
             Ok(pris)
         }
@@ -231,7 +231,7 @@ fn mois_pris(dispo: &BTreeMap<Mois, OrigineDuMois>, quand: &PeriodeDemandee) -> 
 pub struct RienSurLaPeriode {}
 
 impl RienSurLaPeriode {
-    fn refus(phrase: impl Into<String>) -> socle::echec::Echec {
+    fn refus(phrase: impl Into<socle::forme::PhraseQuiCite>) -> socle::echec::Echec {
         socle::echec::refus_avec(phrase, socle::echec::APart::forme(RienSurLaPeriode {}))
     }
 }
@@ -243,7 +243,7 @@ impl RienSurLaPeriode {
 pub fn charger_mois(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, mois: Mois, departs: &engagement::departs::Departs) -> R<(engagement::saisie::VueDuMois, Vec<Paie>)> {
     engagement::etats::validees_du_mois(ctx, compagnie, mois, departs)
         .map_err(|m| m.reclasser(Classe::Refuse))?
-        .ok_or_else(|| erreur(Classe::Refuse, format!("{} : aucun engagement ne touche ce mois.", mois)))
+        .ok_or_else(|| erreur(Classe::Refuse, socle::cite!("{} : aucun engagement ne touche ce mois.", mois)))
 }
 
 /// Les paies validees d'un mois, lues une fois par export.
@@ -616,7 +616,7 @@ fn ecrit_ou_vide<T: std::fmt::Display>(v: Option<T>) -> String {
 
 /// Le refus d'un regroupement que le livre de paie n'a pas.
 fn regroupement_inconnu(r: Option<RegroupementDEtat>) -> socle::echec::Echec {
-    refus(format!("Regroupement inconnu : « {} ». Les regroupements possibles sont mois, salarie, spectacle.", ecrit_ou_vide(r)))
+    refus(socle::cite!("Regroupement inconnu : « {} ». Les regroupements possibles sont mois, salarie, spectacle.", ecrit_ou_vide(r)))
 }
 
 fn regroupement_lisible(r: RegroupementDEtat) -> &'static str {
@@ -643,7 +643,7 @@ fn coordonnees_de(s: &droit::fiche::ChampsSalarie, coordonnees: bool) -> (Option
 /// disent pas reste vide (`PaieDuMois`) ; aucun numero n'est invente.
 fn lignes_du_mois(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, mois: Mois, coordonnees: bool, departs: &engagement::departs::Departs, porteurs: &engagement::etats::PorteursDesCorrections) -> R<(Vec<LigneLivre>, Vec<String>, bool, Vec<engagement::etats::PaieDeCote>)> {
     if engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.vue_du_mois(mois)?.is_none() && !mois_importes(ctx)?.contains(&mois) && !porteurs.mois_qui_portent(departs).contains(&mois) {
-        return Err(erreur(Classe::Refuse, format!("{} : aucun engagement ne touche ce mois.", mois)));
+        return Err(erreur(Classe::Refuse, socle::cite!("{} : aucun engagement ne touche ce mois.", mois)));
     }
     let engagement::etats::VersesDuMois { paies, de_cote: a_dire } = engagement::etats::verses_du_mois(ctx, compagnie, mois, departs, porteurs).map_err(socle::echec::Echec::refus_du_mois)?;
     let pas = crate::prelevement::du_mois(&paies).map_err(socle::echec::Echec::refus_du_mois)?;
@@ -763,7 +763,7 @@ fn livre_lu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, d: &Demande) -> 
     )?;
     let format = match d.format {
         Some(f @ (FormatDExport::Csv | FormatDExport::Xlsx | FormatDExport::Pdf)) => f,
-        autre => return Err(refus(format!("Format inconnu : « {} ». Les formats possibles sont csv, pdf, xlsx.", ecrit_ou_vide(autre)))),
+        autre => return Err(refus(socle::cite!("Format inconnu : « {} ». Les formats possibles sont csv, pdf, xlsx.", ecrit_ou_vide(autre)))),
     };
     let regroupement = match d.regroupement {
         Some(r @ (RegroupementDEtat::Salarie | RegroupementDEtat::Mois | RegroupementDEtat::Spectacle)) => r,
@@ -858,7 +858,7 @@ fn ecrire_livre(ctx: &Contexte, livre: &LivreDePaie, quand: &PeriodeDemandee) ->
         FormatDExport::Csv => csv_livre(livre),
         FormatDExport::Xlsx => xlsx_livre(livre)?,
         FormatDExport::Pdf => pdf_livre(ctx, livre)?,
-        autre => return Err(refus(format!("Format inconnu : « {} ». Les formats possibles sont csv, pdf, xlsx.", autre))),
+        autre => return Err(refus(socle::cite!("Format inconnu : « {} ». Les formats possibles sont csv, pdf, xlsx.", autre))),
     };
     let groupe = const { NomDeFichier::du_moteur("-") }.suivi_de(&livre.regroupement.nom());
     let groupe = match livre.coordonnees {
@@ -1479,7 +1479,7 @@ pub fn etat_des_virements(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         avert.push("Remplir le nom d'usage (fiche Employeur) : sans lui, les virements n'ont pas de motif.".to_string());
     }
     if let Some(e) = motif_refuse {
-        avert.push(e.phrase);
+        avert.push(e.phrase.dite());
     }
     avert.extend(sans_date);
     let mut t = Tableau::nouveau(EtatDExport::EtatDesVirements, "État des virements de salaires", p.libelle.clone());
@@ -1770,10 +1770,11 @@ pub fn heures_et_cachets(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     // Des paies que l'etat ne compte pas encore (`PaieDeCote`) : il repond, vide s'il le faut, et dit pourquoi. Rien du
     // tout sur la periode : l'apercu le montre, vide, et le dit ; seul le fichier, qui n'aurait rien a porter, se refuse.
     let rien = lignes.is_empty() && lecture.avertissements().is_empty();
-    let vide = format!("Aucun contrat validé sur la période ({}).", p.libelle);
+    let vide = socle::cite!("Aucun contrat validé sur la période ({}).", p.libelle);
     if rien && d.ecrire {
         return Err(refus(vide));
     }
+    let vide = vide.dite();
     let mut t = Tableau::nouveau(EtatDExport::HeuresEtCachets, "Heures et cachets (annexes 8 et 10)", p.libelle.clone());
     if rien {
         t.avertissements.push(vide);

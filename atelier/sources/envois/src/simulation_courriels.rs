@@ -562,7 +562,7 @@ impl Courriel for BoiteQuiRepond {
     }
 
     fn message_brut(&mut self, identifiant: &str) -> R<Vec<u8>> {
-        self.reponses.get(identifiant).cloned().ok_or_else(|| erreur(Classe::Courriel, format!("Message {} introuvable.", identifiant)))
+        self.reponses.get(identifiant).cloned().ok_or_else(|| erreur(Classe::Courriel, socle::cite!("Message {} introuvable.", identifiant)))
     }
 
     fn fermer(&mut self) -> R<()> {

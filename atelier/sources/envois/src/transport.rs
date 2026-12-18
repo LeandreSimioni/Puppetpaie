@@ -11,6 +11,7 @@
 
 use droit::fiche::Lue as _;
 use socle::echec::{Classe, Echec};
+use socle::forme::PhraseQuiCite;
 use socle::garde_reseau::Url;
 use socle::grandeurs::Octets;
 use std::io::Read;
@@ -121,12 +122,12 @@ fn dire(faisait: CeQuOnFaisait, classe_du_statut: Classe, url: &Url, p: Panne, r
         Panne::Reseau(r) => {
             let phrase = match faisait {
                 // La connexion a pu se rompre apres l'envoi (`panne_de` : ureq ne dit pas a quel moment).
-                CeQuOnFaisait::Deposer(c) => format!(
+                CeQuOnFaisait::Deposer(c) => socle::cite!(
                     "{} injoignable pendant le dépôt : vérifier la connexion internet. {} a pu partir avant la coupure : regarder ce que le relevé des retours en dit avant toute autre chose.",
                     qui,
                     majuscule(c.declaration())
                 ),
-                _ => format!("{} injoignable : vérifier la connexion internet ; nouvel essai plus tard.", qui),
+                _ => socle::cite!("{} injoignable : vérifier la connexion internet ; nouvel essai plus tard.", qui),
             };
             (Some(classe_du_statut), phrase, format!("Reseau injoignable pour {} : {}", sans_secret(url.texte()), r), repondu)
         }
@@ -135,14 +136,14 @@ fn dire(faisait: CeQuOnFaisait, classe_du_statut: Classe, url: &Url, p: Panne, r
                 (CeQuOnFaisait::Deposer(c), Some(Classe::DelaiDepasse)) => peut_etre_recue(qui, "n'a pas répondu à temps au dépôt", c),
                 (CeQuOnFaisait::Deposer(c), Some(Classe::Reseau)) => peut_etre_recue(qui, "a coupé sa réponse au dépôt", c),
                 (CeQuOnFaisait::Deposer(c), _) => peut_etre_recue(qui, "a rendu au dépôt une réponse que le logiciel ne lit pas", c),
-                (_, Some(Classe::DelaiDepasse)) => format!("{} n'a pas répondu à temps : nouvel essai plus tard.", qui),
-                (_, Some(Classe::Reseau)) => format!("{} a coupé sa réponse en chemin : nouvel essai plus tard.", qui),
-                _ => format!("{} a rendu une réponse que le logiciel ne lit pas : nouvel essai plus tard.", qui),
+                (_, Some(Classe::DelaiDepasse)) => socle::cite!("{} n'a pas répondu à temps : nouvel essai plus tard.", qui),
+                (_, Some(Classe::Reseau)) => socle::cite!("{} a coupé sa réponse en chemin : nouvel essai plus tard.", qui),
+                _ => socle::cite!("{} a rendu une réponse que le logiciel ne lit pas : nouvel essai plus tard.", qui),
             };
             (e.classe, phrase, format!("{} : {}", sans_secret(url.texte()), e.phrase), repondu)
         }
     };
-    let ne = socle::echec::noter_et(classe, detail.as_str());
+    let ne = socle::echec::noter_et(classe, PhraseQuiCite::citee(detail.clone()));
     let a_part = socle::echec::APart::forme(socle::echec::PanneDUnTiers { detail: Some(detail), statut: code.map(|c| c.as_u16()) });
     EchecApi { echec: Echec { phrase, a_part: Some(a_part), ..ne } }
 }
@@ -151,49 +152,49 @@ fn dire(faisait: CeQuOnFaisait, classe_du_statut: Classe, url: &Url, p: Panne, r
 /// (l. 5191-5232), que l'API DPAE reprend (`deposer-dsn`, guide d'implementation de l'API DPAE) ; pour Google, de
 /// « Resolve errors » (`atelier/reference/sources/google-drive-api/google-drive-api-gerer-les-erreurs-20261020.txt` :
 /// 401, l. 549-573 : rafraichir le jeton, sinon refaire l'autorisation).
-fn phrase_du_statut_dite(faisait: CeQuOnFaisait, code: http::StatusCode, motifs: &[String]) -> String {
+fn phrase_du_statut_dite(faisait: CeQuOnFaisait, code: http::StatusCode, motifs: &[String]) -> PhraseQuiCite {
     use http::StatusCode as S;
     let qui = faisait.qui();
-    let espacer = || format!("{} demande d'espacer les appels : nouvel essai plus tard.", qui);
+    let espacer = || socle::cite!("{} demande d'espacer les appels : nouvel essai plus tard.", qui);
     match faisait {
         // Authentification : 401 erreur d'authentification, 403 compte bloque apres des tentatives infructueuses, 422
         // parametres invalides (dont les contraintes de format de net-entreprises).
         CeQuOnFaisait::Identifier(_) => match code {
-            S::UNAUTHORIZED => format!("{} a refusé l'identification : vérifier les accès dans Configuration › Mots de passe.", qui),
-            S::FORBIDDEN => format!("{} refuse l'accès : le compte est peut-être bloqué un temps après trop d'essais. Attendre, puis réessayer.", qui),
-            S::UNPROCESSABLE_ENTITY => format!("{} refuse les identifiants envoyés : vérifier le compte (SIRET, nom, prénom sans accent) et son mot de passe dans Configuration › Mots de passe.", qui),
+            S::UNAUTHORIZED => socle::cite!("{} a refusé l'identification : vérifier les accès dans Configuration › Mots de passe.", qui),
+            S::FORBIDDEN => socle::cite!("{} refuse l'accès : le compte est peut-être bloqué un temps après trop d'essais. Attendre, puis réessayer.", qui),
+            S::UNPROCESSABLE_ENTITY => socle::cite!("{} refuse les identifiants envoyés : vérifier le compte (SIRET, nom, prénom sans accent) et son mot de passe dans Configuration › Mots de passe.", qui),
             S::TOO_MANY_REQUESTS => espacer(),
-            _ => format!("{} n'a pas répondu comme attendu : le service est peut-être indisponible, ou les accès ne conviennent plus. Réessayer plus tard ; si cela dure, vérifier les accès dans Configuration › Mots de passe.", qui),
+            _ => socle::cite!("{} n'a pas répondu comme attendu : le service est peut-être indisponible, ou les accès ne conviennent plus. Réessayer plus tard ; si cela dure, vérifier les accès dans Configuration › Mots de passe.", qui),
         },
         // Consultation et telechargement : 401 jeton invalide, ou declarant pas encore inscrit (« attendre J+1 ») ; 403
         // une declaration que ce compte n'a pas deposee ; 422 parametres invalides ; 429 les contraintes de consultation.
         CeQuOnFaisait::Relever(_) => match code {
-            S::UNAUTHORIZED => format!("{} a refusé la consultation : la session n'est plus valable, ou le compte n'est inscrit à ce service que depuis aujourd'hui (il l'est le lendemain). Nouvel essai plus tard.", qui),
-            S::FORBIDDEN => format!("{} refuse l'accès : ce qui est demandé porte sur une déclaration que ce compte n'a pas déposée.", qui),
-            S::UNPROCESSABLE_ENTITY => format!("{} juge la demande de consultation invalide : nouvel essai plus tard.", qui),
+            S::UNAUTHORIZED => socle::cite!("{} a refusé la consultation : la session n'est plus valable, ou le compte n'est inscrit à ce service que depuis aujourd'hui (il l'est le lendemain). Nouvel essai plus tard.", qui),
+            S::FORBIDDEN => socle::cite!("{} refuse l'accès : ce qui est demandé porte sur une déclaration que ce compte n'a pas déposée.", qui),
+            S::UNPROCESSABLE_ENTITY => socle::cite!("{} juge la demande de consultation invalide : nouvel essai plus tard.", qui),
             S::TOO_MANY_REQUESTS => espacer(),
-            _ => format!("{} n'a pas répondu comme attendu : le service est peut-être indisponible. Nouvel essai plus tard.", qui),
+            _ => socle::cite!("{} n'a pas répondu comme attendu : le service est peut-être indisponible. Nouvel essai plus tard.", qui),
         },
         // Depot : 401 jeton invalide, ou declarant pas encore inscrit ; 422 l'avis de rejet (§ 3.2.2, l. 1336-1365) ;
         // une erreur du service (5xx) ne dit pas si la declaration a ete recue.
         CeQuOnFaisait::Deposer(c) => match code {
-            S::UNPROCESSABLE_ENTITY if motifs.is_empty() => format!("{} a rejeté {} (avis de rejet) : {}", qui, c.declaration(), c.ou_se_relit_l_avis_de_rejet()),
-            S::UNPROCESSABLE_ENTITY => format!("{} a rejeté {} (avis de rejet) : {}", qui, c.declaration(), motifs.join(" ; ")),
-            S::UNAUTHORIZED => format!("{} a refusé le dépôt : la session n'est plus valable, ou le compte n'est inscrit à ce service que depuis aujourd'hui (il l'est le lendemain). Nouvel essai plus tard.", qui),
+            S::UNPROCESSABLE_ENTITY if motifs.is_empty() => socle::cite!("{} a rejeté {} (avis de rejet) : {}", qui, c.declaration(), c.ou_se_relit_l_avis_de_rejet()),
+            S::UNPROCESSABLE_ENTITY => socle::cite!("{} a rejeté {} (avis de rejet) : {}", qui, c.declaration(), motifs.join(" ; ")),
+            S::UNAUTHORIZED => socle::cite!("{} a refusé le dépôt : la session n'est plus valable, ou le compte n'est inscrit à ce service que depuis aujourd'hui (il l'est le lendemain). Nouvel essai plus tard.", qui),
             serveur if serveur.is_server_error() => peut_etre_recue(qui, "a répondu au dépôt par une erreur de son service", c),
             // 404 « peut aussi signaler une interruption de service » (`MESSAGES`, guide § 8) ; 429, les contraintes
             // d'appel. Tout autre refus (400, 403, 406, 415…) est sur : la demande n'est pas acceptee telle quelle.
-            S::NOT_FOUND => format!("{} a refusé le dépôt : le service est peut-être indisponible. Nouvel essai plus tard.", qui),
+            S::NOT_FOUND => socle::cite!("{} a refusé le dépôt : le service est peut-être indisponible. Nouvel essai plus tard.", qui),
             S::TOO_MANY_REQUESTS => espacer(),
-            _ => format!("{} a refusé le dépôt tel qu'il est parti : {} n'est pas reçue. Le refus part chez l'éditeur du logiciel.", qui, c.declaration()),
+            _ => socle::cite!("{} a refusé le dépôt tel qu'il est parti : {} n'est pas reçue. Le refus part chez l'éditeur du logiciel.", qui, c.declaration()),
         },
         CeQuOnFaisait::Sauvegarder => match code {
-            S::UNAUTHORIZED => "Google ne reconnaît plus l'autorisation du logiciel : lier de nouveau le Drive (Configuration › Mots de passe).".to_string(),
-            S::FORBIDDEN => "Google refuse cette action sur le Drive : nouvel essai plus tard ; si cela dure, lier de nouveau le Drive (Configuration › Mots de passe).".to_string(),
+            S::UNAUTHORIZED => "Google ne reconnaît plus l'autorisation du logiciel : lier de nouveau le Drive (Configuration › Mots de passe).".into(),
+            S::FORBIDDEN => "Google refuse cette action sur le Drive : nouvel essai plus tard ; si cela dure, lier de nouveau le Drive (Configuration › Mots de passe).".into(),
             S::TOO_MANY_REQUESTS => espacer(),
-            _ => "Google n'a pas répondu comme attendu : nouvel essai plus tard.".to_string(),
+            _ => "Google n'a pas répondu comme attendu : nouvel essai plus tard.".into(),
         },
-        CeQuOnFaisait::LierGoogle => "Google n'a pas accepté la liaison du compte : recommencer plus tard.".to_string(),
+        CeQuOnFaisait::LierGoogle => "Google n'a pas accepté la liaison du compte : recommencer plus tard.".into(),
     }
 }
 
@@ -204,8 +205,8 @@ fn phrase_du_statut_dite(faisait: CeQuOnFaisait, code: http::StatusCode, motifs:
 /// de la meme embauche est rejetee en doublon (`atelier/reference/norme-dpae/5491-API-DPAE-Fonctionnement.pdf`, p. 6 et
 /// 9). Ce que le releve dira d'un depot sans reponse, aucun texte ne l'ecrit : INFERENCE, de ce que ces retours se
 /// relisent.
-fn peut_etre_recue(qui: &str, quoi: &str, c: crate::releve_retours::CanalDesRetours) -> String {
-    format!("{} {} : {} a peut-être été reçue. Attendre ce que le relevé des retours en dit avant toute autre chose.", qui, quoi, c.declaration())
+fn peut_etre_recue(qui: &str, quoi: &str, c: crate::releve_retours::CanalDesRetours) -> PhraseQuiCite {
+    socle::cite!("{} {} : {} a peut-être été reçue. Attendre ce que le relevé des retours en dit avant toute autre chose.", qui, quoi, c.declaration())
 }
 
 /// Le texte avec sa premiere lettre en capitale.
@@ -262,7 +263,7 @@ pub enum Panne {
 
 impl Panne {
     #[track_caller]
-    fn brute(classe: Classe, message: impl Into<String>) -> Panne {
+    fn brute(classe: Classe, message: impl Into<PhraseQuiCite>) -> Panne {
         Panne::Brute(socle::echec::erreur(classe, message))
     }
 }
@@ -276,7 +277,7 @@ pub struct EchecApi {
 
 impl EchecApi {
     #[track_caller]
-    fn nouveau(classe: Classe, erreur: String) -> EchecApi {
+    fn nouveau(classe: Classe, erreur: PhraseQuiCite) -> EchecApi {
         EchecApi { echec: socle::echec::erreur(classe, erreur) }
     }
 
@@ -317,7 +318,7 @@ impl From<Echec> for EchecApi {
 /// a dit du reseau, ou son statut.
 fn phrase_brute(p: Panne) -> String {
     match p {
-        Panne::Brute(e) => e.phrase,
+        Panne::Brute(e) => e.phrase.dite(),
         Panne::Reseau(r) => r,
         Panne::Statut { code, .. } => format!("HTTP {}", code.as_str()),
     }
@@ -373,7 +374,7 @@ fn horodatage(m: socle::paris::Moment) -> String {
 /// le logiciel ne lit pas »), et ce n'est pas une panne de passage (`suites::panne_de_passage`) : le detail part chez
 /// l'editeur.
 #[track_caller]
-fn mal_formee(message: impl Into<String>) -> Panne {
+fn mal_formee(message: impl Into<PhraseQuiCite>) -> Panne {
     Panne::brute(Classe::Illisible, message)
 }
 
@@ -389,7 +390,7 @@ pub fn gunzip(donnees: &[u8]) -> Result<Vec<u8>, Panne> {
         }
         if reste.len() < 2 || reste[0] != 0x1f || reste[1] != 0x8b {
             let debut: Vec<String> = reste.iter().take(2).map(|o| format!("{:02x}", o)).collect();
-            return Err(mal_formee(format!("réponse attendue en gzip, elle commence par {}", debut.join(" "))));
+            return Err(mal_formee(socle::cite!("réponse attendue en gzip, elle commence par {}", debut.join(" "))));
         }
         let mut pos = 2;
         let lire = |pos: &mut usize, n: usize| -> Result<(), Panne> {
@@ -441,7 +442,7 @@ pub fn gunzip(donnees: &[u8]) -> Result<Vec<u8>, Panne> {
             membre.reserve(32 * 1024);
             let st = d
                 .decompress_vec(&en_entree[avant_in..], &mut membre, flate2::FlushDecompress::None)
-                .map_err(|e| mal_formee(format!("réponse gzip illisible : {}", e)))?;
+                .map_err(|e| mal_formee(socle::cite!("réponse gzip illisible : {}", e)))?;
             if st == flate2::Status::StreamEnd {
                 break;
             }
@@ -529,10 +530,10 @@ fn panne_de(e: ureq::Error, https: bool) -> Panne {
             K::TimedOut if io.raw_os_error().is_none() => Panne::Reseau("timed out".into()),
             _ => Panne::Reseau(errno_texte(&io)),
         },
-        Error::Protocol(p) => mal_formee(p.to_string()),
+        Error::Protocol(p) => mal_formee(PhraseQuiCite::citee(p.to_string())),
         Error::Rustls(r) => Panne::Reseau(format!("[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: {}", r)),
         Error::Tls(t) => Panne::Reseau(format!("[SSL] {}", t)),
-        Error::BadUri(u) => Panne::brute(Classe::Illisible, format!("unknown url type: {:?}", u)),
+        Error::BadUri(u) => Panne::brute(Classe::Illisible, socle::cite!("unknown url type: {:?}", u)),
         autre => Panne::Reseau(autre.to_string()),
     }
 }
@@ -602,7 +603,7 @@ fn agent(delai: Duration, echeance: Option<std::time::Instant>, url: &Url) -> Re
     if tls {
         c = c.tls_config(ureq::tls::TlsConfig::builder().root_certs(ureq::tls::RootCerts::PlatformVerifier).build());
     }
-    let c = socle::garde_reseau::regler(c, url).map_err(|e| Panne::Reseau(e.phrase))?;
+    let c = socle::garde_reseau::regler(c, url).map_err(|e| Panne::Reseau(e.phrase.dite()))?;
     Ok(c.build().into())
 }
 
@@ -633,7 +634,7 @@ fn lire_corps(corps: ureq::Body, delai: Duration, echeance: Option<std::time::In
         }
     });
     if let Err(e) = lecteur {
-        return Err(Panne::brute(Classe::Reseau, format!("Le fil qui lit la réponse ne démarre pas : {}", e)));
+        return Err(Panne::brute(Classe::Reseau, socle::cite!("Le fil qui lit la réponse ne démarre pas : {}", e)));
     }
     let mut tout = Vec::new();
     loop {
@@ -646,7 +647,7 @@ fn lire_corps(corps: ureq::Body, delai: Duration, echeance: Option<std::time::In
             Ok(Ok(m)) => tout.extend_from_slice(&m),
             Ok(Err(e)) => {
                 if matches!(e.kind(), std::io::ErrorKind::ConnectionReset | std::io::ErrorKind::ConnectionAborted) {
-                    return Err(Panne::brute(Classe::Reseau, errno_texte(&e)));
+                    return Err(Panne::brute(Classe::Reseau, PhraseQuiCite::citee(errno_texte(&e))));
                 }
                 return Err(coupee(tout.len(), attendu));
             }
@@ -662,7 +663,7 @@ fn coupee(lus: usize, attendu: Option<Octets>) -> Panne {
         Some(a) if a > Octets::de_longueur(lus) => format!("IncompleteRead({} bytes read, {} more expected)", lus, a.en_usize() - lus),
         _ => format!("IncompleteRead({} bytes read)", lus),
     };
-    Panne::brute(Classe::Reseau, message)
+    Panne::brute(Classe::Reseau, PhraseQuiCite::citee(message))
 }
 
 /// L'adresse d'un `Location` de redirection (une reponse du tiers), lue depuis l'adresse demandée ; une adresse qui ne
@@ -814,9 +815,9 @@ fn sur_le_reseau(r: &Requete) -> Result<(Vec<u8>, Entetes), Panne> {
         let rep = if post {
             // Un POST sans donnees part avec un corps vide.
             let corps: Vec<u8> = donnees.into_iter().flatten().copied().collect();
-            ag.run(b.body(corps).map_err(|e| Panne::brute(Classe::Illisible, e.to_string()))?)
+            ag.run(b.body(corps).map_err(|e| Panne::brute(Classe::Illisible, PhraseQuiCite::citee(e.to_string())))?)
         } else {
-            ag.run(b.body(()).map_err(|e| Panne::brute(Classe::Illisible, e.to_string()))?)
+            ag.run(b.body(()).map_err(|e| Panne::brute(Classe::Illisible, PhraseQuiCite::citee(e.to_string())))?)
         }
         .map_err(|e| panne_de(e, https))?;
         let (parts, corps) = rep.into_parts();
@@ -825,13 +826,13 @@ fn sur_le_reseau(r: &Requete) -> Result<(Vec<u8>, Entetes), Panne> {
         // Une redirection dont l'adresse n'est pas de l'ASCII : le tiers a mal repondu.
         let loc = match (suite, parts.headers.get(http::header::LOCATION)) {
             (true, Some(v)) => Some(
-                v.to_str().map_err(|e| Panne::brute(Classe::Illisible, format!("HTTP {} : adresse de redirection illisible ({})", code, e)))?.to_string(),
+                v.to_str().map_err(|e| Panne::brute(Classe::Illisible, socle::cite!("HTTP {} : adresse de redirection illisible ({})", code, e)))?.to_string(),
             ),
             _ => None,
         };
         match (suite, loc) {
             (true, Some(l)) => {
-                url = joindre(&url, &l).map_err(|e| Panne::brute(Classe::Illisible, format!("HTTP {} : adresse de redirection illisible ({})", code, e.phrase)))?;
+                url = joindre(&url, &l).map_err(|e| Panne::brute(Classe::Illisible, socle::cite!("HTTP {} : adresse de redirection illisible (", code).puis(e.phrase).puis_mots(")")))?;
                 if post {
                     post = false;
                     methode = None;
@@ -976,7 +977,7 @@ pub fn authentifier(a: &Authentification) -> Result<Session, EchecApi> {
         _ => {
             return Err(EchecApi::nouveau(
                 Classe::Organisme,
-                format!("Le mot de passe de {} n'est pas posé : le poser dans Configuration › Mots de passe. Rien n'est parti.", a.canal.service_du_mot_de_passe()),
+                socle::cite!("Le mot de passe de {} n'est pas posé : le poser dans Configuration › Mots de passe. Rien n'est parti.", a.canal.service_du_mot_de_passe()),
             ))
         }
     };
@@ -984,7 +985,7 @@ pub fn authentifier(a: &Authentification) -> Result<Session, EchecApi> {
     let (Some(siret), Some(nom), Some(prenom)) = (&decl.siret, &decl.nom, &decl.prenom) else {
         return Err(EchecApi::nouveau(
             Classe::Organisme,
-            format!(
+            socle::cite!(
                 "Le compte qui se connecte est incomplet, il manque {} : ceux du compte ouvert pour ce service, sans accent. Rien n'est parti.",
                 decl.manquants().join(", ")
             ),

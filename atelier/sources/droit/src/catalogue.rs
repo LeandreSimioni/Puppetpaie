@@ -593,7 +593,7 @@ impl Rubrique {
 /// Le refus d'une rubrique qui ne se construit pas : la phrase, et ce qui ne va pas a part.
 #[track_caller]
 fn mal_decrite(code: &CodeDeRubrique, detail: String) -> socle::echec::Echec {
-    socle::echec::refus_avec(format!("La rubrique {} est mal décrite : le signaler au développeur.", repr(code.as_str())),Lieu { detail: Some(detail), ..Lieu::default() })
+    socle::echec::refus_avec(socle::cite!("La rubrique {} est mal décrite : le signaler au développeur.", repr(code.as_str())),Lieu { detail: Some(detail), ..Lieu::default() })
 }
 
 /// `rubriques-base.json`, entier : ses notes, les annexes VIII et X, les rubriques livrees (chacune une fiche que la
@@ -821,7 +821,7 @@ fn les_rubriques_livrees_se_tiennent() {
 fn verifiee(b: &Base) -> R<()> {
     let faute = |cle: &str, detail: String| {
         socle::echec::refus_avec(
-            "Les rubriques livrées avec le logiciel (rubriques-base.json) sont mal décrites : le signaler au développeur.".to_string(),
+            "Les rubriques livrées avec le logiciel (rubriques-base.json) sont mal décrites : le signaler au développeur.",
             socle::echec::Lieu { fichier: Some(RUBRIQUES_BASE), cle: Some(cle.into()), detail: Some(detail), ..Default::default() },
         )
     };
@@ -848,7 +848,7 @@ fn verifiee(b: &Base) -> R<()> {
     let du_calcul: Vec<&str> = codes.iter().map(CodeDeRubrique::as_str).collect();
     if rangees.len() != du_calcul.len() || !rangees.iter().all(|c| du_calcul.contains(c)) {
         return Err(socle::echec::refus_avec(
-            "Les rubriques d'un salarié au mois ne sont pas celles que son calcul compose : le signaler au développeur.".to_string(),
+            "Les rubriques d'un salarié au mois ne sont pas celles que son calcul compose : le signaler au développeur.",
             socle::echec::Lieu {
                 fichier: Some(RUBRIQUES_BASE),
                 cle: Some("au_mois".into()),
@@ -1291,19 +1291,19 @@ pub fn code_54(r: &Rubrique, genre: Option<AutreElementDeRevenuBrut>) -> R<Optio
     let Some(code) = r.dsn_autres_bruts else { return Ok(None) };
     let Some(genre) = genre else {
         if code.avantage_en_nature() {
-            return Err(socle::echec::a_la_cle(&format!("La ligne « {} » ne dit pas le genre de l'avantage en nature : le choisir dans la liste.", r.libelle), "genre", String::new()));
+            return Err(socle::echec::a_la_cle(socle::cite!("La ligne « {} » ne dit pas le genre de l'avantage en nature : le choisir dans la liste.", r.libelle), "genre", String::new()));
         }
         return Ok(Some(code));
     };
     if !code.avantage_en_nature() {
-        return Err(socle::echec::a_la_cle(&format!("La ligne « {} » dit le genre d'un avantage en nature, et ce n'en est pas un : retirer ce genre.", r.libelle), "genre", repr_texte(genre.code())));
+        return Err(socle::echec::a_la_cle(socle::cite!("La ligne « {} » dit le genre d'un avantage en nature, et ce n'en est pas un : retirer ce genre.", r.libelle), "genre", repr_texte(genre.code())));
     }
     if genre.avantage_en_nature() {
         return Ok(Some(genre));
     }
     let avantages: Vec<AutreElementDeRevenuBrut> = AutreElementDeRevenuBrut::TOUS.iter().copied().filter(|a| a.avantage_en_nature()).collect();
     Err(socle::echec::a_la_cle(
-        &format!("La ligne « {} » porte un genre d'avantage en nature inconnu : le choisir dans la liste.", r.libelle),
+        socle::cite!("La ligne « {} » porte un genre d'avantage en nature inconnu : le choisir dans la liste.", r.libelle),
         "genre",
         format!("{} ; connus : {}", repr_texte(genre.code()), avantages.iter().map(|a| a.code()).collect::<Vec<_>>().join(", ")),
     ))

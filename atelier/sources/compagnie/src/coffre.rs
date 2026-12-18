@@ -223,7 +223,7 @@ impl Usage {
         match usage {
             CONSULTATION => Ok(Usage::Consultation),
             DEPOT => Ok(Usage::Depot),
-            _ => Err(refus(format!(
+            _ => Err(refus(socle::cite!(
                 "usage doit valoir {} ou {}. Lire un secret sans dire pourquoi n'est pas permis.",
                 repr_chaine(CONSULTATION),
                 repr_chaine(DEPOT)
@@ -238,13 +238,13 @@ use socle::echec::{erreur as echec, Lieu, Echec, R};
 
 /// `Coffre` : le coffre refuse, la phrase est ecrite pour etre lue.
 #[track_caller]
-fn refus(message: impl Into<String>) -> Echec {
+fn refus(message: impl Into<socle::forme::PhraseQuiCite>) -> Echec {
     echec(Classe::Coffre, message)
 }
 
 /// Le refus du coffre, son chemin a part.
 #[track_caller]
-fn refus_a(message: impl Into<String>, p: &Path) -> Echec {
+fn refus_a(message: impl Into<socle::forme::PhraseQuiCite>, p: &Path) -> Echec {
     Echec { a_part: Some(Lieu { chemin: Some(affiche(p)), ..Lieu::default() }.into()), ..refus(message) }
 }
 
@@ -396,7 +396,7 @@ pub fn d64(t: &str) -> R<Vec<u8>> {
         0 => Ok(sortie),
         1 => Err(echec(
             Classe::Illisible,
-            format!(
+            socle::cite!(
                 "base64 illisible : {} caracteres utiles, un de plus qu'un multiple de 4",
                 sortie.len() / 3 * 4 + 1
             ),
@@ -468,7 +468,7 @@ fn permissions(_: &Path, _: u32) -> R<()> {
 
 fn aleas(n: usize) -> R<Vec<u8>> {
     let mut o = vec![0u8; n];
-    getrandom::fill(&mut o).map_err(|e| echec(Classe::Disque, format!("pas d'alea du systeme : {}", e)))?;
+    getrandom::fill(&mut o).map_err(|e| echec(Classe::Disque, socle::cite!("pas d'alea du systeme : {}", e)))?;
     Ok(o)
 }
 
@@ -493,7 +493,7 @@ pub fn sceller(cle: &[u8], clair: &[u8], aad: &[u8]) -> R<Vec<u8>> {
 pub fn desceller(cle: &[u8], scelle: &[u8], aad: &[u8]) -> R<Vec<u8>> {
     let b = boite(cle)?;
     if scelle.len() < 13 {
-        return Err(refus(format!("Scelle tronque : {} octets.", scelle.len())));
+        return Err(refus(socle::cite!("Scelle tronque : {} octets.", scelle.len())));
     }
     b.decrypt(Nonce::from_slice(&scelle[..12]), Payload { msg: &scelle[12..], aad }).map_err(|_| {
         refus(
@@ -513,7 +513,7 @@ fn aad_fiches(fiches: &BTreeMap<String, FichePosee>) -> Vec<u8> {
 /// verifies avant la derivation, memoire comprise (`SCRYPT_MAXMEM`).
 pub fn deriver(motdepasse: &Secret, kdf: &Kdf) -> R<Vec<u8>> {
     if kdf.algo != "scrypt" {
-        return Err(refus(format!("Ce coffre dit avoir ete ferme par {}, que cette version ne sait pas ouvrir.", repr_chaine(&kdf.algo))));
+        return Err(refus(socle::cite!("Ce coffre dit avoir ete ferme par {}, que cette version ne sait pas ouvrir.", repr_chaine(&kdf.algo))));
     }
     let sel = d64(&kdf.sel)?;
     let parametres = ParametresDuCoffre::lus(kdf)?;
@@ -904,7 +904,7 @@ impl Coffre {
         }
         let (maitresse, _) = self.ouvrir_ou_lever(None)?;
         let clair = desceller(&maitresse, donnees, description.as_bytes())
-            .map_err(|e| e.reformuler(|m| format!("{} Ce fichier a ete scelle par un autre coffre : il faut reposer ce qu'il contenait.", m)))?;
+            .map_err(|e| e.reformuler(|m| socle::cite!("{} Ce fichier a ete scelle par un autre coffre : il faut reposer ce qu'il contenait.", m)))?;
         Ok(Deprotege { clair, rescelle: None })
     }
 
@@ -948,7 +948,7 @@ fn cle_dans(p: &Path, creer: bool) -> R<Option<Vec<u8>>> {
         if existe(&p)? {
             let cle = lire_cle_posee(&p)?;
             if cle.len() != 32 {
-                return Err(refus(format!(
+                return Err(refus(socle::cite!(
                     "La cle {} fait {} octets au lieu de 32 : elle est abimee. La \
                      supprimer, puis retaper le mot de passe du logiciel.",
                     affiche(&p),
@@ -996,7 +996,7 @@ impl Coffre {
         }
         let brut = lire_octets(&p)?;
         let lu = match std::str::from_utf8(&brut) {
-            Ok(t) => socle::forme::lire_texte::<Contenu>(t, "Le coffre ne se lit pas.").map_err(|m| m.phrase),
+            Ok(t) => socle::forme::lire_texte::<Contenu>(t, "Le coffre ne se lit pas.").map_err(|m| m.phrase.masquee()),
             Err(e) => Err(e.to_string()),
         };
         match lu {
@@ -1168,7 +1168,7 @@ impl Coffre {
         }
         let longueur = motdepasse.chars().count();
         if longueur < LONGUEUR_MINIMALE {
-            return Err(refus(format!(
+            return Err(refus(socle::cite!(
                 "Mot de passe de {} caractere(s) : c'est trop court pour un compte \
                  d'organisme, et c'est presque toujours le signe que la saisie \
                  masquee n'a pas tout capture. Rien n'a ete pose.\n\
@@ -1186,7 +1186,7 @@ impl Coffre {
                 Some(_) => None,
             };
             if let Some(manque) = manque {
-                return Err(refus(format!(
+                return Err(refus(socle::cite!(
                     "Ce service se pose avec l'adresse de la boite (compte@domaine) : \
                      {}. Rien n'a ete pose.",
                     manque
@@ -1288,7 +1288,7 @@ impl Coffre {
         }
         let Some(maitresse) = self.ouvrir(&contenu, ouverture)? else {
             if ouverture.is_some_and(|o| !o.devoiler().is_empty()) || mot_de_passe_tape().is_some() {
-                return Err(refus_a(format!("Le secret {} est dans le coffre, mais le mot de passe du logiciel donné ne l'ouvre pas.", nom), &self.chemin()));
+                return Err(refus_a(socle::cite!("Le secret {} est dans le coffre, mais le mot de passe du logiciel donné ne l'ouvre pas.", nom), &self.chemin()));
             }
             return Err(self.refus_ferme());
         };
@@ -1329,7 +1329,7 @@ impl Coffre {
     /// seance ne le tiennent ouvert ; sans coffre, le mot de passe le cree.
     pub fn poser_ouverture(&self, motdepasse: &Secret, ancien: Option<&Secret>) -> R<PathBuf> {
         if strip(motdepasse.devoiler()).chars().count() < LONGUEUR_MINIMALE_LOGICIEL {
-            return Err(refus(format!(
+            return Err(refus(socle::cite!(
                 "Mot de passe du logiciel trop court : {} caracteres au moins. \
                  Il n'est plus seulement un oui ou non depuis le 20/09/2026 -- il \
                  ouvre le coffre sur une machine qui n'a pas sa cle, donc qui \
@@ -1425,7 +1425,7 @@ impl Coffre {
         };
         let clair = match lire_octets(&p).and_then(|o| desceller(&cle, &o, AAD_GARDEE)) {
             Ok(c) => c,
-            Err(x) if x.classe == Some(Classe::Coffre) => return Err(illisible(x.phrase)),
+            Err(x) if x.classe == Some(Classe::Coffre) => return Err(illisible(x.phrase.masquee())),
             Err(x) => return Err(x),
         };
         let texte = String::from_utf8(clair).map_err(|e| illisible(e.to_string()))?;
@@ -1488,5 +1488,5 @@ pub fn service_connu(service: &str) -> R<&'static Service> {
     }
     let mut noms: Vec<&str> = SERVICES.iter().map(|s| s.nom).collect();
     noms.sort_unstable();
-    Err(refus(format!("Service inconnu : {}. Connus : {}.", repr_chaine(service), noms.join(", "))))
+    Err(refus(socle::cite!("Service inconnu : {}. Connus : {}.", repr_chaine(service), noms.join(", "))))
 }

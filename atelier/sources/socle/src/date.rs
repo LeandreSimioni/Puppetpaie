@@ -442,7 +442,7 @@ impl Periode {
     pub fn du_au(debut: Jour, fin: Jour) -> R<Periode> {
         match debut <= fin {
             true => Ok(Periode { debut, fin }),
-            false => Err(refus(format!("période impossible : le {} est après le {}", debut.jj_mm_aaaa(), fin.jj_mm_aaaa()))),
+            false => Err(refus(crate::cite!("période impossible : le {} est après le {}", debut.jj_mm_aaaa(), fin.jj_mm_aaaa()))),
         }
     }
 
@@ -576,7 +576,7 @@ impl PeriodeOuverte {
     #[track_caller]
     pub fn du(debut: Jour, fin: Option<Jour>) -> R<PeriodeOuverte> {
         match fin {
-            Some(f) if f < debut => Err(refus(format!("période impossible : le {} est après le {}", debut.jj_mm_aaaa(), f.jj_mm_aaaa()))),
+            Some(f) if f < debut => Err(refus(crate::cite!("période impossible : le {} est après le {}", debut.jj_mm_aaaa(), f.jj_mm_aaaa()))),
             _ => Ok(PeriodeOuverte { debut, fin }),
         }
     }
@@ -740,7 +740,7 @@ impl Anciennete {
     #[track_caller]
     pub fn fois_entieres(self, pas: Anciennete) -> R<u32> {
         if pas.0 <= Fraction::ZERO {
-            return Err(refus(format!("une ancienneté de {} mois ne se compte pas par périodes", pas.mois_ecrits())));
+            return Err(refus(crate::cite!("une ancienneté de {} mois ne se compte pas par périodes", pas.mois_ecrits())));
         }
         match (self.0 / pas.0).plancher().en_entier().and_then(|n| u32::try_from(n).ok()) {
             Some(n) => Ok(n),
@@ -967,7 +967,7 @@ impl Jour {
     /// Une date ecrite dans l'un des cinq formats.
     #[track_caller]
     pub(crate) fn lire(texte: &str) -> R<Jour> {
-        match Jour::du_texte(texte) { Some(j) => Ok(j), None => Err(refus(format!("date illisible : {}", repr_texte(texte.trim())))) }
+        match Jour::du_texte(texte) { Some(j) => Ok(j), None => Err(refus(crate::cite!("date illisible : {}", repr_texte(texte.trim())))) }
     }
 
     /// Le jour que `texte` ecrit, s'il en ecrit un (`lire` dit pourquoi il n'en ecrit pas) : une phrase qui cite un jour
@@ -1172,14 +1172,15 @@ impl Jour {
 }
 
 /// Les refus d'une date qui n'existe pas, avec l'annee, le mois ou la date en cause.
-pub fn annee_impossible(an: impl std::fmt::Display) -> String {
-    format!("année impossible : {}", an)
+pub fn annee_impossible(an: impl std::fmt::Display) -> PhraseQuiCite {
+    crate::cite!("année impossible : {}", an)
 }
 
+use crate::forme::PhraseQuiCite;
 use crate::mois::mois_impossible;
 
-pub(crate) fn jour_impossible(an: impl Into<i64>, mois: impl Into<i64>, jour: impl Into<i64>) -> String {
-    format!("date impossible : {}", iso(an, mois, jour))
+pub(crate) fn jour_impossible(an: impl Into<i64>, mois: impl Into<i64>, jour: impl Into<i64>) -> PhraseQuiCite {
+    crate::cite!("date impossible : {}", iso(an, mois, jour))
 }
 
 /// `AAAA-MM-JJ` de trois nombres tels qu'ils sont, la seule ecriture ISO d'une date : celle d'un `Jour`, d'une date
@@ -1189,7 +1190,7 @@ pub(crate) fn iso(an: impl Into<i64>, mois: impl Into<i64>, jour: impl Into<i64>
 }
 
 /// Ce qui rend une date impossible : l'annee d'abord, sinon le mois, sinon le jour.
-pub(crate) fn date_impossible(an: impl Into<i64>, mois: impl Into<i64>, jour: impl Into<i64>) -> String {
+pub(crate) fn date_impossible(an: impl Into<i64>, mois: impl Into<i64>, jour: impl Into<i64>) -> PhraseQuiCite {
     let (an, mois, jour) = (an.into(), mois.into(), jour.into());
     if !(1..=9999).contains(&an) {
         annee_impossible(an)

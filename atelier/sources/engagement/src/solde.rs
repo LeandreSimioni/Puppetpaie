@@ -102,7 +102,7 @@ fn profil(ctx: &Contexte, e: &Carte, emploi: &EmploiEngagement) -> R<clauses::Pr
 /// licenciement et la mise a la retraite refusent en nommant la case.
 fn annexe_dite(prof: &clauses::Profil) -> R<()> {
     match &prof.annexe_a_dire {
-        Some(pourquoi) => Err(socle::echec::cle(format!("Le calcul de l'indemnité a besoin de l'annexe de la convention : {}.", pourquoi), "annexe_convention")),
+        Some(pourquoi) => Err(socle::echec::cle(socle::cite!("Le calcul de l'indemnité a besoin de l'annexe de la convention : {}.", pourquoi), "annexe_convention")),
         None => Ok(()),
     }
 }
@@ -651,7 +651,7 @@ fn delai_de_prevenance(
     if !nat.duree_indeterminee {
         let minimum = regle.cdd_essai_minimum_jours;
         let Some(essai) = e.periode_essai_jours else {
-            return Err(socle::echec::cle(format!(
+            return Err(socle::echec::cle(socle::cite!(
                 "{} : fin de periode d'essai a l'initiative de l'employeur (034) d'un contrat a duree determinee : L1221-25 \
                  ne donne un delai de prevenance que si le contrat stipule une periode d'essai d'au moins une semaine. \
                  La saisie ne dit pas celle du contrat, en jours ; le moteur ne la devine pas.",
@@ -677,7 +677,7 @@ fn delai_de_prevenance(
         return Ok(());
     }
     let Some(notification) = e.notification_rupture else {
-        return Err(socle::echec::cle(format!(
+        return Err(socle::echec::cle(socle::cite!(
             "{} : fin de periode d'essai a l'initiative de l'employeur (034) : la date de notification de la rupture n'est \
              pas dite (« Notifiée le »). Le delai de prevenance de L1221-25 se compte depuis elle, selon la presence \
              du salarie ; le moteur ne la devine pas.",
@@ -906,7 +906,7 @@ fn indemnite_de_rupture(
         let vise = prof.categorie == Some(droit::fiche::CategorieConventionnelle::CadreDeDirection) && ctx.entreprise.annexe_convention.dite() == Some(&droit::fiche::AnnexeConvention::A1) && anciennete > Anciennete::ans(10);
         if let Some(cdd) = mise.cadre_de_direction.as_ref().filter(|_| vise) {
             if saisi.is_none() {
-                return Err(socle::echec::cle(format!(
+                return Err(socle::echec::cle(socle::cite!(
                     "{} : mise a la retraite d'un cadre de direction de plus \
                      de dix ans d'anciennete -- {} ({}) fixe l'indemnite a << 6 \
                      mois de salaires minimum >>, et le texte ne dit pas quel \
@@ -995,7 +995,7 @@ fn indemnite_de_rupture(
         }
     } else if let (Some(cb), Some(ch)) = (conv_bas, conv_haut) {
         if cb != ch && ch > m_legal && fin_cdi != permanents::FinDeCdi::RuptureConventionnelle {
-            return Err(socle::echec::cle(format!(
+            return Err(socle::echec::cle(socle::cite!(
                 "{} : {} se lit de deux façons, de {} à {} ; la loi donne {}. \
                  Saisir le montant retenu.",
                 qui,

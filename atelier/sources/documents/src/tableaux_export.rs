@@ -36,7 +36,7 @@ pub use socle::echec::R;
 use crate::plan_comptable::{EtatDExport, FormatDExport};
 
 /// Un refus `Refuse`.
-pub fn refus(m: impl Into<String>) -> Echec {
+pub fn refus(m: impl Into<socle::forme::PhraseQuiCite>) -> Echec {
     erreur(Classe::Refuse, m)
 }
 
@@ -1240,7 +1240,7 @@ fn ecrire_cellule(ws: &mut Feuille, ligne: u32, col: u16, v: Option<&Val>, nombr
 fn nom_de_feuille(t: &Tableau) -> R<&'static str> {
     let nom = t.etat.as_str();
     if nom.is_empty() || nom.chars().count() > 31 || nom.chars().any(|c| "[]:*?/\\'".contains(c)) {
-        return Err(refus(format!(
+        return Err(refus(socle::cite!(
             "L'état « {} » ne peut pas nommer une feuille Excel : 31 caractères au plus, sans crochet, deux-points, astérisque, point d'interrogation, barre ni apostrophe. Le renommer dans le moteur.",
             nom
         )));
@@ -1556,7 +1556,7 @@ pub(crate) fn description_pdf(
 
 /// `pdf_fabrique` : les octets du PDF mis en page par la fabrique. Un refus de la fabrique est `Refuse`.
 pub fn pdf_fabrique(description: &pdf::Description) -> R<Vec<u8>> {
-    fabrique_pdf::fabriquer(description).map_err(|r| crate::fabrique::echec(r).reformuler(|p| format!("PDF impossible : la fabrique de PDF refuse cet état ({}). Aucun PDF n'est fait autrement.", p)))
+    fabrique_pdf::fabriquer(description).map_err(|r| crate::fabrique::echec(r).reformuler(|p| socle::cite!("PDF impossible : la fabrique de PDF refuse cet état ({}). Aucun PDF n'est fait autrement.", p)))
 }
 
 /// Le retrait du detail d'une ligne au PDF : des espaces insecables devant sa premiere case ecrite.
@@ -1601,7 +1601,7 @@ pub fn octets(t: &Tableau, ctx: Option<&Contexte>) -> R<Vec<u8>> {
         | FormatDExport::Sage
         | FormatDExport::Quadra
         | FormatDExport::Ebp
-        | FormatDExport::Pennylane) => Err(refus(format!("Format inconnu pour cet état : « {} ».", autre))),
+        | FormatDExport::Pennylane) => Err(refus(socle::cite!("Format inconnu pour cet état : « {} ».", autre))),
     }
 }
 
@@ -1615,7 +1615,7 @@ pub fn format_possible(fmt: Option<FormatDExport>, formats: &[FormatDExport]) ->
                 Some(f) => f.as_str(),
                 None => "",
             };
-            Err(refus(format!("Format inconnu pour cet état : « {} ». Les formats possibles sont {}.", ecrit, formats.iter().map(|f| f.as_str()).collect::<Vec<_>>().join(", "))))
+            Err(refus(socle::cite!("Format inconnu pour cet état : « {} ». Les formats possibles sont {}.", ecrit, formats.iter().map(|f| f.as_str()).collect::<Vec<_>>().join(", "))))
         }
     }
 }

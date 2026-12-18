@@ -173,7 +173,7 @@ pub fn relever_en_fond() {
     let boite = problemes::boite_du_poste(&super::accueil::installation(&super::enveloppe::Options::sans_compagnie()));
     crate::en_fond(move || {
         if let Err(e) = crate::marche(|| problemes::relever_reponses(&boite)) {
-            compagnie::diagnostic::noter_moteur(&format!("Réponses de l'éditeur, au lancement : {}", e));
+            compagnie::diagnostic::noter_moteur(&format!("Réponses de l'éditeur, au lancement : {}", e.phrase.masquee()));
         }
     });
 }
@@ -611,7 +611,7 @@ fn place_de(ou: &str) -> Option<&'static str> {
 fn si_lisible<T>(r: R<T>) -> R<Result<T, String>> {
     match r {
         Ok(t) => Ok(Ok(t)),
-        Err(e) if e.classe == Some(socle::echec::Classe::Abime) => Ok(Err(e.phrase)),
+        Err(e) if e.classe == Some(socle::echec::Classe::Abime) => Ok(Err(e.phrase.dite())),
         Err(e) => Err(e),
     }
 }
@@ -781,7 +781,7 @@ const EN_CAPTURE: Affiche = Affiche::new("Capture…");
 fn case_du_message(nom: &'static str) -> R<CaseDeLaFiche<&'static str>> {
     match ChargeMessage::CHARGE.champs.iter().find(|c| c.champ.nom == nom) {
         Some(c) => Ok(CaseDeLaFiche::simple(nom, c.champ.libelle, c.champ.forme, None)),
-        None => Err(socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, format!("Défaut du logiciel : la charge du message n'a pas de champ « {} ».", nom))),
+        None => Err(socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, socle::cite!("Défaut du logiciel : la charge du message n'a pas de champ « {} ».", nom))),
     }
 }
 
@@ -1036,7 +1036,7 @@ pub fn noter_le_refus(racine: &Path, route: Route, charge: &Charge, reponse: &cr
     // meme, avec la panne du masque : comme au fil (`moteur::interface::api`).
     let (notee, charge_non_masquee) = match reponse.charge_notee(route, charge, racine) {
         Ok(n) => (Some(n), None),
-        Err(e) => (None, Some(e.phrase)),
+        Err(e) => (None, Some(e.phrase.masquee())),
     };
     // LE MOIS DONT L'ETAT SE NOTE : celui de la paie que le refus vise (`engagement::etats::PaieARecalculer`, qu'il porte a
     // part : le mois entier, ou la paie d'un contrat), quel que soit celui de la charge : c'est elle qui refuse ; sans elle, celui
@@ -1049,10 +1049,10 @@ pub fn noter_le_refus(racine: &Path, route: Route, charge: &Charge, reponse: &cr
     let (mois, etat_illisible) = match mois_note {
         Ok(Some(m)) => match compagnie::diagnostic::etat_du_mois(racine, m) {
             Ok(etat) => (Some(etat), None),
-            Err(e) => (None, Some(e.en_lignes())),
+            Err(e) => (None, Some(e.en_lignes_masquees())),
         },
         Ok(None) => (None, None),
-        Err(e) => (None, Some(e.en_lignes())),
+        Err(e) => (None, Some(e.en_lignes_masquees())),
     };
     // Ce qui part a l'editeur : la phrase et ce qui est a part, ce qui a ete tape dans une case masque (`Refus::pour_l_editeur`).
     let (phrase, a_part) = r.pour_l_editeur();

@@ -213,7 +213,7 @@ impl socle::liste::ListeFermee for LogicielComptable {
     fn libelle(&self) -> R<&'static str> {
         match tables().logiciels.iter().find(|l| l.logiciel == *self) {
             Some(l) => Ok(l.nom.as_str()),
-            None => Err(socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, format!("Défaut du logiciel : le logiciel du comptable {} n'est pas dans ses tables.", self))),
+            None => Err(socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, socle::cite!("Défaut du logiciel : le logiciel du comptable {} n'est pas dans ses tables.", self))),
         }
     }
 }
@@ -368,7 +368,7 @@ fn hors_des_cotisations(lignes: &Ordonne<RegleLigne, IdDeCotisation>) -> Option<
     lignes.iter().find_map(|(k, _)| match RegroupementDeComparaison::lire(k.as_str()) {
         Ok(RegroupementDeComparaison::Cotisation(_)) => None,
         Ok(_) => Some(format!("« {} » nomme un regroupement ou un total d'un bulletin, pas une cotisation : un regroupement a sa place sous « regroupements », pas sous « lignes ».", k)),
-        Err(e) => Some(e.phrase),
+        Err(e) => Some(e.phrase.dite()),
     })
 }
 
@@ -965,12 +965,12 @@ impl LigneDuPlan {
                 Some(("retenues", r)) if !r.is_empty() => {
                     use serde::de::IntoDeserializer;
                     let lue: Result<RegleDeRubrique, serde::de::value::Error> = RegleDeRubrique::deserialize(r.into_deserializer());
-                    LigneDuPlan::Retenue(lue.map_err(|e| socle::echec::refus(format!("« {} » n'est pas une ligne du plan comptable : {}.", texte, e)))?)
+                    LigneDuPlan::Retenue(lue.map_err(|e| socle::echec::refus(socle::cite!("« {} » n'est pas une ligne du plan comptable : {}.", texte, e)))?)
                 }
                 Some(("organismes", o)) => LigneDuPlan::Organisme(CleDOrganisme::lire(o)?),
                 Some(("lignes", c)) => LigneDuPlan::Cotisation(IdDeCotisation::lire(c)?),
                 Some(("regroupements", r)) => LigneDuPlan::Regroupement(RegroupementDeComparaison::lire(r)?),
-                _ => return Err(socle::echec::refus(format!("« {} » n'est pas une ligne du plan comptable.", texte))),
+                _ => return Err(socle::echec::refus(socle::cite!("« {} » n'est pas une ligne du plan comptable.", texte))),
             },
         })
     }
@@ -1318,14 +1318,14 @@ pub fn plan_saisi(ctx: &Contexte, saisis: &ComptesSaisis) -> R<Option<PlanDeLaCo
         let compte = |dit: &Option<NumeroDeCompte>, porte: bool, nom: &str| -> R<Option<NumeroDeCompte>> {
             match (dit, porte) {
                 (Some(x), true) => Ok(Some(x.clone())),
-                (None, true) => Err(socle::echec::refus(format!("{} : le compte {} d'une ligne est vide ; écrivez-le. Rien n'est écrit.", quoi, nom))),
-                (Some(_), false) => Err(socle::echec::refus(format!("{} : une ligne n'a pas de compte {} ; retirez-le. Rien n'est écrit.", quoi, nom))),
+                (None, true) => Err(socle::echec::refus(socle::cite!("{} : le compte {} d'une ligne est vide ; écrivez-le. Rien n'est écrit.", quoi, nom))),
+                (Some(_), false) => Err(socle::echec::refus(socle::cite!("{} : une ligne n'a pas de compte {} ; retirez-le. Rien n'est écrit.", quoi, nom))),
                 (None, false) => Ok(None),
             }
         };
         let charge = compte(&c.charge, avec_charge, "de charge")?;
         let tiers = compte(&c.tiers, avec_tiers, "de tiers")?;
-        let manque = || socle::echec::refus(format!("« {} » n'est pas une ligne du plan comptable. Rien n'est écrit.", ligne));
+        let manque = || socle::echec::refus(socle::cite!("« {} » n'est pas une ligne du plan comptable. Rien n'est écrit.", ligne));
         match (ligne, charge, tiers) {
             (LigneDuPlan::Brut, Some(ch), _) => plan.brut.compte = ch,
             (LigneDuPlan::Frais, Some(ch), _) => plan.frais.compte = ch,
@@ -1414,7 +1414,7 @@ fn controler_contre(ctx: &Contexte, format: FormatDExport, lim: &Limite) -> R<Ve
                 comptes.insert(c);
             }
             Ok(None) => {}
-            Err(Refus::Operation(m)) => msgs.push(m),
+            Err(Refus::Operation(m)) => msgs.push(m.dite()),
             Err(Refus::Autre(e)) => return Err(e),
         }
     }
@@ -1442,7 +1442,7 @@ fn controler_contre(ctx: &Contexte, format: FormatDExport, lim: &Limite) -> R<Ve
 
 pub enum Refus {
     /// Un refus `Refuse` : `controler_plan` le rend en phrase.
-    Operation(String),
+    Operation(socle::forme::PhraseQuiCite),
     Autre(Echec),
 }
 
@@ -1452,12 +1452,14 @@ pub fn compte_du_salarie(plan: &Plan, salarie: &droit::fiche::ChampsSalarie, cle
     let Some(modele) = &plan.net.par_salarie else { return Ok(None) };
     if modele.is_empty() {
         return Err(Refus::Operation(
-            "Le modèle du compte individuel (net.par_salarie du plan comptable) est vide : le retirer pour un seul 421, ou l'écrire (« 421{code:03} », « 421{cle} »).".to_string(),
+            socle::forme::PhraseQuiCite::mots(
+                "Le modèle du compte individuel (net.par_salarie du plan comptable) est vide : le retirer pour un seul 421, ou l'écrire (« 421{code:03} », « 421{cle} »).",
+            ),
         ));
     }
     let code = match salarie.code_salarie.portee() {
         Some(t) => EntierEcrit::lu(t.trim()).map_err(|e| {
-            Refus::Operation(format!("Le code salarié de {} : « {} » n'est pas un entier que le modèle sait écrire ({}).", cle, t.trim(), e))
+            Refus::Operation(socle::cite!("Le code salarié de {} : « {} » n'est pas un entier que le modèle sait écrire ({}).", cle, t.trim(), e))
         })?,
         None => None,
     };
@@ -1470,16 +1472,16 @@ pub fn compte_du_salarie(plan: &Plan, salarie: &droit::fiche::ChampsSalarie, cle
                     a_part: Some(socle::echec::Lieu { cle: Some("net.par_salarie".to_string()), detail: Some(message), ..socle::echec::Lieu::default() }.into()),
                     ..erreur(
                         Classe::Refuse,
-                        format!(
+                        socle::cite!(
                             "Le modèle du compte individuel « {} » emploie une forme que le logiciel ne sait pas remplir : l'écrire autrement dans le plan comptable.",
                             modele
                         ),
                     )
                 })
             }
-            autre => return Refus::Autre(erreur(autre, message)),
+            autre => return Refus::Autre(erreur(autre, socle::forme::PhraseQuiCite::citee(message))),
         }
-        Refus::Operation(format!(
+        Refus::Operation(socle::cite!(
             "Le modèle du compte individuel « {} » (net.par_salarie du plan comptable) ne se remplit pas pour {} : {}. Modèles possibles : « 421{{code:03}} », « 421{{cle}} ».",
             modele,
             cle,
@@ -1491,10 +1493,15 @@ pub fn compte_du_salarie(plan: &Plan, salarie: &droit::fiche::ChampsSalarie, cle
     }
     match NumeroDeCompte::lire(&rempli) {
         Ok(c) => Ok(Some(c)),
-        Err(e) => Err(Refus::Operation(format!(
-            "Le modèle du compte individuel « {} » (net.par_salarie du plan comptable) donne pour {} le compte « {} », que le logiciel ne prend pas : {}",
-            modele, cle, rempli, e.phrase
-        ))),
+        Err(e) => Err(Refus::Operation(
+            socle::cite!(
+                "Le modèle du compte individuel « {} » (net.par_salarie du plan comptable) donne pour {} le compte « {} », que le logiciel ne prend pas : ",
+                modele,
+                cle,
+                rempli
+            )
+            .puis(e.phrase),
+        )),
     }
 }
 

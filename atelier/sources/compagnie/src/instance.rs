@@ -284,7 +284,7 @@ pub fn prendre_de(inst: &Path, plage: Plage, devant: impl Fn() + Send + 'static)
         if retenu != Some(k) {
             // Un support en lecture seule ne retient rien (`retenir`) : la fenetre s'ouvre quand meme.
             if let Err(lecture_seule) = retenir(inst, k) {
-                super::diagnostic::noter_moteur(&format!("Le créneau de la fenêtre ne se retient pas : {}", lecture_seule.phrase));
+                super::diagnostic::noter_moteur(&format!("Le créneau de la fenêtre ne se retient pas : {}", lecture_seule.phrase.masquee()));
             }
         }
         let verrou = repondre(verrou, ici.clone(), devant)?;

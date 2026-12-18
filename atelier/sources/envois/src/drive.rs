@@ -123,7 +123,7 @@ impl FichiersDuDossier {
             Some([seul]) => Ok(Some(seul)),
             Some(plusieurs) => Err(ErreurGoogle::nouvelle(
                 Classe::SauvegardeAmbigue,
-                format!("{} fichiers « {} » dans le même dossier du Drive : le logiciel ne choisit pas entre eux. N'en garder qu'un dans le Drive.", plusieurs.len(), nom),
+                socle::cite!("{} fichiers « {} » dans le même dossier du Drive : le logiciel ne choisit pas entre eux. N'en garder qu'un dans le Drive.", plusieurs.len(), nom),
             )),
         }
     }
@@ -438,13 +438,13 @@ impl ErreurGoogle {
     }
 
     #[track_caller]
-    pub fn nouvelle(classe: Classe, message: impl Into<String>) -> ErreurGoogle {
+    pub fn nouvelle(classe: Classe, message: impl Into<socle::forme::PhraseQuiCite>) -> ErreurGoogle {
         ErreurGoogle::from(socle::echec::erreur(classe, message))
     }
 
     /// Un refus de Google, traduit.
     #[track_caller]
-    pub fn google(message: impl Into<String>) -> ErreurGoogle {
+    pub fn google(message: impl Into<socle::forme::PhraseQuiCite>) -> ErreurGoogle {
         ErreurGoogle::nouvelle(Classe::Google, message)
     }
 
@@ -709,7 +709,7 @@ fn octets_de(t: &str) -> Result<socle::grandeurs::Octets, ErreurGoogle> {
 
 /// Des aleas du systeme ; un systeme qui n'en donne pas refuse.
 fn aleas(o: &mut [u8]) -> Result<(), ErreurGoogle> {
-    getrandom::fill(o).map_err(|e| ErreurGoogle::nouvelle(Classe::Disque, format!("Le systeme ne donne pas d'aleas : {}.", e)))
+    getrandom::fill(o).map_err(|e| ErreurGoogle::nouvelle(Classe::Disque, socle::cite!("Le systeme ne donne pas d'aleas : {}.", e)))
 }
 
 /// L'attente avant la nouvelle tentative `n` (0 pour la premiere) : `base * 2^n` plus un hasard d'au plus `base`

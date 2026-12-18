@@ -43,7 +43,7 @@ use droit::contexte::IdSalarie;
 use engagement::numeros::{numero_dit, NumeroContrat};
 
 /// Un refus ordinaire, avec sa phrase.
-fn refus(message: impl Into<String>) -> Echec {
+fn refus(message: impl Into<socle::forme::PhraseQuiCite>) -> Echec {
     erreur(Classe::Refuse, message)
 }
 
@@ -279,7 +279,7 @@ fn contrats_choisis(ctx: &Contexte, choisis: &Choisis, mois: Mois, paies: &[Paie
         }
         if signes.contains(&(cle.clone(), p.engagement.numero.clone())) {
             if cibles.is_some() {
-                return Err(refus(format!(
+                return Err(refus(socle::cite!(
                     "Le contrat n° {} de {} est déjà revenu signé : il n'a plus rien à signer. Rien n'est parti.",
                     numero_dit(p.engagement.numero.as_ref(), "", "", SANS_NUMERO),
                     crate::nom_a_l_ecran(&p.salarie, &cle)
@@ -300,7 +300,7 @@ fn contrats_choisis(ctx: &Contexte, choisis: &Choisis, mois: Mois, paies: &[Paie
         manquants.sort();
         manquants.dedup();
         if !manquants.is_empty() {
-            return Err(refus(format!(
+            return Err(refus(socle::cite!(
                 "Ces contrats ne sont pas dans la saisie de {} : {}. Rien n'est parti.",
                 mois,
                 manquants.iter().map(|x| format!("{} au {}{}", x.0, x.1, x.2.iter().map(|n| format!(" (n° {})", n)).collect::<String>())).collect::<Vec<_>>().join(", ")
@@ -428,7 +428,7 @@ pub(crate) fn contrats_imprimer(ctx: &Contexte, compagnie: &VariablesDeLaCompagn
     let signes = contrats_revenus_signes(ctx)?;
     let par_salarie: ParSalarie = choisis.map(|c| contrats_choisis(ctx, c, mois, &paies, &signes)).transpose()?.into_iter().flatten().collect();
     if par_salarie.is_empty() && avenants.is_empty() {
-        return Err(refus(format!("Aucun contrat a imprimer pour {}.", mois)));
+        return Err(refus(socle::cite!("Aucun contrat a imprimer pour {}.", mois)));
     }
     controler_avenants(ctx, avenants)?;
     // Un contrat parti, pas signe et change depuis se refait : imprime, il annule et remplace celui qui est parti.
@@ -811,8 +811,8 @@ impl DemandeDeSignature<'_> {
 }
 
 /// « Aucun contrat a envoyer pour 2026-11. » : la demande ne fait rien partir.
-fn aucun_contrat_a_envoyer(mois: Mois) -> String {
-    format!("Aucun contrat a envoyer pour {}.", mois)
+fn aucun_contrat_a_envoyer(mois: Mois) -> socle::forme::PhraseQuiCite {
+    socle::cite!("Aucun contrat a envoyer pour {}.", mois)
 }
 
 /// Ce que la demande dit d'elle-meme avant que rien ne parte : ce qu'elle dira (`avertissements`).
@@ -857,7 +857,7 @@ fn avec_et_sans_courriel(choisis: ParSalarie) -> R<(ParSalarie, Vec<String>)> {
     let (avec, sans): (ParSalarie, ParSalarie) = choisis.into_iter().partition(|(_, ps, _)| ps[0].salarie.email.is_some());
     let noms: Vec<String> = sans.iter().map(|(k, ps, _)| crate::nom_a_l_ecran(&ps[0].salarie, k)).collect();
     if avec.is_empty() && !noms.is_empty() {
-        return Err(refus(format!("{} Rien n'est parti.", sans_courriel_dit(&noms))));
+        return Err(refus(socle::cite!("{} Rien n'est parti.", sans_courriel_dit(&noms))));
     }
     Ok((avec, noms))
 }
@@ -1073,7 +1073,7 @@ fn paie_de_l_avenant(
     saisies: &mut HashMap<Mois, (engagement::saisie::VueDuMois, Vec<Paie>)>,
     departs: &engagement::departs::Departs,
 ) -> R<(Paie, bool)> {
-    let aucun = || refus(format!("Aucun contrat de {} commençant le {} dans les engagements de {}.", salarie, a.debut.jj_mm_aaaa(), a.mois));
+    let aucun = || refus(socle::cite!("Aucun contrat de {} commençant le {} dans les engagements de {}.", salarie, a.debut.jj_mm_aaaa(), a.mois));
     let numero = a.contrat.as_ref().ok_or_else(aucun)?;
     let mois_paie = engagement::etats::valide_du_contrat(ctx, salarie, numero)?.ok_or_else(aucun)?.mois_de_sa_paie(a.mois, &ctx.lu.catalogues)?;
     if !saisies.contains_key(&mois_paie) {
@@ -1092,7 +1092,7 @@ fn avenant_repris(sorties: &documents::sorties_du_mois::SortiesDuMois, salarie: 
     let avenant = documents::PieceDuMois::Avenant;
     sorties.fichier(avenant.dossier(), &r.fichier)?.ok_or_else(|| {
         socle::echec::refus_avec(
-            format!("L'avenant n° {} de {} n'est plus dans les envois de son mois : il ne repart pas tel quel. Rien n'est parti.", a.numero, salarie),
+            socle::cite!("L'avenant n° {} de {} n'est plus dans les envois de son mois : il ne repart pas tel quel. Rien n'est parti.", a.numero, salarie),
             socle::echec::Lieu { chemin: Some(avenant.dossier().chemin(a.mois).to_string()), fichier: Some(r.fichier.clone().into()), ..Default::default() },
         )
         .reclasser(Classe::Refuse)
@@ -1133,7 +1133,7 @@ fn ecrire_l_avenant(ctx: &Contexte, salarie: &IdSalarie, a: &UnAvenant, p: &Paie
 /// Le dossier ou se fait le papier qu'on regarde avant l'envoi : celui des apercus, hors des sorties.
 pub(crate) fn dossier_des_apercus(ctx: &Contexte) -> R<PathBuf> {
     let d = documents::DossierDeTravail::Apercus.sous(&ctx.racine);
-    std::fs::create_dir_all(&d).map_err(|e| erreur(Classe::Disque, format!("{} : {}", d.display(), e)))?;
+    std::fs::create_dir_all(&d).map_err(|e| erreur(Classe::Disque, socle::cite!("{} : {}", d.display(), e)))?;
     Ok(d)
 }
 
@@ -1157,7 +1157,7 @@ pub(crate) fn contrat_a_part(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie,
         documents::fabrique::ecrire_pdf(&documents::contrat::description(ctx, ps, &modeles, &ent, &remplacements, &[])?, &f)?;
         pdf = Some(f);
     }
-    pdf.ok_or_else(|| refus(format!("Aucun contrat à faire signer pour {}.", mois)))
+    pdf.ok_or_else(|| refus(socle::cite!("Aucun contrat à faire signer pour {}.", mois)))
 }
 
 /// L'AVENANT QUI PARTIRAIT, fait a part pour se regarder avant l'envoi (`papier-apercu`) : un avenant neuf par sa
@@ -1211,7 +1211,7 @@ pub(crate) fn envoyer_avenants(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
         }
         let Some(sal) = sal else { continue };
         let Some(adresse) = lignes_contrats[0].adresse.clone() else {
-            return Err(refus(format!("L'avenant de {} n'a pas de destinataire : son courriel manque. Rien n'est parti.", salarie)));
+            return Err(refus(socle::cite!("L'avenant de {} n'a pas de destinataire : son courriel manque. Rien n'est parti.", salarie)));
         };
         let code = code_au_hasard(SorteDeDemande::Signature).map_err(|m| m.reclasser(Classe::Disque))?;
         let mut spectacles: Vec<String> = Vec::new();

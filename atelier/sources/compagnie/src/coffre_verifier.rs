@@ -73,12 +73,12 @@ pub fn verifier_secret_avec(ctx: &Contexte, service: &str, authentifier: Authent
     let nom = match [NET_ENTREPRISES, URSSAF, COURRIEL].into_iter().find(|s| *s == service) {
         Some(s) => s,
         None => {
-            return Err(erreur(Classe::Refuse, format!("Service inconnu : « {} ». Connus : {}, {}, {}.", service, NET_ENTREPRISES, URSSAF, COURRIEL)));
+            return Err(erreur(Classe::Refuse, socle::cite!("Service inconnu : « {} ». Connus : {}, {}, {}.", service, NET_ENTREPRISES, URSSAF, COURRIEL)));
         }
     };
     let coffre = Coffre::du_poste(&ctx.racine);
     if !coffre.disponible(nom)? {
-        return Err(erreur(Classe::Refuse, format!("Aucun mot de passe {} : rien à vérifier.", nom)));
+        return Err(erreur(Classe::Refuse, socle::cite!("Aucun mot de passe {} : rien à vérifier.", nom)));
     }
     if nom == COURRIEL {
         // La boite : une connexion IMAP, une seule (`courriel.verifier`).
@@ -97,9 +97,9 @@ pub fn verifier_secret_avec(ctx: &Contexte, service: &str, authentifier: Authent
             let nature = p.dit_un_refus().then_some(crate::incidents::REFUS);
             let noter = socle::echec::PanneDUnTiers::statut_parlant(p.statut()).then(||crate::incidents::depuis_exception(&ctx.racine, p.echec.classe, &p.echec.phrase, nature, "coffre-verifier", p.echec.a_part.as_ref(), None, Some(&p.echec.ne), None));
             if let Some(Err(n)) = noter {
-                crate::diagnostic::noter_moteur(&format!("La vérification d'un mot de passe ne s'est pas notée au journal des incidents : {}", n.phrase));
+                crate::diagnostic::noter_moteur(&format!("La vérification d'un mot de passe ne s'est pas notée au journal des incidents : {}", n.phrase.masquee()));
             }
-            Ok(Verdict::de(nom, false, p.echec.phrase, None))
+            Ok(Verdict::de(nom, false, p.echec.phrase.dite(), None))
         }
         Err(autre) => Err(autre.en_echec()),
     }

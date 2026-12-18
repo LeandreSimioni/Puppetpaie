@@ -151,21 +151,21 @@ fn capitale(t: &str) -> String {
 
 /// LA PHRASE DE LA DEMANDE, la seule (le bandeau, l'ouverture, chaque refus), quand une valeur au moins attend : la
 /// premiere nommee (sa fiche, sa case), combien d'autres, et ce qu'il y a a faire.
-fn phrase_d_attente(ctx: &Contexte, a: &[AttenteDUneValeur]) -> R<Option<String>> {
+fn phrase_d_attente(ctx: &Contexte, a: &[AttenteDUneValeur]) -> R<Option<socle::forme::PhraseQuiCite>> {
     let Some(p) = a.first() else { return Ok(None) };
     let autres = match a.len() - 1 {
         0 => String::new(),
         1 => ", et une autre".to_string(),
         n => format!(", et {} autres", n),
     };
-    Ok(Some(format!("Une valeur de {} ne se lit plus ({}){} : la saisir de nouveau.", la_fiche(ctx, &p.fiche), libelle(p.fiche.nom(), p.case)?, autres)))
+    Ok(Some(socle::cite!("Une valeur de {} ne se lit plus ({}){} : la saisir de nouveau.", la_fiche(ctx, &p.fiche), libelle(p.fiche.nom(), p.case)?, autres)))
 }
 
 /// LA COMPAGNIE ATTEND-ELLE UNE VALEUR A SAISIR DE NOUVEAU ? La phrase qui le dit (le bandeau de chaque ecran,
 /// `ouverture::BandeauDeLaPage`, avec le geste qui ouvre la demande ; l'ouverture, qui rend la main sans rien relever,
 /// inscrire ni sauvegarder), ou aucune.
 pub(crate) fn en_attente(ctx: &Contexte) -> R<Option<String>> {
-    phrase_d_attente(ctx, &en_attente_toutes(ctx))
+    Ok(phrase_d_attente(ctx, &en_attente_toutes(ctx))?.map(|p| p.dite()))
 }
 
 /// LES VALEURS DE LA FICHE `brute` QUI NE SE LISENT PLUS, en anomalies de la fiche rendue (`fiches::rendue`) : chacune sur

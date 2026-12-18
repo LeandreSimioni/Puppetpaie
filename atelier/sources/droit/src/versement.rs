@@ -117,7 +117,7 @@ impl Versement {
             Some(v) => Ok(*v),
             None => Err(crate::fiche::CaseARemplir::de_l_entreprise(case).refus(
                 socle::echec::Classe::Refuse,
-                format!("Il manque le jour du versement des salaires des {qui}."),
+                socle::cite!("Il manque le jour du versement des salaires des {qui}."),
             )),
         }
     }
@@ -216,31 +216,35 @@ pub fn au_plus_tard_cirque_1285(fin: &Jour) -> R<Jour> {
 
 /// Le refus d'un versement le `verse` pour `qui`, paye au titre du mois `mois` ; `fin_cirque` : la fin du contrat a duree
 /// determinee d'un artiste de cirque en convention 1285, quand elle tombe dans ce mois. `None` : les textes l'admettent.
-pub fn refus(qui: &str, verse: &Jour, mois: Mois, fin_cirque: Option<&Jour>) -> R<Option<String>> {
+pub fn refus(qui: &str, verse: &Jour, mois: Mois, fin_cirque: Option<&Jour>) -> R<Option<socle::forme::PhraseQuiCite>> {
     let corriger = "Choisir un jour plus tôt : sur la carte (« Date de paiement »), ou dans la configuration (« Jour du versement \
                     des permanents » ou « des intermittents »).";
     let limite = au_plus_tard_en_dsn(mois);
     if *verse > limite {
-        return Ok(Some(format!(
-            "{} : versé le {}, après le {}, dernier jour où la DSN de ce mois peut déclarer un versement (norme DSN, \
-             S21.G00.50.001, CCH-13). {}",
-            qui,
-            verse.jj_mm_aaaa(),
-            limite.jj_mm_aaaa(),
-            corriger
-        )));
+        return Ok(Some(
+            socle::cite!(
+                "{} : versé le {}, après le {}, dernier jour où la DSN de ce mois peut déclarer un versement (norme DSN, \
+                 S21.G00.50.001, CCH-13). ",
+                qui,
+                verse.jj_mm_aaaa(),
+                limite.jj_mm_aaaa()
+            )
+            .puis_mots(corriger),
+        ));
     }
     if let Some(fin) = fin_cirque {
         let limite = au_plus_tard_cirque_1285(fin)?;
         if *verse > limite {
-            return Ok(Some(format!(
-                "{} : versé le {}, après le {}. Le salaire d'un artiste de cirque en CDD se règle à la fin du contrat \
-                 ou au plus tard la première semaine du mois qui suit sa fin (CCNEAC, art. X.3.5.4). {}",
-                qui,
-                verse.jj_mm_aaaa(),
-                limite.jj_mm_aaaa(),
-                corriger
-            )));
+            return Ok(Some(
+                socle::cite!(
+                    "{} : versé le {}, après le {}. Le salaire d'un artiste de cirque en CDD se règle à la fin du contrat \
+                     ou au plus tard la première semaine du mois qui suit sa fin (CCNEAC, art. X.3.5.4). ",
+                    qui,
+                    verse.jj_mm_aaaa(),
+                    limite.jj_mm_aaaa()
+                )
+                .puis_mots(corriger),
+            ));
         }
     }
     Ok(None)

@@ -49,7 +49,7 @@ fn noter_au_fil(racine: &Path, origine: compagnie::diagnostic::OrigineDeLAppel, 
     match r.charge_notee(nom, charge, racine) {
         Ok(notee) => compagnie::diagnostic::noter_route(racine, origine, nom.nom(), routes::est_une_ecriture(nom), Some(&notee), duree, compteurs, issue),
         Err(e) => {
-            compagnie::diagnostic::noter_moteur(&format!("La charge de {} ne se masque pas : {}", nom, e.phrase));
+            compagnie::diagnostic::noter_moteur(&format!("La charge de {} ne se masque pas : {}", nom, e.phrase.masquee()));
             compagnie::diagnostic::noter_route(racine, origine, nom.nom(), routes::est_une_ecriture(nom), None, duree, compteurs, issue);
         }
     }
@@ -59,7 +59,7 @@ fn noter_au_fil(racine: &Path, origine: compagnie::diagnostic::OrigineDeLAppel, 
 /// l'editeur (`Refus::pour_l_editeur` : ce qui a ete tape dans une case, masque).
 fn issue(r: &Reponse) -> Result<(), (&'static str, String)> {
     match r.refus() {
-        Some(x) => Err((socle::echec::classe_notee(x.classe), x.pour_l_editeur().0)),
+        Some(x) => Err((socle::echec::classe_notee(x.classe), x.pour_l_editeur().0.masquee())),
         None => Ok(()),
     }
 }
@@ -147,7 +147,7 @@ pub fn repondre(racine: &Path, nom: Route, charge: &Charge, lacher: Option<Lache
         match neuve {
             Ok(true) => incidents_en_fond(racine),
             Ok(false) => {}
-            Err(r) => compagnie::diagnostic::noter_moteur(&format!("Ce que l'incident de la page a noté ne se relit pas : {}", r.phrase)),
+            Err(r) => compagnie::diagnostic::noter_moteur(&format!("Ce que l'incident de la page a noté ne se relit pas : {}", r.pour_l_editeur().0.masquee())),
         }
     } else {
         noter_au_fil(racine, compagnie::diagnostic::OrigineDeLAppel::Page, nom, charge, &rendu, duree, compteurs.as_ref());
@@ -166,7 +166,7 @@ fn noter_le_refus(racine: &Path, nom: Route, charge: &Charge, rendu: &Reponse, d
     match routes::filet::noter_le_refus(racine, nom, charge, rendu, duree, debut_ms, quels) {
         Ok(Some(n)) if n.neuve => incidents_en_fond(racine),
         Ok(Some(_) | None) => {}
-        Err(e) => compagnie::diagnostic::noter_moteur(&format!("Le refus de {} ne se note pas au journal des incidents : {}", nom, e.phrase)),
+        Err(e) => compagnie::diagnostic::noter_moteur(&format!("Le refus de {} ne se note pas au journal des incidents : {}", nom, e.phrase.masquee())),
     }
 }
 

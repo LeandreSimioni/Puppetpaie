@@ -104,7 +104,7 @@ impl ApportALAnnee {
                 _ => {
                     return Err(socle::echec::erreur(
                         socle::echec::Classe::DefautDuLogiciel,
-                        format!(
+                        socle::cite!(
                             "Indemnité kilométrique de {} : la paie de {} ne dit pas les kilomètres qu'elle a payés : le signaler au développeur.",
                             p.engagement.qui(),
                             mois.libelle(socle::mois::Graphie::Accentuee)

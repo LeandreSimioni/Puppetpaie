@@ -28,7 +28,7 @@ pub fn lu<T: DeserializeOwned>(texte: &str) -> T {
 /// Le fichier `chemin`, lu par la porte du socle, dans son type.
 pub fn lire_chemin<T: DeserializeOwned>(chemin: &Path) -> T {
     let texte = std::fs::read_to_string(chemin).unwrap_or_else(|e| panic!("{} illisible : {}", chemin.display(), e));
-    socle::forme::lire_texte(&texte, &format!("{} ne se lit pas.", chemin.display()))
+    socle::forme::lire_texte(&texte, "Le fichier de référence ne se lit pas.")
         .unwrap_or_else(|e| panic!("{} : {}", chemin.display(), e.phrase))
 }
 

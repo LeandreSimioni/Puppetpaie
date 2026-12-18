@@ -503,7 +503,7 @@ pub fn lire_aem(dossier: &Path) -> Result<(Vec<ContratAtteste>, Vec<NoteDUneAem>
             let numero_objet = match NumeroObjetSpectacle::d_une_piece(&objet_ecrit) {
                 Ok(n) => n,
                 Err(e) => {
-                    fautes.push(NoteDUneAem { fichier: nom.clone(), pourquoi: PourquoiUneAem::NumeroObjet(e.phrase) });
+                    fautes.push(NoteDUneAem { fichier: nom.clone(), pourquoi: PourquoiUneAem::NumeroObjet(e.phrase.dite()) });
                     None
                 }
             };

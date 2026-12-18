@@ -80,7 +80,7 @@ pub fn boite_de(racine: &Path) -> BoiteDuPoste {
 /// sous l'installation n'a pas de dossier : la boite ne saurait pas la relire, et rien ne s'ecrit.
 fn dossier_dans(boite: &BoiteDuPoste, racine: &Path) -> R<DossierRattache> {
     DossierRattache::de(boite.installation(), racine)?.ok_or_else(|| {
-        erreur(Classe::Illisible, format!("La compagnie {} n'est pas dans l'installation {} : la boîte des messages ne peut pas la nommer.", racine.display(), boite.installation().display()))
+        erreur(Classe::Illisible, socle::cite!("La compagnie {} n'est pas dans l'installation {} : la boîte des messages ne peut pas la nommer.", racine.display(), boite.installation().display()))
     })
 }
 
@@ -88,7 +88,7 @@ fn tete(s: &str, n: usize) -> String {
     s.chars().take(n).collect()
 }
 
-fn refus(m: &str) -> socle::echec::Echec {
+fn refus(m: impl Into<socle::forme::PhraseQuiCite>) -> socle::echec::Echec {
     erreur(Classe::Illisible, m)
 }
 
@@ -208,14 +208,14 @@ fn capture_valide(c: &CaptureDeLaPage) -> R<Capture> {
     }
     let octets = Octets::de(&brut);
     if octets > CAPTURE_MAX {
-        return Err(refus(&format!("Une capture dépasse {}.", CAPTURE_MAX)));
+        return Err(refus(socle::cite!("Une capture dépasse {}.", CAPTURE_MAX)));
     }
     Ok(Capture { part: CaptureQuiPart { genre: c.genre, donnees }, octets })
 }
 
 fn captures_valides(captures: &[CaptureDeLaPage]) -> R<Vec<Capture>> {
     if captures.len() > CAPTURES_MAX {
-        return Err(refus(&format!("{} captures au plus.", CAPTURES_MAX)));
+        return Err(refus(socle::cite!("{} captures au plus.", CAPTURES_MAX)));
     }
     captures.iter().map(capture_valide).collect()
 }
@@ -265,7 +265,7 @@ fn corps_signalement(racine: &Path, texte: &socle::forme::TexteDit, ecran: Optio
     // Le texte est dit (`TexteDit` : jamais blanc) ; ses blancs autour ne partent pas.
     let texte = texte.trim_matches(socle::forme::blanc).to_string();
     if texte.chars().count() > TEXTE_MAX {
-        return Err(refus(&format!("Le texte dépasse {} caractères.", TEXTE_MAX)));
+        return Err(refus(socle::cite!("Le texte dépasse {} caractères.", TEXTE_MAX)));
     }
     let caps = captures_valides(captures)?;
     let (texte, _) = incidents::caviarder(&texte);
@@ -629,7 +629,7 @@ pub fn envoyer(boite: &BoiteDuPoste, compagnie: Option<&Path>, texte: &socle::fo
             Err(x) if x.kind() == std::io::ErrorKind::NotFound => Err(e),
             Err(x) => {
                 let d = socle::echec::du_disque(&fichier, &x);
-                Err(socle::echec::Echec { a_part: e.a_part.or(d.a_part), phrase: format!("{} {}", e.phrase, d.phrase), ..e })
+                Err(socle::echec::Echec { a_part: e.a_part.or(d.a_part), phrase: e.phrase.clone().puis_mots(" ").puis(d.phrase), ..e })
             }
         },
     }
@@ -674,7 +674,7 @@ pub fn partir(boite: &BoiteDuPoste) -> BilanMessages {
                 Ok(l) => l.iter().filter(|l| en_attente(l)).count(),
                 Err(f) => return BilanMessages { partis: 0, reste: 0, erreur: Some(format!("{} {}", e.phrase, f.phrase)), occupe: false },
             };
-            BilanMessages { partis: 0, reste, erreur: Some(e.phrase), occupe: false }
+            BilanMessages { partis: 0, reste, erreur: Some(e.phrase.dite()), occupe: false }
         }
     }
 }
@@ -850,7 +850,7 @@ fn marquer_arrive(racine: &Path, id: &IdDeMessage, r: &Retour) -> R<()> {
     })?;
     // La boite est restee occupee dix secondes : le message est parti, mais sa ligne le dirait en attente et la veille le
     // renverrait. On le dit, sans rien effacer.
-    fait.ok_or_else(|| erreur(Classe::Refuse, format!("Le message {} est parti, mais la boîte des messages est restée occupée : il n'a pas pu être noté.", id)))
+    fait.ok_or_else(|| erreur(Classe::Refuse, socle::cite!("Le message {} est parti, mais la boîte des messages est restée occupée : il n'a pas pu être noté.", id)))
 }
 
 fn noter_raison(racine: &Path, ids: &[IdDeMessage], raison: &str) -> R<()> {

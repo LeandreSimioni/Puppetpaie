@@ -81,8 +81,8 @@ impl<T> From<Result<T, ErreurPas>> for Rendu<T> {
     fn from(r: Result<T, ErreurPas>) -> Rendu<T> {
         match r {
             Ok(v) => Rendu::Ok(v),
-            Err(ErreurPas::SansGrille(m)) => Rendu::SansGrille(m.phrase),
-            Err(ErreurPas::Autre(m)) => Rendu::Erreur(m.phrase),
+            Err(ErreurPas::SansGrille(m)) => Rendu::SansGrille(m.phrase.dite()),
+            Err(ErreurPas::Autre(m)) => Rendu::Erreur(m.phrase.dite()),
         }
     }
 }

@@ -490,7 +490,7 @@ pub fn mot_de_passe_ouvre(poste: &Poste, racine: &Path, motdepasse: &socle::secr
 // ------------------------------------------------------------------ outils
 
 #[track_caller]
-fn refus(m: impl Into<String>) -> Echec {
+fn refus(m: impl Into<socle::forme::PhraseQuiCite>) -> Echec {
     erreur(Classe::Refuse, m)
 }
 
@@ -533,7 +533,7 @@ pub(crate) fn exiger_mot_de_passe(racine: &Path, motdepasse: Option<&socle::secr
         // Un « oui » ne laisse que l'ouverture du coffre pour la suite de la commande ; la seance ne vaut pas ici.
         return match compagnie::demande::autoriser_acte(racine, &demande) {
             compagnie::demande::Verdict::Accepte => Ok(()),
-            compagnie::demande::Verdict::Refuse(e) => Err(e.reformuler(|m| m.replace("Rien n'est parti", "Rien n'a été modifié")).reclasser(Classe::PreuveInsuffisante)),
+            compagnie::demande::Verdict::Refuse(e) => Err(Echec { phrase: e.phrase.clone().mots_remplaces("Rien n'est parti", "Rien n'a été modifié"), ..e }.reclasser(Classe::PreuveInsuffisante)),
         };
     };
     if !coffre.verifier_ouverture(mdp)? {
@@ -646,7 +646,7 @@ fn boite_du_geste(ctx: &Contexte, c: &ChargePoser) -> R<Option<BoiteDuGeste>> {
     let (imap, smtp) = (hote(&c.imap), hote(&c.smtp));
     if c.service.nom != compagnie::boite::SERVICE {
         if imap.is_some() || smtp.is_some() || c.port_imap.is_some() || c.port_smtp.is_some() {
-            return Err(refus(format!("Les serveurs ne se disent qu'avec la boîte courriel, pas avec le mot de passe {} : rien n'a été posé.", c.service.nom)));
+            return Err(refus(socle::cite!("Les serveurs ne se disent qu'avec la boîte courriel, pas avec le mot de passe {} : rien n'a été posé.", c.service.nom)));
         }
         return Ok(None);
     }
@@ -666,7 +666,7 @@ fn boite_du_geste(ctx: &Contexte, c: &ChargePoser) -> R<Option<BoiteDuGeste>> {
         Some(a) => a,
         None => match &posee {
             Some(p) => p.clone(),
-            None => return Err(refus(format!("Il manque à la boîte courriel : {}. Rien n'a été posé.", libelle_de_la_charge(cle!(ChargePoser, compte))?))),
+            None => return Err(refus(socle::cite!("Il manque à la boîte courriel : {}. Rien n'a été posé.", libelle_de_la_charge(cle!(ChargePoser, compte))?))),
         },
     };
     // Ecrits mais illisibles, ils se saisissent de nouveau : les quatre dits les remplacent ; sinon, la case le dit.
@@ -705,7 +705,7 @@ fn boite_du_geste(ctx: &Contexte, c: &ChargePoser) -> R<Option<BoiteDuGeste>> {
             }
         }
         let connus = if adresse_neuve { format!(" Les serveurs de {} ne sont pas connus du logiciel : les taper.", adresse) } else { String::new() };
-        return Err(refus(format!("Il manque à la boîte courriel : {}. Rien n'a été posé.{}", cases.join(", "), connus)));
+        return Err(refus(socle::cite!("Il manque à la boîte courriel : {}. Rien n'a été posé.{}", cases.join(", "), connus)));
     };
     let serveurs = envois::courriel::Serveurs { imap, port_imap, smtp, port_smtp };
     // Les serveurs que la page d'aide de la messagerie dit (`messageries-base.json`, chacun avec sa source) : la reponse
@@ -730,7 +730,7 @@ fn de_nom(nom: &str) -> String {
 fn libelle_de_la_charge(cle: &'static str) -> R<&'static str> {
     match ChargePoser::CHARGE.champs.iter().find(|c| c.champ.nom == cle) {
         Some(c) => Ok(c.champ.libelle.texte()),
-        None => Err(socle::echec::erreur(Classe::DefautDuLogiciel, format!("Défaut du logiciel : la charge de coffre-poser n'a pas de champ {}.", cle))),
+        None => Err(socle::echec::erreur(Classe::DefautDuLogiciel, socle::cite!("Défaut du logiciel : la charge de coffre-poser n'a pas de champ {}.", cle))),
     }
 }
 
@@ -757,7 +757,7 @@ fn coffre_poser(ctx: &Contexte, c: ChargePoser, mdp: Option<&socle::secret::Secr
     let donne = c.valeur.as_ref().is_some_and(|v| !socle::texte::strip(v.devoiler()).is_empty());
     let tape = c.valeur.is_none() && compte.is_none() && !seuls_les_serveurs;
     if !tape && !donne && compte.is_none() && !seuls_les_serveurs {
-        return Err(refus(format!("Tapez le mot de passe {} à poser : rien n'a été posé.", service.nom)));
+        return Err(refus(socle::cite!("Tapez le mot de passe {} à poser : rien n'a été posé.", service.nom)));
     }
     let pose_un_secret = tape || donne;
     exiger_mot_de_passe(&ctx.racine, mdp, &geste_poser(service.libelle, identifiant_du_compte(&ctx.entreprise, service.nom)?.ici))?;
@@ -846,7 +846,7 @@ fn compte_dpae_change(ctx: &Contexte, nom: Option<&str>, prenom: Option<&str>) -
         match v {
             Some(v) => dits.push((cle, v)),
             None => {
-                return Err(refus(format!(
+                return Err(refus(socle::cite!(
                     "Le {} du compte Urssaf manque. Il est celui du compte ouvert sur urssaf.fr pour la DPAE -- pas forcement celui de la personne qui signe. Rien n'a ete modifie.",
                     cle
                 )))
@@ -1184,7 +1184,7 @@ fn faux_google() -> R<Option<socle::garde_reseau::Url>> {
         }),
         // Hors essai : le vrai Google.
         Ok(_) | Err(std::env::VarError::NotPresent) => Ok(None),
-        Err(std::env::VarError::NotUnicode(_)) => Err(refus(format!("La variable d'environnement {} n'est pas du texte : elle ne se lit pas.", VARIABLE_GOOGLE_ESSAIS))),
+        Err(std::env::VarError::NotUnicode(_)) => Err(refus(socle::cite!("La variable d'environnement {} n'est pas du texte : elle ne se lit pas.", VARIABLE_GOOGLE_ESSAIS))),
     }
 }
 
@@ -1230,7 +1230,7 @@ fn autorisation_avec(racine: &Path, jeton: Jeton) -> Result<(envois::drive::Auto
 pub(crate) fn corbeille_du_drive(ctx: &Contexte, mdp: Option<&socle::secret::Secret>, geste: &str) -> R<envois::drive::Corbeille> {
     let demande = demande(&ctx.racine, geste)?;
     let preuve = compagnie::preuve::Preuve::du_mot_de_passe(mdp.cloned());
-    compagnie::preuve::verifier_preuve(ctx, Some(&preuve), &demande).map_err(|e| e.reformuler(|m| m.replace("Rien n'est parti", "Rien n'est supprimé")))?;
+    compagnie::preuve::verifier_preuve(ctx, Some(&preuve), &demande).map_err(|e| Echec { phrase: e.phrase.clone().mots_remplaces("Rien n'est parti", "Rien n'est supprimé"), ..e })?;
     let (autorisation, adresses) = autorisation_du_drive(&ctx.racine).map_err(|e| e.echec)?;
     Ok(envois::drive::Corbeille::nouvelle(autorisation, adresses))
 }
@@ -1282,7 +1282,7 @@ fn sceller_le_jeton(racine: &Path, jeton: &envois::google_autorisation::JetonGoo
     let brut = socle::json_ascii::dumps(&ecrit, None, false, false);
     let scelle = compagnie::coffre::Coffre::du_poste(racine)
         .proteger(brut.as_bytes(), DESCRIPTION)
-        .map_err(|e| e.reformuler(|m| format!("Le jeton n'a pas pu etre scelle, rien n'est enregistre : {}", m)).reclasser(Classe::Google))?;
+        .map_err(|e| e.reformuler(|m| socle::cite!("Le jeton n'a pas pu etre scelle, rien n'est enregistre : {}", m)).reclasser(Classe::Google))?;
     let dossier = config(racine);
     std::fs::create_dir_all(&dossier).map_err(|e| socle::echec::du_disque(&dossier, &e).reclasser(Classe::Google))?;
     let chemin = socle::fichiers::JETON_GOOGLE.dans(racine);
@@ -1355,7 +1355,7 @@ fn google_etat(ctx: &Contexte) -> R<EtatGoogle> {
         Jeton::Lu(j) => j,
         Jeton::Absent | Jeton::Illisible(_) => return Ok(etat(None, false, None, Vec::new())),
         // Le coffre ferme : sa phrase dit comment l'ouvrir.
-        Jeton::Ferme(e) => return Ok(etat(None, false, Some(e.phrase), Vec::new())),
+        Jeton::Ferme(e) => return Ok(etat(None, false, Some(e.phrase.dite()), Vec::new())),
     };
     let accordees = if jeton.permissions.is_empty() { permissions.clone() } else { jeton.permissions.iter().map(|p| courte(p)).collect() };
     // Une copie de developpement ne rafraichit pas le jeton (`client_drive` la refuse aussi).
@@ -1365,7 +1365,7 @@ fn google_etat(ctx: &Contexte) -> R<EtatGoogle> {
     let (application, _) = application?;
     match jeton_par_rafraichissement(&adresses_du_poste()?.jetons, &application, &jeton.rafraichissement, DELAI)? {
         Ok(_) => Ok(etat(Some(jeton.compte), true, None, accordees)),
-        Err(probleme) => Ok(etat(Some(jeton.compte), false, Some(probleme.echec.phrase), accordees)),
+        Err(probleme) => Ok(etat(Some(jeton.compte), false, Some(probleme.echec.phrase.dite()), accordees)),
     }
 }
 
@@ -1630,7 +1630,7 @@ fn ecran_du_coffre(ctx: &Contexte, e: &EtatDuCoffre) -> R<EcranDuCoffre> {
                 match compagnie::boite::serveurs_de_la_boite(&ctx.racine)? {
                     compagnie::boite::ServeursDeLaBoite::Lus(lus) => (Some(lus), pour_les_messageries),
                     compagnie::boite::ServeursDeLaBoite::Aucuns => (None, pour_les_messageries),
-                    compagnie::boite::ServeursDeLaBoite::Illisibles(e) => (None, Some(e.phrase)),
+                    compagnie::boite::ServeursDeLaBoite::Illisibles(e) => (None, Some(e.phrase.dite())),
                 }
             } else {
                 (None, None)
@@ -1692,7 +1692,7 @@ fn ecran_du_coffre(ctx: &Contexte, e: &EtatDuCoffre) -> R<EcranDuCoffre> {
         CompteGoogle::Lie(c) => (Some(c), Pastille::de(socle::ecran::EtatDEcran::Fait, "lié"), true, true),
         CompteGoogle::Aucun => (None, Pastille::de(socle::ecran::EtatDEcran::AFaire, "aucun Drive lié"), true, false),
         CompteGoogle::Ferme(e) => {
-            dit.push(e.phrase);
+            dit.push(e.phrase.dite());
             (None, Pastille::de(socle::ecran::EtatDEcran::Refuse, "coffre fermé"), false, false)
         }
         CompteGoogle::Illisible => {
@@ -1719,7 +1719,7 @@ fn ecran_du_coffre(ctx: &Contexte, e: &EtatDuCoffre) -> R<EcranDuCoffre> {
             Ok(true) => Pastille::de(socle::ecran::EtatDEcran::Fait, "installé"),
             Ok(false) => Pastille::de(socle::ecran::EtatDEcran::Information, "pas installé"),
             Err(e) => {
-                dit.push(e.phrase);
+                dit.push(e.phrase.dite());
                 Pastille::de(socle::ecran::EtatDEcran::Refuse, "illisible")
             }
         };

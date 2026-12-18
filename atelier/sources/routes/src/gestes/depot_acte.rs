@@ -48,14 +48,14 @@ use crate::guichet::{AuGuichet, DeclarationAuGuichet, Escalier};
 /// UN REFUS DE DEPOT QUI PORTE OU EN EST LE TEST DU FICHIER : sa phrase, et l'etat a part (`routes::enveloppe::APart`,
 /// case `etat`).
 #[track_caller]
-fn avec_etat(classe: Classe, message: impl Into<String>, etat: &etats::Repetition) -> Echec {
+fn avec_etat(classe: Classe, message: impl Into<socle::forme::PhraseQuiCite>, etat: &etats::Repetition) -> Echec {
     crate::enveloppe::APart { etat: Some(crate::enveloppe::EtatAPart::Test(Box::new(etat.clone()))), ..Default::default() }.refus(erreur(classe, message))
 }
 
 /// LE REFUS D'UNE DSN REELLE DEJA PARTIE POUR LE MOIS (`DsnDejaDeposee`) : l'etat du mois, et ce qui le confirme (son
 /// titre ; ne pas renvoyer, le choix par defaut ; renvoyer quand meme, qui repart avec `forcer`).
 #[track_caller]
-fn dsn_deja_partie(message: impl Into<String>, etat: &compagnie::etat_dsn::EtatDsn) -> Echec {
+fn dsn_deja_partie(message: impl Into<socle::forme::PhraseQuiCite>, etat: &compagnie::etat_dsn::EtatDsn) -> Echec {
     let confirmer = crate::ecran::ConfirmerLeGeste {
         titre: "DSN déjà partie".into(),
         encarts: Vec::new(),
@@ -72,29 +72,30 @@ fn dsn_deja_partie(message: impl Into<String>, etat: &compagnie::etat_dsn::EtatD
 
 /// Le refus, ecrit pour qu'on sache quoi faire dans la minute, a l'ecran comme par `moteur route` : un test qui a RATE se
 /// corrige, un test PERIME se refait, une absence de test se fait, par la route `deposer` sans `reel`.
-fn phrase_repetition(quoi: &str, etat: &etats::Repetition) -> String {
-    let acte = if quoi == "dsn" { "la DSN" } else { "la DPAE" };
+fn phrase_repetition(quoi: &str, etat: &etats::Repetition) -> socle::forme::PhraseQuiCite {
+    let acte: &'static str = if quoi == "dsn" { "la DSN" } else { "la DPAE" };
     let quand = |l: &envois::journal::Ligne| l.quand().dit();
     let situation = if let Some(c) = &etat.conforme {
-        format!(
+        socle::cite!(
             "Ce contenu est parti en test le {}, et son compte rendu n'est pas encore arrivé : l'accusé d'enregistrement dit que l'envoi est reçu, pas qu'il est conforme. Relevez les retours, puis envoyez le réel.",
             quand(c)
         )
     } else if let Some(l) = etat.ratees.last() {
-        format!(
+        socle::cite!(
             "Ce contenu a été essayé en test le {}, et l'essai a échoué : {}. C'est cela qu'il faut corriger, puis le déposer de nouveau en test.",
             quand(l),
             etats::pourquoi_rate(l)
         )
     } else if let Some(l) = etat.perimees.last() {
-        format!("Un fichier du même nom a été essayé en test le {}, mais son contenu a changé depuis : déposez d'abord ce fichier en test.", quand(l))
+        socle::cite!("Un fichier du même nom a été essayé en test le {}, mais son contenu a changé depuis : déposez d'abord ce fichier en test.", quand(l))
     } else {
-        "Ce contenu n'a jamais été déposé en test : déposez d'abord ce fichier en test.".to_string()
+        "Ce contenu n'a jamais été déposé en test : déposez d'abord ce fichier en test.".into()
     };
-    format!(
-        "Dépôt réel de {} refusé : rien n'est parti. {} Si le service de test est indisponible et que l'échéance ne peut pas attendre, le réel part avec un motif écrit (contournement), noté au journal des dépôts.",
-        acte, situation
-    )
+    socle::forme::PhraseQuiCite::mots("Dépôt réel de ")
+        .puis_mots(acte)
+        .puis_mots(" refusé : rien n'est parti. ")
+        .puis(situation)
+        .puis_mots(" Si le service de test est indisponible et que l'échéance ne peut pas attendre, le réel part avec un motif écrit (contournement), noté au journal des dépôts.")
 }
 
 /// OU EN EST LE TEST DU FICHIER `chemin`, tel qu'il est sur le disque (`etats::repetition`).
@@ -146,7 +147,7 @@ fn versions_du_signalement(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, t
         let m = d.individus.get(c.individu).and_then(|i| i.code_salarie.as_ref()).ok_or_else(|| {
             erreur(
                 Classe::DefautDuLogiciel,
-                format!("Défaut du logiciel : le signalement cite le contrat {} sans le matricule de son salarié (S21.G00.30.019) : le signaler au développeur.", numero),
+                socle::cite!("Défaut du logiciel : le signalement cite le contrat {} sans le matricule de son salarié (S21.G00.30.019) : le signaler au développeur.", numero),
             )
         })?;
         cites.push((m, numero));
@@ -158,7 +159,7 @@ fn versions_du_signalement(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, t
     if let Some((m, n)) = cites.iter().find(|(m, n)| !versions.iter().any(|v| v.numero == **n && ecrits.de(&v.salarie, &v.numero) == Some(*m))) {
         return Err(erreur(
             Classe::Refuse,
-            format!(
+            socle::cite!(
                 "Le signalement cite le contrat {} du salarié de matricule {}, et aucun contrat validé de {} ne le porte : l'engagement a été retiré, ou son numéro ou le matricule a changé depuis qu'il est écrit. Refaites le signalement. Rien n'est parti.",
                 n,
                 m,
@@ -208,7 +209,7 @@ impl MatriculesEcrits {
             }
             N::Mensuelle | N::Substitution | N::SignalementDpae => Err(erreur(
                 Classe::DefautDuLogiciel,
-                format!("Défaut du logiciel : une déclaration de nature {} se dépose comme un signalement : le signaler au développeur.", trace.nature.code()),
+                socle::cite!("Défaut du logiciel : une déclaration de nature {} se dépose comme un signalement : le signaler au développeur.", trace.nature.code()),
             )),
         }
     }
@@ -227,7 +228,7 @@ fn refuser_si_copie(ctx: &Contexte, quoi: &str) -> R<()> {
     if ctx.racine.join("COPIE-DE-DEVELOPPEMENT.json").is_file() {
         return Err(erreur(
             Classe::Refuse,
-            format!("Copie de developpement : {} ne part jamais d'ici. Les essais se font en test ; pour le faire en vrai, ouvrir la vraie compagnie.", quoi),
+            socle::cite!("Copie de developpement : {} ne part jamais d'ici. Les essais se font en test ; pour le faire en vrai, ouvrir la vraie compagnie.", quoi),
         ));
     }
     Ok(())
@@ -246,7 +247,7 @@ pub(crate) fn trace_a_deposer(ctx: &Contexte, chemin: &Path) -> R<TraceDeLaDsn> 
         Some(t) => Ok(t),
         None => Err(erreur(
             Classe::Illisible,
-            format!(
+            socle::cite!(
                 "{} ne dit pas, dans son en-tête, sa nature, son envoi, son type, son numéro d'ordre, ce qu'il déclare, sa date de constitution et son établissement : il ne part pas. Refaire la DSN. Rien n'est parti.",
                 NomDeFichier::du(chemin)?
             ),
@@ -309,7 +310,7 @@ fn remplacement_en_regle(m: &mut crate::etapes::Moteur, le_mois: Mois, a: &Trace
     if let Some(dernier) = dernier.filter(|d| ordre <= *d) {
         return Err(erreur(
             Classe::OrdreTropPetit,
-            format!(
+            socle::cite!(
                 "Cet annule-et-remplace porte l'ordre {}, et la derniere DSN reelle connue pour {} (journal et bilans de la plate-forme) l'ordre {} : la plate-forme n'integre pas un rang inferieur ou egal (cahier technique DSN, p. 15 ; B1-208-11). Refaire la DSN du mois : elle partira a l'ordre {}. Rien n'est parti.",
                 ordre,
                 mois,
@@ -413,7 +414,7 @@ impl Agrafee {
                         f
                     });
                     // Des suites qui ne se font pas sans la compagnie disent aussi pourquoi elle ne s'est pas rouverte.
-                    let faites = crate::gestes::suites::faire_sans_compagnie(&racine, suites, pourquoi).map_err(|m| m.reformuler(|p| format!("{} (la compagnie ne s'est pas rouverte : {})", p, pourquoi.phrase)));
+                    let faites = crate::gestes::suites::faire_sans_compagnie(&racine, suites, pourquoi).map_err(|m| m.reformuler(|p| socle::cite!("{} (la compagnie ne s'est pas rouverte : {})", p, pourquoi.phrase)));
                     (fait, faites)
                 }
             };
@@ -433,12 +434,12 @@ impl Agrafee {
                     if joint.is_empty() {
                         Err(e)
                     } else {
-                        Err(e.reformuler(|p| format!("{}\n{}", p, joint.join("\n"))))
+                        Err(e.reformuler(|p| socle::cite!("{}\n{}", p, joint.join("\n"))))
                     }
                 }
                 (Err(e), Err(m)) => {
                     let joint: Vec<String> = dit.into_iter().chain(std::iter::once(pas_fait(&m))).collect();
-                    Err(e.reformuler(|p| format!("{}\n{}", p, joint.join("\n"))))
+                    Err(e.reformuler(|p| socle::cite!("{}\n{}", p, joint.join("\n"))))
                 }
             };
             puis(ctx.as_ref().copied(), fait)
@@ -576,7 +577,7 @@ fn porte_du_depot_dsn(ctx: &Contexte, mode: Mode, environnement: EnvironnementNe
     if mode == Mode::Reel && environnement != EnvironnementNetEntreprises::Production {
         return Err(erreur(
             Classe::Refuse,
-            format!("L'environnement '{}' est la plate-forme d'essai de l'editeur : rien n'y est declare. Un depot REEL ne part que sur 'production' ; pour essayer, un depot de test. Rien n'est parti.", environnement),
+            socle::cite!("L'environnement '{}' est la plate-forme d'essai de l'editeur : rien n'y est declare. Un depot REEL ne part que sur 'production' ; pour essayer, un depot de test. Rien n'est parti.", environnement),
         ));
     }
     Ok(porte)
@@ -634,7 +635,7 @@ fn poster_dsn(ctx: &Contexte, fichier: &Path, mode: Mode, preuve: Option<&Preuve
         if let Some(dernier) = dernier.filter(|d| ordre <= *d) {
             return Err(erreur(
                 Classe::Refuse,
-                format!(
+                socle::cite!(
                     "Ce signalement porte l'ordre {}, et un signalement est déjà parti à l'ordre {} : le numéro d'ordre d'un signalement ne se remet jamais à zéro et ne se prend pas deux fois (cahier technique DSN, p. 136 et 14). Refaire le signalement : il partira à l'ordre {}. Rien n'est parti.",
                     ordre,
                     dernier,
@@ -648,7 +649,7 @@ fn poster_dsn(ctx: &Contexte, fichier: &Path, mode: Mode, preuve: Option<&Preuve
     if mode == Mode::Reel && !trace.est_signalement() && compagnie::pieces_ecrites::versions_portees_de(&ctx.racine, &chemin)?.is_none() {
         return Err(erreur(
             Classe::Refuse,
-            format!(
+            socle::cite!(
                 "{} n'a pas été écrite par le logiciel : ce qu'elle corrige des mois passés ne se lit pas. Rien n'est parti. Déposer la DSN du mois par « Déposer la DSN… » : elle s'écrit alors ici.",
                 NomDeFichier::du(&chemin)?
             ),
@@ -668,7 +669,7 @@ fn poster_dsn(ctx: &Contexte, fichier: &Path, mode: Mode, preuve: Option<&Preuve
             let remplace = verifier_depot_remplacement(ctx, compagnie, le_mois, &trace, nic)?;
             if etat_mois.partie() && !remplace && !forcer {
                 return Err(dsn_deja_partie(
-                    format!(
+                    socle::cite!(
                         "{}{}. Rien n'est parti : la plate-forme n'accepte pas une seconde DSN normale pour le même mois (cahier technique DSN §1.4.3.2). Pour corriger, refaites la DSN du mois : elle sortira en annule-et-remplace.",
                         socle::texte::capitaliser(&le_mois.libelle(socle::mois::Graphie::Accentuee)),
                         etat_mois.phrase.iter().map(|p| format!(" : {}", p)).collect::<String>()
@@ -687,7 +688,7 @@ fn poster_dsn(ctx: &Contexte, fichier: &Path, mode: Mode, preuve: Option<&Preuve
         if let Some(c) = change {
             return Err(erreur(
                 Classe::Refuse,
-                format!(
+                socle::cite!(
                     "{} : {}. Rien n'est parti. Réécrire le mois, déposer la nouvelle DSN en test, puis l'envoyer.",
                     NomDeFichier::du(&chemin)?,
                     c
@@ -894,7 +895,7 @@ fn poster_dpae(ctx: &Contexte, fichier: &Path, mode: Mode, preuve: Option<&Preuv
     if mode == Mode::Reel && apercu.mode != Some(Mode::Reel) {
         return Err(erreur(
             Classe::Refuse,
-            format!(
+            socle::cite!(
                 "Le fichier porte l'indicateur {} (envoi de test) : déposé en réel, il ne déclarerait rien. Rien n'est parti : envoyez les DPAE du mois par « Envoyer les DPAE… », qui écrit leur fichier lui-même.",
                 apercu.indicateur
             ),
@@ -908,7 +909,7 @@ fn poster_dpae(ctx: &Contexte, fichier: &Path, mode: Mode, preuve: Option<&Preuv
     if mode == Mode::Reel && !deja.is_empty() {
         return Err(erreur(
             Classe::Refuse,
-            format!(
+            socle::cite!(
                 "Déjà déclarée{} en réel : {}. Rien n'est parti : une embauche ne se déclare qu'une fois. Pour celles qui restent à déclarer, écrivez les DPAE du mois de nouveau.",
                 if deja.len() > 1 { "s" } else { "" },
                 deja.join(", ")
@@ -942,7 +943,7 @@ fn poster_dpae(ctx: &Contexte, fichier: &Path, mode: Mode, preuve: Option<&Preuv
         let soucis = c.verifier_identifiants()?;
         client = Some(c);
         if !soucis.is_empty() {
-            return Err(erreur(Classe::Refuse, format!("Ces points feraient echouer la connexion MtoM. Rien n'est envoye :\n  {}", soucis.join("\n  "))));
+            return Err(erreur(Classe::Refuse, socle::cite!("Ces points feraient echouer la connexion MtoM. Rien n'est envoye :\n  {}", soucis.join("\n  "))));
         }
         if depot::mode_dpae(&contenu) == Some(Mode::Reel) {
             refuser_si_copie(ctx, "une DPAE reelle")?;
@@ -1033,7 +1034,7 @@ pub(crate) fn preparer_les_demandes(ctx: &Contexte, mois: Mois, paies: R<Vec<eng
                 ecartees.push(l);
             }
             Err(e) => {
-                l.pourquoi_pas = e.phrase;
+                l.pourquoi_pas = e.phrase.dite();
                 ecartees.push(l);
             }
         }

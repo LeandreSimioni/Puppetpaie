@@ -343,9 +343,9 @@ fn contenus_indexes(racine: &Path, noms: &[String]) -> R<Vec<Option<Vec<u8>>>> {
     let demande: String = noms.iter().map(|n| format!(":0:{}\n", n)).collect();
     let ecrivain = std::thread::spawn(move || entree.write_all(demande.as_bytes()));
     let mut o = Vec::new();
-    p.stdout.take().unwrap().read_to_end(&mut o).map_err(|e| refus(e.to_string()))?;
-    let fin = p.wait_with_output().map_err(|e| refus(e.to_string()))?;
-    ecrivain.join().map_err(|_| refus("git cat-file : écriture interrompue"))?.map_err(|e| refus(e.to_string()))?;
+    p.stdout.take().unwrap().read_to_end(&mut o).map_err(|e| refus(socle::forme::PhraseQuiCite::citee(e.to_string())))?;
+    let fin = p.wait_with_output().map_err(|e| refus(socle::forme::PhraseQuiCite::citee(e.to_string())))?;
+    ecrivain.join().map_err(|_| refus("git cat-file : écriture interrompue"))?.map_err(|e| refus(socle::forme::PhraseQuiCite::citee(e.to_string())))?;
     if !fin.status.success() {
         return Err(refus!("git cat-file : {}", String::from_utf8_lossy(&fin.stderr).trim()));
     }
@@ -485,7 +485,7 @@ pub fn commande(args: &[socle::ligne::Argument]) -> std::process::ExitCode {
             }
         }
     }
-    let r = std::env::current_dir().map_err(|e| refus(e.to_string())).and_then(|d| racine_du_depot(&d)).and_then(|r| verifier(&r, indexes));
+    let r = std::env::current_dir().map_err(|e| refus(socle::forme::PhraseQuiCite::citee(e.to_string()))).and_then(|d| racine_du_depot(&d)).and_then(|r| verifier(&r, indexes));
     match r {
         Ok(t) => {
             dire_sans_ligne!("{}", rapport(&t));

@@ -290,7 +290,10 @@ impl std::fmt::Display for ClasseNotee {
 #[derive(Debug, Clone)]
 pub struct Echec {
     pub classe: Option<Classe>,
-    pub phrase: String,
+    /// SA PHRASE, QUI SAIT CE QU'ELLE CITE (`forme::PhraseQuiCite`) : la personne la lit entiere (elle se lit comme un
+    /// `String`), l'editeur la recoit masquee (`PhraseQuiCite::masquee`). Aucun texte compose ne s'y met sans dire ce
+    /// qu'il cite (`cite!`, `refus!`).
+    pub phrase: crate::forme::PhraseQuiCite,
     pub a_part: Option<APart>,
     pub ne: Naissance,
 }
@@ -399,10 +402,13 @@ impl Echec {
         matches!(self.classe, Some(Classe::Manque | Classe::CaseExigee | Classe::TauxAtmpAbsent | Classe::EffectifAbsent | Classe::SaisieIncomplete))
     }
 
-    /// Le meme refus, sa phrase recomposee par `f` (« <ce qu'on faisait> : <la phrase> ») : sa classe et ce qu'il porte a
-    /// part restent, l'endroit ou il est ne aussi.
-    pub fn reformuler(self, f: impl FnOnce(&str) -> String) -> Echec {
-        Echec { phrase: f(&self.phrase), ..self }
+    /// LE MEME REFUS, SA PHRASE RECOMPOSEE PAR `f` (« <ce qu'on faisait> : <la phrase> », `cite!`) : `f` recoit la place
+    /// de l'ancienne phrase (`forme::A_CITER`), qu'elle cite comme toute valeur, et l'ancienne y revient telle qu'elle
+    /// est, mots et citations (`PhraseQuiCite::a_la_place`). Sa classe et ce qu'il porte a part restent, l'endroit ou il
+    /// est ne aussi.
+    pub fn reformuler(self, f: impl FnOnce(&str) -> crate::forme::PhraseQuiCite) -> Echec {
+        let phrase = f(crate::forme::A_CITER).a_la_place(crate::forme::A_CITER, &self.phrase);
+        Echec { phrase, ..self }
     }
 
     /// Le meme refus, rendu dans la classe `classe` : sa phrase, ce qu'il porte a part et l'endroit ou il est ne restent.
@@ -414,7 +420,15 @@ impl Echec {
     pub fn en_lignes(&self) -> String {
         match &self.a_part {
             Some(a) => format!("{}\n{}", self.phrase, crate::ecriture::json_en_ligne(a)),
-            None => self.phrase.clone(),
+            None => self.phrase.dite(),
+        }
+    }
+
+    /// Le meme, tel qu'il part a l'editeur (un incident, le fil) : sa phrase masquee (`PhraseQuiCite::masquee`).
+    pub fn en_lignes_masquees(&self) -> String {
+        match &self.a_part {
+            Some(a) => format!("{}\n{}", self.phrase.masquee(), crate::ecriture::json_en_ligne(a)),
+            None => self.phrase.masquee(),
         }
     }
 
@@ -469,9 +483,10 @@ pub fn ou_son_refus<T>(r: R<T>) -> R<Result<T, Echec>> {
     }
 }
 
-/// UN REFUS ORDINAIRE, en une phrase, son endroit note.
+/// UN REFUS ORDINAIRE, en une phrase qui sait ce qu'elle cite (des mots ecrits dans le code, ou `cite!` : un texte
+/// compose, un `String`, ne s'y met pas), son endroit note.
 #[track_caller]
-pub fn refus(phrase: impl Into<String>) -> Echec {
+pub fn refus(phrase: impl Into<crate::forme::PhraseQuiCite>) -> Echec {
     noter_et(None, phrase)
 }
 
@@ -480,13 +495,13 @@ pub fn refus(phrase: impl Into<String>) -> Echec {
 /// `a_part` (un `Lieu`, ou la forme de la couche qui refuse, `APart::forme`), que la reponse de la route rend a cote de
 /// la phrase.
 #[track_caller]
-pub fn refus_avec(phrase: impl Into<String>, a_part: impl Into<APart>) -> Echec {
+pub fn refus_avec(phrase: impl Into<crate::forme::PhraseQuiCite>, a_part: impl Into<APart>) -> Echec {
     Echec { a_part: Some(a_part.into()), ..noter_et(None, phrase) }
 }
 
 /// Un refus ordinaire qui nomme un dossier ou un fichier : la phrase en mots, le chemin a part (`chemin`).
 #[track_caller]
-pub fn au_chemin(phrase: impl Into<String>, chemin: &std::path::Path) -> Echec {
+pub fn au_chemin(phrase: impl Into<crate::forme::PhraseQuiCite>, chemin: &std::path::Path) -> Echec {
     refus_avec(phrase, Lieu { chemin: Some(chemin.to_string_lossy().into_owned()), ..Lieu::default() })
 }
 
@@ -501,32 +516,25 @@ pub fn classe_notee(classe: Option<Classe>) -> &'static str {
 
 /// Un echec de classe `classe`, son endroit note.
 #[track_caller]
-pub fn erreur(classe: Classe, phrase: impl Into<String>) -> Echec {
+pub fn erreur(classe: Classe, phrase: impl Into<crate::forme::PhraseQuiCite>) -> Echec {
     noter_et(Some(classe), phrase)
 }
 
 /// UN REFUS RELU (un refus ecrit dans un fichier, `engagement::paies::RefusDuChapitre`) : il est ne la ou il se relit, et
-/// ne se note pas en memoire (`noter_echec`) : il n'est pas arrive maintenant, et sa trace ne dit rien.
+/// ne se note pas en memoire (`noter_echec`) : il n'est pas arrive maintenant, et sa trace ne dit rien. Sa phrase relue
+/// ne dit plus ce qu'elle citait : elle est citee tout entiere (`PhraseQuiCite::citee`).
 #[track_caller]
 pub fn relu(classe: Option<Classe>, phrase: impl Into<String>, a_part: Option<APart>) -> Echec {
-    Echec { classe, phrase: phrase.into(), a_part, ne: Naissance::ici() }
+    Echec { classe, phrase: crate::forme::PhraseQuiCite::citee(phrase), a_part, ne: Naissance::ici() }
 }
 
-/// Ce que la memoire des echecs garde d'un refus ne pendant la lecture d'une saisie (`noter_et`), a son endroit.
-const EN_LISANT_UNE_SAISIE: &str = "refus d'une valeur tapée (la route note sa case)";
-
-/// Un echec de classe quelconque (`None` : un refus ordinaire), son endroit note comme pour `erreur`.
+/// Un echec de classe quelconque (`None` : un refus ordinaire), son endroit note comme pour `erreur`. La memoire des
+/// echecs, qui part a l'editeur avec un incident, garde sa phrase masquee (`PhraseQuiCite::masquee`).
 #[track_caller]
-pub fn noter_et(classe: Option<Classe>, phrase: impl Into<String>) -> Echec {
+pub fn noter_et(classe: Option<Classe>, phrase: impl Into<crate::forme::PhraseQuiCite>) -> Echec {
     let phrase = phrase.into();
     let ne = Naissance::ici();
-    // Un refus ne pendant qu'on lit une saisie (`forme::lire_saisie`) peut citer ce qu'on a tape, sans dire ou : la
-    // memoire, qui part a l'editeur avec un incident, n'en garde que l'endroit ; la route note la phrase de la case,
-    // valeur masquee (`routes::case_nommee`).
-    let message = match crate::forme::en_saisie() {
-        true => EN_LISANT_UNE_SAISIE.to_string(),
-        false => phrase.chars().take(300).collect(),
-    };
+    let message = phrase.masquee().chars().take(300).collect();
     garder(Echoue { t: ne.t, fil: ne.fil.clone(), ou: ne.endroit(), classe: ClasseNotee::du_refus(classe), message });
     Echec { classe, phrase, a_part: None, ne }
 }
@@ -563,21 +571,22 @@ pub fn fil_courant() -> String {
     }
 }
 
-/// Un echec vient d'etre construit : son endroit dans le code, garde en memoire (les 80 derniers, trois minutes).
+/// Un echec vient d'etre construit : son endroit dans le code, garde en memoire (les 80 derniers, trois minutes). La
+/// memoire part a l'editeur avec un incident : elle garde la phrase masquee (`PhraseQuiCite::masquee`).
 #[track_caller]
-pub fn noter_echec(classe: Option<Classe>, message: &str) {
+pub fn noter_echec(classe: Option<Classe>, message: &crate::forme::PhraseQuiCite) {
     let l = std::panic::Location::caller();
     noter_echec_a(&format!("{}:{}", l.file(), l.line()), ClasseNotee::du_refus(classe), message);
 }
 
-/// Un echec ne a l'endroit `ou` (une panique donne le sien), garde en memoire comme `noter_echec`.
-pub fn noter_echec_a(ou: &str, classe: ClasseNotee, message: &str) {
+/// Un echec ne a l'endroit `ou` (une panique donne le sien), garde en memoire comme `noter_echec`, sa phrase masquee.
+pub fn noter_echec_a(ou: &str, classe: ClasseNotee, message: &crate::forme::PhraseQuiCite) {
     garder(Echoue {
         t: maintenant_ms(),
         fil: fil_courant(),
         ou: endroit_lisible(ou),
         classe,
-        message: message.chars().take(300).collect(),
+        message: message.masquee().chars().take(300).collect(),
     });
 }
 
@@ -767,7 +776,7 @@ pub fn du_disque<E: std::fmt::Display + 'static>(chemin: &std::path::Path, e: &E
     let a_part = |detail: Option<String>| Lieu { chemin: Some(chemin.to_string_lossy().into_owned()), detail, ..Lieu::default() };
     let e_ = e as &dyn std::any::Any;
     if let Some(phrase) = e_.downcast_ref::<String>() {
-        return refus_avec(phrase.as_str(), a_part(None));
+        return refus_avec(crate::forme::PhraseQuiCite::citee(phrase.as_str()), a_part(None));
     }
     const ABIME: &str = "Un fichier de la compagnie ne se lit pas : il est abîmé.";
     let io = e_.downcast_ref::<std::io::Error>().filter(|io| io.kind() != std::io::ErrorKind::InvalidData);
@@ -788,7 +797,7 @@ pub fn du_disque<E: std::fmt::Display + 'static>(chemin: &std::path::Path, e: &E
 /// UNE DONNEE QUI NE SE LIT PAS LA OU ELLE DEVRAIT : `quoi` la dit en mots (« Une paie écrite ne se relit pas. ») ; la cle
 /// et ce qui a ete lu vont a part (`cle`, `detail`).
 #[track_caller]
-pub fn a_la_cle(quoi: &str, cle: &str, detail: impl std::fmt::Display) -> Echec {
+pub fn a_la_cle(quoi: impl Into<crate::forme::PhraseQuiCite>, cle: &str, detail: impl std::fmt::Display) -> Echec {
     let detail = detail.to_string();
     refus_avec(quoi, Lieu { cle: Some(cle.to_string()), detail: Some(detail).filter(|d| !d.is_empty()), ..Lieu::default() })
 }
@@ -814,12 +823,12 @@ pub const LIVREE: &str = "Une donnée livrée avec le logiciel manque ou ne se l
 /// liste »). La cle va a part.
 #[track_caller]
 pub fn charge(cle: &str, attendu: &str) -> Echec {
-    self::cle(format!("La demande est mal formée : {} est attendu.", attendu), cle)
+    self::cle(crate::cite!("La demande est mal formée : {} est attendu.", attendu), cle)
 }
 
 /// Un refus en mots, et la cle de la donnee qu'il vise, a part.
 #[track_caller]
-pub fn cle(phrase: impl Into<String>, cle: &str) -> Echec {
+pub fn cle(phrase: impl Into<crate::forme::PhraseQuiCite>, cle: &str) -> Echec {
     refus_avec(phrase, Lieu { cle: Some(cle.to_string()), ..Lieu::default() })
 }
 

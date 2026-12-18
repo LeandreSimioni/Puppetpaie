@@ -709,7 +709,7 @@ impl DsnLue {
     /// Ce qu'on fait recopier pour prouver qu'on a regarde : le jour de l'evenement d'un signalement (`AAAA-MM-JJ`), le
     /// mois sinon. Un fichier qui ne dit ni l'un ni l'autre refuse : il n'y a rien a recopier.
     pub fn confirmation_attendue(&self) -> R<MoisOuJour> {
-        let refuse = |phrase: &str| erreur(Classe::Refuse, phrase);
+        let refuse = |phrase: &'static str| erreur(Classe::Refuse, phrase);
         if self.est_signalement() {
             self.evenement().map(MoisOuJour::Jour).ok_or_else(|| refuse("Le signalement ne porte pas le jour de son événement : il n'y a rien à confirmer."))
         } else {

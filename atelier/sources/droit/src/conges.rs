@@ -36,17 +36,13 @@ impl JoursTravailles {
         Self::de_la_case(&fiche.permanent.ouvrir(au_mois).jours_travailles, fiche.id.as_str())
     }
 
-    /// Le refus d'une case `jours_travailles` qui ne se lit pas par sa forme (`qui` : la cle du salarie).
-    pub fn case_illisible(qui: &str) -> String {
-        format!("Fiche de {} : « Jours travaillés » est une liste de jours de la semaine (lundi, mardi...).", qui)
-    }
 
     /// Les jours que dit la case `jours_travailles` d'une fiche (`qui` : la cle du salarie). Refus : une case que la fiche
     /// ne dit pas, une liste vide.
     pub fn de_la_case(case: &Option<Vec<JourDeLaSemaine>>, qui: &str) -> R<Self> {
         let Some(liste) = case.dite() else {
             return Err(socle::echec::cle(
-                format!(
+                socle::cite!(
                     "Fiche de {} : « Jours travaillés » n'est pas dit. Les heures du mois se comptent sur les jours que \
 l'horaire programme (Cass. soc., 20/01/1999) : cocher ceux de son contrat.",
                     qui

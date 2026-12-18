@@ -106,7 +106,7 @@ impl Args {
     /// La valeur d'une option que sa `Spec` pourvoit d'un defaut (`Opt::avec_defaut`, `Opt::choix`, `Pos::parmi`) : elle
     /// est toujours la ; une commande qui la demande sans defaut se refuse en le disant.
     pub fn exige(&self, nom: &str) -> Result<&str, socle::echec::Echec> {
-        self.texte(nom).ok_or_else(|| socle::echec::erreur(socle::echec::Classe::Manque, format!("L'option « {} » n'a pas de valeur.", nom)))
+        self.texte(nom).ok_or_else(|| socle::echec::erreur(socle::echec::Classe::Manque, socle::cite!("L'option « {} » n'a pas de valeur.", nom)))
     }
 }
 

@@ -57,7 +57,7 @@ pub fn relever(sources: &Path, donnees: &Path, telecharger: &dyn Fn(&str) -> R<V
     let mut textes = Vec::new();
     for (jeu, _, _, _) in JEUX {
         let url = EXPORT.replace("{}", jeu);
-        let o = telecharger(&url).map_err(|e| e.reformuler(|p| format!("{} : {}", url, p)))?;
+        let o = telecharger(&url).map_err(|e| e.reformuler(|p| socle::cite!("{} : {}", url, p)))?;
         textes.push(String::from_utf8(o).map_err(|_| refus!("{} : le CSV n'est pas en UTF-8.", url))?);
     }
     // Ce qui se livre : ce qu'une paie peut lire, depuis la plus ancienne valeur du bareme livre.

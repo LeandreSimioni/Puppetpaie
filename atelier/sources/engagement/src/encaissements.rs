@@ -237,7 +237,7 @@ fn de_l_ecart<'a>(ctx: &Contexte, orgs: &Organismes, paie: &'a PaieDuMois, x: &c
             None => "parts d'une ligne importée sans cotisation, sans ligne de l'écart pour les porter".to_string(),
         };
         return Err(socle::echec::refus_avec(
-            format!("{} : l'écart de {} ne se compte pas. Le signaler au développeur.", ctx.nomme(&paie.engagement().salarie), x.mois_origine),
+            socle::cite!("{} : l'écart de {} ne se compte pas. Le signaler au développeur.", ctx.nomme(&paie.engagement().salarie), x.mois_origine),
             socle::echec::Lieu { detail: Some(detail), ..socle::echec::Lieu::default() },
         )
         .reclasser(Classe::DefautDuLogiciel));
@@ -366,7 +366,7 @@ impl Lecture<'_> {
                 Ok(o) => {
                     return Err(erreur(
                         Classe::DefautDuLogiciel,
-                        format!("Le barème donne la ligne « {} » à deux organismes ({} et {}) : le signaler au développeur.", id, premier, o),
+                        socle::cite!("Le barème donne la ligne « {} » à deux organismes ({} et {}) : le signaler au développeur.", id, premier, o),
                     ))
                 }
                 Err(pourquoi) => return Ok(Err(pourquoi.clone())),

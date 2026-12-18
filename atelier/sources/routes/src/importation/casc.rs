@@ -29,7 +29,7 @@ use socle::mois::{Annee, Mois};
 use socle::texte::euros;
 
 #[track_caller]
-fn refus(m: impl Into<String>) -> socle::echec::Echec {
+fn refus(m: impl Into<socle::forme::PhraseQuiCite>) -> socle::echec::Echec {
     erreur(Classe::Refuse, m)
 }
 
@@ -59,14 +59,14 @@ fn versees_du_mois(ctx: &Contexte, mois: Mois) -> R<Vec<Versee>> {
         // Le brut que ses pieces disent, sinon celui que la compagnie a dit (`PaieVersee::brut_lu`) ; sans lui, la masse
         // du mois ne se compte pas : la paie se nomme avec le geste qui le donne.
         let Some(brut) = p.paie.brut_lu() else {
-            return Err(refus(format!(
+            return Err(refus(socle::cite!(
                 "La paie reprise de {} de {} ne dit pas son salaire brut : la masse des salaires du mois ne se compte pas sans lui. Le donner : {}.",
                 mois.libelle(socle::mois::Graphie::Accentuee),
                 crate::importation::nature::nom_du_salarie(&ctx.racine, cle)?,
                 engagement::importe::OU_DONNER_LE_BRUT
             )));
         };
-        let salarie = ctx.salaries.get(cle).cloned().ok_or_else(|| refus(format!("{} : la fiche du salarie « {} » d'un engagement importe n'existe pas.", mois, cle)))?;
+        let salarie = ctx.salaries.get(cle).cloned().ok_or_else(|| refus(socle::cite!("{} : la fiche du salarie « {} » d'un engagement importe n'existe pas.", mois, cle)))?;
         let periode = p.paie.periode;
         // L'activite du mois que les pieces disent, la seule regle (`Importe::activite_du_mois`).
         let activite = i.activite_du_mois(mois).non_nulle();
@@ -235,7 +235,7 @@ fn plafond_mensuel(mois: Mois) -> R<Option<Montant>> {
     let Ok(socle) = droit::contexte::socle_livre_au(&mois.premier_jour()).map_err(|m| m.reclasser(Classe::Illisible))? else { return Ok(None) };
     match socle.plafond_securite_sociale.clone() {
         Some(p) => Ok(Some(droit::plafond::Pss::en_euros_entiers(p.mensuel, p.horaire).mensuel())),
-        None => Err(erreur(Classe::DefautDuLogiciel, format!("Le barème livré n'a pas le plafond de la Sécurité sociale au {} : le signaler au développeur.", mois.premier_jour().jj_mm_aaaa()))),
+        None => Err(erreur(Classe::DefautDuLogiciel, socle::cite!("Le barème livré n'a pas le plafond de la Sécurité sociale au {} : le signaler au développeur.", mois.premier_jour().jj_mm_aaaa()))),
     }
 }
 
@@ -251,7 +251,7 @@ pub(crate) fn exemptee_au_mois(ctx: &Contexte, eff: &droit::contexte::EffectifsP
 /// porte par les DSN, ou hors du dispositif), dit comme l'export le dit.
 pub enum ARegulariser {
     Dossier(Box<Regularisation>),
-    Rien(String),
+    Rien(socle::forme::PhraseQuiCite),
 }
 
 impl ARegulariser {
@@ -270,7 +270,7 @@ pub fn regularisation(ctx: &Contexte, d: &Demande) -> R<ARegulariser> {
     let ent = &ctx.entreprise;
     let idcc = ent.idcc.exigee("idcc").map_err(|e| e.reclasser(Classe::Refuse))?;
     if *idcc != base.idcc {
-        return Err(refus(format!(
+        return Err(refus(socle::cite!(
             "La CASC-SVP est une cotisation de la convention 3090 ; la fiche Employeur dit {}. Il n'y a rien a regulariser.",
             idcc
         )));
@@ -301,7 +301,7 @@ pub fn regularisation(ctx: &Contexte, d: &Demande) -> R<ARegulariser> {
     candidats.retain(|m| !exemptes.contains(m));
     let liste = |v: &[Mois]| v.iter().map(Mois::to_string).collect::<Vec<_>>().join(", ");
     if candidats.is_empty() && !exemptes.is_empty() {
-        return Ok(ARegulariser::Rien(format!(
+        return Ok(ARegulariser::Rien(socle::cite!(
             "L'entreprise est hors du dispositif CASC-SVP (article 4.22 B : au moins 50 salaries, un CSE qui contribue au moins autant) pour {} : il n'y a rien a regulariser.",
             liste(&exemptes)
         )));
@@ -330,12 +330,12 @@ pub fn regularisation(ctx: &Contexte, d: &Demande) -> R<ARegulariser> {
     }
     if lues.is_empty() {
         if !faits.is_empty() {
-            return Ok(ARegulariser::Rien(format!(
+            return Ok(ARegulariser::Rien(socle::cite!(
                 "Tout est regularise : {}. Les DSN suivantes portent la CASC-SVP elles-memes.",
                 deja_faites(ctx)?
             )));
         }
-        return Ok(ARegulariser::Rien(format!(
+        return Ok(ARegulariser::Rien(socle::cite!(
             "Aucun mois importe sans la CASC-SVP dans sa DSN depuis {} dans la periode demandee : rien a regulariser.",
             depuis
         )));
@@ -368,7 +368,7 @@ pub fn regularisation(ctx: &Contexte, d: &Demande) -> R<ARegulariser> {
             let brut = p.brut;
             let nir = f.nir.dite().cloned().ok_or_else(|| {
                 droit::fiche::CaseARemplir::du_salarie(&p.salarie.id, &ctx.nomme(&p.salarie.id), droit::fiche::CaseSalarie::Nir)
-                    .refus(Classe::Refuse, format!("{} : la fiche du salarié « {} » n'a pas de NIR ; la liste nominative de la régularisation le demande.", m, p.salarie.id))
+                    .refus(Classe::Refuse, socle::cite!("{} : la fiche du salarié « {} » n'a pas de NIR ; la liste nominative de la régularisation le demande.", m, p.salarie.id))
             })?;
             let individu = IndividuReg {
                 nir: nir.clone(),
@@ -402,7 +402,7 @@ pub fn regularisation(ctx: &Contexte, d: &Demande) -> R<ARegulariser> {
             // La colonne « A » ou « T » de la liste nominative : celle que les pieces de la paie disent ; sans elle, la
             // liste ne se fait pas.
             let statut = p.statut.ok_or_else(|| {
-                refus(format!(
+                refus(socle::cite!(
                     "{} : ni le bulletin ni la DSN de la paie de {} ne disent s'il est artiste ou technicien ; la liste nominative de la régularisation le demande.",
                     m,
                     ctx.nomme(&p.salarie.id)
@@ -429,7 +429,7 @@ pub fn regularisation(ctx: &Contexte, d: &Demande) -> R<ARegulariser> {
         }
         let taux = base.taux.de(an).ok_or_else(|| {
             socle::echec::refus_avec(
-                format!("Le taux de la CASC-SVP pour {} n'est pas releve : l'export refuse plutot que de prolonger celui d'une autre annee.", an),
+                socle::cite!("Le taux de la CASC-SVP pour {} n'est pas releve : l'export refuse plutot que de prolonger celui d'une autre annee.", an),
                 socle::echec::Lieu { fichier: Some(const { socle::fichiers::CheminRelatif::du_moteur("donnees/casc-svp-base.json") }), cle: Some(format!("taux.{}", an)), ..Default::default() },
             )
             .reclasser(Classe::Refuse)

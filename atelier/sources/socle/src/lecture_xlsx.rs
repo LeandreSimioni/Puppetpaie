@@ -76,17 +76,17 @@ impl Classeur {
         let mut f = self
             .archive
             .by_name(membre)
-            .map_err(|e| refus(format!("{} : {} absent du classeur ({})", self.nom, membre, e)))?;
+            .map_err(|e| refus(crate::cite!("{} : {} absent du classeur ({})", self.nom, membre, e)))?;
         let mut octets = Vec::new();
-        f.read_to_end(&mut octets).map_err(|e| refus(format!("{} : {} illisible ({})", self.nom, membre, e)))?;
-        String::from_utf8(octets).map_err(|_| refus(format!("{} : {} n'est pas en UTF-8", self.nom, membre)))
+        f.read_to_end(&mut octets).map_err(|e| refus(crate::cite!("{} : {} illisible ({})", self.nom, membre, e)))?;
+        String::from_utf8(octets).map_err(|_| refus(crate::cite!("{} : {} n'est pas en UTF-8", self.nom, membre)))
     }
 }
 
 fn analyser<'a>(nom: &str, membre: &str, texte: &'a str) -> R<roxmltree::Document<'a>> {
     let options = roxmltree::ParsingOptions { allow_dtd: true, ..Default::default() };
     roxmltree::Document::parse_with_options(texte, options)
-        .map_err(|e| refus(format!("{} : {} illisible ({})", nom, membre, e)))
+        .map_err(|e| refus(crate::cite!("{} : {} illisible ({})", nom, membre, e)))
 }
 
 fn est(n: &roxmltree::Node, ns: &str, nom: &str) -> bool {
@@ -113,21 +113,21 @@ fn texte_de(n: roxmltree::Node) -> String {
 fn colonne(reference: &str) -> R<usize> {
     let lettres: Vec<char> = reference.chars().take_while(|c| c.is_ascii_uppercase()).collect();
     if lettres.is_empty() {
-        return Err(refus(format!("reference de case illisible : {}", crate::fichiers::repr(reference))));
+        return Err(refus(crate::cite!("reference de case illisible : {}", crate::fichiers::repr(reference))));
     }
     let mut n: usize = 0;
     for c in lettres {
         n = n
             .checked_mul(26)
             .and_then(|n| n.checked_add(c as usize - 64))
-            .ok_or_else(|| refus(format!("colonne hors d'atteinte : {}", reference)))?;
+            .ok_or_else(|| refus(crate::cite!("colonne hors d'atteinte : {}", reference)))?;
     }
     Ok(n - 1)
 }
 
 /// Un entier ecrit en texte (blancs autour admis).
 fn entier(texte: &str, quoi: &str) -> R<i64> {
-    crate::num::entier_signe(texte.trim_matches(crate::texte::blanc)).ok_or_else(|| refus(format!("{} illisible : {}", quoi, crate::fichiers::repr(texte))))
+    crate::num::entier_signe(texte.trim_matches(crate::texte::blanc)).ok_or_else(|| refus(crate::cite!("{} illisible : {}", quoi, crate::fichiers::repr(texte))))
 }
 
 /// Les noms des feuilles du classeur, dans l'ordre.
@@ -167,7 +167,7 @@ pub fn lignes(chemin: &Path, feuille: &str) -> R<Vec<Ligne>> {
     }
     let Some(rid) = rid else {
         let liste: Vec<&str> = noms.iter().map(|(n, _)| n.as_str()).collect();
-        return Err(refus(format!("feuille « {} » absente de {} (feuilles : {})", feuille, c.nom, liste.join(", "))));
+        return Err(refus(crate::cite!("feuille « {} » absente de {} (feuilles : {})", feuille, c.nom, liste.join(", "))));
     };
     let doc_liens = analyser(&c.nom, "xl/_rels/workbook.xml.rels", &liens)?;
     let mut cible = None;
@@ -176,7 +176,7 @@ pub fn lignes(chemin: &Path, feuille: &str) -> R<Vec<Ligne>> {
             cible = l.attribute("Target").map(str::to_string);
         }
     }
-    let cible = cible.ok_or_else(|| refus(format!("{} : la feuille « {} » ({}) n'a pas de cible", c.nom, feuille, rid)))?;
+    let cible = cible.ok_or_else(|| refus(crate::cite!("{} : la feuille « {} » ({}) n'a pas de cible", c.nom, feuille, rid)))?;
     let mut chemin_feuille = cible.trim_start_matches('/').to_string();
     if !chemin_feuille.starts_with("xl/") {
         chemin_feuille = format!("xl/{}", chemin_feuille);
@@ -190,11 +190,11 @@ pub fn lignes(chemin: &Path, feuille: &str) -> R<Vec<Ligne>> {
     let texte = c.lire(&chemin_feuille)?;
     let doc = analyser(&c.nom, &chemin_feuille, &texte)?;
     let donnees = enfant(doc.root_element(), "sheetData")
-        .ok_or_else(|| refus(format!("{} : {} sans sheetData", c.nom, chemin_feuille)))?;
+        .ok_or_else(|| refus(crate::cite!("{} : {} sans sheetData", c.nom, chemin_feuille)))?;
     let mut rangs: Vec<Ligne> = Vec::new();
     for rang in enfants(donnees, "row") {
         let numero = entier(
-            rang.attribute("r").ok_or_else(|| refus(format!("{} : une ligne sans numero", c.nom)))?,
+            rang.attribute("r").ok_or_else(|| refus(crate::cite!("{} : une ligne sans numero", c.nom)))?,
             "numero de ligne",
         )?;
         let mut cellules: std::collections::BTreeMap<usize, Cellule> = std::collections::BTreeMap::new();
@@ -202,33 +202,33 @@ pub fn lignes(chemin: &Path, feuille: &str) -> R<Vec<Ligne>> {
             let genre = case.attribute("t");
             let v = enfant(case, "v").and_then(|v| v.text());
             let valeur = if genre == Some("inlineStr") {
-                let is = enfant(case, "is").ok_or_else(|| refus(format!("{} : texte en ligne sans <is>", c.nom)))?;
+                let is = enfant(case, "is").ok_or_else(|| refus(crate::cite!("{} : texte en ligne sans <is>", c.nom)))?;
                 Cellule::Texte(texte_de(is))
             } else if let Some(v) = v {
                 match genre {
                     Some("s") => {
                         let i = entier(v, "indice de texte partage")?;
                         let i = usize::try_from(i)
-                            .map_err(|_| refus(format!("{} : indice de texte partage {} hors de la table", c.nom, i)))?;
+                            .map_err(|_| refus(crate::cite!("{} : indice de texte partage {} hors de la table", c.nom, i)))?;
                         Cellule::Texte(
                             partages
                                 .get(i)
                                 .cloned()
-                                .ok_or_else(|| refus(format!("{} : indice de texte partage {} hors de la table", c.nom, i)))?,
+                                .ok_or_else(|| refus(crate::cite!("{} : indice de texte partage {} hors de la table", c.nom, i)))?,
                         )
                     }
                     Some("str") | Some("e") => Cellule::Texte(v.to_string()),
                     Some("b") => Cellule::Booleen(v == "1"),
                     _ if v.contains(['.', 'e', 'E']) => Cellule::Nombre(
                         crate::forme::NombreLu::du_texte(v.trim_matches(crate::texte::blanc))
-                            .map_err(|e| refus(format!("{} : nombre illisible {} ({})", c.nom, crate::fichiers::repr(v), e)))?,
+                            .map_err(|e| refus(crate::cite!("{} : nombre illisible {} ({})", c.nom, crate::fichiers::repr(v), e)))?,
                     ),
                     _ => Cellule::Nombre(crate::forme::NombreLu::de_l_entier(entier(v, "nombre")?)),
                 }
             } else {
                 continue;
             };
-            let r = case.attribute("r").ok_or_else(|| refus(format!("{} : une case sans reference", c.nom)))?;
+            let r = case.attribute("r").ok_or_else(|| refus(crate::cite!("{} : une case sans reference", c.nom)))?;
             cellules.insert(colonne(r)?, valeur);
         }
         while (rangs.len() as i64) < numero - 1 {

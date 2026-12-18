@@ -27,7 +27,7 @@ impl IdDila {
         if FAMILLES_DILA.contains(&famille) && chiffres.len() == 12 && chiffres.bytes().all(|b| b.is_ascii_digit()) {
             Ok(IdDila(std::borrow::Cow::Owned(texte.to_string())))
         } else {
-            Err(refus(format!(
+            Err(refus(socle::cite!(
                 "« {} » n'est pas un identifiant de la DILA : {} et douze chiffres.",
                 texte,
                 FAMILLES_DILA.join(", ")
@@ -239,7 +239,7 @@ impl Kaliarti {
         if id.texte().starts_with("KALIARTI") {
             Ok(Kaliarti(id))
         } else {
-            Err(refus(format!("« {} » n'est pas un article de KALI : KALIARTI et douze chiffres.", id)))
+            Err(refus(socle::cite!("« {} » n'est pas un article de KALI : KALIARTI et douze chiffres.", id)))
         }
     }
 
@@ -335,7 +335,7 @@ impl EtatDuTexteDila {
     pub fn lire(texte: &str) -> R<EtatDuTexteDila> {
         match EtatDuTexteDila::TOUS.into_iter().find(|e| e.nom() == texte) {
             Some(e) => Ok(e),
-            None => Err(refus(format!("« {} » n'est pas un etat d'un texte de la DILA.", texte))),
+            None => Err(refus(socle::cite!("« {} » n'est pas un etat d'un texte de la DILA.", texte))),
         }
     }
 

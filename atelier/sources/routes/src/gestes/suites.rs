@@ -143,7 +143,7 @@ fn appliquer_taux_pas(ctx: &Contexte, crm: &[(envois::retours::Annonce, std::pat
         let r = envois::retours::releves_vers_salaries(&lus.releves, &nirs);
         for x in &r.rattaches {
             // La mise a disposition est celle du compte rendu ; sans elle, le taux ne se date pas.
-            let mis_a_disposition = retour.publication.ok_or_else(|| socle::echec::erreur(Classe::Illisible, format!("Un compte rendu de taux de PAS ne dit pas sa date de mise à disposition ({}).", nom)))?;
+            let mis_a_disposition = retour.publication.ok_or_else(|| socle::echec::erreur(Classe::Illisible, socle::cite!("Un compte rendu de taux de PAS ne dit pas sa date de mise à disposition ({}).", nom)))?;
             let Some(taux) = x.releve.taux else {
                 let qui = match ctx.salaries.get(&x.salarie).and_then(|s| s.nomme()).filter(|q| !q.is_empty()) {
                     Some(q) => q,
@@ -250,7 +250,7 @@ pub(crate) fn noter_le_releve_arrete(racine: &std::path::Path, ou: &str, e: &soc
 /// Ce qu'un releve arrete dit, dans une route de lecture : sa phrase, et ce qui l'empeche d'etre note chez l'editeur
 /// (`noter_le_releve_arrete`).
 pub(crate) fn a_dire_du_releve_arrete(racine: &std::path::Path, ou: &str, e: socle::echec::Echec) -> envois::suites::ADire {
-    let mut incidents = vec![e.phrase.clone()];
+    let mut incidents = vec![e.phrase.dite()];
     if let Err(n) = noter_le_releve_arrete(racine, ou, &e) {
         incidents.push(format!("Le relevé arrêté ne s'est pas noté au journal des incidents : {}", n.phrase));
     }
@@ -267,7 +267,7 @@ fn noter_incident_depot(racine: &std::path::Path, d: &envois::suites::DepotRefus
             nature: if d.quoi == documents::Acte::Dsn { compagnie::incidents::DSN } else { compagnie::incidents::DPAE },
             ou: &format!("depot-{}", d.quoi.nom()),
             quoi: &compagnie::incidents::genre_d_un_refus(d.classe, Some(&d.ne)),
-            resume: &d.message,
+            resume: &d.message.masquee(),
             detail: DetailDuDepotRefuse { mode: d.mode, apres_test_conforme: apres_test, repetition: d.repetition.as_ref(), a_part: d.a_part.as_ref() },
             charge: None,
             trace: compagnie::diagnostic::trace_du_refus(racine, Some(&d.ne), None).as_deref(),

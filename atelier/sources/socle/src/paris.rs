@@ -599,7 +599,7 @@ pub mod ecrit {
             /// L'instant lu dans cette forme, et elle seule.
             pub fn deserialize<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Moment, D::Error> {
                 let s = <String as serde::Deserialize>::deserialize(d)?;
-                lu(&s).ok_or_else(|| crate::forme::refus_qui_cite(crate::forme::PhraseQuiCite::au_gabarit(&format!($message, crate::forme::A_CITER), &crate::date::repr_texte(&s))))
+                lu(&s).ok_or_else(|| crate::forme::refus_qui_cite(crate::cite!($message, crate::date::repr_texte(&s))))
             }
 
             /// Un `Option<Moment>` dans cette forme : `null`, `None` ; une cle absente ne se lit `None` que si le champ porte
@@ -618,7 +618,7 @@ pub mod ecrit {
                     match <Option<String> as serde::Deserialize>::deserialize(d)? {
                         Some(s) => super::lu(&s)
                             .map(Some)
-                            .ok_or_else(|| crate::forme::refus_qui_cite(crate::forme::PhraseQuiCite::au_gabarit(&format!($message, crate::forme::A_CITER), &crate::date::repr_texte(&s)))),
+                            .ok_or_else(|| crate::forme::refus_qui_cite(crate::cite!($message, crate::date::repr_texte(&s)))),
                         None => Ok(None),
                     }
                 }

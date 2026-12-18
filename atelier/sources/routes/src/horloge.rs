@@ -158,7 +158,7 @@ fn mois_fr(mois: Mois) -> String {
 fn a_l_heure(jour: Jour, heure: HeureDuJour) -> R<Moment> {
     let m = Moment::a_paris(jour, heure).ok_or_else(|| erreur(Classe::Illisible, socle::date::HORS_CALENDRIER))?;
     if m.jour_de_paris() != jour || m.heure_de_paris() != heure {
-        return Err(erreur(Classe::DefautDuLogiciel, format!("L'instant d'un pas de l'horloge n'existe pas a Paris : {} a {}.", jour.iso(), heure)));
+        return Err(erreur(Classe::DefautDuLogiciel, socle::cite!("L'instant d'un pas de l'horloge n'existe pas a Paris : {} a {}.", jour.iso(), heure)));
     }
     Ok(m)
 }
@@ -289,7 +289,7 @@ fn deposer_les_dsn(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Moi
         for mode in [Mode::Test, Mode::Reel] {
             a_faire.extend(deposer_dsn_joue(ctx, p, mode).map_err(|mut e| {
                 if signalement {
-                    e = Echec { a_part: None, ..e.reformuler(|p| format!("le signalement {} ne part pas : {}", nom, p)) };
+                    e = Echec { a_part: None, ..e.reformuler(|p| socle::cite!("le signalement {} ne part pas : {}", nom, p)) };
                 }
                 e
             })?);

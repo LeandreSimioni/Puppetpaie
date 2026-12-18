@@ -57,7 +57,7 @@ pub fn jour(livraison: &str) -> R<socle::date::Jour> {
     livraison
         .get(..8)
         .and_then(|t| socle::piece::Zone::lue(t, socle::piece::format::Aaaammjj).valeur())
-        .ok_or_else(|| refus(format!("l'estampille KALI « {} » ne commence pas par un jour (AAAAMMJJ)", livraison)))
+        .ok_or_else(|| socle::refus!("l'estampille KALI « {} » ne commence pas par un jour (AAAAMMJJ)", livraison))
 }
 
 /// Le jour d'une estampille, sans l'heure (`AAAAMMJJ`).
@@ -140,7 +140,7 @@ pub struct Texte {
 /// L'etat que porte l'element `ETAT` du fichier `nom`, s'il en porte un.
 fn etat_lu(nom: &str, etat: Option<String>) -> R<Option<EtatDuTexteDila>> {
     match etat {
-        Some(e) => EtatDuTexteDila::lire(&e).map(Some).map_err(|x| x.reformuler(|p| format!("{} : {}", nom, p))),
+        Some(e) => EtatDuTexteDila::lire(&e).map(Some).map_err(|x| x.reformuler(|p| socle::cite!("{} : {}", nom, p))),
         None => Ok(None),
     }
 }
@@ -347,7 +347,7 @@ impl Evenement {
 pub fn veiller(dossier: &Path, suivis: &[Suivi], depuis: &Jour, relever: bool, telecharger: &mut Telecharger) -> R<Rapport> {
     let cache_p = dossier.join(CACHE);
     let avant: Option<Cache> = if cache_p.exists() {
-        Some(socle::forme::lire_fichier(&cache_p, &format!("{} ne se lit pas : le deplacer force la relecture.", cache_p.display()))?)
+        Some(socle::forme::lire_fichier(&cache_p, "Ce cache ne se lit pas : le deplacer force la relecture.")?)
     } else {
         None
     };

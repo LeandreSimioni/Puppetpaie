@@ -489,8 +489,9 @@ pub struct Refus {
     /// ne refuse pas une case tapee, ou il est relu.
     #[serde(skip)]
     pub case: Option<socle::echec::CaseRefusee>,
-    /// SA PHRASE, QUAND ELLE CITE CE QUI A ETE TAPE (`APart::refus_qui_cite`, prise a ce qu'il porte a part) : ce qui
-    /// part a l'editeur la redit valeur masquee (`pour_l_editeur`) ; ni la page ni le LLM ne la lisent.
+    /// SA PHRASE QUI SAIT CE QU'ELLE CITE, celle de son echec (`socle::echec::Echec::phrase`) : ce qui part a l'editeur la
+    /// redit valeur masquee (`pour_l_editeur`) ; ni la page ni le LLM ne la lisent. Aucune : un refus relu, dont
+    /// l'editeur ne recoit que la forme.
     #[serde(skip)]
     pub citee: Option<socle::forme::PhraseQuiCite>,
 }
@@ -561,10 +562,6 @@ pub struct APart {
     pub(crate) forcable: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) pourquoi: Option<Vec<String>>,
-    /// LA PHRASE DU REFUS, QUAND ELLE CITE CE QUI A ETE TAPE (`APart::refus_qui_cite`) : le refus de la route la prend
-    /// (`Refus::citee`) ; ni la page ni le LLM ne la lisent.
-    #[serde(skip)]
-    pub(crate) phrase_citee: Option<socle::forme::PhraseQuiCite>,
     /// La boite d'un envoi refuse : son titre et le bouton qui la ferme (`envois::branchement::BoiteDuRefus`).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) titre: Option<String>,
@@ -610,15 +607,6 @@ impl APart {
         Echec { a_part: Some(socle::echec::APart::forme(self)), ..e }
     }
 
-    /// LE REFUS DE CLASSE `classe` DONT LA PHRASE `p` CITE CE QUI A ETE TAPE, et qui porte ceci a part : la personne la lit
-    /// entiere ; la memoire des echecs, qui part a l'editeur avec un incident, la garde valeur masquee, comme ce que le
-    /// refus de la route envoie a l'editeur (`Refus::pour_l_editeur`).
-    #[track_caller]
-    pub(crate) fn refus_qui_cite(self, classe: Option<Classe>, p: socle::forme::PhraseQuiCite) -> Echec {
-        let e = Echec { phrase: p.dite(), ..socle::echec::noter_et(classe, p.sans_la_valeur(&crate::masque::masquer)) };
-        APart { phrase_citee: Some(p), ..self }.refus(e)
-    }
-
     /// Le refus ne porte-t-il rien a part ?
     pub(crate) fn est_vide(&self) -> bool {
         socle::ecriture::json_en_ligne(self) == "{}"
@@ -628,7 +616,7 @@ impl APart {
     /// une fois, relu strict. Ce qui ne s'y lit pas est refuse. La case a remplir (`droit::fiche::CaseARemplir`) se
     /// reprend typee et se rend avec son endroit (`fiches::CaseARemplirVue`) ; la paie a recalculer
     /// (`engagement::etats::PaieARecalculer`) se reprend typee ; celle-ci aussi, ce qui n'est que pour l'editeur
-    /// compris (`phrase_citee`, `declarations::champs::Anomalie::citee`), que l'ecriture ne garde pas.
+    /// compris (`declarations::champs::Anomalie::citee`), que l'ecriture ne garde pas.
     fn de(e: &Echec, a: &socle::echec::APart) -> R<APart> {
         if let Some(a) = e.forme_a_part::<APart>() {
             return Ok(a.clone());
@@ -650,15 +638,16 @@ impl Refus {
     /// son echec la portait : `Echec::statut_du_tiers` la retrouve.
     #[track_caller]
     pub fn en_echec(self) -> Echec {
-        let a_part = match (self.tiers, self.citee) {
-            (Some(panne), _) => Some(socle::echec::APart::forme(panne)),
-            // La phrase qui cite revient a ce qu'il porte a part, d'ou le refus suivant la reprend.
-            (None, Some(p)) => Some(socle::echec::APart::forme(APart { phrase_citee: Some(p), ..self.a_part.unwrap_or_default() })),
-            (None, None) => self.a_part.map(socle::echec::APart::forme),
+        let a_part = match self.tiers {
+            Some(panne) => Some(socle::echec::APart::forme(panne)),
+            None => self.a_part.map(socle::echec::APart::forme),
         };
+        // Un refus relu (sans sa phrase qui cite) ne sait pas ce que sa phrase cite : elle est libre, et l'editeur n'en
+        // recoit que la forme.
+        let phrase = self.citee.unwrap_or_else(|| socle::forme::PhraseQuiCite::libre(&self.phrase));
         match self.ne {
-            Some(ne) => Echec { classe: self.classe, phrase: self.phrase, a_part, ne },
-            None => Echec { classe: self.classe, a_part, ..socle::echec::refus(self.phrase) },
+            Some(ne) => Echec { classe: self.classe, phrase, a_part, ne },
+            None => Echec { classe: self.classe, a_part, ..socle::echec::refus(phrase) },
         }
     }
 
@@ -671,56 +660,58 @@ impl Refus {
         let ne = Some(e.ne.clone());
         let tiers = e.forme_a_part::<socle::echec::PanneDUnTiers>().cloned();
         let case = e.case_refusee().cloned();
-        let mut citee = None;
-        let (classe, phrase, a_part) = match e.a_part.as_ref().map(|a| APart::de(&e, a)) {
+        let (classe, citee, a_part) = match e.a_part.as_ref().map(|a| APart::de(&e, a)) {
             None => (e.classe, e.phrase, None),
-            Some(Ok(mut a)) => {
-                citee = a.phrase_citee.take();
-                (e.classe, e.phrase, Some(a).filter(|a| !a.est_vide()))
-            }
+            Some(Ok(a)) => (e.classe, e.phrase, Some(a).filter(|a| !a.est_vide())),
             Some(Err(illisible)) => (
                 Some(Classe::DefautDuLogiciel),
-                format!("Défaut du logiciel : ce que ce refus porte à part ne se lit pas. {}", e.phrase),
-                Some(APart { detail: Some(illisible.phrase), ..APart::default() }),
+                socle::forme::PhraseQuiCite::mots("Défaut du logiciel : ce que ce refus porte à part ne se lit pas. ").puis(e.phrase),
+                Some(APart { detail: Some(illisible.phrase.masquee()), ..APart::default() }),
             ),
         };
         let corriger = match (route, classe) {
             (Some(r), Some(c)) => catalogue::catalogue().iter().filter(|f| f.route == r).flat_map(|f| f.tous_les_refus()).find(|x| x.classe == c).map(|x| x.corriger.to_string()),
             _ => None,
         };
-        Refus { classe, phrase, corriger, a_part, ne, tiers, case, citee }
+        Refus { classe, phrase: citee.dite(), corriger, a_part, ne, tiers, case, citee: Some(citee) }
     }
 
     /// Un refus de classe `classe`, en une phrase, sans rien a part : celui de la fenetre, avant ou autour d'une route.
-    pub fn nouveau(classe: Classe, phrase: impl Into<String>) -> Refus {
-        Refus { classe: Some(classe), phrase: phrase.into(), corriger: None, a_part: None, ne: None, tiers: None, case: None, citee: None }
+    pub fn nouveau(classe: Classe, phrase: impl Into<socle::forme::PhraseQuiCite>) -> Refus {
+        let citee = phrase.into();
+        Refus { classe: Some(classe), phrase: citee.dite(), corriger: None, a_part: None, ne: None, tiers: None, case: None, citee: Some(citee) }
     }
 
     /// SA PHRASE ET CE QU'IL PORTE A PART, TELS QU'ILS PARTENT A L'EDITEUR (l'incident, le fil) : ceux de l'ecran, ce qui a
     /// ete tape masque comme la charge (`socle::forme::PhraseQuiCite::sans_la_valeur`), la ou ils le citent : le refus
     /// d'une case tapee (sa phrase, la case nommee par la route, `case_nommee`, et sa raison a part), et celui d'une fiche
     /// (sa phrase, `citee`, et ses anomalies, `declarations::champs::Anomalie::citee`).
-    pub fn pour_l_editeur(&self) -> (String, Option<APart>) {
+    pub fn pour_l_editeur(&self) -> (socle::forme::PhraseQuiCite, Option<APart>) {
         let Some(c) = &self.case else {
-            let phrase = match &self.citee {
-                Some(p) => p.sans_la_valeur(&crate::masque::masquer),
-                None => self.phrase.clone(),
-            };
+            let phrase = self.phrase_qui_cite();
             let masquees = |l: &Option<Vec<declarations::champs::Anomalie>>| l.as_ref().map(|l| l.iter().map(|x| x.pour_l_editeur(&crate::masque::masquer)).collect());
             let a_part = self.a_part.as_ref().map(|a| APart { anomalies: masquees(&a.anomalies), erreurs: masquees(&a.erreurs), ..a.clone() });
             return (phrase, a_part);
         };
         let raison = c.detail.sans_la_valeur(&crate::masque::masquer);
         let phrase = match &c.libelle {
-            Some(l) => socle::forme::case_refusee(l, &raison),
-            // La route n'a pas nomme la case : la phrase est celle de l'appel, qui ne cite rien.
-            None => self.phrase.clone(),
+            Some(l) => socle::forme::case_refusee_qui_cite(l, c.detail.clone()),
+            None => self.phrase_qui_cite(),
         };
         let a_part = match &self.a_part {
             Some(a) => APart { detail: Some(raison), ..a.clone() },
             None => APart { detail: Some(raison), ..APart::default() },
         };
         (phrase, Some(a_part))
+    }
+
+    /// SA PHRASE, QUI SAIT CE QU'ELLE CITE : celle qu'il porte ; un refus relu, qui ne sait pas ce que sa phrase cite, la
+    /// cite entiere (`PhraseQuiCite::libre`), et l'editeur n'en a que la forme.
+    fn phrase_qui_cite(&self) -> socle::forme::PhraseQuiCite {
+        match &self.citee {
+            Some(p) => p.clone(),
+            None => socle::forme::PhraseQuiCite::libre(&self.phrase),
+        }
     }
 }
 

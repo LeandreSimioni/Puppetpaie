@@ -281,9 +281,8 @@ impl SorteDeFiche for FicheEntrepriseDatee {
     /// ou la convention change : une annexe deja ecrite reste telle qu'elle est.
     fn reconnaitre(ctx: &Contexte, avant: &ChampsEntreprise, apres: &mut ChampsEntreprise) -> R<Vec<FauteDeCase>> {
         let mut fautes = Vec::new();
-        // L'annexe est un code de la table des conventions : la phrase ne cite rien de tape.
         if let Some(phrase) = annexe_hors_de_la_convention(avant, apres)? {
-            fautes.push(FauteDeCase { case: CaseEntreprise::AnnexeConvention.into(), chemin: None, phrase: PhraseQuiCite::mots(phrase) });
+            fautes.push(FauteDeCase { case: CaseEntreprise::AnnexeConvention.into(), chemin: None, phrase });
         }
         let Some(nom) = apres.organisation_patronale.clone() else { return Ok(fautes) };
         if apres.organisation_patronale == avant.organisation_patronale {
@@ -294,7 +293,7 @@ impl SorteDeFiche for FicheEntrepriseDatee {
         let pile = match ctx.socle_au(&ctx.lue_au)? {
             Ok(p) => p,
             Err(sans_valeur) => {
-                fautes.push(faute(PhraseQuiCite::mots(socle::echec::Echec::from(sans_valeur).phrase)));
+                fautes.push(faute(socle::echec::Echec::from(sans_valeur).phrase));
                 return Ok(fautes);
             }
         };
@@ -303,7 +302,7 @@ impl SorteDeFiche for FicheEntrepriseDatee {
             return Ok(fautes);
         }
         let connues: Vec<&str> = pile.par_organisation_patronale.keys().map(|k| k.as_str()).collect();
-        let phrase = PhraseQuiCite::mots("« ").puis_citee(nom.to_string()).puis_mots(format!(
+        let phrase = PhraseQuiCite::mots("« ").puis_citee(nom.to_string()).puis(socle::cite!(
             " » n'est pas une organisation que le barème {} couvre. Couvertes : {}.",
             an,
             if connues.is_empty() { "aucune".to_string() } else { connues.join(", ") }
@@ -321,7 +320,7 @@ impl SorteDeFiche for FicheEntrepriseDatee {
             return Err(refus("Accidents du travail (AT/MP) : une ligne ne se retire pas ; inscrivez celle qui la remplace, avec sa date. Rien n'a été enregistré."));
         };
         match droit::bareme::taux_atmp_refuse(t).map_err(|e| e.reclasser(Classe::Refuse))? {
-            Some(m) => Err(refus(format!("Accidents du travail (AT/MP) : {} Rien n'a été enregistré.", m))),
+            Some(m) => Err(refus(socle::cite!("Accidents du travail (AT/MP) : {} Rien n'a été enregistré.", m))),
             None => Ok(()),
         }
     }
@@ -571,7 +570,7 @@ impl SorteDeFiche for FicheSalarieDatee {
         // LE MATRICULE D'UN SALARIE SANS NIR NE SE CHANGE PAS : il finit son numero technique temporaire.
         if let (Some(_), Some(a), Some(b)) = (cle, avant.code_salarie.remplie(), apres.code_salarie.remplie()) {
             if a != b && apres.nir.portee().is_none() && avant.nir.portee().is_none() {
-                return Err(refus(format!(
+                return Err(refus(socle::cite!(
                     "Le matricule de cette fiche passerait de {} a {}, et le salarie n'a pas de NIR : il est declare sous un numero \
                      technique temporaire qui FINIT par son matricule. Le changer ferait apparaitre un deuxieme individu dans la DSN, \
                      que rien ne rattacherait au premier. Saisir d'abord le NIR notifie par la caisse.",
@@ -584,7 +583,7 @@ impl SorteDeFiche for FicheSalarieDatee {
             let autres: Vec<&str> =
                 ctx.salaries.iter().filter(|(k, s)| Some(*k) != cle && s.nir.dite() == Some(nir)).map(|(k, _)| k.as_str()).collect();
             if !autres.is_empty() {
-                return Err(refus(format!(
+                return Err(refus(socle::cite!(
                     "Le NIR {} est déjà celui de la fiche {}. Un NIR désigne une personne et une seule : complétez ou réactivez cette \
                      fiche-là plutôt que d'en créer une seconde.",
                     nir,
@@ -602,7 +601,7 @@ impl SorteDeFiche for FicheSalarieDatee {
                     Some(n) => n,
                     None => k.to_string(),
                 };
-                return Err(refus(format!(
+                return Err(refus(socle::cite!(
                     "Le matricule {} est déjà celui de {} (fiche {}). Un matricule désigne un salarié et un seul : la DSN \
 rapproche chacun de ses déclarations par lui. En choisir un autre, ou laisser la case vide pour prendre le suivant.",
                     matricule, qui, k
@@ -727,7 +726,7 @@ impl SorteDeFiche for FicheSpectacleDatee {
                 Some(t) => format!("du spectacle « {} » (fiche {})", t, k),
                 None => format!("de la fiche {}", k),
             };
-            return Err(refus(format!(
+            return Err(refus(socle::cite!(
                 "Le numéro d'objet {} est déjà celui {}. Un numéro d'objet désigne un spectacle et un seul : complétez \
 cette fiche-là, ou corrigez le numéro.",
                 numero, qui
@@ -771,8 +770,8 @@ pub(crate) fn comblee<F: SorteDeFiche>(plate: &F::Plate) -> R<F::Plate> {
             None => match FauteDeCase::pose::<F::Changement>(c.cle, &c.texte) {
                 Ok(ch) => F::appliquer(&mut montree, ch),
                 Err(f) => {
-                    let p = PhraseQuiCite::mots(format!("La forme lisible « {} » ne se lit pas : ", c.cle)).puis(f.phrase);
-                    return Err(crate::enveloppe::APart::default().refus_qui_cite(Some(Classe::Refuse), p));
+                    let p = socle::cite!("La forme lisible « {} » ne se lit pas : ", c.cle).puis(f.phrase);
+                    return Err(socle::echec::noter_et(Some(Classe::Refuse), p));
                 }
             },
             Some(b) => F::combler_dans_un_bloc(&mut montree, b, c.cle, c.texte),
@@ -1083,7 +1082,7 @@ pub(crate) fn ecrire_datee<F: SorteDeFiche>(
     let cles: Vec<CaseDeFiche> = F::differentes(avant, apres).into_iter().filter(|k| !F::a_part().contains(k)).collect();
     let a_dater = changements_a_dater::<F>(avant, apres, &cles, premiere_datee)?;
     if depuis.is_none() && !a_dater.is_empty() {
-        return Err(refus(format!(
+        return Err(refus(socle::cite!(
             "Changer {} demande sa date d'effet (« a partir du ») : ce qui precede garde l'ancienne valeur, et la date ne \
              se devine pas. Rien n'a ete enregistre.",
             libelles_a_dater(F::NOM, &a_dater)?.join(", ")
@@ -1102,7 +1101,7 @@ pub(crate) fn ecrire_datee<F: SorteDeFiche>(
         let jours = brute.depuis(k);
         let datee = depuis.is_some() && a_dater.contains(&k);
         let jour = if datee { depuis } else { jours.iter().copied().filter(|j| j.is_none_or(|j| j <= *lue_au)).last().flatten() };
-        let ch = F::changement(apres, k).ok_or_else(|| plain(format!("La case {} n'est pas de la fiche {}.", k, F::NOM)))?;
+        let ch = F::changement(apres, k).ok_or_else(|| plain(socle::cite!("La case {} n'est pas de la fiche {}.", k, F::NOM)))?;
         // Datee, la valeur ne vaut qu'a partir de `depuis`, meme dans une case vide : avant lui, la fiche ne disait rien.
         ecritures.push((ch, jour, datee));
         ecrites.push(k);
@@ -1145,7 +1144,7 @@ pub(crate) fn poser<F: SorteDeFiche>(ctx: &Contexte, cle: Option<&F::Cle>, chang
 pub(crate) fn poser_au<F: SorteDeFiche>(ctx: &Contexte, cle: Option<&F::Cle>, changements: Vec<F::Changement>, premiere_datee: bool, depuis: Option<Jour>, note: Option<&str>, lue_au: &Jour) -> R<()> {
     let mut contenu = lire_fichier::<F>(ctx)?;
     let Some(brute) = F::existante(&mut contenu, cle) else {
-        return Err(refus(format!("La fiche {} {} n'existe pas : rien n'est écrit.", F::NOM, cle.map(F::cle_dite).into_iter().collect::<String>())));
+        return Err(refus(socle::cite!("La fiche {} {} n'existe pas : rien n'est écrit.", F::NOM, cle.map(F::cle_dite).into_iter().collect::<String>())));
     };
     let avant = brute.au(lue_au);
     let mut apres = avant.clone();
@@ -1211,7 +1210,7 @@ fn fiche_refusee(nom: NomDeFiche, anomalies: &[Anomalie]) -> R<Echec> {
         }
     }
     let a_part = crate::enveloppe::APart { anomalies: Some(anomalies), erreurs: Some(erreurs), erreurs_dit: Some(erreurs_dit), forcable: Some(forcable), pourquoi: Some(pourquoi), ..Default::default() };
-    Ok(a_part.refus_qui_cite(Some(Classe::FicheRefusee), message))
+    Ok(a_part.refus(socle::echec::noter_et(Some(Classe::FicheRefusee), message)))
 }
 
 /// Pose sur chaque anomalie le libelle de sa case, celui que la fiche montre.
@@ -1295,7 +1294,7 @@ fn refuser_les_fermees<F: SorteDeFiche>(ctx: &Contexte, avant: &F::Plate, apres:
         }
         if let Some(c) = champs::champ(F::NOM, k)? {
             if let Some(f) = fermee(ctx, &c)? {
-                return Err(refus(format!("« {} » : {}. Rien n'a été enregistré.", c.libelle, f.pourquoi())));
+                return Err(refus(socle::cite!("« {} » : {}. Rien n'a été enregistré.", c.libelle, f.pourquoi())));
             }
         }
     }
@@ -1306,7 +1305,7 @@ fn refuser_les_fermees<F: SorteDeFiche>(ctx: &Contexte, avant: &F::Plate, apres:
 /// la convention qu'elle dit (`droit::minima::Table::annexes_de`, les choix que la fiche offre), en disant quoi
 /// corriger ; rien quand elle en est une, quand elle est vide, ou quand ni elle ni la convention ne changent depuis
 /// `avant` (une annexe deja ecrite reste telle qu'elle est, et enregistrer sans rien changer n'est jamais une faute).
-fn annexe_hors_de_la_convention(avant: &ChampsEntreprise, apres: &ChampsEntreprise) -> R<Option<String>> {
+fn annexe_hors_de_la_convention(avant: &ChampsEntreprise, apres: &ChampsEntreprise) -> R<Option<PhraseQuiCite>> {
     let Some(annexe) = apres.annexe_convention else { return Ok(None) };
     if apres.annexe_convention == avant.annexe_convention && apres.idcc == avant.idcc {
         return Ok(None);
@@ -1316,9 +1315,9 @@ fn annexe_hors_de_la_convention(avant: &ChampsEntreprise, apres: &ChampsEntrepri
         return Ok(None);
     }
     Ok(Some(match &apres.idcc {
-        None => format!("« {} » : dites d'abord la convention collective de la structure, ou laissez la case vide", annexe),
-        Some(idcc) if siennes.is_empty() => format!("la convention {} n'a pas d'annexe par activité : laissez la case vide", idcc),
-        Some(idcc) => format!(
+        None => socle::cite!("« {} » : dites d'abord la convention collective de la structure, ou laissez la case vide", annexe),
+        Some(idcc) if siennes.is_empty() => socle::cite!("la convention {} n'a pas d'annexe par activité : laissez la case vide", idcc),
+        Some(idcc) => socle::cite!(
             "« {} » n'est pas une annexe de la convention {} : choisissez l'une des siennes ({}), ou laissez la case vide",
             annexe,
             idcc,
@@ -1383,7 +1382,7 @@ fn propre(texte: &str, bas: bool) -> String {
 fn cle_neuve<F: SorteDeFiche>(d: &F::Plate, existants: &F::Fichier, lire: fn(&str) -> R<F::Cle>) -> R<F::Cle> {
     let candidats: Vec<String> = F::candidats_de_cle(d).into_iter().filter(|c| !c.is_empty() && !c.starts_with('-') && !c.ends_with('-')).collect();
     let Some(dernier) = candidats.last() else {
-        return Err(refus(format!("Impossible de nommer cette fiche {} : il lui faut au moins un {}.", F::NOM, if F::NOM == NomDeFiche::Salarie { "nom" } else { "titre" })));
+        return Err(refus(socle::cite!("Impossible de nommer cette fiche {} : il lui faut au moins un {}.", F::NOM, if F::NOM == NomDeFiche::Salarie { "nom" } else { "titre" })));
     };
     for c in &candidats {
         let cle = lire(c)?;
@@ -1818,7 +1817,7 @@ fn redire<F: SorteDeFiche>(ctx: &Contexte, cle: Option<F::Cle>, changements: Vec
     if changements.is_empty() {
         return Ok(FicheEnregistree::Ecrite { cle, ecrits: Vec::new(), enregistre_a: None, enregistre_dit: crate::enveloppe::enregistre_dit(None), phrase: socle::texte::Phrase::fixe(crate::enveloppe::RIEN_N_A_CHANGE) });
     }
-    let absente = || refus(format!("La fiche {} {} n'existe pas : rien n'est écrit.", F::NOM, cle.as_ref().map(F::cle_dite).into_iter().collect::<String>()));
+    let absente = || refus(socle::cite!("La fiche {} {} n'existe pas : rien n'est écrit.", F::NOM, cle.as_ref().map(F::cle_dite).into_iter().collect::<String>()));
     let montree = F::montree(ctx, cle.as_ref()).ok_or_else(absente)?;
     let mut contenu = lire_fichier::<F>(ctx)?;
     let brute = F::existante(&mut contenu, cle.as_ref()).ok_or_else(absente)?;
@@ -1829,9 +1828,9 @@ fn redire<F: SorteDeFiche>(ctx: &Contexte, cle: Option<F::Cle>, changements: Vec
         let k = F::case_changee(&ch);
         let libelle = crate::redire::libelle_dit(F::NOM, k)?;
         let Some(sienne) = droit::fiche::premiere_illisible(&*brute, k) else {
-            return Err(refus(format!("Rien à saisir de nouveau pour {} : sa valeur se lit. Rien n'a été enregistré.", libelle)));
+            return Err(refus(socle::cite!("Rien à saisir de nouveau pour {} : sa valeur se lit. Rien n'a été enregistré.", libelle)));
         };
-        let vide = F::changement(&F::Plate::default(), k).ok_or_else(|| plain(format!("La case {} n'est pas de la fiche {}.", k, F::NOM)))?;
+        let vide = F::changement(&F::Plate::default(), k).ok_or_else(|| plain(socle::cite!("La case {} n'est pas de la fiche {}.", k, F::NOM)))?;
         let mut avant = montree.clone();
         F::appliquer(&mut avant, vide);
         let mut apres = avant.clone();
@@ -1858,11 +1857,11 @@ fn redire<F: SorteDeFiche>(ctx: &Contexte, cle: Option<F::Cle>, changements: Vec
         anomalies.extend(jugees);
         usages.extend(F::usage(ctx, &avant, &apres)?);
         for c in &cases {
-            let ch = F::changement(&apres, *c).ok_or_else(|| plain(format!("La case {} n'est pas de la fiche {}.", c, F::NOM)))?;
+            let ch = F::changement(&apres, *c).ok_or_else(|| plain(socle::cite!("La case {} n'est pas de la fiche {}.", c, F::NOM)))?;
             FicheDatee::changer(brute, ch, sienne.as_ref(), false, note, None);
         }
         if droit::fiche::premiere_illisible(&*brute, k) == Some(sienne) {
-            return Err(refus(format!(
+            return Err(refus(socle::cite!(
                 "Après cette réponse, {} ne se lit toujours pas : rien n'a été enregistré. Le dire au développeur par « Un problème, une idée ? ».",
                 libelle
             )));
@@ -1924,7 +1923,7 @@ pub(crate) fn avec_les_illisibles<F: SorteDeFiche>(ctx: &Contexte, cle: Option<&
 fn phrase_d_anomalie(nom: NomDeFiche, a: &Anomalie) -> R<PhraseQuiCite> {
     let raison = match &a.citee {
         Some(p) => p.clone(),
-        None => PhraseQuiCite::mots(a.message.clone()),
+        None => PhraseQuiCite::libre(&a.message),
     };
     Ok(match champs::champ(nom, a.champ)?.map(|c| c.libelle).filter(|l| !l.is_empty()) {
         Some(l) => socle::forme::case_refusee_qui_cite(&l, raison),

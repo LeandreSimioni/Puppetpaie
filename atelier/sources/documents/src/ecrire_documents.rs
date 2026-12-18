@@ -44,7 +44,10 @@ pub fn compteurs(racine: &std::path::Path) -> R<Compteurs> {
         return Ok(Compteurs::new());
     }
     socle::forme::lire_fichier_en_phrase(&p, |cle, _| {
-        format!("Les compteurs de numéros de la compagnie (config/compteurs.json) ne se lisent pas{} : le fichier se corrige à la main.", if cle.is_empty() { String::new() } else { format!(" ({})", cle) })
+        let ou = if cle.is_empty() { socle::forme::PhraseQuiCite::mots("") } else { socle::cite!(" ({})", cle) };
+        socle::forme::PhraseQuiCite::mots("Les compteurs de numéros de la compagnie (config/compteurs.json) ne se lisent pas")
+            .puis(ou)
+            .puis_mots(" : le fichier se corrige à la main.")
     })
     .map_err(|e| e.reclasser(Classe::Illisible))
 }

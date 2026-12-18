@@ -66,7 +66,7 @@ pub fn ecrire(ctx: &Contexte, p: &Paie, date: Jour, sortie: &Path) -> R<[PathBuf
     let Some(fin) = e.contrat().fin() else {
         return Err(erreur(
             Classe::Illisible,
-            format!("Certificat de travail : le contrat {} n'a pas de date de fin. Il se délivre à l'expiration du contrat (L1234-19).", numero),
+            socle::cite!("Certificat de travail : le contrat {} n'a pas de date de fin. Il se délivre à l'expiration du contrat (L1234-19).", numero),
         ));
     };
     let cle = p.salarie.id.to_string();
@@ -86,7 +86,7 @@ pub fn ecrire(ctx: &Contexte, p: &Paie, date: Jour, sortie: &Path) -> R<[PathBuf
     if maintien.is_some() && !lu_cert.cite(Marqueur::CertificatPortabilite) {
         return Err(erreur(
             Classe::ModeleIncomplet,
-            format!(
+            socle::cite!(
                 "Le modèle du certificat de travail ({}) ne cite pas {} : le maintien des garanties de {} (code de la \
 sécurité sociale, L911-8, 6°) se tairait. Ajouter {} au modèle, sur sa propre ligne avant les signatures (le modèle livré le \
 fait). Rien n'est écrit.",

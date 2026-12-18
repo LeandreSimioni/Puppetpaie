@@ -227,7 +227,7 @@ pub(crate) fn refus_non_declarable(
     apres: &engagement::stock::Objet,
     departs: &engagement::departs::Departs,
     rien_n_attend: droit::contexte::RienNAttend,
-) -> R<Option<String>> {
+) -> R<Option<socle::forme::PhraseQuiCite>> {
     let brut = |o: &engagement::stock::Objet| o.brut.clone();
     let (b_avant, b_apres) = (brut(avant), brut(apres));
     let (Some(cle), Some(numero)) = (b_avant.saisie.carte.salarie.clone(), b_avant.saisie.carte.numero.clone()) else {
@@ -245,15 +245,15 @@ pub(crate) fn refus_non_declarable(
         let nom = cle.to_string();
         let debut = engagement::debut_brut(&b_avant).ok_or_else(|| socle::fichiers::absent("debut").reclasser(Classe::Illisible))?.jj_mm_aaaa();
         let dsn = match departs.de(&cle, &numero).iter().find(|x| x.envoi == engagement::departs::Envoi::Dsn && x.mois == Some(lu)).and_then(|x| x.par) {
-            Some(par) => format!("dans la DSN {}, qui a porté la correction {}", de_mois_en_clair(par), de_mois_en_clair(lu)),
-            None => format!("dans la DSN {}, qui ne se remplace plus", de_mois_en_clair(lu)),
+            Some(par) => socle::cite!("dans la DSN {}, qui a porté la correction {}", de_mois_en_clair(par), de_mois_en_clair(lu)),
+            None => socle::cite!("dans la DSN {}, qui ne se remplace plus", de_mois_en_clair(lu)),
         };
         let que_faire = if meme_salarie {
             "Une fin corrigée se déclare par un bloc « Fin du contrat » dans la DSN suivante (fiche net-entreprises 1722), et le logiciel l'écrit ; mais il n'annule ce qu'une DSN a déclaré pour un mois qu'à un engagement retiré, et ces dates laisseraient déclarés les montants de ce mois. Ce qu'il fait : « Retirer cet engagement » (la DSN suivante porte un versement de correction qui reprend en négatif ses rémunérations et ses bases déclarées ; le contrat reste déclaré, à zéro), puis engager le salarié sur ses vraies dates (la DSN suivante déclarera ce contrat en entier)."
         } else {
             "La fiche net-entreprises 898 corrige un contrat affecté au mauvais salarié dans la DSN suivante (sa nature changée par un bloc « Changement de contrat », sa fin le jour de son début), et le logiciel n'écrit pas cette correction. Ce qu'il fait : « Retirer cet engagement » (la DSN suivante porte un versement de correction qui reprend en négatif ses rémunérations et ses bases déclarées ; le contrat reste déclaré, à zéro), puis engager l'autre salarié sur ces dates (la DSN suivante déclarera ce contrat en entier)."
         };
-        return Ok(Some(format!("Le contrat de {} du {} est déclaré {}. {} Rien n'est enregistré.", nom, debut, dsn, que_faire)));
+        return Ok(Some(socle::cite!("Le contrat de {} du {} est déclaré ", nom, debut).puis(dsn).puis_mots(". ").puis_mots(que_faire).puis_mots(" Rien n'est enregistré.")));
     }
     Ok(None)
 }
@@ -314,7 +314,7 @@ fn avant_apres(mois: Mois, avant: Option<&Paie>, apres: &Paie) -> R<Correction> 
         Some(n) => format!("contrat {}, {}", n, apres.engagement.contrat().debut().jj_mm_aaaa()),
         None => format!("contrat du {}", apres.engagement.contrat().debut().jj_mm_aaaa()),
     };
-    let dit = |m: Montant| ecrit::centimes::texte(m).map_err(refus);
+    let dit = |m: Montant| ecrit::centimes::texte(m).map_err(|e| refus(socle::forme::PhraseQuiCite::citee(e)));
     let montants = match &r_avant {
         Some(a) => format!("brut {} → {}, net {} → {}", dit(a.brut)?, dit(r_apres.brut)?, dit(a.net_a_payer)?, dit(r_apres.net_a_payer)?),
         None => format!("ajouté : brut {}, net {}", dit(r_apres.brut)?, dit(r_apres.net_a_payer)?),

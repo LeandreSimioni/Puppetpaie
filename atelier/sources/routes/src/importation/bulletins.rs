@@ -243,7 +243,7 @@ pub(crate) fn une_dsn_reprise(racine: &Path) -> R<bool> {
 /// LE NOM DE LA COPIE D'UNE PIECE LUE : une piece lue a ete hachee au tri, elle a donc sa copie ; sans elle, c'est un
 /// defaut du logiciel.
 fn copie_lue(f: &import::tri::Fichier) -> R<NomDeFichier> {
-    nom_copie(f)?.ok_or_else(|| erreur(Classe::DefautDuLogiciel, format!("Défaut du logiciel : la pièce lue {} n'a pas de copie.", f.chemin)))
+    nom_copie(f)?.ok_or_else(|| erreur(Classe::DefautDuLogiciel, socle::cite!("Défaut du logiciel : la pièce lue {} n'a pas de copie.", f.chemin)))
 }
 
 /// Un texte compare sans casse, sans accents, sans espaces ni ponctuation de bord (`bulletin_lu::jetons`).
@@ -706,7 +706,7 @@ fn prendre_la_page(i: usize, page: usize, b: BulletinLu, saisis: &HashSet<Mois>,
             return;
         }
         Err(m) => {
-            cr.push(refus(Sort::Incoherent, m.phrase, infos));
+            cr.push(refus(Sort::Incoherent, m.phrase.dite(), infos));
             return;
         }
     };
@@ -803,7 +803,7 @@ fn apercu_des_pieces(ctx: &Contexte, travail: &Path, p: PiecesLues, choisie: Opt
             nom = format!("{}-{}", k, base);
             k += 1;
         }
-        std::fs::copy(&f.disque, d.join(&nom)).map_err(|e| erreur(Classe::Disque, format!("{} : {}", f.chemin, e)))?;
+        std::fs::copy(&f.disque, d.join(&nom)).map_err(|e| erreur(Classe::Disque, socle::cite!("{} : {}", f.chemin, e)))?;
         noms.insert(*i, nom);
         if *aem {
             aem_dir = Some(d);
@@ -1480,7 +1480,7 @@ fn apercu_des_pieces(ctx: &Contexte, travail: &Path, p: PiecesLues, choisie: Opt
         let mut ecarts = completer(&mut ligne.paie, &l.b, lignes, &copie, l.page, convention_des(&[rang]).as_ref())?;
         // Le contrat que le bulletin atteste ; celui d'un permanent ne compte que son mois : ses heures, ses cachets et
         // ses jours sont ceux de la paie de ce mois (le contrat entier n'en garde pas : `import::ecrite`).
-        let atteste = l.compteurs.as_ref().map_err(|m| m.clone().reformuler(|p| format!("ses compteurs ne se lisent pas ({})", p))).and_then(|c| contrat_du_bulletin(&l.b, l.page, c, &salarie, &copie));
+        let atteste = l.compteurs.as_ref().map_err(|m| m.clone().reformuler(|p| socle::cite!("ses compteurs ne se lisent pas ({})", p))).and_then(|c| contrat_du_bulletin(&l.b, l.page, c, &salarie, &copie));
         let remplace = atteste.is_ok() && !marque_d_intermittent(&l.b);
         ecarts.extend(ecarts_d_activite(&ligne.paie, &l.b, l.compteurs.as_ref().ok(), remplace)?);
         if let (Ok((compte, _)), true) = (&atteste, remplace) {
@@ -1663,7 +1663,7 @@ fn apercu_des_pieces(ctx: &Contexte, travail: &Path, p: PiecesLues, choisie: Opt
                     Reste::Seul(l, p) => reste = Some((l, p)),
                     Reste::NeSeComptePas(m) => sans_reste = Some(m),
                 },
-                Err(m) => sans_reste = Some(m.phrase),
+                Err(m) => sans_reste = Some(m.phrase.dite()),
             }
         }
         if !pareils.is_empty() && reste.is_none() {
@@ -2529,7 +2529,7 @@ fn completer(ligne: &mut PaieVersee, b: &BulletinLu, lignes: Vec<engagement::imp
     ] {
         let Some(v) = v else { continue };
         if let Some(avant) = place.filter(|a| *a != v) {
-            let ecrit = |m: Montant| socle::grandeurs::ecrit::texte::texte(m).map_err(socle::echec::refus);
+            let ecrit = |m: Montant| socle::grandeurs::ecrit::texte::texte(m).map_err(|e| socle::echec::refus(socle::forme::PhraseQuiCite::citee(e)));
             ecarts.push((champ, ecrit(avant)?, true, ecrit(v)?));
         }
         *place = Some(v);
@@ -2685,10 +2685,10 @@ pub(crate) fn contrat_du_bulletin(b: &BulletinLu, page: usize, c: &Compteurs, sa
     let (Some(cachets), Some(heures), Some(jours)) = (c.cachets, c.heures, jours) else {
         let manque: Vec<&str> =
             [("cachets", c.cachets.is_none()), ("heures", c.heures.is_none()), ("jours", c.jours.is_none())].iter().filter(|x| x.1).map(|x| x.0).collect();
-        return Err(refus(format!("{} inconnu(s), on ne les devine pas", manque.join(", "))));
+        return Err(refus(socle::cite!("{} inconnu(s), on ne les devine pas", manque.join(", "))));
     };
     fn entier<G: socle::grandeurs::Grandeur>(x: G, quoi: &str) -> R<G> {
-        socle::grandeurs::entiere(x).ok_or_else(|| socle::echec::refus(format!("{} non entiers ({})", quoi, socle::grandeurs::ecrit::sans_zero::dit(x))))
+        socle::grandeurs::entiere(x).ok_or_else(|| socle::echec::refus(socle::cite!("{} non entiers ({})", quoi, socle::grandeurs::ecrit::sans_zero::dit(x))))
     }
     let (cachets, jours) = (socle::grandeurs::sans_zero(cachets), entier(jours, "jours")?);
     let heures = heures.entieres();

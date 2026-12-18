@@ -2133,7 +2133,7 @@ impl<'a> Moteur<'a> {
             let c = &v.carte;
             // Un contrat fini a son debut et sa fin (`engagement::etats::cartes_de_l_ecran`) : sans eux, c'est un defaut.
             let borne = |quoi: &str| {
-                erreur(Classe::DefautDuLogiciel, format!("Défaut du logiciel : le contrat fini n° {} de {} ne dit pas {}.", v.numero, self.ctx.nomme(&v.salarie), quoi))
+                erreur(Classe::DefautDuLogiciel, socle::cite!("Défaut du logiciel : le contrat fini n° {} de {} ne dit pas {}.", v.numero, self.ctx.nomme(&v.salarie), quoi))
             };
             let debut = c.debut.ok_or_else(|| borne("son premier jour"))?;
             let fin = c.fin.ok_or_else(|| borne("son dernier jour"))?;
@@ -2227,7 +2227,7 @@ impl<'a> Moteur<'a> {
             // Un engagement ecrit qui ne manque de rien a sa paie dans la saisie du mois (`saisie_chargee`, les memes
             // engagements dans le meme ordre) : ne pas la trouver est un defaut du logiciel, qui se dit.
             let Some(k) = s.identites.iter().position(|x| x == id) else {
-                return Err(erreur(Classe::DefautDuLogiciel, format!("Défaut du logiciel : l'engagement de {} n'a pas sa paie dans la saisie du mois.", engagement::etats::qui_de(self.ctx, e.objet()))));
+                return Err(erreur(Classe::DefautDuLogiciel, socle::cite!("Défaut du logiciel : l'engagement de {} n'a pas sa paie dans la saisie du mois.", engagement::etats::qui_de(self.ctx, e.objet()))));
             };
             let p = &s.paies[k];
             let cle = p.salarie.id.clone();
@@ -2487,7 +2487,7 @@ impl<'a> Moteur<'a> {
         }
         Err(erreur(
             Classe::AnnuleRemplaceHorsDelai,
-            format!(
+            socle::cite!(
                 "La DSN de {} est deja partie, et l'annule-et-remplace n'est plus admis depuis le {} a minuit (veille de l'echeance, cahier technique DSN §1.4.2). Ce qui a change dans ce mois part dans la DSN d'un mois suivant, en correction. Rien ne part.",
                 mois,
                 limite.jj_mm_aaaa()
@@ -2506,7 +2506,7 @@ impl<'a> Moteur<'a> {
             a_part: Some(socle::echec::Lieu { fichier: Some(envois::journal::DEPOTS), cle: Some("ordre".to_string()), ..Default::default() }.into()),
             ..erreur(
                 Classe::Illisible,
-                format!("Un dépôt réel de la DSN de {} ne porte pas son ordre (S20.G00.05.004) dans le journal des envois : le rang d'un annule-et-remplace ne se devine pas ; le signaler au développeur.", mois),
+                socle::cite!("Un dépôt réel de la DSN de {} ne porte pas son ordre (S20.G00.05.004) dans le journal des envois : le rang d'un annule-et-remplace ne se devine pas ; le signaler au développeur.", mois),
             )
         };
         l.dsn().and_then(|e| e.detail.ordre).ok_or_else(refus)
@@ -2526,7 +2526,7 @@ impl<'a> Moteur<'a> {
             let Some(t) = l.dsn().and_then(|e| e.detail.type_declaration) else {
                 return Err(Echec {
                     a_part: Some(socle::echec::Lieu { fichier: Some(envois::journal::DEPOTS), cle: Some("type_declaration".to_string()), ..Default::default() }.into()),
-                    ..erreur(Classe::Illisible, format!("Un dépôt réel de la DSN de {} ne dit pas son type (S20.G00.05.002) dans le journal des envois ; le signaler au développeur.", mois))
+                    ..erreur(Classe::Illisible, socle::cite!("Un dépôt réel de la DSN de {} ne dit pas son type (S20.G00.05.002) dans le journal des envois ; le signaler au développeur.", mois))
                 });
             };
             if t != droit::type_declaration::TypeDeLaDeclaration::Annule {
@@ -2727,7 +2727,7 @@ impl<'a> Moteur<'a> {
             // La DPAE s'ecrit depuis des engagements valides : chacune de ses embauches a sa fiche et son contrat.
             let designee = |e: crate::depots::EmbaucheDuFichier| match (e.salarie, e.numero) {
                 (Some(salarie), Some(numero)) => Ok(EmbaucheDesignee { salarie, numero }),
-                _ => Err(erreur(Classe::DefautDuLogiciel, format!("Défaut du logiciel : une embauche de la DPAE écrite ({}) n'a pas son engagement.", e.nom))),
+                _ => Err(erreur(Classe::DefautDuLogiciel, socle::cite!("Défaut du logiciel : une embauche de la DPAE écrite ({}) n'a pas son engagement.", e.nom))),
             };
             charge.engagements = Some(a.embauches.into_iter().map(designee).collect::<R<Vec<_>>>()?);
         }
@@ -2803,7 +2803,7 @@ impl<'a> Moteur<'a> {
                 (None, _) => Ok(None),
                 (Some(nic), _) => match classes.iter().position(|(nics, _)| nics.iter().any(|n| n == nic)) {
                     Some(k) => Ok(Some(k)),
-                    None => Err(erreur(Classe::Illisible, format!("L'établissement {} d'un engagement de {} n'est pas un établissement de la compagnie : corrigez la fiche du salarié.", nic, le_mois.libelle(socle::mois::Graphie::Accentuee)))),
+                    None => Err(erreur(Classe::Illisible, socle::cite!("L'établissement {} d'un engagement de {} n'est pas un établissement de la compagnie : corrigez la fiche du salarié.", nic, le_mois.libelle(socle::mois::Graphie::Accentuee)))),
                 },
             }
         };

@@ -51,9 +51,9 @@ fn poser_atmp(ctx: &Contexte, lecture: &LectureDsn, faits: &mut Vec<String>) {
         // Le code et le taux sont les rubriques S21.G00.40.040 et S21.G00.40.043 de la DSN ; la note le dit en mots.
         let source = format!("Lu dans la DSN de {} reprise par l'import.", en_clair);
         let ecrit = match droit::bareme::taux_atmp_refuse(&t) {
-            Ok(None) => crate::fiches::inscrire_taux_atmp(ctx, t, &source).map_err(|e| e.phrase),
+            Ok(None) => crate::fiches::inscrire_taux_atmp(ctx, t, &source).map_err(|e| e.phrase.dite()),
             Ok(Some(m)) => Err(m),
-            Err(m) => Err(m.phrase),
+            Err(m) => Err(m.phrase.dite()),
         };
         let dit = match taux {
             Some(v) => format!("taux {} %", socle::texte::virgule(*v)),
@@ -186,7 +186,7 @@ fn poser_organismes(ctx: &Contexte, lecture: &LectureDsn, faits: &mut Vec<String
 pub(crate) fn parametrer(ctx: &Contexte) -> Vec<String> {
     let lecture = match import::dsn_aem::lire_dsn(&import::mois::dossier_des_bulletins(&ctx.racine)) {
         Ok(l) => l,
-        Err(e) => return vec![e.phrase],
+        Err(e) => return vec![e.phrase.dite()],
     };
     if lecture.fichiers == 0 {
         return Vec::new();
@@ -229,7 +229,7 @@ fn poser_taux_pas(ctx: &Contexte, faits: &mut Vec<String>) {
     let dossier = import::mois::dossier_des_bulletins(&ctx.racine);
     let lus = match compagnie::taux_pas::derniers_taux_des_dsn(ctx, &dossier) {
         Ok(r) => r,
-        Err(e) => return faits.push(e.phrase),
+        Err(e) => return faits.push(e.phrase.dite()),
     };
     let changes = match crate::gestes::taux_pas::enregistrer(ctx, &compagnie::taux_pas::TauxDUneDsn::transmis(&lus), "DSN reprises par l'import") {
         Ok(c) => c,

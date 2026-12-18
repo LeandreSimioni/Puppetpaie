@@ -406,7 +406,7 @@ impl<'c> VariablesDUnePaie<'c> {
         let passe = self.passe.get(&m).ok_or_else(|| {
             socle::echec::erreur(
                 socle::echec::Classe::DefautDuLogiciel,
-                format!("Défaut du logiciel : le calcul lit les paies de {} que son panier n'a pas : le signaler au développeur.", m.libelle(socle::mois::Graphie::Accentuee)),
+                socle::cite!("Défaut du logiciel : le calcul lit les paies de {} que son panier n'a pas : le signaler au développeur.", m.libelle(socle::mois::Graphie::Accentuee)),
             )
         })?;
         vue(passe.as_ref().map_err(Clone::clone)?).clone()
@@ -427,7 +427,7 @@ impl<'c> VariablesDUnePaie<'c> {
         let apports = self.apports.get(&m).ok_or_else(|| {
             socle::echec::erreur(
                 socle::echec::Classe::DefautDuLogiciel,
-                format!("Défaut du logiciel : le calcul lit ce que {} a apporté à l'année, que son panier n'a pas : le signaler au développeur.", m.libelle(socle::mois::Graphie::Accentuee)),
+                socle::cite!("Défaut du logiciel : le calcul lit ce que {} a apporté à l'année, que son panier n'a pas : le signaler au développeur.", m.libelle(socle::mois::Graphie::Accentuee)),
             )
         })?;
         vue(apports.as_ref().map_err(Clone::clone)?).clone()

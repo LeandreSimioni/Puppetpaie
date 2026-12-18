@@ -72,7 +72,7 @@ impl ErreurFilet {
     pub fn dite(self) -> String {
         match self {
             ErreurFilet::Filet { message, .. } => message,
-            ErreurFilet::Autre(e) => e.phrase,
+            ErreurFilet::Autre(e) => e.phrase.dite(),
         }
     }
 
@@ -82,7 +82,7 @@ impl ErreurFilet {
         match self {
             ErreurFilet::Filet { message, statut } => socle::echec::Echec {
                 a_part: Some(socle::echec::APart::forme(socle::echec::PanneDUnTiers { detail: None, statut: statut.map(|c| c.as_u16()) })),
-                ..socle::echec::erreur(Classe::Filet, message)
+                ..socle::echec::erreur(Classe::Filet, socle::forme::PhraseQuiCite::citee(message))
             },
             ErreurFilet::Autre(e) => e,
         }
@@ -259,8 +259,8 @@ struct Numeros<'a> {
 }
 
 /// Le message d'`EditionBridee(quoi)`.
-fn edition_bridee(quoi: &str) -> String {
-    format!(
+fn edition_bridee(quoi: &str) -> socle::forme::PhraseQuiCite {
+    socle::cite!(
         "Logiciel bride : cet envoi n'existe pas dans ce paquet ({}). Debloque, \
          c'est ici que le fichier part vers l'organisme ou que le courriel \
          s'envoie ; ici, rien ne quitte le poste.",

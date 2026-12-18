@@ -98,7 +98,7 @@ pub fn numero(siren: &str, salarie: &FicheSalarie) -> R<Ntt> {
         };
         return Err(droit::fiche::CaseARemplir::du_salarie(&salarie.id, &qui, droit::fiche::CaseSalarie::Sexe).refus(
             socle::echec::Classe::Refuse,
-            format!(
+            socle::cite!(
                 "Le numero technique temporaire ({}) de {} ne peut pas etre fabrique : il manque son sexe, et le NTT commence par lui (1 ou 2). D'ordinaire il se lit sur le NIR ; sans NIR, il se dit.",
                 RUBRIQUE, qui
             ),
@@ -107,7 +107,7 @@ pub fn numero(siren: &str, salarie: &FicheSalarie) -> R<Ntt> {
     let siren = strip(siren).to_string();
     if siren.chars().count() != 9 || !siren.chars().all(|c| c.is_ascii_digit()) {
         return Err(socle::echec::a_la_cle(
-            &format!(
+            socle::cite!(
                 "Le numero technique temporaire ({}) porte le SIREN de l'entreprise en 2e a 10e position (CCH-13), et celui de la fiche Employeur n'a pas neuf chiffres : le corriger dans Configuration › Employeur.",
                 RUBRIQUE
             ),

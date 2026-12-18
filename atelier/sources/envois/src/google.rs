@@ -47,7 +47,7 @@ impl socle::forme::ReponseDUnTiers for ReponseJeton {}
 
 /// Le texte d'une reponse de Google lu en sa forme `T`, par la porte des tiers ; une reponse qui ne se lit pas rend
 /// `phrase`.
-pub fn lue<T: socle::forme::ReponseDUnTiers>(brut: Vec<u8>, phrase: &str) -> R<T> {
+pub fn lue<T: socle::forme::ReponseDUnTiers>(brut: Vec<u8>, phrase: &'static str) -> R<T> {
     let texte = String::from_utf8(brut).map_err(|e| socle::echec::refus_avec(phrase, socle::echec::Lieu { detail: Some(e.to_string()), ..socle::echec::Lieu::default() }))?;
     socle::forme::lire_reponse_tiers(&texte, phrase)
 }
@@ -113,7 +113,9 @@ pub fn encoder(champs: &[(&str, String)]) -> String {
 /// Un corps qui n'est pas une erreur de Google (la page d'un relais, un corps vide) : le tiers a mal repondu, son refus
 /// cite le statut et le corps.
 fn traduire(statut: ureq::http::StatusCode, corps: &str) -> R<Option<RaisonDeGoogle>> {
-    let (code_g, raisons) = socle::forme::lire_reponse_tiers::<ReponseDErreur>(corps, &format!("HTTP {} : {}", statut.as_str(), crate::transport::debut_lisible(corps.as_bytes(), 800)))?.code_et_raisons();
+    let (code_g, raisons) = socle::forme::lire_reponse_tiers::<ReponseDErreur>(corps, "ne se lit pas.")
+        .map_err(|e| e.reformuler(|p| socle::cite!("HTTP {} : {} {}", statut.as_str(), crate::transport::debut_lisible(corps.as_bytes(), 800), p)))?
+        .code_et_raisons();
     Ok(traduite(statut, corps, code_g.as_deref(), &raisons))
 }
 
@@ -174,9 +176,9 @@ pub fn panne_de_google(faisait: CeQuOnFaisait, url: &Url, p: Panne) -> ErreurGoo
                 Ok(Some(raison)) => match raison.phrase() {
                     Some(phrase) => {
                         let detail = format!("HTTP {} : {}", code.as_str(), crate::transport::debut_lisible(&corps, 800));
-                        let ne = socle::echec::noter_et(Some(Classe::Google), detail.as_str());
+                        let ne = socle::echec::noter_et(Some(Classe::Google), socle::forme::PhraseQuiCite::citee(detail.clone()));
                         let a_part = socle::echec::APart::forme(socle::echec::PanneDUnTiers { detail: Some(detail), statut: Some(code.as_u16()) });
-                        let echec = Echec { phrase: phrase.to_string(), a_part: Some(a_part), ..ne };
+                        let echec = Echec { phrase: phrase.into(), a_part: Some(a_part), ..ne };
                         return ErreurGoogle { echec, raison: Some(raison), injoignable: false };
                     }
                     None => {

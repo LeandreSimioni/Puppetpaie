@@ -145,7 +145,7 @@ pub fn commande(quoi: &str, args: &[Argument]) -> Option<std::process::ExitCode>
     let entree = entree.trim_start_matches('\u{feff}');
     // Une demande qui ne se lit pas n'a pas de route : sa reponse est le refus qui le dit.
     let (nom, reponse, compteurs) = match lue {
-        Err(e) => (None, Reponse::refusee(Refus::nouveau(Classe::DemandeIllisible, format!("L'entrée standard ne se lit pas : {}.", e))), socle::compteurs::du_dernier_geste()),
+        Err(e) => (None, Reponse::refusee(Refus::nouveau(Classe::DemandeIllisible, socle::cite!("L'entrée standard ne se lit pas : {}.", e))), socle::compteurs::du_dernier_geste()),
         Ok(_) => servir_l_entree(&o, entree),
     };
     let ecrite = std::time::Instant::now();
@@ -254,17 +254,17 @@ fn par_la_fenetre(o: &Options, entree: &str) -> R<Option<(Option<Route>, Reponse
         Ok(r) => r,
         // La fenetre s'est fermee entre-temps : la route se sert ici.
         Err(e) if e.kind() == std::io::ErrorKind::ConnectionRefused => return Ok(None),
-        Err(e) => return Err(socle::echec::erreur(Classe::DefautDuLogiciel, format!("La fenêtre ouverte ne répond pas à la ligne de commande : {}.", e))),
+        Err(e) => return Err(socle::echec::erreur(Classe::DefautDuLogiciel, socle::cite!("La fenêtre ouverte ne répond pas à la ligne de commande : {}.", e))),
     };
     match repondu.code {
         200 => {
-            let texte = String::from_utf8(repondu.corps).map_err(|e| socle::echec::erreur(Classe::DefautDuLogiciel, format!("La fenêtre ouverte a répondu autre chose que du texte : {}.", e)))?;
+            let texte = String::from_utf8(repondu.corps).map_err(|e| socle::echec::erreur(Classe::DefautDuLogiciel, socle::cite!("La fenêtre ouverte a répondu autre chose que du texte : {}.", e)))?;
             let reponse: Reponse = socle::forme::lire_texte(&texte, "La fenêtre ouverte rend la réponse d'une route.")?;
             Ok(Some((Some(route), reponse)))
         }
         // `CONFLIT` : la fenetre tient une autre compagnie, ou aucune ; la route se sert ici.
         CONFLIT => Ok(None),
-        c => Err(socle::echec::erreur(Classe::DefautDuLogiciel, format!("La fenêtre ouverte a refusé la ligne de commande (code {}).", c))),
+        c => Err(socle::echec::erreur(Classe::DefautDuLogiciel, socle::cite!("La fenêtre ouverte a refusé la ligne de commande (code {}).", c))),
     }
 }
 

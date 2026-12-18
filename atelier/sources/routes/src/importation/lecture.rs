@@ -111,7 +111,7 @@ pub(crate) fn lire(pour: PourQui, dossier: &Path, travail: &Path, mots: MotsReco
     // sur son image.
     let _releves = import::releve::Releves::ouvrir();
     let tri = import::tri::trier(dossier, travail)?;
-    let table = Table::livree().map_err(|m| m.reformuler(|p| format!("La table de lecture des bulletins ne se lit pas : {}", p)).reclasser(Classe::Refuse))?;
+    let table = Table::livree().map_err(|m| m.reformuler(|p| socle::cite!("La table de lecture des bulletins ne se lit pas : {}", p)).reclasser(Classe::Refuse))?;
     let lecteur = import::contrat_lu::LecteurDeContrats::livre()?;
     let mut fichiers = Vec::with_capacity(tri.fichiers.len());
     for f in &tri.fichiers {

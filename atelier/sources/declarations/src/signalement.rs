@@ -82,7 +82,7 @@ pub use crate::fctu::Echec;
 type R<T> = Result<T, Echec>;
 
 #[track_caller]
-fn impossible<T>(m: String) -> R<T> {
+fn impossible<T>(m: socle::forme::PhraseQuiCite) -> R<T> {
     Err(Echec::impossible(m))
 }
 
@@ -98,7 +98,7 @@ pub fn verifier(a: &Arret, nature: NatureSignalement, constitution: Option<&Jour
     let motif = match bloc.motifs_arret.code(v.motif) {
         Some(m) => m.clone(),
         None => {
-            return impossible(format!(
+            return impossible(socle::cite!(
                 "Motif d'arret {} inconnu de la norme (S21.G00.60.001). Les motifs sont dans arrets-base.json.",
                 repr(v.motif.code())
             ))
@@ -116,7 +116,7 @@ l'identifiant du dernier envoi valide."
         );
     }
     if motif.temps_partiel_therapeutique == Some(true) {
-        return impossible(format!(
+        return impossible(socle::cite!(
             "Le motif {} (temps partiel therapeutique) est interdit dans un signalement (CCH-14) : il ne se \
 declare qu'en DSN mensuelle ou en FCTU, et impose un bloc « Temps partiel Therapeutique - S21.G00.66 » que le \
 moteur n'ecrit pas.",
@@ -124,7 +124,7 @@ moteur n'ecrit pas.",
         ));
     }
     if motif.reserve == Some(true) {
-        return impossible(format!(
+        return impossible(socle::cite!(
             "Le motif {} est une valeur de reserve de la norme : elle n'a pas encore de sens declare.",
             m_s
         ));
@@ -139,7 +139,7 @@ moteur n'ecrit pas.",
     // Le dernier jour travaille est la veille du debut prescrit, ou ce jour meme quand il a ete travaille
     // (S21.G00.60.002) : un arret ne commence pas avant un jour travaille.
     if debut < travaille {
-        return impossible(format!(
+        return impossible(socle::cite!(
             "Début de l'arrêt ({}) avant le dernier jour travaillé ({}) : corriger l'une des deux dates. L'arrêt commence le \
 jour que l'avis prescrit, le dernier jour travaillé est la veille ou ce jour même (S21.G00.60.002).",
             debut.jj_mm_aaaa(),
@@ -147,7 +147,7 @@ jour que l'avis prescrit, le dernier jour travaillé est la veille ou ce jour m�
         ));
     }
     if debut > fin_prev {
-        return impossible(format!(
+        return impossible(socle::cite!(
             "Début de l'arrêt ({}) après sa fin prescrite ({}) : corriger l'une des deux dates de l'avis.",
             debut.jj_mm_aaaa(),
             fin_prev.jj_mm_aaaa()
@@ -155,14 +155,14 @@ jour que l'avis prescrit, le dernier jour travaillé est la veille ou ce jour m�
     }
     let dernier = engagement::imprevus::dernier_jour_declare(v)?;
     if dernier > fin_prev {
-        return impossible(format!(
+        return impossible(socle::cite!(
             "Dernier jour travaille ({}) posterieur a la fin previsionnelle de l'arret ({}) -- CCH-12.",
             dernier.jj_mm_aaaa(),
             v.fin_previsionnelle.iso()
         ));
     }
     if dernier < debut_contrat {
-        return impossible(format!(
+        return impossible(socle::cite!(
             "Dernier jour travaille ({}) anterieur au debut du contrat ({}) -- CCH-18. Ce n'est pas ce \
 contrat-la qui est suspendu.",
             dernier.jj_mm_aaaa(),
@@ -172,21 +172,21 @@ contrat-la qui est suspendu.",
 
     if motif.date_accident == Some(true) {
         let Some(accident) = accident else {
-            return impossible(format!(
+            return impossible(socle::cite!(
                 "Motif {} ({}) : la date de l'accident ou de la premiere constatation (S21.G00.60.012) est \
 obligatoire -- CCH-11.",
                 m_s, libelle
             ));
         };
         if accident < debut_contrat {
-            return impossible(format!(
+            return impossible(socle::cite!(
                 "Date de l'accident ({}) anterieure au debut du contrat ({}) -- SIG-14.",
                 accident.iso(),
                 v.contrat_debut.iso()
             ));
         }
     } else if accident.is_some() {
-        return impossible(format!(
+        return impossible(socle::cite!(
             "Motif {} ({}) : la date de l'accident (S21.G00.60.012) est INTERDITE -- CCH-11. Elle n'est due que \
 pour un accident de trajet, un accident du travail ou une maladie professionnelle.",
             m_s, libelle
@@ -208,7 +208,7 @@ et a maintenir le salaire."
                 .iter()
                 .map(|c| format!("{} ({})", c.code, c.libelle))
                 .collect();
-            return impossible(format!(
+            return impossible(socle::cite!(
                 "Subrogation {} : la norme ne connait que {}.",
                 repr(subrogation.code()),
                 liste.join(", ")
@@ -233,7 +233,7 @@ obligatoires -- CCH-11."
 
     if let Some(rep) = reprise {
         if rep < dernier || rep < debut_contrat {
-            return impossible(format!(
+            return impossible(socle::cite!(
                 "Date de reprise ({}) anterieure au dernier jour travaille ({}) ou au debut du contrat ({}) -- \
 CCH-11.",
                 rep.iso(),
@@ -242,7 +242,7 @@ CCH-11.",
             ));
         }
         if rep > fin_prev {
-            return impossible(format!(
+            return impossible(socle::cite!(
                 "Date de reprise ({}) posterieure a la fin previsionnelle de l'arret ({}) : ce n'est pas une \
 reprise anticipee, et la rubrique ne doit alors pas etre valorisee (S21.G00.60.010). Si l'arret s'est \
 prolonge, c'est sa fin previsionnelle qui change (S21.G00.60.003, sans nouveau signalement : fiche net-entreprises \
@@ -261,7 +261,7 @@ qu'en cas de reprise ANTICIPEE par rapport a la fin previsionnelle."
             );
         };
         if reprise == fin_prev {
-            return impossible(format!(
+            return impossible(socle::cite!(
                 "Reprise le {}, soit la fin previsionnelle de l'arret : le signalement de reprise ne s'emet \
 qu'en cas de reprise ANTICIPEE (cahier technique §5.4). Rien n'est a declarer ; la DSN mensuelle portera la \
 reprise.",
@@ -278,14 +278,14 @@ reprise.",
         let mr = match bloc.motifs_reprise.code(reprise_motif) {
             Some(m) => m,
             None => {
-                return impossible(format!(
+                return impossible(socle::cite!(
                     "Motif de reprise {} inconnu de la norme (S21.G00.60.011).",
                     repr(reprise_motif.code())
                 ))
             }
         };
         if mr.temps_partiel_therapeutique == Some(true) {
-            return impossible(format!(
+            return impossible(socle::cite!(
                 "Le motif de reprise {} (temps partiel therapeutique) est interdit dans un signalement -- \
 CCH-12.",
                 reprise_motif
@@ -361,7 +361,7 @@ pub fn generer(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaC
     let nature = o.nature_declaration;
     let td = o.type_declaration;
     if td != TypeDeLaDeclaration::Normale && td != TypeDeLaDeclaration::AnnuleEtRemplace {
-        return impossible(format!(
+        return impossible(socle::cite!(
             "Type de declaration {}. Un signalement d'arret ou de reprise est « 01 - normale » ou « 03 - annule \
 et remplace integral » ; le « 04 - annule » n'existe que pour un FCTU et un signalement d'amorcage (cahier \
 technique §1.4.3.4).",

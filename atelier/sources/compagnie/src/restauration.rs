@@ -201,7 +201,7 @@ fn le_dossier(client: &mut dyn Drive, parent: &IdDrive, nom: &str, chemin: &str)
         1 => Ok(trouves.into_iter().next()),
         n => Err(ErreurGoogle::nouvelle(
             socle::echec::Classe::SauvegardeAmbigue,
-            format!("{} dossiers « {} » dans le Drive : la restauration ne choisit pas. Les reunir a la main dans le Drive, puis relancer.", n, chemin),
+            socle::cite!("{} dossiers « {} » dans le Drive : la restauration ne choisit pas. Les reunir a la main dans le Drive, puis relancer.", n, chemin),
         )),
     }
 }
@@ -237,7 +237,7 @@ impl VerrouDeRestauration {
             Ok(r) => Ok(r.is_ok()),
             Err(e) => Err(ErreurGoogle::from(socle::echec::Echec {
                 classe: Some(socle::echec::Classe::Disque),
-                phrase: format!("{} Le disque refuse le verrou de la restauration : elle s'arrête là.", e.phrase),
+                phrase: e.phrase.clone().puis_mots(" Le disque refuse le verrou de la restauration : elle s'arrête là."),
                 ..e
             })),
         }
@@ -275,7 +275,7 @@ pub fn restaurer(cible: &Path, depuis: &DossierVu, racine_drive: &str, client: &
             let arbre = le_dossier(client, &depuis.id, SAUVEGARDE, &chemin)?.ok_or_else(|| {
                 ErreurGoogle::nouvelle(
                     socle::echec::Classe::SauvegardeAbsente,
-                    format!("Le dossier « {} » du Drive n'a pas encore de sauvegarde (« {} » ne s'y trouve pas) : rien n'a été redescendu.", depuis.nom, chemin),
+                    socle::cite!("Le dossier « {} » du Drive n'a pas encore de sauvegarde (« {} » ne s'y trouve pas) : rien n'a été redescendu.", depuis.nom, chemin),
                 )
             })?;
             (arbre, Some(depuis.id.clone()))
@@ -284,7 +284,7 @@ pub fn restaurer(cible: &Path, depuis: &DossierVu, racine_drive: &str, client: &
         GenreDuDossier::Ancien => {
             return Err(ErreurGoogle::nouvelle(
                 socle::echec::Classe::SauvegardeAbsente,
-                format!("Le dossier « {} » du Drive n'est pas la sauvegarde d'une compagnie : rien n'a été redescendu.", depuis.nom),
+                socle::cite!("Le dossier « {} » du Drive n'est pas la sauvegarde d'une compagnie : rien n'a été redescendu.", depuis.nom),
             ))
         }
     };
@@ -356,7 +356,7 @@ pub fn restaurer(cible: &Path, depuis: &DossierVu, racine_drive: &str, client: &
     if !ecarts.is_empty() {
         // La phrase dit le cas en mots ; le dossier et les fichiers, pour qui veut les voir, vont a part. Ce qui se fait
         // ensuite, chaque appelant le dit (une reprise neuve efface son dossier ; une reprise continuee s'abandonne).
-        let phrase = format!(
+        let phrase = socle::cite!(
             "Le dossier où la compagnie doit revenir n'est pas vide : {} fichier(s) y sont déjà, et ne sont pas la copie du Drive. Rien n'a été redescendu, rien n'a été effacé.",
             ecarts.len()
         );
@@ -496,7 +496,7 @@ fn disparu() -> ErreurGoogle {
 fn ecrire_sans_remplacer(cible: &Path, chemin: &Path, contenu: &[u8]) -> socle::echec::R<bool> {
     let panne = |e: std::io::Error, p: &Path| socle::fichiers::panne(&e, p);
     let sous = chemin.parent().and_then(|p| p.strip_prefix(cible).ok()).ok_or_else(|| {
-        socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, format!("Défaut du logiciel : {} n'est pas sous le dossier de la restauration.", chemin.display()))
+        socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, socle::cite!("Défaut du logiciel : {} n'est pas sous le dossier de la restauration.", chemin.display()))
     })?;
     let mut dossier = cible.to_path_buf();
     for morceau in sous.components() {

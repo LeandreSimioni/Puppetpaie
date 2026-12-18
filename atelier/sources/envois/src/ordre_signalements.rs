@@ -266,7 +266,7 @@ impl MensuellesVues {
 /// `mois` : le mois declare (S20.G00.05.005) dont on cherche une mensuelle acceptee.
 pub fn dernier_ordre_des_mensuelles(racine: &Path, siren: &Siren, base: Mode, constitution: Mois, mois: Mois) -> Result<MensuellesVues, Echec> {
     let aaaamm = format!("{:04}{:02}", constitution.annee(), constitution.numero());
-    let cite = regex::Regex::new(r"ordre (?:accept\S* )?(\d{7,})").map_err(|e| erreur(Classe::DefautDuLogiciel, e.to_string()))?;
+    let cite = regex::Regex::new(r"ordre (?:accept\S* )?(\d{7,})").map_err(|e| erreur(Classe::DefautDuLogiciel, socle::forme::PhraseQuiCite::citee(e.to_string())))?;
     // Avant le premier bilan lu : aucune mensuelle vue.
     let mut vues = MensuellesVues { ordre: None, du_mois_acceptee: false };
     for (_, p) in bilans_archives(racine)? {

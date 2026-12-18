@@ -151,7 +151,7 @@ pub fn a_combler(ctx: &Contexte, paies: &[Paie], motif: NatureDEvenementDeclench
             _ => {
                 if let Err(e) = am::verifier(p, motif, TypeDeLaDeclaration::Normale, None) {
                     match e {
-                        declarations::fctu::Echec::Impossible(m) => l.pourquoi_pas = m.phrase,
+                        declarations::fctu::Echec::Impossible(m) => l.pourquoi_pas = m.phrase.dite(),
                         autre => return Err(autre.en_classe(Classe::Refuse)),
                     }
                 }
@@ -220,7 +220,7 @@ pub fn produire(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, paies: &[Pai
             inconnus.dedup();
             return Err(erreur(
                 Classe::Refuse,
-                format!(
+                socle::cite!(
                     "Ces salaries n'ont pas de taux a demander, ou n'ont pas de contrat a declarer dans le mois retenu : {}. Rien n'est ecrit.",
                     inconnus.iter().map(|s| s.as_str()).collect::<Vec<_>>().join(", ")
                 ),
@@ -235,7 +235,7 @@ pub fn produire(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, paies: &[Pai
     }
     if retenus.is_empty() {
         let raisons: Vec<String> = ecartes.iter().map(|l| format!("{} ({})", l.salarie, l.pourquoi_pas)).collect();
-        return Err(erreur(Classe::AmorcageImpossible, format!("Taux de PAS non demandé : {}.", raisons.join(" ; "))));
+        return Err(erreur(Classe::AmorcageImpossible, socle::cite!("Taux de PAS non demandé : {}.", raisons.join(" ; "))));
     }
     let mois = d.mois;
     // Les signalements et leur note s'ecrivent dans les sorties du mois, par leur porte (en vrac, ou dans l'archive de

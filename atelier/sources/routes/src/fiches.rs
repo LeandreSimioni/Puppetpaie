@@ -392,17 +392,17 @@ fn effectif(ctx: &Contexte, charge: ChargeEffectif) -> R<EffectifDit> {
     let mut pose = None;
     if let Some(x) = charge.valeur {
         if an >= an_paie {
-            return Err(erreur(Classe::Refuse, format!("L'effectif de {} se calcule sur l'année entière : il se dit une fois l'année finie. Rien n'est écrit.", an)));
+            return Err(erreur(Classe::Refuse, socle::cite!("L'effectif de {} se calcule sur l'année entière : il se dit une fois l'année finie. Rien n'est écrit.", an)));
         }
         if x < Effectif::ZERO {
-            return Err(erreur(Classe::Illisible, format!("Effectif illisible : {}.", socle::grandeurs::ecrit::sans_zero::dit(x))));
+            return Err(erreur(Classe::Illisible, socle::cite!("Effectif illisible : {}.", socle::grandeurs::ecrit::sans_zero::dit(x))));
         }
         // Un effectif, pas un montant : tronque au centieme, CSS R. 130-1, I
         // (`atelier/reference/sources/code-de-la-securite-sociale/xml/R130-1.xml` : « il n'est pas tenu compte de la
         // fraction d'effectif au-delà de la deuxième décimale »).
         let x = x.tronque_au_centieme();
         if !envois::releve_retours::poser_effectif(&ctx.racine, ctx.effectifs_ecrits()?, an, x, ctx.aujourdhui)? {
-            return Err(erreur(Classe::Refuse, format!("L'Urssaf a renvoyé l'effectif de {} : c'est le sien qui vaut. Rien n'est écrit.", an)));
+            return Err(erreur(Classe::Refuse, socle::cite!("L'Urssaf a renvoyé l'effectif de {} : c'est le sien qui vaut. Rien n'est écrit.", an)));
         }
         pose = Some(socle::phrase!("Effectif de {} : {}.", an, en_clair(x)));
     }
@@ -648,12 +648,12 @@ pub fn pieces_importees(ctx: &Contexte) -> std::path::PathBuf {
 
 
 #[track_caller]
-pub(crate) fn plain(m: impl Into<String>) -> Echec {
+pub(crate) fn plain(m: impl Into<socle::forme::PhraseQuiCite>) -> Echec {
     socle::echec::noter_et(None, m)
 }
 
 #[track_caller]
-pub(super) fn refus(m: impl Into<String>) -> Echec {
+pub(super) fn refus(m: impl Into<socle::forme::PhraseQuiCite>) -> Echec {
     erreur(Classe::Refuse, m)
 }
 
@@ -749,7 +749,7 @@ fn activer_fiche_route(ctx: &Contexte, c: ChargeActiver) -> R<FicheActivee> {
             if *actif { socle::phrase!("{} : fiche réactivée.", qui) } else { socle::phrase!("{} : fiche archivée.", qui) }
         }
         ChargeActiver::Spectacle { cle, actif } => {
-            let fiche = ctx.spectacles.get(cle).ok_or_else(|| refus(format!("Spectacle inconnu : {}.", socle::fichiers::repr(cle.as_str()))))?;
+            let fiche = ctx.spectacles.get(cle).ok_or_else(|| refus(socle::cite!("Spectacle inconnu : {}.", socle::fichiers::repr(cle.as_str()))))?;
             let qui = match fiche.titre.portee().filter(|t| !t.trim().is_empty()) {
                 Some(t) => t.to_string(),
                 None => cle.to_string(),
@@ -836,7 +836,7 @@ fn supprimer_salarie(ctx: &Contexte, c: ChargeSupprimerSalarie) -> R<SalarieSupp
     };
     let lignes = journal::lu(&ctx.racine)?.lignes;
     if let Some(lien) = ce_qui_lie(ctx, &c.cle, &lignes)? {
-        return Err(refus(format!("{} ne se supprime pas : {}. L'archiver plutôt, dans Configuration › Salariés : ce qui est fait pour lui se garde.", qui, lien)));
+        return Err(refus(socle::cite!("{} ne se supprime pas : {}. L'archiver plutôt, dans Configuration › Salariés : ce qui est fait pour lui se garde.", qui, lien)));
     }
     let demandes = demandes_du_salarie(&lignes, &fiche);
     let mut contenu = lire_fichier::<FicheSalarieDatee>(ctx)?;
@@ -934,7 +934,7 @@ fn oublier_demande(ctx: &Contexte, c: ChargeOublier) -> R<DemandeOubliee> {
     if codes.is_empty() {
         let close = lignes.iter().filter_map(journal::Ligne::fiche).filter(|e| e.accepte && *e.detail.adresse == *adresse).filter_map(|e| e.retours.last()).max_by_key(|r| r.quand);
         let phrase = match close {
-            None => return Err(refus(format!("Aucune demande de fiche n'a été envoyée à {}.", adresse))),
+            None => return Err(refus(socle::cite!("Aucune demande de fiche n'a été envoyée à {}.", adresse))),
             Some(r) if r.abandon => socle::phrase!("Plus rien n'attend de {} : la demande a déjà été abandonnée.", adresse),
             Some(r) => socle::phrase!(
                 "Plus rien n'attend de {} : sa réponse est arrivée le {} ; sa fiche est dans Configuration › Salariés.",
@@ -1264,7 +1264,7 @@ fn fiche_demander(ctx: &Contexte, c: ChargeFicheDemander, motdepasse: Option<&so
 pub(crate) fn demander_fiche(ctx: &Contexte, adresse: &droit::fiche::Courriel, prenom: Option<&str>, preuve: &Preuve, qui: &str, client: Option<&mut dyn Courriel>) -> R<FicheDemandee> {
     let adresse = adresse_de_la_demande(adresse)?;
     if !adresse_valide(&adresse) {
-        return Err(refus(format!("« {} » n'est pas une adresse de courriel.", adresse)));
+        return Err(refus(socle::cite!("« {} » n'est pas une adresse de courriel.", adresse)));
     }
     let mut ouverte: Option<Box<dyn Courriel>> = None;
     let client: &mut dyn Courriel = match client {
@@ -1290,7 +1290,7 @@ pub(crate) fn demander_fiche(ctx: &Contexte, adresse: &droit::fiche::Courriel, p
     };
     let questions = questions_pour(ctx, &fiche)?;
     if questions.is_empty() {
-        return Err(refus(format!(
+        return Err(refus(socle::cite!(
             "La fiche de {} a déjà tout ce que la personne peut dire : rien à lui demander. Pour la relire ou la corriger, ouvre-la dans Configuration › Salariés.",
             adresse
         )));
@@ -1470,7 +1470,7 @@ pub(crate) fn relever_fiches(ctx: &Contexte, client: Option<&mut dyn Courriel>, 
                 return Ok(r);
             }
             if !compagnie::boite::disponible(&ctx.racine)? {
-                r.incidents.push(compagnie::boite::pourquoi_fermee(&ctx.racine, "Aucune boite courriel : les fiches demandees ne peuvent pas etre relevees.")?);
+                r.incidents.push(compagnie::boite::pourquoi_fermee(&ctx.racine, "Aucune boite courriel : les fiches demandees ne peuvent pas etre relevees.")?.dite());
                 return Ok(r);
             }
             let vrai_client = compagnie::boite::client_du_contexte(ctx)?;
@@ -1728,7 +1728,7 @@ fn reponse_de_fiche(demande: &Attendue, compte: &str, lien: Option<&fq::LienDeFi
     let an = 80 + code.chars().count() % 15;
     let mois = 1 + somme % 12;
     let treize = format!("{}{:02}{:02}75056{:03}", sexe, an, mois, 1 + somme % 900);
-    let cle = 97 - treize.parse::<u64>().map_err(|e| erreur(Classe::Illisible, e.to_string()))? % 97;
+    let cle = 97 - treize.parse::<u64>().map_err(|e| erreur(Classe::Illisible, socle::forme::PhraseQuiCite::citee(e.to_string())))? % 97;
     use fq::{Question as Q, Reponse};
     let dite = |t: String| Some(Reponse::Dite(t));
     let sait = |q: Q| -> Option<Reponse> {
@@ -1839,7 +1839,7 @@ fn cout_d_une_fiche(ctx: &Contexte, c: ChargeCouts) -> R<CoutDUneFiche> {
     let (cote, de) = match (&c.spectacle, &c.salarie) {
         (Some(t), _) => (true, t.clone()),
         (None, Some(s)) => (false, s.to_string()),
-        (None, None) => return Err(socle::echec::erreur(Classe::MalFormee, "Un spectacle ou un salarié : la ligne de quelle fiche ?".to_string())),
+        (None, None) => return Err(socle::echec::erreur(Classe::MalFormee, "Un spectacle ou un salarié : la ligne de quelle fiche ?")),
     };
     let tous = couts(ctx, ChargeCouts { spectacle: None, salarie: None, ..c })?;
     let lignes = if cote { tous.spectacles } else { tous.salaries };

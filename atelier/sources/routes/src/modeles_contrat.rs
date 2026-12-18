@@ -291,7 +291,7 @@ fn ecrire(ctx: &Contexte, m: &ModelesDeContrat) -> R<()> {
     std::fs::rename(&tmp, &chemin).map_err(|e| disque(&chemin, e))
 }
 
-fn refus(m: impl Into<String>) -> Echec {
+fn refus(m: impl Into<socle::forme::PhraseQuiCite>) -> Echec {
     erreur(Classe::Refuse, m)
 }
 
@@ -301,7 +301,7 @@ fn texte_de_base(nat: &Nature, partie: Partie) -> R<String> {
         Partie::Contrat => nat.modele_contrat(),
         Partie::Avenant => nat.modele_avenant(),
     };
-    let nom = nom.ok_or_else(|| refus(format!("La nature {} n'a pas de contrat écrit.", nat.libelle)))?;
+    let nom = nom.ok_or_else(|| refus(socle::cite!("La nature {} n'a pas de contrat écrit.", nat.libelle)))?;
     lire_texte(&socle::fichiers::dossier_du_code().join("modeles").join(nom))
 }
 
@@ -345,7 +345,7 @@ fn designe<'a>(m: &'a ModelesDeContrat, nat: &Nature, id: Option<&IdDeModele>) -
         Some(id) => {
             let s = special(m, id)?;
             if s.nature != nat.cle {
-                return Err(refus(format!("{} n'est pas un modèle de {}. Rien n'est écrit.", s.nom_dit(), nat.nom_du_contrat())));
+                return Err(refus(socle::cite!("{} n'est pas un modèle de {}. Rien n'est écrit.", s.nom_dit(), nat.nom_du_contrat())));
             }
             Ok((s.nom_dit(), Some(s)))
         }
@@ -372,12 +372,12 @@ pub(crate) fn du_contrat(ctx: &Contexte, p: &Paie) -> R<ModeleDuContrat> {
     let choix = p.engagement.ecrit.modele_contrat.as_ref().filter(|id| !m.supprimes.contains(id));
     let choisi = match choix {
         Some(id) => Some(m.speciaux.iter().find(|s| s.id == *id).ok_or_else(|| {
-            refus(format!("Le contrat de {} suit le modèle {}, que la compagnie n'a pas : en choisir un autre dans son engagement (Avancé › Modèle de contrat). Rien n'est écrit.", p.salarie.id, id))
+            refus(socle::cite!("Le contrat de {} suit le modèle {}, que la compagnie n'a pas : en choisir un autre dans son engagement (Avancé › Modèle de contrat). Rien n'est écrit.", p.salarie.id, id))
         })?),
         None => m.defauts.get(&nat.cle).map(|id| special(&m, id)).transpose()?,
     };
     match choisi {
-        Some(s) if s.nature != nat.cle => Err(refus(format!("{} est un modèle de {}, pas de {} : en choisir un autre. Rien n'est écrit.", s.nom_dit(), s.nature.proprietes()?.nom_du_contrat(), nat.nom_du_contrat()))),
+        Some(s) if s.nature != nat.cle => Err(refus(socle::cite!("{} est un modèle de {}, pas de {} : en choisir un autre. Rien n'est écrit.", s.nom_dit(), s.nature.proprietes()?.nom_du_contrat(), nat.nom_du_contrat()))),
         Some(s) => modele_lu(s.nom_dit(), false, &s.contrat.texte, &s.avenant.texte),
         None => modele_lu(nom_de_base(&nat), true, &texte_de_base(&nat, Partie::Contrat)?, &texte_de_base(&nat, Partie::Avenant)?),
     }
@@ -454,7 +454,7 @@ impl Decoupe {
 
     /// L'indice du paragraphe `numero` (a partir de 1).
     fn indice(&self, numero: usize) -> R<usize> {
-        (1..=self.articles.len()).contains(&numero).then(|| numero - 1).ok_or_else(|| refus(format!("Ce modèle n'a pas de paragraphe {} : il en a {}. Rien n'est écrit.", numero, self.articles.len())))
+        (1..=self.articles.len()).contains(&numero).then(|| numero - 1).ok_or_else(|| refus(socle::cite!("Ce modèle n'a pas de paragraphe {} : il en a {}. Rien n'est écrit.", numero, self.articles.len())))
     }
 
     /// Le titre du paragraphe d'indice `i`.
@@ -489,12 +489,12 @@ fn paragraphe(titre: &socle::forme::TexteDit, alineas: &[Alinea]) -> R<Paragraph
         let Some(t) = a.texte.as_deref().map(une_ligne).filter(|t| !t.is_empty()) else {
             // Une condition sans texte ne dirait rien : on ne la jette pas sans le dire.
             if si.is_some() {
-                return Err(socle::forme::refus_a_la_case(Classe::Manque, "alineas", format!("alineas[{}].texte", n), format!("l'alinéa {} a une condition et pas de texte : écrire son texte, ou retirer la ligne. Rien n'est écrit.", n + 1)));
+                return Err(socle::forme::refus_a_la_case(Classe::Manque, "alineas", format!("alineas[{}].texte", n), socle::cite!("l'alinéa {} a une condition et pas de texte : écrire son texte, ou retirer la ligne. Rien n'est écrit.", n + 1)));
             }
             continue;
         };
         if t.starts_with('#') || t.starts_with('[') || fabrique_pdf::modele::CLES.iter().any(|k| t.starts_with(k)) {
-            return Err(socle::forme::refus_a_la_case(Classe::Refuse, "alineas", format!("alineas[{}].texte", n), format!("l'alinéa {} commence par un signe que le modèle lit autrement (#, [ ou une clé comme ARTICLE:) : le reformuler ; sa condition se choisit à côté. Rien n'est écrit.", n + 1)));
+            return Err(socle::forme::refus_a_la_case(Classe::Refuse, "alineas", format!("alineas[{}].texte", n), socle::cite!("l'alinéa {} commence par un signe que le modèle lit autrement (#, [ ou une clé comme ARTICLE:) : le reformuler ; sa condition se choisit à côté. Rien n'est écrit.", n + 1)));
         }
         lignes.push(match si {
             Some(si) => format!("[si {}] {}", si, t),
@@ -520,7 +520,7 @@ fn sur_les_paragraphes(ctx: &Contexte, id: &IdDeModele, partie: Partie, ouvrir: 
     let deja = manques(&nat, partie, &avant)?;
     let dits: Vec<String> = manques(&nat, partie, &texte)?.into_iter().filter(|x| !deja.contains(x)).collect();
     if !dits.is_empty() {
-        return Err(refus(format!("{} ne peut pas faire ce geste : il en sortirait faux. {} Rien n'est écrit.", m.speciaux[i].nom_dit(), dits.join(" "))));
+        return Err(refus(socle::cite!("{} ne peut pas faire ce geste : il en sortirait faux. {} Rien n'est écrit.", m.speciaux[i].nom_dit(), dits.join(" "))));
     }
     let s = &mut m.speciaux[i];
     s.partie_mut(partie).texte = texte;
@@ -583,7 +583,7 @@ fn ajouter_paragraphe(ctx: &Contexte, c: ChargeAjouter) -> R<Modeles> {
     sur_les_paragraphes(ctx, &c.id, c.partie, Some(c.numero), |d| {
         let n = d.articles.len();
         if !(1..=n + 1).contains(&c.numero) {
-            return Err(refus(format!("Un paragraphe s'ajoute à une place de 1 à {}. Rien n'est écrit.", n + 1)));
+            return Err(refus(socle::cite!("Un paragraphe s'ajoute à une place de 1 à {}. Rien n'est écrit.", n + 1)));
         }
         d.articles.insert(c.numero - 1, paragraphe(&c.titre, &[])?);
         Ok(format!("paragraphe « {} » ajouté à la place {}.", d.titre(c.numero - 1), c.numero))
@@ -1023,7 +1023,7 @@ fn lire(ctx: &Contexte, c: ChargeLire, devant: &str) -> R<Modeles> {
     let texte = texte_de(&nat, s, c.partie)?;
     // Un texte sans paragraphe ne se lit pas : aucun geste n'en laisse (chacun verifie le modele), il ne vient que d'un
     // fichier ecrit a la main, et se refuse.
-    let lu = fabrique_pdf::modele::lire_modele(&texte, &nom).map_err(|r| documents::fabrique::echec(r).reformuler(|p| format!("{} : le supprimer et copier la base à nouveau.", p)))?;
+    let lu = fabrique_pdf::modele::lire_modele(&texte, &nom).map_err(|r| documents::fabrique::echec(r).reformuler(|p| socle::cite!("{} : le supprimer et copier la base à nouveau.", p)))?;
     let du_modele = || SurLeModele { nature: Some(nat.cle.clone()), id: c.id.clone(), ..SurLeModele::default() };
     let de_la_partie = || SurLeModele { partie: Some(c.partie), ..du_modele() };
     // Ce qui designe cette partie d'un special a un geste qui l'ecrit ; la base ne s'ecrit pas.
@@ -1031,7 +1031,7 @@ fn lire(ctx: &Contexte, c: ChargeLire, devant: &str) -> R<Modeles> {
     let dernier = lu.articles.len();
     let champs = documents::contrat_ecrit::champs_des_modeles(&nat, c.partie == Partie::Avenant).map_err(|m| m.reclasser(Classe::Illisible))?;
     let ouvert = match (s, c.numero) {
-        (Some(_), Some(n)) => Some((1..=dernier).contains(&n).then_some(n).ok_or_else(|| refus(format!("Ce modèle n'a pas de paragraphe {} : il en a {}.", n, dernier)))?),
+        (Some(_), Some(n)) => Some((1..=dernier).contains(&n).then_some(n).ok_or_else(|| refus(socle::cite!("Ce modèle n'a pas de paragraphe {} : il en a {}.", n, dernier)))?),
         (None, Some(_)) => return Err(refus("Le modèle de base se lit seulement : copier la base pour l'écrire.")),
         (_, None) => None,
     };
@@ -1139,7 +1139,7 @@ fn apercu(ctx: &Contexte, c: ChargeApercu) -> R<Apercu> {
             .into_iter()
             .next()
             .map(|(e, _)| e)
-            .ok_or_else(|| refus(format!("La compagnie n'a encore aucun engagement validé de {} : l'aperçu remplit le modèle avec l'un d'eux.", nat.nom_du_contrat())))?,
+            .ok_or_else(|| refus(socle::cite!("La compagnie n'a encore aucun engagement validé de {} : l'aperçu remplit le modèle avec l'un d'eux.", nat.nom_du_contrat())))?,
     };
     let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.lu);
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
@@ -1147,7 +1147,7 @@ fn apercu(ctx: &Contexte, c: ChargeApercu) -> R<Apercu> {
     let p = paies
         .into_iter()
         .find(|p| p.salarie.id == vise.salarie && p.engagement.contrat().debut() == vise.debut)
-        .ok_or_else(|| refus(format!("Aucun engagement validé de {} du {} en {} : en choisir un de la liste.", vise.salarie, vise.debut.jj_mm_aaaa(), vise.mois.etiquette())))?;
+        .ok_or_else(|| refus(socle::cite!("Aucun engagement validé de {} du {} en {} : en choisir un de la liste.", vise.salarie, vise.debut.jj_mm_aaaa(), vise.mois.etiquette())))?;
     let modele = modele_lu(nom.clone(), s.is_none(), &texte_de(&nat, s, Partie::Contrat)?, &texte_de(&nat, s, Partie::Avenant)?)?;
     let ent = documents::avenant::ent_du_mois(ctx, vise.mois);
     let d = documents::DossierDeTravail::Apercus.sous(&ctx.racine);
@@ -1183,7 +1183,7 @@ fn nom_libre(m: &ModelesDeContrat, sauf: Option<&IdDeModele>, nom: &socle::forme
     // Un nom dit n'est jamais blanc (`TexteDit`) : sur une ligne, il garde au moins un mot.
     let nom = une_ligne(nom);
     if m.speciaux.iter().any(|s| s.nom == nom && Some(&s.id) != sauf) {
-        return Err(refus(format!("La compagnie a déjà un modèle « {} » : lui donner un autre nom. Rien n'est écrit.", nom)));
+        return Err(refus(socle::cite!("La compagnie a déjà un modèle « {} » : lui donner un autre nom. Rien n'est écrit.", nom)));
     }
     Ok(nom)
 }

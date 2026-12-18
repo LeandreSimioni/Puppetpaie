@@ -49,11 +49,20 @@ macro_rules! phrase {
     };
 }
 
-/// UN REFUS ORDINAIRE DONT LA PHRASE SE COMPOSE (`format!`) : `echec::refus`, son endroit note la ou il s'ecrit.
+/// UNE PHRASE DE REFUS QUI SE COMPOSE (`format!`) ET SAIT CE QU'ELLE CITE (`forme::PhraseQuiCite::du_format`) : les mots
+/// de son gabarit litteral, et chaque valeur inseree, citee. La seule facon de composer la phrase d'un echec.
+#[macro_export]
+macro_rules! cite {
+    ($gabarit:literal $($arg:tt)*) => {
+        $crate::forme::PhraseQuiCite::du_format($gabarit, format!($gabarit $($arg)*))
+    };
+}
+
+/// UN REFUS ORDINAIRE DONT LA PHRASE SE COMPOSE (`cite!`) : `echec::refus`, son endroit note la ou il s'ecrit.
 #[macro_export]
 macro_rules! refus {
     ($($arg:tt)*) => {
-        $crate::echec::refus(format!($($arg)*))
+        $crate::echec::refus($crate::cite!($($arg)*))
     };
 }
 
@@ -149,8 +158,8 @@ macro_rules! noms_fermes {
             fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
                 let nom = <String as serde::Deserialize>::deserialize(d)?;
                 $nom::du_nom(&nom).ok_or_else(|| {
-                    let connus: Vec<&str> = $nom::TOUTES.iter().map(|a| a.nom()).collect();
-                    $crate::forme::refus_qui_cite($crate::liste::pas_de_la_liste_citee($quoi, &nom, &connus))
+                    let connus: Vec<&'static str> = $nom::TOUTES.iter().map(|a| a.nom()).collect();
+                    $crate::forme::refus_qui_cite($crate::liste::pas_de_la_liste($quoi, &nom, &connus))
                 })
             }
         }
@@ -175,6 +184,6 @@ pub fn au_terminal(texte: std::fmt::Arguments<'_>) {
     match ecrit {
         Ok(()) => {}
         Err(e) if e.kind() == std::io::ErrorKind::BrokenPipe => {}
-        Err(e) => echec::noter_echec(Some(echec::Classe::du_disque(&e)), &format!("la sortie standard refuse d'ecrire : {}", e)),
+        Err(e) => echec::noter_echec(Some(echec::Classe::du_disque(&e)), &cite!("la sortie standard refuse d'ecrire : {}", e)),
     }
 }

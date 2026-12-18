@@ -103,11 +103,11 @@ fn a_cote(app: &tauri::AppHandle, poste: &Arc<moteur::interface::Fenetre>, origi
             .data_directory(profil)
             .build()
         {
-            pour_l_echec.noter_un_echec_de_la_fenetre("fenetre::a_cote", &format!("La fenêtre de la convention ne s'ouvre pas : {}.", e));
+            pour_l_echec.noter_un_echec_de_la_fenetre("fenetre::a_cote", socle::cite!("La fenêtre de la convention ne s'ouvre pas : {}.", e));
         }
     });
     if let Err(e) = construite {
-        poste.noter_un_echec_de_la_fenetre("fenetre::a_cote", &format!("La fenêtre de la convention ne se prépare pas : {}.", e));
+        poste.noter_un_echec_de_la_fenetre("fenetre::a_cote", socle::cite!("La fenêtre de la convention ne se prépare pas : {}.", e));
     }
     NewWindowResponse::Deny
 }
@@ -307,7 +307,7 @@ fn main() -> std::process::ExitCode {
                         if etiquette.starts_with(CONVENTION) {
                             if let Err(e) = c.destroy() {
                                 poste_a_la_fermeture
-                                    .noter_un_echec_de_la_fenetre("fenetre::main", &format!("La fenêtre de la convention ne se ferme pas avec le logiciel : {}.", e));
+                                    .noter_un_echec_de_la_fenetre("fenetre::main", socle::cite!("La fenêtre de la convention ne se ferme pas avec le logiciel : {}.", e));
                             }
                         }
                     }

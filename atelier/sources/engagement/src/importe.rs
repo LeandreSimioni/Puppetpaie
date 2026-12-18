@@ -1024,7 +1024,7 @@ impl Importe {
     pub fn nature_rangee(&self) -> R<NatureDeContrat> {
         self.nature().ok_or_else(|| {
             socle::echec::cle(
-                format!(
+                socle::cite!(
                     "{} (rang {}) : la nature de ce contrat repris reste à dire (Configuration, « Reprendre l'historique ») ; \
                      ce qu'il a versé ne se range pas sans elle.",
                     self.objet.place.fichier, self.objet.place.rang
@@ -1612,7 +1612,7 @@ pub fn spectacle_de_la_paie(ctx: &Contexte, p: Option<&PaieVersee>, contrat: Opt
         (None, Some(titre)) => Ok(Some(ctx.spectacle(titre)?.cle)),
         (Some(numero), Some(titre)) => match ctx.spectacle(titre) {
             Ok(s) => Ok(Some(s.cle)),
-            Err(e) => Err(e.reformuler(|raison| format!("aucune fiche de spectacle ne porte le numéro d'objet {} de cette paie, et son titre ne se retrouve pas : {}", numero, raison))),
+            Err(e) => Err(e.reformuler(|raison| socle::cite!("aucune fiche de spectacle ne porte le numéro d'objet {} de cette paie, et son titre ne se retrouve pas : {}", numero, raison))),
         },
         (Some(numero), None) => Err(socle::refus!("aucune fiche de spectacle ne porte le numéro d'objet {} de cette paie, qui n'imprime pas de titre", numero)),
         (None, None) => Ok(None),
@@ -1717,9 +1717,9 @@ impl Importe {
 }
 
 /// Le refus d'un geste sur un engagement importe : il se lit, il ne se modifie pas.
-pub fn refus(qui: &str, debut: Jour) -> String {
+pub fn refus(qui: &str, debut: Jour) -> socle::forme::PhraseQuiCite {
     let jour = debut.jj_mm_aaaa();
-    format!(
+    socle::cite!(
         "L'engagement de {} du {} est importé : il se lit tel que l'ancien logiciel l'a déclaré, il ne se modifie pas, ne se \
          recalcule pas et ne se supprime pas. Rien n'est écrit.",
         qui, jour

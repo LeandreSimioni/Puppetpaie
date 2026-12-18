@@ -1571,17 +1571,17 @@ pub fn prime_anciennete(
     };
     // Le salaire conventionnel est celui du niveau du metier, que le catalogue sait ou que la carte dit
     // (`Metier::niveau_paye`) : sans lui, la prime ne se calcule pas, et demande la case de la carte, qu'elle nomme.
-    let case_du_niveau = |phrase: String| socle::echec::refus(phrase).reclasser(socle::echec::Classe::CaseExigee);
+    let case_du_niveau = |phrase: socle::forme::PhraseQuiCite| socle::echec::refus(phrase).reclasser(socle::echec::Classe::CaseExigee);
     let Some(niveau_du_metier) = m.niveau_paye(e.niveau.as_ref()) else {
         if let Some(dit) = &e.niveau {
-            return Err(case_du_niveau(format!(
+            return Err(case_du_niveau(socle::cite!(
                 "La prime d'ancienneté se calcule sur le salaire conventionnel du niveau du métier, et le niveau {} que la carte dit n'est pas un des niveaux de {} ({}) : en choisir un sur la carte de l'engagement (« Niveau dans la grille »).",
                 dit,
                 m.libelle(),
                 code
             )));
         }
-        return Err(case_du_niveau(format!(
+        return Err(case_du_niveau(socle::cite!(
             "La prime d'ancienneté se calcule sur le salaire conventionnel du niveau du métier, et le catalogue ne sait pas celui de {} ({}) dans la grille de fonctions de la convention : le dire sur la carte de l'engagement (« Niveau dans la grille »).",
             m.libelle(),
             code
@@ -1589,7 +1589,7 @@ pub fn prime_anciennete(
     };
     let Some(niveau) = sec.niveaux.get(niveau_du_metier) else {
         if m.niveau_a_dire() {
-            return Err(case_du_niveau(format!(
+            return Err(case_du_niveau(socle::cite!(
                 "La prime d'ancienneté ne connaît pas le niveau {} que la carte dit pour {} ({}) : en choisir un de la grille sur la carte de l'engagement (« Niveau dans la grille »).",
                 niveau_du_metier,
                 m.libelle(),

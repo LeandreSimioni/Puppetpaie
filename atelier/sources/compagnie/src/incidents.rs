@@ -451,7 +451,7 @@ pub fn version() -> Option<crate::maj::VersionDuLogiciel> {
     match crate::maj::courante(&dossier_du_code().join("..")) {
         Ok(v) => Some(v),
         Err(e) => {
-            crate::diagnostic::noter_moteur(&format!("VERSION ne se lit pas : {}", e.phrase));
+            crate::diagnostic::noter_moteur(&format!("VERSION ne se lit pas : {}", e.phrase.masquee()));
             None
         }
     }
@@ -743,9 +743,10 @@ pub fn nature_de(classe: Option<Classe>) -> Nature {
 /// sa classe et le fichier ou il est ne (`genre_d_un_refus`), et la trace l'endroit et la chaine des echecs qui l'ont
 /// precede depuis `debut` (`diagnostic::trace_du_refus` : le debut de la route, quand on le sait). `nature` absente :
 /// elle se deduit de la classe ; `charge` : celle de la route qui a refuse, deja masquee par ses types (`Note::charge`).
-/// Les copies de developpement ne notent rien (« rien ne part d'ici », le moteur tient sa porte).
+/// Les copies de developpement ne notent rien (« rien ne part d'ici », le moteur tient sa porte). `message` est une
+/// phrase qui sait ce qu'elle cite : seule sa forme masquee part (`PhraseQuiCite::masquee`), jamais une valeur en clair.
 #[allow(clippy::too_many_arguments)]
-pub fn depuis_exception<D: Serialize>(racine: &Path, classe: Option<Classe>, message: &str, nature: Option<Nature>, ou: &str, detail: D, charge: Option<&ObjetMasque>, ne: Option<&socle::echec::Naissance>, debut: Option<u64>) -> R<Option<Notee>> {
+pub fn depuis_exception<D: Serialize>(racine: &Path, classe: Option<Classe>, message: &socle::forme::PhraseQuiCite, nature: Option<Nature>, ou: &str, detail: D, charge: Option<&ObjetMasque>, ne: Option<&socle::echec::Naissance>, debut: Option<u64>) -> R<Option<Notee>> {
     if matches!(classe, Some(Classe::CopieDeDeveloppement | Classe::EditionBridee | Classe::EnvoiBride)) {
         return Ok(None);
     }
@@ -761,7 +762,7 @@ pub fn depuis_exception<D: Serialize>(racine: &Path, classe: Option<Classe>, mes
             nature,
             ou: if ou.is_empty() { "(endroit inconnu)" } else { ou },
             quoi: &genre,
-            resume: &format!("{}: {}", socle::echec::classe_notee(classe), message),
+            resume: &format!("{}: {}", socle::echec::classe_notee(classe), message.masquee()),
             detail,
             charge,
             trace: trace.as_deref(),
@@ -1188,7 +1189,7 @@ pub fn lire_config(racine: &Path) -> R<ConfigDiagnostic> {
     if !p.is_file() {
         return Ok(ConfigDiagnostic::default());
     }
-    let lue = socle::forme::lire_fichier_pose_en_phrase::<ConfigLue>(&p, |_, _| "La configuration du signalement des dysfonctionnements ne se lit pas.".to_string())
+    let lue = socle::forme::lire_fichier_pose_en_phrase::<ConfigLue>(&p, |_, _| socle::forme::PhraseQuiCite::mots("La configuration du signalement des dysfonctionnements ne se lit pas."))
         .map_err(|e| if e.classe.is_none() { e.reclasser(Classe::Abime) } else { e })?;
     let mut illisibles = BTreeMap::new();
     Ok(ConfigDiagnostic {
@@ -1232,7 +1233,7 @@ pub fn envoi_actif(racine: &Path) -> bool {
             false
         }
         Err(e) => {
-            crate::diagnostic::noter_moteur(&format!("Rien ne part chez l'éditeur : {}", e.phrase));
+            crate::diagnostic::noter_moteur(&format!("Rien ne part chez l'éditeur : {}", e.phrase.masquee()));
             false
         }
     }
@@ -1589,7 +1590,7 @@ pub fn envoyer(racine: &Path) -> BilanIncidents {
     let c = match lire_config(racine) {
         Ok(c) => c,
         Err(e) => {
-            bilan.erreur = Some(e.phrase);
+            bilan.erreur = Some(e.phrase.dite());
             return bilan;
         }
     };
@@ -1605,7 +1606,7 @@ pub fn envoyer(racine: &Path) -> BilanIncidents {
         Ok(v) if v.is_empty() => return bilan,
         Ok(_) => {}
         Err(e) => {
-            bilan.erreur = Some(e.phrase);
+            bilan.erreur = Some(e.phrase.dite());
             return bilan;
         }
     }
@@ -1616,7 +1617,7 @@ pub fn envoyer(racine: &Path) -> BilanIncidents {
             return bilan;
         }
         Err(e) => {
-            bilan.erreur = Some(e.phrase);
+            bilan.erreur = Some(e.phrase.dite());
             return bilan;
         }
     };
@@ -1630,11 +1631,11 @@ pub fn envoyer(racine: &Path) -> BilanIncidents {
         match Verrou::prendre(&p.with_file_name(".envoi.verrou"), &marque, socle::verrou::DELAI_VERROU) {
             Ok(Ok(_verrou)) => {
                 if let Err(e) = passage(racine, &client, &mut bilan, &mut tentes) {
-                    bilan.erreur = Some(e.phrase);
+                    bilan.erreur = Some(e.phrase.dite());
                 }
             }
             Ok(Err(socle::verrou::Verrouille { .. })) => bilan.occupe = true,
-            Err(m) => bilan.erreur = Some(m.phrase),
+            Err(m) => bilan.erreur = Some(m.phrase.dite()),
         }
         if bilan.occupe || bilan.erreur.is_some() || tentes.len() >= MAX_PAR_PASSAGE {
             break;
@@ -1643,14 +1644,14 @@ pub fn envoyer(racine: &Path) -> BilanIncidents {
             Ok(v) if v.is_empty() => break,
             Ok(_) => {}
             Err(e) => {
-                bilan.erreur = Some(e.phrase);
+                bilan.erreur = Some(e.phrase.dite());
                 break;
             }
         }
     }
     match en_attente(racine) {
         Ok(v) => bilan.reste = v.len(),
-        Err(e) if bilan.erreur.is_none() => bilan.erreur = Some(e.phrase),
+        Err(e) if bilan.erreur.is_none() => bilan.erreur = Some(e.phrase.dite()),
         Err(_) => {}
     }
     bilan

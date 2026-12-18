@@ -26,7 +26,7 @@ use std::collections::HashMap;
 use std::fmt::Write as _;
 use std::path::Path;
 
-use socle::echec::{refus, R};
+use socle::echec::R;
 
 /// Les textes lus, relatifs a `atelier/reference/sources/`.
 pub const UNICODE_DONNEES: &str = "unicode/unicode-ucd-18.0.0-unicodedata-20261015.txt";
@@ -226,7 +226,7 @@ fn intervalles(garde: impl Fn(u32) -> bool) -> Vec<(u32, u32)> {
 
 /// Ce que rend une ecriture dans le texte genere : un formatage qui refuse remonte.
 fn ecrit(r: std::fmt::Result) -> R<()> {
-    r.map_err(|e| refus(format!("Le texte généré ne s'écrit pas : {}.", e)))
+    r.map_err(|e| refus!("Le texte généré ne s'écrit pas : {}.", e))
 }
 
 fn ecrire_intervalles(s: &mut String, v: &[(u32, u32)]) -> R<()> {
@@ -409,8 +409,8 @@ fn codecs(sources: &Path) -> R<Vec<(&'static str, Vec<String>)>> {
 fn production(page: &str, nom: &str) -> R<Vec<(u32, u32)>> {
     let ou = format!("{} : production {}", XML_4E, nom);
     let apres = page.split_once(&format!("id=\"NT-{}\"", nom)).map(|(_, r)| r).ok_or_else(|| refus!("{} absente", ou))?;
-    let apres = apres.split_once("::=").map(|(_, r)| r).ok_or_else(|| refus(ou.clone()))?;
-    let code = apres.split_once("<code>").and_then(|(_, r)| r.split_once("</code>")).map(|(c, _)| c).ok_or_else(|| refus(ou.clone()))?;
+    let apres = apres.split_once("::=").map(|(_, r)| r).ok_or_else(|| refus!("{}", ou))?;
+    let code = apres.split_once("<code>").and_then(|(_, r)| r.split_once("</code>")).map(|(c, _)| c).ok_or_else(|| refus!("{}", ou))?;
     let mut out = Vec::new();
     for alt in code.split('|').map(str::trim) {
         let p = match alt.strip_prefix('[').and_then(|a| a.strip_suffix(']')) {

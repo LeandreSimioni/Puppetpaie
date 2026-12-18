@@ -218,7 +218,7 @@ fn prouver(racine: &Path, nom: &str, motdepasse: Option<&socle::secret::Secret>,
     let demande = crate::coffre::demande(racine, &geste_supprimer(nom))?;
     let tape = match motdepasse.filter(|m| !m.devoiler().is_empty()) {
         Some(m) => m.clone(),
-        None => compagnie::demande::mot_de_passe_de_l_acte(racine, &demande).map_err(|m| m.reformuler(|p| format!("{} Rien n'a été supprimé.", p)))?,
+        None => compagnie::demande::mot_de_passe_de_l_acte(racine, &demande).map_err(|m| m.reformuler(|p| socle::cite!("{} Rien n'a été supprimé.", p)))?,
     };
     if !coffre.verifier_ouverture(&tape)? {
         return Err(refus(demande.refus("Rien n'a été supprimé.")));
@@ -261,7 +261,7 @@ pub(crate) enum Efface {
 /// reste cache, et s'efface au lancement suivant (`effacer_les_restes`). Echoue seulement si le renommage echoue (le refus
 /// dit `si_rien`) : alors rien n'a bouge. Le seul effacement d'un dossier de compagnie : la suppression d'une compagnie,
 /// l'abandon d'une reprise du Drive et la sortie d'une reprise neuve refusee (`accueil::drive`) le prennent.
-pub(crate) fn effacer(racine: &Path, si_rien: &str) -> R<Efface> {
+pub(crate) fn effacer(racine: &Path, si_rien: &'static str) -> R<Efface> {
     let parent = racine.parent().ok_or_else(|| refus("Un dossier sans parent ne se supprime pas."))?;
     let nom = racine.file_name().ok_or_else(|| refus("Un dossier sans nom ne se supprime pas."))?.to_string_lossy().into_owned();
     let instant = socle::temps::maintenant_ms();
@@ -305,7 +305,7 @@ pub fn effacer_les_restes(inst: &Path) -> R<Restes> {
             }
             match socle::fichiers::effacer(&e.path()) {
                 Ok(()) => r.partis.push(e.path()),
-                Err(resiste) => r.resistent.push(resiste.phrase),
+                Err(resiste) => r.resistent.push(resiste.phrase.dite()),
             }
         }
     }
@@ -359,7 +359,7 @@ fn garder(inst: &Path, racine: &Path) -> R<Compagnie> {
             return Ok(c);
         }
     }
-    Err(refus_avec(format!("{} a été gardée, mais l'accueil ne la trouve pas.", nom), a_part()))
+    Err(refus_avec(socle::cite!("{} a été gardée, mais l'accueil ne la trouve pas.", nom), a_part()))
 }
 
 /// LA REPONSE A LA QUESTION DU DEBLOCAGE : `garder`, des identifiants de tuile (`fictive:<dossier>`) parmi `a_garder`.
@@ -379,12 +379,12 @@ pub fn repondre(inst: &Path, garder_ids: &[installation::IdDeCompagnie], poste: 
         if garder_ids.contains(&c.id) {
             match lacher(&c.racine).and_then(|()| garder(inst, &c.racine)) {
                 Ok(r) => gardees.push(Gardee { id: r.id, nom: r.nom }),
-                Err(m) => erreurs.push(m.phrase),
+                Err(m) => erreurs.push(m.phrase.dite()),
             }
         } else {
             match supprimer(inst, &c.racine, None, poste, lacher) {
                 Ok(nom) => supprimees.push(nom),
-                Err(m) => erreurs.push(m.phrase),
+                Err(m) => erreurs.push(m.phrase.dite()),
             }
         }
     }

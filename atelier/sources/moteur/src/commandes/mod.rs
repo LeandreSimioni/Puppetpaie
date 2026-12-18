@@ -43,17 +43,19 @@ pub struct Cadre {
     pub commande: &'static str,
 }
 
-/// Ce que porte l'incident d'une commande qui tombe : son nom.
+/// Ce que porte l'incident d'une commande qui tombe : son nom, et ce que son refus porte a part.
 #[derive(serde::Serialize)]
-struct DeLaCommande {
+struct DeLaCommande<'a> {
     commande: &'static str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    a_part: Option<&'a socle::echec::APart>,
 }
 
 impl Cadre {
     /// Un plantage : une ligne dans le journal des incidents (sa classe, sa nature, et la commande qui l'a rencontre,
     /// refus comme panne), puis la phrase seule a l'ecran (sortie d'erreur), code 1.
     pub fn plantage(&self, e: Echec) -> ExitCode {
-        if let Err(f) = ::compagnie::incidents::depuis_exception(&self.racine, e.classe, &e.en_lignes(), None, self.commande, DeLaCommande { commande: self.commande }, None, Some(&e.ne), None) {
+        if let Err(f) = ::compagnie::incidents::depuis_exception(&self.racine, e.classe, &e.phrase, None, self.commande, DeLaCommande { commande: self.commande, a_part: e.a_part.as_ref() },None, Some(&e.ne), None) {
             eprintln!("(Ce refus ne se note pas au journal des incidents : {})", f.phrase);
         }
         eprintln!("{}", e.phrase);

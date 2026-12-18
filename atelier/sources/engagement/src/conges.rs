@@ -117,7 +117,7 @@ pub(crate) fn salaire_mensuel(ctx: &Contexte, e: &Carte) -> R<MontantUnitaire> {
 /// (`droit::natures::Nature::heures_par_mois_du_contrat`, la seule lecture de la case) ; vide ou nulle, le calcul la
 /// demande, en nommant le salarie.
 pub(crate) fn quotite_du_contrat(ctx: &Contexte, e: &Carte, nat: &droit::natures::Nature) -> R<Heures> {
-    nat.heures_par_mois_du_contrat(e.quotite_contrat).map_err(|x| x.reformuler(|p| format!("{} : {}", qui(ctx, e), p)))
+    nat.heures_par_mois_du_contrat(e.quotite_contrat).map_err(|x| x.reformuler(|p| socle::cite!("{} : {}", qui(ctx, e), p)))
 }
 
 /// La duree legale d'un contrat au mois que sa nature porte (`quotite_reference_defaut`, C. trav. L. 3121-27, dans
@@ -716,7 +716,7 @@ pub(crate) fn reprise_conges(ctx: &Contexte, au: &AuMois, cle_salarie: &IdSalari
     fn nombre<G: socle::grandeurs::Grandeur>(c: &Option<G>, cle: &str, date: &Jour) -> R<G> {
         c.dite().copied().ok_or_else(|| {
             socle::echec::cle(
-                format!("La reprise des congés du {} ne dit pas tous ses nombres : écrire chacun sur la fiche du salarié, 0 s'il n'y en a pas.", date.jj_mm_aaaa()),
+                socle::cite!("La reprise des congés du {} ne dit pas tous ses nombres : écrire chacun sur la fiche du salarié, 0 s'il n'y en a pas.", date.jj_mm_aaaa()),
                 cle,
             )
         })
@@ -827,7 +827,7 @@ pub(crate) fn transports_des_mois_anterieurs(ctx: &Contexte, v: &VariablesDUnePa
     let mut annee = crate::TransportsDeLAnnee::RIEN;
     for m in mois.annee().les_mois().into_iter().filter(|m| *m < mois) {
         let paies = v.versees_dans_l_annee(m).map_err(|e| {
-            e.reformuler(|e| format!(
+            e.reformuler(|e| socle::cite!(
                 "Forfait mobilités durables de {} : les paies de {} ne se lisent pas ({}). Rien n'est calculé.",
                 cle,
                 m.libelle(socle::mois::Graphie::Accentuee),
@@ -878,14 +878,14 @@ bulletin : importez le bulletin de ce mois-là. Rien n'est calculé.",
 pub(crate) fn kilometres_des_mois_anterieurs(ctx: &Contexte, v: &VariablesDUnePaie, mois: Mois) -> R<droit::kilometrique::KilometresDeLAnnee> {
     let cle = &cle_de_fiche(ctx, v.salarie())?;
     let mut annee = droit::kilometrique::KilometresDeLAnnee::default();
-    let manque = |phrase: String| socle::echec::erreur(socle::echec::Classe::Manque, phrase);
+    let manque = |phrase: socle::forme::PhraseQuiCite| socle::echec::erreur(socle::echec::Classe::Manque, phrase);
     let le_mois = |m: Mois| m.libelle(socle::mois::Graphie::Accentuee);
     let vehicule_au = |jour: Jour, m: Mois| vehicule_d_une_ligne_payee(ctx, cle, &cle.to_string(), jour, m);
     let regles = ctx.lu.regles()?;
     let kilometrique = |c: &droit::catalogue::CodeDeRubrique| regles.de(c) == crate::INDEMNITE_KILOMETRIQUE;
     for m in mois.annee().les_mois().into_iter().filter(|m| *m < mois) {
         let paies = v.versees_dans_l_annee(m).map_err(|e| {
-            e.reformuler(|e| format!(
+            e.reformuler(|e| socle::cite!(
                 "Indemnité kilométrique de {} : les paies de {} ne se lisent pas ({}). Rien n'est calculé.",
                 cle,
                 m.libelle(socle::mois::Graphie::Accentuee),
@@ -901,7 +901,7 @@ pub(crate) fn kilometres_des_mois_anterieurs(ctx: &Contexte, v: &VariablesDUnePa
                 }
                 VerseeDansLAnnee::Reprise(r) => {
                     if r.paie.bulletin.is_none() {
-                        return Err(manque(format!(
+                        return Err(manque(socle::cite!(
                             "{} : la paie reprise de votre ancien logiciel en {} n'a pas son bulletin, et l'indemnité \
 kilométrique se compte sur toute l'année : importez le bulletin de ce mois-là.",
                             cle,
@@ -912,7 +912,7 @@ kilométrique se compte sur toute l'année : importez le bulletin de ce mois-là
                         let km = match l.paiement.and_then(crate::ligne::PaiementDeLigne::quantite) {
                             Some(crate::ligne::QuantiteDeLigne::Unites(u)) => u,
                             _ => {
-                                return Err(manque(format!(
+                                return Err(manque(socle::cite!(
                                     "{} : le bulletin de {} de votre ancien logiciel paie une indemnité kilométrique sans \
 dire ses kilomètres : le logiciel ne sait pas combien l'année en compte déjà.",
                                     cle,
@@ -937,7 +937,7 @@ pub(crate) fn vehicule_d_une_ligne_payee(ctx: &Contexte, cle: &IdSalarie, qui: &
     let fiche = ctx.salarie_au(cle, &jour)?;
     droit::kilometrique::Vehicule::de_la_fiche(&fiche.champs, cle, &ctx.nomme(cle)).map_err(|e| {
         e.reformuler(|phrase| {
-            format!(
+            socle::cite!(
                 "{} : indemnité kilométrique payée en {} (le {}). {} Datez la modification du {} ou d'avant.",
                 qui,
                 m.libelle(socle::mois::Graphie::Accentuee),
@@ -972,7 +972,7 @@ pub(crate) fn plafonds_des_mois_anterieurs(ctx: &Contexte, v: &VariablesDUnePaie
         // n'entrent pas (ci-dessus). Une paie qui se regularise et ne se calcule pas refuse : la regularisation a besoin
         // de sa valeur.
         let paies = v.masse_du_plafond(m).map_err(|e| {
-            e.reformuler(|e| format!(
+            e.reformuler(|e| socle::cite!(
                 "Régularisation du plafond de {} : les paies de {} ne se lisent pas ({}). Le plafond se régularise sur \
 toute l'année (CSS R. 242-2, II) : sans ce mois, rien n'est calculé.",
                 cle, m, e
@@ -1005,7 +1005,7 @@ pub(crate) fn retraite_des_mois_anterieurs(ctx: &Contexte, v: &VariablesDUnePaie
     let cle = cle_de_fiche(ctx, v.salarie())?;
     for m in mois.annee().les_mois().into_iter().filter(|m| *m < mois) {
         let paies = v.masse_de_la_retraite(m).map_err(|e| {
-            e.reformuler(|e| format!(
+            e.reformuler(|e| socle::cite!(
                 "Retraite complémentaire de {} sur l'année : les paies de {} ne se lisent pas ({}). Ses tranches se comptent \
 sur les plafonds de l'année (Audiens, Paramètres) : sans ce mois, rien n'est calculé.",
                 cle, m, e
@@ -1123,7 +1123,7 @@ fn cumul_de_l_annee<T: Copy + std::ops::Add<Output = T>>(
     // Une paie d'un mois de l'annee qui ne se lit pas, ou dont ce cumul ne se lit pas : sans ce mois, le cumul ne se
     // connait pas.
     let illisible = |m: Mois, e: socle::echec::Echec| {
-        e.reformuler(|e| format!(
+        e.reformuler(|e| socle::cite!(
             "{} de {} : les paies de {} ne se lisent pas ({}). {} se suit sur toute l'année : sans ce mois, le cumul \
 ne se connaît pas. Rien n'est calculé.",
             qui, cle, m, e, regle
@@ -1142,7 +1142,7 @@ ne se connaît pas. Rien n'est calculé.",
     // La case que chaque refus de la reprise fait remplir : la reprise des cumuls, sur la fiche du salarie, a la case
     // qui manque quand le refus la connait (sa date, ou ce cumul).
     let reprise_des_cumuls = || droit::fiche::CaseARemplir::du_salarie(cle, &ctx.nomme(cle), droit::fiche::CasePieceSalarie::CumulsReprise);
-    let a_reprendre = |dans: Option<droit::fiche::CaseCumulsReprise>, phrase: String| {
+    let a_reprendre = |dans: Option<droit::fiche::CaseCumulsReprise>, phrase: socle::forme::PhraseQuiCite| {
         let c = match dans {
             Some(d) => reprise_des_cumuls().a_la_case(d),
             None => reprise_des_cumuls(),
@@ -1151,7 +1151,7 @@ ne se connaît pas. Rien n'est calculé.",
     };
     let a_la_date = Some(droit::fiche::CaseCumulsReprise::Date);
     if reprise.as_ref().is_some_and(|r| r.date.is_none()) {
-        return Err(a_reprendre(a_la_date, format!(
+        return Err(a_reprendre(a_la_date, socle::cite!(
             "{} de {} : la reprise des cumuls de l'année ne dit pas sa date : le premier jour du premier mois que \
              PuppetPaie paie. Rien n'est calculé.",
             qui, cle
@@ -1161,7 +1161,7 @@ ne se connaît pas. Rien n'est calculé.",
     let (depuis, mut total) = match datee {
         Some((date, r)) => {
             if date.mois_civil() > mois {
-                return Err(a_reprendre(a_la_date, format!(
+                return Err(a_reprendre(a_la_date, socle::cite!(
                     "{} de {} : la reprise des cumuls de l'année est datée du {}, après la paie de {} ; PuppetPaie paie \
                      à partir de cette date. Corriger sa date. Rien n'est calculé.",
                     qui,
@@ -1171,7 +1171,7 @@ ne se connaît pas. Rien n'est calculé.",
                 )));
             }
             let Some(avant) = de_la_reprise(r) else {
-                return Err(a_reprendre(Some(*case), format!(
+                return Err(a_reprendre(Some(*case), socle::cite!(
                     "{} de {} : la reprise des cumuls de l'année, datée du {}, ne dit pas {}. L'écrire tel que l'ancien \
                      logiciel l'avait cumulé avant cette date, 0 s'il n'y en avait pas. Rien n'est calculé.",
                     qui,
@@ -1187,7 +1187,7 @@ ne se connaît pas. Rien n'est calculé.",
     for (m, paies) in &lues {
         if let Some(date) = depuis.filter(|d| *m < d.mois_civil()) {
             if paies.iter().any(|p| matches!(p, VerseeDansLAnnee::Validee(_))) {
-                return Err(a_reprendre(a_la_date, format!(
+                return Err(a_reprendre(a_la_date, socle::cite!(
                     "{} de {} : une paie est validée ici en {}, avant le {} où la reprise des cumuls de l'année dit que \
                      PuppetPaie paie. Corriger la date de la reprise. Rien n'est calculé.",
                     qui,
@@ -1207,7 +1207,7 @@ ne se connaît pas. Rien n'est calculé.",
                 (Some(x), None) => total = total + x,
                 (Some(x), Some(_)) if !reprise => total = total + x,
                 (_, Some(date)) => {
-                    return Err(a_reprendre(a_la_date, format!(
+                    return Err(a_reprendre(a_la_date, socle::cite!(
                         "{} de {} : la reprise des cumuls de l'année est datée du {}, et l'ancien logiciel a encore payé \
                          {} : sa date est le premier jour du premier mois que PuppetPaie paie, après le dernier que \
                          l'ancien logiciel a payé. Corriger sa date. Rien n'est calculé.",
@@ -1218,7 +1218,7 @@ ne se connaît pas. Rien n'est calculé.",
                     )));
                 }
                 (None, None) => {
-                    return Err(a_reprendre(None, format!(
+                    return Err(a_reprendre(None, socle::cite!(
                         "{} de {} : la paie reprise de l'ancien logiciel en {} ne dit pas {}. {} se suit sur toute \
                          l'année : dire dans la reprise des cumuls de l'année ce que l'ancien logiciel avait cumulé à la \
                          date où PuppetPaie a pris la suite. Rien n'est calculé.",
@@ -1428,7 +1428,7 @@ pub(crate) fn lignes_du_mois(
         let montant = courte(pr.montant);
         prime_versee |= montant > Montant::ZERO;
         let Some(rubrique) = pr.rubrique.clone() else {
-            return Err(crate::a_finir(format!(
+            return Err(crate::a_finir(socle::cite!(
                 "{}{}« Rubrique » de la prime de {}. Donnez-lui sa rubrique dans la case « Primes », ou retirez-la et ajoutez une ligne de sa rubrique.",
                 qui(ctx, e),
                 crate::carte::A_REMPLIR,

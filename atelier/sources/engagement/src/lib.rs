@@ -294,7 +294,7 @@ impl Engagement {
     /// et le refus le dit.
     pub fn numero_declare(&self) -> R<&numeros::NumeroContrat> {
         self.numero.as_ref().ok_or_else(|| {
-            socle::echec::cle(format!("{} : le contrat n'a pas de numéro (S21.G00.40.009), il ne se déclare pas. Valider l'engagement le lui donne.", self.qui()), "numero")
+            socle::echec::cle(socle::cite!("{} : le contrat n'a pas de numéro (S21.G00.40.009), il ne se déclare pas. Valider l'engagement le lui donne.", self.qui()), "numero")
         })
     }
 
@@ -328,7 +328,7 @@ impl Engagement {
                 LignePaie::Mention(m) => mentions.push(m),
                 LignePaie::MajorationDHeures(m) => {
                     let libelle = catalogues.rubrique(&m.rubrique, &jour_lu)?.libelle;
-                    let payee = m.payee(&heures).map_err(|phrase| a_finir(format!("{} : sa ligne {} (« {} ») : {}", qui, i + 1, libelle, phrase)))?;
+                    let payee = m.payee(&heures).map_err(|phrase| a_finir(socle::cite!("{} : sa ligne {} (« {} ») : {}", qui, i + 1, libelle, phrase)))?;
                     lignes.push(payee);
                 }
                 autre => lignes.push(autre),
@@ -354,7 +354,7 @@ impl Engagement {
         // Un contrat permanent ne se deduit pas de ses dates.
         // Une nature se dit, elle ne se devine pas (regle 6).
         let Some(nature) = v.nature else {
-            return Err(socle::echec::cle(format!("{}{}", qui, PAS_DE_NATURE), "nature").reclasser(socle::echec::Classe::SaisieIncomplete));
+            return Err(socle::echec::cle(socle::cite!("{}{}", qui, PAS_DE_NATURE), "nature").reclasser(socle::echec::Classe::SaisieIncomplete));
         };
         let nat = nature.proprietes()?;
         let mensuel = nat.mensuelle();
@@ -765,7 +765,7 @@ impl Engagement {
     pub fn date_du_versement(&self) -> R<Jour> {
         self.versement_dit()?.ok_or_else(|| {
             socle::echec::cle(
-                format!("{} : la paie importée de {} ne dit pas le jour de son versement ; elle ne se refait pas ici.", self.nom, self.mois),
+                socle::cite!("{} : la paie importée de {} ne dit pas le jour de son versement ; elle ne se refait pas ici.", self.nom, self.mois),
                 "date_paiement",
             )
         })
@@ -1196,14 +1196,14 @@ pub(crate) fn emploi_de_la_carte(ctx: &Contexte, carte: &saisie::Carte, qui: &st
     if let (None, Some(affichage)) = (&carte.metier, &carte.emploi_affichage) {
         let Some(ecrit) = carte.emploi.clone() else {
             return Err(socle::echec::cle(
-                format!("{} : le métier « {} » ne dit pas l'emploi à déclarer ; le choisir sur la carte.", qui, affichage),
+                socle::cite!("{} : le métier « {} » ne dit pas l'emploi à déclarer ; le choisir sur la carte.", qui, affichage),
                 saisie::Champ::Metier.nom(),
             )
             .reclasser(socle::echec::Classe::SaisieIncomplete));
         };
         return Ok(droit::emplois::EmploiEngagement { ecrit, emploi_affichage: Some(affichage.clone()), entier: true });
     }
-    let nomme = |m: socle::echec::Echec| m.reformuler(|p| format!("{} : {}", qui, p));
+    let nomme = |m: socle::echec::Echec| m.reformuler(|p| socle::cite!("{} : {}", qui, p));
     let resolu = |m: emplois::Metier, salarie: &droit::fiche::FicheSalarie| -> R<emplois::ChampsDuMetier> {
         let feminin = salarie.sexe() == Some(droit::fiche::Sexe::Feminin);
         let spectacle = carte.spectacle.as_ref().map(|s| fiche_du_spectacle(ctx, s)).transpose()?;
@@ -1381,7 +1381,7 @@ pub(crate) fn engagements(
         // sa nature n'a pas (`carte::CarteValide::depuis`) ; la comparaison d'une paie importee lit aussi un CDDU sans
         // spectacle (`carte::CarteLue`). Ce qui depend de la nature se lit de sa variante.
         let valide = carte::CarteLue::depuis(carte, &qui, lecture)?;
-        let nat = valide.nature().proprietes().map_err(|m| m.reformuler(|p| format!("{} : {}", qui, p)))?;
+        let nat = valide.nature().proprietes().map_err(|m| m.reformuler(|p| socle::cite!("{} : {}", qui, p)))?;
         let termes = Termes::de(&valide, carte.taux_cachet, defaut_taux);
         let tarifee;
         let carte = match if nat.mensuelle() { None } else { lignes_au_tarif(ctx, carte.lignes(), mois_dit)? } {
@@ -1417,7 +1417,7 @@ pub(crate) fn engagements(
         // n'a pas de jours (`ligne::RappelDeSalaire`) : un mois dont il est la seule ligne est un mois sans cachet, qui
         // le verse.
         if jours.is_empty() && !nat.mensuelle() && carte.lignes().iter().any(|l| l.rappel().is_none()) {
-            return Err(a_finir(format!("{}{} Sans eux il n'y a ni début, ni fin, ni contrat.", qui, PAS_DE_JOUR)));
+            return Err(a_finir(socle::cite!("{}{} Sans eux il n'y a ni début, ni fin, ni contrat.", qui, PAS_DE_JOUR)));
         }
         // Une paie ecrite se relit telle qu'elle a ete validee : ce qu'une saisie doit dire de plus depuis (le genre d'un
         // avantage en nature) ne la refuse pas.
@@ -1563,7 +1563,7 @@ pub(crate) fn engagements(
 }
 
 /// Le refus du jour du versement de `eng` que les textes interdisent (`droit::versement::refus`) ; `None` : il passe.
-fn versement_refuse(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, eng: &Engagement, qui: &str) -> R<Option<String>> {
+fn versement_refuse(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, eng: &Engagement, qui: &str) -> R<Option<socle::forme::PhraseQuiCite>> {
     let verse = eng.date_du_versement()?;
     // L'artiste de cirque en contrat a duree determinee de la 1285 dont le contrat finit dans ce mois : la 1285 releve son
     // metier dans la partie des artistes de cirque (X.3.5, `droit::minima::ARTISTES_DE_CIRQUE`).
@@ -1630,7 +1630,7 @@ const QUANTITE_SANS_COMPTE: &str = " : saisissez un nombre plus grand que zéro"
 pub(crate) const JOURNEE_DE_PLUS_DE_24: &str = ", et une journée n'a que 24 heures";
 
 /// LE REFUS D'UNE SAISIE PAS ENCORE FINIE : sa classe le dit (`Classe::SaisieIncomplete`), que `saisie_incomplete` lit.
-pub(crate) fn a_finir(phrase: impl Into<String>) -> Echec {
+pub(crate) fn a_finir(phrase: impl Into<socle::forme::PhraseQuiCite>) -> Echec {
     refus(phrase).reclasser(socle::echec::Classe::SaisieIncomplete)
 }
 
@@ -2084,7 +2084,7 @@ fn abonnement_obligatoire_des_lignes(lignes: &[LignePaie], regles: &Regles, qui:
             // Une ligne d'une autre rubrique.
             Ok(None) => {}
             Err(quoi) => {
-                return Err(a_finir(format!(
+                return Err(a_finir(socle::cite!(
                     "{}{}{} de son abonnement de transport : la limite du forfait mobilités durables le compte.",
                     qui, LIGNE_A_DIRE, quoi
                 )))
@@ -2127,7 +2127,7 @@ pub(crate) fn forfait_mobilites_au_dela(
     let bar = ctx.bareme(&mois.premier_jour())?;
     let limites = bar.forfait_mobilites_durables.as_ref().ok_or_else(|| {
         socle::echec::cle(
-            format!("Le barème {} ne porte pas la limite du forfait mobilités durables : le signaler au développeur.", mois.annee()),
+            socle::cite!("Le barème {} ne porte pas la limite du forfait mobilités durables : le signaler au développeur.", mois.annee()),
             "forfait_mobilites_durables",
         )
     })?;
@@ -2225,7 +2225,7 @@ pub(crate) fn kilometres_au_bareme(
     let salarie = carte.salarie.as_ref().ok_or_else(|| socle::fichiers::absent("salarie"))?;
     let bar = ctx.bareme(&mois.premier_jour())?;
     let bareme = bar.bareme_kilometrique.as_ref().ok_or_else(|| {
-        socle::echec::cle(format!("Le barème {} ne porte pas le barème kilométrique : le signaler au développeur.", mois.annee()), "bareme_kilometrique")
+        socle::echec::cle(socle::cite!("Le barème {} ne porte pas le barème kilométrique : le signaler au développeur.", mois.annee()), "bareme_kilometrique")
     })?;
     let ecrites = carte.valide.as_ref().and_then(|v| v.paie_ecrite.as_deref());
     // Ce qui empeche de compter les kilometres d'avant : il ne ferme que les lignes au bareme.
@@ -2287,7 +2287,7 @@ pub(crate) fn kilometres_au_bareme(
             Ok(v) => v,
             Err(e) if e.manque_une_case() => {
                 if manque.is_none() {
-                    manque = Some(e.reformuler(|p| format!("{} : {}", qui, p)));
+                    manque = Some(e.reformuler(|p| socle::cite!("{} : {}", qui, p)));
                 }
                 continue;
             }
@@ -2682,7 +2682,7 @@ pub(crate) fn frais_au_dela(e: EntreesDesFrais) -> R<Vec<LignePaie>> {
             match lu.ok_or_else(|| refus("le tarif d'une ligne de frais n'est pas lu : le signaler au développeur"))? {
                 Ok(Some(lu)) if *lu == t => aides.push(format!("{} à {}, le tarif de la convention collective {}.", quoi, socle::texte::euros(t), idcc)),
                 Ok(_) => {}
-                Err(e) => aides.push(e.phrase.clone()),
+                Err(e) => aides.push(e.phrase.dite()),
             }
         }
         // Les deux limites de la metropole d'un frais de deplacement, quand le bareme les porte : les cases et leurs aides
@@ -2693,7 +2693,7 @@ pub(crate) fn frais_au_dela(e: EntreesDesFrais) -> R<Vec<LignePaie>> {
         };
         let erreur_bareme = |cle: &str, taux: MontantUnitaire| {
             socle::echec::cle(
-                format!(
+                socle::cite!(
                     "{} : le barème {} ne porte pas la limite d'exonération de la ligne à {}. Rien n'est calculé.",
                     qui,
                     jour.annee(),
@@ -3116,7 +3116,7 @@ fn journees_a_l_etranger(lignes: &mut [LignePaie], journees: &[usize], qui: &str
         // Un jour de `tous_les_jours` a au moins une ligne.
         let (k, p) = du_jour.first().ok_or_else(|| refus("un jour à l'étranger sans ligne : le signaler au développeur"))?;
         let lieu = &es[*k].pays;
-        let indemnite = droit::missions::du_jour(lieu, j).map_err(|m| m.reformuler(|p| format!("{} : {}", qui, p)))?;
+        let indemnite = droit::missions::du_jour(lieu, j).map_err(|m| m.reformuler(|p| socle::cite!("{} : {}", qui, p)))?;
         let du_palier = match es[*k].paliers[*p] {
             Some(palier) => palier.limite_du_jour(indemnite.euros),
             None => indemnite.euros,
@@ -3232,7 +3232,7 @@ fn frais_d_un_mois_paye(ctx: &Contexte, lignes: &[LignePaie], qui: &str) -> R<()
         if se_porte_au_mois(&r) {
             continue;
         }
-        return Err(a_finir(format!(
+        return Err(a_finir(socle::cite!(
             "{} : retirez sa ligne {} (« {} ») : un contrat payé au mois ne porte en ligne que ses frais (repas, nuitée, restauration, double \
              résidence, installation, journée à l'étranger, abonnement de transport, forfait mobilités durables), ses \
              avantages en nature, ses primes et ses rappels de salaire ; son salaire et ses congés se disent dans ses cases.",
@@ -3265,7 +3265,7 @@ fn lignes_d_un_contrat_d_usage(ctx: &Contexte, lignes: &[LignePaie], qui: &str) 
                  ligne, et un arrêt se saisit dans les imprévus du salarié"
             }
         };
-        return Err(a_finir(format!("{} : retirez sa ligne {} (« {} ») : {}.", qui, i + 1, r.libelle, raison)));
+        return Err(a_finir(socle::cite!("{} : retirez sa ligne {} (« {} ») : {}.", qui, i + 1, r.libelle, raison)));
     }
     Ok(())
 }
@@ -3315,7 +3315,7 @@ fn lignes_dites(ctx: &Contexte, lignes: &[LignePaie], qui: &str) -> R<()> {
         };
         if let Some(quantite) = quantite {
             let Some((negative, nulle, dite)) = quantite else {
-                return Err(a_finir(format!("{}{}{} de {}.", qui, LIGNE_A_DIRE, quoi, ligne)));
+                return Err(a_finir(socle::cite!("{}{}{} de {}.", qui, LIGNE_A_DIRE, quoi, ligne)));
             };
             let a_venir_seulement = l.dates().is_empty() && !l.planning().is_empty();
             if negative || (nulle && !a_venir_seulement) {
@@ -3329,7 +3329,7 @@ fn lignes_dites(ctx: &Contexte, lignes: &[LignePaie], qui: &str) -> R<()> {
                     ),
                     None => (String::new(), String::new()),
                 };
-                return Err(a_finir(format!(
+                return Err(a_finir(socle::cite!(
                     "{} : {} de {}{} est {}{}{}, ou retirez la ligne (×).",
                     qui,
                     quoi,
@@ -3342,7 +3342,7 @@ fn lignes_dites(ctx: &Contexte, lignes: &[LignePaie], qui: &str) -> R<()> {
             }
         }
         if !taux {
-            return Err(a_finir(format!("{}{}{} de {}.", qui, LIGNE_A_DIRE, prix, ligne)));
+            return Err(a_finir(socle::cite!("{}{}{} de {}.", qui, LIGNE_A_DIRE, prix, ligne)));
         }
     }
     match duree::plus_d_une_journee(ctx, lignes, qui)? {
@@ -3360,7 +3360,7 @@ fn rappels_d_un_mois_anterieur(ctx: &Contexte, lignes: &[LignePaie], mois: Mois,
         let Some(ligne::RappelDeSalaire { mois_rappele: Some(ligne::MoisRappele { mois: m, .. }), .. }) = l.rappel() else { continue };
         if *m >= mois {
             let r = ctx.lu.catalogues()?.rubrique(l.rubrique(), &ctx.lue_au)?;
-            return Err(a_finir(format!(
+            return Err(a_finir(socle::cite!(
                 "{} : le mois rappelé de sa ligne {} (« {} ») est {} : un rappel corrige la paie d'un mois d'avant {}. \
                  Choisissez-en un dans la liste.",
                 qui,
@@ -3417,7 +3417,7 @@ fn heures_dites(ctx: &Contexte, eng: &Engagement, qui: &str) -> R<()> {
             _ if par_jour => "dans le Détail".to_string(),
             _ => "en tête du Détail".to_string(),
         };
-        return Err(a_finir(format!(
+        return Err(a_finir(socle::cite!(
             "{}{}ses heures par {} {} de sa ligne {} (« {} »).\nCette rubrique n'a pas de forfait d'heures, comme le \
              cachet en a un : ses heures sont un fait, que la DSN, l'AEM, les Congés Spectacles et l'assurance chômage \
              comptent, et le logiciel ne les devine pas.",
@@ -3537,7 +3537,7 @@ pub struct Saisie {
 
 /// La saisie de `mois` telle que l'ecran la montre (`Stock::vue_du_mois`) ; refus quand aucun engagement ne le touche.
 pub fn vue_requise(lu: &droit::contexte::LuDeLaCompagnie, mois: Mois) -> R<saisie::VueDuMois> {
-    stock::Stock::du_dossier(&lu.racine, &lu.catalogues)?.vue_du_mois(mois)?.ok_or_else(|| socle::echec::cle(format!("Aucun engagement ne touche le mois {}.", mois), stock::DOSSIER.texte()))
+    stock::Stock::du_dossier(&lu.racine, &lu.catalogues)?.vue_du_mois(mois)?.ok_or_else(|| socle::echec::cle(socle::cite!("Aucun engagement ne touche le mois {}.", mois), stock::DOSSIER.texte()))
 }
 
 /// Les engagements de la saisie `data` lus et ses paies calculees, sans numeroter les contrats ; les minima et le SMIC
