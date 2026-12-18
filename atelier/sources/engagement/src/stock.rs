@@ -1023,7 +1023,9 @@ impl Objet {
     /// premier, ou un mois qui a ses faits) ont mis au planning de `mois` ; une ligne par ligne qui en a, a la meme
     /// rubrique, au meme taux et au meme lieu, ses jours de `mois` en dates et ceux d'apres au planning ; une par date
     /// quand l'unite se compte ainsi (`QuantiteDeLigne::par_dates` : un cachet, une journee, un service, une nuitee...) ;
-    /// une autre (des heures, des repas) ne se deduit pas d'un nombre de jours : sans quantite, a completer. Sans planning, aucune ligne.
+    /// une autre (des heures, des repas) ne se deduit pas d'un nombre de jours : sans quantite, a completer, tant que
+    /// l'engagement n'a jamais ete valide ; une fois valide, nulle, comme son fichier l'a ecrite
+    /// (`crate::lignes_du_planning`). Sans planning, aucune ligne.
     fn lignes_du_planning(&self, mois: Mois, catalogues: &R<std::sync::Arc<droit::catalogue::Catalogues>>) -> R<Vec<crate::LignePaie>> {
         let faits = &self.brut.saisie.faits;
         let dit = faits.keys().filter(|m| **m < mois && **m > self.fichier).max();
@@ -1031,7 +1033,7 @@ impl Objet {
             Some(m) => faits[m].lignes(),
             None => self.carte().lignes(),
         };
-        crate::lignes_du_planning(catalogues, source, mois)
+        crate::lignes_du_planning(catalogues, source, mois, self.carte_validee().is_some())
     }
 
     /// LES LIGNES QUI REVIENNENT CHAQUE MOIS D'UN CONTRAT PAYE AU MOIS, telles que `mois` les tient sans rien dire (Leandre,
