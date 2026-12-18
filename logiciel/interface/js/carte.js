@@ -59,14 +59,14 @@ function rendueDe(div) {
 }
 
 /** CE QUE LES CASES DE LA CARTE QUI SE CHOISISSENT OFFRENT, sous la clé de leur case, tel que les routes le rendent :
- *  `choix` de l'état (la transaction, le type d'un préavis), de sa nature (ses motifs de recours), de l'écran du mois
- *  (`nouvelle_carte` de la route saisie : les salariés, les spectacles, les métiers sous leur famille, les
- *  établissements ; la nature quand elle se choisit), et de sa paie (le motif de la fin, les modèles de contrat). Une
+ *  `choix` de l'état (la transaction, le type d'un préavis), de l'écran du mois (`nouvelle_carte` de la route saisie :
+ *  les salariés, les spectacles, les métiers sous leur famille, les établissements ; la nature quand elle se choisit),
+ *  de sa nature (ses motifs de recours ; elle-même, quand son métier la fixe), et de sa paie (le motif de la fin, les modèles de contrat). Une
  *  liste longue (les métiers) n'y est que son nom et ce qui y est choisi : ses choix se lisent quand on l'ouvre. */
 function choixDeLaCarte(div) {
   const n = natureDe(div._carte.nature);
   const r = rendueDe(div);
-  return { ...TROUSSE.choix, ...(n ? n.choix : {}), ...NOUVELLE_CARTE.choix, ...(r ? r.choix : {}) };
+  return { ...TROUSSE.choix, ...NOUVELLE_CARTE.choix, ...(n ? n.choix : {}), ...(r ? r.choix : {}) };
 }
 
 /** UNE CASE QUI SE CHOISIT DANS CE QUE REND LA TROUSSE DES CARTES (`nouvelle_carte.choix`) relit cette route quand on
@@ -96,16 +96,13 @@ function proposeDe(div) {
 /* ------------------------------------------------ les cases, à leur place */
 
 /** Les cases d'une carte, telles que les routes les décrivent : celles qu'une carte neuve montre en plus
- *  (`nouvelle_carte.cases` : la nature, quand elle se choisit), celles de sa nature, puis celles que son motif de recours
- *  porte. */
+ *  sous sa nature (`nouvelle_carte.cases` : la nature, quand elle se choisit, ou fermée, quand son métier la fixe),
+ *  celles de sa nature, puis celles que son motif de recours porte. */
 function casesDeLaCarte(div) {
   const c = div._carte;
   const n = carteDeLaNature(c.nature);
   const m = n.motifs_recours.find((x) => x.code === c.motif_recours);
-  // La nature que son métier fixe (`nature_fixee`) tient la place de la case « Nature » d'une carte neuve.
-  const fixee = n.nature_fixee ? [n.nature_fixee] : [];
-  const neuves = NOUVELLE_CARTE.cases.filter((d) => !fixee.some((f) => f.cle === d.cle));
-  return [...neuves, ...fixee, ...n.cases, ...(m ? m.cases : [])];
+  return [...NOUVELLE_CARTE.cases[c.nature], ...n.cases, ...(m ? m.cases : [])];
 }
 
 /** CE QUE LA ROUTE DIT DES CASES DE LA CARTE (`cases`, et `ajouter_une_ligne`, le geste qui ajoute une ligne), la
@@ -210,10 +207,8 @@ function caseDeLaCarte(div, d, choix) {
         parJour: joursOuverts(div), ajout: gestes && gestes.ajouter, retirer: gestes ? gestes.retirer : [] })}</div>`;
   }
   const r = rendueDe(div);
-  // Une case fermée (`fermee`) offre le seul choix que sa nature rend pour elle (`choix` de la nature, route ouverture).
-  const n = d.fermee ? natureDe(div._carte.nature) : null;
   return caseDeRoute({ cle: d.cle, libelle: d.libelle, forme: d.forme, aide: TROUSSE.aides[d.cle], valeur: v,
-    choix: n ? n.choix[d.cle] : choix[d.cle], prerempli: r ? r.prerempli[d.cle] : null, parties: TROUSSE.parties[d.cle], fermee: d.fermee });
+    choix: choix[d.cle], prerempli: r ? r.prerempli[d.cle] : null, parties: TROUSSE.parties[d.cle], fermee: d.fermee });
 }
 
 /* ------------------------------------------------ ce que la convention fixe au métier */

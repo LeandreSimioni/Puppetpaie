@@ -273,8 +273,11 @@ charge! {
 struct NouvelleCarte {
     nature: NatureDeContrat,
     natures: Vec<NatureDeContrat>,
-    /// Les cases qu'une carte neuve montre en plus de celles de sa nature : la nature, quand plus d'une se choisit ce mois.
-    cases: Vec<engagement::carte::CaseDecrite<crate::catalogue::Forme>>,
+    /// LES CASES QU'UNE CARTE MONTRE EN PLUS DE CELLES DE SA NATURE, sous chaque nature : la nature, quand plus d'une se
+    /// choisit ce mois ; pour une nature que son metier fixe (le contrat de mannequin : `NatureDeContrat::au_choix` n'en
+    /// fait pas une nature qui se choisit), sa case remplie et fermee (`NATURE_FIXEE_PAR_LE_METIER`), dont le seul choix
+    /// est elle (la nature de la route ouverture).
+    cases: std::collections::BTreeMap<NatureDeContrat, Vec<engagement::carte::CaseDecrite<crate::catalogue::Forme>>>,
     /// Ce que les cases d'une carte du mois qui se choisissent dans les fiches offrent (`ouverture::choix_des_fiches` :
     /// salarie, spectacle, etablissement), relus a chaque lecture ; le metier, la liste ou il se choisit
     /// (`liste::ListeLongue::Metiers`) ; et, quand elle se choisit, la nature : celles qu'une carte neuve peut prendre
@@ -953,23 +956,31 @@ fn nouvelle_carte(ctx: &Contexte, mois: Mois, p: &engagement::permanents::Perman
         choix.insert(nature.nom(), ChoixDeLaCase::Liste(offertes));
     }
     let (brouillon, enregistrer) = carte_neuve(mois, NatureAuChoix::CdduSpectacle);
+    let case_de_la_nature = |exige, fermee| engagement::carte::CaseDecrite {
+        cle: nature.nom(),
+        libelle: engagement::carte::libelle(nature),
+        exige,
+        forme: crate::catalogue::Forme::de_la_case(nature),
+        ouverte: engagement::carte::Ouverture::Toujours,
+        place: engagement::carte::PlaceDeLaCase::Base,
+        fermee,
+    };
+    let cases = NatureDeContrat::TOUTES
+        .iter()
+        .map(|n| {
+            let en_plus = match n.au_choix() {
+                None => vec![case_de_la_nature(engagement::carte::Exige::Facultatif, Some(engagement::carte::NATURE_FIXEE_PAR_LE_METIER))],
+                Some(_) if au_choix => vec![case_de_la_nature(engagement::carte::Exige::Obligatoire, None)],
+                Some(_) => Vec::new(),
+            };
+            (*n, en_plus)
+        })
+        .collect();
     Ok(NouvelleCarte {
         brouillon,
         enregistrer,
         nature: NatureDeContrat::CdduSpectacle,
-        cases: if au_choix {
-            vec![engagement::carte::CaseDecrite {
-                cle: nature.nom(),
-                libelle: engagement::carte::libelle(nature),
-                exige: engagement::carte::Exige::Obligatoire,
-                forme: crate::catalogue::Forme::de_la_case(nature),
-                ouverte: engagement::carte::Ouverture::Toujours,
-                place: engagement::carte::PlaceDeLaCase::Base,
-                fermee: None,
-            }]
-        } else {
-            Vec::new()
-        },
+        cases,
         choix,
         natures: neuves,
         propose,

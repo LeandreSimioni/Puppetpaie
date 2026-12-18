@@ -1886,7 +1886,7 @@ fn natures() -> R<Vec<NatureDeLaPage>> {
         if let Some(motifs) = n.motifs_recours() {
             choix.insert(engagement::saisie::Champ::MotifRecours.nom(), motifs.iter().map(|m| Choix::de(m.code, &m.libelle)).collect());
         }
-        // La nature que le metier fixe se montre fermee sur sa carte (`NatureDecrite::nature_fixee`) : sa valeur et son
+        // La nature que le metier fixe se montre fermee sur sa carte (`mois::NouvelleCarte::cases`) : sa valeur et son
         // libelle, le seul choix de sa case.
         if n.cle.au_choix().is_none() {
             choix.insert(engagement::saisie::Champ::Nature.nom(), vec![Choix::de(n.cle, &n.libelle)]);
