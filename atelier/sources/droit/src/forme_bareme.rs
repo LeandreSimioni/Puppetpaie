@@ -729,8 +729,10 @@ forme! {
     /// LE MONTANT DE REFERENCE DU VERSEMENT SANTE, par mois, que l'arrete annuel fixe quand la contribution de l'employeur
     /// a une couverture collective ne peut pas etre determinee (CSS D. 911-8 ; BOSS, protection sociale complementaire,
     /// § 850) : celui du regime general (`general`), et celui d'un salarie qui releve du regime local d'Alsace-Moselle
-    /// (`alsace_moselle`). Le versement sante du mannequin le lit (`engagement::versement_sante`).
+    /// (`alsace_moselle`). Le versement sante du mannequin le lit (`engagement::versement_sante`). `annee` : celle que
+    /// l'arrete fixe (« pour 2026 ») ; le montant ne vaut que pour elle, et l'annee suivante attend son arrete.
     pub struct VersementSanteDeReference {
+        pub annee: Annee,
         pub general: Montant,
         pub alsace_moselle: Montant,
     }

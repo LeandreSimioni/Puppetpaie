@@ -24,7 +24,8 @@ use crate::LignePaie;
 /// doit être renouvelée [...] tous les ans », 3.10.2, I), ni pour un contrat de plus de trois mois (3.10.1 : la loi s'y
 /// applique), ni sans heure travaillee. Sinon, (A / 151,67) x (1,25 x B), A les heures travaillees du mois, B le
 /// montant de reference de l'annee (`forme_bareme::VersementSanteDeReference`, celui du regime local pour un
-/// etablissement d'Alsace-Moselle), « sans pouvoir excéder le montant de la cotisation effectivement à la charge du
+/// etablissement d'Alsace-Moselle ; l'arrete d'une annee ne vaut que pour elle, et le mois d'une annee dont le bareme
+/// n'a pas l'arrete se refuse en le nommant), « sans pouvoir excéder le montant de la cotisation effectivement à la charge du
 /// mannequin » (3.10.3, I). INFERENCE, ecrite comme telle : des justificatifs remis en cours de mois font verser le
 /// mois entier ; le texte dit le jour d'ou le versement est du, pas comment se compte un mois commence.
 pub(crate) fn du_mois(ctx: &Contexte, e: &Carte, mois: Mois, deja: &[LignePaie]) -> R<Option<LignePaie>> {
@@ -74,12 +75,16 @@ pub(crate) fn du_mois(ctx: &Contexte, e: &Carte, mois: Mois, deja: &[LignePaie])
         return Ok(None);
     }
     let bar = ctx.bareme(&premier)?;
-    let reference = bar.versement_sante.as_ref().ok_or_else(|| {
-        socle::echec::cle(
-            format!("Le barème {} ne porte pas le montant de référence du versement santé : le signaler au développeur.", mois.annee()),
+    let Some(reference) = bar.versement_sante.as_ref().filter(|r| r.annee == mois.annee()) else {
+        return Err(socle::echec::cle(
+            format!(
+                "{} : le montant de référence du versement santé de {} (arrêté annuel, CSS D. 911-8) n'est pas dans le logiciel. Le signaler au développeur.",
+                qui,
+                mois.annee()
+            ),
             "versement_sante",
-        )
-    })?;
+        ));
+    };
     let b = if droit::bareme::etablissement_en_alsace_moselle(&ctx.entreprise_au(&premier), e.etablissement.as_ref()) {
         reference.alsace_moselle
     } else {
@@ -94,8 +99,10 @@ pub(crate) fn du_mois(ctx: &Contexte, e: &Carte, mois: Mois, deja: &[LignePaie])
 }
 
 /// LES HEURES TRAVAILLEES DU MOIS (le A de 3.10.3, I) : celles des lignes de travail `lignes` (un salaire qui n'est pas
-/// maintenu), les heures qu'elles saisissent, ou leur quantite quand elles paient a l'heure. Une ligne de travail qui
-/// ne dit pas ses heures se refuse : le versement ne se devine pas.
+/// maintenu), les heures qu'elles saisissent, ou leur quantite quand elles paient a l'heure. Pour un mannequin paye au
+/// cachet ou au forfait, la 3252 ne dit pas ce que vaut A autrement que par « le nombre d'heures travaillées par le
+/// mannequin au cours du mois concerné » (3.10.3, I) : aucun cachet ne se convertit en heures, la ligne qui ne dit pas
+/// ses heures se refuse en nommant sa case « Heures » (la cle `heures` a part).
 fn heures_travaillees(ctx: &Contexte, lignes: &[LignePaie], qui: &str) -> R<Heures> {
     let mut total = Heures::ZERO;
     for l in lignes {
@@ -108,10 +115,9 @@ fn heures_travaillees(ctx: &Contexte, lignes: &[LignePaie], qui: &str) -> R<Heur
             (Some(h), _) => h,
             (None, droit::catalogue::Unite::Heure) => b.heures_annexes,
             (None, _) => {
-                return Err(socle::refus!(
-                    "{} : la ligne « {} » ne dit pas ses heures, que le versement santé compte (CCN 3252, annexe V, 3.10.3). Dire ses heures.",
-                    qui,
-                    r.libelle
+                return Err(socle::echec::refus_avec(
+                    format!("{} : la ligne « {} » ne dit pas les heures travaillées. Remplir sa case « Heures ».", qui, r.libelle),
+                    socle::echec::Lieu { cle: Some(crate::ligne::Cle::Heures.nom().to_string()), ..socle::echec::Lieu::default() },
                 ))
             }
         };
