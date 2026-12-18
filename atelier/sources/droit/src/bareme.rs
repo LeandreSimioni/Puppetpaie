@@ -1616,7 +1616,7 @@ pub fn bareme_vm(mut bar: Pile, sal: &SalarieDuContrat) -> R<Pile> {
     Ok(bar)
 }
 
-/// LE FORFAIT SOCIAL, au bulletin quand la compagnie le doit (`Pile::forfait_social_du`), et dans la DSN (base 05,
+/// LE FORFAIT SOCIAL, au bulletin quand la compagnie le doit (`Pile::forfait_social_est_du`), et dans la DSN (base 05,
 /// cotisation 071) quand la paie le porte : la cotisation est sur la pile de tout contrat des annees ou le bareme le date,
 /// et la DSN ne declare que ce que la paie a calcule (`dsn::cotisations`), quel que soit l'effectif du jour ou elle se fait.
 /// Il est « à la charge de l’employeur » (BOSS, assiette generale, § 430) et porte sur les contributions de l'employeur
@@ -1625,7 +1625,7 @@ pub fn bareme_vm(mut bar: Pile, sal: &SalarieDuContrat) -> R<Pile> {
 pub fn bareme_forfait_social(mut bar: Pile) -> R<Pile> {
     let Some(fs) = bar.forfait_social.clone() else { return Ok(bar) };
     let org = org_urssaf(&bar)?;
-    if bar.forfait_social_du {
+    if bar.forfait_social_est_du()? {
         bar.rubriques_bulletin.push(Rubrique {
             famille: Some(FamilleDeCotisation::du_moteur("AUTRES CONTRIBUTIONS DUES PAR L'EMPLOYEUR")),
             libelle: Some("Forfait social".into()),
@@ -1679,7 +1679,7 @@ ne porte pas le taux du regime local (`regime_local_alsace_moselle`).",
 /// 70 % des taux : arrete du 24/01/1975), sur la ligne maladie du bulletin. Elle vaut aussi pour celui dont une
 /// convention reserve l'impot a son pays : L131-9 le dit.
 pub fn bareme_non_resident(mut bar: Pile, sal: &SalarieDuContrat) -> R<Pile> {
-    if sal.champs.domicile_fiscal() == crate::fiche::DomicileFiscal::EnFrance {
+    if sal.champs.domicile_fiscal().assujetti_a_la_csg() {
         return Ok(bar);
     }
     let statut = *sal.statut.exigee("statut")?;

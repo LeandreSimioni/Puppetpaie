@@ -1384,7 +1384,7 @@ impl EpoquesDuBareme {
         // « Au sens du présent code »), lu par `EffectifsParAnnee::atteint` comme tout seuil.
         if let (Ok(()), Some(seuil)) = (&controle, pile.forfait_social.as_ref().map(|f| f.seuil)) {
             match v.effectifs.atteint(seuil, v.annee) {
-                Ok(du) => pile.forfait_social_du = du,
+                Ok(du) => pile.forfait_social_du = crate::forme_bareme::ForfaitSocialDu::de_l_effectif(du),
                 Err(pourquoi) => controle = Err(pourquoi),
             }
         }

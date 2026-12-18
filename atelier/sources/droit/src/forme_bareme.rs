@@ -401,14 +401,13 @@ forme! {
         pub non_residents: Option<NonResidents>,
         /// Le forfait social sur les contributions patronales de prevoyance, tel que le bareme le date : ses codes, la pile
         /// de tout contrat les porte (`bareme::bareme_forfait_social`), et la DSN declare ce que la paie a calcule ; qu'il
-        /// soit du, c'est `forfait_social_du`.
+        /// soit du, c'est `Pile::forfait_social_est_du`.
         #[serde(deserialize_with = "datee::facultative")]
         pub forfait_social: Option<ForfaitSocial>,
-        // La compagnie doit-elle le forfait social cette annee ? Son effectif atteint son seuil (`contexte::EpoquesDuBareme::empiler`,
-        // la seule a le poser ; CSS L. 137-15 : « ne sont pas assujettis [...] les employeurs de moins de onze salariés ») :
-        // la paie en porte alors la ligne et la base (`engagement::calcul`).
+        // La compagnie doit-elle le forfait social cette annee ? `contexte::EpoquesDuBareme::empiler` seul le pose
+        // (`ForfaitSocialDu`) ; se lit par `Pile::forfait_social_est_du`.
         #[serde(skip)]
-        pub forfait_social_du: bool,
+        pub forfait_social_du: ForfaitSocialDu,
         #[serde(deserialize_with = "datee::facultative")]
         pub tranches_de_la_retenue: Option<TranchesDeLaRetenue>,
         #[serde(deserialize_with = "datee::suite")]
@@ -1754,6 +1753,40 @@ forme! {
         pub code81: CodeCotisation81,
         pub ctp_regularisation: crate::organismes::CodeCtp,
         pub qualifiant_regularisation: crate::organismes::QualifiantDAssiette,
+    }
+}
+
+/// LA COMPAGNIE DOIT-ELLE LE FORFAIT SOCIAL SUR LES CONTRIBUTIONS PATRONALES DE PREVOYANCE CETTE ANNEE ? Son effectif
+/// atteint le seuil du bareme (CSS L. 137-15, l'exception des employeurs de moins de onze salaries ; BOSS, assiette
+/// generale, § 480). Seul l'empilement le pose (`contexte::EpoquesDuBareme::empiler`, `de_l_effectif`, visible du seul
+/// crate) ; une pile qui n'y est pas passee n'a rien pose, et sa lecture (`Pile::forfait_social_est_du`) remonte un
+/// defaut du logiciel plutot que de dire « non du ».
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct ForfaitSocialDu(Option<bool>);
+
+impl ForfaitSocialDu {
+    /// Ce que l'effectif de la compagnie dit : `du`, il atteint le seuil.
+    pub(crate) fn de_l_effectif(du: bool) -> ForfaitSocialDu {
+        ForfaitSocialDu(Some(du))
+    }
+}
+
+impl Pile {
+    /// LA COMPAGNIE DOIT-ELLE LE FORFAIT SOCIAL CETTE ANNEE ? Non quand le bareme ne le date pas ; sinon, ce que
+    /// l'empilement a pose (`ForfaitSocialDu`). Une pile datee qui n'est pas passee par l'empilement : un defaut du
+    /// logiciel, qui remonte.
+    pub fn forfait_social_est_du(&self) -> socle::echec::R<bool> {
+        match (&self.forfait_social, self.forfait_social_du.0) {
+            (None, _) => Ok(false),
+            (Some(_), Some(du)) => Ok(du),
+            (Some(_), None) => Err(socle::echec::erreur(
+                socle::echec::Classe::DefautDuLogiciel,
+                format!(
+                    "Barème {} : le forfait social est daté, et la pile n'a pas été empilée sur l'effectif de la compagnie : le signaler au développeur.",
+                    self.annee
+                ),
+            )),
+        }
     }
 }
 

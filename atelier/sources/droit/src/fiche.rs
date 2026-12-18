@@ -3508,6 +3508,18 @@ pub enum DomicileFiscal {
     HorsDeFrance(RetenueALaSource),
 }
 
+impl DomicileFiscal {
+    /// Le salarie est-il assujetti a la CSG et a la CRDS ? Seulement domicilie en France pour l'impot (CSS L136-1,
+    /// `atelier/reference/sources/code-de-la-securite-sociale/`). Ce qui ne va pas a la CSG ne va pas non plus au forfait
+    /// social (BOSS, assiette generale, § 430, `atelier/reference/sources/boss/boss-assiette-generale-20260801.txt` : il
+    /// « est prélevé sur les rémunérations ou gains exclus de l'assiette des cotisations de sécurité sociale mais
+    /// assujettis à la contribution sociale généralisée (CSG). Ces deux conditions sont cumulatives » ;
+    /// `engagement::calcul`, 7.6).
+    pub fn assujetti_a_la_csg(self) -> bool {
+        self == DomicileFiscal::EnFrance
+    }
+}
+
 /// LA RETENUE A LA SOURCE D'UN SALARIE DOMICILIE HORS DE FRANCE (CGI 182 A et 182 A bis, a la place du prelevement :
 /// CGI 204 D) : due, ou ecartee par une convention fiscale qui reserve l'impot a son pays (fiche net-entreprises 2981 :
 /// « Non (même si la DGFiP transmet au verseur de revenus un taux via le CRM, celui-ci ne doit pas être appliqué) »).

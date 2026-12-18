@@ -2026,10 +2026,16 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
     bases.insert(Assiette::Csg, base_csg);
     bases.insert(Assiette::BrutX115, somme_de(&|b| b.x115));
     bases.insert(Assiette::BrutX110, somme_de(&|b| b.x110));
-    // L'assiette du forfait social, quand la compagnie le doit (`Pile::forfait_social_du` : son effectif atteint le seuil) :
-    // les contributions de l'employeur aux garanties collectives de la paie (7.3).
-    if bar.forfait_social_du {
-        bases.insert(Assiette::ForfaitSocial, contributions_patronales.au_centime());
+    // L'assiette du forfait social, quand la compagnie le doit (`Pile::forfait_social_est_du` : son effectif atteint le
+    // seuil) : les contributions de l'employeur aux garanties collectives de la paie (7.3), si elles vont a la CSG. Le
+    // forfait social ne porte que sur ce qui est assujetti a la CSG (`fiche::DomicileFiscal::assujetti_a_la_csg`) : la
+    // paie d'un salarie domicilie hors de France a une assiette nulle, sa ligne tombe, et la base avec elle (apres 7.7).
+    if bar.forfait_social_est_du()? {
+        let assiette = match sal.champs.domicile_fiscal().assujetti_a_la_csg() {
+            true => contributions_patronales.au_centime(),
+            false => Montant::ZERO,
+        };
+        bases.insert(Assiette::ForfaitSocial, assiette);
     }
     // Les tranches journalieres d'un intermittent (Audiens, Parametres : « le plafond applicable est le plafond journalier »).
     if let Some(pj) = plafond_journalier.filter(|_| !nat.mensuelle()) {
