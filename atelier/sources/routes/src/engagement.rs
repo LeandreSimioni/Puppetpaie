@@ -325,7 +325,7 @@ pub(super) fn refus(m: impl Into<socle::forme::PhraseQuiCite>) -> Echec {
 /// L'ENGAGEMENT QU'UNE CARTE MONTRE : celui que designe son identite, que le moteur lui a rendue
 /// (`engagement::stock::identites`). Refus : une identite que l'ecran de `mois` ne montre pas.
 fn designe(ctx: &Contexte, mois: Mois, id: &Identite) -> R<(RangDansLeMois, engagement::stock::Objet)> {
-    engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.designe(mois, id, id.nommee(ctx).as_deref()).map_err(|e| e.reclasser(Classe::Refuse))
+    engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.designe(mois, id, id.nommee(ctx).as_ref()).map_err(|e| e.reclasser(Classe::Refuse))
 }
 
 
@@ -367,7 +367,7 @@ pub(crate) fn valider_la_carte(ctx: &Contexte, compagnie: &engagement::variables
     // Ce qui se valide est le brouillon ecrit, lu en sa forme (`engagement::carte::Brouillon`).
     crate::mois::brouillon_ecrit(ctx, mois, &id)?;
     let stock = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
-    let (i, o) = stock.designe(mois, &id, id.nommee(ctx).as_deref())?;
+    let (i, o) = stock.designe(mois, &id, id.nommee(ctx).as_ref())?;
     // VALIDER CE QUI L'EST DEJA ne change rien et n'est pas une faute : rien ne s'ecrit (AGENTS, « Enregistrer sans rien
     // changer n'est jamais une faute »).
     if o.est_valide() {
@@ -520,7 +520,7 @@ fn modifier_le_versement(ctx: &Contexte, compagnie: &engagement::variables::Vari
     let rien_n_attend = crate::redire::preuve(ctx)?;
     if !confirme && engagement::etats::versement_declare(ctx, &v.salarie, &v.numero, mois, &departs)? {
         let mut m = crate::etapes::Moteur::nouveau(ctx, compagnie);
-        let touche = Touche { qui, consequences: vec![la_dsn_qui_change(&mut m, ctx, mois, rien_n_attend)?] };
+        let touche = Touche { qui: qui.dit().to_string(), consequences: vec![la_dsn_qui_change(&mut m, ctx, mois, rien_n_attend)?] };
         let a = avertir(vec![touche], None);
         let phrases = avertissement_en_phrases(&a);
         return Ok(Modification::Avertie { avertissement: a, phrase: Phrase::fixe("Ce qui est parti le demande : rien n'est écrit sans confirme."), phrases });
@@ -611,7 +611,7 @@ fn modifier_puis_revalider(ctx: &Contexte, compagnie: &engagement::variables::Va
     // jour d'ou vaut un terme change, qui se dit quand ce n'est pas le 1er.
     let lignes = ce_que_le_changement_entraine(ctx, compagnie, &v, &departs, rien_n_attend)?;
     if !confirme && !lignes.is_empty() {
-        let touche = Touche { qui: engagement::etats::qui_de(ctx, v.objet()), consequences: lignes };
+        let touche = Touche { qui: engagement::etats::qui_de(ctx, v.objet()).dit().to_string(), consequences: lignes };
         return Ok(Issue::Avertir(avertir(vec![touche], depuis)));
     }
     Ok(Issue::Ecrite { depuis, ecran, rang: k, fichier: devenu.fichier })

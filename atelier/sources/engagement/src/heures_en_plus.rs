@@ -112,7 +112,7 @@ pub(crate) fn lignes(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLa
     }
     let mut avis = vec![info(format!(
         "{} : {} heures {} au taux horaire de son contrat ({}, le salaire mensuel sur ses {} h), {}.",
-        qui(ctx, e),
+        qui(ctx, e).dit(),
         virgule(reparties.paliers.iter().map(|p| p.heures).sum::<Heures>()),
         if partiel { "complémentaires" } else { "supplémentaires" },
         euros(horaire),

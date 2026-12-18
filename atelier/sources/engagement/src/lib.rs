@@ -75,7 +75,7 @@ pub struct Engagement {
     /// La clé de la fiche du salarié, telle que la carte l'écrit.
     pub salarie: IdSalarie,
     /// Le salarié tel qu'une phrase d'écran le nomme (« NOM Prénom »).
-    pub nom: String,
+    pub nom: socle::texte::NomDePersonne,
     /// La clé de la fiche du spectacle, telle que la carte l'écrit ; `None` : un contrat payé au mois n'en a pas.
     pub spectacle: Option<IdSpectacle>,
     pub dates_travail: Vec<Jour>,
@@ -286,8 +286,11 @@ pub enum PlaceDuMois {
 
 impl Engagement {
     /// « NOM Prénom, contrat N » : qui une phrase de refus désigne.
-    pub fn qui(&self) -> String {
-        numeros::numero_dit(self.numero.as_ref(), &format!("{}, contrat ", self.nom), "", &format!("{}, contrat sans numero", self.nom))
+    pub fn qui(&self) -> socle::forme::PhraseQuiCite {
+        match &self.numero {
+            Some(n) => socle::cite!("{}, contrat {}", self.nom, n),
+            None => socle::cite!("{}, contrat sans numero", self.nom),
+        }
     }
 
     /// LE NUMERO DU CONTRAT QUE LA DSN DECLARE (S21.G00.40.009, obligatoire) : sans lui, l'engagement ne se declare pas,
@@ -300,7 +303,7 @@ impl Engagement {
 
     /// L'engagement que `v` décrit (`Assemble`), ses rubriques lues au catalogue de la compagnie (`catalogues`). `qui` :
     /// le salarie tel qu'un refus le nomme (`salarie_nomme`).
-    pub fn nouveau(catalogues: &droit::catalogue::Catalogues, v: &Assemble, qui: &str, versement: Option<droit::versement::Versement>) -> R<Engagement> {
+    pub fn nouveau(catalogues: &droit::catalogue::Catalogues, v: &Assemble, qui: &socle::texte::NomDePersonne, versement: Option<droit::versement::Versement>) -> R<Engagement> {
         let (mut jours_joues, mut lieux) = jours_et_lieux(&v.dates_travail);
         jours_joues.sort();
         let presents: BTreeSet<Jour> = jours_joues.iter().copied().collect();
@@ -335,8 +338,6 @@ impl Engagement {
             }
         }
 
-        // Un refus nomme le salarie : c'est lui que la personne voit sur la carte.
-        let qui = qui.to_string();
         // Le mois dit ; vide, il n'est pas dit.
         let mois_saisi = v.mois;
         let debut_saisi = v.debut.is_some();
@@ -549,7 +550,7 @@ impl Engagement {
 
         Ok(Engagement {
             salarie: v.salarie.clone().ok_or_else(|| socle::fichiers::absent("salarie"))?,
-            nom: qui.to_string(),
+            nom: qui.clone(),
             spectacle: v.spectacle.clone(),
             dates_travail: jours_joues,
             lignes,
@@ -881,7 +882,7 @@ impl Engagement {
     /// `Paie::forme`, l'emploi qu'elle a resolu, ses cachets et ses heures). `nom` : le salarie tel qu'un refus le nomme.
     /// La forme ne garde pas ce que seule la DSN lit de la saisie (le dernier jour paye, la date et les termes d'avant
     /// d'un avenant) : il n'y est pas. C'est ce que le contrat disait sur cette version (`etats::paie_ecrite_relue`).
-    pub(crate) fn de_sa_forme(f: &paie_ecrite::FormeDEngagement, nom: String) -> Engagement {
+    pub(crate) fn de_sa_forme(f: &paie_ecrite::FormeDEngagement, nom: socle::texte::NomDePersonne) -> Engagement {
         Engagement {
             salarie: f.salarie.clone(),
             nom,
@@ -1100,10 +1101,10 @@ pub(crate) fn jours_de_lignes(lignes: &[LignePaie]) -> usize {
 
 /// Le salarie qu'un refus nomme en tete, tel que l'ecran le nomme partout (`Contexte::nomme` : « NOM Prénom ») ;
 /// « Cet engagement » quand la carte n'a pas encore de salarie.
-pub(crate) fn salarie_nomme(ctx: &Contexte, salarie: Option<&IdSalarie>) -> String {
+pub(crate) fn salarie_nomme(ctx: &Contexte, salarie: Option<&IdSalarie>) -> socle::texte::NomDePersonne {
     match salarie {
         Some(c) => ctx.nomme(c),
-        None => "Cet engagement".to_string(),
+        None => socle::texte::NomDePersonne::de("Cet engagement"),
     }
 }
 
@@ -1189,7 +1190,7 @@ pub type LignesPermanent<'a> =
 /// (`emploi_montre`) le fait declarer tout entier (`EmploiEngagement::entier`) ; une carte ecrite avant lui (sans emploi
 /// ni libelle ecrits) lit la fiche de son salarie, comme elle l'a toujours fait. L'engagement (`engagements`) et le
 /// solde de tout compte (`solde`) le lisent ici.
-pub(crate) fn emploi_de_la_carte(ctx: &Contexte, carte: &saisie::Carte, qui: &str) -> R<droit::emplois::EmploiEngagement> {
+pub(crate) fn emploi_de_la_carte(ctx: &Contexte, carte: &saisie::Carte, qui: &socle::texte::NomDePersonne) -> R<droit::emplois::EmploiEngagement> {
     // Une carte enregistree sans metier choisi a ecrit ce que sa case « Métier » montrait (`emploi_montre`), l'emploi et
     // son libelle ensemble : l'emploi de l'engagement est celui-la, tout entier, et rien ne se relit de la fiche de son
     // salarie. Un libelle sans emploi ne dit pas quel metier declarer : le calcul refuse en nommant le metier.
@@ -1291,7 +1292,7 @@ pub(crate) fn emploi_de_la_carte(ctx: &Contexte, carte: &saisie::Carte, qui: &st
 /// declarer. `None` : la carte choisit un metier, a deja ecrit le sien, est importee (elle garde l'emploi de son
 /// bulletin), est payee au mois, ne nomme ni salarie ni nature, n'a pas encore de jour, ou la fiche ne dit aucun des six
 /// champs ni aucun libelle (la case est vide, rien ne s'ecrit).
-pub(crate) fn emploi_montre(ctx: &Contexte, carte: &saisie::Carte, qui: &str) -> R<Option<(emplois::EmploiEcrit, String)>> {
+pub(crate) fn emploi_montre(ctx: &Contexte, carte: &saisie::Carte, qui: &socle::texte::NomDePersonne) -> R<Option<(emplois::EmploiEcrit, String)>> {
     if carte.metier.is_some() || carte.emploi_affichage.is_some() || carte.importe == Some(true) {
         return Ok(None);
     }
@@ -1563,7 +1564,7 @@ pub(crate) fn engagements(
 }
 
 /// Le refus du jour du versement de `eng` que les textes interdisent (`droit::versement::refus`) ; `None` : il passe.
-fn versement_refuse(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, eng: &Engagement, qui: &str) -> R<Option<socle::forme::PhraseQuiCite>> {
+fn versement_refuse(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, eng: &Engagement, qui: &socle::texte::NomDePersonne) -> R<Option<socle::forme::PhraseQuiCite>> {
     let verse = eng.date_du_versement()?;
     // L'artiste de cirque en contrat a duree determinee de la 1285 dont le contrat finit dans ce mois : la 1285 releve son
     // metier dans la partie des artistes de cirque (X.3.5, `droit::minima::ARTISTES_DE_CIRQUE`).
@@ -2020,7 +2021,7 @@ pub fn avis_de_l_abonnement(l: &LignePaie, regle: &RegleDeRubrique) -> Option<&'
 /// (`abonnement_transport_au_dela` de `rubriques-base.json`). La ligne d'abonnement garde la part obligatoire, et une
 /// ligne que le moteur pose porte le reste, du meme prix, apres les lignes de la carte. Une part au-dela du prix entier
 /// ne rembourse plus un abonnement (§ 620 : « dans la limite des frais réellement engagés ») : refus, en disant quoi faire.
-pub(crate) fn abonnement_au_dela(lignes: Vec<LignePaie>, regles: &Regles, qui: &str) -> R<Vec<LignePaie>> {
+pub(crate) fn abonnement_au_dela(lignes: Vec<LignePaie>, regles: &Regles, qui: &socle::texte::NomDePersonne) -> R<Vec<LignePaie>> {
     let mut au_dela = Vec::new();
     let mut out = Vec::with_capacity(lignes.len());
     for l in lignes {
@@ -2076,7 +2077,7 @@ impl TransportsDeLAnnee {
 /// mentionné au a » que compte la limite du forfait mobilites durables (CGI art. 81, 19° ter, b). Une ligne qui ne dit pas
 /// encore son prix ou sa part se refuse en nommant ce qui manque (`qui` : le salarie), pour la carte qui compte cette
 /// limite : celle qui la porte se refuse deja elle-meme (`lignes_dites`).
-fn abonnement_obligatoire_des_lignes(lignes: &[LignePaie], regles: &Regles, qui: &str) -> R<Montant> {
+fn abonnement_obligatoire_des_lignes(lignes: &[LignePaie], regles: &Regles, qui: &socle::texte::NomDePersonne) -> R<Montant> {
     let mut total = Montant::ZERO;
     for l in lignes {
         match abonnement_obligatoire(l, regles) {
@@ -2216,7 +2217,7 @@ pub(crate) fn kilometres_au_bareme(
     mut lignes: Vec<LignePaie>,
     mois: Mois,
     du_mois: &mut BTreeMap<IdSalarie, (droit::kilometrique::KilometresDeLAnnee, Option<Echec>)>,
-    qui: &str,
+    qui: &socle::texte::NomDePersonne,
 ) -> R<(Vec<LignePaie>, Option<Echec>)> {
     let regles = ctx.lu.regles()?;
     if !lignes.iter().any(|l| regles.de(l.rubrique()) == INDEMNITE_KILOMETRIQUE) {
@@ -2447,7 +2448,7 @@ pub(crate) struct EntreesDesFrais<'a> {
     pub(crate) lignes: Vec<LignePaie>,
     pub(crate) regles: Regles,
     pub(crate) mois: Mois,
-    pub(crate) qui: &'a str,
+    pub(crate) qui: &'a socle::texte::NomDePersonne,
     pub(crate) au_jour: BTreeMap<Jour, AuJourDesFrais>,
 }
 
@@ -2456,7 +2457,7 @@ pub(crate) struct EntreesDesFrais<'a> {
 /// Employeur de ce jour, dont seules les limites, l'option de la deduction forfaitaire et la convention se gardent ; de
 /// la fiche du salarie, les seules cases de sa deduction (`calcul::CasesDeLaDfs`) : une carte sans salarie dont une ligne
 /// a une limite refuse ; et le tarif de la convention d'une ligne qui dit son taux.
-pub(crate) fn entrees_des_frais<'a>(ctx: &Contexte, carte: &saisie::Carte, lignes: Vec<LignePaie>, mois: Mois, qui: &'a str) -> R<EntreesDesFrais<'a>> {
+pub(crate) fn entrees_des_frais<'a>(ctx: &Contexte, carte: &saisie::Carte, lignes: Vec<LignePaie>, mois: Mois, qui: &'a socle::texte::NomDePersonne) -> R<EntreesDesFrais<'a>> {
     let regles = ctx.lu.regles()?;
     let mut jours: BTreeMap<Jour, Vec<(RegleDeRubrique, Option<MontantUnitaire>)>> = BTreeMap::new();
     for f in lignes.iter().filter_map(LignePaie::frais) {
@@ -3051,7 +3052,7 @@ const SANS_UNITES: &str = "un écart de frais à l'étranger sur une ligne sans 
 /// la ligne choisit (`ligne::Frais::affectation`), sinon celui du jour (`ligne::JourDeLigne::affectation`) ; aucun : l'indemnite entiere (arrete du 4 septembre 2025, art. 5, II, « des indemnités prévues au
 /// I », dont le 4° ; `PalierDAffectation::limite_du_jour`), avant les reductions (INFERENCE : aucun texte depose ne dit
 /// l'ordre des deux). Rend les parts soumises.
-fn journees_a_l_etranger(lignes: &mut [LignePaie], journees: &[usize], qui: &str) -> R<Vec<LignePaie>> {
+fn journees_a_l_etranger(lignes: &mut [LignePaie], journees: &[usize], qui: &socle::texte::NomDePersonne) -> R<Vec<LignePaie>> {
     // Une journee a l'etranger est une ligne de frais (`frais_au_dela`).
     fn frais(l: &mut LignePaie) -> R<&mut ligne::Frais> {
         l.frais_mut().ok_or_else(|| refus("une journée à l'étranger qui n'est pas une ligne de frais : le signaler au développeur"))
@@ -3221,7 +3222,7 @@ fn journees_a_l_etranger(lignes: &mut [LignePaie], journees: &[usize], qui: &str
 /// (`ligne::RappelDeSalaire`). Le reste de sa paie se compose de ses faits (`conges::lignes_du_mois`) : une autre ligne se
 /// refuse comme une saisie pas finie (`a_finir`), pour sa carte seule ; la relecture d'une paie ecrite ne la refuse pas
 /// (`LectureDesCartes::Relecture`).
-fn frais_d_un_mois_paye(ctx: &Contexte, lignes: &[LignePaie], qui: &str) -> R<()> {
+fn frais_d_un_mois_paye(ctx: &Contexte, lignes: &[LignePaie], qui: &socle::texte::NomDePersonne) -> R<()> {
     for (i, l) in lignes.iter().enumerate() {
         // Un rappel de salaire corrige la paie d'un mois d'avant (BOSS, assiette generale, § 920) : aucun fait du mois ne
         // le dit, la carte le porte en ligne.
@@ -3248,7 +3249,7 @@ fn frais_d_un_mois_paye(ctx: &Contexte, lignes: &[LignePaie], qui: &str) -> R<()
 /// (`Rubrique::hors_d_un_contrat_d_usage` : un texte le dit, ou son calcul ne sait pas la payer). Une telle ligne se
 /// refuse comme une saisie pas finie (`a_finir`), pour sa carte seule ; la relecture d'une paie ecrite ne la refuse pas
 /// (`LectureDesCartes::Relecture`).
-fn lignes_d_un_contrat_d_usage(ctx: &Contexte, lignes: &[LignePaie], qui: &str) -> R<()> {
+fn lignes_d_un_contrat_d_usage(ctx: &Contexte, lignes: &[LignePaie], qui: &socle::texte::NomDePersonne) -> R<()> {
     use droit::catalogue::HorsDUnContratDUsage as H;
     for (i, l) in lignes.iter().enumerate() {
         let r = ctx.lu.catalogues()?.rubrique(l.rubrique(), &ctx.lue_au)?;
@@ -3279,7 +3280,7 @@ fn lignes_d_un_contrat_d_usage(ctx: &Contexte, lignes: &[LignePaie], qui: &str) 
 /// quantite positive : c'est sa rubrique qui retire). L'une et l'autre se refusent, en disant la ligne. Seule une ligne
 /// qui ne porte que des jours a venir (`planning`, sans jour de ce mois) a une quantite nulle : elle ne paie rien ce
 /// mois-ci.
-fn lignes_dites(ctx: &Contexte, lignes: &[LignePaie], qui: &str) -> R<()> {
+fn lignes_dites(ctx: &Contexte, lignes: &[LignePaie], qui: &socle::texte::NomDePersonne) -> R<()> {
     for (i, l) in lignes.iter().enumerate() {
         let r = ctx.lu.catalogues()?.rubrique(l.rubrique(), &ctx.lue_au)?;
         let ligne = format!("sa ligne {} (« {} »)", i + 1, r.libelle);
@@ -3355,7 +3356,7 @@ fn lignes_dites(ctx: &Contexte, lignes: &[LignePaie], qui: &str) -> R<()> {
 /// qui] vise à corriger une erreur sur une paie antérieure » (BOSS, assiette generale, § 920,
 /// atelier/reference/sources/boss/boss-assiette-generale-20260801.txt l. 1229). Le mois qu'il dit vient donc avant celui
 /// ou il est verse (`mois`) ; sinon la ligne se refuse, en le disant.
-fn rappels_d_un_mois_anterieur(ctx: &Contexte, lignes: &[LignePaie], mois: Mois, qui: &str) -> R<()> {
+fn rappels_d_un_mois_anterieur(ctx: &Contexte, lignes: &[LignePaie], mois: Mois, qui: &socle::texte::NomDePersonne) -> R<()> {
     for (i, l) in lignes.iter().enumerate() {
         let Some(ligne::RappelDeSalaire { mois_rappele: Some(ligne::MoisRappele { mois: m, .. }), .. }) = l.rappel() else { continue };
         if *m >= mois {
@@ -3398,7 +3399,7 @@ pub fn saisie_incomplete(e: &Echec) -> bool {
 /// les dit, sinon l'engagement se refuse. Sans elles, la ligne paierait et declarerait zero heure en DSN, en AEM, aux
 /// Conges Spectacles et a l'assurance chomage, sans un mot : `Rubrique::heures` n'a rien d'autre a compter. Une ligne
 /// de quantite nulle ne paie rien et ne compte rien : elle n'a pas d'heures a dire.
-fn heures_dites(ctx: &Contexte, eng: &Engagement, qui: &str) -> R<()> {
+fn heures_dites(ctx: &Contexte, eng: &Engagement, qui: &socle::texte::NomDePersonne) -> R<()> {
     for (i, l) in eng.lignes.iter().enumerate() {
         let r = ctx.lu.catalogues()?.rubrique(l.rubrique(), &ctx.lue_au)?;
         if !r.heures_a_saisir() {
@@ -3435,7 +3436,7 @@ fn heures_dites(ctx: &Contexte, eng: &Engagement, qui: &str) -> R<()> {
 /// Une ligne dont la rubrique est reservee a un statut (`Rubrique::reservee_au_statut` : le service et le cachet, unites
 /// de paie des seuls artistes) ne paie qu'un salarie de ce statut, lu comme la paie le lit
 /// (`calcul::fiche_de_l_engagement`, `calcul::statut_de`). Sinon l'engagement se refuse, en disant comment le payer.
-fn unites_du_statut(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, eng: &Engagement, qui: &str) -> R<()> {
+fn unites_du_statut(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, eng: &Engagement, qui: &socle::texte::NomDePersonne) -> R<()> {
     let mut statut: Option<Statut> = None;
     for (i, l) in eng.lignes.iter().enumerate() {
         let r = ctx.lu.catalogues()?.rubrique(l.rubrique(), &ctx.lue_au)?;
@@ -3465,7 +3466,7 @@ fn unites_du_statut(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, eng: &En
 // ------------------------------------------- le contrat qui deborde du mois
 
 /// LE CONTRAT `contrat` BORNE AU `mois` : la periode de paie ; refus, nommant `qui`, d'un contrat qui ne touche pas le mois.
-pub fn contrat_dans_le_mois(contrat: &PeriodeOuverte, mois: Mois, qui: &str) -> R<Periode> {
+pub fn contrat_dans_le_mois(contrat: &PeriodeOuverte, mois: Mois, qui: impl socle::forme::Citable) -> R<Periode> {
     contrat
         .croise(&Periode::du_mois(mois))
         .ok_or_else(|| socle::refus!("{} : le contrat du {} ne touche pas {}.", qui, contrat.debut().jj_mm_aaaa(), mois))
@@ -3496,7 +3497,7 @@ pub fn fiche_du_spectacle(ctx: &Contexte, cle: &IdSpectacle) -> R<droit::fiche::
 }
 
 /// Le salarie d'une fiche, tel que l'ecran le nomme (`socle::texte::salarie_nomme`).
-pub(crate) fn qui_de(fiche: &droit::fiche::ChampsSalarie) -> R<String> {
+pub(crate) fn qui_de(fiche: &droit::fiche::ChampsSalarie) -> R<socle::texte::NomDePersonne> {
     fiche.nomme().ok_or_else(|| socle::fichiers::absent("nom"))
 }
 
@@ -3654,7 +3655,7 @@ pub(crate) fn charger_donnees(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie
             let texte = format!(
                 "{} : {} n'est pas sur la liste de l'annexe 8 de la convention {} ; son chômage est celui du droit \
                  commun (4 %, à l'Urssaf){}.",
-                qui_de(&p.salarie)?,
+                qui_de(&p.salarie)?.dit(),
                 metier,
                 idcc,
                 aer
@@ -3670,7 +3671,7 @@ pub(crate) fn charger_donnees(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie
         }
         // Un jour, une semaine ou douze semaines au-dela de la duree maximale du travail, toutes les cartes du salarie
         // comprises : on le dit, l'employeur en repond.
-        for texte in duree::au_dela_des_maximums(ctx, compagnie, data, e, &p.salarie.id, &qui_de(&p.salarie)?)? {
+        for texte in duree::au_dela_des_maximums(ctx, compagnie, data, e, &p.salarie.id, qui_de(&p.salarie)?.dit())? {
             p.ecrire().avertissements.push(Avis::de(texte, false));
         }
     }

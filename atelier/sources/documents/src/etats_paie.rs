@@ -650,7 +650,7 @@ fn lignes_du_mois(ctx: &Contexte, compagnie: &engagement::variables::VariablesDe
     let (mut lignes, mut sans_pas) = (Vec::new(), Vec::new());
     for (p, r) in paies.iter().zip(pas.iter()) {
         if r.is_none() && p.validee().is_some() {
-            sans_pas.push(qui(p.salarie())?);
+            sans_pas.push(qui(p.salarie())?.dit().to_string());
         }
         let s = p.salarie();
         let (nir, date_naissance, adresse) = coordonnees_de(s, coordonnees);
@@ -666,7 +666,7 @@ fn lignes_du_mois(ctx: &Contexte, compagnie: &engagement::variables::VariablesDe
         };
         lignes.push(LigneLivre {
             mois,
-            salarie: qui(s)?,
+            salarie: qui(s)?.dit().to_string(),
             cle_salarie: s.id.clone(),
             contrat: e.numero.clone(),
             libelle_nature: nat_libelle(p)?,
@@ -1133,7 +1133,7 @@ pub fn livre_detaille(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         let paies = lecture.paies(m)?;
         let mut ordre: Vec<(String, Option<engagement::numeros::NumeroContrat>, usize)> = Vec::new();
         for (i, paie) in paies.iter().enumerate() {
-            ordre.push((qui(paie.salarie())?, paie.engagement().numero.clone(), i));
+            ordre.push((qui(paie.salarie())?.dit().to_string(), paie.engagement().numero.clone(), i));
         }
         ordre.sort_by(|a, b| (&a.0, &a.1).cmp(&(&b.0, &b.1)));
         for (nom, numero, i) in ordre {
@@ -1517,13 +1517,13 @@ pub fn prelevement_a_la_source(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         let paies = lecture.paies(m)?;
         for (paie, r) in paies.iter().zip(r_pas.iter()) {
             if r.is_none() && paie.validee().is_some() {
-                sans.push(qui(paie.salarie())?);
+                sans.push(qui(paie.salarie())?.dit().to_string());
             }
             let mut l = Ligne::nouvelle();
             // Un ecart que la DSN du mois porte se dit avec son mois d'origine (`EcartDeclare::dit`).
             let salarie = match paie.ecart() {
-                Some(e) => format!("{}, {}", qui(paie.salarie())?, e.dit()),
-                None => qui(paie.salarie())?,
+                Some(e) => format!("{}, {}", qui(paie.salarie())?.dit().to_string(), e.dit()),
+                None => qui(paie.salarie())?.dit().to_string(),
             };
             l.m(C::Mois, m).t(C::Salarie, salarie).ot(C::Contrat, paie.engagement().numero.clone());
             l.ot(C::Nir, paie.salarie().nir.portee().filter(|_| coord));
@@ -1595,7 +1595,7 @@ pub fn reduction_generale(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         for paie in lecture.paies(m)?.iter().filter_map(PaieDuMois::validee) {
             let Some(rg) = &paie.reduction_generale else { continue };
             let mut l = Ligne::nouvelle();
-            l.m(C::Mois, m).t(C::Salarie, qui(&paie.salarie)?).ot(C::Contrat, paie.engagement.numero.clone());
+            l.m(C::Mois, m).t(C::Salarie, qui(&paie.salarie)?.dit().to_string()).ot(C::Contrat, paie.engagement.numero.clone());
             // Les cases du tableau : leur porte.
             l.montant(C::Brut, paie.brut.au_centime()).grandeur(C::Heures, ou_zero(rg.heures)).montant(C::Smic, rg.smic_reference.au_centime()).grandeur(C::Coefficient, ou_zero(rg.coefficient));
             l.montant(C::Montant, rg.montant.au_centime()).montant(C::Urssaf, rg.urssaf.au_centime()).montant(C::Chomage, rg.chomage.au_centime()).montant(C::Retraite, rg.agirc_arrco.au_centime());
@@ -1613,7 +1613,7 @@ pub fn reduction_generale(ctx: &Contexte, d: &Demande) -> R<Tableau> {
             // Une paie sans reduction generale n'en porte aucune (le calcul ne l'applique pas) : sa part est nulle.
             let part = |f: fn(&droit::reduction::ReductionGenerale) -> Montant| apres.into_iter().map(f).sum::<Montant>() - avant.into_iter().map(f).sum::<Montant>();
             let mut l = Ligne::nouvelle();
-            l.m(C::Mois, m).t(C::Salarie, format!("{}, {}", qui(&e.apres.salarie)?, e.dit())).ot(C::Contrat, e.apres.engagement.numero.clone());
+            l.m(C::Mois, m).t(C::Salarie, format!("{}, {}", qui(&e.apres.salarie)?.dit(), e.dit())).ot(C::Contrat, e.apres.engagement.numero.clone());
             l.montant(C::Brut, (e.apres.brut - e.avant.brut).au_centime());
             l.montant(C::Montant, part(|r| r.montant).au_centime()).montant(C::Urssaf, part(|r| r.urssaf).au_centime()).montant(C::Chomage, part(|r| r.chomage).au_centime()).montant(C::Retraite, part(|r| r.agirc_arrco).au_centime());
             lignes.push(l);
@@ -1678,7 +1678,7 @@ pub fn assiettes(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     for m in p.mois.clone() {
         for paie in lecture.paies(m)?.iter() {
             let mut l = Ligne::nouvelle();
-            l.m(C::Mois, m).t(C::Salarie, qui(paie.salarie())?).ot(C::Contrat, paie.engagement().numero.clone());
+            l.m(C::Mois, m).t(C::Salarie, qui(paie.salarie())?.dit().to_string()).ot(C::Contrat, paie.engagement().numero.clone());
             l.om(C::Plafond, paie.plafond().map(Montant::au_centime));
             for (k, v) in paie.bases() {
                 l.assiette(*k, Some(v.au_centime()))?;
@@ -1696,7 +1696,7 @@ pub fn assiettes(ctx: &Contexte, d: &Demande) -> R<Tableau> {
             for r in paie.rappels() {
                 let mut l = Ligne::nouvelle();
                 let numero = r.contrat.clone().or_else(|| paie.engagement().numero.clone());
-                l.m(C::Mois, m).t(C::Salarie, format!("{} — au titre {}", qui(paie.salarie())?, socle::texte::de(&r.mois_rappele.libelle(Graphie::Accentuee)))).ot(C::Contrat, numero);
+                l.m(C::Mois, m).t(C::Salarie, format!("{} — au titre {}", qui(paie.salarie())?.dit().to_string(), socle::texte::de(&r.mois_rappele.libelle(Graphie::Accentuee)))).ot(C::Contrat, numero);
                 l.om(C::Plafond, Some(Montant::ZERO));
                 for (k, v) in &r.bases {
                     l.assiette(*k, Some(v.au_centime()))?;
@@ -1761,7 +1761,7 @@ pub fn heures_et_cachets(ctx: &Contexte, d: &Demande) -> R<Tableau> {
                 None => e.dates_travail.last().map(|j| j.iso()),
             };
             let mut l = Ligne::nouvelle();
-            l.m(C::Mois, m).t(C::Salarie, qui(paie.salarie())?).t(C::CleSalarie, paie.salarie().id.to_string());
+            l.m(C::Mois, m).t(C::Salarie, qui(paie.salarie())?.dit().to_string()).t(C::CleSalarie, paie.salarie().id.to_string());
             l.ot(C::Contrat, e.numero.clone()).ot(C::Spectacle, titre_spectacle(paie)).ot(C::Emploi, emploi).t(C::Debut, jj(&debut)).ot(C::Fin, fin.as_deref().map(jj));
             l.grandeur_ou_rien(C::Cachets, activite.cachets).grandeur_ou_rien(C::Heures, heures).grandeur_ou_rien(C::Jours, activite.jours).om(C::Brut, paie.brut().map(Montant::au_centime));
             lignes.push(l);

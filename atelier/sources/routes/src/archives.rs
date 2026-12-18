@@ -323,7 +323,7 @@ fn salaries_offerts(ctx: &Contexte) -> Vec<crate::ouverture::Choix> {
     fiches
         .into_iter()
         .map(|(k, v)| {
-            let nom = documents::tableaux_export::qui_souple(v);
+            let nom = documents::tableaux_export::qui_souple(v).dit().to_string();
             crate::ouverture::Choix::de(k.as_str(), if v.archivee() { format!("{} — archivé", nom) } else { nom })
         })
         .collect()
@@ -1095,7 +1095,7 @@ pub(crate) fn renvoi_des_contrats_signes(ctx: &Contexte, salaries: socle::forme:
 /// (`demander-signature`). Rend la phrase qui le dit.
 pub(crate) fn renvoyer_les_contrats_signes(ctx: &Contexte, d: &Dossier<UnFichierParSalarie>, preuve: &Preuve, ouvrir: Ouvrir) -> R<String> {
     envoyer_dossier(ctx, d, preuve, INTERFACE, ouvrir)?;
-    let noms: Vec<String> = d.salaries.iter().map(|c| ctx.nomme(c)).collect();
+    let noms: Vec<String> = d.salaries.iter().map(|c| ctx.nomme(c).dit().to_string()).collect();
     Ok(format!("Contrat signé renvoyé à {}.", noms.join(", ")))
 }
 
@@ -1318,7 +1318,7 @@ fn dossier_envoyer(ctx: &Contexte, c: ChargeDossierEnvoyer, motdepasse: Option<&
     let forme = verifier_preuve(ctx, Some(&Preuve::du_mot_de_passe(motdepasse.cloned())), &crate::coffre::demande(&ctx.racine, GESTE_DOSSIER)?)?;
     let d = construire::<UnFichierParSalarie>(ctx, &demande(false))?;
     let envoi = envoyer_dossier(ctx, &d, &Preuve { donnee: Some(forme), ..Preuve::default() }, INTERFACE, ouvrir)?;
-    let phrase = socle::phrase!("Dossier de {} ({}) : {}.", d.salaries.iter().map(|c| ctx.nomme(c)).collect::<Vec<_>>().join(", "), d.periode, socle::ecran::compte(d.ecrit.fichiers().len(), "fichier joint", "fichiers joints"));
+    let phrase = socle::phrase!("Dossier de {} ({}) : {}.", d.salaries.iter().map(|c| ctx.nomme(c).dit().to_string()).collect::<Vec<_>>().join(", "), d.periode, socle::ecran::compte(d.ecrit.fichiers().len(), "fichier joint", "fichiers joints"));
     let gestes = gestes_apres_le_dossier(ctx, c.salaries, c.periode, c.categories)?;
     DossierRendu::de(d, phrase, Some(envoi), None, gestes)
 }
@@ -1367,12 +1367,12 @@ fn envoyer_dossier(ctx: &Contexte, d: &Dossier<UnFichierParSalarie>, preuve: &Pr
                 ("liste", liste),
                 ("reedition", if ses_pages.is_some_and(|p| p.get(documents::CategorieDeDocument::Contrats.texte()).is_some()) { REEDITION_CONTRATS.to_string() } else { String::new() }),
                 ("signataire", signe.to_string()),
-                ("raison_sociale", ctx.entreprise.nommee().ok_or_else(|| socle::fichiers::manque("raison_sociale"))?.to_string()),
+                ("raison_sociale", ctx.entreprise.nommee().ok_or_else(|| socle::fichiers::manque("raison_sociale"))?.dit().to_string()),
             ],
         );
         messages.push(Message {
             pour: cle.clone(),
-            nom: ctx.nomme(cle),
+            nom: ctx.nomme(cle).dit().to_string(),
             destinataire: email.to_lowercase(),
             sujet: format!("Ton dossier de salarié — {}", d.periode),
             corps,

@@ -231,7 +231,7 @@ pub fn de(mot: &str) -> String {
 /// LE SALARIE TEL QUE L'ECRAN LE NOMME, partout ou le moteur parle de lui (refus, avis, listes, phrases d'un envoi) :
 /// « NOM Prénom » comme la page le montre : le nom avec ses accents (`nom_affichage`, sinon `nom`) en capitales, puis le
 /// prénom d'usage (`prenom_affichage`, sinon `prenom`). `None` si la fiche ne porte ni nom ni prénom.
-pub fn salarie_nomme(nom: Option<&str>, nom_affichage: Option<&str>, prenom: Option<&str>, prenom_affichage: Option<&str>) -> Option<String> {
+pub fn salarie_nomme(nom: Option<&str>, nom_affichage: Option<&str>, prenom: Option<&str>, prenom_affichage: Option<&str>) -> Option<NomDePersonne> {
     fn l_un_ou_l_autre<'a>(usage: Option<&'a str>, etat_civil: Option<&'a str>) -> Option<&'a str> {
         [usage, etat_civil].into_iter().flatten().map(strip).find(|t| !t.is_empty())
     }
@@ -239,7 +239,7 @@ pub fn salarie_nomme(nom: Option<&str>, nom_affichage: Option<&str>, prenom: Opt
         .into_iter()
         .flatten()
         .collect();
-    (!parts.is_empty()).then(|| parts.join(" "))
+    (!parts.is_empty()).then(|| NomDePersonne(parts.join(" ")))
 }
 
 /// LE NOM D'UNE PERSONNE (un salarie, un contact, la compagnie) : l'ecran le montre par `dit` ; dans une phrase

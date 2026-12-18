@@ -382,7 +382,7 @@ pub fn ajouter(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, e: &crate::sa
         if let Some(Droit::PasDu(r)) = &dr.convention {
             raisons.push(r.clone());
         }
-        out.avis.push(info(format!("{} : pas de maintien de salaire pour cet arrêt : {}", qui, raisons.join(" "))));
+        out.avis.push(info(format!("{} : pas de maintien de salaire pour cet arrêt : {}", qui.dit(), raisons.join(" "))));
         return Ok(());
     }
     let Some(arret) = crate::imprevus::absence_d_arret(imp)? else { return Ok(()) };
@@ -524,7 +524,7 @@ pub fn ajouter(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, e: &crate::sa
     }
     out.avis.push(info(format!(
         "{} : maintien de salaire de l'arrêt du {} au {}{} ; {}.",
-        qui,
+        qui.dit(),
         arret.debut().jj_mm_aaaa(),
         arret.fin().jj_mm_aaaa(),
         if subroge { ", la compagnie subrogée" } else { "" },
@@ -562,7 +562,7 @@ fn indemnites_des_jours(imp: &ArretSaisi, origine: Origine, arret: &Periode, abs
 }
 
 /// Le refus d'un mois dont les indemnites d'un arret ne sont pas dites : une saisie a finir (`IJ_A_DIRE`).
-fn refus_des_indemnites(qui: &str, mois: Mois, arret: &Periode, majoree: bool) -> socle::forme::PhraseQuiCite {
+fn refus_des_indemnites(qui: &socle::texte::NomDePersonne, mois: Mois, arret: &Periode, majoree: bool) -> socle::forme::PhraseQuiCite {
     socle::cite!(
         "{} : les indemnités journalières de {} (l'arrêt du {} au {})",
         qui,

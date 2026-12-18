@@ -1469,7 +1469,7 @@ pub(crate) fn apercu_depot_dpae(ctx: &Contexte, fichier: &Path) -> R<ApercuDpae>
         jours.push(debut);
         let id = trouve.map(|k| (k.clone(), Some(debut)));
         let nom = match trouve.and_then(|k| ctx.salaries.get(k)).and_then(|f| f.champs.nomme()) {
-            Some(n) => n,
+            Some(n) => n.dit().to_string(),
             None => "salarié inconnu de la configuration".to_string(),
         };
         // La nature de l'engagement, par son nom court ; sans engagement, le type que le fichier ecrit (Format 120).

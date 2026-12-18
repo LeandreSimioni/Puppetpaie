@@ -572,7 +572,7 @@ fn calculer(racine: &Path, catalogues: &Arc<droit::catalogue::Catalogues>, c: &C
     });
     salaire.dates = Some(dates);
     let lignes = vec![salaire];
-    let lignes = engagement::ligne::ranger(catalogues, l.mois, lignes, NOM_DU_SALARIE)?;
+    let lignes = engagement::ligne::ranger(catalogues, l.mois, lignes, &socle::texte::NomDePersonne::de(NOM_DU_SALARIE))?;
 
     // Le taux AT/MP : celui de la case, sinon le taux collectif des intermittents du spectacle, de l'arrete du bareme ;
     // sans lui, le calcul refuse en le nommant (`Classe::TauxAtmpAbsent`).

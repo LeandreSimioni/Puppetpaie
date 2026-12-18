@@ -326,7 +326,7 @@ fn reunies(a: Periode, b: Periode) -> R<Periode> {
 pub(crate) fn nom_du_salarie(racine: &Path, cle: &IdSalarie) -> R<String> {
     let lues = mur::lire_fiche_posee::<droit::fiche::Salaries>(&droit::contexte::SALARIES.dans(racine), droit::fiche::NomDeFiche::Salarie)?;
     Ok(match lues.fiches.get(cle).and_then(|f| f.au(&socle::temps::jour_de_paris()).nomme()) {
-        Some(n) => n,
+        Some(n) => n.dit().to_string(),
         None => cle.to_string(),
     })
 }

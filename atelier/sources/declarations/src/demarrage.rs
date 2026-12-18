@@ -381,14 +381,14 @@ pub fn manques(ctx: &Contexte) -> R<Vec<Manque>> {
     for (cle, s) in ctx.salaries.iter().filter(|(_, s)| !s.archivee()) {
         let nom = match s.nomme() {
             Some(n) => n,
-            None => cle.to_string(),
+            None => socle::texte::NomDePersonne::de(cle.to_string()),
         };
         // L'import rattache un salarie a sa DSN par son NIR (`routes::import`, « Les salaries, par NIR ») : une fiche
         // sans NIR ne recoit rien d'une DSN, ce qui lui manque se saisit.
         let rattache = s.nir.dite().is_some();
         for m in manquants_de_la_fiche(crate::champs::FicheAJuger::Salarie(&s.champs))? {
             let piece = if rattache { piece_de(&s.champs, &m) } else { PieceQuiLaPorte::Aucune };
-            out.push(ligne(m, piece, OuRemplir::Salarie { cle: cle.clone(), nom: nom.clone() }));
+            out.push(ligne(m, piece, OuRemplir::Salarie { cle: cle.clone(), nom: nom.dit().to_string() }));
         }
     }
     for (cle, sp) in ctx.spectacles.iter().filter(|(_, s)| !s.archivee()) {
@@ -635,7 +635,7 @@ fn abattements_a_dire(ctx: &Contexte) -> R<Vec<Manque>> {
         let cle = CaseEntreprise::DeductionForfaitaireOption;
         let (libelle, _) = champ(cle)?;
         let noms: Vec<String> = imprimes.iter().map(|(c, s, _, _)| match s.nomme() {
-            Some(n) => n.to_string(),
+            Some(n) => n.dit().to_string(),
             None => c.to_string(),
         }).collect();
         let l = Manque::utile(
@@ -655,7 +655,7 @@ fn abattements_a_dire(ctx: &Contexte) -> R<Vec<Manque>> {
     for (cle, s, mois, taux) in imprimes.into_iter().filter(|(_, s, _, _)| !s.deduction_forfaitaire.est_dite()) {
         let nom = match s.nomme() {
             Some(n) => n,
-            None => cle.to_string(),
+            None => socle::texte::NomDePersonne::de(cle.to_string()),
         };
         let an = mois.annee();
         let debut = format!("Un bulletin de l'ancien logiciel ({}) imprime un abattement de {} %", mois.libelle(socle::mois::Graphie::Accentuee), socle::texte::virgule(taux));
@@ -690,7 +690,7 @@ fn abattements_a_dire(ctx: &Contexte) -> R<Vec<Manque>> {
             CaseARemplir::du_salarie(&cle, &nom, droit::fiche::CaseSalarie::DeductionForfaitaire),
             trouver,
         );
-        l.qui = Some(nom.to_string());
+        l.qui = Some(nom.dit().to_string());
         l.propose = propose;
         out.push(l);
     }
@@ -729,7 +729,7 @@ pub fn effectif_a_dire(ctx: &Contexte) -> R<bool> {
 /// LA LIGNE QUI DEMANDE LES CONGES ACQUIS AVANT PUPPETPAIE d'un salarie au mois (`salarie`, `nom` tel que l'ecran le dit),
 /// paye ici depuis `depuis` : la case `conges_reprise` de sa fiche, ou elle mene. « Pour démarrer » la dit, et la carte
 /// d'un contrat commence avant le logiciel la montre avant sa validation (`routes::mois`).
-pub fn conges_a_dire(salarie: &droit::contexte::IdSalarie, nom: &str, depuis: Jour) -> Manque {
+pub fn conges_a_dire(salarie: &droit::contexte::IdSalarie, nom: &socle::texte::NomDePersonne, depuis: Jour) -> Manque {
     let le = depuis.jj_mm_aaaa();
     let mut l = Manque::utile(
         format!("conges_reprise.{}", salarie),
@@ -739,7 +739,7 @@ pub fn conges_a_dire(salarie: &droit::contexte::IdSalarie, nom: &str, depuis: Jo
         CaseARemplir::du_salarie(salarie, nom, droit::fiche::CasePieceSalarie::CongesReprise),
         format!("Son contrat a commencé avant que PuppetPaie le paie : recopiez de son dernier bulletin de votre ancien logiciel les jours acquis et pris, avec le {} pour date de reprise.", le),
     );
-    l.qui = Some(nom.to_string());
+    l.qui = Some(nom.dit().to_string());
     l
 }
 
@@ -753,7 +753,7 @@ pub fn conges_repris(ctx: &Contexte, au_mois: &droit::natures::AuMois, salarie: 
 /// celui du fichier de l'engagement ; un contrat repris d'un ancien logiciel qui continue ici y est des le premier mois
 /// neuf (`engagement::importe`), valide ou non. Un intermittent n'en est pas (ses conges sont ceux des Conges
 /// Spectacles) ; un contrat ne d'ici n'a rien d'avant.
-fn conges_a_reprendre(ctx: &Contexte) -> R<Vec<(droit::contexte::IdSalarie, String, Jour)>> {
+fn conges_a_reprendre(ctx: &Contexte) -> R<Vec<(droit::contexte::IdSalarie, socle::texte::NomDePersonne, Jour)>> {
     // (cle des cases d'un salarie au mois, salarie, debut du contrat, premier jour paye ici)
     let mut contrats: Vec<(droit::natures::AuMois, droit::contexte::IdSalarie, Jour, Jour)> = Vec::new();
     let mut vus: Vec<droit::contexte::IdSalarie> = Vec::new();
@@ -780,9 +780,9 @@ fn conges_a_reprendre(ctx: &Contexte) -> R<Vec<(droit::contexte::IdSalarie, Stri
         if debut >= premier || conges_repris(ctx, &au, &salarie) {
             continue;
         }
-        let nom = match ctx.salaries.get(&salarie).map(|f| documents::tableaux_export::qui_souple(f)).filter(|n| !n.is_empty()) {
+        let nom = match ctx.salaries.get(&salarie).map(|f| documents::tableaux_export::qui_souple(f)).filter(|n| !n.dit().is_empty()) {
             Some(n) => n,
-            None => salarie.to_string(),
+            None => socle::texte::NomDePersonne::de(salarie.to_string()),
         };
         out.push((salarie, nom, premier));
     }
@@ -855,7 +855,7 @@ fn natures_par_une_dsn(ctx: &Contexte, salaries: &[droit::contexte::IdSalarie]) 
         let Some(s) = ctx.salaries.get(cle).filter(|s| !s.archivee() && s.nir.dite().is_some()) else { continue };
         let nom = match s.nomme() {
             Some(n) => n,
-            None => cle.to_string(),
+            None => socle::texte::NomDePersonne::de(cle.to_string()),
         };
         let mut l = Manque::bloquante(
             &format!("nature.{}", cle),
@@ -865,7 +865,7 @@ fn natures_par_une_dsn(ctx: &Contexte, salaries: &[droit::contexte::IdSalarie]) 
             "Un bulletin ne dit pas si le contrat est un CDI ou un CDD ; la DSN déposée le déclare.".into(),
         )
         .portee_par(PieceQuiLaPorte::Dsn);
-        l.qui = Some(nom);
+        l.qui = Some(nom.dit().to_string());
         out.push(l);
     }
     out

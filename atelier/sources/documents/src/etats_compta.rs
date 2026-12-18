@@ -695,7 +695,7 @@ const LARGEURS_PNM: [(&str, usize, char); 13] = [
 /// `sage_pnm` : le format 105 caracteres. Avec l'analytique, la ligne generale est suivie d'une ligne de type A.
 fn sage_pnm(ecritures: &[Ecriture], env: &Envoi) -> R<Vec<u8>> {
     let nom = match nom_compagnie(env.ctx) {
-        Some(n) => n.to_string(),
+        Some(n) => n.dit().to_string(),
         None => "Paie".to_string(),
     };
     // Un nom qui ne tient pas laisse la ligne vide : l'export se refuse a la fin (`refus_des_depasses`).
@@ -1394,7 +1394,7 @@ fn provision_d_une_annee_importee(
     let pas_comptee = |cle: &droit::contexte::IdSalarie, manquent: &[engagement::etats::PaieDeCote]| -> String {
         format!(
             "{} : {} ; sa provision ne se calcule pas sans elle, il n'est pas dans la provision.",
-            ctx.nomme(cle),
+            ctx.nomme(cle).dit(),
             engagement::etats::PaieDeCote::non_comptees(manquent)
         )
     };
@@ -1415,7 +1415,7 @@ fn provision_d_une_annee_importee(
         let Some(mut cpt) = engagement::conges::compteur_a_la_reprise(ctx, lecture.compagnie(), &au, &cle).map_err(|x| x.reclasser(Classe::Refuse))?.filter(|_| date == Some(lendemain.iso())) else {
             avert.push(format!(
                 "{} : sa fiche ne dit pas ses congés payés au {} (« Congés payés à la reprise », recopiés de son dernier bulletin repris) : son compteur ne se lit pas, il n'est pas dans la provision.",
-                ctx.nomme(&cle),
+                ctx.nomme(&cle).dit(),
                 lendemain.jj_mm_aaaa()
             ));
             sans_compteur += 1;
@@ -1438,7 +1438,7 @@ fn provision_d_une_annee_importee(
             if !cpt.remuneration_periode.est_nul() && cpt.remuneration_periode != periode {
                 avert.push(format!(
                     "{} : la rémunération de la période que sa fiche recopie ({}) n'est pas la somme des bruts de ses bulletins repris ({}) ; la provision prend les bulletins.",
-                    ctx.nomme(&cle),
+                    ctx.nomme(&cle).dit(),
                     euros(cpt.remuneration_periode),
                     euros(periode)
                 ));
@@ -1454,7 +1454,7 @@ fn provision_d_une_annee_importee(
         let Some(salaire) = paies.iter().filter_map(engagement::etats::PaieDuMois::importee).filter(|q| cle_de(q) == cle).map(|q| q.brut).try_fold(Montant::ZERO, |a, b| b.map(|b| a + b)) else {
             avert.push(format!(
                 "{} : un de ses bulletins repris de {} ne dit pas son brut : son salaire du mois ne se lit pas, il n'est pas dans la provision.",
-                ctx.nomme(&cle),
+                ctx.nomme(&cle).dit(),
                 m
             ));
             sans_compteur += 1;
@@ -1536,7 +1536,8 @@ pub fn provision_conges(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     let (mut indemnites, mut charges_dites) = (zero, zero);
     for (cle, contrat, nature, cpt) in a_provisionner {
         // Le salarie, tel que l'ecran le nomme.
-        let qui = ctx.nomme(&cle);
+        let nom = ctx.nomme(&cle);
+        let qui = nom.dit();
         for a in &cpt.avertissements {
             // Un avis du compteur nomme deja son salarie, par sa cle : il se dit par son nom.
             avert.push(match a.texte.strip_prefix(&format!("{} : ", cle)) {
@@ -1704,13 +1705,13 @@ pub fn taxe_sur_les_salaires(ctx: &Contexte, d: &Demande) -> R<Tableau> {
                         match (c.brut, crate::taxe_sur_les_salaires::assiette_d_une_reprise(c.brut, c.base_csg, &bar)) {
                             (Some(brut), Some(base)) => {
                                 let nom = crate::tableaux_export::qui_souple(&ctx.fiche_de(salarie)?.champs);
-                                comptees.push((salarie.to_string(), nom, brut, base));
+                                comptees.push((salarie.to_string(), nom.dit().to_string(), brut, base));
                             }
                             _ => {
                                 ecartees = true;
                                 avert.push(format!(
                                     "{}, {} : les pièces importées ne disent pas son salaire brut ; cette paie n'est pas comptée ci-dessous ({}).",
-                                    dc.qui,
+                                    dc.qui.dit(),
                                     m,
                                     engagement::importe::OU_DONNER_LE_BRUT
                                 ));
@@ -1749,13 +1750,13 @@ pub fn taxe_sur_les_salaires(ctx: &Contexte, d: &Demande) -> R<Tableau> {
                 ecartees = true;
                 avert.push(format!(
                     "{}, {} : les pièces importées ne disent pas son salaire brut ; cette paie n'est pas comptée ci-dessous ({}).",
-                    crate::tableaux_export::qui_souple(pa.salarie()),
+                    crate::tableaux_export::qui_souple(pa.salarie()).dit(),
                     m,
                     engagement::importe::OU_DONNER_LE_BRUT
                 ));
                 continue;
             };
-            comptees.push((pa.salarie().id.to_string(), crate::tableaux_export::qui_souple(pa.salarie()), brut, base));
+            comptees.push((pa.salarie().id.to_string(), crate::tableaux_export::qui_souple(pa.salarie()).dit().to_string(), brut, base));
         }
         for (cle, nom, brut, base) in comptees {
             if !par.contains_key(&cle) {

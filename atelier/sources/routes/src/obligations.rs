@@ -1716,7 +1716,7 @@ fn accident_recapitulatif(ctx: &Contexte, c: ChargeRecapitulatif) -> R<Recapitul
     };
     let ecrit = documents::sorties_du_mois::SortiesDuMois::du_mois(&ctx.racine, mois)?.ecrire(|d| documents::recapitulatif_accident::ecrire(ctx, p, &dit, d))?;
     Ok(RecapitulatifEcrit {
-        phrase: socle::phrase!("Récapitulatif de l'accident de {} écrit : à recopier dans la déclaration d'accident sur net-entreprises.", ctx.nomme(&cle)),
+        phrase: socle::phrase!("Récapitulatif de l'accident de {} écrit : à recopier dans la déclaration d'accident sur net-entreprises.", ctx.nomme(&cle).dit()),
         chemin: documents::sorties_du_mois::SortiesDuMois::rendu(&ctx.racine, &ecrit)?,
     })
 }

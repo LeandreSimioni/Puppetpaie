@@ -5627,7 +5627,7 @@ pub fn exiges<'a>(ent: &ChampsEntreprise, salaries: impl Iterator<Item = &'a dro
         }
     }
     let nomme = |s: &droit::fiche::SalarieDuContrat| match s.nomme() {
-        Some(n) => n,
+        Some(n) => n.dit().to_string(),
         None => s.id.to_string(),
     };
     let mut fiches = vec![(crate::champs::FicheAJuger::Entreprise(ent), droit::fiche::OuRemplir::Entreprise)];

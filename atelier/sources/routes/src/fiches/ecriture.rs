@@ -599,7 +599,7 @@ impl SorteDeFiche for FicheSalarieDatee {
             if let Some((k, s)) = porteur {
                 let qui = match s.nomme() {
                     Some(n) => n,
-                    None => k.to_string(),
+                    None => socle::texte::NomDePersonne::de(k.to_string()),
                 };
                 return Err(refus(socle::cite!(
                     "Le matricule {} est déjà celui de {} (fiche {}). Un matricule désigne un salarié et un seul : la DSN \

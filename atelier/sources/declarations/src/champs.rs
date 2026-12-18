@@ -2087,7 +2087,7 @@ fn croises_salarie(d: &ChampsSalarie) -> R<Vec<Constat>> {
                 Ok(code) if fiche.pays.is_none() && !hors_liste && code != droit::fiche::CodeNationalite::Francaise => out.push(constat_qui_cite(
                     S::PaysNationalite,
                     Gravite::Avertissement,
-                    PhraseQuiCite::mots("choisir le pays de nationalité de ").puis_citee(fiche.qui.to_string()),
+                    socle::cite!("choisir le pays de nationalité de {}", fiche.qui),
                 )),
                 Ok(_) => {}
             }

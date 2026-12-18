@@ -996,7 +996,7 @@ fn engagements_de(ctx: &Contexte, nature: NatureDeContrat) -> R<Vec<(EngagementV
             continue;
         }
         let (Some(salarie), Some(debut)) = (o.carte().salarie.as_ref(), engagement::debut_brut(&o.brut)) else { continue };
-        v.push((EngagementVise { debut, mois: o.premier_mois(), salarie: salarie.clone() }, engagement::etats::qui_de(ctx, &o)));
+        v.push((EngagementVise { debut, mois: o.premier_mois(), salarie: salarie.clone() }, engagement::etats::qui_de(ctx, &o).dit().to_string()));
     }
     v.sort_by(|a, b| b.0.debut.cmp(&a.0.debut));
     Ok(v)
@@ -1173,7 +1173,7 @@ fn apercu(ctx: &Contexte, c: ChargeApercu) -> R<Apercu> {
             documents::contrat::ecrire_avenant(ctx, &p, &ent, &chemin, &modifs, engagement::numeros::NumeroDAvenant::premier(), p.engagement.contrat().debut(), ctx.aujourdhui, ctx.aujourdhui, &modele, false, None)?
         }
     }
-    let dit = format!("{}, {} de {} du {} : l'aperçu est fait, rien n'est parti.", nom, quoi, p.engagement.nom, p.engagement.contrat().debut().jj_mm_aaaa());
+    let dit = format!("{}, {} de {} du {} : l'aperçu est fait, rien n'est parti.", nom, quoi, p.engagement.nom.dit(), p.engagement.contrat().debut().jj_mm_aaaa());
     let fichier_ecrit = socle::ecran::FichierEcrit::de(&ctx.racine, &chemin, APERCU_FAIT.to_string(), dit.clone())?;
     Ok(Apercu { phrase: socle::phrase!("{}", dit), apres: ApresLeGeste::Garder, fichier_ecrit })
 }
@@ -1221,7 +1221,7 @@ fn choisi_par(ctx: &Contexte, id: &IdDeModele) -> R<Vec<String>> {
     Ok(engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.objets()
         .iter()
         .filter(|o| o.carte().modele_contrat.as_ref() == Some(id) || o.avenants().iter().any(|a| a.termes.modele_contrat.as_ref() == Some(id)))
-        .map(|o| engagement::etats::qui_de(ctx, o))
+        .map(|o| engagement::etats::qui_de(ctx, o).dit().to_string())
         .collect())
 }
 

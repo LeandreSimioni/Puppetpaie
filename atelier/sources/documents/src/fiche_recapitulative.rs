@@ -203,7 +203,7 @@ impl<'a> Recapitulatifs<'a> {
             if sections.is_empty() {
                 continue;
             }
-            let mut reduit = Tableau::nouveau(t.etat,format!("{} — {}", t.titre, lui), t.periode.clone());
+            let mut reduit = Tableau::nouveau(t.etat,format!("{} — {}", t.titre, lui.dit()), t.periode.clone());
             reduit.colonnes = t.colonnes.clone();
             reduit.sections = sections;
             reduit.sources = t.sources.clone();

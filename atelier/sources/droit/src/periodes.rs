@@ -52,7 +52,7 @@ pub struct TermesDAvant {
 /// Le jour ou un avenant decoupe la paie de la periode `payee` : sa `date_modification`, quand le contrat dit
 /// les termes d'avant (`avant`) et qu'elle tombe apres le premier jour de la periode payee. Sans `avant`, rien ; un
 /// `avant` incomplet, sans date, ou qui ne decoupe rien refuse. `qui` nomme le contrat dans un refus.
-pub fn jour_de_l_avenant(avant: Option<TermesDAvant>, date_modification: Option<Jour>, payee: &Periode, qui: &str) -> R<Option<Jour>> {
+pub fn jour_de_l_avenant(avant: Option<TermesDAvant>, date_modification: Option<Jour>, payee: &Periode, qui: impl socle::forme::Citable) -> R<Option<Jour>> {
     let Some(avant) = avant else { return Ok(None) };
     let dits = [avant.salaire_mensuel, avant.quotite_contrat];
     if let Some((k, _)) = TERMES_D_AVANT.iter().zip(dits).find(|(_, dit)| !dit) {

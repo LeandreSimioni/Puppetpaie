@@ -545,7 +545,7 @@ pub fn motif_de_suspension(code: MotifDeSuspension) -> R<Option<ProprietesDeSusp
 
 /// Les proprietes du motif d'une suspension de `qui` ; un motif que `permanents-base.json` ne dit pas se refuse, en
 /// nommant la cle `motif`.
-pub fn proprietes_du_motif(code: MotifDeSuspension, qui: &str) -> R<ProprietesDeSuspension> {
+pub fn proprietes_du_motif(code: MotifDeSuspension, qui: impl socle::forme::Citable) -> R<ProprietesDeSuspension> {
     match motif_de_suspension(code)? {
         Some(m) => Ok(m),
         None => Err(socle::echec::cle(
@@ -561,7 +561,7 @@ pub fn proprietes_du_motif(code: MotifDeSuspension, qui: &str) -> R<ProprietesDe
 
 /// Ce que le motif d'une suspension interdit de declarer : un motif que `permanents-base.json` ne dit pas, ou le 200
 /// (conges payes).
-pub fn verifier_motif_de_suspension(code: MotifDeSuspension, qui: &str) -> R<ProprietesDeSuspension> {
+pub fn verifier_motif_de_suspension(code: MotifDeSuspension, qui: impl socle::forme::Citable) -> R<ProprietesDeSuspension> {
     let m = proprietes_du_motif(code, qui)?;
     if let Some(pourquoi) = &m.ne_se_declare_pas {
         return Err(socle::refus!(
@@ -632,7 +632,7 @@ pub fn suspendu_sans_remuneration(
         if !du_contrat(&imp, cle, numero, contrat_debut)? || !croise(&imp, periode)? {
             continue;
         }
-        let remunere = proprietes_du_motif(code, &cle.to_string())?.remunere;
+        let remunere = proprietes_du_motif(code, cle)?.remunere;
         if !remunere {
             siennes.push(imp);
         }
@@ -670,7 +670,7 @@ pub fn jours_de_conges_non_acquis(
         if !du_contrat(&imp, cle, numero, contrat_debut)? {
             continue;
         }
-        let acquiert = proprietes_du_motif(code, &cle.to_string())?.acquiert_conges;
+        let acquiert = proprietes_du_motif(code, cle)?.acquiert_conges;
         if acquiert {
             continue;
         }
@@ -708,7 +708,7 @@ pub fn anciennete_depuis(compagnie: &VariablesDeLaCompagnie, cle: &IdSalarie, de
         if imp.salarie() != cle {
             continue;
         }
-        let motif = proprietes_du_motif(code, &cle.to_string())?;
+        let motif = proprietes_du_motif(code, cle)?;
         if motif.remunere {
             continue;
         }
@@ -1038,7 +1038,7 @@ nomme cette absence. Rien n'est calcule.",
             arrets.extend(jours_d_absence);
             avert.push(info(format!(
                 "{} : arrêt de travail ({}) du {} au {} : {} ; la DSN de chaque mois qu'il traverse le déclare.",
-                qui,
+                qui.dit(),
                 libelle_du_motif(&motif),
                 premier.jj_mm_aaaa(),
                 dernier.jj_mm_aaaa(),
@@ -1053,7 +1053,7 @@ nomme cette absence. Rien n'est calcule.",
             if motif.remunere {
                 avert.push(info(format!(
                     "{} : absence ({}) du {} au {} : un congé rémunéré, rien n'est retiré du salaire ({}).",
-                    qui,
+                    qui.dit(),
                     libelle,
                     premier.jj_mm_aaaa(),
                     dernier.jj_mm_aaaa(),
@@ -1068,7 +1068,7 @@ nomme cette absence. Rien n'est calcule.",
                 sans_remuneration.extend(jours_d_absence);
                 avert.push(info(format!(
                     "{} : absence ({}) du {} au {} : {} ; la DSN de chaque mois qu'elle traverse la déclare.",
-                    qui,
+                    qui.dit(),
                     libelle,
                     premier.jj_mm_aaaa(),
                     dernier.jj_mm_aaaa(),

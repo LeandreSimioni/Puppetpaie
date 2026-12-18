@@ -1444,7 +1444,8 @@ fn plancher_du_jour(cx: &Cx, c: &Convention, cachets: &BTreeMap<RegleDeRubrique,
 pub(crate) fn avertissements(ctx: &Contexte, paie: &Paie) -> R<Vec<Avis>> {
     let avis = avec_cx(ctx, paie, |cx| {
         let idcc = cx.idcc;
-        let qui = crate::qui_de(cx.fiche)?;
+        let nom = crate::qui_de(cx.fiche)?;
+        let qui = nom.dit();
         let texte_source = cx.texte_de_la_grille()?;
         let mut avis = Vec::new();
         let journees = journees_de_la_carte(cx, paie)?;
@@ -1483,7 +1484,7 @@ pub(crate) fn avertissements(ctx: &Contexte, paie: &Paie) -> R<Vec<Avis>> {
                 Ok(_) => {}
                 Err(manque) => {
                     let lignes: Vec<String> = j.lignes.iter().filter_map(|i| paie.remuneration.get(*i)).map(|l| l.designation()).collect();
-                    avis.push(ne_se_compare_pas(cx, &qui, &format!("{}, journée du {}", lignes.join(", "), jour), manque));
+                    avis.push(ne_se_compare_pas(cx, qui, &format!("{}, journée du {}", lignes.join(", "), jour), manque));
                 }
             }
         }
@@ -1502,11 +1503,11 @@ pub(crate) fn avertissements(ctx: &Contexte, paie: &Paie) -> R<Vec<Avis>> {
             let p = match minimum_dans(cx, l, saisie)? {
                 Ok(Some(p)) => p,
                 Ok(None) => {
-                    avis.extend(sous_le_plancher_des_cachets(cx, &qui, l, &designation, saisie)?);
+                    avis.extend(sous_le_plancher_des_cachets(cx, qui, l, &designation, saisie)?);
                     continue;
                 }
                 Err(manque) => {
-                    avis.push(ne_se_compare_pas(cx, &qui, &designation, &manque));
+                    avis.push(ne_se_compare_pas(cx, qui, &designation, &manque));
                     continue;
                 }
             };
@@ -1573,7 +1574,8 @@ pub(crate) fn avertissements(ctx: &Contexte, paie: &Paie) -> R<Vec<Avis>> {
 /// regle.
 /// Une ligne qu'on ne rattache pas a sa saisie (`saisies_de`) n'a pas ses dates : rien.
 pub(crate) fn jours_chomes_de_droit_travailles(ctx: &Contexte, paie: &Paie) -> R<Vec<Avis>> {
-    let qui = crate::qui_de(&paie.salarie)?;
+    let nom = crate::qui_de(&paie.salarie)?;
+    let qui = nom.dit();
     let mut avis = Vec::new();
     for (l, saisie) in paie.remuneration.iter().zip(saisies_de(paie)) {
         let Some(saisie) = saisie else { continue };
@@ -1654,7 +1656,8 @@ pub(crate) fn jours_chomes_de_droit_travailles(ctx: &Contexte, paie: &Paie) -> R
 /// Les lignes visees portent des heures reellement faites (pas un forfait) ;
 /// la comparaison porte sur le total, pas sur un taux reconstitue.
 pub(crate) fn sous_le_smic(ctx: &Contexte, paie: &Paie) -> R<Vec<Avis>> {
-    let qui = crate::qui_de(&paie.salarie)?;
+    let nom = crate::qui_de(&paie.salarie)?;
+    let qui = nom.dit();
     let jour = paie.engagement.periode_payee()?.fin();
     let smic = ctx.smic(&jour)?;
     let mut avis = Vec::new();

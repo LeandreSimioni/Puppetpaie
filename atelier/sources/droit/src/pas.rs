@@ -696,7 +696,7 @@ pub fn diagnostic(ctx: &Contexte, cles: Option<&[IdSalarie]>, le: Option<Jour>, 
 pub fn avertissements(ctx: &Contexte, cles: Option<&[IdSalarie]>, le: Option<Jour>, mois: Option<Mois>) -> R<Vec<String>> {
     let mut lignes = Vec::new();
     for s in diagnostic(ctx, cles, le, mois)? {
-        let mut ligne = format!("{} : ", ctx.nomme(&s.salarie));
+        let mut ligne = format!("{} : ", ctx.nomme(&s.salarie).dit());
         ligne += &match s.situation {
             SituationDuTaux::Valide => continue,
             SituationDuTaux::Perime => {

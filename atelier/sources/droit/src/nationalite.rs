@@ -90,15 +90,15 @@ pub struct Nationalite {
     pub code: Option<CodeNationalite>,
     pub pays: Option<CodePays>,
     pub hors: Option<String>,
-    pub qui: String,
+    pub qui: socle::texte::NomDePersonne,
 }
 
 impl Nationalite {
-    pub fn nouvelle(code: Option<CodeNationalite>, pays: Option<CodePays>, hors: Option<&str>, qui: Option<String>) -> Nationalite {
+    pub fn nouvelle(code: Option<CodeNationalite>, pays: Option<CodePays>, hors: Option<&str>, qui: Option<socle::texte::NomDePersonne>) -> Nationalite {
         let hors = hors.map(str::trim).filter(|t| !t.is_empty()).map(str::to_string);
         let qui = match qui {
             Some(nomme) => nomme,
-            None => "ce salarié".to_string(),
+            None => socle::texte::NomDePersonne::de("ce salarié"),
         };
         Nationalite { code, pays, hors, qui }
     }

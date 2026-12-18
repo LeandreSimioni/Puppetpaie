@@ -83,7 +83,7 @@ fn heures_par_jour(ctx: &Contexte, lignes: &[LignePaie]) -> R<BTreeMap<Jour, Heu
 }
 
 /// LE REFUS : un jour de plus de 24 heures dans l'engagement `e` de `qui`. `None` quand il n'y en a pas.
-pub fn plus_d_une_journee(ctx: &Contexte, lignes: &[LignePaie], qui: &str) -> R<Option<socle::forme::PhraseQuiCite>> {
+pub fn plus_d_une_journee(ctx: &Contexte, lignes: &[LignePaie], qui: &socle::texte::NomDePersonne) -> R<Option<socle::forme::PhraseQuiCite>> {
     let trop: Vec<(Jour, Heures)> = heures_par_jour(ctx, lignes)?.into_iter().filter(|(_, h)| *h > JOURNEE).collect();
     let Some((j, h)) = trop.first() else { return Ok(None) };
     Ok(Some(

@@ -110,6 +110,7 @@ pub fn ecritures_du_mois(ctx: &Contexte, compagnie: &engagement::variables::Vari
     let mut ecarts: Vec<(String, PartsDuJournal)> = Vec::new();
     for p in &paies {
         let nom = crate::tableaux_export::qui_souple(p.salarie());
+        let nom = nom.dit();
         let etiquette = p.ecart().map(|e| format!("écart — {}, {}", e.mois_origine.libelle(socle::mois::Graphie::Accentuee), nom));
         match de_la_paie(ctx, plan, p, &orgs) {
             Ok(parts) => match etiquette {
@@ -299,7 +300,7 @@ impl PartsDuJournal {
 fn de_la_paie(ctx: &Contexte, plan: &Plan, p: &engagement::etats::PaieDuMois, orgs: &droit::organismes::Organismes) -> R<PartsDuJournal> {
     let zero = Montant::ZERO;
     // Le salarie, tel que ses lignes le nomment (son nom est exige).
-    let qui = crate::tableaux_export::qui(p.salarie())?;
+    let qui = crate::tableaux_export::qui(p.salarie())?.dit().to_string();
     // LE PRELEVEMENT A LA SOURCE : celui du bulletin (`prelevement::des_paies`, la meme lecture, la meme position), retenu sur
     // le net et du a la DGFiP (compte 4421 « Prelevements a la source (Impot sur le revenu) » du plan
     // comptable general, atelier/reference/sources/plan-comptable-general/LISEZ-MOI.md), tel que la paie le porte. Le PAS d'un

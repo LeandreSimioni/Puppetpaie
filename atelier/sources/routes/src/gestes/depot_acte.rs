@@ -1047,8 +1047,8 @@ pub(crate) fn preparer_les_demandes(ctx: &Contexte, mois: Mois, paies: R<Vec<eng
     let mut par_raison: Vec<(String, Vec<String>)> = Vec::new();
     for l in &ecartees {
         match par_raison.iter_mut().find(|(r, _)| *r == l.pourquoi_pas) {
-            Some((_, v)) => v.push(ctx.nomme(&l.salarie)),
-            None => par_raison.push((l.pourquoi_pas.clone(), vec![ctx.nomme(&l.salarie)])),
+            Some((_, v)) => v.push(ctx.nomme(&l.salarie).dit().to_string()),
+            None => par_raison.push((l.pourquoi_pas.clone(), vec![ctx.nomme(&l.salarie).dit().to_string()])),
         }
     }
     s.dit = par_raison.iter().map(|(r, v)| format!("Taux de PAS non demandé pour {} : {}.", noms(v), r)).collect();
@@ -1062,7 +1062,7 @@ pub(crate) fn preparer_les_demandes(ctx: &Contexte, mois: Mois, paies: R<Vec<eng
     })
     .and_then(|f| ad::noter(ctx, &f).map(|_| f.into_iter().map(|(chemin, _)| chemin).collect::<Vec<PathBuf>>()));
     match ecrits {
-        Ok(fichiers) => s.restantes = retenues.into_iter().zip(fichiers).zip(marques).map(|((ligne, fichier), en_cours)| DemandeEcrite { qui: ctx.nomme(&ligne.salarie), ligne, fichier, _en_cours: en_cours }).collect(),
+        Ok(fichiers) => s.restantes = retenues.into_iter().zip(fichiers).zip(marques).map(|((ligne, fichier), en_cours)| DemandeEcrite { qui: ctx.nomme(&ligne.salarie).dit().to_string(), ligne, fichier, _en_cours: en_cours }).collect(),
         Err(e) => {
             for l in &retenues {
                 noter_la_demande_restee(&ctx.racine, mode, Some(&l.salarie), mois, e.phrase.masquee(), Some(&e.ne));

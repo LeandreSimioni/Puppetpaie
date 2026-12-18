@@ -241,7 +241,7 @@ fn recapitulatif_dsn(ctx: &Contexte, compagnie: &engagement::variables::Variable
         }
         let p = &liste[par_numero[cle]];
         let n = &cle.1;
-        let nom = p.salarie.nomme();
+        let nom = p.salarie.nomme().map(|n| n.dit().to_string());
         let dit = match &nom {
             Some(x) => format!("{} — contrat {}, du {}", x, n, p.engagement.contrat().debut().jj_mm_aaaa()),
             None => format!("Contrat {}, du {}", n, p.engagement.contrat().debut().jj_mm_aaaa()),

@@ -679,7 +679,7 @@ impl CarteValide {
     /// LA CARTE DU MOIS `c`, VALIDE : sa nature dite, chaque case obligatoire remplie, aucune case que sa nature n'a pas.
     /// Le refus nomme chaque case a remplir (`A_REMPLIR`), ou chaque case a retirer ; `qui` : le salarie qu'il nomme. Ce
     /// que la vue deduit (`Groupe::Deduit`) et ce qu'elle dit de l'engagement ecrit (`Groupe::Vue`) ne sont pas des cases.
-    pub fn depuis(c: &Carte, qui: &str) -> R<CarteValide> {
+    pub fn depuis(c: &Carte, qui: &socle::texte::NomDePersonne) -> R<CarteValide> {
         let nature = CarteValide::verifiee(c, qui, None)?;
         let nat = nature.proprietes()?;
         let manquante = || crate::a_finir(socle::cite!("{}{}({})", qui, socle::forme::Mot(A_REMPLIR), nat.libelle));
@@ -704,7 +704,7 @@ impl CarteValide {
     /// LA NATURE DE LA CARTE `c`, CONTROLEE : sa nature dite, son motif de recours un de ceux qu'elle offre, aucune case
     /// que sa nature n'a pas, chaque case obligatoire remplie, sauf `sauf` (la seule que la comparaison d'une paie
     /// importee laisse vide : `CarteLue::depuis`). Le refus nomme chaque case a remplir ou a retirer.
-    fn verifiee(c: &Carte, qui: &str, sauf: Option<Champ>) -> R<NatureDeContrat> {
+    fn verifiee(c: &Carte, qui: &socle::texte::NomDePersonne, sauf: Option<Champ>) -> R<NatureDeContrat> {
         let Some(nature) = c.nature else {
             return Err(crate::a_finir(socle::cite!("{}{}", qui, socle::forme::Mot(crate::PAS_DE_NATURE))));
         };
@@ -777,7 +777,7 @@ pub(crate) enum CarteLue {
 
 impl CarteLue {
     /// La carte `c` telle que `lecture` la lit ; `qui` : le salarie que le refus nomme.
-    pub(crate) fn depuis(c: &Carte, qui: &str, lecture: crate::LectureDesCartes<'_>) -> R<CarteLue> {
+    pub(crate) fn depuis(c: &Carte, qui: &socle::texte::NomDePersonne, lecture: crate::LectureDesCartes<'_>) -> R<CarteLue> {
         match lecture {
             crate::LectureDesCartes::Comparaison(preuve) if c.nature == Some(NatureDeContrat::CdduSpectacle) && c.spectacle.is_none() => {
                 CarteValide::verifiee(c, qui, Some(Champ::Spectacle))?;
@@ -840,7 +840,7 @@ impl Brouillon {
     /// LE BROUILLON QUE LA CARTE `c` ECRIT (la vue d'un mois d'un engagement en saisie, `stock::Objet::vue`) : sa nature
     /// dite, et aucune case que sa nature n'a pas (le refus les nomme). Ce que la vue deduit (`Groupe::Deduit`) et ce
     /// qu'elle dit de l'engagement ecrit (`Groupe::Vue`) ne sont pas des cases. `qui` : le salarie que le refus nomme.
-    pub fn de_la_carte(c: &Carte, qui: &str) -> R<Brouillon> {
+    pub fn de_la_carte(c: &Carte, qui: &socle::texte::NomDePersonne) -> R<Brouillon> {
         let Some(n) = c.nature else {
             return Err(crate::a_finir(socle::cite!("{}{}", qui, socle::forme::Mot(crate::PAS_DE_NATURE))));
         };
@@ -882,7 +882,7 @@ impl Brouillon {
     /// l'ancienne disparaissent, celles propres a la nouvelle naissent vides, et une case des deux (le salarie, le metier,
     /// les bornes, les lignes...) garde ce qu'elle dit : c'est la meme case, et l'ecran la montre telle quelle. Refus :
     /// une case que sa nature n'a pas, un motif de recours que sa nature n'offre pas ; rien ne change.
-    pub fn changer(&mut self, ch: Changement, qui: &str) -> R<()> {
+    pub fn changer(&mut self, ch: Changement, qui: &socle::texte::NomDePersonne) -> R<()> {
         let mut c = self.en_carte();
         if let Changement::Nature(n) = ch {
             let mut neuve = Carte { nature: Some(n), metier_cree: c.metier_cree.clone(), ..Carte::default() };
@@ -1026,7 +1026,7 @@ impl Brouillon {
     /// celui du metier dans sa grille (Leandre, 04/12/2026 : « oui pour le niveau »). Le metier est lie a l'engagement, pas
     /// a la personne : il se change sur la carte. Un pre-remplissage ne refuse rien : un niveau qui n'est plus un choix
     /// laisse la case vide ; seul le disque qui refuse remonte. `qui` : le salarie que la carte nomme.
-    pub fn preremplir_le_metier(&mut self, ctx: &droit::contexte::Contexte, mois: socle::mois::Mois, metier: droit::emplois::CodeEmploi, niveau: Option<droit::minima::CleDeGrille>, qui: &str) -> R<()> {
+    pub fn preremplir_le_metier(&mut self, ctx: &droit::contexte::Contexte, mois: socle::mois::Mois, metier: droit::emplois::CodeEmploi, niveau: Option<droit::minima::CleDeGrille>, qui: &socle::texte::NomDePersonne) -> R<()> {
         let nature = self.nature();
         let Brouillon::CdduSpectacle(b) = self else { return Ok(()) };
         if b.salarie.is_none() || b.metier.is_some() {
@@ -1055,7 +1055,7 @@ impl Brouillon {
     /// une ligne qui porte encore la rubrique proposee avant, et rien d'autre que ses jours, prend la rubrique proposee
     /// apres, avec ses jours. Une ligne dont on a choisi la rubrique (une autre que celle proposee), ou dans laquelle on a
     /// saisi autre chose que ses jours, ne bouge pas. `qui` : le salarie que le refus nomme.
-    pub fn avec_les_lignes_qui_suivent(&self, ctx: &droit::contexte::Contexte, mois: socle::mois::Mois, avant: &Carte, qui: &str) -> R<Brouillon> {
+    pub fn avec_les_lignes_qui_suivent(&self, ctx: &droit::contexte::Contexte, mois: socle::mois::Mois, avant: &Carte, qui: &socle::texte::NomDePersonne) -> R<Brouillon> {
         let jour = mois.premier_jour();
         let mut carte = self.en_carte();
         let Some(lignes) = carte.lignes.take() else { return Ok(self.clone()) };
@@ -1084,7 +1084,7 @@ impl Brouillon {
 /// rubrique `ancienne` (`LigneDonnee::neuve`) portant ses seuls jours, sans quantite (rangee comme toute ligne,
 /// `ligne::ranger`) ; sinon `None`, et `l` reste telle qu'elle est. Une rubrique `nouvelle` qui ne compte pas de jours ne
 /// prend pas une ligne qui en a : `None`.
-fn ligne_qui_suit(catalogues: &droit::catalogue::Catalogues, mois: socle::mois::Mois, l: &LignePaie, ancienne: &droit::catalogue::CodeDeRubrique, nouvelle: &droit::catalogue::CodeDeRubrique, qui: &str) -> R<Option<LignePaie>> {
+fn ligne_qui_suit(catalogues: &droit::catalogue::Catalogues, mois: socle::mois::Mois, l: &LignePaie, ancienne: &droit::catalogue::CodeDeRubrique, nouvelle: &droit::catalogue::CodeDeRubrique, qui: &socle::texte::NomDePersonne) -> R<Option<LignePaie>> {
     if l.rubrique() != ancienne {
         return Ok(None);
     }
@@ -1230,7 +1230,7 @@ pub type LignesNeuves<'a> = dyn Fn(&Carte, &droit::catalogue::CodeDeRubrique) ->
 impl GesteDeLigne {
     /// Les lignes de la carte `c` une fois ce geste fait, telles qu'elles se donnent (`LignePaie::donnee`) ; `neuve` :
     /// ce qu'une ligne neuve prend. Un rang que la carte n'a pas se refuse en le disant ; `qui` : le salarie qu'il nomme.
-    fn faire(self, ctx: &droit::contexte::Contexte, mois: socle::mois::Mois, c: &Carte, neuve: &LignesNeuves, qui: &str) -> R<Vec<LigneDonnee>> {
+    fn faire(self, ctx: &droit::contexte::Contexte, mois: socle::mois::Mois, c: &Carte, neuve: &LignesNeuves, qui: &socle::texte::NomDePersonne) -> R<Vec<LigneDonnee>> {
         let regles = ctx.lu.regles()?;
         let mut lignes: Vec<Option<LigneDonnee>> = c.lignes.iter().flatten().map(|l| l.donnee(&regles.de(l.rubrique()))).collect();
         let rang = |r: crate::ligne::RangDeLigne, n: usize| -> R<usize> {
@@ -1628,7 +1628,7 @@ impl Changements {
         b: &mut Brouillon,
         metiers: &MetiersDeLaCompagnie,
         neuve: &LignesNeuves,
-        qui: impl Fn(&Brouillon) -> String,
+        qui: impl Fn(&Brouillon) -> socle::texte::NomDePersonne,
     ) -> R<()> {
         let avant = b.en_carte();
         let debut = self.debut_une_fois_changee(&avant);
@@ -1640,7 +1640,7 @@ impl Changements {
                 changements.push(Changement::Lignes(Some(l.iter().filter_map(|x| x.donnee(&regles.de(x.rubrique()))).collect())));
             }
         }
-        let ranger = |l: Vec<LigneDonnee>, q: &str| ctx.lu.catalogues().and_then(|c| crate::ligne::ranger_a_leur_mois(c, &stock, mois, debut, l, q));
+        let ranger = |l: Vec<LigneDonnee>, q: &socle::texte::NomDePersonne| ctx.lu.catalogues().and_then(|c| crate::ligne::ranger_a_leur_mois(c, &stock, mois, debut, l, q));
         Changements(changements).appliquer_par(ctx, mois, ecrit, b, metiers, neuve, qui, &ranger)
     }
 
@@ -1665,8 +1665,8 @@ impl Changements {
         b: &mut Brouillon,
         metiers: &MetiersDeLaCompagnie,
         neuve: &LignesNeuves,
-        qui: impl Fn(&Brouillon) -> String,
-        ranger: &dyn Fn(Vec<LigneDonnee>, &str) -> R<Vec<LignePaie>>,
+        qui: impl Fn(&Brouillon) -> socle::texte::NomDePersonne,
+        ranger: &dyn Fn(Vec<LigneDonnee>, &socle::texte::NomDePersonne) -> R<Vec<LignePaie>>,
     ) -> R<()> {
         let mut essai = b.clone();
         let avant = b.en_carte();
@@ -1746,7 +1746,7 @@ fn la_fin_que_le_motif_ecrit(
     fin_envoyee: bool,
     mois: socle::mois::Mois,
     ecrit: Option<&crate::stock::Objet>,
-    qui: &impl Fn(&Brouillon) -> String,
+    qui: &impl Fn(&Brouillon) -> socle::texte::NomDePersonne,
 ) -> R<()> {
     let nat = b.nature().proprietes()?;
     if nat.duree_indeterminee || nat.mensuelle() || fin_envoyee {
@@ -1785,7 +1785,7 @@ fn la_fin_que_le_motif_ecrit(
 /// que ce changement ecrit (la fin ou le motif changent, `avant` : la carte avant lui) apres le mois `mois` de la carte se
 /// refuse en la nommant, et rien n'est ecrit. Les jours joues d'un autre mois apres elle se refusent juste apres, sur
 /// l'engagement ecrit (`stock::refuser_une_rupture_avant_des_jours_joues`).
-fn la_rupture_se_dit_le_mois_de_sa_fin(b: &Brouillon, avant: &Carte, mois: socle::mois::Mois, qui: &impl Fn(&Brouillon) -> String) -> R<()> {
+fn la_rupture_se_dit_le_mois_de_sa_fin(b: &Brouillon, avant: &Carte, mois: socle::mois::Mois, qui: &impl Fn(&Brouillon) -> socle::texte::NomDePersonne) -> R<()> {
     let nat = b.nature().proprietes()?;
     if nat.duree_indeterminee || nat.mensuelle() {
         return Ok(());
@@ -1811,7 +1811,7 @@ fn la_rupture_se_dit_le_mois_de_sa_fin(b: &Brouillon, avant: &Carte, mois: socle
 /// motif de rupture et une fin, et que ce changement ecrit l'un ou l'autre (`avant` : la carte avant lui) ; une fin tapee
 /// sans motif garde le planning, et l'engagement refuse un planning qui depasse sa fin. Les jours joues ne bougent
 /// jamais : une fin avant un jour joue se refuse en le nommant (`Engagement::nouveau`).
-fn sans_le_planning_d_apres_la_rupture(b: &mut Brouillon, avant: &Carte, qui: &impl Fn(&Brouillon) -> String) -> R<()> {
+fn sans_le_planning_d_apres_la_rupture(b: &mut Brouillon, avant: &Carte, qui: &impl Fn(&Brouillon) -> socle::texte::NomDePersonne) -> R<()> {
     let mut c = b.en_carte();
     let (Some(_), Some(fin)) = (c.motif_rupture, c.fin) else { return Ok(()) };
     if c.fin == avant.fin && c.motif_rupture == avant.motif_rupture {
@@ -1842,7 +1842,7 @@ fn sans_le_planning_d_apres_la_rupture(b: &mut Brouillon, avant: &Carte, qui: &i
 /// (`minima::niveaux_a_dire`), pour son metier, sinon celui de la fiche de son salarie, comme la carte rendue le lit. Un
 /// autre se refuse en nommant la case et ses choix ; `qui` : le salarie que le refus nomme, `nature` : celle de la carte.
 /// `false` : la carte n'ouvre plus la case (aucun choix) et le niveau n'est pas `dit` a l'instant ; il est a effacer.
-fn niveau_parmi_les_choix(ctx: &droit::contexte::Contexte, mois: socle::mois::Mois, nature: NatureDeContrat, c: &Carte, qui: &str, dit: bool) -> R<bool> {
+fn niveau_parmi_les_choix(ctx: &droit::contexte::Contexte, mois: socle::mois::Mois, nature: NatureDeContrat, c: &Carte, qui: &socle::texte::NomDePersonne, dit: bool) -> R<bool> {
     let Some(niveau) = &c.niveau else { return Ok(true) };
     let salarie = c.salarie.as_ref().map(|s| ctx.fiche_de(s)).transpose()?;
     // Le metier de la carte tel que l'engagement l'a choisi (`Carte::metier_lu`), sinon celui que nomme le code declare
@@ -1878,7 +1878,7 @@ fn niveau_parmi_les_choix(ctx: &droit::contexte::Contexte, mois: socle::mois::Mo
 
 /// Le brouillon `b`, sans les faits de la fin que son motif n'appelle pas (`Changements::appliquer`). `qui` : le salarie
 /// que le refus nomme.
-fn sans_les_faits_que_le_motif_n_a_pas(b: &mut Brouillon, qui: &impl Fn(&Brouillon) -> String) -> R<()> {
+fn sans_les_faits_que_le_motif_n_a_pas(b: &mut Brouillon, qui: &impl Fn(&Brouillon) -> socle::texte::NomDePersonne) -> R<()> {
     let nat = b.nature().proprietes()?;
     let mut c = b.en_carte();
     let faits = droit::permanents::faits_de_rupture(&nat, c.motif_rupture)?;

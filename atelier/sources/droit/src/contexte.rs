@@ -1598,7 +1598,7 @@ impl Contexte {
         let champs = fiche_du_mois(brute, jour);
         if champs.est_vide() {
             // Ce qui manque est la date de sa fiche, qu'aucune case ne porte : le refus mene a la fiche.
-            let ou = crate::fiche::OuRemplir::Salarie { cle: id.clone(), nom: self.nomme(cle) };
+            let ou = crate::fiche::OuRemplir::Salarie { cle: id.clone(), nom: self.nomme(cle).dit().to_string() };
             return Err(crate::fiche::CaseARemplir::page(ou).refus(
                 socle::echec::Classe::Manque,
                 socle::cite!(
@@ -2043,10 +2043,10 @@ PSS_H_METROP).",
 
     /// Le salarie de cette cle tel que l'ecran le nomme (`socle::texte::salarie_nomme` : « NOM Prénom ») ; la cle sans
     /// fiche.
-    pub fn nomme(&self, cle: &IdSalarie) -> String {
+    pub fn nomme(&self, cle: &IdSalarie) -> socle::texte::NomDePersonne {
         match self.salaries.get(cle).and_then(|f| f.nomme()) {
             Some(nom) => nom,
-            None => cle.to_string(),
+            None => socle::texte::NomDePersonne::de(cle.to_string()),
         }
     }
 

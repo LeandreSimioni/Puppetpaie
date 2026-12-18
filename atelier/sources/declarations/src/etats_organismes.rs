@@ -171,7 +171,7 @@ pub fn cotisations_par_organisme(ctx: &Contexte, d: &Demande) -> R<Tableau> {
                 // Une panne n'est pas le refus d'une paie : elle remonte avec sa classe.
                 Err(e) if !e.dit_un_manque() => return Err(e),
                 Err(e) => {
-                    avert.push(format!("{}, {} : {}", libelle_mois(m), qui(paie.salarie())?, e.phrase.dite_ici()));
+                    avert.push(format!("{}, {} : {}", libelle_mois(m), qui(paie.salarie())?.dit(), e.phrase.dite_ici()));
                     continue;
                 }
             };
@@ -193,7 +193,7 @@ pub fn cotisations_par_organisme(ctx: &Contexte, d: &Demande) -> R<Tableau> {
                             avert.push(format!(
                                 "{}, {} : la réduction générale ({}) ne tombe pas sur la somme de ses parts ({}).",
                                 libelle_mois(m),
-                                qui(paie.salarie())?,
+                                qui(paie.salarie())?.dit(),
                                 socle::grandeurs::ecrit::texte::dit(calculee),
                                 socle::grandeurs::ecrit::texte::dit(reparti)
                             ));

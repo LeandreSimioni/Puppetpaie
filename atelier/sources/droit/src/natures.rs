@@ -318,7 +318,14 @@ macro_rules! codes_fermes {
         }
     };
 
-    ($(#[$a:meta])* $nom:ident, $quoi:literal, $rubrique:literal {
+    (@citation $code:expr, masque) => {
+        socle::forme::Citation::masquee($code)
+    };
+    (@citation $code:expr $(,)?) => {
+        socle::forme::Citation::en_clair($code)
+    };
+
+    ($(#[$a:meta])* $nom:ident, $quoi:literal, $rubrique:literal $([$masque:ident])? {
         $( $(#[$va:meta])* $v:ident = $code:literal $(depuis $depuis:ident)? $(jusqu_a $jusqu:ident)?, )*
     }) => {
         $(#[$a])*
@@ -388,10 +395,10 @@ macro_rules! codes_fermes {
             }
         }
 
-        /// Un code d'une liste fermee de la norme : en clair.
+        /// Un code d'une liste fermee de la norme : en clair, sauf `[masque]` (le motif d'un arret, une donnee de sante).
         impl socle::forme::Citable for $nom {
             fn citation(&self) -> socle::forme::Citation {
-                socle::forme::Citation::en_clair(self.code())
+                $crate::codes_fermes!(@citation self.code(), $($masque)?)
             }
         }
 
@@ -1801,7 +1808,7 @@ impl Nature {
     /// Le refus d'un motif de recours saisi (`S21.G00.40.021`) que cette nature n'accepte pas, ou `None` : la nature en
     /// propose une partie (`valeurs` de `contrats-base.json`). Une nature sans liste (le CDDU, qui fixe le sien ; le CDI)
     /// n'est pas controlee.
-    pub fn motif_recours_refuse(&self, motif: MotifDeRecours, qui: &str) -> Option<socle::forme::PhraseQuiCite> {
+    pub fn motif_recours_refuse(&self, motif: MotifDeRecours, qui: impl socle::forme::Citable) -> Option<socle::forme::PhraseQuiCite> {
         let motifs = match self.motifs_recours() {
             Some(m) if !m.is_empty() && !m.iter().any(|m| m.code == motif) => m,
             _ => return None,

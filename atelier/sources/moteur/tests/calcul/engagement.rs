@@ -54,6 +54,7 @@ fn les_engagements_fabriques_et_leurs_refus() {
     let mut refus = 0;
     for c in directs.as_array_mut().unwrap() {
         let qui = c["kwargs"]["salarie"].as_str().filter(|s| !s.trim().is_empty()).unwrap_or("Cet engagement").to_string();
+        let qui = socle::texte::NomDePersonne::de(qui);
         // Un cas ne dit que ce qui le distingue : l'engagement a fabriquer porte chaque cle, `null` (ou sans jours) ailleurs.
         let mut charge = socle::ecriture::en_valeur(&engagement::Assemble::default());
         for (k, v) in c["kwargs"].as_object().unwrap() {

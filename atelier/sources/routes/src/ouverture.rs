@@ -789,7 +789,7 @@ fn configuration(ctx: &Contexte) -> R<ConfigurationDeLaPage> {
     let autres = ctx.etablissements_dits();
     let employeur = droit::fiche::ChampsEntreprise { etablissements: (!autres.is_empty()).then_some(autres), ..ctx.entreprise.clone() };
     // La compagnie se nomme comme sa fiche la montre (comblee : son nom d'affichage se deduit de sa raison sociale).
-    let nom = comblee::<droit::fiche::FicheEntrepriseDatee>(&<droit::fiche::FicheEntrepriseDatee as SorteDeFiche>::retenue(employeur.clone()))?.nommee().map(str::to_string);
+    let nom = comblee::<droit::fiche::FicheEntrepriseDatee>(&<droit::fiche::FicheEntrepriseDatee as SorteDeFiche>::retenue(employeur.clone()))?.nommee().map(|n| n.dit().to_string());
     let mut erreurs = erreurs_de::<droit::fiche::FicheEntrepriseDatee>(ctx, &(), employeur)?;
     for (k, v) in ctx.salaries.iter() {
         erreurs += erreurs_de::<droit::fiche::FicheSalarieDatee>(ctx, k, v.champs.clone())?;
@@ -1360,7 +1360,7 @@ pub(crate) fn choix_des_fiches(ctx: &Contexte) -> R<BTreeMap<&'static str, Vec<C
     use engagement::saisie::Champ;
     let mut cles: Vec<&IdSalarie> = ctx.salaries_actifs();
     cles.sort();
-    let salaries: Vec<Choix> = cles.into_iter().map(|k| Choix::de(k, ctx.nomme(k))).collect();
+    let salaries: Vec<Choix> = cles.into_iter().map(|k| Choix::de(k, ctx.nomme(k).dit())).collect();
     let spectacles = ctx
         .spectacles_actifs()
         .into_iter()

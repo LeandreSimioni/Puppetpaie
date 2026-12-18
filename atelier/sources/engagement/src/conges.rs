@@ -41,7 +41,7 @@ const ABSENCE_CONGES_PAYES: CodeDeRubrique = CodeDeRubrique::du_moteur("absence_
 // ------------------------------------------------------------ les aides
 
 /// Le salarie que nomme en tete ce que le moteur dit d'un engagement paye au mois (`crate::salarie_nomme`).
-pub(crate) fn qui(ctx: &Contexte, e: &Carte) -> String {
+pub(crate) fn qui(ctx: &Contexte, e: &Carte) -> socle::texte::NomDePersonne {
     crate::salarie_nomme(ctx, e.salarie.as_ref())
 }
 
@@ -880,7 +880,7 @@ pub(crate) fn kilometres_des_mois_anterieurs(ctx: &Contexte, v: &VariablesDUnePa
     let mut annee = droit::kilometrique::KilometresDeLAnnee::default();
     let manque = |phrase: socle::forme::PhraseQuiCite| socle::echec::erreur(socle::echec::Classe::Manque, phrase);
     let le_mois = |m: Mois| m.libelle(socle::mois::Graphie::Accentuee);
-    let vehicule_au = |jour: Jour, m: Mois| vehicule_d_une_ligne_payee(ctx, cle, &cle.to_string(), jour, m);
+    let vehicule_au = |jour: Jour, m: Mois| vehicule_d_une_ligne_payee(ctx, cle, cle, jour, m);
     let regles = ctx.lu.regles()?;
     let kilometrique = |c: &droit::catalogue::CodeDeRubrique| regles.de(c) == crate::INDEMNITE_KILOMETRIQUE;
     for m in mois.annee().les_mois().into_iter().filter(|m| *m < mois) {
@@ -933,7 +933,7 @@ dire ses kilomètres : le logiciel ne sait pas combien l'année en compte déjà
 /// `cle` tel que la phrase le nomme) : celui que la fiche du salarie dit ce jour-la. Ses kilometres comptent pour les
 /// lignes qui suivent (`droit::kilometrique::KilometresDeLAnnee`). Une fiche datee d'apres ne le dit pas : le refus
 /// (`Classe::Manque`) dit la date de la modification a faire.
-pub(crate) fn vehicule_d_une_ligne_payee(ctx: &Contexte, cle: &IdSalarie, qui: &str, jour: Jour, m: Mois) -> R<droit::kilometrique::Vehicule> {
+pub(crate) fn vehicule_d_une_ligne_payee(ctx: &Contexte, cle: &IdSalarie, qui: impl socle::forme::Citable, jour: Jour, m: Mois) -> R<droit::kilometrique::Vehicule> {
     let fiche = ctx.salarie_au(cle, &jour)?;
     droit::kilometrique::Vehicule::de_la_fiche(&fiche.champs, cle, &ctx.nomme(cle)).map_err(|e| {
         e.reformuler(|phrase| {
@@ -1330,7 +1330,7 @@ pub(crate) fn lignes_du_mois(
         let quoi = if presence != du_mois { "mois incomplet" } else { "mois payé en partie" };
         avert.push(info(format!(
             "{} : {}, du {} au {} : {}.",
-            qui(ctx, e),
+            qui(ctx, e).dit(),
             quoi,
             presence.debut().jj_mm_aaaa(),
             presence.fin().jj_mm_aaaa(),
@@ -1383,7 +1383,7 @@ pub(crate) fn lignes_du_mois(
             "{} : {} jour(s) ouvrable(s) de conges. Indemnite retenue : {} \
              ({}) -- le dixieme donnait {}, le maintien {} (L3141-24). \
              Solde apres ce mois : {} jours.",
-            qui(ctx, e),
+            qui(ctx, e).dit(),
             sans_zero::dit(pris),
             euros(ind.retenu),
             ind.regle,
@@ -1396,7 +1396,7 @@ pub(crate) fn lignes_du_mois(
                 "{} : {} jours de conges pris pour un solde de {}. Le \
                  logiciel ne refuse pas -- une avance sur conges se decide --, \
                  mais le compteur passera en negatif.",
-                qui(ctx, e),
+                qui(ctx, e).dit(),
                 sans_zero::dit(pris),
                 jours_dits(cpt.solde())
             )));
@@ -1521,7 +1521,7 @@ pub(crate) fn lignes_du_mois(
         avert.push(info(format!(
             "{} : prime d'ancienneté {} % ({} an(s) de présence) du salaire \
              conventionnel de {}{} = {}{} -- {}.",
-            qui(ctx, e),
+            qui(ctx, e).dit(),
             virgule(pourcentage),
             pa.annees.ans_revolus_dits(),
             euros(base_conv),
@@ -1627,7 +1627,7 @@ fn avertir_feries(ctx: &Contexte, e: &Carte, presence: &Periode) -> R<Vec<Avis>>
         out.push(info(format!(
             "{} : {} ferie(s) chome(s) dans ce mois, retire(s) du decompte \
              des jours ouvrables -- {}.",
-            qui,
+            qui.dit(),
             chomes.len(),
             liste(&chomes).iter().map(|(j, n)| format!("{} le {}", n, j)).collect::<Vec<_>>().join(", ")
         )));
@@ -1639,7 +1639,7 @@ fn avertir_feries(ctx: &Contexte, e: &Carte, presence: &Periode) -> R<Vec<Avis>>
              la fiche Employeur ne dit pas quels jours feries la compagnie \
              chome. A regler une fois pour toutes : Configuration › \
              Employeur, « Jours feries chomes ».",
-            qui,
+            qui.dit(),
             liste(&restants).iter().map(|(j, n)| format!("{} ({})", n, j)).collect::<Vec<_>>().join(", ")
         )));
     }

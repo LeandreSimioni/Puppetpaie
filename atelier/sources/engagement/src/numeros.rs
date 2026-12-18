@@ -252,8 +252,11 @@ pub fn numero_dit(numero: Option<impl std::fmt::Display>, avant: &str, apres: &s
 
 /// Le contrat d'un salarie dans un message : « le contrat VA5.26.01 de VARENNE », « le contrat de VARENNE » tant qu'il n'a
 /// pas de numero.
-pub fn le_contrat(numero: Option<&NumeroContrat>, salarie: &IdSalarie) -> String {
-    numero_dit(numero, "le contrat ", &format!(" de {}", salarie), &format!("le contrat de {}", salarie))
+pub fn le_contrat(numero: Option<&NumeroContrat>, salarie: &IdSalarie) -> socle::forme::PhraseQuiCite {
+    match numero {
+        Some(n) => socle::cite!("le contrat {} de {}", n, salarie),
+        None => socle::cite!("le contrat de {}", salarie),
+    }
 }
 
 /// LES NUMEROS DEJA PRIS d'une annee (`pris`) : le plus haut que chaque salarie a pris cette annee (la cle de sa fiche),
@@ -397,7 +400,7 @@ pub(crate) fn porteur(ctx: &Contexte, place: Option<stock::PlaceEcrite>, carte: 
 
 /// LE REFUS D'UN NUMERO `n` DEJA PRIS par l'engagement `autre` (`porteur`), pour la carte de `qui` : le meme a
 /// l'enregistrement de la case et a la validation.
-pub(crate) fn deja_pris(ctx: &Contexte, qui: &str, n: &NumeroContrat, autre: &Objet) -> socle::echec::Echec {
+pub(crate) fn deja_pris(ctx: &Contexte, qui: &socle::texte::NomDePersonne, n: &NumeroContrat, autre: &Objet) -> socle::echec::Echec {
     socle::refus!(
         "{} : le n° {} est déjà pris par {}. Saisissez un autre numéro, ou videz la case : le logiciel en donne un. Rien n'est écrit.",
         qui,

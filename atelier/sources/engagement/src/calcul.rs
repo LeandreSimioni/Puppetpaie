@@ -859,7 +859,7 @@ pub(crate) struct CasesDeLaDfs {
     pub(crate) profession: Option<droit::fiche::ProfessionDfs>,
     pub(crate) accord: Option<AccordDfs>,
     pub(crate) option: Option<OptionDfs>,
-    pub(crate) qui: Option<String>,
+    pub(crate) qui: Option<socle::texte::NomDePersonne>,
 }
 
 impl CasesDeLaDfs {
@@ -997,7 +997,7 @@ fn dfs_applicable(
 ) -> R<Montant> {
     let qui = eng.qui();
     if nat.mensuelle() {
-        return Err(refus_detaille(socle::cite!("{} : la déduction forfaitaire spécifique ne se porte que sur un contrat d'usage, pas sur un contrat payé au mois.", qui), None, format!(
+        return Err(refus_detaille(socle::cite!("{} : la déduction forfaitaire spécifique ne se porte que sur un contrat d'usage, pas sur un contrat payé au mois.", qui), None, socle::cite!(
             "{} : une deduction forfaitaire specifique sur un contrat paye au mois ({}). Le logiciel ne la porte que sur \
 un contrat d'usage : pour un salarie au mois, l'assiette du chomage (reglement general d'assurance chomage, art. 49), sa \
 prevoyance conventionnelle, ses tranches de retraite et son assiette minimum ne sont pas encore calculees sous deduction \
@@ -1007,7 +1007,7 @@ prevoyance conventionnelle, ses tranches de retraite et son assiette minimum ne 
     }
     // Un cadre (S21.G00.40.003 = 01) : la notion qui fait ajouter au bareme les lignes de l'Apec (`bareme_cadre`).
     if droit::bareme::est_cadre(sal) {
-        return Err(refus_detaille(socle::cite!("{} : la déduction forfaitaire spécifique ne se porte pas sur la paie d'un cadre : aucun texte ne dit l'assiette de l'Apec sous déduction.", qui), None, format!(
+        return Err(refus_detaille(socle::cite!("{} : la déduction forfaitaire spécifique ne se porte pas sur la paie d'un cadre : aucun texte ne dit l'assiette de l'Apec sous déduction.", qui), None, socle::cite!(
             "{} : une deduction forfaitaire specifique sur la paie d'un cadre (statut categoriel 01, qui lui fait cotiser a \
 l'Apec). L'assiette de l'Apec sous deduction n'est dans aucun texte depose (atelier/reference/sources/dfs/LISEZ-MOI.md, \
 << Ce qui manque >>) : le logiciel ne la devine pas. Rien n'est calcule.",
@@ -1024,7 +1024,7 @@ l'Apec). L'assiette de l'Apec sous deduction n'est dans aucun texte depose (atel
         }
         let genre = r.hors_assiette()?;
         if genre == HorsAssiette::Revenu {
-            return Err(refus_detaille(socle::cite!("{} : la ligne « {} » est hors assiette sans être un remboursement de frais, et il est sous déduction forfaitaire spécifique : la soumettre, ou en faire un remboursement de frais.", qui, l.libelle), None, format!(
+            return Err(refus_detaille(socle::cite!("{} : la ligne « {} » est hors assiette sans être un remboursement de frais, et il est sous déduction forfaitaire spécifique : la soumettre, ou en faire un remboursement de frais.", qui, l.libelle), None, socle::cite!(
                 "{} : la ligne << {} >> est hors assiette et n'est pas un remboursement de frais, pour un salarie sous \
 deduction forfaitaire specifique ({}). L'arrete du 4 septembre 2025 (art. 9, I, al. 4) compose l'assiette du << montant \
 global des remunerations, indemnites, primes [...] >> ; le rescrit BOSS-RES-000010 (§ 2325) veut une indemnite de \
@@ -1611,7 +1611,7 @@ fn essai_dans_son_plafond(ctx: &Contexte, eng: &Engagement, nat: &Nature, sal: &
     let Some(jours) = eng.ecrit.periode_essai_jours else { return Ok(()) };
     let artiste = statut_de(sal)? == Statut::Artiste;
     let plafond = droit::essai::plafond(nat, &eng.contrat(), sal.statut_conventionnel.dite().copied(), artiste, ctx.entreprise.idcc.dite())?;
-    droit::essai::refuser_au_dela(jours, plafond.as_ref(), &format!("{} ({})", crate::qui_de(sal)?, nat.libelle))
+    droit::essai::refuser_au_dela(jours, plafond.as_ref(), socle::cite!("{} ({})", crate::qui_de(sal)?, nat.libelle))
 }
 
 /// Le SMIC de la reduction generale d'un mois ou une absence retire du salaire.
@@ -1702,7 +1702,7 @@ pub(crate) fn calculer_periode(ctx: &Contexte, eng: &Engagement, v: &VariablesDU
         // La caisse paie ses conges (D. 7121-41) : l'employeur ne les paie pas en plus.
         let conges = |c: &droit::catalogue::CodeDeRubrique| matches!(c.as_str(), "absence_conges_payes" | "indemnite_compensatrice_conges") || droit::catalogue::RubriqueDuMois::IndemniteCongesPayes.nomme(c);
         if let Some(l) = lb.iter().find(|l| conges(&l.code)) {
-            return Err(refus_detaille("Cette ligne paie des congés à un salarié déclaré à la caisse des Congés Spectacles : c'est la caisse qui les lui verse ; retirer la ligne.", None, format!(
+            return Err(refus_detaille("Cette ligne paie des congés à un salarié déclaré à la caisse des Congés Spectacles : c'est la caisse qui les lui verse ; retirer la ligne.", None, socle::cite!(
                 "{} : la ligne << {} >> paie des conges a un salarie que l'employeur declare a la caisse des \
 Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'est la caisse qui les lui verse. Les payer aussi au bulletin serait les payer deux fois. Refus.",
                 eng.qui(),
@@ -2450,12 +2450,12 @@ fn avis_de_la_bascule(eng: &Engagement, bascule: droit::plafond::BasculeDeLaCet,
     let texte = match bascule {
         droit::plafond::BasculeDeLaCet::Due => format!(
             "{} : la contribution d'équilibre technique de l'année est due sur cette paie : {}.",
-            eng.qui(),
+            eng.qui().dite(),
             parts(cet.montant_sal, cet.montant_pat)
         ),
         droit::plafond::BasculeDeLaCet::Rendue => format!(
             "{} : la contribution d'équilibre technique de l'année n'est plus due, elle est remboursée sur cette paie : {}.",
-            eng.qui(),
+            eng.qui().dite(),
             parts(cet.montant_sal.abs(), cet.montant_pat.abs())
         ),
     };
@@ -2690,7 +2690,7 @@ pub(crate) fn net_negatif(ctx: &Contexte, p: &Paie) -> R<Option<Avis>> {
         liens: Vec::new(),
         texte: format!(
             "{} : le net à payer est négatif ({}). Du brut ({}) se retirent {}.",
-            crate::qui_de(&p.salarie)?,
+            crate::qui_de(&p.salarie)?.dit(),
             euros(p.net_a_payer),
             euros(p.brut),
             retires.join(", ")

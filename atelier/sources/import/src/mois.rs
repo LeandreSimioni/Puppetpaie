@@ -148,7 +148,7 @@ pub fn refuser_la_dsn_de_l_ancien_logiciel(ctx: &Contexte, compagnie: &Variables
 
 /// Le nom d'un salarié à l'écran, ou `None` sans fiche.
 fn nom_du_salarie(ctx: &Contexte, cle: &droit::contexte::IdSalarie) -> Option<String> {
-    ctx.salaries.get(cle).and_then(|s| s.nomme())
+    ctx.salaries.get(cle).and_then(|s| s.nomme()).map(|n| n.dit().to_string())
 }
 
 /// LE SPECTACLE D'UNE CARTE, par la seule regle (`engagement::importe::spectacle_de_la_paie`) : le titre de sa fiche,

@@ -228,7 +228,7 @@ pub(crate) fn prevoir(ctx: &Contexte, ap: &crate::import::Apercu, departs: &Depa
             Porteur {
                 cle: cle.clone(),
                 nom: match au.nomme() {
-                    Some(n) => n,
+                    Some(n) => n.dit().to_string(),
                     None => cle.to_string(),
                 },
                 actuel: au.code_salarie.clone(),

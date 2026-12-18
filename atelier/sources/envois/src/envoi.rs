@@ -289,7 +289,7 @@ pub fn preparer_avec(
         let Some(email) = email else {
             let nomme = match s.nomme() {
                 Some(n) => n,
-                None => cle.to_string(),
+                None => socle::texte::NomDePersonne::de(cle.to_string()),
             };
             return Err(droit::fiche::CaseARemplir::du_salarie(&cle, &nomme, droit::fiche::CaseSalarie::Email).refus(
                 socle::echec::Classe::Manque,

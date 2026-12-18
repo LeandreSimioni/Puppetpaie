@@ -108,7 +108,7 @@ fn ecrite_dite(case: droit::fiche::CaseDeFiche, v: &socle::forme::ValeurIllisibl
 fn fiche_dite(ctx: &Contexte, f: &FicheNommee) -> String {
     match f {
         FicheNommee::Entreprise => "l'employeur".to_string(),
-        FicheNommee::Salarie(k) => ctx.nomme(k),
+        FicheNommee::Salarie(k) => ctx.nomme(k).dit().to_string(),
         FicheNommee::Spectacle(k) => match ctx.spectacles.get(k).and_then(|s| s.titre.clone()) {
             Some(t) => format!("« {} »", t),
             None => k.to_string(),

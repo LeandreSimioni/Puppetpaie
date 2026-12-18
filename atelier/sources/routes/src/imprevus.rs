@@ -665,7 +665,7 @@ pub(crate) fn contrat_de_la_saisie(ctx: &Contexte, cle: Option<&IdSalarie>, jour
     let (Some(cle), Some(jour)) = (cle, jour) else { return Ok(ContratDeLaSaisie::RienADemander) };
     let contrats = contrats_au(ctx, cle, jour)?;
     if contrats.is_empty() {
-        return Ok(ContratDeLaSaisie::Aucun(format!("Aucun contrat de {} ne couvre le {} : il n'y a rien à suspendre.", ctx.nomme(cle), jour.jj_mm_aaaa())));
+        return Ok(ContratDeLaSaisie::Aucun(format!("Aucun contrat de {} ne couvre le {} : il n'y a rien à suspendre.", ctx.nomme(cle).dit(),jour.jj_mm_aaaa())));
     }
     if contrats.len() == 1 {
         return Ok(ContratDeLaSaisie::RienADemander);
@@ -687,7 +687,7 @@ pub(crate) fn contrat_de_la_saisie(ctx: &Contexte, cle: Option<&IdSalarie>, jour
             Some(numero) => choix.push(Choix::de(numero, format!("{}, {}", numero, periode))),
             None => sans_numero.push(format!(
                 "Le contrat de {} {} n'a pas encore de numéro : il le reçoit à la validation de son engagement. Validez-le, puis choisissez-le ici.",
-                ctx.nomme(cle),
+                ctx.nomme(cle).dit(),
                 periode
             )),
         }
@@ -698,7 +698,7 @@ pub(crate) fn contrat_de_la_saisie(ctx: &Contexte, cle: Option<&IdSalarie>, jour
 /// Le titre d'une boite de saisie : ce qu'elle saisit, et pour qui (le nom du salarie, quand il se lit).
 pub(crate) fn titre_de_la_saisie(ctx: &Contexte, quoi: &str, cle: Option<&IdSalarie>) -> String {
     match cle {
-        Some(c) => format!("{} — {}", quoi, ctx.nomme(c)),
+        Some(c) => format!("{} — {}", quoi, ctx.nomme(c).dit()),
         None => quoi.to_string(),
     }
 }
@@ -2193,7 +2193,7 @@ fn resume_d_arret(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, n: &Bloc60
         contrat: a.contrat_numero.as_ref(),
     })?;
     Ok(ResumeDArret {
-        qui: ctx.nomme(&a.salarie),
+        qui: ctx.nomme(&a.salarie).dit().to_string(),
         base,
         genre: GenreDImprevu::Arret,
         premier_jour: premier,
@@ -2231,7 +2231,7 @@ fn resume_de_suspension(ctx: &Contexte, s: &SuspensionSaisie, cachets: Vec<Cache
     })?;
     Ok(ResumeDeSuspension {
         genre: GenreDImprevu::Suspension,
-        qui: ctx.nomme(&s.salarie),
+        qui: ctx.nomme(&s.salarie).dit().to_string(),
         salarie: s.salarie.clone(),
         contrat: s.contrat_numero.clone(),
         contrat_debut: s.contrat_debut,
@@ -3558,7 +3558,7 @@ pub(crate) fn fins_a_signaler(ctx: &Contexte, mois: Mois, aujourdhui: Jour) -> R
         let avant_signaler = if incomplet { Some(crate::ouverture::aide("a_dire_avant_signaler")?) } else { None };
         let mut fin = FinLue {
             carte: identites[i].clone(),
-            qui: ctx.nomme(&salarie),
+            qui: ctx.nomme(&salarie).dit().to_string(),
             salarie,
             mois,
             contrat,
@@ -3627,11 +3627,11 @@ fn qui_dit(ctx: &Contexte, f: &FinASignaler, mois: Mois) -> String {
         FinASignaler::Lue(f) => {
             let fin = f.contrat.fin().jj_mm_aaaa();
             let ailleurs = if f.mois != mois { format!(" ({})", f.mois.libelle(Graphie::Accentuee)) } else { String::new() };
-            format!("{}, {}, fin le {}{}", ctx.nomme(&f.salarie), f.libelle_nature, fin, ailleurs)
+            format!("{}, {}, fin le {}{}", ctx.nomme(&f.salarie).dit(),f.libelle_nature, fin, ailleurs)
         }
         FinASignaler::ACorriger(f) => {
             let qui = match f.salarie.as_ref() {
-                Some(s) => ctx.nomme(s),
+                Some(s) => ctx.nomme(s).dit().to_string(),
                 None => "Une carte sans salarié".to_string(),
             };
             format!("{}, contrat {} : à corriger dans la carte de {}", qui, numero_dit(f.numero.as_ref(), "", "", SANS_NUMERO), f.mois.libelle(Graphie::Accentuee))
@@ -3649,7 +3649,7 @@ fn ecran_des_dus(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois,
         for o in a.obligations.iter().filter(|o| o.du) {
             let mut gestes: Vec<GesteDEcheance> = geste_qui_fait(a, o)?.into_iter().collect();
             gestes.extend(o.geste_de_la_connaissance(a.salarie(), a.dernier_jour_travaille()));
-            let qui = ctx.nomme(a.salarie());
+            let qui = ctx.nomme(a.salarie()).dit().to_string();
             let pourquoi = o.pourquoi_replie(&format!("{} — {}", o.libelle, qui));
             let dit = std::iter::once(qui).chain(o.butoir_dit.clone()).collect();
             let rang = RangDu { pastille: Some(o.pastille.clone()), gestes, ..RangDu::dit(o.libelle.clone(), dit) };
@@ -3730,7 +3730,7 @@ fn contrats_au(ctx: &Contexte, cle: &IdSalarie, jour: Jour) -> R<Vec<ContratAuJo
                 continue;
             }
             sorties.push(ContratAuJour {
-                nom: ctx.nomme(cle),
+                nom: ctx.nomme(cle).dit().to_string(),
                 numero: e.numero.clone(),
                 periode: contrat,
                 nature: e.nature,

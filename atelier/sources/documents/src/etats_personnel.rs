@@ -50,7 +50,7 @@ fn contrats_de(p: &Periode, lecture: &mut Lecture) -> R<Vec<ContratMois>> {
                 mois: m,
                 cle: s.id.clone(),
                 fiche: s.champs.clone(),
-                salarie: qui(s)?,
+                salarie: qui(s)?.dit().to_string(),
                 contrat: e.numero.clone(),
                 libelle_nature: e.nat().map_err(|x| x.reclasser(Classe::Refuse))?.libelle.clone(),
                 emploi,

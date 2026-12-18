@@ -733,7 +733,7 @@ texte_borne! {
     /// au plus (N_TEL_EMP, positions 542-552 : `atelier/reference/norme-dpae/v5.3_FormatDPAE_EMAIL.txt`, l. 380-385) ; la
     /// DSN, le texte, 20 caracteres au plus (S10.G00.02.005, S20.G00.07.002, X [10,20] :
     /// `logiciel/donnees/formats-dsn-base.json`), que son controle des formats tient.
-    pub struct Telephone : AuPlus 11 "chiffres" par chiffres, sorte Texte,
+    pub struct Telephone : AuPlus 11 "chiffres" par chiffres, sorte Texte [masque],
         "« {texte} » a {n} chiffres : un téléphone en a {max} au plus, ce que la DPAE écrit (norme DPAE v5.3, zone « Numéro de téléphone »). \
 Écrivez-le sans l'indicatif international, en dix chiffres (0102030405)";
 }
@@ -742,7 +742,7 @@ texte_borne! {
     /// LE NOM DECLARE d'un salarie, son nom de famille (`nom`) : 32 caracteres au plus. La DPAE en ecrit 32
     /// (L_NOM_PATRO_SAL, positions 284-315 : `atelier/reference/norme-dpae/v5.3_FormatDPAE_EMAIL.txt`, l. 293-300) ; la DSN,
     /// 80 (S21.G00.30.002, X [1,80] : `logiciel/donnees/formats-dsn-base.json`).
-    pub struct NomDeclare : AuPlus 32 "caractères" par caracteres, sorte Officiel,
+    pub struct NomDeclare : AuPlus 32 "caractères" par caracteres, sorte Officiel [masque],
         "« {texte} » a {n} caractères : un nom déclaré en a {max} au plus, ce que la DPAE écrit (norme DPAE v5.3, \
 zone « Nom du salarié »). Abrégez-le";
 }
@@ -750,7 +750,7 @@ zone « Nom du salarié »). Abrégez-le";
 texte_borne! {
     /// LE NOM D'USAGE d'un salarie (`nom_usage`) : 80 caracteres au plus, ce que la DSN en ecrit (S21.G00.30.003, X [1,80] :
     /// `atelier/reference/norme-dsn/texte/bloc-S21.G00.30.txt`, l. 138-144). La DPAE ne l'ecrit pas.
-    pub struct NomDUsage : AuPlus 80 "caractères" par caracteres, sorte Officiel,
+    pub struct NomDUsage : AuPlus 80 "caractères" par caracteres, sorte Officiel [masque],
         "« {texte} » a {n} caractères : un nom d'usage en a {max} au plus, ce que la DSN écrit (S21.G00.30.003). Abrégez-le";
 }
 
@@ -758,7 +758,7 @@ texte_borne! {
     /// LE PRENOM DECLARE d'un salarie : 32 caracteres au plus. La DPAE en ecrit 32 (L_PRENOMS_SAL, positions 316-347 :
     /// `atelier/reference/norme-dpae/v5.3_FormatDPAE_EMAIL.txt`, l. 301-308) ; la DSN, 80 (S21.G00.30.004, X [1,80] :
     /// `logiciel/donnees/formats-dsn-base.json`).
-    pub struct PrenomDeclare : AuPlus 32 "caractères" par caracteres, sorte Officiel,
+    pub struct PrenomDeclare : AuPlus 32 "caractères" par caracteres, sorte Officiel [masque],
         "« {texte} » a {n} caractères : un prénom déclaré en a {max} au plus, ce que la DPAE écrit (norme DPAE v5.3, \
 zone « Prénom du salarié »). Abrégez-le";
 }
@@ -767,7 +767,7 @@ texte_borne! {
     /// LE LIEU DE NAISSANCE DECLARE d'un salarie (la commune ou le pays) : 24 caracteres au plus. La DPAE en ecrit 24
     /// (L_LIEU_NAISS_SAL, positions 369-392 : `atelier/reference/norme-dpae/v5.3_FormatDPAE_EMAIL.txt`, l. 323-332) ; la
     /// DSN, 30 (S21.G00.30.007, X [1,30] : `logiciel/donnees/formats-dsn-base.json`).
-    pub struct LieuNaissance : AuPlus 24 "caractères" par caracteres, sorte Officiel,
+    pub struct LieuNaissance : AuPlus 24 "caractères" par caracteres, sorte Officiel [masque],
         "« {texte} » a {n} caractères : un lieu de naissance déclaré en a {max} au plus, ce que la DPAE écrit (norme DPAE \
 v5.3, zone « Lieu de naissance du salarié »). Abrégez-le";
 }
@@ -1202,7 +1202,7 @@ impl Courriel {
     }
 }
 
-notion_lue!(Courriel rangee par sans_blancs_de_bord, sorte Courriel);
+notion_lue!(Courriel rangee par sans_blancs_de_bord, sorte Courriel [masque]);
 
 /// LA CLE D'UN NIR, a cote de lui (`Nir`) : « le complément à 97 du reste de la division par 97 » du NIR, deux chiffres,
 /// de 01 a 97 (INSEE, schema NIR, 4.1 : `atelier/reference/sources/insee-nir-siret/`). Qu'elle soit celle de son NIR se
@@ -1628,8 +1628,8 @@ impl CaseARemplir {
     }
 
     /// La case `case` de la fiche du salarie `cle`, que l'ecran nomme `nom`.
-    pub fn du_salarie(cle: &IdSalarie, nom: &str, case: impl Into<CaseDeFiche>) -> CaseARemplir {
-        CaseARemplir { ou: OuRemplir::Salarie { cle: cle.clone(), nom: nom.to_string() }, case: Some(case.into()), dans: None }
+    pub fn du_salarie(cle: &IdSalarie, nom: &socle::texte::NomDePersonne, case: impl Into<CaseDeFiche>) -> CaseARemplir {
+        CaseARemplir { ou: OuRemplir::Salarie { cle: cle.clone(), nom: nom.dit().to_string() }, case: Some(case.into()), dans: None }
     }
 
     /// La case `case` de la fiche du spectacle `cle`, que l'ecran nomme `nom`.
@@ -4185,7 +4185,7 @@ impl std::ops::Deref for Spectacle {
 impl ChampsSalarie {
     /// « NOM Prénom », tel que l'ecran le nomme (`socle::texte::salarie_nomme`) : le nom et le prenom d'usage, sinon ceux de
     /// l'etat civil. `None` : la fiche ne nomme personne.
-    pub fn nomme(&self) -> Option<String> {
+    pub fn nomme(&self) -> Option<socle::texte::NomDePersonne> {
         socle::texte::salarie_nomme(self.nom.portee(), self.nom_affichage.portee(), self.prenom.portee(), self.prenom_affichage.portee())
     }
 
@@ -4321,8 +4321,8 @@ impl ChampsEntreprise {
     }
 
     /// Le nom de la compagnie tel que l'ecran le dit : le nom d'usage, sinon la raison sociale.
-    pub fn nommee(&self) -> Option<&str> {
-        self.nom_affichage.remplie().or_else(|| self.raison_sociale.portee())
+    pub fn nommee(&self) -> Option<socle::texte::NomDePersonne> {
+        self.nom_affichage.remplie().or_else(|| self.raison_sociale.portee()).map(socle::texte::NomDePersonne::de)
     }
 }
 

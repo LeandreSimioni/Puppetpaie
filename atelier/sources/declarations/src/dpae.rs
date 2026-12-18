@@ -521,7 +521,7 @@ pub fn enregistrement(e: &Embauche, p: &Parametres, gabarit: &[char]) -> R<Strin
 /// que lisent l'ecriture des embauches (`enregistrements`) et le choix de celles du mois qui peuvent partir.
 pub fn fiche_a_juger(s: &droit::fiche::SalarieDuContrat) -> (crate::champs::FicheAJuger<'_>, droit::fiche::OuRemplir) {
     let nom = match s.nomme() {
-        Some(n) => n,
+        Some(n) => n.dit().to_string(),
         None => s.fiche.id.to_string(),
     };
     (crate::champs::FicheAJuger::Salarie(&s.champs), droit::fiche::OuRemplir::Salarie { cle: s.fiche.id.clone(), nom })

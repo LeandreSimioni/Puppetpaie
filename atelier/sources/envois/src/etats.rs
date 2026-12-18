@@ -389,7 +389,7 @@ pub fn signatures_attendues<'f>(fiche_de: impl Fn(&droit::contexte::IdSalarie) -
                     avenant: c.numero_d_avenant(),
                     rang: i,
                     envoyes: Vec::new(),
-                    nom: fiche.and_then(|f| f.nomme()),
+                    nom: fiche.and_then(|f| f.nomme()).map(|n| n.dit().to_string()),
                     prenom,
                     contrats: Vec::new(),
                 });

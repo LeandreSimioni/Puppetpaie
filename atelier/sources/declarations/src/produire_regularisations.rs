@@ -283,7 +283,7 @@ pub fn resume_regularisations(regs: &[Reg]) -> R<Vec<String>> {
         let numero = r.apres.engagement.numero.as_ref().ok_or_else(|| socle::fichiers::manque("numero"))?;
         out.push(format!(
             "{}, contrat {} ({}) : brut {} → {}, net {} → {}",
-            documents::tableaux_export::qui_souple(s),
+            documents::tableaux_export::qui_souple(s).dit(),
             numero,
             r.mois.libelle(socle::mois::Graphie::Accentuee),
             euros(r.declare.brut),

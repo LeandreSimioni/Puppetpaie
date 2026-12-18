@@ -3234,7 +3234,7 @@ impl LigneDonnee {
 /// catalogue de la compagnie (`catalogues`) a son jour (`LigneDonnee::jour`), ses jours ranges par le mois de la carte
 /// (`LignePaie::jours_ranges` : l'appelant peut tous les donner dans `dates`). Le premier refus nomme le salarie
 /// (`qui`) et la ligne ; rien ne s'ecrit.
-pub fn ranger(catalogues: &droit::catalogue::Catalogues, mois: Mois, lignes: Vec<LigneDonnee>, qui: &str) -> R<Vec<LignePaie>> {
+pub fn ranger(catalogues: &droit::catalogue::Catalogues, mois: Mois, lignes: Vec<LigneDonnee>, qui: &socle::texte::NomDePersonne) -> R<Vec<LignePaie>> {
     ranger_au(catalogues, mois, lignes, qui, |_| Ok(mois))
 }
 
@@ -3242,7 +3242,7 @@ pub fn ranger(catalogues: &droit::catalogue::Catalogues, mois: Mois, lignes: Vec
 /// que dit `stock::mois_des_jours` de ces lignes et du debut `debut` qu'elle dit) : une carte dont tous les jours sont
 /// dans un mois suivant y passe, et ces jours y sont ses jours joues. La quantite d'une ligne est celle que l'appelant
 /// donne et que ses jours disent (`LignePaie::jours_tenus`), sans rien d'autre : la page renvoie celle qu'elle montre.
-pub fn ranger_a_leur_mois(catalogues: &droit::catalogue::Catalogues, stock: &crate::stock::Stock, mois: Mois, debut: Option<Jour>, lignes: Vec<LigneDonnee>, qui: &str) -> R<Vec<LignePaie>> {
+pub fn ranger_a_leur_mois(catalogues: &droit::catalogue::Catalogues, stock: &crate::stock::Stock, mois: Mois, debut: Option<Jour>, lignes: Vec<LigneDonnee>, qui: &socle::texte::NomDePersonne) -> R<Vec<LignePaie>> {
     ranger_au(catalogues, mois, lignes, qui, |formees| Ok(stock.mois_des_jours(mois, debut, formees)))
 }
 
@@ -3265,7 +3265,7 @@ pub fn heures_qui_ne_s_ecrivent_pas(jours: &[Jour], vit: Mois) -> Option<String>
 /// carte vit, que `au` dit de ces lignes (`LignePaie::jours_ranges`) : leurs heures s'y saisissent
 /// (`LignePaie::heures_saisies`), leur quantite s'y tient avec leurs jours (`LignePaie::jours_tenus`), et leurs heures
 /// encore (`LignePaie::heures_tenues`).
-fn ranger_au(catalogues: &droit::catalogue::Catalogues, mois: Mois, lignes: Vec<LigneDonnee>, qui: &str, au: impl FnOnce(&[LignePaie]) -> R<Mois>) -> R<Vec<LignePaie>> {
+fn ranger_au(catalogues: &droit::catalogue::Catalogues, mois: Mois, lignes: Vec<LigneDonnee>, qui: &socle::texte::NomDePersonne, au: impl FnOnce(&[LignePaie]) -> R<Mois>) -> R<Vec<LignePaie>> {
     let dans_la_ligne = |i: usize| move |m: Echec| m.reformuler(|p| socle::cite!("{} : sa ligne {} : {} Rien n'est écrit.", qui, i + 1, p));
     let mut lues = Vec::new();
     let mut formees = Vec::new();

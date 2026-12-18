@@ -96,7 +96,7 @@ fn ressemble(fiche: &ChampsSalarie, individu: &declarations::dsn_lue::IndividuDe
 /// Le salarie d'une fiche, tel que l'ecran le nomme ; sa cle quand la fiche ne nomme personne.
 fn nom_de(cle: &IdSalarie, fiche: &ChampsSalarie) -> String {
     match fiche.nomme() {
-        Some(n) => n,
+        Some(n) => n.dit().to_string(),
         None => cle.to_string(),
     }
 }

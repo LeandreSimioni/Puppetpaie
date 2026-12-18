@@ -216,7 +216,7 @@ pub fn au_plus_tard_cirque_1285(fin: &Jour) -> R<Jour> {
 
 /// Le refus d'un versement le `verse` pour `qui`, paye au titre du mois `mois` ; `fin_cirque` : la fin du contrat a duree
 /// determinee d'un artiste de cirque en convention 1285, quand elle tombe dans ce mois. `None` : les textes l'admettent.
-pub fn refus(qui: &str, verse: &Jour, mois: Mois, fin_cirque: Option<&Jour>) -> R<Option<socle::forme::PhraseQuiCite>> {
+pub fn refus(qui: &socle::texte::NomDePersonne, verse: &Jour, mois: Mois, fin_cirque: Option<&Jour>) -> R<Option<socle::forme::PhraseQuiCite>> {
     let corriger = "Choisir un jour plus tôt : sur la carte (« Date de paiement »), ou dans la configuration (« Jour du versement \
                     des permanents » ou « des intermittents »).";
     let limite = au_plus_tard_en_dsn(mois);
@@ -266,9 +266,9 @@ mod tests {
         let decembre: Mois = socle::forme::lire_texte("\"2026-12\"", "le mois du test").unwrap();
         let cinq = Versement::Fixe { quantieme: 5, mois_suivant: true }.jour(decembre, j("2026-12-31")).unwrap();
         assert_eq!(cinq, j("2027-01-05"));
-        assert_eq!(refus("X", &cinq, decembre, None).unwrap(), None);
-        assert_eq!(refus("X", &j("2027-01-31"), decembre, None).unwrap(), None);
-        assert!(refus("X", &j("2027-02-01"), decembre, None).unwrap().is_some_and(|m| m.dite_ici().contains("CCH-13")));
+        assert_eq!(refus(&socle::texte::NomDePersonne::de("X"),&cinq, decembre, None).unwrap(), None);
+        assert_eq!(refus(&socle::texte::NomDePersonne::de("X"),&j("2027-01-31"), decembre, None).unwrap(), None);
+        assert!(refus(&socle::texte::NomDePersonne::de("X"),&j("2027-02-01"), decembre, None).unwrap().is_some_and(|m| m.dite_ici().contains("CCH-13")));
     }
 
     /// CCNEAC, art. X.3.5.4 : le salaire d'un artiste de cirque en CDD se regle au plus tard la premiere semaine du mois
@@ -277,9 +277,9 @@ mod tests {
     fn un_artiste_de_cirque_de_la_1285_est_paye_la_premiere_semaine_qui_suit_son_contrat() {
         let fin = j("2026-10-28");
         let octobre = fin.mois_civil();
-        assert_eq!(refus("X", &j("2026-11-07"), octobre, Some(&fin)).unwrap(), None);
-        assert!(refus("X", &j("2026-11-10"), octobre, Some(&fin)).unwrap().is_some_and(|m| m.dite_ici().contains("X.3.5.4")));
+        assert_eq!(refus(&socle::texte::NomDePersonne::de("X"),&j("2026-11-07"), octobre, Some(&fin)).unwrap(), None);
+        assert!(refus(&socle::texte::NomDePersonne::de("X"),&j("2026-11-10"), octobre, Some(&fin)).unwrap().is_some_and(|m| m.dite_ici().contains("X.3.5.4")));
         // Hors du cirque de la 1285, le 10 du mois suivant passe.
-        assert_eq!(refus("X", &j("2026-11-10"), octobre, None).unwrap(), None);
+        assert_eq!(refus(&socle::texte::NomDePersonne::de("X"),&j("2026-11-10"), octobre, None).unwrap(), None);
     }
 }

@@ -274,8 +274,9 @@ impl<'a> Declarations<'a> {
 devine pas. Rien n'est ecrit.",
                     qui(salarie),
                     premier.mois,
-                    decrire(premier),
-                    decrire(autre)
+                    // L'identite declaree (NIR, nom, naissance) se masque entiere.
+                    socle::forme::PhraseQuiCite::citee(decrire(premier)),
+                    socle::forme::PhraseQuiCite::citee(decrire(autre))
                 ));
             }
             return Ok(Some((*premier).clone()));
@@ -291,14 +292,14 @@ pub fn derniere_declaree(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, sal
     Declarations::avant(ctx, compagnie, jour.mois_civil().suivant(), departs)?.derniere(salarie, ctx.salarie_brut(&salarie.id))
 }
 
-fn qui(salarie: &ChampsSalarie) -> String {
+fn qui(salarie: &ChampsSalarie) -> socle::forme::PhraseQuiCite {
     let nom = match salarie.nomme() {
-        Some(n) => n,
-        None => "Un salarié sans nom".to_string(),
+        Some(n) => socle::cite!("{}", n),
+        None => socle::forme::PhraseQuiCite::mots("Un salarié sans nom"),
     };
     match salarie.code_salarie.portee() {
-        Some(matricule) => format!("{} (matricule {})", nom, strip(matricule)),
-        None => format!("{} (sans matricule)", nom),
+        Some(matricule) => socle::cite!("{} (matricule {})", nom, strip(matricule)),
+        None => socle::cite!("{} (sans matricule)", nom),
     }
 }
 
@@ -351,12 +352,12 @@ pub fn ecrire(f: &mut Fichier, fiche: &FicheSalarie, brute: Option<&FicheSalarie
     let a_remplir = |case: CaseDIdentite| {
         let nom = match salarie.nomme() {
             Some(n) => n,
-            None => fiche.id.to_string(),
+            None => socle::texte::NomDePersonne::de(fiche.id.to_string()),
         };
         droit::fiche::CaseARemplir::du_salarie(&fiche.id, &nom, case.case())
     };
     let mut par_date: BTreeMap<Jour, Vec<(droit::natures::RubriqueDeLaNorme, ValeurDIdentite)>> = BTreeMap::new();
-    let mut sans_date: Vec<String> = Vec::new();
+    let mut sans_date: Vec<socle::forme::PhraseQuiCite> = Vec::new();
     let mut premiere_sans_date: Option<CaseDIdentite> = None;
     for case in CaseDIdentite::TOUTES {
         let maintenant = case.ecrite(salarie);
@@ -382,14 +383,14 @@ remplacer par le NIR corrige, date. Rien n'est ecrit.",
             Some(j) => par_date.entry(j).or_default().push((case.r31(), avant.clone())),
             None => sans_date.push({
                 premiere_sans_date.get_or_insert(case);
-                format!(
+                socle::cite!(
                 "  - {} : declare(e) \u{ab} {} \u{bb} dans la DSN de {} (la paie declaree), {} dans la fiche",
                 case.libelle(),
                 avant,
                 d.mois,
                 match &maintenant {
-                    Some(m) => format!("\u{ab} {} \u{bb}", m),
-                    None => "rien".to_string(),
+                    Some(m) => socle::cite!("\u{ab} {} \u{bb}", m),
+                    None => socle::forme::PhraseQuiCite::mots("rien"),
                 }
                 )
             }),
@@ -406,7 +407,7 @@ la nouvelle identite \u{bb}, p. 20) : dater ce changement (remettre l'ancienne v
 nouvelle : l'ecran demande alors la date d'effet). Rien n'est ecrit.",
                 mois,
                 qui(salarie),
-                sans_date.join("\n")
+                socle::forme::PhraseQuiCite::jointes(sans_date, "\n")
             ),
         ));
     }

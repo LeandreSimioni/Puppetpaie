@@ -743,7 +743,7 @@ fn activer_fiche_route(ctx: &Contexte, c: ChargeActiver) -> R<FicheActivee> {
     let phrase = match &c {
         ChargeActiver::Salarie { cle, actif } => {
             let qui = match ctx.fiche_de(cle)?.nomme() {
-                Some(n) => n,
+                Some(n) => n.dit().to_string(),
                 None => cle.to_string(),
             };
             if *actif { socle::phrase!("{} : fiche réactivée.", qui) } else { socle::phrase!("{} : fiche archivée.", qui) }
@@ -832,7 +832,7 @@ fn supprimer_salarie(ctx: &Contexte, c: ChargeSupprimerSalarie) -> R<SalarieSupp
     let fiche = ctx.fiche_de(&c.cle)?;
     let qui = match fiche.nomme() {
         Some(n) => n,
-        None => c.cle.to_string(),
+        None => socle::texte::NomDePersonne::de(c.cle.to_string()),
     };
     let lignes = journal::lu(&ctx.racine)?.lignes;
     if let Some(lien) = ce_qui_lie(ctx, &c.cle, &lignes)? {
@@ -845,8 +845,8 @@ fn supprimer_salarie(ctx: &Contexte, c: ChargeSupprimerSalarie) -> R<SalarieSupp
     abandonner_demandes(ctx, &demandes)?;
     ecrire_fichier::<FicheSalarieDatee>(ctx, &contenu)?;
     let phrase = match demandes.is_empty() {
-        true => socle::phrase!("{} : fiche supprimée.", qui),
-        false => socle::phrase!("{} : fiche supprimée, et la demande de fiche abandonnée.", qui),
+        true => socle::phrase!("{} : fiche supprimée.", qui.dit()),
+        false => socle::phrase!("{} : fiche supprimée, et la demande de fiche abandonnée.", qui.dit()),
     };
     Ok(SalarieSupprime { phrase, etat: etat_relu(ctx)? })
 }
@@ -905,7 +905,7 @@ pub(crate) fn demander_taux(escalier: &crate::guichet::Escalier, charge: &Charge
         let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.lu);
         let paies = crate::gestes::depot_acte::paies_a_venir_du_salarie(ctx, compagnie, &salarie);
         let mois = engagement::etats::mois_present(ctx);
-        Ok(Ok((ctx.nomme(&salarie), crate::gestes::depot_acte::preparer_les_demandes(ctx, mois, paies, mode, preuve, INTERFACE.to_string(), String::new(), ""))))
+        Ok(Ok((ctx.nomme(&salarie).dit().to_string(), crate::gestes::depot_acte::preparer_les_demandes(ctx, mois, paies, mode, preuve, INTERFACE.to_string(), String::new(), ""))))
     };
     let (qui, demandes) = match escalier.marche(|ctx| ecrire(ctx, &dans_la_charge))? {
         Ok(ecrites) => ecrites,
@@ -1273,7 +1273,7 @@ pub(crate) fn demander_fiche(ctx: &Contexte, adresse: &droit::fiche::Courriel, p
     };
     verifier_preuve(ctx, Some(preuve), &crate::coffre::demande(&ctx.racine, GESTE_DEMANDER_FICHE)?)?;
 
-    let compagnie = ctx.entreprise.nommee().ok_or_else(|| socle::fichiers::manque("raison_sociale"))?.to_string();
+    let compagnie = ctx.entreprise.nommee().ok_or_else(|| socle::fichiers::manque("raison_sociale"))?.dit().to_string();
     let sg = ctx.entreprise.signataire.exigee("signataire")?;
     let signataire = match sg.prenom_affichage.remplie() {
         Some(p) => p.to_string(),
@@ -1897,8 +1897,8 @@ fn couts(ctx: &Contexte, c: ChargeCouts) -> R<CoutsDits> {
     // le salarie n'a pas de ligne : elle se dit ici, entiere.
     let mut contrats: Vec<&str> = Vec::new();
     for n in &couts.non_comptees {
-        if !contrats.contains(&n.qui.as_str()) {
-            contrats.push(n.qui.as_str());
+        if !contrats.contains(&n.qui.dit()) {
+            contrats.push(n.qui.dit());
         }
     }
     let sans_salarie: String = couts.non_comptees.iter().filter(|n| n.salarie.is_none()).map(|n| format!(" {}", n.phrase())).collect();

@@ -59,10 +59,10 @@ fn mensuelle(nat: Option<&Nature>) -> bool {
 }
 
 /// Le salarie tel qu'un message le nomme : son nom, sinon sa cle.
-fn nom_du_salarie(sal: &SalarieDuContrat) -> String {
+fn nom_du_salarie(sal: &SalarieDuContrat) -> socle::texte::NomDePersonne {
     match sal.nomme() {
         Some(nom) => nom,
-        None => sal.id.to_string(),
+        None => socle::texte::NomDePersonne::de(sal.id.to_string()),
     }
 }
 

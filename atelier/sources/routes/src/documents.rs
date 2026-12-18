@@ -324,7 +324,7 @@ fn piece_partie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargePie
 /// rien n'est numerote, note ni envoye.
 fn apercu_du_bulletin(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: crate::etapes::ChargeDuSalarieDuMois) -> R<BulletinVu> {
     let pdf = crate::gestes::depart::bulletin_a_part(ctx, compagnie, c.mois, &c.salarie)?;
-    let phrase = socle::phrase!("Bulletin {} de {}, en aperçu : rien ne part.", socle::texte::de(&c.mois.libelle(Graphie::Accentuee)), ctx.nomme(&c.salarie));
+    let phrase = socle::phrase!("Bulletin {} de {}, en aperçu : rien ne part.", socle::texte::de(&c.mois.libelle(Graphie::Accentuee)), ctx.nomme(&c.salarie).dit());
     let fichier_ecrit = socle::ecran::FichierEcrit::de(&ctx.racine, &pdf, "Aperçu du bulletin".to_string(), phrase.to_string())?;
     Ok(BulletinVu { phrase, fichier_ecrit })
 }
@@ -620,7 +620,7 @@ fn documents_prets(ctx: &Contexte, mois: Mois, paies: &[engagement::calcul::Paie
     if paies.is_empty() {
         // D'une carte, son engagement est valide mais sa paie peut etre mise de cote : la phrase de cote dit pourquoi.
         empechements.push(match seul {
-            Some(cle) => format!("Aucune paie de {} ne peut partir ce mois-ci.", ctx.nomme(cle)),
+            Some(cle) => format!("Aucune paie de {} ne peut partir ce mois-ci.", ctx.nomme(cle).dit()),
             None => "Aucun engagement valide ce mois-ci : rien ne part d'un engagement en saisie.".to_string(),
         });
     }
@@ -684,7 +684,7 @@ fn preparer(ctx: &Contexte, paies: &[engagement::calcul::Paie], mois: Mois, sort
             pieces.push(f);
         }
         messages.push(Message {
-            nom: ctx.nomme(&cle),
+            nom: ctx.nomme(&cle).dit().to_string(),
             // Une fiche sans courriel se montre : ses documents s'impriment ; c'est l'envoi par courriel qui la refuse.
             destinataire: s.email.dite().map(|e| droit::fiche::Courriel::lire(&e.to_lowercase())).transpose()?,
             cle,
@@ -823,7 +823,7 @@ fn envoi_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeEnv
     let phrase = socle::phrase!("Documents à envoyer par courriel, de {} : {}.", expediteur, socle::ecran::compte(messages.len(), "message", "messages"));
     let rangs = messages.into_iter().map(|x| x.en_rang(prets.boite_liee)).collect();
     let titre = match seul {
-        Some(cle) => format!("Les documents de {} — {}", ctx.nomme(cle), mois.libelle(Graphie::Accentuee)),
+        Some(cle) => format!("Les documents de {} — {}", ctx.nomme(cle).dit(),mois.libelle(Graphie::Accentuee)),
         None => format!("Les documents — {}", mois.libelle(Graphie::Accentuee)),
     };
     Ok(ApercuEnvoi { phrase, boite: crate::ecran::EcranEnBoite { titre, fermer: crate::FERMER, se_ferme_apres_un_geste: false, ecran: EcranDesDocuments { encarts, gestes, rangs, ..EcranDesDocuments::vide() } } })
@@ -1327,7 +1327,7 @@ pub(crate) fn preparer_envoi(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie,
     let (cles, sans): (Vec<IdSalarie>, Vec<IdSalarie>) = cles.into_iter().partition(|c| a_un_courriel(&paies, c));
     let noms_sans = sans.iter().map(|c| nom_de_la_paie(&paies, c)).collect::<Vec<_>>().join(", ");
     if let ([], [premier, ..]) = (cles.as_slice(), sans.as_slice()) {
-        return Err(droit::fiche::CaseARemplir::du_salarie(premier, &nom_de_la_paie(&paies, premier), droit::fiche::CaseSalarie::Email).refus(
+        return Err(droit::fiche::CaseARemplir::du_salarie(premier, &socle::texte::NomDePersonne::de(nom_de_la_paie(&paies, premier)),droit::fiche::CaseSalarie::Email).refus(
             Classe::Refuse,
             socle::cite!(
                 "Pas de courriel pour {} : ses documents ne partent pas par courriel. Imprimez-les pour les remettre en main propre, ou saisissez son courriel. Rien n'est parti.",

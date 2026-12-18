@@ -75,7 +75,7 @@ fn premiere_embauche_reprise(ctx: &Contexte, importes: &[Importe]) -> R<Option<P
     let Some((jour, _, i, mois)) = plus_ancien else { return Ok(None) };
     // Un engagement qui ne dit pas son salarie : la date ne se propose pas sans dire de qui elle vient.
     let qui = match i.cle_ecrite() {
-        Ok(cle) => ctx.nomme(&cle),
+        Ok(cle) => ctx.nomme(&cle).dit().to_string(),
         Err(e) if e.dit_un_manque() => return Ok(None),
         Err(e) => return Err(e),
     };

@@ -12,7 +12,7 @@ codes_fermes! {
     /// `atelier/reference/norme-dsn/texte/bloc-S21.G00.60.txt` ; relevee dans `formats-dsn-*-base.json`). 25 n'est que
     /// dans la liste 2027 (`formats-dsn-p27v01-base.json`). Ce que chacun emporte, `arrets-base.json` le dit
     /// (`motifs_arret`).
-    MotifDArret, "Motif de l'arrêt", "S21.G00.60.001" {
+    MotifDArret, "Motif de l'arrêt", "S21.G00.60.001" [masque] {
         Maladie = "01",
         Maternite = "02",
         Paternite = "03",

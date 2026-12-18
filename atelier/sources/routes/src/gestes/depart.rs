@@ -482,7 +482,7 @@ fn imprevus_declares(
         };
         avis.push(info(format!(
             "Arret de travail reporte dans la DSN : {}, {}, du {} au {}{}.",
-            ctx.nomme(&a.salarie),
+            ctx.nomme(&a.salarie).dit(),
             motif_libelle,
             engagement::imprevus::dernier_jour_declare(a).map_err(|e| e.reclasser(Classe::Illisible))?.jj_mm_aaaa(),
             fin.jj_mm_aaaa(),
@@ -498,7 +498,7 @@ fn imprevus_declares(
         if !de_l_etablissement(fiche, nic, &engagement::imprevus::fiche_du_salarie(ctx, s)?)? {
             continue;
         }
-        avis.push(info(format!("Suspension declaree dans la DSN : {}, motif {}, du {} au {}.", ctx.nomme(&s.salarie), s.motif, s.debut.jj_mm_aaaa(), s.fin.jj_mm_aaaa())));
+        avis.push(info(format!("Suspension declaree dans la DSN : {}, motif {}, du {} au {}.", ctx.nomme(&s.salarie).dit(), s.motif, s.debut.jj_mm_aaaa(), s.fin.jj_mm_aaaa())));
     }
     if non_signales > 0 {
         avis.push(avertissement(format!(
@@ -630,7 +630,7 @@ pub(crate) fn fabriquer_dsn(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
             let contrat = engagement::numeros::numero_dit(p.engagement.numero.as_ref(), "contrat ", "", "un contrat sans numéro");
             avertissements.push(info(format!(
                 "{} : {} en cours, aucun cachet en {} -- la DSN porte le contrat avec un versement a zero.",
-                documents::tableaux_export::qui_souple(&p.salarie),
+                documents::tableaux_export::qui_souple(&p.salarie).dit(),
                 contrat,
                 mois.libelle(Graphie::Accentuee)
             )));
@@ -640,7 +640,7 @@ pub(crate) fn fabriquer_dsn(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
             let fin = p.engagement.contrat().fin().ok_or_else(|| socle::echec::refus("fin"))?;
             avertissements.push(info(format!(
                 "{} : {}{}, dernier mois (fin le {}) : {}.",
-                documents::tableaux_export::qui_souple(&p.salarie),
+                documents::tableaux_export::qui_souple(&p.salarie).dit(),
                 p.engagement.nat()?.libelle,
                 engagement::numeros::numero_dit(p.engagement.numero.as_ref(), " (n° ", ")", ""),
                 fin.jj_mm_aaaa(),
@@ -1059,7 +1059,7 @@ pub(crate) fn fabriquer_documents(ctx: &Contexte, compagnie: &VariablesDeLaCompa
                 if ctx.fiche_de(cle)?.nir.is_none() {
                     faits.avertissements.push(format!(
                         "{} : certificat Conges Spectacles emis SANS numero de securite sociale -- Audiens ne pourra pas le rattacher.",
-                        documents::tableaux_export::qui_souple(&paies[i].salarie)
+                        documents::tableaux_export::qui_souple(&paies[i].salarie).dit()
                     ));
                 }
                 n
@@ -1908,7 +1908,7 @@ fn sans_taux_recu<'a>(ctx: &Contexte, paies: impl Iterator<Item = &'a Paie>) -> 
             Some(x) => format!("{}{} : sa paie prend le taux non personnalisé (CGI, art. 204 H).", x, demande),
             None => format!(
                 "{} : le taux transmis par la DGFiP est arrivé après le départ de sa paie, qui garde le taux non personnalisé ; il vaut pour les suivantes (BOI-IR-PAS-30-10-50, § 20).",
-                ctx.nomme(&cle_de(p))
+                ctx.nomme(&cle_de(p)).dit()
             ),
         };
         if !lignes.contains(&l) {

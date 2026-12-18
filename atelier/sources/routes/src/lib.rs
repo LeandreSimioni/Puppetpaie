@@ -119,7 +119,7 @@ pub mod guichet;
 /// designe par sa cle, `cle`.
 pub(crate) fn nom_a_l_ecran(sal: &droit::fiche::ChampsSalarie, cle: &droit::contexte::IdSalarie) -> String {
     match sal.nomme() {
-        Some(n) => n,
+        Some(n) => n.dit().to_string(),
         None => cle.to_string(),
     }
 }

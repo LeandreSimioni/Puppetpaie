@@ -353,7 +353,7 @@ impl ChargeSignature {
         };
         let mois = socle::texte::de(&self.mois.libelle(socle::mois::Graphie::Accentuee));
         let geste = match qui.as_slice() {
-            [un] => format!("envoyer à la signature {} de {}", pieces, ctx.nomme(un)),
+            [un] => format!("envoyer à la signature {} de {}", pieces, ctx.nomme(un).dit()),
             _ => format!("envoyer à la signature {} choisis {}", pieces, mois),
         };
         crate::coffre::demande(&ctx.racine, &geste)
@@ -521,7 +521,7 @@ fn papier_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargePa
         _ => return Err(refus("Un seul papier se regarde à la fois : un contrat ou un avenant.")),
     };
     let chemin = documents::sorties_du_mois::SortiesDuMois::rendu(&ctx.racine, &pdf)?;
-    Ok(PapierVu { phrase: socle::phrase!("{} de {}, tel qu'il partirait : rien n'est parti.", majuscule(&quoi), ctx.nomme(&salarie)), a_regarder: chemin, apres: crate::ecran::ApresLeGeste::Garder })
+    Ok(PapierVu { phrase: socle::phrase!("{} de {}, tel qu'il partirait : rien n'est parti.", majuscule(&quoi), ctx.nomme(&salarie).dit()), a_regarder: chemin, apres: crate::ecran::ApresLeGeste::Garder })
 }
 
 impl ChargeAvenant {
@@ -1133,6 +1133,7 @@ fn versions_du_contrat(ctx: &Contexte, c: ChargeVersions) -> R<VersionsDuContrat
         }
     }
     let nom = ctx.nomme(&c.salarie);
+    let nom = nom.dit();
     let phrase = socle::phrase!(
         "{}, contrat {} : {}.",
         nom,
@@ -1169,7 +1170,7 @@ fn revenir_a_la_version(ctx: &Contexte, c: ChargeRevenir) -> R<Revenue> {
     o.brut_mut().brouillon = Some(engagement::stock::CarteEnBrouillon { mois: c.mois, carte });
     engagement::stock::ecrire_a_sa_place(ctx, &mut o)?;
     Ok(Revenue {
-        phrase: socle::phrase!("La carte de {} en {} reprend la version {} : la relire, puis « Modifier l'engagement ».", nom, c.mois.libelle(socle::mois::Graphie::Accentuee), c.version),
+        phrase: socle::phrase!("La carte de {} en {} reprend la version {} : la relire, puis « Modifier l'engagement ».", nom.dit(),c.mois.libelle(socle::mois::Graphie::Accentuee), c.version),
     })
 }
 
@@ -1730,11 +1731,11 @@ pub(crate) fn envoyer_avenants(
     // La porte du branchement, avant de rien lire.
     compagnie::bridage::branchement(&ctx.racine)?.ouvrir()?;
     let (par_salarie, sans): (Vec<_>, Vec<_>) = avenants_a_envoyer(ctx, compagnie, voulus, etats)?.into_iter().partition(|(_, aa)| aa.iter().all(|a| a.destinataire.is_some()));
-    let noms_sans: Vec<String> = sans.iter().map(|(k, _)| ctx.nomme(k)).collect();
+    let noms_sans: Vec<String> = sans.iter().map(|(k, _)| ctx.nomme(k).dit().to_string()).collect();
     if par_salarie.is_empty() {
         return Err(refus(socle::cite!("{} Rien n'est parti.", crate::gestes::signature::avenants_sans_courriel_dit(&noms_sans))));
     }
-    let mut avertissements: Vec<String> = par_salarie.iter().flat_map(|(k, aa)| aa.iter().filter_map(|a| a.deja_parti(&ctx.nomme(k)))).collect();
+    let mut avertissements: Vec<String> = par_salarie.iter().flat_map(|(k, aa)| aa.iter().filter_map(|a| a.deja_parti(ctx.nomme(k).dit()))).collect();
     if !noms_sans.is_empty() {
         avertissements.push(crate::gestes::signature::avenants_sans_courriel_dit(&noms_sans));
     }
@@ -2534,7 +2535,7 @@ fn dpae_en_clair(ctx: &Contexte, mois: Option<Mois>, fichier: &NomDeFichier, x: 
     let fiche = ctx.salaries.get(&x.salarie);
     let debut = x.contrat.debut();
     let Some(e) = relus.iter().find(|e| e.date_embauche == Some(debut) && fiche.is_some_and(|f| crate::depots::declare_la_fiche(&e.identite, &f.champs))) else {
-        return Ok(vec![format!("Aucune embauche du fichier parti au {} ne porte l'identité que la fiche de {} dit aujourd'hui.", debut.jj_mm_aaaa(), ctx.nomme(&x.salarie))])
+        return Ok(vec![format!("Aucune embauche du fichier parti au {} ne porte l'identité que la fiche de {} dit aujourd'hui.", debut.jj_mm_aaaa(), ctx.nomme(&x.salarie).dit())])
     };
     // L'heure du depot, le rang la dit deja (le journal) : celle ou le fichier s'est ecrit ne s'y ajoute pas.
     let mut dit: Vec<String> = Vec::new();
@@ -2614,7 +2615,7 @@ fn pieces_parties(ctx: &Contexte, c: ChargePieces) -> R<PiecesParties> {
         }
     }
     contrat.sort_by(|a, b| a.quand.cmp(&b.quand));
-    let de: String = qui.as_ref().map(|cle| format!(" de {}", ctx.nomme(cle))).into_iter().collect();
+    let de: String = qui.as_ref().map(|cle| format!(" de {}", ctx.nomme(cle).dit())).into_iter().collect();
     // La DPAE garde ses capitales ; une piece du contrat se dit en minuscule initiale.
     let (pieces, dites): (Vec<PiecePartie>, Vec<String>) = match c.acte {
         crate::etapes::ActeDuCarre::Dpae => {

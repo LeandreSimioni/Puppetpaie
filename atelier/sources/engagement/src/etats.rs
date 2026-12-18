@@ -349,9 +349,9 @@ pub fn signe_ailleurs(ctx: &Contexte, o: &Objet) -> R<bool> {
 }
 
 /// Qui est l'engagement `o`, pour une phrase de l'ecran : « MARTIN Lou (contrat du 20/11/2026) » (`crate::salarie_nomme`).
-pub fn qui_de(ctx: &Contexte, o: &Objet) -> String {
+pub fn qui_de(ctx: &Contexte, o: &Objet) -> socle::texte::NomDePersonne {
     let debut: String = crate::debut_brut(&o.brut).map(|j| j.jj_mm_aaaa()).into_iter().collect();
-    format!("{} (contrat du {})", crate::salarie_nomme(ctx, o.carte().salarie.as_ref()), debut)
+    socle::texte::NomDePersonne::de(format!("{} (contrat du {})", crate::salarie_nomme(ctx, o.carte().salarie.as_ref()).dit(), debut))
 }
 
 /// Ce qu'est l'engagement `o` pour le mois `mois`, tel qu'il est ecrit.
@@ -527,7 +527,7 @@ pub struct PaieDeCote {
     /// (`identite_d_ici`, `IdentiteDePaie::payee_par`).
     pub dates: Option<PeriodeOuverte>,
     /// Le contrat, tel qu'une phrase le nomme (`qui_de`).
-    pub qui: String,
+    pub qui: socle::texte::NomDePersonne,
     pub pourquoi: PourquoiDeCote,
 }
 
@@ -614,7 +614,7 @@ pub struct RepriseDeLAnnee {
     /// Le salarie du contrat (la cle de sa fiche) ; `None` : l'engagement ne le dit pas.
     pub salarie: Option<IdSalarie>,
     /// Le contrat, tel qu'une phrase le nomme (`qui_de`).
-    pub qui: String,
+    pub qui: socle::texte::NomDePersonne,
     /// Sa nature (`importe::Importe::nature`) ; `None` : elle reste a dire.
     pub nature: Option<droit::natures::NatureDeContrat>,
     /// Son motif de recours (`importe::Importe::motif_recours`) ; `None` : personne ne le dit.
@@ -746,7 +746,7 @@ impl PaieDeCote {
 
     /// Ce que la lecture en dit.
     pub fn phrase(&self) -> String {
-        format!("{} : {}.", self.qui, self.non_comptee())
+        format!("{} : {}.", self.qui.dit(), self.non_comptee())
     }
 }
 
@@ -905,9 +905,9 @@ pub fn corrections_qui_attendent(ctx: &Contexte, compagnie: &VariablesDeLaCompag
         let objet = stock.du_contrat(&salarie, &numero);
         let qui = match &objet {
             Some(o) => qui_de(ctx, o),
-            None => format!("{} (contrat n° {})", ctx.nomme(&salarie), numero),
+            None => socle::texte::NomDePersonne::de(format!("{} (contrat n° {})", ctx.nomme(&salarie).dit(), numero)),
         };
-        let lu = (|| -> R<Option<EcartDeclare>> {
+        let lu =(|| -> R<Option<EcartDeclare>> {
             let Some(c) = versement_a_corriger(ctx, compagnie, &salarie, &numero, &v, mois, porteur, departs)? else { return Ok(None) };
             let (avant, taux) = match c.declare {
                 Some(a) => {
@@ -1004,7 +1004,7 @@ pub fn annulations_dues<'a>(
 
 /// UN ECART DE `mois` QUE LA DSN DE `porteur` PORTE ET QUI NE SE LIT PAS, mis de cote sur son contrat (`objet`, quand il
 /// est encore parmi les engagements) avec la phrase de son refus.
-fn de_cote_d_un_ecart(porteur: Mois, qui: String, mois: Mois, objet: Option<&Objet>, phrase: String) -> PaieDeCote {
+fn de_cote_d_un_ecart(porteur: Mois, qui: socle::texte::NomDePersonne, mois: Mois, objet: Option<&Objet>, phrase: String) -> PaieDeCote {
     PaieDeCote {
         mois: porteur,
         salarie: objet.and_then(|o| o.carte().salarie.clone()),
@@ -1052,7 +1052,7 @@ impl EcartDeclare {
     /// L'ecart entre `avant` et `apres` (la paie de `mois_origine` que la DSN de `porteur` declare pour `qui`), son
     /// prelevement au taux initialement utilise pour un trop-verse (`taux_initial`, `taux_de_pas_initial`). Refus : un
     /// trop-verse sans taux d'origine (`phrase_sans_taux_d_origine`).
-    fn entre(ctx: &Contexte, qui: &str, mois_origine: Mois, porteur: Mois, avant: Paie, apres: Paie, taux_initial: Option<droit::pas::TauxDePas>) -> R<EcartDeclare> {
+    fn entre(ctx: &Contexte, qui: &socle::texte::NomDePersonne, mois_origine: Mois, porteur: Mois, avant: Paie, apres: Paie, taux_initial: Option<droit::pas::TauxDePas>) -> R<EcartDeclare> {
         let net = EcartDeNet::entre(ctx, &avant, &apres, taux_initial, porteur)?;
         let (Some(a_verser), Some(pas)) = (net.a_verser(), net.pas) else {
             return Err(refus(phrase_sans_taux_d_origine(mois_origine, qui)));
@@ -1181,7 +1181,7 @@ fn ecarts_portes(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, porteur: Mo
         let objet = stock.du_contrat(&cle, &numero);
         let qui = match &objet {
             Some(o) => qui_de(ctx, o),
-            None => format!("{} (contrat n° {})", ctx.nomme(&cle), numero),
+            None => socle::texte::NomDePersonne::de(format!("{} (contrat n° {})", ctx.nomme(&cle).dit(), numero)),
         };
         let lus: R<Vec<EcartDeclare>> = match (&versement, &objet) {
             (Some(v), _) => ecart_d_un_versement_porte(ctx, compagnie, &cle, &numero, v, mois, porteur, departs).map(|e| vec![e]),
@@ -1374,7 +1374,7 @@ fn versements_verses(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: M
                 etablissement: None,
                 numero: Some(numero.clone()),
                 dates: None,
-                qui: format!("{} (contrat n° {})", ctx.nomme(&salarie), numero),
+                qui: socle::texte::NomDePersonne::de(format!("{} (contrat n° {})", ctx.nomme(&salarie).dit(), numero)),
                 pourquoi: PourquoiDeCote::NonLue(phrase),
             })
         };
@@ -2603,7 +2603,7 @@ impl PrelevementDeLaCorrection {
 /// trop-verse se regularise « au taux de prelevement initialement utilise », qui ne se devine pas) : la DSN qui porte la
 /// correction de `mois` pour `qui` refuse avec cette phrase, et ce qui lit l'ecart (`EcartDeclare`) le met de cote avec
 /// elle.
-pub fn phrase_sans_taux_d_origine(mois: Mois, qui: &str) -> socle::forme::PhraseQuiCite {
+pub fn phrase_sans_taux_d_origine(mois: Mois, qui: &socle::texte::NomDePersonne) -> socle::forme::PhraseQuiCite {
     socle::cite!(
         "Correction de {} pour {} : le taux de prelevement a la source applique ce mois-la est introuvable dans le versement declare (rubrique S21.G00.50.006). Le bloc 56 de regularisation du PAS doit le citer, et on ne le devine pas. Rien n'est ecrit.",
         mois, qui

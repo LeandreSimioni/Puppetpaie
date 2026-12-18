@@ -109,7 +109,7 @@ fn refus_de_cote(annee: &[MoisDeLAnnee], an: Annee, quoi: &str) -> Option<socle:
 /// Le refus d'un montant de l'annee (`quoi`) qu'une paie reprise de `mois` empeche de compter : ni ses pieces ni la
 /// compagnie ne disent son salaire brut. Il nomme le geste qui le donne, tel que la personne le voit
 /// (`engagement::importe::OU_DONNER_LE_BRUT`).
-fn sans_brut(an: Annee, quoi: &str, mois: Mois, qui: &str) -> socle::echec::Echec {
+fn sans_brut(an: Annee, quoi: &str, mois: Mois, qui: &socle::texte::NomDePersonne) -> socle::echec::Echec {
     socle::refus!(
         "DSN de décembre {}, bloc S21.G00.44 (assujettissement fiscal), {} : la paie de {} du contrat {}, reprise de l'ancien \
 logiciel, ne dit pas son salaire brut ; l'assiette de l'année ne se compte pas sans lui. Le donner : {}. Rien n'est écrit.",
@@ -123,7 +123,7 @@ logiciel, ne dit pas son salaire brut ; l'assiette de l'année ne se compte pas 
 
 // ------------------------------------------------------------ la contribution CPF-CDD
 
-fn qui(p: &Paie) -> String {
+fn qui(p: &Paie) -> socle::forme::PhraseQuiCite {
     engagement::numeros::le_contrat(p.engagement.numero.as_ref(), &p.salarie.id)
 }
 
@@ -145,7 +145,7 @@ fn cpf_cdd(annee: &[MoisDeLAnnee], an: Annee) -> R<bool> {
         let mut des_reprises = Vec::new();
         for r in &m.reprises {
             match r.nature {
-                Some(n) => des_reprises.push((n, r.motif_recours, r.qui.clone(), OuSeDitLeMotif::DansLaReprise)),
+                Some(n) => des_reprises.push((n, r.motif_recours, socle::cite!("{}", r.qui), OuSeDitLeMotif::DansLaReprise)),
                 None => {
                     nature_a_dire.get_or_insert(r);
                 }

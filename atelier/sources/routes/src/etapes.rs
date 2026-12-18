@@ -1095,7 +1095,7 @@ pub(crate) fn papiers_qui_attendent(ctx: &Contexte, compagnie: &engagement::vari
         match etat {
             Ok(Some(etat)) => out.extend(etat.demandes.into_iter().map(|p| (p.ligne, cle.clone(), numero.clone(), p.avenant))),
             Ok(None) => {}
-            Err(e) => incidents.push(format!("{} (contrat n° {}) : {}", ctx.nomme(cle), numero, e.phrase.dite_ici())),
+            Err(e) => incidents.push(format!("{} (contrat n° {}) : {}", ctx.nomme(cle).dit(), numero, e.phrase.dite_ici())),
         }
     }
     Ok((out, incidents))

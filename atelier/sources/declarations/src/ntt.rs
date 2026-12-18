@@ -99,10 +99,10 @@ pub fn sexe_de(du_nir: Option<Sexe>, sexe: Option<&str>) -> Option<&'static str>
 /// Le NTT de ce salarie dans l'entreprise de SIREN `siren`.
 pub fn numero(siren: &str, salarie: &FicheSalarie) -> R<Ntt> {
     let Some(s) = salarie.sexe().map(|s| s.as_str()) else {
-        let qui = match salarie.nom.remplie() {
+        let qui = socle::texte::NomDePersonne::de(match salarie.nom.remplie() {
             Some(nom) => nom.to_string(),
             None => salarie.id.to_string(),
-        };
+        });
         return Err(droit::fiche::CaseARemplir::du_salarie(&salarie.id, &qui, droit::fiche::CaseSalarie::Sexe).refus(
             socle::echec::Classe::Refuse,
             socle::cite!(

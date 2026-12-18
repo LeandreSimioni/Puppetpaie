@@ -900,7 +900,7 @@ pub(crate) struct ContratSigneDit {
 /// Ce dossier, dit (`ContratSigneDit`).
 pub(crate) fn contrat_signe_dit(ctx: &Contexte, cle: &IdSalarie, debut: Jour) -> R<ContratSigneDit> {
     let deposes: Vec<String> = contrat_signe_depose(&ctx.racine, cle, debut)?.iter().map(|p| NomDeFichier::du(p).map(String::from)).collect::<R<_>>()?;
-    let qui = ctx.nomme(cle);
+    let qui = ctx.nomme(cle).dit().to_string();
     let phrase = if deposes.is_empty() {
         format!("Le contrat de {} a été signé hors de PuppetPaie : son PDF, déposé dans son dossier, part joint à chaque avenant. Le dossier est vide.", qui)
     } else {

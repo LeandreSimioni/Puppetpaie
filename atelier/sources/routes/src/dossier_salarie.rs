@@ -79,7 +79,7 @@ impl Dite for DossierRendu {
 /// ou d'ouvrir son dossier.
 fn dossier_salarie(ctx: &Contexte, demande: &DemandeDeDossier) -> R<DossierRendu> {
     let d = construire::<UnFichierPourTous>(ctx, demande)?;
-    let qui = d.salaries.iter().map(|c| ctx.nomme(c)).collect::<Vec<_>>().join(", ");
+    let qui = d.salaries.iter().map(|c| ctx.nomme(c).dit().to_string()).collect::<Vec<_>>().join(", ");
     let ecrit = match &d.ecrit.0 {
         None => None,
         Some(f) => Some(socle::ecran::FichierEcrit::de(
@@ -1275,7 +1275,7 @@ pub(crate) fn construire<E: RangementDuDossier>(ctx: &Contexte, demande: &Demand
     let preuves: Vec<(IdSalarie, Vec<PathBuf>)> =if cats.contains(&CategorieDeDocument::ContratsSignes) { par.iter().map(|(c, _)| Ok((c.clone(), signatures(ctx, c, &p)?))).collect::<R<Vec<_>>>()? } else { Vec::new() };
     d.salaries = cles.iter().filter(|c| par.iter().any(|(x, _)| x == *c)).cloned().collect();
     // Un salarie coche sans document sur la periode ne part pas : on le dit, pour qu'il ne disparaisse pas en silence.
-    let sans_document: Vec<String> = cles.iter().filter(|c| !d.salaries.contains(*c)).map(|c| ctx.nomme(c)).collect();
+    let sans_document: Vec<String> = cles.iter().filter(|c| !d.salaries.contains(*c)).map(|c| ctx.nomme(c).dit().to_string()).collect();
     if !d.salaries.is_empty() && !sans_document.is_empty() {
         d.avertissements.push(format!("Aucun document sur la période pour {}.", sans_document.join(", ")));
     }
@@ -1284,7 +1284,7 @@ pub(crate) fn construire<E: RangementDuDossier>(ctx: &Contexte, demande: &Demand
         return Err(erreur(Classe::AucunDocument, socle::cite!(
             "Aucun document sur la période ({}) pour {}.",
             libelle_de(&p),
-            cles.iter().map(|c| ctx.nomme(c)).collect::<Vec<_>>().join(", ")
+            socle::forme::PhraseQuiCite::jointes(cles.iter().map(|c| socle::cite!("{}", ctx.nomme(c))), ", ")
         )));
     }
 

@@ -1018,7 +1018,7 @@ fn apercu_des_pieces(ctx: &Contexte, travail: &Path, p: PiecesLues, choisie: Opt
         if fichier.is_some_and(|f| faites_ici.contains(&f)) || !dits.insert((mois, cle.clone())) {
             continue;
         }
-        let phrase = engagement::etats::phrase_deja_payee_ici(mois, Some(&ctx.nomme(&cle)), Graphie::TitreAccentue);
+        let phrase = engagement::etats::phrase_deja_payee_ici(mois, Some(ctx.nomme(&cle).dit()),Graphie::TitreAccentue);
         ap.reponse.avertissements.push(format!("{} : cette paie n'est pas reprise une seconde fois.", phrase));
     }
 

@@ -1095,7 +1095,7 @@ fn cellule_lisible(l: &Ligne, c: &Colonne, genre: SorteDeRangee) -> String {
 }
 
 /// Le nom de la compagnie, s'il est dit.
-pub fn nom_compagnie(ctx: &Contexte) -> Option<&str> {
+pub fn nom_compagnie(ctx: &Contexte) -> Option<socle::texte::NomDePersonne> {
     ctx.entreprise.nommee()
 }
 
@@ -1107,8 +1107,8 @@ fn entete_texte(t: &Tableau, nom: Option<&str>) -> Vec<String> {
     out
 }
 
-fn lire_nom(ctx: Option<&Contexte>) -> Option<&str> {
-    ctx.and_then(nom_compagnie)
+fn lire_nom(ctx: Option<&Contexte>) -> Option<String> {
+    ctx.and_then(nom_compagnie).map(|n| n.dit().to_string())
 }
 
 // ---------------------------------------------------------------------- csv
@@ -1127,7 +1127,7 @@ fn case_de_la_sorte(t: &Tableau, sorte: SorteDeRangee) -> Option<String> {
 pub fn csv_tableau(t: &Tableau, ctx: Option<&Contexte>) -> R<Vec<u8>> {
     let mut s = String::from("\u{feff}");
     let ligne = |s: &mut String, c: &[String]| s.push_str(&socle::csv::ligne(c, ';'));
-    for x in entete_texte(t, lire_nom(ctx)) {
+    for x in entete_texte(t, lire_nom(ctx).as_deref()) {
         ligne(&mut s, &[x]);
     }
     ligne(&mut s, &[]);
@@ -1252,7 +1252,7 @@ fn nom_de_feuille(t: &Tableau) -> R<&'static str> {
 pub fn xlsx_tableau(t: &Tableau, ctx: Option<&Contexte>) -> R<Vec<u8>> {
     let mut ws = Feuille::nouvelle(nom_de_feuille(t)?);
     let mut ligne: u32 = 0;
-    for x in entete_texte(t, lire_nom(ctx)) {
+    for x in entete_texte(t, lire_nom(ctx).as_deref()) {
         ws.texte(ligne, 0, x, &Style::gras(13));
         ligne += 1;
     }
@@ -1334,7 +1334,7 @@ pub fn html_tableau(t: &Tableau, ctx: Option<&Contexte>) -> R<Vec<u8>> {
     let tete = format!(
         "{}<h1>{}</h1><p class='sub'>{}{}</p>",
         // Le nom de la compagnie, quand il est dit ; sinon la page n'en a pas la ligne.
-        nom.map(|nom| format!("<p class='rs'>{}</p>", echapper(nom))).into_iter().collect::<String>(),
+        nom.map(|nom| format!("<p class='rs'>{}</p>", echapper(&nom))).into_iter().collect::<String>(),
         echapper(&t.titre),
         echapper(&t.periode),
         if t.donnees_personnelles { " &mdash; porte des données personnelles" } else { "" }
@@ -1580,7 +1580,7 @@ pub fn pdf_tableau(t: &Tableau, ctx: Option<&Contexte>) -> R<Vec<u8>> {
     let rangs: Vec<(Vec<String>, SorteDeRangee)> = rangees(t).into_iter().map(|(d, genre)| (t.colonnes.iter().map(|c| cellule_lisible(d, c, genre)).collect(), genre)).collect();
     let rangs: Vec<(Vec<String>, SorteDeRangee)> = rangs.into_iter().map(|(cellules, genre)| (en_retrait(cellules, genre), genre)).collect();
     let entetes: Vec<(String, bool)> = t.colonnes.iter().map(|c| (c.libelle.clone(), c.a_droite())).collect();
-    let d = description_pdf(&t.titre, &t.periode, lire_nom(ctx), &sous, &format!("{} — {}", t.titre, t.periode), &entetes, &rangs, &t.a_dire().map(str::to_string).collect::<Vec<_>>(), &t.sources, t.orientation);
+    let d = description_pdf(&t.titre, &t.periode, lire_nom(ctx).as_deref(), &sous, &format!("{} — {}", t.titre, t.periode), &entetes, &rangs, &t.a_dire().map(str::to_string).collect::<Vec<_>>(), &t.sources, t.orientation);
     pdf_fabrique(&d)
 }
 
@@ -1650,7 +1650,7 @@ pub fn jj(iso: &str) -> String {
 }
 
 /// « NOM Prenom ».
-pub fn qui(fiche: &droit::fiche::ChampsSalarie) -> R<String> {
+pub fn qui(fiche: &droit::fiche::ChampsSalarie) -> R<socle::texte::NomDePersonne> {
     if fiche.nom.is_none() {
         return Err(socle::fichiers::manque("nom"));
     }
@@ -1659,7 +1659,7 @@ pub fn qui(fiche: &droit::fiche::ChampsSalarie) -> R<String> {
 
 /// Le « qui » d'une fiche qui n'a peut-etre pas de nom : le nom et le prenom (`prenom_affichage`, sinon `prenom`) qu'elle
 /// dit.
-pub fn qui_souple(fiche: &droit::fiche::ChampsSalarie) -> String {
-    [fiche.nom.portee(), fiche.prenom_affichage.portee().or(fiche.prenom.portee())].into_iter().flatten().collect::<Vec<_>>().join(" ")
+pub fn qui_souple(fiche: &droit::fiche::ChampsSalarie) -> socle::texte::NomDePersonne {
+    socle::texte::NomDePersonne::de([fiche.nom.portee(), fiche.prenom_affichage.portee().or(fiche.prenom.portee())].into_iter().flatten().collect::<Vec<_>>().join(" "))
 }
 

@@ -188,12 +188,12 @@ fn changements_dates(depuis: Vec<Option<Jour>>) -> impl Iterator<Item = Jour> {
 }
 
 /// « NOM Prénom, contrat <numéro> » : qui la phrase de refus désigne.
-fn qui(p: &Paie) -> String {
+fn qui(p: &Paie) -> socle::texte::NomDePersonne {
     let nom = match p.salarie.nomme() {
-        Some(n) => n,
+        Some(n) => n.dit().to_string(),
         None => p.salarie.id.as_str().to_string(),
     };
-    engagement::numeros::numero_dit(p.engagement.numero.as_ref(), &format!("{}, contrat ", nom), "", &format!("{}, contrat sans numero", nom))
+    socle::texte::NomDePersonne::de(engagement::numeros::numero_dit(p.engagement.numero.as_ref(), &format!("{}, contrat ", nom), "", &format!("{}, contrat sans numero", nom)))
 }
 
 /// La date de la modification (41.001) du changement de `md`, declaree `avant` dans la DSN de `decl.mois`. Refus

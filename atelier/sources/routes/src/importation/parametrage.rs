@@ -235,7 +235,7 @@ fn poser_taux_pas(ctx: &Contexte, faits: &mut Vec<String>) {
         Ok(c) => c,
         Err(e) => return faits.push(format!("Les taux de prélèvement à la source des DSN reprises ne s'enregistrent pas : {}", e.phrase.dite_ici())),
     };
-    let qui = |cle: &droit::contexte::IdSalarie| match ctx.salaries.get(cle).and_then(|s| s.nomme()).filter(|q| !q.is_empty()) {
+    let qui = |cle: &droit::contexte::IdSalarie| match ctx.salaries.get(cle).and_then(|s| s.nomme()).map(|q| q.dit().to_string()).filter(|q| !q.is_empty()) {
         Some(q) => q,
         None => cle.to_string(),
     };

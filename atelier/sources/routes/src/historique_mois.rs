@@ -161,7 +161,7 @@ fn plur(n: usize, un: &'static str, plusieurs: &'static str) -> &'static str {
 
 /// Le nom d'un salarie que porte `cle` : celui de sa fiche, s'il la dit ; sinon la cle elle-meme.
 fn qui_de_la_cle(ctx: &Contexte, cle: &IdSalarie) -> String {
-    match ctx.salaries.get(cle).map(|s| documents::tableaux_export::qui_souple(s)).filter(|q| !q.is_empty()) {
+    match ctx.salaries.get(cle).map(|s| documents::tableaux_export::qui_souple(s).dit().to_string()).filter(|q| !q.is_empty()) {
         Some(q) => q,
         None => cle.to_string(),
     }
@@ -1448,7 +1448,7 @@ fn dpae_partie(ctx: &Contexte, c: ChargeDpaePartie) -> R<DpaePartie> {
         }
         .to_string()
     })?;
-    let nom = ctx.nomme(&c.salarie);
+    let nom = ctx.nomme(&c.salarie).dit().to_string();
     // Une demande du mot de passe qui ne se lit pas ne ferme pas la lecture : le geste n'est pas offert.
     let gestes = match crate::coffre::demande_d_un_acte(&ctx.racine, crate::fiches::GESTE_DEMANDER_TAUX) {
         Ok(demande) => {
@@ -1561,7 +1561,7 @@ fn documents_partis(ctx: &Contexte, c: crate::etapes::ChargeDuSalarieDuMois) -> 
     }
     depots.sort_by(|a, b| a.0.cmp(&b.0));
     let depots: Vec<DepotParti> = depots.into_iter().map(|(_, d)| d).collect();
-    let nom = ctx.nomme(&c.salarie);
+    let nom = ctx.nomme(&c.salarie).dit().to_string();
     let libelle = c.mois.libelle(socle::mois::Graphie::Accentuee);
     let phrase = match depots.len() {
         0 => socle::phrase!("Documents de {} pour {} : rien n'est parti.", nom, libelle),
