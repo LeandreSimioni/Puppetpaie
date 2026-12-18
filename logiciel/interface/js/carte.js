@@ -734,6 +734,9 @@ function peindreLesMontantsDesLignes(div) {
     const rendue = r.lignes.find((x) => x.ligne === i);
     const cellule = rangee.querySelector(":scope > .colonne.montant-rendu");
     if (cellule) cellule.outerHTML = montantDeLaLigne(rendue, i);
+    // Une ligne dont la colonne du montant était aux cases posées sur la ligne (`lignesDePaie`) n'a pas de cellule : le
+    // montant qui arrive change sa mise en page, la carte se redessine (sous le curseur, quand il la quitte).
+    else if (rendue && rendue.montant != null) div._aRedessiner = true;
   });
 }
 

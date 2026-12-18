@@ -1306,7 +1306,11 @@ function lignesDePaie(lignes, choixDe, o) {
     const deLaColonne = (c, col) => col.cles.includes(c.cle) && (col.forme === "jours" || c.colonne === col.colonne);
     const cellule = (col) => {
       const siennes = cles.filter((c) => deLaColonne(c, col));
-      if (!siennes.length && col.cle === "montant") return montantDeLaLigne(rendue, i);
+      // Sans montant rendu, la cellule reste vide à sa place, où le montant qui arrive se pose ; sauf quand des cases se
+      // posent sur la ligne (`sur_la_ligne`) : la colonne vide est alors à elles, comme toute colonne vide.
+      if (!siennes.length && col.cle === "montant") {
+        return (rendue && rendue.montant != null) || !cles.some((c) => c.place === "sur_la_ligne") ? montantDeLaLigne(rendue, i) : null;
+      }
       // Sous la colonne de la majoration, la case de la ligne qui la partage, puis ce que la route en écrit (« [10] % de
       // 10,00 € »).
       const ecrit = majoration(col);
@@ -1384,7 +1388,8 @@ function lignesDePaie(lignes, choixDe, o) {
 
 /** LE MONTANT QUE LA ROUTE REND D'UNE LIGNE (`rendue`, la ligne de rang `i`), sous la colonne du montant. Un montant que
  *  la route dit se viser (`se_vise`, sa cible) se clique : la carte ouvre sous lui la boîte qui le vise, sur cette cible.
- *  Sans montant rendu (`null`, ou pas de ligne rendue), la cellule est là, vide : le montant qui arrive s'y pose. */
+ *  Sans montant rendu (`null`, ou pas de ligne rendue), la cellule est là, vide : le montant qui arrive s'y pose (sauf
+ *  sur une ligne qui pose des cases sur elle, `lignesDePaie`). */
 function montantDeLaLigne(rendue, i) {
   if (!rendue || rendue.montant == null) return `<span class="colonne montant-rendu"></span>`;
   const montant = echapper(euros(rendue.montant));
