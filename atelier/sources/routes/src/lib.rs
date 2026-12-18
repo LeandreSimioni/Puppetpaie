@@ -253,7 +253,7 @@ pub(crate) fn servir_la_route(o: &Options, route: Route, charge: &Charge) -> Rep
         Some(Service::EnEscalier(f)) => {
             let _mesure = socle::compteurs::geste_entier();
             let rendu = servir_en_escalier(o, route, charge, f);
-            return marche(|| repondre(o, route, apres_l_ecriture(o, route, rendu), journal_avant));
+            return marche(|| avec_ce_qu_il_change(o, route, charge, repondre(o, route, apres_l_ecriture(o, route, rendu), journal_avant)));
         }
         Some(Service::EnUneMarche(f)) => Some(f),
         None => None,
@@ -262,8 +262,28 @@ pub(crate) fn servir_la_route(o: &Options, route: Route, charge: &Charge) -> Rep
         // Ce que la compagnie porte (les engagements, leurs paies, les imprevus) se lit une fois par geste
         // (`socle::forme::geste`).
         let _geste = socle::forme::geste();
-        repondre(o, route, apres_l_ecriture(o, route, servir(o, route, charge, f)), journal_avant)
+        avec_ce_qu_il_change(o, route, charge, repondre(o, route, apres_l_ecriture(o, route, servir(o, route, charge, f)), journal_avant))
     })
+}
+
+/// LA REPONSE D'UN GESTE REND CE QU'IL A CHANGE A L'ECRAN, dans sa marche : un geste qui ecrit ou engage
+/// (`refait_ce_qui_l_entoure`) dans un mois (le mois de sa charge), et qui a rendu, porte les pieces de ce mois qui en
+/// dependent (`etat_garde::pieces_apres_le_geste` : ses etapes, la ligne de chaque engagement), sous la forme des routes qui
+/// les lisent ; la page les pose a la place des siennes, sans rien relire. Une lecture, un refus, un geste hors d'un
+/// mois : la reponse telle quelle.
+fn avec_ce_qu_il_change(o: &Options, route: Route, charge: &Charge, reponse: Reponse) -> Reponse {
+    if !reponse.est_rendue() || !refait_ce_qui_l_entoure(route) || accueil::est_de_l_installation(route) || !crate::service::compagnie_nommee(o) {
+        return reponse;
+    }
+    match charge.mois() {
+        Ok(Some(mois)) => {
+            let _geste = socle::forme::geste();
+            reponse.avec_les_pieces_du_mois(etat_garde::pieces_apres_le_geste(o, route, mois))
+        }
+        // Aucun mois : le geste ne touche pas l'ecran d'un mois. Un mois illisible ne passe pas ici : la route qui a rendu
+        // l'a deja lu pour s'ouvrir (`servir`, `servir_en_escalier`), et il l'aurait refusee.
+        Ok(None) | Err(_) => reponse,
+    }
 }
 
 /// APRES UN GESTE QUI ECRIT OU ENGAGE (`refait_ce_qui_l_entoure`), DANS SA MARCHE : les affiches des mois suivis

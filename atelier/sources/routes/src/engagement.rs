@@ -45,7 +45,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Valider l'engagement d'une carte, tel qu'il est écrit : calculer ses paies.",
         charge: &ChargeValider::CHARGE,
         exemple: r#"{"mois":"2026-11","engagement":{"salarie":"FULLER","debut":"2026-11-27","rang":0}}"#,
-        rend: "engagement (l'identité de la carte), phrase ; un engagement déjà validé le reste, rien n'est écrit",
+        rend: "engagement (l'identité de la carte), phrase ; un engagement déjà validé le reste, rien n'est écrit ; ligne : la carte telle que le geste l'a laissée, la réponse d'etat-par-engagement pour elle seule (sa ligne entière, gestes compris)",
         refus: &[SAISIE_INCOMPLETE, OPERATION, CASE_EXIGEE, FORME],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
@@ -57,7 +57,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Écrire le brouillon d'une carte validée à la place de son engagement, revalidé.",
         charge: &CHARGE_MODIFIER,
         exemple: r#"{"mois":"2026-11","engagement":{"salarie":"FULLER","debut":"2026-11-27","rang":0},"confirme":false,"jour":null}"#,
-        rend: "rien n'a changé (aucun brouillon, ou le même que l'écrit) : change faux, le brouillon s'efface ; ce qui est parti le demande : avertissement (la boîte à confirmer : titre, encarts, chaque engagement touché et ce que le changement entraîne, jour quand un terme vaut d'un autre jour : ce qu'il en dit, sa case, libelle, propose et sa cle, non, oui, et la cle à renvoyer vraie, confirme), rien n'est écrit ; écrit : change, phrase (un terme vaut à partir du mois de la carte) ; fait ou non, mois et engagement : l'écran qui le montre (celui où ses dates l'ont fait passer) et son identité dans cet écran",
+        rend: "rien n'a changé (aucun brouillon, ou le même que l'écrit) : change faux, le brouillon s'efface ; ce qui est parti le demande : avertissement (la boîte à confirmer : titre, encarts, chaque engagement touché et ce que le changement entraîne, jour quand un terme vaut d'un autre jour : ce qu'il en dit, sa case, libelle, propose et sa cle, non, oui, et la cle à renvoyer vraie, confirme), rien n'est écrit ; écrit : change, phrase (un terme vaut à partir du mois de la carte) ; fait ou non, mois et engagement : l'écran qui le montre (celui où ses dates l'ont fait passer) et son identité dans cet écran ; ligne : la carte telle que le geste l'a laissée, la réponse d'etat-par-engagement pour elle seule (sa ligne entière, gestes compris)",
         refus: &[
             SAISIE_INCOMPLETE,
             OPERATION,
@@ -75,7 +75,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Effacer le brouillon d'une carte validée, qui reste telle qu'elle est validée.",
         charge: &ChargeAnnuler::CHARGE,
         exemple: r#"{"mois":"2026-11","engagement":{"salarie":"FULLER","debut":"2026-11-27","rang":0}}"#,
-        rend: "phrase ; mois et engagement : la carte, telle qu'elle est validée ; sans brouillon, rien ne change",
+        rend: "phrase ; mois et engagement : la carte, telle qu'elle est validée ; sans brouillon, rien ne change ; ligne : la carte telle que le geste l'a laissée, la réponse d'etat-par-engagement pour elle seule (sa ligne entière, gestes compris)",
         refus: &[OPERATION, FORME],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
@@ -87,7 +87,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Retirer l'engagement d'une carte, ou le rendre non actif si un envoi est parti.",
         charge: &ChargeRetirer::CHARGE,
         exemple: r#"{"mois":"2026-11","engagement":{"salarie":"FULLER","debut":"2026-11-27","rang":0},"confirme":true}"#,
-        rend: "phrase : retiré, ou non actif et ce que cela rend à faire ; un envoi est parti : avertissement (la boîte à confirmer : titre, encarts, ce qui est parti, non, oui, et la cle à renvoyer vraie, confirme), rien n'est écrit",
+        rend: "phrase : retiré, ou non actif et ce que cela rend à faire ; un envoi est parti : avertissement (la boîte à confirmer : titre, encarts, ce qui est parti, non, oui, et la cle à renvoyer vraie, confirme), rien n'est écrit ; ligne : la carte telle que le geste l'a laissée, la réponse d'etat-par-engagement pour elle seule (aucun engagement : elle est retirée)",
         refus: &[OPERATION, FORME],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
@@ -99,12 +99,53 @@ pub const ROUTES: &[Fiche] = &[
 /// Une route de ce module, branchee sur l'enveloppe.
 pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
     let ctx = porte.ctx;
+    // Chaque geste d'une carte rend la carte telle qu'il l'a laissee (`AvecLaCarte`) : la meme, refusee ou avertie sans
+    // rien ecrire ; aucune ligne, retiree.
+    let carte = |mois: Mois, id: &Identite| crate::etapes::LigneDeLaCarte::de(ctx, mois, crate::etapes::QuelleCarte::Ecrite(id, &engagement::variables::variables_de_la_compagnie(&ctx.lu)));
     match porte.route {
-        Route::ValiderEngagement => en_json(valider_engagement(ctx, charge.lire()?)?),
-        Route::ModifierEngagement => en_json(modifier_engagement(ctx, charge.lire_avec_le_jour("jour", |c: &ChargeModifier| c.mois)?)?),
-        Route::AnnulerModification => en_json(annuler_modification(ctx, charge.lire()?)?),
-        Route::RetirerEngagement => en_json(retirer_engagement(ctx, charge.lire()?)?),
+        Route::ValiderEngagement => {
+            let c: ChargeValider = charge.lire()?;
+            let (mois, id) = (c.mois, c.engagement.clone());
+            let rendu = valider_engagement(ctx, c)?;
+            en_json(AvecLaCarte { ligne: carte(mois, &id), rendu })
+        }
+        Route::ModifierEngagement => {
+            let (c, jour) = charge.lire_avec_le_jour("jour", |c: &ChargeModifier| c.mois)?;
+            let (mois, id) = (c.mois, c.engagement.clone());
+            let rendu = modifier_engagement(ctx, (c, jour))?;
+            // Faite, la carte est celle de l'ecran ou ses dates l'ont mise ; avertie, rien n'est ecrit.
+            let ligne = match &rendu {
+                Modification::Faite { mois, engagement, .. } => carte(*mois, engagement),
+                Modification::Avertie { .. } => carte(mois, &id),
+            };
+            en_json(AvecLaCarte { ligne, rendu })
+        }
+        Route::AnnulerModification => {
+            let rendu = annuler_modification(ctx, charge.lire()?)?;
+            en_json(AvecLaCarte { ligne: carte(rendu.mois, &rendu.engagement), rendu })
+        }
+        Route::RetirerEngagement => {
+            let c: ChargeRetirer = charge.lire()?;
+            let (mois, id) = (c.mois, c.engagement.clone());
+            let rendu = retirer_engagement(ctx, c)?;
+            en_json(AvecLaCarte { ligne: carte(mois, &id), rendu })
+        }
         autre => Err(crate::enveloppe::route_inconnue(autre.nom())),
+    }
+}
+
+/// CE QUE REND UN GESTE D'UNE CARTE : ce qu'il rend (`rendu`), et la carte telle qu'il l'a laissee
+/// (`etapes::LigneDeLaCarte`), la seule forme d'une carte rendue.
+#[derive(Debug, Serialize)]
+struct AvecLaCarte<T> {
+    #[serde(flatten)]
+    rendu: T,
+    ligne: crate::etapes::LigneDeLaCarte,
+}
+
+impl<T: Dite> Dite for AvecLaCarte<T> {
+    fn phrase(&self) -> &Phrase {
+        self.rendu.phrase()
     }
 }
 

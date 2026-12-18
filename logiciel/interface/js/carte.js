@@ -338,6 +338,7 @@ async function lireLaCarteOuverte(div) {
   div._paie = p;
   div._carte = carte;
   div._ligne = ligne;
+  div._refusDeLaCarte = null;
   return true;
 }
 
@@ -513,16 +514,11 @@ function poserLaCarteEcrite(div, r) {
   // jusqu'à la paie que l'aperçu rendra. Sinon (`null`), la carte garde ce qu'elle montrait.
   if (r.ouvertes) div._ouvertes = r.ouvertes;
   div._aCompleter = r.a_completer;
-  // SES GESTES, tels que la route les rend (`gestes`) : la carte que cette écriture a fait naître les montre aussitôt,
-  // avant que sa ligne soit lue.
-  div._gestes = r.gestes;
-  // Validée : ses gestes, tels que son brouillon les laisse (« Annuler » et « Modifier l'engagement » avec lui).
-  // On y travaille : elle reste ouverte, même revenue telle qu'elle est validée.
-  if (div._ligne && div._ligne.valide) {
-    div._ligne = { ...div._ligne, gestes: r.gestes };
-    if (ETATS_ENGAGEMENTS) ETATS_ENGAGEMENTS.set(div.dataset.engagement, div._ligne);
-    div._ouverte = true;
-  }
+  // LA CARTE TELLE QUE CETTE ÉCRITURE L'A LAISSÉE (`ligne`), gestes compris : celle qu'elle fait naître les montre
+  // aussitôt ; validée, ceux que son brouillon laisse (« Annuler » et « Modifier l'engagement » avec lui).
+  poserLaCarteRendue(div, r.ligne);
+  // Validée, on y travaille : elle reste ouverte, même revenue telle qu'elle est validée.
+  if (div._ligne && div._ligne.valide) div._ouverte = true;
 }
 
 /** UN SEUL LOGICIEL : LES ROUTES QUE LA LIGNE DE COMMANDE FAIT SERVIR PAR LA FENÊTRE (`servies`), qu'elles lisent ou
@@ -935,12 +931,10 @@ function peindreLesEtats(div) {
   const cible = div.querySelector(".etats");
   if (!cible) return;
   const ligne = div._ligne;
-  // LES GESTES DE LA CARTE, tels que sa ligne les rend (`gestes`) ; une carte écrite dont la ligne n'est pas lue, ceux
-  // que son écriture a rendus (`enregistrer-saisie`, `_gestes`) ; une carte neuve jamais écrite, ceux que la route
-  // trousse des cartes rend pour elle (`nouvelle_carte.gestes`), une fois lue. Une carte écrite sans ligne : si
-  // `etat-par-engagement` a refusé, sa phrase se dit aussi. La porte des imprévus (`imprevu` : son mot, et la
+  // LES GESTES DE LA CARTE, tels que sa ligne les rend (`gestes`), de la dernière réponse qui l'a portée
+  // (`poserLaCarteRendue`) ; refusée, sa phrase se dit à leur place. La porte des imprévus (`imprevu` : son mot, et la
   // charge de la boîte qu'elle ouvre) : celle d'un engagement validé.
-  const g = ligne ? ligne.gestes : div.dataset.engagement ? div._gestes : trousseDuMois() ? NOUVELLE_CARTE.gestes : null;
+  const g = ligne ? ligne.gestes : null;
   const imprevu = g && g.imprevu ? `<button type="button" class="lien e-imprevu-btn">${echapper(g.imprevu.libelle)}</button>` : "";
   // « Avancé » (`titreDeLAvance`) s'ouvre par un geste de cette rangée, à côté des autres ; ses cases viennent au-dessus
   // d'elle.
@@ -949,7 +943,7 @@ function peindreLesEtats(div) {
   const bouton = (a, classe) => (a ? `<button class="${classeDuGeste(a)} ${classe}">${echapper(a.libelle)}</button>` : "");
   // Validé et ouvert : il se réduit d'un clic à côté (`reduireLaCarte`) ;
   // avec un brouillon, « Annuler » et « Modifier l'engagement », en bas.
-  const refus = !ligne && div.dataset.engagement && ETATS_REFUS ? `<span class="encart erreur">${htmlDuRefus(ETATS_REFUS)}</span>` : "";
+  const refus = div._refusDeLaCarte ? `<span class="encart erreur">${htmlDuRefus(div._refusDeLaCarte)}</span>` : "";
   const gestes = refus + (g
     ? [bouton(g.retirer, "retirer-engagement"), bouton(g.annuler, "v-annuler"), bouton(g.modifier, "v-modifier"),
       bouton(g.valider, "v-valider")].join("")
@@ -959,11 +953,11 @@ function peindreLesEtats(div) {
   // ni le nom et le spectacle, que les cases de la carte disent.
   const fait = valide ? [ligne.valide_dit ? `<b>${echapper(ligne.valide_dit)}</b>` : "", versionsDe(ligne)]
     .filter(Boolean).join(" · ") : "";
-  cible.innerHTML = `${ligne ? bandeauEtats(ligne, true, valide) : ""}
+  cible.innerHTML = `${ligne && ligne.carres ? bandeauEtats(ligne, true, valide) : ""}
     <div class="validation${valide ? " faite" : ""}">${fait ? `<span>${fait}</span>` : ""}<span class="boutons">${avance}${imprevu}${gestes}</span></div>`;
   brancherRecu(div);
   const sur = (s, f) => { const b = cible.querySelector(s); if (b) b.onclick = (ev) => { ev.preventDefault(); f(ev); }; };
-  sur(".v-valider", () => validerLaCarte(g.valider));
+  sur(".v-valider", () => validerLaCarte(div, g.valider));
   sur(".v-modifier", () => modifierLaCarte(div, g.modifier));
   sur(".v-annuler", () => annulerLaCarte(div, g.annuler));
   sur(".retirer-engagement", () => retirerLaCarte(div, g.retirer));
@@ -973,15 +967,32 @@ function peindreLesEtats(div) {
   cible.querySelectorAll(".v-pieces").forEach((b) => { b.onclick = () => ouvrirGeste(ligne.carres[+b.dataset.carreLien].lien); });
 }
 
-/** Les états des engagements lus (`ETATS_ENGAGEMENTS`), posés sur leurs cartes : une carte qui change d'état (validée,
- *  ou plus) se redessine, une autre ne repeint que son état. */
-function peindreEtats() {
+/** LA CARTE `div` TELLE QUE LA DERNIÈRE RÉPONSE QUI LA PORTE LA REND : `reponse` est celle d'`etat-par-engagement` pour
+ *  elle seule (`ligne` des routes qui posent ou changent une carte), sa ligne, gestes compris, ou son refus. Elle
+ *  remplace ce que la carte montrait ; rien d'une réponse plus ancienne ne reste. */
+function poserLaCarteRendue(div, reponse) {
+  try {
+    div._ligne = lireReponse(reponse).engagements[0] || null;
+    div._refusDeLaCarte = null;
+  } catch (e) {
+    div._ligne = null;
+    div._refusDeLaCarte = e;
+  }
+}
+
+/** LES LIGNES DES ENGAGEMENTS DU MOIS (`lu` : `{ lignes }`, par identité d'engagement, ou `{ refus }`), posées sur leurs
+ *  cartes écrites : une carte qui change d'état (validée, ou plus) se redessine, une autre ne repeint que son état. Une
+ *  carte neuve n'a pas d'engagement dans le mois : seules ses propres réponses la portent. Une carte ouverte d'un clic
+ *  que le mois ne rend que fermée (sa ligne sans `gestes` : validée, rien de changé) reste telle que sa dernière
+ *  réponse entière l'a rendue : la ligne fermée ne la porte pas. */
+function peindreEtats(lu) {
   document.querySelectorAll("#engagements .engagement").forEach((div) => {
-    const ligne = ETATS_ENGAGEMENTS && div.dataset.engagement ? ETATS_ENGAGEMENTS.get(div.dataset.engagement) : undefined;
-    // Ouverte d'un clic, le mois ne rend d'elle que sa ligne fermée (sans `gestes`) : elle se relit seule.
-    if (div._ouverte && ligne && !ligne.gestes) { lireLaCarteOuverte(div).then((lue) => { if (lue) dessinerCarte(div); }); return; }
+    if (!div.dataset.engagement) return;
+    const ligne = lu.lignes ? lu.lignes.get(div.dataset.engagement) : null;
+    if (lu.lignes && (!ligne || (div._ouverte && !ligne.gestes))) return;
     const avant = !!(div._ligne && div._ligne.valide);
     div._ligne = ligne;
+    div._refusDeLaCarte = lu.refus || null;
     poserLEtatDeLaCarte(div);
     try {
       if (avant !== !!(ligne && ligne.valide)) dessinerCarte(div);
@@ -996,11 +1007,12 @@ function peindreEtats() {
 /** « Valider l'engagement » (`geste`, de la ligne de la carte) : ce qui s'écrit encore s'écrit d'abord ; puis la route
  *  valide le brouillon écrit, ou dit le fait qui lui manque sans rien écrire. Validé, le mois se relit : la carte se
  *  referme en sa ligne. */
-async function validerLaCarte(geste) {
+async function validerLaCarte(div, geste) {
   const mois = geste.charge.mois;
   try {
     await enregistrerSaisie();
     const r = await aSonTour(() => api(geste.route, geste.charge));
+    poserLaCarteRendue(div, r.ligne);
     dire(r.phrase);
     // Une carte validée compte au palier des autres cartes de son salarié : leur aide se redemande.
     oublierLesBulles();
@@ -1016,7 +1028,11 @@ async function validerLaCarte(geste) {
  *  carte neuve n'y est plus. */
 async function annulerLaCarte(div, geste) {
   try {
-    await aSonTour(() => api(geste.route, geste.charge));
+    const r = await aSonTour(() => api(geste.route, geste.charge));
+    // Écrite, la carte telle que le geste l'a laissée ; jamais écrite, elle n'existait que sur l'écran : plus rien ne
+    // la propose, et le mois relu ne la garde pas (`poserLesCartes`).
+    if (div.dataset.engagement) poserLaCarteRendue(div, r.ligne);
+    else div._proposee = null;
     refermerLaCarte(div);
     await chargerMois(geste.charge.mois, true);
   } catch (e) { dire(e, "erreur"); }
@@ -1035,6 +1051,7 @@ async function retirerLaCarte(div, geste) {
       if (!oui) return;
       r = await api(geste.route, { ...charge, ...oui });
     }
+    poserLaCarteRendue(div, r.ligne);
     dire(r.phrase);
     div._ouverte = false;
     await chargerMois(mois, true);
@@ -1185,7 +1202,8 @@ async function modifierLaCarte(div, geste) {
       if (!oui) return false;
       r = await api(geste.route, { ...charge, ...oui });
     }
-    if (r && r.change) dire(r.phrase);
+    poserLaCarteRendue(div, r.ligne);
+    if (r.change) dire(r.phrase);
     // Écrite, elle se referme ; les autres cartes modifiées restent ouvertes (leur brouillon).
     refermerLaCarte(div);
     // Ses dates l'ont fait passer dans un autre mois : l'écran le suit (`suivreLaCarte`).
@@ -1309,6 +1327,8 @@ document.getElementById("ajouter-engagement").onclick = async () => {
   if (!lue) return;
   const div = carteDEngagement(NOUVELLE_CARTE.brouillon, null, undefined, { _enSaisie: true });
   div._proposee = NOUVELLE_CARTE.enregistrer;
+  poserLaCarteRendue(div, NOUVELLE_CARTE.ligne);
+  peindreLesEtats(div);
   document.getElementById("engagements").appendChild(div);
 };
 
@@ -1325,6 +1345,8 @@ async function copierLEngagement(geste) {
   }
   const div = carteDEngagement(r.brouillon, null, r.ouvertes, { _enSaisie: true });
   div._proposee = r.enregistrer;
+  poserLaCarteRendue(div, r.ligne);
+  peindreLesEtats(div);
   document.getElementById("engagements").appendChild(div);
   noteSaisie(r.phrase);
   div.scrollIntoView({ block: "center" });

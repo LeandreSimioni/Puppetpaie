@@ -1557,6 +1557,14 @@ pub(crate) struct Ligne {
     modifiee: bool,
 }
 
+/// LA SEULE LIGNE QU'ON DEMANDE A `lignes_des_engagements` : celle d'un contrat (son numero, et son salarie quand il est
+/// dit : la boite d'un carre), ou celle d'une carte, par son identite (`etat_d_une_carte`).
+#[derive(Clone, Copy)]
+enum Seule<'a> {
+    Contrat(&'a NumeroContrat, Option<&'a IdSalarie>),
+    Carte(&'a engagement::stock::Identite),
+}
+
 impl Ligne {
     fn de(vue: Vue, mois: Mois, versions: Option<String>, engagement: engagement::stock::Identite, signee: bool, modifiee: bool) -> R<Ligne> {
         Ok(Ligne { carres: carres(&vue, mois, signee)?, dpae_choix: choix_dpae(&vue, mois)?, vue, versions, engagement, modifiee })
@@ -1579,6 +1587,14 @@ struct VersionsDeLaLigne<'a> {
 enum LigneLue<'a> {
     Ouverte(LigneDePage<'a>),
     Fermee(LigneFermee<'a>),
+    /// Une carte neuve, que rien n'a ecrite : ses seuls gestes (`EtatDUneCarte`).
+    Neuve(LigneNeuve),
+}
+
+/// LA LIGNE D'UNE CARTE NEUVE, que rien n'a ecrite : ses gestes (`GestesDeLaCarte::neuve`), et rien d'autre.
+#[derive(Debug, Serialize)]
+struct LigneNeuve {
+    gestes: crate::engagement::GestesDeLaCarte,
 }
 
 impl<'a> LigneLue<'a> {
@@ -2183,12 +2199,20 @@ impl<'a> Moteur<'a> {
     /// rend : ce qui vaut pour le mois entier (ses paies, les etats de ses envois, ses embauches a declarer) se lit comme
     /// pour l'ecran du mois, et seule cette ligne se construit. Aucune : le mois ne la montre pas.
     pub(crate) fn ligne_d_un_engagement(&mut self, le_mois: Mois, numero: &NumeroContrat, salarie: Option<&IdSalarie>, rien_n_attend: RienNAttend) -> R<Option<Ligne>> {
-        Ok(self.lignes_des_engagements(le_mois, Some((numero, salarie)), rien_n_attend)?.into_iter().next())
+        Ok(self.lignes_des_engagements(le_mois, Some(Seule::Contrat(numero, salarie)), rien_n_attend)?.into_iter().next())
     }
 
-    /// Les lignes des engagements de `le_mois` ; avec `seul`, celle de ce contrat (son numero, et son salarie quand il est
-    /// dit) et elle seule.
-    fn lignes_des_engagements(&mut self, le_mois: Mois, seul: Option<(&NumeroContrat, Option<&IdSalarie>)>, rien_n_attend: RienNAttend) -> R<Vec<Ligne>> {
+    /// LA LIGNE DE LA CARTE `id` de `le_mois` (`etat_d_une_carte`) : celle de son engagement, ou de son versement de
+    /// rappels ; aucune : le mois ne la montre pas.
+    fn ligne_de_la_carte(&mut self, le_mois: Mois, id: &engagement::stock::Identite, rien_n_attend: RienNAttend) -> R<Option<Ligne>> {
+        if let Some(l) = self.lignes_des_engagements(le_mois, Some(Seule::Carte(id)), rien_n_attend)?.into_iter().next() {
+            return Ok(Some(l));
+        }
+        Ok(self.lignes_des_versements(le_mois)?.into_iter().find(|l| &l.engagement == id))
+    }
+
+    /// Les lignes des engagements de `le_mois` ; avec `seul`, celle de ce contrat ou de cette carte, et elle seule.
+    fn lignes_des_engagements(&mut self, le_mois: Mois, seul: Option<Seule<'_>>, rien_n_attend: RienNAttend) -> R<Vec<Ligne>> {
         let mois = le_mois;
         // UN MOIS SANS ENGAGEMENT N'EST PAS UNE ERREUR.
         if !engagement::stock::Stock::du_dossier(&self.ctx.racine, &self.ctx.lu.catalogues)?.a_une_saisie(le_mois)? {
@@ -2213,11 +2237,14 @@ impl<'a> Moteur<'a> {
         // fait a sa ligne a lui (`ligne_a_completer`) ; les autres retrouvent leur paie parmi ceux qui ne manquent de rien.
         let mut out = Vec::new();
         for (j, (e, id)) in etats_eng.iter().zip(&ids).enumerate() {
-            if let Some((n, qui)) = seul {
-                let carte = &e.objet().brut.saisie.carte;
-                if carte.numero.as_ref() != Some(n) || qui.is_some_and(|q| carte.salarie.as_ref() != Some(q)) {
-                    continue;
-                }
+            let carte = &e.objet().brut.saisie.carte;
+            let autre = match seul {
+                None => false,
+                Some(Seule::Contrat(n, qui)) => carte.numero.as_ref() != Some(n) || qui.is_some_and(|q| carte.salarie.as_ref() != Some(q)),
+                Some(Seule::Carte(i)) => id != i,
+            };
+            if autre {
+                continue;
             }
             if let Some(Some(manque)) = s.manques.get(j) {
                 let vue = self.ligne_a_completer(mois, e.objet(), &manque.phrase)?;
@@ -3737,14 +3764,12 @@ impl LesDeuxEtats {
     }
 
     /// `etat-par-engagement` : la phrase du mois, et ce que la page lit de chaque engagement (`LigneLue`) : chacun tel
-    /// qu'il se montre, ou seulement celui qu'on ouvre (`ouverte`), entier. Un envoi en cours de ce mois se dit a la place
-    /// des gestes de son etape. Ce que montre la boite d'un carre se lit a son ouverture (`boite_du_carre`,
+    /// qu'il se montre, ou, apres un geste qui a ecrit dans le mois (`entieres` : `etat_garde::pieces_apres_le_geste`), chacun
+    /// entier, gestes compris, pour que chaque carte ouverte recoive son etat neuf. Un envoi en cours de ce mois se dit
+    /// a la place des gestes de son etape. Ce que montre la boite d'un carre se lit a son ouverture (`boite_du_carre`,
     /// `pieces-parties`).
-    pub(crate) fn par_engagement(&self, envois: &crate::envois_en_fond::EnvoisDuMois, ouverte: Option<&engagement::stock::Identite>) -> R<EtatParEngagement<'_>> {
-        let engagements = self.lignes.iter()
-            .filter(|l| ouverte.is_none_or(|id| &l.engagement == id))
-            .map(|l| LigneLue::de(l, self.mois, envois, ouverte.is_some()))
-            .collect();
+    pub(crate) fn par_engagement(&self, envois: &crate::envois_en_fond::EnvoisDuMois, entieres: bool) -> R<EtatParEngagement<'_>> {
+        let engagements = self.lignes.iter().map(|l| LigneLue::de(l, self.mois, envois, entieres)).collect();
         Ok(EtatParEngagement { phrase: self.phrase_du_mois(), mois: self.mois, engagements, non_actifs: &self.non_actifs })
     }
 
@@ -3804,6 +3829,81 @@ pub(crate) fn les_deux_etats(ctx: &Contexte, compagnie: &engagement::variables::
     let non_actifs = non_actifs(ctx, mois)?;
     let bilan = m.bilan_du_mois(mois, rien_n_attend)?;
     Ok(LesDeuxEtats { mois, lignes, non_actifs, bilan })
+}
+
+/// QUELLE CARTE DE L'ECRAN D'UN MOIS on rend (`LigneDeLaCarte`) : une carte neuve, que rien n'a encore ecrite, ou une
+/// carte ecrite, par son identite (celle d'un engagement, ou d'un versement de rappels), avec les variables de la
+/// compagnie que sa ligne calcule.
+#[derive(Clone, Copy)]
+pub(crate) enum QuelleCarte<'a> {
+    Neuve,
+    Ecrite(&'a engagement::stock::Identite, &'a engagement::variables::VariablesDeLaCompagnie),
+}
+
+/// LA CARTE RENDUE, LE SEUL TYPE QUI LA PORTE : la reponse d'`etat-par-engagement` pour elle seule (sa phrase, son mois,
+/// et sa ligne entiere, gestes compris ; aucune ligne : l'ecran ne la montre plus, elle est retiree), son refus a sa
+/// place. Il ne se fabrique que par `LigneDeLaCarte::de`, depuis l'etat de la carte dans le moteur : aucune carte ne se
+/// rend sans ses gestes. Chaque route qui pose ou change une carte le rend entier (`etat-par-engagement` qui la lit,
+/// `trousse-des-cartes` et `copier-engagement` qui la posent neuve, `enregistrer-saisie`, `valider-engagement`,
+/// `modifier-engagement`, `annuler-modification`, `retirer-engagement`), et la page dessine la carte de la derniere
+/// reponse qui le porte, sans rien garder d'elle d'une reponse a l'autre.
+#[derive(Debug, Clone, Serialize)]
+#[serde(transparent)]
+pub(crate) struct LigneDeLaCarte(crate::enveloppe::Reponse);
+
+impl LigneDeLaCarte {
+    /// La carte `quelle` de l'ecran de `mois`, telle que la compagnie l'a maintenant : la seule fonction qui la rend.
+    pub(crate) fn de(ctx: &Contexte, mois: Mois, quelle: QuelleCarte<'_>) -> LigneDeLaCarte {
+        LigneDeLaCarte(crate::enveloppe::Reponse::de(Route::EtatParEngagement, etat_d_une_carte(ctx, mois, quelle).and_then(crate::enveloppe::en_json)))
+    }
+}
+
+/// CE QUE L'ECRAN SAIT D'UNE CARTE (`EtatDUneCarte`) : neuve, ses seuls gestes ; ecrite, sa ligne, aucune quand l'ecran
+/// ne la montre pas.
+enum CarteVue {
+    Neuve,
+    Ecrite(Option<Ligne>),
+}
+
+/// L'ETAT D'UNE CARTE, tel que `etat-par-engagement` le rend pour elle (sa charge nomme la carte), et que
+/// `LigneDeLaCarte` porte : la phrase, le mois, et sa seule ligne (`LigneLue`).
+pub(crate) struct EtatDUneCarte {
+    mois: Mois,
+    carte: CarteVue,
+    envois: crate::envois_en_fond::EnvoisDuMois,
+    phrase: Phrase,
+}
+
+/// L'etat de la carte `quelle` de l'ecran de `mois` (`EtatDUneCarte`) : ce qui vaut pour le mois entier se lit comme
+/// pour l'ecran du mois, et seule sa ligne se construit (`Moteur::ligne_de_la_carte`). Une carte neuve ne calcule rien.
+pub(crate) fn etat_d_une_carte(ctx: &Contexte, mois: Mois, quelle: QuelleCarte<'_>) -> R<EtatDUneCarte> {
+    let (carte, phrase) = match quelle {
+        QuelleCarte::Neuve => (CarteVue::Neuve, socle::phrase!("Engagement neuf de {}.", mois.libelle(Graphie::Accentuee))),
+        QuelleCarte::Ecrite(id, compagnie) => {
+            let rien_n_attend = crate::redire::preuve(ctx)?;
+            let ligne = Moteur::nouveau(ctx, compagnie).ligne_de_la_carte(mois, id, rien_n_attend)?;
+            (CarteVue::Ecrite(ligne), socle::phrase!("Engagement de {}.", mois.libelle(Graphie::Accentuee)))
+        }
+    };
+    Ok(EtatDUneCarte { mois, carte, envois: crate::envois_en_fond::EnvoisDuMois::de(&ctx.racine, mois), phrase })
+}
+
+impl Serialize for EtatDUneCarte {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        // La forme meme d'`etat-par-engagement` : sa ligne entiere, et aucun engagement non actif (ils ne sont pas une
+        // carte).
+        let engagements = match &self.carte {
+            CarteVue::Neuve => vec![LigneLue::Neuve(LigneNeuve { gestes: crate::engagement::GestesDeLaCarte::neuve(self.mois) })],
+            CarteVue::Ecrite(l) => l.iter().map(|l| LigneLue::de(l, self.mois, &self.envois, true)).collect(),
+        };
+        EtatParEngagement { phrase: self.phrase.clone(), mois: self.mois, engagements, non_actifs: &[] }.serialize(s)
+    }
+}
+
+impl Dite for EtatDUneCarte {
+    fn phrase(&self) -> &Phrase {
+        &self.phrase
+    }
 }
 
 /// LE MOIS A OUVRIR (`mois-a-ouvrir`), tel que l'ouverture le lit (`etat_garde`) : le mois, et la reponse rendue.

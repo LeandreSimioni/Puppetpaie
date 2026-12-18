@@ -13,7 +13,9 @@
  *   - un geste de la fenêtre (`/lanceur/<nom>`) que la fenêtre ne sait pas lire (400) : la page lui a mal parlé ;
  *   - une route (`/api/<route>`) qui répond 500, ou dont le refus est d'une classe qui dit que la page ou le moteur a
  *     failli (`FAUTES`) ; un refus ordinaire (une case à remplir, un manque de la compagnie) n'en est pas une ;
- *   - un téléchargement que l'adresse rendue ne sert pas.
+ *   - un téléchargement que l'adresse rendue ne sert pas ;
+ *   - sur la paie, après un clic, un écran qui ne suit pas le moteur (`ecranSuit`) : une carte ouverte sans « Retirer
+ *     cet engagement », ou des étapes qui ne disent pas ce que la route `etat-du-mois` rend.
  * Les actes réels (`acte` : `engage`) ne se cliquent jamais.
  *
  *   PUPPETPAIE_ATELIER=<moteur-atelier> node atelier/outils/garde/tout-cliquer.js <dossier de travail neuf> */
@@ -58,6 +60,8 @@ async function principal() {
   const plan = JSON.parse(atelier(["route", "--racine", fil, "--date", JOUR], JSON.stringify({ route: "plan-des-routes", charge: {} }))).resultat.routes;
   const engage = new Set(plan.filter((f) => f.acte && f.acte.startsWith("engage")).map((f) => f.nom));
   const fautes = [];
+  // Ce que le moteur dit, à l'instant, de la compagnie que la page montre : la même route, par la ligne de commande.
+  const lire = (d) => JSON.parse(atelier(["route", "--racine", fil, "--date", JOUR], JSON.stringify(d)));
   // Les cartes validées ouvertes de leur ligne, puis réduites d'un clic à côté (`seReduitDUnClicACote`).
   let cartesVerifiees = 0;
   let ou = "l'ouverture";
@@ -152,6 +156,7 @@ async function principal() {
           }
           if (cible.ouvre) {
             const vus = chemin.length + 1 < PROFONDEUR ? await releve(page, vue) : null;
+            if (vue === "paie") for (const e of await ecranSuit(page, lire)) fautes.push(`${ou} : ${e}`);
             if (cible.carte) {
               const faute = await seReduitDUnClicACote(page);
               if (faute) fautes.push(`${ou} : ${faute}`);
@@ -164,6 +169,10 @@ async function principal() {
             continue;
           }
           if (!(await suivreLaBoite(page, engage, ou, (x) => { ou = x; }))) fautes.push(`${ou} : sa boîte ne se ferme pas d'un clic à côté`);
+          else if (vue === "paie") {
+            await posee(page);
+            for (const e of await ecranSuit(page, lire)) fautes.push(`${ou} : ${e}`);
+          }
         }
       }
     }
@@ -179,6 +188,33 @@ async function principal() {
     process.exit(1);
   }
   process.stdout.write("Chaque bouton va jusqu'au bout.\n");
+}
+
+/** L'ÉCRAN SUIT CE QUE LE MOTEUR DIT, après un clic (tickets #1005, #1006, #1008) : chaque carte ouverte (en saisie, ou
+ *  validée et rouverte) montre « Retirer cet engagement » (`retirer`, ou `annuler` d'une carte neuve) ou le refus de sa
+ *  ligne à la place de ses gestes ; les étapes du mois affiché disent ce que la route `etat-du-mois` rend à cet instant
+ *  (`lire`). Rend les écarts, en phrases. */
+async function ecranSuit(page, lire) {
+  const ecarts = [];
+  const sansRetirer = await page.$$eval("#engagements .engagement.brouillon, #engagements .engagement.en-modification",
+    (cartes) => cartes.filter((d) => !d.querySelector(".etats .retirer-engagement, .etats .v-annuler, .etats .encart.erreur")).length)
+    .catch(() => 0);
+  if (sansRetirer) ecarts.push(`${sansRetirer} carte(s) ouverte(s) sans « Retirer cet engagement » ni le refus de sa ligne`);
+  const mois = await page.inputValue("#mois").catch(() => "");
+  if (!mois || !(await page.isVisible("#actions-mois .etapes"))) return ecarts;
+  const montre = await page.$$eval("#actions-mois .kase .quoi", (q) => q.map((x) => x.textContent.replace(/\s+/g, " ").trim()));
+  const r = lire({ route: "etat-du-mois", charge: { mois } });
+  if (!r.ok) return ecarts;
+  // Ce que chaque case d'étape dit (`dessinerCase`, js/actes.js) : son compte et son mot ; une étape faite sans mot n'en
+  // dit pas.
+  const attendus = r.resultat.etapes.flatMap((et) => et.groupes)
+    .filter((g) => g.coupee || g.etat !== "fait" || g.quoi)
+    .map((g) => [g.compte_texte, g.quoi].filter(Boolean).join(" ").replace(/\s+/g, " ").trim()).filter(Boolean);
+  const vus = montre.filter(Boolean);
+  if (JSON.stringify(vus) !== JSON.stringify(attendus)) {
+    ecarts.push(`les étapes de ${mois} montrent ${JSON.stringify(vus)}, le moteur dit ${JSON.stringify(attendus)}`);
+  }
+  return ecarts;
 }
 
 /** Ce qui se clique dans la vue `vue`, visible : chacun par sa sorte (`bouton`, ou ce qui s'ouvre : `repli`, `ligne`),

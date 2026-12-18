@@ -583,6 +583,10 @@ impl Refus {
 pub struct Reponse {
     relire: bool,
     issue: Result<Rendue, Refus>,
+    /// Les pieces du mois qu'un geste qui a ecrit dans un mois a changees (`avec_les_pieces_du_mois`) ; aucune pour une
+    /// route qui ne le fait pas (une lecture, un refus, un geste hors d'un mois) : c'est la fiche de la route et sa
+    /// charge qui en decident (`servir_la_route`), jamais la route elle-meme.
+    pieces_du_mois: Option<Box<crate::etat_garde::PiecesDuMois>>,
 }
 
 /// CE QU'UNE REPONSE RENDUE PORTE : l'objet de la route, et sa phrase, lue une fois a la porte (`Rendu::de`, ou la
@@ -602,11 +606,13 @@ struct ReponseEcrite<'a> {
     resultat: Option<&'a Objet>,
     #[serde(skip_serializing_if = "Option::is_none")]
     refus: Option<&'a Refus>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pieces_du_mois: Option<&'a crate::etat_garde::PiecesDuMois>,
 }
 
 impl Serialize for Reponse {
     fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
-        ReponseEcrite { ok: self.est_rendue(), relire: self.relire, resultat: self.resultat(), refus: self.issue.as_ref().err() }.serialize(s)
+        ReponseEcrite { ok: self.est_rendue(), relire: self.relire, resultat: self.resultat(), refus: self.issue.as_ref().err(), pieces_du_mois: self.pieces_du_mois.as_deref() }.serialize(s)
     }
 }
 
@@ -619,6 +625,8 @@ struct ReponseLue {
     relire: bool,
     resultat: Option<Objet>,
     refus: Option<Refus>,
+    #[serde(default)]
+    pieces_du_mois: Option<Box<crate::etat_garde::PiecesDuMois>>,
 }
 
 impl<'de> Deserialize<'de> for Reponse {
@@ -632,7 +640,7 @@ impl<'de> Deserialize<'de> for Reponse {
             (false, None, Some(refus)) => Err(refus),
             _ => return Err(serde::de::Error::custom("une réponse rendue porte son résultat (un objet), une réponse refusée son refus, et rien d'autre")),
         };
-        Ok(Reponse { relire: r.relire, issue })
+        Ok(Reponse { relire: r.relire, issue, pieces_du_mois: r.pieces_du_mois })
     }
 }
 
@@ -654,13 +662,19 @@ impl Reponse {
     /// issue (elle a pu ecrire avant de refuser, ou de tomber) ; et une lecture qui a ecrit au journal des envois
     /// (`au_journal` : un releve qui range des retours).
     fn issue_de(route: Route, issue: Result<Rendue, Refus>, au_journal: bool) -> Reponse {
-        Reponse { relire: au_journal || super::est_une_ecriture(route), issue }
+        Reponse { relire: au_journal || super::est_une_ecriture(route), issue, pieces_du_mois: None }
     }
 
     /// Le refus d'une demande qui n'a pas atteint de route (illisible, mal formee, une route inconnue) : rien ne s'est
     /// ecrit.
     pub fn refusee(refus: Refus) -> Reponse {
-        Reponse { relire: false, issue: Err(refus) }
+        Reponse { relire: false, issue: Err(refus), pieces_du_mois: None }
+    }
+
+    /// LA REPONSE D'UN GESTE QUI A ECRIT DANS UN MOIS, avec les pieces de ce mois qu'il change
+    /// (`etat_garde::pieces_apres_le_geste`), sous la forme des routes qui les lisent : la page les pose a la place des siennes.
+    pub(crate) fn avec_les_pieces_du_mois(self, pieces: crate::etat_garde::PiecesDuMois) -> Reponse {
+        Reponse { pieces_du_mois: Some(Box::new(pieces)), ..self }
     }
 
     /// Le refus `refus` de la route `route`, deja dit (la fenetre autour de la route, un refus qu'elle rend tel quel) :
