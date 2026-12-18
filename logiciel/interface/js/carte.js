@@ -979,18 +979,19 @@ function poserLaCarteRendue(div, carte) {
 /** LES LIGNES DES ENGAGEMENTS DU MOIS (`lu` : `{ lignes }`, par identité d'engagement, ou `{ refus }`), posées sur leurs
  *  cartes écrites : une carte qui change d'état (validée, ou plus) se redessine, une autre ne repeint que son état. Une
  *  ligne ouverte est sa carte (`sorte`, `poserLaCarteRendue`) ; une ligne fermée n'a pas de gestes. Le mois refusé, la
- *  carte garde ses gestes et dit le refus à la place de ses carrés. Une carte neuve n'a pas d'engagement dans le mois :
- *  seules ses propres réponses la portent. Une carte ouverte d'un clic que le mois ne rend que fermée (validée, rien de
- *  changé) reste telle que sa dernière réponse entière l'a rendue : la ligne fermée ne la porte pas. */
+ *  carte garde ses gestes et dit le refus à la place de ses carrés ; une carte écrite que le mois ne rend plus perd sa
+ *  ligne d'avant, et garde ses gestes. Une carte neuve n'a pas d'engagement dans le mois : seules ses propres réponses
+ *  la portent. Une carte ouverte d'un clic que le mois ne rend que fermée (validée, rien de changé) reste telle que sa
+ *  dernière réponse entière l'a rendue : la ligne fermée ne la porte pas. */
 function peindreEtats(lu) {
   document.querySelectorAll("#engagements .engagement").forEach((div) => {
     if (!div.dataset.engagement) return;
     const ligne = lu.lignes ? lu.lignes.get(div.dataset.engagement) : null;
-    if (lu.lignes && (!ligne || (div._ouverte && !ligne.sorte))) return;
+    if (ligne && div._ouverte && !ligne.sorte) return;
     const avant = !!(div._ligne && div._ligne.valide);
     if (ligne && ligne.sorte) poserLaCarteRendue(div, ligne);
     else if (ligne) { div._ligne = ligne; div._gestes = null; div._refusDeLaCarte = null; }
-    else { div._ligne = null; div._refusDeLaCarte = lu.refus; }
+    else { div._ligne = null; div._refusDeLaCarte = lu.refus || null; }
     const valide = !!(div._ligne && div._ligne.valide);
     poserLEtatDeLaCarte(div);
     try {
